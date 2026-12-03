@@ -2,7 +2,15 @@
 
 Settlement for the branch HEAD at posting time (round 131 — **one blueprint-version answer, and a trial blueprint that actually exercises Alpha.6**). Branch `vnext/a1-cut`, PR #822 **stays DRAFT** — no merge, no ready flip, no force-push, no non-topic push, no upstream source patched (**CORE PATCH BUDGET = 0**). Port `:3080` and its `~/.dsh` were never touched. Existing tags were not moved.
 
-HEAD = `ab66bd24f0ad0fe53c6141b1fa54a62a6763b641` = annotated tag **`v0.3.0-trial.4`** (tag object `b99263b0f7c1…`, peel = HEAD, pushed). This evidence commit follows; the tag deliberately stays on the product/doc SHA.
+Settlement source text for the branch HEAD at posting time. The POSTED comment names its exact covered
+head SHA on the first line (`Settlement for \`<head>\``); this committed copy cannot name it because
+committing the copy is what moves the head. Branch `vnext/a1-cut`, PR #822 **stays DRAFT** — no merge, no
+ready flip, no force-push, no non-topic push, no upstream source patched (**CORE PATCH BUDGET = 0**). Port
+`:3080` and its `~/.dsh` were never touched. Existing tags were not moved.
+
+The product/doc SHA is `ab66bd24f0ad0fe53c6141b1fa54a62a6763b641` = annotated tag **`v0.3.0-trial.4`**
+(tag object `b99263b0f7c1…`, peel = that SHA, pushed). The tag deliberately stays on the product/doc SHA
+because "install from the tag" must exist before its own install logs can be committed; no tag was moved.
 
 ## 1. The defect, and the one answer
 
