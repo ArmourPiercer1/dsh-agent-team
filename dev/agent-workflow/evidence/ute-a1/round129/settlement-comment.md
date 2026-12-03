@@ -1,6 +1,6 @@
 [dated settlement, 2026-12-03T05:10:00Z]
 
-Settlement for `397db745da` (round 129 — **adapt the plugin to the latest DSH**). Branch `vnext/a1-cut`, PR #822 **stays DRAFT** — no merge, no ready flip, no force-push, no non-topic push, no upstream source patched (**CORE PATCH BUDGET = 0**). Port `:3080` and its DSH_HOME were never touched. `v0.3.0-trial.1` was not moved.
+Settlement for the branch HEAD at posting time (round 129 — **adapt the plugin to the latest DSH**). Branch `vnext/a1-cut`, PR #822 **stays DRAFT** — no merge, no ready flip, no force-push, no non-topic push, no upstream source patched (**CORE PATCH BUDGET = 0**). Port `:3080` and its DSH_HOME were never touched. `v0.3.0-trial.1` was not moved.
 
 ## 1. What the owner asked, and what exists now
 
