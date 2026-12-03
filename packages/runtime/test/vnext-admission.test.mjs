@@ -1859,15 +1859,44 @@ const centreWorld = async (label, over = {}) => {
   // nothing and carries no policy: it is the host context a boot would supply (the same double the
   // U6 seam test uses).
   const hostDisposers = []
+  // alpha.3's `mcp-client` keys its per-root server registry by `scopeOf(ctx) ?? ctx[Context.root]`,
+  // where `Context.root` is `Symbol.for('cordis.root')`. The double supplies BOTH spellings: the
+  // legacy string `root` (rc.2/rc.5 read it) and the public symbol, so the same fake composes on
+  // every pinned generation. It carries no policy: it is only the mount's owner key.
+  const hostRoot = {}
   const ctx = {
-    root: {},
+    root: hostRoot,
+    [Symbol.for('cordis.root')]: hostRoot,
     fiber: { uid: null },
     tools,
     logger: { info () {}, warn () {}, error () {}, debug () {} },
     get: (name) => (name === 'tools' ? tools : undefined),
+    // The host double honours BOTH effect shapes the pinned clients use: a plain disposer (rc.2/rc.5)
+    // and a SYNC GENERATOR whose yielded values are disposers (alpha.3's `mcp-client` registers a tool
+    // with `ctx.effect(function* () { yield ctx.tools.register(def); … })`). A generator is run to
+    // completion here — which is exactly when Cordis considers the effect active — and every yielded
+    // disposer is kept for teardown in reverse order. Without this branch the generator body never ran
+    // and the mounted server published an EMPTY surface.
     effect: (setup) => {
-      const dispose = setup()
-      if (typeof dispose === 'function') hostDisposers.push(dispose)
+      const result = setup()
+      if (result !== null && typeof result === 'object' && typeof result.next === 'function') {
+        const disposers = []
+        for (let step = result.next(); step.done !== true; step = result.next()) {
+          if (typeof step.value === 'function') disposers.push(step.value)
+        }
+        const dispose = () => {
+          for (const entry of [...disposers].reverse()) {
+            try {
+              entry()
+            } catch {
+              // Teardown of a double: a failing disposer must not mask the arm's own result.
+            }
+          }
+        }
+        hostDisposers.push(dispose)
+        return dispose
+      }
+      if (typeof result === 'function') hostDisposers.push(result)
     },
     inject: (_names, compose) => compose({
       mcpResources: { register () {} },
@@ -5000,7 +5029,7 @@ async function buildShapeAWorld ({ dir, mountRealm = true }) {
   // member's `read` never exists and this world would prove nothing). The
   // legacy host has neither seam; mounting them only under `next` keeps the
   // rc.2 world byte-identical.
-  if (seams.hostMode === 'next') {
+  if (seams.hostMode !== 'legacy') {
     await root.plugin(seams.NativeToolExecutor)
     provideWorkingDirectoryDouble(root, dir)
   }
@@ -5074,7 +5103,7 @@ async function buildShapeAWorld ({ dir, mountRealm = true }) {
     // `{results:[{callId,result}]}`; the legacy host takes one call inline and
     // returns the settled result. Adapt the world's observation to the host's
     // real contract — the assertions below still read the host's own result.
-    const settled = seams.hostMode === 'next'
+    const settled = seams.hostMode !== 'legacy'
       ? (await root.get('tools').execute({
         signal: new AbortController().signal,
         calls: [{ id: callId, name, arguments: JSON.stringify(args) }],
@@ -7409,7 +7438,7 @@ test('ADM-140 — the REAL pinned provider, host-relative: rc.5 performs the thr
   // `TEAM_TEST_HOST=next` and resolves the rc.2 tree would otherwise pass the
   // rc.2 half and read as a green that proves nothing about rc.5.
   const { testHostMode } = await import('../../../tests/next-host/host-select.mjs')
-  assert.equal(hostHasAdditions, testHostMode() === 'next', 'the resolved provider generation must match the lane the run claims')
+  assert.equal(hostHasAdditions, testHostMode() !== 'legacy', 'the resolved provider generation must match the lane the run claims')
 
   const patchFile = pathJoin(inside, 'patch.txt')
   const deleteFile = pathJoin(inside, 'delete.txt')

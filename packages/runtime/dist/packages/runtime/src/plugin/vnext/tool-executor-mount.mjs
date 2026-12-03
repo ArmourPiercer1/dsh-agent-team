@@ -20,16 +20,27 @@
  *        `{ name, inject, apply }` (`@deepseek-ai/dsh-tool-executor-native`,
  *        `…-ptc`); `tools.setExecutor` accepts ONE executor per scope.
  *
+ *   alpha.3 (0.2.3-alpha.3) REPLACED the per-scope executor with a composable
+ *        ROOT REGISTRY: `tools.setRoot(registry)` selects the root a scope
+ *        dispatches through, `tools.execute` still schedules a BATCH and
+ *        delegates to that root, and the host's own native root ships as the
+ *        plugin `@deepseek-ai/dsh-tool-registry-native` (the PTC root is
+ *        `…-registry-ptc`). There is no `setExecutor`/`selectExecutor` and no
+ *        `dsh-tools/executor` module any more; the executor SERVICE and its
+ *        package are GONE, so an rc.5-shaped mount cannot be reused.
+ *
  * A Team composition that mounts a governed Member realm must therefore make
  * sure dispatch is available in the scope the centre judges — WITHOUT
  * re-implementing an executor (that would be a second execution path around
- * admission) and WITHOUT emulating the removed rc.2 `mode` on rc.5.
+ * admission) and WITHOUT emulating the removed rc.2 `mode` on rc.5 or the
+ * removed rc.5 executor on alpha.3.
  *
  * HOW THE SHAPE IS DECIDED. By PUBLIC CAPABILITY PROBE on the tools service
  * object the composition actually loaded — never by a version string, a
  * package.json read, or `try { rc5 } catch { rc2 }`:
  *
  *   typeof tools.setExecutor === 'function'            -> 'executor-mount'
+ *   typeof tools.setRoot === 'function'                -> 'registry-root-mount'
  *   typeof tools.modeFor === 'function'
  *     || 'defaultMode' in tools                        -> 'registry-dispatch'
  *   neither                                             -> 'no-dispatch-contract'
@@ -37,6 +48,11 @@
  *                                                           records the absence; every
  *                                                           governed call then refuses
  *                                                           A5SF_TOOL_EXECUTOR_CAPABILITY_MISSING)
+ *
+ * `setRoot` is probed BEFORE `modeFor` because it is the LATER contract: a host
+ * that has it dispatches through the selected root, not through a built-in
+ * registry. No pinned host carries two of these, so the order is documentation,
+ * not a fallback chain.
  *
  * WHY THE ABSENCE IS RECORDED, NOT THROWN, AT MOUNT TIME. A minimal tools
  * DOUBLE (a permission-only synthetic world, the live bridge's own handle)
@@ -64,9 +80,9 @@
  *                                          one-call entry. Never coerced into
  *                                          whichever shape the host accepts.
  *   A5SF_TOOL_EXECUTOR_CAPABILITY_MISSING  neither dispatch contract is present.
- *   A5SF_TOOL_EXECUTOR_UNAVAILABLE         rc.5 shape, but the scope selected
- *                                          no executor (the mount was skipped
- *                                          or disposed).
+ *   A5SF_TOOL_EXECUTOR_UNAVAILABLE         a mount shape is present, but the scope
+ *                                          selected no executor/root (the mount was
+ *                                          skipped or disposed).
  *   A5SF_TOOL_EXECUTOR_PLUGIN_INVALID      the package loaded is not the host's
  *                                          plugin `{name, inject, apply}`.
  *
@@ -75,6 +91,13 @@
 
 /** The bare specifier of the host's own native executor plugin package (rc.5 shape). */
 export const HOST_TOOL_EXECUTOR_SPECIFIER = '@deepseek-ai/dsh-tool-executor-native'
+
+/**
+ * The bare specifier of the host's own native ROOT REGISTRY plugin package
+ * (alpha.3 shape). Same plugin contract (`{ name, inject, apply }`), different
+ * capability: its `apply` calls `ctx.tools.setRoot(new NativeToolRegistry())`.
+ */
+export const HOST_TOOL_REGISTRY_SPECIFIER = '@deepseek-ai/dsh-tool-registry-native'
 
 /** The typed code for "this tools service offers neither dispatch shape". */
 export const TOOL_EXECUTOR_CAPABILITY_MISSING = 'A5SF_TOOL_EXECUTOR_CAPABILITY_MISSING'
@@ -117,12 +140,15 @@ export class A5sfToolExecutorSeamError extends Error {
  * exposes. `undefined` means neither shape is present (a refusal for callers).
  *
  * @param {object|undefined|null} tools - the live tools service.
- * @returns {'executor-mount'|'registry-dispatch'|undefined}
+ * @returns {'executor-mount'|'registry-root-mount'|'registry-dispatch'|undefined}
  */
 export function hostToolDispatchShape(tools) {
   if (tools === undefined || tools === null || typeof tools !== 'object') return undefined
   // rc.5: dispatch is a per-scope executor SERVICE; the registry only delegates.
   if (typeof tools.setExecutor === 'function') return 'executor-mount'
+  // alpha.3: dispatch is a ROOT REGISTRY the composition selects; the registry
+  // only delegates to it (and throws TOOL_REGISTRY_UNAVAILABLE when none).
+  if (typeof tools.setRoot === 'function') return 'registry-root-mount'
   // rc.2: the registry dispatches; `mode`/`modeFor`/`defaultMode` are the
   // public presentation selectors that prove the dispatch is built in.
   if (typeof tools.modeFor === 'function' || 'defaultMode' in tools) return 'registry-dispatch'
@@ -130,20 +156,38 @@ export function hostToolDispatchShape(tools) {
 }
 
 /**
- * Resolve the executor selected for `agent`, or `null` when the scope chain
- * selects none.
+ * Resolve the executor/root selected for `agent`, or `null` when the scope
+ * chain selects none.
  *
  * THIS IS AN ABSENCE PROBE, NOT A FALLBACK. It calls the host's own public
- * selector and translates ONLY the host's typed "no executor" answer into
+ * selector and translates ONLY the host's typed "no executor/root" answer into
  * `null` (the caller then mounts one, or refuses). Any other fault is
- * rethrown: a broken registry must never read as "no executor" and be papered
+ * rethrown: a broken registry must never read as "no dispatch" and be papered
  * over with a mount.
  *
- * @param {object} tools - the live tools service (rc.5 shape).
+ * The two mount shapes answer it differently, each through a PUBLIC read:
+ *   - rc.5 `executor-mount`    -> `tools.selectExecutor(agent)`
+ *   - alpha.3 `registry-root-mount` -> `tools.getAll(agent)`, the host's own
+ *     read that throws `TOOL_REGISTRY_UNAVAILABLE` when no root is selected
+ *
+ * @param {object} tools - the live tools service.
  * @param {unknown} agent - the agent / scope key the call would dispatch for.
- * @returns {object|null} the selected executor, or `null`.
+ * @returns {object|unknown[]|null} the selected executor, the selected root's
+ *   entries, or `null` when nothing is selected.
  */
 export function selectedToolExecutorOrNull(tools, agent) {
+  const shape = hostToolDispatchShape(tools)
+  if (shape === 'registry-root-mount') {
+    try {
+      return tools.getAll(agent)
+    } catch (error) {
+      // The host exports `ToolRegistryUnavailableError` with the stable public
+      // `code`; matching the code (not a message string) keeps the probe honest
+      // across the host's own wording changes.
+      if (error?.code === 'TOOL_REGISTRY_UNAVAILABLE' || error?.name === 'ToolRegistryUnavailableError') return null
+      throw error
+    }
+  }
   try {
     return tools.selectExecutor(agent)
   } catch (error) {
@@ -173,11 +217,16 @@ export function selectedToolExecutorOrNull(tools, agent) {
  *   a frozen description of what this seam did. `mounted: false` on rc.2 is
  *   NOT a degraded mode: the registry dispatches by itself there.
  */
-export async function mountHostToolExecutor({ scope, tools, agent, specifier = HOST_TOOL_EXECUTOR_SPECIFIER }) {
+export async function mountHostToolExecutor({ scope, tools, agent, specifier }) {
   if (scope === undefined || scope === null || typeof scope.plugin !== 'function') {
     throw new TypeError('tool-executor-mount: mountHostToolExecutor needs the Cordis Context whose scope selects the executor')
   }
   const shape = hostToolDispatchShape(tools)
+  // THE DEFAULT PACKAGE FOLLOWS THE CAPABILITY, not a version. A shape that
+  // mounts the host's own plugin gets the package that shape ships; a caller
+  // (a test world, a composition that owns its host layout) may still name one.
+  const selectedSpecifier = specifier
+    ?? (shape === 'registry-root-mount' ? HOST_TOOL_REGISTRY_SPECIFIER : HOST_TOOL_EXECUTOR_SPECIFIER)
   if (shape === undefined) {
     // A TOOLS SERVICE THAT DECLARES NO DISPATCH CONTRACT. Mounting a realm is
     // not dispatching a call: synthetic worlds (and the live bridge's own
@@ -195,9 +244,10 @@ export async function mountHostToolExecutor({ scope, tools, agent, specifier = H
     // the host's own semantics, not a Team fallback.
     return Object.freeze({ shape, mounted: false, name: 'registry-dispatch' })
   }
-  // rc.5 — an executor may ALREADY be selected for this scope (a deployment
-  // bundle or a preset mounted one). One executor per scope is the host's
-  // contract, so an existing selection is USED, never replaced.
+  // A mount shape — an executor (rc.5) or a root registry (alpha.3) — may
+  // ALREADY be selected for this scope (a deployment bundle or a preset mounted
+  // one). One selection per scope is the host's contract, so an existing
+  // selection is USED, never replaced.
   if (agent !== undefined && selectedToolExecutorOrNull(tools, agent) !== null) {
     return Object.freeze({ shape, mounted: false, name: 'already-selected' })
   }
@@ -207,11 +257,11 @@ export async function mountHostToolExecutor({ scope, tools, agent, specifier = H
   // capability, and only then is its package loaded.
   let loaded
   try {
-    loaded = await import(specifier)
+    loaded = await import(selectedSpecifier)
   } catch (error) {
     throw new A5sfToolExecutorSeamError(
       TOOL_EXECUTOR_CAPABILITY_MISSING,
-      `the tools service requires an executor mount, but the host's executor package ${JSON.stringify(specifier)}`
+      `the tools service requires a ${shape === 'registry-root-mount' ? 'root-registry' : 'executor'} mount, but the host's package ${JSON.stringify(selectedSpecifier)}`
       + ` could not be loaded (${error instanceof Error ? error.message : String(error)});`
       + ' refusing instead of running the Member with no dispatch at all',
     )
@@ -219,7 +269,7 @@ export async function mountHostToolExecutor({ scope, tools, agent, specifier = H
   if (loaded === null || typeof loaded !== 'object' || typeof loaded.apply !== 'function' || typeof loaded.name !== 'string') {
     throw new A5sfToolExecutorSeamError(
       TOOL_EXECUTOR_PLUGIN_INVALID,
-      `${JSON.stringify(specifier)} did not export the host's plugin shape { name: string, inject?, apply() };`
+      `${JSON.stringify(selectedSpecifier)} did not export the host's plugin shape { name: string, inject?, apply() };`
       + ' mounting anything else would register an executor the host pipeline does not own',
     )
   }
@@ -255,22 +305,26 @@ export function governedToolExecutorOf(tools, agent) {
   if (shape === undefined) {
     throw new A5sfToolExecutorSeamError(
       TOOL_EXECUTOR_CAPABILITY_MISSING,
-      'the mounted tools service exposes neither `tools.setExecutor` nor the built-in registry dispatch;'
+      'the mounted tools service exposes neither `tools.setExecutor` (rc.5), `tools.setRoot` (alpha.3) nor the built-in rc.2 registry dispatch;'
       + ' the call has no governed dispatch path',
     )
   }
   if (shape === 'registry-dispatch') {
     return Object.freeze({ shape, name: 'registry-dispatch', executor: undefined })
   }
-  const executor = selectedToolExecutorOrNull(tools, agent)
-  if (executor === null) {
+  const selected = selectedToolExecutorOrNull(tools, agent)
+  if (selected === null) {
     throw new A5sfToolExecutorSeamError(
       TOOL_EXECUTOR_UNAVAILABLE,
-      'no tool executor is selected for this member scope, so the host cannot dispatch the call;'
-      + ' mount the host executor (`mountHostToolExecutor`) rather than letting the call fail ungoverned',
+      `no ${shape === 'registry-root-mount' ? 'root tool registry' : 'tool executor'} is selected for this member scope, so the host cannot dispatch the call;`
+      + ' mount the host\'s own plugin (`mountHostToolExecutor`) rather than letting the call fail ungoverned',
     )
   }
-  return Object.freeze({ shape, name: executor?.constructor?.name ?? 'executor', executor })
+  // rc.5 answers with the executor object itself; alpha.3 has no public
+  // "selected root" getter, so its probe answers the root's ENTRY LIST — a
+  // non-null selection, reported by name rather than dressed up as an object.
+  if (shape === 'registry-root-mount') return Object.freeze({ shape, name: 'native-tool-registry', executor: undefined, entries: selected })
+  return Object.freeze({ shape, name: selected?.constructor?.name ?? 'executor', executor: selected })
 }
 
 /**

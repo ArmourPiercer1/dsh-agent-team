@@ -33,10 +33,12 @@
  * @module @dsh-agent-team/runtime/test/a5sf-service-install
  */
 import { mkdtemp, mkdir, readFile, rm, stat as statFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { ToolRuntime, type ToolDefinition } from '@deepseek-ai/dsh-tools'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { hostSystemPromptPlugin } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type {
   EffectiveIoPolicy,
@@ -65,6 +67,9 @@ import type { MemberServiceSpec } from '../team-services/src/install.js'
 import { TEAM_IO_DENIAL_CODES, TeamServiceInstallError } from '../team-services/src/types.js'
 
 /** Fixture root: workspace-local, never `tests/homes`, cleaned at the end. */
+/** The selected host's prompt, composed over its own session-projection registry where alpha.3 requires it. */
+const HOST_SYSTEM_PROMPT = await hostSystemPromptPlugin(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'))
+
 const FIXTURE_PARENT = join(process.cwd(), '.artifacts', 'tmp')
 
 let rootDir = ''
@@ -211,7 +216,9 @@ function registerProbeTool(ctx: Context, memberKey: string, toolName: string): v
       return fs.readText(target)
     },
   }
-  ctx.tools.register(definition)
+  // PUBLIC ACCESSOR: `ctx.tools` is a Cordis access that needs the service in the fiber's
+  // store; `ctx.get('tools')` is the documented lookup and works on every pinned generation.
+  ;(ctx.get('tools') as { register(tool: ToolDefinition): void }).register(definition)
   registered.set(memberKey, (args) => definition.execute(args, {} as never) as Promise<string>)
 }
 
@@ -229,7 +236,7 @@ beforeAll(async () => {
   await writeFile(join(outsideDir, 'secret.txt'), 'secret\n', 'utf8')
 
   root = new Context()
-  await root.plugin(SystemPrompt, {})
+  await root.plugin(HOST_SYSTEM_PROMPT as never)
   await root.plugin(ToolRuntime)
   await root.plugin(BaseFileSystem, { root: rootDir })
 })

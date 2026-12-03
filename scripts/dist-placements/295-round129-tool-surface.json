@@ -1,0 +1,13 @@
+{
+  "schema": "dist-placements/1",
+  "family": "round129-tool-surface",
+  "summary": "Round 129 (hosts: rc.2 / rc.5 / alpha.3): the ONE cross-generation reader of the model-visible tool surface. tsc never emits .mjs, and both the emitted team-services mount and the shipped realm row import it, so the dist face would fail with ERR_MODULE_NOT_FOUND on the first surface read without the byte-identical placement.",
+  "note": "0.2.3-alpha.3 removed `tools.schemas(scope)`; the host's own prompt projection reads `tools.getAll(scope)` there. `toolSurfaceNames` probes `schemas()` first (rc.2/rc.5, byte-identical answers) and falls back to `getAll()` only when the service does not expose it — one public-capability read, no version check and no try/catch. The sibling `.d.mts` declaration is TypeScript-only and is NOT placed.",
+  "placements": [
+    {
+      "src": "packages/runtime/src/plugin/vnext/tool-surface.mjs",
+      "dist": "packages/runtime/dist/packages/runtime/src/plugin/vnext/tool-surface.mjs",
+      "note": "The cross-generation tool-surface reader. Imported by the realm lane, the realm row, the MCP witness lane and the emitted team-services mount."
+    }
+  ]
+}

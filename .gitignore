@@ -123,6 +123,11 @@ agent-sandbox-hotfix-*.sh
 # reproducible with the documented command (docs/TEST_METHODS.md §11)
 tests/deepseek-harness-next/
 
+# alpha host runtime tree (third pinned DSH host, 0.2.3-alpha.3) — gitignored,
+# reproducible with the SAME provisioner at its own pin (docs/TEST_METHODS.md §11):
+#   node scripts/provision-next-host.mjs --host alpha --materialize
+tests/deepseek-harness-alpha/
+
 # test credentials — never committed (owner key lives ONLY here, injected per run)
 .env
 .env.*

@@ -103,17 +103,27 @@ export const CLIENT_COMMIT_HASH = '639ed01539'
  *                    are disjoint, so a legacy World lease and a next-host boot
  *                    can never collide on a port; tests/next-host asserts it.
  *   MOCK_PORT_BANDS  the in-process mock provider: 3491-3500, then 13050-13099.
- * The upper band is FINITE on purpose (100 ports: 50 next-generation host +
- * 50 mock) — enough for the next-generation host lanes at several Worlds each,
- * while a runaway leaser still exhausts quickly and fails closed instead of
- * wandering the port space. Widening it again is a one-line change here plus a
- * recorded ruling. Legacy host leasing stays in 3181-3199 by the 2026-11-16
- * partition ruling; it no longer falls through to 13000-13049.
+ * The upper band is FINITE on purpose (13000-13199: 50 rc.5 host + 50 mock +
+ * 50 alpha host) — enough for the pinned-generation host lanes at several
+ * Worlds each, while a runaway leaser still exhausts quickly and fails closed
+ * instead of wandering the port space. Widening it again is a one-line change
+ * here plus a recorded ruling. Legacy host leasing stays in 3181-3199 by the
+ * 2026-11-16 partition ruling; it no longer falls through to 13000-13049.
+ *
+ * THIRD GENERATION (round 129): the alpha host (0.2.3-alpha.3) leases
+ * 13100-13149 — its OWN band, so an rc.5 leg and an alpha leg can never collide
+ * even when both run in parallel. Measured before the first bind (`ss -ltn`):
+ * nothing listening in 13000-13199, and the kernel's ephemeral range here is
+ * 32768-60999, so no band can be handed out as an outgoing source port. The
+ * 2026-10-26 owner ruling already sanctions large free port sections; this is
+ * the same reservation one band further up. The rc.5 band (13000-13049) is NOT
+ * narrowed: the existing generation's semantics stay byte-identical.
  */
 export const TEST_PORT_RANGES = Object.freeze([
   Object.freeze([3180, 3199]),
   Object.freeze([3491, 3500]),
   Object.freeze([13000, 13099]),
+  Object.freeze([13100, 13199]),
 ])
 /** World-factory host-instance leasing order (3180 excluded — see above). */
 export const HOST_PORT_BANDS = Object.freeze([
@@ -245,4 +255,62 @@ export function nextHostTree(repoRoot) {
 /** Absolute path of one next-host DSH_HOME (always `<world>-next`). */
 export function nextHostHomeDir(repoRoot, world) {
   return homeDir(repoRoot, `${world}${NEXT_HOST.homeSuffix}`)
+}
+
+// ── ALPHA HOST (0.2.3-alpha.3) ─────────────────────────────────────────────
+// The THIRD, INDEPENDENT pinned Host, standing beside the legacy (0.2.0-rc.2)
+// and next (0.2.2-rc.5) blocks above. Adding it must not re-point either
+// existing generation: the legacy constants and `NEXT_HOST` are untouched by
+// this block, which is the whole reason each generation owns its own pin.
+//
+// Verified upstream on 2026-12-03 with
+//   git ls-remote --tags https://github.com/deepseek-ai/deepseek-harness.git 'refs/tags/dsh-v0.2.3*'
+//     dsh-v0.2.3-alpha.1 = d98f5d68519215da48f3002da2cb9c9d2068d81d
+//     dsh-v0.2.3-alpha.2 = 4b399c39a6d1479cd84ca591b4d7c88e24d38a96
+//     dsh-v0.2.3-alpha.3 = 841f76d3c51966375ebed9b25512ebce4ac02079  (this pin)
+// The Team fork does not carry the 0.2.3 tags; the tree is materialized from
+// UPSTREAM by the SAME provisioner the rc.5 host uses (one CLI, `--host alpha`),
+// which is documented in docs/TEST_METHODS.md §11.2 and recorded in
+// dev/agent-workflow/evidence/host-alpha-20261203/:
+//   node scripts/provision-next-host.mjs --host alpha --materialize
+//
+// Its native sandbox assets are the SAME published package the legacy and rc.5
+// hosts pin (`@deepseek-ai/node-addon-system-linux-x64@0.1.2`): the alpha tree's
+// `native/system/packages/{entry,linux-x64}` files are byte-identical to the
+// rc.5 tree's (diff -rq, empty — measured 2026-12-03), and the published
+// tarball already hashes to the committed per-file digests. The manifest entry
+// below is therefore the same pinned published asset, not a rebuilt byte set.
+export const ALPHA_HOST = Object.freeze({
+  id: 'alpha',
+  version: '0.2.3-alpha.3',
+  sha: '841f76d3c51966375ebed9b25512ebce4ac02079',
+  shortSha: '841f76d3c5',
+  tag: 'dsh-v0.2.3-alpha.3',
+  /** Upstream remote (the Team fork does not carry the 0.2.3 tags). */
+  url: 'https://github.com/deepseek-ai/deepseek-harness.git',
+  /** Workspace-relative tree (gitignored, its own git checkout). */
+  treeRel: 'tests/deepseek-harness-alpha',
+  /** Manifest key in tests/world-factory/lib/host-sandbox-assets-manifest.json. */
+  manifestKey: '0.2.3-alpha.3@841f76d3c51966375ebed9b25512ebce4ac02079',
+  /** Its native-asset package version (identical to the published 0.1.2). */
+  nativeAddonVersion: '0.1.2',
+  /** DSH_HOME names are suffixed so an alpha world never shares a home. */
+  homeSuffix: '-alpha',
+  /**
+   * Its own host-port family: 13100-13149, disjoint from the rc.5 band
+   * (13000-13049), the mock band (13050-13099) and the legacy family
+   * (3181-3199), so no two pinned generations can collide on a port even when
+   * their legs run in parallel. Never 3080.
+   */
+  portBands: Object.freeze([Object.freeze([13100, 13149])]),
+})
+
+/** Absolute path of the alpha-host tree for a resolved repo root. */
+export function alphaHostTree(repoRoot) {
+  return join(resolve(repoRoot), ALPHA_HOST.treeRel)
+}
+
+/** Absolute path of one alpha-host DSH_HOME (always `<world>-alpha`). */
+export function alphaHostHomeDir(repoRoot, world) {
+  return homeDir(repoRoot, `${world}${ALPHA_HOST.homeSuffix}`)
 }

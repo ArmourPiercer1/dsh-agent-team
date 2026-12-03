@@ -13,7 +13,7 @@
  *   3. refusal — an unexported subpath and an unknown selector both refuse,
  *      typed, and NEVER fall back to the repo's rc.2 install;
  *   4. the per-selector host generation: `legacy` ⇒ 0.2.0-rc.2,
- *      `next` ⇒ 0.2.2-rc.5, on BOTH paths;
+ *      `next` ⇒ 0.2.2-rc.5, `alpha` ⇒ 0.2.3-alpha.3, on BOTH paths;
  *   5. the client population's source-preference path resolves into the SAME
  *      selected tree (no rc.2 source base under an rc.5 selector);
  *   6. the module actually loaded from the shared answer is inside the tree.
@@ -45,10 +45,22 @@ import { createHostVitePlugin } from './host-vite-adapter.mjs'
 import {
   HostSelectionError, createHostResolver, selectedHostPin, selectedHostResolveRoot, selectedHostTree, testHostMode,
 } from './host-select.mjs'
+import { ALPHA_HOST, DSH_BASELINE_VERSION, NEXT_HOST } from '../paths.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const TEAM_IMPORTER = join(REPO_ROOT, 'packages/runtime/test/vnext-fs-slice.test.mjs')
-const MODES = ['legacy', 'next']
+const MODES = ['legacy', 'next', 'alpha']
+
+/**
+ * The version each selector MUST resolve to. Read from `tests/paths.mjs` (the
+ * one pin authority) — the suite does not restate a generation's version, so a
+ * pin move is one edit in one file and a stale expectation cannot survive it.
+ */
+const EXPECTED_VERSION = Object.freeze({
+  legacy: DSH_BASELINE_VERSION,
+  next: NEXT_HOST.version,
+  alpha: ALPHA_HOST.version,
+})
 
 const real = (file) => realpathSync(file)
 const teamRequire = createRequire(join(REPO_ROOT, 'packages/runtime/package.json'))
@@ -104,8 +116,20 @@ for (const mode of MODES) {
   test(`[${mode}] Node and Vite agree on the package mapping, the subpath and containment`, async () => {
     const pin = selectedHostPin(REPO_ROOT, mode)
     const root = selectedHostResolveRoot(REPO_ROOT, mode)
+    // THE EXPORTED SUBPATH IS READ FROM THE SELECTED HOST'S OWN `exports` MAP,
+    // not named by this suite (round 129): alpha.3 dropped the
+    // `./presentation` subpath while rc.2/rc.5 publish it, and neither the
+    // product nor this assertion may depend on a subpath a generation does not
+    // export. The rule under test is "whatever the host exports resolves
+    // identically on both adapters, inside the tree", which is mode-agnostic.
+    const manifestPath = await nodePath('@deepseek-ai/dsh-tools/package.json', mode)
+    const hostExports = Object.keys(JSON.parse(readFileSync(manifestPath, 'utf8')).exports ?? {})
+    const exportedSubpaths = hostExports
+      .filter((key) => key.startsWith('./') && key !== './package.json' && !key.includes('*'))
+      .map((key) => `@deepseek-ai/dsh-tools/${key.slice(2)}`)
+    assert.ok(exportedSubpaths.length > 0, `[${mode}] the host must export at least one subpath for this arm to measure`)
     await withVite(mode, async (server) => {
-      for (const spec of ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-tools/presentation', '@deepseek-ai/dsh-tools/package.json']) {
+      for (const spec of ['@deepseek-ai/dsh-tools', ...exportedSubpaths, '@deepseek-ai/dsh-tools/package.json']) {
         const viaNode = await nodePath(spec, mode)
         const viaVite = await vitePath(server, spec)
         assert.equal(real(viaVite), real(viaNode), `[${mode}] ${spec}: the two adapters must resolve the SAME file`)
@@ -116,7 +140,12 @@ for (const mode of MODES) {
       const packageJson = await vitePath(server, '@deepseek-ai/dsh-tools/package.json')
       const measured = readVersion(packageJson)
       assert.equal(measured, pin.version, `[${mode}] the resolved host version must be the pin`)
-      assert.equal(measured, mode === 'legacy' ? '0.2.0-rc.2' : '0.2.2-rc.5', `[${mode}] generation`)
+      assert.equal(measured, EXPECTED_VERSION[mode], `[${mode}] generation`)
+      // THE NODE PATH'S OWN VERSION, measured through the same adapter: both
+      // resolution paths must report the generation the selector named, so a
+      // green run can never be quoted as coverage of a host it did not load.
+      const viaNodePackageJson = await nodePath('@deepseek-ai/dsh-tools/package.json', mode)
+      assert.equal(readVersion(viaNodePackageJson), EXPECTED_VERSION[mode], `[${mode}] the Node path must resolve the same generation Vite did`)
     })
   })
 
@@ -257,10 +286,40 @@ test('an unknown selector is a TYPED refusal on both adapters, never a silent rc
   }
 })
 
-test('the two selectors pin DIFFERENT host generations (the matrix cannot be green by one host)', () => {
-  const legacy = selectedHostPin(REPO_ROOT, 'legacy')
-  const next = selectedHostPin(REPO_ROOT, 'next')
-  assert.equal(legacy.version, '0.2.0-rc.2')
-  assert.equal(next.version, '0.2.2-rc.5')
-  assert.notEqual(real(legacy.tree), real(next.tree))
+test('every selector pins its OWN host generation and tree (no matrix is green by one host)', () => {
+  const pins = Object.fromEntries(MODES.map((mode) => [mode, selectedHostPin(REPO_ROOT, mode)]))
+  for (const mode of MODES) assert.equal(pins[mode].version, EXPECTED_VERSION[mode], `[${mode}] pin version`)
+  const trees = MODES.map((mode) => real(pins[mode].tree))
+  assert.equal(new Set(trees).size, MODES.length, `every generation must be a distinct tree: ${JSON.stringify(trees)}`)
+  const versions = MODES.map((mode) => pins[mode].version)
+  assert.equal(new Set(versions).size, MODES.length, `every generation must be a distinct version: ${JSON.stringify(versions)}`)
+  // The client commit hash travels with the pin, so a client bundle is never
+  // stamped with another generation's revision.
+  assert.equal(new Set(MODES.map((mode) => pins[mode].clientCommitHash)).size, MODES.length)
+})
+
+test('the resolved-version guard reports alpha.3 for TEAM_TEST_HOST=alpha on BOTH resolution paths', async () => {
+  // `host-version-guard.mjs` (a vitest setupFile) imports the bare
+  // `@deepseek-ai/dsh-tools/package.json` through the Vite adapter and compares
+  // it with `selectedHostPin()`; the Node adapter is the other path. Both must
+  // report the alpha pin when the environment names alpha — this is the guard's
+  // own measurement, not a re-statement of it.
+  const previous = process.env.TEAM_TEST_HOST
+  process.env.TEAM_TEST_HOST = 'alpha'
+  try {
+    assert.equal(testHostMode(), 'alpha')
+    const pin = selectedHostPin(REPO_ROOT, 'alpha')
+    assert.equal(pin.version, ALPHA_HOST.version)
+    assert.equal(pin.host, 'alpha')
+    const viaNode = await nodePath('@deepseek-ai/dsh-tools/package.json', 'alpha')
+    assert.equal(readVersion(viaNode), ALPHA_HOST.version, 'the Node path must load alpha.3')
+    await withVite('alpha', async (server) => {
+      const viaVite = await vitePath(server, '@deepseek-ai/dsh-tools/package.json')
+      assert.equal(readVersion(viaVite), ALPHA_HOST.version, 'the Vite path must load alpha.3')
+      assert.equal(real(viaVite), real(viaNode), 'both paths must name the same file')
+    })
+  } finally {
+    if (previous === undefined) delete process.env.TEAM_TEST_HOST
+    else process.env.TEAM_TEST_HOST = previous
+  }
 })

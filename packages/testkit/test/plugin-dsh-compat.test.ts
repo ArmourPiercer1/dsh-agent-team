@@ -174,11 +174,13 @@ const PINNED_GENERATION_LITERAL = '0.2.0-rc.2'
  * 2026-11-27 install-trial round widened the requirement from the single
  * test-use RC to the two hosts this product was MEASURED on: the rc.2
  * build/test generation below (`DSH_BASELINE_VERSION`) and the rc.5 owner
- * host. It is still an ENUMERATION, not a range: every admitted runtime is
- * written out, so a later prerelease or stable this product never ran on
- * stays rejected (the negative cases below).
+ * host. Round 129 added the THIRD generation this product now runs on
+ * (0.2.3-alpha.3, pinned in `tests/paths.mjs#ALPHA_HOST`). It is still an
+ * ENUMERATION, not a range: every admitted runtime is written out, so a later
+ * prerelease or stable this product never ran on stays rejected (the negative
+ * cases below).
  */
-const EXPECTED_HOSTS: readonly string[] = Object.freeze([DSH_BASELINE_VERSION, '0.2.2-rc.5'])
+const EXPECTED_HOSTS: readonly string[] = Object.freeze([DSH_BASELINE_VERSION, '0.2.2-rc.5', '0.2.3-alpha.3'])
 /** One requirement string shared by `engines.dsh` and every `@deepseek-ai/*` peer. */
 const EXPECTED_PEER_RANGE = EXPECTED_HOSTS.join(' || ')
 /** An exact version, which is the only shape an alternative may take. */
@@ -416,14 +418,17 @@ describe('F1 plugin DSH peer compatibility (real ' + EXPECTED_RUNTIME + ' evalua
     expect(getDshRuntimeVersion()).toBe(EXPECTED_RUNTIME)
   })
 
-  it('positive: the rc.5 owner host is admitted by the same requirement — the peer surface names it, and the engines surface names the identical set', async () => {
+  it('positive: the rc.5 owner host and the alpha.3 host are admitted by the same requirement — both surfaces name the identical set', async () => {
     const { evaluatePluginCompatibility } = await loadEvaluator()
-    // The pinned rc.2 evaluator reads PEERS alone (it has no engines branch). The
-    // rc.5 evaluator reads ENGINES alone; that path is measured against the real
-    // rc.5 build in `dev/agent-workflow/evidence/r128-trial/` (truth table), and
-    // the equality above keeps the two surfaces byte-identical.
+    // The pinned rc.2 evaluator reads PEERS alone (it has no engines branch). A
+    // pinned evaluator reads ENGINES alone; both paths are measured against the
+    // REAL builds in `dev/agent-workflow/evidence/r128-trial/` and
+    // `dev/agent-workflow/evidence/host-alpha-round129/` (truth table), and the
+    // equality above keeps the two surfaces byte-identical.
     expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.5')).toBeUndefined()
+    expect(evaluatePluginCompatibility(manifest, {}, '0.2.3-alpha.3')).toBeUndefined()
     expect(EXPECTED_HOSTS).toContain('0.2.2-rc.5')
+    expect(EXPECTED_HOSTS).toContain('0.2.3-alpha.3')
   })
 
   it('negative: runtime ' + PREVIOUS_GENERATION + ' (the generation this plugin left) → the evaluator reports the unmet peer with NO active exemption (the gate now rejects)', async () => {

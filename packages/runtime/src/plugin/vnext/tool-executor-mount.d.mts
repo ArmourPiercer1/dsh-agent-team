@@ -9,7 +9,7 @@
  */
 
 /** The dispatch contract of the tools service the seam selected. */
-export type HostToolDispatchShape = 'executor-mount' | 'registry-dispatch'
+export type HostToolDispatchShape = 'executor-mount' | 'registry-root-mount' | 'registry-dispatch'
 
 /** What `mountHostToolExecutor` did, and what it named. */
 export interface HostToolExecutorRecord {
@@ -37,9 +37,12 @@ export interface GovernedToolExecutor {
   readonly shape: HostToolDispatchShape
   readonly name: string
   readonly executor: object | undefined
+  /** alpha.3 only: the selected root's entries (its public selection probe). */
+  readonly entries?: readonly object[]
 }
 
 export declare const HOST_TOOL_EXECUTOR_SPECIFIER: string
+export declare const HOST_TOOL_REGISTRY_SPECIFIER: string
 export declare const TOOL_EXECUTOR_CAPABILITY_MISSING: 'A5SF_TOOL_EXECUTOR_CAPABILITY_MISSING'
 export declare const TOOL_EXECUTOR_UNAVAILABLE: 'A5SF_TOOL_EXECUTOR_UNAVAILABLE'
 export declare const TOOL_EXECUTOR_PLUGIN_INVALID: 'A5SF_TOOL_EXECUTOR_PLUGIN_INVALID'
@@ -55,7 +58,7 @@ export declare class A5sfToolExecutorSeamError extends Error {
 
 export declare function hostToolDispatchShape(tools: object | undefined | null): HostToolDispatchShape | undefined
 
-export declare function selectedToolExecutorOrNull(tools: object, agent: unknown): object | null
+export declare function selectedToolExecutorOrNull(tools: object, agent: unknown): object | readonly object[] | null
 
 export declare function mountHostToolExecutor(input: {
   readonly scope: object

@@ -95,6 +95,7 @@ import {
   loadFsContractSeams,
   provideWorkingDirectoryDouble,
 } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
+import { toolSurfaceNames } from '../src/plugin/vnext/tool-surface.mjs'
 import { capabilityProbeLine, createConfinedProvider, probeEnvCapabilities, envLimited } from '../../../tests/world-factory/lib/a5sf-env-capability.mjs'
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -162,6 +163,18 @@ const POSITIVE_BLOCKED = Object.freeze({
  * consulted here rather than a bare `createRequire`.
  */
 const HOST_MODE = testHostMode()
+/**
+ * The HOST package that provides direct (native) dispatch and the PTC entry, per pinned generation:
+ *   rc.5    `@deepseek-ai/dsh-tool-executor-{native,ptc}`  — per-scope EXECUTOR services (`setExecutor`)
+ *   alpha.3 `@deepseek-ai/dsh-tool-registry-{native,ptc}`  — per-scope ROOT REGISTRIES (`setRoot`)
+ * Both are mounted as the host's own plugin object; only the package name follows the capability.
+ */
+const HOST_NATIVE_DISPATCH_PACKAGE = HOST_MODE === 'alpha'
+  ? '@deepseek-ai/dsh-tool-registry-native'
+  : '@deepseek-ai/dsh-tool-executor-native'
+const HOST_PTC_DISPATCH_PACKAGE = HOST_MODE === 'alpha'
+  ? '@deepseek-ai/dsh-tool-registry-ptc'
+  : '@deepseek-ai/dsh-tool-executor-ptc'
 const HOST = fsContractHostLayout(REPO_ROOT, HOST_MODE)
 const HOST_PIN = selectedHostPin(REPO_ROOT, HOST_MODE)
 const REQUIRE_PINNED_HOST = process.env['A5SF_REQUIRE_PINNED_HOST'] === '1'
@@ -183,7 +196,7 @@ const storeRequire = createRequire(VIRTUAL_STORE_ANCHOR)
  * @returns {string} absolute entry path inside the selected host tree.
  */
 function resolveHost (spec) {
-  if (HOST_MODE === 'next') return resolveSelectedHostModule(spec, REPO_ROOT, HOST_MODE)
+  if (HOST_MODE !== 'legacy') return resolveSelectedHostModule(spec, REPO_ROOT, HOST_MODE)
   try {
     return runtimeRequire.resolve(spec)
   } catch (error) {
@@ -223,10 +236,10 @@ const HOST_ENTRIES = Object.freeze([
   // rc.5 replaced `ToolRuntime`'s `mode` config with an EXECUTOR SERVICE selected by scope. The
   // ladder's two presentations mount the two executors the host ships; on rc.2 dispatch is built in
   // and neither package exists (so neither is required).
-  ...(HOST_MODE === 'next'
+  ...(HOST_MODE !== 'legacy'
     ? [
-        hostEntry('@deepseek-ai/dsh-tool-executor-native', () => resolveHost('@deepseek-ai/dsh-tool-executor-native')),
-        hostEntry('@deepseek-ai/dsh-tool-executor-ptc', () => resolveHost('@deepseek-ai/dsh-tool-executor-ptc')),
+        hostEntry(HOST_NATIVE_DISPATCH_PACKAGE, () => resolveHost(HOST_NATIVE_DISPATCH_PACKAGE)),
+        hostEntry(HOST_PTC_DISPATCH_PACKAGE, () => resolveHost(HOST_PTC_DISPATCH_PACKAGE)),
       ]
     : []),
 ])
@@ -309,7 +322,7 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
   // cannot see `tools` (round 110's measured failure on route C).
   const presentationOf = (value) => (value === 'both' ? 'ptc' : 'native')
   const presentationMode = presentationOf(presentation)
-  if (HOST_MODE === 'next') await root.plugin(ToolRuntime)
+  if (HOST_MODE !== 'legacy') await root.plugin(ToolRuntime)
   else await root.plugin(ToolRuntime, presentationMode === 'native' ? { mode: 'native' } : { mode: 'both', ptc: {} })
   await root.plugin(LocalFileSystem, { cwd: dir, diffBasisMaxBytes: 10 * 1024 * 1024 })
 
@@ -319,10 +332,20 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
   await root.plugin(LocalSpillStore, { root: join(dir, 'spill'), cleanupPeriodDays: 1 })
 
   // The PTY path: `sandboxPolicy` statically injects `sessionProjections`, and Cordis DEFERS a plugin
-  // whose static inject is unmet (silently, from the caller's side), so the projection comes first.
-  const SessionProjection = (await import(hostEntryUrl('@deepseek-ai/dsh-session-projection'))).default
-  await root.plugin(SessionProjection)
+  // whose static inject is unmet (silently, from the caller's side). The world's `SystemPrompt` mount
+  // above already composed that registry when the host's own public `inject` declares it (alpha.3
+  // requires it for the prompt itself), so this world does NOT mount a second instance.
   const SandboxPolicyService = (await import(hostEntryUrl('@deepseek-ai/dsh-sandbox-policy'))).default
+  // rc.5 AND alpha.3 declare `sessionProjections` on the sandbox policy; without it Cordis defers
+  // the service and the PTY face refuses (`createGovernedPtyTerminalFace needs the deployment
+  // sandbox policy service`). Compose the host's OWN registry once when the host declares the
+  // dependency and nothing provided it yet; the prompt wrapper already did on the generations that
+  // need it for the prompt itself, hence the service check.
+  if (Array.isArray(SandboxPolicyService.inject) && SandboxPolicyService.inject.includes('sessionProjections')
+    && root.get('sessionProjections') === undefined) {
+    const SessionProjection = (await import(hostEntryUrl('@deepseek-ai/dsh-session-projection'))).default
+    await root.plugin(SessionProjection)
+  }
   await root.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: inside })
   // The HOST's own sandbox provider, with NO `runnerCommand`: the host then selects its own rung
   // (bwrap if installed, else its landlock runner). Pinning the PRODUCT launcher here would be the
@@ -354,11 +377,10 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
   // calls AND reach the retained PTC entry composes them where the host allows — the PTC executor at
   // the deployment scope, the native executor in a nested member scope (created below, once the
   // member scope exists). That is per-scope executor selection, the host's own contract.
-  if (HOST_MODE === 'next') {
-    const executor = presentationMode === 'ptc'
-      ? await import(hostEntryUrl('@deepseek-ai/dsh-tool-executor-ptc'))
-      : await import(hostEntryUrl('@deepseek-ai/dsh-tool-executor-native'))
-    await root.plugin({ name: executor.name, inject: executor.inject, apply: executor.apply })
+  if (HOST_MODE !== 'legacy') {
+    const dispatchPackage = presentationMode === 'ptc' ? HOST_PTC_DISPATCH_PACKAGE : HOST_NATIVE_DISPATCH_PACKAGE
+    const dispatchPlugin = await import(hostEntryUrl(dispatchPackage))
+    await root.plugin({ name: dispatchPlugin.name, inject: dispatchPlugin.inject, apply: dispatchPlugin.apply })
   }
 
   // rc.5's `tool-fs` / `tool-fs-search` / `tool-bash-persistent` statically inject `workingDirectory`
@@ -366,7 +388,7 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
   // a world without it registers NO `read`/`write`/`edit` and every arm fails at DEFINITION_MISSING —
   // a harness absence masquerading as a refusal. The double answers the one question the body asks.
   // It is mounted ONLY on rc.5: rc.2 has no such service and must not grow one.
-  if (HOST_MODE === 'next') provideWorkingDirectoryDouble(root, dir)
+  if (HOST_MODE !== 'legacy') provideWorkingDirectoryDouble(root, dir)
 
   // The host modules themselves. `tool-bash-persistent` is a plugin OBJECT (named `apply`), while the
   // tool packages export a default plugin; both are imported as the host ships them.
@@ -374,28 +396,37 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
   const webModules = await import(hostEntryUrl('@deepseek-ai/dsh-tool-web'))
   const shellModules = await import(hostEntryUrl('@deepseek-ai/dsh-tool-bash-persistent'))
 
-  // ---- the STANDING (preset) topology: what a member would inherit without the realm mount ----
-  const standingKey = {}
-  const standing = createScope(root, standingKey)
-  await standing.ctx.plugin(nativeToolModules)
-  await standing.ctx.plugin(searchModules, { sampleOverCapGlobResults: false })
-  await standing.ctx.plugin(webModules)
-  await standing.ctx.plugin(shellModules)
-
   // A REAL detached Session: `SessionProjection` reads `session.snapshotEvents()` on session events,
   // so a plain `{ header }` object fails inside the host's own projection (it is not a session).
   const sessionModules = await import(hostEntryUrl('@deepseek-ai/dsh-session'))
   const agentSession = sessionModules.Session.create(sessionModules.SessionId(SESSION_ID))
 
-  const agentKey = { id: AGENT_ID, session: agentSession, options: {} }
+  // ---- the STANDING (preset) topology: what a member would inherit without the realm mount ----
+  // alpha.3 gates `web_fetch`/`web_search` PER AGENT (`ctx.web.fetchReady(agent.model.current()?.provider)`
+  // over `ctx.agents.list()` at apply time), so the standing scope carries the host Agent shape too:
+  // a scope key without `model.current()` would throw inside the host's own readiness check. The four
+  // host modules are mounted AFTER every agent exists (`below`) so the host's own `checkAll()` runs
+  // against the same agent set a live composition has.
+  const standingKey = {
+    id: `${AGENT_ID}-preset`,
+    session: agentSession,
+    options: {},
+    model: { current: () => undefined },
+  }
+  const standing = createScope(root, standingKey)
+
+  // `model.current()` because alpha.3's `tool-web` reads the agent's chat route to decide whether
+  // its tools are offered (`ctx.web.fetchReady(agent.model.current()?.provider)`); rc.5's tool-web
+  // never asks. `undefined` is the host's own "no route yet" answer — the readiness check then
+  // treats the tool as available, which is exactly the state a fresh member is in.
+  const agentKey = { id: AGENT_ID, session: agentSession, options: {}, model: { current: () => undefined } }
   const agent = createScope(root, agentKey)
   agentKey.ctx = agent.ctx
   bindScopeParent(agentKey, standingKey)
   // The pinned terminal registry only opens a PTY for an agent its LIVE registry holds
   // (`get(owner.id) === owner`). This is the host service double the pinned suite already uses; it
   // is a registry entry, not a tool body, and nothing about the refusal logic is replaced by it.
-  const agents = new Map([[AGENT_ID, agentKey]])
-  root.provide('agents', { get: (id) => agents.get(id) })
+  const agents = new Map([[AGENT_ID, agentKey], [standingKey.id, standingKey]])
 
   // rc.5 — THE MEMBER'S NATIVE DISPATCH SCOPE. The deployment-scope PTC executor (`run_code` only)
   // retains the entry ADM-76/ADM-79 drive; the native calls the ladder's other rungs dispatch must
@@ -404,15 +435,36 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
   // judged by the centre installed on the member scope (guards chain over ancestors, and
   // `tools/pre-execute` is dispatched on the scope chain), while executor selection picks the native
   // one. rc.2 needs neither: `mode: 'both'` already runs native calls directly.
-  const nativeKey = HOST_MODE === 'next' && presentationMode === 'ptc'
-    ? { id: `${AGENT_ID}-native`, session: agentSession, options: {} }
+  const nativeKey = HOST_MODE !== 'legacy' && presentationMode === 'ptc'
+    ? { id: `${AGENT_ID}-native`, session: agentSession, options: {}, model: { current: () => undefined } }
     : undefined
   if (nativeKey !== undefined) {
     const nativeScope = createScope(root, nativeKey)
     nativeKey.ctx = nativeScope.ctx
     bindScopeParent(nativeKey, agentKey)
-    const nativeExecutor = await import(hostEntryUrl('@deepseek-ai/dsh-tool-executor-native'))
-    await nativeScope.ctx.plugin({ name: nativeExecutor.name, inject: nativeExecutor.inject, apply: nativeExecutor.apply })
+    const nativeDispatch = await import(hostEntryUrl(HOST_NATIVE_DISPATCH_PACKAGE))
+    await nativeScope.ctx.plugin({ name: nativeDispatch.name, inject: nativeDispatch.inject, apply: nativeDispatch.apply })
+    agents.set(nativeKey.id, nativeKey)
+  }
+
+  // `list()` because alpha.3's `tool-web` DECLARES `agents` in its public `inject` and enumerates
+  // `ctx.agents.list()` while it registers (rc.5 does not ask). The registry here is the same one
+  // `get()` answers from — a faithful composition, not a wider double; on rc.2/rc.5 the extra
+  // member is inert because neither host module reads it.
+  root.provide('agents', { get: (id) => agents.get(id), list: () => [...agents.values()] })
+
+  // ---- the STANDING (preset) host modules, mounted once every agent exists ----
+  await standing.ctx.plugin(nativeToolModules)
+  await standing.ctx.plugin(searchModules, { sampleOverCapGlobResults: false })
+  await standing.ctx.plugin(webModules)
+  await standing.ctx.plugin(shellModules)
+  // alpha.3 resolves definitions THROUGH THE ROOT a scope selects: with the PTC program registry
+  // selected at the deployment scope, the standing scope would resolve only `run_code`. A native
+  // root in the standing scope is the host's own composition for "what a preset offers natively" —
+  // the reference the identity comparison needs. rc.5 keeps its per-scope executor there instead.
+  if (HOST_MODE === 'alpha' && presentationMode === 'ptc') {
+    const nativeRegistry = await import(hostEntryUrl(HOST_NATIVE_DISPATCH_PACKAGE))
+    await standing.ctx.plugin({ name: nativeRegistry.name, inject: nativeRegistry.inject, apply: nativeRegistry.apply })
   }
 
   /**
@@ -421,7 +473,7 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
    * executor ADM-79 drives); every native rung goes to the member/native scope on rc.5 (and to the
    * member scope on rc.2, which has no split).
    */
-  const scopeOfTool = (name) => (HOST_MODE === 'next' && name !== 'run_code' && nativeKey !== undefined ? nativeKey : agentKey)
+  const scopeOfTool = (name) => (HOST_MODE !== 'legacy' && name !== 'run_code' && nativeKey !== undefined ? nativeKey : agentKey)
 
   /**
    * THE RESERVED `run_code` TRANSPORT, in the shape the SELECTED host exposes it.
@@ -442,6 +494,8 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
       const executor = tools.selectExecutor(scope)
       return typeof executor?.requirePtcTransport === 'function' ? executor.requirePtcTransport() : undefined
     }
+    // alpha.3 makes the reserved transport a REGISTRY ENTRY (`PtcToolRegistry.get(RUN_CODE_NAME)`
+    // answers it), so the host's own `tools.get` resolves the ONE object — no second accessor.
     return tools.get(name, scope)
   }
   const presetDefinition = (name) => definitionIn(standingKey, name)
@@ -682,8 +736,16 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
     recordsOf,
     settlementOf: (callId) => settlementStore.read(settlementIdentity({ callId }).executionId),
     definitionOf: (name) => definitionIn(scopeOfTool(name), name),
-    /** The model-visible set the host would OFFER this member (`tools.schemas(scope)`). */
-    schemas: () => root.get('tools').schemas(agentKey),
+    /**
+     * The model-visible NAMES the host would OFFER this member — read through the product's ONE
+     * cross-generation surface reader (`tools.schemas(scope)` on rc.2/rc.5; `tools.getAll(scope)` on
+     * alpha.3, where `schemas()` was removed).
+     */
+    offeredToolNames: () => {
+      const names = toolSurfaceNames(root.get('tools'), agentKey)
+      assert.notEqual(names, null, 'the selected host must expose a model-visible tool-surface reader')
+      return names
+    },
     /** The HOST-registry view (no scope): what the process retains regardless of the member's offer. */
     globalDefinitionOf: (name) => definitionIn(undefined, name),
     /**
@@ -1147,7 +1209,7 @@ arm('ADM-79 — PTC is ABSENT from the governed Member\'s OFFERED set, and a by-
   // would be shown. `definitionOf` is the per-scope resolution the executor uses. Neither may offer
   // the PTC tool: hiding it from the prompt while resolving it at execution time would not be a
   // boundary, so the negative below proves the tool is refused even where the host DOES retain it.
-  const offeredNames = offered.schemas().map((schema) => schema.name)
+  const offeredNames = offered.offeredToolNames()
   assert.equal(offeredNames.includes('run_code'), false, `the model-visible set must not offer run_code; offered: ${offeredNames.join(',')}`)
   assert.equal(offered.definitionOf('run_code'), undefined, 'no per-member definition may resolve run_code under the shipped presentation')
   assert.equal(offered.globalDefinitionOf('run_code'), undefined, 'the shipped presentation does not even register the reserved transport')

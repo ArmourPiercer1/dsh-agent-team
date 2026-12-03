@@ -1,11 +1,21 @@
 #!/usr/bin/env node
 /**
- * provision-next-host.mjs — materialize / assert / provision the SECOND pinned
- * DSH host (0.2.2-rc.5, `tests/paths.mjs#NEXT_HOST`) with named refusals.
+ * provision-next-host.mjs — materialize / assert / provision a PINNED DSH host
+ * with named refusals. ONE CLI, THREE PINS:
  *
- *   node scripts/provision-next-host.mjs --materialize   # clone by tag + assert HEAD/version + install + build
- *   node scripts/provision-next-host.mjs --assets        # published native assets (exact version, digest-verified)
- *   node scripts/provision-next-host.mjs --verify        # no network, no writes: assert tree + assets only
+ *   next  (default) 0.2.2-rc.5    `tests/paths.mjs#NEXT_HOST`   tests/deepseek-harness-next
+ *   alpha           0.2.3-alpha.3 `tests/paths.mjs#ALPHA_HOST`  tests/deepseek-harness-alpha
+ *   (legacy 0.2.0-rc.2 has its own long-standing provisioning path; this CLI
+ *    never re-points it.)
+ *
+ *   node scripts/provision-next-host.mjs --materialize            # rc.5: clone by tag + assert HEAD/version + install + build
+ *   node scripts/provision-next-host.mjs --host alpha --materialize  # alpha.3: SAME chain, its own pin
+ *   node scripts/provision-next-host.mjs --assets                 # published native assets (exact version, digest-verified)
+ *   node scripts/provision-next-host.mjs --verify                 # no network, no writes: assert tree + assets only
+ *
+ * `--host` is the ONLY knob; the pin, tree, port family and home suffix are all
+ * read from `tests/paths.mjs` (the single pin authority). The default stays
+ * `next`, so every pre-existing invocation keeps its exact meaning.
  *
  * WHY THIS FILE EXISTS. `tests/deepseek-harness-next/` is gitignored (it is its own
  * git checkout at an upstream tag), so a hosted runner NEVER has it, and the
@@ -51,7 +61,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { NEXT_HOST, nextHostTree } from '../tests/paths.mjs'
+import { ALPHA_HOST, NEXT_HOST, alphaHostTree, nextHostTree } from '../tests/paths.mjs'
 import { verifyNextHostAssets, verifyNextHostTree } from '../tests/next-host/host-next-lib.mjs'
 import {
   HostSandboxAssetError,
@@ -76,6 +86,26 @@ const opt = (name) => {
 const flag = (name) => args.includes(`--${name}`)
 
 /**
+ * WHICH pinned host this run is for. Defaults to `next` (the rc.5 host this CLI
+ * was written for), so every pre-existing command line keeps its exact meaning.
+ * `alpha` materializes the third generation (0.2.3-alpha.3) through the SAME
+ * verifier, SAME install/build chain and SAME asset transport — one
+ * provisioning authority, three pins.
+ */
+const HOST_ID = opt('host') ?? 'next'
+if (HOST_ID !== 'next' && HOST_ID !== 'alpha') {
+  console.log(`NEXT-HOST-REFUSED code=HOST_UNKNOWN detail=${TEST_HOST_LIST_TEXT()}`)
+  process.exit(1)
+}
+function TEST_HOST_LIST_TEXT() {
+  return `--host must be 'next' (${NEXT_HOST.version}) or 'alpha' (${ALPHA_HOST.version}); got ${JSON.stringify(HOST_ID)}`
+}
+/** The pin of the selected host, read from tests/paths.mjs — never re-typed. */
+const HOST_PIN = HOST_ID === 'alpha' ? ALPHA_HOST : NEXT_HOST
+/** The tree of the selected host, from the same pin. */
+const HOST_TREE = (root) => (HOST_ID === 'alpha' ? alphaHostTree(root) : nextHostTree(root))
+
+/**
  * A refusal of THIS CLI. Every one is named: the message is
  * `NEXT-HOST-REFUSED code=<CODE> detail=…`, so the job log says which property of
  * the pinned host failed instead of "command exited 1".
@@ -90,7 +120,7 @@ class NextHostProvisionError extends Error {
 
 const usage = () => {
   console.log([
-    'usage: node scripts/provision-next-host.mjs <mode> [options]',
+    'usage: node scripts/provision-next-host.mjs <mode> [--host next|alpha] [options]',
     '',
     '  --materialize        resolve the tag from upstream, clone/fetch it, assert HEAD + version,',
     '                       install and build with the tree\'s own pinned pnpm. Network required.',
@@ -98,10 +128,11 @@ const usage = () => {
     '                       (exact version, registry dist.integrity + committed sha256, per-file',
     '                       sha256/length/mode) through the shared transport. Network required.',
     '  --verify             assert tree (HEAD, version, build) and native assets. No network, no writes.',
-    '  --tree <path>        host tree (default: tests/paths.mjs#NEXT_HOST.treeRel under the repo root)',
-    '  --store-dir <path>   pnpm store (default: <repo>/.artifacts/tmp/next-host/pnpm-store)',
-    '  --tools-dir <path>   where the tree-pinned pnpm is installed (default: <repo>/.artifacts/tmp/next-host/tools)',
-    '  --receipt <path>     asset provisioning receipt path (default: .artifacts/tmp/host-assets/…)',
+    '  --host <id>          pinned host generation: next (0.2.2-rc.5, default) or alpha (0.2.3-alpha.3)',
+    '  --tree <path>        host tree (default: tests/paths.mjs#<HOST>.treeRel under the repo root)',
+    '  --store-dir <path>   pnpm store (default: <repo>/.artifacts/tmp/<host>-host/pnpm-store)',
+    '  --tools-dir <path>   where the tree-pinned pnpm is installed (default: <repo>/.artifacts/tmp/<host>-host/tools)',
+    '  --receipt <path>     asset provisioning receipt path (default: .artifacts/tmp/host-assets/<host>-provision-receipt.json)',
     '  --help               this text',
     '',
     'exit 0 = the requested state is true · 1 = refused (typed code on NEXT-HOST-REFUSED)',
@@ -146,17 +177,17 @@ function assertInsideWorkspace(repoRoot, tree) {
 /** Resolve the tag upstream and refuse unless it IS the pin. */
 function assertTagPinned(treeOrNull) {
   const cwd = treeOrNull ?? TEAM_TREE
-  const ls = capture('git', ['ls-remote', '--tags', NEXT_HOST.url, `refs/tags/${NEXT_HOST.tag}`])
+  const ls = capture('git', ['ls-remote', '--tags', HOST_PIN.url, `refs/tags/${HOST_PIN.tag}`])
   if (ls.status !== 0) {
-    throw new NextHostProvisionError('TAG_UNRESOLVABLE', `git ls-remote ${NEXT_HOST.url} refs/tags/${NEXT_HOST.tag} failed: ${ls.stderr || `exit ${String(ls.status)}`}`)
+    throw new NextHostProvisionError('TAG_UNRESOLVABLE', `git ls-remote ${HOST_PIN.url} refs/tags/${HOST_PIN.tag} failed: ${ls.stderr || `exit ${String(ls.status)}`}`)
   }
-  const line = ls.stdout.split('\n').find((l) => l.endsWith(`refs/tags/${NEXT_HOST.tag}`)) ?? ''
+  const line = ls.stdout.split('\n').find((l) => l.endsWith(`refs/tags/${HOST_PIN.tag}`)) ?? ''
   const sha = line.split('\t')[0]?.trim() ?? ''
   if (!/^[0-9a-f]{40}$/.test(sha)) {
-    throw new NextHostProvisionError('TAG_MISSING', `upstream ${NEXT_HOST.url} has no refs/tags/${NEXT_HOST.tag} (ls-remote printed ${JSON.stringify(ls.stdout.slice(0, 200))}) — the pinned tag is the transport, and it must exist upstream`)
+    throw new NextHostProvisionError('TAG_MISSING', `upstream ${HOST_PIN.url} has no refs/tags/${HOST_PIN.tag} (ls-remote printed ${JSON.stringify(ls.stdout.slice(0, 200))}) — the pinned tag is the transport, and it must exist upstream`)
   }
-  if (sha !== NEXT_HOST.sha) {
-    throw new NextHostProvisionError('TAG_DRIFT', `${NEXT_HOST.url} refs/tags/${NEXT_HOST.tag} is ${sha}, tests/paths.mjs pins ${NEXT_HOST.sha} — a moved tag is not a weaker pin, it is a different host`)
+  if (sha !== HOST_PIN.sha) {
+    throw new NextHostProvisionError('TAG_DRIFT', `${HOST_PIN.url} refs/tags/${HOST_PIN.tag} is ${sha}, tests/paths.mjs pins ${HOST_PIN.sha} — a moved tag is not a weaker pin, it is a different host`)
   }
   void cwd
   return sha
@@ -171,20 +202,20 @@ function materialize({ tree, store, tools }) {
   }
   if (!existsSync(tree)) {
     mkdirSync(dirname(tree), { recursive: true })
-    run('git', ['clone', '--branch', NEXT_HOST.tag, '--depth', '1', NEXT_HOST.url, tree], { code: 'CLONE_FAILED' })
+    run('git', ['clone', '--branch', HOST_PIN.tag, '--depth', '1', HOST_PIN.url, tree], { code: 'CLONE_FAILED' })
   } else {
     const origin = capture('git', ['-C', tree, 'remote', 'get-url', 'origin'])
     if (origin.status !== 0) {
       throw new NextHostProvisionError('REMOTE_UNREADABLE', `${tree} is a git checkout with no readable origin: ${origin.stderr}`)
     }
-    if (origin.stdout !== NEXT_HOST.url) {
-      throw new NextHostProvisionError('REMOTE_MISMATCH', `${tree} fetches from ${JSON.stringify(origin.stdout)}, the pin's remote is ${JSON.stringify(NEXT_HOST.url)} — a tree fetched from another remote is never the pinned host`)
+    if (origin.stdout !== HOST_PIN.url) {
+      throw new NextHostProvisionError('REMOTE_MISMATCH', `${tree} fetches from ${JSON.stringify(origin.stdout)}, the pin's remote is ${JSON.stringify(HOST_PIN.url)} — a tree fetched from another remote is never the pinned host`)
     }
-    run('git', ['-C', tree, 'fetch', '--depth', '1', '--no-tags', 'origin', `refs/tags/${NEXT_HOST.tag}`], { code: 'FETCH_FAILED' })
+    run('git', ['-C', tree, 'fetch', '--depth', '1', '--no-tags', 'origin', `refs/tags/${HOST_PIN.tag}`], { code: 'FETCH_FAILED' })
     run('git', ['-C', tree, 'checkout', '--detach', '--force', 'FETCH_HEAD'], { code: 'CHECKOUT_FAILED' })
   }
   // HEAD + version + built-entry assertions: ONE verifier, shared with the lane.
-  const verified = verifyNextHostTree(tree, NEXT_HOST, { requireBuilt: false })
+  const verified = verifyNextHostTree(tree, HOST_PIN, { requireBuilt: false })
 
   // The tree pins its own package manager; it is READ, never typed here.
   let packageManager
@@ -227,7 +258,7 @@ function materialize({ tree, store, tools }) {
     cwd: tree,
     env: {
       ...sharedEnv,
-      DSH_CLIENT_COMMIT_HASH: NEXT_HOST.shortSha,
+      DSH_CLIENT_COMMIT_HASH: HOST_PIN.shortSha,
       ESBUILD_WORKER_THREADS: '1',
     },
     code: 'BUILD_FAILED',
@@ -235,7 +266,7 @@ function materialize({ tree, store, tools }) {
 
   // Re-assert AFTER the build: "it was pinned at clone time" is weaker than
   // "it is pinned now", and the lane is about to execute whatever is here.
-  const after = verifyNextHostTree(tree, NEXT_HOST)
+  const after = verifyNextHostTree(tree, HOST_PIN)
   const porcelain = capture('git', ['-C', tree, 'status', '--porcelain'])
   if (porcelain.status !== 0) {
     throw new NextHostProvisionError('PORCELAIN_UNREADABLE', `git -C ${tree} status --porcelain failed: ${porcelain.stderr}`)
@@ -244,20 +275,20 @@ function materialize({ tree, store, tools }) {
   if (dirty !== 0) {
     throw new NextHostProvisionError('TREE_DIRTY', `${tree} is not clean after install+build (${String(dirty)} porcelain line(s)) — the build wrote TRACKED files, so the tree is no longer the pinned tree:\n${porcelain.stdout.split('\n').slice(0, 10).join('\n')}`)
   }
-  console.log(`NEXT-HOST-MATERIALIZED tag=${NEXT_HOST.tag} head=${after.head} version=${after.version} pnpm=${pnpmVersion} tree=${tree}`)
+  console.log(`NEXT-HOST-MATERIALIZED host=${HOST_ID} tag=${HOST_PIN.tag} head=${after.head} version=${after.version} pnpm=${pnpmVersion} tree=${tree}`)
   void verified
 }
 
 /** Provision the pinned published native assets for THIS host, then verify them. */
 async function provisionAssets({ repoRoot, tree, receipt }) {
-  verifyNextHostTree(tree, NEXT_HOST)
+  verifyNextHostTree(tree, HOST_PIN)
   let result
   try {
     result = await provisionHostSandboxAssetsFromPackage({
       runtimeTree: tree,
       repoRoot: TEAM_TREE,
       receiptPath: receipt,
-      host: 'next',
+      host: HOST_ID,
     })
   } catch (error) {
     if (error instanceof HostSandboxAssetError) {
@@ -290,8 +321,8 @@ async function provisionAssets({ repoRoot, tree, receipt }) {
 function verifyAssets({ repoRoot, tree }) {
   const manifest = readHostSandboxAssetManifest({ repoRoot })
   const entry = manifestPlatformEntry(manifest, {
-    version: NEXT_HOST.version,
-    sha: NEXT_HOST.sha,
+    version: HOST_PIN.version,
+    sha: HOST_PIN.sha,
     platform: `${process.platform}-${process.arch}`,
     libc: detectedLibcVariant(),
   })
@@ -306,9 +337,9 @@ function verifyAssets({ repoRoot, tree }) {
 
 /** Assert tree + assets, with no network and no writes. */
 function verify({ repoRoot, tree }) {
-  const treeState = verifyNextHostTree(tree, NEXT_HOST)
+  const treeState = verifyNextHostTree(tree, HOST_PIN)
   const { assets, manifestDigest: digest } = verifyAssets({ repoRoot, tree })
-  console.log(`NEXT-HOST-VERIFIED head=${treeState.head} version=${treeState.version} assets=${assets.files.map((f) => `${f.relPath}:${f.sha256}:${String(f.bytes)}:${String(f.mode)}`).join('|')} manifestDigest=${digest}`)
+  console.log(`NEXT-HOST-VERIFIED host=${HOST_ID} head=${treeState.head} version=${treeState.version} assets=${assets.files.map((f) => `${f.relPath}:${f.sha256}:${String(f.bytes)}:${String(f.mode)}`).join('|')} manifestDigest=${digest}`)
 }
 
 try {
@@ -324,12 +355,12 @@ try {
   // test-use tree: `findTestRepoRoot` walks up, so from a task worktree it would
   // point at the main checkout and assert/provision a tree this lane never runs.
   const repoRoot = TEAM_TREE
-  const tree = resolve(opt('tree') ?? nextHostTree(repoRoot))
+  const tree = resolve(opt('tree') ?? HOST_TREE(repoRoot))
   assertInsideWorkspace(repoRoot, tree)
-  const work = join(repoRoot, '.artifacts', 'tmp', 'next-host')
+  const work = join(repoRoot, '.artifacts', 'tmp', `${HOST_ID}-host`)
   const store = resolve(opt('store-dir') ?? join(work, 'pnpm-store'))
   const tools = resolve(opt('tools-dir') ?? join(work, 'tools'))
-  const receipt = opt('receipt') ?? join(repoRoot, '.artifacts', 'tmp', 'host-assets', 'next-provision-receipt.json')
+  const receipt = opt('receipt') ?? join(repoRoot, '.artifacts', 'tmp', 'host-assets', `${HOST_ID}-provision-receipt.json`)
   if (modes[0] === 'materialize') materialize({ tree, store, tools })
   else if (modes[0] === 'assets') await provisionAssets({ repoRoot, tree, receipt })
   else verify({ repoRoot, tree })

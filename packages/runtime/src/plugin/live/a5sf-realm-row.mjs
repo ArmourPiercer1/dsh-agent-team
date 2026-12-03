@@ -91,6 +91,7 @@ import {
 } from '../../../team-services/src/product-assembly.js'
 import { TeamServiceInstallError } from '../../../team-services/src/types.js'
 import { mountHostToolExecutor } from '../vnext/tool-executor-mount.mjs'
+import { toolSurfaceNames } from '../vnext/tool-surface.mjs'
 import { skillCatalogOf } from './a5sf-skill-provider.mjs'
 
 /** The row-config key carrying the JSONL evidence path (JSON-safe string). */
@@ -806,10 +807,16 @@ export function a5sfAgentToolSurface(root, runtimeAgent) {
     throw new TypeError('agent-bindings: the a5sf native tool re-mount needs a SCOPED agent Context (the tool plane is per-agent)')
   }
   const tools = root.get('tools')
-  if (tools === undefined || tools === null || typeof tools.schemas !== 'function') {
+  if (tools === undefined || tools === null) {
     throw new TypeError('agent-bindings: the a5sf native tool re-mount needs the tools service on the agent Context')
   }
-  return new Set(tools.schemas(scope).map((schema) => schema.name))
+  // ONE cross-generation surface read (`schemas()` on rc.2/rc.5, `getAll()` on
+  // alpha.3, where `schemas()` was removed); `null` = no public reader at all.
+  const names = toolSurfaceNames(tools, scope)
+  if (names === null) {
+    throw new TypeError('agent-bindings: the a5sf native tool re-mount needs the tools service on the agent Context')
+  }
+  return new Set(names)
 }
 
 /**

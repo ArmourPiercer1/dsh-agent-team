@@ -64,7 +64,7 @@ const STRICTNESS = Object.freeze(['read-only', 'workspace-write', 'danger-full-a
  * paths — the source is removed (a write on an existing file) and the
  * destination is published (a write, plus a read when it already exists).
  */
-const WRITE_METHODS = new Set(['writeText', 'editText', 'patchText', 'deleteFile', 'moveFile']);
+const WRITE_METHODS = new Set(['writeText', 'writeBytes', 'editText', 'patchText', 'deleteFile', 'moveFile']);
 /**
  * Build the admission function for one Member. All checks are fail-closed:
  * a resolver failure, an unsupported destination or an uncovered target, a
@@ -245,6 +245,22 @@ function editEvidence(edit) {
         return undefined;
     return { oldString: candidate.oldString, newString: candidate.newString, replaceAll: candidate.replaceAll };
 }
+/**
+ * The receipt evidence for a BYTE write.
+ *
+ * `writeText` binds the exact string the provider is about to store; a byte
+ * write has no string, so the evidence is the EXACT bytes in a canonical,
+ * lossless text form (standard base64, no padding games, no decoding on the
+ * way back). An input that is not a `Uint8Array` supplies NO evidence, which
+ * can only ever produce the receipt refusal — never an unchecked write.
+ *
+ * alpha.3's provider gained `writeBytes` (the byte companion of `writeText`);
+ * rc.2/rc.5 do not declare it, so this evidence path is exercised only where
+ * the host ships the method.
+ */
+function bytesEvidence(data) {
+    return data instanceof Uint8Array ? Buffer.from(data).toString('base64') : undefined;
+}
 export function createConfinedFileSystemClass(Base, guard, memberIdentity = '') {
     /**
      * THE ONE VERSION CAST, and why it is needed. This repo compiles against
@@ -255,6 +271,7 @@ export function createConfinedFileSystemClass(Base, guard, memberIdentity = '') 
      * here: the effect a permitted call produces is the base Provider's own.
      */
     const baseNew = Base.prototype;
+    const baseWriteBytes = baseNew.writeBytes;
     const basePatchText = baseNew.patchText;
     const baseDeleteFile = baseNew.deleteFile;
     const baseMoveFile = baseNew.moveFile;
@@ -318,6 +335,21 @@ export function createConfinedFileSystemClass(Base, guard, memberIdentity = '') 
             // payload. Every other method passes no operation and keeps R4.
             await this.admitted('writeText', target, { content });
             return super.writeText(target, content, expected, signal, this.hostPolicyOf(policy));
+        }
+        /**
+         * alpha.3 `writeBytes` — the BYTE companion of `writeText`, judged by the
+         * SAME write axis (and the same `write ⇒ read` rule for an existing
+         * target). Without this override a byte write reached the real backend
+         * with the Member's lane never consulted — the exact class of gap the
+         * SLICE-35 derivation arm exists to catch. No `override` modifier: the
+         * rc.2 type this file compiles against has no such member, and a base that
+         * does not implement it is a TYPED `IO_POLICY_UNSUPPORTED` refusal.
+         */
+        async writeBytes(target, data, expected, signal, policy) {
+            const evidence = bytesEvidence(data);
+            const hostPath = await this.admitted('writeBytes', target, evidence === undefined ? undefined : { content: evidence });
+            const implementation = this.baseImplementation('writeBytes', baseWriteBytes, hostPath);
+            return implementation.call(this, target, data, expected, signal, this.hostPolicyOf(policy));
         }
         async editText(target, edit, expected, signal, policy) {
             // The receipt binds the EXACT literal transformation. A malformed edit object supplies no

@@ -40,6 +40,7 @@ import {
 } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
 import { resolveSelectedHostModule, testHostMode } from '../../../tests/next-host/host-select.mjs'
 import { createConfinedProvider, probeEnvCapabilities, envLimited } from '../../../tests/world-factory/lib/a5sf-env-capability.mjs'
+import { toolSurfaceNames } from '../src/plugin/vnext/tool-surface.mjs'
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 /** WHICH pinned host this slice grades against (TEAM_TEST_HOST=next | legacy). */
@@ -50,7 +51,7 @@ const HOST_MODE = testHostMode()
  * so a `packages/runtime`-anchored require is correct; on rc.5 the same require returns the rc.2
  * package, which is the mixed-host substitution this lane refuses.
  */
-const resolveHostEntry = (spec) => (HOST_MODE === 'next'
+const resolveHostEntry = (spec) => (HOST_MODE !== 'legacy'
   ? resolveSelectedHostModule(spec, REPO_ROOT)
   : createRequire(join(REPO_ROOT, 'packages/runtime/package.json')).resolve(spec))
 
@@ -116,16 +117,17 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
   const root = new Context()
   await root.plugin(SystemPrompt)
   await root.plugin(ToolRuntime)
-  // B4 (rc.5 only): dispatch is behind a selected ToolExecutor service. On the legacy host it is
-  // built in; on rc.5 an unmounted executor is TOOL_EXECUTOR_UNAVAILABLE, not a tool refusal.
-  if (HOST_MODE === 'next') await root.plugin(NativeToolExecutor)
+  // B4 (pinned hosts): dispatch is behind a selected executor/root registry. On the legacy host it
+  // is built in; on a pinned host an unmounted one is TOOL_EXECUTOR_UNAVAILABLE /
+  // TOOL_REGISTRY_UNAVAILABLE, not a tool refusal.
+  if (HOST_MODE !== 'legacy') await root.plugin(NativeToolExecutor)
   // The composition's provider: what a member would resolve if nothing confined it.
   await root.plugin(LocalFileSystem, { cwd: dir, diffBasisMaxBytes: 10 * 1024 * 1024 })
   // B3 (rc.5 only): `dsh-tool-fs` statically injects `workingDirectory`; Cordis defers the plugin
   // silently when it is absent, so the world would have NO read/write/edit. LABELED DOUBLE — the
   // same shape as the `approval` double below: it answers "which directory is this session in?"
   // and nothing else. Never mounted on rc.2, where the inject does not exist.
-  if (HOST_MODE === 'next') provideWorkingDirectoryDouble(root, dir)
+  if (HOST_MODE !== 'legacy') provideWorkingDirectoryDouble(root, dir)
   // RUNG 4. The search module injects `subprocess` and `spill` (and `systemPrompt`, already here),
   // so those two providers are mounted only when the world is asking for the search family. Loading
   // them always would make every other arm depend on a spawn service it never uses.
@@ -154,6 +156,11 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
   const standing = createScope(root, standingKey)
   await standing.ctx.plugin(nativeToolModules)
 
+  // alpha.3's `tool-web` DECLARES `agents` in its public `inject` and gates `web_fetch`/`web_search`
+  // per agent (`ctx.agents.list()` + `agent.model.current()`); rc.2/rc.5 declare no such dependency.
+  // The service exists only when the loaded module asks for it, and it lists exactly the scope keys
+  // this world creates — a faithful composition, not a wider double.
+  const webAgents = new Map()
   const agentKey = {
     // The confined terminal face fences every session by an OWNER id; an owner with no `id` is
     // refused (TERMINALS_OWNER_UNTRUSTED), which is exactly what the first bash arm hit.
@@ -164,7 +171,11 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     },
     options: {},
   }
+  // alpha.3's per-agent readiness check reads `model.current()` on every listed agent. The field is
+  // added only when this world will load a module that DECLARES the `agents` dependency.
+  if (web) agentKey.model = { current: () => undefined }
   const agent = createScope(root, agentKey)
+  webAgents.set(agentKey.id, agentKey)
   // A real Agent carries its OWN context, and tools that register per-owner cleanup reach it
   // (`owner.ctx.effect`). Without it the first bash call died inside the tool's session bookkeeping.
   agentKey.ctx = agent.ctx
@@ -231,10 +242,18 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     const SandboxPolicyService = (await import(pathToFileURL(resolveFromPackageOrHost(shellRequire, '@deepseek-ai/dsh-sandbox-policy')).href)).default
     const LocalSandboxProvider = (await import(pathToFileURL(resolveFromPackageOrHost(shellRequire, '@deepseek-ai/dsh-sandbox-local')).href)).default
     // `sandboxPolicy` statically injects `sessionProjections`, and Cordis DEFERS a plugin whose
-    // static inject is unmet - silently, from the caller's point of view. The first attempt mounted
-    // it this way and root.get('sandboxPolicy') stayed undefined. Give it what it injects.
-    const SessionProjection = (await import(pathToFileURL(resolveFromPackageOrHost(shellRequire, '@deepseek-ai/dsh-session-projection')).href)).default
-    await root.plugin(SessionProjection)
+    // static inject is unmet - silently, from the caller's point of view. The world's `SystemPrompt`
+    // mount above already composed that registry when the host's public `inject` declares it
+    // (alpha.3 requires it for the prompt); mounting a second instance is a duplicate service.
+    // `sandboxPolicy` statically injects `sessionProjections` on BOTH pinned generations (rc.5 and
+    // alpha.3); the world's prompt composition only supplies that registry when the PROMPT declares
+    // it, so on rc.5 the service would silently defer and the PTY face would mount without a policy.
+    // Mount the host's own registry when the loaded plugin declares it and nothing provides it yet
+    // (exactly once: the check is the service itself).
+    if (Array.isArray(SandboxPolicyService.inject) && SandboxPolicyService.inject.includes('sessionProjections') && root.get('sessionProjections') === undefined) {
+      const SessionProjection = (await import(pathToFileURL(resolveSelectedHostModule('@deepseek-ai/dsh-session-projection', REPO_ROOT)).href)).default
+      await root.plugin(SessionProjection)
+    }
     await root.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: inside })
     await root.plugin(LocalSandboxProvider, {
       runnerCommand: ['python3', launcher],
@@ -254,6 +273,9 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     const toolWebRequire = requireOfOwningPackage('@deepseek-ai/dsh-tool-web')
     const WebRuntime = (await import(pathToFileURL(toolWebRequire.resolve('@deepseek-ai/dsh-web')).href)).default
     webModules = await import(pathToFileURL(resolveHostEntry('@deepseek-ai/dsh-tool-web')).href)
+    if (Array.isArray(webModules.inject) && webModules.inject.includes('agents')) {
+      root.provide('agents', { get: (id) => webAgents.get(id), list: () => [...webAgents.values()] })
+    }
     await root.plugin(WebRuntime)
     webFace = {
       effective: {
@@ -558,7 +580,12 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
   return {
     dir,
     ledger,
-    schemas: () => root.get('tools').schemas(agentKey),
+    // The model-visible catalogue: `tools.schemas` on rc.2/rc.5, `tools.getAll` on alpha.3
+    // (the host removed the projection; its own prompt section reads resolve entries now).
+    schemas: () => {
+      const names = toolSurfaceNames(root.get('tools'), agentKey)
+      return names === null ? [] : [...names].map((name) => ({ name }))
+    },
     definitionOf: (name) => root.get('tools').get(name, agentKey),
     facts: () => facts,
     executions: () => executions,

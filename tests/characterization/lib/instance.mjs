@@ -27,15 +27,17 @@ import { logTail, portInUse, waitForLogLine, waitForPortFree } from './util.mjs'
  * WHY A CHILD NEEDS IT. In-process lanes register `scripts/run-tests-hooks.mjs`
  * themselves; a booted Host is a separate Node process, so the same hook is
  * registered there through this file (`tests/next-host/host-loader.mjs`) and
- * only when `TEAM_TEST_HOST=next`. Without it the product dist inside the
- * child resolves the repo's rc.2 `node_modules` while the Host tree is rc.5.
+ * only on a pinned (non-legacy) host. The loader itself resolves whichever tree
+ * `TEAM_TEST_HOST` names, so the same flag serves `next` (rc.5) and `alpha`
+ * (alpha.3). Without it the product dist inside the child resolves the repo's
+ * rc.2 `node_modules` while the Host tree is another generation.
  *
  * The variable is read HERE (the parent) and the flag is added explicitly, so
  * an inherited `NODE_OPTIONS` is preserved and legacy boots are untouched.
  * @returns {string|undefined} the `--import` token, or undefined on the legacy host.
  */
 function selectedHostNodeOptions() {
-  if (testHostMode() !== 'next') return undefined
+  if (testHostMode() === 'legacy') return undefined
   const loader = new URL('../../next-host/host-loader.mjs', import.meta.url).href
   const existing = typeof process.env.NODE_OPTIONS === 'string' ? process.env.NODE_OPTIONS.trim() : ''
   const flag = `--import=${loader}`

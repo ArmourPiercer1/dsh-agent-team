@@ -137,9 +137,10 @@ export const EXT_CONTRIBUTOR_DISABLE = [
   '    enabled: false',
   '',
 ].join('\n')
-// A next-host World carries the `-next` suffix (docs/TEST_METHODS.md §11.4), so
-// a next-host home can never be mistaken for (or collide with) a legacy one.
-const HOME_RE = new RegExp(`^${WORLD_PREFIX}[a-z0-9-]*-\\d{8}T\\d{2}-\\d{2}-\\d{2}Z(?:-r\\d+)?(?:-next)?$`)
+// A pinned-host World carries the host's DSH_HOME suffix (docs/TEST_METHODS.md §11.4/§12), so a
+// `-next` or `-alpha` home can never be mistaken for (or collide with) a legacy one. The suffix
+// comes from `tests/paths.mjs`'s per-host pins, so a third generation adds no name grammar here.
+const HOME_RE = new RegExp(`^${WORLD_PREFIX}[a-z0-9-]*-\\d{8}T\\d{2}-\\d{2}-\\d{2}Z(?:-r\\d+)?(?:-(?:next|alpha))?$`)
 
 /** Real provider credential keys removed from the child env before spawn
  *  (names only are ever logged; s1-h0-m1 precedent). */
@@ -238,8 +239,9 @@ export class TestWorldFactory {
    * @param {string} [opts.leaseRoot]   shared port-lease dir (cross-worktree)
    * @param {string} [opts.hostTree]    defaults to the SELECTED host tree
    *   (`tests/next-host/host-select.mjs`): rc.2 at
-   *   <repoRoot>/tests/deepseek-harness-test-use, or the rc.5 tree when
-   *   `TEAM_TEST_HOST=next`. The generation, its pin and its port band are read
+   *   <repoRoot>/tests/deepseek-harness-test-use, the rc.5 tree when
+   *   `TEAM_TEST_HOST=next`, or the alpha.3 tree when `TEAM_TEST_HOST=alpha`.
+   *   The generation, its pin and its port band are read
    *   from that ONE selector, so a caller cannot mix an rc.5 tree with an rc.2
    *   pin or a legacy port.
    */
@@ -247,7 +249,7 @@ export class TestWorldFactory {
     this.repoRoot = resolve(repoRoot)
     this.evidenceRoot = resolve(evidenceRoot)
     this.homeRoot = join(this.repoRoot, 'tests', 'homes')
-    /** The selected generation: 'legacy' (default, rc.2) or 'next' (rc.5). */
+    /** The selected generation: 'legacy' (default, rc.2), 'next' (rc.5) or 'alpha' (alpha.3). */
     this.hostMode = testHostMode()
     /** The selected generation's pin, from tests/paths.mjs (never re-typed). */
     this.hostPin = selectedHostPin(this.repoRoot, this.hostMode)
@@ -329,7 +331,7 @@ export class TestWorldFactory {
     if (head.status !== 0) throw new HostBaseError(`${phase}: git rev-parse failed (exit ${String(head.status)})`)
     const headSha = String(head.stdout ?? '').trim()
     if (headSha !== this.hostPin.sha) {
-      throw new HostBaseError(`${phase}: HEAD ${headSha} != ${this.hostPin.host} pin ${this.hostPin.sha} (${this.hostPin.host === 'next' ? 'tests/paths.mjs#NEXT_HOST' : 'tests/paths.mjs#TEST_USE_BASELINE_SHA'})`)
+      throw new HostBaseError(`${phase}: HEAD ${headSha} != ${this.hostPin.host} pin ${this.hostPin.sha} (${this.hostPin.host === 'next' ? 'tests/paths.mjs#NEXT_HOST' : this.hostPin.host === 'alpha' ? 'tests/paths.mjs#ALPHA_HOST' : 'tests/paths.mjs#TEST_USE_BASELINE_SHA'})`)
     }
     const st = spawnSync('git', ['-C', this.hostTree, 'status', '--porcelain'], { encoding: 'utf8' })
     if (st.status !== 0) throw new HostBaseError(`${phase}: git status failed (exit ${String(st.status)})`)

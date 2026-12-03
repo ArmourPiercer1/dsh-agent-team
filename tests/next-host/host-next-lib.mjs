@@ -28,20 +28,22 @@ import { createRequire } from 'node:module'
 import { join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { HOST_PORT_BANDS, NEXT_HOST, nextHostTree, portsOfBands } from '../paths.mjs'
+import { ALPHA_HOST, HOST_PORT_BANDS, NEXT_HOST, alphaHostTree, nextHostTree, portsOfBands } from '../paths.mjs'
 import { detectedLibcVariant, manifestPlatformEntry, readHostSandboxAssetManifest } from '../world-factory/lib/host-sandbox-assets.mjs'
 
 /**
- * RULING (UTE-Prep, 2026-11-16): host port bands are partitioned BY GENERATION.
- * Legacy leases 3181-3199; the second pinned host leases 13000-13049 ONLY. This
- * asserts the partition itself (not a lucky free-port probe) and is called by
- * the boot lane before it binds anything, so a future edit that reintroduces an
- * overlap is a RED lane rather than an intermittent collision in CI.
- * @returns {{legacy: number[], next: number[]}}
+ * RULING (UTE-Prep, 2026-11-16; extended round 129): host port bands are
+ * partitioned BY GENERATION. Legacy leases 3181-3199; the rc.5 host leases
+ * 13000-13049 ONLY; the alpha host leases 13100-13149 ONLY. This asserts the
+ * partition itself (not a lucky free-port probe) and is called by the boot lane
+ * before it binds anything, so a future edit that reintroduces an overlap is a
+ * RED lane rather than an intermittent collision in CI.
+ * @returns {{legacy: number[], next: number[], alpha: number[]}}
  */
 export function assertGenerationBandsDisjoint() {
   const legacy = portsOfBands(HOST_PORT_BANDS)
   const next = portsOfBands(NEXT_HOST.portBands)
+  const alpha = portsOfBands(ALPHA_HOST.portBands)
   const overlap = next.filter((p) => legacy.includes(p))
   if (overlap.length > 0) {
     throw new Error(`HOST PORT BANDS OVERLAP: next-generation ports ${overlap.join(',')} are also legacy-host ports; the 2026-11-16 generation partition is broken (tests/paths.mjs)`)
@@ -50,7 +52,16 @@ export function assertGenerationBandsDisjoint() {
     if (lo < 13000 || hi > 13049) throw new Error(`next-generation band ${lo}-${hi} leaves 13000-13049: the next host must lease only the upper band`)
   }
   if (legacy.some((p) => p >= 13000 && p <= 13049)) throw new Error('a legacy host port landed in 13000-13049: the generations are no longer disjoint')
-  return { legacy, next }
+  // THIRD GENERATION (round 129): the alpha band must be disjoint from BOTH
+  // earlier families and stay inside its own 13100-13149 reservation.
+  const alphaOverlap = alpha.filter((p) => legacy.includes(p) || next.includes(p))
+  if (alphaOverlap.length > 0) {
+    throw new Error(`HOST PORT BANDS OVERLAP: alpha ports ${alphaOverlap.join(',')} are also leased by an earlier pinned generation; the per-generation partition is broken (tests/paths.mjs)`)
+  }
+  for (const [lo, hi] of ALPHA_HOST.portBands) {
+    if (lo < 13100 || hi > 13149) throw new Error(`alpha-generation band ${lo}-${hi} leaves 13100-13149: the alpha host must lease only its own upper band`)
+  }
+  return { legacy, next, alpha }
 }
 
 /** Repo root of the worktree this module lives in (tests/next-host -> ../..). */
@@ -80,6 +91,11 @@ export function nextTree(repoRoot = NEXT_LANE_REPO_ROOT) {
   return nextHostTree(repoRoot)
 }
 
+/** Absolute path of the pinned alpha-host tree (the third generation). */
+export function alphaTree(repoRoot = NEXT_LANE_REPO_ROOT) {
+  return alphaHostTree(repoRoot)
+}
+
 const git = (args, cwd) => spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' })
 
 /**
@@ -103,7 +119,7 @@ export function verifyNextHostTree(tree, pinned, { requireBuilt = true } = {}) {
     throw new NextHostMissingError('PIN_INVALID', `the expected pin is not a 40-hex commit (${JSON.stringify(pinned?.sha ?? null)}) — the verifier refuses to grade against an unpinned expectation`)
   }
   if (!existsSync(tree) || !statSync(tree).isDirectory()) {
-    throw new NextHostMissingError('TREE_MISSING', `no host tree at ${tree} — provision it with \`node scripts/provision-next-host.mjs --materialize\` (or the documented clone in docs/TEST_METHODS.md §11.2): git clone --branch ${pinned.tag ?? '<tag>'} --depth 1 ${NEXT_HOST.url} ${pinned.treeRel ?? NEXT_HOST.treeRel}`)
+    throw new NextHostMissingError('TREE_MISSING', `no host tree at ${tree} — provision it with \`node scripts/provision-next-host.mjs --host ${pinned.id ?? 'next'} --materialize\` (or the documented clone in docs/TEST_METHODS.md §11.2): git clone --branch ${pinned.tag ?? '<tag>'} --depth 1 ${pinned.url ?? NEXT_HOST.url} ${pinned.treeRel ?? NEXT_HOST.treeRel}`)
   }
   // NOT A CHECKOUT, precisely: `git -C <dir> rev-parse HEAD` WALKS UP and happily
   // answers with an enclosing repository's commit (measured: a plain directory
@@ -203,12 +219,22 @@ export function assertNextHostTree(repoRoot = NEXT_LANE_REPO_ROOT, pinned = NEXT
 }
 
 /**
+ * Assert the THIRD pinned host (alpha, 0.2.3-alpha.3) exists, is its own git
+ * checkout at EXACTLY the pinned commit, and declares the pinned version.
+ * Same verifier, same refusals — a third generation, not a second law.
+ * @returns {{tree: string, head: string, version: string}}
+ */
+export function assertAlphaHostTree(repoRoot = NEXT_LANE_REPO_ROOT, pinned = ALPHA_HOST) {
+  return verifyNextHostTree(alphaTree(repoRoot), pinned)
+}
+
+/**
  * Assert the pinned native assets are the COMMITTED bytes (per-file length +
- * sha256 + mode from the manifest's `next` entry).
+ * sha256 + mode from the manifest entry of the host this pin names).
  * @returns {{files: Array<{relPath: string, sha256: string, bytes: number, mode: string}>}}
  */
 export function assertNextHostAssets(repoRoot = NEXT_LANE_REPO_ROOT, pinned = NEXT_HOST) {
-  const { tree } = assertNextHostTree(repoRoot, pinned)
+  const { tree } = verifyNextHostTree(pinned === ALPHA_HOST ? alphaTree(repoRoot) : nextTree(repoRoot), pinned)
   const manifest = readHostSandboxAssetManifest({ repoRoot })
   const entry = manifestPlatformEntry(manifest, {
     version: pinned.version,
@@ -218,6 +244,11 @@ export function assertNextHostAssets(repoRoot = NEXT_LANE_REPO_ROOT, pinned = NE
   })
   const platformDir = join(tree, 'native', 'system', 'packages', `${process.platform}-${process.arch}`)
   return verifyNextHostAssets({ platformDir, files: entry.files, launcher: entry.launcher, tree })
+}
+
+/** The alpha generation's native-asset assertion (same law, its own pin). */
+export function assertAlphaHostAssets(repoRoot = NEXT_LANE_REPO_ROOT) {
+  return assertNextHostAssets(repoRoot, ALPHA_HOST)
 }
 
 /**

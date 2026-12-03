@@ -88,6 +88,7 @@ export interface FsProviderSurface {
  * base that does not implement a method is a TYPED refusal, never a fallthrough.
  */
 export interface FsNewMethodSurface {
+    writeBytes(target: unknown, data: unknown, expected?: unknown, signal?: AbortSignal, sandboxPolicy?: unknown): Promise<unknown>;
     patchText(target: unknown, hunks: unknown, expected?: unknown, signal?: AbortSignal, sandboxPolicy?: unknown): Promise<unknown>;
     deleteFile(target: unknown, expected?: unknown, signal?: AbortSignal, sandboxPolicy?: unknown): Promise<unknown>;
     moveFile(source: unknown, destination: unknown, options: unknown, signal?: AbortSignal, sandboxPolicy?: unknown): Promise<unknown>;

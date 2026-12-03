@@ -62,11 +62,13 @@ import type { ConfinedProcessProvider, ConfinedStreamProcess } from '../team-ser
 import { A5SF_SUBPROCESS_UNCONFINED_REALM } from '../team-services/src/mount.js'
 import { testHostMode } from '../../../tests/next-host/host-select.mjs'
 import { dispatchGovernedToolCall, mountHostToolExecutor } from '../src/plugin/vnext/tool-executor-mount.mjs'
-import { provideWorkingDirectoryDouble } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
+import { hostSystemPromptPlugin, provideWorkingDirectoryDouble } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
 
 const HOST_MODE = testHostMode()
 
 const REPO = realpathSync(join(__dirname, '../../..'))
+/** The selected host's prompt, composed over its own session-projection registry where alpha.3 requires it. */
+const HOST_SYSTEM_PROMPT = await hostSystemPromptPlugin(REPO, HOST_MODE)
 
 interface RowModule {
   attachA5sfNativeToolModules(realm: unknown, root: unknown, config: unknown, agentKey: unknown): Promise<unknown[]>
@@ -266,7 +268,7 @@ interface WorldOptions {
  */
 async function mountWorld(options: WorldOptions): Promise<World> {
   const root = new Context()
-  await root.plugin(SystemPrompt)
+  await root.plugin(HOST_SYSTEM_PROMPT as never)
   await root.plugin(ToolRuntime)
   // ROUND 121 (rc.5 inject parity): the pinned search module statically injects
   // `workingDirectory` on rc.5, and Cordis DEFERS a plugin whose static inject is
@@ -274,7 +276,7 @@ async function mountWorld(options: WorldOptions): Promise<World> {
   // absent module rather than a refused mount. The LABELLED DOUBLE answers only
   // the session directory question; rc.2 has no such service and must not grow
   // one (this branch is on the harness's own host selector, not a product one).
-  if (HOST_MODE === 'next') provideWorkingDirectoryDouble(root, world)
+  if (HOST_MODE !== 'legacy') provideWorkingDirectoryDouble(root, world)
   await root.plugin(BaseFs, {})
   await root.plugin(BaseSubprocessService, {})
   // The same one host-shape seam the product row uses: rc.5 needs the host's own

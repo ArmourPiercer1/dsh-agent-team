@@ -75,11 +75,13 @@ import { testHostMode } from '../../../tests/next-host/host-select.mjs'
 import { dispatchGovernedToolCall } from '../src/plugin/vnext/tool-executor-mount.mjs'
 import type { HostToolExecutorRecord } from '../src/plugin/vnext/tool-executor-mount.mjs'
 import { bindingFromCompiledMember, installMemberCentre } from '../src/plugin/vnext/centre-install.mjs'
-import { executeToolDispatch, provideWorkingDirectoryDouble } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
+import { executeToolDispatch, hostSystemPromptPlugin, provideWorkingDirectoryDouble } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
 
 const HOST_MODE = testHostMode()
 
 const REPO = realpathSync(join(__dirname, '../../..'))
+/** The selected host's prompt, composed over its own session-projection registry where alpha.3 requires it. */
+const HOST_SYSTEM_PROMPT = await hostSystemPromptPlugin(REPO, HOST_MODE)
 const LAUNCHER = join(REPO, 'packages/runtime/sandbox-provider/launcher/landlock-prelauncher.py')
 const LAUNCHER_SHA = createHash('sha256').update(readFileSync(LAUNCHER)).digest('hex')
 
@@ -282,7 +284,7 @@ async function worldWith(
   mutateArgv?: (argv: string[]) => string[],
 ): Promise<WorldHandles> {
   const root = new Context()
-  await root.plugin(SystemPrompt)
+  await root.plugin(HOST_SYSTEM_PROMPT as never)
   await root.plugin(ToolRuntime)
   // ROUND 121 / B3 host parity (rc.5): the pinned `dsh-tool-fs-search` statically
   // injects `workingDirectory` on rc.5 (it did not on rc.2). Cordis DEFERS a
@@ -292,7 +294,7 @@ async function worldWith(
   // mounted ONLY on rc.5, where the inject exists (the same double, from the same
   // helper, that four other rc.5-adapted suites mount). rc.2 has no such service
   // and must not grow one.
-  if (HOST_MODE === 'next') provideWorkingDirectoryDouble(root, inside)
+  if (HOST_MODE !== 'legacy') provideWorkingDirectoryDouble(root, inside)
   await root.plugin(BaseFs, {})
   await root.plugin(BaseSubprocess, {})
   const sinkPath = join(world, `consult-${realmId}.jsonl`)
@@ -787,12 +789,22 @@ describe('BL-16 round-121 controls — dispatch reaches the host executor, admis
       // registry dispatches and the row mounted nothing.
       const record = row.hostToolExecutorOfRealm(w.realm)
       expect(record).toBeDefined()
-      if (HOST_MODE === 'next') {
-        expect(record).toMatchObject({ shape: 'executor-mount', mounted: true, name: 'native-tool-executor' })
-        // ...and the HOST resolves that very executor for the Member's scope.
-        const selected = (w.root.get('tools') as unknown as { selectExecutor(scope: unknown): { constructor?: { name?: string } } })
-          .selectExecutor(w.agentKey)
-        expect(selected?.constructor?.name).toBe('NativeToolExecutor')
+      if (HOST_MODE !== 'legacy') {
+        // The SHAPE is the selected host's public dispatch contract: rc.5 mounts an EXECUTOR,
+        // alpha.3 mounts a root REGISTRY (one row, one capability probe, no version branch).
+        expect(record).toMatchObject(HOST_MODE === 'alpha'
+          ? { shape: 'registry-root-mount', mounted: true, name: 'native-tool-registry' }
+          : { shape: 'executor-mount', mounted: true, name: 'native-tool-executor' })
+        // ...and the HOST resolves that very selection for the Member's scope.
+        const tools = w.root.get('tools') as unknown as {
+          selectExecutor?(scope: unknown): { constructor?: { name?: string } }
+          getAll?(scope: unknown): readonly { name?: string }[]
+        }
+        if (HOST_MODE === 'alpha') {
+          expect(tools.getAll?.(w.agentKey).map((entry) => entry.name)).toContain('grep')
+        } else {
+          expect(tools.selectExecutor?.(w.agentKey)?.constructor?.name).toBe('NativeToolExecutor')
+        }
       } else {
         expect(record).toMatchObject({ shape: 'registry-dispatch', mounted: false })
       }
@@ -818,8 +830,8 @@ describe('BL-16 round-121 controls — dispatch reaches the host executor, admis
     try {
       await attach(w)
       const record = row.hostToolExecutorOfRealm(w.realm)
-      if (HOST_MODE === 'next') {
-        // DELIBERATELY UNMOUNT: the row mounted the host executor, so its own
+      if (HOST_MODE !== 'legacy') {
+        // DELIBERATELY UNMOUNT: the row mounted the host plugin, so its own
         // disposer removes it. This is the "composition forgot the mount"
         // state, made reachable on purpose.
         expect(typeof record?.dispose).toBe('function')
@@ -858,7 +870,7 @@ describe('BL-16 round-121 controls — dispatch reaches the host executor, admis
       await attach(w)
       // The executor IS mounted (the C1a positive state), and the call targets
       // a path the binding's read lane does not admit.
-      expect(row.hostToolExecutorOfRealm(w.realm)?.mounted).toBe(HOST_MODE === 'next')
+      expect(row.hostToolExecutorOfRealm(w.realm)?.mounted).toBe(HOST_MODE !== 'legacy')
       const before = w.spawns.count
       const outcome = await governedCall(w, 'bl16-c3-grep', outside)
       expect(outcome.isError).toBe(true)

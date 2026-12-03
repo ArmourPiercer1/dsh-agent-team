@@ -67,6 +67,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { resolveSelectedHostModule, testHostMode } from '../next-host/host-select.mjs'
 import { executeToolDispatch } from './lib/a5sf-fs-contract-world.mjs'
+import { toolSurfaceNames } from '../../packages/runtime/src/plugin/vnext/tool-surface.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
@@ -90,26 +91,31 @@ const runtimeRequire = createRequire(join(REPO_ROOT, 'packages', 'runtime', 'pac
  * ever grade rc.2.
  */
 const HOST_MODE = testHostMode()
-const hostEntry = (spec) => pathToFileURL(HOST_MODE === 'next'
-  ? resolveSelectedHostModule(spec, REPO_ROOT)
-  : runtimeRequire.resolve(spec)).href
+const hostEntry = (spec) => pathToFileURL(HOST_MODE === 'legacy'
+  ? runtimeRequire.resolve(spec)
+  : resolveSelectedHostModule(spec, REPO_ROOT)).href
 const { Context, Service } = await import(hostEntry('@deepseek-ai/cordis'))
 const ToolRuntime = (await import(hostEntry('@deepseek-ai/dsh-tools'))).default
 const SystemPrompt = (await import(hostEntry('@deepseek-ai/dsh-system-prompt'))).default
 const { createScope, scopeOf, bindScopeParent } = await import(hostEntry('@deepseek-ai/dsh-scope'))
 /** The selected host's `dsh-scope` FILE, for the deliberate second-copy arm (N8). */
-const SCOPE_ENTRY = HOST_MODE === 'next'
-  ? resolveSelectedHostModule('@deepseek-ai/dsh-scope', REPO_ROOT)
-  : runtimeRequire.resolve('@deepseek-ai/dsh-scope')
-/** rc.5 splits dispatch behind an executor service; the legacy host has none. */
-const nativeExecutorPlugin = HOST_MODE === 'next'
-  ? await (async () => {
-      const mod = await import(hostEntry('@deepseek-ai/dsh-tool-executor-native'))
-      // rc.5 exports the plugin as `{ name, inject, apply }` (named, no default);
+const SCOPE_ENTRY = HOST_MODE === 'legacy'
+  ? runtimeRequire.resolve('@deepseek-ai/dsh-scope')
+  : resolveSelectedHostModule('@deepseek-ai/dsh-scope', REPO_ROOT)
+/** The pinned hosts split dispatch behind a per-scope selection; the legacy host has none. */
+const nativeDispatchPlugin = HOST_MODE === 'legacy'
+  ? undefined
+  : await (async () => {
+      // rc.5: `@deepseek-ai/dsh-tool-executor-native` (`tools.setExecutor`)
+      // alpha.3: `@deepseek-ai/dsh-tool-registry-native` (`tools.setRoot`)
+      const spec = HOST_MODE === 'alpha'
+        ? '@deepseek-ai/dsh-tool-registry-native'
+        : '@deepseek-ai/dsh-tool-executor-native'
+      const mod = await import(hostEntry(spec))
+      // Both export the plugin as `{ name, inject, apply }` (named, no default);
       // mounting the class alone skips `inject` and the pipeline cannot see `tools`.
       return { name: mod.name, inject: mod.inject, apply: mod.apply }
     })()
-  : undefined
 /** The REAL capability mask adapter the product applies (packages/tools). */
 const { applyBuiltInToolDeny } = await import('../../packages/tools/src/index.js')
 
@@ -210,10 +216,19 @@ class TestFileSystem extends Service {
 /** One host-free unit root: system prompt + the REAL tool runtime + base fs. */
 async function makeRoot() {
   const root = new Context()
+  // alpha.3's `SystemPrompt` DECLARES `sessionProjections` in its public `inject` (rc.2/rc.5 declare
+  // no such dependency). Without the host's registry the plugin stays DEFERRED, so neither
+  // `systemPrompt` nor `tools` exists and every arm fails for a harness reason. The gate is the
+  // plugin's own declaration, so the earlier hosts mount exactly what they mounted before.
+  if (Array.isArray(SystemPrompt.inject) && SystemPrompt.inject.includes('sessionProjections')) {
+    const SessionProjection = (await import(hostEntry('@deepseek-ai/dsh-session-projection'))).default
+    await root.plugin(SessionProjection)
+  }
   await root.plugin(SystemPrompt)
   await root.plugin(ToolRuntime)
-  // rc.5 selects a ToolExecutor before it can dispatch; the legacy host dispatches itself.
-  if (HOST_MODE === 'next') await root.plugin(nativeExecutorPlugin)
+  // A pinned host selects its executor/root registry before it can dispatch; the legacy host
+  // dispatches itself.
+  if (nativeDispatchPlugin !== undefined) await root.plugin(nativeDispatchPlugin)
   await root.plugin(TestFileSystem, {})
   return root
 }
@@ -325,12 +340,20 @@ function presetTopology(root) {
  */
 async function applyRealDeny(agentCtx, names) {
   let disposer
+  let failure
   await agentCtx.plugin({
     name: 'route-c-real-deny',
     inject: ['tools'],
-    apply(ctx) { disposer = applyBuiltInToolDeny(ctx, names) },
+    apply(ctx) {
+      try {
+        disposer = applyBuiltInToolDeny(ctx, names)
+      } catch (error) {
+        failure = error
+        throw error
+      }
+    },
   })
-  assert.equal(typeof disposer?.dispose, 'function', 'the real deny adapter returned its disposer')
+  assert.equal(typeof disposer?.dispose, 'function', `the real deny adapter returned its disposer ${failure === undefined ? '' : String(failure?.message ?? failure)}`)
   return () => disposer.dispose()
 }
 
@@ -343,7 +366,10 @@ function compileForFixture(fixture) {
   })
 }
 
-const toolNames = (root, scope) => root.tools.schemas(scope).map((schema) => schema.name)
+const toolNames = (root, scope) => {
+  const names = toolSurfaceNames(root.tools, scope)
+  return names === null ? [] : [...names]
+}
 const sectionNames = async (root, scope) =>
   (await root.systemPrompt.assemble({ scope })).sections.map((section) => section.name)
 

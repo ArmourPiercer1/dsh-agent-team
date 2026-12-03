@@ -84,10 +84,19 @@ export function hostPins(root = ROOT) {
   const version = /export const DSH_BASELINE_VERSION\s*=\s*'([^']+)'/.exec(text)?.[1]
   if (sha === undefined) throw new Error('tests/paths.mjs declares no TEST_USE_BASELINE_SHA — refusing to grade a RUN against an unknown host pin')
   const pins = [{ id: 'baseline', sha, version }]
-  const nextBlock = /export const NEXT_HOST = Object\.freeze\(\{([\s\S]*?)\n\}\)/.exec(text)?.[1]
-  const nextSha = nextBlock === undefined ? undefined : /\n\s*sha:\s*'([0-9a-f]{40})'/.exec(nextBlock)?.[1]
-  const nextVersion = nextBlock === undefined ? undefined : /\n\s*version:\s*'([^']+)'/.exec(nextBlock)?.[1]
-  if (nextSha !== undefined) pins.push({ id: 'next', sha: nextSha, version: nextVersion })
+  // Every pinned generation beyond the baseline, read the same way from the same file:
+  // `next` (0.2.2-rc.5) and, since round 129, `alpha` (0.2.3-alpha.3).
+  const pinnedOf = (name) => {
+    const block = new RegExp(`export const ${name} = Object\\.freeze\\(\\{([\\s\\S]*?)\\n\\}\\)`).exec(text)?.[1]
+    if (block === undefined) return undefined
+    const sha = /\n\s*sha:\s*'([0-9a-f]{40})'/.exec(block)?.[1]
+    const version = /\n\s*version:\s*'([^']+)'/.exec(block)?.[1]
+    return sha === undefined ? undefined : { sha, version }
+  }
+  for (const [name, id] of [['NEXT_HOST', 'next'], ['ALPHA_HOST', 'alpha']]) {
+    const pinned = pinnedOf(name)
+    if (pinned !== undefined) pins.push({ id, sha: pinned.sha, version: pinned.version })
+  }
   return pins
 }
 

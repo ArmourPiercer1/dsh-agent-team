@@ -28,6 +28,8 @@
  */
 
 import { scopeOf } from '@deepseek-ai/dsh-scope'
+import { rootContextOf } from './context-root.mjs'
+import { toolSurfaceNames } from './tool-surface.mjs'
 
 /**
  * Create the MCP capability witness over one row instance.
@@ -108,24 +110,24 @@ export function createMcpWitnessLane ({ deps, observations }) {
    */
   function readMcpServerToolSurface(state, serverName) {
     const ctx = state.mcpMountCtx
-    if (ctx === undefined || ctx === null || typeof ctx.tools?.schemas !== 'function') return null
+    if (ctx === undefined || ctx === null) return null
     // The mount ctx is ALWAYS scope-tagged (the agent's own tag — the
     // common case — or the Finding-1 bridge scope minted keyed by the
     // runtime Agent), so `scopeOf` names the registration layer; the
     // `ctx.root` fallback mirrors the upstream registry key
     // (`scopeOf(ctx) ?? ctx.root`).
-    const scope = scopeOf(ctx) ?? ctx.root
+    const scope = scopeOf(ctx) ?? rootContextOf(ctx)
     let schemas
     try {
-      schemas = ctx.tools.schemas(scope)
+      // ONE cross-generation surface read: `schemas()` on rc.2/rc.5, `getAll()`
+      // on alpha.3 (where `schemas()` was removed). Only NAMES are consumed.
+      schemas = toolSurfaceNames(ctx.tools, scope)
     } catch {
       return null
     }
-    if (!Array.isArray(schemas)) return null
+    if (schemas === null) return null
     const prefix = `mcp__${serverName}__`
-    return schemas
-      .map((t) => (t !== null && typeof t === 'object' && typeof t.name === 'string' ? t.name : undefined))
-      .filter((n) => n !== undefined && n.startsWith(prefix))
+    return schemas.filter((name) => name.startsWith(prefix))
   }
 
   /**

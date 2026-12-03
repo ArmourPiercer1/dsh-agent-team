@@ -11724,3 +11724,57 @@ subagent end-to-end, macOS/Windows governed tier — the trial guide says so to 
 **Not done / not claimed.** No capability row moves; nothing is PRODUCT-PROVEN; no release/tag of the release
 line; PR #822 stays DRAFT; no merge; `CORE PATCH BUDGET = 0`; `:3080` and `~/.dsh` untouched; no existing tag
 moved.
+
+## Round 129 — 2026-12-03 — third pinned host `0.2.3-alpha.3`, trial tag `v0.3.0-trial.2`
+
+**Owner request.** "Adapt the plugin to the latest DSH version." Registry: `latest`/`next` = 0.2.2-rc.5,
+`alpha` = **0.2.3-alpha.3** (newest). The adaptation adds alpha.3 as a THIRD pinned generation while
+`0.2.0-rc.2` and `0.2.2-rc.5` keep working; PR #822 stays DRAFT; no core patch.
+
+**Provisioning (gitignored, pinned, reproducible).** `git clone --branch dsh-v0.2.3-alpha.3 --depth 1
+https://github.com/deepseek-ai/deepseek-harness.git tests/deepseek-harness-alpha`, then
+`node scripts/provision-next-host.mjs --host alpha --materialize|--assets|--verify`; receipt
+`NEXT-HOST-VERIFIED host=alpha head=841f76d3c51966375ebed9b25512ebce4ac02079 version=0.2.3-alpha.3
+assets=…` and `ALPHA-BUILD-OK` (recipe + all ten provisioning gates in
+`dev/agent-workflow/evidence/host-alpha-round129/PROVISIONING.md`). The pin lives only in
+`tests/paths.mjs` (`ALPHA_HOST`), the ONE selector gained `TEAM_TEST_HOST=alpha`, and the Node + Vite
+adapters share `createHostResolver`; the version guard proves `0.2.3-alpha.3` on both paths.
+
+**Drift and product adaptation (public capability probes only; no version sniffing, no removed-API
+emulation, no try/catch fallback).** 21 measured rows in
+`dev/agent-workflow/evidence/host-alpha-round129/DRIFT-TABLE.md`; eight product changes: the tools
+registry/dispatch rewrite (`setRoot`/`getAll`, `@deepseek-ai/dsh-tool-registry-native`), the
+`schemas`→`getAll` projection (`tool-surface.mjs`), the Cordis root symbol (`context-root.mjs`), the
+service receiver (`this.read`), the composition patcher's `{data,index}` answer (`manifest.ts`), the
+confined `writeBytes` admission (`fs.ts`), and the named-route `auth: 'anonymous'` on the six
+`/__p6t6/*` harness rows. One host absence is REPORTED, not emulated: alpha `tools.restrict` accepts
+any `deny` name by contract, so the Team adapter's fail-closed arm branches on the measured host
+capability (S2) and additionally proves the unknown name masks nothing.
+
+**Measured matrices (three hosts).** 44-file population: **44 files / 536 of 536** on rc.2, rc.5 and
+alpha.3 (runtime+testkit 18/190 each; client 26/346 each — the three round-118 pre-existing client
+reds are gone on the old hosts too). `ute-vnext-a1` leg: **273 pass / 0 fail / exit 0** per host, same
+set digest. Real-host driver on alpha: `run-boot-d2.mjs --boots 2` → **PASS 2/2 boots, agreeing
+pair=true**, exit 0 (the pre-fix 401 route diagnosis is archived beside the passing run). Full red
+classification appendix in `dev/agent-workflow/evidence/host-alpha-round129/MEASUREMENTS.md`.
+
+**Compatibility declaration + trial.2.** Root `package.json` version `0.3.0-trial.2`; `engines.dsh`
+and all 18 `@deepseek-ai/dsh*` peers enumerate byte-identically
+`0.2.0-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.3`; the truth table against the three real evaluators
+(`.artifacts/tmp/r129/truth-table.json` → `dev/agent-workflow/evidence/r129-trial/`) admits exactly
+the three pinned versions and rejects `0.2.1`, `0.2.2`, `0.2.3-alpha.4`. Annotated tag
+`v0.3.0-trial.2` on the trial SHA (tag `v0.3.0-trial.1` is NOT moved); install proof through the rc.5
+CLI in an isolated profile, `--dump-config`, a non-3080 boot smoke and a rollback: evidence in
+`dev/agent-workflow/evidence/r129-trial/`.
+
+**Gates (this tree).** `test-catalog --max-uncollected 41 --max-excluded 7` findings=0 (790 tests, 38
+uncollected); `ute-cut-closure --check` pass; `ute-p0-assets --check` pass; `docs-sync --check` 194
+docs findings=0; `place-dist-glue` 38 byte-identical; `eb3-ci-required` pass workflows=11; bound
+vitest `ci-integration` PASS 15 files / 238; UTE G1 argv 89/89; `eb3-run-manifest` pass; `ci-pr-gate
+--full --census-captures 2` recorded in the settlement comment. `check-install-manifest` stays at
+**11 issues, base-equal** — reported, not claimed green.
+
+**Not done / not claimed.** No capability row moves; nothing is PRODUCT-PROVEN; no release; PR #822
+stays DRAFT; no merge; `CORE PATCH BUDGET = 0`; `:3080` and `~/.dsh` untouched; no existing tag moved.
+Deliberately two-generation receipts left as-is: `scripts/candidate-acceptance-gate.mjs` (`HOSTS =
+['legacy','next']`) and `scripts/version-gate-verify.test.mjs`.

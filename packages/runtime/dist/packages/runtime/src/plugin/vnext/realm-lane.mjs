@@ -388,18 +388,29 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
     fail('REALM_MISSING', 'a governed member has no realm to mount its native modules into; refusing rather than leaving them on the base provider')
   }
   const tools = root?.get?.('tools')
-  if (tools === null || typeof tools !== 'object' || typeof tools.get !== 'function' || typeof tools.schemas !== 'function') {
+  if (tools === null || typeof tools !== 'object' || typeof tools.get !== 'function') {
     fail('TOOLS_UNAVAILABLE', 'the agent context has no tools service that can answer the surface and definition identity; a governed native mount cannot be proved without it')
+  }
+  const surfaceNow = () => {
+    // ONE cross-generation surface read (`schemas()` on rc.2/rc.5, `getAll()` on
+    // alpha.3, where `schemas()` was removed). `null` = the service exposes
+    // neither public reader, which is the same refusal as before.
+    const names = toolSurfaceNames(tools, scope)
+    if (names === null) {
+      fail('TOOLS_UNAVAILABLE', 'the agent context has no tools service that can answer the surface and definition identity; a governed native mount cannot be proved without it')
+    }
+    return new Set(names)
   }
   // The ownership predicate and the observation key come from the PRODUCT's own modules, loaded
   // lazily so this file stays importable without the TS resolution hooks (the route-C row itself
   // does the same at its own import boundary).
-  const [{ TOOL_AXES }, { NATIVE_REGISTRATION_ROUTING }] = await Promise.all([
+  const [{ TOOL_AXES }, { NATIVE_REGISTRATION_ROUTING }, { toolSurfaceNames }] = await Promise.all([
     import('./admission.js'),
     import('../../../team-services/src/mount.js'),
+    import('./tool-surface.mjs'),
   ])
   const controlledToolNames = new Set(Object.keys(TOOL_AXES))
-  const surface = new Set(tools.schemas(scope).map((schema) => schema.name))
+  const surface = surfaceNow()
   // NOTHING TO CONFINE. The law is about names that EXIST on the member's post-deny surface: if
   // no name the centre adjudicates survives the deny, no native tool of this composition can reach
   // a controlled axis (each candidate suite is absent or wholly denied), so there is nothing to
@@ -496,7 +507,7 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
   }
   if (specs.length === 0) return undefined
   const mounted = await mountHostModules({ realm, root, scope, specs })
-  const after = new Set(tools.schemas(scope).map((schema) => schema.name))
+  const after = surfaceNow()
   const added = [...after].filter((name) => !surface.has(name))
   const removed = [...surface].filter((name) => !after.has(name))
   if (added.length > 0 || removed.length > 0) {

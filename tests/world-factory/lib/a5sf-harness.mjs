@@ -270,7 +270,7 @@ export function createA5sfHarness(opts = {}) {
       return Object.freeze({
         host: factory.hostPin.host,
         pin: factory.hostPin.sha,
-        source: factory.hostPin.host === 'next' ? 'tests/paths.mjs#NEXT_HOST' : 'tests/paths.mjs#TEST_USE_BASELINE_SHA',
+        source: factory.hostPin.host === 'next' ? 'tests/paths.mjs#NEXT_HOST' : factory.hostPin.host === 'alpha' ? 'tests/paths.mjs#ALPHA_HOST' : 'tests/paths.mjs#TEST_USE_BASELINE_SHA',
         hostTree: factory.hostTree,
         asserted: false,
       })
@@ -280,7 +280,7 @@ export function createA5sfHarness(opts = {}) {
       return Object.freeze({
         host: factory.hostPin.host,
         pin: factory.hostPin.sha,
-        source: factory.hostPin.host === 'next' ? 'tests/paths.mjs#NEXT_HOST' : 'tests/paths.mjs#TEST_USE_BASELINE_SHA',
+        source: factory.hostPin.host === 'next' ? 'tests/paths.mjs#NEXT_HOST' : factory.hostPin.host === 'alpha' ? 'tests/paths.mjs#ALPHA_HOST' : 'tests/paths.mjs#TEST_USE_BASELINE_SHA',
         hostTree: factory.hostTree,
         asserted: true,
         head: base.head,

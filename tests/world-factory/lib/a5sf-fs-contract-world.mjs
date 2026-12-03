@@ -65,7 +65,7 @@ import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { findTestRepoRoot, testUseTree } from '../../paths.mjs'
-import { assertNextHostTree } from '../../next-host/host-next-lib.mjs'
+import { assertAlphaHostTree, assertNextHostTree } from '../../next-host/host-next-lib.mjs'
 import { hostToolExecutorSpecifier } from '../../next-host/host-executor.mjs'
 import { resolveSelectedHostModule, testHostMode } from '../../next-host/host-select.mjs'
 
@@ -150,9 +150,9 @@ export function fsContractHostLayout(repoRoot, mode = testHostMode()) {
   // tests/deepseek-harness-next (0.2.2-rc.5) instead of the rc.2 test-use tree.
   // The layout is identical because both are the same upstream project; only the
   // generation differs. The selector is inert unless a lane opts in.
-  const root = mode === 'next'
-    ? assertNextHostTree(repoRoot).tree
-    : testUseTree(findTestRepoRoot(repoRoot) ?? repoRoot)
+  const root = mode === 'legacy'
+    ? testUseTree(findTestRepoRoot(repoRoot) ?? repoRoot)
+    : (mode === 'alpha' ? assertAlphaHostTree(repoRoot).tree : assertNextHostTree(repoRoot).tree)
   const pinnedFs = join(root, 'packages', 'fs')
   return {
     root,
@@ -172,6 +172,40 @@ export function fsContractHostLayout(repoRoot, mode = testHostMode()) {
  * @param {string} repoRoot - workspace root (the tree under test).
  * @param {'legacy'|'next'} [mode] - selected host generation.
  */
+/**
+ * The selected host's own prompt plugin, COMPOSED when it declares the session-projection
+ * dependency (alpha.3 does: `SystemPrompt.inject = ['sessionProjections']`, rc.2/rc.5 do not).
+ *
+ * A world that mounts the bare host prompt on alpha.3 gets a DEFERRED plugin: no
+ * `systemPrompt`, and — because the tools service injects the prompt — no `tools` at all. The
+ * suite then fails with "the agent context has no tools service", which names the symptom and not
+ * the cause. This helper returns the plugin a composition should mount: the host's own prompt
+ * object unchanged on rc.2/rc.5, and a thin wrapper on alpha.3 that mounts the host's OWN
+ * projection registry first (once per root; the check is the service itself).
+ *
+ * @param {string} repoRoot - the Team checkout whose selected host tree supplies the modules.
+ * @param {'legacy'|'next'|'alpha'} [mode] - selected generation (defaults to TEAM_TEST_HOST).
+ * @returns {Promise<object>} the plugin object to pass to `ctx.plugin(...)`.
+ */
+export async function hostSystemPromptPlugin(repoRoot, mode = testHostMode()) {
+  const load = async (specifier) => {
+    const entry = resolveSelectedHostModule(specifier, repoRoot, mode)
+    return (await import(pathToFileURL(entry).href)).default
+  }
+  const HostSystemPrompt = await load('@deepseek-ai/dsh-system-prompt')
+  const needsProjections = Array.isArray(HostSystemPrompt.inject) && HostSystemPrompt.inject.includes('sessionProjections')
+  if (!needsProjections) return HostSystemPrompt
+  const SessionProjection = await load('@deepseek-ai/dsh-session-projection')
+  return {
+    name: 'team-world-system-prompt',
+    inject: [],
+    async apply (ctx) {
+      if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjection)
+      await ctx.plugin(HostSystemPrompt)
+    },
+  }
+}
+
 export function loadFsContractSeams(repoRoot, mode = testHostMode()) {
   const cacheKey = `${mode}:${repoRoot}`
   if (SEAM_CACHE.has(cacheKey)) return SEAM_CACHE.get(cacheKey)
@@ -188,20 +222,42 @@ export function loadFsContractSeams(repoRoot, mode = testHostMode()) {
     const requireHost = (spec) => pathToFileURL(resolveSelectedHostModule(spec, repoRoot, mode)).href
     const { Context, Service } = await import(requireHost('@deepseek-ai/cordis'))
     const ToolRuntime = (await import(requireHost('@deepseek-ai/dsh-tools'))).default
-    const SystemPrompt = (await import(requireHost('@deepseek-ai/dsh-system-prompt'))).default
+    const HostSystemPrompt = (await import(requireHost('@deepseek-ai/dsh-system-prompt'))).default
     const { bindScopeParent, createScope } = await import(requireHost('@deepseek-ai/dsh-scope'))
+    // alpha.3 COMPOSES THE PROMPT OVER THE SESSION-PROJECTION REGISTRY: its `SystemPrompt`
+    // declares `static inject = ['sessionProjections']` (rc.2/rc.5 declare no such dependency).
+    // A world that mounts the prompt without that service gets a DEFERRED plugin and therefore
+    // no `systemPrompt` — and, because `ToolsService` injects the prompt, no `tools` either.
+    // The wrapper mounts the SERVICE the host itself ships, and only when the prompt's public
+    // `inject` names it; earlier hosts keep the exact plugin object they always mounted.
+    const promptNeedsProjections = Array.isArray(HostSystemPrompt.inject) && HostSystemPrompt.inject.includes('sessionProjections')
+    const SessionProjection = promptNeedsProjections
+      ? (await import(requireHost('@deepseek-ai/dsh-session-projection'))).default
+      : undefined
+    const SystemPrompt = SessionProjection === undefined ? HostSystemPrompt : {
+      name: 'team-world-system-prompt',
+      inject: [],
+      async apply (ctx) {
+        // Mount the registry once (a world may also mount it itself later): the check is the
+        // service itself, so it stays correct whichever order the world composes.
+        if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjection)
+        await ctx.plugin(HostSystemPrompt)
+      },
+    }
     // rc.5 splits dispatch behind an executor service; the legacy host has no
     // such package (dispatch is built in). Only loaded when it is the host.
     const NativeToolExecutor = mode === 'next'
       ? await import(requireHost('@deepseek-ai/dsh-tool-executor-native'))
-      : undefined
+      : mode === 'alpha'
+        ? await import(requireHost('@deepseek-ai/dsh-tool-registry-native'))
+        : undefined
 
     const { entries } = fsContractHostLayout(repoRoot, mode)
     for (const [name, entry] of Object.entries(entries)) {
       if (!existsSync(entry)) {
         throw new Error(
           `the pinned ${mode} baseline's ${name} entry is missing (${entry}); provision `
-          + `${mode === 'next' ? 'tests/deepseek-harness-next with node scripts/provision-next-host.mjs --materialize (+ --assets)' : 'tests/deepseek-harness-test-use per docs/TEST_METHODS.md §1'}`,
+          + `${mode === 'legacy' ? 'tests/deepseek-harness-test-use per docs/TEST_METHODS.md §1' : `tests/deepseek-harness-${mode} with node scripts/provision-next-host.mjs --host ${mode} --materialize (+ --assets)`}`,
         )
       }
     }
@@ -212,13 +268,15 @@ export function loadFsContractSeams(repoRoot, mode = testHostMode()) {
     ])
     return {
       hostMode: mode,
-      hostTree: mode === 'next' ? entries.toolFs.slice(0, entries.toolFs.indexOf(`${sep}packages${sep}`)) : undefined,
+      hostTree: mode === 'legacy' ? undefined : entries.toolFs.slice(0, entries.toolFs.indexOf(`${sep}packages${sep}`)),
       row,
       memberIoPolicy,
       Context,
       Service,
       ToolRuntime,
       SystemPrompt,
+      HostSystemPrompt,
+      SessionProjection,
       NativeToolExecutor,
       bindScopeParent,
       createScope,
@@ -280,16 +338,21 @@ export const WORLD_NO_DISPATCH_CONTRACT = 'A5SF_TOOL_EXECUTOR_CAPABILITY_MISSING
  *
  * rc.5 `tools.setExecutor` = a per-scope EXECUTOR mount, dispatched as one BATCH
  * (`{calls:[{type:'tool-call', id, name, arguments: <JSON string>}], signal,
- * agent}` with `batch.results[0].result`). rc.2 `tools.modeFor` /
- * `tools.defaultMode` = the registry dispatches itself, one SINGLE CALL.
+ * agent}` with `batch.results[0].result`). alpha.3 `tools.setRoot` = a ROOT
+ * REGISTRY mount, dispatched as the SAME batch shape (its `ToolBatchInput` is
+ * rc.5's with `toolSet` renamed `toolStep`, a field this world never sets).
+ * rc.2 `tools.modeFor` / `tools.defaultMode` = the registry dispatches itself,
+ * one SINGLE CALL.
  *
  * @param {object|undefined|null} tools - the live tools service.
- * @returns {'executor-mount'|'registry-dispatch'|undefined} `undefined` when the
- *   service declares neither contract (a typed refusal for the caller).
+ * @returns {'executor-mount'|'registry-root-mount'|'registry-dispatch'|undefined}
+ *   `undefined` when the service declares neither contract (a typed refusal for
+ *   the caller).
  */
 export function worldToolDispatchShape(tools) {
   if (tools === undefined || tools === null || typeof tools !== 'object') return undefined
   if (typeof tools.setExecutor === 'function') return 'executor-mount'
+  if (typeof tools.setRoot === 'function') return 'registry-root-mount'
   if (typeof tools.modeFor === 'function' || 'defaultMode' in tools) return 'registry-dispatch'
   return undefined
 }
@@ -338,12 +401,12 @@ export async function executeToolDispatch(tools, call, { onCompletion } = {}) {
   if (shape === undefined) {
     throw new WorldToolDispatchRefusal(
       WORLD_NO_DISPATCH_CONTRACT,
-      'the mounted tools service exposes neither `tools.setExecutor` nor the built-in registry dispatch'
-      + ' (`modeFor`/`defaultMode`), so this world has no governed call shape to dispatch; refusing instead of'
-      + ' emitting whichever shape the selected host happens to accept',
+      'the mounted tools service exposes neither `tools.setExecutor` (rc.5) nor `tools.setRoot` (alpha.3)'
+      + ' nor the built-in registry dispatch (`modeFor`/`defaultMode`), so this world has no governed call'
+      + ' shape to dispatch; refusing instead of emitting whichever shape the selected host happens to accept',
     )
   }
-  if (shape === 'executor-mount') {
+  if (shape !== 'registry-dispatch') {
     const batch = await tools.execute({
       calls: [{ type: 'tool-call', id: call.callId, name: call.name, arguments: JSON.stringify(call.arguments) }],
       signal: call.signal,
@@ -695,7 +758,7 @@ export async function makeFsContractWorld({
   // B4 — rc.5 selects a ToolExecutor service before it can dispatch; without
   // one `selectExecutor` throws TOOL_EXECUTOR_UNAVAILABLE and every call would
   // fail for a harness reason. The legacy host has no executor service.
-  if (hostMode === 'next') await root.plugin(NativeToolExecutor)
+  if (hostMode !== 'legacy' && NativeToolExecutor !== undefined) await root.plugin(NativeToolExecutor)
   await root.plugin(RecordingAttachments)
   await root.plugin(RecordingLlm)
   // The PRESET/base provider: the preset row resolves it before the shadow, and
@@ -706,7 +769,7 @@ export async function makeFsContractWorld({
   // B3 — rc.5's tool-fs statically injects `workingDirectory`. A LABELED double
   // (see provideWorkingDirectoryDouble): without it Cordis defers the whole
   // tool module and the world has no read/write/edit at all.
-  if (hostMode === 'next') provideWorkingDirectoryDouble(root, dir)
+  if (hostMode !== 'legacy') provideWorkingDirectoryDouble(root, dir)
 
   // The preset topology the live Member row has (route C relies on it).
   const standingKey = {}

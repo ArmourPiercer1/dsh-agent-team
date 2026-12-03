@@ -378,3 +378,61 @@ node --test 'tests/next-host/*.test.mjs'   # 两条 suite：boot + native API sm
 - 0.2.2-rc.5 上 legacy 的全部 census 腿未逐条重跑（本轮只证明 next-host 通道 + legacy `tinf-instruments`
   腿不变）。
 - 发布字节能否由源码确定性重建（本通道只保证"发布字节 = pin 字节"）。
+
+---
+
+## 12. 第三台 pinned Host（alpha host，0.2.3-alpha.3）：pin、物化、端口与本代选择（2026-11-28，round 129）
+
+round 128 之前本仓只声明两代宿主（legacy `0.2.0-rc.2` + next `0.2.2-rc.5`）。round 129 把 registry
+`alpha` 频道的最新版 **`0.2.3-alpha.3`** 作为**第三台 pinned Host** 加入：pin 仍然只有一处
+（`tests/paths.mjs`），选择器仍然只有一处（`tests/next-host/host-select.mjs`），legacy / next 两代的
+路径与字节不变。
+
+| 项 | 值 | 单一来源 |
+| --- | --- | --- |
+| 生成代 id | `alpha` | `TEAM_TEST_HOST=alpha` |
+| version | `0.2.3-alpha.3` | `tests/paths.mjs#ALPHA_HOST.version` |
+| commit | `841f76d3c51966375ebed9b25512ebce4ac02079` | `tests/paths.mjs#ALPHA_HOST.sha` |
+| tag | `dsh-v0.2.3-alpha.3`（upstream 官方 release tag） | `tests/paths.mjs#ALPHA_HOST.tag` |
+| 树 | `tests/deepseek-harness-alpha`（**gitignored**，pristine） | `alphaHostTree()` |
+| 端口段 | **13100–13149**（`TEST_PORT_RANGES` 第 4 段） | `tests/paths.mjs#ALPHA_HOST.portBands` |
+| `DSH_HOME` 后缀 | `-alpha`（`tests/homes/<world>-alpha`） | `alphaHostHomeDir()` |
+| 原生资产 | `@deepseek-ai/node-addon-system-linux-x64@0.1.2` | `host-sandbox-assets.mjs` alpha baseline |
+| 选择器 | `testHostMode()` / `selectedHostTree()` / `selectedHostPin()` 接受 `alpha` | `tests/next-host/host-select.mjs` |
+
+**物化（一条命令，CI 与本地同一条）**：
+
+```bash
+git clone --branch dsh-v0.2.3-alpha.3 --depth 1 \
+  https://github.com/deepseek-ai/deepseek-harness.git tests/deepseek-harness-alpha
+node scripts/provision-next-host.mjs --host alpha --materialize
+node scripts/provision-next-host.mjs --host alpha --assets
+node scripts/provision-next-host.mjs --host alpha --verify
+```
+
+`--host alpha` 的每条输出行都带 `host=alpha`（`NEXT-HOST-MATERIALIZED/VERIFIED`），断言 HEAD = pin、
+version = `0.2.3-alpha.3`、原生资产摘要 = 已记录基线；任何漂移都 fail-closed（码见
+`provisioning-controls.test.mjs`）。
+
+**解析与版本守卫**：Node 侧 `scripts/run-tests-hooks.mjs` 与 Vite 侧
+`tests/next-host/host-vite-adapter.mjs` 都通过**同一个** `createHostResolver()`，所以
+`HOST-VERSION-GUARD` 在两路上都打印实际解析版本，并对 pin 做断言：
+
+```
+HOST-VERSION-GUARD ok host=alpha resolved=0.2.3-alpha.3 pin=0.2.3-alpha.3 tree=…/tests/deepseek-harness-alpha
+```
+
+**代次隔离断言**：`tests/next-host/host-next-lib.mjs#assertGenerationBandsDisjoint()` 现在返回
+`{legacy, next, alpha}` 三段并断言两两不相交；`assertAlphaHostTree()` / `assertAlphaHostAssets()`
+与 next 的对应函数同形。
+
+**API 漂移（本轮实测，详见 `dev/agent-workflow/evidence/host-alpha-round129/DRIFT-TABLE.md`）**：
+alpha 用 root registry 取代 per-scope executor（`tools.setRoot`/`getAll` 取代
+`setExecutor`/`selectExecutor`），移除 `tools.schemas`、`@deepseek-ai/dsh-tools/presentation`、
+`@deepseek-ai/dsh-tool-executor-native` 与 plain `ctx.root`，并让 `SystemPrompt`/`tool-web`
+声明新的 `inject`。产品只按**公开能力探针**适配（方法存在性 / 声明的 inject），不做版本判断、
+不模拟已删除 API、不加 try/catch 兜底。
+
+**尚未适配（明确登记，不是静默跳过）**：`scripts/candidate-acceptance-gate.mjs` 与
+`scripts/version-gate-verify.test.mjs` 的 receipt 仍是两代对（legacy+next）审计；alpha 的验收在本轮
+通过 driver 直跑 + bound vitest 腿测量，没有扩成三代的 receipt gate。

@@ -15,6 +15,18 @@ Hosts: rc.2 `tests/deepseek-harness-test-use` @ `639ed015397290b3745d163aafe02ff
 > replacement-API reading + the 18-row table are §9. Nothing else in the round-110 measurement moved;
 > the remaining rc.5 non-green cells are the rc.2-subject suites in §4.4, which are N/A by pin.
 
+
+> **ROUND 129 (2026-12-03): this matrix keeps its rc.2/rc.5 history byte-for-byte and is EXTENDED, not rewritten.**
+> The product now declares a THIRD pinned generation — `0.2.3-alpha.3` @ `841f76d3c51966375ebed9b25512ebce4ac02079`
+> (`tests/paths.mjs#ALPHA_HOST`, selector `TEAM_TEST_HOST=alpha`, port band 13100–13149). Its measured
+> population, the 21-row drift table, and the three-generation comparisons live in
+> `../host-alpha-round129/MEASUREMENTS.md` and `../host-alpha-round129/DRIFT-TABLE.md`; the measured
+> three-generation table at round 129 is 44 population files / 536 tests all green on all three hosts,
+> the 8-file `ute-vnext-a1` leg 273 pass / 0 fail per host, and the alpha d2 driver **PASS 2/2 agreeing**;
+> the test-infra
+> contract for the third host is `docs/TEST_METHODS.md` §12. Every number below stays as measured on the
+> generations it names; the alpha column is NOT retrofitted into this document.
+
 This document replaces narration with a population. Every "rc.5" cell below is a run on the rc.5 pin
 through the existing selector (or, where a suite is rc.5-pinned by construction, through its own
 `NEXT_HOST` import); every "N/A" cell carries the reason and the measured evidence for that reason. No
