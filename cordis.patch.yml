@@ -187,9 +187,10 @@
     #   memberPresetId: a5sf-governed-member        (this preset id)
     #   a5sfGovernedRealm: true                     (the neutral enablement key)
     # on its OWN profile-level override of the `dsh-agent-team` row, whose
-    # `blueprintSource` must then be a schemaVersion 4 design carrying a
-    # `memberIoCeilings` family. A v3 blueprint refuses (typed), it is never
-    # granted a default ceiling.
+    # `blueprintSource` must then be a schemaVersion 4 or 5 design carrying a
+    # `memberIoCeilings` family (v5 is the recommended version and inherits the
+    # family; see docs/BLUEPRINT-VERSIONS.md). A v3 blueprint refuses (typed),
+    # it is never granted a default ceiling.
     #
     # SURFACE (measured, see dev/agent-workflow/evidence/a5sf-governed-preset/
     # tool-surface.json): this list is the pinned `standard` preset VERBATIM

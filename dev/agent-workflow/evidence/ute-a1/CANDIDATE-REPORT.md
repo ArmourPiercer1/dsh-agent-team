@@ -13,27 +13,34 @@ change is a CONTRACT change, not a measurement**: the owner ruled that the Candi
 `PRODUCT-PROVEN` changed — §1.1 states it, `VERSION-GATE.md` is the operational procedure, and every document
 that defines or consumes the term now points at that one definition.
 
-**Round 128, 2026-11-27 — TRIAL CANDIDATE (not a release); round 129, 2026-12-03 — second trial tag.**
+**Round 128, 2026-11-27 — TRIAL CANDIDATE (not a release); round 129, 2026-12-03 — second trial tag;
+round 131, 2026-12-03 — fourth trial tag (v5 trial blueprint + Alpha.6 routing).**
 The owner asked for something they can *install and try* without waiting for the release freeze. This
-branch carries three annotated trial tags; the CURRENT one (round 130, the RC-line ruling plus the two
-rewritten product skills) is
+branch carries four annotated trial tags; the CURRENT one (round 131, the blueprint-version single
+source plus the v5 trial blueprint) is
 
 ```
-v0.3.0-trial.3
+v0.3.0-trial.4
 ```
 
-installable as `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.3`.
-(`v0.3.0-trial.1` and `v0.3.0-trial.2` remain where they were — the round-128 and round-129 SHAs; they are
-NOT moved and remain installable.)
+installable as `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.4`.
+(`v0.3.0-trial.1`, `v0.3.0-trial.2` and `v0.3.0-trial.3` remain where they were — the round-128,
+round-129 and round-130 SHAs; they are NOT moved and remain installable.)
 The trial is **explicitly split from release semantics** (owner ruling recorded in `OWNER-DECISIONS.md`,
 round 128; procedure in `docs/TRIAL-GUIDE.md`):
 
-- **What the trial is measured to do** (evidence `dev/agent-workflow/evidence/r130-trial/`; earlier
-  rounds in `r128-trial/` and `r129-trial/`; isolated `DSH_HOME`, rc.5 host 0.2.2-rc.5): install from the tag with no build-at-install; profile dependency +
+- **What the trial is measured to do** (evidence `dev/agent-workflow/evidence/r131-trial/`; earlier
+  rounds in `r128-trial/`, `r129-trial/` and `r130-trial/`; isolated `DSH_HOME`, rc.5 host 0.2.2-rc.5): install from the tag with no build-at-install; profile dependency +
   `dsh.profile.bundles` registration; `--dump-config` shows both bundle rows; host boots on a non-3080
   port with the two bundled skills registered and `/team-remote` mounted; `SIGTERM` exits 0; the governed
-  profile layer + v4 Leader/Worker/Officer blueprint boots and `catalog.list` serves `trial-team` (v4);
-  `plugin remove` rolls the profile back to the prior bundle set and the host still boots.
+  profile layer + **v5** Leader/Worker/Officer blueprint boots and `catalog.list` serves `trial-team`
+  (`schemaVersion: 5`); the same blueprint's enabled authored `reviewRouting` makes the `centre-config`
+  coherence rule report Alpha.6 routing as enabled (and the same rule refuses a v4 document with
+  `ADMISSION_ALPHA6_ROUTING_REQUIRED`); `plugin remove` rolls the profile back to the prior bundle set
+  and the host still boots.
+- **Blueprint versions (round 131)**: one document = one `schemaVersion`; v5 ⊃ v4 ⊃ v3; new documents
+  are **v5** (recommended) and v3/v4 are accepted legacy. One authority:
+  `docs/BLUEPRINT-VERSIONS.md`. No document may present two versions as simultaneously current.
 - **What the trial is NOT**: not `PRODUCT-PROVEN`, not a release candidate, no grade / `V@B` / matrix
   movement. None of the trial's runs is candidate-acceptance evidence. The **release protection rule is
   unchanged**: a release claim still needs a frozen candidate SHA, the version gate Required and green at

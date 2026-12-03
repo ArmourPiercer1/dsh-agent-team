@@ -1,5 +1,13 @@
 # STATUS — Team vNext 当前状态总览
 
+> **dated CURRENT 快照（2026-12-03，round 131 / trial.{4}；本段最新，其下各段照留为 dated 历史快照；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`）**：
+> **(1) 蓝图版本有了唯一答案，而且此前是错的**：`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3, 4, 5]`（`packages/domain/blueprint/src/schema.ts:95`）是**逐文档**接受集，**不是**"三个版本同时是当前输入版本"；一份文档只声明一个 `schemaVersion`，v5 ⊃ v4 ⊃ v3 是**超集语法**。**新文档推荐 `5`**，v3/v4 是仍被接受的 legacy，v1/v2 retired。唯一权威 = **`docs/BLUEPRINT-VERSIONS.md`**（版本表 / 谁接受 / 运行时后果 / 示例文件），skill、TRIAL-GUIDE、README、blueprint-authoring 均已改为引用它，不再各自复述版本表。
+> **(2) trial 蓝图的真缺陷已修**：`docs/trial/trial-team.v4.yaml` 是 v4，**无法表达 Alpha.6 `reviewRouting`**，因此随包的 trial 根本走不到真实审批链。现迁移为 **`docs/trial/trial-team.v5.yaml`**（`schemaVersion: 5`，`reviewRouting.enabled: true`，`officerTemplateId: officer`，`ordinaryToolApprovals.default: officer`，`whenOfficerUnavailable: hold`），旧 v4 文件已重命名、未保留；`install-trial-profile.sh`、skill、TRIAL-GUIDE、round130 skill-contract test 的引用全部更新。
+> **(3) 运行时后果是实测的，不是推断**：`alpha6RoutingAuthored(v5) === true` 且 `alpha6EnablementRefusal({opt-in, centreStatePath, absolute wakeIntentPath, v5 source}) === undefined`（enabled）；同一函数对 v4 文档返回 `ADMISSION_ALPHA6_ROUTING_REQUIRED`（`packages/runtime/src/plugin/vnext/centre-config.ts:64-118`）。**未测**：真实 `alpha6ReviewRouting: true` 的 routed-wake boot（需要 live wake seam/Inbox 与真实模型回合）。
+> **(4) 控制**：`packages/testkit/test/round130-skill-contract.test.ts` 新增两条 collected 臂——推荐版本必须等于从生产 run set 派生的 `max(...)` 且 skill / 版本文档各只声明一次；随包 trial 蓝图必须是该推荐版本且 `reviewRouting` 存在、`enabled: true`、Officer 命名 MemberTemplate。**这是"再也不能静默退回 v4"的机器门。**
+> **(5) 本段不移动任何发布门**：`release BLOCKED` 不变；无 `V@B`、无矩阵等级、无 `PRODUCT-PROVEN`；PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`，`:3080` / `~/.dsh` 零触碰。
+> **(6) trial 身份**：`v0.3.0-trial.4`（annotated，round 131）；`.1/.2/.3` 未移动。
+
 > **dated CURRENT 快照（2026-11-24，UTE-VNEXT-A1-CANDIDATE；本段最新，其下各段照留为 dated 历史快照；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`）**：
 > **(1) 本段描述的是候选分支，不是 master、不是发布**：worktree `.worktrees/vnext-a1-cut`，分支 `vnext/a1-cut`，HEAD `974c643de747d846a9ebeb2edb82677813ade467`，base `master @ a19d1df01`（A0，PR #821）；**PR #822 = DRAFT / OPEN / 未合入**。唯一入口文档 = `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md`（round 115 写的「评审者先读这一份」）；`D-ACCEPTANCE-REPORT.md` 保留为只追加的时序记录并在头部指向该文件；逐条签名 = `C1-C18-SIGNOFF.md`。
 > **(2) 等级没有上行**：21 条签收行 = MECHANISM 7 / DEV-LIVE 8 / ENV-LIMITED 1（C14b）/ UNSUPPORTED BY PRODUCT RULING 5（C13 PTC 臂、C13 process-ask 臂、C14、C17、C18）/ NOT PROVEN 0 / **PRODUCT-PROVEN 0**。唯一 live 层（候选验收门）**按 owner 裁决是非必需门**，故其绿不升级任何行；**release BLOCKED 未变**，无 `V@B`、无矩阵等级变更、无 `CANDIDATE-C2`。

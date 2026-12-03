@@ -1,18 +1,24 @@
 ---
-# dsh-agent-team TRIAL blueprint — Leader + Worker + Officer, governed Member I/O.
+# dsh-agent-team TRIAL blueprint — Leader + Worker + Officer, governed Member I/O,
+# and the real Alpha.6 approval chain.
 #
-# SCHEMA v4, not v3: the governed trial realm (profile row keys
-# `memberPresetId: a5sf-governed-member` + `a5sfGovernedRealm: true`) compiles
-# each Member's confinement from THIS document's `memberIoCeilings` family, and
-# a v3 document is refused (`REALM_DECLARATION_INVALID`) rather than granted a
-# default ceiling.
+# SCHEMA v5 (the recommended version; the one current answer is
+# docs/BLUEPRINT-VERSIONS.md). A v5 document IS the v4 face — the governed trial
+# realm (profile row keys `memberPresetId: a5sf-governed-member` +
+# `a5sfGovernedRealm: true`) compiles each Member's confinement from THIS
+# document's `memberIoCeilings` family, and a v3 document is refused
+# (`REALM_DECLARATION_INVALID`) rather than granted a default ceiling — PLUS the
+# optional `reviewRouting` family below, which is what lets the Alpha.6 opt-in
+# (`alpha6ReviewRouting: true`) be coherent and route ordinary approvals to the
+# Officer. Without an ENABLED authored policy the runtime refuses with
+# `ADMISSION_ALPHA6_ROUTING_REQUIRED`; a v4 document cannot express it at all.
 #
 # BEFORE USE: replace @WORKSPACE@ below with the ABSOLUTE path of the trial
 # workspace (the directory the Members may read and write). `docs/TRIAL-GUIDE.md`
 # does that for you with one `sed`; the placeholder is deliberately not a
 # working path so an unreplaced copy fails ugly instead of confining to the
 # wrong root.
-schemaVersion: 4
+schemaVersion: 5
 blueprintId: trial-team
 revision: "1"
 displayName: "Trial Team (Leader + Worker + Officer)"
@@ -117,5 +123,16 @@ memberIoCeilings:
       network:
         mode: deny
         default: deny
+# Alpha.6 review routing — the reason this trial ships as v5. Every ordinary
+# approval defaults to the dedicated Officer; `leaderExceptions` is empty (explicit,
+# not omitted) and a missing Officer HOLDS the case rather than leaking it to the
+# Leader. The closed field set is the v5 grammar; do not add keys here.
+reviewRouting:
+  enabled: true
+  officerTemplateId: officer
+  ordinaryToolApprovals:
+    default: officer
+    leaderExceptions: []
+  whenOfficerUnavailable: hold
 metadata: {}
 ---

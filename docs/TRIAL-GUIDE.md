@@ -1,9 +1,13 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.3`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.4`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
-每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`
-（第三个 pinned 宿主 0.2.3-alpha.3），以及 round 130（2026-11-29 owner 裁决后）的 `v0.3.0-trial.3`。
+每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
+round 130 的 `v0.3.0-trial.3`，以及 round 131（2026-12-03）的 `v0.3.0-trial.4`。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
+
+> **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
+> 唯一权威 = [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)（版本表、运行时后果、示例文件）。
+> 本 trial 的受治蓝图因此是 v5，并带**已启用**的 `reviewRouting`（Alpha.6 审批链交给 Officer）。
 
 > **2026-11-29 owner 裁决："最新" = 只算 RC 线。** 受支持的 trial 目标是 `0.2.2-rc.5`（当前
 > `latest` dist-tag）加 `0.2.0-rc.2`（本仓构建/测试代）。`0.2.3-alpha.3` 仍然被**测量**（pin、
@@ -18,10 +22,10 @@
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.3`（annotated，round 130） | `git rev-parse v0.3.0-trial.3^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.2^{commit}` / `git rev-parse v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.3^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.3^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.3` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.4`（annotated，round 131） | `git rev-parse v0.3.0-trial.4^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.4^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.4^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.4` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -93,7 +97,7 @@ export pnpm_config_cache_dir="$PWD/.pnpm-cache-trial"
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.3
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.4
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -115,7 +119,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.3"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.4"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -128,7 +132,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.3^{commit}
+git rev-parse v0.3.0-trial.4^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -142,8 +146,8 @@ git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent
 `uteProtected=false`，不产生 UTE admission fact / settlement。安装和启动都正常，但这不是本 trial
 想让你试的治理面。
 
-**受治状态（本节）**：一行 profile 覆盖 + 一份 v4 blueprint，把 Worker/Officer 关进一个 workspace 的
-I/O 上限里。两个文件都在本仓库里，脚本会把它们放进你的 trial home。
+**受治状态（本节）**：一行 profile 覆盖 + 一份 **v5** blueprint，把 Worker/Officer 关进一个 workspace 的
+I/O 上限里，并让审批链默认交给 Officer。两个文件都在本仓库里，脚本会把它们放进你的 trial home。
 
 ### 4.1 生成受治 profile 层与 blueprint
 
@@ -156,7 +160,7 @@ bash docs/trial/install-trial-profile.sh
 脚本做的事（都可复查，不改仓库、不改已安装的 bundle 副本）：
 
 1. `mkdir -p "$DSH_HOME"/{trial-workspace,blueprints,centre,a5sf-evidence}`；
-2. 把 `docs/trial/trial-team.v4.yaml` 里的 `@WORKSPACE@` 换成 **`$DSH_HOME/trial-workspace` 的绝对路径**，
+2. 把 `docs/trial/trial-team.v5.yaml` 里的 `@WORKSPACE@` 换成 **`$DSH_HOME/trial-workspace` 的绝对路径**，
    写成 `$DSH_HOME/blueprints/trial-team.yaml`（= 目录型蓝图源，`blueprintDir` 会扫它）；
 3. 写 `$DSH_HOME/profiles/web/cordis.patch.yml`：**整段替换** bundle 的 `dsh-agent-team` 行 config
    （profile 层在 bundle 层之上，last-write-wins，没有字段级 merge），加上受治键：
@@ -177,14 +181,19 @@ bash docs/trial/install-trial-profile.sh
 
 | 项 | 值 |
 | --- | --- |
-| 仓库模板 | `docs/trial/trial-team.v4.yaml`（**schemaVersion 4**） |
+| 仓库模板 | `docs/trial/trial-team.v5.yaml`（**schemaVersion 5**，推荐版本） |
 | 载入后的路径 | `$DSH_HOME/blueprints/trial-team.yaml` |
 | 身份 | `blueprintId: trial-team`，`revision: "1"` |
 | 模板 | `leader` / `worker` / `officer`（Leader + Worker + Officer） |
 | 受治上限 | `memberIoCeilings`：`worker` 与 `officer` 各一条，`read`/`write` = `restricted` 到 `@WORKSPACE@`，`network` = `deny` |
+| Alpha.6 审批链 | `reviewRouting`：`enabled: true`，`officerTemplateId: officer`，`ordinaryToolApprovals.default: officer`，`whenOfficerUnavailable: hold` |
 
-为什么必须是 **v4**：受治 realm 从**绑定蓝图**的 `memberIoCeilings` 编译每个 Member 的上限；v3 文档在
-受治行里被 **typed 拒绝**（`REALM_DECLARATION_INVALID`），绝不会被赠予一个默认上限。
+为什么是 **v5**：v5 ⊃ v4 ⊃ v3（超集语法，一份文档只声明一个版本，唯一权威 =
+[`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)）。受治 realm 从**绑定蓝图**的
+`memberIoCeilings` 编译每个 Member 的上限（v5 继承该 v4 字段族）；v3 文档在受治行里被
+**typed 拒绝**（`REALM_DECLARATION_INVALID`），绝不会被赠予一个默认上限。而 **Alpha.6 审批链只在
+v5 + 已启用 `reviewRouting` 上成立**：v4 文档无法表达该字段，运行时对 opt-in 行报
+`ADMISSION_ALPHA6_ROUTING_REQUIRED`——这正是 round 131 把 trial 蓝图从 v4 迁到 v5 的原因。
 为什么 `requirements: []`：本 trial 的 Member preset id 是 `a5sf-governed-member`，客户端静态 roster
 不保证把它映射成 `standard` 人格类；空需求列表 = 不主张人格类，避免一个与本 trial 无关的
 `PERSONA_INCOMPATIBLE` 把创建流程卡死。
@@ -197,7 +206,7 @@ bash docs/trial/install-trial-profile.sh
 
 两种等价方式，都在**重启宿主之后**：
 
-1. **Web UI**：New Team 面板 → 蓝图列表里应有 `trial-team`（v4）→ 选中 → 创建。
+1. **Web UI**：New Team 面板 → 蓝图列表里应有 `trial-team`（v5）→ 选中 → 创建。
    列表为空时点"刷新蓝图目录"（目录索引无 watcher）。
 2. **RPC 自查**（无头机/脚本，本轮实测）：
 
@@ -211,7 +220,7 @@ curl -s -b /tmp/trial-jar -X POST http://127.0.0.1:3180/team-remote/catalog.list
 ```
 
 预期 `blueprints` 里同时有 `my-team-bp-1`（bundle 的 v3 内联锚点）和 `trial-team`
-（`schemaVersion: 4`、`migrationState: "current"`）。
+（`schemaVersion: 5`、`migrationState: "current"`）。
 
 ### 4.4 怎么确认一个 Member 是 `uteProtected=true`
 
@@ -342,7 +351,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 
 | # | 操作 | 在哪里确认 |
 | --- | --- | --- |
-| 1 | **UI 团队创建 / 蓝图 / persona** | New Team 面板列出 `trial-team`（v4）；创建后 `catalog.get` / 团队视图显示绑定 revision；`team_domain.json` 的 `tables.team_sessions` 出现一条 `boundBlueprint` |
+| 1 | **UI 团队创建 / 蓝图 / persona** | New Team 面板列出 `trial-team`（v5）；创建后 `catalog.get` / 团队视图显示绑定 revision；`team_domain.json` 的 `tables.team_sessions` 出现一条 `boundBlueprint` |
 | 2 | **Worker + Officer** | 团队视图 members 区段两个成员；Leader 的 `team_list_members` 返回 `worker`/`officer`；`tables.member_instances` 两行 |
 | 3 | **委派 / 消息 / 收集** | Leader transcript 里 `team_delegate` 的 admission receipt（`workStatus:"admitted"`）→ 之后 `team_collect` 拿到终态；`tables.ledger` 有对应的 admission/execution 事实；成员 transcript 有该轮 |
 | 4 | **FS allow / deny** | 让 Worker 读 `$DSH_HOME/trial-workspace` 内文件 = 成功；读 `$DSH_HOME` 外（如 `/etc/hostname`）= 成员 transcript 里 typed `IO_READ_DENIED`，`centre/**/*.facts.jsonl` 里该 call 是 refusal |
@@ -362,7 +371,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 
 | 技能 | 用途 | 何时用 |
 | --- | --- | --- |
-| `team-blueprint-authoring` | 蓝图文档的字段全集、capabilities/lanes 语义、v4 `memberIoCeilings`/`toolBindings`、v5 `reviewRouting`、draft 约定与 pre-flight（`scripts/blueprint-validate.mjs` 的强解析命令 + `catalog.list`/`catalog.get`），并带一份**真实 parser 接受过**的 Leader+Worker+Officer 完整示例 | 要写、改、审蓝图，或蓝图被拒需要精确规则时 |
+| `team-blueprint-authoring` | 蓝图文档的字段全集、capabilities/lanes 语义、v4 引入且 v5 继承的 `memberIoCeilings`/`toolBindings`、v5 `reviewRouting`、v3/v4 legacy 文档的增量写法、推荐版本唯一权威（`docs/BLUEPRINT-VERSIONS.md`）、draft 约定与 pre-flight（`scripts/blueprint-validate.mjs` 的强解析命令 + `catalog.list`/`catalog.get`），并带一份**真实 parser 接受过**的 v5 Leader+Worker+Officer 完整示例 | 要写、改、审蓝图，或蓝图被拒需要精确规则时 |
 | `team-leader-operations` | 今天真正注册的十五个协调工具（每个的必需参数与返回/拒绝形状）、requestToken 纪律、sync/async、guard-blocked、instance 寻址、ask → Officer 复核 → Grant → 一次性执行的审批链、deny/escalate/handoff/Stop、耐久事实与 settlement 位置，以及 Leader **不得**承诺什么 | 你是这个 team 的 Leader，要建成员/派活/收结果/处理审批时 |
 
 **怎么调用**：
@@ -372,9 +381,9 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.3` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.4` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
-  quoted `team_*` 名字与示例蓝图可解析。
+  quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
 ---
 
@@ -431,12 +440,15 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 
 ## 11. 本轮实测范围（诚实边界）
 
-**实测**（隔离 `DSH_HOME`，rc.5 CLI；round 130 / 2026-11-29 在 `v0.3.0-trial.3` 上重跑）：
+**实测**（隔离 `DSH_HOME`，rc.5 CLI；round 130 在 `v0.3.0-trial.3`、round 131 / 2026-12-03 在 `v0.3.0-trial.4` 上重跑）：
 
 - 从 tag 安装（git 依赖）成功、lock 解析到 tag peel、profile 依赖 + bundles 登记、
   `--dump-config` 出现两行 bundle 行；
 - 宿主在 **非 3080** 端口启动、skill 注册、`/team-remote` 挂载、SIGTERM 退出码 0、进程消失；
-- 受治 profile 层 + v4 blueprint 启动无错误，`catalog.list` 返回 `trial-team`（v4）；
+- 受治 profile 层 + **v5** blueprint 启动无错误，`catalog.list` 返回 `trial-team`（`schemaVersion: 5`）；
+- **Alpha.6 审批链的运行时后果**：`alpha6RoutingAuthored(v5 文档) === true`，且
+  `alpha6EnablementRefusal(...) === undefined`（= 该函数判定行 coherent / routing enabled）；
+  同一函数对 v4 文档（去掉 `reviewRouting`）返回 `ADMISSION_ALPHA6_ROUTING_REQUIRED`；
 - `plugin remove` 回滚后 profile 回到安装前的 bundle 集，宿主仍能启动；
 - 兼容声明对**真实 evaluator** 测过：rc.2 与 rc.5 自报 `ADMITTED`；alpha.3 自报 `REFUSED`
   （声明外，不是回归）。
@@ -444,6 +456,9 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 **未测（不要读成已验证）**：
 
 - 一次完整的、带真实模型 key 的 Member 回合（本指南的 §8 清单是给你照着做的手动步骤）；
+- **Alpha.6 routed-wake 的真实 boot**：本 trial 的 boot smoke 只证明 v5 蓝图被接受、被 catalog 提供、
+  且 `centre-config` 的 coherence 规则把它判为 enabled；真实 `alpha6ReviewRouting: true` 行还需要宿主
+  暴露 live wake seam / Inbox，本环境没有用真实模型回合跑这条链；
 - MCP server 与 subagent 的逐个复测；
 - alpha.3 上的安装 / 启动（**不在**支持面内，本轮只测真值表的拒绝）；
 - macOS / Windows 上的受治 tier；
@@ -453,12 +468,13 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 
 | 目录 | 内容 |
 | --- | --- |
-| `dev/agent-workflow/evidence/r130-trial/` | **本 tag** 的安装/`--dump-config`/非 3080 端口启动/SIGTERM/回滚逐条日志，`ci-pr-gate --full --census-captures 2` 的 PASS，以及**三个真实 evaluator** 对 RC-only 声明做的真值表（rc.2/rc.5 两个 evaluator 自报 `ADMITTED`；alpha.3 的 evaluator 对自身版本 `REFUSED`，无 exemption） |
+| `dev/agent-workflow/evidence/r131-trial/` | **本 tag** 的安装/`--dump-config`/非 3080 端口启动（v5 trial 蓝图已注册）/SIGTERM/回滚逐条日志、v5 蓝图的真实 parser 接受行、`centre-config.ts` 的 Alpha.6 运行时后果证明（v5 enabled / v4 refused）、门禁输出 |
+| `dev/agent-workflow/evidence/r130-trial/` | round 130（`v0.3.0-trial.3`）的安装/`--dump-config`/非 3080 端口启动/SIGTERM/回滚逐条日志，`ci-pr-gate --full --census-captures 2` 的 PASS，以及**三个真实 evaluator** 对 RC-only 声明做的真值表（rc.2/rc.5 两个 evaluator 自报 `ADMITTED`；alpha.3 的 evaluator 对自身版本 `REFUSED`，无 exemption） |
 | `dev/agent-workflow/evidence/r129-trial/` | round 129（`v0.3.0-trial.2`）的历史安装/启动/回滚日志与当时的三代真值表；保留为历史，不追改 |
 | `dev/agent-workflow/evidence/host-alpha-round129/` | 第三个 pinned 宿主的 provisioning 配方与十个校验门（`PROVISIONING.md`）、21 行 drift 表（`DRIFT-TABLE.md`）、三宿主实测矩阵 + 每条红的分类（`MEASUREMENTS.md`） |
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
-| `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.3` 的声明、安装命令、RC-line 兼容声明 |
+| `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档改动的提交上：`git rev-parse v0.3.0-trial.3^{commit}` 给出确切
-SHA（本文件在 tag 提交内，因此不在正文里复写它）；`r130-trial/` 在 tag 之后补入，因为安装记录需要远端
+tag 本身打在包含全部产品/测试/文档改动的提交上：`git rev-parse v0.3.0-trial.4^{commit}` 给出确切
+SHA（本文件在 tag 提交内，因此不在正文里复写它）；`r131-trial/` 在 tag 之后补入，因为安装记录需要远端
 tag 先存在。除该证据目录、本段、日志追加与 settlement 注释外，tag 与分支 HEAD 的产品树相同。

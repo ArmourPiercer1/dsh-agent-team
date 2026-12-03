@@ -36,24 +36,21 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
 - A **TeamBlueprint** must contain **exactly one complete LeaderTemplate** (plus member
   templates / policy / quota definitions); a blueprint that only defines teammates is
   structurally invalid.
-- A **TeamBlueprint** document is versioned and closed-world. Since the v4 flip
-  (**merged at `ee49c4c0`, PR #324**) the run set is the dual-parsing window
-  **`{3, 4}`** (`packages/domain/blueprint/src/schema.ts:87`; before it the set
-  was `[3]` with the v4 grammar shipped dormant at `382e5fb6`): v3 parses
-  through its frozen branch with zero load-time deformation (canary hash pinned
-  in the formal Schema ADR:
-  `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md`);
-  v4 adds only the optional `toolBindings` effect-governance family over the
-  same frozen core face. **DOCUMENT FACE, NOT EFFECT FACE**: a v4 document
-  parses, freezes, hash-binds and runs as a document (live-host leg 14/14,
-  `dev/agent-workflow/evidence/alpha5/v4-flip/`), while its lanes are not
-  executed — dispatch fail-closes at the Tool Binding verification gate, the
-  same-stroke M-3 envelope Scope tables are GRAMMAR-not-ACCEPTANCE (zero new
-  rung), and the verified-effect feed is a later route.
-  **翻档 ≠ 退役 — the flip is not a retirement**: the window's DURATION and EXIT are
-  the T-1 pending ruling and this round does NOT pre-set them; v1/v2 stay
-  defined-but-retired (discoverable with identity, refused as operator-owns-the-migration),
-  and nothing in the run set implies a v3 retirement.
+- A **TeamBlueprint** document is versioned and closed-world. **One document declares
+  exactly one `schemaVersion`; the grammars are nested supersets — v5 ⊃ v4 ⊃ v3 — never
+  coexisting versions.** The parser run set is **`[3, 4, 5]`**
+  (`packages/domain/blueprint/src/schema.ts:95`), the **recommended version for new
+  documents is `5`**, and `3`/`4` are accepted legacy. The ONE authoritative table (what
+  each version adds, who accepts it, runtime consequences, example files) is
+  [`docs/BLUEPRINT-VERSIONS.md`](docs/BLUEPRINT-VERSIONS.md) — this bullet is a pointer,
+  not a second table. **DOCUMENT FACE, NOT EFFECT FACE**: a v4/v5 document parses,
+  freezes, hash-binds and runs as a document (live-host leg 14/14,
+  `dev/agent-workflow/evidence/alpha5/v4-flip/`), while the v4-introduced
+  `toolBindings` lanes are not executed — dispatch fail-closes at the Tool Binding
+  verification gate, the same-stroke M-3 envelope Scope tables are
+  GRAMMAR-not-ACCEPTANCE (zero new rung), and the verified-effect feed is a later route.
+  v1/v2 stay defined-but-retired (discoverable with identity, refused as
+  operator-owns-the-migration).
 - A blueprint revision instantiates a **TeamSession** with `id = RootSessionId` (no
   separate Team UUID; 0-or-1 TeamSession per root session) bound to an immutable
   blueprint snapshot.

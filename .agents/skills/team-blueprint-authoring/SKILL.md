@@ -1,6 +1,6 @@
 ---
 name: team-blueprint-authoring
-description: Author a DSH Agent Team blueprint (a saved-source YAML document) and pre-flight it before creating a team — the closed field sets for schemaVersion 3/4/5, exactly one LeaderTemplate plus MemberTemplates, the capabilities block (teamTools / builtinToolDeny / skills / mcp / permissions with allow-ask-deny lanes, exact-subtree-any resources, shell-class rules), the v4 memberIoCeilings and toolBindings I/O lanes the governed centre compiles, v5 reviewRouting, mutation envelopes, policyStates, quotas and the two authority documents, plus the draft-file convention and the static/live pre-flight commands. Use when asked to create, modify, review or validate a team blueprint or a new team design, or when a blueprint is refused and you need the exact rule it broke.
+description: Author a DSH Agent Team blueprint (a saved-source YAML document) and pre-flight it before creating a team — one complete schemaVersion 5 example (the recommended version) with the closed field sets, exactly one LeaderTemplate plus MemberTemplates, the capabilities block (teamTools / builtinToolDeny / skills / mcp / permissions with allow-ask-deny lanes, exact-subtree-any resources, shell-class rules), the v4-introduced memberIoCeilings and toolBindings I/O families inherited by v5, v5 reviewRouting, mutation envelopes, policyStates, quotas and the two authority documents, plus the deltas for authoring a legacy v3/v4 document, the draft-file convention and the static/live pre-flight commands. Use when asked to create, modify, review or validate a team blueprint or a new team design, or when a blueprint is refused and you need the exact rule it broke.
 ---
 
 # Team Blueprint Authoring & Pre-flight
@@ -14,8 +14,14 @@ violation refuses the whole document with a typed code (`MALFORMED_DTO`,
 This skill describes the product on `vnext/a1-cut` **after the A1 retirement**: the
 old tool plane, family kernels, confined shadows and the effect-face `team_grep` /
 `team_glob` / `team_bash` tools are gone. Member I/O is judged by the **single
-centre** at the native dispatch seam (see §7), compiled from the v4 `memberIoCeilings`
-/ `toolBindings` families below. Do not author against removed planes.
+centre** at the native dispatch seam (see §7), compiled from the v4-introduced
+`memberIoCeilings` / `toolBindings` families below (v5 inherits both). Do not author
+against removed planes.
+
+**Versions.** The one current answer — which version to write, what each version adds,
+who accepts it and what it does at runtime — lives in
+[`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md). This skill does
+not restate that table. **Recommended version for new documents: `5`.**
 
 ## 1. Where a blueprint lives, and the draft convention
 
@@ -52,16 +58,18 @@ a document it accepts can still be refused at resolution. Use §8's
 
 ## 2. Document anatomy — the closed top-level sets
 
-Every field set is closed: an unknown key is `MALFORMED_DTO`. `schemaVersion` must be in
-`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS` = **`[3, 4, 5]`** (`schema.ts`).
+Every field set is closed: an unknown key is `MALFORMED_DTO`. The production entry
+accepts versions **`3`, `4`, `5`** (`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS`,
+`schema.ts`), each as a complete document on its own.
 
-| version | adds | must also carry |
-| --- | --- | --- |
-| 3 | — | `permissionMutationEnvelope` **and** `teamHardEnvelope` (no implicit default) |
-| 4 | `toolBindings`, `memberIoCeilings` (both optional, absent = declares nothing) | as v3 |
-| 5 | `reviewRouting` (optional; absent = Alpha.6 review routing off) | as v3 |
+**Version law:** one document declares exactly one `schemaVersion`; the grammars are
+nested supersets (v5 ⊃ v4 ⊃ v3), not parallel dialects — a version never "coexists"
+with another, and a document is never upgraded in place (author a new revision).
+The single source of truth for versions — the table, runtime consequences and example
+files — is [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md); do not
+write a second table. Deltas for legacy documents are in §6.1.
 
-Base top-level fields (v3 face):
+Base top-level fields (the v3 face, unchanged at v4/v5):
 
 ```text
 schemaVersion blueprintId revision displayName description leader members requirements
@@ -75,12 +83,12 @@ metadata                        # + teamRequirements (v2)  + teamHardEnvelope (v
 | `capabilities` | `teamTools builtinToolDeny skills mcp permissions` | all four of the first four are REQUIRED when the block is present; `permissions` optional |
 | `requirements` / `teamRequirements[]` | v1 `{domain,name,optional}` / v2 `{requirementId,type,subjects,complete}` | declares capability needs, not grants |
 | `teamEnvelope` / `memberEnvelopes[]` | `allow deny` (token arrays) | mutation-operation tokens, see §5 |
-| `permissionMutationEnvelope` / `teamHardEnvelope` | `rules[]` of `{operationClass, matcher, maximumEffect}` | both `{rules: []}` = the honest zero |
+| `permissionMutationEnvelope` / `teamHardEnvelope` | `rules[]` of `{operationClass, matcher, maximumEffect}` | both `{rules: []}` = the honest zero; both REQUIRED at v3+ |
 | `policyStates[]` | `id description fields` | `fields` references blueprint-owned top-level names only |
 | `quotas` | `team`, `members`, each `{maxInstances,maxConcurrent}` | creation-time ceiling |
-| `toolBindings[]` | `owner name authorization io execution` | v4; per-tool authority |
-| `memberIoCeilings[]` | `templateId io` | v4; one row per template, a duplicate is refused |
-| `reviewRouting` | `enabled officerTemplateId ordinaryToolApprovals whenOfficerUnavailable` | v5; `enabled` is literal `true`; `officerTemplateId` must name a MemberTemplate; default must be `officer`; `whenOfficerUnavailable` is `hold` or `leader` |
+| `toolBindings[]` | `owner name authorization io execution` | v4-introduced; inherited unchanged by v5; per-tool authority |
+| `memberIoCeilings[]` | `templateId io` | v4-introduced; inherited unchanged by v5; one row per template, a duplicate is refused |
+| `reviewRouting` | `enabled officerTemplateId ordinaryToolApprovals whenOfficerUnavailable` | **v5 only**; `enabled` is literal `true`; `officerTemplateId` must name a MemberTemplate; default must be `officer`; `whenOfficerUnavailable` is `hold` or `leader` |
 | `metadata` | string→string | interpretation only, never authority |
 
 ## 3. `capabilities` — the declared operation policy
@@ -120,9 +128,10 @@ Precedence is **deny → ask → allow**, and an uncovered locator falls to `def
   tokens; the runtime pre-execute dual gate). No envelope token = the call is
   downgraded to the `user-approval` ask path.
 
-## 4. v4 I/O lanes — what the governed centre compiles
+## 4. The I/O lane families (v4-introduced, inherited by v5) — what the governed centre compiles
 
-These two families are the authoring input of the centre's per-Member compiled
+These two families were introduced at v4 and are **inherited unchanged by v5**; they
+are the authoring input of the centre's per-Member compiled
 `EffectiveIO ⊆ AgentCeiling ∩ ToolRestriction` (`packages/runtime/member-io-policy/src/compile.ts`).
 They are a **different** vocabulary from §3: §3 is the Alpha.4 operation-permission
 policy; this is the file/network ceiling the confined providers enforce.
@@ -166,10 +175,11 @@ refuses to compile (`MEMBER_CEILING_UNDECLARED`). Absence is never `read: all`.
 - `quotas` — creation-time ceilings for the team and per template family. Exceeding a
   quota is a creation refusal, not a runtime degradation.
 
-## 6. A complete minimal Leader + Worker + Officer blueprint
+## 6. The one complete example — a Leader + Worker + Officer blueprint (v5, the recommended version)
 
 This document is verified against the real parser; §8 shows the acceptance line.
-Replace `/srv/team-workspace` with your absolute workspace.
+Replace `/srv/team-workspace` with your absolute workspace. It is a **v5** document:
+the v4 I/O families (§4) plus the enabled `reviewRouting` block that Alpha.6 requires.
 
 ```yaml
 ---
@@ -344,6 +354,25 @@ Notes that are consequences, not style:
 - `requirements: []` claims no persona class, avoiding an unrelated
   `PERSONA_INCOMPATIBLE` at creation.
 
+### 6.1 Authoring a legacy document (v3 / v4) — deltas only
+
+Only do this when a consumer still pins an old version; the recommended version stays
+`5`. Start from the §6 example and change exactly this:
+
+- **v4:** stamp `schemaVersion: 4`, delete the whole `reviewRouting` block, keep
+  everything else (the v4-introduced `toolBindings` / `memberIoCeilings` families and
+  both authority envelopes are identical at v4 and v5). A v4 document cannot carry
+  `reviewRouting` (unknown field) and cannot enable Alpha.6 routing — the runtime
+  refuses `ADMISSION_ALPHA6_ROUTING_REQUIRED`.
+- **v3:** stamp `schemaVersion: 3`, delete `reviewRouting`, `toolBindings` and
+  `memberIoCeilings`, and keep **both** `permissionMutationEnvelope: {rules: []}` and
+  `teamHardEnvelope: {rules: []}` — at v3 they are REQUIRED. A v3 document cannot
+  declare a Member ceiling, so a governed realm refuses it (`REALM_DECLARATION_INVALID`)
+  instead of granting a default.
+
+A legacy document is a **new revision**; a live team keeps its bound snapshot.
+Version facts and runtime consequences: [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md).
+
 ## 7. How the governed centre judges a call (what the lanes mean at runtime)
 
 `packages/runtime/src/plugin/vnext/admission.ts` is the ONE admission point. It runs
@@ -373,13 +402,13 @@ calls the production `parseBlueprint()` — the same function the host's bluepri
 authority uses:
 
 ```bash
-node scripts/blueprint-validate.mjs docs/trial/trial-team.v4.yaml
+node scripts/blueprint-validate.mjs docs/trial/trial-team.v5.yaml
 ```
 
 Acceptance line (byte shape; hash changes with content):
 
 ```text
-BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=4 contentHash=sha256:… file=…/docs/trial/trial-team.v4.yaml
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=5 contentHash=sha256:… file=…/docs/trial/trial-team.v5.yaml
 ```
 
 Refusal is exit 1 with the parser's own diagnosis, e.g.:
@@ -419,13 +448,18 @@ That is why §8's static check comes first.
 | **default: allow** | refused: `default` must be `ask` or `deny`. |
 | **v3/v4 doc without the two authority envelopes** | refused: both are required, `{rules: []}` is the zero. |
 | **v5 `reviewRouting` naming a non-template Officer** | refused at the exact path. |
+| **`reviewRouting` in a v3/v4 document** | `MALFORMED_DTO` at the unknown field — the family exists only in the v5 grammar. Alpha.6 opt-in on a v3/v4 row is refused `ADMISSION_ALPHA6_ROUTING_REQUIRED`. |
+| **two versions in one document** | not expressible: `schemaVersion` is a single integer and each grammar is closed, so a document is exactly one version. |
 | **unknown version (e.g. `6`)** | `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED`; a defined-but-retired version is `BLUEPRINT_MIGRATION_REQUIRED`. Different runbooks on purpose. |
 | **same-revision re-save of a bound blueprint** | the file write is not authority: the bound snapshot keeps serving. Author a NEW revision to change a live team. |
 
 ## 10. The shipped trial blueprint
 
-`docs/trial/trial-team.v4.yaml` is the owner trial's minimal Leader + Worker + Officer
-document: v4, `blueprintId: trial-team`, `revision: "1"`, `memberIoCeilings` for
-`worker` and `officer` restricted to one `@WORKSPACE@` path, network `deny`,
-`requirements: []`. `docs/trial/install-trial-profile.sh` substitutes the workspace
-path and writes it into the profile's `blueprintDir`. Its acceptance line is §8's.
+`docs/trial/trial-team.v5.yaml` is the owner trial's minimal Leader + Worker + Officer
+document: **v5 (the recommended version)**, `blueprintId: trial-team`, `revision: "1"`,
+`memberIoCeilings` for `worker` and `officer` restricted to one `@WORKSPACE@` path,
+network `deny`, an ENABLED `reviewRouting` block routing ordinary approvals to the
+`officer` template (`whenOfficerUnavailable: hold`), `requirements: []`.
+`docs/trial/install-trial-profile.sh` substitutes the workspace path and writes it into
+the profile's `blueprintDir`. Its acceptance line is §8's; its version facts are in
+[`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md).

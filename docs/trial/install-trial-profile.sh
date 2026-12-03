@@ -14,7 +14,7 @@
 # installed bundle copy: everything it writes lives under $DSH_HOME.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DOC="$HERE/trial-team.v4.yaml"
+DOC="$HERE/trial-team.v5.yaml"
 
 if [[ -z "${DSH_HOME:-}" ]]; then
   echo "refused: export DSH_HOME=<isolated trial home> first (never ~/.dsh)" >&2
