@@ -449,6 +449,9 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 - **Alpha.6 审批链的运行时后果**：`alpha6RoutingAuthored(v5 文档) === true`，且
   `alpha6EnablementRefusal(...) === undefined`（= 该函数判定行 coherent / routing enabled）；
   同一函数对 v4 文档（去掉 `reviewRouting`）返回 `ADMISSION_ALPHA6_ROUTING_REQUIRED`；
+- **Alpha.6 opt-in boot 本身**：同一隔离 home 的 profile 层加 `alpha6ReviewRouting: true` 与绝对
+  `alpha6WakeIntentPath` 后，宿主正常启动并服务 `/team-remote`（若策略缺失/关闭会在 boot 抛
+  `TEAM_PLUGIN_CONFIG_INVALID`），catalog 仍返回 v5，SIGTERM 退出码 0（`05-alpha6-enabled-boot.log`）；
 - `plugin remove` 回滚后 profile 回到安装前的 bundle 集，宿主仍能启动；
 - 兼容声明对**真实 evaluator** 测过：rc.2 与 rc.5 自报 `ADMITTED`；alpha.3 自报 `REFUSED`
   （声明外，不是回归）。
@@ -456,9 +459,8 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 **未测（不要读成已验证）**：
 
 - 一次完整的、带真实模型 key 的 Member 回合（本指南的 §8 清单是给你照着做的手动步骤）；
-- **Alpha.6 routed-wake 的真实 boot**：本 trial 的 boot smoke 只证明 v5 蓝图被接受、被 catalog 提供、
-  且 `centre-config` 的 coherence 规则把它判为 enabled；真实 `alpha6ReviewRouting: true` 行还需要宿主
-  暴露 live wake seam / Inbox，本环境没有用真实模型回合跑这条链；
+- **真实模型回合的路由决策 / wake 投递**：opt-in boot 本身已实测通过（上一条），但本环境没有让真实
+  模型产生一次路由决策、也没有把 wake 投递进 Officer session；这条链仍只能在 §8 的手动流程里验证；
 - MCP server 与 subagent 的逐个复测；
 - alpha.3 上的安装 / 启动（**不在**支持面内，本轮只测真值表的拒绝）；
 - macOS / Windows 上的受治 tier；
