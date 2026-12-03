@@ -60,6 +60,13 @@
  * between 0.1.7-rc.1 and 0.2.0-rc.2 (`packages/boot/app-boot/src/
  * plugin-compatibility.ts`), so no assertion had to be weakened — only the
  * pinned generation moved.
+ *
+ * Round 130 (2026-11-29 owner ruling): the DECLARED surface is the RC line —
+ * `0.2.0-rc.2 || 0.2.2-rc.5`. Round 129's third pinned host `0.2.3-alpha.3`
+ * stays provisioned and measured (its matrices are evidence, not a claim), and
+ * this suite now asserts the honest consequence: the real evaluator REFUSES it
+ * by declaration, with no exemption. The provisioning is not deleted and no
+ * measurement is retracted; only the compatibility claim shrank.
  */
 import { afterAll, describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
@@ -170,17 +177,23 @@ const repoRoot: string = resolvedRepoRoot
 const EXPECTED_RUNTIME = DSH_BASELINE_VERSION
 const PINNED_GENERATION_LITERAL = '0.2.0-rc.2'
 /**
- * The audited host set this manifest names, and nothing broader. The
- * 2026-11-27 install-trial round widened the requirement from the single
- * test-use RC to the two hosts this product was MEASURED on: the rc.2
- * build/test generation below (`DSH_BASELINE_VERSION`) and the rc.5 owner
- * host. Round 129 added the THIRD generation this product now runs on
- * (0.2.3-alpha.3, pinned in `tests/paths.mjs#ALPHA_HOST`). It is still an
- * ENUMERATION, not a range: every admitted runtime is written out, so a later
- * prerelease or stable this product never ran on stays rejected (the negative
- * cases below).
+ * The audited host set this manifest declares, and nothing broader.
+ *
+ * OWNER RULING 2026-11-29 (round 130): "最新" means the RC LINE ONLY. The
+ * supported trial target is `0.2.2-rc.5` (the current `latest` dist-tag) plus
+ * the rc.2 build/test generation below (`DSH_BASELINE_VERSION`).
+ * `0.2.3-alpha.3` is still MEASURED — the third pinned host stays provisionable
+ * (`tests/paths.mjs#ALPHA_HOST`, `scripts/provision-next-host.mjs --host alpha`)
+ * and round 129's matrices/evidence stay in the tree — but it is NOT part of
+ * the declared support surface. The product may still work on it; the manifest
+ * no longer claims it, and the evaluator therefore refuses it by declaration.
+ * That refusal is measured as the negative case below, not assumed.
+ *
+ * It remains an ENUMERATION, not a range: every admitted runtime is written out,
+ * so a later prerelease or stable this product never ran on stays rejected (the
+ * negative cases below).
  */
-const EXPECTED_HOSTS: readonly string[] = Object.freeze([DSH_BASELINE_VERSION, '0.2.2-rc.5', '0.2.3-alpha.3'])
+const EXPECTED_HOSTS: readonly string[] = Object.freeze([DSH_BASELINE_VERSION, '0.2.2-rc.5'])
 /** One requirement string shared by `engines.dsh` and every `@deepseek-ai/*` peer. */
 const EXPECTED_PEER_RANGE = EXPECTED_HOSTS.join(' || ')
 /** An exact version, which is the only shape an alternative may take. */
@@ -277,6 +290,12 @@ const PREVIOUS_GENERATION = '0.1.7-rc.1'
 /** A later prerelease / later stable of the same line (newer side). */
 const LATER_PRERELEASE = '0.2.0-rc.3'
 const LATER_STABLE = '0.2.0'
+/**
+ * The third pinned host of round 129 — MEASURED ONLY since round 130. It stays
+ * provisionable and its evidence stays in the tree; it is deliberately absent
+ * from `EXPECTED_HOSTS`, which is the whole point of the negative case below.
+ */
+const ALPHA_MEASURED_HOST = '0.2.3-alpha.3'
 
 interface PluginCompatibilityIssue {
   readonly name: string
@@ -418,7 +437,7 @@ describe('F1 plugin DSH peer compatibility (real ' + EXPECTED_RUNTIME + ' evalua
     expect(getDshRuntimeVersion()).toBe(EXPECTED_RUNTIME)
   })
 
-  it('positive: the rc.5 owner host and the alpha.3 host are admitted by the same requirement — both surfaces name the identical set', async () => {
+  it('positive: the rc.5 owner host is admitted by the same requirement — both surfaces name the identical set', async () => {
     const { evaluatePluginCompatibility } = await loadEvaluator()
     // The pinned rc.2 evaluator reads PEERS alone (it has no engines branch). A
     // pinned evaluator reads ENGINES alone; both paths are measured against the
@@ -426,9 +445,24 @@ describe('F1 plugin DSH peer compatibility (real ' + EXPECTED_RUNTIME + ' evalua
     // `dev/agent-workflow/evidence/host-alpha-round129/` (truth table), and the
     // equality above keeps the two surfaces byte-identical.
     expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.5')).toBeUndefined()
-    expect(evaluatePluginCompatibility(manifest, {}, '0.2.3-alpha.3')).toBeUndefined()
     expect(EXPECTED_HOSTS).toContain('0.2.2-rc.5')
-    expect(EXPECTED_HOSTS).toContain('0.2.3-alpha.3')
+    // …and rc.2 itself, named by the evaluator's OWN runtime without an override.
+    expect(evaluatePluginCompatibility(manifest, {}, DSH_BASELINE_VERSION)).toBeUndefined()
+  })
+
+  it('negative: the alpha.3 host is REFUSED BY DECLARATION (measured-only, no longer claimed)', async () => {
+    const { evaluatePluginCompatibility, pluginCompatibilityWarning } = await loadEvaluator()
+    // Round 130 owner ruling: alpha.3 is measured infrastructure, not a supported
+    // target. The refusal must be honest — the product may still run there, but
+    // this manifest no longer says it does, and the evaluator reports the unmet
+    // requirement with NO active exemption.
+    const issue = evaluatePluginCompatibility(manifest, {}, ALPHA_MEASURED_HOST)
+    expect(issue).toBeDefined()
+    expect(issue?.peers).toEqual(EXPECTED_HOST_PEERS)
+    expect(issue?.runtimeVersion).toBe(ALPHA_MEASURED_HOST)
+    expect(issue?.exempted).toBe(false)
+    expect(pluginCompatibilityWarning(issue!)).toContain('not active')
+    expect(EXPECTED_HOSTS).not.toContain(ALPHA_MEASURED_HOST)
   })
 
   it('negative: runtime ' + PREVIOUS_GENERATION + ' (the generation this plugin left) → the evaluator reports the unmet peer with NO active exemption (the gate now rejects)', async () => {

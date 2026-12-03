@@ -257,11 +257,20 @@ export function nextHostHomeDir(repoRoot, world) {
   return homeDir(repoRoot, `${world}${NEXT_HOST.homeSuffix}`)
 }
 
-// ── ALPHA HOST (0.2.3-alpha.3) ─────────────────────────────────────────────
+// ── ALPHA HOST (0.2.3-alpha.3) — MEASUREMENT-ONLY since round 130 ───────────
 // The THIRD, INDEPENDENT pinned Host, standing beside the legacy (0.2.0-rc.2)
 // and next (0.2.2-rc.5) blocks above. Adding it must not re-point either
 // existing generation: the legacy constants and `NEXT_HOST` are untouched by
 // this block, which is the whole reason each generation owns its own pin.
+//
+// OWNER RULING 2026-11-29: "最新" is the RC line only. This pin stays so the
+// third host can still be MEASURED (round 129's matrices and drift table are
+// evidence, not a claim), but it is NOT part of the declared compatibility
+// surface: `package.json` names `0.2.0-rc.2 || 0.2.2-rc.5`, and the real
+// evaluators refuse 0.2.3-alpha.3 by declaration. Measurement-only machinery:
+// this block, `tests/next-host/host-select.mjs`, `scripts/provision-next-host.mjs
+// --host alpha`, and the `alpha` arms of the host-importing suites. No
+// generation may be added to the declaration just because it is pinned here.
 //
 // Verified upstream on 2026-12-03 with
 //   git ls-remote --tags https://github.com/deepseek-ai/deepseek-harness.git 'refs/tags/dsh-v0.2.3*'

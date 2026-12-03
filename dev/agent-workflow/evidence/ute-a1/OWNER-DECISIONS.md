@@ -363,3 +363,36 @@ artifact map, rollback, `:3080` statement) + `docs/trial/` (the v4 blueprint tem
 installer). **What the owner is expected to decide after trying it**: whether the trial's visible surface is
 what they want to hand to a second person, and which of the remaining known limitations (realmless refusal,
 search-face depth, review routing) matters enough to become the next product increment.
+
+---
+
+## ROUND 130 (2026-11-29) — "最新" means the RC LINE: the alpha.3 compatibility claim is withdrawn
+
+**The ruling (owner, 2026-11-29).** When the owner says "latest", it means the **RC line only**. The trial
+target is `0.2.2-rc.5` (the current `latest` dist-tag) plus `0.2.0-rc.2` (this repository's build/test
+generation). `0.2.3-alpha.3` is **not** a supported target.
+
+**What this changes, and what it does not.**
+
+1. **Declaration**: `engines.dsh` and all 18 `@deepseek-ai/dsh*` peers go back to
+   `0.2.0-rc.2 || 0.2.2-rc.5` — byte-identical strings, no `allow-version` exemption, no comparator range.
+   The round-128 equality rule still holds.
+2. **The alpha.3 machinery is KEPT as measurement-only infrastructure**: the pin in `tests/paths.mjs`, the
+   provisioning recipe, the drift table, the three-host matrix and every log stay on disk and stay
+   labelled. Nothing is deleted and no evidence is rewritten; round-129 evidence remains historically true.
+3. **The claim is withdrawn, not the code.** The product may still run on alpha.3; the repository no longer
+   says so. A real alpha.3 evaluator now refuses its own version against this manifest, and the
+   compatibility suite asserts exactly that refusal (`exempted === false`, `issue` defined) alongside the
+   two admitting evaluators for rc.2/rc.5.
+4. **The truth table is re-measured, not argued**: `dev/agent-workflow/evidence/r130-trial/truth-table.txt`
+   drives the real `evaluatePluginCompatibility` of each pinned host tree. rc.2 and rc.5 admit the declared
+   pair; every other tested version (`0.2.1`, `0.2.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`) is refused.
+5. **Trial identity advances to `v0.3.0-trial.3`**; `v0.3.0-trial.1` / `.2` are not moved.
+6. **The product documentation is rewritten to match the product** — the two bundled skills now describe the
+   A1-retired, single-centre, 06-capability-contract reality, and a collected test
+   (`packages/testkit/test/round130-skill-contract.test.ts`) keeps them honest: frontmatter parses, quoted
+   `team_*` names exist in the real registry, and the embedded blueprint is accepted by the real parser.
+
+**What the owner is expected to decide next**: whether the two RC hosts are enough for the hand-off they
+intend, or whether a future RC (`0.2.2` final or a later `0.2.x-rc`) should be added as a third declared
+generation once it actually exists and is measured.

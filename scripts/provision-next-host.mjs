@@ -5,6 +5,10 @@
  *
  *   next  (default) 0.2.2-rc.5    `tests/paths.mjs#NEXT_HOST`   tests/deepseek-harness-next
  *   alpha           0.2.3-alpha.3 `tests/paths.mjs#ALPHA_HOST`  tests/deepseek-harness-alpha
+ *                   ^ MEASUREMENT-ONLY since round 130 (owner ruling 2026-11-29):
+ *                     the declared surface is the RC line (`0.2.0-rc.2 || 0.2.2-rc.5`).
+ *                     alpha.3 stays provisionable so it can be measured; it is NOT a
+ *                     compatibility claim, and the real evaluators refuse it.
  *   (legacy 0.2.0-rc.2 has its own long-standing provisioning path; this CLI
  *    never re-points it.)
  *

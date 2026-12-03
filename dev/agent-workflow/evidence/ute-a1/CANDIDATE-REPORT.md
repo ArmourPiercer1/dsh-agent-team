@@ -15,19 +15,21 @@ that defines or consumes the term now points at that one definition.
 
 **Round 128, 2026-11-27 — TRIAL CANDIDATE (not a release); round 129, 2026-12-03 — second trial tag.**
 The owner asked for something they can *install and try* without waiting for the release freeze. This
-branch carries two annotated trial tags; the CURRENT one (round 129, adding the third pinned host) is
+branch carries three annotated trial tags; the CURRENT one (round 130, the RC-line ruling plus the two
+rewritten product skills) is
 
 ```
-v0.3.0-trial.2
+v0.3.0-trial.3
 ```
 
-installable as `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.2`.
-(`v0.3.0-trial.1` remains where it was — the round-128 SHA; it is NOT moved and remains installable.)
+installable as `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.3`.
+(`v0.3.0-trial.1` and `v0.3.0-trial.2` remain where they were — the round-128 and round-129 SHAs; they are
+NOT moved and remain installable.)
 The trial is **explicitly split from release semantics** (owner ruling recorded in `OWNER-DECISIONS.md`,
 round 128; procedure in `docs/TRIAL-GUIDE.md`):
 
-- **What the trial is measured to do** (evidence `dev/agent-workflow/evidence/r128-trial/` and, for
-  trial.2, `dev/agent-workflow/evidence/r129-trial/`; isolated `DSH_HOME`, rc.5 host 0.2.2-rc.5): install from the tag with no build-at-install; profile dependency +
+- **What the trial is measured to do** (evidence `dev/agent-workflow/evidence/r130-trial/`; earlier
+  rounds in `r128-trial/` and `r129-trial/`; isolated `DSH_HOME`, rc.5 host 0.2.2-rc.5): install from the tag with no build-at-install; profile dependency +
   `dsh.profile.bundles` registration; `--dump-config` shows both bundle rows; host boots on a non-3080
   port with the two bundled skills registered and `/team-remote` mounted; `SIGTERM` exits 0; the governed
   profile layer + v4 Leader/Worker/Officer blueprint boots and `catalog.list` serves `trial-team` (v4);
@@ -36,12 +38,15 @@ round 128; procedure in `docs/TRIAL-GUIDE.md`):
   movement. None of the trial's runs is candidate-acceptance evidence. The **release protection rule is
   unchanged**: a release claim still needs a frozen candidate SHA, the version gate Required and green at
   that SHA, and a verified `version-gate-receipt.json` (§1.1 + `VERSION-GATE.md`).
-- **Compatibility claim of the trial (round 129)**: `engines.dsh` and all 18 `@deepseek-ai/dsh*` peers
-  enumerate exactly `0.2.0-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.3` — the three hosts this branch has actually
-  measured (round 129 added alpha.3 as a third pinned generation; `MANIFEST`/`drift` evidence in
-  `dev/agent-workflow/evidence/host-alpha-round129/`). No `allow-version` escape hatch and no fabricated
-  range: an unmeasured host (e.g. `0.2.1`, `0.2.2`, `0.2.3-alpha.4`) is refused by all three real
-  evaluators, measured in the round-129 truth table.
+- **Compatibility claim of the trial (round 130 — the RC line only)**: `engines.dsh` and all 18
+  `@deepseek-ai/dsh*` peers enumerate exactly `0.2.0-rc.2 || 0.2.2-rc.5` — the two RC-line hosts. The
+  2026-11-29 owner ruling defined "latest" as the RC line, so `0.2.3-alpha.3` is **measured but not
+  declared**: its pin, provisioning and three-host matrix remain as measurement infrastructure
+  (`dev/agent-workflow/evidence/host-alpha-round129/`), while the declaration now makes a real evaluator
+  REFUSE it. No `allow-version` escape hatch and no fabricated range: `0.2.1`, `0.2.2`, `0.2.3-alpha.3`
+  and `0.2.3-alpha.4` are refused by the real rc.2/rc.5 evaluators, measured in
+  `dev/agent-workflow/evidence/r130-trial/truth-table.txt`. Withdrawing the alpha.3 claim is not a
+  product regression: the code is unchanged, only the promise is honest.
 
 ---
 

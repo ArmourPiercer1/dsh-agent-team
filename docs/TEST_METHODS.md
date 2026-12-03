@@ -383,10 +383,17 @@ node --test 'tests/next-host/*.test.mjs'   # 两条 suite：boot + native API sm
 
 ## 12. 第三台 pinned Host（alpha host，0.2.3-alpha.3）：pin、物化、端口与本代选择（2026-11-28，round 129）
 
+> **2026-11-29 owner 裁决（round 130）：alpha.3 是 MEASUREMENT-ONLY，不是受支持的兼容目标。**
+> "最新" = **只算 RC 线**：声明面 = `0.2.0-rc.2 || 0.2.2-rc.5`（`engines.dsh` 与 18 个 peer 逐字节同串）。
+> 本节描述的 pin / 物化 / 选择器 / 测试覆盖**全部保留**，用途是**测量第三台宿主**，不是产品承诺：
+> 真实 evaluator 现在**按声明拒绝** alpha.3（`REFUSED`，无 exemption），产品在它上面可能仍然能跑，
+> 但本仓不再这样声明。证据保留在 `dev/agent-workflow/evidence/host-alpha-round129/` 与
+> `dev/agent-workflow/evidence/r129-trial/`，不追改。声明面与真值表见 `docs/TRIAL-GUIDE.md` §1/§3。
+
 round 128 之前本仓只声明两代宿主（legacy `0.2.0-rc.2` + next `0.2.2-rc.5`）。round 129 把 registry
 `alpha` 频道的最新版 **`0.2.3-alpha.3`** 作为**第三台 pinned Host** 加入：pin 仍然只有一处
 （`tests/paths.mjs`），选择器仍然只有一处（`tests/next-host/host-select.mjs`），legacy / next 两代的
-路径与字节不变。
+路径与字节不变。round 130 把它降级为**测量用基础设施**（见上方 banner），pin 与代码不动。
 
 | 项 | 值 | 单一来源 |
 | --- | --- | --- |

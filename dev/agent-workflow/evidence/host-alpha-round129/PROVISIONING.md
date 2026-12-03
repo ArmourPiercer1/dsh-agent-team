@@ -1,5 +1,11 @@
 # 0.2.3-alpha.3 host provisioning (round 129)
 
+> **STATUS since round 130 (owner ruling 2026-11-29): MEASUREMENT-ONLY.** This provisioning is
+> kept and reproducible, but `0.2.3-alpha.3` is **not** in the declared compatibility surface
+> (`package.json`: `0.2.0-rc.2 || 0.2.2-rc.5`). The real evaluators now refuse it by declaration
+> (see `dev/agent-workflow/evidence/r130-trial/truth-table.txt`). Nothing in this directory is
+> retracted; nothing here is a support claim.
+
 Pinned generation: `0.2.3-alpha.3` @ `841f76d3c51966375ebed9b25512ebce4ac02079`
 (tag `dsh-v0.2.3-alpha.3`, upstream `https://github.com/deepseek-ai/deepseek-harness.git`).
 The pin is recorded ONCE in `tests/paths.mjs` (`ALPHA_HOST`); the tree is gitignored and
