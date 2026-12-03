@@ -1,0 +1,14 @@
+== tag
+annotated: tag
+object 4616b64c96ebec42cfe1029139cd4ae15a2f863d
+type commit
+tag v0.3.0-trial.3
+tagger armourpiercer1 <gtx21@mails.tsinghua.edu.cn> 1796288986 +0800
+peel: 4616b64c96ebec42cfe1029139cd4ae15a2f863d
+remote objects:
+  (first ls-remote attempt hit the intermittent GnuTLS failure; see below)
+previous tags NOT moved:
+  v0.3.0-trial.1 peel: c11ac09a3c74a8e9452ca6a9adf817511c5d07e9
+  v0.3.0-trial.2 peel: 173cce43dc576a8f53213785f906f8adfb66b0cf
+85e90dd106b7669225dab722b20a11f6d3f1db0d	refs/tags/v0.3.0-trial.3
+4616b64c96ebec42cfe1029139cd4ae15a2f863d	refs/tags/v0.3.0-trial.3^{}

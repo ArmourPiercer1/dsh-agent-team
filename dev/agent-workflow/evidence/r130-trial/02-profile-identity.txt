@@ -1,0 +1,19 @@
+== profile identity
+installed version: 0.3.0-trial.3
+engines.dsh: 0.2.0-rc.2 || 0.2.2-rc.5
+dsh peers: 18
+distinct peer requirements: ["0.2.0-rc.2 || 0.2.2-rc.5"]
+engines equals peer: true
+bundles: ["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-agent-team"]
+lock resolution:
+11:      dsh-agent-team:
+12:        specifier: github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.3
+13:        version: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d
+33:  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d:
+34:    resolution: {gitHosted: true, integrity: sha512-o2ypJxzy9Ap/H/+/LMnwf1cA9ZKWyDNOpnPoxOjzHDxFUqY4c41KfuVZhEoOuJTR+PK0U8aXjqKIr9upW0lPaQ==, tarball: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d}
+117:  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d:
+lock tarball commit lines:
+13:        version: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d
+33:  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d:
+34:    resolution: {gitHosted: true, integrity: sha512-o2ypJxzy9Ap/H/+/LMnwf1cA9ZKWyDNOpnPoxOjzHDxFUqY4c41KfuVZhEoOuJTR+PK0U8aXjqKIr9upW0lPaQ==, tarball: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d}
+117:  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d:

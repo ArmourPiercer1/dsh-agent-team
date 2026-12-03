@@ -1,0 +1,4 @@
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=4 contentHash=sha256:99e8893601a97e767c5a62562b72f50719395bda4dfcb8e3bbd9b41cfb0bc709 file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/docs/trial/trial-team.v4.yaml
+exit=0
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=example-team revision=1 schemaVersion=5 contentHash=sha256:a0c02b2e6151b72cd41094f8d08586dd7d77c639050643287fb5e212043a53f6 file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r130-trial/12-skill-example.yaml
+exit=0

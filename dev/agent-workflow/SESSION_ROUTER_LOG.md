@@ -11778,3 +11778,64 @@ vitest `ci-integration` PASS 15 files / 238; UTE G1 argv 89/89; `eb3-run-manifes
 stays DRAFT; no merge; `CORE PATCH BUDGET = 0`; `:3080` and `~/.dsh` untouched; no existing tag moved.
 Deliberately two-generation receipts left as-is: `scripts/candidate-acceptance-gate.mjs` (`HOSTS =
 ['legacy','next']`) and `scripts/version-gate-verify.test.mjs`.
+
+## Round 130 — 2026-11-29 — the RC line is "latest"; both bundled skills rewritten to the product that exists
+
+**Owner ruling.** "最新" means the **RC line only**: the trial target is `0.2.2-rc.5` (current `latest`
+dist-tag) plus `0.2.0-rc.2` (this repo's build/test generation). `0.2.3-alpha.3` is **measured but no longer
+supported**. The trial advances to `v0.3.0-trial.3`.
+
+**Declaration (reverted, byte-identical).** Root `package.json` `engines.dsh` and all 18
+`@deepseek-ai/dsh*` peers are `0.2.0-rc.2 || 0.2.2-rc.5` again; the round-128 equality rule holds. The
+alpha.3 pin/provisioning/drift-table/three-host matrix stay on disk as **measurement-only infrastructure**
+and are labelled so in `docs/TEST_METHODS.md` §12, `tests/paths.mjs`, `scripts/provision-next-host.mjs` and
+the round-129 `PROVISIONING.md` banner. Nothing was deleted. `plugin-dsh-compat` now asserts the alpha.3
+**refusal by declaration** (`issue` defined, `exempted === false`) next to the two admitting evaluators.
+
+**Truth table (real evaluators, not a grep).** `dev/agent-workflow/evidence/r130-trial/truth-table.{mjs,json,txt}`
+imports each host tree's `app-boot` build: rc.2 and rc.5 admit exactly `0.2.0-rc.2` / `0.2.2-rc.5` and
+refuse `0.2.1`, `0.2.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`; the alpha.3 evaluator refuses its own version
+against this manifest with `exempted: false`. Product code unchanged — only the promise.
+
+**Skills (the main deliverable).** `.agents/skills/team-blueprint-authoring/SKILL.md` and
+`.agents/skills/team-leader-operations/SKILL.md` were rewritten against the A1-retired, single-centre,
+06-capability-contract product. Blueprint skill: closed v3/v4/v5 field sets, capabilities lanes including
+the shell-class refusals, the v4 `memberIoCeilings` / `toolBindings` families the centre compiles, v5
+`reviewRouting`, envelopes/policyStates/quotas, the draft convention, the two pre-flight commands with
+acceptance lines, and a complete Leader+Worker+Officer example the real parser accepts. Leader skill: the
+fifteen registered `team_*` tools with required args and result/failure shapes, requestToken discipline,
+sync/async, guard-blocked, instance addressing, the native effect face + lane governance, the ask → Officer
+→ one-shot-grant approval chain, deny/escalate/handoff/Stop, the durable fact map, and what a Leader must
+NOT promise (no `team_grep`/`team_glob`/`team_bash`, no PTC, no per-call process ask, no standing
+approvals, no Stop-as-undo, no ungoverned-as-protected). `scripts/blueprint-validate.mjs` is the strong
+static pre-flight the skills print. `packages/testkit/test/round130-skill-contract.test.ts` (collected;
+p4t6 ledger 1329 → 1330) keeps the docs honest: frontmatter parses, every quoted `team_*` name is
+registered or an explicit negative naming an unregistered tool, all fifteen are documented, and both the
+skill example and the shipped trial blueprint parse.
+
+**Trial surfaces.** `docs/TRIAL-GUIDE.md`: `v0.3.0-trial.3`, supported hosts rc.2 + rc.5 (alpha.3
+measured/unsupported), the exact install command, a §8.5 skills section, the evidence map, and the duplicate
+section numbering fixed. `CANDIDATE-REPORT.md` trial identity updated; `OWNER-DECISIONS.md` carries the
+round-130 ruling.
+
+**Measured install (isolated home, rc.5 CLI).** `plugin --profile web add
+github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.3` → exit 0; installed identity `0.3.0-trial.3`; 18 dsh
+peers, one distinct requirement `0.2.0-rc.2 || 0.2.2-rc.5`, engines == peer; lock resolves to the tag peel
+`4616b64c96`; `--dump-config` composes the Team rows; boot on **3185** with **2** bundled skills registered
+from the installed profile and `/team-remote` MOUNTED, `/` 401, SIGTERM exit 0; `plugin remove` restores
+`dependencies: {}` and the two host bundles; the rolled-back host boots on 3185. The same tag resolves to
+the same peel through the **rc.2 CLI**. Evidence: `dev/agent-workflow/evidence/r130-trial/`.
+
+**Gates (this tree, at `4616b64c9`).** `dispatch-tests --run --leg ute-vnext-a1` 273 pass / 1 skipped;
+`test-catalog --max-uncollected 41 --max-excluded 7` findings=0 (790 tests); `ute-cut-closure --check`
+pass; `ute-p0-assets --check` pass; `ute-a1-window --check` pass red=0/0; `docs-sync --check` exit 0;
+`place-dist-glue` 38 byte-identical; `eb3-ci-required` pass workflows=11; `eb3-run-manifest` pass
+records=769; p4t6 20/20; `plugin-dsh-compat` 15/15; skill-contract 7/7; `ci-pr-gate --full
+--census-captures 2` **PASS 10/10**. Two environment transients are recorded in the evidence README (an
+intermittent GnuTLS push/install failure, and the sandboxed pnpm store that made the install leg need a
+workspace-local `XDG_DATA_HOME`). `check-install-manifest` stays at **11 issues, base-equal** in the
+existing `dist` audit — reported, not claimed green, and not a round-130 gate.
+
+**Not done / not claimed.** No capability row moves; nothing is PRODUCT-PROVEN; no release; PR #822 stays
+DRAFT; no merge; `CORE PATCH BUDGET = 0`; `:3080` and `~/.dsh` untouched; no existing tag moved
+(`v0.3.0-trial.1` / `.2` still where they were).
