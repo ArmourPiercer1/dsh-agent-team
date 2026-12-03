@@ -1,0 +1,2 @@
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=5 contentHash=sha256:1dcb56cfbb948a77eccafd49f6023d1fd58caeeefccca9233904e9744cee5ef7 file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/docs/trial/trial-team.v5.yaml
+exit=0

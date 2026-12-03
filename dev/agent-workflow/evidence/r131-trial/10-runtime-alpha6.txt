@@ -1,0 +1,10 @@
+SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3, 4, 5]
+recommended (max of run set) = 5
+
+shipped trial file           = docs/trial/trial-team.v5.yaml
+alpha6RoutingAuthored(v5)    = true
+alpha6EnablementRefusal(v5)  = undefined
+
+negative control (the same document stamped v4, reviewRouting removed):
+alpha6RoutingAuthored(v4)    = false
+alpha6EnablementRefusal(v4)  = {"piece":"ADMISSION_ALPHA6_ROUTING_REQUIRED","reason":"alpha6ReviewRouting needs a v5 Blueprint whose authored `reviewRouting` block is enabled — with no authored policy there is no routing decision to take, and Alpha.6 has no implicit default"}

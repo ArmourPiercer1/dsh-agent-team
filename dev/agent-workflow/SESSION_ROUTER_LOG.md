@@ -11839,3 +11839,80 @@ existing `dist` audit — reported, not claimed green, and not a round-130 gate.
 **Not done / not claimed.** No capability row moves; nothing is PRODUCT-PROVEN; no release; PR #822 stays
 DRAFT; no merge; `CORE PATCH BUDGET = 0`; `:3080` and `~/.dsh` untouched; no existing tag moved
 (`v0.3.0-trial.1` / `.2` still where they were).
+
+---
+
+## Round 131 — 2026-12-03 — 一个蓝图版本答案，与一条真正走过 Alpha.6 审批链的 trial 蓝图
+
+**分支/工作树**：`vnext/a1-cut`，worktree `.worktrees/vnext-a1-cut`（sole writer）。内容提交
+**`ab66bd24f0ad0fe53c6141b1fa54a62a6763b641`**，annotated tag **`v0.3.0-trial.4`**（tag object
+`b99263b0`，peel = `ab66bd24f`，已 push）。`.1/.2/.3` 的 tag object 与 peel 逐字未动（`00-tag.txt` 附
+round-130 对照值）。本条日志与证据是其后的提交。PR #822 仍 **DRAFT**，未合并，未动 master/stable。
+
+**缺陷（本轮修的那个）**：docs/skills 读起来像 v4 与 v5 同时是"当前输入版本"。事实相反：一份蓝图文档只
+带**一个** `schemaVersion`，解析器按**每份文档**接受 `[3,4,5]` 之一（`schema.ts:95`），语法是嵌套超集
+（v5 ⊃ v4 ⊃ v3）。v4 = v3 + 可选的 `toolBindings` / `memberIoCeilings`（`blueprint-v4.ts:60,87`）；
+v5 = v4 + 可选的 `reviewRouting`（`blueprint-v5.ts:41,53`）；v3+ 的两种 authority envelope 在 v4/v5
+里仍是必填（`validate.ts:1490-1491`）。`parseBlueprint` 是生产入口（`validate.ts:1691`；v4 分派 `:1344`、
+v5 `:1356`）。v1/v2 已退役（`schema.ts:148`）。**文档不得把两个版本并列为 current。**
+
+**单一权威文档**：新增 `docs/BLUEPRINT-VERSIONS.md` —— 一张表（版本 → 增加什么 → 谁接受 → 运行时后果
+→ 示例文件）、`Recommended version for new documents: `5`.` 的规范句、版本法则一句（"one document carries
+exactly one schemaVersion; the grammars are nested supersets, not concurrent inputs"）、"不在原地升级，改版
+= 新 revision"、以及 v3/v4 legacy 的书写差异。README / `docs/blueprint-authoring.md` / TRIAL-GUIDE /
+authoring skill / STATUS / CANDIDATE-REPORT 全部改为指向它（`docs/blueprint-authoring.md` 的 `[3,4]`
+窗口史加日期边界；`docs/plans/issue-fix/alpha6-pr5-…md:74` 的"run set `[3,4]`"标注为 2026-11-04 的
+历史事实并指向新文档）。
+
+**Trial 蓝图（本轮的行为变更）**：`docs/trial/trial-team.v4.yaml` → **`trial-team.v5.yaml`**，
+`schemaVersion: 5`，并新增 **ENABLED** 的 `reviewRouting`：`officerTemplateId: officer`、
+`ordinaryToolApprovals.default: officer`、`leaderExceptions: []`（显式空）、
+`whenOfficerUnavailable: hold`。保留 Leader + Worker + Officer、两套 `memberIoCeilings`、两种 authority
+envelope、`@WORKSPACE@` 占位与 governed realm keys。`install-trial-profile.sh`、skill、TRIAL-GUIDE、
+skill-contract 测试同步改名。**v4 文档根本表达不了这个字段族**；不写/关掉它而开
+`alpha6ReviewRouting: true` 会在 boot 被 `ADMISSION_ALPHA6_ROUTING_REQUIRED` 拒绝
+（`centre-config.ts:91-118`；boot 调用点 `root.ts:2508`）。
+
+**技能（第三件交付）**：`team-blueprint-authoring/SKILL.md` 现在只有**一个完整的 v5 示例**（真实
+parser 接受），另有 §6.1 "写一份 legacy v3/v4 文档——只列差异"；v4 引入的 I/O 家族明确写成"由 v5 继承"
+（不是"v4 的 lane"）；版本法则一句 + 指向唯一文档；版本表删除；§8/§9/§10 的验收行与拒绝表按 v5 +
+`reviewRouting` 更新。`round130-skill-contract.test.ts` 从 7 条扩到 **9 条**：新增 (a) skill 与
+`BLUEPRINT-VERSIONS.md` 各自只点名**一个**推荐版本，且等于 `Math.max(SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS)`
+（从代码派生，不能漂移）、文件存在；(b) 随附 trial 蓝图就在该版本上、`reviewRouting` 存在、
+`enabled === true`、Officer 指向 MemberTemplate、`whenOfficerUnavailable === hold` —— 这是"不能悄悄退回
+v4"的控制。p4t6 booking 只改 reason（路径/expectedDelta 不变，扫描文件数 1330 未变）。
+
+**验收（生产入口，不是 mock）**：`scripts/blueprint-validate.mjs docs/trial/trial-team.v5.yaml` →
+`ACCEPTED schemaVersion=5 contentHash=sha256:1dcb56cf…` exit 0（`09-…`）。
+**运行时后果（同一批生产函数）**：`alpha6RoutingAuthored(v5)=true`、
+`alpha6EnablementRefusal(v5, coherent row)=undefined`（= enabled）；负控：同一文档改成 v4、删掉
+`reviewRouting` → `false` + `ADMISSION_ALPHA6_ROUTING_REQUIRED`（`10-runtime-alpha6.txt` /
+`prove-alpha6.mjs`）。
+
+**实测安装（隔离 home，rc.5 CLI 0.2.2-rc.5）**：`plugin --profile web add
+github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.4` → **exit 0**（33.4 s）；identity `0.3.0-trial.4`；
+18 个 dsh peer 只有一个 distinct 要求 `0.2.0-rc.2 || 0.2.2-rc.5`，`engines.dsh` 与之相等；lock 解析到
+**tag peel `ab66bd24f`**；`--dump-config` exit 0、Team 行齐全、stderr 空。Governed boot（**3185**，v5
+trial 蓝图）：`/` 401、注册 2 个 bundled skill、`/team-remote` MOUNTED、`catalog.list` 返回
+`trial-team` **schemaVersion 5 / migrationState current**、SIGTERM **exit 0**、端口释放。**Alpha.6 opt-in
+boot**（同一 home + `alpha6ReviewRouting: true` + 绝对 `alpha6WakeIntentPath`）：宿主**正常启动并服务
+`/team-remote`**（若策略缺失/关闭会在 boot 抛 `TEAM_PLUGIN_CONFIG_INVALID`），catalog 仍返回 v5，SIGTERM
+exit 0。回滚：`plugin remove` exit 0、dependencies `{}`、bundles 回到两个 host bundle、模块消失；删掉生成
+layer 后 `--dump-config` 中我们的行 = 0，宿主仍能启动。`:3080` 与 `~/.dsh` 未触碰；所有 home/store/port
+都在工作区内。
+
+**门（此 tree，at `ab66bd24f`）**：`dispatch-tests --run --leg ute-vnext-a1` 273 pass / 1 skipped；
+`test-catalog --max-uncollected 41 --max-excluded 7` tests=791 UNCOLLECTED 38 EXCLUDED 14 refused=0
+findings=0；`ute-cut-closure --check` pass deleted=148；`ute-p0-assets --check` pass
+modules=37/files=180/lines=69512；`ute-a1-window --check` pass red=0/0；`docs-sync --check` exit 0
+(docs=195 findings=0 blocking=0)；`place-dist-glue` 38 byte-identical；`eb3-ci-required` pass
+workflows=11；`eb3-run-manifest` pass records=769 incomplete=11 findings=0；bound vitest
+`EB3-LAYER ci-integration PASS 14 suites/222 passed/0 failed`；UTE G1 argv **89/89**；
+`ci-pr-gate --full --census-captures 2` **PASS 10/10**（307.5 s；census 602f/7457l 两次，identity set
+与已发布 baseline 相同）；skill-contract 9/9；p4t6 20/20。
+
+**未做 / 未声明**：没有真实模型的 Alpha.6 routed-wake turn（宿主在 opt-in 下启动、蓝图通过一致性规则，
+但没有让真模型产生路由决策、也没有把 wake 投递给 Officer session——这是 candidate 既有的
+`ENV-LIMITED`，不是本轮 claim）；没有能力行移动、没有 `PRODUCT-PROVEN`、没有 grade/`V@B`/matrix 变化、
+没有 release；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；未动 upstream；无 tag 移动（`.1/.2/.3`
+逐字未变）；未 push master/stable。证据：`dev/agent-workflow/evidence/r131-trial/`。

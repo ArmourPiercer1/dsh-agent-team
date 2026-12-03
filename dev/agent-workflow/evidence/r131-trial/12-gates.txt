@@ -1,0 +1,58 @@
+== round 131 gates, measured at ab66bd24f (tag v0.3.0-trial.4) ==
+== node v24.21.0; no gate touched :3080 or ~/.dsh ==
+
+$ node scripts/dispatch-tests.mjs --run --leg ute-vnext-a1
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 31208.58249
+DSH-TEST-DISPATCH mode=run leg=ute-vnext-a1 suites=8 files=8 exit=0 set=sha256:0b087a6a5abff333e151d4556a388f4fe08e42734e10b37860edd501c7a552c1
+
+$ node scripts/test-catalog.mjs --max-uncollected 41 --max-excluded 7
+  EXCLUDED_WITH_REASON     14
+  UNCOLLECTED              38
+  by runner: node=149 none=7 vitest=635
+DSH-TEST-CATALOG tests=791 digest=sha256:77ae848362f8deacc87efa75bef213072685d44d3279399a4504bbb50abd0e09 refused=0 findings=0
+
+$ node scripts/ute-cut-closure.mjs --check
+UTE-CUT-CLOSURE pass deleted=148 references=3 prodRefs=0 distResiduals=0 cut=cut(0/148) dupNames=0 retiredSurfaces=12 placements=self findings=0
+
+$ node scripts/ute-p0-assets.mjs --check
+UTE-P0-ASSETS pass modules=37 files=180 lines=69512 delete=146 replace=2 keep=32 wave1=146 wave2=0 cut=cut(148/148) findings=0
+
+$ node scripts/ute-a1-window.mjs --check
+UTE-A1-WINDOW pass branch=vnext/a1-cut red=0/0 cut=(148/52) findings=0
+
+$ node scripts/docs-sync.mjs --check
+docs:sync --check: docs=195 notes=4 plans=152(0 declaring) findings=0 blocking=0 contracts=20 pairs compared
+AUTHORITY_SOURCE_BINDING {"kind":"authority-pointer","pointer_file":"dev/engineering/current-authority.json","snapshot_file":"dev/engineering/authority-snapshots/as20261109r1.json","snapshot_version":"as20261109r1","content_digest":"sha256:d85fdc1a78f055dc460799a6ff560daab541d0d7f96bb48294ff3dee76a398b3","pointer_digest_verified":true,"view_may_not_reverse_decide_authority":true}
+LIMIT complete static check: no C1/C2/C3, no security negative, no runtime behaviour proof
+
+$ node scripts/place-dist-glue.mjs
+place-dist-glue: done (38 placement(s))
+
+$ node scripts/eb3-ci-required.mjs
+EB3-CI-REQUIRED pass workflows=11 findings=0
+
+$ node scripts/eb3-run-manifest.mjs
+  DISCLOSED 11 unfinalised record(s) (no finishedAt/overall) graded as NOT-A-RESULT, not as pass: dev/agent-workflow/evidence/u6-pr5-20261026/c2/run4-evidence.json, dev/agent-workflow/evidence/u6-pr5-20261026/c2/u5-u6-arc-a-u6arca5-2026-10-26T06-15-58-353Z.evidence.json, dev/agent-workflow/evidence/u6-pr5-20261026/c2/u5-u6-arc-a-u6arca6-2026-10-26T06-27-14-670Z.evidence.json, dev/agent-workflow/evidence/u6-pr5-20261026/c2/u5-u6-arc-a-u6arca8-2026-10-26T06-59-02-141Z.evidence.json, dev/agent-workflow/evidence/u6-pr6-20261026/c2/u5-u6-arc-d-arc-d1-2026-10-26T08-30-55-354Z.evidence.json, dev/agent-workflow/evidence/u7-6-glue4-20261026/c2/u5-u6-arc-a-u76r1-2026-10-26T11-57-28-224Z.evidence.json …
+EB3-RUN-MANIFEST pass records=769 strict=0 incomplete=11 findings=0
+
+$ node scripts/eb3-security-run.mjs --layer ci-integration
+EB3-LAYER layer=ci-integration verdict=PASS suites=14 files=14 describes=62 passed=222 failed=0 clock_ms=20000
+
+$ node node_modules/vitest/vitest.mjs run packages/testkit/test/round130-skill-contract.test.ts
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+
+$ node node_modules/vitest/vitest.mjs run packages/testkit/test/p4t6-session-event-scan.test.ts
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+
+$ node scripts/blueprint-validate.mjs docs/trial/trial-team.v5.yaml
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=5 contentHash=sha256:1dcb56cfbb948a77eccafd49f6023d1fd58caeeefccca9233904e9744cee5ef7 file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/docs/trial/trial-team.v5.yaml
+
+$ node --test --test-force-exit --test-timeout=480000 --test-reporter=spec <the nine manifest files>
+ℹ tests 89
+ℹ pass 89
+ℹ fail 0
+ℹ skipped 0

@@ -1,0 +1,9 @@
+== --dump-config rows (rc.5 CLI)
+exit=0; stderr bytes: 0
+1291:# == dsh-agent-team
+1293:  name: dsh-agent-team/web-transport
+1301:- id: dsh-agent-team
+1302:  name: dsh-agent-team/host
+1515:  name: dsh-agent-team/spill-local
+1516:- id: dsh-agent-team-client
+1517:  name: dsh-agent-team
