@@ -2307,3 +2307,177 @@ memberAdmissionFacts                     1                                      
 agreeing=true differing=[]
 [2026-11-25T00:37:12.085Z] host porcelain after: []
 [2026-11-25T00:37:12.085Z] RESULT PASS (2/2 boots; agreeing pair=true)
+[2026-12-03T03:51:04.052Z] ARCHIVE: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/d-boot-feasibility/d2/archive/2026-12-03T03-51-04-051Z
+[2026-12-03T03:51:04.057Z] START head=655a91a50f370d55200aad95f4de2d8a272a49c2 hostTree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha pin=841f76d3c51966375ebed9b25512ebce4ac02079 boots=2
+[2026-12-03T03:51:04.143Z] host porcelain before: []
+[2026-12-03T03:51:04.293Z] [boot1] candidate: {"host":"alpha","pin":"841f76d3c51966375ebed9b25512ebce4ac02079","source":"tests/paths.mjs#ALPHA_HOST","hostTree":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha","asserted":true,"head":"841f76d3c51966375ebed9b25512ebce4ac02079"}
+[2026-12-03T03:51:04.294Z] [boot1] dev-live lease grant=devlive-fs-search-1 world=u5a5sfdev1 head=655a91a50f370d55200aad95f4de2d8a272a49c2
+[2026-12-03T03:51:04.298Z] [boot1] FAILED at pre-boot: Error: world name must match <u5<line>-<UTC>> per TEST_METHODS §7 (got "u5u5a5sfdev1-20261203T03-51-04Z-alpha")
+    at validateWorldName (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/lib/world-factory.mjs:162:11)
+    at TestWorldFactory.createWorld (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/lib/world-factory.mjs:394:16)
+    at Object.createWorld (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/lib/a5sf-harness.mjs:296:22)
+    at file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs:1404:29
+    at Object.boot (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/suites/150-a5sf-read.mjs:665:22)
+    at bootOnce (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs:1403:28)
+    at async main (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs:2246:15)
+[2026-12-03T03:51:04.298Z] [boot1] dev-live slot released (released=false held=false)
+[2026-12-03T03:51:04.379Z] boot 1 failed at pre-boot; continuing is pointless (no agreeing pair)
+[2026-12-03T03:51:04.380Z] TWO-RUN AGREEMENT (the same command, two boots; every measured row must be identical)
+fact
+overall
+multiMemberVerdict
+revocationVerdict
+stopVerdict
+remoteDeliveryVerdict
+aAdmissions
+bAdmissions
+aGuardFacts
+bGuardFacts
+windowsOverlap
+crossRefused
+stopSettlementState
+revocationDenyRefused
+revocationRestored
+revocationWideningNotMinted
+bAfterStopCompleted
+deliveryAckIsNotAnExecution
+deliveredTurnAdmittedUnderMemberBinding
+memberAdmissionFacts
+
+agreeing=false differing=[]
+[2026-12-03T03:51:04.457Z] host porcelain after: []
+[2026-12-03T03:51:04.457Z] RESULT FAIL (1/2 boots; agreeing pair=false)
+[2026-12-03T03:51:55.362Z] ARCHIVE: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/d-boot-feasibility/d2/archive/2026-12-03T03-51-55-361Z
+[2026-12-03T03:51:55.365Z] START head=655a91a50f370d55200aad95f4de2d8a272a49c2 hostTree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha pin=841f76d3c51966375ebed9b25512ebce4ac02079 boots=2
+[2026-12-03T03:51:55.411Z] host porcelain before: []
+[2026-12-03T03:51:55.513Z] [boot1] candidate: {"host":"alpha","pin":"841f76d3c51966375ebed9b25512ebce4ac02079","source":"tests/paths.mjs#ALPHA_HOST","hostTree":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha","asserted":true,"head":"841f76d3c51966375ebed9b25512ebce4ac02079"}
+[2026-12-03T03:51:55.514Z] [boot1] dev-live lease grant=devlive-fs-search-1 world=u5a5sfdev1 head=655a91a50f370d55200aad95f4de2d8a272a49c2
+[2026-12-03T03:51:55.520Z] [boot1] world=u5u5a5sfdev1-20261203T03-51-55Z-alpha home=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T03-51-55Z-alpha
+[2026-12-03T03:51:55.545Z] [boot1] rows: dsh-agent-team,preset-a5sf-governed-member,persistent-shell-terminals,p6t6-team-tools
+[2026-12-03T03:53:41.628Z] [boot1] mock on 13059
+[2026-12-03T03:53:46.214Z] [boot1] BOOTED port=13100 log=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/d-boot-feasibility/d2/driver/logs/u5u5a5sfdev1-20261203T03-51-55Z-alpha/instance-port13100.log
+[2026-12-03T03:55:46.337Z] [boot1] FAILED at composition: Error: the World host never became healthy
+    at bootOnce (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs:1486:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async main (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs:2246:15)
+[2026-12-03T03:55:48.736Z] [boot1] teardown: {"host":{"wasRunning":true,"pid":106,"killed":true,"portFree":true},"homeDeleted":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T03-51-55Z-alpha","releasedPorts":[13100,13059,13100],"killedPids":[106],"notes":[]}
+[2026-12-03T03:55:48.736Z] [boot1] dev-live slot released (released=true held=false)
+[2026-12-03T03:55:48.780Z] boot 1 failed at composition; continuing is pointless (no agreeing pair)
+[2026-12-03T03:55:48.780Z] TWO-RUN AGREEMENT (the same command, two boots; every measured row must be identical)
+fact
+overall
+multiMemberVerdict
+revocationVerdict
+stopVerdict
+remoteDeliveryVerdict
+aAdmissions
+bAdmissions
+aGuardFacts
+bGuardFacts
+windowsOverlap
+crossRefused
+stopSettlementState
+revocationDenyRefused
+revocationRestored
+revocationWideningNotMinted
+bAfterStopCompleted
+deliveryAckIsNotAnExecution
+deliveredTurnAdmittedUnderMemberBinding
+memberAdmissionFacts
+
+agreeing=false differing=[]
+[2026-12-03T03:55:48.822Z] host porcelain after: []
+[2026-12-03T03:55:48.822Z] RESULT FAIL (1/2 boots; agreeing pair=false)
+[2026-12-03T04:00:56.744Z] ARCHIVE: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/d-boot-feasibility/d2/archive/2026-12-03T04-00-56-743Z
+[2026-12-03T04:00:56.747Z] START head=655a91a50f370d55200aad95f4de2d8a272a49c2 hostTree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha pin=841f76d3c51966375ebed9b25512ebce4ac02079 boots=1
+[2026-12-03T04:00:56.791Z] host porcelain before: []
+[2026-12-03T04:00:56.885Z] [boot1] candidate: {"host":"alpha","pin":"841f76d3c51966375ebed9b25512ebce4ac02079","source":"tests/paths.mjs#ALPHA_HOST","hostTree":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha","asserted":true,"head":"841f76d3c51966375ebed9b25512ebce4ac02079"}
+[2026-12-03T04:00:56.886Z] [boot1] dev-live lease grant=devlive-fs-search-1 world=u5a5sfdev1 head=655a91a50f370d55200aad95f4de2d8a272a49c2
+[2026-12-03T04:00:56.892Z] [boot1] world=u5u5a5sfdev1-20261203T04-00-56Z-alpha home=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-00-56Z-alpha
+[2026-12-03T04:00:56.914Z] [boot1] rows: dsh-agent-team,preset-a5sf-governed-member,persistent-shell-terminals,p6t6-team-tools
+[2026-12-03T04:04:27.692Z] ARCHIVE: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/d-boot-feasibility/d2/archive/2026-12-03T04-04-27-691Z
+[2026-12-03T04:04:27.695Z] START head=655a91a50f370d55200aad95f4de2d8a272a49c2 hostTree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha pin=841f76d3c51966375ebed9b25512ebce4ac02079 boots=2
+[2026-12-03T04:04:27.737Z] host porcelain before: []
+[2026-12-03T04:04:27.833Z] [boot1] candidate: {"host":"alpha","pin":"841f76d3c51966375ebed9b25512ebce4ac02079","source":"tests/paths.mjs#ALPHA_HOST","hostTree":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha","asserted":true,"head":"841f76d3c51966375ebed9b25512ebce4ac02079"}
+[2026-12-03T04:04:27.834Z] [boot1] dev-live lease grant=devlive-fs-search-1 world=u5a5sfdev1 head=655a91a50f370d55200aad95f4de2d8a272a49c2
+[2026-12-03T04:04:27.840Z] [boot1] world=u5u5a5sfdev1-20261203T04-04-27Z-alpha home=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-04-27Z-alpha
+[2026-12-03T04:04:27.863Z] [boot1] rows: dsh-agent-team,preset-a5sf-governed-member,persistent-shell-terminals,p6t6-team-tools
+[2026-12-03T04:06:08.335Z] [boot1] mock on 13059
+[2026-12-03T04:06:12.920Z] [boot1] BOOTED port=13100 log=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/d-boot-feasibility/d2/driver/logs/u5u5a5sfdev1-20261203T04-04-27Z-alpha/instance-port13100.log
+[2026-12-03T04:06:13.441Z] [boot1] health ok
+[2026-12-03T04:06:14.962Z] [boot1] leader surface (50): team=team_archive_member,team_collect,team_create_member,team_delegate,team_follow_up,team_grant_permission,team_inspect_config,team_list_members,team_list_pending_control,team_list_templates,team_report_progress,team_request_control,team_resolve_control,team_revoke_permission,team_send_message
+[2026-12-03T04:06:16.469Z] [boot1] member first turns closed: A1=true B1=true
+[2026-12-03T04:06:16.475Z] [boot1] instances A=inst-1235q1w1rd1u B=inst-12x4j4t1rn1g lives=["worker-a:inst-1235q1w1rd1u:SETTLED","worker-b:inst-12x4j4t1rn1g:SETTLED","leader:inst-leader:undefined"]
+[2026-12-03T04:06:17.004Z] [boot1] pending ask={"requestId":"ctrl-1uotk6813a7all00kru1a0cm","target":"inst-1235q1w1rd1u","toolName":"read","status":"pending"}
+[2026-12-03T04:06:17.009Z] [boot1] session/cancel(member A)=200
+[2026-12-03T04:06:20.876Z] [boot1] member.send ack: status=200 ok=true code=null deliveredSeq=40 facts=18 admissions=0 executions=0
+[2026-12-03T04:06:21.140Z] [boot1] member.send unknown member: ok=false code=TEAM_RUNTIME_ACTION_ADDRESSING_REJECTED requestsAdded=0
+[2026-12-03T04:06:21.187Z] [boot1] member.send duplicate: ok=true distinct=true requestsAdded=0
+[2026-12-03T04:06:21.323Z] [boot1] member.send archived: archiveOk=true archiveCode=null archiveMessage=null lifecycle=ARCHIVED ok=false code=TEAM_RUNTIME_WORK_STATE_REJECTED requestsAdded=0
+[2026-12-03T04:06:21.323Z] [boot1] member.archive FULL reply: {"httpStatus":200,"transportError":null,"rpcId":"d2rd-lcee1hksx7","envelopeType":"server-response","ok":true,"code":null,"message":null,"error":null,"value":{"data":{"member":{"schemaVersion":1,"rootSessionId":"session-dboot-d2-root","instanceId":"inst-12x4j4t1rn1g","templateId":"worker-b","label":"dboot-d2-worker-b","childSessionId":"session-team-child-ce84089af9f38ed55ba2d0bdf5442691","lifecycle":"ARCHIVED","createdAt":"2026-12-03T04:06:15.613Z","activityVersion":14,"workspace":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-04-27Z-alpha/workspace/team-b"},"steps":["close-admission","interrupt","drain-descendants","wait-quiescence","release-residency","commit-archive"],"settledCommitted":false,"drained":0,"residencyDropped":true},"provenance":{"origin":"team-remote","method":"member.archive","endpoint":"member.archive","contractVersion":1,"requestToken":null,"projectionGeneration":null,"effectSequence":null}},"truncated":false}
+[2026-12-03T04:06:21.323Z] [boot1] member.send(archived) FULL reply: {"httpStatus":200,"transportError":null,"rpcId":"d2rd-bevj5vo0fv","envelopeType":"server-response","ok":false,"code":"TEAM_RUNTIME_WORK_STATE_REJECTED","message":"TeamRuntime: the work target is ARCHIVED — work is accepted only in CREATED/RUNNING/SETTLED (an ARCHIVED target needs an explicit restore first, invariant 53)","error":{"code":"TEAM_RUNTIME_WORK_STATE_REJECTED","message":"TeamRuntime: the work target is ARCHIVED — work is accepted only in CREATED/RUNNING/SETTLED (an ARCHIVED target needs an explicit restore first, invariant 53)","details":{"method":"member.send","endpoint":"member.send","contractVersion":1,"requestToken":"dboot-d2-remote-send-archived","reason":"domain-error","cause":{"code":"TEAM_RUNTIME_WORK_STATE_REJECTED","message":"TeamRuntime: the work target is ARCHIVED — work is accepted only in CREATED/RUNNING/SETTLED (an ARCHIVED target needs an explicit restore first, invariant 53)","details":{"lifecycle":"ARCHIVED","accepting":["CREATED","RUNNING","SETTLED"]}}}},"value":null,"truncated":false}
+[2026-12-03T04:06:21.459Z] [boot1] member.send restored: lifecycle=SETTLED ok=true code=null
+[2026-12-03T04:06:21.459Z] [boot1] member.restore FULL reply: {"httpStatus":200,"transportError":null,"rpcId":"d2rd-mic1rphh0p","envelopeType":"server-response","ok":true,"code":null,"message":null,"error":null,"value":{"data":{"member":{"schemaVersion":1,"rootSessionId":"session-dboot-d2-root","instanceId":"inst-12x4j4t1rn1g","templateId":"worker-b","label":"dboot-d2-worker-b","childSessionId":"session-team-child-ce84089af9f38ed55ba2d0bdf5442691","lifecycle":"SETTLED","createdAt":"2026-12-03T04:06:15.613Z","activityVersion":15,"workspace":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-04-27Z-alpha/workspace/team-b"},"steps":["commit-restore"]},"provenance":{"origin":"team-remote","method":"member.restore","endpoint":"member.restore","contractVersion":1,"requestToken":null,"projectionGeneration":null,"effectSequence":null}},"truncated":false}
+[2026-12-03T04:06:21.459Z] [boot1] member.send(restored) FULL reply: {"httpStatus":200,"transportError":null,"rpcId":"d2rd-gxyl3qzqs7","envelopeType":"server-response","ok":true,"code":null,"message":null,"error":null,"value":{"data":{"outcome":{"status":"delivered","rootSessionId":"session-dboot-d2-root","action":"send-message","callerRole":"human","recipientInstanceId":"inst-12x4j4t1rn1g","deliveryMode":"direct","deliveredToInstanceId":"inst-12x4j4t1rn1g","deliveredToSessionId":"session-team-child-ce84089af9f38ed55ba2d0bdf5442691","factSequence":45,"deliveredSequence":46,"requestToken":"dboot-d2-remote-send-restored"}},"provenance":{"origin":"team-remote","method":"member.send","endpoint":"member.send","contractVersion":1,"requestToken":"dboot-d2-remote-send-restored","projectionGeneration":null,"effectSequence":45}},"truncated":false}
+[2026-12-03T04:06:21.942Z] [boot1] delivered-stop: ackOk=true pending=true landed=true state=REFUSED refusal=ADMISSION_STOPPED
+[2026-12-03T04:06:21.951Z] [boot1] case d2:multi-member-concurrency: PASS
+[2026-12-03T04:06:21.951Z] [boot1] case d2:revocation: PASS
+[2026-12-03T04:06:21.951Z] [boot1] case d2:stop: PASS
+[2026-12-03T04:06:21.951Z] [boot1] case d2:remote-delivery: PASS
+[2026-12-03T04:06:21.951Z] [boot1] RUN-SUMMARY run=a5sf-live-member-2026-12-03T04-04-27-782Z-b1 suite=a5sf-live-member overall=PASS cases=4 PASS:4 worlds=u5u5a5sfdev1-20261203T04-04-27Z-alpha recordClass=DEV-LIVE (not candidate evidence)
+[2026-12-03T04:06:24.348Z] [boot1] teardown: {"host":{"wasRunning":true,"pid":106,"killed":true,"portFree":true},"homeDeleted":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-04-27Z-alpha","releasedPorts":[13100,13059,13100],"killedPids":[106],"notes":[]}
+[2026-12-03T04:06:24.348Z] [boot1] dev-live slot released (released=true held=false)
+[2026-12-03T04:06:24.449Z] [boot2] candidate: {"host":"alpha","pin":"841f76d3c51966375ebed9b25512ebce4ac02079","source":"tests/paths.mjs#ALPHA_HOST","hostTree":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha","asserted":true,"head":"841f76d3c51966375ebed9b25512ebce4ac02079"}
+[2026-12-03T04:06:24.449Z] [boot2] dev-live lease grant=devlive-fs-search-1 world=u5a5sfdev1 head=655a91a50f370d55200aad95f4de2d8a272a49c2
+[2026-12-03T04:06:24.454Z] [boot2] world=u5u5a5sfdev1-20261203T04-06-24Z-alpha home=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-06-24Z-alpha
+[2026-12-03T04:06:24.460Z] [boot2] rows: dsh-agent-team,preset-a5sf-governed-member,persistent-shell-terminals,p6t6-team-tools
+[2026-12-03T04:08:06.645Z] [boot2] mock on 13059
+[2026-12-03T04:08:11.227Z] [boot2] BOOTED port=13100 log=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/d-boot-feasibility/d2/driver/logs/u5u5a5sfdev1-20261203T04-06-24Z-alpha/instance-port13100.log
+[2026-12-03T04:08:11.820Z] [boot2] health ok
+[2026-12-03T04:08:13.088Z] [boot2] leader surface (50): team=team_archive_member,team_collect,team_create_member,team_delegate,team_follow_up,team_grant_permission,team_inspect_config,team_list_members,team_list_pending_control,team_list_templates,team_report_progress,team_request_control,team_resolve_control,team_revoke_permission,team_send_message
+[2026-12-03T04:08:14.594Z] [boot2] member first turns closed: A1=true B1=true
+[2026-12-03T04:08:14.599Z] [boot2] instances A=inst-1235q1w1rd1u B=inst-12x4j4t1rn1g lives=["worker-a:inst-1235q1w1rd1u:RUNNING","worker-b:inst-12x4j4t1rn1g:SETTLED","leader:inst-leader:undefined"]
+[2026-12-03T04:08:15.377Z] [boot2] pending ask={"requestId":"ctrl-1uotk6813a7all00kru1a0cm","target":"inst-1235q1w1rd1u","toolName":"read","status":"pending"}
+[2026-12-03T04:08:15.383Z] [boot2] session/cancel(member A)=200
+[2026-12-03T04:08:20.504Z] [boot2] member.send ack: status=200 ok=true code=null deliveredSeq=40 facts=18 admissions=0 executions=0
+[2026-12-03T04:08:20.769Z] [boot2] member.send unknown member: ok=false code=TEAM_RUNTIME_ACTION_ADDRESSING_REJECTED requestsAdded=0
+[2026-12-03T04:08:20.812Z] [boot2] member.send duplicate: ok=true distinct=true requestsAdded=0
+[2026-12-03T04:08:20.887Z] [boot2] member.send archived: archiveOk=true archiveCode=null archiveMessage=null lifecycle=ARCHIVED ok=false code=TEAM_RUNTIME_WORK_STATE_REJECTED requestsAdded=0
+[2026-12-03T04:08:20.887Z] [boot2] member.archive FULL reply: {"httpStatus":200,"transportError":null,"rpcId":"d2rd-574tabr2fh","envelopeType":"server-response","ok":true,"code":null,"message":null,"error":null,"value":{"data":{"member":{"schemaVersion":1,"rootSessionId":"session-dboot-d2-root","instanceId":"inst-12x4j4t1rn1g","templateId":"worker-b","label":"dboot-d2-worker-b","childSessionId":"session-team-child-ce84089af9f38ed55ba2d0bdf5442691","lifecycle":"ARCHIVED","createdAt":"2026-12-03T04:08:13.809Z","activityVersion":14,"workspace":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-06-24Z-alpha/workspace/team-b"},"steps":["close-admission","interrupt","drain-descendants","wait-quiescence","release-residency","commit-archive"],"settledCommitted":false,"drained":0,"residencyDropped":true},"provenance":{"origin":"team-remote","method":"member.archive","endpoint":"member.archive","contractVersion":1,"requestToken":null,"projectionGeneration":null,"effectSequence":null}},"truncated":false}
+[2026-12-03T04:08:20.887Z] [boot2] member.send(archived) FULL reply: {"httpStatus":200,"transportError":null,"rpcId":"d2rd-l9nl6m5mcs","envelopeType":"server-response","ok":false,"code":"TEAM_RUNTIME_WORK_STATE_REJECTED","message":"TeamRuntime: the work target is ARCHIVED — work is accepted only in CREATED/RUNNING/SETTLED (an ARCHIVED target needs an explicit restore first, invariant 53)","error":{"code":"TEAM_RUNTIME_WORK_STATE_REJECTED","message":"TeamRuntime: the work target is ARCHIVED — work is accepted only in CREATED/RUNNING/SETTLED (an ARCHIVED target needs an explicit restore first, invariant 53)","details":{"method":"member.send","endpoint":"member.send","contractVersion":1,"requestToken":"dboot-d2-remote-send-archived","reason":"domain-error","cause":{"code":"TEAM_RUNTIME_WORK_STATE_REJECTED","message":"TeamRuntime: the work target is ARCHIVED — work is accepted only in CREATED/RUNNING/SETTLED (an ARCHIVED target needs an explicit restore first, invariant 53)","details":{"lifecycle":"ARCHIVED","accepting":["CREATED","RUNNING","SETTLED"]}}}},"value":null,"truncated":false}
+[2026-12-03T04:08:21.030Z] [boot2] member.send restored: lifecycle=SETTLED ok=true code=null
+[2026-12-03T04:08:21.030Z] [boot2] member.restore FULL reply: {"httpStatus":200,"transportError":null,"rpcId":"d2rd-207jwdce5r","envelopeType":"server-response","ok":true,"code":null,"message":null,"error":null,"value":{"data":{"member":{"schemaVersion":1,"rootSessionId":"session-dboot-d2-root","instanceId":"inst-12x4j4t1rn1g","templateId":"worker-b","label":"dboot-d2-worker-b","childSessionId":"session-team-child-ce84089af9f38ed55ba2d0bdf5442691","lifecycle":"SETTLED","createdAt":"2026-12-03T04:08:13.809Z","activityVersion":15,"workspace":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-06-24Z-alpha/workspace/team-b"},"steps":["commit-restore"]},"provenance":{"origin":"team-remote","method":"member.restore","endpoint":"member.restore","contractVersion":1,"requestToken":null,"projectionGeneration":null,"effectSequence":null}},"truncated":false}
+[2026-12-03T04:08:21.030Z] [boot2] member.send(restored) FULL reply: {"httpStatus":200,"transportError":null,"rpcId":"d2rd-6efhkfusfz","envelopeType":"server-response","ok":true,"code":null,"message":null,"error":null,"value":{"data":{"outcome":{"status":"delivered","rootSessionId":"session-dboot-d2-root","action":"send-message","callerRole":"human","recipientInstanceId":"inst-12x4j4t1rn1g","deliveryMode":"direct","deliveredToInstanceId":"inst-12x4j4t1rn1g","deliveredToSessionId":"session-team-child-ce84089af9f38ed55ba2d0bdf5442691","factSequence":45,"deliveredSequence":46,"requestToken":"dboot-d2-remote-send-restored"}},"provenance":{"origin":"team-remote","method":"member.send","endpoint":"member.send","contractVersion":1,"requestToken":"dboot-d2-remote-send-restored","projectionGeneration":null,"effectSequence":45}},"truncated":false}
+[2026-12-03T04:08:21.511Z] [boot2] delivered-stop: ackOk=true pending=true landed=true state=REFUSED refusal=ADMISSION_STOPPED
+[2026-12-03T04:08:21.517Z] [boot2] case d2:multi-member-concurrency: PASS
+[2026-12-03T04:08:21.517Z] [boot2] case d2:revocation: PASS
+[2026-12-03T04:08:21.517Z] [boot2] case d2:stop: PASS
+[2026-12-03T04:08:21.517Z] [boot2] case d2:remote-delivery: PASS
+[2026-12-03T04:08:21.518Z] [boot2] RUN-SUMMARY run=a5sf-live-member-2026-12-03T04-06-24-394Z-b2 suite=a5sf-live-member overall=PASS cases=4 PASS:4 worlds=u5u5a5sfdev1-20261203T04-06-24Z-alpha recordClass=DEV-LIVE (not candidate evidence)
+[2026-12-03T04:08:23.938Z] [boot2] teardown: {"host":{"wasRunning":true,"pid":1703,"killed":true,"portFree":true},"homeDeleted":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-06-24Z-alpha","releasedPorts":[13100,13059,13100],"killedPids":[1703],"notes":[]}
+[2026-12-03T04:08:23.938Z] [boot2] dev-live slot released (released=true held=false)
+[2026-12-03T04:08:23.983Z] TWO-RUN AGREEMENT (the same command, two boots; every measured row must be identical)
+fact                                     boot1                                    boot2
+overall                                  PASS                                     PASS
+multiMemberVerdict                       PROVEN                                   PROVEN
+revocationVerdict                        PROVEN                                   PROVEN
+stopVerdict                              PROVEN                                   PROVEN
+remoteDeliveryVerdict                    PROVEN                                   PROVEN
+aAdmissions                              10                                       10
+bAdmissions                              10                                       10
+aGuardFacts                              14                                       14
+bGuardFacts                              16                                       16
+windowsOverlap                           true                                     true
+crossRefused                             true                                     true
+stopSettlementState                      REFUSED                                  REFUSED
+revocationDenyRefused                    true                                     true
+revocationRestored                       true                                     true
+revocationWideningNotMinted              true                                     true
+bAfterStopCompleted                      true                                     true
+deliveryAckIsNotAnExecution              true                                     true
+deliveredTurnAdmittedUnderMemberBinding  true                                     true
+memberAdmissionFacts                     1                                        1
+
+agreeing=true differing=[]
+[2026-12-03T04:08:24.026Z] host porcelain after: []
+[2026-12-03T04:08:24.027Z] RESULT PASS (2/2 boots; agreeing pair=true)

@@ -1,9 +1,9 @@
 {
-  "at": "2026-11-25T00:33:44.851Z",
-  "head": "5cb5c606203eaf07dd78a2a5c67b442899db2377",
-  "hostTree": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next",
-  "hostSha": "9c2670d3bce5275e0d1610272958121af87787bb",
-  "pin": "9c2670d3bce5275e0d1610272958121af87787bb",
+  "at": "2026-12-03T04:04:27.655Z",
+  "head": "655a91a50f370d55200aad95f4de2d8a272a49c2",
+  "hostTree": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha",
+  "hostSha": "841f76d3c51966375ebed9b25512ebce4ac02079",
+  "pin": "841f76d3c51966375ebed9b25512ebce4ac02079",
   "driverSha256": "389b3343f642c0da8156257971c73a28520cfe0e586133003dd8254296949187",
   "jsSubstitutions": [
     {

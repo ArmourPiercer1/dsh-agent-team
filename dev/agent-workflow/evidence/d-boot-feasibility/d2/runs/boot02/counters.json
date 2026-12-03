@@ -16,16 +16,16 @@
     "archivedCode": "TEAM_RUNTIME_WORK_STATE_REJECTED",
     "stoppedRefusalCode": "ADMISSION_STOPPED"
   },
-  "mockRequests": 63,
-  "memberModelRequests": 30,
+  "mockRequests": 62,
+  "memberModelRequests": 29,
   "aWindow": {
-    "first": "2026-11-25T00:37:03.805Z",
-    "last": "2026-11-25T00:37:04.449Z",
+    "first": "2026-12-03T04:08:13.787Z",
+    "last": "2026-12-03T04:08:14.510Z",
     "count": 10
   },
   "bWindow": {
-    "first": "2026-11-25T00:37:04.016Z",
-    "last": "2026-11-25T00:37:04.167Z",
+    "first": "2026-12-03T04:08:13.990Z",
+    "last": "2026-12-03T04:08:14.207Z",
     "count": 3
   }
 }

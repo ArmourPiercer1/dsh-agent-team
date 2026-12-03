@@ -1,7 +1,9 @@
 {
   "tools": [
+    "apply_patch",
     "ask_user_question",
     "bash",
+    "cordis_inspect",
     "create_goal",
     "edit",
     "get_goal",
@@ -47,7 +49,6 @@
     "web_fetch",
     "web_search",
     "workflow",
-    "working_directory",
     "write"
   ],
   "teamTools": [

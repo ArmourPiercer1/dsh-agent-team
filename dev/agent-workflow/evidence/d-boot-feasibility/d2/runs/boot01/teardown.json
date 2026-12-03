@@ -1,20 +1,20 @@
 {
-  "at": "2026-11-25T00:35:27.548Z",
+  "at": "2026-12-03T04:06:24.393Z",
   "teardown": {
     "host": {
       "wasRunning": true,
-      "pid": 8361,
+      "pid": 106,
       "killed": true,
       "portFree": true
     },
-    "homeDeleted": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261125T00-33-45Z-next",
+    "homeDeleted": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T04-04-27Z-alpha",
     "releasedPorts": [
-      13000,
-      13058,
-      13000
+      13100,
+      13059,
+      13100
     ],
     "killedPids": [
-      8361
+      106
     ],
     "notes": []
   },
