@@ -414,3 +414,16 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 - MCP server 与 subagent 的逐个复测；
 - macOS / Windows 上的受治 tier；
 - `PRODUCT-PROVEN` 的任何等级 / 发布结论。
+
+## 10. 本 trial 的证据在哪
+
+| 目录 | 内容 |
+| --- | --- |
+| `dev/agent-workflow/evidence/r129-trial/` | 本 tag 的安装/`--dump-config`/3185 启动/回滚逐条日志，`ci-pr-gate --full --census-captures 2` 的 **PASS 10/10**，以及三个真实 evaluator 对声明做的真值表（三个 pinned 版本通过，`0.2.1` / `0.2.2` / `0.2.3-alpha.4` 被拒） |
+| `dev/agent-workflow/evidence/host-alpha-round129/` | 第三个 pinned 宿主的 provisioning 配方与十个校验门（`PROVISIONING.md`）、21 行 drift 表（`DRIFT-TABLE.md`）、三宿主实测矩阵 + 每条红的分类（`MEASUREMENTS.md`） |
+| `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
+| `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.2` 的声明、安装命令、三代兼容声明 |
+
+tag 本身打在包含全部产品/测试/文档改动的提交上（`git rev-parse v0.3.0-trial.2^{commit}` =
+`173cce43dc576a8f53213785f906f8adfb66b0cf`）；`r129-trial/` 在 tag 之后补入，因为安装记录需要远端
+tag 先存在。除该证据目录、本段、日志追加与 settlement 注释外，tag 与分支 HEAD 的产品树相同。
