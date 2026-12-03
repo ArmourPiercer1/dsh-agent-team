@@ -55,7 +55,6 @@ import type { Readable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { bindScopeParent, createScope } from '@deepseek-ai/dsh-scope'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as searchModule from '@deepseek-ai/dsh-tool-fs-search'
 import { compileEffectiveIo } from '../member-io-policy/src/index.js'
@@ -284,7 +283,7 @@ async function worldWith(
   mutateArgv?: (argv: string[]) => string[],
 ): Promise<WorldHandles> {
   const root = new Context()
-  await root.plugin(HOST_SYSTEM_PROMPT as never)
+  await root.plugin(HOST_SYSTEM_PROMPT as Parameters<typeof root.plugin>[0], {})
   await root.plugin(ToolRuntime)
   // ROUND 121 / B3 host parity (rc.5): the pinned `dsh-tool-fs-search` statically
   // injects `workingDirectory` on rc.5 (it did not on rc.2). Cordis DEFERS a

@@ -236,7 +236,7 @@ beforeAll(async () => {
   await writeFile(join(outsideDir, 'secret.txt'), 'secret\n', 'utf8')
 
   root = new Context()
-  await root.plugin(HOST_SYSTEM_PROMPT as never)
+  await root.plugin(HOST_SYSTEM_PROMPT as Parameters<typeof root.plugin>[0], {})
   await root.plugin(ToolRuntime)
   await root.plugin(BaseFileSystem, { root: rootDir })
 })

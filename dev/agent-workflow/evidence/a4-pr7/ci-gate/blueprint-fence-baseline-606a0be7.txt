@@ -224,4 +224,11 @@ OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: 
 #     fallback, while still emitting the ruling marker. No blueprint document was authored, edited or
 #     resolved; the two `=v5` fixture literals are byte-unchanged. Re-recorded from the gate's own
 #     report (`node scripts/verify-blueprint-version-clean.mjs`), not by hand-guessing an offset.
-OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4733=v5, L7792=v5
+#   - vnext-admission.test.mjs moved L4733 -> L4762 and L7792 -> L7821 because round 129 (2026-12-03)
+#     adapted the three host-shaped arms that live ABOVE both fixtures (the world prompt now composes
+#     the host's own session-projection registry when the host declares it, `ctx.get('tools')` instead
+#     of the removed access property, and the host-capability probe in the S2 arm): +29 lines net above
+#     both fixtures. No blueprint document was authored, edited or resolved; the two `=v5` fixture
+#     literals are byte-unchanged. Re-recorded from the gate's own report
+#     (`node scripts/verify-blueprint-version-clean.mjs`), not by hand-guessing an offset.
+OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4762=v5, L7821=v5

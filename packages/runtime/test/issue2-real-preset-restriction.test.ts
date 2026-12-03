@@ -69,7 +69,6 @@ import Include from '@deepseek-ai/cordis-plugin-include'
 import Group from '@deepseek-ai/cordis-plugin-group'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
 import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
@@ -132,7 +131,7 @@ async function harness(
   // alpha.3's `SystemPrompt` declares `sessionProjections`; mounting the bare prompt here would
   // DEFER it (and therefore `tools`), and the executor mount below would install nothing. The
   // helper composes the host's own registry first on the generations that require it.
-  await ctx.plugin(HOST_SYSTEM_PROMPT as never)
+  await ctx.plugin(HOST_SYSTEM_PROMPT as Parameters<typeof ctx.plugin>[0], {})
   await ctx.plugin(ToolRuntime)
   // ROUND 121 — the composition must be able to DISPATCH. rc.5 deleted
   // `ToolRuntime.mode` and made `tools.execute` delegate to a per-scope

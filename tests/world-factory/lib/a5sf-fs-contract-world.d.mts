@@ -49,3 +49,17 @@ export declare function executeToolDispatch(
     readonly onCompletion?: (input: { calls: readonly object[], completion: object }) => void
   },
 ): Promise<{ readonly isError?: boolean, readonly content: readonly { readonly type?: string, readonly text?: string }[], readonly error?: { readonly message?: string } }>
+
+/**
+ * The selected host's OWN prompt plugin, COMPOSED where the host declares the session-projection
+ * dependency (alpha.3: `SystemPrompt.inject = ['sessionProjections']`).
+ *
+ * A bare prompt mount on such a host DEFERS — and because the tools service injects the prompt, the
+ * whole tool surface disappears with it. The returned plugin is the host's own prompt object
+ * unchanged on rc.2/rc.5 and a thin wrapper on alpha.3 that mounts the host's own projection
+ * registry first (idempotent per root: the check is the service itself).
+ *
+ * @param repoRoot - the Team checkout whose selected host tree supplies the modules.
+ * @param mode - selected generation (defaults to `TEAM_TEST_HOST`).
+ */
+export declare function hostSystemPromptPlugin(repoRoot: string, mode?: 'legacy' | 'next' | 'alpha'): Promise<object>

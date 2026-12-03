@@ -43,7 +43,6 @@ import { PassThrough } from 'node:stream'
 import { pathToFileURL } from 'node:url'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { bindScopeParent, createScope } from '@deepseek-ai/dsh-scope'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as searchModule from '@deepseek-ai/dsh-tool-fs-search'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -268,7 +267,7 @@ interface WorldOptions {
  */
 async function mountWorld(options: WorldOptions): Promise<World> {
   const root = new Context()
-  await root.plugin(HOST_SYSTEM_PROMPT as never)
+  await root.plugin(HOST_SYSTEM_PROMPT as Parameters<typeof root.plugin>[0], {})
   await root.plugin(ToolRuntime)
   // ROUND 121 (rc.5 inject parity): the pinned search module statically injects
   // `workingDirectory` on rc.5, and Cordis DEFERS a plugin whose static inject is

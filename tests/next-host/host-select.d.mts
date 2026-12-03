@@ -2,7 +2,8 @@
  * Types only. The authority is host-select.mjs; this file repeats no pin, no
  * tree path and no specifier mapping.
  */
-export type HostMode = 'legacy' | 'next'
+/** The pinned generations the ONE selector can answer (round 129 added `alpha`). */
+export type HostMode = 'legacy' | 'next' | 'alpha'
 
 export interface HostPin {
   host: HostMode
