@@ -186,6 +186,16 @@ describe('A6-PR3 production consumers are exactly the round-84 governed delivery
       // every row; the refusal arms still hold for an incoherent row.)
       if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'vnext', 'review-wake-delivery.mjs')) continue
       if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'vnext', 'agent-bindings.mjs')) continue
+      // ROUND 138 (issue #830): the projection CATEGORISERS — the host fold and its client mirror —
+      // must name the two durable wake fact types (`team-review-wake-routed` /
+      // `team-review-wake-delivered`) to classify them into the frozen `control` category. They are
+      // exempt BY EXACT PATH because they do not consume the lane: they never import it, never route,
+      // never deliver — they map a ledger row's type string to a category, and leaving the types out is
+      // precisely what permanently broke `team.getProjection` on the first routed ask (the fold throws
+      // on an unmapped type, and the ledger is append-only). Any OTHER production consumer of the lane
+      // is still a finding — including any file that actually imports the lane, which these two do not.
+      if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'projection-source.ts')) continue
+      if (file === join(PACKAGES_DIR, 'client', 'src', 'model', 'ledger-adapter.ts')) continue
       const code = codeOnly(readFileSync(file, 'utf8'))
       if (/\breview-wake\b/.test(code) || /\bReviewWake/.test(code)) {
         consumers.push(relative(PACKAGES_DIR, file))

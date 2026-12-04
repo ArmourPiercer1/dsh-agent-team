@@ -127,6 +127,18 @@ const FACT_TYPE_CATEGORY: Readonly<Record<string, LedgerCategoryValue>> = {
   // decision, increments no pending count, and offers no Allow/Deny. The
   // surface is the Leader notice / `team_list_pending_control` disclosure.
   'review-held': 'control',
+  // ROUND 138 (issue #830): the durable Alpha.6 routed-review WAKE pair —
+  // `team-review-wake-routed` (the case leg was routed to the officer) and
+  // `team-review-wake-delivered` (the recipient session actually received it).
+  // They classify exactly as the host's `projection-source.ts` maps them —
+  // `control`, no ninth category — and, exactly like `review-held`, they never
+  // enter the pairing switch below: a wake opens no decision, increments no
+  // pending count, and offers no Allow/Deny. The host had NO row for these two
+  // types until round 138, so the FIRST routed ask permanently broke
+  // `team.getProjection` (append-only ledger, fold throws on an unmapped type);
+  // `a4pr0a-fact-type-closed-set.test.ts` C3 is what keeps this mirror honest.
+  'team-review-wake-routed': 'control',
+  'team-review-wake-delivered': 'control',
   // Strict-read durable authorization grant: a control-and-persistence
   // fact, NOT a control request/decision (it never enters the pairing
   // switch below, never increments a pending count, and is hidden from
