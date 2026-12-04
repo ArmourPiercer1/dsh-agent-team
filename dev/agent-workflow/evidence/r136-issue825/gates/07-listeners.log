@@ -1,0 +1,5 @@
+# listener proof, round 136, taken 2026-12-04T11:49:19Z
+## 318x family (this round's ports; must be empty)
+no 318x listeners remain
+## stable dev instance :3080 (must still be the pre-existing one, untouched)
+LISTEN 0      511         127.0.0.1:3080      0.0.0.0:*          

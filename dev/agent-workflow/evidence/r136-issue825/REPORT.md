@@ -2,11 +2,13 @@
 
 fix commit: `77d48697e` (`fix(vnext): provision the review Officer at creation, fail loudly when it cannot be
 admitted (#825)`)
-evidence head (the five fast gates + the live legs were run on this tree): `3a1d7365c` (`docs(evidence): record
-the round 136 #825 create-time Officer provisioning and its live probes`)
-final head: the gate-log/append commit on top of it (this file's gate numbers and `gates/*.log` are committed
-there; that commit changes no product, test, dist or doc **statement**, only evidence files and the
-append-only router log)
+evidence head (the five fast gates, the full root suite and the full `ci-pr-gate` were run on this tree):
+`d683ba39f` (`docs(evidence): round-136 full-suite green, and the three closed gate reds`), on top of the fix
+commit `77d48697e` and the fence/bundle commit `e341036e7`
+live legs head: `3a1d7365c` (the live transcripts in §5/§6 were produced on that tree, before the fence booking
+and the client-bundle rebuild; those two commits change no runtime behaviour the live legs measured)
+final head: the log-only commit that carries this file, the `gates/*.log` and the append-only router entry —
+no product, test, dist or doc **statement** changes there; its SHA is recorded in the PR #822 settlement comment
 tag: `v0.3.0-trial.8` → annotated tag on the final head (see §12)
 
 All claims below are labelled **observed** (measured this round, with the artefact named) or **inferred**
@@ -197,9 +199,10 @@ compatibility: 0, operations: 0, ledger: 0, blueprint_registry: 0` — **no orph
 
 ## 8. Gates
 
-The five fast gates and the full gate were run **on the evidence head `3a1d7365c`** (which carries the fix
-commit `77d48697e`). The commit that adds these logs changes no product, test, dist or doc **statement** —
-only this table, the gate logs and the append-only router log. Full outputs: `gates/01…08-*.log`.
+The five fast gates, the full root suite and the full `ci-pr-gate` were run **on the evidence head
+`d683ba39f`** (fix `77d48697e` + the closed-red bookkeeping commit `e341036e7` + the evidence update). The commit
+that adds these logs changes no product, test, dist or doc **statement** — only evidence files and the
+append-only router log. Full outputs: `gates/01…09-*.log`.
 
 | gate | command | result |
 | --- | --- | --- |
@@ -209,7 +212,7 @@ only this table, the gate logs and the append-only router log. Full outputs: `ga
 | P0 assets | `node scripts/ute-p0-assets.mjs --check` | **pass** `modules=37 files=180 lines=69512 cut=cut(148/148) findings=0` |
 | docs sync | `node scripts/docs-sync.mjs --check` | **pass** `docs=196 notes=4 plans=152(0 declaring) findings=0 blocking=0 contracts=20` |
 | full root suite | `pnpm exec vitest run` (root config, all 605 files), with the pinned-pnpm PATH shim | **pass** `605 files / 7478 tests passed, 0 failed` (exit 0, 134.8 s); a shim-less first run reddened exactly 3 `a4p7-merge-gate` legs that spawn bare `pnpm` and were refused by the 11.28.5-vs-11.7.0 corepack check — environment, not product; the shim run is the measured one. Log: `gates/09-full-root-suite.log` |
-| ci-pr-gate (full) | `PATH=<pinned-pnpm shim> node scripts/ci-pr-gate.mjs --full --census-captures 2` | **@@CI_GATE@@** |
+| ci-pr-gate (full) | `PATH=<pinned-pnpm shim> node scripts/ci-pr-gate.mjs --full --census-captures 2` | **pass** `DSH-CI-VERDICT pass pass=10 fail=0 refused=0 legs=10 seconds=297.2`; all ten legs PASS (graph-parse, kit-home-guard, state-freshness, append-only-log, install, blueprint-fence, typecheck incl. tests, lint-identities, artifacts-at-head `verdict=ok compared=1959 drift=0`, census 2 captures with the identity set **IDENTICAL** to the published baseline; counts moved `605f/7478l` vs the document's `626/7936` and the leg says so, the set is the verdict). Log: `gates/06-ci-pr-gate-full.log` |
 
 ### 8.1 Environment shim used by the full gate (not a product change)
 
@@ -245,6 +248,10 @@ weakening a leg:
    `a4p7-blueprint-version-clean` (the fence above) and `a4p7-merge-gate` (`check:artifacts:head … drift=1`,
    the bundle above). No third cause. The baseline population is disclosed as moved in the gate's own detail
    (`605f/7478l` vs the document's `626/7936`), which is the recorded standing drift, not this round's.
+
+Re-run at `d683ba39f` after those fixes: **PASS 10/10** (`gates/06-ci-pr-gate-full.log`, 297.2 s), with
+`blueprint-fence` green, `artifacts-at-head` `compared=1959 drift=0`, and the census identity set identical to the
+published baseline.
 
 ## 9. Docs truth pass
 

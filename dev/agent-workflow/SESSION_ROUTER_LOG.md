@@ -12029,3 +12029,100 @@ PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`；未动 upstream；未 push mas
 任何既有 tag；`v0.3.0-trial.7` 是打在上述最终证据 head 上的新 annotated tag，object+peel 与 verdict 记在 PR #822
 的 dated settlement 注释里。证据根：`dev/agent-workflow/evidence/r135-issue828/`（`REPORT.md` 逐条标注
 observed/inferred，含门表、监听器证明与复现步骤）。
+
+## Round 136 — 2026-12-04 — 受治 Team 在创建时就拿到 Officer（#825），与 `v0.3.0-trial.8`
+
+**issue #825（已修）**：带 Alpha.6 审阅路由（`reviewRouting.enabled: true`）的 v5 Blueprint 声明了专职 Officer，
+但运行期只在**第一条普通 ask** 到来时才惰性创建 Officer。后果两条，都是本轮实测的修前路径：①
+`decideAlpha6Composition` 在刚启动的 Team 上只看到 `['leader']`，以 `officer-instance-count` **拒绝**组合，
+`alpha6` 模式永远不可达；② 运行期根本无法接纳 Officer（配额/模板/接纳失败）时，ask 被**静默丢弃**，Team 带着
+零 Officer 继续跑，没有任何可查询的耐久事实。`ensureReviewOfficer` 在修前不存在于 create 路径，这是观察事实。
+
+**修法（`CORE PATCH BUDGET = 0`，只走公开 seam）**：`vnext/root.ts` 新增纯结构预检
+`reviewOfficerPlanOf(bound)`（v5 + `reviewRouting.enabled === true` + officer 模板存在且不是 Leader + team/member
+两个配额都容得下），**在任何耐久写之前**抛类型化 `TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE`，机器可读 reason
+∈ `officer-template-missing` / `officer-template-is-leader` / `officer-template-unknown` /
+`officer-quota-team-max-instances` / `officer-quota-team-max-concurrent` /
+`officer-quota-member-max-instances` / `officer-quota-member-max-concurrent`；消息里带 code 字面 + reason +
+"refusing to create a Team that would silently drop its first ordinary ask"。`ensureReviewOfficer()` 只经**唯一**
+公开成员创建入口（`ActivationProvider` ← `runtime.performAction({action:'create-member'})`，caller 为 Leader
+instance，幂等 `requestToken`）建 Officer，接纳期失败包成 `TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED` 并**回滚**
+刚写入的 fresh create。两个 create 入口都接上：`createAndStartTeam()`（handoff 与 `team.create`，Leader boot 走
+`gatedCreateRootAgent`）以及 `bootPhase === 'create'` 时 `live.boot()` 之后的 boot 路径；`bindFresh` 只跑结构
+预检（此时还没有耐久 Team 行）。
+
+**hold 永远可见，语义仍是 NOTICE**：`recordReviewHold()` 写一条耐久 `review-held` ledger 事实
+（`{holdCode, reason, requestId, kind, approvalCaseId?, legOrdinal?, currentLegId?, toolName?, targetInstanceId?,
+createdAt}`，projection 侧登记 category `control`，client 侧同样登记并隐藏出活动流，避免 `LEDGER_CATEGORY_UNKNOWN`）
+并把 Leader 通知交给 notifier 端口；`renderLeaderReviewHoldNotice()` 产出 `[team-review-hold requestId=…]`；
+notifier 的 `onHold` 端口在类型化拒绝**之前**调用。任何路径都不会因为 hold 自动批准/拒绝/授权。宿主没开 Alpha.6
+opt-in 时，`recordReviewRoutingInactive()` 写 `REVIEW_ROUTING_INACTIVE` bootWarning，并经新的纯模块
+`compatibility-notices.ts` 投影进 `compatibility.get().notices[]`（只 `code`+字符串字段，畸形项直接丢弃），所以
+"没有 Officer" 与 "Officer 拒绝" 在兼容面上可区分，且该事实**不翻转** compatibility verdict。
+
+**requirement 3（`whenOfficerUnavailable` 对 not-admitted 的语义）**：选定**无条件 hold**——`leader` 只管辖
+"Officer 存在但不可用"；理由是把"从未接纳过 Officer"降级为 Leader 决策会让作者声明的路由静默消失（正是本 issue
+的那类 bug），而且没有 review plane 可归因。用 `a6-pr1-review-router` 新臂钉住，并同步改 SKILL 文本。
+
+**host-free 测试**：新文件 `packages/runtime/test/r136-issue825-officer.test.ts` 8 臂（真 root + 真耐久仓库 +
+真 ActivationProvider + 真 projection fold，仅 DSH live 层与 child-session factory 打桩），名字：
+`boots the Team with a REAL Officer row, in the projection, without a hold fact` /
+`no longer refuses composition for the officer-count reason` /
+`records the config fact that the host review plane is inactive (stock install)` /
+`refuses the structural quota case BEFORE any durable write` /
+`surfaces an admission-time refusal as NOT_ADMITTED and rolls the fresh create back` /
+`projects REVIEW_ROUTING_INACTIVE (and the other boot warnings) as remote notices` /
+`never lets a malformed notice through (defensive: no code = dropped, no crash)` /
+`is a statement only: the verdict status/counts are not part of the projection`；另有两条各 +1 臂：
+`a6-pr1-review-router.test.ts` — *the not-admitted Officer holds UNCONDITIONALLY (`whenOfficerUnavailable: leader`
+does not apply)*；`a6-pr6-notifier.test.ts` — *a HOLD invokes `onHold` before the typed refusal and records no
+decision*。**实测 45/45 绿**（8+14+23）；27 文件回归批 **286/286**；根全量 **605 文件 / 7478 测试全绿**。
+
+**live 正腿（真宿主、隔离 home、round-134 stock installer、`docs/trial/trial-team.v5.yaml`、127.0.0.1:3186、mock
+模型）**：**`E2E PASSED: 22/22 checks`**。同一 run 里两个 create 入口都验到：冷启动（全新 home 上
+`bootPhase: create-or-open` 解析为 `create`）officer = `inst-0se2hmp1dfk5`（root `team-root`），`handoff.create`
+officer = `inst-1ngo1dn0llho`，两者都有真实 `session-team-child-*` 会话产物；`team_list_members` 与
+`team.getProjection` 报**同一个真实 id**，投影里**没有** `inst-officer-*` 合成占位；观测到成员模板
+`['leader','officer']`，组合决定 `{mode:'alpha6', officerTemplateId:'officer', officerInstanceCount:1}`；耐久
+`review-held` = 0；`compatibility.get` 暴露 `REVIEW_ROUTING_INACTIVE` notice（verdict 仍 `OPEN`）；第一条普通 ask
+在公开 chat 路径被接受并落耐久 assistant 消息（不再静默死亡）；`team_list_pending_control` `{count:0}`。
+正腿 home 耐久表：`team_sessions:2, member_instances:4, session_bindings:4, ledger:3`。
+
+**live 负腿（同一安装形态、全新 home、只把 `quotas.team.maxInstances/maxConcurrent` 由 12/12 改成 1/1，端口
+127.0.0.1:3187）**：bootstrap 响亮失败
+`TeamPluginError: TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE: review routing: Blueprint 'trial-team'@'1' declares a
+dedicated Officer but this runtime cannot admit one (officer-quota-team-max-instances) — refusing to create a Team
+that would silently drop its first ordinary ask`（调用栈穿过 production dist），且**零孤儿耐久行**
+（`team_sessions:0, member_instances:0, session_bindings:0, compatibility:0, operations:0, ledger:0,
+blueprint_registry:0`）。
+
+**门（at `d683ba39f`；证据日志在随后那个只加日志/证据的提交里）**：`dispatch-tests --run --leg ute-vnext-a1`
+**292 tests / 291 pass / 0 fail / 1 skipped**（suites=10 files=10）；`test-catalog --max-uncollected 41
+--max-excluded 7` `tests=797 refused=0 findings=0` collected 745 / excluded 14 / uncollected 38；`ute-cut-closure
+--check` pass `cut(0/148) findings=0`；`ute-p0-assets --check` pass `modules=37 files=180 cut(148/148)
+findings=0`；`docs-sync --check` `docs=196 findings=0 blocking=0`；根全量 `605 files / 7478 tests passed`；
+`ci-pr-gate --full --census-captures 2` **PASS 10/10**（297.2 s，`pass=10 fail=0 refused=0 legs=10`；
+`artifacts-at-head` `verdict=ok compared=1959 drift=0`；census 2 captures，**identity set 与发布 baseline 完全
+相同**，计数 `605f/7478l` vs 文档 `626/7936` 的移动由该 leg 自己披露，判决依据是 identity set）。
+
+**如实披露（四处）**：(1) 第一次 `ci-pr-gate --full`（at `3a1d7365c`）是 **fail 7/10**，全部是本轮记账：
+`blueprint-fence` 因新测试自写 v5 文档报 1 条 NEW identity（按既有 Task 7.4「deferral by subject + baseline
+dated open note」机制**按对象登记**，不是 resolve 也不是隐藏）；`artifacts-at-head` 因 client ledger 映射改动而
+composition bundle 未重建（`build-client-composition.mjs` 重建后与源码**同 commit** 提交）；`census` 的两条新红
+就是这两个事实，无第三因。修后重跑 10/10 绿。(2) Alpha.6 **真实 case-leg hold 端到端 UNVERIFIED**：stock trial
+蓝图的 member `ask` lane 为空，普通 ask 在路由之前就被 admission `LANE_DENY`，`team_list_pending_control`
+实测 `count:0`、从未产生 case id；被 **#829**（deny surface）与 **#830**（trial blueprint `toolBindings`）上游
+阻塞，负腿测到的是**创建期拒绝**而不是 case hold。(3) **#831 本轮未复现**（stock installer 的
+`bootPhase: create-or-open` 在全新 home 上两次启动都成功铸造）——这是 non-reproduction，不是修复，**#831 保持
+open**。(4) live 腿跑在 `3a1d7365c`，晚于它的两个提交只做 fence 登记与 bundle 重建，不改变 live 腿所测的运行期
+行为。
+
+**未做 / 未声明**：**#826**（restart）、**#829**（deny surface）、**#830**（trial blueprint `toolBindings`）、
+**#831**（fresh-home 首启）、**#824**（GUI 初始工作）均**保持 open**，本轮不宣称修好任何一条；无能力行/grade/
+`V@B`/matrix 变化；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（未动 upstream、无 patch、无 vendoring，未出现 `CORE_SEAM_BLOCKER`）；`:3080` 与 `~/.dsh`
+零触碰，home 全在工作区内，端口只用 3186/3187 且两个监听器都已停止（证明在 `gates/07-listeners.log`，跑完后
+"no 318x listeners remain"）；仓库根 `.env` 从未读入 argv/回显，无 key 入库；未移动 `v0.3.0-trial.1`–`.7` 任何
+既有 tag；`v0.3.0-trial.8` 是打在上述最终证据 head 上的**新 annotated tag**，object+peel 与 verdict 记在 PR #822
+的 dated settlement 注释里。证据根：`dev/agent-workflow/evidence/r136-issue825/`（`REPORT.md` 逐条标注
+observed/inferred，含门表、live transcript/projection 快照、监听器证明与复现步骤）。

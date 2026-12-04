@@ -1,0 +1,21 @@
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/runtime/test/r136-issue825-officer.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+stdout | packages/runtime/test/a6-pr6-notifier.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+stdout | packages/runtime/test/a6-pr1-review-router.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+ ✓ packages/runtime/test/a6-pr1-review-router.test.ts (14 tests) 5ms
+ ✓ packages/runtime/test/a6-pr6-notifier.test.ts (23 tests) 13ms
+ ✓ packages/runtime/test/r136-issue825-officer.test.ts (8 tests) 5ms
+
+ Test Files  3 passed (3)
+      Tests  45 passed (45)
+   Start at  19:48:02
+   Duration  1.70s (transform 1.77s, setup 216ms, import 2.07s, tests 22ms, environment 0ms)
+
