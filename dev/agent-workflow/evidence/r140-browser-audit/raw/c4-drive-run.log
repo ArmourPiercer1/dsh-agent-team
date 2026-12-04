@@ -1,0 +1,139 @@
+scope=r140-audit
+=== doctor ===
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+waiting for browser extension to connect… (if it is installed: check that a window with the extension enabled is open in the expected profile and that it targets this daemon; reinstall from the store if missing)
+ok    bsk home writable                /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/home4
+N/A   agent skill matches bundled CLI  no agent skill installed
+ok    daemon running                   pid 7 at ws://127.0.0.1:52800 (sock /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/home4/run/daemon.sock)
+ok    daemon local process identity    IPC peer PID matches daemon identity
+ok    protocol compatible              daemon protocol 1.9 (app 0.5.0)
+WARN  auto-update                      bsk 0.6.0 is available, but bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk: bsk cannot create files in /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4: Permission denied (os error 13) — hint: update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there
+ok    extension connected              1 browser(s) connected
+ok    local connection verification    local pairing verification is available
+ok    browser protocol compatible      all 1 online browser(s) are compatible with the daemon
+ok    feature availability             daemon and connected browsers support the catalogued features
+
+=== open iana ===
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+[state session=iixw tab=330535962 ctx=c1 history_complete=false url="https://www.iana.org/help/example-domains" title=""]
+@vom 1
+@view 573x373
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Example Domains"
+    banner
+      @e1 link "Homepage"
+      list
+        listitem
+          @e2 link "Domains"
+        listitem
+          @e3 link "Protocols"
+        listitem
+          @e4 link "Numbers"
+        listitem
+          @e5 link "About"
+    article "Example Domains A number of domains such as example.com and example.org are maintained for documentation purposes. These domains may be used as illustrative examples in documents without prior coordination with us. They are not available fo"
+      main "Example Domains A number of domains such as example.com and example.org are maintained for documentation purposes. These domains may be used as illustrative examples in documents without prior coordination with us. They are not available fo"
+        list
+          listitem
+            @e6 link "← Instructions and Guides"
+        heading "Example Domains"
+        paragraph "A number of domains such as example.com and example.org are maintained for documentation purposes. These domains may be used as illustrative examples in documents without prior coordination with us. They are not available for registration o"
+          code "example.com"
+          code "example.org"
+          StaticText "A number of domains such as"
+          StaticText "and"
+          StaticText "are maintained for documentation purposes. These domains may be used as illustrative examples in documents without prior coordination with us. They are not available for registration or transfer."
+        paragraph "We provide a web service on the example domain hosts to provide basic information on the purpose of the domain. These web services are provided as best effort, but are not designed to support production applications. We strongly recommend y"
+          StaticText "We provide a web service on the example domain hosts to provide basic information on the purpose of the domain. These web services are provided as best effort, but are not designed to support production applications. We strongly recommend you do not design applications that require the example domains to have operating HTTP service."
+        heading "Further Reading"
+        list "(RFC 6761) (RFC 2606)"
+          listitem
+            ListMarker "■"
+            @e7 link "IANA-managed Reserved Domains"
+          listitem "(RFC 6761)"
+            ListMarker "■"
+            @e8 link "Special-Use Domain Names"
+          listitem "(RFC 2606)"
+            ListMarker "■"
+            @e9 link "Reserved Top Level DNS Names"
+        time "2026-09-27"
+          StaticText "2 months ago"
+        StaticText "Last revised"
+        StaticText "."
+    contentinfo "The IANA functions coordinate the Internet’s globally unique identifiers, and are provided by , an affiliate of ."
+      LayoutTableCell "Domain Names"
+        @e10 link "Domain Names"
+      LayoutTableCell "Root Zone Registry .INT Registry .ARPA Registry IDN Repository"
+        list
+          listitem
+            @e11 link "Root Zone Registry"
+          listitem
+            @e12 link ".INT Registry"
+          listitem
+            @e13 link ".ARPA Registry"
+          listitem
+            @e14 link "IDN Repository"
+      LayoutTableCell "Number Resources"
+        @e15 link "Number Resources"
+      LayoutTableCell "Number Registries RIR Allocation Data Abuse Information"
+        list
+          listitem
+            @e16 link "Number Registries"
+          listitem
+            @e17 link "RIR Allocation Data"
+          listitem
+            @e18 link "Abuse Information"
+      LayoutTableCell "Protocols"
+        @e19 link "Protocols" [ctx: Protocol Registries Time Zone Database]
+      LayoutTableCell "Protocol Registries Time Zone Database"
+        list
+          listitem
+            @e20 link "Protocol Registries"
+          listitem
+            @e21 link "Time Zone Database"
+      LayoutTableCell "About Us"
+        @e22 link "About Us"
+      LayoutTableCell "News Performance The Organization Archive Contact Us"
+        list
+          listitem
+            @e23 link "News"
+          listitem
+            @e24 link "Performance"
+          listitem
+            @e25 link "The Organization"
+          listitem
+            @e26 link "Archive"
+          listitem
+            @e27 link "Contact Us"
+      paragraph "The IANA functions coordinate the Internet’s globally unique identifiers, and are provided by , an affiliate of ."
+        @e28 link "Public Technical Identifiers" [→ pti.icann.org]
+        @e29 link "ICANN" [→ www.icann.org]
+        StaticText "The IANA functions coordinate the Internet’s globally unique identifiers, and are provided by"
+        StaticText ", an affiliate of"
+        StaticText "."
+      list
+        listitem
+          @e30 link "Privacy Policy" [→ www.icann.org]
+        listitem
+          @e31 link "Terms of Service" [→ www.icann.org]
+open-exit=0
+
+=== screenshot ===
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+/home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c4/iana.png
+screenshot-exit=0
+
+=== sessions ===
+error: unrecognized subcommand 'sessions'
+
+  tip: a similar subcommand exists: 'session'
+
+Usage: bsk [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+
+=== close --all ===
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+[closed session=iixw]
+close-exit=0

@@ -1,0 +1,54 @@
+[state session=ogod tab=330536084 ctx=c1 unchanged=true url="" title=""]
+@vom 1
+@view 1309x818
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DeepSeek Harness"
+    group
+      @e18 button "新建会话"
+      @e1 button "收起侧边栏"
+    @e2 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e3 button "插件"
+    StaticText "工作区"
+    group
+      @e19 button "搜索会话"
+      @e20 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e21 button "视图选项"
+      @e4 button "添加工作区"
+    tree "会话"
+      @e22 treeitem "未分组" [ctx: 会话]
+        @e23 button "未分组" [ctx: 会话]
+        @e24 button "未分组" [ctx: 会话]
+      @e25 treeitem "新会话" [ctx: 会话] [selected]
+        @e26 button "新会话" [ctx: 会话]
+        @e27 button "新会话" [ctx: 会话]
+    @e6 button "新建团队"
+    @e7 button "设置 [has-submenu]"
+    banner
+      @e8 button "打开右侧边栏"
+    StaticText "探索未至之境"
+    StaticText "预览版"
+    @e9 button "选择工作区 [has-submenu]" [ctx: 探索未至之境 预览版 Officer leader 暂无活动进度 选择一个工作区开始]
+    region "团队"
+      @e16 button "团队 1 运行中"
+      @e17 button "收起团队概览"
+        [§ active: 收起团队概览]
+          暂无活动进度
+          Officer
+          leader
+      list "Officer leader"
+        listitem "Officer 已创建"
+          StaticText "Officer"
+        listitem "leader 运行中"
+          StaticText "leader"
+      list "暂无活动进度"
+        listitem "暂无活动进度"
+    @e10 button "选择一个工作区开始"
+    @e11 textbox "选择工作区 [has-submenu]" [ctx: 选择一个工作区开始] [empty]
+    @e12 button "添加文件或调用指令 [has-submenu]" [disabled]
+    @e13 button "访问模式，当前：工作区内修改" [disabled]
+    @e14 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High [has-submenu]" [disabled]
+    @e15 button "发送消息" [disabled]
+    @e28 generic [drag-handle]

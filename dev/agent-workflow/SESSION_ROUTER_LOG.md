@@ -12126,3 +12126,58 @@ open**。(4) live 腿跑在 `3a1d7365c`，晚于它的两个提交只做 fence �
 既有 tag；`v0.3.0-trial.8` 是打在上述最终证据 head 上的**新 annotated tag**，object+peel 与 verdict 记在 PR #822
 的 dated settlement 注释里。证据根：`dev/agent-workflow/evidence/r136-issue825/`（`REPORT.md` 逐条标注
 observed/inferred，含门表、live transcript/projection 快照、监听器证明与复现步骤）。
+
+## Round 140 — 2026-12-05 — 浏览器技能可用性判定（pinned 0.5.0 / 协议 1.9），与第一次真实浏览器 trial 取证
+
+**判定：可用，但只能跑在钉住的一对版本上。** 宿主 Chrome 里装的是 store extension **0.5.0（协议 1.9）**；插件自带
+的按需安装器装的是 CLI/daemon **0.6.0（协议 2.0）**，而 0.6.0 的 release notes 明确删除 1.x 兼容层。于是 0.6.0
+daemon 对已安装扩展直接拒绝：
+
+```
+ws connection error … kicked: protocol major mismatch (peer=1.9, local=2.0)   （共享 home 日志里 31 条）
+```
+
+表现为 `bsk doctor` → `FAIL extension connected 0 browsers connected`、`bsk open` → `error: no browser is
+connected to the daemon`——**看起来是技能坏了，实际只是版本错配**。可用配置实测：CLI/daemon 0.5.0（协议 1.9）+
+store extension 0.5.0 + 二进制目录 `chmod 0555`（0.5.0 daemon 会在启动约 1 s 内自升级到 0.6.0，即使
+`BSK_AUTO_UPDATE=false`；`--foreground` 视为 `host_managed` 才不升级）。`bsk doctor` 全绿（`ok protocol
+compatible`、`ok extension connected 1 browser(s) connected`、`ok feature availability`），`bsk open` 拿到 VOM
+`@e1 link`，`bsk screenshot` 产出真实 PNG 1176×746。钉住资产的 sha256：tarball
+`4e4f1418…3ea07`、binary `15ba6080…7aed2`。宿主 `~/.local/bin`、`~/.bsk` 只读，故一切装在
+`.artifacts/browser-skill/`（wrapper `.artifacts/browser-skill/bsk`）。
+
+**真实 trial 浏览器取证（`v0.3.0-trial.10` = `2009a06e0`）**：用发布版 `github:` 规格装出 stock trial profile
+（`docs/trial/install-trial-profile.sh`，preflight `PASS 41 rows`）、`dsh web --port 3181` + 宿主 Chrome，
+`新建团队` → 选 `trial-team (rev 1)` → `兼容性 ✓ 就绪` → `创建团队`，**团队真的建成了**：durable
+`team_sessions` 新行 `createdAt 2026-12-04T16:21:26.227Z`、`contentHash sha256:a919222e…`、`inst-leader` 与
+#825 的自动 Officer（`childSessionId session-team-child-c257…`）。截图 5 张（shell / 新建团队弹窗 / 蓝图目录 /
+创建后 / 展开概览）+ VOM 全文入库；`console-shell.json` 为 `{"entries":[]}`（无前端报错）。
+
+**同一个证据也钉住了 trial 的真正墙**：创建之后 UI 只剩 `button "团队 1 运行中"` 与 `button "展开团队概览"`，
+roster 行（`Officer 已创建` / `leader 运行中`）没有 action ref，composer 一直停在 `选择一个工作区开始`
+（尽管 durable 行里有 `defaultWorkspace`）——**没有入口进入 Leader 对话、发送初始任务、创建成员或查看审批**，
+`TRIAL-GUIDE` 清单第 3 步之后无法从 UI 走通。本轮按证据新开四条 issue（全部真实复现，不做修复）：
+
+- **#832** 团队创建后 UI 是死胡同（blocking）
+- **#833** 新建团队弹窗：`兼容性` 空态 + `创建团队` 禁用无原因；蓝图 combobox 指针点击无反应（仅 `select --value`）
+- **#834** 创建过程反馈只活在弹窗里：掉 tab 后无 toast/历史/进行中标记
+- **#835** 全新 trial home 首启即自带用户没建过的 `team-root` 团队（UI 显示 `团队 1 运行中`，durable 2 行）
+
+**独立对抗审计（同轮，另一子代理从零重跑）**：C1 资产摘要 PASS；C2 自升级/只读目录 PASS（可写目录 1 s 内
+0.5.0→0.6.0，0555 目录 15 s 不升级）；C3 协议拒绝**在自己的端口上 UNREPRODUCIBLE**（扩展只探 `:52800`），
+只在共享 home 日志里成立，已如实降级；C4 驱动另一页面 PASS；C5 `--scope` 语义**措辞修正**（它是整页范围
+`follow|current`，不是 caller scope）；C6 证据卫生**首版 FAIL**（`AVAILABILITY.md` 承诺的 transcript 不存在）
+——已补 `raw/` 三份原始转录 + 摘要清单。审计报告：`dev/agent-workflow/evidence/r140-browser-audit/REPORT.md`。
+
+**如实披露（四处）**：(1) 本轮**零产品源码改动**，只加证据与日志；`packages/*/dist` 未动，故无重建义务（
+`check-artifacts-at-head` 需在 head 上复核）。(2) 浏览器车道只在**这一台宿主的一个 Chrome profile** 上测量过；
+换机器/profile/扩展版本一律未证；store 扩展一旦升到 0.6.0，钉住的 0.5.0 必须同步升级，否则车道会再次"看起来坏了"。
+(3) 每轮 bash 调用是新 pid namespace，`bsk` daemon 会随之重启、会话丢失——取证必须在**同一个** bash 调用里完成
+open→交互→sync→screenshot；`bsk window resize` 不可用（用 `emulate`），VOM `@view` 可能撒谎（不要拿它 gate 截图）。
+(4) `team_domain.json` 的 boot 行（`team-root`）让"创建应恰好 +1 team"的断言必须比较 pre/post 行数，不能比总数。
+
+**未做 / 未声明**：#832/#833/#834 未修；#829/#830/#831/#756 保持 open；无能力行/grade/`V@B`/matrix 变化；
+无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge；`CORE PATCH BUDGET = 0`；
+`:3080`/`~/.dsh` 零触碰；home 全在工作区内（`tests/homes/browser-r140` 留作检查）；token 已从 `host.log` 与
+`REPORT.md` 脱敏，仓库根 `.env` 未读入 argv/回显。证据根：`dev/agent-workflow/evidence/r140-browser-smoke/`、
+`r140-browser-trial/`、`r140-browser-audit/`。

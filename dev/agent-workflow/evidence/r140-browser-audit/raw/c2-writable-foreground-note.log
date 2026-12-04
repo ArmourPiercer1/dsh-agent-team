@@ -1,0 +1,5 @@
+[2m2026-12-04T16:11:54.897893Z[0m [32m INFO[0m [2mbsk::daemon::start[0m[2m:[0m daemon lock acquired [3mlock[0m[2m=[0mDaemonLock { file: File { fd: 4, path: "/home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c2-writable/home/daemon.lock", read: true, write: true }, path: "/home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c2-writable/home/daemon.lock" }
+[2m2026-12-04T16:11:54.910100Z[0m [32m INFO[0m [2mbsk::daemon::ws[0m[2m:[0m ws server listening [3maddr[0m[2m=[0m127.0.0.1:52812
+[2m2026-12-04T16:11:54.915301Z[0m [32m INFO[0m [2mbsk::daemon::start[0m[2m:[0m daemon ready [3mpid[0m[2m=[0m6 [3mws_port[0m[2m=[0m52812 [3msock[0m[2m=[0m/home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c2-writable/home/run/daemon.sock
+[2m2026-12-04T16:11:54.915574Z[0m [32m INFO[0m [2mbsk::daemon::ipc::unix[0m[2m:[0m ipc server listening
+[2m2026-12-04T16:11:55.063192Z[0m [33m WARN[0m [2mbsk::daemon::start[0m[2m:[0m a new bsk version is available; this daemon belongs to its terminal or supervisor, so run `bsk update` and restart it there [3mlatest[0m[2m=[0m0.6.0

@@ -1,0 +1,20 @@
+# C6 numeric checks on r140-browser-smoke artifacts
+$ file example.png
+dev/agent-workflow/evidence/r140-browser-smoke/example.png: PNG image data, 1176 x 746, 8-bit/color RGB, non-interlaced
+$ stat -c %s example.png
+91988
+$ sha256sum example.png
+f52b43d35be21183c6f4bb07344452973c8c5da855122def38d15ac28f5638fb  dev/agent-workflow/evidence/r140-browser-smoke/example.png
+
+# directory contents
+total 124
+drwxr-xr-x   2 armourpiercer armourpiercer  4096 Dec  5 00:08 .
+drwxr-xr-x 395 armourpiercer armourpiercer 20480 Dec  5 00:11 ..
+-rw-------   1 armourpiercer armourpiercer  4485 Dec  5 00:08 AVAILABILITY.md
+-rw-r--r--   1 armourpiercer armourpiercer 91988 Dec  5 00:06 example.png
+
+# git tracking status
+?? dev/agent-workflow/evidence/r140-browser-smoke/
+
+# PNG IHDR dims
+(1176, 746)
