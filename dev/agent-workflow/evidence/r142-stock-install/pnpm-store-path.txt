@@ -1,0 +1,5 @@
+# pnpm 11.7.0 ignores npm_config_store_dir (round 142 measurement)
+## A: npm_config_store_dir set, XDG_DATA_HOME unset
+/home/armourpiercer/.local/share/pnpm/store/v11
+## B: XDG_DATA_HOME set
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/xdg-data/pnpm/store/v11

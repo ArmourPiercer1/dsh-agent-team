@@ -1,0 +1,6 @@
+# installed-bundle dist checks (fresh home installed from the published tag)
+bundle_version=0.3.0-trial.13
+guard_module=present
+guard_reason_hits=1
+reviewer_activity_module=present
+cold_drain_quiescent_hits=9

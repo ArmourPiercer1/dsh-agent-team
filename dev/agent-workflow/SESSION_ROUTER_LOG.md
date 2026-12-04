@@ -12295,3 +12295,34 @@ PTY/persistent-shell 车道未测；`PRODUCT-PROVEN` 无；`release BLOCKED` 不
 `CORE PATCH BUDGET = 0`；`:3080`/`~/.dsh`/`~/.bsk` 零触碰；API key 只从仓库根 `.env` 读入，未进 argv、未回显、未提交。
 证据根：`dev/agent-workflow/evidence/r141-real-model-trial/`（`REPORT.md` + `d-group.txt`）、
 `dev/agent-workflow/evidence/r141-trial-stdin-default-path/`。**落定（整条 gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 142 — 2026-12-05 — 全新 home 的 stock 安装实测（#831 未复现 / #835 仍成立）+ 修掉一条 pnpm store 文档缺陷
+
+**起因**：round 141 的 trial 虽然跑通，但那个 world 是**先装过、再 rsync 过 dist** 的（该轮已披露），
+因此"第一次来的用户按文档从零装一遍能不能起来"仍是未验证命题，而 issue #831 正是说它不能。
+
+**做了什么（零产品行为改动）**：在**全新** `tests/homes/r142-fresh`（此前不存在）按指南顺序执行
+`pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.13` →
+`install-trial-profile.sh` → `pnpm dsh web --port 3183`，并回读 durable 与**下载 tarball 自己的 dist**。
+
+**实测结果**：(1) 安装 `Done in 28.2s`，lock 解析到 `…/tar.gz/85e8939036c8b9cc284e233c4d3980e5cb985c09`
+= tag peel；(2) installer `TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs)` + `ALPHA6: opted in`；
+(3) boot 成功、`/team-remote` MOUNTED；(4) 安装面 dist 含 `alpha6/officer-admission-guard.js`、
+`alpha6/reviewer-activity.js`，`stop-drain-lane.mjs` 的 `quiescent` 分支在位（9 处命中）；
+(5) **#831 未复现**：`bootPhase: create-or-open` 在空 home 上解析为 `create`，正常写出
+`tables.team_sessions["team-root"]`（`blueprintId: trial-team`、`revision: "2"`），无
+`SessionPersistenceNotFoundError`；(6) **#835 成立**：同一条默认写出 `team-root` 队伍，所以 UI 首开即
+"团队 1 运行中"——stock 默认行为，本轮未测"完全不自动建队"的配置，故不声称有/无此开关。
+
+**修掉的文档缺陷（本轮唯一改动面）**：指南 §3.1 原写 `export pnpm_config_store_dir=…` 让沙箱用户绕开只读
+store；pnpm **11.7.0** 实测**不读**该变量（`pnpm store path` 仍为 `~/.local/share/pnpm/store/v11`），
+只读环境下安装以 `[ERR_SQLITE_ERROR] unable to open database file` 失败。有效写法是 `XDG_DATA_HOME`
+（回显必须为 `$XDG_DATA_HOME/pnpm/store/v11`），已按两臂实测更正；旧写法保留仅作对照，`store-dir` 配置
+写法标为**未实测**。新增 §3.5 记录上述 stock 实测与两个 issue 的现状。
+
+**未做 / 未声明**：UI 体验缺陷 #832/#833/#834/#835 未修；未测"stock 安装完全不自动建队"；无
+`PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`；`:3080`/`~/.dsh` 零触碰；本轮不需要 API key（也未把它放上 argv）。
+证据根：`dev/agent-workflow/evidence/r142-stock-install/`（`REPORT.md`、`boot-3183.log`（token 已删）、
+`durable-team-root.json`、`installed-dist-check.txt`、`pnpm-store-path.txt`、`pnpm-lock-excerpt.txt`）。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**

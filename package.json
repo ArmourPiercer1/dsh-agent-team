@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-team",
-  "version": "0.3.0-trial.13",
+  "version": "0.3.0-trial.14",
   "private": true,
   "description": "DSH Agent Team vNext plugin set \u2014 public-seam only, CORE PATCH BUDGET = 0.",
   "type": "module",

@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.13`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.14`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -28,6 +28,11 @@ shell 调用被**扣住**等 Officer 决议，文件写入不再要审批；同�
 跑了完整 Leader/Worker/Officer 回合，§8 与 §11 的实测清单按本轮 live run 重写）。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
 
+round 142（2026-12-05）另加 `v0.3.0-trial.14`：与 `.13` 相比**只多了本文档的更正、本轮证据和版本号**，
+产品字节未改。它存在的理由是一条文档缺陷——本指南原先给的 pnpm store 变通写法在 pnpm 11.x 上**无效**，
+而这条恰好是沙箱用户装不上的第一道坎；§3.1 已按实测更正，§3.5 记录"全新 home 按文档从零装"的实测结果
+（`issue #831` 未复现、`issue #835` 仍成立且属 stock 默认行为）。
+
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
 > 唯一权威 = [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)（版本表、运行时后果、示例文件）。
 > 本 trial 的受治蓝图因此是 v5，并带**已启用**的 `reviewRouting`（Alpha.6 审批链交给 Officer）。
@@ -45,10 +50,10 @@ shell 调用被**扣住**等 Officer 决议，文件写入不再要审批；同�
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.13`（annotated，round 141） | `git rev-parse v0.3.0-trial.13^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.12`（round 140）、`v0.3.0-trial.11`（round 139）、`v0.3.0-trial.10`（round 138）、`v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.13^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.13^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.13` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.14`（annotated，round 142） | `git rev-parse v0.3.0-trial.14^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.13`（round 141）、`v0.3.0-trial.12`（round 140）、`v0.3.0-trial.11`（round 139）、`v0.3.0-trial.10`（round 138）、`v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.14^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.14^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.14` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -110,17 +115,25 @@ echo "DSH_HOME=$DSH_HOME"                     # 每次开新 shell 都要重新 
 > 你下一条 `dsh plugin add` 就会装进稳定实例的 home。**每次**操作前 `echo "$DSH_HOME"` 自检，
 > 并确认结果不是 `/home/<you>/.dsh`。
 
-如果你的环境把默认 pnpm store 放在只读文件系统上（沙箱里常见），给 pnpm 一个可写 store：
+如果你的环境把默认 pnpm store 放在只读文件系统上（沙箱里常见），把 pnpm 的**默认 store 根**
+挪到可写位置。**round 142 实测更正**：pnpm 11.7.0 不读 `npm_config_store_dir`（设了它也仍然解析到
+`~/.local/share/pnpm/store/v11`），因此下面这条 `pnpm_config_store_dir` 的旧建议在 11.x 上**无效**，
+症状是 `[ERR_SQLITE_ERROR] unable to open database file` 紧跟着 `pnpm: unable to open database file`：
 
 ```bash
-export pnpm_config_store_dir="$PWD/.pnpm-store-trial"
-export pnpm_config_cache_dir="$PWD/.pnpm-cache-trial"
+# 有效的写法：改 XDG_DATA_HOME（pnpm 的默认 store = $XDG_DATA_HOME/pnpm/store）
+export XDG_DATA_HOME="$PWD/.xdg-trial"
+pnpm store path        # 必须回显 $PWD/.xdg-trial/pnpm/store/v11，否则先别装
 ```
+
+（旧写法保留在这里仅作对照，请勿再照抄：`export pnpm_config_store_dir=…` / `pnpm_config_cache_dir=…`。
+若你的 pnpm 版本确实认 `--store-dir`，在 `pnpm dsh plugin add` 之前用 `pnpm config set store-dir <abs>`
+写进 profile 的 `pnpm-workspace.yaml` 同样可行，但本 trial 未实测该写法。）
 
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.13
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.14
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -142,7 +155,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.13"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.14"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -155,11 +168,37 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.13^{commit}
+git rev-parse v0.3.0-trial.14^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
 两者必须是同一个 commit。本轮实测的解析值见 §12 的证据文件。
+
+### 3.5 全新 home 的 stock 路径实测（round 142，2026-12-05）
+
+这一节回答"**按文档从零装一遍，到底能不能起来**"，因为它曾经不能（issue #831）。
+
+在 `v0.3.0-trial.13` 上，用**全新** `DSH_HOME`（`tests/homes/r142-fresh`，此前不存在）按 §3.1→§3.2→§4.1
+的顺序执行，结果是：
+
+- `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.13`
+  → `Done in 28.2s`，`+ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.13`；
+- `pnpm-lock.yaml` 解析到 `…/tar.gz/85e8939036c8b9cc284e233c4d3980e5cb985c09`（= tag peel，与
+  `git rev-parse v0.3.0-trial.13^{commit}` 一致）；
+- `install-trial-profile.sh` → `TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs)` +
+  `ALPHA6: opted in`；
+- `pnpm dsh web --port 3183` → **启动成功**，`/team-remote` MOUNTED，`dsh web: http://127.0.0.1:3183/?token=…`。
+
+**issue #831 未复现**：profile 行是 `bootPhase: create-or-open`，全新 home 上它解析为 `create` 并正常
+写出 `team-root`（`storages/team_domain.json` 的 `tables.team_sessions["team-root"]` 为
+`{"blueprint":{"blueprintId":"trial-team","revision":"2",…},"rootSessionId":"team-root",…}`），
+没有 `SessionPersistenceNotFoundError`。**issue #835 仍然成立且是同一机制**：这行默认会在**用户还没建
+团队之前**就写出一条 `team-root` 队伍，所以 UI 一打开就显示"团队 1 运行中"——这不是损坏，而是 stock
+安装的默认行为。**本轮没有测**"能否让 stock 安装完全不自动建队"（例如改 `bootPhase` 或 profile 组合），
+所以不声称存在或不存这样的开关；该体验缺陷按 #835 单独跟踪，不在本 trial 的修复范围内。
+
+证据 = `dev/agent-workflow/evidence/r142-stock-install/`（install / boot 日志 + durable 摘录 + 安装面
+dist 核对），本轮判定只覆盖"**装得上、起得来、装到的字节就是 tag 的字节**"，不覆盖 UI 体验。`v0.3.0-trial.14` 与 `.13` 只差本文档、本轮证据和版本号，产品字节未改，所以本节的结论对 `.14` 同样成立；`.14` 自己的安装复测记录见 PR #822 的 round-142 注释。
 
 ---
 
@@ -566,7 +605,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.13` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.14` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
   quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
@@ -764,6 +803,6 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
 | `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.13^{commit}` 给出确切
+tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.14^{commit}` 给出确切
 SHA（本文件与 `r136-issue825/` / `r138-issue830/` 都在 tag 提交内，因此不在正文里复写 SHA）；该 tag 之后只允许追加 settlement
 注释与只追加日志，产品树不再变化。
