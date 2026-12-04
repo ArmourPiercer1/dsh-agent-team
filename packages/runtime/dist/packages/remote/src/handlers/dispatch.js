@@ -394,6 +394,14 @@ export const REMOTE_BACKING_ERROR_CODES = [
     // other reachable typed failure of the same port (a root outside the
     // caller's team — assertBoundRoot).
     'TEAM_REMOTE_TEAM_ORDINARY_OPEN_PORT_UNAVAILABLE',
+    // ISSUE #826 (round 137): the same v5 team.prepareOrdinaryOpen port
+    // additionally refuses a durable Team root the boot could NOT revive
+    // (typed COLD — the reviving host wires the process-local cold state).
+    // Arming the ordinary permit would demote the durable Team root to a
+    // plain Session Agent and silently remove the Leader tool surface, so
+    // the wire carries the boot's typed cause instead. Host-side
+    // vocabulary, same lane as the port-unavailable code above.
+    'TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE',
     // team-view-sync-complete (remote contract v6): the v6 surface wire
     // vocabulary. The S6 ports emit TEAM_REMOTE_TEAM_READ_STATE_PORT_
     // UNAVAILABLE (the read-state closure is absent from the host wiring —
