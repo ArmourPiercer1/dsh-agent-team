@@ -7,7 +7,9 @@
 #   bash docs/trial/install-trial-profile.sh
 #
 # Optional:
-#   TRIAL_PROVIDER / TRIAL_MODEL   (default: deepseek-official / deepseek-v4-flash)
+#   TRIAL_PROVIDER / TRIAL_MODEL   (default: deepseek-official / deepseek-flash =
+#                                   the API id of DeepSeek-V4.1-Flash; the UI shows the
+#                                   display name, the wire needs the catalog id)
 #   TRIAL_WORKSPACE                (default: $DSH_HOME/trial-workspace)
 #
 # It refuses to write into the stable instance home, and it never edits the
@@ -35,7 +37,7 @@ BUNDLE="$PROFILE/node_modules/dsh-agent-team"
 
 WORKSPACE="${TRIAL_WORKSPACE:-$DSH_HOME/trial-workspace}"
 PROVIDER="${TRIAL_PROVIDER:-deepseek-official}"
-MODEL="${TRIAL_MODEL:-deepseek-v4-flash}"
+MODEL="${TRIAL_MODEL:-deepseek-flash}"
 
 mkdir -p "$WORKSPACE" "$DSH_HOME/blueprints" "$DSH_HOME/centre" "$DSH_HOME/a5sf-evidence"
 sed "s|@WORKSPACE@|$WORKSPACE|g" "$DOC" > "$DSH_HOME/blueprints/trial-team.yaml"

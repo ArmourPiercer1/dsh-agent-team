@@ -220,7 +220,9 @@ bash docs/trial/install-trial-profile.sh
    `ALPHA6: opted in — wake-intent directory …`，机器行 `DSH-TRIAL-PREFLIGHT {...}` 的
    `alpha6.optedIn` 为 `true`；如果这一行是 `NOT opted in`，说明该层没有 review plane，普通 ask 只会走
    非路由的 `leader-approval`（见 §4.2）。
-   模型默认 `deepseek-official / deepseek-v4-flash`，可用
+   模型默认 `deepseek-official / deepseek-flash`（= **DeepSeek-V4.1-Flash** 在官方 provider
+   里的 API id；UI 显示的是 display name，直接传 `deepseek-v4.1-flash` 会被 API 拒绝为
+   `INVALID_REQUEST: supported API model names are deepseek-flash, deepseek-v4-pro`），可用
    `TRIAL_PROVIDER=... TRIAL_MODEL=... bash docs/trial/install-trial-profile.sh` 覆盖。
 
 ### 4.2 blueprint 的内容与文件路径
