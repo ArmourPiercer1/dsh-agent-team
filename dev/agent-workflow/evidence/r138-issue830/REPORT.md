@@ -183,6 +183,36 @@ is untouched**: upstream DSH is not patched, all fixes are in this repository's 
 | `packages/runtime/test/r138-review-wake-projection.test.ts` | wake facts project as `control`; unknown-fact guard still closed | 4 pass (RED proven first) |
 | `scripts/trial-profile-preflight.test.mjs` | `PASS reports the Alpha.6 opt-in the shipped layer writes (round 138)` | 5/5 |
 
+### 5.1 The full root suite found four more things — two of them product requirements
+
+The `--full` root suite at the round-138 head was not green on the first pass. Every finding was
+real; none was silenced:
+
+1. **`p4t6-session-event-scan`** — the new spec is a scannable path and must be BOOKED. Added lane
+   `ROUND138ISSUE830` (`packages/testkit/test/p4t6-bookings/round138issue830.json`), 1341 → 1342,
+   with the measured arithmetic in the booking's `tieNote`. The ledger's RED-first controls still
+   prove it reddens on any unbooked new file.
+2. **`a4pr0a-fact-type-closed-set` C3 — a real PRODUCT requirement**: the client's ledger summary
+   classifies over its OWN mirror map (`packages/client/src/model/ledger-adapter.ts`), so the two
+   wake fact types had to be mirrored there too. Without it the client summary computes exactly the
+   unknown-category break the host fold had. The **client product bundle**
+   (`packages/client/composition-shim/client-bundle.js`, tracked install surface) is **rebuilt in the
+   same commit** by `scripts/build-client-composition.mjs`; `check-artifacts-committed` reports
+   `verdict=ok … 1959 files` at the final head.
+3. **`a4pr0a` C1b** — the residual (registered-but-not-derived) pin gains the wake pair, with the
+   measured reason recorded in the test: their writer is the `.mjs` half of the runtime, which that
+   `.ts`-only production-writer derivation cannot see — the same blind spot that let the types live
+   unregistered until the live run threw.
+4. **`a6-pr3-lane-hygiene`** — the law is "no production file imports or references the lane", with
+   exemptions BY EXACT PATH. The two projection **categorisers** (host fold + client mirror) and the
+   **generated bundle built from the client mirror** are exempt by name, because they name the fact
+   type strings only: they import nothing, route nothing, deliver nothing. Every hand-written
+   consumer is still a finding.
+
+Result at the final head: **`Test Files 607 passed (607)` / `Tests 7494 passed (7494)`**
+(`gates/09-full-root-suite.log`). The first-pass failures are visible in the git history (the
+`fix(guards)` commits), not hidden.
+
 ## 6. Docs updated
 
 - `docs/TRIAL-GUIDE.md` — "run a real task" instructions rewritten to the measured workflow

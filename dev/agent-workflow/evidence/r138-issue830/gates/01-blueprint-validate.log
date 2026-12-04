@@ -1,5 +1,1 @@
-== shipped file (placeholder form) ==
 BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=5 contentHash=sha256:d8cb5f2fb2bd403c357b9e4cd2f0c47a0df53c1c4dca721216be1fad97183dd7 file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/docs/trial/trial-team.v5.yaml
-
-== installer-substituted form (byte-identical to the saved source of the live run) ==
-BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=5 contentHash=sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/cmp/substituted.yaml

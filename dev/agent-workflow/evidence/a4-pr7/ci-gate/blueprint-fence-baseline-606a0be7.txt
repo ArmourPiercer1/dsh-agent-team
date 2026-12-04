@@ -1,4 +1,13 @@
 # A4-PR7 §7.6 blueprint-fence BASELINE for scripts/ci-pr-gate.mjs
+# RE-RECORDED (open, 2026-12-04, round 138 / issue #830) on vnext/a1-cut: ONE identity
+#   line, a LINE-SHIFT of the SAME two v5 sites in
+#   packages/runtime/test/vnext-admission.test.mjs — L4762=v5 -> L4783=v5 and
+#   L7821=v5 -> L7924=v5. Cause: round 138 added the two ADM-183/ADM-183b arms (a mounted
+#   ToolBinding realm partitions the governed native mount; an over-long refusal reason does not
+#   mask the refusal), so the same two Alpha.6 blueprint documents moved down 21 and 103 lines.
+#   Byte-unchanged documents, unchanged digits, nothing authored and nothing resolved; every other
+#   identity is verbatim-unchanged. Re-recorded from the gate's own report
+#   (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
 # RE-RECORDED (open, 2026-12-04, round 136 / issue #825) on
 #   vnext/a1-cut: ONE new identity,
 #   packages/runtime/test/r136-issue825-officer.test.ts :: L60=v5 — the
@@ -240,4 +249,4 @@ OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: 
 #     both fixtures. No blueprint document was authored, edited or resolved; the two `=v5` fixture
 #     literals are byte-unchanged. Re-recorded from the gate's own report
 #     (`node scripts/verify-blueprint-version-clean.mjs`), not by hand-guessing an offset.
-OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4762=v5, L7821=v5
+OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4783=v5, L7924=v5
