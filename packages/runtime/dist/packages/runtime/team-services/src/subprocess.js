@@ -1217,6 +1217,12 @@ export function createConfinedSubprocessClass(Base, options) {
                     // exactly as before — the face never claims a dimension it did not
                     // probe.
                     ...(networkDenied ? { networkProfile: 'deny' } : {}),
+                    // THE CALLER'S STDIN DISPOSITION, honoured rather than simulated
+                    // (trial R141). `'ignore'` must be `/dev/null`; handing the payload
+                    // the launcher's pipe instead made ripgrep treat an operand-less
+                    // `grep` as a stdin search and report a false "No matches found".
+                    // `'pipe'` and `{ data }` both keep the pipe they always had.
+                    ...(spec.stdio.stdin === 'ignore' ? { stdin: 'ignore' } : {}),
                     // The payload's OWN completion state MUST reach the handle: `grep`
                     // distinguishes exit 0 (matches) from 1 (no matches) and treats 2+
                     // as a search failure. The B2 passthrough is this lane's only user

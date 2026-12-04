@@ -51,6 +51,23 @@ export interface SpawnRequest {
     readonly cwd: string;
     readonly env: readonly (readonly [string, string])[];
     readonly networkProfile?: 'deny' | 'restricted';
+    /**
+     * THE PAYLOAD'S fd 0 (additive, DEFAULT 'pipe' — absence is the historical
+     * behaviour and keeps every existing policy byte-identical).
+     *
+     * `'pipe'` is the streaming face: the caller holds the launcher's write end
+     * and may feed the payload. `'ignore'` is `/dev/null`: the payload's stdin is
+     * a real character device, NOT an ended pipe.
+     *
+     * WHY THE DISTINCTION IS LOAD-BEARING (trial R141, 2026-12-05): the pinned
+     * `grep`/`glob` module declares `stdio.stdin: 'ignore'`, and ripgrep decides
+     * between "search stdin" and "search the workdir" from fd 0 alone — a
+     * readable, non-tty, NON-REGULAR stdin means SEARCH STDIN. Reusing the
+     * launcher's pipe for `'ignore'` therefore made an operand-less `grep`
+     * silently search an empty pipe and report "No matches found" for a workdir
+     * that contains the match. A declared ignore is `/dev/null` or it is a lie.
+     */
+    readonly stdin?: 'ignore' | 'pipe';
     readonly allowPaths?: readonly AllowPathEntry[];
     /** FD inheritance declarations (fd-inheritance.ts is the law). FD CONTRACT:
      *  fd 3 is launcher-owned (handshake / ruleset reservation) — declaring it

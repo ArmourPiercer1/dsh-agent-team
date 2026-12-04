@@ -715,6 +715,46 @@ describe('BL-16 realm wiring — the routed grep/glob resolve the CONFINED subpr
       await w.realm.dispose()
     }
   }, 60_000)
+
+  // R8 — THE LIVE ROW 2 (2026-12-05, trial R141). The `grep` tool omits the
+  // path operand entirely when the model names no path (`buildGrepCommand` has
+  // no trailing `--`), and ripgrep then decides between "search stdin" and
+  // "search the workdir" by looking at fd 0: a readable, non-tty, non-regular
+  // stdin means SEARCH STDIN. The realm used to hand every payload the
+  // launcher's own pipe, so `stdin: 'ignore'` (the pinned tool's declaration,
+  // read back at `assertStdio`) became an EMPTY PIPE instead of `/dev/null`:
+  // the confined `grep` reported "No matches found" for a workdir that does
+  // contain the needle, and named the same path explicitly found it. The
+  // operand-absence is the whole discriminator — this arm asserts the argv
+  // carries no `--` at all, so nothing but the child's fd 0 can explain the
+  // result. MUTATION: with the stdin mapping reverted to `'pipe'` this arm
+  // fails with the exact live text (`No matches found`), which is how the
+  // defect was found.
+  it('R8: DEFAULT-PATH grep — no operand at all, and the confined child must not inherit an empty pipe as stdin', async (ctx) => {
+    if (!await kernelEnforced('r8')) {
+      ctx.skip('Landlock content-read is not enforced on this host')
+      return
+    }
+    const effective = effectiveOf(lane([inside]), lane([inside]), lane([inside]))
+    const w = await worldWith(effective, 'realm-bl16-r8')
+    try {
+      await attach(w)
+      // The pinned tool derives its workdir from the agent session header
+      // (`exec.agent?.session.header.cwd`), and this arm is the one that names
+      // no operand — so the header is the search root, exactly as a Member
+      // session rooted at the workspace has it.
+      ;(w.agentKey as { session: { header: { cwd?: string } } }).session.header.cwd = inside
+      const outcome = await call(w, 'grep', { pattern: 'INSIDE-NEEDLE' })
+      expect(outcome.isError, `the default-path grep must not fail; tool text: ${outcome.text}`).toBe(false)
+      const request = w.requests.at(-1)
+      expect(request?.argv).toBeDefined()
+      expect(request?.argv).not.toContain('--')
+      expect(outcome.text).toContain('needle.txt')
+      expect(outcome.text).toContain('INSIDE-NEEDLE')
+    } finally {
+      await w.realm.dispose()
+    }
+  }, 60_000)
 })
 
 // ---------------------------------------------------------------------------
