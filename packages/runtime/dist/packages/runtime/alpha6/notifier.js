@@ -64,6 +64,33 @@ export function createComposedControlNotifier(ports) {
  * (the service's notification is fire-and-forget/liveness, so throwing cannot
  * change the durable outcome, but it must be visible).
  */
+/**
+ * ISSUE #825 (round 136) — the Leader-visible HOLD notice. A held review is a
+ * NOTICE, never an approval request: the router refused to pick a reviewer, so
+ * nobody may decide it through `team_resolve_control`. The text names the
+ * typed reason, the durable request and the contributed case so an operator can
+ * distinguish "the Team has no Officer" from "the Officer refused".
+ */
+export function renderLeaderReviewHoldNotice(input) {
+    const request = input.request;
+    return [
+        `[team-review-hold requestId=${request.requestId}]`,
+        'A Team review is ON HOLD — this is a NOTICE, not an approval request.',
+        'No reviewer was chosen (no Officer wake, no Leader fallback); nothing may be',
+        'approved or denied from this notice.',
+        '',
+        `requestId: ${request.requestId}`,
+        `hold: ${input.holdReason}`,
+        `reason: ${input.reason}`,
+        ...(input.currentLegId !== undefined ? [`leg: ${input.currentLegId}`] : []),
+        ...(request.approvalCaseId !== undefined ? [`approvalCase: ${request.approvalCaseId}`] : []),
+        ...(request.legOrdinal !== undefined ? [`legOrdinal: ${String(request.legOrdinal)}`] : []),
+        ...(request.toolName !== undefined ? [`tool: ${request.toolName}`] : []),
+        '',
+        'Inspect the durable request with `team_list_pending_control`.',
+        'The hold is durable; it clears only when routing can name a reviewer.',
+    ].join('\n');
+}
 export function createAlpha6RootControlNotifier(ports) {
     const notifier = {
         async notifyLeaderRequest(request) {
@@ -110,7 +137,15 @@ export function createAlpha6RootControlNotifier(ports) {
                         await ports.notifyLeader(request);
                         return;
                     }
-                    throw new Error(`Alpha.6 review wake refused: request '${request.requestId}' is ${route.kind} (${route.reason}); no Officer wake and no Leader fallback`);
+                    if (route.kind === 'hold' && ports.onHold !== undefined) {
+                        await ports.onHold({
+                            request,
+                            holdReason: route.holdReason,
+                            reason: route.reason,
+                            ...(route.currentLegId !== undefined ? { currentLegId: route.currentLegId } : {}),
+                        });
+                    }
+                    throw new Error(`Alpha.6 review wake refused: request '${request.requestId}' is ${route.kind} (${route.kind === 'hold' ? `${route.holdReason}: ${route.reason}` : route.reason}); no Officer wake and no Leader fallback`);
                 }
                 if (route.target.kind === 'native-human')
                     return;

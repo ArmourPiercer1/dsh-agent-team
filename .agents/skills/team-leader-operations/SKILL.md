@@ -133,13 +133,26 @@ process face only.
 1. A member's out-of-lane call hits the centre's pre-execute stage. The lane says `ask`,
    so the centre records a **durable Control request** (`control-request-recorded` in the
    team ledger) and waits for a durable decision.
-2. Routing: with v5 `reviewRouting` enabled, an ordinary tool ask opens an Alpha.6 case
-   whose current leg is assigned to the Officer template; `whenOfficerUnavailable`
-   decides `hold` or `leader`. Leader-approval and envelope-mutation kinds resolve with
-   the Leader or a human; `user-approval` resolves with the human only.
+2. Routing: an ordinary tool ask opens an Alpha.6 case **only when** the Team's v5
+   Blueprint enables `reviewRouting` AND the HOST opted into the review plane
+   (`alpha6ReviewRouting: true`). The case's current leg is assigned to the Officer
+   template. `whenOfficerUnavailable` chooses `hold` or `leader` for an Officer that
+   **exists but is not currently usable** (archived/disposed with admission history).
+   An Officer that was **never admitted** is different: the route is
+   **unconditionally `hold`** (`officer-not-admitted`) and `whenOfficerUnavailable`
+   does not apply — the router never reassigns a declared reviewer's authority to the
+   Leader on its own. A hold is a NOTICE: it writes a durable `review-held` fact, tells
+   the Leader, and grants/denies nothing. Without the host opt-in no Alpha.6 case opens
+   at all (ordinary asks resolve as `leader-approval`), and the boot records the
+   compatibility warning `REVIEW_ROUTING_INACTIVE` so the absence is visible.
+   Leader-approval and envelope-mutation kinds resolve with the Leader or a human;
+   `user-approval` resolves with the human only.
 3. The Leader sees a model-visible notification `[team-control requestId=<id>]` (delivery
    is at-least-once, so a repeated notification is the same request) and/or lists the open
    cases with `team_list_pending_control`. An assigned Officer sees only its own legs.
+   A routed-hold performs no wake and no decision; it emits `[team-review-hold
+   requestId=<id>]` naming the typed hold code and the contributed case/leg, and the
+   durable `review-held` ledger row keeps that after the turn ends.
 4. `team_resolve_control`:
    - `allow` — records `control-decision-recorded` allow; authorizes that EXACT scope
      **exactly once**. The centre mints a one-shot grant that the last-mile guard spends
@@ -203,4 +216,12 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
   settlement. Never report such a member as governed.
 - **Standing approvals** — an allow is one scope, one execution. A repeated operation
   needs a repeated decision.
+- **Officer review on a stock install** — creating a v5 team now provisions the authored
+  Officer instance, but a stock install does NOT enable the host review plane. Do not
+  promise that an ordinary ask will be reviewed by the Officer unless the host was
+  launched with `alpha6ReviewRouting: true` and a wake-intent path; without it, ordinary
+  asks are Leader approvals and the boot warning `REVIEW_ROUTING_INACTIVE` records why.
+- **A hold is not a decision** — never report `officer-not-admitted`, `officer-ambiguous`,
+  `officer-availability-unconfirmed`, `config-invalid` or `leader-unavailable` as an
+  approval, a denial or a grant. The request stays pending until a real decision.
 - **Stop as undo** — a Stop fences future calls; effects already executed stand.

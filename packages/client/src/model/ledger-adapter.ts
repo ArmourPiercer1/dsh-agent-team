@@ -121,6 +121,12 @@ const FACT_TYPE_CATEGORY: Readonly<Record<string, LedgerCategoryValue>> = {
   // is an ordinary request row — so no pending count can double-count a case.
   'control-escalation-recorded': 'control',
   'control-current-leg-transferred': 'control',
+  // ISSUE #825 (round 136): the durable HOLD fact (NOTICE, never a decision).
+  // It classifies exactly as the host's `projection-source.ts` maps it —
+  // `control` — and it never enters the pairing switch below: a hold opens no
+  // decision, increments no pending count, and offers no Allow/Deny. The
+  // surface is the Leader notice / `team_list_pending_control` disclosure.
+  'review-held': 'control',
   // Strict-read durable authorization grant: a control-and-persistence
   // fact, NOT a control request/decision (it never enters the pairing
   // switch below, never increments a pending count, and is hidden from

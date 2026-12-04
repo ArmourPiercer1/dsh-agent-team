@@ -11,7 +11,7 @@
  */
 import type { AssignedOfficerReviewFacts, AssignedOfficerReviewFactsQuery, ControlRequestNotificationPort, ControlRequestRecord } from '../control/types.js';
 import type { Alpha6CompositionDecision } from './composition.js';
-import type { ReviewRoute } from './root-router.js';
+import type { ReviewHoldReason, ReviewRoute } from './root-router.js';
 export interface WakeDeliveryPort {
     (input: {
         readonly targetSessionId: string;
@@ -67,6 +67,19 @@ export interface Alpha6NotifierReviewerPort {
  * (the service's notification is fire-and-forget/liveness, so throwing cannot
  * change the durable outcome, but it must be visible).
  */
+/**
+ * ISSUE #825 (round 136) — the Leader-visible HOLD notice. A held review is a
+ * NOTICE, never an approval request: the router refused to pick a reviewer, so
+ * nobody may decide it through `team_resolve_control`. The text names the
+ * typed reason, the durable request and the contributed case so an operator can
+ * distinguish "the Team has no Officer" from "the Officer refused".
+ */
+export declare function renderLeaderReviewHoldNotice(input: {
+    readonly request: ControlRequestRecord;
+    readonly holdReason: ReviewHoldReason;
+    readonly reason: string;
+    readonly currentLegId?: string;
+}): string;
 export declare function createAlpha6RootControlNotifier(ports: {
     readonly rootSessionId: string;
     readonly resolveCurrentReviewer: Alpha6NotifierReviewerPort;
@@ -91,6 +104,19 @@ export declare function createAlpha6RootControlNotifier(ports: {
     readonly route?: (requestId: string, rootSessionId?: string) => Promise<ReviewRoute | null>;
     /** The legacy Leader liveness notification, used for a LEGAL Leader route. */
     readonly notifyLeader?: (request: ControlRequestRecord) => Promise<void>;
+    /**
+     * ISSUE #825 (round 136) — the durable HOLD fact + Leader-visible notice.
+     * Invoked BEFORE the typed refusal throws, so a held ask is never silent:
+     * the fact lands in the durable ledger (ledger `control` category) and the
+     * Leader receives a NOTICE (never an approval prompt). The port is
+     * deliberately non-authority: it writes no decision and grants nothing.
+     */
+    readonly onHold?: (input: {
+        readonly request: ControlRequestRecord;
+        readonly holdReason: ReviewHoldReason;
+        readonly reason: string;
+        readonly currentLegId?: string;
+    }) => Promise<void>;
     /** Coordinator seam: when present, delivery goes through the latch. */
     readonly dispatchWake?: (input: {
         readonly rootSessionId: string;

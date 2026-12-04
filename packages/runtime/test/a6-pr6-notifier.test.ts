@@ -321,6 +321,41 @@ describe('A6 root notifier — the shared router is the recipient authority', ()
     expect(deliver).not.toHaveBeenCalled()
   })
 
+  it('ISSUE #825: a HOLD invokes the onHold port BEFORE the typed refusal throws (never a decision)', async () => {
+    const deliver = vi.fn(async () => {})
+    const notifyLeader = vi.fn(async () => {})
+    const onHold = vi.fn(async (_input: unknown) => {})
+    const notifier = createAlpha6RootControlNotifier({
+      rootSessionId: 'root-a6-route',
+      resolveCurrentReviewer: async () => ({ instanceId: 'inst-officer' }),
+      memberSession: () => ({ childSessionId: 'session-officer' }),
+      deliver,
+      route: async () => ({ kind: 'hold', holdReason: 'officer-not-admitted', reason: 'no live Officer instance is admitted' }),
+      onHold,
+      notifyLeader,
+    })
+    const held = {
+      ...request,
+      requestId: 'req-route-825-held',
+      approvalCaseId: 'case-route-825-held',
+      legOrdinal: 1,
+      reviewAuthority: 'leader' as const,
+      operationToolOwner: 'dsh-agent-team',
+      operationToolName: 'bash',
+      perEffectRequiredAuthorities: ['leader'],
+    } as ControlRequestRecord
+    await expect(notifier.notifyLeaderRequest(held)).rejects.toThrow(/officer-not-admitted/)
+    expect(onHold).toHaveBeenCalledTimes(1)
+    expect(onHold.mock.calls[0]?.[0]).toMatchObject({
+      holdReason: 'officer-not-admitted',
+      reason: 'no live Officer instance is admitted',
+      request: expect.objectContaining({ requestId: 'req-route-825-held' }),
+    })
+    // A hold is a NOTICE: no Leader decision prompt and no Officer wake.
+    expect(notifyLeader).not.toHaveBeenCalled()
+    expect(deliver).not.toHaveBeenCalled()
+  })
+
   it('never sends an UNROUTABLE A6 ordinary ask to the Leader either', async () => {
     const deliver = vi.fn(async () => {})
     const notifyLeader = vi.fn(async () => {})

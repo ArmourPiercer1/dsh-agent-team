@@ -142,6 +142,7 @@ import type { ControlCorruptLegRecord } from '../../control/types.js'
 // ROUND 74 — the ONE closed S6 command-effect classification (see the module docs). The dispatcher
 // consults it for every endpoint; an unclassified command is NOT control-plane and is refused.
 import { isS6ControlPlaneCommand } from './s6-command-classification.js'
+import { compatibilityNoticesOf } from './vnext/compatibility-notices.js'
 import type { HostSurfaceDenial } from './vnext/host-surface-refusal.mjs'
 import type { RemoteDispatcher } from '../../../remote/src/handlers/dispatch.js'
 import type { RemoteHandlerOutcome } from '../../../remote/src/handlers/ports.js'
@@ -1901,6 +1902,9 @@ function compatibilityCurrentOf(state: Record<string, unknown>): RemoteSafeRecor
       unackedWarning: counts['unackedWarning'],
       staleAcknowledgement: counts['staleAcknowledgement'],
     },
+    // ISSUE #825: the compatibility-visible statement (additive; the verdict's
+    // status/counts are untouched — a notice is never a verdict weakening).
+    notices: compatibilityNoticesOf(outcomes) as unknown as RemoteSafeRecord[],
   }
 }
 

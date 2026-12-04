@@ -207,6 +207,15 @@ const FACT_CONTROL_ESCALATION_RECORDED = 'control-escalation-recorded';
 // takeover) closes the former reviewer's leg; it belongs beside the other
 // control-leg rows in the frozen `control` category.
 const FACT_CONTROL_CURRENT_LEG_TRANSFERRED = 'control-current-leg-transferred';
+// ISSUE #825 (round 136): the durable REVIEW-HOLD row. Routing refused to name
+// a reviewer for an ordinary ask (not-admitted / ambiguous /
+// availability-unconfirmed / invalid config / leader-unavailable) and the ask
+// was HELD. It closes nothing and decides nothing, but it is the durable
+// `control` fact beside the request it explains — the same home as the
+// abandonment mark above. The stock-trial first-ask silence was this row's
+// absence: the request lived in the ledger and the hold existed only in a
+// thrown error the notification seam swallows.
+const FACT_CONTROL_REVIEW_HELD = 'review-held';
 const FACT_ACTIVITY_PROGRESS_RECORDED = 'activity-progress-recorded';
 const FACT_ACTIVITY_INTERVAL_OPENED = 'activity-interval-opened';
 const FACT_ACTIVITY_INTERVAL_CLOSED = 'activity-interval-closed';
@@ -263,6 +272,9 @@ const FACT_TYPE_CATEGORY = new Map([
     // chose for a non-ControlRequest control fact). The eight categories are frozen:
     // no ninth category, and `totalEntries == sum(byCategory)` stays intact.
     [FACT_CONTROL_REQUEST_ABANDONED, 'control'],
+    // ISSUE #825: the hold row is a control-lifecycle fact (it explains why the
+    // request is still pending), never a decision row.
+    [FACT_CONTROL_REVIEW_HELD, 'control'],
     // Durable authorization grant; not a ControlRequest/ControlDecision.
     [ARTIFACT_READ_GRANTED_FACT_TYPE, 'control'],
     [FACT_ACTIVITY_PROGRESS_RECORDED, 'progress'],

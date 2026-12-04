@@ -106,7 +106,7 @@ import { createLifecycleService } from '../../../lifecycle/index.js';
 import { PROBE_TRIGGERS, createCompatibilityAuthority, createCompatibilityProber, isLostStateRace, } from '../../../compatibility/index.js';
 import { createControlService, createLeaderControlNotifier } from '../../../control/index.js';
 import { createAlpha6RootWiring } from '../../../alpha6/root-composition.js';
-import { collectAlpha6DelegableLegs, createAlpha6RootControlNotifier, } from '../../../alpha6/notifier.js';
+import { collectAlpha6DelegableLegs, createAlpha6RootControlNotifier, renderLeaderReviewHoldNotice, } from '../../../alpha6/notifier.js';
 import { createFileWakeIntentDirectory } from '../../../alpha6/wake-intent-directory.js';
 import { pruneAbsentReviewWakeRow } from '../../../alpha6/wake-intent.js';
 import { createAlpha6RootRouter } from '../../../alpha6/root-router.js';
@@ -159,6 +159,7 @@ import { createOperationApprovalFactsReader } from '../../../operation-permissio
 // binding specs pin the closed surface; parent GO: delivery is PUBLIC
 // `Agent.inject` only, never a wake).
 import { createPermissionChangeNotifier, createPermissionDeliveryAdapter, createPermissionDeliveryBinding, createPermissionReadProjection, detachPermissionNotice, } from '../../../permission-notification/index.js';
+import { TEAM_DOMAIN_SCHEMA_VERSION } from '../../../../storage/schema/index.js';
 import { createFailClosedOverlayProxy, createProjectionLiveOverlaySeam, createRemoteHandlerRegistrationSeam, createRemoteQueryCommandCompletionSeam, createServerPrincipalDerivationSeam, } from '../seams.js';
 import { createTeamDomainReadPort } from '../projection-source.js';
 import { createEffectiveConfigView } from '../effective-config-view.js';
@@ -594,6 +595,180 @@ export function createTeamProductionRoot(params) {
         boundBlueprintByRoot.set(key, resolved);
         return resolved;
     };
+    // --- ISSUE #825 (round 136): the authored Officer is provisioned AT CREATE -----------
+    // A v5 Blueprint that opts into review routing (`reviewRouting.enabled: true`)
+    // declares a dedicated Officer, and the durable control plane is only as good as
+    // the reviewer it names. Before this round the Team was created with the Leader
+    // row ONLY; Alpha.6 knew no Officer, the composition facts resolved
+    // `officer-not-admitted`, and the FIRST ordinary ask was routed to a HOLD whose
+    // notification refused to wake anyone and whose failure the control service
+    // swallowed fire-and-forget (issue #825: "the first ordinary ask dies
+    // silently"). The fix is ordering, not authority: the Officer is admitted by
+    // the SAME ActivationProvider every other member creation uses, as part of the
+    // create/start path, and a runtime that cannot admit the declared Officer
+    // refuses the creation LOUDLY instead of creating a Team that can never route.
+    //
+    // The plan/preflight is PURE (no durable write): it is evaluated BEFORE the
+    // fresh bind, so the structural refusals (quota, template identity) leave ZERO
+    // durable effect. The admission itself needs the durable Team row (the
+    // provider's resolveTeamSession) and therefore runs AFTER the bind, through
+    // the TeamRuntime facade — no second creation path is introduced.
+    // Late-bound: `createTeamRuntime` is assembled LATER in this construction (the
+    // control service / notifier closures need the facade), while the fresh-bind
+    // wrapper above is already defined at that point. The ref is filled before the
+    // first request can call it (construction is synchronous).
+    const runtimeRef = {};
+    const reviewOfficerRefusal = (reason, extra) => new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE, `TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE: review routing: Blueprint '${String(extra?.['blueprintId'] ?? blueprint.blueprintId)}'@'${String(extra?.['revision'] ?? blueprint.revision)}' declares a dedicated Officer but this runtime cannot admit one (${reason}) — refusing to create a Team that would silently drop its first ordinary ask`, { reason, ...(extra ?? {}) });
+    /**
+     * Resolve the bound Blueprint of a FRESH bind input from the catalog (the
+     * fresh TeamSession row does not exist yet, so `boundBlueprintFor` cannot be
+     * used). The pinned anchor is the same document for the boot/handoff
+     * entrances; a catalog that cannot resolve the exact snapshot is the
+     * catalogue's own typed failure and is surfaced unchanged.
+     */
+    const resolveFreshBlueprint = (ref) => {
+        const blueprintId = String(ref.blueprintId);
+        const revision = String(ref.revision);
+        const contentHash = String(ref.contentHash);
+        try {
+            const resolved = catalog.resolve(blueprintId, revision);
+            if (String(resolved.contentHash) !== contentHash) {
+                throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_BLUEPRINT_SNAPSHOT_MISMATCH, `the fresh bind names snapshot ${blueprintId}@${revision} (${contentHash}) but the catalog resolves different content (${String(resolved.contentHash)})`, { reason: 'blueprint-snapshot-mismatch' });
+            }
+            return resolved;
+        }
+        catch (error) {
+            if (String(blueprint.blueprintId) === blueprintId &&
+                String(blueprint.revision) === revision &&
+                String(blueprint.contentHash) === contentHash) {
+                return blueprint;
+            }
+            throw error;
+        }
+    };
+    /**
+     * The PURE review-routing preflight. `null` means the Blueprint does not opt
+     * into review routing (Alpha.5 semantics, byte-identical). Every refusal
+     * happens before any durable write.
+     */
+    const reviewOfficerPlanOf = (bound) => {
+        if (bound.schemaVersion !== 5)
+            return null;
+        // `TeamBlueprint` is the normalized cross-version face and does not carry
+        // the v5-only `reviewRouting` family; the v5 document is restamped v4 with
+        // that block stripped, so read it through a structural v5 view.
+        const routing = bound.reviewRouting;
+        if (routing === undefined || routing.enabled !== true)
+            return null;
+        const officerTemplateId = routing.officerTemplateId;
+        if (officerTemplateId.length === 0) {
+            throw reviewOfficerRefusal('officer-template-missing', { blueprintId: bound.blueprintId, revision: bound.revision });
+        }
+        if (officerTemplateId === bound.leader.templateId) {
+            throw reviewOfficerRefusal('officer-template-is-leader', { officerTemplateId });
+        }
+        const template = bound.members.find((member) => member.templateId === officerTemplateId);
+        if (template === undefined) {
+            throw reviewOfficerRefusal('officer-template-unknown', { officerTemplateId });
+        }
+        // Quota preflight: a fresh create mints EXACTLY the Leader row before the
+        // Officer admission, so the Officer needs one free slot on every quota
+        // dimension the provider will charge (see activation/checks.ts checkQuota:
+        // the team quota counts the Leader, the member quota counts each created
+        // member).
+        const teamQuota = bound.quotas?.team;
+        if (teamQuota?.maxInstances !== undefined && teamQuota.maxInstances < 2) {
+            throw reviewOfficerRefusal('officer-quota-team-max-instances', {
+                officerTemplateId, limit: teamQuota.maxInstances, required: 2,
+            });
+        }
+        if (teamQuota?.maxConcurrent !== undefined && teamQuota.maxConcurrent < 2) {
+            throw reviewOfficerRefusal('officer-quota-team-max-concurrent', {
+                officerTemplateId, limit: teamQuota.maxConcurrent, required: 2,
+            });
+        }
+        const memberQuota = bound.quotas?.members;
+        if (memberQuota?.maxInstances !== undefined && memberQuota.maxInstances < 1) {
+            throw reviewOfficerRefusal('officer-quota-member-max-instances', {
+                officerTemplateId, limit: memberQuota.maxInstances, required: 1,
+            });
+        }
+        if (memberQuota?.maxConcurrent !== undefined && memberQuota.maxConcurrent < 1) {
+            throw reviewOfficerRefusal('officer-quota-member-max-concurrent', {
+                officerTemplateId, limit: memberQuota.maxConcurrent, required: 1,
+            });
+        }
+        return {
+            officerTemplateId,
+            label: (template.displayName?.length ?? 0) > 0 ? String(template.displayName) : officerTemplateId,
+            blueprint: bound,
+        };
+    };
+    /**
+     * The provisioning seam: admit the declared Officer through the ONE public
+     * member-creation entrance (TeamRuntime.create-member over the
+     * ActivationProvider). Idempotent — an existing live Officer row is the
+     * answer, and the deterministic requestToken makes a retry converge on the
+     * same activation operation. NEVER decides anything: it creates the reviewer
+     * the Blueprint already declared.
+     */
+    const ensureReviewOfficer = async (rootSessionId, options = { strict: true }) => {
+        let plan = options.plan;
+        if (plan === undefined) {
+            const bound = boundBlueprintFor(rootSessionId);
+            const candidate = reviewOfficerPlanOf(bound);
+            if (candidate === null)
+                return;
+            plan = candidate;
+        }
+        const existing = repos.memberInstances
+            .list(rootSessionId)
+            .find((member) => String(member.templateId) === plan.officerTemplateId &&
+            member.lifecycle !== 'ARCHIVED' &&
+            member.lifecycle !== 'DISPOSED');
+        if (existing !== undefined)
+            return;
+        const runtime = runtimeRef.current;
+        if (runtime === undefined) {
+            const absent = reviewOfficerRefusal('activation-provider-absent', {
+                officerTemplateId: plan.officerTemplateId,
+            });
+            if (options.strict)
+                throw absent;
+            console.error(`[dsh-agent-team] ${absent.code}: ${absent.message}`);
+            return;
+        }
+        try {
+            const outcome = await runtime.performAction({
+                rootSessionId: parseRootSessionId(rootSessionId),
+                action: 'create-member',
+                caller: { kind: 'instance', instanceId: LEADER_INSTANCE_ID },
+                delegationTemplateId: plan.officerTemplateId,
+                requestToken: `issue-825-officer:${rootSessionId}`,
+                payload: { label: plan.label },
+            });
+            if (outcome.status !== 'executed') {
+                throw new Error(`create-member returned '${String(outcome.status)}'`);
+            }
+        }
+        catch (error) {
+            const cause = error;
+            const detail = error instanceof Error ? error.message : String(error);
+            const notAdmitted = new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED, `review routing: the declared Officer '${plan.officerTemplateId}' could not be admitted for root '${rootSessionId}' (${typeof cause?.code === 'string' ? cause.code : 'activation-failed'}): ${detail}`, {
+                reason: typeof cause?.code === 'string' ? cause.code : 'activation-failed',
+                officerTemplateId: plan.officerTemplateId,
+                ...(cause !== null && typeof cause?.message === 'string' ? { detail: cause.message } : {}),
+            });
+            // A create/start path is the LOUD path: a Team that cannot admit its
+            // authored reviewer must not be reported as created. A cold start of an
+            // EXISTING Team is not a creation (the pre-#825 teams stay startable);
+            // there the miss is recorded, never silent, and the hold fact (below)
+            // names the reason if an ask arrives.
+            if (options.strict)
+                throw notAdmitted;
+            console.error(`[dsh-agent-team] ${notAdmitted.code}: ${notAdmitted.message}`);
+        }
+    };
     /**
      * A4-PR7 Task 7.2 (ADR A1-20(c) + A1-21) — the VERSION gate in front of every
      * entrance that can bring a Team's agents to life.
@@ -645,7 +820,12 @@ export function createTeamProductionRoot(params) {
             if (start === undefined) {
                 throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_CREATE_FAILED, `the live glue's createRootAgent disappeared between the gated wrapper and the call for root "${String(rootSessionId)}"`);
             }
-            return start(rootSessionId);
+            // ISSUE #825 (round 136): every wire `team.create` fresh/cold start
+            // reaches THIS port; the authored Officer is admitted here (the
+            // durable bind already landed, so the activation can resolve the
+            // TeamSession row). The preflight in `bindFresh` already refused the
+            // structurally-unadmittable Blueprints with zero durable effect.
+            return start(rootSessionId).then(() => ensureReviewOfficer(rootSessionId, { strict: true }));
         };
     // --- A03b the bound blueprint snapshot ref (T12-B1/B6) --------------------------------
     // Every fresh-root binding of THIS row binds the same immutable identity:
@@ -1000,6 +1180,119 @@ export function createTeamProductionRoot(params) {
                 computedAt: now(),
             };
         });
+    };
+    // --- ISSUE #825 (round 136): the CONFIG fact for an unreachable hold plane -----
+    // Provisioning the Officer is not the same thing as being able to ROUTE to it.
+    // The Alpha.6 review plane only exists when the HOST opts in
+    // (`alpha6ReviewRouting: true`); the stock trial installer deliberately does
+    // not. Without this recorded fact, "the Team has an Officer and the ask was
+    // held" is indistinguishable from "there is no review plane here at all" —
+    // exactly the ambiguity #825 asks us to remove. It is a non-blocking
+    // compatibility WARNING (the Team stays usable; the row must not be flipped
+    // to BLOCKED_WARNING), naming the bound revision it was observed on.
+    const REVIEW_ROUTING_INACTIVE_CODE = 'REVIEW_ROUTING_INACTIVE';
+    const recordReviewRoutingInactive = async () => {
+        // Only a Team whose Blueprint OPTS INTO review routing has anything to
+        // report here. A structural refusal is already loud at creation; this
+        // function reports the CONFIG-only case and therefore swallows a plan
+        // refusal (nothing to say about a team that could never exist).
+        let plan;
+        let boundRevision = '';
+        try {
+            plan = reviewOfficerPlanOf(boundBlueprintFor(rootSid));
+            boundRevision = String(boundSnapshot().revision);
+        }
+        catch {
+            return;
+        }
+        if (plan === null)
+            return;
+        if (alpha6Wiring.mode === 'alpha6')
+            return;
+        const warning = {
+            code: REVIEW_ROUTING_INACTIVE_CODE,
+            name: 'review-routing',
+            reason: 'host-opt-in-absent',
+            templateId: plan.officerTemplateId,
+            sessionId: '',
+            blueprintRevision: boundRevision,
+            detail: `the bound Blueprint routes ordinary asks to Officer template '${plan.officerTemplateId}', but this HOST `
+                + 'did not opt into Alpha.6 review routing, so no Officer wake plane exists. The Officer is provisioned; '
+                + 'an ordinary ask is held and notified to the Leader through the ordinary (non-routed) path.',
+        };
+        await annotateCompatibility((row) => {
+            const outcomes = row.outcomes;
+            const previous = Array.isArray(outcomes['bootWarnings']) ? outcomes['bootWarnings'] : [];
+            const nextWarnings = [...previous];
+            const already = nextWarnings.some((existing) => {
+                const item = existing;
+                return item['code'] === warning.code
+                    && item['reason'] === warning.reason
+                    && item['templateId'] === warning.templateId
+                    && item['blueprintRevision'] === warning.blueprintRevision;
+            });
+            if (already)
+                return undefined;
+            nextWarnings.push(warning);
+            return {
+                ...row,
+                outcomes: { ...outcomes, bootWarnings: nextWarnings },
+                computedAt: now(),
+            };
+        });
+    };
+    // --- ISSUE #825 (round 136): a HELD review is DURABLE and VISIBLE ---------------
+    // The control service's notification call is fire-and-forget/liveness: a
+    // throwing notifier is reported to the diagnostic sink and otherwise
+    // swallowed. That was the silent-death half of #825 — the durable request
+    // existed, routing had refused to name a reviewer, and nobody was told.
+    // `recordReviewHold` writes ONE durable fact (`review-held`, categorized as a
+    // `control` ledger fact) and delivers a Leader NOTICE through the SAME
+    // root-input seam the leader-approval liveness hint uses. It writes NO
+    // decision, consumes nothing and grants nothing: a hold stays a hold.
+    const recordReviewHold = async (input) => {
+        const request = input.request;
+        const createdAt = now();
+        const sequence = await repos.ledger.allocateSequence();
+        await repos.ledger.put({
+            schemaVersion: TEAM_DOMAIN_SCHEMA_VERSION,
+            sequence,
+            rootSessionId: request.rootSessionId,
+            factType: 'review-held',
+            payload: {
+                holdCode: input.holdReason,
+                reason: input.reason,
+                requestId: request.requestId,
+                kind: request.kind,
+                ...(request.approvalCaseId !== undefined ? { approvalCaseId: request.approvalCaseId } : {}),
+                ...(request.legOrdinal !== undefined ? { legOrdinal: request.legOrdinal } : {}),
+                ...(input.currentLegId !== undefined ? { currentLegId: input.currentLegId } : {}),
+                ...(request.toolName !== undefined ? { toolName: request.toolName } : {}),
+                ...(request.targetInstanceId !== undefined ? { targetInstanceId: request.targetInstanceId } : {}),
+                createdAt,
+            },
+            createdAt,
+        });
+        if (live.deliverRootControlNotification === undefined)
+            return;
+        try {
+            await live.deliverRootControlNotification({
+                rootSessionId: request.rootSessionId,
+                requestId: request.requestId,
+                text: renderLeaderReviewHoldNotice({
+                    request,
+                    holdReason: input.holdReason,
+                    reason: input.reason,
+                    ...(input.currentLegId !== undefined ? { currentLegId: input.currentLegId } : {}),
+                }),
+            });
+        }
+        catch (error) {
+            // The durable fact above is the record; a liveness miss must not rewrite
+            // it. The notifier still throws its typed hold refusal (the control
+            // service's sink sees both).
+            console.error(`[dsh-agent-team] review hold notice delivery failed for request '${request.requestId}': ${error instanceof Error ? error.message : String(error)}`);
+        }
     };
     const bootFailureOf = (error) => {
         const raw = error;
@@ -1407,6 +1700,16 @@ export function createTeamProductionRoot(params) {
             // runs AFTER the plan settle and BEFORE the freeze — a non-proceed
             // outcome refuses the bind with ZERO durable effect (the freeze and
             // the bind writes never run); the factory branch has no preflight.
+            // ISSUE #825 (round 136): the authored Officer PREFLIGHT. A FRESH mint
+            // evaluates the pure plan BEFORE any durable write: a Blueprint that
+            // declares an Officer this runtime cannot admit (quota) refuses HERE,
+            // with zero durable effect. The ADMISSION itself needs the durable
+            // TeamSession row, so it runs in the create/start path AFTER the bind
+            // (`ensureReviewOfficer`), where a failure is loud and either rolled back
+            // (fresh first boot) or the documented refused-create residue.
+            if (repos.teamSessions.get(String(input.rootSessionId)) === undefined) {
+                reviewOfficerPlanOf(resolveFreshBlueprint(input.blueprint));
+            }
             if (blueprintAuthority === undefined) {
                 return settleSubstratePlan.then(() => bindFreshTeamRoot(rootBindingPorts, input));
             }
@@ -1818,6 +2121,10 @@ export function createTeamProductionRoot(params) {
         // coupling, the typed block stands).
         controlServiceRef,
     });
+    // ISSUE #825 (round 136): bind the late-bound facade the Officer
+    // provisioning seam calls. The ref is declared before the fresh-bind
+    // wrapper; construction is synchronous, so no request can observe it empty.
+    runtimeRef.current = runtime;
     // --- A25 the control service --------------------------------------------------------------
     // C1 (leader-approval reachability): the optional Leader liveness
     // notification port — a newly-created durable `leader-approval` request
@@ -2580,6 +2887,9 @@ export function createTeamProductionRoot(params) {
             },
             reviewFacts: alpha6Wiring.ports.reviewCallFactsForAssignedOfficer,
             ...(alpha6Router === undefined ? {} : { route: alpha6Router.route }),
+            // ISSUE #825 (round 136): a hold is never silent — durable fact +
+            // Leader NOTICE before the notifier's typed refusal throws.
+            onHold: (input) => recordReviewHold(input),
             ...(alpha6LeaderNotify === undefined
                 ? {}
                 : { notifyLeader: (request) => alpha6LeaderNotify.notifyLeaderRequest(request) }),
@@ -2937,6 +3247,13 @@ export function createTeamProductionRoot(params) {
                 contextToken: context.contextToken,
                 text: handoffContextText(context),
             });
+        }
+        // ISSUE #825 (round 136): a handoff-created Team is a CREATION — the
+        // authored Officer is admitted here (strict: a Team whose declared
+        // reviewer cannot be admitted must not be reported as created). The boot
+        // entrance defers to its post-`live.boot()` admission (rollback boundary).
+        if (input.provisionOfficer !== false) {
+            await ensureReviewOfficer(rootSessionId, { strict: true });
         }
         return { teamSessionId: rootSessionId, rootSessionId };
     };
@@ -4239,6 +4556,9 @@ export function createTeamProductionRoot(params) {
                         rootSessionId: parseRootSessionId(rootSid),
                         blueprint: boundSnapshot(),
                         generation: config.generation,
+                        // ISSUE #825 (round 136): the boot create admits the Officer AFTER
+                        // `live.boot()`, inside the fresh-first-boot rollback boundary.
+                        provisionOfficer: false,
                         // A4-PR6 review round 1 (BLOCKER 1): the production boot
                         // create is a real start entrance too — the gate runs before
                         // the durable mint (disclosed in the PR body: a
@@ -4350,6 +4670,21 @@ export function createTeamProductionRoot(params) {
             // assert, so the rollback/marker boundary is this flag.
             liveBootStarted = true;
             await live.boot();
+            // ISSUE #825 (round 136): the CREATE boot admits the Blueprint's authored
+            // Officer as part of creation (not lazily on the first ask). A failure
+            // here is INSIDE the `liveBootStarted` boundary, so a first-boot failure
+            // rolls back the rows this attempt minted — never an Officer-less Team.
+            // A resume writes nothing new: the durable identity (including the
+            // Officer row minted at create) is loaded, not re-minted.
+            if (config.bootPhase === 'create') {
+                await ensureReviewOfficer(rootSid, { strict: true });
+            }
+            // ISSUE #825: record WHY a hold could not be routed even though the
+            // Officer exists (the host opt-in is absent) — the durable config fact
+            // that makes "no review plane" distinguishable from "Officer refused".
+            if (config.bootPhase === 'create') {
+                await recordReviewRoutingInactive();
+            }
             // ISSUE #823 (round 132): the degrade-first deny application records its
             // dropped names on the durable compatibility state (non-silent, and it
             // does NOT flip the row to BLOCKED_WARNING — the row must stay usable).

@@ -64,6 +64,7 @@ import { corruptControlLegsValue } from '../../../remote/src/handlers/team.js';
 // ROUND 74 — the ONE closed S6 command-effect classification (see the module docs). The dispatcher
 // consults it for every endpoint; an unclassified command is NOT control-plane and is refused.
 import { isS6ControlPlaneCommand } from './s6-command-classification.js';
+import { compatibilityNoticesOf } from './vnext/compatibility-notices.js';
 import { REMOTE_RPC_CHANNEL } from '../../../remote/src/handlers/register.js';
 import { LEADER_INSTANCE_ID } from '../../../contracts/src/index.js';
 import { createLedgerPageTracker } from '../../../remote/src/push/ledger-page.js';
@@ -524,6 +525,9 @@ function compatibilityCurrentOf(state) {
             unackedWarning: counts['unackedWarning'],
             staleAcknowledgement: counts['staleAcknowledgement'],
         },
+        // ISSUE #825: the compatibility-visible statement (additive; the verdict's
+        // status/counts are untouched — a notice is never a verdict weakening).
+        notices: compatibilityNoticesOf(outcomes),
     };
 }
 // --- T1.4-B the strict probe/gate fact merge (U5 / T1-B, CF2 entry 2) -----------------------

@@ -769,6 +769,29 @@ export const TEAM_PLUGIN_ERROR_CODES = {
    * passed.
    */
   TEAM_PLUGIN_TOOL_DENY_SURFACE_UNAVAILABLE: 'TOOL_DENY_SURFACE_UNAVAILABLE',
+  /**
+   * ISSUE #825 (round 136) — a v5 Blueprint with `reviewRouting.enabled:
+   * true` declares a dedicated Officer, but the RUNTIME cannot admit that
+   * Officer for this Team. Creation fails LOUDLY BEFORE any durable write
+   * (the fresh-mint preflight): a Team whose authored review routing can
+   * never have a reviewer must not be silently created and then drop its
+   * first ordinary ask. `details.reason` is the typed refusal
+   * (`officer-quota-team-max-instances`, `officer-quota-team-max-concurrent`,
+   * `officer-quota-member-max-instances`, `officer-quota-member-max-concurrent`,
+   * `officer-template-missing`, `officer-template-unknown`,
+   * `officer-template-is-leader`, `activation-provider-absent`).
+   */
+  TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE: 'TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE',
+  /**
+   * ISSUE #825 (round 136) — the Officer admission itself failed after the
+   * durable Team bind (activation/compatibility/quota/provider fault). The
+   * Team is NOT left silently Officer-less: the error is typed, boot's
+   * fresh-first-boot rollback removes the rows it minted, and a wire
+   * create keeps the documented refused-create residue (the same contract
+   * as a refused `team.create` start). `details.reason` carries the
+   * activation/domain code.
+   */
+  TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED: 'TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED',
 } as const
 
 export type TeamPluginErrorCode = (typeof TEAM_PLUGIN_ERROR_CODES)[keyof typeof TEAM_PLUGIN_ERROR_CODES]
