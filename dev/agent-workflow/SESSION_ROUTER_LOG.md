@@ -11975,3 +11975,57 @@ G1 回到 89/89——是探测范围 bug，不是产品回归。(2) `docs/TRIAL-
 `PRODUCT-PROVEN`；无 release；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；未动 upstream；未 push
 master/stable；未移动任何既有 tag。证据根：`dev/agent-workflow/evidence/r133-presets/`（`REPORT.md` 含门表与
 探测范围勘误披露）。
+
+## Round 135 — 2026-12-04 — 受治 Member 的相对 fs 定位符不再一律 `LANE_DENY`（#828），与 `v0.3.0-trial.7`
+
+**issue #828（已修）**：受治 Member 上**每一个相对 fs 定位符**都被 `LANE_DENY`——`grep {"pattern":"X","path":"."}`
+报 `LANE_DENY: fs.read "." is outside the binding's fs.read lane (policy generation a5sf1:…)`，而同一调用写成
+绝对路径被允许、`glob` 不带 `path` 也正常。**根因是两个坐标空间一个判决**：admission 拿**相对字符串**去比
+**绝对** lane 规则（`member-io-policy` 的 `keyCovers` 按构造拒绝绝对/相对配对），而工具本体是按 agent cwd
+（对 Member = 其 workspace 根）做 `path.resolve(cwd, arg)` 的。`glob` 不带 path 之所以没事，是因为
+`DEFAULTED_LOCATORS` 把它替换成 `binding.workspaceRoot`（绝对）——这个不对称就是线索。
+
+**修法（owner 裁决逐条执行，`CORE PATCH BUDGET = 0`）**：`admission.ts` 新增 `resolveLocatorCoordinate()`：
+绝对定位符原样返回；`workspaceRoot` 存在且为绝对 → `path.resolve(workspaceRoot, locator)`；否则原样（维持
+今天的拒绝，**没有** `process.cwd()` 回退）。只作用于 `fs.read` / `fs.write` 两个轴；判决与 `invocationFactsOf`
+共用这一个函数，所以判定值与记录值**按构造一致**。`member-io-policy/src/provider-capabilities.ts` 新增可选
+`base`：`evaluateLocatorAccess` / `resolveTargetIdentity` 在**判定与 provider 解析之前**解析一次，供 base 时
+不再依赖宿主 cwd。`..` 逃逸仍落在 lane 外、仍 `LANE_DENY`；绝对路径行为逐字节不变；没有放宽任何 deny。
+
+**测试（collected，追加进已收集的 `packages/runtime/test/vnext-admission.test.mjs`）**：`ADM-180` 跑真实
+`admit()`，覆盖 **binding 上限** 与 **perTool 限制** 两条守卫分支 × `fs.read`（read/read_image/grep/glob）
+与 `fs.write`（write/edit）的 allow 臂（`docs/x.md`、`.`、`./x`、`sub/../x`）、逃逸臂（`../outside`、
+`sub/../../outside`，与绝对越界同 code 同措辞族）、绝对内/外臂，并断言记录值 `=== path.resolve(workspaceRoot, arg)`；
+`ADM-181` 钉住「无 `workspaceRoot` 的相对定位符维持拒绝（无 cwd 回退）」；`ADM-182` 在 `process.chdir()` 到别处
+之后证明 provider 守卫用同一 base 解析、`resolved === inside`。**红→绿实测**：修前 3 个里 2 红（ADM-180/182，
+`'deny' !== 'allow'`），修后 3/3 绿；admission 全 suite **170/170**；a5sf vitest **47/47**。
+
+**live E2E（真宿主、隔离 home、round-134 trial 安装、3185 端口、mock 模型）**：普通会话 → `handoff.create`
+（v5 trial 蓝图）→ Leader `team_create_member`（worker）→ 四次 sync `team_delegate`，Member 依次执行
+① `grep {"pattern":"…","path":"."}` → **真实匹配**（`Found 1 match … ./probe/r135-needle-*.txt`）、
+② 相对 `read` → 返回文件内容、③ `../../` 相对逃逸 → 仍 `LANE_DENY`（解析后路径在 lane 外）、
+④ lane 外**绝对**路径 → 同样 `LANE_DENY`（不变的控制）。**30/30 检查**，transcript / mock wire / 宿主日志在
+`dev/agent-workflow/evidence/r135-issue828/`。监听器纪律：跑完只有 `:3080` 在听，`318x`/`319x`/`1300x` 全空，
+`:3080` 与 `~/.dsh` 零触碰。
+
+**门（at `d5d020af0`，证据日志在随后那个只加日志的提交里）**：`dispatch-tests --run --leg ute-vnext-a1`
+**292 tests / 291 pass / 0 fail / 1 skipped**（round 134 为 289/288/0/1，差值是新增的 3 条）；`test-catalog
+--max-uncollected 41 --max-excluded 7` tests=796 UNCOLLECTED 38 EXCLUDED 14 refused=0 findings=0；`ute-cut-closure
+--check` pass cut(0/148)；`ute-p0-assets --check` pass cut(148/148)；`docs-sync --check` docs=196 findings=0
+blocking=0；`ci-pr-gate --full --census-captures 2` **PASS 10/10**（323.7 s，`pass=10 fail=0 refused=0 legs=10`，
+census 2 captures 604f/7468l、identity set 与发布 baseline 完全相同，`artifacts-at-head` = HEAD 自带构建 1955 文件
+drift 0，typecheck 含 tests 干净）。
+
+**如实披露的两处偏差**：(1) live home 的 profile 层把 `bootPhase: create-or-open` 改成了 `create`——**随包
+installer 的 create-or-open 在全新 home 首次启动失败**是**先于本轮**就存在的缺陷
+（`bootstrap FAILED: SessionPersistenceNotFoundError: session "team-root" not found`），本轮**没有修**它，
+应当单独开 issue；其余 storefront 字节与 round-134 安装相同。(2) 本轮的**修前 live 复现没有做**：症状由红单元
+臂（跑真实 `admit()`）与 issue 报告承载，live 只有修后绿；REPORT 里标成 UNVERIFIED，不假装有 live before/after。
+
+**未做 / 未声明**：符号链接形式的 workspace 根未在 live 宿主上测（本修复是词法解析，provider 的 symlink 拒绝
+仍在解析之后运行）；真实模型回合仍 ENV-LIMITED（无 key）；Alpha.6 审批链未动、仍不可达（#825/#826/#829/#830/#824
+均**保持 open**，本轮不宣称修好任何一条）；无能力行/grade/`V@B`/matrix 变化；无 `PRODUCT-PROVEN`；无 release；
+PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`；未动 upstream；未 push master/stable；未移动 `v0.3.0-trial.1`–`.6`
+任何既有 tag；`v0.3.0-trial.7` 是打在上述最终证据 head 上的新 annotated tag，object+peel 与 verdict 记在 PR #822
+的 dated settlement 注释里。证据根：`dev/agent-workflow/evidence/r135-issue828/`（`REPORT.md` 逐条标注
+observed/inferred，含门表、监听器证明与复现步骤）。

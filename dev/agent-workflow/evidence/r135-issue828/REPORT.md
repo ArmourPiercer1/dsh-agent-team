@@ -1,9 +1,13 @@
 # Round 135 — issue #828: every RELATIVE fs locator is `LANE_DENY` on a governed Member
 
-fix head: `c1d6e46585627fd2ba872db0830b66e102eefe10` (`fix(vnext): judge a relative fs locator in the
-body's coordinate space (#828)`), pushed to `vnext/a1-cut`
-evidence head (this commit set): the docs/evidence commit on top of it
-tag (if cut): `v0.3.0-trial.7` → annotated tag on the final evidence head (see §12)
+fix commit: `c1d6e46585627fd2ba872db0830b66e102eefe10` (`fix(vnext): judge a relative fs locator in the
+body's coordinate space (#828)`)
+evidence head (gates were run here): `d5d020af0e37983c1469c35b0f82cac7160e4e08` (`docs(evidence): record the
+round 135 #828 relative-locator fix and probe it live`)
+final head: the gate-log/append commit on top of it (this file's gate numbers and the `gates/*.log` outputs
+are committed there; that commit changes no product, test, dist or doc **statement**, only this table,
+the gate logs and the append-only router log)
+tag: `v0.3.0-trial.7` → annotated tag on the final head (see §12)
 
 All claims below are labelled **observed** (measured this round, with the artefact named) or
 **inferred** (reasoned from code/other evidence, not measured).
@@ -204,18 +208,18 @@ home change; `~/.dsh` untouched). Nothing is listening in `318x`/`319x`/`1300x`.
 
 ## 8. Gates
 
-All gates were run **at the code head `c1d6e4658`** (this evidence commit adds only evidence/logs and
-the trial-identity docs; it changes no product, test, or dist byte). Full outputs:
-`gates/01…06-*.log`.
+All gates were run **at the evidence head `d5d020af0`** (which carries the fix commit `c1d6e4658` and the
+trial-identity docs; the commit that adds these logs changes no product, test, dist or doc statement).
+Full outputs: `gates/01…06-*.log`.
 
 | gate | command | result |
 | --- | --- | --- |
-| dispatch (ute-vnext-a1) | `node scripts/dispatch-tests.mjs --run --leg ute-vnext-a1` | **pass** `291 pass / 0 fail / 1 source-declared skip`, suites=10 files=10, exit 0 |
+| dispatch (ute-vnext-a1) | `node scripts/dispatch-tests.mjs --run --leg ute-vnext-a1` | **pass** `292 tests / 291 pass / 0 fail / 1 source-declared skip`, suites=10 files=10, exit 0 (round 134: 289/288/0/1 — the three new collected tests are the delta) |
 | test catalog | `node scripts/test-catalog.mjs --max-uncollected 41 --max-excluded 7` | **pass** `tests=796 refused=0 findings=0`; discovered 744 / excluded 14 / uncollected 38 (same universe as round 134 — the 3 new tests live in an already-collected file) |
 | cut closure | `node scripts/ute-cut-closure.mjs --check` | **pass** `deleted=148 references=3 prodRefs=0 distResiduals=0 cut=cut(0/148) dupNames=0 retiredSurfaces=12 placements=self findings=0` |
 | P0 assets | `node scripts/ute-p0-assets.mjs --check` | **pass** `modules=37 files=180 lines=69512 cut=cut(148/148) findings=0` |
 | docs sync | `node scripts/docs-sync.mjs --check` | **pass** `docs=196 notes=4 plans=152 findings=0 blocking=0 contracts=20` |
-| ci-pr-gate (full) | `PATH=<pinned-pnpm shim> node scripts/ci-pr-gate.mjs --full --census-captures 2` | see `gates/06-ci-pr-gate-full.log` (numbers pasted in the settlement comment on PR #822) |
+| ci-pr-gate (full) | `PATH=<pinned-pnpm shim> node scripts/ci-pr-gate.mjs --full --census-captures 2` | **pass** `pass=10 fail=0 refused=0 skip=0 legs=10 seconds=323.7`, exit 0. Notable legs: `typecheck` clean (tests included), `artifacts-at-head` **HEAD carries its own build** (1955 files, drift 0), `blueprint-fence` no new offending path (dirty 20/55 sites vs baseline 20 identities), `census` 2 captures **604f/7468l, identity set IDENTICAL to the published baseline** (counts moved, set did not — 626/7936 baseline is context, the set is the verdict), `install` frozen-lockfile ok. Full log: `gates/06-ci-pr-gate-full.log`. |
 
 `pnpm typecheck` equivalent was run directly (`./node_modules/.bin/tsc -p packages/<pkg>/tsconfig.json`
 for every package with a tsconfig) — all clean; see §8.1 for why the pinned pnpm was needed.

@@ -584,6 +584,6 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
 | `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档改动的提交上：`git rev-parse v0.3.0-trial.7^{commit}` 给出确切
-SHA（本文件在 tag 提交内，因此不在正文里复写它）；`r135-issue828/` 在 tag 之后补入，因为 live 记录需要
-远端 tag 先存在。除该证据目录、本段、日志追加与 settlement 注释外，tag 与分支 HEAD 的产品树相同。
+tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.7^{commit}` 给出确切
+SHA（本文件与 `r135-issue828/` 都在 tag 提交内，因此不在正文里复写 SHA）；该 tag 之后只允许追加 settlement
+注释与只追加日志，产品树不再变化。

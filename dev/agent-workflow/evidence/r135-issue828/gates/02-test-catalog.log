@@ -1,4 +1,4 @@
-## test catalog @ c1d6e46585627fd2ba872db0830b66e102eefe10 2026-12-04T10:36:37Z
+## test catalog @ d5d020af0e37983c1469c35b0f82cac7160e4e08 2026-12-04T10:41:39Z
 test-catalog (test-catalog/1) — discovery + the node:test predicate the dispatcher resolves legs against
   tests=796 instruments=3 digest=sha256:f32ea3f108d0611332b8b4efe7f0849207f64c7c0347ba12ffb431089f598d62
   DISCOVERED_AND_COLLECTED 744
