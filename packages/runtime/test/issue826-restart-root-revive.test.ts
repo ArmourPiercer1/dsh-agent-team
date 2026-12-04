@@ -29,8 +29,11 @@
  *       only: the boot still resolves, the other roots still revive, and
  *       the cold root's `team.prepareOrdinaryOpen` is refused typed
  *       WITHOUT arming the ordinary permit (never a silent demotion);
- *   C2  a generation mismatch is COLD without ever calling the glue (the
- *       stale-generation write hazard is refused);
+ *   C2  a durable generation BELOW the row's generation floor is COLD
+ *       without ever calling the glue (the stale-line write hazard is
+ *       refused), while a generation ABOVE the floor is the normal ADVANCED
+ *       line (the resumed anchor's own shape) and revives;
+ *
  *   C3  past the documented revive cap the remainder is a deterministic
  *       typed COLD outcome (`revive-cap-exceeded`), never a silent skip;
  *   E1  a failed durable enumeration makes EVERY non-live durable Team
@@ -121,7 +124,11 @@ interface WorldResult {
 async function world(
   scratch: string,
   roots: readonly SeededRoot[],
-  options: { failures?: ReadonlyMap<string, { code: string, message: string }> } = {},
+  options: {
+    failures?: ReadonlyMap<string, { code: string, message: string }>
+    /** The row's generation FLOOR (`config.generation`); default 1. */
+    generation?: number
+  } = {},
 ): Promise<WorldResult> {
   const seam = new FileStorageSeam(scratch)
   const domain = await createTeamDomain(seam)
@@ -129,7 +136,7 @@ async function world(
     bootPhase: 'create',
     rootSessionId: ANCHOR,
     blueprintSource: DOC,
-    generation: 1,
+    generation: options.generation ?? 1,
     defaultWorkspace: 'C:/agent-team/work/issue826',
     seedMembers: [],
     staticModel: { provider: 'issue826-static', model: 'issue826-model' },
@@ -305,9 +312,19 @@ const C1 = await (async () => {
 
 const C2 = await (async () => {
   const scratch = scratchDir('issue826-c2')
-  const result = await world(scratch, [
-    { sessionId: 'session-r137-c2-stale', createdAt: '2026-11-01T00:00:00.000Z', generation: 2 },
-  ])
+  // The row's generation FLOOR is 2; the durable root is still on the older
+  // generation 1 line (a root minted before this row's line moved on).
+  const result = await world(
+    scratch,
+    [
+      { sessionId: 'session-r137-c2-stale', createdAt: '2026-11-01T00:00:00.000Z', generation: 1 },
+      // ... and a root ABOVE the floor: the ADVANCED generation line the
+      // anchor itself lives on (round-137 live leg, stock trial install:
+      // anchor + handoff root both at generation 3 under a generation-1 row).
+      { sessionId: 'session-r137-c2-advanced', createdAt: '2026-11-02T00:00:00.000Z', generation: 3 },
+    ],
+    { generation: 2 },
+  )
   await result.root.boot()
   const roots = await rootsOf(result)
   const calls = [...result.reviveCalls]
@@ -418,11 +435,20 @@ describe('issue #826 — the boot revives durable non-anchor Team roots', () => 
     expect(C1.armedAfterLiveOpen).toEqual(['session-r137-c1-ok'])
   })
 
-  it('C2: a generation mismatch is COLD without ever calling the glue (no stale-generation revive)', () => {
-    expect(C2.calls).toEqual([])
+  it('C2: a durable generation BELOW the row floor is COLD — and the glue is never called for it', () => {
+    expect(C2.calls).toEqual(['session-r137-c2-advanced'])
     const cold = C2.roots['session-r137-c2-stale']?.['cold'] as Record<string, unknown> | undefined
-    expect(cold?.['cause']).toBe('generation-mismatch')
+    expect(cold?.['cause']).toBe('stale-generation')
     expect(C2.roots['session-r137-c2-stale']?.['live']).toBe(false)
+  })
+
+  it('C2b: a durable generation ABOVE the row floor is an ADVANCED line, not a mismatch — it revives', () => {
+    // `config.generation` is a FLOOR, never an equality pin: the durable
+    // generation advances with every fact append (the resumed anchor itself
+    // lives this way). An equality check here demoted the stock trial
+    // install's healthy handoff root — measured on the round-137 live leg.
+    expect(C2.roots['session-r137-c2-advanced']?.['live']).toBe(true)
+    expect(C2.roots['session-r137-c2-advanced']?.['cold']).toBeUndefined()
   })
 
   it('C3: past the documented cap the remainder is a deterministic typed COLD outcome, never a silent skip', () => {

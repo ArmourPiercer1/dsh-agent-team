@@ -1,0 +1,526 @@
+{
+  "checks": [
+    {
+      "name": "stock trial profile layer present (round-134 installer output)",
+      "ok": true,
+      "detail": "cordis.patch.yml bytes=7730"
+    },
+    {
+      "name": "port :3189 is free before boot 1",
+      "ok": true,
+      "detail": "no listener"
+    },
+    {
+      "name": "boot 1: the anchor Team root (team-root) is live in team.listRoots",
+      "ok": true,
+      "detail": "{\"rootSessionId\":\"team-root\",\"blueprintId\":\"trial-team\",\"revision\":\"1\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/trial-workspace\",\"createdAt\":\"2026-12-04T13:05:07.303Z\",\"generation\":3,\"memberCount\":1,\"live\":true}"
+    },
+    {
+      "name": "ordinary source session created",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "ordinary source session accepted its first turn",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "handoff.create materialized a durable Team root",
+      "ok": true,
+      "detail": "status=200 {\"kind\":\"completed\",\"replayed\":false,\"context\":{\"contextToken\":\"handoff-ctx-99a493236bc89299f64138618ad616bb480cad96\",\"sourceSessionId\":\"session-r137-src-mx8zxho5ac5d02\",\"capturedAt\":\"2026-12-04T13:05:08.812Z\",\"surface\":{\"createdAt\":\"2026-12-04T13:05:07.779Z\",\"messages\":[{\"role\":\"user\",\"text\":\"R137 source turn R137-SRC-mx8zxho5ac5d02: note the workspace briefly.\"},{\"role\":\"user\",\"text\":\"<system-reminder>\\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override sys"
+    },
+    {
+      "name": "the handoff root is a NON-ANCHOR root (its session id is not the row config.rootSessionId)",
+      "ok": true,
+      "detail": "rootSessionId=session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf anchor=team-root"
+    },
+    {
+      "name": "a durable TeamSession row exists for the handoff root (the restart subject)",
+      "ok": true,
+      "detail": "teamSession rows=[\"team-root\",\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\"]"
+    },
+    {
+      "name": "a durable team-root binding exists for the handoff root",
+      "ok": true,
+      "detail": "{\"kind\":\"team-root\",\"schemaVersion\":1,\"sessionId\":\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\"}"
+    },
+    {
+      "name": "boot 1: the Leader prompt on the handoff root is accepted",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "boot 1: a REAL team_list_members call executed on the handoff root",
+      "ok": true,
+      "detail": "{\"turn\":2,\"step\":1,\"message\":{\"role\":\"tool\",\"source\":{\"kind\":\"tool\",\"callId\":\"r137-lm1-mx8zxho5ac5d02\"},\"toolCallId\":\"r137-lm1-mx8zxho5ac5d02\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"executed\\\",\\\"action\\\":\\\"list-members\\\",\\\"rootSessionId\\\":\\\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\\\",\\\"callerRole\\\":\\\"leader\\\",\\\"effect\\\":{\\\"kind\\\":\\\"members-listed\\\",\\\"members\\\":[{\\\"instanceId\\\":\\\"inst-1q4zhsl038dr\\\",\\\"templateId\\\":\\\"officer\\\",\\\"label\\\":\\\"Officer\\\",\\\"lifecycle\\\":\\\"CREATED\\\",\\\"childSessionId\\\":\\\"session-team-child-6b65bd4e5ce788d741ac54c68ba8793f\\\"},{\\\"instanceId\\\":\\\"inst-"
+    },
+    {
+      "name": "boot 1: the Leader turn settled durably",
+      "ok": true,
+      "detail": "ack present"
+    },
+    {
+      "name": "boot 1: the live Leader agent carries EXACTLY the fifteen team_* tools (baseline surface)",
+      "ok": true,
+      "detail": "toolCount=41 team=[\"team_archive_member\",\"team_collect\",\"team_create_member\",\"team_delegate\",\"team_follow_up\",\"team_grant_permission\",\"team_inspect_config\",\"team_list_members\",\"team_list_pending_control\",\"team_list_templates\",\"team_report_progress\",\"team_request_control\",\"team_resolve_control\",\"team_revoke_permission\",\"team_send_message\"]"
+    },
+    {
+      "name": "boot1: every listener on :3189 is gone after stop",
+      "ok": true,
+      "detail": "ss grep empty"
+    },
+    {
+      "name": "the handoff root has a durable session log before restart",
+      "ok": true,
+      "detail": "lastSeq=33"
+    },
+    {
+      "name": "boot 2: team.listRoots (v3) enumerates the non-anchor durable root after restart",
+      "ok": true,
+      "detail": "roots=[\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\",\"team-root\"]"
+    },
+    {
+      "name": "boot 2: THE #826 FIX \u2014 the non-anchor durable Team root is LIVE again (it was COLD before this round)",
+      "ok": true,
+      "detail": "{\"rootSessionId\":\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\",\"blueprintId\":\"trial-team\",\"revision\":\"1\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/trial-workspace\",\"createdAt\":\"2026-12-04T13:05:08.812Z\",\"generation\":3,\"memberCount\":1,\"live\":true}"
+    },
+    {
+      "name": "boot 2: the revived root carries NO cold record (nothing was demoted silently)",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "name": "boot 2: every durable Team root is either LIVE or typed COLD (never plain)",
+      "ok": true,
+      "detail": "[{\"id\":\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\",\"live\":true,\"cold\":null},{\"id\":\"team-root\",\"live\":true,\"cold\":null}]"
+    },
+    {
+      "name": "boot 2: the revival wrote NOTHING to the durable TeamSession / team-root binding set",
+      "ok": true,
+      "detail": "before=428B after=428B"
+    },
+    {
+      "name": "boot 2: the native session/page open of the non-anchor root succeeds (no demotion permit needed)",
+      "ok": true,
+      "detail": "status=200 body={\"type\":\"server-response\",\"rpcId\":\"r137-b419273d27c4\",\"result\":{\"ok\":true,\"value\":{\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1796389508901,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1796389508902,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1796389508"
+    },
+    {
+      "name": "boot 2: the pre-restart history comes back through the native open",
+      "ok": true,
+      "detail": "marker present"
+    },
+    {
+      "name": "boot 2: the post-restart Leader prompt is accepted",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "boot 2: the post-restart Leader turn settles durably",
+      "ok": true,
+      "detail": "ack present"
+    },
+    {
+      "name": "boot 2: the Leader surface is INTACT after restart \u2014 EXACTLY the fifteen team_* tools are registered",
+      "ok": true,
+      "detail": "toolCount=41 team=[\"team_archive_member\",\"team_collect\",\"team_create_member\",\"team_delegate\",\"team_follow_up\",\"team_grant_permission\",\"team_inspect_config\",\"team_list_members\",\"team_list_pending_control\",\"team_list_templates\",\"team_report_progress\",\"team_request_control\",\"team_resolve_control\",\"team_revoke_permission\",\"team_send_message\"]"
+    },
+    {
+      "name": "boot 2: the pre-restart and post-restart tool tables are identical (no plain-agent tool set)",
+      "ok": true,
+      "detail": "boot1=41 boot2=41"
+    },
+    {
+      "name": "boot 2: a REAL team_list_members call executes on the restarted host (durable result, not an error)",
+      "ok": true,
+      "detail": "{\"turn\":3,\"step\":1,\"message\":{\"role\":\"tool\",\"source\":{\"kind\":\"tool\",\"callId\":\"r137-lm2-mx8zxho5ac5d02\"},\"toolCallId\":\"r137-lm2-mx8zxho5ac5d02\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"executed\\\",\\\"action\\\":\\\"list-members\\\",\\\"rootSessionId\\\":\\\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\\\",\\\"callerRole\\\":\\\"leader\\\",\\\"effect\\\":{\\\"kind\\\":\\\"members-listed\\\",\\\"members\\\":[{\\\"instanceId\\\":\\\"inst-1q4zhsl038dr\\\",\\\"templateId\\\":\\\"officer\\\",\\\"label\\\":\\\"Officer\\\",\\\"lifecycle\\\":\\\"CREATED\\\",\\\"childSessionId\\\":\\\"session-team-child-6b65bd4e5ce788d741ac54c68ba8793f\\\"},{\\\"instanceId\\\":\\\"inst-"
+    },
+    {
+      "name": "boot2: every listener on :3189 is gone after stop",
+      "ok": true,
+      "detail": "ss grep empty"
+    }
+  ],
+  "results": {
+    "nonce": "mx8zxho5ac5d02",
+    "port": 3189,
+    "dshHome": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home",
+    "boot1Roots": [
+      {
+        "rootSessionId": "team-root",
+        "blueprintId": "trial-team",
+        "revision": "1",
+        "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/trial-workspace",
+        "createdAt": "2026-12-04T13:05:07.303Z",
+        "generation": 3,
+        "memberCount": 1,
+        "live": true
+      }
+    ],
+    "boot1Leader": {
+      "toolCount": 41,
+      "toolNames": [
+        "ask_user_question",
+        "bash",
+        "create_goal",
+        "edit",
+        "exit_plan_mode",
+        "get_goal",
+        "glob",
+        "grep",
+        "interrupt_agent",
+        "job_kill",
+        "job_list",
+        "job_output",
+        "list_agents",
+        "present",
+        "read",
+        "read_image",
+        "send_message",
+        "skill",
+        "subagent",
+        "subagent_fork",
+        "team_archive_member",
+        "team_collect",
+        "team_create_member",
+        "team_delegate",
+        "team_follow_up",
+        "team_grant_permission",
+        "team_inspect_config",
+        "team_list_members",
+        "team_list_pending_control",
+        "team_list_templates",
+        "team_report_progress",
+        "team_request_control",
+        "team_resolve_control",
+        "team_revoke_permission",
+        "team_send_message",
+        "todo_write",
+        "update_goal",
+        "web_fetch",
+        "web_search",
+        "workflow",
+        "write"
+      ],
+      "listMembers": {
+        "turn": 2,
+        "step": 1,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r137-lm1-mx8zxho5ac5d02"
+          },
+          "toolCallId": "r137-lm1-mx8zxho5ac5d02",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"status\":\"executed\",\"action\":\"list-members\",\"rootSessionId\":\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"members-listed\",\"members\":[{\"instanceId\":\"inst-1q4zhsl038dr\",\"templateId\":\"officer\",\"label\":\"Officer\",\"lifecycle\":\"CREATED\",\"childSessionId\":\"session-team-child-6b65bd4e5ce788d741ac54c68ba8793f\"},{\"instanceId\":\"inst-leader\",\"templateId\":\"leader\",\"label\":\"leader\"}]},\"requestToken\":\"r137-lm-req-mx8zxho5ac5d02-1\"}"
+            }
+          ],
+          "isError": false,
+          "id": "02756390-b17a-490f-a8db-d418ef85c186"
+        }
+      }
+    },
+    "durableIdentityBefore": {
+      "sessions": [
+        [
+          "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+          {
+            "rootSessionId": "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+            "blueprintId": null,
+            "generation": 3
+          }
+        ],
+        [
+          "team-root",
+          {
+            "rootSessionId": "team-root",
+            "blueprintId": null,
+            "generation": 3
+          }
+        ]
+      ],
+      "bindings": [
+        [
+          "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+          {
+            "kind": "team-root",
+            "createdAt": null
+          }
+        ],
+        [
+          "team-root",
+          {
+            "kind": "team-root",
+            "createdAt": null
+          }
+        ]
+      ]
+    },
+    "shutdown1": {
+      "raw": "",
+      "pids": []
+    },
+    "boot2": {
+      "mounted": true,
+      "bootLines": [
+        "[dsh-agent-team] remote mount: MOUNTED channel=/team-remote (late, after 103ms \u2014 the connection service appeared after the mount step)"
+      ]
+    },
+    "boot2Roots": [
+      {
+        "rootSessionId": "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+        "blueprintId": "trial-team",
+        "revision": "1",
+        "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/trial-workspace",
+        "createdAt": "2026-12-04T13:05:08.812Z",
+        "generation": 3,
+        "memberCount": 1,
+        "live": true
+      },
+      {
+        "rootSessionId": "team-root",
+        "blueprintId": "trial-team",
+        "revision": "1",
+        "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/trial-workspace",
+        "createdAt": "2026-12-04T13:05:07.303Z",
+        "generation": 3,
+        "memberCount": 1,
+        "live": true
+      }
+    ],
+    "durableIdentityAfter": {
+      "sessions": [
+        [
+          "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+          {
+            "rootSessionId": "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+            "blueprintId": null,
+            "generation": 3
+          }
+        ],
+        [
+          "team-root",
+          {
+            "rootSessionId": "team-root",
+            "blueprintId": null,
+            "generation": 3
+          }
+        ]
+      ],
+      "bindings": [
+        [
+          "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+          {
+            "kind": "team-root",
+            "createdAt": null
+          }
+        ],
+        [
+          "team-root",
+          {
+            "kind": "team-root",
+            "createdAt": null
+          }
+        ]
+      ]
+    },
+    "boot2Leader": {
+      "toolCount": 41,
+      "toolNames": [
+        "ask_user_question",
+        "bash",
+        "create_goal",
+        "edit",
+        "exit_plan_mode",
+        "get_goal",
+        "glob",
+        "grep",
+        "interrupt_agent",
+        "job_kill",
+        "job_list",
+        "job_output",
+        "list_agents",
+        "present",
+        "read",
+        "read_image",
+        "send_message",
+        "skill",
+        "subagent",
+        "subagent_fork",
+        "team_archive_member",
+        "team_collect",
+        "team_create_member",
+        "team_delegate",
+        "team_follow_up",
+        "team_grant_permission",
+        "team_inspect_config",
+        "team_list_members",
+        "team_list_pending_control",
+        "team_list_templates",
+        "team_report_progress",
+        "team_request_control",
+        "team_resolve_control",
+        "team_revoke_permission",
+        "team_send_message",
+        "todo_write",
+        "update_goal",
+        "web_fetch",
+        "web_search",
+        "workflow",
+        "write"
+      ],
+      "listMembers": {
+        "turn": 3,
+        "step": 1,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r137-lm2-mx8zxho5ac5d02"
+          },
+          "toolCallId": "r137-lm2-mx8zxho5ac5d02",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"status\":\"executed\",\"action\":\"list-members\",\"rootSessionId\":\"session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"members-listed\",\"members\":[{\"instanceId\":\"inst-1q4zhsl038dr\",\"templateId\":\"officer\",\"label\":\"Officer\",\"lifecycle\":\"CREATED\",\"childSessionId\":\"session-team-child-6b65bd4e5ce788d741ac54c68ba8793f\"},{\"instanceId\":\"inst-leader\",\"templateId\":\"leader\",\"label\":\"leader\"}]},\"requestToken\":\"r137-lm-req-mx8zxho5ac5d02-2\"}"
+            }
+          ],
+          "isError": false,
+          "id": "6953dc20-3ab0-4952-915e-66c697a8bd22"
+        }
+      },
+      "ack2": {
+        "turn": 3,
+        "step": 2,
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "R137_LEAD_ACK_2"
+            }
+          ],
+          "source": {
+            "kind": "model",
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-flash",
+            "replayState": {
+              "response": {
+                "kind": "deepseek-messages",
+                "version": 1,
+                "model": "deepseek-v4-flash"
+              },
+              "blocks": [
+                {
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "id": "34e1e073-9bc6-4bd8-8da8-b3f0d13436f0"
+        },
+        "usage": {
+          "inputTokens": 7139,
+          "outputTokens": 15,
+          "totalTokens": 7154
+        },
+        "stream": [
+          {
+            "type": "chunk",
+            "time": 1796389512696,
+            "chunk": {
+              "type": "block-start",
+              "index": 0,
+              "blockType": "text"
+            }
+          },
+          {
+            "type": "text-chunks",
+            "time0": 1796389512696,
+            "index": 0,
+            "dt": [],
+            "texts": [
+              "R137_LEAD_ACK_2"
+            ]
+          },
+          {
+            "type": "chunk",
+            "time": 1796389512696,
+            "chunk": {
+              "type": "block-end",
+              "index": 0,
+              "block": {
+                "type": "text",
+                "text": "R137_LEAD_ACK_2"
+              }
+            }
+          },
+          {
+            "type": "chunk",
+            "time": 1796389512696,
+            "chunk": {
+              "type": "usage",
+              "usage": {
+                "inputTokens": 7139,
+                "outputTokens": 15,
+                "totalTokens": 7154
+              }
+            }
+          },
+          {
+            "type": "chunk",
+            "time": 1796389512696,
+            "chunk": {
+              "type": "finish",
+              "reason": {
+                "kind": "stop"
+              },
+              "replayState": {
+                "response": {
+                  "kind": "deepseek-messages",
+                  "version": 1,
+                  "model": "deepseek-v4-flash"
+                },
+                "blocks": [
+                  {
+                    "type": "text"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "mockRequestCount": 7
+  },
+  "calls": [
+    {
+      "at": "2026-12-04T13:05:07.760Z",
+      "method": "team.listRoots",
+      "version": 3,
+      "status": 200
+    },
+    {
+      "at": "2026-12-04T13:05:08.806Z",
+      "method": "handoff.create",
+      "version": 1,
+      "status": 200
+    },
+    {
+      "at": "2026-12-04T13:05:12.424Z",
+      "method": "team.listRoots",
+      "version": 3,
+      "status": 200
+    },
+    {
+      "at": "2026-12-04T13:05:13.461Z",
+      "method": "team.getProjection",
+      "version": 6,
+      "status": 200
+    }
+  ]
+}

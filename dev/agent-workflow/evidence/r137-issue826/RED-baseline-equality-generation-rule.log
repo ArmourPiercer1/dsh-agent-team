@@ -1,0 +1,105 @@
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-b' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-a' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-c1-ok' in-process (live Leader + team tool surface)
+
+stderr | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: durable Team root 'session-r137-c1-cold' is COLD (TEAM_TEST_REVIVE_DENIED: the glue refused to revive this root) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-cap-1' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-cap-2' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-cap-3' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-cap-4' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-cap-5' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-cap-6' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-cap-7' in-process (live Leader + team tool surface)
+
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-r137-cap-8' in-process (live Leader + team tool surface)
+
+stderr | packages/runtime/test/issue826-restart-root-revive.test.ts
+[dsh-agent-team] ISSUE #826: the durable team-root enumeration FAILED (TEAM_TEST_ENUM_FAILURE: the durable binding store is unreadable (issue #826 arm)) — every non-live durable Team root is treated as COLD; the ordinary-open permit stays refused until a later boot re-reads the registry
+
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts (10 tests | 2 failed) 9ms
+     ✓ H1: every non-anchor durable root is ensured live, in deterministic createdAt order 1ms
+     ✓ H1b: the revive used the SAME ensureLiveAgent port team.ensureRootLive uses (no second path) 0ms
+     ✓ H2: the revive performs ZERO durable writes on the Team identity 0ms
+     ✓ C1: a revive rejection is typed COLD for that root only, and the boot still resolves 0ms
+     ✓ C1b: the COLD root refuses the ordinary permit typed BEFORE arming (no silent demotion) 0ms
+     ✓ C1c: a LIVE revived root still arms its ordinary permit exactly once (unchanged contract) 0ms
+     × C2: a durable generation BELOW the row floor is COLD — and the glue is never called for it 5ms
+     × C2b: a durable generation ABOVE the row floor is an ADVANCED line, not a mismatch — it revives 1ms
+     ✓ C3: past the documented cap the remainder is a deterministic typed COLD outcome, never a silent skip 0ms
+     ✓ E1: a failed durable enumeration fails closed — every non-live durable root refuses its permit 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C2: a durable generation BELOW the row floor is COLD — and the glue is never called for it
+AssertionError: expected [] to deeply equal [ 'session-r137-c2-advanced' ]
+
+- Expected
++ Received
+
+- [
+-   "session-r137-c2-advanced",
+- ]
++ []
+
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:439:22
+    437|
+    438|   it('C2: a durable generation BELOW the row floor is COLD — and the g…
+    439|     expect(C2.calls).toEqual(['session-r137-c2-advanced'])
+       |                      ^
+    440|     const cold = C2.roots['session-r137-c2-stale']?.['cold'] as Record…
+    441|     expect(cold?.['cause']).toBe('stale-generation')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C2b: a durable generation ABOVE the row floor is an ADVANCED line, not a mismatch — it revives
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:450:60
+    448|     // lives this way). An equality check here demoted the stock trial
+    449|     // install's healthy handoff root — measured on the round-137 live…
+    450|     expect(C2.roots['session-r137-c2-advanced']?.['live']).toBe(true)
+       |                                                            ^
+    451|     expect(C2.roots['session-r137-c2-advanced']?.['cold']).toBeUndefin…
+    452|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 8 passed (10)
+   Start at  21:05:58
+   Duration  1.86s (transform 1.37s, setup 76ms, import 1.68s, tests 9ms, environment 0ms)
+

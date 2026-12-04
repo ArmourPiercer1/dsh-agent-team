@@ -1,20 +1,24 @@
 
- RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/runtime
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
 
- ❯ test/issue826-restart-root-revive.test.ts (9 tests | 8 failed) 12ms
-     × H1: every non-anchor durable root is ensured live, in deterministic createdAt order 6ms
+stdout | packages/runtime/test/issue826-restart-root-revive.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts (10 tests | 9 failed) 12ms
+     × H1: every non-anchor durable root is ensured live, in deterministic createdAt order 5ms
      × H1b: the revive used the SAME ensureLiveAgent port team.ensureRootLive uses (no second path) 1ms
      ✓ H2: the revive performs ZERO durable writes on the Team identity 0ms
      × C1: a revive rejection is typed COLD for that root only, and the boot still resolves 1ms
      × C1b: the COLD root refuses the ordinary permit typed BEFORE arming (no silent demotion) 1ms
      × C1c: a LIVE revived root still arms its ordinary permit exactly once (unchanged contract) 1ms
-     × C2: a generation mismatch is COLD without ever calling the glue (no stale-generation revive) 1ms
+     × C2: a durable generation BELOW the row floor is COLD — and the glue is never called for it 1ms
+     × C2b: a durable generation ABOVE the row floor is an ADVANCED line, not a mismatch — it revives 0ms
      × C3: past the documented cap the remainder is a deterministic typed COLD outcome, never a silent skip 1ms
      × E1: a failed durable enumeration fails closed — every non-live durable root refuses its permit 1ms
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > H1: every non-anchor durable root is ensured live, in deterministic createdAt order
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > H1: every non-anchor durable root is ensured live, in deterministic createdAt order
 AssertionError: expected [] to deeply equal [ 'session-r137-b', 'session-r137-a' ]
 
 - Expected
@@ -26,17 +30,17 @@ AssertionError: expected [] to deeply equal [ 'session-r137-b', 'session-r137-a'
 - ]
 + []
 
- ❯ test/issue826-restart-root-revive.test.ts:371:27
-    369|   it('H1: every non-anchor durable root is ensured live, in determinis…
-    370|     expect(H.bootFailure).toBeUndefined()
-    371|     expect(H.reviveCalls).toEqual(['session-r137-b', 'session-r137-a'])
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:388:27
+    386|   it('H1: every non-anchor durable root is ensured live, in determinis…
+    387|     expect(H.bootFailure).toBeUndefined()
+    388|     expect(H.reviveCalls).toEqual(['session-r137-b', 'session-r137-a'])
        |                           ^
-    372|     for (const sessionId of ['session-r137-a', 'session-r137-b']) {
-    373|       expect(H.roots[sessionId]?.['live']).toBe(true)
+    389|     for (const sessionId of ['session-r137-a', 'session-r137-b']) {
+    390|       expect(H.roots[sessionId]?.['live']).toBe(true)
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
 
- FAIL  test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > H1b: the revive used the SAME ensureLiveAgent port team.ensureRootLive uses (no second path)
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > H1b: the revive used the SAME ensureLiveAgent port team.ensureRootLive uses (no second path)
 AssertionError: expected +0 to be 2 // Object.is equality
 
 - Expected
@@ -45,17 +49,17 @@ AssertionError: expected +0 to be 2 // Object.is equality
 - 2
 + 0
 
- ❯ test/issue826-restart-root-revive.test.ts:388:34
-    386|     // fact that the boot drove the glue's `ensureLiveAgent` directly.
-    387|     expect(H.root.remoteDispatcher).toBeDefined()
-    388|     expect(H.reviveCalls.length).toBe(2)
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:405:34
+    403|     // fact that the boot drove the glue's `ensureLiveAgent` directly.
+    404|     expect(H.root.remoteDispatcher).toBeDefined()
+    405|     expect(H.reviveCalls.length).toBe(2)
        |                                  ^
-    389|   })
-    390|
+    406|   })
+    407|
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
 
- FAIL  test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C1: a revive rejection is typed COLD for that root only, and the boot still resolves
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C1: a revive rejection is typed COLD for that root only, and the boot still resolves
 AssertionError: expected [] to deeply equal [ 'session-r137-c1-ok', …(1) ]
 
 - Expected
@@ -67,17 +71,17 @@ AssertionError: expected [] to deeply equal [ 'session-r137-c1-ok', …(1) ]
 - ]
 + []
 
- ❯ test/issue826-restart-root-revive.test.ts:397:28
-    395|   it('C1: a revive rejection is typed COLD for that root only, and the…
-    396|     expect(C1.bootRejection).toBeUndefined()
-    397|     expect(C1.reviveCalls).toEqual(['session-r137-c1-ok', 'session-r13…
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:414:28
+    412|   it('C1: a revive rejection is typed COLD for that root only, and the…
+    413|     expect(C1.bootRejection).toBeUndefined()
+    414|     expect(C1.reviveCalls).toEqual(['session-r137-c1-ok', 'session-r13…
        |                            ^
-    398|     expect(C1.roots['session-r137-c1-ok']?.['live']).toBe(true)
-    399|     expect(C1.roots['session-r137-c1-cold']?.['live']).toBe(false)
+    415|     expect(C1.roots['session-r137-c1-ok']?.['live']).toBe(true)
+    416|     expect(C1.roots['session-r137-c1-cold']?.['live']).toBe(false)
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
 
- FAIL  test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C1b: the COLD root refuses the ordinary permit typed BEFORE arming (no silent demotion)
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C1b: the COLD root refuses the ordinary permit typed BEFORE arming (no silent demotion)
 AssertionError: expected true to be false // Object.is equality
 
 - Expected
@@ -86,17 +90,17 @@ AssertionError: expected true to be false // Object.is equality
 - false
 + true
 
- ❯ test/issue826-restart-root-revive.test.ts:407:28
-    405|
-    406|   it('C1b: the COLD root refuses the ordinary permit typed BEFORE armi…
-    407|     expect(C1.coldOpen.ok).toBe(false)
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:424:28
+    422|
+    423|   it('C1b: the COLD root refuses the ordinary permit typed BEFORE armi…
+    424|     expect(C1.coldOpen.ok).toBe(false)
        |                            ^
-    408|     const error = errorOf(C1.coldOpen)
-    409|     expect(error['code']).toBe(S6_REMOTE_ERROR_CODES.TEAM_ROOT_COLD_RE…
+    425|     const error = errorOf(C1.coldOpen)
+    426|     expect(error['code']).toBe(S6_REMOTE_ERROR_CODES.TEAM_ROOT_COLD_RE…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
 
- FAIL  test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C1c: a LIVE revived root still arms its ordinary permit exactly once (unchanged contract)
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C1c: a LIVE revived root still arms its ordinary permit exactly once (unchanged contract)
 AssertionError: expected [ 'session-r137-c1-cold', …(1) ] to deeply equal [ 'session-r137-c1-ok' ]
 
 - Expected
@@ -107,36 +111,57 @@ AssertionError: expected [ 'session-r137-c1-cold', …(1) ] to deeply equal [ 's
     "session-r137-c1-ok",
   ]
 
- ❯ test/issue826-restart-root-revive.test.ts:418:35
-    416|   it('C1c: a LIVE revived root still arms its ordinary permit exactly …
-    417|     expect(C1.liveOpen.ok).toBe(true)
-    418|     expect(C1.armedAfterLiveOpen).toEqual(['session-r137-c1-ok'])
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:435:35
+    433|   it('C1c: a LIVE revived root still arms its ordinary permit exactly …
+    434|     expect(C1.liveOpen.ok).toBe(true)
+    435|     expect(C1.armedAfterLiveOpen).toEqual(['session-r137-c1-ok'])
        |                                   ^
-    419|   })
-    420|
+    436|   })
+    437|
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
 
- FAIL  test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C2: a generation mismatch is COLD without ever calling the glue (no stale-generation revive)
-AssertionError: expected undefined to be 'generation-mismatch' // Object.is equality
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C2: a durable generation BELOW the row floor is COLD — and the glue is never called for it
+AssertionError: expected [] to deeply equal [ 'session-r137-c2-advanced' ]
+
+- Expected
++ Received
+
+- [
+-   "session-r137-c2-advanced",
+- ]
++ []
+
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:439:22
+    437|
+    438|   it('C2: a durable generation BELOW the row floor is COLD — and the g…
+    439|     expect(C2.calls).toEqual(['session-r137-c2-advanced'])
+       |                      ^
+    440|     const cold = C2.roots['session-r137-c2-stale']?.['cold'] as Record…
+    441|     expect(cold?.['cause']).toBe('stale-generation')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C2b: a durable generation ABOVE the row floor is an ADVANCED line, not a mismatch — it revives
+AssertionError: expected undefined to be true // Object.is equality
 
 - Expected:
-"generation-mismatch"
+true
 
 + Received:
 undefined
 
- ❯ test/issue826-restart-root-revive.test.ts:424:29
-    422|     expect(C2.calls).toEqual([])
-    423|     const cold = C2.roots['session-r137-c2-stale']?.['cold'] as Record…
-    424|     expect(cold?.['cause']).toBe('generation-mismatch')
-       |                             ^
-    425|     expect(C2.roots['session-r137-c2-stale']?.['live']).toBe(false)
-    426|   })
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:450:60
+    448|     // lives this way). An equality check here demoted the stock trial
+    449|     // install's healthy handoff root — measured on the round-137 live…
+    450|     expect(C2.roots['session-r137-c2-advanced']?.['live']).toBe(true)
+       |                                                            ^
+    451|     expect(C2.roots['session-r137-c2-advanced']?.['cold']).toBeUndefin…
+    452|   })
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
 
- FAIL  test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C3: past the documented cap the remainder is a deterministic typed COLD outcome, never a silent skip
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > C3: past the documented cap the remainder is a deterministic typed COLD outcome, never a silent skip
 AssertionError: expected [] to deeply equal [ 'session-r137-cap-1', …(7) ]
 
 - Expected
@@ -154,17 +179,17 @@ AssertionError: expected [] to deeply equal [ 'session-r137-cap-1', …(7) ]
 - ]
 + []
 
- ❯ test/issue826-restart-root-revive.test.ts:430:22
-    428|   it('C3: past the documented cap the remainder is a deterministic typ…
-    429|     // BOOT_ROOT_REVIVE_CAP = 8: the ninth (latest createdAt) root is …
-    430|     expect(C3.calls).toEqual([
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:456:22
+    454|   it('C3: past the documented cap the remainder is a deterministic typ…
+    455|     // BOOT_ROOT_REVIVE_CAP = 8: the ninth (latest createdAt) root is …
+    456|     expect(C3.calls).toEqual([
        |                      ^
-    431|       'session-r137-cap-1',
-    432|       'session-r137-cap-2',
+    457|       'session-r137-cap-1',
+    458|       'session-r137-cap-2',
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
 
- FAIL  test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > E1: a failed durable enumeration fails closed — every non-live durable root refuses its permit
+ FAIL  packages/runtime/test/issue826-restart-root-revive.test.ts > issue #826 — the boot revives durable non-anchor Team roots > E1: a failed durable enumeration fails closed — every non-live durable root refuses its permit
 AssertionError: expected true to be false // Object.is equality
 
 - Expected
@@ -173,19 +198,19 @@ AssertionError: expected true to be false // Object.is equality
 - false
 + true
 
- ❯ test/issue826-restart-root-revive.test.ts:448:24
-    446|   it('E1: a failed durable enumeration fails closed — every non-live d…
-    447|     expect(E1.bootRejection).toBeUndefined()
-    448|     expect(E1.open.ok).toBe(false)
+ ❯ packages/runtime/test/issue826-restart-root-revive.test.ts:474:24
+    472|   it('E1: a failed durable enumeration fails closed — every non-live d…
+    473|     expect(E1.bootRejection).toBeUndefined()
+    474|     expect(E1.open.ok).toBe(false)
        |                        ^
-    449|     const error = errorOf(E1.open)
-    450|     expect(error['code']).toBe(S6_REMOTE_ERROR_CODES.TEAM_ROOT_COLD_RE…
+    475|     const error = errorOf(E1.open)
+    476|     expect(error['code']).toBe(S6_REMOTE_ERROR_CODES.TEAM_ROOT_COLD_RE…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
 
 
  Test Files  1 failed (1)
-      Tests  8 failed | 1 passed (9)
-   Start at  20:42:09
-   Duration  1.81s (transform 1.33s, setup 0ms, import 1.69s, tests 12ms, environment 0ms)
+      Tests  9 failed | 1 passed (10)
+   Start at  21:06:30
+   Duration  1.87s (transform 1.37s, setup 75ms, import 1.68s, tests 12ms, environment 0ms)
 

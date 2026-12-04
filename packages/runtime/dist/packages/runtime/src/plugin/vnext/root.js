@@ -3947,11 +3947,18 @@ export function createTeamProductionRoot(params) {
     //    skip. The cap bounds boot latency (each revive is an agent resume); 8 is
     //    far above the observed number of durable roots a home carries, so in
     //    practice it never binds and removing the bound later is a deliberate act.
-    //  - GENERATION CHECK: the glue this root object is built with carries ONE
-    //    `config.generation`. Reviving a durable root whose TeamSession
-    //    `generation` differs would let the glue stamp in-process/durable
-    //    bookkeeping with another generation (a stale write). Such a root is
-    //    recorded COLD with `generation-mismatch` and NOT revived — fail closed.
+    //  - GENERATION CHECK: `config.generation` is this row's generation FLOOR (the
+    //    generation a mint starts on), NOT an equality pin. A Team's durable
+    //    `generation` ADVANCES past it with every durable fact append — the
+    //    anchor's own resume boot proves it (a resumed anchor lives on a durable
+    //    generation far above the row's, and it is never refused). A durable root
+    //    BELOW the floor comes from an OLDER generation line than this host row,
+    //    so reviving it would let the glue stamp bookkeeping the row's line cannot
+    //    account for (a stale write): such a root is recorded COLD with
+    //    `stale-generation` and NOT revived — fail closed. (Round-137 live leg:
+    //    the STOCK trial install's handoff root sits at generation 3 under a
+    //    generation-1 row, exactly like its anchor — an equality check demoted a
+    //    perfectly healthy root, which is the #826 symptom in a new costume.)
     //  - PER-ROOT try/catch: one root's failure (unreadable row, version gate,
     //    governance gate, glue start failure) can NEVER fail the boot; the anchor
     //    booted already and keeps running. The failing root becomes COLD carrying
@@ -4073,12 +4080,13 @@ export function createTeamProductionRoot(params) {
                 });
                 continue;
             }
-            if (candidate.generation !== config.generation) {
+            if (candidate.generation < config.generation) {
                 coldTeamRoots.set(sessionId, {
                     code: coldReviveUnavailableCode,
-                    cause: 'generation-mismatch',
-                    message: `the durable TeamSession generation '${String(candidate.generation)}' differs from this host row's ` +
-                        `generation '${String(config.generation)}' — reviving it would stamp bookkeeping with a stale generation, so it was not revived`,
+                    cause: 'stale-generation',
+                    message: `the durable TeamSession generation '${String(candidate.generation)}' is BELOW this host row's ` +
+                        `generation floor '${String(config.generation)}' — the root belongs to an older generation line, so reviving it ` +
+                        'would stamp bookkeeping with a stale generation; it was not revived',
                 });
                 continue;
             }

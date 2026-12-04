@@ -1,0 +1,16 @@
+TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs, presets: a5sf-governed-member)
+WARNING ALPHA6_OPT_IN_ABSENT: Alpha.6 review routing is DISABLED (alpha6ReviewRouting is absent/false). The blueprint's reviewRouting block is a declaration only; Officer approvals are NOT available in this trial. See docs/TRIAL-GUIDE.md §11.
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"PASS","profile":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/profiles/web/.cordis.patch.yml.trial-tmp","bundle":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/profiles/web/node_modules/dsh-agent-team/cordis.patch.yml","hostRoot":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut","presets":["a5sf-governed-member"],"checkedRows":41,"services":["agents","commands","compaction","fs","goals","jobs","llm","sessionProjections","sessions","shell","shellEnv","skills","subprocess","systemPrompt","terminals","tokenMeter","tools"],"missing":[],"warnings":[{"code":"ALPHA6_OPT_IN_ABSENT","detail":"Alpha.6 review routing is DISABLED (alpha6ReviewRouting is absent/false). The blueprint's reviewRouting block is a declaration only; Officer approvals are NOT available in this trial. See docs/TRIAL-GUIDE.md §11."}]}
+TRIAL-PROFILE-WRITTEN
+  terminal        = root @deepseek-ai/dsh-terminal (ancestor scope, issue #827)
+  dsh_home        = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home
+  profile_layer   = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/profiles/web/cordis.patch.yml
+  blueprint       = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/blueprints/trial-team.yaml
+  workspace       = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/trial-workspace
+  centre_state    = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/centre
+  model           = deepseek-official / deepseek-v4-flash
+ALPHA6-OPT-IN: absent — Officer review routing is DISABLED in this generated layer.
+  The blueprint's reviewRouting is a declaration only; Officer approvals are NOT available.
+  See docs/TRIAL-GUIDE.md §11 (issues #825/#829); do not read this trial as approval-enabled.
+next: start the host on a non-3080 port, e.g.
+  pnpm dsh web --port 3180 --host 127.0.0.1 --no-open

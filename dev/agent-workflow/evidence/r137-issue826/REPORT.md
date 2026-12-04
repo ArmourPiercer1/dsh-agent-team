@@ -36,7 +36,8 @@ list (`packages/client/src/ui/TeamView.tsx` + locales). No upstream file is touc
 5. per candidate, in order:
    * skip a root the glue already reports live (`live.hasLive`) — never cold-classified;
    * **COLD `no-durable-team-session`** when the binding has no readable TeamSession row;
-   * **COLD `generation-mismatch`** when the row's generation ≠ `config.generation`;
+   * **COLD `stale-generation`** when the row's generation is BELOW this row's generation floor
+     (`config.generation`) — a root from an older generation line (see the correction below);
    * **COLD `revive-cap-exceeded`** past `BOOT_ROOT_REVIVE_CAP` (8 attempts per boot);
    * otherwise `requireBoundBlueprintStartable('boot.revive', sid)` **and**
      `startGovernanceGate('boot.revive', sid, 'resume')` — the SAME version + governance gates
@@ -70,11 +71,20 @@ recorded and `rootColdStateOf` answers COLD for every durable non-live team-root
 permit stays refused until a later boot re-reads the registry — never an optimistic "not cold because
 we could not read".
 
-**Deliberate trade-off (documented, not hidden).** A root whose durable generation differs from this
-row's `config.generation` is COLD rather than revived: reviving it would stamp member/bookkeeping
-writes with a stale generation. Consequence: an exotic home whose non-anchor roots were minted under a
-different generation stays un-openable (typed, visible, refused) instead of silently corrupting the
-generation ledger. That is the fail-closed side, and it is reported as COLD with the exact reason.
+**Generation rule — corrected by the live leg (round-137, IMPORTANT).** `config.generation` is this
+row's generation **FLOOR**, not an equality pin. The first implementation compared for equality; the
+live leg then measured the stock trial install and produced exactly the #826 symptom in a new costume:
+the healthy handoff root sits at durable generation **3** under a generation-1 row (its anchor does
+too), so an equality check recorded it COLD (`generation-mismatch`) and refused its open even though
+nothing was wrong — see `RED-baseline-equality-generation-rule.log` (the 2 failing arms) and
+`live/boot2-roots.json` (both roots at generation 3, both live under the corrected rule).
+
+The durable generation ADVANCES with every fact append; the resumed anchor itself lives far above the
+row's generation and is never refused, so equality cannot be the law. The fail-closed direction is the
+stale line: a durable root **below** the row floor comes from an older generation line than this host
+row, and reviving it would stamp bookkeeping the row's line cannot account for → COLD
+`stale-generation`, typed and visible, glue never called. Host-free arms: `C2` (below floor → cold) and
+`C2b` (above floor → revived).
 
 **Zero durable writes.** The healthy revive path writes nothing: no TeamSession / team-root binding
 byte changes (asserted). The only possible durable write in the loop is the **pre-existing** governance
@@ -90,7 +100,7 @@ entrance). The boot revive is plugin-local and in-process.
 
 ### 3.1 Host-free regression (production root + stub glue, real repositories + real S6 dispatcher)
 
-`packages/runtime/test/issue826-restart-root-revive.test.ts` — 9 tests:
+`packages/runtime/test/issue826-restart-root-revive.test.ts` — 10 tests:
 
 * `H1` every non-anchor durable root is ensured live, deterministic `createdAt` order (`b` then `a`
   although `a` sorts first lexically), `team.listRoots` reports `live: true`, no `cold`;
@@ -102,7 +112,9 @@ entrance). The boot revive is plugin-local and in-process.
   `TEAM_TEST_REVIVE_DENIED`;
 * `C1b` the COLD root's `team.prepareOrdinaryOpen` is refused with that typed code and **nothing is
   armed**; `C1c` a live revived root still arms exactly once (the pre-#826 contract is unchanged);
-* `C2` a generation mismatch is COLD without ever calling the glue;
+* `C2` a durable generation BELOW the row floor is COLD and the glue is never called for it;
+* `C2b` a durable generation ABOVE the row floor is the normal ADVANCED line (the resumed anchor's own
+  shape, and the stock trial install's measured shape) — it is revived, not cold;
 * `C3` past the cap the 9th root (latest `createdAt`) is COLD `revive-cap-exceeded` after exactly 8
   attempts;
 * `E1` a failed durable enumeration makes every non-live durable root refuse its ordinary permit
@@ -110,13 +122,18 @@ entrance). The boot revive is plugin-local and in-process.
 
 ### 3.2 RED baseline (measured, quoted)
 
-Captured at the pre-fix source (`git stash` of the six product files; the new test kept), log:
-`RED-baseline-issue826-test.log`.
+Captured at the pre-fix source (`git checkout 970890c73057 -- packages/*/src`; the new test kept), log:
+`RED-baseline-issue826-test.log`:
 
 ```
  Test Files  1 failed (1)
-      Tests  8 failed | 1 passed (9)
+      Tests  9 failed | 1 passed (10)
 ```
+
+The only pre-fix pass is the anchor row-existence arm; every revive/COLD/refusal arm is RED. A second
+baseline (`RED-baseline-equality-generation-rule.log`, `Tests 2 failed | 8 passed (10)`) is the
+intermediate equality-generation implementation: it revives the normal roots but demotes the advanced-
+generation root — the exact defect the live leg caught.
 
 Literal failure body (the #826 mechanism, not an import error):
 
@@ -131,7 +148,7 @@ AssertionError: expected [] to deeply equal [ 'session-r137-cap-1', …(7) ]
 
 i.e. pre-fix the boot drives `ensureLiveAgent` **zero** times for non-anchor durable roots (no revive),
 `team.listRoots` carries no `live`/`cold` accounting, and `team.prepareOrdinaryOpen` **permit-arms** the
-cold root (`E1.open.ok === true`) — the exact demotion path. Post-fix: `9 passed (9)`.
+cold root (`E1.open.ok === true`) — the exact demotion path. Post-fix: `10 passed (10)`.
 
 ### 3.3 Real-glue Leader-surface proof (host-free, real glue)
 
@@ -147,9 +164,31 @@ stack in `teamToolsRef`, durable fixtures for both sessions; after the anchor bo
 This is the property the fix exists for: the revive port hands a non-anchor durable root the Leader
 tool surface, which is what a plain-agent mount silently drops.
 
-### 3.4 Live real host (restart, isolated home)
+### 3.4 Live real host (restart, isolated home) — **PASS, 28/28**
 
-See §5 — status recorded honestly below.
+Full transcript and environment table: `live/LIVE-RUN.md`. Summary of what was actually run:
+
+* stock round-134 trial installer into an isolated `DSH_HOME` (`.artifacts/r137-live/home`), plugin
+  installed with `dsh plugin add file:$PWD`, host on **port 3189** (`:3080` / `~/.dsh` untouched),
+  deterministic mock model on 127.0.0.1:45273.
+* boot 1 → anchor `team-root` live; a plain session ran a turn; `handoff.create` minted the non-anchor
+  durable root `session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf` (durable `TeamSession` row
+  + `team-root` binding present); that root ran a Leader turn with a REAL `team_list_members` call and
+  exactly the 15 `team_*` tools out of 41.
+* SIGTERM, `ss` proves the port is free, durable log `lastSeq=33`.
+* boot 2 (same home, same port): host log —
+  `[dsh-agent-team] ISSUE #826: revived durable Team root 'session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf' in-process (live Leader + team tool surface)`;
+  `team.listRoots` v3 returns BOTH roots `live: true`, `generation: 3`, no `cold`; durable
+  TeamSession/binding bytes identical before vs after (428B → 428B, **no durable write**); native
+  `session/page` open returns the pre-restart history; post-restart Leader turn settles; tool table
+  again 41 with the identical 15 `team_*` names; a real `team_list_members` executes; shutdown leaves
+  no listener (`final-listeners.log` empty).
+
+This leg is what corrected the generation rule (see §2): the equality check demoted this healthy
+stock root on boot 2 — a measured false positive, kept as `RED-baseline-equality-generation-rule.log`.
+
+Not measured by this leg: the browser-visible COLD badge (client render path is pinned at unit level
+by the parser/render change + locale keys, not by a browser walk-through).
 
 ## 4. Files changed
 
@@ -162,20 +201,25 @@ See §5 — status recorded honestly below.
 | `packages/client/src/ui/TeamView.tsx` | parse + render `live` / `cold` on Team root rows (cold note, not-live note) |
 | `packages/client/src/ui/locales.ts` | `view.roots.cold`, `view.roots.notLive` (zh + en) |
 | `packages/client/composition-shim/client-bundle.js` (+ shim) | rebuilt composition artifact, committed in the same commit as the client source |
-| `packages/runtime/test/issue826-restart-root-revive.test.ts` | new host-free regression (9 tests) |
+| `packages/runtime/test/issue826-restart-root-revive.test.ts` | new host-free regression (10 tests) |
+| `packages/testkit/test/p4t6-bookings/round137issue826.json` | p4t6 ledger booking for the new test file (delta 1340 → 1341) |
 | `packages/runtime/test/t12a-team-tools-registration.test.ts` | new `D2-4` real-glue non-anchor revive Leader-surface proof |
 | `docs/TRIAL-GUIDE.md` | trial identity → `v0.3.0-trial.9`, §5.2 multi-root restart semantics, §12 #826 entry |
 | `docs/STATUS.md` | new dated CURRENT snapshot (round 137) |
 | `package.json` | `version` = `0.3.0-trial.9` |
+| `dev/agent-workflow/evidence/r137-issue826/REPORT.md`, `RED-baseline-issue826-test.log`, `RED-baseline-equality-generation-rule.log`, `gates/`, `live/` | this report, both RED baselines, gate logs, and the 28/28 live transcript |
 
 ## 5. OBSERVED vs INFERRED
 
 **OBSERVED (this round, measured):**
 
-* pre-fix RED: 8/9 of the new regression fail; the boot's non-anchor `ensureLiveAgent` call count is 0;
-  the pre-fix `team.prepareOrdinaryOpen` arms the permit for the cold root (`ok === true`).
-* post-fix GREEN: 9/9 host-free arms; revive order, cap-8 victims, generation-mismatch, throw arm,
-  enumeration-failure arm, zero durable writes on the healthy path.
+* pre-fix RED: 9/10 of the new regression fail (`Tests 9 failed | 1 passed (10)`); the boot's
+  non-anchor `ensureLiveAgent` call count is 0; the pre-fix `team.prepareOrdinaryOpen` arms the permit
+  for the cold root (`E1.open.ok === true`).
+* post-fix GREEN: 10/10 host-free arms; revive order, cap-8 victims, below-floor cold, above-floor
+  revive, throw arm, enumeration-failure arm, zero durable writes on the healthy path.
+* live real host, 28/28 checks: non-anchor durable root LIVE after restart with the exact 15-tool
+  Leader surface, durable identity byte-identical, no listener left behind (`live/LIVE-RUN.md`).
 * real glue: `ensureLiveAgent` on a second durable root re-registers exactly the 15 `team_*` tools with
   the same def objects (`D2-4`).
 * typecheck: `packages/{runtime,remote,client}` `tsc --noEmit` clean.
@@ -184,15 +228,19 @@ See §5 — status recorded honestly below.
 
 **INFERRED / NOT MEASURED THIS ROUND (stated, not claimed):**
 
-* the literal end-to-end field numbers of the original defect (a REAL host restart showing
-  `26 tools / 0 team_* / 15 tool-removal blocks / UNKNOWN_TOOL` on a stock install) — see §5.1.
+* the literal end-to-end field numbers of the ORIGINAL pre-fix defect on a real host (the
+  `26 tools / 0 team_*` field report). The live leg was run only against the fixed build; the pre-fix
+  behaviour is established by the host-free RED baseline (§3.2) and by #826's own field report.
 * the browser-visible COLD badge / refusal dialog on a real host — the client path is pinned by the
   parser/render change + locale keys only; no browser walk-through was run this round.
 * real-model Alpha.6 case-leg hold (#829/#830/#831/#824 remain open) — untouched and unverified.
 
 ### 5.1 Live-host leg status
 
-`LIVE-HOST: NOT RUN` — see the round report tail for the exact blocker/limitation of this session
-(the real-host runner needs a rebuilt production dist + an installed isolated home + a two-boot host
-cycle on the 3180 band; this session's remaining budget did not allow a trustworthy run). This is an
-**UNVERIFIED** item, deliberately not reported as PASS.
+`LIVE-HOST: RUN — PASS (28/28 checks)`. Stock install, isolated home, port 3189, two boots on the same
+durable home with a real non-anchor handoff root; see §3.4 and `live/LIVE-RUN.md`. The leg also
+invalidated the first generation rule (equality → floor), which is recorded as a measured RED rather
+than a silent fix.
+
+Remaining UNVERIFIED: browser-visible COLD badge on a real host; the real-model Alpha.6 case-leg hold
+(#829 / #830 / #831 / #824 stay open and were not touched this round).
