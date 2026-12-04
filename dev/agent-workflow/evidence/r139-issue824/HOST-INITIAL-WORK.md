@@ -71,6 +71,9 @@ instead of lying about it. **No invariant was relaxed, nothing in the refusal se
 
 ## 3. Change inventory
 
+Two commits, both on `vnext/a1-cut` (no force-push, no amend): `c9fc4b9e6` — the acceptance-boundary
+change itself; `4c11fae2b` — the compile-surface correction the full build gate demanded (§5.6).
+
 Runtime (behaviour):
 
 | File | Change |
@@ -78,9 +81,9 @@ Runtime (behaviour):
 | `packages/runtime/src/plugin/vnext/root-delivery.mjs` | new `deliverRootWorkAccepted(input) -> { settle(signal?) }`: validation, closing gates, `ensureLiveAgent`, `prepareAgentForRequest`, requirement-verdict block, `createUserMessage` (`source: {kind:'user'}`), `machineInputs.note`, `idle ? followup : steer`; `settle` races `whenIdle` vs abort then `sessionPersistence.ensureMaterialized`. |
 | `packages/runtime/src/plugin/types.ts` | optional `deliverRootWorkAccepted` on the plugin bindings. |
 | `packages/runtime/src/plugin/vnext/agent-bindings.mjs` | wires/passes `deliverRootWorkAccepted` (incl. `closing: () => closing === true`). |
-| `packages/runtime/action-router/root-initial-work.ts` | `deliverRootInitialWork` takes the accepting path only when a drain owner exists; `completeRootInitialWorkAfterAdmission` B → C → detached tail; new `createRootWorkDetachedTails({repositories, now})` with `run` + `drain`; `FACT_ROOT_WORK_DELIVERY_FAULT`; replay result carries `delivery: 'accepted'`. |
-| `packages/runtime/action-router/index.ts` | exports the new factory, fact id, and types. |
-| `packages/runtime/src/plugin/vnext/root.ts` | builds the accepted-delivery glue; constructs `rootWorkTails`; passes `detachedTails`; close order `live.close()` → `rootWorkTails.drain()` → `domain.close()`. |
+| `packages/runtime/action-router/root-initial-work.ts` | `deliverRootInitialWork` takes the accepting path only when a drain owner exists; `completeRootInitialWorkAfterAdmission` B → C → detached tail; new `createRootWorkDetachedTails({repositories, now, onFaultWriteFailure?})` with `run` + `drain`; `FACT_ROOT_WORK_DELIVERY_FAULT`; replay result carries `delivery: 'accepted'`. In `4c11fae2b`: structural `RootWorkAbortChannel` + hand-rolled `createRootWorkAbortSwitch()` replace `AbortSignal`/`AbortController`, and the fault-write failure goes to `onFaultWriteFailure` instead of `console` (§5.6). |
+| `packages/runtime/action-router/index.ts` | exports the new factory, fact id, and types (incl. `RootWorkAbortChannel`). |
+| `packages/runtime/src/plugin/vnext/root.ts` | builds the accepted-delivery glue (adapts its structural abort channel to the live `AbortSignal` once); constructs `rootWorkTails` with a `console.error` fault sink; passes `detachedTails`; close order `live.close()` → `rootWorkTails.drain()` → `domain.close()`. |
 | `packages/runtime/src/plugin/s6-command-classification.ts` | `team.admitInitialWork` → `WORK_DELIVERY` with the R139 rationale comment; `team.ensureRootLive` unchanged. |
 | `packages/runtime/src/plugin/s6-remote.ts` | comment-only note on the v1 `team.create` path. |
 | `packages/runtime/src/plugin/projection-source.ts` | `FACT_ROOT_WORK_DELIVERY_FAULT` in the closed fact-type set + `FACT_TYPE_CATEGORY`. |
@@ -211,6 +214,57 @@ composition shim.)
 Note on pnpm: this environment's corepack shim is 11.28.5 while the repo pins 11.7.0, so any nested
 `pnpm` call fails the version gate. The gates above were run with `~/.cache/node/corepack/v1/pnpm/11.7.0`
 first on `PATH` (wrapper in `.artifacts/r139-824/bin/pnpm`). The same pin was used for the builds.
+
+### 5.6 The cross-package BUILD gate caught what typecheck could not (fixed in `4c11fae2b`)
+
+Disclosed in full because it changes what "typecheck green" is worth on this codebase.
+
+The first cut of this round (`c9fc4b9e6`) passed `pnpm run typecheck` 8/8 **and failed the real
+`pnpm run build`**, at `packages/tools`:
+
+```
+../runtime/action-router/root-initial-work.ts(...): error TS2304: Cannot find name 'AbortSignal'.
+../runtime/action-router/root-initial-work.ts(...): error TS2304: Cannot find name 'AbortController'.
+../runtime/action-router/root-initial-work.ts(...): error TS2584: Cannot find name 'console'.
+```
+
+Cause is a **compile-surface asymmetry, not a type error**. `action-router` sources are compiled into
+more than one program: `packages/runtime/tsconfig.build.json` sets `"types": ["node"]`, but
+`packages/tools/tsconfig.build.json` does not, and `packages/tools/src/types.ts` → `runtime/control` →
+`action-router` pulls these same files into the tools program. `typecheck` runs each package against
+its own tsconfig (so runtime was clean); `build` compiles the tools graph as well. `check-artifacts-at-head`
+reported `reason=build` — and per this round's own rule, `verdict=not-run` or a mid-build failure is
+**not** a pass.
+
+Fix (commit `4c11fae2b`, behaviour-identical — no literal, classification or governance line moved):
+
+* `RootWorkAbortChannel` is declared **structurally** (`aborted`, `addEventListener`/`removeEventListener`
+  for `'abort'`) rather than naming `AbortSignal`; the live glue in `root.ts` adapts a real
+  `AbortSignal` once (`signal as AbortSignal | undefined`).
+* the detached tail builds its channel with a hand-rolled `createRootWorkAbortSwitch()` instead of
+  `AbortController` (fires once, drops listeners — the `{ once: true }` semantics the settle path
+  already relied on); `drain()` still aborts all, then `Promise.allSettled`.
+* a failed delivery-**fault** write goes to an optional `onFaultWriteFailure` sink instead of a bare
+  `console.error` inside the strategy; the production row wires `console.error` there (not
+  `process.stderr`, which `root.ts` shadows with a `{ cwd(): string }` parameter). Still never an
+  unhandled rejection.
+
+Re-verified afterwards:
+
+| Gate | Result |
+| --- | --- |
+| `pnpm -r run build` | **PASS** — all 8 packages `Done`, exit 0 (`.artifacts/r139-824/build-all3.log`) |
+| `pnpm run build:composition` | **PASS** — `verdict=ok compared=1959 glue=40` (`.artifacts/r139-824/build-composition5.log`) |
+| `pnpm run typecheck` | **PASS** — 8/8, exit 0 (`.artifacts/r139-824/typecheck3.log`) |
+| `check-artifacts-at-head` @ `4c11fae2b` | **PASS** — `verdict=ok compared=1959 drift=0`; "HEAD carries its own build" (`.artifacts/r139-824/artifact-at-head2.log`) |
+| Acceptance arms A–F | **PASS** 6/6 (`.artifacts/r139-824/targeted3.log`) |
+| Targeted (3 R139 files) | **PASS** 37/37 |
+| Full runtime suite | 4568/4569 — same pre-existing `a5rbn` ENV arm (`.artifacts/r139-824/runtime-vitest-final.log`) |
+| Client suite | **PASS** 945/945 (`.artifacts/r139-824/client-vitest-final.log`) |
+
+Lesson recorded for the next round on this codebase: **`pnpm typecheck` green does not cover the
+`packages/tools` build program**; the only honest gate is a full `pnpm -r run build` plus
+`check-artifacts-at-head` (which materialises HEAD and builds it in a scratch worktree).
 
 ---
 
