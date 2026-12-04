@@ -167,6 +167,11 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
   it is a TRIAL, not a release — the step-by-step trial (isolated `DSH_HOME`, governed
   Leader+Worker+Officer blueprint, durable artifacts, rollback, the `:3080` safety rule) is
   `docs/TRIAL-GUIDE.md`.
+- **Shipped Team presets**: the bundle also ships `team-standard` / `team-cordis` — the host
+  `standard` / `cordis` capability set with the delegation, workflow, plugin-manager and host-inspection
+  rows **removed**, so a governed Member has no ungoverned side channel. These are removals, not a
+  `builtinToolDeny` policy; the rule, the pinned host bases, the derivation and the drift check are
+  documented in **`docs/TEAM-PRESETS.md`**.
   Two disclosed windows in this claim's history, each closed at a named commit:
   commits ≤ `e832d73` need the one-time `allowBuilds` key (INSTALL.md §6
   troubleshooting); and the **RED-A window** above — inside it the *runtime

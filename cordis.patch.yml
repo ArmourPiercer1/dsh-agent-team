@@ -473,6 +473,241 @@
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
             disabled: true
+# >>> GENERATED: shipped Team presets (scripts/gen-team-presets.mjs) — do not edit by hand
+#
+# Two presets a Team row can name (`memberPresetId`, or `rootPresetId` for the root): the host
+# `standard` / `cordis` capability set minus the rows that hand a governed Member a path the
+# TeamSession centre does not mediate. The ONE rule (row ids + reason codes) lives in
+# packages/runtime/src/plugin/vnext/team-preset-tools.mjs; the host base rows are pinned in
+# packages/runtime/src/plugin/vnext/team-preset-bases.json. The table a human reads is
+# docs/TEAM-PRESETS.md. Regenerate with `node scripts/gen-team-presets.mjs`; `--check` fails on
+# any drift between this block and those inputs.
+#
+# team-standard: the host `standard` capability set, minus the rows a governed Member cannot hold.
+#   base: host `standard` (0.2.2-rc.5) · removed: tool-subagent-control, tool-subagent, tool-subagent-fork, workflow-ptc, tool-workflow, tool-plugin-manager, tool-plugin-market
+#   intended member roles: implementer, reviewer, tester
+#   - tool-subagent-control [SIDE_CHANNEL] `send_message` and `interrupt_agent` reach an agent the TeamSession did not create; `list_agents` enumerates that other tree. The centre records none of the three.
+#   - tool-subagent [SIDE_CHANNEL] `subagent` spawns a child agent (its own provider/session) that the TeamSession never enumerates: no team row, no delegation record, no budget, no archive.
+#   - tool-subagent-fork [SIDE_CHANNEL] `subagent_fork` copies the conversation into a child agent that the centre never sees — a fork of the Member turn outside the TeamSession record.
+#   - workflow-ptc [PTC_UNSUPPORTED] PTC/`run_code` is closed for this generation by owner ruling (2026-11-24). The row is removed rather than shipped as a guaranteed typed refusal.
+#   - tool-workflow [SIDE_CHANNEL] `workflow` fans work out to subagents from inside a script; none of those children or their results pass through the TeamSession centre.
+#   - tool-plugin-manager [HOST_MUTATION] install/remove/enable write the HOST profile — a durable host mutation a Member workspace lane cannot see or undo.
+#   - tool-plugin-market [HOST_MUTATION] marketplace install performs the same host-profile write from a remote catalog; the catalog choice is not a Team decision.
+    - id: preset-team-standard
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: team-standard
+        order: 60
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a TEAM MEMBER in a governed DSH Agent Team. Work reaches you only through the TeamSession centre: report through the Team tools, keep every artifact inside the session workspace, and do not look for another way to start, message or fork agents.
+
+                You are a coding agent powered by the {{model}} model.
+              suffix: 'Team presets ship without the host delegation and plugin-manager tool rows; if you believe such a tool is needed, ask the Leader instead of reaching for a side channel.'
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: planning
+            name: 'cordis:group'
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: 'cordis:group'
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-office
+            name: '@deepseek-ai/dsh-tool-office'
+#
+# team-cordis: the host `cordis` capability set (plugin-authoring skills), minus the same rows.
+#   base: host `cordis` (0.2.2-rc.5) · removed: tool-subagent-control, tool-subagent, tool-subagent-fork, workflow-ptc, tool-workflow, tool-plugin-manager, tool-plugin-market, tool-cordis
+#   intended member roles: plugin-author, composition-reviewer
+#   - tool-subagent-control [SIDE_CHANNEL] `send_message` and `interrupt_agent` reach an agent the TeamSession did not create; `list_agents` enumerates that other tree. The centre records none of the three.
+#   - tool-subagent [SIDE_CHANNEL] `subagent` spawns a child agent (its own provider/session) that the TeamSession never enumerates: no team row, no delegation record, no budget, no archive.
+#   - tool-subagent-fork [SIDE_CHANNEL] `subagent_fork` copies the conversation into a child agent that the centre never sees — a fork of the Member turn outside the TeamSession record.
+#   - workflow-ptc [PTC_UNSUPPORTED] PTC/`run_code` is closed for this generation by owner ruling (2026-11-24). The row is removed rather than shipped as a guaranteed typed refusal.
+#   - tool-workflow [SIDE_CHANNEL] `workflow` fans work out to subagents from inside a script; none of those children or their results pass through the TeamSession centre.
+#   - tool-plugin-manager [HOST_MUTATION] install/remove/enable write the HOST profile — a durable host mutation a Member workspace lane cannot see or undo.
+#   - tool-plugin-market [HOST_MUTATION] marketplace install performs the same host-profile write from a remote catalog; the catalog choice is not a Team decision.
+#   - tool-cordis [HOST_INSPECTION_SIDE_CHANNEL] read-only host inspection is not lane-governed here: the tools disclose live host service/event/composition state to the Member with no admission, denial or ledger row from the centre.
+    - id: preset-team-cordis
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: team-cordis
+        order: 61
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a TEAM MEMBER in a governed DSH Agent Team. Work reaches you only through the TeamSession centre: report through the Team tools, keep every artifact inside the session workspace, and do not look for another way to start, message or fork agents.
+
+                You are a coding agent powered by the {{model}} model. You help the user customize DeepSeek Harness itself.
+              suffix: 'Team presets ship without the host delegation and plugin-manager tool rows; if you believe such a tool is needed, ask the Leader instead of reaching for a side channel.'
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: planning
+            name: 'cordis:group'
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: 'cordis:group'
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+# <<< GENERATED: shipped Team presets
     - id: "team-spill-local"
       name: "dsh-agent-team/spill-local"
     - id: "dsh-agent-team-client"

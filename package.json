@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-team",
-  "version": "0.3.0-trial.4",
+  "version": "0.3.0-trial.5",
   "private": true,
   "description": "DSH Agent Team vNext plugin set \u2014 public-seam only, CORE PATCH BUDGET = 0.",
   "type": "module",
@@ -35,7 +35,7 @@
   ],
   "scripts": {
     "build": "pnpm -r run build",
-    "build:composition": "node scripts/place-dist-glue.mjs && node scripts/build-client-composition.mjs packages/client packages/client/composition-shim && node scripts/check-artifacts-committed.mjs",
+    "build:composition": "node scripts/place-dist-glue.mjs && node scripts/build-client-composition.mjs packages/client packages/client/composition-shim && node scripts/gen-team-presets.mjs --check && node scripts/check-artifacts-committed.mjs",
     "setup": "pnpm build && pnpm build:composition",
     "check:artifacts": "node scripts/check-artifacts-committed.mjs",
     "check:artifacts:head": "node scripts/check-artifacts-at-head.mjs",
@@ -49,7 +49,10 @@
     "docs:probe": "node scripts/docs-probe.mjs",
     "docs:sync": "node scripts/docs-sync.mjs",
     "docs:controls": "node scripts/doc-consistency-controls.mjs",
-    "ci:local": "node scripts/ci-local.mjs"
+    "ci:local": "node scripts/ci-local.mjs",
+    "preset:bases": "node scripts/team-preset-bases.mjs --verify",
+    "preset:gen": "node scripts/gen-team-presets.mjs",
+    "preset:check": "node scripts/gen-team-presets.mjs --check"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh": "0.2.0-rc.2 || 0.2.2-rc.5",

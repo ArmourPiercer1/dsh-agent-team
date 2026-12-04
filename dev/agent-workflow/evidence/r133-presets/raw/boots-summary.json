@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-04T07:35:36.988Z",
+  "host": {
+    "host": "next",
+    "version": "0.2.2-rc.5",
+    "sha": "9c2670d3bce5275e0d1610272958121af87787bb",
+    "clientCommitHash": "9c2670d3bc",
+    "tag": "dsh-v0.2.2-rc.5",
+    "tree": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next"
+  },
+  "summary": [
+    {
+      "presetId": "team-standard",
+      "ok": true,
+      "out": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r133-presets/raw/boot-team-standard.json",
+      "removedPresent": [],
+      "memberTools": 41
+    },
+    {
+      "presetId": "team-cordis",
+      "ok": true,
+      "out": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r133-presets/raw/boot-team-cordis.json",
+      "removedPresent": [],
+      "memberTools": 41
+    },
+    {
+      "presetId": "standard",
+      "ok": true,
+      "out": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r133-presets/raw/boot-standard.json",
+      "removedPresent": [
+        "subagent",
+        "subagent_fork",
+        "workflow"
+      ],
+      "memberTools": 49
+    }
+  ]
+}

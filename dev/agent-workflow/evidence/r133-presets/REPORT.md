@@ -1,0 +1,99 @@
+# R133 — shipped Team presets (`team-standard` / `team-cordis`) — measured report
+
+Round 133, worktree `.worktrees/vnext-a1-cut` (branch `vnext/a1-cut`), base HEAD `c5f862dd9`. Sole
+writer. No upstream patch (CORE PATCH BUDGET = 0). Every boot used an isolated in-workspace
+`DSH_HOME` (`tests/homes/*`) and the rc.5 port band `13000-13049`; **nothing touched :3080 or `~/.dsh`**.
+
+## 1. What was shipped
+
+Two new `@deepseek-ai/dsh-agent-preset` rows in the generated block of `cordis.patch.yml`:
+
+| preset | base | order | removed rows | member roles |
+| --- | --- | --- | --- | --- |
+| `team-standard` (`preset-team-standard`) | host `standard` | 60 | `tool-subagent-control`, `tool-subagent`, `tool-subagent-fork`, `workflow-ptc`, `tool-workflow`, `tool-plugin-manager`, `tool-plugin-market` | implementer / reviewer / tester |
+| `team-cordis` (`preset-team-cordis`) | host `cordis` | 61 | the same seven **+ `tool-cordis`** | plugin-author / composition-reviewer |
+
+Each row's `config.plugins` is the pinned host base **minus** the rule's rows; the `delegation`
+`cordis:group` disappears whole (every child was removed). The `persona` row is the only modified
+row: base prefix preserved verbatim, wrapped in the Team prefix + suffix.
+
+Single source of truth: `packages/runtime/src/plugin/vnext/team-preset-tools.mjs`
+(`REASON_CODES`, `UNSUPPORTED_TOOL_ROWS`, `RETAINED_ROWS`, `TEAM_PRESET_SPECS`, derivation).
+Pinned host bases: `packages/runtime/src/plugin/vnext/team-preset-bases.json` (rc.5 `standard` /
+`cordis`, sha256 per file). Generator + drift gate: `scripts/gen-team-presets.mjs` (wired into
+`build:composition` as `--check`). Doc: `docs/TEAM-PRESETS.md`.
+
+Reason codes: `SIDE_CHANNEL` (delegation/agent-control outside the centre), `HOST_MUTATION`
+(plugin install/remove/enable + marketplace), `PTC_UNSUPPORTED` (owner ruling 2026-11-24),
+`HOST_INSPECTION_SIDE_CHANNEL` (`tool-cordis` — `cordisInspect` is not lane-governed by this plugin).
+
+## 2. Live Member catalog — boot measurement
+
+Driver: `tests/world-factory/drivers/r133-presets/run-boot.mjs`.
+Host: **0.2.2-rc.5**, tree `tests/deepseek-harness-next`; shipped `dsh-agent-team/host` row;
+scripted in-process mock (fixture; disclosed). Boots ran sequentially, each its own World/port/home.
+
+| boot | kind | member tool count | removed names present in catalog | `subagent` call result |
+| --- | --- | --- | --- | --- |
+| `team-standard` | shipped preset | **41** | `[]` | typed `Error: unknown tool "subagent"` |
+| `team-cordis` | shipped preset | **41** | `[]` | typed `Error: unknown tool "subagent"` |
+| `standard` (host default) | **negative control** | **49** | `["subagent","subagent_fork","workflow"]` (+ `send_message`, `list_agents`, `wait_agent`, `plugin_manager`, `list_subagent_models`) | not called (would be dispatchable — the point of the control) |
+
+Persona probe (the mounted preset's own text reaching the Member request): both Team boots
+`teamPrefixFound=true` **and** `basePrefixFound=true`; the control boot is
+`teamPrefixFound=false`, `basePrefixFound=true`. So the probe distinguishes the derived preset from
+the host default rather than matching common prose.
+
+Leader turn per boot: `team_delegate` on the `worker` template, `team.create` settled
+(`createSettled: true`, 6 model requests); member request count 3 for Team boots (delegate envelope →
+`subagent` attempt → final text). The `team.create` call waits for the plugin's `runtime-not-ready`
+gate to flip (typed refusal, retried; never treated as a preset failure).
+
+Member surface of the Team presets (41 names, raw JSON has the exact array): `ask_user_question`,
+`bash`, `create_goal`, `edit`, `get_goal`, `glob`, `grep`, `job_kill`, `job_list`, `job_output`,
+`present`, `read`, `read_image`, `schedule_*` (4), `skill`, `team_*` (14), `todo_write`,
+`update_goal`, `web_fetch`, `web_search`, `working_directory`, `write`, plus the WorldFactory
+fixtures `u5_canary` / `u6fs_probe` (instrumentation, **not** product paths).
+The control's extra 8 names are exactly the removed rows' tools.
+
+Raw evidence: `raw/boot-team-standard.json`, `raw/boot-team-cordis.json`, `raw/boot-standard.json`,
+`raw/boots-summary.json`, host logs under `raw/logs/`. Every World home was deleted at teardown
+(`homeDeleted=true`); no `13000-13049` listener remained after each run.
+
+## 3. Static / collected checks
+
+`node --test tests/world-factory/team-presets.test.mjs` — 10/10 pass:
+
+| test | what it pins |
+| --- | --- |
+| `R133-RULE` | closed reason vocabulary; every entry carries a specific sentence |
+| `R133-DERIVATION` | shipped row deep-equals rule+pin derivation, both presets |
+| `R133-DERIVATION` (identity) | preset ids/orders/row ids distinct from every other preset row |
+| `R133-DRIFT` | committed generated block equals generator output; hand edit detected |
+| `R133-SURFACE` | no removed row id/name anywhere in shipped preset; work surface present |
+| `R133-SURFACE-CONTROL` | the pinned **host bases still declare** every removed row (removal has a source) |
+| `R133-SURFACE-POSITIVE` | every retained row names a plugin the pinned install provides |
+| `R133-PIN` | pinned base rows still hash to their recorded sha256 (rc.5 tree) |
+| `R133-TYPED-REFUSAL` | `subagent`/`subagent_fork`/`workflow`/`plugin_add`/`cordis_inspect_query` → typed `unknown tool` |
+| `R133-RULE-COVERAGE` | no phantom rule entry absent from both bases |
+
+## 4. Gates (appended as run)
+
+- `docs-sync --check`: findings=0 blocking=0 (after fixing a cited-path literal in the driver header).
+- `test-catalog --max-uncollected 41 --max-excluded 7`: `tests=794 … refused=0 findings=0` (pre-commit
+  tracked set; re-run after commit because the new suite is tracked then).
+- `ute-cut-closure --check`: `pass`, findings=0.
+- `ute-p0-assets --check`: `pass`, findings=0.
+- `place-dist-glue`: 40 placements, byte-identical; `gen-team-presets --check`: ok;
+  `check-artifacts-committed`: OK, 1955 files.
+- Full PR gate / dispatch / settlement: see `dev/agent-workflow/SESSION_ROUTER_LOG.md` round entry.
+
+## 5. Not done / deferred (explicit)
+
+- **issue #827** (stock trial profile does not compose `@deepseek-ai/dsh-terminal`, so
+  `a5sf-governed-member`'s `tool-bash-persistent` cannot bind): **not fixed in this round**. The two
+  new presets avoid the failure mode by construction (no persistent-bash row, see
+  `docs/TEAM-PRESETS.md` §1.2); the documented trial profile was **not** changed.
+- Alpha.6/Officer is not an out-of-the-box capability (stock install writes no opt-in; no ask lane is
+  produced today) — `docs/TRIAL-GUIDE.md` §4.2 / §8 items 2 and 5 were corrected in this round.
+- `tool-cordis` is removed only from `team-cordis` (the `standard` base does not carry it).

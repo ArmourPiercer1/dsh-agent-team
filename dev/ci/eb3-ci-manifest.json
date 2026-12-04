@@ -863,7 +863,8 @@
             "packages/runtime/test/vnext-template-binding.test.mjs",
             "packages/runtime/test/vnext-b-probe-ladder.test.mjs",
             "packages/runtime/test/tool-deny-admission.test.mjs",
-            "tests/next-host/host-resolution-consistency.test.mjs"
+            "tests/next-host/host-resolution-consistency.test.mjs",
+            "tests/world-factory/team-presets.test.mjs"
           ]
         },
         {
