@@ -689,8 +689,9 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
   ```bash
   find "$DSH_HOME/centre/settlement" -name .settlement-writer.lock -print -delete
   ```
-  这是 issue #836 的现场（真实世界连续两次启动失败），修好后的行为见
-  `dev/agent-workflow/evidence/r144-lock/`。
+  这是 issue #836 的现场（真实世界连续两次启动失败）。修好后的行为是**不用删锁**：把那个世界原地装回
+  `.16` 再启动，它自己回收（`reclaimed previousPid=20 …`，两次启动的原始日志在
+  `dev/agent-workflow/evidence/r144-lock/end-to-end-boot.txt`）。
 
 ---
 
@@ -836,7 +837,7 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | --- | --- |
 | `docs/trial/TRIAL-REPORT.md` | **测试报告本体**：每条主张 → 判定 → 证据文件 → 复跑命令的一张表，含明确列出的未通过项（#832/#833/#834）与未测项 |
 | `dev/agent-workflow/evidence/r143-stock-install/ship-verification.txt` | round 143（`.15`）从零安装 + 启动的独立复测，含**可复跑命令**（安装 transcript 标注 install-time，磁盘事实当场重测）与本轮唯一失败：该世界强杀后 `.15` 再也起不来（→ issue #836） |
-| `dev/agent-workflow/evidence/r144-lock/` | round 144（`.16`）issue #836 的证据：`writer-lock-reuse-repro.mjs` 三用例复现脚本（旧格式撞号、pid 复用、活跃写者正控）、`repro.txt`（`.15` 字节 vs 修复后字节的对照输出）、`world-lock-state.txt`（真实失败现场：锁内容、连续两次启动失败、宿主上没有该 pid） |
+| `dev/agent-workflow/evidence/r144-lock/` | round 144（`.16`）issue #836 的证据：`writer-lock-reuse-repro.mjs` 三用例复现脚本（旧格式撞号、pid 复用、活跃写者正控）、`repro.txt`（`.15` 字节 vs 修复后字节的对照输出）、`world-lock-state.txt`（真实失败现场：锁内容、连续两次启动失败、宿主上没有该 pid）、`end-to-end-boot.txt`（端到端：该世界**原地**装回 `.16` 后两次自愈启动的原始日志） |
 | `dev/agent-workflow/evidence/r142-stock-install/REPORT.md` | round 142（`.13`/`.14`）从零安装实测：`issue #831` 未复现、`issue #835` 仍成立（stock 默认）、pnpm store 两臂；`ship-verification.txt` 是 `.14` 的独立复测，`installed-dist-check.txt` 带可复跑命令 |
 | `dev/agent-workflow/evidence/r141-real-model-trial/` | **本 tag** 的 round 141 证据：真实 `deepseek-flash` 模型回合（隔离 home + 3182 端口）上的 Alpha.5 权限面（grant/revoke 的立即生效与 `ADMISSION_OVERLAY_DENY`、扩容提案 `mutation-proposal-pending` 与"重投递才提交"）、Alpha.6 审批链（自动 Officer、Officer 裁决、handoff、Officer `SETTLED→ARCHIVED` 与重建后路由继续、at-least-once 迟到通知）、以及本轮修掉的两个缺陷（review-only Officer 卡在 `CREATED`；第二个 Officer 的 `officer-ambiguous` 死锁）。含 C1–C6 verbatim JSON、Leader transcript、wake intent、ledger 摘录与单元/回归日志，`REPORT.md` 逐条标注 observed/inferred |
 | `dev/agent-workflow/evidence/r141-trial-stdin-default-path/` | round 141 的 `grep` 默认路径修复证据（`stdin: 'ignore'` → `/dev/null`，commit `c5a13a079`）与本轮 blueprint revision 2 的 profile 编译实验 |
