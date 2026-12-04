@@ -214,6 +214,7 @@ import type { LifecycleCommitPort, TemplateFeedContext } from '../../../admissio
 import {
   commitDurableFact,
   createAdmitRootInitialWork,
+  createRootWorkDetachedTails,
   createTeamRuntime,
   withTeamLock,
 } from '../../../action-router/index.js'
@@ -2746,6 +2747,11 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
   // seam): the remote surfaces then fail both paths closed with the
   // typed TEAM_CREATE_ROOT_WORK_UNAVAILABLE.
   const glueDeliverRootWork = live.deliverRootWork
+  // R139 / ISSUE #824 — the ACCEPTANCE-BOUNDARY port: when the live glue
+  // exposes it, the strategy serves the governed `team.admitInitialWork`
+  // at inbox acceptance (round-83 delivery law) and runs the turn-wait +
+  // materialization as a drained, fault-fact-writing detached tail.
+  const glueDeliverRootWorkAccepted = live.deliverRootWorkAccepted
   const rootWorkDelivery =
     glueDeliverRootWork === undefined
       ? undefined
@@ -2756,7 +2762,21 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
             readonly prompt: string
             readonly attachedContext?: string
           }): Promise<void> => glueDeliverRootWork(input),
+          ...(glueDeliverRootWorkAccepted !== undefined
+            ? {
+                deliverRootWorkAccepted: (input: {
+                  readonly rootSessionId: string
+                  readonly requestToken: string
+                  readonly prompt: string
+                  readonly attachedContext?: string
+                }) => glueDeliverRootWorkAccepted(input),
+              }
+            : {}),
         }
+  // One detached-tail registry per production row: accepts the post-
+  // acceptance tails, drains (aborts + awaits) them at close, and writes a
+  // durable delivery-fault fact for any tail that never settled.
+  const rootWorkTails = createRootWorkDetachedTails({ repositories: repos, now })
   const admitRootInitialWork =
     rootWorkDelivery === undefined
       ? undefined
@@ -2787,6 +2807,7 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
             : {}),
           now,
           deliverRootWork: rootWorkDelivery,
+          detachedTails: rootWorkTails,
         })
 
   // --- A20 + A21 the lifecycle service + commit port ---------------------------------------
@@ -5993,6 +6014,10 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     // the governance mutation authority commits every durable fact row
     // BEFORE its ack (commit-before-ack), so nothing is pending here.
     await live.close()
+    // R139 / ISSUE #824 — accepted Root work runs a detached settlement
+    // tail; close must not leave it unawaited (aborts + records a durable
+    // delivery-fault fact for anything that never ran).
+    await rootWorkTails.drain()
     await domain.close()
   }
 

@@ -42,10 +42,12 @@ export type {
 } from './work-execution.js'
 export {
   createAdmitRootInitialWork,
+  createRootWorkDetachedTails,
   computeRootWorkPayloadFingerprint,
   executeRootInitialWorkLocked,
   scanRootInitialWorkFacts,
   FACT_ROOT_WORK_DELIVERED,
+  FACT_ROOT_WORK_DELIVERY_FAULT,
   FACT_WORK_ADMITTED as FACT_ROOT_WORK_ADMITTED,
   ROOT_TARGET_KIND,
 } from './root-initial-work.js'
@@ -56,6 +58,8 @@ export type {
   RootInitialWorkDeps,
   RootInitialWorkResult,
   RootInitialWorkScan,
+  RootWorkAcceptance,
   RootWorkDeliveryPort,
+  RootWorkDetachedTails,
   RootWorkFactRef,
 } from './root-initial-work.js'

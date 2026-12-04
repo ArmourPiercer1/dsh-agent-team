@@ -100,7 +100,7 @@ import { TeamModelOverlaySlot, TeamModelSelectionAdapter, resolveDurableModelSel
 import { CAPABILITY_FACETS, createCapabilityOverlaySlot, resolveDurableMcpFacet, } from '../../../agent-setup/capability/index.js';
 import { createActivationProvider } from '../../../activation/index.js';
 import { ACTION_NAMES, enforceCompatibilityGate, readRequirementFacts, TEAM_RUNTIME_ERROR_CODES, TeamRuntimeError, } from '../../../admission/index.js';
-import { commitDurableFact, createAdmitRootInitialWork, createTeamRuntime, withTeamLock, } from '../../../action-router/index.js';
+import { commitDurableFact, createAdmitRootInitialWork, createRootWorkDetachedTails, createTeamRuntime, withTeamLock, } from '../../../action-router/index.js';
 import { createTeamOperationCoordinator } from '../../../coordination/index.js';
 import { createLifecycleService } from '../../../lifecycle/index.js';
 import { PROBE_TRIGGERS, createCompatibilityAuthority, createCompatibilityProber, isLostStateRace, } from '../../../compatibility/index.js';
@@ -1936,11 +1936,25 @@ export function createTeamProductionRoot(params) {
     // seam): the remote surfaces then fail both paths closed with the
     // typed TEAM_CREATE_ROOT_WORK_UNAVAILABLE.
     const glueDeliverRootWork = live.deliverRootWork;
+    // R139 / ISSUE #824 — the ACCEPTANCE-BOUNDARY port: when the live glue
+    // exposes it, the strategy serves the governed `team.admitInitialWork`
+    // at inbox acceptance (round-83 delivery law) and runs the turn-wait +
+    // materialization as a drained, fault-fact-writing detached tail.
+    const glueDeliverRootWorkAccepted = live.deliverRootWorkAccepted;
     const rootWorkDelivery = glueDeliverRootWork === undefined
         ? undefined
         : {
             deliverRootWork: (input) => glueDeliverRootWork(input),
+            ...(glueDeliverRootWorkAccepted !== undefined
+                ? {
+                    deliverRootWorkAccepted: (input) => glueDeliverRootWorkAccepted(input),
+                }
+                : {}),
         };
+    // One detached-tail registry per production row: accepts the post-
+    // acceptance tails, drains (aborts + awaits) them at close, and writes a
+    // durable delivery-fault fact for any tail that never settled.
+    const rootWorkTails = createRootWorkDetachedTails({ repositories: repos, now });
     const admitRootInitialWork = rootWorkDelivery === undefined
         ? undefined
         : createAdmitRootInitialWork({
@@ -1970,6 +1984,7 @@ export function createTeamProductionRoot(params) {
                 : {}),
             now,
             deliverRootWork: rootWorkDelivery,
+            detachedTails: rootWorkTails,
         });
     // --- A20 + A21 the lifecycle service + commit port ---------------------------------------
     const lifecycleCommit = {
@@ -4990,6 +5005,10 @@ export function createTeamProductionRoot(params) {
         // the governance mutation authority commits every durable fact row
         // BEFORE its ack (commit-before-ack), so nothing is pending here.
         await live.close();
+        // R139 / ISSUE #824 — accepted Root work runs a detached settlement
+        // tail; close must not leave it unawaited (aborts + records a durable
+        // delivery-fault fact for anything that never ran).
+        await rootWorkTails.drain();
         await domain.close();
     };
     // --- pre-alpha3 W3-B (review fix F7, guide §6) — the production requirement-fact writers ----------

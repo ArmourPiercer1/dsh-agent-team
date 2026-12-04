@@ -105,17 +105,19 @@ export const S6_COMMAND_EFFECT_TABLE: Readonly<Record<string, S6CommandEffect>> 
   // --- team lifecycle / control ------------------------------------------------------------------
   'team.resolveControl': S6_COMMAND_EFFECTS.MANAGEMENT,
   'team.prepareOrdinaryOpen': S6_COMMAND_EFFECTS.MANAGEMENT,
-  // ROUND 83 — WHY THESE TWO STAY REFUSED (the delivery law, stated not implied). Neither can be
-  // expressed as a delivery acknowledgement:
-  //  - `team.admitInitialWork` has exactly ONE seam (`deliverRootWork` -> `deliverRootInput`) and it
-  //    AWAITS the root's turn to idle before it returns. Serving it would make the management
-  //    request wait on (and observe) an execution it did not admit — the async root-work enqueue
-  //    that the delivery law requires does not exist. It is also ROOT-scoped, not a Member delivery.
-  //  - `team.ensureRootLive` delivers NO work at all: it starts/ensures a live Agent and returns no
-  //    delivery acknowledgement. It is an executor start, not a delivery, and `team.create` already
-  //    starts the root through the governed creation path. Serving it from the management plane
-  //    would add an executor without a delivery.
-  'team.admitInitialWork': S6_COMMAND_EFFECTS.AGENT_EXECUTION,
+  // R139 / ISSUE #824 — `team.admitInitialWork` is WORK DELIVERY: the create-with-initial-task
+  // handover. Round 83 was right that the old seam could not satisfy the delivery law (its single
+  // `deliverRootWork` awaited the root's turn), so R139 changed the SEAM: the command now returns at
+  // inbox ACCEPTANCE (reconciliation + verdict + `createUserMessage` + `followup`/`steer`) and the
+  // turn-wait + materialization continue in a DETACHED tail that is drained at close and that writes
+  // a durable `team-root-work-delivery-fault` fact when it never runs. The plane therefore still
+  // never executes and never observes the turn, while the durable `team-work-admitted` +
+  // `team-root-work-delivered` facts make the accepted handover replay-safe.
+  'team.admitInitialWork': S6_COMMAND_EFFECTS.WORK_DELIVERY,
+  // ROUND 83 — `team.ensureRootLive` STAYS REFUSED. It delivers NO work at all: it starts/ensures a
+  // live Agent and returns no delivery acknowledgement. It is an executor start, not a delivery, and
+  // `team.create` already starts the root through the governed creation path; the client only calls
+  // it when liveness is genuinely unknown (a cold row opens ordinary mode without it).
   'team.ensureRootLive': S6_COMMAND_EFFECTS.AGENT_EXECUTION,
 
   // --- member management -------------------------------------------------------------------------

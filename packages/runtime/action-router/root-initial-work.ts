@@ -205,8 +205,18 @@ export const ROOT_TARGET_KIND = 'root'
 /** The EXISTING admission fact type (the Root entries carry `targetKind: 'root'`). */
 export const FACT_WORK_ADMITTED = 'team-work-admitted'
 
-/** The ONE new fact type: the terminal SUCCESS record of one Root initial work. */
+/** The ONE new fact type: the terminal ACCEPTANCE record of one Root initial work. */
 export const FACT_ROOT_WORK_DELIVERED = 'team-root-work-delivered'
+
+/**
+ * R139 / ISSUE #824 — the DETACHED-TAIL fault fact. The acceptance boundary
+ * (`team-root-work-delivered`) means "the work is in the root's inbox"; this
+ * fact records that the accepted turn NEVER settled (rejected, or abandoned
+ * by the close-time drain). It is append-only and never rewrites the
+ * acceptance fact — a governed create can therefore never report "accepted"
+ * for work whose tail silently vanished.
+ */
+export const FACT_ROOT_WORK_DELIVERY_FAULT = 'team-root-work-delivery-fault'
 
 /** One durable fact reference (the sequence + the payload record). */
 export interface RootWorkFactRef {
@@ -233,12 +243,60 @@ export interface RootInitialWorkScan {
  * module), the glue only submits.
  */
 export interface RootWorkDeliveryPort {
+  /**
+   * The AWAITING variant (kept for the B6/handoff class and for factory
+   * worlds that do not supply the accepting port). Returns only after the
+   * root's turn has idled and the session is materialized.
+   */
   deliverRootWork(input: {
     readonly rootSessionId: string
     readonly requestToken: string
     readonly prompt: string
     readonly attachedContext?: string
   }): Promise<void>
+  /**
+   * R139 / ISSUE #824 — the ACCEPTANCE-BOUNDARY variant (round-83 delivery
+   * law): submit the same token-leading work input and return at inbox
+   * acceptance, with a `settle` continuation for the detached tail. When
+   * present the strategy uses THIS path; the awaiting variant above is then
+   * never called for creation-time initial work.
+   */
+  deliverRootWorkAccepted?(input: {
+    readonly rootSessionId: string
+    readonly requestToken: string
+    readonly prompt: string
+    readonly attachedContext?: string
+  }): Promise<RootWorkAcceptance>
+}
+
+/** The acceptance receipt of one Root initial-work delivery. */
+export interface RootWorkAcceptance {
+  /**
+   * The post-acceptance tail: await the accepted turn, then materialize the
+   * durable session log. `signal` is the close-time drain's abort channel.
+   */
+  readonly settle: (signal?: AbortSignal) => Promise<void>
+}
+
+/**
+ * R139 / ISSUE #824 — the detached-tail registry. The acceptance boundary is
+ * weaker than settlement, so the tail that proves the work actually RAN must
+ * be owned, drained at close, and its failure recorded durably. One registry
+ * per production row (created beside the strategy closure).
+ */
+export interface RootWorkDetachedTails {
+  /**
+   * Register one accepted delivery's post-acceptance tail. Never throws:
+   * a fault is committed as {@link FACT_ROOT_WORK_DELIVERY_FAULT}.
+   */
+  run(input: {
+    readonly rootSessionId: string
+    readonly requestToken: string
+    readonly payloadFingerprint: string
+    readonly settle: (signal: AbortSignal) => Promise<void>
+  }): void
+  /** Abort + await every pending tail, committing a fault fact for each one that never settled. */
+  drain(): Promise<void>
 }
 
 /**
@@ -271,6 +329,10 @@ export interface RootInitialWorkDeps {
   readonly attachedContext?: string
   /** The live Root input delivery port. */
   readonly deliverRootWork: RootWorkDeliveryPort
+  /** R139 / ISSUE #824 — the detached-tail registry (production wiring;
+   *  absent in the direct test seam, where the acceptance receipt is
+   *  returned without a settle tail). */
+  readonly detachedTails?: RootWorkDetachedTails
   /** The shared per-team operation chain (the production `coordination.
    *  chains` — the same map the production root wires into the router
    *  facade, the activity ledger's guarded commit, the lifecycle service
@@ -297,6 +359,12 @@ export interface RootInitialWorkResult {
   readonly terminalSequence: number
   /** Whether this call performed a model-visible delivery (false on `replay`). */
   readonly delivered: boolean
+  /**
+   * R139 / ISSUE #824 — the delivery-law acknowledgement. `'accepted'` means
+   * the work is in the root's own inbox (returned at acceptance); the
+   * root's turn may still be starting. It is NEVER a "the task is done".
+   */
+  readonly delivery: 'accepted'
 }
 
 /** The one-line caller ref (the evidence shape of the work chain; the
@@ -470,14 +538,29 @@ function alreadyAdmittedError(deps: RootInitialWorkDeps, occupant: RootWorkFactR
  *
  * @throws WORK_DELIVERY_FAILED on any delivery fault.
  */
-async function deliverRootInitialWork(deps: RootInitialWorkDeps): Promise<void> {
+async function deliverRootInitialWork(deps: RootInitialWorkDeps): Promise<RootWorkAcceptance | undefined> {
+  const input = {
+    rootSessionId: deps.rootSessionId,
+    requestToken: deps.requestToken,
+    prompt: deps.prompt,
+    ...(deps.attachedContext !== undefined ? { attachedContext: deps.attachedContext } : {}),
+  }
   try {
-    await deps.deliverRootWork.deliverRootWork({
-      rootSessionId: deps.rootSessionId,
-      requestToken: deps.requestToken,
-      prompt: deps.prompt,
-      ...(deps.attachedContext !== undefined ? { attachedContext: deps.attachedContext } : {}),
-    })
+    // R139 / ISSUE #824 — the ACCEPTANCE BOUNDARY. When the glue carries
+    // the accepting primitive AND the row owns a detached-tail registry (the
+    // only place the post-acceptance settle can be drained + faulted), the
+    // strategy returns as soon as the input is in the root's own inbox (the
+    // round-83 delivery law). Without a registry the accepting path is NOT
+    // taken: acceptance without a drain owner would be an orphaned promise,
+    // so the awaiting variant is the honest fallback.
+    if (
+      deps.detachedTails !== undefined &&
+      deps.deliverRootWork.deliverRootWorkAccepted !== undefined
+    ) {
+      return await deps.deliverRootWork.deliverRootWorkAccepted(input)
+    }
+    await deps.deliverRootWork.deliverRootWork(input)
+    return undefined
   } catch (error) {
     throw new TeamRuntimeError(
       TEAM_RUNTIME_ERROR_CODES.WORK_DELIVERY_FAILED,
@@ -601,6 +684,10 @@ export async function admitRootInitialWorkLocked(
         sequence: scan.admitted?.sequence ?? scan.terminal.sequence,
         terminalSequence: scan.terminal.sequence,
         delivered: false,
+        // R139 / ISSUE #824 — a terminal replay answers the SAME accepted
+        // handover (idempotency proof: the original delivery was accepted;
+        // this response re-delivers nothing and writes nothing).
+        delivery: 'accepted',
       },
     }
   }
@@ -697,6 +784,7 @@ async function settleRootInitialWorkLocked(
       sequence: admitted.sequence,
       terminalSequence: rescan.terminal.sequence,
       delivered: true,
+      delivery: 'accepted',
     }
   }
   const terminalSequence = await commitDurableFact(
@@ -714,6 +802,7 @@ async function settleRootInitialWorkLocked(
     sequence: admitted.sequence,
     terminalSequence,
     delivered: true,
+    delivery: 'accepted',
   }
 }
 
@@ -760,13 +849,126 @@ export async function completeRootInitialWorkAfterAdmission(
   admitted: Extract<RootInitialWorkPhaseA, { readonly kind: 'owed' }>,
 ): Promise<RootInitialWorkResult> {
   // Phase B — no shared chain (INV-9.1), no abort signal (this seam
-  // accepts none): the ROOT TURN.
-  await deliverRootInitialWork(deps)
-  // Phase C — re-acquired (N6: never gated by a request signal).
-  return (await acquirePhaseC(
+  // accepts none): the delivery returns at INBOX ACCEPTANCE (R139 / issue
+  // #824), NOT at the root's turn. The awaiting fallback returns undefined
+  // and has no tail (factory worlds).
+  const acceptance = await deliverRootInitialWork(deps)
+  // Phase C — re-acquired (N6: never gated by a request signal): the
+  // terminal `team-root-work-delivered` fact is the ACCEPTANCE record.
+  const result = (await acquirePhaseC(
     deps,
     () => settleRootInitialWorkLocked(deps, admitted),
   )) as RootInitialWorkResult
+  // The detached tail: await the accepted turn + materialize the durable
+  // log, with a durable fault fact if it never settles. Owned by the row's
+  // registry so shutdown can drain it (never an orphaned promise).
+  if (acceptance !== undefined && deps.detachedTails !== undefined) {
+    deps.detachedTails.run({
+      rootSessionId: deps.rootSessionId,
+      requestToken: deps.requestToken,
+      payloadFingerprint: result.payloadFingerprint,
+      settle: acceptance.settle,
+    })
+  }
+  return result
+}
+
+/**
+ * R139 / ISSUE #824 — build the per-row detached-tail registry for accepted
+ * Root initial work.
+ *
+ * The acceptance boundary is weaker than settlement: `team-work-admitted` +
+ * `team-root-work-delivered` prove the handover, not that the root's turn
+ * ran. This registry owns the post-acceptance tails, aborts + awaits every
+ * pending tail at close, and commits {@link FACT_ROOT_WORK_DELIVERY_FAULT}
+ * for each tail that never settled — a governed create can therefore never
+ * report "accepted" for work that silently never executed.
+ *
+ * @param input - the row's durable authority + clock.
+ * @returns the registry (one per production row).
+ */
+export function createRootWorkDetachedTails(input: {
+  readonly repositories: TeamDomainRepositories
+  readonly now: () => string
+}): RootWorkDetachedTails {
+  interface PendingTail {
+    readonly ref: {
+      readonly rootSessionId: string
+      readonly requestToken: string
+      readonly payloadFingerprint: string
+    }
+    readonly controller: AbortController
+    task: Promise<void>
+  }
+  const pending = new Set<PendingTail>()
+  let closed = false
+
+  async function recordFault(
+    ref: { readonly rootSessionId: string; readonly requestToken: string; readonly payloadFingerprint: string },
+    reason: string,
+  ): Promise<void> {
+    try {
+      await commitDurableFact(
+        input.repositories,
+        ref.rootSessionId,
+        input.now,
+        FACT_ROOT_WORK_DELIVERY_FAULT,
+        {
+          targetKind: ROOT_TARGET_KIND,
+          rootSessionId: ref.rootSessionId,
+          requestToken: ref.requestToken,
+          payloadFingerprint: ref.payloadFingerprint,
+          workOutcome: 'delivery-fault',
+          reason,
+          at: input.now(),
+        },
+      )
+    } catch (error) {
+      // The fault fact is the durability promise of the acceptance boundary;
+      // a write failure cannot be swallowed silently, but it must not turn
+      // into an unhandled rejection either (the delivery already returned).
+      console.error(
+        `[dsh-agent-team] root-work delivery-fault fact failed for ${ref.rootSessionId}: ${describeFailure(error)}`,
+      )
+    }
+  }
+
+  function run(ref: {
+    readonly rootSessionId: string
+    readonly requestToken: string
+    readonly payloadFingerprint: string
+    readonly settle: (signal: AbortSignal) => Promise<void>
+  }): void {
+    if (closed) {
+      void recordFault(ref, 'runtime closed before the root turn started (the accepted delivery never ran)')
+      return
+    }
+    const controller = new AbortController()
+    const entry: PendingTail = {
+      ref,
+      controller,
+      task: Promise.resolve(),
+    }
+    entry.task = (async () => {
+      try {
+        await ref.settle(controller.signal)
+      } catch (error) {
+        await recordFault(ref, describeFailure(error))
+      } finally {
+        pending.delete(entry)
+      }
+    })()
+    pending.add(entry)
+  }
+
+  async function drain(): Promise<void> {
+    closed = true
+    const running = [...pending]
+    for (const entry of running) entry.controller.abort()
+    await Promise.allSettled(running.map((entry) => entry.task))
+  }
+
+  return { run, drain }
 }
 
 /**
@@ -886,8 +1088,10 @@ export interface RootInitialWorkClosureInput {
   ) => Promise<import('../requirement-facts/index.js').RequirementFactsResolution>
   /** The deterministic clock (ISO-8601). */
   readonly now: () => string
-  /** The live Root input delivery port (the glue's `deliverRootWork`). */
+  /** The live Root input delivery port (the glue's `deliverRootWork` + the acceptance-boundary sibling). */
   readonly deliverRootWork: RootWorkDeliveryPort
+  /** R139 / ISSUE #824 — the row's detached-tail registry (drain + durable delivery-fault facts). */
+  readonly detachedTails?: RootWorkDetachedTails
 }
 
 /** One admitted Root initial-work command (the plan §15.8 closure). */
@@ -934,6 +1138,7 @@ export function createAdmitRootInitialWork(
       prompt: args.prompt,
       ...(args.attachedContext !== undefined ? { attachedContext: args.attachedContext } : {}),
       deliverRootWork: input.deliverRootWork,
+      ...(input.detachedTails !== undefined ? { detachedTails: input.detachedTails } : {}),
       teamLocks: input.teamLocks,
     }
     // Phase A — the requirement gate (PR-E) + the admission decision in ONE

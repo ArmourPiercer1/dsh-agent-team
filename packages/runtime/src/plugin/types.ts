@@ -1414,6 +1414,24 @@ export interface TeamAgentBindings {
     readonly attachedContext?: string
   }) => Promise<void>
   /**
+   * R139 / ISSUE #824 — the ACCEPTANCE-BOUNDARY sibling of
+   * `deliverRootWork`: submit the SAME token-leading model-visible work
+   * input through the SAME request-boundary reconciliation and the SAME
+   * final-input verdict, then `idle ? followup : steer` and return at the
+   * inbox ACCEPTANCE (NO `whenIdle`, NO `ensureMaterialized` — the round-83
+   * delivery law). The returned `settle` continuation is the post-
+   * acceptance tail (await the turn + materialize the durable log); the
+   * strategy runs it DETACHED, drains it at close, and records a durable
+   * delivery-fault fact when it never completes. OPTIONAL — a glue without
+   * this port keeps the awaiting `deliverRootWork` path (factory worlds).
+   */
+  readonly deliverRootWorkAccepted?: (input: {
+    readonly rootSessionId: string
+    readonly requestToken: string
+    readonly prompt: string
+    readonly attachedContext?: string
+  }) => Promise<{ readonly settle: (signal?: AbortSignal) => Promise<void> }>
+  /**
    * C1 (leader-approval reachability) — deliver ONE control-plane
    * liveness notification to the Root (Leader) Agent: a REAL model-visible
    * input turn on the same root-input path the delegate work uses.

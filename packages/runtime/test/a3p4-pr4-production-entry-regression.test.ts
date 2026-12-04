@@ -1171,11 +1171,14 @@ describe('E3 — the REAL createAgentBindings consumes a FILLED plane ref (BLOCK
     // CONTROL PLANE: a team read is served (no execution, no member binding needed).
     const catalogRead = (await governedRemote('catalog.list', { version: 1, params: {} })) as { ok?: boolean }
     expect(catalogRead.ok, `a control-plane read must be served on a governed row, got ${JSON.stringify(catalogRead)}`).toBe(true)
-    // AGENT EXECUTION: the two ROOT commands stay refused with the EXISTING host-surface code, and
+    // AGENT EXECUTION: `team.ensureRootLive` stays refused with the EXISTING host-surface code, and
     // the refusal is durable. ROUND 83 — the three member commands are NO LONGER in this set: they are
     // `work-delivery` and are served as a handover (asserted below at the production port, where the
-    // facade receives the async delivery receipt and NO tool can run).
-    for (const method of ['team.admitInitialWork', 'team.ensureRootLive']) {
+    // facade receives the async delivery receipt and NO tool can run). R139 / ISSUE #824 — the ROOT
+    // `team.admitInitialWork` is no longer in this set either: it is served at the inbox-acceptance
+    // boundary (asserted by ADM-86 and the R139 acceptance test; its serving needs a valid v2 request
+    // and the Root work port, which this fixture does not wire).
+    for (const method of ['team.ensureRootLive']) {
       const refused = (await governedRemote(method, { version: 1, params: {} })) as {
         ok?: boolean
         error?: { code?: string }
@@ -1186,7 +1189,7 @@ describe('E3 — the REAL createAgentBindings consumes a FILLED plane ref (BLOCK
     const refusalFacts = `${centreStatePath}/remote.host-surface.facts.jsonl`
     expect(existsSync(refusalFacts), 'the refusal must be on the durable record').toBe(true)
     const recorded = readFileSync(refusalFacts, 'utf8').trim().split('\n').filter((line) => line !== '').map((line) => JSON.parse(line) as Record<string, unknown>)
-    for (const method of ['team.admitInitialWork', 'team.ensureRootLive']) {
+    for (const method of ['team.ensureRootLive']) {
       const fact = recorded.find((row) => row.kind === 'invocation-authority' && row.toolName === `remote.command:${method}`)
       expect(fact, `${method}: the refusal must leave an invocation-authority fact`).toBeDefined()
       expect(fact?.decision).toBe('deny')
@@ -1194,7 +1197,7 @@ describe('E3 — the REAL createAgentBindings consumes a FILLED plane ref (BLOCK
     }
     // NO REFUSAL for a delivery command: the plane serves it, and the host-surface refusal ledger
     // carries no deny row that would claim the centre judged a member's turn from the operator seat.
-    for (const method of ['member.send', 'member.create', 'member.followup']) {
+    for (const method of ['member.send', 'member.create', 'member.followup', 'team.admitInitialWork']) {
       expect(
         recorded.find((row) => row.kind === 'invocation-authority' && row.toolName === `remote.command:${method}`),
         `${method}: a work-delivery command must NOT be an agent-execution refusal`,

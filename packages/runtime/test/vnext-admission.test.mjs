@@ -3228,7 +3228,7 @@ test('ADM-85 — C-alpha6 is EXPLICITLY UNAVAILABLE: the decision is refused bef
   assert.match(String(centreConfigViolation({ alpha6ReviewRouting: true, centreStatePath: '/srv/centre' })), new RegExp(HOST_SURFACE_REFUSALS.alpha6.code, 'u'))
 })
 
-test('ADM-86 — ROUND 83: a governed row DELIVERS work and never executes it — the closed table, the handover, and the refusal that stays', async () => {
+test('ADM-86 — ROUND 83 + R139/ISSUE #824: a governed row DELIVERS work and never executes it — the closed table, the FOUR handovers, and the ONE refusal that stays', async () => {
   const { HOST_SURFACE_REFUSALS } = await import('../src/plugin/vnext/host-surface-refusal.mjs')
   const { createS6RemoteDispatcher } = await import('../src/plugin/s6-remote.ts')
   const { REMOTE_METHOD_NAMES } = await import('../../remote/src/contracts/catalog.ts')
@@ -3251,18 +3251,21 @@ test('ADM-86 — ROUND 83: a governed row DELIVERS work and never executes it �
     [...REMOTE_METHOD_NAMES].sort(),
     'the closed S6 effect table and the frozen remote catalog must be the SAME set',
   )
-  // ROUND 83 — the three real product operations are DELIVERIES, pinned LITERALLY. A widening of the
-  // refused set or a narrowing of the delivery set turns this red.
+  // R139 / ISSUE #824 — the FOUR served handovers, pinned LITERALLY. A widening of the refused set or
+  // a narrowing of the delivery set turns this red. `team.admitInitialWork` joined the delivery set
+  // because its seam changed to the acceptance boundary (returns at inbox acceptance; the turn-wait
+  // runs as a drained, fault-fact-writing detached tail) — see s6-command-classification.ts.
   assert.deepEqual(
     [...S6_WORK_DELIVERY_COMMANDS],
-    ['member.create', 'member.followup', 'member.send'],
-    'the work-delivery set is exactly the member handover trio',
+    ['member.create', 'member.followup', 'member.send', 'team.admitInitialWork'],
+    'the work-delivery set is the member handover trio plus the root initial-work acceptance boundary',
   )
-  // The refused set stays LITERALLY the two root commands (the delivery law cannot express them).
+  // The refused set is LITERALLY the ONE executor start (it delivers no work, so it cannot be a
+  // handover at any boundary).
   assert.deepEqual(
     [...S6_AGENT_EXECUTION_COMMANDS],
-    ['team.admitInitialWork', 'team.ensureRootLive'],
-    'the agent-execution set is the closed refusal list: an executor start and a turn-awaiting root delivery',
+    ['team.ensureRootLive'],
+    'the agent-execution set is the closed refusal list: exactly the executor start',
   )
   // No overlap, no gap: every classified command is exactly one of the three effect families, and the
   // served set is the union of control-plane + work-delivery.
@@ -3287,7 +3290,7 @@ test('ADM-86 — ROUND 83: a governed row DELIVERS work and never executes it �
   assert.equal(isS6ControlPlaneCommand('team.executeNativeTool'), false, 'an unclassified command is REFUSED, never default-allowed')
   assert.equal(isS6WorkDeliveryCommand('team.executeNativeTool'), false, 'an unclassified command is never a delivery')
 
-  // 2. THE GOVERNED DISPATCHER: a control read + the THREE delivery handovers are SERVED, and the
+  // 2. THE GOVERNED DISPATCHER: a control read + the FOUR delivery handovers are SERVED, and the
   // management request performs ZERO tool executions (there is no tool/provider port on this plane).
   const world = await hostSurfaceWorld('remote')
   const point = world.point('remote')
@@ -3322,6 +3325,25 @@ test('ADM-86 — ROUND 83: a governed row DELIVERS work and never executes it �
           factSequence: 4,
           deliveredSequence: 5,
           requestToken: request.requestToken,
+        }
+      },
+    },
+    // R139 / ISSUE #824 — the v2 root initial-work handover port. The port is where the acceptance
+    // boundary lives (pinned end-to-end by the R139 RED/acceptance test); ADM-86 pins that the
+    // governed dispatcher ROUTES the command here and serves its result without consulting the
+    // execution refusal hook.
+    teamAdmitInitialWork: {
+      admit: async (rootSessionId, requestToken, prompt, attachedContext) => {
+        calls.admission.push({ initialWork: true, rootSessionId, requestToken, prompt, attachedContext })
+        return {
+          mode: 'delivered',
+          rootSessionId,
+          requestToken,
+          payloadFingerprint: 'fp-adm-root-1',
+          sequence: 3,
+          terminalSequence: 4,
+          delivered: true,
+          delivery: 'accepted',
         }
       },
     },
@@ -3396,7 +3418,23 @@ test('ADM-86 — ROUND 83: a governed row DELIVERS work and never executes it �
   assert.equal(createOutcome.kind, 'member-activated', 'the effect is the activation, nothing else')
   assert.equal(createOutcome.childSessionId, 'session-child-created-1')
 
-  // THE BOUNDARY. Zero tools, zero providers, zero refusals were touched by the three deliveries.
+  // 2d. team.admitInitialWork (v2) — the create-with-initial-task handover is SERVED. The command
+  // returns the durable ACCEPTANCE result (delivery: 'accepted'), never a turn result: the port is
+  // the acceptance boundary and the dispatcher must not add an execution seam around it.
+  const admit = await dispatcher('team.admitInitialWork', {
+    version: 2,
+    params: { rootSessionId: teamSessionId, requestToken: 'adm-root-work-1', prompt: 'read the README, one tool call' },
+  })
+  assert.equal(admit.ok, true, `team.admitInitialWork must be SERVED as a delivery, got ${JSON.stringify(admit)}`)
+  assert.equal(admit.value.data.delivery, 'accepted', 'the management request returns the ACCEPTANCE, not a settled turn')
+  assert.equal(admit.value.data.requestToken, 'adm-root-work-1')
+  assert.equal(admit.value.data.delivered, true)
+  const admitCall = calls.admission.find((call) => call.initialWork === true)
+  assert.notEqual(admitCall, undefined, 'the handover reached the ONE root initial-work port')
+  assert.equal(admitCall.requestToken, 'adm-root-work-1')
+  assert.equal(admitCall.prompt, 'read the README, one tool call')
+
+  // THE BOUNDARY. Zero tools, zero providers, zero refusals were touched by the four deliveries.
   assert.deepEqual(calls.refusals, [], 'the agent-execution refusal hook is NEVER consulted for a work-delivery command')
   assert.deepEqual(
     Object.keys(ports).filter((key) => /tool|provider|execute|bridge/u.test(key)),
@@ -3404,18 +3442,19 @@ test('ADM-86 — ROUND 83: a governed row DELIVERS work and never executes it �
     'the management plane has no tool/provider port to call: delivery cannot widen into execution',
   )
 
-  // 3. THE REFUSED PAIR STAYS REFUSED (the delivery law cannot express them), recorded and settled.
-  for (const method of ['team.admitInitialWork', 'team.ensureRootLive']) {
+  // 3. THE REFUSED COMMAND STAYS REFUSED: `team.ensureRootLive` delivers NO work at any boundary, so
+  // the delivery law cannot express it — recorded and settled.
+  for (const method of ['team.ensureRootLive']) {
     const refused = await dispatcher(method, { version: 1, params: {} })
     assert.equal(refused.ok, false, `${method}: must be REFUSED on a governed row`)
     assert.equal(refused.error.code, HOST_SURFACE_REFUSALS.remote.code, `${method}: the EXISTING host-surface code`)
     assert.match(String(refused.error.message), /explicitly unavailable/u)
     assert.deepEqual(calls.refusals.slice(-1), [method], `${method}: the refusal is the pre-dispatch hook`)
   }
-  assert.equal(calls.messaging.length, 1, 'ZERO side effects from the refused pair')
-  assert.equal(calls.admission.length, 2, 'ZERO side effects from the refused pair')
+  assert.equal(calls.messaging.length, 1, 'ZERO side effects from the refused command')
+  assert.equal(calls.admission.length, 3, 'ZERO side effects from the refused command')
   const fact = world.ledger.readAll().find(
-    (record) => record.kind === 'invocation-authority' && record.toolName === 'remote.command:team.admitInitialWork',
+    (record) => record.kind === 'invocation-authority' && record.toolName === 'remote.command:team.ensureRootLive',
   )
   assert.notEqual(fact, undefined, 'the refused command must leave an invocation-authority fact')
   assert.equal(fact.decision, 'deny')
@@ -3454,7 +3493,7 @@ test('ADM-86 — ROUND 83: a governed row DELIVERS work and never executes it �
   assert.equal(denied.ok, false)
   assert.equal(denied.error.code, 'TEAM_REMOTE_PRINCIPAL_INVALID', 'an unauthenticated request cannot reach a command at all')
   assert.equal(calls.messaging.length, 1, 'the unauthenticated request reached no delivery port')
-  assert.equal(calls.admission.length, 2, 'the unauthenticated request reached no action port')
+  assert.equal(calls.admission.length, 3, 'the unauthenticated request reached no action port')
 
   // The three host-surface codes stay distinct BY CONSTRUCTION (the closed table), not by a comment.
   const codes = [HOST_SURFACE_REFUSALS.remote.code, HOST_SURFACE_REFUSALS.alpha6.code, HOST_SURFACE_REFUSALS.ptc.code]

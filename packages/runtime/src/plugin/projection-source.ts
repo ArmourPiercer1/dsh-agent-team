@@ -223,6 +223,8 @@ export type TeamDomainReadPortErrorCode =
 
 const FACT_TEAM_WORK_ADMITTED = 'team-work-admitted'
 const FACT_TEAM_ROOT_WORK_DELIVERED = 'team-root-work-delivered'
+/** R139 / ISSUE #824 — accepted handover whose root turn never ran. */
+const FACT_ROOT_WORK_DELIVERY_FAULT = 'team-root-work-delivery-fault'
 const FACT_PROVISION_MEMBER_INSTANCE = 'provision-member-instance'
 const FACT_MEMBER_LIFECYCLE_CHANGED = 'member-lifecycle-changed'
 const FACT_TEAM_MESSAGE_DELIVERED = 'team-message-delivered'
@@ -321,6 +323,10 @@ const FACT_RECOVERY_INCIDENT_CLOSED = 'recovery-incident-closed'
 const FACT_TYPE_CATEGORY: ReadonlyMap<string, keyof LedgerCategoryCounts> = new Map([
   [FACT_TEAM_WORK_ADMITTED, 'team'],
   [FACT_TEAM_ROOT_WORK_DELIVERED, 'team'],
+  // R139 / ISSUE #824: a handover accepted at the inbox boundary whose root
+  // turn never ran (drained at close / abandoned settle). A `team` fact, not
+  // a ninth category: it explains a delivery that is accepted-but-not-settled.
+  [FACT_ROOT_WORK_DELIVERY_FAULT, 'team'],
   [FACT_PROVISION_MEMBER_INSTANCE, 'member'],
   [FACT_MEMBER_LIFECYCLE_CHANGED, 'lifecycle'],
   [FACT_TEAM_MESSAGE_DELIVERED, 'message'],

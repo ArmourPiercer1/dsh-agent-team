@@ -3757,6 +3757,10 @@ var __dshFactory = (require) => {
 			    // discriminator distinguishes the Root entries) → the existing `team`
 			    // category (no new category — plan §15.7).
 			    'team-root-work-delivered': 'team',
+			    // R139 / ISSUE #824: the ACCEPTED handover whose root turn never ran
+			    // (drained at close / abandoned settle). Mirrors the host's category map —
+			    // a `team` fact, no new category.
+			    'team-root-work-delivery-fault': 'team',
 			    'provision-member-instance': 'member',
 			    'member-lifecycle-changed': 'lifecycle',
 			    'team-message-delivered': 'message',

@@ -7,8 +7,8 @@
  * WHAT IT OWNS: `deliverRootInput` (the ONE shared real-input path: request-boundary reconciliation
  * under the root's own team truth, createUserMessage + followup, observe-to-idle, the persistence
  * materialization, the requirement-aware final-input verdict with the liveness-preserved class) and
- * its three thin callers — the B6 handoff context, the TCM-M3 creation-time initial work, and the
- * C1 control notification.
+ * its callers — the B6 handoff context, the TCM-M3 creation-time initial work (the awaiting
+ * variant) and its R139 acceptance-boundary sibling, and the C1 control notification.
  *
  * DELIBERATELY LEFT IN agent-bindings.mjs: `deliverRootWorkCompletionNotification` (it reads the
  * row's `closing` primitive — a logic edit would be forced, so it stays), plus the review-wake
@@ -29,7 +29,34 @@ import { TEAM_PRODUCER_SOURCE } from '../live/input-provenance.mjs'
  * @param {object} input.machineInputs - the A56 machine-input ledger (mutated through `note`).
  * @returns {object} the four delivery ports.
  */
-export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, sessionPersistence, machineInputs }) {
+export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, sessionPersistence, machineInputs, closing }) {
+  /**
+   * Is the live glue closing? The acceptance-boundary primitives refuse at
+   * their send boundaries once close() has announced (the same lifecycle
+   * gate the completion notification carries). Defaults to "never closing"
+   * for factory worlds that do not pass the reader.
+   * @returns {boolean}
+   */
+  function isClosing () {
+    return typeof closing === 'function' && closing() === true
+  }
+
+  /**
+   * The token-leading model-visible text of ONE Root initial work (the
+   * model-visible dedupe identity). Shared by the awaiting and the
+   * acceptance-boundary variants so the two can never drift.
+   * @param {string} token
+   * @param {string} prompt
+   * @param {string | undefined} attachedContext
+   * @returns {string}
+   */
+  function rootWorkText (token, prompt, attachedContext) {
+    const body = attachedContext !== undefined && attachedContext.length > 0
+      ? `${prompt}\n\n[attached-context]\n${attachedContext}`
+      : prompt
+    return `[team-root-work requestToken=${token}] ${body}`
+  }
+
   /**
    * The shared REAL Agent input path for one team root (TCM-M3: extracted
    * privately out of deliverRootContext — zero behavior change): the text
@@ -180,13 +207,115 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
       throw new Error('agent-bindings: deliverRootWork requires a non-empty prompt')
     }
     const attachedContext = input?.attachedContext !== undefined ? String(input.attachedContext) : undefined
-    const body = attachedContext !== undefined && attachedContext.length > 0
-      ? `${prompt}\n\n[attached-context]\n${attachedContext}`
-      : prompt
     await deliverRootInput({
       rootSessionId: sid,
-      text: `[team-root-work requestToken=${token}] ${body}`,
+      text: rootWorkText(token, prompt, attachedContext),
     })
+  }
+
+  /**
+   * R139 / ISSUE #824 — the ACCEPTANCE-BOUNDARY Root initial-work delivery:
+   * the work-class sibling of `deliverRootWorkCompletionNotification`. The
+   * success boundary is the INBOX ACCEPTANCE (the round-83 delivery law,
+   * plan §16), NOT the root's model turn:
+   *
+   *   ensureLiveAgent -> prepareAgentForRequest (the SAME request-boundary
+   *   reconciliation) -> the requirement-aware FINAL-INPUT verdict gate
+   *   (work input IS gated — this is NOT the livenessOnly class) ->
+   *   createUserMessage (human attribution — a Root's create_goal
+   *   authority depends on it) -> machineInputs.note -> idle ? followup :
+   *   steer.
+   *
+   * NO `whenIdle`, NO `ensureMaterialized` on this path: the call returns
+   * as soon as the input is in the agent's own queue. The caller (the Root
+   * initial-work strategy) owns the detached settle: the returned
+   * `settle(signal)` continuation awaits the turn and materializes the
+   * durable log — it is NOT a success condition of the delivery, it is the
+   * post-acceptance tail whose failure is recorded as a durable delivery
+   * fault by the strategy.
+   *
+   * @param {{rootSessionId: string, requestToken: string, prompt: string, attachedContext?: string}} input
+   * @returns {Promise<{settle: (signal?: AbortSignal) => Promise<void>}>}
+   */
+  async function deliverRootWorkAccepted(input) {
+    const sid = String(input?.rootSessionId ?? '')
+    const token = String(input?.requestToken ?? '')
+    const prompt = String(input?.prompt ?? '')
+    if (sid === '') {
+      throw new Error('agent-bindings: deliverRootWorkAccepted requires a non-empty rootSessionId')
+    }
+    if (token === '') {
+      throw new Error('agent-bindings: deliverRootWorkAccepted requires a non-empty requestToken')
+    }
+    if (prompt === '') {
+      throw new Error('agent-bindings: deliverRootWorkAccepted requires a non-empty prompt')
+    }
+    const attachedContext = input?.attachedContext !== undefined ? String(input.attachedContext) : undefined
+    if (isClosing()) {
+      throw new Error('agent-bindings: live bindings are closing — root initial-work delivery refused at acceptance')
+    }
+    const handle = await ensureLiveAgent(sid)
+    const prepared = await prepareAgentForRequest(sid, sid)
+    // Work input IS gated by the final-input verdict (the requirement-aware
+    // class) — unlike the livenessOnly notification. A blocked verdict
+    // throws BEFORE the send: the strategy maps it to WORK_DELIVERY_FAILED
+    // and retains the durable admission for the same-token retry.
+    if (prepared.verdict.blocked) {
+      throw new Error(
+        `root initial-work delivery blocked before input: the root's required mcp materialization is failed after this boundary [${prepared.verdict.blockedServers.join(', ')}] — the materialization must succeed before real work (Finding F residual round: the requirement-aware final-input verdict)`,
+      )
+    }
+    if (isClosing()) {
+      throw new Error('agent-bindings: live bindings began closing before the root initial-work delivery — refused at acceptance')
+    }
+    const message = createUserMessage({
+      content: [{ type: 'text', text: rootWorkText(token, prompt, attachedContext) }],
+      // ROOT WORK keeps the human attribution (the Root's goal authority is
+      // decided by this turn's source kind) and is machine-classified
+      // through the ledger — the A56-SEMANTICS split, byte-identical to the
+      // awaiting path.
+      source: { kind: 'user' },
+    })
+    machineInputs.note(sid, message)
+    if (handle.agent.status === 'idle') {
+      handle.agent.followup(message)
+    } else {
+      handle.agent.steer(message)
+    }
+    return {
+      /**
+       * The detached settle: await the accepted turn, then materialize the
+       * durable session log. `signal` lets the strategy's close-time drain
+       * abandon the wait (and record the durable delivery fault) instead of
+       * hanging shutdown.
+       * @param {AbortSignal} [signal]
+       * @returns {Promise<void>}
+       */
+      settle: async (signal) => {
+        if (signal !== undefined && signal.aborted) {
+          throw new Error('agent-bindings: root initial-work settle abandoned before the turn completed (runtime closing)')
+        }
+        let abortListener
+        try {
+          if (signal !== undefined) {
+            await Promise.race([
+              handle.agent.whenIdle(),
+              new Promise((_resolve, reject) => {
+                abortListener = () => reject(new Error('agent-bindings: root initial-work settle abandoned before the turn completed (runtime closing)'))
+                signal.addEventListener('abort', abortListener, { once: true })
+              }),
+            ])
+          } else {
+            await handle.agent.whenIdle()
+          }
+        } finally {
+          if (signal !== undefined && abortListener !== undefined) {
+            signal.removeEventListener('abort', abortListener)
+          }
+        }
+        await sessionPersistence.ensureMaterialized(handle.agent.session)
+      },
+    }
   }
 
   /**
@@ -243,6 +372,7 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
     deliverRootInput,
     deliverRootContext,
     deliverRootWork,
+    deliverRootWorkAccepted,
     deliverRootControlNotification,
   }
 }

@@ -3725,8 +3725,9 @@ export function createAgentBindings(deps) {
   const {
     deliverRootContext,
     deliverRootWork,
+    deliverRootWorkAccepted,
     deliverRootControlNotification,
-  } = createRootDelivery({ ensureLiveAgent, prepareAgentForRequest, sessionPersistence, machineInputs })
+  } = createRootDelivery({ ensureLiveAgent, prepareAgentForRequest, sessionPersistence, machineInputs, closing: () => closing === true })
 
   /**
    * Work-completion wake-up (async work completion → Leader wakeup) —
@@ -4466,6 +4467,11 @@ export function createAgentBindings(deps) {
     // (the Root initial-work strategy's live adapter; the durable
     // replay/retry side is the strategy's own — the glue only submits)
     deliverRootWork,
+    // additive (R139 / issue #824): the ACCEPTANCE-BOUNDARY sibling of the
+    // above (idle -> followup / busy -> steer, success = inbox acceptance —
+    // NO whenIdle/materialize). The returned `settle` continuation is the
+    // detached post-acceptance tail the strategy owns.
+    deliverRootWorkAccepted,
     // additive (C1): the control-plane Leader liveness notification
     // delivery (non-authority — the durable control row +
     // team_resolve_control stay the authority; a delivery failure is a

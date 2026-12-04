@@ -1296,10 +1296,13 @@ export function createS6RemotePorts(options) {
                 // member record + a childSessionId + the member-lifecycle-changed
                 // settlement the honest Leader v2 must not carry — the original
                 // TEAM_RUNTIME_WORK_STATE_REJECTED symptom). The v1 wire contract
-                // is preserved: the same closed fields, the same reply shape, the
-                // same timing (admitted before the RPC returns), and the frozen
-                // malformed-prompt behavior (REQUEST_MALFORMED, before any durable
-                // effect).
+                // is preserved: the same closed fields, the same reply shape, and
+                // the frozen malformed-prompt behavior (REQUEST_MALFORMED, before
+                // any durable effect). R139 / ISSUE #824: the reply now returns at
+                // inbox ACCEPTANCE (the round-83 delivery law); the root-turn
+                // settlement continues in a detached, drained tail and a durable
+                // `team-root-work-delivery-fault` fact records a handover that
+                // never ran.
                 const initialWorkTarget = initialWork !== undefined
                     ? {
                         work: rootWorkFromInitialWork(initialWork),

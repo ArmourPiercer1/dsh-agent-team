@@ -958,14 +958,15 @@ function judgeRemoteCreation(sample) {
   const before = Array.isArray(s.rootsBefore) ? s.rootsBefore : []
   const after = Array.isArray(s.rootsAfterCreate) ? s.rootsAfterCreate : []
   const duplicateNewRoots = Array.isArray(duplicate.newRoots) ? duplicate.newRoots : null
-  // ROUND 83 classified `member.send` as WORK-DELIVERY (served, never executed)
-  // and kept the two ROOT commands on the agent-execution refusal. The sample
-  // carries that shape (`rootWork` / `rootLive` / `delivery`); this clause judges
-  // it, rather than the pre-round-83 flat `{ok, code}` it no longer has.
+  // ROUND 83 classified `member.send` as WORK-DELIVERY (served, never executed);
+  // R139/issue #824 moved `team.admitInitialWork` to the same side (the ROOT
+  // command that stays `agent-execution` is `team.ensureRootLive`). The sample
+  // carries the remaining refusal (`rootLive`) plus `delivery`; the initial-work
+  // delivery is measured by its OWN live driver, not by a probe here.
   const refused = (probe) => probe?.ok === false && probe?.code === 'ADMISSION_REMOTE_UNAVAILABLE'
   const delivery = execution.delivery ?? {}
   return verdictOf(
-    'the S6 plane is a GOVERNED MANAGEMENT CONTROL PLANE on a centre row: `team.create` mints the Team at runtime through `createAndStartTeam()`, while unauthenticated, cross-team and duplicate creation fail closed with zero unauthorised creation, the two ROOT agent-execution commands stay REFUSED, and the work-delivery command is SERVED — typed, with zero provider requests, so nothing executed',
+    'the S6 plane is a GOVERNED MANAGEMENT CONTROL PLANE on a centre row: `team.create` mints the Team at runtime through `createAndStartTeam()`, while unauthenticated, cross-team and duplicate creation fail closed with zero unauthorised creation, the ROOT live command stays REFUSED as agent execution, and the work-delivery commands are SERVED — typed, with zero provider requests from the refusal, so nothing executed',
     [
       { id: 'unauth-refused', ok: unauth.status !== 200, detail: `unauthenticated team.create status=${String(unauth.status)} code=${String(unauth.bodyCode)}` },
       { id: 'unauth-no-team', ok: unauth.mintedTeam === false, detail: `durable roots minted by the unauthenticated request=${String(unauth.mintedTeam)}` },
@@ -974,7 +975,7 @@ function judgeRemoteCreation(sample) {
       { id: 'created-runtime-root', ok: before.includes(ACCEPTANCE_ROOT) === false && after.includes(ACCEPTANCE_ROOT), detail: `rootsBefore=${JSON.stringify(before)} rootsAfter=${JSON.stringify(after)}` },
       { id: 'duplicate-no-second-team', ok: duplicateNewRoots !== null && duplicateNewRoots.length === 1 && duplicateNewRoots[0] === ACCEPTANCE_ROOT, detail: `duplicate create ok=${String(duplicate.ok)} code=${String(duplicate.code)} newRoots=${JSON.stringify(duplicateNewRoots)}` },
       { id: 'duplicate-no-second-turn', ok: duplicate.mockRequestsAdded === 0, detail: `provider requests added by the duplicate=${String(duplicate.mockRequestsAdded)}` },
-      { id: 'no-execution-without-admission', ok: refused(execution.rootWork) && refused(execution.rootLive) && delivery.status === 200 && delivery.servedNotRefused === true && delivery.ok === false && typeof delivery.code === 'string' && delivery.code !== '' && delivery.code !== 'ADMISSION_REMOTE_UNAVAILABLE' && execution.mockRequestsAdded === 0, detail: `rootWork ok=${String(execution.rootWork?.ok)} code=${String(execution.rootWork?.code)}; rootLive ok=${String(execution.rootLive?.ok)} code=${String(execution.rootLive?.code)}; delivery status=${String(delivery.status)} ok=${String(delivery.ok)} code=${String(delivery.code)} servedNotRefused=${String(delivery.servedNotRefused)}; provider requests added=${String(execution.mockRequestsAdded)}` },
+      { id: 'no-execution-without-admission', ok: refused(execution.rootLive) && delivery.status === 200 && delivery.servedNotRefused === true && delivery.ok === false && typeof delivery.code === 'string' && delivery.code !== '' && delivery.code !== 'ADMISSION_REMOTE_UNAVAILABLE' && execution.mockRequestsAdded === 0, detail: `rootLive ok=${String(execution.rootLive?.ok)} code=${String(execution.rootLive?.code)}; delivery status=${String(delivery.status)} ok=${String(delivery.ok)} code=${String(delivery.code)} servedNotRefused=${String(delivery.servedNotRefused)}; provider requests added=${String(execution.mockRequestsAdded)}` },
     ],
   )
 }
@@ -1263,20 +1264,26 @@ async function bootOnce({ index, head, grant, layer, baseDir }) {
     }
     log(`[boot${String(index)}] duplicate team.create: ok=${String(duplicateCreate.ok)} roots=${String(duplicateCreate.rootsAfter)} newRoots=${JSON.stringify(duplicateCreate.newRoots)} mockAdded=${String(duplicateCreate.mockRequestsAdded)}`)
 
-    // (5) THE DELIVERY LAW AT THE MANAGEMENT PLANE (round 83). The S6 plane may
-    // DELIVER work; it may never EXECUTE a tool. Measured both ways on this row:
-    //   (5a) the two ROOT commands stay `agent-execution` and are refused before
-    //        params/ports with the existing host-surface code;
+    // (5) THE DELIVERY LAW AT THE MANAGEMENT PLANE (round 83, extended by
+    // R139 / issue #824). The S6 plane may DELIVER work; it may never EXECUTE a
+    // tool. Measured on this row:
+    //   (5a) the ONE ROOT command that is still `agent-execution`
+    //        (`team.ensureRootLive`) is refused before params/ports with the
+    //        existing host-surface code;
     //   (5b) `member.send` is a `work-delivery` command: it is SERVED — on this
     //        member-less row it reaches the messaging coordinator and returns a
     //        TYPED target/domain answer, mind you WITHOUT a single provider
     //        request (nothing executed).
+    //
+    // NOT PROBED HERE ANY MORE: `team.admitInitialWork`. R139/issue #824 moved it
+    // from `agent-execution` to `work-delivery`, because the acceptance-boundary
+    // handover answers at INBOX ACCEPTANCE and the root's own loop executes the
+    // task. That also means a call to it is NO LONGER a side-effect-free probe:
+    // it would deliver real work to this run's root and start a Leader turn. A
+    // governance arm must stay read-only, so the command is judged by the R139
+    // live driver (`tests/world-factory/drivers/r139-824-initial-work/`), which
+    // runs it on its own governed row and measures the delivery end to end.
     const requestsBeforeExecutionRefusal = (world.mock?.requests ?? []).length
-    const refusedRootWork = await remoteCall(fetchJson, origin, cookie, 'team.admitInitialWork', {
-      teamSessionId: ACCEPTANCE_ROOT,
-      requestToken: 'dboot-refusal-probe-root-work',
-      payload: { prompt: 'dboot refusal probe' },
-    }, 'a5sflm', 2)
     const refusedRootLive = await remoteCall(fetchJson, origin, cookie, 'team.ensureRootLive', {
       teamSessionId: ACCEPTANCE_ROOT,
       requestToken: 'dboot-refusal-probe-root-live',
@@ -1289,11 +1296,6 @@ async function bootOnce({ index, head, grant, layer, baseDir }) {
       requestToken: 'dboot-delivery-probe',
     }, 'a5sflm')
     const executionRefusal = {
-      rootWork: {
-        status: refusedRootWork.status,
-        code: refusedRootWork.body?.result?.error?.code ?? null,
-        ok: refusedRootWork.body?.result?.ok === true,
-      },
       rootLive: {
         status: refusedRootLive.status,
         code: refusedRootLive.body?.result?.error?.code ?? null,
@@ -1307,13 +1309,13 @@ async function bootOnce({ index, head, grant, layer, baseDir }) {
       },
       mockRequestsAdded: (world.mock?.requests ?? []).length - requestsBeforeExecutionRefusal,
     }
-    if (executionRefusal.rootWork.code !== 'ADMISSION_REMOTE_UNAVAILABLE' || executionRefusal.rootLive.code !== 'ADMISSION_REMOTE_UNAVAILABLE') {
-      throw new Error(`the ROOT work commands must stay refused with ADMISSION_REMOTE_UNAVAILABLE, got ${JSON.stringify(executionRefusal)}`)
+    if (executionRefusal.rootLive.code !== 'ADMISSION_REMOTE_UNAVAILABLE') {
+      throw new Error(`the ROOT live command must stay refused with ADMISSION_REMOTE_UNAVAILABLE, got ${JSON.stringify(executionRefusal)}`)
     }
     if (!executionRefusal.delivery.servedNotRefused) {
       throw new Error(`member.send must be SERVED as a work-delivery command, got ${JSON.stringify(executionRefusal.delivery)}`)
     }
-    log(`[boot${String(index)}] remote boundary: rootWork=${String(executionRefusal.rootWork.code)} rootLive=${String(executionRefusal.rootLive.code)} delivery=${String(executionRefusal.delivery.code)} mockAdded=${String(executionRefusal.mockRequestsAdded)}`)
+    log(`[boot${String(index)}] remote boundary: rootLive=${String(executionRefusal.rootLive.code)} delivery=${String(executionRefusal.delivery.code)} mockAdded=${String(executionRefusal.mockRequestsAdded)}`)
 
     const remoteCreation = {
       rootsBefore: rootsBeforeIds,
