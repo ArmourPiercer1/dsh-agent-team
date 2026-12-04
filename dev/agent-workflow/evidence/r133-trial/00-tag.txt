@@ -1,0 +1,28 @@
+== tag shape (round 133)
+tag object: 86b7e73323429c36bf98c9e1eba338a58dad464f
+type: tag
+peel: ba0edb10a4f25f711989cad574a25b8a0e4e31be
+HEAD at tagging: ba0edb10a4f25f711989cad574a25b8a0e4e31be
+
+-- remote (ls-remote, tag + peel)
+51da2a892428de1cef823a20d8b67416fadef449	refs/tags/v0.3.0-trial.1
+c11ac09a3c74a8e9452ca6a9adf817511c5d07e9	refs/tags/v0.3.0-trial.1^{}
+cbf9022543ffe9a3c51834369d1f79412baa2a82	refs/tags/v0.3.0-trial.2
+173cce43dc576a8f53213785f906f8adfb66b0cf	refs/tags/v0.3.0-trial.2^{}
+85e90dd106b7669225dab722b20a11f6d3f1db0d	refs/tags/v0.3.0-trial.3
+4616b64c96ebec42cfe1029139cd4ae15a2f863d	refs/tags/v0.3.0-trial.3^{}
+b99263b0f7c1fc40e66ce74f1b64041bc8131ba8	refs/tags/v0.3.0-trial.4
+ab66bd24f0ad0fe53c6141b1fa54a62a6763b641	refs/tags/v0.3.0-trial.4^{}
+86b7e73323429c36bf98c9e1eba338a58dad464f	refs/tags/v0.3.0-trial.5
+ba0edb10a4f25f711989cad574a25b8a0e4e31be	refs/tags/v0.3.0-trial.5^{}
+
+-- previous tags must be unchanged (round-130/131 values)
+v0.3.0-trial.1 object=51da2a892428de1cef823a20d8b67416fadef449 peel=c11ac09a3c74a8e9452ca6a9adf817511c5d07e9
+v0.3.0-trial.2 object=cbf9022543ffe9a3c51834369d1f79412baa2a82 peel=173cce43dc576a8f53213785f906f8adfb66b0cf
+v0.3.0-trial.3 object=85e90dd106b7669225dab722b20a11f6d3f1db0d peel=4616b64c96ebec42cfe1029139cd4ae15a2f863d
+v0.3.0-trial.4 object=b99263b0f7c1fc40e66ce74f1b64041bc8131ba8 peel=ab66bd24f0ad0fe53c6141b1fa54a62a6763b641
+
+expected: .1 51da2a89/c11ac09a | .2 cbf90225/173cce43 | .3 85e90dd1/4616b64c | .4 b99263b0/ab66bd24
+
+annotation:
+v0.3.0-trial.5  dsh-agent-team 0.3.0-trial.5 — two shipped Team presets (team-standard, team-cordis) derived from pinned rc.5 bases

@@ -1,0 +1,27 @@
+== identity
+name dsh-agent-team version 0.3.0-trial.5
+engines.dsh 0.2.0-rc.2 || 0.2.2-rc.5
+peers 1 distinct: 0.2.0-rc.2 || 0.2.2-rc.5
+bundles {"patch":"./cordis.patch.yml"}
+
+== resolved commit (pnpm lock)
+11:      dsh-agent-team:
+12:        specifier: github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.5
+13:        version: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/ba0edb10a4f25f711989cad574a25b8a0e4e31be
+14-
+15-packages:
+16-
+--
+33:  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/ba0edb10a4f25f711989cad574a25b8a0e4e31be:
+34:    resolution: {gitHosted: true, integrity: sha512-go+NNb8UbfgE8R3PFHrjf3Id8cdbkjJp92JUD1oQthnik6UBk1QsZ988t95nlVthqsjt1CwkxHq8DbkCvaobGg==, tarball: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/ba0edb10a4f25f711989cad574a25b8a0e4e31be}
+35-    version: 0.3.0-trial.5
+36-    engines: {dsh: 0.2.0-rc.2 || 0.2.2-rc.5, node: ^22.19.0 || >=24.0.0}
+37-    peerDependencies:
+--
+117:  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/ba0edb10a4f25f711989cad574a25b8a0e4e31be:
+118-    dependencies:
+119-      '@deepseek-ai/dsh-web-search-exa': 0.2.0-rc.2
+120-      yaml: 2.9.0
+
+== shipped preset rows
+2
