@@ -183,6 +183,7 @@ export type TeamKey =
   | 'intent.initialWork.placeholder'
   | 'intent.compatibility'
   | 'intent.compatibility.checking'
+  | 'intent.compatibility.needBlueprint'
   | 'intent.compatibility.ready'
   | 'intent.compatibility.degraded'
   | 'intent.compatibility.fatal'
@@ -262,6 +263,7 @@ export type TeamKey =
   | 'dock.running'
   | 'dock.pending'
   | 'dock.jump'
+  | 'dock.jumpHint'
   | 'dock.expand'
   | 'dock.collapse'
   | 'dock.members.empty'
@@ -490,6 +492,7 @@ export const zh: Record<TeamKey, string> = {
   'intent.initialWork.placeholder': '交给 Leader 的初始任务…',
   'intent.compatibility': '兼容性',
   'intent.compatibility.checking': '正在检查兼容性…',
+  'intent.compatibility.needBlueprint': '先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。',
   'intent.compatibility.ready': '✓ 就绪',
   'intent.compatibility.degraded': '已按确认降级运行',
   'intent.compatibility.fatal': '✕ 团队无法创建',
@@ -568,6 +571,7 @@ export const zh: Record<TeamKey, string> = {
   'dock.running': '{count} 运行中',
   'dock.pending': '{count} 待裁决',
   'dock.jump': '打开团队标签页',
+  'dock.jumpHint': '团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可；这里只显示摘要。',
   'dock.expand': '展开团队概览',
   'dock.collapse': '收起团队概览',
   'dock.members.empty': '暂无成员状态',
@@ -793,6 +797,7 @@ export const en: Record<TeamKey, string> = {
   'intent.initialWork.placeholder': 'The initial work for the leader…',
   'intent.compatibility': 'Compatibility',
   'intent.compatibility.checking': 'Checking compatibility…',
+  'intent.compatibility.needBlueprint': 'Choose a team blueprint first: the compatibility check runs as soon as one is selected, and only then the create button enables.',
   'intent.compatibility.ready': '✓ Ready',
   'intent.compatibility.degraded': 'Running degraded per acknowledgements',
   'intent.compatibility.fatal': '✕ Team cannot be created',
@@ -871,6 +876,7 @@ export const en: Record<TeamKey, string> = {
   'dock.running': '{count} running',
   'dock.pending': '{count} pending',
   'dock.jump': 'Open the Team tab',
+  'dock.jumpHint': 'The Team page lives in the tab strip under the session title (Chat / Trajectory / Team) — pick “Team” there; this strip is a summary only.',
   'dock.expand': 'Expand the team overview',
   'dock.collapse': 'Collapse the team overview',
   'dock.members.empty': 'No member status yet',

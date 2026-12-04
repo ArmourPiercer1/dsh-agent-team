@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.16`
+# TRIAL 测试报告 — `v0.3.0-trial.17`
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -27,8 +27,9 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 12 | `CREATED` 的 review-only Officer 能被归档 | **PASS** | 同上 §6（D1） | 回归套件 |
 | 13 | 重启后归档冷成员不再报 `recursive-drain-unavailable` | **PASS** | 同上 §6（D3）；`t12a-m3-recursive-drain` 9/9 | 回归套件 |
 | 14 | 十腿门禁在同一 HEAD 全绿 | **PASS** | PR #822 每轮 settlement 注释 | `scripts/ci-pr-gate.mjs --full` |
-| 15 | UI 能走完"建团队 → 进 Leader 对话 → 委派" | **未通过（缺陷已登记）** | issue #832 / #833 / #834 | 见 §6 |
+| 15 | UI 能走完"建团队 → 进 Leader 对话 → 委派 → 审批 → 取回" | **PASS（`.16` 起）** | `evidence/r145-real-trial/REPORT.md`；issue #832 的裁决评论 | 见 §6 / GUIDE §3 |
 | 16 | `issue #836`（强杀后世界再也起不来）在 `.16` 上不再发生：被强杀的世界**原地**装回新版本即自愈启动 | **PASS** | `dev/agent-workflow/evidence/r144-lock/end-to-end-boot.txt`（两次自愈启动的原始日志） | §2 的 `r143-ship`（**原地**装回 `.16`）行 |
+| 17 | **真实模型**（`deepseek-flash`）在 `.16` 的 GUI 里跑完一整轮：真实 `team_delegate` → Worker 的 bash 逐条 `ask` → Leader 逐条 `allow` → `team_collect` 取回 `succeeded` → Leader 用 `ask` 把无关审批交回人类 | **PASS（原始 VOM/截图在案）** | `dev/agent-workflow/evidence/r145-real-trial/REPORT.md` §2（9分5秒、675K tok、`settledSequence 20`、87 个顶层目录） | GUIDE §3；REPORT §5 |
 
 一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过；GUI 的团队入口仍然不能走通
 （#832），这是本候选"可用"的主要缺口，且是已登记的缺陷，不是未发现的问题。**
@@ -40,10 +41,10 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 项 | 值 |
 | --- | --- |
 | 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
-| trial tag | `v0.3.0-trial.16`（annotated；`.1`–`.15` 均未移动） |
+| trial tag | `v0.3.0-trial.17`（annotated；`.1`–`.16` 均未移动） |
 | 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
 | 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "2"`，`schemaVersion: 5` |
-| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装）；均 gitignored，测完停止 |
+| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）；均 gitignored，测完停止 |
 | 端口 | `3182` / `3183` / `3184`；`:3080` 与 `~/.dsh` 全程未触碰 |
 
 `CORE PATCH BUDGET = 0` 全程成立：所有改动都在本仓自己的 `packages/*`（源码 **与** tracked `dist` 镜像）、
@@ -62,6 +63,8 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | `r142-ship` | `v0.3.0-trial.14` | install 28.9s；lock 的 tarball = `ad75e7fae…`；boot 3 行日志、无 error/warn；dist 与仓库 tracked `dist` 逐字节相同 | `evidence/r142-stock-install/ship-verification.txt` |
 | `r143-ship` | `v0.3.0-trial.15` | install 25.7s；lock 的 tarball = `c5a72800c…`；boot 3 行日志、无 error/warn；dist/蓝图/技能与仓库 tracked 字节相同。**随后强杀 → 该世界再也起不来（issue #836）** | `evidence/r143-stock-install/ship-verification.txt`、`evidence/r144-lock/world-lock-state.txt` |
 | `r143-ship`（**原地**装回 `.16`） | `v0.3.0-trial.16`（`git+file://…#98b25d9e9…`） | **同一世界、锁一个字节都没删**：boot #1 回收 `.15` 留下的两把旧格式锁（`reclaimed previousPid=20 …`，无 `previousStart` = 走出生时间证明），boot #2 回收新格式锁（`previousStart=141298756`）；两轮都 `grep -ciE 'error|fail|warn'` = 0，`/?token=` → 303 | `evidence/r144-lock/end-to-end-boot.txt` |
+| `r144-ship` | `v0.3.0-trial.16` | install **29.3s**（`Done in 29.3s using pnpm v11.7.0`）；lock 的 tarball = `995c941c3…`；preflight PASS；boot 3 行日志、`error/warn/fail` 匹配 0；`GET /` → 401、`/?token=` → 303 | `evidence/r145-real-trial/ship-verification-16.log` |
+| `r144-ship`（**真实 GUI 回合**） | 同世界，`.16` + 真 key（`DEEPSEEK_API_KEY` 从仓库根 `.env` 由启动 shell 读入，不进 argv/日志） | 从 UI 建团队后：Leader 真实调 `team_list_members`/`team_list_templates`/`team_delegate`/`team_collect`(×6)/`team_list_pending_control`/`team_resolve_control`(allow×2)，Worker `inst-0rsogvi15cuw` 交付 **87 个顶层目录**，`succeeded`/`settledSequence 20`，最后 Leader 用 `ask` 问人类 | `evidence/r145-real-trial/`（REPORT + 4 份 VOM + 截图 + 启动日志） |
 | `r141-team2` | `.13` + 重建后 `rsync` 到已装 bundle | 真实模型回合的场地（**已披露的 scratch 手法**，不是产品路径） | `evidence/r141-real-model-trial/REPORT.md` §9 |
 
 "装到的字节就是 tag 的字节"是逐字节量出来的，不是看版本号推断的：安装后的
@@ -165,14 +168,14 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
-| **#832 GUI 是死胡同**：建完团队没有入口进 Leader 对话、成员不可管理、composer 始终禁用 | **OPEN，未修** | 真实浏览器取证在 issue 里；本 trial 的"可用"因此有明确边界：CLI/协议面可用，GUI 主路径不可用 |
-| **#833 建团队弹窗**：未选蓝图时"兼容性"空、按钮禁用无原因；蓝图 combobox 点击无反应 | **OPEN，未修** | 需要 `select --value` 才能选；属客户端体验缺陷 |
-| **#834 创建过程反馈只在弹窗里** | **OPEN，未修** | 掉 tab 后没有 toast/历史/进行中标记 |
+| **#832 GUI 是死胡同**：建完团队没有入口进 Leader 对话、成员不可管理、composer 始终禁用 | **主路径已修（`.16` 起）；残留 = 一个 seam 阻塞的死控件** | `.16` 从 UI 建团队后会直接打开 team-root 会话（对话/轨迹/团队），composer 可用、workspace 已绑，真实模型整轮跑通（§0 第 15/17 行）；团队 tab 的成员/治理/权限/活动/事件都在。**残**：dock 的 `团队 N 运行中` 跳转按钮仍不能切到团队 tab——`.17` 逐行核对 pinned `0.2.0-rc.2` 源码确认**无公开 seam**（可见 tab 是 per-session Conversation store 的 `view` 单元，只有注入型 `selectView`/`openView` 能写；`uiConversation.binding().activate()` 只填数据 target），属 `CORE_SEAM_BLOCKER`，需要上游把 `selectView` 提升为 service 或在 `InputZone` 上暴露 store handle；`localStorage`/DOM 点击是 seam map 禁止的 private reach，改 core 超预算。`.17` 因此把它改成**有解释的 no-op**（点击经宿主公开的 `conversation.input.for(actx).notify` 说明团队 tab 在顶部标签栏）。逐行核对与裁决见 issue #832 评论 | `evidence/r145-real-trial/REPORT.md` §3–§4 |
+| **#833 建团队弹窗**：未选蓝图时"兼容性"空、按钮禁用无原因；蓝图 combobox 点击无反应 | **前半已修（本 tag）；后半是测量假象** | 空态现在有一行 `先选择一个团队蓝图…`（`data-intent-need-blueprint`），禁用的"创建团队"带同一条 `title`；一旦选中蓝图，说明与 title 一起退场（客户端测试 `team-creation-panel.client.spec.tsx` 的 R119 用例已扩）。"combobox 点击无反应"实测是**原生 `<select>`**（`TeamCreationPanel.tsx` 用 `<option>` 直出）：点击在真实浏览器里会弹系统层，`bsk` 采不到——不是缺失 handler，故不改 | `packages/client/test/team-creation-panel.client.spec.tsx`；`.17` 客户端 946 tests 全绿 |
+| **#834 创建过程反馈只在弹窗里** | **OPEN，未修** | 掉 tab 后仍只有 dock 的 `团队 N 运行中` 作为痕迹，没有 toast/历史条目；`.17` 未动（候补：经同一 `conversation.input.for(actx).notify` seam 在创建的 root 会话里留一条 notice） |
 | **#836 强杀后世界无法再启动**（`SETTLEMENT_WRITER_CONFLICT` 误判：写者锁把 pid 号当身份，跨 PID namespace 撞号即永久拒绝） | **已修（本 tag）** | 判据改为"THE WRITER 是否活着"（start ticks；旧格式锁用出生时间证明）。模块级正/负控 + 两版字节对照在 `evidence/r144-lock/`（`repro.txt`），单元/回归 = `vnext-admission.test.mjs` ADM-184/185；真实 `.15` 世界（锁里 `pid 20`、宿主无此进程、连续两次启动失败）的端到端复测见 §2 的 `r143-ship`（原地装回 `.16`）行与 `evidence/r144-lock/end-to-end-boot.txt` |
-| **#835 首启自带团队** | **成立，未改** | stock 默认（`bootPhase: create-or-open`）；本轮未测"能否配置成不建"，故不声称可配置 |
+| **#835 首启自带团队** | **成立，未改（是 trial 层的显式设计，缺的是出处说明）** | `.16` 复测：`docs/trial/install-trial-profile.sh` 写出的 profile 层就是 `bootPhase: create-or-open` + `rootSessionId: team-root`（还内嵌 `blueprintSource`），所以"首启即有一个可用的团队"是**有意预置**、不是幽灵；`.16` 起这个预置团队可正常进 Leader 对话并整轮工作（§2 的 `.16` 真实 GUI 回合就是这个预置团队）。仍缺的是 UI 不说"这是 trial profile 预置的"；本轮不改行为，也不声称"可配置成不建" | `docs/trial/install-trial-profile.sh` L87-88；`evidence/r145-real-trial/server-boot-3187.log`（`ISSUE #826` 复活行） |
 | `team_get_config` 本轮一次都没被调用（工具面覆盖 14/15） | **未覆盖** | 这是真实模型自己选择的结果，不是产品拒绝；本报告因此不声称"十五个工具全测过"。计数方法：把 `tests/homes/r141-team2/sessions/` 下**全部 10 个**会话的 `session.v4.jsonl.zstd` 解码（1632 条记录），再数工具名出现次数——`team_list_pending_control` 121、`team_resolve_control` 77、`team_delegate` 61、`team_collect` 49、`team_list_members` 45、`team_create_member` 33、`team_send_message` 25、`team_archive_member` 25、`team_grant_permission` 25、`team_revoke_permission` 17、`team_list_templates` 13、`team_follow_up` 9、`team_report_progress` 9、`team_request_control` 9，`team_get_config` **0** |
 | 进程执行 `ask` 是否成为受支持契约 | **待 owner 裁决** | 实测：allow → `laneDecision:"ask"` + `outcome:"completed"`；deny → `laneDecision:"ask"` + `outcome:"admission-refusal"`。记录为**测量**，裁定文本 `evidence/ute-a1/SCOPE-subprocess-ask.md` §1 未被修改 |
-| 通知重投递措辞、会话标题 `[team-root-work requestToken=…]`、单蓝图自动选中、原生 `<select>` → `Menu`、工作区空态提示 | **未修** | 已登记为待办，未在本轮复测 |
+| 通知重投递措辞、会话标题 `[team-root-work requestToken=…]`、单蓝图自动选中、工作区空态提示 | **未修** | 已登记为待办，未在本轮复测。会话标题的 token 前缀是**模型侧去重契约**（宿主 `root-delivery.mjs` 的 token-leading 约定，测试断言它），本轮未改序 |
 
 `release BLOCKED` 不因本报告改变；没有任何一版 trial tag 被声明为 GA。
 
@@ -186,7 +189,7 @@ export DSH_HOME=$PWD/tests/homes/<your-world>
 export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
 
 # 1. 装 tag
-pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.15'
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.17'
 
 # 2. 受治层 + 蓝图 + Alpha.6 opt-in
 bash docs/trial/install-trial-profile.sh
@@ -223,6 +226,11 @@ node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r1
 | `dev/agent-workflow/evidence/r144-lock/writer-lock-reuse-repro.mjs` | 三用例复现器（旧格式撞号 / pid 复用 / 活跃写者正控），退出码即结论 |
 | `dev/agent-workflow/evidence/r144-lock/repro.txt` | 修复前后两版字节上的复现器输出原文（`2-CASE(S)-UNEXPECTED` → `ALL-CASES-AS-EXPECTED`） |
 | `dev/agent-workflow/evidence/r144-lock/end-to-end-boot.txt` | 端到端：被 `.15` 强杀弄成"起不来"的同一个世界，原地装回 `.16` 后两次自愈启动的原始日志 |
+| `dev/agent-workflow/evidence/r145-real-trial/REPORT.md` | round 145 的真实模型 GUI 回合全记录：#832 裁决、逐条症状对照、dock 跳转的 seam 核对（含 pinned 源码行号）、复现命令 |
+| `dev/agent-workflow/evidence/r145-real-trial/vom/10-…13-*.txt` | 同一浏览器会话的四帧原始 VOM：开屏 / 回合进行中 / 17 步 + `团队 3 运行中 · 2 待裁决` / 已完成的答案 + 交回人类的 `ask` |
+| `dev/agent-workflow/evidence/r145-real-trial/13-real-final.png`、`05-after-create.png`、`07-team-tab.png` | 对应截图（完成答案 / 创建回执 / 团队 tab） |
+| `dev/agent-workflow/evidence/r145-real-trial/server-boot-3187.log` | 跑这一轮的启动日志（锁回收、remote mount、`ISSUE #826` 复活 durable Team root） |
+| `dev/agent-workflow/evidence/r145-real-trial/ship-verification-16.log` | `.16` 从零安装复测（install 29.3s、lock tarball、boot、401/303） |
 | `dev/agent-workflow/SESSION_ROUTER_LOG.md` | 逐轮只追加记录（本轮及此前各轮的原始叙述） |
 
 本报告自身不产生新测量：它的每个数字都能追到上表某个文件里的原文；如果追不到，那就是本报告的缺陷。

@@ -92,10 +92,10 @@ function snapshot(overrides: Partial<TeamUiSnapshot> = {}): TeamUiSnapshot {
 
 function panelProps(
   team: TeamUiSnapshot = snapshot(),
-  openTeamTab: () => void = vi.fn(),
+  openTeamTab: (sessionId: string) => void = vi.fn(),
   dict: Record<string, string> = zh,
 ): Parameters<typeof TeamDockPanel>[0] {
-  return { snapshot: team, openTeamTab, t: makeTranslate(dict) }
+  return { sessionId: 'session-dock-1', snapshot: team, openTeamTab, t: makeTranslate(dict) }
 }
 
 /** One minimal projection frame (plain object; the branded ids are wire-level here). */
@@ -156,7 +156,7 @@ function dockProps(
   mirror: TeamProjectionMirror,
   sessionId: string,
   overrides: {
-    openTeamTab?: () => void
+    openTeamTab?: (sessionId: string) => void
     ensureProjection?: (id: string) => Promise<void>
     dict?: Record<string, string>
   } = {},
@@ -313,6 +313,9 @@ describe('TeamDockPanel', () => {
     expect(jump.getAttribute('aria-label')).toBeNull()
     fireEvent.click(jump)
     expect(openTeamTab).toHaveBeenCalledTimes(1)
+    // R145 (issue #832): the seam-blocked jump now ADDRESSES the hint to the
+    // clicked session, so the callback must receive that session id.
+    expect(openTeamTab).toHaveBeenCalledWith('session-dock-1')
     // The jump entry is the anchor, not the collapse control.
     expect(container.querySelector('[data-team-dock-expanded]')).toBeNull()
   })

@@ -1053,6 +1053,16 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         role="status"
       >
         <span className={styles.compatTitle}>{t('intent.compatibility')}</span>
+        {/* R145 (issue #833): the pre-blueprint state used to render an EMPTY
+            status line under 兼容性 next to a grey 创建团队 button — the one
+            visible precondition (a picked blueprint) was never stated. The
+            note makes the empty state say what to do, and the create button
+            below carries the same reason as its `title`. */}
+        {status === 'none' && (
+          <p className={styles.compatNote} data-intent-need-blueprint>
+            {t('intent.compatibility.needBlueprint')}
+          </p>
+        )}
         {status === 'checking' && (
           <p className={styles.compatNote}>{t('intent.compatibility.checking')}</p>
         )}
@@ -1139,11 +1149,17 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
       )}
 
       <div className={styles.actions}>
+        {/* R145 (issue #833): a disabled primary button must be able to say
+            WHY (hover / assistive tech); only the pre-blueprint state needs
+            the explicit reason — later gates render their own status text. */}
         <button
           type="button"
           className={styles.primary}
           data-intent-create
           disabled={!gate.enabled || creating || handoffCreateBusy}
+          title={gate.enabled || draft.blueprintId !== null
+            ? undefined
+            : t('intent.compatibility.needBlueprint')}
           onClick={handleCreateClick}
         >
           {creating ? t('intent.creating') : t(CREATE_LABEL_KEYS[gate.label])}

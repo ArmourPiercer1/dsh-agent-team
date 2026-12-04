@@ -1240,14 +1240,46 @@ describe('P9-T9 (P9-S6) client mount — base mount (scenario A)', () => {
     fixture.disposeAll()
   })
 
-  it('the dock inject face shares the view projection mirror source (D-T9-4 no-op jump)', () => {
+  it('the dock inject face shares the view projection mirror source (D-T9-4: the seam-blocked jump stays carrier-free)', () => {
     expect(aScenario.dockFace.hooks.projectionMirror).toBe(aScenario.viewFace.hooks.projectionMirror)
     expect(typeof aScenario.dockFace.ensureProjection).toBe('function')
     expect(typeof aScenario.dockFace.openTeamTab).toBe('function')
-    // D-T9-4: the degraded no-op must be side-effect-free (no carrier call).
+    // D-T9-4 / R145: no public seam reaches the view tab, so the jump must not
+    // reach for one — no carrier call — and a session with no borrowed scope
+    // (this fixture has no `sessions.binding`) degrades to the silent path
+    // instead of throwing.
     const callsBefore = aScenario.fixture.log.length
-    aScenario.dockFace.openTeamTab()
+    expect(() => { aScenario.dockFace.openTeamTab('team-1') }).not.toThrow()
     expect(aScenario.fixture.log.length).toBe(callsBefore)
+  })
+
+  it('R145: the seam-blocked jump hands the actionable hint to the clicked session through the host notice seam', () => {
+    const notifications: Array<{ level: string; text: string }> = []
+    const scope = {
+      get: (id: string) => (id === 'conversation'
+        ? {
+            input: {
+              for: () => ({
+                notify: (level: 'info' | 'error', text: string) => { notifications.push({ level, text }) },
+              }),
+            },
+          }
+        : undefined),
+    }
+    const sessions = aScenario.fixture.ctx.sessions as unknown as Record<string, unknown>
+    const restore = sessions.binding
+    sessions.binding = () => ({ ctx: scope })
+    try {
+      const callsBefore = aScenario.fixture.log.length
+      aScenario.dockFace.openTeamTab('team-1')
+      // The hint is addressed to THIS session and rides the documented
+      // business-notification channel — never a carrier RPC.
+      expect(notifications).toEqual([{ level: 'info', text: 'team:dock.jumpHint' }])
+      expect(aScenario.fixture.log.length).toBe(callsBefore)
+    } finally {
+      if (restore === undefined) delete sessions.binding
+      else sessions.binding = restore
+    }
   })
 
   it('the catalog list rides the frozen channel endpoint with empty params', () => {

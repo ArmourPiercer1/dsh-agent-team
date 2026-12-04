@@ -12430,3 +12430,58 @@ durable 行 `contentHash a7433ec2…` / `generation 3` / `revision "2"`；每个
 无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`（改动只在本仓
 `packages/*` 源码 + tracked `dist` 镜像）；`:3080`/`~/.dsh`/`~/.bsk` 零触碰；本轮不需要 API key。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 145 — 2026-12-05 — 真实模型下的 GUI 全流程回合；#832 判为 `CORE_SEAM_BLOCKER`（跳转变可解释的 no-op）、#833 修掉、#834/#835 定级
+
+**触发**：owner 指令"我已经完成了宿主机上插件的更新，请重新测试可用性"，并授权"可以使用 `./.env` 中的
+`DEEPSEEK_API_KEY` 执行真实模型运行测试…使用 `deepseek-v4.1-flash` 模型"（catalog id 是 **`deepseek-flash`**）。
+于是本轮不再只跑 mock/单测，而是**按用户路径用浏览器把产品走一遍**。
+
+**结果 1（这是本轮的主要产出）：`.16` 装出的实例上，GUI 全流程 + 真实模型回合 PASS。**
+世界 = `tests/homes/r144-ship`（round 144 原地装回 `.16` 的那个），port **3187**。建队 → 进团队页 →
+在 Leader 对话里由 Leader 自己驱动 `team_list_members` / `team_list_templates` / `team_delegate` /
+`team_collect`（×6）/ `team_list_pending_control` / `team_resolve_control(allow)`（×2）跑完一个真实任务：
+worker `inst-0rsogvi15cuw` 返回 **87 个顶层目录**，`succeeded`、`settledSequence 20`，9 分 5 秒，
+675K tok。随后 Leader 用 `ask` 把一条**与本任务无关**的 Officer bash 审批（`ctrl-0a5r3u318jwce80yw6bqt1uq`
+/ `case-0jnbrbu0ejbqu11e65v841vo`）交回人类——它没有替人做决定，这正是期望行为。逐字证据 =
+`dev/agent-workflow/evidence/r145-real-trial/`：`REPORT.md`（§1 走查、§2 回合、§3 工具逐条、§4 判定表、§5 seam 证明）、
+`vom/10-open.txt`…`13-real-final.txt`、四张截图（`05-after-create.png` / `07-team-tab.png` / `11-real-round.png` /
+`13-real-final.png`）、`server-boot-3187.log`、`ship-verification-16.log`。
+该世界**仍在运行且带一条待人工处理的 `ask`**——按证据保留，不静默应答。
+
+**结果 2：issue #832 拆成两半，一半是 bug（已修的前轮）、一半是 `CORE_SEAM_BLOCKER`。**
+"建完队没有入口进 Leader 对话 / composer 始终禁用"这一半在前轮已修，本轮实测确认可用。
+剩下"在团队摘要卡上点跳转 → 切到团队标签页"：可见标签的唯一来源是 `useStore(s => s.view)`
+（`skeleton/ConversationSession.tsx` L63-64，来自 `createConversationStore`），而公开 seam 只有注入给
+会话**头部**的 `selectView`（`contract/slots.ts` L320-345）；`conversation.input.dock` 的 owner props 只有
+`InputZone {session, input}`——**没有任何公开写入口** ⇒ 记为 `CORE_SEAM_BLOCKER`，不做 upstream patch
+（`CORE PATCH BUDGET = 0`）。本轮把这条死路改成**可解释的 no-op**：`TeamDockPanel` 现在拿得到 `sessionId`，
+点击时经公开的业务通知 seam `conversation.input.for(actx).notify('info', …)` 提示"团队页在标题栏的
+对话/轨迹/团队 里点「团队」即可"（locale key `team:dock.jumpHint`），不再假装跳转。issue #832 的 verdict
+评论已贴出（comment 7426034170）。
+
+**结果 3：issue #833 修掉"按钮禁用却不说原因"（`packages/client/src/ui/TeamCreationPanel.tsx`）。**
+未选蓝图（`status === 'none'`）时新增 `[data-intent-need-blueprint]` 说明"先选择一个团队蓝图：选定后会自动
+运行兼容性检查，创建按钮才会启用"，禁用的创建按钮带同文 `title`；选定蓝图（`OPEN`）后两者一并消失。
+R119 的回归测试钉住这三件事（`team-creation-panel.client.spec.tsx`）。**同一 issue 里的"蓝图下拉点了没反应"
+不是产品缺陷**——那是原生 `<select>`，bsk 截不到 OS 弹层，属测量假象；报告写明、不去"修"。
+
+**结果 4：两条如实披露的未闭合项。** #834（创建过程反馈只在弹窗里）仍 **OPEN**，下一轮候选同样是
+`conversation.input.for(actx).notify` 这条公开 seam；#835（首启自带团队）成立且是 **stock 默认**——
+`bootPhase: create-or-open` 在用户建队前就写出 `rootSessionId: team-root`，属 trial 层**设计**而非损坏，
+缺的只是 provenance 标注，单独排期（`REPORT.md` §4 的判定表逐条给了证据与结论）。
+
+**代码面**：`packages/client/src/plugin/team-mount-core.ts`（`TeamSessions.binding?/scope?` + 新增导出
+`TeamAgentScope` / `TeamConversationNotice`；`openTeamTab(sessionId)` 解析 `binding(id)?.ctx ?? scope(id)` 后发通知，
+D-T9-4 注释改成钉住行号的论证）、`ui/TeamDock.tsx`（`openTeamTab: (sessionId: string) => void`、`TeamDockPanelProps.sessionId`）、
+`ui/TeamCreationPanel.tsx`、`ui/locales.ts`（两条新 key 的 zh/en）；测试 60 files / **946 tests** 全绿，
+`typecheck` 干净（`packages/client/dist` 未跟踪，无需重建镜像）。`package.json` → `0.3.0-trial.17`。
+
+**文档面**：`docs/trial/TRIAL-REPORT.md`（§0 判定行 + §1/§2 世界与回合 + §6 四个 issue 的判词 + §7/§8 证据）、
+`docs/TRIAL-GUIDE.md`（身份表/安装/tag 行 → `.17`，§12 新增本轮证据行）、`README.md` 安装行 → `.17`、
+本文件 + `docs/STATUS.md` 新 CURRENT 段。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（改动都在本仓 `packages/client/*` + 文档/证据）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；
+API key 只从仓库根 `.env` 读入，未进 argv、未回显、未提交。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**

@@ -289,12 +289,13 @@ var __dshFactory = (require) => {
 			/**
 			 * The presentational dock bar (D11/D12): the collapsed one-line readout
 			 * (zero-count segments omitted) and the expandable compact member status and
-			 * activity rows. The jump entry activates the team tab (D13); the chevron
-			 * toggles the expansion.
+			 * activity rows. The jump entry cannot select the 团队 tab (no public seam —
+			 * issue #832; {@link TeamDockInjected.openTeamTab}) and instead states where
+			 * that tab is; the chevron toggles the expansion.
 			 * @param props - the normalized snapshot, the tab-jump callback, and the team dictionary.
 			 * @returns the dock bar.
 			 */
-			function TeamDockPanel({ snapshot, openTeamTab, t }) {
+			function TeamDockPanel({ sessionId, snapshot, openTeamTab, t }) {
 			    const [collapsed, setCollapsed] = useState(true);
 			    const bodyId = useId();
 			    const counts = deriveTeamDockCounts(snapshot);
@@ -308,7 +309,7 @@ var __dshFactory = (require) => {
 			        ...counts.runningSessions > 0 ? [t('dock.running', { count: counts.runningSessions })] : [],
 			        ...counts.pendingControls > 0 ? [t('dock.pending', { count: counts.pendingControls })] : [],
 			    ].join('\u2002·\u2002');
-			    return (_jsxs("section", { className: styles.root, "data-team-dock": true, "aria-label": t('dock.title'), children: [_jsxs("div", { className: styles.row, children: [_jsxs("button", { type: "button", className: styles.jump, "data-team-dock-jump": true, title: t('dock.jump'), onClick: () => { openTeamTab(); }, children: [_jsx("span", { className: styles.title, "data-dock-title": true, children: t('dock.title') }), readout !== '' && (_jsxs(_Fragment, { children: [_jsx("span", { className: styles.sep, "data-dock-sep": true, "aria-hidden": "true", children: '\u2002·\u2002' }), _jsx("span", { className: styles.readout, "data-dock-readout": true, children: readout })] }))] }), _jsx("button", { type: "button", className: styles.chevron, "data-team-dock-toggle": true, "aria-expanded": !collapsed, "aria-controls": collapsed ? undefined : bodyId, "aria-label": collapsed ? t('dock.expand') : t('dock.collapse'), onClick: () => { setCollapsed(value => !value); }, children: collapsed ? _jsx(IconChevronUpOutlineRegular, {}) : _jsx(IconChevronDownOutlineRegular, {}) })] }), !collapsed && (_jsxs("div", { id: bodyId, className: styles.expanded, "data-team-dock-expanded": true, children: [_jsx("ul", { className: styles.members, children: content.members.length === 0
+			    return (_jsxs("section", { className: styles.root, "data-team-dock": true, "aria-label": t('dock.title'), children: [_jsxs("div", { className: styles.row, children: [_jsxs("button", { type: "button", className: styles.jump, "data-team-dock-jump": true, title: t('dock.jump'), onClick: () => { openTeamTab(sessionId); }, children: [_jsx("span", { className: styles.title, "data-dock-title": true, children: t('dock.title') }), readout !== '' && (_jsxs(_Fragment, { children: [_jsx("span", { className: styles.sep, "data-dock-sep": true, "aria-hidden": "true", children: '\u2002·\u2002' }), _jsx("span", { className: styles.readout, "data-dock-readout": true, children: readout })] }))] }), _jsx("button", { type: "button", className: styles.chevron, "data-team-dock-toggle": true, "aria-expanded": !collapsed, "aria-controls": collapsed ? undefined : bodyId, "aria-label": collapsed ? t('dock.expand') : t('dock.collapse'), onClick: () => { setCollapsed(value => !value); }, children: collapsed ? _jsx(IconChevronUpOutlineRegular, {}) : _jsx(IconChevronDownOutlineRegular, {}) })] }), !collapsed && (_jsxs("div", { id: bodyId, className: styles.expanded, "data-team-dock-expanded": true, children: [_jsx("ul", { className: styles.members, children: content.members.length === 0
 			                            ? _jsx("li", { className: styles.empty, "data-dock-members-empty": true, children: t('dock.members.empty') })
 			                            : content.members.map(member => (_jsxs("li", { className: styles.member, "data-dock-member": true, "data-member-status": member.status, "aria-label": `${member.name} ${t(MEMBER_STATUS_KEYS[member.status])}`, children: [_jsx("span", { className: styles.dotSlot, "aria-hidden": "true", children: _jsx(StateDot, { state: memberDot(member.status) }) }), _jsx("span", { className: styles.name, children: member.name })] }, member.key))) }), _jsx("ul", { className: styles.tasks, children: content.activities.length === 0
 			                            ? _jsx("li", { className: styles.empty, "data-dock-activities-empty": true, children: t('dock.activities.empty') })
@@ -337,7 +338,7 @@ var __dshFactory = (require) => {
 			    const snapshot = useMemo(() => (resolution === undefined ? null : adaptTeamProjection(resolution.team, resolution.perspective)), [resolution]);
 			    if (snapshot === null)
 			        return null;
-			    return _jsx(TeamDockPanel, { snapshot: snapshot, openTeamTab: openTeamTab, t: t });
+			    return _jsx(TeamDockPanel, { sessionId: sessionId, snapshot: snapshot, openTeamTab: openTeamTab, t: t });
 			}
 			Object.defineProperty(exports, "TeamDock", { enumerable: true, get: () => TeamDock });
 			//# sourceMappingURL=TeamDock.js.map
@@ -1859,12 +1860,41 @@ var __dshFactory = (require) => {
 			            });
 			        }
 			    };
-			    // (10) D-T9-4 degraded no-op: Seam 4 (cross-entry view activation) is
-			    // ABSENT in the served web app, and the seam map forbids private store
-			    // reach, DOM hacks (the legacy tab click), or a new framework extension.
-			    // The dock's jump button is its title button; clicking it activates the
-			    // dock entry's own session context through the ordinary renderer path.
-			    const openTeamTab = () => { };
+			    // (10) D-T9-4 degraded no-op — RE-VERIFIED and now self-explaining (R145,
+			    // issue #832). Seam 4 (cross-entry view activation) is ABSENT in the served
+			    // web app, and the seam map forbids private store reach, DOM hacks (the
+			    // legacy tab click), or a new framework extension. This round pinned the
+			    // absence to exact lines of the pinned 0.2.0-rc.2 source: the visible tab is
+			    // the per-session Conversation store cell `useStore(s => s.view)`
+			    // (`skeleton/ConversationSession.tsx` L63-64), written ONLY by the
+			    // header/view entries' injected `selectView` / `openView`
+			    // (`contract/slots.ts` L320-345; `apply.ts` L413-416) — while
+			    // `ctx.get('uiConversation')` offers just `binding(s).activate(target)`,
+			    // which fills the monotonic DATA-target set and never writes that cell
+			    // (`conversation/assembly.ts` L237-262; `apply.ts` L193-199), and the dock's
+			    // `conversation.input.dock` owner props are `InputZone` (session + input)
+			    // with no view-selection callback. The seam we need is a service-level
+			    // `selectView` (or the store handle on `InputZone`); a core patch is out of
+			    // budget (CORE PATCH BUDGET = 0) and localStorage/DOM reach is forbidden.
+			    //
+			    // So the click stays a no-op that no longer leaves the user guessing: it
+			    // surfaces the actionable hint through the host's DOCUMENTED business-
+			    // notification seam (`conversation.input.for(actx).notify`, upstream
+			    // `contract/input.ts` L~190: "business notifications render through here"),
+			    // routed to the clicked session's composer.
+			    const openTeamTab = (sessionId) => {
+			        try {
+			            const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId);
+			            if (actx === undefined)
+			                return;
+			            const conversation = actx.get('conversation');
+			            conversation?.input?.for(actx).notify('info', t('dock.jumpHint'));
+			        }
+			        catch {
+			            // Best-effort by contract: a scope torn down mid-click (or a host
+			            // without the notice seam) must not turn a dock click into an error.
+			        }
+			    };
 			    // (11b) team-view-sync-complete (frozen decisions 2 + 5; PR #35
 			    // follow-up — the READ-STATE-DRIVEN round, frozen §1.2): the
 			    // mount-level per-SESSION REFRESH COORDINATOR — the client-owned
@@ -3299,7 +3329,7 @@ var __dshFactory = (require) => {
 			                            message: `${handoffPrepareError.code}: ${handoffPrepareError.message}`,
 			                        }) })), handoffFailure !== null && (_jsxs("div", { className: styles.handoffFailed, "data-intent-handoff-failed": true, "data-intent-handoff-failed-code": handoffFailure.code, "data-intent-handoff-failed-token": handoffRequestToken ?? '', children: [_jsx("p", { children: t('handoff.failed', {
 			                                    message: `${handoffFailure.code}: ${handoffFailure.message}`,
-			                                }) }), _jsxs("div", { className: styles.handoffTriad, children: [handoffActions.includes('retry') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-retry": true, disabled: handoffCreateBusy, onClick: runHandoffRetry, children: t('handoff.retry') })), handoffActions.includes('continue-without-handoff') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-continue": true, disabled: handoffCreateBusy, onClick: continueWithoutHandoff, children: t('handoff.continue') })), handoffActions.includes('cancel') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-cancel": true, disabled: handoffCreateBusy, onClick: cancelHandoff, children: t('handoff.cancel') }))] })] })), handoffCanceled && (_jsx("p", { className: styles.handoffNote, "data-intent-handoff-canceled": true, children: t('handoff.canceled') }))] })), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.preset') }), _jsxs("select", { className: styles.select, "data-intent-preset": true, value: draft.presetId ?? '', disabled: !presetsReady || presets.length === 0, onChange: event => setPreset(event.target.value), children: [!presetsReady && _jsx("option", { value: "", children: t('intent.blueprint.loading') }), presetsReady && presets.length === 0 && _jsx("option", { value: "", children: t('intent.blueprint.empty') }), presets.map(row => (_jsx("option", { value: row.id, children: row.name !== undefined ? row.name : row.id }, row.id)))] })] }), _jsx("p", { className: styles.hint, children: t('intent.preset.hint') }), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.initialWork') }), _jsx("textarea", { className: styles.textarea, "data-intent-initial-work": true, value: draft.initialWork, placeholder: t('intent.initialWork.placeholder'), onChange: event => setInitialWork(event.target.value) })] }), _jsxs("div", { className: styles.compat, "data-intent-compatibility": true, "data-intent-status": status, role: "status", children: [_jsx("span", { className: styles.compatTitle, children: t('intent.compatibility') }), status === 'checking' && (_jsx("p", { className: styles.compatNote, children: t('intent.compatibility.checking') })), status === 'OPEN' && (_jsx("p", { className: styles.compatReady, children: t('intent.compatibility.ready') })), status === 'DEGRADED_ACKNOWLEDGED' && (_jsx("p", { className: styles.compatNote, children: t('intent.compatibility.degraded') })), status === 'unknown' && (_jsx("p", { className: styles.compatUnknown, children: t('intent.compatibility.unknown', {
+			                                }) }), _jsxs("div", { className: styles.handoffTriad, children: [handoffActions.includes('retry') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-retry": true, disabled: handoffCreateBusy, onClick: runHandoffRetry, children: t('handoff.retry') })), handoffActions.includes('continue-without-handoff') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-continue": true, disabled: handoffCreateBusy, onClick: continueWithoutHandoff, children: t('handoff.continue') })), handoffActions.includes('cancel') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-cancel": true, disabled: handoffCreateBusy, onClick: cancelHandoff, children: t('handoff.cancel') }))] })] })), handoffCanceled && (_jsx("p", { className: styles.handoffNote, "data-intent-handoff-canceled": true, children: t('handoff.canceled') }))] })), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.preset') }), _jsxs("select", { className: styles.select, "data-intent-preset": true, value: draft.presetId ?? '', disabled: !presetsReady || presets.length === 0, onChange: event => setPreset(event.target.value), children: [!presetsReady && _jsx("option", { value: "", children: t('intent.blueprint.loading') }), presetsReady && presets.length === 0 && _jsx("option", { value: "", children: t('intent.blueprint.empty') }), presets.map(row => (_jsx("option", { value: row.id, children: row.name !== undefined ? row.name : row.id }, row.id)))] })] }), _jsx("p", { className: styles.hint, children: t('intent.preset.hint') }), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.initialWork') }), _jsx("textarea", { className: styles.textarea, "data-intent-initial-work": true, value: draft.initialWork, placeholder: t('intent.initialWork.placeholder'), onChange: event => setInitialWork(event.target.value) })] }), _jsxs("div", { className: styles.compat, "data-intent-compatibility": true, "data-intent-status": status, role: "status", children: [_jsx("span", { className: styles.compatTitle, children: t('intent.compatibility') }), status === 'none' && (_jsx("p", { className: styles.compatNote, "data-intent-need-blueprint": true, children: t('intent.compatibility.needBlueprint') })), status === 'checking' && (_jsx("p", { className: styles.compatNote, children: t('intent.compatibility.checking') })), status === 'OPEN' && (_jsx("p", { className: styles.compatReady, children: t('intent.compatibility.ready') })), status === 'DEGRADED_ACKNOWLEDGED' && (_jsx("p", { className: styles.compatNote, children: t('intent.compatibility.degraded') })), status === 'unknown' && (_jsx("p", { className: styles.compatUnknown, children: t('intent.compatibility.unknown', {
 			                            message: compat !== undefined && !compat.ok ? compat.message : '',
 			                        }) })), compat !== undefined && compat.ok && compat.status === 'BLOCKED_WARNING' && (_jsx("ul", { className: styles.warningList, children: compat.warnings.map(row => (_jsxs("li", { className: styles.warningRow, "data-intent-warning": true, children: [_jsxs("span", { className: styles.warningOwner, children: [t('intent.compatibility.owner'), " ", row.requirementId] }), row.unavailableSubjects.length > 0 && (_jsxs("span", { className: styles.warningSubjects, children: [t('intent.compatibility.subjects'), ": ", row.unavailableSubjects.join(', ')] })), _jsx("span", { className: styles.warningDetail, children: row.detail })] }, row.requirementId))) })), compat !== undefined && compat.ok && compat.status === 'BLOCKED_WARNING' && (_jsxs("label", { className: styles.ack, "data-intent-ack": true, children: [_jsx("input", { type: "checkbox", checked: draft.ack, onChange: event => setAck(event.target.checked) }), t('intent.ack')] })), status === 'BLOCKED_FATAL' && (_jsxs("div", { className: styles.fatal, "data-intent-fatal": true, children: [_jsx("p", { className: styles.fatalTitle, children: t('intent.compatibility.fatal') }), compat !== undefined && compat.ok && compat.fatals.map(row => (_jsxs("p", { className: styles.fatalRow, children: [t('intent.compatibility.owner'), " ", row.requirementId, " \u2014 ", row.detail] }, row.requirementId))), (() => {
 			                                // pre-alpha3 PR-E (plan §E.3) — the persona KIND convention:
@@ -3314,7 +3344,9 @@ var __dshFactory = (require) => {
 			                        ? t('intent.workError', { message: `${createError.code}: ${createError.message}` })
 			                        : t('intent.error', { message: `${createError.code}: ${createError.message}` }), createError.stage === 'work'
 			                        ? _jsx("p", { className: styles.rootKept, children: t('intent.workKept') })
-			                        : attempt !== null && _jsx("p", { className: styles.rootKept, children: t('intent.rootKept') })] })), _jsxs("div", { className: styles.actions, children: [_jsx("button", { type: "button", className: styles.primary, "data-intent-create": true, disabled: !gate.enabled || creating || handoffCreateBusy, onClick: handleCreateClick, children: creating ? t('intent.creating') : t(CREATE_LABEL_KEYS[gate.label]) }), createError !== null && attempt !== null && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-retry": true, disabled: creating, onClick: () => runCreate(true), children: t('intent.retry') })), _jsx("button", { type: "button", className: styles.secondary, "data-intent-cancel": true, disabled: creating, onClick: onCancel, children: t('intent.cancel') })] })] }));
+			                        : attempt !== null && _jsx("p", { className: styles.rootKept, children: t('intent.rootKept') })] })), _jsxs("div", { className: styles.actions, children: [_jsx("button", { type: "button", className: styles.primary, "data-intent-create": true, disabled: !gate.enabled || creating || handoffCreateBusy, title: gate.enabled || draft.blueprintId !== null
+			                            ? undefined
+			                            : t('intent.compatibility.needBlueprint'), onClick: handleCreateClick, children: creating ? t('intent.creating') : t(CREATE_LABEL_KEYS[gate.label]) }), createError !== null && attempt !== null && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-retry": true, disabled: creating, onClick: () => runCreate(true), children: t('intent.retry') })), _jsx("button", { type: "button", className: styles.secondary, "data-intent-cancel": true, disabled: creating, onClick: onCancel, children: t('intent.cancel') })] })] }));
 			}
 			Object.defineProperty(exports, "TeamCreationPanel", { enumerable: true, get: () => TeamCreationPanel });
 			//# sourceMappingURL=TeamCreationPanel.js.map
@@ -8902,6 +8934,7 @@ var __dshFactory = (require) => {
 			    'intent.initialWork.placeholder': '交给 Leader 的初始任务…',
 			    'intent.compatibility': '兼容性',
 			    'intent.compatibility.checking': '正在检查兼容性…',
+			    'intent.compatibility.needBlueprint': '先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。',
 			    'intent.compatibility.ready': '✓ 就绪',
 			    'intent.compatibility.degraded': '已按确认降级运行',
 			    'intent.compatibility.fatal': '✕ 团队无法创建',
@@ -8980,6 +9013,7 @@ var __dshFactory = (require) => {
 			    'dock.running': '{count} 运行中',
 			    'dock.pending': '{count} 待裁决',
 			    'dock.jump': '打开团队标签页',
+			    'dock.jumpHint': '团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可；这里只显示摘要。',
 			    'dock.expand': '展开团队概览',
 			    'dock.collapse': '收起团队概览',
 			    'dock.members.empty': '暂无成员状态',
@@ -9205,6 +9239,7 @@ var __dshFactory = (require) => {
 			    'intent.initialWork.placeholder': 'The initial work for the leader…',
 			    'intent.compatibility': 'Compatibility',
 			    'intent.compatibility.checking': 'Checking compatibility…',
+			    'intent.compatibility.needBlueprint': 'Choose a team blueprint first: the compatibility check runs as soon as one is selected, and only then the create button enables.',
 			    'intent.compatibility.ready': '✓ Ready',
 			    'intent.compatibility.degraded': 'Running degraded per acknowledgements',
 			    'intent.compatibility.fatal': '✕ Team cannot be created',
@@ -9283,6 +9318,7 @@ var __dshFactory = (require) => {
 			    'dock.running': '{count} running',
 			    'dock.pending': '{count} pending',
 			    'dock.jump': 'Open the Team tab',
+			    'dock.jumpHint': 'The Team page lives in the tab strip under the session title (Chat / Trajectory / Team) — pick “Team” there; this strip is a summary only.',
 			    'dock.expand': 'Expand the team overview',
 			    'dock.collapse': 'Collapse the team overview',
 			    'dock.members.empty': 'No member status yet',

@@ -1,0 +1,43 @@
+[state session=ozgj tab=330536665 ctx=c1 history_complete=false url="http://127.0.0.1:3187/" title=""]
+@vom 1
+@view 538x390
+@layers 1 focus=L1
+L1 page
+  RootWebArea "[team-root-work requestToken=team-work-4 — DeepSeek Harness"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "[team-root-work requestToken=team-work-4"
+      navigation "会话层级"
+        StaticText "[team-root-work requestToken=team-work-4"
+      @e8 button "用 VS Code 打开"
+      @e9 button "更多操作" [has-submenu]
+      @e10 button "打开右侧边栏"
+      @e11 tab "对话" [selected]
+      @e12 tab "轨迹" [unselected]
+      @e13 tab "团队" [unselected]
+    StaticText "[team-root-work requestToken=team-work-4e2d1725-dc71-4db1-a6fe-d20a43ca9058] 给团队的第一条任务：先向 Officer 报到，然后等待指令。"
+    StaticText "06:13"
+    @e14 button "复制"
+    status "处理失败"
+    @e15 button "处理失败" [disabled]
+    status "本轮运行失败 llm-deepseek: no API key for provider route \"deepseek-official\"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_API_KEY in the launching environment MISSING_CREDENTIAL"
+      StaticText "本轮运行失败"
+      StaticText "llm-deepseek: no API key for provider route \"deepseek-official\"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_API_KEY in the launching environment"
+      code "MISSING_CREDENTIAL"
+    @e16 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e17 button "添加文件或调用指令" [has-submenu]
+    @e18 button "访问模式，当前：工作区内修改"
+    @e19 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e20 button "发送消息" [disabled]
+    StaticText "1 轮 1 步"
+    region "团队"
+      @e21 button "团队 1 运行中"
+      @e22 button "展开团队概览"
+    @e23 generic [drag-handle]
+    @e24 generic [drag-handle]

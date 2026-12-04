@@ -838,6 +838,14 @@ describe('TeamCreationPanel', () => {
       .toBe('none')
     expect(face.probeCompatibility).toHaveBeenCalledTimes(0)
     expect(createButton(view.container).disabled).toBe(true)
+    // R145 (issue #833): the empty state SAYS what to do — a note names the
+    // one visible precondition, and the disabled primary carries the same
+    // reason on its title (hover / assistive tech), instead of a bare grey
+    // button next to an empty 兼容性 line.
+    const note = view.container.querySelector('[data-intent-need-blueprint]')
+    expect(note).not.toBeNull()
+    expect(note!.textContent).toContain('先选择一个团队蓝图')
+    expect(createButton(view.container).getAttribute('title')).toContain('先选择一个团队蓝图')
     // …and an explicit pick flips the surface to the live probe path
     // (probe fires, verdict OPEN, gate opens).
     await act(async () => {
@@ -849,5 +857,8 @@ describe('TeamCreationPanel', () => {
     expect(view.container.querySelector('[data-intent-compatibility]')?.getAttribute('data-intent-status'))
       .toBe('OPEN')
     expect(face.probeCompatibility).toHaveBeenCalledTimes(1)
+    // The reason retires with the state it explained.
+    expect(view.container.querySelector('[data-intent-need-blueprint]')).toBeNull()
+    expect(createButton(view.container).getAttribute('title')).toBeNull()
   })
 })

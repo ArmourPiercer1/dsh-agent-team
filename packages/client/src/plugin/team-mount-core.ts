@@ -250,6 +250,39 @@ export interface TeamSessions {
    * and may lag the RPC).
    */
   refresh(): Promise<void>
+  /**
+   * Borrow one already-retained Session binding without extending its
+   * lifetime (the public `ISessions.binding`). Absent on a harness that has
+   * not materialized the session yet; the dock jump-hint path then degrades
+   * to the silent no-op it replaced (issue #832 / R145).
+   */
+  binding?(sessionId: string): { readonly ctx: TeamAgentScope } | undefined
+  /**
+   * Borrow one already-retained Agent-scoped Context (the public
+   * `ISessions.scope`, no lifetime extension) — the `binding()` fallback.
+   */
+  scope?(sessionId: string): TeamAgentScope | undefined
+}
+
+/**
+ * The slice of one Agent-scoped client Context the dock notice path needs
+ * (structural mirror: the core keeps zero DSH context type imports).
+ */
+export interface TeamAgentScope {
+  /** Resolve one service by its cordis identity. */
+  get(id: string): unknown
+}
+
+/**
+ * The host's per-session composer notice seam (upstream
+ * `SessionInputResolver`, `contract/input.ts`): the DOCUMENTED channel for
+ * business notifications that arrive outside the input machine's own effect
+ * stream, routed to the addressed session's composer.
+ */
+export interface TeamConversationNotice {
+  readonly input?: {
+    for(scope: TeamAgentScope): { notify(level: 'info' | 'error', text: string): void }
+  }
 }
 
 /**
@@ -876,12 +909,39 @@ export function applyTeamMount(
     }
   }
 
-  // (10) D-T9-4 degraded no-op: Seam 4 (cross-entry view activation) is
-  // ABSENT in the served web app, and the seam map forbids private store
-  // reach, DOM hacks (the legacy tab click), or a new framework extension.
-  // The dock's jump button is its title button; clicking it activates the
-  // dock entry's own session context through the ordinary renderer path.
-  const openTeamTab = (): void => {}
+  // (10) D-T9-4 degraded no-op — RE-VERIFIED and now self-explaining (R145,
+  // issue #832). Seam 4 (cross-entry view activation) is ABSENT in the served
+  // web app, and the seam map forbids private store reach, DOM hacks (the
+  // legacy tab click), or a new framework extension. This round pinned the
+  // absence to exact lines of the pinned 0.2.0-rc.2 source: the visible tab is
+  // the per-session Conversation store cell `useStore(s => s.view)`
+  // (`skeleton/ConversationSession.tsx` L63-64), written ONLY by the
+  // header/view entries' injected `selectView` / `openView`
+  // (`contract/slots.ts` L320-345; `apply.ts` L413-416) — while
+  // `ctx.get('uiConversation')` offers just `binding(s).activate(target)`,
+  // which fills the monotonic DATA-target set and never writes that cell
+  // (`conversation/assembly.ts` L237-262; `apply.ts` L193-199), and the dock's
+  // `conversation.input.dock` owner props are `InputZone` (session + input)
+  // with no view-selection callback. The seam we need is a service-level
+  // `selectView` (or the store handle on `InputZone`); a core patch is out of
+  // budget (CORE PATCH BUDGET = 0) and localStorage/DOM reach is forbidden.
+  //
+  // So the click stays a no-op that no longer leaves the user guessing: it
+  // surfaces the actionable hint through the host's DOCUMENTED business-
+  // notification seam (`conversation.input.for(actx).notify`, upstream
+  // `contract/input.ts` L~190: "business notifications render through here"),
+  // routed to the clicked session's composer.
+  const openTeamTab = (sessionId: string): void => {
+    try {
+      const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId)
+      if (actx === undefined) return
+      const conversation = actx.get('conversation') as TeamConversationNotice | undefined
+      conversation?.input?.for(actx).notify('info', t('dock.jumpHint'))
+    } catch {
+      // Best-effort by contract: a scope torn down mid-click (or a host
+      // without the notice seam) must not turn a dock click into an error.
+    }
+  }
 
   // (11b) team-view-sync-complete (frozen decisions 2 + 5; PR #35
   // follow-up — the READ-STATE-DRIVEN round, frozen §1.2): the
