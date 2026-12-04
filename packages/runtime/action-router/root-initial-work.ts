@@ -269,13 +269,75 @@ export interface RootWorkDeliveryPort {
   }): Promise<RootWorkAcceptance>
 }
 
+/**
+ * The minimal abort channel the detached tail hands to `settle`.
+ *
+ * Declared STRUCTURALLY instead of naming the DOM/Node `AbortSignal`: this
+ * module is compiled into more than one program, and `packages/tools`'
+ * `tsconfig.build.json` loads neither `@types/node` nor the DOM lib, so a
+ * direct `AbortSignal` reference there is a hard build failure (TS2304 — the
+ * R139 cross-package build gate caught exactly this). A real `AbortSignal`
+ * satisfies this shape, so the live glue passes one unchanged.
+ */
+export interface RootWorkAbortChannel {
+  readonly aborted: boolean
+  addEventListener(
+    type: 'abort',
+    listener: () => void,
+    options?: { readonly once?: boolean },
+  ): void
+  removeEventListener(type: 'abort', listener: () => void): void
+}
+
+/** One hand-rolled abort channel and the switch that fires it. */
+interface RootWorkAbortSwitch {
+  readonly channel: RootWorkAbortChannel
+  abort(): void
+}
+
+/**
+ * Build a minimal abort channel without `AbortController` (same cross-program
+ * reason as {@link RootWorkAbortChannel}). Firing it aborts exactly once and
+ * drops every listener, which is the `{ once: true }` semantics the settle
+ * path relies on.
+ */
+function createRootWorkAbortSwitch(): RootWorkAbortSwitch {
+  let aborted = false
+  const listeners = new Set<() => void>()
+  const channel: RootWorkAbortChannel = {
+    get aborted(): boolean {
+      return aborted
+    },
+    addEventListener(_type: 'abort', listener: () => void): void {
+      listeners.add(listener)
+    },
+    removeEventListener(_type: 'abort', listener: () => void): void {
+      listeners.delete(listener)
+    },
+  }
+  return {
+    channel,
+    abort(): void {
+      if (aborted) {
+        return
+      }
+      aborted = true
+      const snapshot = [...listeners]
+      listeners.clear()
+      for (const listener of snapshot) {
+        listener()
+      }
+    },
+  }
+}
+
 /** The acceptance receipt of one Root initial-work delivery. */
 export interface RootWorkAcceptance {
   /**
    * The post-acceptance tail: await the accepted turn, then materialize the
    * durable session log. `signal` is the close-time drain's abort channel.
    */
-  readonly settle: (signal?: AbortSignal) => Promise<void>
+  readonly settle: (signal?: RootWorkAbortChannel) => Promise<void>
 }
 
 /**
@@ -293,7 +355,7 @@ export interface RootWorkDetachedTails {
     readonly rootSessionId: string
     readonly requestToken: string
     readonly payloadFingerprint: string
-    readonly settle: (signal: AbortSignal) => Promise<void>
+    readonly settle: (signal: RootWorkAbortChannel) => Promise<void>
   }): void
   /** Abort + await every pending tail, committing a fault fact for each one that never settled. */
   drain(): Promise<void>
@@ -890,6 +952,11 @@ export async function completeRootInitialWorkAfterAdmission(
 export function createRootWorkDetachedTails(input: {
   readonly repositories: TeamDomainRepositories
   readonly now: () => string
+  /** Where a failed delivery-FAULT write is reported (the live row wires
+   *  `console.error`). Optional: this module is also compiled in programs
+   *  without the Node/DOM globals, and a fault-write failure must never
+   *  become an unhandled rejection. */
+  readonly onFaultWriteFailure?: (message: string) => void
 }): RootWorkDetachedTails {
   interface PendingTail {
     readonly ref: {
@@ -897,7 +964,7 @@ export function createRootWorkDetachedTails(input: {
       readonly requestToken: string
       readonly payloadFingerprint: string
     }
-    readonly controller: AbortController
+    readonly abortSwitch: RootWorkAbortSwitch
     task: Promise<void>
   }
   const pending = new Set<PendingTail>()
@@ -927,7 +994,7 @@ export function createRootWorkDetachedTails(input: {
       // The fault fact is the durability promise of the acceptance boundary;
       // a write failure cannot be swallowed silently, but it must not turn
       // into an unhandled rejection either (the delivery already returned).
-      console.error(
+      input.onFaultWriteFailure?.(
         `[dsh-agent-team] root-work delivery-fault fact failed for ${ref.rootSessionId}: ${describeFailure(error)}`,
       )
     }
@@ -937,21 +1004,21 @@ export function createRootWorkDetachedTails(input: {
     readonly rootSessionId: string
     readonly requestToken: string
     readonly payloadFingerprint: string
-    readonly settle: (signal: AbortSignal) => Promise<void>
+    readonly settle: (signal: RootWorkAbortChannel) => Promise<void>
   }): void {
     if (closed) {
       void recordFault(ref, 'runtime closed before the root turn started (the accepted delivery never ran)')
       return
     }
-    const controller = new AbortController()
+    const abortSwitch = createRootWorkAbortSwitch()
     const entry: PendingTail = {
       ref,
-      controller,
+      abortSwitch,
       task: Promise.resolve(),
     }
     entry.task = (async () => {
       try {
-        await ref.settle(controller.signal)
+        await ref.settle(abortSwitch.channel)
       } catch (error) {
         await recordFault(ref, describeFailure(error))
       } finally {
@@ -964,7 +1031,7 @@ export function createRootWorkDetachedTails(input: {
   async function drain(): Promise<void> {
     closed = true
     const running = [...pending]
-    for (const entry of running) entry.controller.abort()
+    for (const entry of running) entry.abortSwitch.abort()
     await Promise.allSettled(running.map((entry) => entry.task))
   }
 

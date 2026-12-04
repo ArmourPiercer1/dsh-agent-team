@@ -1947,14 +1947,32 @@ export function createTeamProductionRoot(params) {
             deliverRootWork: (input) => glueDeliverRootWork(input),
             ...(glueDeliverRootWorkAccepted !== undefined
                 ? {
-                    deliverRootWorkAccepted: (input) => glueDeliverRootWorkAccepted(input),
+                    // The strategy's abort channel is declared structurally (it is
+                    // compiled in programs without the DOM/Node `AbortSignal`); the
+                    // live glue expects the real signal, which is exactly what the
+                    // drain passes — this adapter states that fact once.
+                    deliverRootWorkAccepted: async (input) => {
+                        const accepted = await glueDeliverRootWorkAccepted(input);
+                        return {
+                            settle: (signal) => accepted.settle(signal),
+                        };
+                    },
                 }
                 : {}),
         };
     // One detached-tail registry per production row: accepts the post-
     // acceptance tails, drains (aborts + awaits) them at close, and writes a
     // durable delivery-fault fact for any tail that never settled.
-    const rootWorkTails = createRootWorkDetachedTails({ repositories: repos, now });
+    const rootWorkTails = createRootWorkDetachedTails({
+        repositories: repos,
+        now,
+        // A failed fault-fact write is a broken durable authority, not something
+        // to swallow: report it on the same console channel the rest of this row
+        // uses for its own durable-authority failures.
+        onFaultWriteFailure: (message) => {
+            console.error(message);
+        },
+    });
     const admitRootInitialWork = rootWorkDelivery === undefined
         ? undefined
         : createAdmitRootInitialWork({

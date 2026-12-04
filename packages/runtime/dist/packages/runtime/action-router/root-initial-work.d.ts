@@ -249,13 +249,30 @@ export interface RootWorkDeliveryPort {
         readonly attachedContext?: string;
     }): Promise<RootWorkAcceptance>;
 }
+/**
+ * The minimal abort channel the detached tail hands to `settle`.
+ *
+ * Declared STRUCTURALLY instead of naming the DOM/Node `AbortSignal`: this
+ * module is compiled into more than one program, and `packages/tools`'
+ * `tsconfig.build.json` loads neither `@types/node` nor the DOM lib, so a
+ * direct `AbortSignal` reference there is a hard build failure (TS2304 — the
+ * R139 cross-package build gate caught exactly this). A real `AbortSignal`
+ * satisfies this shape, so the live glue passes one unchanged.
+ */
+export interface RootWorkAbortChannel {
+    readonly aborted: boolean;
+    addEventListener(type: 'abort', listener: () => void, options?: {
+        readonly once?: boolean;
+    }): void;
+    removeEventListener(type: 'abort', listener: () => void): void;
+}
 /** The acceptance receipt of one Root initial-work delivery. */
 export interface RootWorkAcceptance {
     /**
      * The post-acceptance tail: await the accepted turn, then materialize the
      * durable session log. `signal` is the close-time drain's abort channel.
      */
-    readonly settle: (signal?: AbortSignal) => Promise<void>;
+    readonly settle: (signal?: RootWorkAbortChannel) => Promise<void>;
 }
 /**
  * R139 / ISSUE #824 — the detached-tail registry. The acceptance boundary is
@@ -272,7 +289,7 @@ export interface RootWorkDetachedTails {
         readonly rootSessionId: string;
         readonly requestToken: string;
         readonly payloadFingerprint: string;
-        readonly settle: (signal: AbortSignal) => Promise<void>;
+        readonly settle: (signal: RootWorkAbortChannel) => Promise<void>;
     }): void;
     /** Abort + await every pending tail, committing a fault fact for each one that never settled. */
     drain(): Promise<void>;
@@ -437,6 +454,11 @@ export declare function completeRootInitialWorkAfterAdmission(deps: RootInitialW
 export declare function createRootWorkDetachedTails(input: {
     readonly repositories: TeamDomainRepositories;
     readonly now: () => string;
+    /** Where a failed delivery-FAULT write is reported (the live row wires
+     *  `console.error`). Optional: this module is also compiled in programs
+     *  without the Node/DOM globals, and a fault-write failure must never
+     *  become an unhandled rejection. */
+    readonly onFaultWriteFailure?: (message: string) => void;
 }): RootWorkDetachedTails;
 /**
  * Execute the Root initial-work strategy for one team — the THREE-PHASE

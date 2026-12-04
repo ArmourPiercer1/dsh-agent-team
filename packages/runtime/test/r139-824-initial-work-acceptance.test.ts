@@ -43,6 +43,7 @@ import { createServerPrincipalDerivation } from '../src/plugin/s6-principal.js'
 import { REMOTE_CONTRACT_VERSION_V2 } from '../../remote/src/index.js'
 import type { RemoteResponse } from '../../remote/src/index.js'
 import { createAdmitRootInitialWork } from '../action-router/index.js'
+import type { RootWorkAbortChannel } from '../action-router/index.js'
 import { createTeamOperationCoordinator } from '../coordination/index.js'
 import { P6T2_NOW, P6T2_ROOT, createP6T2Runtime, createP6T2World } from './p6t2-helpers.js'
 import { destroyP6T1World } from './p6t1-helpers.js'
@@ -85,7 +86,10 @@ async function bounded<T>(promise: Promise<T>): Promise<{ timedOut: false; value
 }
 
 /** A settle continuation that only completes on abort (a tail that never runs on its own). */
-function neverSettling(signal?: AbortSignal): Promise<void> {
+// The drain channel the strategy hands to `settle` is the STRUCTURAL
+// `RootWorkAbortChannel` (that module is also compiled where `AbortSignal`
+// does not exist); the live glue passes a real AbortSignal through it.
+function neverSettling(signal?: RootWorkAbortChannel): Promise<void> {
   return new Promise<void>((_resolve, reject) => {
     if (signal?.aborted === true) {
       reject(new Error('aborted before the root turn settled'))

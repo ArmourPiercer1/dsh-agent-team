@@ -58,6 +58,7 @@ export type {
   RootInitialWorkDeps,
   RootInitialWorkResult,
   RootInitialWorkScan,
+  RootWorkAbortChannel,
   RootWorkAcceptance,
   RootWorkDeliveryPort,
   RootWorkDetachedTails,

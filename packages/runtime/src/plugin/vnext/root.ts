@@ -218,6 +218,7 @@ import {
   createTeamRuntime,
   withTeamLock,
 } from '../../../action-router/index.js'
+import type { RootWorkAbortChannel } from '../../../action-router/index.js'
 import { createTeamOperationCoordinator } from '../../../coordination/index.js'
 import { createLifecycleService } from '../../../lifecycle/index.js'
 import type { LifecyclePorts } from '../../../lifecycle/index.js'
@@ -2764,19 +2765,38 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
           }): Promise<void> => glueDeliverRootWork(input),
           ...(glueDeliverRootWorkAccepted !== undefined
             ? {
-                deliverRootWorkAccepted: (input: {
+                // The strategy's abort channel is declared structurally (it is
+                // compiled in programs without the DOM/Node `AbortSignal`); the
+                // live glue expects the real signal, which is exactly what the
+                // drain passes — this adapter states that fact once.
+                deliverRootWorkAccepted: async (input: {
                   readonly rootSessionId: string
                   readonly requestToken: string
                   readonly prompt: string
                   readonly attachedContext?: string
-                }) => glueDeliverRootWorkAccepted(input),
+                }) => {
+                  const accepted = await glueDeliverRootWorkAccepted(input)
+                  return {
+                    settle: (signal?: RootWorkAbortChannel) =>
+                      accepted.settle(signal as AbortSignal | undefined),
+                  }
+                },
               }
             : {}),
         }
   // One detached-tail registry per production row: accepts the post-
   // acceptance tails, drains (aborts + awaits) them at close, and writes a
   // durable delivery-fault fact for any tail that never settled.
-  const rootWorkTails = createRootWorkDetachedTails({ repositories: repos, now })
+  const rootWorkTails = createRootWorkDetachedTails({
+    repositories: repos,
+    now,
+    // A failed fault-fact write is a broken durable authority, not something
+    // to swallow: report it on the same console channel the rest of this row
+    // uses for its own durable-authority failures.
+    onFaultWriteFailure: (message) => {
+      console.error(message)
+    },
+  })
   const admitRootInitialWork =
     rootWorkDelivery === undefined
       ? undefined

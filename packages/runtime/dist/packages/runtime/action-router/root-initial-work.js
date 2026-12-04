@@ -203,6 +203,41 @@ export const FACT_ROOT_WORK_DELIVERED = 'team-root-work-delivered';
  * for work whose tail silently vanished.
  */
 export const FACT_ROOT_WORK_DELIVERY_FAULT = 'team-root-work-delivery-fault';
+/**
+ * Build a minimal abort channel without `AbortController` (same cross-program
+ * reason as {@link RootWorkAbortChannel}). Firing it aborts exactly once and
+ * drops every listener, which is the `{ once: true }` semantics the settle
+ * path relies on.
+ */
+function createRootWorkAbortSwitch() {
+    let aborted = false;
+    const listeners = new Set();
+    const channel = {
+        get aborted() {
+            return aborted;
+        },
+        addEventListener(_type, listener) {
+            listeners.add(listener);
+        },
+        removeEventListener(_type, listener) {
+            listeners.delete(listener);
+        },
+    };
+    return {
+        channel,
+        abort() {
+            if (aborted) {
+                return;
+            }
+            aborted = true;
+            const snapshot = [...listeners];
+            listeners.clear();
+            for (const listener of snapshot) {
+                listener();
+            }
+        },
+    };
+}
 /** The one-line caller ref (the evidence shape of the work chain; the
  *  key is OMITTED for the honest Leader — no member row — because the
  *  ledger entries are validated as lossless JSON, where `undefined`
@@ -629,7 +664,7 @@ export function createRootWorkDetachedTails(input) {
             // The fault fact is the durability promise of the acceptance boundary;
             // a write failure cannot be swallowed silently, but it must not turn
             // into an unhandled rejection either (the delivery already returned).
-            console.error(`[dsh-agent-team] root-work delivery-fault fact failed for ${ref.rootSessionId}: ${describeFailure(error)}`);
+            input.onFaultWriteFailure?.(`[dsh-agent-team] root-work delivery-fault fact failed for ${ref.rootSessionId}: ${describeFailure(error)}`);
         }
     }
     function run(ref) {
@@ -637,15 +672,15 @@ export function createRootWorkDetachedTails(input) {
             void recordFault(ref, 'runtime closed before the root turn started (the accepted delivery never ran)');
             return;
         }
-        const controller = new AbortController();
+        const abortSwitch = createRootWorkAbortSwitch();
         const entry = {
             ref,
-            controller,
+            abortSwitch,
             task: Promise.resolve(),
         };
         entry.task = (async () => {
             try {
-                await ref.settle(controller.signal);
+                await ref.settle(abortSwitch.channel);
             }
             catch (error) {
                 await recordFault(ref, describeFailure(error));
@@ -660,7 +695,7 @@ export function createRootWorkDetachedTails(input) {
         closed = true;
         const running = [...pending];
         for (const entry of running)
-            entry.controller.abort();
+            entry.abortSwitch.abort();
         await Promise.allSettled(running.map((entry) => entry.task));
     }
     return { run, drain };
