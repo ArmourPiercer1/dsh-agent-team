@@ -34,12 +34,23 @@ install；它们**不替换**宿主默认的 `standard` / `cordis`（宿主默�
 
 ### 1.2 两个 preset 都不引用 `tool-bash-persistent`
 
-`a5sf-governed-member` 的 `tool-bash-persistent` 需要祖先作用域的 `terminals`（issue #827：stock
-trial 的 `install-trial-profile.sh` 没组合 `@deepseek-ai/dsh-terminal`，member 激活因此报
-`ACTIVATION_CHILD_SESSION_CREATION_FAILED`）。`team-standard` / `team-cordis` 从宿主 base 继承的是**普通**
-`tool-bash`（每条命令一个 fresh child），**没有** `tool-bash-persistent` row，因此**不依赖**祖先
-`terminals`，不会踩 #827 的绑定错误。#827 本身（改 `install-trial-profile.sh` 的 profile 组合）不在本轮
-文件面内，未修复、未宣称修复。
+`team-standard` / `team-cordis` 从宿主 base 继承的是**普通** `tool-bash`（每条命令一个 fresh
+child），**没有** `tool-bash-persistent` row，因此**不依赖**祖先 `terminals`。这仍然成立。
+
+另一条 preset —— trial 蓝图实际用的 `a5sf-governed-member` —— 确实带 `tool-bash-persistent`，
+它的 plugin 声明 `inject = ["tools","terminals"]`，**必须**有祖先作用域提供 `terminals`；而
+`terminals` 只由部署组件 `@deepseek-ai/dsh-terminal` 提供。issue #827 的根因就是 stock trial 的
+`install-trial-profile.sh` 只装本插件、没组合 `@deepseek-ai/dsh-terminal`，于是 Member 绑定失败
+（`TEAM_RUNTIME_DURABLE_WRITE_FAILED` / `ACTIVATION_CHILD_SESSION_CREATION_FAILED`，以及表层看到的
+`RemoteError: tool-bash-persistent`）。
+
+**#827 已在 round 134 修复，且只在安装器层修复**：`docs/trial/install-trial-profile.sh` 现在把
+`- id: terminal` / `name: '@deepseek-ai/dsh-terminal'` 写进 profile 层**根部**（ancestor scope，不是某个
+preset 组里），并在落地前跑 `scripts/trial-profile-preflight.mjs` 对照真实 `--dump-config` 验证每个
+preset 注入的 service 都有祖先提供者；缺任何一个就 FAIL 并点名（负控见
+`dev/agent-workflow/evidence/r134-issue827/`）。两个 Team preset 的 row 与生成块**没有改动**：
+`team-standard` / `team-cordis` 依旧不引用持久 bash，`a5sf-governed-member` 的 row 也依旧原样——
+变的只是安装器现在满足了它一直声明的祖先依赖。
 
 ---
 

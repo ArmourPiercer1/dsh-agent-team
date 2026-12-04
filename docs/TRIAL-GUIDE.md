@@ -1,9 +1,11 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.5`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.6`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
-round 130 的 `v0.3.0-trial.3`、round 131（2026-12-03）的 `v0.3.0-trial.4`，以及 round 133（2026-12-04）的
-`v0.3.0-trial.5`（新增两个随包 ship 的 Team preset，见 [`TEAM-PRESETS.md`](TEAM-PRESETS.md)）。
+round 130 的 `v0.3.0-trial.3`、round 131（2026-12-03）的 `v0.3.0-trial.4`、round 133（2026-12-04）的
+`v0.3.0-trial.5`，以及 round 134（2026-12-04）的 `v0.3.0-trial.6`（修复 issue #827：stock 安装现在
+**组合祖先作用域的 `@deepseek-ai/dsh-terminal`**，并在写 profile 层之前跑安装期不变式；本 tag 上
+**真的创建出了一个 Member**，并让它在自己的 workspace 里执行了一次真实 fs 工具调用）。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
 
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
@@ -23,10 +25,10 @@ round 130 的 `v0.3.0-trial.3`、round 131（2026-12-03）的 `v0.3.0-trial.4`�
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.5`（annotated，round 133） | `git rev-parse v0.3.0-trial.5^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.5^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.5^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.5` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.6`（annotated，round 134） | `git rev-parse v0.3.0-trial.6^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.6^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.6^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.6` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -98,7 +100,7 @@ export pnpm_config_cache_dir="$PWD/.pnpm-cache-trial"
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.5
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.6
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -120,7 +122,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.5"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.6"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -133,7 +135,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.5^{commit}
+git rev-parse v0.3.0-trial.6^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -164,7 +166,24 @@ bash docs/trial/install-trial-profile.sh
 2. 把 `docs/trial/trial-team.v5.yaml` 里的 `@WORKSPACE@` 换成 **`$DSH_HOME/trial-workspace` 的绝对路径**，
    写成 `$DSH_HOME/blueprints/trial-team.yaml`（= 目录型蓝图源，`blueprintDir` 会扫它）；
 3. 写 `$DSH_HOME/profiles/web/cordis.patch.yml`：**整段替换** bundle 的 `dsh-agent-team` 行 config
-   （profile 层在 bundle 层之上，last-write-wins，没有字段级 merge），加上受治键：
+   （profile 层在 bundle 层之上，last-write-wins，没有字段级 merge），并在该层**最前面**插入一条
+   **根作用域** 的 `@deepseek-ai/dsh-terminal` 行：
+
+   ```yaml
+   - insert:
+       - id: terminal
+         name: '@deepseek-ai/dsh-terminal'
+   - id: dsh-agent-team
+     config: { ... }
+   ```
+
+   这条 terminal 行是 **issue #827 的修复本体**（部署要求，不是可选项）：`a5sf-governed-member`
+   preset 带着一条 `tool-bash-persistent` 模块，其 `inject` 是 `["tools","terminals"]`；stock base
+   只在 `minimal`/`standard` preset 组**内部**（`isolate.terminals`）组合 `terminals`，而 preset 注册表
+   要求**祖先作用域**提供该服务才肯绑定。缺这条行时，任何 `team_delegate` 都在 Member 诞生之前死在
+   `ACTIVATION_CHILD_SESSION_CREATION_FAILED … tool-bash-persistent: waiting for terminals`。
+
+   然后加上受治键：
 
    | 键 | 值 | 作用 |
    | --- | --- | --- |
@@ -176,7 +195,14 @@ bash docs/trial/install-trial-profile.sh
    | `a5sfEvidencePath` | `$DSH_HOME/a5sf-evidence/consult.jsonl` | guard 咨询事实 |
    | `defaultWorkspace` | `$DSH_HOME/trial-workspace` | Team 的默认工作区 |
 
-4. 打印所有落地路径。模型默认 `deepseek-official / deepseek-v4-flash`，可用
+4. 在把临时层 `mv` 成正式 `cordis.patch.yml` **之前**，跑安装期不变式
+   `node scripts/trial-profile-preflight.mjs --profile <tmp-layer> --bundle <installed-bundle> --host-root <checkout>`：
+   它从**已安装 bundle 的 preset row 的 `.inject`** 与 `cordis.patch.yml` 的 `insert`/row 里算出"选定
+   preset 需要的每个服务"，并要求每个非 base 服务都有**祖先作用域** provider；缺失即
+   `exit 1`，报错点名缺的服务与建议插入片段（例：`MISSING_ANCESTOR_PROVIDER service 'terminals' …`）。
+   这一层是**安装时**的响亮失败，不把组合错误留到宿主运行期。
+5. 打印所有落地路径，以及一行 `ALPHA6-OPT-IN: absent — Officer review routing is DISABLED …`。
+   模型默认 `deepseek-official / deepseek-v4-flash`，可用
    `TRIAL_PROVIDER=... TRIAL_MODEL=... bash docs/trial/install-trial-profile.sh` 覆盖。
 
 ### 4.2 blueprint 的内容与文件路径
@@ -190,10 +216,15 @@ bash docs/trial/install-trial-profile.sh
 | 受治上限 | `memberIoCeilings`：`worker` 与 `officer` 各一条，`read`/`write` = `restricted` 到 `@WORKSPACE@`，`network` = `deny` |
 | Alpha.6 审批链 | `reviewRouting`：`enabled: true`，`officerTemplateId: officer`，`ordinaryToolApprovals.default: officer`，`whenOfficerUnavailable: hold` |
 
-> **Alpha.6 不是开箱可用**：stock 安装**不写** profile 级的 `alpha6ReviewRouting: true` / 绝对
-> `alpha6WakeIntentPath`；本 trial 蓝图里的 `reviewRouting.enabled: true` 只是**声明**，不补上这条
-> opt-in 就不构成可用的审批链。而且当前构建没有可用的 ask lane（见 §8 第 5 条的实测拒绝），
-> **不要把 Officer 审批当作开箱能力**；issue #827 记录了这个组合缺口。
+> **Alpha.6 不是开箱可用（本 tag 有意保持关闭，并大声说出来）**：stock 安装**不写** profile 级的
+> `alpha6ReviewRouting: true` / 绝对 `alpha6WakeIntentPath`；本 trial 蓝图里的
+> `reviewRouting.enabled: true` 只是**声明**。`install-trial-profile.sh` 因此显式打印
+> `ALPHA6-OPT-IN: absent — Officer review routing is DISABLED …`，preflight 也把
+> `ALPHA6_OPT_IN_ABSENT` 作为 warning 带在输出里（不因此失败）。
+>
+> 为什么**不**在本轮打开：当前构建没有可用的 ask lane（§8 第 5 条），而 Officer provisioning 本身
+> 未修（#825）——打开 opt-in 只会得到一份"行上启用、实际没有任何审批者"的配置。**不要把 Officer
+> 审批当作开箱能力**；round 134 没有实测到任何 Officer 审批决议，也不宣称它可用。
 
 为什么是 **v5**：v5 ⊃ v4 ⊃ v3（超集语法，一份文档只声明一个版本，唯一权威 =
 [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)）。受治 realm 从**绑定蓝图**的
@@ -205,12 +236,27 @@ v5 + 已启用 `reviewRouting` 上成立**：v4 文档无法表达该字段，�
 不保证把它映射成 `standard` 人格类；空需求列表 = 不主张人格类，避免一个与本 trial 无关的
 `PERSONA_INCOMPATIBLE` 把创建流程卡死。
 
-> **已知安装组合缺口（issue #827，本轮未修复）**：stock 安装不组合 `@deepseek-ai/dsh-terminal`，而
-> `a5sf-governed-member` 的 `tool-bash-persistent` 需要祖先作用域的 `terminals`——在未组合 terminal 的
-> profile 里创建 Member 会以 `ACTIVATION_CHILD_SESSION_CREATION_FAILED` 失败（`tool-bash-persistent:
-> waiting for terminals`）。这是**安装 profile 组合**缺口，不是 Member preset 的语义问题；本 trial 里的
-> `team-standard` / `team-cordis` 不引用 persistent bash，不会踩到（见 [`TEAM-PRESETS.md`](TEAM-PRESETS.md)
-> §1.2）。修复与验收在 issue #827，未在本轮宣称修复。
+> **issue #827 已在本 tag 修复（安装组合，不是 Member 语义）**：`install-trial-profile.sh` 现在把
+> `@deepseek-ai/dsh-terminal` 组合到**根作用域**，所以 `a5sf-governed-member` 的
+> `tool-bash-persistent`（`inject: ["tools","terminals"]`）在 preset 绑定时拿得到祖先 `terminals`；
+> 安装期 preflight 会先验证这条不变式，缺服务时**安装即失败并点名服务**，不再等到运行期以
+> `ACTIVATION_CHILD_SESSION_CREATION_FAILED … waiting for terminals` 出现。
+>
+> **"创建出一个 Member"在本 tag 上的确切含义（round 134 实测，22/22 检查）**：一个普通会话 →
+> `handoff.prepare` / `handoff.create`（绑定本 trial 蓝图并起真 Leader）→ 真 Leader 回合里的
+> `team_create_member`（worker 模板）→ `tables.member_instances` 出现一条非 leader 行、
+> 子会话 `session-team-child-*` 真的落盘、`team_delegate`（sync）能派活。**同一次实测里**，被派的
+> Worker 在自己的 workspace 里执行了一次真实 **fs `write`**（工具结果非错误，文件落盘内容 = sentinel）。
+> 这条主路径是 GUI "从此处开始团队" 的同一条路径。
+>
+> **仍未修（本 tag 不宣称）**：受治 Member 的 **bash/进程类**调用仍被拒绝——蓝图没有 author
+> `toolBindings[]`，运行时报 `ADMISSION_EXECUTION_UNAUTHORIZED`（没有编译出 tool-level
+> authorization）。见 §8 第 5/7 条与 §11。
+>
+> **Officer 仍不会自动出现**：governed boot 只创建 `inst-leader`；Officer 是蓝图里的**模板**，
+> 需要 Leader 用 `team_create_member` 以 `officer` 模板显式创建（见 §8 第 2 条）。创建 Officer 的
+> 通路与 Worker 相同（#827 修的正是这条绑定链），但 **Officer 的审批职责仍不可用**（§4.2 的 Alpha.6
+> 说明 + #825/#829）。
 
 > 改工作区：直接改 `$DSH_HOME/blueprints/trial-team.yaml` 里的两条绝对路径，然后重启宿主
 > （目录索引是每次查询重扫的，但**已创建**的 Team 绑定的是创建时冻结的那一版，改文件不会改已有 Team）。
@@ -366,12 +412,12 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 | # | 操作 | 在哪里确认 |
 | --- | --- | --- |
 | 1 | **UI 团队创建 / 蓝图 / persona** | New Team 面板列出 `trial-team`（v5）；创建后 `catalog.get` / 团队视图显示绑定 revision；`team_domain.json` 的 `tables.team_sessions` 出现一条 `boundBlueprint` |
-| 2 | **Worker + Officer 模板** | 团队视图 members 区段**只有已实例化的成员**；当前构建在 governed boot 后只创建 `inst-leader`——Officer 只是蓝图里的**模板**，不会自动实例化。要 Officer 出现，用 `team_create_member` 以 `officer` 模板显式创建；`tables.member_instances` 的行数 = 实际创建的实例数（不是模板数） |
+| 2 | **Worker + Officer 模板** | 团队视图 members 区段**只有已实例化的成员**；governed boot 只创建 `inst-leader`——Officer 只是蓝图里的**模板**，不会自动实例化。要 Officer 出现，用 `team_create_member` 以 `officer` 模板显式创建（创建 Worker 的通路 round 134 已实测通过：真 Leader 回合 + worker 模板 → `tables.member_instances` 多一条非 leader 行 + 子会话落盘）；`tables.member_instances` 的行数 = 实际创建的实例数（不是模板数） |
 | 3 | **委派 / 消息 / 收集** | Leader transcript 里 `team_delegate` 的 admission receipt（`workStatus:"admitted"`）→ 之后 `team_collect` 拿到终态；`tables.ledger` 有对应的 admission/execution 事实；成员 transcript 有该轮 |
-| 4 | **FS allow / deny** | 让 Worker 读 `$DSH_HOME/trial-workspace` 内文件 = 成功；读 `$DSH_HOME` 外（如 `/etc/hostname`）= 成员 transcript 里 typed `IO_READ_DENIED`，`centre/**/*.facts.jsonl` 里该 call 是 refusal |
-| 5 | **Ask → Officer → Grant → execute（当前构建不可达，未宣称）** | 实测：`memberIoCeilings.ask` 为空、Worker 的 bash 调用直接被 `ADMISSION_EXECUTION_UNAUTHORIZED` 拒绝（没有编译出 tool-level authorization）；手写 `io.ask: ["/tmp/r134-ask"]` 也被 `LANE_DENY`（无 ask lane）。因此**不会**产生 Alpha.6 case，Officer 也收不到 `[team-review-wake]`。本 trial **不宣称**这条链可用；要验收它，必须先 author 一条真实 ask lane 并证明端到端 |
+| 4 | **FS allow / deny** | 让 Worker 在 `$DSH_HOME/trial-workspace` 内写/读文件 = 成功（round 134 实测：被派发的 Worker 执行 `write`，工具结果非错误，文件落盘内容 = sentinel）；读 `$DSH_HOME` 外（如 `/etc/hostname`）= 成员 transcript 里 typed `IO_READ_DENIED`，`centre/**/*.facts.jsonl` 里该 call 是 refusal。注意宿主 fs 工具自身的 `FS_NOT_OBSERVED` 规则：覆盖一个**已存在**的文件要先 `read`，否则 `write` 会被拒（与 Team 治理无关） |
+| 5 | **Ask → Officer → Grant → execute（当前构建不可达，未宣称）** | 实测（round 134 在同一次 live run 里重测）：`memberIoCeilings.ask` 为空；Worker 的 **fs** 调用成功（`write` 落盘），而 Worker 的 **bash/进程类**调用被 `ADMISSION_EXECUTION_UNAUTHORIZED` 拒绝（蓝图没有 author `toolBindings[]`，因此没有编译出 tool-level authorization）；手写 `io.ask: ["/tmp/r134-ask"]` 也被 `LANE_DENY`（无 ask lane）。因此**不会**产生 Alpha.6 case，Officer 也收不到 `[team-review-wake]`。本 trial **不宣称**这条链可用；要验收它，必须先 author 一条真实 ask lane（并给进程类工具 author `toolBindings[]`）再证明端到端 |
 | 6 | **deny + Stop** | 拒绝的请求：settlement `REFUSED` + `dispatch:"not-started"`（零执行）；Stop：`stops[]` 有 `pre-dispatch`/`in-flight` 且终态 `CANCELLED`，**不是** `COMPLETED` |
-| 7 | **persistent bash + out-of-lane 拒绝** | 默认（ungoverned）preset 的 `bash` 是宿主持久 shell（cwd/env 跨调用保留）；**受治 preset 的 `bash` 是受限面，每条命令一个 fresh confined child（cwd/env 不跨调用保留）**——这是文档化的差别，不是 bug。越界命令 = typed 拒绝、零进程（`centre/**` 里该 call 无 execution 事实） |
+| 7 | **persistent bash + out-of-lane 拒绝** | 默认（ungoverned）preset 的 `bash` 是宿主持久 shell（cwd/env 跨调用保留）；**受治 preset 一旦拿到了进程类授权，其 `bash` 是受限面，每条命令一个 fresh confined child（cwd/env 不跨调用保留）**——这是文档化的差别，不是 bug。**但本 trial 的蓝图没有 author `toolBindings[]`**，所以受治 Member 的 `bash` 在跑到"受限面"之前就先被 `ADMISSION_EXECUTION_UNAUTHORIZED` 拒掉（round 134 实测拒绝串：`no compiled tool-level execution authorization (toolBindings[].authorization + execution.executionBoundary)`）；要让受治 Member 真的跑命令，必须在蓝图里 author 一条 `bash` 的 `toolBindings[]`（`authorization` + `executionBoundary`）——本 tag 不宣称这条。越界命令在授权存在时 = typed 拒绝、零进程（`centre/**` 里该 call 无 execution 事实） |
 | 8 | **archive / restore** | `team_archive_member` 后 `tables.member_instances` 该行 `ARCHIVED`；对它的下一次调用 = `ADMISSION_MEMBER_CLOSED` + `REFUSED`/`not-started` settlement；`team_restore_member`（如蓝图/工具面允许）后可再委派 |
 | 9 | **重启不重放** | 停（§5.2）再起（§5.1）：`tables.ledger` 行数不增（同一 settlement 再写是 `DUPLICATE_SETTLEMENT` no-op），transcript 不重复回合，TeamSession 仍是同一 `teamSessionId` |
 | 10 | **MCP / skill / subagent** | 启动日志有 `registered 2 bundled team skill(s)`（`team-blueprint-authoring`、`team-leader-operations`）；MCP：profile 行 `mcpServers: []` 默认空，配一个真实 server 后 `/mcp` 工具出现在 Leader 工具面；subagent：宿主自带 `subagent` 工具在 Leader 回合可用（本 trial 未逐个复测 MCP/subagent，见 §11 的"未测"清单） |
@@ -395,7 +441,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.5` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.6` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
   quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
@@ -473,10 +519,27 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
   rc.5 宿主，Member 目录 41 个工具、被删名字 `[]`、`subagent` 返回 typed `unknown tool`；负控（宿主原生
   `standard`）目录 49 个工具且 `subagent`/`subagent_fork`/`workflow` **在**目录里。证据
   `dev/agent-workflow/evidence/r133-presets/`，规则表见 [`TEAM-PRESETS.md`](TEAM-PRESETS.md)。
+- **issue #827 的修复与"真的创建出一个 Member"**（round 134，`v0.3.0-trial.6`）：从 worktree 安装
+  bundle → 跑修好的 `install-trial-profile.sh`（写出根作用域 `@deepseek-ai/dsh-terminal` + 通过
+  preflight）→ 隔离 `DSH_HOME` 起宿主（3182，非 3080）→ `catalog.list`/`catalog.get`（v5）→
+  `handoff.create` 起真 Leader → 真 Leader 回合 `team_create_member` → `tables.member_instances`
+  出现非 leader 行 + `session-team-child-*` 子会话落盘 → `team_delegate`（sync）→ 被派 Worker 执行
+  **真实 `write` 工具调用**（结果非错误，文件落盘 sentinel）→ SIGTERM 退出。共 **22/22** 检查，
+  transcript 与 mock 模型 wire 记录见 `dev/agent-workflow/evidence/r134-issue827/`。
+- **安装期负控**（round 134）：同一 preflight 对"没有祖先 terminal 行的 stock 形状 profile"**失败并点名
+  `terminals` / `@deepseek-ai/dsh-terminal` / `@deepseek-ai/dsh-tool-bash-persistent`**（`exit 1`），
+  证明这条不变式不是事后注释；日志在同一证据目录。
+- **受治 Member 的进程类调用仍被拒绝**（round 134，测量而非修复）：同一次 live run 里，被派 Worker 的
+  `bash` 调用返回 `ADMISSION_EXECUTION_UNAUTHORIZED`（蓝图未 author `toolBindings[]`）。本 tag 的
+  "Member 能干活" = **fs 面**，不是 shell 面。
 
 **未测（不要读成已验证）**：
 
-- 一次完整的、带真实模型 key 的 Member 回合（本指南的 §8 清单是给你照着做的手动步骤）；
+- 一次完整的、带真实模型 key 的 Member 回合（round 134 的 live E2E 用确定性 mock 模型驱动真实
+  dsh-llm adapter/SSE/agent loop/session log，但**不是**真实 provider 回合；本指南的 §8 清单是给你
+  照着做的手动步骤）；
+- 受治 Member 的**进程类**（bash/pwsh）执行：本 tag 未 author `toolBindings[]`，实测为
+  `ADMISSION_EXECUTION_UNAUTHORIZED`，未宣称；
 - **真实模型回合的路由决策 / wake 投递**：opt-in boot 本身已实测通过（上一条），但本环境没有让真实
   模型产生一次路由决策、也没有把 wake 投递进 Officer session；这条链仍只能在 §8 的手动流程里验证；
 - MCP server 与 subagent 的逐个复测；
@@ -488,7 +551,8 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 
 | 目录 | 内容 |
 | --- | --- |
-| `dev/agent-workflow/evidence/r133-trial/` | **本 tag** 的安装/`--dump-config`（两个 Team preset row 已注册）/非 3080 端口启动/SIGTERM/回滚逐条日志与门禁输出 |
+| `dev/agent-workflow/evidence/r134-issue827/` | **本 tag** 的 issue #827 修复证据：安装日志、生成的 profile 层与 diff、preflight 正控/负控输出、live E2E（22/22 检查）transcript 与 mock wire 记录、浏览器截图、门禁输出 |
+| `dev/agent-workflow/evidence/r133-trial/` | round 133（`v0.3.0-trial.5`）的安装/`--dump-config`（两个 Team preset row 已注册）/非 3080 端口启动/SIGTERM/回滚逐条日志与门禁输出 |
 | `dev/agent-workflow/evidence/r133-presets/` | 两个 Team preset 的规则/派生/漂移/正控/负控/typed-refusal 测试，三次 live boot 的 Member 目录与拒绝事实，`REPORT.md` |
 | `dev/agent-workflow/evidence/r131-trial/` | round 131（`v0.3.0-trial.4`）的安装/启动/回滚日志、v5 蓝图的真实 parser 接受行、`centre-config.ts` 的 Alpha.6 运行时后果证明（v5 enabled / v4 refused）、门禁输出；保留为历史 |
 | `dev/agent-workflow/evidence/r130-trial/` | round 130（`v0.3.0-trial.3`）的安装/`--dump-config`/非 3080 端口启动/SIGTERM/回滚逐条日志，`ci-pr-gate --full --census-captures 2` 的 PASS，以及**三个真实 evaluator** 对 RC-only 声明做的真值表（rc.2/rc.5 两个 evaluator 自报 `ADMITTED`；alpha.3 的 evaluator 对自身版本 `REFUSED`，无 exemption） |
@@ -497,6 +561,6 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
 | `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档改动的提交上：`git rev-parse v0.3.0-trial.5^{commit}` 给出确切
-SHA（本文件在 tag 提交内，因此不在正文里复写它）；`r133-trial/` 在 tag 之后补入，因为安装记录需要远端
+tag 本身打在包含全部产品/测试/文档改动的提交上：`git rev-parse v0.3.0-trial.6^{commit}` 给出确切
+SHA（本文件在 tag 提交内，因此不在正文里复写它）；`r134-issue827/` 在 tag 之后补入，因为安装记录需要远端
 tag 先存在。除该证据目录、本段、日志追加与 settlement 注释外，tag 与分支 HEAD 的产品树相同。
