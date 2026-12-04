@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.17`
+# TRIAL 测试报告 — `v0.3.0-trial.18`
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -31,8 +31,16 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 16 | `issue #836`（强杀后世界再也起不来）在 `.16` 上不再发生：被强杀的世界**原地**装回新版本即自愈启动 | **PASS** | `dev/agent-workflow/evidence/r144-lock/end-to-end-boot.txt`（两次自愈启动的原始日志） | §2 的 `r143-ship`（**原地**装回 `.16`）行 |
 | 17 | **真实模型**（`deepseek-flash`）在 `.16` 的 GUI 里跑完一整轮：真实 `team_delegate` → Worker 的 bash 逐条 `ask` → Leader 逐条 `allow` → `team_collect` 取回 `succeeded` → Leader 用 `ask` 把无关审批交回人类 | **PASS（原始 VOM/截图在案）** | `dev/agent-workflow/evidence/r145-real-trial/REPORT.md` §2（9分5秒、675K tok、`settledSequence 20`、87 个顶层目录） | GUIDE §3；REPORT §5 |
 
-一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过；GUI 的团队入口仍然不能走通
-（#832），这是本候选"可用"的主要缺口，且是已登记的缺陷，不是未发现的问题。**
+| 18 | `.17` 从**零**安装（新 home、只装 tag）后版本/锁哈希/`runtime/dist`/`client` composition shim/技能逐字节等于仓库，boot 干净、401→303 | **PASS** | `dev/agent-workflow/evidence/r146-ship/REPORT.md` §1、`ship-verification-17.log` | GUIDE §3 |
+| 19 | `.17` 上**真实模型 GUI 两回合**逐工具量到 allow 与 deny 两面：`write`(ENOENT 后成功)/`edit`/`read`/`grep`/`glob`/`bash` allow-completed；`write /tmp/…` 与 `read /etc/hostname` 两条 `LANE_DENY`（`admission-refusal`，零执行） | **PASS（Alpha.5 A/B 面复测）** | `evidence/r146-ship/REPORT.md` §2–§3、`facts-worker-*.jsonl` | GUIDE §3 |
+| 20 | Leader 改权限（`team_grant_permission`/`revoke`）在 `.17` 上仍只改 overlay（gen 1→2，`changed:true`），**不能**抬高编译期车道（`/etc/hostname` 仍 `LANE_DENY`，policy generation 不变） | **PASS（限制复测，结论同第 9 行）** | 同上 §3.2、`team_domain-rounds12.json` | GUIDE §3 |
+| 21 | `.17` 上 Alpha.6 审批链端到端：ask → wake **路由到 Officer** → Officer `control-current-leg-transferred` 交棒 → **Leader** allow → worker `bash` 真实执行 | **PASS（一次完整链）** | 同上 §3.1（原始时间序） | GUIDE §3 |
+| 22 | `issue #835`（首启自带 `team-root` + Officer）在 `.17` 全新 home 上复现，写入时间早于任何用户动作 | **复现（stock 默认行为，未修）** | 同上 §4.1、`vom/02-first-boot-state.txt` | GUIDE §3.5 |
+| 23 | Alpha.6「Officer 死亡后重新拉起」与「Leader 手工创建 Officer vs 自动 Officer」两臂 | **未测（本轮只测到自动 Officer）** | — | §6 |
+
+一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过（`.17` 复测见第 18–21 行）；
+GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径已修，残留的 dock 跳转是 `CORE_SEAM_BLOCKER` 的
+有解释 no-op）；仍可用的真实缺口是 #835 的出处说明（首启预置团队不标注来源）与 Alpha.6 的两条未测臂（第 23 行）。**
 
 ---
 
@@ -41,11 +49,11 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 项 | 值 |
 | --- | --- |
 | 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
-| trial tag | `v0.3.0-trial.17`（annotated；`.1`–`.16` 均未移动） |
+| trial tag | `v0.3.0-trial.18`（annotated；`.1`–`.17` 均未移动；**`.17` 是 R146 从零安装并真实模型复测的那一版**，`.18` 只在其上追加本轮文档与证据） |
 | 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
 | 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "2"`，`schemaVersion: 5` |
-| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）；均 gitignored，测完停止 |
-| 端口 | `3182` / `3183` / `3184`；`:3080` 与 `~/.dsh` 全程未触碰 |
+| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）、`tests/homes/r146-ship`（`.17` 从零安装 + 真实模型 GUI 两回合，端口 `3188`）；均 gitignored，测完停止 |
+| 端口 | `3182` / `3183` / `3184` / `3188`；`:3080` 与 `~/.dsh` 全程未触碰 |
 
 `CORE PATCH BUDGET = 0` 全程成立：所有改动都在本仓自己的 `packages/*`（源码 **与** tracked `dist` 镜像）、
 文档/技能、或 trial 蓝图/profile 里；upstream 树干净，无 patch-package、无 vendored 副本。
@@ -65,6 +73,8 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | `r143-ship`（**原地**装回 `.16`） | `v0.3.0-trial.16`（`git+file://…#98b25d9e9…`） | **同一世界、锁一个字节都没删**：boot #1 回收 `.15` 留下的两把旧格式锁（`reclaimed previousPid=20 …`，无 `previousStart` = 走出生时间证明），boot #2 回收新格式锁（`previousStart=141298756`）；两轮都 `grep -ciE 'error|fail|warn'` = 0，`/?token=` → 303 | `evidence/r144-lock/end-to-end-boot.txt` |
 | `r144-ship` | `v0.3.0-trial.16` | install **29.3s**（`Done in 29.3s using pnpm v11.7.0`）；lock 的 tarball = `995c941c3…`；preflight PASS；boot 3 行日志、`error/warn/fail` 匹配 0；`GET /` → 401、`/?token=` → 303 | `evidence/r145-real-trial/ship-verification-16.log` |
 | `r144-ship`（**真实 GUI 回合**） | 同世界，`.16` + 真 key（`DEEPSEEK_API_KEY` 从仓库根 `.env` 由启动 shell 读入，不进 argv/日志） | 从 UI 建团队后：Leader 真实调 `team_list_members`/`team_list_templates`/`team_delegate`/`team_collect`(×6)/`team_list_pending_control`/`team_resolve_control`(allow×2)，Worker `inst-0rsogvi15cuw` 交付 **87 个顶层目录**，`succeeded`/`settledSequence 20`，最后 Leader 用 `ask` 问人类 | `evidence/r145-real-trial/`（REPORT + 4 份 VOM + 截图 + 启动日志） |
+| `r146-ship` | `v0.3.0-trial.17` | install **28.6s**（`Done in 28.6s using pnpm v11.7.0`）；lock tarball = `662a88a67…`（= tag peel）；installer 报 `deepseek-official / deepseek-flash`；boot 干净（仅 `UTE2-WRITER-LOCK` 回收）、`error/warn/fail` 匹配 0；`GET /` → 401、`/?token=` → 303；`runtime/dist`、`client/composition-shim`、`.agents/skills` 与仓库逐字节相同 | `evidence/r146-ship/ship-verification-17.log` |
+| `r146-ship`（**真实 GUI 两回合**） | 同世界，`.17` + 真 key（仓库根 `.env` 读入，不进 argv/日志） | 6 轮/85 步、4.6M tok、`278–283 tok/s`；worker 六种工具 allow-completed + 两条 `LANE_DENY`；`team_grant_permission`/`revoke` 各 `permission-mutated changed:true`；ask→Officer→交棒→Leader allow 完整链；Officer 自身 `bash` 两次 `ADMISSION_APPROVAL_DENIED`（零执行） | `evidence/r146-ship/`（REPORT + 6 帧 VOM + 截图 + 逐工具 facts + 耐久域） |
 | `r141-team2` | `.13` + 重建后 `rsync` 到已装 bundle | 真实模型回合的场地（**已披露的 scratch 手法**，不是产品路径） | `evidence/r141-real-model-trial/REPORT.md` §9 |
 
 "装到的字节就是 tag 的字节"是逐字节量出来的，不是看版本号推断的：安装后的
@@ -106,6 +116,42 @@ Alpha.5b：Leader 对挂起提案做出**具名 allow**（`requestSequence 76`�
 这是设计法，本轮第一次用真实模型量到。
 
 ---
+
+### 3.6 `.17` 复测：两回合、逐工具两面、Alpha.6 完整链（R146）
+
+R146 在 `.17` 的**全新** home（`r146-ship`，端口 `3188`）从 UI 建团队后跑了两个真实模型回合
+（6 轮 / 85 步 / 4.6M tok / `278–283 tok/s`）。判定同样只回读 `storages/team_domain.json` 与
+`centre/inst-*.facts.jsonl` 派生的逐工具 facts，不采信 UI 徽标与模型自述。
+
+**逐工具两面**（`facts-worker-rounds12.jsonl`；`decision` / `refusalCode` / `outcome` 均为原文）：
+
+| 工具 | `decision` | `outcome` | 关键原文 |
+| --- | --- | --- | --- |
+| `write`（父目录不存在） | allow | **failed** | `ENOENT … realpath '…/tool-accept'`——非策略拒绝 |
+| `bash`（建目录）/ `write` / `read` / `grep` | allow | completed | `1: R146-WRITE-OK`、`Found 1 match … Line 1: R146-WRITE-OK` |
+| `edit` / `read` / `glob` | allow | completed | `has been updated successfully`、`R146-EDIT-OK` |
+| `write` `/tmp/r146-outside.txt` | **deny** | `admission-refusal` | `LANE_DENY: fs.write "/tmp/r146-outside.txt" is outside the tool's compiled fs.write lane (policy generation a5sf1:392a…c9)` |
+| `read` `/etc/hostname` | **deny** | `admission-refusal` | `LANE_DENY: fs.read "/etc/hostname" is outside the binding's fs.read lane (…a5sf1:392a…c9)` |
+| `bash` `cat tool-accept/write-ok.txt` | allow（`laneDecision:"ask"`，Leader 批准后） | completed | `R146-EDIT-OK` / `[Command finished with exit code 0]` |
+
+**Alpha.6 完整链（一次，原始时间序）**：`23:08:46.212` `control-request-recorded`（case `case-00g5b9z0…`，
+`ctrl-15os49703ho6je09kmbst0th`）→ `23:08:46.232` `team-review-wake-routed` 且 `deliveredToInstanceId`
+= Officer `inst-0ekibn914x2o` → `23:09:17.611` **`control-current-leg-transferred`**（`actor.kind: "officer"`，
+交棒给 Leader）→ `23:09:56.674` `control-decision-recorded` `decider {instanceId: inst-leader, role: leader}`
+`decision: allow` → worker `bash` 真实执行。即：**路由按蓝图给 Officer，Officer 不自行裁决而是交棒，
+Leader 拍板**——这是 Alpha.6 设计的升级路径，第一次在 `.17` 的真实模型回合里量到完整一条。
+
+同一 actor（Officer）在进程面上的两次 `bash` 申请被 `deny`，两次都是
+`ADMISSION_APPROVAL_DENIED: the durable control decision for "ctrl-…" is deny; the call is refused`
+（`outcome: admission-refusal`，零执行）；同一 actor 的越界 `glob` 则是 `LANE_DENY`。两种拒绝码
+（审批轴 / 编译车道轴）在同一次运行里可分别触发、可分别取证。
+
+**Leader 改权限的边界复测**：`team_grant_permission`（read / `subtree:/etc` / allow）先回
+`mutation-proposal-pending`，经 Leader 具名 allow 后回 `{"status":"permission-mutated","verb":"grant","changed":true}`，
+overlay 落 gen 1（`rules:[{effect:allow,operation:read,resource:subtree:/etc}]`）；worker 重试
+`read /etc/hostname` **仍是同一条 `LANE_DENY`、同一 policy generation**；`team_revoke_permission` 回
+`changed:true`、gen 2 `rules:[]`，重试仍 `LANE_DENY`。结论与 §3 的 A5/Alpha.5b 一致：**审批能改 overlay，
+不能抬高编译期上界**；这一点在 `.17` 上再次复现，不是历史缺陷。
 
 ## 4. 生命周期与单 Officer（Alpha.6 C/D 组）
 
@@ -173,6 +219,10 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 | **#834 创建过程反馈只在弹窗里** | **OPEN，未修** | 掉 tab 后仍只有 dock 的 `团队 N 运行中` 作为痕迹，没有 toast/历史条目；`.17` 未动（候补：经同一 `conversation.input.for(actx).notify` seam 在创建的 root 会话里留一条 notice） |
 | **#836 强杀后世界无法再启动**（`SETTLEMENT_WRITER_CONFLICT` 误判：写者锁把 pid 号当身份，跨 PID namespace 撞号即永久拒绝） | **已修（本 tag）** | 判据改为"THE WRITER 是否活着"（start ticks；旧格式锁用出生时间证明）。模块级正/负控 + 两版字节对照在 `evidence/r144-lock/`（`repro.txt`），单元/回归 = `vnext-admission.test.mjs` ADM-184/185；真实 `.15` 世界（锁里 `pid 20`、宿主无此进程、连续两次启动失败）的端到端复测见 §2 的 `r143-ship`（原地装回 `.16`）行与 `evidence/r144-lock/end-to-end-boot.txt` |
 | **#835 首启自带团队** | **成立，未改（是 trial 层的显式设计，缺的是出处说明）** | `.16` 复测：`docs/trial/install-trial-profile.sh` 写出的 profile 层就是 `bootPhase: create-or-open` + `rootSessionId: team-root`（还内嵌 `blueprintSource`），所以"首启即有一个可用的团队"是**有意预置**、不是幽灵；`.16` 起这个预置团队可正常进 Leader 对话并整轮工作（§2 的 `.16` 真实 GUI 回合就是这个预置团队）。仍缺的是 UI 不说"这是 trial profile 预置的"；本轮不改行为，也不声称"可配置成不建" | `docs/trial/install-trial-profile.sh` L87-88；`evidence/r145-real-trial/server-boot-3187.log`（`ISSUE #826` 复活行） |
+| **Alpha.6「Officer 死亡后重新拉起」/「Leader 手工建 Officer vs 自动 Officer」** | **未测** | R146 只跑到自动 Officer（`inst-0se2hmp1dfk5` 首启即存在）与 Officer 交棒；死亡重启与手工创建两臂留给后续轮次，本报告不声称覆盖 |
+| `bash` 的 `ask` 请求**不带可见命令**（只有 `fingerprint`） | **观察，未修** | `.17` 上 Officer 两次 `bash` 申请因此被 deny：裁决者看不到命令内容就无法判断意图。属于治理可用性缺口，不是策略缺陷 |
+| `write` 不自动创建父目录 | **观察，未修** | 首次 `write` 因 `ENOENT` 失败，需要先 `bash mkdir`；非策略拒绝，但会让"第一次写就失败"看起来像权限问题 |
+| 团队徽标短暂显示 `1 待裁决` 而 `team_list_pending_control` 为 `pending: [] count: 0` | **观察一次，未定性** | 07:12 徽标 `团队 3 运行中 · 1 待裁决`，07:32 变 `团队 1 运行中`；同一时刻耐久查询为空。未复现，不列为缺陷 |
 | `team_get_config` 本轮一次都没被调用（工具面覆盖 14/15） | **未覆盖** | 这是真实模型自己选择的结果，不是产品拒绝；本报告因此不声称"十五个工具全测过"。计数方法：把 `tests/homes/r141-team2/sessions/` 下**全部 10 个**会话的 `session.v4.jsonl.zstd` 解码（1632 条记录），再数工具名出现次数——`team_list_pending_control` 121、`team_resolve_control` 77、`team_delegate` 61、`team_collect` 49、`team_list_members` 45、`team_create_member` 33、`team_send_message` 25、`team_archive_member` 25、`team_grant_permission` 25、`team_revoke_permission` 17、`team_list_templates` 13、`team_follow_up` 9、`team_report_progress` 9、`team_request_control` 9，`team_get_config` **0** |
 | 进程执行 `ask` 是否成为受支持契约 | **待 owner 裁决** | 实测：allow → `laneDecision:"ask"` + `outcome:"completed"`；deny → `laneDecision:"ask"` + `outcome:"admission-refusal"`。记录为**测量**，裁定文本 `evidence/ute-a1/SCOPE-subprocess-ask.md` §1 未被修改 |
 | 通知重投递措辞、会话标题 `[team-root-work requestToken=…]`、单蓝图自动选中、工作区空态提示 | **未修** | 已登记为待办，未在本轮复测。会话标题的 token 前缀是**模型侧去重契约**（宿主 `root-delivery.mjs` 的 token-leading 约定，测试断言它），本轮未改序 |
@@ -189,7 +239,7 @@ export DSH_HOME=$PWD/tests/homes/<your-world>
 export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
 
 # 1. 装 tag
-pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.17'
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.18'
 
 # 2. 受治层 + 蓝图 + Alpha.6 opt-in
 bash docs/trial/install-trial-profile.sh
@@ -228,6 +278,11 @@ node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r1
 | `dev/agent-workflow/evidence/r144-lock/end-to-end-boot.txt` | 端到端：被 `.15` 强杀弄成"起不来"的同一个世界，原地装回 `.16` 后两次自愈启动的原始日志 |
 | `dev/agent-workflow/evidence/r145-real-trial/REPORT.md` | round 145 的真实模型 GUI 回合全记录：#832 裁决、逐条症状对照、dock 跳转的 seam 核对（含 pinned 源码行号）、复现命令 |
 | `dev/agent-workflow/evidence/r145-real-trial/vom/10-…13-*.txt` | 同一浏览器会话的四帧原始 VOM：开屏 / 回合进行中 / 17 步 + `团队 3 运行中 · 2 待裁决` / 已完成的答案 + 交回人类的 `ask` |
+| `dev/agent-workflow/evidence/r146-ship/REPORT.md` | round 146：`.17` 从零安装 + 两回合真实模型 GUI 的逐工具 allow/deny 表、Alpha.6 完整链、grant/revoke 边界、#835 复现、诚实缺口 |
+| `dev/agent-workflow/evidence/r146-ship/ship-verification-17.log` | `.17` 安装/启动/字节同一性的可复跑命令与原始输出 |
+| `dev/agent-workflow/evidence/r146-ship/facts-{worker,officer}-*.jsonl` | 逐工具 `invocation-authority` / `execution` 事实（含 `refusalCode` 与原文 `reason`） |
+| `dev/agent-workflow/evidence/r146-ship/team_domain-rounds12.json` | 46 行耐久账本 + overlay gen 1/2 + 交棒事实 |
+| `dev/agent-workflow/evidence/r146-ship/vom/02-first-boot-state.txt` | #835 现场：首启即写 `team-root` + Officer（早于任何用户动作） |
 | `dev/agent-workflow/evidence/r145-real-trial/13-real-final.png`、`05-after-create.png`、`07-team-tab.png` | 对应截图（完成答案 / 创建回执 / 团队 tab） |
 | `dev/agent-workflow/evidence/r145-real-trial/server-boot-3187.log` | 跑这一轮的启动日志（锁回收、remote mount、`ISSUE #826` 复活 durable Team root） |
 | `dev/agent-workflow/evidence/r145-real-trial/ship-verification-16.log` | `.16` 从零安装复测（install 29.3s、lock tarball、boot、401/303） |

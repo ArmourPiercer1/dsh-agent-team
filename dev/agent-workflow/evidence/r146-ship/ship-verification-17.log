@@ -1,0 +1,41 @@
+# v0.3.0-trial.17 — from-zero install + boot, world tests/homes/r146-ship (port 3188)
+# install-time transcript (2026-12-04T22:56Z / 2026-12-05 06:56 +08), commands re-runnable:
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.17
+Packages: +7
+Done in 28.6s using pnpm v11.7.0
+
+## install command (exactly this)
+  export PATH=$PWD/.artifacts/pnpm-117/bin:$PATH DSH_HOME=$PWD/tests/homes/r146-ship XDG_DATA_HOME=$PWD/.artifacts/xdg-data
+  rm -rf $DSH_HOME && mkdir -p $DSH_HOME
+  pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.17'
+  bash docs/trial/install-trial-profile.sh
+
+## on-disk facts measured now (2026-12-04T23:14:32Z)
+$ node -e "console.log(require('/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r146-ship/profiles/web/node_modules/dsh-agent-team/package.json').version)"
+0.3.0-trial.17
+
+$ grep -o 'tar.gz/[0-9a-f]\{40\}' $DSH_HOME/profiles/web/pnpm-lock.yaml | head -1
+tar.gz/662a88a674aef4db7f20c191b2347892a9f210f4
+$ git rev-parse v0.3.0-trial.17^{commit}
+662a88a674aef4db7f20c191b2347892a9f210f4
+
+$ diff -r $DSH_HOME/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist packages/runtime/dist && echo RUNTIME-DIST-IDENTICAL
+RUNTIME-DIST-IDENTICAL
+$ diff -r $DSH_HOME/profiles/web/node_modules/dsh-agent-team/packages/client/composition-shim packages/client/composition-shim && echo COMPOSITION-IDENTICAL
+COMPOSITION-IDENTICAL
+$ diff -r $DSH_HOME/profiles/web/node_modules/dsh-agent-team/.agents/skills .agents/skills && echo SKILLS-IDENTICAL
+SKILLS-IDENTICAL
+
+## boot (port 3188, twice: keyless probe then keyed run)
+--- .artifacts/r146-boot-3188.log
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r146-ship/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+UTE2-WRITER-LOCK reclaimed previousPid=111 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=141667493 at=2026-12-04T22:57:25.841Z
+dsh web: http://127.0.0.1:3188/?token=2nnk0G616cSvg7Nfq2qvK0PxoVo_ZDPTUMvKDLhjjl4
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote (late, after 121ms — the connection service appeared after the mount step)
+UTE2-WRITER-LOCK reclaimed previousPid=111 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=141667493 at=2026-12-04T22:57:26.024Z
+--- .artifacts/r146-boot-3188-key.log
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r146-ship/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+UTE2-WRITER-LOCK reclaimed previousPid=15 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=141672430 at=2026-12-04T22:58:31.487Z
+dsh web: http://127.0.0.1:3188/?token=5cC2hCTlic5Lt-6OisDw9MWEVXUwh_dxf8BUo1srQSg
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote (late, after 101ms — the connection service appeared after the mount step)
+UTE2-WRITER-LOCK reclaimed previousPid=15 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=141672430 at=2026-12-04T22:58:31.641Z

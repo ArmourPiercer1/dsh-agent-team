@@ -12485,3 +12485,60 @@ D-T9-4 注释改成钉住行号的论证）、`ui/TeamDock.tsx`（`openTeamTab: 
 `CORE PATCH BUDGET = 0`（改动都在本仓 `packages/client/*` + 文档/证据）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；
 API key 只从仓库根 `.env` 读入，未进 argv、未回显、未提交。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 146 — 2026-12-05 — `.17` 从零安装验收 + 真实模型 GUI 两回合（Alpha.5 两面、Alpha.6 完整升级链、grant/revoke 边界、#835 复现）
+
+**触发**：owner 授权的连续自主实施窗口内，继续"上一版交到别人手上能不能用"的验收——把 `v0.3.0-trial.17`
+装进**全新** home，再用真实模型按用户路径走两回合。世界 = `tests/homes/r146-ship`（从目录不存在起步），
+port **3188**，模型 `deepseek-flash`（`deepseek-v4.1-flash` 是 API 侧非法名，实测会 `INVALID_REQUEST`）。
+
+**结果 1：`.17` 从零安装 + 启动全绿。** `pnpm dsh plugin --profile web add
+'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.17'` → `Done in 28.6s using pnpm v11.7.0`（`Packages: +7`）；
+lock 里 tarball = `662a88a674aef4db7f20c191b2347892a9f210f4`，与 `git rev-parse v0.3.0-trial.17^{commit}` 相同；
+installer 报 `deepseek-official / deepseek-flash`，Alpha.6 opt-in 与两个团队技能都在。安装后
+`packages/runtime/dist`、`packages/client/composition-shim`、`.agents/skills` 与仓库 tracked 字节**逐字节相同**
+（`diff -r` 空）。boot 仅两行 `UTE2-WRITER-LOCK reclaimed previousPid=…`，`error|fail|warn` 匹配 **0**；
+`GET /` → 401、`GET /?token=` → 303。原始输出与可复跑命令 = `dev/agent-workflow/evidence/r146-ship/ship-verification-17.log`。
+
+**结果 2：真实模型 GUI 两回合，Alpha.5 的 allow 与 deny 两面都量到。** 6 轮 / 85 步 / 4.6M tok /
+`278–283 tok/s`。worker `inst-123evrl0yoxs`：`write`（首条因父目录不存在 `ENOENT` 失败——非策略拒绝）→
+`bash` 建目录 → `write`/`read`/`grep` 全部 allow-completed（`1: R146-WRITE-OK`、`Found 1 match …`）；
+第二回合 `edit` allow-completed（`has been updated successfully`）→ `read` 回 `R146-EDIT-OK` → `glob` 命中。
+deny 面两条，`outcome: admission-refusal`、零执行：`write /tmp/r146-outside.txt` →
+`LANE_DENY: fs.write "…" is outside the tool's compiled fs.write lane (policy generation a5sf1:392a…c9)`；
+`read /etc/hostname` → `LANE_DENY: fs.read "…" is outside the binding's fs.read lane (…同一承 generation)`。
+逐工具原文 = `evidence/r146-ship/facts-{worker,officer}-*.jsonl`（`decision`/`refusalCode`/`outcome`/`reason`）。
+
+**结果 3：Alpha.6 完整升级链第一次在 `.17` 上量到（原始时间序）。** 23:08:46.212 `control-request-recorded`
+（worker `bash cat tool-accept/write-ok.txt`，`ctrl-15os49703ho6je09kmbst0th` / `case-00g5b9z0hlqnnq0mt4hvh1xx`）
+→ 23:08:46.232 `team-review-wake-routed` 且 `deliveredToInstanceId` = Officer `inst-0ekibn914x2o`
+（`session-team-child-7fa4342118c5b98dee8e1cd4ab1e33f4`）→ 23:09:17.611 **`control-current-leg-transferred`**
+（`actor.kind: "officer"`、`approvalCaseId` 同案、reason 含 `reviewAuthority=Leader`）→ 23:09:56.674
+`control-decision-recorded` `decider {instanceId: "inst-leader", role: "leader"}` `decision: "allow"` →
+worker `bash` 真实执行并回 `R146-EDIT-OK` / `[Command finished with exit code 0]`。即**按蓝图路由给 Officer、
+Officer 不自行裁决而交棒、Leader 拍板**。同一次运行里 Officer 自己的两次 `bash` 申请被 deny：
+`ADMISSION_APPROVAL_DENIED: the durable control decision for "ctrl-…" is deny; the call is refused`（零执行），
+而它的越界 `glob` 是 `LANE_DENY`——两条拒绝轴可分别触发、可分别取证。耐久账本 46 行：
+`control-request-recorded 6` / `control-decision-recorded 6`（decider 全为 `inst-leader`）/
+`team-review-wake-routed 2` + delivered 2 / `control-current-leg-transferred 1` /
+`governance-proposal-recorded 1` / `member-lifecycle-changed 4` / `team-coordination-recorded 3` /
+`team-message-delivered 3`。
+
+**结果 4：Leader 改权限的边界复测（与 round 141 的 A5/Alpha.5b 同结论）。** `team_grant_permission`
+（read / `subtree:/etc` / allow）先回 `mutation-proposal-pending`（`case-0v8cujw0wg37sh1mwb65a0sl`），
+Leader 具名 allow 后回 `{"status":"permission-mutated","verb":"grant","changed":true}`、overlay 落 gen 1
+（`rules:[{effect:"allow",operation:"read",resource:"subtree:/etc"}]`）；worker 重试 `read /etc/hostname`
+**仍是同一条 `LANE_DENY`、同一 policy generation**；`team_revoke_permission` 回 `changed:true`、gen 2 `rules:[]`，
+重试仍拒绝。结论：**审批能改 overlay，不能抬高编译期上界**——这是设计法，本轮再次量到，不当作缺陷。
+
+**结果 5：三条如实披露。** (a) `issue #835` 在 `.17` 全新 home 上**复现**：`tables.team_sessions["team-root"]`
+与 Officer `inst-0se2hmp1dfk5` 于 `2026-12-04T22:56:36.980Z` 写入，早于任何用户动作（stock `bootPhase:
+create-or-open`，缺 provenance 标注）。(b) `bash` 的 `ask` 请求只带 `fingerprint`、不带可见命令，裁决者无法
+据此判断意图——Officer 两次 bash 因此被 deny，属可用性缺口。(c) `write` 不自动创建父目录，首次 `write`
+因 `ENOENT` 失败（非策略拒绝，但容易被误读为权限问题）。Alpha.6 的「Officer 死亡后重新拉起」与
+「Leader 手工建 Officer vs 自动 Officer」两臂本轮**未测**，报告写明不声称覆盖。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（本轮只动文档/证据/版本号，产品字节 = `.17`）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；
+API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未提交。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
