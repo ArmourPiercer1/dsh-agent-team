@@ -1,0 +1,53 @@
+---
+{
+  "schemaVersion": 3,
+  "blueprintId": "team.r133.presets",
+  "revision": "1",
+  "leader": {
+    "templateId": "leader",
+    "persona": "You lead the R133 preset-measurement team. R133_PRESET_LEADER drives one delegation."
+  },
+  "members": [
+    {
+      "templateId": "worker",
+      "persona": "You are the R133 preset worker."
+    }
+  ],
+  "requirements": [],
+  "teamEnvelope": {
+    "allow": [
+      "create-member",
+      "assign-task",
+      "send-message",
+      "report-progress",
+      "archive-member"
+    ],
+    "deny": []
+  },
+  "memberEnvelopes": [
+    {
+      "templateId": "worker",
+      "envelope": {
+        "allow": [
+          "send-message",
+          "report-progress"
+        ],
+        "deny": []
+      }
+    }
+  ],
+  "policyStates": [
+    {
+      "id": "default",
+      "description": "Default state."
+    }
+  ],
+  "permissionMutationEnvelope": {
+    "rules": []
+  },
+  "teamHardEnvelope": {
+    "rules": []
+  },
+  "metadata": {}
+}
+---

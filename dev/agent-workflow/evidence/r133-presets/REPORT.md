@@ -77,16 +77,35 @@ Raw evidence: `raw/boot-team-standard.json`, `raw/boot-team-cordis.json`, `raw/b
 | `R133-TYPED-REFUSAL` | `subagent`/`subagent_fork`/`workflow`/`plugin_add`/`cordis_inspect_query` → typed `unknown tool` |
 | `R133-RULE-COVERAGE` | no phantom rule entry absent from both bases |
 
-## 4. Gates (appended as run)
+## 4. Gates (measured at `a87b41199` + the probe-fix commit; logs in `raw/gate-*.log`)
 
-- `docs-sync --check`: findings=0 blocking=0 (after fixing a cited-path literal in the driver header).
-- `test-catalog --max-uncollected 41 --max-excluded 7`: `tests=794 … refused=0 findings=0` (pre-commit
-  tracked set; re-run after commit because the new suite is tracked then).
-- `ute-cut-closure --check`: `pass`, findings=0.
-- `ute-p0-assets --check`: `pass`, findings=0.
-- `place-dist-glue`: 40 placements, byte-identical; `gen-team-presets --check`: ok;
-  `check-artifacts-committed`: OK, 1955 files.
-- Full PR gate / dispatch / settlement: see `dev/agent-workflow/SESSION_ROUTER_LOG.md` round entry.
+| gate | result |
+| --- | --- |
+| `dispatch-tests --run --leg ute-vnext-a1` | 289 tests / 288 pass / **0 fail** / 1 skipped, exit 0, set `sha256:1f22964a…` (10 suites/files) |
+| `test-catalog --max-uncollected 41 --max-excluded 7` | `tests=795`, uncollected 38, excluded 14, `refused=0 findings=0`, digest `sha256:0c719c1e…` |
+| `ute-cut-closure --check` | `pass` `cut(0/148)` findings=0 |
+| `ute-p0-assets --check` | `pass` `cut(148/148)` findings=0 |
+| `docs-sync --check` | `docs=196 … findings=0 blocking=0` |
+| `eb3-ci-required` | `pass workflows=11 findings=0` |
+| `eb3-run-manifest` | `pass records=769 strict=0 incomplete=11 findings=0` |
+| bound vitest `ci-integration` | `EB3-LAYER … verdict=PASS suites=15 files=15 passed=238 failed=0 clock_ms=30000` |
+| UTE G1 nine-file argv | **89/89 pass**, exit 0 (legacy default; the same argv `census-runtime.yml` runs) |
+| `ute-a1-window --check` | `pass red=0/0` |
+| blueprint validator | `BLUEPRINT-VALIDATE ACCEPTED blueprintId=team.r133.presets revision=1 schemaVersion=3` (`raw/blueprint-r133.yaml`, the exact document the three boots used) |
+| skill-contract test (`packages/testkit/test/round130-skill-contract.test.ts`) | 9/9 pass |
+| `place-dist-glue` / `gen-team-presets --check` / `check-artifacts-committed` | 40 placements byte-identical / ok / OK 1955 files |
+| `ci-pr-gate --full --census-captures 2` | see the settlement comment for the final HEAD (transcript in `dev/agent-workflow/evidence/a4-pr7/ci-gate/`) |
+
+### 4.1 One gate-side correction this round (disclosed, not a relaxation)
+
+The new presets **retain** `tool-pwsh` inside `cordis.patch.yml`, and the UTE G1 process probe
+(`tests/ute-g1-process/probe-composition.mjs`) answered "does the shipped governed preset remove
+`tool-pwsh`?" with a **whole-file** regex — so it started reporting `MOUNTED` and red `PROC-6`/`PROC-8`
+(measured: 87/89). The probe now reads the row out of the `preset-a5sf-governed-member` block only.
+That is the question the probe was always asking ("the SHIPPED governed preset"), and it is *narrower*
+than the old test: a second preset can no longer hide a pwsh mount from this check. The probe output is
+byte-identical to the committed `composition-probe.txt` (host-only `PROBE-PWSH binary=` line aside),
+so the G1 evidence transcripts were re-verified, not re-recorded; the lane is back to 89/89.
 
 ## 5. Not done / deferred (explicit)
 

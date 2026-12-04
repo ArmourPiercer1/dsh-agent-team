@@ -102,7 +102,7 @@ function shippedLayer() {
   return { rows }
 }
 
-function blueprintYaml() {
+export function blueprintYaml() {
   const doc = {
     schemaVersion: 3,
     blueprintId: 'team.r133.presets',
@@ -360,8 +360,10 @@ async function main(argv) {
   return 0
 }
 
-process.env.TEAM_TEST_HOST = process.env.TEAM_TEST_HOST ?? 'next'
-main(process.argv.slice(2)).then((code) => { process.exitCode = code }).catch((error) => {
-  console.error(`[r133-presets] FAILED: ${String(error?.stack ?? error)}`)
-  process.exitCode = 1
-})
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  process.env.TEAM_TEST_HOST = process.env.TEAM_TEST_HOST ?? 'next'
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code }).catch((error) => {
+    console.error(`[r133-presets] FAILED: ${String(error?.stack ?? error)}`)
+    process.exitCode = 1
+  })
+}

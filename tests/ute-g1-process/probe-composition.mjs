@@ -45,7 +45,24 @@ const shadowPresent = [
   'packages/runtime/src/plugin/live/confined-terminal-tool.mjs',
 ].some((path) => exists(path)) || /confined[A-Z]\w*SpecOf/u.test(rowSource)
 const presetPatch = read('cordis.patch.yml')
-const presetMountsPwsh = /^\s*-\s*id:\s*tool-pwsh\b/mu.test(presetPatch)
+/* The question is what the SHIPPED GOVERNED PRESET serves, so the row is read out of
+ * that preset's own block. A whole-file regex answered a different question — "does
+ * ANY preset in the composition mount pwsh?" — and became wrong the moment the
+ * composition shipped a second Team preset (round 133, `preset-team-standard` /
+ * `preset-team-cordis` deliberately RETAIN `tool-pwsh`): the governed row still
+ * removes it, while a file-wide match reported MOUNTED and reded PROC-6/PROC-8. */
+const governedPresetBlock = (() => {
+  const lines = presetPatch.split('\n')
+  const start = lines.findIndex((line) => /^ {4}- id: "?preset-a5sf-governed-member"?\s*$/u.test(line))
+  if (start < 0) return ''
+  let end = lines.length
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (/^ {4}- id: /u.test(lines[i])) { end = i; break }
+    if (lines[i].trim() !== '' && !lines[i].startsWith('    ')) { end = i; break }
+  }
+  return lines.slice(start, end).join('\n')
+})()
+const presetMountsPwsh = /^\s*-\s*id:\s*["']?tool-pwsh["']?\s*$/mu.test(governedPresetBlock)
 console.log(`PROBE-PWSH binary=${pwshBinary.length > 0 ? pwshBinary.join(',') : (pathPwsh !== '' ? pathPwsh : 'ABSENT')}`)
 console.log(`PROBE-PWSH binary-on-path=${pathPwsh === '' ? 'no' : 'yes'} host-package=${existsHostPackage('shell/tool-pwsh') ? 'present' : 'absent'} route-c-shadow=${shadowPresent ? 'PRESENT' : 'ABSENT'}`)
 console.log(`PROBE-PWSH preset-row=${presetMountsPwsh ? 'MOUNTED' : 'REMOVED-by-the-shipped-governed-preset'}`)
