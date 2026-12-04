@@ -149,6 +149,18 @@ export const PATH_GUARD_REFUSAL_CODES = [
 function refusePath(decision, code, detail) {
     return Object.freeze({ decision, code, detail });
 }
+/**
+ * Round 135 (#828): resolve a relative locator ONCE, against the caller's declared base, before
+ * either the authored-string decision or the provider resolution sees it. `path.resolve` is a no-op
+ * for an absolute locator (and does not fold a `..` inside one), so this changes nothing for the
+ * historical absolute-path callers while removing every `process.cwd()` dependence when a base is
+ * supplied. A relative locator with NO base keeps the old path-resolution behavior.
+ */
+function resolveAgainstBase(locator, base) {
+    if (base === undefined || base === '')
+        return locator;
+    return resolvePath(base, locator);
+}
 /** Does any existing segment of `locator` name a symlink? Fail-closed `false` on probe error. */
 async function pathHasSymlinkSegment(locator, resolver) {
     const absolute = resolvePath(locator);
@@ -187,7 +199,7 @@ function isNotFound(error) {
 export async function resolveTargetIdentity(input) {
     const access = input.access;
     const resolver = input.resolver ?? NODE_PATH_IDENTITY_RESOLVER;
-    const locator = input.locator;
+    const locator = resolveAgainstBase(input.locator, input.base);
     let resolved;
     let symlink = false;
     let linkIdentityKnown = false;
@@ -263,7 +275,11 @@ export async function resolveTargetIdentity(input) {
 export async function evaluateLocatorAccess(input) {
     const access = input.access ?? 'read';
     const resolver = input.resolver ?? NODE_PATH_IDENTITY_RESOLVER;
-    const locator = input.locator;
+    // Round 135 (#828): the authored-string decision and the provider resolution below take ONE
+    // locator, already in the caller's coordinate space. Without this, a relative locator was
+    // judged as a relative string (never covered by an absolute lane) and only later resolved
+    // against `process.cwd()` — the very two-space defect admission.ts fixes on its side.
+    const locator = resolveAgainstBase(input.locator, input.base);
     // 1. authored-string decision: never resolve a location the lane refuses.
     if (laneCoversDeny(input.lane, locator)) {
         return refusePath('deny', 'PATH_EXPLICITLY_DENIED', `authored locator '${locator}' is inside an explicit deny subtree`);
@@ -277,7 +293,8 @@ export async function evaluateLocatorAccess(input) {
     if (!locatorWithinRuleSet(input.lane, locator)) {
         return refusePath('deny', 'PATH_NOT_ALLOWED', `authored locator '${locator}' is outside every allow subtree of the lane`);
     }
-    // 2. provider resolution — the SAME canonicalizer the receipt verifier uses.
+    // 2. provider resolution — the SAME canonicalizer the receipt verifier uses. `locator` is
+    // already resolved against the caller's base above, so it is passed WITHOUT a second base.
     const resolution = await resolveTargetIdentity({ locator, access, resolver });
     if (!resolution.ok)
         return refusePath(resolution.decision, resolution.code, resolution.detail);

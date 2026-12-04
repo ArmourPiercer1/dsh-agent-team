@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict'
 import { appendFileSync, existsSync, rmSync } from 'node:fs'
 import * as nodeFs from 'node:fs'
-import { join as pathJoin } from 'node:path'
+import { join as pathJoin, resolve as pathResolve } from 'node:path'
 import { register } from 'node:module'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -9751,4 +9751,149 @@ test('SEC-01d — a refused file fsync, directory fsync, or close is a named fai
 
   // (4) a ledger constructed without a real fsync cannot exist: no silent no-op policy.
   assert.throws(() => openFactLedger({ path: pathJoin(dir, 'no-io.jsonl'), io: { open: DEFAULT_LEDGER_IO.open } }), (error) => error?.code === 'IO_MISSING')
+})
+
+// --------------------------------------------------- round 135 / issue #828: one coordinate space
+//
+// ON A GOVERNED MEMBER EVERY RELATIVE fs LOCATOR WAS `LANE_DENY`. The decision judged the raw
+// relative string, and `keyCovers` refuses an absolute-vs-relative pair by construction, while the
+// tool body resolved the same argument against the agent cwd (the Member workspace root). The fix
+// resolves a relative locator LEXICALLY against `binding.workspaceRoot` before the lane judge — the
+// body's own `path.resolve(cwd, arg)` semantics — so a relative-inside locator becomes ALLOW, an
+// escaping one still lands outside the lane (DENY), and no deny is relaxed.
+//
+// Every arm below goes through the REAL adjudication entry (`admit`) and the REAL record projection
+// (`invocationFactsOf`), for fs.read AND fs.write, on BOTH the `binding` and the `perTool` branches.
+// The recorded locator is asserted byte-equal to `path.resolve(workspaceRoot, arg)`: the verdict and
+// the durable fact share one value by construction, so they cannot disagree.
+
+const relativeBinding = () => binding({
+  read: lane(['/work/a'], [], ['/work/a/private']),
+  write: lane(['/work/a'], [], ['/work/a/private']),
+  workspaceRoot: '/work/a',
+})
+
+const perToolBinding = () => binding({
+  perTool: {
+    read: { read: lane(['/work/a']) },
+    read_image: { read: lane(['/work/a']) },
+    grep: { read: lane(['/work/a']) },
+    glob: { read: lane(['/work/a']) },
+    write: { write: lane(['/work/a']) },
+    edit: { write: lane(['/work/a']) },
+  },
+})
+
+const judge = (toolName, args, b) => admit({ binding: b, toolName, arguments: args })
+const judgeFacts = (toolName, args, b, decision) =>
+  invocationFactsOf({ binding: b, toolName, callId: 'r135-issue828', arguments: args, admission: decision })
+
+test('ADM-180 — every relative fs locator is judged in the BODY coordinate space (issue #828)', () => {
+  const allowArms = [
+    ['docs/x.md', '/work/a/docs/x.md'],
+    ['.', '/work/a'],
+    ['./x', '/work/a/x'],
+    ['sub/../x', '/work/a/x'],
+  ]
+  const escapeArms = [
+    ['../outside', '/work/outside'],
+    ['sub/../../outside', '/work/outside'],
+  ]
+  const faces = [
+    ['read', 'fs.read'],
+    ['read_image', 'fs.read'],
+    ['grep', 'fs.read'],
+    ['glob', 'fs.read'],
+    ['write', 'fs.write'],
+    ['edit', 'fs.write'],
+  ]
+  for (const [branch, makeBinding] of [['binding', relativeBinding], ['perTool', perToolBinding]]) {
+    const b = makeBinding()
+    for (const [toolName, axis] of faces) {
+      for (const [arg, resolved] of allowArms) {
+        const decision = judge(toolName, { file_path: arg, path: arg }, b)
+        assert.equal(decision.kind, 'allow', `${branch}/${toolName} relative-inside ${JSON.stringify(arg)} must be ALLOW, got ${JSON.stringify(decision)}`)
+        // CONTROL: the recorded locator is the one the body would actually touch.
+        assert.equal(pathResolve('/work/a', arg), resolved)
+        assert.equal(judgeFacts(toolName, { file_path: arg, path: arg }, b, decision).locator, resolved,
+          `${branch}/${toolName} must RECORD the resolved absolute locator for ${JSON.stringify(arg)}`)
+      }
+      for (const [arg, resolved] of escapeArms) {
+        const decision = judge(toolName, { file_path: arg, path: arg }, b)
+        assert.equal(decision.kind, 'deny', `${branch}/${toolName} escaping relative ${JSON.stringify(arg)} must stay DENY`)
+        assert.equal(decision.code, 'LANE_DENY')
+        assert.match(String(decision.reason), new RegExp(`is outside the (binding's|tool's compiled) ${axis.replace('.', '\\.')} lane`, 'u'),
+          'the escaping-relative refusal keeps the same code/wording family as absolute-outside')
+        assert.equal(judgeFacts(toolName, { file_path: arg, path: arg }, b, decision).locator, resolved,
+          `${branch}/${toolName} must record the same resolved path the lane judged`)
+      }
+      // Absolute spellings are UNCHANGED: inside allows, outside denies.
+      assert.equal(judge(toolName, { file_path: '/work/a/docs/abs.md', path: '/work/a/docs/abs.md' }, b).kind, 'allow')
+      const absOut = judge(toolName, { file_path: '/work/b/abs.md', path: '/work/b/abs.md' }, b)
+      assert.equal(absOut.kind, 'deny')
+      assert.equal(absOut.code, 'LANE_DENY')
+    }
+    // A `..` that stays INSIDE is still allowed (lexical fold, not a blanket `..` refusal).
+    assert.equal(judge('read', { file_path: 'docs/../notes.md' }, b).kind, 'allow')
+    assert.equal(judgeFacts('read', { file_path: 'docs/../notes.md' }, b, judge('read', { file_path: 'docs/../notes.md' }, b)).locator, '/work/a/notes.md')
+  }
+})
+
+test('ADM-181 — a relative locator with NO workspaceRoot keeps today\'s refusal (no cwd fallback)', () => {
+  const rooted = binding({
+    read: lane(['/work/a']),
+    write: lane(['/work/a']),
+    workspaceRoot: undefined,
+  })
+  for (const toolName of ['read', 'write']) {
+    const decision = judge(toolName, { file_path: 'docs/x.md' }, rooted)
+    assert.equal(decision.kind, 'deny', `${toolName}: a relative locator without a workspace root stays unjudgeable`)
+    assert.equal(decision.code, 'LANE_DENY')
+    // The record keeps what was ASKED: no coordinate space was invented for it.
+    assert.equal(judgeFacts(toolName, { file_path: 'docs/x.md' }, rooted, decision).locator, 'docs/x.md')
+  }
+  // An absolute locator is still judged normally on the same binding.
+  assert.equal(judge('read', { file_path: '/work/a/x.md' }, rooted).kind, 'allow')
+})
+
+test('ADM-182 — the provider guard resolves a relative locator against the SAME base, not process.cwd()', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const root = mkdtempSync(pathJoin(tmpdir(), 'r135-base-'))
+  const inside = pathJoin(root, 'workspace')
+  const elsewhere = pathJoin(root, 'elsewhere')
+  mkdirSync(inside)
+  mkdirSync(elsewhere)
+  writeFileSync(pathJoin(inside, 'needle.md'), 'needle', 'utf8')
+  const previous = process.cwd()
+  const { evaluateLocatorAccess } = await import('../member-io-policy/src/provider-capabilities.ts')
+  const providerLane = lane([inside])
+  try {
+    // (1) A DIFFERENT process.cwd() must not change the verdict: the base decides the coordinate space.
+    process.chdir(elsewhere)
+    const dot = await evaluateLocatorAccess({ lane: providerLane, locator: '.', base: inside })
+    assert.equal(dot.decision, 'allow')
+    assert.equal(dot.resolved, inside, 'the reported identity is the base, not process.cwd()')
+
+    const file = await evaluateLocatorAccess({ lane: providerLane, locator: 'needle.md', base: inside })
+    assert.equal(file.decision, 'allow')
+    assert.equal(file.resolved, pathJoin(inside, 'needle.md'))
+
+    // (2) The SAME call from a cwd that would otherwise resolve INTO the lane still reports the base.
+    process.chdir(inside)
+    const dotFromInside = await evaluateLocatorAccess({ lane: providerLane, locator: '.', base: inside })
+    assert.deepEqual(
+      { decision: dotFromInside.decision, resolved: dotFromInside.resolved },
+      { decision: dot.decision, resolved: dot.resolved },
+      'the verdict and the resolved identity are cwd-independent once a base is supplied',
+    )
+
+    // (3) A relative locator that lexically escapes the base is still denied, from either cwd.
+    const escaping = await evaluateLocatorAccess({ lane: providerLane, locator: '../outside.md', base: inside })
+    assert.equal(escaping.decision, 'deny')
+    assert.equal(escaping.code, 'PATH_NOT_ALLOWED')
+  } finally {
+    process.chdir(previous)
+    rmSync(root, { recursive: true, force: true })
+  }
 })

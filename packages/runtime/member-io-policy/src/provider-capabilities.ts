@@ -215,6 +215,15 @@ export type PathGuardAccess = 'read' | 'write'
 export interface PathGuardInput {
   readonly lane: PathRuleSet
   readonly locator: string
+  /**
+   * The base a RELATIVE locator is resolved against before any decision is taken (a Member's
+   * workspace root). Omitted = leave the locator as authored, which preserves the historical
+   * behavior for callers that only ever pass absolute paths. Supplying it makes the guard's
+   * coordinate space agree with the admission decision (round 135, #828): the tool body resolves a
+   * relative locator against the Member's workspace root, so the provider face must not resolve it
+   * against the host's `process.cwd()`.
+   */
+  readonly base?: string
   /** Defaults to `read` (the conservative case). */
   readonly access?: PathGuardAccess
   /** Defaults to `NODE_PATH_IDENTITY_RESOLVER`. */
@@ -248,6 +257,18 @@ function refusePath(
   detail: string,
 ): PathGuardRefused {
   return Object.freeze({ decision, code, detail })
+}
+
+/**
+ * Round 135 (#828): resolve a relative locator ONCE, against the caller's declared base, before
+ * either the authored-string decision or the provider resolution sees it. `path.resolve` is a no-op
+ * for an absolute locator (and does not fold a `..` inside one), so this changes nothing for the
+ * historical absolute-path callers while removing every `process.cwd()` dependence when a base is
+ * supplied. A relative locator with NO base keeps the old path-resolution behavior.
+ */
+function resolveAgainstBase(locator: string, base: string | undefined): string {
+  if (base === undefined || base === '') return locator
+  return resolvePath(base, locator)
 }
 
 /** Does any existing segment of `locator` name a symlink? Fail-closed `false` on probe error. */
@@ -306,10 +327,12 @@ export async function resolveTargetIdentity(input: {
   readonly locator: string
   readonly access: PathGuardAccess
   readonly resolver?: PathIdentityResolver
+  /** The base a relative `locator` is resolved against first (see {@link PathGuardInput.base}). */
+  readonly base?: string
 }): Promise<ResolveTargetResult> {
   const access = input.access
   const resolver = input.resolver ?? NODE_PATH_IDENTITY_RESOLVER
-  const locator = input.locator
+  const locator = resolveAgainstBase(input.locator, input.base)
   let resolved: string
   let symlink = false
   let linkIdentityKnown = false
@@ -384,7 +407,11 @@ export async function resolveTargetIdentity(input: {
 export async function evaluateLocatorAccess(input: PathGuardInput): Promise<PathGuardDecision> {
   const access: PathGuardAccess = input.access ?? 'read'
   const resolver = input.resolver ?? NODE_PATH_IDENTITY_RESOLVER
-  const locator = input.locator
+  // Round 135 (#828): the authored-string decision and the provider resolution below take ONE
+  // locator, already in the caller's coordinate space. Without this, a relative locator was
+  // judged as a relative string (never covered by an absolute lane) and only later resolved
+  // against `process.cwd()` — the very two-space defect admission.ts fixes on its side.
+  const locator = resolveAgainstBase(input.locator, input.base)
 
   // 1. authored-string decision: never resolve a location the lane refuses.
   if (laneCoversDeny(input.lane, locator)) {
@@ -404,7 +431,8 @@ export async function evaluateLocatorAccess(input: PathGuardInput): Promise<Path
     return refusePath('deny', 'PATH_NOT_ALLOWED', `authored locator '${locator}' is outside every allow subtree of the lane`)
   }
 
-  // 2. provider resolution — the SAME canonicalizer the receipt verifier uses.
+  // 2. provider resolution — the SAME canonicalizer the receipt verifier uses. `locator` is
+  // already resolved against the caller's base above, so it is passed WITHOUT a second base.
   const resolution = await resolveTargetIdentity({ locator, access, resolver })
   if (!resolution.ok) return refusePath(resolution.decision, resolution.code, resolution.detail)
   const { resolved, symlink } = resolution.value

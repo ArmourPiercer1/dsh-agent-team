@@ -52,6 +52,7 @@
  *
  * @module packages/runtime/src/plugin/vnext/admission
  */
+import { isAbsolute, resolve as resolvePath } from 'node:path';
 import { matchLocator } from '../../../member-io-policy/src/path-rules.js';
 // The ONE closed vocabulary for the capabilities with no member I/O axis (round 55, C stage). The
 // PTC entry is the same string the host-surface refusal point records, so a `run_code` call and a
@@ -202,9 +203,46 @@ function locatorOf(toolName, args) {
     return undefined;
 }
 /**
+ * ROUND 135 (#828) — ONE coordinate space for the DECISION and the BODY.
+ *
+ * An fs tool body resolves a RELATIVE locator against the agent's cwd, which for a Member is its
+ * workspace root (`path.resolve(cwd, arg)`; the public `grep`/`glob` schema text promises exactly
+ * that). Admission used to judge the raw relative string against ABSOLUTE lane rules, and
+ * `keyCovers` refuses an absolute-vs-relative pair by construction, so every relative locator was
+ * `LANE_DENY` while the same call spelled absolutely was allowed. The decision and the execution
+ * were in two different coordinate spaces.
+ *
+ * The fix is lexical, and it is the body's own semantics:
+ *
+ *  - a relative locator is resolved against `binding.workspaceRoot` (`path.resolve` folds `.` and
+ *    `..` exactly as the body does);
+ *  - `..` therefore still ESCAPES: `resolve(root, '../outside')` lands outside the lane and is
+ *    refused, like any absolute-outside locator. No deny is relaxed;
+ *  - a relative locator with NO usable workspace root stays relative, so no lane can cover it and
+ *    the call is refused exactly as before. There is deliberately no `process.cwd()` fallback: the
+ *    centre would be inventing a coordinate space the Member does not execute in, and the verdict
+ *    would depend on where the host happened to be launched.
+ *
+ * `path.resolve` returns an ABSOLUTE locator unchanged, so this is a no-op for the already-correct
+ * spelling (and never folds `..` inside an authored absolute path — the provider face keeps that
+ * decision).
+ */
+function resolveLocatorCoordinate(locator, workspaceRoot) {
+    if (isAbsolute(locator))
+        return locator;
+    if (workspaceRoot === undefined || !isAbsolute(workspaceRoot))
+        return locator;
+    return resolvePath(workspaceRoot, locator);
+}
+/**
  * The locator this call is actually judged on. ONE definition, used by the decision AND by the
  * record, because a record that names a different locator than the one the lane judged is worse than
  * no record: it makes a refusal unreviewable.
+ *
+ * Round 135 (#828): for an fs axis this is the locator in the BODY's coordinate space (see
+ * {@link resolveLocatorCoordinate}); a Member's tool body resolves relative against its workspace
+ * root, so the lane must judge the same absolute path. Both the verdict and the recorded fact come
+ * from this one function, so they cannot disagree by construction.
  *
  * A process-class call is judged on EXECUTION authority, not on a locator; the value returned here is
  * recorded as CONTEXT (the working directory the call named, or the member's workspace root) and is
@@ -215,7 +253,13 @@ function judgedLocator(toolName, args, binding) {
     if (TOOL_AXES[toolName] === 'process.exec')
         return locatorOf(toolName, args) ?? binding?.workspaceRoot;
     const defaulted = DEFAULTED_LOCATORS[toolName];
-    return locatorOf(toolName, args) ?? (defaulted === 'workspaceRoot' ? binding?.workspaceRoot : undefined);
+    const raw = locatorOf(toolName, args);
+    if (raw === undefined)
+        return defaulted === 'workspaceRoot' ? binding?.workspaceRoot : undefined;
+    const axis = TOOL_AXES[toolName];
+    if (axis === 'fs.read' || axis === 'fs.write')
+        return resolveLocatorCoordinate(raw, binding?.workspaceRoot);
+    return raw;
 }
 /**
  * Decide one call. Pure: no I/O, no clock, no binding mutation. A caller that needs the decision

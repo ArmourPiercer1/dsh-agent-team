@@ -110,6 +110,15 @@ export type PathGuardAccess = 'read' | 'write';
 export interface PathGuardInput {
     readonly lane: PathRuleSet;
     readonly locator: string;
+    /**
+     * The base a RELATIVE locator is resolved against before any decision is taken (a Member's
+     * workspace root). Omitted = leave the locator as authored, which preserves the historical
+     * behavior for callers that only ever pass absolute paths. Supplying it makes the guard's
+     * coordinate space agree with the admission decision (round 135, #828): the tool body resolves a
+     * relative locator against the Member's workspace root, so the provider face must not resolve it
+     * against the host's `process.cwd()`.
+     */
+    readonly base?: string;
     /** Defaults to `read` (the conservative case). */
     readonly access?: PathGuardAccess;
     /** Defaults to `NODE_PATH_IDENTITY_RESOLVER`. */
@@ -166,6 +175,8 @@ export declare function resolveTargetIdentity(input: {
     readonly locator: string;
     readonly access: PathGuardAccess;
     readonly resolver?: PathIdentityResolver;
+    /** The base a relative `locator` is resolved against first (see {@link PathGuardInput.base}). */
+    readonly base?: string;
 }): Promise<ResolveTargetResult>;
 /**
  * Decide one authored locator against one lane using Provider-resolved identity.
