@@ -1,0 +1,218 @@
+# TRIAL 测试报告 — `v0.3.0-trial.15`
+
+**这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
+证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
+PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
+
+安装与操作手册见 [`docs/TRIAL-GUIDE.md`](../TRIAL-GUIDE.md)。本报告只回答一个问题：
+**这个候选交到别人手上，凭什么说它能用、以及哪里还不能用。**
+
+---
+
+## 0. 一页结论
+
+| # | 主张 | 判定 | 证据 | 复现入口 |
+| --- | --- | --- | --- | --- |
+| 1 | 按文档从**零**安装（新 `DSH_HOME`、只装 tag）能装上 | **PASS** | `dev/agent-workflow/evidence/r142-stock-install/REPORT.md` §3.1 | GUIDE §3 |
+| 2 | 装出来的 bundle 就是该 tag 的字节（不是移动分支） | **PASS** | 同上 §3.1；`pnpm-lock.yaml` 的 tarball URL = tag peel | GUIDE §3.4 |
+| 3 | 装完后 `install-trial-profile.sh` 通过且 opt-in Alpha.6 | **PASS** | 同上 §3.2（`checkedRows=41`、`missing=[]`） | GUIDE §4.1 |
+| 4 | 全新 home 能启动、`/team-remote` 挂上、无 `SessionPersistenceNotFoundError` | **PASS** | 同上 §3.3；`boot-3183.log` | GUIDE §5.1 |
+| 5 | `issue #831`（新 home 找不到 `team-root`）在该 cut 上不复现 | **未复现** | 同上 §3.3 + `.14` 复测 `ship-verification.txt` | GUIDE §3.5 |
+| 6 | `issue #835`（首启自带一个没建过的团队）存在，且是 stock 默认行为 | **成立（默认行为）** | 同上 §3.4；`durable-team-root.json` | GUIDE §3.5 |
+| 7 | 真实模型（`deepseek-flash`）作 Leader 能驱动十五个 `team_*` 工具完成回合 | **PASS** | `evidence/r141-real-model-trial/REPORT.md` §3–§5 | §3 下方 |
+| 8 | 成员读/写范围生效，Leader 改范围后下一次调用立刻量到变化 | **PASS** | 同上 §3（A0–A5 六步） | §3 下方 |
+| 9 | 即使审批通过，也不能把权限扩到编译期上界之外 | **PASS** | 同上 §4（`LANE_DENY` 原文） | §3 下方 |
+| 10 | 审批链（Officer）能真的决定一次 `bash` 调用，并留下耐久事实 | **PASS** | 同上 §5、§7 | §5 下方 |
+| 11 | 第二个 Officer 不再毒化审批路由（typed 拒绝 + 可归档重建） | **PASS** | 同上 §6、§8；`d-group.txt` | §4 下方 |
+| 12 | `CREATED` 的 review-only Officer 能被归档 | **PASS** | 同上 §6（D1） | 回归套件 |
+| 13 | 重启后归档冷成员不再报 `recursive-drain-unavailable` | **PASS** | 同上 §6（D3）；`t12a-m3-recursive-drain` 9/9 | 回归套件 |
+| 14 | 十腿门禁在同一 HEAD 全绿 | **PASS** | PR #822 每轮 settlement 注释 | `scripts/ci-pr-gate.mjs --full` |
+| 15 | UI 能走完"建团队 → 进 Leader 对话 → 委派" | **未通过（缺陷已登记）** | issue #832 / #833 / #834 | 见 §6 |
+
+一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过；GUI 的团队入口仍然不能走通
+（#832），这是本候选"可用"的主要缺口，且是已登记的缺陷，不是未发现的问题。**
+
+---
+
+## 1. 被测对象
+
+| 项 | 值 |
+| --- | --- |
+| 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
+| trial tag | `v0.3.0-trial.15`（annotated；`.1`–`.14` 均未移动） |
+| 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
+| 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "2"`，`schemaVersion: 5` |
+| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）；均 gitignored，测完停止 |
+| 端口 | `3182` / `3183` / `3184`；`:3080` 与 `~/.dsh` 全程未触碰 |
+
+`CORE PATCH BUDGET = 0` 全程成立：所有改动都在本仓自己的 `packages/*`（源码 **与** tracked `dist` 镜像）、
+文档/技能、或 trial 蓝图/profile 里；upstream 树干净，无 patch-package、无 vendored 副本。
+
+---
+
+## 2. 从零安装：三个世界，同一套命令
+
+三次都是从"目录不存在"开始，没有源 checkout 在宿主路径上，没有 `rsync`，没有仓库内构建：
+`pnpm dsh plugin --profile web add <tag>` → `install-trial-profile.sh` → `pnpm dsh web`。
+
+| 世界 | 装的 tag | 结果 | 证据 |
+| --- | --- | --- | --- |
+| `r142-fresh` | `v0.3.0-trial.13` | install 28.2s；preflight `checkedRows=41`；boot 干净；`team-root` 落盘 | `evidence/r142-stock-install/REPORT.md` |
+| `r142-ship` | `v0.3.0-trial.14` | install 28.9s；lock 的 tarball = `ad75e7fae…`；boot 3 行日志、无 error/warn；dist 与仓库 tracked `dist` 逐字节相同 | `evidence/r142-stock-install/ship-verification.txt` |
+| `r141-team2` | `.13` + 重建后 `rsync` 到已装 bundle | 真实模型回合的场地（**已披露的 scratch 手法**，不是产品路径） | `evidence/r141-real-model-trial/REPORT.md` §9 |
+
+"装到的字节就是 tag 的字节"是逐字节量出来的，不是看版本号推断的：安装后的
+`packages/runtime/dist/packages/runtime/alpha6`（56 文件）与仓库 tracked 镜像 `diff -r` 为空；
+安装后的 blueprint 与"仓库原文 + `@WORKSPACE@` 替换"逐字节相同
+（`sha256=1494c78ac17d67d23de23e89837d450a9323298931a82ae0cac28c6cf3cee817`）。
+
+> **本轮顺带修掉的一条文档缺陷**：GUIDE 原先给的 pnpm store 变通写法（`pnpm_config_store_dir`）
+> 在 pnpm 11.7.0 上**无效**，沙箱里装不上的第一道坎正是它。实测两臂后改为 `XDG_DATA_HOME`
+> （`pnpm store path` 分别为 `~/.local/share/pnpm/store/v11` 与 `<repo>/.artifacts/xdg-data/pnpm/store/v11`）；
+> `store-dir` 配置路线**未测**，文档里就写"未测"。证据：`evidence/r142-stock-install/pnpm-store-path.txt`。
+
+---
+
+## 3. 真实模型回合（Alpha.5 A 组 / Alpha.5b）
+
+模型是 `deepseek-flash`（`deepseek-v4.1-flash` 不是 API 模型名，会被 `INVALID_REQUEST` 拒绝——这也是
+一条实测事实，写进 GUIDE §6）。Leader 是真实模型，Worker/Officer 是真实子会话；每条指令都要求
+**原文返回**、禁止改写 Worker 输出。判定不采信模型的自述，一律回读
+
+* 原始会话日志 `sessions/<ws>/<session>/session.v4.jsonl.zstd`（多帧，用 `.artifacts/r141-decode.py` 解）；
+* 耐久域 `storages/team_domain.json`（mode 600）；
+* 宿主面事实 `centre/inst-*.facts.jsonl`。
+
+A 组六步（每一步都是真实工具调用，不是脚本预演）：
+
+| 步 | 动作 | 实测 |
+| --- | --- | --- |
+| A0 | Worker `read newfile.txt`（基线） | 允许，`sequence 64` |
+| A1 | Leader `team_grant_permission` 对 `newfile.txt` 下 deny | `{"status":"permission-mutated",…,"verb":"grant","changed":true}` |
+| A2 | 同一次 read | `Error: ADMISSION_OVERLAY_DENY: …`（overlay 赢了编译期 binding） |
+| A3 | `team_revoke_permission` | `changed:true` |
+| A4 | 同一次 read | **重新允许**，内容逐字节相同 |
+| A5 | 尝试扩大范围（grant `/etc/hostname`） | `{"changed":false,"reason":"mutation-proposal-pending"}` → `ctrl-1simvsa1ylltz10h9nxak0ys`；overlay 停在 `#2 rules: []` |
+
+Alpha.5b：Leader 对挂起提案做出**具名 allow**（`requestSequence 76`，`decisionSequence 78`），Worker 再读
+`/etc/hostname` 仍然 `Error: LANE_DENY: fs.read "/etc/hostname" is outside the binding's fs.read lane
+(policy generation a5sf1:8b7fa0a29ac1bb400dc0467c18167268)`。**审批能改 overlay，不能抬高编译期上界**——
+这是设计法，本轮第一次用真实模型量到。
+
+---
+
+## 4. 生命周期与单 Officer（Alpha.6 C/D 组）
+
+C 组：中段 handoff（`control-current-leg-transferred {"legOrdinal":1,"target":"leader","cause":"officer-handoff"}`）
+→ allow `decisionSequence 89` → `bash` 真实执行（`alpha6-lifecycle-a` + `[Command finished with exit code 0]`）
+→ archive `{"kind":"lifecycle-changed","from":"SETTLED","to":"ARCHIVED","sequence":92}`
+→ 新 Officer `inst-1ym72hp15tv3`、子会话 `session-team-child-d9b2acdf258a25cfb27c7eb9f164f66d`
+→ revive 94→107（Officer allow `decisionSequence 105`）→ 最终 `{"status":"pending-control-listed","pending":[],"count":0}`。
+
+D 组三个缺陷是**模型正常用工具时撞出来的**，不是脚本路径能预演的：
+
+* **D1 只审不做的 Officer 永远归档不了**（`CREATED -> ARCHIVED illegal`）。修法不碰 FSM（§29 里 `CREATED`
+  本就没有 ARCHIVED 边）：新增 `packages/runtime/alpha6/reviewer-activity.ts`，把 reviewer 沿审阅边推到
+  `RUNNING`/`SETTLED` 再归档。
+* **D2 第二个 Officer 让整个团队的审批静默死锁**（全员 `officer-ambiguous`）。新增
+  `packages/runtime/alpha6/officer-admission-guard.ts` + `performGuardedAction` 守卫，在任何激活之前
+  typed 拒绝：`Error: TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: … Archive the incumbent first, then create
+  the replacement.`；存活谓词 = 同 `officerTemplateId` + lifecycle ∈ `{CREATED,RUNNING,SETTLED}` +
+  `childSessionId !== root`。
+* **D3 重启后归档冷成员失败**（`recursive-drain-unavailable`）。根因是 `stop-drain-lane.mjs` 把"列了个空"
+  报成"不可用"，于是可证静的 quiescence 没被证。修法：冷成员 + listing 可用 + `entries.length === 0`
+  → `drained: 0, quiescent: true`；listing 不可用/被拒/非空仍拒绝。修后同一调用成功
+  （`from SETTLED to ARCHIVED sequence 108`，替换 Officer `inst-1pq9x6h0z6kj`、`ledgerSequence 109`）。
+
+D1/D2/D3 都有回归套件（见 §5），并且都在真实运行里**复测过**，不是只跑单测。
+
+---
+
+## 5. 回归与门禁
+
+**门禁**（同一 HEAD，十腿；每次 settlement 注释里贴原始 verdict 行）：
+
+```
+DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none
+```
+
+腿 = `graph-parse` / `kit-home-guard` / `state-freshness` / `append-only-log` / `install` /
+`blueprint-fence` / `typecheck` / `lint-identities` / `artifacts-at-head` / `census`。其中：
+`artifacts-at-head` 断言 HEAD 自带构建（`compared=1967 drift=0`）；`append-only-log` 断言日志只追加
+（`0 removed`）；`census` 用**两次捕获**比对身份集合（`2 captures, identical identity sets`），
+所以"少测了东西"不会被当成绿。
+
+**本轮相关的回归套件**（root vitest，`packages/*/test` 九根）：
+
+| 套件 | 结果 |
+| --- | --- |
+| `t12a-m3-recursive-drain` | 9/9（含 M3-8 冷空、M3-9 冷 listing 被拒） |
+| `p7t3-archive-running` / `p7t3-descendant-drain` / `p7t3-dispose-race` / `p7t3-lifecycle-fact` | 7/7、5/5、6/6、7/7 |
+| `p7t7-integrated-lifecycle-restore` | 10/10 |
+| `r136-issue825-officer` / `a6-root-wiring` / `a6-pr7-merged-wake-host` | 8/8、16/16、1/1 |
+| `a6-reviewer-activity`（新）/ `r141-officer-admission-guard`（新） | 7/7、8/8 |
+| `p4t6-session-event-scan` / `round130-skill-contract` | 20/20、10/10 |
+
+`p4t6-session-event-scan` 要求新出现的可扫描路径先在 `packages/testkit/test/p4t6-bookings/` 里登记
+`expectedDelta {from,to}` 且与实际测得的未登记增量相等——本轮有四个新路径因此被登记，否则 census 直接红。
+
+---
+
+## 6. 未通过 / 未覆盖（这才是读这份报告时最该看的部分）
+
+| 项 | 状态 | 说明 |
+| --- | --- | --- |
+| **#832 GUI 是死胡同**：建完团队没有入口进 Leader 对话、成员不可管理、composer 始终禁用 | **OPEN，未修** | 真实浏览器取证在 issue 里；本 trial 的"可用"因此有明确边界：CLI/协议面可用，GUI 主路径不可用 |
+| **#833 建团队弹窗**：未选蓝图时"兼容性"空、按钮禁用无原因；蓝图 combobox 点击无反应 | **OPEN，未修** | 需要 `select --value` 才能选；属客户端体验缺陷 |
+| **#834 创建过程反馈只在弹窗里** | **OPEN，未修** | 掉 tab 后没有 toast/历史/进行中标记 |
+| **#835 首启自带团队** | **成立，未改** | stock 默认（`bootPhase: create-or-open`）；本轮未测"能否配置成不建"，故不声称可配置 |
+| 进程执行 `ask` 是否成为受支持契约 | **待 owner 裁决** | 实测：allow → `laneDecision:"ask"` + `outcome:"completed"`；deny → `laneDecision:"ask"` + `outcome:"admission-refusal"`。记录为**测量**，裁定文本 `evidence/ute-a1/SCOPE-subprocess-ask.md` §1 未被修改 |
+| 通知重投递措辞、会话标题 `[team-root-work requestToken=…]`、单蓝图自动选中、原生 `<select>` → `Menu`、工作区空态提示 | **未修** | 已登记为待办，未在本轮复测 |
+
+`release BLOCKED` 不因本报告改变；没有任何一版 trial tag 被声明为 GA。
+
+---
+
+## 7. 怎么自己重跑（最短路径）
+
+```bash
+# 0. 准备（沙箱里按 GUIDE §3.1：隔离 home + 可写 pnpm store）
+export DSH_HOME=$PWD/tests/homes/<your-world>
+export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
+
+# 1. 装 tag
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.15'
+
+# 2. 受治层 + 蓝图 + Alpha.6 opt-in
+bash docs/trial/install-trial-profile.sh
+
+# 3. 起宿主（非 3080）
+pnpm dsh web --port 3180 --host 127.0.0.1 --no-open
+
+# 4. 回读耐久真值（不要相信 UI 或模型的自述）
+node -p 'require("fs").readFileSync(process.env.DSH_HOME+"/storages/team_domain.json","utf8")'
+
+# 5. 门禁（同 HEAD 十腿）
+node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r136-impl/pnpm-store
+```
+
+真实模型重跑需要仓库根 `.env`（mode 600）里的 `DEEPSEEK_API_KEY`，且模型名用 `deepseek-flash`；
+`deepseek-v4.1-flash` 会 `INVALID_REQUEST`。
+
+---
+
+## 8. 证据索引
+
+| 文件 | 内容 |
+| --- | --- |
+| `dev/agent-workflow/evidence/r141-real-model-trial/REPORT.md` | 真实模型回合全记录（A 组、5b、C/D 组、裁定讨论、复现步骤） |
+| `dev/agent-workflow/evidence/r141-real-model-trial/d-group.txt` | D 组原文取证（拒绝码、归档/重建序列） |
+| `dev/agent-workflow/evidence/r142-stock-install/REPORT.md` | `.13` 从零安装（含 #831/#835 判定与 pnpm store 两臂） |
+| `dev/agent-workflow/evidence/r142-stock-install/boot-3183.log` | 全新 home 启动日志（token 已脱敏） |
+| `dev/agent-workflow/evidence/r142-stock-install/durable-team-root.json` | 首启写出的 `team-root` 行 |
+| `dev/agent-workflow/evidence/r142-stock-install/installed-dist-check.txt` | 装出来的 dist 里修复是否在位（含 .13/.14 对照与**可复跑命令**） |
+| `dev/agent-workflow/evidence/r142-stock-install/ship-verification.txt` | `.14` 从零安装复测（lock、启动、字节同一性） |
+| `dev/agent-workflow/evidence/r142-stock-install/pnpm-store-path.txt` | pnpm store 两臂实测 |
+| `dev/agent-workflow/SESSION_ROUTER_LOG.md` | 逐轮只追加记录（本轮及此前各轮的原始叙述） |
+
+本报告自身不产生新测量：它的每个数字都能追到上表某个文件里的原文；如果追不到，那就是本报告的缺陷。

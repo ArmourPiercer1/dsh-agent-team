@@ -1,0 +1,62 @@
+# v0.3.0-trial.14 — install/boot re-measurement on a home created empty for this check
+# World: tests/homes/r142-ship (rm -rf + mkdir before install); port 3184; :3080 and ~/.dsh untouched
+# Posted to PR #822 as issuecomment-7424420094 (round 143 folds it into tracked evidence).
+# Commands are the guide's, in the guide's order — no rsync, no repo build, no patch.
+
+export DSH_HOME=<repo>/tests/homes/r142-ship
+export XDG_DATA_HOME=<repo>/.artifacts/xdg-data          # the form TRIAL-GUIDE §3.1 now documents
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.14'
+bash docs/trial/install-trial-profile.sh
+pnpm dsh web --port 3184 --host 127.0.0.1 --no-open
+
+## install
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.14
+Packages: +7
+Progress: resolved 7, reused 6, downloaded 1, added 7, done
+Done in 28.9s using pnpm v11.7.0
+
+profiles/web/package.json        "dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.14"
+profiles/web/pnpm-lock.yaml      tarball: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/ad75e7fae02be94fd86339918bb48dc8de6b9918
+installed package.json version   0.3.0-trial.14
+
+## installer
+TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs, presets: a5sf-governed-member)
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"PASS",...,"checkedRows":41,"missing":[],"warnings":[]}
+ALPHA6: opted in — wake-intent directory <home>/centre/wake-intents
+TRIAL-PROFILE-WRITTEN
+
+## boot (3 log lines; zero /error|fail|warn/i matches; GET / -> 303 = normal token redirect)
+[dsh-agent-team] registered 2 bundled team skill(s) from <home>/profiles/web/node_modules/dsh-agent-team/.agents/skills
+dsh web: http://127.0.0.1:3184/?token=<redacted>
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+
+## durable domain (mode 0600)
+tables = schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions keys = team-root
+row (stored as a JSON string):
+{"blueprint":{"blueprintId":"trial-team","contentHash":"sha256:6f8a9454f2b769565869a58f71a1437d571c991c3978294dea96d878598beeb2","revision":"2"},
+ "createdAt":"2026-12-04T21:13:10.571Z",
+ "defaultWorkspace":"<repo>/tests/homes/r142-ship/trial-workspace",
+ "generation":3,"rootSessionId":"team-root","schemaVersion":1}
+# contentHash differs from the .13 world (cd086d79...) ONLY because @WORKSPACE@ is substituted before hashing.
+
+## installed bytes == tagged bytes
+repo raw      docs/trial/trial-team.v5.yaml                            sha256=3ec96ed337d3f0e0abcde200354765621f5cc1ccaa84046d77f6dd90474c1f8c
+repo+subst    sed 's|@WORKSPACE@|<home>/trial-workspace|g'             sha256=1494c78ac17d67d23de23e89837d450a9323298931a82ae0cac28c6cf3cee817
+installed     <home>/blueprints/trial-team.yaml                        sha256=1494c78ac17d67d23de23e89837d450a9323298931a82ae0cac28c6cf3cee817
+diff -q repo+subst installed            -> identical
+diff -r <repo>/packages/runtime/dist/packages/runtime/alpha6  <installed>/.../alpha6  -> identical (56 files)
+diff -r <repo>/.agents/skills/team-blueprint-authoring  <installed>/.agents/skills/team-blueprint-authoring -> identical
+diff -r <repo>/.agents/skills/team-leader-operations    <installed>/.agents/skills/team-leader-operations   -> identical
+
+## fix-presence markers — see installed-dist-check.txt for the exact commands and the .13 comparison
+bundle_version=0.3.0-trial.14
+guard_module=present
+guard_reason_hits=1
+reviewer_activity_module=present
+cold_drain_quiescent_hits=9
+
+## verdict
+stock path works from zero on the tag the README points at. issue #831 not reproduced (here or on .13);
+issue #835 reproduced (boot writes team-root before the user asks) and is the shipped default.
+Not covered: no browser/UI exercise on 3184; no PRODUCT-PROVEN claim; release BLOCKED unchanged.

@@ -162,11 +162,12 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
   `docs/INSTALL.md` §2), so
   `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team`
   installs and registers in ONE command with **no `allowBuilds` whitelist**.
-  **Trial candidate (2026-12-05, round 141):** the owner trial tag installs with
-  `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.14`;
+  **Trial candidate (2026-12-05, round 143):** the owner trial tag installs with
+  `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.15`;
   it is a TRIAL, not a release — the step-by-step trial (isolated `DSH_HOME`, governed
   Leader+Worker+Officer blueprint, durable artifacts, rollback, the `:3080` safety rule) is
-  `docs/TRIAL-GUIDE.md`.
+  `docs/TRIAL-GUIDE.md`, and the measured results (including the UI gap that is still open)
+  are in `docs/trial/TRIAL-REPORT.md`.
 - **Shipped Team presets**: the bundle also ships `team-standard` / `team-cordis` — the host
   `standard` / `cordis` capability set with the delegation, workflow, plugin-manager and host-inspection
   rows **removed**, so a governed Member has no ungoverned side channel. These are removals, not a

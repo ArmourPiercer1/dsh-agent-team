@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.14`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.15`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -33,6 +33,8 @@ round 142（2026-12-05）另加 `v0.3.0-trial.14`：与 `.13` 相比**只多了�
 而这条恰好是沙箱用户装不上的第一道坎；§3.1 已按实测更正，§3.5 记录"全新 home 按文档从零装"的实测结果
 （`issue #831` 未复现、`issue #835` 仍成立且属 stock 默认行为）。
 
+round 143（2026-12-05）另加 `v0.3.0-trial.15`：同样**只动文档、证据和版本号，产品字节未改**。它补的是"凭什么相信这些结论"这一层——新增 [`docs/trial/TRIAL-REPORT.md`](TRIAL-REPORT.md)，把本 trial 线每条主张对应的判定、证据文件和复跑命令列成一张表（含**未通过**的 UI 项 #832/#833/#834 与仍待裁决的进程 `ask` 问题）；同时把 `v0.3.0-trial.14` 的独立安装复测落成 tracked 证据（`dev/agent-workflow/evidence/r142-stock-install/ship-verification.txt`），并给安装面 dist 核对补上**可复跑的确切命令**（此前只有数字）。
+
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
 > 唯一权威 = [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)（版本表、运行时后果、示例文件）。
 > 本 trial 的受治蓝图因此是 v5，并带**已启用**的 `reviewRouting`（Alpha.6 审批链交给 Officer）。
@@ -50,10 +52,10 @@ round 142（2026-12-05）另加 `v0.3.0-trial.14`：与 `.13` 相比**只多了�
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.14`（annotated，round 142） | `git rev-parse v0.3.0-trial.14^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.13`（round 141）、`v0.3.0-trial.12`（round 140）、`v0.3.0-trial.11`（round 139）、`v0.3.0-trial.10`（round 138）、`v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.14^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.14^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.14` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.15`（annotated，round 143） | `git rev-parse v0.3.0-trial.15^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.14`（round 142）、`v0.3.0-trial.13`（round 141）、`v0.3.0-trial.12`（round 140）、`v0.3.0-trial.11`（round 139）、`v0.3.0-trial.10`（round 138）、`v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.15^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.15^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.15` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -133,7 +135,7 @@ pnpm store path        # 必须回显 $PWD/.xdg-trial/pnpm/store/v11，否则先
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.14
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.15
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -155,7 +157,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.14"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.15"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -168,7 +170,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.14^{commit}
+git rev-parse v0.3.0-trial.15^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -198,7 +200,7 @@ git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent
 所以不声称存在或不存这样的开关；该体验缺陷按 #835 单独跟踪，不在本 trial 的修复范围内。
 
 证据 = `dev/agent-workflow/evidence/r142-stock-install/`（install / boot 日志 + durable 摘录 + 安装面
-dist 核对），本轮判定只覆盖"**装得上、起得来、装到的字节就是 tag 的字节**"，不覆盖 UI 体验。`v0.3.0-trial.14` 与 `.13` 只差本文档、本轮证据和版本号，产品字节未改，所以本节的结论对 `.14` 同样成立；`.14` 自己的安装复测记录见 PR #822 的 round-142 注释。
+dist 核对），本轮判定只覆盖"**装得上、起得来、装到的字节就是 tag 的字节**"，不覆盖 UI 体验。`v0.3.0-trial.14` 与 `.13` 只差本文档、本轮证据和版本号，产品字节未改，所以本节的结论对 `.14` 同样成立；`v0.3.0-trial.14` 这一版的独立复测（lock 里的 tarball = `ad75e7fae…`、boot 干净、安装后的 dist/蓝图/技能与仓库 tracked 字节相同）落在 `dev/agent-workflow/evidence/r142-stock-install/ship-verification.txt`，原始注释见 PR #822 的 round-142 验证评论；`.15` 与 `.14` 同样只差文档/证据/版本号，故本节结论对 `.15` 成立。
 
 ---
 
@@ -605,7 +607,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.14` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.15` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
   quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
@@ -788,6 +790,8 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 
 | 目录 | 内容 |
 | --- | --- |
+| `docs/trial/TRIAL-REPORT.md` | **测试报告本体**：每条主张 → 判定 → 证据文件 → 复跑命令的一张表，含明确列出的未通过项（#832/#833/#834）与未测项 |
+| `dev/agent-workflow/evidence/r142-stock-install/REPORT.md` | round 142（`.13`/`.14`）从零安装实测：`issue #831` 未复现、`issue #835` 仍成立（stock 默认）、pnpm store 两臂；`ship-verification.txt` 是 `.14` 的独立复测，`installed-dist-check.txt` 带可复跑命令 |
 | `dev/agent-workflow/evidence/r141-real-model-trial/` | **本 tag** 的 round 141 证据：真实 `deepseek-flash` 模型回合（隔离 home + 3182 端口）上的 Alpha.5 权限面（grant/revoke 的立即生效与 `ADMISSION_OVERLAY_DENY`、扩容提案 `mutation-proposal-pending` 与"重投递才提交"）、Alpha.6 审批链（自动 Officer、Officer 裁决、handoff、Officer `SETTLED→ARCHIVED` 与重建后路由继续、at-least-once 迟到通知）、以及本轮修掉的两个缺陷（review-only Officer 卡在 `CREATED`；第二个 Officer 的 `officer-ambiguous` 死锁）。含 C1–C6 verbatim JSON、Leader transcript、wake intent、ledger 摘录与单元/回归日志，`REPORT.md` 逐条标注 observed/inferred |
 | `dev/agent-workflow/evidence/r141-trial-stdin-default-path/` | round 141 的 `grep` 默认路径修复证据（`stdin: 'ignore'` → `/dev/null`，commit `c5a13a079`）与本轮 blueprint revision 2 的 profile 编译实验 |
 | `dev/agent-workflow/evidence/r138-issue830/` | round 138（`v0.3.0-trial.10`）的 issue #830 修复证据：最小 `toolBindings[]` + 真实 write ask lane 的 live E2E（31/31 检查：Worker confined `bash` 真实执行 + 磁盘 sentinel 读回、真实 Alpha.6 case leg、`team-review-wake` 路由/投递、pending 可见、Officer 真实 allow 与 deny 两臂）、同轮发现并修复的 wake-事实投影缺陷（组合测试红/绿）、安装期 preflight（含 Alpha.6 opt-in 与 `alpha6` 字段）、监听器证明、门禁输出，`REPORT.md` 逐条标注 observed/inferred |
@@ -803,6 +807,6 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
 | `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.14^{commit}` 给出确切
+tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.15^{commit}` 给出确切
 SHA（本文件与 `r136-issue825/` / `r138-issue830/` 都在 tag 提交内，因此不在正文里复写 SHA）；该 tag 之后只允许追加 settlement
 注释与只追加日志，产品树不再变化。

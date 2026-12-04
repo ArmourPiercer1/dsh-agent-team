@@ -1,6 +1,37 @@
 # installed-bundle dist checks (fresh home installed from the published tag)
-bundle_version=0.3.0-trial.13
+#
+# The point of this file is that a referee can re-run every line, so the exact command that produced
+# each number is recorded next to it (round 143 correction: round 142 quoted the two `grep -c` numbers
+# without their command, which made them un-reproducible; the numbers themselves were re-measured and
+# are unchanged).
+#
+# Both worlds below were installed by `pnpm dsh plugin --profile web add <tag>` into a home that did not
+# exist before, then read back from the DOWNLOADED tarball's `packages/runtime/dist` — never from this repo.
+#
+#   B=<DSH_HOME>/profiles/web/node_modules/dsh-agent-team
+
+# --- world r142-fresh, installed from v0.3.0-trial.13 (peels to 85e8939036c8b9cc284e233c4d3980e5cb985c09)
+bundle_version=0.3.0-trial.13          # node -p 'require("./'"$B"'/package.json").version'
+guard_module=present                   # test -f $B/packages/runtime/dist/packages/runtime/alpha6/officer-admission-guard.js
+guard_reason_hits=1                    # grep -c 'review-officer-already-live' $B/packages/runtime/dist/packages/runtime/alpha6/officer-admission-guard.js
+reviewer_activity_module=present       # test -f $B/packages/runtime/dist/packages/runtime/alpha6/reviewer-activity.js
+cold_drain_quiescent_hits=9            # grep -c 'quiescent' $B/packages/runtime/dist/packages/runtime/src/plugin/vnext/stop-drain-lane.mjs
+
+# --- world r142-ship, installed from v0.3.0-trial.14 (peels to ad75e7fae02be94fd86339918bb48dc8de6b9918)
+bundle_version=0.3.0-trial.14
 guard_module=present
 guard_reason_hits=1
 reviewer_activity_module=present
 cold_drain_quiescent_hits=9
+
+# --- why the two worlds agree: v0.3.0-trial.14 is a documentation-only commit over .13.
+# Measured on the installed bytes, not argued:
+#   diff -r <repo>/packages/runtime/dist/packages/runtime/alpha6 $B/packages/runtime/dist/packages/runtime/alpha6
+#   -> identical (56 files)
+#   diff -q <repo>/docs/trial/trial-team.v5.yaml | sed 's|@WORKSPACE@|<home>/trial-workspace|g'  <home>/blueprints/trial-team.yaml
+#   -> identical; sha256 1494c78ac17d67d23de23e89837d450a9323298931a82ae0cac28c6cf3cee817
+#
+# Note on counting: `grep -c` counts MATCHING LINES in one file. A wider scope gives different numbers
+# by construction, not by content, e.g. `grep -rl 'review-officer-already-live' packages/runtime/dist/packages/`
+# -> 4 files, and `grep -o quiescent .../dist/packages/ | wc -l` -> 33 occurrences. Both worlds give the
+# same wider-scope numbers too (4 and 33), so the comparison .13 vs .14 is stable under either method.

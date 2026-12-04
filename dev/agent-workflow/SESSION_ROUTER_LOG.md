@@ -12326,3 +12326,37 @@ store；pnpm **11.7.0** 实测**不读**该变量（`pnpm store path` 仍为 `~/
 证据根：`dev/agent-workflow/evidence/r142-stock-install/`（`REPORT.md`、`boot-3183.log`（token 已删）、
 `durable-team-root.json`、`installed-dist-check.txt`、`pnpm-store-path.txt`、`pnpm-lock-excerpt.txt`）。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 143 — 2026-12-05 — trial 测试报告（`docs/trial/TRIAL-REPORT.md`）+ 把上一轮证据改成可复核形态
+
+**做了什么（零产品行为改动）**：加一份**测试报告**，并且把上一轮"只有数字、没有命令"的证据补成可复跑。
+报告不是新测量，而是把已知测量按"主张 → 判定 → 证据文件 → 复跑命令"重新组织，并**先写清楚哪里没过**。
+
+1. `docs/trial/TRIAL-REPORT.md`（新）：§0 十五行结论表；§1 被测对象（cut / 宿主 / 世界 / 端口）；
+   §2 三个从零安装世界对照（`.13` 的 `r142-fresh`、`.14` 的 `r142-ship`、`.13`+`rsync` 的 `r141-team2`
+   并标注后者是 scratch 手法）；§3 真实模型 Alpha.5 A 组六步 + 5b；§4 Alpha.6 C 组与三个 live 缺陷
+   （D1 reviewer-activity、D2 单活 Officer 守卫、D3 冷成员排水）；§5 门禁十腿与回归套件；**§6 未通过/未覆盖**
+   （#832/#833/#834 OPEN 未修、#835 成立未改、进程 `ask` 待 owner 裁决、若干措辞/交互待办）；§7 最短复跑路径；
+   §8 证据索引。
+2. `dev/agent-workflow/evidence/r142-stock-install/ship-verification.txt`（新）：`.14` 的独立安装复测——
+   空 home → 装 tag → installer → 端口 3184 启动 → 回读。要点：lock 的 tarball =
+   `…/tar.gz/ad75e7fae02be94fd86339918bb48dc8de6b9918`；boot 3 行、无 error/warn、`GET /` 303；
+   durable `team_sessions["team-root"]`（`revision "2"`、`generation 3`）；安装后
+   `packages/runtime/dist/packages/runtime/alpha6` 56 文件与仓库 tracked 镜像 `diff -r` 为空；
+   安装蓝图与"仓库原文 + `@WORKSPACE@` 替换"逐字节相同（sha256 `1494c78ac17d67d23de23e89837d450a9323298931a82ae0cac28c6cf3cee817`）；
+   两个 bundled skill 与仓库 `.agents/skills/` 逐字节相同。
+3. `dev/agent-workflow/evidence/r142-stock-install/installed-dist-check.txt`（改写）：给每个数字补上产生它的
+   **确切命令**（`grep -c 'review-officer-already-live' …/alpha6/officer-admission-guard.js` = 1、
+   `grep -c 'quiescent' …/stop-drain-lane.mjs` = 9），并补 `.13`/`.14` 两世界对照与"口径说明"
+   （`grep -c` 数匹配行；宽口径为 4 个文件 / 33 次出现，两世界同值，故对照在两种口径下都稳定）。
+   上一轮这两个数字缺命令 ⇒ 不可复现，是本轮修掉的**证据缺陷**，不是产品缺陷。
+4. 版本面：`package.json` → `0.3.0-trial.15`，README 安装行 → `.15`，TRIAL-GUIDE 增补 round-143 段、
+   §1 表与 §3 命令随 tag 更新、§3.5 指向新的 tracked 复测证据、§12 证据表新增两行。`dist` 镜像未动。
+
+**为什么值得单独一轮**：owner 要的是"功能完整可用版本 + 测试报告"。产品侧本轮没有新测量，所以不做新声明；
+但报告必须能被人拿去复核，而上一轮的两条证据（数字无命令、`.14` 复测只在 PR 注释里）恰好过不了这一关。
+
+**未做 / 未声明**：#832/#833/#834 仍未修（GUI 主路径不可用是这份报告里最该被读到的结论）；#835 未改；
+未测"stock 安装完全不自动建队"；进程 `ask` 的裁定文本未改；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；
+PR #822 仍 **DRAFT**，无 merge、无 release；`CORE PATCH BUDGET = 0`；`:3080`/`~/.dsh` 零触碰；本轮不需要 API key。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
