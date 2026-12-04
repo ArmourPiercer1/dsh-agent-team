@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.9`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.10`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -38,10 +38,10 @@ allow/deny。§8 第 5/7 条与 §11 的实测清单已按本轮 live run 重写
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.9`（annotated，round 137） | `git rev-parse v0.3.0-trial.9^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.9^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.8^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.9` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.10`（annotated，round 138） | `git rev-parse v0.3.0-trial.10^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.10^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.10^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.10` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -113,7 +113,7 @@ export pnpm_config_cache_dir="$PWD/.pnpm-cache-trial"
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.9
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.10
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -135,7 +135,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.9"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.10"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -148,7 +148,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.9^{commit}
+git rev-parse v0.3.0-trial.10^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -521,7 +521,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.9` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.10` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
   quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
