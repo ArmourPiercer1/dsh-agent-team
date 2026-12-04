@@ -196,6 +196,11 @@ describe('A6-PR3 production consumers are exactly the round-84 governed delivery
       // is still a finding — including any file that actually imports the lane, which these two do not.
       if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'projection-source.ts')) continue
       if (file === join(PACKAGES_DIR, 'client', 'src', 'model', 'ledger-adapter.ts')) continue
+      // …and the GENERATED client product bundle carries that mirror's text. It is a build output of
+      // `scripts/build-client-composition.mjs` (committed because the install surface is committed),
+      // never hand-edited, and it exists only because the exempt client mirror above does. `dist/` is
+      // already skipped by `walk()`; `composition-shim/` is tracked output in the same sense.
+      if (file === join(PACKAGES_DIR, 'client', 'composition-shim', 'client-bundle.js')) continue
       const code = codeOnly(readFileSync(file, 'utf8'))
       if (/\breview-wake\b/.test(code) || /\bReviewWake/.test(code)) {
         consumers.push(relative(PACKAGES_DIR, file))
