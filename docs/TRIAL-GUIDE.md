@@ -1,11 +1,13 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.6`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.7`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
 round 130 的 `v0.3.0-trial.3`、round 131（2026-12-03）的 `v0.3.0-trial.4`、round 133（2026-12-04）的
-`v0.3.0-trial.5`，以及 round 134（2026-12-04）的 `v0.3.0-trial.6`（修复 issue #827：stock 安装现在
-**组合祖先作用域的 `@deepseek-ai/dsh-terminal`**，并在写 profile 层之前跑安装期不变式；本 tag 上
-**真的创建出了一个 Member**，并让它在自己的 workspace 里执行了一次真实 fs 工具调用）。
+`v0.3.0-trial.5`，round 134（2026-12-04）的 `v0.3.0-trial.6`（修复 issue #827：stock 安装现在
+**组合祖先作用域的 `@deepseek-ai/dsh-terminal`**，并在写 profile 层之前跑安装期不变式），以及
+round 135（2026-12-04）的 `v0.3.0-trial.7`（修复 issue #828：受治 Member 的**相对** fs 定位符
+`LANE_DENY` 已修——相对路径按 Member workspace 根解析后再判 lane，`..` 逃逸仍拒绝、绝对路径行为不变；
+本 tag 上 `grep {"path":"."}` 与相对 `read` 实测出真实结果）。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
 
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
@@ -25,10 +27,10 @@ round 130 的 `v0.3.0-trial.3`、round 131（2026-12-03）的 `v0.3.0-trial.4`�
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.6`（annotated，round 134） | `git rev-parse v0.3.0-trial.6^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.6^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.6^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.6` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.7`（annotated，round 135） | `git rev-parse v0.3.0-trial.7^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.7^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.7^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.7` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -100,7 +102,7 @@ export pnpm_config_cache_dir="$PWD/.pnpm-cache-trial"
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.6
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.7
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -122,7 +124,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.6"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.7"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -135,7 +137,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.6^{commit}
+git rev-parse v0.3.0-trial.7^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -257,6 +259,19 @@ v5 + 已启用 `reviewRouting` 上成立**：v4 文档无法表达该字段，�
 > 需要 Leader 用 `team_create_member` 以 `officer` 模板显式创建（见 §8 第 2 条）。创建 Officer 的
 > 通路与 Worker 相同（#827 修的正是这条绑定链），但 **Officer 的审批职责仍不可用**（§4.2 的 Alpha.6
 > 说明 + #825/#829）。
+
+> **issue #828 已在本 tag 修复（admission 坐标空间，不是 lane 放宽）**：受治 Member 的**相对** fs 定位符
+> 过去一律 `LANE_DENY`（`grep {"pattern":"X","path":"."}` 报 `fs.read "." is outside the binding's
+> fs.read lane`），原因是 admission 拿**相对字符串**去比 **绝对** lane 规则，而工具本体是按 Member
+> workspace 根解析的——判定与执行在两个坐标空间。现在相对定位符先按 `binding.workspaceRoot` 用
+> `path.resolve` 解析再判 lane（`..` 逃逸仍落在 lane 外、仍是 `LANE_DENY`；绝对路径行为逐字节不变；
+> 没有 `workspaceRoot` 的相对调用仍按原样拒绝，**没有** `process.cwd()` 回退）。同一个解析值既用于判定
+> 也用于记录，二者按构造一致。provider 守卫面同样接受该 base，不再依赖宿主 cwd。
+>
+> **round 135 实测（30/30 检查，隔离 home + 3185 端口）**：受治 Worker 的 `grep {"path":"."}` 返回真实
+> 匹配（`Found 1 match … ./probe/r135-needle-*.txt`），相对 `read` 返回文件内容；`../../outside` 与
+> lane 外绝对路径**都**仍报同族 `LANE_DENY`。证据 `dev/agent-workflow/evidence/r135-issue828/`。
+> **未测**：符号链接形式的 workspace 根（本修复是词法解析；symlink 臂未在 live 宿主上测量）。
 
 > 改工作区：直接改 `$DSH_HOME/blueprints/trial-team.yaml` 里的两条绝对路径，然后重启宿主
 > （目录索引是每次查询重扫的，但**已创建**的 Team 绑定的是创建时冻结的那一版，改文件不会改已有 Team）。
@@ -441,7 +456,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.6` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.7` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
   quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
@@ -532,6 +547,13 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 - **受治 Member 的进程类调用仍被拒绝**（round 134，测量而非修复）：同一次 live run 里，被派 Worker 的
   `bash` 调用返回 `ADMISSION_EXECUTION_UNAUTHORIZED`（蓝图未 author `toolBindings[]`）。本 tag 的
   "Member 能干活" = **fs 面**，不是 shell 面。
+- **issue #828 的修复与相对 fs 定位符**（round 135，`v0.3.0-trial.7`）：同一隔离 home 的 live run
+  （3185，非 3080）里，受治 Worker 依次执行 ① `grep {"pattern":"…","path":"."}` → **真实匹配**、
+  ② 相对 `read {"file_path":"probe/…"}` → **返回文件内容**、③ 相对逃逸 `read {"file_path":"../../…"}`
+  → 仍 `LANE_DENY`（解析后路径落在 lane 外）、④ lane 外**绝对**路径 → 同样的 `LANE_DENY`（不变的控制）。
+  共 **30/30** 检查，transcript / mock wire / 宿主日志见 `dev/agent-workflow/evidence/r135-issue828/`。
+  单元面 `ADM-180/181/182` 覆盖 `binding` 与 `perTool` 两条守卫分支 × `fs.read`/`fs.write`，并断言记录值
+  `=== path.resolve(workspaceRoot, arg)`；admission 全suite 170/170。
 
 **未测（不要读成已验证）**：
 
@@ -551,7 +573,8 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 
 | 目录 | 内容 |
 | --- | --- |
-| `dev/agent-workflow/evidence/r134-issue827/` | **本 tag** 的 issue #827 修复证据：安装日志、生成的 profile 层与 diff、preflight 正控/负控输出、live E2E（22/22 检查）transcript 与 mock wire 记录、浏览器截图、门禁输出 |
+| `dev/agent-workflow/evidence/r135-issue828/` | **本 tag** 的 issue #828 修复证据：单元红/绿日志、admission 全 suite（170/170）、a5sf vitest（47/47）、安装 preflight、live E2E（30/30 检查）transcript 与 mock wire 记录、监听器证明、门禁输出，`REPORT.md` 逐条标注 observed/inferred |
+| `dev/agent-workflow/evidence/r134-issue827/` | round 134（`v0.3.0-trial.6`）的 issue #827 修复证据：安装日志、生成的 profile 层与 diff、preflight 正控/负控输出、live E2E（22/22 检查）transcript 与 mock wire 记录、浏览器截图、门禁输出 |
 | `dev/agent-workflow/evidence/r133-trial/` | round 133（`v0.3.0-trial.5`）的安装/`--dump-config`（两个 Team preset row 已注册）/非 3080 端口启动/SIGTERM/回滚逐条日志与门禁输出 |
 | `dev/agent-workflow/evidence/r133-presets/` | 两个 Team preset 的规则/派生/漂移/正控/负控/typed-refusal 测试，三次 live boot 的 Member 目录与拒绝事实，`REPORT.md` |
 | `dev/agent-workflow/evidence/r131-trial/` | round 131（`v0.3.0-trial.4`）的安装/启动/回滚日志、v5 蓝图的真实 parser 接受行、`centre-config.ts` 的 Alpha.6 运行时后果证明（v5 enabled / v4 refused）、门禁输出；保留为历史 |
@@ -561,6 +584,6 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
 | `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档改动的提交上：`git rev-parse v0.3.0-trial.6^{commit}` 给出确切
-SHA（本文件在 tag 提交内，因此不在正文里复写它）；`r134-issue827/` 在 tag 之后补入，因为安装记录需要远端
-tag 先存在。除该证据目录、本段、日志追加与 settlement 注释外，tag 与分支 HEAD 的产品树相同。
+tag 本身打在包含全部产品/测试/文档改动的提交上：`git rev-parse v0.3.0-trial.7^{commit}` 给出确切
+SHA（本文件在 tag 提交内，因此不在正文里复写它）；`r135-issue828/` 在 tag 之后补入，因为 live 记录需要
+远端 tag 先存在。除该证据目录、本段、日志追加与 settlement 注释外，tag 与分支 HEAD 的产品树相同。

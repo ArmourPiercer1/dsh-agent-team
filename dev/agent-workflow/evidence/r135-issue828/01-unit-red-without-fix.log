@@ -1,0 +1,52 @@
+✖ ADM-180 — every relative fs locator is judged in the BODY coordinate space (issue #828) (1.456567ms)
+✔ ADM-181 — a relative locator with NO workspaceRoot keeps today's refusal (no cwd fallback) (0.222401ms)
+✖ ADM-182 — the provider guard resolves a relative locator against the SAME base, not process.cwd() (1.158543ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 524.900537
+
+✖ failing tests:
+
+test at packages/runtime/test/vnext-admission.test.mjs:9791:1
+✖ ADM-180 — every relative fs locator is judged in the BODY coordinate space (issue #828) (1.456567ms)
+  AssertionError [ERR_ASSERTION]: binding/read relative-inside "docs/x.md" must be ALLOW, got {"kind":"deny","code":"LANE_DENY","reason":"fs.read \"docs/x.md\" is outside the binding's fs.read lane (policy generation gen-7)"}
+  
+  'deny' !== 'allow'
+  
+      at TestContext.<anonymous> (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/runtime/test/vnext-admission.test.mjs:9815:16)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+      at run (node:internal/test_runner/harness:398:12)
+      at test (node:internal/test_runner/harness:407:12)
+      at file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/runtime/test/vnext-admission.test.mjs:9791:1 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'deny',
+    expected: 'allow',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at packages/runtime/test/vnext-admission.test.mjs:9859:1
+✖ ADM-182 — the provider guard resolves a relative locator against the SAME base, not process.cwd() (1.158543ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'deny' !== 'allow'
+  
+      at TestContext.<anonymous> (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/runtime/test/vnext-admission.test.mjs:9875:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deny',
+    expected: 'allow',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
