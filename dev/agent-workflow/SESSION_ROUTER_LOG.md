@@ -11916,3 +11916,62 @@ workflows=11；`eb3-run-manifest` pass records=769 incomplete=11 findings=0；bo
 `ENV-LIMITED`，不是本轮 claim）；没有能力行移动、没有 `PRODUCT-PROVEN`、没有 grade/`V@B`/matrix 变化、
 没有 release；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；未动 upstream；无 tag 移动（`.1/.2/.3`
 逐字未变）；未 push master/stable。证据：`dev/agent-workflow/evidence/r131-trial/`。
+
+## Round 133 — 2026-12-04 — 两个随包 ship 的 Team preset（`team-standard` / `team-cordis`），与 `v0.3.0-trial.5`
+
+**本轮只做一件事：把「一个 Team Member 能拿到哪些工具」从口头约定变成随包发布的两个 preset。** 新增
+`preset-team-standard`（base = 宿主 `standard`，`order: 60`，20 个 plugin row）与
+`preset-team-cordis`（base = 宿主 `cordis`，`order: 61`，19 个 row），两行都是新的
+`@deepseek-ai/dsh-agent-preset`，**不替换**宿主默认 preset（id 不同、`order` 不同）；一个 Team 行用
+`memberPresetId` 显式选它才算用上。单一起源 = `packages/runtime/src/plugin/vnext/team-preset-tools.mjs`
+（`REASON_CODES` / `UNSUPPORTED_TOOL_ROWS` / `RETAINED_ROWS` / `TEAM_PRESET_SPECS` / 派生函数），
+base 输入 = `team-preset-bases.json`（rc.5 `standard` / `cordis`，逐文件 sha256 固定），生成器 +
+漂移门 = `scripts/gen-team-presets.mjs`（`--check` 进 `build:composition`）。文档 = `docs/TEAM-PRESETS.md`
+（一张表：preset → base → 被删 row → 为什么 → 角色），`docs/TRIAL-GUIDE.md` 与 `README.md` 有指针。
+
+**删除的 row 与逐条理由（是删除，不是 `builtinToolDeny` 再拦一道）**：`tool-subagent-control`、
+`tool-subagent`、`tool-subagent-fork`、`tool-workflow`（`SIDE_CHANNEL`：中心不记录的委派/子代理/脚本扇出）；
+`workflow-ptc`（`PTC_UNSUPPORTED`，owner 2026-11-24 裁决）；`tool-plugin-manager`、`tool-plugin-market`
+（`HOST_MUTATION`：写宿主安装）；`tool-cordis`（`HOST_INSPECTION_SIDE_CHANNEL`，仅 cordis base）——
+`cordisInspect` 不由本插件 lane 治理。`delegation` 组因全部子行被删而整组消失。明确保留 fs/bash/pwsh/
+search/jobs/skill/web/`present`/todo/ask-user/goal/`tool-schedule`/plan-mode/compaction/persona/skill-filesystem/
+time-context 与 cordis skill-dir 接线。`persona` 是唯一被改的 row：base prefix 逐字保留，前后包 Team 前缀/后缀。
+
+**实测（都在 `tests/deepseek-harness-next` rc.5、工作区内隔离 home、端口带 13000–13049）**：真 boot 各选一个
+preset 给 governed member：`team-standard` = **41 tools**，被删名字 **`[]`**，`subagent` 调用得 typed
+`Error: unknown tool "subagent"`；`team-cordis` = 41 / `[]` / typed；**负控**（宿主默认 `standard`）=
+**49 tools** 且 `subagent`/`subagent_fork`/`workflow` 仍在目录里。正控（`team-standard`）证明工作面粉丝
+（bash/fs/search/skill/`present`/goal/schedule）都在。`team-presets.test.mjs` 10 个用例全绿
+（规则/双派生/漂移/目录/负控/正控/pin/typed refusal/保留面覆盖）。
+
+**trial 标签与安装证据**：`v0.3.0-trial.5` 是 annotated tag（object `86b7e733`，peel `ba0edb10a`），
+`.1/.2/.3/.4` 逐字未动；rc.5 CLI `plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.5`
+**exit 0**（32.6 s），lock 里的 tarball = `ba0edb10a`（= tag peel），安装身份 `0.3.0-trial.5`；
+`--dump-config` 退出 0、stderr 空，两行 preset 以 `order: 60/61` 组成，被删 row 全部缺席（standard 7 /
+cordis 8），保留 row 无一缺席，persona 前缀后缀到位；隔离 home 在 **3185** boot，`/team-remote` MOUNTED、
+`/` → 401、SIGTERM **exit 0**、端口释放；`plugin remove` exit 0，bundles 回到两个宿主 bundle，模块目录消失，
+回滚后 `--dump-config` 的 `preset-team-` 行 = **0**，同一 home 仍能 boot。证据：`dev/agent-workflow/evidence/r133-trial/`。
+
+**门（此 tree，at `37f7ba422`）**：`dispatch-tests --run --leg ute-vnext-a1` **289 tests / 288 pass / 0 fail /
+1 skipped**；`test-catalog --max-uncollected 41 --max-excluded 7` tests=795 UNCOLLECTED 38 EXCLUDED 14
+refused=0 findings=0；`ute-cut-closure --check` pass cut(0/148)；`ute-p0-assets --check` pass cut(148/148)；
+`docs-sync --check` docs=196 findings=0 blocking=0；`eb3-ci-required` workflows=11；`eb3-run-manifest`
+records=769 strict=0 incomplete=11 findings=0；bound vitest 15 suites / 238 passed / 0 failed；UTE G1 argv
+**89/89**；`ute-a1-window --check` red=0/0；blueprint validator `ACCEPTED blueprintId=team.r133.presets
+schemaVersion=3 contentHash=sha256:965909a5…`；skill-contract 9/9；`ci-pr-gate --full --census-captures 2`
+**PASS 10/10**（298.4 s，2 captures 604f/7468l，identity set 与发布 baseline 相同）；p4t6 20/20
+（新文件 `team-preset-tools.mjs` 按 booking 1337→1338，lane `round133teampresets`）。
+
+**两处勘误，如实记下**：(1) 上一轮加入的 `tests/ute-g1-process/probe-composition.mjs` 用整文件正则找
+`tool-pwsh`，被我们保留在 **另一个** preset 里的 `tool-pwsh` 命中，导致 PROC-6/8 两腿假红（87/89）；修法是把
+`preset-a5sf-governed-member` 的 row 块单独切出来再在块内匹配，**探测输出与已提交 transcript 逐字节相同**，
+G1 回到 89/89——是探测范围 bug，不是产品回归。(2) `docs/TRIAL-GUIDE.md` 里「stock install 默认打开
+`alpha6ReviewRouting` / 默认有绝对 `alpha6WakeIntentPath`」是上一轮的**实测为假**的陈述（本轮 rc.5 安装里两者
+都不存在），本轮已按实测改正；Alpha.6 opt-in 仍要显式写这两个字段。
+
+**未做 / 未声明**：**#827 没有修**——stock install 仍然创建不了 member（`tool-bash-persistent` 需要祖先
+`terminals`，profile 根 compose `@deepseek-ai/dsh-terminal` 才行）；本轮 presets 只是让 capability set 正确，
+不宣称修好 #827；没有真实模型 Alpha.6 routed-wake turn；无能力行/grade/`V@B`/matrix 变化；无
+`PRODUCT-PROVEN`；无 release；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；未动 upstream；未 push
+master/stable；未移动任何既有 tag。证据根：`dev/agent-workflow/evidence/r133-presets/`（`REPORT.md` 含门表与
+探测范围勘误披露）。
