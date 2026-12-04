@@ -263,46 +263,63 @@ describe('bundled skills — the authoring example is accepted by the real parse
       )
     }
 
-    // The shell the Worker persona tells the model to run: `bash`, confined.
+    // The shell the Worker persona tells the model to run: `bash`, confined,
+    // AND held for review. Revision 2 (round 141) moved the ONE approval lane
+    // here, from the Fs write lane: an IO-lane `ask` cannot be compiled into the
+    // OS profile (`compileExecutionProfile` refuses it as
+    // SUBPROCESS_PROFILE_REFUSED / PATH_LANE_UNSUPPORTED), while a tool-level
+    // `authorization: ask` is a real durable control request whose `allow`
+    // really runs the confined child (measured live in round 141).
     const bash = bindings.find((binding) => bindingId(binding) === 'dsh.subprocess/bash')
     expect(bash, 'the trial must authorise `bash` under its real owner coordinate dsh.subprocess/bash').toBeDefined()
-    expect(bash?.authorization).toBe('allow')
+    expect(bash?.authorization).toBe('ask')
     expect(
       bash?.execution?.executionBoundary,
       'a Worker shell must run in the confined-subprocess boundary, never on the trusted host',
     ).toBe('confined-subprocess')
-    // The process lane does not narrow the Member ceiling: it is `all` with no
-    // deny, so the compiled Member × Tool intersection stays closed by the
-    // ceiling and the confined realm, not by a second silent authority.
-    expect(bash?.io?.read?.mode).toBe('all')
-    expect(bash?.io?.write?.mode).toBe('all')
+    // The process lane is workspace-scoped on both halves and carries no ask of
+    // its own: the question is asked once, at the tool authorization above, and
+    // the Member × Tool intersection still bounds what the child may touch.
+    expect(bash?.io?.read?.mode).toBe('restricted')
+    expect(bash?.io?.read?.allow ?? []).toEqual(['@WORKSPACE@'])
+    expect(bash?.io?.write?.mode).toBe('restricted')
+    expect(bash?.io?.write?.allow ?? []).toEqual(['@WORKSPACE@'])
     expect(bash?.io?.write?.deny ?? []).toEqual([])
+    expect(bash?.io?.read?.ask ?? []).toEqual([])
+    expect(bash?.io?.write?.ask ?? []).toEqual([])
 
-    // The write tool the ask lane rides on (issue #825): the Alpha.6 case
-    // compiler needs a declared binding for the EXECUTING tool, so the ask
-    // cannot live on a lane no tool binding covers.
+    // Exactly ONE ask lane, and it is the shell: a trial that asked on two
+    // bindings would produce two different kinds of case for one human-level
+    // question, and revision 2 deliberately kept the surface to one.
+    expect(
+      bindings.filter((binding) => binding.authorization === 'ask').map(bindingId),
+      'revision 2 has exactly one ask lane — the bash binding',
+    ).toEqual(['dsh.subprocess/bash'])
+
+    // The file writer stays declared (an Alpha.6 case leg needs a binding for
+    // the EXECUTING tool) on the trusted host and on `allow`; its lanes are the
+    // workspace with no ask, which is what makes the OS profile compilable.
     const write = bindings.find((binding) => bindingId(binding) === 'dsh.fs/write')
     expect(write, 'the trial must declare dsh.fs/write for the approval lane to be executable').toBeDefined()
+    expect(write?.authorization).toBe('allow')
     expect(write?.execution?.executionBoundary).toBe('trusted-host')
+    expect(write?.io?.write?.mode).toBe('restricted')
+    expect(write?.io?.write?.allow ?? []).toEqual(['@WORKSPACE@'])
+    expect(
+      write?.io?.write?.ask ?? [],
+      'revision 2 removed the IO-lane ask: it cannot be compiled into the OS profile (PATH_LANE_UNSUPPORTED)',
+    ).toEqual([])
 
-    // The Worker's write ASK must be non-empty AND inside a path its own
-    // ceiling allows — an ask locator outside the allow subtree is dropped by
-    // the lane intersection and becomes LANE_DENY (the measured #825 refusal),
-    // not a question.
+    // The same law at the ceiling: the Worker keeps a real allow subtree and no
+    // ask of its own, so its authority comes from the one binding-level ask.
     const worker = blueprint.memberIoCeilings?.find((row) => row.templateId === 'worker')
-    const asks = worker?.io?.write?.ask ?? []
-    const allows = worker?.io?.write?.allow ?? []
-    expect(asks.length, 'issue #825: the Worker needs a real ask lane to produce an Alpha.6 case leg').toBeGreaterThan(0)
-    for (const ask of asks) {
-      expect(
-        allows.some((allow) => ask === allow || ask.startsWith(`${allow}/`)),
-        `Worker ask '${ask}' is not inside an allowed subtree (${allows.join(', ') || 'none'}) — the intersection refuses it as LANE_DENY`,
-      ).toBe(true)
-      expect(ask).not.toBe(allows[0])
-    }
-    // The binding must preserve (not promote) that ask: Alpha.6 receives an
-    // `ask`, never a silently-widened `allow`.
-    expect(write?.io?.write?.ask ?? []).toEqual(asks)
+    expect((worker?.io?.write?.allow ?? []).length, 'issue #825: the Worker needs a real write allow subtree').toBeGreaterThan(0)
+    expect(
+      (worker?.io?.write?.ask ?? []).length,
+      'revision 2: the Worker ceiling carries no ask — the approval lane is the bash tool authorization',
+    ).toBe(0)
+    expect((worker?.io?.read?.allow ?? []).length).toBeGreaterThan(0)
+    expect((worker?.io?.read?.ask ?? []).length).toBe(0)
   })
 })
 
