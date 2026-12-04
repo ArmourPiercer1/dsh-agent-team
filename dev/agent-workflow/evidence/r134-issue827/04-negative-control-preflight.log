@@ -1,0 +1,9 @@
+TRIAL-PROFILE-PREFLIGHT: FAIL (1 missing ancestor provider(s))
+  - MISSING_ANCESTOR_PROVIDER service 'terminals' required by preset 'a5sf-governed-member' row 'tool-bash-persistent' (@deepseek-ai/dsh-tool-bash-persistent) has NO ancestor-scope provider; provider '@deepseek-ai/dsh-terminal'.
+    add to the profile layer (root scope, before the team row):
+      - insert:
+          - id: terminal
+            name: '@deepseek-ai/dsh-terminal'
+WARNING ALPHA6_OPT_IN_ABSENT: Alpha.6 review routing is DISABLED (alpha6ReviewRouting is absent/false). The blueprint's reviewRouting block is a declaration only; Officer approvals are NOT available in this trial. See docs/TRIAL-GUIDE.md §11.
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"FAIL","profile":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/stock-shape.cordis.patch.yml","bundle":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/profiles/web/node_modules/dsh-agent-team/cordis.patch.yml","hostRoot":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut","presets":["a5sf-governed-member"],"checkedRows":41,"services":["agents","commands","compaction","fs","goals","jobs","llm","sessionProjections","sessions","shell","shellEnv","skills","subprocess","systemPrompt","terminals","tokenMeter","tools"],"missing":[{"service":"terminals","preset":"a5sf-governed-member","row":{"id":"tool-bash-persistent","name":"@deepseek-ai/dsh-tool-bash-persistent"},"provider":"@deepseek-ai/dsh-terminal","satisfiedBy":null}],"warnings":[{"code":"ALPHA6_OPT_IN_ABSENT","detail":"Alpha.6 review routing is DISABLED (alpha6ReviewRouting is absent/false). The blueprint's reviewRouting block is a declaration only; Officer approvals are NOT available in this trial. See docs/TRIAL-GUIDE.md §11."}]}
+exit=1
