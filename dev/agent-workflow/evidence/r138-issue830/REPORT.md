@@ -249,7 +249,30 @@ Result at the final head: **`Test Files 607 passed (607)` / `Tests 7494 passed (
 - Tool bindings are Team-scoped, so the fs-write ask lane applies to the Officer as well. It is
   disclosed in the blueprint; a per-template binding scope does not exist in v5.
 
-## 8. Files in this evidence directory
+## 8. Gates at the final head (OBSERVED)
+
+Every transcript below was produced at head `655cd4d75e61c3ce05ccf427d136068f7eae418e` (the
+version-bump commit; the evidence commit that follows it changes no product, test or doc-semantics
+byte, so the settlement covers the head carrying these logs). Each file names the head and the exact
+command in its first two lines.
+
+| gate | command | result |
+|---|---|---|
+| `ute-vnext-a1` dispatch | `node scripts/dispatch-tests.mjs --leg ute-vnext-a1 --run` | exit 0, `suites=10 files=10`, set `sha256:1f22964acad6e88b4f097d536a0ffb18c9b0179bd235b0bc46e0667c285abd0f` |
+| blueprint validation | `node scripts/blueprint-validate.mjs docs/trial/trial-team.v5.yaml` + the `@WORKSPACE@`-substituted form | both **ACCEPTED**: shipped `contentHash=sha256:d8cb5f2fb2bd403c357b9e4cd2f0c47a0df53c1c4dca721216be1fad97183dd7`, substituted `sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e`; substituted file is **byte-identical** to the source the live run loaded (`SUBSTITUTED==LIVE-SOURCE`) |
+| test catalog | `node scripts/test-catalog.mjs --allow-uncollected` | `tests=799 digest=sha256:29655fc1…b2664 refused=0 findings=0`; UNCOLLECTED 38 unchanged (pre-existing, reported not refused) |
+| cut closure | `node scripts/ute-cut-closure.mjs --check` | `UTE-CUT-CLOSURE pass deleted=148 … findings=0` |
+| P0 assets | `node scripts/ute-p0-assets.mjs --check` | `UTE-P0-ASSETS pass modules=37 files=180 lines=69512 … findings=0` |
+| docs sync | `node scripts/docs-sync.mjs --check` | `findings=0 blocking=0 contracts=20 pairs compared`, authority pointer digest verified |
+| full root suite | `npx vitest run` | **`Test Files 607 passed (607)` / `Tests 7494 passed (7494)`** |
+| merge gate | `node scripts/ci-pr-gate.mjs --full --census-captures 2` | **`DSH-CI-VERDICT pass pass=10 fail=0 skip=0 refused=0`**; `artifacts-at-head` `verdict=ok compared=1959 drift=0`; census captured 607f/7494l twice with identical identity sets |
+| listener proof | boot/capture/kill/re-check inside one call | band clear → `127.0.0.1:3187` LISTEN (pid captured from `ss -ltnp`) → SIGTERM → band clear; `gates/00-listener-proof.log` |
+
+The one command that is *not* part of the standard battery is the listener proof: it exists because
+this round started a real host, and the round's own rule is that every listener started is killed and
+the empty band is proven afterwards, not asserted.
+
+## 9. Files in this evidence directory
 
 - `blueprint.diff` — the trial blueprint change (authorisation + boundary, 126 lines).
 - `runtime-fixes.diff` — `realm-lane.mjs` + `settlement-port.mjs` + the two admission tests.
