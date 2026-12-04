@@ -63,6 +63,8 @@ export type TeamKey =
   | 'view.roots.note'
   | 'view.roots.members'
   | 'view.roots.noWorkspace'
+  | 'view.roots.cold'
+  | 'view.roots.notLive'
   | 'view.timeline.title'
   | 'view.timeline.empty'
   | 'view.timeline.aria'
@@ -374,6 +376,8 @@ export const zh: Record<TeamKey, string> = {
   'view.roots.note': '读取持久化团队失败：{message}',
   'view.roots.members': '{count} 名成员',
   'view.roots.noWorkspace': '（无默认工作区）',
+  'view.roots.cold': '该 Team 根未能复活（COLD）：{code}（{cause}）— {message}；不会被静默降级为普通 Agent，Leader 工具面不会挂载',
+  'view.roots.notLive': '未激活（当前无活的 Leader Agent）',
   'view.timeline.title': '时间线',
   'view.timeline.empty': '暂无委派记录',
   'view.timeline.aria': '团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位',
@@ -675,6 +679,8 @@ export const en: Record<TeamKey, string> = {
   'view.roots.note': 'Failed to read the persisted teams: {message}',
   'view.roots.members': '{count} member(s)',
   'view.roots.noWorkspace': '(no default workspace)',
+  'view.roots.cold': 'This Team root could not be revived (COLD): {code} ({cause}) — {message}; it is never silently demoted to a plain Agent, so the Leader tool surface stays unmounted',
+  'view.roots.notLive': 'Not live (no live Leader agent)',
   'view.timeline.title': 'Timeline',
   'view.timeline.empty': 'No delegations yet',
   'view.timeline.aria': 'Team delegation timeline: wheel to zoom, drag to pan, arrow keys to pan, press 0 to reset',

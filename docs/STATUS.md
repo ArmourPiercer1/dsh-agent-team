@@ -1,5 +1,12 @@
 # STATUS — Team vNext 当前状态总览
 
+> **dated CURRENT 快照（2026-12-04，round 137 / trial.9；本段最新，其下各段照留为 dated 历史快照；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`）**：
+> **(1) issue #826 已修（重启不再静默降级非 anchor 的 Team 根）**：`vnext/a1-cut` 上 boot 在 anchor 起来之后，按确定顺序（TeamSession `createdAt` → session id，cap 8）用 `live.ensureLiveAgent` **在进程内**复活每个非 anchor 的耐久 `team-root`；复活不了的根记 typed **COLD**（`TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE`，cause = 具体拒绝码：glue 拒绝 / `no-durable-team-session` / `generation-mismatch` / `revive-cap-exceeded` / 枚举失败），在 `team.listRoots`（新增 additive `live` / `cold` 字段）和 Team 根列表里可见，并且 `team.prepareOrdinaryOpen` 对该根**拒绝**（不再发出普通模式 permit ⇒ 不会静默挂上普通 Session Agent 丢掉 Leader 工具面）。复活路径**不写耐久 Team 身份**（TeamSession / team-root binding 零变更，测试实测）；版本门 + 治理门与 `team.ensureRootLive` 完全同一条。远端 `team.ensureRootLive` 的既有拒绝语义未变。
+> **(2) 证据**：`dev/agent-workflow/evidence/r137-issue826/`（REPORT.md；红基线：pre-fix HEAD 上新回归测试 8/9 失败——重启后非 anchor 根的 `ensureLiveAgent` 调用数为 0；post-fix 9/9 绿；真实 glue 世界上该端口给非 anchor 根重新挂上全部 15 个 `team_*` 工具）。
+> **(3) 未闭合**：#829 / #830 / #831 / #824 仍未修；真实 Alpha.6 审批链的 case-leg hold 未在真实模型回合里验证。
+> **(4) 本段不移动任何发布门**：`release BLOCKED` 不变；PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`，`:3080` / `~/.dsh` 零触碰。
+> **(5) trial 身份**：`v0.3.0-trial.9`（annotated，round 137，修复 issue #826）；`.1`–`.8` 均未移动。
+
 > **dated CURRENT 快照（2026-12-03，round 131 / trial.{4}；本段最新，其下各段照留为 dated 历史快照；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`）**：
 > **(1) 蓝图版本有了唯一答案，而且此前是错的**：`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3, 4, 5]`（`packages/domain/blueprint/src/schema.ts:95`）是**逐文档**接受集，**不是**"三个版本同时是当前输入版本"；一份文档只声明一个 `schemaVersion`，v5 ⊃ v4 ⊃ v3 是**超集语法**。**新文档推荐 `5`**，v3/v4 是仍被接受的 legacy，v1/v2 retired。唯一权威 = **`docs/BLUEPRINT-VERSIONS.md`**（版本表 / 谁接受 / 运行时后果 / 示例文件），skill、TRIAL-GUIDE、README、blueprint-authoring 均已改为引用它，不再各自复述版本表。
 > **(2) trial 蓝图的真缺陷已修**：`docs/trial/trial-team.v4.yaml` 是 v4，**无法表达 Alpha.6 `reviewRouting`**，因此随包的 trial 根本走不到真实审批链。现迁移为 **`docs/trial/trial-team.v5.yaml`**（`schemaVersion: 5`，`reviewRouting.enabled: true`，`officerTemplateId: officer`，`ordinaryToolApprovals.default: officer`，`whenOfficerUnavailable: hold`），旧 v4 文件已重命名、未保留；`install-trial-profile.sh`、skill、TRIAL-GUIDE、round130 skill-contract test 的引用全部更新。

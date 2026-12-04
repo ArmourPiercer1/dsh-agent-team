@@ -380,7 +380,7 @@ import { computeTeamLiveToken } from '../live-token.js'
 import { resolveSessionReadState } from '../team-read-state.js'
 import { createServerPrincipalDerivation } from '../s6-principal.js'
 import { isAbsolute } from 'node:path'
-import { createS6RemoteSurfaces, governanceStartRefusal } from '../s6-remote.js'
+import { createS6RemoteSurfaces, governanceStartRefusal, S6_REMOTE_ERROR_CODES } from '../s6-remote.js'
 // Round 55 (C stage) — the ONE closed refusal table for capabilities with no member I/O axis. The
 // host surfaces that cannot be admitted by the centre (S6 remote, Alpha.6 review routing) are
 // refused HERE, at the product composition point, with their own durable fact + settlement: a row
@@ -394,6 +394,7 @@ import { createCentreHostSurfacePoint } from './row-refusal-entry.js'
 import { alpha6EnablementRefusal } from './centre-config.js'
 import type {
   S6CatalogMigrationState,
+  S6ColdRootState,
   S6RemoteCompatibilityOperations,
 } from '../s6-remote.js'
 // A4-PR6 §6.A — the ONE governance-warning port type (the service is
@@ -4892,6 +4893,207 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
   })
   seams.projectionLiveOverlay.install(liveOverlay)
 
+  // --- ISSUE #826 (round 137): boot revival of NON-ANCHOR durable Team roots ----------------------
+  //
+  // THE DEFECT this block exists for: the profile row names exactly ONE anchor
+  // Team root, and the boot only re-materialised that anchor (plus the anchor's
+  // member children). A second durable `team-root` binding — minted through
+  // `handoff.create`/`team.create` — was known to the DURABLE domain but unknown
+  // to the live layer after a restart. The GUI then opened that session through
+  // the ordinary activation path, the fence admitted a plain Session Agent over
+  // the durable Team identity, and the previously-requested 15 `team_*` tools
+  // disappeared: 15 upstream `tool-removal` blocks and `UNKNOWN_TOOL` on the
+  // first `team_list_members`. The durable Team root was silently DEMOTED.
+  //
+  // THE RULE (owner decision, round 137) — after every successful boot each
+  // durable `team-root` is EITHER live with its bound Leader tool surface OR
+  // COLD with a typed reason. There is no third, silent state. This block
+  // enumerates the durable roots (the anchor included, skipped) and revives each
+  // one IN-PROCESS through the EXISTING public live port `live.ensureLiveAgent`
+  // (the same glue entry `team.ensureRootLive` uses — the round-83 wire refusal
+  // is NOT reopened; this is plugin-local). Property by property:
+  //
+  //  - SEQUENTIAL + DETERMINISTIC: candidate order is (TeamSession `createdAt`,
+  //    then session id byte order), never the repository's map order, so two
+  //    boots of the same home revive in the same order.
+  //  - DOCUMENTED CAP (`BOOT_ROOT_REVIVE_CAP`): at most this many actual revive
+  //    attempts per boot. A root beyond the cap is recorded COLD with
+  //    `revive-cap-exceeded` — a deterministic typed outcome, NEVER a silent
+  //    skip. The cap bounds boot latency (each revive is an agent resume); 8 is
+  //    far above the observed number of durable roots a home carries, so in
+  //    practice it never binds and removing the bound later is a deliberate act.
+  //  - GENERATION CHECK: the glue this root object is built with carries ONE
+  //    `config.generation`. Reviving a durable root whose TeamSession
+  //    `generation` differs would let the glue stamp in-process/durable
+  //    bookkeeping with another generation (a stale write). Such a root is
+  //    recorded COLD with `generation-mismatch` and NOT revived — fail closed.
+  //  - PER-ROOT try/catch: one root's failure (unreadable row, version gate,
+  //    governance gate, glue start failure) can NEVER fail the boot; the anchor
+  //    booted already and keeps running. The failing root becomes COLD carrying
+  //    the underlying typed cause.
+  //  - ZERO durable WRITES: this block creates no TeamSession/binding/member
+  //    row and re-delivers NO handoff context. `requireBoundBlueprintStartable`
+  //    only reads the bound document (the version gate is a resolution), and
+  //    `startGovernanceGate` is the SAME gate `team.ensureRootLive` /
+  //    `boot.resume` run — on the consistent path it writes nothing (an
+  //    inconsistent outcome is the gate's OWN durable observation + typed
+  //    refusal, never a revive write).
+  //
+  // The recorded COLD state is PROCESS-LOCAL boot accounting (no durable row).
+  // It is consumed twice:
+  //   1. `team.prepareOrdinaryOpen` refuses to arm the ordinary permit for a
+  //      COLD root (the open RESPONSE carries the typed code + cause), so the
+  //      demotion cannot ride the ordinary-mode path;
+  //   2. `team.listRoots` rows carry the additive `live`/`cold` fields, so the
+  //      Team surface shows the same typed fact instead of a healthy-looking
+  //      durable root.
+  //
+  // The live layer's own `hasLive` (the fast-path map the glue exposes) is the
+  // ONLY liveness authority here: no second registry, no guessed state.
+  const BOOT_ROOT_REVIVE_CAP = 8
+  /** The typed cold state of ONE durable team root the boot could not revive. */
+  const coldTeamRoots = new Map<string, S6ColdRootState>()
+  /**
+   * Set when the durable `team-root` ENUMERATION itself failed. A failed
+   * enumeration cannot prove any non-anchor root's liveness, so the ordinary
+   * open path refuses every durable team root the live layer does not report
+   * live (fail closed, never a silent demotion because a read broke).
+   */
+  let coldEnumerationFailure: S6ColdRootState | undefined
+  const coldReviveUnavailableCode =
+    S6_REMOTE_ERROR_CODES.TEAM_ROOT_COLD_REVIVE_UNAVAILABLE
+
+  /**
+   * The `team.prepareOrdinaryOpen` cold-state read (see the s6 option of the
+   * same name). A live root is NEVER cold — liveness is read from the glue,
+   * not inferred from the absence of a record.
+   */
+  const rootColdStateOf = (sessionId: string): S6ColdRootState | undefined => {
+    const recorded = coldTeamRoots.get(sessionId)
+    if (recorded !== undefined) return recorded
+    if (coldEnumerationFailure === undefined) return undefined
+    if (live.hasLive(sessionId)) return undefined
+    try {
+      return repos.sessionBindings.get(sessionId)?.kind === 'team-root'
+        ? coldEnumerationFailure
+        : undefined
+    } catch {
+      // An unreadable binding cannot prove the session is NOT a durable team
+      // root: fail closed with the enumeration failure.
+      return coldEnumerationFailure
+    }
+  }
+
+  /**
+   * Enumerate the durable `team-root` bindings (minus the anchor) and revive
+   * each IN-PROCESS. NEVER throws: every failure is recorded as that root's
+   * typed COLD state, and the boot continues.
+   */
+  const reviveDurableTeamRoots = async (): Promise<void> => {
+    coldTeamRoots.clear()
+    coldEnumerationFailure = undefined
+    let bindings: readonly { readonly sessionId: string }[]
+    try {
+      bindings = repos.sessionBindings.listByKind('team-root')
+    } catch (error) {
+      const failure = bootFailureOf(error)
+      coldEnumerationFailure = {
+        code: coldReviveUnavailableCode,
+        cause: failure.code,
+        message: `the durable team-root enumeration failed: ${failure.detail}`,
+      }
+      console.error(
+        `[dsh-agent-team] ISSUE #826: the durable team-root enumeration FAILED (${failure.code}: ${failure.detail}) — ` +
+          'every non-live durable Team root is treated as COLD; the ordinary-open permit stays refused until a later boot re-reads the registry',
+      )
+      return
+    }
+    // Deterministic order: durable TeamSession createdAt, then session id byte
+    // order. A root whose TeamSession row is unreadable sorts last (empty stamp)
+    // and is recorded COLD below — it is never revived.
+    const candidates: { sessionId: string; generation: number | undefined; createdAt: string }[] = []
+    for (const binding of bindings) {
+      if (binding.sessionId === rootSid) continue
+      let generation: number | undefined
+      let createdAt = ''
+      try {
+        const row = repos.teamSessions.get(binding.sessionId)
+        generation = row?.generation
+        if (typeof row?.createdAt === 'string') createdAt = row.createdAt
+      } catch {
+        generation = undefined
+      }
+      candidates.push({ sessionId: binding.sessionId, generation, createdAt })
+    }
+    candidates.sort((left, right) => {
+      if (left.createdAt !== right.createdAt) return left.createdAt < right.createdAt ? -1 : 1
+      return left.sessionId < right.sessionId ? -1 : left.sessionId > right.sessionId ? 1 : 0
+    })
+    let attempts = 0
+    for (const candidate of candidates) {
+      const sessionId = candidate.sessionId
+      // The anchor booted already; a live root (e.g. a host pre-warmed one)
+      // needs no revive and is NOT cold.
+      if (live.hasLive(sessionId)) continue
+      if (candidate.generation === undefined) {
+        coldTeamRoots.set(sessionId, {
+          code: coldReviveUnavailableCode,
+          cause: 'no-durable-team-session',
+          message:
+            'the durable team-root binding has no readable TeamSession record — the durable Team identity is inconsistent, so it was not revived',
+        })
+        continue
+      }
+      if (candidate.generation !== config.generation) {
+        coldTeamRoots.set(sessionId, {
+          code: coldReviveUnavailableCode,
+          cause: 'generation-mismatch',
+          message:
+            `the durable TeamSession generation '${String(candidate.generation)}' differs from this host row's ` +
+            `generation '${String(config.generation)}' — reviving it would stamp bookkeeping with a stale generation, so it was not revived`,
+        })
+        continue
+      }
+      if (attempts >= BOOT_ROOT_REVIVE_CAP) {
+        coldTeamRoots.set(sessionId, {
+          code: coldReviveUnavailableCode,
+          cause: 'revive-cap-exceeded',
+          message:
+            `the boot revive cap (${String(BOOT_ROOT_REVIVE_CAP)} roots) was reached before this durable Team root — ` +
+            'it was not attempted (a deterministic typed outcome, never a silent skip)',
+        })
+        continue
+      }
+      attempts += 1
+      try {
+        // The SAME version + governance gates `team.ensureRootLive` runs: a root
+        // that may not START may not be brought back to life by the boot either.
+        requireBoundBlueprintStartable('boot.revive', sessionId)
+        await startGovernanceGate('boot.revive', sessionId, 'resume')
+        await live.ensureLiveAgent(sessionId)
+        if (!live.hasLive(sessionId)) {
+          throw new Error(
+            'the live glue returned from ensureLiveAgent without a live agent for this session',
+          )
+        }
+        console.info(
+          `[dsh-agent-team] ISSUE #826: revived durable Team root '${sessionId}' in-process (live Leader + team tool surface)`,
+        )
+      } catch (error) {
+        const failure = bootFailureOf(error)
+        coldTeamRoots.set(sessionId, {
+          code: coldReviveUnavailableCode,
+          cause: failure.code,
+          message: failure.detail,
+        })
+        console.error(
+          `[dsh-agent-team] ISSUE #826: durable Team root '${sessionId}' is COLD (${failure.code}: ${failure.detail}) — ` +
+            'the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root',
+        )
+      }
+    }
+  }
+
   // --- A31 + A33 + A34 the remote surfaces (built once, installed once) -----------------------------
   // ROUND 74 (owner ruling `docs/reviews/20261122-1536.txt` §3) — the S6 plane is BUILT on a
   // centre-configured row again, as a governed MANAGEMENT control plane.
@@ -5137,6 +5339,13 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
           },
         }
       : {}),
+    // ISSUE #826 (round 137) — the PROCESS-LOCAL cold accounting of the
+    // boot revive loop above. `team.prepareOrdinaryOpen` refuses a COLD
+    // root typed before arming (the ordinary permit would demote the
+    // durable Team root to a plain Session Agent); a live/never-classified
+    // root keeps the pre-#826 behaviour. Not a durable read, not a
+    // repository access — a Map lookup plus the glue's liveness answer.
+    rootColdState: (sessionId: string) => rootColdStateOf(sessionId),
     // F9 (F3/F11/F9/T1.4 repair round r1, remote contract v4) — the
     // durable control-service closure behind the v4-only
     // team.resolveControl: the EXISTING A25 control service (built
@@ -5303,8 +5512,25 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     // inconsistent row fails closed typed (the index's
     // TEAM_OWNERSHIP_INDEX_* codes + the storage layer's typed row
     // errors — closed backing vocabulary, invariant 4b).
+    // ISSUE #826 (round 137) — each row additionally carries the boot's
+    // PROCESS-LOCAL liveness accounting: the additive optional `live`
+    // (a live Team agent exists for the root — the glue's own `hasLive`)
+    // and `cold` (the typed revive failure the ordinary-open path also
+    // refuses on). The durable fields stay byte-for-byte the frozen v3
+    // shape; these two are additive and never invented — they come from
+    // the same `live` bindings the boot drove.
     listRoots: () =>
-      Promise.resolve(buildTeamRootOwnershipIndex(repos).map((row) => toTeamRootWireRow(row))),
+      Promise.resolve(
+        buildTeamRootOwnershipIndex(repos).map((row) => {
+          const wire = toTeamRootWireRow(row)
+          const cold = rootColdStateOf(row.rootSessionId)
+          return {
+            ...wire,
+            live: live.hasLive(row.rootSessionId),
+            ...(cold === undefined ? {} : { cold }),
+          }
+        }),
+      ),
     // team-view-sync-complete (remote contract v6) — the durable
     // session-affiliation resolver behind the v6-only team.getReadState:
     // the pure team-read-state module over the ALREADY-INJECTED
@@ -5691,6 +5917,31 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       // A successful (re-)boot clears the synthetic boot-failure marker; the
       // other outcomes (and their status) are preserved.
       await clearBootFailure()
+      // ISSUE #826 (round 137) — the anchor is FULLY booted from here on, so
+      // the boot now reconciles the OTHER durable Team roots: each one is
+      // either revived in-process (live Leader + team tool surface) or recorded
+      // COLD with its typed reason. The call can never throw (per-root
+      // try/catch + a guarded enumeration), so no non-anchor root can fail the
+      // anchor's boot; it runs on BOTH phases because a restart is exactly a
+      // `resume` boot that must find the roots the domain already knows. It
+      // performs ZERO durable writes and re-delivers NO handoff context.
+      try {
+        await reviveDurableTeamRoots()
+      } catch (error) {
+        // Unreachable by construction; if it ever happens the anchor boot must
+        // still succeed, with every non-anchor root left unproven (the ordinary
+        // open path then fails closed through `coldEnumerationFailure`).
+        const failure = bootFailureOf(error)
+        coldEnumerationFailure = {
+          code: coldReviveUnavailableCode,
+          cause: failure.code,
+          message: `the durable team-root revive pass failed: ${failure.detail}`,
+        }
+        console.error(
+          `[dsh-agent-team] ISSUE #826: the durable team-root revive pass failed (${failure.code}: ${failure.detail}) — ` +
+            'the anchor stays booted; every non-live durable Team root is treated as COLD',
+        )
+      }
     } catch (error) {
       const failure = bootFailureOf(error)
       try {

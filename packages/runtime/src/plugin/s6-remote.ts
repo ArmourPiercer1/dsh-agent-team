@@ -389,6 +389,16 @@ export const S6_REMOTE_ERROR_CODES = {
    *  armed the one-shot permit). Host-side vocabulary: the wire
    *  exposure of the method is Commit 3 (the frozen Remote catalog). */
   TEAM_ORDINARY_OPEN_PORT_UNAVAILABLE: 'TEAM_REMOTE_TEAM_ORDINARY_OPEN_PORT_UNAVAILABLE',
+  /** ISSUE #826 (round 137) — team.prepareOrdinaryOpen against a durable
+   *  Team root that the boot could NOT bring back to life (a typed COLD
+   *  root): the ordinary-mode permit is NOT armed. The demotion of a
+   *  durable Team root to a plain Session Agent would remove the Leader
+   *  tool surface silently, so it is refused typed BEFORE any arming —
+   *  the refusal carries the boot's COLD cause. An explicit demotion, if
+   *  ever offered, must be its own user-visible act; it can never ride
+   *  the ordinary-open path. Nothing is written here (a refusal leaves
+   *  the durable rows exactly as found). */
+  TEAM_ROOT_COLD_REVIVE_UNAVAILABLE: 'TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE',
   /** team-view-sync-complete (remote contract v6) — team.getReadState:
    *  the host wiring exposes no read-state closure (the durable
    *  session-affiliation resolver is not reachable from this root) —
@@ -407,6 +417,24 @@ export const S6_REMOTE_ERROR_CODES = {
 } as const
 
 export type S6RemoteErrorCode = (typeof S6_REMOTE_ERROR_CODES)[keyof typeof S6_REMOTE_ERROR_CODES]
+
+/**
+ * ISSUE #826 (round 137) — the typed COLD state of ONE durable Team root
+ * that the boot could not revive in-process. `code` is the wire refusal
+ * code (TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE); `cause` is the
+ * stable machine token of WHY (the underlying typed code when the failure
+ * threw one, or the boot classification: `no-durable-team-session`,
+ * `generation-mismatch`, `revive-cap-exceeded`, `revive-failed`,
+ * `root-enumeration-failed`); `message` is the human-readable detail the
+ * open response and the Team surface carry VERBATIM (never swallowed).
+ * The record is PROCESS-LOCAL boot state — no durable row is written by
+ * the revive attempt or by recording its failure.
+ */
+export interface S6ColdRootState {
+  readonly code: string
+  readonly cause: string
+  readonly message: string
+}
 
 /**
  * A4-PR6 review round 1 (BLOCKER 1) — ONE mapper, every gated entrance.
@@ -1513,6 +1541,21 @@ export interface S6RemoteOptions {
    */
   readonly prepareOrdinaryOpen?: (rootSessionId: string) => Promise<void> | void
   /**
+   * ISSUE #826 (round 137) — the PROCESS-LOCAL cold-state read behind
+   * `team.prepareOrdinaryOpen`: the boot's revive accounting for ONE
+   * durable Team root. A record means the boot could NOT bring that
+   * root's Team identity back to life (typed COLD: the underlying cause
+   * is recorded, never swallowed), so the ordinary-mode permit MUST NOT
+   * be armed — arming it would demote the durable Team root to a plain
+   * Session Agent and silently remove the Leader tool surface. Absent
+   * (no record) = the root is LIVE or was never classified cold; the
+   * ordinary-open path keeps its pre-#826 semantics byte-for-byte (the
+   * C1 explicit-ordinary compatibility entry). The production host
+   * entry (root.ts) wires it; a world without the port keeps the
+   * pre-#826 behaviour (nothing is invented).
+   */
+  readonly rootColdState?: (rootSessionId: string) => S6ColdRootState | undefined
+  /**
    * F9 (F3/F11/F9/T1.4 repair round r1, remote contract v4) — the
    * durable control-service closure behind the v4-only
    * `team.resolveControl`: resolves ONE pending control request of the
@@ -2313,8 +2356,28 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
    */
   async function prepareOrdinaryOpen(requestedTeamSessionId: string): Promise<RemoteSafeRecord> {
     const teamSessionId = assertBoundRoot('team.prepareOrdinaryOpen', requestedTeamSessionId)
+    // The arming port is resolved FIRST (its absence keeps its own typed
+    // refusal, byte-for-byte the pre-#826 contract); the cold check below then
+    // runs BEFORE anything is armed.
+    const armPermit = requirePrepareOrdinaryOpenPort()
+    // ISSUE #826 (round 137) — a durable Team root the boot could not
+    // revive is COLD: its ordinary-mode permit is REFUSED typed before any
+    // arming. Silently arming it lets the next native activation mount a
+    // plain Session Agent over the durable Team identity, dropping the
+    // Leader tool surface (the #826 demotion). The refusal carries the
+    // boot's recorded cause; nothing durable is written.
+    const cold = options.rootColdState?.(teamSessionId)
+    if (cold !== undefined) {
+      throw new TeamPluginError(
+        S6_REMOTE_ERROR_CODES.TEAM_ROOT_COLD_REVIVE_UNAVAILABLE,
+        `team.prepareOrdinaryOpen: the durable Team root '${teamSessionId}' could not be brought back to life at boot ` +
+          `(${cold.cause}: ${cold.message}) — opening it as a plain Session Agent would silently remove the Leader ` +
+          `tool surface, so the ordinary-mode permit is refused (zero agent effect, nothing written)`,
+        { reason: cold.cause, teamSessionId, coldCode: cold.code },
+      )
+    }
     try {
-      await requirePrepareOrdinaryOpenPort()(teamSessionId)
+      await armPermit(teamSessionId)
     } catch (error) {
       if (error instanceof TeamPluginError) throw error
       throw new TeamPluginError(

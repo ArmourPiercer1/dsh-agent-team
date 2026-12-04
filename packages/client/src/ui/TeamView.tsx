@@ -129,6 +129,23 @@ export interface TeamRootRowWire {
   readonly createdAt: string
   readonly generation: number
   readonly memberCount: number
+  /**
+   * ISSUE #826 (round 137) — the host's PROCESS-LOCAL liveness accounting
+   * for this durable root (additive + optional; absent on hosts that do
+   * not compute it, where the pre-#826 surface is unchanged). `live` is
+   * the glue's own answer (a live Team agent exists); `cold` is the typed
+   * boot revive failure — a COLD root MUST NOT be opened as a plain
+   * Session Agent (the ordinary-open path refuses it typed).
+   */
+  readonly live?: boolean
+  readonly cold?: TeamRootRowCold
+}
+
+/** ISSUE #826 — the typed COLD record carried on a `team.listRoots` row. */
+export interface TeamRootRowCold {
+  readonly code: string
+  readonly cause: string
+  readonly message: string
 }
 
 /**
@@ -209,10 +226,20 @@ export function parseTeamRootsList(data: unknown): readonly TeamRootRowWire[] | 
       typeof row['createdAt'] !== 'string' ||
       typeof row['generation'] !== 'number' ||
       typeof row['memberCount'] !== 'number' ||
-      (row['defaultWorkspace'] !== undefined && typeof row['defaultWorkspace'] !== 'string')
+      (row['defaultWorkspace'] !== undefined && typeof row['defaultWorkspace'] !== 'string') ||
+      // ISSUE #826 — the additive liveness accounting is validated when
+      // PRESENT (absent on hosts that do not compute it: unchanged v3 row).
+      (row['live'] !== undefined && typeof row['live'] !== 'boolean') ||
+      (row['cold'] !== undefined &&
+        (typeof row['cold'] !== 'object' ||
+          row['cold'] === null ||
+          typeof (row['cold'] as Record<string, unknown>)['code'] !== 'string' ||
+          typeof (row['cold'] as Record<string, unknown>)['cause'] !== 'string' ||
+          typeof (row['cold'] as Record<string, unknown>)['message'] !== 'string'))
     ) {
       return null
     }
+    const cold = row['cold'] as Record<string, unknown> | undefined
     rows.push({
       rootSessionId: row['rootSessionId'],
       blueprintId: row['blueprintId'],
@@ -221,6 +248,16 @@ export function parseTeamRootsList(data: unknown): readonly TeamRootRowWire[] | 
       createdAt: row['createdAt'],
       generation: row['generation'],
       memberCount: row['memberCount'],
+      ...(row['live'] === undefined ? {} : { live: row['live'] as boolean }),
+      ...(cold === undefined
+        ? {}
+        : {
+            cold: {
+              code: cold['code'] as string,
+              cause: cold['cause'] as string,
+              message: cold['message'] as string,
+            },
+          }),
     })
   }
   return rows
@@ -1128,6 +1165,34 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
                     {t('view.roots.members', { count: String(row.memberCount) })}
                   </span>
                   <span data-root-created title={row.createdAt}>{row.createdAt}</span>
+                  {/* ISSUE #826 (round 137) — the host's boot liveness
+                      accounting, made VISIBLE on the Team surface: a COLD
+                      durable Team root carries its typed revive failure
+                      (never a healthy-looking row over a demoted root),
+                      and a durable root with no live Leader agent says so.
+                      Absent accounting (a host that does not compute it)
+                      renders nothing — the pre-#826 surface unchanged. */}
+                  {row.cold !== undefined
+                    ? (
+                      <div
+                        className={styles.legacyNote}
+                        data-team-root-cold
+                        data-team-root-cold-cause={row.cold.cause}
+                      >
+                        {t('view.roots.cold', {
+                          code: row.cold.code,
+                          cause: row.cold.cause,
+                          message: row.cold.message,
+                        })}
+                      </div>
+                    )
+                    : row.live === false
+                      ? (
+                        <span className={styles.legacyNote} data-team-root-not-live>
+                          {t('view.roots.notLive')}
+                        </span>
+                      )
+                      : null}
                   {/* D2 (D6): the dedicated open-in-Team-mode entry — the
                       face-only trigger (the AWAITED two-phase sequence lives
                       in the mount); ABSENT without the face (the D1 surface

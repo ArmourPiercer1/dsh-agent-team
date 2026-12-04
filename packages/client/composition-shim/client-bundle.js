@@ -445,9 +445,19 @@ var __dshFactory = (require) => {
 			            typeof row['createdAt'] !== 'string' ||
 			            typeof row['generation'] !== 'number' ||
 			            typeof row['memberCount'] !== 'number' ||
-			            (row['defaultWorkspace'] !== undefined && typeof row['defaultWorkspace'] !== 'string')) {
+			            (row['defaultWorkspace'] !== undefined && typeof row['defaultWorkspace'] !== 'string') ||
+			            // ISSUE #826 — the additive liveness accounting is validated when
+			            // PRESENT (absent on hosts that do not compute it: unchanged v3 row).
+			            (row['live'] !== undefined && typeof row['live'] !== 'boolean') ||
+			            (row['cold'] !== undefined &&
+			                (typeof row['cold'] !== 'object' ||
+			                    row['cold'] === null ||
+			                    typeof row['cold']['code'] !== 'string' ||
+			                    typeof row['cold']['cause'] !== 'string' ||
+			                    typeof row['cold']['message'] !== 'string'))) {
 			            return null;
 			        }
+			        const cold = row['cold'];
 			        rows.push({
 			            rootSessionId: row['rootSessionId'],
 			            blueprintId: row['blueprintId'],
@@ -456,6 +466,16 @@ var __dshFactory = (require) => {
 			            createdAt: row['createdAt'],
 			            generation: row['generation'],
 			            memberCount: row['memberCount'],
+			            ...(row['live'] === undefined ? {} : { live: row['live'] }),
+			            ...(cold === undefined
+			                ? {}
+			                : {
+			                    cold: {
+			                        code: cold['code'],
+			                        cause: cold['cause'],
+			                        message: cold['message'],
+			                    },
+			                }),
 			        });
 			    }
 			    return rows;
@@ -1175,7 +1195,15 @@ var __dshFactory = (require) => {
 			        ? (_jsxs("div", { className: styles.roots, "data-team-roots": true, children: [_jsx("h3", { className: styles.rootsTitle, children: t('view.roots.title') }), _jsx("ul", { className: styles.rootsList, "data-team-roots-list": true, children: teamRoots.rows.map(row => {
 			                        const rowError = rootOpenTeamErrors[row.rootSessionId];
 			                        const rowOrdinaryError = rootOpenOrdinaryErrors[row.rootSessionId];
-			                        return (_jsxs("li", { className: styles.rootRow, "data-team-root-row": true, "data-root-session-id": row.rootSessionId, children: [_jsx("span", { className: styles.rootId, "data-root-id": true, children: row.rootSessionId }), _jsx("span", { "data-root-blueprint": true, children: `${row.blueprintId}@${row.revision}` }), _jsx("span", { "data-root-workspace": true, children: row.defaultWorkspace ?? t('view.roots.noWorkspace') }), _jsx("span", { "data-root-members": true, children: t('view.roots.members', { count: String(row.memberCount) }) }), _jsx("span", { "data-root-created": true, title: row.createdAt, children: row.createdAt }), openTeamMode !== undefined
+			                        return (_jsxs("li", { className: styles.rootRow, "data-team-root-row": true, "data-root-session-id": row.rootSessionId, children: [_jsx("span", { className: styles.rootId, "data-root-id": true, children: row.rootSessionId }), _jsx("span", { "data-root-blueprint": true, children: `${row.blueprintId}@${row.revision}` }), _jsx("span", { "data-root-workspace": true, children: row.defaultWorkspace ?? t('view.roots.noWorkspace') }), _jsx("span", { "data-root-members": true, children: t('view.roots.members', { count: String(row.memberCount) }) }), _jsx("span", { "data-root-created": true, title: row.createdAt, children: row.createdAt }), row.cold !== undefined
+			                                    ? (_jsx("div", { className: styles.legacyNote, "data-team-root-cold": true, "data-team-root-cold-cause": row.cold.cause, children: t('view.roots.cold', {
+			                                            code: row.cold.code,
+			                                            cause: row.cold.cause,
+			                                            message: row.cold.message,
+			                                        }) }))
+			                                    : row.live === false
+			                                        ? (_jsx("span", { className: styles.legacyNote, "data-team-root-not-live": true, children: t('view.roots.notLive') }))
+			                                        : null, openTeamMode !== undefined
 			                                    ? (_jsx("button", { type: "button", className: styles.rootRowOpen, "data-team-mode-open-root": row.rootSessionId, disabled: rootOpenTeamPending[row.rootSessionId] === true || undefined, onClick: () => { runPickerOpenTeamMode(row.rootSessionId); }, children: t('view.members.openTeamMode') }))
 			                                    : null, openOrdinaryMode !== undefined
 			                                    ? (_jsx("button", { type: "button", className: styles.rootRowOpen, "data-team-ordinary-open-root": row.rootSessionId, disabled: rootOpenOrdinaryPending[row.rootSessionId] === true || undefined, title: t('view.members.openOrdinaryMode.hint'), onClick: () => { runPickerOpenOrdinaryMode(row.rootSessionId); }, children: t('view.members.openOrdinaryMode') }))
@@ -8744,6 +8772,8 @@ var __dshFactory = (require) => {
 			    'view.roots.note': '读取持久化团队失败：{message}',
 			    'view.roots.members': '{count} 名成员',
 			    'view.roots.noWorkspace': '（无默认工作区）',
+			    'view.roots.cold': '该 Team 根未能复活（COLD）：{code}（{cause}）— {message}；不会被静默降级为普通 Agent，Leader 工具面不会挂载',
+			    'view.roots.notLive': '未激活（当前无活的 Leader Agent）',
 			    'view.timeline.title': '时间线',
 			    'view.timeline.empty': '暂无委派记录',
 			    'view.timeline.aria': '团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位',
@@ -9045,6 +9075,8 @@ var __dshFactory = (require) => {
 			    'view.roots.note': 'Failed to read the persisted teams: {message}',
 			    'view.roots.members': '{count} member(s)',
 			    'view.roots.noWorkspace': '(no default workspace)',
+			    'view.roots.cold': 'This Team root could not be revived (COLD): {code} ({cause}) — {message}; it is never silently demoted to a plain Agent, so the Leader tool surface stays unmounted',
+			    'view.roots.notLive': 'Not live (no live Leader agent)',
 			    'view.timeline.title': 'Timeline',
 			    'view.timeline.empty': 'No delegations yet',
 			    'view.timeline.aria': 'Team delegation timeline: wheel to zoom, drag to pan, arrow keys to pan, press 0 to reset',
@@ -16293,6 +16325,14 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    // other reachable typed failure of the same port (a root outside the
 			    // caller's team — assertBoundRoot).
 			    'TEAM_REMOTE_TEAM_ORDINARY_OPEN_PORT_UNAVAILABLE',
+			    // ISSUE #826 (round 137): the same v5 team.prepareOrdinaryOpen port
+			    // additionally refuses a durable Team root the boot could NOT revive
+			    // (typed COLD — the reviving host wires the process-local cold state).
+			    // Arming the ordinary permit would demote the durable Team root to a
+			    // plain Session Agent and silently remove the Leader tool surface, so
+			    // the wire carries the boot's typed cause instead. Host-side
+			    // vocabulary, same lane as the port-unavailable code above.
+			    'TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE',
 			    // team-view-sync-complete (remote contract v6): the v6 surface wire
 			    // vocabulary. The S6 ports emit TEAM_REMOTE_TEAM_READ_STATE_PORT_
 			    // UNAVAILABLE (the read-state closure is absent from the host wiring —

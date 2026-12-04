@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.8`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.9`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -10,7 +10,10 @@ round 135（2026-12-04）的 `v0.3.0-trial.7`（修复 issue #828：受治 Membe
 本 tag 上 `grep {"path":"."}` 与相对 `read` 实测出真实结果），以及 round 136（2026-12-04）的
 `v0.3.0-trial.8`（修复 issue #825：v5 蓝图声明 `reviewRouting.enabled: true` 时，Officer 在**创建期**
 就被真实 admit，不再等到第一个普通 ask 才懒加载；运行时若无法 admit Officer，创建**大声失败**并给出
-typed code，绝不留下一个会静默丢掉第一个 ask 的 Team；hold 一律是 NOTICE 且有耐久事实）。
+typed code，绝不留下一个会静默丢掉第一个 ask 的 Team；hold 一律是 NOTICE 且有耐久事实），以及
+round 137（2026-12-04）的 `v0.3.0-trial.9`（修复 issue #826：**同一 `DSH_HOME` 重启后，非 anchor 的
+耐久 Team 根不再被静默降级成普通 Agent**——boot 会在 anchor 之后按确定顺序把它们在进程内复活；复活不了
+的根以 typed COLD 出现在 `team.listRoots` 与 Team 根列表里，并且"普通模式打开"被拒绝；重启语义见 §5.2）。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
 
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
@@ -30,10 +33,10 @@ typed code，绝不留下一个会静默丢掉第一个 ask 的 Team；hold 一�
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.8`（annotated，round 136） | `git rev-parse v0.3.0-trial.8^{commit}` |
+| trial tag（当前） | `v0.3.0-trial.9`（annotated，round 137） | `git rev-parse v0.3.0-trial.9^{commit}` |
 | 前一个 trial tag | `v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.8^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.8^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.8` | `node -p "require('./package.json').version"` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.9^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.8^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.9` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -105,7 +108,7 @@ export pnpm_config_cache_dir="$PWD/.pnpm-cache-trial"
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.8
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.9
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -127,7 +130,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.8"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.9"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -140,7 +143,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.8^{commit}
+git rev-parse v0.3.0-trial.9^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -386,6 +389,15 @@ kill -TERM <pid>       # 本轮实测：进程退出码 0，进程消失，无�
 **不重放**已完成的回合（重启后不会重复投递既有的 Control 决议或 settlement；重复写同一 settlement 是
 `DUPLICATE_SETTLEMENT` no-op，不是第二条事实）。
 
+**多 Team 根的重启语义（issue #826 起）**：profile 行只有一个 anchor root，其余每个 Team 都有自己的
+耐久 `team-root` binding + TeamSession 行。重启时 anchor 先起，随后 boot **逐个**（按 TeamSession
+`createdAt`、再按 session id 的确定顺序，最多 8 个）把其余耐久 Team 根**在进程内**复活
+（`ensureLiveAgent` —— 与"在 Team 模式打开"同一条端口），因此它们重启后仍带着 Leader 工具面。
+**复活不了**（glue 拒绝 / 版本或治理门拒绝 / 无 TeamSession 行 / generation 不一致 / 超过 cap）的根
+**不会被静默降级成普通 Agent**：它以 typed **COLD**（`TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE`
++ 具体原因）出现在 `team.listRoots` 与 Team 面板里，并且"在普通模式打开"会被**拒绝**（不会静默把
+Leader 工具面摘掉）。复活的顺序与 cap 是刻意的：单次 boot 不因某个根坏掉而失败，其余根照常可用。
+
 ### 5.3 无头机的最小确认
 
 ```bash
@@ -481,7 +493,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.8` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.9` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
   quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
@@ -579,6 +591,11 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
   共 **30/30** 检查，transcript / mock wire / 宿主日志见 `dev/agent-workflow/evidence/r135-issue828/`。
   单元面 `ADM-180/181/182` 覆盖 `binding` 与 `perTool` 两条守卫分支 × `fs.read`/`fs.write`，并断言记录值
   `=== path.resolve(workspaceRoot, arg)`；admission 全suite 170/170。
+- **issue #826 的修复：重启不再静默降级非 anchor 的 Team 根**（round 137，`v0.3.0-trial.9`）：pre-fix
+  HEAD 上新回归测试 8/9 红（重启后非 anchor 根的 `ensureLiveAgent` 调用数为 0，根保持 COLD 且没有任何
+  typed 记录）；post-fix 9/9 绿，且真实 glue 世界上同一端口给非 anchor 耐久根重新挂上全部 15 个
+  `team_*` 工具。复活不写耐久 Team 身份（TeamSession / team-root binding 字节不变），cap = 8，
+  失败一律 typed COLD 可见。证据见 `dev/agent-workflow/evidence/r137-issue826/`。
 - **issue #825 的修复与"创建期就有 Officer"**（round 136，`v0.3.0-trial.8`）：同一隔离 home + 非 3080
   端口（3186）的 live run 里，`reviewRouting.enabled: true` 的 v5 蓝图在**两个创建入口**（`bootPhase`
   解析为 `create` 的 cold boot、以及 `handoff.create` 起根 Team）都在创建完成时就留下一个**真实**
@@ -632,6 +649,6 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
 | `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.8^{commit}` 给出确切
+tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.9^{commit}` 给出确切
 SHA（本文件与 `r136-issue825/` 都在 tag 提交内，因此不在正文里复写 SHA）；该 tag 之后只允许追加 settlement
 注释与只追加日志，产品树不再变化。

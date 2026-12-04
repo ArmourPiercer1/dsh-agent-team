@@ -112,6 +112,43 @@ removeFixtureHome(restartHome)
 const rootCtxB = worldB.agents.handles.get(ROOT_B)!.agent.ctx
 const rootToolsAfterResume = names(rootCtxB)
 
+// ── world C (issue #826, round 137): the boot-revive port on a NON-anchor
+//    durable Team root ────────────────────────────────────────────────────
+// The #826 fix revives every durable `team-root` (anchor excluded) through
+// the SAME `live.ensureLiveAgent` port `team.ensureRootLive` uses. This
+// world proves the property the fix exists for: ensureLiveAgent on a
+// SECOND durable root re-registers the full fifteen-tool Leader surface on
+// that root's agent — the surface a plain-agent mount silently drops.
+const ROOT_C = 'session-r137-anchor-c'
+const ROOT_C2 = 'session-r137-second-root'
+const worldC = await createLiveWorld({
+  rootSessionId: ROOT_C,
+  teamTools: { tools: p6t6.tools },
+  teamSessions: [
+    { rootSessionId: ROOT_C, sessionId: ROOT_C, blueprintId: 'team.t12a', generation: 1 },
+    { rootSessionId: ROOT_C2, sessionId: ROOT_C2, blueprintId: 'team.t12a', generation: 1 },
+  ],
+  configOverrides: { bootPhase: 'create' },
+})
+const reviveHome = `${WORKTREE_ROOT}/.tmp-r137-revive-home`
+let reviveSurface: string[] = []
+let reviveDefs: unknown[] = []
+let reviveResumes = 0
+let reviveCreates = 0
+await withDshHome(reviveHome, async () => {
+  writeDurableFixture(reviveHome, ROOT_C)
+  writeDurableFixture(reviveHome, ROOT_C2)
+  await worldC.binding.boot()
+  await worldC.binding.ensureLiveAgent(ROOT_C2)
+  const secondCtx = worldC.agents.handles.get(ROOT_C2)!.agent.ctx
+  reviveSurface = names(secondCtx)
+  reviveDefs = [...secondCtx.registeredTools]
+  reviveResumes = worldC.records.resumes.length
+  reviveCreates = worldC.records.creates.length
+})
+removeFixtureHome(reviveHome)
+await worldC.binding.close()
+
 // Cleanup: dispose every live handle + registration, then snapshot the
 // disposal (the ctx references stay live for the assertions).
 await worldA.binding.close()
@@ -145,6 +182,21 @@ describe('D-2 the team tools registered on the leader (and member) agent ctx', (
     expect(worldB.records.resumes.length).toBe(1)
     expect(worldB.records.resumes[0]!.sessionId).toBe(ROOT_B)
     expect(worldB.records.resumes[0]!.setupProvided).toBe(true)
+  })
+
+  it('D2-4 (issue #826) the boot-revive port: ensureLiveAgent on a NON-anchor durable Team root re-registers the fifteen team tools on THAT root', () => {
+    // The glue resumes the second root (never the anchor, which the create
+    // phase created) and the bare resume is not what makes the surface:
+    // the SHARED setup a revived root gets is.
+    expect(reviveCreates).toBe(1)
+    expect(reviveResumes).toBe(1)
+    expect(worldC.records.resumes[0]!.sessionId).toBe(ROOT_C2)
+    expect(worldC.records.resumes[0]!.setupProvided).toBe(true)
+    expect(reviveSurface).toEqual(EXPECTED_TOOL_NAMES)
+    // The SAME frozen tool def objects the factory emitted (no copy).
+    for (let i = 0; i < EXPECTED_TOOL_NAMES.length; i++) {
+      expect(reviveDefs[i]).toBe(p6t6.tools[i])
+    }
   })
 
   it('D2-3 close: every registration is disposed (root + member, both worlds)', () => {
