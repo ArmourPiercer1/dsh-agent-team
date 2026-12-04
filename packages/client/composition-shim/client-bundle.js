@@ -161,7 +161,7 @@ var __dshFactory = (require) => {
 			 * @returns the trigger row (and the overlay while open).
 			 */
 			function NewTeamEntry(props) {
-			    const { wide, listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork, openCreatedSession, pullProjection, listAgentPresets, currentSessionId, useWorkspaces, t, } = props;
+			    const { wide, listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork, openCreatedSession, announceCreatedTeam, pullProjection, listAgentPresets, currentSessionId, useWorkspaces, t, } = props;
 			    const [overlayOpen, setOverlayOpen] = useState(false);
 			    // UI §5.3: the intent draft is page-run UI state only (never authority).
 			    // The overlay holds its own copy — a fresh empty draft on every open.
@@ -196,7 +196,7 @@ var __dshFactory = (require) => {
 			    // with the panel's typed error lane + the retryable token (no new banner
 			    // architecture); a failed open likewise keeps the overlay visible; the
 			    // root remains openable from the session list either way.
-			    return (_jsxs(_Fragment, { children: [_jsx(Tooltip, { label: t('entry.label'), delayMs: 500, disabled: wide, children: _jsxs("button", { type: "button", className: wide ? styles.wide : styles.rail, "aria-label": t('entry.label'), "data-new-team-entry": true, onClick: openOverlay, children: [_jsx(IconUserOutlineMedium, { size: wide ? 14 : 18 }), wide && _jsx("span", { className: styles.label, children: t('entry.label') })] }) }), overlayOpen && (_jsx("div", { className: styles.backdrop, "data-new-team-overlay": true, onClick: closeOverlay, children: _jsx("div", { className: styles.dialog, role: "dialog", "aria-modal": "true", "aria-label": t('entry.label'), onClick: event => event.stopPropagation(), children: _jsx(TeamCreationPanel, { listCatalog: listCatalog, getCatalog: getCatalog, probeCompatibility: probeCompatibility, teamCreate: teamCreate, teamAdmitInitialWork: teamAdmitInitialWork, openCreatedSession: openCreatedSession, onCreated: closeOverlay, pullProjection: pullProjection, listAgentPresets: listAgentPresets, workspaces: workspaces, draft: draft, onDraftChange: setDraft, onCancel: closeOverlay, t: t }) }) }))] }));
+			    return (_jsxs(_Fragment, { children: [_jsx(Tooltip, { label: t('entry.label'), delayMs: 500, disabled: wide, children: _jsxs("button", { type: "button", className: wide ? styles.wide : styles.rail, "aria-label": t('entry.label'), "data-new-team-entry": true, onClick: openOverlay, children: [_jsx(IconUserOutlineMedium, { size: wide ? 14 : 18 }), wide && _jsx("span", { className: styles.label, children: t('entry.label') })] }) }), overlayOpen && (_jsx("div", { className: styles.backdrop, "data-new-team-overlay": true, onClick: closeOverlay, children: _jsx("div", { className: styles.dialog, role: "dialog", "aria-modal": "true", "aria-label": t('entry.label'), onClick: event => event.stopPropagation(), children: _jsx(TeamCreationPanel, { listCatalog: listCatalog, getCatalog: getCatalog, probeCompatibility: probeCompatibility, teamCreate: teamCreate, teamAdmitInitialWork: teamAdmitInitialWork, openCreatedSession: openCreatedSession, announceCreatedTeam: announceCreatedTeam, onCreated: closeOverlay, pullProjection: pullProjection, listAgentPresets: listAgentPresets, workspaces: workspaces, draft: draft, onDraftChange: setDraft, onCancel: closeOverlay, t: t }) }) }))] }));
 			}
 			Object.defineProperty(exports, "NewTeamEntry", { enumerable: true, get: () => NewTeamEntry });
 			//# sourceMappingURL=NewTeamEntry.js.map
@@ -1332,7 +1332,7 @@ var __dshFactory = (require) => {
 			                })
 			                : null;
 			        return (_jsx("div", { className: styles.zero, "data-team-zero": true, children: _jsxs("div", { className: styles.zeroInner, children: [_jsx("p", { className: styles.zeroText, "data-team-projection-status": zeroStatus, children: zeroStatusLine }), refreshButton, legacyNote !== null && (_jsx("p", { className: styles.legacyNote, "data-legacy-note": true, children: legacyNote })), rootsNote !== null && (_jsx("p", { className: styles.legacyNote, "data-roots-note": true, children: rootsNote })), rootsList, creationOpen
-			                        ? _jsx(TeamCreationPanel, { listCatalog: creation.listCatalog, getCatalog: creation.getCatalog, probeCompatibility: creation.probeCompatibility, teamCreate: creation.teamCreate, teamAdmitInitialWork: creation.teamAdmitInitialWork, openCreatedSession: creation.openCreatedSession, onCreated: () => setCreationOpen(false), pullProjection: pullProjection, listAgentPresets: creation.listAgentPresets, workspaces: workspaceOptions, handoffSource: handoffSource, handoffFace: handoff, draft: intentDraft, onDraftChange: setIntentDraft, onCancel: () => setCreationOpen(false), t: t })
+			                        ? _jsx(TeamCreationPanel, { listCatalog: creation.listCatalog, getCatalog: creation.getCatalog, probeCompatibility: creation.probeCompatibility, teamCreate: creation.teamCreate, teamAdmitInitialWork: creation.teamAdmitInitialWork, openCreatedSession: creation.openCreatedSession, announceCreatedTeam: creation.announceCreatedTeam, onCreated: () => setCreationOpen(false), pullProjection: pullProjection, listAgentPresets: creation.listAgentPresets, workspaces: workspaceOptions, handoffSource: handoffSource, handoffFace: handoff, draft: intentDraft, onDraftChange: setIntentDraft, onCancel: () => setCreationOpen(false), t: t })
 			                        : (_jsx("button", { type: "button", className: styles.zeroStart, "data-intent-start-here": true, onClick: () => setCreationOpen(true), children: t('intent.startHere') }))] }) }));
 			    }
 			    // `team-ready` is derived from `snapshot !== null` (which is derived
@@ -1895,6 +1895,40 @@ var __dshFactory = (require) => {
 			            // without the notice seam) must not turn a dock click into an error.
 			        }
 			    };
+			    // ISSUE #834 (round 147) — the durable creation-progress notice. The
+			    // panel's terminal success is otherwise only visible while the
+			    // modal/overlay is open; here the same DOCUMENTED business-notification
+			    // seam used by the dock hint (`conversation.input.for(actx).notify`) puts
+			    // a line into the NEW root session's own conversation, which outlives the
+			    // panel. The just-created root may not be in the client list store yet
+			    // (the list increment rides the stream and lags the RPC), so a missing
+			    // scope gets ONE host-list re-pull + retry — the same robust-open
+			    // rationale as (9). Best-effort by contract: a torn-down scope or a host
+			    // without the notice seam must not turn a successful creation into an
+			    // error.
+			    const announceCreatedTeam = (sessionId) => {
+			        const notify = () => {
+			            try {
+			                const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId);
+			                if (actx === undefined)
+			                    return false;
+			                const conversation = actx.get('conversation');
+			                conversation?.input?.for(actx).notify('info', t('intent.createdNotice'));
+			                return true;
+			            }
+			            catch {
+			                return true;
+			            }
+			        };
+			        if (notify())
+			            return;
+			        void ctx.sessions.refresh().then(() => {
+			            notify();
+			        }).catch(() => {
+			            // A failed re-pull leaves the notice unsent; creation itself already
+			            // succeeded and must not be reported as failed.
+			        });
+			    };
 			    // (11b) team-view-sync-complete (frozen decisions 2 + 5; PR #35
 			    // follow-up — the READ-STATE-DRIVEN round, frozen §1.2): the
 			    // mount-level per-SESSION REFRESH COORDINATOR — the client-owned
@@ -2005,6 +2039,7 @@ var __dshFactory = (require) => {
 			        teamCreate: (params) => teamRemote.teamCreate(params),
 			        teamAdmitInitialWork: (params) => teamRemote.teamAdmitInitialWork(params),
 			        openCreatedSession,
+			        announceCreatedTeam,
 			        listAgentPresets: async () => {
 			            // The frozen public seam answers the RemoteResult envelope (the roster
 			            // rides in `value` — the gateway facade never unwraps), so unwrap
@@ -2303,6 +2338,9 @@ var __dshFactory = (require) => {
 			            teamCreate: creation.teamCreate,
 			            teamAdmitInitialWork: creation.teamAdmitInitialWork,
 			            openCreatedSession: creation.openCreatedSession,
+			            // ISSUE #834: the post-create progress notice (lands in the NEW
+			            // root session's conversation, outliving the overlay).
+			            announceCreatedTeam: creation.announceCreatedTeam,
 			            // D4-A1: the overlay create-success refresh (the same
 			            // generation-safe pull; targets the NEW team's id).
 			            pullProjection,
@@ -2814,7 +2852,7 @@ var __dshFactory = (require) => {
 			}
 			/** The New Team creation panel (UI §3–§9). */
 			function TeamCreationPanel(props) {
-			    const { listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork, openCreatedSession, listAgentPresets, workspaces, handoffSource, handoffFace, draft, onDraftChange, onCancel, t, onCreated, pullProjection, } = props;
+			    const { listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork, openCreatedSession, listAgentPresets, workspaces, handoffSource, handoffFace, draft, onDraftChange, onCancel, t, onCreated, pullProjection, announceCreatedTeam, } = props;
 			    // -- catalog + per-row details (the §6 picker display names) -------------
 			    const [catalog, setCatalog] = useState(undefined);
 			    const [catalogDetails, setCatalogDetails] = useState({});
@@ -3178,6 +3216,10 @@ var __dshFactory = (require) => {
 			                // UI-initiated mutation updates without F5. Fire-and-forget: the
 			                // store settles failures into its own state, never rejects.
 			                void pullProjection?.(snap.rootSessionId);
+			                // ISSUE #834: the durable "created" feedback lands in the NEW root
+			                // session's conversation BEFORE the owning surface closes, so it is
+			                // still there after the modal/overlay is gone.
+			                announceCreatedTeam?.(snap.rootSessionId);
 			                // Terminal success: the owning surface may close (the entry
 			                // overlay closes only AFTER the deferred initial work settles —
 			                // plan §7 minimum UI constraint).
@@ -3245,6 +3287,8 @@ var __dshFactory = (require) => {
 			                // updates without F5. Non-terminal states (awaiting-decision /
 			                // creation-failed / canceled) never reach this line.
 			                void pullProjection?.(state.rootSessionId);
+			                // ISSUE #834: same post-create notice on the handoff path.
+			                announceCreatedTeam?.(state.rootSessionId);
 			            }
 			        })
 			            .catch(error => {
@@ -8935,6 +8979,7 @@ var __dshFactory = (require) => {
 			    'intent.compatibility': '兼容性',
 			    'intent.compatibility.checking': '正在检查兼容性…',
 			    'intent.compatibility.needBlueprint': '先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。',
+			    'intent.createdNotice': '团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。',
 			    'intent.compatibility.ready': '✓ 就绪',
 			    'intent.compatibility.degraded': '已按确认降级运行',
 			    'intent.compatibility.fatal': '✕ 团队无法创建',
@@ -9240,6 +9285,7 @@ var __dshFactory = (require) => {
 			    'intent.compatibility': 'Compatibility',
 			    'intent.compatibility.checking': 'Checking compatibility…',
 			    'intent.compatibility.needBlueprint': 'Choose a team blueprint first: the compatibility check runs as soon as one is selected, and only then the create button enables.',
+			    'intent.createdNotice': 'Team created: this conversation is the team root session, so you can direct it right here; members, approvals and governance live in the Team tab in the header.',
 			    'intent.compatibility.ready': '✓ Ready',
 			    'intent.compatibility.degraded': 'Running degraded per acknowledgements',
 			    'intent.compatibility.fatal': '✕ Team cannot be created',

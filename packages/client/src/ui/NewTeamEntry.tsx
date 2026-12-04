@@ -77,6 +77,8 @@ export interface NewTeamEntryInjected {
    * lags the RPC. Rejects when the session is unknown after the re-pull.
    */
   readonly openCreatedSession: (sessionId: string) => Promise<void>
+  /** ISSUE #834: the durable post-creation progress notice (best-effort). */
+  readonly announceCreatedTeam?: (teamSessionId: string) => void
   /**
    * D4-A1 (Team D1-D6 repair v2): the post-mutation projection refresh —
    * the existing generation-safe pull. The overlay's creation panel calls
@@ -109,7 +111,7 @@ export function NewTeamEntry(props: NewTeamEntryProps): React.JSX.Element {
   const {
     wide,
     listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork,
-    openCreatedSession, pullProjection, listAgentPresets, currentSessionId,
+    openCreatedSession, announceCreatedTeam, pullProjection, listAgentPresets, currentSessionId,
     useWorkspaces, t,
   } = props
   const [overlayOpen, setOverlayOpen] = useState(false)
@@ -182,6 +184,7 @@ export function NewTeamEntry(props: NewTeamEntryProps): React.JSX.Element {
               teamCreate={teamCreate}
               teamAdmitInitialWork={teamAdmitInitialWork}
               openCreatedSession={openCreatedSession}
+              announceCreatedTeam={announceCreatedTeam}
               onCreated={closeOverlay}
               pullProjection={pullProjection}
               listAgentPresets={listAgentPresets}

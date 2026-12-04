@@ -943,6 +943,38 @@ export function applyTeamMount(
     }
   }
 
+  // ISSUE #834 (round 147) — the durable creation-progress notice. The
+  // panel's terminal success is otherwise only visible while the
+  // modal/overlay is open; here the same DOCUMENTED business-notification
+  // seam used by the dock hint (`conversation.input.for(actx).notify`) puts
+  // a line into the NEW root session's own conversation, which outlives the
+  // panel. The just-created root may not be in the client list store yet
+  // (the list increment rides the stream and lags the RPC), so a missing
+  // scope gets ONE host-list re-pull + retry — the same robust-open
+  // rationale as (9). Best-effort by contract: a torn-down scope or a host
+  // without the notice seam must not turn a successful creation into an
+  // error.
+  const announceCreatedTeam = (sessionId: string): void => {
+    const notify = (): boolean => {
+      try {
+        const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId)
+        if (actx === undefined) return false
+        const conversation = actx.get('conversation') as TeamConversationNotice | undefined
+        conversation?.input?.for(actx).notify('info', t('intent.createdNotice'))
+        return true
+      } catch {
+        return true
+      }
+    }
+    if (notify()) return
+    void ctx.sessions.refresh().then(() => {
+      notify()
+    }).catch(() => {
+      // A failed re-pull leaves the notice unsent; creation itself already
+      // succeeded and must not be reported as failed.
+    })
+  }
+
   // (11b) team-view-sync-complete (frozen decisions 2 + 5; PR #35
   // follow-up — the READ-STATE-DRIVEN round, frozen §1.2): the
   // mount-level per-SESSION REFRESH COORDINATOR — the client-owned
@@ -1057,6 +1089,7 @@ export function applyTeamMount(
     teamCreate: (params) => teamRemote.teamCreate(params),
     teamAdmitInitialWork: (params) => teamRemote.teamAdmitInitialWork(params),
     openCreatedSession,
+    announceCreatedTeam,
     listAgentPresets: async () => {
       // The frozen public seam answers the RemoteResult envelope (the roster
       // rides in `value` — the gateway facade never unwraps), so unwrap
@@ -1386,6 +1419,9 @@ export function applyTeamMount(
           teamCreate: creation.teamCreate,
           teamAdmitInitialWork: creation.teamAdmitInitialWork,
           openCreatedSession: creation.openCreatedSession,
+          // ISSUE #834: the post-create progress notice (lands in the NEW
+          // root session's conversation, outliving the overlay).
+          announceCreatedTeam: creation.announceCreatedTeam,
           // D4-A1: the overlay create-success refresh (the same
           // generation-safe pull; targets the NEW team's id).
           pullProjection,

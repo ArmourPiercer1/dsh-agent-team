@@ -1282,6 +1282,51 @@ describe('P9-T9 (P9-S6) client mount — base mount (scenario A)', () => {
     }
   })
 
+  it('R147 / #834: the post-create notice lands in the created root session through the host notice seam (no carrier RPC)', () => {
+    const notifications: Array<{ level: string; text: string }> = []
+    const scope = {
+      get: (id: string) => (id === 'conversation'
+        ? {
+            input: {
+              for: () => ({
+                notify: (level: 'info' | 'error', text: string) => { notifications.push({ level, text }) },
+              }),
+            },
+          }
+        : undefined),
+    }
+    const creation = aScenario.viewFace.creation
+    const announce = creation?.announceCreatedTeam
+    if (announce === undefined) {
+      throw new Error('mount test: the creation face does not expose announceCreatedTeam')
+    }
+    const sessions = aScenario.fixture.ctx.sessions as unknown as Record<string, unknown>
+    const restore = sessions.binding
+    sessions.binding = () => ({ ctx: scope })
+    try {
+      const callsBefore = aScenario.fixture.log.length
+      announce('session-new-root')
+      // Addressed to the NEW root and carried by the documented business
+      // notification channel — the progress feedback outlives the panel.
+      expect(notifications).toEqual([{ level: 'info', text: 'team:intent.createdNotice' }])
+      expect(aScenario.fixture.log.length).toBe(callsBefore)
+    } finally {
+      if (restore === undefined) delete sessions.binding
+      else sessions.binding = restore
+    }
+  })
+
+  it('R147 / #834: a missing scope degrades to a silent no-throw (one list re-pull, still no carrier RPC)', async () => {
+    const announce = aScenario.viewFace.creation?.announceCreatedTeam
+    if (announce === undefined) {
+      throw new Error('mount test: the creation face does not expose announceCreatedTeam')
+    }
+    const callsBefore = aScenario.fixture.log.length
+    expect(() => { announce('session-not-listed') }).not.toThrow()
+    // The host-list re-pull is local; the notice itself is not a carrier call.
+    expect(aScenario.fixture.log.length).toBe(callsBefore)
+  })
+
   it('the catalog list rides the frozen channel endpoint with empty params', () => {
     expect(aScenario.catalogCall).toEqual({ endpoint: 'catalog.list', params: {} })
   })

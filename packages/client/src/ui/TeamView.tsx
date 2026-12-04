@@ -108,6 +108,12 @@ export interface TeamViewCreationFace {
    * error lane).
    */
   readonly openCreatedSession: (sessionId: string) => Promise<void>
+  /**
+   * ISSUE #834: the durable post-creation progress notice (lands in the
+   * created root session's conversation via the host's documented
+   * business-notification seam). Best-effort; absent → no notice.
+   */
+  readonly announceCreatedTeam?: (teamSessionId: string) => void
   /** The runtime preset rows (the S0 seam-6 mapping; broken rows filtered). */
   readonly listAgentPresets: () => Promise<readonly TeamPresetRow[]>
 }
@@ -1449,6 +1455,7 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
                 teamCreate={creation.teamCreate}
                 teamAdmitInitialWork={creation.teamAdmitInitialWork}
                 openCreatedSession={creation.openCreatedSession}
+                announceCreatedTeam={creation.announceCreatedTeam}
                 onCreated={() => setCreationOpen(false)}
                 pullProjection={pullProjection}
                 listAgentPresets={creation.listAgentPresets}

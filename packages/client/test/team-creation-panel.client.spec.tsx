@@ -191,6 +191,7 @@ function PanelHarness(props: {
   readonly initialDraft?: TeamIntentDraft
   readonly onCancel?: (() => void) | undefined
   readonly onCreated?: (() => void) | undefined
+  readonly announceCreatedTeam?: ((teamSessionId: string) => void) | undefined
   readonly onDraftChangeSpy?: ((draft: TeamIntentDraft) => void) | undefined
 }) {
   const [draft, setDraft] = useState<TeamIntentDraft>(props.initialDraft ?? emptyTeamIntentDraft)
@@ -211,6 +212,7 @@ function PanelHarness(props: {
       }}
       onCancel={props.onCancel ?? (() => undefined)}
       onCreated={props.onCreated}
+      announceCreatedTeam={props.announceCreatedTeam}
       t={makeTranslate(zh)}
     />
   )
@@ -497,9 +499,12 @@ describe('TeamCreationPanel', () => {
   })
 
   it('empty initial work performs ONLY the v2 create + open (no admit RPC at all; onCreated after the open)', async () => {
-    const face = makeFace()
+    const teamCreateMock = vi.fn((_params: RemoteTeamCreateParamsV2): Promise<RemoteResponse> =>
+      Promise.resolve(okResponse({ path: 'root-2', durable: true, bind: {} }, 'team.create')))
+    const face = makeFace({ teamCreate: teamCreateMock })
     const openCreatedSession = vi.fn(async () => undefined)
     const onCreated = vi.fn(() => undefined)
+    const announceCreatedTeam = vi.fn((_id: string) => undefined)
     const view = render(
       <PanelHarness
         face={face}
@@ -507,6 +512,7 @@ describe('TeamCreationPanel', () => {
         workspaces={WORKSPACE}
         initialDraft={{ ...BP_DRAFT, workspaceId: 'wsp-1', initialWork: '   ' }}
         onCreated={onCreated}
+        announceCreatedTeam={announceCreatedTeam}
       />,
     )
     const button = createButton(view.container)
@@ -524,6 +530,34 @@ describe('TeamCreationPanel', () => {
     })
     // The v2 create carries the workspace path but no work.
     expect(face.teamCreate).toHaveBeenCalledWith(expect.objectContaining({ workspace: 'C:\\work\\one' }))
+    // ISSUE #834: the created-team notice is addressed to the NEW team id and
+    // fires exactly once per terminal success, before the surface closes.
+    expect(announceCreatedTeam).toHaveBeenCalledTimes(1)
+    expect(announceCreatedTeam).toHaveBeenCalledWith(teamCreateMock.mock.calls[0]![0]!.rootSessionId)
+  })
+
+  it('R147 / #834: the notice is NOT emitted when creation fails (the typed error lane keeps it false-free)', async () => {
+    const face = makeFace({
+      teamCreate: vi.fn(() => Promise.resolve(errorResponse('TEAM_CREATE_REFUSED', 'nope', 'team.create'))),
+    })
+    const announceCreatedTeam = vi.fn((_id: string) => undefined)
+    const view = render(
+      <PanelHarness
+        face={face}
+        workspaces={WORKSPACE}
+        initialDraft={{ ...BP_DRAFT, workspaceId: 'wsp-1', initialWork: '   ' }}
+        announceCreatedTeam={announceCreatedTeam}
+      />,
+    )
+    const button = createButton(view.container)
+    await vi.waitFor(() => {
+      expect(button.disabled).toBe(false)
+    })
+    fireEvent.click(button)
+    await vi.waitFor(() => {
+      expect(view.container.querySelector('[data-intent-create-error]')).toBeTruthy()
+    })
+    expect(announceCreatedTeam).toHaveBeenCalledTimes(0)
   })
 
   it('an unknown selected workspace sends NO RPC (a local typed refusal, no retry lane for a never-started attempt)', async () => {

@@ -12542,3 +12542,44 @@ create-or-open`，缺 provenance 标注）。(b) `bash` 的 `ask` 请求只带 `
 `CORE PATCH BUDGET = 0`（本轮只动文档/证据/版本号，产品字节 = `.17`）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；
 API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未提交。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 147 — 2026-12-05 — #834 部分缓解（创建成功后的通知走宿主公开 seam）；`.19` 只改 client 侧
+
+**背景**：round 145 把 #834 定级为 OPEN——创建反馈（"正在创建…"、进度）只在创建面板/overlay 存活期间可见，
+面板一关就只剩 dock 的 `团队 N 运行中`。round 145 同时记录了候补路径：同一 `conversation.input.for(actx).notify`
+seam（#832 的 dock hint 已经用过）。本轮实现"创建**完成**之后仍留一条可见痕迹"这一段。
+
+**改动（仅 `packages/client` + 测试）**：`TeamCreationPanel` 新增可选 prop `announceCreatedTeam?(teamSessionId)`，
+在两条终止成功分支各调用**恰好一次**——两段式流程在初始工作落定、projection 拉取之后；`handoff.create`
+的 `completed` / `completed-without-handoff` 分支同样调用；overlay 面板与零态面板都收到。`TeamView` 的
+`TeamViewCreationFace` 与 `NewTeamEntry` 注入面各加一个成员并透传。`team-mount-core.ts` 新增
+`announceCreatedTeam(sessionId)`：解析 `ctx.sessions.binding?.(id)?.ctx ?? ctx.sessions.scope?.(id)`，取
+`actx.get('conversation')`，发 `notify('info', t('intent.createdNotice'))`；新根尚未进客户端列表时做一次
+`sessions.refresh()` 后重试（与创建路径的 robust-open 同一理由）；永不上抛、不发 carrier RPC。`locales.ts` 新增
+`intent.createdNotice`（zh/en）。
+
+**测试**：`team-creation-panel.client.spec.tsx` 成功臂断言通知恰好一次且地址 = 创建返回的 `rootSessionId`，
+新增失败臂断言"typed create 失败时不发通知"；`client-plugin-mount.test.ts` 新增两臂：通知经 seam 落到目标
+会话且无 carrier 调用；scope 缺失时静默不抛。`pnpm --filter @dsh-agent-team/client run typecheck` 干净；
+`vitest run test/team-creation-panel.client.spec.tsx test/client-plugin-mount.test.ts` = **2 文件 / 74 测试通过**。
+`pnpm --filter @dsh-agent-team/client run build` + `node scripts/build-client-composition.mjs packages/client
+packages/client/composition-shim` 重写 tracked bundle（1,344,140 B），与源码同 commit（round 145 的 gate 教训）。
+
+**真实 UI 实测（scratch 热拷，已披露）**：`tests/homes/r146-ship`（port 3188，装的是 `.17`）仍在运行，把重build 的
+`client-bundle.js` 拷进该 profile 的 `node_modules/dsh-agent-team/packages/client/composition-shim/` 后刷新页面，
+用 browser-skill 走真实路径：sidebar `新建团队` → 蓝图下拉 `trial-team` → 兼容 `✓ 就绪` → `创建团队` → overlay
+关闭、新根会话打开。+8s 的 VOM（`evidence/r147-issue834/vom/20-after-create.txt`）出现：
+`status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"`
+以及 `button "团队 1 运行中"`。同一提交的耐久域摘录（`durable-after-create.txt`）确认真实建队，非 UI 假象：
+`tables.team_sessions["session-2f8e057b-4d85-4af2-b579-a2e5185d68f5"]`（`createdAt 2026-12-04T23:30:04.026Z`，
+`generation: 3`，blueprint `trial-team` rev 2）与 `provision-member-instance inst-0dct0lf1554z` label `Officer`
+（`23:30:04.280Z`）。刷新后通知消失（`vom/30-reload-notice.txt` 零匹配）——transient，如实写进报告。
+
+**结论与边界**：**#834 仍 OPEN**，本轮只是部分缓解：(a) 通知 transient；(b) "创建中"的阶段反馈未改；(c) 热拷是
+scratch 手法，**从零安装 `.19` 的复测归下一轮**。Alpha.6 的「Officer 死亡后重新拉起」「手工建 Officer vs 自动
+Officer」两臂仍未测（延续 `TRIAL-REPORT` 第 23 行），不声称覆盖。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（无 upstream patch）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env`
+由启动 shell 读入，未进 argv、未回显、未提交。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**

@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.18`
+# TRIAL 测试报告 — `v0.3.0-trial.19`
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -38,9 +38,11 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 22 | `issue #835`（首启自带 `team-root` + Officer）在 `.17` 全新 home 上复现，写入时间早于任何用户动作 | **复现（stock 默认行为，未修）** | 同上 §4.1、`vom/02-first-boot-state.txt` | GUIDE §3.5 |
 | 23 | Alpha.6「Officer 死亡后重新拉起」与「Leader 手工创建 Officer vs 自动 Officer」两臂 | **未测（本轮只测到自动 Officer）** | — | §6 |
 
+| 24 | `issue #834`（创建成功后的反馈只在创建面板里）**部分**缓解：面板关闭、根会话打开后，在新根会话里经宿主通知 seam 出现一句"团队已创建…"；失败分支不发通知 | **部分 PASS（单元 74/74 + 真实 UI 实测；通知是 transient、不覆盖"创建中"阶段，#834 仍 OPEN）** | `dev/agent-workflow/evidence/r147-issue834/REPORT.md`、`vom/20-after-create.txt` | §6、GUIDE §12 |
+
 一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过（`.17` 复测见第 18–21 行）；
 GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径已修，残留的 dock 跳转是 `CORE_SEAM_BLOCKER` 的
-有解释 no-op）；仍可用的真实缺口是 #835 的出处说明（首启预置团队不标注来源）与 Alpha.6 的两条未测臂（第 23 行）。**
+有解释 no-op）；仍可用的真实缺口是 #835 的出处说明（首启预置团队不标注来源）与 Alpha.6 的两条未测臂（第 23 行）；#834 本轮只缓解到"创建完成后有通知"（第 24 行），**仍 OPEN**。**
 
 ---
 
@@ -49,7 +51,7 @@ GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径�
 | 项 | 值 |
 | --- | --- |
 | 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
-| trial tag | `v0.3.0-trial.18`（annotated；`.1`–`.17` 均未移动；**`.17` 是 R146 从零安装并真实模型复测的那一版**，`.18` 只在其上追加本轮文档与证据） |
+| trial tag | `v0.3.0-trial.19`（annotated；`.1`–`.18` 均未移动；**`.17` 是 R146 从零安装并真实模型复测的那一版**，`.18` 只追加文档与证据，`.19` 在 `.17` 产品字节上只多 #834 的 client 侧通知改动） |
 | 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
 | 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "2"`，`schemaVersion: 5` |
 | 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）、`tests/homes/r146-ship`（`.17` 从零安装 + 真实模型 GUI 两回合，端口 `3188`）；均 gitignored，测完停止 |
@@ -216,7 +218,7 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 | --- | --- | --- |
 | **#832 GUI 是死胡同**：建完团队没有入口进 Leader 对话、成员不可管理、composer 始终禁用 | **主路径已修（`.16` 起）；残留 = 一个 seam 阻塞的死控件** | `.16` 从 UI 建团队后会直接打开 team-root 会话（对话/轨迹/团队），composer 可用、workspace 已绑，真实模型整轮跑通（§0 第 15/17 行）；团队 tab 的成员/治理/权限/活动/事件都在。**残**：dock 的 `团队 N 运行中` 跳转按钮仍不能切到团队 tab——`.17` 逐行核对 pinned `0.2.0-rc.2` 源码确认**无公开 seam**（可见 tab 是 per-session Conversation store 的 `view` 单元，只有注入型 `selectView`/`openView` 能写；`uiConversation.binding().activate()` 只填数据 target），属 `CORE_SEAM_BLOCKER`，需要上游把 `selectView` 提升为 service 或在 `InputZone` 上暴露 store handle；`localStorage`/DOM 点击是 seam map 禁止的 private reach，改 core 超预算。`.17` 因此把它改成**有解释的 no-op**（点击经宿主公开的 `conversation.input.for(actx).notify` 说明团队 tab 在顶部标签栏）。逐行核对与裁决见 issue #832 评论 | `evidence/r145-real-trial/REPORT.md` §3–§4 |
 | **#833 建团队弹窗**：未选蓝图时"兼容性"空、按钮禁用无原因；蓝图 combobox 点击无反应 | **前半已修（本 tag）；后半是测量假象** | 空态现在有一行 `先选择一个团队蓝图…`（`data-intent-need-blueprint`），禁用的"创建团队"带同一条 `title`；一旦选中蓝图，说明与 title 一起退场（客户端测试 `team-creation-panel.client.spec.tsx` 的 R119 用例已扩）。"combobox 点击无反应"实测是**原生 `<select>`**（`TeamCreationPanel.tsx` 用 `<option>` 直出）：点击在真实浏览器里会弹系统层，`bsk` 采不到——不是缺失 handler，故不改 | `packages/client/test/team-creation-panel.client.spec.tsx`；`.17` 客户端 946 tests 全绿 |
-| **#834 创建过程反馈只在弹窗里** | **OPEN，未修** | 掉 tab 后仍只有 dock 的 `团队 N 运行中` 作为痕迹，没有 toast/历史条目；`.17` 未动（候补：经同一 `conversation.input.for(actx).notify` seam 在创建的 root 会话里留一条 notice） |
+| **#834 创建过程反馈只在弹窗里** | **OPEN（`.19` 部分缓解）** | `.19` 接上 `conversation.input.for(actx).notify`：创建成功、overlay 关闭后在新根会话里留一条"团队已创建…"（失败分支不发，有负向测试）。**仍缺**：(a) 通知 transient，刷新即消失；(b) "创建中"的阶段反馈仍只在面板存活期间可见，(c) 从零安装 `.19` 的复测归下一轮 |
 | **#836 强杀后世界无法再启动**（`SETTLEMENT_WRITER_CONFLICT` 误判：写者锁把 pid 号当身份，跨 PID namespace 撞号即永久拒绝） | **已修（本 tag）** | 判据改为"THE WRITER 是否活着"（start ticks；旧格式锁用出生时间证明）。模块级正/负控 + 两版字节对照在 `evidence/r144-lock/`（`repro.txt`），单元/回归 = `vnext-admission.test.mjs` ADM-184/185；真实 `.15` 世界（锁里 `pid 20`、宿主无此进程、连续两次启动失败）的端到端复测见 §2 的 `r143-ship`（原地装回 `.16`）行与 `evidence/r144-lock/end-to-end-boot.txt` |
 | **#835 首启自带团队** | **成立，未改（是 trial 层的显式设计，缺的是出处说明）** | `.16` 复测：`docs/trial/install-trial-profile.sh` 写出的 profile 层就是 `bootPhase: create-or-open` + `rootSessionId: team-root`（还内嵌 `blueprintSource`），所以"首启即有一个可用的团队"是**有意预置**、不是幽灵；`.16` 起这个预置团队可正常进 Leader 对话并整轮工作（§2 的 `.16` 真实 GUI 回合就是这个预置团队）。仍缺的是 UI 不说"这是 trial profile 预置的"；本轮不改行为，也不声称"可配置成不建" | `docs/trial/install-trial-profile.sh` L87-88；`evidence/r145-real-trial/server-boot-3187.log`（`ISSUE #826` 复活行） |
 | **Alpha.6「Officer 死亡后重新拉起」/「Leader 手工建 Officer vs 自动 Officer」** | **未测** | R146 只跑到自动 Officer（`inst-0se2hmp1dfk5` 首启即存在）与 Officer 交棒；死亡重启与手工创建两臂留给后续轮次，本报告不声称覆盖 |
@@ -239,7 +241,7 @@ export DSH_HOME=$PWD/tests/homes/<your-world>
 export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
 
 # 1. 装 tag
-pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.18'
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.19'
 
 # 2. 受治层 + 蓝图 + Alpha.6 opt-in
 bash docs/trial/install-trial-profile.sh

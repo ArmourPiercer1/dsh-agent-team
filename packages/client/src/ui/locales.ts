@@ -184,6 +184,7 @@ export type TeamKey =
   | 'intent.compatibility'
   | 'intent.compatibility.checking'
   | 'intent.compatibility.needBlueprint'
+  | 'intent.createdNotice'
   | 'intent.compatibility.ready'
   | 'intent.compatibility.degraded'
   | 'intent.compatibility.fatal'
@@ -493,6 +494,7 @@ export const zh: Record<TeamKey, string> = {
   'intent.compatibility': '兼容性',
   'intent.compatibility.checking': '正在检查兼容性…',
   'intent.compatibility.needBlueprint': '先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。',
+  'intent.createdNotice': '团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。',
   'intent.compatibility.ready': '✓ 就绪',
   'intent.compatibility.degraded': '已按确认降级运行',
   'intent.compatibility.fatal': '✕ 团队无法创建',
@@ -798,6 +800,7 @@ export const en: Record<TeamKey, string> = {
   'intent.compatibility': 'Compatibility',
   'intent.compatibility.checking': 'Checking compatibility…',
   'intent.compatibility.needBlueprint': 'Choose a team blueprint first: the compatibility check runs as soon as one is selected, and only then the create button enables.',
+  'intent.createdNotice': 'Team created: this conversation is the team root session, so you can direct it right here; members, approvals and governance live in the Team tab in the header.',
   'intent.compatibility.ready': '✓ Ready',
   'intent.compatibility.degraded': 'Running degraded per acknowledgements',
   'intent.compatibility.fatal': '✕ Team cannot be created',
