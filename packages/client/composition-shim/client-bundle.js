@@ -3757,6 +3757,12 @@ var __dshFactory = (require) => {
 			    // is an ordinary request row — so no pending count can double-count a case.
 			    'control-escalation-recorded': 'control',
 			    'control-current-leg-transferred': 'control',
+			    // ISSUE #825 (round 136): the durable HOLD fact (NOTICE, never a decision).
+			    // It classifies exactly as the host's `projection-source.ts` maps it —
+			    // `control` — and it never enters the pairing switch below: a hold opens no
+			    // decision, increments no pending count, and offers no Allow/Deny. The
+			    // surface is the Leader notice / `team_list_pending_control` disclosure.
+			    'review-held': 'control',
 			    // Strict-read durable authorization grant: a control-and-persistence
 			    // fact, NOT a control request/decision (it never enters the pairing
 			    // switch below, never increments a pending count, and is hidden from
@@ -10538,6 +10544,12 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    // A second Events row would double-surface one close with a payload that
 			    // carries no subject leaf to render.
 			    'control-request-abandoned',
+			    // ISSUE #825 (round 136): the durable control-plane HOLD notice. An audit
+			    // statement ("this ask was held, for this typed reason"), not user activity:
+			    // without the skip the Events section would drop it into the `unknown`
+			    // family and JSON.stringify the whole hold payload. Its surfaces are the
+			    // Leader notice and the pending-control disclosure, not a generic Event row.
+			    'review-held',
 			    // pre-alpha3 PR-C §C.7: the durable capability readiness telemetry — an
 			    // operational compatibility-category fact, not user activity. Skipped by
 			    // the Events section (otherwise it would land in the `unknown` family and
