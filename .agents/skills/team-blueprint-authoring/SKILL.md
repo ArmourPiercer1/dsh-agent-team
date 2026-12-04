@@ -97,7 +97,16 @@ metadata                        # + teamRequirements (v2)  + teamHardEnvelope (v
   fifteen coordination tools (§9); a member only gets the ones it lists.
 - `builtinToolDeny`: exact built-in tool names (`[]` is legal). No trimming and no case
   folding: whitespace, control characters and bidi/zero-width code points are refused at
-  parse, because a typo would deny nothing.
+  parse, because a typo would deny nothing. Each name must ALSO be in the denyable surface
+  of the profile that will run the team: the global tools plus the agent's inherited
+  (preset) tools. `intent.probe` refuses an un-denyable name with a `BLOCKED_FATAL` result
+  carrying `TOOL_DENY_UNKNOWN_NAME` and the reason (`preset/agent-scope tool: not denyable
+  here` or `not loaded in this profile`); `validate-save --tool-surface <names>` applies the
+  same check, and without an observed surface a non-empty list is refused with
+  `TOOL_DENY_SURFACE_UNAVAILABLE`. A live boot DEGRADES instead of dying: the un-denyable
+  names are dropped and recorded as `bootWarnings` on the compatibility row. The safe
+  authoring default is `builtinToolDeny: []`; add only names your target profile loads
+  (agent-scope tools such as `subagent`/`send_message` are never denyable here).
 - `skills` / `mcp`: `{kind: allow, items: [...]}` or `{kind: deny}`. `mcp` names servers;
   with a governed realm an MCP tool is additionally judged on the `net.fetch` axis with
   the server as locator (§7).
@@ -236,7 +245,7 @@ members:
           - team_report_progress
           - team_send_message
           - team_request_control
-      builtinToolDeny: [subagent_fork]
+      builtinToolDeny: []  # add only names your profile really loads; an agent-scope name is refused
       skills: { kind: deny }
       mcp: { kind: deny }
       permissions:
@@ -259,7 +268,7 @@ members:
           - team_resolve_control
           - team_report_progress
           - team_send_message
-      builtinToolDeny: [subagent_fork]
+      builtinToolDeny: []  # add only names your profile really loads; an agent-scope name is refused
       skills: { kind: deny }
       mcp: { kind: deny }
       permissions:

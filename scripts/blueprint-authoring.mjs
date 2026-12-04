@@ -77,7 +77,8 @@ import { fileURLToPath } from 'node:url'
 // The .js→.ts sibling resolution hook (the plain-node runner's hook —
 // the inspector is TS source, no dist dependency).
 register('./run-tests-hooks.mjs', import.meta.url)
-const { inspectBlueprintSource } = await import('../packages/domain/blueprint/src/index.js')
+const { inspectBlueprintSource, parseBlueprint } = await import('../packages/domain/blueprint/src/index.js')
+const { assessBuiltinToolDeny } = await import('../packages/runtime/src/plugin/vnext/tool-deny-admission.mjs')
 
 /** The default blueprint directory (relative to the process CWD). */
 export const DEFAULT_BLUEPRINT_DIR = 'blueprints'
@@ -204,7 +205,7 @@ function atomicWrite(targetPath, content) {
  * @returns {{ status: 'saved', path: string, identity: { schemaVersion: number, blueprintId: string, revision: string } } |
  *            { status: 'rejected', reason: 'draft-not-found' | 'inspection-rejected' | 'frozen-revision', message: string, diagnostics?: readonly { reason: string, message: string }[] }}
  */
-export function validateAndSave({ draftPath, blueprintDir, registryProbe }) {
+export function validateAndSave({ draftPath, blueprintDir, registryProbe, toolSurface }) {
   let source
   try {
     source = readFileSync(draftPath, 'utf8')
@@ -239,6 +240,44 @@ export function validateAndSave({ draftPath, blueprintDir, registryProbe }) {
       }
     }
   }
+  // 3b) ISSUE #823 (round 132) — the AUTHORING-TIME deny-surface refusal.
+  //
+  // A `builtinToolDeny` name outside the real denyable surface used to be
+  // accepted here and then killed the whole boot at agent setup (the #823
+  // row). The check runs only when the document STRONG-PARSES (a document the
+  // inspector accepts but the strong parser rejects is still written by
+  // design — the catalog's logical-broken tolerance; resolution reports it).
+  // `toolSurface` is the CALLER's observed surface: an array of names (the
+  // global + preset/agent surface) or `{ denyable, scopeOnly, complete }`.
+  // ABSENT with a non-empty deny list = `TOOL_DENY_SURFACE_UNAVAILABLE` —
+  // refusing, never passing an unchecked deny name.
+  let parsed
+  try {
+    parsed = parseBlueprint(source)
+  } catch {
+    parsed = undefined
+  }
+  if (parsed !== undefined) {
+    let surface = null
+    if (Array.isArray(toolSurface)) {
+      surface = { denyable: new Set(toolSurface), scopeOnly: new Set(), complete: true }
+    } else if (toolSurface !== null && typeof toolSurface === 'object') {
+      surface = {
+        denyable: new Set(toolSurface.denyable ?? []),
+        scopeOnly: new Set(toolSurface.scopeOnly ?? []),
+        complete: toolSurface.complete === true,
+      }
+    }
+    const assessment = assessBuiltinToolDeny(parsed, surface)
+    if (!assessment.ok) {
+      return {
+        status: 'rejected',
+        reason: 'tool-deny-refused',
+        code: assessment.code,
+        message: assessment.detail,
+      }
+    }
+  }
   // 4) the atomic replace/write of the target.
   const dir = blueprintDir !== undefined && blueprintDir !== null
     ? (isAbsolute(blueprintDir) ? blueprintDir : resolve(process.cwd(), blueprintDir))
@@ -254,7 +293,7 @@ function usage() {
   return [
     'usage:',
     '  node scripts/blueprint-authoring.mjs stage <blueprintId> [--dir <blueprintDir>]',
-    '  node scripts/blueprint-authoring.mjs validate-save <draftPath> [--dir <blueprintDir>]',
+    '  node scripts/blueprint-authoring.mjs validate-save <draftPath> [--dir <blueprintDir>] [--tool-surface <name,name,...>]',
     '',
     'blueprintDir defaults to ./blueprints (stage) or the draft\'s own directory (validate-save).',
     'Drafts (*.draft.yaml) are ignored by the saved-source index until validate-save',
@@ -264,9 +303,18 @@ function usage() {
 }
 
 function parseArgs(argv) {
-  const args = { _: [], dir: undefined }
+  const args = { _: [], dir: undefined, toolSurface: undefined }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
+    if (a === '--tool-surface') {
+      const raw = argv[++i]
+      if (raw === undefined) {
+        process.stderr.write('blueprint-authoring: --tool-surface needs a comma-separated tool-name list\n')
+        process.exit(2)
+      }
+      args.toolSurface = raw.split(',').map((entry) => entry.trim()).filter((entry) => entry.length > 0)
+      continue
+    }
     if (a === '--dir') {
       i++
       if (i >= argv.length) throw new Error('--dir requires a value')
@@ -317,6 +365,7 @@ if (isDirectRun) {
       const result = validateAndSave({
         draftPath: rest[0],
         blueprintDir: args.dir !== undefined ? args.dir : dirname(rest[0]),
+        ...(args.toolSurface === undefined ? {} : { toolSurface: args.toolSurface }),
       })
       if (result.status === 'saved') {
         console.log(`saved: ${result.path} (${result.identity.blueprintId} @ ${result.identity.revision}, schemaVersion ${String(result.identity.schemaVersion)})`)

@@ -121,6 +121,8 @@ import { LEADER_INSTANCE_ID } from '../../../contracts/src/index.js'
 import type { MemberInstanceRecordDto } from '../../../contracts/src/index.js'
 import type { LegacyInspectFn } from './legacy-surface.js'
 import { classifyBlueprintAnchor, createBlueprintAuthority } from './blueprint-authority.js'
+import { assessBuiltinToolDeny } from './vnext/tool-deny-admission.mjs'
+import { observedDenyableSurface } from './vnext/tool-deny-surface.mjs'
 import type { BlueprintAnchorState } from './blueprint-authority.js'
 import { createBoundBlueprintResolver } from './bound-blueprint.js'
 import { createLiveBlueprintCatalog } from './blueprint-live-catalog.js'
@@ -345,6 +347,12 @@ interface GlueModule {
      * the previous behaviour (and fails the same way rc.5 would).
      */
     readonly agentDefaultModel?: { currentSelection(): { provider: string, model: string, reasoningEffort?: string } }
+    /**
+     * ISSUE #823 (round 132): the shared boot-time deny-degradation sink. The
+     * glue pushes `{ sessionId, templateId, dropped, accepted, detail }`
+     * entries; the root drains them into the durable compatibility state.
+     */
+    readonly denyDegradationRef?: unknown[]
     /** alpha5 PTC fs half-arm (10:04Z work order): the plain
      *  `{ current }` reference carrying the escalation router created by
      *  the install line below (undefined = the glue ships no row = every
@@ -2110,6 +2118,15 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
     )
   }
   const teamToolsRef: { current: TeamToolSet | undefined } = { current: undefined }
+  // ISSUE #823 (round 132): the shared boot-time deny-degradation sink. The
+  // live glue pushes dropped names, the root records them on the durable
+  // compatibility state after its boot. One array per row instance.
+  const toolDenyDegradations: unknown[] = []
+  // The authoring-time denyable surface: the module's per-tools-service memory
+  // (populated by every agent setup, and stable across a patch reload in this
+  // process). Read lazily by intent.probe.
+  const denyableToolSurface = () =>
+    observedDenyableSurface(ctx.get('tools') as object | undefined)
   // A6 (alpha.2 plan §11): the shared control-service reference (the
   // teamToolsRef pattern) — created here, passed to BOTH the glue (which
   // reads it lazily in agentSetup) and the root (which fills it during
@@ -2499,6 +2516,76 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
     console.warn(degradedAnchorBootLine(rowConfig.rootSessionId, anchorState))
   }
 
+  // --- ISSUE #823 (round 132): the open-path RECONCILE ----------------------------------------
+  //
+  // EXACT RULE — a `resume` boot rebinds the durable TeamSession snapshot to the row's
+  // current anchor IFF ALL of:
+  //   1. the bound Blueprint is KNOWN-BAD: the durable compatibility row carries the
+  //      `boot-runtime` failure marker this build writes, OR a `bootWarnings` entry whose
+  //      `blueprintRevision` is THIS bound revision (a previous fixed boot had to drop an
+  //      un-denyable name, durable across a process restart), OR the bound revision's
+  //      `builtinToolDeny` is statically inadmissible under the deny surface observed in this
+  //      process (the pre-fix rows have no marker — their badness is precisely the deny list);
+  //   2. the anchor parses `runnable` and carries the SAME blueprintId (a different blueprint
+  //      identity is never auto-bound: that would silently replace the team's contract);
+  //   3. the anchor genuinely CHANGED: its revision or contentHash differs from the bound ref.
+  // It NEVER rebinds an unchanged document (that row boots degraded-with-warning instead), and
+  // it NEVER binds a revision whose boot failed while the document stayed the same. The anchor
+  // is FROZEN first (the registry barrier), then the single conditioned durable write lands.
+  if (resolvedPhase === 'resume' && anchorState.status === 'runnable') {
+    const durableSession = domain.repositories.teamSessions.get(rowConfig.rootSessionId)
+    if (
+      durableSession !== undefined &&
+      String(durableSession.blueprint.blueprintId) === String(anchorState.blueprint.blueprintId)
+    ) {
+      const changed =
+        Number(durableSession.blueprint.revision) !== Number(anchorState.blueprint.revision) ||
+        String(durableSession.blueprint.contentHash) !== String(anchorState.blueprint.contentHash)
+      if (changed) {
+        const compatibilityRow = await domain.repositories.compatibility.get(rowConfig.rootSessionId)
+        const outcomes = compatibilityRow?.outcomes as Record<string, unknown> | undefined
+        let knownBad = outcomes?.['bootFailure'] !== undefined
+        if (!knownBad && Array.isArray(outcomes?.['bootWarnings'])) {
+          // A previous FIXED boot degraded this exact bound revision (its
+          // warning names an un-denyable tool). Durable across a
+          // process restart, so the next open with a changed anchor can
+          // reconcile instead of replaying the degraded revision forever.
+          knownBad = (outcomes['bootWarnings'] as readonly unknown[]).some((entry) => {
+            const warning = entry as Record<string, unknown>
+            return String(warning['blueprintRevision'] ?? '') === String(durableSession.blueprint.revision)
+          })
+        }
+        if (!knownBad) {
+          const surface = denyableToolSurface()
+          if (surface !== null && surface.complete) {
+            try {
+              const boundSnapshot = await blueprintAuthority.resolveSnapshot(durableSession.blueprint)
+              knownBad = !assessBuiltinToolDeny(boundSnapshot, surface).ok
+            } catch {
+              // An unresolvable bound revision is not proof of a bad deny list;
+              // the boot itself will report the typed cause.
+              knownBad = false
+            }
+          }
+        }
+        if (knownBad) {
+          await blueprintAuthority.freezeSnapshot(anchorState.blueprint)
+          await domain.repositories.teamSessions.rebindBlueprint(rowConfig.rootSessionId, {
+            blueprintId: anchorState.blueprint.blueprintId,
+            revision: anchorState.blueprint.revision,
+            contentHash: anchorState.blueprint.contentHash,
+          })
+          console.warn(
+            `[dsh-agent-team] issue #823 recovery: TeamSession '${rowConfig.rootSessionId}' was re-bound from ` +
+              `${String(durableSession.blueprint.blueprintId)}@${String(durableSession.blueprint.revision)} ` +
+              `to the changed anchor ${String(anchorState.blueprint.blueprintId)}@${String(anchorState.blueprint.revision)} ` +
+              `(the previous bound revision is known-bad: boot-failure marker or a non-denyable builtinToolDeny)`,
+          )
+        }
+      }
+    }
+  }
+
   // --- alpha5 PTC fs half-arm: the host-level `approval/request` install -
   // Public waterfall (api-catalog: "return an outcome to claim the request
   // or call next() to delegate"). Installed ONCE per row activation,
@@ -2557,6 +2644,7 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
     // agent-default-model row), never an inject dependency of this row — a
     // profile without a model default must still mount and fail exactly where
     // rc.5 fails (at the first step), not be parked at apply time.
+    denyDegradationRef: toolDenyDegradations,
     agentDefaultModel: ctx.get('agentDefaultModel') as {
       currentSelection(): { provider: string, model: string, reasoningEffort?: string }
     } | undefined,
@@ -3128,6 +3216,18 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
   // --- a failed world; the route stays registered, the catalog reads
   // --- stay servable, every other remote method fails closed).
   let teamRuntimeReadiness: 'starting' | 'ready' | 'failed' = 'starting'
+  // ISSUE #823 (round 132): a FAILED boot is no longer terminal. The typed
+  // cause rides every refused remote method, and the next non-catalog call
+  // gets ONE bounded re-boot (max two attempts total). The retry is
+  // implemented below (it needs `builtRoot`); the getter is wired here so the
+  // root's dispatcher can read it.
+  let teamRuntimeBootFailure: { code: string, detail: string } | undefined
+  let teamRuntimeBootAttempts = 0
+  const MAX_BOOT_ATTEMPTS = 2
+  // Assigned once below, after `builtRoot`/`live` exist; the callback only reads it
+  // at call time, so the declaration has to precede the root construction.
+  // eslint-disable-next-line prefer-const
+  let retryBootImpl: (() => Promise<void>) | undefined
 
   // --- the production root (the SINGLE assembly point, A01–A29 + seams) -----
   const builtRoot: TeamProductionRoot = createTeamProductionRoot({
@@ -3196,6 +3296,12 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
     // readiness — the mounted remote dispatcher gates the non-catalog
     // methods on it (the mount happens BEFORE the live boot is awaited).
     remoteReadiness: () => teamRuntimeReadiness,
+    remoteReadinessFailure: () => teamRuntimeBootFailure,
+    remoteReadinessRetry: async () => {
+      await retryBootImpl?.()
+    },
+    denyableToolSurface,
+    denyDegradationRef: toolDenyDegradations,
     // pre-alpha3 W2-A (review fix F1, guide §2.3): the runtime
     // requirement-facts authority (the #40 live environment source for the
     // RequirementAuthority — the #42 consumer switching, W3-A, reads it off
@@ -3515,14 +3621,16 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
   } else {
     logRemoteMountOutcome(mountRemoteNow(builtRoot, connection, false), 0)
   }
-  // BP-G (issue #2 blueprint-loading, plan §12.2): the awaited live boot
-  // — the readiness state settles around it ('ready' on success,
-  // 'failed' on rejection — terminal: no automatic retry, no re-boot);
-  // the rejection propagates UNCHANGED to the ready promise (the boot
-  // failure is still the world's failure — the repair isolates the
-  // route from it, never the world from it).
-  try {
-    await builtRoot.boot()
+  // BP-G (issue #2 blueprint-loading, plan §12.2): the awaited live boot —
+  // the readiness state settles around it ('ready' on success, 'failed' on a
+  // rejection + its typed cause). ISSUE #823 (round 132): a failure is no
+  // longer terminal — a bounded re-boot (one extra attempt, at the next
+  // non-catalog remote call) and the durable marker / open-path reconcile
+  // recover it without a new rootSessionId. The FIRST boot's rejection still
+  // propagates UNCHANGED to the ready promise (the boot failure is still the
+  // world's failure — the repair isolates the route from it, never the world
+  // from it).
+  const afterBootSucceeded = async (): Promise<void> => {
     // pre-alpha3 PR4 (round 4): WARM the authority documents at this async
     // boundary — AFTER the boot effect (the durable TeamSession row exists
     // from here on; the only entry that could reach `mutatePermission`
@@ -3569,6 +3677,7 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
       )
     }
     teamRuntimeReadiness = 'ready'
+    teamRuntimeBootFailure = undefined
     // Alpha.6 (opt-in only): crash recovery is a LIVENESS step, not a boot
     // precondition. It runs after readiness (its re-plan may start a
     // recipient turn) and a fault is logged loud but never bricks the world;
@@ -3582,10 +3691,37 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
         }) — the Team stays booted; pending control rows and the GUI remain the recovery path`,
       )
     }
-  } catch (error) {
-    teamRuntimeReadiness = 'failed'
-    throw error
   }
+  const bootAttempt = async (): Promise<void> => {
+    if (teamRuntimeBootAttempts >= MAX_BOOT_ATTEMPTS) {
+      throw new Error(`boot retry budget exhausted (${teamRuntimeBootAttempts}/${MAX_BOOT_ATTEMPTS})`)
+    }
+    teamRuntimeBootAttempts += 1
+    teamRuntimeReadiness = 'starting'
+    teamRuntimeBootFailure = undefined
+    try {
+      await builtRoot.boot()
+      await afterBootSucceeded()
+    } catch (error) {
+      const raw = error as { code?: unknown } | null
+      const code = typeof raw?.code === 'string' && raw.code !== '' ? raw.code : 'BOOT_FAILED'
+      const detail = error instanceof Error ? error.message : String(error)
+      teamRuntimeBootFailure = { code, detail }
+      teamRuntimeReadiness = 'failed'
+      throw error
+    }
+  }
+  retryBootImpl = async (): Promise<void> => {
+    if (teamRuntimeReadiness !== 'failed') return
+    if (teamRuntimeBootAttempts >= MAX_BOOT_ATTEMPTS) return
+    try {
+      await bootAttempt()
+    } catch {
+      // The readiness gate renders the typed cause; swallowing here keeps the
+      // gate's frozen internal-error envelope instead of an untyped throw.
+    }
+  }
+  await bootAttempt()
   return builtRoot
   }
 

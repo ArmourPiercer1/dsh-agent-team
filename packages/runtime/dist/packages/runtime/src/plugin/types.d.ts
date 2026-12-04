@@ -702,6 +702,22 @@ export declare const TEAM_PLUGIN_ERROR_CODES: {
      * revision instead (plan §6.2 crash rule — the stored row stays).
      */
     readonly TEAM_BLUEPRINT_REVISION_FROZEN: "TEAM_BLUEPRINT_REVISION_FROZEN";
+    /**
+     * ISSUE #823 (round 132) — a `capabilities.builtinToolDeny` name is not in
+     * the profile's REAL denyable surface (the global tools ∪ the agent's
+     * inherited preset tools). Authoring-time refusal (intent.probe /
+     * validate-save) and the boot-time drop record both carry this code, with
+     * the name and its reason (`preset/agent-scope tool: not denyable here` or
+     * `not loaded in this profile`). No hardcoded allowlist: the surface is read
+     * from the live tool service.
+     */
+    readonly TEAM_PLUGIN_TOOL_DENY_UNKNOWN_NAME: "TOOL_DENY_UNKNOWN_NAME";
+    /**
+     * ISSUE #823 (round 132) — no readable denyable tool surface was available,
+     * so a non-empty `builtinToolDeny` could not be validated. Refused, never
+     * passed.
+     */
+    readonly TEAM_PLUGIN_TOOL_DENY_SURFACE_UNAVAILABLE: "TOOL_DENY_SURFACE_UNAVAILABLE";
 };
 export type TeamPluginErrorCode = (typeof TEAM_PLUGIN_ERROR_CODES)[keyof typeof TEAM_PLUGIN_ERROR_CODES];
 /** The plugin-level error carrier (stable `code` + message + detail). */
@@ -1071,6 +1087,17 @@ export interface TeamProductionRoot {
      * create/resume).
      */
     boot(): Promise<void>;
+    /**
+     * ISSUE #823 (round 132) — the durable boot-failure marker, when the last
+     * boot of this root failed against an EXISTING durable identity. Additive
+     * read (the marker lives in the compatibility record's frozen outcomes
+     * shape); `undefined` when the last boot succeeded or a failed create was
+     * rolled back.
+     */
+    readBootFailure?(): Promise<{
+        readonly code: string;
+        readonly detail: string;
+    } | undefined>;
     /** Close the root (the glue bundle + the TeamDomain). Idempotent. */
     close(): Promise<void>;
     /**

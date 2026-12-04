@@ -279,6 +279,38 @@ export interface TeamProductionRootParams {
      */
     readonly remoteReadiness?: () => import('../s6-remote.js').RemoteReadiness;
     /**
+     * ISSUE #823 (round 132) — the typed cause of the current boot failure, the
+     * readiness gate reports as `boot failed: <code> <detail>` on every refused
+     * non-catalog method. ABSENT → the pre-fix generic "not ready" body.
+     */
+    readonly remoteReadinessFailure?: () => {
+        readonly code: string;
+        readonly detail: string;
+    } | undefined;
+    /**
+     * ISSUE #823 (round 132) — the host's bounded re-boot entry: the readiness
+     * gate calls it once at the next non-catalog remote method while the row is
+     * `failed`. It must actually re-run the boot and flip readiness only on
+     * success; the gate still refuses when the retry does not reach `ready`
+     * (BP-G is a readiness gate, not a weakened check).
+     */
+    readonly remoteReadinessRetry?: () => Promise<void>;
+    /**
+     * ISSUE #823 (round 132) — the authoring-time denyable tool surface (the
+     * profile's global tools ∪ the preset/agent inherited surface). `intent.probe`
+     * refuses a blueprint whose `builtinToolDeny` names are not in it, with the
+     * FATAL compatibility result the GUI already renders. ABSENT → the probe
+     * refuses a non-empty deny with `TOOL_DENY_SURFACE_UNAVAILABLE` (never pass).
+     */
+    readonly denyableToolSurface?: () => import('../s6-remote.js').DenyableToolSurfaceObservation | null;
+    /**
+     * ISSUE #823 (round 132) — the shared boot-time deny-degradation sink: the
+     * live glue pushes dropped names here; the root records them on the durable
+     * compatibility state after `live.boot()` (a non-silent WARNING, never a
+     * boot rejection).
+     */
+    readonly denyDegradationRef?: unknown[];
+    /**
      * A2 (RC2 repair, plan §5.2, optional additive) — the narrow per-Team
      * bound-blueprint resolver the persona source resolves through:
      * `(teamRootSid) => TeamBlueprint` — the durable TeamSession row's bound

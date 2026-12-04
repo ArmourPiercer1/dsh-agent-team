@@ -796,6 +796,25 @@ export interface S6RootBindingPort {
  */
 export type RemoteReadiness = 'starting' | 'ready' | 'failed';
 /**
+ * ISSUE #823 (round 132) — the denyable tool surface the AUTHORING check
+ * validates `builtinToolDeny` against. It is the surface the host's
+ * `tools.restrict({ deny })` accepts: the global tools ∪ the agent scope's
+ * ancestor (preset) names. `scopeOnly` names are visible on an agent but are
+ * its OWN-scope registrations (not restrictable); `complete: false` means no
+ * agent/preset scope has been observed yet, so the authoring check must
+ * refuse rather than guess.
+ */
+export interface DenyableToolSurfaceObservation {
+    readonly denyable: ReadonlySet<string>;
+    readonly scopeOnly: ReadonlySet<string>;
+    readonly complete: boolean;
+}
+/** ISSUE #823 (round 132) — the typed cause attached to a failed readiness. */
+export interface RemoteReadinessFailure {
+    readonly code: string;
+    readonly detail: string;
+}
+/**
  * BP-G (issue #2 blueprint-loading, plan §12.2) — the methods the
  * readiness gate does NOT refuse while the state is not `ready`: the
  * read-only catalog queries. They depend only on the Blueprint source
@@ -1249,6 +1268,28 @@ export interface S6RemoteOptions {
      * state per call (the host's closure over its own state variable).
      */
     readonly readiness?: () => RemoteReadiness;
+    /**
+     * ISSUE #823 (round 132) — the typed cause of a failed boot. Present only
+     * after `readiness()` answered `failed`; the gate renders
+     * `boot failed: <code> <detail>` so every refused method carries the real
+     * cause instead of the pre-fix generic "not ready" sentence.
+     */
+    readonly readinessFailure?: () => RemoteReadinessFailure | undefined;
+    /**
+     * ISSUE #823 (round 132) — the host's bounded re-boot entry, called once by
+     * the readiness gate at the next non-catalog method while `failed`. If it
+     * does not reach `ready`, the gate still refuses (BP-G unchanged: a call is
+     * served only on a real `ready`).
+     */
+    readonly readinessRetry?: () => Promise<void>;
+    /**
+     * ISSUE #823 (round 132) — the authoring-time denyable tool surface.
+     * `intent.probe` refuses a blueprint whose `builtinToolDeny` names are not
+     * denyable here with a FATAL compatibility result (the existing GUI path);
+     * absent/null/`complete:false` refuses a non-empty deny with
+     * `TOOL_DENY_SURFACE_UNAVAILABLE` — never a silent pass.
+     */
+    readonly denyableToolSurface?: () => DenyableToolSurfaceObservation | null;
 }
 /**
  * T1.4-B (U5/T1-B strict, CF2 entry 2) — the strict probe/gate fact
@@ -1346,7 +1387,7 @@ export declare function createS6RemoteDispatcher(ports: S6RemotePorts, principal
  *   refusal hook, threaded to the dispatcher this registration mounts.
  * @returns the `RemoteHandlerRegistration` the A31 seam installs.
  */
-export declare function createS6RemoteRegistration(ports: S6RemotePorts, principal: ServerPrincipalDerivation, principalContext?: ServerPrincipalContext, readiness?: () => RemoteReadiness, refuseExecutionCommand?: (method: string) => HostSurfaceDenial): RemoteHandlerRegistration;
+export declare function createS6RemoteRegistration(ports: S6RemotePorts, principal: ServerPrincipalDerivation, principalContext?: ServerPrincipalContext, readiness?: () => RemoteReadiness, refuseExecutionCommand?: (method: string) => HostSurfaceDenial, readinessFailure?: () => RemoteReadinessFailure | undefined, readinessRetry?: () => Promise<void>): RemoteHandlerRegistration;
 /**
  * The A34 remote query/command completion (the plan §20.5/§20.6 gate).
  *

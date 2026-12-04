@@ -232,6 +232,10 @@ import {
   evaluateCompatibility,
   parseEnvironmentFacts,
 } from '../../../domain/compatibility/src/index.js'
+import {
+  assessBuiltinToolDeny,
+  TOOL_DENY_REFUSAL_CODES,
+} from './vnext/tool-deny-admission.mjs'
 import type { EnvironmentFact } from '../../../domain/compatibility/src/index.js'
 import { dropSeedFilledPendingFacts } from '../../requirement-facts/index.js'
 import type { RequirementFactsResolution } from '../../requirement-facts/index.js'
@@ -1103,6 +1107,27 @@ export interface S6RootBindingPort {
 export type RemoteReadiness = 'starting' | 'ready' | 'failed'
 
 /**
+ * ISSUE #823 (round 132) — the denyable tool surface the AUTHORING check
+ * validates `builtinToolDeny` against. It is the surface the host's
+ * `tools.restrict({ deny })` accepts: the global tools ∪ the agent scope's
+ * ancestor (preset) names. `scopeOnly` names are visible on an agent but are
+ * its OWN-scope registrations (not restrictable); `complete: false` means no
+ * agent/preset scope has been observed yet, so the authoring check must
+ * refuse rather than guess.
+ */
+export interface DenyableToolSurfaceObservation {
+  readonly denyable: ReadonlySet<string>
+  readonly scopeOnly: ReadonlySet<string>
+  readonly complete: boolean
+}
+
+/** ISSUE #823 (round 132) — the typed cause attached to a failed readiness. */
+export interface RemoteReadinessFailure {
+  readonly code: string
+  readonly detail: string
+}
+
+/**
  * BP-G (issue #2 blueprint-loading, plan §12.2) — the methods the
  * readiness gate does NOT refuse while the state is not `ready`: the
  * read-only catalog queries. They depend only on the Blueprint source
@@ -1581,6 +1606,28 @@ export interface S6RemoteOptions {
    * state per call (the host's closure over its own state variable).
    */
   readonly readiness?: () => RemoteReadiness
+  /**
+   * ISSUE #823 (round 132) — the typed cause of a failed boot. Present only
+   * after `readiness()` answered `failed`; the gate renders
+   * `boot failed: <code> <detail>` so every refused method carries the real
+   * cause instead of the pre-fix generic "not ready" sentence.
+   */
+  readonly readinessFailure?: () => RemoteReadinessFailure | undefined
+  /**
+   * ISSUE #823 (round 132) — the host's bounded re-boot entry, called once by
+   * the readiness gate at the next non-catalog method while `failed`. If it
+   * does not reach `ready`, the gate still refuses (BP-G unchanged: a call is
+   * served only on a real `ready`).
+   */
+  readonly readinessRetry?: () => Promise<void>
+  /**
+   * ISSUE #823 (round 132) — the authoring-time denyable tool surface.
+   * `intent.probe` refuses a blueprint whose `builtinToolDeny` names are not
+   * denyable here with a FATAL compatibility result (the existing GUI path);
+   * absent/null/`complete:false` refuses a non-empty deny with
+   * `TOOL_DENY_SURFACE_UNAVAILABLE` — never a silent pass.
+   */
+  readonly denyableToolSurface?: () => DenyableToolSurfaceObservation | null
 }
 
 // --- small local helpers ------------------------------------------------------------------
@@ -2651,7 +2698,55 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
         // requested blueprint (a configured + healthy live server probed
         // as a spurious FATAL). A legacy no-argument thunk ignores the
         // argument (byte-identical on a single-blueprint host).
-        const requirements = compatibilityRequirementsOf(resolved)
+        const baseRequirements = compatibilityRequirementsOf(resolved)
+        // ISSUE #823 (round 132) — the AUTHORING refusal: a builtinToolDeny
+        // name this runtime cannot actually restrict is a complete:true FATAL
+        // on the SAME compatibility result the GUI already renders, BEFORE any
+        // boot. The pre-fix grammar accepted the name and the failure only
+        // surfaced (untyped, unbootable) at agent setup. An unreadable surface
+        // is refused too (`TOOL_DENY_SURFACE_UNAVAILABLE`), never passed.
+        const denyAssessment = assessBuiltinToolDeny(
+          resolved,
+          options.denyableToolSurface === undefined ? null : options.denyableToolSurface(),
+        )
+        const denyRequirements: { requirementId: string, type: 'tool', subjects: string[], complete: true }[] = []
+        const denyFacts: EnvironmentFact[] = []
+        if (!denyAssessment.ok) {
+          const rows = denyAssessment.refusals.length > 0
+            ? denyAssessment.refusals
+            : [{
+                name: 'builtinToolDeny',
+                templateId: '',
+                code: TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE,
+                reason: 'no complete denyable tool surface has been observed in this runtime',
+                detail: denyAssessment.detail ?? TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE,
+              }]
+          for (const row of rows) {
+            const subject = `${row.name} (${row.code}: ${row.reason})`
+            const requirementId = `builtinToolDeny:${row.templateId}:${row.name}`.slice(0, 200)
+            if (!denyRequirements.some((entry) => entry.requirementId === requirementId)) {
+              denyRequirements.push({
+                requirementId,
+                type: 'tool',
+                subjects: [subject],
+                complete: true,
+              })
+              // One fact per (domain, subject): the SAME name may be denied by
+              // two templates, and the compatibility input refuses duplicate
+              // (domain, subject) facts (the requirement rows stay per-template).
+              if (!denyFacts.some((fact) => fact.domain === 'tool' && fact.subject === subject)) {
+                denyFacts.push({
+                  domain: 'tool',
+                  subject,
+                  available: false,
+                  generation: 0,
+                  detail: row.detail,
+                })
+              }
+            }
+          }
+        }
+        const requirements = [...baseRequirements, ...denyRequirements]
         let hostFacts: readonly EnvironmentFact[]
         if (options.environmentFactsRead !== undefined) {
           // D-3 (2026-09-30) + PF-2 tri-state (2026-09-30 option A) — the
@@ -2677,7 +2772,10 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
         }
         const result = evaluateCompatibility({
           requirements,
-          environmentFacts: mergeProbeEnvironmentFacts(hostFacts, callerFacts),
+          environmentFacts: [
+            ...mergeProbeEnvironmentFacts(hostFacts, callerFacts),
+            ...denyFacts,
+          ],
         })
         return result as unknown as RemoteSafeRecord
       },
@@ -4895,6 +4993,8 @@ export function createS6RemoteRegistration(
   principalContext?: ServerPrincipalContext,
   readiness?: () => RemoteReadiness,
   refuseExecutionCommand?: (method: string) => HostSurfaceDenial,
+  readinessFailure?: () => RemoteReadinessFailure | undefined,
+  readinessRetry?: () => Promise<void>,
 ): RemoteHandlerRegistration {
   const dispatcher = createS6RemoteDispatcher(ports, principal, principalContext, refuseExecutionCommand)
   // BP-G (issue #2 blueprint-loading, plan §12.2): the readiness gate —
@@ -4912,26 +5012,48 @@ export function createS6RemoteRegistration(
   const mounted: RemoteDispatcher =
     readiness === undefined
       ? dispatcher
-      : (endpoint: string, payload: unknown): Promise<RemoteResponse> => {
+      : async (endpoint: string, payload: unknown): Promise<RemoteResponse> => {
           if (
             readiness() !== 'ready' &&
             isRemoteMethod(endpoint) &&
             !REMOTE_READINESS_INDEPENDENT_METHODS.has(endpoint)
           ) {
-            const gateCtx: RemoteProvenanceContext = {
-              method: endpoint,
-              endpoint,
-              contractVersion: REMOTE_CONTRACT_VERSION,
-              requestToken: null,
+            // ISSUE #823 (round 132) — the BOUNDED re-boot: a failed row is
+            // not terminal any more. The first non-catalog call after a
+            // failure asks the host to re-run its boot once; the call is then
+            // served ONLY if the state really became `ready` (BP-G is
+            // unchanged: no readiness check is weakened, no method is served
+            // from a failed boot). A `starting` row is never raced.
+            if (readiness() === 'failed' && readinessRetry !== undefined) {
+              try {
+                await readinessRetry()
+              } catch {
+                // The retry's own failure is reported below with its typed cause.
+              }
             }
-            return Promise.resolve(
-              buildRemoteError(
+            if (readiness() !== 'ready') {
+              const failure = readiness() === 'failed' ? readinessFailure?.() : undefined
+              const gateCtx: RemoteProvenanceContext = {
+                method: endpoint,
+                endpoint,
+                contractVersion: REMOTE_CONTRACT_VERSION,
+                requestToken: null,
+              }
+              const message = failure === undefined
+                ? `remote method '${endpoint}' is unavailable while the team runtime is not ready (state: ${readiness()}) — the live boot is still starting or it failed; the route stays registered and the catalog reads stay servable`
+                : `boot failed: ${failure.code} ${failure.detail} — remote method '${endpoint}' is unavailable while the team runtime is not ready (state: ${readiness()})`
+              return buildRemoteError(
                 REMOTE_CONTRACT_ERROR_CODES.INTERNAL_ERROR,
-                `remote method '${endpoint}' is unavailable while the team runtime is not ready (state: ${readiness()}) — the live boot is still starting or it failed; the route stays registered and the catalog reads stay servable`,
+                message,
                 gateCtx,
-                { reason: 'runtime-not-ready' },
-              ),
-            )
+                failure === undefined
+                  ? { reason: 'runtime-not-ready' }
+                  : {
+                      reason: 'runtime-not-ready',
+                      sourceDetails: { bootFailure: { code: failure.code, detail: failure.detail } },
+                    },
+              )
+            }
           }
           return dispatcher(endpoint, payload)
         }
@@ -5145,6 +5267,8 @@ export function createS6RemoteSurfaces(options: S6RemoteOptions): S6RemoteSurfac
       principalContext,
       options.readiness,
       options.refuseExecutionCommand,
+      options.readinessFailure,
+      options.readinessRetry,
     ),
     completion,
     dispatcher,

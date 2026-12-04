@@ -1,0 +1,4 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/home-prefix823/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3187/?token=bIHYCsYOPX484CFZbjf8ITmOsmFaDh3UPkLbHvBbblY
+[dsh-agent-team] issue #823 recovery: TeamSession 'team-root' was re-bound from trial-team@1 to the changed anchor trial-team@2 (the previous bound revision is known-bad: boot-failure marker or a non-denyable builtinToolDeny)
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote

@@ -461,6 +461,8 @@ import { createPersonaOverlaySlot } from '../../../agent-setup/persona/index.js'
 // (T3) — consumed VERBATIM by the live setup (no re-implemented selector
 // or resolver in the glue; the static source is the T1 domain module).
 import { applyBuiltInToolDeny, selectTeamTools } from '../../../../tools/src/index.js'
+import { partitionBuiltinToolDeny } from './tool-deny-admission.mjs'
+import { observeAgentDenyableSurface, recordDenyableSurface } from './tool-deny-surface.mjs'
 import {
   InMemorySkillCatalog,
   filterMcpServers,
@@ -583,7 +585,7 @@ export function createAgentBindings(deps) {
   // ensureLiveAgent rollback / writer-conflict waits are skipped — the
   // pre-C1 behavior, so no pre-C1 test double breaks wholesale). The
   // production host ALWAYS passes the fence (guide §4.3: "生产 host 必须传").
-  const { agents, sessionPersistence, domain, config, teamToolsRef, controlServiceRef, agentPresets, resolveBoundBlueprint, permissionOverlay, permissionAuthorityCeiling, activationFence, policyReaderRef, resolvePersonaSubstrate, a5sfRealmProvider, resolveMemberMount, fsBackend, agentDefaultModel } = deps
+  const { agents, sessionPersistence, domain, config, teamToolsRef, controlServiceRef, agentPresets, resolveBoundBlueprint, permissionOverlay, permissionAuthorityCeiling, activationFence, policyReaderRef, resolvePersonaSubstrate, a5sfRealmProvider, resolveMemberMount, fsBackend, agentDefaultModel, denyDegradationRef } = deps
 
   // ── B (the ask path): THE ONE grant binder + THE ONE durable approval authority ─────────────
   //
@@ -2000,7 +2002,68 @@ export function createAgentBindings(deps) {
       // restrict); a cold resume re-applies it through this same setup.
       // SELECTIVE mode only; an empty list is a no-op (zero restrict calls).
       if (capabilities.mode === 'selective') {
-        toolDisposers.push(applyBuiltInToolDeny(agentCtx, capabilities.builtinToolDeny))
+        // ISSUE #823 (round 132) — the deny is admitted against the surface
+        // this runtime can ACTUALLY restrict, and a name that is not there
+        // is DROPPED with a recorded warning instead of rejecting the whole
+        // row's boot. The pre-fix call handed unvalidated names to the host
+        // and one stale name (`subagent`, `lsp`, …) failed the leader's
+        // setup: readiness stayed `failed` forever and only a new
+        // rootSessionId could recover. The EXACT adapter contract is
+        // unchanged (`applyBuiltInToolDeny` still propagates a host refusal
+        // it did not predict); this is the production glue's pre-filter.
+        const denySurface = observeAgentDenyableSurface(agentCtx.tools, runtimeAgent)
+        recordDenyableSurface(agentCtx.tools, denySurface)
+        // A world with NO public surface reader (the legacy/fixture tool
+        // service) cannot be classified: pass the list through to the adapter
+        // exactly as before, and keep the catch below for the host's refusal
+        // (the pre-fix hard failure stays a typed degradation, never a kill).
+        // An EMPTY surface is not a classification either: some fixture tool
+        // services answer `schemas()` with [] for every scope. Only a surface
+        // that actually listed at least one name can drop another name.
+        const surfaceObservable = (denySurface.complete ||
+          denySurface.denyable.size > 0 || denySurface.scopeOnly.size > 0) &&
+          (denySurface.denyable.size + denySurface.scopeOnly.size) > 0
+        const denyPartition = surfaceObservable
+          ? partitionBuiltinToolDeny(capabilities.builtinToolDeny, denySurface)
+          : { accepted: capabilities.builtinToolDeny, dropped: [] }
+        if (denyPartition.dropped.length > 0) {
+          denyDegradationRef?.push?.({
+            sessionId,
+            templateId: String(boundTemplate?.templateId ?? ''),
+            dropped: denyPartition.dropped,
+            accepted: denyPartition.accepted,
+            detail: `builtinToolDeny on '${sessionId}' dropped ${denyPartition.dropped.length} name(s) this runtime cannot restrict: ${denyPartition.dropped.map((entry) => `${entry.name} (${entry.reason})`).join('; ')}`,
+          })
+          observations.push(
+            `issue823: builtinToolDeny dropped non-denyable name(s) on '${sessionId}': ${denyPartition.dropped.map((entry) => `${entry.name} (${entry.reason})`).join('; ')}`,
+          )
+        }
+        if (denyPartition.accepted.length > 0) {
+          try {
+            toolDisposers.push(applyBuiltInToolDeny(agentCtx, denyPartition.accepted))
+          } catch (error) {
+            // The public surface said denyable but the host refused (a race
+            // with a late registration / a generation whose restrictable set
+            // is narrower than its model-visible set). DEGRADE: the member
+            // still boots; the warning names every unapplied name, so the
+            // operator can repair the blueprint. Never swallow silently.
+            const message = error instanceof Error ? error.message : String(error)
+            denyDegradationRef?.push?.({
+              sessionId,
+              templateId: String(boundTemplate?.templateId ?? ''),
+              dropped: denyPartition.accepted.map((name) => ({
+                name,
+                templateId: String(boundTemplate?.templateId ?? ''),
+                code: 'TOOL_DENY_UNKNOWN_NAME',
+                reason: 'tools.restrict() refused the name at application time',
+                detail: message,
+              })),
+              accepted: [],
+              detail: `builtinToolDeny on '${sessionId}' was refused by tools.restrict(): ${message}`,
+            })
+            observations.push(`issue823: builtinToolDeny refused at application time on '${sessionId}': ${message}`)
+          }
+        }
       }
       // ROUTE C (2026-11-03, review fix) — the row's OWN native modules, attached AFTER the deny.
       //
@@ -3150,7 +3213,7 @@ export function createAgentBindings(deps) {
    */
   function boot() {
     if (bootPromise !== undefined) return bootPromise
-    bootPromise = (async () => {
+    const attempt = (async () => {
       if (config.bootPhase !== 'create' && config.bootPhase !== 'resume') {
         throw new Error(`agent-bindings: config.bootPhase must be 'create' or 'resume' (got ${JSON.stringify(config.bootPhase)})`)
       }
@@ -3342,6 +3405,15 @@ export function createAgentBindings(deps) {
         }
       }
     })()
+    // ISSUE #823 (round 132): a FAILED boot must stay retryable — the
+    // ready-path's bounded re-boot (the next non-catalog remote call) re-enters
+    // this same glue. The pre-fix sticky rejected promise turned every retry
+    // into the same cached rejection forever. A SUCCESSFUL boot keeps its
+    // resolved promise (idempotent), and an in-flight boot is still deduped.
+    bootPromise = attempt.catch((error) => {
+      bootPromise = undefined
+      throw error
+    })
     return bootPromise
   }
 

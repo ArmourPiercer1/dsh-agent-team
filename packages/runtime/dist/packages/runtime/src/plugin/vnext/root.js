@@ -86,6 +86,7 @@
 import { createBlueprintCatalog, sha256Hex } from '../../../../domain/blueprint/src/index.js';
 import { blueprintVersionStateOf, classifyBlueprintAnchor } from '../blueprint-authority.js';
 import { DEFAULT_CONTEXT_POLICY, isContextPolicy } from '../../../../domain/member/src/index.js';
+import { COMPATIBILITY_REASON_CODES, COMPATIBILITY_STATUS, REQUIREMENT_OUTCOMES, } from '../../../../domain/compatibility/src/index.js';
 import { CAPABILITY_NAME_VALUES, DEFAULT_POLICY_STATE_ID, selectiveToTemplatePolicyValues, staticCapabilitiesOf, } from '../../../../domain/policy/src/index.js';
 import { canonicalJsonStringify, createBlueprintSnapshotRef, createMemberIdentity, LEADER_INSTANCE_ID, leaderMemberIdentityOf, parseBlueprintContentHash, parseBlueprintId, parseBlueprintRevision, parseRootSessionId, parseSessionId, } from '../../../../contracts/src/index.js';
 import { REMOTE_METHOD_CATALOG, } from '../../../../remote/src/contracts/catalog.js';
@@ -102,7 +103,7 @@ import { ACTION_NAMES, enforceCompatibilityGate, readRequirementFacts, TEAM_RUNT
 import { commitDurableFact, createAdmitRootInitialWork, createTeamRuntime, withTeamLock, } from '../../../action-router/index.js';
 import { createTeamOperationCoordinator } from '../../../coordination/index.js';
 import { createLifecycleService } from '../../../lifecycle/index.js';
-import { PROBE_TRIGGERS, createCompatibilityAuthority, createCompatibilityProber, } from '../../../compatibility/index.js';
+import { PROBE_TRIGGERS, createCompatibilityAuthority, createCompatibilityProber, isLostStateRace, } from '../../../compatibility/index.js';
 import { createControlService, createLeaderControlNotifier } from '../../../control/index.js';
 import { createAlpha6RootWiring } from '../../../alpha6/root-composition.js';
 import { collectAlpha6DelegableLegs, createAlpha6RootControlNotifier, } from '../../../alpha6/notifier.js';
@@ -417,7 +418,7 @@ export function settlementCallIdOf(row) {
     return correlation;
 }
 export function createTeamProductionRoot(params) {
-    const { config, domain, storageSeam, live, now, teamToolsRef, controlServiceRef, legacyInspect, getSessionQuery, workspaceAttach, blueprintCatalog, blueprintAuthority, resolveBoundBlueprint, requirementFacts, permissionOverlay, fsContainsKeys, permissionPlaneRef, permissionAuthorityFactsForRef, permissionAuthorityCeiling, permissionEnvelope, permissionStaticLayers, permissionCanonicalize, } = params;
+    const { config, domain, storageSeam, live, now, teamToolsRef, controlServiceRef, legacyInspect, getSessionQuery, workspaceAttach, blueprintCatalog, blueprintAuthority, resolveBoundBlueprint, requirementFacts, permissionOverlay, fsContainsKeys, permissionPlaneRef, permissionAuthorityFactsForRef, permissionAuthorityCeiling, permissionEnvelope, permissionStaticLayers, permissionCanonicalize, denyDegradationRef, } = params;
     const repos = domain.repositories;
     const rootSid = config.rootSessionId;
     // --- C stage (round 55): the host-surface refusal point -----------------------------------------
@@ -853,6 +854,158 @@ export function createTeamProductionRoot(params) {
             return authority();
         },
         enforceGate: enforceCompatibilityGate,
+    };
+    // --- ISSUE #823 (round 132): durable boot-failure / deny-degradation facts ------------------
+    //
+    // The pre-fix failed boot left the durable rows exactly as a successful boot would (fatal=0,
+    // status OPEN) and wrote nothing that said "this row never became live". Two consequences the
+    // repair closes here:
+    //
+    //  · a failed boot is DURABLE and TYPED (`boot failed: <code> <detail>` as a complete:true
+    //    FATAL requirement on the compatibility row) — the open path can recognise it, and every
+    //    reader sees the real state instead of a healthy-looking row;
+    //  · a create-boot that never produced a usable identity ROLLS BACK the rows this attempt
+    //    minted (nothing is left half-created; the next open resolves to `create` and retries the
+    //    anchor deterministically) — for an EXISTING row the failure is recorded, never hidden.
+    //
+    // The marker is a synthetic requirement (`boot-runtime`) inside the frozen `outcomes`
+    // lossless-JSON shape: no schema change, no new field on the storage record, and the existing
+    // `blockingRequirementIdsOf` sees it as the FATAL it is.
+    const BOOT_FAILURE_REQUIREMENT_ID = 'boot-runtime';
+    const BOOT_FAILURE_CODE_FALLBACK = 'BOOT_FAILED';
+    const annotateCompatibility = async (mutate) => {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+            const row = await repos.compatibility.get(rootSid);
+            if (row === undefined)
+                return;
+            const next = mutate(row);
+            if (next === undefined || canonicalJsonStringify(next) === canonicalJsonStringify(row))
+                return;
+            try {
+                await repos.compatibility.replaceIfGeneration(next, row.generation);
+                return;
+            }
+            catch (error) {
+                if (isLostStateRace(error) && attempt < 2)
+                    continue;
+                throw error;
+            }
+        }
+    };
+    const recordBootFailure = async (failure) => {
+        const detail = `boot failed: ${failure.code} ${failure.detail}`;
+        await annotateCompatibility((row) => {
+            const outcomes = row.outcomes;
+            const previous = Array.isArray(outcomes['requirements']) ? outcomes['requirements'] : [];
+            const requirements = previous.filter((entry) => entry['requirementId'] !== BOOT_FAILURE_REQUIREMENT_ID);
+            const requirement = {
+                requirementId: BOOT_FAILURE_REQUIREMENT_ID,
+                type: 'teamStructure',
+                subjects: ['boot-runtime'],
+                complete: true,
+                outcome: REQUIREMENT_OUTCOMES.FATAL,
+                reasonCode: COMPATIBILITY_REASON_CODES.STRUCTURAL_CAPABILITY_MISSING,
+                detail,
+                unavailableSubjects: ['boot-runtime'],
+            };
+            const counts = outcomes['counts'] ?? {};
+            const remainingFatal = Number(counts['fatal'] ?? 0) + 1;
+            return {
+                ...row,
+                status: COMPATIBILITY_STATUS.BLOCKED_FATAL,
+                outcomes: {
+                    ...outcomes,
+                    counts: { ...counts, fatal: remainingFatal },
+                    requirements: [...requirements, requirement],
+                    bootFailure: { code: failure.code, detail: failure.detail, at: now() },
+                },
+                computedAt: now(),
+            };
+        });
+    };
+    const clearBootFailure = async () => {
+        await annotateCompatibility((row) => {
+            const outcomes = row.outcomes;
+            if (outcomes['bootFailure'] === undefined)
+                return undefined;
+            const previous = Array.isArray(outcomes['requirements']) ? outcomes['requirements'] : [];
+            const requirements = previous.filter((entry) => entry['requirementId'] !== BOOT_FAILURE_REQUIREMENT_ID);
+            if (requirements.length === previous.length)
+                return undefined;
+            const counts = { ...(outcomes['counts'] ?? {}) };
+            counts['fatal'] = Math.max(0, Number(counts['fatal'] ?? 0) - 1);
+            const fatal = Number(counts['fatal'] ?? 0);
+            const unacked = Number(counts['unackedWarning'] ?? 0);
+            const status = fatal > 0
+                ? COMPATIBILITY_STATUS.BLOCKED_FATAL
+                : unacked > 0
+                    ? COMPATIBILITY_STATUS.BLOCKED_WARNING
+                    : row.status === COMPATIBILITY_STATUS.DEGRADED_ACKNOWLEDGED
+                        ? COMPATIBILITY_STATUS.DEGRADED_ACKNOWLEDGED
+                        : COMPATIBILITY_STATUS.OPEN;
+            const nextOutcomes = { ...outcomes, counts, requirements };
+            delete nextOutcomes['bootFailure'];
+            return { ...row, status, outcomes: nextOutcomes, computedAt: now() };
+        });
+    };
+    const recordToolDenyDegradations = async () => {
+        if (!Array.isArray(denyDegradationRef) || denyDegradationRef.length === 0)
+            return;
+        const recorded = denyDegradationRef.splice(0);
+        // Tie the warning to the revision this boot actually bound. The open path
+        // uses it (across a process restart) to recognise a known-bad bound
+        // revision and reconcile a CHANGED anchor instead of reusing it forever.
+        let boundRevision = '';
+        try {
+            boundRevision = String(boundSnapshot().revision);
+        }
+        catch {
+            boundRevision = '';
+        }
+        const warnings = recorded.flatMap((entry) => {
+            const raw = entry;
+            const dropped = Array.isArray(raw['dropped']) ? raw['dropped'] : [];
+            return dropped.map((drop) => {
+                const item = drop;
+                return {
+                    code: String(item['code'] ?? 'TOOL_DENY_UNKNOWN_NAME'),
+                    name: String(item['name'] ?? ''),
+                    reason: String(item['reason'] ?? ''),
+                    templateId: String(item['templateId'] ?? ''),
+                    sessionId: String(raw['sessionId'] ?? ''),
+                    blueprintRevision: boundRevision,
+                    detail: String(item['detail'] ?? ''),
+                };
+            });
+        });
+        if (warnings.length === 0)
+            return;
+        await annotateCompatibility((row) => {
+            const outcomes = row.outcomes;
+            const previous = Array.isArray(outcomes['bootWarnings']) ? outcomes['bootWarnings'] : [];
+            const nextWarnings = [...previous];
+            for (const warning of warnings) {
+                if (!nextWarnings.some((existing) => canonicalJsonStringify(existing) === canonicalJsonStringify(warning))) {
+                    nextWarnings.push(warning);
+                }
+            }
+            if (nextWarnings.length === previous.length)
+                return undefined;
+            return {
+                ...row,
+                // A degraded deny does NOT block new work: the row is usable and the
+                // operator is told, exactly the "non-silent compatibility WARNING"
+                // contract without re-introducing the BLOCKED_WARNING work gate.
+                outcomes: { ...outcomes, bootWarnings: nextWarnings },
+                computedAt: now(),
+            };
+        });
+    };
+    const bootFailureOf = (error) => {
+        const raw = error;
+        const code = typeof raw?.code === 'string' && raw.code !== '' ? raw.code : BOOT_FAILURE_CODE_FALLBACK;
+        const detail = error instanceof Error ? error.message : String(error);
+        return { code, detail };
     };
     // --- A11 + A12 + A13 the three overlay slots ------------------------------------------
     // pre-alpha3 W3-A (review fix F1, guide §2.3): the preset seam is the
@@ -3612,6 +3765,15 @@ export function createTeamProductionRoot(params) {
         ...(params.remoteReadiness !== undefined
             ? { readiness: params.remoteReadiness }
             : {}),
+        ...(params.remoteReadinessFailure !== undefined
+            ? { readinessFailure: params.remoteReadinessFailure }
+            : {}),
+        ...(params.remoteReadinessRetry !== undefined
+            ? { readinessRetry: params.remoteReadinessRetry }
+            : {}),
+        ...(params.denyableToolSurface !== undefined
+            ? { denyableToolSurface: params.denyableToolSurface }
+            : {}),
         // T12-V16: remote member.send routes through the P6-T3 messaging
         // coordinator (facade admission + live delivery + confirmation),
         // closing the admission-only silence window pinned by run #13.
@@ -4014,152 +4176,223 @@ export function createTeamProductionRoot(params) {
     // and therefore NEVER reaches seedBootWorld: it runs the real
     // production create below.
     const fixtureWorld = config.fixtureWorld === true || config.seedMembers.length > 0;
-    let bootStarted = false;
-    const boot = async () => {
-        if (bootStarted)
-            return;
-        bootStarted = true;
-        if (productionSubstratePlan !== undefined) {
-            // pre-alpha3 W3-A (F1): the sync preset seam (`getSubstrate`) cannot
-            // express a PENDING observation — it answers from the settled plan, or
-            // fails closed. The plan is therefore settled BEFORE any boot effect,
-            // so the root is only "ready" (the host awaits `boot()` before
-            // resolving `teamRoot.ready`) once `getSubstrate` can answer. This is
-            // what the post-commit member binds (`bindFreshMember`, which do NOT
-            // go through the `bindFresh` wrapper's settle) rely on: a RESUME boot
-            // re-binds members after ready, and the plan must already be settled.
-            // A typed plan failure (e.g. the resolver's MALFORMED_DTO — no root
-            // preset authority) rejects the boot: fail closed, never a guessed
-            // persona. The `bindFresh` wrapper's settle of the SAME promise is
-            // then a no-op (idempotent).
-            await productionSubstratePlan;
-        }
-        if (config.bootPhase === 'create') {
-            if (fixtureWorld) {
-                // The legacy/test fixture world (unchanged frozen contract).
-                await seedBootWorld();
+    let bootPromise;
+    const boot = () => {
+        if (bootPromise !== undefined)
+            return bootPromise;
+        // ISSUE #823 (round 132): a FAILED boot is retryable (the host's bounded
+        // re-boot path re-enters here). A SUCCESSFUL boot keeps its resolved
+        // promise (idempotent) and an in-flight boot is still deduped.
+        const attempt = bootOnce();
+        bootPromise = attempt.catch((error) => {
+            bootPromise = undefined;
+            throw error;
+        });
+        return bootPromise;
+    };
+    const bootOnce = async () => {
+        // The durable state THIS attempt found: the rollback boundary for a
+        // create-boot that never produced a usable identity.
+        const preexisting = {
+            teamSession: repos.teamSessions.get(rootSid) !== undefined,
+            binding: repos.sessionBindings.get(rootSid) !== undefined,
+            members: new Set(repos.memberInstances.list(rootSid).map((row) => row.instanceId)),
+            compatibility: (await repos.compatibility.get(rootSid)) !== undefined,
+        };
+        let liveBootStarted = false;
+        try {
+            if (productionSubstratePlan !== undefined) {
+                // pre-alpha3 W3-A (F1): the sync preset seam (`getSubstrate`) cannot
+                // express a PENDING observation — it answers from the settled plan, or
+                // fails closed. The plan is therefore settled BEFORE any boot effect,
+                // so the root is only "ready" (the host awaits `boot()` before
+                // resolving `teamRoot.ready`) once `getSubstrate` can answer. This is
+                // what the post-commit member binds (`bindFreshMember`, which do NOT
+                // go through the `bindFresh` wrapper's settle) rely on: a RESUME boot
+                // re-binds members after ready, and the plan must already be settled.
+                // A typed plan failure (e.g. the resolver's MALFORMED_DTO — no root
+                // preset authority) rejects the boot: fail closed, never a guessed
+                // persona. The `bindFresh` wrapper's settle of the SAME promise is
+                // then a no-op (idempotent).
+                await productionSubstratePlan;
+            }
+            if (config.bootPhase === 'create') {
+                if (fixtureWorld) {
+                    // The legacy/test fixture world (unchanged frozen contract).
+                    await seedBootWorld();
+                }
+                else {
+                    // T12-B1 — the REAL production create (plan §7-B1 target flow):
+                    // the shared create-and-start primitive (T12-B6) mints the
+                    // durable Team identity — TeamSession record + team-root binding
+                    // + Leader instance (honest v2 shape) — from the row's bound
+                    // blueprint and generation, with the row clock as createdAt.
+                    // Idempotent on re-run (existing-record verification branch):
+                    // re-booting a create over an already-created root re-verifies,
+                    // it never re-mints. ZERO fabricated members: nothing beyond the
+                    // canonical leader is seeded. No initialContext here: the real
+                    // Root Agent is created by live.boot() below (the live layer's
+                    // one-shot create phase creates the root agent for rootSid; an
+                    // empty seedMembers creates no member children) — the
+                    // target-agent ports stay untouched by the boot create.
+                    await createAndStartTeam({
+                        rootSessionId: parseRootSessionId(rootSid),
+                        blueprint: boundSnapshot(),
+                        generation: config.generation,
+                        // A4-PR6 review round 1 (BLOCKER 1): the production boot
+                        // create is a real start entrance too — the gate runs before
+                        // the durable mint (disclosed in the PR body: a
+                        // warning-gated row now refuses to BOOT, not merely to
+                        // start-on-demand; fail closed is the point).
+                        gateMethod: 'boot.create',
+                        ...(config.defaultWorkspace !== undefined
+                            ? { defaultWorkspace: config.defaultWorkspace }
+                            : {}),
+                    });
+                }
             }
             else {
-                // T12-B1 — the REAL production create (plan §7-B1 target flow):
-                // the shared create-and-start primitive (T12-B6) mints the
-                // durable Team identity — TeamSession record + team-root binding
-                // + Leader instance (honest v2 shape) — from the row's bound
-                // blueprint and generation, with the row clock as createdAt.
-                // Idempotent on re-run (existing-record verification branch):
-                // re-booting a create over an already-created root re-verifies,
-                // it never re-mints. ZERO fabricated members: nothing beyond the
-                // canonical leader is seeded. No initialContext here: the real
-                // Root Agent is created by live.boot() below (the live layer's
-                // one-shot create phase creates the root agent for rootSid; an
-                // empty seedMembers creates no member children) — the
-                // target-agent ports stay untouched by the boot create.
-                await createAndStartTeam({
-                    rootSessionId: parseRootSessionId(rootSid),
-                    blueprint: boundSnapshot(),
-                    generation: config.generation,
-                    // A4-PR6 review round 1 (BLOCKER 1): the production boot
-                    // create is a real start entrance too — the gate runs before
-                    // the durable mint (disclosed in the PR body: a
-                    // warning-gated row now refuses to BOOT, not merely to
-                    // start-on-demand; fail closed is the point).
-                    gateMethod: 'boot.create',
-                    ...(config.defaultWorkspace !== undefined
-                        ? { defaultWorkspace: config.defaultWorkspace }
-                        : {}),
-                });
+                // T12-B2 — the REAL production resume (plan §7-B2 target flow):
+                // LOAD the existing durable Team identity — the TeamSession
+                // record, the team-root binding, the member residency (the Leader
+                // row at minimum) — and fail closed when any of it is missing.
+                // A resume NEVER re-mints: by construction this branch writes
+                // nothing (the mint paths are the create branches only), and the
+                // acceptance after create -> restart -> resume is the same
+                // RootSessionId, the same MemberInstance, the same deterministic
+                // child SessionIds, and no duplicate Team/member rows. The live
+                // layer then reconciles the real Agents below (root resume + the
+                // bound children, through the agents service only).
+                if (repos.teamSessions.get(rootSid) === undefined) {
+                    throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_RESUME_STATE_MISSING, `the resume of root "${rootSid}" found no durable TeamSession record — a resume loads the existing Team identity, it never mints one (the create boots it)`);
+                }
+                const binding = repos.sessionBindings.get(rootSid);
+                if (binding === undefined || binding.kind !== 'team-root') {
+                    throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_RESUME_STATE_MISSING, `the resume of root "${rootSid}" found no durable team-root binding — a resume loads the existing Team identity, it never mints one`);
+                }
+                if (repos.memberInstances.get(rootSid, LEADER_INSTANCE_ID) === undefined) {
+                    throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_RESUME_STATE_MISSING, `the resume of root "${rootSid}" found no durable Leader member row — a resume loads the existing member residency, it never mints one`);
+                }
+                // A4-PR6 review round 1 (BLOCKER 1): the resume entrance re-enters
+                // the SAME gate `team.ensureRootLive` uses (the `checkEnsureRootLive`
+                // entry) BEFORE the live layer resumes the Root Agent below — a
+                // durable Team whose authority document faults or whose governance
+                // warning stands unacknowledged must NOT become live through the
+                // boot. The resume phase writes nothing; a refusal leaves the
+                // durable state exactly as found.
+                // A4-PR7 Task 7.2 — the named placement: between the row read above and
+                // the FIRST durable write of the resume phase (`prober().probe`, below).
+                // `boundSnapshot` could not serve here — it is derived from the anchor, and
+                // a resumed Team is bound to its ROW — so this entrance asks the resolver
+                // explicitly, which is also what makes the refusal the right one for a
+                // migrated Team on a stale-anchor host (allowed) and an unmigrated Team on
+                // a v3 host (refused). Zero compatibility/prober writes before it.
+                requireBoundBlueprintStartable('boot.resume', rootSid);
+                await startGovernanceGate('boot.resume', rootSid, 'resume');
             }
+            // Boot-time initial compatibility state (wiring decision (x)): the
+            // frozen runtime's new-work gate (admission/gate.ts) and activation
+            // step 6 (activation/provider.ts) each create their OWN compatibility
+            // authority per consultation; each authority owns its prober, and each
+            // prober owns its promise-chain lock (compatibility/probe.ts — the
+            // "one durable writer per prober" pattern). Concurrent first-work
+            // consultations (E1) therefore run concurrent inline re-probes — and THAT
+            // was where the corruption lived: until A4-PR7 `compat-atomic` each
+            // re-probe replaced the state with a NON-ATOMIC delete + put, so a
+            // post-probe re-read could land in another probe's delete -> put gap,
+            // observe no state at all, and fail closed with no-state-after-reprobe
+            // (invariant 50's fail-closed reading) — while the same gap could swallow
+            // the state permanently under a crash. That window is closed at the seam
+            // now: one state transition is ONE generation-checked write inside the
+            // domain write chain, no probe deletes, and a consultation whose probe
+            // loses the check converges on the winner's row (`compat-atomic/FINDINGS.md`).
+            // THIS BOOT PROBE STAYS, for the reason that still holds: it establishes
+            // the initial generation once, before any consultation races for it, so the
+            // first-work consultations find a fresh durable state and skip the inline
+            // re-probe entirely — one probe per team at boot instead of one per
+            // concurrent consultation whose surplus writes would then be discarded by
+            // convergence. It is no longer a workaround for a durability hole, and it
+            // never closes the race for callers that boot past it (the seam does that).
+            // Idempotent: an existing state row (the resume boots, same home) is left
+            // untouched.
+            if ((await repos.compatibility.get(rootSid)) === undefined) {
+                await prober().probe(PROBE_TRIGGERS.STALE_GENERATION_BEFORE_NEW_WORK);
+            }
+            // Boot-phase durable content (T12-B1 / T12-B2): the FIXTURE create
+            // seeds the frozen scenario rows (teamSessions row + team-root
+            // binding + leader + seed member rows, no child `team-member`
+            // bindings); the REAL create runs the canonical fresh-root binding
+            // (TeamSession + team-root binding + Leader mint — no fabricated
+            // members); the RESUME phase writes nothing new — it LOADS the
+            // existing durable Team identity (TeamSession + team-root binding +
+            // Leader member row, fail-closed when any is missing — T12-B2: a
+            // resume never re-mints) and then re-establishes the live residency
+            // through the agents service only (resume of the root + the bound
+            // children; create of the root happens in the create phase only).
+            // The cold rehydration nodes (A06 / A09) remain assembled and
+            // reachable on the root surface (T1-proven against a consistent
+            // fresh world) but are DORMANT in the boot flow: driving them at
+            // resume would require durable state the boot flow does not own.
+            // R2-1: restore the durable PolicyState transitions of this root
+            // (admitted by a previous process) into the in-memory mutation cache
+            // BEFORE the live flow — the projection and the remote surface must
+            // already report the durable state on the first read of a resumed
+            // root (the durable ledger is the source of truth; module docs:
+            // ./durable-mutation-store.js). No-op on a fresh world (empty
+            // ledger lane).
+            await durableMutation.preload();
+            // ISSUE #823 (round 132): only a failure AT OR AFTER the live boot is a
+            // runtime BOOT failure. A governance/admission gate refusal happens
+            // BEFORE this line and is a typed CONTRACT outcome: the existing laws
+            // pin that the minted row/binding stays (NOT-LIVE, zero agent effect)
+            // and that a refused resume writes NOTHING. Bookkeeping those as boot
+            // failures would erase/mutate exactly the durable evidence those laws
+            // assert, so the rollback/marker boundary is this flag.
+            liveBootStarted = true;
+            await live.boot();
+            // ISSUE #823 (round 132): the degrade-first deny application records its
+            // dropped names on the durable compatibility state (non-silent, and it
+            // does NOT flip the row to BLOCKED_WARNING — the row must stay usable).
+            await recordToolDenyDegradations();
+            // A successful (re-)boot clears the synthetic boot-failure marker; the
+            // other outcomes (and their status) are preserved.
+            await clearBootFailure();
         }
-        else {
-            // T12-B2 — the REAL production resume (plan §7-B2 target flow):
-            // LOAD the existing durable Team identity — the TeamSession
-            // record, the team-root binding, the member residency (the Leader
-            // row at minimum) — and fail closed when any of it is missing.
-            // A resume NEVER re-mints: by construction this branch writes
-            // nothing (the mint paths are the create branches only), and the
-            // acceptance after create -> restart -> resume is the same
-            // RootSessionId, the same MemberInstance, the same deterministic
-            // child SessionIds, and no duplicate Team/member rows. The live
-            // layer then reconciles the real Agents below (root resume + the
-            // bound children, through the agents service only).
-            if (repos.teamSessions.get(rootSid) === undefined) {
-                throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_RESUME_STATE_MISSING, `the resume of root "${rootSid}" found no durable TeamSession record — a resume loads the existing Team identity, it never mints one (the create boots it)`);
+        catch (error) {
+            const failure = bootFailureOf(error);
+            try {
+                if (!liveBootStarted) {
+                    // Pre-live refusal: the failed attempt wrote nothing outside the
+                    // documented admission contract; nothing to roll back or mark.
+                }
+                else if (config.bootPhase === 'create' && !preexisting.teamSession) {
+                    // ROLLBACK (no dirty durable write on a failed first boot): delete
+                    // ONLY the rows this attempt minted. The next open then resolves to
+                    // `create` and retries the anchor deterministically.
+                    for (const member of repos.memberInstances.list(rootSid)) {
+                        if (!preexisting.members.has(member.instanceId)) {
+                            repos.memberInstances.delete(rootSid, member.instanceId);
+                        }
+                    }
+                    if (!preexisting.binding)
+                        repos.sessionBindings.delete(rootSid);
+                    if (!preexisting.compatibility)
+                        repos.compatibility.delete(rootSid);
+                    repos.teamSessions.delete(rootSid);
+                }
+                else {
+                    // An EXISTING row cannot be rolled back without destroying durable
+                    // Team identity: record the typed failure instead. The open path
+                    // recognises it (and reconciles a changed anchor), and a bounded
+                    // re-boot clears it on success.
+                    await recordBootFailure(failure);
+                }
             }
-            const binding = repos.sessionBindings.get(rootSid);
-            if (binding === undefined || binding.kind !== 'team-root') {
-                throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_RESUME_STATE_MISSING, `the resume of root "${rootSid}" found no durable team-root binding — a resume loads the existing Team identity, it never mints one`);
+            catch (secondary) {
+                console.error(`[dsh-agent-team] boot-failure bookkeeping failed for ${rootSid}: ${secondary instanceof Error ? secondary.message : String(secondary)}`);
             }
-            if (repos.memberInstances.get(rootSid, LEADER_INSTANCE_ID) === undefined) {
-                throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_RESUME_STATE_MISSING, `the resume of root "${rootSid}" found no durable Leader member row — a resume loads the existing member residency, it never mints one`);
-            }
-            // A4-PR6 review round 1 (BLOCKER 1): the resume entrance re-enters
-            // the SAME gate `team.ensureRootLive` uses (the `checkEnsureRootLive`
-            // entry) BEFORE the live layer resumes the Root Agent below — a
-            // durable Team whose authority document faults or whose governance
-            // warning stands unacknowledged must NOT become live through the
-            // boot. The resume phase writes nothing; a refusal leaves the
-            // durable state exactly as found.
-            // A4-PR7 Task 7.2 — the named placement: between the row read above and
-            // the FIRST durable write of the resume phase (`prober().probe`, below).
-            // `boundSnapshot` could not serve here — it is derived from the anchor, and
-            // a resumed Team is bound to its ROW — so this entrance asks the resolver
-            // explicitly, which is also what makes the refusal the right one for a
-            // migrated Team on a stale-anchor host (allowed) and an unmigrated Team on
-            // a v3 host (refused). Zero compatibility/prober writes before it.
-            requireBoundBlueprintStartable('boot.resume', rootSid);
-            await startGovernanceGate('boot.resume', rootSid, 'resume');
+            throw error;
         }
-        // Boot-time initial compatibility state (wiring decision (x)): the
-        // frozen runtime's new-work gate (admission/gate.ts) and activation
-        // step 6 (activation/provider.ts) each create their OWN compatibility
-        // authority per consultation; each authority owns its prober, and each
-        // prober owns its promise-chain lock (compatibility/probe.ts — the
-        // "one durable writer per prober" pattern). Concurrent first-work
-        // consultations (E1) therefore run concurrent inline re-probes — and THAT
-        // was where the corruption lived: until A4-PR7 `compat-atomic` each
-        // re-probe replaced the state with a NON-ATOMIC delete + put, so a
-        // post-probe re-read could land in another probe's delete -> put gap,
-        // observe no state at all, and fail closed with no-state-after-reprobe
-        // (invariant 50's fail-closed reading) — while the same gap could swallow
-        // the state permanently under a crash. That window is closed at the seam
-        // now: one state transition is ONE generation-checked write inside the
-        // domain write chain, no probe deletes, and a consultation whose probe
-        // loses the check converges on the winner's row (`compat-atomic/FINDINGS.md`).
-        // THIS BOOT PROBE STAYS, for the reason that still holds: it establishes
-        // the initial generation once, before any consultation races for it, so the
-        // first-work consultations find a fresh durable state and skip the inline
-        // re-probe entirely — one probe per team at boot instead of one per
-        // concurrent consultation whose surplus writes would then be discarded by
-        // convergence. It is no longer a workaround for a durability hole, and it
-        // never closes the race for callers that boot past it (the seam does that).
-        // Idempotent: an existing state row (the resume boots, same home) is left
-        // untouched.
-        if ((await repos.compatibility.get(rootSid)) === undefined) {
-            await prober().probe(PROBE_TRIGGERS.STALE_GENERATION_BEFORE_NEW_WORK);
-        }
-        // Boot-phase durable content (T12-B1 / T12-B2): the FIXTURE create
-        // seeds the frozen scenario rows (teamSessions row + team-root
-        // binding + leader + seed member rows, no child `team-member`
-        // bindings); the REAL create runs the canonical fresh-root binding
-        // (TeamSession + team-root binding + Leader mint — no fabricated
-        // members); the RESUME phase writes nothing new — it LOADS the
-        // existing durable Team identity (TeamSession + team-root binding +
-        // Leader member row, fail-closed when any is missing — T12-B2: a
-        // resume never re-mints) and then re-establishes the live residency
-        // through the agents service only (resume of the root + the bound
-        // children; create of the root happens in the create phase only).
-        // The cold rehydration nodes (A06 / A09) remain assembled and
-        // reachable on the root surface (T1-proven against a consistent
-        // fresh world) but are DORMANT in the boot flow: driving them at
-        // resume would require durable state the boot flow does not own.
-        // R2-1: restore the durable PolicyState transitions of this root
-        // (admitted by a previous process) into the in-memory mutation cache
-        // BEFORE the live flow — the projection and the remote surface must
-        // already report the durable state on the first read of a resumed
-        // root (the durable ledger is the source of truth; module docs:
-        // ./durable-mutation-store.js). No-op on a fresh world (empty
-        // ledger lane).
-        await durableMutation.preload();
-        await live.boot();
     };
     // --- close ------------------------------------------------------------------------------------------
     let closeStarted = false;
@@ -4295,6 +4528,18 @@ export function createTeamProductionRoot(params) {
         tools,
         boot,
         close,
+        // ISSUE #823 (round 132): the durable boot-failure fact is written by the
+        // root itself (above); this additive read lets the host's bounded retry
+        // and the open-path reconciliation ask the SAME authoritative row instead
+        // of keeping a second in-memory explanation.
+        readBootFailure: async () => {
+            const row = await repos.compatibility.get(rootSid);
+            const outcomes = row?.outcomes;
+            const marker = outcomes?.['bootFailure'];
+            if (marker === undefined)
+                return undefined;
+            return { code: String(marker['code'] ?? ''), detail: String(marker['detail'] ?? '') };
+        },
         // pre-alpha3 W2-A (review fix F1, guide §2.3): the runtime
         // requirement-facts authority (the #40 live environment source) —
         // present only in the production host entry world (the additive-

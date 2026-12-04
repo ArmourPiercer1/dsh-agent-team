@@ -102,11 +102,45 @@ authority). **No Remote v5** was added to let a CLI query frozen state
 Documentation sync for `fix/post-alpha4-20261016` (audit items TM-8, PRS-1,
 PRS-2, NRM-2, G4/G4-R in `docs/plans/memo/post-alpha4-debt-register.md`).
 These are fail-closed tightenings of the strong parser/validator only —
-the stage/validate-save loop above is unchanged (`validate-save` still runs
-just the format inspector; a tighten-rejected document is written anyway
-and fails at resolution with the typed diagnosis). Blueprints that
-previously resolved may now be **refused at resolution**; the authoring fix
-is to correct the document, never a runtime relaxation.
+the stage/validate-save loop above is unchanged except for the deny-surface
+gate below (`validate-save` still runs the format inspector; a
+tighten-rejected document is written anyway and fails at resolution with
+the typed diagnosis). Blueprints that previously resolved may now be
+**refused at resolution**; the authoring fix is to correct the document,
+never a runtime relaxation.
+
+- **`capabilities.builtinToolDeny` must name a tool THIS PROFILE can
+  actually restrict (issue #823, round 132).** The grammar alone was not
+  enough: `tools.restrict({deny})` accepts only the names in the live
+  `globals ∪ the agent scope's inherited (preset) names` surface. A name
+  outside it (a tool not loaded in this profile, or one registered in the
+  agent's OWN scope — `subagent`, `send_message`, …) used to pass the
+  parser and then kill the whole row's live boot. The name is now validated
+  against the REAL surface at every admission point:
+  1. **`intent.probe`** (the GUI pre-create path) returns a `BLOCKED_FATAL`
+     compatibility result with a `builtinToolDeny:<templateId>:<name>`
+     requirement whose detail carries `TOOL_DENY_UNKNOWN_NAME` and the
+     reason (`preset/agent-scope tool: not denyable here` or `not loaded in
+     this profile`).
+  2. **`validate-save`** applies the same check when the draft strong-parses.
+     Pass `--tool-surface <name,name,...>` (the names the target profile
+     really loads) or call `validateAndSave({ toolSurface })`; without an
+     observable surface a non-empty deny list is refused with
+     `TOOL_DENY_SURFACE_UNAVAILABLE` — never accepted unchecked.
+  3. **The live boot** no longer dies: a name that is not denyable at
+     application time is DROPPED, the rest of the deny list is applied, and
+     the durable compatibility row gains a `bootWarnings` entry naming every
+     dropped name, reason and the BOUND REVISION. The row boots (not
+     `BLOCKED_WARNING`: a degraded deny must not block new work) and the
+     warning is visible. On the next open, a still-bound revision that
+     carries such a warning (or a durable boot-failure marker) is
+     recognised as known-bad: if the anchor document has CHANGED to a new
+     revision of the same blueprint, the TeamSession is re-bound to the
+     frozen new snapshot; an unchanged document is never re-bound.
+  There is **no hardcoded allowlist** and no way to opt out: an empty
+  `builtinToolDeny` needs no surface; a non-empty one always needs an
+  observed one. Repair is always `builtinToolDeny: []` or a name the target
+  profile actually loads.
 
 - **`capabilities.builtinToolDeny` exact-tool-name grammar (TM-8).** Each
   entry must be an exact built-in tool name: no trimming and no case

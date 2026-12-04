@@ -1,0 +1,18 @@
+{
+  "schema": "dist-placements/1",
+  "family": "round132-tool-deny-admission",
+  "summary": "Round 132 (issue #823): the denyable tool-surface reader and the shared deny admission vocabulary. tsc never emits .mjs, and the emitted host / root / glue import both modules, so the installed dist face would fail with ERR_MODULE_NOT_FOUND at the first agent setup without the byte-identical placement.",
+  "note": "`tool-deny-surface.mjs` reads the live tool surface (the public `toolSurfaceNames` reader + the stable `scopeParentOf` parent key) and remembers it per tools service; `tool-deny-admission.mjs` is the pure authoring/boot decision. The sibling `.d.mts` declarations are TypeScript-only and are NOT placed.",
+  "placements": [
+    {
+      "src": "packages/runtime/src/plugin/vnext/tool-deny-admission.mjs",
+      "dist": "packages/runtime/dist/packages/runtime/src/plugin/vnext/tool-deny-admission.mjs",
+      "note": "The pure deny admission decision (assess for authoring, partition for the boot glue). Imported by the emitted host and s6-remote."
+    },
+    {
+      "src": "packages/runtime/src/plugin/vnext/tool-deny-surface.mjs",
+      "dist": "packages/runtime/dist/packages/runtime/src/plugin/vnext/tool-deny-surface.mjs",
+      "note": "The denyable surface reader + per-service memory. Imported by the emitted host and the placed agent-bindings glue."
+    }
+  ]
+}

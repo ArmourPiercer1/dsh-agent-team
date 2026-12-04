@@ -95,6 +95,11 @@ import { blueprintVersionStateOf, classifyBlueprintAnchor } from '../blueprint-a
 import { DEFAULT_CONTEXT_POLICY, isContextPolicy } from '../../../../domain/member/src/index.js'
 import type { EnvironmentFact } from '../../../../domain/compatibility/src/index.js'
 import {
+  COMPATIBILITY_REASON_CODES,
+  COMPATIBILITY_STATUS,
+  REQUIREMENT_OUTCOMES,
+} from '../../../../domain/compatibility/src/index.js'
+import {
   CAPABILITY_NAME_VALUES,
   DEFAULT_POLICY_STATE_ID,
   selectiveToTemplatePolicyValues,
@@ -218,6 +223,7 @@ import {
   PROBE_TRIGGERS,
   createCompatibilityAuthority,
   createCompatibilityProber,
+  isLostStateRace,
 } from '../../../compatibility/index.js'
 import { createControlService, createLeaderControlNotifier } from '../../../control/index.js'
 import { createAlpha6RootWiring } from '../../../alpha6/root-composition.js'
@@ -790,6 +796,35 @@ export interface TeamProductionRootParams {
    */
   readonly remoteReadiness?: () => import('../s6-remote.js').RemoteReadiness
   /**
+   * ISSUE #823 (round 132) — the typed cause of the current boot failure, the
+   * readiness gate reports as `boot failed: <code> <detail>` on every refused
+   * non-catalog method. ABSENT → the pre-fix generic "not ready" body.
+   */
+  readonly remoteReadinessFailure?: () => { readonly code: string, readonly detail: string } | undefined
+  /**
+   * ISSUE #823 (round 132) — the host's bounded re-boot entry: the readiness
+   * gate calls it once at the next non-catalog remote method while the row is
+   * `failed`. It must actually re-run the boot and flip readiness only on
+   * success; the gate still refuses when the retry does not reach `ready`
+   * (BP-G is a readiness gate, not a weakened check).
+   */
+  readonly remoteReadinessRetry?: () => Promise<void>
+  /**
+   * ISSUE #823 (round 132) — the authoring-time denyable tool surface (the
+   * profile's global tools ∪ the preset/agent inherited surface). `intent.probe`
+   * refuses a blueprint whose `builtinToolDeny` names are not in it, with the
+   * FATAL compatibility result the GUI already renders. ABSENT → the probe
+   * refuses a non-empty deny with `TOOL_DENY_SURFACE_UNAVAILABLE` (never pass).
+   */
+  readonly denyableToolSurface?: () => import('../s6-remote.js').DenyableToolSurfaceObservation | null
+  /**
+   * ISSUE #823 (round 132) — the shared boot-time deny-degradation sink: the
+   * live glue pushes dropped names here; the root records them on the durable
+   * compatibility state after `live.boot()` (a non-silent WARNING, never a
+   * boot rejection).
+   */
+  readonly denyDegradationRef?: unknown[]
+  /**
    * A2 (RC2 repair, plan §5.2, optional additive) — the narrow per-Team
    * bound-blueprint resolver the persona source resolves through:
    * `(teamRootSid) => TeamBlueprint` — the durable TeamSession row's bound
@@ -1022,6 +1057,7 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     permissionEnvelope,
     permissionStaticLayers,
     permissionCanonicalize,
+    denyDegradationRef,
   } = params
   const repos: TeamDomainRepositories = domain.repositories
   const rootSid: string = config.rootSessionId
@@ -1529,6 +1565,161 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       return authority()
     },
     enforceGate: enforceCompatibilityGate,
+  }
+
+  // --- ISSUE #823 (round 132): durable boot-failure / deny-degradation facts ------------------
+  //
+  // The pre-fix failed boot left the durable rows exactly as a successful boot would (fatal=0,
+  // status OPEN) and wrote nothing that said "this row never became live". Two consequences the
+  // repair closes here:
+  //
+  //  · a failed boot is DURABLE and TYPED (`boot failed: <code> <detail>` as a complete:true
+  //    FATAL requirement on the compatibility row) — the open path can recognise it, and every
+  //    reader sees the real state instead of a healthy-looking row;
+  //  · a create-boot that never produced a usable identity ROLLS BACK the rows this attempt
+  //    minted (nothing is left half-created; the next open resolves to `create` and retries the
+  //    anchor deterministically) — for an EXISTING row the failure is recorded, never hidden.
+  //
+  // The marker is a synthetic requirement (`boot-runtime`) inside the frozen `outcomes`
+  // lossless-JSON shape: no schema change, no new field on the storage record, and the existing
+  // `blockingRequirementIdsOf` sees it as the FATAL it is.
+  const BOOT_FAILURE_REQUIREMENT_ID = 'boot-runtime'
+  const BOOT_FAILURE_CODE_FALLBACK = 'BOOT_FAILED'
+
+  const annotateCompatibility = async (
+    mutate: (row: import('../../../../storage/schema/compatibility.js').CompatibilityStateRecord) =>
+      import('../../../../storage/schema/compatibility.js').CompatibilityStateRecord | undefined,
+  ): Promise<void> => {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const row = await repos.compatibility.get(rootSid)
+      if (row === undefined) return
+      const next = mutate(row)
+      if (next === undefined || canonicalJsonStringify(next) === canonicalJsonStringify(row)) return
+      try {
+        await repos.compatibility.replaceIfGeneration(next, row.generation)
+        return
+      } catch (error) {
+        if (isLostStateRace(error) && attempt < 2) continue
+        throw error
+      }
+    }
+  }
+
+  const recordBootFailure = async (failure: { code: string, detail: string }): Promise<void> => {
+    const detail = `boot failed: ${failure.code} ${failure.detail}`
+    await annotateCompatibility((row) => {
+      const outcomes = row.outcomes as unknown as Record<string, unknown>
+      const previous = Array.isArray(outcomes['requirements']) ? outcomes['requirements'] : []
+      const requirements = previous.filter(
+        (entry) => (entry as Record<string, unknown>)['requirementId'] !== BOOT_FAILURE_REQUIREMENT_ID,
+      )
+      const requirement = {
+        requirementId: BOOT_FAILURE_REQUIREMENT_ID,
+        type: 'teamStructure',
+        subjects: ['boot-runtime'],
+        complete: true,
+        outcome: REQUIREMENT_OUTCOMES.FATAL,
+        reasonCode: COMPATIBILITY_REASON_CODES.STRUCTURAL_CAPABILITY_MISSING,
+        detail,
+        unavailableSubjects: ['boot-runtime'],
+      }
+      const counts = (outcomes['counts'] as Record<string, unknown> | undefined) ?? {}
+      const remainingFatal = Number(counts['fatal'] ?? 0) + 1
+      return {
+        ...row,
+        status: COMPATIBILITY_STATUS.BLOCKED_FATAL,
+        outcomes: {
+          ...outcomes,
+          counts: { ...counts, fatal: remainingFatal },
+          requirements: [...requirements, requirement],
+          bootFailure: { code: failure.code, detail: failure.detail, at: now() },
+        } as unknown as RemoteSafeRecord,
+        computedAt: now(),
+      }
+    })
+  }
+
+  const clearBootFailure = async (): Promise<void> => {
+    await annotateCompatibility((row) => {
+      const outcomes = row.outcomes as unknown as Record<string, unknown>
+      if (outcomes['bootFailure'] === undefined) return undefined
+      const previous = Array.isArray(outcomes['requirements']) ? outcomes['requirements'] : []
+      const requirements = previous.filter(
+        (entry) => (entry as Record<string, unknown>)['requirementId'] !== BOOT_FAILURE_REQUIREMENT_ID,
+      )
+      if (requirements.length === previous.length) return undefined
+      const counts = { ...((outcomes['counts'] as Record<string, unknown> | undefined) ?? {}) }
+      counts['fatal'] = Math.max(0, Number(counts['fatal'] ?? 0) - 1)
+      const fatal = Number(counts['fatal'] ?? 0)
+      const unacked = Number(counts['unackedWarning'] ?? 0)
+      const status = fatal > 0
+        ? COMPATIBILITY_STATUS.BLOCKED_FATAL
+        : unacked > 0
+          ? COMPATIBILITY_STATUS.BLOCKED_WARNING
+          : row.status === COMPATIBILITY_STATUS.DEGRADED_ACKNOWLEDGED
+            ? COMPATIBILITY_STATUS.DEGRADED_ACKNOWLEDGED
+            : COMPATIBILITY_STATUS.OPEN
+      const nextOutcomes: Record<string, unknown> = { ...outcomes, counts, requirements }
+      delete nextOutcomes['bootFailure']
+      return { ...row, status, outcomes: nextOutcomes as unknown as RemoteSafeRecord, computedAt: now() }
+    })
+  }
+
+  const recordToolDenyDegradations = async (): Promise<void> => {
+    if (!Array.isArray(denyDegradationRef) || denyDegradationRef.length === 0) return
+    const recorded = denyDegradationRef.splice(0)
+    // Tie the warning to the revision this boot actually bound. The open path
+    // uses it (across a process restart) to recognise a known-bad bound
+    // revision and reconcile a CHANGED anchor instead of reusing it forever.
+    let boundRevision = ''
+    try {
+      boundRevision = String(boundSnapshot().revision)
+    } catch {
+      boundRevision = ''
+    }
+    const warnings = recorded.flatMap((entry) => {
+      const raw = entry as Record<string, unknown>
+      const dropped = Array.isArray(raw['dropped']) ? raw['dropped'] : []
+      return dropped.map((drop) => {
+        const item = drop as Record<string, unknown>
+        return {
+          code: String(item['code'] ?? 'TOOL_DENY_UNKNOWN_NAME'),
+          name: String(item['name'] ?? ''),
+          reason: String(item['reason'] ?? ''),
+          templateId: String(item['templateId'] ?? ''),
+          sessionId: String(raw['sessionId'] ?? ''),
+          blueprintRevision: boundRevision,
+          detail: String(item['detail'] ?? ''),
+        }
+      })
+    })
+    if (warnings.length === 0) return
+    await annotateCompatibility((row) => {
+      const outcomes = row.outcomes as Record<string, unknown>
+      const previous = Array.isArray(outcomes['bootWarnings']) ? outcomes['bootWarnings'] : []
+      const nextWarnings = [...previous]
+      for (const warning of warnings) {
+        if (!nextWarnings.some((existing) => canonicalJsonStringify(existing) === canonicalJsonStringify(warning))) {
+          nextWarnings.push(warning)
+        }
+      }
+      if (nextWarnings.length === previous.length) return undefined
+      return {
+        ...row,
+        // A degraded deny does NOT block new work: the row is usable and the
+        // operator is told, exactly the "non-silent compatibility WARNING"
+        // contract without re-introducing the BLOCKED_WARNING work gate.
+        outcomes: { ...outcomes, bootWarnings: nextWarnings } as unknown as RemoteSafeRecord,
+        computedAt: now(),
+      }
+    })
+  }
+
+  const bootFailureOf = (error: unknown): { code: string, detail: string } => {
+    const raw = error as { code?: unknown, message?: unknown } | null
+    const code = typeof raw?.code === 'string' && raw.code !== '' ? raw.code : BOOT_FAILURE_CODE_FALLBACK
+    const detail = error instanceof Error ? error.message : String(error)
+    return { code, detail }
   }
 
   // --- A11 + A12 + A13 the three overlay slots ------------------------------------------
@@ -4515,6 +4706,15 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     ...(params.remoteReadiness !== undefined
       ? { readiness: params.remoteReadiness }
       : {}),
+    ...(params.remoteReadinessFailure !== undefined
+      ? { readinessFailure: params.remoteReadinessFailure }
+      : {}),
+    ...(params.remoteReadinessRetry !== undefined
+      ? { readinessRetry: params.remoteReadinessRetry }
+      : {}),
+    ...(params.denyableToolSurface !== undefined
+      ? { denyableToolSurface: params.denyableToolSurface }
+      : {}),
     // T12-V16: remote member.send routes through the P6-T3 messaging
     // coordinator (facade admission + live delivery + confirmation),
     // closing the admission-only silence window pinned by run #13.
@@ -4927,10 +5127,30 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
   // production create below.
   const fixtureWorld = config.fixtureWorld === true || config.seedMembers.length > 0
 
-  let bootStarted = false
-  const boot = async (): Promise<void> => {
-    if (bootStarted) return
-    bootStarted = true
+  let bootPromise: Promise<void> | undefined
+  const boot = (): Promise<void> => {
+    if (bootPromise !== undefined) return bootPromise
+    // ISSUE #823 (round 132): a FAILED boot is retryable (the host's bounded
+    // re-boot path re-enters here). A SUCCESSFUL boot keeps its resolved
+    // promise (idempotent) and an in-flight boot is still deduped.
+    const attempt = bootOnce()
+    bootPromise = attempt.catch((error) => {
+      bootPromise = undefined
+      throw error
+    })
+    return bootPromise
+  }
+  const bootOnce = async (): Promise<void> => {
+    // The durable state THIS attempt found: the rollback boundary for a
+    // create-boot that never produced a usable identity.
+    const preexisting = {
+      teamSession: repos.teamSessions.get(rootSid) !== undefined,
+      binding: repos.sessionBindings.get(rootSid) !== undefined,
+      members: new Set(repos.memberInstances.list(rootSid).map((row) => row.instanceId)),
+      compatibility: (await repos.compatibility.get(rootSid)) !== undefined,
+    }
+    let liveBootStarted = false
+    try {
     if (productionSubstratePlan !== undefined) {
       // pre-alpha3 W3-A (F1): the sync preset seam (`getSubstrate`) cannot
       // express a PENDING observation — it answers from the settled plan, or
@@ -5078,7 +5298,54 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     // ./durable-mutation-store.js). No-op on a fresh world (empty
     // ledger lane).
     await durableMutation.preload()
-    await live.boot()
+      // ISSUE #823 (round 132): only a failure AT OR AFTER the live boot is a
+      // runtime BOOT failure. A governance/admission gate refusal happens
+      // BEFORE this line and is a typed CONTRACT outcome: the existing laws
+      // pin that the minted row/binding stays (NOT-LIVE, zero agent effect)
+      // and that a refused resume writes NOTHING. Bookkeeping those as boot
+      // failures would erase/mutate exactly the durable evidence those laws
+      // assert, so the rollback/marker boundary is this flag.
+      liveBootStarted = true
+      await live.boot()
+      // ISSUE #823 (round 132): the degrade-first deny application records its
+      // dropped names on the durable compatibility state (non-silent, and it
+      // does NOT flip the row to BLOCKED_WARNING — the row must stay usable).
+      await recordToolDenyDegradations()
+      // A successful (re-)boot clears the synthetic boot-failure marker; the
+      // other outcomes (and their status) are preserved.
+      await clearBootFailure()
+    } catch (error) {
+      const failure = bootFailureOf(error)
+      try {
+        if (!liveBootStarted) {
+          // Pre-live refusal: the failed attempt wrote nothing outside the
+          // documented admission contract; nothing to roll back or mark.
+        } else if (config.bootPhase === 'create' && !preexisting.teamSession) {
+          // ROLLBACK (no dirty durable write on a failed first boot): delete
+          // ONLY the rows this attempt minted. The next open then resolves to
+          // `create` and retries the anchor deterministically.
+          for (const member of repos.memberInstances.list(rootSid)) {
+            if (!preexisting.members.has(member.instanceId)) {
+              repos.memberInstances.delete(rootSid, member.instanceId)
+            }
+          }
+          if (!preexisting.binding) repos.sessionBindings.delete(rootSid)
+          if (!preexisting.compatibility) repos.compatibility.delete(rootSid)
+          repos.teamSessions.delete(rootSid)
+        } else {
+          // An EXISTING row cannot be rolled back without destroying durable
+          // Team identity: record the typed failure instead. The open path
+          // recognises it (and reconciles a changed anchor), and a bounded
+          // re-boot clears it on success.
+          await recordBootFailure(failure)
+        }
+      } catch (secondary) {
+        console.error(
+          `[dsh-agent-team] boot-failure bookkeeping failed for ${rootSid}: ${secondary instanceof Error ? secondary.message : String(secondary)}`,
+        )
+      }
+      throw error
+    }
   }
 
   // --- close ------------------------------------------------------------------------------------------
@@ -5225,6 +5492,17 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     tools,
     boot,
     close,
+    // ISSUE #823 (round 132): the durable boot-failure fact is written by the
+    // root itself (above); this additive read lets the host's bounded retry
+    // and the open-path reconciliation ask the SAME authoritative row instead
+    // of keeping a second in-memory explanation.
+    readBootFailure: async () => {
+      const row = await repos.compatibility.get(rootSid)
+      const outcomes = row?.outcomes as Record<string, unknown> | undefined
+      const marker = outcomes?.['bootFailure'] as Record<string, unknown> | undefined
+      if (marker === undefined) return undefined
+      return { code: String(marker['code'] ?? ''), detail: String(marker['detail'] ?? '') }
+    },
     // pre-alpha3 W2-A (review fix F1, guide §2.3): the runtime
     // requirement-facts authority (the #40 live environment source) —
     // present only in the production host entry world (the additive-

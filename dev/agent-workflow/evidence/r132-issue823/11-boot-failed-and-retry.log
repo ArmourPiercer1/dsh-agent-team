@@ -1,0 +1,32 @@
+== failed boot, compatibility.get
+{
+  "ok": false,
+  "error": {
+    "code": "internal-error",
+    "message": "boot failed: TEAM_PLUGIN_CREATE_FAILED the live boot failed (proof) — remote method 'compatibility.get' is unavailable while the team runtime is not ready (state: failed)",
+    "details": {
+      "method": "compatibility.get",
+      "endpoint": "compatibility.get",
+      "contractVersion": 1,
+      "requestToken": null,
+      "reason": "runtime-not-ready"
+    }
+  }
+}
+retry calls after the first refused call: 1
+
+== retry that reaches ready, compatibility.get
+{
+  "ok": false,
+  "error": {
+    "code": "internal-error",
+    "message": "internal error in remote handler",
+    "details": {
+      "method": "compatibility.get",
+      "endpoint": "compatibility.get",
+      "contractVersion": 1,
+      "requestToken": null,
+      "reason": "untyped-error"
+    }
+  }
+}
