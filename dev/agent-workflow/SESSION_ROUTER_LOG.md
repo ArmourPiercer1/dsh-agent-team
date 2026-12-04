@@ -12209,3 +12209,89 @@ round 139 的落定 PASS 只证明 §8.5.2 的 settlement 注释与 covered sha�
 - `dev/agent-workflow/evidence/a4-pr7/ci-gate/blueprint-fence-baseline-606a0be7.txt`：按既有"open 重录"协议补一条
   dated 头注释 + 把那一行改成 `L4822=v5, L7963=v5`；读数取自 gate 自己的报告，不猜偏移。
   重跑 fence leg：`no new offending path (dirty 21 files/56 sites, universe 1068 tracked files, baseline 21 identities)`。
+
+## Round 141 — 2026-12-05 — 第一次真实模型 Team trial（Alpha.5 A 组 / Alpha.5b / Alpha.6 C-D 组），三个产品缺陷 + trial 蓝图 rev 2
+
+**触发**：用户指令"宿主机插件已更新，请重新测试可用性"、"用 `.env` 里的 `DEEPSEEK_API_KEY` 跑真实模型、模型用
+`deepseek-v4.1-flash`"，并给出上一轮死路的真因——"DSH 要求会话均明确落在某个工作区下才可以启动"。本轮因此是
+第一次在**已安装 bundle**（`profiles/web/node_modules/dsh-agent-team`，只 `rsync` 重建后的
+`packages/runtime/dist/packages/`，宿主路径上没有源码 checkout）上跑真实模型回合的车道。
+
+**环境（逐字）**：`tests/homes/r141-team2`，port **3182**，宿主 `0.2.0-rc.2 @ 639ed01539`，模型 catalog id
+`deepseek-flash`（`deepseek-v4.1-flash` 不是 API 模型名，会被 `INVALID_REQUEST` 拒绝），蓝图 `trial-team`
+`revision: "2"`，绑定 `blueprintContentHash sha256:c7ff07be7a78533ecf68b892f55ac0518dc0537ae13f9cc80f394b7edf6d914f`，
+工作区 `tests/homes/r141-team2/trial-workspace`（`@WORKSPACE@` 由 `docs/trial/install-trial-profile.sh` 替换）。
+
+**测量到的（PASS，均有逐字证据；完整报告 = `dev/agent-workflow/evidence/r141-real-model-trial/REPORT.md`）**：
+
+- **Alpha.5 A 组**：A0 `read newfile.txt` 放行（`sequence 64`）→ A1 `grant` deny 规则（`changed:true`）→ A2 同一 read
+  被 `ADMISSION_OVERLAY_DENY` 拒绝 → A3 `revoke`（`changed:true`）→ A4 恢复放行；overlay 代际 `#1`（1 条 deny 规则）
+  → `#2`（`rules: []`）。即"Leader 改范围 → 下一次成员调用真的改变"。上一轮 A 组全红的原因是 `operationClass`
+  用了车道名 `fs.read`；封闭词表是**工具名**（`read | read_image | write | edit | lsp | bash | pwsh`）。
+- **工具轴双向矩阵**（`centre/inst-0lseca31v7i8.facts.jsonl`）：`read` allow×7 / deny×3、`write` allow×2 / deny×1
+  （`LANE_DENY: fs.write "/etc/passwd" is outside the tool's compiled fs.write lane`）、`grep`/`glob` allow、
+  `bash` allow×6（`laneDecision: ask` → `execution.outcome=completed`）/ deny×3（`ADMISSION_APPROVAL_DENIED …
+  is deny; the call is refused` → `execution.outcome=admission-refusal`，零执行）。
+- **Alpha.5b**：A5 扩张（`read /etc/hostname`）不是 typed 拒绝而是耐久提案
+  `{"changed":false,"reason":"mutation-proposal-pending"}`（`ctrl-1simvsa1ylltz10h9nxak0ys`）；Leader `allow`
+  （`decisionSequence 78`）之后 Worker 仍被 `LANE_DENY … outside the binding's fs.read lane` 拒绝，overlay 仍停
+  `gen2 rules []`——**批准永远不能放宽上界**，这是产品语义的正面证据。
+- **Alpha.6 C 组**：自动 provision 的 Officer（`inst-1pjrsz90tou5`，`CREATED`）→ Worker bash ask 经
+  Officer→Leader handoff 由 Leader 裁决（`decisionSequence 89`）→ 归档 Officer（`SETTLED→ARCHIVED`，`sequence 92`）
+  → 重建（`inst-1ym72hp15tv3`，`ledgerSequence 93`，`ADMISSION_OPEN`）→ 下一次 ask 的 wake intent 指向**新** Officer
+  （`reviewerInstanceId: inst-1ym72hp15tv3`）→ 新 Officer 自己裁决（`decisionSequence 105`）→ Worker 跑出
+  `alpha6-revive` / `exit code 0`。附带测到：Officer 的**执行者侧自审 ask** 被 deny（`100`/`102`）、
+  通知 at-least-once 重复投递（同一 message id 在 Leader seq 195 与 390）而 Leader 只核验不重裁（重裁会
+  `CONTROL_REQUEST_DECIDED`）、durable 行写 `reviewAuthority: leader` 时 **Officer 在它被指派的 leg 上的首个决定仍然权威**。
+
+**发现并修好的产品缺陷（三处，全部在我们自己的 `packages/*`，源码 + 同 commit 的 tracked `dist` 镜像）**：
+
+1. **review-only Officer 永远卡在 `CREATED`**：`team_archive_member` 报
+   `TEAM_RUNTIME_LIFECYCLE_TRANSITION_REJECTED` / `LIFECYCLE_ILLEGAL_STATE`（"CREATED -> ARCHIVED illegal; legal
+   targets [RUNNING, DISPOSED]"），"Officer 死 → 重启"不可达。§29 FSM 无 `CREATED→ARCHIVED` 边，所以修法不是加边，
+   而是让 review-wake 回合本身推进评审者活动：新增 `alpha6/reviewer-activity.ts`（`ADMIT_WORK→RUNNING`、
+   `SETTLE→SETTLED`，`activityVersion` CAS），在 `root.ts` 的 `alpha6ReviewWakeTurnStart/TurnEnd` 接线。
+   live 结果：旧 Officer 到达 `ARCHIVED`（av 4），新 Officer `RUNNING`（av 2）→`SETTLED`（av 3）。
+2. **第二个 Officer 造成静默 `officer-ambiguous` 死锁**：`team_create_member` 造出 `inst-1dt5ld006rt6`
+   （`CREATED`）后所有 case 变 `review-held`/`holdCode:"officer-ambiguous"`，而 CREATED 又无法归档 → 永久死锁。
+   新增 `alpha6/officer-admission-guard.ts` + `root.ts` 的 `performGuardedAction`：当根会话已有 live Officer 时，
+   创建 Officer 模板成员在 ActivationProvider **之前**被 typed 拒绝
+   `TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE`（`reason:"review-officer-already-live"`，零耐久写入）。
+3. **宿主重启后成员无法归档**：`TEAM_RUNTIME_LIFECYCLE_LIVE_EFFECT_FAILED`，`step:"drain-descendants"`，
+   `recursive-drain-unavailable`，"no live agent (quiescence cannot be established)"——凡重启后无驻留 agent 的成员
+   全被卡住，恰好是"Officer 死 → 重启"需要的那个世界。修法在 `stop-drain-lane.mjs`：**cold member**（无常驻 handle）
+   只在公共 `subagents.listDescendants(sessionId)` 返回**零**个 continuable descendant 时判为 quiescent
+   （`{drained:0, quiescent:true}`）；有残留、服务缺失、listing 拒绝一律仍 typed 拒绝。
+
+**测试**：`t12a-m3-recursive-drain` 9/9（M3-4 收敛为"无 handle 且有残留"、新增 M3-8 cold-empty、M3-9 cold-listing-rejects）、
+`p7t3-archive-running` 7/7、`p7t3-descendant-drain` 5/5、`p7t3-dispose-race` 6/6、`p7t3-lifecycle-fact` 7/7、
+`p7t7-integrated-lifecycle-restore` 10/10（合计 35/35），以及 `r136-issue825-officer` 8/8、`a6-root-wiring` 16/16、
+`a6-pr7-merged-wake-host` 1/1、`a6-reviewer-activity` 7/7、`r141-officer-admission-guard` 8/8。全部在 worktree 根
+（root vitest）跑——从 `packages/runtime` 里跑会破 `git ls-files packages` 守卫与 landlock 腿，是假红。
+
+**trial 蓝图 rev 2 与文档**：`docs/trial/trial-team.v5.yaml` 升 `revision: "2"`：`memberIoCeilings` 的 IO 车道**不再**
+带 ask，审批唯一车道 = Team 级 `toolBindings[]`（`dsh.subprocess/bash` + `authorization: ask` +
+`executionBoundary: confined-subprocess`；`dsh.fs/write` allow + trusted-host），`reviewRouting` 指向 `officer`、
+`whenOfficerUnavailable: hold`。`docs/TRIAL-GUIDE.md` 重写相应段落并补 D 组验收行；两个 skill
+（`team-blueprint-authoring` §9、`team-leader-operations` §5/§9）改成"批准车道在 toolBindings、IO 车道 ask 会让
+OS profile 不可编译"的新事实。
+
+**如实披露（四项）**：(1) 本轮对 **scratch home** 做过一次外科手术——D2 那个重复 Officer 行
+`inst-1dt5ld006rt6` 是在守卫存在之前被造出来的，为解锁 trial，在**停机**状态下从
+`tests/homes/r141-team2/storages/team_domain.json` 删除（原子 tmp+rename，mode 600 保持）；改前副本
+`.artifacts/r141-evidence/team_domain.before-cleanup*.json`。这是丢弃 world 的取证手术，**不是**产品恢复路径，
+也不提议当作恢复路径。(2) **`ask` 车道与已批准裁决文本存在张力**：`ute-a1/SCOPE-subprocess-ask.md` §1 写
+"per-call `ask` for process execution is NOT supported and remains fail-closed"，而它 §2 的 REFUTED 测量是
+**persistent-PTY** 车道（真实 ask→allow→grant 消耗后 `NO_BACKEND`，settlement `FAILED`，零字节）。本轮测的是
+**confined-subprocess** 车道：`laneDecision:"ask"` + `decision:"allow"` 后确有 `execution` 事实
+（`outcome:"completed"`、真实 stdout、exit 0），deny 则 `admission-refusal` 零执行。报告把它记为**测量**并显式标注
+车道差异，**没有**改写裁决、没有把 per-call ask 说成承诺；是否扩大承诺范围属于 owner 裁决。
+(3) 模型回合花钱且不确定：所有引用的 `team_*` 返回都是真实 GUI 工具回合，prose 可能与事实不符——本报告的权威
+一律取耐久 ledger 与 `centre/*.facts.jsonl`，两者冲突时点名。(4) `dev/agent-workflow/evidence/a4-pr7/ci-gate/scratch/
+census-comparison-*.json` 是 gate 副产物，按纪律不提交。
+
+**未做 / 未声明**：deny/hold/escalate 的模型级"全链路"只测到 deny 与 self-ask deny，`hold`/`escalate` 仍未测；
+PTY/persistent-shell 车道未测；`PRODUCT-PROVEN` 无；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`；`:3080`/`~/.dsh`/`~/.bsk` 零触碰；API key 只从仓库根 `.env` 读入，未进 argv、未回显、未提交。
+证据根：`dev/agent-workflow/evidence/r141-real-model-trial/`（`REPORT.md` + `d-group.txt`）、
+`dev/agent-workflow/evidence/r141-trial-stdin-default-path/`。**落定（整条 gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**

@@ -181,22 +181,28 @@ as narrowly as the product allows: the per-tool `io` lanes on the same entry are
 the resource bound, and `confined-subprocess` means one fresh child per command (no
 persisting cwd/env across calls).
 
-**How to author a REAL ask lane.** The per-call process ask is unsupported by product
-ruling (§9), so the ask you can actually observe end to end rides a **fs write ask**:
-`memberIoCeilings.<template>.write.ask` (the Member ceiling) plus the same
-`toolBindings[].io.write.ask` path on the writing tool, set to a directory inside the
-workspace (the shipped trial uses `@WORKSPACE@/approvals`). First pass through that path
-opens a real Alpha.6 case leg when the row opts into review routing — under
-`alpha6ReviewRouting: true` plus the authored `reviewRouting` block — and the Officer
-receives a `[team-review-wake …]`. Do NOT widen the surrounding `allow` lanes to make
-this work, and do not declare `io.ask` on a process-class tool.
+**How to author a REAL ask lane.** The ask lives on the TOOL authorization, not in an IO
+lane: `toolBindings[].authorization: ask` on the process tool (`dsh.subprocess/bash`, the
+shipped trial's lone lane). Every shell call then opens a real Alpha.6 case leg when the
+row opts into review routing (`alpha6ReviewRouting: true` plus the authored
+`reviewRouting` block), the Officer receives a `[team-review-wake …]`, and the command
+runs once after an `allow` (a `deny` is terminal, zero execution).
 
-Two operational facts for that lane: (1) the approved write canonicalizes the **parent**
-path before writing, so the ask directory must already exist — otherwise the call fails
-closed with `IO_ASK_RECEIPT_UNPREPARABLE` / `PATH_RESOLUTION_UNSUPPORTED` and nothing is
-written (create it in the Worker's command/step first); (2) `reviewRouting` is
-Team-scoped, so the same `toolBindings` apply to every Member template, Officer included:
-do not assume a Worker-only effect.
+Do NOT author the ask as an IO lane (`memberIoCeilings.<template>.write.ask` /
+`toolBindings[].io.write.ask`) — the OS profile compiler refuses that shape
+(`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`: an ask is a decision, never an
+OS grant), and because the refusal belongs to every confined spawn of that Member, its
+`grep`/`glob`/build tools all die while its file writes still work. That half-usable
+state is the exact defect revision 2 of the shipped trial removed; the historical
+`@WORKSPACE@/approvals` write-ask recipe is retired.
+
+Two operational facts for the ask lane: (1) `authorization: ask` on a Team-scoped
+`toolBindings[]` entry applies to EVERY Member template (the v4/v5 grammar has no
+per-template tool bindings) — author it as a team-wide fact, not a Worker-only one; (2)
+`reviewRouting` requires the host opt-in at launch; without it the install layer records
+`REVIEW_ROUTING_INACTIVE` and ordinary asks fall back to Leader approvals. A routing hold
+(`officer-not-admitted` / `officer-ambiguous` / `officer-availability-unconfirmed` /
+`config-invalid` / `leader-unavailable`) is a NOTICE, never a decision.
 
 ## 5. Envelopes, policy states, quotas
 
@@ -479,7 +485,7 @@ That is why §8's static check comes first.
 | refusal | where it appears in a blueprint |
 | --- | --- |
 | **PTC** (`run_code`) | not expressible: `run_code` is outside `PERMISSION_TOOL_NAMES` (any rule naming it is `MALFORMED_DTO`), and the runtime refuses the call typed `ADMISSION_PTC_UNAVAILABLE` by product ruling (`ADR-ptc-unsupported.md`). Do not design a team around it. |
-| **per-call process `ask`** | `toolBindings[].authorization: ask` on `bash`/`pwsh` parses, but the process ask leg is **UNSUPPORTED BY PRODUCT RULING** (`SCOPE-subprocess-ask.md`): no process is created and the settlement is `FAILED`. Promise only `allow`/`deny` for the process face. |
+| **per-call process `ask`** | Split statement, do not collapse it. (a) The approved ruling (`SCOPE-subprocess-ask.md`, §1/§2) still says per-call `ask` for process execution is **not supported and remains fail-closed**; its REFUTED measurement is the *persistent* `bash`/PTY realm — the durable ask is raised and allowed for real, then the PTY spawn fails `NO_BACKEND` before any byte, settlement `FAILED`. (b) Round 141 measured a **different realm** end-to-end: a Team-scoped `toolBindings[].authorization: ask` on `dsh.subprocess/bash` + `confined-subprocess` raised a real durable Control request, an `allow` **ran the command** (execution fact `outcome: completed`, real stdout, exit 0) and a `deny` produced `outcome: admission-refusal` with zero execution. That is a measurement in tension with the ruling's blanket sentence, **not** a scope change — author the ask lane (§4) but never call it a promised support contract before the owner re-rules. What stays refused in every case: an `ask` inside an IO lane (`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`). |
 | **member whole-tool shell allow** | refused at parse (§3) — the error text names the rule path and says the allow lane must not carry a bash rule. |
 | **shell `exact`/`subtree`** | refused at parse in every lane. |
 | **default: allow** | refused: `default` must be `ask` or `deny`. |
@@ -493,15 +499,15 @@ That is why §8's static check comes first.
 ## 10. The shipped trial blueprint
 
 `docs/trial/trial-team.v5.yaml` is the owner trial's minimal Leader + Worker + Officer
-document: **v5 (the recommended version)**, `blueprintId: trial-team`, `revision: "1"`,
-`memberIoCeilings` for `worker` and `officer` restricted to one `@WORKSPACE@` path with a
-single **write ask** lane at `@WORKSPACE@/approvals`, network `deny`, a minimal
-`toolBindings[]` (issue #830) authorising `dsh.subprocess/bash` (`confined-subprocess`)
-and `dsh.fs/write` (`trusted-host`, matching the ceiling lanes), an ENABLED
-`reviewRouting` block routing ordinary approvals to the `officer` template
+document: **v5 (the recommended version)**, `blueprintId: trial-team`, `revision: "2"`,
+`memberIoCeilings` for `worker` and `officer` restricted to one `@WORKSPACE@` path with NO
+ask lane in the IO family, network `deny`, a minimal `toolBindings[]` (issue #830)
+authorising `dsh.subprocess/bash` (`authorization: ask` + `confined-subprocess` — the ONE
+approval lane) and `dsh.fs/write` (`allow` + `trusted-host`, matching the ceiling lanes),
+an ENABLED `reviewRouting` block routing ordinary approvals to the `officer` template
 (`whenOfficerUnavailable: hold`), `requirements: []`. Its top comments state exactly what
-those bindings authorise and where the boundary sits; live facts for the authorisation +
-ask lane are in `dev/agent-workflow/evidence/r138-issue830/`.
+those bindings authorise and why the ask moved out of the IO lanes; live facts for the
+authorisation + ask lane are in `dev/agent-workflow/evidence/r141-real-model-trial/`.
 `docs/trial/install-trial-profile.sh` substitutes the workspace path and writes it into
 the profile's `blueprintDir`. Its acceptance line is §8's; its version facts are in
 [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md).

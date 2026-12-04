@@ -73,7 +73,16 @@ export function renderReviewWake(effect: ReviewWakeDeliverEffect): string {
       : [
           'requestId:',
           ...effect.requestIds.slice(0, 32).map((requestId) => `- ${boundedId(requestId, 'requestId', WAKE_ID_MAX)}`),
-          'Decide or escalate with `team_resolve_control` using the EXACT requestId above; `team_list_pending_control` may be Leader-only for a delegated reviewer.',
+          // ROUND 141: being the assigned reviewer IS the authority to act on
+          // these legs, and the first decision is authoritative. The earlier
+          // text only said "decide or escalate", so a woken Officer that read
+          // `reviewAuthority: leader` on the durable row concluded it had no
+          // standing and went investigating the case instead (nine steps, four
+          // refused shell calls). Say the standing, say the refusal, say the
+          // escalation path — a reviewer that knows it cannot act twice does
+          // not need to re-derive the case first.
+          'You are the assigned reviewer for these legs: `team_resolve_control` with the EXACT requestId above is yours to decide; the FIRST decision on a leg is authoritative (a later attempt is refused `CONTROL_REQUEST_DECIDED`), so acting is safe and re-inspecting the case first is not required.',
+          'If the case is above your role, decide `handoff` (transfer the current leg to the Leader) or `escalate` instead of investigating it yourself; `team_list_pending_control` may be Leader-only for a delegated reviewer.',
         ]),
   ].join('\n')
 }

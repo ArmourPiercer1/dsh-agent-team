@@ -6,61 +6,65 @@
 # docs/BLUEPRINT-VERSIONS.md). A v5 document IS the v4 face — the governed trial
 # realm (profile row keys `memberPresetId: a5sf-governed-member` +
 # `a5sfGovernedRealm: true`) compiles each Member's confinement from THIS
-# document's `memberIoCeilings` family, and a v3 document is refused
-# (`REALM_DECLARATION_INVALID`) rather than granted a default ceiling — PLUS the
-# optional `reviewRouting` family below, which is what lets the Alpha.6 opt-in
+# document's `memberIoCeilings` family — PLUS the optional `reviewRouting`
+# family below, which is what lets the Alpha.6 opt-in
 # (`alpha6ReviewRouting: true`) be coherent and route ordinary approvals to the
 # Officer. Without an ENABLED authored policy the runtime refuses with
 # `ADMISSION_ALPHA6_ROUTING_REQUIRED`; a v4 document cannot express it at all.
 #
-# BEFORE USE: replace @WORKSPACE@ below with the ABSOLUTE path of the trial
-# workspace (the directory the Members may read and write). `docs/TRIAL-GUIDE.md`
-# does that for you with one `sed`; the placeholder is deliberately not a
-# working path so an unreplaced copy fails ugly instead of confining to the
-# wrong root.
+# REVISION 2 (round 141) — WHY THE ASK MOVED. Revision 1 put the one approval
+# lane in the Worker's `write.ask` locators. That is a lane the OS profile
+# compiler REFUSES (`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`: an ask
+# is a decision, not an OS grant, and the compiled profile never upgrades one).
+# The refusal is correct — but it belongs to every confined spawn of that Member,
+# so the same Member's grep/glob/build tools all died with a masked "ripgrep
+# launch failed" while its file writes still worked. Revision 2 keeps the SAME
+# approval requirement and moves it to where the admission layer reads it: the
+# process binding's `authorization: ask`. Now every shell call is a real Alpha.6
+# case routed to the Officer, the file lanes carry no ask, and the confined
+# profile compiles — measured in dev/agent-workflow/evidence/r141-trial-stdin-default-path/.
+#
+# THE APPROVAL LANE, AS AUTHORED HERE. `dsh.subprocess/bash` carries
+# `authorization: ask`: the shell is not denied, it is HELD for review. With
+# `reviewRouting` enabled and the host opted in, that ask becomes a durable
+# Alpha.6 case leg whose current reviewer is the Officer; the Officer's `allow`
+# is consumed once by the last-mile guard, and the confined child then runs under
+# the Worker's own read/write lanes. A deny is terminal. Note the shape this
+# forces: the ask is a TOOL-level authorization, so it applies to every Member
+# (the v4/v5 grammar has no per-template toolBindings) — the Officer simply never
+# calls a shell.
 #
 # WHAT THIS DOCUMENT AUTHORISES (issue #830). A Member's I/O ceiling
 # (`memberIoCeilings`) is NOT an execution authorization: a process-class call
 # (`bash`) is admitted only when a `toolBindings[]` entry declares BOTH its
 # `authorization` and its `execution.executionBoundary`, because absence is not
-# permission (`ADMISSION_EXECUTION_UNAUTHORIZED`). This trial therefore declares
-# exactly two tool bindings, no more:
+# permission (`ADMISSION_EXECUTION_UNAUTHORIZED`). This trial declares exactly
+# two tool bindings, no more:
 #
-#   dsh.subprocess/bash  allow / confined-subprocess
-#       The Worker may run a shell command. `confined-subprocess` is the ONLY
-#       boundary that gives the command an OS-confined executor; the command is
-#       a fresh confined child (no persistent shell, no interactive stdin) and
-#       the Member's own read/write/network lanes still bound what the child may
-#       touch. `trusted-host` is deliberately NOT used: it would run an
-#       unbounded host process.
+#   dsh.subprocess/bash  ask / confined-subprocess
+#       The Worker may run a shell command, after an approved case.
+#       `confined-subprocess` is the ONLY boundary that gives the command an
+#       OS-confined executor; the command is a fresh confined child (no
+#       persistent shell, no interactive stdin) and the binding's own
+#       read/write/network lanes — intersected with the Member ceiling — still
+#       bound what the child may touch. `trusted-host` is deliberately NOT used:
+#       it would run an unbounded host process.
 #
 #   dsh.fs/write         allow / trusted-host
-#       Declaring the file writer is what makes an approval ask REVIEWABLE
-#       (issue #825): Alpha.6 can open a case only for a tool with a declared
-#       binding, because the case identity freezes the authored
-#       `<owner>/<name>` coordinate. The write itself still executes through the
-#       Member's confined fs guard (`trusted-host` here names the host-native
-#       implementation, not an unbounded process).
+#       Declaring the file writer is what makes the write lane executable at all
+#       on a governed Member; the write itself executes through the Member's
+#       confined fs guard (`trusted-host` here names the host-native
+#       implementation, not an unbounded process), and the lanes below are the
+#       workspace, no ask.
 #
 # `toolBindings[]` is Team-scoped by the v4/v5 grammar: it carries NO template
 # association, so both bindings apply to every Member's ceiling. That is the
-# narrowest scoping the product allows; the per-Member ceiling is what keeps the
-# Officer's process authority from being useful (its own workspace/read/write
-# lanes still apply, and the shell cannot leave them).
-#
-# THE APPROVAL LANE. `ask: ["@WORKSPACE@/approvals"]` on the Worker's write lane
-# is the one place a governed file write is NOT allowed outright: anything under
-# `<workspace>/approvals/` raises an admission ask, which — because this is v5
-# with `reviewRouting` enabled and the host opted in — becomes a real Alpha.6
-# case leg routed to the Officer. Every other locator inside the workspace stays
-# a plain allow, and everything outside it is still denied. There is no hold
-# that silently becomes a grant: the ask runs the decision, and a deny is
-# terminal.
+# narrowest scoping the product allows.
 schemaVersion: 5
 blueprintId: trial-team
-revision: "1"
+revision: "2"
 displayName: "Trial Team (Leader + Worker + Officer)"
-description: "Owner trial team: one Leader, one Worker, one Officer; Member I/O confined to one workspace."
+description: "Owner trial team: one Leader, one Worker, one Officer; Member I/O confined to one workspace; the shell is held for Officer review."
 leader:
   templateId: leader
   persona: |
@@ -74,9 +78,13 @@ leader:
     Operating rules:
       1. Delegate concrete work with team_delegate instead of doing it yourself.
       2. Read results with team_collect; reply to a member with team_send_message.
-      3. When a member asks for something outside its lane, the request surfaces
-         through the control plane: inspect it with team_list_pending_control and
-         decide with team_resolve_control (allow or deny, with a reason).
+      3. When a member asks for something outside its lane, or for a shell command
+         that is held for review, the request surfaces through the control plane:
+         inspect it with team_list_pending_control and decide with
+         team_resolve_control (allow or deny, with a reason). Ordinary asks are
+         routed to the Officer by the blueprint's reviewRouting; the Leader acts
+         when the Officer hands a leg off, is unavailable under the declared hold,
+         or the case is a fixed Leader category.
       4. If the operator asks you to prove the denial path, delegate the exact
          out-of-lane operation and let the runtime refuse it; do not rephrase it
          into an in-lane operation to make it succeed.
@@ -86,9 +94,9 @@ members:
     persona: |
       You are the Worker on this team. Read and write only inside your workspace;
       anything outside it is refused by the runtime and you must report the
-      refusal rather than retry it another way. A write under
-      `<workspace>/approvals/` is held for review: it waits for the Officer and
-      runs only after an allow. Do the task you were delegated, report progress,
+      refusal rather than retry it another way. A shell command is HELD for
+      review: it runs only after an allow, and you must wait for the decision
+      rather than retrying it. Do the task you were delegated, report progress,
       and finish with a short result summary.
   - templateId: officer
     displayName: "Officer"
@@ -96,6 +104,8 @@ members:
       You are the Officer on this team. You do not do the Worker's task. When a
       control request is routed to you, read the exact request, judge it against
       the team's rules, and resolve it (allow or deny) with a one-line reason.
+      If a case is above what your role should decide, hand it off to the Leader
+      with team_resolve_control decision "handoff" instead of guessing.
 requirements: []
 teamEnvelope:
   allow:
@@ -143,12 +153,7 @@ memberIoCeilings:
       write:
         mode: restricted
         allow: ["@WORKSPACE@"]
-        # THE ONE APPROVAL LANE (issue #825). A write under `<workspace>/approvals/`
-        # is not allowed outright: it raises an admission ask that becomes a real
-        # Alpha.6 case leg for the Officer. It is inside the allow-covered subtree
-        # on purpose — an ask locator outside it would be dropped by the lane
-        # intersection and become a plain `LANE_DENY` with no reviewable request.
-        ask: ["@WORKSPACE@/approvals"]
+        ask: []
         deny: []
       network:
         mode: deny
@@ -170,24 +175,25 @@ memberIoCeilings:
         default: deny
 # THE EXECUTION AUTHORIZATION (issue #830), team-scoped by the grammar. See the
 # header for what each entry means and why the boundary is `confined-subprocess`
-# for the shell. The `io` lanes of a process binding are `mode: all` because a
-# shell's cwd does not bound what it opens: the Member's own read/write/network
-# ceiling is what bounds the child, and the OS-confined executor is what bounds
-# the process. The file writer's lanes are restricted to the workspace for the
-# same reason the ceiling is.
+# for the shell, and why its authorization is `ask` (the revision-2 approval lane).
 toolBindings:
   - owner: dsh.subprocess
     name: bash
-    authorization: allow
+    authorization: ask
     io:
       read:
-        mode: all
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
         deny: []
       write:
-        mode: all
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
         deny: []
       network:
-        mode: allow
+        mode: deny
+        default: deny
     execution:
       implementationOrigin: dsh-native
       executionBoundary: confined-subprocess
@@ -203,7 +209,7 @@ toolBindings:
       write:
         mode: restricted
         allow: ["@WORKSPACE@"]
-        ask: ["@WORKSPACE@/approvals"]
+        ask: []
         deny: []
       network:
         mode: deny

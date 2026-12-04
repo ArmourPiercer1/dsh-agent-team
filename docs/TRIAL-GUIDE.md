@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.10`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.13`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -19,6 +19,13 @@ round 137（2026-12-04）的 `v0.3.0-trial.9`（修复 issue #826：**同一 `DS
 shell 命令；同时给 `dsh.fs/write` author 了一条**真实 ask lane**（`@WORKSPACE@/approvals`），让一次受治
 写入产生真实 Alpha.6 case leg、路由 `[team-review-wake]` 到 Officer，并由 Officer 的真实决议决定
 allow/deny。§8 第 5/7 条与 §11 的实测清单已按本轮 live run 重写）。
+以及 round 141（2026-12-05）的 `v0.3.0-trial.13`（**trial 蓝图 revision 2**：唯一的审批 lane 从
+`write.ask`（OS profile 编译器合法拒绝的形态）搬到 **`dsh.subprocess/bash` 的 `authorization: ask`**；
+shell 调用被**扣住**等 Officer 决议，文件写入不再要审批；同时修掉"第二个 Officer 永久毒化审批路由"的
+死锁——`team_create_member` 现在在**任何激活之前**以 typed `TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE`
+拒绝第二次创建 Officer；review-only Officer 的 lifecycle 现在真的会走到 `SETTLED`/`ARCHIVED`，所以
+"Officer 死亡 → 归档 → 重建"是可执行的两步流程。本轮还用**真实 DeepSeek 模型**（`deepseek-flash`）
+跑了完整 Leader/Worker/Officer 回合，§8 与 §11 的实测清单按本轮 live run 重写）。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
 
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
@@ -38,10 +45,10 @@ allow/deny。§8 第 5/7 条与 §11 的实测清单已按本轮 live run 重写
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.10`（annotated，round 138） | `git rev-parse v0.3.0-trial.10^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.10^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.10^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.10` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.13`（annotated，round 141） | `git rev-parse v0.3.0-trial.13^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.12`（round 140）、`v0.3.0-trial.11`（round 139）、`v0.3.0-trial.10`（round 138）、`v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.13^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.13^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.13` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -113,7 +120,7 @@ export pnpm_config_cache_dir="$PWD/.pnpm-cache-trial"
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.10
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.13
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -135,7 +142,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.10"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.13"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -148,7 +155,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.10^{commit}
+git rev-parse v0.3.0-trial.13^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -231,27 +238,47 @@ bash docs/trial/install-trial-profile.sh
 | --- | --- |
 | 仓库模板 | `docs/trial/trial-team.v5.yaml`（**schemaVersion 5**，推荐版本） |
 | 载入后的路径 | `$DSH_HOME/blueprints/trial-team.yaml` |
-| 身份 | `blueprintId: trial-team`，`revision: "1"` |
+| 身份 | `blueprintId: trial-team`，`revision: "2"` |
 | 模板 | `leader` / `worker` / `officer`（Leader + Worker + Officer） |
-| 受治上限 | `memberIoCeilings`：`worker` 与 `officer` 各一条，`read`/`write` = `restricted` 到 `@WORKSPACE@`，`network` = `deny`；`write` 的 `ask` = `@WORKSPACE@/approvals`（唯一的 ask lane，见下） |
-| **工具级执行授权（issue #830 起）** | `toolBindings[]`：① `dsh.subprocess/bash`，`authorization: allow`，`execution.implementationOrigin: dsh-native`，**`executionBoundary: confined-subprocess`**（= 每条命令一个 fresh 受限子进程，cwd/env 不跨调用保留）；② `dsh.fs/write`，`authorization: allow`，`executionBoundary: trusted-host`，`read`/`write` = `restricted` 到 `@WORKSPACE@`，`write.ask` = `@WORKSPACE@/approvals`，`network` = `deny`。这两条是**授权原件**：没有 `toolBindings[]` 的受治蓝图，进程类调用一律 `ADMISSION_EXECUTION_UNAUTHORIZED` |
+| 受治上限 | `memberIoCeilings`：`worker` 与 `officer` 各一条，`read`/`write` = `restricted` 到 `@WORKSPACE@`，`network` = `deny`；**IO 家族里没有 ask lane**（revision 2 起；见下"审批 lane 在哪") |
+| **工具级执行授权（issue #830 起；revision 2 起 bash 为 ask）** | `toolBindings[]`：① `dsh.subprocess/bash`，**`authorization: ask`**，`execution.implementationOrigin: dsh-native`，**`executionBoundary: confined-subprocess`**（= 每条命令一个 fresh 受限子进程，cwd/env 不跨调用保留）——**唯一的审批 lane**；② `dsh.fs/write`，`authorization: allow`，`executionBoundary: trusted-host`，`read`/`write` = `restricted` 到 `@WORKSPACE@`，`network` = `deny`（文件写入**不需要**审批）。这两条是**授权原件**：没有 `toolBindings[]` 的受治蓝图，进程类调用一律 `ADMISSION_EXECUTION_UNAUTHORIZED` |
 | Alpha.6 审批链 | `reviewRouting`：`enabled: true`，`officerTemplateId: officer`，`ordinaryToolApprovals.default: officer`，`whenOfficerUnavailable: hold` |
 
-> **Alpha.6 审批链在本 tag 的 stock 安装里是开启的（issue #830 / #825 起）**：`install-trial-profile.sh`
-> 会在 profile 层写出 `alpha6ReviewRouting: true` 与**绝对** `alpha6WakeIntentPath`，并打印
+> **Alpha.6 审批链在本 tag 的 stock 安装里是开启的（issue #830 / #825 起；revision 2 起审批 lane = bash）**：
+> `install-trial-profile.sh` 会在 profile 层写出 `alpha6ReviewRouting: true` 与**绝对**
+> `alpha6WakeIntentPath`，并打印
 > `ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer.`；preflight 的
-> `alpha6.optedIn` 为 `true`。**一个 opt-in 行 + 一条真实 ask lane**才是审批链的两个条件：本 trial
-> 蓝图的 ask lane 是 `dsh.fs/write` 对 `@WORKSPACE@/approvals` 的 **write ask**（进程类工具的 per-call
-> ask 是产品裁决的不支持面，不要用 `io.ask` 去声明它）。在这两个条件都成立时，一次受治写入会：
-> 产生真实 Alpha.6 case leg（`tables.ledger` 的 `control-request-recorded`，带 `approvalCaseId`）→
-> 写 durable `team-review-wake-routed` / `team-review-wake-delivered` 并投递 `[team-review-wake wakeId=…]`
-> 到 Officer 的真实子会话 → Officer 用 `team_resolve_control` 决议 → **allow** 时执行一次并落盘，
-> **deny** 时以 `ADMISSION_APPROVAL_DENIED` 拒绝、零文件、零执行。
+> `alpha6.optedIn` 为 `true`。**一个 opt-in 行 + 一条真实 ask lane**才是审批链的两个条件：revision 2
+> 的 ask lane 是 `dsh.subprocess/bash` 的 **`authorization: ask`**（工具级授权，不是 `io.ask` lane）。
+> 在这两个条件都成立时，一次受治 shell 调用会：产生真实 Alpha.6 case leg（`tables.ledger` 的
+> `control-request-recorded`，带 `approvalCaseId`）→ 写 durable `team-review-wake-routed` /
+> `team-review-wake-delivered` 并投递 `[team-review-wake wakeId=…]` 到 Officer 的真实子会话 →
+> Officer 用 `team_resolve_control` 决议 → **allow** 时该命令执行一次（受限子进程，输出回到 Member），
+> **deny** 时以 typed 拒绝、零执行。
 >
-> **一次被要求复核的写入必须先有父目录**：批准的写会在执行前把**父路径** realpath 化成 receipt；
-> `@WORKSPACE@/approvals` 不存在时 receipt 无法准备，调用以
-> `IO_ASK_RECEIPT_UNPREPARABLE` / `PATH_RESOLUTION_UNSUPPORTED` 失败（fail-closed，文件不会落盘）。
-> 本轮的 live 流程先 `mkdir -p approvals` 再写（§8 第 5 条），这是文档化的限制，不是授权放宽。
+> **为什么 ask 从 `write.ask` 搬到了 bash（revision 2 的唯一语义变更）**：revision 1 把 ask 放在
+> Worker 的 `write.ask` 定位符里，而 OS profile 编译器**合法地**拒绝这种形态
+> （`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`：ask 是**决定**，不是 OS 授权，编译出的
+> profile 永不把 ask 升格成 allow）。拒绝本身是对的，但它的作用域是该 Member 的**每一次受限 spawn**，
+> 于是同一个 Member 的 `grep`/`glob`/构建全部死在一句被掩盖的 "ripgrep launch failed" 上，而它的文件
+> 写入却仍然可用——一个自相矛盾的半可用状态。revision 2 保留**同一条审批要求**，把它放到 admission
+> 层真正读取的位置（进程绑定的 `authorization`）：现在每条 shell 调用都是真 case、文件 lane 没有 ask、
+> 受限 profile 也能编译（实测见 `dev/agent-workflow/evidence/r141-trial-stdin-default-path/`）。
+>
+> **这个形状的一个直接后果**：`toolBindings[]` 在 v4/v5 语法里是 **Team 级**（没有 per-template 关联），
+> 所以 bash 的 ask 对**每个** Member 都成立——Officer 自己从不调用 shell，因此它的审批职责不受影响；
+> 但请把这一点当作**声明的事实**，而不是"ask 只针对 Worker"。同理，`memberIoCeilings` 是 Member 的
+> I/O 上界，它**不是**执行授权：进程类调用只有在 `toolBindings[]` 同时声明 authorization 与
+> executionBoundary 时才被 admit（缺失 = 不是许可，`ADMISSION_EXECUTION_UNAUTHORIZED`）。
+>
+> **扩容（grant/revoke）走的是提案 + 重投递，不是"待审批就被拒"**：本蓝图
+> `permissionMutationEnvelope.rules: []`，因此**收紧立即生效**、**扩容永不自动生效**。Leader 的
+> `team_grant_permission` 若超出自己权威，会返回
+> `{"status":"permission-mutated","changed":false,"reason":"mutation-proposal-pending"}`（附
+> `approvalCaseId`；**什么都没写**）；等该 case 的 assigned reviewer 记下 `allow` 之后，
+> **用同一个 request token 重投递同一 mutation** 才会真正提交。即便 allow 了，扩容也**不能**把 lane
+> 的天花板撑大——它只能让"自授不被允许、但被 reviewer 批准"的那部分规则生效；真正越界的读仍由编译
+> 出的 lane 拒绝（`LANE_DENY … outside the binding's fs.read lane`）。
 >
 > **stock 安装对 Officer 的确切保证（issue #825 起）**：用本 trial 蓝图创建 Team 时，蓝图声明的
 > `officer` 模板会在**创建时**被真正实例化——`tables.member_instances` 多一条 non-leader、
@@ -274,6 +301,22 @@ bash docs/trial/install-trial-profile.sh
 > typed hold code + contributed case id/leg）、给 Leader 一条 `[team-review-hold …]` 通知，**不会**
 > 自动同意 / 拒绝 / 发放授权。`whenOfficerUnavailable` 只对"存在但暂时不可用"的 Officer 生效；
 > 对"从未 admitted"的 Officer，hold 是**无条件**的（见 `team-leader-operations` skill §6）。
+>
+> **一个 Team 只允许一个活着的 Officer，第二次创建在激活前就被拒绝（round 141 修复）**：路由法则要求
+> **恰好一个** live Officer（`CREATED | RUNNING | SETTLED`；零个或多个都是拒绝，holdCode
+> `officer-ambiguous`）——这是对的，靠"哪一行排在前"挑审批者等于伪造权威。但只有这条拒绝时，一个被
+> 显式 `team_create_member` 造出来的**第二个** Officer 会把 Team 永久毒化：它出生是 `CREATED`，而冻结的
+> §29 状态机**没有** `CREATED -> ARCHIVED` 边，于是这个重复行既无法归档、又让所有审批路由永远 hold。
+> 现在的行为：`team_create_member` 在**任何激活之前**以 typed
+> `TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE` 拒绝（零耐久写入，details 带 incumbent instance id 与
+> liveCount），并明确告诉你正确流程是**先归档现任 Officer、再创建接任者**。
+>
+> **换 Officer 的两步流程（实测）**：`team_archive_member`（现任 Officer 此时应是 `SETTLED`；若是
+> `RUNNING` 会先 quiesce→SETTLE）→ `team_create_member`（officer 模板）。新 Officer 会被立刻 admit，
+> 后续 case 的 wake intent 里 `reviewerInstanceId` 就是新的 instance id。
+> **注意**：纯 review 的 Officer 过去永远停在 `CREATED`（没有工作链提交），导致"归档 → 重建"在第一步
+> 就 `LIFECYCLE_ILLEGAL_STATE`；round 141 修了 review-wake 回合的 reviewer-activity 提交
+> （每轮 `ADMIT_WORK` / `SETTLE`），现在它会正常走到 `SETTLED`/`ARCHIVED`。
 >
 > **Alpha.6 没有 Leader push**：case 存在与决议结果靠 Leader 自己 `team_list_pending_control` 看
 > （pending 时能看到 `requestId`），以及 `tables.ledger` 的 case/decision 行；不要等一条推送。
@@ -496,10 +539,10 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 | 1 | **UI 团队创建 / 蓝图 / persona** | New Team 面板列出 `trial-team`（v5）；创建后 `catalog.get` / 团队视图显示绑定 revision；`team_domain.json` 的 `tables.team_sessions` 出现一条 `boundBlueprint` |
 | 2 | **Worker + Officer 模板** | 团队视图 members 区段**只有已实例化的成员**。issue #825 起，用本 trial 蓝图创建 Team 会**自动**实例化蓝图声明的 `officer`：`tables.member_instances` 在创建后即含 `inst-leader` + 一条 `officer` 模板的 non-leader 行（真实 `session-team-child-*` 子会话），`team.getProjection` 里能看到该**真实 instance id**。再 `team_create_member`（worker 模板）→ 多一条 worker 行（创建 Worker 的通路 round 134 已实测通过：真 Leader 回合 + worker 模板 → 非 leader 行 + 子会话落盘）；`tables.member_instances` 的行数 = 实际创建的实例数（不是模板数）。Officer 行存在**不**等于 Officer 审批可用（§4.2） |
 | 3 | **委派 / 消息 / 收集** | Leader transcript 里 `team_delegate` 的 admission receipt（`workStatus:"admitted"`）→ 之后 `team_collect` 拿到终态；`tables.ledger` 有对应的 admission/execution 事实；成员 transcript 有该轮 |
-| 4 | **FS allow / deny** | 让 Worker 在 `$DSH_HOME/trial-workspace` 内**不在 ask lane** 的路径写/读文件 = 成功（round 134 实测：文件落盘内容 = sentinel）；读 `$DSH_HOME` 外（如 `/etc/hostname`）= 成员 transcript 里 typed `IO_READ_DENIED`，`centre/**/*.facts.jsonl` 里该 call 是 refusal；写 `@WORKSPACE@/approvals/**` = 走 ask（第 5 条）。注意宿主 fs 工具自身的 `FS_NOT_OBSERVED` 规则：覆盖一个**已存在**的文件要先 `read`，否则 `write` 会被拒（与 Team 治理无关） |
-| 5 | **Ask → Officer → Grant/Deny → execute（issue #830 起可用；round 138 实测）** | 本 trial 的 ask lane 是 **write ask**：`dsh.fs/write` 的 `write.ask` = `@WORKSPACE@/approvals`。让 Leader 派给 Worker 的一条命令先 `mkdir -p approvals`，再写 `approvals/ack.txt`，然后看：① `tables.ledger` 出现 `control-request-recorded`，带真实 `approvalCaseId`（case leg）；② 同一 request 有 `team-review-wake-routed` + `team-review-wake-delivered`（后者带 `requestToken`，无 `requestId`，两者用 `requestToken` 关联）；③ Officer 子会话 transcript 里有 `[team-review-wake wakeId=…]` 输入；④ Leader 在 pending 期间 `team_list_pending_control` 能看到该 `requestId`（Alpha.6 **没有**推送）；⑤ Officer `team_resolve_control` 后 `tables.ledger` 有 allow/deny 决议行：allow ⇒ 写入执行、文件落盘；deny ⇒ 工具结果是 `ADMISSION_APPROVAL_DENIED`、文件**不存在**、零执行。**不要**用 `io.ask` 声明进程类工具的 per-call ask（产品裁决的不支持面）；**不要**把路由 hold 的 `review-held` + `[team-review-hold …]` 读成一次决议 |
+| 4 | **FS allow / deny** | 让 Worker 在 `$DSH_HOME/trial-workspace` 内写/读文件 = 成功（round 141 实测：Worker 的 `write` 结果非错误、文件落盘）；读 `$DSH_HOME` 外（如 `/etc/hostname`）= 成员 transcript 里 typed `LANE_DENY`（`fs.read "/etc/hostname" is outside the binding's fs.read lane (policy generation …)`）或 `ADMISSION_OVERLAY_DENY`，零执行。**revision 2 起文件写入不需要审批**（IO 家族 ask 为空）；审批只在 bash（第 5 条）。注意宿主 fs 工具自身的 `FS_NOT_OBSERVED` 规则：覆盖一个**已存在**的文件要先 `read`，否则 `write` 会被拒（与 Team 治理无关） |
+| 5 | **Ask → Officer → Grant/Deny → execute（revision 2 起 ask lane = bash；round 141 实测）** | 本 trial 的 ask lane 是 **bash 的工具级授权**：`dsh.subprocess/bash` 的 `authorization: ask`。让 Leader 派给 Worker 一条 shell 命令（例如 `echo alpha6-lifecycle-a`），然后看：① `tables.ledger` 出现 `control-request-recorded`，带真实 `approvalCaseId` + `requestId`（一条 leg）；② 同一 request 有 `team-review-wake-routed` + `team-review-wake-delivered`，wake intent 文件 `centre/wake-intents/wake-*.json` 里 `reviewerInstanceId` = 当前 Officer 的真实 instance id；③ Officer 子会话 transcript 里有 `[team-review-wake wakeId=…]` 输入；④ Leader 在 pending 期间 `team_list_pending_control` 能看到该 `requestId`（Alpha.6 **没有**推送）；⑤ Officer `team_resolve_control` 后 `tables.ledger` 有 `control-decision-recorded` 决议行：allow ⇒ 命令在受限子进程里执行一次、输出回到 Member；deny ⇒ typed 拒绝、零执行。**第一个决定是权威的**：同一 leg 再试一次得到 `CONTROL_REQUEST_DECIDED`；case 超出 Officer 的角色时用 `handoff`/`escalate` 交给 Leader（handoff 是**原地转移**：同一个 `requestId`、同一个 `legOrdinal`）。**注意**：Worker 被 inline 阻塞时看不到自己在等审批（它只是还没返回），这是 inline coupling 的固有形态；**不要**把路由 hold 的 `review-held` + `[team-review-hold …]` 读成一次决议 |
 | 6 | **deny + Stop** | 拒绝的请求：settlement `REFUSED` + `dispatch:"not-started"`（零执行）；Stop：`stops[]` 有 `pre-dispatch`/`in-flight` 且终态 `CANCELLED`，**不是** `COMPLETED` |
-| 7 | **persistent bash + out-of-lane 拒绝** | 默认（ungoverned）preset 的 `bash` 是宿主持久 shell（cwd/env 跨调用保留）；**受治 preset 的 `bash` 是受限面，每条命令一个 fresh confined child（cwd/env 不跨调用保留）**——这是文档化的差别，不是 bug。**issue #830 起，本 trial 蓝图 author 了 `dsh.subprocess/bash` 的 `toolBindings[]`（`authorization: allow` + `executionBoundary: confined-subprocess`）**，所以受治 Member 的 `bash` 真的能跑一条受限命令：round 138 live run 里 `mkdir -p approvals && printf … > r138-sentinel.txt && cat r138-sentinel.txt` 返回 sentinel 且文件在磁盘上被读回。越界命令/越界路径仍 = typed 拒绝、零进程（`centre/**` 里该 call 无 execution 事实）。同一条 `toolBindings[]` 也是 `ADMISSION_EXECUTION_UNAUTHORIZED` 消失的唯一原因（没有 authorization + executionBoundary 就仍然会被拒） |
+| 7 | **persistent bash + out-of-lane 拒绝** | 默认（ungoverned）preset 的 `bash` 是宿主持久 shell（cwd/env 跨调用保留）；**受治 preset 的 `bash` 是受限面，每条命令一个 fresh confined child（cwd/env 不跨调用保留）**——这是文档化的差别，不是 bug。**issue #830 起，本 trial 蓝图 author 了 `dsh.subprocess/bash` 的 `toolBindings[]`（`executionBoundary: confined-subprocess`）；revision 2 起它的 `authorization` 是 `ask`**，所以受治 Member 的 `bash` 在**一次 allow 之后**真的能跑一条受限命令：round 141 live run 里 Worker 的 `echo alpha6-lifecycle-a` / `echo alpha6-revive` 都返回了真实输出与 `exit code 0`（`[Command finished with exit code 0]`）。越界命令/越界路径仍 = typed 拒绝、零进程（`centre/**` 里该 call 无 execution 事实）。同一条 `toolBindings[]` 也是 `ADMISSION_EXECUTION_UNAUTHORIZED` 消失的唯一原因（没有 authorization + executionBoundary 就仍然会被拒） |
 | 8 | **archive / restore** | `team_archive_member` 后 `tables.member_instances` 该行 `ARCHIVED`；对它的下一次调用 = `ADMISSION_MEMBER_CLOSED` + `REFUSED`/`not-started` settlement；`team_restore_member`（如蓝图/工具面允许）后可再委派 |
 | 9 | **重启不重放** | 停（§5.2）再起（§5.1）：`tables.ledger` 行数不增（同一 settlement 再写是 `DUPLICATE_SETTLEMENT` no-op），transcript 不重复回合，TeamSession 仍是同一 `teamSessionId` |
 | 10 | **MCP / skill / subagent** | 启动日志有 `registered 2 bundled team skill(s)`（`team-blueprint-authoring`、`team-leader-operations`）；MCP：profile 行 `mcpServers: []` 默认空，配一个真实 server 后 `/mcp` 工具出现在 Leader 工具面；subagent：宿主自带 `subagent` 工具在 Leader 回合可用（本 trial 未逐个复测 MCP/subagent，见 §11 的"未测"清单） |
@@ -523,7 +566,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.10` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.13` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
   quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
@@ -658,6 +701,21 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
   `ADMISSION_APPROVAL_DENIED`、`denied.txt` **不存在**。共 **31/31** 检查，transcript / mock wire /
   宿主日志 / 耐久 case+wake+decision 事实 / 监听器证明见
   `dev/agent-workflow/evidence/r138-issue830/`。
+- **round 141（2026-12-05，`v0.3.0-trial.13`）：真实 DeepSeek 模型回合上的 Alpha.5 权限面 + Alpha.6 审批链**（隔离 home `tests/homes/r141-team2`，端口 **3182**，模型 `deepseek-flash`，API key 只从仓库根 `.env` 读入、从不回显）。trial 蓝图 revision 2：Leader/Worker/Officer 各一个真实实例，Worker 的每一次 `bash` 都走真实 case。
+  - **Alpha.5（成员 × 工具）**：Worker 的 `read`/`grep`/`glob` 在 workspace 内**允许**、`write`/`edit` 在 workspace 内**允许**，读 `/etc/hostname` 被 **`LANE_DENY`** 拒（零执行）；Leader 用 `team_grant_permission`（`operationClass: read`，路径 `/etc/hostname`）先给出
+    `{"status":"permission-mutated","verb":"grant","changed":true}`（收紧/自授范围内的规则**立即**生效），随后 Worker 的同一读被 **`ADMISSION_OVERLAY_DENY`** 拒——“a durable permission-plane restriction denies this call; the compiled binding allowed it, so the overlay wins (it can remove authority, never grant it)”；`team_revoke_permission` 后同一次读**恢复允许**。overlay 代际从 `…inst-0lseca31v7i8#1`（gen 1，带 deny 规则）到 `#2`（gen 2，`rules: []`）。
+  - **Alpha.5b（扩容不是自授）**：`team_grant_permission` 试图把 `/etc/hostname` 加进**读 allow** 时返回 `{"status":"permission-mutated","changed":false,"reason":"mutation-proposal-pending"}`（开了耐久提案、**零写入**，无 gen3）；Leader 在 case 上记 `allow` 后仍然**没有** gen3，Worker 的读仍被 `LANE_DENY` 拒——一次审批**永远不能**把 lane 天花板撑大。工具结果的 `hint` 现在明确写着“用同一个 request token 重投递”才会提交。
+  - **Alpha.6（Officer 生命周期 + 审批路由）**：Officer 在创建期自动出现（`inst-1pjrsz90tou5`，`lifecycle: CREATED`）；它裁决完自己的 leg 后进入 **`SETTLED`**；`team_archive_member` 使其到 **`ARCHIVED`**（`from: SETTLED, to: ARCHIVED`，`activityVersion` 4），随后 `team_create_member`（officer）创建 `inst-1ym72hp15tv3`（`admissionCode: ADMISSION_OPEN`，新子会话 `session-team-child-d9b2acdf258a25cfb27c7eb9f164f66d`），它的新 wake intent 的 `reviewerInstanceId` 就是新 instance —— **Officer 死亡 → 归档 → 重建 → 审批继续路由**这条链在真实模型回合上跑通。
+  - **审批路由的逐条事实**（verbatim）：`control-current-leg-transferred`（`cause: "officer-handoff"`，`legOrdinal: 1`，`target: "leader"`）证明 case 可以被 Officer **原地转交**给 Leader（同一 `requestId`）；Leader 的 `control-decision-recorded` 在 `decisionSequence 89`；迟到重复通知（message id `25f243f8-…` 在 seq 195 与 390 各出现一次）是 at-least-once 契约，Leader **只核对、不重复裁决**。
+  - **成员可见/不可见边界**：Worker 在 inline 阻塞期间**看不到**自己的 case（它只是尚未返回），审批可见性在 Officer/Leader 侧（`team_list_pending_control` + `[team-review-wake]`）；pending 列表最终为空（`{"status":"pending-control-listed","pending":[],"count":0}`）。共 **C1–C6 六组** verbatim JSON 见 `dev/agent-workflow/evidence/r141-real-model-trial/REPORT.md`。
+  - **D 组（同一轮暴露并修掉的三个缺陷，均 live 复测）**：① 第二次创建 Officer 现在在激活前就被 typed 拒绝
+    `TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE`（“this Team already has a live Officer 'inst-…' (lifecycle SETTLED);
+    α6 requires EXACTLY ONE live Officer…”），零耐久写入——此前它会造出一条 `CREATED` 行，让所有 case 静默
+    `review-held` / `officer-ambiguous` 且永远无法归档；② review-only Officer 不再卡 `CREATED`（review-wake 回合自己
+    提交 `RUNNING`/`SETTLED`）；③ **宿主重启后**归档一个无驻留 agent 的成员不再失败，`team_archive_member` 返回
+    `from SETTLED to ARCHIVED sequence 108`，随后重建 Officer（`inst-1pq9x6h0z6kj`、`ADMISSION_OPEN`、`ledgerSequence 109`）
+    成功；修复前该步逐字失败是 `TEAM_RUNTIME_LIFECYCLE_LIVE_EFFECT_FAILED` / `step: "drain-descendants"` /
+    `recursive-drain-unavailable`。D 组 verbatim 见同目录 `d-group.txt`。
 - **同轮发现的投影缺陷（已在同一轮修掉）**：Alpha.6 的 wake 事实对（`team-review-wake-routed` /
   `team-review-wake-delivered`）原先不在 `projection-source` 的封闭 fact→category 表里，因此**第一条**
   被路由的 ask 之后 `team.getProjection` 对那个 Team 永久抛
@@ -668,16 +726,18 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 
 **未测（不要读成已验证）**：
 
-- 一次完整的、带真实模型 key 的 Member 回合（round 134 的 live E2E 用确定性 mock 模型驱动真实
-  dsh-llm adapter/SSE/agent loop/session log，但**不是**真实 provider 回合；本指南的 §8 清单是给你
-  照着做的手动步骤）；
+- ~~一次完整的、带真实模型 key 的 Member 回合~~——**round 141 已经做到**：真实 `deepseek-flash`
+  模型驱动 Leader/Worker/Officer 的完整回合（真实 SSE/agent loop/session log），Worker 在受治 lane 里
+  真的读写文件、享受/被拒 bash，Officer 真的裁决 case。剩下的未测项在下面重列；
 - 受治 Member 的 **pwsh**（Windows 面）执行：本轮只实测了 `bash`（`confined-subprocess`）；
-- **真实模型回合的路由决策 / wake 投递**：opt-in boot 与真实 wake 投递已实测（round 138，确定性 mock
-  模型驱动真实 agent loop / session log），但**不是**真实 provider 回合——真实模型的路由决策仍只能按
-  §8 的手动流程验证；
-- **一次真实 case leg 的端到端 hold**（round 136 明确 UNVERIFIED，本轮仍是）：round 138 走的是
-  allow / deny 两条**有决议**的臂；"Officer 未 admitted / 不可用 → hold"的端到端路径没有新的 live 证据，
-  hold 的耐久事实 + Leader 通知 + "不产生决定"仍只在 host-free 测试里量过；
+- **真实 provider 回合下的 deny 臂与 Hold 端到端**：round 141 的真实模型 run 覆盖了 **allow** 决议、
+  Officer handoff、Officer 归档/重建；`ADMISSION_APPROVAL_DENIED` 的 deny 臂与"Officer 不可用 → hold"
+  的端到端路径仍只有确定性 mock / host-free 证据（round 138 的 deny 臂是 mock 模型驱动）。
+  **round 141 期间还测到一次 `officer-ambiguous` hold（见 §4.2 的新法则），那是已修的缺陷，不是设计臂**；
+- **一次真实 case 的 escalate（升到 Leader 后由 Leader 决定）**：round 141 观测到的是 Officer 主动
+  **handoff**（原地转移）与 Leader 自己 leg 上的裁决；`escalate` 的独立 live 路径未单独测量；
+- **`whenOfficerUnavailable: hold` 与 `leaderExceptions` 的非空配置**：本 trial 蓝图两者分别是
+  `hold` 与 `[]`，其他组合只在 host-free 测试里量过；
 - **#829 / #831 / #824 仍未修**：#829（`builtinToolDeny` 的鸡生蛋问题；本蓝图不含
   `builtinToolDeny` 行）、#831、#824 保持 open，本文不宣称它们；
 - MCP server 与 subagent 的逐个复测；
@@ -689,7 +749,9 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 
 | 目录 | 内容 |
 | --- | --- |
-| `dev/agent-workflow/evidence/r138-issue830/` | **本 tag** 的 issue #830 修复证据：最小 `toolBindings[]` + 真实 write ask lane 的 live E2E（31/31 检查：Worker confined `bash` 真实执行 + 磁盘 sentinel 读回、真实 Alpha.6 case leg、`team-review-wake` 路由/投递、pending 可见、Officer 真实 allow 与 deny 两臂）、同轮发现并修复的 wake-事实投影缺陷（组合测试红/绿）、安装期 preflight（含 Alpha.6 opt-in 与 `alpha6` 字段）、监听器证明、门禁输出，`REPORT.md` 逐条标注 observed/inferred |
+| `dev/agent-workflow/evidence/r141-real-model-trial/` | **本 tag** 的 round 141 证据：真实 `deepseek-flash` 模型回合（隔离 home + 3182 端口）上的 Alpha.5 权限面（grant/revoke 的立即生效与 `ADMISSION_OVERLAY_DENY`、扩容提案 `mutation-proposal-pending` 与"重投递才提交"）、Alpha.6 审批链（自动 Officer、Officer 裁决、handoff、Officer `SETTLED→ARCHIVED` 与重建后路由继续、at-least-once 迟到通知）、以及本轮修掉的两个缺陷（review-only Officer 卡在 `CREATED`；第二个 Officer 的 `officer-ambiguous` 死锁）。含 C1–C6 verbatim JSON、Leader transcript、wake intent、ledger 摘录与单元/回归日志，`REPORT.md` 逐条标注 observed/inferred |
+| `dev/agent-workflow/evidence/r141-trial-stdin-default-path/` | round 141 的 `grep` 默认路径修复证据（`stdin: 'ignore'` → `/dev/null`，commit `c5a13a079`）与本轮 blueprint revision 2 的 profile 编译实验 |
+| `dev/agent-workflow/evidence/r138-issue830/` | round 138（`v0.3.0-trial.10`）的 issue #830 修复证据：最小 `toolBindings[]` + 真实 write ask lane 的 live E2E（31/31 检查：Worker confined `bash` 真实执行 + 磁盘 sentinel 读回、真实 Alpha.6 case leg、`team-review-wake` 路由/投递、pending 可见、Officer 真实 allow 与 deny 两臂）、同轮发现并修复的 wake-事实投影缺陷（组合测试红/绿）、安装期 preflight（含 Alpha.6 opt-in 与 `alpha6` 字段）、监听器证明、门禁输出，`REPORT.md` 逐条标注 observed/inferred |
 | `dev/agent-workflow/evidence/r136-issue825/` | **本 tag** 的 issue #825 修复证据：创建期 Officer provisioning 的 live E2E（正控 22/22：boot-create 与 `handoff.create` 两个入口各自的真实 `inst-*` + 真实子会话 + 投影真实实例 + composition `alpha6`）、负控（配额使 Officer 无法 admit → `TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE` + 零耐久行）、host-free 单元/回归日志、监听器证明、门禁输出，`REPORT.md` 逐条标注 observed/inferred |
 | `dev/agent-workflow/evidence/r135-issue828/` | round 135（`v0.3.0-trial.7`） 的 issue #828 修复证据：单元红/绿日志、admission 全 suite（170/170）、a5sf vitest（47/47）、安装 preflight、live E2E（30/30 检查）transcript 与 mock wire 记录、监听器证明、门禁输出，`REPORT.md` 逐条标注 observed/inferred |
 | `dev/agent-workflow/evidence/r134-issue827/` | round 134（`v0.3.0-trial.6`）的 issue #827 修复证据：安装日志、生成的 profile 层与 diff、preflight 正控/负控输出、live E2E（22/22 检查）transcript 与 mock wire 记录、浏览器截图、门禁输出 |
@@ -702,6 +764,6 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
 | `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.10^{commit}` 给出确切
+tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.13^{commit}` 给出确切
 SHA（本文件与 `r136-issue825/` / `r138-issue830/` 都在 tag 提交内，因此不在正文里复写 SHA）；该 tag 之后只允许追加 settlement
 注释与只追加日志，产品树不再变化。

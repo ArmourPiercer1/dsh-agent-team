@@ -123,10 +123,17 @@ binding is refused (`ADMISSION_NO_BINDING`), never forwarded to a composition pr
 `grep` is judged on `fs.read`, not as a process; a shell's cwd never bounds what the
 process opens.
 
-Refusals that are product scope, not defects: **PTC** (`run_code`) is refused typed
-`ADMISSION_PTC_UNAVAILABLE`; **per-call process `ask`** is unsupported — a process
-`ask` fails closed (no process, settlement `FAILED`). Promise `allow` / `deny` for the
-process face only.
+Two statements that must not be merged: **PTC** (`run_code`) is a product-scope
+refusal, typed `ADMISSION_PTC_UNAVAILABLE`. **Per-call process `ask`** is contested
+ground: the approved ruling (`SCOPE-subprocess-ask.md`) still says it is unsupported and
+fail-closed, and the failure it measured is the *persistent* `bash`/PTY realm
+(`NO_BACKEND` after a real allow, settlement `FAILED`). Round 141 measured the
+*confined-subprocess* realm instead: a blueprint `toolBindings[].authorization: ask` on
+`dsh.subprocess/bash` raised a real durable Control request, an `allow` ran the command
+(execution fact `outcome: completed`, real stdout, exit 0) and a `deny` gave
+`outcome: admission-refusal` with zero execution. Operate on that measurement: an `ask`
+on the process face is a normal §6 case routed to the Officer/Leader, but never describe
+it as a promised support contract — the ruling's blanket sentence has not been re-ruled.
 
 ## 6. Approval flow end to end
 
@@ -206,8 +213,13 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
 ## 9. What the Leader must NOT promise
 
 - **PTC / `run_code`** — not available this generation; refused typed, no worker starts.
-- **Per-call process approval** — process execution promises `allow` / `deny` only. An
-  `ask` on the process face fails closed; do not describe it as "pending a fix".
+- **Per-call process approval** — an `ask` on the process face IS a real durable Control
+  request this generation (blueprint `toolBindings[].authorization: ask`): it routes per
+  §6, `allow` runs the command **once**, `deny` is terminal with zero execution
+  (round-141 live facts: `allow` → execution `completed`; `deny` → `admission-refusal`).
+  Do NOT promise the host's own per-call OS prompt, and do NOT repeat a "no process is
+  ever created" guarantee — the approved ruling's fail-closed measurement is the
+  persistent-PTY realm, not the confined subprocess realm.
 - **Effect-face tools inside the fifteen** — `team_grep` / `team_glob` / `team_bash` do
   not exist. Do not tell a member to call them, and do not claim a `team_*` call ran a
   shell or wrote a file.
@@ -223,9 +235,12 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
   `ALPHA6-OPT-IN: present …`), so on the shipped trial profile an in-lane `ask` does reach
   the Officer; on an install layer without it, ordinary asks are Leader approvals and the
   boot warning `REVIEW_ROUTING_INACTIVE` records why. Also check that the blueprint's
-  bound document actually carries an ask lane (an fs `write.ask` directory) — with no ask
-  lane the call is refused `LANE_DENY` before any case exists. Do not promise Officer
-  review from the Officer row alone.
+  bound document actually carries the ask lane — since trial revision 2 that is
+  `toolBindings[]` (`authorization: ask` on `dsh.subprocess/bash` + a
+  `confined-subprocess` boundary), NOT an fs `write.ask` directory: an IO-lane ask makes
+  the compiled OS profile uncompilable, so losing the warning does not apply here. With no
+  ask lane at all the call is `LANE_DENY` / `ADMISSION_NO_BINDING` before any case exists.
+  Do not promise Officer review from the Officer row alone.
 - **A hold is not a decision** — never report `officer-not-admitted`, `officer-ambiguous`,
   `officer-availability-unconfirmed`, `config-invalid` or `leader-unavailable` as an
   approval, a denial or a grant. The request stays pending until a real decision.

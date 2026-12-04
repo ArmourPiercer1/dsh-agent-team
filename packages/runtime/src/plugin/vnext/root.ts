@@ -241,6 +241,19 @@ import { createAlpha6RootRouter } from '../../../alpha6/root-router.js'
 import type { ReviewHoldReason } from '../../../alpha6/root-router.js'
 import { createAlpha6CategoryLookup } from '../../../alpha6/assigned-officer-facts.js'
 import {
+  liveOfficersOf,
+  REVIEW_OFFICER_ALREADY_LIVE_REASON,
+} from '../../../alpha6/officer-admission-guard.js'
+// Alpha.6 (the reviewer's durable activity): the review-turn boundaries commit
+// the reviewer's §29 edges — a review-only Officer never receives work-chain
+// commits, so without this its row stayed CREATED and ARCHIVE (legal only from
+// SETTLED) was unreachable.
+import { commitReviewerActivity } from '../../../alpha6/reviewer-activity.js'
+import type {
+  ReviewerActivityOperation,
+  ReviewerActivityPorts,
+} from '../../../alpha6/reviewer-activity.js'
+import {
   claimLatch,
   createLatchCoordinator,
   dispatchLatch,
@@ -2838,6 +2851,35 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       await repos.memberInstances.commitTransition(args)
     },
   }
+  // --- Alpha.6: the REVIEWER's durable activity (CREATED -> RUNNING -> SETTLED) ----------------
+  // A review-only Officer never receives `team_delegate` work, so nothing in the work chain ever
+  // committed its §29 edges and its durable row stayed CREATED even after it had adjudicated real
+  // asks. §29 has NO CREATED->ARCHIVED edge and ARCHIVE is legal only from quiescent SETTLED, so
+  // such an Officer could never be archived — i.e. never replaced, which is exactly the Alpha.6
+  // "Officer death -> Leader relaunches it" row. The review turn IS the reviewer's admitted work,
+  // so the two wake-turn boundaries commit ADMIT_WORK / SETTLE through the same CAS port the work
+  // chain uses; the lane module owns the discipline (no new fact type or action name, FSM-legal
+  // edges only, never fails the turn).
+  const reviewerActivityPorts: ReviewerActivityPorts = {
+    readMember: (activityRootSessionId, activityInstanceId) => {
+      const row = repos.memberInstances.get(activityRootSessionId, activityInstanceId)
+      // The Leader row carries no lifecycle; absent/unknown rows are 'no-member-row'.
+      if (row === undefined || row.lifecycle === undefined || row.lifecycle === null) return undefined
+      return { lifecycle: String(row.lifecycle), activityVersion: row.activityVersion }
+    },
+    commitTransition: (args) => lifecycleCommit.commitTransition(args as never),
+  }
+  const settleReviewerActivity = (targetSessionId: string, operation: ReviewerActivityOperation): void => {
+    const coordinator = alpha6WakeBySession.get(targetSessionId)
+    if (coordinator === undefined) return
+    // Fire-and-forget by contract: a turn boundary must never wait on durable I/O.
+    void commitReviewerActivity(reviewerActivityPorts, {
+      rootSessionId: coordinator.state.key.rootSessionId,
+      instanceId: coordinator.state.key.reviewerInstanceId,
+      operation,
+    })
+  }
+
   const lifecyclePorts: LifecyclePorts = {
     teamDomain: domain,
     commit: lifecycleCommit,
@@ -3154,6 +3196,61 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       { rootSessionId: rootSid, reason: 'alpha6-wait-timeout-invalid' },
     )
   }
+  // --- TRIAL ROUND 141: ONE LIVE OFFICER, OR NONE (the creation guard) ---------
+  // Alpha.6 routing requires EXACTLY ONE live Officer: `assigned-officer-facts`
+  // refuses a query when zero or SEVERAL live instances match the Officer
+  // template (`holdCode: officer-ambiguous`), and that refusal is correct — a
+  // reviewer chosen by "which row came first" would be a fabricated authority.
+  // But the refusal alone leaves an unrecoverable Team: a SECOND Officer
+  // minted by an explicit `team_create_member` starts life CREATED, and the
+  // frozen §29 FSM has NO CREATED -> ARCHIVED edge, so the duplicate can never
+  // be archived away through the product, while its mere existence holds every
+  // approval route forever (round-141 evidence: `inst-1dt5ld006rt6`).
+  //
+  // The fix is an admission-time refusal, not a new lifecycle edge: the
+  // request never reaches the ActivationProvider, nothing is written, and the
+  // Leader gets a typed, actionable refusal. The legal replacement procedure
+  // stays exactly what the Blueprint implies — archive the incumbent Officer
+  // (SETTLED -> ARCHIVED), THEN create the replacement (that is the C4/C5
+  // sequence the live trial ran).
+  //
+  // Scope: only the Officer template of an Alpha.6-enabled root is guarded; a
+  // plain worker/reviewer duplicate is a quota question, not an authority one.
+  const performGuardedAction: typeof runtime.performAction = async (request) => {
+    if (
+      alpha6Wiring.mode === 'alpha6' &&
+      request.action === 'create-member' &&
+      request.delegationTemplateId === alpha6Wiring.officerTemplateId
+    ) {
+      const requestRoot = String(request.rootSessionId)
+      const liveOfficers = liveOfficersOf(repos.memberInstances.list(requestRoot), {
+        rootSessionId: requestRoot,
+        officerTemplateId: alpha6Wiring.officerTemplateId,
+      })
+      const incumbent = liveOfficers[0]
+      if (incumbent !== undefined) {
+        throw new TeamPluginError(
+          TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE,
+          `TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: review routing: this Team already has a live Officer '${String(incumbent.instanceId)}' (lifecycle ${String(incumbent.lifecycle)}); α6 requires EXACTLY ONE live Officer, so a second one would make every approval route ` +
+            "refuse with 'officer-ambiguous' and could never be archived (a CREATED member has no ARCHIVED edge). Archive the incumbent first, then create the replacement.",
+          {
+            reason: REVIEW_OFFICER_ALREADY_LIVE_REASON,
+            rootSessionId: requestRoot,
+            officerTemplateId: alpha6Wiring.officerTemplateId,
+            liveInstanceId: String(incumbent.instanceId),
+            liveInstanceLifecycle: String(incumbent.lifecycle),
+            liveCount: liveOfficers.length,
+          },
+        )
+      }
+    }
+    return runtime.performAction(request)
+  }
+  // The SAME facade, with the one creation guard in front: every entrance
+  // that can mint a member (the Leader tools, the remote/UI ports, the
+  // production root's own callers) sees it, and no other behavior changes.
+  const guardedRuntime = { ...runtime, performAction: performGuardedAction }
+
   const alpha6WakeIntents =
     alpha6Wiring.mode === 'alpha6'
       ? createFileWakeIntentDirectory(config.alpha6WakeIntentPath as string)
@@ -3261,6 +3358,8 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       ? (targetSessionId: string): void => {
           const coordinator = alpha6WakeBySession.get(targetSessionId)
           if (coordinator === undefined || coordinator.state.status !== 'queued') return
+          // The review turn is this reviewer's admitted work: CREATED/SETTLED -> RUNNING (§29).
+          settleReviewerActivity(targetSessionId, 'ADMIT_WORK')
           claimLatch(coordinator)
         }
       : undefined
@@ -3275,6 +3374,11 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
           if (coordinator.state.status === 'queued') return
           const releasedWakeId = coordinator.state.status === 'running' ? coordinator.state.wakeId : null
           const requestRoot = coordinator.state.key.rootSessionId
+          // The review turn's work has settled: RUNNING -> SETTLED (§29), committed BEFORE the
+          // post-turn rescan on purpose. If the rescan delivers a follow-up wake, that wake's own
+          // turn start commits SETTLED -> RUNNING again, so the row can never be left SETTLED by
+          // this call while a freshly delivered review is actually in flight.
+          settleReviewerActivity(targetSessionId, 'SETTLE')
           const readAndRelease = async (): Promise<void> => {
             // The FRESH authoritative read answering the post-turn rescan: the
             // same facts port and the same reviewer resolution as the notifier.
@@ -5234,7 +5338,9 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     blueprint,
     leaderInstanceId: LEADER_INSTANCE_ID,
     projection,
-    runtime,
+    // Trial round 141: the guarded facade — a second live Officer is refused
+    // at admission (see `performGuardedAction`), never minted.
+    runtime: guardedRuntime,
     lifecycle: lifecycleService,
     // pre-alpha3 PR-A (ADR-03): the SINGLE governance mutation authority
     // (durable overrides + PolicyState transitions) — the remote surface
@@ -5627,7 +5733,8 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
 
   // --- the Team tool set (the glue registers them on the agent setup; C1 added the pending-list tool; the archive-member round added team_archive_member; PR4 ROUND 5 adds team_grant_permission + team_revoke_permission) ----
   const tools = createTeamTools({
-    teamRuntime: runtime,
+    // Trial round 141: the guarded facade (single-live-Officer admission).
+    teamRuntime: guardedRuntime,
     controlService: control,
     messaging,
     activity,
@@ -6141,7 +6248,7 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     binder,
     slots: { persona, model, capability },
     provider,
-    runtime,
+    runtime: guardedRuntime,
     lifecycle: { service: lifecycleService, commit: lifecycleCommit },
     mutation,
     // pre-alpha3 PR4 — the assembled permission plane (undefined when the

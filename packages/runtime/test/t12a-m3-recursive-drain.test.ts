@@ -22,7 +22,8 @@
  *        `{drained: <count>, quiescent: false}` — never quiescent:true;
  *   M3-3 the subagents service ABSENT -> the typed fail-closed
  *        recursive-drain-unavailable rejection (archive/dispose refuse);
- *   M3-4 no live agent for the session -> the same typed rejection
+ *   M3-4 no live agent for the session AND the public descendant listing
+ *        still shows continuable survivors -> the same typed rejection
  *        (quiescence cannot be established);
  *   M3-5 a whenIdle rejection PROPAGATES as a fault before any drain call
  *        (step (a) runs first — no drain, no fake quiescence).
@@ -32,6 +33,14 @@
  *        `d2:remote-delivery`);
  *   M3-7 a service with `listDescendants` but neither public drain name is
  *        structurally unusable → the same typed fail-closed refusal.
+ *   M3-8 (ROUND 141) a COLD member — no resident agent and an EMPTY public
+ *        descendant listing — IS quiescent: `{drained: 0, quiescent: true}`
+ *        with no drain call. Every member of a restarted host is cold, and
+ *        the old unconditional refusal made `archive` impossible for them
+ *        (live trial: a SETTLED Officer could not be replaced after a
+ *        restart);
+ *   M3-9 (ROUND 141) a cold member whose listing REJECTS still refuses typed
+ *        — evidence absent is not evidence of zero.
  */
 import { describe, expect, it } from 'vitest'
 import { createAgentPresetsDouble, createLiveWorld, createSubagentsDouble } from './t12a-live-bridge.mjs'
@@ -82,12 +91,48 @@ try {
   noSvcError = error
 }
 
-// M3-4: no live agent for the session (quiescence cannot be established).
+// M3-4: no live agent for the session AND the listing still shows continuable
+// descendants (round 141 refined this arm: the refusal now needs survivors, not
+// merely an absent handle — see M3-8). Its own world so the M3-1 call counts
+// stay exact.
+const survivorSubagents = createSubagentsDouble({
+  descendants: [{ sessionId: 'd1' }, { sessionId: 'd2' }, { sessionId: 'd3' }],
+})
+const survivorWorld = await buildWorld({ subagents: survivorSubagents })
 let noAgentError: unknown
 try {
-  await okWorld.binding.drainDescendants('session-t12a-m3-unknown')
+  await survivorWorld.binding.drainDescendants('session-t12a-m3-unknown')
 } catch (error) {
   noAgentError = error
+}
+
+// M3-8 (ROUND 141): a COLD member — no resident agent, no continuable
+// descendants — is quiescent. A host restart leaves every member in exactly
+// this state; the pre-round-141 unconditional refusal made `archive`
+// impossible for them (live trial: the SETTLED Officer could not be replaced).
+const coldSubagents = createSubagentsDouble({ descendants: [] })
+const coldWorld = await buildWorld({ subagents: coldSubagents })
+let coldReport: { drained: number, quiescent: boolean } | undefined
+try {
+  coldReport = await coldWorld.binding.drainDescendants('session-t12a-m3-cold')
+} catch (error) {
+  coldReport = undefined
+  void error
+}
+
+// M3-9 (ROUND 141): a cold member whose listing REJECTS is still a typed
+// refusal — evidence absent is not evidence of zero.
+const coldListingDown = await buildWorld({
+  subagents: {
+    drainContinuableDescendants: () => Promise.resolve(),
+    listDescendants: () => Promise.reject(new Error('listing service down')),
+  },
+})
+let coldListingError: unknown
+try {
+  await coldListingDown.binding.drainDescendants('session-t12a-m3-cold')
+} catch (error) {
+  coldListingError = error
 }
 
 // M3-5: a whenIdle rejection propagates before any drain call.
@@ -155,10 +200,24 @@ describe('T12-M3 the real recursive descendant drain', () => {
     expect((noSvcError as { code?: string }).code).toBe('recursive-drain-unavailable')
   })
 
-  it('M3-4 no live agent for the session fails closed with the same typed error', () => {
+  it('M3-4 no live agent with surviving continuable descendants fails closed with the same typed error', () => {
     expect(noAgentError instanceof Error).toBe(true)
     expect((noAgentError as Error).message.includes('recursive-drain-unavailable')).toBe(true)
     expect((noAgentError as { code?: string }).code).toBe('recursive-drain-unavailable')
+  })
+
+  it('M3-8 a cold member (no resident agent, no continuable descendants) IS quiescent', () => {
+    expect(coldReport).toEqual({ drained: 0, quiescent: true })
+    // no handle to drain: the drain seam is never called for a cold member
+    expect(coldSubagents.drainCalls.length).toBe(0)
+    expect(coldSubagents.listCalls).toEqual(['session-t12a-m3-cold'])
+  })
+
+  it('M3-9 a cold member whose descendant listing rejects still fails closed', () => {
+    expect(coldListingError instanceof Error).toBe(true)
+    expect((coldListingError as Error).message.includes('recursive-drain-unavailable')).toBe(true)
+    expect((coldListingError as { code?: string }).code).toBe('recursive-drain-unavailable')
+    expect((coldListingError as Error).message.includes('listing service down')).toBe(true)
   })
 
   it('M3-5 a whenIdle rejection propagates as a fault before any drain call', () => {

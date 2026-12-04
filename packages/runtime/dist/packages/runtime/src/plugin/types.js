@@ -168,6 +168,20 @@ export const TEAM_PLUGIN_ERROR_CODES = {
      * activation/domain code.
      */
     TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED: 'TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED',
+    /**
+     * TRIAL ROUND 141 — a `create-member` asked to mint a SECOND live instance
+     * of the Blueprint's declared Officer template. The Alpha.6 routing law
+     * requires EXACTLY ONE live Officer (zero or multiple is a refusal, never a
+     * choice: `officer-ambiguous`), so a second Officer poisons every approval
+     * route for the rest of the Team's life — and it cannot even be cleaned up
+     * through the product, because a CREATED member has no ARCHIVED edge (the
+     * frozen §29 FSM). The request is therefore refused BEFORE any activation:
+     * the Leader must archive the incumbent Officer first, then create the
+     * replacement (that is the documented replacement procedure). `details`
+     * carries `reason: 'review-officer-already-live'`, the template id, the
+     * incumbent instance id and the count of live instances.
+     */
+    TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: 'TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE',
 };
 /** The plugin-level error carrier (stable `code` + message + detail). */
 export class TeamPluginError extends Error {

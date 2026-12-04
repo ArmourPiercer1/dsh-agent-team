@@ -210,8 +210,12 @@ export function createStopDrainLane ({ domain, rootSid, childSessionIdFor, liveA
    * Throws the typed `recursive-drain-unavailable` error (the lifecycle
    * maps the rejection to LIFECYCLE_LIVE_EFFECT_FAILED; the procedure
    * refuses before any commit) when:
-   *   - there is no live agent for the session (quiescence cannot be
-   *     established for a member that has no resident agent);
+   *   - there is no live agent for the session AND the public descendant
+   *     listing shows continuable survivors, or is unavailable/rejects
+   *     (round 141: no live agent + an EMPTY listing IS quiescence — see
+   *     the cold-member branch below; a member left behind by a host
+   *     restart must stay archivable, otherwise "Officer death → relaunch"
+   *     is unreachable in exactly the world a restart creates);
    *   - the subagents service is absent or structurally unusable (the
    *     production host seam is not wired yet — integrator note: host.ts
    *     must pass `subagents: ctx.get('subagents')` into the glue deps for
@@ -225,18 +229,59 @@ export function createStopDrainLane ({ domain, rootSid, childSessionIdFor, liveA
    */
   async function drainDescendants(childSessionId) {
     const sid = String(childSessionId)
+    const subagents = deps.subagents
+    const seam = resolveDrainSeam(subagents)
+    const usable = seam !== undefined && typeof subagents.listDescendants === 'function'
     const handle = liveAgents.get(sid)
     if (handle === undefined) {
-      throw recursiveDrainUnavailable(sid, 'no live agent (quiescence cannot be established)')
+      // COLD MEMBER (round 141). A member whose agent is not resident in THIS
+      // process — every member after a host restart, and any SETTLED member
+      // that has not been re-materialized since — used to be an unconditional
+      // `recursive-drain-unavailable` refusal. The refusal is right in its
+      // concern (a live descendant must never survive the archive) but it was
+      // blind to the one PUBLIC fact that settles the concern: the subagents
+      // service lists the continuable descendants by SESSION ID, which works
+      // for a session that has no resident agent. Round 141 measured the
+      // cost of the blindness on the live trial: after a host restart the
+      // Leader could not archive the SETTLED Officer it needed to replace
+      // (`TEAM_RUNTIME_LIFECYCLE_LIVE_EFFECT_FAILED`, step `drain-descendants`,
+      // code `recursive-drain-unavailable`), so "Officer death → relaunch"
+      // was unreachable in exactly the world a restart creates.
+      //
+      // The law is therefore refined, not weakened:
+      //   - no resident agent AND zero continuable descendants → quiescence
+      //     IS established (nothing below the member can run), report
+      //     `{drained: 0, quiescent: true}`;
+      //   - no resident agent BUT the listing shows survivors → still a typed
+      //     refusal (a live descendant without a handle cannot be stopped);
+      //   - no resident agent AND the service is absent/its listing rejects →
+      //     still a typed refusal (evidence absent is not evidence of zero).
+      if (!usable) {
+        throw recursiveDrainUnavailable(sid, 'no live agent and the subagents service is absent or unusable')
+      }
+      let entries
+      try {
+        entries = await subagents.listDescendants(sid)
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error)
+        throw recursiveDrainUnavailable(sid, `no live agent and the descendant listing rejected: ${detail}`)
+      }
+      const dangling = Array.isArray(entries) ? entries.length : 0
+      if (dangling > 0) {
+        throw recursiveDrainUnavailable(
+          sid,
+          `no live agent while ${dangling} continuable descendant(s) remain (quiescence cannot be established)`,
+        )
+      }
+      observations.push(`t12m3: cold member '${sid}' has no resident agent and no continuable descendants; quiescence is established (drained 0)`)
+      return { drained: 0, quiescent: true }
     }
     // (a) the member's own turn settles first.
     await handle.agent.whenIdle()
     // (b) the real recursive drain of every continuable descendant, under
     // whichever PUBLIC name this host generation exposes (rc.5 renamed
     // `drainContinuableDescendants` → `drainDescendants`).
-    const subagents = deps.subagents
-    const seam = resolveDrainSeam(subagents)
-    if (seam === undefined || typeof subagents.listDescendants !== 'function') {
+    if (!usable) {
       throw recursiveDrainUnavailable(sid, 'the subagents service is absent or unusable')
     }
     if (drainSeamObserved === null) {

@@ -77,6 +77,10 @@
 import { ACTION_NAMES, PROGRESS_VALUES, isTeamRuntimeError, } from '../../runtime/admission/index.js';
 import { CONTROL_DECISION_VALUES, CONTROL_REVIEW_ACTIONS, CURRENT_LEG_TRANSFER_CAUSES, CONTROL_REQUEST_KIND_VALUES, isControlError, } from '../../runtime/control/index.js';
 import { isMessagingError } from '../../runtime/messaging/index.js';
+// A5b (r141): the ONE non-terminal permission-mutation arm. Imported as a named
+// constant so the tool result's two-step hint cannot drift from the governance
+// lane's spelling.
+import { PERMISSION_MUTATION_PENDING_REASON } from '../../runtime/governance/index.js';
 import { ACTIVITY_ERROR_CODES, isActivityError, } from '../../runtime/activity/index.js';
 import { isArgsRecord, isTeamToolArgsError, optionalStringField, requireStringField, validateRequestToken, } from './tokens.js';
 import { TEAM_TOOL_ARCHIVE_NOT_LEADER, TEAM_TOOL_PERMISSION_CANONICALIZE_FAILED, TEAM_TOOL_PERMISSION_NOT_LEADER, TEAM_TOOL_PERMISSION_UNWIRED, TEAM_TOOL_BAD_ARGUMENTS, TEAM_TOOL_CALLER_ROOT_MISMATCH, TEAM_TOOL_CALLER_UNRESOLVED, TEAM_TOOL_PENDING_LIST_NOT_LEADER, TEAM_TOOL_REQUEST_TOKEN_MAX_LENGTH, TeamToolArgsError, } from './tokens.js';
@@ -1206,19 +1210,24 @@ function parsePermissionRules(raw) {
     });
 }
 function permissionSpec(verb) {
+    // ROUND 141: the closed vocabulary is TOOL names, while a runtime lane refusal
+    // speaks `fs.read`/`fs.write`. The live trial guessed the lane spelling three times
+    // because the schema said only `operationClass: string`; naming the set here costs
+    // one line and removes the whole class of retry.
+    const PERMISSION_CLASS_VOCABULARY_NOTE = ' operationClass is the CLOSED tool-name set (read | read_image | write | edit | lsp | bash | pwsh); the lane names a runtime refusal uses (fs.read / fs.write) are NOT addressable rules.';
     const toolName = verb === 'grant' ? 'team_grant_permission' : 'team_revoke_permission';
     return {
         name: toolName,
         description: verb === 'grant'
-            ? 'Grant durable permission-overlay rules to ONE member instance (Leader-only; the ONE governance mutation authority). Rules are closed {operationClass, matcher: {kind: exact|subtree, value: <path>} OR {kind: exec, intent: {tool: bash|pwsh, command, workdir?, run_in_background?, timeoutMs?, sandbox_permissions?}}, effect: allow|ask|deny}; file values are canonicalized SERVER-SIDE at the ADDRESSED team\'s TARGET member effective workspace and exec intents are canonicalized SERVER-SIDE to the EXACT execution fingerprint the pre-execute plane computes (a client-supplied key or fingerprint string is never the authority). The target must have a durable row and not be DISPOSED (unknown/DISPOSED refuse typed, zero write; ARCHIVED stays legally mutable and never executes). The mutation is classified against the bound Blueprint\'s permissionMutationEnvelope carrier: a tightening applies immediately; an EXPANSION requires explicit carrier coverage and refuses typed (zero write) otherwise. On a schemaVersion-3 Blueprint the same expansion must ALSO stay inside BOTH authority ceilings — the Team\'s teamHardEnvelope and the Leader\'s own carrier, evaluated separately and never merged; a rise above either refuses typed as PERMISSION_AUTHORITY_CEILING_INSUFFICIENT (needing higher authority is a REFUSAL, never a pending request, until the escalation path lands), and a ceiling document that cannot be read refuses as a context fault rather than being treated as absent. Replays commit nothing (a rule-set-equal mutation no-ops). Does NOT change the Leader\'s own permissions.'
-            : 'Revoke previously granted permission-overlay rules from ONE member instance (Leader-only; the ONE governance mutation authority). Same closed rule grammar as team_grant_permission — the matched rules leave the member\'s durable overlay, so the next pre-execute decision falls back to the lower layers. A removal can itself be an EXPANSION: where a revoke lets a looser remaining rule ANSWER (a reveal) it is classified as an expansion and gated exactly like a grant — carrier coverage on the bound Blueprint, and on a schemaVersion-3 Blueprint both authority ceilings. A replay commits nothing (a rule-set-equal mutation no-ops).',
+            ? 'Grant durable permission-overlay rules to ONE member instance (Leader-only; the ONE governance mutation authority). Rules are closed {operationClass, matcher: {kind: exact|subtree, value: <path>} OR {kind: exec, intent: {tool: bash|pwsh, command, workdir?, run_in_background?, timeoutMs?, sandbox_permissions?}}, effect: allow|ask|deny}; file values are canonicalized SERVER-SIDE at the ADDRESSED team\'s TARGET member effective workspace and exec intents are canonicalized SERVER-SIDE to the EXACT execution fingerprint the pre-execute plane computes (a client-supplied key or fingerprint string is never the authority). The target must have a durable row and not be DISPOSED (unknown/DISPOSED refuse typed, zero write; ARCHIVED stays legally mutable and never executes). The mutation is classified against the bound Blueprint\'s permissionMutationEnvelope carrier: a tightening applies immediately; an EXPANSION requires explicit carrier coverage and refuses typed (zero write) otherwise. On a schemaVersion-3 Blueprint the same expansion must ALSO stay inside BOTH authority ceilings — the Team\'s teamHardEnvelope and the Leader\'s own carrier, evaluated separately and never merged; a rise above either refuses typed as PERMISSION_AUTHORITY_CEILING_INSUFFICIENT (needing higher authority is a REFUSAL, never a pending request: no approval case can widen a ceiling — a granted proposal still faces the compiled lane, which refuses the call); a rise the acting caller may not grant itself but the deployment CAN adjudicate becomes a durable approval proposal instead — the result is `changed:false` with `reason: "mutation-proposal-pending"`, NOTHING is written, and the SAME mutation must be redelivered after its assigned reviewer records `allow` to actually commit the rule (a `deny`, or any structural drift since the ask, resolves that redelivery as `denied`/`mutation-stale`); and a ceiling document that cannot be read refuses as a context fault rather than being treated as absent. Replays commit nothing (a rule-set-equal mutation no-ops). Does NOT change the Leader\'s own permissions.'
+            : 'Revoke previously granted permission-overlay rules from ONE member instance (Leader-only; the ONE governance mutation authority). Same closed rule grammar as team_grant_permission — the matched rules leave the member\'s durable overlay, so the next pre-execute decision falls back to the lower layers. A removal can itself be an EXPANSION: where a revoke lets a looser remaining rule ANSWER (a reveal) it is classified as an expansion and gated exactly like a grant — carrier coverage on the bound Blueprint, and on a schemaVersion-3 Blueprint both authority ceilings. A replay commits nothing (a rule-set-equal mutation no-ops).' + PERMISSION_CLASS_VOCABULARY_NOTE,
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,
             targetInstanceId: TARGET_INSTANCE_ARG,
             rules: {
                 type: 'array',
-                description: 'One or more closed permission rules {operationClass: string, matcher: {kind: exact|subtree, value: <path>} OR {kind: exec, intent: {tool: bash|pwsh, command, workdir?, run_in_background?, timeoutMs?, sandbox_permissions?}}, effect: allow|ask|deny}.',
+                description: 'One or more closed permission rules {operationClass: read|read_image|write|edit|lsp|bash|pwsh (tool names, NOT lane names like fs.read), matcher: {kind: exact|subtree, value: <path>} OR {kind: exec, intent: {tool: bash|pwsh, command, workdir?, run_in_background?, timeoutMs?, sandbox_permissions?}}, effect: allow|ask|deny}.',
                 items: { type: 'object' },
             },
         },
@@ -1324,6 +1333,26 @@ function permissionSpec(verb) {
                 changed: settled.value['changed'] === true,
                 ...(typeof settled.value['code'] === 'string' ? { code: settled.value['code'] } : {}),
                 ...(typeof settled.value['reason'] === 'string' ? { reason: settled.value['reason'] } : {}),
+                // A5b (r141, measured): a rise the acting caller may not grant itself does
+                // NOT fail — it becomes a durable approval case and commits NOTHING
+                // (`changed:false`). The result looked terminal in the trial: the Leader
+                // recorded the decision on the case and never redelivered the mutation, so
+                // the rule was never written and the widening never happened. The two-step
+                // contract belongs in the result, not only in the docs.
+                ...(settled.value['reason'] === PERMISSION_MUTATION_PENDING_REASON
+                    ? {
+                        hint: 'Nothing was written: a durable approval case was opened for this rise. Once its assigned reviewer records `allow`, REDELIVER the same mutation (same targetInstanceId + the same rules; a fresh requestToken is fine) — it then commits exactly one new overlay generation. A `deny`, or any structural drift since the ask (base generation, ceiling, lifecycle), resolves the redelivery as `denied` / `mutation-stale` instead. The pending result itself is never a grant.',
+                        ...(typeof settled.value['approvalCaseId'] === 'string'
+                            ? { approvalCaseId: settled.value['approvalCaseId'] }
+                            : {}),
+                        ...(typeof settled.value['requestId'] === 'string'
+                            ? { controlRequestId: settled.value['requestId'] }
+                            : {}),
+                        ...(typeof settled.value['requiredAuthority'] === 'string'
+                            ? { requiredAuthority: settled.value['requiredAuthority'] }
+                            : {}),
+                    }
+                    : {}),
             };
         },
     };
