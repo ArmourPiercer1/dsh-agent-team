@@ -1,4 +1,16 @@
 # A4-PR7 §7.6 blueprint-fence BASELINE for scripts/ci-pr-gate.mjs
+# RE-RECORDED (open, 2026-12-05, round 144 / issue #836) on vnext/a1-cut: ONE identity
+#   line, a LINE-SHIFT of the SAME two v5 sites in
+#   packages/runtime/test/vnext-admission.test.mjs — L4822=v5 -> L4938=v5 and
+#   L7963=v5 -> L8079=v5. Cause: round 144 added the writer-lock regression section
+#   (ADM-184 live-owner refusal + recycled-pid reclaim, ADM-185 the legacy birth-time
+#   proof, plus their `plantLock` / start-tick helpers) ABOVE both Alpha.6 documents:
+#   +116 lines, 0 removed, so the same two documents moved down exactly 116 lines each.
+#   Byte-unchanged documents, unchanged digits, nothing authored and nothing resolved;
+#   every other identity is verbatim-unchanged (dirty 21 files/56 sites, unknown 0 files,
+#   universe unchanged). Re-recorded from the gate's own report
+#   (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+#   The round-140 block below is dated history and is left verbatim.
 # RE-RECORDED (open, 2026-12-05, round 140 / issue #824 follow-up) on vnext/a1-cut: ONE identity
 #   line, a LINE-SHIFT of the SAME two v5 sites in
 #   packages/runtime/test/vnext-admission.test.mjs — L4783=v5 -> L4822=v5 and
@@ -261,4 +273,12 @@ OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: 
 #     both fixtures. No blueprint document was authored, edited or resolved; the two `=v5` fixture
 #     literals are byte-unchanged. Re-recorded from the gate's own report
 #     (`node scripts/verify-blueprint-version-clean.mjs`), not by hand-guessing an offset.
-OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4822=v5, L7963=v5
+#   - vnext-admission.test.mjs moved L4822 -> L4938 and L7963 -> L8079 because round 144
+#     (2026-12-05) added the writer-lock identity section above both fixtures (+116 lines net,
+#     0 removed): ADM-184 (a live writer is refused and its lock bytes are unchanged; a recycled
+#     pid is reclaimed; the negative control is refused again) and ADM-185 (legacy locks:
+#     born-after-acquiredAt is reclaimed, acquiredAt=now is refused, dead pid is reclaimed).
+#     No blueprint document was authored, edited or resolved; the two `=v5` fixture literals
+#     are byte-unchanged. Re-recorded from the gate's own report
+#     (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8079=v5
