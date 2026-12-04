@@ -2865,6 +2865,122 @@ test('ADM-80 — a callId with a durable fact is REFUSED on a second attempt in 
   assert.equal(durableText(join(dir, 'facts.jsonl')), bytesBefore, 'a refused replay writes nothing')
 })
 
+// ---------------------------------------------------------------- writer-lock identity (issue #836)
+//
+// The writer lock OUTLIVES its writer (it is reclaimed, never unlinked), so its pid is only a
+// number. The pre-fix heuristic — same boot + `kill(pid, 0)` succeeds ⇒ a live writer — turns a
+// RECYCLED number (or the same number in a fresh PID namespace) into a permanent
+// `SETTLEMENT_WRITER_CONFLICT`: the world cannot boot and the only cure is deleting the lock by
+// hand. These arms pin the identity question the lock must ask instead: the owner's start ticks
+// when the lock knows them, and (for a lock written before they existed) whether the pid could
+// have been the writer at all.
+
+const LOCK_BOOT_ID = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
+const lockStartTicks = (pid) => {
+  const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+  return stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/)[19]
+}
+const LOCK_FOREIGN_PID = process.ppid // alive for this whole process, and never the writer
+const LOCK_FOREIGN_START = lockStartTicks(LOCK_FOREIGN_PID)
+const SELF_START = lockStartTicks(process.pid)
+
+/** Plant a writer lock (the file the store reads) and return its path. */
+const plantLock = (label, lock) => {
+  const dir = durableWorldDir(`lock-${label}`)
+  const settlementDir = join(dir, 'settlement')
+  mkdirSync(settlementDir, { recursive: true })
+  const lockPath = join(settlementDir, '.settlement-writer.lock')
+  writeFileSync(lockPath, `${JSON.stringify(lock)}\n`, { mode: 0o600 })
+  return { dir, settlementDir, lockPath }
+}
+
+test('ADM-184 — the writer lock identifies the WRITER, not the pid number: a recycled pid is reclaimed, a live owner is refused', () => {
+  assert.ok(LOCK_FOREIGN_PID > 0)
+  assert.ok(LOCK_FOREIGN_START !== SELF_START, 'the planted live pid is a different process, not this test')
+
+  // (1) POSITIVE CONTROL — the pid is alive AND carries exactly the recorded ticks: a live writer.
+  // The lock must refuse and must not be touched, because two writers race the monotonic log.
+  const live = plantLock('live', {
+    pid: LOCK_FOREIGN_PID,
+    bootId: LOCK_BOOT_ID,
+    host: 'local',
+    acquiredAt: new Date().toISOString(),
+    processStart: LOCK_FOREIGN_START,
+  })
+  const liveBytes = durableText(live.lockPath)
+  assert.throws(
+    () => createExecutionSettlementStore({ dir: live.settlementDir }),
+    (error) => error?.code === 'SETTLEMENT_WRITER_CONFLICT',
+    'a live foreign owner is refused',
+  )
+  assert.equal(durableText(live.lockPath), liveBytes, 'the refusal leaves the live writer lock byte-for-byte as it was')
+
+  // (2) THE BUG: the pid number is alive, but the recorded ticks are NOT this process's ticks, so
+  // the number was recycled. Refusing would strand the root forever; the store must reclaim.
+  const recycled = plantLock('recycled', {
+    pid: LOCK_FOREIGN_PID,
+    bootId: LOCK_BOOT_ID,
+    host: 'local',
+    acquiredAt: new Date().toISOString(),
+    processStart: SELF_START,
+  })
+  createExecutionSettlementStore({ dir: recycled.settlementDir })
+  const after = JSON.parse(durableText(recycled.lockPath))
+  assert.equal(after.pid, process.pid, 'the reclaimed lock now names THIS process')
+  assert.equal(after.processStart, SELF_START, 'and carries the new owner start ticks - the identity, not just the number')
+
+  // (3) NEGATIVE CONTROL for (2): the same planted number with ITS OWN ticks is still refused, so
+  // (2) reclaimed because the ticks disagreed, not because "second open always wins".
+  assert.throws(
+    () => createExecutionSettlementStore({ dir: live.settlementDir }),
+    (error) => error?.code === 'SETTLEMENT_WRITER_CONFLICT',
+  )
+})
+
+test('ADM-185 — a LEGACY lock without start ticks is reclaimed when its pid was BORN after the lock was written, and refused when the pid may be the writer', () => {
+  // A process cannot write a lock before it exists. So a live pid whose birth is LATER than the
+  // lock's `acquiredAt` is demonstrably not the writer — the normal after-crash state of a
+  // `.15`-format lock whose pid number has since been reused (or belongs to a new PID namespace).
+  const legacyBornAfter = plantLock('legacy-reuse', {
+    pid: LOCK_FOREIGN_PID,
+    bootId: LOCK_BOOT_ID,
+    host: 'local',
+    acquiredAt: new Date(Date.now() - 10 * 60_000).toISOString(),
+  })
+  createExecutionSettlementStore({ dir: legacyBornAfter.settlementDir })
+  const reclaimed = JSON.parse(durableText(legacyBornAfter.lockPath))
+  assert.equal(reclaimed.pid, process.pid, 'the legacy lock naming a later-born pid is reclaimed')
+  assert.equal(reclaimed.processStart, SELF_START, 'and the replacement lock starts the new identity era')
+
+  // CONSERVATIVE CONTROL — the same legacy shape, but `acquiredAt` is now, so the pid may well be
+  // the writer: refuse. The start-time proof only ever reclaims; it never guesses.
+  const legacyMaybeWriter = plantLock('legacy-live', {
+    pid: LOCK_FOREIGN_PID,
+    bootId: LOCK_BOOT_ID,
+    host: 'local',
+    acquiredAt: new Date().toISOString(),
+  })
+  assert.throws(
+    () => createExecutionSettlementStore({ dir: legacyMaybeWriter.settlementDir }),
+    (error) => error?.code === 'SETTLEMENT_WRITER_CONFLICT',
+    'a legacy lock whose pid may still be the writer is refused, not reclaimed',
+  )
+
+  // AND the pre-existing behaviour survives: a legacy lock naming a DEAD pid is reclaimed.
+  const deadPid = (() => {
+    const child = spawnSync(process.execPath, ['-e', 'process.exit(0)'], { encoding: 'utf8' })
+    return child.pid
+  })()
+  const legacyDead = plantLock('legacy-dead', {
+    pid: deadPid,
+    bootId: LOCK_BOOT_ID,
+    host: 'local',
+    acquiredAt: new Date().toISOString(),
+  })
+  createExecutionSettlementStore({ dir: legacyDead.settlementDir })
+  assert.equal(JSON.parse(durableText(legacyDead.lockPath)).pid, process.pid, 'a dead pid is still reclaimed without any ticks')
+})
+
 test('ADM-81 — a duplicate execution fact on disk is a REFUSAL, never "two answers" for one call', async () => {
   const dir = durableWorldDir('dup')
   const dupPath = join(dir, 'dup.jsonl')

@@ -268,6 +268,7 @@ export interface SettlementWriterLockInfo {
     readonly bootId: string;
     readonly previousPid?: number;
     readonly previousBootId?: string;
+    readonly previousProcessStart?: string;
 }
 /** Options for {@link createExecutionSettlementStore}. */
 export interface ExecutionSettlementStoreOptions {

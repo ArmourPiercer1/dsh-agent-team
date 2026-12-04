@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.15`
+# TRIAL 测试报告 — `v0.3.0-trial.16`
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -39,10 +39,10 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 项 | 值 |
 | --- | --- |
 | 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
-| trial tag | `v0.3.0-trial.15`（annotated；`.1`–`.14` 均未移动） |
+| trial tag | `v0.3.0-trial.16`（annotated；`.1`–`.15` 均未移动） |
 | 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
 | 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "2"`，`schemaVersion: 5` |
-| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）；均 gitignored，测完停止 |
+| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场）、`tests/homes/r144-ship`（`.16` 从零安装 + 撞号锁的端到端复测）；均 gitignored，测完停止 |
 | 端口 | `3182` / `3183` / `3184`；`:3080` 与 `~/.dsh` 全程未触碰 |
 
 `CORE PATCH BUDGET = 0` 全程成立：所有改动都在本仓自己的 `packages/*`（源码 **与** tracked `dist` 镜像）、
@@ -59,6 +59,7 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | --- | --- | --- | --- |
 | `r142-fresh` | `v0.3.0-trial.13` | install 28.2s；preflight `checkedRows=41`；boot 干净；`team-root` 落盘 | `evidence/r142-stock-install/REPORT.md` |
 | `r142-ship` | `v0.3.0-trial.14` | install 28.9s；lock 的 tarball = `ad75e7fae…`；boot 3 行日志、无 error/warn；dist 与仓库 tracked `dist` 逐字节相同 | `evidence/r142-stock-install/ship-verification.txt` |
+| `r143-ship` | `v0.3.0-trial.15` | install 25.7s；lock 的 tarball = `c5a72800c…`；boot 3 行日志、无 error/warn；dist/蓝图/技能与仓库 tracked 字节相同。**随后强杀 → 该世界再也起不来（issue #836）** | `evidence/r143-stock-install/ship-verification.txt`、`evidence/r144-lock/world-lock-state.txt` |
 | `r141-team2` | `.13` + 重建后 `rsync` 到已装 bundle | 真实模型回合的场地（**已披露的 scratch 手法**，不是产品路径） | `evidence/r141-real-model-trial/REPORT.md` §9 |
 
 "装到的字节就是 tag 的字节"是逐字节量出来的，不是看版本号推断的：安装后的
@@ -165,6 +166,7 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 | **#832 GUI 是死胡同**：建完团队没有入口进 Leader 对话、成员不可管理、composer 始终禁用 | **OPEN，未修** | 真实浏览器取证在 issue 里；本 trial 的"可用"因此有明确边界：CLI/协议面可用，GUI 主路径不可用 |
 | **#833 建团队弹窗**：未选蓝图时"兼容性"空、按钮禁用无原因；蓝图 combobox 点击无反应 | **OPEN，未修** | 需要 `select --value` 才能选；属客户端体验缺陷 |
 | **#834 创建过程反馈只在弹窗里** | **OPEN，未修** | 掉 tab 后没有 toast/历史/进行中标记 |
+| **#836 强杀后世界无法再启动**（`SETTLEMENT_WRITER_CONFLICT` 误判：写者锁把 pid 号当身份，跨 PID namespace 撞号即永久拒绝） | **已修（本 tag）** | 判据改为"THE WRITER 是否活着"（start ticks；旧格式锁用出生时间证明）。模块级正/负控 + 两版字节对照在 `evidence/r144-lock/`（`repro.txt`），单元/回归 = `vnext-admission.test.mjs` ADM-184/185；真实 `.15` 世界（锁里 `pid 20`、宿主无此进程、连续两次启动失败）的端到端复测见 §2 的 `r144-ship` 行与 `evidence/r144-lock/` |
 | **#835 首启自带团队** | **成立，未改** | stock 默认（`bootPhase: create-or-open`）；本轮未测"能否配置成不建"，故不声称可配置 |
 | `team_get_config` 本轮一次都没被调用（工具面覆盖 14/15） | **未覆盖** | 这是真实模型自己选择的结果，不是产品拒绝；本报告因此不声称"十五个工具全测过"。计数方法：把 `tests/homes/r141-team2/sessions/` 下**全部 10 个**会话的 `session.v4.jsonl.zstd` 解码（1632 条记录），再数工具名出现次数——`team_list_pending_control` 121、`team_resolve_control` 77、`team_delegate` 61、`team_collect` 49、`team_list_members` 45、`team_create_member` 33、`team_send_message` 25、`team_archive_member` 25、`team_grant_permission` 25、`team_revoke_permission` 17、`team_list_templates` 13、`team_follow_up` 9、`team_report_progress` 9、`team_request_control` 9，`team_get_config` **0** |
 | 进程执行 `ask` 是否成为受支持契约 | **待 owner 裁决** | 实测：allow → `laneDecision:"ask"` + `outcome:"completed"`；deny → `laneDecision:"ask"` + `outcome:"admission-refusal"`。记录为**测量**，裁定文本 `evidence/ute-a1/SCOPE-subprocess-ask.md` §1 未被修改 |

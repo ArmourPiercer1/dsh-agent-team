@@ -1,0 +1,41 @@
+{
+  "head": "b9c58c46003bc9e32cdab89871e54926798e56eb",
+  "baseline": "dev/agent-workflow/evidence/a4-pr7/population-baseline/nine-root-u7-1-old-reds.md",
+  "baselineIds": [],
+  "reports": [
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261204T131248Z-3-1.json",
+      "files": 606,
+      "legs": 7489,
+      "ids": []
+    },
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261204T131248Z-3-2.json",
+      "files": 606,
+      "legs": 7489,
+      "ids": []
+    }
+  ],
+  "comparison": {
+    "verdict": "pass",
+    "setIdentical": true,
+    "countsMoved": true,
+    "added": [],
+    "newReds": [],
+    "newCollections": [],
+    "escalations": [],
+    "resolved": [],
+    "totals": {
+      "files": 606,
+      "legs": 7489,
+      "declared": {
+        "files": 626,
+        "legs": 7936
+      },
+      "moved": true,
+      "capturesAgree": "2 captures, identical identity sets",
+      "captured": "606f/7489l, 606f/7489l",
+      "totalsNote": "captured 606f/7489l, 606f/7489l vs baseline-declared 626 / 7936"
+    }
+  }
+}

@@ -1,0 +1,92 @@
+# v0.3.0-trial.15 — install/boot re-measurement on a home created empty for this check
+# World: tests/homes/r143-ship (rm -rf + mkdir immediately before the install); port 3185;
+#        :3080 and ~/.dsh untouched. No source checkout on the install path, no rsync, no patch.
+# Captured 2026-12-04T21:33Z (install) / 2026-12-04T21:40Z (PR comment 7424837446).
+# R144 folds it into tracked evidence; commands below are the guide's, and re-runnable today
+# except where marked [install-time] (a transcript of a one-shot install cannot be re-derived).
+#
+# Tag: v0.3.0-trial.15, annotated, peels to c5a72800c1e8b869b4092cc68cc2f64d894c9d5f (unmoved).
+
+export DSH_HOME=<repo>/tests/homes/r143-ship
+export XDG_DATA_HOME=<repo>/.artifacts/xdg-data          # TRIAL-GUIDE §3.1
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.15'
+bash docs/trial/install-trial-profile.sh
+pnpm dsh web --port 3185 --host 127.0.0.1 --no-open
+
+## install [install-time]
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.15
+Packages: +7
+Progress: resolved 7, reused 6, downloaded 1, added 7, done
+Done in 25.7s using pnpm v11.7.0
+
+# re-measured from the world today:
+$ node -e 'console.log(require("./tests/homes/r143-ship/profiles/web/package.json").dependencies)'
+{ "dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.15" }
+$ grep -o 'tar.gz/[0-9a-f]\{40\}' tests/homes/r143-ship/profiles/web/pnpm-lock.yaml | head -1
+tar.gz/c5a72800c1e8b869b4092cc68cc2f64d894c9d5f          # the tag's commit
+$ node -e 'console.log(require("./tests/homes/r143-ship/profiles/web/node_modules/dsh-agent-team/package.json").version)'
+0.3.0-trial.15
+
+## installer [install-time]
+TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs, presets: a5sf-governed-member)
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"PASS",...,"checkedRows":41,"missing":[],"warnings":[]}
+ALPHA6: opted in — wake-intent directory <home>/centre/wake-intents
+TRIAL-PROFILE-WRITTEN
+ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer.
+
+## boot [install-time] — 3 log lines, zero /error|fail|warn/i matches; GET / -> 303 = normal token redirect
+[dsh-agent-team] registered 2 bundled team skill(s) from <home>/profiles/web/node_modules/dsh-agent-team/.agents/skills
+dsh web: http://127.0.0.1:3185/?token=<redacted>
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+
+## durable domain (mode 0600) [re-measured]
+$ stat -c '%a %n' tests/homes/r143-ship/storages/team_domain.json
+600 tests/homes/r143-ship/storages/team_domain.json
+$ node -e 'const r=JSON.parse(require("fs").readFileSync("tests/homes/r143-ship/storages/team_domain.json","utf8"));console.log(Object.keys(r.tables).join(","));for(const[k,v] of Object.entries(r.tables.team_sessions))console.log(k,JSON.parse(v))'
+schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team-root {
+  blueprint: { blueprintId: 'trial-team',
+               contentHash: 'sha256:a7433ec29fd953eebe5b2afaade0e2d044dac4fb5661dc5ec1366cf91b80e419',
+               revision: '2' },
+  createdAt: '2026-12-04T21:33:55.347Z',
+  defaultWorkspace: '<repo>/tests/homes/r143-ship/trial-workspace',
+  generation: 3,
+  rootSessionId: 'team-root',
+  schemaVersion: 1
+}
+# rows are stored as JSON STRINGS (parse them); contentHash is per-world because @WORKSPACE@ is
+# substituted before hashing. #835 (the boot-created team-root team) is the shipped behaviour.
+
+## installed bytes == tagged bytes [re-measured]
+$ sha256sum docs/trial/trial-team.v5.yaml
+3ec96ed337d3f0e0abcde200354765621f5cc1ccaa84046d77f6dd90474c1f8c  docs/trial/trial-team.v5.yaml
+$ W=<repo>/tests/homes/r143-ship; sed "s|@WORKSPACE@|$W/trial-workspace|g" docs/trial/trial-team.v5.yaml > /tmp/subst.yaml
+$ sha256sum /tmp/subst.yaml $W/blueprints/trial-team.yaml
+d6322e67b5e4f17f17b6731975f23abf32b3b33f2b1c3c96f73c0fe130961a00  /tmp/subst.yaml
+d6322e67b5e4f17f17b6731975f23abf32b3b33f2b1c3c96f73c0fe130961a00  $W/blueprints/trial-team.yaml
+$ diff -q /tmp/subst.yaml $W/blueprints/trial-team.yaml && echo identical
+identical
+# NOTE: the substitution must use the ABSOLUTE home path; a relative one produces a different
+# (wrong) hash and a false mismatch — the first attempt in R144 did exactly that.
+
+$ diff -r <repo>/packages/runtime/dist/packages/runtime/alpha6  $W/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/alpha6
+(no output; 56 files identical)
+$ diff -r <repo>/.agents/skills/team-blueprint-authoring  $W/.../dsh-agent-team/.agents/skills/team-blueprint-authoring  -> identical
+$ diff -r <repo>/.agents/skills/team-leader-operations   $W/.../dsh-agent-team/.agents/skills/team-leader-operations   -> identical
+
+## fix-presence markers [re-measured] — the round-139/140 product fixes are in the INSTALLED bytes
+$ grep -c 'review-officer-already-live' $W/.../dist/packages/runtime/alpha6/officer-admission-guard.js
+1
+$ grep -c 'quiescent' $W/.../dist/packages/runtime/src/plugin/vnext/stop-drain-lane.mjs
+9
+# (identical counts in the repo mirror at HEAD, so no drift between tag and install)
+
+## verdict
+The README's install line works from zero on the tag it points at, and what lands on disk is the
+tag's own bytes. `.15` changed documentation only, so the behaviour measured in round 141 (real
+model trial) and round 142 (stock install) carries over: docs/trial/TRIAL-REPORT.md.
+Not claimed: no browser/UI exercise on 3185 (boot state and installed bytes only); no PRODUCT-PROVEN;
+release BLOCKED unchanged.
+# FOLLOW-UP (round 144): this world was then hard-killed, and its `.15` code refused to boot again
+# on the stale settlement writer lock — issue #836, reproduced deterministically and fixed in round
+# 144. The un-bootable state as found is recorded in evidence/r144-lock/world-lock-state.txt.

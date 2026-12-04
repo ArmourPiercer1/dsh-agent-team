@@ -12368,3 +12368,65 @@ PR #822 仍 **DRAFT**，无 merge、无 release；`CORE PATCH BUDGET = 0`；`:30
 `team_archive_member` 25、`team_grant_permission` 25、`team_revoke_permission` 17、`team_list_templates` 13、
 `team_follow_up` 9、`team_report_progress` 9、`team_request_control` 9，`team_get_config` 0）。已把结论改成
 "工具面覆盖率 14/15"，并在 §6 未覆盖表里单列这一条，附计数方法。这正是本报告存在的意义：**它自己也要能被打脸**。
+
+## Round 144 — 2026-12-05 — 真实世界强杀后的 `SETTLEMENT_WRITER_CONFLICT`（#836）：写者锁改用进程身份而非 pid 号
+
+**触发**：round 143 用 `v0.3.0-trial.15` 从零装出 `tests/homes/r143-ship` 并验完启动后硬杀，
+本意只是收尾；再启动时**连续两次**失败：
+
+```
+bootstrap FAILED: SETTLEMENT_WRITER_CONFLICT … already has a live writer (pid 20)
+```
+
+宿主上 `kill -0 20` = `ESRCH`（无此进程），锁内容
+`{"acquiredAt":"2026-12-04T21:33:55.309Z","bootId":"213cb31f-…","host":"local","pid":20}`
+（锁 hash `173fd006…`，两次尝试各自重写后的 hash `db4724dd…`；日志 digest `9bb4315a…` / `73b29ab2…`）。
+即：**这个 pid 号只在 boot 进程所处的 PID namespace 里有意义**（DSH bash 工具每次调用一个 pid namespace，
+自 pid 常常是 3/40 这种小号），而判据 `same bootId && kill(pid,0)` 只回答"这个号此刻存在吗"，
+回答"是"就永久拒绝——没有任何恢复路径，只能手工删锁。这是真实缺陷，不是测试瑕疵。
+
+**修复（`packages/runtime/settlement/execution-settlement.ts`）**：
+1. 锁新增 `processStart` = `/proc/<pid>/stat` 第 22 字段（start ticks，USER_HZ=100），
+   与 pid + bootId 组成"进程身份"。同 boot 下 pid 必须仍带**记录的** ticks 才算活跃写者；
+   号被复用（含跨 namespace 撞号、pid 回收）= ticks 不符 ⇒ 回收，且回收时记
+   `UTE2-WRITER-LOCK reclaimed previousPid=… previousBootId=… [previousStart=…] at=…`。
+2. 可重入判定收紧为 pid + bootId + ticks 三者一致。
+3. **旧格式锁（`.15` 及更早，无 ticks）也能自愈**：pid 已死 ⇒ 回收；pid 活着 ⇒ 用
+   "出生时刻 = `btime` + ticks/USER_HZ" 证明——出生**晚于** `acquiredAt`（+60 s 时钟裕量）的进程
+   不可能是写这把锁的人 ⇒ 回收；`/proc` 不可读时不猜，仍保守拒绝。
+4. 活跃写者依旧被拒绝，且**锁字节不变**（`assertLockHeld` 保证旧写者随后自行停止，不产生静默双写）。
+
+**证据（`dev/agent-workflow/evidence/r144-lock/`）**：
+1. `writer-lock-reuse-repro.mjs`（新）：三用例——A 旧格式撞号锁、B pid 复用（写入 dead 写者的
+   `processStart`，与现持有该号的进程不符）、C 活跃写者正控（植入**真实** ticks，必须拒绝）。
+   在 `.15` 装出的字节上跑：A、B 均 `SETTLEMENT_WRITER_CONFLICT`、C 拒绝 ⇒ `2-CASE(S)-UNEXPECTED`；
+   对本轮源码跑：A、B 回收（日志带 `previousStart=`）、C 仍拒绝 ⇒ `ALL-CASES-AS-EXPECTED`。
+   两次输出原文在 `repro.txt`。（第一次写这个脚本时把 B 植入成"外来进程的真实 ticks"，
+   那当然是合法拒绝——正控；脚本因此改成植入不匹配的 ticks，并补 A 用例覆盖旧格式。）
+2. `world-lock-state.txt`（新）：失败现场取证——锁 JSON、两次启动失败原文、宿主 `ESRCH`、
+   锁/日志 hash，以及"该 pid 在 boot 之外不存在"的判据命令。
+3. 单元/回归：`packages/runtime/test/vnext-admission.test.mjs` 新增 ADM-184（活跃写者被拒 +
+   锁字节不变；pid 回收后回收成功；负控再次拒绝）与 ADM-185（旧格式：出生晚于 `acquiredAt` ⇒ 回收；
+   `acquiredAt=now` ⇒ 拒绝；pid 已死 ⇒ 回收）。全文件 174 tests / 0 fail。
+
+**顺带补上一轮的证据缺口**：`.15` 的从零安装复测落成 tracked 证据
+`dev/agent-workflow/evidence/r143-stock-install/ship-verification.txt`：安装 transcript `Done in 25.7s`、
+preflight 41 PASS、boot 3 行 0 error/warn、blueprint `sha256 3ec96ed3…`（仓库原文）/ `d6322e67…`（安装后，
+= 原文 + `@WORKSPACE@` 替换）、alpha6 dist 56 文件与两个 bundled skill 均 `diff -r` 为空、
+durable 行 `contentHash a7433ec2…` / `generation 3` / `revision "2"`；每个数字都附产生它的命令。
+**又抓到一条自己的坑**：`@WORKSPACE@` 替换必须用**绝对** home 路径，用相对路径会算出假 mismatch
+（第一次就是这么算错的），已在证据里写明。
+
+**文档面**：`docs/plans/memo/ute2-settlement-20261120/README.md` §5.6 改成 ticks 身份 + 旧锁出生时间证明 +
+新日志行 + #836/ADM-184/185；`docs/TRIAL-GUIDE.md` 标题/tag 表/命令随 `.16` 更新，并新增
+**§9.4 启动被 `SETTLEMENT_WRITER_CONFLICT` 挡住怎么办**（症状、`.16` 自愈行为、如何查锁、
+仅对 `.16` 之前的世界才建议 `find … -name .settlement-writer.lock -delete`）；`docs/trial/TRIAL-REPORT.md`
+§6 把 #836 标为"已修（本 tag）"并指向 `evidence/r144-lock/`；`docs/STATUS.md` 新 CURRENT 段；
+`package.json` → `0.3.0-trial.16`，README 安装行 → `.16`。
+
+**未做 / 未声明**：`.15` 写下的旧锁是"未来生效"的自愈——其形状（pid 出生晚于 `acquiredAt`）能恢复；
+但若旧锁的 pid 恰好属于一个**早于** `acquiredAt` 出生、且现在占着同号的无关进程，仍会被保守拒绝
+（这是取舍，见 §5.6，宁可让极少数人手删锁，也不冒双写风险）。#832/#833/#834/#835 未动；
+无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`（改动只在本仓
+`packages/*` 源码 + tracked `dist` 镜像）；`:3080`/`~/.dsh`/`~/.bsk` 零触碰；本轮不需要 API key。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**

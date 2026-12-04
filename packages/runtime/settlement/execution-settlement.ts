@@ -81,11 +81,16 @@
  * `SETTLEMENT_DIRECTORY_FSYNC_FAILED`, never a silent success.
  *
  * SINGLE WRITER PER ROOT. The store takes an exclusive writer lock
- * (`<dir>/.settlement-writer.lock`, pid + boot id) for the life of the process.
- * A live foreign writer is refused with `SETTLEMENT_WRITER_CONFLICT`; a lock
- * whose owner is demonstrably dead is reclaimed with a named evidence line
- * (`UTE2-WRITER-LOCK reclaimed previousPid=…`). A single-writer process is the
- * premise behind the monotonic transition log; the lock makes it enforceable.
+ * (`<dir>/.settlement-writer.lock`, pid + boot id + the owner's start ticks) for
+ * the life of the process. A live foreign writer is refused with
+ * `SETTLEMENT_WRITER_CONFLICT`; a lock whose owner is demonstrably dead is
+ * reclaimed with a named evidence line (`UTE2-WRITER-LOCK reclaimed
+ * previousPid=…`). A single-writer process is the premise behind the monotonic
+ * transition log; the lock makes it enforceable. The start ticks are what make
+ * "live" mean THE OWNER and not "some process that happens to carry this pid
+ * number now": a pid is reused (and, under a PID namespace, means different
+ * processes in different boots), so pid + boot id alone turn a recycled number
+ * into a permanent `SETTLEMENT_WRITER_CONFLICT`.
  *
  * CRASH SAFETY OF THE RECORD ITSELF. A reader sees either the previous complete
  * record or the new complete record — never a half-written one. A record whose envelope, checksum
@@ -503,6 +508,7 @@ export interface SettlementWriterLockInfo {
   readonly bootId: string
   readonly previousPid?: number
   readonly previousBootId?: string
+  readonly previousProcessStart?: string
 }
 
 /** Options for {@link createExecutionSettlementStore}. */
@@ -1307,11 +1313,97 @@ function isProcessAlive(pid: number): boolean {
   }
 }
 
+/**
+ * Field 22 of `/proc/<pid>/stat` — the process's start time in clock ticks since
+ * boot. `pid` alone does not identify a process for a lock that outlives the
+ * process: the number is recycled, and inside a PID namespace the same number
+ * names different processes in different lifetimes. Start ticks are per-process
+ * identity within a boot, which is exactly the question the lock asks ("is the
+ * writer that took this lock still running?").
+ *
+ * Returns `null` when `/proc` is unavailable (non-Linux) or the file cannot be
+ * parsed; the caller then keeps the pid-only heuristic rather than guessing.
+ */
+function processStartTicks(pid: number): string | null {
+  if (!Number.isInteger(pid) || pid <= 0) return null
+  let stat: string
+  try {
+    stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+  } catch {
+    return null
+  }
+  // `comm` (field 2) may contain spaces and parentheses; the fields after it start
+  // after the LAST ')'. Field 3 follows, so field 22 is index 19 of the tail.
+  const close = stat.lastIndexOf(')')
+  if (close < 0) return null
+  const start = stat.slice(close + 2).trim().split(/\s+/)[19]
+  return start !== undefined && /^\d+$/.test(start) ? start : null
+}
+
+/** `/proc/<pid>/stat` field 22 is in USER_HZ, which is 100 on every Linux architecture. */
+const PROC_STAT_USER_HZ = 100
+
+/** Wall-clock slack before a birth time counts as "after the lock was written". */
+const LEGACY_START_PROOF_MARGIN_MS = 60_000
+
+/** Kernel boot time in epoch seconds, from `/proc/stat`'s `btime`; `null` off Linux. */
+function bootEpochSeconds(): number | null {
+  try {
+    const match = /^btime\s+(\d+)\s*$/mu.exec(readFileSync('/proc/stat', 'utf8'))
+    return match === null ? null : Number(match[1])
+  } catch {
+    return null
+  }
+}
+
+/** The wall-clock birth of the process currently carrying `pid`, from its start ticks. */
+function processBirthEpochMs(startTicks: string): number | null {
+  const boot = bootEpochSeconds()
+  if (boot === null) return null
+  return Math.round(boot * 1000 + (Number(startTicks) / PROC_STAT_USER_HZ) * 1000)
+}
+
 interface WriterLockFile {
   readonly pid: number
   readonly bootId: string
   readonly host: string
   readonly acquiredAt: string
+  /** The owner's `/proc/<pid>/stat` field 22; `null` for a lock written before this field existed. */
+  readonly processStart: string | null
+}
+
+/**
+ * Is the writer named on disk still the live OWNER of this root?
+ *
+ * A different boot is never the owner: pid numbers restart with the machine.
+ *
+ * A lock that records the owner's start ticks answers the question exactly: the
+ * pid must still exist AND carry the same ticks. A recycled pid — or the same
+ * number inside a new PID namespace — carries other ticks and is reclaimed.
+ *
+ * A LEGACY lock (written before the ticks existed) has only a pid number, which
+ * cannot name a process across time. It is still reclaimed when the process is
+ * demonstrably not the writer: the pid is gone, or the pid's birth (boot time +
+ * its start ticks) is LATER than the moment the lock was written, so it cannot be
+ * the process that wrote it. The margin absorbs wall-clock steps (NTP).
+ */
+function writerLockHolderIsLive(previous: WriterLockFile, selfBoot: string): boolean {
+  if (previous.bootId !== selfBoot) return false
+  const actual = processStartTicks(previous.pid)
+  if (previous.processStart !== null) {
+    if (actual === null) {
+      // `/proc` unreadable (permissions, non-Linux): a pid that `kill(0)` still sees
+      // stays a refusal — losing a live writer is worse than a false conflict.
+      return isProcessAlive(previous.pid)
+    }
+    return actual === previous.processStart
+  }
+  if (!isProcessAlive(previous.pid)) return false
+  if (actual === null) return true
+  const bornAt = processBirthEpochMs(actual)
+  const acquiredAt = Date.parse(previous.acquiredAt)
+  if (bornAt === null || Number.isNaN(acquiredAt)) return true
+  return bornAt <= acquiredAt + LEGACY_START_PROOF_MARGIN_MS
 }
 
 function readWriterLock(lockPath: string): WriterLockFile | null {
@@ -1343,7 +1435,18 @@ function readWriterLock(lockPath: string): WriterLockFile | null {
   ) {
     throw refusal('SETTLEMENT_CORRUPT', `the writer lock at ${lockPath} is malformed`, { lockPath })
   }
-  return Object.freeze({ pid: parsed.pid as number, bootId: parsed.bootId as string, host: parsed.host as string, acquiredAt: parsed.acquiredAt as string })
+  // Optional: absent means a lock written before start-tick identity existed.
+  const rawStart = parsed.processStart
+  if (rawStart !== undefined && rawStart !== null && (typeof rawStart !== 'string' || !/^\d+$/.test(rawStart))) {
+    throw refusal('SETTLEMENT_CORRUPT', `the writer lock at ${lockPath} has a malformed processStart`, { lockPath })
+  }
+  return Object.freeze({
+    pid: parsed.pid as number,
+    bootId: parsed.bootId as string,
+    host: parsed.host as string,
+    acquiredAt: parsed.acquiredAt as string,
+    processStart: typeof rawStart === 'string' ? rawStart : null,
+  })
 }
 
 function writeWriterLock(lockPath: string, dir: string, durability: SettlementDurability | undefined): WriterLockFile {
@@ -1352,6 +1455,7 @@ function writeWriterLock(lockPath: string, dir: string, durability: SettlementDu
     bootId: bootIdOf(),
     host: 'local',
     acquiredAt: new Date().toISOString(),
+    processStart: processStartTicks(nodeProcess.pid ?? 0),
   })
   const fd = openSync(lockPath, 'wx', 0o600)
   try {
@@ -1372,14 +1476,17 @@ function writeWriterLock(lockPath: string, dir: string, durability: SettlementDu
  * - lock owned by THIS pid AND this boot → re-entrant (cold readers in the same
  *   process, including `recoverUnsettled` after a child died, are not a second
  *   writer);
- * - lock owned by a LIVE foreign pid/boot → `SETTLEMENT_WRITER_CONFLICT`;
- * - lock owned by a demonstrably dead pid (or a different boot, so a reused pid
- *   cannot impersonate the owner) → reclaim, naming the previous owner.
+ * - lock owned by a LIVE foreign owner (same boot, and the pid still carries the
+ *   recorded start ticks) → `SETTLEMENT_WRITER_CONFLICT`;
+ * - lock owned by a demonstrably dead pid, a different boot, or a pid that has been
+ *   REUSED (the recorded start ticks no longer match) → reclaim, naming the
+ *   previous owner.
  */
 function acquireWriterLock(dir: string, durability: SettlementDurability | undefined): SettlementWriterLockInfo {
   const lockPath = join(dir, WRITER_LOCK_FILE)
   const selfPid = nodeProcess.pid ?? 0
   const selfBoot = bootIdOf()
+  const selfStart = processStartTicks(selfPid)
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const previous = readWriterLock(lockPath)
     if (previous === null) {
@@ -1391,10 +1498,17 @@ function acquireWriterLock(dir: string, durability: SettlementDurability | undef
         throw error
       }
     }
-    if (previous.pid === selfPid && previous.bootId === selfBoot) {
+    // Same pid AND boot is not enough for re-entrancy: inside a PID namespace a
+    // foreign process can carry the same number. When both sides know their start
+    // ticks they must agree; otherwise the pid-only reading stays as before.
+    if (
+      previous.pid === selfPid &&
+      previous.bootId === selfBoot &&
+      (previous.processStart === null || selfStart === null || previous.processStart === selfStart)
+    ) {
       return Object.freeze({ state: 'reentrant', path: lockPath, pid: selfPid, bootId: selfBoot })
     }
-    const alive = previous.bootId === selfBoot && isProcessAlive(previous.pid)
+    const alive = writerLockHolderIsLive(previous, selfBoot)
     if (alive) {
       throw refusal(
         'SETTLEMENT_WRITER_CONFLICT',
@@ -1404,7 +1518,7 @@ function acquireWriterLock(dir: string, durability: SettlementDurability | undef
     }
     // Demonstrably dead (or from another boot): reclaim, and name the evidence.
     nodeProcess.stdout.write(
-      `UTE2-WRITER-LOCK reclaimed previousPid=${previous.pid} previousBootId=${previous.bootId} at=${new Date().toISOString()}\n`,
+      `UTE2-WRITER-LOCK reclaimed previousPid=${previous.pid} previousBootId=${previous.bootId}${previous.processStart === null ? '' : ` previousStart=${previous.processStart}`} at=${new Date().toISOString()}\n`,
     )
     try {
       unlinkSync(lockPath)
@@ -1425,6 +1539,7 @@ function acquireWriterLock(dir: string, durability: SettlementDurability | undef
         bootId: selfBoot,
         previousPid: previous.pid,
         previousBootId: previous.bootId,
+        ...(previous.processStart === null ? {} : { previousProcessStart: previous.processStart }),
       })
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue
