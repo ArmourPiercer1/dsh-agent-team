@@ -116,3 +116,23 @@ so the G1 evidence transcripts were re-verified, not re-recorded; the lane is ba
 - Alpha.6/Officer is not an out-of-the-box capability (stock install writes no opt-in; no ask lane is
   produced today) — `docs/TRIAL-GUIDE.md` §4.2 / §8 items 2 and 5 were corrected in this round.
 - `tool-cordis` is removed only from `team-cordis` (the `standard` base does not carry it).
+
+## 6. Tag and install evidence (`v0.3.0-trial.5`)
+
+`v0.3.0-trial.5` is an annotated tag on the shipped-content commit; `v0.3.0-trial.1`–`.4` were not
+moved. The tag is consumed and measured in `dev/agent-workflow/evidence/r133-trial/`: rc.5 CLI install
+**exit 0**, lock tarball = the tag peel, `--dump-config` carries both preset rows with `order: 60/61`
+and every removed row absent, isolated boot on 3185 mounts `/team-remote` (`/` 401, SIGTERM exit 0,
+port released), and `plugin remove` returns the profile to the two host bundles with **0**
+`preset-team-` rows and a still-bootable home.
+
+That directory's README also states what the install evidence does **not** claim: stock install still
+cannot create a Member (#827 remains open; the documented trial profile was not changed).
+
+### 6.1 Where the gates ran, and what changed after them
+
+The `ci-pr-gate` transcript was recorded at `1b3cf3d72` (the last commit that touches shipped content
+or tests). The commits after it are **the p4t6 booking file, the gate log itself, the trial-install
+evidence and this log entry** — no product, plugin, doc or test change. The booking file is the
+compensation the census leg demanded (`scanner counts 1338, ledger derives 0 + 1337`); with it the
+p4t6 suite is 20/20 and the census identity set matches the published baseline in both captures.
