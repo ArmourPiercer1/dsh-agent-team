@@ -108,7 +108,8 @@ with an empty old side, and a step that is not declared there is still a problem
 moves from 70 to 77 files; nothing was missing and no suite was dropped.
 dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workflows/census-runtime.yml,.github/workflows/ci-integration.yml,.github/workflows/pr-gate.yml
   .github/workflows/census-runtime.yml
-    UTE vNext A1 — realm mount + real FS slice + admission (pinned host, absence is RED): old=0 new=8 missing=none added=packages/runtime/test/vnext-admission.test.mjs,packages/runtime/test/vnext-b-probe-ladder.test.mjs,packages/runtime/test/vnext-fs-slice.test.mjs,packages/runtime/test/vnext-os-probe.test.mjs,packages/runtime/test/vnext-realm-lane.test.mjs,packages/runtime/test/vnext-template-binding.test.mjs,packages/runtime/test/vnext-work-turn-reader.test.mjs,tests/next-host/host-resolution-consistency.test.mjs
+    UTE vNext A1 — realm mount + real FS slice + admission (pinned host, absence is RED): old=0 new=10 missing=none added=packages/runtime/test/tool-deny-admission.test.mjs,packages/runtime/test/vnext-admission.test.mjs,packages/runtime/test/vnext-b-probe-ladder.test.mjs,packages/runtime/test/vnext-fs-slice.test.mjs,packages/runtime/test/vnext-os-probe.test.mjs,packages/runtime/test/vnext-realm-lane.test.mjs,packages/runtime/test/vnext-template-binding.test.mjs,packages/runtime/test/vnext-work-turn-reader.test.mjs,tests/next-host/host-resolution-consistency.test.mjs,tests/world-factory/team-presets.test.mjs
+      new packages/runtime/test/tool-deny-admission.test.mjs
       new packages/runtime/test/vnext-admission.test.mjs
       new packages/runtime/test/vnext-b-probe-ladder.test.mjs
       new packages/runtime/test/vnext-fs-slice.test.mjs
@@ -116,6 +117,7 @@ dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workfl
       new packages/runtime/test/vnext-realm-lane.test.mjs
       new packages/runtime/test/vnext-template-binding.test.mjs
       new packages/runtime/test/vnext-work-turn-reader.test.mjs
+      new tests/world-factory/team-presets.test.mjs
   .github/workflows/ci-integration.yml
     EB4-B/D/E tooling suites (devex, integration-order, diag-call-chain — node:test, host-free): old=2 new=2 missing=none added=none
       old tests/diag-call-chain/diag-call-chain.test.mjs
@@ -136,7 +138,7 @@ dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workfl
     scripts node:test suite (TINF M0 baseline tools — host-free): old=1 new=1 missing=none added=none
       old scripts/tinf-m0.test.mjs
       new scripts/tinf-m0.test.mjs
-    test catalog + TINF instruments (M1 catalog shadow, M3 timing/host-cache, M4 plan/aggregate — host-free): old=6 new=51 missing=none added=scripts/contract-tiers.test.mjs,scripts/dispatch-tests.test.mjs,scripts/eb3-ci-required.test.mjs,scripts/tinf-trust-closeout.test.mjs,tests/s2-authority/authority-dual-read.test.mjs,tests/s2-authority/authority-snapshot-isolated.test.mjs,tests/s2-authority/candidate-track-negative-control.test.mjs,tests/s2-authority/ci-snapshot-reader.test.mjs,tests/s2-authority/consumer-candidate.test.mjs,tests/s2-authority/current-authority-pointer.test.mjs,tests/s2-authority/freeze-candidate.test.mjs,tests/s2-authority/probe-candidate.test.mjs,tests/s2-authority/sync-candidate-resolver.test.mjs,tests/s2-authority/verify-candidate.test.mjs,tests/world-factory/a5sf-acceptance-preflight.test.mjs,tests/world-factory/a5sf-ask-precedence.test.mjs,tests/world-factory/a5sf-assembly.test.mjs,tests/world-factory/a5sf-bash.test.mjs,tests/world-factory/a5sf-capability-defaults.test.mjs,tests/world-factory/a5sf-dev-live-slots.test.mjs,tests/world-factory/a5sf-dev-live.test.mjs,tests/world-factory/a5sf-dual-plane.test.mjs,tests/world-factory/a5sf-instrument-graph.test.mjs,tests/world-factory/a5sf-p01-realm-binding.test.mjs,tests/world-factory/a5sf-pd1-revocation-escape.test.mjs,tests/world-factory/a5sf-pd12-bash-governance.test.mjs,tests/world-factory/a5sf-pd13-terminal-read-axis.test.mjs,tests/world-factory/a5sf-pd26-confined-skill.test.mjs,tests/world-factory/a5sf-pd29-goal-stop.test.mjs,tests/world-factory/a5sf-pd33-preview-e2e.test.mjs,tests/world-factory/a5sf-pd34-member-stop.test.mjs,tests/world-factory/a5sf-run-record-binding.test.mjs,tests/world-factory/a5sf-search-live.test.mjs,tests/world-factory/a5sf-window-taxonomy.test.mjs,tests/world-factory/arm-verdict.test.mjs,tests/world-factory/binding-digests.test.mjs,tests/world-factory/m7a-real-slice-host-state.test.mjs,tests/world-factory/m7a-real-slice-unit.test.mjs,tests/world-factory/port-probe.test.mjs,tests/world-factory/tinf-observer-closeout.test.mjs,tests/world-factory/u6-arc-d.test.mjs,tests/world-factory/u7-tbash-offline-drive.test.mjs,tests/world-factory/u7-tbash-seam.test.mjs,tests/world-factory/u7-tbash.test.mjs,tests/world-factory/u7-uileg0-answer-drive.test.mjs
+    test catalog + TINF instruments (M1 catalog shadow, M3 timing/host-cache, M4 plan/aggregate — host-free): old=6 new=52 missing=none added=scripts/contract-tiers.test.mjs,scripts/dispatch-tests.test.mjs,scripts/eb3-ci-required.test.mjs,scripts/tinf-trust-closeout.test.mjs,scripts/trial-profile-preflight.test.mjs,tests/s2-authority/authority-dual-read.test.mjs,tests/s2-authority/authority-snapshot-isolated.test.mjs,tests/s2-authority/candidate-track-negative-control.test.mjs,tests/s2-authority/ci-snapshot-reader.test.mjs,tests/s2-authority/consumer-candidate.test.mjs,tests/s2-authority/current-authority-pointer.test.mjs,tests/s2-authority/freeze-candidate.test.mjs,tests/s2-authority/probe-candidate.test.mjs,tests/s2-authority/sync-candidate-resolver.test.mjs,tests/s2-authority/verify-candidate.test.mjs,tests/world-factory/a5sf-acceptance-preflight.test.mjs,tests/world-factory/a5sf-ask-precedence.test.mjs,tests/world-factory/a5sf-assembly.test.mjs,tests/world-factory/a5sf-bash.test.mjs,tests/world-factory/a5sf-capability-defaults.test.mjs,tests/world-factory/a5sf-dev-live-slots.test.mjs,tests/world-factory/a5sf-dev-live.test.mjs,tests/world-factory/a5sf-dual-plane.test.mjs,tests/world-factory/a5sf-instrument-graph.test.mjs,tests/world-factory/a5sf-p01-realm-binding.test.mjs,tests/world-factory/a5sf-pd1-revocation-escape.test.mjs,tests/world-factory/a5sf-pd12-bash-governance.test.mjs,tests/world-factory/a5sf-pd13-terminal-read-axis.test.mjs,tests/world-factory/a5sf-pd26-confined-skill.test.mjs,tests/world-factory/a5sf-pd29-goal-stop.test.mjs,tests/world-factory/a5sf-pd33-preview-e2e.test.mjs,tests/world-factory/a5sf-pd34-member-stop.test.mjs,tests/world-factory/a5sf-run-record-binding.test.mjs,tests/world-factory/a5sf-search-live.test.mjs,tests/world-factory/a5sf-window-taxonomy.test.mjs,tests/world-factory/arm-verdict.test.mjs,tests/world-factory/binding-digests.test.mjs,tests/world-factory/m7a-real-slice-host-state.test.mjs,tests/world-factory/m7a-real-slice-unit.test.mjs,tests/world-factory/port-probe.test.mjs,tests/world-factory/tinf-observer-closeout.test.mjs,tests/world-factory/u6-arc-d.test.mjs,tests/world-factory/u7-tbash-offline-drive.test.mjs,tests/world-factory/u7-tbash-seam.test.mjs,tests/world-factory/u7-tbash.test.mjs,tests/world-factory/u7-uileg0-answer-drive.test.mjs
       old scripts/census-aggregate.test.mjs
       old scripts/census-cutover.test.mjs
       old scripts/census-plan.test.mjs
@@ -153,6 +155,7 @@ dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workfl
       new scripts/test-catalog.test.mjs
       new scripts/tinf-timing.test.mjs
       new scripts/tinf-trust-closeout.test.mjs
+      new scripts/trial-profile-preflight.test.mjs
       new tests/s2-authority/authority-dual-read.test.mjs
       new tests/s2-authority/authority-snapshot-isolated.test.mjs
       new tests/s2-authority/candidate-track-negative-control.test.mjs
@@ -246,8 +249,18 @@ dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workfl
   `candidate-acceptance.yml` and refuses with PARITY_OLD_UNREADABLE — the digest itself is the
   mechanical check, and `scripts/test-catalog.test.mjs` pins it). This staleness was introduced by
   rounds 117/118 and had been masked on the hosted run by the earlier EB3-RUN-MANIFEST failure.
-  union old=25 new=80 set=sha256:28989ca1091a0807b7c8b11557d4883a5c1ed48a56d49fad62e5650850f8ec45
-DISPATCH-PARITY mode=inspect DIFFERS steps=19 old_files=25 new_files=78 problems=0
+  REGENERATED 2026-12-04 (round 134, issue #827). The union grew 80 -> 83 with NO removal:
+    - `packages/runtime/test/tool-deny-admission.test.mjs` (#823) and
+      `tests/world-factory/team-presets.test.mjs` (#822 round 133) joined the `ute-vnext-a1` leg's
+      `suites[]`; the step's row above is regenerated here (old=0, new=8 -> 10).
+    - `scripts/trial-profile-preflight.test.mjs` (issue #827 round 134) joined `tinf-instruments`
+      (51 -> 52 suites): the host-free install-time invariant and its stock-shape negative control.
+  Nothing was removed and every `missing=` / `problems=` verdict above is unchanged.
+  `tests/checks/d4-evidence-consistency.test.mjs` and `scripts/version-gate-verify.test.mjs` still
+  have no row of their own (the first is collected through the `tests/checks` AREA, the second through
+  a leg whose workflow does not exist at the parity base); both were already inside the recorded union.
+  union old=25 new=83 set=sha256:ea7ebac6b4dee1c8e3c2d1af37f6bac1a31f84e3cdbef950f214eb56268ff2f2
+DISPATCH-PARITY mode=inspect DIFFERS steps=19 old_files=25 new_files=83 problems=0
 
 EXIT CODE
 1

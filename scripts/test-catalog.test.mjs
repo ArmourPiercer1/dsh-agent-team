@@ -355,6 +355,7 @@ test('dispatch: the committed parity evidence still describes the resolved set',
     // Round 80: the `ute-vnext-a1` step dispatches a leg ADDED after the parity base (round 72), so it
     // has no old argv. It is a DECLARED post-base step (`POST_BASE_STEPS`), its seven suites join the
     // union, and the declaration is asserted right below so the next addition still cannot hide.
+    'packages/runtime/test/tool-deny-admission.test.mjs',
     'packages/runtime/test/vnext-admission.test.mjs',
     'packages/runtime/test/vnext-b-probe-ladder.test.mjs',
     'packages/runtime/test/vnext-fs-slice.test.mjs',
@@ -366,6 +367,11 @@ test('dispatch: the committed parity evidence still describes the resolved set',
     'scripts/dispatch-tests.test.mjs',
     'scripts/eb3-ci-required.test.mjs',
     'scripts/tinf-trust-closeout.test.mjs',
+    // ISSUE #827 (2026-12-04, round 134): the install-time preflight suite for the stock-trial
+    // defect — `tool-bash-persistent` injects `terminals`, only `@deepseek-ai/dsh-terminal`
+    // provides it, and the installer never composed it at ancestor scope. Its negative control is
+    // the pre-fix stock layer (FAIL, exit 1, naming the service and provider).
+    'scripts/trial-profile-preflight.test.mjs',
     // ROUND 127 (2026-11-27): the same UTE step gained ONE more suite in round 118 (ce34b974c) —
     // `tests/next-host/host-resolution-consistency.test.mjs` (it needs BOTH the rc.2 install and the
     // provisioned rc.5 tree, so it rides the census job). The addition was never re-recorded, so this
@@ -436,6 +442,10 @@ test('dispatch: the committed parity evidence still describes the resolved set',
     'tests/world-factory/m7a-real-slice-host-state.test.mjs',
     'tests/world-factory/m7a-real-slice-unit.test.mjs',
     'tests/world-factory/port-probe.test.mjs',
+    // #823 / #822 round 133 drift repair (2026-12-04): these two joined the ute-vnext-a1 leg's
+    // `suites[]` after round 127 and were never re-recorded here, so the parity union read one
+    // number lower than the manifest for two rounds. Re-recorded with the round-134 regeneration.
+    'tests/world-factory/team-presets.test.mjs',
     // TINF observer closeout (2026-11-19): F-07/F-08/F-09 + M7-C controls, host-free, wired into
     // the same tinf-instruments leg (50 -> 51 suites; union 69 -> 70).
     'tests/world-factory/tinf-observer-closeout.test.mjs',
