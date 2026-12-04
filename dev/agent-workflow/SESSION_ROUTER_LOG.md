@@ -12181,3 +12181,31 @@ open→交互→sync→screenshot；`bsk window resize` 不可用（用 `emulate
 `:3080`/`~/.dsh` 零触碰；home 全在工作区内（`tests/homes/browser-r140` 留作检查）；token 已从 `host.log` 与
 `REPORT.md` 脱敏，仓库根 `.env` 未读入 argv/回显。证据根：`dev/agent-workflow/evidence/r140-browser-smoke/`、
 `r140-browser-trial/`、`r140-browser-audit/`。
+
+## Round 140（补记）— 2026-12-05 — head 复核钉住 round 139 的两处漏检：p4t6 账本 RED + blueprint-fence 行移
+
+**触发**：在 `865d0311f` 上第一次跑**整条** `ci-pr-gate --full`（round 139 的落定只跑了账本/identity/docs 三个轻量门，
+没有跑 fence 与 census）。结果 `pass=7 fail=3`，三条红逐一归因：
+
+1. `install` —— **环境红，不是树红**：pnpm 默认 store 在 workspace 外（`~/.local/share/pnpm/store/v11`），
+   workspace-write 沙箱下 `ERR_SQLITE_ERROR unable to open database file`；换一个新 `--store-dir` 又会触发
+   `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`（node_modules 绑在旧 store 上，换库要先清目录）。解法不是放宽沙箱，
+   而是**指向 node_modules 实际链接的那个库**：`--store-dir .artifacts/r136-impl/pnpm-store` → `install` PASS（16.6 s）。
+2. `blueprint-fence` —— **真红，round 139 引入**：`packages/runtime/test/vnext-admission.test.mjs` 里那两个
+   Alpha.6 v5 文档从 `L4783/L7924` 移到 `L4822/L7963`（同一文件 55 增 / 16 删，净 +39 行；两处各 +39）。
+   文档字节未动、digit 未变、没有新增/消解 offending 内容——纯行移，但 baseline 按 `path :: Lnnn=vN` 记，行移即红。
+3. `census` —— **真红，同源**：round 139 新增 `packages/runtime/test/r139-824-initial-work-acceptance.test.ts` 没有
+   booking，p4t6 账本 `0 + 1342` 对 scanner 的 1343，`checkLedger` 报 `{kind:'total'}`，于是 6 条
+   `ledger sensitivity` 控制臂一起红（`expected 1342 to be 1343`），census 的 identity 集合相对发布基线多出这 6 条。
+
+**结论（如实披露）**：`v0.3.0-trial.11`（`802401487`）这个候选 head 上，p4t6 账本与 blueprint-fence 两门是**红的**；
+round 139 的落定 PASS 只证明 §8.5.2 的 settlement 注释与 covered sha，不证明整条 gate。tag 不移动，补救放在新 head。
+
+**修复（两处，均为测试记账/baseline，零产品语义改动）**：
+
+- `packages/testkit/test/p4t6-bookings/round139issue824.json`：book 上 round 139 的那一个新 spec，
+  `expectedDelta 1342 → 1343`，`tieNote` 写明读数来自 RED 的 `expected 1342 to be 1343`；账本 19 个 booking / 0 违约 /
+  Σ=1343，`p4t6-session-event-scan` 20/20 PASS。
+- `dev/agent-workflow/evidence/a4-pr7/ci-gate/blueprint-fence-baseline-606a0be7.txt`：按既有"open 重录"协议补一条
+  dated 头注释 + 把那一行改成 `L4822=v5, L7963=v5`；读数取自 gate 自己的报告，不猜偏移。
+  重跑 fence leg：`no new offending path (dirty 21 files/56 sites, universe 1068 tracked files, baseline 21 identities)`。
