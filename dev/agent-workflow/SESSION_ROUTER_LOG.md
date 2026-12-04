@@ -12360,3 +12360,11 @@ store；pnpm **11.7.0** 实测**不读**该变量（`pnpm store path` 仍为 `~/
 未测"stock 安装完全不自动建队"；进程 `ask` 的裁定文本未改；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；
 PR #822 仍 **DRAFT**，无 merge、无 release；`CORE PATCH BUDGET = 0`；`:3080`/`~/.dsh` 零触碰；本轮不需要 API key。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+**补记（同一轮，commit 后自检）**：报告初稿把 §0 第 7 行写成"驱动十五个 `team_*` 工具"，回读会话日志后
+发现不成立——把 `tests/homes/r141-team2/sessions/` 下**全部 10 个**会话解码（1632 条记录）数工具名，
+实际被调用的是**十四个**，`team_get_config` 一次未调（`team_list_pending_control` 121、`team_resolve_control` 77、
+`team_delegate` 61、`team_collect` 49、`team_list_members` 45、`team_create_member` 33、`team_send_message` 25、
+`team_archive_member` 25、`team_grant_permission` 25、`team_revoke_permission` 17、`team_list_templates` 13、
+`team_follow_up` 9、`team_report_progress` 9、`team_request_control` 9，`team_get_config` 0）。已把结论改成
+"工具面覆盖率 14/15"，并在 §6 未覆盖表里单列这一条，附计数方法。这正是本报告存在的意义：**它自己也要能被打脸**。

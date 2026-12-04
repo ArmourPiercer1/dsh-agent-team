@@ -19,7 +19,7 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 4 | 全新 home 能启动、`/team-remote` 挂上、无 `SessionPersistenceNotFoundError` | **PASS** | 同上 §3.3；`boot-3183.log` | GUIDE §5.1 |
 | 5 | `issue #831`（新 home 找不到 `team-root`）在该 cut 上不复现 | **未复现** | 同上 §3.3 + `.14` 复测 `ship-verification.txt` | GUIDE §3.5 |
 | 6 | `issue #835`（首启自带一个没建过的团队）存在，且是 stock 默认行为 | **成立（默认行为）** | 同上 §3.4；`durable-team-root.json` | GUIDE §3.5 |
-| 7 | 真实模型（`deepseek-flash`）作 Leader 能驱动十五个 `team_*` 工具完成回合 | **PASS** | `evidence/r141-real-model-trial/REPORT.md` §3–§5 | §3 下方 |
+| 7 | 真实模型（`deepseek-flash`）作 Leader 能通过真实工具调用完成回合（十五个 `team_*` 工具里本轮实际调用**十四个**；`team_get_config` 一次未调） | **PASS（工具面覆盖率 14/15，见 §6）** | `evidence/r141-real-model-trial/REPORT.md` §3–§5；会话日志计数见 §6 | §3 下方 |
 | 8 | 成员读/写范围生效，Leader 改范围后下一次调用立刻量到变化 | **PASS** | 同上 §3（A0–A5 六步） | §3 下方 |
 | 9 | 即使审批通过，也不能把权限扩到编译期上界之外 | **PASS** | 同上 §4（`LANE_DENY` 原文） | §3 下方 |
 | 10 | 审批链（Officer）能真的决定一次 `bash` 调用，并留下耐久事实 | **PASS** | 同上 §5、§7 | §5 下方 |
@@ -166,6 +166,7 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 | **#833 建团队弹窗**：未选蓝图时"兼容性"空、按钮禁用无原因；蓝图 combobox 点击无反应 | **OPEN，未修** | 需要 `select --value` 才能选；属客户端体验缺陷 |
 | **#834 创建过程反馈只在弹窗里** | **OPEN，未修** | 掉 tab 后没有 toast/历史/进行中标记 |
 | **#835 首启自带团队** | **成立，未改** | stock 默认（`bootPhase: create-or-open`）；本轮未测"能否配置成不建"，故不声称可配置 |
+| `team_get_config` 本轮一次都没被调用（工具面覆盖 14/15） | **未覆盖** | 这是真实模型自己选择的结果，不是产品拒绝；本报告因此不声称"十五个工具全测过"。计数方法：把 `tests/homes/r141-team2/sessions/` 下**全部 10 个**会话的 `session.v4.jsonl.zstd` 解码（1632 条记录），再数工具名出现次数——`team_list_pending_control` 121、`team_resolve_control` 77、`team_delegate` 61、`team_collect` 49、`team_list_members` 45、`team_create_member` 33、`team_send_message` 25、`team_archive_member` 25、`team_grant_permission` 25、`team_revoke_permission` 17、`team_list_templates` 13、`team_follow_up` 9、`team_report_progress` 9、`team_request_control` 9，`team_get_config` **0** |
 | 进程执行 `ask` 是否成为受支持契约 | **待 owner 裁决** | 实测：allow → `laneDecision:"ask"` + `outcome:"completed"`；deny → `laneDecision:"ask"` + `outcome:"admission-refusal"`。记录为**测量**，裁定文本 `evidence/ute-a1/SCOPE-subprocess-ask.md` §1 未被修改 |
 | 通知重投递措辞、会话标题 `[team-root-work requestToken=…]`、单蓝图自动选中、原生 `<select>` → `Menu`、工作区空态提示 | **未修** | 已登记为待办，未在本轮复测 |
 
