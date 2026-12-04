@@ -1,0 +1,33 @@
+{
+  "sourceSessionId": "session-r138-src-mx936as1b7654e",
+  "state": {
+    "kind": "completed",
+    "replayed": false,
+    "context": {
+      "contextToken": "handoff-ctx-8d123cac6fcafbf7813fb96c39e59fa7761e0a60",
+      "sourceSessionId": "session-r138-src-mx936as1b7654e",
+      "capturedAt": "2026-12-04T14:35:57.633Z",
+      "surface": {
+        "createdAt": "2026-12-04T14:35:57.588Z",
+        "messages": [],
+        "metadata": {
+          "capturedThroughSeq": 5
+        },
+        "sessionId": "session-r138-src-mx936as1b7654e",
+        "title": null
+      },
+      "summary": {
+        "title": "Handoff from session session-r138-src-mx936as1b7654e",
+        "bullets": [
+          "Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T14:35:57.588Z through log seq 5.",
+          "The source session carries no model-visible messages at capture time."
+        ]
+      }
+    },
+    "team": {
+      "teamSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+      "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a"
+    }
+  },
+  "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a"
+}

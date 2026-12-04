@@ -1,0 +1,61 @@
+{
+  "alpha6ReviewRouting": true,
+  "alpha6WakeIntentPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/centre/wake-intents",
+  "toolBindings": [
+    {
+      "owner": "dsh.subprocess",
+      "name": "bash",
+      "authorization": "allow",
+      "io": {
+        "read": {
+          "mode": "all",
+          "deny": []
+        },
+        "write": {
+          "mode": "all",
+          "deny": []
+        },
+        "network": {
+          "mode": "allow"
+        }
+      },
+      "execution": {
+        "implementationOrigin": "dsh-native",
+        "executionBoundary": "confined-subprocess"
+      }
+    },
+    {
+      "owner": "dsh.fs",
+      "name": "write",
+      "authorization": "allow",
+      "io": {
+        "read": {
+          "mode": "restricted",
+          "allow": [
+            "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace"
+          ],
+          "ask": [],
+          "deny": []
+        },
+        "write": {
+          "mode": "restricted",
+          "allow": [
+            "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace"
+          ],
+          "ask": [
+            "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals"
+          ],
+          "deny": []
+        },
+        "network": {
+          "mode": "deny",
+          "default": "deny"
+        }
+      },
+      "execution": {
+        "implementationOrigin": "dsh-native",
+        "executionBoundary": "trusted-host"
+      }
+    }
+  ]
+}

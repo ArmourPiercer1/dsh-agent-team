@@ -1,0 +1,174 @@
+diff --git a/packages/runtime/src/plugin/vnext/realm-lane.mjs b/packages/runtime/src/plugin/vnext/realm-lane.mjs
+index 0f7327a8d..90fcace4f 100644
+--- a/packages/runtime/src/plugin/vnext/realm-lane.mjs
++++ b/packages/runtime/src/plugin/vnext/realm-lane.mjs
+@@ -43,6 +43,92 @@ const fail = (code, message) => {
+   throw new VnextRealmError(code, message)
+ }
+ 
++/**
++ * Partition a module's suite across the ToolBinding realms this realm MOUNTED (round 138).
++ *
++ * WHY THIS EXISTS — the measured defect. A governed Member that declared a v4 `toolBindings[]`
++ * entry for an IO tool (`dsh.fs/write`) mounted the binding's realm (`mountA5sfRealm` answers it in
++ * `bindings[]`) and then mounted the PRESET's native module as ONE unpartitioned fiber. The realm's
++ * ceiling router drops every name a mounted binding owns, and the single fiber was a ceiling mount,
++ * so nothing forwarded `write` and the mount refused:
++ * `SERVICE_MOUNT_FAILED: native tool module [null] registered UNCOVERED name(s) ["write"]`.
++ * A declared write ask lane therefore made the whole Member unbootable.
++ *
++ * WHAT IT DOES — the SAME routing law the route-C row already implements
++ * (`a5sf-realm-row.mjs#nativeToolMountsOf`), not a second policy: the binding identities come from
++ * the realms the product already mounted, the OWNER is the one module whose declared suite carries
++ * the bound tool name, and the module is applied once per partition (one ceiling mount forwarding
++ * every OTHER name, one binding mount forwarding only its `ownedToolName`). Two modules claiming
++ * the same bound name, or none, is a typed refusal — never a guess and never a silent fallback onto
++ * the ceiling lane.
++ *
++ * @param {readonly {expectedTools: readonly string[], toolBindingIdentity?: string}[]} specs
++ * @param {object} realm - the mounted member realm (answers `bindings[]`).
++ * @returns {readonly object[]} one mount descriptor per fiber to create, in parameter order.
++ */
++function partitionMounts (specs, realm) {
++  const bindingRealms = Array.isArray(realm?.bindings) ? realm.bindings : []
++  if (bindingRealms.length === 0) {
++    return specs.map((spec) => mountOf(spec))
++  }
++  const declaredBySpec = specs.map((spec) => new Set(spec.expectedTools))
++  /** @type {Map<number, string[]>} spec index -> binding identities it owns. */
++  const ownedBySpec = new Map()
++  for (const bindingRealm of bindingRealms) {
++    const identity = bindingRealm?.toolBindingIdentity
++    if (typeof identity !== 'string' || identity.trim() === '') {
++      fail('BINDING_REALM_INVALID', 'a mounted ToolBinding realm carries no toolBindingIdentity; the native mount cannot partition the tool it owns (fail closed)')
++    }
++    const at = identity.lastIndexOf('/')
++    const toolName = at === -1 ? identity : identity.slice(at + 1)
++    if (toolName.trim() === '') {
++      fail('BINDING_REALM_INVALID', `mounted ToolBinding ${JSON.stringify(identity)} addresses no tool name (expected '<owner>/<tool>')`)
++    }
++    const owners = []
++    for (const [index, declared] of declaredBySpec.entries()) {
++      if (declared.has(toolName)) owners.push(index)
++    }
++    if (owners.length === 0) {
++      fail(
++        'BINDING_OWNER_UNRESOLVED',
++        `mounted ToolBinding ${JSON.stringify(identity)} names tool ${JSON.stringify(toolName)}, which no mounted module declares; the ceiling router drops a binding-owned name, so leaving it without a binding mount would refuse the whole mount (fail closed)`,
++      )
++    }
++    if (owners.length > 1) {
++      fail(
++        'BINDING_OWNER_AMBIGUOUS',
++        `mounted ToolBinding ${JSON.stringify(identity)} names tool ${JSON.stringify(toolName)}, which ${String(owners.length)} mounted modules declare; assigning it to one of them would be a guess (fail closed)`,
++      )
++    }
++    const owned = ownedBySpec.get(owners[0])
++    if (owned === undefined) ownedBySpec.set(owners[0], [identity])
++    else owned.push(identity)
++  }
++  const mounts = []
++  for (const [index, spec] of specs.entries()) {
++    // A spec that already names its binding IS the binding mount (the configured route-C shape):
++    // never stack a second partition on it.
++    if (spec.toolBindingIdentity !== undefined) {
++      mounts.push(mountOf(spec))
++      continue
++    }
++    mounts.push(mountOf(spec))
++    for (const toolBindingIdentity of ownedBySpec.get(index) ?? []) {
++      mounts.push({ ...mountOf(spec), toolBindingIdentity })
++    }
++  }
++  return mounts
++}
++
++/** One mount descriptor for a spec (module + declared config + configured binding, if any). */
++function mountOf (spec) {
++  return Object.freeze({
++    module: spec.module,
++    ...(spec.config !== undefined ? { config: spec.config } : {}),
++    ...(spec.toolBindingIdentity !== undefined ? { toolBindingIdentity: spec.toolBindingIdentity } : {}),
++  })
++}
++
+ /**
+  * Validate the composition's native module specs.
+  *
+@@ -132,11 +218,14 @@ export async function mountHostModules ({ realm, root, scope, specs, surface, se
+   // package registers its whole suite from one apply(), so the mount carries the per-binding
+   // partition data the router needs. Handing it a namespace would mount nothing and every name
+   // below would then be DEFINITION_UNCHANGED — a refusal with the wrong cause.
+-  const mounts = hostSpecs.map((spec) => ({
+-    module: spec.module,
+-    ...(spec.config !== undefined ? { config: spec.config } : {}),
+-    ...(spec.toolBindingIdentity !== undefined ? { toolBindingIdentity: spec.toolBindingIdentity } : {}),
+-  }))
++  //
++  // ROUND 138 — AND THE BINDING PARTITION IS PART OF THAT CONTRACT. A governed Member may have
++  // mounted ToolBinding realms (a v4 `toolBindings[]` entry for an IO tool). The realm's ceiling
++  // router drops every name such a binding owns, so an unpartitioned module would register `write`
++  // nowhere and the realm mount would refuse `SERVICE_MOUNT_FAILED ... UNCOVERED ["write"]`
++  // (measured live: a declared write ask lane made the Member unbootable). `partitionMounts` adds
++  // the binding fiber next to the ceiling fiber, exactly as the route-C row already does.
++  const mounts = partitionMounts(hostSpecs, realm)
+   const fibers = await realm.mountNativeToolModules(mounts, { scope })
+   // DEFERRED REGISTRATION. The mount returns before every deferred child has registered, so at
+   // this instant neither absence nor an unchanged definition is a fact yet. Re-read until every
+diff --git a/packages/runtime/src/plugin/vnext/settlement-port.mjs b/packages/runtime/src/plugin/vnext/settlement-port.mjs
+index 9a0c7e1fd..8eb116ada 100644
+--- a/packages/runtime/src/plugin/vnext/settlement-port.mjs
++++ b/packages/runtime/src/plugin/vnext/settlement-port.mjs
+@@ -21,6 +21,25 @@ import { createHash } from 'node:crypto'
+ // 71-character string it refuses. The algorithm is the writer's business, the shape is the store's.
+ const digestOf = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+ 
++/** The store's own `reason` bound (`execution-settlement` refuses longer strings as INPUT_INVALID). */
++const REASON_MAX = 512
++
++/**
++ * Round 138 (issue #830 evidence): a refusal REASON is unbounded prose (it echoes the lane's policy
++ * text, a canonical path, a provider error), while the store's `reason` field is capped at 512. A
++ * refusal with a long reason therefore failed to open its settlement record, and the fault MASKED
++ * the refusal: the caller saw `ADMISSION_SETTLEMENT_FAULT` instead of `IO_ASK_RECEIPT_UNPREPARABLE`.
++ * A refusal that cannot be recorded still refuses (fail closed), but it must not silently replace the
++ * code the decision made. The writer keeps the leading prose - the code always survives because the
++ * caller prefixes it - and appends a digest of the full text for provenance.
++ */
++const boundedReason = (reason) => {
++  const text = typeof reason === 'string' ? reason : String(reason)
++  if (text.length <= REASON_MAX) return text
++  const suffix = ` … sha256:${createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16)}`
++  return text.slice(0, REASON_MAX - suffix.length) + suffix
++}
++
+ /**
+  * What a settlement observation looks like for one call. `dispatch`/`bodyOutcome`/`effectEvidence`
+  * are the product's own closed sets: a call that never reached the body must not claim effects.
+@@ -102,7 +121,7 @@ export function createSettlementWriter ({ store, identityOf, clock = () => new D
+             decidedAt: clock(),
+           },
+           at: clock(),
+-          ...(admission.kind === 'deny' ? { reason: `${admission.code}: ${admission.reason}` } : {}),
++          ...(admission.kind === 'deny' ? { reason: boundedReason(`${admission.code}: ${admission.reason}`) } : {}),
+         })
+         // A refusal is a TERMINAL fact, and the store opens every record at ADMITTED. Leaving it there
+         // would report a refused call as "still admitted", which is a state that never existed.
+@@ -112,7 +131,7 @@ export function createSettlementWriter ({ store, identityOf, clock = () => new D
+             state: 'REFUSED',
+             observation: observationOf(identity.executionId, { refused: true }),
+             at: clock(),
+-            reason: `${admission.code}: ${admission.reason}`,
++            reason: boundedReason(`${admission.code}: ${admission.reason}`),
+           })
+         }
+         return written
+@@ -224,7 +243,7 @@ export function createSettlementWriter ({ store, identityOf, clock = () => new D
+             state: 'REFUSED',
+             observation: observationOf(identity.executionId, { refused: true, bodyOutcome: 'not-started', effectEvidence: 'none-confirmed' }),
+             at: clock(),
+-            reason: `${code ?? 'ADMISSION_REFUSED'}: ${reason ?? 'the call was refused before its body ran'}`,
++            reason: boundedReason(`${code ?? 'ADMISSION_REFUSED'}: ${reason ?? 'the call was refused before its body ran'}`),
+           })
+         } catch (error) {
+           if (error?.code !== 'SETTLEMENT_ADMISSION_MISMATCH') throw error

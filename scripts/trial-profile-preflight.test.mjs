@@ -62,6 +62,18 @@ const PROFILE_WITH_TERMINAL = `# generated trial layer
     memberPresetId: a5sf-governed-member
 `
 
+const PROFILE_WITH_ALPHA6 = `# the shipped shape since v0.3.0-trial.9: ancestor terminal row + Alpha.6 opt-in
+- insert:
+    - id: terminal
+      name: '@deepseek-ai/dsh-terminal'
+- id: dsh-agent-team
+  name: dsh-agent-team/host
+  config:
+    memberPresetId: a5sf-governed-member
+    alpha6ReviewRouting: true
+    alpha6WakeIntentPath: /tmp/trial-home/centre/wake-intents
+`
+
 const PROFILE_WITHOUT_TERMINAL = `# the v0.3.0-trial.5 stock shape: no ancestor terminal row
 - id: dsh-agent-team
   name: dsh-agent-team/host
@@ -95,6 +107,19 @@ test('PASS when the generated layer composes the ancestor terminal provider', as
   const text = describe(result)
   assert.match(text, /TRIAL-PROFILE-PREFLIGHT: PASS/)
   assert.match(text, /WARNING ALPHA6_OPT_IN_ABSENT: .*Officer approvals are NOT available/)
+})
+
+test('PASS reports the Alpha.6 opt-in the shipped layer writes (round 138)', async () => {
+  const profile = writeFixture('profile-alpha6.yml', PROFILE_WITH_ALPHA6)
+  const result = await runPreflight({ profile, bundle, hostRoot: REPO })
+  assert.equal(result.verdict, 'PASS', describe(result))
+  // The shipped generated layer opts in: no warning, and the machine line says
+  // which durable wake-intent directory the profile uses.
+  assert.equal(result.warnings.length, 0)
+  assert.equal(result.alpha6.optedIn, true)
+  assert.equal(result.alpha6.wakeIntentPath, '/tmp/trial-home/centre/wake-intents')
+  const text = describe(result)
+  assert.match(text, /ALPHA6: opted in — wake-intent directory \/tmp\/trial-home\/centre\/wake-intents/)
 })
 
 test('NEGATIVE CONTROL: without the ancestor terminal row the install fails loudly, naming terminals', async () => {

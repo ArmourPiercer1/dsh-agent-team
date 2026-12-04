@@ -412,6 +412,27 @@ test('ADM-22 — a call refused at admission is REFUSED without ever entering RU
   assert.equal(String(record.terminalReason ?? '').includes('LANE_DENY'), true, `the refusal code must survive into the settlement record: ${JSON.stringify(record.terminalReason)}`)
 })
 
+test('ADM-183b — an over-long refusal reason does not mask the refusal (round 138, issue #830)', async () => {
+  // Measured live: an approved write whose PARENT DIRECTORY did not exist was refused with
+  // IO_ASK_RECEIPT_UNPREPARABLE, and that refusal's prose (it echoes the canonical path and the
+  // provider error) was 516 characters - four over the settlement store's `reason` bound. Opening the
+  // settlement record then threw SETTLEMENT_INPUT_INVALID, and the admission port reported
+  // ADMISSION_SETTLEMENT_FAULT instead of the code the lane had actually decided. A record that cannot
+  // carry the whole prose must still carry the DECISION: bounded, with a digest for provenance.
+  const { store, writer } = await settlementWorld('long-reason')
+  const exec = { name: 'write', callId: 'settle-long-reason' }
+  const longReason = `the approved 'write' call could not be turned into a canonical operation (PATH_RESOLUTION_UNSUPPORTED: ${'x'.repeat(600)})`
+  const admission = { kind: 'deny', code: 'IO_ASK_RECEIPT_UNPREPARABLE', reason: longReason }
+  writer.admitted({ exec, callId: 'settle-long-reason', admission })
+  const executionId = dispatchExecutionId({ rootSessionId: 'session-1', agentInstanceId: 'agent-1' }, 'settle-long-reason')
+  const record = store.read(executionId)
+  assert.equal(record.state, 'REFUSED')
+  assert.equal(String(record.terminalReason).startsWith('IO_ASK_RECEIPT_UNPREPARABLE: '), true,
+    `the refusal CODE must survive the bound: ${JSON.stringify(record.terminalReason)}`)
+  assert.equal(record.terminalReason.length <= 512, true, 'the store reason stays inside its own bound')
+  assert.equal(record.terminalReason.includes('sha256:'), true, 'the truncated prose leaves a digest of what it dropped')
+})
+
 test('ADM-23 — a process that dies mid-call recovers as UNKNOWN, never as success or failure', async () => {
   const { writer } = await settlementWorld('crash')
   const exec = { name: 'read', callId: 'settle-3' }
@@ -5004,7 +5025,7 @@ const shapeALane = (allow) => Object.freeze({ mode: 'restricted', allow: Object.
  * realm mount installs the member's confined provider with the guard-consult sink.
  * `mountRealm: false` is the ungoverned control: there is no controlled provider at all.
  */
-async function buildShapeAWorld ({ dir, mountRealm = true }) {
+async function buildShapeAWorld ({ dir, mountRealm = true, bindings }) {
   const { instrumentedFileSystemClass, loadFsContractSeams, provideWorkingDirectoryDouble } = await import('../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs')
   const { mountA5sfRealm } = await import('../team-services/src/mount.ts')
   const seams = await loadFsContractSeams(DOMAIN_ROOT)
@@ -5079,6 +5100,7 @@ async function buildShapeAWorld ({ dir, mountRealm = true }) {
         },
         config: { cwd: dir, diffBasisMaxBytes: 10 * 1024 * 1024 },
       }],
+      ...(bindings === undefined ? {} : { bindings }),
       providerClass: InstrumentedFs,
       // The product sink: every provider guard consultation lands on disk, exactly as the live
       // acceptance driver's `a5sfEvidencePath` does.
@@ -5258,6 +5280,87 @@ test('ADM-102 — a preset native module that cannot be RESOLVED is a TYPED fail
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADM-183 — ROUND 138: a governed Member that MOUNTED a ToolBinding realm still mounts its preset
+// native modules, and the binding's own tool is served by the BINDING realm.
+//
+// MEASURED DEFECT (live, round 138): a v4 `toolBindings[]` entry for `dsh.fs/write` (the only lane
+// the product makes an ask consumable on) mounted its binding realm, and then
+// `mountGovernedNativeToolModules` mounted the preset's `tool-fs` module as ONE unpartitioned
+// ceiling fiber. The ceiling router drops every binding-owned name, so `write` was registered
+// nowhere and the realm refused `SERVICE_MOUNT_FAILED … UNCOVERED name(s) ["write"]` — a declared
+// write ask lane made the whole Member unbootable. The lane now partitions the module against the
+// mounted binding identities (the route-C routing law), so the ceiling keeps `read`/`edit`/
+// `read_image` and the binding realm serves `write` with its OWN guard fact.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('ADM-183 — a mounted ToolBinding realm partitions the governed native mount, and the binding realm serves the bound tool', async () => {
+  const { mountGovernedNativeToolModules } = await import('../src/plugin/vnext/realm-lane.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'adm-shape-a-110-'))
+  const bindingIdentity = 'dsh.fs/write'
+  const world = await buildShapeAWorld({
+    dir,
+    bindings: [{
+      identity: SHAPE_A_IDENTITY,
+      toolBindingIdentity: bindingIdentity,
+      effective: Object.freeze({
+        memberIdentity: SHAPE_A_IDENTITY.memberInstanceId,
+        toolBindingIdentity: bindingIdentity,
+        invocationId: 'inv-adm-shape-a-binding',
+        policyRevision: 'rev-adm-shape-a',
+        read: shapeALane([worldInsideOf(dir)]),
+        write: shapeALane([worldInsideOf(dir)]),
+        network: Object.freeze({ access: 'allow' }),
+      }),
+    }],
+  })
+  let mounted
+  try {
+    // The mount must NOT refuse with `UNCOVERED ["write"]`: the binding fiber forwards the name.
+    mounted = await mountGovernedNativeToolModules({
+      governed: true,
+      realm: world.realm,
+      root: world.agentCtx,
+      scope: world.agentKey,
+      presetModules: ['@deepseek-ai/dsh-tool-fs'],
+    })
+    assert.notEqual(mounted, undefined, 'a governed member with a mounted binding must still mount its preset module')
+    // `read_image` registers from a deferred `inject` child (GAP-FS-CONTRACT-1), so the receipt
+    // verified at the mount boundary is the synchronous suite; the THREE names that matter here are
+    // the ones the ceiling would otherwise drop or the binding must serve.
+    assert.deepEqual([...mounted.mounted].sort(), ['edit', 'read', 'write'], 'the ceiling names and the binding-owned name are both covered')
+
+    // The bound tool executes on the BINDING realm, and its guard consults are attributed to it.
+    const written = await world.dispatch('write', { file_path: join(world.inside, 'adm110.txt'), content: 'ADM110-BINDING\n' }, 'adm110-write')
+    assert.equal(written.isError, false, `the in-lane write on the binding realm must succeed: ${written.text}`)
+    const bindingFacts = world.facts().filter((fact) => fact.realm === 'binding')
+    assert.ok(bindingFacts.length >= 1, `the binding realm's guard was consulted for the bound tool (facts: ${JSON.stringify(world.facts())})`)
+    assert.ok(bindingFacts.every((fact) => fact.toolBindingIdentity === bindingIdentity), 'every binding-realm fact names the binding identity')
+
+    // Everything the binding does NOT own still rides the ceiling realm.
+    const readBack = await world.dispatch('read', { file_path: world.insideFile }, 'adm110-read')
+    assert.equal(readBack.isError, false, `the read still executes on the ceiling realm: ${readBack.text}`)
+    assert.match(readBack.text, /ADM100-IN-LANE/u)
+    assert.ok(
+      world.facts().some((fact) => fact.realm === 'member' && (fact.toolBindingIdentity ?? null) === null && String(fact.locator ?? '') === world.insideFile && fact.decision === 'allow'),
+      'the ceiling realm still serves and attributes the names the binding does not own',
+    )
+  } finally {
+    if (mounted !== undefined) await mounted.dispose()
+    await world.dispose()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+/**
+ * The `inside` directory of a shape-A world, named the same way buildShapeAWorld names it. A
+ * binding realm's effective lanes must allow the same subtree the ceiling does; deriving the path
+ * here (instead of reconstructing the world) keeps the binding identity's authority honest.
+ */
+function worldInsideOf (dir) {
+  return join(dir, 'inside')
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ADM-103 … ADM-106 — SHAPE B of the search-face CCR (round 63): the durable overlay governs ONLY

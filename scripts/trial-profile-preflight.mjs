@@ -41,11 +41,14 @@
  * (fail-closed) until someone measures whether the deployment or the base
  * bundle owns it — it is never silently treated as base-provided.
  *
- * ALPHA.6. The generated trial layer deliberately does NOT opt in
- * (`alpha6ReviewRouting` / absolute `alpha6WakeIntentPath` are absent). This
- * preflight REPORTS that state loudly as a warning — absence is a supported
- * Alpha.5 path, not a profile defect — but it never claims Officer approvals
- * work. See `docs/TRIAL-GUIDE.md` §11.
+ * ALPHA.6. Round 138 (issues #825/#829) made the SHIPPED generated layer opt
+ * in: it writes `alpha6ReviewRouting: true` plus an absolute
+ * `alpha6WakeIntentPath`, and the blueprint carries an authored v5
+ * `reviewRouting` block, so a Worker `ask` becomes a durable case + a routed
+ * wake. This preflight REPORTS which state the layer is in (the machine line's
+ * `alpha6` field). An ABSENT opt-in is still a supported Alpha.5 path and stays
+ * a loud warning rather than a FAIL — but then the profile must not be read as
+ * Officer-approval-enabled. See `docs/TRIAL-GUIDE.md` §5.
  *
  * USAGE
  *   node scripts/trial-profile-preflight.mjs \
@@ -278,13 +281,19 @@ export async function runPreflight (options) {
   const config = teamRow.config ?? {}
   const optedIn = config.alpha6ReviewRouting === true
   const wakePath = config.alpha6WakeIntentPath
-  if (!optedIn || typeof wakePath !== 'string' || !isAbsolute(wakePath)) {
-    const what = !optedIn
-      ? 'alpha6ReviewRouting is absent/false'
-      : 'alpha6WakeIntentPath is absent or not absolute'
+  const wakePathAbsolute = typeof wakePath === 'string' && wakePath.length > 0 && isAbsolute(wakePath)
+  const alpha6 = optedIn && wakePathAbsolute
+    ? { optedIn: true, wakeIntentPath: wakePath }
+    : {
+        optedIn: false,
+        reason: !optedIn
+          ? 'alpha6ReviewRouting is absent/false'
+          : 'alpha6WakeIntentPath is absent or not absolute',
+      }
+  if (!alpha6.optedIn) {
     warnings.push({
       code: 'ALPHA6_OPT_IN_ABSENT',
-      detail: `Alpha.6 review routing is DISABLED (${what}). The blueprint's reviewRouting block is a declaration only; Officer approvals are NOT available in this trial. See docs/TRIAL-GUIDE.md §11.`,
+      detail: `Alpha.6 review routing is DISABLED (${alpha6.reason}). The blueprint's reviewRouting block is a declaration only; Officer approvals are NOT available in this trial. See docs/TRIAL-GUIDE.md §5.`,
     })
   }
 
@@ -376,6 +385,7 @@ export async function runPreflight (options) {
     bundle: bundlePatch,
     hostRoot,
     presets: ids,
+    alpha6,
     checkedRows: checked.length,
     services: [...new Set(checked.map((entry) => entry.service))].sort(),
     missing,
@@ -408,6 +418,11 @@ export function describe (result) {
         lines.push(`            name: '${item.provider}'`)
       }
     }
+  }
+  if (result.alpha6 !== undefined) {
+    lines.push(result.alpha6.optedIn
+      ? `ALPHA6: opted in — wake-intent directory ${result.alpha6.wakeIntentPath}`
+      : `ALPHA6: NOT opted in (${result.alpha6.reason})`)
   }
   for (const warning of result.warnings) {
     lines.push(`WARNING ${warning.code}: ${warning.detail}`)

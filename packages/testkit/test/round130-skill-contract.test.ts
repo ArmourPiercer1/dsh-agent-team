@@ -54,7 +54,38 @@ interface ParsedBlueprintView {
     whenOfficerUnavailable?: string
     ordinaryToolApprovals?: { default?: string; leaderExceptions?: unknown[] }
   }
-  memberIoCeilings?: { templateId: string }[]
+  memberIoCeilings?: { templateId: string; io?: IoLanes }[]
+  /**
+   * Round 138 (issue #830): the tool-level execution authorization. It is NOT
+   * optional for a trial that claims a Worker can run anything: admission
+   * refuses a process tool whose binding carries no compiled authorization +
+   * execution boundary (`ADMISSION_EXECUTION_UNAUTHORIZED`).
+   */
+  toolBindings?: {
+    owner: string
+    name: string
+    authorization: string
+    io?: IoLanes
+    execution?: { implementationOrigin?: string; executionBoundary?: string }
+  }[]
+}
+
+interface PathLane {
+  mode: string
+  allow?: string[]
+  ask?: string[]
+  deny?: string[]
+}
+
+interface IoLanes {
+  read?: PathLane
+  write?: PathLane
+  network?: { mode: string; default?: string }
+}
+
+/** `owner/name` — the identity admission compiles a binding under. */
+function bindingId(binding: { owner: string; name: string }): string {
+  return `${binding.owner}/${binding.name}`
 }
 
 /**
@@ -207,6 +238,71 @@ describe('bundled skills — the authoring example is accepted by the real parse
       'the routed Officer must name a MemberTemplate in this document',
     ).toContain('officer')
     expect(blueprint.memberIoCeilings?.map((row) => row.templateId).sort()).toEqual(['officer', 'worker'])
+  })
+
+  it('the shipped trial declares the tool-level execution authorization a Worker run needs (issue #830)', () => {
+    const trialPath = join(REPO_ROOT, 'docs', 'trial', 'trial-team.v5.yaml')
+    const blueprint = parseBlueprint(readFileSync(trialPath, 'utf8')) as unknown as ParsedBlueprintView
+    const bindings = blueprint.toolBindings ?? []
+    expect(
+      bindings.length,
+      'issue #830: a trial with NO toolBindings compiles no tool-level execution authorization, so every Worker bash call is refused ADMISSION_EXECUTION_UNAUTHORIZED',
+    ).toBeGreaterThan(0)
+
+    // Every declared binding must carry BOTH halves admission reads: an
+    // authorization and a closed execution boundary. A binding with no
+    // execution block is the measured #830 shape and must not come back.
+    for (const binding of bindings) {
+      expect(binding.authorization, `${bindingId(binding)}: no authorization`).toMatch(/^(allow|ask)$/)
+      expect(
+        binding.execution?.executionBoundary,
+        `${bindingId(binding)}: no execution.executionBoundary — admission refuses it as ADMISSION_EXECUTION_UNAUTHORIZED`,
+      ).toMatch(/^(trusted-host|confined-subprocess|delegated-remote)$/)
+      expect(binding.execution?.implementationOrigin).toMatch(
+        /^(dsh-native|team-trusted-extension|standalone-runner|remote-provider)$/,
+      )
+    }
+
+    // The shell the Worker persona tells the model to run: `bash`, confined.
+    const bash = bindings.find((binding) => bindingId(binding) === 'dsh.subprocess/bash')
+    expect(bash, 'the trial must authorise `bash` under its real owner coordinate dsh.subprocess/bash').toBeDefined()
+    expect(bash?.authorization).toBe('allow')
+    expect(
+      bash?.execution?.executionBoundary,
+      'a Worker shell must run in the confined-subprocess boundary, never on the trusted host',
+    ).toBe('confined-subprocess')
+    // The process lane does not narrow the Member ceiling: it is `all` with no
+    // deny, so the compiled Member × Tool intersection stays closed by the
+    // ceiling and the confined realm, not by a second silent authority.
+    expect(bash?.io?.read?.mode).toBe('all')
+    expect(bash?.io?.write?.mode).toBe('all')
+    expect(bash?.io?.write?.deny ?? []).toEqual([])
+
+    // The write tool the ask lane rides on (issue #825): the Alpha.6 case
+    // compiler needs a declared binding for the EXECUTING tool, so the ask
+    // cannot live on a lane no tool binding covers.
+    const write = bindings.find((binding) => bindingId(binding) === 'dsh.fs/write')
+    expect(write, 'the trial must declare dsh.fs/write for the approval lane to be executable').toBeDefined()
+    expect(write?.execution?.executionBoundary).toBe('trusted-host')
+
+    // The Worker's write ASK must be non-empty AND inside a path its own
+    // ceiling allows — an ask locator outside the allow subtree is dropped by
+    // the lane intersection and becomes LANE_DENY (the measured #825 refusal),
+    // not a question.
+    const worker = blueprint.memberIoCeilings?.find((row) => row.templateId === 'worker')
+    const asks = worker?.io?.write?.ask ?? []
+    const allows = worker?.io?.write?.allow ?? []
+    expect(asks.length, 'issue #825: the Worker needs a real ask lane to produce an Alpha.6 case leg').toBeGreaterThan(0)
+    for (const ask of asks) {
+      expect(
+        allows.some((allow) => ask === allow || ask.startsWith(`${allow}/`)),
+        `Worker ask '${ask}' is not inside an allowed subtree (${allows.join(', ') || 'none'}) — the intersection refuses it as LANE_DENY`,
+      ).toBe(true)
+      expect(ask).not.toBe(allows[0])
+    }
+    // The binding must preserve (not promote) that ask: Alpha.6 receives an
+    // `ask`, never a silently-widened `allow`.
+    expect(write?.io?.write?.ask ?? []).toEqual(asks)
   })
 })
 

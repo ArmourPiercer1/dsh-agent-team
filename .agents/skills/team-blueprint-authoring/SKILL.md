@@ -170,6 +170,34 @@ Read and write are independent: a write grant never implies read.
 Absent `memberIoCeilings` row = **no ceiling declared**, and a governed member then
 refuses to compile (`MEMBER_CEILING_UNDECLARED`). Absence is never `read: all`.
 
+**What `toolBindings[]` actually authorises (issue #830).** The binding is the *tool-level
+execution authorization*: an entry whose `authorization: allow` also carries
+`execution.executionBoundary` is what lets a process-class call (`bash`/`pwsh`) reach the
+confined runner. Without an entry — or with an entry missing `execution` — the admission
+refuses `ADMISSION_EXECUTION_UNAUTHORIZED` (`no compiled tool-level execution
+authorization (toolBindings[].authorization + execution.executionBoundary)`). So "the
+Member can run a shell command" is authored HERE, not in the permission lanes. Scope it
+as narrowly as the product allows: the per-tool `io` lanes on the same entry are still
+the resource bound, and `confined-subprocess` means one fresh child per command (no
+persisting cwd/env across calls).
+
+**How to author a REAL ask lane.** The per-call process ask is unsupported by product
+ruling (§9), so the ask you can actually observe end to end rides a **fs write ask**:
+`memberIoCeilings.<template>.write.ask` (the Member ceiling) plus the same
+`toolBindings[].io.write.ask` path on the writing tool, set to a directory inside the
+workspace (the shipped trial uses `@WORKSPACE@/approvals`). First pass through that path
+opens a real Alpha.6 case leg when the row opts into review routing — under
+`alpha6ReviewRouting: true` plus the authored `reviewRouting` block — and the Officer
+receives a `[team-review-wake …]`. Do NOT widen the surrounding `allow` lanes to make
+this work, and do not declare `io.ask` on a process-class tool.
+
+Two operational facts for that lane: (1) the approved write canonicalizes the **parent**
+path before writing, so the ask directory must already exist — otherwise the call fails
+closed with `IO_ASK_RECEIPT_UNPREPARABLE` / `PATH_RESOLUTION_UNSUPPORTED` and nothing is
+written (create it in the Worker's command/step first); (2) `reviewRouting` is
+Team-scoped, so the same `toolBindings` apply to every Member template, Officer included:
+do not assume a Worker-only effect.
+
 ## 5. Envelopes, policy states, quotas
 
 - `teamEnvelope` / `memberEnvelopes` are **intersected** into the caller's effective
@@ -466,9 +494,14 @@ That is why §8's static check comes first.
 
 `docs/trial/trial-team.v5.yaml` is the owner trial's minimal Leader + Worker + Officer
 document: **v5 (the recommended version)**, `blueprintId: trial-team`, `revision: "1"`,
-`memberIoCeilings` for `worker` and `officer` restricted to one `@WORKSPACE@` path,
-network `deny`, an ENABLED `reviewRouting` block routing ordinary approvals to the
-`officer` template (`whenOfficerUnavailable: hold`), `requirements: []`.
+`memberIoCeilings` for `worker` and `officer` restricted to one `@WORKSPACE@` path with a
+single **write ask** lane at `@WORKSPACE@/approvals`, network `deny`, a minimal
+`toolBindings[]` (issue #830) authorising `dsh.subprocess/bash` (`confined-subprocess`)
+and `dsh.fs/write` (`trusted-host`, matching the ceiling lanes), an ENABLED
+`reviewRouting` block routing ordinary approvals to the `officer` template
+(`whenOfficerUnavailable: hold`), `requirements: []`. Its top comments state exactly what
+those bindings authorise and where the boundary sits; live facts for the authorisation +
+ask lane are in `dev/agent-workflow/evidence/r138-issue830/`.
 `docs/trial/install-trial-profile.sh` substitutes the workspace path and writes it into
 the profile's `blueprintDir`. Its acceptance line is §8's; its version facts are in
 [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md).

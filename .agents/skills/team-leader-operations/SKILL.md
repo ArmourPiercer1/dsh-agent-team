@@ -216,11 +216,16 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
   settlement. Never report such a member as governed.
 - **Standing approvals** — an allow is one scope, one execution. A repeated operation
   needs a repeated decision.
-- **Officer review on a stock install** — creating a v5 team now provisions the authored
-  Officer instance, but a stock install does NOT enable the host review plane. Do not
-  promise that an ordinary ask will be reviewed by the Officer unless the host was
-  launched with `alpha6ReviewRouting: true` and a wake-intent path; without it, ordinary
-  asks are Leader approvals and the boot warning `REVIEW_ROUTING_INACTIVE` records why.
+- **Officer review depends on the install layer** — creating a v5 team provisions the
+  authored Officer instance, but the review plane exists only when the host was launched
+  with `alpha6ReviewRouting: true` and an absolute wake-intent path. The shipped
+  `docs/trial/install-trial-profile.sh` writes that opt-in (it prints
+  `ALPHA6-OPT-IN: present …`), so on the shipped trial profile an in-lane `ask` does reach
+  the Officer; on an install layer without it, ordinary asks are Leader approvals and the
+  boot warning `REVIEW_ROUTING_INACTIVE` records why. Also check that the blueprint's
+  bound document actually carries an ask lane (an fs `write.ask` directory) — with no ask
+  lane the call is refused `LANE_DENY` before any case exists. Do not promise Officer
+  review from the Officer row alone.
 - **A hold is not a decision** — never report `officer-not-admitted`, `officer-ambiguous`,
   `officer-availability-unconfirmed`, `config-invalid` or `leader-unavailable` as an
   approval, a denial or a grant. The request stays pending until a real decision.

@@ -55,12 +55,22 @@ sed "s|@WORKSPACE@|$WORKSPACE|g" "$DOC" > "$DSH_HOME/blueprints/trial-team.yaml"
 # for terminals` before any Member exists. The row below is that ancestor
 # provider; the realm lane still mounts the Member-bound governed PTY face.
 #
-# ALPHA.6 OPT-IN IS INTENTIONALLY ABSENT. This generated layer does NOT write
-# `alpha6ReviewRouting: true` or `alpha6WakeIntentPath`: absence keeps the
-# Alpha.5 path untouched. The blueprint's `reviewRouting` block is a
-# DECLARATION only; Officer review routing is NOT enabled in this trial and
-# Officer approvals must not be read as available (issues #825/#829). See
-# docs/TRIAL-GUIDE.md §11 for the measured boundary.
+# ALPHA.6 OPT-IN IS WRITTEN HERE (issues #825/#829, round 138). This layer sets
+# `alpha6ReviewRouting: true` plus an ABSOLUTE `alpha6WakeIntentPath`, and the
+# shipped blueprint carries an authored v5 `reviewRouting` block
+# (`enabled: true`, officer, `whenOfficerUnavailable: hold`). All three pieces
+# together satisfy `alpha6EnablementRefusal` (the row validator and the root
+# wiring apply the SAME rule), so a Worker tool call whose lane resolves to
+# `ask` — the shipped `write` lane under `<workspace>/approvals` — produces a
+# real Alpha.6 approval case and a routed `[team-review-wake]` to the Officer.
+# MISSING PIECE = HARD REFUSAL, never a silent fallback to the Leader: with the
+# opt-in but no authored v5 policy the row is refused
+# `ADMISSION_ALPHA6_ROUTING_REQUIRED`; without the centre
+# `ADMISSION_ALPHA6_CENTRE_REQUIRED`; without an absolute wake-intent path
+# `ADMISSION_ALPHA6_WAKE_INTENT_PATH_REQUIRED`; and the root additionally
+# refuses a Host that exposes no live wake seam / inbox. Do not delete one of
+# the three pieces to "simplify" the profile — that turns every ask into a boot
+# failure, not into Leader approval.
 TMP_LAYER="$PROFILE/.cordis.patch.yml.trial-tmp"
 trap 'rm -f "$TMP_LAYER"' EXIT
 {
@@ -98,6 +108,8 @@ YAML
     a5sfGovernedRealm: true
     centreStatePath: "$DSH_HOME/centre"
     a5sfEvidencePath: "$DSH_HOME/a5sf-evidence/consult.jsonl"
+    alpha6ReviewRouting: true
+    alpha6WakeIntentPath: "$DSH_HOME/centre/wake-intents"
 YAML
 } > "$TMP_LAYER"
 
@@ -116,8 +128,10 @@ echo "  blueprint       = $DSH_HOME/blueprints/trial-team.yaml"
 echo "  workspace       = $WORKSPACE"
 echo "  centre_state    = $DSH_HOME/centre"
 echo "  model           = $PROVIDER / $MODEL"
-echo "ALPHA6-OPT-IN: absent — Officer review routing is DISABLED in this generated layer."
-echo "  The blueprint's reviewRouting is a declaration only; Officer approvals are NOT available."
-echo "  See docs/TRIAL-GUIDE.md §11 (issues #825/#829); do not read this trial as approval-enabled."
+echo "ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer."
+echo "  alpha6ReviewRouting = true; alpha6WakeIntentPath = $DSH_HOME/centre/wake-intents"
+echo "  The blueprint's reviewRouting is authored (enabled/officer/hold), so a Worker 'ask'"
+echo "  becomes a durable case and a routed [team-review-wake] to the Officer."
+echo "  See docs/TRIAL-GUIDE.md §5 (issues #825/#829/#830)."
 echo "next: start the host on a non-3080 port, e.g."
 echo "  pnpm dsh web --port 3180 --host 127.0.0.1 --no-open"

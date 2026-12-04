@@ -44,6 +44,92 @@ const fail = (code, message) => {
 }
 
 /**
+ * Partition a module's suite across the ToolBinding realms this realm MOUNTED (round 138).
+ *
+ * WHY THIS EXISTS — the measured defect. A governed Member that declared a v4 `toolBindings[]`
+ * entry for an IO tool (`dsh.fs/write`) mounted the binding's realm (`mountA5sfRealm` answers it in
+ * `bindings[]`) and then mounted the PRESET's native module as ONE unpartitioned fiber. The realm's
+ * ceiling router drops every name a mounted binding owns, and the single fiber was a ceiling mount,
+ * so nothing forwarded `write` and the mount refused:
+ * `SERVICE_MOUNT_FAILED: native tool module [null] registered UNCOVERED name(s) ["write"]`.
+ * A declared write ask lane therefore made the whole Member unbootable.
+ *
+ * WHAT IT DOES — the SAME routing law the route-C row already implements
+ * (`a5sf-realm-row.mjs#nativeToolMountsOf`), not a second policy: the binding identities come from
+ * the realms the product already mounted, the OWNER is the one module whose declared suite carries
+ * the bound tool name, and the module is applied once per partition (one ceiling mount forwarding
+ * every OTHER name, one binding mount forwarding only its `ownedToolName`). Two modules claiming
+ * the same bound name, or none, is a typed refusal — never a guess and never a silent fallback onto
+ * the ceiling lane.
+ *
+ * @param {readonly {expectedTools: readonly string[], toolBindingIdentity?: string}[]} specs
+ * @param {object} realm - the mounted member realm (answers `bindings[]`).
+ * @returns {readonly object[]} one mount descriptor per fiber to create, in parameter order.
+ */
+function partitionMounts (specs, realm) {
+  const bindingRealms = Array.isArray(realm?.bindings) ? realm.bindings : []
+  if (bindingRealms.length === 0) {
+    return specs.map((spec) => mountOf(spec))
+  }
+  const declaredBySpec = specs.map((spec) => new Set(spec.expectedTools))
+  /** @type {Map<number, string[]>} spec index -> binding identities it owns. */
+  const ownedBySpec = new Map()
+  for (const bindingRealm of bindingRealms) {
+    const identity = bindingRealm?.toolBindingIdentity
+    if (typeof identity !== 'string' || identity.trim() === '') {
+      fail('BINDING_REALM_INVALID', 'a mounted ToolBinding realm carries no toolBindingIdentity; the native mount cannot partition the tool it owns (fail closed)')
+    }
+    const at = identity.lastIndexOf('/')
+    const toolName = at === -1 ? identity : identity.slice(at + 1)
+    if (toolName.trim() === '') {
+      fail('BINDING_REALM_INVALID', `mounted ToolBinding ${JSON.stringify(identity)} addresses no tool name (expected '<owner>/<tool>')`)
+    }
+    const owners = []
+    for (const [index, declared] of declaredBySpec.entries()) {
+      if (declared.has(toolName)) owners.push(index)
+    }
+    if (owners.length === 0) {
+      fail(
+        'BINDING_OWNER_UNRESOLVED',
+        `mounted ToolBinding ${JSON.stringify(identity)} names tool ${JSON.stringify(toolName)}, which no mounted module declares; the ceiling router drops a binding-owned name, so leaving it without a binding mount would refuse the whole mount (fail closed)`,
+      )
+    }
+    if (owners.length > 1) {
+      fail(
+        'BINDING_OWNER_AMBIGUOUS',
+        `mounted ToolBinding ${JSON.stringify(identity)} names tool ${JSON.stringify(toolName)}, which ${String(owners.length)} mounted modules declare; assigning it to one of them would be a guess (fail closed)`,
+      )
+    }
+    const owned = ownedBySpec.get(owners[0])
+    if (owned === undefined) ownedBySpec.set(owners[0], [identity])
+    else owned.push(identity)
+  }
+  const mounts = []
+  for (const [index, spec] of specs.entries()) {
+    // A spec that already names its binding IS the binding mount (the configured route-C shape):
+    // never stack a second partition on it.
+    if (spec.toolBindingIdentity !== undefined) {
+      mounts.push(mountOf(spec))
+      continue
+    }
+    mounts.push(mountOf(spec))
+    for (const toolBindingIdentity of ownedBySpec.get(index) ?? []) {
+      mounts.push({ ...mountOf(spec), toolBindingIdentity })
+    }
+  }
+  return mounts
+}
+
+/** One mount descriptor for a spec (module + declared config + configured binding, if any). */
+function mountOf (spec) {
+  return Object.freeze({
+    module: spec.module,
+    ...(spec.config !== undefined ? { config: spec.config } : {}),
+    ...(spec.toolBindingIdentity !== undefined ? { toolBindingIdentity: spec.toolBindingIdentity } : {}),
+  })
+}
+
+/**
  * Validate the composition's native module specs.
  *
  * A spec is `{ url, module, expectedTools, config?, toolBindingIdentity? }`. The URL is the
@@ -132,11 +218,14 @@ export async function mountHostModules ({ realm, root, scope, specs, surface, se
   // package registers its whole suite from one apply(), so the mount carries the per-binding
   // partition data the router needs. Handing it a namespace would mount nothing and every name
   // below would then be DEFINITION_UNCHANGED — a refusal with the wrong cause.
-  const mounts = hostSpecs.map((spec) => ({
-    module: spec.module,
-    ...(spec.config !== undefined ? { config: spec.config } : {}),
-    ...(spec.toolBindingIdentity !== undefined ? { toolBindingIdentity: spec.toolBindingIdentity } : {}),
-  }))
+  //
+  // ROUND 138 — AND THE BINDING PARTITION IS PART OF THAT CONTRACT. A governed Member may have
+  // mounted ToolBinding realms (a v4 `toolBindings[]` entry for an IO tool). The realm's ceiling
+  // router drops every name such a binding owns, so an unpartitioned module would register `write`
+  // nowhere and the realm mount would refuse `SERVICE_MOUNT_FAILED ... UNCOVERED ["write"]`
+  // (measured live: a declared write ask lane made the Member unbootable). `partitionMounts` adds
+  // the binding fiber next to the ceiling fiber, exactly as the route-C row already does.
+  const mounts = partitionMounts(hostSpecs, realm)
   const fibers = await realm.mountNativeToolModules(mounts, { scope })
   // DEFERRED REGISTRATION. The mount returns before every deferred child has registered, so at
   // this instant neither absence nor an unchanged definition is a fact yet. Re-read until every

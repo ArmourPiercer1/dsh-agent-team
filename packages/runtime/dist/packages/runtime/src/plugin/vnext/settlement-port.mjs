@@ -21,6 +21,25 @@ import { createHash } from 'node:crypto'
 // 71-character string it refuses. The algorithm is the writer's business, the shape is the store's.
 const digestOf = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
+/** The store's own `reason` bound (`execution-settlement` refuses longer strings as INPUT_INVALID). */
+const REASON_MAX = 512
+
+/**
+ * Round 138 (issue #830 evidence): a refusal REASON is unbounded prose (it echoes the lane's policy
+ * text, a canonical path, a provider error), while the store's `reason` field is capped at 512. A
+ * refusal with a long reason therefore failed to open its settlement record, and the fault MASKED
+ * the refusal: the caller saw `ADMISSION_SETTLEMENT_FAULT` instead of `IO_ASK_RECEIPT_UNPREPARABLE`.
+ * A refusal that cannot be recorded still refuses (fail closed), but it must not silently replace the
+ * code the decision made. The writer keeps the leading prose - the code always survives because the
+ * caller prefixes it - and appends a digest of the full text for provenance.
+ */
+const boundedReason = (reason) => {
+  const text = typeof reason === 'string' ? reason : String(reason)
+  if (text.length <= REASON_MAX) return text
+  const suffix = ` … sha256:${createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16)}`
+  return text.slice(0, REASON_MAX - suffix.length) + suffix
+}
+
 /**
  * What a settlement observation looks like for one call. `dispatch`/`bodyOutcome`/`effectEvidence`
  * are the product's own closed sets: a call that never reached the body must not claim effects.
@@ -102,7 +121,7 @@ export function createSettlementWriter ({ store, identityOf, clock = () => new D
             decidedAt: clock(),
           },
           at: clock(),
-          ...(admission.kind === 'deny' ? { reason: `${admission.code}: ${admission.reason}` } : {}),
+          ...(admission.kind === 'deny' ? { reason: boundedReason(`${admission.code}: ${admission.reason}`) } : {}),
         })
         // A refusal is a TERMINAL fact, and the store opens every record at ADMITTED. Leaving it there
         // would report a refused call as "still admitted", which is a state that never existed.
@@ -112,7 +131,7 @@ export function createSettlementWriter ({ store, identityOf, clock = () => new D
             state: 'REFUSED',
             observation: observationOf(identity.executionId, { refused: true }),
             at: clock(),
-            reason: `${admission.code}: ${admission.reason}`,
+            reason: boundedReason(`${admission.code}: ${admission.reason}`),
           })
         }
         return written
@@ -224,7 +243,7 @@ export function createSettlementWriter ({ store, identityOf, clock = () => new D
             state: 'REFUSED',
             observation: observationOf(identity.executionId, { refused: true, bodyOutcome: 'not-started', effectEvidence: 'none-confirmed' }),
             at: clock(),
-            reason: `${code ?? 'ADMISSION_REFUSED'}: ${reason ?? 'the call was refused before its body ran'}`,
+            reason: boundedReason(`${code ?? 'ADMISSION_REFUSED'}: ${reason ?? 'the call was refused before its body ran'}`),
           })
         } catch (error) {
           if (error?.code !== 'SETTLEMENT_ADMISSION_MISMATCH') throw error

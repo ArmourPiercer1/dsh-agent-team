@@ -18,6 +18,44 @@
 # does that for you with one `sed`; the placeholder is deliberately not a
 # working path so an unreplaced copy fails ugly instead of confining to the
 # wrong root.
+#
+# WHAT THIS DOCUMENT AUTHORISES (issue #830). A Member's I/O ceiling
+# (`memberIoCeilings`) is NOT an execution authorization: a process-class call
+# (`bash`) is admitted only when a `toolBindings[]` entry declares BOTH its
+# `authorization` and its `execution.executionBoundary`, because absence is not
+# permission (`ADMISSION_EXECUTION_UNAUTHORIZED`). This trial therefore declares
+# exactly two tool bindings, no more:
+#
+#   dsh.subprocess/bash  allow / confined-subprocess
+#       The Worker may run a shell command. `confined-subprocess` is the ONLY
+#       boundary that gives the command an OS-confined executor; the command is
+#       a fresh confined child (no persistent shell, no interactive stdin) and
+#       the Member's own read/write/network lanes still bound what the child may
+#       touch. `trusted-host` is deliberately NOT used: it would run an
+#       unbounded host process.
+#
+#   dsh.fs/write         allow / trusted-host
+#       Declaring the file writer is what makes an approval ask REVIEWABLE
+#       (issue #825): Alpha.6 can open a case only for a tool with a declared
+#       binding, because the case identity freezes the authored
+#       `<owner>/<name>` coordinate. The write itself still executes through the
+#       Member's confined fs guard (`trusted-host` here names the host-native
+#       implementation, not an unbounded process).
+#
+# `toolBindings[]` is Team-scoped by the v4/v5 grammar: it carries NO template
+# association, so both bindings apply to every Member's ceiling. That is the
+# narrowest scoping the product allows; the per-Member ceiling is what keeps the
+# Officer's process authority from being useful (its own workspace/read/write
+# lanes still apply, and the shell cannot leave them).
+#
+# THE APPROVAL LANE. `ask: ["@WORKSPACE@/approvals"]` on the Worker's write lane
+# is the one place a governed file write is NOT allowed outright: anything under
+# `<workspace>/approvals/` raises an admission ask, which — because this is v5
+# with `reviewRouting` enabled and the host opted in — becomes a real Alpha.6
+# case leg routed to the Officer. Every other locator inside the workspace stays
+# a plain allow, and everything outside it is still denied. There is no hold
+# that silently becomes a grant: the ask runs the decision, and a deny is
+# terminal.
 schemaVersion: 5
 blueprintId: trial-team
 revision: "1"
@@ -48,8 +86,10 @@ members:
     persona: |
       You are the Worker on this team. Read and write only inside your workspace;
       anything outside it is refused by the runtime and you must report the
-      refusal rather than retry it another way. Do the task you were delegated,
-      report progress, and finish with a short result summary.
+      refusal rather than retry it another way. A write under
+      `<workspace>/approvals/` is held for review: it waits for the Officer and
+      runs only after an allow. Do the task you were delegated, report progress,
+      and finish with a short result summary.
   - templateId: officer
     displayName: "Officer"
     persona: |
@@ -103,7 +143,12 @@ memberIoCeilings:
       write:
         mode: restricted
         allow: ["@WORKSPACE@"]
-        ask: []
+        # THE ONE APPROVAL LANE (issue #825). A write under `<workspace>/approvals/`
+        # is not allowed outright: it raises an admission ask that becomes a real
+        # Alpha.6 case leg for the Officer. It is inside the allow-covered subtree
+        # on purpose — an ask locator outside it would be dropped by the lane
+        # intersection and become a plain `LANE_DENY` with no reviewable request.
+        ask: ["@WORKSPACE@/approvals"]
         deny: []
       network:
         mode: deny
@@ -123,6 +168,49 @@ memberIoCeilings:
       network:
         mode: deny
         default: deny
+# THE EXECUTION AUTHORIZATION (issue #830), team-scoped by the grammar. See the
+# header for what each entry means and why the boundary is `confined-subprocess`
+# for the shell. The `io` lanes of a process binding are `mode: all` because a
+# shell's cwd does not bound what it opens: the Member's own read/write/network
+# ceiling is what bounds the child, and the OS-confined executor is what bounds
+# the process. The file writer's lanes are restricted to the workspace for the
+# same reason the ceiling is.
+toolBindings:
+  - owner: dsh.subprocess
+    name: bash
+    authorization: allow
+    io:
+      read:
+        mode: all
+        deny: []
+      write:
+        mode: all
+        deny: []
+      network:
+        mode: allow
+    execution:
+      implementationOrigin: dsh-native
+      executionBoundary: confined-subprocess
+  - owner: dsh.fs
+    name: write
+    authorization: allow
+    io:
+      read:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: ["@WORKSPACE@/approvals"]
+        deny: []
+      network:
+        mode: deny
+        default: deny
+    execution:
+      implementationOrigin: dsh-native
+      executionBoundary: trusted-host
 # Alpha.6 review routing — the reason this trial ships as v5. Every ordinary
 # approval defaults to the dedicated Officer; `leaderExceptions` is empty (explicit,
 # not omitted) and a missing Officer HOLDS the case rather than leaking it to the
