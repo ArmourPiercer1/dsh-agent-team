@@ -13283,3 +13283,53 @@ guard 抛错→fail-closed），并把漂移测试从「只走 governed preset�
 **发布门不动**：无 upstream patch，`release BLOCKED`，PR #822 仍 DRAFT；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
 `.33` 的 tag 与「发货字节证明」（用 tag 装世界再跑同一 probe）在下一轮记录；未做：#838 另两条期望
 （回收 PREPARED op 与孤儿子会话；写耐久前先探部署能力）、R149-D1/D3、#837、#834、#835、#832 剩余入口。
+
+## Round 172（2026-12-06）— `.33` 的 tag 世界实测：8 个全新世界并行验收 + 台账补记
+
+**主题**：`.33` 打 tag 之后，不再用 npm pack 自证（那是同一棵树的自证），而是**从 tag 装出全新世界**、真起宿主、
+真走公开 HTTP RPC，用 8 个世界并行验收，专门去打「预设 × deny × ToolBinding × 宿主代差」这组交叉。
+另收一条本轮自己的门禁红灯（census 台账）。
+
+**tag**：`v0.3.0-trial.33`（annotated `8ff0db273`）→ commit `74ac9fdff`，已推 origin。
+
+**8 个世界（全部从 tag 装、真装真起、收工端口回 `000`）**：rc.2 三个（`3205`/`3206`/`3207`），rc.5 五个（`13003`–`13007`）；
+蓝图覆盖 `r169-deny-officer`（deny `write/edit/read_image` 且保留 `dsh.fs/write` 绑定）、`-deny-broad`、`-complex-perm`
+（subtree/exact/any 三态权限 + shell ask）、`-legacy-plain`（无 capabilities）。证据：`.artifacts/r169/fleet/evidence/r169-w-*/`
+（每个世界有 `SUMMARY.md`/`REPORT.md` 与原始 JSON，`token=` 一律脱敏）。
+
+**结果（这一条是「发货字节证明」的第 1 步，不是发布）**：
+
+- deny-officer 在 **8/8** 世界 `CREATED`、`ADMISSION_OPEN`；`.31/.32` 的 `OFFICER_NOT_ADMITTED` /
+  `BINDING_OWNER_UNRESOLVED` / `DURABLE_WRITE_FAILED` 一次未复现。
+- 8 世界合计建队成功 41 次、有名字的拒绝 23 次（全在坏输入面）；`operations` 全 `COMMITTED`、`PREPARED = 0`、无孤儿 child 会话。
+- w-f1 冷启动：SIGKILL 前后 `team_domain.json` sha256 一致，`UTE2-WRITER-LOCK reclaimed`，`revived durable Team root`，实例 ID 保留。
+- w-h1：故意弄坏 `preset-team-standard` 后 `list` **保留该行并带宿主原因**（`tool-jobs (@deepseek-ai/dsh-does-not-exist-r169): never started`），
+  恢复后文件字节一致（sha256 相等）——R168 的 UI/API 级验证。
+- rc.2 的 `/api/agentPresets/list` **根本没有 `broken` 字段**（不要把它读成 `broken: null`）；rc.5 有该字段且两个 preset 都是 `broken: null`。
+
+**用户问「本次失败是 test world 里蓝图复杂度不足的问题吗？」——是，主要就是它。** 旧的 trial 蓝图只用
+`permissions` + 少量 `toolBindings`，从不写 `capabilities.builtinToolDeny`，所以 deny × 预设模块、deny × ToolBinding
+这类交叉在测试世界里**从未被走到过**，`.28` 那条报错只能在用户手里炸。本轮起把对抗蓝图（deny 掩码 + 保留绑定 +
+三态权限 + 无 capabilities 的 legacy 形态）固化成世界标配，并专门挑「预设被改坏 / 冷启动 / boot 未就绪」这些状态面去打。
+
+**这批测试新暴露、尚未修（已进 PR #822 与 issue #838 的清单）**：
+1. boot 仍 `starting` 时 `team.create` 返回笼统 `internal-error`（`details.reason=runtime-not-ready`），用户看到「创建失败」（w-b1、w-h1；同 root 重试即成功）。
+2. 解析不了的蓝图仍出现在 `catalog.list`（`migrationState: current`），列表页看起来全可用。
+3. 耐久 `team-root` 行引用的会话文件缺失时 boot 直接 `BOOT_FAILED … SessionPersistenceNotFoundError`，之后所有创建不可用，只能手工清理（w-e1）。
+4. R170 的 `droppedBindings` 只在内存，create 响应 / projection / ledger / 域存储 / 日志都查不到（w-b1）。
+5. 不存在的 `blueprintId` 外层码是 `MALFORMED_DTO`（内层 `reason=blueprint-not-found` 是对的），不够点名。
+6. 覆盖边界：8 世界都没做 GUI 交互（不碰 `~/.bsk`）、没驱动真实模型回合（工具执行与 allow-ask-deny 的运行时未验）、崩溃窗口只覆盖 COMMITTED 之后。
+
+**门禁（本轮自己的一条红灯，已修）**：`--full` 在 `74ac9fdff` 上是 `pass=9 fail=1 skip=0`，唯一红是 **census**：
+`p4t6-session-event-scan.test.ts` 6 个红灯，全部是同一个原因——R169 新增的
+`packages/runtime/test/tool-deny-surface.test.mjs` **从没被账面登记**，于是「账面合计 1349 ≠ 扫描 1350」，
+精确总数律把它判红（`expected 1349 to be 1350`）。修法不是放宽律，而是补记一条 lane 文件
+`packages/testkit/test/p4t6-bookings/round172denysurface.json`（`1349 -> 1350`），commit `7e01bb0ad`；
+该套件单独复跑 `20/20` 绿，census 单腿复跑 `pass=1 fail=0`（`611f/7541l`，两次采集身份集一致）。
+随后在 `7e01bb0ad` 上跑 `--full`：**`pass=10 fail=0 skip=0 refused=0`，293.6 s**（census 250.4 s）。
+census 的 `611f/7541l` 与基线文档的 `626/7936` 计数不同、**身份集相同**——差异是基线文档之后语料的增减，
+判定口径仍是身份集（这条口径沿用既有记录，不是本轮新发明）。证据：`.artifacts/r172/gate-census.log`、`.artifacts/r172/gate-full-7e01bb0ad.log`。
+
+**发布门不动**：无 upstream patch（`CORE PATCH BUDGET = 0` 未破），`release BLOCKED`，PR #822 仍 DRAFT；
+`:3080`、`~/.dsh`、`~/.bsk` 零触碰；本日志只追加。**未做**：#838 另两条期望（回收 PREPARED op 与孤儿子会话；写耐久前先探部署能力）、
+R149-D1/D3、#837、#834、#835、#832 剩余入口，以及上面第 1/2/3 条用户可见缺陷的修复。
