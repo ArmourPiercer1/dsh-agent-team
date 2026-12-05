@@ -212,7 +212,11 @@ export interface TeamCreationPanelProps {
    * no notice (the pre-round-147 behavior).
    */
   readonly announceCreatedTeam?: (teamSessionId: string) => void
-  /** The runtime preset rows (the S0 seam-6 mapping; broken rows filtered). */
+  /**
+   * The runtime preset rows (the S0 seam-6 mapping; R168: broken rows stay in
+   * the roster carrying the host's reason so they render disabled, never
+   * disappear).
+   */
   readonly listAgentPresets: () => Promise<readonly TeamPresetRow[]>
   /**
    * P9-T8 (S5-D): the handoff source (UI §32.2). Absent (or the face
@@ -791,6 +795,11 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
 
   const status = panelCompatStatus(draft.blueprintId, checking, compat)
   const selectedRow = rows.find(row => row.blueprintId === draft.blueprintId)
+  // R168 (operator-measured): the host marks an unmountable preset with a
+  // one-line `broken` diagnostic. The row stays visible (disabled) and a
+  // draft already pointing at it gets the verbatim reason plus the remedy —
+  // it is never silently replaced by another preset.
+  const selectedPresetRow = presets.find(row => row.id === draft.presetId)
 
   return (
     <div className={styles.panel} data-team-creation-panel>
@@ -1060,14 +1069,35 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         >
           {!presetsReady && <option value="">{t('intent.blueprint.loading')}</option>}
           {presetsReady && presets.length === 0 && <option value="">{t('intent.blueprint.empty')}</option>}
-          {presets.map(row => (
-            <option key={row.id} value={row.id}>
-              {row.name !== undefined ? row.name : row.id}
-            </option>
-          ))}
+          {/* R168: a NULL preset id on a non-empty roster would otherwise
+              display the first (possibly broken) row as if selected while
+              the draft still points at nothing. The explicit placeholder
+              keeps the unselected state loud and is disabled once a row is
+              chosen. */}
+          {presetsReady && presets.length > 0 && draft.presetId === null && (
+            <option value="" disabled>{t('intent.preset.placeholder')}</option>
+          )}
+          {presets.map(row => {
+            const label = row.name !== undefined ? row.name : row.id
+            return (
+              <option key={row.id} value={row.id} disabled={row.broken !== undefined}>
+                {row.broken !== undefined
+                  ? t('intent.preset.brokenOption', { preset: label, reason: row.broken })
+                  : label}
+              </option>
+            )
+          })}
         </select>
       </label>
       <p className={styles.hint}>{t('intent.preset.hint')}</p>
+      {selectedPresetRow?.broken !== undefined && (
+        <p className={styles.presetBroken} data-intent-preset-broken role="status">
+          {t('intent.preset.broken', {
+            preset: selectedPresetRow.name !== undefined ? selectedPresetRow.name : selectedPresetRow.id,
+            reason: selectedPresetRow.broken,
+          })}
+        </p>
+      )}
 
       <label className={styles.field}>
         <span className={styles.fieldLabel}>{t('intent.initialWork')}</span>

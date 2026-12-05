@@ -61,6 +61,18 @@
   line-height: 1.4;
 }
 
+/* R168: a broken preset stays selectable-as-information (disabled option);
+   a draft pointing at one carries the host's verbatim reason here. */
+.presetBroken {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--dsw-alias-state-warn-tertiary);
+  color: var(--dsw-alias-state-warn-label);
+  font: var(--dsw-font-xxxs-11);
+  line-height: 1.5;
+}
+
 .detail {
   display: flex;
   flex-wrap: wrap;

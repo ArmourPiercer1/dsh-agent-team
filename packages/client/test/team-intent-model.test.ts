@@ -247,6 +247,17 @@ describe('selectDefaultPresetId', () => {
     expect(selectDefaultPresetId([{ id: 'coder', isDefault: false }])).toEqual(null)
     expect(selectDefaultPresetId([])).toEqual(null)
   })
+
+  it('never preselects a broken row (R168: the broken preferred `team` row is skipped)', () => {
+    expect(selectDefaultPresetId([
+      { id: 'team', isDefault: false, broken: 'tool-schedule 未启动' },
+      { id: 'cordis', isDefault: true },
+    ])).toBe('cordis')
+    expect(selectDefaultPresetId([
+      { id: 'team-standard', isDefault: true, broken: 'tool-schedule 未启动' },
+      { id: 'cordis', isDefault: false },
+    ])).toEqual(null)
+  })
 })
 
 describe('emptyTeamIntentDraft', () => {

@@ -315,7 +315,12 @@ export interface TeamAgentPresetRow {
   readonly description?: string
   /** True for the provider-flagged default row. */
   readonly isDefault: boolean
-  /** The activation diagnostic on rows that cannot compose (filtered at the mount). */
+  /**
+   * The activation diagnostic on rows that cannot compose. R168
+   * (operator-measured): the row stays in the roster with this string so the
+   * New Team dialog can render it disabled with the reason; filtering it here
+   * made a broken shipped preset read as "the presets are missing".
+   */
   readonly broken?: string
 }
 
@@ -361,7 +366,7 @@ export interface TeamRemote {
      *
      * The upstream public contract answers the RemoteResult envelope (the
      * roster in `value`), not the row array — the seam-6 mapping that
-     * follows unwraps it before the `broken` filter.
+     * follows unwraps it and carries each row's `broken` diagnostic through.
      */
     list(): Promise<TeamAgentPresetsListResult>
   }
@@ -1127,9 +1132,11 @@ export function applyTeamMount(
     })
 
   // (12) The S5-A New Team creation face (frozen Remote wrappers + the
-  // native seam members; the seam-6 preset mapping filters the `broken`
-  // rows before the UI sees them — 0.1.7: no `trust` field to drop, the
-  // 0.1.5 lane was removed from the upstream roster row).
+  // native seam members; the seam-6 preset mapping carries the `broken`
+  // rows through with their host diagnostic — R168, operator-measured: the
+  // shipped `team-standard`/`team-cordis` presets were broken on a supported
+  // host and the dialog showed neither them nor the reason. 0.1.7: no
+  // `trust` field to drop, that lane was removed from the upstream row).
   const creation: TeamViewCreationFace = {
     listCatalog: () => teamRemote.catalogList(),
     getCatalog: (params) => teamRemote.catalogGet(params),
@@ -1172,21 +1179,28 @@ export function applyTeamMount(
       // every real host was rendered as "chooser closed" and the runtime
       // preset control showed the one default row — the state an operator
       // reads as "the plugin cannot see the presets". Absence therefore
-      // behaves exactly like `true`: the full usable roster.
+      // behaves exactly like `true`: the full roster.
+      //
+      // R168 (operator-measured): broken rows are NOT filtered here. The
+      // panel renders them as disabled options and names their reason; the
+      // seam only carries the host's own `broken` string through. The
+      // chooser-closed policy still trims to the provider-flagged default
+      // row, and a broken DEFAULT row is kept for the same reason (the
+      // panel must be able to say why it is unusable rather than showing an
+      // empty roster); fail-visible now means "no default row at all".
       const result = await ctx.remote.agentPresets.list()
       if (result.ok === false) {
         throw new Error(`agentPresets/list: ${result.error.code} ${result.error.message}`)
       }
       const { presets, modeSelectionEnabled } = result.value
-      const usable = presets.filter((row) => row.broken === undefined)
       const chooserClosed = modeSelectionEnabled === false
       const visible = chooserClosed
-        ? usable.filter((row) => row.isDefault === true)
-        : usable
+        ? presets.filter((row) => row.isDefault === true)
+        : presets
       if (chooserClosed && visible.length === 0) {
         throw new Error(
           'agentPresets/list: mode selection is disabled (modeSelectionEnabled=false) ' +
-            'but the host roster declares no usable default preset',
+            'but the host roster declares no default preset',
         )
       }
       return visible.map((row) => ({
@@ -1194,6 +1208,7 @@ export function applyTeamMount(
         name: row.name,
         description: row.description,
         isDefault: row.isDefault,
+        broken: row.broken,
       }))
     },
   }

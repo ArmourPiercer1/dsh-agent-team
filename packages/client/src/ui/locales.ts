@@ -180,7 +180,10 @@ export type TeamKey =
   | 'intent.workspace.unsetHint'
   | 'intent.workspace.emptyHint'
   | 'intent.preset'
+  | 'intent.preset.placeholder'
   | 'intent.preset.hint'
+  | 'intent.preset.brokenOption'
+  | 'intent.preset.broken'
   | 'intent.initialWork'
   | 'intent.initialWork.placeholder'
   | 'intent.compatibility'
@@ -492,7 +495,10 @@ export const zh: Record<TeamKey, string> = {
   'intent.workspace.unsetHint': '未选择工作区：团队不会归入任何工作区，侧边栏显示为「未分组」，刷新后可能无法恢复对话。',
   'intent.workspace.emptyHint': '当前没有登记任何工作区：团队会运行在运行时默认目录，且不会归入工作区（侧边栏显示为「未分组」，刷新后可能无法恢复对话）。建议先关闭本窗口，在侧边栏「添加工作区」登记该目录后再创建。',
   'intent.preset': '运行时预设',
+  'intent.preset.placeholder': '选择运行时预设…',
   'intent.preset.hint': '选择团队运行的 Agent 预设；切换会重新运行兼容性检查。',
+  'intent.preset.brokenOption': '{preset}（不可用：{reason}）',
+  'intent.preset.broken': '运行时预设 {preset} 无法在当前宿主挂载：{reason}。请选择其他运行时预设后再创建团队。',
   'intent.initialWork': '初始任务（可选）',
   'intent.initialWork.placeholder': '交给 Leader 的初始任务…',
   'intent.compatibility': '兼容性',
@@ -800,7 +806,10 @@ export const en: Record<TeamKey, string> = {
   'intent.workspace.unsetHint': 'No workspace selected: the team will not belong to any workspace (the sidebar shows it under Ungrouped) and a reload may not restore the conversation.',
   'intent.workspace.emptyHint': 'No workspace is registered yet: the team will run in the runtime default directory and belong to no workspace (the sidebar shows it under Ungrouped, and a reload may not restore the conversation). Close this panel, register that directory from the sidebar (Add workspace), then create.',
   'intent.preset': 'Runtime preset',
+  'intent.preset.placeholder': 'Select a runtime preset…',
   'intent.preset.hint': 'Choose the AgentPreset the team runs with; switching re-runs compatibility.',
+  'intent.preset.brokenOption': '{preset} (unavailable: {reason})',
+  'intent.preset.broken': 'Runtime preset {preset} cannot mount in this host: {reason}. Choose another runtime preset before creating the team.',
   'intent.initialWork': 'Initial work (optional)',
   'intent.initialWork.placeholder': 'The initial work for the leader…',
   'intent.compatibility': 'Compatibility',

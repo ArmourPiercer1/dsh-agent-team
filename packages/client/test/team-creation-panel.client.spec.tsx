@@ -110,6 +110,9 @@ const PRESETS: readonly TeamPresetRow[] = [
   { id: 'minimal', name: 'Minimal', isDefault: false },
 ]
 
+/** R168: the host's one-line activation diagnostic on an unmountable row. */
+const BROKEN_REASON = 'tool-schedule 未启动'
+
 const WORKSPACE: readonly TeamWorkspaceOption[] = [
   { id: 'wsp-1', title: '工作区一', path: 'C:\\work\\one' },
 ]
@@ -264,6 +267,83 @@ describe('TeamCreationPanel', () => {
     // visible; this arm asserts the default the real roster produces.
     expect(presetSelect(view.container).value).toBe('cordis')
     expect(presetSelect(view.container).disabled).toBe(false)
+  })
+
+  it('renders a broken preset as a DISABLED option carrying the host reason (R168: visible, never dropped)', async () => {
+    const face = makeFace({
+      listAgentPresets: vi.fn(() => Promise.resolve([
+        ...PRESETS,
+        { id: 'team-standard', name: 'Team Standard', isDefault: false, broken: BROKEN_REASON },
+      ])),
+    })
+    const view = render(<PanelHarness face={face} />)
+    await vi.waitFor(() => {
+      expect(presetSelect(view.container).value).toBe('cordis')
+    })
+    const option = [...presetSelect(view.container).querySelectorAll('option')]
+      .find(candidate => candidate.value === 'team-standard')
+    expect(option).toBeTruthy()
+    expect(option!.disabled).toBe(true)
+    expect(option!.textContent).toBe(`Team Standard（不可用：${BROKEN_REASON}）`)
+    // The broken row did not become the default: the usable flagged row did.
+    expect(presetSelect(view.container).value).toBe('cordis')
+  })
+
+  it('default selection skips a broken preferred row and never silently substitutes another (R168)', async () => {
+    // `team` is the §7.2 preferred id; the broken one must not be preselected,
+    // while the provider-flagged usable row is the legitimate fallback.
+    const skipped = makeFace({
+      listAgentPresets: vi.fn(() => Promise.resolve([
+        { id: 'team', name: 'Team', isDefault: false, broken: BROKEN_REASON },
+        { id: 'cordis', name: 'Cordis', isDefault: true },
+      ])),
+    })
+    const view = render(<PanelHarness face={skipped} />)
+    await vi.waitFor(() => {
+      expect(presetSelect(view.container).value).toBe('cordis')
+    })
+    cleanup()
+
+    // A broken flagged default and no usable flagged row: NO preselect (the
+    // explicit placeholder owns the empty state) — never the broken row.
+    const noFallback = makeFace({
+      listAgentPresets: vi.fn(() => Promise.resolve([
+        { id: 'team-standard', name: 'Team Standard', isDefault: true, broken: BROKEN_REASON },
+        { id: 'cordis', name: 'Cordis', isDefault: false },
+      ])),
+    })
+    const empty = render(<PanelHarness face={noFallback} />)
+    await vi.waitFor(() => {
+      expect(presetSelect(empty.container).querySelectorAll('option').length).toBe(3)
+    })
+    expect(presetSelect(empty.container).value).toBe('')
+    expect([...presetSelect(empty.container).querySelectorAll('option')]
+      .some(option => option.value === '' && option.disabled)).toBe(true)
+  })
+
+  it('shows the actionable status line with the verbatim reason when a broken preset is selected (R168)', async () => {
+    const face = makeFace({
+      listAgentPresets: vi.fn(() => Promise.resolve([
+        ...PRESETS,
+        { id: 'team-standard', name: 'Team Standard', isDefault: false, broken: BROKEN_REASON },
+      ])),
+    })
+    const view = render(
+      <PanelHarness
+        face={face}
+        initialDraft={{ ...BP_DRAFT, presetId: 'team-standard' }}
+      />,
+    )
+    await vi.waitFor(() => {
+      expect(view.container.querySelector('[data-intent-preset-broken]')).toBeTruthy()
+    })
+    const line = view.container.querySelector('[data-intent-preset-broken]')
+    expect(line!.textContent).toBe(
+      `运行时预设 Team Standard 无法在当前宿主挂载：${BROKEN_REASON}。请选择其他运行时预设后再创建团队。`,
+    )
+    // The disabled option still displays the selected broken preset (the
+    // draft is not silently re-pointed at a usable row).
+    expect(presetSelect(view.container).value).toBe('team-standard')
   })
 
   it('shows the verbatim catalog failure note and keeps the picker disabled (loud, never silent)', async () => {

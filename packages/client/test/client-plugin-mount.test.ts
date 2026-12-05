@@ -23,9 +23,10 @@
  * NO projection request; the mount-level D-T9-5 single-flight dedupes
  * concurrent cold reads of an unattached session), the first-frame ledger
  * auto-open, the authoritative-none zero state (the ordinary session),
- * the preset mapping (broken filtered — D-T9-9; 0.1.7: the upstream
- * roster row dropped the trust lane, so the mapping has no trust to
- * drop), the native sessions seam members (D-T9-10), the generation
+ * the preset mapping (R168: a `broken` row survives the seam with its
+ * host reason — D-T9-9; 0.1.7: the upstream roster row dropped the trust
+ * lane, so the mapping has no trust to drop), the native sessions seam
+ * members (D-T9-10), the generation
  * rebaseline (D-T9-7 + P1-5: loss schedules the CLIENT_LOCAL backoff
  * retry — the store's own lane — restore clears the loss episode
  * WITHOUT a store pull via `noteConnectionRestored`, and the
@@ -746,7 +747,8 @@ const aScenario = await (async () => {
   // The dshHome-bound legacyInspect face.
   await viewFace.legacyInspect?.()
 
-  // The preset mapping (broken filtered — 0.1.7 rows carry no trust).
+  // The preset mapping (R168: the broken `b` row survives with its reason;
+  // 0.1.7 rows carry no trust lane to drop).
   const presetsOut = await creation.listAgentPresets()
 
   // The ledger refresh re-requests the page (one more typed failure).
@@ -1389,10 +1391,11 @@ describe('P9-T9 (P9-S6) client mount — base mount (scenario A)', () => {
     })
   })
 
-  it('the preset face filters the broken rows (0.1.7: no trust lane in the roster)', () => {
+  it('the preset face keeps the broken row with its verbatim host reason (R168)', () => {
     expect(aScenario.presetsOut).toEqual([
-      { id: 'a', name: undefined, description: undefined, isDefault: false },
-      { id: 'team', name: undefined, description: undefined, isDefault: false },
+      { id: 'a', name: undefined, description: undefined, isDefault: false, broken: undefined },
+      { id: 'b', name: 'B', description: undefined, isDefault: true, broken: 'x' },
+      { id: 'team', name: undefined, description: undefined, isDefault: false, broken: undefined },
     ])
   })
 
@@ -1546,10 +1549,12 @@ describe('repair 20260927 client mount — the projection states in the view hoo
 
 // ---------------------------------------------------------------------------
 // F2 (PR #29 review supplement) — the 0.1.7 `modeSelectionEnabled` roster
-// policy: chooser enabled → every usable preset (unchanged); chooser
-// disabled → default-only (never the full roster, never an empty roster);
-// disabled + no usable default → fail-visible (no fallback to another
-// usable preset — the plugin must not decide the host's policy).
+// policy: chooser enabled → the full roster (R168: broken rows included with
+// their reason); chooser disabled → default-only (never the full roster,
+// never an empty roster); disabled + no default row → fail-visible (no
+// fallback to another preset — the plugin must not decide the host's policy).
+// R168: a broken DEFAULT row is kept, so the panel can name why it is
+// unusable instead of rendering an empty roster.
 // The policy belongs to an EXPLICIT `false` only: the field's state space is
 // `{ true, false, ABSENT }` and every host since the preset registry retired
 // the key sends ABSENT (T5–T7) — reading that as `false` trimmed the roster
@@ -1607,7 +1612,7 @@ describe('F2 preset roster policy (0.1.7 modeSelectionEnabled)', () => {
     }
   })
 
-  it('T3 — chooser disabled + the default row broken: fail-visible (NO fallback to the other usable preset)', async () => {
+  it('T3 — chooser disabled + the default row broken: the broken default survives with its reason (NO fallback to the other preset)', async () => {
     const m = mountPresets(
       [
         { id: 'standard', name: 'Standard', isDefault: true, broken: 'preset activation failed' },
@@ -1616,22 +1621,28 @@ describe('F2 preset roster policy (0.1.7 modeSelectionEnabled)', () => {
       false,
     )
     try {
-      await expect(m.listAgentPresets()).rejects.toThrow(
-        /modeSelectionEnabled=false.*no usable default/,
-      )
+      expect(await m.listAgentPresets()).toEqual([
+        {
+          id: 'standard',
+          name: 'Standard',
+          description: undefined,
+          isDefault: true,
+          broken: 'preset activation failed',
+        },
+      ])
     } finally {
       m.dispose()
     }
   })
 
-  it('T4 — chooser disabled + no default row at all: fail-visible (no silent first-usable fallback)', async () => {
+  it('T4 — chooser disabled + no default row at all: fail-visible (no silent first-row fallback)', async () => {
     const m = mountPresets(
       [{ id: 'minimal', name: 'Minimal', isDefault: false }],
       false,
     )
     try {
       await expect(m.listAgentPresets()).rejects.toThrow(
-        /modeSelectionEnabled=false.*no usable default/,
+        /modeSelectionEnabled=false.*no default preset/,
       )
     } finally {
       m.dispose()
@@ -1675,7 +1686,7 @@ describe('F2 preset roster policy (0.1.7 modeSelectionEnabled)', () => {
     }
   }
 
-  it('T5 — retired key ABSENT (every current host): the full usable roster stays visible, broken rows still filtered', async () => {
+  it('T5 — retired key ABSENT (every current host): the full roster stays visible, the broken row keeps its reason', async () => {
     const m = mountPresetsWithoutTheRetiredKey([
       { id: 'standard', name: 'Standard', isDefault: true },
       { id: 'minimal', name: 'Minimal', isDefault: false },
@@ -1685,6 +1696,13 @@ describe('F2 preset roster policy (0.1.7 modeSelectionEnabled)', () => {
       expect(await m.listAgentPresets()).toEqual([
         { id: 'standard', name: 'Standard', description: undefined, isDefault: true },
         { id: 'minimal', name: 'Minimal', description: undefined, isDefault: false },
+        {
+          id: 'ptc',
+          name: 'PTC',
+          description: undefined,
+          isDefault: false,
+          broken: 'preset activation failed',
+        },
       ])
     } finally {
       m.dispose()
@@ -1710,6 +1728,35 @@ describe('F2 preset roster policy (0.1.7 modeSelectionEnabled)', () => {
     const m = mountPresetsWithoutTheRetiredKey([])
     try {
       expect(await m.listAgentPresets()).toEqual([])
+    } finally {
+      m.dispose()
+    }
+  })
+
+  it('T8 — a broken row survives the seam with its host reason (R168: never dropped)', async () => {
+    const m = mountPresets(
+      [
+        { id: 'team-standard', name: 'Team Standard', isDefault: true },
+        {
+          id: 'team-cordis',
+          name: 'Team Cordis',
+          isDefault: false,
+          broken: 'tool-schedule is not running',
+        },
+      ],
+      true,
+    )
+    try {
+      expect(await m.listAgentPresets()).toEqual([
+        { id: 'team-standard', name: 'Team Standard', description: undefined, isDefault: true },
+        {
+          id: 'team-cordis',
+          name: 'Team Cordis',
+          description: undefined,
+          isDefault: false,
+          broken: 'tool-schedule is not running',
+        },
+      ])
     } finally {
       m.dispose()
     }
