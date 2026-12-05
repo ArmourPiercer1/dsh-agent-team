@@ -1,0 +1,16 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND173INTEGRATION",
+  "paths": [
+    "packages/runtime/test/r173-catalog-invalid.test.ts",
+    "packages/runtime/test/r173-anchor-missing-session-boot.test.ts",
+    "packages/remote/test/r173-remote-plugin-activation-codes.test.ts",
+    "packages/runtime/test/r173-remote-plugin-activation-codes-drift.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1351,
+    "to": 1355
+  },
+  "reason": "Round 173 integration (four修复 lanes merged into vnext/a1-cut): the three lanes that did not book their own spec files. (1) r173-catalog-invalid — packages/runtime/test/r173-catalog-invalid.test.ts, the real-authority + real production root + real dispatcher spec proving an unparseable Blueprint stays listed but reads migrationState:'unreadable' with a one-line broken reason naming the file, while a healthy sibling stays exactly {revision:1,schemaVersion:3,migrationState:'current'} with no broken field. (2) r173-anchor-revive — packages/runtime/test/r173-anchor-missing-session-boot.test.ts, the anchor root whose referenced session file is gone records a COLD state (cause session-persistence-not-found) and lets boot settle ready, with a negative arm proving other anchor boot errors stay fatal and a create-boot arm proving the same error is still fatal there. (3) r173-remote-codes — packages/remote/test/r173-remote-plugin-activation-codes.test.ts (the real dispatcher passing ACTIVATION_*/plugin codes through as themselves with a MESSAGING_INTERNAL negative control) and packages/runtime/test/r173-remote-plugin-activation-codes-drift.test.ts (the source-constant drift machine-check over ACTIVATION_ERROR_CODES and TEAM_PLUGIN_ERROR_CODES plus the seven value/key-split members). The fourth lane (boot-ready) booked its own spec in packages/testkit/test/p4t6-bookings/round173bootready.json (1350 -> 1351), which is why this lane starts at 1351. All production edits in the four lanes are EDITS to already-counted paths (runtime root.ts / s6-remote.ts / host.ts, remote dispatch.ts, remote contracts/types.ts + handlers/ports.ts) and the rebuilt dist mirrors live outside the scan. Zero new denylist vocabulary; the quarantine hit set is measured unchanged at fifteen.",
+  "tieNote": "MEASURED on the merged tree with all five r173 spec files on disk: an explicit set difference of the scanner's files against every booked path returned exactly these four files, and the scanner's filesScanned is 1355 against a ledger sum of 1351. 1351 -> 1355, no tolerance; the round-172 lane (1349 -> 1350) and the boot-ready lane (1350 -> 1351) are untouched and still counted."
+}

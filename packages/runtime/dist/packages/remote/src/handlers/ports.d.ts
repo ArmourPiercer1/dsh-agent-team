@@ -37,7 +37,7 @@ export interface RemoteCatalogPort {
      *
      * A4-PR7 Ruling 1 — records now carry the migration state beside the revisions:
      * `{ blueprintId, revisions: number[], revisionStates: { revision, schemaVersion,
-     * migrationState }[] }`, where `migrationState` is `current`,
+     * migrationState, broken? }[] }`, where `migrationState` is `current`,
      * `migration-required` (a version this product DEFINED and retired — the
      * operator's migration backlog) or `unreadable` (a version it never defined, so
      * nothing is owed and nothing can be claimed). Migration visibility is part of
@@ -45,6 +45,14 @@ export interface RemoteCatalogPort {
      * read. The state is not selectable by contract version, and it never selects the
      * authority algebra — the A5-12 law is about the wire version, and this is a read
      * of the bound document's version, which is the one thing that law says to read.
+     *
+     * R173 (issue #838) adds the OPTIONAL `broken` string to a revision state. The
+     * listing is identity-level by design, so a document can inspect `ok` and still
+     * be refused by the strong parser; before that field such a revision listed as
+     * `current` and failed only on `catalog.get`. A broken revision now stays listed
+     * (never silently dropped) with the host's own reason in `broken` and
+     * `migrationState: unreadable` — the R168 `agentPresets/list` marker shape. It is
+     * additive to the existing revision state, not a contract-version bump.
      *
      * `schemaVersion` is the version the BLUEPRINT DOCUMENT declares, read out of the
      * stored document. Finding F1 is why that sentence exists: a durable registry row

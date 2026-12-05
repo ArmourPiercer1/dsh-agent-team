@@ -293,6 +293,11 @@ function catalogRevisionState(states, blueprintId, revision, revisionSpelling) {
     return {
         revision,
         ...(state.schemaVersion === undefined ? {} : { schemaVersion: state.schemaVersion }),
+        // R173 (issue #838) — the R168 marker shape: a row that cannot be used
+        // stays on the listing with the host's own one-line reason, instead of
+        // being filtered out or advertised as usable. Additive and optional; the
+        // producer (`root.ts` catalogMigrationStates) is the one that decides it.
+        ...(state.broken === undefined ? {} : { broken: state.broken }),
         migrationState: state.migrationState,
     };
 }

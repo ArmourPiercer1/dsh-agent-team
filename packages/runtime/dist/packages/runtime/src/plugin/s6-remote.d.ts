@@ -225,8 +225,9 @@ export type S6RemoteErrorCode = (typeof S6_REMOTE_ERROR_CODES)[keyof typeof S6_R
  * stable machine token of WHY (the underlying typed code when the failure
  * threw one, or the boot classification: `no-durable-team-session`,
  * `generation-mismatch`, `revive-cap-exceeded`, `revive-failed`,
- * `root-enumeration-failed`); `message` is the human-readable detail the
- * open response and the Team surface carry VERBATIM (never swallowed).
+ * `root-enumeration-failed`, and — ISSUE #838 — the anchor's
+ * `session-persistence-not-found`); `message` is the human-readable detail
+ * the open response and the Team surface carry VERBATIM (never swallowed).
  * The record is PROCESS-LOCAL boot state — no durable row is written by
  * the revive attempt or by recording its failure.
  */
@@ -397,6 +398,18 @@ export interface S6CatalogMigrationState {
      */
     readonly schemaVersion?: number;
     readonly migrationState: BlueprintVersionState;
+    /**
+     * R173 (issue #838) — the one-line HOST reason this identity cannot be used,
+     * carried only when the projection actually resolved the identity and the
+     * strong parser refused it. Absent means "the projection did not find a
+     * reason", never "the document is fine": a broken producer still reaches the
+     * client as `unreadable`, only without a reason to print.
+     *
+     * The field rides the existing `revisionStates` entry additively (the same
+     * shape R168 gave `agentPresets/list`), so it is not a contract-version bump:
+     * the `catalog.list` RESULT shape has never been version-selected.
+     */
+    readonly broken?: string;
 }
 /** Port 1/12 — blueprint catalog discovery (`catalog.*`). */
 export interface S6RemoteCatalogPort {

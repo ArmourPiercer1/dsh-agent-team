@@ -18,7 +18,18 @@
  * @module @dsh-agent-team/remote/contracts/types
  */
 import type { RemoteSafeRecord } from './remote-safe.js';
-/** `catalog.list` value: `{ blueprints: [{ blueprintId, revisions }] }`. */
+/**
+ * `catalog.list` value: `{ blueprints: [{ blueprintId, revisions,
+ * revisionStates? }] }`.
+ *
+ * `revisionStates` is the A4-PR7 migration projection and is an OPEN record
+ * (D-4: the backing service owns the deep shape). R173 added one OPTIONAL
+ * additive string to each revision state — `broken` — carrying the host's
+ * one-line reason when the identity lists but the strong parser refuses it
+ * (the R168 `agentPresets/list` marker shape). It rides the existing field set
+ * and is not a contract-version bump: `catalog.list` is a v1 method whose
+ * RESULT shape has never been version-selected.
+ */
 export interface RemoteCatalogListValue {
     readonly blueprints: readonly RemoteSafeRecord[];
 }
