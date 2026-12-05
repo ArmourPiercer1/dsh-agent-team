@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.26`
+# TRIAL 测试报告 — `v0.3.0-trial.28`
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -63,6 +63,10 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 48 | **GUI 建出来的团队终于属于一个工作区（`.26`）**：trial home 起步时 `storages/workspace.json` **不存在**（无任何工作区登记），于是 新建团队 里那个"决定团队落在哪"的字段被 UI §8 的零行规则整块藏起来，团队按 profile 的 `defaultWorkspace` 建、却**没有登记行**；刷新页面时客户端无法恢复该会话（工作区未知）→ 空白 hero + 未分组。`.26` 的修法：`install-trial-profile.sh` **幂等**登记 trial workspace（realpath + `randomUUID`、`global.workspaceIds` 前置、v2 域格式原样保留），面板在零工作区时**说明**这个风险并不再静默省略该字段，单工作区且未选会话时**预选**它 | **PASS（从零安装 + GUI 实测）** | `evidence/r157-ship/REPORT.md` §2–§3、`ship-verification.log`（`storages/workspace.json: absent` → 一行 `2c339b49-…  trial-workspace`）、`gui/create-modal-ready.png` | GUIDE §3/§12 |
 | 49 | **刷新与重启后都能直接回到团队会话（本轮要解决的那件事）**：`.25` 上同样的两步会得到「团队 · N 运行中」hero + 灰 composer；`.26` 上①普通刷新 → 标题 `一句话说明当前能力 — DeepSeek Harness` / `已完成，用时 1秒` / Leader 原文，**无空白 hero**；侧边栏是 `工作区 → trial-workspace → 会话 [selected]`（不是未分组）；②**重启宿主**（换 token）后再刷新 → 同样恢复，宿主日志 `ISSUE #826: revived durable Team root 'session-c91c77e6…' in-process`。耐久域里该团队会话 `defaultWorkspace` = 世界的 `trial-workspace`，`workspace.json` 的该工作区下**同时挂着** root 与子会话两个 id（round 153/154 披露的 R152-B"GUI 建队不落 `workspaceId`"在本轮 GUI 路径上不再复现） | **PASS（刷新 + 重启两臂）** | `evidence/r157-ship/REPORT.md` §3–§4、`gui/after-reload.{txt,png}`、`gui/sidebar.{txt,png}`、`gui/after-restart.{txt,png}`、`boot-3197-run2.log` | GUIDE §12 |
 | 50 | **顺带恢复：零工作区世界里"普通新建会话"不再被挡住**：同一世界上 新建会话 落在标准 hero（`探索未至之境` + 可用 composer + `选择工作区`），不再是「选择工作区开始」的阻塞态。这是"安装器登记了工作区"的**后果**，不是单独改动 | **PASS（如实归因）** | `evidence/r157-ship/REPORT.md` §5、`gui/plain-new-session.{txt,png}` | GUIDE §11 |
+| 51 | **dock 徽标不再给 Leader 记账（`.27`，R158-D1）**：团队成员全是被动、Leader 空闲时，dock 以前永远显示「团队 · 1 运行中」。原因：`deriveTeamDockCounts()` 把 Leader 那一行也算作运行中，而 Leader 的 `RUNNING` 不是存下来的状态、是每帧按耐久 root 推导出来的，所以永远不会变。现在它先按 `kind==='leader'` 的模板与 `childSessionId === null` 认出 Leader 行并跳过，真实在跑的成员照数 | **PASS（单测 5 臂；`.28` 上 GUI 实测：建队后 dock 读「团队」、无运行中计数，展开 roster 是「Officer 已创建 / leader 运行中」）** | `packages/client/test/team-dock-model.client.spec.ts`、`evidence/r159-ship/gui/` | 回归套件 |
+| 52 | **Worker 现在能看见自己那次调用是被批准才跑的（`.27`，R158-D2）**：ask 车道的调用要等 durable control 裁决后才执行，但结果里没有任何批准痕迹，Worker 只能说「no control request」。现在 allow 分支把裁决事实（requestId / decider / decidedAt / decisionSequence / toolName）随结果带出，宿主 `tools/execute` 在 body **之后**追加一段 `[team-approval] '<tool>' ran under the durable control approval <requestId>: allowed by <decider> … The approval was ONE-SHOT …`。只加文字、不改 body：不经审批的 lane 结果逐字节不变（ADM-187），body 失败时失败留在前面、照样带这段（ADM-188） | **PASS（ADM-186/187/188；把 listener 改回直接返回 result 会让 186/188 红、187 仍绿）** | `packages/runtime/test/vnext-admission.test.mjs`、`src/plugin/vnext/admission-port.mjs` | 回归套件 |
+| 53 | **激活期拒绝不再被吞成 "internal error"（`.28`，closes #839）**：`packages/remote/src/handlers/dispatch.ts` 的 `REMOTE_BACKING_ERROR_CODES` 少了整整三族代码（`ACTIVATION_*` 29 个、`GOVERNED_*` 8 个、`TEAM_PLUGIN_*` 15 个）。不在这张精确码白名单里的错误按 invariant 5 一律改写成 `internal-error` / "internal error in remote handler"，code / cause / details 全部丢弃——这就是试用时 GUI 里只剩一句内部错误的原因。现在这 52 个码原样过网，`details.cause.code/message/details` 三层都保留 | **PASS（新臂：code、message 里的 reason、`details.cause.details` 同时保留）** | `packages/runtime/test/t12h4-s6-fail-closed.test.ts`、`dispatch.ts` | 回归套件 |
+| 54 | **Officer 没被接纳时会留下可读的原因（`.28`，partial #838）**：`ensureReviewOfficer` 的 catch 以前直接抛 `TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED`，底层原因留在 cause 里、不打印。现在先无条件打一行 stderr：`[dsh-agent-team] officer admission failed for root '<root>' (template '<officer>'): <code> — <detail>`，再按原样抛。"保留 root 会话 ID；可重试"的提示也改成限定说法：面板内重试复用同一 ID，关掉面板再试会新铸一个（reporter 连点三次得到三个 root）。另：`.27`/`.28` 上我们从零装出来的世界里 Officer 都被**接纳**（operation COMMITTED、成员行 CREATED），所以 reporter 那台 `0.2.2-rc.5` 上的真实拒绝原因**本轮没有复现**，等下一轮日志里的那行 stderr | **部分 PASS（诊断路径通；根因未定位，如实登记）** | `packages/runtime/src/plugin/vnext/root.ts`、`evidence/r159-ship/REPORT.md` §3 | GUIDE §12 |
 一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过（`.17` 复测见第 18–21 行）；
 GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径已修，残留的 dock 跳转是 `CORE_SEAM_BLOCKER` 的
 有解释 no-op）；Alpha.6 的两条臂已由真实模型在 `.19` 上补齐（第 23 行）；`.21` 上真实模型跑通了"Officer 全程
@@ -118,6 +122,8 @@ root 与子会话两个 id（round 153/154 披露的 R152-B 在 GUI 路径上不
 语义裁决）；Worker 仍看不见自己那次调用**被批准了**；**本修复之前**建出来的 root 依然没有登记行，后续给一条显式的
 「登记该目录为工作区」入口而不是偷偷收养。
 
+> **round 158 / 159 一句话（`.27` / `.28`）**：`.27` 让两条"看得见"落地——dock 徽标不再把空闲 Leader 算成运行中，Worker 的结果里带上"这次是被哪条一次性审批放行的"；`.28` 让第三条落地——团队/审批路径上的**激活期拒绝**（`ACTIVATION_*` / `GOVERNED_*` / `TEAM_PLUGIN_*` 共 52 码）不再在远端出口被改写成 "internal error"，并在 Officer 未被接纳时无条件打印底层 code 与 detail。**这三条都是"把真相交出来"，不是"修好 activation"**：reporter 那台 `0.2.2-rc.5` 世界里的真实拒绝原因本轮仍未定位，也没复现（本机 rc.2 世界里 Officer 被正常接纳）。
+
 > **勘误（2026-12-05，R149）**：本表第 23 行与上一版"一句话"里 "#837 = wake 只给注意力、不给签字权 /
 > Officer 无法签字" 的**结论已被撤回**。撤回依据是代码：ask 行的 `reviewAuthority: "leader"` 是下限
 > （`alpha6-ask-case.mjs` 硬编码），wake 文本断言"yours to decide"（`review-wake/delivery.ts`），
@@ -137,11 +143,11 @@ root 与子会话两个 id（round 153/154 披露的 R152-B 在 GUI 路径上不
 | 项 | 值 |
 | --- | --- |
 | 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
-| trial tag | **`v0.3.0-trial.26`**（当前；annotated，round 157，peel `5f2bd2e09`；相对 `.25` = 客户端工作区预选/提示 + 安装器登记 trial workspace + `client-bundle.js` 重建 + client 测试）；`.25`（annotated，round 155，peel `f71b36bac`）；历史行 —— `v0.3.0-trial.24`（annotated，round 154；**产品字节 `.24` = `.23` + Leader 侧 `recentDecisions` 投影**，但随 tag 发货的技能文本仍写"不投影 decider"，该滞后在 `.25` 收口，见 §0 第 45/46 行）；`v0.3.0-trial.23`（annotated；`.1`–`.22` 均未移动；**`.19` 是 R148 从零安装并用真实模型跑完 Alpha.6 两条臂的那一版**；`.20` 只追加文档与证据、产品字节 = `.19`；`.21` 相对 `.20` 多一条 Leader 侧交接通知；`.22` 相对 `.21` 只改 review wake 的一段文本 + 一个测试文件；`.23` 相对 `.22` = **受管行"回到 Leader"不再被 `ADMISSION_REMOTE_UNAVAILABLE` 拒**的客户端修复 + 蓝图 rev 4，已被从零安装并在 tag 字节上跑过一轮真实模型回合，见 §0 第 38/39 行；**`.24` 已被从零安装并在 tag 字节上跑过一轮真实模型回合，见 §0 第 42–44 行；`.25` 相对 `.24` 只把那份技能更正装进 tarball（`packages/**` 零改动），已被从零安装并在 tag 字节上跑过一轮真实模型回合，见第 45–46 行**） |
+| trial tag | **`v0.3.0-trial.28`**（当前；annotated，round 159，peel `d09d96cba`；相对 `.27` = #839 的 52 个错误码过网 + #838 的 stderr 诊断行 + 保留 root ID 文案限定）；`v0.3.0-trial.27`（annotated，round 158，peel `6bd11edb9`；相对 `.26` = dock 徽标不再给 Leader 记账 + Worker 结果带一次性审批说明）；上一版 `v0.3.0-trial.26`（annotated，round 157，peel `5f2bd2e09`；相对 `.25` = 客户端工作区预选/提示 + 安装器登记 trial workspace + `client-bundle.js` 重建 + client 测试）；`.25`（annotated，round 155，peel `f71b36bac`）；历史行 —— `v0.3.0-trial.24`（annotated，round 154；**产品字节 `.24` = `.23` + Leader 侧 `recentDecisions` 投影**，但随 tag 发货的技能文本仍写"不投影 decider"，该滞后在 `.25` 收口，见 §0 第 45/46 行）；`v0.3.0-trial.23`（annotated；`.1`–`.22` 均未移动；**`.19` 是 R148 从零安装并用真实模型跑完 Alpha.6 两条臂的那一版**；`.20` 只追加文档与证据、产品字节 = `.19`；`.21` 相对 `.20` 多一条 Leader 侧交接通知；`.22` 相对 `.21` 只改 review wake 的一段文本 + 一个测试文件；`.23` 相对 `.22` = **受管行"回到 Leader"不再被 `ADMISSION_REMOTE_UNAVAILABLE` 拒**的客户端修复 + 蓝图 rev 4，已被从零安装并在 tag 字节上跑过一轮真实模型回合，见 §0 第 38/39 行；**`.24` 已被从零安装并在 tag 字节上跑过一轮真实模型回合，见 §0 第 42–44 行；`.25` 相对 `.24` 只把那份技能更正装进 tarball（`packages/**` 零改动），已被从零安装并在 tag 字节上跑过一轮真实模型回合，见第 45–46 行**） |
 | 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
 | 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "4"`，`schemaVersion: 5`（rev 3 = Lead/Officer persona 文本：普通 ask 归 Officer，Officer 无 shell/文件工具；**rev 4（`.23`）= Leader 段落点名"ask 交 Officer、Leader 不代裁" + Officer persona 重写（`team_list_pending_control` 是它自己的读取口）**） |
-| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）、`tests/homes/r146-ship`（`.17` 从零安装 + 真实模型 GUI 两回合，端口 `3188`）、`tests/homes/r152-ship`（`.22` 从零安装 + rev 4 + 真实模型 GUI 一轮含 Officer 自主裁决，端口 `3193`）、`tests/homes/r153-ship`（`.23` 从零安装 + 真实模型 GUI 一轮含 Officer 自主裁决 + R152-A 入口复测，端口 `3194`）、`tests/homes/r154-ship`（`.24` 从零安装 + 真实模型 GUI 一轮：Leader 引用 `recentDecisions`，端口 `3195`）、`tests/homes/r155-ship`（`.25` 从零安装 + 真实模型 GUI 一轮：Leader 按**发货技能**引用 `decider`，端口 `3196`）、`tests/homes/r157-ship`（`.26` 从零安装 + GUI 建队 + 刷新/重启恢复，端口 `3197`）；均 gitignored，测完停止 |
-| 端口 | `3182` / `3183` / `3184` / `3188` / `3189` / `3190` / `3193` / `3194` / `3195` / `3196` / `3197`；`:3080` 与 `~/.dsh` 全程未触碰 |
+| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）、`tests/homes/r146-ship`（`.17` 从零安装 + 真实模型 GUI 两回合，端口 `3188`）、`tests/homes/r152-ship`（`.22` 从零安装 + rev 4 + 真实模型 GUI 一轮含 Officer 自主裁决，端口 `3193`）、`tests/homes/r153-ship`（`.23` 从零安装 + 真实模型 GUI 一轮含 Officer 自主裁决 + R152-A 入口复测，端口 `3194`）、`tests/homes/r154-ship`（`.24` 从零安装 + 真实模型 GUI 一轮：Leader 引用 `recentDecisions`，端口 `3195`）、`tests/homes/r155-ship`（`.25` 从零安装 + 真实模型 GUI 一轮：Leader 按**发货技能**引用 `decider`，端口 `3196`）、`tests/homes/r157-ship`（`.26` 从零安装 + GUI 建队 + 刷新/重启恢复，端口 `3197`）、`tests/homes/r158-ship`（`.27` 从零安装 + GUI 建队/刷新，端口 `3198`）、`tests/homes/r159-ship`（`.28` 从零安装 + GUI 建队且 Officer 被接纳，端口 `3200`）；均 gitignored，测完停止 |
+| 端口 | `3182` / `3183` / `3184` / `3188` / `3189` / `3190` / `3193` / `3194` / `3195` / `3196` / `3197` / `3198` / `3200`；`:3080` 与 `~/.dsh` 全程未触碰 |
 
 `CORE PATCH BUDGET = 0` 全程成立：所有改动都在本仓自己的 `packages/*`（源码 **与** tracked `dist` 镜像）、
 文档/技能、或 trial 蓝图/profile 里；upstream 树干净，无 patch-package、无 vendored 副本。
@@ -349,7 +355,7 @@ export DSH_HOME=$PWD/tests/homes/<your-world>
 export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
 
 # 1. 装 tag
-pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.26'
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.28'
 
 # 2. 受治层 + 蓝图 + Alpha.6 opt-in
 bash docs/trial/install-trial-profile.sh

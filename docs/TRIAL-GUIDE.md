@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.26`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.28`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -178,6 +178,18 @@ round 153（2026-12-05）**不再改产品字节**，只补做一件 round 152 �
 裁决者是 Officer 本人 ⇒ R149-D2 是**模型可见**的缺口。
 证据 = `dev/agent-workflow/evidence/r153-ship/`（REPORT + 安装 transcript + 13 行 ledger + 两份 transcript/facts + VOM/截图 + 快腿日志）。
 
+round 159（2026-12-06）产出 `v0.3.0-trial.28`：**团队/审批的报错不再被吞成 "internal error"**（#839），并给 #838 留下可读的诊断。
+(1) **根因不在团队逻辑，在远端错误的出口白名单**：`packages/remote/src/handlers/dispatch.ts` 的 `REMOTE_BACKING_ERROR_CODES` 是**精确码**列表，少了 `ACTIVATION_*`（29）、`GOVERNED_*`（8）、`TEAM_PLUGIN_*`（15）三族共 52 个码；不在列表里的错误按 invariant 5 改写成 `internal-error`，code / message / details 全部丢弃。于是「Officer 没被接纳」到 GUI 只剩一句内部错误。
+(2) **改动**：补齐 52 个码（三层 details 原样过网）；`ensureReviewOfficer` 的 catch 先无条件打一行 stderr（`[dsh-agent-team] officer admission failed for root '<root>' (template '<officer>'): <code> — <detail>`）再抛；"保留 root ID；可重试"的提示改为限定说法（面板内重试复用同一 ID；关掉面板再试会新铸一个，reporter 连点三次得到三个 root）。
+(3) **零安装**：全新世界 `tests/homes/r159-ship`（目录不存在起步）→ 装 `.28` → `Done in 32.8s`；锁 tarball = `git rev-parse v0.3.0-trial.28^{commit}`（`d09d96cba`）；装出 `0.3.0-trial.28`；`ALPHA6-OPT-IN: present`；`GET /` 401、`/?token=<right>` 303、`/team-remote` MOUNTED、boot 里 `error/fail` 匹配 0；`workspace.json` 一行 `trial-workspace`。
+(4) **GUI 实测（本机 rc.2 代）**：面板「默认工作区」= `trial-workspace`、蓝图 `trial-team` 显示「兼容性 ✓ 就绪」→ 创建团队 → 耐久域 `team_sessions 2` / `members 4`（Officer `CREATED`）/ 两条 operation 都 `COMMITTED` 且带子会话 id ⇒ **这一版在本机把团队建成了、Officer 被接纳**；刷新后 hero 读「团队」而**没有**「N 运行中」，展开 roster 是「Officer 已创建」+「leader 运行中」（`.27` 的 dock 修复）。
+(5) **不声称 / 未修**：reporter 那台 `0.2.2-rc.5` 世界里的真实拒绝原因**本轮没有复现**，`.28` 交出去的是**可见性**（那行 stderr + 透传的 code）而不是根因；#838 另两条（回收 PREPARED op 行与孤儿子会话、写耐久前先探部署能力）未做；#832 仍开。
+
+round 158（2026-12-06）产出 `v0.3.0-trial.27`：dock 徽标不再给 Leader 记账（R158-D1），Worker 能看见自己那次调用是被批准才跑的（R158-D2）。
+(1) **徽标**：`deriveTeamDockCounts()` 先认出 Leader 行（`childSessionId === null` 或 leader 模板 id）并跳过——Leader 的 `RUNNING` 是每帧推导值、没有存储状态，以前会把空闲团队永久计成「1 运行中」。
+(2) **审批可见**：`admission-port.mjs` 把 durable 裁决事实随执行结果带出，`tools/execute` 瀑布在 body **之后**追加一段 `[team-approval] … allowed by <decider> … ONE-SHOT …`；不经审批的 lane 结果逐字节不变；body 失败时自带的错误保留。
+(3) **零安装 + GUI 实测**见 REPORT §0 第 51–52 行；`v0.3.0-trial.27` peel `6bd11edb9`。
+
 round 157（2026-12-05/06）改的是客户端与安装脚本，产出 `v0.3.0-trial.26`：**GUI 建出来的团队不再"不属于任何工作区"**。
 (1) **缺陷**（round 156 在 `.25` 上实测）：trial home 起步时 `storages/workspace.json` 不存在，于是 新建团队 里"决定团队落在哪"的
 工作区字段被 UI §8 的零行规则整块藏起来——用户在最需要它的世界里看不到它；团队按 profile 的 `defaultWorkspace` 建、**没有登记行**，
@@ -246,10 +258,10 @@ R149-D2 补上。
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.26`（annotated，round 157，peel `5f2bd2e09`；**相对 `.25` = 客户端工作区预选/零工作区提示 + 安装器幂等登记 trial workspace + `client-bundle.js` 重建 + client 测试**，见 REPORT 第 48–50 行与 `evidence/r157-ship/`）；上一版 `.25`（round 155，peel `f71b36bac`） | `git rev-parse v0.3.0-trial.26^{commit}` |
+| trial tag（当前） | `v0.3.0-trial.28`（annotated，round 159，peel `d09d96cba`；**相对 `.27` = 远端 52 个激活/团队错误码过网（#839）+ Officer 未接纳时打印底层 code/detail（#838 诊断半边）+ 保留 root ID 文案限定**，见 REPORT 第 53–54 行与 `evidence/r159-ship/`）；上一版 `.27`（round 158，peel `6bd11edb9`；dock 徽标 + Worker 可见一次性审批，见 REPORT 第 51–52 行）、`.26`（round 157，peel `5f2bd2e09`） | `git rev-parse v0.3.0-trial.26^{commit}` |
 | 前一个 trial tag | `v0.3.0-trial.24`（round 154；产品字节 = `.23` + Leader 侧 `recentDecisions` 投影（R149-D2），但发货技能文本仍说"不投影 decider"，`evidence/r154-ship/`）、`v0.3.0-trial.23`（round 152/153；产品字节 = `.22` + 受管行「以 Team 模式打开」不再被 `ADMISSION_REMOTE_UNAVAILABLE` 拒（R152-A）+ 蓝图 rev 4，`evidence/r152-blueprint/`、`evidence/r153-ship/`）、`v0.3.0-trial.22`（round 151；wake 文本三句，`evidence/r151-wake-payload/`） | `git rev-parse v0.3.0-trial.24^{commit}` |
-| tag 指向的 commit | `5f2bd2e09`（`.26` 的版本提交；`git rev-parse v0.3.0-trial.26^{commit}` 给的就是它）。**它不是包含本文档的最新提交**——报告/指南/证据的提交落在 tag 之后（`docs/**` 不在 `package.json#files` 里，不随包发货；tag 只需要版本行与要发货的 `.agents/skills`）。旧版的这一行曾写"就是包含本文档的那个提交"，对 `.24` 及更早的 tag 已经不成立，见下方勘误 | `git rev-parse v0.3.0-trial.26^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.26` | `node -p "require('./package.json').version"` |
+| tag 指向的 commit | `d09d96cba`（`.28` 的版本提交；`git rev-parse v0.3.0-trial.28^{commit}` 给的就是它）。**它不是包含本文档的最新提交**——报告/指南/证据的提交落在 tag 之后（`docs/**` 不在 `package.json#files` 里，不随包发货；tag 只需要版本行与要发货的 `.agents/skills`）。旧版的这一行曾写"就是包含本文档的那个提交"，对 `.24` 及更早的 tag 已经不成立，见下方勘误 | `git rev-parse v0.3.0-trial.26^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.28` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -329,7 +341,7 @@ pnpm store path        # 必须回显 $PWD/.xdg-trial/pnpm/store/v11，否则先
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.26
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.28
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -351,7 +363,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.26"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.28"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -364,7 +376,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.26^{commit}
+git rev-parse v0.3.0-trial.28^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；

@@ -13093,3 +13093,58 @@ API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显�
 **证据**：`dev/agent-workflow/evidence/r157-ship/` — `REPORT.md`（§1 缺陷 / §2 零安装与安装前后 registry 对比 / §3 GUI 预选与建队 /
 §4 刷新+重启两臂 / §5 普通会话 / §6 未修清单 / §7 文件）、`ship-verification.log`、`boot-3197-run1.log`、`boot-3197-run2.log`、
 `gui/`（VOM + 截图 8 组）、`ledger-round.jsonl`、`team-sessions.json`、`workspace-before-after.json`、三个复跑脚本。
+
+## Round 158 — 2026-12-06 — `v0.3.0-trial.27`：dock 徽标诚实 + Worker 可见那次审批（R158-D1/D2）
+
+**R158-D1（dock 徽标）**：`deriveTeamDockCounts()` 把 Leader 行也当 `RUNNING` 计数，而 Leader 的 `RUNNING` 是
+`projection-source.ts` 每帧按耐久 root 推导的值、没有存储 lifecycle ⇒ 空闲团队永久读作「1 运行中」。现在先按
+`snapshot.templates.filter(t => t.kind === 'leader')` 与 `childSessionId === null` 认出 Leader 行并跳过（`isLeaderRow`），
+其余行仍按 `lifecycle === 'RUNNING'` 计数。单测：原 3 臂改期望（`{runningSessions:1, pendingControls:2}`）+ 新增 2 臂
+（空闲耐久团队 → 0；`childSessionId === null` 且模板未知 → 仍 1）。
+
+**R158-D2（Worker 可见审批）**：`admission-port.mjs` 的 ask allow 分支把 durable 裁决事实
+（`requestId/decider/decidedAt/decisionSequence/actionName/toolName`）放进 per-port `approvalNotices` WeakMap（key = execution
+receipt），宿主 `tools/execute` 监听器在 body 之后追加一段 `[team-approval] '<tool>' ran under the durable control approval
+<requestId>: allowed by <decider> at <decidedAt> (decisionSequence N). The approval was ONE-SHOT and is already consumed by this
+call; …`；`tools/result` 删除该 key。只改文字不改 body：lane 直通（不经审批）时结果逐字节不变（ADM-187）；body `isError:true`
+时失败保留、附注照加（ADM-188）。把监听器改回直接返回 `result` 会让 ADM-186/188 红、187 仍绿（mutation 实测）。
+runtime admission 套件 177/177；client 60 files / 956 tests。
+
+**门禁（如实登记一次污染）**：全量十腿在 `6bd11edb9` 上 `pass=9 fail=1`、`seconds=433.4`，唯一红是 `census`：
+两次捕获 `611f/7535l` vs `611f/7536l`、身份集合 DIFFER——**原因是跑门禁期间改了 tracked 测试文件**，不是产品红。
+`.28` 的全量读数另记（见 Round 159）。
+
+**发布门不动**：无 upstream patch，`release BLOCKED`，PR #822 DRAFT；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+## Round 159 — 2026-12-06 — `v0.3.0-trial.28`：激活期拒绝不再被吞（#839，partial #838）
+
+**缺陷链（#838/#839）**：`team.create` → `ensureReviewOfficer` → `runtime.performAction({action:'create-member', …})` →
+`journal.prepare` → `adapter.createChildSession` → `durability.ensureDurable` 失败 ⇒ operation 停在 PREPARED、留下孤儿子会话、
+没有 MemberInstance 行；catch 再包成 `TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED` 抛出。这个码**不在**
+`REMOTE_BACKING_ERROR_CODES` 里，于是按 invariant 5 被改写成 `internal-error` / "internal error in remote handler"，
+code/message/details 全丢 ⇒ GUI 只剩一句内部错误。
+
+**#839 修法**：`packages/remote/src/handlers/dispatch.ts` 白名单补 52 个码——`ACTIVATION_*` 29 个（源自
+`packages/runtime/activation/errors.ts`）、`GOVERNED_NATIVE_*` 8 个、`TEAM_PLUGIN_*` 15 个（含
+`TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED`、`TEAM_PLUGIN_WORKSPACE_NOT_FOUND`）；源码里不存在 `VNEXT_*`/`PRESET_*`，故未加。
+`details.cause.code/message/details` 三层保留。
+
+**#838 诊断半边**：`root.ts` 的 `ensureReviewOfficer` catch 在 strict throw 之前无条件 `console.error`：`[dsh-agent-team]
+officer admission failed for root '<root>' (template '<officer>'): <code> — <detail>`。另把「保留 root 会话 ID；可重试」的文案
+改为限定说法（面板内重试复用同一 ID；关面板后重试新铸 ID——reporter 连点三次得到三个 root）。arms: `t12h4` 新臂断言 code /
+message 里的 reason / `details.cause.details` 同时保留（3/3）；creation-panel 文案 2 处期望更新（20/20）。
+
+**零安装与 GUI 实测**：全新世界 `tests/homes/r159-ship`（目录不存在起步）→ 装 `.28` → `Done in 32.8s`；锁 tarball
+`tar.gz/d09d96cba…` = `git rev-parse v0.3.0-trial.28^{commit}`；装出 `0.3.0-trial.28`；`ALPHA6-OPT-IN: present`；
+`GET /` 401、`/?token=<right>` 303、`/team-remote` MOUNTED、boot `error/fail` 匹配 0；`workspace.json` 一行 `trial-workspace`。
+GUI（端口 `3200`）：面板「默认工作区」= `trial-workspace`、蓝图 `trial-team` → 「兼容性 ✓ 就绪」→ 创建团队成功；耐久域
+`team_sessions 2` / `members 4`（Officer **CREATED**）/ 两条 operation **COMMITTED** 且带子会话 id ⇒ 本机世界里 Officer 被接纳。
+刷新后 hero 读「团队」且**无**运行中计数，展开 roster = 「Officer 已创建」+「leader 运行中」（`.27` 的 R158-D1 live 证据；
+`.26` 同一位置读作「团队 · 1 运行中」）。
+
+**全量门禁**：`d09d96cba` 上 `DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none
+seconds=415.5`（census 两次捕获身份集合相同；`artifacts-at-head` `compared=1971 drift=0`；`append-only-log` 绿）。
+
+**如实拆开**：reporter 那台 `0.2.2-rc.5` 世界里的真实拒绝原因**本轮未复现、未定位**（候选：`GOVERNED_NATIVE_PRESET_UNAVAILABLE`、
+`mountMemberA5sfRealm` 拒绝、`ACTIVATION_BARRIER_REJECTED`）；`.28` 交出去的是可见性，不是根因修复。#838 另两条（回收 PREPARED
+op 行与孤儿子会话；写耐久前先探部署能力）未做；#832 仍开；R149-D1/D3 未动。
