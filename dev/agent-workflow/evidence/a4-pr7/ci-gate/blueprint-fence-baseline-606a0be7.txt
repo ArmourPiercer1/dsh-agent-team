@@ -1,4 +1,13 @@
 # A4-PR7 §7.6 blueprint-fence BASELINE for scripts/ci-pr-gate.mjs
+# RE-RECORDED (open, 2026-12-06, round 170 / issue #838) on vnext/a1-cut: ONE identity
+#   line, a LINE-SHIFT of the SAME two v5 sites in
+#   packages/runtime/test/vnext-admission.test.mjs — L4938=v5 unchanged and
+#   L8157=v5 -> L8286=v5. Cause: round 170 added ADM-190/ADM-191 (a capability-DENIED
+#   ToolBinding is dropped with a recorded reason; an un-denied orphan still fails closed)
+#   BELOW both Alpha.6 documents: +129 lines net, 0 removed, so the SECOND document moved
+#   down exactly 129 lines. Byte-unchanged documents, unchanged digits, nothing authored and
+#   nothing resolved; every other identity is verbatim-unchanged. Re-recorded from the gate's
+#   own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
 # RE-RECORDED (open, 2026-12-06, round 166 / issue #838) on vnext/a1-cut: ONE identity
 #   line, a LINE-SHIFT of the SAME two v5 sites in
 #   packages/runtime/test/vnext-admission.test.mjs — L4938=v5 unchanged and
@@ -296,4 +305,9 @@ OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: 
 #     CARRIED-subset mount arm for #838. No blueprint document was authored, edited or
 #     resolved; the two `=v5` fixture literals are byte-unchanged. Re-recorded from the gate's
 #     own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
-OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8157=v5
+#   - vnext-admission.test.mjs moved L8157 -> L8286 (L4938 unmoved) because round 170
+#     (2026-12-06) added ADM-190/ADM-191 below the second fixture (+129 lines net, 0 removed),
+#     the DENIED-ToolBinding drop arms for #838. No blueprint document was authored, edited or
+#     resolved; the two `=v5` fixture literals are byte-unchanged. Re-recorded from the gate's
+#     own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8286=v5

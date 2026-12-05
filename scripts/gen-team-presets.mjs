@@ -42,7 +42,6 @@ import { parse as parseYaml } from 'yaml'
 import {
   GENERATED_BLOCK_BEGIN,
   GENERATED_BLOCK_END,
-  REASON_CODES,
   TEAM_PRESET_SPECS,
   UNSUPPORTED_TOOL_ROWS,
   applyHostGuards,
@@ -297,7 +296,7 @@ function buildBlock(pin) {
     '#',
     `# The plugin also supports the older host ${labelA}, whose bases do not compose every row below.`,
     '# Those rows are NOT deleted: each carries a Loader availability guard',
-    "# (`disabled: !!js ctx.get('pluginPackages')?.packageOf(\'<pkg>\', baseUrl) === undefined`), so the row",
+    "# (`disabled: !!js ctx.get('pluginPackages')?.packageOf('<pkg>', baseUrl) === undefined`), so the row",
     '# mounts where its plugin package resolves and is skipped where it does not. The preset therefore',
     `# mounts cleanly on ${labelA} and keeps every tool on ${labelB}.`,
   ]
