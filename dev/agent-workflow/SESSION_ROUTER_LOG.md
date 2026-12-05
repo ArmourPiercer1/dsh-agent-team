@@ -12920,3 +12920,69 @@ PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` / `~/.dsh` / `~/.bsk` 
 `3083 appended, 0 removed`，`typecheck` 全包干净，`blueprint-fence` 报 `dirty 21 files/56 sites` 但
 `no new offending path`（新增的是文档里的散文引用，不是新的蓝图入口）。原文 =
 `dev/agent-workflow/evidence/r153-ship/gates/01-ci-pr-gate-fast.log`。
+
+
+## Round 154（2026-12-05）— `.24`：R149-D2 在工具面收口（Leader 可读 `recentDecisions`），并已在 tag 字节上量到
+
+**起点**：round 153 在装出来的 `.23` 上量到——那一轮的 Leader 自己写"`team_list_pending_control` 不投影『谁签的字』，
+所以我只能确认该 leg 已由某位合法裁决者决定并消耗，无法从工具输出断言具体是 Officer 本人"。缺口已从内部观察升级为
+**模型可见**。本轮就补这一条。
+
+**改动（产品）**：`packages/tools/src/types.ts` 加 `PendingControlDecisionRow`；`pending-control-listed` 臂（Leader 侧）
+新增可选 `recentDecisions?` / `decisionHistoryLimit?` / `decisionHistoryTruncated?`。`packages/tools/src/tools.ts`：
+`PENDING_DECISION_HISTORY_LIMIT = 10`，从 `state.decisions` 取最近 10 条（按 `decisionSequence` 升序），join `state.requests`
+补 `approvalCaseId` / `legOrdinal`，投影 `decision` / `decider{kind,instanceId,role}` / `decidedAt` / `note`；
+assigned Officer 的臂一字未动（A6-PR5 边界保留）。测试 = `packages/tools/test/c1-list-pending-control.test.ts`（**编辑**既有文件，
+新增 4 条：Leader 可读、12 条只给最近 10 + `truncated` + 升序 + 二次读取幂等、assigned Officer 无历史字段、描述含新字段名），
+20/20；`packages/tools` 179/179；`pnpm typecheck` 干净。tracked `dist` 镜像重建（`DSH-ARTIFACT-VERDICT … verdict=ok
+compared=1971 glue=40`）。
+
+**门禁**：产品 head `4d13b93f3` 全量十腿 →
+`DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none seconds=345.8`
+（census 两次捕获 `611f/7535l`，两次身份集合完全相同；比 round 152 的 `611f/7531l` 多 4 行 = 本轮 4 条用例；仍是编辑既有
+测试文件，p4t6 无需新 lane）；`artifacts-at-head` = `compared=1971 drift=0`、`glue=40`；`append-only-log` = `3092 appended,
+0 removed`；`lint-identities new 0, resolved 13`；`blueprint-fence dirty 21 files/56 sites`（无新入口）。
+**同一棵树的第一次 `pnpm build` 是 RED**：`content-drift (git add)`——tracked `dist` 未暂存；`git add -A packages/` 后重建立即
+`verdict=ok`。这一步照实记录，不写成"一次就绿"。版本行 `665b5053a`（只改根 `package.json` 的 `version`）快腿 →
+`pass=9 fail=0 skip=1 skipped=census legs=10 refused=0 refusedlegs=none seconds=75.4`。原文 =
+`evidence/r154-ship/gates/01-ci-pr-gate-full-4d13b93f3.log`、`02-ci-pr-gate-fast-665b5053a.log`。
+
+**零安装（`.24`）**：全新世界 `tests/homes/r154-ship`（目录不存在起步）→ 从 tag 装 `.24`：`Done in 27.8s using pnpm v11.7.0`，
+无 ECONNRESET；锁 tarball `…/tar.gz/665b5053a7dd12ccb1ffaabbe976f27b6ee4bd09` = `git rev-parse v0.3.0-trial.24^{commit}`
+（两次相同）；装出 `0.3.0-trial.24`；受治层脚本字节取自 **tag worktree** → `TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service
+pairs, presets: a5sf-governed-member)`、`ALPHA6-OPT-IN: present`；蓝图 `sha256 7af1a8d6…`（`schemaVersion: 5`、
+`revision: "4"`）；`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；HTTP `GET /` 401、`/?token=x` 401、
+`GET /team-remote` 401、`POST /team-remote` 401、`/?token=<right>` 303；boot 里 `error|fail|warn` 匹配 **0**；首启耐久 =
+`team-root` + `inst-leader` + Officer `inst-0se2hmp1dfk5`。原文 = `evidence/r154-ship/ship-verification.log`（77 行）。
+
+**装出字节上的真实一轮**（`deepseek-official / deepseek-flash`、宿主 `:3195`、rev 4、GUI 建团队；面板 `已完成，用时 32秒`，
+会话标题 `Worker 执行 echo 并查批准签字人`）：root `session-89251e5d-8ec5-443d-ab7c-4fbdb2aabd0c`；Officer `inst-1hetmz91qmu7`
+（子会话 `session-team-child-714838e81d3852c751e7c7ed9699c638`）；Worker `inst-1bj666c0ng30`（子会话
+`session-team-child-85cf1d0947ab63b581da992ba966c97b`）；case `case-08w8feo1kerfdr04baqnm1db`；request
+`ctrl-0l663c605jub4x1y7dpwc0q3`。时间序：request `04:03:41.355` → decision `04:03:44.808`（**3.453 s**，decider = Officer
+instance / role `member`，note 原文在案）→ 区间关闭 `04:03:46.740`；13 行耐久账本；worker `bash {"command": "echo
+R154-SHIP"}` exit 0，最终 `STDOUT<<< R154-SHIP >>>`。
+
+**决定性读数**：Leader 的**第一次** `team_list_pending_control` 返回 `"recentDecisions":[]`（那时还没裁决）；**第二次**返回
+`"recentDecisions":[{"requestId":"ctrl-0l663c605jub4x1y7dpwc0q3","approvalCaseId":"case-08w8feo1kerfdr04baqnm1db",
+"legOrdinal":1,"decision":"allow","decider":{"kind":"instance","instanceId":"inst-1hetmz91qmu7","role":"member"},
+"decidedAt":"2026-12-05T04:03:44.808Z","decisionSequence":11,"note":"Worker bash execution under confined-subprocess
+boundary; no policy-exceeding scope in the row."}]` + `"decisionHistoryLimit":10` + `"decisionHistoryTruncated":false`。
+Officer 那一次读取的键集合是 `["count","pending","rootSessionId","status","truncated"]`（**无**历史字段）——负向面同时量到。
+Leader 最终回答逐字引用 `decider` / `decidedAt` / `legOrdinal` / `approvalCaseId` / `decisionSequence`，并写"the skill said
+tool doesn't project decider — but this build does"。逐字原文 = `evidence/r154-ship/REPORT.md` §2.1–§2.2、`model-facts.jsonl`、
+`transcripts/`。
+
+**同轮发现并修掉的技能滞后**：`.24` 装出来的 `.agents/skills/team-leader-operations/SKILL.md` 仍写"`team_list_pending_control`
+不投影 decider"（A6-PR5 时代的真话），与刚发布的工具矛盾——模型自己发现了。本轮的 docs/skill 提交把该段改为指向
+`recentDecisions`，并保留一段 `CORRECTION (0.3.0-trial.24, R149-D2)` 说明旧说法何时失效。
+
+**如实拆开 / 勘误**：①N=1 回合、1 个模型、1 个团队，不构成统计；②历史窗口固定 10 条，超出只置 `truncated` 不翻页；
+③裁决行只在已裁决后出现；④R149-D1 与 R149-D3 的载荷边界仍**未修**；⑤**勘误**：round 152/153 写过的"产品路径（GUI 新建
+团队）会带 `workspaceId` 并 `attachSession`"被本轮与上一轮证伪——`r153-ship` / `r154-ship` 都是经 GUI 建团，`workspace.json`
+的 `workspaceIds` 仍为 `[]`，R152-B 改判为**影响 GUI 主路径**且未修；⑥r154 boot log 里出现两行
+`UTE2-WRITER-LOCK reclaimed previousPid=17`（r153 的 boot 里没有），本轮**记录但不解释**，不声称已定性。
+
+**发布门不动**：`CORE PATCH BUDGET = 0`（改动全在本仓 `packages/tools` 与 tracked `dist`、测试、技能、文档、版本号；
+upstream 干净）；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` /
+`~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库（证据里 token 已脱敏）。

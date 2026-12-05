@@ -166,7 +166,12 @@ it as a promised support contract — the ruling's blanket sentence has not been
    `team_resolve_control` accepts its call (`assignedOfficer: true` is forwarded for a
    non-Leader caller). So on a delegated leg **either** the Officer **or** the Leader may
    decide — first decision wins. If you call after someone else already decided you get
-   `CONTROL_REQUEST_DECIDED`; do not retry, read the ledger.
+   `CONTROL_REQUEST_DECIDED`; do not retry. **Since `0.3.0-trial.24`** the answer is on the
+   same read you already use: the Leader's `team_list_pending_control` response carries
+   `recentDecisions` (last `decisionHistoryLimit` = 10 durable decisions, newest last) with
+   `decision`, `decider`, `decidedAt`, `decisionSequence` and — for case legs —
+   `approvalCaseId`/`legOrdinal`. Cite those fields instead of guessing (the ledger page is
+   not a Leader tool).
    **A handoff is a separate notice**: when the Officer gives the leg back, you receive
    `[team-control-transferred requestId=<id>] … handedOffBy / cause / reason /
    transferredAt … It is now YOURS to decide`. That is a NEW fact, not the creation
@@ -182,9 +187,13 @@ it as a promised support contract — the ruling's blanket sentence has not been
    returns exactly those rows (requester, subject, tool, kind, `reviewAuthority`), and
    that `handoff` moves the wait to you, possibly a long one. The payload is still
    id-only, so treat a handoff as "the reviewer chose to hand over", not as evidence
-   about the facts — and note that two things the text does **not** fix: you still cannot
-   see from the tool output **who** decided a leg (`team_list_pending_control` does not
-   project the decider), and a control notice can still queue behind your busy turn.
+   about the facts — and note the one thing the text still does **not** fix: a control notice
+   can still queue behind your busy turn (R149-D1).
+   **CORRECTION (`0.3.0-trial.24`, R149-D2)**: the older sentence here said
+   `team_list_pending_control` "does not project the decider" — that is no longer true and
+   was measurably wrong on `.24`. The Leader view now returns `recentDecisions`; the
+   assigned-Officer view deliberately does not (A6-PR5 scope). If another agent or an
+   older note tells you the decider is unavailable, verify with one read before believing it.
 4. `team_resolve_control`:
    - `allow` — records `control-decision-recorded` allow; authorizes that EXACT scope
      **exactly once**. The centre mints a one-shot grant that the last-mile guard spends
