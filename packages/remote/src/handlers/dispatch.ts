@@ -548,6 +548,37 @@ export const REMOTE_BACKING_ERROR_CODES = [
     'GOVERNED_NATIVE_PRESET_UNAVAILABLE',
     'GOVERNED_NATIVE_SURFACE_CHANGED',
     'GOVERNED_NATIVE_SURFACE_CONFLICT',
+    // ISSUE #839 ROUND 173 — the rest of the closed `TEAM_PLUGIN_ERROR_CODES`
+    // vocabulary (packages/runtime/src/plugin/types.ts). The round-172 join
+    // above admitted only the `TEAM_PLUGIN_`-prefixed values, but dispatch
+    // matches by VALUE, not by key: the saved-source authority (thrown through
+    // `catalog.list`/`catalog.get`), the handoff target preflight, and the
+    // builtinToolDeny lane all throw values whose KEY carries the
+    // TEAM_PLUGIN_ prefix while the VALUE does not, so those refusals still
+    // degraded to `internal-error`. Each value below is enumerated from that
+    // one source constant; none is an internal-invariant violation.
+    //
+    // DISCLOSURE: the two saved-source READ refusals
+    // (`TEAM_BLUEPRINT_DIR_UNREADABLE` / `TEAM_BLUEPRINT_FILE_UNREADABLE`)
+    // are typed refusals whose message embeds the underlying fs error text,
+    // which can name the operator's configured `blueprintDir`. That is the
+    // authority's own deliberate diagnostic (its `details` carry the `name`/
+    // `code`, lossless-checked), not an internal invariant leak — but it does
+    // mean these two messages are not path-free. A wire that must stay
+    // path-free needs a message scrub at the authority, not a re-add of the
+    // omit that produced #839.
+    //
+    // The ONE member of that constant deliberately NOT here:
+    // `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH`. The governance service boundary maps
+    // it to `POLICY_STATE_SNAPSHOT_MISMATCH` (see the `mutations` note above),
+    // which is the wire code for that condition; admitting the raw authority
+    // code would put two wire codes on one condition. That decision is pinned
+    // by `packages/remote/test/r173-remote-plugin-activation-codes.test.ts`.
+    'TEAM_BLUEPRINT_DIR_UNREADABLE',
+    'TEAM_BLUEPRINT_FILE_UNREADABLE',
+    'TEAM_BLUEPRINT_REVISION_DUPLICATE',
+    'TEAM_BLUEPRINT_REVISION_FROZEN',
+    'TEAM_HANDOFF_TEAM_CREATION_UNAVAILABLE',
     'TEAM_PLUGIN_CONFIG_INVALID',
     'TEAM_PLUGIN_CREATE_FAILED',
     'TEAM_PLUGIN_GLUE_UNAVAILABLE',
@@ -562,6 +593,13 @@ export const REMOTE_BACKING_ERROR_CODES = [
     'TEAM_PLUGIN_SERVICE_MISSING',
     'TEAM_PLUGIN_WORKSPACE_ATTACH_FAILED',
     'TEAM_PLUGIN_WORKSPACE_NOT_FOUND',
+    // ISSUE #839 ROUND 173 — the builtinToolDeny lane (issue #823, plugin
+    // `TOOL_DENY_REFUSAL_CODES`): authoring (`intent.probe`) and boot record
+    // these as the refusal identity. They are closed stable values of the
+    // plugin vocabulary, so a throw that carries one as `code` must reach the
+    // caller as itself rather than as a crash.
+    'TOOL_DENY_SURFACE_UNAVAILABLE',
+    'TOOL_DENY_UNKNOWN_NAME',
 ] as const
 
 /** The closed set form of {@link REMOTE_BACKING_ERROR_CODES} (O(1) lookup). */
