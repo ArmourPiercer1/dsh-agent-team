@@ -177,6 +177,14 @@ it as a promised support contract — the ruling's blanket sentence has not been
    differently only because one wake rendered the ask's summary and the other carried
    just the `requestId`. If the Officer hands off citing "insufficient detail", that is
    correct escalation behaviour, and the leg is yours to decide on the facts you hold.
+   **Since `0.3.0-trial.22` the wake text names the read that fills that gap**: it tells
+   the assigned reviewer that `team_list_pending_control` is scoped to that reviewer and
+   returns exactly those rows (requester, subject, tool, kind, `reviewAuthority`), and
+   that `handoff` moves the wait to you, possibly a long one. The payload is still
+   id-only, so treat a handoff as "the reviewer chose to hand over", not as evidence
+   about the facts — and note that two things the text does **not** fix: you still cannot
+   see from the tool output **who** decided a leg (`team_list_pending_control` does not
+   project the decider), and a control notice can still queue behind your busy turn.
 4. `team_resolve_control`:
    - `allow` — records `control-decision-recorded` allow; authorizes that EXACT scope
      **exactly once**. The centre mints a one-shot grant that the last-mile guard spends
@@ -266,7 +274,9 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
   permission.
 - **That the Officer saw everything you saw** — false in general. The wake payload can be
   minimal (only `requestId`), so an Officer handoff may mean "nothing judgeable was
-  delivered", not "this is a Leader-only decision".
+  delivered", not "this is a Leader-only decision". Since `.22` the wake text points the
+  reviewer at `team_list_pending_control` as its own scoped read — but the payload is
+  unchanged, so do not claim the wake itself now carries the case.
 - **A hold is not a decision** — never report `officer-not-admitted`, `officer-ambiguous`,
   `officer-availability-unconfirmed`, `config-invalid` or `leader-unavailable` as an
   approval, a denial or a grant. The request stays pending until a real decision.

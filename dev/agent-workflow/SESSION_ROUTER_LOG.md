@@ -12718,3 +12718,51 @@ seq 25），Officer 于 01:00:47 回信（seq 27）说明 leg 已按 handoff 归
 **未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
 无 upstream patch；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+---
+
+## Round 151 — 2026-12-05 — `v0.3.0-trial.22`：review wake 文本点名"哪一次读就补上缺口"（R149-D3 收窄）
+
+**起点**：R149 的两跑对照留下 R149-D3——同一 build、同一蓝图，run1 的 Officer 拿到的 wake 足以裁决（5.9 s allow），
+run2 的 wake 只有 `requestId`，Officer 原话 "Insufficient detail to judge: only the requestId was provided —
+no summary, toolName, kind, or authority scope"，于是 `officer-handoff` 把 leg 交回 Leader，而控制通知走
+await-idle 队列、比交接晚约 10 分钟（R149-D1）。本轮目标：**不改载荷**（ADR-A6-1 仍要求 wake 只带 id），
+只让被指派者知道"缺口用哪一次读就能补上"。
+
+**改动（commit A `33d578240`，产品字节）**：`packages/runtime/review-wake/delivery.ts` 的 requestIds 分支加入三句
+（原文见下），`dist` 镜像同 commit 重建；测试 `packages/runtime/test/a6-pr4-review-wake-delivery.test.ts` 增一条臂
+（文件现有 7 条），钉住三句关键短语（`scoped to YOU as the assigned reviewer` / `requester, subject, tool, kind` /
+`a handoff moves the wait to the Leader`）、并钉住旧短语（`re-inspecting the case first is not required` /
+`may be Leader-only for a delegated reviewer`）不再出现、且全文不含 `allow`。版本号 → `0.3.0-trial.22`。
+
+**新 wake 文本（requestIds 分支，逐字节）**：
+1. `You are the assigned reviewer for these legs: … the FIRST decision on a leg is authoritative (a later attempt is refused `CONTROL_REQUEST_DECIDED`).`
+2. `The wake carries the ids, not the case: what a leg is about — requester, subject, tool, kind and the `reviewAuthority` scope — is one read away, because `team_list_pending_control` is scoped to YOU as the assigned reviewer and returns exactly these pending rows. Call it once, then decide; no wider investigation of the case is needed.`
+3. `` `handoff` (transfer the current leg to the Leader) and `escalate` are for a case genuinely outside your role: a handoff moves the wait to the Leader, who may be mid-turn, so that route can take much longer than deciding here. ``
+
+**真实模型验证（`deepseek-flash`，dev-link 世界 `tests/homes/r149-fix`，宿主 `:3192`，蓝图 `trial-team` rev 3，
+root `session-23e8437f-aa77-4022-9684-ba6d9f5a756c`，Officer `inst-0sdukmv0u7ho`）**：
+- **runA**（`echo R151-WAKE`）：ledger seq 46 ask `ctrl-1pgz0yi1nqrlnh14vzamg18m` 01:47:51.066 → `team-review-wake-routed`
+  01:47:51.090（`recipientInstanceId=inst-0sdukmv0u7ho`）→ `delivered` .112 → **`allow` 01:47:54.627**
+  （decider `{instanceId: inst-0sdukmv0u7ho, role: member}`）= **3.56 s**，零 transfer；worker stdout `R151-WAKE / exit 0`。
+- **runB**（`bash -lc 'ls -la | head -3; umask'`，R149-run-2 的同一形状）：seq 54 ask
+  `ctrl-0no10i31mu2khg0wjnqm91ts` 01:50:47.321 → routed .343 → delivered .367 → **`allow` 01:50:49.307**，
+  同一 decider = **1.99 s**，零 transfer。
+- **因果链（transcript 原文）**：两段 wake 逐字节 = `wake-texts.txt`；Officer 第一步读文本
+  "I'll read the pending control case assigned to me, then decide." + `team_list_pending_control`，第二步依
+  summary/tool/kind/指纹裁决（runB 第二步原话 "Backlog of pending cases assigned to me is now empty."）。
+- **Leader 侧**：零 `team_resolve_control`、无 `[team-control` 通知，自己 `team_list_pending_control` → `pending: []`；
+  它自述"工具原文里也看不到任何裁决者身份"（R149-D2 仍在）。
+
+**会话 transcript 可读性（本轮的方法学修正）**：R148 记录的"zstd 解不开（260–267 B）"是**测量错误**。session store 是
+**多帧拼接的 zstd**：`node:zlib` 的 `zstdDecompressSync` / `createZstdDecompress` 只解第一帧（205 B），
+`read-session-transcript.py`（ctypes → `libzstd.so.1`，`ZSTD_decompressStream` 循环）可读出全部（officer 92 KB / 115 KB、
+leader 240 KB）。本轮所有 transcript 引用来自该脚本的输出。
+
+**诚实边界**：N=2、单模型、单队、同一会话上下文；dev-link 安装而非从 tag 零安装；**不声称因果**。R149-D1（控制通知
+穿不透忙碌回合）与 R149-D2（Leader 侧看不到裁决者）**未修**；D3 仅**收窄**（载荷仍 id-only）。证据 =
+`dev/agent-workflow/evidence/r151-wake-payload/`（REPORT + 两个 ledger + 双方完整 transcript + wake 原文 + 解帧脚本）。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+无 upstream patch；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
