@@ -59,19 +59,34 @@ const fail = (code, message) => {
  * the realms the product already mounted, the OWNER is the one module whose declared suite carries
  * the bound tool name, and the module is applied once per partition (one ceiling mount forwarding
  * every OTHER name, one binding mount forwarding only its `ownedToolName`). Two modules claiming
- * the same bound name, or none, is a typed refusal — never a guess and never a silent fallback onto
- * the ceiling lane.
+ * the same bound name is a typed refusal — never a guess and never a silent fallback onto the
+ * ceiling lane.
+ *
+ * R170 (#838) — A CAPABILITY-DENIED BINDING IS DROPPED, NOT FATAL. A blueprint may legitimately
+ * deny an IO tool (`builtinToolDeny: write`) while keeping its ToolBinding (`dsh.fs/write`). The
+ * deny lane removes the name from the post-deny surface, so the preset module mounts only its
+ * CARRIED subset (R166 `forwardTools`) and no spec declares the bound tool any more. Refusing
+ * `BINDING_OWNER_UNRESOLVED` there made a documented-looking combination uncreatable (measured: the
+ * review Officer of the `.28` trial). The deny lane WINS: when the orphaned name is one the
+ * capability lane denied (`deniedNames`), the binding is dropped and recorded in `droppedBindings` —
+ * mounting nothing for it. An orphaned name that was NOT denied still refuses with the same code,
+ * because there the binding is the only thing that could serve a name the member's surface kept.
  *
  * @param {readonly {expectedTools: readonly string[], toolBindingIdentity?: string}[]} specs
  * @param {object} realm - the mounted member realm (answers `bindings[]`).
- * @returns {readonly object[]} one mount descriptor per fiber to create, in parameter order.
+ * @param {ReadonlySet<string>} [deniedNames] - tool names the member's capability lane denies.
+ * @returns {{mounts: readonly object[], droppedBindings: readonly {toolBindingIdentity: string, tool: string, reason: string}[]}}
+ *   one mount descriptor per fiber to create, in parameter order, plus the bindings the deny lane
+ *   made ownerless (never silently: the caller must surface them).
  */
-function partitionMounts (specs, realm) {
+function partitionMounts (specs, realm, deniedNames = new Set()) {
   const bindingRealms = Array.isArray(realm?.bindings) ? realm.bindings : []
   if (bindingRealms.length === 0) {
-    return specs.map((spec) => mountOf(spec))
+    return { mounts: Object.freeze(specs.map((spec) => mountOf(spec))), droppedBindings: Object.freeze([]) }
   }
   const declaredBySpec = specs.map((spec) => new Set(spec.expectedTools))
+  /** @type {{toolBindingIdentity: string, tool: string, reason: string}[]} */
+  const dropped = []
   /** @type {Map<number, string[]>} spec index -> binding identities it owns. */
   const ownedBySpec = new Map()
   for (const bindingRealm of bindingRealms) {
@@ -89,6 +104,18 @@ function partitionMounts (specs, realm) {
       if (declared.has(toolName)) owners.push(index)
     }
     if (owners.length === 0) {
+      // R170: the ONLY non-fatal orphan. The capability lane denied this name, so the carried-subset
+      // mount has no tool for the binding to own — and there is nothing to serve: the name is not on
+      // the post-deny surface. Dropping the binding keeps the deny lane authoritative; refusing would
+      // make "deny an IO tool but keep its ToolBinding" uncreatable.
+      if (deniedNames.has(toolName)) {
+        dropped.push(Object.freeze({
+          toolBindingIdentity: identity,
+          tool: toolName,
+          reason: `the member's capability lane denies ${JSON.stringify(toolName)}, so the binding has no tool to own on the post-deny surface; the binding is dropped and nothing is mounted for it (the deny lane wins)`,
+        }))
+        continue
+      }
       fail(
         'BINDING_OWNER_UNRESOLVED',
         `mounted ToolBinding ${JSON.stringify(identity)} names tool ${JSON.stringify(toolName)}, which no mounted module declares; the ceiling router drops a binding-owned name, so leaving it without a binding mount would refuse the whole mount (fail closed)`,
@@ -117,7 +144,7 @@ function partitionMounts (specs, realm) {
       mounts.push({ ...mountOf(spec), toolBindingIdentity })
     }
   }
-  return mounts
+  return Object.freeze({ mounts: Object.freeze(mounts), droppedBindings: Object.freeze(dropped) })
 }
 
 /** One mount descriptor for a spec (module + declared config + configured binding + carried subset). */
@@ -217,13 +244,16 @@ export function hostNativeSpecs (specs) {
  *   pinned `read_image` is one: GAP-FS-CONTRACT-1), so the name is legitimately absent for a few
  *   ticks after the mount returns. Waiting is not leniency: the identity assertion still runs, it
  *   just runs after the registry has had its chance to settle.
- * @returns {Promise<{ mounted: readonly string[], fibers: readonly object[], dispose: () => Promise<void> }>}
+ * @param {ReadonlySet<string>} [options.deniedNames] - names the member's capability lane denies.
+ *   A ToolBinding whose tool is one of these is dropped (recorded in `droppedBindings`) instead of
+ *   refusing the whole mount; an orphan that was NOT denied is still `BINDING_OWNER_UNRESOLVED`.
+ * @returns {Promise<{ mounted: readonly string[], fibers: readonly object[], droppedBindings: readonly object[], dispose: () => Promise<void> }>}
  *   `dispose` releases what THIS mount registered. It is part of the contract, not a convenience:
  *   the mount happens on the agent's context, so disposing the member realm does not by itself
  *   remove those registrations - measured, before it was fixed, as a disposed member whose native
  *   `read` still executed.''
  */
-export async function mountHostModules ({ realm, root, scope, specs, surface, settleRounds = 20 }) {
+export async function mountHostModules ({ realm, root, scope, specs, surface, settleRounds = 20, deniedNames }) {
   if (realm === null || typeof realm !== 'object') fail('REALM_MISSING', 'no member realm: a tool definition may not fall back to the composition provider')
   if (typeof realm.mountNativeToolModules !== 'function') fail('REALM_MISSING', 'the realm cannot mount native tool modules (no mountNativeToolModules)')
   const tools = root?.get?.('tools')
@@ -246,7 +276,7 @@ export async function mountHostModules ({ realm, root, scope, specs, surface, se
   // nowhere and the realm mount would refuse `SERVICE_MOUNT_FAILED ... UNCOVERED ["write"]`
   // (measured live: a declared write ask lane made the Member unbootable). `partitionMounts` adds
   // the binding fiber next to the ceiling fiber, exactly as the route-C row already does.
-  const mounts = partitionMounts(hostSpecs, realm)
+  const { mounts, droppedBindings } = partitionMounts(hostSpecs, realm, deniedNames)
   const fibers = await realm.mountNativeToolModules(mounts, { scope })
   // DEFERRED REGISTRATION. The mount returns before every deferred child has registered, so at
   // this instant neither absence nor an unchanged definition is a fact yet. Re-read until every
@@ -302,6 +332,9 @@ export async function mountHostModules ({ realm, root, scope, specs, surface, se
   return Object.freeze({
     mounted: Object.freeze(mounted),
     fibers: Object.freeze(Array.isArray(fibers) ? [...fibers] : []),
+    // R170: the capability-denied ToolBindings that were dropped rather than mounted. Passed
+    // through so the admission observation names the drop instead of swallowing it.
+    droppedBindings: Object.freeze([...droppedBindings]),
     // LIFECYCLE CLOSE. The mount lives on the agent's context, so the member realm's disposal does
     // not remove it; without this the retired member's confinement outlives the member and its
     // native tools keep executing for whoever still holds the scope.
@@ -486,7 +519,7 @@ async function observeNativeModuleOwnership (realm, modules, scope, routingKey) 
  * @param {unknown} [options.scope] - the resolved agent scope key.
  * @param {readonly (string|{url?: string})[]} [options.presetModules] - the ACTIVE preset's row
  *   module specifiers (from the preset registry's own composition inventory).
- * @returns {Promise<{mounted: readonly string[], modules: readonly string[], skipped: readonly {url: string, reason: string}[], dispose: () => Promise<void>}|undefined>}
+ * @returns {Promise<{mounted: readonly string[], modules: readonly string[], skipped: readonly {url: string, reason: string}[], droppedBindings: readonly {toolBindingIdentity: string, tool: string, reason: string}[], dispose: () => Promise<void>}|undefined>}
  *   `undefined` when the row is ungoverned or when the preset declares no module this realm can
  *   confine (nothing is reachable on a controlled axis). `dispose` releases what THIS mount
  *   registered.
@@ -531,6 +564,11 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
   /** @type {{url: string, module: object, config?: unknown}[]} */
   const candidates = []
   const skipped = []
+  // R170 (#838): the UNION of names the member's capability lane denies, across every candidate
+  // module (the names its ownership probe saw that the post-deny surface no longer carries). The
+  // binding partition consults this set so an ownerless ToolBinding that names a DENIED tool is
+  // dropped instead of refusing the whole mount — the deny lane wins.
+  const deniedNames = new Set()
   const seenUrls = new Set()
   for (const entry of presetModules) {
     const url = typeof entry === 'string' ? entry : entry?.url
@@ -586,6 +624,7 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
       )
     }
     const outside = observed.filter((name) => !surface.has(name))
+    for (const name of outside) deniedNames.add(name)
     // R166 (#838) — THE CARRIED SUBSET IS WHAT GETS MOUNTED.
     //
     // MEASURED DEFECT (live, trial `.28`, issue #838): a governed Member whose capability lane denies
@@ -636,7 +675,7 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
     }
   }
   if (specs.length === 0) return undefined
-  const mounted = await mountHostModules({ realm, root, scope, specs })
+  const mounted = await mountHostModules({ realm, root, scope, specs, deniedNames })
   const after = surfaceNow()
   const added = [...after].filter((name) => !surface.has(name))
   const removed = [...surface].filter((name) => !after.has(name))
@@ -651,6 +690,9 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
     mounted: mounted.mounted,
     modules: Object.freeze(specs.map((spec) => spec.url)),
     skipped: Object.freeze(skipped),
+    // R170: ToolBindings dropped because the capability lane denies their tool. Never silent: the
+    // admission observation line names each one, so the operator can see the binding was not mounted.
+    droppedBindings: mounted.droppedBindings,
     dispose: mounted.dispose,
   })
 }

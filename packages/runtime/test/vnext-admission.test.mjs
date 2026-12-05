@@ -5586,6 +5586,135 @@ test('ADM-189 — a partly denied preset suite mounts the CARRIED subset, never 
   }
 })
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ADM-190 / ADM-191 — R170 (#838): a capability-denied ToolBinding is DROPPED, not fatal.
+//
+// MEASURED DEFECT (live, `.28`, evidence `r169-derived-deny-officer/boot.log`): a blueprint that
+// denies `write`/`edit`/`read_image` but keeps its `dsh.fs/write` ToolBinding made the review
+// Officer uncreatable. R166 mounts the preset module as its CARRIED subset, so no spec declares
+// `write`; the binding realm for `dsh.fs/write` is still mounted; `partitionMounts` answered
+// `BINDING_OWNER_UNRESOLVED` and the whole member failed. The deny lane must win: the orphaned
+// binding whose tool the capability lane denied is dropped (recorded in `droppedBindings`), while an
+// orphan the lane did NOT deny still refuses with the same code — fail-closed stays fail-closed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('ADM-190 — a ToolBinding whose tool the capability lane denies is dropped and recorded, and the mount succeeds', async () => {
+  const { mountGovernedNativeToolModules } = await import('../src/plugin/vnext/realm-lane.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'adm-shape-a-190-'))
+  const bindingIdentity = 'dsh.fs/write'
+  const world = await buildShapeAWorld({
+    dir,
+    bindings: [{
+      identity: SHAPE_A_IDENTITY,
+      toolBindingIdentity: bindingIdentity,
+      effective: Object.freeze({
+        memberIdentity: SHAPE_A_IDENTITY.memberInstanceId,
+        toolBindingIdentity: bindingIdentity,
+        invocationId: 'inv-adm-shape-a-190',
+        policyRevision: 'rev-adm-shape-a',
+        read: shapeALane([worldInsideOf(dir)]),
+        write: shapeALane([worldInsideOf(dir)]),
+        network: Object.freeze({ access: 'allow' }),
+      }),
+    }],
+  })
+  let mounted
+  let lift
+  try {
+    // THE DENY LANE FIRST, in the product's order: `write`/`edit` are masked before the mount, so
+    // the preset's `tool-fs` row mounts only its carried subset (`read`).
+    const denied = ['write', 'edit']
+    lift = world.agentCtx.get('tools').restrict({ deny: denied })
+    const postDeny = world.surface()
+    for (const name of denied) assert.equal(postDeny.includes(name), false, `${name} must be masked before the mount`)
+    assert.equal(postDeny.includes('read'), true, 'the carried name must survive the deny lane')
+
+    // PRE-FIX this call threw BINDING_OWNER_UNRESOLVED for `dsh.fs/write`; the deny lane wins now.
+    mounted = await mountGovernedNativeToolModules({
+      governed: true,
+      realm: world.realm,
+      root: world.agentCtx,
+      scope: world.agentKey,
+      presetModules: ['@deepseek-ai/dsh-tool-fs'],
+    })
+    assert.notEqual(mounted, undefined, 'a denied binding must not make the whole member unmountable')
+    assert.deepEqual([...mounted.modules], ['@deepseek-ai/dsh-tool-fs'])
+
+    // ONLY the carried names are registered, and the model-visible surface is byte-identical.
+    assert.deepEqual([...mounted.mounted].sort(), ['read'], 'only the carried name may be registered')
+    assert.deepEqual([...world.surface()].sort(), [...postDeny].sort(), 'the drop must not change the member\'s surface names')
+    for (const name of denied) assert.equal(world.surface().includes(name), false, `${name} must never come back through a binding`)
+
+    // THE DROP IS STRUCTURED AND NAMED — not swallowed, not a warning-only string.
+    assert.equal(Array.isArray(mounted.droppedBindings), true, 'the lane must answer a droppedBindings array')
+    assert.equal(mounted.droppedBindings.length, 1, `exactly the ownerless binding is dropped (got ${JSON.stringify(mounted.droppedBindings)})`)
+    const [drop] = mounted.droppedBindings
+    assert.equal(drop.toolBindingIdentity, bindingIdentity)
+    assert.equal(drop.tool, 'write')
+    assert.equal(typeof drop.reason, 'string')
+    assert.ok(drop.reason.trim() !== '', 'the drop must carry a non-empty reason')
+    assert.match(drop.reason, /write/u)
+
+    // The carried name still runs on the confined provider; the dropped binding serves nothing.
+    const admitted = await world.dispatch('read', { file_path: world.insideFile }, 'adm190-inside')
+    assert.equal(admitted.isError, false, `the carried read must succeed: ${admitted.text}`)
+    assert.match(admitted.text, /ADM100-IN-LANE/u)
+    assert.equal(world.facts().some((fact) => fact.realm === 'binding'), false, 'the dropped binding must not serve any call')
+  } finally {
+    if (mounted !== undefined) await mounted.dispose()
+    if (typeof lift === 'function') lift()
+    await world.dispose()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('ADM-191 — an ownerless ToolBinding whose tool the capability lane did NOT deny still refuses BINDING_OWNER_UNRESOLVED', async () => {
+  const { mountGovernedNativeToolModules, VnextRealmError } = await import('../src/plugin/vnext/realm-lane.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'adm-shape-a-191-'))
+  // The ONLY difference from ADM-190: this binding names a tool no mounted module declares and the
+  // capability lane does NOT deny. That case is still fatal — the deny lane is the only excuse for
+  // an ownerless binding, so fail-closed can never quietly become fail-open.
+  const bindingIdentity = 'dsh.fs/not-a-declared-host-tool'
+  const world = await buildShapeAWorld({
+    dir,
+    bindings: [{
+      identity: SHAPE_A_IDENTITY,
+      toolBindingIdentity: bindingIdentity,
+      effective: Object.freeze({
+        memberIdentity: SHAPE_A_IDENTITY.memberInstanceId,
+        toolBindingIdentity: bindingIdentity,
+        invocationId: 'inv-adm-shape-a-191',
+        policyRevision: 'rev-adm-shape-a',
+        read: shapeALane([worldInsideOf(dir)]),
+        write: shapeALane([worldInsideOf(dir)]),
+        network: Object.freeze({ access: 'allow' }),
+      }),
+    }],
+  })
+  try {
+    await assert.rejects(
+      () => mountGovernedNativeToolModules({
+        governed: true,
+        realm: world.realm,
+        root: world.agentCtx,
+        scope: world.agentKey,
+        presetModules: ['@deepseek-ai/dsh-tool-fs'],
+      }),
+      (error) => {
+        assert.ok(error instanceof VnextRealmError, `the refusal must be the lane's typed error: ${String(error)}`)
+        assert.equal(error.code, 'BINDING_OWNER_UNRESOLVED')
+        assert.match(String(error.message), /not-a-declared-host-tool/u)
+        return true
+      },
+    )
+    // Nothing mounted, nothing executed: the refusal happened before any fiber was created.
+    assert.deepEqual(world.facts(), [])
+  } finally {
+    await world.dispose()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 /**
  * The `inside` directory of a shape-A world, named the same way buildShapeAWorld names it. A
  * binding realm's effective lanes must allow the same subtree the ceiling does; deriving the path

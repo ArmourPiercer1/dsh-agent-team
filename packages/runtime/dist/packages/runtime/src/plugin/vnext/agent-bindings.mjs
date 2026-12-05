@@ -2100,11 +2100,18 @@ export function createAgentBindings(deps) {
           presetModules: governedPresetModules ?? [],
         })
         if (governedNative !== undefined) {
+          // R170 (#838): a ToolBinding the capability lane made ownerless is DROPPED by the mount
+          // lane, not silently. Name it here, beside `skipped`, so the session observation says the
+          // binding was not mounted and why.
+          const dropped = governedNative.droppedBindings ?? []
           observations.push(
             `a5sf: governed native default mount on '${sessionId}' (${governedNative.modules.join(', ')})`
             + (governedNative.skipped.length === 0
               ? ''
-              : `; skipped ${governedNative.skipped.map((entry) => `${entry.url} (${entry.reason})`).join('; ')}`),
+              : `; skipped ${governedNative.skipped.map((entry) => `${entry.url} (${entry.reason})`).join('; ')}`)
+            + (dropped.length === 0
+              ? ''
+              : `; dropped binding ${dropped.map((entry) => `${entry.toolBindingIdentity} (${entry.reason})`).join('; ')}`),
           )
           nativeMountDisposers.push({ settled: () => governedNative.dispose() })
         }

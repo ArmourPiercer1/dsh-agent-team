@@ -304,6 +304,16 @@ export interface TeamProductionRootParams {
      */
     readonly denyableToolSurface?: () => import('../s6-remote.js').DenyableToolSurfaceObservation | null;
     /**
+     * ROUND 169 (issue #838) — the LAZY async completion of the authoring-time
+     * denyable surface on a FRESH process (before any agent observation exists).
+     * The host closure resolves the configured root/member preset standing
+     * scopes through the public `agentPresets.acquireScope` seam and records
+     * the declared surface per role. Called by `intent.probe` ONLY while the
+     * synchronous `denyableToolSurface()` read is not complete; an observed
+     * surface always wins. ABSENT → the pre-round-169 refusal is unchanged.
+     */
+    readonly ensureDenyableToolSurface?: (blueprint: import('../../../../domain/blueprint/src/index.js').TeamBlueprint) => Promise<import('../s6-remote.js').DenyableToolSurfaceObservation | null>;
+    /**
      * ISSUE #823 (round 132) — the shared boot-time deny-degradation sink: the
      * live glue pushes dropped names here; the root records them on the durable
      * compatibility state after `live.boot()` (a non-silent WARNING, never a

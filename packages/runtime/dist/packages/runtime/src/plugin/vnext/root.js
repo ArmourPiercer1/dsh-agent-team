@@ -4446,6 +4446,9 @@ export function createTeamProductionRoot(params) {
         ...(params.denyableToolSurface !== undefined
             ? { denyableToolSurface: params.denyableToolSurface }
             : {}),
+        ...(params.ensureDenyableToolSurface !== undefined
+            ? { ensureDenyableToolSurface: params.ensureDenyableToolSurface }
+            : {}),
         // T12-V16: remote member.send routes through the P6-T3 messaging
         // coordinator (facade admission + live delivery + confirmation),
         // closing the admission-only silence window pinned by run #13.

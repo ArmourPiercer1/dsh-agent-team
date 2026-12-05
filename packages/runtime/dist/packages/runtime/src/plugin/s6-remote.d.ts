@@ -835,6 +835,10 @@ export interface DenyableToolSurfaceObservation {
     readonly denyable: ReadonlySet<string>;
     readonly scopeOnly: ReadonlySet<string>;
     readonly complete: boolean;
+    /** Round 169: provenance of a declared (pre-agent) preset standing-scope observation. */
+    readonly source?: 'declared';
+    /** Round 169: per-role declared surfaces (`leader` / `member`). */
+    readonly roles?: Readonly<Record<string, DenyableToolSurfaceObservation>>;
 }
 /** ISSUE #823 (round 132) — the typed cause attached to a failed readiness. */
 export interface RemoteReadinessFailure {
@@ -1332,6 +1336,21 @@ export interface S6RemoteOptions {
      * `TOOL_DENY_SURFACE_UNAVAILABLE` — never a silent pass.
      */
     readonly denyableToolSurface?: () => DenyableToolSurfaceObservation | null;
+    /**
+     * ROUND 169 (issue #838) — the LAZY async completion of the authoring-time
+     * surface. `denyableToolSurface` is a synchronous read of the memory an agent
+     * observation writes; on a FRESH process no agent has bound yet, so that read
+     * answers null/incomplete and every deny-carrying blueprint used to be
+     * refused with `TOOL_DENY_SURFACE_UNAVAILABLE` (the chicken-and-egg: the Team
+     * that would create the observation could never be created). When present,
+     * this hook is called ONLY while the sync read is not complete; it resolves
+     * the configured preset standing scope(s) through the public
+     * `agentPresets.acquireScope` seam and records the DECLARED surface. It must
+     * fail closed (return null or an incomplete observation when the scope cannot
+     * be read) — it never synthesises names. The registry work is deferred to
+     * this probe (already async), never to row activation.
+     */
+    readonly ensureDenyableToolSurface?: (blueprint: TeamBlueprint) => Promise<DenyableToolSurfaceObservation | null>;
 }
 /**
  * T1.4-B (U5/T1-B strict, CF2 entry 2) — the strict probe/gate fact

@@ -1193,7 +1193,30 @@ export function createS6RemotePorts(options) {
                 // boot. The pre-fix grammar accepted the name and the failure only
                 // surfaced (untyped, unbootable) at agent setup. An unreadable surface
                 // is refused too (`TOOL_DENY_SURFACE_UNAVAILABLE`), never passed.
-                const denyAssessment = assessBuiltinToolDeny(resolved, options.denyableToolSurface === undefined ? null : options.denyableToolSurface());
+                //
+                // ROUND 169 (issue #838) — the fresh-process chicken-and-egg. The sync
+                // thunk only sees memory an AGENT observation wrote; before the first
+                // bind that memory is empty, so the probe refused the very blueprint
+                // whose creation would produce the observation. The lazy async
+                // `ensureDenyableToolSurface` step fills the memory from the configured
+                // preset STANDING scopes (public `agentPresets.acquireScope`) FIRST,
+                // then the SAME assessment runs. An agent observation always wins: the
+                // sync read is used untouched whenever it is already complete.
+                let denyableSurface = options.denyableToolSurface === undefined ? null : options.denyableToolSurface();
+                if ((denyableSurface === null || denyableSurface.complete !== true) &&
+                    options.ensureDenyableToolSurface !== undefined) {
+                    try {
+                        const ensured = await options.ensureDenyableToolSurface(resolved);
+                        if (ensured !== null && ensured !== undefined)
+                            denyableSurface = ensured;
+                    }
+                    catch {
+                        // FAIL CLOSED: a declared-scope step that throws leaves the
+                        // pre-existing (null/incomplete) surface in place, so the refusal
+                        // below still fires. It never turns an error into a pass.
+                    }
+                }
+                const denyAssessment = assessBuiltinToolDeny(resolved, denyableSurface);
                 const denyRequirements = [];
                 const denyFacts = [];
                 if (!denyAssessment.ok) {

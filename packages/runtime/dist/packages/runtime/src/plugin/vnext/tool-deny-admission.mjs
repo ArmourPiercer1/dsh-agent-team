@@ -78,6 +78,13 @@ export const TOOL_DENY_REASONS = Object.freeze({
  *   surface only (no agent/preset scope has been observed yet): preset/agent
  *   scope names cannot be classified, so an authoring check refuses the whole
  *   surface as unavailable rather than guessing.
+ * @property {'declared'} [source] round 169: the observation came from a preset
+ *   STANDING scope read before any agent bound (the declared surface).
+ * @property {Readonly<Record<string, DenyableToolSurface>>} [roles] round 169:
+ *   the per-role declared surfaces. The leader mounts `rootPresetId`, members
+ *   mount `memberPresetId`; each template's deny names are classified against
+ *   ITS OWN role's surface. Collapsing the two into one union would manufacture
+ *   a false PASS whenever the presets differ.
  */
 
 /**
@@ -105,6 +112,44 @@ export function builtinToolDenyEntries(blueprint) {
     }
   }
   return out
+}
+
+/**
+ * The surface ONE template role's deny names are classified against.
+ *
+ * Legacy/observed observations carry no `roles` map: their single flat surface
+ * is the answer for every role (byte-identical pre-round-169 behavior). A
+ * declared observation carries a role map, and a role the map does not hold is
+ * UNOBSERVABLE (`null`) — never the union of the other roles.
+ *
+ * @param {DenyableToolSurface|null|undefined} surface
+ * @param {'leader'|'member'} role
+ * @returns {DenyableToolSurface|null}
+ */
+function surfaceOfRole(surface, role) {
+  if (surface === null || surface === undefined) return null
+  const roles = surface.roles
+  if (roles === undefined || roles === null) return surface
+  const roleSurface = roles[role]
+  return roleSurface === undefined || roleSurface === null ? null : roleSurface
+}
+
+/**
+ * One unavailable-surface refusal row (the SAME typed class the pre-round-169
+ * whole-surface refusal used; only the scope of the statement narrows to the
+ * role that truly could not be observed).
+ */
+function surfaceUnavailableRefusal(name, templateId, role) {
+  const reason = role === undefined
+    ? 'no complete denyable tool surface has been observed in this runtime'
+    : `no complete denyable tool surface has been observed for the ${role} role in this runtime`
+  return {
+    name,
+    templateId,
+    code: TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE,
+    reason,
+    detail: `${TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE}: ${reason}; cannot validate '${name}' (refusing rather than passing an unchecked deny name)`,
+  }
 }
 
 /**
@@ -151,7 +196,26 @@ export function assessBuiltinToolDeny(blueprint, surface) {
   if (entries.length === 0) {
     return { ok: true, code: null, refusals: [], detail: null }
   }
-  if (surface === null || surface === undefined || surface.complete !== true) {
+  if (surface === null || surface === undefined) {
+    const names = [...new Set(entries.map((entry) => entry.name))]
+    return {
+      ok: false,
+      code: TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE,
+      refusals: entries.map((entry) => ({
+        name: entry.name,
+        templateId: entry.templateId,
+        code: TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE,
+        reason: 'no complete denyable tool surface has been observed in this runtime',
+        detail: `${TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE}: no complete denyable tool surface has been observed in this runtime; cannot validate ${names.map((name) => `'${name}'`).join(', ')}`,
+      })),
+      detail: `${TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE}: no complete denyable tool surface has been observed in this runtime; cannot validate builtinToolDeny [${names.join(', ')}] (refusing rather than passing)`,
+    }
+  }
+  // Round 169: a DECLARED observation classifies each template against its own
+  // role's surface. A flat (agent-observed) surface keeps the pre-round-169
+  // whole-surface completeness gate byte-for-byte.
+  const roleAware = surface.roles !== undefined && surface.roles !== null
+  if (!roleAware && surface.complete !== true) {
     const names = [...new Set(entries.map((entry) => entry.name))]
     return {
       ok: false,
@@ -168,6 +232,24 @@ export function assessBuiltinToolDeny(blueprint, surface) {
   }
   const refusals = []
   for (const entry of entries) {
+    if (roleAware) {
+      const roleSurface = surfaceOfRole(surface, entry.role)
+      if (roleSurface === null || roleSurface.complete !== true) {
+        refusals.push(surfaceUnavailableRefusal(entry.name, entry.templateId, entry.role))
+        continue
+      }
+      const refusal = classifyToolDenyName(entry.name, roleSurface)
+      if (refusal !== null) {
+        refusals.push({
+          name: entry.name,
+          templateId: entry.templateId,
+          code: refusal.code,
+          reason: refusal.reason,
+          detail: refusal.detail,
+        })
+      }
+      continue
+    }
     const refusal = classifyToolDenyName(entry.name, surface)
     if (refusal !== null) {
       refusals.push({
