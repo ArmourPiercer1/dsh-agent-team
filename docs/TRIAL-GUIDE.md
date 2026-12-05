@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.28`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.33`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -27,6 +27,23 @@ shell 调用被**扣住**等 Officer 决议，文件写入不再要审批；同�
 "Officer 死亡 → 归档 → 重建"是可执行的两步流程。本轮还用**真实 DeepSeek 模型**（`deepseek-flash`）
 跑了完整 Leader/Worker/Officer 回合，§8 与 §11 的实测清单按本轮 live run 重写）。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
+
+round 160–170（2026-12-06）累计到 `v0.3.0-trial.33`：这一段修的都是**试用时真正撞到的使用缺陷**，不是文档轮。
+（1）round 160/161：Team 摘要与 dock 徽标不再指向屏幕上不存在的 tab 条，摘要本身成为"回到这个团队"的入口（issue #832 两半）。
+（2）R166（`.31`/`.32`）：受治 Member 的能力面只 deny 掉一部分 fs 工具时，预置模块**只挂载被允许的那部分**（carried 子集），
+不再因为整套工具里有被拒的名字就拒绝整个 Member——这是 #838 第一层。
+（3）R167（`.33`）：两套随包 preset 在**两个受支持宿主代**上都可用。此前它们按 0.2.2-rc.5 的行生成，
+在 0.2.0-rc.2 上因缺 `@deepseek-ai/dsh-tool-schedule` / `dsh-tool-office` 被标 `broken`，旧客户端还会把这种 preset 整个隐藏。
+现在的做法是给"宿主可能没有"的行加 Loader 级可用性守卫（`disabled: !!js ctx.get('pluginPackages')?.packageOf(...) === undefined`）：
+宿主有包就照常启用，没有就**显式关掉这一行**而不是把整条 preset 标坏。两个宿主上各实测过挂载结果。
+（4）R168：客户端不再丢弃 `broken` 的 preset，而是**可见、禁用、并显示原因**。
+（5）R169：蓝图的能力面从"预设的常驻作用域"就能观测到，不再要求先有 agent 绑定才能判 deny（消除鸡生蛋的 `TOOL_DENY_SURFACE_UNAVAILABLE`）。
+（6）R170：**deny 优先**——当蓝图的 `toolBindings[]` 绑定了一个已被能力面拒绝的工具时，丢弃该绑定并记下结构化原因，
+Member 照常接纳，而不是整台 Member 拒绝挂载（这是 #838 的最后一段：`.32` 上 `deny write` + 绑定 `dsh.fs/write` 会以
+`TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED ← BINDING_OWNER_UNRESOLVED` 失败）。
+本轮 `.33` 之前在 rc.2 与 rc.5 两个宿主上各自从零装出、用同一批对抗蓝图（deny-officer / deny-broad / complex-perm / legacy-plain）
+经公开 HTTP 接口建队：四条全部 `ADMISSION_OPEN`、Officer `CREATED`、耐久 operation 全 `COMMITTED`；rc.2 上两套 preset 不再 `broken`。
+细节与原始读数见 `docs/STATUS.md` 的 round 170 段与 `.artifacts/r170/evidence/SUMMARY.md`。
 
 round 142（2026-12-05）另加 `v0.3.0-trial.14`：与 `.13` 相比**只多了本文档的更正、本轮证据和版本号**，
 产品字节未改。它存在的理由是一条文档缺陷——本指南原先给的 pnpm store 变通写法在 pnpm 11.x 上**无效**，
