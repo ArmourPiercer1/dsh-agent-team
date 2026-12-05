@@ -98,14 +98,21 @@ Leader 收到的通知此前与"创建期通知"字节相同；新增 `renderLea
 真实 `handoff`、Leader 会话收到新通知、随后依 Officer 的直接消息裁决 allow、worker exit 0。**但通知晚到约 10 分钟、
 落在裁决之后**——控制通知走 await-idle 队列，穿不透忙碌的 Leader 回合（R149-D1，未修）；`team_list_pending_control`
 仍不能表达 leg 持有者（R149-D2）；Officer 的 wake 载荷可以只有 `requestId`（R149-D3）。
-(4) 本轮的两次真实回合用 **dev-link** 安装（`link:` + `dsh.profile.bundles`），**不是**从 tag 零安装；`trial.21`
-的零安装复测在 tag 之后另行进行，报告里不声称"装出来的 `.21` 就是这样"。
+(4) 本轮的两次真实回合用 **dev-link** 安装（`link:` + `dsh.profile.bundles`），**不是**从 tag 零安装——
+tag 打完后的补测见下一条。
 (5) **全量十腿门禁在本轮 head `89882d9bb` 上 PASS**：`DSH-CI-VERDICT pass pass=10 fail=0 skip=0
 skipped=none legs=10 refused=0 refusedlegs=none seconds=337.8`；census 两次捕获 `611f/7527l`、身份集合与
 已发布基线相同（计数移动、集合未动）。**同一棵树上的第一次 `--full` 是 RED**：唯一失败腿 census，5 条新红
 全在本轮两个未入账的 scannable 文件上（`scanner counts 1349, ledger derives 0 + 1347`）——按 p4t6 法补 lane
 `round149handoffnotice.json`（1347 → 1349）后重跑即绿。原文 = `evidence/r149-transfer-notice/gates/01-ci-pr-gate-full.log`。
-证据 = `dev/agent-workflow/evidence/r149-transfer-notice/`（REPORT + 两个 run 的 ledger/facts/VOM + 预修对照世界）。
+(6) **`.21` 的零安装补测（round 150）**：全新 `tests/homes/r150-ship` → `pnpm dsh plugin --profile web add
+'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.21'` → `install-trial-profile.sh`（preflight PASS，Alpha.6 opt-in
+已写）→ 无 key 启动 3191：`GET /` 401、`/?token` 303、`/team-remote` MOUNTED、0 error/fail。锁 tarball
+`e2a2bcb3cd89…` = tag peel；`runtime/dist` / composition / skills 与仓库逐字节相同；首启耐久是 `team-root` +
+Leader + Officer，蓝图 **rev 3**；并且直接从装出来的 `dist` import `renderLeaderTransferNotification` 渲染成功
+（token / `handedOffBy` / "YOURS to decide"）。**该轮无 key、无真实模型回合**，不声称。
+证据 = `dev/agent-workflow/evidence/r149-transfer-notice/`（REPORT + 两个 run 的 ledger/facts/VOM + 预修对照世界）
+与 `dev/agent-workflow/evidence/r150-ship/`（零安装 transcript）。
 
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
 > 唯一权威 = [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)（版本表、运行时后果、示例文件）。
@@ -918,6 +925,7 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | 目录 | 内容 |
 | --- | --- |
 | `dev/agent-workflow/evidence/r149-transfer-notice/` | round 149（`.21`）：#837 旧读数的撤回依据（代码路径逐条）、交接通知的修复、两次真实模型回合的完整时间序（run1 Officer 自主 allow / run2 交接 + 新通知 + 晚到 10 分钟）、R149-D1/D2/D3 三条残缺陷、诚实披露与文件表 |
+| `dev/agent-workflow/evidence/r150-ship/` | round 150（`.21` 零安装补测）：`ship-verification-21.log`（安装/字节同一性/首启耐久/装出来的 dist 渲染 + 两次自查重试）、`server-boot-3191.log`、`REPORT.md` |
 | `dev/agent-workflow/evidence/r149-transfer-notice/gates/01-ci-pr-gate-full.log` | round 149 head 的十腿门禁原文（`pass=10 fail=0`；census `611f/7527l` 两次、身份集合同一）+ 首次 RED（census，两个未入账文件）的复述与对比 JSON 路径 |
 | `docs/trial/TRIAL-REPORT.md` | **测试报告本体**：每条主张 → 判定 → 证据文件 → 复跑命令的一张表，含明确列出的未通过项（#832 残留 dock 跳转 / #834）、复现项（#835）与未测项（Alpha.6 两条臂等） |
 | `dev/agent-workflow/evidence/r148-ship/` | round 148（`.19` 从零安装 + 真实模型 Alpha.6 两条臂）：`REPORT.md`（§0 verdict codes、§1 安装、§2 #834 在装出来的 `.19` 上、§3 #835、§4 自动 Officer 臂逐条 ledger、§5 替换臂与双 Officer 拦截原文、§6 发现 #837/重投/工作区继承、§7 本轮自身的诚实披露、§8 文件表）、`ship-verification.log`、`ledger-round1.jsonl`/`ledger-round2.jsonl`、`facts-inst-*.jsonl`、`team_domain-*.json`、`vom/02`…`vom/42`（首启、#833 提示、就绪、创建通知、通知消失、人类 ask、重投、替换臂终态 + 截图）、`first-boot-domain.txt` |

@@ -45,6 +45,8 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 30 | **Officer 交接（transfer）现在有独立通知**：`control-current-leg-transferred` 之后 Leader 会话里出现 `[team-control-transferred requestId=…] … handedOffBy / cause / reason / transferredAt … It is now YOURS to decide`；修复前该文本与创建期通知**字节相同**（渲染器只读请求行） | **内容 PASS、时效 FAIL**：通知投递到了，但比交接晚 **约 10 分钟**、并**晚于 Leader 自己的裁决**（Leader 在 01:04:47 从 Officer 的直接消息里获知交接并 `allow`，随后才收到通知 → §6 的 R149-D1） | `evidence/r149-fix-run2/ledger-round1.jsonl` seq 21–24 / 27–41、`vom-leader-transfer-notice.txt`、`vom-leader-busy-queued.txt` | GUIDE §12 |
 | 31 | **run2 端到端收口**：交接后 Leader 于 01:04:47 以 `allow` 裁决（decider=`inst-leader`），worker 的 `bash` exit 0 并 settle，`team_list_pending_control` 归零；Leader 与 Officer 就"leg 现在归谁"互相核对到一致 | **PASS（裁决依据 = Officer 的直接消息；新通知晚到，见第 30 行）** | `evidence/r149-fix-run2/ledger-round1.jsonl` seq 35–41 | §6 |
 
+| 32 | **`.21` 从零装起来能用**：全新 `tests/homes/r150-ship`（目录不存在起步）→ 从 tag 装 `.21` → `install-trial-profile.sh` → 无 key 启动（3191）→ 401/303、`/team-remote` MOUNTED、0 error/fail。锁里 tarball `e2a2bcb3cd89…` = `git rev-parse v0.3.0-trial.21^{commit}`；`runtime/dist` / composition shim / `.agents/skills` 与仓库**逐字节相同**。首启耐久 = `team-root` + Leader + Officer（蓝图 **rev 3**，`contentHash sha256:eb619c49…`，`defaultWorkspace` 就是世界的 `trial-workspace`）。另外直接从**装出来的** `dist` 里 import `renderLeaderTransferNotification` 渲染一次交接，token / `handedOffBy` / "YOURS to decide" 三项都对 | **PASS（无 key；无真实模型回合，如实披露）** | `evidence/r150-ship/ship-verification-21.log`、`server-boot-3191.log`、`REPORT.md` | GUIDE §11/§12、REPORT §7 |
+
 一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过（`.17` 复测见第 18–21 行）；
 GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径已修，残留的 dock 跳转是 `CORE_SEAM_BLOCKER` 的
 有解释 no-op）；Alpha.6 的两条臂已由真实模型在 `.19` 上补齐（第 23 行）；`.21` 上真实模型跑通了"Officer 全程
@@ -52,7 +54,7 @@ GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径�
 （第 30/31 行）——但这条通知晚了约 10 分钟、且落在 Leader **已经**凭 Officer 的直接消息裁决之后（§6 的 R149-D1），
 没有任何工具面能表达"这条 pending leg 现在归谁"（R149-D2），Officer 拿到的 wake 载荷也可以几乎没有内容（R149-D3），
 所以**不声称 #837 已闭**；#834 已缓解到"创建完成后有通知"并且在装出来的 `.19` 上复现，
-但通知 transient、创建中阶段仍无反馈（第 24/26 行），**仍 OPEN**；#835 仍是"首启预置团队不标注来源"（第 27 行）。**
+但通知 transient、创建中阶段仍无反馈（第 24/26 行），**仍 OPEN**；#835 仍是"首启预置团队不标注来源"（第 27 行）；**`.21` 本身已从 tag 零安装、启动并逐字节核对（第 32 行）**。**
 
 > **勘误（2026-12-05，R149）**：本表第 23 行与上一版"一句话"里 "#837 = wake 只给注意力、不给签字权 /
 > Officer 无法签字" 的**结论已被撤回**。撤回依据是代码：ask 行的 `reviewAuthority: "leader"` 是下限
@@ -315,6 +317,7 @@ node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r1
 | `dev/agent-workflow/evidence/r149-transfer-notice/REPORT.md` | round 149：#837 撤回与重判（代码依据）、交接通知修复、两次真实模型运行（run1 委派成功 / run2 交接+排队）、R149-D1/D2/D3 |
 | `dev/agent-workflow/evidence/r149-fix-run1/ledger-round1.jsonl`、`vom-leader-report.txt` | run1 原始耐久事件序（seq 8 ask → seq 9 wake `route=officer` → seq 11 allow，decider = Officer instance）与 Leader 自述"team_resolve_control 一次都没调用" |
 | `dev/agent-workflow/evidence/r149-fix-run2/ledger-round1.jsonl`、`vom-leader-transfer-notice.txt`、`vom-leader-busy-queued.txt` | run2 原始事件序（ask → wake → `officer-handoff` 交接）与 Leader 会话里**新的** `[team-control-transferred …]` 通知原文、以及它被 2 条排队消息挡住的现场 |
+| `dev/agent-workflow/evidence/r150-ship/` | round 150：`.21` **从零安装**（版本/锁 tarball/字节同一性）、无 key 启动、首启耐久（`team-root` + rev 3 蓝图 + Officer）、**装出来的 dist** 上渲染交接通知，以及本轮的两次自查重试披露 |
 | `dev/agent-workflow/evidence/r149-transfer-notice/gates/01-ci-pr-gate-full.log` | round 149 的十腿门禁原文（`pass=10 fail=0`，census 计数移动/集合同一）以及首次 RED 的复述与对比 JSON 路径 |
 | `dev/agent-workflow/evidence/r149-wake-authority/`、`evidence/r149-rev3/` | 修复前的对照世界（rev-2 时代的病理 + rev-3 未带通知） |
 | `dev/agent-workflow/SESSION_ROUTER_LOG.md` | 逐轮只追加记录（本轮及此前各轮的原始叙述） |
