@@ -12853,3 +12853,10 @@ root `session-d424f68c-…`）**：
 无 upstream patch（`CORE PATCH BUDGET = 0`，改动全在本仓 `packages/client` + tracked bundle 镜像 + 蓝图/文档）；
 `:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+**补记（gate，提交 `a9dd0b9a3`）**：`node scripts/ci-pr-gate.mjs --full --census-captures 2
+--store-dir .artifacts/r136-impl/pnpm-store`（pnpm 11.7.0）→ `DSH-CI-VERDICT pass pass=10 fail=0 skip=0
+skipped=none legs=10 refused=0 refusedlegs=none seconds=370.7`；十腿全 pass。census 两次捕获 `611f/7531l`
+（round 151 = `611f/7528l`，+3 行 = 本轮新增的三个模块级用例与 spec 臂；测试文件是**编辑**，p4t6 无需新 lane），
+身份集合与已发布基线完全相同；`artifacts-at-head` = `compared=1971 drift=0`、`rev=HEAD`。
+原文 = `dev/agent-workflow/evidence/r152-blueprint/gates/01-ci-pr-gate-full.log`。

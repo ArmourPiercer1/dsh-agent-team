@@ -189,8 +189,13 @@ GUI 主视图变成该 root（标题「Delegate echo command to worker」）、c
 --store-dir .artifacts/r136-impl/pnpm-store`，pnpm 11.7.0）：
 
 ```
-DSH-CI-VERDICT PENDING-ROUND-152 (跑完后替换为量到的原文)
+DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none seconds=370.7
 ```
+
+被判定的提交 = `a9dd0b9a3`（产品 + 测试 + tracked bundle + 蓝图 + 文档 + 证据同一个提交）。
+十腿全 pass，`seconds=370.7`；census 两次捕获 `611f/7531l`（round 151 是 `611f/7528l`，+3 = 本轮新增的三臂），
+身份集合与已发布基线完全相同；`artifacts-at-head` = `compared=1971 drift=0`、`rev=HEAD`。
+比较 JSON = `dev/agent-workflow/evidence/a4-pr7/ci-gate/scratch/census-comparison-20261205T025938Z-3.json`。
 
 十腿 = `graph-parse` / `kit-home-guard` / `state-freshness` / `append-only-log` / `install` /
 `blueprint-fence` / `typecheck` / `lint-identities` / `artifacts-at-head` / `census`。
