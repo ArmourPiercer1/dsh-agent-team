@@ -152,3 +152,33 @@ export function deriveTeamDockContent(snapshot: TeamUiSnapshot): TeamDockContent
   }))
   return { members, activities }
 }
+
+/**
+ * What the dock title button does on THIS render (R160, issue #832).
+ *
+ * The dock's own session is a team session, and clicking 「团队」 while the
+ * page already sits on that session can only explain where the view tab is
+ * (Seam 4 — cross-entry view activation — is absent from the served app; see
+ * `openTeamTab` in the mount). But the SAME dock also renders on the hero
+ * (a page with no session selected, e.g. after a reload of a world whose
+ * durable Team root is alive): there the user is outside the team and the
+ * native `openSession` seam IS available, so the button must take them back
+ * instead of explaining a tab they cannot reach.
+ *
+ * `teamResolved` is the projection check (only a session that resolves to a
+ * team may be opened from this summary); `currentSessionId` is the
+ * main-view selection resolved in the first-party `publishMain` order.
+ *
+ * @param input - the click context.
+ * @returns `'open'` when the native session open is the right action,
+ *   `'hint'` when the view-tab notice is.
+ */
+export function resolveDockEntryAction(input: {
+  readonly sessionId: string
+  readonly currentSessionId: string | null
+  readonly teamResolved: boolean
+}): 'open' | 'hint' {
+  if (!input.teamResolved) return 'hint'
+  if (input.currentSessionId === input.sessionId) return 'hint'
+  return 'open'
+}

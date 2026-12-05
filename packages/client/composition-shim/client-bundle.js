@@ -1402,11 +1402,13 @@ var __dshFactory = (require) => {
 			const resolveTeamReadState = __imp54.resolveTeamReadState;
 			const __imp55 = __req("state/team-session-resolution.js");
 			const resolveTeamProjection = __imp55.resolveTeamProjection;
-			const __imp56 = __req("transport/team-remote-client.js");
-			const createTeamRemoteClient = __imp56.createTeamRemoteClient;
-			const __imp57 = __req("ui/locales.js");
-			const en = __imp57.en;
-			const zh = __imp57.zh;
+			const __imp56 = __req("model/team-dock-model.js");
+			const resolveDockEntryAction = __imp56.resolveDockEntryAction;
+			const __imp57 = __req("transport/team-remote-client.js");
+			const createTeamRemoteClient = __imp57.createTeamRemoteClient;
+			const __imp58 = __req("ui/locales.js");
+			const en = __imp58.en;
+			const zh = __imp58.zh;
 			/**
 			 * P9-T9 (P9-S6) — the unique client mount of the dsh-agent-team Cordis
 			 * client plugin.
@@ -1919,7 +1921,7 @@ var __dshFactory = (require) => {
 			    // notification seam (`conversation.input.for(actx).notify`, upstream
 			    // `contract/input.ts` L~190: "business notifications render through here"),
 			    // routed to the clicked session's composer.
-			    const openTeamTab = (sessionId) => {
+			    const hintTeamTab = (sessionId) => {
 			        try {
 			            const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId);
 			            if (actx === undefined)
@@ -1931,6 +1933,31 @@ var __dshFactory = (require) => {
 			            // Best-effort by contract: a scope torn down mid-click (or a host
 			            // without the notice seam) must not turn a dock click into an error.
 			        }
+			    };
+			    // R160 (issue #832) — the click is no longer ALWAYS the hint. The reported
+			    // dead end: a world whose durable Team root is alive opens on the hero
+			    // (no session selected); the summary renders there, and the only answer was
+			    // "the Team page is a tab under the session title" — a tab the user cannot
+			    // reach without first finding the session. When the dock's session resolves
+			    // to a team and is NOT the page's current main-view session, a plain native
+			    // open IS available (the same robust open the creation path uses — no
+			    // `ensureRootLive`, so a governed row never meets the `agent-execution`
+			    // refusal). Only when the user already sits on that session does the old
+			    // view-tab notice apply. A failed open degrades to the notice: the click is
+			    // a navigation convenience, never an error surface.
+			    const openTeamTab = (sessionId) => {
+			        const resolution = resolveTeamProjection(mirrorStore.getSnapshot(), sessionId);
+			        const currentSessionId = resolveCurrentMainSessionId(watchedMainId, ctx.sessions);
+			        const action = resolveDockEntryAction({
+			            sessionId,
+			            currentSessionId,
+			            teamResolved: resolution !== undefined,
+			        });
+			        if (action === 'hint') {
+			            hintTeamTab(sessionId);
+			            return;
+			        }
+			        void openCreatedSession(sessionId).catch(() => { hintTeamTab(sessionId); });
 			    };
 			    // ISSUE #834 (round 147) — the durable creation-progress notice. The
 			    // panel's terminal success is otherwise only visible while the
@@ -3824,6 +3851,34 @@ var __dshFactory = (require) => {
 			    return { members, activities };
 			}
 			Object.defineProperty(exports, "deriveTeamDockContent", { enumerable: true, get: () => deriveTeamDockContent });
+			/**
+			 * What the dock title button does on THIS render (R160, issue #832).
+			 *
+			 * The dock's own session is a team session, and clicking 「团队」 while the
+			 * page already sits on that session can only explain where the view tab is
+			 * (Seam 4 — cross-entry view activation — is absent from the served app; see
+			 * `openTeamTab` in the mount). But the SAME dock also renders on the hero
+			 * (a page with no session selected, e.g. after a reload of a world whose
+			 * durable Team root is alive): there the user is outside the team and the
+			 * native `openSession` seam IS available, so the button must take them back
+			 * instead of explaining a tab they cannot reach.
+			 *
+			 * `teamResolved` is the projection check (only a session that resolves to a
+			 * team may be opened from this summary); `currentSessionId` is the
+			 * main-view selection resolved in the first-party `publishMain` order.
+			 *
+			 * @param input - the click context.
+			 * @returns `'open'` when the native session open is the right action,
+			 *   `'hint'` when the view-tab notice is.
+			 */
+			function resolveDockEntryAction(input) {
+			    if (!input.teamResolved)
+			        return 'hint';
+			    if (input.currentSessionId === input.sessionId)
+			        return 'hint';
+			    return 'open';
+			}
+			Object.defineProperty(exports, "resolveDockEntryAction", { enumerable: true, get: () => resolveDockEntryAction });
 			//# sourceMappingURL=team-dock-model.js.map
 			}, exports: {} };
 		__mods["model/ledger-adapter.js"] = { done: false, fn: function (exports) {

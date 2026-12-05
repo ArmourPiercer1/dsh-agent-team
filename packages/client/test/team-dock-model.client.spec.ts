@@ -14,7 +14,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { TeamUiSnapshot } from '../src/model/team-ui-snapshot.js'
-import { deriveTeamDockContent, deriveTeamDockCounts } from '../src/model/team-dock-model.js'
+import {
+  deriveTeamDockContent, deriveTeamDockCounts, resolveDockEntryAction,
+} from '../src/model/team-dock-model.js'
 
 const LEADER = 'leader-s'
 const SA = 'sa'
@@ -310,5 +312,28 @@ describe('deriveTeamDockContent', () => {
     expect(deriveTeamDockContent(team).members).toEqual([
       { key: 'a', instanceId: 'a', name: 'Alpha', status: 'created' },
     ])
+  })
+})
+
+describe('resolveDockEntryAction (R160, issue #832)', () => {
+  it('opens the team when the page sits elsewhere (the hero after a reload)', () => {
+    expect(resolveDockEntryAction({
+      sessionId: 'root-1', currentSessionId: null, teamResolved: true,
+    })).toBe('open')
+    expect(resolveDockEntryAction({
+      sessionId: 'root-1', currentSessionId: 'other-session', teamResolved: true,
+    })).toBe('open')
+  })
+
+  it('keeps the view-tab notice when the page already sits on that team', () => {
+    expect(resolveDockEntryAction({
+      sessionId: 'root-1', currentSessionId: 'root-1', teamResolved: true,
+    })).toBe('hint')
+  })
+
+  it('never opens a session that does not resolve to a team (the old silent path)', () => {
+    expect(resolveDockEntryAction({
+      sessionId: 'not-a-team', currentSessionId: null, teamResolved: false,
+    })).toBe('hint')
   })
 })

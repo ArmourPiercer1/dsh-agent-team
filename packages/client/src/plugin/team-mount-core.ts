@@ -81,6 +81,7 @@ import { resolveTeamReadState } from '../state/team-read-state.js'
 import type { TeamReadStateOutcome } from '../state/team-read-state.js'
 import { resolveTeamProjection } from '../state/team-session-resolution.js'
 import type { TeamProjectionMirror } from '../state/team-session-resolution.js'
+import { resolveDockEntryAction } from '../model/team-dock-model.js'
 import { createTeamRemoteClient } from '../transport/team-remote-client.js'
 import type { TeamRemoteClient } from '../transport/team-remote-client.js'
 import type { TeamRpcCarrier } from '../transport/host-seams.js'
@@ -947,7 +948,7 @@ export function applyTeamMount(
   // notification seam (`conversation.input.for(actx).notify`, upstream
   // `contract/input.ts` L~190: "business notifications render through here"),
   // routed to the clicked session's composer.
-  const openTeamTab = (sessionId: string): void => {
+  const hintTeamTab = (sessionId: string): void => {
     try {
       const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId)
       if (actx === undefined) return
@@ -957,6 +958,32 @@ export function applyTeamMount(
       // Best-effort by contract: a scope torn down mid-click (or a host
       // without the notice seam) must not turn a dock click into an error.
     }
+  }
+
+  // R160 (issue #832) — the click is no longer ALWAYS the hint. The reported
+  // dead end: a world whose durable Team root is alive opens on the hero
+  // (no session selected); the summary renders there, and the only answer was
+  // "the Team page is a tab under the session title" — a tab the user cannot
+  // reach without first finding the session. When the dock's session resolves
+  // to a team and is NOT the page's current main-view session, a plain native
+  // open IS available (the same robust open the creation path uses — no
+  // `ensureRootLive`, so a governed row never meets the `agent-execution`
+  // refusal). Only when the user already sits on that session does the old
+  // view-tab notice apply. A failed open degrades to the notice: the click is
+  // a navigation convenience, never an error surface.
+  const openTeamTab = (sessionId: string): void => {
+    const resolution = resolveTeamProjection(mirrorStore.getSnapshot(), sessionId)
+    const currentSessionId = resolveCurrentMainSessionId(watchedMainId, ctx.sessions)
+    const action = resolveDockEntryAction({
+      sessionId,
+      currentSessionId,
+      teamResolved: resolution !== undefined,
+    })
+    if (action === 'hint') {
+      hintTeamTab(sessionId)
+      return
+    }
+    void openCreatedSession(sessionId).catch(() => { hintTeamTab(sessionId) })
   }
 
   // ISSUE #834 (round 147) — the durable creation-progress notice. The
