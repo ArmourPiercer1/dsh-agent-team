@@ -23,10 +23,8 @@
  * NO projection request; the mount-level D-T9-5 single-flight dedupes
  * concurrent cold reads of an unattached session), the first-frame ledger
  * auto-open, the authoritative-none zero state (the ordinary session),
- * the preset mapping (R168: a `broken` row survives the seam with its
- * host reason — D-T9-9; 0.1.7: the upstream roster row dropped the trust
- * lane, so the mapping has no trust to drop), the native sessions seam
- * members (D-T9-10), the generation
+ * the preset mapping (R168: a `broken` row keeps its host reason — D-T9-9),
+ * the native sessions seam members (D-T9-10), the generation
  * rebaseline (D-T9-7 + P1-5: loss schedules the CLIENT_LOCAL backoff
  * retry — the store's own lane — restore clears the loss episode
  * WITHOUT a store pull via `noteConnectionRestored`, and the
@@ -62,7 +60,6 @@ import {
   type TeamPluginClientConfig,
   type TeamPluginClientContext,
   type TeamPluginEffect,
-  type TeamRootWorkspaceAttachOutcome,
   type TeamSessionListSnapshot,
   type TeamSlots,
   type TeamWorkspaceRow,
