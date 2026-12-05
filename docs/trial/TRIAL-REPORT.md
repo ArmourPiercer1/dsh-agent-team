@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.22`
+# TRIAL 测试报告 — `v0.3.0-trial.23`
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -46,6 +46,10 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 31 | **run2 端到端收口**：交接后 Leader 于 01:04:47 以 `allow` 裁决（decider=`inst-leader`），worker 的 `bash` exit 0 并 settle，`team_list_pending_control` 归零；Leader 与 Officer 就"leg 现在归谁"互相核对到一致 | **PASS（裁决依据 = Officer 的直接消息；新通知晚到，见第 30 行）** | `evidence/r149-fix-run2/ledger-round1.jsonl` seq 35–41 | §6 |
 | 32 | **`.21` 从零装起来能用**：全新 `tests/homes/r150-ship`（目录不存在起步）→ 从 tag 装 `.21` → `install-trial-profile.sh` → 无 key 启动（3191）→ 401/303、`/team-remote` MOUNTED、0 error/fail。锁里 tarball `e2a2bcb3cd89…` = `git rev-parse v0.3.0-trial.21^{commit}`；`runtime/dist` / composition shim / `.agents/skills` 与仓库**逐字节相同**。首启耐久 = `team-root` + Leader + Officer（蓝图 **rev 3**，`contentHash sha256:eb619c49…`，`defaultWorkspace` 就是世界的 `trial-workspace`）。另外直接从**装出来的** `dist` 里 import `renderLeaderTransferNotification` 渲染一次交接，token / `handedOffBy` / "YOURS to decide" 三项都对 | **PASS（无 key；无真实模型回合，如实披露）** | `evidence/r150-ship/ship-verification-21.log`、`server-boot-3191.log`、`REPORT.md` | GUIDE §11/§12、REPORT §7 |
 | 33 | **Officer 的 wake 现在点名"读哪一条"**（R151，`.22`）：wake 仍只带 `requestId`（ADR-A6-1 不许 coordinator 持有 case 载荷），但文本不再说"不必先看 case"、也不再警告"`team_list_pending_control` 对 delegated reviewer 可能是 Leader-only"（A6-PR5 之后这句话已过期），而是明说"`team_list_pending_control` 就是给你这个 assigned reviewer 的，一次读取即拿到 requester/subject/tool/kind/authority scope"，并把 handoff 的真实代价（等待移到可能正忙的 Leader）写出来 | **PASS（文本层修复 + 2/2 真实模型实测）**：同一团队连续两条 `bash` ask，Officer 在 wake 后 **3.56 s / 1.99 s** 自主 `allow`（`inst-0sdukmv0u7ho`），两条都是**先** `team_list_pending_control` 再裁决；R149 run2 的"只有 requestId → 3.9 s handoff"未复现。N=2、单模型，不构成统计保证 | `evidence/r151-wake-payload/REPORT.md` §3、`ledger-runAB.jsonl` seq 46–59、`wake-texts.txt`、`officer-turns.txt` | GUIDE §12 |
+| 34 | **`.22` 从零能装能用**：全新世界 `tests/homes/r152-ship`（目录不存在起步）→ 从 tag 装 `.22` → `install-trial-profile.sh`（脚本字节取自 tag worktree）→ 无 key 启动 3193 → 带 token 启动。`Done in 34.5s using pnpm v11.7.0`；锁里 tarball `tar.gz/9ceeb50f…`（两次）= `git rev-parse v0.3.0-trial.22^{commit}`；`RUNTIME-DIST-IDENTICAL`/`COMPOSITION-IDENTICAL`/`SKILLS-IDENTICAL`；`GET /` 401、`/?token` 303、`/team-remote` MOUNTED、`error/fail` 匹配 0；首启耐久 = `team-root` + Leader + Officer（蓝图 **rev 3**） | **PASS** | `evidence/r152-blueprint/REPORT.md` §1、`ship-verification.log` | GUIDE §3 |
+| 35 | **受管行上的「以 Team 模式打开」在 `.22` 上永远被拒**（R152-A）：GUI 上任何「回到还活着的团队」入口都返回 `ADMISSION_REMOTE_UNAVAILABLE: … (team.ensureRootLive is agent-execution not work-delivery)`。根因 = `openTeamMode` 无条件先打 `team.ensureRootLive`，而它在中心世界被分类为 `agent-execution` 一律拒。**`.23` 修法**：把宿主自己算出的存活读数（`row.live`，ISSUE #826 的账）传进 face，`live === true` 时跳过 ensure 直接原生 `openSession`；未知/假时保持原序列一字不变。单测 3 臂 + spec 2 臂；client 套件 60 files / 953 tests 全过 | **PASS（复现 + 修复 + GUI 实测）** | `evidence/r152-blueprint/REPORT.md` §4.1、`gui/defect-32-admission-refused.txt` | GUIDE §12、REPORT §6 |
+| 36 | **rev 4 蓝图 + 真实模型（`deepseek-flash`）一轮走通整条链，含 Officer 自主裁决**：GUI 点开 rev 4 的「回到 Leader」→ 在 Leader 会话 composer 发任务 → Leader `team_delegate`（leader 回合 11.789 s）→ worker `bash echo R152-REV4`（8.490 s，exit 0）→ **worker 的 bash 被审批闸拦下**（`control-request-recorded` 02:49:11.770，`admission-ask`）→ `team-review-wake-routed/delivered` 指向 **Officer** `inst-16rel051ng3n` → Officer 回合先 `team_list_pending_control` 再 `team_resolve_control`（**allow**，decider = Officer instance / role `member`，ask→裁决 **6.278 s**）→ `team_collect` 拿到 `succeeded` → Leader 原文回报 stdout。**Leader 一次 `team_resolve_control` 都没调，零 `team-control-transferred` 事实** | **PASS（一次完整链；N=1，dev-link 安装，见披露）** | `evidence/r152-blueprint/REPORT.md` §3、`transcripts/{leader,worker,officer}-transcript.jsonl`、`ledger-rev4.jsonl` | GUIDE §12、REPORT §6 |
+| 37 | **一条可用性缺陷被定位但未修（R152-B）**：根会话不在任何工作区登记里时（本轮两个团队是裸 `/team-remote` 调用所建、没带 `workspaceId`，当时世界上还没注册工作区），「回到 Leader」会**开成功但落回空态**（`dsh.sessions.current` 已是该 root，主视图是 hero、composer 灰）。本轮用公开 RPC（`session/create` 显式 id 收养）把 root 挂进 `trial-workspace` 后 GUI 才真坐进 Leader 会话；**产品路径（GUI 新建团队）会带 `workspaceId` 并 `attachSession`**，故不影响主路径，但「打开时顺手收养」撞 D2 冻结的 never-a-silent-adoption 纪律，本轮不改，登记待办 | **定位 + 绕过 + 登记（未修）** | `evidence/r152-blueprint/REPORT.md` §4.2、`gui/47-after-adopt-open.txt`、`gui/state-after-open.json` | GUIDE §12 |
 一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过（`.17` 复测见第 18–21 行）；
 GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径已修，残留的 dock 跳转是 `CORE_SEAM_BLOCKER` 的
 有解释 no-op）；Alpha.6 的两条臂已由真实模型在 `.19` 上补齐（第 23 行）；`.21` 上真实模型跑通了"Officer 全程
@@ -57,7 +61,19 @@ GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径�
 `.22` 把 R149-D3 的**可读性那一半**修掉了：wake 依旧只带 id（这是 ADR-A6-1 的边界），但文本不再劝阻 Officer 去看 case、
 并且点名 `team_list_pending_control` 就是它自己那条 leg 的读取口；同一团队连续两条 ask 由 Officer 在 **3.56 s / 1.99 s**
 内自主 `allow`，且都是先读行再裁决（第 33 行）。D1（通知穿不透忙碌 Leader）和 D2（工具面不表达 leg 持有者）**仍未修**，
-D3 也只是文本层收窄，不是"wake 有载荷"。**
+D3 也只是文本层收窄，不是"wake 有载荷"**。
+
+`.23` 修的是一条**本轮自己撞上的、会让人用不下去的缺陷**：受管行（`.21`/`.22` 新建的团队）上的
+「以 Team 模式打开」在 `.22` 上**永远**返回 `ADMISSION_REMOTE_UNAVAILABLE`（`team.ensureRootLive`
+被中心配置世界分类为 `agent-execution`），也就是**凡是建过团队、刷新过页面的人，都回不到自己
+还活着的团队**（第 35 行，R152-A）。修法是让客户端相信宿主自己算出来的存活读数（`row.live`），
+`live === true` 时不再打那条必被拒的 ensure；未知/已死时原序列一字不改。修完在同一台宿主上用
+**真实模型一轮**走通了「GUI 点开 → Leader 委派 → worker bash 被审批闸拦 → Officer 自主 allow →
+Leader collect」整条链（第 36 行，`deepseek-flash`，Officer ask→裁决 6.278 s）。
+同时把蓝图推进到 **rev 4**（Leader 段点名"ask 交 Officer"、Officer persona 重写，
+`contentHash=sha256:231bd218…`），并把 `.22` 这个 tag 本身**从零装起来用了一次**（第 34 行）。
+**未修**：R152-B（根会话不在任何工作区登记里时"打开成功但落回空态"，第 37 行）——
+本轮用公开 RPC 收养绕过，登记为待办，理由见 §6。
 
 > **勘误（2026-12-05，R149）**：本表第 23 行与上一版"一句话"里 "#837 = wake 只给注意力、不给签字权 /
 > Officer 无法签字" 的**结论已被撤回**。撤回依据是代码：ask 行的 `reviewAuthority: "leader"` 是下限
@@ -73,11 +89,11 @@ D3 也只是文本层收窄，不是"wake 有载荷"。**
 | 项 | 值 |
 | --- | --- |
 | 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
-| trial tag | `v0.3.0-trial.22`（annotated；`.1`–`.21` 均未移动；**`.19` 是 R148 从零安装并用真实模型跑完 Alpha.6 两条臂的那一版**；`.20` 只追加文档与证据、产品字节 = `.19`；`.21` 相对 `.20` 多一条 Leader 侧交接通知；`.22` 相对 `.21` 只改 review wake 的一段文本 + 一个测试文件） |
+| trial tag | `v0.3.0-trial.23`（annotated；`.1`–`.22` 均未移动；**`.19` 是 R148 从零安装并用真实模型跑完 Alpha.6 两条臂的那一版**；`.20` 只追加文档与证据、产品字节 = `.19`；`.21` 相对 `.20` 多一条 Leader 侧交接通知；`.22` 相对 `.21` 只改 review wake 的一段文本 + 一个测试文件；`.23` 相对 `.22` = **受管行"回到 Leader"不再被 `ADMISSION_REMOTE_UNAVAILABLE` 拒**的客户端修复 + 蓝图 rev 4） |
 | 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
-| 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "3"`，`schemaVersion: 5`（rev 3 = 只改 Leader/Officer 的 persona 文本：普通 ask 归 Officer，Officer 无 shell/文件工具） |
-| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）、`tests/homes/r146-ship`（`.17` 从零安装 + 真实模型 GUI 两回合，端口 `3188`）；均 gitignored，测完停止 |
-| 端口 | `3182` / `3183` / `3184` / `3188` / `3189` / `3190`；`:3080` 与 `~/.dsh` 全程未触碰 |
+| 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "4"`，`schemaVersion: 5`（rev 3 = Lead/Officer persona 文本：普通 ask 归 Officer，Officer 无 shell/文件工具；**rev 4（`.23`）= Leader 段落点名"ask 交 Officer、Leader 不代裁" + Officer persona 重写（`team_list_pending_control` 是它自己的读取口）**） |
+| 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）、`tests/homes/r146-ship`（`.17` 从零安装 + 真实模型 GUI 两回合，端口 `3188`）、`tests/homes/r152-ship`（`.22` 从零安装 + rev 4 + 真实模型 GUI 一轮含 Officer 自主裁决，端口 `3193`）；均 gitignored，测完停止 |
+| 端口 | `3182` / `3183` / `3184` / `3188` / `3189` / `3190` / `3193`；`:3080` 与 `~/.dsh` 全程未触碰 |
 
 `CORE PATCH BUDGET = 0` 全程成立：所有改动都在本仓自己的 `packages/*`（源码 **与** tracked `dist` 镜像）、
 文档/技能、或 trial 蓝图/profile 里；upstream 树干净，无 patch-package、无 vendored 副本。
@@ -99,6 +115,8 @@ D3 也只是文本层收窄，不是"wake 有载荷"。**
 | `r144-ship`（**真实 GUI 回合**） | 同世界，`.16` + 真 key（`DEEPSEEK_API_KEY` 从仓库根 `.env` 由启动 shell 读入，不进 argv/日志） | 从 UI 建团队后：Leader 真实调 `team_list_members`/`team_list_templates`/`team_delegate`/`team_collect`(×6)/`team_list_pending_control`/`team_resolve_control`(allow×2)，Worker `inst-0rsogvi15cuw` 交付 **87 个顶层目录**，`succeeded`/`settledSequence 20`，最后 Leader 用 `ask` 问人类 | `evidence/r145-real-trial/`（REPORT + 4 份 VOM + 截图 + 启动日志） |
 | `r146-ship` | `v0.3.0-trial.17` | install **28.6s**（`Done in 28.6s using pnpm v11.7.0`）；lock tarball = `662a88a67…`（= tag peel）；installer 报 `deepseek-official / deepseek-flash`；boot 干净（仅 `UTE2-WRITER-LOCK` 回收）、`error/warn/fail` 匹配 0；`GET /` → 401、`/?token=` → 303；`runtime/dist`、`client/composition-shim`、`.agents/skills` 与仓库逐字节相同 | `evidence/r146-ship/ship-verification-17.log` |
 | `r146-ship`（**真实 GUI 两回合**） | 同世界，`.17` + 真 key（仓库根 `.env` 读入，不进 argv/日志） | 6 轮/85 步、4.6M tok、`278–283 tok/s`；worker 六种工具 allow-completed + 两条 `LANE_DENY`；`team_grant_permission`/`revoke` 各 `permission-mutated changed:true`；ask→Officer→交棒→Leader allow 完整链；Officer 自身 `bash` 两次 `ADMISSION_APPROVAL_DENIED`（零执行） | `evidence/r146-ship/`（REPORT + 6 帧 VOM + 截图 + 逐工具 facts + 耐久域） |
+| `r152-ship` | `v0.3.0-trial.22` | install **34.5s**（`Done in 34.5s using pnpm v11.7.0`）；lock 里 tarball `tar.gz/9ceeb50f…`（两次解析一致）= `git rev-parse v0.3.0-trial.22^{commit}` = `9ceeb50f5561f65ea787761df727fc0daa3c4df9`；preflight `PASS (41 row/service pairs, presets: a5sf-governed-member)`；`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；无 key 启动：`GET /` → 401、`/?token=x` → 401、`/team-remote` → 401、`error/fail` 匹配 **0**；带 token：`/?token=` → 303、`MOUNTED channel=/team-remote`；首启耐久 = `team-root` + Leader + Officer（蓝图 **rev 3**） | `evidence/r152-blueprint/REPORT.md` §1、`ship-verification.log` |
+| `r152-ship`（**真实 GUI 一轮 + rev 4**） | 同世界，跑的是 round-152 worktree 的 dev-link profile（**不是** `.22` 的字节，见 §6 披露） | `deepseek-flash`：Leader `inst-leader`（11.789 s）→ `team_delegate` → worker `inst-05lanao0kpuv`（8.490 s，`bash echo R152-REV4` exit 0，中途被审批闸拦）→ Officer `inst-16rel051ng3n`（7.882 s）先 `team_list_pending_control` 再 `team_resolve_control` allow → `team_collect` `succeeded`、`settledSequence 11` | `evidence/r152-blueprint/REPORT.md` §3、`transcripts/` |
 | `r141-team2` | `.13` + 重建后 `rsync` 到已装 bundle | 真实模型回合的场地（**已披露的 scratch 手法**，不是产品路径） | `evidence/r141-real-model-trial/REPORT.md` §9 |
 
 "装到的字节就是 tag 的字节"是逐字节量出来的，不是看版本号推断的：安装后的
@@ -209,12 +227,12 @@ D1/D2/D3 都有回归套件（见 §5），并且都在真实运行里**复测�
 **门禁**（同一 HEAD，十腿；每次 settlement 注释里贴原始 verdict 行）：
 
 ```
-DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none
+DSH-CI-VERDICT PENDING-ROUND-152 (本行在 round 152 的十腿跑完后替换为量到的原文)
 ```
 
 腿 = `graph-parse` / `kit-home-guard` / `state-freshness` / `append-only-log` / `install` /
 `blueprint-fence` / `typecheck` / `lint-identities` / `artifacts-at-head` / `census`。其中：
-`artifacts-at-head` 断言 HEAD 自带构建（`compared=1967 drift=0`）；`append-only-log` 断言日志只追加
+`artifacts-at-head` 断言 HEAD 自带构建（round 151 = `compared=1971 drift=0`；round 152 的读数见 §6 门禁行）；`append-only-log` 断言日志只追加
 （`0 removed`）；`census` 用**两次捕获**比对身份集合（`2 captures, identical identity sets`），
 所以"少测了东西"不会被当成绿。
 
@@ -248,6 +266,9 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 | **R149-D1：控制通知穿不透正在跑长回合的 Leader** | **观察（`.21` 实测），未修** | `deliverRootControlNotification` 走 `whenIdle` 再落一条 followup（`agent-bindings.mjs` / `root-delivery.mjs`）。run2 的交接发生在 00:54:48，Leader 因 `team_collect`（"Longer wait for officer review decision"）一直忙，通知排在队列里；Leader 最终在 **01:04:47** 依据 **Officer 的直接消息** 做了 `allow`，之后才读到这条通知（Leader 自述"早于事后到达的 `[team-control-transferred]` 通知"）——即**通知内容正确但时效失败**，它没有参与那次裁决。同一机制让创建期通知在 Leader 忙时同样滞后。修法要给"控制事实"一条能打断/置顶的路径，属会话投递语义，本轮不动 |
 | **R149-D2：`team_list_pending_control` 无法表达"这条 leg 现在归谁"** | **观察，未修** | 委派的耐久真值只在 `team-review-wake-routed.recipientInstanceId` 与 `control-current-leg-transferred` 事实里；工具面（`team_list_pending_control`）按 case 返回 pending 行，不投影当前 leg 的持有者。Leader 只能靠通知文本推断，推断失败时就复现 R148 的"我以为还归我 / 我以为不归我" |
 | **R149-D3：Officer 的 wake 载荷可以几乎没有内容** | **文本层已修（`.22`，R151）；载荷边界未动** | 原测：同一 build、同一蓝图（rev 3）两次真实运行，run1 的 Officer 5.9 秒自主 `allow`；run2 的 Officer 收到只带 `requestId` 的 wake，3.9 秒后以 `officer-handoff`、"Insufficient detail to judge: only the requestId was provided" 交回 Leader。代码核对发现 wake 文本（R141 加的两句）**劝阻**了唯一能补上载荷的读取：`re-inspecting the case first is not required` + `team_list_pending_control may be Leader-only for a delegated reviewer`（后者自 A6-PR5 起已过期）。`.22` 把这两句换成"这一读就是给你这个 assigned reviewer 的，一次读取拿到 requester/subject/tool/kind/authority scope"，并写明 handoff 的真实代价。实测（`evidence/r151-wake-payload/`）：同一团队连续两条 `bash` ask，Officer **先** `team_list_pending_control`、再 `team_resolve_control`，ask→裁决 **3.56 s / 1.99 s**，两条 decider 都是 `inst-0sdukmv0u7ho`，无 transfer 事实；R149 run2 的 handoff 未复现。**剩余**：wake 仍然只带 id（ADR-A6-1 明确 coordinator 不持有 case 载荷），Officer 的判断依旧依赖"它愿不愿意读那一行"；这是**文本引导**，不是载荷保证 |
+| **R152-A：受管行上「以 Team 模式打开」被永久拒绝**（`.22` 及以前） | **已修（本 tag，`.23`）** | `.21`/`.22` 新建的团队在 GUI 上回到 Leader 只有一条路——「以 Team 模式打开」，而它在 `.22` 上**每次**都返回 `ADMISSION_REMOTE_UNAVAILABLE: S6 remote command is explicitly unavailable in the A1 cut: … (round 83: only team.admitInitialWork/team.ensureRootLive) … (team.ensureRootLive is agent-execution not work-delivery)`。原始页面取证 = `evidence/r152-blueprint/gui/defect-32-admission-refused.txt`。根因在**客户端**：`openTeamMode` 不看宿主已经算好的存活读数，无条件先打 `team.ensureRootLive`，而该命令在 `packages/runtime/src/plugin/s6-command-classification.ts` 里被归为 `agent-execution`（中心配置世界一律拒绝投递）。修法（只改自己的 `packages/client`）：face 多收一个 `liveness?: {live}`，`row.live === true` 时跳过 ensure、直接 `ctx.uiWorkspace.openSession`；未知/已死时**原序列一字不改**。测试：`d2-open-team-mode.test.ts` 新增 3 臂（live 跳过 ensure / live=false 仍 ensure / ensure 失败仍报原码）+ `d2-team-mode-entry.client.spec.tsx` 断言参数 `{live:false}` 并新增 `{live:true}` 臂。修复后在 GUI 上实测：点开不再有 typed error，root 打开（`evidence/r152-blueprint/gui/49-filled2.txt`、`50-sent.txt`） | `evidence/r152-blueprint/REPORT.md` §4.1、`gui/defect-32-admission-refused.txt` |
+| **R152-B：「打开成功但落回空态」（根会话不在任何工作区登记里）** | **定位 + 绕过，未修（登记待办）** | 修复 R152-A 之后仍有一条更细的可用性缺陷：宿主把 `dsh.sessions.current` 设成根会话了，但主视图是 hero、composer 灰（截图 `gui/51-leader-answer.png` 之前的 `gui/46-team-tab.txt` 现场）。原因**不是**前端丢事件，而是这个根会话从未被登记进任何工作区（`tests/homes/r152-ship/storages/workspace.json` 里 `tables.workspaces.trial-workspace.sessionIds` 原本只有 `session-455c667f…`，而两个团队是 02:12/02:14 由裸 `/team-remote` 调用建的、比工作区创建（02:16:57Z）还早，且调用里没带 `workspaceId` 所以 `port.attachSession` 没跑）。本轮用**公开 RPC**（`session/create {workspaceId, sessionId}`，即客户端自己的空白会话复用写法）把这个 root 收养进工作区，之后 GUI 才真的坐进 Leader 会话（`gui/47-after-adopt-open.txt`、`gui/state-after-open.json`）。**为什么不在产品路径上顺手收养**：D2 冻结纪律要求打开会话不得做隐式写（"never a silent adoption"），而"顺带把会话塞进某个工作区"正是那种隐式写；正确修法是让**创建路径**保证 `workspaceId` 一定随根会话落地，这属于团队创建面的改造，本轮不动。主路径（GUI 新建团队）本就带 `workspaceId` 并 `attachSession`，所以不阻塞 trial | `evidence/r152-blueprint/REPORT.md` §4.2、`gui/47-after-adopt-open.txt`、`gui/state-after-open.json` |
+| **本轮真实回合的安装口径（必须披露）** | **披露** | 第 36 行那次真实模型回合与 R152-A 的修复验证，跑的是 **round-152 worktree 的 dev-link profile**（`profiles/web/node_modules/dsh-agent-team → .worktrees/vnext-a1-cut` 符号链接，宿主重启后 `RUNTIME-DIST-IDENTICAL`），**不是** `.22` tag 的字节，也**不是** `.23` tag 的字节（那个 tag 在门禁通过后才生成）。也就是说：`.22` 只被验证到"从零装得起来、装到的字节 = tag 的字节、rev 3 首启可用"（第 34 行）；**修复本身与 rev 4 蓝图是在工作树上量到的**，没有在"从 tag 装出来的 `.23`"上重跑一遍真实回合。N=1 回合、1 个模型、1 个团队，不构成统计 | `evidence/r152-blueprint/REPORT.md` §6（"not claimed"）、`gui/boot-3193-keyed-r3.log` |
 | **R151 全量十腿门禁（round 151 自己的 head）** | **PASS（10/10，无 skip/refused）** | `DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none seconds=362.2`（census `611f/7528l` 两次、身份集合与基线同一；比 round 149 的 `611f/7527l` 多 1 行 = 本轮新增的那一条测试臂）；原文 = `evidence/r151-wake-payload/gates/01-ci-pr-gate-full.log`；本轮只改一个渲染字符串 + **编辑**一个既有测试文件（无新增 scannable 文件，p4t6 无需新 lane） |
 | **R149 全量十腿门禁（round 149 自己的 head）** | **PASS（10/10，无 skip/refused）** | `node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r136-impl/pnpm-store` 在 `89882d9bb` 上输出 `DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none seconds=337.8`；census 两次捕获 `611f/7527l`、身份集合与已发布基线**完全相同**（计数移动、集合未动），`artifacts-at-head` = `compared=1971 drift=0`。**同一棵树上的第一次 `--full` 是 RED**：`fail=1`，唯一失败腿是 census，5 条新红全部落在 `packages/testkit/test/p4t6-session-event-scan.test.ts`——本轮两个新 scannable 文件没入账（`scanner counts 1349, ledger derives 0 + 1347`）。按 p4t6 法补一个新 lane `round149handoffnotice.json`（1347 → 1349，`tieNote` 里引的就是那次 RED 读数），重跑即绿。原始 transcript = `evidence/r149-transfer-notice/gates/01-ci-pr-gate-full.log`，RED 的对比 JSON = `evidence/a4-pr7/ci-gate/scratch/census-comparison-20261205T011159Z-3.json` |
 | **同一 root-work 消息被重投 5 次** | **观察（at-least-once 的代价），未修** | 任务终态后，同一条 `[team-root-work requestToken=team-work-a2fb53ef-…]` 又被送进 Leader 会话 5 次，每次都起一个完整回合（模型只做只读核对并答"状态未变"，总计 2.7M tok 量级）。这是会话层没有按 requestToken 去重的结果；既有的"通知重投递措辞"待办因此升级为**已实测**的可用性问题 |
@@ -271,7 +292,7 @@ export DSH_HOME=$PWD/tests/homes/<your-world>
 export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
 
 # 1. 装 tag
-pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.22'
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.23'
 
 # 2. 受治层 + 蓝图 + Alpha.6 opt-in
 bash docs/trial/install-trial-profile.sh
@@ -329,6 +350,12 @@ node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r1
 | `dev/agent-workflow/evidence/r151-wake-payload/leader-turns.txt`、`leader-transcript.jsonl` | Leader 的 turn/step 原文：零次 `team_resolve_control`、无 `[team-control` 通知、`pending: []` |
 | `dev/agent-workflow/evidence/r151-wake-payload/read-session-transcript.py` | 逐帧 zstd 读取器（libzstd ctypes），本轮起会话 transcript 可读，不再只是"不可读" |
 | `dev/agent-workflow/evidence/r151-wake-payload/gates/01-ci-pr-gate-full.log` | round 151 的十腿门禁原文 |
+| `dev/agent-workflow/evidence/r152-blueprint/REPORT.md` | round 152：`.22` 从零安装、rev 4 蓝图冻结、真实模型一轮（Leader→worker→审批闸→Officer 自主 allow→collect）逐条时间线、R152-A 根因与修法、R152-B 定位、披露与"不声称"清单 |
+| `dev/agent-workflow/evidence/r152-blueprint/ship-verification.log` | `.22` 从零安装/无 key + 带 token 启动/401·303/字节同一性的原始输出（token 已脱敏） |
+| `dev/agent-workflow/evidence/r152-blueprint/ledger-rev4.jsonl` | rev 4 那一轮的耐久事件原文（seq 3–11），含 `control-request-recorded` / `control-decision-recorded`（decider=Officer）/ `team-review-wake-routed` |
+| `dev/agent-workflow/evidence/r152-blueprint/transcripts/` | Leader / worker / Officer 三个会话的逐帧转写（`read-session-transcript.py` 解码）与抽取出的逐工具 facts |
+| `dev/agent-workflow/evidence/r152-blueprint/gui/` | 缺陷现场与修复后现场：`defect-32-admission-refused.txt`（R152-A 原文报错）、`46-team-tab`/`47-after-adopt-open`/`49-filled2`/`50-sent`/`51-leader`（VOM 帧）、`51-leader-answer.png`、`state-after-open.json`、`boot-3193-keyed-r3.log` |
+| `dev/agent-workflow/evidence/r152-blueprint/defect-38-after-fix-attempt.txt` | R152-B 现场：修完 R152-A 后"打开成功但 hero 空态"的 VOM/状态读数 |
 | `dev/agent-workflow/evidence/r149-transfer-notice/gates/01-ci-pr-gate-full.log` | round 149 的十腿门禁原文（`pass=10 fail=0`，census 计数移动/集合同一）以及首次 RED 的复述与对比 JSON 路径 |
 | `dev/agent-workflow/evidence/r149-wake-authority/`、`evidence/r149-rev3/` | 修复前的对照世界（rev-2 时代的病理 + rev-3 未带通知） |
 | `dev/agent-workflow/SESSION_ROUTER_LOG.md` | 逐轮只追加记录（本轮及此前各轮的原始叙述） |

@@ -1,0 +1,68 @@
+[state session=sqmi tab=330537681 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Delegate echo command to worker — DeepSeek Harness"
+    group
+      @e30 button "新建会话"
+      @e1 button "收起侧边栏"
+    @e2 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e3 button "插件"
+    StaticText "工作区"
+    group
+      @e31 button "搜索会话"
+      @e32 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e33 button "视图选项"
+      @e4 button "添加工作区"
+    tree "会话"
+      @e34 treeitem [draggable] "trial-workspace"
+        StaticText "trial-workspace"
+      @e35 treeitem [draggable] "Delegate echo command to worker 27分钟" [selected]
+        StaticText "Delegate echo command to worker"
+        StaticText "27分钟"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "Delegate echo command to worker"
+      navigation "会话层级"
+        StaticText "Delegate echo command to worker"
+      @e8 button "用 VS Code 打开"
+      @e9 button "更多操作" [has-submenu]
+      @e10 button "打开右侧边栏"
+      @e11 tab "对话" [unselected]
+      @e12 tab "轨迹" [unselected]
+      @e13 tab "团队" [selected]
+    paragraph "已确认当前会话未加入团队"
+    @e14 button "刷新团队视图"
+    heading "已持久化的团队"
+    list "session-d424f68c-fc92-4b81-8d9c-41616d436042 trial-team@4 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:14:57.876Z team-root trial-team@3 /home/armourpiercer/pr"
+      listitem "session-d424f68c-fc92-4b81-8d9c-41616d436042 trial-team@4 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:14:57.876Z"
+        StaticText "session-d424f68c-fc92-4b81-8d9c-41616d436042"
+        StaticText "trial-team@4"
+        StaticText "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace"
+        StaticText "1 名成员"
+        StaticText "2026-12-05T02:14:57.876Z"
+        @e17 button "以普通模式打开" [ctx: session-d424f68c-fc92-4b81-8d9c-41616d436042 trial-team@4 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:14:57.876Z]
+      listitem "team-root trial-team@3 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:12:25.614Z"
+        StaticText "team-root"
+        StaticText "trial-team@3"
+        StaticText "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace"
+        StaticText "1 名成员"
+        StaticText "2026-12-05T02:12:25.614Z"
+        @e18 button "以 Team 模式打开 / 回到 Leader"
+        @e19 button "以普通模式打开" [ctx: team-root trial-team@3 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:12:25.614Z]
+    @e15 button "从此处开始团队"
+    @e20 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e21 button "添加文件或调用指令" [has-submenu]
+    @e22 button "访问模式，当前：工作区内修改"
+    @e23 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e24 button "发送消息" [disabled]
+    group
+      @e25 button "1 轮 3 步 · 233 tok/s" [has-submenu]
+      @e26 button "49.5K tok · 缓存命中 65%" [has-submenu]
+    @e27 button "上下文已用 2%" [has-submenu]
+    @e28 generic [drag-handle]
+    @e29 generic [drag-handle]
+    @e36 generic [drag-handle]

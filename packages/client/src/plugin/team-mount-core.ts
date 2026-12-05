@@ -772,14 +772,30 @@ export function applyTeamMount(
   // refresh — the typed error lane stays loud, nothing is swallowed).
   // No new global store, no private store reach: the public `sessions`
   // seam only (CORE PATCH BUDGET = 0).
-  const openTeamMode = async (rootSessionId: string): Promise<TeamOpenModeOutcome> => {
-    const result = await teamRemote.ensureRootLive(rootSessionId)
-    if (result.ok === false) {
-      // The ensure failed typed: never open, never mark, never refresh
-      // (a stale mark from a prior attempt of the same root is cleared
-      // too; the typed failure rides the UI's explicit error lane).
-      openModeByRoot.delete(rootSessionId)
-      return { ok: false, code: result.error.code, message: result.error.message }
+  const openTeamMode = async (
+    rootSessionId: string,
+    liveness?: { readonly live: boolean },
+  ): Promise<TeamOpenModeOutcome> => {
+    // R152 (governed-row reachability) — the ensure GUARANTEE is needed only
+    // when liveness is genuinely unknown. When the host's own roots read
+    // already reports the root LIVE (`row.live === true`, ISSUE #826
+    // accounting), the ensure step is skipped and the native open proceeds
+    // directly. This is the documented discipline of the round-83 table
+    // (`team.ensureRootLive` is `agent-execution`, refused on a governed
+    // row: "the client only calls it when liveness is genuinely unknown"),
+    // which the previous unconditional call contradicted: every governed
+    // row answered `ADMISSION_REMOTE_UNAVAILABLE` and the GUI had no way
+    // back into a live team. A root with `live !== true` keeps the
+    // original sequence verbatim (typed failure, no open, no mark).
+    if (liveness?.live !== true) {
+      const result = await teamRemote.ensureRootLive(rootSessionId)
+      if (result.ok === false) {
+        // The ensure failed typed: never open, never mark, never refresh
+        // (a stale mark from a prior attempt of the same root is cleared
+        // too; the typed failure rides the UI's explicit error lane).
+        openModeByRoot.delete(rootSessionId)
+        return { ok: false, code: result.error.code, message: result.error.message }
+      }
     }
     // (b) only AFTER the guarantee settled: the native switch.
     ctx.uiWorkspace.openSession(rootSessionId)

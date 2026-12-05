@@ -12775,3 +12775,81 @@ skipped=none legs=10 refused=0 refusedlegs=none seconds=362.2`；十腿 = `graph
 （比 round 149 的 `611f/7527l` 多 1 行 = 新增的那条测试臂；测试文件是**编辑**，p4t6 无需新 lane）；
 `artifacts-at-head` 腿 `compared=1971 drift=0` 且 `HEAD carries its own build`（dist 镜像跟上了 commit A）。
 原文 = `dev/agent-workflow/evidence/r151-wake-payload/gates/01-ci-pr-gate-full.log`。
+
+---
+
+## Round 152（2026-12-05）— `.23`：修掉"回到还活着的团队"被永久拒绝（R152-A），蓝图 rev 4，真实一轮含 Officer 自主裁决
+
+**起点**：round 152 的任务是"用 `.env` 里的真 key、`deepseek-flash` 跑一次真实试用，把撞到的问题修掉，并把
+README / 技能 / preset 补到能交给别人用"。`.22` 已过零安装（round 150/151 的补测），但**没有任何一轮在 `.22`
+的受管行上点过「以 Team 模式打开」**——这一轮一点就撞上了 R152-A。
+
+**R152-A（产品缺陷，已修）**：GUI 上对 `.21`/`.22` 建的团队点「以 Team 模式打开」，每次都返回
+`ADMISSION_REMOTE_UNAVAILABLE: S6 remote command is explicitly unavailable in the A1 cut: … (round 83: only
+team.admitInitialWork/team.ensureRootLive) … (team.ensureRootLive is agent-execution not work-delivery)`
+（原文 = `evidence/r152-blueprint/gui/defect-32-admission-refused.txt`）。即"建过团队、刷新过页面的人回不到自己
+还活着的团队"。根因：`packages/client/src/plugin/team-mount-core.ts` 的 `openTeamMode` **不看**宿主已算好的存活
+读数，**无条件**先发 `team.ensureRootLive`，而它在 `packages/runtime/src/plugin/s6-command-classification.ts` 里属
+`agent-execution`，中心配置世界一律拒绝投递。修法：face 增 `liveness?: { readonly live: boolean }`，
+`live === true` 时跳过 ensure、直接 `ctx.uiWorkspace.openSession(rootSessionId)` + `openModeByRoot.set(...)` +
+`sessions.refresh()`；`live` 未知或 false 时**原序列一字不改**（`TeamView.tsx` 里由 `row.live === true` 算出）。
+测试：`packages/client/test/d2-open-team-mode.test.ts` 新增 `liveSkipScenario` / `liveFalseScenario` 与 describe
+`R152 (client mount): a LIVE root needs no ensure (governed-row reachability)`；`d2-team-mode-entry.client.spec.tsx`
+断言实参 `{live:false}` 并新增 `{live:true}` 臂。client 套件 **60 files / 953 tests** 全绿，`pnpm build` +
+`pnpm build:composition`（`client-bundle.js` 1345379 B，`verdict=stale … drift=1` 是预期）。
+
+**GUI 实测（修复后）**：宿主 `:3193`（世界 `tests/homes/r152-ship`）重启后 served bundle 来自 worktree 的
+dev-link profile（此前是 `.22` 的 packed 拷贝）；点 `[data-team-mode-open-root="session-d424f68c-…"]`（DOM 里有节点，
+VOM 里被折叠）→ **无 typed error**，`dsh.sessions.current` = 该 root（`gui/49-filled2.txt` / `50-sent.txt`）。
+
+**R152-B（可用性缺陷，定位但未修）**：修完 R152-A 后又撞到第二层——`dsh.sessions.current` 已是 root，但主视图是
+hero、composer 灰（"选择一个工作区开始"）。原因：该 root **从未**被 `attachSession` 进任何工作区
+（`tests/homes/r152-ship/storages/workspace.json` 的 `sessionIds` 原本只有 `session-455c667f…`；两个团队是 02:12/02:14
+用裸 `/team-remote` 建的，比世界的工作区创建 02:16:57Z 还早，且调用没带 `workspaceId`）。本轮用**公开 RPC**
+`session/create {workspaceId, sessionId}`（客户端自己的空白会话复用写法）收养 root，之后 GUI 才真坐进 Leader
+会话（`gui/47-after-adopt-open.txt`、`gui/state-after-open.json`）。**不改产品的理由**：D2 冻结纪律禁止打开会话
+时做隐式写（"never a silent adoption"）；正确修法是让**创建路径**必须让 `workspaceId` 随根会话落地，属团队创建面
+改造 → 登记待办。主路径（GUI 新建团队）本就带 `workspaceId`。
+
+**蓝图 rev 4（`.23` 的受治层）**：`docs/trial/trial-team.v5.yaml` →
+`BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=4 schemaVersion=5
+contentHash=sha256:231bd21879e64bc38042c68023a9dadeb97450ab5794739ae103e80d9d638168`。rev 4 = Leader 段点名
+"普通 ask 交给 Officer、Leader 不代裁"，Officer persona 重写成"`team_list_pending_control` 就是你自己的读取口"。
+schema / lanes / `toolBindings[]` / `reviewRouting` 与 rev 3 **逐字段相同**（只改 persona 文本）。
+
+**真实模型一轮（`deepseek-flash`，dev-link 世界 `tests/homes/r152-ship`，`:3193`，rev 4，
+root `session-d424f68c-…`）**：
+- Leader `inst-leader` 回合 **11.789 s**：`team_delegate`（requestToken `r152-rev4-delegate-echo-1`，template
+  `worker`，`async: false`）。
+- Worker `inst-05lanao0kpuv` / `session-team-child-2fed66b61db2285279bebbbf7ecd6939`：`bash {"command":"echo
+  R152-REV4"}` → stdout `R152-REV4`，exit 0，**8.490 s**；该 bash **被审批闸拦下**
+  （`control-request-recorded` seq 3，02:49:11.770，`case-1suvcnc0g4ly2t0nnvdsi11h`，`admission-ask`）。
+- `team-review-wake-routed` / `delivered` → **Officer** `inst-16rel051ng3n` / `session-team-child-6c316878…`，
+  回合 **7.882 s**：先 `team_list_pending_control`，再 `team_resolve_control`（**allow**）；`control-decision-recorded`
+  02:49:18.048，decider `{instanceId: inst-16rel051ng3n, role: member}` = ask→裁决 **6.278 s**。
+- Leader 收尾 `team_collect` → `succeeded`，`admittedSequence 4`、`settledSequence 11`；**零**
+  `team-control-transferred` 事实，Leader **一次** `team_resolve_control` 都没调。
+- 三方 transcript 与抽取出的 facts 在 `evidence/r152-blueprint/transcripts/`，耐久序在 `ledger-rev4.jsonl`。
+
+**`.22` 零安装补测（同一世界，先行完成）**：全新 `tests/homes/r152-ship`（目录不存在起步）→ 装
+`v0.3.0-trial.22`（`Done in 34.5s using pnpm v11.7.0`；锁 tarball `tar.gz/9ceeb50f…` 两次 =
+`git rev-parse v0.3.0-trial.22^{commit}` = `9ceeb50f5561f65ea787761df727fc0daa3c4df9`）→
+`install-trial-profile.sh`（preflight `PASS (41 row/service pairs, presets: a5sf-governed-member)`）→
+无 key 启动：`GET /` 401、`/?token=x` 401、`/team-remote` 401、`error/fail` 匹配 **0** → 带 token：`/?token=` 303、
+`MOUNTED channel=/team-remote`；`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；
+首启耐久 = `team-root` + Leader + Officer（蓝图 **rev 3**，因为 `.22` 带的就是 rev 3）。
+
+**必须披露（写进 REPORT §6 与 GUIDE §12）**：真实回合与修复验证跑的是 **worktree 的 dev-link profile**，
+**不是** `.22` 的字节、也**不是** `.23` 的字节（tag 在门禁通过后才生成）。`.22` 只被验证到"装得起来、字节与 tag
+同一、rev 3 首启可用"。N=1 回合、1 个模型、1 个团队，不构成统计。
+
+**文档/技能同步**：`package.json` → `0.3.0-trial.23`；`README.md` 安装命令与 round 标签；`docs/trial/TRIAL-REPORT.md`
+（标题、§0 第 34–37 行 + `.23` 小结段、§2 两行 `r152-ship`、§6 R152-A/R152-B/安装口径行、§7 安装命令、§8 证据索引）；
+`docs/TRIAL-GUIDE.md`（标题、round 152 段、身份表、§3.4/§3.5/§5/§9 命令与 revision、§11 round 列表、§12 证据行）；
+`docs/STATUS.md`（顶部 round 152 段）。`.agents/skills/*` 本轮无内容变化（rev 4 只改蓝图 persona 文本，技能里没有
+引用 revision 的断言）。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+无 upstream patch（`CORE PATCH BUDGET = 0`，改动全在本仓 `packages/client` + tracked bundle 镜像 + 蓝图/文档）；
+`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**

@@ -499,7 +499,7 @@ That is why §8's static check comes first.
 ## 10. The shipped trial blueprint
 
 `docs/trial/trial-team.v5.yaml` is the owner trial's minimal Leader + Worker + Officer
-document: **v5 (the recommended version)**, `blueprintId: trial-team`, `revision: "2"`,
+document: **v5 (the recommended version)**, `blueprintId: trial-team`, `revision: "4"`,
 `memberIoCeilings` for `worker` and `officer` restricted to one `@WORKSPACE@` path with NO
 ask lane in the IO family, network `deny`, a minimal `toolBindings[]` (issue #830)
 authorising `dsh.subprocess/bash` (`authorization: ask` + `confined-subprocess` — the ONE
@@ -508,6 +508,12 @@ an ENABLED `reviewRouting` block routing ordinary approvals to the `officer` tem
 (`whenOfficerUnavailable: hold`), `requirements: []`. Its top comments state exactly what
 those bindings authorise and why the ask moved out of the IO lanes; live facts for the
 authorisation + ask lane are in `dev/agent-workflow/evidence/r141-real-model-trial/`.
+Revisions 1→4 changed **only persona text** (v1→v2 moved the ask from the IO family to
+`toolBindings`; v2→v3 wrote "who decides an ordinary ask" into both personas; v3→v4 names
+`team_list_pending_control` as the assigned Officer's own read). Schema, lanes, bindings and
+`reviewRouting` are identical across rev 2–4, so a team bound to an older revision behaves
+the same on the permission surface — which is why a same-revision re-save is NOT how you
+change a live team; author a new revision.
 `docs/trial/install-trial-profile.sh` substitutes the workspace path and writes it into
 the profile's `blueprintDir`. Its acceptance line is §8's; its version facts are in
 [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md).

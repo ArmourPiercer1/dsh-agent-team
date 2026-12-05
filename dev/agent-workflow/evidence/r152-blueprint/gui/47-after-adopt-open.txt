@@ -1,0 +1,43 @@
+[state session=vxaq tab=330537723 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DeepSeek Harness"
+    group
+      @e17 button "新建会话"
+      @e1 button "收起侧边栏"
+    @e2 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e3 button "插件"
+    StaticText "工作区"
+    group
+      @e18 button "搜索会话"
+      @e19 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e20 button "视图选项"
+      @e4 button "添加工作区"
+    tree "会话"
+      @e21 treeitem [draggable] "trial-workspace"
+        StaticText "trial-workspace"
+      @e49 treeitem "新会话" [selected]
+        StaticText "新会话"
+      @e23 treeitem [draggable] "Delegate echo command to worker 30分钟" [unselected]
+        StaticText "Delegate echo command to worker"
+        StaticText "30分钟"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner
+      @e50 button "打开右侧边栏"
+    StaticText "探索未至之境"
+    StaticText "预览版"
+    @e51 button "选择工作区" [has-submenu]
+    region "团队"
+      @e52 button "团队 1 运行中"
+      @e53 button "展开团队概览"
+    @e54 textbox "描述你想要构建的内容, / 调用指令, @ 文件或对话" [empty]
+    @e55 button "添加文件或调用指令" [has-submenu]
+    @e56 button "访问模式，当前：工作区内修改"
+    @e57 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e58 button "发送消息" [disabled]
+    @e24 generic [drag-handle]

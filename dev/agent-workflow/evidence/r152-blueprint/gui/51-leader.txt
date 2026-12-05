@@ -1,0 +1,80 @@
+[state session=ixsn tab=330537747 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Delegate echo command to worker — DeepSeek Harness"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "Delegate echo command to worker"
+      navigation "会话层级"
+        StaticText "Delegate echo command to worker"
+      @e8 button "用 VS Code 打开"
+      @e9 button "更多操作" [has-submenu]
+      @e10 button "打开右侧边栏"
+      @e11 tab "对话" [selected]
+      @e12 tab "轨迹" [unselected]
+      @e13 tab "团队" [unselected]
+    StaticText "Use team_delegate to have the worker run this shell command: echo R152-REV4 . Do not run any shell command yourself. Then call team_collect and report exactly what the worker printed."
+    StaticText "10:49"
+    @e14 button "复制" [ctx: 10:49]
+    status "已完成"
+    @e15 button "已完成，用时 11秒"
+    paragraph "Done — I delegated the command to the worker and did not run any shell command myself."
+    paragraph "What the worker printed (verbatim stdout):"
+      strong "What the worker printed (verbatim stdout):"
+    StaticText "代码块"
+    group
+      @e16 button "自动换行"
+      @e17 button "复制"
+    code "R152-REV4"
+    paragraph "Worker's report (via team_collect ):"
+      strong "Worker's report (via team_collect ):"
+        code "team_collect"
+        StaticText "Worker's report (via"
+        StaticText "):"
+    list "Status: succeeded (instance inst-05lanao0kpuv , template worker ) Exit code: 0 No files were modified; no commands beyond the single requested echo were run."
+      listitem "Status: succeeded (instance inst-05lanao0kpuv , template worker )"
+        ListMarker "•"
+        code "succeeded"
+        code "inst-05lanao0kpuv"
+        code "worker"
+        StaticText "Status:"
+        StaticText "(instance"
+        StaticText ", template"
+        StaticText ")"
+      listitem "Exit code: 0"
+        ListMarker "•"
+        code "0"
+        StaticText "Exit code:"
+      listitem "No files were modified; no commands beyond the single requested echo were run."
+        ListMarker "•"
+        code "echo"
+        StaticText "No files were modified; no commands beyond the single requested"
+        StaticText "were run."
+    @e18 button "复制" [ctx: 10:49]
+    @e19 button "好的回答"
+    @e20 button "有问题的回答"
+    @e21 button "在新对话中分支"
+    @e22 button "用量 56.6K tok" [has-submenu]
+    StaticText "10:49"
+    region "团队"
+      @e31 button "团队 1 运行中"
+      @e32 button "展开团队概览"
+    @e23 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e24 button "添加文件或调用指令" [has-submenu]
+    @e25 button "访问模式，当前：工作区内修改"
+    @e26 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e27 button "发送消息" [disabled]
+    group
+      @e28 button "1 轮 3 步 · 342 tok/s" [has-submenu]
+      @e29 button "56.6K tok · 缓存命中 67%" [has-submenu]
+    @e30 button "上下文已用 2%" [has-submenu]
+    @e33 generic [drag-handle]
+    @e34 generic [drag-handle]

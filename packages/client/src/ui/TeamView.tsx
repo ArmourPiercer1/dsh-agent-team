@@ -375,8 +375,22 @@ export interface TeamViewInjected {
    * ensure failure returns `{ ok: false, code, message }` WITHOUT opening
    * the session (never a silent open / adoption). Absent → the D1 surface
    * (no entry on the picker rows, no entry/badge on the leader row).
+   *
+   * R152 (governed-row reachability): the picker row passes the host's own
+   * liveness accounting (`row.live`, ISSUE #826) as the second argument.
+   * `live === true` means the host already reports a live root agent, so
+   * the ensure step is SKIPPED (the mount's documented discipline: "the
+   * client only calls it when liveness is genuinely unknown"). The command
+   * itself is classified `agent-execution` in
+   * `s6-command-classification.ts` and is therefore REFUSED on a governed
+   * (centre-configured) row — the pre-R152 entry called it unconditionally
+   * and every such row answered `ADMISSION_REMOTE_UNAVAILABLE`, which made
+   * the product's only re-entry to a live team unreachable from the GUI.
    */
-  openTeamMode?: (rootSessionId: string) => Promise<TeamOpenModeOutcome>
+  openTeamMode?: (
+    rootSessionId: string,
+    liveness?: { readonly live: boolean },
+  ) => Promise<TeamOpenModeOutcome>
   /**
    * D3 (Team D1-D6 repair v2, D6) — C1 rewire (guide §10.2): the
    * EXPLICIT ordinary-mode fallback entry ("以普通模式打开", v2 plan
@@ -974,16 +988,20 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
   /** Run the row's explicit open-in-Team-mode entry through the face (the two-phase
    *  sequence lives in the mount; the row only triggers it and renders the
    *  settled typed failure when it comes back). */
-  const runPickerOpenTeamMode = (rootSessionId: string): void => {
+  const runPickerOpenTeamMode = (row: TeamRootRowWire): void => {
     const face = openTeamMode
     if (face === undefined) return
+    const rootSessionId = row.rootSessionId
+    // R152 — the host's liveness accounting rides the picker row (ISSUE
+    // #826): a root the host already reports LIVE needs no ensure step.
+    const liveness = { live: row.live === true }
     setRootOpenTeamPending(prev => ({ ...prev, [rootSessionId]: true }))
     setRootOpenTeamErrors(prev => {
       const next = { ...prev }
       delete next[rootSessionId]
       return next
     })
-    void face(rootSessionId).then(outcome => {
+    void face(rootSessionId, liveness).then(outcome => {
       if (!outcome.ok) {
         setRootOpenTeamErrors(prev => ({
           ...prev,
@@ -1210,7 +1228,7 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
                         className={styles.rootRowOpen}
                         data-team-mode-open-root={row.rootSessionId}
                         disabled={rootOpenTeamPending[row.rootSessionId] === true || undefined}
-                        onClick={() => { runPickerOpenTeamMode(row.rootSessionId) }}
+                        onClick={() => { runPickerOpenTeamMode(row) }}
                       >
                         {t('view.members.openTeamMode')}
                       </button>

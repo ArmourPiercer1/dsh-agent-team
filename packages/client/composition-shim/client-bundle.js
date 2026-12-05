@@ -1024,17 +1024,21 @@ var __dshFactory = (require) => {
 			    /** Run the row's explicit open-in-Team-mode entry through the face (the two-phase
 			     *  sequence lives in the mount; the row only triggers it and renders the
 			     *  settled typed failure when it comes back). */
-			    const runPickerOpenTeamMode = (rootSessionId) => {
+			    const runPickerOpenTeamMode = (row) => {
 			        const face = openTeamMode;
 			        if (face === undefined)
 			            return;
+			        const rootSessionId = row.rootSessionId;
+			        // R152 — the host's liveness accounting rides the picker row (ISSUE
+			        // #826): a root the host already reports LIVE needs no ensure step.
+			        const liveness = { live: row.live === true };
 			        setRootOpenTeamPending(prev => ({ ...prev, [rootSessionId]: true }));
 			        setRootOpenTeamErrors(prev => {
 			            const next = { ...prev };
 			            delete next[rootSessionId];
 			            return next;
 			        });
-			        void face(rootSessionId).then(outcome => {
+			        void face(rootSessionId, liveness).then(outcome => {
 			            if (!outcome.ok) {
 			                setRootOpenTeamErrors(prev => ({
 			                    ...prev,
@@ -1205,7 +1209,7 @@ var __dshFactory = (require) => {
 			                                    : row.live === false
 			                                        ? (_jsx("span", { className: styles.legacyNote, "data-team-root-not-live": true, children: t('view.roots.notLive') }))
 			                                        : null, openTeamMode !== undefined
-			                                    ? (_jsx("button", { type: "button", className: styles.rootRowOpen, "data-team-mode-open-root": row.rootSessionId, disabled: rootOpenTeamPending[row.rootSessionId] === true || undefined, onClick: () => { runPickerOpenTeamMode(row.rootSessionId); }, children: t('view.members.openTeamMode') }))
+			                                    ? (_jsx("button", { type: "button", className: styles.rootRowOpen, "data-team-mode-open-root": row.rootSessionId, disabled: rootOpenTeamPending[row.rootSessionId] === true || undefined, onClick: () => { runPickerOpenTeamMode(row); }, children: t('view.members.openTeamMode') }))
 			                                    : null, openOrdinaryMode !== undefined
 			                                    ? (_jsx("button", { type: "button", className: styles.rootRowOpen, "data-team-ordinary-open-root": row.rootSessionId, disabled: rootOpenOrdinaryPending[row.rootSessionId] === true || undefined, title: t('view.members.openOrdinaryMode.hint'), onClick: () => { runPickerOpenOrdinaryMode(row.rootSessionId); }, children: t('view.members.openOrdinaryMode') }))
 			                                    : null, rowOrdinaryError !== undefined
@@ -1727,14 +1731,27 @@ var __dshFactory = (require) => {
 			    // refresh — the typed error lane stays loud, nothing is swallowed).
 			    // No new global store, no private store reach: the public `sessions`
 			    // seam only (CORE PATCH BUDGET = 0).
-			    const openTeamMode = async (rootSessionId) => {
-			        const result = await teamRemote.ensureRootLive(rootSessionId);
-			        if (result.ok === false) {
-			            // The ensure failed typed: never open, never mark, never refresh
-			            // (a stale mark from a prior attempt of the same root is cleared
-			            // too; the typed failure rides the UI's explicit error lane).
-			            openModeByRoot.delete(rootSessionId);
-			            return { ok: false, code: result.error.code, message: result.error.message };
+			    const openTeamMode = async (rootSessionId, liveness) => {
+			        // R152 (governed-row reachability) — the ensure GUARANTEE is needed only
+			        // when liveness is genuinely unknown. When the host's own roots read
+			        // already reports the root LIVE (`row.live === true`, ISSUE #826
+			        // accounting), the ensure step is skipped and the native open proceeds
+			        // directly. This is the documented discipline of the round-83 table
+			        // (`team.ensureRootLive` is `agent-execution`, refused on a governed
+			        // row: "the client only calls it when liveness is genuinely unknown"),
+			        // which the previous unconditional call contradicted: every governed
+			        // row answered `ADMISSION_REMOTE_UNAVAILABLE` and the GUI had no way
+			        // back into a live team. A root with `live !== true` keeps the
+			        // original sequence verbatim (typed failure, no open, no mark).
+			        if (liveness?.live !== true) {
+			            const result = await teamRemote.ensureRootLive(rootSessionId);
+			            if (result.ok === false) {
+			                // The ensure failed typed: never open, never mark, never refresh
+			                // (a stale mark from a prior attempt of the same root is cleared
+			                // too; the typed failure rides the UI's explicit error lane).
+			                openModeByRoot.delete(rootSessionId);
+			                return { ok: false, code: result.error.code, message: result.error.message };
+			            }
 			        }
 			        // (b) only AFTER the guarantee settled: the native switch.
 			        ctx.uiWorkspace.openSession(rootSessionId);
