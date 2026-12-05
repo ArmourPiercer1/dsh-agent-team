@@ -8,9 +8,9 @@
  * previously surfaced only after boot as `waiting for terminals` during the
  * first `team_delegate`.
  *
- * The drift test re-derives the governed preset's services from the HOST's own
+ * The drift test re-derives EVERY shipped preset's services from the HOST's own
  * modules, so `BASE_SERVICES` / `DEPLOYMENT_PROVIDERS` cannot silently rot when
- * a preset row changes its `inject`.
+ * a preset row changes its `inject`."
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -119,6 +119,60 @@ mkdirSync(MULTI_BUNDLE_DIR, { recursive: true })
 writeFileSync(join(MULTI_BUNDLE_DIR, 'cordis.patch.yml'), BUNDLE_TWO_PRESETS)
 const multiBundle = MULTI_BUNDLE_DIR
 
+// Round 171 (install-refusal finding): the shipped Team presets keep
+// host-optional rows behind a Loader availability guard
+//   `disabled: !!js ctx.get('pluginPackages')?.packageOf('<pkg>', baseUrl) === undefined`
+// (R167). This host (0.2.0-rc.2) does NOT ship `@deepseek-ai/dsh-tool-schedule`, so
+// the guard is TRUE and the row must be SKIPPED — not reported as an unresolvable
+// module, which is what refused every rc.2 install of `v0.3.0-trial.33` before the fix.
+const GUARD = (pkg) => `!!js ctx.get('pluginPackages')?.packageOf("${pkg}", baseUrl) === undefined`
+const BUNDLE_GUARDED_ABSENT = `# test bundle: a host-optional row guarded by a package this host lacks
+- insert:
+    - id: preset-a5sf-governed-member
+      name: '${PRESET_ROW_NAME}'
+      config:
+        id: a5sf-governed-member
+        plugins:
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+            disabled: ${GUARD('@deepseek-ai/dsh-tool-schedule')}
+`
+const BUNDLE_GUARDED_PRESENT = `# test bundle: the SAME guard shape, but the package resolves on this host
+- insert:
+    - id: preset-a5sf-governed-member
+      name: '${PRESET_ROW_NAME}'
+      config:
+        id: a5sf-governed-member
+        plugins:
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            disabled: ${GUARD('@deepseek-ai/dsh-tool-fs')}
+`
+const BUNDLE_GUARD_BROKEN = `# test bundle: a guard that throws must fail CLOSED (row treated as active)
+- insert:
+    - id: preset-a5sf-governed-member
+      name: '${PRESET_ROW_NAME}'
+      config:
+        id: a5sf-governed-member
+        plugins:
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+            disabled: !!js ctx.get('thereIsNoSuchMember').boom()
+`
+const bundleWith = (name, body) => {
+  const dir = join(TMP, name)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'cordis.patch.yml'), body)
+  return dir
+}
+const guardedAbsentBundle = bundleWith('bundle-guarded-absent', BUNDLE_GUARDED_ABSENT)
+const guardedPresentBundle = bundleWith('bundle-guarded-present', BUNDLE_GUARDED_PRESENT)
+const guardBrokenBundle = bundleWith('bundle-guard-broken', BUNDLE_GUARD_BROKEN)
+
 test('PASS when the generated layer composes the ancestor terminal provider', async () => {
   const profile = writeFixture('profile-with.yml', PROFILE_WITH_TERMINAL)
   const result = await runPreflight({ profile, bundle, hostRoot: REPO })
@@ -186,6 +240,35 @@ test('PASS grades every shipped preset, selected or not', async () => {
   assert.match(describe(result), /shipped presets: a5sf-governed-member, team-standard; selected: a5sf-governed-member/)
 })
 
+test('a host-availability guard row is SKIPPED when the host lacks its package', async () => {
+  const profile = writeFixture('profile-guarded-absent.yml', PROFILE_WITH_TERMINAL)
+  const result = await runPreflight({ profile, bundle: guardedAbsentBundle, hostRoot: REPO })
+  assert.equal(result.verdict, 'PASS', describe(result))
+  const schedule = result.missing.find((entry) => entry.row?.id === 'tool-schedule')
+  assert.equal(schedule, undefined, `a guarded row must not be reported as missing: ${JSON.stringify(result.missing)}`)
+  // `checkedRows` counts row/service pairs, so compare against the unguarded
+  // row's OWN inject list: the guarded row must contribute nothing.
+  const fsInjects = new Set(await moduleInject(hostRequire(REPO), '@deepseek-ai/dsh-tool-fs'))
+  assert.equal(result.checkedRows, fsInjects.size, 'only the unguarded row is graded')
+  assert.deepEqual(result.services, [...fsInjects].sort())
+})
+
+test('the SAME guard on a package this host HAS still grades the row', async () => {
+  const profile = writeFixture('profile-guarded-present.yml', PROFILE_WITH_TERMINAL)
+  const result = await runPreflight({ profile, bundle: guardedPresentBundle, hostRoot: REPO })
+  assert.equal(result.verdict, 'PASS', describe(result))
+  assert.ok(result.services.includes('fs'), `the guarded-but-available row must be graded: ${JSON.stringify(result.services)}`)
+})
+
+test('NEGATIVE CONTROL: a guard that throws is evaluated FAIL-CLOSED (row active, install refused)', async () => {
+  const profile = writeFixture('profile-guard-broken.yml', PROFILE_WITH_TERMINAL)
+  const result = await runPreflight({ profile, bundle: guardBrokenBundle, hostRoot: REPO })
+  assert.equal(result.verdict, 'FAIL', 'an unreadable guard must never silently skip a row')
+  const entry = result.missing.find((row) => row.row?.id === 'tool-schedule')
+  assert.ok(entry, `expected the unresolvable guarded row to be named: ${JSON.stringify(result.missing)}`)
+  assert.match(entry.reason, /cannot resolve/)
+})
+
 test('no selected preset is a FAIL, never a silent pass', async () => {
   const profile = writeFixture('profile-no-preset.yml', `- id: dsh-agent-team\n  name: dsh-agent-team/host\n  config: {}\n`)
   const result = await runPreflight({ profile, bundle, hostRoot: REPO })
@@ -202,21 +285,28 @@ test('closed service tables cover every inject of the shipped governed preset', 
   const presets = []
   const visit = (rows) => {
     for (const row of rows) {
-      if (row?.name === PRESET_ROW_NAME && row?.config?.id === 'a5sf-governed-member') presets.push(row)
+      if (row?.name === PRESET_ROW_NAME) presets.push(row)
       if (Array.isArray(row?.insert)) visit(row.insert)
     }
   }
   visit(patches)
-  assert.equal(presets.length, 1, 'expected exactly one shipped a5sf-governed-member preset row')
+  // Round 171: EVERY shipped preset is walked, not only the governed Member one.
+  // The narrower walk is why `tool-ask-user`'s `userQuestions` inject could sit
+  // outside the table while R167 made preflight grade every shipped preset — the
+  // first install that did so refused a correct profile.
+  const ids = presets.map((row) => row.config.id).sort()
+  assert.deepEqual(ids, ['a5sf-governed-member', 'team-cordis', 'team-standard'], 'expected the three shipped Team presets')
 
   const hostReq = hostRequire(REPO)
   const unknown = []
-  for (const row of presetRows(presets[0])) {
-    if (typeof row.name !== 'string' || row.name === 'cordis:group') continue
-    if (row.disabled !== undefined) continue
-    for (const service of await moduleInject(hostReq, row.name)) {
-      if (!BASE_SERVICES.has(service) && !DEPLOYMENT_PROVIDERS.has(service)) {
-        unknown.push(`${row.id} (${row.name}) injects '${service}'`)
+  for (const preset of presets) {
+    for (const row of presetRows(preset)) {
+      if (typeof row.name !== 'string' || row.name === 'cordis:group') continue
+      if (row.disabled !== undefined) continue
+      for (const service of await moduleInject(hostReq, row.name)) {
+        if (!BASE_SERVICES.has(service) && !DEPLOYMENT_PROVIDERS.has(service)) {
+          unknown.push(`${preset.config.id}/${row.id} (${row.name}) injects '${service}'`)
+        }
       }
     }
   }

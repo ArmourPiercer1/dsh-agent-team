@@ -11,6 +11,13 @@
 #                                   the API id of DeepSeek-V4.1-Flash; the UI shows the
 #                                   display name, the wire needs the catalog id)
 #   TRIAL_WORKSPACE                (default: $DSH_HOME/trial-workspace)
+#   TRIAL_PREFLIGHT_HOST_ROOT      (default: this checkout) — the host tree the
+#                                   preflight grades the preset roster against. Point
+#                                   it at the tree you will BOOT when that is not this
+#                                   checkout (e.g. a second, newer host): host-optional
+#                                   preset rows carry an availability guard, and the
+#                                   guard must be answered by the same host the runtime
+#                                   will use.
 #
 # It refuses to write into the stable instance home, and it never edits the
 # installed bundle copy: everything it writes lives under $DSH_HOME.
@@ -119,7 +126,7 @@ YAML
 # preset row must have an ancestor-scope provider. This runs BEFORE the live
 # layer is replaced, so a broken composition fails at install time, naming the
 # service — not after boot as "waiting for terminals" during team_delegate.
-node "$PREFLIGHT" --profile "$TMP_LAYER" --bundle "$BUNDLE" --host-root "$ROOT"
+node "$PREFLIGHT" --profile "$TMP_LAYER" --bundle "$BUNDLE" --host-root "${TRIAL_PREFLIGHT_HOST_ROOT:-$ROOT}"
 mv "$TMP_LAYER" "$PROFILE/cordis.patch.yml"
 
 # R157 (live-trial finding, R152-B): the trial home started with an EMPTY

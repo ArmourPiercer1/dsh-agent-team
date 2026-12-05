@@ -121,6 +121,12 @@ export const BASE_SERVICES = new Set([
   'tools',
   'typert',
   'typertGateway',
+  // `userQuestions` is provided by the HOST's own base bundle on both supported
+  // hosts: `packages/bundle/base/cordis.patch.yml` root row `user-questions`
+  // (`@deepseek-ai/dsh-user-questions`) in 0.2.0-rc.2 and 0.2.2-rc.5. It was absent
+  // from this table until round 171, when grading EVERY shipped preset (R167) made
+  // `tool-ask-user`'s inject look unowned and refused a correct install.
+  'userQuestions',
   'web',
   'webServer',
   'workflowEngine',
@@ -183,15 +189,53 @@ export function presetRows (presetRow) {
   return rows
 }
 
-function disabledValue (row) {
+/**
+ * The `ctx` a preset row's `!!js` guard sees when the HOST composes it. Only the
+ * members a guard may legitimately read are provided, and `pluginPackages` is
+ * answered by THIS host (`hostRoot`): `packageOf(name)` returns a value only when
+ * the package actually resolves from the host being verified against.
+ *
+ * Round 171 (install-refusal finding): the shipped Team presets carry
+ *   `disabled: !!js ctx.get('pluginPackages')?.packageOf('<pkg>', baseUrl) === undefined`
+ * on host-optional rows (R167). Preflight evaluated that expression with no
+ * `ctx` binding, every guard threw, and `disabledValue` failed CLOSED to
+ * "active" — so an rc.2 install refused the whole profile with
+ * "cannot resolve preset row module @deepseek-ai/dsh-tool-schedule" even though
+ * the shipped preset would have skipped the row on that host. A guard is not a
+ * defect; it has to be evaluated against the same host the runtime will use.
+ */
+function guardEnvironment (hostReq) {
+  const availability = new Map()
+  const provides = (name) => {
+    if (availability.has(name)) return availability.get(name)
+    let ok = false
+    try {
+      hostReq.resolve(name)
+      ok = true
+    } catch {
+      ok = false
+    }
+    availability.set(name, ok)
+    return ok
+  }
+  const ctx = {
+    get: (key) => (key === 'pluginPackages'
+      ? { packageOf: (name) => (typeof name === 'string' && provides(name) ? name : undefined) }
+      : undefined),
+  }
+  return { ctx, baseUrl: 'file:///profile/cordis.patch.yml' }
+}
+
+function disabledValue (row, guard = {}) {
   const value = row.disabled
   if (value === undefined || value === null) return false
   if (typeof value === 'boolean') return value
   if (typeof value === 'string') {
     // `!!js <expression>` — the host evaluates it when composing; do the same
-    // so a win32-only row does not demand a service on linux (and vice versa).
+    // so a win32-only row does not demand a service on linux (and vice versa),
+    // and so an availability guard is decided by the host's real package set.
     try {
-      return Boolean(new Function('process', `return (${value})`)(process))
+      return Boolean(new Function('process', 'ctx', 'baseUrl', `return (${value})`)(process, guard.ctx, guard.baseUrl))
     } catch {
       return false // unknown expression: assume active (fail closed)
     }
@@ -352,11 +396,12 @@ export async function runPreflight (options) {
       .filter((name) => typeof name === 'string'),
   )
 
+  const guard = guardEnvironment(hostReq)
   for (const id of shipped) {
     const preset = presets.get(id)
     for (const row of presetRows(preset)) {
       if (typeof row.name !== 'string' || row.name === 'cordis:group') continue
-      if (disabledValue(row)) continue
+      if (disabledValue(row, guard)) continue
       let inject
       try {
         inject = await moduleInject(hostReq, row.name)
