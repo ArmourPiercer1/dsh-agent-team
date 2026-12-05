@@ -1894,6 +1894,29 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
     )
   }
 
+  // R173 (issue #838): the boot-settled signal. The mounted readiness gate
+  // awaits it (bounded) while the row is `starting`, so a `team.create` that
+  // lands in the boot window is served instead of refused with
+  // `runtime-not-ready`. It is RE-ARMED at the start of every boot attempt
+  // (#823's bounded re-boot can re-enter `starting`) and settled on BOTH
+  // outcomes — a failed boot must wake the waiter so the frozen refusal (now
+  // carrying the typed `boot failed:` cause) answers immediately. Declared at
+  // the row scope (not inside `bootstrap`) so the bootstrap-rejection handler
+  // can settle the pre-boot waiters too.
+  let readinessSettledResolve: (() => void) | undefined
+  let readinessSettledPromise: Promise<void> = Promise.resolve()
+  const armReadinessSettled = (): void => {
+    readinessSettledPromise = new Promise<void>((resolve) => {
+      readinessSettledResolve = resolve
+    })
+  }
+  const settleReadiness = (): void => {
+    const resolve = readinessSettledResolve
+    readinessSettledResolve = undefined
+    resolve?.()
+  }
+  armReadinessSettled()
+
   async function bootstrap(): Promise<TeamProductionRoot> {
     // A broken row must not arm the upstream resolution hook: validate the
     // row config first, then register the resolver exactly once per process.
@@ -3351,6 +3374,9 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
     remoteReadinessRetry: async () => {
       await retryBootImpl?.()
     },
+    // R173 (issue #838): the boot-settled signal the gate waits on while the
+    // row is still `starting` (bounded; resolves on ready OR failed).
+    remoteReadinessWait: () => readinessSettledPromise,
     denyableToolSurface,
     ensureDenyableToolSurface,
     denyDegradationRef: toolDenyDegradations,
@@ -3730,6 +3756,8 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
     }
     teamRuntimeReadiness = 'ready'
     teamRuntimeBootFailure = undefined
+    // R173: wake every boot-window waiter — the call is now servable.
+    settleReadiness()
     // Alpha.6 (opt-in only): crash recovery is a LIVENESS step, not a boot
     // precondition. It runs after readiness (its re-plan may start a
     // recipient turn) and a fault is logged loud but never bricks the world;
@@ -3751,6 +3779,9 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
     teamRuntimeBootAttempts += 1
     teamRuntimeReadiness = 'starting'
     teamRuntimeBootFailure = undefined
+    // R173: a new attempt starts a NEW boot window (the #823 re-boot re-enters
+    // `starting`); re-arm so a call arriving now waits on THIS attempt.
+    armReadinessSettled()
     try {
       await builtRoot.boot()
       await afterBootSucceeded()
@@ -3760,6 +3791,9 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
       const detail = error instanceof Error ? error.message : String(error)
       teamRuntimeBootFailure = { code, detail }
       teamRuntimeReadiness = 'failed'
+      // R173: wake waiters with the state `failed` so the gate answers at once
+      // with the existing typed `boot failed:` envelope (no timeout stall).
+      settleReadiness()
       throw error
     }
   }
@@ -3789,6 +3823,12 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
   void ready.catch((error: unknown) => {
     const message = error instanceof Error ? (error.stack ?? error.message) : String(error)
     console.error(`[dsh-agent-team] bootstrap FAILED: ${message}`)
+    // R173: a bootstrap failure BEFORE the boot attempt leaves the row
+    // `starting` (unchanged); settle the current waiters so they fall through
+    // to the existing refusal instead of stalling for the wait bound. It is
+    // deliberately NOT re-armed — later calls keep the pre-R173 immediate
+    // refusal.
+    settleReadiness()
     // Startup-failure isolation (PR #31 minimal supplement): a bootstrap
     // rejection may leave the ownership resolver UNBOUND (the domain open
     // is a bootstrap step — a failure at or before it never binds), while

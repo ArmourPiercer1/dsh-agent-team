@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND173BOOTREADY",
+  "paths": [
+    "packages/runtime/test/r173-boot-ready.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1350,
+    "to": 1351
+  },
+  "reason": "Round 173 (issue #838 boot-readiness race): ONE new scannable file under packages/** — packages/runtime/test/r173-boot-ready.test.ts, the regression spec proving a `team.create` that arrives while the host is still `starting` is ADMITTED once readiness settles (instead of the pre-fix immediate frozen `internal-error`/`reason=runtime-not-ready` refusal), plus the failure-path control proving that when the bounded wait expires the wire envelope is byte-identical to the pre-fix gate reply. Its production edits this round (packages/runtime/src/plugin/s6-remote.ts, packages/runtime/src/plugin/vnext/root.ts, packages/runtime/src/plugin/host.ts) are all EDITS to already-counted paths; dist mirrors, docs/** and .artifacts/** live outside the scan. Zero new denylist vocabulary.",
+  "tieNote": "The scanner total moves by exactly this one path: 1350 (round-172 pin) -> 1351. No tolerance; the round-172 lane is untouched and still counted. Measured by the coordinator's census leg; the lane did not run the full census."
+}

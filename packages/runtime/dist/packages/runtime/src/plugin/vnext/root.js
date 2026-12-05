@@ -4443,6 +4443,11 @@ export function createTeamProductionRoot(params) {
         ...(params.remoteReadinessRetry !== undefined
             ? { readinessRetry: params.remoteReadinessRetry }
             : {}),
+        // R173 (issue #838): the boot-settled signal — the gate waits (bounded)
+        // while `starting` so boot-window creates are served, not refused.
+        ...(params.remoteReadinessWait !== undefined
+            ? { readinessWait: params.remoteReadinessWait }
+            : {}),
         ...(params.denyableToolSurface !== undefined
             ? { denyableToolSurface: params.denyableToolSurface }
             : {}),
