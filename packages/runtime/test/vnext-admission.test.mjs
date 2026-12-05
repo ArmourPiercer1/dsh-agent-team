@@ -3383,6 +3383,23 @@ test('ADM-86 — ROUND 83 + R139/ISSUE #824: a governed row DELIVERS work and ne
     ['team.ensureRootLive'],
     'the agent-execution set is the closed refusal list: exactly the executor start',
   )
+  // R175 — the HUMAN-READABLE sentence must not drift away from the machine truth. `missing` used to
+  // name `team.admitInitialWork` as refused long after R139 made it a served WORK_DELIVERY handover,
+  // which is the exact defect class a user hits worst: the guard is right and the words are wrong. The
+  // bot-facing text is therefore pinned to the closed set in BOTH directions — every backticked command
+  // it names must be in the refused set, and no served command may be named there at all.
+  const refusedNamesInProse = [...String(HOST_SURFACE_REFUSALS.remote.missing).matchAll(/`((?:team|member)\.[A-Za-z0-9_]+)`/gu)].map((m) => m[1])
+  assert.deepEqual(
+    [...new Set(refusedNamesInProse)].sort(),
+    [...S6_AGENT_EXECUTION_COMMANDS].sort(),
+    'the refusal SENTENCE names exactly the refused commands — a served command named as refused is the R175 defect',
+  )
+  assert.equal(
+    refusedNamesInProse.includes('team.admitInitialWork'),
+    false,
+    'R139 made team.admitInitialWork a WORK_DELIVERY handover: the sentence must never call it refused again',
+  )
+
   // No overlap, no gap: every classified command is exactly one of the three effect families, and the
   // served set is the union of control-plane + work-delivery.
   assert.deepEqual(

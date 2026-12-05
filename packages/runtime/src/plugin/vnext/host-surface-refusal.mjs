@@ -90,7 +90,7 @@ export const HOST_SURFACE_REFUSALS = Object.freeze({
     code: 'ADMISSION_REMOTE_UNAVAILABLE',
     axis: 'team.control',
     subject: 'S6 remote command',
-    missing: 'a command that executes a tool/shell, starts an executor with no delivery to acknowledge, or awaits another agent\'s turn (round 83: only `team.admitInitialWork`/`team.ensureRootLive`) has no member Binding for UTE to admit, so serving it would be a second execution authority; DELIVERY is served as a handover into the Member\'s own governed path',
+    missing: 'a command that executes a tool/shell, starts an executor with no delivery to acknowledge, or awaits another agent\'s turn (round 175: only `team.ensureRootLive`; team.admitInitialWork and other work-delivery handovers ARE served) has no member Binding for UTE to admit, so serving it would be a second execution authority; DELIVERY is served as a handover into the Member\'s own governed path',
   }),
   alpha6: Object.freeze({
     code: 'ADMISSION_ALPHA6_UNAVAILABLE',
