@@ -13435,3 +13435,53 @@ catalog 的两类「非解析」诊断（hash 不符、竞态消失）仍显示 
 （census 两次采集 `616f/7563l`，与 `e59ffd0ff` 一致；`611f/7541l` 是 round 173 四个新 spec 落地前的计数，属预期）。
 四条 issue（#838 / #831 / #839 / #841）与 PR #822 已各发一条「发货字节实测」评论，结论与本条一致；
 新发现的 7 条残差已逐条写进对应 issue，未擅自扩协议词表或改发布门。
+
+---
+
+## Round 175 — 2026-12-06 — `.35`：#841 的「静默丢文件」改成一条日志；#832 死路开工
+
+**起点的事实**：上一轮（R174）在 `.34` 的发货字节上把四条修复验完（6 世界，F/G/H 6/6 PASS，I 零 `internal-error`）。
+本轮要处理的是 R174 发现、但当时判断错方向的那一条：`zz-garbage.yaml`（内容 `{{{`）在 `catalog.list` 里整条消失。
+
+**先把判断改正**。R174 的舰队评论里我写了「#841 只修了一半」，并建议「对能定位身份但读不出文档的文件也产出条目」。
+这两句都不成立：`catalog.list` 是**身份级**的（计划 §7.4「no identity → nothing to list」），`{{{` 这种文件恰恰连
+blueprintId / revision 都读不出来，因此**不存在**可列的行——不是「没修完」，是这条路本来就通不过设计约束；
+而我的建议前提自相矛盾。已在 issue #841 发更正评论
+（https://github.com/ArmourPiercer1/dsh-agent-team/issues/841#issuecomment-7447448986）。
+
+**但真缺陷还在，只是修法不同**：文件消失时**一点痕迹都没有**。用户看到的是空目录，无法区分「本来没有」与「有但坏了」。
+R175 修的就是「沉默」这件事，而不是列表语义：
+
+- `packages/runtime/src/plugin/blueprint-authority.ts`：`scanIdentities()` 里 `inspection.status === 'rejected'` 分支
+  原先是裸 `continue`，现在调用 `reportUnidentifiableSource(name, diagnostics)`，打一条 `console.warn`：
+  文件名 + 检查器的**封闭原因**（`frontmatter-missing` / `yaml-invalid` / `blueprintId-invalid` / `revision-invalid`）+ 建议动作，
+  并用 `Set` 去重（每个「文件, 原因」只打一次；反复扫目录不会变成日志放大器）。列表行、健康条目、wire 形状一个字节没改。
+- `packages/runtime/test/r175-unidentifiable-source-visible.test.ts`：4 条断言（临时扫描根 + 真 authority + 真检查器）——
+  边界不变（坏文件仍不是列表行、健康邻居仍 `current`）、警告同时含文件名与封闭原因、健康文件零警告、重复扫描不重复打印。
+- 入账 `packages/testkit/test/p4t6-bookings/round175loudskip.json`（1355 → 1356）。**先量后记**：未记账时覆盖率腿读
+  `scanner counts 1356, ledger derives 0 + 1355 = 1355`，正好只多出这一个 spec。
+
+**门禁**：`110d6f931` 上 `node scripts/ci-pr-gate.mjs --full --census-captures 2` = **`pass=10 fail=0 skip=0 refused=0`，304.3 s**；
+census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 是「计数移动、集合未动」，与 R173 同形态）；
+`artifacts-at-head` = `verdict=ok compared=1971 drift=0`（`git add packages/runtime/dist` 后 `build:composition` 才绿——
+这是既有的 install-surface 镜像纪律，第三次踩到，仍按「先 add dist 再复跑 check」处理）。
+日志：`.artifacts/r175/gate-full-110d6f931.log`。
+
+**tag**：`v0.3.0-trial.35`（annotated，对象 `91662eb6d`，peel `6931eeaba`），`vnext/a1-cut` 已推到 `6931eeaba`。
+`.1`–`.34` 未移动。
+
+**证据边界（写进 STATUS 与 TRIAL-GUIDE，不粉饰）**：本轮 6 世界舰队跑的是 `.34`，**没有**任何世界读过 `.35` 的那条警告；
+`.35` 相对 `.34` 只多一条日志，无 wire/行为语义变化，所以没有再跑一遍舰队。该警告的正确性目前只由上面那个 spec 的 4 条断言支撑。
+
+**并行开工（本轮同时进行，协调者留在协调位）**：
+
+- `r175-ui-attach`（写者，独立 worktree，lane = #832）：按 recon 定位实现「创建后若 root 不属于任何 workspace，则用公开 seam
+  补登记并挂载」，使 composer 不再因 `chipTitle` 为空而禁用；要求幂等、失败不吞掉已建团队、加 mount 级测试。
+- `r175-ensurelive`（只读，无写权限）：裁定 `team.ensureRootLive` 返回 `ADMISSION_REMOTE_UNAVAILABLE` 是 A1 cut 的**有意裁剪**
+  还是**吞掉真因的默认码**，要求逐行给 `file:line`，允许答 UNKNOWN。
+
+**#832 的事实基线（本轮 recon 结论，供下一轮复核）**：dock 挂在 `conversation.input.dock`（`packages/client/src/ui/TeamDock.tsx:129/236`）、
+「团队」页挂在 `conversation.view`（`team-mount-core.ts:1442-1463`）；roster 行是纯 `<li listitem>`、**无 onClick**（`TeamDock.tsx:182-195`），
+这是「只读摘要」的设计，不是被条件渲染藏掉；唯一 attach 点是 `packages/runtime/src/plugin/s6-remote.ts:3185-3186`
+（`if (requestedWorkspace !== undefined) attachWorkspaceSession(...)`）；宿主禁用条件是
+`inert = sessionId === undefined || (hero && chipTitle === undefined)`（`ui-conversation` 的 `ConversationContent.tsx:69-71/95-105/141-151`）。
