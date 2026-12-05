@@ -13381,3 +13381,52 @@ invariant 4b 的集合按**值**匹配，而 `TEAM_PLUGIN_ERROR_CODES` 里有键
 catalog 的两类「非解析」诊断（hash 不符、竞态消失）仍显示 `current`；anchor COLD 记录是进程内的（不落 durable）；
 `GOVERNED_*` 未纳入漂移机检（`realm-lane.mjs` 无冻结常量导出）；`TEAM_BLUEPRINT_{DIR,FILE}_UNREADABLE` 的 message 会带 operator 配置的 `blueprintDir` 路径（
 已在代码注释披露，是否清洗待裁决）。发布门不动：无 upstream patch、`release BLOCKED`、PR #822 仍 DRAFT。
+
+## Round 174（2026-12-06）— `.34` 切版 + 六世界舰队：四条修复的「发货字节证明」
+
+**做法**：Round 173 的四条 lane 合入后，先把安装面同步、跑全量门，再打 `v0.3.0-trial.34`，
+然后**从 tag 装出六个全新世界**（不是同一棵树自证），3 × rc.5（`13021`/`13023`/`13025`）+ 3 × rc.2（`3221`/`3223`/`3225`），
+六个测试员并行，每世界完整跑 A–E 回归 + F–I 四个本轮修复项。简报 `.artifacts/r173/fleet/WORLD-AGENT-BRIEF.md`，
+汇总 `.artifacts/r173/fleet/SUMMARY.md`，逐世界证据 `.artifacts/r173/fleet/evidence/r173-w{1..6}/`。
+
+**tag**：`v0.3.0-trial.34`（annotated，object `d1141c646d43ee0dd51c20aed86f2d8aeeb30c75`，peel = `1e2509df2`），已推 origin（分支 + tag）。
+发布准备：`package.json` 版本、`README.md` 安装 tag、`docs/TRIAL-GUIDE.md`（title + round 171–173 段）、`docs/STATUS.md`（新 CURRENT 块）。
+
+**门禁**：`1e2509df2` 上 `--full` = **`pass=10 fail=0 skip=0 refused=0`，319.9 s**（census 2 次采集；身份集与上一轮一致）。
+证据 `.artifacts/r173/gate-full-1e2509df2.log`。发布门不动：无 upstream patch、`release BLOCKED`、PR #822 仍 DRAFT。
+
+**舰队结果（六世界、24 次建队，全部真装真起，收工端口全回 `000`）**：
+
+- **C 建队 24/24 SUCCESS**：`r169-deny-officer`（deny `write/edit/read_image` + 绑 `dsh.fs/write`）6/6 世界建队成功、Officer `CREATED`；
+  `operations` 全 `COMMITTED`、`PREPARED = 0`、无孤儿 child。`.31/.32` 那条 `OFFICER_NOT_ADMITTED … BINDING_OWNER_UNRESOLVED` 零复现。
+- **F boot 窗口 create 6/6 PASS**：URL 后约 70–350 ms 发出，HTTP 200/ok、0.7–1.6 s 完成；**零** `internal-error` / `runtime-not-ready`。
+  → #838 的「就绪前创建失败」在发货字节上确认修好。
+- **G 坏蓝图 6/6 PASS**：`catalog.list` 整体 ok，坏条 `migrationState:"unreadable"` + `broken` 带宿主原话（如
+  `permission resource $.…resource.kind must be one of exact | subtree | any, got "value" (source: r173-broken.yaml)`），4+1 份好蓝图仍 `current`。
+- **H anchor COLD 6/6 PASS**：删掉 anchor `team-root` 的 session log 后宿主仍起（743 ms–2.6 s 就绪）、`catalog.list` 200、新建队 SUCCESS；
+  日志 `ISSUE #838: the anchor Team root 'team-root' is COLD (session-persistence-not-found: …) — the boot CONTINUES`，无 `BOOT_FAILED`；
+  `team.listRoots` 该根 `live:false`、`cold.code=TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE`、`cause=session-persistence-not-found`。→ #831 确认修好。
+- **I 具名错误码**：六个世界**零** `internal-error` 降级。实测到 5/7 新码：`TEAM_BLUEPRINT_FILE_UNREADABLE`（文件 chmod，w1/w5）、
+  `TEAM_BLUEPRINT_DIR_UNREADABLE`（目录改名，w5）、`TEAM_BLUEPRINT_REVISION_DUPLICATE`（w5）、`INVALID_BLUEPRINT_REVISION`（0/-1，w5）、
+  `TOOL_DENY_UNKNOWN_NAME`（`intent.probe` FATAL，w5）。**未触发**（UNKNOWN，不计 PASS）：`TEAM_BLUEPRINT_REVISION_FROZEN`、`TOOL_DENY_SURFACE_UNAVAILABLE`。
+- **A/B/E 回归 6/6 PASS**：安装版本 `.34`、skill 来自世界内副本、`MOUNTED channel=/team-remote`；两套 preset 均无 `broken`
+  （rc.2 响应**没有**该字段，≠ null）；重启后 root 全 `live:true`，日志有 `ISSUE #826: revived durable Team root`。
+
+**舰队新发现（都不在 .34 修复范围，已按影响面记进 issue）**：
+
+1. 路由先于就绪：URL 已可用但 `/team-remote` 尚未挂载的窗口里，请求得 **HTTP 405 空体**（w5：URL+86 ms → 405；URL+1325 ms → 200 成功），
+   用户拿不到可重试的具名「未就绪」。
+2. 语法级坏文档被**静默丢弃**：`zz-garbage.yaml`（内容 `{{{`）在 `catalog.list` 里整条不出现（w3），list 本身 ok —— #841 只修了一半
+   （语义非法的字段值已能列出并带 `broken`）。
+3. 坏文档 `team.create` / `catalog.get` 的码是 `MALFORMED_DTO`（带 `details.cause.path`/`sourceName`）：不再是 `internal-error`，
+   但用户无法区分「文档内容不合法」与「请求参数不合法」（#839 的语义打磨项）。
+4. 同一 `rootSessionId` 再建一次返回 `ok:true` / `path:"cold-root"` / `wrote:false`（w6）：不造第二个 Team，但没有具名「该 root 已存在」提示。
+5. revive CAP 8 触顶：w4 世界累计 10 个 durable root，第 9/10 个重启后 `TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE / revive-cap-exceeded`；
+   CAP 是既定上界，但用户侧没有「还有几个 root 没被 revive」的显式提示。
+6. `team.ensureRootLive` 在本 cut 返回 `ADMISSION_REMOTE_UNAVAILABLE`（w6），活体探测只能靠 `team.listRoots.live` 侧证；若属 A1 cut 有意裁剪，应写进 trial guide。
+7. rc.2 的远程认证形态与 rc.5 不同：rc.2 必须 `GET /?token=` 换 `dsh-auth-*` cookie，再 `POST /team-remote/<method>` 带
+   `{type:"client-request",rpcId,method,payload:{version,params|args}}`；`Authorization: Bearer` + `{method,params}` 在 rc.2 是 401/404。
+   测试脚本已按宿主分支；简报里的通用写法对 rc.2 不成立，下轮简报要改。
+
+**未做/仍开放**：`droppedBindings` 仍只在内存；不存在的 `blueprintId` 外层码仍是 `MALFORMED_DTO`；#841 的语法级坏文档丢弃；
+#837、#834、#835、#832 剩余入口、#833、#840、#836（写者锁 pid）、UI「登记该目录为工作区」；`ACTIVATION_*` / `GOVERNED_*` 全族纳入 remote 词表需单独裁决（#839）。
