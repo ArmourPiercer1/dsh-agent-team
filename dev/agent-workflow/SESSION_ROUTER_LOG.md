@@ -12766,3 +12766,12 @@ leader 240 KB）。本轮所有 transcript 引用来自该脚本的输出。
 **未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
 无 upstream patch；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+**补记（gate，docs 提交 `2903a5501`）**：`node scripts/ci-pr-gate.mjs --full --census-captures 2
+--store-dir .artifacts/r136-impl/pnpm-store`（pnpm 11.7.0）→ `DSH-CI-VERDICT pass pass=10 fail=0 skip=0
+skipped=none legs=10 refused=0 refusedlegs=none seconds=362.2`；十腿 = `graph-parse` / `kit-home-guard` /
+`state-freshness` / `append-only-log` / `install` / `blueprint-fence` / `typecheck` / `lint-identities` /
+`artifacts-at-head` / `census`，全部 pass。census 两次捕获 `611f/7528l`、身份集合与已发布基线同一
+（比 round 149 的 `611f/7527l` 多 1 行 = 新增的那条测试臂；测试文件是**编辑**，p4t6 无需新 lane）；
+`artifacts-at-head` 腿 `compared=1971 drift=0` 且 `HEAD carries its own build`（dist 镜像跟上了 commit A）。
+原文 = `dev/agent-workflow/evidence/r151-wake-payload/gates/01-ci-pr-gate-full.log`。

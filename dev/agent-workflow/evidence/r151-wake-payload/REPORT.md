@@ -181,4 +181,28 @@ The previous disclosure is corrected here rather than left standing.
 
 ## 8. Gates
 
-_(filled after the ten-leg run; the committed transcript is authoritative)_
+**Full ten-leg gate at the docs head of this round (`2903a5501`), run before the tag** — original
+transcript = `gates/01-ci-pr-gate-full.log` (verbatim copy of
+`.artifacts/r151/gates/01-ci-pr-gate-full.log`):
+
+```
+$ export PATH=$PWD/.artifacts/pnpm-117/bin:$PATH   # pnpm 11.7.0
+$ node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r136-impl/pnpm-store
+DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none seconds=362.2
+```
+
+- census leg: `captured 611f/7528l, 611f/7528l vs baseline-declared 626 / 7936; 2 captures, identical
+  identity sets — COUNTS MOVED, SET DID NOT`; comparison JSON
+  `dev/agent-workflow/evidence/a4-pr7/ci-gate/scratch/census-comparison-20261205T015718Z-16.json`.
+  Against round 149's `611f/7527l` the line count moved by **+1**: the one test arm that commit A adds to
+  `a6-pr4-review-wake-delivery.test.ts` (a test-file **edit**, so the p4t6 booking ledger correctly needed
+  no new lane — no new scannable file was added).
+- artifacts-at-head leg: `DSH-ARTIFACT-VERDICT script=check-artifacts-at-head subject=commit rev=HEAD
+  verdict=ok compared=1971 drift=0` and `HEAD carries its own build ... (1971 compared file(s))` — this is
+  the leg that would have caught a `dist` mirror that was not rebuilt in commit A.
+- The ten legs, in gate order, were `graph-parse`, `kit-home-guard`, `state-freshness`, `append-only-log`,
+  `install`, `blueprint-fence`, `typecheck`, `lint-identities`, `artifacts-at-head`, `census` — every one
+  `verdict=pass`, `skip=0 skipped=none`, so no leg is unmeasured. (`append-only-log` passing is what lets
+  this round's `SESSION_ROUTER_LOG.md` entry stand.)
+- Scope of the claim: this says **the tree at `2903a5501` passes the ten legs**. It is not a release gate,
+  it produces no `PRODUCT-PROVEN`, and it does not touch the merge/release state of PR #822 (still DRAFT).
