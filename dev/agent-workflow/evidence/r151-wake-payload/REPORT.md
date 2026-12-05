@@ -206,3 +206,16 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
   this round's `SESSION_ROUTER_LOG.md` entry stand.)
 - Scope of the claim: this says **the tree at `2903a5501` passes the ten legs**. It is not a release gate,
   it produces no `PRODUCT-PROVEN`, and it does not touch the merge/release state of PR #822 (still DRAFT).
+
+**Fast gate at the tagged commit itself** (`8b4b60975`, the docs-only commit on top: the gate log, the
+census comparison JSON and the numbers above) — original transcript =
+`gates/02-ci-pr-gate-fast-at-tag.log`:
+
+```
+$ node scripts/ci-pr-gate.mjs --census-captures 2 --store-dir .artifacts/r136-impl/pnpm-store
+DSH-CI-VERDICT pass pass=9 fail=0 skip=1 skipped=census legs=10 refused=0 refusedlegs=none seconds=56.6
+```
+
+The only skipped leg is `census` — by design for the fast mode (`--full` is what adds the two-capture
+census). So the tagged tree is measured too, with the census identity set carried by the full run at
+`2903a5501`; the two commits differ only in documentation and evidence files.
