@@ -144,6 +144,24 @@ export type TeamToolsResult = {
     readonly pending: readonly ControlRequestRecord[];
     readonly count: number;
     readonly truncated: boolean;
+    /**
+     * R153 (R149-D2, additive READ only): the LEADER's own recent decision
+     * history — the last `decisionHistoryLimit` durable decisions with their
+     * decider — so that a Leader asked "who signed this leg" can cite the
+     * fact instead of inferring it. A consumed leg leaves the `pending`
+     * projection by design, which is exactly why this history exists.
+     *
+     * ABSENT on the assigned-Officer view: A6-PR5 scopes an Officer to its
+     * own pending legs, and another case's decisions are not its to read.
+     *
+     * History only: it grants no authority, consumes nothing, and changes no
+     * `pending` row.
+     */
+    readonly recentDecisions?: readonly PendingControlDecisionRow[];
+    /** The `recentDecisions` window size when the field is present. */
+    readonly decisionHistoryLimit?: number;
+    /** True when older decisions exist beyond the window. */
+    readonly decisionHistoryTruncated?: boolean;
 } | {
     readonly status: 'blocked';
     readonly toolName: string;
@@ -157,6 +175,29 @@ export type TeamToolsResult = {
     readonly message: string;
     readonly details?: Record<string, unknown>;
 };
+/**
+ * R153 (R149-D2): one row of the Leader's recent-decision history, projected
+ * from the durable `control-decision-recorded` facts the control snapshot
+ * already reports. The request identity (and, when the row is an Alpha.4 leg,
+ * its case + ordinal) is joined from the durable request rows so the Leader can
+ * tie a decision back to the case it closed.
+ */
+export interface PendingControlDecisionRow {
+    readonly requestId: string;
+    /** Present when the decided row is an Alpha.4 leg row. */
+    readonly approvalCaseId?: string;
+    /** Present when the decided row is an Alpha.4 leg row. */
+    readonly legOrdinal?: number;
+    readonly decision: ControlDecisionRecord['decision'];
+    readonly decider: ControlDecisionRecord['decider'];
+    /** The durable decision fact's creation time (ISO-8601). */
+    readonly decidedAt: string;
+    readonly decisionSequence: number;
+    /** The closed special-outcome reason, when the row carries one. */
+    readonly reason?: ControlDecisionRecord['reason'];
+    /** The decider's free-form note (evidence text, never authority data). */
+    readonly note?: string;
+}
 /**
  * P0 (caller-root binding): the resolved tool caller — the caller
  * identity AND the owning team root the calling session actually

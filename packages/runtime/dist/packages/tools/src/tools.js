@@ -110,6 +110,10 @@ const NOTE_MAX_LENGTH = 256;
 const PENDING_LIST_LIMIT_DEFAULT = 50;
 const PENDING_LIST_LIMIT_MIN = 1;
 const PENDING_LIST_LIMIT_MAX = 100;
+/** R153 (R149-D2) — how many of the Leader's most recent durable decisions the
+ *  pending-control read also reports. Small on purpose: this answers "who
+ *  decided the leg I just saw consumed", not "show me the whole history". */
+const PENDING_DECISION_HISTORY_LIMIT = 10;
 // --- shared argument descriptions (model-facing) ---------------------------------
 const ROOT_SESSION_ID_ARG = {
     type: 'string',
@@ -975,7 +979,7 @@ function resolveControlSpec() {
 function listPendingControlSpec() {
     return {
         name: 'team_list_pending_control',
-        description: 'List the approvals visible to THIS caller: the Leader sees every open case at its CURRENT leg plus pending legacy requests; an assigned Officer sees only the open cases whose current leg is assigned to that Officer. Read-only: it creates no request and grants no authority. Use the returned exact `requestId` with `team_resolve_control` to allow or deny a request. An ABANDONED request is terminal and is deliberately NOT listed here: its invocation was closed by `control-request-abandoned` (boot settlement of a dead execution ask, or the pre-consumption guard), it can never become an allow, and the projection count excludes it exactly as this list does. Find it by id on the ledger page (`team.getLedgerPage`) and re-issue the ask; do not try to resolve it.',
+        description: 'List the approvals visible to THIS caller: the Leader sees every open case at its CURRENT leg plus pending legacy requests; an assigned Officer sees only the open cases whose current leg is assigned to that Officer. Read-only: it creates no request and grants no authority. Use the returned exact `requestId` with `team_resolve_control` to allow or deny a request. An ABANDONED request is terminal and is deliberately NOT listed here: its invocation was closed by `control-request-abandoned` (boot settlement of a dead execution ask, or the pre-consumption guard), it can never become an allow, and the projection count excludes it exactly as this list does. Find it by id on the ledger page (`team.getLedgerPage`) and re-issue the ask; do not try to resolve it. A DECIDED leg also leaves this pending list by design; for those, the Leader\'s response carries `recentDecisions` — the last few durable decisions with their `decider` and (for case legs) `approvalCaseId` / `legOrdinal` — so "who signed this leg" is a citation, not an inference. It is history only: it grants nothing and is deliberately absent on the assigned-Officer view.',
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,
@@ -1053,12 +1057,50 @@ function listPendingControlSpec() {
             const pending = [...caseLegs, ...legacyPending].sort((a, b) => a.requestSequence - b.requestSequence);
             const truncated = pending.length > limit;
             const page = truncated ? pending.slice(0, limit) : pending;
+            // R153 (R149-D2, additive READ): a consumed leg leaves this projection by
+            // design, so a Leader asked "who signed that leg" had nothing but
+            // inference — the durable decider lives in facts this tool never showed.
+            // The snapshot already reports every decision; projecting the last few
+            // grants no authority, consumes nothing, and leaves `pending` untouched.
+            // The assigned-Officer view stays scoped (A6-PR5): another case's
+            // decisions are not that Officer's to read.
+            let recentDecisions;
+            if (caller.instanceId === LEADER_INSTANCE_ID) {
+                const byRequestId = new Map(state.requests.map((row) => [row.requestId, row]));
+                recentDecisions = state.decisions
+                    .slice()
+                    .sort((a, b) => a.decisionSequence - b.decisionSequence)
+                    .slice(-PENDING_DECISION_HISTORY_LIMIT)
+                    .map((decision) => {
+                    const row = byRequestId.get(decision.requestId);
+                    return {
+                        requestId: decision.requestId,
+                        ...(row?.approvalCaseId !== undefined
+                            ? { approvalCaseId: row.approvalCaseId }
+                            : {}),
+                        ...(row?.legOrdinal !== undefined ? { legOrdinal: row.legOrdinal } : {}),
+                        decision: decision.decision,
+                        decider: decision.decider,
+                        decidedAt: decision.createdAt,
+                        decisionSequence: decision.decisionSequence,
+                        ...(decision.reason !== undefined ? { reason: decision.reason } : {}),
+                        ...(decision.note !== undefined ? { note: decision.note } : {}),
+                    };
+                });
+            }
             return {
                 status: 'pending-control-listed',
                 rootSessionId: ctx.rootSessionId,
                 pending: page,
                 count: page.length,
                 truncated,
+                ...(recentDecisions !== undefined
+                    ? {
+                        recentDecisions,
+                        decisionHistoryLimit: PENDING_DECISION_HISTORY_LIMIT,
+                        decisionHistoryTruncated: state.decisions.length > PENDING_DECISION_HISTORY_LIMIT,
+                    }
+                    : {}),
             };
         },
     };
