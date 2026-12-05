@@ -27,6 +27,15 @@
  * part of that record as a refusal. The sink is injected so the same port can write to the durable
  * ledger, to a fixture, or to both.
  *
+ * R158-D2 — THE APPROVAL IS VISIBLE TO THE CALLER. Measured in rounds 154-157: an approved ask makes
+ * the CALL WAIT and then run, so the Worker's tool result was the ordinary output with no trace of
+ * the approval it took to get there. The Worker then reported "no control request" about a call the
+ * team had in fact approved — the model could not see the authority under which it ran. This port
+ * therefore carries the durable decision's own evidence (requestId, decider, decided time, decision
+ * sequence) into the `tools/execute` stage and appends ONE text block to the result of that call
+ * only. It is evidence, not authority: the block grants nothing, is written after the body, and a
+ * call that ran under a lane allow gets no block at all.
+ *
  * @module packages/runtime/src/plugin/vnext/admission-port
  */
 
@@ -82,6 +91,55 @@ export const ADMISSION_MEMBER_CLOSED = 'ADMISSION_MEMBER_CLOSED'
  * row (that would silently change its route) nor be given a defaulted identity.
  */
 export const ADMISSION_ALPHA6_CASE_LEG_REFUSED = 'ADMISSION_ALPHA6_CASE_LEG_REFUSED'
+
+/**
+ * R158-D2: the model-visible line a caller reads after a call that ran under a durable approval.
+ *
+ * It states ONLY durable facts (request id, decider, decided time, decision sequence) and the
+ * one-shot nature of the approval. It never claims the call succeeded: the body's own output says
+ * that, and an approved call can still fail.
+ * @param {object} notice - the evidence carried from the decision row.
+ * @returns {string} the note text.
+ */
+function approvalNoteText (notice) {
+  const tool = typeof notice.toolName === 'string' && notice.toolName !== '' ? `'${notice.toolName}'` : 'This call'
+  const at = typeof notice.decidedAt === 'string' && notice.decidedAt !== '' ? ` at ${notice.decidedAt}` : ''
+  const sequence = Number.isInteger(notice.decisionSequence) ? ` (decisionSequence ${notice.decisionSequence})` : ''
+  return `[team-approval] ${tool} ran under the durable control approval ${String(notice.requestId)}: allowed by ${String(notice.decider)}${at}${sequence}. The approval was ONE-SHOT and is already consumed by this call; it authorizes nothing further and no other call.`
+}
+
+/**
+ * R158-D2: append the approval note to one call's result, preserving everything else.
+ *
+ * The note is a separate `text` content block, so the tool's own output stays byte-identical and a
+ * reader can drop it mechanically. Total by construction: a malformed result is returned untouched.
+ * @param {object} result - the host's `ToolExecutionResult` for the body that just ran.
+ * @param {object} notice - the approval evidence for THIS dispatch.
+ * @returns {object} the result carrying one extra text block.
+ */
+function withApprovalNote (result, notice) {
+  // Only a result this centre UNDERSTANDS is amended. A body that answered some other shape (a test
+  // double, a future contract) is returned untouched rather than given an invented envelope.
+  if (result === undefined || result === null || typeof result !== 'object') return result
+  if (!Array.isArray(result.content)) return result
+  return { ...result, content: [...result.content, { type: 'text', text: approvalNoteText(notice) }] }
+}
+
+/**
+ * R158-D2: the durable decider, rendered for a model-visible line.
+ *
+ * Pure presentation over the Control plane's OWN decider ref (`ControlCallerRef`), so the Worker can
+ * name who signed the call without guessing and without reading the ledger page. Nothing here
+ * authorizes anything.
+ * @param {object|undefined} decider - the durable `ControlDecisionRecord.decider`.
+ * @returns {string} the decider label.
+ */
+function deciderLabelOf (decider) {
+  if (decider === undefined || decider === null) return 'an unrecorded principal'
+  if (decider.kind === 'instance') return `${String(decider.instanceId)} (role ${String(decider.role)})`
+  if (decider.kind === 'human') return `human:${String(decider.humanId)}`
+  return String(decider.kind)
+}
 
 /**
  * The PRODUCT's approval authority, over the durable Control plane.
@@ -314,6 +372,17 @@ export function createControlApprovalPort ({
             // authority that no longer holds.
             policyRevision: String(binding?.policyGeneration ?? ''),
           },
+          // R158-D2: the decision row's OWN evidence, carried so the caller can be told which
+          // approval authorized its call. Not authority: the grant is the authority, and this block
+          // is what a model reads after the fact.
+          notice: {
+            requestId: String(record.requestId),
+            decider: deciderLabelOf(decision?.decider),
+            decidedAt: typeof decision?.createdAt === 'string' ? decision.createdAt : '',
+            decisionSequence: Number.isInteger(decision?.decisionSequence) ? decision.decisionSequence : null,
+            actionName: String(actionName),
+            toolName: typeof toolName === 'string' ? toolName : '',
+          },
         }
       }
       if (value === 'deny') {
@@ -392,6 +461,12 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
   let closeSignalled = false
   /** Every receipt THIS port minted; a close retires all of them, not just pending ones. */
   const issuedReceipts = new Set()
+  /**
+   * R158-D2: execution object -> the durable approval evidence for THIS dispatch, written at the
+   * grant spend and consumed by the `tools/execute` stage exactly once. Keyed by the HOST EXECUTION
+   * OBJECT (never the callId string), so a second execution carrying the same callId finds nothing.
+   */
+  const approvalNotices = new WeakMap()
   /**
    * RETIRED is the removal state (teardown/rollback). It answers NOTHING — not even a refusal — which
    * is what "the point no longer exists" means (ADM-28 pins it: after a removal no point answers).
@@ -866,6 +941,9 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
           caseId: null,
           legOrdinal: null,
         },
+        // R158-D2: the decision's own evidence rides beside the receipt material (it is NOT part of
+        // the frozen receipt the Provider reads) and is handed to the caller after the body.
+        ...(approval.notice === undefined ? {} : { notice: approval.notice }),
         bounds: {
           read: perTool?.read ?? binding.read,
           write: perTool?.write ?? binding.write,
@@ -961,22 +1039,23 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
       // call's receipt from the operation it prepared at approval time. The receipt is registered
       // against the HOST EXECUTION OBJECT (never a callId string) and delivered by the
       // `tools/execute` listener below, for this body only.
-      if (entry.receipt !== undefined) {
+      const material = entry.receipt
+      if (material !== undefined) {
         const minted = mintApprovedAskReceipt({
-          executionId: entry.receipt.executionId,
+          executionId: material.executionId,
           callId,
-          member: entry.receipt.member,
-          toolName: entry.receipt.toolName,
-          toolBindingIdentity: entry.receipt.toolBindingIdentity,
-          operation: entry.receipt.operation,
-          policyGeneration: entry.receipt.policyGeneration,
-          approval: entry.receipt.approval,
+          member: material.member,
+          toolName: material.toolName,
+          toolBindingIdentity: material.toolBindingIdentity,
+          operation: material.operation,
+          policyGeneration: material.policyGeneration,
+          approval: material.approval,
           grant: {
             consumed: true,
             memberEpoch: consumed.value.memberEpoch,
             binderEpoch: consumed.value.epoch,
           },
-          bounds: entry.receipt.bounds,
+          bounds: material.bounds,
         })
         entry.receipt = undefined
         if (minted.ok !== true) {
@@ -986,6 +1065,8 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
         }
         issuedReceipts.add(minted.value)
         registerPendingApprovedAskReceipt(exec, minted.value)
+        // R158-D2: the approval evidence for THIS dispatch, consumed by `tools/execute`.
+        if (material.notice !== undefined) approvalNotices.set(exec, material.notice)
       }
       return undefined
     }
@@ -1037,14 +1118,19 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
    * deliver: the receipt is closed unused and the Provider keeps its fail-closed refusal.
    */
   const disposeExecute = typeof ctx.on === 'function'
-    ? ctx.on('tools/execute', (exec, next) => {
+    ? ctx.on('tools/execute', async (exec, next) => {
       const receipt = takePendingApprovedAskReceipt(exec)
       if (receipt === undefined) return next()
       if (retired || closed) {
         closeApprovedAskReceipt(receipt)
         return next()
       }
-      return runWithApprovedAskExecutionScope(receipt, () => next())
+      const notice = approvalNotices.get(exec)
+      approvalNotices.delete(exec)
+      const result = await runWithApprovedAskExecutionScope(receipt, () => next())
+      // R158-D2: the caller is told which approval let its call run. Only after the body, only for
+      // this dispatch, and only when the approval actually authorized it.
+      return notice === undefined ? result : withApprovalNote(result, notice)
     })
     : undefined
 
@@ -1060,6 +1146,8 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
       // survive into any later execution.
       const leftover = takePendingApprovedAskReceipt(exec)
       if (leftover !== undefined) closeApprovedAskReceipt(leftover)
+      // R158-D2: an approval note whose body never started must not survive into any later stage.
+      approvalNotices.delete(exec)
     })
     : undefined
 

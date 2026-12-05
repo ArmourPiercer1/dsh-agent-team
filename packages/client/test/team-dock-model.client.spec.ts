@@ -67,7 +67,7 @@ function snapshot(overrides: Partial<TeamUiSnapshot> = {}): TeamUiSnapshot {
 }
 
 describe('deriveTeamDockCounts', () => {
-  it('reads N as the running instances, the leader instance included, and M from the ledger summary', () => {
+  it('reads N as the running NON-leader instances (R158-D1) and M from the ledger summary', () => {
     const team = snapshot({
       members: [
         {
@@ -90,7 +90,49 @@ describe('deriveTeamDockCounts', () => {
         latestSequence: 0, totalEntries: 0, byCategory: { ...ZERO_CATEGORIES }, pendingControlCount: 2,
       },
     })
-    expect(deriveTeamDockCounts(team)).toEqual({ runningSessions: 2, pendingControls: 2 })
+    expect(deriveTeamDockCounts(team)).toEqual({ runningSessions: 1, pendingControls: 2 })
+  })
+
+  it('reads zero from an idle durable team whose Leader row carries the structurally-derived RUNNING lifecycle (R158-D1)', () => {
+    // The shape a real durable root produces (round 157 world): the Leader
+    // row has NO stored lifecycle and NO childSessionId, so the read port
+    // derives RUNNING on every frame; the only other instance is idle.
+    const team = snapshot({
+      members: [
+        {
+          instanceId: 'inst-leader', templateId: 'tpl-lead', label: 'leader', childSessionId: null,
+          lifecycle: 'RUNNING', displayStatus: 'running', liveActivity: null,
+          pendingControlCount: null, fromHistory: false, createdAt: iso(1_700_000_000_000),
+        },
+        {
+          instanceId: 'inst-officer', templateId: 'tpl-a', label: 'Officer', childSessionId: SA,
+          lifecycle: 'CREATED', displayStatus: 'created', liveActivity: null,
+          pendingControlCount: null, fromHistory: false, createdAt: iso(1_700_000_000_000),
+        },
+      ],
+      ledgerSummary: {
+        latestSequence: 0, totalEntries: 0, byCategory: { ...ZERO_CATEGORIES }, pendingControlCount: 0,
+      },
+    })
+    expect(deriveTeamDockCounts(team)).toEqual({ runningSessions: 0, pendingControls: 0 })
+  })
+
+  it('excludes the Leader structurally (absent childSessionId) even when its template is not declared leader', () => {
+    const team = snapshot({
+      members: [
+        {
+          instanceId: 'inst-x', templateId: 'tpl-unknown', label: 'Coordinator', childSessionId: null,
+          lifecycle: 'RUNNING', displayStatus: 'running', liveActivity: null,
+          pendingControlCount: null, fromHistory: false, createdAt: iso(1_700_000_000_000),
+        },
+        {
+          instanceId: 'inst-y', templateId: 'tpl-unknown-2', label: 'Worker', childSessionId: SB,
+          lifecycle: 'RUNNING', displayStatus: 'running', liveActivity: null,
+          pendingControlCount: null, fromHistory: false, createdAt: iso(1_700_000_000_000),
+        },
+      ],
+    })
+    expect(deriveTeamDockCounts(team).runningSessions).toBe(1)
   })
 
   it('counts a multi-instance member once per running instance', () => {

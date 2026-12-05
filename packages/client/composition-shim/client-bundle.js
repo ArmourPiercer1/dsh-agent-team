@@ -3743,18 +3743,48 @@ var __dshFactory = (require) => {
 			}, exports: {} };
 		__mods["model/team-dock-model.js"] = { done: false, fn: function (exports) {
 			/**
-			 * Count the D23 readout over the whole team: N is the member instances in
-			 * the running lifecycle (the raw frozen lifecycle — never the session-log
-			 * overlay — and archived/disposed instances are never counted), M is the
-			 * frozen team-wide pending control count read directly from the ledger
-			 * summary.
+			 * Whether the snapshot row is the Leader's own instance.
+			 *
+			 * R158-D1 (display semantics, decided 2026-12-06): the Leader row's
+			 * `RUNNING` lifecycle is a STRUCTURAL derivation, not a fact about work.
+			 * A durable Team root's member row carries no stored lifecycle at all
+			 * (`LeaderInstanceRecordDto`, invariant 14 — neither `childSessionId` nor
+			 * `lifecycle`), so the read port derives `RUNNING` for it on every frame
+			 * ("the leader of a live TeamSession is the admitted-active coordinator",
+			 * `projection-source.ts`). Counting that derived value made an entirely
+			 * idle team read 「1 运行中」 for its whole life — the count could never
+			 * reach zero, which is exactly what a trial user reported. So N counts
+			 * WORK: non-leader instances only. Nothing is hidden — the expanded
+			 * roster still lists the Leader row with its own status.
+			 *
+			 * Identity only, never inference: the leader is the row the projection
+			 * marked as such (`childSessionId === null`, the §7.2 leader contract) or
+			 * whose template is a `leader` template. Labels and ids are not consulted.
+			 * @param member - one roster row.
+			 * @param leaderTemplateIds - the template ids declared `kind: 'leader'`.
+			 * @returns `true` when the row is the Leader instance.
+			 */
+			function isLeaderRow(member, leaderTemplateIds) {
+			    return member.childSessionId === null || leaderTemplateIds.has(member.templateId);
+			}
+			/**
+			 * Count the D23 readout over the whole team: N is the NON-leader member
+			 * instances in the running lifecycle (the raw frozen lifecycle — never the
+			 * session-log overlay — archived/disposed instances never counted, and the
+			 * Leader's structurally-derived row excluded per R158-D1), M is the frozen
+			 * team-wide pending control count read directly from the ledger summary.
 			 * @param snapshot - the normalized team snapshot.
 			 * @returns the team-wide counts.
 			 */
 			function deriveTeamDockCounts(snapshot) {
+			    const leaderTemplateIds = new Set(snapshot.templates
+			        .filter(template => template.kind === 'leader')
+			        .map(template => template.templateId));
 			    let runningSessions = 0;
 			    for (const member of snapshot.members) {
 			        if (member.fromHistory)
+			            continue;
+			        if (isLeaderRow(member, leaderTemplateIds))
 			            continue;
 			        if (member.lifecycle === 'RUNNING')
 			            runningSessions += 1;

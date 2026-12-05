@@ -9272,6 +9272,62 @@ test('ADM-153 — the SAME case shape is still refused for the Officer asking ab
     assert.equal(fileContent(rig.approvedPath), 'READ ME\n', 'zero bytes were written under an approval that prepared no receipt')
   })
 
+  // R158-D2 — ADM-186…ADM-188: the approval is VISIBLE to the caller.
+  //
+  // Measured in rounds 154-157: an approved ask makes the call WAIT and then run, so the caller's tool
+  // result was the ordinary body output with no trace of the decision that let it run. The Worker then
+  // reported "no control request" about a call the team had in fact approved. These arms pin the fix:
+  // the durable decision's own evidence (request id, decider, decided time, sequence) rides on the
+  // result as a SEPARATE text block, after the body's own output, only for the approved dispatch.
+  test('ADM-186 (R158-D2 POSITIVE) — an approved ask appends the durable decision to the caller-visible result, after the body output', async (t) => {
+    const rig = await r3Rig('approval-note')
+    t.after(rig.cleanup)
+    const exec = { name: 'write', callId: 'call-r158-approval-note', arguments: { file_path: rig.approvedPath, content: R3_CONTENT } }
+    const run = await r3Dispatch(rig, exec, {
+      body: async () => ({ content: [{ type: 'text', text: 'R3-BODY-OUTPUT' }], isError: false }),
+    })
+    assert.equal(run.phase, 'body')
+    const request = run.recordedRequest
+    assert.ok(request !== undefined, 'the ask was recorded as a durable control request')
+    const content = run.result?.content ?? []
+    assert.equal(content.length, 2, `the body output plus exactly one approval note (got ${JSON.stringify(content)})`)
+    assert.deepEqual(content[0], { type: 'text', text: 'R3-BODY-OUTPUT' }, 'the body output is unchanged and comes FIRST')
+    const note = String(content[1]?.text ?? '')
+    assert.match(note, /^\[team-approval\]/u, 'the note is machine-recognisable')
+    assert.ok(note.includes(String(request.requestId)), 'the note names the durable request that was decided')
+    assert.ok(note.includes("'write'"), 'the note names the tool the approval covered')
+    assert.match(note, /allowed by .+/u, 'the note names the decider from the decision row')
+    assert.match(note, /decisionSequence \d+/u, 'the note carries the decision sequence')
+    assert.match(note, /ONE-SHOT/u, 'the note states that the approval is already consumed')
+    assert.equal(run.result?.isError, false, 'the note changes nothing else about the result')
+    const settled = settlementOf(rig, exec.callId)
+    assert.equal(settled?.state, 'COMPLETED')
+  })
+
+  test('ADM-187 (R158-D2 NEGATIVE) — a LANE allow takes no approval, so the result is returned untouched', async (t) => {
+    const rig = await r3Rig('no-note-on-lane-allow', { tool: 'read' })
+    t.after(rig.cleanup)
+    const exec = { name: 'read', callId: 'call-r158-no-note-allow', arguments: { file_path: rig.approvedPath } }
+    const bodyResult = { content: [{ type: 'text', text: 'R3-LANE-ALLOW-OUTPUT' }], isError: false }
+    const run = await r3Dispatch(rig, exec, { body: async () => bodyResult })
+    assert.equal(run.phase, 'body')
+    assert.equal(rig.requests.length, 0, 'a lane allow writes no control request, so there is nothing to cite')
+    assert.deepEqual(run.result, bodyResult, 'the caller result is byte-identical to the body result')
+    assert.ok(!JSON.stringify(run.result).includes('[team-approval]'), 'no approval note is invented for an unapproved call')
+  })
+
+  test('ADM-188 (R158-D2 HONESTY) — a body that FAILS under the approval still carries the note, and the result still says it failed', async (t) => {
+    const rig = await r3Rig('approval-note-failed-body')
+    t.after(rig.cleanup)
+    const exec = { name: 'write', callId: 'call-r158-approval-note-failed', arguments: { file_path: rig.approvedPath, content: R3_CONTENT } }
+    const bodyResult = { content: [{ type: 'text', text: 'R3-BODY-FAILED' }], isError: true }
+    const run = await r3Dispatch(rig, exec, { body: async () => bodyResult })
+    assert.equal(run.phase, 'body')
+    assert.equal(run.result?.isError, true, 'the note never turns a failed call into a success')
+    assert.deepEqual(run.result?.content?.[0], { type: 'text', text: 'R3-BODY-FAILED' })
+    assert.match(String(run.result?.content?.[1]?.text ?? ''), /^\[team-approval\]/u, 'the approval is evidence about authority, not a success claim')
+  })
+
   // The receipt module is imported lazily so the arms above read as the product surface; these two
   // helpers expose ONLY the read-side API (never a mint/registration shortcut) to the PoC.
   async function currentApprovedAskExecutionScopeForTest () {
