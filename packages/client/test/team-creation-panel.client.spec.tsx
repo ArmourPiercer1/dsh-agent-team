@@ -618,7 +618,7 @@ describe('TeamCreationPanel', () => {
     })
     // The typed Remote result, verbatim (no optimistic authority patch).
     expect(view.container.querySelector('[data-intent-create-error]')?.textContent)
-      .toBe("创建失败：TEAM_CREATE_WORKSPACE_NOT_FOUND: no workspace 'C:\\work\\gone'Root 会话 ID 已保留；团队创建失败，可重试（重试复用同一 ID）。")
+      .toBe("创建失败：TEAM_CREATE_WORKSPACE_NOT_FOUND: no workspace 'C:\\work\\gone'Root 会话 ID 已保留；团队创建失败，可重试（本面板内重试复用同一 ID；关闭面板后重试会新铸 ID）。")
     expect(view.container.querySelector('[data-intent-create-error]')?.getAttribute('data-intent-create-error-stage')).toBe('create')
     expect(openCreatedSession).not.toHaveBeenCalled()
     expect(face.teamAdmitInitialWork).toHaveBeenCalledTimes(0)
@@ -663,7 +663,7 @@ describe('TeamCreationPanel', () => {
     // root is retained (the team is durable host-side) so RETRY is offered
     // and reuses the SAME id. The admit never ran (the root is not open).
     expect(view.container.querySelector('[data-intent-create-error]')?.textContent)
-      .toBe('创建失败：native-error: sessions.select: unknown session session-xRoot 会话 ID 已保留；团队创建失败，可重试（重试复用同一 ID）。')
+      .toBe('创建失败：native-error: sessions.select: unknown session session-xRoot 会话 ID 已保留；团队创建失败，可重试（本面板内重试复用同一 ID；关闭面板后重试会新铸 ID）。')
     expect(view.container.querySelector('[data-intent-create-error]')?.getAttribute('data-intent-create-error-stage')).toBe('open')
     expect(face.teamAdmitInitialWork).toHaveBeenCalledTimes(0)
     expect(onCreated).not.toHaveBeenCalled()

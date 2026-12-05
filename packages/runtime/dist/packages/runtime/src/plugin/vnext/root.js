@@ -765,6 +765,14 @@ export function createTeamProductionRoot(params) {
                 officerTemplateId: plan.officerTemplateId,
                 ...(cause !== null && typeof cause?.message === 'string' ? { detail: cause.message } : {}),
             });
+            // ISSUE #838: the wire used to see only the re-wrapped plugin code (which
+            // was outside the remote vocabulary before #839), so the operator got
+            // "internal error in remote handler" with no way to learn the cause
+            // without reading durable rows. Log the UNDERLYING code and detail to
+            // stderr unconditionally: the host log is the one place the real reason
+            // survives every transport.
+            console.error(`[dsh-agent-team] officer admission failed for root '${rootSessionId}' ` +
+                `(template '${plan.officerTemplateId}'): ${typeof cause?.code === 'string' ? cause.code : 'activation-failed'} — ${detail}`);
             // A create/start path is the LOUD path: a Team that cannot admit its
             // authored reviewer must not be reported as created. A cold start of an
             // EXISTING Team is not a creation (the pre-#825 teams stay startable);

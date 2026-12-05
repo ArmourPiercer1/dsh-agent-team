@@ -90,7 +90,36 @@ const T12 = await (async () => {
     { version: REMOTE_CONTRACT_VERSION, params: { teamSessionId: ROOT_SID } },
   )
 
-  return { enoentResponse, typedResponse }
+  // (3) ISSUE #838/#839: the member-activation seam's own typed refusal must
+  // reach the wire as ITSELF. `team.create` provisions the blueprint's Officer
+  // through that seam; before the vocabulary carried the ACTIVATION_*/
+  // TEAM_PLUGIN_* families, every such refusal arrived as `internal-error` and
+  // the operator could not act on it. This arm pins the wrapped code AND the
+  // `details.detail` that names the real cause.
+  const officerFailure = Object.assign(
+    new Error("review routing: the declared Officer 'officer' could not be admitted for root 'session-t12h4-s6' (GOVERNED_NATIVE_PRESET_UNAVAILABLE): no governed preset module"),
+    {
+      code: 'TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED',
+      details: {
+        reason: 'GOVERNED_NATIVE_PRESET_UNAVAILABLE',
+        officerTemplateId: 'officer',
+        detail: 'no governed preset module',
+      },
+    },
+  )
+  const officerPorts = {
+    projection: {
+      project() {
+        throw officerFailure
+      },
+    },
+  } as unknown as S6RemotePorts
+  const officerResponse = await createS6RemoteDispatcher(officerPorts, noPrincipal)(
+    'team.getProjection',
+    { version: REMOTE_CONTRACT_VERSION, params: { teamSessionId: ROOT_SID } },
+  )
+
+  return { enoentResponse, typedResponse, officerResponse }
 })()
 
 describe('T12-H4: the S6 production dispatcher fails closed on out-of-vocabulary codes', () => {
@@ -114,6 +143,22 @@ describe('T12-H4: the S6 production dispatcher fails closed on out-of-vocabulary
     expect(wire.includes('/secret/path')).toBe(false)
     expect(wire.includes('projection.json')).toBe(false)
     expect(wire.includes('no such file or directory')).toBe(false)
+  })
+
+  it('ISSUE #838/#839: an officer-admission refusal (TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED) passes through with its code, message and details.detail', () => {
+    const error = errorOf(T12.officerResponse)
+    expect(error['code']).toBe('TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED')
+    expect(String(error['message']).includes('GOVERNED_NATIVE_PRESET_UNAVAILABLE')).toBe(true)
+    const details = error['details'] as Record<string, unknown>
+    expect(details['reason']).toBe('domain-error')
+    const cause = details['cause'] as Record<string, unknown>
+    expect(cause['code']).toBe('TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED')
+    // The wrapped refusal's own details survive under cause.details (invariant
+    // 4b's source-details channel): the officer template and the real
+    // underlying code the operator needs.
+    const inner = cause['details'] as unknown
+    expect(JSON.stringify(inner)).toContain('GOVERNED_NATIVE_PRESET_UNAVAILABLE')
+    expect(JSON.stringify(inner)).toContain('officer')
   })
 
   it('a REAL closed backing code (LIFECYCLE_MEMBER_NOT_FOUND) still passes through with cause identity', () => {

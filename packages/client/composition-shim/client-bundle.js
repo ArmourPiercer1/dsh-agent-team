@@ -9063,7 +9063,7 @@ var __dshFactory = (require) => {
 			    'intent.error': '创建失败：{message}',
 			    'intent.retry': '重试',
 			    'intent.cancel': '取消',
-			    'intent.rootKept': 'Root 会话 ID 已保留；团队创建失败，可重试（重试复用同一 ID）。',
+			    'intent.rootKept': 'Root 会话 ID 已保留；团队创建失败，可重试（本面板内重试复用同一 ID；关闭面板后重试会新铸 ID）。',
 			    'intent.workError': '初始任务发送失败：{message}',
 			    'intent.workKept': '团队已创建且 Root 已打开；初始任务未投递，可重试（重试复用同一任务令牌，Root 保持打开）。',
 			    'intent.fatal.preset': '该运行时预设拥有完整的系统人格，无法承载此团队蓝图的 Leader/Member 身份（不改变 DSH 核心语义）。',
@@ -9371,7 +9371,7 @@ var __dshFactory = (require) => {
 			    'intent.error': 'Creation failed: {message}',
 			    'intent.retry': 'Retry',
 			    'intent.cancel': 'Cancel',
-			    'intent.rootKept': 'The Root session id is retained; team creation failed — retry it (the retry reuses the same id).',
+			    'intent.rootKept': 'The Root session id is retained; team creation failed — retry it (a retry in this panel reuses the same id; reopening the panel mints a new one).',
 			    'intent.workError': 'Initial work failed: {message}',
 			    'intent.workKept': 'The team is created and the Root is open; the initial work was not delivered — retry it (the retry reuses the same work token and the Root stays open).',
 			    'intent.fatal.preset': "This runtime preset owns a complete system persona and cannot host this Team Blueprint's Leader/Member identity without changing DSH core semantics.",
@@ -16551,6 +16551,68 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    'MESSAGING_TARGET_NOT_LIVE',
 			    'MESSAGING_DELIVERY_FAILED',
 			    'MESSAGING_LEDGER_WRITE_FAILED',
+			    // ISSUE #838/#839 — the ACTIVATION / TEAM_PLUGIN / GOVERNED families were
+			    // missing, so every refusal from the member-activation seam (including the
+			    // Officer admission that `team.create` performs) degraded to
+			    // `internal-error` / "internal error in remote handler": the operator saw a
+			    // crash where the product had a typed reason. Each code below is a CLOSED
+			    // code the activation provider or the plugin's own officer provisioning
+			    // throws (packages/runtime/activation/errors.ts and the plugin's
+			    // TEAM_PLUGIN_*/GOVERNED_* set); none of them is an internal-invariant
+			    // violation, and none carries a host path. `ACTIVATION_OPERATION_FAILED` is
+			    // the generic wrapper whose `details.detail` names the real cause, which is
+			    // why the passthrough must keep details intact (invariant 4b already does).
+			    'ACTIVATION_BARRIER_REJECTED',
+			    'ACTIVATION_BINDER_FAILED',
+			    'ACTIVATION_BLUEPRINT_HASH_MISMATCH',
+			    'ACTIVATION_BLUEPRINT_UNRESOLVED',
+			    'ACTIVATION_CALLER_AUTHORITY_DENIED',
+			    'ACTIVATION_CHILD_SESSION_CONFLICT',
+			    'ACTIVATION_CHILD_SESSION_CREATION_FAILED',
+			    'ACTIVATION_COMPATIBILITY_BLOCKED_FATAL',
+			    'ACTIVATION_COMPATIBILITY_BLOCKED_WARNING',
+			    'ACTIVATION_DELEGATION_TARGET_UNRESOLVED',
+			    'ACTIVATION_IDEMPOTENCY_CONFLICT',
+			    'ACTIVATION_INSTANCE_ID_CONFLICT',
+			    'ACTIVATION_INVALID_GROUP_ID_FIELD',
+			    'ACTIVATION_INVALID_LABEL_FIELD',
+			    'ACTIVATION_INVALID_WORKSPACE_FIELD',
+			    'ACTIVATION_LEADER_INSTANCE_ID_RESERVED',
+			    'ACTIVATION_OPERATION_FAILED',
+			    'ACTIVATION_OVERLAY_BOUNDS_VIOLATION',
+			    'ACTIVATION_POLICY_RESOLUTION_FAILED',
+			    'ACTIVATION_QUOTA_MEMBER_MAX_CONCURRENT',
+			    'ACTIVATION_QUOTA_MEMBER_MAX_INSTANCES',
+			    'ACTIVATION_QUOTA_TEAM_MAX_CONCURRENT',
+			    'ACTIVATION_QUOTA_TEAM_MAX_INSTANCES',
+			    'ACTIVATION_REQUEST_ABORTED',
+			    'ACTIVATION_REQUEST_MALFORMED',
+			    'ACTIVATION_SOURCE_NOT_ADMITTED',
+			    'ACTIVATION_TEAM_SESSION_NOT_FOUND',
+			    'ACTIVATION_TEMPLATE_CONTEXT_POLICY_UNKNOWN',
+			    'ACTIVATION_TEMPLATE_NOT_FOUND',
+			    'GOVERNED_NATIVE_MODULE_AMBIGUOUS',
+			    'GOVERNED_NATIVE_MODULE_EMPTY',
+			    'GOVERNED_NATIVE_MODULE_INVALID',
+			    'GOVERNED_NATIVE_MODULE_UNRESOLVED',
+			    'GOVERNED_NATIVE_OBSERVATION_INVALID',
+			    'GOVERNED_NATIVE_PRESET_UNAVAILABLE',
+			    'GOVERNED_NATIVE_SURFACE_CHANGED',
+			    'GOVERNED_NATIVE_SURFACE_CONFLICT',
+			    'TEAM_PLUGIN_CONFIG_INVALID',
+			    'TEAM_PLUGIN_CREATE_FAILED',
+			    'TEAM_PLUGIN_GLUE_UNAVAILABLE',
+			    'TEAM_PLUGIN_NOT_READY',
+			    'TEAM_PLUGIN_PERMISSION_AUTHORITY_UNAVAILABLE',
+			    'TEAM_PLUGIN_RESUME_STATE_MISSING',
+			    'TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE',
+			    'TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED',
+			    'TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE',
+			    'TEAM_PLUGIN_SEAM_ALREADY_INSTALLED',
+			    'TEAM_PLUGIN_SEAM_UNKNOWN',
+			    'TEAM_PLUGIN_SERVICE_MISSING',
+			    'TEAM_PLUGIN_WORKSPACE_ATTACH_FAILED',
+			    'TEAM_PLUGIN_WORKSPACE_NOT_FOUND',
 			];
 			Object.defineProperty(exports, "REMOTE_BACKING_ERROR_CODES", { enumerable: true, get: () => REMOTE_BACKING_ERROR_CODES });
 			/** The closed set form of {@link REMOTE_BACKING_ERROR_CODES} (O(1) lookup). */
