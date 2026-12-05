@@ -1148,6 +1148,10 @@ export interface DenyableToolSurfaceObservation {
   readonly denyable: ReadonlySet<string>
   readonly scopeOnly: ReadonlySet<string>
   readonly complete: boolean
+  /** Round 169: provenance of a declared (pre-agent) preset standing-scope observation. */
+  readonly source?: 'declared'
+  /** Round 169: per-role declared surfaces (`leader` / `member`). */
+  readonly roles?: Readonly<Record<string, DenyableToolSurfaceObservation>>
 }
 
 /** ISSUE #823 (round 132) — the typed cause attached to a failed readiness. */
@@ -1672,6 +1676,23 @@ export interface S6RemoteOptions {
    * `TOOL_DENY_SURFACE_UNAVAILABLE` — never a silent pass.
    */
   readonly denyableToolSurface?: () => DenyableToolSurfaceObservation | null
+  /**
+   * ROUND 169 (issue #838) — the LAZY async completion of the authoring-time
+   * surface. `denyableToolSurface` is a synchronous read of the memory an agent
+   * observation writes; on a FRESH process no agent has bound yet, so that read
+   * answers null/incomplete and every deny-carrying blueprint used to be
+   * refused with `TOOL_DENY_SURFACE_UNAVAILABLE` (the chicken-and-egg: the Team
+   * that would create the observation could never be created). When present,
+   * this hook is called ONLY while the sync read is not complete; it resolves
+   * the configured preset standing scope(s) through the public
+   * `agentPresets.acquireScope` seam and records the DECLARED surface. It must
+   * fail closed (return null or an incomplete observation when the scope cannot
+   * be read) — it never synthesises names. The registry work is deferred to
+   * this probe (already async), never to row activation.
+   */
+  readonly ensureDenyableToolSurface?: (
+    blueprint: TeamBlueprint,
+  ) => Promise<DenyableToolSurfaceObservation | null>
 }
 
 // --- small local helpers ------------------------------------------------------------------
@@ -2772,10 +2793,31 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
         // boot. The pre-fix grammar accepted the name and the failure only
         // surfaced (untyped, unbootable) at agent setup. An unreadable surface
         // is refused too (`TOOL_DENY_SURFACE_UNAVAILABLE`), never passed.
-        const denyAssessment = assessBuiltinToolDeny(
-          resolved,
-          options.denyableToolSurface === undefined ? null : options.denyableToolSurface(),
-        )
+        //
+        // ROUND 169 (issue #838) — the fresh-process chicken-and-egg. The sync
+        // thunk only sees memory an AGENT observation wrote; before the first
+        // bind that memory is empty, so the probe refused the very blueprint
+        // whose creation would produce the observation. The lazy async
+        // `ensureDenyableToolSurface` step fills the memory from the configured
+        // preset STANDING scopes (public `agentPresets.acquireScope`) FIRST,
+        // then the SAME assessment runs. An agent observation always wins: the
+        // sync read is used untouched whenever it is already complete.
+        let denyableSurface: DenyableToolSurfaceObservation | null =
+          options.denyableToolSurface === undefined ? null : options.denyableToolSurface()
+        if (
+          (denyableSurface === null || denyableSurface.complete !== true) &&
+          options.ensureDenyableToolSurface !== undefined
+        ) {
+          try {
+            const ensured = await options.ensureDenyableToolSurface(resolved)
+            if (ensured !== null && ensured !== undefined) denyableSurface = ensured
+          } catch {
+            // FAIL CLOSED: a declared-scope step that throws leaves the
+            // pre-existing (null/incomplete) surface in place, so the refusal
+            // below still fires. It never turns an error into a pass.
+          }
+        }
+        const denyAssessment = assessBuiltinToolDeny(resolved, denyableSurface)
         const denyRequirements: { requirementId: string, type: 'tool', subjects: string[], complete: true }[] = []
         const denyFacts: EnvironmentFact[] = []
         if (!denyAssessment.ok) {

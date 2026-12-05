@@ -27,6 +27,13 @@ import type { TeamBlueprint } from '../../domain/blueprint/src/index.js'
 import { COMPATIBILITY_STATUS } from '../../domain/compatibility/src/index.js'
 import type { CompatibilityResult } from '../../domain/compatibility/src/index.js'
 import { TOOL_DENY_REFUSAL_CODES, TOOL_DENY_REASONS } from '../src/plugin/vnext/tool-deny-admission.mjs'
+import {
+  observeDeclaredDenyableSurfaces,
+} from '../src/plugin/vnext/tool-deny-surface.mjs'
+import { Context as FreshContext } from '@deepseek-ai/cordis'
+import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import ToolRuntime from '@deepseek-ai/dsh-tools'
+import { createScope, scopeOf } from '@deepseek-ai/dsh-scope'
 
 const ROOT = 'session-issue823'
 
@@ -190,5 +197,107 @@ describe('issue #823 — authoring refusal and truthful readiness', () => {
     // It was NOT the readiness refusal any more: the dispatcher ran after the
     // retry flipped readiness, and failed on its own missing port.
     expect(String(error?.['message'] ?? '').includes('is unavailable while the team runtime is not ready')).toBe(false)
+  })
+})
+
+
+// --- ROUND 169 (issue #838): the FRESH-process declared surface ---------------
+//
+// A fresh host process has no agent observation, so the synchronous memory read
+// is null. Round 169 fills it LAZILY from the configured preset STANDING scopes
+// (the public `agentPresets.acquireScope` seam) before the SAME assessment
+// runs. These arms drive that async probe option with a REAL pinned ToolRuntime
+// world and a double of only the registry seam. The surface a declared read
+// produces is the real one: global ∪ that preset's visible tools.
+
+const freshTool = (name: string) => ({
+  name,
+  description: name,
+  parameters: {},
+  output: { schema: { type: 'string' }, render: (_args: unknown, value: unknown) => [{ type: 'text', text: value }] },
+  async execute() { return name },
+})
+
+const freshWorld = await (async () => {
+  const ctx = new FreshContext()
+  await ctx.plugin(SystemPrompt as Parameters<typeof ctx.plugin>[0], {})
+  await ctx.plugin(ToolRuntime as Parameters<typeof ctx.plugin>[0], {})
+  ctx.tools.register(freshTool('global_echo') as never)
+  let rootKey: unknown
+  let memberKey: unknown
+  await ctx.plugin((Object.assign((inner: FreshContext) => {
+    const root = createScope(inner, {})
+    rootKey = scopeOf(root.ctx)
+    root.ctx.tools.register(freshTool('preset_write') as never)
+    const member = createScope(inner, {})
+    memberKey = scopeOf(member.ctx)
+    member.ctx.tools.register(freshTool('member_only') as never)
+  }, { inject: ['tools'] })) as Parameters<typeof ctx.plugin>[0], {})
+  return {
+    ctx,
+    acquireScope: async (id: string) => {
+      if (id === 'preset/member') return { key: memberKey, async [Symbol.asyncDispose]() {} }
+      if (id === 'preset/leader') return { key: rootKey, async [Symbol.asyncDispose]() {} }
+      throw new Error(`unknown preset '${id}'`)
+    },
+  }
+})()
+
+/**
+ * A fresh provider: the sync memory claims NOTHING (no agent observation), so
+ * the probe MUST go through the async declared-scope step.
+ */
+function freshPorts(blueprint: TeamBlueprint, ensure: S6RemoteOptions['ensureDenyableToolSurface']) {
+  return createS6RemotePorts({
+    rootSessionId: ROOT,
+    catalog: createBlueprintCatalog([blueprint]),
+    blueprint,
+    environmentFacts: () => [],
+    denyableToolSurface: () => null,
+    ensureDenyableToolSurface: ensure,
+  } as unknown as S6RemoteOptions)
+}
+
+const declaredEnsure = () =>
+  observeDeclaredDenyableSurfaces(freshWorld.ctx.tools, {
+    acquireScope: freshWorld.acquireScope,
+    defaultId: 'preset/leader',
+    rootPresetId: 'preset/leader',
+    memberPresetId: 'preset/member',
+  })
+
+const presetDenyBlueprint = blueprintWithDeny('issue823-fresh-preset', ['preset_write'])
+const absentDenyBlueprint = blueprintWithDeny('issue823-fresh-absent', ['not_loaded_here'])
+const rejectedEnsure = () =>
+  observeDeclaredDenyableSurfaces(freshWorld.ctx.tools, {
+    acquireScope: async () => { throw new Error('registry unavailable') },
+    defaultId: 'preset/leader',
+    rootPresetId: 'preset/leader',
+    memberPresetId: 'preset/member',
+  })
+const rejectedDenyBlueprint = blueprintWithDeny('issue823-fresh-rejected', ['preset_write'])
+
+const freshPresetProbe = await probe(freshPorts(presetDenyBlueprint, declaredEnsure), presetDenyBlueprint)
+const freshAbsentProbe = await probe(freshPorts(absentDenyBlueprint, declaredEnsure), absentDenyBlueprint)
+const freshRejectedProbe = await probe(freshPorts(rejectedDenyBlueprint, rejectedEnsure), rejectedDenyBlueprint)
+
+describe('issue #838 / round 169 — the declared surface before any agent binds', () => {
+  it('R169-1: a FRESH provider passes a deny name present in the configured preset', () => {
+    expect(freshPresetProbe.status).not.toBe(COMPATIBILITY_STATUS.BLOCKED_FATAL)
+    expect(freshPresetProbe.requirements.some((row) =>
+      row.requirementId.startsWith('builtinToolDeny:'))).toBe(false)
+  })
+
+  it('R169-2: a FRESH provider is still FATAL for a name absent from the preset', () => {
+    expect(freshAbsentProbe.status).toBe(COMPATIBILITY_STATUS.BLOCKED_FATAL)
+    const text = freshAbsentProbe.requirements.map((row) => String(row.detail)).join(' | ')
+    expect(text.includes(TOOL_DENY_REFUSAL_CODES.UNKNOWN_NAME)).toBe(true)
+    expect(text.includes(TOOL_DENY_REASONS.NOT_LOADED)).toBe(true)
+  })
+
+  it('R169-3: a rejecting acquireScope keeps the surface incomplete and refuses', () => {
+    expect(freshRejectedProbe.status).toBe(COMPATIBILITY_STATUS.BLOCKED_FATAL)
+    const text = freshRejectedProbe.requirements.map((row) => String(row.detail)).join(' | ')
+    expect(text.includes(TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE)).toBe(true)
   })
 })

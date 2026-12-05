@@ -114,7 +114,7 @@ import type {
 import { commitDurableFact } from '../../action-router/index.js'
 import type { CanonicalKeyContains, PermissionAuthorityFacts, TeamPermissionPlane } from './permission-plane.js'
 import { SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS } from '../../../domain/blueprint/src/index.js'
-import type { TemplatePermissionPolicy } from '../../../domain/blueprint/src/index.js'
+import type { TemplatePermissionPolicy, TeamBlueprint } from '../../../domain/blueprint/src/index.js'
 import { TEAM_DOMAIN_SCHEMA_VERSION } from '../../../storage/schema/index.js'
 import type { StorageDomainSeam } from '../../../storage/schema/index.js'
 import { LEADER_INSTANCE_ID } from '../../../contracts/src/index.js'
@@ -122,7 +122,7 @@ import type { MemberInstanceRecordDto } from '../../../contracts/src/index.js'
 import type { LegacyInspectFn } from './legacy-surface.js'
 import { classifyBlueprintAnchor, createBlueprintAuthority } from './blueprint-authority.js'
 import { assessBuiltinToolDeny } from './vnext/tool-deny-admission.mjs'
-import { observedDenyableSurface } from './vnext/tool-deny-surface.mjs'
+import { observedDenyableSurface, observeDeclaredDenyableSurfaces } from './vnext/tool-deny-surface.mjs'
 import type { BlueprintAnchorState } from './blueprint-authority.js'
 import { createBoundBlueprintResolver } from './bound-blueprint.js'
 import { createLiveBlueprintCatalog } from './blueprint-live-catalog.js'
@@ -2127,6 +2127,57 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
   // process). Read lazily by intent.probe.
   const denyableToolSurface = () =>
     observedDenyableSurface(ctx.get('tools') as object | undefined)
+  // ROUND 169 (issue #838) — the fresh-process completion of that memory.
+  // A deny-carrying blueprint used to be refused with
+  // TOOL_DENY_SURFACE_UNAVAILABLE on every fresh host process: the memory is
+  // written only by an agent setup, and the Team that would create the first
+  // agent is exactly what the refusal blocks (a chicken-and-egg no durable team
+  // can break on a cold start). The public `agentPresets.acquireScope(id)` seam
+  // resolves a preset STANDING scope without creating an Agent, so the SAME
+  // reader the agent observer uses can answer the denyable question one level
+  // up: `global ∪ that preset's visible tools` is precisely what
+  // `tools.restrict({deny})` accepts. Each role's preset is observed
+  // SEPARATELY (leader = rootPresetId, member = memberPresetId; absent → the
+  // service's defaultId) — a single union would fabricate a PASS when the two
+  // presets differ. Observations are tagged source:'declared' + the preset id.
+  //
+  // DELIBERATELY LAZY: this runs at the authoring probe, never at row
+  // activation (the registry warns that loader.await() there deadlocks). Every
+  // failure arm is FAIL CLOSED: a missing service/acquireScope, a throwing or
+  // empty acquireScope, or an unreadable surface records an incomplete role
+  // observation and the probe keeps its refusal. Names are NEVER synthesised
+  // and `readDocument` rows are never parsed into tool names (the module→tool
+  // mapping is not a public contract). Once ANY agent observation exists, the
+  // sync `denyableToolSurface()` wins untouched and this function is not even
+  // reached by the probe.
+  const ensureDenyableToolSurface = async (blueprint: TeamBlueprint) => {
+    void blueprint
+    const tools = ctx.get('tools') as object | undefined
+    const observed = observedDenyableSurface(tools)
+    // An AGENT observation always wins (it is the pre-round-169 answer); only a
+    // declared view or an empty memory continues to the standing-scope read.
+    if (observed !== null && observed.roles === undefined) return observed
+    const service = ctx.get('agentPresets') as {
+      readonly defaultId?: string
+      acquireScope?: (id?: string) => Promise<{ readonly key?: unknown } | null | undefined>
+    } | null | undefined
+    const acquireScope =
+      service !== null && service !== undefined && typeof service.acquireScope === 'function'
+        ? (id: string) => service.acquireScope!(id)
+        : undefined
+    return observeDeclaredDenyableSurfaces(tools, {
+      ...(acquireScope === undefined ? {} : { acquireScope }),
+      ...(typeof service?.defaultId === 'string' && service.defaultId !== ''
+        ? { defaultId: service.defaultId }
+        : {}),
+      ...(resolvedRowConfig.rootPresetId === undefined
+        ? {}
+        : { rootPresetId: resolvedRowConfig.rootPresetId }),
+      ...(resolvedRowConfig.memberPresetId === undefined
+        ? {}
+        : { memberPresetId: resolvedRowConfig.memberPresetId }),
+    }) ?? observed
+  }
   // A6 (alpha.2 plan §11): the shared control-service reference (the
   // teamToolsRef pattern) — created here, passed to BOTH the glue (which
   // reads it lazily in agentSetup) and the root (which fills it during
@@ -3301,6 +3352,7 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
       await retryBootImpl?.()
     },
     denyableToolSurface,
+    ensureDenyableToolSurface,
     denyDegradationRef: toolDenyDegradations,
     // pre-alpha3 W2-A (review fix F1, guide §2.3): the runtime
     // requirement-facts authority (the #40 live environment source for the

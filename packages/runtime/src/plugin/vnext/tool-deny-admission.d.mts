@@ -29,6 +29,10 @@ export interface DenyableToolSurface {
   readonly denyable: ReadonlySet<string>
   readonly scopeOnly: ReadonlySet<string>
   readonly complete: boolean
+  /** Round 169: the observation came from a preset standing scope, before any agent bound. */
+  readonly source?: 'declared'
+  /** Round 169: per-role declared surfaces (leader = root preset, member = member preset). */
+  readonly roles?: Readonly<Record<string, DenyableToolSurface>>
 }
 
 export interface BuiltinToolDenyAssessment {
