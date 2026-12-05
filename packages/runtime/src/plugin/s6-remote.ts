@@ -425,8 +425,9 @@ export type S6RemoteErrorCode = (typeof S6_REMOTE_ERROR_CODES)[keyof typeof S6_R
  * stable machine token of WHY (the underlying typed code when the failure
  * threw one, or the boot classification: `no-durable-team-session`,
  * `generation-mismatch`, `revive-cap-exceeded`, `revive-failed`,
- * `root-enumeration-failed`); `message` is the human-readable detail the
- * open response and the Team surface carry VERBATIM (never swallowed).
+ * `root-enumeration-failed`, and — ISSUE #838 — the anchor's
+ * `session-persistence-not-found`); `message` is the human-readable detail
+ * the open response and the Team surface carry VERBATIM (never swallowed).
  * The record is PROCESS-LOCAL boot state — no durable row is written by
  * the revive attempt or by recording its failure.
  */
