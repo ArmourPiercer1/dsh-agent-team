@@ -198,6 +198,13 @@ export interface TeamConnection {
 export interface TeamSessionSummary {
   readonly id: string
   readonly retainedBy: Readonly<Record<string, number | undefined>>
+  /**
+   * The session working directory as the host list reports it (the
+   * upstream `SessionSummary.cwd`, present whenever the session header
+   * carries one). Issue #832: the created-root workspace attach uses it
+   * as the fallback workspace path when the create request named none.
+   */
+  readonly cwd?: string
 }
 
 /**
@@ -300,6 +307,65 @@ export interface TeamUiWorkspace {
 }
 
 /**
+ * One client Workspace row as the mount reads it (the upstream
+ * `WorkspaceView`, narrowed to the identity + membership cells; Issue
+ * #832 reads `sessionIds` for the already-attached check and `path` for
+ * the existing-row match).
+ */
+export interface TeamWorkspaceRow {
+  readonly workspaceId: string
+  readonly path: string
+  /** The Session ids the host currently attributes to this Workspace. */
+  readonly sessionIds: readonly string[]
+}
+
+/** One Workspace-list snapshot (the upstream `WorkspaceSnapshot` read face). */
+export interface TeamWorkspaceListSnapshot {
+  readonly items: readonly TeamWorkspaceRow[]
+}
+
+/**
+ * The public Workspace client service face (`ctx.workspaces`, the SAME
+ * service the UI-workspace renderer reads). Issue #832: the creation
+ * flow uses it to register an existing directory as a Workspace when a
+ * created root session belongs to none — `create` is idempotent upstream
+ * (an already-registered path resolves to its existing row).
+ */
+export interface TeamWorkspaces {
+  /** The identity-stable Workspace-list read face. */
+  readonly list: {
+    getSnapshot(): TeamWorkspaceListSnapshot
+  }
+  /**
+   * Register an existing path as a Workspace.
+   * @param input - the host create payload.
+   * @returns the created or idempotently resolved Workspace row.
+   */
+  create(input: { readonly path: string }): Promise<TeamWorkspaceRow>
+}
+
+/**
+ * Issue #832 — the public session-create command face the created-root
+ * workspace attach uses (`ctx.remote.session.create`). The host adopts
+ * the existing session id and attaches it to the named Workspace; the
+ * result is the carrier's `RemoteResult` envelope.
+ */
+export interface TeamSessionCreateSeam {
+  create(request: {
+    readonly workspaceId: string
+    readonly sessionId: string
+  }): Promise<TeamSessionCreateResult>
+}
+
+/** The carrier envelope of one created-root workspace attach command. */
+export type TeamSessionCreateResult =
+  | { readonly ok: true; readonly value: { readonly sessionId: string } }
+  | {
+      readonly ok: false
+      readonly error: { readonly code: string; readonly message: string }
+    }
+
+/**
  * One runtime AgentPreset row (Seam 6, CHANGED at 0.1.7: the upstream
  * roster row dropped the `trust` lane and the `authorable` roster flag;
  * `broken` is now the one-line activation diagnostic string. The 0.1.7
@@ -381,9 +447,11 @@ export interface TeamRemote {
   /**
    * PD-34: the public session namespace (`ctx.remote.session`; the
    * `session/cancel` RPC). Absent → the stop control's turn abort is
-   * reported as `unavailable` rather than faked.
+   * reported as `unavailable` rather than faked. Issue #832 adds the
+   * `create` command the created-root workspace attach uses (the host
+   * adopts the minted session id into the named Workspace).
    */
-  readonly session?: MemberStopSessionSeam | undefined
+  readonly session?: (MemberStopSessionSeam & Partial<TeamSessionCreateSeam>) | undefined
 }
 
 /**
@@ -417,6 +485,14 @@ export interface TeamPluginClientContext {
   readonly locale: Pick<LocaleRuntime, 'register' | 'bind'>
   /** The public sessions seam (Seam 3; 0.1.7: no `open` — see TeamUiWorkspace). */
   readonly sessions: TeamSessions
+  /**
+   * The public Workspace client service (Issue #832: the created-root
+   * workspace attach registers the root's cwd through it). Absent on a
+   * composition that does not serve the workspace-controller client —
+   * the attach then records the typed `workspaces-unavailable` outcome
+   * instead of failing the team creation.
+   */
+  readonly workspaces?: TeamWorkspaces | undefined
   /** The public workspace-navigation seam (0.1.7 `UiWorkspace`; the main-view open). */
   readonly uiWorkspace: TeamUiWorkspace
   /** The public connection seam (Seam 5). */
@@ -456,8 +532,11 @@ export interface TeamMountComponents {
  * namespace. PD-34 adds `remote.goals` / `remote.session` for the SAME
  * reason: the per-Member Stop must ride the public `/api/goals/*` and
  * `/api/session/cancel` commands, never a client-side imitation.
+ * Issue #832 adds `workspaces`: the created-root workspace attach reads the
+ * public Workspace client service (the SAME one the UI-workspace renderer
+ * injects) — no private store reach.
  */
-export const inject = ['slots', 'locale', 'sessions', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'] as const
+export const inject = ['slots', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'] as const
 
 /** Stable Cordis plugin name of the dsh-agent-team client half. */
 export const name = 'dsh-agent-team-client'
@@ -477,6 +556,72 @@ export const name = 'dsh-agent-team-client'
 export type TeamOpenModeOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly code: string; readonly message: string }
+
+/**
+ * Issue #832 — the settled outcome of "attach the created root session to
+ * a Workspace" (the client-side completion of the team-creation flow the
+ * host does NOT do when the create request named no workspace: the root
+ * then belongs to no Workspace, so the host composer stays inert at
+ * 「选择一个工作区开始」).
+ *
+ * Recorded per root session at the mount and exposed through
+ * {@link TeamMountHandle.rootWorkspaceAttachOutcome} — a TYPED, inspectable
+ * fact (never a console line): a failure here NEVER fails the team
+ * creation (the create + open already succeeded; the root stays usable).
+ */
+export type TeamRootWorkspaceAttachOutcome =
+  /** The root already belonged to a Workspace (no row added, no re-attach). */
+  | {
+      readonly ok: true
+      readonly state: 'already-attached'
+      readonly sessionId: string
+      readonly workspaceId: string
+      readonly path: string
+    }
+  /** The root was registered/attached into the named Workspace. */
+  | {
+      readonly ok: true
+      readonly state: 'attached'
+      readonly sessionId: string
+      readonly workspaceId: string
+      readonly path: string
+    }
+  /**
+   * The attach could not even be attempted (no path to register, or the
+   * composition serves no `workspaces` service): the root stayed
+   * workspace-less, the team creation still succeeded.
+   */
+  | {
+      readonly ok: false
+      readonly state: 'path-unresolved' | 'workspaces-unavailable' | 'create-unavailable'
+      readonly sessionId: string
+      readonly code: string
+      readonly message: string
+      readonly path?: string
+      readonly workspaceId?: string
+    }
+  /** The Workspace registration (or the attach command) failed, typed. */
+  | {
+      readonly ok: false
+      readonly state: 'workspace-create-failed' | 'attach-failed'
+      readonly sessionId: string
+      readonly code: string
+      readonly message: string
+      readonly path?: string
+      readonly workspaceId?: string
+    }
+
+/**
+ * The handle {@link applyTeamMount} returns: the mount's client-local,
+ * inspectable records. Currently the per-root created-root workspace
+ * attach outcome (Issue #832) — `undefined` when this mount never
+ * attempted an attach for that root (a session it did not create, or the
+ * attach is still in flight).
+ */
+export interface TeamMountHandle {
+  /** The recorded attach outcome for one created root session. */
+  rootWorkspaceAttachOutcome(rootSessionId: string): TeamRootWorkspaceAttachOutcome | undefined
+}
 
 /**
  * The 0.1.7 "current main-view session" read in FIRST-PARTY ORDER (the
@@ -514,6 +659,8 @@ function resolveCurrentMainSessionId(
  * @param ctx - the Cordis client plugin context (the six public seams + effect).
  * @param opts - the plugin row config (the `dshHome` bind) and the three
  *   concrete components (the `.tsx` entries).
+ * @returns the mount's client-local inspectable records (the Issue #832
+ *   created-root workspace attach outcomes).
  */
 export function applyTeamMount(
   ctx: TeamPluginClientContext,
@@ -521,7 +668,7 @@ export function applyTeamMount(
     readonly config?: TeamPluginClientConfig
     readonly components: TeamMountComponents
   },
-): void {
+): TeamMountHandle {
   const { config, components } = opts
 
   // (1) The team locale dictionaries (the renderer rebinds on locale change).
@@ -920,14 +1067,157 @@ export function applyTeamMount(
   // `UiWorkspace.openSession`). Try the plain open; on failure re-pull the
   // host-authoritative list once, then retry. A failure that survives the
   // retry rethrows (the panel's typed error lane keeps it loud).
-  const openCreatedSession = (sessionId: string): Promise<void> => {
+  //
+  // (9.2) Issue #832 — the created-root WORKSPACE COMPLETION. The host
+  // attaches a root to a Workspace only when the create request named one
+  // (`s6-remote.ts`: `if (requestedWorkspace !== undefined)`). With no
+  // workspace selected the root belongs to NO Workspace, so the host
+  // composer stays inert on it (「选择一个工作区开始」) and the fresh team
+  // is a dead end. The completion runs AFTER a successful open, only for
+  // roots THIS mount created through `teamCreate` (the recorded intent):
+  // already-attached → no-op; otherwise register the path as a Workspace
+  // (the selected path, else the root session's own host-reported cwd) and
+  // attach the root through the public `session.create` adopt command.
+  // Idempotent by construction: the membership check runs on the live
+  // workspace snapshot every attempt, `workspaces.create` is idempotent by
+  // path upstream, and the host `attachSession` is idempotent. A failure
+  // never fails the creation: it is recorded typed (the handle) and the
+  // open resolves.
+  const createdRootWorkspaceIntent = new Map<
+    string,
+    { readonly selectedPath?: string | undefined }
+  >()
+  const rootWorkspaceAttachOutcomes = new Map<string, TeamRootWorkspaceAttachOutcome>()
+  const messageOf = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error)
+
+  const attachCreatedRootToWorkspace = async (
+    sessionId: string,
+  ): Promise<TeamRootWorkspaceAttachOutcome> => {
+    const workspaces = ctx.workspaces
+    if (workspaces === undefined || workspaces.list === undefined) {
+      return {
+        ok: false,
+        state: 'workspaces-unavailable',
+        sessionId,
+        code: 'ROOT_WORKSPACE_SERVICE_UNAVAILABLE',
+        message: 'the composition serves no public workspaces client service',
+      }
+    }
+    // Already a member of ANY workspace → nothing to register, nothing to
+    // re-attach (the host may have attached it for a with-workspace create,
+    // or a previous attempt of this same client already did).
+    const snapshot = workspaces.list.getSnapshot()
+    const member = snapshot.items.find((row) => row.sessionIds.includes(sessionId))
+    if (member !== undefined) {
+      return {
+        ok: true,
+        state: 'already-attached',
+        sessionId,
+        workspaceId: member.workspaceId,
+        path: member.path,
+      }
+    }
+    // The path to register: the workspace the create request selected (the
+    // host would have attached that one, so this is the self-heal lane),
+    // else the root session's own host cwd — exactly the cwd the host minted
+    // it with, so the adopt below hits the host's cwd-conflict check
+    // harmlessly (workspace.path === session cwd).
+    const selectedPath = createdRootWorkspaceIntent.get(sessionId)?.selectedPath
+    const sessionCwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
+    const path = selectedPath ?? sessionCwd
+    if (path === undefined || path.length === 0) {
+      return {
+        ok: false,
+        state: 'path-unresolved',
+        sessionId,
+        code: 'ROOT_WORKSPACE_PATH_UNRESOLVED',
+        message: `no selected workspace path and no host-reported cwd for root "${sessionId}"`,
+      }
+    }
+    // A Workspace row for the same path may already exist (registered but
+    // not yet holding this session): reuse it — never a second row.
+    const existing = snapshot.items.find((row) => row.path === path)
+    let workspaceId: string
+    if (existing !== undefined) {
+      workspaceId = existing.workspaceId
+    } else {
+      try {
+        const created = await workspaces.create({ path })
+        workspaceId = created.workspaceId
+      } catch (error) {
+        return {
+          ok: false,
+          state: 'workspace-create-failed',
+          sessionId,
+          path,
+          code: 'ROOT_WORKSPACE_CREATE_FAILED',
+          message: messageOf(error),
+        }
+      }
+    }
+    const sessionSeam = ctx.remote.session
+    if (sessionSeam === undefined || typeof sessionSeam.create !== 'function') {
+      return {
+        ok: false,
+        state: 'create-unavailable',
+        sessionId,
+        workspaceId,
+        path,
+        code: 'ROOT_SESSION_CREATE_UNAVAILABLE',
+        message: 'the composition serves no public session.create command',
+      }
+    }
+    try {
+      const result = await sessionSeam.create({ workspaceId, sessionId })
+      if (result.ok === false) {
+        return {
+          ok: false,
+          state: 'attach-failed',
+          sessionId,
+          workspaceId,
+          path,
+          code: result.error.code,
+          message: result.error.message,
+        }
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        state: 'attach-failed',
+        sessionId,
+        workspaceId,
+        path,
+        code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+        message: messageOf(error),
+      }
+    }
+    return { ok: true, state: 'attached', sessionId, workspaceId, path }
+  }
+
+  const openCreatedSession = async (sessionId: string): Promise<void> => {
     try {
       ctx.uiWorkspace.openSession(sessionId)
-      return Promise.resolve()
     } catch {
-      return ctx.sessions.refresh().then(() => {
-        ctx.uiWorkspace.openSession(sessionId)
+      await ctx.sessions.refresh()
+      ctx.uiWorkspace.openSession(sessionId)
+    }
+    // Issue #832: only roots created by THIS mount's `team.create` are
+    // eligible; the intent is consumed by the attempt (a replayed
+    // create/open re-records it, so the membership check decides again).
+    if (!createdRootWorkspaceIntent.has(sessionId)) return
+    try {
+      rootWorkspaceAttachOutcomes.set(sessionId, await attachCreatedRootToWorkspace(sessionId))
+    } catch (error) {
+      rootWorkspaceAttachOutcomes.set(sessionId, {
+        ok: false,
+        state: 'attach-failed',
+        sessionId,
+        code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+        message: messageOf(error),
       })
+    } finally {
+      createdRootWorkspaceIntent.delete(sessionId)
     }
   }
 
@@ -1145,7 +1435,16 @@ export function applyTeamMount(
     // v2 wrappers (contract version 2): the workspace-aware CREATE-ONLY
     // `team.create` and the v2-only `team.admitInitialWork`. Every
     // non-create wrapper on `teamRemote` stays on the frozen v1 default.
-    teamCreate: (params) => teamRemote.teamCreate(params),
+    teamCreate: (params) => {
+      // Issue #832: record the create intent BEFORE the RPC — the open that
+      // follows it is the only place the created root can be completed into
+      // a Workspace. The selected workspace PATH (when the request names
+      // one) is the preferred registration path.
+      createdRootWorkspaceIntent.set(params.rootSessionId, {
+        ...(params.workspace === undefined ? {} : { selectedPath: params.workspace }),
+      })
+      return teamRemote.teamCreate(params)
+    },
     teamAdmitInitialWork: (params) => teamRemote.teamAdmitInitialWork(params),
     openCreatedSession,
     announceCreatedTeam,
@@ -1503,6 +1802,14 @@ export function applyTeamMount(
       components.newTeamEntry,
     ),
   )
+
+  // (20) The mount handle (Issue #832): the client-local, typed record of
+  // the created-root workspace completion — inspectable without a UI edit
+  // and without a console line.
+  return {
+    rootWorkspaceAttachOutcome: (rootSessionId) =>
+      rootWorkspaceAttachOutcomes.get(rootSessionId),
+  }
 }
 
 /** The locale namespace owned by this plugin (literal type preserved). */

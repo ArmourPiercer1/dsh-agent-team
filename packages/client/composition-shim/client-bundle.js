@@ -1467,8 +1467,11 @@ var __dshFactory = (require) => {
 			 * namespace. PD-34 adds `remote.goals` / `remote.session` for the SAME
 			 * reason: the per-Member Stop must ride the public `/api/goals/*` and
 			 * `/api/session/cancel` commands, never a client-side imitation.
+			 * Issue #832 adds `workspaces`: the created-root workspace attach reads the
+			 * public Workspace client service (the SAME one the UI-workspace renderer
+			 * injects) — no private store reach.
 			 */
-			const inject = ['slots', 'locale', 'sessions', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'];
+			const inject = ['slots', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'];
 			Object.defineProperty(exports, "inject", { enumerable: true, get: () => inject });
 			/** Stable Cordis plugin name of the dsh-agent-team client half. */
 			const name = 'dsh-agent-team-client';
@@ -1507,6 +1510,8 @@ var __dshFactory = (require) => {
 			 * @param ctx - the Cordis client plugin context (the six public seams + effect).
 			 * @param opts - the plugin row config (the `dshHome` bind) and the three
 			 *   concrete components (the `.tsx` entries).
+			 * @returns the mount's client-local inspectable records (the Issue #832
+			 *   created-root workspace attach outcomes).
 			 */
 			function applyTeamMount(ctx, opts) {
 			    const { config, components } = opts;
@@ -1888,15 +1893,156 @@ var __dshFactory = (require) => {
 			    // `UiWorkspace.openSession`). Try the plain open; on failure re-pull the
 			    // host-authoritative list once, then retry. A failure that survives the
 			    // retry rethrows (the panel's typed error lane keeps it loud).
-			    const openCreatedSession = (sessionId) => {
+			    //
+			    // (9.2) Issue #832 — the created-root WORKSPACE COMPLETION. The host
+			    // attaches a root to a Workspace only when the create request named one
+			    // (`s6-remote.ts`: `if (requestedWorkspace !== undefined)`). With no
+			    // workspace selected the root belongs to NO Workspace, so the host
+			    // composer stays inert on it (「选择一个工作区开始」) and the fresh team
+			    // is a dead end. The completion runs AFTER a successful open, only for
+			    // roots THIS mount created through `teamCreate` (the recorded intent):
+			    // already-attached → no-op; otherwise register the path as a Workspace
+			    // (the selected path, else the root session's own host-reported cwd) and
+			    // attach the root through the public `session.create` adopt command.
+			    // Idempotent by construction: the membership check runs on the live
+			    // workspace snapshot every attempt, `workspaces.create` is idempotent by
+			    // path upstream, and the host `attachSession` is idempotent. A failure
+			    // never fails the creation: it is recorded typed (the handle) and the
+			    // open resolves.
+			    const createdRootWorkspaceIntent = new Map();
+			    const rootWorkspaceAttachOutcomes = new Map();
+			    const messageOf = (error) => error instanceof Error ? error.message : String(error);
+			    const attachCreatedRootToWorkspace = async (sessionId) => {
+			        const workspaces = ctx.workspaces;
+			        if (workspaces === undefined || workspaces.list === undefined) {
+			            return {
+			                ok: false,
+			                state: 'workspaces-unavailable',
+			                sessionId,
+			                code: 'ROOT_WORKSPACE_SERVICE_UNAVAILABLE',
+			                message: 'the composition serves no public workspaces client service',
+			            };
+			        }
+			        // Already a member of ANY workspace → nothing to register, nothing to
+			        // re-attach (the host may have attached it for a with-workspace create,
+			        // or a previous attempt of this same client already did).
+			        const snapshot = workspaces.list.getSnapshot();
+			        const member = snapshot.items.find((row) => row.sessionIds.includes(sessionId));
+			        if (member !== undefined) {
+			            return {
+			                ok: true,
+			                state: 'already-attached',
+			                sessionId,
+			                workspaceId: member.workspaceId,
+			                path: member.path,
+			            };
+			        }
+			        // The path to register: the workspace the create request selected (the
+			        // host would have attached that one, so this is the self-heal lane),
+			        // else the root session's own host cwd — exactly the cwd the host minted
+			        // it with, so the adopt below hits the host's cwd-conflict check
+			        // harmlessly (workspace.path === session cwd).
+			        const selectedPath = createdRootWorkspaceIntent.get(sessionId)?.selectedPath;
+			        const sessionCwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd;
+			        const path = selectedPath ?? sessionCwd;
+			        if (path === undefined || path.length === 0) {
+			            return {
+			                ok: false,
+			                state: 'path-unresolved',
+			                sessionId,
+			                code: 'ROOT_WORKSPACE_PATH_UNRESOLVED',
+			                message: `no selected workspace path and no host-reported cwd for root "${sessionId}"`,
+			            };
+			        }
+			        // A Workspace row for the same path may already exist (registered but
+			        // not yet holding this session): reuse it — never a second row.
+			        const existing = snapshot.items.find((row) => row.path === path);
+			        let workspaceId;
+			        if (existing !== undefined) {
+			            workspaceId = existing.workspaceId;
+			        }
+			        else {
+			            try {
+			                const created = await workspaces.create({ path });
+			                workspaceId = created.workspaceId;
+			            }
+			            catch (error) {
+			                return {
+			                    ok: false,
+			                    state: 'workspace-create-failed',
+			                    sessionId,
+			                    path,
+			                    code: 'ROOT_WORKSPACE_CREATE_FAILED',
+			                    message: messageOf(error),
+			                };
+			            }
+			        }
+			        const sessionSeam = ctx.remote.session;
+			        if (sessionSeam === undefined || typeof sessionSeam.create !== 'function') {
+			            return {
+			                ok: false,
+			                state: 'create-unavailable',
+			                sessionId,
+			                workspaceId,
+			                path,
+			                code: 'ROOT_SESSION_CREATE_UNAVAILABLE',
+			                message: 'the composition serves no public session.create command',
+			            };
+			        }
+			        try {
+			            const result = await sessionSeam.create({ workspaceId, sessionId });
+			            if (result.ok === false) {
+			                return {
+			                    ok: false,
+			                    state: 'attach-failed',
+			                    sessionId,
+			                    workspaceId,
+			                    path,
+			                    code: result.error.code,
+			                    message: result.error.message,
+			                };
+			            }
+			        }
+			        catch (error) {
+			            return {
+			                ok: false,
+			                state: 'attach-failed',
+			                sessionId,
+			                workspaceId,
+			                path,
+			                code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+			                message: messageOf(error),
+			            };
+			        }
+			        return { ok: true, state: 'attached', sessionId, workspaceId, path };
+			    };
+			    const openCreatedSession = async (sessionId) => {
 			        try {
 			            ctx.uiWorkspace.openSession(sessionId);
-			            return Promise.resolve();
 			        }
 			        catch {
-			            return ctx.sessions.refresh().then(() => {
-			                ctx.uiWorkspace.openSession(sessionId);
+			            await ctx.sessions.refresh();
+			            ctx.uiWorkspace.openSession(sessionId);
+			        }
+			        // Issue #832: only roots created by THIS mount's `team.create` are
+			        // eligible; the intent is consumed by the attempt (a replayed
+			        // create/open re-records it, so the membership check decides again).
+			        if (!createdRootWorkspaceIntent.has(sessionId))
+			            return;
+			        try {
+			            rootWorkspaceAttachOutcomes.set(sessionId, await attachCreatedRootToWorkspace(sessionId));
+			        }
+			        catch (error) {
+			            rootWorkspaceAttachOutcomes.set(sessionId, {
+			                ok: false,
+			                state: 'attach-failed',
+			                sessionId,
+			                code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+			                message: messageOf(error),
 			            });
+			        }
+			        finally {
+			            createdRootWorkspaceIntent.delete(sessionId);
 			        }
 			    };
 			    // (10) D-T9-4 degraded no-op — RE-VERIFIED and now self-explaining (R145,
@@ -2111,7 +2257,16 @@ var __dshFactory = (require) => {
 			        // v2 wrappers (contract version 2): the workspace-aware CREATE-ONLY
 			        // `team.create` and the v2-only `team.admitInitialWork`. Every
 			        // non-create wrapper on `teamRemote` stays on the frozen v1 default.
-			        teamCreate: (params) => teamRemote.teamCreate(params),
+			        teamCreate: (params) => {
+			            // Issue #832: record the create intent BEFORE the RPC — the open that
+			            // follows it is the only place the created root can be completed into
+			            // a Workspace. The selected workspace PATH (when the request names
+			            // one) is the preferred registration path.
+			            createdRootWorkspaceIntent.set(params.rootSessionId, {
+			                ...(params.workspace === undefined ? {} : { selectedPath: params.workspace }),
+			            });
+			            return teamRemote.teamCreate(params);
+			        },
 			        teamAdmitInitialWork: (params) => teamRemote.teamAdmitInitialWork(params),
 			        openCreatedSession,
 			        announceCreatedTeam,
@@ -2435,6 +2590,12 @@ var __dshFactory = (require) => {
 			            currentSessionId: () => resolveCurrentMainSessionId(watchedMainId, ctx.sessions),
 			        }),
 			    }, components.newTeamEntry));
+			    // (20) The mount handle (Issue #832): the client-local, typed record of
+			    // the created-root workspace completion — inspectable without a UI edit
+			    // and without a console line.
+			    return {
+			        rootWorkspaceAttachOutcome: (rootSessionId) => rootWorkspaceAttachOutcomes.get(rootSessionId),
+			    };
 			}
 			Object.defineProperty(exports, "applyTeamMount", { enumerable: true, get: () => applyTeamMount });
 			/** The locale namespace owned by this plugin (literal type preserved). */
