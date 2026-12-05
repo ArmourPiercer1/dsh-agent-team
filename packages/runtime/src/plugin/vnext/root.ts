@@ -2087,6 +2087,18 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     return { code, detail }
   }
 
+  /**
+   * ISSUE #838 (round 173) — the upstream session-persistence refusal for a
+   * Session identity with no durable log (`session "<id>" not found`).
+   *
+   * Detected by the STABLE `name` the backend sets on the error, exactly like
+   * upstream's own `hasErrorName` checks. This package must not import the
+   * upstream persistence package (CORE PATCH BUDGET = 0; public seams only),
+   * so the class instance is intentionally not what is matched.
+   */
+  const isSessionLogMissing = (error: unknown): boolean =>
+    error instanceof Error && error.name === 'SessionPersistenceNotFoundError'
+
   // --- A11 + A12 + A13 the three overlay slots ------------------------------------------
   // pre-alpha3 W3-A (review fix F1, guide §2.3): the preset seam is the
   // TYPED substrate authority — NEVER a silent hardcode. Three sources, in
@@ -5144,6 +5156,20 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
   /** The typed cold state of ONE durable team root the boot could not revive. */
   const coldTeamRoots = new Map<string, S6ColdRootState>()
   /**
+   * ISSUE #838 (round 173) — the ANCHOR's own boot-time cold fact.
+   *
+   * The #826 revive pass enumerates non-anchor roots only (the anchor booted
+   * already), so a missing Session log for the ANCHOR's live residency has no
+   * entry there. It must not be promoted to a host-boot failure either: the
+   * durable Team identity is intact and only this ONE root's live Leader
+   * surface is unreachable. The anchor is therefore recorded here with the
+   * SAME typed `S6ColdRootState` the non-anchor roots use, consumed by
+   * `rootColdStateOf` (`team.listRoots` + `team.prepareOrdinaryOpen`), and
+   * the boot still resolves. No durable row is written and no replacement
+   * agent is fabricated.
+   */
+  let anchorColdState: S6ColdRootState | undefined
+  /**
    * Set when the durable `team-root` ENUMERATION itself failed. A failed
    * enumeration cannot prove any non-anchor root's liveness, so the ordinary
    * open path refuses every durable team root the live layer does not report
@@ -5159,6 +5185,12 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
    * not inferred from the absence of a record.
    */
   const rootColdStateOf = (sessionId: string): S6ColdRootState | undefined => {
+    // ISSUE #838 (round 173): the anchor's single cold fact. A LIVE root is
+    // never cold — liveness stays the glue's answer, never the absence of a
+    // record (the #826 law, applied to the anchor too).
+    if (sessionId === rootSid && anchorColdState !== undefined) {
+      return live.hasLive(sessionId) ? undefined : anchorColdState
+    }
     const recorded = coldTeamRoots.get(sessionId)
     if (recorded !== undefined) return recorded
     if (coldEnumerationFailure === undefined) return undefined
@@ -5923,6 +5955,9 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
     return bootPromise
   }
   const bootOnce = async (): Promise<void> => {
+    // ISSUE #838 (round 173): the anchor-cold fact is per ATTEMPT, like the
+    // #826 revive records cleared below — a retry must not inherit it.
+    anchorColdState = undefined
     // The durable state THIS attempt found: the rollback boundary for a
     // create-boot that never produced a usable identity.
     const preexisting = {
@@ -6091,7 +6126,35 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       // failures would erase/mutate exactly the durable evidence those laws
       // assert, so the rollback/marker boundary is this flag.
       liveBootStarted = true
-      await live.boot()
+      // ISSUE #838 (round 173) — the durable `team-root` row's Session log is
+      // gone: the live resume of THIS root's residency cannot happen, but the
+      // durable Team identity is intact and every other operation (including
+      // `team.create`) is unaffected. That is a PER-ROOT condition, exactly
+      // like the #826 non-anchor revives: record the anchor TYPED COLD and
+      // keep the runtime booted. Any OTHER boot error stays fatal (the
+      // negative arm pins it) — the fatality is narrowed, never removed.
+      // Only a RESUME has a durable identity to go cold; a CREATE boot that
+      // sees a missing log is a genuine anomaly and stays fatal (its rollback
+      // boundary then still applies).
+      try {
+        await live.boot()
+      } catch (error) {
+        if (config.bootPhase !== 'resume' || !isSessionLogMissing(error)) throw error
+        const detail = error instanceof Error ? error.message : String(error)
+        anchorColdState = {
+          code: coldReviveUnavailableCode,
+          cause: 'session-persistence-not-found',
+          message:
+            `the anchor Team root's Session log is missing (${detail}) — the durable Team identity is intact, ` +
+            'but its live Leader residency cannot be resumed; this root is COLD and the runtime keeps booting',
+        }
+        console.error(
+          `[dsh-agent-team] ISSUE #838: the anchor Team root '${rootSid}' is COLD ` +
+            `(session-persistence-not-found: ${detail}) — the boot CONTINUES (a missing Session log is a per-root ` +
+            'condition, never a host-boot failure); the anchor has no live Leader tool surface and the ordinary-open ' +
+            'path refuses this root; team.create and every other durable Team root stay available',
+        )
+      }
       // ISSUE #825 (round 136): the CREATE boot admits the Blueprint's authored
       // Officer as part of creation (not lazily on the first ask). A failure
       // here is INSIDE the `liveBootStarted` boundary, so a first-boot failure
@@ -6114,7 +6177,9 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       // A successful (re-)boot clears the synthetic boot-failure marker; the
       // other outcomes (and their status) are preserved.
       await clearBootFailure()
-      // ISSUE #826 (round 137) — the anchor is FULLY booted from here on, so
+      // ISSUE #826 (round 137) — the anchor's boot attempt has resolved from
+      // here on (ISSUE #838: a missing anchor Session log resolved it as a
+      // COLD anchor, with its own record, rather than a boot failure), so
       // the boot now reconciles the OTHER durable Team roots: each one is
       // either revived in-process (live Leader + team tool surface) or recorded
       // COLD with its typed reason. The call can never throw (per-root
