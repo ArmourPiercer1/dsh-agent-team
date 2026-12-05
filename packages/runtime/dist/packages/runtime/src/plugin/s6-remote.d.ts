@@ -857,6 +857,26 @@ export interface RemoteReadinessFailure {
  * bump, plan §12.3).
  */
 export declare const REMOTE_READINESS_INDEPENDENT_METHODS: ReadonlySet<string>;
+/**
+ * R173 (issue #838) — the BOUNDED boot wait the readiness gate performs for a
+ * non-catalog call that arrives while the state is still `starting`.
+ *
+ * WHY a wait at all: the remote route is mounted BEFORE the live boot is
+ * awaited (BP-G, plan §12.1), so a GUI `team.create` issued in the first
+ * moments of a host start used to be refused immediately with the frozen
+ * `runtime-not-ready` envelope even though the SAME call succeeds a moment
+ * later (r169 evidence: refused at boot+0ms, the same-root retry admitted at
+ * boot+~1s). That made a normal boot latency look like a creation failure.
+ *
+ * WHY 10s: the measured boot window is sub-second to a few seconds under the
+ * tag-world fleet; 10s is an order of magnitude of headroom for a loaded
+ * host while still bounding a request that would otherwise hang forever.
+ * The wait ends EARLY the moment the boot settles (ready OR failed), so a
+ * failed boot still answers at once with its typed cause; only a boot that
+ * never settles pays the full bound and then receives the UNCHANGED frozen
+ * envelope (no new wire code, no protocol bump — plan §12.3).
+ */
+export declare const REMOTE_READINESS_BOOT_WAIT_MS = 10000;
 export interface S6RemoteOptions {
     /** The bound root session id (this host's boot root TeamSession). */
     readonly rootSessionId: string;
@@ -1329,6 +1349,21 @@ export interface S6RemoteOptions {
      */
     readonly readinessRetry?: () => Promise<void>;
     /**
+     * R173 (issue #838) — the host's boot-settled signal: it resolves when the
+     * live boot settles (readiness becomes `ready` OR `failed`). The readiness
+     * gate awaits it, bounded by
+     * {@link REMOTE_READINESS_BOOT_WAIT_MS}, ONLY while the state is `starting`;
+     * it is never called for `ready`/`failed`. ABSENT → the pre-R173 immediate
+     * refusal (legacy behavior, byte-for-byte), which is what factory/test
+     * worlds without a production boot keep.
+     */
+    readonly readinessWait?: () => Promise<void>;
+    /**
+     * R173 — the wait bound override (tests drive a deterministic tiny bound;
+     * the production host uses the default). Must be a positive finite number.
+     */
+    readonly readinessWaitTimeoutMs?: number;
+    /**
      * ISSUE #823 (round 132) — the authoring-time denyable tool surface.
      * `intent.probe` refuses a blueprint whose `builtinToolDeny` names are not
      * denyable here with a FATAL compatibility result (the existing GUI path);
@@ -1446,9 +1481,12 @@ export declare function createS6RemoteDispatcher(ports: S6RemotePorts, principal
  * @param readiness - the BP-G boot-readiness gate (absent = legacy).
  * @param refuseExecutionCommand - ROUND 74: the governed row's per-command
  *   refusal hook, threaded to the dispatcher this registration mounts.
+ * @param readinessWait - R173: the host's boot-settled signal, awaited
+ *   (bounded) ONLY while the state is `starting`. Absent → immediate refusal.
+ * @param readinessWaitTimeoutMs - R173: the wait bound override (tests).
  * @returns the `RemoteHandlerRegistration` the A31 seam installs.
  */
-export declare function createS6RemoteRegistration(ports: S6RemotePorts, principal: ServerPrincipalDerivation, principalContext?: ServerPrincipalContext, readiness?: () => RemoteReadiness, refuseExecutionCommand?: (method: string) => HostSurfaceDenial, readinessFailure?: () => RemoteReadinessFailure | undefined, readinessRetry?: () => Promise<void>): RemoteHandlerRegistration;
+export declare function createS6RemoteRegistration(ports: S6RemotePorts, principal: ServerPrincipalDerivation, principalContext?: ServerPrincipalContext, readiness?: () => RemoteReadiness, refuseExecutionCommand?: (method: string) => HostSurfaceDenial, readinessFailure?: () => RemoteReadinessFailure | undefined, readinessRetry?: () => Promise<void>, readinessWait?: () => Promise<void>, readinessWaitTimeoutMs?: number): RemoteHandlerRegistration;
 /**
  * The A34 remote query/command completion (the plan §20.5/§20.6 gate).
  *

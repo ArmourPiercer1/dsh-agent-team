@@ -296,6 +296,14 @@ export interface TeamProductionRootParams {
      */
     readonly remoteReadinessRetry?: () => Promise<void>;
     /**
+     * R173 (issue #838) — the host's boot-settled signal (resolves when the live
+     * boot settles, ready OR failed). The mounted readiness gate awaits it,
+     * bounded, ONLY while the row is still `starting`, so a `team.create` that
+     * lands in the boot window is served instead of refused. ABSENT → the
+     * pre-R173 immediate refusal (factory/test worlds unchanged).
+     */
+    readonly remoteReadinessWait?: () => Promise<void>;
+    /**
      * ISSUE #823 (round 132) — the authoring-time denyable tool surface (the
      * profile's global tools ∪ the preset/agent inherited surface). `intent.probe`
      * refuses a blueprint whose `builtinToolDeny` names are not in it, with the

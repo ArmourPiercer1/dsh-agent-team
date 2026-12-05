@@ -1176,6 +1176,27 @@ export const REMOTE_READINESS_INDEPENDENT_METHODS: ReadonlySet<string> = new Set
   'catalog.get',
 ])
 
+/**
+ * R173 (issue #838) — the BOUNDED boot wait the readiness gate performs for a
+ * non-catalog call that arrives while the state is still `starting`.
+ *
+ * WHY a wait at all: the remote route is mounted BEFORE the live boot is
+ * awaited (BP-G, plan §12.1), so a GUI `team.create` issued in the first
+ * moments of a host start used to be refused immediately with the frozen
+ * `runtime-not-ready` envelope even though the SAME call succeeds a moment
+ * later (r169 evidence: refused at boot+0ms, the same-root retry admitted at
+ * boot+~1s). That made a normal boot latency look like a creation failure.
+ *
+ * WHY 10s: the measured boot window is sub-second to a few seconds under the
+ * tag-world fleet; 10s is an order of magnitude of headroom for a loaded
+ * host while still bounding a request that would otherwise hang forever.
+ * The wait ends EARLY the moment the boot settles (ready OR failed), so a
+ * failed boot still answers at once with its typed cause; only a boot that
+ * never settles pays the full bound and then receives the UNCHANGED frozen
+ * envelope (no new wire code, no protocol bump — plan §12.3).
+ */
+export const REMOTE_READINESS_BOOT_WAIT_MS = 10_000
+
 export interface S6RemoteOptions {
   /** The bound root session id (this host's boot root TeamSession). */
   readonly rootSessionId: string
@@ -1668,6 +1689,21 @@ export interface S6RemoteOptions {
    * served only on a real `ready`).
    */
   readonly readinessRetry?: () => Promise<void>
+  /**
+   * R173 (issue #838) — the host's boot-settled signal: it resolves when the
+   * live boot settles (readiness becomes `ready` OR `failed`). The readiness
+   * gate awaits it, bounded by
+   * {@link REMOTE_READINESS_BOOT_WAIT_MS}, ONLY while the state is `starting`;
+   * it is never called for `ready`/`failed`. ABSENT → the pre-R173 immediate
+   * refusal (legacy behavior, byte-for-byte), which is what factory/test
+   * worlds without a production boot keep.
+   */
+  readonly readinessWait?: () => Promise<void>
+  /**
+   * R173 — the wait bound override (tests drive a deterministic tiny bound;
+   * the production host uses the default). Must be a positive finite number.
+   */
+  readonly readinessWaitTimeoutMs?: number
   /**
    * ISSUE #823 (round 132) — the authoring-time denyable tool surface.
    * `intent.probe` refuses a blueprint whose `builtinToolDeny` names are not
@@ -5088,6 +5124,36 @@ export function createS6RemoteDispatcher(
 }
 
 /**
+ * R173 — await the host's boot-settled signal, bounded. It NEVER rejects and
+ * never outlives the bound: a rejecting wait (a boot failure surfaced through
+ * the signal) is swallowed and the caller re-reads `readiness()`, which is the
+ * single source of truth (the gate's frozen envelope logic is unchanged).
+ */
+async function waitBoundedForReadinessSettled(
+  wait: () => Promise<void>,
+  timeoutMs: number,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      Promise.resolve()
+        .then(() => wait())
+        .then(() => undefined)
+        .catch(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs)
+        // A settled handler must not keep a test/host process alive on its own.
+        if (typeof (timer as { unref?: () => void }).unref === 'function') {
+          ;(timer as { unref: () => void }).unref()
+        }
+      }),
+    ])
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
+}
+
+/**
  * Register the production dispatcher on the public seam (the frozen
  * register semantics, mirrored: one channel, the idempotent disposer).
  * @param ports - the thirteen production ports.
@@ -5097,6 +5163,9 @@ export function createS6RemoteDispatcher(
  * @param readiness - the BP-G boot-readiness gate (absent = legacy).
  * @param refuseExecutionCommand - ROUND 74: the governed row's per-command
  *   refusal hook, threaded to the dispatcher this registration mounts.
+ * @param readinessWait - R173: the host's boot-settled signal, awaited
+ *   (bounded) ONLY while the state is `starting`. Absent → immediate refusal.
+ * @param readinessWaitTimeoutMs - R173: the wait bound override (tests).
  * @returns the `RemoteHandlerRegistration` the A31 seam installs.
  */
 export function createS6RemoteRegistration(
@@ -5107,8 +5176,16 @@ export function createS6RemoteRegistration(
   refuseExecutionCommand?: (method: string) => HostSurfaceDenial,
   readinessFailure?: () => RemoteReadinessFailure | undefined,
   readinessRetry?: () => Promise<void>,
+  readinessWait?: () => Promise<void>,
+  readinessWaitTimeoutMs?: number,
 ): RemoteHandlerRegistration {
   const dispatcher = createS6RemoteDispatcher(ports, principal, principalContext, refuseExecutionCommand)
+  const bootWaitMs =
+    typeof readinessWaitTimeoutMs === 'number' &&
+    Number.isFinite(readinessWaitTimeoutMs) &&
+    readinessWaitTimeoutMs > 0
+      ? readinessWaitTimeoutMs
+      : REMOTE_READINESS_BOOT_WAIT_MS
   // BP-G (issue #2 blueprint-loading, plan §12.2): the readiness gate —
   // ABSENT (the pre-BP-G worlds) = the legacy unguarded dispatcher,
   // byte-for-byte. A non-`ready` state refuses EVERY closed method except
@@ -5142,6 +5219,17 @@ export function createS6RemoteRegistration(
               } catch {
                 // The retry's own failure is reported below with its typed cause.
               }
+            }
+            // R173 (issue #838) — the BOUNDED boot wait. The route is mounted
+            // before the live boot is awaited, so a call in the boot window
+            // (`starting`) is not a failure: wait for the boot to settle,
+            // bounded by REMOTE_READINESS_BOOT_WAIT_MS, then re-read the
+            // state. A `failed` row is NOT waited on (the #823 retry above
+            // already had its one bounded chance; the typed cause answers
+            // immediately). If the bound expires the state is re-read and the
+            // SAME frozen envelope below answers — wire bytes unchanged.
+            if (readiness() === 'starting' && readinessWait !== undefined) {
+              await waitBoundedForReadinessSettled(readinessWait, bootWaitMs)
             }
             if (readiness() !== 'ready') {
               const failure = readiness() === 'failed' ? readinessFailure?.() : undefined
@@ -5381,6 +5469,8 @@ export function createS6RemoteSurfaces(options: S6RemoteOptions): S6RemoteSurfac
       options.refuseExecutionCommand,
       options.readinessFailure,
       options.readinessRetry,
+      options.readinessWait,
+      options.readinessWaitTimeoutMs,
     ),
     completion,
     dispatcher,
