@@ -91,7 +91,7 @@ import type {
   ReviewRouting,
   TeamBlueprint,
 } from '../../../../domain/blueprint/src/index.js'
-import type { BlueprintAuthority } from '../blueprint-authority.js'
+import type { BlueprintAuthority, BlueprintIdentity } from '../blueprint-authority.js'
 import { blueprintVersionStateOf, classifyBlueprintAnchor } from '../blueprint-authority.js'
 import { DEFAULT_CONTEXT_POLICY, isContextPolicy } from '../../../../domain/member/src/index.js'
 import type { EnvironmentFact } from '../../../../domain/compatibility/src/index.js'
@@ -133,6 +133,7 @@ import type {
 } from '../../../../contracts/src/index.js'
 import type { TeamSessionRecordInput } from '../../../../contracts/src/index.js'
 import type { MemberInstanceRecordInput } from '../../../../contracts/src/index.js'
+import { isTeamContractError } from '../../../../contracts/src/index.js'
 import {
   REMOTE_METHOD_CATALOG,
 } from '../../../../remote/src/contracts/catalog.js'
@@ -1231,19 +1232,62 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
   // a default is the lie this ruling deletes, in a new costume. A catalog this root
   // did not build, over no authority, yields no states, and the payload then reports
   // those revisions `unreadable` rather than guessing.
+  // R173 (issue #838) — THE LISTING MUST NOT ADVERTISE A DOCUMENT IT CANNOT
+  // USE. The authority scan is deliberately identity-level (plan §7.4), so an
+  // identity can inspect `ok` and still be refused by the strong parser; before
+  // this probe the projection carried the inspector's `ok` onto the wire as
+  // `migrationState: 'current'` and the operator only found out after clicking
+  // in (R169 tag worlds: r169-bad-capability / -extra-field / -value-resource).
+  //
+  // The probe is scoped to identities that already claim `current`: an
+  // `unreadable` or `migration-required` identity ALREADY fails loudly and
+  // needs no second diagnosis, and firing a strong parse at it would just
+  // restate the version refusal the wire already carries. This is the ONE
+  // place that opts into a diagnostic strong parse — the authority's scan
+  // semantics are untouched, and the reason is the parser's own annotated
+  // message (it names the source file), never a generic banner.
+  //
+  // ONLY a document-level parse refusal (`TeamContractError`, the strong
+  // parser's own name) counts here. A resolve can also throw for reasons that
+  // are NOT "this document cannot be read" — a frozen row whose stored hash
+  // does not match its text is a storage-integrity break, and a saved file that
+  // vanished between the scan and this probe is a filesystem race; relabeling
+  // either as `unreadable` would put a second, wrong diagnosis on the list and
+  // would also fire on integrity fixtures that are valid documents. Those
+  // refusals keep their own typed names and fail loudly at `resolve`, exactly as
+  // before R173.
+  const catalogBrokenReason = (identity: BlueprintIdentity): string | undefined => {
+    if (blueprintAuthority === undefined) return undefined
+    if (identity.migrationState !== 'current') return undefined
+    try {
+      blueprintAuthority.resolve(identity.blueprintId, identity.revision)
+      return undefined
+    } catch (error) {
+      return isTeamContractError(error) ? error.message : undefined
+    }
+  }
+
   const catalogMigrationStates = (): readonly S6CatalogMigrationState[] => {
     if (blueprintAuthority !== undefined) {
-      return blueprintAuthority.listIdentities().map((identity) => ({
-        blueprintId: identity.blueprintId,
-        revision: identity.revision,
-        // Carried through unchanged, including its ABSENCE: the authority read
-        // the number out of the document (or could not), and re-deriving it here
-        // — let alone defaulting it — would put a second version authority on the
-        // path to the wire, which is the mistake F1 is (finding
-        // `a4-pr76-acceptance-world/LEGS.md` F1).
-        ...(identity.schemaVersion === undefined ? {} : { schemaVersion: identity.schemaVersion }),
-        migrationState: identity.migrationState,
-      }))
+      return blueprintAuthority.listIdentities().map((identity) => {
+        const broken = catalogBrokenReason(identity)
+        return {
+          blueprintId: identity.blueprintId,
+          revision: identity.revision,
+          // Carried through unchanged, including its ABSENCE: the authority read
+          // the number out of the document (or could not), and re-deriving it here
+          // — let alone defaulting it — would put a second version authority on the
+          // path to the wire, which is the mistake F1 is (finding
+          // `a4-pr76-acceptance-world/LEGS.md` F1).
+          ...(identity.schemaVersion === undefined ? {} : { schemaVersion: identity.schemaVersion }),
+          // A broken identity is `unreadable` — the closed enum's honest arm for
+          // "this build cannot read this document" — and never `current`. The
+          // `broken` string beside it is the R168 marker the list page renders.
+          migrationState:
+            broken === undefined ? identity.migrationState : ('unreadable' as const),
+          ...(broken === undefined ? {} : { broken }),
+        }
+      })
     }
     if (blueprintCatalog === undefined && anchorState.status === 'runnable') {
       const anchorBlueprint = anchorState.blueprint

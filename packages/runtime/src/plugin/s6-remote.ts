@@ -630,6 +630,18 @@ export interface S6CatalogMigrationState {
    */
   readonly schemaVersion?: number
   readonly migrationState: BlueprintVersionState
+  /**
+   * R173 (issue #838) — the one-line HOST reason this identity cannot be used,
+   * carried only when the projection actually resolved the identity and the
+   * strong parser refused it. Absent means "the projection did not find a
+   * reason", never "the document is fine": a broken producer still reaches the
+   * client as `unreadable`, only without a reason to print.
+   *
+   * The field rides the existing `revisionStates` entry additively (the same
+   * shape R168 gave `agentPresets/list`), so it is not a contract-version bump:
+   * the `catalog.list` RESULT shape has never been version-selected.
+   */
+  readonly broken?: string
 }
 
 /** The states this remote will put on the wire. Anything else is not a state. */
@@ -666,6 +678,11 @@ function catalogRevisionState(
   return {
     revision,
     ...(state.schemaVersion === undefined ? {} : { schemaVersion: state.schemaVersion }),
+    // R173 (issue #838) — the R168 marker shape: a row that cannot be used
+    // stays on the listing with the host's own one-line reason, instead of
+    // being filtered out or advertised as usable. Additive and optional; the
+    // producer (`root.ts` catalogMigrationStates) is the one that decides it.
+    ...(state.broken === undefined ? {} : { broken: state.broken }),
     migrationState: state.migrationState,
   }
 }
