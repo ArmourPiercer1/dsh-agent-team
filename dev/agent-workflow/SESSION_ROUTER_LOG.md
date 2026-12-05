@@ -12583,3 +12583,61 @@ Officer」两臂仍未测（延续 `TRIAL-REPORT` 第 23 行），不声称覆�
 `CORE PATCH BUDGET = 0`（无 upstream patch）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env`
 由启动 shell 读入，未进 argv、未回显、未提交。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 148 — 2026-12-05 — `.19` 从零安装验收 + 真实模型 Alpha.6 两条臂（自动 Officer / 归档后重建）；新缺口 #837（wake 只给注意力不给签字权）
+
+**目标**：上一轮留下的两件挂着的事一起做完 —— (a) 从零安装 `v0.3.0-trial.19`，并在**装出来的字节**上确认 #834 的
+创建通知；(b) 用真实 `deepseek-flash` 把 `TRIAL-REPORT` 第 23 行仍标"未测"的 Alpha.6 两臂跑完（Officer 自动 vs
+Leader 手工创建/替代、Officer 死亡后重新拉起）。**本轮零产品改动**：`CORE PATCH BUDGET = 0`，只产证据、文档、版本号。
+
+**安装（从零）**：`tests/homes/r148-ship` 目录不存在起步 → 从 `github:…/dsh-agent-team#v0.3.0-trial.19` 装 →
+`install-trial-profile.sh` → `dsh web`。`Done in 29.3s using pnpm v11.7.0`；lock 里 tarball =
+`30fa47c86c0d1180f74b540422857350113ada64` = `git rev-parse v0.3.0-trial.19^{commit}`；安装后 `packages/runtime/dist`、
+`packages/client/composition-shim`、`.agents/skills` 与仓库 tracked 镜像**逐字节相同**
+（`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`）；boot 干净，`GET /` → 401、
+`/?token=` → 303，0 error/fail。原始 transcript = `dev/agent-workflow/evidence/r148-ship/ship-verification.log`。
+
+**#834 在装出来的 `.19` 上**：`新建团队` → 首次为 `[data-intent-need-blueprint]` 提示（#833）→ 选蓝图后
+`兼容性 ✓ 就绪` → `创建团队` → overlay 关闭、新根打开，VOM 出现
+`status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"`
+与 `button "团队 1 运行中"`；整页刷新后该 `status` 消失（`vom/21-after-reload-notice-gone.txt` 零匹配）——
+**transient，如实写进报告**。另用"创建并发送"路径建了第二个团队（带初始任务），用于本轮真实模型回合。
+
+**真实模型回合 1（自动 Officer 臂）**：world `tests/homes/r148-ship`、port 3189，root
+`session-e8408336-7b41-4b06-8b20-c14ac5e166f6`，6 轮 / 66 步 / 2.7M tok。首启（用户未做任何动作前）耐久域已有
+`tables.team_sessions["team-root"]`（`createdAt 2026-12-04T23:41:47.029Z`）与 Officer `inst-0se2hmp1dfk5` ——
+**#835 在 `.19` 上第三次复现**（stock 默认，见 `vom/02-first-boot-state.txt`）。装出来的团队自动 provision 出 Officer
+`inst-0qjzdvf0xwl0`；worker `inst-08854u61mzif` 的 `bash` ask（`ctrl-…`）触发 `team-review-wake-routed` seq 10，
+`recipientInstanceId inst-0qjzdvf0xwl0`、`routeRole "officer"` → delivered。**但终态决定不是它做的**：本轮 24 行
+ledger 里 6 条 control 请求**全部**由 `inst-leader` 裁决（2 allow / 4 deny）；worker 真实执行 `echo R148-ARM-A`
+（exit 0）。被唤醒的 Officer 无法裁决，转而自己发 `bash` 申请；Leader 把一条与本任务无关的 ask **交回人类**
+（`vom/34-human-ask-officer-loop.txt`），操作者答 **deny**（策略决定，不是产品行为）。终态 worker / Officer 双 `SETTLED`。
+**同一 `[team-root-work requestToken=team-work-a2fb53ef-…]` 被重投 5 次**，每次起一个完整回合
+（`vom/38-round1-redelivery.txt` 里 5 个 `收到执行请求 07:55` 块；最终计数 `8 轮 90 步 · 4.6M tok`）——
+at-least-once 没有会话层去重，如实登记。
+
+**真实模型回合 2（替换臂）**：1 分 18 秒。Leader 在 incumbent 活着时先试建第二个 Officer → 拿到原文拒绝
+`Error: TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: … Archive the incumbent first, then create the replacement.`
+→ `team_archive_member`（seq 27，`SETTLED -> ARCHIVED`，六步：close-admission / interrupt / drain-descendants /
+wait-quiescence / release-residency / commit-archive）→ `team_create_member`（seq 28）建 `inst-0j8nhg507zoa`
+（label `Officer-R148-B`）→ 下一次 worker ask `ctrl-0djsgwy1l3rsfj1kqy7as1fw` 的 wake seq 32 `recipientInstanceId
+inst-0j8nhg507zoa` → allow seq 35 → worker 真实执行 `echo R148-ARM-B`（exit 0）。替换 Officer 自己那条 bash ask
+（`ctrl-1ek6vsx0s20efi1ss6r3n1rq`）被 deny seq 38；终态 worker `SETTLED`、Officer-R148-B `SETTLED`、旧 Officer `ARCHIVED`。
+
+**新发现 → issue #837**：`https://github.com/ArmourPiercer1/dsh-agent-team/issues/837`「Alpha.6: the review wake gives
+an Officer attention, not authority — it cannot decide and can loop on its own asks」。核心读数：两轮 8 条终态决定
+**全部**由 `inst-leader` 作出；wake 只把"有人要审批"这件事送到 Officer 面前，签字权仍在 Leader 的 durable leg 上。
+真实模型 Leader 自己的复盘与外部观测一致（"wake 赋权与 durable leader leg 不一致 … 本次两轮所有终态决定均由
+leader 作出"）。另登记两条：root-work 重投 5 次无去重；Leader 建出的成员继承 **root 的工作区**（本轮为 `projects`）
+而不是团队工作区。
+
+**如实披露本轮自身的缺陷**：(a) root 会话工作区是 `projects`——UI 工作区选择器够不到
+`tests/homes/r148-ship/trial-workspace`，故工作区读数只能说明"继承 root"；(b) 有一次多余建队
+（`session-d414c684-c202-4975-93b9-1b2b1458c7fc`，Officer `inst-1k7ll9x0koah`，没有任务、未使用）；
+(c) 人类那条 `deny` 是操作者策略；(d) 会话 transcript 用 zstd 只解出 260–267 B，**不可读**，故一律只引用
+ledger / facts / VOM，不引用模型原话以外的内容。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（本轮无 upstream patch、无产品改动）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从
+仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未提交。#834/#835/#837 全部仍 **OPEN**（#837 新立）。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
