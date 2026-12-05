@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND175LOUDSKIP",
+  "paths": [
+    "packages/runtime/test/r175-unidentifiable-source-visible.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1355,
+    "to": 1356
+  },
+  "reason": "Round 175 (issue #841 residual): packages/runtime/test/r175-unidentifiable-source-visible.test.ts is the spec for making the silent §7.4 drop LOUD. It builds a temp scan root with a healthy saved source plus a file whose identity cannot be read, calls the real blueprint authority's listIdentities() twice, and pins four laws: the §7.4 boundary is unchanged (the unidentifiable file is still not a catalog row, the healthy sibling is still listed as current), the host log names the skipped file AND the inspector's closed reason (frontmatter-missing for a file with no `---` block), a healthy sibling produces no warning at all, and the warning is deduplicated across rescans so a read never becomes a log amplifier. The only production edit is an EDIT to the already-counted packages/runtime/src/plugin/blueprint-authority.ts (a once-per-file-and-reason console.warn in the rejected branch of scanIdentities); the rebuilt runtime dist mirror lives outside the scan. Zero new denylist vocabulary; the quarantine hit set is measured unchanged at fifteen.",
+  "tieNote": "MEASURED on this tree before booking: the coverage leg read `scanner counts 1356, ledger derives 0 + 1355 = 1355`, i.e. exactly the one new spec file is unbooked and nothing else moved. 1355 -> 1356, no tolerance. The round-173 lane (1351 -> 1355) is untouched and still counted."
+}

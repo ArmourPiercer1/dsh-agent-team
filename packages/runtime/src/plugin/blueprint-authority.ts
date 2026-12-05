@@ -544,6 +544,39 @@ export function createBlueprintAuthority(options: CreateBlueprintAuthorityOption
     bootstrap === undefined ? undefined : toBlueprintSnapshotRef(bootstrap)
 
   /**
+   * R175 (issue #841 residual) — the saved sources whose IDENTITY could not be
+   * read at all, reported at most once per (file name, closed reason).
+   *
+   * Plan §7.4 keeps these out of the catalog: no identity means there is
+   * nothing to list, and that boundary is deliberate (it is why `{{{` is not a
+   * row). But the boundary was SILENT: the inspector's own diagnostics were
+   * computed and then thrown away, so an operator whose file vanished from the
+   * catalog had no surface anywhere — not the list, not a log line, not the
+   * boot output — to learn that the file was skipped rather than accepted.
+   * A warning is not a listing (the catalog result shape and its protocol
+   * version are untouched); it is the ONE place the skipped file can name
+   * itself, and the key is content-independent by design: the same broken file
+   * read on every `catalog.list` must not flood the log.
+   */
+  const reportedUnidentifiableSources = new Set<string>()
+  const reportUnidentifiableSource = (
+    name: string,
+    diagnostics: readonly { readonly reason: string; readonly message: string }[],
+  ): void => {
+    const first = diagnostics[0]
+    const reason = first?.reason ?? 'unidentified'
+    const key = `${name}\u0000${reason}`
+    if (reportedUnidentifiableSources.has(key)) return
+    reportedUnidentifiableSources.add(key)
+    console.warn(
+      `[dsh-agent-team] blueprint source '${name}' is NOT listed in the catalog: ` +
+        `its identity cannot be read (${reason}: ${first?.message ?? 'no diagnostic'}) — ` +
+        'plan §7.4 keeps identity-less sources out of the list; fix or delete the file. ' +
+        'This warning is printed once per file and reason.',
+    )
+  }
+
+  /**
    * The current identity union (fresh scan). Frozen rows first (they win
    * over any disk file of the same identity), then the bootstrap anchor,
    * then the saved files in the index's stable name order.
@@ -612,7 +645,16 @@ export function createBlueprintAuthority(options: CreateBlueprintAuthorityOption
       // operator still has to migrate disappeared from `listIdentities` and from
       // the v8 catalog — the removal made the cutover look finished and left the
       // affected Team with no discoverable cause.
-      if (inspection.status === 'rejected') continue
+      //
+      // R175 (issue #841 residual): the drop stays, but it is no longer SILENT —
+      // the inspector's own closed diagnostics name the file and the reason in
+      // the host log, once per (file, reason). A silently skipped file is the
+      // user-visible half of "the catalog does not show my blueprint", and plan
+      // §7.4 governs LISTING, not whether the operator may learn why.
+      if (inspection.status === 'rejected') {
+        reportUnidentifiableSource(name, inspection.diagnostics)
+        continue
+      }
       const { blueprintId, revision, schemaVersion } = inspection.identity
       const key = identityKey(blueprintId, revision)
       const existing = map.get(key)
