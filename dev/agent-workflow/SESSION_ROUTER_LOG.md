@@ -13148,3 +13148,138 @@ seconds=415.5`（census 两次捕获身份集合相同；`artifacts-at-head` `co
 **如实拆开**：reporter 那台 `0.2.2-rc.5` 世界里的真实拒绝原因**本轮未复现、未定位**（候选：`GOVERNED_NATIVE_PRESET_UNAVAILABLE`、
 `mountMemberA5sfRealm` 拒绝、`ACTIVATION_BARRIER_REJECTED`）；`.28` 交出去的是可见性，不是根因修复。#838 另两条（回收 PREPARED
 op 行与孤儿子会话；写耐久前先探部署能力）未做；#832 仍开；R149-D1/D3 未动。
+
+> **编号说明（2026-12-06 补记，为免读者被代号困住）**：下面每轮的标题里有两套编号。`Round N` 是本日志的轮次；
+> commit 标题里的 `R166`/`R170` 是修复 lane 自己起的编号（同一条 lane 跨多个日志轮次），两者**不是一回事**，
+> 例如 `R166` 的代码落在 `.31`，而 `.31` 这个 tag 的标注写的是 round 162。以「tag + commit + 证据路径」为准，
+> 编号只当指针。这一段（Round 160–171）里凡是标注「据 commit/tag/证据重建」的事实，都是本轮补记时从
+> `git log` 与 `.artifacts/` 证据文件读回来的，不是当时现场记录。
+
+## Round 160（2026-12-06）— `v0.3.0-trial.29`：团队摘要变成「回到团队」的入口（#832）
+
+**实测缺陷**（`.28` 世界 `r159-ship`、端口 `3200`）：持久 Team root 活着的世界打开页面落在 hero（未选会话），
+dock 摘要就在那儿，但标题按钮只说「Team 页面是会话标题下的一個 tab」——用户得先找到那个会话才能见到 tab。
+于是「创建团队后刷新」＝ 只剩一句提示，没有入口。
+
+**修法**：`resolveDockEntryAction` 统一裁决三种情形：dock 会话解析出团队且不是当前主视图会话 → 走原生
+`openSession`（与创建路径同一把稳健的打开，不触发 `ensureRootLive`，因此不会撞 `agent-execution` 拒绝）；
+已经在那个会话上 → 保持原来的 view-tab 提示（Seam 4 仍缺席，CORE PATCH BUDGET=0 不动）；解析不出团队 → 原静默/提示路径。
+测试：`team-dock-model.client.spec.ts` 新增 3 臂（hero/其它会话打开、当前会话提示、非团队提示）；client 60 files / 959 tests，
+typecheck 干净，composition bundle 重建并 staged（`compared=1971 drift=0`）。
+
+## Round 161（2026-12-06）— `v0.3.0-trial.30`：dock 提示不再指向「屏幕上根本没有的 tab 条」（#832）
+
+在 `.29` 的**已安装字节**上实测，纠正了 R160 的假设：刷新后浏览器恢复 Team root 会话，而该会话仍是**空白**的，
+host 于是把整条 header chrome 藏起来（upstream `ConversationHeader` L24 → `hideChrome`，`ConversationSession` L66 → 无 tab）。
+所以 hero 不是「无会话页」，没有东西可打开，旧提示指向一条尚不存在的 tab 条。文案改成说出「让 tab 条出现的那一步」
+（第一条消息），两种字典同改；R160 的导航分支保留，作为 dock 渲染在非当前会话时的防御路径。
+测试：`team-dock.client.spec.tsx` 13 项（新增空白会话文案臂），dock/mount 三文件共 80 项；fast gate `pass=9 fail=0 skip=1`（census）。
+
+## Round 162–165（2026-12-06，无产品提交，据 commit/证据重建）
+
+这四个轮次没有单独的产品 commit，产出是 `.31` 的修复所需的事实与工具：
+
+- 复现 #838 的 Officer 拒绝（`TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED` 背后是 governed native mount 的
+  `GOVERNED_NATIVE_SURFACE_CONFLICT`），确认「deny 掉 write/edit/read_image 但留 read」这条路径必挂；
+- 确认 shipped Team preset 在 0.2.0-rc.2 上「never started」，在 0.2.2-rc.5 上正常（两宿主漂移的第一次正视）；
+- 把远端世界的量产与探测脚手架落到 `.artifacts/r169/`（`provision-world.sh`、`mkblueprints.mjs`、HTTP probe）；
+- 教训记为流程改动：**先量后改**，以后每轮至少一个「复杂蓝图」世界（带 capabilities/builtinToolDeny 与 toolBindings 交叉）。
+
+## Round 166（2026-12-06）— `.31` / `.32`：部分被 deny 的 preset 套件挂「carried 子集」（R166，#838）
+
+**缺陷**：capability deny lane 掩掉 `write/edit/read_image` 但保留 `read` 时，preset 的 `@deepseek-ai/dsh-tool-fs`
+注册整套工具，governed native mount 以 `GOVERNED_NATIVE_SURFACE_CONFLICT` 拒绝（own-scope 注册绕开继承的
+`tools.restrict`，重注册一个被 deny 的名字等于把它重新打开）⇒ 子会话创建失败 ⇒ GUI 只回
+`TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED … TEAM_RUNTIME_DURABLE_WRITE_FAILED`。
+
+**修法**：拒绝是对的、药方是错的。mount router 本来就能只转发模块注册的一个子集，lane 现在把 **carried**
+（post-deny surface 仍在的名字）交给它，denied 名字一个都不注册；整套被 deny 的模块保持原有的 skip。
+`mount.ts` 增 `NativeToolModuleMount.forwardTools`（tools 与其 prompt sections 一起过滤），并把 deferred-coverage
+规则的「已确认丢弃」与「意外丢弃」分开；`realm-lane.mjs` 的冲突分支改挂子集。新臂 **ADM-189** 用真 realm + 真宿主模块 +
+真 agent-scoped `restrict` 证明：mount 成功、surface 前后字节一致、carried 的 `read` 由受限 provider 提供、deny 未被放宽。
+
+**`.31` 的门禁如实记录**：全量十腿在 `6bd11edb9` 上 `pass=9 fail=1`、`seconds=433.4`，唯一红是 `census`：
+两次捕获 `611f/7535l` vs `611f/7536l`、身份集合 DIFFER——原因是跑门禁期间改了 tracked 测试文件，不是产品红。
+`.32` 不换代码，只把 blueprint-fence 基线按行位移重录，让该 head 的十腿全绿。
+
+## Round 167（2026-12-06）— shipped Team preset 改成「带上宿主可用性 guard」（rc.2 × rc.5）
+
+**缺陷**：两个 shipped preset（`team-standard`、`team-cordis`）是从 0.2.2-rc.5 的宿主 base 派生的，rc.5 独有行
+（`@deepseek-ai/dsh-tool-schedule`、`@deepseek-ai/dsh-tool-office`）在 0.2.0-rc.2 上让整个 preset「never started」，
+client 索性把两个 preset 都过滤掉——用户看到的是「我们发了一组 preset，但它们在受支持的宿主上不可用」。
+这正是用户点名要杜绝的荒谬状态。
+
+**修法（不删行、只加 guard）**：宿主可选行各自带一个 Loader 级可用性 guard
+
+    disabled: !!js ctx.get('pluginPackages')?.packageOf('<pkg>', baseUrl) === undefined
+
+包能解析就挂、不能解析就跳过；preset 正文仍按 rc.5（原本发布的组合）。`team-preset-bases.json` 升到 schemaVersion 3，
+同时记录两个宿主 base、`hostOnlyRows`/`hostGuards`/`bodyDifferences`，`scripts/team-preset-bases.mjs --verify` 对漂移红。
+测试：`R133-GUARD`、`R133-MOUNT`（rc.2 真 `createRequire`）、`R133-MOUNT-RC5`、`R133-SURFACE-POSITIVE` 及对照臂。
+实测：rc.2 两个 preset 均 unbroken、time-context 启用、schedule/office 跳过；rc.5 两个 preset unbroken 且 guard 行全启用。
+
+## Round 168（2026-12-06）— UI 把「坏掉的 preset」连原因一起显示，而不是悄悄丢掉
+
+client 侧不再过滤 `broken` 行：`broken` 字段随 roster 一起过 seam，面板点名宿主给的原因（默认行坏了也保留，
+这样面板能说清「为什么不可用」，而不是渲染一个空名单）。`listAgentPresets` 映射与 F2 roster 策略的期望同步更新；
+新增 `team-creation-panel.client.spec.tsx` 8 臂。此改动改动了 `packages/client/test/client-plugin-mount.test.ts` 的头部注释
+（+1 行），因此把该文件里那处 `projection-envelope` unknown 的裁决台账行按行号重录（`L96→L97`）——见 Round 171 的门禁记录。
+
+## Round 169（2026-12-06）— deny 蓝图的可 deny 面在「任何 agent 绑定之前」就可读（R169，#838）
+
+**根因**：`builtinToolDeny` 的准入去读一个只由 Agent setup 写入的内存（`recordDenyableSurface`，只在自己 binding 路径里调），
+而授权探针在任何 agent 绑定**之前**运行 ⇒ 每个新进程上的 deny 蓝图都被 `TOOL_DENY_SURFACE_UNAVAILABLE` 拒绝，
+可这个团队一旦建出来恰好就能产生那笔观测——鸡生蛋。
+
+**修法（只用公开 seam，CORE PATCH BUDGET 仍为 0）**：可 deny 集合 = `global ∪ preset standing scope`，后者可以不经创建 Agent
+就读：公开 `agentPresets.acquireScope(id)` 租约（先例 `session-controller/src/skill-catalog.ts`）+ `tools.schemas(scope)`。
+`tool-deny-surface.mjs` 除原有 agent 记忆外，新增**按角色声明式**观测（`source:'declared'` + `presetId`）；
+`host.ts` 提供惰性 async `ensureDenyableToolSurface(blueprint)`，由本就 async 的 intent 探针 await（绝不在行激活处 await——
+registry 明确会死锁）。Leader 与 Member 分别按 `rootPresetId`/`memberPresetId`（缺省 `agentPresets.defaultId`）观测：
+把两者并成一个 union 会在两个 preset 不同时伪造出一个 PASS。
+
+## Round 170（2026-12-06）— 被 deny 掉的 ToolBinding 被丢弃，而不是致命（R170，#838）→ `v0.3.0-trial.33`
+
+**实测缺陷**（`.28` 世界 `r169-derived-deny-officer`）：蓝图用 `capabilities.builtinToolDeny` 掩掉 `write/edit/read_image`，
+同时保留 ToolBinding `dsh.fs/write`。R166 让 preset 的 tool-fs 只挂 carried 子集，于是再没有模块声明 `write`，
+而 `dsh.fs/write` 的 binding realm 仍挂着 ⇒ `partitionMounts` 以 `BINDING_OWNER_UNRESOLVED` 拒绝整个 member：
+**任何既 deny 一个 IO 工具、又为它留了 binding 的蓝图都建不出来**（用户 `.28` 上那条报错正是这条链）。
+
+**修法（deny 优先）**：`mountGovernedNativeToolModules` 累积「所有权探针见过、但 post-deny surface 已不再携带」的名字集
+（`deniedNames`）交给 `partitionMounts`；仅在 `owners.length === 0` 分支里，落在该集合中的孤儿名字被**丢弃**——
+不为该 binding 挂任何东西，并在新的 `droppedBindings` 里留一条冻结记录 `{ toolBindingIdentity, tool, reason }`
+（`mountHostModules` 与 `mountGovernedNativeToolModules` 都返回它），`agent-bindings.mjs` 的准入观测把每次丢弃写进字符串。
+**仍然 fail-closed**：capability lane 没有 deny 过其工具的孤儿 binding 继续以 `BINDING_OWNER_UNRESOLVED` 拒绝；
+`BINDING_OWNER_AMBIGUOUS`、carried 子集、`GOVERNED_NATIVE_SURFACE_CHANGED` 不变。arms：ADM-190 / ADM-191。
+
+**同轮收尾**：`package.json` 从 `0.3.0-trial.31`（`.31`/`.32` 两个 tag 都停在这个版本号）提升到 `0.3.0-trial.33`；
+`README.md` 安装行、`docs/TRIAL-GUIDE.md` 轮次块、`docs/STATUS.md` 当期快照同步；安装面重建（`compared=1971 drift=0`）。
+
+**预发布测量（npm pack，明确不是发货字节证明）**：`.artifacts/r170/evidence/v33rc2/` 与 `v33rc5/`——rc.2 `13010`、rc.5 `13011`
+两个全新世界；装出 `0.3.0-trial.33`；四个对抗蓝图（`r169-deny-officer`、`-deny-broad`、`-complex-perm`、`-legacy-plain`）
+全部 `admitted:true`/`ADMISSION_OPEN`；**两个 shipped preset 在两个宿主上都是 `broken: null`**（`team-standard`、`team-cordis`）。
+
+## Round 171（2026-12-06）— 预验证抓到「装机自拒」：guard 要按宿主求值（.33 的发布前拦停）
+
+**实测**：用 `.33` 的 npm pack 装全新世界时，`docs/trial/install-trial-profile.sh` 在**两个宿主上都**拒绝：
+`TRIAL-PROFILE-PREFLIGHT: FAIL (5 missing ancestor provider(s))`，且都在 boot 之前：
+`cannot resolve preset row module '@deepseek-ai/dsh-tool-schedule'` / `'@deepseek-ai/dsh-tool-office'`（rc.2，本应被 guard 跳过），
+以及 `tool-ask-user` 的 `userQuestions` 被判「无 ancestor provider」（其实两宿主 base bundle 都提供）。
+
+**机制**：R167 让 preflight 逐条评**所有** shipped preset（对的），但 `!!js` guard 求值时没有 `ctx` 绑定，
+每个 guard 抛错、`disabledValue` 按 fail-closed 判成「启用」；而 `BASE_SERVICES` 只从 governed Member preset 派生过，
+另两个 preset 注入的 base 服务从没被量过。
+
+**修法**：`guardEnvironment(hostReq)` 用**被验证的那个宿主**回答 `ctx.get('pluginPackages').packageOf(name)`，
+guard 由该宿主真实包集裁决；仍抛错的表达式保持 fail-closed（行按启用处理）。`userQuestions` 进 `BASE_SERVICES`，
+出处写明（`packages/bundle/base/cordis.patch.yml` 根行 `user-questions`，两宿主都有）。安装脚本增 `TRIAL_PREFLIGHT_HOST_ROOT`
+（默认本 checkout），让「要 boot 的宿主」与「被评分的宿主」是同一棵树。测试加 3 臂（包缺失→跳过、同一 guard 包存在→照评、
+guard 抛错→fail-closed），并把漂移测试从「只走 governed preset」扩到「走全部三个 shipped preset」——正是这个窄口子让 `userQuestions` 漏掉。
+
+**修后复测（同一 npm pack，仍非发货字节证明）**：rc.2 `13010`、rc.5 `13011` 两世界 `TRIAL-PROFILE-PREFLIGHT: PASS`，
+两 preset 在两宿主 `broken: null`，四个对抗蓝图全部 `ADMISSION_OPEN`。fast gate 在 `8e663b6a2` 上
+`pass=9 fail=0 skip=1`；另有两次发布前红线修正（blueprint-fence 行位移重录、`client-plugin-mount` 裁决台账重录）随行。
+
+**发布门不动**：无 upstream patch，`release BLOCKED`，PR #822 仍 DRAFT；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+`.33` 的 tag 与「发货字节证明」（用 tag 装世界再跑同一 probe）在下一轮记录；未做：#838 另两条期望
+（回收 PREPARED op 与孤儿子会话；写耐久前先探部署能力）、R149-D1/D3、#837、#834、#835、#832 剩余入口。
