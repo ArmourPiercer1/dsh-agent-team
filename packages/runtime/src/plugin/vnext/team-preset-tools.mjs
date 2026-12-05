@@ -20,6 +20,17 @@
  * "unused" — the capability does not exist in this generation, so a preset must not declare a row
  * that can only fail.
  *
+ * A row is NOT removed merely because one supported host lacks it. The plugin supports two host
+ * releases (`0.2.0-rc.2 || 0.2.2-rc.5`) whose bases compose different rows, and a row shipped to a
+ * host that has no such plugin never gets a fiber — the preset registry then reports the WHOLE preset
+ * broken ("never started"). Deleting the row would fix that by silently taking the tool away from the
+ * newer host, where it works. Instead the shipped row carries a Loader-level AVAILABILITY GUARD
+ * ({@link hostAvailabilityGuard}): `disabled: !!js` evaluates, at mount time, whether the row's plugin
+ * package actually resolves; where it does not, the row is skipped (registry: not broken), and where
+ * it does, the row mounts enabled. So one shipped preset serves both hosts, with the newer host
+ * keeping every tool. The fact of which rows need a guard — and which host lacks them — is measured
+ * and pinned in `team-preset-bases.json` (`hostGuards`), never asserted by hand.
+ *
  * NOTHING is removed for "we don't use it". Every entry below names the unmediated path (or the
  * product ruling) that forces the removal. If a reviewer cannot see the side channel or the host
  * write in the entry, the entry is wrong.
@@ -124,17 +135,24 @@ export const UNSUPPORTED_TOOL_ROWS = Object.freeze([
   }),
 ])
 
-/** Rows that are NOT removed, listed once so a reviewer can check the boundary (docs table cites it). */
+/**
+ * The work surface the shipped Team presets carry: every base row that survives the removal rule.
+ *
+ * Some of these rows are not composed by EVERY supported host (`time-context`, `tool-schedule`,
+ * `tool-office` are declared by the `0.2.2-rc.5` bases only). They are not removed and they are not
+ * special-cased by hand: `team-preset-bases.json` `hostGuards` records which rows the body-source
+ * host declares and the older host lacks, and the generator attaches the generic
+ * {@link hostAvailabilityGuard} to each one. Listed once so a reviewer can check the boundary (docs
+ * table cites it).
+ */
 export const RETAINED_ROWS = Object.freeze([
   'persona',
   'agent-instructions',
-  'time-context',
   'tool-bash',
   'tool-pwsh',
   'tool-fs',
   'tool-fs-search',
   'tool-jobs',
-  'tool-schedule',
   'skill-filesystem',
   'tool-skill',
   'command-goal',
@@ -145,8 +163,86 @@ export const RETAINED_ROWS = Object.freeze([
   'tool-todo',
   'tool-web',
   'present',
+  'time-context',
+  'tool-schedule',
   'tool-office',
 ])
+
+/**
+ * The Loader-level availability guard for one host plugin package.
+ *
+ * The expression is evaluated by `@deepseek-ai/cordis-plugin-loader` when the config tree is read
+ * (`!!js` → `interpolate(ctx, …)`), i.e. BEFORE the row would mount. `pluginPackages` is the public
+ * profile-resolution service (`@deepseek-ai/dsh-app-boot` `PluginPackages`), installed by the CLI
+ * before any preset entry mounts; `packageOf(name, parentURL)` resolves the specifier the same way
+ * the Loader will, from the profile's own `baseUrl`. When the package is absent the row is
+ * `disabled`, which the preset registry skips instead of reporting the preset broken. When the
+ * service itself is absent (a bare embedder booting without the CLI) the optional chain yields
+ * `undefined` and the row stays skipped — the safe direction, since such a boot cannot resolve the
+ * plugin either.
+ *
+ * @param {string} packageName - the host plugin package the row needs (e.g. `@deepseek-ai/dsh-tool-office`).
+ * @returns {string} the guard source, WITHOUT the `!!js ` tag (the YAML dialect adds it).
+ */
+export function hostAvailabilityGuard(packageName) {
+  if (typeof packageName !== 'string' || packageName === '') {
+    throw new Error('hostAvailabilityGuard needs a plugin package name')
+  }
+  return `ctx.get('pluginPackages')?.packageOf(${JSON.stringify(packageName)}, baseUrl) === undefined`
+}
+
+/**
+ * Turn a host `disabled` value plus a guard into one expression.
+ *
+ * A host `disabled` reaches the pin as a `{ $js }` node (a Loader-tagged expression) or as a plain
+ * boolean — never as pre-tagged text, because a quoted `"!!js …"` STRING would be truthy to the
+ * Loader and disable the row unconditionally. The merged value is therefore `{ $js }` too.
+ */
+function mergeDisabled(existing, guard) {
+  if (existing === true) return true // already never mounts: the guard cannot widen it
+  if (existing === undefined || existing === null || existing === false) return { $js: guard }
+  const source =
+    typeof existing === 'string'
+      ? existing.replace(/^!!js\s+/, '')
+      : typeof existing?.$js === 'string'
+        ? existing.$js
+        : String(existing)
+  return { $js: `(${source}) || (${guard})` }
+}
+
+/**
+ * Return a COPY of a preset row with the availability guards applied to the named rows.
+ *
+ * Pure: the pinned base is never mutated (the generator re-derives from it for `--check`). A row that
+ * already carries a host `disabled` expression keeps it — the guard is OR-ed onto it, so the host
+ * condition still wins where it disables, and the guard only adds the "this host does not have the
+ * plugin" case. A row whose host value is already `true` stays `true`.
+ *
+ * @param {object} presetRow - the derived preset row (as returned by {@link deriveTeamPresetRow}).
+ * @param {Array<{ rowId: string, package: string }>} guards - `team-preset-bases.json` `hostGuards[base]`.
+ * @returns {object} the guarded preset row (a new object; nested rows are copied on the guarded path).
+ */
+export function applyHostGuards(presetRow, guards) {
+  if (!presetRow || typeof presetRow !== 'object') throw new Error('applyHostGuards needs a preset row')
+  const byId = new Map()
+  for (const entry of guards ?? []) {
+    if (!entry || typeof entry.rowId !== 'string' || typeof entry.package !== 'string') {
+      throw new Error('applyHostGuards received a malformed guard entry (rowId + package required)')
+    }
+    byId.set(entry.rowId, hostAvailabilityGuard(entry.package))
+  }
+  const apply = (rows) =>
+    rows.map((row) => {
+      if (!row || typeof row !== 'object') return row
+      const guard = byId.get(row.id)
+      const next = Array.isArray(row.config) ? { ...row, config: apply(row.config) } : { ...row }
+      if (guard !== undefined) next.disabled = mergeDisabled(row.disabled, guard)
+      return next
+    })
+  const plugins = Array.isArray(presetRow?.config?.plugins) ? presetRow.config.plugins : null
+  if (!plugins) throw new Error('applyHostGuards needs a preset row with config.plugins')
+  return { ...presetRow, config: { ...presetRow.config, plugins: apply(plugins) } }
+}
 
 /** The prefix every shipped Team preset's persona carries, AHEAD of the host base prefix verbatim. */
 export const TEAM_PERSONA_PREFIX =

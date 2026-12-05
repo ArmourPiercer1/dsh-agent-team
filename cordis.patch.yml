@@ -476,15 +476,24 @@
 # >>> GENERATED: shipped Team presets (scripts/gen-team-presets.mjs) — do not edit by hand
 #
 # Two presets a Team row can name (`memberPresetId`, or `rootPresetId` for the root): the host
-# `standard` / `cordis` capability set minus the rows that hand a governed Member a path the
-# TeamSession centre does not mediate. The ONE rule (row ids + reason codes) lives in
-# packages/runtime/src/plugin/vnext/team-preset-tools.mjs; the host base rows are pinned in
+# `standard` / `cordis` capability set as composed by 0.2.2-rc.5 (the newer supported host),
+# minus the rows that hand a governed Member a path the TeamSession centre does not mediate.
+# The ONE removal rule (row ids + reason codes) lives in
+# packages/runtime/src/plugin/vnext/team-preset-tools.mjs; the supported-host bases, the host
+# availability facts and the guarded rows are pinned in
 # packages/runtime/src/plugin/vnext/team-preset-bases.json. The table a human reads is
 # docs/TEAM-PRESETS.md. Regenerate with `node scripts/gen-team-presets.mjs`; `--check` fails on
 # any drift between this block and those inputs.
 #
+# The plugin also supports the older host 0.2.0-rc.2, whose bases do not compose every row below.
+# Those rows are NOT deleted: each carries a Loader availability guard
+# (`disabled: !!js ctx.get('pluginPackages')?.packageOf('<pkg>', baseUrl) === undefined`), so the row
+# mounts where its plugin package resolves and is skipped where it does not. The preset therefore
+# mounts cleanly on 0.2.0-rc.2 and keeps every tool on 0.2.2-rc.5.
+#
 # team-standard: the host `standard` capability set, minus the rows a governed Member cannot hold.
-#   base: host `standard` (0.2.2-rc.5) · removed: tool-subagent-control, tool-subagent, tool-subagent-fork, workflow-ptc, tool-workflow, tool-plugin-manager, tool-plugin-market
+#   base: host `standard` — rows + bodies from 0.2.2-rc.5
+#   removed: tool-subagent-control, tool-subagent, tool-subagent-fork, workflow-ptc, tool-workflow, tool-plugin-manager, tool-plugin-market
 #   intended member roles: implementer, reviewer, tester
 #   - tool-subagent-control [SIDE_CHANNEL] `send_message` and `interrupt_agent` reach an agent the TeamSession did not create; `list_agents` enumerates that other tree. The centre records none of the three.
 #   - tool-subagent [SIDE_CHANNEL] `subagent` spawns a child agent (its own provider/session) that the TeamSession never enumerates: no team row, no delegation record, no budget, no archive.
@@ -493,6 +502,8 @@
 #   - tool-workflow [SIDE_CHANNEL] `workflow` fans work out to subagents from inside a script; none of those children or their results pass through the TeamSession centre.
 #   - tool-plugin-manager [HOST_MUTATION] install/remove/enable write the HOST profile — a durable host mutation a Member workspace lane cannot see or undo.
 #   - tool-plugin-market [HOST_MUTATION] marketplace install performs the same host-profile write from a remote catalog; the catalog choice is not a Team decision.
+#   availability guards (absent on 0.2.0-rc.2, enabled where the package resolves): time-context (@deepseek-ai/dsh-time-context), tool-schedule (@deepseek-ai/dsh-tool-schedule), tool-office (@deepseek-ai/dsh-tool-office)
+#   bodies differ between hosts (0.2.2-rc.5 body pinned): persona, tool-fs, skill-filesystem, plan-mode
     - id: preset-team-standard
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -513,6 +524,7 @@
               maxBytes: 65536
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
+            disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-time-context", baseUrl) === undefined
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
             disabled: !!js process.platform === 'win32'
@@ -531,6 +543,7 @@
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: tool-schedule
             name: '@deepseek-ai/dsh-tool-schedule'
+            disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-tool-schedule", baseUrl) === undefined
           - id: skill-filesystem
             name: '@deepseek-ai/dsh-skill-filesystem'
             config:
@@ -595,9 +608,11 @@
             name: '@deepseek-ai/dsh-tool-present'
           - id: tool-office
             name: '@deepseek-ai/dsh-tool-office'
+            disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-tool-office", baseUrl) === undefined
 #
 # team-cordis: the host `cordis` capability set (plugin-authoring skills), minus the same rows.
-#   base: host `cordis` (0.2.2-rc.5) · removed: tool-subagent-control, tool-subagent, tool-subagent-fork, workflow-ptc, tool-workflow, tool-plugin-manager, tool-plugin-market, tool-cordis
+#   base: host `cordis` — rows + bodies from 0.2.2-rc.5
+#   removed: tool-subagent-control, tool-subagent, tool-subagent-fork, workflow-ptc, tool-workflow, tool-plugin-manager, tool-plugin-market, tool-cordis
 #   intended member roles: plugin-author, composition-reviewer
 #   - tool-subagent-control [SIDE_CHANNEL] `send_message` and `interrupt_agent` reach an agent the TeamSession did not create; `list_agents` enumerates that other tree. The centre records none of the three.
 #   - tool-subagent [SIDE_CHANNEL] `subagent` spawns a child agent (its own provider/session) that the TeamSession never enumerates: no team row, no delegation record, no budget, no archive.
@@ -607,6 +622,8 @@
 #   - tool-plugin-manager [HOST_MUTATION] install/remove/enable write the HOST profile — a durable host mutation a Member workspace lane cannot see or undo.
 #   - tool-plugin-market [HOST_MUTATION] marketplace install performs the same host-profile write from a remote catalog; the catalog choice is not a Team decision.
 #   - tool-cordis [HOST_INSPECTION_SIDE_CHANNEL] read-only host inspection is not lane-governed here: the tools disclose live host service/event/composition state to the Member with no admission, denial or ledger row from the centre.
+#   availability guards (absent on 0.2.0-rc.2, enabled where the package resolves): time-context (@deepseek-ai/dsh-time-context), tool-schedule (@deepseek-ai/dsh-tool-schedule)
+#   bodies differ between hosts (0.2.2-rc.5 body pinned): persona, tool-fs, plan-mode
     - id: preset-team-cordis
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -627,6 +644,7 @@
               maxBytes: 65536
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
+            disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-time-context", baseUrl) === undefined
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
             disabled: !!js process.platform === 'win32'
@@ -645,6 +663,7 @@
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: tool-schedule
             name: '@deepseek-ai/dsh-tool-schedule'
+            disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-tool-schedule", baseUrl) === undefined
           - id: command-goal
             name: '@deepseek-ai/dsh-command-goal'
           - id: tool-goal

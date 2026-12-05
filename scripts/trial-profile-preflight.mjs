@@ -22,9 +22,12 @@
  * declarations, resolve each preset row's real `inject` declaration from the
  * HOST's own packages, and require an ancestor-scope provider for every
  * injected service that the stock base composition does not already provide.
- * The check runs BEFORE the generated layer replaces the live one, so a broken
- * installation fails at install time, naming the missing service and the row
- * that needs it.
+ * EVERY preset the installed bundle ships is graded, not just the ones the
+ * team row selects: a preset that cannot compose is a shipped defect whether or
+ * not this profile uses it today, so the install must not PASS with a broken
+ * roster. The check runs BEFORE the generated layer replaces the live one, so a
+ * broken installation fails at install time, naming the missing service and the
+ * row that needs it.
  *
  * ANCESTOR SCOPE, precisely: the root patch list of the generated profile layer
  * plus the root patch list of the installed bundle (top-level rows and entries
@@ -324,6 +327,24 @@ export async function runPreflight (options) {
     }
   }
 
+  // EVERY preset the installed bundle ships is graded, not only the ones this
+  // profile currently selects. A preset that cannot compose is a shipped
+  // defect: a later `memberPresetId` edit (or the client's preset picker) would
+  // surface it after boot. The install must not PASS with a broken roster.
+  const shipped = [...presets.keys()].sort()
+  const missingSelected = ids.filter((id) => !presets.has(id))
+  if (missingSelected.length > 0) {
+    return {
+      schema: SCHEMA,
+      verdict: 'FAIL',
+      profile: profileFile,
+      bundle: bundlePatch,
+      error: `selected preset '${missingSelected[0]}' is not declared by the installed bundle (${bundlePatch})`,
+      missing,
+      warnings,
+    }
+  }
+
   const hostReq = hostRequire(hostRoot)
   const ancestorNames = new Set(
     [...profileRows, ...bundleRows]
@@ -331,19 +352,8 @@ export async function runPreflight (options) {
       .filter((name) => typeof name === 'string'),
   )
 
-  for (const id of ids) {
+  for (const id of shipped) {
     const preset = presets.get(id)
-    if (preset === undefined) {
-      return {
-        schema: SCHEMA,
-        verdict: 'FAIL',
-        profile: profileFile,
-        bundle: bundlePatch,
-        error: `selected preset '${id}' is not declared by the installed bundle (${bundlePatch})`,
-        missing,
-        warnings,
-      }
-    }
     for (const row of presetRows(preset)) {
       if (typeof row.name !== 'string' || row.name === 'cordis:group') continue
       if (disabledValue(row)) continue
@@ -384,7 +394,8 @@ export async function runPreflight (options) {
     profile: profileFile,
     bundle: bundlePatch,
     hostRoot,
-    presets: ids,
+    presets: shipped,
+    selectedPresets: ids,
     alpha6,
     checkedRows: checked.length,
     services: [...new Set(checked.map((entry) => entry.service))].sort(),
@@ -397,7 +408,7 @@ export async function runPreflight (options) {
 export function describe (result) {
   const lines = []
   if (result.verdict === 'PASS') {
-    lines.push(`TRIAL-PROFILE-PREFLIGHT: PASS (${result.checkedRows} row/service pairs, presets: ${result.presets.join(', ')})`)
+    lines.push(`TRIAL-PROFILE-PREFLIGHT: PASS (${result.checkedRows} row/service pairs, shipped presets: ${result.presets.join(', ')}; selected: ${(result.selectedPresets ?? result.presets).join(', ')})`)
   } else if (result.error !== undefined) {
     lines.push(`TRIAL-PROFILE-PREFLIGHT: FAIL — ${result.error}`)
   } else {

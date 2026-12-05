@@ -92,12 +92,40 @@ mkdirSync(BUNDLE_DIR, { recursive: true })
 writeFileSync(join(BUNDLE_DIR, 'cordis.patch.yml'), BUNDLE_PATCH)
 const bundle = BUNDLE_DIR
 
+// A bundle that SHIPS a second preset the team row does not select. Its row
+// needs `terminals`, so the install is broken even though the selected preset
+// composes: a later picker choice would surface it after boot.
+const BUNDLE_TWO_PRESETS = `# test bundle: selected preset + an unselected preset that needs terminals
+- insert:
+    - id: preset-a5sf-governed-member
+      name: '${PRESET_ROW_NAME}'
+      config:
+        id: a5sf-governed-member
+        plugins:
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+    - id: preset-team-standard
+      name: '${PRESET_ROW_NAME}'
+      config:
+        id: team-standard
+        plugins:
+          - id: tool-bash-persistent
+            name: '@deepseek-ai/dsh-tool-bash-persistent'
+            config:
+              backendType: a5sf-governed-shell
+`
+const MULTI_BUNDLE_DIR = join(TMP, 'bundle-two-presets')
+mkdirSync(MULTI_BUNDLE_DIR, { recursive: true })
+writeFileSync(join(MULTI_BUNDLE_DIR, 'cordis.patch.yml'), BUNDLE_TWO_PRESETS)
+const multiBundle = MULTI_BUNDLE_DIR
+
 test('PASS when the generated layer composes the ancestor terminal provider', async () => {
   const profile = writeFixture('profile-with.yml', PROFILE_WITH_TERMINAL)
   const result = await runPreflight({ profile, bundle, hostRoot: REPO })
   assert.equal(result.verdict, 'PASS', describe(result))
   assert.equal(result.presets.length, 1)
   assert.equal(result.presets[0], 'a5sf-governed-member')
+  assert.deepEqual(result.selectedPresets, ['a5sf-governed-member'])
   // `terminals` was exercised through the real persistent-bash module.
   assert.ok(result.services.includes('terminals'))
   // Alpha.6 opt-in is intentionally absent: reported loudly, never a pass
@@ -136,6 +164,26 @@ test('NEGATIVE CONTROL: without the ancestor terminal row the install fails loud
   assert.match(text, /MISSING_ANCESTOR_PROVIDER service 'terminals'/)
   assert.match(text, /@deepseek-ai\/dsh-terminal/)
   assert.match(text, /- id: terminal/)
+})
+
+test('NEGATIVE CONTROL: an UNSELECTED shipped preset that cannot compose still fails the install', async () => {
+  const profile = writeFixture('profile-unselected-broken.yml', PROFILE_WITHOUT_TERMINAL)
+  const result = await runPreflight({ profile, bundle: multiBundle, hostRoot: REPO })
+  assert.equal(result.verdict, 'FAIL', 'a broken UNUSED preset is still a broken shipped roster')
+  const missing = result.missing.find((entry) => entry.service === 'terminals')
+  assert.ok(missing, `expected the unselected preset's terminals verdict, got ${JSON.stringify(result.missing)}`)
+  assert.equal(missing.preset, 'team-standard', 'the failure names the preset the team row did not select')
+  assert.deepEqual(result.presets, ['a5sf-governed-member', 'team-standard'])
+  assert.deepEqual(result.selectedPresets, ['a5sf-governed-member'])
+})
+
+test('PASS grades every shipped preset, selected or not', async () => {
+  const profile = writeFixture('profile-two-presets.yml', PROFILE_WITH_TERMINAL)
+  const result = await runPreflight({ profile, bundle: multiBundle, hostRoot: REPO })
+  assert.equal(result.verdict, 'PASS', describe(result))
+  assert.deepEqual(result.presets, ['a5sf-governed-member', 'team-standard'])
+  assert.deepEqual(result.selectedPresets, ['a5sf-governed-member'])
+  assert.match(describe(result), /shipped presets: a5sf-governed-member, team-standard; selected: a5sf-governed-member/)
 })
 
 test('no selected preset is a FAIL, never a silent pass', async () => {

@@ -4,9 +4,22 @@
  *
  * The three inputs are separate on purpose:
  *
- *   packages/runtime/src/plugin/vnext/team-preset-bases.json   the pinned HOST base rows
- *   packages/runtime/src/plugin/vnext/team-preset-tools.mjs    the removal RULE (+ reason codes)
+ *   packages/runtime/src/plugin/vnext/team-preset-bases.json   the pinned base rows + host availability facts
+ *   packages/runtime/src/plugin/vnext/team-preset-tools.mjs    the removal RULE + the availability GUARD
  *   this script                                                the YAML rendering + insertion
+ *
+ * The plugin supports TWO host releases (`0.2.0-rc.2 || 0.2.2-rc.5`) whose `standard` / `cordis`
+ * bases compose different rows. Pinning one host's rows shipped rc.5-only rows to an rc.2 deployment,
+ * where they never got a fiber and the preset registry reported the WHOLE preset broken. Deleting
+ * those rows would be the other half of the bug: the newer host would silently lose tools that work.
+ *
+ * So the pin takes the BODY-SOURCE host's rows (0.2.2-rc.5) and records, per base, exactly which rows
+ * that host declares and the OLDER host lacks (`hostGuards`). The generator attaches the generic
+ * Loader availability guard (`disabled: !!js ctx.get('pluginPackages')?.packageOf(…) === undefined`)
+ * to each such retained row: the row mounts where its plugin package resolves and is skipped where
+ * it does not, so one shipped preset serves both hosts and neither loses a working tool. Rows that
+ * exist on only one host in the other direction (rc.2-only delegation rows) are all removed by the
+ * closed RULE, never guarded — `--check` fails if any row is left unaccounted for.
  *
  * `cordis.patch.yml` is the shipped artifact. The block between GENERATED markers is owned by this
  * generator; `--check` fails when the file no longer equals what the three inputs produce. That is
@@ -29,8 +42,10 @@ import { parse as parseYaml } from 'yaml'
 import {
   GENERATED_BLOCK_BEGIN,
   GENERATED_BLOCK_END,
+  REASON_CODES,
   TEAM_PRESET_SPECS,
   UNSUPPORTED_TOOL_ROWS,
+  applyHostGuards,
   deriveTeamPresetRow,
 } from '../packages/runtime/src/plugin/vnext/team-preset-tools.mjs'
 
@@ -141,53 +156,180 @@ function renderRow(row) {
 }
 
 // ── rule/base consistency (loud, before any write) ───────────────────────────────────────────────
+function flattenRows(rows, out = []) {
+  for (const row of rows ?? []) {
+    if (!row || typeof row !== 'object') continue
+    out.push(row)
+    if (Array.isArray(row.config)) flattenRows(row.config, out)
+  }
+  return out
+}
+
+/**
+ * Validate the pin BEFORE deriving anything. The pin is the evidence that the shipped rows come from a
+ * real supported host AND that every host difference is either guarded (newer-host row the older host
+ * lacks) or removed by the closed RULE — never silently dropped.
+ */
 function loadInputs() {
   const pin = JSON.parse(readFileSync(PIN_PATH, 'utf8'))
-  if (pin.schemaVersion !== 1) throw new Error(`unsupported pin schemaVersion ${pin.schemaVersion}`)
-  const ruleUnion = new Set()
-  for (const spec of TEAM_PRESET_SPECS) {
-    const base = pin.bases?.[spec.base]
-    if (!base) throw new Error(`pin has no base "${spec.base}" for ${spec.presetId}`)
-    const collect = (rows) => {
-      for (const row of rows) {
-        ruleUnion.add(row.id)
-        if (Array.isArray(row.config)) collect(row.config)
+  if (pin.schemaVersion !== 3) throw new Error(`unsupported pin schemaVersion ${pin.schemaVersion}`)
+  const hosts = pin.provenance?.hosts
+  for (const hostKey of ['a', 'b']) {
+    const host = hosts?.[hostKey]
+    if (!host) throw new Error(`pin provenance has no host "${hostKey}"`)
+    if (typeof host.hostVersion !== 'string' || host.hostVersion === '') {
+      throw new Error(`pin provenance host "${hostKey}" has no hostVersion`)
+    }
+    for (const baseId of ['standard', 'cordis']) {
+      const file = host.files?.[baseId]
+      if (!file?.path || !file?.sha256) throw new Error(`pin provenance host "${hostKey}" has no ${baseId} file (path + sha256)`)
+      if (!Array.isArray(pin.hostRows?.[hostKey]?.[baseId])) {
+        throw new Error(`pin hostRows.${hostKey}.${baseId} is not a list`)
       }
     }
-    collect(base.plugins)
+  }
+  const labelA = hosts.a.hostVersion
+  const labelB = hosts.b.hostVersion
+  if (pin.provenance.bodySource !== 'b') {
+    throw new Error(`pin provenance.bodySource must be "b" (bodies come from ${labelB}), got ${JSON.stringify(pin.provenance.bodySource)}`)
+  }
+  const identity = (hostKey, baseId) =>
+    new Map(pin.hostRows[hostKey][baseId].map((row) => [row.id, row.name ?? null]))
+  const ruleUnion = new Set()
+  for (const hostKey of ['a', 'b']) {
+    for (const baseId of ['standard', 'cordis']) {
+      for (const row of pin.hostRows[hostKey][baseId]) ruleUnion.add(row.id)
+    }
   }
   const missing = UNSUPPORTED_TOOL_ROWS.filter((entry) => !ruleUnion.has(entry.rowId))
   if (missing.length > 0) {
     throw new Error(
-      `removal rule names rows no pinned base carries: ${missing.map((entry) => entry.rowId).join(', ')} — the rule and the pin disagree`,
+      `removal rule names rows no supported host base carries: ${missing.map((entry) => entry.rowId).join(', ')} — the rule and the pin disagree`,
     )
+  }
+  const ruleRemoved = new Set(UNSUPPORTED_TOOL_ROWS.map((entry) => entry.rowId))
+  for (const spec of TEAM_PRESET_SPECS) {
+    const base = pin.bases?.[spec.base]
+    if (!base) throw new Error(`pin has no base "${spec.base}" for ${spec.presetId}`)
+    const a = identity('a', spec.base)
+    const b = identity('b', spec.base)
+    const pinnedIds = new Set()
+    // Every pinned row must be a row the BODY-SOURCE host carries, with the same plugin name.
+    for (const row of flattenRows(base.plugins)) {
+      pinnedIds.add(row.id)
+      const name = row.name ?? null
+      if (!b.has(row.id) || b.get(row.id) !== name) {
+        throw new Error(
+          `pinned base "${spec.base}" carries row '${row.id}' (${name ?? '?'}) that host ${labelB} does not carry — bodies must come from the body-source host`,
+        )
+      }
+    }
+    // Availability guards: every row the body-source host declares but the older host lacks, that the
+    // RULE does not remove, must carry exactly one guard on its plugin package.
+    const guards = new Map()
+    for (const entry of pin.hostGuards?.[spec.base] ?? []) {
+      if (!entry?.rowId || !entry?.package) throw new Error(`hostGuards.${spec.base} entry without rowId + package`)
+      if (guards.has(entry.rowId)) throw new Error(`hostGuards.${spec.base} has two entries for '${entry.rowId}'`)
+      if (!pinnedIds.has(entry.rowId)) {
+        throw new Error(`hostGuards.${spec.base} names row '${entry.rowId}' the pinned base does not carry`)
+      }
+      if (entry.presentOn !== labelB) throw new Error(`hostGuards.${spec.base} '${entry.rowId}' must be present on ${labelB}`)
+      if (!Array.isArray(entry.absentFrom) || !entry.absentFrom.includes(labelA)) {
+        throw new Error(`hostGuards.${spec.base} '${entry.rowId}' must name ${labelA} as the host that lacks it`)
+      }
+      if (typeof entry.why !== 'string' || entry.why.length < 40) {
+        throw new Error(`hostGuards.${spec.base} '${entry.rowId}' needs a row-specific sentence`)
+      }
+      if (ruleRemoved.has(entry.rowId)) continue // removed rows never ship, so they need no guard
+      guards.set(entry.rowId, entry)
+    }
+    // Rows the OLDER host carries and the body-source host does not simply cannot ship (there is no
+    // body to mount), so they are recorded as host-only facts rather than removed by the rule.
+    const hostOnlyAll = new Map((pin.hostOnlyRows?.[spec.base] ?? []).map((entry) => [entry.rowId, entry]))
+    for (const row of a.keys()) {
+      if (pinnedIds.has(row)) continue
+      if (!hostOnlyAll.has(row)) {
+        throw new Error(`row '${row}' exists on ${labelA} only and is not recorded in hostOnlyRows.${spec.base}`)
+      }
+    }
+    // Every host-only or same-id/different-name row must be accounted for: either rule-removed or guarded.
+    const guardIds = new Set(guards.keys())
+    const hostOnly = new Map((pin.hostOnlyRows?.[spec.base] ?? []).map((entry) => [entry.rowId, entry]))
+    for (const [rowId, entry] of hostOnly) {
+      if (!pinnedIds.has(rowId)) {
+        // Present on one host only and absent from the pinned (body-source) rows: it cannot ship, and
+        // the pin records the fact. Nothing silent here.
+        continue
+      }
+      if (entry.nameMismatch) throw new Error(`pinned row '${rowId}' has different plugin names per host: ${JSON.stringify(entry)}`)
+      if (!ruleRemoved.has(rowId) && !guardIds.has(rowId)) {
+        throw new Error(`host-only row '${rowId}' (${spec.base}) ships without an availability guard`)
+      }
+    }
+    for (const rowId of guardIds) {
+      if (!hostOnly.has(rowId)) throw new Error(`guarded row '${rowId}' (${spec.base}) is not recorded in hostOnlyRows — the guard would be invisible`)
+    }
+    // Bodies come from the body-source host; the rc.2 body of any differing row must NOT be pinned.
+    for (const entry of pin.bodyDifferences?.[spec.base] ?? []) {
+      if (entry.chosenFrom !== labelB) {
+        throw new Error(`bodyDifferences.${spec.base} row '${entry.rowId}' must pin the ${labelB} body`)
+      }
+    }
   }
   return pin
 }
 
 function buildBlock(pin) {
+  const labelA = pin.provenance.hosts.a.hostVersion
+  const labelB = pin.provenance.hosts.b.hostVersion
   const chunks = [
     GENERATED_BLOCK_BEGIN,
     '#',
     '# Two presets a Team row can name (`memberPresetId`, or `rootPresetId` for the root): the host',
-    '# `standard` / `cordis` capability set minus the rows that hand a governed Member a path the',
-    '# TeamSession centre does not mediate. The ONE rule (row ids + reason codes) lives in',
-    '# packages/runtime/src/plugin/vnext/team-preset-tools.mjs; the host base rows are pinned in',
+    `# \`standard\` / \`cordis\` capability set as composed by ${labelB} (the newer supported host),`,
+    `# minus the rows that hand a governed Member a path the TeamSession centre does not mediate.`,
+    '# The ONE removal rule (row ids + reason codes) lives in',
+    '# packages/runtime/src/plugin/vnext/team-preset-tools.mjs; the supported-host bases, the host',
+    '# availability facts and the guarded rows are pinned in',
     '# packages/runtime/src/plugin/vnext/team-preset-bases.json. The table a human reads is',
     '# docs/TEAM-PRESETS.md. Regenerate with `node scripts/gen-team-presets.mjs`; `--check` fails on',
     '# any drift between this block and those inputs.',
+    '#',
+    `# The plugin also supports the older host ${labelA}, whose bases do not compose every row below.`,
+    '# Those rows are NOT deleted: each carries a Loader availability guard',
+    "# (`disabled: !!js ctx.get('pluginPackages')?.packageOf(\'<pkg>\', baseUrl) === undefined`), so the row",
+    '# mounts where its plugin package resolves and is skipped where it does not. The preset therefore',
+    `# mounts cleanly on ${labelA} and keeps every tool on ${labelB}.`,
   ]
   for (const spec of TEAM_PRESET_SPECS) {
-    const { row, removed } = deriveTeamPresetRow(pin.bases[spec.base], spec)
-    const removedIds = removed.map((entry) => entry.rowId)
+    const derived = deriveTeamPresetRow(pin.bases[spec.base], spec)
+    const guards = (pin.hostGuards[spec.base] ?? []).filter(
+      (entry) => !derived.removed.some((removed) => removed.rowId === entry.rowId),
+    )
+    const { row } = { row: applyHostGuards(derived.row, guards) }
+    const removedIds = derived.removed.map((entry) => entry.rowId)
+    const bodyDiff = new Set((pin.bodyDifferences[spec.base] ?? []).map((entry) => entry.rowId))
+    const retainedIds = new Set(flattenRows(row.config.plugins).map((pluginRow) => pluginRow.id))
     chunks.push('#')
     chunks.push(
       `# ${spec.presetId}: ${spec.summary}.`,
-      `#   base: host \`${spec.base}\` (${pin.provenance.hostVersion ?? 'pinned'}) · removed: ${removedIds.length === 0 ? '(none)' : removedIds.join(', ')}`,
+      `#   base: host \`${spec.base}\` — rows + bodies from ${labelB}`,
+      `#   removed: ${removedIds.length === 0 ? '(none)' : removedIds.join(', ')}`,
       `#   intended member roles: ${spec.intendedRoles.join(', ')}`,
     )
-    for (const entry of removed) {
+    for (const entry of derived.removed) {
       chunks.push(`#   - ${entry.rowId} [${entry.reason}] ${entry.why}`)
+    }
+    chunks.push(
+      `#   availability guards (absent on ${labelA}, enabled where the package resolves): ${
+        guards.length === 0
+          ? '(none)'
+          : guards.map((entry) => `${entry.rowId} (${entry.package})`).join(', ')
+      }`,
+    )
+    const differing = [...retainedIds].filter((id) => bodyDiff.has(id))
+    if (differing.length > 0) {
+      chunks.push(`#   bodies differ between hosts (${labelB} body pinned): ${differing.join(', ')}`)
     }
     chunks.push(renderRow(row))
   }
