@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.34`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.35`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -55,6 +55,21 @@ Member 照常接纳，而不是整台 Member 拒绝挂载（这是 #838 的最�
 本轮 `.33` 之前在 rc.2 与 rc.5 两个宿主上各自从零装出、用同一批对抗蓝图（deny-officer / deny-broad / complex-perm / legacy-plain）
 经公开 HTTP 接口建队：四条全部 `ADMISSION_OPEN`、Officer `CREATED`、耐久 operation 全 `COMMITTED`；rc.2 上两套 preset 不再 `broken`。
 细节与原始读数见 `docs/STATUS.md` 的 round 170 段与 `.artifacts/r170/evidence/SUMMARY.md`。
+
+round 174–175（2026-12-06）累计到 `v0.3.0-trial.35`：
+
+（1）R174 不是修复轮，是**验证轮**：`v0.3.0-trial.34` 的 tag 装出 6 个全新世界（rc.2 三个、rc.5 三个），
+把上一轮四条修复逐条放到**发货字节**上跑——boot 窗口内建队 6/6 成功（0.7–1.6 s）、坏蓝图 6/6 得到
+`migrationState: "unreadable"` + `broken`、anchor 根会话文件缺失 6/6 时 boot 存活且能建队、错误词表零 `internal-error`。
+证据见 `docs/STATUS.md` 的 round 175 段。
+
+（2）R175 修 #841 的残留：**身份读不出来的蓝图文件不再静默消失**。`catalog.list` 仍然是身份级的
+（计划 §7.4：没有 identity 就没有可列的行），所以这类文件**依旧不会**成为列表行——这条边界没有改。
+改的是"消失得毫无痕迹"：现在宿主日志会打一行，写明**哪个文件**、**检查器给出的封闭原因**（如
+`frontmatter-missing` / `yaml-invalid` / `blueprintId-invalid`）和**该怎么办**（修好或删掉），
+并且每个「文件, 原因」组合只打一次，反复扫描不会刷屏。
+如果你要的是**在 GUI 列表页上**看见坏文件，那需要给 `catalog.list` 加一个附加字段
+（`rejected: [{sourceName, reason, message}]`）——这会改 wire 契约形状，等你裁决，尚未做。
 
 round 142（2026-12-05）另加 `v0.3.0-trial.14`：与 `.13` 相比**只多了本文档的更正、本轮证据和版本号**，
 产品字节未改。它存在的理由是一条文档缺陷——本指南原先给的 pnpm store 变通写法在 pnpm 11.x 上**无效**，
