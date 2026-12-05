@@ -177,6 +177,8 @@ export type TeamKey =
   | 'intent.revision'
   | 'intent.workspace'
   | 'intent.workspace.placeholder'
+  | 'intent.workspace.unsetHint'
+  | 'intent.workspace.emptyHint'
   | 'intent.preset'
   | 'intent.preset.hint'
   | 'intent.initialWork'
@@ -487,6 +489,8 @@ export const zh: Record<TeamKey, string> = {
   'intent.revision': '修订',
   'intent.workspace': '默认工作区',
   'intent.workspace.placeholder': '(未选择)',
+  'intent.workspace.unsetHint': '未选择工作区：团队不会归入任何工作区，侧边栏显示为「未分组」，刷新后可能无法恢复对话。',
+  'intent.workspace.emptyHint': '当前没有登记任何工作区：团队会运行在运行时默认目录，且不会归入工作区（侧边栏显示为「未分组」，刷新后可能无法恢复对话）。建议先关闭本窗口，在侧边栏「添加工作区」登记该目录后再创建。',
   'intent.preset': '运行时预设',
   'intent.preset.hint': '选择团队运行的 Agent 预设；切换会重新运行兼容性检查。',
   'intent.initialWork': '初始任务（可选）',
@@ -793,6 +797,8 @@ export const en: Record<TeamKey, string> = {
   'intent.revision': 'Revision',
   'intent.workspace': 'Default workspace',
   'intent.workspace.placeholder': '(none)',
+  'intent.workspace.unsetHint': 'No workspace selected: the team will not belong to any workspace (the sidebar shows it under Ungrouped) and a reload may not restore the conversation.',
+  'intent.workspace.emptyHint': 'No workspace is registered yet: the team will run in the runtime default directory and belong to no workspace (the sidebar shows it under Ungrouped, and a reload may not restore the conversation). Close this panel, register that directory from the sidebar (Add workspace), then create.',
   'intent.preset': 'Runtime preset',
   'intent.preset.hint': 'Choose the AgentPreset the team runs with; switching re-runs compatibility.',
   'intent.initialWork': 'Initial work (optional)',

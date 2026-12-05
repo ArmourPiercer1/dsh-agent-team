@@ -896,7 +896,7 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         </label>
       )}
 
-      {workspaces.length > 0 && (
+      {workspaces.length > 0 ? (
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{t('intent.workspace')}</span>
           <select
@@ -905,12 +905,28 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
             value={draft.workspaceId ?? ''}
             onChange={event => setWorkspace(event.target.value)}
           >
-            <option value="">{t('intent.workspace')}</option>
+            <option value="">{t('intent.workspace.placeholder')}</option>
             {workspaces.map(option => (
               <option key={option.id} value={option.id}>{option.title}</option>
             ))}
           </select>
+          {draft.workspaceId === null && (
+            <p className={styles.hint} data-intent-workspace-unset>
+              {t('intent.workspace.unsetHint')}
+            </p>
+          )}
         </label>
+      ) : (
+        // R157 (live-trial finding, R152-B): with no registered Workspace the
+        // picker used to vanish entirely, so a GUI-created team was bound to the
+        // runtime's default directory and NO registry entry: the sidebar grouped
+        // it under 未分组 and a reload could not restore the conversation (the
+        // startup restore finds a session's Workspace by canonical cwd). The
+        // picker still renders only when the native feed has rows (UI §8), but the
+        // zero-row case now says what will happen instead of staying silent.
+        <p className={styles.hint} data-intent-workspace-empty>
+          {t('intent.workspace.emptyHint')}
+        </p>
       )}
 
       {handoffActive && handoffSource !== undefined && (

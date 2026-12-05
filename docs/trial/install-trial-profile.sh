@@ -122,6 +122,58 @@ YAML
 node "$PREFLIGHT" --profile "$TMP_LAYER" --bundle "$BUNDLE" --host-root "$ROOT"
 mv "$TMP_LAYER" "$PROFILE/cordis.patch.yml"
 
+# R157 (live-trial finding, R152-B): the trial home started with an EMPTY
+# Workspace registry (`storages/workspace.json` -> "workspaces": {}), so a team
+# created from the WebUI was bound to `defaultWorkspace` above but had NO
+# registered Workspace: the sidebar grouped its sessions under 未分组, and the
+# startup restore (which finds a session's Workspace by canonical cwd) could not
+# bring the conversation back after a reload — the chat came up as an empty hero
+# card. Registering the trial directory here makes a fresh trial home start in
+# the state a native "Add workspace" would produce. Idempotent: a registry that
+# already owns this path (or any record) is left untouched, and the natural
+# version-2 domain format is preserved byte-for-byte apart from the added record.
+node - "$DSH_HOME" "$WORKSPACE" <<'NODE'
+const fs = require('node:fs')
+const path = require('node:path')
+const crypto = require('node:crypto')
+const home = process.argv[2]
+const workspace = fs.realpathSync(process.argv[3])
+const file = path.join(home, 'storages', 'workspace.json')
+fs.mkdirSync(path.dirname(file), { recursive: true })
+let state
+try {
+  state = JSON.parse(fs.readFileSync(file, 'utf8'))
+} catch {
+  state = {
+    unit: { name: 'workspace', version: 2 },
+    global: { initialized: false, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] },
+    tables: { workspaces: {} },
+  }
+}
+state.global ??= { initialized: false, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] }
+state.tables ??= { workspaces: {} }
+state.tables.workspaces ??= {}
+const rows = Object.entries(state.tables.workspaces)
+const existing = rows.find(([, record]) => record && record.path === workspace)
+if (existing !== undefined) {
+  console.log('TRIAL-WORKSPACE-REGISTRY: present', existing[0], workspace)
+} else {
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+  state.tables.workspaces[id] = {
+    path: workspace,
+    title: path.basename(workspace),
+    sessionIds: [],
+    createdAt: now,
+    updatedAt: now,
+  }
+  state.global.workspaceIds = [id, ...(state.global.workspaceIds ?? []).filter(candidate => candidate !== id)]
+  state.global.initialized = true
+  fs.writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`)
+  console.log('TRIAL-WORKSPACE-REGISTRY: registered', id, workspace)
+}
+NODE
+
 echo "TRIAL-PROFILE-WRITTEN"
 echo "  terminal        = root @deepseek-ai/dsh-terminal (ancestor scope, issue #827)"
 echo "  dsh_home        = $DSH_HOME"

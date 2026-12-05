@@ -442,7 +442,7 @@ describe('NewTeamEntry (sidebar.footer.action)', () => {
     expect(createButton(view.container).disabled).toBe(true)
   })
 
-  it('keeps the Default workspace (empty select value) when no session is selected (R121 no-prefill)', async () => {
+  it('defaults the fresh draft to the ONLY registered workspace when no session is selected (R157: no workspace-less team)', async () => {
     const face = makeFace() // currentSessionId: () => null (the face default)
     const view = render(
       <NewTeamEntry
@@ -455,9 +455,34 @@ describe('NewTeamEntry (sidebar.footer.action)', () => {
     await vi.waitFor(() => {
       expect(view.container.querySelector('[data-team-creation-panel]')).not.toBeNull()
     })
-    // No current selection -> the workspaceId stays null (UI §8: the
-    // Default workspace semantics are preserved).
+    // Live-trial finding (R152-B/R157): a global entry with no current session
+    // used to open with NO workspace, so the team was bound to the runtime
+    // default directory and no registry entry (侧边栏 未分组 + reload could not
+    // restore the conversation). One registered Workspace is unambiguous, so the
+    // draft starts on it — still visible and changeable in the panel.
+    expect(workspaceSelect(view.container).value).toBe('ws-1')
+    expect(view.container.querySelector('[data-intent-workspace-unset]')).toBeNull()
+    expect(createButton(view.container).disabled).toBe(true)
+  })
+
+  it('keeps the empty Default value when SEVERAL workspaces exist and no session is selected (the panel names the risk)', async () => {
+    const face = makeFace()
+    const view = render(
+      <NewTeamEntry
+        {...entryProps(true, face, [
+          { workspaceId: 'ws-1', sessionIds: ['sess-1'], path: 'C:/ws1', title: 'Ws One', createdAt: 'x', updatedAt: 'y' },
+          { workspaceId: 'ws-2', sessionIds: ['sess-2'], path: 'C:/ws2', title: 'Ws Two', createdAt: 'x', updatedAt: 'y' },
+        ])}
+      />,
+    )
+    fireEvent.click(entryButton(view.container))
+    await vi.waitFor(() => {
+      expect(view.container.querySelector('[data-team-creation-panel]')).not.toBeNull()
+    })
     expect(workspaceSelect(view.container).value).toBe('')
+    // A silent pick among several workspaces would be worse than the explicit
+    // hint: the panel says what an unset selection means.
+    expect(view.container.querySelector('[data-intent-workspace-unset]')).not.toBeNull()
     expect(createButton(view.container).disabled).toBe(true)
   })
 })

@@ -787,17 +787,25 @@ describe('TeamCreationPanel', () => {
     }))
   })
 
-  it('the workspace picker renders only when the native feed has rows (UI §8)', async () => {
+  it('the workspace picker renders only when the native feed has rows (UI §8); the zero-row case says what it means (R157)', async () => {
     const face = makeFace()
     const empty = render(<PanelHarness face={face} />)
     expect(empty.container.querySelector('[data-intent-workspace]')).toBeNull()
+    // R157 (live-trial finding, R152-B): the picker used to vanish silently and
+    // the created team belonged to no workspace (侧边栏 未分组 + a reload could
+    // not restore the conversation). The picker still obeys UI §8, but the
+    // zero-row case now names the consequence instead of staying silent.
+    expect(empty.container.querySelector('[data-intent-workspace-empty]')).not.toBeNull()
     empty.unmount()
 
     const view = render(<PanelHarness face={face} workspaces={WORKSPACE} />)
     const select = view.container.querySelector<HTMLSelectElement>('[data-intent-workspace]')
     expect(select).not.toBeNull()
     const labels = [...select!.querySelectorAll('option')].map(option => option.textContent)
-    expect(labels).toEqual(['默认工作区', '工作区一'])
+    expect(labels).toEqual(['(未选择)', '工作区一'])
+    // The empty value is the explicit "no workspace" state, and the panel says
+    // what it costs (R157): no grouping, and a reload may not restore the chat.
+    expect(view.container.querySelector('[data-intent-workspace-unset]')).not.toBeNull()
   })
 
   it('a loud unknown probe verdict disables Create (never a silent ready)', async () => {

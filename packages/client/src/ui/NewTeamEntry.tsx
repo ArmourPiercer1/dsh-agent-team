@@ -132,9 +132,19 @@ export function NewTeamEntry(props: NewTeamEntryProps): React.JSX.Element {
     // through the public workspace registry, TCM M2); the user can still
     // change the pick in the panel (or clear it back to Default).
     const sid = currentSessionId()
-    const workspaceId = sid === null
+    const sourceWorkspaceId = sid === null || workspaceViews === undefined
       ? null
       : workspaceViews.find(w => w.sessionIds.some(id => id === sid))?.workspaceId ?? null
+    // R157 (live-trial finding, R152-B): a global entry (no current session, or a
+    // current session that belongs to no workspace — e.g. a team root created
+    // before this fix) used to open with NO workspace. A team created that way is
+    // bound to the runtime's default directory and no registry entry, so the
+    // sidebar groups it under 未分组 and a reload cannot restore its conversation.
+    // With exactly one registered workspace the choice is unambiguous, so the
+    // draft starts on it (visible and changeable in the panel); with several we
+    // keep "none" and let the panel's hint say what that means.
+    const onlyWorkspaceId = workspaceViews?.length === 1 ? workspaceViews[0]?.workspaceId ?? null : null
+    const workspaceId = sourceWorkspaceId ?? onlyWorkspaceId
     setDraft({ ...emptyTeamIntentDraft, workspaceId })
     setOverlayOpen(true)
   }

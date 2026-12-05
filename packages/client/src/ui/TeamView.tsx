@@ -1490,7 +1490,16 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
                 type="button"
                 className={styles.zeroStart}
                 data-intent-start-here
-                onClick={() => setCreationOpen(true)}
+                onClick={() => {
+                  // R157 (R152-B): same rule as the sidebar entry — with exactly
+                  // one registered Workspace, start the draft on it instead of
+                  // creating a team that belongs to no workspace.
+                  if (workspaceViews?.length === 1) {
+                    const only = workspaceViews[0]?.workspaceId
+                    if (only !== undefined) setIntentDraft(draft => draft.workspaceId === null ? { ...draft, workspaceId: only } : draft)
+                  }
+                  setCreationOpen(true)
+                }}
               >
                 {t('intent.startHere')}
               </button>

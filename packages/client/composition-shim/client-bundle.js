@@ -179,9 +179,19 @@ var __dshFactory = (require) => {
 			        // through the public workspace registry, TCM M2); the user can still
 			        // change the pick in the panel (or clear it back to Default).
 			        const sid = currentSessionId();
-			        const workspaceId = sid === null
+			        const sourceWorkspaceId = sid === null || workspaceViews === undefined
 			            ? null
 			            : workspaceViews.find(w => w.sessionIds.some(id => id === sid))?.workspaceId ?? null;
+			        // R157 (live-trial finding, R152-B): a global entry (no current session, or a
+			        // current session that belongs to no workspace — e.g. a team root created
+			        // before this fix) used to open with NO workspace. A team created that way is
+			        // bound to the runtime's default directory and no registry entry, so the
+			        // sidebar groups it under 未分组 and a reload cannot restore its conversation.
+			        // With exactly one registered workspace the choice is unambiguous, so the
+			        // draft starts on it (visible and changeable in the panel); with several we
+			        // keep "none" and let the panel's hint say what that means.
+			        const onlyWorkspaceId = workspaceViews?.length === 1 ? workspaceViews[0]?.workspaceId ?? null : null;
+			        const workspaceId = sourceWorkspaceId ?? onlyWorkspaceId;
 			        setDraft({ ...emptyTeamIntentDraft, workspaceId });
 			        setOverlayOpen(true);
 			    };
@@ -1337,7 +1347,17 @@ var __dshFactory = (require) => {
 			                : null;
 			        return (_jsx("div", { className: styles.zero, "data-team-zero": true, children: _jsxs("div", { className: styles.zeroInner, children: [_jsx("p", { className: styles.zeroText, "data-team-projection-status": zeroStatus, children: zeroStatusLine }), refreshButton, legacyNote !== null && (_jsx("p", { className: styles.legacyNote, "data-legacy-note": true, children: legacyNote })), rootsNote !== null && (_jsx("p", { className: styles.legacyNote, "data-roots-note": true, children: rootsNote })), rootsList, creationOpen
 			                        ? _jsx(TeamCreationPanel, { listCatalog: creation.listCatalog, getCatalog: creation.getCatalog, probeCompatibility: creation.probeCompatibility, teamCreate: creation.teamCreate, teamAdmitInitialWork: creation.teamAdmitInitialWork, openCreatedSession: creation.openCreatedSession, announceCreatedTeam: creation.announceCreatedTeam, onCreated: () => setCreationOpen(false), pullProjection: pullProjection, listAgentPresets: creation.listAgentPresets, workspaces: workspaceOptions, handoffSource: handoffSource, handoffFace: handoff, draft: intentDraft, onDraftChange: setIntentDraft, onCancel: () => setCreationOpen(false), t: t })
-			                        : (_jsx("button", { type: "button", className: styles.zeroStart, "data-intent-start-here": true, onClick: () => setCreationOpen(true), children: t('intent.startHere') }))] }) }));
+			                        : (_jsx("button", { type: "button", className: styles.zeroStart, "data-intent-start-here": true, onClick: () => {
+			                                // R157 (R152-B): same rule as the sidebar entry — with exactly
+			                                // one registered Workspace, start the draft on it instead of
+			                                // creating a team that belongs to no workspace.
+			                                if (workspaceViews?.length === 1) {
+			                                    const only = workspaceViews[0]?.workspaceId;
+			                                    if (only !== undefined)
+			                                        setIntentDraft(draft => draft.workspaceId === null ? { ...draft, workspaceId: only } : draft);
+			                                }
+			                                setCreationOpen(true);
+			                            }, children: t('intent.startHere') }))] }) }));
 			    }
 			    // `team-ready` is derived from `snapshot !== null` (which is derived
 			    // from a resolved mirror), so this re-check is a guaranteed no-op — it
@@ -3378,7 +3398,7 @@ var __dshFactory = (require) => {
 			                                return (_jsx("option", { value: row.blueprintId, children: rowDetail !== undefined && rowDetail.displayName !== undefined
 			                                        ? `${rowDetail.displayName} (rev ${String(row.latestRevision)})`
 			                                        : `${row.blueprintId} (rev ${String(row.latestRevision)})` }, row.blueprintId));
-			                            })] })] }), catalog !== undefined && (_jsx("div", { className: styles.catalogActions, children: _jsx("button", { type: "button", className: styles.secondary, "data-intent-refresh-catalog": true, onClick: reloadCatalog, children: t('intent.blueprint.refresh') }) })), catalog !== undefined && !catalog.ok && (_jsx("div", { className: styles.error, "data-intent-error": true, "data-intent-catalog-error": true, children: t('intent.blueprint.error', { message: catalog.message }) })), detail !== undefined && (_jsxs("div", { className: styles.detail, "data-intent-detail": true, children: [detail.displayName !== undefined && (_jsx("span", { className: styles.detailName, "data-intent-detail-name": true, children: detail.displayName })), detail.source !== undefined && (_jsx("span", { className: styles.detailSource, "data-intent-detail-source": true, children: detail.source })), detail.description !== undefined && (_jsx("p", { className: styles.detailDescription, "data-intent-detail-description": true, children: detail.description })), _jsx("span", { className: styles.detailTemplates, "data-intent-detail-templates": true, children: String(detail.templateCount) })] })), selectedRow !== undefined && (_jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.revision') }), _jsx("select", { className: styles.select, "data-intent-revision": true, value: draft.revision === null ? '' : String(draft.revision), onChange: event => setRevision(event.target.value), children: selectedRow.revisions.map(revision => (_jsx("option", { value: String(revision), children: String(revision) }, revision))) })] })), workspaces.length > 0 && (_jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.workspace') }), _jsxs("select", { className: styles.select, "data-intent-workspace": true, value: draft.workspaceId ?? '', onChange: event => setWorkspace(event.target.value), children: [_jsx("option", { value: "", children: t('intent.workspace') }), workspaces.map(option => (_jsx("option", { value: option.id, children: option.title }, option.id)))] })] })), handoffActive && handoffSource !== undefined && (_jsxs("div", { className: styles.handoff, "data-intent-handoff": true, children: [_jsx("span", { className: styles.handoffTitle, "data-intent-handoff-title": true, children: t('handoff.title') }), _jsx("span", { "data-intent-handoff-source": true, children: t('handoff.source', { id: handoffSource.sourceSessionId }) }), _jsxs("label", { "data-intent-handoff-generate": true, children: [_jsx("input", { type: "checkbox", "data-intent-handoff-checkbox": true, checked: handoffEnabled, disabled: creating || handoffCreateBusy ||
+			                            })] })] }), catalog !== undefined && (_jsx("div", { className: styles.catalogActions, children: _jsx("button", { type: "button", className: styles.secondary, "data-intent-refresh-catalog": true, onClick: reloadCatalog, children: t('intent.blueprint.refresh') }) })), catalog !== undefined && !catalog.ok && (_jsx("div", { className: styles.error, "data-intent-error": true, "data-intent-catalog-error": true, children: t('intent.blueprint.error', { message: catalog.message }) })), detail !== undefined && (_jsxs("div", { className: styles.detail, "data-intent-detail": true, children: [detail.displayName !== undefined && (_jsx("span", { className: styles.detailName, "data-intent-detail-name": true, children: detail.displayName })), detail.source !== undefined && (_jsx("span", { className: styles.detailSource, "data-intent-detail-source": true, children: detail.source })), detail.description !== undefined && (_jsx("p", { className: styles.detailDescription, "data-intent-detail-description": true, children: detail.description })), _jsx("span", { className: styles.detailTemplates, "data-intent-detail-templates": true, children: String(detail.templateCount) })] })), selectedRow !== undefined && (_jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.revision') }), _jsx("select", { className: styles.select, "data-intent-revision": true, value: draft.revision === null ? '' : String(draft.revision), onChange: event => setRevision(event.target.value), children: selectedRow.revisions.map(revision => (_jsx("option", { value: String(revision), children: String(revision) }, revision))) })] })), workspaces.length > 0 ? (_jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.workspace') }), _jsxs("select", { className: styles.select, "data-intent-workspace": true, value: draft.workspaceId ?? '', onChange: event => setWorkspace(event.target.value), children: [_jsx("option", { value: "", children: t('intent.workspace.placeholder') }), workspaces.map(option => (_jsx("option", { value: option.id, children: option.title }, option.id)))] }), draft.workspaceId === null && (_jsx("p", { className: styles.hint, "data-intent-workspace-unset": true, children: t('intent.workspace.unsetHint') }))] })) : (_jsx("p", { className: styles.hint, "data-intent-workspace-empty": true, children: t('intent.workspace.emptyHint') })), handoffActive && handoffSource !== undefined && (_jsxs("div", { className: styles.handoff, "data-intent-handoff": true, children: [_jsx("span", { className: styles.handoffTitle, "data-intent-handoff-title": true, children: t('handoff.title') }), _jsx("span", { "data-intent-handoff-source": true, children: t('handoff.source', { id: handoffSource.sourceSessionId }) }), _jsxs("label", { "data-intent-handoff-generate": true, children: [_jsx("input", { type: "checkbox", "data-intent-handoff-checkbox": true, checked: handoffEnabled, disabled: creating || handoffCreateBusy ||
 			                                    handoffCreateState !== null || handoffFailed !== null || handoffCanceled, onChange: event => {
 			                                    const enabled = event.target.checked;
 			                                    setHandoffEnabled(enabled);
@@ -8989,6 +9009,8 @@ var __dshFactory = (require) => {
 			    'intent.revision': '修订',
 			    'intent.workspace': '默认工作区',
 			    'intent.workspace.placeholder': '(未选择)',
+			    'intent.workspace.unsetHint': '未选择工作区：团队不会归入任何工作区，侧边栏显示为「未分组」，刷新后可能无法恢复对话。',
+			    'intent.workspace.emptyHint': '当前没有登记任何工作区：团队会运行在运行时默认目录，且不会归入工作区（侧边栏显示为「未分组」，刷新后可能无法恢复对话）。建议先关闭本窗口，在侧边栏「添加工作区」登记该目录后再创建。',
 			    'intent.preset': '运行时预设',
 			    'intent.preset.hint': '选择团队运行的 Agent 预设；切换会重新运行兼容性检查。',
 			    'intent.initialWork': '初始任务（可选）',
@@ -9295,6 +9317,8 @@ var __dshFactory = (require) => {
 			    'intent.revision': 'Revision',
 			    'intent.workspace': 'Default workspace',
 			    'intent.workspace.placeholder': '(none)',
+			    'intent.workspace.unsetHint': 'No workspace selected: the team will not belong to any workspace (the sidebar shows it under Ungrouped) and a reload may not restore the conversation.',
+			    'intent.workspace.emptyHint': 'No workspace is registered yet: the team will run in the runtime default directory and belong to no workspace (the sidebar shows it under Ungrouped, and a reload may not restore the conversation). Close this panel, register that directory from the sidebar (Add workspace), then create.',
 			    'intent.preset': 'Runtime preset',
 			    'intent.preset.hint': 'Choose the AgentPreset the team runs with; switching re-runs compatibility.',
 			    'intent.initialWork': 'Initial work (optional)',
