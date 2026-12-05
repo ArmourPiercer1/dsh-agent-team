@@ -12911,3 +12911,12 @@ R149-D2 从内部观察升级为**模型可见**的缺口。另外它把该 leg 
 docs-only 提交再打 tag 会让安装命令指向不存在的 tarball）；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；
 PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env`
 由启动 shell 读入，未进 argv、未回显、未入库（证据里宿主 token 已替换为 `<redacted>`）。
+
+**补记（gate，提交 `7d835ecb2`）**：本轮无产品字节，按快腿口径跑
+`node scripts/ci-pr-gate.mjs --store-dir .artifacts/r136-impl/pnpm-store`（pnpm 11.7.0，node v24.21.0）→
+`DSH-CI-VERDICT pass pass=9 fail=0 skip=1 skipped=census legs=10 refused=0 refusedlegs=none seconds=59.8`。
+`census` 是**具名 skip**（`packages/**` 零改动，两次捕获没有意义），不计为绿；其余九腿全 pass，
+其中 `artifacts-at-head` = `compared=1971 drift=0` 且 `HEAD carries its own build`，`append-only-log` =
+`3083 appended, 0 removed`，`typecheck` 全包干净，`blueprint-fence` 报 `dirty 21 files/56 sites` 但
+`no new offending path`（新增的是文档里的散文引用，不是新的蓝图入口）。原文 =
+`dev/agent-workflow/evidence/r153-ship/gates/01-ci-pr-gate-fast.log`。
