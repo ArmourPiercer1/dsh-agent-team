@@ -1,0 +1,4 @@
+# redacted copy of .artifacts/r153/boot-3194-keyed.log (host token replaced with <redacted>)
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r153-ship/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3194/?token=<redacted>
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote

@@ -12860,3 +12860,54 @@ skipped=none legs=10 refused=0 refusedlegs=none seconds=370.7`；十腿全 pass�
 （round 151 = `611f/7528l`，+3 行 = 本轮新增的三个模块级用例与 spec 臂；测试文件是**编辑**，p4t6 无需新 lane），
 身份集合与已发布基线完全相同；`artifacts-at-head` = `compared=1971 drift=0`、`rev=HEAD`。
 原文 = `dev/agent-workflow/evidence/r152-blueprint/gates/01-ci-pr-gate-full.log`。
+
+## Round 153 — `v0.3.0-trial.23` 装出来之后的复核（零产品字节）
+
+**起因**：round 152 的 R152-A 修复与 rev 4 蓝图是在 **worktree 的 dev-link profile** 上量到的，`.23` tag 生成晚于
+那些测量；REPORT §6 与 GUIDE §12 都把这条口径写成了"未在 tag 字节上重跑"。本轮唯一的任务就是把那个缺口补上：
+把 `.23` 从 tag 装进一个全新的空世界，用真实模型跑一轮，并在装出来的字节上复核 R152-A。
+
+**零安装**：全新 `tests/homes/r153-ship`（目录不存在起步），
+`pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.23'` →
+`Done in 1m 4.2s using pnpm v11.7.0`；锁 tarball `tar.gz/ec26fec8e293…` = `git rev-parse
+v0.3.0-trial.23^{commit}`；装出 `0.3.0-trial.23`；受治层脚本字节取自 **tag 的 worktree**
+（`.artifacts/r153/tag23`）→ preflight `PASS (41 row/service pairs, presets: a5sf-governed-member)`、
+`ALPHA6-OPT-IN: present`；`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；
+`GET /` 401、`/?token=x` 401、`POST /team-remote` 401、`/?token=<right>` 303；boot 里 `error/fail/warn`
+匹配 **0**。首启耐久 = `team-root` `{trial-team, contentHash sha256:8f50e39b…, revision: "4"}` + `inst-leader`
++ Officer `inst-0se2hmp1dfk5`。**`.23` 是第一个装上 rev 4 的 tag**（`.22` 装的是 rev 3）。
+
+**装出来的字节上的真实一轮**（宿主 `:3194`、`deepseek-flash`、GUI 建团队路径、面板显示 `trial-team (rev 4)` /
+修订 `4` / `兼容性 ✓ 就绪` / `创建并发送`）：root `session-4e56f4ee-b7db-4935-a103-26e2152f5a95` →
+Leader `team_list_members`→`team_list_templates`→`team_delegate`→`team_collect`→`team_list_pending_control`
+→ Worker `inst-1vuzots09ak6`（`childSessionId session-team-child-dd1be3027c63…`，requestToken
+`r153-ship-bash-echo-1`）的 `bash` 被审批闸拦下（`control-request-recorded` 03:19:29.503，case
+`case-11du3av19aprak0k78ju11nk`）→ wake 路由/投递给 Officer `inst-05ha0s30sv6r` → **Officer 自主 `allow`**
+（`control-decision-recorded` 03:19:33.796，decider = Officer instance / role `member`，**ask→裁决 4.293 s**，
+note 原文 "Ordinary worker exec admission (bash under confined-subprocess, fingerprint-scoped, leader rung)
+consistent with delegated work; nothing wider than the ask."）→ 区间关闭（03:19:35.252）→ `succeeded`（03:19:35.279）。
+worker 的 `bash` 输出逐字 `R153-SHIP`（`[Command finished with exit code 0]`），Leader 原文回报"我没有代跑"、
+`team_resolve_control` **零次**。13 行耐久序 = `evidence/r153-ship/ledger-round.jsonl`。
+
+**R152-A 在 shipped bytes 上拆成两半**：团队 tab 里只有一个入口按钮 `以 Team 模式打开 / 回到 Leader`，
+`.click()` 返回 `clicked:true`；`errors: []`、`[role=alert]` 0 个、整页文本不匹配 `/ADMISSION/`、
+不匹配 `/ensureRootLive/`、console 只有两条 Zotero 扩展报错 ⇒ **typed 报错半边成立**（`.22` 上是每次必拒）。
+但落点是 `trial-workspace` 的**工作区级**页面（团队 tab 选中、时间线里 Officer/Worker 都在），不是根会话
+⇒ **"点开就坐进 Leader 会话"未达成**，原因仍是 R152-B 那条工作区登记缺口：该世界的
+`storages/workspace.json` 里 `workspaceIds` 仍是空，团队里的"工作区"标签来自会话 project cache。
+本条不写成"R152-A 已闭"。
+
+**模型侧新读数**：那一轮的 Leader 收尾时主动写"`team_list_pending_control` 不投影『谁签的字』，所以我只能
+确认该 leg 已由某位合法裁决者（Officer 或人类）决定并消耗，无法从工具输出断言具体是 Officer 本人"——
+R149-D2 从内部观察升级为**模型可见**的缺口。另外它把该 leg 的 `reviewAuthority: "leader"` 读成"权限地板，
+不是要我决定的指令"，并因此**没有**用 `team_resolve_control` 抢占——这是 rev 4 persona 想要的行为，
+但仍是 N=1，不作为因果证明。
+
+**文档同步**：`docs/trial/TRIAL-REPORT.md`（§0 新增第 38–41 行 + `.23` 小结后新增 round 153 段；§1 世界/端口行；
+§6 新增 round 153 门禁口径行、R152-A 行补 shipped-bytes 复测、R149-D2 行补模型复述、安装口径行改为"已由 round 153 补上"；
+§8 新增 r153 六行）；`docs/TRIAL-GUIDE.md`（round 153 段 + §12 证据行）；`docs/STATUS.md`（顶部 round 153 段）。
+
+**不做 / 不声明**：`packages/**` 一字未动，因此**不打新 tag**（`.23` 仍是当前 trial tag，产品字节不变；
+docs-only 提交再打 tag 会让安装命令指向不存在的 tarball）；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；
+PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env`
+由启动 shell 读入，未进 argv、未回显、未入库（证据里宿主 token 已替换为 `<redacted>`）。

@@ -156,6 +156,27 @@ worker `bash echo R152-REV4`（8.490 s，exit 0，中途被审批闸拦下）→
 **该安装没有跑真实回合**（真实回合跑的是 worktree 的 dev-link profile，见 §12 披露）。
 证据 = `dev/agent-workflow/evidence/r152-blueprint/`（REPORT + 安装 transcript + 三分 transcript + ledger + VOM/截图）。
 
+round 153（2026-12-05）**不再改产品字节**，只补做一件 round 152 欠着的事：把 `v0.3.0-trial.23` 真正**从 tag 装出来**、
+在**装出来的字节**上跑一轮真实模型，并复核 R152-A。
+(1) **零安装**：全新 `tests/homes/r153-ship`（目录不存在起步）→ `pnpm dsh plugin --profile web add 'github:…/dsh-agent-team#v0.3.0-trial.23'`
+→ `Done in 1m 4.2s using pnpm v11.7.0`，锁 tarball `ec26fec8e293…` = `git rev-parse v0.3.0-trial.23^{commit}`；
+受治层用 **tag worktree 的脚本字节**跑 → `TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs)`、`ALPHA6-OPT-IN: present`；
+`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；`GET /` 401、`/?token=x` 401、
+`POST /team-remote` 401、`/?token=<right>` 303；boot 里 `error/fail/warn` 匹配 **0**。
+首启耐久 = `team-root`（**`revision: "4"`**，`contentHash sha256:8f50e39b…`）+ Leader + Officer——**`.23` 是第一个装上 rev 4 的 tag**
+（`.22` 装的是 rev 3）。
+(2) **装出字节上的真实一轮**（宿主 `:3194`、`deepseek-flash`、rev 4）：GUI 建团队（面板 `trial-team (rev 4)`、修订 `4`、
+`兼容性 ✓ 就绪`、按钮 `创建并发送`）→ Leader `team_list_members`→`team_list_templates`→`team_delegate`→`team_collect`→
+`team_list_pending_control` → Worker `bash` 被审批闸拦下（03:19:29.503）→ wake 路由给 Officer → **Officer 自主 `allow`**
+（03:19:33.796，**ask→裁决 4.293 s**）→ 成员 `succeeded`，`bash` 输出逐字 `R153-SHIP`（exit 0），`requestToken r153-ship-bash-echo-1`。
+(3) **R152-A 拆半**：装出来的 `.23` 上点同一入口 → `clicked:true`、`errors: []`、`[role=alert]` 0、页面文本不含
+`ADMISSION`/`ensureRootLive`、console 只有扩展噪声 ⇒ **不再有 typed 报错**（`.22` 上是每次必拒）；但落点是
+`trial-workspace` 的**工作区级**页面而不是根会话 ⇒ **"点开就坐进 Leader 会话"仍未达成**，原因就是 R152-B 那条工作区登记缺口
+（该世界 `workspace.json` 的 `workspaceIds` 仍是空）。所以本指南**不写** R152-A 已闭。
+(4) **顺带一个新的模型侧读数**：那一轮的 Leader 自己写明 `team_list_pending_control` 不投影签名者，无法从工具输出断言
+裁决者是 Officer 本人 ⇒ R149-D2 是**模型可见**的缺口。
+证据 = `dev/agent-workflow/evidence/r153-ship/`（REPORT + 安装 transcript + 13 行 ledger + 两份 transcript/facts + VOM/截图 + 快腿日志）。
+
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
 > 唯一权威 = [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)（版本表、运行时后果、示例文件）。
 > 本 trial 的受治蓝图因此是 v5，并带**已启用**的 `reviewRouting`（Alpha.6 审批链交给 Officer）。
@@ -1000,6 +1021,7 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | 目录 | 内容 |
 | --- | --- |
 | `dev/agent-workflow/evidence/r151-wake-payload/` | round 151（`.22`）：`REPORT.md`（§1 修前对照、§2 只改三句文本、§3 两次真实 run 的时间序表、§4 声称/不声称、§5 披露、§6 方法——含多帧 zstd 读法）、`ledger-runA.jsonl` / `ledger-runAB.jsonl`（ask → routed → delivered → allow 的原始事实）、`officer-transcript.jsonl` + `officer-turns.txt`（被指派者逐步原文）、`leader-transcript.jsonl` + `leader-turns.txt`（Leader 侧零裁决、`pending: []`）、`wake-texts.txt`（两段 wake 逐字节）、`read-session-transcript.py`（全量解帧脚本） |
+| `dev/agent-workflow/evidence/r153-ship/` | round 153（**`.23` 装出来之后**的复核）：`REPORT.md`（§1 零安装/字节同一性、§2 装出字节上的真实一轮与模型原文、§3 R152-A 拆半结论、§4 文件表、§5 披露）、`ship-verification.log`（token 已脱敏）、`ledger-round.jsonl`（13 行耐久事实）、`model-facts.jsonl`（逐条 assistant/tool 事实 + 模型 id + 用量）、`transcripts/{leader-root-session,worker-child-session}.jsonl`、`gui/`（回合现场、入口按钮、点击后落点、console）、`gates/01-ci-pr-gate-fast.log` |
 | `dev/agent-workflow/evidence/r152-blueprint/` | round 152（`.23`）：`REPORT.md`（§1 `.22` 零安装、§2 rev 4 蓝图、§3 真实一轮的三方时间线、§4 R152-A/4.2 R152-B、§5 文件、§6 不声称）、`ship-verification.log`（token 已脱敏）、`ledger-rev4.jsonl`、`transcripts/{leader,worker,officer}-transcript.jsonl`、`gui/`（缺陷现场 + 修复后 VOM/截图 + 启动日志） |
 | `dev/agent-workflow/evidence/r149-transfer-notice/` | round 149（`.21`）：#837 旧读数的撤回依据（代码路径逐条）、交接通知的修复、两次真实模型回合的完整时间序（run1 Officer 自主 allow / run2 交接 + 新通知 + 晚到 10 分钟）、R149-D1/D2/D3 三条残缺陷、诚实披露与文件表 |
 | `dev/agent-workflow/evidence/r150-ship/` | round 150（`.21` 零安装补测）：`ship-verification-21.log`（安装/字节同一性/首启耐久/装出来的 dist 渲染 + 两次自查重试）、`server-boot-3191.log`、`REPORT.md` |

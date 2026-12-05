@@ -1,0 +1,193 @@
+[state session=zhym tab=330537865 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DeepSeek Harness"
+    group
+      @e35 button "新建会话"
+      @e1 button "收起侧边栏"
+    @e2 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e3 button "插件"
+    StaticText "工作区"
+    group
+      @e36 button "搜索会话"
+      @e37 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e38 button "视图选项"
+      @e4 button "添加工作区"
+    tree "会话"
+      @e39 treeitem "未分组"
+        StaticText "未分组"
+      @e40 treeitem [draggable] "Run echo R153-SHIP command 3分钟" [unselected]
+        StaticText "Run echo R153-SHIP command"
+        StaticText "3分钟"
+      @e41 treeitem [draggable] "让worker执行echo命令并回报输出 3分钟" [unselected]
+        StaticText "让worker执行echo命令并回报输出"
+        StaticText "3分钟"
+      @e42 treeitem [draggable] "未命名 3分钟" [selected]
+        StaticText "未命名"
+        StaticText "3分钟"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "trial-workspace"
+      navigation "会话层级"
+        StaticText "trial-workspace"
+      @e47 button "用 VS Code 打开"
+      @e48 button "更多操作" [has-submenu]
+      @e49 button "打开右侧边栏"
+      @e50 tab "对话" [unselected]
+      @e51 tab "轨迹" [unselected]
+      @e52 tab "团队" [ctx: trial-workspace] [selected]
+    @e72 button "刷新团队视图"
+    heading "时间线"
+    StaticText "Officer"
+    StaticText "Worker"
+    @e73 generic [drag-handle] "团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位"
+    heading "成员组"
+    @e74 button "leader · 1 活跃"
+    group
+      @e75 button "以 Team 模式打开 / 回到 Leader"
+      @e76 button "以普通模式打开"
+    @e77 button "只停止 Leader 这一回合；已委派的成员不会被停止（Preview 的 Stop 语义是按成员的）。"
+    @e78 button "运行中 暂无动作" [disabled]
+    StaticText "Officer · 0 活跃"
+    @e79 button "创建成员实例" [ctx: Officer · 0 活跃]
+    @e80 button "已结算 暂无动作" [ctx: Officer · 0 活跃]
+    group
+      @e81 button "发送消息…"
+      @e82 button "恢复…"
+      @e83 button "归档"
+      @e84 button "处置"
+    @e85 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。" [ctx: Officer · 0 活跃]
+    StaticText "Worker · 0 活跃"
+    @e86 button "创建成员实例" [ctx: Worker · 0 活跃]
+    @e87 button "已结算 暂无动作" [ctx: Worker · 0 活跃]
+    group
+      @e88 button "发送消息…"
+      @e89 button "恢复…"
+      @e90 button "归档"
+      @e91 button "处置"
+    @e92 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。" [ctx: Worker · 0 活跃]
+    heading "治理"
+    StaticText "兼容性"
+    StaticText "✓ 兼容"
+    StaticText "代数 1"
+    StaticText "最后探测于 2026-12-05T03:19:23.500Z"
+    StaticText "0 项警告 · 0 项致命 · 0 项已确认"
+    group
+      @e93 button "审查"
+      @e94 button "重新检查"
+      @e95 button "确认警告" [disabled]
+    paragraph "重新检查会生成新的兼容性代数；旧的确认不会自动覆盖新代数。"
+    StaticText "策略 [ default ]"
+    paragraph "策略控制团队当前的运行时治理范围，不代表任务进度。"
+    group
+      @e96 button "审查"
+      @e97 button "提交" [disabled]
+    StaticText "生效配置"
+    StaticText "Officer"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r153-ship/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e98 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e99 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e100 textbox "条目" [empty] placeholder="条目"
+      @e101 button "查看覆盖"
+      @e102 button "设置覆盖" [disabled]
+      @e103 button "重置覆盖"
+    StaticText "Worker"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r153-ship/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e104 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e105 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e106 textbox "条目" [empty] placeholder="条目"
+      @e107 button "查看覆盖"
+      @e108 button "设置覆盖" [disabled]
+      @e109 button "重置覆盖"
+    StaticText "leader"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r153-ship/trial-workspace"
+    StaticText "blueprint"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e110 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e111 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e112 textbox "条目" [empty] placeholder="条目"
+      @e113 button "查看覆盖"
+      @e114 button "设置覆盖" [disabled]
+      @e115 button "重置覆盖"
+    StaticText "治理介入"
+    paragraph "当前没有介入项。"
+    StaticText "权限管理"
+    paragraph "session-4e56f4ee-b7db-4935-a103-26e2152f5a95 / inst-leader · 蓝图默认 · blueprint-default"
+      StaticText "session-4e56f4ee-b7db-4935-a103-26e2152f5a95 / inst-leader ·"
+      StaticText "蓝图默认"
+      StaticText "· blueprint-default"
+    list "无生效规则。"
+      listitem "无生效规则。"
+        ListMarker "•"
+    heading "活动与进度"
+    StaticText "暂无活动进度"
+    heading "团队事件"
+    group
+      @e116 combobox "全部 团队 成员 生命周期 消息 控制 策略 兼容 进度" ="all" [options: all="全部"* | team="团队" | member="成员" | lifecycle="生命周期" | message="消息" | control="控制" | policy="策略" | compatibility="兼容" | progress="进度"]
+      @e117 combobox "全部 Officer Worker leader leader Worker Officer" [options: ""="全部"* | inst-05ha0s30sv6r="Officer" | inst-1vuzots09ak6="Worker" | inst-leader="leader" | "leader" | worker="Worker" | officer="Officer"]
+    group
+      @e118 button "11:19:23 成员创建 Officer {\"instanceId\":\"inst-05ha0s30sv6r\",\"label\":\"Officer\",\"rootSessionId\":\"session-4e56f4ee-b7db-4935-a103-26e2152f5a95\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r153-ship/trial-workspace\"}"
+      @e119 button "11:19:23 工作准入 {\"at\":\"2026-12-05T03:19:23.685Z\",\"caller\":{\"humanId\":\"team-root\",\"kind\":\"human\"},\"payloadFingerprint\":\"sha256:30a070192cf72f603b7fb2a22a100a48cb84e160a27992742cd141d36531d66b\",\"prompt\":\"让 worker 执行 bash 命令 echo R153-SHIP，然后把它的 stdout 原样回报给我。不要自己代跑。\",\"requestToken\":\"team-work-18bc7a21-34c0-414c-bcb5-435955455768\",\"rootSessionId\":\"session-4e56f4ee-b7db-4935-a103-26e2152f5a95\",\"targetKind\":\"root\"}" [disabled]
+      @e120 button "11:19:23 team-root-work-delivered team-root-work-delivered" [disabled]
+      @e121 button "11:19:28 成员创建 Worker {\"instanceId\":\"inst-1vuzots09ak6\",\"label\":\"Worker\",\"rootSessionId\":\"session-4e56f4ee-b7db-4935-a103-26e2152f5a95\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r153-ship/trial-workspace\"}"
+      @e122 button "11:19:28 工作准入 Worker {\"action\":\"delegate\",\"at\":\"2026-12-05T03:19:28.660Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-dd1be3027c63e3773303caee4deb3821\",\"fromLifecycle\":\"CREATED\",\"lifecycleCommitted\":true,\"prompt\":\"Your only task: run exactly this shell command in your workspace using the bash tool:\\n\\necho R153-SHIP\\n\\nDo not modify the command, do not substitute another command, and do not run anything else. Do not create, edit, or delete files.\\n\\nThen report back, verbatim:\\n1. the exact stdout of the command (character for character, including the trailing newline indicated as \\\"<newline>\\\"),\\n2. the exit code,\\n3. the command string you actually executed,\\n4. any stderr output (or \\\"none\\\").\\n\\nIf the bash call is blocked by a permission/approval gate or refused by the runtime, report the exact status/code/message you received instead of retrying with a different command.\",\"requestToken\":\"r153-ship-bash-echo-1\",\"targetInstanceId\":\"inst-1vuzots09ak6\",\"taskSummary\":\"Run bash `echo R153-SHIP` and report stdout verbatim\"}"
+      @e123 button "11:19:28 活动开始 Worker work-unit"
+      @e124 button "11:19:29 控制请求 Worker admission-ask"
+      @e125 button "11:19:29 team-review-wake-routed team-review-wake-routed" [disabled]
+      @e126 button "11:19:29 team-review-wake-delivered team-review-wake-delivered" [disabled]
+      @e127 button "11:19:33 控制裁决 Worker allow · Ordinary worker exec admission (bash under confined-subprocess, fingerprint-scoped, leader rung) consistent with delegated work; nothing wider than the ask. 允许 Ordinary worker exec admission (bash under confined-subprocess, fingerprint-scoped, leader rung) consistent with delegated work; nothing wider than the ask."
+      @e128 button "11:19:35 活动结束 Worker {\"correlation\":\"r153-ship-bash-echo-1\",\"instanceId\":\"inst-1vuzots09ak6\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"r153-ship-bash-echo-1\",\"sequence\":2,\"subject\":\"work-unit\"}"
+      @e129 button "11:19:35 生命周期 Worker {\"action\":\"delegate\",\"at\":\"2026-12-05T03:19:35.274Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-1vuzots09ak6\",\"memberResult\":{\"body\":\"执行结果：\\n\\n1. **stdout（逐字符）**：`R153-SHIP<newline>`\\n2. **exit code**：`0`\\n3. **实际执行的命令字符串**：`echo R153-SHIP`\\n4. **stderr**：none\\n\\n未被权限/审批门拦截，也未改动任何文件。\",\"requestToken\":\"r153-ship-bash-echo-1\",\"status\":\"succeeded\"},\"requestToken\":\"r153-ship-bash-echo-1\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+    region "团队"
+      @e60 button "团队 1 运行中"
+      @e61 button "展开团队概览"
+    @e62 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e63 button "添加文件或调用指令" [has-submenu]
+    @e64 button "访问模式，当前：工作区内修改"
+    @e65 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e66 button "发送消息" [disabled]
+    group
+      @e67 button "1 轮 3 步 · 224 tok/s" [has-submenu]
+      @e68 button "50.5K tok · 缓存命中 66%" [has-submenu]
+    @e69 button "上下文已用 2%" [has-submenu]
+    @e70 generic [drag-handle]
+    @e71 generic [drag-handle]
+    @e43 generic [drag-handle]
