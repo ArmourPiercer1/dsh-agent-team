@@ -245,3 +245,25 @@ and it is exactly why R149-D1 stays open rather than being claimed fixed.
 | `dev/agent-workflow/evidence/r149-wake-authority/` | rev-2-era pathology run (Officer without a shell, self-blocked) |
 | `dev/agent-workflow/evidence/r149-fix-run1/` | run 1 (delegation decided by the Officer in 5.9 s) |
 | `dev/agent-workflow/evidence/r149-fix-run2/` | run 2 (real handoff; new notice bytes; busy-Leader queueing) |
+| `dev/agent-workflow/evidence/r149-transfer-notice/gates/01-ci-pr-gate-full.log` | the full ten-leg gate at the round-149 head: `pass=10 fail=0` (census counts moved, identity set identical) |
+
+---
+
+## 8. Gates
+
+`node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r136-impl/pnpm-store`,
+measured at head `89882d9bb` (this round's commit): **`DSH-CI-VERDICT pass pass=10 fail=0 skip=0
+skipped=none legs=10 refused=0 refusedlegs=none seconds=337.8`** — transcript in
+`gates/01-ci-pr-gate-full.log`. Census captured `611f/7527l` twice with identical identity sets,
+i.e. **the counts moved, the set did not** (the baseline document's own 626 / 7936 is context, the
+identity set is the verdict); `artifacts-at-head` reports `compared=1971 drift=0`.
+
+The FIRST `--full` attempt at this tree, before the bookkeeping fix, was RED on exactly one leg:
+`DSH-CI-VERDICT fail pass=9 fail=1 skip=0 skipped=none legs=10 refused=0 seconds=357.5`, and all
+**five** new red identities were in `packages/testkit/test/p4t6-session-event-scan.test.ts` — the
+round's two new scannable files were unbooked and the coverage leg read `scanner counts 1349,
+ledger derives 0 + 1347 = 1347`. That is the p4t6 law doing its job, not an upstream problem. Fixed
+by booking both paths in `packages/testkit/test/p4t6-bookings/round149handoffnotice.json`
+(1347 → 1349, measured, with the RED reading quoted in its `tieNote`); the comparison JSON from the
+RED run is committed at
+`dev/agent-workflow/evidence/a4-pr7/ci-gate/scratch/census-comparison-20261205T011159Z-3.json`.

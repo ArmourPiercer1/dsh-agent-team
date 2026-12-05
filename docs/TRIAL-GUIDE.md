@@ -100,6 +100,11 @@ Leader 收到的通知此前与"创建期通知"字节相同；新增 `renderLea
 仍不能表达 leg 持有者（R149-D2）；Officer 的 wake 载荷可以只有 `requestId`（R149-D3）。
 (4) 本轮的两次真实回合用 **dev-link** 安装（`link:` + `dsh.profile.bundles`），**不是**从 tag 零安装；`trial.21`
 的零安装复测在 tag 之后另行进行，报告里不声称"装出来的 `.21` 就是这样"。
+(5) **全量十腿门禁在本轮 head `89882d9bb` 上 PASS**：`DSH-CI-VERDICT pass pass=10 fail=0 skip=0
+skipped=none legs=10 refused=0 refusedlegs=none seconds=337.8`；census 两次捕获 `611f/7527l`、身份集合与
+已发布基线相同（计数移动、集合未动）。**同一棵树上的第一次 `--full` 是 RED**：唯一失败腿 census，5 条新红
+全在本轮两个未入账的 scannable 文件上（`scanner counts 1349, ledger derives 0 + 1347`）——按 p4t6 法补 lane
+`round149handoffnotice.json`（1347 → 1349）后重跑即绿。原文 = `evidence/r149-transfer-notice/gates/01-ci-pr-gate-full.log`。
 证据 = `dev/agent-workflow/evidence/r149-transfer-notice/`（REPORT + 两个 run 的 ledger/facts/VOM + 预修对照世界）。
 
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
@@ -883,7 +888,9 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
   落在 Leader 已凭 Officer 直接消息裁决之后 —— 即通知内容修好了、时效没修好（REPORT §6 的 R149-D1）；
   `team_list_pending_control` 仍不能表达 leg 持有者（R149-D2），Officer wake 载荷可以几乎没有内容
   （R149-D3）。逐条时间序与原文见 `dev/agent-workflow/evidence/r149-transfer-notice/REPORT.md` 与
-  `evidence/r149-fix-run{1,2}/`。
+  `evidence/r149-fix-run{1,2}/`。④**门禁**：十腿 `--full` 在本轮 head 上 10/10 PASS（`pass=10 fail=0
+  skip=0 refused=0`，337.8 s；census 计数移动、身份集合同一）；第一次同树 `--full` 因本轮两个新 scannable
+  文件未入账而 census RED，按 p4t6 法补 `round149handoffnotice.json`（1347 → 1349）后转绿。
 
 **未测（不要读成已验证）**：
 
@@ -911,6 +918,7 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | 目录 | 内容 |
 | --- | --- |
 | `dev/agent-workflow/evidence/r149-transfer-notice/` | round 149（`.21`）：#837 旧读数的撤回依据（代码路径逐条）、交接通知的修复、两次真实模型回合的完整时间序（run1 Officer 自主 allow / run2 交接 + 新通知 + 晚到 10 分钟）、R149-D1/D2/D3 三条残缺陷、诚实披露与文件表 |
+| `dev/agent-workflow/evidence/r149-transfer-notice/gates/01-ci-pr-gate-full.log` | round 149 head 的十腿门禁原文（`pass=10 fail=0`；census `611f/7527l` 两次、身份集合同一）+ 首次 RED（census，两个未入账文件）的复述与对比 JSON 路径 |
 | `docs/trial/TRIAL-REPORT.md` | **测试报告本体**：每条主张 → 判定 → 证据文件 → 复跑命令的一张表，含明确列出的未通过项（#832 残留 dock 跳转 / #834）、复现项（#835）与未测项（Alpha.6 两条臂等） |
 | `dev/agent-workflow/evidence/r148-ship/` | round 148（`.19` 从零安装 + 真实模型 Alpha.6 两条臂）：`REPORT.md`（§0 verdict codes、§1 安装、§2 #834 在装出来的 `.19` 上、§3 #835、§4 自动 Officer 臂逐条 ledger、§5 替换臂与双 Officer 拦截原文、§6 发现 #837/重投/工作区继承、§7 本轮自身的诚实披露、§8 文件表）、`ship-verification.log`、`ledger-round1.jsonl`/`ledger-round2.jsonl`、`facts-inst-*.jsonl`、`team_domain-*.json`、`vom/02`…`vom/42`（首启、#833 提示、就绪、创建通知、通知消失、人类 ask、重投、替换臂终态 + 截图）、`first-boot-domain.txt` |
 | `dev/agent-workflow/evidence/r147-issue834/` | round 147（`.19`，#834 部分缓解）：`REPORT.md`（§0 缺口与落点表、§1 单测/构建、§2 热拷 bundle 后的真实 UI 实测、§3 诚实边界——transient / 只覆盖完成后 / #834 仍 OPEN）、`vom/10-dialog-ready.txt`、`vom/20-after-create.txt`（通知原文 + `团队 1 运行中`）、`vom/30-reload-notice.txt`（刷新后消失）、`vom/30-after-create.png`、`durable-after-create.txt`（新 team session + Officer + 账本尾） |
