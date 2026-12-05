@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND172DENYSURFACE",
+  "paths": [
+    "packages/runtime/test/tool-deny-surface.test.mjs"
+  ],
+  "expectedDelta": {
+    "from": 1349,
+    "to": 1350
+  },
+  "reason": "Round 169 (issue #838 fix, commit 9cee43142): ONE new scannable file under packages/** — packages/runtime/test/tool-deny-surface.test.mjs, the node:test spec proving that on a FRESH process the public agentPresets.acquireScope(id) seam yields a standing scope whose toolSurfaceNames() read is exactly the set tools.restrict({deny}) accepts (global union the preset's visible tools), read PER ROLE (a name denyable for the leader but not for the officer never collapses), tagged source:'declared' with the preset id, and refusing a name the standing scope cannot see with NOT_LOADED rather than synthesising it. Its production edits this round (packages/runtime/src/plugin/vnext/root.ts + host.ts + the preset documents) are all EDITS to already-counted paths; dist mirrors, docs/** and dev/agent-workflow/evidence/** live outside the scan. Zero new denylist vocabulary; the quarantine hit set is measured unchanged at fifteen.",
+  "tieNote": "MEASURED on this tree with the file on disk and no booking: the p4t6 coverage leg was RED with checkLedger violations `[{kind:'total', detail:'scanner counts 1350, ledger derives 0 + 1349 = 1349'}]`, the real-ledger control read `expected [ { kind: 'total', …(1) } ] to deeply equal []`, and the unbooked-path control read `expected 1349 to be 1350`; an explicit set difference of the scanner's files against every booked path returned exactly this one file. 1349 -> 1350, no tolerance; the round-149 lane (1347 -> 1349) is untouched and still counted."
+}
