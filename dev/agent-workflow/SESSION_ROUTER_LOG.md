@@ -13485,3 +13485,31 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 这是「只读摘要」的设计，不是被条件渲染藏掉；唯一 attach 点是 `packages/runtime/src/plugin/s6-remote.ts:3185-3186`
 （`if (requestedWorkspace !== undefined) attachWorkspaceSession(...)`）；宿主禁用条件是
 `inert = sessionId === undefined || (hero && chipTitle === undefined)`（`ui-conversation` 的 `ConversationContent.tsx:69-71/95-105/141-151`）。
+
+**Round 175 补记 —— `.35` 发货字节实测（两宿主各一个全新世界）**：`.artifacts/r175/evidence/REPORT.md`。
+
+- 措施：`provision-world.sh --tag v0.3.0-trial.35` 装出 `r175-w1`（rc5，端口 13041）与 `r175-w2`（rc2，端口 3241）；
+  每个世界一次「boot → 探针 → 关停」，探针只走公开 HTTP（`GET /?token=` 换 cookie → `POST /team-remote/<method>`），关停后端口都回到 `000`。
+- 读数：两世界 `catalog.list` **5 → 5** 个健康蓝图不变、坏文件（内容 `{{{`）**不**被列出、警告恰好 **1** 条、
+  同时含**文件名 + 封闭原因 + 处理建议**、**再扫一次不重复打印**、列表本身 `ok`。**两边五条判据全中**。
+- 这与上一版 STATUS 里「没有任何世界读过 `.35` 的警告」构成修正：本轮**已有**两宿主的世界读过它，STATUS 该句在 `.36` 前必须改。
+- 探针第一版把 `value.data.blueprints` 读成 `value.blueprints`，于是「列表前 0 个」看着像产品坏了——**是探针的错**。
+  修法：`raw?.data ?? raw` 两种形状都吃，并在注释里写明「契约一改就静默变成 no-op 的 0/0 = 绿色的谎」。读数已重测，不是第一次的数字。
+- **新发现（记账，未修，也不声称是 bug）**：第一次 boot 撞 `EADDRINUSE` 时进程正写到 `team_domain` 的 schema stamp 中途，
+  这个 home 此后每次 boot 都以 `schema_meta stamp for store 'member_instances' is missing (partial create or corruption)` 失败，
+  与真正起因（端口冲突）看不出关系。代码注释明确 adopt-or-initialize = **complete or diagnose, never repair**
+  （`packages/storage/repositories/team-domain.ts:331-337`），故属**有意的 fail-closed**；缺的是给用户一句可执行的补救话
+  （删掉该 home 的 `storages/team_domain.json`）。当场处置 = 删半成品 store + 换端口，随后两世界正常。
+- `13031` 上那两次 `EADDRINUSE` 的**起因未查明**（当时 `ss -ltnp` 无监听者，换端口后零复现），不做因果声明；
+  但 `run-world.sh` 只 kill 子 shell，而 node 是被 `exec` 的孙进程 —— **下一轮要改成进程组 kill**，否则会留孤儿。
+- #841 已补发「发货字节实测」评论（https://github.com/ArmourPiercer1/dsh-agent-team/issues/841#issuecomment-7447620487）。
+
+**并行只读 lane 结论（`r175-ensurelive`）**：`team.ensureRootLive` 返回 `ADMISSION_REMOTE_UNAVAILABLE` 是**有意拒绝**，不是 bug。
+唯一码定义 `packages/runtime/src/plugin/vnext/host-surface-refusal.mjs:90`（`:161` 组报文、`:229` 作 admission 返回），
+唯一调用点 `packages/runtime/src/plugin/vnext/root.ts:5408`（per-command 受管 hook，`root.ts:1114-1118` 只在 `centreStatePath` 非空时建点）；
+该命令在闭合表里是 `AGENT_EXECUTION`（`s6-command-classification.ts:121`），紧跟其上的书面理由在 `:117-120`：
+「ROUND 83 — team.ensureRootLive STAYS REFUSED … It is an executor start, not a delivery」，并有钉死测试
+`packages/runtime/test/vnext-admission.test.mjs:3347`、`:3381-3385`；产品文档同述 `docs/TRIAL-GUIDE.md:1092`、`docs/TRIAL-REPORT.md:326`。
+**残留瑕疵（非决策，下一轮小修）**：`host-surface-refusal.mjs:93` 的文案仍写「只拒 `team.admitInitialWork`/`team.ensureRootLive`」，
+而 `team.admitInitialWork` 早已是 work-delivery 且被服务（`s6-command-classification.ts:110`，钉 `vnext-admission.test.mjs:3374-3378`）——
+只有文案误导，guard/码选择/顺序都没问题。另：引用的裁决文件 `docs/reviews/20261122-1536.txt` 不在本树，**裁决原文是否点名该命令 = UNKNOWN**。
