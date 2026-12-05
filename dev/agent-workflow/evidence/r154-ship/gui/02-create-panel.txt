@@ -1,0 +1,24 @@
+[state session=lcrk tab=330537931 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "新建团队"
+    heading "新建团队"
+    LabelText "团队蓝图"
+      StaticText "团队蓝图"
+      @e13 combobox "团队蓝图" [options: ""="选择蓝图…"* | trial-team="trial-team (rev 4)"]
+    @e14 button "刷新蓝图目录"
+    LabelText "运行时预设"
+      StaticText "运行时预设"
+      @e15 combobox "运行时预设" ="standard" [options: "standard"* | "ptc" | "minimal" | "cordis" | "a5sf-governed-member"]
+    paragraph "选择团队运行的 Agent 预设；切换会重新运行兼容性检查。"
+    LabelText "初始任务（可选）"
+      StaticText "初始任务（可选）"
+      @e16 textbox "初始任务（可选）" [empty] placeholder="交给 Leader 的初始任务…"
+    status "兼容性 先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。"
+      StaticText "兼容性"
+      paragraph "先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。"
+    @e17 button "创建团队" [disabled]
+    @e18 button "取消"
+L2 page … occluded by L1 (~19 nodes, not actionable)

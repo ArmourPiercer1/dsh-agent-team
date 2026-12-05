@@ -1,0 +1,2 @@
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+click ok tab=330536056 target=@e15 at=(801.9530944824221, 383.55821228027327)

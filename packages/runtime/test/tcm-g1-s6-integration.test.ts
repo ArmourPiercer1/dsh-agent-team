@@ -545,6 +545,7 @@ describe('TCM G1: the S6 production team-create v2 surface (plan §15.6/§15.8)'
     const data = dataOf(respG1)
     expect(Object.keys(data).sort()).toEqual([
       'delivered',
+      'delivery',
       'mode',
       'payloadFingerprint',
       'requestToken',
@@ -554,6 +555,8 @@ describe('TCM G1: the S6 production team-create v2 surface (plan §15.6/§15.8)'
     ])
     expect(data['mode']).toBe('fresh')
     expect(data['delivered']).toBe(true)
+    // R139 / ISSUE #824 — the served result carries the acceptance marker.
+    expect(data['delivery']).toBe('accepted')
     expect(data['rootSessionId']).toBe(P6T2_ROOT)
     expect(data['requestToken']).toBe(ADMIT_TOKEN)
     // the Root two-fact pair (NO member target): one admitted + one terminal
@@ -575,6 +578,8 @@ describe('TCM G1: the S6 production team-create v2 surface (plan §15.6/§15.8)'
     const data = dataOf(respG2)
     expect(data['mode']).toBe('replay')
     expect(data['delivered']).toBe(false)
+    // R139 / ISSUE #824 — a terminal replay answers the SAME accepted handover.
+    expect(data['delivery']).toBe('accepted')
     expect(data['requestToken']).toBe(ADMIT_TOKEN)
     // the durable state is UNCHANGED (the replay writes nothing)
     expect(g2Counts).toEqual([1, 1])

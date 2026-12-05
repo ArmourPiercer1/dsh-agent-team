@@ -22,6 +22,6 @@ export { executeEffect, isWorkChainStage, withTeamLock, commitDurableFact } from
 export type { EffectContext, WorkChainStage } from './effects.js';
 export { admitWorkLocked, completeWorkChainAfterAdmission, deliverWork, executeWorkChain, scanWorkStatus, scanWorkUnitFacts, settleAdmittedWork, settleWorkLocked, WORK_ACTIVITY_SUBJECT, WORK_STATUS_CODES, } from './work-execution.js';
 export type { WorkChainDeps, WorkChainPhaseA, WorkChainResult, WorkUnitFacts, SettleOutcome, } from './work-execution.js';
-export { createAdmitRootInitialWork, computeRootWorkPayloadFingerprint, executeRootInitialWorkLocked, scanRootInitialWorkFacts, FACT_ROOT_WORK_DELIVERED, FACT_WORK_ADMITTED as FACT_ROOT_WORK_ADMITTED, ROOT_TARGET_KIND, } from './root-initial-work.js';
-export type { AdmitRootInitialWork, RootInitialWorkArgs, RootInitialWorkClosureInput, RootInitialWorkDeps, RootInitialWorkResult, RootInitialWorkScan, RootWorkDeliveryPort, RootWorkFactRef, } from './root-initial-work.js';
+export { createAdmitRootInitialWork, createRootWorkDetachedTails, computeRootWorkPayloadFingerprint, executeRootInitialWorkLocked, scanRootInitialWorkFacts, FACT_ROOT_WORK_DELIVERED, FACT_ROOT_WORK_DELIVERY_FAULT, FACT_WORK_ADMITTED as FACT_ROOT_WORK_ADMITTED, ROOT_TARGET_KIND, } from './root-initial-work.js';
+export type { AdmitRootInitialWork, RootInitialWorkArgs, RootInitialWorkClosureInput, RootInitialWorkDeps, RootInitialWorkResult, RootInitialWorkScan, RootWorkAbortChannel, RootWorkAcceptance, RootWorkDeliveryPort, RootWorkDetachedTails, RootWorkFactRef, } from './root-initial-work.js';
 //# sourceMappingURL=index.d.ts.map

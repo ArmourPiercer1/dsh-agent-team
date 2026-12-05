@@ -1,0 +1,12 @@
+== boot after rollback (rc.5 CLI, port 3185)
+http / => 401
+sigterm_exit=0
+port 3185 free after SIGTERM
+0
+
+== composed-config row count after rollback
+our bundle rows (dsh-agent-team/host | dsh-agent-team/web-transport | '# == dsh-agent-team'): 0
+note: the ONE remaining 'dsh-agent-team' string is the HOST's own plugin row
+      `- id: agent-team / name: '@deepseek-ai/dsh-agent-team'` (config maxTasks: 256)
+      from the @deepseek-ai/dsh-base bundle — it is upstream, not this bundle, and it
+      is present before install as well.

@@ -1,0 +1,32 @@
+== install 2026-12-04T22:09:53Z
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.16
+
+Packages: +7
++++++++
+Progress: resolved 7, reused 6, downloaded 1, added 7, done
+Done in 29.3s using pnpm v11.7.0
+
+real	0m30.016s
+user	0m5.540s
+sys	0m6.132s
+== installer 2026-12-04T22:10:23Z
+  model           = deepseek-official / deepseek-flash
+ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer.
+  alpha6ReviewRouting = true; alpha6WakeIntentPath = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r144-ship/centre/wake-intents
+  The blueprint's reviewRouting is authored (enabled/officer/hold), so a Worker 'ask'
+  becomes a durable case and a routed [team-review-wake] to the Officer.
+  See docs/TRIAL-GUIDE.md §5 (issues #825/#829/#830).
+next: start the host on a non-3080 port, e.g.
+  pnpm dsh web --port 3180 --host 127.0.0.1 --no-open
+== version/lock
+0.3.0-trial.16
+tar.gz/995c941c3bb0a954b99f671de03f8d595bd8a309
+== boot 2026-12-04T22:10:23Z
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r144-ship/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3187/?token=CvCCeRzlnt6nn_blUMUXQUiONYeXGtb9oByPs0j62b8
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+== http
+GET / -> 401
+GET /?token -> 303
+error/warn/fail matches: 0
+== done 2026-12-04T22:10:55Z

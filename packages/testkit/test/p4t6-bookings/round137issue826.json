@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND137ISSUE826",
+  "paths": [
+    "packages/runtime/test/issue826-restart-root-revive.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1340,
+    "to": 1341
+  },
+  "reason": "Round 137 (issue #826) adds ONE scannable file: packages/runtime/test/issue826-restart-root-revive.test.ts, the boot-time durable non-anchor Team-root revival suite (deterministic order, per-root cold arms: no-durable-team-session / generation-mismatch / revive-cap-exceeded / revive throw, the typed cold refusal on ordinary open with no permit armed, and the enumeration-failure arm), driven through the production root over the stub glue. Every other file this round touched is an EDIT to an already-counted path (runtime root.ts / s6-remote.ts / team-ownership-index.ts, remote dispatch.ts, client TeamView.tsx / locales.ts, t12a-team-tools-registration.test.ts) or lives outside packages/** (dist mirrors, client bundle, dev/agent-workflow/evidence/**, docs/**); no denylist vocabulary added.",
+  "tieNote": "MEASURED on this tree with the new file on disk and no booking: the coverage leg reported `expected 1340 to be 1341` (scanner counts 1341, ledger derives 0 + 1340 = 1340). Same exact law, no tolerance; the round-136 lane (1338 -> 1340) and every earlier lane stay untouched."
+}

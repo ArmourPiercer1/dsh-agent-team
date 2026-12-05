@@ -1,0 +1,27 @@
+[state session=aufy tab=330537985 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "新建团队"
+    heading "新建团队"
+    LabelText "团队蓝图"
+      StaticText "团队蓝图"
+      @e14 combobox "团队蓝图" ="trial-team" [options: trial-team="trial-team (rev 4)"*]
+    @e15 button "刷新蓝图目录"
+    LabelText "修订"
+      StaticText "修订"
+      @e20 combobox "修订" ="4" [options: "4"*]
+    LabelText "运行时预设"
+      StaticText "运行时预设"
+      @e16 combobox "运行时预设" ="standard" [options: "standard"* | "ptc" | "minimal" | "cordis" | "a5sf-governed-member"]
+    paragraph "选择团队运行的 Agent 预设；切换会重新运行兼容性检查。"
+    LabelText "初始任务（可选）"
+      StaticText "初始任务（可选）"
+      @e17 textbox "初始任务（可选）" [empty] placeholder="交给 Leader 的初始任务…"
+    status "兼容性 ✓ 就绪"
+      StaticText "兼容性"
+      paragraph "✓ 就绪"
+    @e18 button "创建团队"
+    @e19 button "取消"
+L2 page … occluded by L1 (~19 nodes, not actionable)

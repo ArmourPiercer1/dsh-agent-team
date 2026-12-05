@@ -71,9 +71,11 @@ So the genuinely missing set is only:
 
 ## 3. Why `reviewRouting` cannot come from the bound Blueprint today
 
-- `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS` is `[3, 4]`; the v5 grammar is dormant
-  (`parseBlueprintV5` is directly callable but the catalog's `parseBlueprint`
-  refuses v5).
+- **Historical (2026-11-04) — no longer true.** `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS`
+  is now `[3, 4, 5]` (`schema.ts:95`) and `parseBlueprint` accepts v5; the current
+  version answer is `docs/BLUEPRINT-VERSIONS.md`. At the time of this design the v5
+  grammar was dormant (`parseBlueprintV5` directly callable but the catalog's
+  `parseBlueprint` refused v5).
 - The v5 core is parsed by the frozen v4 bridge **with `reviewRouting` stripped
   and the version restamped to 4**, so a catalog-resident `TeamBlueprint` never
   carries `reviewRouting`.

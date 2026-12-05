@@ -1,0 +1,36 @@
+{
+  "sessions": [
+    [
+      "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+      {
+        "rootSessionId": "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+        "blueprintId": null,
+        "generation": 3
+      }
+    ],
+    [
+      "team-root",
+      {
+        "rootSessionId": "team-root",
+        "blueprintId": null,
+        "generation": 3
+      }
+    ]
+  ],
+  "bindings": [
+    [
+      "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+      {
+        "kind": "team-root",
+        "createdAt": null
+      }
+    ],
+    [
+      "team-root",
+      {
+        "kind": "team-root",
+        "createdAt": null
+      }
+    ]
+  ]
+}

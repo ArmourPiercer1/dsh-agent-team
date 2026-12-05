@@ -1,0 +1,32 @@
+R138 listener proof — port 3187, DSH_HOME=.artifacts/r138-live/home, host 127.0.0.1
+captured at 2026-12-04T22:40:49+08:00 on DESKTOP-D
+
+== 1. no pre-existing listener on the 3180 test band ==
+none
+
+== 2. boot node_modules/.bin/dsh web --port 3187 ==
+LISTEN 0      511         127.0.0.1:3187      0.0.0.0:*    users:(("MainThread",pid=8,fd=21))
+
+== 3. HTTP reachability while listening ==
+GET / -> HTTP 404
+
+== 4. stop it (by pid taken from ss, never by a pattern that matches this shell) ==
+listener pid=8
+SIGTERM sent to 8
+
+== 5. after stop ==
+none
+
+== 6. host log tail (boot) ==
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+UTE2-WRITER-LOCK reclaimed previousPid=4 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f at=2026-12-04T14:40:40.264Z
+dsh web: http://127.0.0.1:3187/?token=_n4c5683Uf6Ec28guN-Mekbtr-zfzQ2hjh6uB64SnUA
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote (late, after 121ms — the connection service appeared after the mount step)
+UTE2-WRITER-LOCK reclaimed previousPid=4 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f at=2026-12-04T14:40:40.413Z
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a' in-process (live Leader + team tool surface)
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+[dsh-agent-team] bootstrap FAILED: TeamDomainError: store 'team_domain' operation 'open' was rejected: the TeamDomain is closed
+    at normalizeSeamError (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/storage/schema/errors.js:148:16)
+    at openHandle (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/storage/repositories/team-domain.js:83:15)
+    at async createOrOpenTeamDomainDetailed (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/storage/repositories/team-domain.js:244:20)
+    at async bootstrap (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/host.js:1259:29)

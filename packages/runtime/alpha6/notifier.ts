@@ -17,13 +17,23 @@ import type {
   ControlSubject,
 } from '../control/types.js'
 import type { Alpha6CompositionDecision } from './composition.js'
-import type { ReviewRoute } from './root-router.js'
+import type { ReviewHoldReason, ReviewRoute } from './root-router.js'
 
 export interface WakeDeliveryPort {
   (input: {
     readonly targetSessionId: string
     readonly wakeId: string
     readonly text: string
+    /**
+     * ROUND 84 — the ROUTED reviewer instance and the durable request this wake is about. Both are
+     * outputs of the ONE shared routing decision (`routeReview`), never re-derived by the delivery
+     * seam: the governed delivery records who was routed and for which leg, so the durable fact and
+     * the delivered message can never name different subjects. OPTIONAL because a caller that only
+     * has a session (the pre-round-84 seam shape) stays valid; the production notifier always passes
+     * them.
+     */
+    readonly recipientInstanceId?: string
+    readonly requestId?: string
   }): Promise<void>
 }
 
@@ -112,6 +122,39 @@ export interface Alpha6NotifierReviewerPort {
  * (the service's notification is fire-and-forget/liveness, so throwing cannot
  * change the durable outcome, but it must be visible).
  */
+/**
+ * ISSUE #825 (round 136) — the Leader-visible HOLD notice. A held review is a
+ * NOTICE, never an approval request: the router refused to pick a reviewer, so
+ * nobody may decide it through `team_resolve_control`. The text names the
+ * typed reason, the durable request and the contributed case so an operator can
+ * distinguish "the Team has no Officer" from "the Officer refused".
+ */
+export function renderLeaderReviewHoldNotice(input: {
+  readonly request: ControlRequestRecord
+  readonly holdReason: ReviewHoldReason
+  readonly reason: string
+  readonly currentLegId?: string
+}): string {
+  const request = input.request
+  return [
+    `[team-review-hold requestId=${request.requestId}]`,
+    'A Team review is ON HOLD — this is a NOTICE, not an approval request.',
+    'No reviewer was chosen (no Officer wake, no Leader fallback); nothing may be',
+    'approved or denied from this notice.',
+    '',
+    `requestId: ${request.requestId}`,
+    `hold: ${input.holdReason}`,
+    `reason: ${input.reason}`,
+    ...(input.currentLegId !== undefined ? [`leg: ${input.currentLegId}`] : []),
+    ...(request.approvalCaseId !== undefined ? [`approvalCase: ${request.approvalCaseId}`] : []),
+    ...(request.legOrdinal !== undefined ? [`legOrdinal: ${String(request.legOrdinal)}`] : []),
+    ...(request.toolName !== undefined ? [`tool: ${request.toolName}`] : []),
+    '',
+    'Inspect the durable request with `team_list_pending_control`.',
+    'The hold is durable; it clears only when routing can name a reviewer.',
+  ].join('\n')
+}
+
 export function createAlpha6RootControlNotifier(ports: {
   readonly rootSessionId: string
   readonly resolveCurrentReviewer: Alpha6NotifierReviewerPort
@@ -137,6 +180,19 @@ export function createAlpha6RootControlNotifier(ports: {
   readonly route?: (requestId: string, rootSessionId?: string) => Promise<ReviewRoute | null>
   /** The legacy Leader liveness notification, used for a LEGAL Leader route. */
   readonly notifyLeader?: (request: ControlRequestRecord) => Promise<void>
+  /**
+   * ISSUE #825 (round 136) — the durable HOLD fact + Leader-visible notice.
+   * Invoked BEFORE the typed refusal throws, so a held ask is never silent:
+   * the fact lands in the durable ledger (ledger `control` category) and the
+   * Leader receives a NOTICE (never an approval prompt). The port is
+   * deliberately non-authority: it writes no decision and grants nothing.
+   */
+  readonly onHold?: (input: {
+    readonly request: ControlRequestRecord
+    readonly holdReason: ReviewHoldReason
+    readonly reason: string
+    readonly currentLegId?: string
+  }) => Promise<void>
   /** Coordinator seam: when present, delivery goes through the latch. */
   readonly dispatchWake?: (input: {
     readonly rootSessionId: string
@@ -194,8 +250,16 @@ export function createAlpha6RootControlNotifier(ports: {
             await ports.notifyLeader(request)
             return
           }
+          if (route.kind === 'hold' && ports.onHold !== undefined) {
+            await ports.onHold({
+              request,
+              holdReason: route.holdReason,
+              reason: route.reason,
+              ...(route.currentLegId !== undefined ? { currentLegId: route.currentLegId } : {}),
+            })
+          }
           throw new Error(
-            `Alpha.6 review wake refused: request '${request.requestId}' is ${route.kind} (${route.reason}); no Officer wake and no Leader fallback`,
+            `Alpha.6 review wake refused: request '${request.requestId}' is ${route.kind} (${route.kind === 'hold' ? `${route.holdReason}: ${route.reason}` : route.reason}); no Officer wake and no Leader fallback`,
           )
         }
         if (route.target.kind === 'native-human') return
@@ -270,6 +334,10 @@ export function createAlpha6RootControlNotifier(ports: {
           targetSessionId,
           wakeId: `review:${request.requestId}`,
           text: renderOfficerReviewWake(request),
+          // ROUND 84: the routed reviewer + the durable leg ride the delivery, so the governed
+          // delivery fact names exactly who was woken for which request.
+          recipientInstanceId: reviewer.instanceId,
+          requestId: request.requestId,
         })
         return
       }
@@ -277,6 +345,8 @@ export function createAlpha6RootControlNotifier(ports: {
         targetSessionId,
         wakeId: `review:${mergedIds.join(',')}`,
         text: renderMergedOfficerReviewWake(merged),
+        recipientInstanceId: reviewer.instanceId,
+        requestId: request.requestId,
       })
   }
 }

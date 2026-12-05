@@ -1,0 +1,28 @@
+=== C5 screenshot --help ===
+Capture a PNG of the viewport, full page, DOM element or Canvas region
+
+Usage: bsk screenshot [OPTIONS]
+
+Options:
+      --session <SESSION>          Session id (omit to resolve via caller scope)
+      --context <CONTEXT>          Control context returned by cooperate sync. Required for shared-tab actions
+      --tab-id <TAB_ID>            Target tab. Defaults to the Agent Window's active tab
+      --depends-on <DEPENDS_ON>    Legacy strict-policy decision regions. Target policy uses --expect instead
+      --ref <REF>                  Optional `@eN` ref from the latest `bsk observe` or `bsk snapshot`. Crops the capture to the referenced DOM element or Canvas region
+      --full-page                  Scroll an ordinary web page from top to bottom and stitch a full-page PNG
+      --observation <OBSERVATION>  Explicit observation ID for visual or untargeted actions; never inferred from cached state
+      --expect <EXPECT>            JSON array of target facts to check before input: [{"target":"@e1","field":"text","equals":"Save"}]
+      --scope <SCOPE>              Full-page range: follow appended content, or capture the initial document height [possible values: follow, current]
+      --json                       Emit machine-readable JSON output (when meaningful)
+      --timeout <TIMEOUT>          Full-page capture/encoding timeout (e.g. 30s, 5m). Defaults to 2m
+      --out <OUT>                  Output PNG path. Defaults to `$TMPDIR/bsk-screenshot-<unix-ms>.png`
+      --quiet                      Suppress informational output
+  -v, --verbose...                 Increase log verbosity (`-v` debug, `-vv` trace)
+  -h, --help                       Print help
+
+=== C5 invalid caller scope ===
+error: invalid value 'r140-audit' for '--scope <SCOPE>'
+  [possible values: follow, current]
+
+For more information, try '--help'.
+exit=1

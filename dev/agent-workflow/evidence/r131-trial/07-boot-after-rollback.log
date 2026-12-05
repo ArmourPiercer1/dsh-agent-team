@@ -1,0 +1,4 @@
+== boot after rollback (layer removed, plugin removed)
+dump_exit=0; our rows in --dump-config: 0
+dsh web: http://127.0.0.1:3185/?token=G-FiXkVYvhZUCabD5HbIcc03tbrqZ7TCyHt-v4af_14
+http / => 401; sigterm_exit=0; port 3185 free

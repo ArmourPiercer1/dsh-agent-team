@@ -1,0 +1,100 @@
+[
+  {
+    "seq": 1,
+    "bodyType": "object",
+    "bodyKeys": [
+      "model",
+      "stream",
+      "messages",
+      "max_tokens",
+      "thinking",
+      "system",
+      "dsh_session_log",
+      "dsh_plugin_packages"
+    ],
+    "toolsLen": -1,
+    "firstToolName": null,
+    "markerFound": false,
+    "msgCount": 1
+  },
+  {
+    "seq": 2,
+    "bodyType": "object",
+    "bodyKeys": [
+      "model",
+      "stream",
+      "messages",
+      "max_tokens",
+      "thinking",
+      "output_config",
+      "system",
+      "tools",
+      "dsh_session_log",
+      "dsh_plugin_packages"
+    ],
+    "toolsLen": 26,
+    "firstToolName": "ask_user_question",
+    "markerFound": false,
+    "msgCount": 1
+  },
+  {
+    "seq": 3,
+    "bodyType": "object",
+    "bodyKeys": [
+      "model",
+      "stream",
+      "messages",
+      "max_tokens",
+      "thinking",
+      "output_config",
+      "system",
+      "tools",
+      "dsh_session_log",
+      "dsh_plugin_packages"
+    ],
+    "toolsLen": 41,
+    "firstToolName": "ask_user_question",
+    "markerFound": false,
+    "msgCount": 1
+  },
+  {
+    "seq": 4,
+    "bodyType": "object",
+    "bodyKeys": [
+      "model",
+      "stream",
+      "messages",
+      "max_tokens",
+      "thinking",
+      "output_config",
+      "system",
+      "tools",
+      "dsh_session_log",
+      "dsh_plugin_packages"
+    ],
+    "toolsLen": 41,
+    "firstToolName": "ask_user_question",
+    "markerFound": true,
+    "msgCount": 3
+  },
+  {
+    "seq": 5,
+    "bodyType": "object",
+    "bodyKeys": [
+      "model",
+      "stream",
+      "messages",
+      "max_tokens",
+      "thinking",
+      "output_config",
+      "system",
+      "tools",
+      "dsh_session_log",
+      "dsh_plugin_packages"
+    ],
+    "toolsLen": 41,
+    "firstToolName": "ask_user_question",
+    "markerFound": true,
+    "msgCount": 5
+  }
+]

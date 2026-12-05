@@ -1,0 +1,18 @@
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+[state session=wdju tab=330535998 ctx=c1 history_complete=false url="https://example.com/" title=""]
+@vom 1
+@view 573x429
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Example Domain"
+    paragraph "该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。"
+    paragraph "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes."
+    paragraph "هذا النطاق مُخصص للاستخدام في أمثلة التوثيق دون الحاجة إلى إذن. هذه ليست خدمة، يُرجى تجنب الاعتماد عليها لأغراض الاختبار والمراقبة."
+    paragraph "L’usage de ce domaine est réservé à des exemples de documentation, sans autorisation préalable. Il ne s’agit pas d’un service ; son utilisation à des fins de test ou de surveillance est à éviter."
+    paragraph "Данный домен предназначен для использования в примерах документации без необходимости получения предварительного разрешения. Это не сервис; не рекомендуется его использование для тестирования и мониторинга."
+    paragraph "Este dominio está destinado al uso en ejemplos de documentación sin necesidad de permiso. Esto no es un servicio; evitar utilizarlo para realizar pruebas o monitoreos."
+    @e1 link "Learn more" [→ iana.org]
+open-exit=0
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+[closed session=wdju]
+close-exit=0

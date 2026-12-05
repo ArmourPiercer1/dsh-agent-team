@@ -1,0 +1,3 @@
+$ node scripts/gen-team-presets.mjs --check
+[gen-team-presets] ok: shipped Team presets match the rule + pinned bases
+exit=0

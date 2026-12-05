@@ -179,10 +179,30 @@ describe('TeamView: the D2 open-in-Team-mode entry (zero-state picker rows)', ()
     await vi.waitFor(() => {
       expect(openTeamMode).toHaveBeenCalledTimes(1)
     })
-    expect(openTeamMode).toHaveBeenCalledWith(PICKER_ROOT)
+    // R152 — the host's liveness accounting rides the face call (the
+    // ensure step is skipped only for a root the host already reports LIVE;
+    // this row carries no `live` field → the legacy ensure path).
+    expect(openTeamMode).toHaveBeenCalledWith(PICKER_ROOT, { live: false })
     // the entry triggers the FACE only — the native open belongs to the
     // mount's two-phase sequence (pinned in d2-open-team-mode.test.ts)
     expect(base.openSession).not.toHaveBeenCalledWith(PICKER_ROOT)
+  })
+
+  it('R152 — a LIVE root row passes { live: true } to the face (the ensure skip is decided by the mount)', async () => {
+    const roots = makeRootsFace(() => Promise.resolve(okV3({ roots: [{ ...ROW_A, live: true }] }, 'team.listRoots')))
+    const openTeamMode = vi.fn(async (): Promise<TeamOpenModeOutcome> => ({ ok: true }))
+    const teamOpenMode = vi.fn(() => null as 'team' | null)
+    const view = render(<TeamView {...{ ...viewProps(), roots, openTeamMode, teamOpenMode }} />)
+    await vi.waitFor(() => {
+      expect(view.container.querySelector('[data-team-roots-list]')).not.toBeNull()
+    })
+    const entry = view.container.querySelector<HTMLButtonElement>('[data-team-mode-open-root]')
+    expect(entry).not.toBeNull()
+    fireEvent.click(entry as unknown as HTMLElement)
+    await vi.waitFor(() => {
+      expect(openTeamMode).toHaveBeenCalledTimes(1)
+    })
+    expect(openTeamMode).toHaveBeenCalledWith(PICKER_ROOT, { live: true })
   })
 
   it('a typed openTeamMode failure renders ONE verbatim error note on that row', async () => {

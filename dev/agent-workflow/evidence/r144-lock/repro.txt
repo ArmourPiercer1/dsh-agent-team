@@ -1,0 +1,48 @@
+# issue #836 — the settlement writer lock asked 'does this pid number exist?' instead of 'is THE WRITER alive?'
+# Reproduced and fixed in round 144. Nothing crashes, nothing sleeps, nothing is retried: each case
+# plants one lock file and opens one store. Command (from the worktree root):
+#   node dev/agent-workflow/evidence/r144-lock/writer-lock-reuse-repro.mjs <execution-settlement.js>
+
+===== PRE-FIX: the build shipped as v0.3.0-trial.15 (installed copy in tests/homes/r143-ship) =====
+$ node dev/.../writer-lock-reuse-repro.mjs tests/homes/r143-ship/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/settlement/execution-settlement.js
+REPRO module=tests/homes/r143-ship/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/settlement/execution-settlement.js
+REPRO bootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f self-pid=3 foreign-pid=2 foreign-start=141227427
+CASE A-legacy-no-ticks-born-after expect=reclaimed observed=refused code=SETTLEMENT_WRITER_CONFLICT
+CASE A-legacy-no-ticks-born-after why=the shipped .15 lock format: live pid number, written 10 min before that pid existed
+CASE A-legacy-no-ticks-born-after lock-before={"pid":2,"bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","acquiredAt":"2026-12-04T21:33:14.263Z"}
+CASE A-legacy-no-ticks-born-after lock-after-pid=2 lock-after-processStart=(absent)
+CASE B-recycled-pid-with-ticks expect=reclaimed observed=refused code=SETTLEMENT_WRITER_CONFLICT
+CASE B-recycled-pid-with-ticks why=recorded start ticks belong to someone else, so the pid number now names another process
+CASE B-recycled-pid-with-ticks lock-before={"pid":2,"bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","acquiredAt":"2026-12-04T21:43:14.263Z","processStart":"141227426"}
+CASE B-recycled-pid-with-ticks lock-after-pid=2 lock-after-processStart=141227426
+CASE C-live-writer-positive-control expect=refused observed=refused code=SETTLEMENT_WRITER_CONFLICT
+CASE C-live-writer-positive-control why=a live pid with its REAL ticks and an acquiredAt at now is the owner
+CASE C-live-writer-positive-control lock-before={"pid":2,"bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","acquiredAt":"2026-12-04T21:43:14.263Z","processStart":"141227427"}
+CASE C-live-writer-positive-control lock-after-pid=2 lock-after-processStart=141227427
+REPRO-VERDICT 2-CASE(S)-UNEXPECTED
+
+===== POST-FIX: the round-144 build (packages/runtime/dist mirror at HEAD) =====
+$ node dev/.../writer-lock-reuse-repro.mjs packages/runtime/dist/packages/runtime/settlement/execution-settlement.js
+REPRO module=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/runtime/dist/packages/runtime/settlement/execution-settlement.js
+REPRO bootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f self-pid=4 foreign-pid=2 foreign-start=141257449
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f at=2026-12-04T21:48:14.484Z
+CASE A-legacy-no-ticks-born-after expect=reclaimed observed=reclaimed
+CASE A-legacy-no-ticks-born-after why=the shipped .15 lock format: live pid number, written 10 min before that pid existed
+CASE A-legacy-no-ticks-born-after lock-before={"pid":2,"bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","acquiredAt":"2026-12-04T21:38:14.483Z"}
+CASE A-legacy-no-ticks-born-after lock-after-pid=4 lock-after-processStart=141257450
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=141257450 at=2026-12-04T21:48:14.484Z
+CASE B-recycled-pid-with-ticks expect=reclaimed observed=reclaimed
+CASE B-recycled-pid-with-ticks why=recorded start ticks belong to someone else, so the pid number now names another process
+CASE B-recycled-pid-with-ticks lock-before={"pid":2,"bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","acquiredAt":"2026-12-04T21:48:14.483Z","processStart":"141257450"}
+CASE B-recycled-pid-with-ticks lock-after-pid=4 lock-after-processStart=141257450
+CASE C-live-writer-positive-control expect=refused observed=refused code=SETTLEMENT_WRITER_CONFLICT
+CASE C-live-writer-positive-control why=a live pid with its REAL ticks and an acquiredAt at now is the owner
+CASE C-live-writer-positive-control lock-before={"pid":2,"bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","acquiredAt":"2026-12-04T21:48:14.483Z","processStart":"141257449"}
+CASE C-live-writer-positive-control lock-after-pid=2 lock-after-processStart=141257449
+REPRO-VERDICT ALL-CASES-AS-EXPECTED
+
+===== how to read it =====
+# A/B are the bug: a live pid NUMBER that is not the writer (a .15-format lock written before the
+# pid existed; a recycled pid carrying another process's ticks). .15 refused both, permanently.
+# C is the invariant that must survive: a live pid with its real ticks and an acquiredAt at now is
+# the owner, so the store still refuses and leaves the lock byte-for-byte untouched.

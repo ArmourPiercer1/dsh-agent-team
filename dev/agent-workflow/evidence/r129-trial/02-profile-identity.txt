@@ -1,0 +1,31 @@
+== profile package.json
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.2"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "dsh-agent-team"
+      ]
+    }
+  }
+}
+== installed identity
+"0.3.0-trial.2"
+{"node":"^22.19.0 || >=24.0.0","dsh":"0.2.0-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.3"}
+"0.2.0-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.3"
+== lock resolution
+      dsh-agent-team:
+        specifier: github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.2
+        version: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/173cce43dc576a8f53213785f906f8adfb66b0cf
+
+packages:
+--
+  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/173cce43dc576a8f53213785f906f8adfb66b0cf:
+    resolution: {gitHosted: true, integrity: sha512-ZjhIT5nC95thaI/t/BO4Iu6egbRlDQ5z2AivRak60/4YSqi2l25//TGI6kgE2k5oiuOX2A/RjomDcWdxz+x3DA==, tarball: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/173cce43dc576a8f53213785f906f8adfb66b0cf}
+TAG=173cce43dc576a8f53213785f906f8adfb66b0cf

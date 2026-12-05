@@ -1,0 +1,8 @@
+== (a) unknown deny name refused at authoring (observed surface)
+tool-deny-refused: TOOL_DENY_UNKNOWN_NAME: subagent_fork (not loaded in this profile); interrupt_agent (not loaded in this profile); list_agents (not loaded in this profile); lsp (not loaded in this profile); pwsh (not loaded in this profile); subagent_fork (not loaded in this profile); interrupt_agent (not loaded in this profile); list_agents (not loaded in this profile); lsp (not loaded in this profile); pwsh (not loaded in this profile)
+
+== (a2) non-empty deny with NO observable surface is refused
+tool-deny-refused: TOOL_DENY_SURFACE_UNAVAILABLE: no complete denyable tool surface has been observed in this runtime; cannot validate builtinToolDeny [subagent, subagent_fork, interrupt_agent, list_agents, send_message, lsp, pwsh] (refusing rather than passing)
+
+== (d) a truly invalid blueprint is still refused (not degraded)
+inspection-rejected: the draft is not a well-formed blueprint source (identity level): frontmatter-missing: blueprint document must start with a --- frontmatter delimiter line

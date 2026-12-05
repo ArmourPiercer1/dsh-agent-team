@@ -1,0 +1,12 @@
+{
+  "context_id": "cb04c09c-6c6f-43e3-8b5e-70baeb6a2b8a",
+  "ctx": "c1",
+  "obs": "o4",
+  "observation_id": "1531ea79-95ff-4ef5-9d10-95790805fb7e",
+  "session_id": "ogod",
+  "tab_id": 330536084,
+  "title": "",
+  "unchanged": false,
+  "url": "",
+  "vom": "@vom 1\n@view 1309x818\n@layers 1 focus=L1\nL1 page\n  RootWebArea \"DeepSeek Harness\"\n    group\n      @e18 button \"新建会话\"\n      @e1 button \"收起侧边栏\"\n    @e2 button \"新建会话\" [ctx: 工作区]\n    navigation \"全局面板\"\n      @e3 button \"插件\"\n    StaticText \"工作区\"\n    group\n      @e19 button \"搜索会话\"\n      @e20 textbox \"搜索会话名称\" [empty] placeholder=\"搜索会话名称\"\n    group\n      @e21 button \"视图选项\"\n      @e4 button \"添加工作区\"\n    tree \"会话\"\n      @e22 treeitem \"未分组\" [ctx: 会话]\n        @e23 button \"未分组\" [ctx: 会话]\n        @e24 button \"未分组\" [ctx: 会话]\n      @e25 treeitem \"新会话\" [ctx: 会话] [selected]\n        @e26 button \"新会话\" [ctx: 会话]\n        @e27 button \"新会话\" [ctx: 会话]\n    @e6 button \"新建团队\"\n    @e7 button \"设置 [has-submenu]\"\n    banner\n      @e8 button \"打开右侧边栏\"\n    StaticText \"探索未至之境\"\n    StaticText \"预览版\"\n    @e9 button \"选择工作区 [has-submenu]\" [ctx: 探索未至之境 预览版 Officer leader 暂无活动进度 选择一个工作区开始]\n    region \"团队\"\n      @e16 button \"团队 1 运行中\"\n      @e17 button \"收起团队概览\"\n        [§ active: 收起团队概览]\n          暂无活动进度\n          Officer\n          leader\n      list \"Officer leader\"\n        listitem \"Officer 已创建\"\n          StaticText \"Officer\"\n        listitem \"leader 运行中\"\n          StaticText \"leader\"\n      list \"暂无活动进度\"\n        listitem \"暂无活动进度\"\n    @e10 button \"选择一个工作区开始\"\n    @e11 textbox \"选择工作区 [has-submenu]\" [ctx: 选择一个工作区开始] [empty]\n    @e12 button \"添加文件或调用指令 [has-submenu]\" [disabled]\n    @e13 button \"访问模式，当前：工作区内修改\" [disabled]\n    @e14 button \"选择模型，当前 DeepSeek-V41-Flash，推理等级 High [has-submenu]\" [disabled]\n    @e15 button \"发送消息\" [disabled]\n    @e28 generic [drag-handle]"
+}

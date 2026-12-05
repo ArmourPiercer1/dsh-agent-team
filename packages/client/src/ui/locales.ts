@@ -63,6 +63,8 @@ export type TeamKey =
   | 'view.roots.note'
   | 'view.roots.members'
   | 'view.roots.noWorkspace'
+  | 'view.roots.cold'
+  | 'view.roots.notLive'
   | 'view.timeline.title'
   | 'view.timeline.empty'
   | 'view.timeline.aria'
@@ -181,6 +183,8 @@ export type TeamKey =
   | 'intent.initialWork.placeholder'
   | 'intent.compatibility'
   | 'intent.compatibility.checking'
+  | 'intent.compatibility.needBlueprint'
+  | 'intent.createdNotice'
   | 'intent.compatibility.ready'
   | 'intent.compatibility.degraded'
   | 'intent.compatibility.fatal'
@@ -260,6 +264,7 @@ export type TeamKey =
   | 'dock.running'
   | 'dock.pending'
   | 'dock.jump'
+  | 'dock.jumpHint'
   | 'dock.expand'
   | 'dock.collapse'
   | 'dock.members.empty'
@@ -374,6 +379,8 @@ export const zh: Record<TeamKey, string> = {
   'view.roots.note': '读取持久化团队失败：{message}',
   'view.roots.members': '{count} 名成员',
   'view.roots.noWorkspace': '（无默认工作区）',
+  'view.roots.cold': '该 Team 根未能复活（COLD）：{code}（{cause}）— {message}；不会被静默降级为普通 Agent，Leader 工具面不会挂载',
+  'view.roots.notLive': '未激活（当前无活的 Leader Agent）',
   'view.timeline.title': '时间线',
   'view.timeline.empty': '暂无委派记录',
   'view.timeline.aria': '团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位',
@@ -486,6 +493,8 @@ export const zh: Record<TeamKey, string> = {
   'intent.initialWork.placeholder': '交给 Leader 的初始任务…',
   'intent.compatibility': '兼容性',
   'intent.compatibility.checking': '正在检查兼容性…',
+  'intent.compatibility.needBlueprint': '先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。',
+  'intent.createdNotice': '团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。',
   'intent.compatibility.ready': '✓ 就绪',
   'intent.compatibility.degraded': '已按确认降级运行',
   'intent.compatibility.fatal': '✕ 团队无法创建',
@@ -564,6 +573,7 @@ export const zh: Record<TeamKey, string> = {
   'dock.running': '{count} 运行中',
   'dock.pending': '{count} 待裁决',
   'dock.jump': '打开团队标签页',
+  'dock.jumpHint': '团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可；这里只显示摘要。',
   'dock.expand': '展开团队概览',
   'dock.collapse': '收起团队概览',
   'dock.members.empty': '暂无成员状态',
@@ -675,6 +685,8 @@ export const en: Record<TeamKey, string> = {
   'view.roots.note': 'Failed to read the persisted teams: {message}',
   'view.roots.members': '{count} member(s)',
   'view.roots.noWorkspace': '(no default workspace)',
+  'view.roots.cold': 'This Team root could not be revived (COLD): {code} ({cause}) — {message}; it is never silently demoted to a plain Agent, so the Leader tool surface stays unmounted',
+  'view.roots.notLive': 'Not live (no live Leader agent)',
   'view.timeline.title': 'Timeline',
   'view.timeline.empty': 'No delegations yet',
   'view.timeline.aria': 'Team delegation timeline: wheel to zoom, drag to pan, arrow keys to pan, press 0 to reset',
@@ -787,6 +799,8 @@ export const en: Record<TeamKey, string> = {
   'intent.initialWork.placeholder': 'The initial work for the leader…',
   'intent.compatibility': 'Compatibility',
   'intent.compatibility.checking': 'Checking compatibility…',
+  'intent.compatibility.needBlueprint': 'Choose a team blueprint first: the compatibility check runs as soon as one is selected, and only then the create button enables.',
+  'intent.createdNotice': 'Team created: this conversation is the team root session, so you can direct it right here; members, approvals and governance live in the Team tab in the header.',
   'intent.compatibility.ready': '✓ Ready',
   'intent.compatibility.degraded': 'Running degraded per acknowledgements',
   'intent.compatibility.fatal': '✕ Team cannot be created',
@@ -865,6 +879,7 @@ export const en: Record<TeamKey, string> = {
   'dock.running': '{count} running',
   'dock.pending': '{count} pending',
   'dock.jump': 'Open the Team tab',
+  'dock.jumpHint': 'The Team page lives in the tab strip under the session title (Chat / Trajectory / Team) — pick “Team” there; this strip is a summary only.',
   'dock.expand': 'Expand the team overview',
   'dock.collapse': 'Collapse the team overview',
   'dock.members.empty': 'No member status yet',

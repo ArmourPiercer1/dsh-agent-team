@@ -1,0 +1,11 @@
+{
+  "source": "daemon",
+  "from_version": "0.5.0",
+  "target_version": "0.6.0",
+  "executable": "/home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c2-readonly/bin/bsk",
+  "result": "skipped",
+  "started_at_epoch_secs": 1796400779,
+  "updated_at_epoch_secs": 1796400779,
+  "error": "bsk cannot create files in /home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c2-readonly/bin: Permission denied (os error 13)",
+  "skip_reason": "not_writable"
+}

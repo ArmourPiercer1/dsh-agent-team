@@ -45,7 +45,7 @@ import type {
   MemberPolicy,
   TrustedMemberIdentity,
 } from '../../member-io-policy/src/types.js'
-import type { FsProviderConstructor } from './fs.js'
+import type { ApprovedAskProviderAuthority, FsProviderConstructor } from './fs.js'
 import type { GuardConsultObserver } from './guard-observability.js'
 import {
   installMemberIoProviders,
@@ -57,6 +57,8 @@ import {
 import type { ConfinedSubprocessRealmSpec, ConfinedTerminalRealmSpec, ConfinedWebRealmSpec } from './install.js'
 import type { MemberIoInstallation } from './types.js'
 import { TeamServiceInstallError } from './types.js'
+import { rootContextOf } from '../../src/plugin/vnext/context-root.mjs'
+import { toolSurfaceNames } from '../../src/plugin/vnext/tool-surface.mjs'
 
 /** One Member to mount: identity + the ceiling compiled for that generation. */
 export interface A5sfRealmMember {
@@ -69,7 +71,16 @@ export interface A5sfRealmMember {
 export interface A5sfRealmBinding {
   readonly identity: TrustedMemberIdentity
   readonly toolBindingIdentity: string
+  /** The bare tool name this binding narrows (additive, C 2026-11-21; absent on legacy bindings). */
+  readonly toolName?: string
   readonly effective: EffectiveIoPolicy
+  /**
+   * The v4 tool-level authorization and execution block, carried through from the SAME declaration
+   * the lanes came from. They are EXECUTION authority (may this tool start a process, on which
+   * executor), never an I/O lane; a process-class admission consults them, the fs/net lanes do not.
+   */
+  readonly authorization?: 'allow' | 'ask' | 'deny'
+  readonly execution?: { readonly implementationOrigin: string; readonly executionBoundary: 'trusted-host' | 'confined-subprocess' | 'delegated-remote' }
   readonly config?: Record<string, unknown>
 }
 
@@ -691,6 +702,37 @@ async function disposeFiberBounded(fiber: Fiber): Promise<void> {
 }
 
 /**
+ * A receiver for a forwarded service call that IS the live service for every
+ * member the router does not override.
+ *
+ * WHY (round 129, measured on 0.2.3-alpha.3). The router overrides exactly two
+ * fields — `layers` (so a forwarded registration lands in the routed layer) and
+ * `ctx` (so it lands in the member's context) — and until alpha.3 both hosts'
+ * `tools.register`/`systemPrompt.section` read ONLY those two from `this`, so a
+ * hand-built `{ layers, ctx }` literal receiver was faithful. alpha.3's
+ * `register` also calls `this.read(...)` (a public method of the same service)
+ * to check for a duplicate name, and a literal receiver threw `this.read is not
+ * a function` before any registration happened. Prototype-delegating to the
+ * REAL service keeps every other member real — without enumerating, copying or
+ * reaching into the host's private fields (CORE PATCH BUDGET = 0) — while the
+ * two routed fields stay exact.
+ *
+ * @param real - the live service the call is forwarded to.
+ * @param overrides - the routed fields (`layers`, `ctx`).
+ * @returns a receiver with those two own fields and the real service behind it.
+ */
+function routedServiceReceiver(real: object, overrides: { layers: unknown, ctx: Context }): object {
+  const receiver = Object.create(real) as object
+  // `defineProperty`, not assignment: the prototype is the host's service
+  // PROXY, and a plain `receiver.ctx = …` reaches that proxy's `set` trap
+  // (measured: "'set' on proxy: trap returned falsish for property 'ctx'").
+  // Own data properties are exactly the two routed fields, nothing more.
+  Object.defineProperty(receiver, 'layers', { value: overrides.layers, enumerable: true, configurable: true, writable: true })
+  Object.defineProperty(receiver, 'ctx', { value: overrides.ctx, enumerable: true, configurable: true, writable: true })
+  return receiver
+}
+
+/**
  * The narrowest registration router: intercept `tools.register` and
  * `systemPrompt.section`, forward per the caller's partition, delegate every
  * other member to the REAL service untouched. It reads no policy.
@@ -719,7 +761,7 @@ function createRegistrationRouters(
       // A malformed definition is the REAL registry's refusal, never an
       // anonymous drop: forward it so its validation error is the one seen.
       if (name === undefined) {
-        return realRegister.call({ layers: toolLayers, ctx: owningContextOf(this, targetCtx) }, definition)
+        return Reflect.apply(realRegister, routedServiceReceiver(realTools, { layers: toolLayers, ctx: owningContextOf(this, targetCtx) }), [definition])
       }
       partition.observed.add(name)
       if (!forwardTool(name)) {
@@ -728,21 +770,21 @@ function createRegistrationRouters(
       }
       partition.forwarded.add(name)
       partition.forwardedDefinitions.set(name, definition)
-      return realRegister.call({ layers: toolLayers, ctx: owningContextOf(this, targetCtx) }, definition)
+      return Reflect.apply(realRegister, routedServiceReceiver(realTools, { layers: toolLayers, ctx: owningContextOf(this, targetCtx) }), [definition])
     },
   })
   const systemPrompt = createRoutedService(realPrompt, targetCtx, {
     section(this: unknown, section: { readonly name?: unknown }) {
       const raw = typeof section?.name === 'string' ? section.name : undefined
       if (raw === undefined) {
-        return realSection.call({ layers: promptLayers, ctx: owningContextOf(this, targetCtx) }, section)
+        return Reflect.apply(realSection, routedServiceReceiver(realPrompt, { layers: promptLayers, ctx: owningContextOf(this, targetCtx) }), [section])
       }
       if (!forwardSection(raw)) {
         partition.dropped.add(`section:${raw}`)
         return () => {}
       }
       partition.forwardedSections.add(raw)
-      return realSection.call({ layers: promptLayers, ctx: owningContextOf(this, targetCtx) }, section)
+      return Reflect.apply(realSection, routedServiceReceiver(realPrompt, { layers: promptLayers, ctx: owningContextOf(this, targetCtx) }), [section])
     },
   })
   return { tools, systemPrompt, partition }
@@ -777,6 +819,14 @@ export interface MountA5sfRealmInput {
    * by the inherited, legacy-generation PTY service.
    */
   readonly terminal?: ConfinedTerminalRealmSpec
+  /**
+   * R3 PRODUCTION WIRING (round 95). The SAME invocation binder the centre
+   * spends one-shot grants through, handed to every realm guard this mount
+   * builds so a Provider can prove a minted receipt is still live. Omitted =
+   * default-preserving fail-closed asks. It is a liveness reader, NEVER an
+   * allow source: it cannot mint, widen a lane or override `deny`.
+   */
+  readonly approvedAskAuthority?: ApprovedAskProviderAuthority
 }
 
 export interface MountedA5sfRealm {
@@ -876,6 +926,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
     ...(input.subprocess === undefined ? {} : { subprocess: input.subprocess }),
     ...(input.web === undefined ? {} : { web: input.web }),
     ...(input.terminal === undefined ? {} : { terminal: input.terminal }),
+    ...(input.approvedAskAuthority === undefined ? {} : { approvedAskAuthority: input.approvedAskAuthority }),
   })
 
   // ROUTE C (2026-11-03): the native tool modules are re-mounted INSIDE the
@@ -921,6 +972,18 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
 
   try {
     for (const binding of input.bindings ?? []) {
+      // ROUND 76 — A PROCESS-CLASS BINDING GETS NO IO REALM.
+      //
+      // `installToolBindingRealm` isolates `fs` only; a `confined-subprocess` binding is executed by
+      // the MEMBER's process face, whose lane is the compiled ceiling (`ToolBindingRealm.faces`
+      // documents the refusal for `subprocess`/`terminals` consumers). Mounting an IO realm for it
+      // would nevertheless claim the tool's NAME in the routing authority below (`bindingToolNames`)
+      // and the ceiling router would then DROP that name — leaving no fiber to serve `bash` and a
+      // `SERVICE_MOUNT_FAILED` 'UNCOVERED name(s)' refusal (measured, round 76). The binding still
+      // reaches admission: the compiled answer (`compiled.bindings`) is the carrier, not this list.
+      // The assembler refuses a process-class binding that would narrow the ceiling, so skipping the
+      // IO realm never drops an enforceable narrowing.
+      if (binding.execution?.executionBoundary === 'confined-subprocess') continue
       const spec: ToolBindingRealmSpec = {
         identity: binding.identity,
         toolBindingIdentity: binding.toolBindingIdentity,
@@ -932,6 +995,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         spec,
         ...(input.providerClass === undefined ? {} : { providerClass: input.providerClass }),
         ...(input.onGuardConsult === undefined ? {} : { onGuardConsult: input.onGuardConsult }),
+        ...(input.approvedAskAuthority === undefined ? {} : { approvedAskAuthority: input.approvedAskAuthority }),
       }))
     }
   } catch (error) {
@@ -1198,10 +1262,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
     // detaches this verifier and clears `expectedDefinitions` BEFORE disposing
     // (`disposeNativeToolModules`), so it never reaches this check.
     const tools = installation.members[0]?.ctx?.get('tools') as
-      | {
-        get?: (name: string, scope: unknown) => unknown
-        schemas?: (scope: unknown) => readonly unknown[]
-      }
+      | { get?: (name: string, scope: unknown) => unknown }
       | undefined
     if (tools === undefined || tools === null) return
     try {
@@ -1225,16 +1286,15 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
       // that did not exist at arm time changes what the model can see, even
       // when no managed definition was lost. Invalidate instead of accepting it
       // silently; this also catches an unmanaged tool DISAPPEARING.
-      if (expectedSurfaceNames !== undefined && typeof tools.schemas === 'function') {
-        const now = new Set<string>()
-        for (const entry of tools.schemas(scope)) {
-          const name = typeof entry === 'string'
-            ? entry
-            : (entry as { name?: unknown } | null)?.name
-          if (typeof name === 'string') now.add(name)
+      if (expectedSurfaceNames !== undefined) {
+        // ONE cross-generation surface read (`schemas()` on rc.2/rc.5,
+        // `getAll()` on alpha.3, where `schemas()` was removed).
+        const surfaceNow = toolSurfaceNames(tools as object, scope)
+        if (surfaceNow !== null) {
+          const now = new Set<string>(surfaceNow)
+          for (const name of now) if (!expectedSurfaceNames.has(name)) surfaceAdded.push(name)
+          for (const name of expectedSurfaceNames) if (!now.has(name)) surfaceRemoved.push(name)
         }
-        for (const name of now) if (!expectedSurfaceNames.has(name)) surfaceAdded.push(name)
-        for (const name of expectedSurfaceNames) if (!now.has(name)) surfaceRemoved.push(name)
       }
       if (lateRegistrations.length > 0 || uncovered.length > 0 || surfaceAdded.length > 0 || surfaceRemoved.length > 0) {
         invalidateNativeShadow(uncovered, surfaceAdded, surfaceRemoved, lateRegistrations)
@@ -1261,19 +1321,11 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
    * escape). Any `tools/change` BEFORE this baseline is definition-only.
    */
   const captureSurfaceBaseline = (scope: unknown): void => {
-    const tools = installation.members[0]?.ctx?.get('tools') as
-      | { schemas?: (scope: unknown) => readonly unknown[] }
-      | undefined
-    if (tools === undefined || tools === null || typeof tools.schemas !== 'function') return
+    const tools = installation.members[0]?.ctx?.get('tools') as object | undefined
+    if (tools === undefined || tools === null) return
     try {
-      const names = new Set<string>()
-      for (const entry of tools.schemas(scope)) {
-        const name = typeof entry === 'string'
-          ? entry
-          : (entry as { name?: unknown } | null)?.name
-        if (typeof name === 'string') names.add(name)
-      }
-      expectedSurfaceNames = names
+      const names = toolSurfaceNames(tools, scope)
+      expectedSurfaceNames = names === null ? undefined : new Set<string>(names)
     } catch {
       expectedSurfaceNames = undefined
     }
@@ -1668,7 +1720,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         const scope = options?.scope
         const before = new Map<string, unknown>(expected.map((name) => [name, realTools.get?.(name, scope)]))
         const windowFibers: Fiber[] = []
-        const detachWindow = memberTarget.root.on('internal/plugin', (created: Fiber) => {
+        const detachWindow = rootContextOf(memberTarget).on('internal/plugin', (created: Fiber) => {
           windowFibers.push(created)
         })
         let fiber: Fiber | undefined
@@ -1811,7 +1863,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         // Every fiber created while this mount runs, filtered by ancestry once
         // the router fiber exists (a deferred `ctx.inject` child appears here).
         const windowFibers: Fiber[] = []
-        const detachWindow = target.root.on('internal/plugin', (created: Fiber) => {
+        const detachWindow = rootContextOf(target).on('internal/plugin', (created: Fiber) => {
           windowFibers.push(created)
         })
         try {

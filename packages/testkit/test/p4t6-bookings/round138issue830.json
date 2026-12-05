@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND138ISSUE830",
+  "paths": [
+    "packages/runtime/test/r138-review-wake-projection.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1341,
+    "to": 1342
+  },
+  "reason": "Round 138 (issue #830): ONE new scannable spec, packages/runtime/test/r138-review-wake-projection.test.ts — the regression suite for a genuine product defect found by running the trial live: the closed host FACT_TYPE_CATEGORY map had no row for the durable Alpha.6 wake pair (team-review-wake-routed / team-review-wake-delivered), so the FIRST routed ask made every later team.getProjection throw TEAM_PROJECTION_SOURCE_LEDGER_CATEGORY_UNKNOWN, and because the ledger is append-only that break was permanent for the Team. The suite builds a real world, appends both wake facts through the production control-fact writer, reads them back through the real domain read port, and asserts they project into the frozen `control` category (no ninth category); it also pins that an unknown type is still refused. Proven RED before the map rows and green after. The production edit rides the ALREADY-COUNTED packages/runtime/src/plugin/projection-source.ts; the client mirror edit rides the ALREADY-COUNTED packages/client/src/model/ledger-adapter.ts; dist mirrors and dev/** evidence are outside the scan. Zero new denylist vocabulary; the denylist hit set is measured unchanged.",
+  "tieNote": "MEASURED on this tree with the file on disk and no booking: the scan arithmetic is 1341 + 1 = 1342 (base 0 + sum of booked lanes), and the full root suite reported the real ledger red on exactly this one unbooked path before the booking was added. Same law, no tolerance; the round-137 lane (1340 -> 1341) is untouched and still counted."
+}

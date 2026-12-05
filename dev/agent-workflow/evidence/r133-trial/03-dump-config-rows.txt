@@ -1,0 +1,17 @@
+== --dump-config rows (rc.5 CLI, isolated trial.5 home)
+exit=0; stderr bytes: 0
+preset team-standard: row=preset-team-standard order=60 base=standard plugins=20 (base 32 ids)
+  removed-row ids that must be absent (7): tool-subagent-control, tool-subagent, tool-subagent-fork, workflow-ptc, tool-workflow, tool-plugin-manager, tool-plugin-market
+  absent in dump: ALL ABSENT
+  retained rows missing from dump: none
+  persona prefix starts with Team line: true suffix set: true
+
+preset team-cordis: row=preset-team-cordis order=61 base=cordis plugins=19 (base 32 ids)
+  removed-row ids that must be absent (8): tool-subagent-control, tool-subagent, tool-subagent-fork, workflow-ptc, tool-workflow, tool-plugin-manager, tool-plugin-market, tool-cordis
+  absent in dump: ALL ABSENT
+  retained rows missing from dump: none
+  persona prefix starts with Team line: true suffix set: true
+
+team host row: dsh-agent-team/host
+web transport: a5sf-web-transport
+client row: dsh-agent-team

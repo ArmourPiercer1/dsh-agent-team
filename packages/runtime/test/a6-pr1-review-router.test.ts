@@ -143,6 +143,21 @@ describe('routeReview — frozen §3.2 priority', () => {
     })
   })
 
+  it('ISSUE #825: a NOT-ADMITTED Officer holds UNCONDITIONALLY — `whenOfficerUnavailable: leader` does not apply', () => {
+    // The Blueprint's `whenOfficerUnavailable` governs a reviewer that EXISTS
+    // but is not usable right now. "No Officer was ever admitted" is not an
+    // availability choice: taking over as Leader there would silently reassign
+    // the authority the v5 Blueprint declared, so the router may only HOLD.
+    const leaderPolicy = blueprintReviewPolicyFrom({ ...ROUTING, whenOfficerUnavailable: 'leader' }) as BlueprintReviewPolicy
+    const route = routeReview(input({
+      policy: leaderPolicy,
+      currentOfficer: { status: 'missing', hasAdmissionHistory: false },
+    }))
+    expect(route).toMatchObject({ kind: 'hold', holdReason: 'officer-not-admitted' })
+    // A hold is NOT a decision and NOT a recipient: no target is invented.
+    expect('target' in route).toBe(false)
+  })
+
   it('missing admission history, ambiguous and unconfirmed Officer states hold; never guess', () => {
     expect(routeReview(input({ currentOfficer: { status: 'missing', hasAdmissionHistory: false } }))).toMatchObject({
       kind: 'hold', holdReason: 'officer-not-admitted',

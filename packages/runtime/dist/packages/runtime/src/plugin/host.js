@@ -56,6 +56,8 @@ import { register } from 'module';
 import { fileURLToPath } from 'url';
 import { REMOTE_RPC_CHANNEL } from '../../../remote/src/handlers/register.js';
 import { ARTIFACT_READ_GRANTED_FACT_TYPE, TeamArtifactAuthority, } from '../../artifact-read/index.js';
+import { centreConfigViolation } from './vnext/centre-config.js';
+import { createAlpha6RowRefusalHook } from './vnext/row-refusal-entry.js';
 import { MCP_FACET_WILDCARD, resolveDurableMcpFacet, } from '../../agent-setup/capability/index.js';
 import { resolveDurableModelSelection } from '../../agent-setup/model/index.js';
 import { createOrOpenTeamDomainDetailed, createTeamDomain, openTeamDomain, } from '../../../storage/repositories/index.js';
@@ -82,6 +84,8 @@ import { SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS } from '../../../domain/blueprint
 import { TEAM_DOMAIN_SCHEMA_VERSION } from '../../../storage/schema/index.js';
 import { LEADER_INSTANCE_ID } from '../../../contracts/src/index.js';
 import { classifyBlueprintAnchor, createBlueprintAuthority } from './blueprint-authority.js';
+import { assessBuiltinToolDeny } from './vnext/tool-deny-admission.mjs';
+import { observedDenyableSurface } from './vnext/tool-deny-surface.mjs';
 import { createBoundBlueprintResolver } from './bound-blueprint.js';
 import { createLiveBlueprintCatalog } from './blueprint-live-catalog.js';
 import { createBlueprintSourceIndex } from './blueprint-source-index.js';
@@ -111,7 +115,7 @@ import { createRuntimeRequirementFactsProvider } from '../../requirement-facts/i
 // contract.
 import { SHIPPED_STATE_DEPLOYMENT_DEFAULT_PRESET_ID, shippedStatePersonaObserver, } from '../../requirements/observed-persona.js';
 import { TEAM_ARTIFACT_AUTHORITY_SERVICE } from './artifact-grant-bridge.js';
-import { createTeamProductionRoot } from './root.js';
+import { createTeamProductionRoot } from './vnext/root.js';
 import { ALPHA6_WAKE_MARKER } from '../../alpha6/wake-dispatch.js';
 import { createTeamSessionActivationFence } from './team-session-activation.js';
 import { resolveOwningTeamRoot } from './team-session-ownership.js';
@@ -189,10 +193,11 @@ function registerUpstreamResolverOnce() {
  * the entry's ONLY input channel — a malformed composition must reject
  * apply, not degrade).
  * @param raw - the unvalidated `config:` of the row.
+ * @param hooks - entry-side observers of a refusal (see {@link TeamPluginConfigValidationHooks}).
  * @returns the validated config.
  * @throws {TeamPluginError} TEAM_PLUGIN_CONFIG_INVALID with the failing field.
  */
-export function validateTeamPluginConfig(raw) {
+export function validateTeamPluginConfig(raw, hooks) {
     // NB: function declaration, not a const arrow — TypeScript 6.0.3 control
     // flow only treats a never-returning call as an abrupt completion when the
     // callee is a function declaration (or ambient declaration); never-typed
@@ -220,6 +225,27 @@ export function validateTeamPluginConfig(raw) {
         fail('generation must be a positive integer');
     if (c.defaultWorkspace !== undefined && typeof c.defaultWorkspace !== 'string')
         fail('defaultWorkspace must be a string when present');
+    // The CENTRE's own config rules live in `vnext/centre-config.ts` so they are testable without
+    // booting the host (host.ts reaches the remote handler tree through `.js` specifiers that only
+    // exist after a build). This call is the only place they are enforced.
+    //
+    // ROUND 84: the Alpha.6 rule is a COHERENCE rule now, so it reads the same four pieces the wiring
+    // needs — the opt-in, the durable centre, the durable wake-intent directory and the bound Blueprint
+    // source whose authored v5 `reviewRouting` policy it must find. Passing a narrower fact set would
+    // make "no routing policy" unobservable at the only production enforcement point.
+    const centreViolation = centreConfigViolation(c);
+    if (centreViolation !== undefined) {
+        // The refusal is decided HERE. The entry gets the chance to make it durable through the product's
+        // own point before the unchanged throw below; a hook fault is reported, never allowed to soften or
+        // delay the refusal (the validator still fails on the next line).
+        try {
+            hooks?.onCentreRefusal?.(centreViolation, c);
+        }
+        catch (error) {
+            console.warn(`[dsh-agent-team] row refusal could not be recorded (the row is still refused): ${error instanceof Error ? error.message : String(error)}`);
+        }
+        fail(centreViolation);
+    }
     if (!Array.isArray(c.seedMembers))
         fail('seedMembers must be an array');
     for (const seed of c.seedMembers) {
@@ -331,7 +357,7 @@ export function validateTeamPluginConfig(raw) {
  * @returns the derived glue file URL.
  */
 export function defaultGlueUrl(hostModuleUrl) {
-    return new URL('./live/agent-bindings.mjs', hostModuleUrl).href;
+    return new URL('./vnext/agent-bindings.mjs', hostModuleUrl).href;
 }
 /**
  * The row config with the default-workspace derivation applied
@@ -791,6 +817,29 @@ export async function apply(ctx, config) {
             }
             return svc.composedPreset(agentCtx);
         },
+        // SHAPE A (round 61): the preset's OWN composition rows, through the same lazy public seam.
+        // A composition service that cannot answer compositionInventory is a typed refusal at the
+        // governed member's bind: the module set for its native tools may not be guessed.
+        async compositionInventory() {
+            const svc = ctx.get('agentPresets');
+            if (svc === undefined || svc === null || typeof svc.compositionInventory !== 'function') {
+                throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_SERVICE_MISSING, 'the "agentPresets" public service is absent (or lacks compositionInventory) — a governed member derives its default native-tool module set from the active preset\'s own rows and refuses rather than leaving them on the base provider');
+            }
+            return svc.compositionInventory();
+        },
+        async readDocument(presetId) {
+            const svc = ctx.get('agentPresets');
+            if (svc === undefined || svc === null || typeof svc.readDocument !== 'function') {
+                throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_SERVICE_MISSING, 'the "agentPresets" public service is absent (or lacks readDocument) — a governed member reads its preset rows\' declared config through this public seam; it never invents a second set of module defaults');
+            }
+            const doc = await svc.readDocument(presetId);
+            if (typeof doc === 'string')
+                return doc;
+            if (doc !== null && typeof doc === 'object' && typeof doc.content === 'string') {
+                return doc.content;
+            }
+            throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_SERVICE_MISSING, `the "agentPresets" readDocument returned no YAML content for preset '${presetId}' — the governed native module configs cannot be read (fail closed)`);
+        },
     };
     // pre-alpha3 W2-A (review fix F14, guide §5 B): the PRODUCTION persona
     // observer over the DSH public `agentPresets` seam — `compositionInventory`
@@ -995,6 +1044,21 @@ export async function apply(ctx, config) {
         // The production root installs the registration seam during its
         // construction (A31); current() throws the seam's stable
         // not-installed code if that ever regresses (propagated as-is).
+        //
+        // ROUND 74 (owner ruling `docs/reviews/20261122-1536.txt` §3): a centre-configured row BUILDS the
+        // S6 command plane again (as a governed management control plane), so this branch is no longer the
+        // centre-row path — `installed` is true there and the registration mounts below. The branch stays
+        // as the DEFENSIVE leg for any root whose seam is genuinely absent (a future composition that does
+        // not build the plane, or a test root): a disabled seam is a "skipped" mount (not "failed"), never
+        // a boot failure, and this leg has nothing to register.
+        if (!root.seams.remoteHandlerRegistration.installed) {
+            const skipped = {
+                state: 'skipped',
+                reason: 'the root did not install a remote handler registration seam (no S6 command plane in this composition); nothing to register',
+            };
+            remoteMountState = skipped;
+            return skipped;
+        }
         const registerRemote = root.seams.remoteHandlerRegistration.current();
         let registration;
         try {
@@ -1103,7 +1167,22 @@ export async function apply(ctx, config) {
     async function bootstrap() {
         // A broken row must not arm the upstream resolution hook: validate the
         // row config first, then register the resolver exactly once per process.
-        const validatedConfig = validateTeamPluginConfig(config);
+        //
+        // ROUND 68 (shape A): the row gate decides the refusal, and THIS entry makes it durable. The hook
+        // writes the product's own invocation-authority fact + `REFUSED`/`not-started` settlement through
+        // `createHostSurfaceRefusalPoint` at the exact moment `centreConfigViolation` refuses, then the
+        // validator throws the SAME typed error it threw before (the hook cannot un-refuse anything).
+        const validatedConfig = validateTeamPluginConfig(config, {
+            onCentreRefusal: createAlpha6RowRefusalHook({
+                onFault: (error, context) => {
+                    console.warn(`[dsh-agent-team] row refusal could not be recorded (${JSON.stringify(context)}): ${error instanceof Error ? error.message : String(error)} — the row is still refused`);
+                },
+                onRecorded: (recorded) => {
+                    console.warn(`[dsh-agent-team] row refused at validation and RECORDED: code=${recorded.code} ` +
+                        `callId=${recorded.callId} fact=${recorded.ledgerPath} settlement=${recorded.settlementDir}`);
+                },
+            }),
+        });
         // D9: the launch-directory default workspace (explicit config wins).
         const rowConfig = withDefaultWorkspace(validatedConfig, process.cwd());
         registerUpstreamResolverOnce();
@@ -1275,6 +1354,14 @@ export async function apply(ctx, config) {
             throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_GLUE_UNAVAILABLE, 'the glue module does not export createAgentBindings');
         }
         const teamToolsRef = { current: undefined };
+        // ISSUE #823 (round 132): the shared boot-time deny-degradation sink. The
+        // live glue pushes dropped names, the root records them on the durable
+        // compatibility state after its boot. One array per row instance.
+        const toolDenyDegradations = [];
+        // The authoring-time denyable surface: the module's per-tools-service memory
+        // (populated by every agent setup, and stable across a patch reload in this
+        // process). Read lazily by intent.probe.
+        const denyableToolSurface = () => observedDenyableSurface(ctx.get('tools'));
         // A6 (alpha.2 plan §11): the shared control-service reference (the
         // teamToolsRef pattern) — created here, passed to BOTH the glue (which
         // reads it lazily in agentSetup) and the root (which fills it during
@@ -1328,12 +1415,6 @@ export async function apply(ctx, config) {
         // boundary resolves, the ref is filled; a world without the ref (test
         // compositions) keeps the pre-PR-B legacy input.
         const policyReaderRef = { current: null };
-        // 9e-3 (PR358): the shared PA call-level facts adapter ref (the same
-        // late-fill pattern as policyReaderRef): created before the glue, filled
-        // with builtRoot.paReadCallFactsRef.current right after root
-        // construction. The plane's consumption edge awaits THIS reader — one
-        // adapter with the Control verifier, no second authority path.
-        const paReadCallFactsRef = { current: undefined };
         // pre-alpha3 PR4 — the shared permission-plane reference (the exact
         // `controlServiceRef` / `artifactAuthorityRef` precedent): a construction-
         // time object the ROOT fills during its construction; the live glue reads
@@ -1533,6 +1614,10 @@ export async function apply(ctx, config) {
                 { teamSessionId: rowConfig.rootSessionId, memberInstanceId: LEADER_INSTANCE_ID },
             ],
         });
+        // R1 (review `20261124-0151` §1): the ONE v3 authority-ceiling CONTEXT reader, built once over the
+        // facts above and shared by BOTH consumers — the root's operation-recheck adapter and the Alpha.6
+        // case producer the glue receives below. One reader, one answer.
+        const permissionAuthorityCeiling = createAuthorityCeilingReader({ facts: permissionFacts });
         // A4-PR6 §6.A — the governance-warning service (Ruling PR6-H: THIN —
         // no new bound-Blueprint resolution, no new canonicalizer, no member
         // addressing). The gate's question is TEAM-level: the Leader expansion
@@ -1608,6 +1693,71 @@ export async function apply(ctx, config) {
         if (anchorState.status === 'refused') {
             console.warn(degradedAnchorBootLine(rowConfig.rootSessionId, anchorState));
         }
+        // --- ISSUE #823 (round 132): the open-path RECONCILE ----------------------------------------
+        //
+        // EXACT RULE — a `resume` boot rebinds the durable TeamSession snapshot to the row's
+        // current anchor IFF ALL of:
+        //   1. the bound Blueprint is KNOWN-BAD: the durable compatibility row carries the
+        //      `boot-runtime` failure marker this build writes, OR a `bootWarnings` entry whose
+        //      `blueprintRevision` is THIS bound revision (a previous fixed boot had to drop an
+        //      un-denyable name, durable across a process restart), OR the bound revision's
+        //      `builtinToolDeny` is statically inadmissible under the deny surface observed in this
+        //      process (the pre-fix rows have no marker — their badness is precisely the deny list);
+        //   2. the anchor parses `runnable` and carries the SAME blueprintId (a different blueprint
+        //      identity is never auto-bound: that would silently replace the team's contract);
+        //   3. the anchor genuinely CHANGED: its revision or contentHash differs from the bound ref.
+        // It NEVER rebinds an unchanged document (that row boots degraded-with-warning instead), and
+        // it NEVER binds a revision whose boot failed while the document stayed the same. The anchor
+        // is FROZEN first (the registry barrier), then the single conditioned durable write lands.
+        if (resolvedPhase === 'resume' && anchorState.status === 'runnable') {
+            const durableSession = domain.repositories.teamSessions.get(rowConfig.rootSessionId);
+            if (durableSession !== undefined &&
+                String(durableSession.blueprint.blueprintId) === String(anchorState.blueprint.blueprintId)) {
+                const changed = Number(durableSession.blueprint.revision) !== Number(anchorState.blueprint.revision) ||
+                    String(durableSession.blueprint.contentHash) !== String(anchorState.blueprint.contentHash);
+                if (changed) {
+                    const compatibilityRow = await domain.repositories.compatibility.get(rowConfig.rootSessionId);
+                    const outcomes = compatibilityRow?.outcomes;
+                    let knownBad = outcomes?.['bootFailure'] !== undefined;
+                    if (!knownBad && Array.isArray(outcomes?.['bootWarnings'])) {
+                        // A previous FIXED boot degraded this exact bound revision (its
+                        // warning names an un-denyable tool). Durable across a
+                        // process restart, so the next open with a changed anchor can
+                        // reconcile instead of replaying the degraded revision forever.
+                        knownBad = outcomes['bootWarnings'].some((entry) => {
+                            const warning = entry;
+                            return String(warning['blueprintRevision'] ?? '') === String(durableSession.blueprint.revision);
+                        });
+                    }
+                    if (!knownBad) {
+                        const surface = denyableToolSurface();
+                        if (surface !== null && surface.complete) {
+                            try {
+                                const boundSnapshot = await blueprintAuthority.resolveSnapshot(durableSession.blueprint);
+                                knownBad = !assessBuiltinToolDeny(boundSnapshot, surface).ok;
+                            }
+                            catch {
+                                // An unresolvable bound revision is not proof of a bad deny list;
+                                // the boot itself will report the typed cause.
+                                knownBad = false;
+                            }
+                        }
+                    }
+                    if (knownBad) {
+                        await blueprintAuthority.freezeSnapshot(anchorState.blueprint);
+                        await domain.repositories.teamSessions.rebindBlueprint(rowConfig.rootSessionId, {
+                            blueprintId: anchorState.blueprint.blueprintId,
+                            revision: anchorState.blueprint.revision,
+                            contentHash: anchorState.blueprint.contentHash,
+                        });
+                        console.warn(`[dsh-agent-team] issue #823 recovery: TeamSession '${rowConfig.rootSessionId}' was re-bound from ` +
+                            `${String(durableSession.blueprint.blueprintId)}@${String(durableSession.blueprint.revision)} ` +
+                            `to the changed anchor ${String(anchorState.blueprint.blueprintId)}@${String(anchorState.blueprint.revision)} ` +
+                            `(the previous bound revision is known-bad: boot-failure marker or a non-denyable builtinToolDeny)`);
+                    }
+                }
+            }
+        }
         // --- alpha5 PTC fs half-arm: the host-level `approval/request` install -
         // Public waterfall (api-catalog: "return an outcome to claim the request
         // or call next() to delegate"). Installed ONCE per row activation,
@@ -1629,6 +1779,13 @@ export async function apply(ctx, config) {
         // sync residency port leaves open (quiesce.ts release-residency does not
         // await the dispose); this listener is the state-cleanup face, never a
         // race the row depends on.
+        //
+        // ROUND 92 / OWNER RULING (`docs/reviews/20261124-0151.txt` §PTC, 2026-11-24): PTC / `run_code`
+        // is NOT SUPPORTED this generation, and this install line STAYS. The row adjudicates EVERY sandbox
+        // escalation ask on the public waterfall (the host bash/pwsh process tools raise the same
+        // `escalate sandbox to <mode>:` prefix), so it is shared escalation governance, not a PTC tool
+        // surface; the ruling closed the TOOL, and `vnext/admission.ts` refuses it before this row can be
+        // asked. See `ADR-ptc-unsupported.md` for the kept-wiring rationale.
         const ptcEscalationRef = { current: null };
         if (typeof ctx.on === 'function' && typeof glue.createPtcEscalationRouter === 'function') {
             const ptcRouter = glue.createPtcEscalationRouter();
@@ -1646,6 +1803,12 @@ export async function apply(ctx, config) {
             teamToolsRef,
             controlServiceRef,
             ptcEscalationRef,
+            // ROUND 78: resolved lazily at bindings construction (the base bundle's
+            // agent-default-model row), never an inject dependency of this row — a
+            // profile without a model default must still mount and fail exactly where
+            // rc.5 fails (at the first step), not be parked at apply time.
+            denyDegradationRef: toolDenyDegradations,
+            agentDefaultModel: ctx.get('agentDefaultModel'),
             now: () => new Date().toISOString(),
             // BP-F (issue #2 blueprint-loading, plan §11.1): the per-Team bound-
             // blueprint resolver (the glue's dynamic Team authority — the three-
@@ -1703,6 +1866,12 @@ export async function apply(ctx, config) {
             // lanes read) for the PA call-level facts adapter's overlay generation,
             // + the ONE facts object for its ceiling readers (untyped mjs glue).
             permissionOverlay,
+            // R1 (owner ruling, review `20261124-0151` §1): the SAME single v3
+            // authority-ceiling context reader the root receives, so a QUALIFYING
+            // ordinary ask can freeze its case identity from the Team's own authority
+            // documents. Without it the Alpha.6 case producer stays unwired and the
+            // plain Leader/Human path is untouched.
+            permissionAuthorityCeiling,
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             permissionAuthorityFacts: permissionFacts,
             // C1 (restart-recovery, guide §4.3): the Team session-activation fence
@@ -1715,7 +1884,6 @@ export async function apply(ctx, config) {
             // (filled with builtRoot.policyReader right after root construction
             // — the glue reads it lazily per boundary; see the ref's rationale).
             policyReaderRef,
-            paReadCallFactsRef,
             // pre-alpha3 PR-C §C.6/§C.7: the durable capability-runtime telemetry
             // hook — the glue emits the MCP mount transitions (mount-failed /
             // mount-restored) and the host durably records each as a
@@ -2160,6 +2328,18 @@ export async function apply(ctx, config) {
         // --- a failed world; the route stays registered, the catalog reads
         // --- stay servable, every other remote method fails closed).
         let teamRuntimeReadiness = 'starting';
+        // ISSUE #823 (round 132): a FAILED boot is no longer terminal. The typed
+        // cause rides every refused remote method, and the next non-catalog call
+        // gets ONE bounded re-boot (max two attempts total). The retry is
+        // implemented below (it needs `builtRoot`); the getter is wired here so the
+        // root's dispatcher can read it.
+        let teamRuntimeBootFailure;
+        let teamRuntimeBootAttempts = 0;
+        const MAX_BOOT_ATTEMPTS = 2;
+        // Assigned once below, after `builtRoot`/`live` exist; the callback only reads it
+        // at call time, so the declaration has to precede the root construction.
+        // eslint-disable-next-line prefer-const
+        let retryBootImpl;
         // --- the production root (the SINGLE assembly point, A01–A29 + seams) -----
         const builtRoot = createTeamProductionRoot({
             config: resolvedRowConfig,
@@ -2193,7 +2373,7 @@ export async function apply(ctx, config) {
             // A4-PR2 lane C: the v3 authority-ceiling context reader (ADR A5-12). The v3 decision
             // itself is NOT made here — this line injects the reader that makes it, from the
             // SAME bound-Blueprint resolution every other permission fact is read through.
-            permissionAuthorityCeiling: createAuthorityCeilingReader({ facts: permissionFacts }),
+            permissionAuthorityCeiling,
             // A4-PR6 §6.A — the ONE governance-warning port, forwarded verbatim to
             // the s6 start gate (root.ts adds zero logic; the service is assembled
             // above, next to the facts it reads through).
@@ -2227,6 +2407,12 @@ export async function apply(ctx, config) {
             // readiness — the mounted remote dispatcher gates the non-catalog
             // methods on it (the mount happens BEFORE the live boot is awaited).
             remoteReadiness: () => teamRuntimeReadiness,
+            remoteReadinessFailure: () => teamRuntimeBootFailure,
+            remoteReadinessRetry: async () => {
+                await retryBootImpl?.();
+            },
+            denyableToolSurface,
+            denyDegradationRef: toolDenyDegradations,
             // pre-alpha3 W2-A (review fix F1, guide §2.3): the runtime
             // requirement-facts authority (the #40 live environment source for the
             // RequirementAuthority — the #42 consumer switching, W3-A, reads it off
@@ -2242,7 +2428,6 @@ export async function apply(ctx, config) {
         // boundaries: the remote surface is not servable until the boot is
         // armed, and the boot preload below runs after this point).
         policyReaderRef.current = builtRoot.policyReader;
-        paReadCallFactsRef.current = builtRoot.paReadCallFactsRef?.current;
         // Alpha.6 (opt-in only): the REAL Host turn boundary for a review latch.
         // `agent/inbox/claimed` is the message's owning turn start; `agent/status`
         // idle is the turn end. The marker filter keeps ordinary user turns from
@@ -2480,14 +2665,16 @@ export async function apply(ctx, config) {
         else {
             logRemoteMountOutcome(mountRemoteNow(builtRoot, connection, false), 0);
         }
-        // BP-G (issue #2 blueprint-loading, plan §12.2): the awaited live boot
-        // — the readiness state settles around it ('ready' on success,
-        // 'failed' on rejection — terminal: no automatic retry, no re-boot);
-        // the rejection propagates UNCHANGED to the ready promise (the boot
-        // failure is still the world's failure — the repair isolates the
-        // route from it, never the world from it).
-        try {
-            await builtRoot.boot();
+        // BP-G (issue #2 blueprint-loading, plan §12.2): the awaited live boot —
+        // the readiness state settles around it ('ready' on success, 'failed' on a
+        // rejection + its typed cause). ISSUE #823 (round 132): a failure is no
+        // longer terminal — a bounded re-boot (one extra attempt, at the next
+        // non-catalog remote call) and the durable marker / open-path reconcile
+        // recover it without a new rootSessionId. The FIRST boot's rejection still
+        // propagates UNCHANGED to the ready promise (the boot failure is still the
+        // world's failure — the repair isolates the route from it, never the world
+        // from it).
+        const afterBootSucceeded = async () => {
             // pre-alpha3 PR4 (round 4): WARM the authority documents at this async
             // boundary — AFTER the boot effect (the durable TeamSession row exists
             // from here on; the only entry that could reach `mutatePermission`
@@ -2525,6 +2712,7 @@ export async function apply(ctx, config) {
                     `Blueprint's explicit permissionMutationEnvelope carrier (facts healthy: ${String(permissionFacts.healthy())})`);
             }
             teamRuntimeReadiness = 'ready';
+            teamRuntimeBootFailure = undefined;
             // Alpha.6 (opt-in only): crash recovery is a LIVENESS step, not a boot
             // precondition. It runs after readiness (its re-plan may start a
             // recipient turn) and a fault is logged loud but never bricks the world;
@@ -2535,11 +2723,41 @@ export async function apply(ctx, config) {
             catch (error) {
                 console.error(`[dsh-agent-team] Alpha.6 wake recovery failed after readiness (${error instanceof Error ? error.message : String(error)}) — the Team stays booted; pending control rows and the GUI remain the recovery path`);
             }
-        }
-        catch (error) {
-            teamRuntimeReadiness = 'failed';
-            throw error;
-        }
+        };
+        const bootAttempt = async () => {
+            if (teamRuntimeBootAttempts >= MAX_BOOT_ATTEMPTS) {
+                throw new Error(`boot retry budget exhausted (${teamRuntimeBootAttempts}/${MAX_BOOT_ATTEMPTS})`);
+            }
+            teamRuntimeBootAttempts += 1;
+            teamRuntimeReadiness = 'starting';
+            teamRuntimeBootFailure = undefined;
+            try {
+                await builtRoot.boot();
+                await afterBootSucceeded();
+            }
+            catch (error) {
+                const raw = error;
+                const code = typeof raw?.code === 'string' && raw.code !== '' ? raw.code : 'BOOT_FAILED';
+                const detail = error instanceof Error ? error.message : String(error);
+                teamRuntimeBootFailure = { code, detail };
+                teamRuntimeReadiness = 'failed';
+                throw error;
+            }
+        };
+        retryBootImpl = async () => {
+            if (teamRuntimeReadiness !== 'failed')
+                return;
+            if (teamRuntimeBootAttempts >= MAX_BOOT_ATTEMPTS)
+                return;
+            try {
+                await bootAttempt();
+            }
+            catch {
+                // The readiness gate renders the typed cause; swallowing here keeps the
+                // gate's frozen internal-error envelope instead of an untyped throw.
+            }
+        };
+        await bootAttempt();
         return builtRoot;
     }
     const ready = bootstrap();

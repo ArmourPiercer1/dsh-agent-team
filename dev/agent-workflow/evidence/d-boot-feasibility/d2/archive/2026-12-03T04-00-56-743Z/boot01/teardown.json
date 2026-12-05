@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-03T03:55:48.779Z",
+  "teardown": {
+    "host": {
+      "wasRunning": true,
+      "pid": 106,
+      "killed": true,
+      "portFree": true
+    },
+    "homeDeleted": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5u5a5sfdev1-20261203T03-51-55Z-alpha",
+    "releasedPorts": [
+      13100,
+      13059,
+      13100
+    ],
+    "killedPids": [
+      106
+    ],
+    "notes": []
+  },
+  "hostTreePorcelain": []
+}

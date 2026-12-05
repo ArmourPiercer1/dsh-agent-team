@@ -1,0 +1,16 @@
+# C1 acquisition transcript
+date_utc=2026-12-04T16:18:28Z
+url=https://github.com/Tencent/BrowserSkill/releases/download/cli-v0.5.0/bsk-v0.5.0-x86_64-unknown-linux-musl.tar.gz
+curl -fsSL -o bsk-v0.5.0-x86_64-unknown-linux-musl.tar.gz <url>  -> exit 0
+
+$ sha256sum bsk-v0.5.0-x86_64-unknown-linux-musl.tar.gz
+4e4f14183511f8d03487cad93549c9db8ea10360ac01a9aa35876b184bc3ea07  bsk-v0.5.0-x86_64-unknown-linux-musl.tar.gz
+
+$ tar tzf ...
+bsk
+
+$ sha256sum extract/bsk
+15ba6080f9c7979318b7d4b60a18c650ae41088083ea3c17814f44593c27aed2  extract/bsk
+
+$ ./extract/bsk --version
+bsk 0.5.0

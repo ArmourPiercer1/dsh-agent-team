@@ -1,0 +1,5 @@
+{"timestamp":"2026-12-04T16:13:30.925405Z","level":"INFO","fields":{"message":"daemon lock acquired","lock":"DaemonLock { file: File { fd: 4, path: \"/home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c3/home/daemon.lock\", read: true, write: true }, path: \"/home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c3/home/daemon.lock\" }"},"target":"bsk::daemon::start"}
+{"timestamp":"2026-12-04T16:13:30.939161Z","level":"INFO","fields":{"message":"ws server listening","addr":"127.0.0.1:52802"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:13:30.943824Z","level":"INFO","fields":{"message":"daemon ready","pid":8,"ws_port":52802,"sock":"/home/armourpiercer/projects/dsh-agent-team/.artifacts/r140-audit/c3/home/run/daemon.sock"},"target":"bsk::daemon::start"}
+{"timestamp":"2026-12-04T16:13:30.944063Z","level":"INFO","fields":{"message":"ipc server listening"},"target":"bsk::daemon::ipc_transport::unix"}
+{"timestamp":"2026-12-04T16:13:31.085011Z","level":"INFO","fields":{"message":"periodic update check refreshed cache (already up to date)"},"target":"bsk::daemon::start"}

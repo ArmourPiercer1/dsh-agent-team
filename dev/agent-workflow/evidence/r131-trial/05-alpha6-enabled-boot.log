@@ -1,0 +1,27 @@
+== Alpha.6 opt-in boot (same home, row + alpha6ReviewRouting: true + absolute alpha6WakeIntentPath)
+The host STARTED and served /team-remote: the boot-time coherence rule (alpha6EnablementRefusal)
+did NOT refuse, i.e. it reported the row as coherent/enabled. A missing/invalid routing policy would
+have thrown TEAM_PLUGIN_CONFIG_INVALID at root construction (root.ts:2508-2522).
+
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/trial131-home/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+UTE2-WRITER-LOCK reclaimed previousPid=6 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f at=2026-12-03T09:51:45.747Z
+dsh web: http://127.0.0.1:3185/?token=GEukYQwwf4KskyIjqsdhRsnrPOlKBorE1ZSNME7jBb8
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote (late, after 245ms — the connection service appeared after the mount step)
+http / => 401; sigterm_exit=0; port 3185 free after SIGTERM
+
+-- catalog.list under the Alpha.6 opted-in row
+[
+  {
+    "blueprintId": "trial-team",
+    "revisions": [
+      1
+    ],
+    "revisionStates": [
+      {
+        "revision": 1,
+        "schemaVersion": 5,
+        "migrationState": "current"
+      }
+    ]
+  }
+]

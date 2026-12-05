@@ -1,0 +1,17 @@
+== rollback (plugin remove, rc.5 CLI)
+✓ Lockfile passes supply-chain policies (verified 4m ago)
+
+dependencies:
+- dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.5
+
+Already up to date
+Done in 401ms using pnpm v11.7.0
+remove_exit=0
+
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app"
+      ]
+team module present: no
+dump_after_rollback_exit=0 stderr_bytes=0
+preset-team rows after rollback: 0 (want 0)

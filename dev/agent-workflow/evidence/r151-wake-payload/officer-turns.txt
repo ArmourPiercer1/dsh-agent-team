@@ -1,0 +1,87 @@
+=== WAKE [team-review-wake wakeId=review-wake:session-23e8437f-aa77-4022-9684-ba6d9f5a756c:inst-0sdukmv0u7ho:1:a6wake%3Av1%3A1%3Aaffd5366]
+[team-review-wake wakeId=review-wake:session-23e8437f-aa77-4022-9684-ba6d9f5a756c:inst-0sdukmv0u7ho:1:a6wake%3Av1%3A1%3Aaffd5366]
+New review work is ready.
+
+reviewer: inst-0sdukmv0u7ho
+rootSession: session-23e8437f-aa77-4022-9684-ba6d9f5a756c
+requestId:
+- ctrl-1pgz0yi1nqrlnh14vzamg18m
+You are the assigned reviewer for these legs: `team_resolve_control` with the EXACT requestId above is yours to decide; the FIRST decision on a leg is authoritative (a later attempt is refused `CONTROL_REQUEST_DECIDED`).
+The wake carries the ids, not the case: what a leg is about — requester, subject, tool, kind and the `reviewAuthority` scope — is one read away, because `team_list_pending_control` is scoped to YOU as the assigned reviewer and returns exactly these pending rows. Call it once, then decide; no wider investigation of the case is needed.
+`handoff` (transfer the current leg to the Leader) and `escalate` are for a case genuinely outside your role: a handoff moves the wait to the Leader, who may be mid-turn, so that route can take much longer than deciding here.
+
+=== turn 1 step 1
+[text] I'll read the pending control case assigned to me, then decide.
+[tool-call] team_list_pending_control {"rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c", "requestToken": "officer-list-ctrl-1pgz0yi1nqrlnh14vzamg18m"}
+
+=== tool-result
+{"status":"pending-control-listed","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","pending":[{"requestId":"ctrl-1pgz0yi1nqrlnh14vzamg18m","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","ownerRootSessionId":"team-root","kind":"leader-approval","requester":{"kind":"instance","instanceId":"inst-1v4jjh10kw9l","role":"member"},"subject":{"kind":"instance","instanceId":"inst-1v4jjh10kw9l"},"targetInstanceId":"inst-1v4jjh10kw9l","actionName":"admission-ask","correlation":"admission:call_00_Wsq1nF8DSOhYkDVyHogX1316","status":"pending","createdAt":"2026-12-05T01:47:51.06
+
+=== turn 1 step 2
+[reasoning] The case: a member (worker template) requests leader-approval to run bash under `admission-ask` — process.exec on bash requires approval under policy. Operation class bash, fingerprint scope. This is an ordinary worker asking to run a bash command under a policy that requires approval. This is exactly the kind of routine approval an Officer should judge... but wait — I need to consider whether the summary gives enough. The summary doesn't include the actual command. Hmm.
+
+Typically these admission asks: the policy generation requires approval for bash. The scope is a fingerprint of the exact command. As an Officer, is this within my authority? reviewAuthority: "leader" — the leg's current rung is "leader". The instructions say an assigned Officer can resolve leader-approval kind on an opt-in Alpha.6 team. I was woken as the assigned reviewer for this leg.
+
+Should I allow or deny? The case is just "bash requires approval under policy". Standard practice in this repo: workers run bash frequently. Without the actual command text I can't judge risk precisely — but the fingerprint binds the exact one-shot effect, so the allow authorizes exactly that command. Typical policy here: allow routine worker bash execution.
+
+Hmm, but consider: the request says "judge it from the request itself (its requestId, summary, tool name, kind and authority scope — that is the whole of what you are given)". So I'm expected to decide on that basis. It's a routine admission ask for bash by a worker member. I'll allow with a one-line reason.
+
+Actually — wait. Let me consider whether deny is more appropriate. This is an alpha5 sandbox-first phase where bash confinement is being tested. The summary says executionBoundary="confined-subprocess" — meaning it's confined. That's a positive: the execution is sandboxed/confined. So allow is reasonable.
+
+Let me allow.
+[tool-call] team_resolve_control {"rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c", "requestToken": "officer-decide-ctrl-1pgz0yi1nqrlnh14vzamg18m", "requestId": "ctrl-1pgz0yi1nqrlnh14vzamg18m", "decision": "allow", "note": "Routine worker bash admission under confined-subprocess boundary; scope bound to one exact fingerprint."}
+
+=== tool-result
+{"status":"control-resolved","decision":{"requestId":"ctrl-1pgz0yi1nqrlnh14vzamg18m","decision":"allow","decider":{"kind":"instance","instanceId":"inst-0sdukmv0u7ho","role":"member"},"scope":{"rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","subject":{"kind":"instance","instanceId":"inst-1v4jjh10kw9l"},"targetInstanceId":"inst-1v4jjh10kw9l","actionName":"admission-ask","correlation":"admission:call_00_Wsq1nF8DSOhYkDVyHogX1316","toolName":"bash","operationFingerprint":"sha256:1f9d18365fb602662b079cc06cc4ce7b07997d8ff17b0d5b99f38c855b1c7d58","authorityScope":{"operationClass":"bash
+
+=== turn 1 step 3
+[text] Decision recorded.
+
+**Case `ctrl-1pgz0yi1nqrlnh14vzamg18m` → ALLOW**
+
+- **What it was:** a `leader-approval` admission ask from worker instance `inst-1v4jjh10kw9l` to run `bash` (`process.exec`) under policy generation `a5sf1`, execution boundary `confined-subprocess`.
+- **Why allow:** routine worker shell admission, and the authority scope was bound to a single exact operation fingerprint (`sha256:1f9d18…1c7d58`), so the grant authorizes precisely that one command with no widening; the confined-subprocess boundary already limits blast radius.
+- **Effect:** first (authoritative) decision on leg 1 of `case-0cqhi441jhcunn14vgj1y01x`; the approval is one-shot and consumed by the last-mile guard when the worker's pending invocation retries.
+
+No further open cases were listed for me on this leg.
+
+=== WAKE [team-review-wake wakeId=review-wake:session-23e8437f-aa77-4022-9684-ba6d9f5a756c:inst-0sdukmv0u7ho:1:a6wake%3Av1%3A1%3A736a6cdf]
+[team-review-wake wakeId=review-wake:session-23e8437f-aa77-4022-9684-ba6d9f5a756c:inst-0sdukmv0u7ho:1:a6wake%3Av1%3A1%3A736a6cdf]
+New review work is ready.
+
+reviewer: inst-0sdukmv0u7ho
+rootSession: session-23e8437f-aa77-4022-9684-ba6d9f5a756c
+requestId:
+- ctrl-0no10i31mu2khg0wjnqm91ts
+You are the assigned reviewer for these legs: `team_resolve_control` with the EXACT requestId above is yours to decide; the FIRST decision on a leg is authoritative (a later attempt is refused `CONTROL_REQUEST_DECIDED`).
+The wake carries the ids, not the case: what a leg is about — requester, subject, tool, kind and the `reviewAuthority` scope — is one read away, because `team_list_pending_control` is scoped to YOU as the assigned reviewer and returns exactly these pending rows. Call it once, then decide; no wider investigation of the case is needed.
+`handoff` (transfer the current leg to the Leader) and `escalate` are for a case genuinely outside your role: a handoff moves the wait to the Leader, who may be mid-turn, so that route can take much longer than deciding here.
+
+=== turn 2 step 1
+[tool-call] team_list_pending_control {"requestToken": "officer-list-ctrl-0no10i31mu2khg0wjnqm91ts", "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== tool-result
+{"status":"pending-control-listed","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","pending":[{"requestId":"ctrl-0no10i31mu2khg0wjnqm91ts","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","ownerRootSessionId":"team-root","kind":"leader-approval","requester":{"kind":"instance","instanceId":"inst-1v4jjh10kw9l","role":"member"},"subject":{"kind":"instance","instanceId":"inst-1v4jjh10kw9l"},"targetInstanceId":"inst-1v4jjh10kw9l","actionName":"admission-ask","correlation":"admission:call_00_FpLzZoZZGelNGMOvngBl3309","status":"pending","createdAt":"2026-12-05T01:50:47.32
+
+=== turn 2 step 2
+[reasoning] Same shape as before: worker bash admission, confined-subprocess, single fingerprint. Allow.
+
+Should I consider a pattern of repeated asks? The prior one was sequence 46, this one 54 — the worker is running a sequence of bash commands, each needing approval. That's expected under policy generation a5sf1 (each bash exec requires approval). Nothing anomalous: same worker, same template, same confined boundary, distinct fingerprint.
+
+Allow.
+[tool-call] team_resolve_control {"decision": "allow", "note": "Routine worker bash admission, confined-subprocess boundary, scope bound to one exact fingerprint (no widening).", "requestId": "ctrl-0no10i31mu2khg0wjnqm91ts", "requestToken": "officer-decide-ctrl-0no10i31mu2khg0wjnqm91ts", "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== tool-result
+{"status":"control-resolved","decision":{"requestId":"ctrl-0no10i31mu2khg0wjnqm91ts","decision":"allow","decider":{"kind":"instance","instanceId":"inst-0sdukmv0u7ho","role":"member"},"scope":{"rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","subject":{"kind":"instance","instanceId":"inst-1v4jjh10kw9l"},"targetInstanceId":"inst-1v4jjh10kw9l","actionName":"admission-ask","correlation":"admission:call_00_FpLzZoZZGelNGMOvngBl3309","toolName":"bash","operationFingerprint":"sha256:5410fd9294f0208c420bbd0fcf4ffe1ac40b99811124679f0be2e699b957a607","authorityScope":{"operationClass":"bash
+
+=== turn 2 step 3
+[text] Decision recorded.
+
+**Case `ctrl-0no10i31mu2khg0wjnqm91ts` → ALLOW**
+
+- **What it was:** another `leader-approval` admission ask from the same worker instance `inst-1v4jjh10kw9l` for a `bash` (`process.exec`) invocation (correlation `…FpLzZoZZ…`), under policy generation `a5sf1`, `executionBoundary="confined-subprocess"`.
+- **Why allow:** identical shape to the earlier admitted case — routine worker shell use, confined boundary, and the authority scope is a single exact fingerprint (`sha256:5410fd…b957a607`) with `requestedEffect: allow`, so nothing wider than that one command is authorized.
+- **Effect:** authoritative first decision on leg 1 of `case-0qdojfe11s4gi91ea455g0ew`; one-shot allow consumed by the last-mile guard on the worker's retry.
+
+Backlog of pending cases assigned to me is now empty.
+

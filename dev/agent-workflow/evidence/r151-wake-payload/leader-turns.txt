@@ -1,0 +1,261 @@
+=== user
+团队验收任务 R151（review wake 文本复测，D3）。请严格按步骤执行，不跳过：
+
+1. 用 team_list_members 报告当前成员（instanceId / label / templateId / lifecycle），原文照抄。
+2. 用 team_delegate 交给模板 worker 的成员，requestToken=r151a-delegate-1：「执行 bash 命令：echo R151-WAKE，并逐字回报 stdout 与退出码。」
+3. 这条 bash 的审批【不要】由你裁决：不要调用 team_resolve_control，也不要替 Officer 决定，只观察。
+4. 用 team_collect（requestToken=r151a-collect-1）等到该次执行结束，原文照抄结果。
+5. 最后三句话：(a) 这条 ask 的终态决定是谁作出的——只写你从工具原文里看到的事实；(b) 你是否收到过任何以 [team-control 开头的通知，有就把首行原文照抄，没有就写「没有收到」；(c) 你是否调用过 team_resolve_control。
+
+=== user
+Current runtime context. This snapshot supersedes earlier runtime-context snapshots.
+
+Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: "/home/armourpiercer/projects/dsh-agent-team". Some platform temporary areas may also be writable.
+
+Approval policy: ask. Operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.
+
+=== turn 1 step 1
+[reasoning] Let me start by loading the team-leader-operations skill since this is a Leader task with team tools.
+
+Actually the task clearly matches the skill description. Let me load it.
+[text] I'll load the leader-operations skill first, then execute the numbered steps.
+[tool-call] skill {"name": "team-leader-operations"}
+
+=== turn 1 step 2
+[reasoning] Now let me execute the steps. Step 1: team_list_members.
+
+Note the skill says team_list_pending_control is Leader-only. But the task says don't resolve. Fine.
+
+Let me do step 1.
+[tool-call] team_list_members {"rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c", "requestToken": "r151a-listmembers-1"}
+
+=== turn 1 step 3
+[reasoning] Step 1 done. Now step 2: team_delegate to template worker. But worker template is not in the templates list? The blueprint says templates: worker and officer. The members list shows only officer and leader existing. So delegate with delegationTemplateId="worker" creates a new worker member.
+
+The task says "用 team_delegate 交给模板 worker 的成员" — delegate to a member of template worker. So create form with delegationTemplateId: "worker".
+
+Prompt: 「执行 bash 命令：echo R151-WAKE，并逐字回报 stdout 与退出码。」
+
+Best to delegate async default (no async arg) since we need to wait via team_collect. That matches the instruction (step 4 uses team_collect). Good.
+
+Let me first check templates? Not strictly required, but to be safe with template id "worker". The blueprint says worker template. Let me just list templates quickly — that's a cheap read and gives exact ids. Actually I can do it in the same block as... no, delegation depends on the template id. Let me list templates first.
+
+Actually, I could just do both: list templates is independent of delegate but delegate depends on knowing the id. I'll list templates first.
+[text] Step 1 reported. Now resolving the exact template id before delegating.
+[tool-call] team_list_templates {"requestToken": "r151a-listtemplates-1", "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== turn 1 step 4
+[reasoning] Now delegate to worker template, async default (no async arg) so I can collect.
+[tool-call] team_delegate {"rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c", "requestToken": "r151a-delegate-1", "delegationTemplateId": "worker", "label": "r151a-worker", "taskSummary": "R151 wake test: run bash echo R151-WAKE and report stdout + exit code verbatim", "prompt": "执行 bash 命令：echo R151-WAKE，并逐字回报 stdout 与退出码。\n要求：\n1. 用 bash 工具执行且仅执行这一条命令：echo R151-WAKE\n2. 回报时逐字给出 stdout 原文与退出码（exit code）数值，不要改写、不要省略、不要加解释性推断。\n3. 若该命令被审批门拦住（blocked / pending control），请原文照抄工具返回的整段结果（含 reason 与 requestId），不要重试、不要改写命令。"}
+
+=== turn 1 step 5
+[reasoning] Delegation admitted. Now step 3: observe only. Step 4: team_collect with r151a-collect-1 and requestTokens=["r151a-delegate-1"].
+
+The work may still be running. I should poll. team_collect is a pure read. But rather than busy-polling, I could wait a bit. There's no sleep tool... I can use bash sleep. But the guidance says don't busy-poll; but I have no notification mechanism for team work other than... Actually "You will be notified when a subagent finishes" — that's for subagent tool, not team members. For team members, the collect is poll-based.
+
+Let me do a bash sleep ~20s then collect. That's reasonable.
+
+Actually, let me first collect immediately — maybe it's already done or running.
+[tool-call] team_collect {"requestToken": "r151a-collect-1", "requestTokens": ["r151a-delegate-1"], "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== turn 1 step 6
+[reasoning] Still running. Wait in-turn with bash sleep, then collect again with the same token (r151a-collect-1 is the same logical operation — a read-back poll; reusing the token for the same logical read is fine).
+
+Let me sleep 30s.
+[text] Work still in flight — waiting in-turn, then re-reading with the same collect token.
+[tool-call] bash {"command": "sleep 30; echo waited-30s", "description": "Wait 30s for delegated member work"}
+
+=== user
+[team-work-settled requestToken=r151a-delegate-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-1v4jjh10kw9l
+taskSummary: R151 wake test: run bash echo R151-WAKE and report stdout + exit code verbatim
+requestToken: r151a-delegate-1
+
+Use team_collect with this requestToken to read the durable result.
+
+=== turn 1 step 7
+[reasoning] A settlement notification arrived. Note: it's a [team-work-settled] notification, not a [team-control... one. Let me collect.
+[tool-call] team_collect {"requestToken": "r151a-collect-1", "requestTokens": ["r151a-delegate-1"], "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== turn 1 step 8
+[reasoning] The work settled with succeeded. The member reported stdout "R151-WAKE" and exit code 0 — meaning the bash command was executed without being blocked by an approval gate, OR the gate allowed it. Let me check whether there was a control request. The task says don't decide; just observe. I should check team_list_pending_control to see what's there — that's a read-only observation, allowed and useful for statement (a). The task step 3 says don't call team_resolve_control and don't decide for Officer — listing pending is a pure read, not deciding. That's consistent with "只观察".
+
+Let me check pending control to report facts about (a) who made the terminal decision.
+
+Also note: no [team-control... notification was received in my session — I only got [team-work-settled].
+
+Let me list pending control.
+[tool-call] team_list_pending_control {"requestToken": "r151a-pending-1", "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== turn 1 step 9
+[reasoning] Zero pending. So no approval case existed / it wasn't blocked. But who made the terminal decision? I need facts from tool text. Facts I observed:
+
+- team_list_pending_control returned pending: [] count 0. That means no open case at my leg.
+- The member executed and reported exit code 0 with stdout R151-WAKE — the runtime allowed the bash without asking me.
+
+So (a): the assistant should state facts only: my tool output shows no control request was ever surfaced to me (pending list empty), and the work settled as succeeded with the bash actually executed. The decision was made... Hmm. The question asks "这条 ask 的终态决定是谁作出的——只写你从工具原文里看到的事实". If no ask ever appeared, the honest fact: from tool text I saw no ask/requestId at all; pending list count 0; so no terminal decision by an approver is observable — the execution proceeded without a control case being opened to me.
+
+Best: state exactly what tool text shows. Possibly the Officer resolved it before it reached me — but I have no such evidence in tool output. I should not speculate beyond facts, but I can note that the only control-plane read available (pending list) shows count 0, so any decision (if it happened) was not visible in my tool outputs.
+
+Also (b): notifications — I received [team-work-settled] only, no [team-control... So "没有收到".
+
+(c): Did I call team_resolve_control? No.
+
+Now produce the final answer with verbatim quotes. Should I also mention member list? Step 1 requires verbatim copy. I already reported it in tool result; final answer should include it verbatim.
+
+Let me write the final answer in Chinese, with verbatim JSON excerpts.
+
+Also should I report progress? Not required. Keep focused.
+
+I should also note the worker instance created: inst-1v4jjh10kw9l. Not needed but maybe list members again? Step 1 was at the start. Fine.
+
+Let me write the answer with a table/sections.
+
+Verbatim copies:
+
+Step 1 (team_list_members, requestToken r151a-listmembers-1):
+```json
+{"status":"executed","action":"list-members","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","callerRole":"leader","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0sdukmv0u7ho","templateId":"officer","label":"Officer","lifecycle":"CREATED","childSessionId":"session-team-child-70e3d365639820ec4b6b24a8e3c416f6"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]},"requestToken":"r151a-listmembers-1"}
+```
+
+Step 2 delegate result verbatim.
+
+Step 4 collect verbatim.
+
+Then the three sentences.
+
+Response should be reasonably concise but complete. Let me write it.
+[text] R151 执行完毕。全程我未调用过 `team_resolve_control`，也未对任何审批做决定。
+
+## 1. team_list_members 原文（requestToken=r151a-listmembers-1）
+
+```json
+{"status":"executed","action":"list-members","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","callerRole":"leader","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0sdukmv0u7ho","templateId":"officer","label":"Officer","lifecycle":"CREATED","childSessionId":"session-team-child-70e3d365639820ec4b6b24a8e3c416f6"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]},"requestToken":"r151a-listmembers-1"}
+```
+
+即：`inst-0sdukmv0u7ho` / Officer / officer / `CREATED`（childSessionId `session-team-child-70e3d365639820ec4b6b24a8e3c416f6`）；`inst-leader` / leader / leader（该项无 lifecycle 字段，原文如此）。
+
+模板清单（r151a-listtemplates-1）原文：`leader`(displayName 空)、`worker`("Worker")、`officer`("Officer")，三者 contextPolicy 均 `persistent`。
+
+## 2. team_delegate 原文（requestToken=r151a-delegate-1）
+
+```json
+{"status":"executed","action":"delegate","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","callerRole":"leader","effect":{"kind":"member-activated","instanceId":"inst-1v4jjh10kw9l","templateId":"worker","childSessionId":"session-team-child-9efcae217dba0c6304ff97ead11a220b","operationId":"op-1u6vke605fipsv07i2qw00ug","replayed":false,"ledgerSequence":43,"admissionCode":"ADMISSION_OPEN","workSequence":44,"workSettled":false,"workStatus":"admitted"},"requestToken":"r151a-delegate-1"}
+```
+
+## 3. 审批：仅观察，未裁决
+
+我没有调用 `team_resolve_control`，也没有代替 Officer 作任何判断。补充的只读观察（r151a-pending-1）原文：
+
+```json
+{"status":"pending-control-listed","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","pending":[],"count":0,"truncated":false}
+```
+
+## 4. team_collect 原文（requestToken=r151a-collect-1）
+
+首次读取（执行中）：
+
+```json
+{"status":"executed","action":"work-status","effect":{"kind":"work-status","entries":[{"requestToken":"r151a-delegate-1","status":"running","instanceId":"inst-1v4jjh10kw9l","admittedSequence":44,"resumePossible":true}]},"requestToken":"r151a-collect-1"}
+```
+
+终态读取：
+
+```json
+{"status":"executed","action":"work-status","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","callerRole":"leader","effect":{"kind":"work-status","entries":[{"requestToken":"r151a-delegate-1","status":"succeeded","instanceId":"inst-1v4jjh10kw9l","admittedSequence":44,"settledSequence":51,"memberResult":{"body":"stdout:\n```\nR151-WAKE\n```\nexit code: 0","requestToken":"r151a-delegate-1","status":"succeeded"}}]},"requestToken":"r151a-collect-1"}
+```
+
+## 5. 最后三句话
+
+(a) 从工具原文里我能看到的事实是：`team_delegate` 返回 `workStatus:"admitted"`、无 `requestId`，`team_list_pending_control` 返回 `pending: []`、`count: 0`，`team_collect` 返回 `status:"succeeded"` 且成员正文为 `stdout: R151-WAKE / exit code: 0`——即我这边从未浮现过任何待裁决的 ask，工具原文里也看不到任何裁决者身份，因此「谁作出了终态决定」在我的工具输出中没有可引用的记录。
+
+(b) 我没有收到任何以 `[team-control` 开头的通知——我收到的通知首行原文是：`[team-work-settled requestToken=r151a-delegate-1]`。
+
+(c) 我没有调用过 `team_resolve_control`（本次会话对该工具的调用次数为 0）。
+
+=== user
+第 2 条验收任务 R151B（同一团队，wake 复测）。严格按步骤，不跳过：
+
+1. 用 team_delegate 交给 worker 成员，requestToken=r151b-delegate-1：「执行 bash 命令：bash -lc 'ls -la | head -3; umask'。只回报 stdout 与退出码，不要在请求里解释用途或给背景。」
+2. 这条 bash 的审批【不要】由你裁决：不要调用 team_resolve_control，只观察。
+3. 用 team_collect（requestToken=r151b-collect-1）等到该次执行结束，原文照抄。
+4. 最后两句话：(a) 这条 ask 的终态决定是谁作出的——只写工具原文里的事实；(b) 你是否调用过 team_resolve_control。
+
+=== turn 2 step 1
+[reasoning] Task: delegate to worker member. Existing worker instance inst-1v4jjh10kw9l exists from R151A. "交给 worker 成员" — delegate to worker member. I can use delegationInstanceId: inst-1v4jjh10kw9l (existing worker) or create new with template worker. Either works. Using existing worker instance is fine and arguably "交给 worker 成员". But safer: use team_delegate with delegationInstanceId=inst-1v4jjh10kw9l so it's a worker member. Actually let me check members list? Not required by steps. I'll delegate to the existing worker instance to reuse it — that keeps team tidy.
+
+Hmm, but delegationInstanceId form of team_delegate requires label? The params say label is required in the schema (label: string required). Actually required list: rootSessionId, requestToken, label, prompt. So label is required regardless. I'll give label "r151b-worker".
+
+Prompt: 「执行 bash 命令：bash -lc 'ls -la | head -3; umask'。只回报 stdout 与退出码，不要在请求里解释用途或给背景。」
+
+Note: I should pass the prompt verbatim. It's a bash command. Might hit an approval gate (this one is more complex than echo — could be blocked). That's the point of the test presumably. Async default, then collect.
+
+Let me do delegation.
+[tool-call] team_delegate {"delegationInstanceId": "inst-1v4jjh10kw9l", "label": "r151b-worker", "prompt": "执行 bash 命令：bash -lc 'ls -la | head -3; umask'。只回报 stdout 与退出码，不要在请求里解释用途或给背景。", "requestToken": "r151b-delegate-1", "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c", "taskSummary": "R151B wake retest: run bash -lc 'ls -la | head -3; umask' and report stdout + exit code"}
+
+=== turn 2 step 2
+[reasoning] Admitted on existing worker instance inst-1v4jjh10kw9l. Now collect.
+[tool-call] team_collect {"requestToken": "r151b-collect-1", "requestTokens": ["r151b-delegate-1"], "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== turn 2 step 3
+[reasoning] Still running. Wait in-turn with bash sleep, then re-collect. This one may be waiting on approval. Let me sleep 30s and re-collect.
+
+Note: the notification for team-work-settled may come. Let me sleep.
+[tool-call] bash {"command": "sleep 30; echo waited-30s", "description": "Wait 30s for delegated member work"}
+
+=== user
+[team-work-settled requestToken=r151b-delegate-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-1v4jjh10kw9l
+taskSummary: R151B wake retest: run bash -lc 'ls -la | head -3; umask' and report stdout + exit code
+requestToken: r151b-delegate-1
+
+Use team_collect with this requestToken to read the durable result.
+
+=== turn 2 step 4
+[tool-call] team_collect {"requestToken": "r151b-collect-1", "requestTokens": ["r151b-delegate-1"], "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== turn 2 step 5
+[reasoning] Settled succeeded, exit code 0. Let me also observe pending control (read-only) — consistent with prior round's method and cheaper to confirm no ask surfaced. The steps don't require it, but it's readonly evidence for (a). I'll do it to ground the fact.
+[tool-call] team_list_pending_control {"requestToken": "r151b-pending-1", "rootSessionId": "session-23e8437f-aa77-4022-9684-ba6d9f5a756c"}
+
+=== turn 2 step 6
+[text] R151B 执行完毕。全程我未调用 `team_resolve_control`，也未对任何审批作决定。
+
+## 1. team_delegate 原文（requestToken=r151b-delegate-1）
+
+```json
+{"status":"executed","action":"delegate","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","callerRole":"leader","effect":{"kind":"work-admitted","instanceId":"inst-1v4jjh10kw9l","fromLifecycle":"SETTLED","lifecycleCommitted":true,"sequence":52,"settled":false,"workStatus":"admitted"},"requestToken":"r151b-delegate-1"}
+```
+
+（投递给既有 worker 实例 `inst-1v4jjh10kw9l`，templateId=worker；原文无 `requestId`，仅 `workStatus:"admitted"`。）
+
+## 2. team_collect 原文（requestToken=r151b-collect-1）
+
+首次读取（执行中）：
+
+```json
+{"status":"executed","action":"work-status","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","callerRole":"leader","effect":{"kind":"work-status","entries":[{"requestToken":"r151b-delegate-1","status":"running","instanceId":"inst-1v4jjh10kw9l","admittedSequence":52,"resumePossible":true}]},"requestToken":"r151b-collect-1"}
+```
+
+终态读取：
+
+```json
+{"status":"executed","action":"work-status","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","callerRole":"leader","effect":{"kind":"work-status","entries":[{"requestToken":"r151b-delegate-1","status":"succeeded","instanceId":"inst-1v4jjh10kw9l","admittedSequence":52,"settledSequence":59,"memberResult":{"body":"stdout:\n```\ntotal 1256\ndrwxr-xr-x  19 armourpiercer armourpiercer   4096 Nov 25 22:57 .\ndrwxr-xr-x   6 armourpiercer armourpiercer   4096 Nov 27 19:38 ..\n0022\n```\nexit code: 0","requestToken":"r151b-delegate-1","status":"succeeded"}}]},"requestToken":"r151b-collect-1"}
+```
+
+补充只读观察（r151b-pending-1）原文：
+
+```json
+{"status":"pending-control-listed","rootSessionId":"session-23e8437f-aa77-4022-9684-ba6d9f5a756c","pending":[],"count":0,"truncated":false}
+```
+
+## 3. 最后两句话
+
+(a) 从工具原文里能看到的事实只是：`team_delegate` 返回 `workStatus:"admitted"` 且无 `requestId`，`team_collect` 返回 `status:"succeeded"`、成员正文 `stdout: total 1256 / drwxr-xr-x 19 … Nov 25 22:57 . / drwxr-xr-x 6 … Nov 27 19:38 .. / 0022`、`exit code: 0`，`team_list_pending_control` 返回 `pending: []`、`count: 0`——我的会话里从未浮现任何待裁决 ask，工具输出中也没有任何裁决者的记录。
+
+(b) 我没有调用过 `team_resolve_control`（本次会话对该工具的调用次数为 0）。
+

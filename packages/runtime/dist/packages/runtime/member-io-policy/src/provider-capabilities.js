@@ -149,6 +149,18 @@ export const PATH_GUARD_REFUSAL_CODES = [
 function refusePath(decision, code, detail) {
     return Object.freeze({ decision, code, detail });
 }
+/**
+ * Round 135 (#828): resolve a relative locator ONCE, against the caller's declared base, before
+ * either the authored-string decision or the provider resolution sees it. `path.resolve` is a no-op
+ * for an absolute locator (and does not fold a `..` inside one), so this changes nothing for the
+ * historical absolute-path callers while removing every `process.cwd()` dependence when a base is
+ * supplied. A relative locator with NO base keeps the old path-resolution behavior.
+ */
+function resolveAgainstBase(locator, base) {
+    if (base === undefined || base === '')
+        return locator;
+    return resolvePath(base, locator);
+}
 /** Does any existing segment of `locator` name a symlink? Fail-closed `false` on probe error. */
 async function pathHasSymlinkSegment(locator, resolver) {
     const absolute = resolvePath(locator);
@@ -170,6 +182,71 @@ async function pathHasSymlinkSegment(locator, resolver) {
 function isNotFound(error) {
     return typeof error === 'object' && error !== null &&
         error.code === 'ENOENT';
+}
+/**
+ * Resolve ONE target through the Provider's own identity functions — the ONE
+ * canonicalizer the lane decision and the approved-ask receipt share.
+ *
+ * Extracted from {@link evaluateLocatorAccess} without changing its order or
+ * its refusals: a read of a missing target is `PATH_NOT_FOUND`; a write may
+ * create the leaf only after the PARENT resolves; a dangling symlink is a
+ * `PATH_SYMLINK_ESCAPE` (its bytes would land wherever the link points); any
+ * other resolver fault is a typed `PATH_RESOLUTION_UNSUPPORTED`. It makes NO
+ * lane decision and reads no approval state, so a second consumer (the
+ * receipt verifier) canonicalizes exactly as the guard does instead of
+ * growing a second path interpretation.
+ */
+export async function resolveTargetIdentity(input) {
+    const access = input.access;
+    const resolver = input.resolver ?? NODE_PATH_IDENTITY_RESOLVER;
+    const locator = resolveAgainstBase(input.locator, input.base);
+    let resolved;
+    let symlink = false;
+    let linkIdentityKnown = false;
+    try {
+        const identity = await resolver.lstat(locator);
+        symlink = identity.isSymbolicLink();
+        linkIdentityKnown = true;
+        resolved = await resolver.realpath(locator);
+    }
+    catch (error) {
+        if (!isNotFound(error)) {
+            return {
+                ok: false,
+                decision: 'unsupported',
+                code: 'PATH_RESOLUTION_UNSUPPORTED',
+                detail: `the Provider could not resolve '${locator}': ${error instanceof Error ? error.message : String(error)}`,
+            };
+        }
+        if (linkIdentityKnown && symlink) {
+            // A symlink whose target does not resolve is a DANGLING LINK: the leaf
+            // itself exists and points outside. Falling into the create-leaf branch
+            // would approve a write whose bytes land wherever the link points.
+            return {
+                ok: false,
+                decision: 'deny',
+                code: 'PATH_SYMLINK_ESCAPE',
+                detail: `'${locator}' is a dangling symlink whose target does not resolve; a write through it would leave the authorized subtree`,
+            };
+        }
+        if (access === 'read') {
+            return { ok: false, decision: 'deny', code: 'PATH_NOT_FOUND', detail: `read target '${locator}' does not exist` };
+        }
+        // A write may create the leaf, but the PARENT directory must resolve.
+        try {
+            const parent = await resolver.realpath(dirname(locator));
+            resolved = join(parent, basename(locator));
+        }
+        catch (parentError) {
+            return {
+                ok: false,
+                decision: 'unsupported',
+                code: 'PATH_RESOLUTION_UNSUPPORTED',
+                detail: `the Provider could not resolve the parent of '${locator}': ${parentError instanceof Error ? parentError.message : String(parentError)}`,
+            };
+        }
+    }
+    return { ok: true, value: Object.freeze({ resolved, symlink }) };
 }
 /**
  * Decide one authored locator against one lane using Provider-resolved identity.
@@ -198,7 +275,11 @@ function isNotFound(error) {
 export async function evaluateLocatorAccess(input) {
     const access = input.access ?? 'read';
     const resolver = input.resolver ?? NODE_PATH_IDENTITY_RESOLVER;
-    const locator = input.locator;
+    // Round 135 (#828): the authored-string decision and the provider resolution below take ONE
+    // locator, already in the caller's coordinate space. Without this, a relative locator was
+    // judged as a relative string (never covered by an absolute lane) and only later resolved
+    // against `process.cwd()` — the very two-space defect admission.ts fixes on its side.
+    const locator = resolveAgainstBase(input.locator, input.base);
     // 1. authored-string decision: never resolve a location the lane refuses.
     if (laneCoversDeny(input.lane, locator)) {
         return refusePath('deny', 'PATH_EXPLICITLY_DENIED', `authored locator '${locator}' is inside an explicit deny subtree`);
@@ -212,38 +293,12 @@ export async function evaluateLocatorAccess(input) {
     if (!locatorWithinRuleSet(input.lane, locator)) {
         return refusePath('deny', 'PATH_NOT_ALLOWED', `authored locator '${locator}' is outside every allow subtree of the lane`);
     }
-    // 2. provider resolution.
-    let resolved;
-    let symlink = false;
-    let linkIdentityKnown = false;
-    try {
-        const identity = await resolver.lstat(locator);
-        symlink = identity.isSymbolicLink();
-        linkIdentityKnown = true;
-        resolved = await resolver.realpath(locator);
-    }
-    catch (error) {
-        if (!isNotFound(error)) {
-            return refusePath('unsupported', 'PATH_RESOLUTION_UNSUPPORTED', `the Provider could not resolve '${locator}': ${error instanceof Error ? error.message : String(error)}`);
-        }
-        if (linkIdentityKnown && symlink) {
-            // A symlink whose target does not resolve is a DANGLING LINK: the leaf
-            // itself exists and points outside. Falling into the create-leaf branch
-            // would approve a write whose bytes land wherever the link points.
-            return refusePath('deny', 'PATH_SYMLINK_ESCAPE', `'${locator}' is a dangling symlink whose target does not resolve; a write through it would leave the authorized subtree`);
-        }
-        if (access === 'read') {
-            return refusePath('deny', 'PATH_NOT_FOUND', `read target '${locator}' does not exist`);
-        }
-        // A write may create the leaf, but the PARENT directory must resolve.
-        try {
-            const parent = await resolver.realpath(dirname(locator));
-            resolved = join(parent, basename(locator));
-        }
-        catch (parentError) {
-            return refusePath('unsupported', 'PATH_RESOLUTION_UNSUPPORTED', `the Provider could not resolve the parent of '${locator}': ${parentError instanceof Error ? parentError.message : String(parentError)}`);
-        }
-    }
+    // 2. provider resolution — the SAME canonicalizer the receipt verifier uses. `locator` is
+    // already resolved against the caller's base above, so it is passed WITHOUT a second base.
+    const resolution = await resolveTargetIdentity({ locator, access, resolver });
+    if (!resolution.ok)
+        return refusePath(resolution.decision, resolution.code, resolution.detail);
+    const { resolved, symlink } = resolution.value;
     // 3. the RESOLVED path is the one the decision is taken on.
     const lexical = resolvePath(locator);
     // A DIFFERENT resolved path is only a SYMLINK escape when a symlink is really

@@ -1,0 +1,7 @@
+# pinned asset provenance (downloaded 2026-12-04T16:21:23Z)
+4e4f14183511f8d03487cad93549c9db8ea10360ac01a9aa35876b184bc3ea07  .artifacts/browser-skill/v050/bsk.tgz
+15ba6080f9c7979318b7d4b60a18c650ae41088083ea3c17814f44593c27aed2  .artifacts/browser-skill/v050/bin4/bsk
+# release: https://github.com/Tencent/BrowserSkill/releases/download/cli-v0.5.0/bsk-v0.5.0-x86_64-unknown-linux-musl.tar.gz
+-rwxr-xr-x 1 armourpiercer armourpiercer 21036784 Nov 13 00:11 .artifacts/browser-skill/v050/bin4/bsk
+# bin dir mode: 555
+f52b43d35be21183c6f4bb07344452973c8c5da855122def38d15ac28f5638fb  dev/agent-workflow/evidence/r140-browser-smoke/example.png

@@ -1,0 +1,46 @@
+2026-12-04T09:23:17.182Z mock: mock: listening on 127.0.0.1:45155
+2026-12-04T09:23:17.182Z mock model on 127.0.0.1:45155
+2026-12-04T09:23:19.187Z host booted on http://127.0.0.1:3182 (token redacted in evidence); /team-remote MOUNTED
+2026-12-04T09:23:19.203Z auth cookie exchanged
+2026-12-04T09:23:19.226Z CHECK PASS catalog.list exposes the shipped trial-team blueprint :: [{"id":"trial-team"}]
+2026-12-04T09:23:19.238Z CHECK PASS catalog.get(trial-team) parses at schemaVersion 5 :: schemaVersion=5 revision=1
+2026-12-04T09:23:19.254Z CHECK PASS ordinary source session created on the public chat path :: status=200 {"type":"server-response","rpcId":"r134-16fcf9d478b2","result":{"ok":true,"value":{"sessionId":"session-r134-src-mx8s08qhef767e","agentPreset":"standard"}}}
+2026-12-04T09:23:19.265Z CHECK PASS ordinary source session accepted its first turn :: status=200 {"type":"server-response","rpcId":"r134-4f29558b2d5b","result":{"ok":true,"value":{"accepted":true}}}
+2026-12-04T09:23:19.285Z CHECK PASS handoff.prepare read the source session surface :: status=200 {"summary":{"title":"Handoff from session session-r134-src-mx8s08qhef767e","bullets":["Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.","The source session carries no model-visible messages at capture time."]},"sourceSessionId":"session-r134-src-mx8s08qhe
+2026-12-04T09:23:19.476Z mock: mock: 1 [messages] text reply (25 chars): "R134 title mx8s08qhef767e"
+2026-12-04T09:23:19.478Z mock: mock: 2 [messages] text reply (22 chars): "mx8s08qhef767e_DEFAULT"
+2026-12-04T09:23:19.527Z mock: mock: 3 [messages] text reply (27 chars): "mx8s08qhef767e_LEAD_DEFAULT"
+2026-12-04T09:23:19.527Z mock: mock: 4 [messages] text reply (25 chars): "R134 title mx8s08qhef767e"
+2026-12-04T09:23:19.572Z CHECK PASS handoff.create materialized the trial team (source → live Leader root) :: status=200 {"kind":"completed","replayed":false,"context":{"contextToken":"handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155","sourceSessionId":"session-r134-src-mx8s08qhef767e","capturedAt":"2026-12-04T09:23:19.288Z","surface":{"createdAt":"2026-12-04T09:23:19.244Z","messages":[],"metadata":{"capturedThroughSeq":5},"sessionId":"session-r134-src-mx8s08qhef767e","title":null},"summary":{"title":"Handoff from session session-r134-src-mx8s08qhef767e","bullets":["Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.","The source session carries no model-visible messa
+2026-12-04T09:23:19.577Z CHECK PASS team.listRoots enumerates the handoff root :: ["session-handoff-27661e4cfa89c36905e7cd04a3a983ac86703c95","session-handoff-3f0414cb44df53678c6a4a686d808daa5c7fbfe8","session-handoff-45e94fe628a83a4889c1bc7e56dca5fbc9f94a73","session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642","session-handoff-7b0a9e0be9b353c10ad57496b0dbe729143fd20a","session-handoff-837ae358ce3e73e2238be2f9b27d5c40ab1eb80d","session-handoff-ba89400a20b5e55cec65b2d9d6f590033f5ab797","session-handoff-ceaa753313cd3745394522249b4afdca50250094","session-handoff-d3df5326e7e971ded1f58efb9dcef8df8abf1c26","session-handoff-e39633b9305d5c43650346212f401c64bf304e77","session-r134-root-mx8qp930d925ae","session-r134-root-mx8qu9lm53337b","team-root"]
+2026-12-04T09:23:19.585Z CHECK PASS Leader team_create_member prompt accepted on the public chat path :: status=200 body={"type":"server-response","rpcId":"r134-76546c91547a","result":{"ok":true,"value":{"accepted":true}}}
+2026-12-04T09:23:19.621Z mock: mock: 5 [messages] tool-call reply: team_create_member
+2026-12-04T09:23:19.868Z mock: mock: 6 [messages] text reply (31 chars): "R134-MC-mx8s08qhef767e_LEAD_ACK"
+2026-12-04T09:23:20.085Z CHECK PASS the Leader model request carries the team-root identity block :: system head: You are an AI agent powered by DeepSeek Harness.
+
+You lead this team, and you are the only member that may create, delegate to,
+archive and restore other members.
+
+Available teammates in this blueprin
+2026-12-04T09:23:20.090Z CHECK PASS team_create_member produced a tool/result (no ACTIVATION_* failure) :: {"turn":2,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"r134-create-mx8s08qhef767e"},"toolCallId":"r134-create-mx8s08qhef767e","content":[{"type":"text","text":"{\"status\":\"executed\",\"action\":\"create-member\",\"rootSessionId\":\"session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0hf420z0f0kd\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-29c33f74ac2af6361b1b416321a4b234\",\"operationId\":\"op-0ljj5kc0oi32m10fjbhye0gv\",\"replayed\":false,\"ledgerSeq
+2026-12-04T09:23:20.094Z CHECK PASS exactly one non-leader MemberInstance row exists for the root :: ["inst-0hf420z0f0kd"]
+2026-12-04T09:23:20.096Z CHECK PASS member child session artifact exists (a real DSH session) :: {"id":"session-team-child-29c33f74ac2af6361b1b416321a4b234","cwd":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member"}
+2026-12-04T09:23:20.104Z CHECK PASS Leader team_delegate (write task) prompt accepted on the public chat path :: status=200 body={"type":"server-response","rpcId":"r134-90ffe7625af3","result":{"ok":true,"value":{"accepted":true}}}
+2026-12-04T09:23:20.133Z mock: mock: 7 [messages] tool-call reply: team_delegate
+2026-12-04T09:23:20.325Z mock: mock: 8 [messages] tool-call reply: write
+2026-12-04T09:23:20.326Z mock: mock: 9 [messages] text reply (25 chars): "R134 title mx8s08qhef767e"
+2026-12-04T09:23:20.458Z mock: mock: 10 [messages] text reply (30 chars): "R134-MD-mx8s08qhef767e_MEM_ACK"
+2026-12-04T09:23:20.679Z mock: mock: 11 [messages] text reply (31 chars): "R134-MD-mx8s08qhef767e_LEAD_ACK"
+2026-12-04T09:23:21.108Z CHECK PASS Leader write-delegate turn settled (assistant ack durable in the root) :: ack present
+2026-12-04T09:23:21.113Z CHECK PASS the Member issued a real fs tool call (write) :: {"turn":1,"step":1,"callId":"r134-write-mx8s08qhef767e","name":"write","arguments":"{\"file_path\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt\",\"content\":\"R134-E2E-BASH-OK-mx8s08qhef767e\\n\"}"}
+2026-12-04T09:23:21.114Z CHECK PASS the real write tool call succeeded (no terminal / activation error) :: {"turn":1,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"r134-write-mx8s08qhef767e"},"toolCallId":"r134-write-mx8s08qhef767e","content":[{"type":"text","text":"<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"}],"isError":false,"id":"ef681f67-84e4-4147-b1a0-27800fb3f7a4"},"meta":{"operation":"create","diffs":[]}}
+2026-12-04T09:23:21.114Z CHECK PASS the write landed on disk inside the Member workspace with the sentinel :: {"file":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt","onDisk":"R134-E2E-BASH-OK-mx8s08qhef767e"}
+2026-12-04T09:23:21.123Z CHECK PASS Leader team_delegate (bash task) prompt accepted on the public chat path :: status=200 body={"type":"server-response","rpcId":"r134-fa5ce04632c3","result":{"ok":true,"value":{"accepted":true}}}
+2026-12-04T09:23:21.159Z mock: mock: 12 [messages] tool-call reply: team_delegate
+2026-12-04T09:23:21.328Z mock: mock: 13 [messages] tool-call reply: bash
+2026-12-04T09:23:21.438Z mock: mock: 14 [messages] text reply (30 chars): "R134-MB-mx8s08qhef767e_MEM_ACK"
+2026-12-04T09:23:21.612Z mock: mock: 15 [messages] text reply (31 chars): "R134-MB-mx8s08qhef767e_LEAD_ACK"
+2026-12-04T09:23:22.127Z CHECK PASS Leader bash-delegate turn settled (assistant ack durable in the root) :: ack present
+2026-12-04T09:23:22.134Z CHECK PASS the Member bash call is refused by declaration (ADMISSION_EXECUTION_UNAUTHORIZED, measured) :: {"turn":2,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"r134-bash-mx8s08qhef767e"},"toolCallId":"r134-bash-mx8s08qhef767e","content":[{"type":"text","text":"Error: ADMISSION_EXECUTION_UNAUTHORIZED: tool \"bash\" has no compiled tool-level execution authorization (toolBindings[].authorization + execution.executionBoundary); a process the declaration does not authorize is refused"}],"isError":true,"id":"dd3f8942-cac8-4975-9612-54a8ee947ddf"}}
+2026-12-04T09:23:22.134Z CHECK PASS the Member model request carries the fs tool it actually called (write) :: ["bash","create_goal","edit","exit_plan_mode","get_goal","glob","grep","job_kill","job_list","job_output","present","read","read_image","skill","team_archive_member","team_collect","team_create_member","team_delegate","team_follow_up","team_grant_permission","team_inspect_config","team_list_members","team_list_pending_control","team_list_templates","team_report_progress","team_request_control","team_resolve_control","team_revoke_permission","team_send_message","todo_write","update_goal","write"]
+2026-12-04T09:23:22.151Z CHECK PASS team.getProjection reports at least one Member :: {"status":200,"memberCount":2}

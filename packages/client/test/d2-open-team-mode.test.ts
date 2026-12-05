@@ -21,6 +21,12 @@
  *    push/event/polling);
  *  - the mode read is per root: a second root without a completed
  *    openTeamMode reads `null`.
+ *  - R152 (governed-row reachability): when the caller passes the host's
+ *    own liveness accounting (`{ live: true }`, ISSUE #826), the
+ *    `agent-execution`-classified ensure is SKIPPED — no carrier call, the
+ *    native open happens directly, the mode reads `'team'`; `{ live: false }`
+ *    (and the absent-argument legacy call) keeps the ensure sequence
+ *    verbatim, including its typed-failure gate.
  *
  * Shim-constrained spec (run-tests.mjs): the `it()` bodies are
  * synchronous assertions on captured scenario state; the async scenarios
@@ -353,6 +359,51 @@ const failureScenario = await (async () => {
   return { fixture, result, modeAfterFailure }
 })()
 
+const liveSkipScenario = await (async () => {
+  // R152 — the host already reports the root LIVE: the ensure step (an
+  // `agent-execution` command, REFUSED on a governed row) must not be
+  // called at all; the native open is the whole takeover.
+  const fixture = makeMount()
+  const { face } = await mountedView(fixture)
+  const openTeamMode = face.openTeamMode
+  if (openTeamMode === undefined) throw new Error('D2 mount test: openTeamMode face missing')
+  const result = await openTeamMode(ROOT, { live: true })
+  const modeAfterOpen = face.teamOpenMode?.(ROOT)
+  fixture.disposeAll()
+  return {
+    fixture,
+    result,
+    modeAfterOpen,
+    ensureLog: fixture.log.filter((c) => c.endpoint === 'team.ensureRootLive'),
+  }
+})()
+
+const liveFalseScenario = await (async () => {
+  // R152 — `live: false` (or absent) keeps the original gate: the ensure IS
+  // called and its typed failure still refuses the open.
+  const fixture = makeMount()
+  fixture.enqueue('team.ensureRootLive', () =>
+    buildRemoteError(
+      'ADMISSION_REMOTE_UNAVAILABLE',
+      'S6 remote command is explicitly unavailable in the A1 cut',
+      {
+        method: 'team.ensureRootLive',
+        endpoint: 'team.ensureRootLive',
+        contractVersion: REMOTE_CONTRACT_VERSION_V3,
+        requestToken: null,
+      },
+      { reason: 'domain-error' },
+    ),
+  )
+  const { face } = await mountedView(fixture)
+  const openTeamMode = face.openTeamMode
+  if (openTeamMode === undefined) throw new Error('D2 mount test: openTeamMode face missing')
+  const result = await openTeamMode(ROOT, { live: false })
+  const modeAfterFailure = face.teamOpenMode?.(ROOT)
+  fixture.disposeAll()
+  return { fixture, result, modeAfterFailure }
+})()
+
 const resetScenario = await (async () => {
   const fixture = makeMount()
   fixture.enqueue('team.ensureRootLive', () =>
@@ -405,6 +456,32 @@ describe('D2 (client mount): openTeamMode two-phase sequence (A3 Q1 live-first)'
   it('SUCCESS: the session is opened exactly once with the root id and the mode state reads team', () => {
     expect(successScenario.result).toEqual({ ok: true })
     expect(successScenario.fixture.opened).toEqual([ROOT])
+  })
+})
+
+describe('R152 (client mount): a LIVE root needs no ensure (governed-row reachability)', () => {
+  it('live:true — the ensure is NOT called (no carrier call, no sequence entry)', () => {
+    expect(liveSkipScenario.ensureLog).toEqual([])
+    expect(liveSkipScenario.fixture.sequence).toEqual([{ op: 'open', id: ROOT }])
+  })
+
+  it('live:true — the native open happens and the mode reads team', () => {
+    expect(liveSkipScenario.result).toEqual({ ok: true })
+    expect(liveSkipScenario.fixture.opened).toEqual([ROOT])
+    expect(liveSkipScenario.modeAfterOpen).toBe('team')
+  })
+
+  it('live:false — the ensure sequence is unchanged (call present, typed failure still gates the open)', () => {
+    const sequence = liveFalseScenario.fixture.sequence
+    expect(sequence.length).toBe(1)
+    expect(sequence[0]).toEqual({ op: 'ensure' })
+    expect(liveFalseScenario.fixture.opened).toEqual([])
+    const result = liveFalseScenario.result as TeamOpenModeOutcome
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.code).toBe('ADMISSION_REMOTE_UNAVAILABLE')
+    }
+    expect(liveFalseScenario.modeAfterFailure).toBeNull()
   })
 })
 

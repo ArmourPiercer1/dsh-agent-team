@@ -48,6 +48,7 @@ import {
   P6T4_ROOT,
   P6T4_SEEDS,
   createP6T4World,
+  memberCaller,
 } from '../../runtime/test/p6t4-helpers.js'
 import { createTeamTools } from '../src/index.js'
 import type {
@@ -112,7 +113,20 @@ const C1_AUTHORITY_SCOPE = {
   matcher: { kind: 'exact', resource: 'c1-list-pending:fileA' },
 } as const
 
-async function createC1ToolWorld(basename: string): Promise<C1ToolWorld> {
+type ReviewerPort = Parameters<
+  typeof createControlService
+>[0]['currentReviewerForTransfer']
+
+/**
+ * R153 (R149-D2): the assigned-Officer branch of the list read is only
+ * reachable when the trusted reviewer port assigns a leg to the caller, so the
+ * world factory takes that one port. Every pre-existing call site passes no
+ * options and keeps its exact wiring (no port -> the Leader-only path).
+ */
+async function createC1ToolWorld(
+  basename: string,
+  options: { readonly currentReviewerForTransfer?: ReviewerPort } = {},
+): Promise<C1ToolWorld> {
   const world = await createP6T4World(basename, ['leader', 'worker'])
   const runtime = createP6T2Runtime(world)
   const control = createControlService({
@@ -120,6 +134,9 @@ async function createC1ToolWorld(basename: string): Promise<C1ToolWorld> {
     blueprintCatalog: world.catalog,
     externalPolicyFacts: world.ports.externalPolicyFacts,
     now: () => P6T4_NOW,
+    ...(options.currentReviewerForTransfer !== undefined
+      ? { currentReviewerForTransfer: options.currentReviewerForTransfer }
+      : {}),
   })
   const sessionInput = createFakeSessionInput()
   const messaging = createMessagingCoordinator({
@@ -775,5 +792,185 @@ describe('team_resolve_control escalation arm (A4-PR5, PR4 duty b)', () => {
     expect(arm.status).toBe('rejected')
     expect(arm.code).toBe('CONTROL_REQUEST_MALFORMED')
     expect(arm.message ?? '').toContain('no approval-case identity')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// R153 (R149-D2) — the additive Leader decision history.
+//
+// MEASURED PROBLEM (round 149, re-stated by the model in round 153): the
+// pending projection lists OPEN legs only, by design. A Leader asked "who
+// signed that leg, and when" could therefore read the current state and still
+// have to INFER the decider — the model said, correctly, that it could not
+// assert it, because `team.getLedgerPage` is not one of its tools. The durable
+// fact existed; no Leader-facing read carried it.
+//
+// THE CHANGE: the Leader arm of this read now also returns `recentDecisions`
+// (the last `decisionHistoryLimit` durable decisions, newest last) with the
+// `decider`, the decision, its durable time, and — for Alpha.4 legs — the
+// `approvalCaseId`/`legOrdinal` joined from the durable request rows. It is a
+// READ: nothing is consumed, no decision is created, no authority is granted,
+// and `pending` is untouched. The assigned-Officer view deliberately stays
+// scoped (A6-PR5): another case's decisions are not that Officer's to read.
+// ---------------------------------------------------------------------------
+describe('team_list_pending_control (C1) — R153 additive decision history (R149-D2)', () => {
+  const leaderCallerShape = {
+    kind: 'instance',
+    instanceId: LEADER_ID,
+    role: 'leader',
+  } as const
+
+  async function seedDecidedRequest(
+    env: C1ToolWorld,
+    correlation: string,
+  ): Promise<string> {
+    const request = await env.control.requestControl({
+      rootSessionId: P6T4_ROOT,
+      caller: { kind: 'instance', instanceId: WORKER_ID },
+      kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+      targetInstanceId: WORKER_ID,
+      actionName: 'write-file',
+      toolName: 'fs.write',
+      correlation,
+    })
+    await env.control.resolveControl({
+      rootSessionId: P6T4_ROOT,
+      caller: { kind: 'instance', instanceId: LEADER_ID },
+      requestId: request.requestId,
+      decision: 'allow',
+    })
+    return request.requestId
+  }
+
+  it('Leader: the consumed leg is citable — decider, decision and time, no inference', async () => {
+    const env = await createC1ToolWorld('r153-history-leader')
+    try {
+      const requestId = await seedDecidedRequest(env, 'r153-corr-citable')
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r153-l-1' },
+        P6T4_ROOT,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      // The decided leg is NOT pending (that stays true) ...
+      expect(r.pending.map((row) => row.requestId)).not.toContain(requestId)
+      // ... and the citation is now on the same response.
+      expect(r.decisionHistoryLimit).toBe(10)
+      expect(r.decisionHistoryTruncated).toBe(false)
+      const row = (r.recentDecisions ?? []).find((d) => d.requestId === requestId)
+      expect(row).toBeDefined()
+      expect(row?.decision).toBe('allow')
+      expect(row?.decider).toEqual(leaderCallerShape)
+      expect(typeof row?.decidedAt).toBe('string')
+      expect(Number.isNaN(Date.parse(row?.decidedAt ?? ''))).toBe(false)
+      expect(typeof row?.decisionSequence).toBe('number')
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+
+  it('Leader: the window keeps the LAST 10 decisions, flags truncation, stays ordered', async () => {
+    const env = await createC1ToolWorld('r153-history-window')
+    try {
+      const ids: string[] = []
+      for (let i = 0; i < 12; i += 1) {
+        ids.push(await seedDecidedRequest(env, `r153-corr-window-${i}`))
+      }
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r153-l-2' },
+        P6T4_ROOT,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      const history = r.recentDecisions ?? []
+      expect(history).toHaveLength(10)
+      expect(r.decisionHistoryTruncated).toBe(true)
+      const shown = history.map((row) => row.requestId)
+      // newest last: the two oldest are the ones the window drops.
+      expect(shown).toEqual(ids.slice(-10))
+      expect(shown).not.toContain(ids[0])
+      expect(shown).not.toContain(ids[1])
+      for (let i = 1; i < history.length; i += 1) {
+        expect(history[i]!.decisionSequence).toBeGreaterThan(history[i - 1]!.decisionSequence)
+      }
+      // READ-ONLY: a second identical read returns the same window and the
+      // same pending set — the projection consumes and writes nothing.
+      const again = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r153-l-3' },
+        P6T4_ROOT,
+      )
+      expect(again.status).toBe('pending-control-listed')
+      if (again.status !== 'pending-control-listed') return
+      expect(again.recentDecisions?.map((row) => row.requestId)).toEqual(shown)
+      expect(again.pending).toEqual(r.pending)
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+
+  it('assigned Officer: the list is still scoped and the decision history is ABSENT (A6-PR5)', async () => {
+    const env = await createC1ToolWorld('r153-history-officer', {
+      currentReviewerForTransfer: async () => ({ instanceId: WORKER_ID }),
+    })
+    try {
+      const outcome = await env.control.requestApprovalLeg({
+        rootSessionId: P6T4_ROOT,
+        caller: memberCaller(WORKER_ID),
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        reviewAuthority: 'leader',
+        requiredAuthorityAtCreation: 'leader',
+        identity: {
+          subject: { kind: 'instance', instanceId: WORKER_ID },
+          beneficiaryAuthority: 'member',
+          requestedEffect: 'ask',
+          operationFingerprint: 'fp-r153-officer',
+          authorityScope: C1_AUTHORITY_SCOPE,
+          correlation: 'r153-corr-officer',
+        },
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        summary: 'r153 officer scope leg',
+        reviewPayload: { schema: 'r153-officer', note: 'officer view scope' },
+        paApprovalCaseId: 'tadm:root:worker:effects:g4',
+        operationOwnerTemplateId: 'worker',
+        operationToolDefinitionIdentity: 'tool-def-write',
+        operationToolOwner: 'dsh.fs',
+        operationToolName: 'write',
+        authorityGeneration: 4,
+        blueprintContentHash: 'hash-r153',
+        blueprintRevision: 'r1',
+        perEffectRequiredAuthorities: ['leader'],
+      })
+      expect(outcome.kind).toBe('leg')
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r153-officer-1' },
+        WORKER_SESSION,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      expect(r.pending).toHaveLength(1)
+      // A6-PR5: the Officer sees its leg, and NOT the Leader's decision history.
+      expect(r.recentDecisions).toBeUndefined()
+      expect(r.decisionHistoryLimit).toBeUndefined()
+      expect(r.decisionHistoryTruncated).toBeUndefined()
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+
+  it('the model-facing description names the history, its scope and its limits', () => {
+    expect(S.listToolDescription).toContain('recentDecisions')
+    expect(S.listToolDescription).toContain('decider')
+    expect(S.listToolDescription).toContain('approvalCaseId')
+    expect(S.listToolDescription).toContain('history only')
+    expect(S.listToolDescription).toContain('assigned-Officer view')
   })
 })

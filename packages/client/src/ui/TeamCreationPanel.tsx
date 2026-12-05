@@ -201,6 +201,17 @@ export interface TeamCreationPanelProps {
    * TeamView cold-pull is the only refresh).
    */
   readonly pullProjection?: (teamSessionId: string) => Promise<ProjectionSyncAssessment>
+  /**
+   * ISSUE #834 (round 147) — the post-creation progress notice: called
+   * EXACTLY ONCE per terminal create success, right after the Root opens
+   * (and, for the two-stage flow, after the deferred work is admitted),
+   * with the NEW team's id. The host routes it into the created session's
+   * own conversation through the documented business-notification seam, so
+   * the "team was created" feedback survives the panel/overlay closing.
+   * Best-effort by contract (the mount core never throws here); absent →
+   * no notice (the pre-round-147 behavior).
+   */
+  readonly announceCreatedTeam?: (teamSessionId: string) => void
   /** The runtime preset rows (the S0 seam-6 mapping; broken rows filtered). */
   readonly listAgentPresets: () => Promise<readonly TeamPresetRow[]>
   /**
@@ -257,6 +268,7 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
     handoffSource, handoffFace,
     draft, onDraftChange, onCancel, t, onCreated,
     pullProjection,
+    announceCreatedTeam,
   } = props
 
   // -- catalog + per-row details (the §6 picker display names) -------------
@@ -628,6 +640,10 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         // UI-initiated mutation updates without F5. Fire-and-forget: the
         // store settles failures into its own state, never rejects.
         void pullProjection?.(snap.rootSessionId)
+        // ISSUE #834: the durable "created" feedback lands in the NEW root
+        // session's conversation BEFORE the owning surface closes, so it is
+        // still there after the modal/overlay is gone.
+        announceCreatedTeam?.(snap.rootSessionId)
         // Terminal success: the owning surface may close (the entry
         // overlay closes only AFTER the deferred initial work settles —
         // plan §7 minimum UI constraint).
@@ -699,6 +715,8 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
           // updates without F5. Non-terminal states (awaiting-decision /
           // creation-failed / canceled) never reach this line.
           void pullProjection?.(state.rootSessionId)
+          // ISSUE #834: same post-create notice on the handoff path.
+          announceCreatedTeam?.(state.rootSessionId)
         }
       })
       .catch(error => {
@@ -1053,6 +1071,16 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         role="status"
       >
         <span className={styles.compatTitle}>{t('intent.compatibility')}</span>
+        {/* R145 (issue #833): the pre-blueprint state used to render an EMPTY
+            status line under 兼容性 next to a grey 创建团队 button — the one
+            visible precondition (a picked blueprint) was never stated. The
+            note makes the empty state say what to do, and the create button
+            below carries the same reason as its `title`. */}
+        {status === 'none' && (
+          <p className={styles.compatNote} data-intent-need-blueprint>
+            {t('intent.compatibility.needBlueprint')}
+          </p>
+        )}
         {status === 'checking' && (
           <p className={styles.compatNote}>{t('intent.compatibility.checking')}</p>
         )}
@@ -1139,11 +1167,17 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
       )}
 
       <div className={styles.actions}>
+        {/* R145 (issue #833): a disabled primary button must be able to say
+            WHY (hover / assistive tech); only the pre-blueprint state needs
+            the explicit reason — later gates render their own status text. */}
         <button
           type="button"
           className={styles.primary}
           data-intent-create
           disabled={!gate.enabled || creating || handoffCreateBusy}
+          title={gate.enabled || draft.blueprintId !== null
+            ? undefined
+            : t('intent.compatibility.needBlueprint')}
           onClick={handleCreateClick}
         >
           {creating ? t('intent.creating') : t(CREATE_LABEL_KEYS[gate.label])}

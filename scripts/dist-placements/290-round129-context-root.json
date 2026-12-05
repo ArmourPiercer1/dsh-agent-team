@@ -1,0 +1,13 @@
+{
+  "schema": "dist-placements/1",
+  "family": "round129-context-root",
+  "summary": "Round 129 (hosts: rc.2 / rc.5 / alpha.3): the ONE cross-generation reader of the application's root Cordis Context. tsc never emits .mjs, and `packages/runtime/team-services/src/mount.ts` imports this module from emitted JS, so the shipped `files: [\"dist\"]` face would fail with ERR_MODULE_NOT_FOUND at the first native-tool registration router without the byte-identical placement.",
+  "note": "0.2.3-alpha.3 removed the `ctx.root` property: the root context is reachable only through the documented `Context.root` symbol (`Symbol.for('cordis.root')`). rc.2/rc.5 expose plain `ctx.root` and have no such symbol. `rootContextOf` probes the symbol (a read that is inert on the earlier hosts) and falls back to the property — one public-capability read, no version check and no try/catch. The sibling `.d.mts` declaration is TypeScript-only and is NOT placed.",
+  "placements": [
+    {
+      "src": "packages/runtime/src/plugin/vnext/context-root.mjs",
+      "dist": "packages/runtime/dist/packages/runtime/src/plugin/vnext/context-root.mjs",
+      "note": "The cross-generation root-context reader. Imported by the emitted team-services mount, so a native-tool mount cannot run on any host without it."
+    }
+  ]
+}

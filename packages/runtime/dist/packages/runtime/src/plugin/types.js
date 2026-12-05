@@ -129,6 +129,59 @@ export const TEAM_PLUGIN_ERROR_CODES = {
      * revision instead (plan §6.2 crash rule — the stored row stays).
      */
     TEAM_BLUEPRINT_REVISION_FROZEN: 'TEAM_BLUEPRINT_REVISION_FROZEN',
+    /**
+     * ISSUE #823 (round 132) — a `capabilities.builtinToolDeny` name is not in
+     * the profile's REAL denyable surface (the global tools ∪ the agent's
+     * inherited preset tools). Authoring-time refusal (intent.probe /
+     * validate-save) and the boot-time drop record both carry this code, with
+     * the name and its reason (`preset/agent-scope tool: not denyable here` or
+     * `not loaded in this profile`). No hardcoded allowlist: the surface is read
+     * from the live tool service.
+     */
+    TEAM_PLUGIN_TOOL_DENY_UNKNOWN_NAME: 'TOOL_DENY_UNKNOWN_NAME',
+    /**
+     * ISSUE #823 (round 132) — no readable denyable tool surface was available,
+     * so a non-empty `builtinToolDeny` could not be validated. Refused, never
+     * passed.
+     */
+    TEAM_PLUGIN_TOOL_DENY_SURFACE_UNAVAILABLE: 'TOOL_DENY_SURFACE_UNAVAILABLE',
+    /**
+     * ISSUE #825 (round 136) — a v5 Blueprint with `reviewRouting.enabled:
+     * true` declares a dedicated Officer, but the RUNTIME cannot admit that
+     * Officer for this Team. Creation fails LOUDLY BEFORE any durable write
+     * (the fresh-mint preflight): a Team whose authored review routing can
+     * never have a reviewer must not be silently created and then drop its
+     * first ordinary ask. `details.reason` is the typed refusal
+     * (`officer-quota-team-max-instances`, `officer-quota-team-max-concurrent`,
+     * `officer-quota-member-max-instances`, `officer-quota-member-max-concurrent`,
+     * `officer-template-missing`, `officer-template-unknown`,
+     * `officer-template-is-leader`, `activation-provider-absent`).
+     */
+    TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE: 'TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE',
+    /**
+     * ISSUE #825 (round 136) — the Officer admission itself failed after the
+     * durable Team bind (activation/compatibility/quota/provider fault). The
+     * Team is NOT left silently Officer-less: the error is typed, boot's
+     * fresh-first-boot rollback removes the rows it minted, and a wire
+     * create keeps the documented refused-create residue (the same contract
+     * as a refused `team.create` start). `details.reason` carries the
+     * activation/domain code.
+     */
+    TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED: 'TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED',
+    /**
+     * TRIAL ROUND 141 — a `create-member` asked to mint a SECOND live instance
+     * of the Blueprint's declared Officer template. The Alpha.6 routing law
+     * requires EXACTLY ONE live Officer (zero or multiple is a refusal, never a
+     * choice: `officer-ambiguous`), so a second Officer poisons every approval
+     * route for the rest of the Team's life — and it cannot even be cleaned up
+     * through the product, because a CREATED member has no ARCHIVED edge (the
+     * frozen §29 FSM). The request is therefore refused BEFORE any activation:
+     * the Leader must archive the incumbent Officer first, then create the
+     * replacement (that is the documented replacement procedure). `details`
+     * carries `reason: 'review-officer-already-live'`, the template id, the
+     * incumbent instance id and the count of live instances.
+     */
+    TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: 'TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE',
 };
 /** The plugin-level error carrier (stable `code` + message + detail). */
 export class TeamPluginError extends Error {

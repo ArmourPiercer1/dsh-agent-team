@@ -1,0 +1,22 @@
+[
+  {
+    "rootSessionId": "session-handoff-c6d2421954b6a57696d35930d3a4e316f0d66faf",
+    "blueprintId": "trial-team",
+    "revision": "1",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/trial-workspace",
+    "createdAt": "2026-12-04T13:05:08.812Z",
+    "generation": 3,
+    "memberCount": 1,
+    "live": true
+  },
+  {
+    "rootSessionId": "team-root",
+    "blueprintId": "trial-team",
+    "revision": "1",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r137-live/home/trial-workspace",
+    "createdAt": "2026-12-04T13:05:07.303Z",
+    "generation": 3,
+    "memberCount": 1,
+    "live": true
+  }
+]

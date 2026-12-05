@@ -1,0 +1,143 @@
+{
+  "status": 200,
+  "members": [
+    {
+      "instanceId": "inst-1ngo1dn0llho",
+      "templateId": "officer",
+      "label": "Officer",
+      "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace",
+      "createdAt": "2026-12-04T11:40:07.435Z",
+      "lifecycle": "CREATED",
+      "contextPolicy": "persistent",
+      "effectiveConfig": {
+        "model": {
+          "value": "deepseek-official/deepseek-v4-flash",
+          "source": "capability",
+          "state": "inherited"
+        },
+        "workspace": {
+          "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace",
+          "source": "instance-creation",
+          "state": "inherited"
+        },
+        "permissions": {},
+        "autonomy": {
+          "value": null,
+          "source": "autonomy-overlay",
+          "state": "inherited"
+        }
+      },
+      "liveActivity": {
+        "residency": "resident",
+        "lastActivityAt": "2026-12-04T11:40:08.513Z"
+      },
+      "childSessionId": "session-team-child-6e8d72b799f0ff992afec5443b941b5f",
+      "modelState": {
+        "current": {
+          "value": "deepseek-official/deepseek-v4-flash",
+          "source": "capability",
+          "state": "inherited"
+        },
+        "provenance": {
+          "layer": "unspecified",
+          "origin": "static",
+          "recordId": null,
+          "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+        },
+        "availability": "available"
+      }
+    },
+    {
+      "instanceId": "inst-leader",
+      "templateId": "leader",
+      "label": "leader",
+      "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace",
+      "createdAt": "2026-12-04T11:40:07.044Z",
+      "lifecycle": "RUNNING",
+      "contextPolicy": "persistent",
+      "effectiveConfig": {
+        "model": {
+          "value": "deepseek-official/deepseek-v4-flash",
+          "source": "capability",
+          "state": "inherited"
+        },
+        "workspace": {
+          "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace",
+          "source": "blueprint",
+          "state": "locked",
+          "locked": true
+        },
+        "permissions": {},
+        "autonomy": {
+          "value": null,
+          "source": "autonomy-overlay",
+          "state": "inherited"
+        }
+      },
+      "liveActivity": {
+        "residency": "resident",
+        "lastActivityAt": "2026-12-04T11:40:08.513Z"
+      },
+      "modelState": {
+        "current": {
+          "value": "deepseek-official/deepseek-v4-flash",
+          "source": "capability",
+          "state": "inherited"
+        },
+        "provenance": {
+          "layer": "unspecified",
+          "origin": "static",
+          "recordId": null,
+          "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+        },
+        "availability": "available"
+      }
+    }
+  ],
+  "officerEntry": {
+    "instanceId": "inst-1ngo1dn0llho",
+    "templateId": "officer",
+    "label": "Officer",
+    "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace",
+    "createdAt": "2026-12-04T11:40:07.435Z",
+    "lifecycle": "CREATED",
+    "contextPolicy": "persistent",
+    "effectiveConfig": {
+      "model": {
+        "value": "deepseek-official/deepseek-v4-flash",
+        "source": "capability",
+        "state": "inherited"
+      },
+      "workspace": {
+        "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace",
+        "source": "instance-creation",
+        "state": "inherited"
+      },
+      "permissions": {},
+      "autonomy": {
+        "value": null,
+        "source": "autonomy-overlay",
+        "state": "inherited"
+      }
+    },
+    "liveActivity": {
+      "residency": "resident",
+      "lastActivityAt": "2026-12-04T11:40:08.513Z"
+    },
+    "childSessionId": "session-team-child-6e8d72b799f0ff992afec5443b941b5f",
+    "modelState": {
+      "current": {
+        "value": "deepseek-official/deepseek-v4-flash",
+        "source": "capability",
+        "state": "inherited"
+      },
+      "provenance": {
+        "layer": "unspecified",
+        "origin": "static",
+        "recordId": null,
+        "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+      },
+      "availability": "available"
+    }
+  }
+}

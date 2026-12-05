@@ -1,0 +1,7 @@
+test-catalog (test-catalog/1) — discovery + the node:test predicate the dispatcher resolves legs against
+  tests=797 instruments=3 digest=sha256:6fb852cd7e92b92c20802e668fccc14f0881a2f6fc4b7f922596664c0d634c74
+  DISCOVERED_AND_COLLECTED 745
+  EXCLUDED_WITH_REASON     14
+  UNCOLLECTED              38
+  by runner: node=152 none=7 vitest=638
+DSH-TEST-CATALOG tests=797 digest=sha256:6fb852cd7e92b92c20802e668fccc14f0881a2f6fc4b7f922596664c0d634c74 refused=0 findings=0

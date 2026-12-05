@@ -1,0 +1,48 @@
+# U6-fs World: canary + probe rows + the production Team row, p6t6
+# observer and preset declarations, one public profile-patch layer.
+- insert:
+    - id: "u5-canary"
+      name: "./u5-canary-plugin.mjs"
+    - id: "u6-fs-probe-host"
+      name: "./u6-fs-probe-host.mjs"
+    - id: "dsh-agent-team"
+      name: "file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/runtime/dist/packages/runtime/src/plugin/host.js"
+      config:
+        bootPhase: "create"
+        rootSessionId: "session-r139-initial-boot"
+        blueprintSource: "---\n{\n  \"schemaVersion\": 3,\n  \"blueprintId\": \"team.r139.initial\",\n  \"revision\": \"1\",\n  \"leader\": {\n    \"templateId\": \"leader\",\n    \"persona\": \"You lead the R139 initial-work team.\"\n  },\n  \"members\": [\n    {\n      \"templateId\": \"worker\",\n      \"persona\": \"You are the R139 worker.\"\n    }\n  ],\n  \"requirements\": [],\n  \"teamEnvelope\": {\n    \"allow\": [\n      \"create-member\",\n      \"assign-task\",\n      \"send-message\",\n      \"report-progress\",\n      \"archive-member\"\n    ],\n    \"deny\": []\n  },\n  \"memberEnvelopes\": [\n    {\n      \"templateId\": \"worker\",\n      \"envelope\": {\n        \"allow\": [\n          \"send-message\",\n          \"report-progress\"\n        ],\n        \"deny\": []\n      }\n    }\n  ],\n  \"policyStates\": [\n    {\n      \"id\": \"default\",\n      \"description\": \"Default state.\"\n    }\n  ],\n  \"permissionMutationEnvelope\": {\n    \"rules\": []\n  },\n  \"teamHardEnvelope\": {\n    \"rules\": []\n  },\n  \"metadata\": {}\n}\n---\n"
+        seedMembers: []
+        generation: 1
+        deniedSelection: null
+        mcpServers: []
+        staticModel:
+          provider: "deepseek-official"
+          model: "deepseek-v4-flash"
+        environmentFacts:
+          - domain: "tool"
+            subject: "web"
+            available: true
+            generation: 1
+          - domain: "skill"
+            subject: "base"
+            available: true
+            generation: 1
+          - domain: "persona"
+            subject: "standard"
+            available: true
+            generation: 1
+        externalPolicyFacts:
+          hard: {}
+          capabilityExists: {}
+        blueprintDir: "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5r139initial-20261204T16-11-26Z/workspace/blueprints"
+        defaultWorkspace: "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5r139initial-20261204T16-11-26Z/workspace"
+        centreStatePath: "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5r139initial-20261204T16-11-26Z/centre"
+# U5 disclosure: disable ONLY the two deepseekLlmApiExtensions metadata
+# contributors through their own public config flag (s1-h0-m1 noext
+# precedent; schemas session-log-deepseek/src/index.ts:51-52).
+- id: session-log-deepseek
+  config:
+    enabled: false
+- id: plugin-package-inventory-deepseek
+  config:
+    enabled: false

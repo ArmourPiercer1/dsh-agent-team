@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND133TEAMPRESETS",
+  "paths": [
+    "packages/runtime/src/plugin/vnext/team-preset-tools.mjs"
+  ],
+  "expectedDelta": {
+    "from": 1337,
+    "to": 1338
+  },
+  "reason": "Round 133 (#822) adds ONE scannable file: team-preset-tools.mjs, the single source of truth for the two shipped Team presets (closed reason codes, the eight removed row ids, the retained surface and the derivation used by cordis.patch.yml). The pinned base input (team-preset-bases.json) is data, not a scanned extension; the generator and the boot driver live outside packages/**; edits ride already-counted files (cordis.patch.yml is outside the scan). No denylist vocabulary added.",
+  "tieNote": "MEASURED on this tree with the file on disk and no booking: the coverage leg reported `scanner counts 1338, ledger derives 0 + 1337 = 1337`. Same exact law, no tolerance; the round-132 lane (1330 -> 1337) and every earlier lane stay untouched."
+}

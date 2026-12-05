@@ -1,0 +1,29 @@
+[state session=izpl tab=330536797 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DeepSeek Harness"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner
+      @e20 button "打开右侧边栏"
+    StaticText "探索未至之境"
+    StaticText "预览版"
+    @e8 button "选择工作区" [ctx: 探索未至之境 预览版 团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。 选择一个工作区开始] [has-submenu]
+    region "团队"
+      @e21 button "团队 1 运行中"
+      @e22 button "展开团队概览"
+    status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"
+    @e23 button "选择一个工作区开始"
+    @e10 textbox "选择工作区" [ctx: 选择一个工作区开始] [empty] [has-submenu]
+    @e11 button "添加文件或调用指令" [disabled] [has-submenu]
+    @e24 button "访问模式，当前：工作区内修改" [disabled]
+    @e25 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [disabled] [has-submenu]
+    @e12 button "发送消息" [disabled]

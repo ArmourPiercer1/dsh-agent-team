@@ -1,0 +1,27 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/runtime/test/issue823-tool-deny.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+stdout | packages/runtime/test/issue823-boot-recovery.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+ ✓ packages/runtime/test/issue823-tool-deny.test.ts > issue #823 — authoring refusal and truthful readiness > A1: an un-denyable name is a TYPED FATAL before any boot, with name + reason 1ms
+ ✓ packages/runtime/test/issue823-tool-deny.test.ts > issue #823 — authoring refusal and truthful readiness > A2: an unobservable surface is refused, never passed 0ms
+ ✓ packages/runtime/test/issue823-tool-deny.test.ts > issue #823 — authoring refusal and truthful readiness > A2b: the same name in two templates does not produce duplicate facts 0ms
+ ✓ packages/runtime/test/issue823-tool-deny.test.ts > issue #823 — authoring refusal and truthful readiness > A3: a denyable name still passes the same probe (no blanket refusal) 0ms
+ ✓ packages/runtime/test/issue823-tool-deny.test.ts > issue #823 — authoring refusal and truthful readiness > R1: a failed row answers with boot failed: <code> <detail> on a refused method 0ms
+ ✓ packages/runtime/test/issue823-tool-deny.test.ts > issue #823 — authoring refusal and truthful readiness > R2: the bounded retry serves the call only when readiness really reaches ready 0ms
+ ✓ packages/runtime/test/issue823-boot-recovery.test.ts > issue #823 — boot failure is durable, recoverable and clean > F1: a failed resume boot writes the typed marker and preserves the durable identity 1ms
+ ✓ packages/runtime/test/issue823-boot-recovery.test.ts > issue #823 — boot failure is durable, recoverable and clean > F2: the bounded re-boot succeeds on the same root and clears the marker 1ms
+ ✓ packages/runtime/test/issue823-boot-recovery.test.ts > issue #823 — boot failure is durable, recoverable and clean > F3: a failed create leaves NO dirty durable identity (deterministic retry) 0ms
+ ✓ packages/runtime/test/issue823-boot-recovery.test.ts > issue #823 — boot failure is durable, recoverable and clean > F5: a same-blueprint revision re-bind lands; a blueprintId change is refused 0ms
+ ✓ packages/runtime/test/issue823-boot-recovery.test.ts > issue #823 — boot failure is durable, recoverable and clean > F4: a degraded deny is recorded non-silently without blocking the row 0ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  13:00:39
+   Duration  1.63s (transform 1.75s, setup 138ms, import 2.21s, tests 6ms, environment 0ms)
+

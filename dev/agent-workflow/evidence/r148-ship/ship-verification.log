@@ -1,0 +1,44 @@
+# v0.3.0-trial.19 — from-zero install + boot, world tests/homes/r148-ship (port 3189)
+# transcript 2026-12-04T23:41:35Z (+08 2026-12-05T07:41:35)
+## install command (exactly this)
+  export PATH=$PWD/.artifacts/pnpm-117/bin:$PATH DSH_HOME=$PWD/tests/homes/r148-ship XDG_DATA_HOME=$PWD/.artifacts/xdg-data
+  rm -rf $DSH_HOME && mkdir -p $DSH_HOME
+  pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.19'
+  bash docs/trial/install-trial-profile.sh
+== install 2026-12-04T23:41:35Z
+
+dependencies:
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.19
+
+Packages: +7
++++++++
+Progress: resolved 7, reused 7, downloaded 0, added 7, done
+Done in 8.6s using pnpm v11.7.0
+== install-trial-profile.sh 2026-12-04T23:41:44Z
+  workspace       = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r148-ship/trial-workspace
+  centre_state    = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r148-ship/centre
+  model           = deepseek-official / deepseek-flash
+ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer.
+  alpha6ReviewRouting = true; alpha6WakeIntentPath = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r148-ship/centre/wake-intents
+  The blueprint's reviewRouting is authored (enabled/officer/hold), so a Worker 'ask'
+  becomes a durable case and a routed [team-review-wake] to the Officer.
+  See docs/TRIAL-GUIDE.md §5 (issues #825/#829/#830).
+next: start the host on a non-3080 port, e.g.
+  pnpm dsh web --port 3180 --host 127.0.0.1 --no-open
+== on-disk facts measured now (2026-12-04T23:41:45Z)
+0.3.0-trial.19
+tar.gz/30fa47c86c0d1180f74b540422857350113ada64
+30fa47c86c0d1180f74b540422857350113ada64
+RUNTIME-DIST-IDENTICAL
+COMPOSITION-IDENTICAL
+SKILLS-IDENTICAL
+dep: github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.19
+bundles: ["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-agent-team"]
+== boot probe (keyless, port 3189) 2026-12-04T23:41:45Z
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r148-ship/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3189/?token=IGB98vT8T5CataAHLsfSDrLVguIZY4LE8GmyjM9HXnY
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+GET / -> 401
+GET /?token -> 303
+error/fail matches (excluding reclaimed/0 error): 0
+== done 2026-12-04T23:41:50Z

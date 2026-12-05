@@ -431,6 +431,10 @@ export function createConfinedProcessProvider(opts) {
             // BL-42: present ONLY for a deny lane the probe has already proved, so
             // every other policy file stays byte-identical to its pre-BL-42 form.
             ...(request.networkProfile === 'deny' ? { network: 'deny' } : {}),
+            // Trial R141: same additive shape. `'pipe'` is the absence of this key,
+            // so every caller that never says `'ignore'` writes the same policy
+            // bytes it always did.
+            ...(request.stdin === 'ignore' ? { stdin: 'ignore' } : {}),
         };
         writeFileSync(policyPath, JSON.stringify(policy));
         const plan = Object.freeze({ planId, phase: 'prepared', request, policyPath, outDir, fdPlan: compiled.plan });

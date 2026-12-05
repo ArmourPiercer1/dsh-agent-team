@@ -1,0 +1,89 @@
+[
+  {
+    "seq": 1,
+    "path": "/v1/messages",
+    "toolCount": 0,
+    "toolShapeKeys": [],
+    "userMarker": [
+      "Generate the session title from this JSON array of human messages:\n[{\"seq\":8,\"te"
+    ]
+  },
+  {
+    "seq": 2,
+    "path": "/v1/messages",
+    "toolCount": 26,
+    "toolShapeKeys": [
+      "name",
+      "description",
+      "input_schema"
+    ],
+    "userMarker": [
+      "R137 source turn R137-SRC-mx8zxho5ac5d02: note the workspace briefly.\n<system-re"
+    ]
+  },
+  {
+    "seq": 3,
+    "path": "/v1/messages",
+    "toolCount": 41,
+    "toolShapeKeys": [
+      "name",
+      "description",
+      "input_schema"
+    ],
+    "userMarker": [
+      "handoff-context handoff-ctx-99a493236bc89299f64138618ad616bb480cad96\n{\"capturedA"
+    ]
+  },
+  {
+    "seq": 4,
+    "path": "/v1/messages",
+    "toolCount": 41,
+    "toolShapeKeys": [
+      "name",
+      "description",
+      "input_schema"
+    ],
+    "userMarker": [
+      "R137 boot-1 leader turn R137-B1-mx8zxho5ac5d02: list the team members."
+    ]
+  },
+  {
+    "seq": 5,
+    "path": "/v1/messages",
+    "toolCount": 41,
+    "toolShapeKeys": [
+      "name",
+      "description",
+      "input_schema"
+    ],
+    "userMarker": [
+      ""
+    ]
+  },
+  {
+    "seq": 6,
+    "path": "/v1/messages",
+    "toolCount": 41,
+    "toolShapeKeys": [
+      "name",
+      "description",
+      "input_schema"
+    ],
+    "userMarker": [
+      "R137 post-restart leader turn R137-B2-mx8zxho5ac5d02: list the team members agai"
+    ]
+  },
+  {
+    "seq": 7,
+    "path": "/v1/messages",
+    "toolCount": 41,
+    "toolShapeKeys": [
+      "name",
+      "description",
+      "input_schema"
+    ],
+    "userMarker": [
+      ""
+    ]
+  }
+]

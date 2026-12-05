@@ -99,9 +99,17 @@ function compose(profilePatches: PatchOptions[], warns: string[]): EntryOptions[
     let i = 0
     warns.push(message.replace(/%C/g, () => String(args[i++] ?? '')))
   }
-  const afterBase = applyEntryPatches([], [{ insert: [...BASE_ROWS] }], warn)
-  const afterBundle = applyEntryPatches(afterBase, bundlePatches, warn)
-  return applyEntryPatches(afterBundle, profilePatches, warn)
+  // The patcher's public answer: a bare entry list on rc.2/rc.5, `{ data, index }` on alpha.3.
+  // The tree is what this suite composes over, whichever shape the selected host documents.
+  const entriesOf = (result: unknown): EntryOptions[] => {
+    if (Array.isArray(result)) return result as EntryOptions[]
+    const data = (result as { data?: unknown } | null)?.data
+    if (Array.isArray(data)) return data as EntryOptions[]
+    throw new TypeError('applyEntryPatches returned neither an entry list nor a { data } tree result')
+  }
+  const afterBase = entriesOf(applyEntryPatches([], [{ insert: [...BASE_ROWS] }], warn))
+  const afterBundle = entriesOf(applyEntryPatches(afterBase, bundlePatches, warn))
+  return entriesOf(applyEntryPatches(afterBundle, profilePatches, warn))
 }
 
 const MIGRATION_CONFIG = { root: '/custom/spill', cleanupPeriodDays: 14 }

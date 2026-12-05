@@ -1,0 +1,18 @@
+{
+  "instanceId": "inst-1ngo1dn0llho",
+  "templateId": "officer",
+  "lifecycle": "CREATED",
+  "childSessionId": "session-team-child-6e8d72b799f0ff992afec5443b941b5f",
+  "row": {
+    "activityVersion": 1,
+    "childSessionId": "session-team-child-6e8d72b799f0ff992afec5443b941b5f",
+    "createdAt": "2026-12-04T11:40:07.435Z",
+    "instanceId": "inst-1ngo1dn0llho",
+    "label": "Officer",
+    "lifecycle": "CREATED",
+    "rootSessionId": "session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627",
+    "schemaVersion": 1,
+    "templateId": "officer",
+    "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace"
+  }
+}

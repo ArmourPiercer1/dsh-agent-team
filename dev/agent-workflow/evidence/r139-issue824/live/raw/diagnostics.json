@@ -1,0 +1,30 @@
+{
+  "requests": [
+    {
+      "index": 0,
+      "reply": "r139 initial work",
+      "lastUser": "[{\"type\":\"text\",\"text\":\"Generate the session title from this JSON array of human messages:\\n[{\\\"seq\\\":8,\\\"text\\\":\\\"[team-root-work requestToken=tok-r139-824-live] R139_INITIAL_WORK: read the README an",
+      "carriesPrompt": true
+    },
+    {
+      "index": 1,
+      "reply": "R139_INITIAL_WORK_DONE",
+      "lastUser": "[{\"type\":\"text\",\"text\":\"[team-root-work requestToken=tok-r139-824-live] R139_INITIAL_WORK: read the README and report one line\"},{\"type\":\"text\",\"text\":\"<system-reminder>\\nThe following workspace instr",
+      "carriesPrompt": true
+    }
+  ],
+  "facts": {
+    "hits": {
+      "team-work-admitted": 1,
+      "team-root-work-delivered": 1,
+      "team-root-work-delivery-fault": 0
+    },
+    "carriers": [
+      {
+        "file": "storages/team_domain.json",
+        "bytes": 7013
+      }
+    ]
+  },
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5r139initial-20261204T16-11-26Z"
+}

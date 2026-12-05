@@ -1,0 +1,23 @@
+=== wake 1 (seq 8, time 1796435271152)
+[team-review-wake wakeId=review-wake:session-23e8437f-aa77-4022-9684-ba6d9f5a756c:inst-0sdukmv0u7ho:1:a6wake%3Av1%3A1%3Aaffd5366]
+New review work is ready.
+
+reviewer: inst-0sdukmv0u7ho
+rootSession: session-23e8437f-aa77-4022-9684-ba6d9f5a756c
+requestId:
+- ctrl-1pgz0yi1nqrlnh14vzamg18m
+You are the assigned reviewer for these legs: `team_resolve_control` with the EXACT requestId above is yours to decide; the FIRST decision on a leg is authoritative (a later attempt is refused `CONTROL_REQUEST_DECIDED`).
+The wake carries the ids, not the case: what a leg is about — requester, subject, tool, kind and the `reviewAuthority` scope — is one read away, because `team_list_pending_control` is scoped to YOU as the assigned reviewer and returns exactly these pending rows. Call it once, then decide; no wider investigation of the case is needed.
+`handoff` (transfer the current leg to the Leader) and `escalate` are for a case genuinely outside your role: a handoff moves the wait to the Leader, who may be mid-turn, so that route can take much longer than deciding here.
+
+=== wake 2 (seq 34, time 1796435447394)
+[team-review-wake wakeId=review-wake:session-23e8437f-aa77-4022-9684-ba6d9f5a756c:inst-0sdukmv0u7ho:1:a6wake%3Av1%3A1%3A736a6cdf]
+New review work is ready.
+
+reviewer: inst-0sdukmv0u7ho
+rootSession: session-23e8437f-aa77-4022-9684-ba6d9f5a756c
+requestId:
+- ctrl-0no10i31mu2khg0wjnqm91ts
+You are the assigned reviewer for these legs: `team_resolve_control` with the EXACT requestId above is yours to decide; the FIRST decision on a leg is authoritative (a later attempt is refused `CONTROL_REQUEST_DECIDED`).
+The wake carries the ids, not the case: what a leg is about — requester, subject, tool, kind and the `reviewAuthority` scope — is one read away, because `team_list_pending_control` is scoped to YOU as the assigned reviewer and returns exactly these pending rows. Call it once, then decide; no wider investigation of the case is needed.
+`handoff` (transfer the current leg to the Leader) and `escalate` are for a case genuinely outside your role: a handoff moves the wait to the Leader, who may be mid-turn, so that route can take much longer than deciding here.

@@ -541,11 +541,25 @@ export function parsePermissionMutation(raw: PermissionMutationInput): Permissio
     }
     const opClass = classifyPermissionOperationClass(operationClass)
     if (opClass === 'unknown') {
+      // The vocabulary is the TOOL-NAME set, not the runtime lane names
+      // (`fs.read` / `fs.write` are what a lane refusal says, and they are
+      // not addressable rules). The refusal therefore NAMES the closed set:
+      // round 141's live trial showed a caller guessing the lane spelling
+      // three times in a row and reading "outside the closed permission
+      // vocabulary" as an unspecific error. A hint that costs one line beats
+      // a caller retrying into the same wall.
       refuse(
         PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
         'operation-class-unknown',
-        `operation class ${JSON.stringify(operationClass)} is outside the closed permission vocabulary (the A2 file tools + the shell class) — a typo'd class is refused at the authority, never stored inert`,
-        { ...ruleWhere, operationClass },
+        `operation class ${JSON.stringify(operationClass)} is outside the closed permission vocabulary [${[
+          ...FILE_PERMISSION_TOOL_VALUES,
+          ...SHELL_PERMISSION_TOOL_VALUES,
+        ].join(' | ')}] — note these are TOOL names, not runtime lane names (a lane refusal says 'fs.read'/'fs.write'; a rule says 'read'/'write') — a typo'd class is refused at the authority, never stored inert`,
+        {
+          ...ruleWhere,
+          operationClass,
+          allowed: [...FILE_PERMISSION_TOOL_VALUES, ...SHELL_PERMISSION_TOOL_VALUES],
+        },
       )
     }
     const effect = entry.effect

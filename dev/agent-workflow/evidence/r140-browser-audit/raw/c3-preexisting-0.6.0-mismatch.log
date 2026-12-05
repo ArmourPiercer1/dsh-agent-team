@@ -1,0 +1,11 @@
+# C3 corroborating pre-existing 0.6.0 daemon log (read-only excerpt)
+# source: .artifacts/browser-skill/home/daemon.log.2026-12-04  (owned by an earlier round; NOT modified)
+{"timestamp":"2026-12-04T16:01:10.767070Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:11.857969Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:12.885342Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:13.898040Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:14.916717Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:15.926147Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+
+count=
+31

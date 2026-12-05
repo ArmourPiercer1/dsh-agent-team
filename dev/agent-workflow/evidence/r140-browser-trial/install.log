@@ -1,0 +1,63 @@
+=== r140-browser-trial install transcript (2026-12-04T16:14:34Z)
+DSH_HOME=/home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140
+node=v24.21.0 pnpm=11.7.0
+trial tag: v0.3.0-trial.10 -> 2009a06e02fe6bd0098a6cb57caa9a846dcd15f0
+install source (published path, docs/TRIAL-GUIDE.md §3.2): github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.10
+
+=== STEP 1: dsh plugin --profile web add
+dsh: initialized profile web at /home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/profiles/web
+Progress: resolved 0, reused 1, downloaded 0, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+
+dependencies:
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.10
+
+Packages: +7
++++++++
+Progress: resolved 7, reused 7, downloaded 0, added 7, done
+Done in 6.5s using pnpm v11.7.0
+EXIT=0
+
+=== STEP 2: docs/trial/install-trial-profile.sh (from worktree tag)
+TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs, presets: a5sf-governed-member)
+ALPHA6: opted in — wake-intent directory /home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/centre/wake-intents
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"PASS","profile":"/home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/profiles/web/.cordis.patch.yml.trial-tmp","bundle":"/home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/profiles/web/node_modules/dsh-agent-team/cordis.patch.yml","hostRoot":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/browser-r140","presets":["a5sf-governed-member"],"alpha6":{"optedIn":true,"wakeIntentPath":"/home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/centre/wake-intents"},"checkedRows":41,"services":["agents","commands","compaction","fs","goals","jobs","llm","sessionProjections","sessions","shell","shellEnv","skills","subprocess","systemPrompt","terminals","tokenMeter","tools"],"missing":[],"warnings":[]}
+TRIAL-PROFILE-WRITTEN
+  terminal        = root @deepseek-ai/dsh-terminal (ancestor scope, issue #827)
+  dsh_home        = /home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140
+  profile_layer   = /home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/profiles/web/cordis.patch.yml
+  blueprint       = /home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/blueprints/trial-team.yaml
+  workspace       = /home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/trial-workspace
+  centre_state    = /home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/centre
+  model           = deepseek-official / deepseek-v4-flash
+ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer.
+  alpha6ReviewRouting = true; alpha6WakeIntentPath = /home/armourpiercer/projects/dsh-agent-team/tests/homes/browser-r140/centre/wake-intents
+  The blueprint's reviewRouting is authored (enabled/officer/hold), so a Worker 'ask'
+  becomes a durable case and a routed [team-review-wake] to the Officer.
+  See docs/TRIAL-GUIDE.md §5 (issues #825/#829/#830).
+next: start the host on a non-3080 port, e.g.
+  pnpm dsh web --port 3180 --host 127.0.0.1 --no-open
+EXIT=0
+
+=== STEP 3: profile package.json
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.10"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "dsh-agent-team"
+      ]
+    }
+  }
+}
+
+=== STEP 4: profile @deepseek-ai deps
+cosmokit
+dsh-web-search-exa
+schemastery

@@ -1,0 +1,4 @@
+{"type":"session","version":4,"id":"session-team-child-e899c4025fb8a19be3ff6cfbb626cc76","createdAt":1796444795780,"cwd":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r155-ship/trial-workspace","isSeeded":false,"delegationDepth":0}
+{"type":"permission/preset","seq":0,"time":1796444795831,"data":{"preset":"workspace-write"}}
+{"type":"sandbox/mode","seq":1,"time":1796444795832,"data":{"mode":"workspace-write"}}
+{"type":"approval/policy","seq":2,"time":1796444795832,"data":{"policy":"ask"}}

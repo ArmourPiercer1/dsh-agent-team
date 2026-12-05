@@ -190,8 +190,17 @@ export declare function leaderTemplateScopeRefs(blueprint: TeamBlueprint): reado
 export declare const ROOT_TARGET_KIND = "root";
 /** The EXISTING admission fact type (the Root entries carry `targetKind: 'root'`). */
 export declare const FACT_WORK_ADMITTED = "team-work-admitted";
-/** The ONE new fact type: the terminal SUCCESS record of one Root initial work. */
+/** The ONE new fact type: the terminal ACCEPTANCE record of one Root initial work. */
 export declare const FACT_ROOT_WORK_DELIVERED = "team-root-work-delivered";
+/**
+ * R139 / ISSUE #824 — the DETACHED-TAIL fault fact. The acceptance boundary
+ * (`team-root-work-delivered`) means "the work is in the root's inbox"; this
+ * fact records that the accepted turn NEVER settled (rejected, or abandoned
+ * by the close-time drain). It is append-only and never rewrites the
+ * acceptance fact — a governed create can therefore never report "accepted"
+ * for work whose tail silently vanished.
+ */
+export declare const FACT_ROOT_WORK_DELIVERY_FAULT = "team-root-work-delivery-fault";
 /** One durable fact reference (the sequence + the payload record). */
 export interface RootWorkFactRef {
     readonly sequence: number;
@@ -215,12 +224,75 @@ export interface RootInitialWorkScan {
  * module), the glue only submits.
  */
 export interface RootWorkDeliveryPort {
+    /**
+     * The AWAITING variant (kept for the B6/handoff class and for factory
+     * worlds that do not supply the accepting port). Returns only after the
+     * root's turn has idled and the session is materialized.
+     */
     deliverRootWork(input: {
         readonly rootSessionId: string;
         readonly requestToken: string;
         readonly prompt: string;
         readonly attachedContext?: string;
     }): Promise<void>;
+    /**
+     * R139 / ISSUE #824 — the ACCEPTANCE-BOUNDARY variant (round-83 delivery
+     * law): submit the same token-leading work input and return at inbox
+     * acceptance, with a `settle` continuation for the detached tail. When
+     * present the strategy uses THIS path; the awaiting variant above is then
+     * never called for creation-time initial work.
+     */
+    deliverRootWorkAccepted?(input: {
+        readonly rootSessionId: string;
+        readonly requestToken: string;
+        readonly prompt: string;
+        readonly attachedContext?: string;
+    }): Promise<RootWorkAcceptance>;
+}
+/**
+ * The minimal abort channel the detached tail hands to `settle`.
+ *
+ * Declared STRUCTURALLY instead of naming the DOM/Node `AbortSignal`: this
+ * module is compiled into more than one program, and `packages/tools`'
+ * `tsconfig.build.json` loads neither `@types/node` nor the DOM lib, so a
+ * direct `AbortSignal` reference there is a hard build failure (TS2304 — the
+ * R139 cross-package build gate caught exactly this). A real `AbortSignal`
+ * satisfies this shape, so the live glue passes one unchanged.
+ */
+export interface RootWorkAbortChannel {
+    readonly aborted: boolean;
+    addEventListener(type: 'abort', listener: () => void, options?: {
+        readonly once?: boolean;
+    }): void;
+    removeEventListener(type: 'abort', listener: () => void): void;
+}
+/** The acceptance receipt of one Root initial-work delivery. */
+export interface RootWorkAcceptance {
+    /**
+     * The post-acceptance tail: await the accepted turn, then materialize the
+     * durable session log. `signal` is the close-time drain's abort channel.
+     */
+    readonly settle: (signal?: RootWorkAbortChannel) => Promise<void>;
+}
+/**
+ * R139 / ISSUE #824 — the detached-tail registry. The acceptance boundary is
+ * weaker than settlement, so the tail that proves the work actually RAN must
+ * be owned, drained at close, and its failure recorded durably. One registry
+ * per production row (created beside the strategy closure).
+ */
+export interface RootWorkDetachedTails {
+    /**
+     * Register one accepted delivery's post-acceptance tail. Never throws:
+     * a fault is committed as {@link FACT_ROOT_WORK_DELIVERY_FAULT}.
+     */
+    run(input: {
+        readonly rootSessionId: string;
+        readonly requestToken: string;
+        readonly payloadFingerprint: string;
+        readonly settle: (signal: RootWorkAbortChannel) => Promise<void>;
+    }): void;
+    /** Abort + await every pending tail, committing a fault fact for each one that never settled. */
+    drain(): Promise<void>;
 }
 /**
  * Everything one execution of the Root initial-work strategy needs.
@@ -252,6 +324,10 @@ export interface RootInitialWorkDeps {
     readonly attachedContext?: string;
     /** The live Root input delivery port. */
     readonly deliverRootWork: RootWorkDeliveryPort;
+    /** R139 / ISSUE #824 — the detached-tail registry (production wiring;
+     *  absent in the direct test seam, where the acceptance receipt is
+     *  returned without a settle tail). */
+    readonly detachedTails?: RootWorkDetachedTails;
     /** The shared per-team operation chain (the production `coordination.
      *  chains` — the same map the production root wires into the router
      *  facade, the activity ledger's guarded commit, the lifecycle service
@@ -277,6 +353,12 @@ export interface RootInitialWorkResult {
     readonly terminalSequence: number;
     /** Whether this call performed a model-visible delivery (false on `replay`). */
     readonly delivered: boolean;
+    /**
+     * R139 / ISSUE #824 — the delivery-law acknowledgement. `'accepted'` means
+     * the work is in the root's own inbox (returned at acceptance); the
+     * root's turn may still be starting. It is NEVER a "the task is done".
+     */
+    readonly delivery: 'accepted';
 }
 /**
  * The durable payload fingerprint of one Root initial work: the SHA-256 of
@@ -355,6 +437,29 @@ export declare function admitRootInitialWorkLocked(deps: RootInitialWorkDeps): P
 export declare function completeRootInitialWorkAfterAdmission(deps: RootInitialWorkDeps, admitted: Extract<RootInitialWorkPhaseA, {
     readonly kind: 'owed';
 }>): Promise<RootInitialWorkResult>;
+/**
+ * R139 / ISSUE #824 — build the per-row detached-tail registry for accepted
+ * Root initial work.
+ *
+ * The acceptance boundary is weaker than settlement: `team-work-admitted` +
+ * `team-root-work-delivered` prove the handover, not that the root's turn
+ * ran. This registry owns the post-acceptance tails, aborts + awaits every
+ * pending tail at close, and commits {@link FACT_ROOT_WORK_DELIVERY_FAULT}
+ * for each tail that never settled — a governed create can therefore never
+ * report "accepted" for work that silently never executed.
+ *
+ * @param input - the row's durable authority + clock.
+ * @returns the registry (one per production row).
+ */
+export declare function createRootWorkDetachedTails(input: {
+    readonly repositories: TeamDomainRepositories;
+    readonly now: () => string;
+    /** Where a failed delivery-FAULT write is reported (the live row wires
+     *  `console.error`). Optional: this module is also compiled in programs
+     *  without the Node/DOM globals, and a fault-write failure must never
+     *  become an unhandled rejection. */
+    readonly onFaultWriteFailure?: (message: string) => void;
+}): RootWorkDetachedTails;
 /**
  * Execute the Root initial-work strategy for one team — the THREE-PHASE
  * ORCHESTRATOR (INV-9.1, module docs): Phase A (gate-free — the
@@ -441,8 +546,10 @@ export interface RootInitialWorkClosureInput {
     readonly templateEnvironmentFactsReadForBlueprint?: (blueprint: TeamBlueprint, templateId: string, context?: TemplateFeedContext) => Promise<import('../requirement-facts/index.js').RequirementFactsResolution>;
     /** The deterministic clock (ISO-8601). */
     readonly now: () => string;
-    /** The live Root input delivery port (the glue's `deliverRootWork`). */
+    /** The live Root input delivery port (the glue's `deliverRootWork` + the acceptance-boundary sibling). */
     readonly deliverRootWork: RootWorkDeliveryPort;
+    /** R139 / ISSUE #824 — the row's detached-tail registry (drain + durable delivery-fault facts). */
+    readonly detachedTails?: RootWorkDetachedTails;
 }
 /** One admitted Root initial-work command (the plan §15.8 closure). */
 export type AdmitRootInitialWork = (args: RootInitialWorkArgs) => Promise<RootInitialWorkResult>;

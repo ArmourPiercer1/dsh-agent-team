@@ -2966,6 +2966,12 @@ export interface CurrentLegTransferRecord {
   readonly blueprintContentHash?: string
   readonly blueprintRevision?: string
   readonly transferredAt: string
+  /** The handoff's operator-facing reason (round 149). It was ALREADY
+   *  written into the durable fact by `transferCurrentLeg` (`...args.reason`
+   *  in the payload) but was missing from this projection type, so the
+   *  notification plane could not name it — the exact field that tells a
+   *  Leader WHY the leg came back. Optional: an older fact has none. */
+  readonly reason?: string
 }
 
 /** Non-authority projection event for the wake/notification plane. */

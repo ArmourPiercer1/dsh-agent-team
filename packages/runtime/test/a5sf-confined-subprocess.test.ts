@@ -576,6 +576,63 @@ describe('BL-16 live row-1 repair (real launcher, real packaged rg, host-free)',
     expect(existsSync(join(worktree, '.git'))).toBe(true)
   }, 60_000)
 
+  // TRIAL R141 (2026-12-05): the caller's STDIN DISPOSITION is a policy byte,
+  // not a suggestion. The pinned `grep`/`glob` module declares
+  // `stdio.stdin: 'ignore'`; when the face reused the launcher's streaming pipe
+  // for that declaration, ripgrep read fd 0, saw a readable non-tty
+  // NON-REGULAR stream, and searched the EMPTY PIPE instead of the workdir —
+  // an operand-less `grep` answered "No matches found" for a directory that
+  // contains the match. The arm asserts the mechanism directly (fd 0 identity
+  // as the payload itself reports it), so it cannot pass by accident of which
+  // binary was packaged.
+  it('(ii-STDIN) a declared `ignore` is /dev/null at fd 0, and an undeclared stdin stays the pipe', async (ctx) => {
+    const { createConfinedProcessProvider } = await import('../sandbox-provider/provider.js')
+    const policy = effective(lane([worktreeInside]), lane([worktreeInside]), lane([worktreeInside]))
+    const osProvider = createConfinedProcessProvider({ realmId: 'realm-bl16-stdin', trustRoot: 'git:a5sf:bl16-stdin', scratchRoot: world })
+    const probe = await osProvider.probe()
+    const enforced = probe.ok && probe.value.some((row) => row.dimension === 'content-read' && row.level === 'enforced')
+    if (!enforced) {
+      ctx.skip('Landlock content-read is not enforced on this host')
+      return
+    }
+    const profile = compileExecutionProfile(policy)
+    expect(profile.ok).toBe(true)
+    if (!profile.ok) return
+    const argv = ['/bin/sh', '-c', 'readlink /proc/self/fd/0; read -r l || l=EOF; echo "READ:$l"']
+    const base = {
+      realmId: 'realm-bl16-stdin',
+      bindingId: 'dsh.search/grep',
+      memberScope: IDENTITY.memberInstanceId,
+      argv,
+      cwd: worktreeInside,
+      env: [],
+      allowPaths: confinedSpawnAllowPaths(profile.value.allowPaths, '/bin/sh'),
+      exitPassthrough: true,
+    } as const
+
+    const ignored = await osProvider.spawnStreaming({ ...base, grantFingerprint: 'bl16-stdin-ignore', stdin: 'ignore' }, { graceMs: 10_000 })
+    expect(ignored.ok).toBe(true)
+    if (!ignored.ok) return
+    const ignoredText = await drainConfined(ignored.value)
+    expect(ignoredText).toContain('/dev/null')
+    expect(ignoredText).toContain('READ:EOF')
+
+    // NEGATIVE CONTROL: without the declaration the fd is the streaming pipe,
+    // and bytes written to it still reach the payload — the fix narrowed
+    // nothing that the pipe face promises.
+    const piped = await osProvider.spawnStreaming({ ...base, grantFingerprint: 'bl16-stdin-pipe' }, { graceMs: 10_000 })
+    expect(piped.ok).toBe(true)
+    if (!piped.ok) return
+    piped.value.stdin.write('hello\n')
+    piped.value.stdin.end()
+    const pipedText = await drainConfined(piped.value)
+    // (libuv backs a Node stdio 'pipe' with a socketpair, so the payload sees
+    // `socket:[…]` rather than `pipe:[…]` — either way it is a live stream the
+    // payload can read, which is exactly what `/dev/null` is not.)
+    expect(pipedText).not.toContain('/dev/null')
+    expect(pipedText).toContain('READ:hello')
+  }, 60_000)
+
   it('(iii) a lane that INCLUDES the worktree root keeps ordinary .gitignore semantics', async (ctx) => {
     const face = await realFace(effective(lane([worktree]), lane([worktree]), lane([worktree])))
     if (face === null) {

@@ -1,0 +1,12 @@
+{
+  "context_id": "4191afe9-e413-4456-8250-67a14809ef5d",
+  "ctx": "c1",
+  "obs": "o5",
+  "observation_id": "467250b8-ca53-4ac2-9095-0aa64bffdfd8",
+  "session_id": "bmhm",
+  "tab_id": 330536035,
+  "title": "",
+  "unchanged": false,
+  "url": "",
+  "vom": "@vom 1\n@view 1309x818\n@layers 2 focus=L1\nL1 modal cover=100%\n  dialog \"新建团队\"\n    heading \"新建团队\"\n    LabelText \"团队蓝图\"\n      StaticText \"团队蓝图\"\n      @e13 combobox \"团队蓝图 [has-submenu]\" =\"trial-team\" [options: trial-team=\"trial-team (rev 1)\"*]\n    @e14 button \"刷新蓝图目录\"\n    LabelText \"修订\"\n      StaticText \"修订\"\n      @e19 combobox \"修订 [has-submenu]\" =\"1\" [options: \"1\"*]\n    LabelText \"运行时预设\"\n      StaticText \"运行时预设\"\n      @e15 combobox \"运行时预设 [has-submenu]\" =\"standard\" [options: \"standard\"* | \"ptc\" | \"minimal\" | \"cordis\" | \"a5sf-governed-member\"]\n    paragraph \"选择团队运行的 Agent 预设；切换会重新运行兼容性检查。\"\n    LabelText \"初始任务（可选）\"\n      StaticText \"初始任务（可选）\"\n      @e16 textbox \"初始任务（可选）\" [empty] placeholder=\"交给 Leader 的初始任务…\"\n    status \"兼容性 ✓ 就绪\"\n      StaticText \"兼容性\"\n      paragraph \"✓ 就绪\"\n    @e17 button \"创建团队\"\n    @e18 button \"取消\"\nL2 page … occluded by L1 (~33 nodes, not actionable)"
+}

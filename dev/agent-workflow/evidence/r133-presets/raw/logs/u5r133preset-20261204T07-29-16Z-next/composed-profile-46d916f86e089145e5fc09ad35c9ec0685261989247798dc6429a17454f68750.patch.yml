@@ -1,0 +1,137 @@
+# U6-fs World: canary + probe rows + the production Team row, p6t6
+# observer and preset declarations, one public profile-patch layer.
+- insert:
+    - id: "u5-canary"
+      name: "./u5-canary-plugin.mjs"
+    - id: "u6-fs-probe-host"
+      name: "./u6-fs-probe-host.mjs"
+    - id: "dsh-agent-team"
+      name: "file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/runtime/dist/packages/runtime/src/plugin/host.js"
+      config:
+        bootPhase: "create"
+        rootSessionId: "session-r133-preset-boot"
+        blueprintSource: "---\n{\n  \"schemaVersion\": 3,\n  \"blueprintId\": \"team.r133.presets\",\n  \"revision\": \"1\",\n  \"leader\": {\n    \"templateId\": \"leader\",\n    \"persona\": \"You lead the R133 preset-measurement team. R133_PRESET_LEADER drives one delegation.\"\n  },\n  \"members\": [\n    {\n      \"templateId\": \"worker\",\n      \"persona\": \"You are the R133 preset worker.\"\n    }\n  ],\n  \"requirements\": [],\n  \"teamEnvelope\": {\n    \"allow\": [\n      \"create-member\",\n      \"assign-task\",\n      \"send-message\",\n      \"report-progress\",\n      \"archive-member\"\n    ],\n    \"deny\": []\n  },\n  \"memberEnvelopes\": [\n    {\n      \"templateId\": \"worker\",\n      \"envelope\": {\n        \"allow\": [\n          \"send-message\",\n          \"report-progress\"\n        ],\n        \"deny\": []\n      }\n    }\n  ],\n  \"policyStates\": [\n    {\n      \"id\": \"default\",\n      \"description\": \"Default state.\"\n    }\n  ],\n  \"permissionMutationEnvelope\": {\n    \"rules\": []\n  },\n  \"teamHardEnvelope\": {\n    \"rules\": []\n  },\n  \"metadata\": {}\n}\n---\n"
+        seedMembers: []
+        generation: 1
+        deniedSelection: null
+        mcpServers: []
+        staticModel:
+          provider: "deepseek-official"
+          model: "deepseek-v4-flash"
+        environmentFacts:
+          - domain: "tool"
+            subject: "web"
+            available: true
+            generation: 1
+          - domain: "skill"
+            subject: "base"
+            available: true
+            generation: 1
+          - domain: "persona"
+            subject: "standard"
+            available: true
+            generation: 1
+        externalPolicyFacts:
+          hard: {}
+          capabilityExists: {}
+        blueprintDir: "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5r133preset-20261204T07-29-16Z-next/workspace/blueprints"
+        defaultWorkspace: "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/u5r133preset-20261204T07-29-16Z-next/workspace"
+        rootPresetId: "team-standard"
+        memberPresetId: "team-standard"
+    - id: "preset-team-standard"
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: "team-standard"
+        order: 60
+        plugins:
+          - id: "persona"
+            name: "@deepseek-ai/dsh-persona"
+            config:
+              prefix: "You are a TEAM MEMBER in a governed DSH Agent Team. Work reaches you only through the TeamSession centre: report through the Team tools, keep every artifact inside the session workspace, and do not look for another way to start, message or fork agents.\n\nYou are a coding agent powered by the {{model}} model."
+              suffix: "Team presets ship without the host delegation and plugin-manager tool rows; if you believe such a tool is needed, ask the Leader instead of reaching for a side channel."
+          - id: "agent-instructions"
+            name: "@deepseek-ai/dsh-agent-instructions"
+            config:
+              maxBytes: 65536
+          - id: "time-context"
+            name: "@deepseek-ai/dsh-time-context"
+          - id: "tool-bash"
+            name: "@deepseek-ai/dsh-tool-bash"
+            disabled: false
+          - id: "tool-pwsh"
+            name: "@deepseek-ai/dsh-tool-pwsh"
+            disabled: true
+          - id: "tool-fs"
+            name: "@deepseek-ai/dsh-tool-fs"
+            config:
+              applyPatch: false
+          - id: "tool-fs-search"
+            name: "@deepseek-ai/dsh-tool-fs-search"
+            config:
+              sampleOverCapGlobResults: false
+          - id: "tool-jobs"
+            name: "@deepseek-ai/dsh-tool-jobs"
+          - id: "tool-schedule"
+            name: "@deepseek-ai/dsh-tool-schedule"
+          - id: "skill-filesystem"
+            name: "@deepseek-ai/dsh-skill-filesystem"
+            config:
+              customSkillDirs:
+                - "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/preset/agent-preset/skills"
+          - id: "tool-skill"
+            name: "@deepseek-ai/dsh-tool-skill"
+          - id: "command-goal"
+            name: "@deepseek-ai/dsh-command-goal"
+          - id: "tool-goal"
+            name: "@deepseek-ai/dsh-tool-goal"
+          - id: "planning"
+            name: "cordis:group"
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: "plan-mode"
+                name: "@deepseek-ai/dsh-plan-mode"
+                config:
+                  section: "You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.\n\nExplore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.\n\nThe tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.\n\nResolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.\n\nMake the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.\n\nWhen ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask \"should I proceed?\" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.\n"
+          - id: "compaction"
+            name: "cordis:group"
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: "compaction-basic"
+                name: "@deepseek-ai/dsh-compaction-basic"
+              - id: "command-compact"
+                name: "@deepseek-ai/dsh-command-compact"
+              - id: "tool-result-pruner"
+                name: "@deepseek-ai/dsh-compaction-tool-result-pruner"
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: "tool-ask-user"
+            name: "@deepseek-ai/dsh-tool-ask-user"
+          - id: "tool-todo"
+            name: "@deepseek-ai/dsh-tool-todo"
+            config:
+              allowParallelInProgress: true
+          - id: "tool-web"
+            name: "@deepseek-ai/dsh-tool-web"
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: "present"
+            name: "@deepseek-ai/dsh-tool-present"
+          - id: "tool-office"
+            name: "@deepseek-ai/dsh-tool-office"
+# U5 disclosure: disable ONLY the two deepseekLlmApiExtensions metadata
+# contributors through their own public config flag (s1-h0-m1 noext
+# precedent; schemas session-log-deepseek/src/index.ts:51-52).
+- id: session-log-deepseek
+  config:
+    enabled: false
+- id: plugin-package-inventory-deepseek
+  config:
+    enabled: false

@@ -9828,3 +9828,3209 @@ A1 不是小 PR 而是**单一窗口分支**（`vnext/a1-cut`），自带必绿�
 ### 门禁
 
 `UTE-P0-ASSETS pass … cut=pending(0/148) findings=0` · `UTE-CUT-CLOSURE pass references=192 prodRefs=13 distResiduals=52 cut=pending(148/148) dupNames=0 findings=0` · 变异臂 21（账本）+ 13（闭包，含 3 条在临时 git 仓库里运行的删除后负控）。hosted CI 在重跑前记 UNKNOWN，不宣称绿。
+
+## R24 — 2026-11-21 — UTE vNext C: MCP on the network axis, and the subprocess lane's missing declaration source
+
+- **MCP judged, not refused by prefix** (`ADM-33`): `mcp__<server>__<tool>` is axis `net.mcp`, locator =
+  SERVER name (recording a path nobody judged would be worse than no locator). Unset ≠ allow, deny is
+  deny, a per-tool restriction narrows it, and `mcp__` with no server (or no tool) is
+  `ADMISSION_TOOL_UNBOUND` — a prefix is not a permission. WHICH servers exist stays the mount gate's
+  decision (`filterMcpServers` / the template's mcp grant).
+- **`CONTRACT_CHANGE_REQUEST` opened** (not `CORE_SEAM_BLOCKER`: no upstream patch is wanted): there is
+  no single-source declaration for a PROCESS lane. v4 Blueprint ceiling is `{read, write, network}`
+  (frozen), the product realm declaration reuses that shape, `execution.executionBoundary` says WHO
+  executes and not WHAT the shell may touch, and `shellClass` is an install-spec field the composition
+  passes. Options A (add `process` to the v4 ceiling) / B (a v5 schema) / C (declare the family not
+  supported) are recorded in `evidence/ute-a1/CONTRACT-CHANGE-REQUEST-process-lane.md`; the three
+  workarounds (judge on the write lane, declare it only in the product realm, derive it from the
+  boundary) are each a breach of the invariant this round implements.
+- While the ruling is pending the families stay **explicitly refused** (`ADMISSION_AXIS_UNSUPPORTED`):
+  the refusal is the safe state, not a workaround. `C-subprocess` / `C-pty` / `C-ptc` rows in
+  `CAPABILITY-MATRIX-C.md` say exactly that.
+- Gates at this round: leg `ute-vnext-a1` suites=4 exit=0; catalog `tests=886 refused=0 findings=0`;
+  P0 assets / cut-closure / a1-window all pass. Arms now 78 (admission 33, slice 33, realm 9, os 3).
+
+## R25 — 2026-11-21 — UTE vNext C: revocation between the decision and the body is now a proven refusal
+
+- **`SLICE-34`** models what a real permission revoke looks like from inside one dispatch: the binding
+  resolves for the pre-execute decision, then the holder is revoked, so the guard's RECHECK sees no
+  binding. It asserts the refusal names `ADMISSION_RECHECK`, the provider was never touched, the
+  admission fact keeps the `allow` that was genuinely decided, and the execution fact is
+  `admission-refusal` with the guard's own code.
+- That exposed a real defect in `execution-facts.mjs`: a refusal at the GUARD was classified `failed`,
+  because the join only knew about `decision: 'deny'`. An operator's revoke would have been
+  indistinguishable from a broken tool in every report built on those facts. The fact now carries the
+  centre's stable `ADMISSION_*` code, read from the tool error (the only signal that survives to
+  `tools/result`), and the guard's code wins over the admission record's generic one.
+- Gates: leg suites=4 exit=0; catalog `tests=886 refused=0 findings=0`; arms now 79
+  (admission 33, slice 34, realm 9, os 3).
+
+## R26 — 2026-11-22 — external review received; production closure repaired; first real extraction
+
+Owner relayed an external review (`docs/reviews/20261122-0018.txt`) and ruled: **the two oversized
+centre files must be fixed before B/C continues**. This round did the review's blocking items and the
+first extraction.
+
+**The finding that mattered most was not in the review's list.** `place-dist-glue` — the step that puts
+the byte-identical .mjs files into the shipped dist face — still pointed at
+`packages/runtime/src/plugin/live/agent-bindings.mjs`, which the cut deleted. `pnpm build:composition`
+died before producing anything, and every source-tree test stayed green because none of them build the
+shipped face. 99 of 119 placement sources were files the cut had already deleted, and the entire
+`vnext/` centre was in NO placement.
+
+- GLUE_SRC retargeted; 98 dead entries and 14 dead placement documents removed; new
+  `240-ute-vnext-centre.json` places the six centre .mjs files; `admission-port.mjs` imports
+  `./admission.js` (the file tsc emits) instead of `./admission.ts`.
+- `ute-cut-closure --check` now refuses a placement whose src is missing and a GLUE_SRC that is not on
+  disk, and reports an unreadable list as a FINDING (negative control measured: pointing GLUE_SRC back
+  at the deleted path yields `UTE_CLOSURE_DIST_PLACEMENTS_UNREADABLE` + fail, not a stack trace).
+- `dist-placements.test.mjs` used a DELETED family document as its fixture; it now uses one that
+  survives.
+- `refuse()` typed with `AdmissionDenialCode` (the TS error the review named: NETWORK_DENY was not an
+  `AdmissionRefusalCode`). docs:sync dangling links fixed (2 -> 0).
+
+**Review P0s:**
+- native mount disposal: the product bind discarded `mountHostModules(...)`'s handle, so the
+  MEMBER_CLOSED tombstone never registered on member teardown — the SLICE-23 regression, live on the
+  product path. Now kept in `nativeMountDisposers` and awaited BEFORE realm disposal.
+- Alpha.6 review routing: the opt-in now requires `centreStatePath` (a review router whose decisions
+  have nowhere durable to live is a governance claim with no evidence). The rule lives in a new pure
+  module `vnext/centre-config.ts` + `ADM-34`, NOT inline in host.ts — an inline rule can only be
+  verified by a full build, which is exactly when it stops being verified.
+
+**First extraction toward the thin composition root:** `vnext/work-turn-reader.mjs` (199 lines out of
+the glue, zero shared state) + `vnext-work-turn-reader.test.mjs` (7 arms) — its defensive branches (no
+log seam, absent delivery, crash-closed turn) were previously only reachable through a live delivery.
+Leg now suites=5 files=5.
+
+### R26 addendum — next-host feasibility, PR body, and what the review did not catch
+
+- **rc.5 feasibility measured (read-only)**: `NEXT-HOST-RC5-FEASIBILITY.md`. Verdict RUNNABLE WITH
+  HARNESS WORK (~4–6 h), no missing core seam. The false-green risk is module resolution (repo
+  `@deepseek-ai/*` are 0.2.0-rc.2 symlinks; the world factory hard-codes the test-use tree), plus rc.5's
+  static `workingDirectory` inject (Cordis defers silently → no preset read/write/edit at all) and the
+  batch+executor dispatch (`TOOL_EXECUTOR_UNAVAILABLE` otherwise).
+- **A real gap the investigation exposed**: rc.5 adds `patchText`/`deleteFile`/`moveFile`; the Team
+  confined provider overrides ten methods ending at `editText` and none of the three. On rc.5 those
+  paths would reach the provider without the Member lane — invisible today because the slice never uses
+  them. Recorded as B5; NOT fixed; the feasibility doc says not to claim FS confinement on rc.5.
+- **PR #822 body refreshed** (it still described the pre-B state): status, evidence index, arm counts,
+  the gates actually run, the review response and the limits above.
+
+### R27 — the first structural cut the plan asked for: session identity leaves the glue
+
+The decomposition plan (`DECOMPOSITION-PLAN.md`, anchored at `4fd8f8e75`) recommends S1 =
+`vnext/session-identity.mjs`. Done, and it is the biggest single move so far.
+
+- **What moved**: the glue's A4 region (child session id derivation, durable existence, instance and
+  owner resolution, the durable lifecycle gate, the admission close) **plus the two maps it kept
+  beside it** (`newWorkClosed`, `terminalAtReopen`). The maps are the point: they are the state those
+  nine functions answer from, and leaving them in the closure would have been a split that shares
+  mutable state — exactly what the review said not to do.
+- **Interface**: `createSessionIdentity({ domain, bootRootSessionId, sessionPersistence,
+  leaderInstanceId })` — that is all it reads. The boot-publish marker now leaves through
+  `terminalMarkerOf`/`clearTerminalMarker` instead of the boot loop reaching into the map.
+- **Glue**: 5,042 → **4,767** lines (in total 5,301 → 4,767 this session). The nine functions keep
+  their names via destructuring, so every call site is untouched.
+- **ADM-36** proves the component on its own: idempotent child id, root-owns-itself + member ownership
+  + `undefined` for unowned (never the boot root as a fallback), the frozen per-state refusal codes,
+  the root never refused, close/reopen semantics including the marker, `exists` failing closed when the
+  seam is absent and a backend fault NOT flattened into "not durable", and construction refused when
+  the domain cannot answer.
+- **Not verified here**: the plan's four pinned vitest suites (`a5sf-pd20-admission-close`,
+  `t12a-b2-child-identity`, `bp1-dual-team-gate`, `d3-member-identity-context`) cannot run in this
+  worktree (no vitest). They are the acceptance for the move's behaviour, and they remain unrun — the
+  module's own arms do not substitute for them.
+
+### R27 addendum — the rc.5 gap became an invariant, and a duplicated rule was deleted
+
+- **SLICE-35 / SLICE-36** (slice now 36 arms): the rc.5 confinement gap cannot be written as an
+  override against the pinned baseline (the rc.2 type has no `patchText`/`deleteFile`/`moveFile`), so
+  it became an invariant instead — SLICE-35 DERIVES every path-touching entry point from the real base
+  provider and refuses any the confined class does not override; SLICE-36 is the positive control
+  (a subclass with the three rc.5 names must be named by the derivation). Nothing about rc.5 is baked
+  in, and the nine-name non-IO set carries a stated reason each.
+- **`freshCreateHintAdmits` de-duplicated**: the glue's copy claimed it had "moved out of the retired
+  realm row" while the realm row still had its own. One exported source now; a rule adjacent to
+  authorization should exist once.
+
+### R28 — M4 extracted, and the adversarial review's P1s are now the work queue
+
+- **`template-binding.mjs` (plan M4)**: the per-team-root bound-blueprint cache, the fail-closed template
+  locator and the static projection left the glue **with the cache they answer from** (the BP-F custom is
+  that one row carries many roots, each bound to its own snapshot). Glue 4,769 → **4,499**. TB-1..TB-6
+  pin: one parse per root, per-root isolation, the hint bridging only `fresh-member`, the four typed
+  refusal reasons with no legacy degradation, and the legacy anchor's null contract.
+- **The parser and the projection are injected**, not imported: `template-binding` is policy, not a
+  parser, and it must be unit-testable under plain `node:test` (the domain packages are TS that only the
+  build resolves). `bind-path.mjs` now holds `freshCreateHintAdmits` so three importers share ONE rule
+  without dragging each other's dependency graphs.
+- **Adversarial review received (no P0, seven P1s).** Accepted as the queue, and two of them will change
+  what this branch claims: **P1-1** the product's post-approval recheck is vacuous (`resolveBinding` is a
+  constant frozen binding, so the second answer can never differ — SLICE-34 proves the mechanism only
+  through a custom resolver, not through `installMemberCentre`); **P1-2** the settlement records the
+  pre-execute `admit()` result rather than the port's final verdict, so an ask-unwired refusal is durably
+  stored as `allow`/`ask` and then recovered as UNKNOWN, never REFUSED; **P1-3** every member bind runs
+  `recoverUnsettled` over a SHARED settlement directory, so binding member B marks member A's live
+  execution UNKNOWN and A's terminal write then conflicts. Also P1-4 (close ordering contradicts its own
+  comment: the realm disposer is pushed into `toolDisposers` too, so it starts before the native-mount
+  tombstone is awaited), P1-5 (a throwing ledger/settlement path is not a refusal), P1-6 (memo before the
+  durable replay check).
+
+### R28 addendum — the review's P1s: three fixed, one escalated, and a fact that now says what happened
+
+The adversarial review (`d3ddd45d`) found **no P0 and seven P1s**, two of which the existing tests could
+not see because they test the mechanism rather than the product composition. Acted on:
+
+- **P1-2 fixed.** The port settled the lane's RAW answer, then possibly overruled it (ask → ask-unwired
+  deny), so a refused call was durably `allow`/`ask` and recovered as UNKNOWN. It now settles the
+  decision it ENFORCED, and the authority fact carries `decision: 'deny'` + `refusalCode:
+  ADMISSION_ASK_UNWIRED` while keeping `laneDecision: 'ask'` — losing that would make "who refused"
+  unanswerable. SLICE-16 was asserting the old behaviour and was corrected, not deleted.
+- **P1-3 fixed.** Every member bind ran `recoverUnsettled` over ONE shared settlement directory, so
+  binding member B turned member A's LIVE execution into UNKNOWN and A's real terminal write then
+  conflicted. Settlement is now per member (`<centreStatePath>/settlement/<instanceId>`), and the
+  instance id is validated as a file stem before it names a file.
+- **P1-1 fixed.** `resolveBinding` was `() => binding` (frozen at bind), so the post-approval recheck
+  could only ever agree with itself. `installMemberCentre` now takes a live resolver; `member-execution`
+  rebuilds the binding from the CURRENT compiled answer and returns `undefined` once the member is
+  closed, so the recheck can refuse (ADMISSION_NO_BINDING) for a real reason.
+- **P2-14 fixed with it**: `installMemberCentre` rolls back a half-install and its `dispose()` is
+  idempotent (it used to reverse the disposer array in place and re-run everything).
+- **P1-4 not yet**: the realm disposer is still pushed into BOTH `a5sfRealmDisposers` and
+  `toolDisposers`, so close starts the realm disposal before the native-mount tombstone is awaited —
+  the comment above it claims the opposite. Not fixed in this round, and now on the queue as the next
+  item rather than a note.
+- **ESCALATED, not worked around**: a call admitted as `allow` and then refused by the recheck has NO
+  legal settlement state (REFUSED is forbidden against an allow; CANCELLED needs a recorded Stop;
+  FAILED is unreachable from ADMITTED; UNKNOWN would claim the effect was merely unobserved when the
+  body provably never ran). The centre reports `SETTLEMENT_CONTRACT_GAP` and leaves the record rather
+  than writing a lie. `CONTRACT-CHANGE-REQUEST-settlement-recheck.md` lays out four options.
+
+### R28 addendum 2 — close ordering (P1-4) fixed; what remains from the review
+
+- **P1-4 fixed, ordering only.** The realm disposer was registered in two lists, so `close()` STARTED it
+  during the tool-disposer pass — before the native-mount pass whose own comment says it must run first
+  because installing the MEMBER_CLOSED tombstone needs a living realm. Now: realm disposer registered
+  once (in the waitable list), native mounts drained FIRST, then the tool/centre disposers, then the
+  realm. The invariant the comment described is now the code.
+  Not claimed: a dispatch racing a close is still unmeasured (SLICE-23 tests after close).
+- **Still open from the review** and next: P1-5 (a throwing ledger/settlement path escapes as an
+  exception rather than an explicit deny), P1-6 (the memo is consulted before the durable replay check),
+  and the P2 batch — `definitionSource` hardcoded to the fs package for every tool, per-tool key
+  fallbacks that widen to the ceiling, the third grant-id scheme, execution-id join by convention,
+  ledger duplicate/kind-override, unbounded maps, the identity fields (agentId vs sessionId,
+  instanceGeneration defaulting to 0), and `await import()` before the `@deepseek-ai/*` check.
+
+### R28 addendum 3 — the ledger was the fourth place a permission could be invented
+
+The review's P2 batch was "small things that widen". Three more, all in the durable ledger, which is the
+half that a reviewer reads AFTER the fact and therefore cannot afford to be generous:
+
+- **A gap in a compiled answer was a permission.** `perTool?.read ?? binding.read` treated a missing field
+  on a compiled tool answer as "no restriction here" and fell back to the CEILING — the widest lane in the
+  binding. A compiler that had something to say about a tool and said nothing about one axis now gets a
+  refusal (`ADMISSION_AXIS_UNSUPPORTED`); the documented ceiling fallback is narrowed to what it always
+  meant (a tool with NO compiled entry at all). ADM-39 keeps both halves.
+- **`definitionSource` was `'@deepseek-ai/dsh-tool-fs'` for every tool in every binding** — a provenance
+  claim that was wrong for every non-fs tool and could not be right for all of them. It now comes from the
+  compiled member; `''` means "several sources", not a guess.
+- **`instanceGeneration` defaulted to 0.** The generation is what the recheck compares a live answer
+  against, so a fabricated 0 makes every revocation look like a match. A member that cannot name its
+  generation now fails the bind.
+- **The ledger let the caller rename the record kind** (`{kind, at, ...facts}` spread the facts last), kept
+  TWO lists of kinds (the exported one named a `playback-refusal` the writer never emits and omitted
+  `execution`), and accepted a second execution fact for the same callId. All three are fixed: the ledger
+  owns `kind`/`at`, there is ONE exported `LEDGER_KINDS`, and a call ends once — enforced both at append
+  time and when a file already on disk carries two (ADM-41).
+- **`await import(spec.url)` ran before the `@deepseek-ai/*` check.** A check after the import has already
+  executed the code it exists to refuse. The specifier is now judged as a string (ADM-42).
+
+Still open from the review, and now the largest remaining items rather than small ones: the third grant-id
+scheme, unbounded in-memory maps, `agentId: sessionId` in the binding (two identities in one field), and
+`executionIdOf`'s synthetic `{callId, name: ''}` join. Those are contract questions, not widenings, and the
+first has to be answered together with the Settlement identity so there is not a fourth scheme.
+
+### R28 close — branch state
+
+HEAD `7ee5216f7` on `vnext/a1-cut`, draft PR #822 updated (body refreshed; still DRAFT, not for merge).
+Round 28 produced: M4 decomposition (`template-binding.mjs`, 6 arms), the review's P1-1/2/3/4/5/6 fixed,
+one P1 escalated (`CONTRACT-CHANGE-REQUEST-settlement-recheck.md`), three P2 widenings closed plus the
+ledger and specifier hardening (ADM-37…42), and the capability matrix now carries the review outcome.
+
+Gate sweep at this HEAD: leg `suites=6 files=6 exit=0` (42 admission arms among them), catalog
+`tests=888 refused=0 findings=0`, P0 assets pass, cut-closure `prodRefs=0 distResiduals=0`, a1-window
+pass, ci-required pass, docs-sync `findings=0`, place-dist-glue 26 placements.
+
+Next round's queue, in the order I intend to take it: (1) the identity contract question (`agentId:
+sessionId`, `executionIdOf`'s synthetic join, and the grant-id scheme) as ONE decision, because fixing
+them separately would create a fourth scheme; (2) S6 decomposition (`live-residency.mjs`: `liveAgents`,
+`closing`, the disposer lists); (3) the process-lane contract ruling if the owner has ruled. The host
+boot work (step D) still needs either the rc.2 harness path to be rebuilt or rc.5 provisioning.
+
+### R29 — the identity question, taken as one decision
+
+The review's remaining P2s were three identity defects that would each tempt a different local fix. Taking
+them together, one is settled and two are deliberately left alone:
+
+- **SETTLED: `agentId: sessionId`.** The `Binding` interface says `agentId` is the runtime Agent "never a
+  session id", and the product wiring passed the session id into it — so a durable fact carried the host's
+  identity in the field reserved for the member's, and could not be joined to a member registry once the
+  session was gone. `Binding.instanceId` now comes from the compiled member identity, the facts record it
+  next to `agentId`/`sessionId`, `member-execution` binds `agentId` to the MEMBER, and a binding with no
+  member omits the field instead of inventing one (ADM-43).
+- **LEFT ALONE: the grant-id scheme.** There is nothing to reconcile: the product wires NO approval binder,
+  so every ask lane is already a hard refusal. Inventing a grant id now would create the fourth scheme the
+  review warned about; the id belongs with the ControlService adapter in step C.
+- **LEFT ALONE: `executionIdOf`'s synthetic `{callId, name: ''}`.** It is a join by convention, and the
+  honest join needs the settlement identity to be defined once — which is the same decision as the
+  contract-change request above. Doing it here would fix the shape and not the question.
+
+Round-29 gates at `42ab56be1`: leg `suites=6 files=6 exit=0` (43 admission arms), catalog
+`tests=888 refused=0 findings=0`, cut-closure `prodRefs=0 distResiduals=0`.
+
+### R30 — the migrated suites were never RUN, and running them found a live ReferenceError
+
+The A1 clause "16 个保留能力历史测试迁移到新入口" was recorded as done because
+`migrated-entry-imports.json` said `missing: []` — every file imports `vnext/root.js` or
+`vnext/agent-bindings.mjs`. That is an IMPORT migration. None of them had ever executed: this worktree's
+`node_modules/.bin/vitest` is a symlink into a deleted sibling worktree, so the suite read as
+un-runnable. It runs from the MAIN worktree's vitest install, and the first execution produced
+**230/238**, not 238/238.
+
+The first fix was a genuine production bug: **`ReferenceError: resolvePaMount is not defined`** on any
+path that published an authority generation (F15 L4/L7). The cut retired `pa-mount-registry.mjs` — the
+publish/revoke/resolve mount index — but `publishAuthorityGeneration` kept calling it. It is now an
+optional seam `resolveMemberMount(teamRoot, instanceId)`: wired, the refresh behaves as before; unwired,
+it is skipped with an explicit observation and `reason: 'no-mount-seam'`. **The product wires no such
+seam today, so the authority-generation refresh cannot fire in the assembled product** — a C-stage
+wiring item that is now visible instead of fatal.
+
+After the fix: **233/238**. The five remaining are classified in `MIGRATED-SUITE-STATUS.md` — two
+BEHAVIOUR (the glue installs no pre-execute leg on the decision side; remote-ensure ∥ work-delivery lazy
+ensure does not fulfil both paths on one cold member) and three LAYOUT PINS on the retired root/route
+(a source-text pin on `from './s6-remote.js'`, a projection-scope walk, an ENOENT on a moved path, a
+pre-execute-adapter walk). None may be "fixed" by editing the expectation first — that is the SLICE-16
+lesson in the other direction.
+
+**Next, and now top of the queue:** put these 16 files into CI as a vitest `suiteList` leg (the
+`ute-vnext-a1` leg is node:test and cannot carry them). The reason this rotted is that nothing ran them;
+a leg that names them is the only durable fix. Also next: the five classified failures above.
+
+Gates at `f6ceacc2a`: leg `suites=6 files=6 exit=0`, cut-closure `prodRefs=0 distResiduals=0`,
+P0 assets pass, catalog `tests=888 refused=0 findings=0`.
+
+### R31 — 233 → 237/238, and the one that will not move is the interesting one
+
+Four of the five remaining failures were pins on the retired route. Each was re-expressed against the new
+assembly **without weakening what it asserts**, and the descendant-authority walk came out STRONGER: it
+now walks `src/plugin/vnext` and names `admission.ts`/`centre-config.ts` where it named the retired
+`pre-execute-adapter.ts`, so "authority is never a resource census" covers the centre itself.
+
+The fifth does not re-anchor, because it is not a pin. **E3: the durable Alpha.4 permission overlay has no
+decision-side effect.** The retired entry installed a pre-execute adapter that consulted the overlay per
+call; the cut retired the adapter with the execution route, and the centre judges only the COMPILED
+binding lanes. A `grantInstance` deny persisted after the member was bound therefore changes nothing at
+execution time. That is the objective's own stated risk ("入口整体替换后的 Team 功能损失") arriving on
+schedule, and it is a capability the 06 contract preserves. Recorded as RED in the matrix.
+
+The fix is a design decision, and it belongs with the Control allow/ask/deny wiring because both ask the
+same question — *what is the ONE place a durable restriction becomes a verdict?* Two shapes:
+(a) the centre consults an injected overlay-decision port per call, next to the lane verdict (the retired
+adapter's semantics, moved under the centre's authority); (b) overlay mutations compile INTO the binding
+and the generation recheck recompiles it. (a) keeps one decision function and is closer to the retired
+behaviour; (b) keeps admission synchronous but makes every mutation a recompile. I have NOT picked one
+unilaterally: it changes what the centre is.
+
+**Also recorded:** G8 failed once under parallel load and passed in three further full runs plus
+isolation. That is a flake, not a pass — the arm must be made deterministic before D.
+
+**Next:** (1) the overlay decision above, with E3 as its acceptance test; (2) put the 16 files into CI as
+a vitest `suiteList` leg — they rotted because nothing ran them; (3) make G8 deterministic.
+
+Gates at `a74a646e8`: leg `suites=6 files=6 exit=0`, catalog `tests=888 refused=0 findings=0`,
+cut-closure `prodRefs=0 distResiduals=0`, P0 assets pass, ci-required pass, docs-sync `findings=0`.
+Migrated suite: **237/238** (`dev/agent-workflow/evidence/ute-a1/migrated-suite.json`).
+
+### R32 — the census told the truth about its own shape, and I did not ship a red leg
+
+Built the CI binding for the migrated suites and measured it in full: the token runner
+(`scripts/eb3-security-run.mjs --list-file`) is the repo's vitest vehicle, the manifest splits `cmd` from
+`check` (the workflow line is `cmd + check`), and both gates fired and cleared against the new entry
+(`CI_LAYER_LEG_UNPROVEN` while the leg sat in the wrong layer; `CI_LAYER_LEG_ARGUMENT_MISSING` until the
+argv was split). The end-to-end reading is now:
+
+```
+EB3-LAYER layer=ci-integration verdict=FAIL suites=15 files=15 describes=76 passed=237 failed=1
+```
+
+Two things that measurement taught, both worth more than the leg:
+
+1. **Fifteen, not sixteen.** The sixteenth entry in `migrated-entry-imports.json` is
+   `t12a-live-bridge.mjs`, a live-bridge HELPER with no tests of its own — the token runner refuses a list
+   longer than its own report, which is how the census found that out about itself. The A1 clause counts
+   16 BOOKKEEPING entries; the executable population is 15 suites.
+2. **The leg is not bound to a Required layer, deliberately.** Its population is red on E3. Binding it
+   would either redden Required or require the exemption/expected-fail this project forbids, so the
+   binding was built, measured, and REVERTED. `tests/checks/eb3-ute-migrated-suites.txt` is committed as
+   the population declaration with the command in its header and the state recorded.
+
+Order from here: **fix E3 → the list goes green → bind the leg.** Nothing else in A1 depends on that
+sequence.
+
+Gates at `a686f1180`: leg `suites=6 files=6 exit=0`, catalog `tests=888 refused=0 findings=0`,
+cut-closure `prodRefs=0 distResiduals=0`, P0 assets pass, docs-sync `findings=0`, ci-required pass (the
+revert restored it).
+
+### R33 — E3 is two defects, and the second one was not in the failure message
+
+Read the call site rather than the assertion text: the centre (admission leg + ledger + settlement) is
+installed inside `if (a5sfRowConfig !== undefined && a5sfRealmProvider !== undefined)`. A member without a
+confined-provider realm therefore gets **no centre at all** — native tools run under the host's mediation
+with no admission decision, no ledger, no settlement. The A1 law says an unwired controlled call must be
+refused; here it is simply **not covered**, which is worse. E3's world is such a world, which is exactly
+why it counts zero pre-execute legs.
+
+Repair order, recorded in `MIGRATED-SUITE-STATUS.md` + the capability matrix:
+
+1. **admission must not be realm-conditional** (security gap). Small in shape but NOT a one-line move: the
+   binding is built from `compiledAnswerOfRealm(realm)`, so a realm-less member needs a second, legitimate
+   compiled answer — that is a design question about where the ceiling comes from, not a code edit.
+2. **the overlay decision** (injected port per call vs compile-into-binding + generation recheck).
+
+I did not start either half this round: (1) is not the small change its call site suggests, and starting it
+late would have left the branch half-refactored. E3 stays red, the CI leg stays unbound, and both are
+stated in the matrix rather than narrated away.
+
+Gates at `acde9af5c`: leg `suites=6 files=6 exit=0`, catalog `tests=888 refused=0 findings=0`,
+cut-closure `prodRefs=0 distResiduals=0`, ci-required pass.
+
+### R34 — the design question has an answer; what is left is a product ruling
+
+Q: where does a realm-less member's ceiling come from? **A: the same compiler.**
+`createProductRealmProvider(plan).compiledFor(member) → { members, bindings? }` is what the realm mount
+itself calls (`a5sf-realm-row.mjs:858-905`), so compiling without mounting is that answer minus the
+provider substitution — not a second policy. That closes the design half in one measurement.
+
+What is left is not design: it is a product decision between
+**A** admission-only centre that records the provider as UNCONFINED (every call decided, but admits
+unconfined effects — and carries E3's plane semantics), and
+**B** a refusing centre (`ADMISSION_PROVIDER_UNCONFINED`; fail-closed, but every realm-less member stops
+working, including worlds the suite uses today).
+
+Escalated in `ESCALATION-realmless-admission.md` with the recommendation (A, with the limit stated on every
+fact) and with the point that makes it urgent rather than academic: the CURRENT state — no centre, no
+ledger, no settlement, nothing reported — is wrong under both options, and no row may describe it as
+"unwired calls are refused".
+
+Gates at `def820ca7`: leg `suites=6 files=6 exit=0`, docs-sync `findings=0`.
+
+Next: the ruling decides the shape; either way the work is the same two steps (compile through the ONE
+compiler; make the native mount the optional half), and E3 is the acceptance test for the plane half.
+
+### R35 — the half of the escalation that does not need a ruling, done
+
+The ruling question is about rows that did NOT ask for the centre. The rows that DID ask have an obvious
+answer, and it is fail-closed: a member whose row sets `centreStatePath` but got no confined-provider realm
+was running its native tools with no admission, no durable fact and no settlement. That is not "an unwired
+call is refused"; it is the call being outside the centre while the row believes it is governed.
+
+`memberCentreUnwiredViolation` (centre-config.ts) is the narrow rule: fires only when the row asked for
+governance AND no realm mounted, refusing the member with `MEMBER_CENTRE_UNWIRED` and naming it. Rows that
+never configured the centre are untouched — deliberately, so this closes a silent gap WITHOUT turning a
+wiring gap into a product-wide outage. ADM-44 carries both negative controls (realm present; centre never
+configured; non-string path left to R1).
+
+Still escalated, unchanged: rows that did not ask remain outside the centre, and whether the product admits
+them against a compiled ceiling (recording `provider: 'unconfined'`) or refuses them is the owner's ruling
+(`ESCALATION-realmless-admission.md`). E3 stays red for the other half — the durable overlay has no
+decision-side effect.
+
+Gates at `4c892adf8`: leg `suites=6 files=6 exit=0` (44 admission arms), catalog `tests=888 refused=0
+findings=0`, cut-closure `prodRefs=0 distResiduals=0`, place-dist-glue 26 placements.
+
+### R50-51 — A1 closes; the first B slice makes `ask` real
+
+R50: E3's world was rebuilt on v4 (it was pre-cut, not mis-wired), the centre got a durable-overlay provider
+(async prepare keyed on the overlay generation, sync decide over the frozen `resolveOperationPermission`),
+the migrated suites went 238/238 and were bound as a **required ci-integration leg**
+(`verdict=PASS suites=15 files=15 passed=238`). G8's "flake" was the retired `resolvePaMount`
+ReferenceError on the delivery path, reproduced deterministically and then fixed for real by awaiting the
+world's own `resumeGate` instead of polling a 3 s clock.
+
+R51: the B-stage gap was that **no approval binder was wired at all**, so every `ask` was
+`ADMISSION_ASK_UNWIRED`. It is now a durable Control request over the EXISTING
+`awaitControlDecision` bridge, with a recorded decision, a post-approval recheck (lane AND generation), a
+one-shot grant spent exactly once, and refusal codes that stay distinct (denied / expired / fault /
+revision mismatch / replay). Host-native asks preserved — a first attempt that made an approval authority
+mandatory broke SLICE-20/22, and the fix restored that path rather than editing those tests.
+
+NOT proven and stated as such: no host boot (leader-side pending-control surface unexercised); the durable
+allow is `inline`, so exactly-once rests on the grant binder + ledger replay refusal, not on
+`guardOperation`; stale-denied and abort/abandon are mapping-level; the grant does not bind the locator.
+
+Gates at `518109063`: leg `suites=6 files=6 exit=0` (119 pass), catalog `findings=0`, cut-closure
+`prodRefs=0 distResiduals=0`, P0 assets pass, docs-sync `findings=0`, place-dist-glue 27, ci-required pass,
+bound leg `PASS 238`.
+
+### R52 — Stop priority and lifecycle close, and the one cell the frozen contract still blocks
+
+Stop is the host's `exec.signal` (no second mechanism): it decides before the lane AND before any reviewer,
+records `ADMISSION_STOPPED` as the enforced deny with `REFUSED`/`not-started`, aborts a pending ask through
+the ControlService's existing inline-abort cascade, and is re-checked after the durable decision so a late
+approval cannot downgrade it.
+
+`close()` is a state, not a removal: the pre-execute and guard stay installed in closed mode, new calls are
+`ADMISSION_MEMBER_CLOSED` without ever consulting the live binding, in-flight calls still settle, and close
+is idempotent. ADM-56..62 (126 pass), each with positive + negative controls; seven mutation edits
+(reverted, `cmp`-verified) each turned exactly their own arm red.
+
+**Blocked and named, not worked around:** a Stop landing AFTER an `allow` was recorded cannot be `REFUSED`
+under the frozen settlement contract (`REFUSED` may not cite an `allow`, `execution-settlement.ts:932-955`;
+`CANCELLED` needs a `pre-dispatch` Stop, `:1019-1027`). That is exactly the open
+`CONTRACT-CHANGE-REQUEST-settlement-recheck.md` option A. The store's own Stop shape is asserted instead, and
+the literal shape stays unreachable until the contract is ruled on.
+
+Gates at `eb0726512`: leg `suites=6 files=6 exit=0` (126 pass), catalog `findings=0`, cut-closure, P0,
+docs-sync, place-dist-glue 27, ci-required pass, bound leg `PASS 238`.
+
+### R53 — the probe ladder runs the host's real tools, and two rungs are honestly not run
+
+Six rungs, unmodified native tools, through the ONE centre over a durable ledger (facts read back from disk)
+and the product settlement store; each rung has a positive and a negative control, and ORDER/IDENTITY are
+asserted rather than presence (every rung must resolve the host module's own body).
+
+read/write/grep/web_fetch are PROVEN both ways — including `grep` spawning a real confined subprocess (and
+zero spawns on the deny side) and `web_fetch` making exactly one transport call (zero on the deny side).
+
+persistent `bash` and `run_code` have NO positive control, and the reason is a CONTRACT fact, not the
+environment: they are `process.exec`, the v4 member ceiling's frozen `io` field set is
+`{read, write, network}`, so no compiled answer can carry `binding.process`. That is the standing
+`CONTRACT-CHANGE-REQUEST-process-lane.md`, which itself names this rung. The refusal halves ARE proven
+(`ADMISSION_AXIS_UNSUPPORTED`, zero spawns, zero `confine` calls), and ADM-78 pins the block in code so a
+future process lane flips the two skips loudly instead of leaving a stale waiver.
+
+Leg 126 → 140 (2 disclosed skips); vitest population still 238. Gates at `60fda771a`: leg `suites=7
+files=7 exit=0`, catalog `tests=889 findings=0`, cut-closure, P0, docs-sync, place-dist-glue 27,
+ci-required pass, bound leg `PASS 238`.
+
+### R54 — the durable half of B, proven against a real child-process death
+
+Crash is a CHILD PROCESS that admits a call and exits without a disposer; the parent opens fresh
+ledger/store/centre over the same directory and asserts only on disk read-backs. Six claims, each with
+positives and negatives (ADM-79..84): crash recovery to `UNKNOWN` with the right missing evidence; a
+completed call from the same dead process stays `COMPLETED` (no blanket rewrite); cross-process replay
+refusal that appends NOTHING on the fresh ledger's own check; duplicate execution fact, truncated/garbage
+line and unwritable directory each become an explicit refusal (`ADMISSION_LEDGER_UNREADABLE`/`_UNWRITABLE`)
+rather than "no opinion"; and cold recovery reconciles ONLY the open records, preserving the phase reached
+and deriving different missing evidence, with promotion to COMPLETED refused as `SETTLEMENT_CONFLICT`.
+
+Six mutation edits each red exactly their own arm. Leg 148 tests (146 pass, 2 disclosed skips); vitest stays
+238. No CCR was needed: the replayed callId is refused BEFORE any settlement decision, so the open `allow`
+record goes to recovery as UNKNOWN — option D of the open settlement-recheck CCR — and no terminal is
+invented.
+
+Gates at `ddbb87a8d`: leg `suites=7 files=7 exit=0`, catalog `tests=889 findings=0`, cut-closure, P0,
+docs-sync, place-dist-glue 27, ci-required pass, bound leg `PASS 238`.
+
+### R55 — C rows that were silently absent are now visibly refused, each with its own code
+
+C-remote, C-alpha6 and C-ptc were neither wired nor refused. All three are now (b) EXPLICITLY UNAVAILABLE
+with pairwise distinct codes on their existing axes, recorded as facts and settled REFUSED/not-started:
+`ADMISSION_REMOTE_UNAVAILABLE` (team.control, surface not built — dispatcher omitted after the refusal),
+`ADMISSION_ALPHA6_UNAVAILABLE` (host.service, config rule + recorded fact before any wake),
+`ADMISSION_PTC_UNAVAILABLE` (process.exec, in the ONE centre before the body).
+
+ADM-85..88 carry both directions: ungoverned remote still dispatches; a wake runs without the point and does
+not with it; an in-lane `read` completes in the same world where `run_code` never reaches the body; and
+`bash` keeps `ADMISSION_AXIS_UNSUPPORTED` so the two absences are distinguishable from the durable record.
+ADM-88 pins the closed refusal table (three capabilities, distinct codes, each naming its missing axis).
+
+Disclosed cost, recorded in the row rather than hidden: a centre-configured row loses its remote API. The
+PTC ROUTER-side refusal is not built — it needs the open process-lane ruling — and is written down as such.
+
+Gates at `ac8758305`: leg `suites=7 files=7 exit=0` (150 pass + 2 disclosed skips), catalog `tests=889
+findings=0`, cut-closure, P0, docs-sync, place-dist-glue 28, ci-required pass, bound leg `PASS 238`.
+
+### R56 — the 15 team tools, create/archive and delegate/collect are end-to-end over the product surface
+
+Nine arms (ADM-89..95) over `createTeamTools` on a real TeamRuntime/TeamDomain/ControlService, every
+assertion read back from disk with fresh ledgers:
+
+- all 15 centre-owned tools dispatched in declared order, each allow-before-body with a `team.control` fact
+  and a COMPLETED settlement;
+- binding removed ⇒ all 15 `ADMISSION_NO_BINDING` with zero surface effects, and a non-product tool is
+  `ADMISSION_TOOL_UNBOUND` while `read` is still admitted (the refusal is not a blanket);
+- `team_create_member` installs the MEMBER's own centre (its ledger, its generation, its lane — the Leader
+  allows the locator the member denies); `team_archive_member` runs `close()`, after which the member's call
+  is `ADMISSION_MEMBER_CLOSED` with `['ADMITTED','REFUSED']`, never UNKNOWN;
+- `team_delegate`/`team_collect` deliver and collect one unit with a durable `settledSequence`, and the
+  collected work's calls land in THAT member's ledger, never the Leader's.
+
+The seam was NOT missing: install at the member bind, archive's release-residency → handle dispose →
+`onDispose` → `close()`. No new authority, no fake tool, no CORE_SEAM_BLOCKER.
+
+Gates at `1682e51da`: leg `suites=7 files=7 exit=0` (157 pass + 2 disclosed skips, 79 admission cases),
+catalog `tests=889 findings=0`, cut-closure, P0, docs-sync, place-dist-glue 28, ci-required pass, bound leg
+`PASS 238`.
+
+### R57 — MCP's mount reaches the centre; Alpha.6 needs an axis, not a wire
+
+C-mcp: a real HTTP MCP endpoint from the product harness, mounted through the exact production
+`mcpClient.apply(...)` call, is admitted by the ONE centre on `net.mcp` with the SERVER as locator, facts read
+back from disk, and the real server answering `pong:mounted`. Negatives show mounting is not permission (the
+same server's sibling tool runs while a denied one gets zero body), and `mcp__`/`mcp__<server>` are
+`ADMISSION_TOOL_UNBOUND` — no prefix matching.
+
+New LIMIT recorded instead of papered over: the centre is NOT mount-aware, so a well-formed name for a
+never-mounted server is judged on the network axis alone; the product excludes it at the tool registry.
+
+C-alpha6: the config rule refuses the opt-in on every row, so no product-config path reaches it. The
+machinery works when composed directly (a real recipient decision off a durable control row, a persisted
+wake-intent row a FRESH reader sees naming exactly that reviewer). What is missing is a review-routing AXIS
+in the centre; driving one today only fabricates a fallback-axis record. Two lawful shapes recorded, no
+policy invented.
+
+Gates at `e309128bd`: leg `suites=7 files=7 exit=0` (161 pass + 2 disclosed skips), catalog `tests=889
+findings=0`, cut-closure, P0, docs-sync, place-dist-glue 28, ci-required pass, bound leg `PASS 238`.
+
+### R61 — the Provider-OS boundary holds: governed members mount native modules into their realm by default
+
+Round 60 refuted the owner's named risk on a live host (native `read` on the base provider, zero guard
+consults). This round fixes it as shape A and re-measures with the SAME unmodified driver, two agreeing boots:
+
+- `d:guard-facts` REFUTED → **PROVEN** (2 allow facts `stat`/`readText`, member identity, `decidedBy=[ALLOW]`,
+  zero out-of-lane provider facts);
+- `d:member-read-admitted` PASS, `d:centre-facts` PASS (allow + LANE_DENY + executions);
+- `d:member-read-denied` still reports the centre's LANE_DENY because the centre decides BEFORE execution —
+  the provider-side `IO_READ_DENIED` is proven in-process (ADM-100), which is the honest division;
+- `d:native-read-surface` still reads the top-level description while its marker lives in the `file_path`
+  parameter description: an instrument defect, to be re-anchored, not deleted.
+
+Mechanism: candidate modules come from the preset's OWN rows (`compositionInventory()`), each kept only if it
+declares a realm face and registers a centre-adjudicated name, then mounted through the existing host-module
+path (ONE definition per name, no shadow). Unresolvable/invalid/empty/ambiguous/conflicting ⇒ typed
+GOVERNED_NATIVE_MODULE_* refusals, never a base-provider fallback. Ungoverned rows unchanged.
+
+ADM-100/101/102 pin the behaviour. Gates at `26dde9dab`: leg `suites=7 files=7 exit=0` (164 pass + 2 disclosed
+skips), catalog `tests=889 findings=0`, cut-closure, P0, docs-sync, place-dist-glue 28, ci-required pass,
+bound leg `PASS 238`.
+
+### R63 — cold recovery and work delivery PROVEN live; subprocess, search face and Alpha.6's fact half escalated
+
+D3 driver, two agreeing boots. PROVEN: a real SIGKILL crash with cold recovery on the same home (in-flight
+`RUNNING → UNKNOWN`, no execution fact, never replayed, completed facts byte-identical, a post-recovery call
+admitted with a NEW fact); work delivery (delegate → collect, prompt verbatim, terminal and durable, identical
+when re-collected after the restart, member calls in the MEMBER's ledger); Alpha.6's typed row refusal with
+nothing live behind it.
+
+REFUTED and escalated rather than worked around:
+- `bash` on a governed Member is `ADMISSION_AXIS_UNSUPPORTED` (`process.exec` deny) and v4's closed io shape
+  rejects `io.process` outright — the process-lane CCR, now measured live instead of argued;
+- an IN-LANE `grep` is refused as `ADMISSION_OVERLAY_FAULT` (`tool-unsupported`) because the closed permission
+  vocabulary has no search face (new CCR: `CONTRACT-CHANGE-REQUEST-search-face.md`);
+- Alpha.6's recorded-fact half cannot be reached at a host entry (the config gate runs at row validation,
+  before the refusal point exists).
+
+Gates at `aa05de669`: leg `suites=7 files=7 exit=0` (164 pass + 2 disclosed skips), catalog `tests=889
+findings=0`, cut-closure, P0, docs-sync, place-dist-glue 28, ci-required pass, bound leg `PASS 238`.
+
+### R64 — search face restored: the overlay abstains instead of faulting, and faults on covered faces still deny
+
+Shape B of the search-face CCR, implemented at the overlay decision: classify by vocabulary membership BEFORE
+canonicalizing; out-of-vocabulary ⇒ `no-opinion` (lane alone judges), covered faults ⇒ still
+`ADMISSION_OVERLAY_FAULT`, stored denies ⇒ still deny. The durable fact now carries
+`overlayOutcome: deny | no-opinion | fault`.
+
+Live (two agreeing boots): in-lane `grep` goes from refused-as-fault to `decision=allow`,
+`overlayOutcome=no-opinion`, execution `completed`, a real match returned, fact byte-identical after the SIGKILL
+cold restart. ADM-103..106 pin all four directions.
+
+Residual, disclosed: the durable overlay cannot DENY a search (lane-only governance there); shape A (subtree
+search face) stays open. Also disclosed: one intermediate run flagged work-delivery REFUTED because the driver
+picked a tools-less auxiliary request; the probe now selects a tool-carrying request, the clause is unchanged.
+
+Gates at `186d2c5c4`: leg `suites=7 files=7 exit=0` (168 pass + 2 disclosed skips), catalog `tests=889
+findings=0`, cut-closure, P0, docs-sync, place-dist-glue 28, ci-required pass, bound leg `PASS 238`.
+
+### R65 — the owner-facing D acceptance report exists, with the frozen C1–C18 list quoted verbatim
+
+`dev/agent-workflow/evidence/ute-a1/D-ACCEPTANCE-REPORT.md` is now the single reviewable document. It uses the
+FROZEN list from `docs/plans/memo/ute-p0-20261121/06-CAPABILITY-CONTRACT.md:30-52` (19 rows: C1..C18 plus the
+owner's C14b split of C14), quotes each row's capability and disposition verbatim, and adds status/evidence
+columns.
+
+Fresh facts pasted in the report: HEAD, 132 commits since A0, `deleted=148` / `delete=146 replace=2 keep=32`,
+28 dist placements, leg 168 pass + 2 disclosed skips, catalog `tests=889` with UNCOLLECTED=41 exactly at the
+ceiling, migrated population 238, host pristine at the pinned SHA with porcelain empty (CORE PATCH BUDGET = 0
+honoured).
+
+Honest outcomes it states rather than smooths: no row is PRODUCT-PROVEN; `d3:persistent-subprocess` and
+`d2:revocation` are REFUTED; `d:member-read-denied` sees only the centre's LANE_DENY; runtime team creation is
+405 on a centre row; Alpha.6 is unreachable at a host entry; the search face is lane-only; the overlay cannot
+widen authority by design; the model is the product's scripted mock; and C11 (state projections) has NO arm at
+all — marked UNPROVEN with what would prove it.
+
+Two discrepancies recorded instead of papered over: the brief's `tests/checks/ute-migrated-suites.txt` does not
+exist (the real file is `eb3-ute-migrated-suites.txt`; the report pastes both the REFUSED line and the PASS
+line), and `place-dist-glue` is 28 placements, not the 26/27 older notes claim.
+
+Verdict wording: "A1+B+C implemented and measured, with D live evidence for the named, listed items — not a
+completed product acceptance."
+
+Gates: docs-sync `findings=0 blocking=0`, catalog `tests=889 findings=0`, leg `suites=7 files=7 exit=0`
+(168 pass + 2 disclosed skips, digest unchanged).
+
+### R66 — C11 stops being an unevidenced row: projections proven to derive from TeamDomain facts only
+
+The D report's biggest hole was C11 ("state projections — preserve — projection suite") with NO arm at all. Now
+ADM-107..109 ride the `ute-vnext-a1` leg, over the real durable TeamDomain, the real catalog-backed template
+resolver, the real committed-policy-state resolver and the real live overlay — built exactly as the entry wires
+them (`root.ts:4275-4279`), no mocked centre, no re-implemented body.
+
+- positive: identity core, every member row and the ledger summary match durable rows; a template is visible
+  while no member exists (nothing presaged); a real `team_create_member` is what a FRESH port+service sees; every
+  value survives a cold reopen;
+- negative (refusal): a create refused for an unbound agent and an out-of-lane call leave the projection
+  byte-identical and the durable store untouched, while the restored binding moves both;
+- negative (no second authority): a live handle with no durable row invents no member; dropping a handle moves
+  only `liveActivity`; an absent TeamSession fails closed; a projection pass writes nothing.
+
+Falsifiability measured: stamping schemaVersion 1 reds ADM-107; zero template rows reds all three. Both mutations
+reverted. Disclosed fixture adjustment: the leader row now seeds the production `childSessionId === root` shape
+(P6-T2's synthetic id is a shape production never writes).
+
+NOT proven, stated: the `stateOf` half of the row names the HOST's `sessionProjections` service, which neither
+the retired nor the new entry references (grep 0) — preserved by construction, needs a real boot to measure; and
+a projection read at a product entry is impossible on a centre row (C9). No row is PRODUCT-PROVEN.
+
+Gates at `e581cc205`: leg 173 cases / 171 pass + 2 disclosed skips, catalog `tests=889 findings=0`, cut-closure,
+P0, docs-sync, place-dist-glue 28, ci-required pass, bound leg `PASS 238`.
+
+### R67 — C14b: no safety invariant was enforced only by a deleted component, and the status table now says what it means
+
+Six arms (ADM-110..115) each witness the dropped family body is GONE (`existsSync=false`) and then prove the
+invariant it used to enforce is still enforced elsewhere — positive executes and settles, negative is refused
+with its own code before the body with a closed settlement:
+
+- fs bodies -> centre + provider (`PATH_SYMLINK_ESCAPE`); search -> lane (overlay abstains); web -> network axis;
+  process -> typed refusal + OS profile; ui/inspect/agent-control/agent-state -> unbound or `host.service`
+  recording, with the child's own centre governing the child;
+- the retired PA bridge / pre-execute adapter / native-tool-admission / confined-* shadows -> one approval
+  authority in the centre (`admission-port.mjs`), and Stop-never-completion in the settlement;
+- crucially, the `confined-*` shadows were mounted by the REALM ROW at A0, so a realm-less member never had them
+  as enforcement; and an asked-but-realm-less member is REFUSED `MEMBER_CENTRE_UNWIRED` (ADM-44).
+
+Audit of the C1-C18 table found five real mismatches and fixed them: C1 cited the 405 line for the 15-tool
+surface; C5 said a Stop "resolved" a pending ask (it does not - a Stop is not an approval); C15 cited a file
+with no list; §6.9 (and the matrix + escalation) claimed a realm-less centre row "runs unmediated" when the code
+REFUSES it; §7 said "four" where nine judges are PROVEN. No row was upgraded; the lower status plus a dated note
+won each time.
+
+Gates at `a04ebb60d`: leg 179 cases / 177 pass + 2 disclosed skips (the bash/run_code process-lane positives,
+still never passes), catalog `tests=889 findings=0`, cut-closure, P0, docs-sync, place-dist-glue 28, ci-required
+pass, bound leg `PASS 238`.
+
+### R68 — Alpha.6 recorded refusal (shape A): the host entry now writes the refusal it already decides
+
+Round 63 left one honest gap: C-alpha6 is EXPLICITLY UNAVAILABLE, and the typed row refusal was measured
+live, but the recorded-fact half was unreachable at the host entry — the config gate ran at row validation
+before the root existed, so `createHostSurfaceRefusalPoint` was never built ("no fact file"). Shape A fixes
+the recording, not the refusal:
+
+- `vnext/row-refusal-entry.ts` (new) is the ONE point construction (`createCentreHostSurfacePoint`, shared
+  with `root.ts`), the recorder (`recordAlpha6RowRefusal`: only the Alpha.6 code + a `centreStatePath`), and
+  the hook `host.ts` passes to `validateTeamPluginConfig`;
+- `host.ts` runs the hook AT the unchanged `centreConfigViolation` decision, then the unchanged typed throw
+  refuses the row — same code, same boot outcome, no new capability/axis/grant, Alpha.6 still unreachable;
+- arms `ADM-116` (refused AND recorded: fact + settlement read from disk), `ADM-117` (positive control:
+  a row without the opt-in validates/binds and writes nothing), `ADM-118` (covered-face fault elsewhere
+  untouched: the shared point still records `remote`; a non-Alpha.6 violation writes nothing).
+
+Live (`run-boot-d3.mjs --boots 2`, probe adjusted, four judges unchanged): `d3:alpha6` PROVEN both boots
+with `refusalFactCount=1`, `nonRefusalFactCount=0`, settlement `REFUSED` / `not-started` /
+`ADMITTED → REFUSED` under the row centre dir, while `/__p6t6/state` is 404, `liveMembers=0`, no decision,
+no wake intent. The other three judges are unchanged (persistent REFUTED; crash/work PROVEN;
+`overall=FAIL evidence-complete=true allProven=false`). NOT proven: a row with the opt-in but no
+`centreStatePath` is refused but unwritten; the routed path is still unreachable; no row PRODUCT-PROVEN.
+
+Gates at `b5bbb0a90` + this change: leg 182 cases / 180 pass + 2 disclosed skips, catalog
+`tests=889 findings=0`, cut-closure, P0, docs-sync, place-dist-glue 28, ci-required pass, bound leg
+`PASS 238`. Test-infra note: this worktree's test-use tree was a symlink whose realpath broke the sandbox
+launcher containment check; it is now a real pinned copy (gitignored, porcelain-empty).
+
+### R68 — the host entry now RECORDS the Alpha.6 refusal it already decided (shape A)
+
+C-alpha6's typed refusal existed at the row gate, but that gate runs at ROW VALIDATION, before the root and the
+refusal point exist, so the decision was never durable at a host entry. Shape A: the gate still decides (same
+`ADMISSION_ALPHA6_UNAVAILABLE`, same boot outcome), and the entry now records it through the product's ONE point
+constructor (`row-refusal-entry.ts:73`, shared with root.ts:1035). A hook fault is caught and warned — it can
+never soften or delay the refusal.
+
+Arms: ADM-116 (refused + exactly 1 deny fact on `host.service`/`alpha6.review-routing` + settlement
+`REFUSED`/`not-started` + `ADMITTED->REFUSED`), ADM-117 (row without the opt-in passes the rule, writes nothing,
+and still binds — the positive control), ADM-118 (the shared point still records the REMOTE refusal, and a
+non-Alpha.6 centre violation writes nothing).
+
+Live, two identical boots: `d3:alpha6` now sees `refusalFactCount=1`, `nonRefusalFactCount=0`, the raw
+settlement envelope `REFUSED/not-started`, while the boot outcome is unchanged (`/__p6t6/state` 404,
+`liveMembers=0`, no wake intent, no decision). The no-silent-route judge was made STRICTER, not weaker: the
+probe now feeds it a fact that claims a route.
+
+NOT proven: a row with the opt-in but no `centreStatePath` is refused but unwritten (no durable dir); the routed
+path is still unreachable; C-alpha6 stays REFUSED-BY-DESIGN (MECHANISM + DEV-LIVE), the centre/PA joins unproven.
+
+Disclosure: this worktree's `tests/deepseek-harness-test-use` symlink escaped the runtime tree
+(`LAUNCHER_PATH_OUTSIDE_TREE`), so it was replaced with a real gitignored copy at the pinned baseline — no tracked
+file and no shared baseline was written.
+
+Gates at `7aa98a6bd`: leg 182 cases / 180 pass + 2 disclosed skips, catalog `tests=889 findings=0`, cut-closure,
+P0, docs-sync, place-dist-glue 28, ci-required pass, bound leg `PASS 238`.
+
+### R69 — six open rulings consolidated into one owner-facing decision memo
+
+`dev/agent-workflow/evidence/ute-a1/OWNER-DECISIONS.md` states, for each blocked item, what is MEASURED today,
+the lawful options, and the cost of each: the process lane (A/B/C with C = "declare unsupported", which is what
+ships), runtime creation on a centre row (the 405; C is what D already does, B is the product fix), the
+settlement recheck cell, realmless admission (code refuses today), search-face governance depth (shape B shipped,
+shape A open), and Alpha.6 routing (refusal recorded, routed path unreachable).
+
+Recommendations recorded: C for items 1-2 to make a reviewable candidate now, B for item 2 as the next product
+increment, A for item 1 as the contract decision that also unblocks B rungs 5-6, one sentence each for 3-5, and
+item 6 stays refused until a routed path can be governed. Explicitly forbidden: closing any item by re-enabling an
+ungoverned plane, inventing an axis, or widening an invariant for a green row.
+
+### R72 — the external review's CI findings were real: one genuine ReferenceError, five red jobs, and 252 deletions that needed auditing
+
+The review (docs/reviews/20261122-1225.txt) read PR #822 from GitHub and reported hosted CI red while our local
+legs were green — because local gates never ran typecheck/lint/build/the other layers. Measured and repaired:
+
+- REAL BUG: `a5sf-realm-row.mjs:1182` consumed `skillSpec`/`presentSpec` that an earlier commit had removed, so
+  every path into the realm row died with ReferenceError (`ci-product`). Restored by computing both from the
+  module's own helpers with their real inputs (post-deny surface, configured modules, declared skill catalog),
+  and the same defect in `agent-bindings.mjs` (four helpers) was restored the same way.
+- The five hosted jobs now pass locally with the SAME commands the workflows run: pr-gate 10/10, ci-product
+  contracts 6/8 files + build, ci-integration (trusted sources booked, 238 vitest), ci-security 216, ci-fast, and
+  ci-required (the census leg had been absent).
+
+Because turning those jobs green required disposing of tests whose subjects the A0 cut deleted, a second,
+adversarial round audited all 108 deleted test files against the frozen inventory: 102 RETIRED-SUBJECT
+(justified, each cited), 1 PRESERVED restored green (`a3p3-governance-lane-hygiene`, re-anchored on vnext/root.ts
+and with a stale allow-list entry REMOVED), 5 AMBIGUOUS recorded as needing a ruling, 0 left restored-but-red.
+One negative control had fully lost its only proof (pwsh shell-class laws) and was MIGRATED as 8 arms.
+
+Audit findings that must not be buried: `retiredSubjects` had listed 3 LIVE files as retired (now forbidden) and
+the key is record-only, so it can never turn a gate red; the p4t6 ledger lost 142 real lane bookings to one
+snapshot; the a2c2 permission-coverage gate is kept, exported, and wired nowhere; and the two boundary raises are
+measured (6834 evidence files, 461 records) with headroom recorded as headroom.
+
+Gates: leg 180 + 2 disclosed skips, catalog 785 tests / 38 uncollected, cut-closure cut(0/148), P0 cut(148/148),
+docs-sync 0, 28 placements, ci-required 10 workflows, bound vitest 238.
+
+### R73 — the owner-approved Settlement ruling is implemented: an append-only recheck deny makes ADMITTED -> REFUSED legal
+
+Review 20261122-1536 §2 (Option A), now in the store rather than in a workaround:
+
+- `execution-settlement.ts` gained `recordRecheckDecision` (append-only, same callId/executionId, its OWN
+  policyGeneration, reason code from the existing `ADMISSION_RECHECK_*` composition) and `assertAdmissionCoherence`
+  now permits `REFUSED` against a cited `allow` ONLY when the store itself holds a durable recheck deny and the
+  record is still ADMITTED. The original allow reference is never touched; `terminalDecision` names the deny.
+- Abuse is closed by construction: no durable deny ⇒ the original `SETTLEMENT_ADMISSION_MISMATCH` still fires
+  (ADM-120); once RUNNING a pre-execution refusal cannot be back-filled (`RECHECK_NOT_BEFORE_BODY`, ADM-121), and
+  an existing deny blocks dispatch; Stop stays `CANCELLED` + stop fact and a refusal is never laundered into it
+  (ADM-122).
+- Crash window (ADM-123): deny written, record still ADMITTED, fresh store over the same directory ⇒ recovery
+  settles `REFUSED`/`not-started` citing that deny; a fresh ledger refuses the same callId as `ADMISSION_REPLAY`,
+  body counter 0, nothing rewritten. Fail-closed (ADM-124): a throwing deny write still refuses the call and
+  surfaces the fault.
+
+Gates: leg 188 cases / 186 pass + 2 disclosed skips, catalog 785 tests, cut-closure `cut(0/148)`, P0, docs-sync,
+28 placements, ci-required, bound vitest 238, artifact verdict ok/1935.
+
+### R74 — S6 Remote returns as a GOVERNED MANAGEMENT plane: creation works at runtime, tool dispatch still cannot bypass UTE
+
+Review 20261122-1536 §3 implemented with its boundary intact. New `s6-command-classification.ts` is the ONE closed
+effect table over all 36 catalog methods with NO default-allow, applied after method recognition and BEFORE
+envelope/params/handlers (`s6-remote.ts:4791`). On a centre row the S6 surfaces are built and installed again
+(`root.ts:4341`); `admission.ts` was NOT touched — no new axis, no admission duty, no member binding on the
+management route.
+
+Classes: creation (`team.create`, `handoff.create`) -> S6 principal + TeamDomain ownership + createAndStartTeam
+gates; reads -> principal + domain read authority; management -> principal + lifecycle/govemance gates;
+**agent-execution (`member.create`, `member.send`, `member.followup`, `team.admitInitialWork`,
+`team.ensureRootLive`) -> REFUSED** with `ADMISSION_REMOTE_UNAVAILABLE` on `team.control`, durable fact +
+REFUSED/not-started, because this plane has no member binding and serving it would be a second execution authority.
+
+Live, two agreeing boots, 6/6 judges PASS including the new `d:remote-creation`: unauthenticated create 401 and
+`minted=false`; cross-team read `TEAM_REMOTE_FOREIGN_TEAM`; legitimate create 200 `path=fresh-root` with durable
+teamSession/binding/leaderRow; the runtime-created team's Member chain admitted on ITS OWN binding (2 admission
+facts, 2 execution facts, 2 guard facts naming that member) while the management request carried no binding;
+`member.send` refused with 0 provider requests; duplicate create added no root and made 0 provider requests.
+
+ADM-86 was REWRITTEN stronger (table equality both ways against REMOTE_METHOD_NAMES + served command + refused
+five + durable fact/settlement + unauthenticated refusal + an unclassified command refused rather than
+default-allowed). The round-60 boot-bound workaround was removed: the driver creates its Team over the real API now.
+
+Gates at `b151fe95c`: leg 188/186+2, catalog 785, cut-closure cut(0/148), P0, docs-sync, 28 placements,
+ci-required, bound vitest 238, and the full ci-pr-gate pass=10 fail=0 legs=10.
+
+Disclosed: settlement reason kept under the 512-char cap (E3 verified no SETTLEMENT_INPUT_INVALID); p4t6 booking
+also closed a pre-existing round-72 omission; blueprint-fence re-recorded one literal moved L4324->L4401.
+NOT proven: no PRODUCT-PROVEN row, scripted mock model, per-DSH_HOME operator model is NOT multi-user RBAC,
+`handoff.create` not exercised live, crash/Stop duplicate-safety cited from the earlier d2/d3 judges.
+
+### R75 — process execution authority: the v4 grammar was sufficient all along; the chain was broken in CARRIAGE
+
+Fitness check (the ruling's step 0): v4 already carries `toolBindings[].authorization` (allow/ask/deny) and
+`execution.executionBoundary` at the grammar (`blueprint-v4.ts:100-204`), the authoring map projects them
+(`v4-authoring-map.ts:146-210`), and then TWO links silently dropped them: the restriction projection
+(`member-io-policy/src/compile.ts:237-283`) and the centre binding (`centre-install.mjs:55-73`), which mapped only
+effective lanes. So admission was judging a `Binding.process` PATH lane that NO surface ever declared. No schema
+change is needed — this is a carriage bug, and `io.process` stays rejected (a cwd never bounds what a shell opens).
+
+Admission now keys on `ToolAuthorized ∧ MemberValid ∧ SandboxReady ∧ BindingValid`
+(`admission.ts:409-452`): no authorization -> `ADMISSION_EXECUTION_UNAUTHORIZED`; tool-level deny wins over
+everything; boundary outside the closed vocabulary -> unauthorized; executor not `ready` -> `ADMISSION_EXECUTOR_
+UNAVAILABLE` (UNKNOWN is not ready); ask -> the existing durable Control + one-shot grant + post-approval recheck;
+else allow. The cwd is recorded as CONTEXT (`judgedLocator`) and never consulted. Resource bounds remain the three
+lanes + the OS sandbox (declared-read-intent admission, then Landlock). `grep` stays `fs.read` (ADM-129), PTC
+stays refused for its four-part missing proof.
+
+Arms ADM-125..130 (leg 194 cases / 192 pass + 2 disclosed skips). Live `d3:persistent-subprocess` stays REFUTED,
+now deterministically and for a NEW, honest reason: the composition declares no `toolBindings[]` for `bash`
+(authorizing the one-shot shell row would run the host's base, unconfined `ctx.shell`), and mounting
+`dsh-tool-bash-persistent` changes the model-visible `bash` parameter surface for every governed deployment —
+a composition change that needs its own live verification, not a smuggled ruling.
+
+Gates at `9989c3289`: leg 194/192+2, catalog 785/38 uncollected, cut-closure, P0, docs-sync, 28 placements,
+ci-required, bound vitest 238, artifacts ok/1939, and full ci-pr-gate pass=10 fail=0 (census identity set identical
+across two captures). Two gate defects were repaired rather than waived: SLICE-33 and u6-pr3-bl01 asserted the
+DELETED process lane and now assert the real authorization; the blueprint fence re-recorded a LINE SHIFT only.
+
+### R76 — the governed persistent shell is LIVE and PROVEN: state survives turns, and the OS refuses the escape
+
+`d3:persistent-subprocess` goes REFUTED -> **PROVEN** in two agreeing DEV-LIVE boots. The composition now mounts
+the HOST's own `@deepseek-ai/dsh-tool-bash-persistent` (no shadow, no Team copy) with
+`backendType: a5sf-governed-shell`, and the acceptance blueprint declares the execution authorization in the
+closed v4 grammar (`authorization: allow`, `executionBoundary: confined-subprocess`, `io` adding no narrowing on
+purpose — process authority is NOT a path lane).
+
+Confinement is kernel-level and measured, both directions: the in-lane state file is written (32 bytes), the
+out-of-lane write is refused (`Read-only file system` from the shell itself, file absent and 0 bytes read by a
+driver process outside the sandbox). The chain is the PTY spawn wrapped by the HOST sandbox provider with the
+member's narrow policy; on Linux bubblewrap 0.11.1 (verified usable) with the Landlock launcher as fallback.
+
+Turn persistence: first call `DBOOT_D3_STATE_WRITTEN`, second turn `DBOOT_D3_PERSISTENT_SHELL_STATE` ->
+`DBOOT_D3_STATE_READ`; both facts `{axis: process.exec, decision: allow}` and both settlements
+`ADMITTED->RUNNING->COMPLETED`.
+
+THREE runtime defects the real path exposed, all fixed inside CORE PATCH BUDGET = 0: (1) product-assembly refused
+a `confined-subprocess` answer that DID report `availableFaces.process` (and still refuses a narrower
+process-class lane, which nothing would enforce); (2) the compiled answer kept for admission dropped the mounted
+faces, so readiness said `unavailable` for a realm that had mounted the face; (3) a process-class binding claimed
+`bash` for an fs-only realm.
+
+Every surface-assertion update is listed in the round record (persistent `bash` takes `{command}` only; the crash
+judge's absence-as-evidence clause became `state-file-survives-restart`; both other drivers' rows grew the inert
+terminal half). Two cross-world probes FAILED before the fixes and PASS after — recorded, not hidden.
+
+Gates at `9b22541e6`: leg 198 cases / 196 pass + 2 disclosed skips, catalog 785/38, cut-closure, P0, docs-sync,
+28 placements, ci-required, bound vitest 238, ci-pr-gate 10/10. NOT proven: DEV-LIVE is not a gate, scripted mock
+model, shell `ask`/`deny` are in-process only, no Windows deployment, and a governed deployment without
+`@deepseek-ai/dsh-terminal` cannot bind the preset (stated in cordis.patch.yml).
+
+### R77 — the rc.5 FS additions are CONFINED: B5 closes, SLICE-35 is green on both hosts
+
+DSH `0.2.2-rc.5`'s `FileSystem` adds `patchText`, `deleteFile`, `moveFile` (`packages/fs/fs/src/index.ts:325,345,368`).
+The Team confined provider overrode ten methods ending at `editText`, so on rc.5 `apply_patch`, delete and move
+reached the backend with the Member's lane never consulted — the external review's #1 security item. SLICE-35 is
+the invariant that goes red exactly for this; it was RED on rc.5 at round 72b naming SEVEN un-overridden names.
+
+Three overrides now exist in the SAME shape as the ten (`packages/runtime/team-services/src/fs.ts`): `patchText`
+(`:365`) like `editText`; `deleteFile` (`:383`) like a write of the file it removes (write axis + `write => read`);
+`moveFile` (`:416`) judges BOTH paths (source as a removal of an existing file, destination as a write plus a read
+when it already exists) before either effect, so an out-of-lane destination refuses with `IO_WRITE_DENIED` and the
+source is NOT removed. `WRITE_METHODS` (`:120`) carries the three names.
+
+rc.2 compatibility is by construction: the three are extra methods on a separate `FsNewMethodSurface` (`:99`) plus
+ONE local, commented cast on `Base.prototype` (`:250-264`) — no `any`, no shim; a base that implements none of them
+refuses TYPED `IO_POLICY_UNSUPPORTED` (`:279`) with the Member identity both install sites now pass
+(`install.ts:510`, `:875`). `MANAGED_FS_METHODS` was deliberately not grown: growing it would refuse every rc.2
+install; capability is decided per call.
+
+SLICE-35 makes the exclusion decision round 72b deferred, and makes it WITNESSED: rc.5's four TS-`private` concrete
+helpers are not entry points, and each excluded name must be called from a base method the class overrides (plus a
+host-relative assertion that the three public names are derived AND covered whenever the base declares them).
+Mutation control: renaming the `patchText` override turns SLICE-35 RED on rc.5 naming `patchText`. SLICE-36 keeps
+its exact `deepEqual`; its fixture now adds `copyFile`/`truncateFile`/`renamePath` (names the product does NOT
+cover), because reusing the rc.5 names would have measured the new coverage instead of the derivation.
+
+Arms ADM-135..140: in-lane reaches the spy provider EXACTLY once with the same target(s); out-of-lane is a typed
+refusal with zero provider calls (source survives); cross-root follows the product's per-path rule (no invented
+cross-root ban — the lane has no root concept beyond `allow` subtree roots, and rc.5's move is publish-then-remove);
+an old backend is a typed refusal; the REAL pinned provider performs the three on rc.5 and refuses them typed on
+rc.2, and asserts the branch matches the selected host.
+
+Lanes: rc.2 leg 204 cases / 202 pass + 2 disclosed skips, exit 0 (was 182/180 at round 72b). rc.5 per suite
+(the leg cannot run as one invocation there — `vnext-b-probe-ladder` HANGS on rc.5, baseline-identical):
+realm-lane 12/12, fs-slice 34/36 (SLICE-21/30 remain red, genuine rc.5 drift), admission 124 tests / 119 pass /
+5 red, os-probe 3/3, work-turn-reader 7/7, template-binding 6/6. The five admission reds (ADM-96/97
+`signals[0] is not of type AbortSignal`; ADM-100/101/102 preset native-module default mount) and the b-ladder hang
+are pre-existing rc.5 drift, reproduced with this round's four product/test files reverted, and are recorded,
+not bent.
+
+Gates at this round's commit: leg 204/202+2, catalog 785/38 uncollected/14 excluded, cut-closure, P0, docs-sync,
+28 placements, ci-required, bound vitest 238, artifacts ok/1939, ci-pr-gate 10/10 (census 2 captures). NOT proven:
+in-process only (no booted apply_patch/delete/move, no model turn), no kernel boundary (the base provider's TOCTOU
+is inherited), moveFile's version-guarded/patched-on-move path unexercised, no matrix upgrade (C-fs stays
+MECHANISM).
+
+### R77 — rc.5's three new FS methods are CONFINED: the security gap the review named is closed and watched
+
+rc.5 adds `patchText`, `deleteFile`, `moveFile`; the Team confined provider overrode ten methods ending at
+`editText` and none of the three, so on rc.5 `apply_patch`/delete/move would have reached the provider WITHOUT the
+Member's lane. Closed by implementing all three in the SAME shape as the existing ten — each calls the identical
+`admitted(...)` helper (path canonicalization -> lane guard), so they are judged exactly like `editText`/`writeText`:
+
+- `deleteFile` = a write of the file it removes (and therefore also needs read, by the existing `write => read`
+  rule — no new rule invented; `WRITE_METHODS` now carries the three names);
+- `moveFile` judges BOTH paths before any effect (source as removal, destination as publication); an out-of-lane
+  destination refuses and the source SURVIVES; no invented cross-root ban (`ADM-138` pins the product's own
+  per-path rule instead);
+- a base provider lacking a method refuses typed `IO_POLICY_UNSUPPORTED` naming the method — no fallthrough, no
+  no-op shim.
+
+Types: rc.2 compiles, rc.5 runs — one local, commented cast on the base prototype and a declared (non-`override`)
+surface; `MANAGED_FS_METHODS` deliberately not grown (that would refuse every rc.2 install); capability decided per
+call.
+
+Arms ADM-135..140 (`ute-vnext-a1` leg), including a REAL pinned-provider arm that runs against whichever host the
+lane selects: rc.5 performs patch/delete/move with real effects; rc.2 refuses them typed with nothing moved.
+SLICE-35 (the invariant that derives every path-touching entry point from the real base provider) is GREEN on rc.5
+and stays green on rc.2; SLICE-36 still passes.
+
+NOT proven, stated: no kernel boundary (this is a trusted-code lane guard over a model-controlled path, so the
+base provider's own canonicalize-to-syscall TOCTOU is inherited); no live `apply_patch`/delete/move through a
+booted Member; rc.2's provider is exercised through the typed-refusal branch, not a real move.
+
+Remaining rc.5 drift reds are unchanged and recorded: the admission/pre-execute tool call `{input:"bash"}` form
+and the batch-dispatch probe. C-fs stays MECHANISM — lane evidence is not a booted measurement.
+
+### R80 — the A0/A1 cut is CLOSED on the hosted path: the instruments were cut with the surface, and the census baseline re-earned
+
+Review `docs/reviews/20261122-2305.txt` §3 (second P0): at `5cf7cba8a3` the REQUIRED path was
+`pr-gate` PASS / `ci-security` PASS / `ci-product` PASS / `ci-fast` PASS, **`ci-integration` FAIL**
+(`eb3-family-definitions` 473 findings), **`ci-census` never executed**, **`ci-required` FAIL**,
+**`pr-settlement-gate` FAIL`. The product was cut and green; the gates that graded the retired plane
+were not. This round cuts them with it — per subject, with a licence, and with named successors
+(evidence: `dev/agent-workflow/evidence/ute-a1/ROUND80-CI-CLOSURE.md`).
+
+**The 473, decomposed and discharged (no finding was silenced).** 10 `DEF_CENSUS_DRIFT` (9 booked
+Family Contribution files + the ARC-A probe contribution); 180 `INVENTORY_PATH_MISSING` + 129
+`INVENTORY_PATH_UNTRACKED` + 83 `INVENTORY_RUNTIME_PATH_BROKEN` + 44 `INVENTORY_AUTHORITY_INVALID` +
+27 `INVENTORY_DEPENDENCY_UNKNOWN` = 463 inventory findings over 9 families + 11 `shared` entries.
+Every path named is in the A0 frozen delete/replace set (`ute-p0-assets.snapshot.json`, frozen tree
+`a19d1df018e772f20602f93bc726694524bdeb2f`), so the licence is
+`ute-cut-closure.allow.json#retiredSurfaces` — schema `ute-a0-retired-surfaces/1`, **12 subjects**,
+each with frozen modules, citations and successors. The ledger is VALIDATED, not trusted:
+`--check` refuses an untracked citation, a module that is not delete/replace in the snapshot, an
+unknown kind, or a successor that does not exist (`A0_RETIRED_*`), and a family whose declared
+surface is not wholly frozen is graded as LIVE (`INVENTORY_RETIREMENT_UNEARNED`). Result:
+`EB3-FAMILY-DEFINITIONS pass files=0 findings=0 retiredFamilies=9 retiredCensusRows=10
+retiredByCut=87`. `eb3-family-definitions` was KEPT (it still grades set/member/lane/mount/definition
+parity, the census booking, `DEF_RETIREMENT_UNLICENSED` and the cut discharge, and its C7 control
+still fires); it is no longer a claim about a surface that does not exist.
+
+**The claim set and the controls re-pointed, not deleted.** `eb3-tool-acceptance` now reads the
+claims from the frozen A0 blob (`git show <frozenTree>:<path>`) and discharges a cited suite only
+when the suite is already booked in the round-72 `retiredSubjects` record: `pass tools=31
+L4-proven=19 L4-disclosed=11 L4-unverified=1 retiredSuites=31`. `eb3-ci-negative-controls` C3/C3c/C4
+stage their mutations on A0 blobs (same laws), C3b is re-expressed (the frozen `families/fs.mjs` is
+now a CUT deletion, so the unlicensed-deletion law is staged on a non-frozen declared file and the
+frozen branch asserted as discharged), C20 takes the leg's own `retiredSuitePaths`; **35/35**.
+
+**The census-lane fixtures re-based on the frozen twin (option (a) of MIGRATED-SUITE-STATUS §6.2).**
+`ute-p0-assets.test` derives the boundary from A0 and grades it in a materialised throwaway repo;
+`ute-family-inventory.test`, `ute-cut-closure.test` and `ute-retirement-gate.test` read the frozen
+tree by object id; the LIVE arms restate what the live tree now says (`retiredFiles=0`,
+`UTE_OLD_PATH_PARTIALLY_REMOVED` for the seeded rows — the cut, not a retirement). Mutation
+batteries intact: inventory 32/32, p0-assets 21, cut-closure 13, retirement-gate 45.
+`ute-cut-closure` also gained a REAL fix: its build-face arm graded a foreign `--root` fixture with
+THIS repo's placements; now `placements=self|fixture`.
+
+**Two successors are now REQUIRED** (they ran in no CI layer before): `ute-cut-closure --check`
+(dependency closure of the 148 deleted sources + the retirement record) and `ute-p0-assets --check`
+(the frozen 37-module/180-file boundary: 146 delete, 2 replace, 32 keep, `cut(148/148)`), declared
+as legs in `dev/ci/eb3-ci-manifest.json#ci-integration` and as steps in
+`.github/workflows/ci-integration.yml`. The manifest is graded by `eb3-ci-required` (workflows=10
+findings=0), so the steps cannot be decorative.
+
+**The census baseline was re-earned, not loosened.** `ci-census` refused `POPULATION_SHRANK`
+(`packages/runtime` −102 files, `packages/tools` −1, the `packages/tools/a5p5-tools` root absent) —
+correctly, since a population that shrank silently is how a deleted suite disappears. The baseline
+was regenerated through the instrument's own attributed path
+(`--write-population-baseline --accept-population-change … --accepted-by round80-a1-cut`): 712 → 599
+files, 11 roots, catalog digest `sha256:da8a452d…`, with the reason naming the A0/A1 cut. The
+population did not shrink by omission; it shrank by the licensed deletion, and the record says so.
+
+**Settlement.** The `pr-settlement-gate` requires a dated settlement comment whose first line carries
+the CURRENT head sha; it will be posted after this round's final commit, with the sha the gate will
+grade (owner action if the gate needs a repo variable/label is reported, never faked).
+
+NOT proven, stated: nothing here was observed on hosted runners in this session. Every job below was
+run with the hosted command locally; the `hosted` column says UNPROVEN until the workflow logs exist.
+
+**Second pass (same round) — the stop-at-first-red layer hid a regression.** `ci-integration` halts
+at its first failing step, so the 473 family-definitions red concealed six more failures downstream.
+Replaying the layer's extracted step list found them; one was not a test problem: the A1 successor
+mounted a row's `nativeToolModules` inside `installMemberExecution`, i.e. BEFORE `agentPresets.mount`
+and BEFORE `applyBuiltInToolDeny`, so an own-scope native shadow could be created outside
+`tools.restrict` before the deny lane and survive it — the exact fail-open route-C pins. The deleted
+legacy file had made that pin vacuous. Fixed in the composition (post-deny
+`attachA5sfNativeToolModules`, realm reference hoisted, disclosure restored); route-C N5 now measures
+the real order. The other five (structural pins reading the deleted glue, the hint-gate move, the
+host-dependent inject key set, the retired appended shell shadow, and PA15 stale since round 75) are
+disposed per subject in `ROUND80-CI-CLOSURE.md` §2.1. The layer then ran end to end locally, step by
+step, in the workflow's own order.
+
+## Round 82 (2026-11-23) — `ute-vnext-a1`: one measured capability, five named ENV-LIMITED arms, hosted green
+
+**The hosted red was one absence, not five defects.** `OS-2`, `OS-3`, `ADM-66`, `SLICE-28` and cascade
+`ADM-70` all ride the confined process lane's `network: deny` profile, which the product admits only on
+its own `--net-leg` proof of an unprivileged `CLONE_NEWUSER|CLONE_NEWNET` per child. The hosted runner
+refuses that proof at `writing /proc/self/uid_map refused` (the deny child never leaves the host
+network: tcp connects, udp delivers), so the provider correctly refuses every `network=deny` spawn. The
+confined subprocess face that `grep` runs through carries the same profile, which is why the reported
+"ripgrep provider failure" was a fail-closed refusal, not a ripgrep regression.
+
+**Measured, then decided per arm.** `tests/world-factory/lib/a5sf-env-capability.mjs` reuses the
+product's own probe (`runNetworkLeg`, ABI, preflight, enforcement legs) once per process and prints
+`A5SF-CAPABILITY network-deny=present|absent …`. `OS-2`/`OS-3` assert the provider's typed
+`IO_POLICY_UNSUPPORTED` refusal (no plan, no payload) and report `FAIL-CLOSED-CONTROL`; `ADM-66`/
+`SLICE-28` assert the admission fact + refused spawn + settlement `FAILED` + zero spawns and keep their
+lane-refusal controls; `ADM-70` asserts the runnable-rung and durable-admission order but does not claim
+the 4-rung positive ladder. All five print `UTE-VNEXT-A1-ENV-LIMITED … code=NETWORK_DENY_UNPROVEN`,
+`t.skip` only AFTER their assertions, and increment no proven counter. Dispatcher aggregate:
+`DSH-TEST-DISPATCH-ENV-LIMITED count=5 proven=0 env_blocks=3 fail_closed_controls=2`.
+
+**Both directions verified.** On this host (`NET-DENY-CONFIRMED`, real kernel controls) the leg is
+206 tests / 204 pass / 2 declared skips / 0 env-limited. With the documented probe override
+`A5SF_FORCE_NETWORK_DENY_ABSENT=1` (only the net VERDICT at `deps.probeFacts`; ABI + enforcement legs
+stay real; `forced=true` on every line) the whole leg is 206 / 199 / 7 / 5 env-limited. On the hosted
+`ci-census` runner (`fd5fb9e62`, run 45087501430, job 137415027784, ubuntu-26.04) the leg is
+206 / 199 / 7 with the same five records, and `EB3-LAYER layer=ci-census verdict=PASS`; the job's
+census plan is 22/22 and `ci-required` is green. Exact probe lines, per-arm assertions and the runner
+diagnosis: `dev/agent-workflow/evidence/ute-a1/ENV-LIMITED-CAPABILITY-20261123.md` (+ JSON).
+
+**Product gap or runner limit?** Runner limit. The launcher already performs the only mechanism that can
+enforce the profile; no product switch can make a kernel/container that refuses the uid_map write
+enforce a namespace, and patching around it would be absence-as-pass. A capable runner gets the real
+controls automatically, no code change. The five guarantees are UNPROVEN on an incapable runner and are
+recorded as ENV-LIMITED (never PROVEN) in `CAPABILITY-MATRIX-C.md`; `D-ACCEPTANCE-REPORT.md` §3.1,
+`MIGRATED-SUITE-STATUS.md` and `ROUND80-CI-CLOSURE.md` carry the same qualification.
+
+### R79-R82 — the 23:05 review's two P0s: rc.5 pre-dispatch abort, and the last hosted reds
+
+Review 20261122-2305 named the new bottleneck: rc.5 announces a pre-dispatch cancellation at a boundary we did not
+read, and hosted Required CI still had old-architecture gates.
+
+**rc.5 pre-dispatch abort (P0 #1).** rc.2's pipeline emits `tools/result` for a pre-execution cancel; rc.5's batch
+scheduler returns `ABORTED_BEFORE_DISPATCH` (`.../core/tools/src/batch.ts:225-280`) and NEVER enters the pipeline, so
+that event never fires. The centre now observes the host's OWN returned batch value at the executor completion
+boundary (`pre-dispatch-abort.mjs`, wired from `a5sf-fs-contract-world.mjs` into the composition) and writes ONE
+canonical execution fact per ExecutionId: with an admission record it records a pre-dispatch Stop + settlement
+`CANCELLED` (legal only with that Stop, never UNKNOWN); with no record it writes the fact and reports
+`SETTLEMENT_NO_RECORD_BEFORE_ADMISSION` rather than inventing a settlement. Dedupe lives in the fact ledger's single
+`written` map, pinned by SLICE-37/38. SLICE-21/30 are GREEN on rc.5 **without changing their bodies**, and the
+slice file is 38/38 on both hosts. No scheduler was replaced and no host event was fabricated. CORE gap disclosed:
+the production call site is the host agent loop's `tools.execute`, which the product does not own — the observer is
+exported and driven in the slice composition, and the booted-member wiring is NOT claimed.
+
+**Hosted CI (P0 #2).** The 473 `eb3-family-definitions` findings were decomposed per subject and retired against the
+A0 ledger with named successors; `ci-integration` went green. Then the census job revealed, layer by layer, that
+several instruments were pinned on populations the cut moved (census roots 712->599, dispatch parity, contract tiers)
+and that five UTE G1 lane suites' goldens had been RECORDED WITH the appended confined shadow that `5d1349767`
+deleted — 18 hosted reds. Each arm was disposed per subject with the deleting commit, the frozen-licence row and a
+named successor, and every unit keeps a real post-cut `NC-MEMBER <member>` control. UTE G1 argv 89/89 locally AND
+hosted.
+
+**Then the last red was an ENVIRONMENT absence, not a product regression**: the hosted runner refuses the uid_map
+write, so the network-deny profile cannot be provisioned there (`NETWORK_DENY_UNPROVEN`). A capability probe
+(`a5sf-env-capability.mjs`) now decides per arm: where the capability is present the kernel denial is PROVEN; where
+it is absent the arm asserts the product's FAIL-CLOSED refusal and prints `UTE-VNEXT-A1-ENV-LIMITED` — no proven
+counter moves, the matrix shows those cells ENV-LIMITED. Local 206/204+2, hosted 206/199+7 (2 declared + 5
+env-limited), forced-absence override reproduces the same leg locally.
+
+Result: **hosted `ci-required` SUCCESS for the first time** (census 22/22 x2, next-host 184/184, UTE G1 89/89, leg
+206), `pr-gate` SUCCESS, five dated settlement comments. HEAD `2349f2e7b`, PR #822 restored to DRAFT (it had been
+flipped ready by an earlier writer; the candidate is not finished, so draft is the honest state) and never merged.
+
+### R83 — the management plane may DELIVER work; it may never EXECUTE a tool
+
+Round 74 restored S6 Remote as a governed management plane but refused five commands as `agent-execution`.
+Three of them were real product operations. Round 83 keeps the boundary and makes them reachable by
+HANDOVER, adding the third served effect class `work-delivery` in the SAME closed table
+(`s6-command-classification.ts`, no default-allow):
+
+- `member.create` -> the S6 admission port -> `performAction({action:'create-member'})` -> the ONE
+  ActivationProvider (`member-activated`; creation only, no work chain, no turn);
+- `member.send` -> the P6-T3 coordinator: durable intent fact -> input ACCEPTANCE into the recipient's own
+  session inbox -> confirmation fact (`SendTeamMessageOutcome`; the ACK is the answer);
+- `member.followup` -> `performAction({action:'follow-up', execution:'async'})`: Phase A commits the
+  durable `team-work-admitted` receipt and returns it; Phase B/C run DETACHED inside the Team runtime.
+- `team.admitInitialWork` / `team.ensureRootLive` STAY REFUSED: the first's only seam awaits the root turn
+  to idle (root-scoped, not a Member delivery), the second starts an executor with nothing to acknowledge.
+  Neither can be expressed as a delivery. The refusal reason was shortened to fit the 512-char settlement
+  cap and now says exactly that.
+
+Fail closed: a delivery command on a row with no delivery port answers the EXISTING wire code
+`ADMISSION_REMOTE_UNAVAILABLE` naming the unwired seam, typed, before any claim/param/durable write.
+
+Arms: ADM-86 rewritten (literal delivery/refusal sets; the dispatcher's three handovers; the refusal hook
+never consulted for a delivery; the plane has NO tool/provider port; the ACK carries no tool result; the
+two root commands keep the durable `team.control` refusal + REFUSED/not-started settlement; seam-unwired
+typed; unauthenticated first; 512-char reason cap). E3 updated (production root: only the two root
+refusals leave deny facts; at `createS6RemotePorts` follow-up asks `execution:'async'`, creation carries
+no execution mode, `member.send` reaches the coordinator).
+
+Live, D2 `--boots 2`, two agreeing boots, `d2:remote-delivery` PROVEN (4/4 judges PASS, overall PASS):
+`member.send` HTTP 200 + `delivered` ACK (intent 39 / confirmation 40) with **0 admissions and 0
+executions at the acknowledgement**; the delivered prompt then ran in Member B's OWN turn and the centre
+wrote its `allow` (`fs.read`, B's instanceId+agentId, B's in-lane locator) into B's OWN ledger ~113 ms
+AFTER the ack (18 -> 20 facts), one `completed` execution, B's in-lane bytes in B's transcript. Error
+paths on the same row: unknown member `TEAM_RUNTIME_ACTION_ADDRESSING_REJECTED`; archived member
+`TEAM_RUNTIME_WORK_STATE_REJECTED`; duplicate send = a SECOND durable coordination (at-least-once, no
+operator-side execution); restore re-enables delivery; Stop during a DELIVERED turn =
+`ADMISSION_STOPPED`, REFUSED/not-started.
+
+Gates at this HEAD: leg 206/204+2, catalog 785/38, cut-closure cut(0/148), P0 37/180/69,512, docs-sync 0
+findings, 29 placements, ci-required 10/0, bound vitest 216, migrated population 238/238, UTE G1 89/89,
+`ci-pr-gate --full --census-captures 2` pass=10 fail=0 legs=10 (see the round-83 settlement comment for
+the verbatim block and the hosted `ci-required` verdict).
+
+NOT proven: no live `member.create`/`member.followup` (production-port + router-detach arms only); the two
+root commands stay unavailable (no async root-work seam exists and none was invented); the model is the
+scripted mock; the operator is a per-DSH_HOME authenticated human with an owned-root claim, NOT multi-user
+RBAC; no cell moves to PRODUCT-PROVEN.
+
+
+### R85 — PTC's four parts were measured BEFORE coding: three HOLD, the WORKER's OS profile is a `CORE_SEAM_BLOCKER`, so the refusal is narrowed and stays a refusal
+
+Round 75 refused `run_code` on a four-part missing proof. Review `20261122-2305 §4.3` required PTC to be
+validated as a SEPARATE mechanism, in order, before any implementation: (a) the worker's OS confinement,
+(b) nested calls re-entering the host pipeline/admission, (c) escalation through ControlService with a
+durable ask + one-shot grant, (d) Stop reaching the worker and its nested calls. The finding was written
+FIRST (`dev/agent-workflow/evidence/ute-a1/PTC-FOUR-PART-FINDING.md`) and each part was read in the pinned
+host at `639ed01539`.
+
+Measured:
+- **(a) FAILS.** `core/tools/src/index.ts:948-951` resolves PTC's policy from
+  `ctx.get('sandboxPolicy').resolve({session: exec.agent.session})`; `sandbox-policy/src/index.ts:164-169`
+  returns only `{mode, session.header.cwd}`; `sandbox/src/index.ts:40-53` has no per-path rules; and
+  `ptc-runtime-node/src/index.ts:224` skips `confine` under `danger-full-access`. The worker IS a real
+  confined Node child, but under the HOST session's policy — the member's compiled read/write ruleset
+  cannot be expressed, and the declared `confined-subprocess` executor (the realm face) is never used by
+  PTC. No public seam supplies a per-execution member policy → `CORE_SEAM_BLOCKER`.
+- **(b) HOLDS.** `ptc.ts:538-625` builds `${callId}:ptc:${n}` with `agent: exec.agent` and calls the
+  registry scheduler; `core/tools/src/index.ts:1504-1508` dispatches `tools/pre-execute` on
+  `scopeTarget(exec.agent)` — the same scope `installAdmissionPoint` listens on.
+- **(c) HOLDS.** `escalation.ts:171-226` asks `ctx.approval.request` with the exact
+  `escalate sandbox to <mode>: …` reason; `user-approval/src/index.ts:270-285` runs the waterfall; and
+  `ptc-escalation-row.mjs:334-465` opens a durable ControlService request, awaits the decision, mints
+  exactly ONE one-shot grant on `allow` and consumes it once.
+- **(d) HOLDS.** `ptc.ts:412-414` maps `exec.signal` to the run controller; `:553-554`/`:697-705` pass it
+  to nested calls and the runtime; `ptc-runtime-node:153-201` terminates the child; facts settle
+  `aborted` → `CANCELLED`.
+
+Decision: refuse, because (a) fails the security bar. `host-surface-refusal.mjs` and `admission.ts` now
+name ONLY the worker OS profile and the per-execution policy seam it needs; the old "all four missing"
+text is gone. No product behaviour changed: `run_code` is still refused before the body with
+`ADMISSION_PTC_UNAVAILABLE` on `process.exec`, fact `deny`, settlement `REFUSED`/`not-started`, zero
+worker spawn/confine. `ADM-76/87/88` were re-stated to the narrowed reason (not weakened), and the B
+ladder's four-part comment/title now records the measurement.
+
+Evidence/docs updated: `PTC-FOUR-PART-FINDING.md` (new), `CAPABILITY-MATRIX-C.md` C-ptc, `D-ACCEPTANCE-REPORT.md`
+(C13, §4.1, §4.3), `MIGRATED-SUITE-STATUS.md` (new round-85 section), `CONTRACT-CHANGE-REQUEST-process-lane.md`,
+and the PTC escalation doc (`evidence/alpha5/ptc-fs-impl/README.md`). Gate outputs are in the round-85
+MIGRATED section and the PR settlement comment: leg 211 cases / 209 pass + 2 disclosed skips, catalog 785,
+cut-closure, P0, docs-sync, 30 placements, ci-required, bound vitest 238/238, UTE G1 89/89, typecheck
+clean. The first full `ci-pr-gate` red was `blueprint-fence` only (the one pre-existing v5 literal moved
+4 lines with the added assertions); re-recorded from the verifier's own report in the open.
+
+NOT proven: no live governed `run_code` run (so no live nested/Stop arm), durable facts do not project
+`rootCallId`/`parentCallId`, and the worker's kernel enforcement was not measured — the finding is that
+it is governed by the WRONG policy, not that the sandbox is broken. No upstream patch was attempted.
+
+## Round 88 (2026-11-23) — `vnext/a1-cut`: BL-30 STOPPED on a MEASURED invariant (the ask consumer cannot be wired without bending the Control plane)
+
+Task (from round 87's D4 evidence, gap 1): wire the `ask`-disposition approval consumer
+(`resolveAskClassCall`) so a call the Control plane granted actually executes, instead of being refused
+by `provider-capabilities.ts:315`.
+
+**Outcome: STOP under the round's rule 5 — the seam's contract cannot be satisfied by the only
+production ask producer without changing a product invariant, and the blocker is now MEASURED, not
+argued.** No product source file changed; no coupling flipped; no second authority, ledger, registry or
+observer added; no assertion weakened; no timeout widened; no upstream patch; no boot spent.
+
+Measurement (two new arms, real `ControlService`, same admission-shaped scope, only the durable row's
+coupling differs — `packages/runtime/test/a5sf-approval-takeover.test.ts`, suite 23 → 25 tests, all
+pass): guarded ⇒ `resolveAskClassCall` ok + exactly ONE durable consumption; **inline ⇒
+`guardOperation` `no-request`, adapter `APPROVAL_DENIED`, ZERO consumptions**.
+
+The invariant: B2/§D.4 Control-plane lane disjointness — an INLINE allow is the frozen invocation's own
+continuation and is never a guard token (`control/service.ts:4155-4165`, `:4289-4291`;
+`admission-port.mjs:76-79`). The only production ask producer hard-codes `executionCoupling: 'inline'`
+(`admission-port.mjs:163`; confirmed on the round-87 live row `d4/runs/boot01/control-ask.json`), and the
+one-shot grant that DOES authorize the call is spent by the host tool guard
+(`admission-port.mjs:770-784`) before the body reaches the refusing Provider plane — so a Provider-level
+consumer would be a second consumption of one approval (or a second authority over the same one-shot
+bit), and `team-services/**` holds no Control reference, no TeamSession root, no compile tuple and no
+call id (its only per-call channel is the attribution-only ambient store, whose contract forbids this
+use).
+
+Lawful routes (owner decisions, named not chosen): (a) flip the ask to `guarded` — loses the
+Stop-cancels-a-pending-ask law (`ADM-57`, round-62 live stop) and gives one approval two one-shot paths;
+(b) give the OS plane a read port onto the centre's already-enforced per-call decision (the OS plane
+stops being an independent refusal). Both are shape changes, not wiring.
+
+Live: the granted ask still refuses on a booted host; the round-87 D4 probe was NOT re-run (no product
+byte changed — a boot could only re-measure the same refusal). `d4:routed-wake` stays REFUTED; BL-30
+stays open; BL-33's consumption half stays blocked on it.
+
+Docs/evidence: new `dev/agent-workflow/evidence/bl-30-ask-consumer/` (README + `gates.log` +
+`ci-pr-gate.log`); `d-boot-feasibility/d4/README.md` §4.2 round-88 status; `ute-a1/CAPABILITY-MATRIX-C.md`
+(C-fs + C-tools (Control) rows); `ute-a1/D-ACCEPTANCE-REPORT.md` (C5 + §6.5); `ute-a1/MIGRATED-SUITE-STATUS.md`
+(new round-88 section). `docs/plans/active/**` was NOT edited (worker read-only per AGENTS.md) — BL-30's
+own status line still needs the integrator's edit.
+
+Gates (verbatim in `bl-30-ask-consumer/gates.log` + `ci-pr-gate.log`): leg `ute-vnext-a1` 211 cases /
+209 pass + 2 pre-existing skips exit 0; catalog 785 / uncollected 38 / excluded 14 (bounds 41/7);
+ute-cut-closure, ute-p0-assets, docs-sync, place-dist-glue (30), eb3-ci-required (10/0) all pass; bound
+vitest leg 238/238; UTE G1 argv 89/89; full `ci-pr-gate --full --census-captures 2` per its log.
+
+### R87-R88 — the last live gap is OURS, not upstream: Alpha.6's wake has no case-forming ask, and a granted ask cannot execute
+
+The D4 probe (v5 authored blueprint, coherent Alpha.6 enablement, Officer member, scripted model) measured FIVE live
+judges on rc.2, two agreeing boots: enablement PROVEN, Officer up PROVEN, Officer binding PROVEN (its own
+`fs.read` allow fact + settlement in ITS ledger), refusal side PROVEN (incoherent row -> typed code + recorded deny
+fact + zero intent files) — and `d4:routed-wake` **REFUTED** by the product itself: the router returns `null` with
+`memberListCalls: 0` because the durable `leader-approval` control row carries NO `approvalCaseId`/`legOrdinal`.
+
+Two in-repo seams, neither upstream:
+1. no Alpha.6-aware ordinary ask-case producer (`requestApprovalLeg` is called only for `envelope-mutation`;
+   `isDelegableOrdinaryToolAsk` excludes it; both ordinary ask producers are case-less by construction);
+2. **BL-30**: an `ask`-disposition call is refused at execution because `resolveAskClassCall` has no production
+   caller. Round 88 measured WHY it cannot simply be wired: the only production ask producer hard-codes
+   `executionCoupling:'inline'` (`admission-port.mjs:163`), an inline durable allow is never a guard token
+   (`control/service.ts:4155-4165`), and the one-shot grant is ALREADY consumed at the host tool guard
+   (`admission-port.mjs:770-784`) before the provider plane is reached. Measured both couplings side by side: row
+   `guarded` -> guard allows + one consumption + `resolveAskClassCall` ok; row `inline` (production) ->
+   `no-request` + `APPROVAL_DENIED` + zero consumption rows.
+
+So a Member can ASK, be GRANTED, and still not run the granted call in production. Two lawful designs, both owner
+decisions: (a) flip the ask to `guarded` (loses the Stop-cancels-a-pending-ask law as currently pinned), or (b) give
+the OS/provider plane a read port onto the centre's already-enforced per-call decision. Nothing was auto-approved,
+no invariant was bent, and the level stays MECHANISM.
+
+## Round 89 (2026-11-23) — documentation integrity at `97d7d7c8d`: the newest gaps are now IN the candidate report
+
+Rounds 87/88 landed measured facts that the round-86 report and PR body did not carry. This round re-measured
+every asserted number at `97d7d7c8d` (5 commits after `c29da52d3`) and corrected 19 claims; no product source,
+test assertion, skip, negative control or evidence file was edited to fit a claim.
+
+Folded in, with `file:line` evidence: (1) **`d4:routed-wake` REFUTED** on two agreeing D4 boots — the durable
+ordinary ask carries no `approvalCaseId`/`legOrdinal`, `alpha6/root-router.ts:209` returns `null`; the two seams
+are Team-side (no case-bearing ask producer; BL-30 has no ask consumer), NOT upstream. (2) **BL-30's live
+consequence** — a Member can ASK, be GRANTED, and still not run the granted call (inline allow is never a guard
+token, `control/service.ts:4155-4165`/`:4289`; grant spent at `admission-port.mjs:770-784`; provider refuses
+`IO_ASK_REQUIRES_APPROVAL`). (3) Rounds 83/84/85 levels re-verified unchanged (S6 `work-delivery`; Alpha.6 formal
+routing MECHANISM; PTC `CORE_SEAM_BLOCKER` on the worker OS profile).
+
+New **§10 open-gap register** (G1–G10) in `D-ACCEPTANCE-REPORT.md`, reflected in `PR-BODY-draft.md`, with the four
+owner rulings the new seams need (R1 ask producer; R2 guarded coupling; R3 OS-plane decision read port; R4 keep the
+refusal). `CAPABILITY-MATRIX-C.md` annotates C-tools / C-subprocess / C-alpha6 — **no upgrade anywhere**.
+
+Worst five corrections: refuted routed wake was written "unproven"; a grant was implicitly assumed executable;
+scope block 5 commits stale (205→210 commits, 3,377→3,476 files, +241,087→+249,967); hosted CI was called "green
+except the census skip" while **`ci-integration` FAILED** at `97d7d7c8d`; `ci-pr-gate`/census numbers stale
+(274.7→275.7 s, 7,414→7,416 lines).
+
+Gates at `97d7d7c8d` (verbatim in the `ute-a1` evidence set and this session's logs): leg `ute-vnext-a1` 211 cases
+/ 209 pass + 2 pre-existing skips, exit 0; catalog 785 / collected 733 / excluded 14 / uncollected 38 (bounds
+41/7); ute-cut-closure, ute-p0-assets, docs-sync (193 docs, 0 findings), place-dist-glue (30), eb3-ci-required
+(10/0), bound vitest 216, migrated 238/238, UTE G1 89/89, `ci-pr-gate --full --census-captures 2` PASS 10/10
+(275.7 s; census 2 captures, identical identity sets, 599 files / 7,416 lines vs 626 / 7,936), negative controls
+35/35. Hosted at this HEAD: six layers green, `ci-integration` FAILURE on `tinf-instruments` (no named failing
+assertion; **same leg green locally**), `ci-census` skipped (draft), `ci-required` red for both — carried as G10,
+not explained away. PR #822 stays DRAFT/OPEN/unmerged.
+
+## Round 90 (2026-11-23) — behaviour-preserving decomposition of `agent-bindings.mjs` (reviewability, ZERO behaviour change)
+
+The A1 cut left the two entry files at 4,967 lines (`packages/runtime/src/plugin/vnext/agent-bindings.mjs`) and
+5,239 (`root.ts`). The review risk is size, not behaviour, so this round moves four cohesive spans out of the glue
+**verbatim** into sibling modules and imports them back. No logic edit, no rename beyond what the move forces, no
+new abstraction, no test/assertion/skip/timeout change, no upstream patch, no compatibility layer.
+
+Moved (old lines → new module → module size): governed preset row module specifiers + declared row configs
+(127 lines → `governed-preset-modules.mjs`, 156); the MCP capability witness — telemetry, F15 public tool-surface
+readers, fiber retirement (158 → `mcp-witness-lane.mjs`, 205); the Root input delivery ports — the ONE shared
+real-input path + B6/TCM-M3/C1 callers (208 → `root-delivery.mjs`, 248); the Member stop lane — interrupt + PD-29
+goal disarm, recursive drain, residency (205 in 3 chunks → `stop-drain-lane.mjs`, 249). `agent-bindings.mjs`
+**4,967 → 4,302**; `root.ts` untouched. Correction (append, §8.5.5): the final `wc -l` on the pushed head is **4,301** — the lint follow-up (`ea9104d5b`) removed one unused destructure line and one unused import name; the elsewhere-quoted 4,302 is the pre-fix count, and the substantive claim (698 moved lines, 4,967 → ~4,301) is unchanged.
+
+Proof: every moved range was copied by line range from `git show HEAD:` and the receipt
+(`evidence/ute-a1/round90/byte-identity.txt`) is a TWO-WAY substring test — each of the six ranges is present in its
+module AND absent from the rewritten glue (698 lines, all True). The exported surface of the glue is unchanged.
+
+Same counts, same digest, before and after: `dispatch-tests --run --leg ute-vnext-a1` `suites=7 files=7 exit=0
+set=sha256:edd4f1c494a777b941baa47a286d29455f79eb71d20ae7e48cf46a5580c8a975` (identical); bound vitest
+`verdict=PASS suites=15 files=15 describes=76 passed=238 failed=0` (identical); D drivers on rc.2 `--boots 1`
+identical verdicts (`run-boot` FAIL 5P/1F `d:remote-creation`; `run-boot-d2` PASS 4/4; `run-boot-d3` allProven
+4/4). Gates: catalog 785 / collected 733 / excluded 14 / uncollected 38 (bounds 41/7, digest unchanged),
+ute-cut-closure and ute-p0-assets lines unchanged, docs-sync 0 findings, place-dist-glue **30 → 34**
+(all byte-identical; `scripts/dist-placements/260-ute-a1-decomposition.json`), eb3-ci-required 10/0, UTE G1
+**89/89**. p4t6 scannable ledger: ONE new booking (`round90decomposition.json`) with the MEASURED delta
+**1313 → 1317** (the scanner printed `scanner counts 1317, ledger derives 0 + 1313 = 1313` with the four files
+unbooked). No arm relaxed.
+
+Three spans deliberately did NOT move: `observeMcpOperationalWitness`, `deliverRootWorkCompletionNotification` and
+`deliverReviewWake` read the row's `closing` primitive (`let closing`) — a primitive cannot be passed by reference,
+so a move would have forced an edit to the moved condition. `reconcileMcpSet` + the reconnect/cooldown constants
+stay because `f15-mcp-live-loss.test.ts` §9.2 is a STATIC witness over `agent-bindings.mjs` pinning the one mount
+call site and the literal policy constants; moving it would have needed a test edit. That span is reported as NOT
+taken, not worked around.
+
+Docs: `D-ACCEPTANCE-REPORT.md` gains §6.16 (the decomposition, the proof table, the limits) and re-measures the
+entry-file row (§1) and the placement count (§1.2/§7); `MIGRATED-SUITE-STATUS.md` gains the round-90 section.
+No level, matrix row or capability claim moves; `root.ts` remains 5,239 lines; the `d:remote-creation` red is
+untouched and still open. PR #822 stays DRAFT/unmerged; :3080 and its DSH_HOME were never touched.
+
+## Round 91 (2026-11-23) — `d:remote-creation` red diagnosed to a STALE DRIVER JUDGE; repaired, all four live drivers re-measured
+
+The round-90 live re-run left `run-boot.mjs --boots 1` at `overall=FAIL`, `5 PASS / 1 FAIL`,
+`d:remote-creation` FAIL. This round reproduced it with the real driver on the unmodified tree
+(`RESULT FAIL (2/2 boots; agreeing pair=true)`, both boots on port 3194) and read the failing clause out of
+the case's own record: `no-execution-without-admission: member.send ok=undefined code=undefined provider
+requests added=0`. The product answer in that same boot was round 83's contract: two ROOT commands refused
+with `ADMISSION_REMOTE_UNAVAILABLE`, `member.send` served as a typed `TEAM_RUNTIME_ACTION_ADDRESSING_REJECTED`
+with zero provider requests, `team.create` 200 + runtime root, duplicate no-second-Team.
+
+Cause, proved: `5c09cbd82` (round 83) reclassified `member.send` as work-delivery and changed the driver's
+refusal sample from `{status, code, ok, mockRequestsAdded}` to `{rootWork, rootLive, delivery,
+mockRequestsAdded}`, but `judgeRemoteCreation`'s last clause still read `execution.ok`/`execution.code`.
+Both are `undefined` on the new shape, so `undefined === false` made the clause REFUTED unconditionally —
+the red could not pass regardless of the product. Pre-round-83 archive PASS (flat sample), this head
+pre-fix FAIL (`undefined`), this head post-fix PASS (nested sample): same clause, three runs. Round 90's
+decomposition touched no driver source; its before/after pair recorded the same FAIL both times.
+
+The four suspects are settled with evidence, not assertion: (a) D4 port/home collision REFUTED — one
+global `HOST_PORT_BANDS` band `3181-3199`, the probe declares none, the same port 3194 failed pre-fix and
+passed post-fix, the created Team's `defaultWorkspace` is this boot's own home, and homes are stamp-bumped
+on collision; (b) round-90 decomposition REFUTED — no driver source in `bde902939`; (c) product regression
+REFUTED — identical product answer in the FAIL and PASS runs; (d) sequencing flake REFUTED — deterministic
+2/2 boots before and after, failing value is a shape lookup.
+
+Fix (instrument layer only): `judgeRemoteCreation()` now judges the measured shape — both ROOT commands
+`ok:false` + `ADMISSION_REMOTE_UNAVAILABLE`, delivery HTTP 200 served with a typed non-empty code that is
+not the execution refusal, `mockRequestsAdded === 0`. Strictly stronger than the old single-command clause.
+No timeout, retry, skip, weakened assertion, compatibility shim, upstream patch or product edit.
+
+All four live drivers on rc.2 at this head: `run-boot` **PASS 6/6** (`d:remote-creation` PASS on 2/2
+agreeing boots, port 3194), `run-boot-d2` **PASS 4/4** (2/2 agreeing), `run-boot-d3`
+`evidence-complete=true allProven=true` **4/4** (2/2 agreeing), `probe-d4-routed-wake --boots 1`
+**BLOCKED** with enablement/officer-up/officer-binding/refusal PASS and `d4:routed-wake` **REFUTED** (the
+known open gap, unchanged). Logs: `evidence/ute-a1/round91/drivers.log`.
+
+Gates at this head: catalog `785 / 38 uncollected / 14 excluded` (bounds 41/7) findings=0; cut-closure
+`cut(0/148)` findings=0; p0-assets `37/180/69512` findings=0; docs-sync `193 docs / 0 findings`;
+place-dist-glue 34 placements all byte-identical; eb3-ci-required 10/0; bound vitest `suites=15 files=15
+describes=76 passed=238 failed=0`; `dispatch-tests --run --leg ute-vnext-a1` `tests 211 / pass 209 /
+fail 0 / skipped 2`, digest unchanged; UTE G1 argv 89/89; `ci-pr-gate --full --census-captures 2`
+`DSH-CI-VERDICT pass pass=10 fail=0 legs=10 seconds=282.9`, census 2 identical captures
+(599f/7416l vs baseline-declared 626/7936, identity set unchanged).
+
+Docs: `D-ACCEPTANCE-REPORT.md` §12 (mechanism, four-suspect disposition, repair, driver table, gates,
+limits) and the `d:remote-creation` judge row re-cited; `MIGRATED-SUITE-STATUS.md` gains the round-91
+section. No capability row moves, `d4:routed-wake` stays REFUTED, no row is PRODUCT-PROVEN. PR #822 stays
+DRAFT/unmerged; :3080 and its DSH_HOME were never touched.
+
+### R83-R84 — single-authority proven by an independent audit; scope boundaries written down; three owner decisions remain
+
+The 20261124-1341 review asked for something the static closure cannot give: an independent responsibility audit of
+the two assembly entries. Done over 53 execution-adjacent surfaces (root.ts 25, agent-bindings.mjs 26, 2 cross-cut):
+17 CENTRE, 3 CENTRE-INPUT, 7 LAWFUL-DELIVERY, 3 LAWFUL-HOST, 12 LAWFUL-NOEXEC, 9 LAWFUL-CONTAIN/REFUSAL, 1
+CONFIG-UNGOVERNED (the owner-ruled absent-centre row, reported loudly), 1 NOT-REACHED, and ZERO findings. Verified
+from code: one native-mount lane pair inside compiledAnswer, admit() as the only allow decision with a monotonic
+guard, no absent-centre fallback, and the attribution ALS has zero readers repo-wide. Responsibility maps recorded
+(39 + 27 ranges) without splitting the files this round.
+
+Scope written the way the review required: SCOPE-subprocess-ask.md declares that this generation promises
+allow/deny for Subprocess/PTY and that per-call process `ask` is NOT supported and stays fail-closed (the refusal
+evidence is the promise: no governed PTY backend on the binding realm, 0 bytes, settlement FAILED, identical on rc.2
+and rc.5); Shape B's usability cost (a nested deny refuses the whole confined process face for that realm) is stated
+in the matrix; and the status table now carries "P0-2 OPEN TARGET-HOST ACCEPTANCE BLOCKER - pre-dispatch Stop
+observation not production-wired" with its two lawful closers.
+
+Still owner-decided, unchanged: (1) confirm the Subprocess/PTY ask scope statement; (2) choose the P0-2 closer - an
+upstream batch-completion seam or a ruled lawful "no settlement" boundary; (3) authorise a temporary ready flip so
+the hosted census can run once (never merged). Everything else is green: leg 248/245+3, catalog 785, closure
+cut(0/148), p0-assets, docs-sync 0, 35 placements, ci-required 10, vitest 238, G1 89/89, manifest findings=0,
+ci-pr-gate 10/10; hosted ci-integration green, ci-required red only by the draft's census skip.
+
+### R109 — Stage-A closure: full typed replies, the DUAL-HOST candidate gate, and HEAD binding (review 20261125-0058)
+
+Worktree `.worktrees/vnext-a1-cut` only, branch `vnext/a1-cut`, HEAD `41d579119` + this round's arm; PR #822 stays
+DRAFT; `:3080`/its DSH_HOME untouched; no history rewrite, no merge, no non-topic push.
+
+1. **`d2:remote-delivery` now records the FULL typed replies** of `member.archive` / `member.send` /
+   `member.restore` (answered `rpcId`, `result.ok`, verbatim `result.error` incl. `details.cause`);
+   observation-only: 58 inserted / 0 changed lines, judge untouched, no clause relaxed, no skip, no timeout
+   widened, driver bytes = the gate's `driver-digest` (`sha256 389b3343…`). rc.5 both boots: archive accepted
+   (`ARCHIVED`, 6 steps) → send to ARCHIVED typed `TEAM_RUNTIME_WORK_STATE_REJECTED` / `requestsAdded=0` →
+   restore accepted (`SETTLED`) → send accepted.
+2. **Dual-host candidate gate PASS in one run** (`--hosts both`, measured **83 m 48 s**): rc.2 31/30/1/0,
+   rc.5 31/30/1/0, totals 62/60/2/0; the only non-PROVEN id is the single enumerated `d4:ask-execute-process`.
+   `KNOWN_REFUTED` not edited.
+3. **Workflow HEAD binding** (review §4.2): `pull_request: [labeled, synchronize, reopened]`, job gated on the
+   label being PRESENT, check name/artifact carry `github.sha`, and a `Bind the graded head` step asserts the
+   checkout + the verdict's own `head` both equal `github.sha` on a fresh artifact. Still `knownNonRequired`;
+   `ci-required`'s layer list untouched.
+4. **Cost disclosed** (review §4.3): ~84 min measured dual-host vs a few minutes for the whole daily Required set;
+   stated in the workflow header, manifest reason, D report and C matrix.
+5. Docs updated (single acceptance table + `CAPABILITY-MATRIX-C.md`: gate green on both hosts, stays
+   NON-REQUIRED by owner ruling, no row PRODUCT-PROVEN until required AND green); PR body refreshed from the
+   round-95 text to the round-108/109 state incl. the hosted all-green set with census (`a4a00fc81`).
+
+Gates: leg `ute-vnext-a1` 251/248/0/3 (`sha256:edd4f1c4…` unchanged); catalog `785 / 38 uncollected / 14
+excluded` findings=0 (no new scannable file, delta 0); cut-closure `cut(0/148)`; p0-assets `37/180/69512`;
+docs-sync `193 docs / 0 findings`; place-dist-glue 35 placements byte-identical; eb3-ci-required `11/0`; bound
+vitest `15 suites / 76 describes / 238 passed / 0 failed`; UTE G1 argv 89/89; `eb3-run-manifest` records=568
+findings=0; `ci-pr-gate --full --census-captures 2` `pass=10 fail=0` (285.7 s, census `599f/7424l`, identical
+identity sets). No capability row moves; no row is PRODUCT-PROVEN.
+
+### R112 — the B LADDER closes on rc.5: host-selectable, not host-doubled (round 112, 2026-11-25)
+
+Worktree `.worktrees/vnext-a1-cut` only, branch `vnext/a1-cut`, HEAD `ba3b3b436` + this round's commit; PR
+#822 stays DRAFT; `:3080`/its DSH_HOME untouched; no history rewrite, no merge, no non-topic push.
+
+1. **Diagnosis (the replacement API, read from the pin).** rc.5 removed `ToolRuntime`'s `mode` config
+   (`tests/deepseek-harness-next/packages/core/tools/lib/index.js:406-409`, `z.never()`: "Removed. Mount a
+   native or PTC tool executor instead."). Dispatch is now `tools.execute` → `selectExecutor(agent).execute`
+   (`:641-643`; `setExecutor` one-per-scope `:577-620`), a call is a BATCH
+   (`{calls:[{type:'tool-call', id, name, arguments:<JSON string>}], signal, agent}` →
+   `batch.results[].result`, `…/core/tools/lib/pipeline.js:28-52`), the reserved `run_code` transport
+   moved into `PtcExecutor.requirePtcTransport()` (`…/core/tool-executor-ptc/lib/index.js:1867-1870`), and
+   each executor is a plugin object `{name, inject, apply}` (`…/tool-executor-native/lib/index.js:13-30`).
+2. **The world rewrite (host-SELECTABLE, no fork).** One arm set, one expectation set. rc.2 keeps its
+   byte-for-byte mount (`mode:'both'`/`'native'`, repo install, single-call dispatch). rc.5 mounts
+   `ToolRuntime` with NO config, the exported executor PLUGIN at the deployment scope (PTC presenting) plus
+   a nested member-scope `NativeToolExecutor` (the host's one-executor-per-scope contract), resolves every
+   entry via `resolveSelectedHostModule`, dispatches via the existing `executeToolDispatch` batch shape,
+   resolves `run_code` via `requirePtcTransport()`, and supplies rc.5's `workingDirectory` inject.
+3. **Measured, same 18 arms both hosts.** rc.2 **18/18** (16 pass + 2 declared non-runs), rc.5 **18/18**
+   (16 pass + 2 declared non-runs, 0 fail); the `ute-vnext-a1` leg is **251 / 248 pass / 0 fail / 3 skip on
+   BOTH hosts**, digest `sha256:edd4f1c4…` unchanged. The non-runs are the arms' own declared states
+   (`ADM-68` bash positive; `ADM-69` PTC positive, product ruling), unchanged from rc.2. Full per-arm
+   table + API reading: `RC5-TEST-MATRIX.md` §9.
+4. **No product change, no shim.** Only `packages/runtime/test/vnext-b-probe-ladder.test.mjs` changed (the
+   world's mounting code); no `packages/*/src` file, no `mode` polyfill, no widened timeout, no retry, no
+   skipped arm, no weakened assertion; both host pins porcelain-empty.
+
+Gates at the new head (postcommit logs in `dev/agent-workflow/evidence/ute-a1/round112/`): leg ute-vnext-a1
+251/248/0/3 both hosts digest unchanged; catalog 785 / 38 uncollected / 14 excluded / findings=0 (digest
+unchanged, no new scannable file, delta 0); cut-closure `cut(0/148)`; p0-assets `37/180/69512`
+`cut(148/148)`; docs-sync 193/0; place-dist-glue 35 placements; eb3-ci-required 11/0; bound vitest 15
+suites / 238 passed / 0 failed; UTE G1 argv 89/89; run-manifest records=602 findings=0; `ci-pr-gate --full
+--census-captures 2` PASS 10/10 (census `599f/7424l` ×2, identical identity sets). No capability row
+moves; no row is PRODUCT-PROVEN.
+
+### R115 — ONE reviewable candidate report, and the one hosted Required-CI red fixed with a measurement (round 115, 2026-11-24)
+
+Worktree `.worktrees/vnext-a1-cut` only, branch `vnext/a1-cut`, HEAD `974c643de` + this round's commits; PR
+#822 stays **DRAFT**; `:3080`/its DSH_HOME untouched; no history rewrite, no merge, no non-topic push, no
+upstream patch, no widened skip/timeout/retry.
+
+1. **The deliverable is one document.** `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` is now the
+   entry point a reviewer reads first: identity (branch/HEAD/base/PR-draft state/the A0 contract it
+   implements/the one-paragraph claim), static closure with **what the numbers do not prove**, the
+   single-authority verdict (`SINGLE-AUTHORITY`, 53 surfaces, 0 findings) with its counts and map pointers,
+   the P1–P5 ladder + the six rungs (mechanism arm / live judge / OS negative control / exception), Required CI
+   (last fully green hosted set with census = run `45429461306` @ `a4a00fc816`, plus why `ci-census` skips on a
+   draft), the C1–C18 summary (21 rows: 7 MECHANISM / 8 DEV-LIVE / 1 ENV-LIMITED / 5 UNSUPPORTED BY PRODUCT
+   RULING / 0 NOT PROVEN / 0 PRODUCT-PROVEN) with every UNSUPPORTED and the ENV-LIMITED row named,
+   host-modification authority (`CORE PATCH BUDGET = 0`; both pins 639ed01539/9c2670d3bc pristine; the two rc.5
+   shape differences resolved by public capability), the candid limits list (real model ENV-LIMITED, no
+   PRODUCT-PROVEN row, 40 rc.2-only vitest suites, SEC-03/SEC-04, unmeasured power-cut durability, unbound
+   `apply_patch`, `caseId:null`, per-DSH_HOME operators, latch-scoped sticky Stop, no durable duplicate-route
+   fact, Alpha.6 DEV-LIVE), the reviewer's exact commands with expected verdict lines, and the boundaries in
+   force. `D-ACCEPTANCE-REPORT.md` keeps every round section byte-for-byte and gains only an entry-point header;
+   `PR-BODY-draft.md`/the live PR body now point at the candidate report and keep the round-113 content intact
+   and secondary; `docs/STATUS.md` gains a dated CURRENT block scoped to the candidate branch; `graph.yaml`
+   gains one appended block `ute_vnext_a1_candidate_20261124` (state_pointers untouched — the legacy round
+   pointer is not a phase counter).
+2. **The standing hosted red is diagnosed and fixed.** `ci-integration`'s `EB4-B/D/E tooling suites` step failed
+   at `974c643de` on `tests/u7-3-devex/devex-integration.test.mjs` E4/E5: `BOUND HIT: more than maxRecords 600
+   committed run records … REFUSED, no partial report is produced` (run `45508260944`, job `138849199239`, step
+   19; reproduces locally, so not a runner defect). Measured cause: 602 committed `u5-run-record/1` records.
+   `scripts/integration-order.mjs` `BOUNDS.maxRecords` 600 → **900** with the measurement in the BOUNDS header
+   and at the declaration (10,440 tracked evidence `.json`, 12 over the 512 KiB cap, 623 mention the schema, 602
+   parse; maxCandidates 12,000 vs 10,440 left unchanged). This is the script's own declared procedure (raised
+   the same way 2026-11-13 and 2026-11-22/24); **no assertion weakened** (E4 still requires `--strict` to fail on
+   an unbound head; E7 still builds `maxRecords + 1` fixture records and still requires BOUND HIT; E8 still
+   requires a late record to be graded) and **no committed evidence trimmed**.
+3. **Required CI position stated honestly.** At `974c643de` the hosted set is red for exactly two reasons:
+   `ci-census: skipped` (draft — `.github/workflows/ci-required.yml:150`, so `ci-required` cannot be green until
+   the owner flips ready) and the devex bound (fixed locally this round). **The final head must re-earn the whole
+   set in the coordinator's hosted run; no hosted green is claimed at this head.**
+
+Gates at this head (`dev/agent-workflow/evidence/ute-a1/round115/`): leg `ute-vnext-a1` **255/252/0/3**
+(`sha256:edd4f1c4…` unchanged); `devex-diag` **44/44/0** after the fix; catalog **786 tests / 734 collected / 38
+uncollected / 14 excluded**, digest `sha256:8982e6e9…` unchanged (**delta 0 new scannable files**, node=147);
+cut-closure `cut(0/148)`; p0-assets `37/180/69512` `cut(148/148)`; docs-sync `193 docs / 0 findings`; place-dist-glue
+35 placements byte-identical; eb3-ci-required `11/0`; bound vitest `15 suites / 76 describes / 238 passed / 0
+failed`; UTE G1 argv 89/89; `eb3-run-manifest` records=602 findings=0; `ci-pr-gate --full --census-captures 2`
+`pass=10 fail=0` (294.9 s, census `599f/7424l` ×2, identical identity sets). No capability row moves; no row is
+PRODUCT-PROVEN; the draft stays draft.
+
+## 2026-11-25 — round 117 (vnext/a1-cut, PR #822 DRAFT): the Candidate Acceptance Gate becomes a VERSION gate
+
+**Owner ruling (2026-11-25), implemented.** The Candidate Acceptance Gate is a **VERSION gate, not a per-PR
+gate**: NOT required on ordinary PRs (one dual-host run is a measured `83 m 48 s` / 16 real host boots — a 10x
+slowdown of the daily loop for no value on docs/script PRs), and the formal gate for a candidate/release
+**version** — it must run, be green, and be **Required** at the **frozen candidate SHA** before a version is
+declared deliverable. The rejected alternative is **"required on every PR"**, recorded as rejected for that
+exact trade-off (`OWNER-DECISIONS.md` §"ROUND 117").
+
+**`PRODUCT-PROVEN` redefined (the single truth in force).** *Gate-backed at the frozen candidate SHA of a
+version, with the version gate Required and green at that SHA and its `version-gate-receipt.json` verified
+there* — **NOT** "covered by every PR's Required CI". **No row is PRODUCT-PROVEN today**, and none becomes so
+until such a gate is frozen. The gate grades **31 judges per host** (62 dual-host) and covers only **C2, C3,
+C5, C6, C8, C9, C12 and C13's fs/subprocess base**; it **never** covers C1, C4, C7's cold half, C10, C11,
+C13's PTC/web/terminals/userQuestions faces, C14, C14b, C15, C16, C17, C18. Updated to that one definition:
+`CANDIDATE-REPORT.md` (§1.1), `D-ACCEPTANCE-REPORT.md` (§"ROUND 117" + status table + the ladder-defining
+round), `CAPABILITY-MATRIX-C.md`, `C1-C18-SIGNOFF.md` (row-by-row `VG` column + §3.1 never-covered table),
+`MIGRATED-SUITE-STATUS.md`, `OWNER-DECISIONS.md`, `PR-BODY-draft.md` and the posted PR #822 body, plus the new
+operational `VERSION-GATE.md`.
+
+**Mechanism.** `.github/workflows/candidate-acceptance.yml` now triggers on `push` tags `v*` / branches
+`release/**`, `candidate/**`, on `workflow_dispatch` with an optional full-40-hex `head` input, and keeps
+`pull_request: [labeled, synchronize, reopened]` **only as the non-required opt-in** (label PRESENT). Strict
+binding: `graded head == checked-out head == requested SHA`, artifact newer than the start marker. A green run
+publishes `version-gate-receipt.json` (schemaVersion/head/verdict/judges/knownRefutedIds/hosts/startedAt/
+finishedAt/gateVersion/verdictFile{path,digest}) at
+`dev/agent-workflow/evidence/candidate-acceptance-gate/`; it references the gate's OWN `verdict.json` by path +
+sha256 — no second driver evidence format. The stable `version-gate (Required at frozen candidate SHA)` job
+re-verifies with `scripts/version-gate-verify.mjs` (`if: always()` on the version path, so a red grading job
+REFUSES instead of being skipped green). `dev/ci/eb3-ci-manifest.json` carries the explicit classification
+(`requiredPerPR:false`, `requiredAtFrozenCandidateSha:true`) and `scripts/eb3-ci-required.mjs` **asserts** it:
+`CI_VERSION_GATE_CLASSIFICATION_MISSING`, `_CONTEXT_MISSING`, `_PROMOTED_TO_REQUIRED` (as a layer, a layer leg,
+an aggregate call, or `workflow_call`), `_TRIGGER_MISSING`, `_FREEZE_MECHANICS_MISSING`, `_PR_PATH_UNGATED`.
+`ci-required`'s layer set is untouched and `workflows=` stays **11**.
+
+**Verifier (fail closed).** `scripts/version-gate-verify.mjs` exits 0 only on: receipt exists, exact schema,
+`head` == requested, `verdict == pass`, `envLimited == 0`, known-refuted set exactly the enumeration
+(`scripts/candidate-acceptance-known-refuted.mjs`, the one id `d4:ask-execute-process`), and the digest-bound
+verdict agreeing on head/hosts/judges/REFUTED ids. 20 named `VERSION_GATE_*` refusal codes, never a generic
+error. Controls: `scripts/version-gate-verify.test.mjs` **22 tests**, collected via the new
+`version-gate-verify-unit` dispatch leg (booked catalog delta: tests 786 → 787, collected 734 → 735, uncollected
+38 and excluded 14 unchanged).
+
+**Gates at this round (`dev/agent-workflow/evidence/ute-a1/round117/`):** `ute-vnext-a1` **255/252/0/3**
+(`sha256:edd4f1c4…` unchanged); `version-gate-verify-unit` **22/22**; catalog **787 tests / 735 collected / 38
+uncollected / 14 excluded**, digest `sha256:5f94024c…`, findings=0; `ute-cut-closure cut(0/148)`; `ute-p0-assets
+37/180/69512 cut(148/148)`; `docs-sync 193 docs / 0 findings`; place-dist-glue 35 byte-identical;
+`eb3-ci-required pass workflows=11 findings=0`; bound vitest 238/0; UTE G1 argv 89/89; `eb3-run-manifest
+records=634 findings=0`; `ci-pr-gate --full --census-captures 2` **PASS 10/10**. No capability row moves; no row
+is PRODUCT-PROVEN; the PR stays DRAFT.
+
+**Not exercised (disclosed).** The version gate has NOT run end-to-end as a version gate (no tag/push/dispatch
+with `head`, hosted artifact→verifier path unmeasured) and NO branch/tag protection rule has been applied — the
+exact ruleset (`version-gate (Required at frozen candidate SHA)` on a `release/**` ruleset, never on the
+default-branch PR rules; tag protection by a tag ruleset, which cannot carry required checks) and the freeze
+procedure are in `VERSION-GATE.md` §5–§6. Local evidence: the receipt writer/verifier against the repo's own
+`92be91dfb` verdict (`62/60/2/0`, exit 0) with wrong-head/missing-receipt refusals, `round117/version-gate-dryrun.log`.
+
+---
+
+## Round 118 — 2026-11-25 (P0 review `20261125-2258`) — credential hygiene, D4 correction, and the vitest population measured on rc.5
+
+**Lane.** `.worktrees/vnext-a1-cut`, branch `vnext/a1-cut`, base `0b96a1fa8`; sole writer; no history rewrite,
+no merge, no non-topic push; PR #822 stays DRAFT; `:3080` and its DSH_HOME untouched; CORE PATCH BUDGET = 0.
+
+**A — `.env` control.** Committed the `.gitignore` lines and added a collected negative-control section to
+`tests/checks/dist-placements.test.mjs` (13/13): `.env`/`.env.*` ignored via the tracked `.gitignore` with a
+positive control (`README.md` not ignored, exit 1), no tracked `.env` path, and `git ls-files` carries no
+`.env`-like credential file. The owner key (repo-root `../../.env`, mode 600) was never read, printed, copied or
+referenced in any committed file. Zero catalog delta from this control (existing suite).
+
+**B — D4 README head.** Reproduced the Hosted `ci-integration` red with
+`node --test tests/checks/d4-evidence-consistency.test.mjs` (README bound `41d579…`, probe digest binds
+`5cb5c606…`), transcribed the digest with a dated `## CORRECTION` note that keeps the old head as history, and
+re-ran green **5/5**. The check was not relaxed.
+
+**C — shared-resolution Vite adapter (one authority, two adapters).** `tests/next-host/host-select.mjs` stays
+the only holder of pin/tree/specifier mapping; `tests/next-host/host-vite-adapter.mjs` is a `resolveId` plugin
+that calls the SAME exported `createHostResolver` and owns no pin/tree/table; `scripts/run-tests-hooks.mjs` is
+the Node adapter and consults the selector per specifier (per-generation cache); both vitest configs install the
+plugin, the client config keeps its source-preference path, and `tests/next-host/host-version-guard.mjs` runs in
+every worker's `setupFiles` and throws unless `resolved == selectedHostPin().version`. Typed refusals:
+`HOST_SELECTOR_UNKNOWN`, `HOST_MODULE_UNRESOLVED`, `HOST_RESOLUTION_ESCAPED`; a legacy miss declines to the
+runner's own (same rc.2) resolution, never a silent rc.2 redirect under `next`. Importers inside either pinned
+tree are declined so a host module resolves from its own generation. **No second mapping table exists.** New
+mechanical suite `tests/next-host/host-resolution-consistency.test.mjs` (12/12) measures the real Node hook and
+a real Vite server per selector; it joins the post-build `ute-vnext-a1` leg (the only per-PR lane with both the
+repo install and the rc.5 tree).
+
+**D — the vitest population on rc.5: measured, not counted.** Population rule: collected vitest entries with a
+value `@deepseek-ai/*` import → **44** files (26 client + 18 runtime/testkit; the round-110 "40" is superseded).
+All 44 run on both hosts, one invocation per runner per host, with a guard line per worker
+(`HOST-VERSION-GUARD ok host=… resolved=… pin=…`, 26 client + 18 runtime). Result: rc.2 **42/44 files, 529/532
+tests**; rc.5 **39/44 files, 505/519 tests**. Classification: 1 **rc.2-shaped test** (`team-timeline` tooltip —
+rc.2 `Tooltip` uses mouse enter/leave, rc.5 pointer enter/leave; the test now fires both families, assertions
+unchanged, green on both); 3 **pre-existing host-independent** client failures (reproduced identically on rc.2
+with the UNMODIFIED HEAD config); **11 tests / 3 suites = a real rc.5 product gap** (rc.5
+`ToolsService.selectExecutor` requires an executor in the composition, `tests/deepseek-harness-next/packages/
+core/tools/lib/index.js:632`; the managed attach then forwards `[]`, refused by name at
+`packages/runtime/src/plugin/live/a5sf-realm-row.mjs:1312`). That gap is recorded as open, not excused. No skip,
+no widened timeout, no weakened assertion.
+
+**Docs.** `RC5-TEST-MATRIX.md` §11 supersedes §4.3 row 5 / §6 item 2 / §10 (0/40 → measured); the
+`CANDIDATE-ACCEPTED` (dual-host deterministic, per-run guard) vs `PRODUCT-PROVEN` (frozen-version gate) ruling
+is in `OWNER-DECISIONS.md` §ROUND 118 and echoed in `D-ACCEPTANCE-REPORT.md`, `C1-C18-SIGNOFF.md`,
+`CANDIDATE-REPORT.md`, `VERSION-GATE.md`. **No row is PRODUCT-PROVEN**; no row is claimed CANDIDATE-ACCEPTED;
+the real-model run is a later round and was not started.
+
+**Booked scannable-surface delta.** One collected node:test suite (`host-resolution-consistency.test.mjs`,
++12 tests) and its declaration files; `ute-vnext-a1` leg 7 → 8 suites. Catalog: tests **787 → 788**, collected
+**735 → 736**, uncollected **38** (unchanged), excluded **14** (unchanged), digest
+`sha256:5f94024c… → sha256:15451525…`. Dispatch leg: **267 tests / 264 pass / 0 fail / 3 skipped**, set
+`sha256:edd4f1c4… → sha256:0b087a6a…` (the set changed by declared population, not by a weakened suite).
+
+**Gates at this round (`dev/agent-workflow/evidence/ute-a1/round118/`).** `ute-vnext-a1` 267/264/0/3 (exit 0);
+catalog 788/736/14/38 digest `sha256:15451525…` findings=0; `ute-cut-closure cut(0/148)`; `ute-p0-assets
+modules=37 files=180 lines=69512 cut(148/148)`; `docs-sync docs=193 findings=0 blocking=0`; place-dist-glue 35
+byte-identical; `eb3-ci-required pass workflows=11 findings=0`; bound vitest `ci-integration` PASS 15 suites /
+238 passed / 0 failed; UTE G1 argv **89/89**; `eb3-run-manifest records=634 findings=0`; `ci-pr-gate --full
+--census-captures 2` **PASS 10/10** (322.6 s; census 599f/7424l twice, identical identity sets, same as the
+published baseline); D4 5/5.
+
+**Not done.** The 11 rc.5 product-gap tests are not fixed (product migration: load the rc.5 executor provider /
+re-bind the managed attach); no real-model run; PR stays DRAFT; no settlement merge.
+
+## ROUND 120 (2026-11-26) — REAL-MODEL acceptance achieved at `DEV-LIVE`: 20/20 PROVEN on both pinned hosts
+
+**The driver's real branch was rebuilt, not the judges.** Round 119 proved the route answered but the
+driver could not see it. This round (worktree `.worktrees/vnext-a1-cut`, branch `vnext/a1-cut` @
+`1a3a79c4c`, sole writer, PR #822 DRAFT, `:3080` untouched, CORE PATCH BUDGET = 0): real request capture
+through the public `DEEPSEEK_BASE_URL` seam with an in-process pass-through recorder
+(`tests/world-factory/lib/model-call-recorder.mjs` — forwards `req.url` verbatim, forces
+`accept-encoding: identity`, records each `tool_use` name+input and every tool result, never headers);
+non-vacuous turn gates (`sawReply` real = an observed assistant turn with ≥1 tool-use block after the
+prompt; zero turns throws `REAL-TURN-MISS`); discovery of every judged call by predicate over the
+observed transcript (`tests/world-factory/lib/model-transcript.mjs`, `matchToolUse({name,argPath,
+argValue,nth,…})`, `DISCOVERY-MISS(<slot>)` on a miss) instead of mock-only ids. **No judge assertion,
+timeout or retry changed**; the only literal ids left are `requestToken`s the scenario itself names.
+
+**Two required runs, both exit 0.** legacy (rc.2 `639ed01539`, `deepseek-v4-flash`) **892 s**; next (rc.5
+`9c2670d3bc`, `deepseek-flash`) **180 s**; each 2/2 boots, `RESULT evidence-complete=true allBooted=true
+blocked=false runRecordsValid=true (2/2 boots; agreeing pair=true)`, **20/20 judges PROVEN on every boot**,
+RUN records `recordClass: DEV-LIVE` / `overall: PASS`, `agreeing=true differing=[]` (identical measured rows
+including approved-file sha256, `routedWakes=4`, `managementExecutions=0`, `stickyStopMarkerCount=1`).
+The four negative controls are OBSERVED with the model's own replies: deny (`team_resolve_control
+decision:"deny"` → `ADMISSION_APPROVAL_DENIED`, zero bytes, `REFUSED`/`not-started`); Stop (`session/cancel`
+200 → `ADMISSION_STOPPED`, zero bytes); duplicate approval (second decision rejected
+`CONTROL_REQUEST_DECIDED`, one execution); restart-no-replay (`before === after`: same sha, 1 decision,
+1 execution). Scripted control still 20/20 on 2/2 boots; discovery self-test 6/6 with three
+`DISCOVERY-MISS` negatives.
+
+**Six red attempts preserved** under `d-boot-feasibility/real-model/archive/`, each named by the defect it
+exposed (over-strict ledger census vs a legitimate fifth real ask; wake-marker self-taint from the driver's
+own prompt; raw scripted marker in a negative arm; queued deny prompt starved by the model's exploration —
+fixed by cancelling the in-flight Leader turn as a human's next prompt would; delegation tool result read
+one turn early; one next-boot worker answering with text instead of calling `write`). The last was fixed by
+a dated **prompt** amendment (`PROMPT-AMENDMENT.md` §Amendment 2, old text retained); no judge was weakened.
+
+**Level.** `D-ACCEPTANCE-REPORT.md` row 34 moves to **`DEV-LIVE-real-model`** (level vocabulary extended);
+`C1-C18-SIGNOFF.md` ROUND 120 and `CANDIDATE-REPORT.md` §8.1 updated. **Still not `CANDIDATE-ACCEPTED`**
+(the version gate has not run with a real model at a frozen version) and **no row is PRODUCT-PROVEN**;
+`d4:ask-execute-process` remains the single enumerated `knownRefuted` (REFUTED on both hosts, not one of the 20).
+
+**Gates at this round (`dev/agent-workflow/evidence/ute-a1/round120/gates/`).** `ute-vnext-a1` dispatch
+8 suites / 264 pass / 0 fail / 3 skipped (exit 0, same set digest `sha256:0b087a6a…`); catalog **788/736/14/38**
+digest `sha256:15451525…` unchanged (no new collected suite; the two new libs are not test suites); `ute-cut-closure
+cut(0/148)`; `ute-p0-assets modules=37 files=180 lines=69512 cut(148/148)`; `docs-sync docs=193 findings=0
+blocking=0`; place-dist-glue 35 byte-identical; `eb3-ci-required pass workflows=11`; bound vitest
+`ci-integration PASS 15 suites / 238 passed / 0 failed`; UTE G1 argv **89/89** (default host; the same argv
+under `TEAM_TEST_HOST=next` fails the retired-shadow control — recorded, not the bound lane); `eb3-run-manifest
+records=640 strict=0 findings=0`; `ci-pr-gate --full --census-captures 2` **10/10 legs PASS** (588.9 s; census
+599f/7424l twice, identical identity sets to the published baseline). Leakage self-check clean.
+
+**Not done.** No candidate/version-gate run with a real model at a frozen SHA; agreement is two boots per
+host, not independent sessions across time; the real model stays non-deterministic (one flaky negative-arm
+boot preserved, not retried away); `d4:ask-execute-process` (no PTY backend in the governed-shell world).
+PR stays DRAFT; no merge.
+
+## ROUND 124 (2026-11-26) — the version gate's legacy host gets its pinned assets; the Required red at the frozen SHA is diagnosed as four MECHANICAL failures, not the ready-flip/merge-ref
+
+**A. Version gate, first frozen-SHA dispatch (`45727813248`, `head=0d66cf8eb`).** Head binding passed and
+the rc.5 host passed 31/31, but **all four legacy drivers refused pre-boot**:
+`host-sandbox-assets: DESTINATION_DIGEST_MISMATCH: bin/glibc/system.node … dfa6d586… vs pin 54a9c25c…`.
+The workflow built the rc.2 host but never ran the native-asset provisioning leg, so the gate saw the
+runner's own build. Fix: `.github/workflows/candidate-acceptance.yml` now runs the canonical census command
+after the rc.2 build and before the gate —
+`node scripts/provision-host-assets.mjs --from-package @deepseek-ai/node-addon-system-linux-x64@0.1.2` —
+which verifies registry `dist.integrity` + committed tarball sha256 + per-file sha256/length/mode and
+replaces only mismatched build bytes. The sha256 pin did not move; no local tree is copied. Local proof:
+`ute-a1/round124/asset-provision.log` (second run receipt: `preExistingSha256 == sha256` for both files).
+
+**B. `ci-required` at `0d66cf8e` — exact truth.** Run `45727883993` (event `pull_request`,
+`ready_for_review`, 00:19:14Z) checked out `refs/pull/822/merge` = `23df45eb` (first parent master
+`a19d1df0`, head `0d66cf8e`); **the `EVENT_NAME=pull_request` and two-parent-merge guards PASSED**. The
+`event ${EVENT_NAME} is not supported` string in a raw log is the step's echoed command. The reds were
+identical in the preceding draft run `45727536793`: `ci-fast` `spawnSync git ENOBUFS` (name-only diff
+1,105,461 B > Node 1 MiB), `ci-integration` evidence guard 6 oversized preserved round-120 model transcripts,
+`ci-security`/`ci-product` vitest config-load ENOENT on the gitignored pristine legacy tree (round-118 eager
+realpath). Fixed mechanically this round: `eb3-impact.mjs` git buffer 64 MiB; six reasoned size exemptions
+under the unchanged 1 MiB bound; `host-select.mjs` treats a missing legacy tree as "nothing to decline"
+(a missing **next** tree still refuses) with a regression test. **No layer guard weakened; no event declared
+unsupported.** Supported full-Required path: mark ready / synchronize while ready → the run grades the merge
+commit `M = merge(master tip, event head)` (here `23df45eb`, not the head) and includes census; draft
+re-evaluation is red because census skips by design. The frozen SHA is graded only by the
+`candidate-acceptance` dispatch and its separate `version-gate` context. Documented in `VERSION-GATE.md` §9,
+`ci-required.yml` header, `D-ACCEPTANCE-REPORT.md` ROUND 124, `CANDIDATE-REPORT.md` §5.6.
+
+**Gates at this round (`ute-a1/round124/gates/`).** `ute-vnext-a1` dispatch 8 suites / 268 tests /
+265 pass / 0 fail / 3 skipped (set `sha256:0b087a6a…`); catalog tests=790 collected=738 excluded=14
+uncollected=38 findings=0; cut closure `cut(0/148)`; P0 assets modules=37 files=180 lines=69512; docs-sync
+docs=193 findings=0 blocking=0; place-dist-glue 36 byte-identical; eb3-ci-required workflows=11 findings=0;
+bound vitest PASS 15 suites / 238 passed / 0 failed; UTE G1 argv 89/89; run manifest records=662 strict=0
+incomplete=11 findings=0; version-gate verifier 22/22; `ci-pr-gate --full --census-captures 2` **10/10 legs
+PASS** (289.4 s; census 601f/7446l twice, identical identity sets).
+
+**Not done.** The four hosted Required layers were not re-run this round. The one re-dispatch at the new
+frozen SHA `cd08f90c2` (run `45733175085`) reached both host builds, both asset-provisioning steps and the
+`next` host 31/31, then went **RED** on the legacy `d3` crash judge: boot 2's in-flight `edit` settled
+`FAILED` before SIGKILL (`no genuine in-flight call at crash time … settlement state="FAILED"`), the boots
+disagreed, the host row failed (27 judges), and overall was
+`fail hosts=legacy,next judges=58 proven=56 known-refuted=2`. No receipt was written; `version-gate`
+concluded failure with `REFUSED VERSION_GATE_RECEIPT_MISSING`. Not re-dispatched to chase green. No row is
+PRODUCT-PROVEN; PR restored to DRAFT; no merge.
+
+## ROUND 125 (2026-11-26) — the `d3` crash arm's in-flight window is a KERNEL-BLOCKED FIFO write; six runs per host green, fast-provider control refuses to kill; the frozen-SHA gate PASSES but the workflow dies on a binding-step path bug (no row moves)
+
+**The defect.** Round 124's frozen-SHA red was a window defect: the in-flight record was an ADMITTED `edit`
+of a 256 MiB file, and on boot 2 it settled `FAILED` before the SIGKILL, so the boots disagreed on
+`inflightBefore` and the crash judge refused with `no genuine in-flight call at crash time` — correct
+behaviour; the window was a timing hope.
+
+**The change (driver only, `tests/world-factory/drivers/d-boot-feasibility/run-boot-d3.mjs`).** Member B's
+in-flight call is a governed `bash` writing a FINITE **58,720,256**-byte stream into a FIFO whose ONLY read
+end the driver holds (`O_RDONLY|O_NONBLOCK`). The 65,536 B kernel pipe fills, the writer parks in
+`pipe_write`, the driver reads exactly one buffer (proof bytes flowed), stops reading, waits 400 ms and
+re-reads the settlement — it must still be `RUNNING` — and only then SIGKILLs the host pid; it then closes
+the read end (`pipeClosedAfterKill`), so a survivor would get `EPIPE`/`SIGPIPE`. The command is finite on
+purpose (an infinite loop would prove nothing). `bash` carries the block because `edit`/`write` accept only
+regular files (`post-consume-edit.ts` `O_RDWR|O_NOFOLLOW`; `post-consume-write.ts` pre-open `isFile`), so a
+FIFO is refused there. Fail-closed: `waitInFlight` returns only on `RUNNING`; the kill gate is
+`state !== 'RUNNING'` (ADMITTED no longer counts); a refusal writes `inflight-refusal.json`
+(`sigkillIssued:false`, host alive) and throws the SAME named reason with no `crash.json`; `mkfifo` failure
+refuses with `A5SF_D3_INFLIGHT_BLOCK_UNAVAILABLE`. The judge got STRICTER: `inflight-was-open-at-crash`
+requires `RUNNING` (the old `'open'` normalization is gone) plus a new clause
+`inflight-window-blocked-in-kernel` (measured bytes, `stateAfterSettle==='RUNNING'`, drained < intended). No
+judge relaxed, no timeout widened.
+
+**Measured before freezing** (`ute-a1/round125/runs/`): six runs, three per host, two boots each — all 12
+boots `inflightBefore=RUNNING`, `blocked=true`, writer `wchan=anon_pipe_write`, SIGKILL, `UNKNOWN` after
+restart, `agreeing=true`; no run omitted, and the deliberately aborted first attempt is kept in
+`d3/archive/`. Negative control (`A5SF_D3_INFLIGHT_MODE=fast --expect-inflight-refusal`) PASSES on both hosts
+with the same named reason, settlement `COMPLETED`, no SIGKILL, host alive, no `crash.json`.
+
+**Gates at this round** (`ute-a1/round125/gates/`): dispatch leg 8 suites / 268 tests / 265 pass / 3 skipped
+(`sha256:0b087a6a…`); catalog tests=790 collected=738 excluded=14 uncollected=38 findings=0; cut closure
+`cut(0/148)`; P0 assets modules=37 files=180 lines=69512; docs-sync docs=193 findings=0 blocking=0; dist glue
+36 byte-identical; `EB3-CI-REQUIRED pass workflows=11 findings=0`; bound vitest 15 suites / 238 passed;
+UTE G1 argv 89/89; manifest records=662 strict=0 incomplete=11 findings=0; verifier unit 22/22;
+`ci-pr-gate --full --census-captures 2` **10/10 legs PASS** (305.9 s).
+
+**The ONE frozen-SHA dispatch (`e07f431e9c599eaa73ede15996ae36808b8a3750`, run `45746665143`) — machine
+verdict PASS, job RED on a binding-step defect.** `CANDIDATE-GATE pass hosts=legacy,next judges=62 proven=60
+known-refuted=2 env-limited=0`, `d3` 4/4 PROVEN on both hosts with `inflightBefore=RUNNING` on all four
+hosted boots. The next step, `Bind the graded head to the requested SHA`, died with
+`Cannot find module 'dev/…/2026-11-26T03-15-42-275Z/verdict.json'` because `require()` was given the
+RELATIVE path that `find dev/…` emitted; the receipt step was skipped and the `version-gate` job concluded
+failure with `REFUSED VERSION_GATE_RECEIPT_MISSING`. The artifact's `verdict.json` carries
+`"head":"e07f431e9…"`/`"verdict":"pass"`, so this is a workflow path bug, not a stale head and not a judge.
+Not re-dispatched; the fix (`path.resolve` / absolute `find` root / `fs.readFileSync`+`JSON.parse`) and the
+next dispatch belong to the next round. Evidence `ute-a1/round125/hosted/`.
+
+**Not done / not claimed.** No capability row moves; nothing PRODUCT-PROVEN; the Required `version-gate`
+context is NOT green (no receipt); PR #822 stays DRAFT; no merge; `:3080` untouched; `CORE PATCH BUDGET = 0`.
+
+---
+
+**Round 128 — 2026-11-27 — TRIAL CANDIDATE: an installable, rollback-able trial tag split from release
+semantics.** The owner asked for something they can *install and try* without waiting for the version freeze.
+This round delivers `v0.3.0-trial.1` (annotated, on the round's documentation commit), installable as
+`pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.1`, plus
+`docs/TRIAL-GUIDE.md` and `docs/trial/` (v4 Leader+Worker+Officer blueprint + profile-layer installer). Owner
+ruling recorded in `ute-a1/OWNER-DECISIONS.md` (round 128): a trial tag may be published/installed/rolled back
+without the freeze, but `PRODUCT-PROVEN` is untouched by it and the release protection rule (frozen candidate
+SHA + version gate Required and green + verified receipt) stands unchanged. `CANDIDATE-REPORT.md` states the
+same split.
+
+**The manifest change (the reason rc.5 installs).** `version` = `0.3.0-trial.1`; `engines.dsh` =
+`0.2.0-rc.2 || 0.2.2-rc.5`; all 18 `@deepseek-ai/dsh*` peers carry that BYTE-IDENTICAL enumeration (the only
+two hosts this branch has MEASURED). No comparator, no wildcard, no `allow-version` exemption, no peer left on
+an exact pin. The 18 exact `0.2.0-rc.2` pins moved from `peerDependencies` to `devDependencies` — they are the
+checkout's build/test host selection, not a compatibility claim; the lock still resolves all 18 to `0.2.0-rc.2`
+(0 occurrences of `0.2.2-rc.5`). `@deepseek-ai/dsh-web-search-exa` remains the only `@deepseek-ai/*` regular
+dependency (host-absent, exact pin, PD-37 intact). Truth table against the REAL evaluators of both hosts
+(`003`): shipped ACCEPTs exactly rc.2 and rc.5 on both evaluators, REFUSEs 0.1.7-rc.1 / 0.2.0 /
+0.2.3-alpha.2 with `exempted=false`; the exact-pin control accepts only rc.2 — the relaxation is load-bearing.
+`check-install-manifest` now requires exact-or-enumeration on the peer surface, demands `engines.dsh` enumerate
+the SAME set, and (fixed this round) enforces peer byte-identity **unconditionally** — the first version only
+ran it when `engines.dsh` was absent, which a negative control (`e-peer-drift`) caught.
+
+**Measured in isolation** (`dev/agent-workflow/evidence/r128-trial/`, `DSH_HOME=.artifacts/trial-home`, rc.5
+host 0.2.2-rc.5, port 3180, never `:3080`, never `~/.dsh`): local-spec install exit 0 → profile dep +
+`dsh.profile.bundles` + `--dump-config` both rows + profile `node_modules/@deepseek-ai` = only the web-search
+dep; pack 1976 files with every required install-face target and 0 missing `exports`; boot smoke (ungoverned)
+and governed-profile boot (v4 blueprint served by `catalog.list`) each SIGTERM→exit 0 with the process gone;
+then the tag install after wiping the profile (see the tag-phase logs). Negative control on the relaxed
+checker: six mutated manifests (comparator peer, engine comparator, engine subset, engine extra, peer drift,
+no-engine) — five are named refusals, and "no-engine" is legal by design (peers alone then decide and still
+enumerate exactly two hosts).
+
+**Gates (this tree).** `dispatch-tests --leg ute-vnext-a1 --run` 268 tests / 267 pass / 1 skip / exit 0;
+`test-catalog --max-uncollected 41 --max-excluded 7` findings=0 (790 tests, 38 uncollected, 14 excluded);
+`ute-cut-closure --check` pass; `ute-p0-assets --check` pass; `docs-sync --check` 194 docs findings=0;
+`place-dist-glue` 36 byte-identical; `eb3-ci-required` pass workflows=11; bound vitest
+`plugin-dsh-compat` 14/14; UTE G1 argv 89/89; `eb3-run-manifest` pass records=765 findings=0;
+`ci-pr-gate --full --census-captures 2` **PASS 10/10** (`refused=0 refusedlegs=none`), census twice with
+identical identity sets. `check-install-manifest` stays at **11 issues, base-equal** (same 11 against the
+pre-change manifest; all computed-specifier rejections in committed dist; lock leg PASS) — reported red, not
+claimed green.
+
+**Disclosed, not hidden.** (1) A helper script defaulted to `${DSH_HOME:-…}` and the tool environment exports
+`DSH_HOME=$HOME/.dsh`: one boot attempt therefore targeted the stable home and the host aborted at
+`prepareProfile` with `EROFS … /home/armourpiercer/.dsh/profiles/web/cordis.yml`. It READ the stable home and
+its first WRITE was refused by the read-only mount; no file changed, no process stayed up, `:3080` was never
+contacted. The script now refuses any home under `$HOME/.dsh` before starting the host
+(`r128-trial/README.md` disclosure 2). (2) The `ci-pr-gate` install leg needed `CI=true` + the tree's own
+writable pnpm store (read-only `HOME` here); the two failed attempts are kept as `10a`/`10b`, and the green
+verdict is `pass=10 fail=0 skip=0`. (3) Not measured: a full Member turn with a real model credential, MCP and
+subagent end-to-end, macOS/Windows governed tier — the trial guide says so to the owner.
+
+**Not done / not claimed.** No capability row moves; nothing is PRODUCT-PROVEN; no release/tag of the release
+line; PR #822 stays DRAFT; no merge; `CORE PATCH BUDGET = 0`; `:3080` and `~/.dsh` untouched; no existing tag
+moved.
+
+## Round 129 — 2026-12-03 — third pinned host `0.2.3-alpha.3`, trial tag `v0.3.0-trial.2`
+
+**Owner request.** "Adapt the plugin to the latest DSH version." Registry: `latest`/`next` = 0.2.2-rc.5,
+`alpha` = **0.2.3-alpha.3** (newest). The adaptation adds alpha.3 as a THIRD pinned generation while
+`0.2.0-rc.2` and `0.2.2-rc.5` keep working; PR #822 stays DRAFT; no core patch.
+
+**Provisioning (gitignored, pinned, reproducible).** `git clone --branch dsh-v0.2.3-alpha.3 --depth 1
+https://github.com/deepseek-ai/deepseek-harness.git tests/deepseek-harness-alpha`, then
+`node scripts/provision-next-host.mjs --host alpha --materialize|--assets|--verify`; receipt
+`NEXT-HOST-VERIFIED host=alpha head=841f76d3c51966375ebed9b25512ebce4ac02079 version=0.2.3-alpha.3
+assets=…` and `ALPHA-BUILD-OK` (recipe + all ten provisioning gates in
+`dev/agent-workflow/evidence/host-alpha-round129/PROVISIONING.md`). The pin lives only in
+`tests/paths.mjs` (`ALPHA_HOST`), the ONE selector gained `TEAM_TEST_HOST=alpha`, and the Node + Vite
+adapters share `createHostResolver`; the version guard proves `0.2.3-alpha.3` on both paths.
+
+**Drift and product adaptation (public capability probes only; no version sniffing, no removed-API
+emulation, no try/catch fallback).** 21 measured rows in
+`dev/agent-workflow/evidence/host-alpha-round129/DRIFT-TABLE.md`; eight product changes: the tools
+registry/dispatch rewrite (`setRoot`/`getAll`, `@deepseek-ai/dsh-tool-registry-native`), the
+`schemas`→`getAll` projection (`tool-surface.mjs`), the Cordis root symbol (`context-root.mjs`), the
+service receiver (`this.read`), the composition patcher's `{data,index}` answer (`manifest.ts`), the
+confined `writeBytes` admission (`fs.ts`), and the named-route `auth: 'anonymous'` on the six
+`/__p6t6/*` harness rows. One host absence is REPORTED, not emulated: alpha `tools.restrict` accepts
+any `deny` name by contract, so the Team adapter's fail-closed arm branches on the measured host
+capability (S2) and additionally proves the unknown name masks nothing.
+
+**Measured matrices (three hosts).** 44-file population: **44 files / 536 of 536** on rc.2, rc.5 and
+alpha.3 (runtime+testkit 18/190 each; client 26/346 each — the three round-118 pre-existing client
+reds are gone on the old hosts too). `ute-vnext-a1` leg: **273 pass / 0 fail / exit 0** per host, same
+set digest. Real-host driver on alpha: `run-boot-d2.mjs --boots 2` → **PASS 2/2 boots, agreeing
+pair=true**, exit 0 (the pre-fix 401 route diagnosis is archived beside the passing run). Full red
+classification appendix in `dev/agent-workflow/evidence/host-alpha-round129/MEASUREMENTS.md`.
+
+**Compatibility declaration + trial.2.** Root `package.json` version `0.3.0-trial.2`; `engines.dsh`
+and all 18 `@deepseek-ai/dsh*` peers enumerate byte-identically
+`0.2.0-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.3`; the truth table against the three real evaluators
+(`.artifacts/tmp/r129/truth-table.json` → `dev/agent-workflow/evidence/r129-trial/`) admits exactly
+the three pinned versions and rejects `0.2.1`, `0.2.2`, `0.2.3-alpha.4`. Annotated tag
+`v0.3.0-trial.2` on the trial SHA (tag `v0.3.0-trial.1` is NOT moved); install proof through the rc.5
+CLI in an isolated profile, `--dump-config`, a non-3080 boot smoke and a rollback: evidence in
+`dev/agent-workflow/evidence/r129-trial/`.
+
+**Gates (this tree).** `test-catalog --max-uncollected 41 --max-excluded 7` findings=0 (790 tests, 38
+uncollected); `ute-cut-closure --check` pass; `ute-p0-assets --check` pass; `docs-sync --check` 194
+docs findings=0; `place-dist-glue` 38 byte-identical; `eb3-ci-required` pass workflows=11; bound
+vitest `ci-integration` PASS 15 files / 238; UTE G1 argv 89/89; `eb3-run-manifest` pass; `ci-pr-gate
+--full --census-captures 2` recorded in the settlement comment. `check-install-manifest` stays at
+**11 issues, base-equal** — reported, not claimed green.
+
+**Not done / not claimed.** No capability row moves; nothing is PRODUCT-PROVEN; no release; PR #822
+stays DRAFT; no merge; `CORE PATCH BUDGET = 0`; `:3080` and `~/.dsh` untouched; no existing tag moved.
+Deliberately two-generation receipts left as-is: `scripts/candidate-acceptance-gate.mjs` (`HOSTS =
+['legacy','next']`) and `scripts/version-gate-verify.test.mjs`.
+
+## Round 130 — 2026-11-29 — the RC line is "latest"; both bundled skills rewritten to the product that exists
+
+**Owner ruling.** "最新" means the **RC line only**: the trial target is `0.2.2-rc.5` (current `latest`
+dist-tag) plus `0.2.0-rc.2` (this repo's build/test generation). `0.2.3-alpha.3` is **measured but no longer
+supported**. The trial advances to `v0.3.0-trial.3`.
+
+**Declaration (reverted, byte-identical).** Root `package.json` `engines.dsh` and all 18
+`@deepseek-ai/dsh*` peers are `0.2.0-rc.2 || 0.2.2-rc.5` again; the round-128 equality rule holds. The
+alpha.3 pin/provisioning/drift-table/three-host matrix stay on disk as **measurement-only infrastructure**
+and are labelled so in `docs/TEST_METHODS.md` §12, `tests/paths.mjs`, `scripts/provision-next-host.mjs` and
+the round-129 `PROVISIONING.md` banner. Nothing was deleted. `plugin-dsh-compat` now asserts the alpha.3
+**refusal by declaration** (`issue` defined, `exempted === false`) next to the two admitting evaluators.
+
+**Truth table (real evaluators, not a grep).** `dev/agent-workflow/evidence/r130-trial/truth-table.{mjs,json,txt}`
+imports each host tree's `app-boot` build: rc.2 and rc.5 admit exactly `0.2.0-rc.2` / `0.2.2-rc.5` and
+refuse `0.2.1`, `0.2.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`; the alpha.3 evaluator refuses its own version
+against this manifest with `exempted: false`. Product code unchanged — only the promise.
+
+**Skills (the main deliverable).** `.agents/skills/team-blueprint-authoring/SKILL.md` and
+`.agents/skills/team-leader-operations/SKILL.md` were rewritten against the A1-retired, single-centre,
+06-capability-contract product. Blueprint skill: closed v3/v4/v5 field sets, capabilities lanes including
+the shell-class refusals, the v4 `memberIoCeilings` / `toolBindings` families the centre compiles, v5
+`reviewRouting`, envelopes/policyStates/quotas, the draft convention, the two pre-flight commands with
+acceptance lines, and a complete Leader+Worker+Officer example the real parser accepts. Leader skill: the
+fifteen registered `team_*` tools with required args and result/failure shapes, requestToken discipline,
+sync/async, guard-blocked, instance addressing, the native effect face + lane governance, the ask → Officer
+→ one-shot-grant approval chain, deny/escalate/handoff/Stop, the durable fact map, and what a Leader must
+NOT promise (no `team_grep`/`team_glob`/`team_bash`, no PTC, no per-call process ask, no standing
+approvals, no Stop-as-undo, no ungoverned-as-protected). `scripts/blueprint-validate.mjs` is the strong
+static pre-flight the skills print. `packages/testkit/test/round130-skill-contract.test.ts` (collected;
+p4t6 ledger 1329 → 1330) keeps the docs honest: frontmatter parses, every quoted `team_*` name is
+registered or an explicit negative naming an unregistered tool, all fifteen are documented, and both the
+skill example and the shipped trial blueprint parse.
+
+**Trial surfaces.** `docs/TRIAL-GUIDE.md`: `v0.3.0-trial.3`, supported hosts rc.2 + rc.5 (alpha.3
+measured/unsupported), the exact install command, a §8.5 skills section, the evidence map, and the duplicate
+section numbering fixed. `CANDIDATE-REPORT.md` trial identity updated; `OWNER-DECISIONS.md` carries the
+round-130 ruling.
+
+**Measured install (isolated home, rc.5 CLI).** `plugin --profile web add
+github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.3` → exit 0; installed identity `0.3.0-trial.3`; 18 dsh
+peers, one distinct requirement `0.2.0-rc.2 || 0.2.2-rc.5`, engines == peer; lock resolves to the tag peel
+`4616b64c96`; `--dump-config` composes the Team rows; boot on **3185** with **2** bundled skills registered
+from the installed profile and `/team-remote` MOUNTED, `/` 401, SIGTERM exit 0; `plugin remove` restores
+`dependencies: {}` and the two host bundles; the rolled-back host boots on 3185. The same tag resolves to
+the same peel through the **rc.2 CLI**. Evidence: `dev/agent-workflow/evidence/r130-trial/`.
+
+**Gates (this tree, at `4616b64c9`).** `dispatch-tests --run --leg ute-vnext-a1` 273 pass / 1 skipped;
+`test-catalog --max-uncollected 41 --max-excluded 7` findings=0 (790 tests); `ute-cut-closure --check`
+pass; `ute-p0-assets --check` pass; `ute-a1-window --check` pass red=0/0; `docs-sync --check` exit 0;
+`place-dist-glue` 38 byte-identical; `eb3-ci-required` pass workflows=11; `eb3-run-manifest` pass
+records=769; p4t6 20/20; `plugin-dsh-compat` 15/15; skill-contract 7/7; `ci-pr-gate --full
+--census-captures 2` **PASS 10/10**. Two environment transients are recorded in the evidence README (an
+intermittent GnuTLS push/install failure, and the sandboxed pnpm store that made the install leg need a
+workspace-local `XDG_DATA_HOME`). `check-install-manifest` stays at **11 issues, base-equal** in the
+existing `dist` audit — reported, not claimed green, and not a round-130 gate.
+
+**Not done / not claimed.** No capability row moves; nothing is PRODUCT-PROVEN; no release; PR #822 stays
+DRAFT; no merge; `CORE PATCH BUDGET = 0`; `:3080` and `~/.dsh` untouched; no existing tag moved
+(`v0.3.0-trial.1` / `.2` still where they were).
+
+---
+
+## Round 131 — 2026-12-03 — 一个蓝图版本答案，与一条真正走过 Alpha.6 审批链的 trial 蓝图
+
+**分支/工作树**：`vnext/a1-cut`，worktree `.worktrees/vnext-a1-cut`（sole writer）。内容提交
+**`ab66bd24f0ad0fe53c6141b1fa54a62a6763b641`**，annotated tag **`v0.3.0-trial.4`**（tag object
+`b99263b0`，peel = `ab66bd24f`，已 push）。`.1/.2/.3` 的 tag object 与 peel 逐字未动（`00-tag.txt` 附
+round-130 对照值）。本条日志与证据是其后的提交。PR #822 仍 **DRAFT**，未合并，未动 master/stable。
+
+**缺陷（本轮修的那个）**：docs/skills 读起来像 v4 与 v5 同时是"当前输入版本"。事实相反：一份蓝图文档只
+带**一个** `schemaVersion`，解析器按**每份文档**接受 `[3,4,5]` 之一（`schema.ts:95`），语法是嵌套超集
+（v5 ⊃ v4 ⊃ v3）。v4 = v3 + 可选的 `toolBindings` / `memberIoCeilings`（`blueprint-v4.ts:60,87`）；
+v5 = v4 + 可选的 `reviewRouting`（`blueprint-v5.ts:41,53`）；v3+ 的两种 authority envelope 在 v4/v5
+里仍是必填（`validate.ts:1490-1491`）。`parseBlueprint` 是生产入口（`validate.ts:1691`；v4 分派 `:1344`、
+v5 `:1356`）。v1/v2 已退役（`schema.ts:148`）。**文档不得把两个版本并列为 current。**
+
+**单一权威文档**：新增 `docs/BLUEPRINT-VERSIONS.md` —— 一张表（版本 → 增加什么 → 谁接受 → 运行时后果
+→ 示例文件）、`Recommended version for new documents: `5`.` 的规范句、版本法则一句（"one document carries
+exactly one schemaVersion; the grammars are nested supersets, not concurrent inputs"）、"不在原地升级，改版
+= 新 revision"、以及 v3/v4 legacy 的书写差异。README / `docs/blueprint-authoring.md` / TRIAL-GUIDE /
+authoring skill / STATUS / CANDIDATE-REPORT 全部改为指向它（`docs/blueprint-authoring.md` 的 `[3,4]`
+窗口史加日期边界；`docs/plans/issue-fix/alpha6-pr5-…md:74` 的"run set `[3,4]`"标注为 2026-11-04 的
+历史事实并指向新文档）。
+
+**Trial 蓝图（本轮的行为变更）**：`docs/trial/trial-team.v4.yaml` → **`trial-team.v5.yaml`**，
+`schemaVersion: 5`，并新增 **ENABLED** 的 `reviewRouting`：`officerTemplateId: officer`、
+`ordinaryToolApprovals.default: officer`、`leaderExceptions: []`（显式空）、
+`whenOfficerUnavailable: hold`。保留 Leader + Worker + Officer、两套 `memberIoCeilings`、两种 authority
+envelope、`@WORKSPACE@` 占位与 governed realm keys。`install-trial-profile.sh`、skill、TRIAL-GUIDE、
+skill-contract 测试同步改名。**v4 文档根本表达不了这个字段族**；不写/关掉它而开
+`alpha6ReviewRouting: true` 会在 boot 被 `ADMISSION_ALPHA6_ROUTING_REQUIRED` 拒绝
+（`centre-config.ts:91-118`；boot 调用点 `root.ts:2508`）。
+
+**技能（第三件交付）**：`team-blueprint-authoring/SKILL.md` 现在只有**一个完整的 v5 示例**（真实
+parser 接受），另有 §6.1 "写一份 legacy v3/v4 文档——只列差异"；v4 引入的 I/O 家族明确写成"由 v5 继承"
+（不是"v4 的 lane"）；版本法则一句 + 指向唯一文档；版本表删除；§8/§9/§10 的验收行与拒绝表按 v5 +
+`reviewRouting` 更新。`round130-skill-contract.test.ts` 从 7 条扩到 **9 条**：新增 (a) skill 与
+`BLUEPRINT-VERSIONS.md` 各自只点名**一个**推荐版本，且等于 `Math.max(SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS)`
+（从代码派生，不能漂移）、文件存在；(b) 随附 trial 蓝图就在该版本上、`reviewRouting` 存在、
+`enabled === true`、Officer 指向 MemberTemplate、`whenOfficerUnavailable === hold` —— 这是"不能悄悄退回
+v4"的控制。p4t6 booking 只改 reason（路径/expectedDelta 不变，扫描文件数 1330 未变）。
+
+**验收（生产入口，不是 mock）**：`scripts/blueprint-validate.mjs docs/trial/trial-team.v5.yaml` →
+`ACCEPTED schemaVersion=5 contentHash=sha256:1dcb56cf…` exit 0（`09-…`）。
+**运行时后果（同一批生产函数）**：`alpha6RoutingAuthored(v5)=true`、
+`alpha6EnablementRefusal(v5, coherent row)=undefined`（= enabled）；负控：同一文档改成 v4、删掉
+`reviewRouting` → `false` + `ADMISSION_ALPHA6_ROUTING_REQUIRED`（`10-runtime-alpha6.txt` /
+`prove-alpha6.mjs`）。
+
+**实测安装（隔离 home，rc.5 CLI 0.2.2-rc.5）**：`plugin --profile web add
+github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.4` → **exit 0**（33.4 s）；identity `0.3.0-trial.4`；
+18 个 dsh peer 只有一个 distinct 要求 `0.2.0-rc.2 || 0.2.2-rc.5`，`engines.dsh` 与之相等；lock 解析到
+**tag peel `ab66bd24f`**；`--dump-config` exit 0、Team 行齐全、stderr 空。Governed boot（**3185**，v5
+trial 蓝图）：`/` 401、注册 2 个 bundled skill、`/team-remote` MOUNTED、`catalog.list` 返回
+`trial-team` **schemaVersion 5 / migrationState current**、SIGTERM **exit 0**、端口释放。**Alpha.6 opt-in
+boot**（同一 home + `alpha6ReviewRouting: true` + 绝对 `alpha6WakeIntentPath`）：宿主**正常启动并服务
+`/team-remote`**（若策略缺失/关闭会在 boot 抛 `TEAM_PLUGIN_CONFIG_INVALID`），catalog 仍返回 v5，SIGTERM
+exit 0。回滚：`plugin remove` exit 0、dependencies `{}`、bundles 回到两个 host bundle、模块消失；删掉生成
+layer 后 `--dump-config` 中我们的行 = 0，宿主仍能启动。`:3080` 与 `~/.dsh` 未触碰；所有 home/store/port
+都在工作区内。
+
+**门（此 tree，at `ab66bd24f`）**：`dispatch-tests --run --leg ute-vnext-a1` 273 pass / 1 skipped；
+`test-catalog --max-uncollected 41 --max-excluded 7` tests=791 UNCOLLECTED 38 EXCLUDED 14 refused=0
+findings=0；`ute-cut-closure --check` pass deleted=148；`ute-p0-assets --check` pass
+modules=37/files=180/lines=69512；`ute-a1-window --check` pass red=0/0；`docs-sync --check` exit 0
+(docs=195 findings=0 blocking=0)；`place-dist-glue` 38 byte-identical；`eb3-ci-required` pass
+workflows=11；`eb3-run-manifest` pass records=769 incomplete=11 findings=0；bound vitest
+`EB3-LAYER ci-integration PASS 14 suites/222 passed/0 failed`；UTE G1 argv **89/89**；
+`ci-pr-gate --full --census-captures 2` **PASS 10/10**（307.5 s；census 602f/7457l 两次，identity set
+与已发布 baseline 相同）；skill-contract 9/9；p4t6 20/20。
+
+**未做 / 未声明**：没有真实模型的 Alpha.6 routed-wake turn（宿主在 opt-in 下启动、蓝图通过一致性规则，
+但没有让真模型产生路由决策、也没有把 wake 投递给 Officer session——这是 candidate 既有的
+`ENV-LIMITED`，不是本轮 claim）；没有能力行移动、没有 `PRODUCT-PROVEN`、没有 grade/`V@B`/matrix 变化、
+没有 release；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；未动 upstream；无 tag 移动（`.1/.2/.3`
+逐字未变）；未 push master/stable。证据：`dev/agent-workflow/evidence/r131-trial/`。
+
+## Round 133 — 2026-12-04 — 两个随包 ship 的 Team preset（`team-standard` / `team-cordis`），与 `v0.3.0-trial.5`
+
+**本轮只做一件事：把「一个 Team Member 能拿到哪些工具」从口头约定变成随包发布的两个 preset。** 新增
+`preset-team-standard`（base = 宿主 `standard`，`order: 60`，20 个 plugin row）与
+`preset-team-cordis`（base = 宿主 `cordis`，`order: 61`，19 个 row），两行都是新的
+`@deepseek-ai/dsh-agent-preset`，**不替换**宿主默认 preset（id 不同、`order` 不同）；一个 Team 行用
+`memberPresetId` 显式选它才算用上。单一起源 = `packages/runtime/src/plugin/vnext/team-preset-tools.mjs`
+（`REASON_CODES` / `UNSUPPORTED_TOOL_ROWS` / `RETAINED_ROWS` / `TEAM_PRESET_SPECS` / 派生函数），
+base 输入 = `team-preset-bases.json`（rc.5 `standard` / `cordis`，逐文件 sha256 固定），生成器 +
+漂移门 = `scripts/gen-team-presets.mjs`（`--check` 进 `build:composition`）。文档 = `docs/TEAM-PRESETS.md`
+（一张表：preset → base → 被删 row → 为什么 → 角色），`docs/TRIAL-GUIDE.md` 与 `README.md` 有指针。
+
+**删除的 row 与逐条理由（是删除，不是 `builtinToolDeny` 再拦一道）**：`tool-subagent-control`、
+`tool-subagent`、`tool-subagent-fork`、`tool-workflow`（`SIDE_CHANNEL`：中心不记录的委派/子代理/脚本扇出）；
+`workflow-ptc`（`PTC_UNSUPPORTED`，owner 2026-11-24 裁决）；`tool-plugin-manager`、`tool-plugin-market`
+（`HOST_MUTATION`：写宿主安装）；`tool-cordis`（`HOST_INSPECTION_SIDE_CHANNEL`，仅 cordis base）——
+`cordisInspect` 不由本插件 lane 治理。`delegation` 组因全部子行被删而整组消失。明确保留 fs/bash/pwsh/
+search/jobs/skill/web/`present`/todo/ask-user/goal/`tool-schedule`/plan-mode/compaction/persona/skill-filesystem/
+time-context 与 cordis skill-dir 接线。`persona` 是唯一被改的 row：base prefix 逐字保留，前后包 Team 前缀/后缀。
+
+**实测（都在 `tests/deepseek-harness-next` rc.5、工作区内隔离 home、端口带 13000–13049）**：真 boot 各选一个
+preset 给 governed member：`team-standard` = **41 tools**，被删名字 **`[]`**，`subagent` 调用得 typed
+`Error: unknown tool "subagent"`；`team-cordis` = 41 / `[]` / typed；**负控**（宿主默认 `standard`）=
+**49 tools** 且 `subagent`/`subagent_fork`/`workflow` 仍在目录里。正控（`team-standard`）证明工作面粉丝
+（bash/fs/search/skill/`present`/goal/schedule）都在。`team-presets.test.mjs` 10 个用例全绿
+（规则/双派生/漂移/目录/负控/正控/pin/typed refusal/保留面覆盖）。
+
+**trial 标签与安装证据**：`v0.3.0-trial.5` 是 annotated tag（object `86b7e733`，peel `ba0edb10a`），
+`.1/.2/.3/.4` 逐字未动；rc.5 CLI `plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.5`
+**exit 0**（32.6 s），lock 里的 tarball = `ba0edb10a`（= tag peel），安装身份 `0.3.0-trial.5`；
+`--dump-config` 退出 0、stderr 空，两行 preset 以 `order: 60/61` 组成，被删 row 全部缺席（standard 7 /
+cordis 8），保留 row 无一缺席，persona 前缀后缀到位；隔离 home 在 **3185** boot，`/team-remote` MOUNTED、
+`/` → 401、SIGTERM **exit 0**、端口释放；`plugin remove` exit 0，bundles 回到两个宿主 bundle，模块目录消失，
+回滚后 `--dump-config` 的 `preset-team-` 行 = **0**，同一 home 仍能 boot。证据：`dev/agent-workflow/evidence/r133-trial/`。
+
+**门（此 tree，at `37f7ba422`）**：`dispatch-tests --run --leg ute-vnext-a1` **289 tests / 288 pass / 0 fail /
+1 skipped**；`test-catalog --max-uncollected 41 --max-excluded 7` tests=795 UNCOLLECTED 38 EXCLUDED 14
+refused=0 findings=0；`ute-cut-closure --check` pass cut(0/148)；`ute-p0-assets --check` pass cut(148/148)；
+`docs-sync --check` docs=196 findings=0 blocking=0；`eb3-ci-required` workflows=11；`eb3-run-manifest`
+records=769 strict=0 incomplete=11 findings=0；bound vitest 15 suites / 238 passed / 0 failed；UTE G1 argv
+**89/89**；`ute-a1-window --check` red=0/0；blueprint validator `ACCEPTED blueprintId=team.r133.presets
+schemaVersion=3 contentHash=sha256:965909a5…`；skill-contract 9/9；`ci-pr-gate --full --census-captures 2`
+**PASS 10/10**（298.4 s，2 captures 604f/7468l，identity set 与发布 baseline 相同）；p4t6 20/20
+（新文件 `team-preset-tools.mjs` 按 booking 1337→1338，lane `round133teampresets`）。
+
+**两处勘误，如实记下**：(1) 上一轮加入的 `tests/ute-g1-process/probe-composition.mjs` 用整文件正则找
+`tool-pwsh`，被我们保留在 **另一个** preset 里的 `tool-pwsh` 命中，导致 PROC-6/8 两腿假红（87/89）；修法是把
+`preset-a5sf-governed-member` 的 row 块单独切出来再在块内匹配，**探测输出与已提交 transcript 逐字节相同**，
+G1 回到 89/89——是探测范围 bug，不是产品回归。(2) `docs/TRIAL-GUIDE.md` 里「stock install 默认打开
+`alpha6ReviewRouting` / 默认有绝对 `alpha6WakeIntentPath`」是上一轮的**实测为假**的陈述（本轮 rc.5 安装里两者
+都不存在），本轮已按实测改正；Alpha.6 opt-in 仍要显式写这两个字段。
+
+**未做 / 未声明**：**#827 没有修**——stock install 仍然创建不了 member（`tool-bash-persistent` 需要祖先
+`terminals`，profile 根 compose `@deepseek-ai/dsh-terminal` 才行）；本轮 presets 只是让 capability set 正确，
+不宣称修好 #827；没有真实模型 Alpha.6 routed-wake turn；无能力行/grade/`V@B`/matrix 变化；无
+`PRODUCT-PROVEN`；无 release；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；未动 upstream；未 push
+master/stable；未移动任何既有 tag。证据根：`dev/agent-workflow/evidence/r133-presets/`（`REPORT.md` 含门表与
+探测范围勘误披露）。
+
+## Round 135 — 2026-12-04 — 受治 Member 的相对 fs 定位符不再一律 `LANE_DENY`（#828），与 `v0.3.0-trial.7`
+
+**issue #828（已修）**：受治 Member 上**每一个相对 fs 定位符**都被 `LANE_DENY`——`grep {"pattern":"X","path":"."}`
+报 `LANE_DENY: fs.read "." is outside the binding's fs.read lane (policy generation a5sf1:…)`，而同一调用写成
+绝对路径被允许、`glob` 不带 `path` 也正常。**根因是两个坐标空间一个判决**：admission 拿**相对字符串**去比
+**绝对** lane 规则（`member-io-policy` 的 `keyCovers` 按构造拒绝绝对/相对配对），而工具本体是按 agent cwd
+（对 Member = 其 workspace 根）做 `path.resolve(cwd, arg)` 的。`glob` 不带 path 之所以没事，是因为
+`DEFAULTED_LOCATORS` 把它替换成 `binding.workspaceRoot`（绝对）——这个不对称就是线索。
+
+**修法（owner 裁决逐条执行，`CORE PATCH BUDGET = 0`）**：`admission.ts` 新增 `resolveLocatorCoordinate()`：
+绝对定位符原样返回；`workspaceRoot` 存在且为绝对 → `path.resolve(workspaceRoot, locator)`；否则原样（维持
+今天的拒绝，**没有** `process.cwd()` 回退）。只作用于 `fs.read` / `fs.write` 两个轴；判决与 `invocationFactsOf`
+共用这一个函数，所以判定值与记录值**按构造一致**。`member-io-policy/src/provider-capabilities.ts` 新增可选
+`base`：`evaluateLocatorAccess` / `resolveTargetIdentity` 在**判定与 provider 解析之前**解析一次，供 base 时
+不再依赖宿主 cwd。`..` 逃逸仍落在 lane 外、仍 `LANE_DENY`；绝对路径行为逐字节不变；没有放宽任何 deny。
+
+**测试（collected，追加进已收集的 `packages/runtime/test/vnext-admission.test.mjs`）**：`ADM-180` 跑真实
+`admit()`，覆盖 **binding 上限** 与 **perTool 限制** 两条守卫分支 × `fs.read`（read/read_image/grep/glob）
+与 `fs.write`（write/edit）的 allow 臂（`docs/x.md`、`.`、`./x`、`sub/../x`）、逃逸臂（`../outside`、
+`sub/../../outside`，与绝对越界同 code 同措辞族）、绝对内/外臂，并断言记录值 `=== path.resolve(workspaceRoot, arg)`；
+`ADM-181` 钉住「无 `workspaceRoot` 的相对定位符维持拒绝（无 cwd 回退）」；`ADM-182` 在 `process.chdir()` 到别处
+之后证明 provider 守卫用同一 base 解析、`resolved === inside`。**红→绿实测**：修前 3 个里 2 红（ADM-180/182，
+`'deny' !== 'allow'`），修后 3/3 绿；admission 全 suite **170/170**；a5sf vitest **47/47**。
+
+**live E2E（真宿主、隔离 home、round-134 trial 安装、3185 端口、mock 模型）**：普通会话 → `handoff.create`
+（v5 trial 蓝图）→ Leader `team_create_member`（worker）→ 四次 sync `team_delegate`，Member 依次执行
+① `grep {"pattern":"…","path":"."}` → **真实匹配**（`Found 1 match … ./probe/r135-needle-*.txt`）、
+② 相对 `read` → 返回文件内容、③ `../../` 相对逃逸 → 仍 `LANE_DENY`（解析后路径在 lane 外）、
+④ lane 外**绝对**路径 → 同样 `LANE_DENY`（不变的控制）。**30/30 检查**，transcript / mock wire / 宿主日志在
+`dev/agent-workflow/evidence/r135-issue828/`。监听器纪律：跑完只有 `:3080` 在听，`318x`/`319x`/`1300x` 全空，
+`:3080` 与 `~/.dsh` 零触碰。
+
+**门（at `d5d020af0`，证据日志在随后那个只加日志的提交里）**：`dispatch-tests --run --leg ute-vnext-a1`
+**292 tests / 291 pass / 0 fail / 1 skipped**（round 134 为 289/288/0/1，差值是新增的 3 条）；`test-catalog
+--max-uncollected 41 --max-excluded 7` tests=796 UNCOLLECTED 38 EXCLUDED 14 refused=0 findings=0；`ute-cut-closure
+--check` pass cut(0/148)；`ute-p0-assets --check` pass cut(148/148)；`docs-sync --check` docs=196 findings=0
+blocking=0；`ci-pr-gate --full --census-captures 2` **PASS 10/10**（323.7 s，`pass=10 fail=0 refused=0 legs=10`，
+census 2 captures 604f/7468l、identity set 与发布 baseline 完全相同，`artifacts-at-head` = HEAD 自带构建 1955 文件
+drift 0，typecheck 含 tests 干净）。
+
+**如实披露的两处偏差**：(1) live home 的 profile 层把 `bootPhase: create-or-open` 改成了 `create`——**随包
+installer 的 create-or-open 在全新 home 首次启动失败**是**先于本轮**就存在的缺陷
+（`bootstrap FAILED: SessionPersistenceNotFoundError: session "team-root" not found`），本轮**没有修**它，
+应当单独开 issue；其余 storefront 字节与 round-134 安装相同。(2) 本轮的**修前 live 复现没有做**：症状由红单元
+臂（跑真实 `admit()`）与 issue 报告承载，live 只有修后绿；REPORT 里标成 UNVERIFIED，不假装有 live before/after。
+
+**未做 / 未声明**：符号链接形式的 workspace 根未在 live 宿主上测（本修复是词法解析，provider 的 symlink 拒绝
+仍在解析之后运行）；真实模型回合仍 ENV-LIMITED（无 key）；Alpha.6 审批链未动、仍不可达（#825/#826/#829/#830/#824
+均**保持 open**，本轮不宣称修好任何一条）；无能力行/grade/`V@B`/matrix 变化；无 `PRODUCT-PROVEN`；无 release；
+PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`；未动 upstream；未 push master/stable；未移动 `v0.3.0-trial.1`–`.6`
+任何既有 tag；`v0.3.0-trial.7` 是打在上述最终证据 head 上的新 annotated tag，object+peel 与 verdict 记在 PR #822
+的 dated settlement 注释里。证据根：`dev/agent-workflow/evidence/r135-issue828/`（`REPORT.md` 逐条标注
+observed/inferred，含门表、监听器证明与复现步骤）。
+
+## Round 136 — 2026-12-04 — 受治 Team 在创建时就拿到 Officer（#825），与 `v0.3.0-trial.8`
+
+**issue #825（已修）**：带 Alpha.6 审阅路由（`reviewRouting.enabled: true`）的 v5 Blueprint 声明了专职 Officer，
+但运行期只在**第一条普通 ask** 到来时才惰性创建 Officer。后果两条，都是本轮实测的修前路径：①
+`decideAlpha6Composition` 在刚启动的 Team 上只看到 `['leader']`，以 `officer-instance-count` **拒绝**组合，
+`alpha6` 模式永远不可达；② 运行期根本无法接纳 Officer（配额/模板/接纳失败）时，ask 被**静默丢弃**，Team 带着
+零 Officer 继续跑，没有任何可查询的耐久事实。`ensureReviewOfficer` 在修前不存在于 create 路径，这是观察事实。
+
+**修法（`CORE PATCH BUDGET = 0`，只走公开 seam）**：`vnext/root.ts` 新增纯结构预检
+`reviewOfficerPlanOf(bound)`（v5 + `reviewRouting.enabled === true` + officer 模板存在且不是 Leader + team/member
+两个配额都容得下），**在任何耐久写之前**抛类型化 `TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE`，机器可读 reason
+∈ `officer-template-missing` / `officer-template-is-leader` / `officer-template-unknown` /
+`officer-quota-team-max-instances` / `officer-quota-team-max-concurrent` /
+`officer-quota-member-max-instances` / `officer-quota-member-max-concurrent`；消息里带 code 字面 + reason +
+"refusing to create a Team that would silently drop its first ordinary ask"。`ensureReviewOfficer()` 只经**唯一**
+公开成员创建入口（`ActivationProvider` ← `runtime.performAction({action:'create-member'})`，caller 为 Leader
+instance，幂等 `requestToken`）建 Officer，接纳期失败包成 `TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED` 并**回滚**
+刚写入的 fresh create。两个 create 入口都接上：`createAndStartTeam()`（handoff 与 `team.create`，Leader boot 走
+`gatedCreateRootAgent`）以及 `bootPhase === 'create'` 时 `live.boot()` 之后的 boot 路径；`bindFresh` 只跑结构
+预检（此时还没有耐久 Team 行）。
+
+**hold 永远可见，语义仍是 NOTICE**：`recordReviewHold()` 写一条耐久 `review-held` ledger 事实
+（`{holdCode, reason, requestId, kind, approvalCaseId?, legOrdinal?, currentLegId?, toolName?, targetInstanceId?,
+createdAt}`，projection 侧登记 category `control`，client 侧同样登记并隐藏出活动流，避免 `LEDGER_CATEGORY_UNKNOWN`）
+并把 Leader 通知交给 notifier 端口；`renderLeaderReviewHoldNotice()` 产出 `[team-review-hold requestId=…]`；
+notifier 的 `onHold` 端口在类型化拒绝**之前**调用。任何路径都不会因为 hold 自动批准/拒绝/授权。宿主没开 Alpha.6
+opt-in 时，`recordReviewRoutingInactive()` 写 `REVIEW_ROUTING_INACTIVE` bootWarning，并经新的纯模块
+`compatibility-notices.ts` 投影进 `compatibility.get().notices[]`（只 `code`+字符串字段，畸形项直接丢弃），所以
+"没有 Officer" 与 "Officer 拒绝" 在兼容面上可区分，且该事实**不翻转** compatibility verdict。
+
+**requirement 3（`whenOfficerUnavailable` 对 not-admitted 的语义）**：选定**无条件 hold**——`leader` 只管辖
+"Officer 存在但不可用"；理由是把"从未接纳过 Officer"降级为 Leader 决策会让作者声明的路由静默消失（正是本 issue
+的那类 bug），而且没有 review plane 可归因。用 `a6-pr1-review-router` 新臂钉住，并同步改 SKILL 文本。
+
+**host-free 测试**：新文件 `packages/runtime/test/r136-issue825-officer.test.ts` 8 臂（真 root + 真耐久仓库 +
+真 ActivationProvider + 真 projection fold，仅 DSH live 层与 child-session factory 打桩），名字：
+`boots the Team with a REAL Officer row, in the projection, without a hold fact` /
+`no longer refuses composition for the officer-count reason` /
+`records the config fact that the host review plane is inactive (stock install)` /
+`refuses the structural quota case BEFORE any durable write` /
+`surfaces an admission-time refusal as NOT_ADMITTED and rolls the fresh create back` /
+`projects REVIEW_ROUTING_INACTIVE (and the other boot warnings) as remote notices` /
+`never lets a malformed notice through (defensive: no code = dropped, no crash)` /
+`is a statement only: the verdict status/counts are not part of the projection`；另有两条各 +1 臂：
+`a6-pr1-review-router.test.ts` — *the not-admitted Officer holds UNCONDITIONALLY (`whenOfficerUnavailable: leader`
+does not apply)*；`a6-pr6-notifier.test.ts` — *a HOLD invokes `onHold` before the typed refusal and records no
+decision*。**实测 45/45 绿**（8+14+23）；27 文件回归批 **286/286**；根全量 **605 文件 / 7478 测试全绿**。
+
+**live 正腿（真宿主、隔离 home、round-134 stock installer、`docs/trial/trial-team.v5.yaml`、127.0.0.1:3186、mock
+模型）**：**`E2E PASSED: 22/22 checks`**。同一 run 里两个 create 入口都验到：冷启动（全新 home 上
+`bootPhase: create-or-open` 解析为 `create`）officer = `inst-0se2hmp1dfk5`（root `team-root`），`handoff.create`
+officer = `inst-1ngo1dn0llho`，两者都有真实 `session-team-child-*` 会话产物；`team_list_members` 与
+`team.getProjection` 报**同一个真实 id**，投影里**没有** `inst-officer-*` 合成占位；观测到成员模板
+`['leader','officer']`，组合决定 `{mode:'alpha6', officerTemplateId:'officer', officerInstanceCount:1}`；耐久
+`review-held` = 0；`compatibility.get` 暴露 `REVIEW_ROUTING_INACTIVE` notice（verdict 仍 `OPEN`）；第一条普通 ask
+在公开 chat 路径被接受并落耐久 assistant 消息（不再静默死亡）；`team_list_pending_control` `{count:0}`。
+正腿 home 耐久表：`team_sessions:2, member_instances:4, session_bindings:4, ledger:3`。
+
+**live 负腿（同一安装形态、全新 home、只把 `quotas.team.maxInstances/maxConcurrent` 由 12/12 改成 1/1，端口
+127.0.0.1:3187）**：bootstrap 响亮失败
+`TeamPluginError: TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE: review routing: Blueprint 'trial-team'@'1' declares a
+dedicated Officer but this runtime cannot admit one (officer-quota-team-max-instances) — refusing to create a Team
+that would silently drop its first ordinary ask`（调用栈穿过 production dist），且**零孤儿耐久行**
+（`team_sessions:0, member_instances:0, session_bindings:0, compatibility:0, operations:0, ledger:0,
+blueprint_registry:0`）。
+
+**门（at `d683ba39f`；证据日志在随后那个只加日志/证据的提交里）**：`dispatch-tests --run --leg ute-vnext-a1`
+**292 tests / 291 pass / 0 fail / 1 skipped**（suites=10 files=10）；`test-catalog --max-uncollected 41
+--max-excluded 7` `tests=797 refused=0 findings=0` collected 745 / excluded 14 / uncollected 38；`ute-cut-closure
+--check` pass `cut(0/148) findings=0`；`ute-p0-assets --check` pass `modules=37 files=180 cut(148/148)
+findings=0`；`docs-sync --check` `docs=196 findings=0 blocking=0`；根全量 `605 files / 7478 tests passed`；
+`ci-pr-gate --full --census-captures 2` **PASS 10/10**（297.2 s，`pass=10 fail=0 refused=0 legs=10`；
+`artifacts-at-head` `verdict=ok compared=1959 drift=0`；census 2 captures，**identity set 与发布 baseline 完全
+相同**，计数 `605f/7478l` vs 文档 `626/7936` 的移动由该 leg 自己披露，判决依据是 identity set）。
+
+**如实披露（四处）**：(1) 第一次 `ci-pr-gate --full`（at `3a1d7365c`）是 **fail 7/10**，全部是本轮记账：
+`blueprint-fence` 因新测试自写 v5 文档报 1 条 NEW identity（按既有 Task 7.4「deferral by subject + baseline
+dated open note」机制**按对象登记**，不是 resolve 也不是隐藏）；`artifacts-at-head` 因 client ledger 映射改动而
+composition bundle 未重建（`build-client-composition.mjs` 重建后与源码**同 commit** 提交）；`census` 的两条新红
+就是这两个事实，无第三因。修后重跑 10/10 绿。(2) Alpha.6 **真实 case-leg hold 端到端 UNVERIFIED**：stock trial
+蓝图的 member `ask` lane 为空，普通 ask 在路由之前就被 admission `LANE_DENY`，`team_list_pending_control`
+实测 `count:0`、从未产生 case id；被 **#829**（deny surface）与 **#830**（trial blueprint `toolBindings`）上游
+阻塞，负腿测到的是**创建期拒绝**而不是 case hold。(3) **#831 本轮未复现**（stock installer 的
+`bootPhase: create-or-open` 在全新 home 上两次启动都成功铸造）——这是 non-reproduction，不是修复，**#831 保持
+open**。(4) live 腿跑在 `3a1d7365c`，晚于它的两个提交只做 fence 登记与 bundle 重建，不改变 live 腿所测的运行期
+行为。
+
+**未做 / 未声明**：**#826**（restart）、**#829**（deny surface）、**#830**（trial blueprint `toolBindings`）、
+**#831**（fresh-home 首启）、**#824**（GUI 初始工作）均**保持 open**，本轮不宣称修好任何一条；无能力行/grade/
+`V@B`/matrix 变化；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（未动 upstream、无 patch、无 vendoring，未出现 `CORE_SEAM_BLOCKER`）；`:3080` 与 `~/.dsh`
+零触碰，home 全在工作区内，端口只用 3186/3187 且两个监听器都已停止（证明在 `gates/07-listeners.log`，跑完后
+"no 318x listeners remain"）；仓库根 `.env` 从未读入 argv/回显，无 key 入库；未移动 `v0.3.0-trial.1`–`.7` 任何
+既有 tag；`v0.3.0-trial.8` 是打在上述最终证据 head 上的**新 annotated tag**，object+peel 与 verdict 记在 PR #822
+的 dated settlement 注释里。证据根：`dev/agent-workflow/evidence/r136-issue825/`（`REPORT.md` 逐条标注
+observed/inferred，含门表、live transcript/projection 快照、监听器证明与复现步骤）。
+
+## Round 140 — 2026-12-05 — 浏览器技能可用性判定（pinned 0.5.0 / 协议 1.9），与第一次真实浏览器 trial 取证
+
+**判定：可用，但只能跑在钉住的一对版本上。** 宿主 Chrome 里装的是 store extension **0.5.0（协议 1.9）**；插件自带
+的按需安装器装的是 CLI/daemon **0.6.0（协议 2.0）**，而 0.6.0 的 release notes 明确删除 1.x 兼容层。于是 0.6.0
+daemon 对已安装扩展直接拒绝：
+
+```
+ws connection error … kicked: protocol major mismatch (peer=1.9, local=2.0)   （共享 home 日志里 31 条）
+```
+
+表现为 `bsk doctor` → `FAIL extension connected 0 browsers connected`、`bsk open` → `error: no browser is
+connected to the daemon`——**看起来是技能坏了，实际只是版本错配**。可用配置实测：CLI/daemon 0.5.0（协议 1.9）+
+store extension 0.5.0 + 二进制目录 `chmod 0555`（0.5.0 daemon 会在启动约 1 s 内自升级到 0.6.0，即使
+`BSK_AUTO_UPDATE=false`；`--foreground` 视为 `host_managed` 才不升级）。`bsk doctor` 全绿（`ok protocol
+compatible`、`ok extension connected 1 browser(s) connected`、`ok feature availability`），`bsk open` 拿到 VOM
+`@e1 link`，`bsk screenshot` 产出真实 PNG 1176×746。钉住资产的 sha256：tarball
+`4e4f1418…3ea07`、binary `15ba6080…7aed2`。宿主 `~/.local/bin`、`~/.bsk` 只读，故一切装在
+`.artifacts/browser-skill/`（wrapper `.artifacts/browser-skill/bsk`）。
+
+**真实 trial 浏览器取证（`v0.3.0-trial.10` = `2009a06e0`）**：用发布版 `github:` 规格装出 stock trial profile
+（`docs/trial/install-trial-profile.sh`，preflight `PASS 41 rows`）、`dsh web --port 3181` + 宿主 Chrome，
+`新建团队` → 选 `trial-team (rev 1)` → `兼容性 ✓ 就绪` → `创建团队`，**团队真的建成了**：durable
+`team_sessions` 新行 `createdAt 2026-12-04T16:21:26.227Z`、`contentHash sha256:a919222e…`、`inst-leader` 与
+#825 的自动 Officer（`childSessionId session-team-child-c257…`）。截图 5 张（shell / 新建团队弹窗 / 蓝图目录 /
+创建后 / 展开概览）+ VOM 全文入库；`console-shell.json` 为 `{"entries":[]}`（无前端报错）。
+
+**同一个证据也钉住了 trial 的真正墙**：创建之后 UI 只剩 `button "团队 1 运行中"` 与 `button "展开团队概览"`，
+roster 行（`Officer 已创建` / `leader 运行中`）没有 action ref，composer 一直停在 `选择一个工作区开始`
+（尽管 durable 行里有 `defaultWorkspace`）——**没有入口进入 Leader 对话、发送初始任务、创建成员或查看审批**，
+`TRIAL-GUIDE` 清单第 3 步之后无法从 UI 走通。本轮按证据新开四条 issue（全部真实复现，不做修复）：
+
+- **#832** 团队创建后 UI 是死胡同（blocking）
+- **#833** 新建团队弹窗：`兼容性` 空态 + `创建团队` 禁用无原因；蓝图 combobox 指针点击无反应（仅 `select --value`）
+- **#834** 创建过程反馈只活在弹窗里：掉 tab 后无 toast/历史/进行中标记
+- **#835** 全新 trial home 首启即自带用户没建过的 `team-root` 团队（UI 显示 `团队 1 运行中`，durable 2 行）
+
+**独立对抗审计（同轮，另一子代理从零重跑）**：C1 资产摘要 PASS；C2 自升级/只读目录 PASS（可写目录 1 s 内
+0.5.0→0.6.0，0555 目录 15 s 不升级）；C3 协议拒绝**在自己的端口上 UNREPRODUCIBLE**（扩展只探 `:52800`），
+只在共享 home 日志里成立，已如实降级；C4 驱动另一页面 PASS；C5 `--scope` 语义**措辞修正**（它是整页范围
+`follow|current`，不是 caller scope）；C6 证据卫生**首版 FAIL**（`AVAILABILITY.md` 承诺的 transcript 不存在）
+——已补 `raw/` 三份原始转录 + 摘要清单。审计报告：`dev/agent-workflow/evidence/r140-browser-audit/REPORT.md`。
+
+**如实披露（四处）**：(1) 本轮**零产品源码改动**，只加证据与日志；`packages/*/dist` 未动，故无重建义务（
+`check-artifacts-at-head` 需在 head 上复核）。(2) 浏览器车道只在**这一台宿主的一个 Chrome profile** 上测量过；
+换机器/profile/扩展版本一律未证；store 扩展一旦升到 0.6.0，钉住的 0.5.0 必须同步升级，否则车道会再次"看起来坏了"。
+(3) 每轮 bash 调用是新 pid namespace，`bsk` daemon 会随之重启、会话丢失——取证必须在**同一个** bash 调用里完成
+open→交互→sync→screenshot；`bsk window resize` 不可用（用 `emulate`），VOM `@view` 可能撒谎（不要拿它 gate 截图）。
+(4) `team_domain.json` 的 boot 行（`team-root`）让"创建应恰好 +1 team"的断言必须比较 pre/post 行数，不能比总数。
+
+**未做 / 未声明**：#832/#833/#834 未修；#829/#830/#831/#756 保持 open；无能力行/grade/`V@B`/matrix 变化；
+无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge；`CORE PATCH BUDGET = 0`；
+`:3080`/`~/.dsh` 零触碰；home 全在工作区内（`tests/homes/browser-r140` 留作检查）；token 已从 `host.log` 与
+`REPORT.md` 脱敏，仓库根 `.env` 未读入 argv/回显。证据根：`dev/agent-workflow/evidence/r140-browser-smoke/`、
+`r140-browser-trial/`、`r140-browser-audit/`。
+
+## Round 140（补记）— 2026-12-05 — head 复核钉住 round 139 的两处漏检：p4t6 账本 RED + blueprint-fence 行移
+
+**触发**：在 `865d0311f` 上第一次跑**整条** `ci-pr-gate --full`（round 139 的落定只跑了账本/identity/docs 三个轻量门，
+没有跑 fence 与 census）。结果 `pass=7 fail=3`，三条红逐一归因：
+
+1. `install` —— **环境红，不是树红**：pnpm 默认 store 在 workspace 外（`~/.local/share/pnpm/store/v11`），
+   workspace-write 沙箱下 `ERR_SQLITE_ERROR unable to open database file`；换一个新 `--store-dir` 又会触发
+   `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`（node_modules 绑在旧 store 上，换库要先清目录）。解法不是放宽沙箱，
+   而是**指向 node_modules 实际链接的那个库**：`--store-dir .artifacts/r136-impl/pnpm-store` → `install` PASS（16.6 s）。
+2. `blueprint-fence` —— **真红，round 139 引入**：`packages/runtime/test/vnext-admission.test.mjs` 里那两个
+   Alpha.6 v5 文档从 `L4783/L7924` 移到 `L4822/L7963`（同一文件 55 增 / 16 删，净 +39 行；两处各 +39）。
+   文档字节未动、digit 未变、没有新增/消解 offending 内容——纯行移，但 baseline 按 `path :: Lnnn=vN` 记，行移即红。
+3. `census` —— **真红，同源**：round 139 新增 `packages/runtime/test/r139-824-initial-work-acceptance.test.ts` 没有
+   booking，p4t6 账本 `0 + 1342` 对 scanner 的 1343，`checkLedger` 报 `{kind:'total'}`，于是 6 条
+   `ledger sensitivity` 控制臂一起红（`expected 1342 to be 1343`），census 的 identity 集合相对发布基线多出这 6 条。
+
+**结论（如实披露）**：`v0.3.0-trial.11`（`802401487`）这个候选 head 上，p4t6 账本与 blueprint-fence 两门是**红的**；
+round 139 的落定 PASS 只证明 §8.5.2 的 settlement 注释与 covered sha，不证明整条 gate。tag 不移动，补救放在新 head。
+
+**修复（两处，均为测试记账/baseline，零产品语义改动）**：
+
+- `packages/testkit/test/p4t6-bookings/round139issue824.json`：book 上 round 139 的那一个新 spec，
+  `expectedDelta 1342 → 1343`，`tieNote` 写明读数来自 RED 的 `expected 1342 to be 1343`；账本 19 个 booking / 0 违约 /
+  Σ=1343，`p4t6-session-event-scan` 20/20 PASS。
+- `dev/agent-workflow/evidence/a4-pr7/ci-gate/blueprint-fence-baseline-606a0be7.txt`：按既有"open 重录"协议补一条
+  dated 头注释 + 把那一行改成 `L4822=v5, L7963=v5`；读数取自 gate 自己的报告，不猜偏移。
+  重跑 fence leg：`no new offending path (dirty 21 files/56 sites, universe 1068 tracked files, baseline 21 identities)`。
+
+## Round 141 — 2026-12-05 — 第一次真实模型 Team trial（Alpha.5 A 组 / Alpha.5b / Alpha.6 C-D 组），三个产品缺陷 + trial 蓝图 rev 2
+
+**触发**：用户指令"宿主机插件已更新，请重新测试可用性"、"用 `.env` 里的 `DEEPSEEK_API_KEY` 跑真实模型、模型用
+`deepseek-v4.1-flash`"，并给出上一轮死路的真因——"DSH 要求会话均明确落在某个工作区下才可以启动"。本轮因此是
+第一次在**已安装 bundle**（`profiles/web/node_modules/dsh-agent-team`，只 `rsync` 重建后的
+`packages/runtime/dist/packages/`，宿主路径上没有源码 checkout）上跑真实模型回合的车道。
+
+**环境（逐字）**：`tests/homes/r141-team2`，port **3182**，宿主 `0.2.0-rc.2 @ 639ed01539`，模型 catalog id
+`deepseek-flash`（`deepseek-v4.1-flash` 不是 API 模型名，会被 `INVALID_REQUEST` 拒绝），蓝图 `trial-team`
+`revision: "2"`，绑定 `blueprintContentHash sha256:c7ff07be7a78533ecf68b892f55ac0518dc0537ae13f9cc80f394b7edf6d914f`，
+工作区 `tests/homes/r141-team2/trial-workspace`（`@WORKSPACE@` 由 `docs/trial/install-trial-profile.sh` 替换）。
+
+**测量到的（PASS，均有逐字证据；完整报告 = `dev/agent-workflow/evidence/r141-real-model-trial/REPORT.md`）**：
+
+- **Alpha.5 A 组**：A0 `read newfile.txt` 放行（`sequence 64`）→ A1 `grant` deny 规则（`changed:true`）→ A2 同一 read
+  被 `ADMISSION_OVERLAY_DENY` 拒绝 → A3 `revoke`（`changed:true`）→ A4 恢复放行；overlay 代际 `#1`（1 条 deny 规则）
+  → `#2`（`rules: []`）。即"Leader 改范围 → 下一次成员调用真的改变"。上一轮 A 组全红的原因是 `operationClass`
+  用了车道名 `fs.read`；封闭词表是**工具名**（`read | read_image | write | edit | lsp | bash | pwsh`）。
+- **工具轴双向矩阵**（`centre/inst-0lseca31v7i8.facts.jsonl`）：`read` allow×7 / deny×3、`write` allow×2 / deny×1
+  （`LANE_DENY: fs.write "/etc/passwd" is outside the tool's compiled fs.write lane`）、`grep`/`glob` allow、
+  `bash` allow×6（`laneDecision: ask` → `execution.outcome=completed`）/ deny×3（`ADMISSION_APPROVAL_DENIED …
+  is deny; the call is refused` → `execution.outcome=admission-refusal`，零执行）。
+- **Alpha.5b**：A5 扩张（`read /etc/hostname`）不是 typed 拒绝而是耐久提案
+  `{"changed":false,"reason":"mutation-proposal-pending"}`（`ctrl-1simvsa1ylltz10h9nxak0ys`）；Leader `allow`
+  （`decisionSequence 78`）之后 Worker 仍被 `LANE_DENY … outside the binding's fs.read lane` 拒绝，overlay 仍停
+  `gen2 rules []`——**批准永远不能放宽上界**，这是产品语义的正面证据。
+- **Alpha.6 C 组**：自动 provision 的 Officer（`inst-1pjrsz90tou5`，`CREATED`）→ Worker bash ask 经
+  Officer→Leader handoff 由 Leader 裁决（`decisionSequence 89`）→ 归档 Officer（`SETTLED→ARCHIVED`，`sequence 92`）
+  → 重建（`inst-1ym72hp15tv3`，`ledgerSequence 93`，`ADMISSION_OPEN`）→ 下一次 ask 的 wake intent 指向**新** Officer
+  （`reviewerInstanceId: inst-1ym72hp15tv3`）→ 新 Officer 自己裁决（`decisionSequence 105`）→ Worker 跑出
+  `alpha6-revive` / `exit code 0`。附带测到：Officer 的**执行者侧自审 ask** 被 deny（`100`/`102`）、
+  通知 at-least-once 重复投递（同一 message id 在 Leader seq 195 与 390）而 Leader 只核验不重裁（重裁会
+  `CONTROL_REQUEST_DECIDED`）、durable 行写 `reviewAuthority: leader` 时 **Officer 在它被指派的 leg 上的首个决定仍然权威**。
+
+**发现并修好的产品缺陷（三处，全部在我们自己的 `packages/*`，源码 + 同 commit 的 tracked `dist` 镜像）**：
+
+1. **review-only Officer 永远卡在 `CREATED`**：`team_archive_member` 报
+   `TEAM_RUNTIME_LIFECYCLE_TRANSITION_REJECTED` / `LIFECYCLE_ILLEGAL_STATE`（"CREATED -> ARCHIVED illegal; legal
+   targets [RUNNING, DISPOSED]"），"Officer 死 → 重启"不可达。§29 FSM 无 `CREATED→ARCHIVED` 边，所以修法不是加边，
+   而是让 review-wake 回合本身推进评审者活动：新增 `alpha6/reviewer-activity.ts`（`ADMIT_WORK→RUNNING`、
+   `SETTLE→SETTLED`，`activityVersion` CAS），在 `root.ts` 的 `alpha6ReviewWakeTurnStart/TurnEnd` 接线。
+   live 结果：旧 Officer 到达 `ARCHIVED`（av 4），新 Officer `RUNNING`（av 2）→`SETTLED`（av 3）。
+2. **第二个 Officer 造成静默 `officer-ambiguous` 死锁**：`team_create_member` 造出 `inst-1dt5ld006rt6`
+   （`CREATED`）后所有 case 变 `review-held`/`holdCode:"officer-ambiguous"`，而 CREATED 又无法归档 → 永久死锁。
+   新增 `alpha6/officer-admission-guard.ts` + `root.ts` 的 `performGuardedAction`：当根会话已有 live Officer 时，
+   创建 Officer 模板成员在 ActivationProvider **之前**被 typed 拒绝
+   `TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE`（`reason:"review-officer-already-live"`，零耐久写入）。
+3. **宿主重启后成员无法归档**：`TEAM_RUNTIME_LIFECYCLE_LIVE_EFFECT_FAILED`，`step:"drain-descendants"`，
+   `recursive-drain-unavailable`，"no live agent (quiescence cannot be established)"——凡重启后无驻留 agent 的成员
+   全被卡住，恰好是"Officer 死 → 重启"需要的那个世界。修法在 `stop-drain-lane.mjs`：**cold member**（无常驻 handle）
+   只在公共 `subagents.listDescendants(sessionId)` 返回**零**个 continuable descendant 时判为 quiescent
+   （`{drained:0, quiescent:true}`）；有残留、服务缺失、listing 拒绝一律仍 typed 拒绝。
+
+**测试**：`t12a-m3-recursive-drain` 9/9（M3-4 收敛为"无 handle 且有残留"、新增 M3-8 cold-empty、M3-9 cold-listing-rejects）、
+`p7t3-archive-running` 7/7、`p7t3-descendant-drain` 5/5、`p7t3-dispose-race` 6/6、`p7t3-lifecycle-fact` 7/7、
+`p7t7-integrated-lifecycle-restore` 10/10（合计 35/35），以及 `r136-issue825-officer` 8/8、`a6-root-wiring` 16/16、
+`a6-pr7-merged-wake-host` 1/1、`a6-reviewer-activity` 7/7、`r141-officer-admission-guard` 8/8。全部在 worktree 根
+（root vitest）跑——从 `packages/runtime` 里跑会破 `git ls-files packages` 守卫与 landlock 腿，是假红。
+
+**trial 蓝图 rev 2 与文档**：`docs/trial/trial-team.v5.yaml` 升 `revision: "2"`：`memberIoCeilings` 的 IO 车道**不再**
+带 ask，审批唯一车道 = Team 级 `toolBindings[]`（`dsh.subprocess/bash` + `authorization: ask` +
+`executionBoundary: confined-subprocess`；`dsh.fs/write` allow + trusted-host），`reviewRouting` 指向 `officer`、
+`whenOfficerUnavailable: hold`。`docs/TRIAL-GUIDE.md` 重写相应段落并补 D 组验收行；两个 skill
+（`team-blueprint-authoring` §9、`team-leader-operations` §5/§9）改成"批准车道在 toolBindings、IO 车道 ask 会让
+OS profile 不可编译"的新事实。
+
+**如实披露（四项）**：(1) 本轮对 **scratch home** 做过一次外科手术——D2 那个重复 Officer 行
+`inst-1dt5ld006rt6` 是在守卫存在之前被造出来的，为解锁 trial，在**停机**状态下从
+`tests/homes/r141-team2/storages/team_domain.json` 删除（原子 tmp+rename，mode 600 保持）；改前副本
+`.artifacts/r141-evidence/team_domain.before-cleanup*.json`。这是丢弃 world 的取证手术，**不是**产品恢复路径，
+也不提议当作恢复路径。(2) **`ask` 车道与已批准裁决文本存在张力**：`ute-a1/SCOPE-subprocess-ask.md` §1 写
+"per-call `ask` for process execution is NOT supported and remains fail-closed"，而它 §2 的 REFUTED 测量是
+**persistent-PTY** 车道（真实 ask→allow→grant 消耗后 `NO_BACKEND`，settlement `FAILED`，零字节）。本轮测的是
+**confined-subprocess** 车道：`laneDecision:"ask"` + `decision:"allow"` 后确有 `execution` 事实
+（`outcome:"completed"`、真实 stdout、exit 0），deny 则 `admission-refusal` 零执行。报告把它记为**测量**并显式标注
+车道差异，**没有**改写裁决、没有把 per-call ask 说成承诺；是否扩大承诺范围属于 owner 裁决。
+(3) 模型回合花钱且不确定：所有引用的 `team_*` 返回都是真实 GUI 工具回合，prose 可能与事实不符——本报告的权威
+一律取耐久 ledger 与 `centre/*.facts.jsonl`，两者冲突时点名。(4) `dev/agent-workflow/evidence/a4-pr7/ci-gate/scratch/
+census-comparison-*.json` 是 gate 副产物，按纪律不提交。
+
+**未做 / 未声明**：deny/hold/escalate 的模型级"全链路"只测到 deny 与 self-ask deny，`hold`/`escalate` 仍未测；
+PTY/persistent-shell 车道未测；`PRODUCT-PROVEN` 无；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`；`:3080`/`~/.dsh`/`~/.bsk` 零触碰；API key 只从仓库根 `.env` 读入，未进 argv、未回显、未提交。
+证据根：`dev/agent-workflow/evidence/r141-real-model-trial/`（`REPORT.md` + `d-group.txt`）、
+`dev/agent-workflow/evidence/r141-trial-stdin-default-path/`。**落定（整条 gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 142 — 2026-12-05 — 全新 home 的 stock 安装实测（#831 未复现 / #835 仍成立）+ 修掉一条 pnpm store 文档缺陷
+
+**起因**：round 141 的 trial 虽然跑通，但那个 world 是**先装过、再 rsync 过 dist** 的（该轮已披露），
+因此"第一次来的用户按文档从零装一遍能不能起来"仍是未验证命题，而 issue #831 正是说它不能。
+
+**做了什么（零产品行为改动）**：在**全新** `tests/homes/r142-fresh`（此前不存在）按指南顺序执行
+`pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.13` →
+`install-trial-profile.sh` → `pnpm dsh web --port 3183`，并回读 durable 与**下载 tarball 自己的 dist**。
+
+**实测结果**：(1) 安装 `Done in 28.2s`，lock 解析到 `…/tar.gz/85e8939036c8b9cc284e233c4d3980e5cb985c09`
+= tag peel；(2) installer `TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs)` + `ALPHA6: opted in`；
+(3) boot 成功、`/team-remote` MOUNTED；(4) 安装面 dist 含 `alpha6/officer-admission-guard.js`、
+`alpha6/reviewer-activity.js`，`stop-drain-lane.mjs` 的 `quiescent` 分支在位（9 处命中）；
+(5) **#831 未复现**：`bootPhase: create-or-open` 在空 home 上解析为 `create`，正常写出
+`tables.team_sessions["team-root"]`（`blueprintId: trial-team`、`revision: "2"`），无
+`SessionPersistenceNotFoundError`；(6) **#835 成立**：同一条默认写出 `team-root` 队伍，所以 UI 首开即
+"团队 1 运行中"——stock 默认行为，本轮未测"完全不自动建队"的配置，故不声称有/无此开关。
+
+**修掉的文档缺陷（本轮唯一改动面）**：指南 §3.1 原写 `export pnpm_config_store_dir=…` 让沙箱用户绕开只读
+store；pnpm **11.7.0** 实测**不读**该变量（`pnpm store path` 仍为 `~/.local/share/pnpm/store/v11`），
+只读环境下安装以 `[ERR_SQLITE_ERROR] unable to open database file` 失败。有效写法是 `XDG_DATA_HOME`
+（回显必须为 `$XDG_DATA_HOME/pnpm/store/v11`），已按两臂实测更正；旧写法保留仅作对照，`store-dir` 配置
+写法标为**未实测**。新增 §3.5 记录上述 stock 实测与两个 issue 的现状。
+
+**未做 / 未声明**：UI 体验缺陷 #832/#833/#834/#835 未修；未测"stock 安装完全不自动建队"；无
+`PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`；`:3080`/`~/.dsh` 零触碰；本轮不需要 API key（也未把它放上 argv）。
+证据根：`dev/agent-workflow/evidence/r142-stock-install/`（`REPORT.md`、`boot-3183.log`（token 已删）、
+`durable-team-root.json`、`installed-dist-check.txt`、`pnpm-store-path.txt`、`pnpm-lock-excerpt.txt`）。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 143 — 2026-12-05 — trial 测试报告（`docs/trial/TRIAL-REPORT.md`）+ 把上一轮证据改成可复核形态
+
+**做了什么（零产品行为改动）**：加一份**测试报告**，并且把上一轮"只有数字、没有命令"的证据补成可复跑。
+报告不是新测量，而是把已知测量按"主张 → 判定 → 证据文件 → 复跑命令"重新组织，并**先写清楚哪里没过**。
+
+1. `docs/trial/TRIAL-REPORT.md`（新）：§0 十五行结论表；§1 被测对象（cut / 宿主 / 世界 / 端口）；
+   §2 三个从零安装世界对照（`.13` 的 `r142-fresh`、`.14` 的 `r142-ship`、`.13`+`rsync` 的 `r141-team2`
+   并标注后者是 scratch 手法）；§3 真实模型 Alpha.5 A 组六步 + 5b；§4 Alpha.6 C 组与三个 live 缺陷
+   （D1 reviewer-activity、D2 单活 Officer 守卫、D3 冷成员排水）；§5 门禁十腿与回归套件；**§6 未通过/未覆盖**
+   （#832/#833/#834 OPEN 未修、#835 成立未改、进程 `ask` 待 owner 裁决、若干措辞/交互待办）；§7 最短复跑路径；
+   §8 证据索引。
+2. `dev/agent-workflow/evidence/r142-stock-install/ship-verification.txt`（新）：`.14` 的独立安装复测——
+   空 home → 装 tag → installer → 端口 3184 启动 → 回读。要点：lock 的 tarball =
+   `…/tar.gz/ad75e7fae02be94fd86339918bb48dc8de6b9918`；boot 3 行、无 error/warn、`GET /` 303；
+   durable `team_sessions["team-root"]`（`revision "2"`、`generation 3`）；安装后
+   `packages/runtime/dist/packages/runtime/alpha6` 56 文件与仓库 tracked 镜像 `diff -r` 为空；
+   安装蓝图与"仓库原文 + `@WORKSPACE@` 替换"逐字节相同（sha256 `1494c78ac17d67d23de23e89837d450a9323298931a82ae0cac28c6cf3cee817`）；
+   两个 bundled skill 与仓库 `.agents/skills/` 逐字节相同。
+3. `dev/agent-workflow/evidence/r142-stock-install/installed-dist-check.txt`（改写）：给每个数字补上产生它的
+   **确切命令**（`grep -c 'review-officer-already-live' …/alpha6/officer-admission-guard.js` = 1、
+   `grep -c 'quiescent' …/stop-drain-lane.mjs` = 9），并补 `.13`/`.14` 两世界对照与"口径说明"
+   （`grep -c` 数匹配行；宽口径为 4 个文件 / 33 次出现，两世界同值，故对照在两种口径下都稳定）。
+   上一轮这两个数字缺命令 ⇒ 不可复现，是本轮修掉的**证据缺陷**，不是产品缺陷。
+4. 版本面：`package.json` → `0.3.0-trial.15`，README 安装行 → `.15`，TRIAL-GUIDE 增补 round-143 段、
+   §1 表与 §3 命令随 tag 更新、§3.5 指向新的 tracked 复测证据、§12 证据表新增两行。`dist` 镜像未动。
+
+**为什么值得单独一轮**：owner 要的是"功能完整可用版本 + 测试报告"。产品侧本轮没有新测量，所以不做新声明；
+但报告必须能被人拿去复核，而上一轮的两条证据（数字无命令、`.14` 复测只在 PR 注释里）恰好过不了这一关。
+
+**未做 / 未声明**：#832/#833/#834 仍未修（GUI 主路径不可用是这份报告里最该被读到的结论）；#835 未改；
+未测"stock 安装完全不自动建队"；进程 `ask` 的裁定文本未改；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；
+PR #822 仍 **DRAFT**，无 merge、无 release；`CORE PATCH BUDGET = 0`；`:3080`/`~/.dsh` 零触碰；本轮不需要 API key。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+**补记（同一轮，commit 后自检）**：报告初稿把 §0 第 7 行写成"驱动十五个 `team_*` 工具"，回读会话日志后
+发现不成立——把 `tests/homes/r141-team2/sessions/` 下**全部 10 个**会话解码（1632 条记录）数工具名，
+实际被调用的是**十四个**，`team_get_config` 一次未调（`team_list_pending_control` 121、`team_resolve_control` 77、
+`team_delegate` 61、`team_collect` 49、`team_list_members` 45、`team_create_member` 33、`team_send_message` 25、
+`team_archive_member` 25、`team_grant_permission` 25、`team_revoke_permission` 17、`team_list_templates` 13、
+`team_follow_up` 9、`team_report_progress` 9、`team_request_control` 9，`team_get_config` 0）。已把结论改成
+"工具面覆盖率 14/15"，并在 §6 未覆盖表里单列这一条，附计数方法。这正是本报告存在的意义：**它自己也要能被打脸**。
+
+## Round 144 — 2026-12-05 — 真实世界强杀后的 `SETTLEMENT_WRITER_CONFLICT`（#836）：写者锁改用进程身份而非 pid 号
+
+**触发**：round 143 用 `v0.3.0-trial.15` 从零装出 `tests/homes/r143-ship` 并验完启动后硬杀，
+本意只是收尾；再启动时**连续两次**失败：
+
+```
+bootstrap FAILED: SETTLEMENT_WRITER_CONFLICT … already has a live writer (pid 20)
+```
+
+宿主上 `kill -0 20` = `ESRCH`（无此进程），锁内容
+`{"acquiredAt":"2026-12-04T21:33:55.309Z","bootId":"213cb31f-…","host":"local","pid":20}`
+（锁 hash `173fd006…`，两次尝试各自重写后的 hash `db4724dd…`；日志 digest `9bb4315a…` / `73b29ab2…`）。
+即：**这个 pid 号只在 boot 进程所处的 PID namespace 里有意义**（DSH bash 工具每次调用一个 pid namespace，
+自 pid 常常是 3/40 这种小号），而判据 `same bootId && kill(pid,0)` 只回答"这个号此刻存在吗"，
+回答"是"就永久拒绝——没有任何恢复路径，只能手工删锁。这是真实缺陷，不是测试瑕疵。
+
+**修复（`packages/runtime/settlement/execution-settlement.ts`）**：
+1. 锁新增 `processStart` = `/proc/<pid>/stat` 第 22 字段（start ticks，USER_HZ=100），
+   与 pid + bootId 组成"进程身份"。同 boot 下 pid 必须仍带**记录的** ticks 才算活跃写者；
+   号被复用（含跨 namespace 撞号、pid 回收）= ticks 不符 ⇒ 回收，且回收时记
+   `UTE2-WRITER-LOCK reclaimed previousPid=… previousBootId=… [previousStart=…] at=…`。
+2. 可重入判定收紧为 pid + bootId + ticks 三者一致。
+3. **旧格式锁（`.15` 及更早，无 ticks）也能自愈**：pid 已死 ⇒ 回收；pid 活着 ⇒ 用
+   "出生时刻 = `btime` + ticks/USER_HZ" 证明——出生**晚于** `acquiredAt`（+60 s 时钟裕量）的进程
+   不可能是写这把锁的人 ⇒ 回收；`/proc` 不可读时不猜，仍保守拒绝。
+4. 活跃写者依旧被拒绝，且**锁字节不变**（`assertLockHeld` 保证旧写者随后自行停止，不产生静默双写）。
+
+**证据（`dev/agent-workflow/evidence/r144-lock/`）**：
+1. `writer-lock-reuse-repro.mjs`（新）：三用例——A 旧格式撞号锁、B pid 复用（写入 dead 写者的
+   `processStart`，与现持有该号的进程不符）、C 活跃写者正控（植入**真实** ticks，必须拒绝）。
+   在 `.15` 装出的字节上跑：A、B 均 `SETTLEMENT_WRITER_CONFLICT`、C 拒绝 ⇒ `2-CASE(S)-UNEXPECTED`；
+   对本轮源码跑：A、B 回收（日志带 `previousStart=`）、C 仍拒绝 ⇒ `ALL-CASES-AS-EXPECTED`。
+   两次输出原文在 `repro.txt`。（第一次写这个脚本时把 B 植入成"外来进程的真实 ticks"，
+   那当然是合法拒绝——正控；脚本因此改成植入不匹配的 ticks，并补 A 用例覆盖旧格式。）
+2. `world-lock-state.txt`（新）：失败现场取证——锁 JSON、两次启动失败原文、宿主 `ESRCH`、
+   锁/日志 hash，以及"该 pid 在 boot 之外不存在"的判据命令。
+3. 单元/回归：`packages/runtime/test/vnext-admission.test.mjs` 新增 ADM-184（活跃写者被拒 +
+   锁字节不变；pid 回收后回收成功；负控再次拒绝）与 ADM-185（旧格式：出生晚于 `acquiredAt` ⇒ 回收；
+   `acquiredAt=now` ⇒ 拒绝；pid 已死 ⇒ 回收）。全文件 174 tests / 0 fail。
+
+**顺带补上一轮的证据缺口**：`.15` 的从零安装复测落成 tracked 证据
+`dev/agent-workflow/evidence/r143-stock-install/ship-verification.txt`：安装 transcript `Done in 25.7s`、
+preflight 41 PASS、boot 3 行 0 error/warn、blueprint `sha256 3ec96ed3…`（仓库原文）/ `d6322e67…`（安装后，
+= 原文 + `@WORKSPACE@` 替换）、alpha6 dist 56 文件与两个 bundled skill 均 `diff -r` 为空、
+durable 行 `contentHash a7433ec2…` / `generation 3` / `revision "2"`；每个数字都附产生它的命令。
+**又抓到一条自己的坑**：`@WORKSPACE@` 替换必须用**绝对** home 路径，用相对路径会算出假 mismatch
+（第一次就是这么算错的），已在证据里写明。
+
+**文档面**：`docs/plans/memo/ute2-settlement-20261120/README.md` §5.6 改成 ticks 身份 + 旧锁出生时间证明 +
+新日志行 + #836/ADM-184/185；`docs/TRIAL-GUIDE.md` 标题/tag 表/命令随 `.16` 更新，并新增
+**§9.4 启动被 `SETTLEMENT_WRITER_CONFLICT` 挡住怎么办**（症状、`.16` 自愈行为、如何查锁、
+仅对 `.16` 之前的世界才建议 `find … -name .settlement-writer.lock -delete`）；`docs/trial/TRIAL-REPORT.md`
+§6 把 #836 标为"已修（本 tag）"并指向 `evidence/r144-lock/`；`docs/STATUS.md` 新 CURRENT 段；
+`package.json` → `0.3.0-trial.16`，README 安装行 → `.16`。
+
+**未做 / 未声明**：`.15` 写下的旧锁是"未来生效"的自愈——其形状（pid 出生晚于 `acquiredAt`）能恢复；
+但若旧锁的 pid 恰好属于一个**早于** `acquiredAt` 出生、且现在占着同号的无关进程，仍会被保守拒绝
+（这是取舍，见 §5.6，宁可让极少数人手删锁，也不冒双写风险）。#832/#833/#834/#835 未动；
+无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`（改动只在本仓
+`packages/*` 源码 + tracked `dist` 镜像）；`:3080`/`~/.dsh`/`~/.bsk` 零触碰；本轮不需要 API key。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 145 — 2026-12-05 — 真实模型下的 GUI 全流程回合；#832 判为 `CORE_SEAM_BLOCKER`（跳转变可解释的 no-op）、#833 修掉、#834/#835 定级
+
+**触发**：owner 指令"我已经完成了宿主机上插件的更新，请重新测试可用性"，并授权"可以使用 `./.env` 中的
+`DEEPSEEK_API_KEY` 执行真实模型运行测试…使用 `deepseek-v4.1-flash` 模型"（catalog id 是 **`deepseek-flash`**）。
+于是本轮不再只跑 mock/单测，而是**按用户路径用浏览器把产品走一遍**。
+
+**结果 1（这是本轮的主要产出）：`.16` 装出的实例上，GUI 全流程 + 真实模型回合 PASS。**
+世界 = `tests/homes/r144-ship`（round 144 原地装回 `.16` 的那个），port **3187**。建队 → 进团队页 →
+在 Leader 对话里由 Leader 自己驱动 `team_list_members` / `team_list_templates` / `team_delegate` /
+`team_collect`（×6）/ `team_list_pending_control` / `team_resolve_control(allow)`（×2）跑完一个真实任务：
+worker `inst-0rsogvi15cuw` 返回 **87 个顶层目录**，`succeeded`、`settledSequence 20`，9 分 5 秒，
+675K tok。随后 Leader 用 `ask` 把一条**与本任务无关**的 Officer bash 审批（`ctrl-0a5r3u318jwce80yw6bqt1uq`
+/ `case-0jnbrbu0ejbqu11e65v841vo`）交回人类——它没有替人做决定，这正是期望行为。逐字证据 =
+`dev/agent-workflow/evidence/r145-real-trial/`：`REPORT.md`（§1 走查、§2 回合、§3 工具逐条、§4 判定表、§5 seam 证明）、
+`vom/10-open.txt`…`13-real-final.txt`、四张截图（`05-after-create.png` / `07-team-tab.png` / `11-real-round.png` /
+`13-real-final.png`）、`server-boot-3187.log`、`ship-verification-16.log`。
+该世界**仍在运行且带一条待人工处理的 `ask`**——按证据保留，不静默应答。
+
+**结果 2：issue #832 拆成两半，一半是 bug（已修的前轮）、一半是 `CORE_SEAM_BLOCKER`。**
+"建完队没有入口进 Leader 对话 / composer 始终禁用"这一半在前轮已修，本轮实测确认可用。
+剩下"在团队摘要卡上点跳转 → 切到团队标签页"：可见标签的唯一来源是 `useStore(s => s.view)`
+（`skeleton/ConversationSession.tsx` L63-64，来自 `createConversationStore`），而公开 seam 只有注入给
+会话**头部**的 `selectView`（`contract/slots.ts` L320-345）；`conversation.input.dock` 的 owner props 只有
+`InputZone {session, input}`——**没有任何公开写入口** ⇒ 记为 `CORE_SEAM_BLOCKER`，不做 upstream patch
+（`CORE PATCH BUDGET = 0`）。本轮把这条死路改成**可解释的 no-op**：`TeamDockPanel` 现在拿得到 `sessionId`，
+点击时经公开的业务通知 seam `conversation.input.for(actx).notify('info', …)` 提示"团队页在标题栏的
+对话/轨迹/团队 里点「团队」即可"（locale key `team:dock.jumpHint`），不再假装跳转。issue #832 的 verdict
+评论已贴出（comment 7426034170）。
+
+**结果 3：issue #833 修掉"按钮禁用却不说原因"（`packages/client/src/ui/TeamCreationPanel.tsx`）。**
+未选蓝图（`status === 'none'`）时新增 `[data-intent-need-blueprint]` 说明"先选择一个团队蓝图：选定后会自动
+运行兼容性检查，创建按钮才会启用"，禁用的创建按钮带同文 `title`；选定蓝图（`OPEN`）后两者一并消失。
+R119 的回归测试钉住这三件事（`team-creation-panel.client.spec.tsx`）。**同一 issue 里的"蓝图下拉点了没反应"
+不是产品缺陷**——那是原生 `<select>`，bsk 截不到 OS 弹层，属测量假象；报告写明、不去"修"。
+
+**结果 4：两条如实披露的未闭合项。** #834（创建过程反馈只在弹窗里）仍 **OPEN**，下一轮候选同样是
+`conversation.input.for(actx).notify` 这条公开 seam；#835（首启自带团队）成立且是 **stock 默认**——
+`bootPhase: create-or-open` 在用户建队前就写出 `rootSessionId: team-root`，属 trial 层**设计**而非损坏，
+缺的只是 provenance 标注，单独排期（`REPORT.md` §4 的判定表逐条给了证据与结论）。
+
+**代码面**：`packages/client/src/plugin/team-mount-core.ts`（`TeamSessions.binding?/scope?` + 新增导出
+`TeamAgentScope` / `TeamConversationNotice`；`openTeamTab(sessionId)` 解析 `binding(id)?.ctx ?? scope(id)` 后发通知，
+D-T9-4 注释改成钉住行号的论证）、`ui/TeamDock.tsx`（`openTeamTab: (sessionId: string) => void`、`TeamDockPanelProps.sessionId`）、
+`ui/TeamCreationPanel.tsx`、`ui/locales.ts`（两条新 key 的 zh/en）；测试 60 files / **946 tests** 全绿，
+`typecheck` 干净（`packages/client/dist` 未跟踪，无需重建镜像）。`package.json` → `0.3.0-trial.17`。
+
+**文档面**：`docs/trial/TRIAL-REPORT.md`（§0 判定行 + §1/§2 世界与回合 + §6 四个 issue 的判词 + §7/§8 证据）、
+`docs/TRIAL-GUIDE.md`（身份表/安装/tag 行 → `.17`，§12 新增本轮证据行）、`README.md` 安装行 → `.17`、
+本文件 + `docs/STATUS.md` 新 CURRENT 段。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（改动都在本仓 `packages/client/*` + 文档/证据）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；
+API key 只从仓库根 `.env` 读入，未进 argv、未回显、未提交。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 146 — 2026-12-05 — `.17` 从零安装验收 + 真实模型 GUI 两回合（Alpha.5 两面、Alpha.6 完整升级链、grant/revoke 边界、#835 复现）
+
+**触发**：owner 授权的连续自主实施窗口内，继续"上一版交到别人手上能不能用"的验收——把 `v0.3.0-trial.17`
+装进**全新** home，再用真实模型按用户路径走两回合。世界 = `tests/homes/r146-ship`（从目录不存在起步），
+port **3188**，模型 `deepseek-flash`（`deepseek-v4.1-flash` 是 API 侧非法名，实测会 `INVALID_REQUEST`）。
+
+**结果 1：`.17` 从零安装 + 启动全绿。** `pnpm dsh plugin --profile web add
+'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.17'` → `Done in 28.6s using pnpm v11.7.0`（`Packages: +7`）；
+lock 里 tarball = `662a88a674aef4db7f20c191b2347892a9f210f4`，与 `git rev-parse v0.3.0-trial.17^{commit}` 相同；
+installer 报 `deepseek-official / deepseek-flash`，Alpha.6 opt-in 与两个团队技能都在。安装后
+`packages/runtime/dist`、`packages/client/composition-shim`、`.agents/skills` 与仓库 tracked 字节**逐字节相同**
+（`diff -r` 空）。boot 仅两行 `UTE2-WRITER-LOCK reclaimed previousPid=…`，`error|fail|warn` 匹配 **0**；
+`GET /` → 401、`GET /?token=` → 303。原始输出与可复跑命令 = `dev/agent-workflow/evidence/r146-ship/ship-verification-17.log`。
+
+**结果 2：真实模型 GUI 两回合，Alpha.5 的 allow 与 deny 两面都量到。** 6 轮 / 85 步 / 4.6M tok /
+`278–283 tok/s`。worker `inst-123evrl0yoxs`：`write`（首条因父目录不存在 `ENOENT` 失败——非策略拒绝）→
+`bash` 建目录 → `write`/`read`/`grep` 全部 allow-completed（`1: R146-WRITE-OK`、`Found 1 match …`）；
+第二回合 `edit` allow-completed（`has been updated successfully`）→ `read` 回 `R146-EDIT-OK` → `glob` 命中。
+deny 面两条，`outcome: admission-refusal`、零执行：`write /tmp/r146-outside.txt` →
+`LANE_DENY: fs.write "…" is outside the tool's compiled fs.write lane (policy generation a5sf1:392a…c9)`；
+`read /etc/hostname` → `LANE_DENY: fs.read "…" is outside the binding's fs.read lane (…同一承 generation)`。
+逐工具原文 = `evidence/r146-ship/facts-{worker,officer}-*.jsonl`（`decision`/`refusalCode`/`outcome`/`reason`）。
+
+**结果 3：Alpha.6 完整升级链第一次在 `.17` 上量到（原始时间序）。** 23:08:46.212 `control-request-recorded`
+（worker `bash cat tool-accept/write-ok.txt`，`ctrl-15os49703ho6je09kmbst0th` / `case-00g5b9z0hlqnnq0mt4hvh1xx`）
+→ 23:08:46.232 `team-review-wake-routed` 且 `deliveredToInstanceId` = Officer `inst-0ekibn914x2o`
+（`session-team-child-7fa4342118c5b98dee8e1cd4ab1e33f4`）→ 23:09:17.611 **`control-current-leg-transferred`**
+（`actor.kind: "officer"`、`approvalCaseId` 同案、reason 含 `reviewAuthority=Leader`）→ 23:09:56.674
+`control-decision-recorded` `decider {instanceId: "inst-leader", role: "leader"}` `decision: "allow"` →
+worker `bash` 真实执行并回 `R146-EDIT-OK` / `[Command finished with exit code 0]`。即**按蓝图路由给 Officer、
+Officer 不自行裁决而交棒、Leader 拍板**。同一次运行里 Officer 自己的两次 `bash` 申请被 deny：
+`ADMISSION_APPROVAL_DENIED: the durable control decision for "ctrl-…" is deny; the call is refused`（零执行），
+而它的越界 `glob` 是 `LANE_DENY`——两条拒绝轴可分别触发、可分别取证。耐久账本 46 行：
+`control-request-recorded 6` / `control-decision-recorded 6`（decider 全为 `inst-leader`）/
+`team-review-wake-routed 2` + delivered 2 / `control-current-leg-transferred 1` /
+`governance-proposal-recorded 1` / `member-lifecycle-changed 4` / `team-coordination-recorded 3` /
+`team-message-delivered 3`。
+
+**结果 4：Leader 改权限的边界复测（与 round 141 的 A5/Alpha.5b 同结论）。** `team_grant_permission`
+（read / `subtree:/etc` / allow）先回 `mutation-proposal-pending`（`case-0v8cujw0wg37sh1mwb65a0sl`），
+Leader 具名 allow 后回 `{"status":"permission-mutated","verb":"grant","changed":true}`、overlay 落 gen 1
+（`rules:[{effect:"allow",operation:"read",resource:"subtree:/etc"}]`）；worker 重试 `read /etc/hostname`
+**仍是同一条 `LANE_DENY`、同一 policy generation**；`team_revoke_permission` 回 `changed:true`、gen 2 `rules:[]`，
+重试仍拒绝。结论：**审批能改 overlay，不能抬高编译期上界**——这是设计法，本轮再次量到，不当作缺陷。
+
+**结果 5：三条如实披露。** (a) `issue #835` 在 `.17` 全新 home 上**复现**：`tables.team_sessions["team-root"]`
+与 Officer `inst-0se2hmp1dfk5` 于 `2026-12-04T22:56:36.980Z` 写入，早于任何用户动作（stock `bootPhase:
+create-or-open`，缺 provenance 标注）。(b) `bash` 的 `ask` 请求只带 `fingerprint`、不带可见命令，裁决者无法
+据此判断意图——Officer 两次 bash 因此被 deny，属可用性缺口。(c) `write` 不自动创建父目录，首次 `write`
+因 `ENOENT` 失败（非策略拒绝，但容易被误读为权限问题）。Alpha.6 的「Officer 死亡后重新拉起」与
+「Leader 手工建 Officer vs 自动 Officer」两臂本轮**未测**，报告写明不声称覆盖。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（本轮只动文档/证据/版本号，产品字节 = `.17`）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；
+API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未提交。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 147 — 2026-12-05 — #834 部分缓解（创建成功后的通知走宿主公开 seam）；`.19` 只改 client 侧
+
+**背景**：round 145 把 #834 定级为 OPEN——创建反馈（"正在创建…"、进度）只在创建面板/overlay 存活期间可见，
+面板一关就只剩 dock 的 `团队 N 运行中`。round 145 同时记录了候补路径：同一 `conversation.input.for(actx).notify`
+seam（#832 的 dock hint 已经用过）。本轮实现"创建**完成**之后仍留一条可见痕迹"这一段。
+
+**改动（仅 `packages/client` + 测试）**：`TeamCreationPanel` 新增可选 prop `announceCreatedTeam?(teamSessionId)`，
+在两条终止成功分支各调用**恰好一次**——两段式流程在初始工作落定、projection 拉取之后；`handoff.create`
+的 `completed` / `completed-without-handoff` 分支同样调用；overlay 面板与零态面板都收到。`TeamView` 的
+`TeamViewCreationFace` 与 `NewTeamEntry` 注入面各加一个成员并透传。`team-mount-core.ts` 新增
+`announceCreatedTeam(sessionId)`：解析 `ctx.sessions.binding?.(id)?.ctx ?? ctx.sessions.scope?.(id)`，取
+`actx.get('conversation')`，发 `notify('info', t('intent.createdNotice'))`；新根尚未进客户端列表时做一次
+`sessions.refresh()` 后重试（与创建路径的 robust-open 同一理由）；永不上抛、不发 carrier RPC。`locales.ts` 新增
+`intent.createdNotice`（zh/en）。
+
+**测试**：`team-creation-panel.client.spec.tsx` 成功臂断言通知恰好一次且地址 = 创建返回的 `rootSessionId`，
+新增失败臂断言"typed create 失败时不发通知"；`client-plugin-mount.test.ts` 新增两臂：通知经 seam 落到目标
+会话且无 carrier 调用；scope 缺失时静默不抛。`pnpm --filter @dsh-agent-team/client run typecheck` 干净；
+`vitest run test/team-creation-panel.client.spec.tsx test/client-plugin-mount.test.ts` = **2 文件 / 74 测试通过**。
+`pnpm --filter @dsh-agent-team/client run build` + `node scripts/build-client-composition.mjs packages/client
+packages/client/composition-shim` 重写 tracked bundle（1,344,140 B），与源码同 commit（round 145 的 gate 教训）。
+
+**真实 UI 实测（scratch 热拷，已披露）**：`tests/homes/r146-ship`（port 3188，装的是 `.17`）仍在运行，把重build 的
+`client-bundle.js` 拷进该 profile 的 `node_modules/dsh-agent-team/packages/client/composition-shim/` 后刷新页面，
+用 browser-skill 走真实路径：sidebar `新建团队` → 蓝图下拉 `trial-team` → 兼容 `✓ 就绪` → `创建团队` → overlay
+关闭、新根会话打开。+8s 的 VOM（`evidence/r147-issue834/vom/20-after-create.txt`）出现：
+`status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"`
+以及 `button "团队 1 运行中"`。同一提交的耐久域摘录（`durable-after-create.txt`）确认真实建队，非 UI 假象：
+`tables.team_sessions["session-2f8e057b-4d85-4af2-b579-a2e5185d68f5"]`（`createdAt 2026-12-04T23:30:04.026Z`，
+`generation: 3`，blueprint `trial-team` rev 2）与 `provision-member-instance inst-0dct0lf1554z` label `Officer`
+（`23:30:04.280Z`）。刷新后通知消失（`vom/30-reload-notice.txt` 零匹配）——transient，如实写进报告。
+
+**结论与边界**：**#834 仍 OPEN**，本轮只是部分缓解：(a) 通知 transient；(b) "创建中"的阶段反馈未改；(c) 热拷是
+scratch 手法，**从零安装 `.19` 的复测归下一轮**。Alpha.6 的「Officer 死亡后重新拉起」「手工建 Officer vs 自动
+Officer」两臂仍未测（延续 `TRIAL-REPORT` 第 23 行），不声称覆盖。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（无 upstream patch）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env`
+由启动 shell 读入，未进 argv、未回显、未提交。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 148 — 2026-12-05 — `.19` 从零安装验收 + 真实模型 Alpha.6 两条臂（自动 Officer / 归档后重建）；新缺口 #837（wake 只给注意力不给签字权）
+
+**目标**：上一轮留下的两件挂着的事一起做完 —— (a) 从零安装 `v0.3.0-trial.19`，并在**装出来的字节**上确认 #834 的
+创建通知；(b) 用真实 `deepseek-flash` 把 `TRIAL-REPORT` 第 23 行仍标"未测"的 Alpha.6 两臂跑完（Officer 自动 vs
+Leader 手工创建/替代、Officer 死亡后重新拉起）。**本轮零产品改动**：`CORE PATCH BUDGET = 0`，只产证据、文档、版本号。
+
+**安装（从零）**：`tests/homes/r148-ship` 目录不存在起步 → 从 `github:…/dsh-agent-team#v0.3.0-trial.19` 装 →
+`install-trial-profile.sh` → `dsh web`。`Done in 29.3s using pnpm v11.7.0`；lock 里 tarball =
+`30fa47c86c0d1180f74b540422857350113ada64` = `git rev-parse v0.3.0-trial.19^{commit}`；安装后 `packages/runtime/dist`、
+`packages/client/composition-shim`、`.agents/skills` 与仓库 tracked 镜像**逐字节相同**
+（`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`）；boot 干净，`GET /` → 401、
+`/?token=` → 303，0 error/fail。原始 transcript = `dev/agent-workflow/evidence/r148-ship/ship-verification.log`。
+
+**#834 在装出来的 `.19` 上**：`新建团队` → 首次为 `[data-intent-need-blueprint]` 提示（#833）→ 选蓝图后
+`兼容性 ✓ 就绪` → `创建团队` → overlay 关闭、新根打开，VOM 出现
+`status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"`
+与 `button "团队 1 运行中"`；整页刷新后该 `status` 消失（`vom/21-after-reload-notice-gone.txt` 零匹配）——
+**transient，如实写进报告**。另用"创建并发送"路径建了第二个团队（带初始任务），用于本轮真实模型回合。
+
+**真实模型回合 1（自动 Officer 臂）**：world `tests/homes/r148-ship`、port 3189，root
+`session-e8408336-7b41-4b06-8b20-c14ac5e166f6`，6 轮 / 66 步 / 2.7M tok。首启（用户未做任何动作前）耐久域已有
+`tables.team_sessions["team-root"]`（`createdAt 2026-12-04T23:41:47.029Z`）与 Officer `inst-0se2hmp1dfk5` ——
+**#835 在 `.19` 上第三次复现**（stock 默认，见 `vom/02-first-boot-state.txt`）。装出来的团队自动 provision 出 Officer
+`inst-0qjzdvf0xwl0`；worker `inst-08854u61mzif` 的 `bash` ask（`ctrl-…`）触发 `team-review-wake-routed` seq 10，
+`recipientInstanceId inst-0qjzdvf0xwl0`、`routeRole "officer"` → delivered。**但终态决定不是它做的**：本轮 24 行
+ledger 里 6 条 control 请求**全部**由 `inst-leader` 裁决（2 allow / 4 deny）；worker 真实执行 `echo R148-ARM-A`
+（exit 0）。被唤醒的 Officer 无法裁决，转而自己发 `bash` 申请；Leader 把一条与本任务无关的 ask **交回人类**
+（`vom/34-human-ask-officer-loop.txt`），操作者答 **deny**（策略决定，不是产品行为）。终态 worker / Officer 双 `SETTLED`。
+**同一 `[team-root-work requestToken=team-work-a2fb53ef-…]` 被重投 5 次**，每次起一个完整回合
+（`vom/38-round1-redelivery.txt` 里 5 个 `收到执行请求 07:55` 块；最终计数 `8 轮 90 步 · 4.6M tok`）——
+at-least-once 没有会话层去重，如实登记。
+
+**真实模型回合 2（替换臂）**：1 分 18 秒。Leader 在 incumbent 活着时先试建第二个 Officer → 拿到原文拒绝
+`Error: TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: … Archive the incumbent first, then create the replacement.`
+→ `team_archive_member`（seq 27，`SETTLED -> ARCHIVED`，六步：close-admission / interrupt / drain-descendants /
+wait-quiescence / release-residency / commit-archive）→ `team_create_member`（seq 28）建 `inst-0j8nhg507zoa`
+（label `Officer-R148-B`）→ 下一次 worker ask `ctrl-0djsgwy1l3rsfj1kqy7as1fw` 的 wake seq 32 `recipientInstanceId
+inst-0j8nhg507zoa` → allow seq 35 → worker 真实执行 `echo R148-ARM-B`（exit 0）。替换 Officer 自己那条 bash ask
+（`ctrl-1ek6vsx0s20efi1ss6r3n1rq`）被 deny seq 38；终态 worker `SETTLED`、Officer-R148-B `SETTLED`、旧 Officer `ARCHIVED`。
+
+**新发现 → issue #837**：`https://github.com/ArmourPiercer1/dsh-agent-team/issues/837`「Alpha.6: the review wake gives
+an Officer attention, not authority — it cannot decide and can loop on its own asks」。核心读数：两轮 8 条终态决定
+**全部**由 `inst-leader` 作出；wake 只把"有人要审批"这件事送到 Officer 面前，签字权仍在 Leader 的 durable leg 上。
+真实模型 Leader 自己的复盘与外部观测一致（"wake 赋权与 durable leader leg 不一致 … 本次两轮所有终态决定均由
+leader 作出"）。另登记两条：root-work 重投 5 次无去重；Leader 建出的成员继承 **root 的工作区**（本轮为 `projects`）
+而不是团队工作区。
+
+**如实披露本轮自身的缺陷**：(a) root 会话工作区是 `projects`——UI 工作区选择器够不到
+`tests/homes/r148-ship/trial-workspace`，故工作区读数只能说明"继承 root"；(b) 有一次多余建队
+（`session-d414c684-c202-4975-93b9-1b2b1458c7fc`，Officer `inst-1k7ll9x0koah`，没有任务、未使用）；
+(c) 人类那条 `deny` 是操作者策略；(d) 会话 transcript 用 zstd 只解出 260–267 B，**不可读**，故一律只引用
+ledger / facts / VOM，不引用模型原话以外的内容。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+`CORE PATCH BUDGET = 0`（本轮无 upstream patch、无产品改动）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从
+仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未提交。#834/#835/#837 全部仍 **OPEN**（#837 新立）。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 149 — 2026-12-05 — 推翻 R148 的「wake 只给注意力」结论；Officer 交接（transfer）对 Leader 不可见 → 修成独立通知；真实模型三次实测
+
+**目标**：把 R148 留下的 #837 从"结论"降回归"错误结论"，并回答一个可测的问题 —— **Officer 把 leg 交回给
+Leader 时，Leader 从哪里得知？** 本轮**有产品改动**（全部在插件自有包内，`CORE PATCH BUDGET = 0`）：新增
+`[team-control-transferred …]` 交接通知；不加任何 upstream patch、不改决策路径、不改创建期通知字节。
+
+**推翻 R148 §6.1**：R148 的"wake grants attention, not authority / 8-of-8 因为 Officer 无权决定"**不成立**。
+代码事实：ask 行由 `alpha6-ask-case.mjs` 硬编码 `kind: "leader-approval"` + `reviewAuthority: "leader"`
+（这是该 leg 的权限**下限**，不是派给 Leader 的指令）；`review-router/router.ts` 把 wake 路由给 Officer；
+`review-wake/delivery.ts` 的 wake 文本写"You are the assigned reviewer … is yours to decide"；
+`tools.ts` 的 `team_resolve_control` 对非 Leader 调用者转发 `assignedOfficer: true` —— **权限可委派**，
+Officer 确实能签。两个读者被告知两套故事；先到先得，后到者吃 `CONTROL_REQUEST_DECIDED`（R148 实测
+`vom/37-round1-final.txt:239`）。R148 的 8-of-8 是"Leader 先到"，不是"Officer 无权"。
+
+**实测世界**：`tests/homes/r148-ship`（:3189，`v0.3.0-trial.20` 字节，blueprint rev 3）→ 预修测量；
+`tests/homes/r149-fix`（:3190，dev-link 装本轮 worktree，blueprint rev 3）→ 修后两次真实模型运行。
+模型一律 `deepseek-flash`（`deepseek-official`）。
+
+**预修测量（r148-ship，`evidence/r149-rev3/`）**：seq 67 ask `ctrl-01429i41wha6bv1m1igy61ci` 00:29:10.815 →
+seq 68 wake `route=officer` → seq 70 `control-current-leg-transferred` 00:29:21.011（actor=officer，
+cause=officer-handoff，带 reason），**Officer 未起 shell、未自问**（rev 3 提示词生效）→ 之后 8 分 52 秒无裁决。
+Leader 自述原文："这条通知……只是运行时'有人在等 Leader 审批'的通用提示，**没有**任何 hold / failed-wake 事实说明
+Officer 不可用"。**这 8 分 52 秒是操作者指令造成的**（本轮要求 Leader 不裁决），不作为产品读数；产品事实是
+**那条通知里没有任何一个字段说明 leg 已经转移**。
+
+**根因（代码）**：transfer 消费端 `packages/runtime/src/plugin/vnext/root.ts`（`alpha6ReviewEventSink`）在
+`current-leg-transferred` 分支**复用创建期渲染器** `renderLeaderApprovalNotification(record)`，而该渲染器只投影
+**请求行**——请求行里没有委派/转移字段（`reviewAuthority` 永远是下限 `leader`）；同时
+`CurrentLegTransferRecord`（`control/types.ts`）**漏了 `reason`**（durable fact 里本来就写了）。于是转移前后
+Leader 收到的字节完全相同。
+
+**修复**：新增 `packages/runtime/control/leader-transfer-notification.ts`
+`renderLeaderTransferNotification(request, transfer)`：独立 dedup token `[team-control-transferred requestId=…]`、
+`handedOffBy: officer <id> | trusted-team-runtime`、`cause:`、`reason:`、`transferredAt:`、"It is now YOURS to
+decide"、"that reviewer has no act left on it"；`CurrentLegTransferRecord.reason?` 补进类型；`control/index.ts`
+导出；`root.ts` 的 transfer 分支改为渲染并走 `live.deliverRootControlNotification`（`human-current-leg` 分支不动）。
+测试 `packages/runtime/test/a6-pr2c-transfer-notice.test.ts`（5 条）+ 相邻 3 个通知/转移测试 = **38 passed**。
+`renderLeaderApprovalNotification` 与 wake 文本**字节不动**（C1 goldens 仍钉住）。
+
+**修后真实模型（`evidence/r149-fix-run1`、`r149-fix-run2`）**：
+- run1（root `session-af3b8f39…`）：ask 00:51:17.751 → wake `route=officer` → **Officer 5.9 秒后 allow**
+  （decider `inst-06zx1zd03jfp`）→ worker 真跑 `echo R149-TRANSFER`、settle；Leader `team_resolve_control`
+  **零次**（它自己报告"一次都没调用"）。完整委派链在真实模型上**成立**。
+- run2（root `session-63da2054…`）：ask 00:54:44.866 → wake `route=officer` → **00:54:48.771 transfer**
+  （cause=officer-handoff，reason 原文"only the requestId was provided — no summary, toolName, kind, or
+  authority scope"）→ Leader 会话里出现**新的**通知原文 `[team-control-transferred
+  requestId=ctrl-1xbxthi0qzuxm90kzb2og0uz] The review of this Team member operation was handed back to you.
+  It is now YOURS to decide.`（`vom-leader-transfer-notice.txt`）。**但 Leader 没有当场动手**：它整轮卡在
+  `team_collect`（"Longer wait for officer review decision"）里，通知进了队列（界面 `2 条排队消息`），它反复
+  读到 `Officer SETTLED` 却读不到"leg 已经归我"。根因是设计选择：`deliverRootControlNotification` 走
+  await-idle 路径（`agent-bindings.mjs` / root-delivery），而 work-settled 与 review wake 走
+  `followup`/`steer` 的 acceptance-only 语义 —— 控制通知**不会**插进正在跑的 Leader 回合。
+
+**本轮登记的新缺口（未修，如实）**：R149-D1 控制通知穿不透忙碌的 Leader 回合（候选修法：transfer 通知改用
+steer 语义的 wake 原语；或 `team_collect` 在有控制通知待读时让出）；R149-D2 没有任何读者面能表达"这条 pending
+leg 现在归谁"（`team_list_pending_control` 只有下限 `reviewAuthority`，无 `decidedBy`/`delegatedReviewer`/
+`currentLeg`；durable 真相只在 `team-review-wake-routed.recipientInstanceId` 与 transfer fact 里）；R149-D3
+Officer wake 的 leg 载荷可以少到"只有 requestId"，同一 build 同 blueprint 的 run1 却拿到足够载荷并自行裁决。
+
+**披露**：修后两次运行用的是 **dev-link** profile（`link:/…/.worktrees/vnext-a1-cut`，bundle 列进
+`dsh.profile.bundles`），**不是** shipped tag 路径（零安装打 tag 证据另做）；workspace 落到仓库 checkout
+（世界 profile 默认工作区建不出来，`无法创建默认工作区`）；单模型、两跑；run2 的终态**补记在本条末尾**；
+会话 transcript 不可读（zstd），引用一律来自 ledger/facts/VOM。
+**补记（同日，run2 终态）**：run2 在报告起草后走完。Leader 先直接 `team_send_message` 问 Officer（01:00:39，
+seq 25），Officer 于 01:00:47 回信（seq 27）说明 leg 已按 handoff 归 Leader、自己再签会被 `CONTROL_REQUEST_DECIDED`
+拒绝，并给出可判内容（`kind=leader-approval`、`toolName=bash`、target instance）。Leader 据此于 **01:04:47**
+记录 `control-decision-recorded allow`（decider `inst-leader`，note 显式引用 transfer 事实），worker `bash` exit 0、
+01:04:49 settle，`team_list_pending_control` 归零。Leader 自己报告该 `[team-control-transferred]` 通知是在**决定
+之后**才读到的（"`decisionSequence=35`，早于事后到达的 … 通知"）——所以 R149-D1 的读数从"通知排队"细化为
+**"通知内容正确、但比交接晚约 10 分钟且晚于裁决"**：时效失败，不是内容失败。原始 ledger 已重抽
+（`evidence/r149-fix-run2/ledger-round1.jsonl`，seq 15–41）。
+
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+无 upstream patch；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+---
+
+## Round 151 — 2026-12-05 — `v0.3.0-trial.22`：review wake 文本点名"哪一次读就补上缺口"（R149-D3 收窄）
+
+**起点**：R149 的两跑对照留下 R149-D3——同一 build、同一蓝图，run1 的 Officer 拿到的 wake 足以裁决（5.9 s allow），
+run2 的 wake 只有 `requestId`，Officer 原话 "Insufficient detail to judge: only the requestId was provided —
+no summary, toolName, kind, or authority scope"，于是 `officer-handoff` 把 leg 交回 Leader，而控制通知走
+await-idle 队列、比交接晚约 10 分钟（R149-D1）。本轮目标：**不改载荷**（ADR-A6-1 仍要求 wake 只带 id），
+只让被指派者知道"缺口用哪一次读就能补上"。
+
+**改动（commit A `33d578240`，产品字节）**：`packages/runtime/review-wake/delivery.ts` 的 requestIds 分支加入三句
+（原文见下），`dist` 镜像同 commit 重建；测试 `packages/runtime/test/a6-pr4-review-wake-delivery.test.ts` 增一条臂
+（文件现有 7 条），钉住三句关键短语（`scoped to YOU as the assigned reviewer` / `requester, subject, tool, kind` /
+`a handoff moves the wait to the Leader`）、并钉住旧短语（`re-inspecting the case first is not required` /
+`may be Leader-only for a delegated reviewer`）不再出现、且全文不含 `allow`。版本号 → `0.3.0-trial.22`。
+
+**新 wake 文本（requestIds 分支，逐字节）**：
+1. `You are the assigned reviewer for these legs: … the FIRST decision on a leg is authoritative (a later attempt is refused `CONTROL_REQUEST_DECIDED`).`
+2. `The wake carries the ids, not the case: what a leg is about — requester, subject, tool, kind and the `reviewAuthority` scope — is one read away, because `team_list_pending_control` is scoped to YOU as the assigned reviewer and returns exactly these pending rows. Call it once, then decide; no wider investigation of the case is needed.`
+3. `` `handoff` (transfer the current leg to the Leader) and `escalate` are for a case genuinely outside your role: a handoff moves the wait to the Leader, who may be mid-turn, so that route can take much longer than deciding here. ``
+
+**真实模型验证（`deepseek-flash`，dev-link 世界 `tests/homes/r149-fix`，宿主 `:3192`，蓝图 `trial-team` rev 3，
+root `session-23e8437f-aa77-4022-9684-ba6d9f5a756c`，Officer `inst-0sdukmv0u7ho`）**：
+- **runA**（`echo R151-WAKE`）：ledger seq 46 ask `ctrl-1pgz0yi1nqrlnh14vzamg18m` 01:47:51.066 → `team-review-wake-routed`
+  01:47:51.090（`recipientInstanceId=inst-0sdukmv0u7ho`）→ `delivered` .112 → **`allow` 01:47:54.627**
+  （decider `{instanceId: inst-0sdukmv0u7ho, role: member}`）= **3.56 s**，零 transfer；worker stdout `R151-WAKE / exit 0`。
+- **runB**（`bash -lc 'ls -la | head -3; umask'`，R149-run-2 的同一形状）：seq 54 ask
+  `ctrl-0no10i31mu2khg0wjnqm91ts` 01:50:47.321 → routed .343 → delivered .367 → **`allow` 01:50:49.307**，
+  同一 decider = **1.99 s**，零 transfer。
+- **因果链（transcript 原文）**：两段 wake 逐字节 = `wake-texts.txt`；Officer 第一步读文本
+  "I'll read the pending control case assigned to me, then decide." + `team_list_pending_control`，第二步依
+  summary/tool/kind/指纹裁决（runB 第二步原话 "Backlog of pending cases assigned to me is now empty."）。
+- **Leader 侧**：零 `team_resolve_control`、无 `[team-control` 通知，自己 `team_list_pending_control` → `pending: []`；
+  它自述"工具原文里也看不到任何裁决者身份"（R149-D2 仍在）。
+
+**会话 transcript 可读性（本轮的方法学修正）**：R148 记录的"zstd 解不开（260–267 B）"是**测量错误**。session store 是
+**多帧拼接的 zstd**：`node:zlib` 的 `zstdDecompressSync` / `createZstdDecompress` 只解第一帧（205 B），
+`read-session-transcript.py`（ctypes → `libzstd.so.1`，`ZSTD_decompressStream` 循环）可读出全部（officer 92 KB / 115 KB、
+leader 240 KB）。本轮所有 transcript 引用来自该脚本的输出。
+
+**诚实边界**：N=2、单模型、单队、同一会话上下文；dev-link 安装而非从 tag 零安装；**不声称因果**。R149-D1（控制通知
+穿不透忙碌回合）与 R149-D2（Leader 侧看不到裁决者）**未修**；D3 仅**收窄**（载荷仍 id-only）。证据 =
+`dev/agent-workflow/evidence/r151-wake-payload/`（REPORT + 两个 ledger + 双方完整 transcript + wake 原文 + 解帧脚本）。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+无 upstream patch；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+**补记（gate，docs 提交 `2903a5501`）**：`node scripts/ci-pr-gate.mjs --full --census-captures 2
+--store-dir .artifacts/r136-impl/pnpm-store`（pnpm 11.7.0）→ `DSH-CI-VERDICT pass pass=10 fail=0 skip=0
+skipped=none legs=10 refused=0 refusedlegs=none seconds=362.2`；十腿 = `graph-parse` / `kit-home-guard` /
+`state-freshness` / `append-only-log` / `install` / `blueprint-fence` / `typecheck` / `lint-identities` /
+`artifacts-at-head` / `census`，全部 pass。census 两次捕获 `611f/7528l`、身份集合与已发布基线同一
+（比 round 149 的 `611f/7527l` 多 1 行 = 新增的那条测试臂；测试文件是**编辑**，p4t6 无需新 lane）；
+`artifacts-at-head` 腿 `compared=1971 drift=0` 且 `HEAD carries its own build`（dist 镜像跟上了 commit A）。
+原文 = `dev/agent-workflow/evidence/r151-wake-payload/gates/01-ci-pr-gate-full.log`。
+
+---
+
+## Round 152（2026-12-05）— `.23`：修掉"回到还活着的团队"被永久拒绝（R152-A），蓝图 rev 4，真实一轮含 Officer 自主裁决
+
+**起点**：round 152 的任务是"用 `.env` 里的真 key、`deepseek-flash` 跑一次真实试用，把撞到的问题修掉，并把
+README / 技能 / preset 补到能交给别人用"。`.22` 已过零安装（round 150/151 的补测），但**没有任何一轮在 `.22`
+的受管行上点过「以 Team 模式打开」**——这一轮一点就撞上了 R152-A。
+
+**R152-A（产品缺陷，已修）**：GUI 上对 `.21`/`.22` 建的团队点「以 Team 模式打开」，每次都返回
+`ADMISSION_REMOTE_UNAVAILABLE: S6 remote command is explicitly unavailable in the A1 cut: … (round 83: only
+team.admitInitialWork/team.ensureRootLive) … (team.ensureRootLive is agent-execution not work-delivery)`
+（原文 = `evidence/r152-blueprint/gui/defect-32-admission-refused.txt`）。即"建过团队、刷新过页面的人回不到自己
+还活着的团队"。根因：`packages/client/src/plugin/team-mount-core.ts` 的 `openTeamMode` **不看**宿主已算好的存活
+读数，**无条件**先发 `team.ensureRootLive`，而它在 `packages/runtime/src/plugin/s6-command-classification.ts` 里属
+`agent-execution`，中心配置世界一律拒绝投递。修法：face 增 `liveness?: { readonly live: boolean }`，
+`live === true` 时跳过 ensure、直接 `ctx.uiWorkspace.openSession(rootSessionId)` + `openModeByRoot.set(...)` +
+`sessions.refresh()`；`live` 未知或 false 时**原序列一字不改**（`TeamView.tsx` 里由 `row.live === true` 算出）。
+测试：`packages/client/test/d2-open-team-mode.test.ts` 新增 `liveSkipScenario` / `liveFalseScenario` 与 describe
+`R152 (client mount): a LIVE root needs no ensure (governed-row reachability)`；`d2-team-mode-entry.client.spec.tsx`
+断言实参 `{live:false}` 并新增 `{live:true}` 臂。client 套件 **60 files / 953 tests** 全绿，`pnpm build` +
+`pnpm build:composition`（`client-bundle.js` 1345379 B，`verdict=stale … drift=1` 是预期）。
+
+**GUI 实测（修复后）**：宿主 `:3193`（世界 `tests/homes/r152-ship`）重启后 served bundle 来自 worktree 的
+dev-link profile（此前是 `.22` 的 packed 拷贝）；点 `[data-team-mode-open-root="session-d424f68c-…"]`（DOM 里有节点，
+VOM 里被折叠）→ **无 typed error**，`dsh.sessions.current` = 该 root（`gui/49-filled2.txt` / `50-sent.txt`）。
+
+**R152-B（可用性缺陷，定位但未修）**：修完 R152-A 后又撞到第二层——`dsh.sessions.current` 已是 root，但主视图是
+hero、composer 灰（"选择一个工作区开始"）。原因：该 root **从未**被 `attachSession` 进任何工作区
+（`tests/homes/r152-ship/storages/workspace.json` 的 `sessionIds` 原本只有 `session-455c667f…`；两个团队是 02:12/02:14
+用裸 `/team-remote` 建的，比世界的工作区创建 02:16:57Z 还早，且调用没带 `workspaceId`）。本轮用**公开 RPC**
+`session/create {workspaceId, sessionId}`（客户端自己的空白会话复用写法）收养 root，之后 GUI 才真坐进 Leader
+会话（`gui/47-after-adopt-open.txt`、`gui/state-after-open.json`）。**不改产品的理由**：D2 冻结纪律禁止打开会话
+时做隐式写（"never a silent adoption"）；正确修法是让**创建路径**必须让 `workspaceId` 随根会话落地，属团队创建面
+改造 → 登记待办。主路径（GUI 新建团队）本就带 `workspaceId`。
+
+**蓝图 rev 4（`.23` 的受治层）**：`docs/trial/trial-team.v5.yaml` →
+`BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=4 schemaVersion=5
+contentHash=sha256:231bd21879e64bc38042c68023a9dadeb97450ab5794739ae103e80d9d638168`。rev 4 = Leader 段点名
+"普通 ask 交给 Officer、Leader 不代裁"，Officer persona 重写成"`team_list_pending_control` 就是你自己的读取口"。
+schema / lanes / `toolBindings[]` / `reviewRouting` 与 rev 3 **逐字段相同**（只改 persona 文本）。
+
+**真实模型一轮（`deepseek-flash`，dev-link 世界 `tests/homes/r152-ship`，`:3193`，rev 4，
+root `session-d424f68c-…`）**：
+- Leader `inst-leader` 回合 **11.789 s**：`team_delegate`（requestToken `r152-rev4-delegate-echo-1`，template
+  `worker`，`async: false`）。
+- Worker `inst-05lanao0kpuv` / `session-team-child-2fed66b61db2285279bebbbf7ecd6939`：`bash {"command":"echo
+  R152-REV4"}` → stdout `R152-REV4`，exit 0，**8.490 s**；该 bash **被审批闸拦下**
+  （`control-request-recorded` seq 3，02:49:11.770，`case-1suvcnc0g4ly2t0nnvdsi11h`，`admission-ask`）。
+- `team-review-wake-routed` / `delivered` → **Officer** `inst-16rel051ng3n` / `session-team-child-6c316878…`，
+  回合 **7.882 s**：先 `team_list_pending_control`，再 `team_resolve_control`（**allow**）；`control-decision-recorded`
+  02:49:18.048，decider `{instanceId: inst-16rel051ng3n, role: member}` = ask→裁决 **6.278 s**。
+- Leader 收尾 `team_collect` → `succeeded`，`admittedSequence 4`、`settledSequence 11`；**零**
+  `team-control-transferred` 事实，Leader **一次** `team_resolve_control` 都没调。
+- 三方 transcript 与抽取出的 facts 在 `evidence/r152-blueprint/transcripts/`，耐久序在 `ledger-rev4.jsonl`。
+
+**`.22` 零安装补测（同一世界，先行完成）**：全新 `tests/homes/r152-ship`（目录不存在起步）→ 装
+`v0.3.0-trial.22`（`Done in 34.5s using pnpm v11.7.0`；锁 tarball `tar.gz/9ceeb50f…` 两次 =
+`git rev-parse v0.3.0-trial.22^{commit}` = `9ceeb50f5561f65ea787761df727fc0daa3c4df9`）→
+`install-trial-profile.sh`（preflight `PASS (41 row/service pairs, presets: a5sf-governed-member)`）→
+无 key 启动：`GET /` 401、`/?token=x` 401、`/team-remote` 401、`error/fail` 匹配 **0** → 带 token：`/?token=` 303、
+`MOUNTED channel=/team-remote`；`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；
+首启耐久 = `team-root` + Leader + Officer（蓝图 **rev 3**，因为 `.22` 带的就是 rev 3）。
+
+**必须披露（写进 REPORT §6 与 GUIDE §12）**：真实回合与修复验证跑的是 **worktree 的 dev-link profile**，
+**不是** `.22` 的字节、也**不是** `.23` 的字节（tag 在门禁通过后才生成）。`.22` 只被验证到"装得起来、字节与 tag
+同一、rev 3 首启可用"。N=1 回合、1 个模型、1 个团队，不构成统计。
+
+**文档/技能同步**：`package.json` → `0.3.0-trial.23`；`README.md` 安装命令与 round 标签；`docs/trial/TRIAL-REPORT.md`
+（标题、§0 第 34–37 行 + `.23` 小结段、§2 两行 `r152-ship`、§6 R152-A/R152-B/安装口径行、§7 安装命令、§8 证据索引）；
+`docs/TRIAL-GUIDE.md`（标题、round 152 段、身份表、§3.4/§3.5/§5/§9 命令与 revision、§11 round 列表、§12 证据行）；
+`docs/STATUS.md`（顶部 round 152 段）。`.agents/skills/*` 本轮无内容变化（rev 4 只改蓝图 persona 文本，技能里没有
+引用 revision 的断言）。
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+无 upstream patch（`CORE PATCH BUDGET = 0`，改动全在本仓 `packages/client` + tracked bundle 镜像 + 蓝图/文档）；
+`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+**补记（gate，提交 `a9dd0b9a3`）**：`node scripts/ci-pr-gate.mjs --full --census-captures 2
+--store-dir .artifacts/r136-impl/pnpm-store`（pnpm 11.7.0）→ `DSH-CI-VERDICT pass pass=10 fail=0 skip=0
+skipped=none legs=10 refused=0 refusedlegs=none seconds=370.7`；十腿全 pass。census 两次捕获 `611f/7531l`
+（round 151 = `611f/7528l`，+3 行 = 本轮新增的三个模块级用例与 spec 臂；测试文件是**编辑**，p4t6 无需新 lane），
+身份集合与已发布基线完全相同；`artifacts-at-head` = `compared=1971 drift=0`、`rev=HEAD`。
+原文 = `dev/agent-workflow/evidence/r152-blueprint/gates/01-ci-pr-gate-full.log`。
+
+## Round 153 — `v0.3.0-trial.23` 装出来之后的复核（零产品字节）
+
+**起因**：round 152 的 R152-A 修复与 rev 4 蓝图是在 **worktree 的 dev-link profile** 上量到的，`.23` tag 生成晚于
+那些测量；REPORT §6 与 GUIDE §12 都把这条口径写成了"未在 tag 字节上重跑"。本轮唯一的任务就是把那个缺口补上：
+把 `.23` 从 tag 装进一个全新的空世界，用真实模型跑一轮，并在装出来的字节上复核 R152-A。
+
+**零安装**：全新 `tests/homes/r153-ship`（目录不存在起步），
+`pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.23'` →
+`Done in 1m 4.2s using pnpm v11.7.0`；锁 tarball `tar.gz/ec26fec8e293…` = `git rev-parse
+v0.3.0-trial.23^{commit}`；装出 `0.3.0-trial.23`；受治层脚本字节取自 **tag 的 worktree**
+（`.artifacts/r153/tag23`）→ preflight `PASS (41 row/service pairs, presets: a5sf-governed-member)`、
+`ALPHA6-OPT-IN: present`；`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；
+`GET /` 401、`/?token=x` 401、`POST /team-remote` 401、`/?token=<right>` 303；boot 里 `error/fail/warn`
+匹配 **0**。首启耐久 = `team-root` `{trial-team, contentHash sha256:8f50e39b…, revision: "4"}` + `inst-leader`
++ Officer `inst-0se2hmp1dfk5`。**`.23` 是第一个装上 rev 4 的 tag**（`.22` 装的是 rev 3）。
+
+**装出来的字节上的真实一轮**（宿主 `:3194`、`deepseek-flash`、GUI 建团队路径、面板显示 `trial-team (rev 4)` /
+修订 `4` / `兼容性 ✓ 就绪` / `创建并发送`）：root `session-4e56f4ee-b7db-4935-a103-26e2152f5a95` →
+Leader `team_list_members`→`team_list_templates`→`team_delegate`→`team_collect`→`team_list_pending_control`
+→ Worker `inst-1vuzots09ak6`（`childSessionId session-team-child-dd1be3027c63…`，requestToken
+`r153-ship-bash-echo-1`）的 `bash` 被审批闸拦下（`control-request-recorded` 03:19:29.503，case
+`case-11du3av19aprak0k78ju11nk`）→ wake 路由/投递给 Officer `inst-05ha0s30sv6r` → **Officer 自主 `allow`**
+（`control-decision-recorded` 03:19:33.796，decider = Officer instance / role `member`，**ask→裁决 4.293 s**，
+note 原文 "Ordinary worker exec admission (bash under confined-subprocess, fingerprint-scoped, leader rung)
+consistent with delegated work; nothing wider than the ask."）→ 区间关闭（03:19:35.252）→ `succeeded`（03:19:35.279）。
+worker 的 `bash` 输出逐字 `R153-SHIP`（`[Command finished with exit code 0]`），Leader 原文回报"我没有代跑"、
+`team_resolve_control` **零次**。13 行耐久序 = `evidence/r153-ship/ledger-round.jsonl`。
+
+**R152-A 在 shipped bytes 上拆成两半**：团队 tab 里只有一个入口按钮 `以 Team 模式打开 / 回到 Leader`，
+`.click()` 返回 `clicked:true`；`errors: []`、`[role=alert]` 0 个、整页文本不匹配 `/ADMISSION/`、
+不匹配 `/ensureRootLive/`、console 只有两条 Zotero 扩展报错 ⇒ **typed 报错半边成立**（`.22` 上是每次必拒）。
+但落点是 `trial-workspace` 的**工作区级**页面（团队 tab 选中、时间线里 Officer/Worker 都在），不是根会话
+⇒ **"点开就坐进 Leader 会话"未达成**，原因仍是 R152-B 那条工作区登记缺口：该世界的
+`storages/workspace.json` 里 `workspaceIds` 仍是空，团队里的"工作区"标签来自会话 project cache。
+本条不写成"R152-A 已闭"。
+
+**模型侧新读数**：那一轮的 Leader 收尾时主动写"`team_list_pending_control` 不投影『谁签的字』，所以我只能
+确认该 leg 已由某位合法裁决者（Officer 或人类）决定并消耗，无法从工具输出断言具体是 Officer 本人"——
+R149-D2 从内部观察升级为**模型可见**的缺口。另外它把该 leg 的 `reviewAuthority: "leader"` 读成"权限地板，
+不是要我决定的指令"，并因此**没有**用 `team_resolve_control` 抢占——这是 rev 4 persona 想要的行为，
+但仍是 N=1，不作为因果证明。
+
+**文档同步**：`docs/trial/TRIAL-REPORT.md`（§0 新增第 38–41 行 + `.23` 小结后新增 round 153 段；§1 世界/端口行；
+§6 新增 round 153 门禁口径行、R152-A 行补 shipped-bytes 复测、R149-D2 行补模型复述、安装口径行改为"已由 round 153 补上"；
+§8 新增 r153 六行）；`docs/TRIAL-GUIDE.md`（round 153 段 + §12 证据行）；`docs/STATUS.md`（顶部 round 153 段）。
+
+**不做 / 不声明**：`packages/**` 一字未动，因此**不打新 tag**（`.23` 仍是当前 trial tag，产品字节不变；
+docs-only 提交再打 tag 会让安装命令指向不存在的 tarball）；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；
+PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env`
+由启动 shell 读入，未进 argv、未回显、未入库（证据里宿主 token 已替换为 `<redacted>`）。
+
+**补记（gate，提交 `7d835ecb2`）**：本轮无产品字节，按快腿口径跑
+`node scripts/ci-pr-gate.mjs --store-dir .artifacts/r136-impl/pnpm-store`（pnpm 11.7.0，node v24.21.0）→
+`DSH-CI-VERDICT pass pass=9 fail=0 skip=1 skipped=census legs=10 refused=0 refusedlegs=none seconds=59.8`。
+`census` 是**具名 skip**（`packages/**` 零改动，两次捕获没有意义），不计为绿；其余九腿全 pass，
+其中 `artifacts-at-head` = `compared=1971 drift=0` 且 `HEAD carries its own build`，`append-only-log` =
+`3083 appended, 0 removed`，`typecheck` 全包干净，`blueprint-fence` 报 `dirty 21 files/56 sites` 但
+`no new offending path`（新增的是文档里的散文引用，不是新的蓝图入口）。原文 =
+`dev/agent-workflow/evidence/r153-ship/gates/01-ci-pr-gate-fast.log`。
+
+
+## Round 154（2026-12-05）— `.24`：R149-D2 在工具面收口（Leader 可读 `recentDecisions`），并已在 tag 字节上量到
+
+**起点**：round 153 在装出来的 `.23` 上量到——那一轮的 Leader 自己写"`team_list_pending_control` 不投影『谁签的字』，
+所以我只能确认该 leg 已由某位合法裁决者决定并消耗，无法从工具输出断言具体是 Officer 本人"。缺口已从内部观察升级为
+**模型可见**。本轮就补这一条。
+
+**改动（产品）**：`packages/tools/src/types.ts` 加 `PendingControlDecisionRow`；`pending-control-listed` 臂（Leader 侧）
+新增可选 `recentDecisions?` / `decisionHistoryLimit?` / `decisionHistoryTruncated?`。`packages/tools/src/tools.ts`：
+`PENDING_DECISION_HISTORY_LIMIT = 10`，从 `state.decisions` 取最近 10 条（按 `decisionSequence` 升序），join `state.requests`
+补 `approvalCaseId` / `legOrdinal`，投影 `decision` / `decider{kind,instanceId,role}` / `decidedAt` / `note`；
+assigned Officer 的臂一字未动（A6-PR5 边界保留）。测试 = `packages/tools/test/c1-list-pending-control.test.ts`（**编辑**既有文件，
+新增 4 条：Leader 可读、12 条只给最近 10 + `truncated` + 升序 + 二次读取幂等、assigned Officer 无历史字段、描述含新字段名），
+20/20；`packages/tools` 179/179；`pnpm typecheck` 干净。tracked `dist` 镜像重建（`DSH-ARTIFACT-VERDICT … verdict=ok
+compared=1971 glue=40`）。
+
+**门禁**：产品 head `4d13b93f3` 全量十腿 →
+`DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none seconds=345.8`
+（census 两次捕获 `611f/7535l`，两次身份集合完全相同；比 round 152 的 `611f/7531l` 多 4 行 = 本轮 4 条用例；仍是编辑既有
+测试文件，p4t6 无需新 lane）；`artifacts-at-head` = `compared=1971 drift=0`、`glue=40`；`append-only-log` = `3092 appended,
+0 removed`；`lint-identities new 0, resolved 13`；`blueprint-fence dirty 21 files/56 sites`（无新入口）。
+**同一棵树的第一次 `pnpm build` 是 RED**：`content-drift (git add)`——tracked `dist` 未暂存；`git add -A packages/` 后重建立即
+`verdict=ok`。这一步照实记录，不写成"一次就绿"。版本行 `665b5053a`（只改根 `package.json` 的 `version`）快腿 →
+`pass=9 fail=0 skip=1 skipped=census legs=10 refused=0 refusedlegs=none seconds=75.4`。原文 =
+`evidence/r154-ship/gates/01-ci-pr-gate-full-4d13b93f3.log`、`02-ci-pr-gate-fast-665b5053a.log`。
+
+**零安装（`.24`）**：全新世界 `tests/homes/r154-ship`（目录不存在起步）→ 从 tag 装 `.24`：`Done in 27.8s using pnpm v11.7.0`，
+无 ECONNRESET；锁 tarball `…/tar.gz/665b5053a7dd12ccb1ffaabbe976f27b6ee4bd09` = `git rev-parse v0.3.0-trial.24^{commit}`
+（两次相同）；装出 `0.3.0-trial.24`；受治层脚本字节取自 **tag worktree** → `TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service
+pairs, presets: a5sf-governed-member)`、`ALPHA6-OPT-IN: present`；蓝图 `sha256 7af1a8d6…`（`schemaVersion: 5`、
+`revision: "4"`）；`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；HTTP `GET /` 401、`/?token=x` 401、
+`GET /team-remote` 401、`POST /team-remote` 401、`/?token=<right>` 303；boot 里 `error|fail|warn` 匹配 **0**；首启耐久 =
+`team-root` + `inst-leader` + Officer `inst-0se2hmp1dfk5`。原文 = `evidence/r154-ship/ship-verification.log`（77 行）。
+
+**装出字节上的真实一轮**（`deepseek-official / deepseek-flash`、宿主 `:3195`、rev 4、GUI 建团队；面板 `已完成，用时 32秒`，
+会话标题 `Worker 执行 echo 并查批准签字人`）：root `session-89251e5d-8ec5-443d-ab7c-4fbdb2aabd0c`；Officer `inst-1hetmz91qmu7`
+（子会话 `session-team-child-714838e81d3852c751e7c7ed9699c638`）；Worker `inst-1bj666c0ng30`（子会话
+`session-team-child-85cf1d0947ab63b581da992ba966c97b`）；case `case-08w8feo1kerfdr04baqnm1db`；request
+`ctrl-0l663c605jub4x1y7dpwc0q3`。时间序：request `04:03:41.355` → decision `04:03:44.808`（**3.453 s**，decider = Officer
+instance / role `member`，note 原文在案）→ 区间关闭 `04:03:46.740`；13 行耐久账本；worker `bash {"command": "echo
+R154-SHIP"}` exit 0，最终 `STDOUT<<< R154-SHIP >>>`。
+
+**决定性读数**：Leader 的**第一次** `team_list_pending_control` 返回 `"recentDecisions":[]`（那时还没裁决）；**第二次**返回
+`"recentDecisions":[{"requestId":"ctrl-0l663c605jub4x1y7dpwc0q3","approvalCaseId":"case-08w8feo1kerfdr04baqnm1db",
+"legOrdinal":1,"decision":"allow","decider":{"kind":"instance","instanceId":"inst-1hetmz91qmu7","role":"member"},
+"decidedAt":"2026-12-05T04:03:44.808Z","decisionSequence":11,"note":"Worker bash execution under confined-subprocess
+boundary; no policy-exceeding scope in the row."}]` + `"decisionHistoryLimit":10` + `"decisionHistoryTruncated":false`。
+Officer 那一次读取的键集合是 `["count","pending","rootSessionId","status","truncated"]`（**无**历史字段）——负向面同时量到。
+Leader 最终回答逐字引用 `decider` / `decidedAt` / `legOrdinal` / `approvalCaseId` / `decisionSequence`，并写"the skill said
+tool doesn't project decider — but this build does"。逐字原文 = `evidence/r154-ship/REPORT.md` §2.1–§2.2、`model-facts.jsonl`、
+`transcripts/`。
+
+**同轮发现并修掉的技能滞后**：`.24` 装出来的 `.agents/skills/team-leader-operations/SKILL.md` 仍写"`team_list_pending_control`
+不投影 decider"（A6-PR5 时代的真话），与刚发布的工具矛盾——模型自己发现了。本轮的 docs/skill 提交把该段改为指向
+`recentDecisions`，并保留一段 `CORRECTION (0.3.0-trial.24, R149-D2)` 说明旧说法何时失效。
+
+**如实拆开 / 勘误**：①N=1 回合、1 个模型、1 个团队，不构成统计；②历史窗口固定 10 条，超出只置 `truncated` 不翻页；
+③裁决行只在已裁决后出现；④R149-D1 与 R149-D3 的载荷边界仍**未修**；⑤**勘误**：round 152/153 写过的"产品路径（GUI 新建
+团队）会带 `workspaceId` 并 `attachSession`"被本轮与上一轮证伪——`r153-ship` / `r154-ship` 都是经 GUI 建团，`workspace.json`
+的 `workspaceIds` 仍为 `[]`，R152-B 改判为**影响 GUI 主路径**且未修；⑥r154 boot log 里出现两行
+`UTE2-WRITER-LOCK reclaimed previousPid=17`（r153 的 boot 里没有），本轮**记录但不解释**，不声称已定性。
+
+**发布门不动**：`CORE PATCH BUDGET = 0`（改动全在本仓 `packages/tools` 与 tracked `dist`、测试、技能、文档、版本号；
+upstream 干净）；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` /
+`~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库（证据里 token 已脱敏）。
+
+## Round 155（2026-12-05）— `.25`：让发货的技能终于和发货的工具说同一句话
+
+**问题（round 154 自己披露的）**：`.24` 的工具已经投影 `recentDecisions`，可随 tag 发货的
+`.agents/skills/team-leader-operations/SKILL.md` 还写着"工具面不投影 decider"。更正提交落在 tag **之后**一个提交，
+而 `.agents/skills` 在 root `package.json#files` 里 —— 于是 `.24` 的每个安装者拿到的指导与它自己的行为相反。
+这不是文档滞后，是**发货内容**缺陷。
+
+**改动**：只改根 `package.json` 的 `version`（`0.3.0-trial.24` → `.25`）；`packages/**` 与 `4d13b93f3` 逐字节相同
+（`git status` 只有该文件）。技能文本来自 `f405f9a42` 已经在历史里的那份更正。
+
+**零安装（`tests/homes/r155-ship`，端口 `3196`）**：从目录不存在起步 → `pnpm dsh plugin --profile web add
+'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.25'` → `Done in 27s using pnpm v11.7.0`；锁里 tarball
+`tar.gz/f71b36bac…` = `git rev-parse v0.3.0-trial.25^{commit}`；装出 `0.3.0-trial.25`；受治层取自 tag worktree
+`.artifacts/r155/tag25` 的脚本字节；`TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs)`、`ALPHA6-OPT-IN: present`；
+boot `error|fail|warn` 命中 **0**；`registered 2 bundled team skill(s) from …/node_modules/dsh-agent-team/.agents/skills`。
+
+**发货字节检查**：装出的 `SKILL.md` 与仓库同文件 `diff -q` = SAME；注入真实模型上下文（21,466 字符）的技能正文里
+含 `CORRECTION (0.3.0-trial.24, R149-D2)`："the older sentence here said `team_list_pending_control` does not project the
+decider — that is no longer true and was measurably wrong on `.24`"。
+
+**装出字节上真实一轮**（`deepseek-flash`、rev 4、GUI 建团队，`已完成，用时 50秒`）：Worker `inst-0l7rmxx1xb6i` 的
+`bash {"command": "echo R155-SHIP"}` → `ctrl-115cnge0oszq8z156y0qk13m` / `case-1bdgenv0iqrhka1vrll651pl`（04:28:35.381）
+→ wake 路由 Officer `inst-028tayl1gp79` → Officer `list → resolve` 自主 `allow`（04:28:38.255，**ask→裁决 2.874 s**）
+→ 执行完成（04:28:39.817，stdout `R155-SHIP` + exit 0）；13 行 ledger。Leader 第一次 `team_list_pending_control` 得
+`recentDecisions: []` / `decisionHistoryLimit: 10`；第二次得 `decider {instanceId: inst-028tayl1gp79, role: member}` /
+`decidedAt` / `decisionSequence: 11` / `note`，最终回答逐字引用，并自查"一致——但仅与文档**更正后**的说法一致"。
+逐字原文 = `evidence/r155-ship/REPORT.md` §1.1–§2.2、`model-facts.jsonl`、`transcripts/`。
+
+**新观测（不改判定）**：Worker 自己的回报写"no control request"，而耐久域里确有那条 pending 行——ask 对 Worker 是
+**透明的**（它看到的是等待，不是一条控制事实）。Leader 在思考中发现并纠正了这句，最终以"那次执行真的经批准"结算。
+这是观测，不是缺陷判决，未改任何代码。
+
+**门禁**：产品 head `4d13b93f3` 的全量十腿读数照旧（round 154：`pass=10 fail=0 skip=0 legs=10 seconds=345.8`，
+census `611f/7535l` 两次、`compared=1971 drift=0`）。本 head `f71b36bac`（只改版本行）：`DSH-CI-VERDICT pass pass=9
+fail=0 skip=1 skipped=census legs=10 refused=0 refusedlegs=none seconds=73.4`，`artifacts-at-head` `verdict=ok
+compared=1971 drift=0`（HEAD 自带构建）。原文 = `evidence/r155-ship/gates/01-ci-pr-gate-fast-f71b36bac.log`。
+
+**如实拆开 / 勘误**：①N=1 回合、1 个模型、1 个团队；`recentDecisions` 窗口固定 10 条无分页；②会话里打印的技能
+base directory 是 checkout 路径而不是 home 副本路径，**未解释**（两份字节 `diff -q` 相同，读到的必然是发货文本）；
+③世界里另有一个 4 行空会话 `session-team-child-e899c402…`（`isSeeded:false`、`delegationDepth:0`）来源未识别，照实登记；
+④R152-B（GUI 建队不落 `workspaceId`）、R149-D1、R149-D3 载荷半边、#837 仍**未修/仍开**；⑤**勘误**：本指南/报告旧版
+"tag 指向的 commit 就是包含本文档的那个提交"对 `.24`/`.25` 不成立（两版 tag 都打在版本提交上，文档提交随后落地；
+`.23` 则确实是文档提交）——已改，并说明 `docs/**` 不随包发货。
+
+**发布门不动**：`CORE PATCH BUDGET = 0`（本轮改动 = 根 `package.json` 版本 + 文档/证据；upstream 干净）；无
+`PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` / `~/.dsh` / `~/.bsk`
+零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库（证据里 token 已脱敏）。

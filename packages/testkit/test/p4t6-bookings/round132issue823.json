@@ -1,0 +1,19 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND132ISSUE823",
+  "paths": [
+    "packages/runtime/src/plugin/vnext/tool-deny-admission.mjs",
+    "packages/runtime/src/plugin/vnext/tool-deny-admission.d.mts",
+    "packages/runtime/src/plugin/vnext/tool-deny-surface.mjs",
+    "packages/runtime/src/plugin/vnext/tool-deny-surface.d.mts",
+    "packages/runtime/test/tool-deny-admission.test.mjs",
+    "packages/runtime/test/issue823-tool-deny.test.ts",
+    "packages/runtime/test/issue823-boot-recovery.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1330,
+    "to": 1337
+  },
+  "reason": "Round 132 (issue #823) adds SEVEN scannable files. Production: tool-deny-admission.mjs/.d.mts (the pure assess/partition vocabulary shared by intent.probe, validate-save and the boot glue) and tool-deny-surface.mjs/.d.mts (the real denyable-surface reader over the public toolSurfaceNames + scopeParentOf, with the per-service memory). Tests: tool-deny-admission.test.mjs (node:test TD-1..TD-5) and the two vitest lanes issue823-tool-deny (authoring refusal + truthful readiness) and issue823-boot-recovery (durable failure marker / clear / create rollback / non-blocking deny warning). Edits ride already-counted files (host.ts, s6-remote.ts, root.ts, types.ts, agent-bindings.mjs, team-sessions.ts); no denylist vocabulary added.",
+  "tieNote": "MEASURED on this tree with the seven files on disk and no booking: the coverage leg reported `scanner counts 1337, ledger derives 0 + 1330 = 1330`. Same exact law, no tolerance; the round-129 lane (1325 -> 1329) and every earlier lane stay untouched."
+}

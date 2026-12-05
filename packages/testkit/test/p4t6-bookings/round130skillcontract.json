@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND130SKILLCONTRACT",
+  "paths": [
+    "packages/testkit/test/round130-skill-contract.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1329,
+    "to": 1330
+  },
+  "reason": "Round 130 adds ONE collected check the repo did not have: the bundled-skill contract suite (packages/testkit/test/round130-skill-contract.test.ts). It parses both shipped SKILL.md frontmatter blocks, asserts every quoted team_* name is either registered by createTeamTools or an explicit negative naming an unregistered tool, asserts the Leader skill names all fifteen registered coordination tools, and feeds the authoring skill's embedded Leader+Worker+Officer blueprint and the shipped trial blueprint through the real parseBlueprint(). No production byte changes; the two SKILL.md files live under .agents/ and enter no scan set. (Round 131 keeps this booking: the same file gained two arms and the trial blueprint it reads was renamed docs/trial/trial-team.v4.yaml -> .v5.yaml; no scanned path was added or removed.)",
+  "tieNote": "MEASURED on this tree with the file on disk and no booking: the coverage leg reported `scanner counts 1330, ledger derives 0 + 1329 = 1329`. Same law, no tolerance; the round-129 lane (1325 -> 1329) and every earlier lane untouched and still counted."
+}

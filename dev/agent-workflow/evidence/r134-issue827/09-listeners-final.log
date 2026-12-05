@@ -1,0 +1,15 @@
+# Final listener proof, 2026-12-04T09:49:11Z
+$ ss -ltn
+State  Recv-Q Send-Q  Local Address:Port  Peer Address:Port
+LISTEN 0      8           127.0.0.1:44717      0.0.0.0:*   
+LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*   
+LISTEN 0      1000   10.255.255.254:53         0.0.0.0:*   
+LISTEN 0      511         127.0.0.1:3080       0.0.0.0:*   
+LISTEN 0      511         127.0.0.1:3081       0.0.0.0:*   
+LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*   
+
+matches on 318x/130xx (must be empty):
+(none)
+
+pre-existing stable dev instance on :3080 must still be the only 3080 listener:
+LISTEN 0      511         127.0.0.1:3080       0.0.0.0:*   

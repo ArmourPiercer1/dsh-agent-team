@@ -97,9 +97,17 @@ const FATAL_PERSONA_DATA = {
   },
 }
 
+// THE REAL SHIPPED PRESET IDS. The pre-round-127 fixture invented `team`/`solo`,
+// which are not shipped agent presets; since pre-alpha3 PR-E (plan §E.3) the
+// persona environment fact carries the OBSERVED KIND (`standard` | `complete`,
+// roster in `PRESET_PERSONA_KIND_ROSTER`), so an invented id takes the
+// documented fail-loud lane (`available: false`) instead of reading as a
+// composable preset. These are the ids the pinned host's web bundle ships
+// (`tests/deepseek-harness-test-use/packages/bundle/web-app/presets/`).
 const PRESETS: readonly TeamPresetRow[] = [
-  { id: 'team', name: 'Team 运行时', isDefault: false },
-  { id: 'solo', name: 'Solo', isDefault: true },
+  { id: 'standard', name: 'Standard 运行时', isDefault: false },
+  { id: 'cordis', name: 'Cordis', isDefault: true },
+  { id: 'minimal', name: 'Minimal', isDefault: false },
 ]
 
 const WORKSPACE: readonly TeamWorkspaceOption[] = [
@@ -107,7 +115,7 @@ const WORKSPACE: readonly TeamWorkspaceOption[] = [
 ]
 
 /** The preselected blueprint draft (the probe fires on mount). */
-const BP_DRAFT: TeamIntentDraft = { ...emptyTeamIntentDraft, blueprintId: BP, revision: 2, presetId: 'team' }
+const BP_DRAFT: TeamIntentDraft = { ...emptyTeamIntentDraft, blueprintId: BP, revision: 2, presetId: 'standard' }
 
 /** One provenance-bearing success envelope (the wire shape, verbatim). */
 function okResponse(data: unknown, method: string): RemoteResponse {
@@ -183,6 +191,7 @@ function PanelHarness(props: {
   readonly initialDraft?: TeamIntentDraft
   readonly onCancel?: (() => void) | undefined
   readonly onCreated?: (() => void) | undefined
+  readonly announceCreatedTeam?: ((teamSessionId: string) => void) | undefined
   readonly onDraftChangeSpy?: ((draft: TeamIntentDraft) => void) | undefined
 }) {
   const [draft, setDraft] = useState<TeamIntentDraft>(props.initialDraft ?? emptyTeamIntentDraft)
@@ -203,6 +212,7 @@ function PanelHarness(props: {
       }}
       onCancel={props.onCancel ?? (() => undefined)}
       onCreated={props.onCreated}
+      announceCreatedTeam={props.announceCreatedTeam}
       t={makeTranslate(zh)}
     />
   )
@@ -239,7 +249,7 @@ function createButton(container: HTMLElement): HTMLButtonElement {
 afterEach(cleanup)
 
 describe('TeamCreationPanel', () => {
-  it('loads the catalog rows with the per-row display names and preselects the team preset (S0 seam, UI §6/§7.2)', async () => {
+  it('loads the catalog rows with the per-row display names and preselects the default runtime preset (S0 seam, UI §6/§7.2)', async () => {
     const face = makeFace()
     const view = render(<PanelHarness face={face} />)
     await vi.waitFor(() => {
@@ -248,8 +258,11 @@ describe('TeamCreationPanel', () => {
     const options = [...blueprintSelect(view.container).querySelectorAll('option')]
       .filter(option => option.value !== '')
     expect(options.map(option => option.textContent)).toEqual(['Atlas (rev 2)'])
-    // The §7.2 default: the `team` row wins (not the isDefault flag).
-    expect(presetSelect(view.container).value).toBe('team')
+    // The §7.2 default over the SHIPPED roster: `selectDefaultPresetId` prefers a row
+    // literally named `team` (none ships) and otherwise the provider-flagged default.
+    // The unit control in team-intent-model.test.ts keeps the `team`-row preference
+    // visible; this arm asserts the default the real roster produces.
+    expect(presetSelect(view.container).value).toBe('cordis')
     expect(presetSelect(view.container).disabled).toBe(false)
   })
 
@@ -291,7 +304,7 @@ describe('TeamCreationPanel', () => {
     expect(face.probeCompatibility).toHaveBeenCalledWith({
       blueprintId: BP,
       blueprintRevision: 2,
-      environmentFacts: [{ domain: 'persona', subject: 'team', available: true, generation: 0 }],
+      environmentFacts: [{ domain: 'persona', subject: 'standard', available: true, generation: 0 }],
     })
     await vi.waitFor(() => {
       expect(view.container.querySelector<HTMLElement>('[data-intent-compatibility]')?.dataset.intentStatus).toBe('OPEN')
@@ -384,12 +397,17 @@ describe('TeamCreationPanel', () => {
     await vi.waitFor(() => {
       expect(button.disabled).toBe(false)
     })
-    fireEvent.change(presetSelect(view.container), { target: { value: 'solo' } })
+    // Switching to the `minimal` (web-bundle COMPLETE) preset changes the persona
+    // fact's KIND (`standard` -> `complete`), so the last call is observably new:
+    // an arm that only re-asserted `standard` would be green even if no re-probe
+    // happened. The verdict itself is this fixture's mock; the engine's
+    // classification of the complete kind is covered by its own suites.
+    fireEvent.change(presetSelect(view.container), { target: { value: 'minimal' } })
     await vi.waitFor(() => {
       expect(face.probeCompatibility).toHaveBeenLastCalledWith({
         blueprintId: BP,
         blueprintRevision: 2,
-        environmentFacts: [{ domain: 'persona', subject: 'solo', available: true, generation: 0 }],
+        environmentFacts: [{ domain: 'persona', subject: 'complete', available: false, generation: 0 }],
       })
     })
     // The OPEN verdict still lands: Create stays enabled.
@@ -481,9 +499,12 @@ describe('TeamCreationPanel', () => {
   })
 
   it('empty initial work performs ONLY the v2 create + open (no admit RPC at all; onCreated after the open)', async () => {
-    const face = makeFace()
+    const teamCreateMock = vi.fn((_params: RemoteTeamCreateParamsV2): Promise<RemoteResponse> =>
+      Promise.resolve(okResponse({ path: 'root-2', durable: true, bind: {} }, 'team.create')))
+    const face = makeFace({ teamCreate: teamCreateMock })
     const openCreatedSession = vi.fn(async () => undefined)
     const onCreated = vi.fn(() => undefined)
+    const announceCreatedTeam = vi.fn((_id: string) => undefined)
     const view = render(
       <PanelHarness
         face={face}
@@ -491,6 +512,7 @@ describe('TeamCreationPanel', () => {
         workspaces={WORKSPACE}
         initialDraft={{ ...BP_DRAFT, workspaceId: 'wsp-1', initialWork: '   ' }}
         onCreated={onCreated}
+        announceCreatedTeam={announceCreatedTeam}
       />,
     )
     const button = createButton(view.container)
@@ -508,6 +530,34 @@ describe('TeamCreationPanel', () => {
     })
     // The v2 create carries the workspace path but no work.
     expect(face.teamCreate).toHaveBeenCalledWith(expect.objectContaining({ workspace: 'C:\\work\\one' }))
+    // ISSUE #834: the created-team notice is addressed to the NEW team id and
+    // fires exactly once per terminal success, before the surface closes.
+    expect(announceCreatedTeam).toHaveBeenCalledTimes(1)
+    expect(announceCreatedTeam).toHaveBeenCalledWith(teamCreateMock.mock.calls[0]![0]!.rootSessionId)
+  })
+
+  it('R147 / #834: the notice is NOT emitted when creation fails (the typed error lane keeps it false-free)', async () => {
+    const face = makeFace({
+      teamCreate: vi.fn(() => Promise.resolve(errorResponse('TEAM_CREATE_REFUSED', 'nope', 'team.create'))),
+    })
+    const announceCreatedTeam = vi.fn((_id: string) => undefined)
+    const view = render(
+      <PanelHarness
+        face={face}
+        workspaces={WORKSPACE}
+        initialDraft={{ ...BP_DRAFT, workspaceId: 'wsp-1', initialWork: '   ' }}
+        announceCreatedTeam={announceCreatedTeam}
+      />,
+    )
+    const button = createButton(view.container)
+    await vi.waitFor(() => {
+      expect(button.disabled).toBe(false)
+    })
+    fireEvent.click(button)
+    await vi.waitFor(() => {
+      expect(view.container.querySelector('[data-intent-create-error]')).toBeTruthy()
+    })
+    expect(announceCreatedTeam).toHaveBeenCalledTimes(0)
   })
 
   it('an unknown selected workspace sends NO RPC (a local typed refusal, no retry lane for a never-started attempt)', async () => {
@@ -822,6 +872,14 @@ describe('TeamCreationPanel', () => {
       .toBe('none')
     expect(face.probeCompatibility).toHaveBeenCalledTimes(0)
     expect(createButton(view.container).disabled).toBe(true)
+    // R145 (issue #833): the empty state SAYS what to do — a note names the
+    // one visible precondition, and the disabled primary carries the same
+    // reason on its title (hover / assistive tech), instead of a bare grey
+    // button next to an empty 兼容性 line.
+    const note = view.container.querySelector('[data-intent-need-blueprint]')
+    expect(note).not.toBeNull()
+    expect(note!.textContent).toContain('先选择一个团队蓝图')
+    expect(createButton(view.container).getAttribute('title')).toContain('先选择一个团队蓝图')
     // …and an explicit pick flips the surface to the live probe path
     // (probe fires, verdict OPEN, gate opens).
     await act(async () => {
@@ -833,5 +891,8 @@ describe('TeamCreationPanel', () => {
     expect(view.container.querySelector('[data-intent-compatibility]')?.getAttribute('data-intent-status'))
       .toBe('OPEN')
     expect(face.probeCompatibility).toHaveBeenCalledTimes(1)
+    // The reason retires with the state it explained.
+    expect(view.container.querySelector('[data-intent-need-blueprint]')).toBeNull()
+    expect(createButton(view.container).getAttribute('title')).toBeNull()
   })
 })

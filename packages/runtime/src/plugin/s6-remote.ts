@@ -139,6 +139,11 @@ import { corruptControlLegsValue } from '../../../remote/src/handlers/team.js'
 // `permission-plane.ts` precedent): a pure type import, the control
 // package stays unmodified and this lane reads/judges NOTHING itself.
 import type { ControlCorruptLegRecord } from '../../control/types.js'
+// ROUND 74 — the ONE closed S6 command-effect classification (see the module docs). The dispatcher
+// consults it for every endpoint; an unclassified command is NOT control-plane and is refused.
+import { isS6ControlPlaneCommand } from './s6-command-classification.js'
+import { compatibilityNoticesOf } from './vnext/compatibility-notices.js'
+import type { HostSurfaceDenial } from './vnext/host-surface-refusal.mjs'
 import type { RemoteDispatcher } from '../../../remote/src/handlers/dispatch.js'
 import type { RemoteHandlerOutcome } from '../../../remote/src/handlers/ports.js'
 import { REMOTE_RPC_CHANNEL } from '../../../remote/src/handlers/register.js'
@@ -228,6 +233,10 @@ import {
   evaluateCompatibility,
   parseEnvironmentFacts,
 } from '../../../domain/compatibility/src/index.js'
+import {
+  assessBuiltinToolDeny,
+  TOOL_DENY_REFUSAL_CODES,
+} from './vnext/tool-deny-admission.mjs'
 import type { EnvironmentFact } from '../../../domain/compatibility/src/index.js'
 import { dropSeedFilledPendingFacts } from '../../requirement-facts/index.js'
 import type { RequirementFactsResolution } from '../../requirement-facts/index.js'
@@ -264,6 +273,16 @@ import type {
 } from '../../intervention/index.js'
 
 // --- the stable S6 remote error codes (the typed domain errors) ----------------------
+
+/**
+ * ROUND 83 — the EXISTING host-surface wire code, reused (NO new wire code) for the work-delivery
+ * seam's fail-closed absence. A row that does not wire the delivery port (`messaging` for
+ * `member.send`, `admission` for `member.create` / `member.followup`) cannot deliver work, and it
+ * must say so TYPED before the handler body — never crash out of a handler into `internal-error`.
+ * The wire semantics stay "this S6 command is not available through this row's management plane";
+ * the `details.reason` names the missing seam.
+ */
+export const S6_WORK_DELIVERY_SEAM_CODE = 'ADMISSION_REMOTE_UNAVAILABLE'
 
 /** The stable error codes the S6 remote surfaces throw (CR-4/CR-12 boundary). */
 export const S6_REMOTE_ERROR_CODES = {
@@ -370,6 +389,16 @@ export const S6_REMOTE_ERROR_CODES = {
    *  armed the one-shot permit). Host-side vocabulary: the wire
    *  exposure of the method is Commit 3 (the frozen Remote catalog). */
   TEAM_ORDINARY_OPEN_PORT_UNAVAILABLE: 'TEAM_REMOTE_TEAM_ORDINARY_OPEN_PORT_UNAVAILABLE',
+  /** ISSUE #826 (round 137) — team.prepareOrdinaryOpen against a durable
+   *  Team root that the boot could NOT bring back to life (a typed COLD
+   *  root): the ordinary-mode permit is NOT armed. The demotion of a
+   *  durable Team root to a plain Session Agent would remove the Leader
+   *  tool surface silently, so it is refused typed BEFORE any arming —
+   *  the refusal carries the boot's COLD cause. An explicit demotion, if
+   *  ever offered, must be its own user-visible act; it can never ride
+   *  the ordinary-open path. Nothing is written here (a refusal leaves
+   *  the durable rows exactly as found). */
+  TEAM_ROOT_COLD_REVIVE_UNAVAILABLE: 'TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE',
   /** team-view-sync-complete (remote contract v6) — team.getReadState:
    *  the host wiring exposes no read-state closure (the durable
    *  session-affiliation resolver is not reachable from this root) —
@@ -388,6 +417,24 @@ export const S6_REMOTE_ERROR_CODES = {
 } as const
 
 export type S6RemoteErrorCode = (typeof S6_REMOTE_ERROR_CODES)[keyof typeof S6_REMOTE_ERROR_CODES]
+
+/**
+ * ISSUE #826 (round 137) — the typed COLD state of ONE durable Team root
+ * that the boot could not revive in-process. `code` is the wire refusal
+ * code (TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE); `cause` is the
+ * stable machine token of WHY (the underlying typed code when the failure
+ * threw one, or the boot classification: `no-durable-team-session`,
+ * `generation-mismatch`, `revive-cap-exceeded`, `revive-failed`,
+ * `root-enumeration-failed`); `message` is the human-readable detail the
+ * open response and the Team surface carry VERBATIM (never swallowed).
+ * The record is PROCESS-LOCAL boot state — no durable row is written by
+ * the revive attempt or by recording its failure.
+ */
+export interface S6ColdRootState {
+  readonly code: string
+  readonly cause: string
+  readonly message: string
+}
 
 /**
  * A4-PR6 review round 1 (BLOCKER 1) — ONE mapper, every gated entrance.
@@ -1089,6 +1136,27 @@ export interface S6RootBindingPort {
 export type RemoteReadiness = 'starting' | 'ready' | 'failed'
 
 /**
+ * ISSUE #823 (round 132) — the denyable tool surface the AUTHORING check
+ * validates `builtinToolDeny` against. It is the surface the host's
+ * `tools.restrict({ deny })` accepts: the global tools ∪ the agent scope's
+ * ancestor (preset) names. `scopeOnly` names are visible on an agent but are
+ * its OWN-scope registrations (not restrictable); `complete: false` means no
+ * agent/preset scope has been observed yet, so the authoring check must
+ * refuse rather than guess.
+ */
+export interface DenyableToolSurfaceObservation {
+  readonly denyable: ReadonlySet<string>
+  readonly scopeOnly: ReadonlySet<string>
+  readonly complete: boolean
+}
+
+/** ISSUE #823 (round 132) — the typed cause attached to a failed readiness. */
+export interface RemoteReadinessFailure {
+  readonly code: string
+  readonly detail: string
+}
+
+/**
  * BP-G (issue #2 blueprint-loading, plan §12.2) — the methods the
  * readiness gate does NOT refuse while the state is not `ready`: the
  * read-only catalog queries. They depend only on the Blueprint source
@@ -1330,6 +1398,23 @@ export interface S6RemoteOptions {
   /** The installed A32 principal derivation (the seam's `current()`). */
   readonly principal: ServerPrincipalDerivation
   /**
+   * ROUND 74 (owner ruling `docs/reviews/20261122-1536.txt` §3) — the governed
+   * row's per-command refusal hook. Present ONLY on a centre-configured row
+   * (`root.ts` builds it from the SAME host-surface refusal point the other
+   * host-surface refusals use); absent on a row that never configured the
+   * centre, where the S6 plane keeps its pre-round behaviour byte-for-byte.
+   *
+   * The DISPATCHER — not the root, not a handler — classifies every endpoint
+   * against the ONE closed table (`s6-command-classification.ts`) and calls
+   * this hook for every command whose effect is agent execution BEFORE the
+   * contract envelope, the params or a handler are touched. The hook records
+   * the durable fact + settlement and returns the centre's admission denial;
+   * the dispatcher then answers the caller with that typed code. It is never
+   * consulted for a control-plane command, and it cannot widen: the surface
+   * rejects, it never forwards.
+   */
+  readonly refuseExecutionCommand?: (method: string) => HostSurfaceDenial
+  /**
    * The P6-T3 messaging coordinator (the live send path: facade admission
    * + the durable intent fact, LIVE delivery of the attributed input, the
    * confirmation fact). The `member.send` remote method routes through it
@@ -1456,6 +1541,21 @@ export interface S6RemoteOptions {
    */
   readonly prepareOrdinaryOpen?: (rootSessionId: string) => Promise<void> | void
   /**
+   * ISSUE #826 (round 137) — the PROCESS-LOCAL cold-state read behind
+   * `team.prepareOrdinaryOpen`: the boot's revive accounting for ONE
+   * durable Team root. A record means the boot could NOT bring that
+   * root's Team identity back to life (typed COLD: the underlying cause
+   * is recorded, never swallowed), so the ordinary-mode permit MUST NOT
+   * be armed — arming it would demote the durable Team root to a plain
+   * Session Agent and silently remove the Leader tool surface. Absent
+   * (no record) = the root is LIVE or was never classified cold; the
+   * ordinary-open path keeps its pre-#826 semantics byte-for-byte (the
+   * C1 explicit-ordinary compatibility entry). The production host
+   * entry (root.ts) wires it; a world without the port keeps the
+   * pre-#826 behaviour (nothing is invented).
+   */
+  readonly rootColdState?: (rootSessionId: string) => S6ColdRootState | undefined
+  /**
    * F9 (F3/F11/F9/T1.4 repair round r1, remote contract v4) — the
    * durable control-service closure behind the v4-only
    * `team.resolveControl`: resolves ONE pending control request of the
@@ -1550,6 +1650,28 @@ export interface S6RemoteOptions {
    * state per call (the host's closure over its own state variable).
    */
   readonly readiness?: () => RemoteReadiness
+  /**
+   * ISSUE #823 (round 132) — the typed cause of a failed boot. Present only
+   * after `readiness()` answered `failed`; the gate renders
+   * `boot failed: <code> <detail>` so every refused method carries the real
+   * cause instead of the pre-fix generic "not ready" sentence.
+   */
+  readonly readinessFailure?: () => RemoteReadinessFailure | undefined
+  /**
+   * ISSUE #823 (round 132) — the host's bounded re-boot entry, called once by
+   * the readiness gate at the next non-catalog method while `failed`. If it
+   * does not reach `ready`, the gate still refuses (BP-G unchanged: a call is
+   * served only on a real `ready`).
+   */
+  readonly readinessRetry?: () => Promise<void>
+  /**
+   * ISSUE #823 (round 132) — the authoring-time denyable tool surface.
+   * `intent.probe` refuses a blueprint whose `builtinToolDeny` names are not
+   * denyable here with a FATAL compatibility result (the existing GUI path);
+   * absent/null/`complete:false` refuses a non-empty deny with
+   * `TOOL_DENY_SURFACE_UNAVAILABLE` — never a silent pass.
+   */
+  readonly denyableToolSurface?: () => DenyableToolSurfaceObservation | null
 }
 
 // --- small local helpers ------------------------------------------------------------------
@@ -1649,6 +1771,29 @@ function blueprintToRecord(blueprint: TeamBlueprint): RemoteSafeRecord {
     }
   }
   return record as RemoteSafeRecord
+}
+
+/**
+ * ROUND 83 — the work-delivery seam preflight. A work-delivery command is SERVED on a governed row,
+ * so its absence is not the round-74 refusal: it is a row that did not wire the delivery port. It
+ * fails closed with the existing host-surface wire code and a `reason` that names the missing seam,
+ * BEFORE any claim read, parameter use or durable write.
+ *
+ * @param command - the S6 command being served (for the message and the durable-facing detail).
+ * @param seam - the port the command's handover requires.
+ */
+function requireWorkDeliverySeam (command: string, seam: unknown): void {
+  const present =
+    seam !== undefined &&
+    seam !== null &&
+    (typeof seam === 'object' || typeof seam === 'function') &&
+    Object.keys(seam as object).length > 0
+  if (present) return
+  throw new TeamPluginError(
+    S6_WORK_DELIVERY_SEAM_CODE,
+    `${command} is a work-delivery command and this row wires no delivery seam for it — the command is not available through this management plane (it would have to execute, and the plane never executes)`,
+    { reason: 'work-delivery-seam-unwired', command },
+  )
 }
 
 /** The durable effect sequence of an admission outcome (the frozen rule, verbatim). */
@@ -1800,6 +1945,9 @@ function compatibilityCurrentOf(state: Record<string, unknown>): RemoteSafeRecor
       unackedWarning: counts['unackedWarning'],
       staleAcknowledgement: counts['staleAcknowledgement'],
     },
+    // ISSUE #825: the compatibility-visible statement (additive; the verdict's
+    // status/counts are untouched — a notice is never a verdict weakening).
+    notices: compatibilityNoticesOf(outcomes) as unknown as RemoteSafeRecord[],
   }
 }
 
@@ -2208,8 +2356,28 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
    */
   async function prepareOrdinaryOpen(requestedTeamSessionId: string): Promise<RemoteSafeRecord> {
     const teamSessionId = assertBoundRoot('team.prepareOrdinaryOpen', requestedTeamSessionId)
+    // The arming port is resolved FIRST (its absence keeps its own typed
+    // refusal, byte-for-byte the pre-#826 contract); the cold check below then
+    // runs BEFORE anything is armed.
+    const armPermit = requirePrepareOrdinaryOpenPort()
+    // ISSUE #826 (round 137) — a durable Team root the boot could not
+    // revive is COLD: its ordinary-mode permit is REFUSED typed before any
+    // arming. Silently arming it lets the next native activation mount a
+    // plain Session Agent over the durable Team identity, dropping the
+    // Leader tool surface (the #826 demotion). The refusal carries the
+    // boot's recorded cause; nothing durable is written.
+    const cold = options.rootColdState?.(teamSessionId)
+    if (cold !== undefined) {
+      throw new TeamPluginError(
+        S6_REMOTE_ERROR_CODES.TEAM_ROOT_COLD_REVIVE_UNAVAILABLE,
+        `team.prepareOrdinaryOpen: the durable Team root '${teamSessionId}' could not be brought back to life at boot ` +
+          `(${cold.cause}: ${cold.message}) — opening it as a plain Session Agent would silently remove the Leader ` +
+          `tool surface, so the ordinary-mode permit is refused (zero agent effect, nothing written)`,
+        { reason: cold.cause, teamSessionId, coldCode: cold.code },
+      )
+    }
     try {
-      await requirePrepareOrdinaryOpenPort()(teamSessionId)
+      await armPermit(teamSessionId)
     } catch (error) {
       if (error instanceof TeamPluginError) throw error
       throw new TeamPluginError(
@@ -2597,7 +2765,55 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
         // requested blueprint (a configured + healthy live server probed
         // as a spurious FATAL). A legacy no-argument thunk ignores the
         // argument (byte-identical on a single-blueprint host).
-        const requirements = compatibilityRequirementsOf(resolved)
+        const baseRequirements = compatibilityRequirementsOf(resolved)
+        // ISSUE #823 (round 132) — the AUTHORING refusal: a builtinToolDeny
+        // name this runtime cannot actually restrict is a complete:true FATAL
+        // on the SAME compatibility result the GUI already renders, BEFORE any
+        // boot. The pre-fix grammar accepted the name and the failure only
+        // surfaced (untyped, unbootable) at agent setup. An unreadable surface
+        // is refused too (`TOOL_DENY_SURFACE_UNAVAILABLE`), never passed.
+        const denyAssessment = assessBuiltinToolDeny(
+          resolved,
+          options.denyableToolSurface === undefined ? null : options.denyableToolSurface(),
+        )
+        const denyRequirements: { requirementId: string, type: 'tool', subjects: string[], complete: true }[] = []
+        const denyFacts: EnvironmentFact[] = []
+        if (!denyAssessment.ok) {
+          const rows = denyAssessment.refusals.length > 0
+            ? denyAssessment.refusals
+            : [{
+                name: 'builtinToolDeny',
+                templateId: '',
+                code: TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE,
+                reason: 'no complete denyable tool surface has been observed in this runtime',
+                detail: denyAssessment.detail ?? TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE,
+              }]
+          for (const row of rows) {
+            const subject = `${row.name} (${row.code}: ${row.reason})`
+            const requirementId = `builtinToolDeny:${row.templateId}:${row.name}`.slice(0, 200)
+            if (!denyRequirements.some((entry) => entry.requirementId === requirementId)) {
+              denyRequirements.push({
+                requirementId,
+                type: 'tool',
+                subjects: [subject],
+                complete: true,
+              })
+              // One fact per (domain, subject): the SAME name may be denied by
+              // two templates, and the compatibility input refuses duplicate
+              // (domain, subject) facts (the requirement rows stay per-template).
+              if (!denyFacts.some((fact) => fact.domain === 'tool' && fact.subject === subject)) {
+                denyFacts.push({
+                  domain: 'tool',
+                  subject,
+                  available: false,
+                  generation: 0,
+                  detail: row.detail,
+                })
+              }
+            }
+          }
+        }
+        const requirements = [...baseRequirements, ...denyRequirements]
         let hostFacts: readonly EnvironmentFact[]
         if (options.environmentFactsRead !== undefined) {
           // D-3 (2026-09-30) + PF-2 tri-state (2026-09-30 option A) — the
@@ -2623,7 +2839,10 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
         }
         const result = evaluateCompatibility({
           requirements,
-          environmentFacts: mergeProbeEnvironmentFacts(hostFacts, callerFacts),
+          environmentFacts: [
+            ...mergeProbeEnvironmentFacts(hostFacts, callerFacts),
+            ...denyFacts,
+          ],
         })
         return result as unknown as RemoteSafeRecord
       },
@@ -2664,10 +2883,13 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
         // member record + a childSessionId + the member-lifecycle-changed
         // settlement the honest Leader v2 must not carry — the original
         // TEAM_RUNTIME_WORK_STATE_REJECTED symptom). The v1 wire contract
-        // is preserved: the same closed fields, the same reply shape, the
-        // same timing (admitted before the RPC returns), and the frozen
-        // malformed-prompt behavior (REQUEST_MALFORMED, before any durable
-        // effect).
+        // is preserved: the same closed fields, the same reply shape, and
+        // the frozen malformed-prompt behavior (REQUEST_MALFORMED, before
+        // any durable effect). R139 / ISSUE #824: the reply now returns at
+        // inbox ACCEPTANCE (the round-83 delivery law); the root-turn
+        // settlement continues in a detached, drained tail and a durable
+        // `team-root-work-delivery-fault` fact records a handover that
+        // never ran.
         const initialWorkTarget =
           initialWork !== undefined
             ? {
@@ -3201,6 +3423,12 @@ export function createS6RemotePorts(options: S6RemoteOptions): S6RemotePorts {
             ...base,
             action: 'follow-up',
             targetInstanceId: request.targetInstanceId as InstanceId,
+            // ROUND 83 — THE DELIVERY LAW at the facade. `async` is closed to the WORK actions
+            // (`delegate` / `follow-up`) by the facade's own validation: Phase A commits the durable
+            // admission and that receipt is returned; Phase B/C detach into the Team runtime WITHOUT
+            // the caller's signal. The management request therefore never waits on — and never
+            // observes — the Member's turn; the answer is the delivery acknowledgement.
+            execution: 'async',
             ...(request.payload !== undefined ? { payload: { ...request.payload } } : {}),
           }
         }
@@ -4263,6 +4491,11 @@ function buildS6CategoryHandlers(ports: S6RemotePorts, principal: ServerPrincipa
       ((method: string, params: RemoteMethodParams, envelope: RemoteRequest): Promise<RemoteHandlerOutcome> => {
         switch (method) {
           case 'member.create': {
+            // ROUND 83 — WORK DELIVERY (creation handover), not execution. The port is the ONE
+            // governed creation facade; the effect is `member-activated` ONLY (the ActivationProvider
+            // is the sole activation authority; no work chain, no turn, no tool). A row without the
+            // facade cannot create through this plane and answers typed.
+            requireWorkDeliverySeam('member.create', ports.admission)
             const createParams = params as RemoteMemberCreateParams
             const request: S6RemoteAdmissionRequest = {
               rootSessionId: createParams.teamSessionId,
@@ -4285,6 +4518,13 @@ function buildS6CategoryHandlers(ports: S6RemotePorts, principal: ServerPrincipa
             }))
           }
           case 'member.send': {
+            // ROUND 83 — WORK DELIVERY, not execution: the messaging coordinator commits the
+            // durable intent fact, places the attributed input in the recipient's OWN session
+            // inbox (the delivery success boundary = inbox acceptance), commits the confirmation
+            // fact and returns `SendTeamMessageOutcome`. It never awaits the recipient's turn:
+            // the Member's agent loop runs on its own, and every tool call in it is admitted by
+            // the centre under THAT Member's Binding.
+            requireWorkDeliverySeam('member.send', ports.messaging)
             const sendParams = params as RemoteMemberSendParams
             // T12-V16: the FULL coordinator path — facade admission (the
             // durable `team-coordination-recorded` intent fact) + LIVE
@@ -4312,6 +4552,11 @@ function buildS6CategoryHandlers(ports: S6RemotePorts, principal: ServerPrincipa
             }))
           }
           case 'member.followup': {
+            // ROUND 83 — WORK DELIVERY, not execution: the work-action facade runs Phase A (the
+            // durable `team-work-admitted` receipt) and the dispatcher answers with that receipt;
+            // Phase B (delivery into the Member's own child session) and Phase C (settlement) run
+            // DETACHED inside the Team runtime (see the facade port's `execution: 'async'`).
+            requireWorkDeliverySeam('member.followup', ports.admission)
             const followupParams = params as RemoteMemberFollowupParams
             const request: S6RemoteAdmissionRequest = {
               rootSessionId: followupParams.teamSessionId,
@@ -4714,12 +4959,18 @@ function toS6RemoteErrorResult(error: unknown, ctx: RemoteProvenanceContext): Re
  * @param principal - the installed A32 principal derivation.
  * @param principalContext - the trusted PrincipalContext of the mounting
  *   transport (defaults to the connection-gate basis).
+ * @param refuseExecutionCommand - ROUND 74: the governed row's per-command
+ *   refusal hook (absent = no governed row; every command keeps the pre-round
+ *   path). Called for EVERY endpoint whose effect class is `agent-execution`,
+ *   before the envelope/params/handler, and its denial becomes the typed wire
+ *   answer. Control-plane commands are never passed to it.
  * @returns the seam entry point: `(endpoint, payload) => Promise<RemoteResponse>`.
  */
 export function createS6RemoteDispatcher(
   ports: S6RemotePorts,
   principal: ServerPrincipalDerivation,
   principalContext?: ServerPrincipalContext,
+  refuseExecutionCommand?: (method: string) => HostSurfaceDenial,
 ): RemoteDispatcher {
   const handlers = buildS6CategoryHandlers(ports, principal)
   const context: ServerPrincipalContext =
@@ -4752,6 +5003,21 @@ export function createS6RemoteDispatcher(
           `endpoint '${endpoint}' is not a method of the closed Remote contract v1 catalog`,
           { reason: 'unknown-endpoint' },
         )
+      }
+      // ROUND 74 — THE EFFECT BOUNDARY, before the envelope, the params and
+      // every handler. A governed row serves CONTROL-PLANE commands only: the
+      // classification is the ONE closed table, and an unknown command has no
+      // entry, so `isS6ControlPlaneCommand` answers false and it is refused
+      // exactly like a known agent-execution command (a new command cannot
+      // default to allowed). The hook records the durable fact + settlement
+      // and returns the centre's own admission denial; this surface rejects —
+      // it never forwards, so no S6 request can reach a model tool without UTE.
+      if (refuseExecutionCommand !== undefined && !isS6ControlPlaneCommand(endpoint)) {
+        const denial = refuseExecutionCommand(endpoint)
+        throw new TeamPluginError(denial.code, denial.reason, {
+          reason: 'not-a-control-plane-command',
+          method: endpoint,
+        })
       }
       // Invariant 2: the request envelope (closed: version + params).
       const request = parseRemoteRequest(payload)
@@ -4786,6 +5052,9 @@ export function createS6RemoteDispatcher(
  * @param principal - the installed A32 principal derivation.
  * @param principalContext - the trusted PrincipalContext of the mounting
  *   transport (T12-B4; defaults to the connection-gate basis).
+ * @param readiness - the BP-G boot-readiness gate (absent = legacy).
+ * @param refuseExecutionCommand - ROUND 74: the governed row's per-command
+ *   refusal hook, threaded to the dispatcher this registration mounts.
  * @returns the `RemoteHandlerRegistration` the A31 seam installs.
  */
 export function createS6RemoteRegistration(
@@ -4793,8 +5062,11 @@ export function createS6RemoteRegistration(
   principal: ServerPrincipalDerivation,
   principalContext?: ServerPrincipalContext,
   readiness?: () => RemoteReadiness,
+  refuseExecutionCommand?: (method: string) => HostSurfaceDenial,
+  readinessFailure?: () => RemoteReadinessFailure | undefined,
+  readinessRetry?: () => Promise<void>,
 ): RemoteHandlerRegistration {
-  const dispatcher = createS6RemoteDispatcher(ports, principal, principalContext)
+  const dispatcher = createS6RemoteDispatcher(ports, principal, principalContext, refuseExecutionCommand)
   // BP-G (issue #2 blueprint-loading, plan §12.2): the readiness gate —
   // ABSENT (the pre-BP-G worlds) = the legacy unguarded dispatcher,
   // byte-for-byte. A non-`ready` state refuses EVERY closed method except
@@ -4810,26 +5082,48 @@ export function createS6RemoteRegistration(
   const mounted: RemoteDispatcher =
     readiness === undefined
       ? dispatcher
-      : (endpoint: string, payload: unknown): Promise<RemoteResponse> => {
+      : async (endpoint: string, payload: unknown): Promise<RemoteResponse> => {
           if (
             readiness() !== 'ready' &&
             isRemoteMethod(endpoint) &&
             !REMOTE_READINESS_INDEPENDENT_METHODS.has(endpoint)
           ) {
-            const gateCtx: RemoteProvenanceContext = {
-              method: endpoint,
-              endpoint,
-              contractVersion: REMOTE_CONTRACT_VERSION,
-              requestToken: null,
+            // ISSUE #823 (round 132) — the BOUNDED re-boot: a failed row is
+            // not terminal any more. The first non-catalog call after a
+            // failure asks the host to re-run its boot once; the call is then
+            // served ONLY if the state really became `ready` (BP-G is
+            // unchanged: no readiness check is weakened, no method is served
+            // from a failed boot). A `starting` row is never raced.
+            if (readiness() === 'failed' && readinessRetry !== undefined) {
+              try {
+                await readinessRetry()
+              } catch {
+                // The retry's own failure is reported below with its typed cause.
+              }
             }
-            return Promise.resolve(
-              buildRemoteError(
+            if (readiness() !== 'ready') {
+              const failure = readiness() === 'failed' ? readinessFailure?.() : undefined
+              const gateCtx: RemoteProvenanceContext = {
+                method: endpoint,
+                endpoint,
+                contractVersion: REMOTE_CONTRACT_VERSION,
+                requestToken: null,
+              }
+              const message = failure === undefined
+                ? `remote method '${endpoint}' is unavailable while the team runtime is not ready (state: ${readiness()}) — the live boot is still starting or it failed; the route stays registered and the catalog reads stay servable`
+                : `boot failed: ${failure.code} ${failure.detail} — remote method '${endpoint}' is unavailable while the team runtime is not ready (state: ${readiness()})`
+              return buildRemoteError(
                 REMOTE_CONTRACT_ERROR_CODES.INTERNAL_ERROR,
-                `remote method '${endpoint}' is unavailable while the team runtime is not ready (state: ${readiness()}) — the live boot is still starting or it failed; the route stays registered and the catalog reads stay servable`,
+                message,
                 gateCtx,
-                { reason: 'runtime-not-ready' },
-              ),
-            )
+                failure === undefined
+                  ? { reason: 'runtime-not-ready' }
+                  : {
+                      reason: 'runtime-not-ready',
+                      sourceDetails: { bootFailure: { code: failure.code, detail: failure.detail } },
+                    },
+              )
+            }
           }
           return dispatcher(endpoint, payload)
         }
@@ -5034,10 +5328,18 @@ export function createS6RemoteSurfaces(options: S6RemoteOptions): S6RemoteSurfac
   const principalContext = createServerPrincipalContext({
     transport: SERVER_PRINCIPAL_TRANSPORTS.CONNECTION_GATE,
   })
-  const dispatcher = createS6RemoteDispatcher(ports, options.principal, principalContext)
+  const dispatcher = createS6RemoteDispatcher(ports, options.principal, principalContext, options.refuseExecutionCommand)
   const completion = createS6RemoteQueryCommandCompletion(ports, options, dispatcher)
   return {
-    registration: createS6RemoteRegistration(ports, options.principal, principalContext, options.readiness),
+    registration: createS6RemoteRegistration(
+      ports,
+      options.principal,
+      principalContext,
+      options.readiness,
+      options.refuseExecutionCommand,
+      options.readinessFailure,
+      options.readinessRetry,
+    ),
     completion,
     dispatcher,
   }

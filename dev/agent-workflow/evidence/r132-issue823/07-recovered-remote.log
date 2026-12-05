@@ -1,0 +1,6 @@
+== catalog.list
+HTTP 200
+{"type":"server-response","rpcId":"ev-1796360086139","result":{"ok":true,"value":{"data":{"blueprints":[{"blueprintId":"trial-team","revisions":[1,2],"revisionStates":[{"revision":1,"schemaVersion":5,"migrationState":"current"},{"revision":2,"schemaVersion":5,"migrationState":"current"}]}]},"provenance":{"origin":"team-remote","method":"catalog.list","endpoint":"catalog.list","contractVersion":1,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
+== intent.probe rev2
+HTTP 200
+{"type":"server-response","rpcId":"ev-1796360086202","result":{"ok":true,"value":{"data":{"compatibility":{"schemaVersion":1,"environmentFingerprint":"fp-v1:ae11d8f689bbb7b0","status":"OPEN","requirements":[],"counts":{"pass":0,"warning":0,"fatal":0,"unackedWarning":0,"staleAcknowledgement":0},"unappliedAcknowledgements":[]}},"provenance":{"origin":"team-remote","method":"intent.probe","endpoint":"intent.probe","contractVersion":1,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}

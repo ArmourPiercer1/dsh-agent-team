@@ -106,6 +106,10 @@ describe('A6 root control notifier — trusted reviewer resolution', () => {
       targetSessionId: 'session-officer-child',
       wakeId: 'review:req-a6-pr6-1',
       text: renderOfficerReviewWake(legRequest),
+      // ROUND 84: the routed reviewer and the durable leg ride the delivery, so the governed
+      // delivery fact can name exactly who was woken for which request.
+      recipientInstanceId: 'inst-officer',
+      requestId: 'req-a6-pr6-1',
     })
   })
 
@@ -313,6 +317,41 @@ describe('A6 root notifier — the shared router is the recipient authority', ()
       perEffectRequiredAuthorities: ['leader'],
     } as ControlRequestRecord
     await expect(notifier.notifyLeaderRequest(held)).rejects.toThrow(/is hold/)
+    expect(notifyLeader).not.toHaveBeenCalled()
+    expect(deliver).not.toHaveBeenCalled()
+  })
+
+  it('ISSUE #825: a HOLD invokes the onHold port BEFORE the typed refusal throws (never a decision)', async () => {
+    const deliver = vi.fn(async () => {})
+    const notifyLeader = vi.fn(async () => {})
+    const onHold = vi.fn(async (_input: unknown) => {})
+    const notifier = createAlpha6RootControlNotifier({
+      rootSessionId: 'root-a6-route',
+      resolveCurrentReviewer: async () => ({ instanceId: 'inst-officer' }),
+      memberSession: () => ({ childSessionId: 'session-officer' }),
+      deliver,
+      route: async () => ({ kind: 'hold', holdReason: 'officer-not-admitted', reason: 'no live Officer instance is admitted' }),
+      onHold,
+      notifyLeader,
+    })
+    const held = {
+      ...request,
+      requestId: 'req-route-825-held',
+      approvalCaseId: 'case-route-825-held',
+      legOrdinal: 1,
+      reviewAuthority: 'leader' as const,
+      operationToolOwner: 'dsh-agent-team',
+      operationToolName: 'bash',
+      perEffectRequiredAuthorities: ['leader'],
+    } as ControlRequestRecord
+    await expect(notifier.notifyLeaderRequest(held)).rejects.toThrow(/officer-not-admitted/)
+    expect(onHold).toHaveBeenCalledTimes(1)
+    expect(onHold.mock.calls[0]?.[0]).toMatchObject({
+      holdReason: 'officer-not-admitted',
+      reason: 'no live Officer instance is admitted',
+      request: expect.objectContaining({ requestId: 'req-route-825-held' }),
+    })
+    // A hold is a NOTICE: no Leader decision prompt and no Officer wake.
     expect(notifyLeader).not.toHaveBeenCalled()
     expect(deliver).not.toHaveBeenCalled()
   })

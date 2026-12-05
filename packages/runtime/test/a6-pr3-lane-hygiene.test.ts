@@ -161,7 +161,7 @@ describe('A6-PR3 lane purity', () => {
   })
 })
 
-describe('A6-PR3 zero production consumers', () => {
+describe('A6-PR3 production consumers are exactly the round-84 governed delivery', () => {
   it('no production file under packages/ imports or references the lane', () => {
     const files = walk(PACKAGES_DIR, [], { skipTests: true })
     const consumers: string[] = []
@@ -175,7 +175,32 @@ describe('A6-PR3 zero production consumers', () => {
       // inert unless `alpha6ReviewRouting` is true, and the PR3 law targets
       // UNWIRED production code, not this Host entry. Keep the exemption to
       // exactly this file so any other runtime consumer still fails.
-      if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'root.ts')) continue
+      // ROUND 72 (2026-11-22): the opt-in adapter moved to the centre with the UTE A0/A1 cut
+      // (`src/plugin/root.ts` → `src/plugin/vnext/root.ts`). The exemption stays "exactly this file",
+      // so any OTHER runtime consumer of the lane is still a finding.
+      if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'vnext', 'root.ts')) continue
+      // ROUND 84: the routed review's wake is now a GOVERNED DELIVERY, which is the one thing the
+      // lane needed and did not have. Two named files carry it — the delivery port itself and the live
+      // glue that delegates to it — and they are exempt BY EXACT PATH, so any OTHER consumer is still
+      // a finding. (The old law said "zero production consumers" because the capability was refused on
+      // every row; the refusal arms still hold for an incoherent row.)
+      if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'vnext', 'review-wake-delivery.mjs')) continue
+      if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'vnext', 'agent-bindings.mjs')) continue
+      // ROUND 138 (issue #830): the projection CATEGORISERS — the host fold and its client mirror —
+      // must name the two durable wake fact types (`team-review-wake-routed` /
+      // `team-review-wake-delivered`) to classify them into the frozen `control` category. They are
+      // exempt BY EXACT PATH because they do not consume the lane: they never import it, never route,
+      // never deliver — they map a ledger row's type string to a category, and leaving the types out is
+      // precisely what permanently broke `team.getProjection` on the first routed ask (the fold throws
+      // on an unmapped type, and the ledger is append-only). Any OTHER production consumer of the lane
+      // is still a finding — including any file that actually imports the lane, which these two do not.
+      if (file === join(PACKAGES_DIR, 'runtime', 'src', 'plugin', 'projection-source.ts')) continue
+      if (file === join(PACKAGES_DIR, 'client', 'src', 'model', 'ledger-adapter.ts')) continue
+      // …and the GENERATED client product bundle carries that mirror's text. It is a build output of
+      // `scripts/build-client-composition.mjs` (committed because the install surface is committed),
+      // never hand-edited, and it exists only because the exempt client mirror above does. `dist/` is
+      // already skipped by `walk()`; `composition-shim/` is tracked output in the same sense.
+      if (file === join(PACKAGES_DIR, 'client', 'composition-shim', 'client-bundle.js')) continue
       const code = codeOnly(readFileSync(file, 'utf8'))
       if (/\breview-wake\b/.test(code) || /\bReviewWake/.test(code)) {
         consumers.push(relative(PACKAGES_DIR, file))

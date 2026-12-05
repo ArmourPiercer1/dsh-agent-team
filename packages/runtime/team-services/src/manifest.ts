@@ -98,6 +98,24 @@ function refuse(code: CompositionRefusalCode, detail: string, service: TeamManag
   return Object.freeze({ ok: false, code, detail, service })
 }
 
+/**
+ * The composed entry list from the pinned include plugin's patcher, by its RETURN SHAPE.
+ *
+ * TWO PUBLIC SHAPES, ONE MEANING: rc.2/rc.5 answer the entry list itself; alpha.3 answers
+ * `{ data, index }` (the tree plus the ownership index the same pass builds). A bare-list caller
+ * on alpha.3 got `undefined`, and every downstream `collectRows` threw `rows is not iterable`.
+ * Anything that is neither is a typed refusal, not a silently empty tree.
+ */
+function patchedTree(result: unknown): EntryOptions[] {
+  if (Array.isArray(result)) return result as EntryOptions[]
+  const data = (result as { readonly data?: unknown } | null | undefined)?.data
+  if (Array.isArray(data)) return data as EntryOptions[]
+  throw new TypeError(
+    'manifest: applyEntryPatches returned neither an entry list nor a { data: EntryOptions[] } tree result;'
+    + ' refusing to compose a tree that cannot be walked',
+  )
+}
+
 /** Collect every row of a composed tree, including group children. */
 export function collectRows(entries: readonly EntryOptions[]): EntryOptions[] {
   const out: EntryOptions[] = []
@@ -133,9 +151,14 @@ export function replaceProvider(entries: readonly EntryOptions[], row: TeamServi
     { id: row.baseRowId, disabled: true },
     { insert: [{ id: row.teamRowId, name: row.teamPlugin }] },
   ]
-  const composed = applyEntryPatches([...entries], patches, (message) => {
+  // THE PATCHER'S ANSWER IS A PUBLIC SHAPE, AND IT GREW. rc.2/rc.5 return the composed entry
+  // list; alpha.3 returns `{ data, index }` — the same tree plus the ownership index it built in
+  // the pass — so a caller that assumed the bare list saw `collectRows(undefined)` and a boot
+  // composition that could not be walked. The probe is the VALUE (an array IS the tree), never a
+  // version: the host that ships the tree result is used through the field it documents.
+  const composed = patchedTree(applyEntryPatches([...entries], patches, (message) => {
     warnings.push(message)
-  })
+  }))
   if (warnings.length > 0) {
     return refuse('PATCH_UNMATCHED', `patch did not match: ${warnings.join('; ')}`, row.service)
   }

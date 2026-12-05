@@ -1,0 +1,2 @@
+#1 error console chrome-extension://ekhagklcjbdpajgpjgmbionohlpdbjgc/zotero.js:311:12 Error: Could not establish connection. Receiving end does not exist.
+#2 error exception chrome-extension://ekhagklcjbdpajgpjgmbionohlpdbjgc/inject/inject.js:96:3 Error: Could not establish connection. Receiving end does not exist.

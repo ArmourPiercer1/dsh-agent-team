@@ -563,6 +563,30 @@ def close_all_except(keep):
                 pass
 
 
+def apply_stdin_policy(pol):
+    """Give the payload the fd 0 the POLICY declares, before any confinement.
+
+    `stdin: "ignore"` is `/dev/null`, not an ended pipe. The distinction is
+    observable: a readable, non-tty, non-regular fd 0 means "search stdin" to
+    ripgrep, so reusing the streaming pipe for a declared ignore silently
+    turned an operand-less `grep` into an empty-stdin search (trial R141).
+
+    Runs in the child before `restrict()` and before `close_all_except()`, so
+    opening `/dev/null` never depends on the ruleset and the new fd is already
+    at 0 (the only fd the close-all law preserves).
+    """
+    if pol.get("stdin") != "ignore":
+        return
+    devnull = os.open("/dev/null", os.O_RDONLY)
+    try:
+        os.dup2(devnull, 0)
+    finally:
+        if devnull != 0:
+            try:
+                os.close(devnull)
+            except OSError:
+                pass
+
 def mode_fd_close(scratch, fd_plan_json):
     abi = get_abi()
     if abi < 0:
@@ -699,6 +723,7 @@ def mode_confined_exec(policy_path, out_dir):
     if pid == 0:
         try:
             os.close(net_r)
+            apply_stdin_policy(pol)
             out_fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
             err_fd = os.open(err_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
             os.dup2(out_fd, 1)
@@ -830,6 +855,7 @@ def mode_confined_exec_stream(policy_path, out_dir, exit_passthrough=False):
     if pid == 0:
         try:
             os.close(net_r)
+            apply_stdin_policy(pol)
             hs_close()  # the handshake channel is launcher-owned — never crosses the boundary
             if pol.get("close_extra_fds", True):
                 # pipes 0/1/2 always survive (they ARE the streaming interface); everything

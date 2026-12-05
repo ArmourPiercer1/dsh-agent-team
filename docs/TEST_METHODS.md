@@ -97,6 +97,8 @@ DSH_HOME=<repo>/tests/homes/<world> node apps/cli/lib/bin.js web --port 3180 --n
 - **已迁出的历史证据**：PR #366 将 20,148 个历史 tracked evidence 文件（约 498 MiB）`git rm` 出当前树（不改写历史）。索引 = `dev/agent-workflow/evidence/RELOCATED-MANIFEST.tsv`（tracked）；内容存于**本地临时**内容寻址库 `.artifacts/evidence/blobs/`（gitignored，与工作区同盘；用户裁决：临时方案，现存储体系后续废弃）。工具 = `node scripts/evidence-store.mjs verify | restore <path>… [--from-git] | ingest --from-commit <sha>`；本地库丢失时用 `--from-git` / `ingest --from-commit 95fbe95cf` 从 git 历史恢复。代码/CI 运行时读取的证据、文档链接目标与全部 evidence `*.md` 仍 tracked（keep-set，见 manifest 头注）。
 - **新 worktree 默认全量 checkout**：仓库曾在根 `.git/config.worktree` 启用 sparse-checkout，`git worktree add` 会继承 `.git/info/sparse-checkout` 模板并静默隐藏 manifest 等文件（U3 实测）。2026-10-25 起根 checkout 已 `git sparse-checkout disable`；如遇继承，在新 worktree 内执行 `git sparse-checkout disable`。需要稀疏时须显式声明并在 evidence 登记。
 - **空间纪律**：一任务一 worktree，合并即 `git worktree remove`；临时文件/日志放任务 evidence 或 `.artifacts/tmp/`，不得散落在 `.worktrees/` 根；`tests/homes/` 世界按 §7 用完即删。2026-10-25 U3 收口后实测：worktree 50→1（PR #360 头），df 可用 31 GiB→59 GiB。
+- **证据体积政策（2026-11-27 R127，机械规则）**：committed evidence 只保留**结论 / 索引 / digest / 文本 gate 日志**；批量机器输出（provider/event transcript `*.jsonl`、`*.ndjson`、`model-calls*.json`、raw suite report `*.vitest.json` / `vitest-*.json`、census capture/resample）**不再提交**——放已 gitignored 的 `.artifacts/`，或在结论里按 digest 引用。机械执行 = `scripts/eb3-evidence-guard.mjs`（CI 层 `ci-integration` 的 "EB3 evidence guard" step）：新增文件 > **1 MiB** 且未在 `dev/ci/evidence-large-allowlist.json` 具名豁免 → `EVIDENCE_OVERSIZED`；raw capture/resample 名 → `EVIDENCE_RAW_CAPTURE`；**新增的 verbatim artifact 名** → `EVIDENCE_VERBATIM_ARTIFACT`（size allowlist 不能豁免名称）。**祖父条款（不回改历史、不删除已提交证据）**：`GRANDFATHER_BEFORE = 2026-11-27T00:00:00Z` 之前提交的全部证据视为祖父集——实测 cutoff commit = `8c5fcb5055bf742a9a6d7087282d96f72b12610f`，A1 cut 已提交的 10,253 个新增证据文件（含 6 个已复核的 >1 MiB 文件）继续保留；新名称规则只作用于 cutoff **之后**新增的文件（fresh 仓库无 cutoff commit 时所有新增都被规则覆盖，fail-closed）。控件：`scripts/eb3-ci-negative-controls.mjs` C15–C19（既有 size/raw 规则）与 C26–C27（verbatim 拒绝 + 祖父），C25 证明大 diff 全量计数。
+- **容量 bound 的raise 律（同一 doctrine，2026-11-27 R127 实测）**：任何 `maxCandidates` / `maxRecords` / `maxBuffer` 类容量预算，触顶时**先量后raise**（写明 commit、`git ls-files` 计数、超 cap 条目数），绝不靠删/裁剪已提交证据或降低断言来"修绿"。R127 实例：`scripts/integration-order.mjs` 的 `maxCandidates` 12000 → 16000，measurement = `03500b51b` 上 `dev/agent-workflow/evidence/**` 有 **12,883** 个 tracked `.json`（其中 30 个超 512 KiB 的 per-record cap，按名+大小 NOT GRADED、不读取）；raising 后 `E5`（"bound 未被触发"）、`E7`（`maxRecords + 1` 必 BOUND HIT）、`E8`（late record 必被 grading）三条拒绝律保持不变。
 
 ## 9. 原生沙箱资产：gitignored 缺口、供给命令与预检裁决律（u7-sbx，2026-10-28 新增）
 
@@ -376,3 +378,68 @@ node --test 'tests/next-host/*.test.mjs'   # 两条 suite：boot + native API sm
 - 0.2.2-rc.5 上 legacy 的全部 census 腿未逐条重跑（本轮只证明 next-host 通道 + legacy `tinf-instruments`
   腿不变）。
 - 发布字节能否由源码确定性重建（本通道只保证"发布字节 = pin 字节"）。
+
+---
+
+## 12. 第三台 pinned Host（alpha host，0.2.3-alpha.3）：pin、物化、端口与本代选择（2026-11-28，round 129）
+
+> **2026-11-29 owner 裁决（round 130）：alpha.3 是 MEASUREMENT-ONLY，不是受支持的兼容目标。**
+> "最新" = **只算 RC 线**：声明面 = `0.2.0-rc.2 || 0.2.2-rc.5`（`engines.dsh` 与 18 个 peer 逐字节同串）。
+> 本节描述的 pin / 物化 / 选择器 / 测试覆盖**全部保留**，用途是**测量第三台宿主**，不是产品承诺：
+> 真实 evaluator 现在**按声明拒绝** alpha.3（`REFUSED`，无 exemption），产品在它上面可能仍然能跑，
+> 但本仓不再这样声明。证据保留在 `dev/agent-workflow/evidence/host-alpha-round129/` 与
+> `dev/agent-workflow/evidence/r129-trial/`，不追改。声明面与真值表见 `docs/TRIAL-GUIDE.md` §1/§3。
+
+round 128 之前本仓只声明两代宿主（legacy `0.2.0-rc.2` + next `0.2.2-rc.5`）。round 129 把 registry
+`alpha` 频道的最新版 **`0.2.3-alpha.3`** 作为**第三台 pinned Host** 加入：pin 仍然只有一处
+（`tests/paths.mjs`），选择器仍然只有一处（`tests/next-host/host-select.mjs`），legacy / next 两代的
+路径与字节不变。round 130 把它降级为**测量用基础设施**（见上方 banner），pin 与代码不动。
+
+| 项 | 值 | 单一来源 |
+| --- | --- | --- |
+| 生成代 id | `alpha` | `TEAM_TEST_HOST=alpha` |
+| version | `0.2.3-alpha.3` | `tests/paths.mjs#ALPHA_HOST.version` |
+| commit | `841f76d3c51966375ebed9b25512ebce4ac02079` | `tests/paths.mjs#ALPHA_HOST.sha` |
+| tag | `dsh-v0.2.3-alpha.3`（upstream 官方 release tag） | `tests/paths.mjs#ALPHA_HOST.tag` |
+| 树 | `tests/deepseek-harness-alpha`（**gitignored**，pristine） | `alphaHostTree()` |
+| 端口段 | **13100–13149**（`TEST_PORT_RANGES` 第 4 段） | `tests/paths.mjs#ALPHA_HOST.portBands` |
+| `DSH_HOME` 后缀 | `-alpha`（`tests/homes/<world>-alpha`） | `alphaHostHomeDir()` |
+| 原生资产 | `@deepseek-ai/node-addon-system-linux-x64@0.1.2` | `host-sandbox-assets.mjs` alpha baseline |
+| 选择器 | `testHostMode()` / `selectedHostTree()` / `selectedHostPin()` 接受 `alpha` | `tests/next-host/host-select.mjs` |
+
+**物化（一条命令，CI 与本地同一条）**：
+
+```bash
+git clone --branch dsh-v0.2.3-alpha.3 --depth 1 \
+  https://github.com/deepseek-ai/deepseek-harness.git tests/deepseek-harness-alpha
+node scripts/provision-next-host.mjs --host alpha --materialize
+node scripts/provision-next-host.mjs --host alpha --assets
+node scripts/provision-next-host.mjs --host alpha --verify
+```
+
+`--host alpha` 的每条输出行都带 `host=alpha`（`NEXT-HOST-MATERIALIZED/VERIFIED`），断言 HEAD = pin、
+version = `0.2.3-alpha.3`、原生资产摘要 = 已记录基线；任何漂移都 fail-closed（码见
+`provisioning-controls.test.mjs`）。
+
+**解析与版本守卫**：Node 侧 `scripts/run-tests-hooks.mjs` 与 Vite 侧
+`tests/next-host/host-vite-adapter.mjs` 都通过**同一个** `createHostResolver()`，所以
+`HOST-VERSION-GUARD` 在两路上都打印实际解析版本，并对 pin 做断言：
+
+```
+HOST-VERSION-GUARD ok host=alpha resolved=0.2.3-alpha.3 pin=0.2.3-alpha.3 tree=…/tests/deepseek-harness-alpha
+```
+
+**代次隔离断言**：`tests/next-host/host-next-lib.mjs#assertGenerationBandsDisjoint()` 现在返回
+`{legacy, next, alpha}` 三段并断言两两不相交；`assertAlphaHostTree()` / `assertAlphaHostAssets()`
+与 next 的对应函数同形。
+
+**API 漂移（本轮实测，详见 `dev/agent-workflow/evidence/host-alpha-round129/DRIFT-TABLE.md`）**：
+alpha 用 root registry 取代 per-scope executor（`tools.setRoot`/`getAll` 取代
+`setExecutor`/`selectExecutor`），移除 `tools.schemas`、`@deepseek-ai/dsh-tools/presentation`、
+`@deepseek-ai/dsh-tool-executor-native` 与 plain `ctx.root`，并让 `SystemPrompt`/`tool-web`
+声明新的 `inject`。产品只按**公开能力探针**适配（方法存在性 / 声明的 inject），不做版本判断、
+不模拟已删除 API、不加 try/catch 兜底。
+
+**尚未适配（明确登记，不是静默跳过）**：`scripts/candidate-acceptance-gate.mjs` 与
+`scripts/version-gate-verify.test.mjs` 的 receipt 仍是两代对（legacy+next）审计；alpha 的验收在本轮
+通过 driver 直跑 + bound vitest 腿测量，没有扩成三代的 receipt gate。

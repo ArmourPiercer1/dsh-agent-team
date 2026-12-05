@@ -1,0 +1,65 @@
+# D-group — the single-live-Officer guard and the cold-member drain, verbatim
+
+Source: the Leader session log `sessions/…/session-658dc622-99bb-4d18-a6ef-7f607bff39ee/session.v4.jsonl.zstd`
+(turns 15 and 16), decoded with `.artifacts/r141-decode.py`. Text is byte-verbatim; the only edit is the
+`requestToken`/label headings added around each block.
+
+## turn 15 step 1 — team_list_members
+
+```
+{"status":"executed","action":"list-members","rootSessionId":"session-658dc622-99bb-4d18-a6ef-7f607bff39ee","callerRole":"leader","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0lseca31v7i8","templateId":"worker","label":"Worker","lifecycle":"SETTLED","childSessionId":"session-team-child-80378baff32faeb18edfcaedb7018e42"},{"instanceId":"inst-1pjrsz90tou5","templateId":"officer","label":"Officer","lifecycle":"ARCHIVED","childSessionId":"session-team-child-694733d5d626e9b054cb32af97e2e803"},{"instanceId":"inst-1ym72hp15tv3","templateId":"officer","label":"Officer","lifecycle":"SETTLED","childSessionId":"session-team-child-d9b2acdf258a25cfb27c7eb9f164f66d"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]},"requestToken":"team-r6-d1-members"}
+```
+
+## turn 15 step 2 — create-member (second Officer) -> typed refusal
+
+```
+Error: TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: review routing: this Team already has a live Officer 'inst-1ym72hp15tv3' (lifecycle SETTLED); α6 requires EXACTLY ONE live Officer, so a second one would make every approval route refuse with 'officer-ambiguous' and could never be archived (a CREATED member has no ARCHIVED edge). Archive the incumbent first, then create the replacement.
+```
+
+## turn 15 step 3 — team_list_members
+
+```
+{"status":"executed","action":"list-members","rootSessionId":"session-658dc622-99bb-4d18-a6ef-7f607bff39ee","callerRole":"leader","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0lseca31v7i8","templateId":"worker","label":"Worker","lifecycle":"SETTLED","childSessionId":"session-team-child-80378baff32faeb18edfcaedb7018e42"},{"instanceId":"inst-1pjrsz90tou5","templateId":"officer","label":"Officer","lifecycle":"ARCHIVED","childSessionId":"session-team-child-694733d5d626e9b054cb32af97e2e803"},{"instanceId":"inst-1ym72hp15tv3","templateId":"officer","label":"Officer","lifecycle":"SETTLED","childSessionId":"session-team-child-d9b2acdf258a25cfb27c7eb9f164f66d"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]},"requestToken":"team-r6-d3-members"}
+```
+
+## turn 15 step 3 — team_list_pending_control
+
+```
+{"status":"pending-control-listed","rootSessionId":"session-658dc622-99bb-4d18-a6ef-7f607bff39ee","pending":[],"count":0,"truncated":false}
+```
+
+## turn 15 step 4 — team_archive_member -> live-effect failure (pre-fix)
+
+```
+{"status":"rejected","code":"TEAM_RUNTIME_LIFECYCLE_LIVE_EFFECT_FAILED","message":"TeamRuntime: lifecycle live effect failed at step 'drain-descendants': agent-bindings: recursive drain unavailable for 'session-team-child-d9b2acdf258a25cfb27c7eb9f164f66d': no live agent (quiescence cannot be established) (code: recursive-drain-unavailable)","details":{"lifecycleCode":"LIFECYCLE_LIVE_EFFECT_FAILED","step":"drain-descendants"}}
+```
+
+## turn 15 step 5 — create-member (second Officer) -> typed refusal
+
+```
+Error: TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: review routing: this Team already has a live Officer 'inst-1ym72hp15tv3' (lifecycle SETTLED); α6 requires EXACTLY ONE live Officer, so a second one would make every approval route refuse with 'officer-ambiguous' and could never be archived (a CREATED member has no ARCHIVED edge). Archive the incumbent first, then create the replacement.
+```
+
+## turn 15 step 6 — team_list_members
+
+```
+{"status":"executed","action":"list-members","rootSessionId":"session-658dc622-99bb-4d18-a6ef-7f607bff39ee","callerRole":"leader","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0lseca31v7i8","templateId":"worker","label":"Worker","lifecycle":"SETTLED","childSessionId":"session-team-child-80378baff32faeb18edfcaedb7018e42"},{"instanceId":"inst-1pjrsz90tou5","templateId":"officer","label":"Officer","lifecycle":"ARCHIVED","childSessionId":"session-team-child-694733d5d626e9b054cb32af97e2e803"},{"instanceId":"inst-1ym72hp15tv3","templateId":"officer","label":"Officer","lifecycle":"SETTLED","childSessionId":"session-team-child-d9b2acdf258a25cfb27c7eb9f164f66d"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]},"requestToken":"team-r6-d6-members"}
+```
+
+## turn 16 step 1 — team_archive_member
+
+```
+{"status":"executed","action":"archive-member","rootSessionId":"session-658dc622-99bb-4d18-a6ef-7f607bff39ee","callerRole":"leader","targetInstanceId":"inst-1ym72hp15tv3","effect":{"kind":"lifecycle-changed","instanceId":"inst-1ym72hp15tv3","from":"SETTLED","to":"ARCHIVED","sequence":108},"requestToken":"team-r7-d4b-archive"}
+```
+
+## turn 16 step 2 — team_create_member (replacement)
+
+```
+{"status":"executed","action":"create-member","rootSessionId":"session-658dc622-99bb-4d18-a6ef-7f607bff39ee","callerRole":"leader","effect":{"kind":"member-activated","instanceId":"inst-1pq9x6h0z6kj","templateId":"officer","childSessionId":"session-team-child-7cbc1377e6f65ff69738f48fee554e6b","operationId":"op-1596f620luufor1fajxzc126","replayed":false,"ledgerSequence":109,"admissionCode":"ADMISSION_OPEN"},"requestToken":"team-r7-d5b-create-officer3"}
+```
+
+## turn 16 step 3 — team_list_members
+
+```
+{"status":"executed","action":"list-members","rootSessionId":"session-658dc622-99bb-4d18-a6ef-7f607bff39ee","callerRole":"leader","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0lseca31v7i8","templateId":"worker","label":"Worker","lifecycle":"SETTLED","childSessionId":"session-team-child-80378baff32faeb18edfcaedb7018e42"},{"instanceId":"inst-1pjrsz90tou5","templateId":"officer","label":"Officer","lifecycle":"ARCHIVED","childSessionId":"session-team-child-694733d5d626e9b054cb32af97e2e803"},{"instanceId":"inst-1pq9x6h0z6kj","templateId":"officer","label":"Officer3","lifecycle":"CREATED","childSessionId":"session-team-child-7cbc1377e6f65ff69738f48fee554e6b"},{"instanceId":"inst-1ym72hp15tv3","templateId":"officer","label":"Officer","lifecycle":"ARCHIVED","childSessionId":"session-team-child-d9b2acdf258a25cfb27c7eb9f164f66d"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]},"requestToken":"team-r7-d6b-members"}
+```

@@ -12,7 +12,13 @@
  */
 import type { ReviewRouting } from '../../domain/blueprint/src/index.js';
 import type { ControlRequestRecord, ControlStateSnapshot } from '../control/types.js';
-import type { ReviewRoute } from '../review-router/index.js';
+import type { ReviewHoldReason, ReviewRoute } from '../review-router/index.js';
+/**
+ * ISSUE #825 (round 136): the root/notifier consume the HOLD vocabulary through
+ * this composition consumer (never the pure lanedirectly — a6-pr1 lane hygiene);
+ * re-exporting the shared type here keeps that direction intact.
+ */
+export type { ReviewHoldReason };
 import type { AssignedOfficerMemberSnapshot } from './assigned-officer-facts.js';
 export interface Alpha6RootRouting {
     readonly routing: ReviewRouting;
