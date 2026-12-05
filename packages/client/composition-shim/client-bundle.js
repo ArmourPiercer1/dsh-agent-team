@@ -1934,17 +1934,26 @@ var __dshFactory = (require) => {
 			            // without the notice seam) must not turn a dock click into an error.
 			        }
 			    };
-			    // R160 (issue #832) — the click is no longer ALWAYS the hint. The reported
-			    // dead end: a world whose durable Team root is alive opens on the hero
-			    // (no session selected); the summary renders there, and the only answer was
-			    // "the Team page is a tab under the session title" — a tab the user cannot
-			    // reach without first finding the session. When the dock's session resolves
-			    // to a team and is NOT the page's current main-view session, a plain native
-			    // open IS available (the same robust open the creation path uses — no
-			    // `ensureRootLive`, so a governed row never meets the `agent-execution`
-			    // refusal). Only when the user already sits on that session does the old
-			    // view-tab notice apply. A failed open degrades to the notice: the click is
-			    // a navigation convenience, never an error surface.
+			    // R160/R161 (issue #832) — the click is no longer ALWAYS the hint, and the
+			    // hint is no longer a lie. Live measurement of the reported dead end on the
+			    // installed `.29` bytes showed what the hero actually is: the browser
+			    // restores the Team root session, and that session is still BLANK, so the
+			    // host hides the whole header chrome (`conversation.session.header` gets
+			    // `hideChrome: true` while `session.blank`, so no 对话/轨迹/团队 tabs exist
+			    // yet — upstream `skeleton/ConversationHeader.tsx` L24 +
+			    // `ConversationSession.tsx` L66). The team page was therefore unreachable
+			    // for a real reason, not for lack of a session to open: the tab strip only
+			    // appears with the first message. R161 fixed the COPY for that state (the
+			    // old notice pointed at a tab strip that is not on screen); the structural
+			    // half stays the documented `CORE_SEAM_BLOCKER` (no service-level
+			    // `selectView`, and blank chrome is a host rule).
+			    //
+			    // When the dock's session resolves to a team and is NOT the page's current
+			    // main-view session, a plain native open IS available (the same robust open
+			    // the creation path uses — no `ensureRootLive`, so a governed row never
+			    // meets the `agent-execution` refusal). Only when the user already sits on
+			    // that session does the view-tab notice apply. A failed open degrades to the
+			    // notice: the click is a navigation convenience, never an error surface.
 			    const openTeamTab = (sessionId) => {
 			        const resolution = resolveTeamProjection(mirrorStore.getSnapshot(), sessionId);
 			        const currentSessionId = resolveCurrentMainSessionId(watchedMainId, ctx.sessions);
@@ -9182,7 +9191,7 @@ var __dshFactory = (require) => {
 			    'dock.running': '{count} 运行中',
 			    'dock.pending': '{count} 待裁决',
 			    'dock.jump': '打开团队标签页',
-			    'dock.jumpHint': '团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可；这里只显示摘要。',
+			    'dock.jumpHint': '团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可。新团队还没有发出第一条指令时，标题栏不显示标签，先在下面输入框发一条消息，标签栏出现后点「团队」。这里只显示摘要。',
 			    'dock.expand': '展开团队概览',
 			    'dock.collapse': '收起团队概览',
 			    'dock.members.empty': '暂无成员状态',
@@ -9490,7 +9499,7 @@ var __dshFactory = (require) => {
 			    'dock.running': '{count} running',
 			    'dock.pending': '{count} pending',
 			    'dock.jump': 'Open the Team tab',
-			    'dock.jumpHint': 'The Team page lives in the tab strip under the session title (Chat / Trajectory / Team) — pick “Team” there; this strip is a summary only.',
+			    'dock.jumpHint': 'The Team page lives in the tab strip under the session title (Chat / Trajectory / Team) — pick “Team” there. Until the team has its first message that strip is hidden: send one from the composer below and the tabs appear. This strip is a summary only.',
 			    'dock.expand': 'Expand the team overview',
 			    'dock.collapse': 'Collapse the team overview',
 			    'dock.members.empty': 'No member status yet',

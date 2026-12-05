@@ -365,6 +365,16 @@ describe('TeamDock', () => {
     view0.unmount()
   })
 
+  it('tells the blank-session truth in both dictionaries (R161, issue #832)', () => {
+    // Measured on installed .29: a restored-but-blank Team root renders the
+    // hero with `hideChrome`, so no 对话/轨迹/团队 tab strip exists at all.
+    // The old notice pointed at that absent strip; the copy now names the
+    // step that makes it appear (the first message), in both languages.
+    expect(zh['dock.jumpHint']).toContain('第一条指令')
+    expect(zh['dock.jumpHint']).toContain('标签')
+    expect(en['dock.jumpHint']).toContain('first message')
+  })
+
   it('threads the jump callback through the adapter to the jump entry (D13)', () => {
     const openTeamTab = vi.fn()
     const { container } = render(<TeamDock {...dockProps(MIRROR, LEADER, { openTeamTab })} />)

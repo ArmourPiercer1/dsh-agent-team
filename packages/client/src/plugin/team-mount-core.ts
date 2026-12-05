@@ -960,17 +960,26 @@ export function applyTeamMount(
     }
   }
 
-  // R160 (issue #832) — the click is no longer ALWAYS the hint. The reported
-  // dead end: a world whose durable Team root is alive opens on the hero
-  // (no session selected); the summary renders there, and the only answer was
-  // "the Team page is a tab under the session title" — a tab the user cannot
-  // reach without first finding the session. When the dock's session resolves
-  // to a team and is NOT the page's current main-view session, a plain native
-  // open IS available (the same robust open the creation path uses — no
-  // `ensureRootLive`, so a governed row never meets the `agent-execution`
-  // refusal). Only when the user already sits on that session does the old
-  // view-tab notice apply. A failed open degrades to the notice: the click is
-  // a navigation convenience, never an error surface.
+  // R160/R161 (issue #832) — the click is no longer ALWAYS the hint, and the
+  // hint is no longer a lie. Live measurement of the reported dead end on the
+  // installed `.29` bytes showed what the hero actually is: the browser
+  // restores the Team root session, and that session is still BLANK, so the
+  // host hides the whole header chrome (`conversation.session.header` gets
+  // `hideChrome: true` while `session.blank`, so no 对话/轨迹/团队 tabs exist
+  // yet — upstream `skeleton/ConversationHeader.tsx` L24 +
+  // `ConversationSession.tsx` L66). The team page was therefore unreachable
+  // for a real reason, not for lack of a session to open: the tab strip only
+  // appears with the first message. R161 fixed the COPY for that state (the
+  // old notice pointed at a tab strip that is not on screen); the structural
+  // half stays the documented `CORE_SEAM_BLOCKER` (no service-level
+  // `selectView`, and blank chrome is a host rule).
+  //
+  // When the dock's session resolves to a team and is NOT the page's current
+  // main-view session, a plain native open IS available (the same robust open
+  // the creation path uses — no `ensureRootLive`, so a governed row never
+  // meets the `agent-execution` refusal). Only when the user already sits on
+  // that session does the view-tab notice apply. A failed open degrades to the
+  // notice: the click is a navigation convenience, never an error surface.
   const openTeamTab = (sessionId: string): void => {
     const resolution = resolveTeamProjection(mirrorStore.getSnapshot(), sessionId)
     const currentSessionId = resolveCurrentMainSessionId(watchedMainId, ctx.sessions)
