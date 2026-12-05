@@ -104,7 +104,7 @@ import { commitDurableFact, createAdmitRootInitialWork, createRootWorkDetachedTa
 import { createTeamOperationCoordinator } from '../../../coordination/index.js';
 import { createLifecycleService } from '../../../lifecycle/index.js';
 import { PROBE_TRIGGERS, createCompatibilityAuthority, createCompatibilityProber, isLostStateRace, } from '../../../compatibility/index.js';
-import { createControlService, createLeaderControlNotifier } from '../../../control/index.js';
+import { createControlService, createLeaderControlNotifier, renderLeaderTransferNotification } from '../../../control/index.js';
 import { createAlpha6RootWiring } from '../../../alpha6/root-composition.js';
 import { collectAlpha6DelegableLegs, createAlpha6RootControlNotifier, renderLeaderReviewHoldNotice, } from '../../../alpha6/notifier.js';
 import { createFileWakeIntentDirectory } from '../../../alpha6/wake-intent-directory.js';
@@ -3041,6 +3041,22 @@ export function createTeamProductionRoot(params) {
                 const record = state.requests.find((row) => row.requestId === event.currentLegRequestId);
                 if (record === undefined)
                     return;
+                if (event.kind === 'current-leg-transferred' && live.deliverRootControlNotification !== undefined) {
+                    // ROUND 149 — a transfer must NOT reuse the creation-time notice.
+                    // `renderLeaderApprovalNotification` projects the REQUEST record,
+                    // which is identical before and after a transfer (its
+                    // `reviewAuthority` is the case's authority FLOOR, written at
+                    // creation), so re-notifying with it told the Leader nothing
+                    // about the handoff. Measured: the Leader left the handed-back
+                    // leg alone for 8 m 52 s. The transfer fact is the authority and
+                    // carries the actor/cause/reason, so render THOSE.
+                    await live.deliverRootControlNotification({
+                        rootSessionId: event.rootSessionId,
+                        requestId: event.currentLegRequestId,
+                        text: renderLeaderTransferNotification(record, event.transfer),
+                    });
+                    return;
+                }
                 await alpha6RequestNotification.notifyLeaderRequest(record);
             })().catch((error) => {
                 params.onNotificationFailure?.({

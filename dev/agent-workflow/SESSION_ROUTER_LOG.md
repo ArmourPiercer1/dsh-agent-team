@@ -12641,3 +12641,80 @@ ledger / facts / VOM，不引用模型原话以外的内容。
 `CORE PATCH BUDGET = 0`（本轮无 upstream patch、无产品改动）；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从
 仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未提交。#834/#835/#837 全部仍 **OPEN**（#837 新立）。
 **落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**
+
+## Round 149 — 2026-12-05 — 推翻 R148 的「wake 只给注意力」结论；Officer 交接（transfer）对 Leader 不可见 → 修成独立通知；真实模型三次实测
+
+**目标**：把 R148 留下的 #837 从"结论"降回归"错误结论"，并回答一个可测的问题 —— **Officer 把 leg 交回给
+Leader 时，Leader 从哪里得知？** 本轮**有产品改动**（全部在插件自有包内，`CORE PATCH BUDGET = 0`）：新增
+`[team-control-transferred …]` 交接通知；不加任何 upstream patch、不改决策路径、不改创建期通知字节。
+
+**推翻 R148 §6.1**：R148 的"wake grants attention, not authority / 8-of-8 因为 Officer 无权决定"**不成立**。
+代码事实：ask 行由 `alpha6-ask-case.mjs` 硬编码 `kind: "leader-approval"` + `reviewAuthority: "leader"`
+（这是该 leg 的权限**下限**，不是派给 Leader 的指令）；`review-router/router.ts` 把 wake 路由给 Officer；
+`review-wake/delivery.ts` 的 wake 文本写"You are the assigned reviewer … is yours to decide"；
+`tools.ts` 的 `team_resolve_control` 对非 Leader 调用者转发 `assignedOfficer: true` —— **权限可委派**，
+Officer 确实能签。两个读者被告知两套故事；先到先得，后到者吃 `CONTROL_REQUEST_DECIDED`（R148 实测
+`vom/37-round1-final.txt:239`）。R148 的 8-of-8 是"Leader 先到"，不是"Officer 无权"。
+
+**实测世界**：`tests/homes/r148-ship`（:3189，`v0.3.0-trial.20` 字节，blueprint rev 3）→ 预修测量；
+`tests/homes/r149-fix`（:3190，dev-link 装本轮 worktree，blueprint rev 3）→ 修后两次真实模型运行。
+模型一律 `deepseek-flash`（`deepseek-official`）。
+
+**预修测量（r148-ship，`evidence/r149-rev3/`）**：seq 67 ask `ctrl-01429i41wha6bv1m1igy61ci` 00:29:10.815 →
+seq 68 wake `route=officer` → seq 70 `control-current-leg-transferred` 00:29:21.011（actor=officer，
+cause=officer-handoff，带 reason），**Officer 未起 shell、未自问**（rev 3 提示词生效）→ 之后 8 分 52 秒无裁决。
+Leader 自述原文："这条通知……只是运行时'有人在等 Leader 审批'的通用提示，**没有**任何 hold / failed-wake 事实说明
+Officer 不可用"。**这 8 分 52 秒是操作者指令造成的**（本轮要求 Leader 不裁决），不作为产品读数；产品事实是
+**那条通知里没有任何一个字段说明 leg 已经转移**。
+
+**根因（代码）**：transfer 消费端 `packages/runtime/src/plugin/vnext/root.ts`（`alpha6ReviewEventSink`）在
+`current-leg-transferred` 分支**复用创建期渲染器** `renderLeaderApprovalNotification(record)`，而该渲染器只投影
+**请求行**——请求行里没有委派/转移字段（`reviewAuthority` 永远是下限 `leader`）；同时
+`CurrentLegTransferRecord`（`control/types.ts`）**漏了 `reason`**（durable fact 里本来就写了）。于是转移前后
+Leader 收到的字节完全相同。
+
+**修复**：新增 `packages/runtime/control/leader-transfer-notification.ts`
+`renderLeaderTransferNotification(request, transfer)`：独立 dedup token `[team-control-transferred requestId=…]`、
+`handedOffBy: officer <id> | trusted-team-runtime`、`cause:`、`reason:`、`transferredAt:`、"It is now YOURS to
+decide"、"that reviewer has no act left on it"；`CurrentLegTransferRecord.reason?` 补进类型；`control/index.ts`
+导出；`root.ts` 的 transfer 分支改为渲染并走 `live.deliverRootControlNotification`（`human-current-leg` 分支不动）。
+测试 `packages/runtime/test/a6-pr2c-transfer-notice.test.ts`（5 条）+ 相邻 3 个通知/转移测试 = **38 passed**。
+`renderLeaderApprovalNotification` 与 wake 文本**字节不动**（C1 goldens 仍钉住）。
+
+**修后真实模型（`evidence/r149-fix-run1`、`r149-fix-run2`）**：
+- run1（root `session-af3b8f39…`）：ask 00:51:17.751 → wake `route=officer` → **Officer 5.9 秒后 allow**
+  （decider `inst-06zx1zd03jfp`）→ worker 真跑 `echo R149-TRANSFER`、settle；Leader `team_resolve_control`
+  **零次**（它自己报告"一次都没调用"）。完整委派链在真实模型上**成立**。
+- run2（root `session-63da2054…`）：ask 00:54:44.866 → wake `route=officer` → **00:54:48.771 transfer**
+  （cause=officer-handoff，reason 原文"only the requestId was provided — no summary, toolName, kind, or
+  authority scope"）→ Leader 会话里出现**新的**通知原文 `[team-control-transferred
+  requestId=ctrl-1xbxthi0qzuxm90kzb2og0uz] The review of this Team member operation was handed back to you.
+  It is now YOURS to decide.`（`vom-leader-transfer-notice.txt`）。**但 Leader 没有当场动手**：它整轮卡在
+  `team_collect`（"Longer wait for officer review decision"）里，通知进了队列（界面 `2 条排队消息`），它反复
+  读到 `Officer SETTLED` 却读不到"leg 已经归我"。根因是设计选择：`deliverRootControlNotification` 走
+  await-idle 路径（`agent-bindings.mjs` / root-delivery），而 work-settled 与 review wake 走
+  `followup`/`steer` 的 acceptance-only 语义 —— 控制通知**不会**插进正在跑的 Leader 回合。
+
+**本轮登记的新缺口（未修，如实）**：R149-D1 控制通知穿不透忙碌的 Leader 回合（候选修法：transfer 通知改用
+steer 语义的 wake 原语；或 `team_collect` 在有控制通知待读时让出）；R149-D2 没有任何读者面能表达"这条 pending
+leg 现在归谁"（`team_list_pending_control` 只有下限 `reviewAuthority`，无 `decidedBy`/`delegatedReviewer`/
+`currentLeg`；durable 真相只在 `team-review-wake-routed.recipientInstanceId` 与 transfer fact 里）；R149-D3
+Officer wake 的 leg 载荷可以少到"只有 requestId"，同一 build 同 blueprint 的 run1 却拿到足够载荷并自行裁决。
+
+**披露**：修后两次运行用的是 **dev-link** profile（`link:/…/.worktrees/vnext-a1-cut`，bundle 列进
+`dsh.profile.bundles`），**不是** shipped tag 路径（零安装打 tag 证据另做）；workspace 落到仓库 checkout
+（世界 profile 默认工作区建不出来，`无法创建默认工作区`）；单模型、两跑；run2 的终态**补记在本条末尾**；
+会话 transcript 不可读（zstd），引用一律来自 ledger/facts/VOM。
+**补记（同日，run2 终态）**：run2 在报告起草后走完。Leader 先直接 `team_send_message` 问 Officer（01:00:39，
+seq 25），Officer 于 01:00:47 回信（seq 27）说明 leg 已按 handoff 归 Leader、自己再签会被 `CONTROL_REQUEST_DECIDED`
+拒绝，并给出可判内容（`kind=leader-approval`、`toolName=bash`、target instance）。Leader 据此于 **01:04:47**
+记录 `control-decision-recorded allow`（decider `inst-leader`，note 显式引用 transfer 事实），worker `bash` exit 0、
+01:04:49 settle，`team_list_pending_control` 归零。Leader 自己报告该 `[team-control-transferred]` 通知是在**决定
+之后**才读到的（"`decisionSequence=35`，早于事后到达的 … 通知"）——所以 R149-D1 的读数从"通知排队"细化为
+**"通知内容正确、但比交接晚约 10 分钟且晚于裁决"**：时效失败，不是内容失败。原始 ledger 已重抽
+（`evidence/r149-fix-run2/ledger-round1.jsonl`，seq 15–41）。
+
+
+**未做 / 未声明**：无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；
+无 upstream patch；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入。
+**落定（gate 读数、settlement 注释、tag）见 PR #822 本轮 settlement 注释。**

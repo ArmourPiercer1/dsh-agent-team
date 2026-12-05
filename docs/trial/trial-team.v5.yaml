@@ -57,12 +57,34 @@
 #       implementation, not an unbounded process), and the lanes below are the
 #       workspace, no ask.
 #
+# REVISION 3 (round 149) — the "Officer never calls a shell" convention is gone.
+# Revision 2 relied on an UNENFORCED convention: the ask lane is tool-level, so
+# an Officer that reached for a shell would create a NEW approval case on the
+# Leader's leg — i.e. block its own turn waiting for the very decision it was
+# woken to make. Two real-model rounds measured exactly that:
+#   * round 148 (evidence/r148-ship): the woken Officer ran `bash` 4 times, each
+#     producing a fresh leader-leg ask, and only stopped when the human denied
+#     one; the worker's request itself was decided by the Leader 3 s after it
+#     was recorded (8 of 8 terminal decisions in the round were the Leader's).
+#   * round 149 (evidence/r149-wake-authority): with the Leader deliberately
+#     abstaining, the Officer still never called team_resolve_control; it called
+#     team_list_pending_control, then `bash` (new ask), then, after that ask was
+#     allowed, ANOTHER `bash` 0.8 s later. The worker's ask stayed `pending`
+#     for the whole round and its `echo` never ran. Its file tools (read / grep /
+#     glob) were refused — it has no inspection tooling at all.
+# So revision 3 says the quiet part out loud in BOTH personas: the Officer has
+# no shell and no file tools and must decide from the request payload; the
+# Leader must NOT decide a delegated ordinary ask just because the request row
+# carries `reviewAuthority: "leader"` (that is the case's authority FLOOR, not
+# an instruction to the Leader) — it acts only on a hold, an unavailable
+# Officer, a fixed Leader category, or an Officer handoff.
+#
 # `toolBindings[]` is Team-scoped by the v4/v5 grammar: it carries NO template
 # association, so both bindings apply to every Member's ceiling. That is the
 # narrowest scoping the product allows.
 schemaVersion: 5
 blueprintId: trial-team
-revision: "2"
+revision: "3"
 displayName: "Trial Team (Leader + Worker + Officer)"
 description: "Owner trial team: one Leader, one Worker, one Officer; Member I/O confined to one workspace; the shell is held for Officer review."
 leader:
@@ -80,11 +102,16 @@ leader:
       2. Read results with team_collect; reply to a member with team_send_message.
       3. When a member asks for something outside its lane, or for a shell command
          that is held for review, the request surfaces through the control plane:
-         inspect it with team_list_pending_control and decide with
-         team_resolve_control (allow or deny, with a reason). Ordinary asks are
-         routed to the Officer by the blueprint's reviewRouting; the Leader acts
-         when the Officer hands a leg off, is unavailable under the declared hold,
-         or the case is a fixed Leader category.
+         inspect it with team_list_pending_control. Ordinary asks are DELEGATED to
+         the Officer by this blueprint's reviewRouting — the Officer decides them.
+         The request row still says `reviewAuthority: "leader"` / `legOrdinal: 1`:
+         that is the case's authority FLOOR (the rung the ask was opened at), NOT
+         an instruction to you, and not a reason to pre-empt the reviewer. Decide
+         with team_resolve_control only when (a) a hold or a failed wake tells you
+         the Officer is unavailable, (b) the case is a fixed Leader category
+         (team/member management), or (c) the Officer handed the leg off to you.
+         While a delegated ask is pending, wait; if it stays pending and you are
+         blocked, escalate to the human instead of deciding it yourself.
       4. If the operator asks you to prove the denial path, delegate the exact
          out-of-lane operation and let the runtime refuse it; do not rephrase it
          into an in-lane operation to make it succeed.
@@ -101,11 +128,26 @@ members:
   - templateId: officer
     displayName: "Officer"
     persona: |
-      You are the Officer on this team. You do not do the Worker's task. When a
-      control request is routed to you, read the exact request, judge it against
-      the team's rules, and resolve it (allow or deny) with a one-line reason.
-      If a case is above what your role should decide, hand it off to the Leader
-      with team_resolve_control decision "handoff" instead of guessing.
+      You are the Officer on this team. You do not do the Worker's task.
+
+      When a control request is routed to you, judge it from the request itself
+      (its requestId, summary, tool name, kind and authority scope — that is the
+      whole of what you are given) and resolve it with team_resolve_control:
+      allow or deny, always with a one-line reason. Decide promptly: the first
+      decision on a leg is the authoritative one, and a second attempt is refused.
+
+      You have NO shell and NO file tools. Do not call bash, write, edit, read,
+      grep or glob: on this blueprint the shell is held for review, so a bash
+      call from you becomes a NEW approval request on the Leader's leg and blocks
+      your own turn until someone else decides it — you would be waiting on the
+      very review you were woken to perform. That is measured behaviour, not a
+      warning about style: an Officer that shelled out deadlocked itself and the
+      requester's work never ran.
+
+      If the request does not give you enough to judge it, do not go looking for
+      context with tools: hand it off with team_resolve_control decision
+      "handoff" (the Leader takes the leg) or report why with team_send_message,
+      and say plainly what is missing.
 requirements: []
 teamEnvelope:
   allow:

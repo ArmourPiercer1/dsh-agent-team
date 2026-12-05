@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.20`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.21`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -88,6 +88,20 @@ leader 作出；被唤醒的 Officer 无法裁决，转而自己跑 `bash` 并�
 调试还量到同一 `[team-root-work requestToken=…]` 被重投 5 次、每次起一个完整回合（at-least-once 没有会话层去重）。
 证据 = `dev/agent-workflow/evidence/r148-ship/`（REPORT + 安装日志 + 两份 ledger + 逐成员 facts + 10 帧 VOM/截图）。
 
+round 149（2026-12-05）另加 `v0.3.0-trial.21`：**产品字节相对 `.20` 多一条 Leader 侧交接通知**，并修正了上一轮的一个结论。
+(1) **撤回 R148 的 #837 读数**：ask 行的 `reviewAuthority: "leader"` 是权限**下限**（`alpha6-ask-case.mjs` 硬编码），
+wake 文本写着 "yours to decide"，`team_resolve_control` 接受非 Leader 调用者（转发 `assignedOfficer: true`）——
+权限可委派，Officer 能签；R148 的 8-of-8 只是"Leader 先到"。(2) **真正修掉的缺陷**：Officer 把 leg 交回 Leader 时，
+Leader 收到的通知此前与"创建期通知"字节相同；新增 `renderLeaderTransferNotification()` 后，Leader 会话里出现
+`[team-control-transferred requestId=…] … handedOffBy / cause / reason / transferredAt … It is now YOURS to decide`。
+(3) **两次真实模型回合**：run1 里 Officer 5.9 秒自主 `allow`（Leader 零次 `team_resolve_control`）；run2 里 Officer
+真实 `handoff`、Leader 会话收到新通知、随后依 Officer 的直接消息裁决 allow、worker exit 0。**但通知晚到约 10 分钟、
+落在裁决之后**——控制通知走 await-idle 队列，穿不透忙碌的 Leader 回合（R149-D1，未修）；`team_list_pending_control`
+仍不能表达 leg 持有者（R149-D2）；Officer 的 wake 载荷可以只有 `requestId`（R149-D3）。
+(4) 本轮的两次真实回合用 **dev-link** 安装（`link:` + `dsh.profile.bundles`），**不是**从 tag 零安装；`trial.21`
+的零安装复测在 tag 之后另行进行，报告里不声称"装出来的 `.21` 就是这样"。
+证据 = `dev/agent-workflow/evidence/r149-transfer-notice/`（REPORT + 两个 run 的 ledger/facts/VOM + 预修对照世界）。
+
 > **蓝图版本的一句话答案：新文档写 `schemaVersion: 5`；v3/v4 是仍被接受的 legacy。**
 > 唯一权威 = [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)（版本表、运行时后果、示例文件）。
 > 本 trial 的受治蓝图因此是 v5，并带**已启用**的 `reviewRouting`（Alpha.6 审批链交给 Officer）。
@@ -105,10 +119,10 @@ leader 作出；被唤醒的 Officer 无法裁决，转而自己跑 `bash` 并�
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.20`（annotated，round 148；**产品字节 = `.19`**，`.20` 只追加本轮文档与证据） | `git rev-parse v0.3.0-trial.20^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.19`（round 147，#834 部分缓解的 client 侧改动；**R148 从零安装并用真实模型跑完 Alpha.6 两条臂的就是这一版**）、`v0.3.0-trial.18`（round 146，文档+证据轮，产品字节 = `.17`）、`v0.3.0-trial.17`（round 145，**R146 从零安装并用真实模型复测的那一版**）、`v0.3.0-trial.16`（round 144）、`v0.3.0-trial.15`（round 143）、`v0.3.0-trial.14`（round 142）、`v0.3.0-trial.13`（round 141）、`v0.3.0-trial.12`（round 140）、`v0.3.0-trial.11`（round 139）、`v0.3.0-trial.10`（round 138）、`v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
-| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.20^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.20^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.20` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.21`（annotated，round 149；**产品字节 = `.20` + 一条新的 Leader 侧交接通知**，见 REPORT 第 30 行与 `evidence/r149-transfer-notice/`） | `git rev-parse v0.3.0-trial.21^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.20`（round 148；产品字节 = `.19`，只追加文档与证据）、`v0.3.0-trial.19`（round 147，#834 部分缓解的 client 侧改动；**R148 从零安装并用真实模型跑完 Alpha.6 两条臂的就是这一版**）、`v0.3.0-trial.18`（round 146，文档+证据轮，产品字节 = `.17`）、`v0.3.0-trial.17`（round 145，**R146 从零安装并用真实模型复测的那一版**）、`v0.3.0-trial.16`（round 144）、`v0.3.0-trial.15`（round 143）、`v0.3.0-trial.14`（round 142）、`v0.3.0-trial.13`（round 141）、`v0.3.0-trial.12`（round 140）、`v0.3.0-trial.11`（round 139）、`v0.3.0-trial.10`（round 138）、`v0.3.0-trial.9`（round 137）、`v0.3.0-trial.8`（round 136）、`v0.3.0-trial.7`（round 135）、`v0.3.0-trial.6`（round 134）、`v0.3.0-trial.5`（round 133）、`v0.3.0-trial.4`（round 131）、`v0.3.0-trial.3`（round 130）、`v0.3.0-trial.2`（round 129）与 `v0.3.0-trial.1`（round 128），均**未移动**，仍可安装 | `git rev-parse v0.3.0-trial.9^{commit}` / `v0.3.0-trial.8^{commit}` / `v0.3.0-trial.7^{commit}` / `v0.3.0-trial.6^{commit}` / `v0.3.0-trial.5^{commit}` / `v0.3.0-trial.4^{commit}` / `v0.3.0-trial.3^{commit}` / `v0.3.0-trial.2^{commit}` / `v0.3.0-trial.1^{commit}` |
+| tag 指向的 commit | 就是**包含本文档的那个提交**（annotated tag 打在文档提交上，所以不需要另填 SHA：`git rev-parse v0.3.0-trial.21^{commit}` 与 `git rev-parse HEAD` 在该 tag 上相同） | `git rev-parse v0.3.0-trial.21^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.21` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -188,7 +202,7 @@ pnpm store path        # 必须回显 $PWD/.xdg-trial/pnpm/store/v11，否则先
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.20
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.21
 ```
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
@@ -210,7 +224,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 
 预期（本轮实测）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.20"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.21"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -223,7 +237,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.20^{commit}
+git rev-parse v0.3.0-trial.21^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -332,7 +346,7 @@ bash docs/trial/install-trial-profile.sh
 | --- | --- |
 | 仓库模板 | `docs/trial/trial-team.v5.yaml`（**schemaVersion 5**，推荐版本） |
 | 载入后的路径 | `$DSH_HOME/blueprints/trial-team.yaml` |
-| 身份 | `blueprintId: trial-team`，`revision: "2"` |
+| 身份 | `blueprintId: trial-team`，`revision: "3"`（**rev 3 = 只改 persona 文本**；schema、lanes、`toolBindings[]`、`reviewRouting` 与 rev 2 完全相同） |
 | 模板 | `leader` / `worker` / `officer`（Leader + Worker + Officer） |
 | 受治上限 | `memberIoCeilings`：`worker` 与 `officer` 各一条，`read`/`write` = `restricted` 到 `@WORKSPACE@`，`network` = `deny`；**IO 家族里没有 ask lane**（revision 2 起；见下"审批 lane 在哪") |
 | **工具级执行授权（issue #830 起；revision 2 起 bash 为 ask）** | `toolBindings[]`：① `dsh.subprocess/bash`，**`authorization: ask`**，`execution.implementationOrigin: dsh-native`，**`executionBoundary: confined-subprocess`**（= 每条命令一个 fresh 受限子进程，cwd/env 不跨调用保留）——**唯一的审批 lane**；② `dsh.fs/write`，`authorization: allow`，`executionBoundary: trusted-host`，`read`/`write` = `restricted` 到 `@WORKSPACE@`，`network` = `deny`（文件写入**不需要**审批）。这两条是**授权原件**：没有 `toolBindings[]` 的受治蓝图，进程类调用一律 `ADMISSION_EXECUTION_UNAUTHORIZED` |
@@ -360,10 +374,15 @@ bash docs/trial/install-trial-profile.sh
 > 受限 profile 也能编译（实测见 `dev/agent-workflow/evidence/r141-trial-stdin-default-path/`）。
 >
 > **这个形状的一个直接后果**：`toolBindings[]` 在 v4/v5 语法里是 **Team 级**（没有 per-template 关联），
-> 所以 bash 的 ask 对**每个** Member 都成立——Officer 自己从不调用 shell，因此它的审批职责不受影响；
-> 但请把这一点当作**声明的事实**，而不是"ask 只针对 Worker"。同理，`memberIoCeilings` 是 Member 的
-> I/O 上界，它**不是**执行授权：进程类调用只有在 `toolBindings[]` 同时声明 authorization 与
-> executionBoundary 时才被 admit（缺失 = 不是许可，`ADMISSION_EXECUTION_UNAUTHORIZED`）。
+> 所以 bash 的 ask 对**每个** Member 都成立。revision 2 把"Officer 不调用 shell"当成**约定**写在 persona
+> 里，但运行时并不强制：实测过 Officer 自己 `bash` → 生成一**条新的** Leader leg ask → 它被自己等的那类
+> 审批反锁（round 148：连抛 4 个 ask；round 149 的对照世界：先 `team_list_pending_control`、再 `bash`、
+> 被拒后再 `bash`，而它要裁决的那条 leg 始终 `pending`）。**revision 3 因此把这件事写死在两个 persona 里**：
+> Officer 明说"No shell / no file tools，判不了就 handoff"；Leader 明说"普通 ask 归 Officer，看到
+> `reviewAuthority: "leader"` 不要抢"。这仍然只是文本约束（运行时不拦 Officer 的 shell），但它是这个
+> 形状下唯一不需要改 core 的表达方式。`memberIoCeilings` 同理是 Member 的 I/O 上界，**不是**执行授权：
+> 进程类调用只有在 `toolBindings[]` 同时声明 authorization 与 executionBoundary 时才被 admit
+> （缺失 = 不是许可，`ADMISSION_EXECUTION_UNAUTHORIZED`）。
 >
 > **扩容（grant/revoke）走的是提案 + 重投递，不是"待审批就被拒"**：本蓝图
 > `permissionMutationEnvelope.rules: []`，因此**收紧立即生效**、**扩容永不自动生效**。Leader 的
@@ -660,7 +679,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
   `team-blueprint-authoring`。
 - 这些技能是**描述**，不是权限：加载 `team-leader-operations` 不会给你 `team_*` 工具，也不会让
   `run_code`/process-ask 变成可用（见该技能最后一节的"不得承诺"清单）。
-- 技能内容跟着 bundle 走；装 `v0.3.0-trial.20` 得到的就是这个 tag 上的版本。技能里的每条命令都在
+- 技能内容跟着 bundle 走；装 `v0.3.0-trial.21` 得到的就是这个 tag 上的版本。技能里的每条命令都在
   仓库树里存在，`packages/testkit/test/round130-skill-contract.test.ts` 会检查 frontmatter、
   quoted `team_*` 名字、示例蓝图可解析，以及**推荐版本唯一 + v5 trial 蓝图开启 reviewRouting**。
 
@@ -854,6 +873,17 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
   live 检查在**没有任何 ask** 时读投影，所以没暴露；round 138 在 ask 之后读就拿到了 `internal-error`。
   修复 = 把这两个事实归入既有 `control` 类别（无第九类别）+ 组合回归测试
   `packages/runtime/test/r138-review-wake-projection.test.ts`（无修复时红，报上面那个 code）。
+- **round 149（2026-12-05，`v0.3.0-trial.21`）：真实模型（`deepseek-flash`）上的"权限可委派"与"交接有独立通知"**
+  （隔离 home `tests/homes/r149-fix`、端口 **3190**、dev-link 安装，两次真实回合）。①**权限可委派**
+  这一侧被实测推翻旧读数：ask → wake `route=officer` → **Officer 自己 `allow`**（5.9 秒，decider =
+  Officer instance，Leader 一次也没调用 `team_resolve_control`），worker 的 `echo` 真实执行并 settle。
+  ②同一 build 的第二次回合营里，Officer 因 wake 只带 `requestId` 而 `officer-handoff` 把 leg 交回
+  Leader；Leader 会话收到**新的** `[team-control-transferred requestId=…]` 通知（含 `handedOffBy` /
+  `cause` / `reason` / `transferredAt`），修复前该文本与创建期通知字节相同。③但该通知**晚到约 10 分钟**、
+  落在 Leader 已凭 Officer 直接消息裁决之后 —— 即通知内容修好了、时效没修好（REPORT §6 的 R149-D1）；
+  `team_list_pending_control` 仍不能表达 leg 持有者（R149-D2），Officer wake 载荷可以几乎没有内容
+  （R149-D3）。逐条时间序与原文见 `dev/agent-workflow/evidence/r149-transfer-notice/REPORT.md` 与
+  `evidence/r149-fix-run{1,2}/`。
 
 **未测（不要读成已验证）**：
 
@@ -880,6 +910,7 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 
 | 目录 | 内容 |
 | --- | --- |
+| `dev/agent-workflow/evidence/r149-transfer-notice/` | round 149（`.21`）：#837 旧读数的撤回依据（代码路径逐条）、交接通知的修复、两次真实模型回合的完整时间序（run1 Officer 自主 allow / run2 交接 + 新通知 + 晚到 10 分钟）、R149-D1/D2/D3 三条残缺陷、诚实披露与文件表 |
 | `docs/trial/TRIAL-REPORT.md` | **测试报告本体**：每条主张 → 判定 → 证据文件 → 复跑命令的一张表，含明确列出的未通过项（#832 残留 dock 跳转 / #834）、复现项（#835）与未测项（Alpha.6 两条臂等） |
 | `dev/agent-workflow/evidence/r148-ship/` | round 148（`.19` 从零安装 + 真实模型 Alpha.6 两条臂）：`REPORT.md`（§0 verdict codes、§1 安装、§2 #834 在装出来的 `.19` 上、§3 #835、§4 自动 Officer 臂逐条 ledger、§5 替换臂与双 Officer 拦截原文、§6 发现 #837/重投/工作区继承、§7 本轮自身的诚实披露、§8 文件表）、`ship-verification.log`、`ledger-round1.jsonl`/`ledger-round2.jsonl`、`facts-inst-*.jsonl`、`team_domain-*.json`、`vom/02`…`vom/42`（首启、#833 提示、就绪、创建通知、通知消失、人类 ask、重投、替换臂终态 + 截图）、`first-boot-domain.txt` |
 | `dev/agent-workflow/evidence/r147-issue834/` | round 147（`.19`，#834 部分缓解）：`REPORT.md`（§0 缺口与落点表、§1 单测/构建、§2 热拷 bundle 后的真实 UI 实测、§3 诚实边界——transient / 只覆盖完成后 / #834 仍 OPEN）、`vom/10-dialog-ready.txt`、`vom/20-after-create.txt`（通知原文 + `团队 1 运行中`）、`vom/30-reload-notice.txt`（刷新后消失）、`vom/30-after-create.png`、`durable-after-create.txt`（新 team session + Officer + 账本尾） |
@@ -903,6 +934,6 @@ trial 的安装、启动、回滚都不改你的 checkout（`git status --porcel
 | `dev/agent-workflow/evidence/ute-a1/RC5-TEST-MATRIX.md` | rc.2 / rc.5 历史矩阵原文保留，round-129 横幅指向 alpha.3 的三代对比；没有被追改 |
 | `dev/agent-workflow/evidence/ute-a1/CANDIDATE-REPORT.md` | trial ≠ release 的状态面：`0.3.0-trial.4` 的声明、安装命令、RC-line 兼容声明 |
 
-tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.20^{commit}` 给出确切
+tag 本身打在包含全部产品/测试/文档/证据改动的提交上：`git rev-parse v0.3.0-trial.21^{commit}` 给出确切
 SHA（本文件与 `r136-issue825/` / `r138-issue830/` 都在 tag 提交内，因此不在正文里复写 SHA）；该 tag 之后只允许追加 settlement
 注释与只追加日志，产品树不再变化。

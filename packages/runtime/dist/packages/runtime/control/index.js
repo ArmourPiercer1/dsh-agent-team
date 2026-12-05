@@ -110,5 +110,10 @@ export { APPROVAL_CASE_IDENTITY_PROBLEMS, APPROVAL_CASE_READ_PROBLEMS,
 // type no barrel publishes is a type the assembly layer cannot name.
 CONTROL_AUTHORITY_MATCHER_KINDS, CONTROL_AUTHORITY_MATCHER_KIND_VALUES, CONTROL_AUTHORITY_RECHECK_KINDS, CONTROL_AUTHORITY_RECHECK_KIND_VALUES, CONTROL_CASE_OUTCOMES, CONTROL_CASE_OUTCOME_VALUES, CONTROL_CASE_TERMINAL_OUTCOMES, CURRENT_LEG_TRANSFER_CAUSES, CONTROL_DECISION_REASON_VALUES, CONTROL_DECISION_REASONS, CONTROL_DECISION_VALUES, CONTROL_DECISION_VALUE_VALUES, CONTROL_ESCALATION_SUCCESSOR, CONTROL_EXECUTION_COUPLINGS, CONTROL_EXECUTION_COUPLING_VALUES, CONTROL_GUARD_BLOCK_REASON_VALUES, CONTROL_GUARD_BLOCK_REASONS, CONTROL_LEG_TERMINAL_REASONS, CONTROL_LEG_TERMINAL_REASON_VALUES, CONTROL_REQUEST_KIND_VALUES, CONTROL_REQUEST_KINDS, CONTROL_RESOLVER_ROLES, CONTROL_REVIEW_ACTIONS, CONTROL_REVIEW_ACTION_VALUES, CONTROL_SUBJECT_KINDS, CONTROL_SUBJECT_KIND_VALUES, CONTROL_UNRESOLVABLE_AUTHORITIES, controlEscalationSuccessor, hasAuthorityResolver, isControlAuthorityScope, isControlExecutionCoupling, isControlSubjectKind, isProposalAuthorityPosition, } from './types.js';
 export { createLeaderControlNotifier, renderLeaderApprovalNotification, } from './leader-notification.js';
+// Round 149 — the TRANSFER notice: the Leader-facing text for a durable
+// `control-current-leg-transferred` fact. Separate renderer (and a separate
+// dedup token) because the creation-time bytes are pinned by the C1 goldens
+// and a transfer is a different message to a different reader.
+export { renderLeaderTransferNotification } from './leader-transfer-notification.js';
 export { createControlService } from './service.js';
 //# sourceMappingURL=index.js.map

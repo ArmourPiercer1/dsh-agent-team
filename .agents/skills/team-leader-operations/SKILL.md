@@ -160,6 +160,23 @@ it as a promised support contract — the ruling's blanket sentence has not been
    A routed-hold performs no wake and no decision; it emits `[team-review-hold
    requestId=<id>]` naming the typed hold code and the contributed case/leg, and the
    durable `review-held` ledger row keeps that after the turn ends.
+   **Who may sign**: the request row's `reviewAuthority` is the authority FLOOR for the
+   leg, not an instruction saying "the Leader must decide". An Officer that is woken is
+   told in the wake text that the leg "is yours to decide", and
+   `team_resolve_control` accepts its call (`assignedOfficer: true` is forwarded for a
+   non-Leader caller). So on a delegated leg **either** the Officer **or** the Leader may
+   decide — first decision wins. If you call after someone else already decided you get
+   `CONTROL_REQUEST_DECIDED`; do not retry, read the ledger.
+   **A handoff is a separate notice**: when the Officer gives the leg back, you receive
+   `[team-control-transferred requestId=<id>] … handedOffBy / cause / reason /
+   transferredAt … It is now YOURS to decide`. That is a NEW fact, not the creation
+   notice (before the fix both rendered the same bytes). It can be **queued behind a long
+   turn of yours** — so when you are waiting in `team_collect`, also poll
+   `team_list_pending_control`; a leg you thought was the Officer's may already be yours.
+   **Do not assume the Officer's wake carried enough**: two runs of the same build decided
+   differently only because one wake rendered the ask's summary and the other carried
+   just the `requestId`. If the Officer hands off citing "insufficient detail", that is
+   correct escalation behaviour, and the leg is yours to decide on the facts you hold.
 4. `team_resolve_control`:
    - `allow` — records `control-decision-recorded` allow; authorizes that EXACT scope
      **exactly once**. The centre mints a one-shot grant that the last-mile guard spends
@@ -241,6 +258,15 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
   the compiled OS profile uncompilable, so losing the warning does not apply here. With no
   ask lane at all the call is `LANE_DENY` / `ADMISSION_NO_BINDING` before any case exists.
   Do not promise Officer review from the Officer row alone.
+- **The wake grants no authority** — false. The durable `reviewAuthority` is a floor, the
+  wake text assigns the leg to the reviewing Officer, and `team_resolve_control` accepts
+  the Officer's decision. Do not tell a user that "the Officer can only look, not sign",
+  and do not explain a Leader-made decision that way: if the Leader decided first, the
+  Officer's later call is refused `CONTROL_REQUEST_DECIDED`, which is ordering, not
+  permission.
+- **That the Officer saw everything you saw** — false in general. The wake payload can be
+  minimal (only `requestId`), so an Officer handoff may mean "nothing judgeable was
+  delivered", not "this is a Leader-only decision".
 - **A hold is not a decision** — never report `officer-not-admitted`, `officer-ambiguous`,
   `officer-availability-unconfirmed`, `config-invalid` or `leader-unavailable` as an
   approval, a denial or a grant. The request stays pending until a real decision.

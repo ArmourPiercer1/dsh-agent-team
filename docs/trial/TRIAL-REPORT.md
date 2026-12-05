@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.20`
+# TRIAL 测试报告 — `v0.3.0-trial.21`
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -30,22 +30,36 @@ PR #822 仍是 DRAFT，本 trial tag 不可合并、不可冒充 release。
 | 15 | UI 能走完"建团队 → 进 Leader 对话 → 委派 → 审批 → 取回" | **PASS（`.16` 起）** | `evidence/r145-real-trial/REPORT.md`；issue #832 的裁决评论 | 见 §6 / GUIDE §3 |
 | 16 | `issue #836`（强杀后世界再也起不来）在 `.16` 上不再发生：被强杀的世界**原地**装回新版本即自愈启动 | **PASS** | `dev/agent-workflow/evidence/r144-lock/end-to-end-boot.txt`（两次自愈启动的原始日志） | §2 的 `r143-ship`（**原地**装回 `.16`）行 |
 | 17 | **真实模型**（`deepseek-flash`）在 `.16` 的 GUI 里跑完一整轮：真实 `team_delegate` → Worker 的 bash 逐条 `ask` → Leader 逐条 `allow` → `team_collect` 取回 `succeeded` → Leader 用 `ask` 把无关审批交回人类 | **PASS（原始 VOM/截图在案）** | `dev/agent-workflow/evidence/r145-real-trial/REPORT.md` §2（9分5秒、675K tok、`settledSequence 20`、87 个顶层目录） | GUIDE §3；REPORT §5 |
-
 | 18 | `.17` 从**零**安装（新 home、只装 tag）后版本/锁哈希/`runtime/dist`/`client` composition shim/技能逐字节等于仓库，boot 干净、401→303 | **PASS** | `dev/agent-workflow/evidence/r146-ship/REPORT.md` §1、`ship-verification-17.log` | GUIDE §3 |
 | 19 | `.17` 上**真实模型 GUI 两回合**逐工具量到 allow 与 deny 两面：`write`(ENOENT 后成功)/`edit`/`read`/`grep`/`glob`/`bash` allow-completed；`write /tmp/…` 与 `read /etc/hostname` 两条 `LANE_DENY`（`admission-refusal`，零执行） | **PASS（Alpha.5 A/B 面复测）** | `evidence/r146-ship/REPORT.md` §2–§3、`facts-worker-*.jsonl` | GUIDE §3 |
 | 20 | Leader 改权限（`team_grant_permission`/`revoke`）在 `.17` 上仍只改 overlay（gen 1→2，`changed:true`），**不能**抬高编译期车道（`/etc/hostname` 仍 `LANE_DENY`，policy generation 不变） | **PASS（限制复测，结论同第 9 行）** | 同上 §3.2、`team_domain-rounds12.json` | GUIDE §3 |
 | 21 | `.17` 上 Alpha.6 审批链端到端：ask → wake **路由到 Officer** → Officer `control-current-leg-transferred` 交棒 → **Leader** allow → worker `bash` 真实执行 | **PASS（一次完整链）** | 同上 §3.1（原始时间序） | GUIDE §3 |
 | 22 | `issue #835`（首启自带 `team-root` + Officer）在 `.17` 全新 home 上复现，写入时间早于任何用户动作 | **复现（stock 默认行为，未修）** | 同上 §4.1、`vom/02-first-boot-state.txt` | GUIDE §3.5 |
 | 23 | Alpha.6「Officer 死亡后重新拉起」与「Leader 手工创建 Officer vs 自动 Officer」两臂，在 `.19` 上**由真实模型 Leader 自己执行**：live 时建第二个 Officer → `TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE` 拒绝；归档 `SETTLED→ARCHIVED` → 新建替换 Officer → 下一次 Worker ask 的 wake 指向**新** instance 并真实执行 | **PASS（两臂都量到；同时暴露 #837）** | `evidence/r148-ship/REPORT.md` §5、`ledger-round2.jsonl` seq 27–38 | §6、GUIDE §12 |
-
 | 24 | `issue #834`（创建成功后的反馈只在创建面板里）**部分**缓解：面板关闭、根会话打开后，在新根会话里经宿主通知 seam 出现一句"团队已创建…"；失败分支不发通知 | **部分 PASS（单元 74/74 + 真实 UI 实测；通知是 transient、不覆盖"创建中"阶段，#834 仍 OPEN）** | `dev/agent-workflow/evidence/r147-issue834/REPORT.md`、`vom/20-after-create.txt` | §6、GUIDE §12 |
 | 25 | `.19` 从**零**安装（新 home、只装 tag）后版本/锁哈希/`runtime/dist`/`client` composition shim/技能逐字节等于仓库，boot 干净、401→303 | **PASS** | `dev/agent-workflow/evidence/r148-ship/REPORT.md` §1、`ship-verification.log` | GUIDE §3 |
 | 26 | `#834` 的缓解在**装出来的 `.19`** 上复现（不是热拷）：创建后新根会话出现"团队已创建…"，整页刷新后消失 | **PASS（含 transient 限制如实记录）** | 同上 §2、`vom/20-after-create-notice.txt`、`vom/21-after-reload-notice-gone.txt` | GUIDE §3 |
 | 27 | `#835` 在 `.19` 全新 home 上仍复现（首启即写 `team-root` + Officer，早于任何用户动作） | **复现（stock 默认，未修）** | 同上 §3、`first-boot-domain.txt` | GUIDE §3.5 |
+| 28 | **推翻 R148 的 #837 读数**：`reviewAuthority: "leader"` 是该 leg 的权限**下限**、不是派给 Leader 的指令；wake 文本说"You are the assigned reviewer … is yours to decide"；`team_resolve_control` 对非 Leader 调用者转发 `assignedOfficer: true` —— **权限可委派，Officer 确实能签**。R148 的 8-of-8 是"Leader 先到"，不是"Officer 无权" | **旧结论撤回（代码 + 实测）** | `dev/agent-workflow/evidence/r149-transfer-notice/REPORT.md` §1；`SESSION_ROUTER_LOG.md` Round 149 | §5 |
+| 29 | **真实模型（`deepseek-flash`）在 `.21` 候选上走通完整委派链**：ask → wake `route=officer` → **Officer 5.9 秒后 allow**（decider = Officer instance）→ worker 真跑 `echo R149-TRANSFER` 并 settle；Leader `team_resolve_control` **零次** | **PASS（一次；dev-link 安装，见披露）** | `evidence/r149-fix-run1/ledger-round1.jsonl` seq 8–13、`vom-leader-report.txt` | GUIDE §12、REPORT §7 |
+| 30 | **Officer 交接（transfer）现在有独立通知**：`control-current-leg-transferred` 之后 Leader 会话里出现 `[team-control-transferred requestId=…] … handedOffBy / cause / reason / transferredAt … It is now YOURS to decide`；修复前该文本与创建期通知**字节相同**（渲染器只读请求行） | **内容 PASS、时效 FAIL**：通知投递到了，但比交接晚 **约 10 分钟**、并**晚于 Leader 自己的裁决**（Leader 在 01:04:47 从 Officer 的直接消息里获知交接并 `allow`，随后才收到通知 → §6 的 R149-D1） | `evidence/r149-fix-run2/ledger-round1.jsonl` seq 21–24 / 27–41、`vom-leader-transfer-notice.txt`、`vom-leader-busy-queued.txt` | GUIDE §12 |
+| 31 | **run2 端到端收口**：交接后 Leader 于 01:04:47 以 `allow` 裁决（decider=`inst-leader`），worker 的 `bash` exit 0 并 settle，`team_list_pending_control` 归零；Leader 与 Officer 就"leg 现在归谁"互相核对到一致 | **PASS（裁决依据 = Officer 的直接消息；新通知晚到，见第 30 行）** | `evidence/r149-fix-run2/ledger-round1.jsonl` seq 35–41 | §6 |
 
 一句话：**安装、启动、权限面、审批链、生命周期在真实模型下都实测通过（`.17` 复测见第 18–21 行）；
 GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径已修，残留的 dock 跳转是 `CORE_SEAM_BLOCKER` 的
-有解释 no-op）；Alpha.6 的两条臂已由真实模型在 `.19` 上补齐（第 23 行），代价是量到一条**新的权威性缺口** #837（wake 只给注意力、不给签字权，Officer 会因此循环）；#834 已缓解到"创建完成后有通知"并且在装出来的 `.19` 上复现，但通知 transient、创建中阶段仍无反馈（第 24/26 行），**仍 OPEN**；#835 仍是"首启预置团队不标注来源"（第 27 行）。**
+有解释 no-op）；Alpha.6 的两条臂已由真实模型在 `.19` 上补齐（第 23 行）；`.21` 上真实模型跑通了"Officer 全程
+自主裁决"的完整委派链（第 29 行），并把"Officer 交接后 Leader 无从得知"这一**真实缺陷**修成了一条独立通知
+（第 30/31 行）——但这条通知晚了约 10 分钟、且落在 Leader **已经**凭 Officer 的直接消息裁决之后（§6 的 R149-D1），
+没有任何工具面能表达"这条 pending leg 现在归谁"（R149-D2），Officer 拿到的 wake 载荷也可以几乎没有内容（R149-D3），
+所以**不声称 #837 已闭**；#834 已缓解到"创建完成后有通知"并且在装出来的 `.19` 上复现，
+但通知 transient、创建中阶段仍无反馈（第 24/26 行），**仍 OPEN**；#835 仍是"首启预置团队不标注来源"（第 27 行）。**
+
+> **勘误（2026-12-05，R149）**：本表第 23 行与上一版"一句话"里 "#837 = wake 只给注意力、不给签字权 /
+> Officer 无法签字" 的**结论已被撤回**。撤回依据是代码：ask 行的 `reviewAuthority: "leader"` 是下限
+> （`alpha6-ask-case.mjs` 硬编码），wake 文本断言"yours to decide"（`review-wake/delivery.ts`），
+> `team_resolve_control` 对非 Leader 调用者转发 `assignedOfficer: true`（`tools.ts`）——Officer 有签字权，
+> R148 只是**先到先得里后到的那个**（`CONTROL_REQUEST_DECIDED`）。真实缺陷是**两个读者被告知两套故事**，
+> 以及交接事件在 Leader 侧不可见（已修，见第 30 行）。
 
 ---
 
@@ -54,11 +68,11 @@ GUI 从建团队到真实回合的主路径自 `.16` 起可用（#832 主路径�
 | 项 | 值 |
 | --- | --- |
 | 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
-| trial tag | `v0.3.0-trial.20`（annotated；`.1`–`.19` 均未移动；**`.19` 是 R148 从零安装并用真实模型跑完 Alpha.6 两条臂的那一版**，`.20` 只追加本轮文档与证据，产品字节 = `.19`） |
+| trial tag | `v0.3.0-trial.21`（annotated；`.1`–`.20` 均未移动；**`.19` 是 R148 从零安装并用真实模型跑完 Alpha.6 两条臂的那一版**；`.20` 只追加文档与证据、产品字节 = `.19`；`.21` 相对 `.20` 多一条 Leader 侧交接通知） |
 | 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
-| 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "2"`，`schemaVersion: 5` |
+| 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "3"`，`schemaVersion: 5`（rev 3 = 只改 Leader/Officer 的 persona 文本：普通 ask 归 Officer，Officer 无 shell/文件工具） |
 | 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）、`tests/homes/r146-ship`（`.17` 从零安装 + 真实模型 GUI 两回合，端口 `3188`）；均 gitignored，测完停止 |
-| 端口 | `3182` / `3183` / `3184` / `3188`；`:3080` 与 `~/.dsh` 全程未触碰 |
+| 端口 | `3182` / `3183` / `3184` / `3188` / `3189` / `3190`；`:3080` 与 `~/.dsh` 全程未触碰 |
 
 `CORE PATCH BUDGET = 0` 全程成立：所有改动都在本仓自己的 `packages/*`（源码 **与** tracked `dist` 镜像）、
 文档/技能、或 trial 蓝图/profile 里；upstream 树干净，无 patch-package、无 vendored 副本。
@@ -225,7 +239,10 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 | **#836 强杀后世界无法再启动**（`SETTLEMENT_WRITER_CONFLICT` 误判：写者锁把 pid 号当身份，跨 PID namespace 撞号即永久拒绝） | **已修（本 tag）** | 判据改为"THE WRITER 是否活着"（start ticks；旧格式锁用出生时间证明）。模块级正/负控 + 两版字节对照在 `evidence/r144-lock/`（`repro.txt`），单元/回归 = `vnext-admission.test.mjs` ADM-184/185；真实 `.15` 世界（锁里 `pid 20`、宿主无此进程、连续两次启动失败）的端到端复测见 §2 的 `r143-ship`（原地装回 `.16`）行与 `evidence/r144-lock/end-to-end-boot.txt` |
 | **#835 首启自带团队** | **成立，未改（是 trial 层的显式设计，缺的是出处说明）** | `.16` 复测：`docs/trial/install-trial-profile.sh` 写出的 profile 层就是 `bootPhase: create-or-open` + `rootSessionId: team-root`（还内嵌 `blueprintSource`），所以"首启即有一个可用的团队"是**有意预置**、不是幽灵；`.16` 起这个预置团队可正常进 Leader 对话并整轮工作（§2 的 `.16` 真实 GUI 回合就是这个预置团队）。仍缺的是 UI 不说"这是 trial profile 预置的"；本轮不改行为，也不声称"可配置成不建" | `docs/trial/install-trial-profile.sh` L87-88；`evidence/r145-real-trial/server-boot-3187.log`（`ISSUE #826` 复活行） |
 | **Alpha.6「Officer 死亡后重新拉起」/「Leader 手工建 Officer vs 自动 Officer」** | **已测（`.19`，R148）** | 真实模型 Leader 自行执行：live 时建第二个 Officer 被 `TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE` 拒绝（原文见 `r148-ship/REPORT.md` §5）→ 归档 `SETTLED→ARCHIVED`（六步）→ 新建 `inst-0j8nhg507zoa` → 下一次 Worker ask 的 wake 指向新 instance 并执行 `echo R148-ARM-B`（exit 0）。"死亡→重启"在本实现里的合法路径就是"归档 + 新建"，已端到端量到 |
-| **#837 wake 只给注意力、不给签字权**（新增，`.19` 量到） | **观察，未修** | review wake 正确路由到 Officer，但 case 的 durable leg 一直是 `leader`；两轮 8 条终态决定**全部**由 `inst-leader` 作出。被唤醒的 Officer 无法签字，转而自己跑 `bash` 并连抛 4 个 ask，直到 Leader 问人类（本轮由操作者答 `deny`）后打断它。真实模型 Leader 自己的结论："wake 赋权与 durable leader leg 不一致"。逐条时间序 = `issue #837`、`r148-ship/REPORT.md` §4–§6 |
+| **#837（原始表述已撤回）——真实、可复现的缺陷是"委派在两侧读者眼里都不可见"** | **部分修（`.21`）；#837 仍 OPEN** | 撤回的是"Officer 无签字权"这一读法：ask 行的 `reviewAuthority: "leader"` 是**下限**（`alpha6-ask-case.mjs` 硬编码），wake 文本断言 "You are the assigned reviewer … is yours to decide"（`review-wake/delivery.ts`），`team_resolve_control` 对非 Leader 调用者转发 `assignedOfficer: true`（`tools.ts`）——Officer **有**签字权，R148 的两轮 8 条只是**先到先得**里 Leader 先到。真实缺陷有三层：①创建期通知**永远**说不出"这条 leg 已经交给 Officer"（渲染器只投影请求行，`ControlRequestRecord` 没有委派字段）；②`.21` 修好的**交接**通知（`[team-control-transferred …]`，含 `handedOffBy/cause/reason/transferredAt`）只补上了 Officer→Leader 这一半，创建期那一半仍是错的故事；③交接之后 Leader 是否读到，取决于它当时忙不忙（R149-D1）。逐条时间序 = issue #837、`evidence/r149-transfer-notice/REPORT.md` |
+| **R149-D1：控制通知穿不透正在跑长回合的 Leader** | **观察（`.21` 实测），未修** | `deliverRootControlNotification` 走 `whenIdle` 再落一条 followup（`agent-bindings.mjs` / `root-delivery.mjs`）。run2 的交接发生在 00:54:48，Leader 因 `team_collect`（"Longer wait for officer review decision"）一直忙，通知排在队列里；Leader 最终在 **01:04:47** 依据 **Officer 的直接消息** 做了 `allow`，之后才读到这条通知（Leader 自述"早于事后到达的 `[team-control-transferred]` 通知"）——即**通知内容正确但时效失败**，它没有参与那次裁决。同一机制让创建期通知在 Leader 忙时同样滞后。修法要给"控制事实"一条能打断/置顶的路径，属会话投递语义，本轮不动 |
+| **R149-D2：`team_list_pending_control` 无法表达"这条 leg 现在归谁"** | **观察，未修** | 委派的耐久真值只在 `team-review-wake-routed.recipientInstanceId` 与 `control-current-leg-transferred` 事实里；工具面（`team_list_pending_control`）按 case 返回 pending 行，不投影当前 leg 的持有者。Leader 只能靠通知文本推断，推断失败时就复现 R148 的"我以为还归我 / 我以为不归我" |
+| **R149-D3：Officer 的 wake 载荷可以几乎没有内容** | **观察，未修** | 同一 build、同一蓝图（rev 3）两次真实运行：run1 的 ask 带足摘要，Officer 5.9 秒自主 `allow`；run2 的 ask 只带 `requestId`，Officer 以 `officer-handoff`、"Insufficient detail to judge: only the requestId was provided" 交回 Leader。差异在 ask 行的载荷丰度，不在策略；这是"Officer 能否独立裁决"的**输入质量**问题 |
 | **同一 root-work 消息被重投 5 次** | **观察（at-least-once 的代价），未修** | 任务终态后，同一条 `[team-root-work requestToken=team-work-a2fb53ef-…]` 又被送进 Leader 会话 5 次，每次都起一个完整回合（模型只做只读核对并答"状态未变"，总计 2.7M tok 量级）。这是会话层没有按 requestToken 去重的结果；既有的"通知重投递措辞"待办因此升级为**已实测**的可用性问题 |
 | **Leader 创建的 Officer 继承 Leader 会话工作区** | **观察** | `provision-member-instance inst-0j8nhg507zoa` 记录的 `workspace` 是 `/home/armourpiercer/projects`（Leader 会话当时的工作区），不是蓝图默认的 `tests/homes/r148-ship/trial-workspace`。与 R146/R147 见到的"创建路径不落蓝图默认工作区"一致 |
 | `bash` 的 `ask` 请求**不带可见命令**（只有 `fingerprint`） | **观察，未修** | `.17` 上 Officer 两次 `bash` 申请因此被 deny：裁决者看不到命令内容就无法判断意图。属于治理可用性缺口，不是策略缺陷 |
@@ -233,7 +250,7 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 | 团队徽标短暂显示 `1 待裁决` 而 `team_list_pending_control` 为 `pending: [] count: 0` | **观察一次，未定性** | 07:12 徽标 `团队 3 运行中 · 1 待裁决`，07:32 变 `团队 1 运行中`；同一时刻耐久查询为空。未复现，不列为缺陷 |
 | `team_get_config` 本轮一次都没被调用（工具面覆盖 14/15） | **未覆盖** | 这是真实模型自己选择的结果，不是产品拒绝；本报告因此不声称"十五个工具全测过"。计数方法：把 `tests/homes/r141-team2/sessions/` 下**全部 10 个**会话的 `session.v4.jsonl.zstd` 解码（1632 条记录），再数工具名出现次数——`team_list_pending_control` 121、`team_resolve_control` 77、`team_delegate` 61、`team_collect` 49、`team_list_members` 45、`team_create_member` 33、`team_send_message` 25、`team_archive_member` 25、`team_grant_permission` 25、`team_revoke_permission` 17、`team_list_templates` 13、`team_follow_up` 9、`team_report_progress` 9、`team_request_control` 9，`team_get_config` **0** |
 | 进程执行 `ask` 是否成为受支持契约 | **待 owner 裁决** | 实测：allow → `laneDecision:"ask"` + `outcome:"completed"`；deny → `laneDecision:"ask"` + `outcome:"admission-refusal"`。记录为**测量**，裁定文本 `evidence/ute-a1/SCOPE-subprocess-ask.md` §1 未被修改 |
-| 通知重投递措辞、会话标题 `[team-root-work requestToken=…]`、单蓝图自动选中、工作区空态提示 | **未修（重投递已在 R148 实测放大 5 倍）** | 已登记为待办；R148 量到同一 root-work 消息被重投 5 次、每次都起完整回合（见上表），会话标题 token 前缀仍是**模型侧去重契约**（宿主 `root-delivery.mjs` 的 token-leading 约定，测试断言它），本轮未改序 |
+| 通知重投递措辞、会话标题 `[team-root-work requestToken=…]`、单蓝图自动选中、工作区空态提示、控制通知穿不透忙碌 Leader（R149-D1）、`team_list_pending_control` 不表达 leg 持有者（R149-D2）、Officer wake 载荷下限（R149-D3） | **未修（重投递已在 R148 实测放大 5 倍）** | 已登记为待办；R148 量到同一 root-work 消息被重投 5 次、每次都起完整回合（见上表），会话标题 token 前缀仍是**模型侧去重契约**（宿主 `root-delivery.mjs` 的 token-leading 约定，测试断言它），本轮未改序 |
 
 `release BLOCKED` 不因本报告改变；没有任何一版 trial tag 被声明为 GA。
 
@@ -247,7 +264,7 @@ export DSH_HOME=$PWD/tests/homes/<your-world>
 export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
 
 # 1. 装 tag
-pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.20'
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.21'
 
 # 2. 受治层 + 蓝图 + Alpha.6 opt-in
 bash docs/trial/install-trial-profile.sh
@@ -294,6 +311,10 @@ node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r1
 | `dev/agent-workflow/evidence/r145-real-trial/13-real-final.png`、`05-after-create.png`、`07-team-tab.png` | 对应截图（完成答案 / 创建回执 / 团队 tab） |
 | `dev/agent-workflow/evidence/r145-real-trial/server-boot-3187.log` | 跑这一轮的启动日志（锁回收、remote mount、`ISSUE #826` 复活 durable Team root） |
 | `dev/agent-workflow/evidence/r145-real-trial/ship-verification-16.log` | `.16` 从零安装复测（install 29.3s、lock tarball、boot、401/303） |
+| `dev/agent-workflow/evidence/r149-transfer-notice/REPORT.md` | round 149：#837 撤回与重判（代码依据）、交接通知修复、两次真实模型运行（run1 委派成功 / run2 交接+排队）、R149-D1/D2/D3 |
+| `dev/agent-workflow/evidence/r149-fix-run1/ledger-round1.jsonl`、`vom-leader-report.txt` | run1 原始耐久事件序（seq 8 ask → seq 9 wake `route=officer` → seq 11 allow，decider = Officer instance）与 Leader 自述"team_resolve_control 一次都没调用" |
+| `dev/agent-workflow/evidence/r149-fix-run2/ledger-round1.jsonl`、`vom-leader-transfer-notice.txt`、`vom-leader-busy-queued.txt` | run2 原始事件序（ask → wake → `officer-handoff` 交接）与 Leader 会话里**新的** `[team-control-transferred …]` 通知原文、以及它被 2 条排队消息挡住的现场 |
+| `dev/agent-workflow/evidence/r149-wake-authority/`、`evidence/r149-rev3/` | 修复前的对照世界（rev-2 时代的病理 + rev-3 未带通知） |
 | `dev/agent-workflow/SESSION_ROUTER_LOG.md` | 逐轮只追加记录（本轮及此前各轮的原始叙述） |
 
 本报告自身不产生新测量：它的每个数字都能追到上表某个文件里的原文；如果追不到，那就是本报告的缺陷。
