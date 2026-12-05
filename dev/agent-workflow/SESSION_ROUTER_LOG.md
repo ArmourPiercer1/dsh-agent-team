@@ -13034,3 +13034,62 @@ base directory 是 checkout 路径而不是 home 副本路径，**未解释**（
 **发布门不动**：`CORE PATCH BUDGET = 0`（本轮改动 = 根 `package.json` 版本 + 文档/证据；upstream 干净）；无
 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` / `~/.dsh` / `~/.bsk`
 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库（证据里 token 已脱敏）。
+
+## Round 157（2026-12-06）— `.26`：GUI 建出来的团队终于属于一个工作区（刷新/重启都能回到会话）
+
+**触发**：owner 在 `.25` 上试用时问"创建弹窗里不是一直都需要显式选一个工作区吗？"——实测答案是否：trial home 起步时
+`storages/workspace.json` **不存在**（`workspaceIds: []`），而 `TeamCreationPanel` 只在 `workspaces.length > 0` 时渲染那个
+选择框（UI §8 的零行规则），于是"决定团队落在哪"的字段**恰好在最需要它的世界里被整块藏起来**；团队按 profile 的
+`defaultWorkspace` 建、却没有任何登记行，刷新页面后客户端无法恢复该会话（工作区未知）→ 空白 hero + 未分组，
+只能从侧边栏点回来。round 156 已用"手工塞一条登记行 → 刷新即可恢复"的方式证明机制，本轮把真修法定下来。
+
+**改动（`CORE PATCH BUDGET = 0`，全部在本仓）**：
+① `docs/trial/install-trial-profile.sh` 在写完受治层之后**幂等**登记 trial workspace：`realpath` 去重、`randomUUID()`、
+把 id 前置进 `global.workspaceIds`、`initialized: true`，v2 域格式原样保留，并打印
+`TRIAL-WORKSPACE-REGISTRY: registered|present <id> <path>`；
+② `packages/client/src/ui/TeamCreationPanel.tsx`：零工作区时渲染**说明**（`intent.workspace.emptyHint`）而不是静默省略，
+未选工作区时渲染 `data-intent-workspace-unset` 提示行——picker 本身仍遵守"零行不显示"的 UI 规则；
+③ `NewTeamEntry.tsx` / `TeamView.tsx`：只有一个工作区且没有选中会话时**预选**它（多个工作区时保持 `(未选择)` + 提示）；
+④ 两个 client 测试文件按新契约改写（预选唯一工作区 / 多工作区保留空值 + 提示 / 零行面板说明）；
+⑤ 版本行 `0.3.0-trial.26`；`pnpm build` + `pnpm build:composition` 重建 tracked `client-bundle.js`
+（`check-artifacts-committed` 先报 `content-drift (git add)` 是**预期信号**：tracked 产物随源码变化，暂存后重建即 ok，
+最终 `compared=1971 drift=0`、`HEAD carries its own build`）。client 套件 60 files / **954 tests** 全过。
+
+**零安装（`tests/homes/r157-ship`，端口 `3197`）**：目录不存在起步 → `pnpm dsh plugin --profile web add
+'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.26'` → `Done in 58.2s using pnpm v11.7.0`；锁 tarball
+`5f2bd2e09e791052cfb3ec8a3148d6066696c385` = `git rev-parse v0.3.0-trial.26^{commit}`；装出 `0.3.0-trial.26`；
+受治层取自 tag worktree `.artifacts/r157/tag26` 的脚本字节（sha256 `2354006f…` 与仓库文件相同）；
+`TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs)`、`ALPHA6-OPT-IN: present`；
+`RUNTIME-DIST-IDENTICAL` / `COMPOSITION-IDENTICAL` / `SKILLS-IDENTICAL`；`GET /` 401、`/?token=x` 401、
+`GET /team-remote` 401、`POST /team-remote` 401、`/?token=<right>` 303。
+
+**本轮的关键读数**：安装**前** `storages/workspace.json` **不存在**；安装**后**有一行
+`2c339b49-477e-4afe-babb-bf3ef1d3a712 → …/trial-workspace`（`initialized: true`）。GUI 面板里「默认工作区」可见且
+**已预选** `trial-workspace`（选项仍含 `(未选择)`），蓝图 `trial-team (rev 4)` + 预设 `a5sf-governed-member` 建队
+（`已完成，用时 1秒`），耐久域里该团队会话 `defaultWorkspace` = 世界的 `trial-workspace`，`workspace.json` 该工作区下
+**同时挂着** root 与子会话两个 id。**普通刷新**与**重启宿主（换 token）后再刷新**都直接回到团队会话与完整转录
+（标题 / `已完成，用时 1秒` / Leader 原文），侧边栏是 `工作区 → trial-workspace → 会话 [selected]`（不再是未分组）；
+重启日志 `ISSUE #826: revived durable Team root 'session-c91c77e6…' in-process`。附带一条：同一世界里 新建会话
+落在标准 hero（可用 composer + `选择工作区`），不再是「选择工作区开始」的阻塞态——**归因于安装器登记**，不是单独改动。
+
+**门禁**：产品/版本 head `5f2bd2e09` 上快腿 `DSH-CI-VERDICT pass pass=9 fail=0 skip=1 skipped=census legs=10
+refused=0 refusedlegs=none seconds=78.6`，`artifacts-at-head` `verdict=ok compared=1971 drift=0`（`HEAD carries its own
+build`）；`typecheck`、`lint-identities`（new 0 / resolved 13）、`blueprint-fence`（no new offending path）、
+`append-only-log` 均绿。`census` 是**具名 skip**（本轮不跑全量），按纪律不计为绿。
+PR #822 settlement comment 覆盖 `5f2bd2e09…`，`pr-settlement-gate` 离线复核 `DSH-SETTLEMENT-VERDICT PASS matches=1
+candidates=114`；annotated tag `v0.3.0-trial.26` 对象 `9c10fd35c3d7…`、peel `5f2bd2e09…`，远端 `ls-remote` 两侧一致；
+`.25` 对象 `a86f73b0…` 未移动。
+
+**如实拆开 / 未修**：①dock 徽标仍显示「团队 N 运行中」而成员全是被动——`deriveTeamDockCounts()` 把 Leader 的耐久 root
+计入（D23 语义），需要一次**显示语义裁决**，不是随手改计数；②Worker 仍看不见自己那次调用**被批准了**（round 156 复现）；
+③**本修复之前**建出来的 root 仍没有登记行——后续给显式「登记该目录为工作区」入口，**不做隐式收养**（D2
+never-a-silent-adoption）；④R149-D1（控制通知穿不透忙碌 Leader 回合）与 R149-D3 载荷半边未动；#837 仍开；
+⑤本轮 N=1 世界、1 个模型、一轮短任务，只支撑"工作区绑定与刷新/重启恢复"，不支撑吞吐/稳定性结论。
+
+**发布门不动**：`CORE PATCH BUDGET = 0`（upstream 干净，无 patch-package / vendored 副本）；无 `PRODUCT-PROVEN`；
+`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；
+API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库（证据里宿主 token 已脱敏为 `<redacted>`）。
+
+**证据**：`dev/agent-workflow/evidence/r157-ship/` — `REPORT.md`（§1 缺陷 / §2 零安装与安装前后 registry 对比 / §3 GUI 预选与建队 /
+§4 刷新+重启两臂 / §5 普通会话 / §6 未修清单 / §7 文件）、`ship-verification.log`、`boot-3197-run1.log`、`boot-3197-run2.log`、
+`gui/`（VOM + 截图 8 组）、`ledger-round.jsonl`、`team-sessions.json`、`workspace-before-after.json`、三个复跑脚本。

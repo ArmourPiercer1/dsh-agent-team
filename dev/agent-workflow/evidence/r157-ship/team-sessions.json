@@ -1,0 +1,4 @@
+[
+  "{\"blueprint\":{\"blueprintId\":\"trial-team\",\"contentHash\":\"sha256:4e7ac38d6466ca7371a9dc86380bca99254d8a6b509e627d3b5d37d7199e86f8\",\"revision\":\"4\"},\"createdAt\":\"2026-12-05T16:32:30.254Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/trial-workspace\",\"generation\":3,\"rootSessionId\":\"team-root\",\"schemaVersion\":1}",
+  "{\"blueprint\":{\"blueprintId\":\"trial-team\",\"contentHash\":\"sha256:4e7ac38d6466ca7371a9dc86380bca99254d8a6b509e627d3b5d37d7199e86f8\",\"revision\":\"4\"},\"createdAt\":\"2026-12-05T16:34:28.866Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/trial-workspace\",\"generation\":5,\"rootSessionId\":\"session-c91c77e6-1dd1-4727-bfd9-ca6f0bec45f5\",\"schemaVersion\":1}"
+]

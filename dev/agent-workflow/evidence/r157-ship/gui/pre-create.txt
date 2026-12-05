@@ -1,0 +1,30 @@
+[state session=zhws tab=330538221 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "新建团队"
+    heading "新建团队"
+    LabelText "团队蓝图"
+      StaticText "团队蓝图"
+      @e16 combobox "团队蓝图" ="trial-team" [options: trial-team="trial-team (rev 4)"*]
+    @e17 button "刷新蓝图目录"
+    LabelText "修订"
+      StaticText "修订"
+      @e23 combobox "修订" ="4" [options: "4"*]
+    LabelText "默认工作区"
+      StaticText "默认工作区"
+      @e18 combobox "默认工作区" ="2c339b49-477e-4afe-babb-bf3ef1d3a712" [options: ""="(未选择)" | 2c339b49-477e-4afe-babb-bf3ef1d3a712="trial-workspace"*]
+    LabelText "运行时预设"
+      StaticText "运行时预设"
+      @e19 combobox "运行时预设" ="a5sf-governed-member" [options: "standard" | "ptc" | "minimal" | "cordis" | "a5sf-governed-member"*]
+    paragraph "选择团队运行的 Agent 预设；切换会重新运行兼容性检查。"
+    LabelText "初始任务（可选）"
+      StaticText "初始任务（可选）"
+      @e20 textbox "初始任务（可选）" [default] placeholder="交给 Leader 的初始任务…" ="用一句话说明你现在可以做什么，不要调用任何工具。"
+    status "兼容性 ✓ 就绪"
+      StaticText "兼容性"
+      paragraph "✓ 就绪"
+    @e21 button "创建并发送"
+    @e22 button "取消"
+L2 page … occluded by L1 (~24 nodes, not actionable)

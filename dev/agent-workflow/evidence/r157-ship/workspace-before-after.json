@@ -1,0 +1,30 @@
+{
+  "after_installer_and_team_creation": {
+    "unit": {
+      "name": "workspace",
+      "version": 2
+    },
+    "global": {
+      "initialized": true,
+      "workspaceIds": [
+        "2c339b49-477e-4afe-babb-bf3ef1d3a712"
+      ],
+      "archivedSessionIds": [],
+      "pinnedSessionIds": []
+    },
+    "tables": {
+      "workspaces": {
+        "2c339b49-477e-4afe-babb-bf3ef1d3a712": {
+          "path": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/trial-workspace",
+          "title": "trial-workspace",
+          "sessionIds": [
+            "session-c91c77e6-1dd1-4727-bfd9-ca6f0bec45f5",
+            "session-9c0ef42b-ece0-4583-bcca-5f14b4760f00"
+          ],
+          "createdAt": "2026-12-05T16:30:13.811Z",
+          "updatedAt": "2026-12-05T16:34:29.101Z"
+        }
+      }
+    }
+  }
+}
