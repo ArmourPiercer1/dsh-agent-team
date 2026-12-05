@@ -176,6 +176,29 @@ export interface NativeToolModuleMount {
      * caller may omit it.
      */
     readonly specifier?: string;
+    /**
+     * R166 (#838) — THE CARRIED SUBSET: forward only these tool names.
+     *
+     * A native tool PACKAGE registers a whole suite from one `apply` (measured on
+     * `@deepseek-ai/dsh-tool-fs`: `read`/`write`/`edit`/`read_image`). A governed
+     * Member applies its capability deny lane BEFORE this mount, so some of those
+     * names are already masked on the post-deny surface — and an own-scope
+     * registration sits OUTSIDE the inherited `tools.restrict` filter. Forwarding
+     * the whole suite therefore RE-ENABLES the denied names (the hazard this lane
+     * exists to prevent), while refusing the whole mount leaves the Member
+     * without the names it legitimately keeps (measured live: the review Officer
+     * could not be admitted, `TEAM_RUNTIME_DURABLE_WRITE_FAILED`, issue #838).
+     *
+     * With this list the router forwards exactly the carried names and DROPS the
+     * denied ones, which is the deny lane's own decision re-applied — never a
+     * widening: no name outside the post-deny surface is ever registered. The
+     * drops are reported in the routing receipt's `dropped`.
+     *
+     * Refused together with `direct: true` (a direct mount has no router to
+     * filter with) and with `observeOnly: true` (an observation registers
+     * nothing, so a subset would silence the answer it exists to give).
+     */
+    readonly forwardTools?: readonly string[];
 }
 /**
  * Post-settle INVALIDATION event (assembly gap 2, 2026-11-03).

@@ -5508,6 +5508,84 @@ test('ADM-183 — a mounted ToolBinding realm partitions the governed native mou
   }
 })
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ADM-189 — R166 (#838): a preset native module whose suite is PARTLY DENIED mounts its CARRIED
+// SUBSET instead of refusing the whole Member.
+//
+// MEASURED DEFECT (live, trial `.28`, issue #838): a governed Member whose capability lane denies
+// `write`/`edit`/`read_image` but keeps `read` could not create its review Officer at all —
+// `TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED … TEAM_RUNTIME_DURABLE_WRITE_FAILED` with the cause
+// `vnext-realm: the preset's "@deepseek-ai/dsh-tool-fs" registers ["write","edit","read_image"],
+// which the member's post-deny surface does not carry … refusing (fail closed)`. The refusal was
+// right about the HAZARD (an own-scope registration sits outside the inherited `tools.restrict`, so
+// re-registering a denied name re-enables it) and wrong about the REMEDY: the mount router can
+// forward a SUBSET (`forwardTools`), so the carried names are mounted and the denied ones dropped.
+//
+// The falsifiable controls are in this one arm: the denied names were really denied BEFORE the
+// mount, the surface is byte-identical AFTER it (no name re-enabled, none removed), the carried name
+// is served by the realm's confined provider, and the dropped names never reach the registry.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('ADM-189 — a partly denied preset suite mounts the CARRIED subset, never re-enabling the denied names', async () => {
+  const { mountGovernedNativeToolModules } = await import('../src/plugin/vnext/realm-lane.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'adm-shape-a-184-'))
+  const world = await buildShapeAWorld({ dir })
+  let mounted
+  let lift
+  try {
+    // THE DENY LANE, in the product's own order: the deny is applied BEFORE the governed mount.
+    // `read_image` registers from a deferred child and is not a known global name at this instant,
+    // so the deny lane (which pre-filters unknown names, issue #823) can name only the two that
+    // exist. That is enough to build the measured shape: the module registers the WHOLE suite while
+    // the post-deny surface carries `read` alone.
+    const denied = ['write', 'edit']
+    // The host's OWN agent-scoped seam (`agentCtx.get('tools').restrict({ deny })`), the same call
+    // the product adapter makes from inside a plugin fiber. The pull is on the AGENT scope, so it is
+    // the sibling-inert mask the deny lane applies before the governed mount.
+    lift = world.agentCtx.get('tools').restrict({ deny: denied })
+    const postDeny = world.surface()
+    for (const name of denied) assert.equal(postDeny.includes(name), false, `${name} must be masked on the post-deny surface before the mount`)
+    assert.equal(postDeny.includes('read'), true, 'the carried name must survive the deny lane')
+
+    mounted = await mountGovernedNativeToolModules({
+      governed: true,
+      realm: world.realm,
+      root: world.agentCtx,
+      scope: world.agentKey,
+      presetModules: ['@deepseek-ai/dsh-tool-fs'],
+    })
+    assert.notEqual(mounted, undefined, 'a partly denied suite must still mount its carried names (the pre-fix lane refused the whole Member)')
+    assert.deepEqual([...mounted.modules], ['@deepseek-ai/dsh-tool-fs'])
+
+    // NO WIDENING: the model-visible surface is the SAME set of names after the mount.
+    assert.deepEqual([...world.surface()].sort(), [...postDeny].sort(), 'the carried-subset mount must not change the member\'s surface names')
+    for (const name of denied) {
+      assert.equal(world.surface().includes(name), false, `${name} must never be re-registered by the mount (outside the deny lane)`)
+    }
+
+    // The carried name is really shadowed by the realm, and the realm's guard is consulted.
+    assert.notEqual(world.definitionOf('read'), world.presetRead, 'the carried name must resolve to the mounted definition')
+    const admitted = await world.dispatch('read', { file_path: world.insideFile }, 'adm184-inside')
+    assert.equal(admitted.isError, false, `the carried read must succeed: ${admitted.text}`)
+    assert.match(admitted.text, /ADM100-IN-LANE/u)
+    assert.ok(
+      world.facts().some((fact) => String(fact.locator ?? '') === world.insideFile && fact.decision === 'allow' && typeof fact.memberIdentity === 'string'),
+      'the confined provider (not the base provider) served the carried read',
+    )
+
+    // The drop is RECORDED, not silent: the lane's own answer names what it did not mount.
+    assert.ok(
+      Array.isArray(mounted.skipped) && mounted.skipped.some((entry) => String(entry.reason ?? '').includes('write')),
+      `the lane must record the dropped names (skipped: ${JSON.stringify(mounted.skipped)})`,
+    )
+  } finally {
+    if (mounted !== undefined) await mounted.dispose()
+    if (typeof lift === 'function') lift()
+    await world.dispose()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 /**
  * The `inside` directory of a shape-A world, named the same way buildShapeAWorld names it. A
  * binding realm's effective lanes must allow the same subtree the ceiling does; deriving the path

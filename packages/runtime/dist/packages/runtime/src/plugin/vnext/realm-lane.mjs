@@ -120,12 +120,13 @@ function partitionMounts (specs, realm) {
   return mounts
 }
 
-/** One mount descriptor for a spec (module + declared config + configured binding, if any). */
+/** One mount descriptor for a spec (module + declared config + configured binding + carried subset). */
 function mountOf (spec) {
   return Object.freeze({
     module: spec.module,
     ...(spec.config !== undefined ? { config: spec.config } : {}),
     ...(spec.toolBindingIdentity !== undefined ? { toolBindingIdentity: spec.toolBindingIdentity } : {}),
+    ...(spec.forwardTools !== undefined ? { forwardTools: spec.forwardTools } : {}),
   })
 }
 
@@ -164,12 +165,32 @@ export function hostNativeSpecs (specs) {
       if (seen.has(name)) fail('MODULE_TOOL_DUPLICATE', `tool ${JSON.stringify(name)} is claimed by two module specs; one name, one host module`)
       seen.add(name)
     }
+    // R166 (#838): the CARRIED SUBSET is optional, and it must COVER every declared name: a
+    // declaration the router is told to drop would fail the mount's own DEFINITION_MISSING check
+    // with a misleading cause, so the contradiction is refused here, at the declaration.
+    let forwardTools
+    if (spec.forwardTools !== undefined) {
+      if (!Array.isArray(spec.forwardTools) || spec.forwardTools.length === 0) {
+        fail('MODULE_INVALID', `spec[${index}] (${url}) carries an EMPTY forwardTools list; omit the field to mount the whole suite`)
+      }
+      for (const name of spec.forwardTools) {
+        if (typeof name !== 'string' || name.trim() === '') fail('MODULE_INVALID', `spec[${index}] (${url}) has a blank forwardTools entry`)
+      }
+      const forwarded = new Set(spec.forwardTools)
+      for (const name of expectedTools) {
+        if (!forwarded.has(name)) {
+          fail('MODULE_INVALID', `spec[${index}] (${url}) declares expectedTools ${JSON.stringify(name)} but its forwardTools drops it; a declared name the router would not register is a contradiction (fail closed)`)
+        }
+      }
+      forwardTools = Object.freeze([...spec.forwardTools])
+    }
     out.push(Object.freeze({
       url,
       module,
       expectedTools: Object.freeze([...expectedTools]),
       ...(spec.config !== undefined ? { config: spec.config } : {}),
       ...(spec.toolBindingIdentity !== undefined ? { toolBindingIdentity: spec.toolBindingIdentity } : {}),
+      ...(forwardTools !== undefined ? { forwardTools } : {}),
     }))
   }
   // Two mounts of the SAME host package into one scope is a duplicate registration waiting to
@@ -565,22 +586,33 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
       )
     }
     const outside = observed.filter((name) => !surface.has(name))
-    if (outside.length > 0) {
-      // The module's suite is (partly) DENIED on this member. Re-mounting the module registers its
-      // whole suite in the member's own scope, which sits outside `tools.restrict`: that would
-      // RE-ENABLE the denied names. Refuse — never widen a deny lane to obtain confinement.
-      if (controlledNames.some((name) => surface.has(name))) {
-        fail(
-          'GOVERNED_NATIVE_SURFACE_CONFLICT',
-          `the preset's ${JSON.stringify(candidate.url)} registers ${JSON.stringify(outside)}, which the member's post-deny surface does not carry; mounting the host module whole would re-enable ${outside.length === 1 ? 'that tool' : 'those tools'} outside the capability deny lane — refusing (fail closed)`,
-        )
-      }
+    // R166 (#838) — THE CARRIED SUBSET IS WHAT GETS MOUNTED.
+    //
+    // MEASURED DEFECT (live, trial `.28`, issue #838): a governed Member whose capability lane denies
+    // `write`/`edit`/`read_image` but keeps `read` could not admit its review Officer at all. The
+    // preset's `@deepseek-ai/dsh-tool-fs` registers the WHOLE suite, so this branch refused
+    // (`GOVERNED_NATIVE_SURFACE_CONFLICT`), `child-session creation` failed, the durable write stayed
+    // PREPARED and the GUI answered `TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED … TEAM_RUNTIME_DURABLE_WRITE_FAILED`.
+    //
+    // The refusal was right about the HAZARD (an own-scope registration sits outside the inherited
+    // `tools.restrict`, so re-registering a denied name re-enables it) and wrong about the REMEDY: the
+    // mount seam's router already forwards a SUBSET of what a module registers (`forwardTools`, the
+    // same mechanism that partitions a package's suite across ToolBinding realms). Handing it the
+    // carried names — the ones the post-deny surface still has — registers exactly those and DROPS the
+    // denied ones, which is the deny lane's own decision re-applied. Nothing outside the post-deny
+    // surface is ever registered, so the deny lane is never widened.
+    //
+    // A module whose WHOLE suite is denied keeps today's behaviour exactly: nothing to confine,
+    // nothing registered (`skipped`), no refusal — a member with no carried name of that suite has
+    // nothing this lane could serve.
+    const carried = observed.filter((name) => surface.has(name))
+    if (carried.length === 0) {
       // The WHOLE suite is denied: there is nothing to confine and mounting it would only re-add
       // denied names. Skipping keeps today's (denied) behaviour exactly.
       skipped.push({ url: candidate.url, reason: `every tool it registers is denied by the member's capability lane (${outside.join(', ')})` })
       continue
     }
-    for (const name of observed) {
+    for (const name of carried) {
       const owner = claimed.get(name)
       if (owner !== undefined) {
         fail('GOVERNED_NATIVE_MODULE_AMBIGUOUS', `the preset's ${JSON.stringify(owner)} and ${JSON.stringify(candidate.url)} both register ${JSON.stringify(name)}; one name must have one host module (fail closed)`)
@@ -591,8 +623,17 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
       url: candidate.url,
       module: candidate.module,
       ...(candidate.config !== undefined ? { config: candidate.config } : {}),
-      expectedTools: Object.freeze([...observed]),
+      expectedTools: Object.freeze([...carried]),
+      // Only named when a name was actually dropped: an unpartitioned mount keeps today's exact
+      // descriptor shape, so a fully-carried suite is byte-identical to before this round.
+      ...(outside.length > 0 ? { forwardTools: Object.freeze([...carried]) } : {}),
     }))
+    if (outside.length > 0) {
+      skipped.push({
+        url: candidate.url,
+        reason: `the member's capability lane denies ${outside.join(', ')}; the mount forwards only the carried names (${carried.join(', ')}) instead of re-enabling them`,
+      })
+    }
   }
   if (specs.length === 0) return undefined
   const mounted = await mountHostModules({ realm, root, scope, specs })

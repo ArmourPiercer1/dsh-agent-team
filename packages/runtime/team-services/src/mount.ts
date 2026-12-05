@@ -191,6 +191,29 @@ export interface NativeToolModuleMount {
    * caller may omit it.
    */
   readonly specifier?: string
+  /**
+   * R166 (#838) — THE CARRIED SUBSET: forward only these tool names.
+   *
+   * A native tool PACKAGE registers a whole suite from one `apply` (measured on
+   * `@deepseek-ai/dsh-tool-fs`: `read`/`write`/`edit`/`read_image`). A governed
+   * Member applies its capability deny lane BEFORE this mount, so some of those
+   * names are already masked on the post-deny surface — and an own-scope
+   * registration sits OUTSIDE the inherited `tools.restrict` filter. Forwarding
+   * the whole suite therefore RE-ENABLES the denied names (the hazard this lane
+   * exists to prevent), while refusing the whole mount leaves the Member
+   * without the names it legitimately keeps (measured live: the review Officer
+   * could not be admitted, `TEAM_RUNTIME_DURABLE_WRITE_FAILED`, issue #838).
+   *
+   * With this list the router forwards exactly the carried names and DROPS the
+   * denied ones, which is the deny lane's own decision re-applied — never a
+   * widening: no name outside the post-deny surface is ever registered. The
+   * drops are reported in the routing receipt's `dropped`.
+   *
+   * Refused together with `direct: true` (a direct mount has no router to
+   * filter with) and with `observeOnly: true` (an observation registers
+   * nothing, so a subset would silence the answer it exists to give).
+   */
+  readonly forwardTools?: readonly string[]
 }
 
 /**
@@ -1042,7 +1065,17 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
    * settle window (the `a5sf-s1` §3.2 late-timer escape) instead of missing it
    * because the receipt was snapshotted at attach time.
    */
-  const managedPartitions: { readonly partition: RegistrationPartition; readonly realm: 'ceiling' | 'binding'; readonly label: string | null }[] = []
+  /**
+   * R166 (#838): `carried` is the descriptor's `forwardTools` (the carried subset) when one was
+   * declared, so the deferred-coverage rule can tell an INTENTIONAL drop (a name the member's deny
+   * lane masks) from one every router dropped by accident.
+   */
+  const managedPartitions: {
+    readonly partition: RegistrationPartition
+    readonly realm: 'ceiling' | 'binding'
+    readonly label: string | null
+    readonly carried?: ReadonlySet<string>
+  }[] = []
   /**
    * P0: name -> the realm that owned its (now disposed) shadow, so a refusal
    * can NAME the realm and the Member instead of being an anonymous error.
@@ -1490,6 +1523,40 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
           'an observe-only native tool mount cannot name a ToolBinding (the observation answers which module owns it)',
         )
       }
+      // R166 (#838): a CARRIED SUBSET is only meaningful where a router forwards the module's own
+      // registrations. A DIRECT mount installs the module on the agent scope with no router, and an
+      // OBSERVE-ONLY mount exists to learn the module's whole suite — accepting the list there would
+      // silently either widen the deny lane (direct) or lie about ownership (observe-only). Both are
+      // refusals, never a fallback.
+      for (const [index, mount] of modules.entries()) {
+        if (mount.forwardTools === undefined) continue
+        if (!Array.isArray(mount.forwardTools) || mount.forwardTools.length === 0) {
+          throw new TeamServiceInstallError(
+            'SERVICE_MOUNT_FAILED',
+            `native tool re-mount module[${index}] carries an EMPTY forwardTools list; a governed subset must name at least one carried tool (omit the field to mount the whole suite)`,
+          )
+        }
+        for (const name of mount.forwardTools) {
+          if (typeof name !== 'string' || name.trim() === '') {
+            throw new TeamServiceInstallError(
+              'SERVICE_MOUNT_FAILED',
+              `native tool re-mount module[${index}] carries a blank forwardTools entry; every forwarded name must be a real tool name`,
+            )
+          }
+        }
+        if (mount.direct === true) {
+          throw new TeamServiceInstallError(
+            'SERVICE_MOUNT_FAILED',
+            `native tool re-mount module[${index}] asks for a DIRECT mount together with forwardTools; a direct mount has no registration router, so the carried subset could not be enforced (fail closed)`,
+          )
+        }
+        if (observeOnly) {
+          throw new TeamServiceInstallError(
+            'SERVICE_MOUNT_FAILED',
+            `an observe-only native tool mount cannot carry forwardTools (module[${index}]); the observation must see EVERY name the module registers`,
+          )
+        }
+      }
       // Its `ctx` IS the isolated scope the confined Provider was installed on
       // (`install.ts:182`).
       const memberTarget = installation.members[0]?.ctx
@@ -1837,11 +1904,21 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         // Observation withdraws every registration: the module executes its real
         // `apply`, the router records what it WOULD have registered, and the live
         // registry is untouched.
+        // R166 (#838): the CARRIED SUBSET. `mount.forwardTools` is the deny lane's own decision
+        // re-applied at the registration boundary: a name the post-deny surface does not carry is
+        // DROPPED instead of registered, because an own-scope registration would survive the
+        // inherited `tools.restrict` and re-enable a denied tool. Absent = today's behaviour.
+        const carried = mount.forwardTools === undefined ? undefined : new Set(mount.forwardTools.map(String))
         const { tools, systemPrompt, partition } = createRegistrationRouters(
           realTools as object,
           realPrompt as object,
           target,
-          (name) => (observeOnly ? false : binding === undefined ? !bindingToolNames.has(name) : name === ownedToolName),
+          (name) => {
+            if (observeOnly) return false
+            const routed = binding === undefined ? !bindingToolNames.has(name) : name === ownedToolName
+            if (!routed) return false
+            return carried === undefined ? true : carried.has(name)
+          },
           (name) => {
             if (observeOnly) return false
             // Prompt sections are partitioned the same way as the tools they
@@ -1849,7 +1926,9 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
             // belongs to the CEILING fiber so it is registered exactly once.
             if (!name.startsWith('tool:')) return binding === undefined
             const toolName = name.slice('tool:'.length)
-            return binding === undefined ? !bindingToolNames.has(toolName) : toolName === ownedToolName
+            const routed = binding === undefined ? !bindingToolNames.has(toolName) : toolName === ownedToolName
+            if (!routed) return false
+            return carried === undefined ? true : carried.has(toolName)
           },
         )
         const label = `${binding === undefined ? 'ceiling' : binding.toolBindingIdentity}:${String(index)}`
@@ -2015,6 +2094,10 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
             partition,
             realm: binding === undefined ? 'ceiling' : 'binding',
             label: mount.toolBindingIdentity ?? null,
+            // R166 (#838): the descriptor's carried subset, so the coverage rule below can tell an
+            // INTENTIONAL drop (a name the member's deny lane masks) from an accidental one (a name
+            // every router dropped, which would stay on the unshadowed preset definition).
+            ...(carried === undefined ? {} : { carried }),
           })
         }
         const routing: NativeRegistrationRouting = Object.freeze({
@@ -2053,10 +2136,20 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
       // measured leak. Refuse (fail closed), name the names, and roll back.
       const covered = new Set<string>()
       for (const entry of routedPartitions) for (const name of entry.partition.forwarded) covered.add(name)
+      // R166 (#838): a name a mount EXPLICITLY excluded (`forwardTools`) is an ACKNOWLEDGED drop,
+      // not an uncovered one. The exclusion comes from the member's post-deny surface, so the name
+      // is masked by `tools.restrict` and can never resolve to the unshadowed preset definition —
+      // the exact state this coverage rule refuses to accept by accident. Every other drop keeps
+      // the refusal below unchanged.
+      const acknowledged = new Map<string, string | null>()
       const uncovered = new Map<string, string | null>()
       for (const entry of routedPartitions) {
         for (const name of entry.partition.observed) {
           if (covered.has(name)) continue
+          if (entry.carried !== undefined && !entry.carried.has(name)) {
+            if (!acknowledged.has(name)) acknowledged.set(name, entry.label)
+            continue
+          }
           if (!uncovered.has(name)) uncovered.set(name, entry.label)
         }
       }
