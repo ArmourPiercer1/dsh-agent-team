@@ -13333,3 +13333,51 @@ census 的 `611f/7541l` 与基线文档的 `626/7936` 计数不同、**身份集
 **发布门不动**：无 upstream patch（`CORE PATCH BUDGET = 0` 未破），`release BLOCKED`，PR #822 仍 DRAFT；
 `:3080`、`~/.dsh`、`~/.bsk` 零触碰；本日志只追加。**未做**：#838 另两条期望（回收 PREPARED op 与孤儿子会话；写耐久前先探部署能力）、
 R149-D1/D3、#837、#834、#835、#832 剩余入口，以及上面第 1/2/3 条用户可见缺陷的修复。
+
+## Round 173（2026-12-06）— 四条修复 lane 并行收口：启动竞态 / 坏蓝图 / anchor 缺会话 / remote 错误词表
+
+**做法**：Round 172 的 8 个 tag 世界一共点出 6 条待修，本轮按「用户能不能直接撞到」取前 4 条，
+开 4 个独立 worktree（`fix/r173-boot-ready`、`fix/r173-catalog-invalid`、`fix/r173-anchor-revive`、`fix/r173-remote-codes`，
+每个都基于 `8e0f0a0a5`，各一个 writer），并行做完再逐个合入本 PR 分支。
+四条 lane 的源码改动落在同一批文件（`runtime/src/plugin/vnext/root.ts`、`s6-remote.ts`、`host.ts`、`remote/src/handlers/dispatch.ts`），
+合入时**零冲突**（git ort 自动合并），但**台账与 dist 必须由协调者统一收口**（见下）。
+
+**1）启动竞态（w-b1 / w-h1 的「创建失败」）** — `229ec50d0`
+readiness 门只读「此刻」状态，`starting` 时立刻以冻结 `internal-error` / `runtime-not-ready` 拒绝，而 boot 通常亚秒级就绪。
+修法：只在 `starting` 时做**有界等待**（`REMOTE_READINESS_BOOT_WAIT_MS = 10_000`，boot 结算即提前唤醒），等待后**重新读取**再裁决；
+超时/`failed`/bootstrap 失败三条路径返回**逐字节相同**的旧信封（用 `JSON.stringify` 全等断言钉死），无新 wire code、无协议版本变更。
+宿主侧每次 boot attempt 一个 deferred（`starting` arm / 成功 `ready` settle / 失败 `failed` settle）。
+
+**2）坏蓝图冒充 `current`（w-g1 / w-h1 的列表页）** — `08d9cdfe8`
+`catalog.list` 的迁移状态直接信任 identity 级弱探测器的 `ok`，于是「身份读得到、强解析拒绝」的蓝图被写成 `migrationState: current`。
+修法：对声称 `current` 的条目做一次诊断性强解析探针，仅在文档级解析拒绝（`TeamContractError`）时降级为既有枚举 `unreadable`
+并附带解析器自己的「带文件名」一行原因（`broken`，沿用 R168 `agentPresets/list` 的标记形状）；枚举**不新增**，只加可选只读字段，不动协议版本。
+刻意**不**把「冻结行 hash 与文本不符（存储完整性破坏）」和「扫描到解析之间文件消失（竞态）」算作 `broken`——那是另一类诊断。
+
+**3）anchor 根的会话文件缺失让整个 host 起不来（w-e1，issue #831）** — `1d8766015`
+resume boot 时 anchor 经 glue 打开会话文件，缺失即抛 `SessionPersistenceNotFoundError`，被 `bootOnce` 统一映射成 `BOOT_FAILED`，
+readiness 停在 `failed`，之后所有 `team.create` 都不可用。
+修法：**仅针对 resume + 该错误名**（按上游稳定 `error.name` 识别，不 import 上游持久化包，`CORE PATCH BUDGET = 0` 未破）把 anchor 记为与 #826 非 anchor 根
+**同一类型**的 COLD 状态（`code=TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE`、`cause=session-persistence-not-found`），大声记日志、boot 继续、
+`clearBootFailure()` 顺带清掉旧安装留下的 `BOOT_FAILED` marker。**不写 durable 行、不伪造替代 agent、不重建空会话历史**。
+负数臂：其它 anchor boot 错误仍致命；同一错误出现在 create boot 仍致命并回滚。
+
+**4）remote 封闭错误词表漏掉插件命名空间（issue #839，界面上的 "internal error in remote handler"）** — `8443ae7f7`
+invariant 4b 的集合按**值**匹配，而 `TEAM_PLUGIN_ERROR_CODES` 里有键带前缀、值不带前缀的成员（blueprint 源读取、handoff、tool-deny），因此这些 typed refusal 继续降级。
+修法：逐个点名加入 7 个真实常量（`TEAM_BLUEPRINT_{DIR,FILE}_UNREADABLE`、`TEAM_BLUEPRINT_REVISION_{DUPLICATE,FROZEN}`、
+`TEAM_HANDOFF_TEAM_CREATION_UNAVAILABLE`、`TOOL_DENY_SURFACE_UNAVAILABLE`、`TOOL_DENY_UNKNOWN_NAME`），**无前缀通配**；
+加一条「源码常量漂移机检」，逐项钉住这 7 个 value/key 分裂成员，并断言 `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH` **不在**集内（该码按设计不上 wire）。
+
+**协调者收口**（四条 lane 各自的书与 dist 必须统一）：
+- 台账：boot-ready 自带 `round173bootready.json`（1350 → 1351）；另外三条都没登记自己的 spec，
+  因为**lane 各自只看得到自己那一份改动**。合入后实测：扫描 1355 / 账面 1351 → 补 `round173integration.json`（1351 → 1355，4 个新 spec）。
+- 安装面：`pnpm build` + `pnpm build:composition` 全链重建（12 个 dist 镜像 + client bundle），`check-artifacts-committed` 为
+  `verdict=ok compared=1971 glue=40`；commit `e59ffd0ff` 同时带上重建产物与补记。
+
+**门禁**：`e59ffd0ff` 上 `--full` = **`pass=10 fail=0 skip=0 refused=0`，292.7 s**（census 2 次采集身份集一致）。
+定向：5 个新套件 + p4t6 = `42/42` 绿。
+
+**未做/仍开放**：`droppedBindings` 仍只在内存（w-b1）；不存在的 `blueprintId` 外层码仍是 `MALFORMED_DTO`；
+catalog 的两类「非解析」诊断（hash 不符、竞态消失）仍显示 `current`；anchor COLD 记录是进程内的（不落 durable）；
+`GOVERNED_*` 未纳入漂移机检（`realm-lane.mjs` 无冻结常量导出）；`TEAM_BLUEPRINT_{DIR,FILE}_UNREADABLE` 的 message 会带 operator 配置的 `blueprintDir` 路径（
+已在代码注释披露，是否清洗待裁决）。发布门不动：无 upstream patch、`release BLOCKED`、PR #822 仍 DRAFT。
