@@ -12986,3 +12986,51 @@ tool doesn't project decider — but this build does"。逐字原文 = `evidence
 **发布门不动**：`CORE PATCH BUDGET = 0`（改动全在本仓 `packages/tools` 与 tracked `dist`、测试、技能、文档、版本号；
 upstream 干净）；无 `PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` /
 `~/.dsh` / `~/.bsk` 零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库（证据里 token 已脱敏）。
+
+## Round 155（2026-12-05）— `.25`：让发货的技能终于和发货的工具说同一句话
+
+**问题（round 154 自己披露的）**：`.24` 的工具已经投影 `recentDecisions`，可随 tag 发货的
+`.agents/skills/team-leader-operations/SKILL.md` 还写着"工具面不投影 decider"。更正提交落在 tag **之后**一个提交，
+而 `.agents/skills` 在 root `package.json#files` 里 —— 于是 `.24` 的每个安装者拿到的指导与它自己的行为相反。
+这不是文档滞后，是**发货内容**缺陷。
+
+**改动**：只改根 `package.json` 的 `version`（`0.3.0-trial.24` → `.25`）；`packages/**` 与 `4d13b93f3` 逐字节相同
+（`git status` 只有该文件）。技能文本来自 `f405f9a42` 已经在历史里的那份更正。
+
+**零安装（`tests/homes/r155-ship`，端口 `3196`）**：从目录不存在起步 → `pnpm dsh plugin --profile web add
+'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.25'` → `Done in 27s using pnpm v11.7.0`；锁里 tarball
+`tar.gz/f71b36bac…` = `git rev-parse v0.3.0-trial.25^{commit}`；装出 `0.3.0-trial.25`；受治层取自 tag worktree
+`.artifacts/r155/tag25` 的脚本字节；`TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs)`、`ALPHA6-OPT-IN: present`；
+boot `error|fail|warn` 命中 **0**；`registered 2 bundled team skill(s) from …/node_modules/dsh-agent-team/.agents/skills`。
+
+**发货字节检查**：装出的 `SKILL.md` 与仓库同文件 `diff -q` = SAME；注入真实模型上下文（21,466 字符）的技能正文里
+含 `CORRECTION (0.3.0-trial.24, R149-D2)`："the older sentence here said `team_list_pending_control` does not project the
+decider — that is no longer true and was measurably wrong on `.24`"。
+
+**装出字节上真实一轮**（`deepseek-flash`、rev 4、GUI 建团队，`已完成，用时 50秒`）：Worker `inst-0l7rmxx1xb6i` 的
+`bash {"command": "echo R155-SHIP"}` → `ctrl-115cnge0oszq8z156y0qk13m` / `case-1bdgenv0iqrhka1vrll651pl`（04:28:35.381）
+→ wake 路由 Officer `inst-028tayl1gp79` → Officer `list → resolve` 自主 `allow`（04:28:38.255，**ask→裁决 2.874 s**）
+→ 执行完成（04:28:39.817，stdout `R155-SHIP` + exit 0）；13 行 ledger。Leader 第一次 `team_list_pending_control` 得
+`recentDecisions: []` / `decisionHistoryLimit: 10`；第二次得 `decider {instanceId: inst-028tayl1gp79, role: member}` /
+`decidedAt` / `decisionSequence: 11` / `note`，最终回答逐字引用，并自查"一致——但仅与文档**更正后**的说法一致"。
+逐字原文 = `evidence/r155-ship/REPORT.md` §1.1–§2.2、`model-facts.jsonl`、`transcripts/`。
+
+**新观测（不改判定）**：Worker 自己的回报写"no control request"，而耐久域里确有那条 pending 行——ask 对 Worker 是
+**透明的**（它看到的是等待，不是一条控制事实）。Leader 在思考中发现并纠正了这句，最终以"那次执行真的经批准"结算。
+这是观测，不是缺陷判决，未改任何代码。
+
+**门禁**：产品 head `4d13b93f3` 的全量十腿读数照旧（round 154：`pass=10 fail=0 skip=0 legs=10 seconds=345.8`，
+census `611f/7535l` 两次、`compared=1971 drift=0`）。本 head `f71b36bac`（只改版本行）：`DSH-CI-VERDICT pass pass=9
+fail=0 skip=1 skipped=census legs=10 refused=0 refusedlegs=none seconds=73.4`，`artifacts-at-head` `verdict=ok
+compared=1971 drift=0`（HEAD 自带构建）。原文 = `evidence/r155-ship/gates/01-ci-pr-gate-fast-f71b36bac.log`。
+
+**如实拆开 / 勘误**：①N=1 回合、1 个模型、1 个团队；`recentDecisions` 窗口固定 10 条无分页；②会话里打印的技能
+base directory 是 checkout 路径而不是 home 副本路径，**未解释**（两份字节 `diff -q` 相同，读到的必然是发货文本）；
+③世界里另有一个 4 行空会话 `session-team-child-e899c402…`（`isSeeded:false`、`delegationDepth:0`）来源未识别，照实登记；
+④R152-B（GUI 建队不落 `workspaceId`）、R149-D1、R149-D3 载荷半边、#837 仍**未修/仍开**；⑤**勘误**：本指南/报告旧版
+"tag 指向的 commit 就是包含本文档的那个提交"对 `.24`/`.25` 不成立（两版 tag 都打在版本提交上，文档提交随后落地；
+`.23` 则确实是文档提交）——已改，并说明 `docs/**` 不随包发货。
+
+**发布门不动**：`CORE PATCH BUDGET = 0`（本轮改动 = 根 `package.json` 版本 + 文档/证据；upstream 干净）；无
+`PRODUCT-PROVEN`；`release BLOCKED` 不变；PR #822 仍 **DRAFT**，无 merge、无 release；`:3080` / `~/.dsh` / `~/.bsk`
+零触碰；API key 只从仓库根 `.env` 由启动 shell 读入，未进 argv、未回显、未入库（证据里 token 已脱敏）。
