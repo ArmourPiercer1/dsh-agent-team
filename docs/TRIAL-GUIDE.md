@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.33`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.34`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -38,6 +38,17 @@ round 160–170（2026-12-06）累计到 `v0.3.0-trial.33`：这一段修的都�
 宿主有包就照常启用，没有就**显式关掉这一行**而不是把整条 preset 标坏。两个宿主上各实测过挂载结果。
 （4）R168：客户端不再丢弃 `broken` 的 preset，而是**可见、禁用、并显示原因**。
 （5）R169：蓝图的能力面从"预设的常驻作用域"就能观测到，不再要求先有 agent 绑定才能判 deny（消除鸡生蛋的 `TOOL_DENY_SURFACE_UNAVAILABLE`）。
+
+round 171–173（2026-12-06）累计到 `v0.3.0-trial.34`：这一段来自 **8 个 tag 世界的实测**（`v0.3.0-trial.33` 装出的 8 个全新世界，
+rc.2 三个 / rc.2.2-rc.5 五个），修的是世界实测点出来、用户能直接撞到的四条：
+（1）R171：安装脚本的自检不再"自己拒自己"——宿主独有行的守卫改为**按被验证的那个宿主**求值，`userQuestions` 记为 base 服务；
+否则 `.33` 初版在 rc.2/rc.5 上都会在 boot 之前 `TRIAL-PROFILE-PREFLIGHT: FAIL`。
+（2）R173-a：boot 还在 `starting` 时到达的 `team.create` 不再直接"创建失败"——只在 `starting` 时做**有界等待**（10 s 上限，boot 结算即醒），
+超时仍返回逐字节相同的旧信封（不新增 wire code、不 bump 协议）。
+（3）R173-b：解析不了的蓝图不再在 `catalog.list` 里冒充 `migrationState: current`——降级为既有枚举 `unreadable` + 可选只读 `broken`（带文件名的一行原因），健康条目逐字节不变。
+（4）R173-c：anchor 根的会话文件缺失不再让整个 host 起不来（issue #831）——记 COLD 状态、boot 继续、readiness 回 `ready`；
+其它 boot 错误与 create-boot 的同一错误仍然致命。
+（5）R173-d：#839 的一部分——7 个"键带前缀、值不带前缀"的 plugin 码逐个进入 remote 封闭错误词表，并加源码常量漂移机检。
 （6）R170：**deny 优先**——当蓝图的 `toolBindings[]` 绑定了一个已被能力面拒绝的工具时，丢弃该绑定并记下结构化原因，
 Member 照常接纳，而不是整台 Member 拒绝挂载（这是 #838 的最后一段：`.32` 上 `deny write` + 绑定 `dsh.fs/write` 会以
 `TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED ← BINDING_OWNER_UNRESOLVED` 失败）。
