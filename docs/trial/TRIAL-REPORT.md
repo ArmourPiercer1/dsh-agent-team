@@ -274,6 +274,8 @@ DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refused
 | `r136-issue825-officer` / `a6-root-wiring` / `a6-pr7-merged-wake-host` | 8/8、16/16、1/1 |
 | `a6-reviewer-activity`（新）/ `r141-officer-admission-guard`（新） | 7/7、8/8 |
 | `p4t6-session-event-scan` / `round130-skill-contract` | 20/20、10/10 |
+| `c1-list-pending-control`（round 154：**编辑**既有文件，新增 4 条 = Leader 可读 / 12 条截到最近 10 + 升序 + 二次读取幂等 / assigned Officer 无历史字段 / 描述含新字段名） | **20/20** |
+| `packages/tools` 全包（round 154） | **179/179** |
 
 `p4t6-session-event-scan` 要求新出现的可扫描路径先在 `packages/testkit/test/p4t6-bookings/` 里登记
 `expectedDelta {from,to}` 且与实际测得的未登记增量相等——本轮有四个新路径因此被登记，否则 census 直接红。
