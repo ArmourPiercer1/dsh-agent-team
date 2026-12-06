@@ -142,6 +142,18 @@ export const TEAM_RUNTIME_ERROR_CODES = {
      */
     DURABLE_WRITE_FAILED: 'TEAM_RUNTIME_DURABLE_WRITE_FAILED',
     /**
+     * R190 — the caller replayed a `requestToken` whose logical activation
+     * operation is terminally `FAILED` in the durable journal: the journal
+     * protocol never roll-forwards a FAILED row, so ZERO durable writes are
+     * attempted on this replay (this is NOT {@link
+     * TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED}, which is a real
+     * storage/seam fault). The caller must start a NEW logical operation
+     * with a new `requestToken`. `details` carries `providerCode:
+     * 'ACTIVATION_OPERATION_FAILED'`, the `operationId`, and the stored
+     * `failureDiagnostic`.
+     */
+    OPERATION_FAILED: 'TEAM_RUNTIME_OPERATION_FAILED',
+    /**
      * The admitted work unit's model-visible delivery to the member's child
      * session failed (P8-S3 work chain, R6): the chain has already settled
      * fail-closed (RUNNING -> SETTLED through the lifecycle commit port; the

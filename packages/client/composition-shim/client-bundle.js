@@ -16652,6 +16652,12 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    'TEAM_RUNTIME_LIFECYCLE_LIVE_EFFECT_FAILED',
 			    'TEAM_RUNTIME_POLICY_RESOLUTION_FAILED',
 			    'TEAM_RUNTIME_DURABLE_WRITE_FAILED',
+			    // Round 190 (measured on v0.3.0-trial.45): a same-token replay of a
+			    // terminally FAILED activation operation degraded to DURABLE_WRITE_FAILED
+			    // even though no durable write is attempted. The runtime now emits this
+			    // closed code for the terminal journal replay, and the remote boundary
+			    // must pass it through with its details intact.
+			    'TEAM_RUNTIME_OPERATION_FAILED',
 			    'TEAM_RUNTIME_WORK_DELIVERY_FAILED',
 			    // runtime/compatibility — COMPATIBILITY_* (P7-T1)
 			    'COMPATIBILITY_NEW_WORK_BLOCKED',

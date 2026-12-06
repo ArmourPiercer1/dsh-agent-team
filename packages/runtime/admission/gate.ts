@@ -162,6 +162,8 @@ export function isNewWorkAdmission(spec: ActionSpec): boolean {
  * factory fault stays a durable-write failure, while a TYPED cause
  * (`details.causeCode` — the governed-realm install refusal compiled at
  * step 13) maps to POLICY_RESOLUTION_FAILED with the cause code preserved;
+ * OPERATION_FAILED (1:1 — a terminal journal replay or a non-converged
+ * recovery, NOT a storage fault);
  * everything else (durable/protocol faults) -> DURABLE_WRITE_FAILED.
  */
 export function mapActivationError(error: ActivationError): TeamRuntimeError {
@@ -264,6 +266,18 @@ export function mapActivationError(error: ActivationError): TeamRuntimeError {
         TEAM_RUNTIME_ERROR_CODES.COMPATIBILITY_BLOCKED,
         error.message,
         { ...base, ...error.details, status: 'ABORTED_PRE_RESERVATION' },
+      )
+    case ACTIVATION_ERROR_CODES.OPERATION_FAILED:
+      // Round 190 (measured on v0.3.0-trial.45, six worlds / two hosts): the
+      // provider raises this code at TWO sites — a same-token replay of a
+      // terminally FAILED journal row (a read-only pre-check, zero durable
+      // writes) and a recovery that did not converge (writes may have been
+      // attempted). Neither is a storage/seam fault, so both must reach the
+      // caller as OPERATION_FAILED, NOT as the `default:` DURABLE_WRITE_FAILED.
+      return new TeamRuntimeError(
+        TEAM_RUNTIME_ERROR_CODES.OPERATION_FAILED,
+        error.message,
+        { ...base, ...error.details },
       )
     default:
       return new TeamRuntimeError(

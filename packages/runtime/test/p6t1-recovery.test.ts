@@ -996,3 +996,58 @@ describe('P6-T1 R187-C3: the success and barrier paths are untouched', () => {
     expect(mapActivationError(caught).code).toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
   })
 })
+
+// ---------------------------------------------------------------------------
+// R190 — the terminal journal replay is NOT a storage fault. The replay of a
+// same-`requestToken` operation whose row is terminally FAILED reaches the
+// activation layer as OPERATION_FAILED (zero durable writes attempted), but
+// `mapActivationError` had no case for it and fell through to the default
+// DURABLE_WRITE_FAILED — measured on v0.3.0-trial.45 over real HTTP. The wire
+// must name the terminal replay AND keep the lossless detail chain
+// (`providerCode` / `operationId` / `failureDiagnostic`) so the operator
+// learns that a NEW requestToken is required. The genuine untyped factory
+// fault (R844-N2 / R187-C2) keeps the durable-write identity untouched.
+// ---------------------------------------------------------------------------
+describe('P6-T1 R190-C1: a terminal journal replay is not a storage fault', () => {
+  it('C1a: maps the replay to OPERATION_FAILED, never DURABLE_WRITE_FAILED', () => {
+    if (!isActivationError(r844Permanent.replayError)) {
+      throw new Error('R190-C1a: expected an ActivationError on replay')
+    }
+    const mapped = mapActivationError(r844Permanent.replayError)
+    expect(mapped.code).toBe(TEAM_RUNTIME_ERROR_CODES.OPERATION_FAILED)
+    expect(mapped.code).not.toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
+  })
+
+  it('C1b: keeps the lossless detail chain and the actionable diagnostic', () => {
+    if (!isActivationError(r844Permanent.replayError)) {
+      throw new Error('R190-C1b: expected an ActivationError on replay')
+    }
+    const original = r844Permanent.replayError
+    const mapped = mapActivationError(original)
+    // Pinned so the assertion cannot pass through the `default:` branch:
+    // `default:` also spreads `{...base, ...error.details}`, so without this
+    // line deleting the new `OPERATION_FAILED` case would leave C1b green.
+    expect(mapped.code).toBe(TEAM_RUNTIME_ERROR_CODES.OPERATION_FAILED)
+    expect(mapped.details?.providerCode).toBe(ACTIVATION_ERROR_CODES.OPERATION_FAILED)
+    expect(mapped.details?.operationId).toBe(original.details?.operationId)
+    expect(mapped.details?.failureDiagnostic).toBe(original.details?.failureDiagnostic)
+    // The stored step-13 diagnostic must survive verbatim and stay actionable.
+    const diagnostic = String(mapped.details?.failureDiagnostic)
+    expect(diagnostic).toContain('MEMBER_ASK_UNENFORCEABLE')
+    expect(diagnostic).toContain('never created')
+  })
+
+  it('C1c: the new runtime code is on the closed remote wire vocabulary', () => {
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_RUNTIME_ERROR_CODES.OPERATION_FAILED)).toBe(true)
+  })
+
+  it('C1d: a genuine untyped step-13 fault still maps to DURABLE_WRITE_FAILED', () => {
+    if (!isActivationError(r844Untyped.faultError)) {
+      throw new Error('R190-C1d: expected an ActivationError for the untyped fault')
+    }
+    const mapped = mapActivationError(r844Untyped.faultError)
+    expect(mapped.code).toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
+    expect(mapped.code).not.toBe(TEAM_RUNTIME_ERROR_CODES.OPERATION_FAILED)
+  })
+})
+

@@ -99,6 +99,8 @@ export declare function isNewWorkAdmission(spec: ActionSpec): boolean;
  * factory fault stays a durable-write failure, while a TYPED cause
  * (`details.causeCode` — the governed-realm install refusal compiled at
  * step 13) maps to POLICY_RESOLUTION_FAILED with the cause code preserved;
+ * OPERATION_FAILED (1:1 — a terminal journal replay or a non-converged
+ * recovery, NOT a storage fault);
  * everything else (durable/protocol faults) -> DURABLE_WRITE_FAILED.
  */
 export declare function mapActivationError(error: ActivationError): TeamRuntimeError;
