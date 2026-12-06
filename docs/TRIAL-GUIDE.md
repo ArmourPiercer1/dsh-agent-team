@@ -1229,6 +1229,14 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 | 9 | **重启不重放** | 停（§5.2）再起（§5.1）：`tables.ledger` 行数不增（同一 settlement 再写是 `DUPLICATE_SETTLEMENT` no-op），transcript 不重复回合，TeamSession 仍是同一 `teamSessionId` |
 | 10 | **MCP / skill / subagent** | 启动日志有 `registered 2 bundled team skill(s)`（`team-blueprint-authoring`、`team-leader-operations`）；MCP：profile 行 `mcpServers: []` 默认空，配一个真实 server 后 `/mcp` 工具出现在 Leader 工具面；MCP 每次工具调用的超时是**发货默认 15 s**（不是上游 mcp-client 的 60 s），一次调用超过它即失败——要在长跑面上放宽，就在该 `mcpServers[]` 条目上加 `toolCallTimeoutMs`（正整数毫秒，上限 2147483647；issue #860；`.48` 没有这个口，修复合入后的 tag 起生效，不配则行为与 `.48` 完全一致）；subagent：宿主自带 `subagent` 工具在 Leader 回合可用（本 trial 未逐个复测 MCP/subagent，见 §11 的"未测"清单） |
 
+**§8 已知形态（在 `.48` 上就是会这样，别当成新缺陷）**：
+
+| 你会看到 | 为什么 | 变成"可用"的最小动作 | 跟踪 |
+| --- | --- | --- | --- |
+| 建团后**首条消息之前**，团队根不在侧栏，团队视图/tab 条也看不到，页面只剩空首页 | 空白会话（零回合）被宿主侧栏过滤（`blank && id !== current`），且 `hideChrome = blank` 压掉整条 tab 条；团队面板挂在 `conversation.view` 上，只能从那条 tab 条进入。插件侧 `openTeamTab` 对**非当前**会话会直接 native open，但对"你已在这个空白根上"只能给提示 | **建团时就在 initial work 里给一句话**（根立刻不再是 blank），或在那个空白会话里直接发一条消息；之后再刷新侧栏就有它 | issue #859（方案已提，等 owner 两项裁决） |
+| 成员徽标写「运行中」/`Running`，但对话里说「任务已停止」 | 徽标读的是 `view.members.running`——**耐久生命周期**（实例已激活且未结算），不是"此刻有回合在跑"；客户端没有回合活性字段可读 | 看对话里的回合状态，不要读徽标；徽标的措辞修正在排期 | issue #862(B)（未修） |
+| Leader 回复下面的「本轮改动」列出团队根本没碰过的文件 | 宿主 `workspace-changes` 报的是**整棵 git 工作树的时间窗差异**（含未跟踪、排 ignored），不是成员的工具调用归因 | 见 §7.1 的三条规避 | issue #865（宿主 `CORE_SEAM_BLOCKER`，已披露） |
+
 ---
 
 ## 8.5 两个 bundled skills（给 Leader 与 Member 会话用）

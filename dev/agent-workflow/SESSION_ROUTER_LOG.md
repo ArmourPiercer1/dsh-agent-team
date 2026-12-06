@@ -13893,3 +13893,5 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
   ④ 新增 §7.1「本轮改动」卡片怎么读（issue #865）：卡是宿主 `deliverables/workspace-changes` 的**整棵工作树时间窗差异**（`git.ts:130` 取 `--show-toplevel`、`:154-168` `git add --all` + `write-tree`；`recorder.ts:139-140` baseline、`:310-313` after + `diffTrees`），含未跟踪、排 ignored，宿主无 scope/关闭开关 ⇒ 别的进程写的证据/截图也会上卡；给出三条避开误读的 mitigation，并写明宿主修复 = `CORE_SEAM_BLOCKER`（已记 #865）。
 - **本轮未做**：#862(B) 的 copy 修正仍未动（trial 跑的是已安装的 `.48`，改完也看不到效果，留给专门一轮做构建 + 门禁 + 浏览器验证）；产品代码零变更、无新 wire 字段。
 - **发布门不动**：`.48` 仍是 shipped trial；PR #822 仍 **DRAFT**；no merge / no release / no new tag；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。docs-only，故未跑全量门禁。
+- **#865 回帖**：https://github.com/ArmourPiercer1/dsh-agent-team/issues/865#issuecomment-7467467813 （宿主机制四条 observed + 为什么不在本仓修 + 已落地的 mitigation + 不声称）。
+- **§8 新增「已知形态」表**：把 `.48` 上三条会被误读成新缺陷的形态写进指南（空白根不可达 #859 / 徽标"运行中"= 耐久在编 #862(B) / 「本轮改动」= 整棵工作树时间窗 #865），每条给"最小可用动作"与跟踪 issue —— 下一次 trial 的解读成本直接下降。
