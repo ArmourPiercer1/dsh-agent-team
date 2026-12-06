@@ -21,7 +21,11 @@
  *   re-calls the factory (its idempotency contract returns the SAME child)
  *   and re-runs the barrier — no second child, no orphan marker;
  * - factory FAULT → `ACTIVATION_CHILD_SESSION_CREATION_FAILED`; the
- *   operation stays PREPARED (nothing durable was written).
+ *   operation stays PREPARED (nothing durable was written). A TYPED cause
+ *   (a refusal that carries its own closed code) keeps the same activation
+ *   code — the failure did happen at step 13 — but its identity travels in
+ *   `details.causeCode`, which the wire mapping turns into a
+ *   policy-resolution refusal rather than a durable-write failure.
  *
  * The adapter is stateless; its idempotency is inherited from the factory
  * port contract (idempotent on `(rootSessionId, instanceId)`).
@@ -30,6 +34,23 @@
  */
 import { parseChildSessionId } from '../../contracts/src/index.js';
 import { ACTIVATION_ERROR_CODES, ActivationError, } from './errors.js';
+/**
+ * The identity of a factory failure, for `details` (lossless JSON).
+ *
+ * A `code` is reported only when the thrown value carries a NON-EMPTY string
+ * `code` — the convention every closed-vocabulary error in this codebase
+ * follows (`TeamServiceInstallError`, the domain/lifecycle errors). A plain
+ * `Error`, a thrown string, or any code-less rejection is an UNTYPED fault.
+ */
+function describeFactoryCause(error) {
+    if (typeof error === 'object' && error !== null) {
+        const candidate = error;
+        const name = typeof candidate.name === 'string' && candidate.name.length > 0 ? candidate.name : 'Error';
+        const code = typeof candidate.code === 'string' && candidate.code.length > 0 ? candidate.code : undefined;
+        return { name, code };
+    }
+    return { name: typeof error, code: undefined };
+}
 /**
  * Build the activation child-session adapter over the factory + durability
  * ports.
@@ -55,7 +76,24 @@ export function createActivationChildAdapter(factory, durability) {
                 childSessionId = result.childSessionId;
             }
             catch (error) {
-                throw new ActivationError(ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED, `activation: child-session creation failed for member '${request.instanceId}': ${String(error)}`, { rootSessionId: request.rootSessionId, instanceId: request.instanceId });
+                // Round 187 (the taxonomy fix measured on v0.3.0-trial.43): step 13 is
+                // ALSO where the governed realm is compiled and the member's service
+                // product is installed, so a policy/install REFUSAL reaches this
+                // catch — a typed error carrying its own closed code (e.g. the
+                // `MEMBER_ASK_UNENFORCEABLE` install refusal). That is not a factory
+                // fault and must not be reported as one: the cause's identity is
+                // preserved verbatim in `details` (`causeCode` / `causeName`) so the
+                // one wire mapping (`admission/gate.ts#mapActivationError`) can name
+                // it as a policy-resolution refusal instead of a durable-write
+                // failure. An UNTYPED error is a genuine factory fault and keeps the
+                // closed `CHILD_SESSION_CREATION_FAILED` identity (p6t1 R8).
+                const cause = describeFactoryCause(error);
+                throw new ActivationError(ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED, `activation: child-session creation failed for member '${request.instanceId}': ${String(error)}`, {
+                    rootSessionId: request.rootSessionId,
+                    instanceId: request.instanceId,
+                    causeName: cause.name,
+                    ...(cause.code !== undefined ? { causeCode: cause.code } : {}),
+                });
             }
             try {
                 await durability.ensureDurable(childSessionId);

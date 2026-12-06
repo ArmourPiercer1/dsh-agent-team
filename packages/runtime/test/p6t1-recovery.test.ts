@@ -35,7 +35,11 @@ import { describe, expect, it } from 'vitest'
 import {
   ACTIVATION_ERROR_CODES,
   activationOperationIdentity,
+  createActivationChildAdapter,
+  isActivationError,
 } from '../activation/index.js'
+import { TEAM_RUNTIME_ERROR_CODES, mapActivationError } from '../admission/index.js'
+import { REMOTE_BACKING_ERROR_CODE_SET } from '../../remote/src/handlers/dispatch.js'
 import type { ActivationResult, MemberActivationRequest } from '../activation/index.js'
 import { createOperationJournal } from '../../storage/operations/index.js'
 import { PROVISION_INTENT_TYPE } from '../../storage/provisioning/index.js'
@@ -599,5 +603,182 @@ describe('P6-T1 R8: a child-session factory fault leaves a recoverable PREPARED 
     expect(r8.recovery.error).toBe(undefined)
     expect(r8.recovery.result?.kind).toBe('activated')
     expect(r8.factoryCallsAfterRecovery).toBe(2)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// R187 — the step-13 refusal TAXONOMY (round 187, Fix C; measured on
+// v0.3.0-trial.43 in six independent worlds). Step 13 is also where the
+// governed realm is compiled and the member's service product installed, so
+// a governance REFUSAL (`TeamServiceInstallError: MEMBER_ASK_UNENFORCEABLE`)
+// reaches the adapter's catch — but it was reported on the wire as
+// `TEAM_RUNTIME_DURABLE_WRITE_FAILED`, blaming storage for a governance
+// decision and hiding the closed install code inside the message text.
+//
+// The fix is a mapping, not a new vocabulary: the adapter preserves the
+// cause's identity (`details.causeCode` / `causeName`) and the ONE wire
+// mapping splits CHILD_SESSION_CREATION_FAILED by cause:
+//   - TYPED cause -> TEAM_RUNTIME_POLICY_RESOLUTION_FAILED (already a member
+//     of the closed remote backing set: no wire-contract widening);
+//   - UNTYPED fault -> TEAM_RUNTIME_DURABLE_WRITE_FAILED (R8 above intact).
+// The exact install code deliberately stays OUT of the wire vocabulary and
+// rides `details.causeCode` (the P7-T3 `details.lifecycleCode` layering).
+// ---------------------------------------------------------------------------
+const TAXONOMY_REQUEST = {
+  rootSessionId: 'session-00000000-0000-4000-8000-000000000001',
+  instanceId: 'inst-round187',
+  templateId: 'worker',
+  label: 'round187-worker',
+} as Parameters<ReturnType<typeof createActivationChildAdapter>['createChildSession']>[0]
+
+/** The install refusal `team-services` throws for an unenforceable ask. */
+function installRefusal(): Error {
+  const error = new Error(
+    "MEMBER_ASK_UNENFORCEABLE: MemberTemplate 'worker' asks for `write` outside what the governed realm can enforce (locator '/work/report.md'); the ask would fail open. Add `request-control` to the template envelope allow-list, or drop the ask.",
+  )
+  error.name = 'TeamServiceInstallError'
+  return Object.assign(error, { code: 'MEMBER_ASK_UNENFORCEABLE' })
+}
+
+/** An adapter whose factory throws `thrown` (the no-op barrier is never reached). */
+function adapterThrowing(thrown: unknown): ReturnType<typeof createActivationChildAdapter> {
+  return createActivationChildAdapter(
+    {
+      async createChildSession(): Promise<never> {
+        throw thrown
+      },
+    },
+    {
+      async ensureDurable(): Promise<void> {},
+    },
+  )
+}
+
+/** Run the real adapter, then the real wire mapping over the same error. */
+async function classify(thrown: unknown): Promise<{
+  readonly activationCode: string
+  readonly details: Record<string, unknown> | undefined
+  readonly wireCode: string
+  readonly wireDetails: Record<string, unknown> | undefined
+  readonly message: string
+}> {
+  let caught: unknown
+  try {
+    await adapterThrowing(thrown).createChildSession(TAXONOMY_REQUEST)
+  } catch (error) {
+    caught = error
+  }
+  if (!isActivationError(caught)) throw new Error(`expected an ActivationError, got ${String(caught)}`)
+  const wire = mapActivationError(caught)
+  return {
+    activationCode: caught.code,
+    details: caught.details,
+    wireCode: wire.code,
+    wireDetails: wire.details,
+    message: wire.message,
+  }
+}
+
+describe('P6-T1 R187-C1: a TYPED step-13 refusal is a POLICY refusal, not a storage fault', () => {
+  it('keeps the step identity at the activation layer and carries the cause', async () => {
+    const seen = await classify(installRefusal())
+    // The failure really did happen at step 13: that identity is not rewritten.
+    expect(seen.activationCode).toBe(ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED)
+    expect(seen.details?.causeCode).toBe('MEMBER_ASK_UNENFORCEABLE')
+    expect(seen.details?.causeName).toBe('TeamServiceInstallError')
+    expect(seen.details?.instanceId).toBe('inst-round187')
+  })
+
+  it('reaches the caller as POLICY_RESOLUTION_FAILED (never DURABLE_WRITE_FAILED)', async () => {
+    const seen = await classify(installRefusal())
+    expect(seen.wireCode).toBe(TEAM_RUNTIME_ERROR_CODES.POLICY_RESOLUTION_FAILED)
+    expect(seen.wireCode).not.toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
+    // The underlying install code and the refused step both survive.
+    expect(seen.wireDetails?.causeCode).toBe('MEMBER_ASK_UNENFORCEABLE')
+    expect(seen.wireDetails?.providerCode).toBe(ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED)
+    // The readable, actionable text is unchanged (no truncation, no rewrite).
+    expect(seen.message).toContain('MEMBER_ASK_UNENFORCEABLE')
+    expect(seen.message).toContain("locator '/work/report.md'")
+    expect(seen.message).toContain('request-control')
+  })
+
+  it('the outer code is already on the closed remote wire vocabulary (no widening)', () => {
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_RUNTIME_ERROR_CODES.POLICY_RESOLUTION_FAILED)).toBe(
+      true,
+    )
+    // …while the exact install code deliberately stays OUT of it: the family
+    // code is the wire answer, the exact code rides `details.causeCode`.
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has('MEMBER_ASK_UNENFORCEABLE')).toBe(false)
+  })
+})
+
+describe('P6-T1 R187-C2: an UNTYPED step-13 fault keeps the durable-write identity (R8 intact)', () => {
+  it('a plain Error is a factory fault with no cause code', async () => {
+    const seen = await classify(new Error('simulated factory fault'))
+    expect(seen.activationCode).toBe(ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED)
+    expect(seen.details?.causeCode).toBe(undefined)
+    expect(seen.details?.causeName).toBe('Error')
+    expect(seen.wireCode).toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
+    expect(seen.wireDetails?.providerCode).toBe(ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED)
+  })
+
+  it('an empty or non-string `code` is NOT a typed refusal', async () => {
+    const empty = Object.assign(new Error('empty code'), { code: '' })
+    const numeric = Object.assign(new Error('numeric code'), { code: 42 })
+    expect((await classify(empty)).wireCode).toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
+    expect((await classify(numeric)).wireCode).toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
+  })
+
+  it('a non-object rejection (a thrown string) is untyped, never a crash', async () => {
+    const seen = await classify('boom')
+    expect(seen.activationCode).toBe(ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED)
+    expect(seen.details?.causeCode).toBe(undefined)
+    expect(seen.details?.causeName).toBe('string')
+    expect(seen.wireCode).toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
+  })
+})
+
+describe('P6-T1 R187-C3: the success and barrier paths are untouched', () => {
+  it('a healthy factory result passes through the unconditional barrier', async () => {
+    const durable: string[] = []
+    const adapter = createActivationChildAdapter(
+      {
+        async createChildSession(): Promise<{ childSessionId: string }> {
+          return { childSessionId: 'session-00000000-0000-4000-8000-0000000000aa' }
+        },
+      },
+      {
+        async ensureDurable(childSessionId: string): Promise<void> {
+          durable.push(childSessionId)
+        },
+      },
+    )
+    const result = await adapter.createChildSession(TAXONOMY_REQUEST)
+    expect(result.childSessionId).toBe('session-00000000-0000-4000-8000-0000000000aa')
+    expect(durable).toEqual(['session-00000000-0000-4000-8000-0000000000aa'])
+  })
+
+  it('a barrier rejection stays BARRIER_REJECTED -> DURABLE_WRITE_FAILED', async () => {
+    const adapter = createActivationChildAdapter(
+      {
+        async createChildSession(): Promise<{ childSessionId: string }> {
+          return { childSessionId: 'session-00000000-0000-4000-8000-0000000000bb' }
+        },
+      },
+      {
+        async ensureDurable(): Promise<void> {
+          throw new Error('barrier fault')
+        },
+      },
+    )
+    let caught: unknown
+    try {
+      await adapter.createChildSession(TAXONOMY_REQUEST)
+    } catch (error) {
+      caught = error
+    }
+    if (!isActivationError(caught)) throw new Error('expected an ActivationError')
+    expect(caught.code).toBe(ACTIVATION_ERROR_CODES.BARRIER_REJECTED)
+    expect(mapActivationError(caught).code).toBe(TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED)
   })
 })

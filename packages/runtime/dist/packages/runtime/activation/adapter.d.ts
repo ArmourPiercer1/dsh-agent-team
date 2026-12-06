@@ -21,7 +21,11 @@
  *   re-calls the factory (its idempotency contract returns the SAME child)
  *   and re-runs the barrier — no second child, no orphan marker;
  * - factory FAULT → `ACTIVATION_CHILD_SESSION_CREATION_FAILED`; the
- *   operation stays PREPARED (nothing durable was written).
+ *   operation stays PREPARED (nothing durable was written). A TYPED cause
+ *   (a refusal that carries its own closed code) keeps the same activation
+ *   code — the failure did happen at step 13 — but its identity travels in
+ *   `details.causeCode`, which the wire mapping turns into a
+ *   policy-resolution refusal rather than a durable-write failure.
  *
  * The adapter is stateless; its idempotency is inherited from the factory
  * port contract (idempotent on `(rootSessionId, instanceId)`).
