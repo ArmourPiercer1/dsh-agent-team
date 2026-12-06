@@ -13872,3 +13872,11 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **门禁（唯一 PASS 证据）**：`DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 seconds=305.3`，`artifacts-at-head … verdict=ok compared=1976 drift=0`（`.artifacts/r200-impl/gate2.log`）。**第一次全量门禁是红的，且是工具链问题不是代码问题**：`artifacts-at-head` 以 `store-not-writable` 拒绝（新建的 `--store-dir` 目录不存在，`accessSync(W_OK)` 对缺失目录抛错）；建目录后**重跑完整**门禁，绿臂为准（红臂日志保留在 `.artifacts/r200-impl/gate.log`）。
 - **未做（不冒充）**：没有真机/试用跑过这个 build；tag `.48` 同时保留旧的 hold 文案与"无终态通知"，下一枚 tag 才发货。事件是进程内 `reviewEvents` 端口，**没有**新增 wire 字段，也没有上游补丁。
 - **发布门不动**：`v0.3.0-trial.48`（peel `3f7fa25eb`）仍是 shipped trial；PR #822 仍 **DRAFT**；no merge / no release / no new tag；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+## Round 201 — 2026-12-07 08:00 (+08) — #859 先出方案：不可达=宿主两处隐藏，插件侧可做会话独立入口（待 owner 两项裁决）
+
+- **本轮无产品代码变更**；产出 `docs/plans/issue-fix/ISSUE-859-BLANK-ROOT-REACHABILITY.md`（方案 + 裁决请求）。
+- **复核后收紧的事实**（比 round 199 更准）：① `openTeamTab` **不是**无条件 no-op（`packages/client/src/plugin/team-mount-core.ts:1504-1516`）：非当前会话时直接 native open，只有“当前会话就是该根”时退化为提示，因为空白会话的 tab 条被宿主隐藏；② 空白会话渲染的是 **composer**（`ConversationMainPanel.tsx:31-38` → `ConversationContent.tsx:142-168` 的 hero variant），所以用户“能发第一条消息”，缺的是**任何界面提示 + 团队面板入口**；③ `team.listRoots` 行自带 #826 的可选 `live`（`TeamView.tsx:139-146,236-257`），`openTeamMode` 已按 `live===true` 跳过 `ensureRootLive`（`team-mount-core.ts:1030-1061`）。
+- **方案空间**：A 会话独立“打开已有团队”入口（复用既有 `sidebar.footer.action` 槽——`team-new` 已在用——+ `roots.listRoots` + `openTeamMode`；零新 wire 字段、零宿主补丁；**修“找不到/进不去”，不修“空白会话里直接看面板”**）；B 空白根上自绘 Team 面板（用户可见新增更大、双份面板风险，不建议）；C 空初始任务时自动注入一次初始回合（用既有 `teamAdmitInitialWork`，**真花一次推理**、可能触发 Leader 首动作）；D 宿主 chrome/`selectView` seam（`CORE_SEAM_BLOCKER`）。
+- **需 owner 裁决**：① 是否接受 A（侧栏 foot 多一个固定入口）；② 是否允许 C（空任务时自动注入一次初始回合）。两项都在 issue #859 回帖里点名请求。
+- **发布门不动**：`.48` 仍是 shipped trial；PR #822 仍 **DRAFT**；no merge / no release / no new tag；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。本轮 docs-only，故未跑全量门禁（与门禁对象 `c10f10f68` 的差异可 `git diff --stat c10f10f68..HEAD` 查）。
