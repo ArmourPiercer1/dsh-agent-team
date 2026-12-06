@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176h-mxb7h5jk-79ez",
+    "result": {
+      "ok": true,
+      "value": {
+        "workspace": {
+          "workspaceId": "a378379b-87d4-479c-9b47-60c36618d3a0",
+          "path": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r178-w1/trial-workspace",
+          "title": "trial-workspace",
+          "sessionIds": [],
+          "createdAt": "2026-12-06T02:11:38.898Z",
+          "updatedAt": "2026-12-06T02:11:38.898Z"
+        },
+        "created": false
+      }
+    }
+  },
+  "elapsedMs": 4
+}

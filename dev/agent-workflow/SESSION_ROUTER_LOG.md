@@ -13570,3 +13570,11 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 证据边界（不夸大）：本轮是客户端单元级证据。`inert`/`chipTitle` 的喂入关系是在钉住宿主源码里逐行核对的，不是猜；但真实浏览器 GUI 仍未打开，"页面输入框现在可用"是推论 + 单测，不是截图。
 - 未修边界：根仍空白时没有 tab 条 → Team 视图入口进不去（宿主 `hideChrome`/`showTabs` 规则），属 `CORE_SEAM_BLOCKER`，不在客户端可修范围。
 - 状态：`v0.3.0-trial.38` 待切（annotated，peel = 本轮 release commit）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+**Round 178 补记 —— `.38` 的门禁与两世界舰队（同日）**
+
+- 门禁：`8aa9ece10`（release commit）上 `--full` = `pass=10 fail=0 skip=0 refused=0`（299.1 s，10 腿全过）。annotated tag `v0.3.0-trial.38` peel = `8aa9ece10`，已推远端（分支 `8548023f0..8aa9ece10`、tag 新建）。
+- 舰队：从 tag 自己的字节装 2 个全新世界（`r178-w1` rc.2/3215、`r178-w2` rc.5/13067），两条 lane 并行、每 lane 顺序跑 `coldretry` 与 `preset`：coldretry rc.2 9/9、rc.5 9/9；preset rc.2 4/4、rc.5 4/4（未知 preset 负例 `agent-preset/not-found`）。四次 run 端口都回 `000`，token 自检干净。证据 `dev/agent-workflow/evidence/r178-trial38/`（含 `README.md`、`FLEET.md`、`drivers/`、逐 run JSON 与日志）。
+- 安装面：两个世界**装进去的** `packages/client/composition-shim/client-bundle.js` 里本轮标记 `R178` 出现 2 次 —— 宿主加载的确实是 `.38` 的客户端字节。这是本轮唯一能"在发货字节上"观察到的证据。
+- **说清不能证明什么**：没有任何探针能看见宿主的输入框。`coldretry`/`preset` 只证明完成路径依赖的宿主缝没变、建队与 preset 仍正常。UI 那一半（打开页面、输入框可用）仍未验，只能靠 owner 在 `.38` 上点一次。
+- 状态：`v0.3.0-trial.38` 已切并推送；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
