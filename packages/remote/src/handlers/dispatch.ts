@@ -587,6 +587,24 @@ export const REMOTE_BACKING_ERROR_CODES = [
     // which is the wire code for that condition; admitting the raw authority
     // code would put two wire codes on one condition. That decision is pinned
     // by `packages/remote/test/r173-remote-plugin-activation-codes.test.ts`.
+    //
+    // ISSUE #839 FOLLOW-UP (round 182) — the VERSION refusals. The Blueprint
+    // authority refuses a document this build will not run with one of
+    // `BLUEPRINT_VERSION_REFUSAL_CODES` (packages/domain/blueprint/src/schema.ts:
+    // `BLUEPRINT_MIGRATION_REQUIRED` for a version this product DEFINED and
+    // retired, `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED` for one it never defined).
+    // Those are DOMAIN constants, not members of `TEAM_PLUGIN_ERROR_CODES`, which
+    // is precisely why two rounds of hand joins walked past them: `catalog.get`
+    // and `team.create` on a retired blueprint answered `internal-error` /
+    // "internal error in remote handler" with NO details at all — a total loss of
+    // the one sentence that names the operator's next action. The machine check
+    // in `r173-remote-plugin-activation-codes-drift.test.ts` now enumerates that
+    // domain constant too, so a third vocabulary cannot be missed the same way.
+    // Both messages are path-free (the headline names id@revision, the version and
+    // the supported set); `details.sourceFile`, when present, is a file NAME, the
+    // same disclosure class the two saved-source read refusals below already carry.
+    'BLUEPRINT_MIGRATION_REQUIRED',
+    'BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED',
     'TEAM_BLUEPRINT_DIR_UNREADABLE',
     'TEAM_BLUEPRINT_FILE_UNREADABLE',
     'TEAM_BLUEPRINT_NOT_FOUND',

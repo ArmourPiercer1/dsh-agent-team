@@ -20,6 +20,15 @@
  * code would put two wire codes on one condition. That exception is asserted
  * ABSENT so a future edit cannot silently admit it either.
  *
+ * ROUND 182 (issue #839 follow-up) added a THIRD source vocabulary to the
+ * enumeration. The Blueprint authority's version refusals are
+ * `BLUEPRINT_VERSION_REFUSAL_CODES` — DOMAIN constants living in
+ * `packages/domain/blueprint/src/schema.ts`, deliberately not members of
+ * `TEAM_PLUGIN_ERROR_CODES`. Two rounds of hand joins therefore never looked at
+ * them, and `catalog.get` on a retired blueprint answered `internal-error` with
+ * no details. Enumerating the domain constant is the fix at the level of the
+ * machine check, not at the level of one more hand-written line.
+ *
  * This file lives in the runtime package because its `rootDir` is the repo
  * root (the remote package's is `packages/remote`, so the same cross-package
  * SOURCE import there would redden `pnpm typecheck` with a TS6059). The
@@ -30,6 +39,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ACTIVATION_ERROR_CODES } from '../activation/errors.js'
+import { BLUEPRINT_VERSION_REFUSAL_CODE_VALUES } from '../../domain/blueprint/src/schema.js'
 import { TEAM_PLUGIN_ERROR_CODES } from '../src/plugin/types.js'
 // The single shared closed-set definition, imported from its source exactly as
 // the production dispatcher does.
@@ -57,6 +67,23 @@ describe('r173 — remote invariant-4b vocabulary admits the activation/plugin s
       (code) => !REMOTE_BACKING_ERROR_CODE_SET.has(code) && !NON_WIRE_PLUGIN_CODES.includes(code),
     )
     expect(missing).toEqual([])
+  })
+
+  it('admits every source BLUEPRINT_VERSION_REFUSAL_CODES value (round 182)', () => {
+    // The authority throws these from `resolveExact`/`resolve` for a document it
+    // can name but will not run. They are not plugin codes, so neither the
+    // TEAM_PLUGIN enumeration above nor the round-173 hand join could have
+    // noticed them missing: a retired blueprint used to reach the wire as
+    // `internal-error` — the one answer that tells the operator nothing.
+    const missing = [...BLUEPRINT_VERSION_REFUSAL_CODE_VALUES].filter(
+      (code) => !REMOTE_BACKING_ERROR_CODE_SET.has(code),
+    )
+    expect(missing).toEqual([])
+  })
+
+  it('names both version refusals individually, so a re-keying cannot reopen the hole', () => {
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has('BLUEPRINT_MIGRATION_REQUIRED')).toBe(true)
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has('BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED')).toBe(true)
   })
 
   it('keeps the documented non-wire plugin code OFF the wire vocabulary', () => {

@@ -14,7 +14,13 @@
  *     prefix (`TEAM_BLUEPRINT_FILE_UNREADABLE`, thrown by the saved-source
  *     authority behind `catalog.list`/`catalog.get`) does the same. This is
  *     the value/key split that let the round-172 partial join miss it.
- *  3. The NEGATIVE control still holds: a real code the design deliberately
+ *  3. ROUND 182 (#839 follow-up): the Blueprint authority's VERSION refusals
+ *     (`BLUEPRINT_MIGRATION_REQUIRED` / `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED`,
+ *     domain constants in `BLUEPRINT_VERSION_REFUSAL_CODES`, not plugin codes)
+ *     reach the caller as themselves. Before this, `catalog.get` on a retired
+ *     blueprint answered `internal-error` with no details — the operator was
+ *     told a host bug had happened where the product had a precise sentence.
+ *  4. The NEGATIVE control still holds: a real code the design deliberately
  *     keeps OFF the wire (`MESSAGING_INTERNAL`, the internal-invariant
  *     violation) still degrades to `internal-error` with a generic message
  *     and no leak of the source message (invariant 5).
@@ -52,6 +58,7 @@ const ACTIVATION_TEMPLATE_NOT_FOUND = 'ACTIVATION_TEMPLATE_NOT_FOUND'
 const PLUGIN_FILE_UNREADABLE = 'TEAM_BLUEPRINT_FILE_UNREADABLE'
 const PLUGIN_NOT_FOUND = 'TEAM_BLUEPRINT_NOT_FOUND'
 const PLUGIN_SOURCE_INVALID = 'TEAM_BLUEPRINT_SOURCE_INVALID'
+const PLUGIN_MIGRATION_REQUIRED = 'BLUEPRINT_MIGRATION_REQUIRED'
 const MESSAGING_INTERNAL = 'MESSAGING_INTERNAL'
 
 // Module level (top-level await): drive the real dispatcher over throwing
@@ -156,12 +163,46 @@ const RT = await (async () => {
     p8t3Wire({ blueprintId: 'bp-broken', blueprintRevision: 1 }),
   )
 
+  // Round 182 (#839 follow-up): a retired-version refusal — a DOMAIN code the
+  // backing set never carried.
+  const migrationDispatcher = makeDispatcher({
+    catalog: {
+      list() {
+        return []
+      },
+      get() {
+        throw Object.assign(
+          new Error(
+            'Blueprint bp-retired@1 is a schema v1 document; this build runs [3]. ' +
+              'It is listed in the catalog with migrationState=migration-required',
+          ),
+          {
+            code: PLUGIN_MIGRATION_REQUIRED,
+            details: {
+              blueprintId: 'bp-retired',
+              revision: '1',
+              schemaVersion: 1,
+              migrationState: 'migration-required',
+              origin: 'saved',
+              supportedVersions: [3],
+            },
+          },
+        )
+      },
+    },
+  })
+  const migrationResponse = await migrationDispatcher.dispatch(
+    'catalog.get',
+    p8t3Wire({ blueprintId: 'bp-retired', blueprintRevision: 1 }),
+  )
+
   return {
     activationResponse,
     pluginResponse,
     internalResponse,
     notFoundResponse,
     sourceInvalidResponse,
+    migrationResponse,
   }
 })()
 
@@ -185,6 +226,20 @@ describe('r173 — plugin/activation codes cross the remote boundary as themselv
     expect(error.message).toBe("saved source 'bp-r173@1' vanished between scan and read")
     expect(error.details.reason).toBe('domain-error')
     expect(error.details.cause?.code).toBe(PLUGIN_FILE_UNREADABLE)
+  })
+
+  it('passes a BLUEPRINT_VERSION_REFUSAL code through as itself (round 182)', () => {
+    const error = expectError(RT.migrationResponse).error
+    expect(error.code).toBe(PLUGIN_MIGRATION_REQUIRED)
+    expect(error.message).toContain('migrationState=migration-required')
+    expect(error.details.reason).toBe('domain-error')
+    expect(error.details.cause?.code).toBe(PLUGIN_MIGRATION_REQUIRED)
+    const causeDetails = error.details.cause?.details as Record<string, unknown> | undefined
+    // The machine details the operator needs to act: which identity, which
+    // version, which versions this build runs.
+    expect(causeDetails?.['blueprintId']).toBe('bp-retired')
+    expect(causeDetails?.['schemaVersion']).toBe(1)
+    expect(causeDetails?.['migrationState']).toBe('migration-required')
   })
 
   it('still degrades an intentionally off-wire code to internal-error without leaking it', () => {
