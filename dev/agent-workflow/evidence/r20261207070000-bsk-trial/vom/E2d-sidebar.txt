@@ -1,0 +1,33 @@
+[state session=cisx tab=330539087 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DSH 本地构建"
+    dialog "导航"
+      @e13 button "新建会话" [ctx: 导航]
+      @e14 button "收起侧边栏"
+      @e15 button "新建会话" [ctx: 导航]
+      navigation "全局面板"
+        @e16 button "插件"
+        @e17 button "自动化任务"
+        @e18 button "从侧边栏取消固定自动化任务"
+        @e19 button "更多" [has-submenu]
+      StaticText "工作区"
+      @e20 button "搜索会话"
+      @e21 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+      @e22 button "视图选项"
+      @e23 button "添加工作区"
+      tree "会话"
+        @e24 treeitem [draggable] "trial-workspace"
+          StaticText "trial-workspace"
+        @e25 treeitem "新会话" [selected]
+          StaticText "新会话"
+        @e26 treeitem [draggable] "报告当前团队成员数 5分钟" [unselected]
+          StaticText "报告当前团队成员数"
+          StaticText "5分钟"
+        @e27 treeitem "未分组"
+          StaticText "未分组"
+      @e28 button "新建团队"
+      @e29 button "账号菜单" [has-submenu]
+@warning visual discovery incomplete (1 issues); some Canvas regions could not be verified.

@@ -1,0 +1,49 @@
+[state session=fgdo tab=330538985 ctx=c1 url="" title=""]
+@vom 1
+@view 656x856
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告当前团队成员数 — DSH 本地构建"
+    banner "报告当前团队成员数"
+      navigation "会话层级"
+        StaticText "报告当前团队成员数"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [selected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 报告当前团队成员数] [unselected]
+      @e6 button "更多会话视图" [has-submenu]
+    StaticText "[team-root-work requestToken=team-work-114a5d66-a7d9-4c4f-a451-504b8ad33931] 先用一句话报告当前团队成员数，然后停在那里等我下一步指令。"
+    StaticText "07:03"
+    @e7 button "复制" [ctx: 07:03]
+    status "已完成"
+    @e8 button "已完成，用时 2秒"
+    paragraph "当前团队共 2 个成员实例 ：Leader（ inst-leader ）与 Officer（ inst-10ckuw315k7g ，生命周期 CREATED）；blueprint 中的 worker 尚未创建。"
+      strong "2 个成员实例"
+      code "inst-leader"
+      code "inst-10ckuw315k7g"
+      StaticText "当前团队共"
+      StaticText "：Leader（"
+      StaticText "）与 Officer（"
+      StaticText "，生命周期 CREATED）；blueprint 中的 worker 尚未创建。"
+    paragraph "已停下，等待你的下一步指令。"
+    @e9 button "复制" [ctx: 07:03]
+    @e10 button "好的回答"
+    @e11 button "有问题的回答"
+    @e12 button "在新对话中分支"
+    @e13 button "用量 50.5K tok" [has-submenu]
+    StaticText "07:03"
+    region "团队"
+      @e22 button "团队"
+      @e23 button "展开团队概览"
+    @e14 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e15 button "添加文件或调用指令" [has-submenu]
+    @e16 button "访问模式，当前：工作区内修改"
+    @e17 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e18 button "发送消息" [disabled]
+    @e19 button "1 轮 2 步 · 307 tok/s" [has-submenu]
+    @e20 button "50.5K tok · 缓存命中 43%" [has-submenu]
+    @e21 button "上下文已用 3%" [has-submenu]
+    @e24 generic [drag-handle]
+    @e25 generic [drag-handle]
+    @e26 button "打开侧边栏"

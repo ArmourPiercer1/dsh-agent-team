@@ -1,0 +1,107 @@
+[state session=hjdh tab=330539039 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告当前团队成员数 — DSH 本地构建"
+    banner "报告当前团队成员数"
+      navigation "会话层级"
+        StaticText "报告当前团队成员数"
+      @e1 button "1 个后台任务"
+      @e2 button "更多操作" [has-submenu]
+      @e3 button "打开右侧边栏"
+      @e4 tab "对话" [selected]
+      @e5 tab "轨迹" [unselected]
+      @e6 tab "团队" [ctx: 报告当前团队成员数 进行中] [unselected]
+      @e7 button "更多会话视图" [has-submenu]
+    StaticText "[team-root-work requestToken=team-work-114a5d66-a7d9-4c4f-a451-504b8ad33931] 先用一句话报告当前团队成员数，然后停在那里等我下一步指令。"
+    @e132 button "复制" [ctx: [team-root-work requestToken=team-work-114a5d66-a7d9-4c4f-a451-504b8ad33931] 先用一句话报告当前团队成员数，然后停在那里等我下一步指令。 07:03]
+    StaticText "07:03"
+    status "已完成"
+    @e133 button "已完成，用时 2秒"
+    paragraph "当前团队共 2 个成员实例 ：Leader（ inst-leader ）与 Officer（ inst-10ckuw315k7g ，生命周期 CREATED）；blueprint 中的 worker 尚未创建。"
+      strong "2 个成员实例"
+      code "inst-leader"
+      code "inst-10ckuw315k7g"
+      StaticText "当前团队共"
+      StaticText "：Leader（"
+      StaticText "）与 Officer（"
+      StaticText "，生命周期 CREATED）；blueprint 中的 worker 尚未创建。"
+    paragraph "已停下，等待你的下一步指令。"
+    @e134 button "复制" [ctx: 07:03]
+    @e135 button "好的回答" [ctx: 07:03]
+    @e136 button "有问题的回答" [ctx: 07:03]
+    @e137 button "在新对话中分支" [ctx: 07:03]
+    @e138 button "用量 50.5K tok" [has-submenu]
+    StaticText "07:03"
+    StaticText "请用 team_delegate 让一个 worker 在 trial 工作区执行 echo hello-trial，然后把成员回报的原始 stdout 贴给我。"
+    @e139 button "复制" [ctx: 请用 team_delegate 让一个 worker 在 trial 工作区执行 echo hello-trial，然后把成员回报的原始 stdout 贴给我。 07:04]
+    StaticText "07:04"
+    status "已完成"
+    @e140 button "已完成，用时 36秒"
+    paragraph "已委派 worker（ inst-1rsdk5u1m8f8 ）执行，工作区为 /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace ，成员回报 exit code 0、命令未被改写。"
+      code "inst-1rsdk5u1m8f8"
+      code "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace"
+      StaticText "已委派 worker（"
+      StaticText "）执行，工作区为"
+      StaticText "，成员回报 exit code 0、命令未被改写。"
+    paragraph "成员回报的原始 stdout（逐字原文）："
+    StaticText "代码块"
+    group
+      @e141 button "自动换行"
+      @e142 button "复制"
+    code "hello-trial"
+    @e143 button "在侧边栏查看本轮改动"
+    list "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/screens/C2-after-send-20s.png /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/vom/C2-after-s"
+      listitem "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/screens/C2-after-send-20s.png"
+        @e144 button "查看 ../../../../../dev/agent-workflow/evidence/r20261207070000-bsk-trial/screens/C2-after-send-20s.png 的改动"
+      listitem "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/vom/C2-after-send-20s.txt"
+        @e145 button "查看 ../../../../../dev/agent-workflow/evidence/r20261207070000-bsk-trial/vom/C2-after-send-20s.txt 的改动"
+    @e146 button "复制" [ctx: /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/screens/C2-after-send-20s.png /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/vom/C2-after-s]
+    @e147 button "好的回答" [ctx: /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/screens/C2-after-send-20s.png /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/vom/C2-after-s]
+    @e148 button "有问题的回答" [ctx: /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/screens/C2-after-send-20s.png /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/vom/C2-after-s]
+    @e149 button "在新对话中分支" [ctx: /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/screens/C2-after-send-20s.png /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207070000-bsk-trial/vom/C2-after-s]
+    @e150 button "用量 181K tok" [has-submenu]
+    StaticText "07:05"
+    StaticText "再让 worker 用 bash 执行 echo hold-deny，把结果原样贴给我。"
+    StaticText "07:07"
+    @e151 button "复制" [ctx: 07:07]
+    @e152 button "思考 Same worker instance, follow-up. But maybe the worker's bash is denied for a new command? The previous worked, so likely fine. Use team_follow_up async, then collect."
+    @e153 button "工具调用 team_follow_up · followup-echo-hold-deny-1"
+    @e154 button "运行命令 Wait for follow-up settlement"
+    @e155 button "工具调用 team_collect · collect-echo-hold-deny-1"
+    @e156 button "思考 Still running — possibly it hit a control request (though there's no notice yet). Let me check pending control while waiting, and sleep."
+    status "深度求索中"
+    StaticText "深度求索中，用时 1分15秒 ···"
+    region "团队"
+      @e126 button "团队"
+      @e127 button "展开团队概览"
+    list "[team-review-hold requestId=ctrl-08ybyi402nww6v1r8q39i18m] A Team review is ON HOLD — this is a NOTICE, not an approval request. No reviewer was chosen (no Officer wake, no Leader fallback); nothing may be approved or denied from this notic"
+      listitem "[team-review-hold requestId=ctrl-08ybyi402nww6v1r8q39i18m] A Team review is ON HOLD — this is a NOTICE, not an approval request. No reviewer was chosen (no Officer wake, no Leader fallback); nothing may be approved or denied from this notic"
+        StaticText "[team-review-hold requestId=ctrl-08ybyi402nww6v1r8q39i18m]"
+        StaticText "A Team review is ON HOLD — this is a NOTICE, not an approval request."
+        StaticText "No reviewer was chosen (no Officer wake, no Leader fallback); nothing may be"
+        StaticText "approved or denied from this notice."
+        StaticText "requestId: ctrl-08ybyi402nww6v1r8q39i18m"
+        StaticText "hold: officer-availability-unconfirmed"
+        StaticText "reason: the admitted Officer row is missing"
+        StaticText "leg: ctrl-08ybyi402nww6v1r8q39i18m"
+        StaticText "approvalCase: case-0g0egiq0ylrxmd0kte2h80vm"
+        StaticText "legOrdinal: 1"
+        StaticText "tool: bash"
+        StaticText "Inspect the durable request with `team_list_pending_control`."
+        StaticText "The hold is durable; it clears only when routing can name a reviewer."
+        @e115 button "编辑排队消息"
+        @e116 button "删除排队消息"
+        @e117 button "插话发送"
+    @e118 textbox "Cmd/Ctrl+Enter 插话发送全部排队消息" [empty]
+    @e119 button "添加文件或调用指令" [has-submenu]
+    @e120 button "访问模式，当前：工作区内修改"
+    @e121 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e122 button "停止生成"
+    @e123 button "3 轮 12 步 · 297 tok/s" [has-submenu]
+    @e124 button "391K tok · 缓存命中 92%" [has-submenu]
+    @e125 button "上下文已用 3%" [has-submenu]
+    @e128 generic [drag-handle]
+    @e129 generic [drag-handle]
+    @e130 button "打开侧边栏"

@@ -1,0 +1,19 @@
+TRIAL-PROFILE-PREFLIGHT: PASS (135 row/service pairs, shipped presets: a5sf-governed-member, team-cordis, team-standard; selected: a5sf-governed-member)
+ALPHA6: opted in — wake-intent directory /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/centre/wake-intents
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"PASS","profile":"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/profiles/web/.cordis.patch.yml.trial-tmp","bundle":"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/profiles/web/node_modules/dsh-agent-team/cordis.patch.yml","hostRoot":"/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-next","presets":["a5sf-governed-member","team-cordis","team-standard"],"selectedPresets":["a5sf-governed-member"],"alpha6":{"optedIn":true,"wakeIntentPath":"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/centre/wake-intents"},"checkedRows":135,"services":["agents","commands","compaction","fs","goals","jobs","llm","sessionProjections","sessions","shell","shellEnv","skills","subprocess","systemPrompt","terminals","tokenMeter","tools","userQuestions","web"],"missing":[],"warnings":[]}
+TRIAL-WORKSPACE-REGISTRY: registered eaa4f41c-2d70-4cc3-80df-eda67bc99c67 /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace
+TRIAL-PROFILE-WRITTEN
+  terminal        = root @deepseek-ai/dsh-terminal (ancestor scope, issue #827)
+  dsh_home        = /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1
+  profile_layer   = /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/profiles/web/cordis.patch.yml
+  blueprint       = /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/blueprints/trial-team.yaml
+  workspace       = /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace
+  centre_state    = /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/centre
+  model           = deepseek-official / deepseek-flash
+ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer.
+  alpha6ReviewRouting = true; alpha6WakeIntentPath = /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/centre/wake-intents
+  The blueprint's reviewRouting is authored (enabled/officer/hold), so a Worker 'ask'
+  becomes a durable case and a routed [team-review-wake] to the Officer.
+  See docs/TRIAL-GUIDE.md §5 (issues #825/#829/#830).
+next: start the host on a non-3080 port, e.g.
+  pnpm dsh web --port 3180 --host 127.0.0.1 --no-open

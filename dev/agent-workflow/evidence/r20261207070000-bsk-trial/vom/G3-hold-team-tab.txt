@@ -1,0 +1,185 @@
+[state session=hltd tab=330539027 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告当前团队成员数 — DSH 本地构建"
+    banner "报告当前团队成员数"
+      navigation "会话层级"
+        StaticText "报告当前团队成员数"
+      @e134 button "1 个后台任务"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [unselected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 报告当前团队成员数 进行中] [selected]
+      @e6 button "更多会话视图" [has-submenu]
+    @e150 button "刷新团队视图"
+    heading "时间线"
+    StaticText "Officer"
+    StaticText "Worker"
+    @e151 generic [drag-handle] "团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位"
+    heading "成员组"
+    @e152 button "leader · 1 活跃"
+    group
+      @e153 button "以 Team 模式打开 / 回到 Leader"
+      @e154 button "以普通模式打开"
+    @e155 button "只停止 Leader 这一回合；已委派的成员不会被停止（Preview 的 Stop 语义是按成员的）。"
+    @e156 button "运行中 暂无动作" [disabled]
+    StaticText "Officer · 0 活跃"
+    @e157 button "创建成员实例" [ctx: Officer · 0 活跃]
+    @e158 button "已归档 暂无动作"
+    group
+      @e159 button "恢复"
+      @e160 button "处置"
+    StaticText "Worker · 0 活跃"
+    @e161 button "创建成员实例" [ctx: Worker · 0 活跃]
+    @e162 button "已结算 暂无动作"
+    group
+      @e163 button "发送消息…"
+      @e164 button "恢复…"
+      @e165 button "归档"
+      @e166 button "处置"
+    @e167 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。"
+    heading "治理"
+    StaticText "兼容性"
+    StaticText "✓ 兼容"
+    StaticText "代数 1"
+    StaticText "最后探测于 2026-12-06T23:03:54.352Z"
+    StaticText "0 项警告 · 0 项致命 · 0 项已确认"
+    group
+      @e168 button "审查"
+      @e169 button "重新检查"
+      @e170 button "确认警告" [disabled]
+    paragraph "重新检查会生成新的兼容性代数；旧的确认不会自动覆盖新代数。"
+    StaticText "策略 [ default ]"
+    paragraph "策略控制团队当前的运行时治理范围，不代表任务进度。"
+    group
+      @e171 button "审查"
+      @e172 button "提交" [disabled]
+    StaticText "生效配置"
+    StaticText "Officer"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e173 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e174 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e175 textbox "条目" [empty] placeholder="条目"
+      @e176 button "查看覆盖"
+      @e177 button "设置覆盖" [disabled]
+      @e178 button "重置覆盖"
+    StaticText "Worker"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+    StaticText "leader"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace"
+    StaticText "blueprint"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e179 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e180 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e181 textbox "条目" [empty] placeholder="条目"
+      @e182 button "查看覆盖"
+      @e183 button "设置覆盖" [disabled]
+      @e184 button "重置覆盖"
+    StaticText "治理介入"
+    group
+      @e185 button "approval · open · wait-for-response"
+      @e186 button "leader → leader"
+      @e187 button "kind=operation · operationFingerprint=sha256:c951b011990f7adb238449aa83328b2ebc816b3f69ca84cf00b03a653765844d"
+      @e188 button "request ctrl-08ybyi402nww6v1r8q39i18m · leg 1"
+      @e189 button "允许"
+      @e190 button "升级"
+      @e191 button "拒绝"
+    StaticText "权限管理"
+    paragraph "session-85183b9b-605d-44f8-ae91-562baeb30908 / inst-leader · 蓝图默认 · blueprint-default"
+      StaticText "session-85183b9b-605d-44f8-ae91-562baeb30908 / inst-leader ·"
+      StaticText "蓝图默认"
+      StaticText "· blueprint-default"
+    list "无生效规则。"
+      listitem "无生效规则。"
+        ListMarker "•"
+    heading "活动与进度"
+    StaticText "暂无活动进度"
+    heading "团队事件"
+    group
+      @e192 combobox "全部 团队 成员 生命周期 消息 控制 策略 兼容 进度" ="all" [options: all="全部"* | team="团队" | member="成员" | lifecycle="生命周期" | message="消息" | control="控制" | policy="策略" | compatibility="兼容" | progress="进度"]
+      @e193 combobox "全部 Officer Worker leader leader Worker Officer" [options: ""="全部"* | inst-10ckuw315k7g="Officer" | inst-1rsdk5u1m8f8="Worker" | inst-leader="leader" | "leader" | worker="Worker" | officer="Officer"]
+    group
+      @e194 button "07:03:54 成员创建 Officer {\"instanceId\":\"inst-10ckuw315k7g\",\"label\":\"Officer\",\"rootSessionId\":\"session-85183b9b-605d-44f8-ae91-562baeb30908\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace\"}"
+      @e195 button "07:03:54 工作准入 {\"at\":\"2026-12-06T23:03:54.537Z\",\"caller\":{\"humanId\":\"team-root\",\"kind\":\"human\"},\"payloadFingerprint\":\"sha256:35cb2b47600cd423b0226a05d4e9cc0eae05871840853d5861f45c6a9d11eb1f\",\"prompt\":\"先用一句话报告当前团队成员数，然后停在那里等我下一步指令。\",\"requestToken\":\"team-work-114a5d66-a7d9-4c4f-a451-504b8ad33931\",\"rootSessionId\":\"session-85183b9b-605d-44f8-ae91-562baeb30908\",\"targetKind\":\"root\"}" [disabled]
+      @e196 button "07:03:54 team-root-work-delivered team-root-work-delivered" [disabled]
+      @e197 button "07:04:42 成员创建 Worker {\"instanceId\":\"inst-1rsdk5u1m8f8\",\"label\":\"Worker\",\"rootSessionId\":\"session-85183b9b-605d-44f8-ae91-562baeb30908\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace\"}"
+      @e198 button "07:04:42 工作准入 Worker {\"action\":\"delegate\",\"at\":\"2026-12-06T23:04:42.787Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-f3e26e1c48139f9c852bc87d51726078\",\"fromLifecycle\":\"CREATED\",\"lifecycleCommitted\":true,\"prompt\":\"你的任务：在当前工作区（trial 工作区）用 bash 精确执行命令 `echo hello-trial`，不得改写命令、不得添加任何前后缀参数。然后把该命令的原始 stdout 逐字回报（原样字符串，不要转义、不要加引号、不要总结、不要改写）。如果命令被拒绝或失败，请如实回报 exit code 与原始错误文本，不要重试成别的命令。\",\"requestToken\":\"delegate-echo-hello-trial-1\",\"targetInstanceId\":\"inst-1rsdk5u1m8f8\",\"taskSummary\":\"Run echo hello-trial in trial workspace and report raw stdout\"}"
+      @e199 button "07:04:42 活动开始 Worker work-unit"
+      @e200 button "07:04:43 控制请求 Worker admission-ask"
+      @e201 button "07:04:43 team-review-wake-routed team-review-wake-routed" [disabled]
+      @e202 button "07:04:43 team-review-wake-delivered team-review-wake-delivered" [disabled]
+      @e203 button "07:04:45 控制裁决 Worker allow · Benign read-only echo inside the worker's own trial workspace; confined-subprocess bash, scope limited to that single intent fingerprint. 允许 Benign read-only echo inside the worker's own trial workspace; confined-subprocess bash, scope limited to that single intent fingerprint."
+      @e204 button "07:04:47 消息 Worker {\"action\":\"report-progress\",\"at\":\"2026-12-06T23:04:47.486Z\",\"caller\":{\"instanceId\":\"inst-1rsdk5u1m8f8\",\"kind\":\"instance\",\"role\":\"member\"},\"progress\":\"completed\",\"requestToken\":\"report-echo-hello-trial-1\",\"summary\":\"Command `echo hello-trial` executed unchanged, exit code 0, raw stdout: hello-trial\",\"targetInstanceId\":\"inst-1rsdk5u1m8f8\"}"
+      @e205 button "07:04:47 进度 Worker delegate-echo-hello-trial-1 已完成"
+      @e206 button "07:04:48 活动结束 Worker {\"correlation\":\"delegate-echo-hello-trial-1\",\"instanceId\":\"inst-1rsdk5u1m8f8\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"delegate-echo-hello-trial-1\",\"sequence\":2,\"subject\":\"work-unit\"}"
+      @e207 button "07:04:48 生命周期 Worker {\"action\":\"delegate\",\"at\":\"2026-12-06T23:04:48.409Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-1rsdk5u1m8f8\",\"memberResult\":{\"body\":\"已完成。\\n\\n**执行**\\n- 命令（未被改写、无任何前后缀参数）：`echo hello-trial`\\n- 工作目录：`/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207070000-bsk/w1/trial-workspace`\\n- exit code：0（未被拒绝、未失败）\\n\\n**原始 stdout（逐字原文）**\\n```\\nhello-trial\\n```\\n\\n即原样字符串：hello-trial\\n\\n进度已通过 team_report_progress 上报（subject `delegate-echo-hello-trial-1`，completed）。\",\"requestToken\":\"delegate-echo-hello-trial-1\",\"status\":\"succeeded\"},\"requestToken\":\"delegate-echo-hello-trial-1\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+      @e208 button "07:06:55 生命周期 Officer {\"action\":\"archive-member\",\"at\":\"2026-12-06T23:06:55.655Z\",\"caller\":{\"humanId\":\"session-85183b9b-605d-44f8-ae91-562baeb30908\",\"kind\":\"human\"},\"from\":\"SETTLED\",\"instanceId\":\"inst-10ckuw315k7g\",\"steps\":[\"close-admission\",\"interrupt\",\"drain-descendants\",\"wait-quiescence\",\"release-residency\",\"commit-archive\"],\"to\":\"ARCHIVED\"}"
+    region "团队"
+      @e114 button "团队"
+      @e115 button "展开团队概览"
+    list "[team-review-hold requestId=ctrl-08ybyi402nww6v1r8q39i18m] A Team review is ON HOLD — this is a NOTICE, not an approval request. No reviewer was chosen (no Officer wake, no Leader fallback); nothing may be approved or denied from this notic"
+      listitem "[team-review-hold requestId=ctrl-08ybyi402nww6v1r8q39i18m] A Team review is ON HOLD — this is a NOTICE, not an approval request. No reviewer was chosen (no Officer wake, no Leader fallback); nothing may be approved or denied from this notic"
+        StaticText "[team-review-hold requestId=ctrl-08ybyi402nww6v1r8q39i18m]"
+        StaticText "A Team review is ON HOLD — this is a NOTICE, not an approval request."
+        StaticText "No reviewer was chosen (no Officer wake, no Leader fallback); nothing may be"
+        StaticText "approved or denied from this notice."
+        StaticText "requestId: ctrl-08ybyi402nww6v1r8q39i18m"
+        StaticText "hold: officer-availability-unconfirmed"
+        StaticText "reason: the admitted Officer row is missing"
+        StaticText "leg: ctrl-08ybyi402nww6v1r8q39i18m"
+        StaticText "approvalCase: case-0g0egiq0ylrxmd0kte2h80vm"
+        StaticText "legOrdinal: 1"
+        StaticText "tool: bash"
+        StaticText "Inspect the durable request with `team_list_pending_control`."
+        StaticText "The hold is durable; it clears only when routing can name a reviewer."
+        @e147 button "编辑排队消息"
+        @e148 button "删除排队消息"
+        @e149 button "插话发送"
+    @e106 textbox "Cmd/Ctrl+Enter 插话发送全部排队消息" [empty]
+    @e107 button "添加文件或调用指令" [has-submenu]
+    @e108 button "访问模式，当前：工作区内修改"
+    @e109 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e110 button "停止生成"
+    @e111 button "3 轮 9 步 · 304 tok/s" [has-submenu]
+    @e112 button "294K tok · 缓存命中 90%" [has-submenu]
+    @e113 button "上下文已用 3%" [has-submenu]
+    @e116 generic [drag-handle]
+    @e117 generic [drag-handle]
+    @e118 button "打开侧边栏"

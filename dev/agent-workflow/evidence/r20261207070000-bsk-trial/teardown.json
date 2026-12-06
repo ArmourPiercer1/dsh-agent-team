@@ -1,0 +1,12 @@
+{
+  "round": "r20261207070000",
+  "host": "tests/deepseek-harness-next (DSH 0.2.2-rc.5, 9c2670d3bc)",
+  "plugin": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.48 (3f7fa25eb)",
+  "dsh_home": "tests/homes/r20261207070000-bsk/w1",
+  "host_jobs_killed": ["bash-ab638b9f234c41b6", "bash-2d4df8f0db404efc"],
+  "ports_checked": {"3185":"no-listener","3186":"no-listener","3187":"no-listener","3188":"no-listener","3199":"no-listener"},
+  "bsk": {"close":"no active session in scope (sessions: 0)","daemon":"terminated (leftover pid 23 killed)","browsers_row":"554edb29 chrome 157.0.0.0 0.6.0 - 0"},
+  "untouched": ["~/.dsh","~/.bsk","127.0.0.1:3080 stable instance"],
+  "product_source_modified": false,
+  "teardown_at": "2026-12-07T07:15:00+08:00"
+}
