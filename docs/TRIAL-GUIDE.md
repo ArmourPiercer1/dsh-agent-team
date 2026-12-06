@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.38`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.39`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -70,6 +70,44 @@ round 174–175（2026-12-06）累计到 `v0.3.0-trial.35`：
 并且每个「文件, 原因」组合只打一次，反复扫描不会刷屏。
 如果你要的是**在 GUI 列表页上**看见坏文件，那需要给 `catalog.list` 加一个附加字段
 （`rejected: [{sourceName, reason, message}]`）——这会改 wire 契约形状，等你裁决，尚未做。
+
+round 179（2026-12-06）累计到 `v0.3.0-trial.39`：
+
+（1）这个 tag 补的是**启动失败时的补救话**，不是新功能。前几轮记录过一条会把人卡死的现场：插件 boot 在写
+`team_domain` 的 schema stamp（一个"这个 home 的存储已经建好了"的标记）中途被打断——最常见的原因是端口
+冲突后强杀、或上一次启动被直接掐掉——这个 `DSH_HOME` 此后**每次**启动都会失败，报的是
+`schema_meta stamp for store '<store>' is missing (partial create or corruption)`。这是有意的
+fail-closed（宁可起不来，也不在半坏的存储上跑团队），但报错里**没有一句告诉用户该删什么**。
+
+（2）现在失败时，boot 日志在原来那行 `[dsh-agent-team] bootstrap FAILED: …` 后面会多一行
+`[dsh-agent-team] REMEDY: …`，把**具体路径**和**该做什么**写出来。原来那行逐字节不变（你原来的
+grep / 脚本不受影响）。补救话按两种现场给，别照错的那条做：
+
+- **partial create**（stamp 缺、里面没有真实行）：这条 home 的团队存储没建完，删掉是安全的。它点名的
+  路径就是你该删的那些，两种布局都会列出来——目录形态 `$DSH_HOME/storages/team_domain/` 和 legacy
+  整单元文件 `$DSH_HOME/storages/team_domain.json`（真实世界用哪一种取决于它当初怎么建的，两条都会
+  被点名；不存在的那条删了也无害）。删完再启动一次即可，插件会重新建全套 stamp。
+- **rows-without-stamp**（stamp 缺、但里面有真实行，报错里带 `problem: rows-without-stamp`）：**不要删**
+  ——那里面有你的团队记录。这条给的是"把文件挪到一边 / 从备份恢复"的指示，删了就真没了。
+
+（3）它是**提示**，不是自动修复：插件不会替你删或挪任何数据，也不会自己重试。这是刻意的——自动替你
+猜一个动作，最容易把好数据一起清掉。
+
+（4）**怎么复现这条提示**（在隔离 home 里，别拿 `:3080` 的 home 试）：照 §3 装好、§5 启动一次让 home
+建起来、再停掉，然后把这个 home 弄成"半写"形态再启动（确定性复现，不必真去强杀）：
+
+- **partial create**：编辑 `$DSH_HOME/storages/team_domain.json`，把 `tables.schema_meta` 里除前两个
+  之外的所有键删掉（`schema_meta` 自己保留），其余不动。
+- **rows-without-stamp**：保留全部 stamp，只删掉 `permission_overlays` 那一个键，并往
+  `tables.permission_overlays` 里塞一行（任意 `"k": "v"`）。
+
+再启动一次，输出里应当**同时**出现 `bootstrap FAILED:` 与 `REMEDY:` 两行，且 `REMEDY:` 点名的路径在
+这个 home 里**真实存在**；`REMEDY:` 里绝不应当出现 `storages/ledger` 这类由逻辑表名拼出来的路径。
+
+（5）边界与测试：单元级 9 例（`packages/runtime/test/boot-remedy.test.ts`），判定只看错误的结构化词汇
+（`code` / `details` / `cause` 链），**不看 message 文本**——文本会漂移。本轮同样**没有**在真实浏览器里
+点过任何东西；这条证据是宿主 console 文本级别的，不能当作"GUI 已修"。证据目录见
+`dev/agent-workflow/evidence/r179-trial39/`。
 
 round 178（2026-12-06）累计到 `v0.3.0-trial.38`：
 

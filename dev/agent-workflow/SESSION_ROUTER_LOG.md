@@ -13578,3 +13578,14 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 安装面：两个世界**装进去的** `packages/client/composition-shim/client-bundle.js` 里本轮标记 `R178` 出现 2 次 —— 宿主加载的确实是 `.38` 的客户端字节。这是本轮唯一能"在发货字节上"观察到的证据。
 - **说清不能证明什么**：没有任何探针能看见宿主的输入框。`coldretry`/`preset` 只证明完成路径依赖的宿主缝没变、建队与 preset 仍正常。UI 那一半（打开页面、输入框可用）仍未验，只能靠 owner 在 `.38` 上点一次。
 - 状态：`v0.3.0-trial.38` 已切并推送；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+**Round 179 —— home 被写坏后启动失败没有补救话：给 `SCHEMA_STAMP_MISSING` 一条可执行的 REMEDY（`v0.3.0-trial.39`）**
+
+- 起因是一条反复记账、反复没修的世界观察（round 175/177/178 的 STATUS 都写着"缺一句补救话"）：插件 boot 在写 `team_domain` 的 schema stamp 中途被打断（常见起因是端口冲突后强杀），这个 home 此后**每次**启动都 fail-closed 在 `schema_meta stamp for store '<store>' is missing (partial create or corruption)`（`packages/storage/repositories/team-domain.ts:228`，code `SCHEMA_STAMP_MISSING`）。fail-closed 本身是对的（不在半坏存储上跑团队），错的是只报错、不说该删什么。
+- 修法（`packages/runtime/src/plugin/boot-remedy.ts` + `host.ts` 的 bootstrap catch 里多一行；CORE PATCH BUDGET = 0，未改宿主、未加命令、未加 wire 字段）：新增纯函数 `diagnoseBootStoreFailure(error, options)`，沿 `code` / `details` / `cause` 链（最多 8 层、带环检测）找结构化词汇，**只在 `code === 'SCHEMA_STAMP_MISSING'` 时命中，不看 message 文本**。命中后 boot 在原有 `bootstrap FAILED:` 行之后打印 `[dsh-agent-team] REMEDY: …`，原行逐字节不变。
+- 补救话的两个现场与两种路径：① partial create（stamp 缺、无行）→ 删掉该 unit 安全，点名目录形态 `storages/team_domain/` 与 legacy 整单元文件 `storages/team_domain.json` 两条；② rows-without-stamp（`details.problem === 'rows-without-stamp'`，有真实行）→ **明确写 "Do NOT delete"**，改指示挪走 / 从备份恢复。home 解析顺序：显式参数 → 非空 `$DSH_HOME`（展开 `~`）→ `~/.dsh`。
+- 一个设计期就修掉的坑：第一版按 `details.store` 拼路径，若缺的是 `ledger` 的 stamp 就会建议删 `storages/ledger`——这个路径不存在。现在 unit 一律叫 `team_domain`，逻辑表名只在正文里引用；单测用 `store: 'ledger'` 钉住"不得出现 `/storages/ledger`"。
+- 单元层：新增 `packages/runtime/test/boot-remedy.test.ts` **9/9**（两种布局、逻辑表名不落路径、rows 变体禁止删除、有行无 stamp 推断、`cause` 链、其它 code 不误报、只有 message 不命中、home 优先级、`~` 展开）。新文件按 census 记账法登记 `packages/testkit/test/p4t6-bookings/round179stampremedy.json`（1356 → 1358），第一次门禁因漏登记红在 `p4t6-session-event-scan`（`scanner counts 1358, ledger derives 0 + 1356 = 1356`），补登记后 20/20。
+- 门禁：`836381699` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（294.0 s，10 腿；census 腿 2 次采集身份集一致）。其间一次 `lint-identities` 红（`eslint produced no JSON (status 2)`）是两条门禁在同一 worktree 并发跑造成的，单独跑 `npm run lint:identities` 与定点 eslint 都是 exit 0，干净重跑后全绿——教训：门禁不得与任何其它构建/lint/test 并发。
+- 证据边界：能证明的是宿主 console 文本 + 单元判定；补救话是**提示**不是自动修复，插件不删不挪用户数据；真实浏览器 GUI 仍然没有打开过。
+- 状态：`v0.3.0-trial.39` 待切；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
