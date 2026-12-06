@@ -2545,5 +2545,21 @@ export type ControlReviewEvent = {
     readonly approvalCaseId: string;
     readonly currentLegRequestId: string;
     readonly legOrdinal: number;
+} | {
+    /**
+     * ISSUE #861 (round 200): ONE durable decision row just landed.
+     *
+     * This is a VISIBILITY projection, never authority: the row it names is
+     * already durable when the event fires, so a throwing sink changes
+     * nothing and the decision stands either way. The composition uses it to
+     * close the loop on a HOLD notice — a held request stays decidable by a
+     * human (see `renderLeaderReviewHoldNotice`), but once that human decides
+     * it the Leader's transcript used to keep only the stale "ON HOLD"
+     * notice with no terminal counterpart anywhere.
+     */
+    readonly kind: 'decision-recorded';
+    readonly rootSessionId: string;
+    readonly requestId: string;
+    readonly decision: ControlDecisionRecord;
 };
 //# sourceMappingURL=types.d.ts.map

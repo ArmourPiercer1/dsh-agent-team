@@ -9,7 +9,7 @@
  *
  * @module @dsh-agent-team/runtime/alpha6/notifier
  */
-import type { AssignedOfficerReviewFacts, AssignedOfficerReviewFactsQuery, ControlRequestNotificationPort, ControlRequestRecord } from '../control/types.js';
+import type { AssignedOfficerReviewFacts, AssignedOfficerReviewFactsQuery, ControlDecisionRecord, ControlRequestNotificationPort, ControlRequestRecord } from '../control/types.js';
 import type { Alpha6CompositionDecision } from './composition.js';
 import type { ReviewHoldReason, ReviewRoute } from './root-router.js';
 export interface WakeDeliveryPort {
@@ -90,6 +90,22 @@ export declare function renderLeaderReviewHoldNotice(input: {
     readonly holdReason: ReviewHoldReason;
     readonly reason: string;
     readonly currentLegId?: string;
+}): string;
+/**
+ * ISSUE #861 (round 200) — the TERMINAL counterpart of
+ * `renderLeaderReviewHoldNotice`. A hold notice is a one-shot transcript
+ * message (`recordReviewHold`); the human decision that later settles the
+ * durable request wrote only the ledger row, so the Leader's transcript kept
+ * the "ON HOLD" text forever with nothing saying it had been decided. This
+ * rendering is the notice that closes that loop.
+ *
+ * It is a NOTICE like its predecessor: the authority is the durable
+ * `control-decision-recorded` row named here (its sequence and decider), and
+ * this text grants, refuses and consumes nothing.
+ */
+export declare function renderLeaderReviewHoldResolvedNotice(input: {
+    readonly request: ControlRequestRecord;
+    readonly decision: ControlDecisionRecord;
 }): string;
 export declare function createAlpha6RootControlNotifier(ports: {
     readonly rootSessionId: string;

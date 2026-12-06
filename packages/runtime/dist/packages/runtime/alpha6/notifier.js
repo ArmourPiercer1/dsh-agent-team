@@ -104,6 +104,47 @@ export function renderLeaderReviewHoldNotice(input) {
         'decider.kind=human).',
     ].join('\n');
 }
+/**
+ * ISSUE #861 (round 200) — the TERMINAL counterpart of
+ * `renderLeaderReviewHoldNotice`. A hold notice is a one-shot transcript
+ * message (`recordReviewHold`); the human decision that later settles the
+ * durable request wrote only the ledger row, so the Leader's transcript kept
+ * the "ON HOLD" text forever with nothing saying it had been decided. This
+ * rendering is the notice that closes that loop.
+ *
+ * It is a NOTICE like its predecessor: the authority is the durable
+ * `control-decision-recorded` row named here (its sequence and decider), and
+ * this text grants, refuses and consumes nothing.
+ */
+export function renderLeaderReviewHoldResolvedNotice(input) {
+    const request = input.request;
+    const decision = input.decision;
+    const decider = decision.decider.kind === 'human'
+        ? `human:${decision.decider.humanId}`
+        : `instance:${decision.decider.instanceId}`;
+    return [
+        `[team-review-hold-resolved requestId=${decision.requestId}]`,
+        'The review hold on this request is OVER — a durable decision now closes it.',
+        'This notice decides nothing: the decision row it names is the authority.',
+        '',
+        `requestId: ${decision.requestId}`,
+        `decision: ${decision.decision}`,
+        `decider: ${decider}`,
+        `decisionSequence: ${String(decision.decisionSequence)}`,
+        `decidedAt: ${decision.createdAt}`,
+        ...(decision.reason !== undefined ? [`reason: ${decision.reason}`] : []),
+        ...(decision.terminalReason !== undefined ? [`terminalReason: ${decision.terminalReason}`] : []),
+        ...(decision.note !== undefined ? [`note: ${decision.note}`] : []),
+        ...(request.approvalCaseId !== undefined ? [`approvalCase: ${request.approvalCaseId}`] : []),
+        ...(request.kind !== undefined ? [`kind: ${request.kind}`] : []),
+        ...(request.toolName !== undefined ? [`tool: ${request.toolName}`] : []),
+        '',
+        'The hold was a routing outcome, not a state of the request: this decision',
+        'was recorded on the durable request itself. Cross-check it against',
+        '`team_list_pending_control` (the request is no longer pending) or the',
+        '`control-decision-recorded` ledger row named above.',
+    ].join('\n');
+}
 export function createAlpha6RootControlNotifier(ports) {
     const notifier = {
         async notifyLeaderRequest(request) {

@@ -1899,6 +1899,23 @@ export function createControlService(options) {
                 ? { reviewCapability: decisionCapabilityEvidenceFrom(args.reviewCapability) }
                 : {}),
         };
+        // ISSUE #861 (round 200): the durable row above is the authority; this is
+        // a VISIBILITY projection so the composition can close the loop on a
+        // notice it sent earlier (a HOLD that has now been decided). Same
+        // contract as the other review events: a throwing sink cannot roll back
+        // the fact, so it is swallowed here and the callers keep their own
+        // delivery diagnostics.
+        try {
+            options.reviewEvents?.({
+                kind: 'decision-recorded',
+                rootSessionId: args.scope.rootSessionId,
+                requestId: args.requestId,
+                decision: record,
+            });
+        }
+        catch {
+            // Visibility only; the decision row is already durable.
+        }
         return record;
     }
     /**

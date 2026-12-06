@@ -235,6 +235,7 @@ import {
   collectAlpha6DelegableLegs,
   createAlpha6RootControlNotifier,
   renderLeaderReviewHoldNotice,
+  renderLeaderReviewHoldResolvedNotice,
 } from '../../../alpha6/notifier.js'
 import { createFileWakeIntentDirectory } from '../../../alpha6/wake-intent-directory.js'
 import { pruneAbsentReviewWakeRow } from '../../../alpha6/wake-intent.js'
@@ -3992,8 +3993,44 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
   // deliberate no-op: human delivery is out of band via team.resolveControl,
   // and this consumer does not claim a Host human wake.
   const alpha6ReviewEventSink =
-    alpha6Wiring.mode === 'alpha6' && alpha6RequestNotification !== undefined
+    alpha6RequestNotification !== undefined
       ? (event: ControlReviewEvent): void => {
+          // ISSUE #861 (round 200): the TERMINAL side of the hold notice. A
+          // hold is a one-shot transcript message; the decision that settles
+          // the request wrote only a ledger row, so the Leader kept reading an
+          // "ON HOLD" notice with no terminal counterpart. This branch closes
+          // that loop WITHOUT touching the authority: the decision row is
+          // already durable when the event fires, and this only tells the root
+          // session about it. It is deliberately reachable when the request was
+          // NOT held (no `review-held` fact) — then there is nothing to close.
+          if (event.kind === 'decision-recorded') {
+            void (async () => {
+              if (live.deliverRootControlNotification === undefined) return
+              const held = repos.ledger.list().some((entry) =>
+                String(entry.factType) === 'review-held'
+                && entry.rootSessionId === event.rootSessionId
+                && entry.payload['requestId'] === event.requestId,
+              )
+              if (!held) return
+              const current = controlRef.current
+              if (current === undefined) return
+              const state = await current.readControlState(event.rootSessionId)
+              const record = state.requests.find((row) => row.requestId === event.requestId)
+              if (record === undefined) return
+              await live.deliverRootControlNotification({
+                rootSessionId: event.rootSessionId,
+                requestId: event.requestId,
+                text: renderLeaderReviewHoldResolvedNotice({ request: record, decision: event.decision }),
+              })
+            })().catch((error: unknown) => {
+              params.onNotificationFailure?.({
+                requestId: event.requestId,
+                kind: 'review-event-decision-recorded',
+                error,
+              })
+            })
+            return
+          }
           if (event.kind !== 'current-leg-transferred' && event.kind !== 'human-current-leg') return
           void (async () => {
             const current = controlRef.current

@@ -244,6 +244,57 @@ const S = await (async () => {
   await boundedAwait(reentrant.drained(), 4000, 'case6 notifier drain (re-entrant resolve)')
   const reentrantState = await reentrantService.listControlState(P6T4_ROOT)
 
+  // --- case 8 (ISSUE #861, round 200): the decision VISIBILITY event ---------
+  // The service's decision write is the ONE choke point every durable
+  // decision passes through. A composition that sent a one-shot notice at
+  // request time (the Alpha.6 hold notice) needs a terminal counterpart, so
+  // the row's commit emits a `decision-recorded` review event. Two laws hold:
+  //   (a) exactly ONE event per committed decision, carrying THAT row;
+  //   (b) a throwing sink cannot fail the decision (the row is authoritative).
+  // and it never fires on request creation (no decision exists yet).
+  const decisionEvents: { kind: string, requestId: string, decision: unknown }[] = []
+  const decisionService = createControlService({
+    ...base,
+    reviewEvents: (event) => {
+      if (event.kind === 'decision-recorded') {
+        decisionEvents.push({
+          kind: event.kind,
+          requestId: event.requestId,
+          decision: event.decision,
+        })
+      }
+    },
+  })
+  const decisionRequest = await decisionService.requestControl({
+    ...workerScope('c1n-corr-decision'),
+    kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+  })
+  const eventsAfterCreate = decisionEvents.length
+  const decision = await decisionService.resolveControl({
+    rootSessionId: P6T4_ROOT,
+    caller: leaderCaller(),
+    requestId: decisionRequest.requestId,
+    decision: 'deny',
+    note: 'c1n decision event probe',
+  })
+  // (b) a THROWING sink is swallowed by the same try/catch contract.
+  const throwingDecisionService = createControlService({
+    ...base,
+    reviewEvents: () => {
+      throw new Error('c1n: injected reviewEvents fault')
+    },
+  })
+  const throwingRequest = await throwingDecisionService.requestControl({
+    ...workerScope('c1n-corr-decision-throw'),
+    kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+  })
+  const throwingDecision = await throwingDecisionService.resolveControl({
+    rootSessionId: P6T4_ROOT,
+    caller: leaderCaller(),
+    requestId: throwingRequest.requestId,
+    decision: 'allow',
+  })
+
   // --- the ABSENT-port regression guard ----------------------------------
   const bare = createControlService(base)
   const bareCreated = await bare.requestControl({
@@ -298,6 +349,10 @@ const S = await (async () => {
     reentrantOriginal,
     probeRequestId,
     reentrantState,
+    eventsAfterCreate,
+    decisionEvents,
+    decision,
+    throwingDecision,
     bareCreated,
     bareState,
     syncCreate,
@@ -382,6 +437,26 @@ describe('control-service Leader liveness notification (C1)', () => {
       (d) => d.requestId === S.syncCreate.requestId,
     )
     expect(decisions).toHaveLength(0)
+  })
+
+  it('case 8: a committed decision emits exactly ONE visibility event naming that row', () => {
+    expect(S.eventsAfterCreate).toBe(0)
+    expect(S.decisionEvents).toHaveLength(1)
+    const event = S.decisionEvents[0]!
+    expect(event.kind).toBe('decision-recorded')
+    expect(event.requestId).toBe(S.decision.requestId)
+    expect(event.decision).toMatchObject({
+      requestId: S.decision.requestId,
+      decision: 'deny',
+      decider: S.decision.decider,
+      decisionSequence: S.decision.decisionSequence,
+      note: 'c1n decision event probe',
+    })
+  })
+
+  it('case 8b: a THROWING reviewEvents sink cannot fail the durable decision', () => {
+    expect(S.throwingDecision.decision).toBe('allow')
+    expect(S.throwingDecision.requestId).toBeTruthy()
   })
 
   it('the service WITHOUT a notification port is unaffected (ABSENT = no notify, same authority)', () => {

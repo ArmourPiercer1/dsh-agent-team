@@ -616,6 +616,67 @@ describe('ISSUE #861 — the hold notice must not over-claim (round 194)', () =>
     expect(text).not.toContain('clears only when routing can name a reviewer')
   })
 
+  it('renders a TERMINAL counterpart naming the durable decision row (round 200)', async () => {
+    const { renderLeaderReviewHoldResolvedNotice } = await import('../alpha6/notifier.js')
+    const text = renderLeaderReviewHoldResolvedNotice({
+      request: heldRequest,
+      decision: {
+        requestId: 'req-861-hold',
+        decision: 'allow',
+        decider: { kind: 'human', humanId: 'owner' },
+        requestSequence: 7,
+        decisionSequence: 9,
+        createdAt: '2026-12-07T09:30:00Z',
+        note: 'human resolved the held request',
+        scope: {
+          rootSessionId: 'root-a6-router',
+          subject: { kind: 'instance', instanceId: 'inst-child-officer' },
+          actionName: 'write-file',
+          correlation: 'corr-861',
+        },
+      } as never,
+    })
+    // It is a NOTICE: it names the authority instead of acting as one.
+    expect(text).toContain('[team-review-hold-resolved requestId=req-861-hold]')
+    expect(text).toContain('The review hold on this request is OVER')
+    expect(text).toContain('This notice decides nothing')
+    // The durable row's own identity, cross-checkable against the ledger.
+    expect(text).toContain('decision: allow')
+    expect(text).toContain('decider: human:owner')
+    expect(text).toContain('decisionSequence: 9')
+    expect(text).toContain('decidedAt: 2026-12-07T09:30:00Z')
+    expect(text).toContain('note: human resolved the held request')
+    expect(text).toContain('team_list_pending_control')
+    // Never a stale "still on hold" claim.
+    expect(text).not.toContain('ON HOLD')
+  })
+
+  it('a terminal notice for an instance decider names the instance, not a human', async () => {
+    const { renderLeaderReviewHoldResolvedNotice } = await import('../alpha6/notifier.js')
+    const text = renderLeaderReviewHoldResolvedNotice({
+      request: heldRequest,
+      decision: {
+        requestId: 'req-861-hold',
+        decision: 'deny',
+        decider: { kind: 'instance', instanceId: 'inst-child-officer', role: 'officer' },
+        requestSequence: 7,
+        decisionSequence: 10,
+        createdAt: '2026-12-07T09:31:00Z',
+        terminalReason: 'reviewer-unavailable',
+        scope: {
+          rootSessionId: 'root-a6-router',
+          subject: { kind: 'instance', instanceId: 'inst-child-officer' },
+          actionName: 'write-file',
+          correlation: 'corr-861',
+        },
+      } as never,
+    })
+    expect(text).toContain('decider: instance:inst-child-officer')
+    expect(text).toContain('terminalReason: reviewer-unavailable')
+    expect(text).toContain('approvalCase: case-861-hold')
+    expect(text).toContain('tool: bash')
+  })
+
   it('the rendering is deterministic and carries the typed hold reason', async () => {
     const { renderLeaderReviewHoldNotice } = await import('../alpha6/notifier.js')
     const input = {
