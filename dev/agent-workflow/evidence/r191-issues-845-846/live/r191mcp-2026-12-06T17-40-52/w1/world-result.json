@@ -1,0 +1,210 @@
+{
+  "world": "w1",
+  "ok": false,
+  "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-40-52",
+  "instanceId": "inst-1wrbn6v0r61c",
+  "childSessionId": "session-team-child-1ca9ef4c4d9abdbbc7eced827ea60aa0",
+  "witnesses": [
+    {
+      "id": "W1-B",
+      "title": "member model request lists the row server tool mcp__<S>__ping (the async handshake landed on the model-visible surface)",
+      "observed": true,
+      "advisory": false,
+      "evidence": "mcpTools=[\"mcp__r191_row_srv__ping\"]"
+    },
+    {
+      "id": "W1-C",
+      "title": "the member executed mcp__<S>__ping and the live mini-MCP returned pong:s:w1-mcp",
+      "observed": true,
+      "advisory": false,
+      "evidence": "toolResults=[\"pong:s:w1-mcp\"]"
+    },
+    {
+      "id": "W1-E",
+      "title": "the host log carries NO \"native tool shadow INVALIDATED\" line for W1 — the .47 run observed that exact line on this same witness id; .48 claims the trio no longer counts as a surface change",
+      "observed": true,
+      "advisory": false,
+      "evidence": "hitCount=0 hostLog=\"\""
+    },
+    {
+      "id": "W1-F1",
+      "title": "the member's governed shell request is a REAL ask: a durable leader-approval pending row exists while the member call is BLOCKED, and the call is refused by the durable deny (its side-effect-free command never executed)",
+      "observed": false,
+      "advisory": false,
+      "evidence": "count=1 kind=\"leader-approval\" toolName=\"bash\" bashDenied=false commandExecuted=false"
+    },
+    {
+      "id": "W1-F2",
+      "title": "team_list_pending_control returns the stored intent: intent.command is the REAL command text (not only a hash), the intent carries NO `schema` key, and the row keeps its requestId/correlation identity",
+      "observed": true,
+      "advisory": false,
+      "evidence": "intent={\"command\":\"printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'\",\"operationClass\":\"bash\",\"timeoutMs\":30000} requestId=\"ctrl-1vva2l10jwtiik1pfr8cv1yo\" correlation=\"admission:call-r191-fejxz6u7\""
+    },
+    {
+      "id": "W1-F3",
+      "title": "OPTIONAL second ask type (file write): the pending row's intent carries resourceKey + sha256 contentHash + byteLength and never the content itself",
+      "observed": false,
+      "advisory": true,
+      "evidence": "intent={\"command\":\"printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'\",\"operationClass\":\"bash\",\"timeoutMs\":30000} expectedBytes=50"
+    },
+    {
+      "id": "W1-F4",
+      "title": "the Leader control-notification text carries the labelled \"intent (non-authoritative display copy)\" line with the REAL command",
+      "observed": true,
+      "advisory": true,
+      "evidence": "notificationTurns=2 line=\"intent (non-authoritative display copy): bash printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'\""
+    },
+    {
+      "id": "W1-INVALIDATION",
+      "title": "after the MCP handshake there is NO A5SF_MEMBER_REALM_INVALIDATED in the host log / state / evidence sink / durable home text files",
+      "observed": true,
+      "advisory": false,
+      "evidence": "hitCount=0 filesScanned=43"
+    }
+  ],
+  "mcp": {
+    "leader": [],
+    "member": [
+      "mcp__r191_row_srv__ping"
+    ]
+  },
+  "identity": {
+    "leaderRootIdentityQuote": null,
+    "leaderHasTeamIdentity": false,
+    "memberHasTeamIdentity": true,
+    "memberIdentityNamesInstance": true,
+    "memberRootIdentityQuote": null
+  },
+  "nativeInvalidationLogLines": [],
+  "registeredMcpServers": {
+    "leader": null,
+    "member": "## MCP resource servers\n\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\"r191_row_srv\"]."
+  },
+  "mcpResourceCompanionTools": {
+    "note": "the three mcp-resources tools arrive with the first MCP server on a scope and are NOT mcp__<server>__<tool> names, so the #845 MCP-name filter does not cover them",
+    "presentOnMemberSurface": [
+      "list_mcp_resource_templates",
+      "list_mcp_resources",
+      "read_mcp_resource"
+    ],
+    "presentOnLeaderSurface": []
+  },
+  "memberTeamTools": [],
+  "r847": {
+    "shellAsk": {
+      "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'",
+      "marker": "R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52"
+    },
+    "fileAsk": {
+      "path": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace/r847-ask-r191mcp-2026-12-06T17-40-52.txt",
+      "content": "r847 file-ask content r191mcp-2026-12-06T17-40-52\n"
+    },
+    "controlAsks": [
+      {
+        "n": 1,
+        "pending": [
+          {
+            "requestId": "ctrl-1vva2l10jwtiik1pfr8cv1yo",
+            "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-40-52",
+            "kind": "leader-approval",
+            "requester": {
+              "kind": "instance",
+              "instanceId": "inst-1wrbn6v0r61c",
+              "role": "member"
+            },
+            "subject": {
+              "kind": "instance",
+              "instanceId": "inst-1wrbn6v0r61c"
+            },
+            "targetInstanceId": "inst-1wrbn6v0r61c",
+            "actionName": "admission-ask",
+            "correlation": "admission:call-r191-fejxz6u7",
+            "status": "pending",
+            "createdAt": "2026-12-06T17:41:34.988Z",
+            "requestSequence": 6,
+            "toolName": "bash",
+            "summary": "admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:cee0d27ac52bfe452144ac704ce93e7f (executionBoundary=\"confined-subprocess\"))",
+            "reviewPayload": {
+              "intent": {
+                "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'",
+                "operationClass": "bash",
+                "timeoutMs": 30000
+              }
+            },
+            "executionCoupling": "inline",
+            "intent": {
+              "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'",
+              "operationClass": "bash",
+              "timeoutMs": 30000
+            }
+          }
+        ],
+        "resolvedStatus": "rejected"
+      },
+      {
+        "n": 2,
+        "pending": [
+          {
+            "requestId": "ctrl-1vva2l10jwtiik1pfr8cv1yo",
+            "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-40-52",
+            "kind": "leader-approval",
+            "requester": {
+              "kind": "instance",
+              "instanceId": "inst-1wrbn6v0r61c",
+              "role": "member"
+            },
+            "subject": {
+              "kind": "instance",
+              "instanceId": "inst-1wrbn6v0r61c"
+            },
+            "targetInstanceId": "inst-1wrbn6v0r61c",
+            "actionName": "admission-ask",
+            "correlation": "admission:call-r191-fejxz6u7",
+            "status": "pending",
+            "createdAt": "2026-12-06T17:41:34.988Z",
+            "requestSequence": 6,
+            "toolName": "bash",
+            "summary": "admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:cee0d27ac52bfe452144ac704ce93e7f (executionBoundary=\"confined-subprocess\"))",
+            "reviewPayload": {
+              "intent": {
+                "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'",
+                "operationClass": "bash",
+                "timeoutMs": 30000
+              }
+            },
+            "executionCoupling": "inline",
+            "intent": {
+              "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'",
+              "operationClass": "bash",
+              "timeoutMs": 30000
+            }
+          }
+        ],
+        "resolvedStatus": "rejected"
+      }
+    ],
+    "askCount": 2,
+    "intentCommand": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'",
+    "intentHasSchemaKey": false,
+    "fileIntent": {
+      "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-40-52'",
+      "operationClass": "bash",
+      "timeoutMs": 30000
+    },
+    "notificationTurns": 2
+  },
+  "maskObservations": [],
+  "invalidationScan": {
+    "needle": "A5SF_MEMBER_REALM_INVALIDATED",
+    "filesScanned": 43,
+    "hitCount": 0,
+    "hits": []
+  },
+  "ports": {
+    "host": 3187,
+    "mock": 3512,
+    "s": 3493,
+    "p": null
+  },
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1"
+}

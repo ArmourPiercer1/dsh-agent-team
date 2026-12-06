@@ -1,0 +1,19 @@
+{
+  "runStamp": "r191mcp-2026-12-06T17-37-12",
+  "fatal": null,
+  "observed": 13,
+  "total": 18,
+  "gatingObserved": 13,
+  "gatingTotal": 16,
+  "worlds": [
+    {
+      "world": "w1",
+      "ok": false
+    },
+    {
+      "world": "w2",
+      "ok": false
+    }
+  ],
+  "exitCode": 2
+}

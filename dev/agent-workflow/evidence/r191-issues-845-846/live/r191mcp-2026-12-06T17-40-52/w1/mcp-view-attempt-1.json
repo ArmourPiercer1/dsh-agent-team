@@ -1,0 +1,21 @@
+{
+  "session": "session-team-child-1ca9ef4c4d9abdbbc7eced827ea60aa0",
+  "view": {
+    "servers": {
+      "r191_row_srv": {
+        "mounted": true,
+        "allowed": true,
+        "source": {
+          "layer": "template",
+          "origin": "static",
+          "recordId": null
+        },
+        "materialization": "mounted",
+        "mcpAttempts": 1,
+        "unavailable": false,
+        "pendingNextBoundary": [],
+        "explanation": "mcp: effective allow[r191_row_srv]; team template(origin=static) allow[r191_row_srv]; external exists=yes, hard=unspecified"
+      }
+    }
+  }
+}

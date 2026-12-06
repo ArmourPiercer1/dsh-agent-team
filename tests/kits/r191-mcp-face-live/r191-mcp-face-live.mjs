@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * r191-mcp-face-live.mjs — bounded REAL-HOST verification kit for the four
- * fixes committed as `fix(846/845)` (HEAD 9f3e6ad4e / its evidence tip):
+ * fixes committed as `fix(846/845)` (HEAD 9f3e6ad4e / its evidence tip), RE-RUN
+ * on `.48` (`v0.3.0-trial.48`, HEAD c97c76e57) and extended with a #847 witness:
  *
  *   A #845 — the asynchronous MCP handshake used to be read as a realm surface
  *            ADDITION and the Member's realm was invalidated with
@@ -21,31 +22,45 @@
  *            `{status:'pending-control-listed', rootSessionId, pending:[],
  *            count:0, truncated:false}` instead of a refusal.
  *
- * WHAT THIS KIT OBSERVES (never asserts a claim without a quotable line):
+ * WHAT THIS KIT OBSERVES (never asserts a claim without a quotable line).
+ * Witness ids are the SAME ids the `.47` round used; W1-E is reused with the
+ * OPPOSITE meaning (`.47`: the line WAS there; `.48`: the line is ABSENT).
  *
- *   WORLD 1 — governed realm + async row-configured MCP server.
- *     W1-A  after the MCP handshake there is NO `A5SF_MEMBER_REALM_INVALIDATED`
- *           anywhere in the host log / p6t6 state / evidence sink / durable
- *           home text files (negative witness, hit count + files scanned).
- *     W1-B  the MEMBER model request body lists `mcp__<S>__ping` (the
- *           handshake landed on the model-visible surface).
- *     W1-C  the member's scripted call to `mcp__<S>__ping` returns the live
- *           mini-MCP `pong:s:...` result (the tool is EXECUTABLE, not only
- *           listed).
+ *   WORLD 1 — governed realm + row-configured MCP server + a REAL governed ask.
+ *     W1-B  the MEMBER model request body lists `mcp__<S>__ping` (the async
+ *           handshake's tool landed on the model-visible surface).
+ *     W1-C  the member's scripted `mcp__<S>__ping` call returns the live
+ *           mini-MCP `pong:s:w1-mcp` (EXECUTABLE, not merely listed).
+ *     W1-E  the host log carries NO `native tool shadow INVALIDATED` line for
+ *           W1 — the #845 claim, observed from boot logs (hit count 0).
+ *     W1-F1 #847: the member's governed shell request is a REAL ask — a durable
+ *           `leader-approval` pending row exists while the call is blocked and
+ *           the durable deny refuses it (the command never executed).
+ *     W1-F2 #847: `team_list_pending_control` (the Leader's own tool) returns
+ *           `pending[].intent.command` = the REAL command text, the intent has
+ *           NO `schema` key, and the row keeps requestId/correlation.
+ *     W1-F3 ADVISORY #847: optional second ask type (file write) — intent with
+ *           resourceKey + sha256 contentHash + byteLength, never the content.
+ *     W1-F4 ADVISORY #847: the Leader control-notification text carries the
+ *           labelled `intent (non-authoritative display copy)` line.
+ *     W1-INVALIDATION  the durable-state scan for the same needle.
  *
- *   WORLD 2 — governed realm + preset/profile MCP server + allowed row server.
- *     W2-A  the LEADER model request body carries ZERO `mcp__<P>__*` names
- *           (its template `mcp: deny` masks the profile server), while the
- *           MEMBER body carries `mcp__<S>__ping` (row server, exempt) and NO
- *           `mcp__<P>__*` (allow ['<S>'] masks the profile server).
- *     W2-B  the LEADER system text carries the harness-global root identity
- *           line (`You are the root agent. Your name is "..."`) and the MEMBER
- *           system text carries the team identity line
- *           (`You are a governed Member agent of a DSH Agent Team ...`) and
- *           NOT the root line.
- *     W2-C  the member's `team_list_pending_control` call returns
- *           `status:'pending-control-listed'`, `count:0`, `pending:[]`.
- *     W2-D  no `A5SF_MEMBER_REALM_INVALIDATED` for either member (same scan).
+ *   WORLD 2 — control world: preset/profile MCP server + allowed row server.
+ *     W2-A  the LEADER body carries ZERO `mcp__<P>__*` names while the member
+ *           body carries `mcp__<S>__ping` and no `mcp__<P>__*`.
+ *     W2-B1 the MEMBER runtime text carries the TEAM identity sentence naming
+ *           its own instance id + root session (no root-agent line).
+ *     W2-B2 the LEADER runtime text carries NO team identity sentence.
+ *     W2-C  the UNASSIGNED member `team_list_pending_control` returns
+ *           `{status:'pending-control-listed', count:0, pending:[]}`.
+ *     W2-B-mask  the #846(2) `tools.restrict` mask observation is present.
+ *     W2-D  the member executed `mcp__<S>__ping` (`pong:s:w2-mcp`).
+ *     W2-E  BOUNDARY (unchanged by .48): `mcp: deny` still leaves the three
+ *           mcp-resources companion tools + the resource-server list text on
+ *           the LEADER surface.
+ *     W2-F  BOUNDARY (unchanged by .48): `team_request_control`'s LIVE input
+ *           schema still has no `operationPayload`.
+ *     W2-INVALIDATION  the negative scan in the control world.
  *
  * WORLD SHAPE (all under the WORKTREE, fresh DSH_HOME per world):
  *   DSH_HOME = <worktree>/tests/homes/r191-mcp-face-live/<world>
@@ -418,6 +433,99 @@ function blueprintYaml({ id, world, memberMcpItems, memberTeamTools, leaderMcpKi
   const teamToolLines = memberTeamTools.length === 0
     ? ['        kind: deny']
     : ['        kind: allow', '        items:', ...memberTeamTools.map((t) => `          - ${t}`)]
+  // #847: the W1 member carries an authored STATIC permission policy whose only
+  // positive face is the shell class at `ask`. MEASURED IN RUN 2 (this round):
+  // on a GOVERNED member this block alone does NOT produce the ask — the bash
+  // call was refused pre-ask with ADMISSION_EXECUTION_UNAUTHORIZED because the
+  // governed admission reads the COMPILED `toolBindings[]` fact, not this
+  // policy. It is kept because it is the authored shape the blueprint validator
+  // expects alongside the ask lane (and it is what requires the member
+  // envelope's `request-control` mutation op); the ask itself is declared the
+  // supported way in `toolBindingLines` below. `default: ask` is the fail-safe
+  // direction (the validator rejects `default: allow`). W2 keeps the .47
+  // policy-free shape so its witnesses stay comparable.
+  const memberPermissionLines = world === 'w1'
+    ? [
+        '      permissions:',
+        '        default: ask',
+        '        allow: []',
+        '        ask:',
+        '          - tool: bash',
+        '            resource:',
+        '              kind: any',
+        '        deny: []',
+      ]
+    : []
+  // #847 (this run's new witness) — WHY A TOOL BINDING, NOT THE STATIC PERMISSION LANE.
+  // Run 2 of this kit declared W1's shell ask only through `capabilities.permissions`
+  // (`default: ask` + `ask: bash/any`). Measured live on `.48`: the governed Member's
+  // `bash` call was refused PRE-ASK with
+  //   ADMISSION_EXECUTION_UNAUTHORIZED: tool "bash" has no compiled tool-level execution
+  //   authorization (toolBindings[].authorization + execution.executionBoundary)
+  // — a governed Member's admission reads the COMPILED binding fact, and `absence is not
+  // permission` (admission.ts). The shipped trial (`docs/trial/trial-team.v5.yaml`, issue
+  // #830) declares the same ask the supported way: a Team-scoped `toolBindings[]` entry
+  // with `authorization: ask` + `execution.executionBoundary: confined-subprocess`. The
+  // governed realm always installs the confined-subprocess face
+  // (a5sf-governed-realm.mjs), so the declared executor is READY and the ask is a real
+  // durable control request. W2 keeps the .47 shape (zero toolBindings) so its control
+  // witnesses stay comparable.
+  // The bindings' NETWORK lane is `allow` on purpose (RUN 3 measured
+  //   NETWORK_UNCONFINED_REALM: ...toolRestrictions[0] narrows the network axis (deny);
+  //   the Member realm installs no web face
+  // — this live composition installs no web face, so a narrowed network lane is a claim
+  // with no enforcement and the member is refused at creation). The network axis is not
+  // what this round measures; the shipped trial spells it `deny` only because its
+  // composition installs the web face.
+  const toolBindingLines = world === 'w1'
+    ? [
+        'toolBindings:',
+        '  - owner: dsh.subprocess',
+        '    name: bash',
+        '    authorization: ask',
+        // RUN 4 measured the product's own rule: for a PROCESS-class binding the
+        // IO lanes must be the CEILING lane — `REALM_DECLARATION_INVALID: ... the
+        // shell executes on the confined process face, whose policy is the
+        // CEILING, so the narrower lane would be a claim no code path enforces`.
+        // A shell's cwd does not bound what it opens (admission.ts says the same),
+        // so the member ceiling + the OS-confined executor are the bounds.
+        '    io:',
+        '      read:',
+        '        mode: all',
+        '        deny: []',
+        '      write:',
+        '        mode: all',
+        '        deny: []',
+        '      network:',
+        '        mode: allow',
+        '    execution:',
+        '      implementationOrigin: dsh-native',
+        '      executionBoundary: confined-subprocess',
+        '  - owner: dsh.fs',
+        '    name: write',
+        '    authorization: allow',
+        // Not the process face: the file writer executes through the Member's
+        // confined fs guard, so its lanes are the workspace — the SAME absolute
+        // path the ceiling names (a narrower lane is refused, and `@WORKSPACE@`
+        // would have to be shown equal to it).
+        '    io:',
+        '      read:',
+        '        mode: restricted',
+        `        allow: [${JSON.stringify(join(HOME_ROOT, world, 'workspace'))}]`,
+        '        ask: []',
+        '        deny: []',
+        '      write:',
+        '        mode: restricted',
+        `        allow: [${JSON.stringify(join(HOME_ROOT, world, 'workspace'))}]`,
+        '        ask: []',
+        '        deny: []',
+        '      network:',
+        '        mode: allow',
+        '    execution:',
+        '      implementationOrigin: dsh-native',
+        '      executionBoundary: trusted-host',
+      ]
+    : []
   const mcpLines = memberMcpItems.length === 0
     ? ['        kind: deny']
     : ['        kind: allow', '        items:', ...memberMcpItems.map((s) => `          - ${s}`)]
@@ -442,6 +550,8 @@ function blueprintYaml({ id, world, memberMcpItems, memberTeamTools, leaderMcpKi
     '        - team_delegate',
     '        - team_collect',
     '        - team_list_pending_control',
+    '        - team_resolve_control',
+    '        - team_request_control',
     '    builtinToolDeny: []',
     '    skills:',
     '      kind: allow',
@@ -460,12 +570,25 @@ function blueprintYaml({ id, world, memberMcpItems, memberTeamTools, leaderMcpKi
     '        items: []',
     '      mcp:',
     ...mcpLines,
+    ...memberPermissionLines,
     'teamEnvelope:',
     '  allow:',
     '    - assign-task',
     '    - create-member',
     '    - send-message',
     '    - report-progress',
+    // RUN 5, measured: the member's ASK really reached the durable write and was refused
+    //   ADMISSION_APPROVAL_REQUEST_FAULT ... TeamRuntime: operation 'request-control'
+    //   (action 'request-control') is outside the caller's mutation envelope
+    // — the ask's control-request creation is an admitted mutation op for the CALLING
+    // agent, and C1's live-found rc2 shape puts `request-control` in BOTH the team and the
+    // member envelope. RUN 6 then measured the SECOND half: the kit's Leader-side
+    // `team_resolve_control` was refused with
+    //   TEAM_RUNTIME_ENVELOPE_OUT_OF_BOUNDS ... inBounds=[assign-task, create-member,
+    //   send-message, report-progress, request-control]
+    // so the team envelope must also admit `resolve-control` (the resolver here is the
+    // Leader session, not the member). W1 only (W2 keeps the .47 shape).
+    ...(world === 'w1' ? ['    - request-control', '    - resolve-control'] : []),
     '  deny: []',
     'memberEnvelopes:',
     '  - templateId: worker',
@@ -473,6 +596,11 @@ function blueprintYaml({ id, world, memberMcpItems, memberTeamTools, leaderMcpKi
     '      allow:',
     '        - send-message',
     '        - report-progress',
+    // #847/W1: the blueprint validator REQUIRES the caller envelope to carry
+    // `request-control` whenever capabilities.permissions declares an ask lane
+    // (the case-less fallback holds through that mutation-envelope operation).
+    // W2 keeps the .47 shape byte-for-byte.
+    ...(world === 'w1' ? ['        - request-control'] : []),
     '      deny: []',
     'permissionMutationEnvelope:',
     '  rules: []',
@@ -495,6 +623,7 @@ function blueprintYaml({ id, world, memberMcpItems, memberTeamTools, leaderMcpKi
     '        deny: []',
     '      network:',
     '        mode: allow',
+    ...toolBindingLines,
     '---',
     '',
   ].join('\n')
@@ -642,13 +771,39 @@ function toolCall(name, argumentsObj) {
   }
 }
 
-function makeDecide({ world, rootW, markers, toolS, doneText, noMcpText, stuckText }) {
+function makeDecide({ world, rootW, markers, toolS, doneText, noMcpText, stuckText, shellAsk, fileAsk }) {
   return function decide({ req }) {
     const msgs = Array.isArray(req?.messages) ? req.messages : []
     const first = msgs[0]
     if (typeof first?.content === 'string'
       && (first.content.startsWith('Create a concise title') || first.content.startsWith('Generate the session title'))) {
       return { kind: 'text', content: `r191 ${world} session` }
+    }
+    const toolNames = (req?.tools ?? []).map((t) => t?.function?.name ?? t?.name)
+    // #847/W1 — a LEADER control-notification turn. The control service delivers
+    // `[team-control requestId=…` into the Leader session while the member's ask
+    // is blocked (the C1 liveness notification). This is a REAL Leader model
+    // turn, so it is the model-visible witness for #847: it lists the pending
+    // page through `team_list_pending_control` and then ENDS. It deliberately
+    // does NOT decide: the kit records the denial through the same Leader tool
+    // executor, so the capture cannot race the notification turn.
+    let notifIdx = -1
+    for (let i = msgs.length - 1; i >= 0; i -= 1) {
+      if (msgs[i]?.role !== 'user') continue
+      if (messageText(msgs[i]).trimStart().startsWith('[team-control')) { notifIdx = i; break }
+    }
+    if (notifIdx !== -1) {
+      const notifToolsAfter = toolResultCount(msgs.slice(notifIdx + 1))
+      if (notifToolsAfter === 0) {
+        if (!toolNames.includes('team_list_pending_control')) {
+          return { kind: 'text', content: `R191_${world.toUpperCase()}_NOTIF_NO_TEAM_TOOL` }
+        }
+        return toolCall('team_list_pending_control', {
+          rootSessionId: rootW,
+          requestToken: `r191-${world}-notif-list-${RUN_STAMP}`,
+        })
+      }
+      return { kind: 'text', content: `R191_${world.toUpperCase()}_NOTIF_LISTED` }
     }
     let triggerIdx = -1
     for (let i = msgs.length - 1; i >= 0; i -= 1) {
@@ -661,7 +816,6 @@ function makeDecide({ world, rootW, markers, toolS, doneText, noMcpText, stuckTe
     }
     const lastUser = triggerIdx === -1 ? '' : messageText(msgs[triggerIdx])
     const toolsAfter = triggerIdx === -1 ? 0 : toolResultCount(msgs.slice(triggerIdx + 1))
-    const toolNames = (req?.tools ?? []).map((t) => t?.function?.name ?? t?.name)
     // The member surface gains the mcp tool only at a request boundary, so a
     // late tool call can land while the tool executor is still reconciling.
     // Cap the resulting model->tool->model retry loop so the turn SETTLES and
@@ -680,7 +834,24 @@ function makeDecide({ world, rootW, markers, toolS, doneText, noMcpText, stuckTe
         if (repeatedCalls >= 4) return { kind: 'text', content: stuckText }
         return toolCall(toolS, { msg: `${world}-mcp` })
       }
-      if (world === 'w1' && toolsAfter === 1) return { kind: 'text', content: doneText.member }
+      // #847/W1: after the MCP call the member makes a GOVERNED SHELL request
+      // (it lands in the ask lane and blocks on the durable decision), then a
+      // governed FILE WRITE request (optional second ask type), then replies.
+      // Neither is expected to execute: the kit denies through the Leader tool,
+      // and a `write` that the lane lets through is harmless (workspace file).
+      if (world === 'w1' && toolsAfter === 1) {
+        if (!toolNames.includes('bash')) {
+          return { kind: 'text', content: 'R191_W1_NO_BASH_TOOL' }
+        }
+        return toolCall('bash', { command: shellAsk.command, timeoutMs: 30_000 })
+      }
+      if (world === 'w1' && toolsAfter === 2) {
+        if (!toolNames.includes('write')) {
+          return { kind: 'text', content: 'R191_W1_NO_WRITE_TOOL' }
+        }
+        return toolCall('write', { file_path: fileAsk.path, content: fileAsk.content })
+      }
+      if (world === 'w1' && toolsAfter === 3) return { kind: 'text', content: doneText.member }
       if (world === 'w2' && toolsAfter === 1) {
         if (!toolNames.includes('team_list_pending_control')) {
           return { kind: 'text', content: `R191_${world.toUpperCase()}_NO_TEAM_TOOL` }
@@ -716,12 +887,26 @@ function allTextOf(node) {
 }
 
 async function waitForMockReply(mock, marker, predicate, timeoutMs) {
+  // MEASURED IN RUN 2: the Leader turn is recorded as a PAIR of requests that
+  // both carry the marker — the first one has NO `tools` key at all (it is the
+  // host's pre-surface request), the second one is the real Leader turn with
+  // the tool array. Returning the FIRST match (the previous behaviour) captured
+  // the tools-less request, so every Leader-surface witness read `[]`.
+  // A tools-bearing match is the only one worth capturing; when none ever
+  // arrives, fall back to the LAST match after a short settle so the run still
+  // reports what it really saw instead of hanging.
   const deadline = Date.now() + timeoutMs
+  let firstMatchAt = 0
   for (;;) {
     const hits = mock.requests.filter((r) => (r.body?.messages ?? []).some((m) => messageText(m).includes(marker)))
-    const hit = hits.find(predicate)
-    if (hit !== undefined) return hit
-    if (Date.now() >= deadline) return null
+    const matched = hits.filter(predicate)
+    const withTools = matched.filter((r) => Array.isArray(r.body?.tools) && r.body.tools.length > 0)
+    if (withTools.length > 0) return withTools.at(-1)
+    if (matched.length > 0) {
+      if (firstMatchAt === 0) firstMatchAt = Date.now()
+      if (Date.now() - firstMatchAt >= 8_000) return matched.at(-1)
+    }
+    if (Date.now() >= deadline) return matched.at(-1) ?? null
     await new Promise((r) => setTimeout(r, 500))
   }
 }
@@ -767,6 +952,83 @@ async function waitForStateMember(host, rootW, timeoutMs = 90_000) {
     if (Date.now() >= deadline) return { state: last, members: [] }
     await new Promise((r) => setTimeout(r, 500))
   }
+}
+
+/**
+ * R847/W1 — drive the LEADER side of the member's governed asks.
+ *
+ * The member's `bash`/`write` call lands in the `ask` lane, so the admission
+ * point writes a durable `leader-approval` row and the member blocks on
+ * `awaitControlDecision`. Nothing in this run may be left to a race, so the
+ * Leader-side READ and the DECISION both go through the REAL Team tool executor
+ * (`/__p6t6/tool`) under the LEADER session id — the same `team_list_pending_control`
+ * / `team_resolve_control` service and projection a Leader model turn sees, not a
+ * re-implementation. The `[team-control …` notification turn (when the row wires
+ * the notification port) is captured separately as the model-visible witness and
+ * deliberately decides nothing.
+ *
+ * @returns {Promise<Array<{n:number, value:object, pending:object[], row:object,
+ *   requestId:string, resolved:object|null}>>} one entry per observed ask.
+ */
+async function driveLeaderControlLane({ port, rootW, isMemberDone, maxAsks = 2, waitMs = 60_000 }) {
+  // RUN 6, measured: the SAME requestId was listed and "captured" twice, because the
+  // poll loop returned on any non-empty page. `ask 2` must be a genuinely SECOND ask
+  // (the optional file-write ask), never a re-read of ask 1, so recorded requestIds
+  // are excluded from later polls.
+  const asks = []
+  const seen = new Set()
+  for (let n = 1; n <= maxAsks; n += 1) {
+    const deadline = Date.now() + waitMs
+    let listed = null
+    while (Date.now() < deadline) {
+      if (isMemberDone()) break
+      let res = null
+      try {
+        res = await p6t6Tool(port, 'team_list_pending_control', {
+          rootSessionId: rootW,
+          requestToken: `r191-w1-list-${n}-${RUN_STAMP}`,
+        }, rootW)
+      } catch (error) {
+        // A transient read fault is not a witness: retry until the deadline.
+        log(`w1 ask ${n}: pending-control read faulted (${String(error?.message ?? error)}); retrying`)
+      }
+      const value = res?.body?.value
+      const pending = Array.isArray(value?.pending) ? value.pending : []
+      const fresh = pending.filter((r) => typeof r?.requestId === 'string' && r.requestId !== '' && !seen.has(r.requestId))
+      if (fresh.length > 0) { listed = { res, value, pending, row: fresh[0] }; break }
+      await new Promise((r) => setTimeout(r, 500))
+    }
+    if (listed === null) break
+    const row = listed.row
+    const requestId = typeof row?.requestId === 'string' ? row.requestId : ''
+    seen.add(requestId)
+    let resolved = null
+    if (requestId !== '') {
+      // deny (never allow): the witness is that the ask EXISTS and carries the
+      // readable command, so the honest decision is to refuse it and let the
+      // member update on a refusal instead of executing a kit-chosen command.
+      resolved = await p6t6Tool(port, 'team_resolve_control', {
+        rootSessionId: rootW,
+        requestToken: `r191-w1-resolve-${n}-${RUN_STAMP}`,
+        requestId,
+        decision: 'deny',
+        note: 'r191 kit: deny the governed ask so the member turn settles',
+      }, rootW)
+    }
+    asks.push({ n, value: listed.value, pending: listed.pending, row, requestId, resolved })
+    log(`w1 ask ${n}: pending row requestId=${requestId} toolName=${JSON.stringify(row?.toolName ?? null)} resolved=${JSON.stringify(resolved?.body?.value?.status ?? null)}`)
+  }
+  return asks
+}
+
+/** The tool NAMES a model request's `tools` array carries. */
+function toolNamesOf(body) {
+  return (body?.tools ?? []).map((t) => t?.function?.name ?? t?.name).filter((n) => typeof n === 'string')
+}
+
+/** The `tools` entry of one name (its JSON schema), or `null`. */
+function toolSpecOf(body, name) {
+  return (body?.tools ?? []).find((t) => (t?.function?.name ?? t?.name) === name) ?? null
 }
 
 async function waitForMemberMcpMounted(host, childSessionId, server, timeoutMs = 90_000) {
@@ -934,11 +1196,27 @@ async function runWorld(world) {
     member: `R191_${world.toUpperCase()}_MEMBER_DONE`,
   }
   const noMcpText = `R191_${world.toUpperCase()}_MEMBER_NO_MCP`
+  // #847 — the governed requests the W1 member makes. The shell command is
+  // SIDE-EFFECT-FREE even if a lane were to allow it (it only prints its own
+  // marker), and the marker is what proves the refusal: if the command had
+  // executed, its stdout would carry the marker in the tool result.
+  const shellAsk = {
+    command: `printf '%s' 'R191_W1_847_ASK_${RUN_STAMP}'`,
+    marker: `R191_W1_847_ASK_${RUN_STAMP}`,
+  }
+  const fileAsk = {
+    path: join(p.workspace, `r847-ask-${RUN_STAMP}.txt`),
+    content: `r847 file-ask content ${RUN_STAMP}\n`,
+  }
   const bpId = `team.r191-${world}-face`
   const witnesses = []
-  const check = (id, title, observed, evidence) => {
-    witnesses.push({ id, title, observed: observed === true, evidence })
-    log(`${observed === true ? 'OBSERVED' : 'NOT OBSERVED'} ${id}: ${title} :: ${String(evidence).slice(0, 300)}`)
+  const check = (id, title, observed, evidence, options = {}) => {
+    const advisory = options.advisory === true
+    witnesses.push({ id, title, observed: observed === true, advisory, evidence })
+    const tag = advisory
+      ? (observed === true ? 'ADVISORY OBSERVED' : 'ADVISORY NOT OBSERVED')
+      : (observed === true ? 'OBSERVED' : 'NOT OBSERVED')
+    log(`${tag} ${id}: ${title} :: ${String(evidence).slice(0, 300)}`)
   }
 
   log(`── world ${world}: ports host=${ports.host} mock=${ports.mock} s=${ports.s} p=${ports.p ?? '-'} ──`)
@@ -976,7 +1254,7 @@ async function runWorld(world) {
 
     mock = await startMockModel({
       port: ports.mock,
-      decide: makeDecide({ world, rootW, markers, toolS: TOOL_S, doneText, noMcpText, stuckText: `R191_${world.toUpperCase()}_MEMBER_PING_STUCK` }),
+      decide: makeDecide({ world, rootW, markers, toolS: TOOL_S, doneText, noMcpText, stuckText: `R191_${world.toUpperCase()}_MEMBER_PING_STUCK`, shellAsk, fileAsk }),
       log: (l) => log(`${world} mock: ${l}`),
     })
     if (mock.port !== ports.mock) throw new Error(`mock model landed on ${mock.port}, expected ${ports.mock}`)
@@ -1061,15 +1339,16 @@ async function runWorld(world) {
     const mounted = await waitForMemberMcpMounted(host, childSessionId, SERVER_S, 20_000)
     log(`${world}: pre-turn mcp view ${SERVER_S} mounted=${mounted.view?.mounted ?? 'absent'} allowed=${mounted.view?.allowed ?? 'n/a'} (the member request body is the surface witness)`)
 
-    // ── member turn: mcp call (+ W2 pending-control call) ──────────────────
+    // ── member turn: mcp call (+ W2 pending-control call, + W1 #847 asks) ──
     let memberDone = null
     let memberReq = null
     let attempt = 0
+    let controlLane = []
     const maxAttempts = 2
     while (attempt < maxAttempts && memberDone === null) {
       attempt += 1
       const prompt = `${markers.member} ${world === 'w1'
-        ? `Call ${TOOL_S} with msg "${world}-mcp". Then reply done.`
+        ? `Call ${TOOL_S} with msg "${world}-mcp". Then call bash with the command ${JSON.stringify(shellAsk.command)}. Then write ${JSON.stringify(fileAsk.path)} with the content ${JSON.stringify(fileAsk.content)}. Then reply done.`
         : `Call ${TOOL_S} with msg "${world}-mcp", then call team_list_pending_control with rootSessionId "${rootW}", then reply done.`}`
       const delegate = await p6t6Tool(host.port, 'team_delegate', {
         rootSessionId: rootW,
@@ -1079,6 +1358,21 @@ async function runWorld(world) {
         prompt,
       }, rootW)
       writeEvidence(`${world}/delegate-${attempt}.json`, delegate.body ?? delegate)
+      if (world === 'w1') {
+        // The member is now blocked on its first governed ask; drive the LEADER
+        // side while the turn runs, so the pending page is captured BEFORE the
+        // decision (and the ask is resolved, or the turn could never settle).
+        controlLane = await driveLeaderControlLane({
+          port: host.port,
+          rootW,
+          isMemberDone: () => mock.requests.some((r) => r.reply?.kind === 'text' && r.reply.content === doneText.member),
+        })
+        for (const ask of controlLane) {
+          writeEvidence(`${world}/r847-pending-list-${ask.n}.json`, { list: ask.value, pending: ask.pending })
+          writeEvidence(`${world}/r847-resolve-${ask.n}.json`, ask.resolved?.body ?? ask.resolved ?? null)
+        }
+        log(`${world}: #847 control lane captured ${controlLane.length} ask(s)`)
+      }
       const reply = await waitForMemberTerminal(
         mock,
         markers.member,
@@ -1183,9 +1477,67 @@ async function runWorld(world) {
       check('W1-C', 'the member executed mcp__<S>__ping and the live mini-MCP returned pong:s:w1-mcp',
         pong.length === 1,
         `toolResults=${JSON.stringify(memberToolContents.map((t) => t.slice(0, 160)))}`)
-      check('W1-E', 'the host itself reports the native-shadow invalidation with uncovered=[] (the non-MCP surface-change branch), so the realm, not the handshake, is what refused the call',
-        hostLogScan.hitCount > 0,
-        `hostLog=${JSON.stringify((hostLogScan.hits[0]?.text ?? '').slice(0, 300))}`)
+      // SAME ID as the .47 defect witness, now stated as the invariant .48
+      // claims: in .47 this ID was OBSERVED (the line WAS there, uncovered=[],
+      // and the member was refused). The claim under test now is its ABSENCE.
+      check('W1-E', 'the host log carries NO "native tool shadow INVALIDATED" line for W1 — the .47 run observed that exact line on this same witness id; .48 claims the trio no longer counts as a surface change',
+        hostLogScan.hitCount === 0,
+        `hitCount=${hostLogScan.hitCount} hostLog=${JSON.stringify((hostLogScan.hits[0]?.text ?? '').slice(0, 300))}`)
+
+      // ── #847 (the NEW witness row) ────────────────────────────────────
+      const ask1 = controlLane[0] ?? null
+      const ask2 = controlLane[1] ?? null
+      const row1 = ask1?.row ?? null
+      const row2 = ask2?.row ?? null
+      const intent1 = row1?.intent ?? null
+      const intent2 = row2?.intent ?? null
+      const bashDenied = memberToolContents.some((t) => /is deny; the call is refused/u.test(t) || t.includes('ADMISSION_APPROVAL'))
+      const shellExecuted = memberToolContents.some((t) => t.includes(shellAsk.marker))
+      const intentNoSchema = intent1 !== null && typeof intent1 === 'object'
+        && !Object.prototype.hasOwnProperty.call(intent1, 'schema')
+      const commandExact = intent1 !== null && typeof intent1 === 'object' && intent1.command === shellAsk.command
+      const expectedBytes = Buffer.byteLength(fileAsk.content, 'utf8')
+      writeEvidence(`${world}/r847-asks.json`, {
+        shellAsk,
+        fileAsk,
+        asks: controlLane.map((a) => ({ n: a.n, pending: a.pending, resolved: a.resolved?.body?.value ?? null })),
+        memberToolResults: memberToolContents,
+        bashDenied,
+        shellExecuted,
+      })
+      check('W1-F1', 'the member\'s governed shell request is a REAL ask: a durable leader-approval pending row exists while the member call is BLOCKED, and the call is refused by the durable deny (its side-effect-free command never executed)',
+        ask1 !== null && row1?.kind === 'leader-approval' && row1?.toolName === 'bash' && bashDenied && shellExecuted === false,
+        `count=${JSON.stringify(ask1?.value?.count ?? null)} kind=${JSON.stringify(row1?.kind ?? null)} toolName=${JSON.stringify(row1?.toolName ?? null)} bashDenied=${String(bashDenied)} commandExecuted=${String(shellExecuted)}`)
+      check('W1-F2', 'team_list_pending_control returns the stored intent: intent.command is the REAL command text (not only a hash), the intent carries NO `schema` key, and the row keeps its requestId/correlation identity',
+        commandExact && intentNoSchema && typeof row1?.requestId === 'string' && typeof row1?.correlation === 'string',
+        `intent=${JSON.stringify(intent1)} requestId=${JSON.stringify(row1?.requestId ?? null)} correlation=${JSON.stringify(row1?.correlation ?? null)}`)
+      check('W1-F3', 'OPTIONAL second ask type (file write): the pending row\'s intent carries resourceKey + sha256 contentHash + byteLength and never the content itself',
+        intent2 !== null && typeof intent2 === 'object' && intent2.operationClass === 'file'
+          && typeof intent2.contentHash === 'string' && intent2.contentHash.startsWith('sha256:')
+          && intent2.byteLength === expectedBytes
+          && !Object.prototype.hasOwnProperty.call(intent2, 'content'),
+        `intent=${JSON.stringify(intent2)} expectedBytes=${expectedBytes}`,
+        { advisory: true })
+      // The Leader control-notification turn (when the row wires the port).
+      const notifHits = mock.requests.filter((r) => (r.body?.messages ?? [])
+        .some((m) => m?.role === 'user' && messageText(m).trimStart().startsWith('[team-control')))
+      const notifReq = notifHits[notifHits.length - 1] ?? null
+      const notifText = notifReq === null
+        ? null
+        : (notifReq.body?.messages ?? []).map(messageText).find((t) => t.trimStart().startsWith('[team-control')) ?? null
+      const notifIntentLine = notifText === null
+        ? null
+        : (/^intent \(non-authoritative display copy\):.*$/mu.exec(notifText)?.[0] ?? null)
+      writeEvidence(`${world}/r847-notification.json`, {
+        notificationTurnCount: notifHits.length,
+        seq: notifReq?.seq ?? null,
+        notificationText: notifText,
+        intentLine: notifIntentLine,
+      })
+      check('W1-F4', 'the Leader control-notification text carries the labelled "intent (non-authoritative display copy)" line with the REAL command',
+        notifIntentLine !== null && notifIntentLine.includes(shellAsk.marker),
+        `notificationTurns=${notifHits.length} line=${JSON.stringify(notifIntentLine)}`,
+        { advisory: true })
     } else {
       const leaderMcp = mcpToolsOf(leaderReq) ?? []
       const leaderRoot = ROOT_IDENTITY_RE.exec(allTextOf(leaderReq.body))?.[0] ?? null
@@ -1215,6 +1567,25 @@ async function runWorld(world) {
       check('W2-D', 'the member executed mcp__<S>__ping and the live mini-MCP returned pong:s:w2-mcp (the async-handshake tool call is really dispatched, not refused)',
         pong.length === 1,
         `toolResults=${JSON.stringify(memberToolContents.map((t) => t.slice(0, 160)))}`)
+      // ── BOUNDARIES: recorded, NOT fixed by .48 (witness, not regression) ──
+      const leaderToolNames = toolNamesOf(leaderReq.body)
+      const leaderTrio = leaderToolNames.filter((n) => MCP_RESOURCE_TOOL_NAMES.includes(n))
+      check('W2-E', 'BOUNDARY (unchanged by .48): with `mcp: deny` the LEADER surface still carries the three mcp-resources companion tools AND the system prompt still lists the registered server(s), even though every mcp__* name is masked',
+        leaderMcp.length === 0 && leaderTrio.length === MCP_RESOURCE_TOOL_NAMES.length
+          && (leaderResourceLine ?? '').includes(SERVER_P),
+        `leaderMcpTools=${JSON.stringify(leaderMcp)} companionTools=${JSON.stringify(leaderTrio)} registeredServers=${JSON.stringify(leaderResourceLine)}`)
+      const requestControlSpec = toolSpecOf(leaderReq.body, 'team_request_control')
+      // RUN 5, measured: the LIVE tool array spells the schema `input_schema` (the host's
+      // provider shape), not the OpenAI `function.parameters` shape, so the first
+      // extraction answered `properties=null` for a spec that WAS on the surface. Read
+      // both spellings; the witness is about the properties, not about one casing.
+      const requestControlProps = requestControlSpec?.function?.parameters?.properties
+        ?? requestControlSpec?.input_schema?.properties
+        ?? requestControlSpec?.parameters?.properties ?? null
+      check('W2-F', 'BOUNDARY (unchanged by .48): the LIVE team_request_control input schema still has NO `operationPayload` input — .48 put the readable intent in the pending LISTING, not on the request tool',
+        requestControlSpec !== null && requestControlProps !== null
+          && !Object.prototype.hasOwnProperty.call(requestControlProps, 'operationPayload'),
+        `requestControlOnSurface=${String(requestControlSpec !== null)} properties=${JSON.stringify(requestControlProps === null ? null : Object.keys(requestControlProps))}`)
     }
 
     // ── negative witness #845 (both worlds, before writing RESULT.md) ─────
@@ -1229,7 +1600,7 @@ async function runWorld(world) {
 
     const worldResult = {
       world,
-      ok: witnesses.every((w) => w.observed),
+      ok: witnesses.filter((w) => !w.advisory).every((w) => w.observed),
       rootSessionId: rootW,
       instanceId,
       childSessionId,
@@ -1250,7 +1621,28 @@ async function runWorld(world) {
       mcpResourceCompanionTools: {
         note: 'the three mcp-resources tools arrive with the first MCP server on a scope and are NOT mcp__<server>__<tool> names, so the #845 MCP-name filter does not cover them',
         presentOnMemberSurface: memberToolNames.filter((n) => MCP_RESOURCE_TOOL_NAMES.includes(n)),
+        presentOnLeaderSurface: toolNamesOf(leaderReq.body).filter((n) => MCP_RESOURCE_TOOL_NAMES.includes(n)),
       },
+      memberTeamTools: toolNamesOf(memberReq.body).filter((n) => n.startsWith('team_')),
+      r847: world === 'w1'
+        ? {
+            shellAsk,
+            fileAsk,
+            controlAsks: controlLane.map((a) => ({
+              n: a.n,
+              pending: a.pending,
+              resolvedStatus: a.resolved?.body?.value?.status ?? null,
+            })),
+            askCount: controlLane.length,
+            intentCommand: controlLane[0]?.row?.intent?.command ?? null,
+            intentHasSchemaKey: controlLane[0]?.row?.intent === undefined
+              ? null
+              : Object.prototype.hasOwnProperty.call(controlLane[0].row.intent, 'schema'),
+            fileIntent: controlLane[1]?.row?.intent ?? null,
+            notificationTurns: mock.requests.filter((r) => (r.body?.messages ?? [])
+              .some((m) => m?.role === 'user' && messageText(m).trimStart().startsWith('[team-control'))).length,
+          }
+        : null,
       maskObservations: maskObs,
       invalidationScan: scan,
       ports,
@@ -1272,13 +1664,15 @@ async function runWorld(world) {
 
 function writeResult(worldResults) {
   const all = worldResults.flatMap((r) => r?.witnesses ?? [])
+  const gated = all.filter((w) => !w.advisory)
   const cleanWorlds = worldResults.filter((r) => r !== null && (r.nativeInvalidationLogLines ?? []).length === 0).map((r) => r.world.toUpperCase())
   const outcomeCompare = cleanWorlds.length > 0
     ? `the other observed world (${cleanWorlds.join(', ')})`
     : 'a world where a profile-level MCP server mounts before the member attaches'
   const observed = all.filter((w) => w.observed).length
+  const gatedObserved = gated.filter((w) => w.observed).length
   const lines = [
-    '# R191 live verification — issues #845 / #846',
+    '# R191 live verification — issues #845 / #846 / #847',
     '',
     `Run: \`${RUN_STAMP}\``,
     `Kit: \`tests/kits/r191-mcp-face-live/r191-mcp-face-live.mjs\``,
@@ -1289,9 +1683,11 @@ function writeResult(worldResults) {
     '',
     '| id | what was observed | verdict | evidence |',
     '| --- | --- | --- | --- |',
-    ...all.map((w) => `| ${w.id} | ${w.title.replace(/\|/gu, '\\|')} | ${w.observed ? '**OBSERVED**' : '**NOT OBSERVED**'} | ${String(w.evidence).replace(/\|/gu, '\\|').slice(0, 500)} |`),
+    ...all.map((w) => `| ${w.id}${w.advisory === true ? ' (advisory)' : ''} | ${w.title.replace(/\|/gu, '\\|')} | ${w.observed ? '**OBSERVED**' : '**NOT OBSERVED**'} | ${String(w.evidence).replace(/\|/gu, '\\|').slice(0, 500)} |`),
     '',
-    `Observed ${observed}/${all.length} witness items.`,
+    `Gating witnesses observed ${gatedObserved}/${gated.length}; advisory witnesses ${observed - gatedObserved}/${all.length - gated.length}.`,
+    '',
+    'Advisory rows are recorded but do NOT decide the exit code: `W1-F3` (the optional file-write ask type) and `W1-F4` (the Leader notification line, which only exists when the row wires the notification port).',
     '',
     '## Exact witness quotes',
     '',
@@ -1311,12 +1707,24 @@ function writeResult(worldResults) {
     lines.push(`- MCP servers the host declares REGISTERED in the leader scope: \`${JSON.stringify(r.registeredMcpServers.leader)}\``)
     lines.push(`- MCP servers the host declares REGISTERED in the member scope: \`${JSON.stringify(r.registeredMcpServers.member)}\``)
     lines.push(`- mcp-resources companion tools on the member surface: \`${JSON.stringify(r.mcpResourceCompanionTools.presentOnMemberSurface)}\``)
+    if (r.mcpResourceCompanionTools.presentOnLeaderSurface !== undefined) {
+      lines.push(`- mcp-resources companion tools on the LEADER surface: \`${JSON.stringify(r.mcpResourceCompanionTools.presentOnLeaderSurface)}\``)
+    }
+    if (r.r847 !== null && r.r847 !== undefined) {
+      lines.push(`- #847 governed shell ask: \`${r.r847.shellAsk.command}\``)
+      lines.push(`- #847 pending asks captured: \`${r.r847.askCount}\`; resolved status: \`${JSON.stringify(r.r847.controlAsks.map((a) => a.resolvedStatus))}\``)
+      lines.push(`- #847 \`pending[].intent.command\`: \`${JSON.stringify(r.r847.intentCommand)}\``)
+      lines.push(`- #847 intent carries a \`schema\` key: \`${String(r.r847.intentHasSchemaKey)}\``)
+      lines.push(`- #847 file-write intent: \`${JSON.stringify(r.r847.fileIntent)}\``)
+      lines.push(`- #847 Leader control-notification turns observed: \`${r.r847.notificationTurns}\``)
+      lines.push(`- #847 pending page (verbatim): \`${JSON.stringify(r.r847.controlAsks[0]?.pending ?? null)}\``)
+    }
     lines.push(`- host native-invalidation report lines: \`${JSON.stringify(r.nativeInvalidationLogLines)}\``)
     lines.push(`- #846(2) mask observations: \`${JSON.stringify(r.maskObservations.slice(0, 6))}\``)
     lines.push(`- A5SF_MEMBER_REALM_INVALIDATED scan: ${r.invalidationScan.hitCount} hit(s) across ${r.invalidationScan.filesScanned} text file(s)`)
     lines.push('')
     for (const w of r.witnesses) {
-      lines.push(`- ${w.id}: ${w.observed ? 'OBSERVED' : 'NOT OBSERVED'} — ${w.evidence}`)
+      lines.push(`- ${w.id}: ${w.observed ? 'OBSERVED' : 'NOT OBSERVED'}${w.advisory === true ? ' (advisory)' : ''} — ${w.evidence}`)
     }
     lines.push('')
   }
@@ -1326,22 +1734,27 @@ function writeResult(worldResults) {
   lines.push('- The SHIPPED `a5sf-governed-member` preset row is mounted with its `tool-web` row dropped (the bare `dsh web` profile has no `web` service), and a deployment-level `@deepseek-ai/dsh-terminal` row is added because the preset\'s persistent-bash row injects `terminals`. Both accommodations are kit-side; the shipped `cordis.patch.yml` is not edited.')
   lines.push('- Row-only MCP server S is in the team row `config.mcpServers`; profile/preset server P is mounted by a profile-patch `@deepseek-ai/dsh-mcp-client` row and is NOT in the team row.')
   lines.push('- The harness-global root-identity text `You are the root agent. Your name is "lead".` is a FIELD measurement (pinned by the product unit test `d3-member-identity-context`); this DSH build (0.2.0-rc.2) emits no occurrence of it anywhere in its source tree, so the "Leader keeps the harness-global entry" half of #846(1) cannot be shown as byte-identity here. The observable Leader-side witness is "not overridden: carries no team identity sentence".')
+  lines.push('- #847 kit-side authoring (disclosed, not product behaviour): the W1 member template carries BOTH an authored static permission policy (`default: ask`, `allow: []`, `ask: [{tool: bash, resource: {kind: any}}]`, `deny: []`) AND — the mechanism that actually produced the ask — a Team-scoped `toolBindings[]` block (`dsh.subprocess/bash` authorization `ask` + `executionBoundary: confined-subprocess`, io = the ceiling lane; `dsh.fs/write` authorization `allow`, io = the workspace) copied from the shipped trial (`docs/trial/trial-team.v5.yaml`, issue #830). The static policy alone was MEASURED insufficient on a governed member in run 2 of this round: `bash` was refused pre-ask with `ADMISSION_EXECUTION_UNAUTHORIZED ... no compiled tool-level execution authorization`. The bindings carry `network: mode: allow` because this live composition installs no web face and a narrowed network lane is itself refused (`NETWORK_UNCONFINED_REALM`). The W1 team AND member envelopes admit `request-control` (the ask\'s own mutation) and the team envelope also admits `resolve-control` (the kit resolves as the Leader session); both were MEASURED refusals (`... outside the caller\'s mutation envelope`) before being authored. W2 keeps the .47 shape (no permissions, no toolBindings) so the mask/identity witnesses stay comparable. The LEADER template gained `team_resolve_control` (to decide the ask it is shown) and `team_request_control` (so its LIVE input schema can be read for the boundary witness W2-F). None of these is product code; the blueprint is authored by the kit and archived under `w1/blueprint.yaml` / `w2/blueprint.yaml`.')
+  lines.push('- #847 W1-F3 is ADVISORY and NOT OBSERVED on purpose, stated plainly: no SECOND ask type was exercised. `dsh.fs/write` is declared `authorization: allow` (the shipped trial shape), and the fs axis of the governed admission does not read the tool-level authorization at all — an fs ask needs an authored io-lane `ask` locator. The shell ask (W1-F1/F2) is the required witness and it is real; the file-write intent shape therefore remains UNVERIFIED live in this run (`intent: null`).')
+  lines.push('- #847 the LEADER request captured for the surface witnesses (W2-A/W2-E/W2-F) is the SECOND of the two marker-bearing model requests: measured in run 2 of this round, the first carries NO `tools` key (a pre-surface request) and the real Leader turn is the one that carries the tool array. The kit now prefers a `tools`-bearing match and says so, because the earlier "first match" capture was reading `[]` on a surface that did carry team tools.')
+  lines.push('- W1-E reuses the exact witness id from the .47 run with the OPPOSITE meaning: in .47 that id was OBSERVED because the invalidation line WAS there (and the member was then refused); in .48 the SAME id is OBSERVED because the line is ABSENT. Read it against the previous evidence dir `live/r191mcp-2026-12-06T16-37-05/` (still in this tree), which is the .47 measurement with the W1 defect in it.')
+  lines.push('- #847 the pending page is read through the REAL Team tool executor under the LEADER session id (`/__p6t6/tool` -> `team_list_pending_control`, then `team_resolve_control` with `decision: deny`), because leaving the decision to a race between the Leader notification turn and the kit could lose the capture. When the row wires the control-notification port, the LEADER model turn ALSO lists the page; that model-visible copy is archived separately (`w1/r847-notification.json`) and is the basis of advisory witness W1-F4.')
   lines.push('')
   const invalidationRuns = worldResults.filter((r) => (r?.nativeInvalidationLogLines ?? []).length > 0)
   if (invalidationRuns.length > 0) {
-    lines.push('## Why #845 still invalidates (diagnosis from the observed evidence)')
+    lines.push('## Why a world still invalidates (diagnosis from the observed evidence)')
     lines.push('')
     for (const r of invalidationRuns) {
       lines.push(`- ${r.world.toUpperCase()}: the host logged \`${r.nativeInvalidationLogLines[0]}\``)
       lines.push(`  - the report says \`uncovered=[]\`, i.e. no managed native definition was lost: the invalidation is the "non-MCP model-visible name set changed" branch of the surface gate.`)
-      lines.push(`  - the only non-\`mcp__\` names the member surface carries that are MCP-related are the mcp-resources tools \`${JSON.stringify(r.mcpResourceCompanionTools.presentOnMemberSurface)}\`; they register on the FIRST MCP server of a scope (\`@deepseek-ai/dsh-mcp-resources\`: \`registerTools\` runs when the scope's provider set becomes non-empty), i.e. AFTER the first-macrotask baseline, and they do not match the \`mcp__<server>__<tool>\` filter added for #845.`)
-      lines.push(`  - so the #845 filter covers the \`mcp__*\` names but NOT their companion resource tools; in a world where the member's own row server is the first MCP server in its scope the realm is still invalidated. In ${outcomeCompare} the companion tools pre-existed the baseline (the profile-level server P had already registered a provider in an ancestor scope), and that world shows no invalidation.`)
+      lines.push(`  - the mcp-resources companion tools \`${JSON.stringify(r.mcpResourceCompanionTools.presentOnMemberSurface)}\` are supposed to be EXCLUDED from that comparison by the .48 \`isMcpAsyncSurfaceName\` filter. If this world still invalidated, the filter did not cover what actually changed here; the exact line above is the evidence, not an inference.`)
+      lines.push(`  - ${outcomeCompare} shows no invalidation in this same run, which is the control that says the line is about THIS world's surface, not about the host build.`)
     }
     lines.push('')
   }
   const text = lines.join('\n')
   writeEvidence('RESULT.md', text)
-  return { text, observed, total: all.length }
+  return { text, observed, total: all.length, gatedObserved, gatedTotal: gated.length }
 }
 
 // ── MAIN ────────────────────────────────────────────────────────────────────
@@ -1396,17 +1809,19 @@ async function main() {
   }
 
   const summary = writeResult(results)
-  log(`witnesses observed ${summary.observed}/${summary.total}`)
+  log(`witnesses observed ${summary.observed}/${summary.total} (gating ${summary.gatedObserved}/${summary.gatedTotal})`)
   writeEvidence('verdict.json', {
     runStamp: RUN_STAMP,
     fatal: FATAL,
     observed: summary.observed,
     total: summary.total,
+    gatingObserved: summary.gatedObserved,
+    gatingTotal: summary.gatedTotal,
     worlds: results.map((r) => ({ world: r.world, ok: r.ok })),
-    exitCode: FATAL === null && summary.observed === summary.total ? 0 : (FATAL === null ? 2 : 1),
+    exitCode: FATAL === null && summary.gatedObserved === summary.gatedTotal ? 0 : (FATAL === null ? 2 : 1),
   })
   if (FATAL !== null) { console.error(FATAL); process.exit(1) }
-  process.exit(summary.observed === summary.total ? 0 : 2)
+  process.exit(summary.gatedObserved === summary.gatedTotal ? 0 : 2)
 }
 
 await main()

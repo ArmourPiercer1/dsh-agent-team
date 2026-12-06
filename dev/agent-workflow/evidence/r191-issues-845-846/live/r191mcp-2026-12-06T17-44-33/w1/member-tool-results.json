@@ -1,0 +1,5 @@
+[
+  "pong:s:w1-mcp",
+  "Error: ADMISSION_APPROVAL_DENIED: the durable control decision for \"ctrl-1d0ctep1s0gusc1gxyh8b171\" is deny; the call is refused",
+  "<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace/r847-ask-r191mcp-2026-12-06T17-44-33.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"
+]

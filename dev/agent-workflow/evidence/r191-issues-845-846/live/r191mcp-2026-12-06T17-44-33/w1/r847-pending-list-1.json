@@ -1,0 +1,85 @@
+{
+  "list": {
+    "status": "pending-control-listed",
+    "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-44-33",
+    "pending": [
+      {
+        "requestId": "ctrl-1d0ctep1s0gusc1gxyh8b171",
+        "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-44-33",
+        "kind": "leader-approval",
+        "requester": {
+          "kind": "instance",
+          "instanceId": "inst-1tfs3ht001cy",
+          "role": "member"
+        },
+        "subject": {
+          "kind": "instance",
+          "instanceId": "inst-1tfs3ht001cy"
+        },
+        "targetInstanceId": "inst-1tfs3ht001cy",
+        "actionName": "admission-ask",
+        "correlation": "admission:call-r191-bh8wv67d",
+        "status": "pending",
+        "createdAt": "2026-12-06T17:45:14.420Z",
+        "requestSequence": 6,
+        "toolName": "bash",
+        "summary": "admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:d478bcc0183ba626047fba9acaea578a (executionBoundary=\"confined-subprocess\"))",
+        "reviewPayload": {
+          "intent": {
+            "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'",
+            "operationClass": "bash",
+            "timeoutMs": 30000
+          }
+        },
+        "executionCoupling": "inline",
+        "intent": {
+          "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'",
+          "operationClass": "bash",
+          "timeoutMs": 30000
+        }
+      }
+    ],
+    "count": 1,
+    "truncated": false,
+    "recentDecisions": [],
+    "decisionHistoryLimit": 10,
+    "decisionHistoryTruncated": false
+  },
+  "pending": [
+    {
+      "requestId": "ctrl-1d0ctep1s0gusc1gxyh8b171",
+      "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-44-33",
+      "kind": "leader-approval",
+      "requester": {
+        "kind": "instance",
+        "instanceId": "inst-1tfs3ht001cy",
+        "role": "member"
+      },
+      "subject": {
+        "kind": "instance",
+        "instanceId": "inst-1tfs3ht001cy"
+      },
+      "targetInstanceId": "inst-1tfs3ht001cy",
+      "actionName": "admission-ask",
+      "correlation": "admission:call-r191-bh8wv67d",
+      "status": "pending",
+      "createdAt": "2026-12-06T17:45:14.420Z",
+      "requestSequence": 6,
+      "toolName": "bash",
+      "summary": "admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:d478bcc0183ba626047fba9acaea578a (executionBoundary=\"confined-subprocess\"))",
+      "reviewPayload": {
+        "intent": {
+          "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'",
+          "operationClass": "bash",
+          "timeoutMs": 30000
+        }
+      },
+      "executionCoupling": "inline",
+      "intent": {
+        "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'",
+        "operationClass": "bash",
+        "timeoutMs": 30000
+      }
+    }
+  ]
+}

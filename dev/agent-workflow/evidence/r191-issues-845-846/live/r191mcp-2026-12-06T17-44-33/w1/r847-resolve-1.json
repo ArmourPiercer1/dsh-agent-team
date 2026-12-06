@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "value": {
+    "status": "control-resolved",
+    "decision": {
+      "requestId": "ctrl-1d0ctep1s0gusc1gxyh8b171",
+      "decision": "deny",
+      "decider": {
+        "kind": "instance",
+        "instanceId": "inst-leader",
+        "role": "leader"
+      },
+      "scope": {
+        "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-44-33",
+        "subject": {
+          "kind": "instance",
+          "instanceId": "inst-1tfs3ht001cy"
+        },
+        "targetInstanceId": "inst-1tfs3ht001cy",
+        "actionName": "admission-ask",
+        "correlation": "admission:call-r191-bh8wv67d",
+        "toolName": "bash"
+      },
+      "requestSequence": 6,
+      "decisionSequence": 7,
+      "createdAt": "2026-12-06T17:45:14.627Z",
+      "note": "r191 kit: deny the governed ask so the member turn settles"
+    }
+  }
+}

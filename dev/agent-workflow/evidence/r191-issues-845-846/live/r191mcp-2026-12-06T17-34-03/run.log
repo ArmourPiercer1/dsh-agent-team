@@ -1,0 +1,19 @@
+[2026-12-06T17:34:03.031Z] === r191 mcp-face live verification r191mcp-2026-12-06T17-34-03 ===
+[2026-12-06T17:34:03.032Z] worktree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+[2026-12-06T17:34:03.032Z] testuse=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use @ 639ed01539
+[2026-12-06T17:34:03.032Z] evidence=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r191-issues-845-846/live/r191mcp-2026-12-06T17-34-03
+[2026-12-06T17:34:13.047Z] stable pre-probes: 3080=401 3180=unreachable: The operation was aborted due to timeout
+[2026-12-06T17:34:13.480Z] ── world w1: ports host=3187 mock=3512 s=3493 p=- ──
+[2026-12-06T17:34:18.007Z] w1: mini-MCP S up on 3493
+[2026-12-06T17:34:18.018Z] w1 mock: mock: listening on 127.0.0.1:3512
+[2026-12-06T17:34:18.018Z] w1: mock model up on 3512
+[2026-12-06T17:34:18.018Z] profile not initialized yet — running a throwaway boot to let the host create it
+[2026-12-06T17:34:20.025Z] throwaway boot OK: http://127.0.0.1:3187/?token=REDACTED
+[2026-12-06T17:34:22.893Z] w1: host ready at http://127.0.0.1:3187 toolCount=15
+[2026-12-06T17:34:23.187Z] w1 mock: mock: 1 [messages] text reply (19 chars): "R191_W1_LEADER_DONE"
+[2026-12-06T17:34:23.189Z] w1 mock: mock: 2 [messages] text reply (19 chars): "R191_W1_LEADER_DONE"
+[2026-12-06T17:34:23.659Z] w1: leader request captured (seq=2)
+[2026-12-06T17:34:24.364Z] w1-host: stopped killed=true portFree=true
+[2026-12-06T17:34:24.364Z] FATAL in world run: team_create_member: rejected: {"status":"rejected","code":"TEAM_RUNTIME_POLICY_RESOLUTION_FAILED","message":"activation: child-session creation failed for member 'inst-118up1d19yrh': TeamServiceInstallError: REALM_DECLARATION_INVALID: ToolBinding 'dsh.subprocess/bash' of Member 'inst-118up1d19yrh' declares a process-class execution boundary AND an IO lane narrower than the Member ceiling; the shell executes on the confined process face, whose policy is the CEILING, so the narrower lane would be a claim no code path enforces — declare the ceiling lane (read/write all, network allow) or drop the binding instead of shipping an unenforced narrowing","details":{"source":"activation-provider","providerCode":"ACTIVATION_CHILD_SESSION_CREATION_FAILED","rootSessionId":"session-r191-w1-team-r191mcp-2026-12-06T17-34-03","instance
+[2026-12-06T17:34:33.383Z] teardown portFree={"3187":true,"3188":true,"3493":true,"3494":true,"3495":true,"3512":true,"3513":true}
+[2026-12-06T17:34:33.384Z] witnesses observed 0/0 (gating 0/0)

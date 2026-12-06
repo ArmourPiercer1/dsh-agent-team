@@ -1,0 +1,6 @@
+a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-37-12 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)
+a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-37-12 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)
+a5sf: governed native default mount on 'session-team-child-2854581e54e873901ddb27156c24137e' (@deepseek-ai/dsh-tool-bash-persistent, @deepseek-ai/dsh-tool-fs, @deepseek-ai/dsh-tool-fs-search)
+a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-37-12 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)
+a5m1-authority-refresh: session-team-child-2854581e54e873901ddb27156c24137e generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)
+a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-37-12 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)

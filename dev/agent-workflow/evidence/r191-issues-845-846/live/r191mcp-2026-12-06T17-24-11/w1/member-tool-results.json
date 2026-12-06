@@ -1,0 +1,5 @@
+[
+  "pong:s:w1-mcp",
+  "Error: ADMISSION_EXECUTION_UNAUTHORIZED: tool \"bash\" has no compiled tool-level execution authorization (toolBindings[].authorization + execution.executionBoundary); a process the declaration does not authorize is refused",
+  "<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace/r847-ask-r191mcp-2026-12-06T17-24-11.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"
+]

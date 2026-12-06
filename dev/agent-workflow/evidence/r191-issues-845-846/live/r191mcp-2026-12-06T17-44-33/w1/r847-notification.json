@@ -1,0 +1,6 @@
+{
+  "notificationTurnCount": 3,
+  "seq": 10,
+  "notificationText": "[team-control requestId=ctrl-1d0ctep1s0gusc1gxyh8b171]\nA Team member operation is waiting for Leader approval.\n\nrequestId: ctrl-1d0ctep1s0gusc1gxyh8b171\nrequester: inst-1tfs3ht001cy\nsubject: instance inst-1tfs3ht001cy\ntarget: inst-1tfs3ht001cy\ntool: bash\nsummary: admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:d478bcc0183ba626047fba9acaea578a (executionBoundary=\"confined-subprocess\"))\nintent (non-authoritative display copy): bash printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'\n\nDecide with `team_resolve_control` using this EXACT requestId and a `decision` of `allow` or `deny`.\nRecover or inspect pending requests with `team_list_pending_control`.",
+  "intentLine": "intent (non-authoritative display copy): bash printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'"
+}

@@ -1,0 +1,76 @@
+{
+  "seq": 6,
+  "toolNames": [
+    "bash",
+    "create_goal",
+    "edit",
+    "exit_plan_mode",
+    "get_goal",
+    "glob",
+    "grep",
+    "job_kill",
+    "job_list",
+    "job_output",
+    "list_mcp_resource_templates",
+    "list_mcp_resources",
+    "mcp__r191_row_srv__ping",
+    "present",
+    "read",
+    "read_image",
+    "read_mcp_resource",
+    "skill",
+    "team_list_pending_control",
+    "todo_write",
+    "update_goal",
+    "write"
+  ],
+  "mcpTools": [
+    "mcp__r191_row_srv__ping"
+  ],
+  "roleCounts": {
+    "user": 3,
+    "assistant": 2
+  },
+  "tail": [
+    {
+      "role": "user",
+      "keys": [
+        "role",
+        "content"
+      ],
+      "text": "[team-work requestToken=r191-w2-delegate-1-r191mcp-2026-12-06T17-40-52] R191_W2_MEMBER_r191mcp-2026-12-06T17-40-52 Call mcp__r191_row_srv__ping with msg \"w2-mcp\", then call team_list_pending_control with rootSessionId \"session-r191-w2-team-r191mcp-2026-12-06T17-40-52\", then reply done.\n<system-reminder>\nThe following workspace instructions may be relevant to your work. Use them as guidance when ap"
+    },
+    {
+      "role": "assistant",
+      "keys": [
+        "role",
+        "content"
+      ],
+      "text": ""
+    },
+    {
+      "role": "user",
+      "keys": [
+        "role",
+        "content"
+      ],
+      "text": "pong:s:w2-mcp"
+    },
+    {
+      "role": "assistant",
+      "keys": [
+        "role",
+        "content"
+      ],
+      "text": ""
+    },
+    {
+      "role": "user",
+      "keys": [
+        "role",
+        "content"
+      ],
+      "text": "{\"status\":\"pending-control-listed\",\"rootSessionId\":\"session-r191-w2-team-r191mcp-2026-12-06T17-40-52\",\"pending\":[],\"count\":0,\"truncated\":false}"
+    }
+  ]
+}
