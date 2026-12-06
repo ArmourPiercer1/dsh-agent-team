@@ -1538,12 +1538,16 @@ export function createAgentBindings(deps) {
         // Finding 1 bridge (plan §6): mount under the Agent-keyed scope
         // context (state.mcpMountCtx) — NEVER the shared row ctx — so the
         // upstream serverName registry is per-Agent, not global.
+        // #860: the per-call timeout is the per-server opt-in when the row
+        // config carries it, else the shipped 15_000 (NOT upstream's 60_000);
+        // the comment lives OUTSIDE this call so the F15 §9.2 static witness
+        // (a bounded slice of the call site) keeps seeing the reconnect policy.
         const fiber = state.mcpMountCtx.plugin(mcpClient, {
           transport: 'streamable-http',
           serverName: server.name,
           url: `http://127.0.0.1:${server.port}/mcp`,
           headers: {},
-          toolCallTimeoutMs: 15_000,
+          toolCallTimeoutMs: server.toolCallTimeoutMs ?? 15_000,
           failOnStartupError: true,
           // F15 (plan §5.1-A): the explicit SHORT reconnect policy
           // (never the 0.1.7 defaults) — the 3.5 s pure-backoff grace

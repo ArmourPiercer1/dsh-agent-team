@@ -169,6 +169,15 @@ export interface TeamPluginMcpServer {
   readonly name: string
   /** The mini-MCP port the host serves it on (`null` = not mounted). */
   readonly port: number | null
+  /**
+   * Optional per-server tool-call timeout for the member MCP face, in
+   * milliseconds. Absent = the plugin default (`15_000`, the SHIPPED
+   * value — not the upstream mcp-client default of `60_000`); the mount
+   * uses it verbatim, so a long-running benchmark face is configurable
+   * per server instead of being capped by a hardcoded constant
+   * (issue #860). Validated as an integer in `1..2_147_483_647`.
+   */
+  readonly toolCallTimeoutMs?: number
 }
 
 /**

@@ -240,6 +240,13 @@ function mcpFibers(ctx: AgentCtxDouble, serverName?: string): FiberRecord[] {
     return serverName === undefined || name === serverName
   })
 }
+/** The full recorded mount config (the mcpClient plugin options) of one fiber. */
+function mountOptions(ctx: AgentCtxDouble, serverName: string): Record<string, unknown> {
+  const fiber = mcpFibers(ctx, serverName)[0]
+  if (fiber === undefined) throw new Error(`no mount fiber for server '${serverName}'`)
+  return fiber.options as unknown as Record<string, unknown>
+}
+
 /** The distinct server names with a LIVE (not disposed) fiber, sorted. */
 function liveServers(ctx: AgentCtxDouble): string[] {
   return [...new Set(mcpFibers(ctx).filter((f) => !f.disposed).map((f) => String(f.options?.serverName)))].sort()
@@ -302,7 +309,10 @@ const w1 = await createLiveWorld({
   configOverrides: {
     mcpServer: null,
     mcpServers: [
-      { name: A, port: A_PORT },
+      // Issue #860: A carries the OPTIONAL per-server timeout (the
+      // passthrough probe); B and C omit it and must keep the shipped
+      // 15_000 default byte-identically.
+      { name: A, port: A_PORT, toolCallTimeoutMs: 45_000 },
       { name: B, port: B_PORT },
       { name: C, port: C_PORT },
     ],
@@ -797,6 +807,16 @@ describe('multi-MCP 6.1 — the role split (the core regression): configured {A,
   it('expert-2 (allow [B]) mounts exactly {B}', () => {
     expect(w1E2Live).toEqual([B])
   })
+  // ---- issue #860: the per-server tool-call timeout passthrough ----------
+  it('#860: a configured per-server toolCallTimeoutMs reaches the mcpClient mount', () => {
+    expect(mountOptions(w1Leader, A).toolCallTimeoutMs).toBe(45_000)
+  })
+  it('#860: a server WITHOUT the field mounts with the shipped 15_000 default', () => {
+    // The default is NOT the upstream mcp-client 60_000: the shipped value
+    // stays 15_000 so this additive field changes nothing for existing rows.
+    expect(mountOptions(w1Leader, B).toolCallTimeoutMs).toBe(15_000)
+  })
+
   it('expert-3 (deny) mounts NOTHING (the template deny wins over the durable allow)', () => {
     expect(w1E3Live).toEqual([])
   })
