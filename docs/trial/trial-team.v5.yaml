@@ -28,8 +28,11 @@
 # `authorization: ask`: the shell is not denied, it is HELD for review. With
 # `reviewRouting` enabled and the host opted in, that ask becomes a durable
 # Alpha.6 case leg whose current reviewer is the Officer; the Officer's `allow`
-# is consumed once by the last-mile guard, and the confined child then runs under
-# the Worker's own read/write lanes. A deny is terminal. Note the shape this
+# is consumed once by the last-mile guard. The approved call then runs in the
+# governed Member's PERSISTENT PTY (issue #856 — NOT a per-command fresh child):
+# cwd/env/background state survive across calls, and the effective read/write
+# policy is the Member ceiling (`memberIoCeilings`), not a per-binding
+# narrowing. A deny is terminal. Note the shape this
 # forces: the ask is a TOOL-level authorization, so it applies to every Member
 # (the v4/v5 grammar has no per-template toolBindings) — the Officer simply never
 # calls a shell.
@@ -43,12 +46,18 @@
 #
 #   dsh.subprocess/bash  ask / confined-subprocess
 #       The Worker may run a shell command, after an approved case.
-#       `confined-subprocess` is the ONLY boundary that gives the command an
-#       OS-confined executor; the command is a fresh confined child (no
-#       persistent shell, no interactive stdin) and the binding's own
-#       read/write/network lanes — intersected with the Member ceiling — still
-#       bound what the child may touch. `trusted-host` is deliberately NOT used:
-#       it would run an unbounded host process.
+#       `confined-subprocess` is the ONLY boundary CLASS that admits a
+#       process-class call with an OS-confined executor. It describes the
+#       execution-boundary category; it does NOT promise a fresh child per
+#       command. On the shipped `.48` path the governed Member's `bash` is a
+#       PERSISTENT GOVERNED PTY: cwd/env/background state survive across calls,
+#       and its effective read/write bound is the MEMBER CEILING
+#       (`memberIoCeilings`). A narrower per-binding lane on a process-class
+#       binding is refused (`REALM_DECLARATION_INVALID`) and the realm mount
+#       skips the IO realm for such bindings — the lane values beside this
+#       fragment are the grammar's shape, not an extra runtime narrowing.
+#       `trusted-host` is deliberately NOT used: it would run an unbounded host
+#       process.
 #
 #   dsh.fs/write         allow / trusted-host
 #       Declaring the file writer is what makes the write lane executable at all
@@ -241,8 +250,10 @@ memberIoCeilings:
         mode: deny
         default: deny
 # THE EXECUTION AUTHORIZATION (issue #830), team-scoped by the grammar. See the
-# header for what each entry means and why the boundary is `confined-subprocess`
-# for the shell, and why its authorization is `ask` (the revision-2 approval lane).
+# header for what each entry means, why the boundary CLASS is
+# `confined-subprocess` for the shell (a persistent governed PTY at the Member
+# ceiling — issue #856: NOT a fresh child per command), and why its
+# authorization is `ask` (the revision-2 approval lane).
 toolBindings:
   - owner: dsh.subprocess
     name: bash
