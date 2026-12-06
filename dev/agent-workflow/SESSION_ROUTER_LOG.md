@@ -13880,3 +13880,5 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **方案空间**：A 会话独立“打开已有团队”入口（复用既有 `sidebar.footer.action` 槽——`team-new` 已在用——+ `roots.listRoots` + `openTeamMode`；零新 wire 字段、零宿主补丁；**修“找不到/进不去”，不修“空白会话里直接看面板”**）；B 空白根上自绘 Team 面板（用户可见新增更大、双份面板风险，不建议）；C 空初始任务时自动注入一次初始回合（用既有 `teamAdmitInitialWork`，**真花一次推理**、可能触发 Leader 首动作）；D 宿主 chrome/`selectView` seam（`CORE_SEAM_BLOCKER`）。
 - **需 owner 裁决**：① 是否接受 A（侧栏 foot 多一个固定入口）；② 是否允许 C（空任务时自动注入一次初始回合）。两项都在 issue #859 回帖里点名请求。
 - **发布门不动**：`.48` 仍是 shipped trial；PR #822 仍 **DRAFT**；no merge / no release / no new tag；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。本轮 docs-only，故未跑全量门禁（与门禁对象 `c10f10f68` 的差异可 `git diff --stat c10f10f68..HEAD` 查）。
+- **提案回帖**：https://github.com/ArmourPiercer1/dsh-agent-team/issues/859#issuecomment-7467396444 （正文副本 `.artifacts/r11/comments/859-r201.md`，gitignored）；提交 `cdd35ff92`，远端 tip 已核对 = 本地 HEAD。
+- **巡检（00:00Z 槽）**：`.artifacts/issue-watch.pending` 不存在；`gh issue list` 最新 `updatedAt` = #859 23:53Z（即本轮回帖），无外部新 issue / 新评论 ⇒ 不派子代理。
