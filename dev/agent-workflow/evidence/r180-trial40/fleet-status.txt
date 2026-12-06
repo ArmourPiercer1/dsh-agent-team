@@ -1,0 +1,6 @@
+r180-a coldretry rc=0
+r180-b coldretry rc=0
+r180-a preset rc=0
+r180-b preset rc=0
+r180-a remedy-A rc=0
+r180-b remedy-B rc=0

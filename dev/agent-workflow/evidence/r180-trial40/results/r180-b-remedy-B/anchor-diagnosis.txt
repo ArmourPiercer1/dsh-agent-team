@@ -1,0 +1,2 @@
+[dsh-agent-team] bootstrap FAILED: SessionAlreadyExistsError: session "team-root" already exists
+[dsh-agent-team] REMEDY: the Team data unit 'team_domain' for this home is missing or empty, but the anchor session 'team-root' still exists under /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r180-b/sessions, so the host cannot recreate it. Restore the unit from your copy or backup, or start with a fresh empty DSH_HOME. Do not delete the session store to work around this — it holds every conversation in this home.

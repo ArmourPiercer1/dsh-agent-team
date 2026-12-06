@@ -1,0 +1,54 @@
+{
+  "mode": "coldretry",
+  "port": 13073,
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r180-b",
+  "checks": [
+    {
+      "name": "v2 team.create without workspace succeeds",
+      "pass": true,
+      "detail": "code=<none>"
+    },
+    {
+      "name": "the durable row carries defaultWorkspace (the client needs that path)",
+      "pass": true,
+      "detail": "defaultWorkspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r180-b/trial-workspace"
+    },
+    {
+      "name": "the root is in NO workspace before the cold retry (the #832 shape)",
+      "pass": true,
+      "detail": "holders=0"
+    },
+    {
+      "name": "workspace/create accepts the defaultWorkspace path",
+      "pass": true,
+      "detail": "code=<none>"
+    },
+    {
+      "name": "the cold retry is SERVED (no refusal) and returns ok",
+      "pass": true,
+      "detail": "code=<none>"
+    },
+    {
+      "name": "the cold retry ATTACHES the existing root (exactly one workspace row)",
+      "pass": true,
+      "detail": "holders=1"
+    },
+    {
+      "name": "the holding row is the defaultWorkspace path",
+      "pass": true,
+      "detail": "rowPath=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r180-b/trial-workspace"
+    },
+    {
+      "name": "NO session was minted (the rc5 junk-session defect does not occur on this path)",
+      "pass": true,
+      "detail": "minted=[]"
+    },
+    {
+      "name": "a repeated cold retry is idempotent (still exactly one row, no mint)",
+      "pass": true,
+      "detail": "holders=1"
+    }
+  ],
+  "verdict": "PASS",
+  "failed": []
+}

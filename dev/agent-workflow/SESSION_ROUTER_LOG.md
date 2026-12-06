@@ -13599,3 +13599,12 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 单元层：`boot-remedy.test.ts` **14/14**（新增：partial-create 必须同时含两种现场、不得再出现 "holds no Team data yet"；corruption 必须提 anchor 后果；anchor 冲突直连与 `cause` 包装都命中；无 `sessionId` 不给建议）。
 - 已实测的边界：这是**提示文本**，不自动修；真实浏览器 GUI 仍未打开。
 - 状态：`v0.3.0-trial.40` 待切；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+**Round 180 补记 —— `.40` 的门禁、两世界舰队，以及一次探针自伤（同日）**
+
+- 门禁：`588399643`（release commit）上 `--full` = `pass=10 fail=0 skip=0 refused=0`（**301.5 s**，10 腿全过）。annotated tag `v0.3.0-trial.40` peel = `588399643`，分支与 tag 均已推远端。
+- **环境事实（会伪装成代码问题，必须记账）**：这台机器的 `HTTP(S)_PROXY=http://127.0.0.1:7897` + `NODE_USE_ENV_PROXY=1`，而代理已坏（SSL connect error）。pnpm/node 的所有请求被送进死代理，gate 前几次卡在 `install` 与 `artifacts-at-head` 二十多分钟、CPU 接近 0。把代理变量 `env -u` 掉直连 IPv4 后：同一 scratch 安装 3.5 s、gate `install` 0.7 s、`artifacts-at-head` 15.6 s。此后所有 gate / `pnpm install` / `git push` 都按去代理环境跑。
+- 舰队：从 tag 自己的字节装 2 个全新世界（`r180-a` rc.2/3223、`r180-b` rc.5/13073），两条 lane 并行、每 lane 顺序跑 `coldretry` → `preset` → 补救话端到端。结果：coldretry rc.2 **9/9**、rc.5 **9/9**；preset rc.2 **4/4**、rc.5 **4/4**；变体 A（首次启动被打断）**12/12**；变体 B（跑过团队、丢一个 baseline stamp）**15/15**。变体 B 的五次 boot 依次证明：损坏时补救话**禁止**删可能带行的 unit → 按补救话恢复副本后干净启动且行为 `2,3,2` → 硬删 unit 后命中 `SessionAlreadyExistsError` **并且**打出 anchor-conflict 补救话（点名 `team-root`、`sessions` 根、两条出路、不要删 session 存储）。证据 `dev/agent-workflow/evidence/r180-trial40/`。
+- **探针自伤（保留原样，不删）**：第一版驱动把「恢复后的 unit 文件已有 10 个 stamp」当"已恢复"信号，而这个信号在宿主还没启动时就成立 → 启动 2 秒后杀掉健康宿主，把拆卸期的 `TeamDomain is closed` 读成修复失败（变体 B 14/15）。同一世界同一副本按"等 HTTP 起来再判"重跑：2 秒 `401`、`0` 条 bootstrap 失败、remote 挂载、旧 Team root 复活。驱动改为 `wait_http` + 5 秒沉降后才数失败；两世界重新 provision 后复跑全绿，第一版结果留在 `superseded-run1/`。
+- 安装面说明：两个 profile 里声明的是真实 spec `github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.40`；这轮 github.com:443 有一段时间不可达，解析走了同 tag 的本地 bare 镜像（`git insteadOf` 重写，镜像 commit `58839964385f`），装进去的 `boot-remedy.js` 里 `.40` 独有的 `Do NOT delete it` 标记存在——字节与 tag 一致这一点是被检查过的，不是假设。
+- 状态：`v0.3.0-trial.40` 已切并推送；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
