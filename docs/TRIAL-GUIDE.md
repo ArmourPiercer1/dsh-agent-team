@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.46`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.48`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -33,6 +33,11 @@ round 188–190（2026-12-06）的最新三轮见本文「round 188–190（2026
 round 185–187（2026-12-06）的两轮见本文「round 185–187 … 累计到 `v0.3.0-trial.44`」一节：
 **声明了审批却兑现不了的车道在装的那一步被拒**，且**被拒的安装现在报出自己的身份**
 （`TEAM_RUNTIME_POLICY_RESOLUTION_FAILED` + `details.cause.details.causeCode`），不再替存储背锅。
+
+round 191 把主人真用 `.46` 时撞到的缺陷发成 `v0.3.0-trial.47`（#845 的 MCP 迟到握手不再被判定成"成员扩权"、#846 的 preset MCP 面遮蔽 + 成员身份上下文 + 空 pending 列表），
+`v0.3.0-trial.48` 补上 #845 的另一半——`mcp-resources` 三件套（`list_mcp_resources` / `list_mcp_resource_templates` / `read_mcp_resource`）在四个竞态点同样按异步 MCP 面处理，**`.47` 在这一面上是坏的**——以及 #847 Option A（`reviewPayload` 携带一份**非权威**的人类意图显示副本：shell 命令 / 文件哈希 + 字节数，4 KiB/16 KiB 上限；`team_list_pending_control` 把它摊平给 Leader）和 #846 的收尾。
+`.48` 的门禁 verdict 就在 tag 注记里：`DSH-CI-VERDICT pass pass=10 fail=0 … seconds=320.9`、artifacts `drift=0`；装路径在真机上按 GitHub 远端装过，见 `dev/agent-workflow/evidence/r191-issues-845-846/` 与 `dev/agent-workflow/evidence/r20261207020200-bsk-trial/`。
+**`.48` 之后、还没进任何 tag 的修复**（下一次 tag 才发货；别在 `.48` 上等它们）：#853（惰性 `teamEnvelope.deny` 条目移除 + 信封封闭性 pin）、#861 两半（hold 通知不再自称"不可允许/不可拒绝"；被扣住的请求一旦有 durable 决议，追加一条终态通知）、#860（每个 `mcpServers[]` 条目可带 `toolCallTimeoutMs`；不配则与 `.48` 完全一致）。#862(B)（成员徽标"运行中"实为**耐久在编**状态，不随回合存活）**未修**。
 
 round 160–170（2026-12-06）累计到 `v0.3.0-trial.33`：这一段修的都是**试用时真正撞到的使用缺陷**，不是文档轮。
 （1）round 160/161：Team 摘要与 dock 徽标不再指向屏幕上不存在的 tab 条，摘要本身成为"回到这个团队"的入口（issue #832 两半）。
@@ -662,10 +667,10 @@ R149-D2 补上。
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.46`（annotated，round 190，peel `86bda6711`；**相对 `.45` = 同 token 重放一条已终结 `FAILED` 的操作时，回答新的封闭码 `TEAM_RUNTIME_OPERATION_FAILED`（`providerCode: ACTIVATION_OPERATION_FAILED`）而不是 `TEAM_RUNTIME_DURABLE_WRITE_FAILED`；新码已进远端封闭白名单，客户端 composition bundle 随之重建**，见本文 round 188–190 一节与 `dev/agent-workflow/evidence/r190-trial46/`） | `git rev-parse v0.3.0-trial.46^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.45`（annotated，round 189，peel `8dd2901ca`；修复提交 `092473eef`；**相对 `.44` = 一个被永久拒绝的成员激活把耐久操作行收成终态 `FAILED`（带 `failureDiagnostic`），而不是永远留在 `PREPARED`**，见 `dev/agent-workflow/evidence/r189-trial45/`）；历史标签（不再是当前）：`.44`（round 188，peel `74726e368`）、`.28`（round 159，peel `d09d96cba`；#839 的 52 个激活/团队错误码过网 + #838 诊断半边）、`.27`（round 158，peel `6bd11edb9`）、`.26`（round 157，peel `5f2bd2e09`） | `git rev-parse v0.3.0-trial.45^{commit}` |
-| tag 指向的 commit | `86bda6711`（`.46` 的版本提交；`git rev-parse v0.3.0-trial.46^{commit}` 给的就是它；它的父提交是修复提交 `42a8f8d56`）。**它不是包含本文档的最新提交**——报告/指南/证据的提交落在 tag 之后（`docs/**` 不在 `package.json#files` 里，不随包发货；tag 只需要版本行与要发货的 `.agents/skills`）。旧版的这一行曾写"就是包含本文档的那个提交"，对 `.24` 及更早的 tag 已经不成立，见下方勘误 | `git rev-parse v0.3.0-trial.46^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.46` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.48`（annotated，round 191，peel `3f7fa25eb`；**相对 `.46` = #845 两半（MCP 迟到握手不再判定成员扩权，含 `mcp-resources` 三件套）+ #846（preset 级 MCP 面遮蔽、成员身份上下文、空 pending 列表）+ #847 Option A（`reviewPayload` 的非权威人类意图显示副本，`team_list_pending_control` 摊平）**；门禁 verdict 见 tag 注记 `pass=10 fail=0 seconds=320.9`、artifacts `drift=0`；见 `dev/agent-workflow/evidence/r191-issues-845-846/`，真机 GitHub 安装见 `dev/agent-workflow/evidence/r20261207020200-bsk-trial/`） | `git rev-parse v0.3.0-trial.48^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.47`（annotated，round 191，peel `3cd5473dd`；**`.48` 的 tag 注记明写 `.47` 在 #845 的 `mcp-resources` 面上是坏的**，所以 `.47` 只作历史）；更早的历史标签：`.46`（round 190，peel `86bda6711`）、`.45`（round 189，peel `8dd2901ca`）、`.44`（round 188，peel `74726e368`）、`.28`（round 159，peel `d09d96cba`；#839 的 52 个激活/团队错误码过网 + #838 诊断半边）、`.27`（round 158，peel `6bd11edb9`）、`.26`（round 157，peel `5f2bd2e09`） | `git rev-parse v0.3.0-trial.47^{commit}` |
+| tag 指向的 commit | `3f7fa25eb`（`.48` 的版本提交；`git rev-parse v0.3.0-trial.48^{commit}` 给的就是它；它的父提交是 `7b14b372c`）。**它不是包含本文档的最新提交**——报告/指南/证据的提交落在 tag 之后（`docs/**` 不在 `package.json#files` 里，不随包发货；tag 只需要版本行与要发货的 `.agents/skills`）。旧版的这一行曾写"就是包含本文档的那个提交"，对 `.24` 及更早的 tag 已经不成立，见下方勘误 | `git rev-parse v0.3.0-trial.48^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.48` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -745,10 +750,10 @@ pnpm store path        # 必须回显 $PWD/.xdg-trial/pnpm/store/v11，否则先
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.46
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.48
 ```
 
-> **本轮披露**：coordinator **没有**验证 `.46` 从 `github:` 远端的全新零状态安装——两个复测世界是从**本地裸镜像的同一个 tag**（`git+file://…`）装出来的，装出的字节与 tag 的 git 树一致；照上面这条命令跑的人，就是 `.46` 远端安装路径的第一个真实测试。
+> **披露**：`.48` 的**全新零状态 GitHub 远端安装**已在真机 trial 里跑过（`github:…#v0.3.0-trial.48`，`corepack pnpm@11.7.0`，未用本地镜像，见 `dev/agent-workflow/evidence/r20261207020200-bsk-trial/REPORT.md` 的安装段与 `logs/`）；早先 `.46` 那轮的同类披露（本地裸镜像安装，见本文 round 188–190 一节）是那一轮的事实，**不再适用于当前 tag**。
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
 - 这条命令把 tag 的 commit 作为 git 依赖装进 `$DSH_HOME/profiles/web`，**安装期不跑任何构建脚本**
@@ -767,9 +772,9 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 # 3) 兼容检查没有拒绝：安装输出里没有 "is incompatible with dsh" / 没有回滚提示
 ```
 
-预期（`github:` 安装的形状；本轮只在本地镜像上装过 `.46`，见 §3.2 披露）：
+预期（`github:` 安装的形状；`.48` 的 GitHub 远端安装已在真机跑过，见 §3.2 披露）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.46"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.48"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -782,7 +787,7 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.46^{commit}
+git rev-parse v0.3.0-trial.48^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
@@ -1185,6 +1190,25 @@ set -a; . ./.env; set +a
 
 **注意"有没有"本身就是结论**：一个 `ungoverned` Member **不会**产生 `centre/**` 下的任何事实或
 settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合起来不能证明受治；必须看到第 3 条的事实。
+
+### 7.1 「本轮改动」卡片怎么读 —— issue #865（宿主行为，不是本插件的行为）
+
+会话头上那张「本轮改动」卡是**宿主** `packages/deliverables/workspace-changes` 出的，它的语义是
+**"这一回合的时间窗口内，整棵 git 工作树的差异"**，不是"这个回合里的成员改了什么"。observed：
+
+- 工作树根 = `git rev-parse --show-toplevel`（宿主源 `…/deliverables/workspace-changes/src/git.ts:130`）；
+- 快照 = `git add --all` 整棵树（**包含未跟踪、排除 ignored**）后 `write-tree`（同文件 `:154-168`）；
+- 每个顶层回合在开始时记一份 baseline（`recorder.ts:139-140`），回合结束时再快照一次并 `diffTrees`（`recorder.ts:310-313`）；
+- 宿主**没有**给这张卡的 scope / 关闭开关，归因也只会做加法 ⇒ 任何在窗口内写进该仓库的非 ignored 文件
+  （另一个进程写的证据、截图、VOM dump、日志）都会出现在卡里。
+
+**所以**：不要把卡里的行读成"某个成员改了它"。mitigation（照做即可避开误读）：
+① 让会话 workspace 落在**不在 git 仓库里**的目录（或一个专门给本 trial 的干净仓库）；
+② 一个回合在飞的时候，不要往那个仓库写非 ignored 文件（我们的 evidence 采集就会触发这张卡）；
+③ 真要归因时，看 Member transcript 里的工具调用与 `centre/**` 的 execution 事实，而不是这张卡。
+
+宿主侧要真正修（每回合只报该回合成因 / 可配 scope）是上游补丁 ⇒ `CORE_SEAM_BLOCKER`，已作为 issue #865 记录；
+本 trial 只做这条披露。
 
 ---
 

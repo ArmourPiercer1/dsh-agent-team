@@ -13882,3 +13882,14 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **发布门不动**：`.48` 仍是 shipped trial；PR #822 仍 **DRAFT**；no merge / no release / no new tag；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。本轮 docs-only，故未跑全量门禁（与门禁对象 `c10f10f68` 的差异可 `git diff --stat c10f10f68..HEAD` 查）。
 - **提案回帖**：https://github.com/ArmourPiercer1/dsh-agent-team/issues/859#issuecomment-7467396444 （正文副本 `.artifacts/r11/comments/859-r201.md`，gitignored）；提交 `cdd35ff92`，远端 tip 已核对 = 本地 HEAD。
 - **巡检（00:00Z 槽）**：`.artifacts/issue-watch.pending` 不存在；`gh issue list` 最新 `updatedAt` = #859 23:53Z（即本轮回帖），无外部新 issue / 新评论 ⇒ 不派子代理。
+
+## Round 202 — 2026-12-07 08:15 (+08) — 修掉试用指南的"装错 tag"缺陷（`.46`→`.48`）+ #865 卡片读取披露
+
+- **发现的缺陷**：`docs/TRIAL-GUIDE.md` 的标题、§1 身份表（当前 tag / 前一个 tag / tag commit / 包版本）、§3.2 安装命令、§3.3 预期依赖、§3.4 复核命令**全都还写着 `.46`**；而 `.47`/`.48` 已发货（`.48` peel `3f7fa25eb`）。照指南装的人会装回主人已经否掉的那一版，并把 `.47`/`.48` 修掉的 #845/#846/#847 症状重新报一遍——这是一条**直接损害离线试用循环**的文档缺陷。round 191 的 `861bd8f3b` 只改了 `docs/trial/TRIAL-REPORT.md` 的 tag 行，指南没跟上。
+- **本轮修法（docs-only，无产品代码）**：
+  ① 标题与 §1 四行、§3.2/§3.3/§3.4 命令全部改到 `.48`（peel `3f7fa25eb`，父 `7b14b372c`，包版本 `0.3.0-trial.48`）；`.47` 挪到"前一个 tag"并写明 `.48` 的注记判定**`.47` 在 #845 的 `mcp-resources` 面是坏的**；`.46` 及更早进历史列表。
+  ② 顶部新增一段：`.47` = #845（MCP 迟到握手不再判定成员扩权）+ #846（preset MCP 面遮蔽 / 成员身份上下文 / 空 pending 列表）；`.48` = #845 另一半（`mcp-resources` 三件套在四个竞态点）+ #847 Option A（`reviewPayload` 非权威人类意图显示副本 ≤4 KiB/16 KiB，`team_list_pending_control` 摊平）+ #846 收尾；并把**未进任何 tag 的修复**列清：#853、#861 两半、#860（`toolCallTimeoutMs`），外加 **#862(B) 未修**。
+  ③ 旧的"`.46` 只在本地裸镜像装过"披露替换为**真实事实**：`.48` 的全新零状态 **GitHub 远端安装**已在真机 trial 跑过（`r20261207020200-bsk-trial/REPORT.md`，`corepack pnpm@11.7.0`，未用镜像）。
+  ④ 新增 §7.1「本轮改动」卡片怎么读（issue #865）：卡是宿主 `deliverables/workspace-changes` 的**整棵工作树时间窗差异**（`git.ts:130` 取 `--show-toplevel`、`:154-168` `git add --all` + `write-tree`；`recorder.ts:139-140` baseline、`:310-313` after + `diffTrees`），含未跟踪、排 ignored，宿主无 scope/关闭开关 ⇒ 别的进程写的证据/截图也会上卡；给出三条避开误读的 mitigation，并写明宿主修复 = `CORE_SEAM_BLOCKER`（已记 #865）。
+- **本轮未做**：#862(B) 的 copy 修正仍未动（trial 跑的是已安装的 `.48`，改完也看不到效果，留给专门一轮做构建 + 门禁 + 浏览器验证）；产品代码零变更、无新 wire 字段。
+- **发布门不动**：`.48` 仍是 shipped trial；PR #822 仍 **DRAFT**；no merge / no release / no new tag；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。docs-only，故未跑全量门禁。
