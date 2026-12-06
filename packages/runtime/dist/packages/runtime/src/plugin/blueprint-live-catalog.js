@@ -20,7 +20,10 @@
  *     strong-parsed on demand).
  *
  * Semantics stay pinned to the static catalog: the same not-found wording
- * (`MALFORMED_DTO` `blueprint-not-found`), the same revision order
+ * (issue #839: translated one layer up into `TEAM_BLUEPRINT_NOT_FOUND`, the
+ * plugin vocabulary, because the DOMAIN's `MALFORMED_DTO` `blueprint-not-found`
+ * is the frozen wording shared by domain catalog surfaces and the domain has no
+ * access to plugin codes), the same revision order
  * (`compareBlueprintRevisions` — exported from the domain for exactly this
  * sharing), the same `snapshotOf` derivation (`toBlueprintSnapshotRef`).
  *
@@ -30,7 +33,32 @@
  * @module @dsh-agent-team/runtime/src/plugin/blueprint-live-catalog
  */
 import { blueprintNotFound, compareBlueprintRevisions, toBlueprintSnapshotRef, } from '../../../domain/blueprint/src/index.js';
-import { parseBlueprintId } from '../../../contracts/src/index.js';
+import { parseBlueprintId, TeamContractError } from '../../../contracts/src/index.js';
+import { TeamPluginError } from './types.js';
+/**
+ * Translate the DOMAIN catalog's frozen not-found failure into the plugin
+ * vocabulary (issue #839).
+ *
+ * `blueprintNotFound()` throws `MALFORMED_DTO` with
+ * `reason: 'blueprint-not-found'` — the documented, frozen wording EVERY
+ * domain catalog surface shares (plan BP4). That is correct one layer down:
+ * the domain has no access to plugin-level `TEAM_*` codes. This facade is the
+ * runtime layer that does, so a well-formed request naming an absent identity
+ * must leave it as `TEAM_BLUEPRINT_NOT_FOUND` instead of telling the operator
+ * their request was malformed. The domain's message text is carried through
+ * unchanged, and any other failure (an `INVALID_BLUEPRINT_ID` grammar
+ * refusal, a programming error) passes through untouched.
+ */
+function translateCatalogFailure(error) {
+    if (error instanceof TeamContractError &&
+        error.code === 'MALFORMED_DTO' &&
+        error.details?.reason === 'blueprint-not-found') {
+        return new TeamPluginError('TEAM_BLUEPRINT_NOT_FOUND', error.message, {
+            ...(error.details ?? {}),
+        });
+    }
+    return error;
+}
 /**
  * Build the live `BlueprintCatalog` over one authority. Every access
  * observes the current state (fresh scan).
@@ -61,11 +89,16 @@ export function createLiveBlueprintCatalog(authority) {
             return false;
         },
         listRevisions: (rawId) => {
-            const blueprintId = parseBlueprintId(rawId);
-            const revisions = revisionsOf(blueprintId);
-            if (revisions.length === 0)
-                blueprintNotFound(blueprintId);
-            return Object.freeze(revisions.sort(compareBlueprintRevisions));
+            try {
+                const blueprintId = parseBlueprintId(rawId);
+                const revisions = revisionsOf(blueprintId);
+                if (revisions.length === 0)
+                    blueprintNotFound(blueprintId);
+                return Object.freeze(revisions.sort(compareBlueprintRevisions));
+            }
+            catch (error) {
+                throw translateCatalogFailure(error);
+            }
         },
         resolve: (rawId, rawRevision) => authority.resolve(rawId, rawRevision),
         resolveLatest: (rawId) => authority.resolve(rawId),

@@ -13,7 +13,8 @@
  * tag-world evidence (`.artifacts/r169/fleet/evidence/r169-w-g1/`) measured it
  * for `r169-bad-capability`, `r169-bad-extra-field` and
  * `r169-bad-value-resource`: all three listed `current`, all three refused by
- * `catalog.get` with `MALFORMED_DTO`.
+ * `catalog.get` with `MALFORMED_DTO` (issue #839 later re-coded that
+ * found-but-unparseable refusal as `TEAM_BLUEPRINT_SOURCE_INVALID`).
  *
  * THE R168 PRECEDENT (agentPresets/list). A broken row is not filtered out; it
  * stays in the roster carrying a one-line `broken` diagnostic string, and the
@@ -277,11 +278,15 @@ describe('R173 catalog.list: a broken saved Blueprint is visible, not usable-loo
     expect(state).not.toHaveProperty('broken')
   })
 
-  it('catalog.get still fails closed on the broken document (the resolve path is untouched)', () => {
+  it('catalog.get still fails closed on the broken document — now as TEAM_BLUEPRINT_SOURCE_INVALID (issue #839: content, not request)', () => {
     // The fix is a LISTING projection; it must not turn the refusal into a
-    // success, nor pre-empt it with a different error code.
+    // success, nor pre-empt it with a different error code. Issue #839 later
+    // re-coded stored-document parse failures from the shared `MALFORMED_DTO`
+    // to the closed plugin vocabulary — the operator is told to repair the
+    // DOCUMENT, not that their request was malformed. The message still names
+    // the offending source.
     expect(BROKEN_GET.ok).toBe(false)
-    expect(BROKEN_GET.error?.code).toBe('MALFORMED_DTO')
+    expect(BROKEN_GET.error?.code).toBe('TEAM_BLUEPRINT_SOURCE_INVALID')
     expect(BROKEN_GET.error?.message ?? '').toContain('broken.yaml')
   })
 

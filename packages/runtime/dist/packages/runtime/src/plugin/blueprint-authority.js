@@ -61,26 +61,46 @@
  * anchor is NOT a duplicate); only two plain SAVED sources with the same
  * `(blueprintId, revision)` fail loud `TEAM_BLUEPRINT_REVISION_DUPLICATE`.
  *
- * Strong-parse failures propagate as the domain's `TeamContractError`
- * (annotated with the source name, the static catalog's established
- * convention); I/O, duplicate, integrity and fence failures are
- * `TeamPluginError` with the closed `TEAM_BLUEPRINT_*` codes.
+ * Strong-parse failures are translated into the plugin vocabulary
+ * `TEAM_BLUEPRINT_SOURCE_INVALID` (issue #839): the source was FOUND and READ,
+ * its DOCUMENT is broken — the operator repairs the file, not the request. The
+ * original domain code and details ride under `detail` (`domainCode`, plus the
+ * parser's own keys and `sourceName`). A requested identity the catalog does
+ * not carry is `TEAM_BLUEPRINT_NOT_FOUND`; a genuinely unreadable file keeps
+ * `TEAM_BLUEPRINT_FILE_UNREADABLE`. I/O, duplicate, integrity and fence
+ * failures are `TeamPluginError` with the closed `TEAM_BLUEPRINT_*` codes.
  *
  * @module @dsh-agent-team/runtime/src/plugin/blueprint-authority
  */
 import { BLUEPRINT_VERSION_REFUSAL_CODES, declaredBlueprintSchemaVersion, inspectBlueprintSource, RETIRED_BLUEPRINT_DOCUMENT_VERSIONS, SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS, compareBlueprintRevisions, parseBlueprint, toBlueprintSnapshotRef, } from '../../../domain/blueprint/src/index.js';
-import { parseBlueprintId, parseBlueprintRevision, teamContractError, TeamContractError, } from '../../../contracts/src/index.js';
+import { parseBlueprintId, parseBlueprintRevision, TeamContractError, } from '../../../contracts/src/index.js';
 import { TeamPluginError } from './types.js';
 const identityKey = (blueprintId, revision) => `${blueprintId}@${revision}`;
-/** Strong-parse with the static catalog's source-name annotation. */
+/**
+ * Strong-parse with the static catalog's source-name annotation, translated
+ * into the PLUGIN vocabulary (issue #839).
+ *
+ * The authority FOUND and READ this source (a saved file, a frozen registry
+ * row, or the anchored bootstrap text); only its CONTENT failed to become a
+ * `TeamBlueprint`. That is a different operator action from "your request
+ * named a blueprint that does not exist", so the domain parser's
+ * `MALFORMED_DTO` must not be the wire answer: the failure becomes
+ * `TEAM_BLUEPRINT_SOURCE_INVALID`, which is a closed, path-free plugin code.
+ * The original domain code and its details are preserved under `domainCode`
+ * and the same detail keys, so nothing diagnostic is lost.
+ *
+ * ONLY a `TeamContractError` from `parseBlueprint` is translated; any other
+ * throw (a programming error, a non-Error) propagates untouched.
+ */
 function parseNamedSource(text, name) {
     try {
         return parseBlueprint(text);
     }
     catch (error) {
         if (error instanceof TeamContractError) {
-            throw teamContractError(error.code, `${error.message} (source: ${name})`, {
+            throw new TeamPluginError('TEAM_BLUEPRINT_SOURCE_INVALID', `${error.message} (source: ${name})`, {
                 ...(error.details ?? {}),
+                domainCode: error.code,
                 sourceName: name,
             });
         }
@@ -412,7 +432,12 @@ export function createBlueprintAuthority(options) {
         const key = identityKey(blueprintId, revision);
         const identity = scanIdentities().get(key);
         if (identity === undefined) {
-            throw teamContractError('MALFORMED_DTO', `blueprint not found in catalog: ${blueprintId}`, { blueprintId, reason: 'blueprint-not-found' });
+            // Issue #839: the request is well-formed (both parts already passed the
+            // grammar fences) and the catalog simply has no such identity. The
+            // plugin vocabulary names that condition, so the wire no longer reports
+            // it as a malformed DTO. Message text is the static catalog's established
+            // wording, preserved verbatim for callers that assert on it.
+            throw new TeamPluginError('TEAM_BLUEPRINT_NOT_FOUND', `blueprint not found in catalog: ${blueprintId}`, { blueprintId, reason: 'blueprint-not-found' });
         }
         // The version gate runs BEFORE any source is read or strong-parsed, and
         // before the origin branches: a retired document is refused the same way
@@ -500,7 +525,10 @@ export function createBlueprintAuthority(options) {
             if (rawRevision === undefined) {
                 const latest = latestRevisionOf(blueprintId);
                 if (latest === undefined) {
-                    throw teamContractError('MALFORMED_DTO', `blueprint not found in catalog: ${blueprintId}`, { blueprintId, reason: 'blueprint-not-found' });
+                    // Same translation as `resolveExact` (issue #839): a well-formed id
+                    // with no revisions at all is a NOT-FOUND identity, not a malformed
+                    // DTO.
+                    throw new TeamPluginError('TEAM_BLUEPRINT_NOT_FOUND', `blueprint not found in catalog: ${blueprintId}`, { blueprintId, reason: 'blueprint-not-found' });
                 }
                 return resolveExact(blueprintId, latest);
             }

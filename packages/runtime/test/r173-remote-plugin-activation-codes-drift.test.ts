@@ -71,6 +71,10 @@ describe('r173 — remote invariant-4b vocabulary admits the activation/plugin s
     // is not, and the boundary matches by VALUE.
     expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_PLUGIN_ERROR_CODES.TEAM_BLUEPRINT_DIR_UNREADABLE)).toBe(true)
     expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_PLUGIN_ERROR_CODES.TEAM_BLUEPRINT_FILE_UNREADABLE)).toBe(true)
+    // Issue #839 follow-up: the two codes that split the old shared
+    // `MALFORMED_DTO` — an absent identity vs a found-but-unparseable source.
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_PLUGIN_ERROR_CODES.TEAM_BLUEPRINT_NOT_FOUND)).toBe(true)
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_PLUGIN_ERROR_CODES.TEAM_BLUEPRINT_SOURCE_INVALID)).toBe(true)
     expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_PLUGIN_ERROR_CODES.TEAM_BLUEPRINT_REVISION_DUPLICATE)).toBe(true)
     expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_PLUGIN_ERROR_CODES.TEAM_BLUEPRINT_REVISION_FROZEN)).toBe(true)
     expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_PLUGIN_ERROR_CODES.TEAM_HANDOFF_TEAM_CREATION_UNAVAILABLE)).toBe(true)

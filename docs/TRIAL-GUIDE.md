@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.40`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.41`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -70,6 +70,51 @@ round 174–175（2026-12-06）累计到 `v0.3.0-trial.35`：
 并且每个「文件, 原因」组合只打一次，反复扫描不会刷屏。
 如果你要的是**在 GUI 列表页上**看见坏文件，那需要给 `catalog.list` 加一个附加字段
 （`rejected: [{sourceName, reason, message}]`）——这会改 wire 契约形状，等你裁决，尚未做。
+
+round 182（2026-12-06）累计到 `v0.3.0-trial.41`：
+
+（1）这个 tag **只修一件事**：出错时给你看的那个 `code`，不再把三种完全不同的毛病压成同一个名字。
+背景：插件通过 `/team-remote` 报错时会带一个 `code` 字段，客户端（和看日志的你）本来靠它分支。之前这三种情况
+报的都是同一个 `MALFORMED_DTO`：
+- 你的**请求本身**写错了；
+- 你点名的**蓝图不存在**（`blueprintId` 拼错、或那个蓝图已经不在了）；
+- 蓝图**文件在磁盘上确实存在、也读得出来**，只是里面的 YAML / 字段有错。
+
+第一种和第三种要你做完全相反的事（改请求 vs 改文件），第二种介于两者之间（换一个蓝图）。共用一个码，
+除了读英文消息没有别的办法区分，这就是 round 181 六个世界同时撞到的那条缺陷。
+
+（2）`.41` 的改法：只加**两个具名码**，一个旧码都没有改语义。
+- 点名不存在的蓝图 → `TEAM_BLUEPRINT_NOT_FOUND`。消息文字照旧（仍是 `blueprint not found in catalog: <id>`），
+  `details.reason` 仍是 `blueprint-not-found`，所以只匹配文字的老代码不会突然失灵。
+- 文件读得出来但内容坏了（保存的源文件、以及冻结在注册表里的那一行文本）→ `TEAM_BLUEPRINT_SOURCE_INVALID`。
+  消息后面仍带 `(source: <文件名>)`，并且 `details` 里**同时保留**原来的 `domainCode: "MALFORMED_DTO"` 和解析器
+  给出的具体位置（如 `path`）——诊断信息一点没丢，只是不再冒充"你的请求错了"。
+- 文件**读不出来**（文件消失 / 权限不够 / 一个目录顶着 `.yaml` 的名字）仍是 `TEAM_BLUEPRINT_FILE_UNREADABLE`；
+  目录扫不动仍是 `TEAM_BLUEPRINT_DIR_UNREADABLE`。这条线本轮**特意没有放宽**：内容坏 ≠ 读不出来。
+- 文档版本太旧/太新仍是原来的版本拒绝码（`BLUEPRINT_VERSION_*`），而且版本判定仍然发生在**读文件、解析内容之前**。
+
+（3）只写名字是不够的：`.41` 同时把这两个码加进 remote 的**封闭错误词表**（`REMOTE_BACKING_ERROR_CODES`），
+并加了源码常量漂移机检。这一步不做的话，新码在 wire 上会**退化成 `internal-error`**——`.34` 就是踩了这个坑才补的词表。
+换句话说：报错码不是字符串，是一份要登记的表。
+
+（4）列表侧的连带改动：`catalog.list` 里那个 `broken` 标记（身份标成 `current`、但文档其实解析不了）原来靠
+"这个异常是不是契约错误"来判断；改码之后必须同时认这个新码，否则坏蓝图会重新在列表里**冒充健康**。
+这一条有专门的回归测试盯着。
+
+（5）**没改的边界**（写在这里，免得当成已修）：
+- boot 时插件配置里的内联 anchor 蓝图（`blueprintSource`）解析失败，仍然是 `MALFORMED_DTO`。那条路径不出现在
+  wire 上（host 根本起不来，你看到的是控制台文字），本轮按"不扩大改动面"放过。
+- `team.create` 的创建前预检在 TOCTOU 竞态下，仍会把"蓝图解析不出来"重包成
+  `TEAM_RUNTIME_COMPATIBILITY_BLOCKED` / `blueprint-unresolvable`（请求路径通常更早解析，只有竞态才走到这里）。
+- 真实浏览器 GUI 本轮仍然**没有打开过**。
+
+（6）怎么自己看这条修复：照 §3 装好、§5 启动，然后用一个**不存在的** `blueprintId` 建队——现在返回的 `code`
+应该是 `TEAM_BLUEPRINT_NOT_FOUND`；再把 `$DSH_HOME/blueprints/` 里某个文件改坏（让 YAML 语法错），去取那条蓝图——
+应该拿到 `TEAM_BLUEPRINT_SOURCE_INVALID`，`details.sourceName` 就是那个文件名，`details.domainCode` 是 `MALFORMED_DTO`。
+把同一个文件**删掉**再取，应当变回 `TEAM_BLUEPRINT_FILE_UNREADABLE`：这就是"内容坏"和"读不出来"的分界。
+
+（7）本轮的世界实测（6 个全新世界，rc.2 与 rc.5 各半，每个世界一名独立测试员）在 tag 打出来之后跑，
+读数、逐世界报告与汇总结论记在 `dev/agent-workflow/evidence/r182-trial41/`；本段只写 tag 字节里已经确定的行为。
 
 round 180（2026-12-06）累计到 `v0.3.0-trial.40`：
 

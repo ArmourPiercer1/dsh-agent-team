@@ -61,10 +61,14 @@
  * anchor is NOT a duplicate); only two plain SAVED sources with the same
  * `(blueprintId, revision)` fail loud `TEAM_BLUEPRINT_REVISION_DUPLICATE`.
  *
- * Strong-parse failures propagate as the domain's `TeamContractError`
- * (annotated with the source name, the static catalog's established
- * convention); I/O, duplicate, integrity and fence failures are
- * `TeamPluginError` with the closed `TEAM_BLUEPRINT_*` codes.
+ * Strong-parse failures are translated into the plugin vocabulary
+ * `TEAM_BLUEPRINT_SOURCE_INVALID` (issue #839): the source was FOUND and READ,
+ * its DOCUMENT is broken — the operator repairs the file, not the request. The
+ * original domain code and details ride under `detail` (`domainCode`, plus the
+ * parser's own keys and `sourceName`). A requested identity the catalog does
+ * not carry is `TEAM_BLUEPRINT_NOT_FOUND`; a genuinely unreadable file keeps
+ * `TEAM_BLUEPRINT_FILE_UNREADABLE`. I/O, duplicate, integrity and fence
+ * failures are `TeamPluginError` with the closed `TEAM_BLUEPRINT_*` codes.
  *
  * @module @dsh-agent-team/runtime/src/plugin/blueprint-authority
  */
@@ -183,11 +187,13 @@ export interface BlueprintAuthority {
      * @param blueprintId - the id (grammar-validated).
      * @param revision - the revision; OMIT for the latest under the catalog
      *   order (the live `resolveLatest`).
-     * @throws `MALFORMED_DTO` `blueprint-not-found` (the static catalog's
-     *   closed wording); the strong parse's `TeamContractError` (annotated
-     *   with the source name) for a broken saved source;
-     *   `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH` for a registry-row integrity
-     *   break; `TEAM_BLUEPRINT_FILE_UNREADABLE` for a vanished file.
+     * @throws `TEAM_BLUEPRINT_NOT_FOUND` when the catalog carries no such
+     *   identity (issue #839 — a well-formed request naming a thing that does
+     *   not exist); `TEAM_BLUEPRINT_SOURCE_INVALID` for a found-and-readable
+     *   source whose document does not strong-parse (the original domain code
+     *   and details under `detail`); `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH` for a
+     *   registry-row integrity break; `TEAM_BLUEPRINT_FILE_UNREADABLE` for a
+     *   vanished file (I/O, never widened by the content code).
      */
     resolve(blueprintId: string, revision?: string): TeamBlueprint;
     /**

@@ -50,6 +50,8 @@ import {
  */
 const ACTIVATION_TEMPLATE_NOT_FOUND = 'ACTIVATION_TEMPLATE_NOT_FOUND'
 const PLUGIN_FILE_UNREADABLE = 'TEAM_BLUEPRINT_FILE_UNREADABLE'
+const PLUGIN_NOT_FOUND = 'TEAM_BLUEPRINT_NOT_FOUND'
+const PLUGIN_SOURCE_INVALID = 'TEAM_BLUEPRINT_SOURCE_INVALID'
 const MESSAGING_INTERNAL = 'MESSAGING_INTERNAL'
 
 // Module level (top-level await): drive the real dispatcher over throwing
@@ -113,10 +115,53 @@ const RT = await (async () => {
     p8t3Wire({ blueprintId: 'bp-r173' }),
   )
 
+  // Issue #839 follow-up: the two codes that split the old shared
+  // `MALFORMED_DTO` must cross the boundary as themselves too.
+  const notFoundDispatcher = makeDispatcher({
+    catalog: {
+      list() {
+        return []
+      },
+      get() {
+        throw Object.assign(new Error('blueprint not found in catalog: bp-absent'), {
+          code: PLUGIN_NOT_FOUND,
+          details: { blueprintId: 'bp-absent', reason: 'blueprint-not-found' },
+        })
+      },
+    },
+  })
+  const notFoundResponse = await notFoundDispatcher.dispatch(
+    'catalog.get',
+    p8t3Wire({ blueprintId: 'bp-absent' }),
+  )
+
+  const sourceInvalidDispatcher = makeDispatcher({
+    catalog: {
+      list() {
+        return []
+      },
+      get() {
+        throw Object.assign(
+          new Error("blueprint is missing required field 'leader' at $.leader (source: broken.yaml)"),
+          {
+            code: PLUGIN_SOURCE_INVALID,
+            details: { domainCode: 'MALFORMED_DTO', path: '$.leader', sourceName: 'broken.yaml' },
+          },
+        )
+      },
+    },
+  })
+  const sourceInvalidResponse = await sourceInvalidDispatcher.dispatch(
+    'catalog.get',
+    p8t3Wire({ blueprintId: 'bp-broken', blueprintRevision: 1 }),
+  )
+
   return {
     activationResponse,
     pluginResponse,
     internalResponse,
+    notFoundResponse,
+    sourceInvalidResponse,
   }
 })()
 
@@ -148,5 +193,30 @@ describe('r173 — plugin/activation codes cross the remote boundary as themselv
     expect(error.message).toBe('internal error in remote handler')
     expect(JSON.stringify(error).includes(MESSAGING_INTERNAL)).toBe(false)
     expect(JSON.stringify(error).includes('secret-ledger')).toBe(false)
+  })
+
+  it('passes TEAM_BLUEPRINT_NOT_FOUND through as itself (issue #839: absent identity)', () => {
+    const error = expectError(RT.notFoundResponse).error
+    expect(error.code).toBe(PLUGIN_NOT_FOUND)
+    expect(error.message).toBe('blueprint not found in catalog: bp-absent')
+    expect(error.details.reason).toBe('domain-error')
+    expect(error.details.cause?.code).toBe(PLUGIN_NOT_FOUND)
+    const causeDetails = error.details.cause?.details
+    expect((causeDetails as Record<string, unknown> | undefined)?.['reason']).toBe(
+      'blueprint-not-found',
+    )
+  })
+
+  it('passes TEAM_BLUEPRINT_SOURCE_INVALID through with the preserved domain diagnostics', () => {
+    const error = expectError(RT.sourceInvalidResponse).error
+    expect(error.code).toBe(PLUGIN_SOURCE_INVALID)
+    expect(error.details.reason).toBe('domain-error')
+    expect(error.details.cause?.code).toBe(PLUGIN_SOURCE_INVALID)
+    const causeDetails = error.details.cause?.details as Record<string, unknown> | undefined
+    // No diagnostic loss across the translation: the domain code and the
+    // parser's own detail key survive on the wire.
+    expect(causeDetails?.['domainCode']).toBe('MALFORMED_DTO')
+    expect(causeDetails?.['sourceName']).toBe('broken.yaml')
+    expect(causeDetails?.['path']).toBe('$.leader')
   })
 })

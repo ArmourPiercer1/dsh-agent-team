@@ -568,6 +568,19 @@ export const REMOTE_BACKING_ERROR_CODES = [
     // path-free needs a message scrub at the authority, not a re-add of the
     // omit that produced #839.
     //
+    // ISSUE #839 follow-up — two DISTINCT blueprint-path refusals used to
+    // collapse into one outer `MALFORMED_DTO`. `TEAM_BLUEPRINT_NOT_FOUND` (a
+    // well-formed request names no identity in the live catalog) and
+    // `TEAM_BLUEPRINT_SOURCE_INVALID` (the authority FOUND and READ the source,
+    // but its bytes do not strong-parse) are closed, stable, path-free
+    // refusals that each name the operator's next action — pick another id /
+    // refresh the list vs repair the document — so both belong on the wire.
+    // `TEAM_BLUEPRINT_SOURCE_INVALID` deliberately REPLACES the old
+    // `MALFORMED_DTO` for stored-document parse failures, so the wire no
+    // longer blames the request for a broken file. Neither widens the strict
+    // I/O codes above (`TEAM_BLUEPRINT_FILE_UNREADABLE` /
+    // `TEAM_BLUEPRINT_DIR_UNREADABLE` keep their read-failure meaning).
+    //
     // The ONE member of that constant deliberately NOT here:
     // `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH`. The governance service boundary maps
     // it to `POLICY_STATE_SNAPSHOT_MISMATCH` (see the `mutations` note above),
@@ -576,8 +589,10 @@ export const REMOTE_BACKING_ERROR_CODES = [
     // by `packages/remote/test/r173-remote-plugin-activation-codes.test.ts`.
     'TEAM_BLUEPRINT_DIR_UNREADABLE',
     'TEAM_BLUEPRINT_FILE_UNREADABLE',
+    'TEAM_BLUEPRINT_NOT_FOUND',
     'TEAM_BLUEPRINT_REVISION_DUPLICATE',
     'TEAM_BLUEPRINT_REVISION_FROZEN',
+    'TEAM_BLUEPRINT_SOURCE_INVALID',
     'TEAM_HANDOFF_TEAM_CREATION_UNAVAILABLE',
     'TEAM_PLUGIN_CONFIG_INVALID',
     'TEAM_PLUGIN_CREATE_FAILED',

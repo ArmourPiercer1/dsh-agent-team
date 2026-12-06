@@ -205,11 +205,13 @@ function mapStoreError(error: unknown): never {
  *   (TeamPluginError's singular detail key, which the dispatcher's
  *   invariant-4b pass-through does NOT surface) into this error's
  *   `details` — the key the wire folds under `details.cause.details`;
- * - every other error is re-thrown UNCHANGED: the authority's closed
- *   `MALFORMED_DTO` `blueprint-not-found` (an unresolvable ref identity)
- *   is already a closed wire code the dispatcher passes through as-is
- *   (invariant 4b, carrying its own typed details), and any other throw
- *   is a programming error that must stay loud.
+ * - every other error is re-thrown UNCHANGED: the authority's
+ *   `TEAM_BLUEPRINT_NOT_FOUND` (an unresolvable ref identity) is a closed
+ *   wire code the dispatcher passes through as-is (invariant 4b, carrying
+ *   its own typed details) — issue #839 replaced the domain's
+ *   `MALFORMED_DTO` `blueprint-not-found` wording here precisely because
+ *   that domain code was never in the closed backing set — and any other
+ *   throw is a programming error that must stay loud.
  *
  * The mapping runs BEFORE the closed-set check and BEFORE any commit —
  * a bound team whose Blueprint cannot be reproduced fails closed with a

@@ -679,6 +679,38 @@ export declare const TEAM_PLUGIN_ERROR_CODES: {
      */
     readonly TEAM_BLUEPRINT_FILE_UNREADABLE: "TEAM_BLUEPRINT_FILE_UNREADABLE";
     /**
+     * ISSUE #839 (issue #2 blueprint-loading, plan BP4) — the requested
+     * `(blueprintId[, revision])` names no identity in the LIVE catalog (the
+     * frozen rows ∪ the saved sources ∪ the bootstrap anchor). The request is
+     * WELL-FORMED and the thing it names does not (or no longer) exist: the
+     * operator's next action is to pick another id / refresh the list, not to
+     * look for a broken request. Distinct from the domain catalog's shared
+     * `MALFORMED_DTO` `blueprint-not-found` wording, which the runtime
+     * authority translates here so the wire carries the distinction. NOT an
+     * I/O code and NOT a parse code: no file was read and no document was
+     * judged (the bright line vs `TEAM_BLUEPRINT_SOURCE_INVALID`).
+     */
+    readonly TEAM_BLUEPRINT_NOT_FOUND: "TEAM_BLUEPRINT_NOT_FOUND";
+    /**
+     * ISSUE #839 (issue #2 blueprint-loading, plan BP4) — the authority FOUND
+     * the source (a readable saved file on disk, or a frozen
+     * `blueprint_registry` row) and could READ it, but its bytes do not
+     * strong-parse into a `TeamBlueprint` (YAML syntax error, schema
+     * violation, unknown field). The operator's next action is to REPAIR THE
+     * DOCUMENT, which is why this must not surface as a malformed request.
+     * `details` preserves the original domain `TeamContractError` code
+     * (`domainCode`) and `details`, plus `sourceName`, so no diagnostic
+     * information is lost in the translation.
+     *
+     * THE BRIGHT LINE: strictly a CONTENT failure. A file that cannot be read
+     * at all keeps `TEAM_BLUEPRINT_FILE_UNREADABLE`, a directory scan failure
+     * keeps `TEAM_BLUEPRINT_DIR_UNREADABLE`; neither is widened by this code.
+     * It deliberately replaces the old `MALFORMED_DTO` for stored-document
+     * parse failures, so the wire no longer blames the request for a broken
+     * file.
+     */
+    readonly TEAM_BLUEPRINT_SOURCE_INVALID: "TEAM_BLUEPRINT_SOURCE_INVALID";
+    /**
      * BP3 — two SAVED sources (two files in the blueprintDir) declare the
      * same `(blueprintId, revision)` pair (plan §7.3: fail loud duplicate).
      * SHADOW, not duplicate: a frozen registry row or the pinned bootstrap

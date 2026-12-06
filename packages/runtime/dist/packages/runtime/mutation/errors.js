@@ -41,8 +41,10 @@
   *   mapped at the governance service boundary, which is the ONLY
   *   service-level mapping: the raw code is not a closed wire code and
   *   would degrade to an untyped `internal-error` on the wire; an
-  *   UNRESOLVABLE ref identity keeps the authority's closed
-  *   `MALFORMED_DTO` `blueprint-not-found` typed failure as-is).
+  *   UNRESOLVABLE ref identity keeps the authority's typed
+  *   `TEAM_BLUEPRINT_NOT_FOUND` failure as-is — issue #839 moved that
+  *   refusal off the domain's `MALFORMED_DTO` wording, which was never a
+  *   plugin wire code).
  * @module @dsh-agent-team/runtime/mutation/errors
  */
 import { POLICY_ERROR_CODES } from '../../domain/policy/src/index.js';
@@ -124,9 +126,10 @@ export const MUTATION_ERROR_CODES = {
      * typed code with `reason: 'snapshot-mismatch'`). Distinct from
      * `POLICY_STATE_UNKNOWN` (a well-formed ref whose target state is
      * outside the resolved closed set) and from an UNRESOLVABLE ref
-     * identity (which keeps the authority's `MALFORMED_DTO`
-     * `blueprint-not-found` typed failure — it is already a closed wire
-     * code). The switch fails BEFORE any commit (zero write).
+     * identity (which keeps the authority's `TEAM_BLUEPRINT_NOT_FOUND`
+     * typed failure — since issue #839 that is a closed wire code, where
+     * the domain's `MALFORMED_DTO` wording was not). The switch fails
+     * BEFORE any commit (zero write).
      */
     POLICY_STATE_SNAPSHOT_MISMATCH: 'POLICY_STATE_SNAPSHOT_MISMATCH',
 };

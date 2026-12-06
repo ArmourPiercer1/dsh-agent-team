@@ -191,7 +191,7 @@ import { createCentreHostSurfacePoint } from './row-refusal-entry.js';
 // root construction), so the positive answer and the typed piece refusal cannot drift apart.
 import { alpha6EnablementRefusal } from './centre-config.js';
 import { buildTeamRootOwnershipIndex, toTeamRootWireRow } from '../../team-ownership-index.js';
-import { TEAM_PLUGIN_ERROR_CODES, TeamPluginError } from '../types.js';
+import { isTeamPluginError, TEAM_PLUGIN_ERROR_CODES, TeamPluginError } from '../types.js';
 // --- the ephemeral mutation store (documented boot-world wiring) -------------------
 /**
  * The ephemeral {@link MutationStore} of the S5A production root.
@@ -581,7 +581,22 @@ export function createTeamProductionRoot(params) {
             return undefined;
         }
         catch (error) {
-            return isTeamContractError(error) ? error.message : undefined;
+            // R173's R168 marker: a `current` identity whose document does not
+            // strong-parse is BROKEN. Issue #839 moved that diagnostic off the
+            // domain's `TeamContractError` onto the plugin's
+            // `TEAM_BLUEPRINT_SOURCE_INVALID`; the listing must still surface it, so
+            // both carriers are recognised. I/O and registry-integrity failures are
+            // NOT "broken documents" (the bytes are gone / the row is suspect, not
+            // the content) — they keep their own typed surfaces and stay out of
+            // this marker. A `NOT_FOUND` cannot occur here: the identity came from
+            // the same live listing this call resolves against.
+            if (isTeamContractError(error))
+                return error.message;
+            if (isTeamPluginError(error) &&
+                error.code === TEAM_PLUGIN_ERROR_CODES.TEAM_BLUEPRINT_SOURCE_INVALID) {
+                return error.message;
+            }
+            return undefined;
         }
     };
     const catalogMigrationStates = () => {
