@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.46`
+# TRIAL 测试报告 — `v0.3.0-trial.47`（`.46` 的结论表照留；`.47` 的差异窗口见 §0.5）
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -138,12 +138,35 @@ root 与子会话两个 id（round 153/154 披露的 R152-B 在 GUI 路径上不
 
 ---
 
+## 0.5 `v0.3.0-trial.47` 的差异窗口（round 191，2026-12-07）
+
+`.46` → `.47` 只装两条来自 owner 真实试用的缺陷修复（issue #845 / #846），产品字节其他部分不变。**这一节必须先读**，因为它决定了这次试用该怎么判：
+
+| 项 | 内容 | 状态 |
+| --- | --- | --- |
+| #845 | 成员挂载后，MCP 服务器异步握手晚注册的 `mcp__*` 名字被当成"成员扩大了工具面"，触发 realm 失效 `A5SF_MEMBER_REALM_INVALIDATED` 且无恢复（owner 6/6 复现）。修法：realm 路由校验的基线/当前面比较排除 MCP 公开名 | 全量门禁通过；**真实宿主未验证** |
+| #846(2) | Leader 的工具面里出现预设级 MCP 服务器的工具。修法：新增 FACE 遮罩（只收紧、按请求边界重算、行配置的受管服务器豁免、`legacy` 未声明 mode 时不选名字） | 同上 |
+| #846(1) | 成员根会话读到的是 harness 根身份文本，不是成员身份。修法：成员身份上下文 | 同上 |
+| #846(3) | `team_list_pending_control` 无待审批时返回错误。修法：返回空列表 `{status:'pending-control-listed', count:0, pending:[]}` | 同上 |
+| dist 放置 | 新模块 `mcp-face-lane.mjs` 漏登记 dist 放置 → 源码/门禁全绿但装出来的产品会 `ERR_MODULE_NOT_FOUND`（本轮自查抓到并已修） | 已修并实测 dist 可加载 |
+
+**诚实声明：`.47` 没有经过真宿主验证。** 打 tag 时的验证只有全量门禁（`DSH-CI-VERDICT pass pass=10 fail=0 skip=0 legs=10`，`dev/agent-workflow/evidence/r191-issues-845-846/ci-gate-r3.log`）与源码/世界测试；真宿主 kit `tests/kits/r191-mcp-face-live/` 当时仍在修自身缺陷，**零 witness**。所以这次手动试用就是 `.47` 的第一次真实宿主检查——下面四条是它的判定标准，任何一条不成立都请留下宿主日志与请求体片段：
+
+1. 成员挂载 MCP 服务器后，日志**不出现** `A5SF_MEMBER_REALM_INVALIDATED`，成员会话能继续；
+2. Leader 的请求体里**没有**预设级服务器的 `mcp__<P>__*` 工具，被行配置允许的成员**有**自己的服务器工具；
+3. 成员根会话的身份文本是成员身份（不是 harness 根身份）；
+4. 无待审批时 `team_list_pending_control` 返回 `count:0` 的空列表，不是错误码。
+
+未变的边界（别当成新缺陷）：`glob` 仍 deny；`list_agents` / `working_directory` 对成员不绑定；读车道不覆盖 workspace；FACE 遮罩只收紧、不卸载服务器，晚到的握手在**下一个请求边界**才被补遮。
+
+---
+
 ## 1. 被测对象
 
 | 项 | 值 |
 | --- | --- |
 | 分支 | `vnext/a1-cut`，PR #822（**DRAFT**） |
-| trial tag | **`v0.3.0-trial.46`**（当前；annotated，round 190，peel `86bda6711`；相对 `.45` = 同 token 重放一条已终结 `FAILED` 的操作时回答封闭码 `TEAM_RUNTIME_OPERATION_FAILED`（`providerCode: ACTIVATION_OPERATION_FAILED`）而不是 `TEAM_RUNTIME_DURABLE_WRITE_FAILED`，新码进远端封闭白名单且客户端 composition bundle 重建，见 `dev/agent-workflow/evidence/r190-trial46/`）；`v0.3.0-trial.45`（annotated，round 189，peel `8dd2901ca`，修复提交 `092473eef`；相对 `.44` = 被永久拒绝的成员激活把耐久操作行收成终态 `FAILED` 而非永远 `PREPARED`，见 `dev/agent-workflow/evidence/r189-trial45/`）；历史标签 —— `v0.3.0-trial.28`（round 159，peel `d09d96cba`；相对 `.27` = #839 的 52 个错误码过网 + #838 的 stderr 诊断行 + 保留 root ID 文案限定）；`v0.3.0-trial.27`（annotated，round 158，peel `6bd11edb9`；相对 `.26` = dock 徽标不再给 Leader 记账 + Worker 结果带一次性审批说明）；上一版 `v0.3.0-trial.26`（annotated，round 157，peel `5f2bd2e09`；相对 `.25` = 客户端工作区预选/提示 + 安装器登记 trial workspace + `client-bundle.js` 重建 + client 测试）；`.25`（annotated，round 155，peel `f71b36bac`）；历史行 —— `v0.3.0-trial.24`（annotated，round 154；**产品字节 `.24` = `.23` + Leader 侧 `recentDecisions` 投影**，但随 tag 发货的技能文本仍写"不投影 decider"，该滞后在 `.25` 收口，见 §0 第 45/46 行）；`v0.3.0-trial.23`（annotated；`.1`–`.22` 均未移动；**`.19` 是 R148 从零安装并用真实模型跑完 Alpha.6 两条臂的那一版**；`.20` 只追加文档与证据、产品字节 = `.19`；`.21` 相对 `.20` 多一条 Leader 侧交接通知；`.22` 相对 `.21` 只改 review wake 的一段文本 + 一个测试文件；`.23` 相对 `.22` = **受管行"回到 Leader"不再被 `ADMISSION_REMOTE_UNAVAILABLE` 拒**的客户端修复 + 蓝图 rev 4，已被从零安装并在 tag 字节上跑过一轮真实模型回合，见 §0 第 38/39 行；**`.24` 已被从零安装并在 tag 字节上跑过一轮真实模型回合，见 §0 第 42–44 行；`.25` 相对 `.24` 只把那份技能更正装进 tarball（`packages/**` 零改动），已被从零安装并在 tag 字节上跑过一轮真实模型回合，见第 45–46 行**） |
+| trial tag | **`v0.3.0-trial.47`**（当前，round 191，见 §0.5；本格其余为 `.46` 及更早的衡量）—— **`v0.3.0-trial.46`**（annotated，round 190，peel `86bda6711`；相对 `.45` = 同 token 重放一条已终结 `FAILED` 的操作时回答封闭码 `TEAM_RUNTIME_OPERATION_FAILED`（`providerCode: ACTIVATION_OPERATION_FAILED`）而不是 `TEAM_RUNTIME_DURABLE_WRITE_FAILED`，新码进远端封闭白名单且客户端 composition bundle 重建，见 `dev/agent-workflow/evidence/r190-trial46/`）；`v0.3.0-trial.45`（annotated，round 189，peel `8dd2901ca`，修复提交 `092473eef`；相对 `.44` = 被永久拒绝的成员激活把耐久操作行收成终态 `FAILED` 而非永远 `PREPARED`，见 `dev/agent-workflow/evidence/r189-trial45/`）；历史标签 —— `v0.3.0-trial.28`（round 159，peel `d09d96cba`；相对 `.27` = #839 的 52 个错误码过网 + #838 的 stderr 诊断行 + 保留 root ID 文案限定）；`v0.3.0-trial.27`（annotated，round 158，peel `6bd11edb9`；相对 `.26` = dock 徽标不再给 Leader 记账 + Worker 结果带一次性审批说明）；上一版 `v0.3.0-trial.26`（annotated，round 157，peel `5f2bd2e09`；相对 `.25` = 客户端工作区预选/提示 + 安装器登记 trial workspace + `client-bundle.js` 重建 + client 测试）；`.25`（annotated，round 155，peel `f71b36bac`）；历史行 —— `v0.3.0-trial.24`（annotated，round 154；**产品字节 `.24` = `.23` + Leader 侧 `recentDecisions` 投影**，但随 tag 发货的技能文本仍写"不投影 decider"，该滞后在 `.25` 收口，见 §0 第 45/46 行）；`v0.3.0-trial.23`（annotated；`.1`–`.22` 均未移动；**`.19` 是 R148 从零安装并用真实模型跑完 Alpha.6 两条臂的那一版**；`.20` 只追加文档与证据、产品字节 = `.19`；`.21` 相对 `.20` 多一条 Leader 侧交接通知；`.22` 相对 `.21` 只改 review wake 的一段文本 + 一个测试文件；`.23` 相对 `.22` = **受管行"回到 Leader"不再被 `ADMISSION_REMOTE_UNAVAILABLE` 拒**的客户端修复 + 蓝图 rev 4，已被从零安装并在 tag 字节上跑过一轮真实模型回合，见 §0 第 38/39 行；**`.24` 已被从零安装并在 tag 字节上跑过一轮真实模型回合，见 §0 第 42–44 行；`.25` 相对 `.24` 只把那份技能更正装进 tarball（`packages/**` 零改动），已被从零安装并在 tag 字节上跑过一轮真实模型回合，见第 45–46 行**） |
 | 宿主 | DSH `0.2.0-rc.2` @ `639ed01539`（构建/测试代）；安装 CLI 亦在 `0.2.2-rc.5` 上测过（GUIDE §1 真值表） |
 | 受治蓝图 | `docs/trial/trial-team.v5.yaml`，`revision: "4"`，`schemaVersion: 5`（rev 3 = Lead/Officer persona 文本：普通 ask 归 Officer，Officer 无 shell/文件工具；**rev 4（`.23`）= Leader 段落点名"ask 交 Officer、Leader 不代裁" + Officer persona 重写（`team_list_pending_control` 是它自己的读取口）**） |
 | 测试世界 | `tests/homes/r141-team2`（真实模型回合）、`tests/homes/r142-fresh`（`.13` 从零安装）、`tests/homes/r142-ship`（`.14` 从零安装）、`tests/homes/r143-ship`（`.15` 从零安装 + 强杀后启动失败现场；`.16` **原地**装回后自愈启动 = #836 端到端）、`tests/homes/r144-ship`（`.16` 从零安装；round 145 的真实模型 GUI 回合也在这个世界，端口 `3187`）、`tests/homes/r146-ship`（`.17` 从零安装 + 真实模型 GUI 两回合，端口 `3188`）、`tests/homes/r152-ship`（`.22` 从零安装 + rev 4 + 真实模型 GUI 一轮含 Officer 自主裁决，端口 `3193`）、`tests/homes/r153-ship`（`.23` 从零安装 + 真实模型 GUI 一轮含 Officer 自主裁决 + R152-A 入口复测，端口 `3194`）、`tests/homes/r154-ship`（`.24` 从零安装 + 真实模型 GUI 一轮：Leader 引用 `recentDecisions`，端口 `3195`）、`tests/homes/r155-ship`（`.25` 从零安装 + 真实模型 GUI 一轮：Leader 按**发货技能**引用 `decider`，端口 `3196`）、`tests/homes/r157-ship`（`.26` 从零安装 + GUI 建队 + 刷新/重启恢复，端口 `3197`）、`tests/homes/r158-ship`（`.27` 从零安装 + GUI 建队/刷新，端口 `3198`）、`tests/homes/r159-ship`（`.28` 从零安装 + GUI 建队且 Officer 被接纳，端口 `3200`）；均 gitignored，测完停止 |
@@ -355,7 +378,7 @@ export DSH_HOME=$PWD/tests/homes/<your-world>
 export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
 
 # 1. 装 tag
-pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.46'
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.47'
 # 披露：coordinator 未验证 `.46` 的 `github:` 远端零状态安装——round 190 的两个复测世界是从本地裸镜像的
 # 同一个 tag（`git+file://…`）装出来的，字节与 tag 的 git 树一致；跑上面这条命令的人就是远端路径的第一个真实测试。
 
