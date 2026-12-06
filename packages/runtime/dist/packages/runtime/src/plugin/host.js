@@ -87,6 +87,7 @@ import { classifyBlueprintAnchor, createBlueprintAuthority } from './blueprint-a
 import { assessBuiltinToolDeny } from './vnext/tool-deny-admission.mjs';
 import { observedDenyableSurface, observeDeclaredDenyableSurfaces } from './vnext/tool-deny-surface.mjs';
 import { createBoundBlueprintResolver } from './bound-blueprint.js';
+import { diagnoseBootStoreFailure } from './boot-remedy.js';
 import { createLiveBlueprintCatalog } from './blueprint-live-catalog.js';
 import { createBlueprintSourceIndex } from './blueprint-source-index.js';
 import { registerTeamSkills } from './team-skills.js';
@@ -2854,6 +2855,17 @@ export async function apply(ctx, config) {
     void ready.catch((error) => {
         const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
         console.error(`[dsh-agent-team] bootstrap FAILED: ${message}`);
+        // #838 follow-up: the ONE durable diagnosis that has a file remedy (a
+        // partially stamped `team_domain` unit from an interrupted first start,
+        // or content without a stamp) printed only its raw code — the operator
+        // could not see that recovery is a file operation, and which one. The
+        // remedy is a SEPARATE line so the raw diagnosis stays byte-identical;
+        // it names the nominal unit paths and never advises deleting a unit
+        // that holds rows (the corruption variant says so explicitly).
+        const remedy = diagnoseBootStoreFailure(error);
+        if (remedy !== undefined) {
+            console.error(`[dsh-agent-team] REMEDY: ${remedy.remedy}`);
+        }
         // R173: a bootstrap failure BEFORE the boot attempt leaves the row
         // `starting` (unchanged); settle the current waiters so they fall through
         // to the existing refusal instead of stalling for the wait bound. It is
