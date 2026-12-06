@@ -1,0 +1,15 @@
+tamper_exit=0
+4:schemaVersion: 3
+5:blueprintId: r169-legacy-plain
+6:revision: "1"
+50:bogusTopLevelField: 1
+boot_pid=20
+token_present=yes
+login=303
+ready=200
+F2_get_http=200
+F2_get_rep2_http=200
+F2_list_http=200
+port_after=000
+ss_clean
+done

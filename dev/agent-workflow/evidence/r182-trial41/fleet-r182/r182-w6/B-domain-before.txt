@@ -1,0 +1,21 @@
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+blueprint_registry: 3 keys
+compatibility: 2 keys
+ledger: 3 keys
+member_instances: 5 keys
+operations: 2 keys
+overrides: 0 keys
+permission_overlays: 0 keys
+schema_meta: 10 keys
+session_bindings: 5 keys
+team_sessions: 3 keys
+operations_phases={"COMMITTED":2} prepared=0 prepared_keys=[]
+--- team_sessions
+team-root blueprint=trial-team@4 generation=3 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/trial-workspace
+6381de38-06ea-47c4-a659-9e59c0cc5536 blueprint=r169-legacy-plain@1 generation=1 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/trial-workspace
+61518e90-f721-4bf4-a939-14eada6e1212 blueprint=r169-deny-officer@1 generation=3 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/trial-workspace
+--- member_instances_by_root
+team-root members=2 templates=["leader","officer"]
+6381de38-06ea-47c4-a659-9e59c0cc5536 members=1 templates=["leader"]
+61518e90-f721-4bf4-a939-14eada6e1212 members=2 templates=["leader","officer"]
+--- blueprint_registry 3 keys: ["trial-team@4","r169-legacy-plain@1","r169-deny-officer@1"]

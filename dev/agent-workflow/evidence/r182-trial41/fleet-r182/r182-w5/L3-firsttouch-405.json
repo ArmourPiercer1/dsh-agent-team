@@ -1,0 +1,12 @@
+{
+  "probe": "L3-boot-window",
+  "rootSessionId": "4de95593-9b9f-407f-bc8d-0817e783bcca",
+  "blueprintId": "r169-deny-officer",
+  "urlDetected_to_auth_ms": 80,
+  "auth_http": 303,
+  "auth_ms": 37,
+  "http": 405,
+  "wall_ms": 5,
+  "curl_error": null,
+  "body": null
+}

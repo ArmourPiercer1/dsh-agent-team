@@ -1,0 +1,26 @@
+TAMPERED r169-legacy-plain@1 true
+row.source head: "---\nschemaVersion: 3\nblueprintId: r169-legacy-plain\nrevision: \"1\"\ndisplayName: \"R169 Legac"
+row.source tail: " rules: []\nteamHardEnvelope:\n  rules: []\nmetadata: {}\nbogusTopLevelField: 1\n---\n"
+header intact: true
+===== PASS 4 (F2) START 2026-12-06T15:36:51+08:00 =====
+login=303
+ready=200
+route_http=200
+F2 get http=200 {"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-legacy-plain@1)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID","causeDetails":{"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-legacy-plain@1"}}
+F2 get rep2 http=200 {"code":"TEAM_BLUEPRINT_SOURCE_INVALID","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID","causeDetails":{"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-legacy-plain@1"}}
+F2 catalog.list http=200 ok=true
+  r169-complex-perm -> rev1 schema5 state=current broken=<absent>
+  r169-deny-broad -> rev1 schema5 state=current broken=<absent>
+  r169-deny-officer -> rev1 schema2 state=migration-required broken=<absent>
+  r169-legacy-plain -> rev1 schema3 state=unreadable broken=TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-legacy-plain@1)
+  r182-broken -> rev1 schema5 state=unreadable broken=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "value" (source: r182-broken.yaml)
+  r182-io -> rev1 schema3 state=current broken=<absent>
+  r182-v2 -> rev1 schema2 state=migration-required broken=<absent>
+  trial-team -> rev4 schema5 state=current broken=<absent>
+F2 causeDetails={"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-legacy-plain@1"}
+== boot revive/error lines ==
+7:[dsh-agent-team] ISSUE #826: durable Team root '995d98ce-dff5-4410-8eb9-12de146f9a42' is COLD (BLUEPRINT_MIGRATION_REQUIRED: Blueprint r169-deny-officer@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+8:[dsh-agent-team] ISSUE #826: durable Team root '42219a83-5eab-4e8c-8394-b8dbdb0bf588' is COLD (TEAM_BLUEPRINT_SOURCE_INVALID: TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-legacy-plain@1)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+9:[dsh-agent-team] ISSUE #826: durable Team root '623ad946-30b7-46c4-8db8-ff9d1079906e' is COLD (TEAM_BLUEPRINT_SOURCE_INVALID: TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-legacy-plain@1)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+10:[dsh-agent-team] ISSUE #826: durable Team root '801dabbc-bd72-4b1d-a0e7-7b1849ca1880' is COLD (TEAM_BLUEPRINT_SOURCE_INVALID: TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-legacy-plain@1)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+===== PASS 4 (F2) DONE 2026-12-06T15:36:54+08:00 =====

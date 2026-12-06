@@ -1,0 +1,11 @@
+== host-restart.log ISSUE #826 revive lines ==
+line 7: [dsh-agent-team] ISSUE #826: revived durable Team root '6381de38-06ea-47c4-a659-9e59c0cc5536' in-process (live Leader + team tool surface)
+line 8: [dsh-agent-team] ISSUE #826: revived durable Team root '61518e90-f721-4bf4-a939-14eada6e1212' in-process (live Leader + team tool surface)
+line 9: [dsh-agent-team] ISSUE #826: revived durable Team root 'f282f97c-741b-4ec2-8d14-f110d6f077ba' in-process (live Leader + team tool surface)
+line 10: [dsh-agent-team] ISSUE #826: revived durable Team root '922b4abe-8ec1-463d-9c59-52d71babcf13' in-process (live Leader + team tool surface)
+revived_lines=4
+== created roots: revive line count / listRoots live ==
+6381de38-06ea-47c4-a659-9e59c0cc5536 revive_lines=1 listRoots_live=true
+61518e90-f721-4bf4-a939-14eada6e1212 revive_lines=1 listRoots_live=true
+f282f97c-741b-4ec2-8d14-f110d6f077ba revive_lines=1 listRoots_live=true
+922b4abe-8ec1-463d-9c59-52d71babcf13 revive_lines=1 listRoots_live=true

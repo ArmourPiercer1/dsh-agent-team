@@ -1,0 +1,30 @@
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+blueprint_registry: 3 keys
+compatibility: 3 keys
+ledger: 4 keys
+member_instances: 8 keys
+operations: 3 keys
+overrides: 0 keys
+permission_overlays: 0 keys
+schema_meta: 10 keys
+session_bindings: 8 keys
+team_sessions: 5 keys
+operations_phases={"COMMITTED":3} prepared=0 prepared_keys=[]
+--- team_sessions
+team-root blueprint=trial-team@4 generation=3 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w6/trial-workspace
+5e1fe896-c288-4b84-8e3d-72311fc6b0cb blueprint=r169-legacy-plain@1 generation=1 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w6/trial-workspace
+51631c76-3ec3-44bd-bf05-0f35484ca1da blueprint=r169-deny-officer@1 generation=3 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w6/trial-workspace
+373ccbcb-016c-44da-9712-e3d95478e357 blueprint=r169-deny-officer@1 generation=3 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w6/trial-workspace
+acea1035-6d00-4133-8310-ddcb82e63de3 blueprint=r169-legacy-plain@1 generation=1 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w6/trial-workspace
+--- member_instances_by_root
+team-root members=2 templates=["leader","officer"]
+5e1fe896-c288-4b84-8e3d-72311fc6b0cb members=1 templates=["leader"]
+51631c76-3ec3-44bd-bf05-0f35484ca1da members=2 templates=["leader","officer"]
+373ccbcb-016c-44da-9712-e3d95478e357 members=2 templates=["leader","officer"]
+acea1035-6d00-4133-8310-ddcb82e63de3 members=1 templates=["leader"]
+--- blueprint_registry 3 keys: ["trial-team@4","r169-legacy-plain@1","r169-deny-officer@1"]
+--- failed_root_residue_check
+c0e59824-841b-4253-ab19-9f92d048764e team_sessions=false member_rows=0 operation_rows=0
+d948df0b-1abb-40b8-9a92-978344d569f8 team_sessions=false member_rows=0 operation_rows=0
+785be072-0bf0-4beb-949a-b209f4e1949f team_sessions=false member_rows=0 operation_rows=0
+659506ea-d456-4ada-afc5-ccb5413801e3 team_sessions=false member_rows=0 operation_rows=0

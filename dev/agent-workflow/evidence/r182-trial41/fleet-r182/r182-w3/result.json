@@ -1,0 +1,111 @@
+{
+  "world": "r182-w3",
+  "host": "rc5",
+  "port": 13103,
+  "tag": "v0.3.0-trial.41",
+  "startedAt": "2026-12-06T14:41:22+08:00",
+  "finishedAt": "2026-12-06T14:57:39+08:00",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["A-identity.txt", "A-identity-addendum.txt", "host.log"],
+      "note": "version 0.3.0-trial.41; install.log #v0.3.0-trial.41; greps 3/3/3; remote mount MOUNTED; no BOOT_FAILED"
+    },
+    "B": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["B-catalog-list.json", "B-create-deny-officer.json", "B-create-legacy-plain.json", "B-projection-deny-officer.json", "B-projection-legacy-plain.json", "B-listRoots.json", "B-domain-summary.txt", "team_domain-after-B.json"],
+      "note": "both creates ok:true; 2 operations all COMMITTED, 0 PREPARED; team_sessions 3; member sets Leader+Officer and Leader (brief expected Worker too -> expectationsWrong)"
+    },
+    "C": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["C-create-missing.json", "C-create-missing-rep2.json", "C-domain-summary.txt"],
+      "note": "message exact; details.cause.details absent (no nested reason); no residue"
+    },
+    "D": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["D-get-missing.json", "D-get-missing-rep2.json", "D-list.json"],
+      "note": "ok:false, HTTP 200; catalog.list HTTP 200 without bogus id"
+    },
+    "E": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["E-get-rev99.json", "E-create-rev99.json", "E-get-rev99-rep2.json", "E-create-rev99-rep2.json"],
+      "note": "both paths same code/message; details.cause.details absent so revision key absent (expected absent)"
+    },
+    "F": {
+      "verdict": "FAIL",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": ["F-get-broken.json", "F-create-broken.json", "F-get-broken-rep2.json", "F-create-broken-rep2.json", "F-edit.txt", "F-domain-summary.txt"],
+      "note": "code+message with (source: r182-broken.yaml) correct; details.cause.details ABSENT -> domainCode/sourceName/path missing; no internal-error; no residue"
+    },
+    "F2": {
+      "verdict": "FAIL",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": ["F2-get-frozen.json", "F2-get-frozen-rep2.json", "F2-tamper.txt", "F2-validator.txt", "team_domain-before-F2.json"],
+      "note": "frozen row r169-deny-officer@1 tampered (permission resource kind bogus); message names blueprint_registry:r169-deny-officer@1; details.cause.details absent -> no structured sourceName/domainCode"
+    },
+    "G": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["G-list.json"],
+      "note": "200 ok:true; r182-broken migrationState unreadable with broken marker; r169-* and trial-team current"
+    },
+    "H": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_FILE_UNREADABLE",
+      "causeCode": "TEAM_BLUEPRINT_FILE_UNREADABLE",
+      "evidence": ["H0-get-ok.json", "H1-get-eacces.json", "H1-list-eacces.json", "H1-get-restored.json", "H2-get-dirname.json", "H2-list.json", "H3-list-dir.json", "H3-list-restored.json"],
+      "note": "H1 FILE_UNREADABLE (get+list), restored 200; H2 NOT_FOUND (expectation refined); H3 DIR_UNREADABLE, restored 200"
+    },
+    "I": {
+      "verdict": "FAIL",
+      "code": "BLUEPRINT_MIGRATION_REQUIRED / TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "BLUEPRINT_MIGRATION_REQUIRED",
+      "evidence": ["I-get-v2.json", "I-get-v99.json", "I-list.json", "I-edits.txt", "host-boot2.log"],
+      "note": "v2 correct MIGRATION_REQUIRED top-level + migration-required listing; v99 NOT_FOUND and absent from listing (identity scan drops schemaVersion-unsupported) instead of BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED; cause.details absent; no internal-error"
+    },
+    "J": {
+      "verdict": "PASS",
+      "code": "INVALID_BLUEPRINT_ID",
+      "causeCode": "INVALID_BLUEPRINT_ID",
+      "evidence": ["J-get-space.json", "J-get-empty.json", "J-get-at.json", "J-create-at.json", "J-get-at-rep2.json"],
+      "note": "space/empty top-level only (details.field), boss@1 has cause.details.field; no NOT_FOUND/SOURCE_INVALID"
+    },
+    "K": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["K-vocabulary.txt"],
+      "note": "2 reps stable; zero internal-error; details.cause.details absent on all TEAM_BLUEPRINT_* errors (detail vs details drop), present only for J boss@1"
+    },
+    "L": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["L1-presets-list.json", "L1-presets-read-team-standard.json", "L1-presets-read-team-cordis.json", "L1-summary.txt", "L2-summary.txt", "L2-listRoots.json", "host-boot2.log", "L3-boot-window-1.json", "L3-boot-window-2.json", "L4-retry-deny-officer.json", "L4-domain-summary.txt", "L-final-listRoots.json"],
+      "note": "presets 200 + tool-schedule guards; revive 2 roots + 5 roots live; boot-window 200/1075ms and 200/375ms; retry idempotent (wrote:false, durable md5 identical); member projections readable"
+    }
+  },
+  "portAfter": "000",
+  "unknowns": [],
+  "expectationsWrong": [
+    {
+      "probe": "B",
+      "expected": "r169-deny-officer members = Leader + Worker + Officer; r169-legacy-plain = Leader only",
+      "actual": "r169-deny-officer members = Leader (RUNNING) + Officer (CREATED) = 2 rows; r169-legacy-plain = Leader only; worker template present in the projection but no worker instance",
+      "reasoning": "team.create's baseline behaviour on .40 in r181-w1 evidence was the same (deny-officer -> Leader+Officer, deny-broad -> Leader+Officer, complex-perm -> Leader+Worker), so this is not a .41 regression; the brief's three-member expectation for deny-officer does not match the product's create semantics (members beyond Leader/Officer are created via team.createMember). Core B facts (ok:true x2, all operations COMMITTED, 0 PREPARED, one session row per create) held."
+    }
+  ]
+}

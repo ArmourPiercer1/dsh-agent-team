@@ -1,0 +1,30 @@
+I — why the saved r182-v99.yaml answers TEAM_BLUEPRINT_NOT_FOUND instead of
+BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED (source-level, tag v0.3.0-trial.41)
+
+1) The inspector classifies a never-defined schemaVersion as status "rejected"
+   (diagnostic reason "schemaVersion-unsupported"); only retired versions become
+   status "migration-required".
+   packages/runtime/src/plugin/blueprint-authority.ts: classifyBlueprintAnchor
+   (lines ~368-378) branches on exactly that: inspection.status === "rejected"
+   && diagnostics.some(reason === "schemaVersion-unsupported").
+2) scanIdentities() keeps "migration-required" and DROPS every "rejected" saved
+   source: `if (inspection.status === 'rejected') { reportUnidentifiableSource(...); continue }`
+   (blueprint-authority.ts ~line 679; comment: "ONLY rejected is dropped").
+3) Because the identity never enters the map, resolveExact() answers
+   TEAM_BLUEPRINT_NOT_FOUND before the version gate runs
+   (blueprint-authority.ts ~line 735). The version gate is reachable only for
+   identities that are listed: frozen blueprint_registry rows and the bootstrap
+   anchor.
+4) I-extra (beyond the brief) proves the frozen-row path: after tampering the
+   frozen r169-legacy-plain@1 row to schemaVersion 99, catalog.get returns
+   top-level BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED with the message
+   "Blueprint r169-legacy-plain@1 declares schema v99, a version this build never
+   defined; this build runs [3, 4, 5]".
+
+Product-doc inconsistency: the BlueprintVersionState doc block
+(blueprint-authority.ts ~lines 478-483) says "unreadable ... Listed (its identity
+is still readable) and refused at resolve() with BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED",
+but for saved sources the implementation drops the identity at scan time, so that
+listed-and-refused arm exists only for frozen rows. This is why the brief's I
+expectation (line 267: saved r182-v99 -> top-level SCHEMA_VERSION_UNSUPPORTED) is
+not met: the saved-file mechanism cannot reach the code.

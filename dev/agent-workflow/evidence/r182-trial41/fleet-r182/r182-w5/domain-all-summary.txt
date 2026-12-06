@@ -1,0 +1,36 @@
+== B domain (cycle1) ==
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions=3 keys=team-root,ed35530e-de92-47ec-ba74-a30ad887448b,08f29f36-fc75-4c4f-9ba8-a189961fea56
+member_instances=5
+operations=2 phases={"COMMITTED":2} PREPARED=0
+root ed35530e-de92-47ec-ba74-a30ad887448b: session_row=true member_rows=2 [leader,officer] ops=1 [COMMITTED]
+== L4 domain after retry (2 L3 roots added meanwhile) ==
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions=5 keys=team-root,ed35530e-de92-47ec-ba74-a30ad887448b,08f29f36-fc75-4c4f-9ba8-a189961fea56,76f1104f-b36c-4698-b76b-cc8f3c01ba9f,e3a3f455-14f2-48cc-88b9-8d2452568758
+member_instances=9
+operations=4 phases={"COMMITTED":4} PREPARED=0
+root ed35530e-de92-47ec-ba74-a30ad887448b: session_row=true member_rows=2 [leader,officer] ops=1 [COMMITTED]
+== C residue ==
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions=5 keys=team-root,ed35530e-de92-47ec-ba74-a30ad887448b,08f29f36-fc75-4c4f-9ba8-a189961fea56,76f1104f-b36c-4698-b76b-cc8f3c01ba9f,e3a3f455-14f2-48cc-88b9-8d2452568758
+member_instances=9
+operations=4 phases={"COMMITTED":4} PREPARED=0
+root 65b84e6f-64f0-43b8-b5c3-ce6a8d1b4fb7: session_row=false member_rows=0 [] ops=0 []
+== E residue ==
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions=5 keys=team-root,ed35530e-de92-47ec-ba74-a30ad887448b,08f29f36-fc75-4c4f-9ba8-a189961fea56,76f1104f-b36c-4698-b76b-cc8f3c01ba9f,e3a3f455-14f2-48cc-88b9-8d2452568758
+member_instances=9
+operations=4 phases={"COMMITTED":4} PREPARED=0
+root 2c46f416-e3ca-459d-a25e-4d01102216d5: session_row=false member_rows=0 [] ops=0 []
+== F residue ==
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions=5 keys=team-root,ed35530e-de92-47ec-ba74-a30ad887448b,08f29f36-fc75-4c4f-9ba8-a189961fea56,76f1104f-b36c-4698-b76b-cc8f3c01ba9f,e3a3f455-14f2-48cc-88b9-8d2452568758
+member_instances=9
+operations=4 phases={"COMMITTED":4} PREPARED=0
+root e68a0765-5afa-4272-be57-aa45053700bc: session_row=false member_rows=0 [] ops=0 []
+== J residue ==
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions=5 keys=team-root,ed35530e-de92-47ec-ba74-a30ad887448b,08f29f36-fc75-4c4f-9ba8-a189961fea56,76f1104f-b36c-4698-b76b-cc8f3c01ba9f,e3a3f455-14f2-48cc-88b9-8d2452568758
+member_instances=9
+operations=4 phases={"COMMITTED":4} PREPARED=0
+root b7fde0f0-dc9a-4a30-87ef-e03177ba77b6: session_row=false member_rows=0 [] ops=0 []

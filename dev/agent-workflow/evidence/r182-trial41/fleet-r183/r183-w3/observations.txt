@@ -1,0 +1,66 @@
+# observations — world r183-w3 (rc5 / DSH 0.2.2-rc.5 / v0.3.0-trial.42 / port 13203)
+
+Notes that are cross-cutting or do not belong to a single probe. All were observed on this
+world (five boots, 2026-12-06 15:36–15:40 +0800); none changed a verdict by itself.
+
+## 1. 405 race between "ready" and the /team-remote mount
+Ready detection via GET /api/agentPresets/list returns 200 before the team-remote mount is
+answering. In run-0 smoke the first catalog.list POST answered HTTP 405 for a short window
+after presets were already 200. From run-1 on, every team call goes through a retry helper
+that retries 405 and 000, which is why no probe in this world records a spurious 405.
+The mount itself log lines show a "late" mount (MOUNTED channel=/team-remote (late, after
+283ms ...)) — i.e. an intentional late mount after the rest of the host is ready.
+Consequence for the fleet: a probe script that fires team calls at first 200 from
+/api/agentPresets/list without retrying 405 will mis-record a spurious transport failure.
+Evidence: smoke-catalog-list.json, host.log (MOUNTED line), run-*.sh tm helper.
+
+## 2. Boot-window creates fired before readiness
+run-3 fires two team.create calls before the host finishes booting (before the mount is up).
+Both land cleanly with HTTP 200 and a full result, in one attempt each (1033 ms and 366 ms);
+the retry helper never had to loop. So the late mount costs latency, not correctness.
+Evidence: L3-bootwindow.txt, L3-bootwin-1.json, L3-bootwin-2.json, L3-projection-bootwin1.json.
+
+## 3. Cold listRoots after the registry was reset
+After run-4 tampered a frozen row and rebooted, listRoots initially came back with fewer
+roots than the durable summary implies, then settled to 5 live roots with the expected
+member sets once the durable state was read back. Nothing was lost: durable snapshot
+(3 sessions / 5 members / 2 COMMITTED create ops) is unchanged across the retry, and the
+retry itself reports wrote=false.
+Evidence: L2-revive.txt, L2-listRoots.json, L4-retry-deny-officer.json, run3-durable-final.json.
+
+## 4. catalog.list "broken" marker semantics
+The `broken` key is absent from /api/agentPresets/list at every boot; a saved file that fails
+to parse shows up in catalog.list as the offending source name with migrationState
+"unreadable" and a `brokenReason` carrying the same sentence the create refusal uses
+(e.g. "permission resource ... must be one of exact | subtree | any, got \"value\"
+(source: r182-broken.yaml)"). A row removed from disk (H2) does not linger as broken: its
+identity simply vanishes from the list. After the F2 tamper of a frozen row, the list shows
+migration-required for that identity and no broken marker at all.
+Evidence: G-list.json, H2-list.json, I2-list.json, F2-list.json.
+
+## 5. H1 cause.details naming (disclosed file-name class)
+The addendum expected cause.details.sourceFile on the file-unreadable refusal. Actual keys
+are name/reason/code: {"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}.
+This is the .42 pass-through of the plugin's own detail bag (blueprint-source-index read()
+throws with name), not a rewrite. Recorded in result.json expectationsWrong; the refusal
+itself (code, message, list treatment, restore) matched exactly. H3 mirrors it with
+{"dir":"...","reason":"dir-unreadable","code":"EACCES"}.
+
+## 6. schemaVersion 99 on a saved file cannot reach the version refusal
+Per addendum I-a, a never-defined schemaVersion makes the identity scan skip the file, so it
+is NOT_FOUND (and absent from catalog.list) rather than BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED.
+The version refusal is reachable on frozen rows (I2, stored schemaVersion 2, migration bag
+complete) and on saved files with a defined-but-migratable version (I v2). Recorded as a
+record-only expectation refinement, not a FAIL.
+
+## 7. Repeat stability (probe K)
+Every failing call in C/D/E was repeated and byte-identical: same wire code, same message,
+same cause.details. No internal-error appeared in any of the 34 rows of K-table.tsv, and no
+call needed a retry for a reason other than the boot 405 window (which had already closed).
+Cause bags are present on every plugin refusal in this world; a refusal without a
+cause.details bag was never observed.
+
+## 8. Environment hygiene
+All five boots: port_after=000, ss_clean. Port 3080, ~/.dsh and ~/.bsk were never touched;
+no repo source edits and no git mutating commands were run. Tokens were redacted in every
+retained log/artefact before writing.

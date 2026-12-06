@@ -1,0 +1,2 @@
+I2 row header: "---\nschemaVersion: 2\nblueprintId: r169-deny-officer\nrevision: \"1\"\ndisplayName: \"R169 Deny Officer (write/edit/read_image"
+I2 blueprintId present: true

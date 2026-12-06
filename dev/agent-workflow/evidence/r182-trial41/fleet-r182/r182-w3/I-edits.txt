@@ -1,0 +1,8 @@
+2:schemaVersion: 99
+3:blueprintId: r182-v99
+187:bogusTopLevelField: 1
+2:schemaVersion: 2
+3:blueprintId: r182-v2
+187:bogusTopLevelField: 1
+BLUEPRINT-VALIDATE REFUSED code=SCHEMA_VERSION_MISMATCH file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3/blueprints/r182-v99.yaml message=unsupported blueprint schema version 99; this build supports [3, 4, 5]
+BLUEPRINT-VALIDATE REFUSED code=SCHEMA_VERSION_MISMATCH file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3/blueprints/r182-v2.yaml message=unsupported blueprint schema version 2; this build supports [3, 4, 5]

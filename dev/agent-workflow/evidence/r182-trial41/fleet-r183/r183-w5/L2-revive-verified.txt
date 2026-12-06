@@ -1,0 +1,8 @@
+L2 restart->revive, verified from the COMPLETED sanitized boot-2 log (host-2.log).
+The in-run grep (L2-revive.txt) raced boot revive and printed none; the boot log lines below are the actual bytes:
+
+6:[dsh-agent-team] ISSUE #826: revived durable Team root '4a426f93-0e9e-44ef-b2f8-f252d8eb5ff2' in-process (live Leader + team tool surface)
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '7f733698-5aa6-4148-9e2d-5a5c4e3155b9' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '9c84f2e6-6d0f-4732-86da-9da21f6152a0' in-process (live Leader + team tool surface)
+
+Roots created before boot 2: L3-1 4a426f93, B1 7f733698, B2 9c84f2e6 (see roots.txt). All three are the revived ids above; L2-summary.txt shows live:true for them.

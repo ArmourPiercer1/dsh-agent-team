@@ -1,0 +1,49 @@
+{
+  "head": "f32d42c52aeb70d63b6f77a348961af3b2178d73",
+  "baseline": "dev/agent-workflow/evidence/a4-pr7/population-baseline/nine-root-u7-1-old-reds.md",
+  "baselineIds": [],
+  "reports": [
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261206T071512Z-3-1.json",
+      "files": 618,
+      "legs": 7599,
+      "ids": [
+        "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs every workspace package that declares a typecheck script typechecks"
+      ]
+    },
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261206T071512Z-3-2.json",
+      "files": 618,
+      "legs": 7599,
+      "ids": [
+        "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs every workspace package that declares a typecheck script typechecks"
+      ]
+    }
+  ],
+  "comparison": {
+    "verdict": "fail",
+    "setIdentical": false,
+    "countsMoved": true,
+    "added": [
+      "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs every workspace package that declares a typecheck script typechecks"
+    ],
+    "newReds": [
+      "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs every workspace package that declares a typecheck script typechecks"
+    ],
+    "newCollections": [],
+    "escalations": [],
+    "resolved": [],
+    "totals": {
+      "files": 618,
+      "legs": 7599,
+      "declared": {
+        "files": 626,
+        "legs": 7936
+      },
+      "moved": true,
+      "capturesAgree": "2 captures, identical identity sets",
+      "captured": "618f/7599l, 618f/7599l",
+      "totalsNote": "captured 618f/7599l, 618f/7599l vs baseline-declared 626 / 7936"
+    }
+  }
+}

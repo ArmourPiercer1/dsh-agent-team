@@ -1,0 +1,26 @@
+boot_pid=6
+token_present=yes
+login=303
+ready=200
+A_catalog_list_http=200
+A version=0.3.0-trial.42 greps=3/3/3
+B_create_deny_officer_http=200 root=60261a38-9093-409a-a555-c889915cdae7
+B_create_legacy_plain_http=200 root=b7e44560-2b6a-4370-a6ee-a275825aa79f
+B_projection_deny_officer_http=200
+B_projection_legacy_plain_http=200
+B_listRoots_v3_http=200
+B_listRoots_worked_version=3
+B_durable={"sessions":3,"members":5,"prepared":0}
+C_http=200 root=a2988202-9d09-480c-89bc-8073b49bcd6f
+D_get_http=200
+D_list_http=200
+E_get_rev99_http=200
+E_create_rev99_http=200
+L4_retry_http=200 root=60261a38-9093-409a-a555-c889915cdae7
+L1_presets_list_http=200
+L1_preset_standard_read_http=200
+L1_preset_cordis_read_http=200
+run1_durable={"sessions":3,"members":5,"prepared":0,"ops":["COMMITTED","COMMITTED"]}
+port_after=000
+ss_clean
+done

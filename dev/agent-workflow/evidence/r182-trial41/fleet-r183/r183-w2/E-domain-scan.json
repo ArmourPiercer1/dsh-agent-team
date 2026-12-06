@@ -1,0 +1,97 @@
+{
+  "tables": [
+    "schema_meta",
+    "team_sessions",
+    "member_instances",
+    "session_bindings",
+    "overrides",
+    "compatibility",
+    "operations",
+    "ledger",
+    "blueprint_registry",
+    "permission_overlays"
+  ],
+  "phaseCounts": {
+    "COMMITTED": 2
+  },
+  "preparedOps": 0,
+  "operations": [
+    {
+      "key": "op-0a90hps0sqeuf30i98vsa1nm",
+      "phase": "COMMITTED",
+      "rootSessionId": null,
+      "type": null
+    },
+    {
+      "key": "op-1p6y5p10qezj240jj95jn1uw",
+      "phase": "COMMITTED",
+      "rootSessionId": null,
+      "type": null
+    }
+  ],
+  "sessions": [
+    {
+      "key": "team-root",
+      "rootSessionId": "team-root",
+      "blueprintId": null
+    },
+    {
+      "key": "995d98ce-dff5-4410-8eb9-12de146f9a42",
+      "rootSessionId": "995d98ce-dff5-4410-8eb9-12de146f9a42",
+      "blueprintId": null
+    },
+    {
+      "key": "42219a83-5eab-4e8c-8394-b8dbdb0bf588",
+      "rootSessionId": "42219a83-5eab-4e8c-8394-b8dbdb0bf588",
+      "blueprintId": null
+    }
+  ],
+  "members": [
+    {
+      "key": "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"team-root\"}",
+      "templateId": "leader",
+      "role": null,
+      "state": null,
+      "teamSessionId": "team-root"
+    },
+    {
+      "key": "{\"instanceId\":\"inst-0se2hmp1dfk5\",\"rootSessionId\":\"team-root\"}",
+      "templateId": "officer",
+      "role": null,
+      "state": null,
+      "teamSessionId": "team-root"
+    },
+    {
+      "key": "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"995d98ce-dff5-4410-8eb9-12de146f9a42\"}",
+      "templateId": "leader",
+      "role": null,
+      "state": null,
+      "teamSessionId": "995d98ce-dff5-4410-8eb9-12de146f9a42"
+    },
+    {
+      "key": "{\"instanceId\":\"inst-1b4v1vb1e8oq\",\"rootSessionId\":\"995d98ce-dff5-4410-8eb9-12de146f9a42\"}",
+      "templateId": "officer",
+      "role": null,
+      "state": null,
+      "teamSessionId": "995d98ce-dff5-4410-8eb9-12de146f9a42"
+    },
+    {
+      "key": "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"42219a83-5eab-4e8c-8394-b8dbdb0bf588\"}",
+      "templateId": "leader",
+      "role": null,
+      "state": null,
+      "teamSessionId": "42219a83-5eab-4e8c-8394-b8dbdb0bf588"
+    }
+  ],
+  "registry": [
+    "trial-team@4",
+    "r169-deny-officer@1",
+    "r169-legacy-plain@1"
+  ],
+  "root": "74d6d5af-4e05-4f77-a737-cda89e5bec8a",
+  "rootPresent": {
+    "inSessions": false,
+    "inMembers": false,
+    "inOps": false
+  }
+}

@@ -1,0 +1,8 @@
+token_found=yes
+login=303
+ready=200
+catalog.list http=405
+{"type":"server-response","rpcId":"p1","result":{"ok":true,"value":{"presets":[{"id":"standard","order":1,"isDefault":true},{"id":"ptc","order":2,"isDefault":false},{"id":"minimal","order":3,"isDefault":false},{"id":"cordis","order":4,"isDefault":false},{"id":"a5sf-governed-member","order":50,"isDefault":false},{"id":"team-standard","order":60,"isDefault":false},{"id":"team-cordis","order":61,"isDefault":false}]}}}
+
+port_after=000
+ss_clean

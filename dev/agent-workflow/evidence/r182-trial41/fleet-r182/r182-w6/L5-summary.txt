@@ -1,0 +1,4 @@
+teamSessionId=f282f97c-741b-4ec2-8d14-f110d6f077ba blueprint=r169-deny-officer@1 generation=3
+memberCount=2
+member template=officer lifecycle=CREATED instanceId=inst-0dyv98f0n5dh childSession=session-team-child-9ebbe095a8630668a6a21d44e3971bf7
+member template=leader lifecycle=RUNNING instanceId=inst-leader childSession=—

@@ -1,0 +1,9 @@
+B members (from raw B-projection-*.json, jq .result.value.data.projection.members):
+r169-deny-officer root 7f733698-5aa6-4148-9e2d-5a5c4e3155b9:
+[{"instanceId":"inst-03k6dy70us35","templateId":"officer","label":"Officer","lifecycle":"CREATED"},{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING"}]
+=> observed set: Leader + Officer (templates: leader, officer; Worker admitted only at delegation)
+r169-legacy-plain root 9c84f2e6-6d0f-4732-86da-9da21f6152a0:
+[{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING"}]
+=> observed set: Leader only (template: leader)
+
+NOTE: B-summary.txt member lists show [] because that run-time jq read .data.members instead of .data.projection.members; raw JSON above is authoritative.

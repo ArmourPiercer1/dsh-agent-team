@@ -1,0 +1,8 @@
+A identity — route warm-up note
+Pass 1 (first boot after install): /api/agentPresets/list answered 200 (ready), but the
+first /team-remote call (catalog.list) answered HTTP 405 with an empty body
+(A-identity.txt line "catalog_list_http=405"; raw body B-list.json is 0 bytes,
+status B-list.json.http=405). Brief §3.2 documents this SPA fallback.
+After the pass-2 restart the same call answered HTTP 200 ok:true
+(A-catalog-list-200.json, status A-catalog-list-200.json.http=200).
+No BOOT_FAILED / bootstrap FAILED markers in any boot log.

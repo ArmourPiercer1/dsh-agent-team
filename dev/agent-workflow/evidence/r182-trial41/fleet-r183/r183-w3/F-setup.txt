@@ -1,0 +1,12 @@
+== r182-broken.yaml id/permissions ==
+3:blueprintId: r182-broken
+38:        - { tool: read, resource: { kind: value, path: "/tmp/r183" } }
+== validator ==
+BLUEPRINT-VALIDATE REFUSED code=MALFORMED_DTO file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/blueprints/r182-broken.yaml message=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "value"
+== headers of v99/v2/io ==
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/blueprints/r182-v99.yaml:2:schemaVersion: 99
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/blueprints/r182-v99.yaml:3:blueprintId: r182-v99
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/blueprints/r182-v2.yaml:2:schemaVersion: 2
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/blueprints/r182-v2.yaml:3:blueprintId: r182-v2
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/blueprints/r182-io.yaml:2:schemaVersion: 3
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/blueprints/r182-io.yaml:3:blueprintId: r182-io

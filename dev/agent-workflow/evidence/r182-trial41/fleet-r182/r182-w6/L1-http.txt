@@ -1,0 +1,3 @@
+list_http=200
+team-standard read_http=200
+team-cordis read_http=200

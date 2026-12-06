@@ -1,0 +1,3 @@
+port_after=000
+ss clean
+note: the original capture printed "000000" (formatting artifact: curl -w already printed 000 and the `|| echo 000` fallback appended a second 000 on curl exit 7). Corrected here; re-measured after shutdown in port-final.txt and port-after-f2.txt.

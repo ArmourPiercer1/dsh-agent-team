@@ -1,0 +1,6 @@
+L4_before_retry {"sessions":5,"members":9,"ops":4,"prepared":0,"op_phases":["COMMITTED"]}
+L4_after_retry {"sessions":5,"members":9,"ops":4,"prepared":0,"op_phases":["COMMITTED"]}
+L4 sessions_key_set_equal=true
+L4 members_key_set_equal=true
+L4 operations_key_set_equal=true
+L4 counts_before_eq_after=true

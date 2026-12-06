@@ -1,0 +1,3 @@
+3:blueprintId: r182-broken
+37:        allow: [{ tool: read, resource: { kind: bogus } }]
+BLUEPRINT-VALIDATE REFUSED code=MALFORMED_DTO file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3/blueprints/r182-broken.yaml message=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "bogus"

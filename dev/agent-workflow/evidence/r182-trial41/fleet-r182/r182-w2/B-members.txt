@@ -1,0 +1,13 @@
+B — member sets actually materialised (from team.getProjection v6)
+B1 deny-officer (root 2b607565-dcc6-4ecb-b260-3759df24432e):
+  members = [ (inst-0fia0tb0yw9d, templateId=officer, label=Officer, lifecycle=CREATED),
+              (inst-leader, templateId=leader, label=leader, lifecycle=RUNNING) ]  => 2
+B2 legacy-plain (root 3720a9c5-0313-43c5-add2-09c066bbe047):
+  members = [ (inst-leader, templateId=leader, label=leader, lifecycle=RUNNING) ]   => 1
+Durable tables.member_instances: 5 rows total (team-root leader+officer, B1 leader+officer,
+B2 leader) — no worker row.
+Source reason (checked at tag): packages/runtime/src/plugin/vnext/root.ts provisions the
+Leader plus ONLY the declared review-routing Officer at create time (ensureReviewOfficer,
+issue #825). Worker-template instances are created later by a team delegation, so a
+delegate-free create cannot produce a Worker. Brief line 163 ("Leader + Worker + Officer")
+therefore describes a member set the product does not create in this flow.

@@ -1,0 +1,5 @@
+before: {"snapshot":"B-domain-before","sessions":1,"members":1,"ops":1,"prepared":1}
+after1: {"snapshot":"B-domain-after1","sessions":2,"members":4,"ops":2,"prepared":0}
+after2: {"snapshot":"B-domain-after2","sessions":3,"members":5,"ops":2,"prepared":0}
+L4 before: {"snapshot":"L4-before-retry","sessions":3,"members":5,"ops":2,"prepared":0}
+L4 after: {"snapshot":"L4-after-retry","sessions":3,"members":5,"ops":2,"prepared":0}

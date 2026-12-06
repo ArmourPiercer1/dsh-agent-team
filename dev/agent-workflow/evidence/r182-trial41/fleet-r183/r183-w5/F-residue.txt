@@ -1,0 +1,5 @@
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions=4 keys=team-root,4a426f93-0e9e-44ef-b2f8-f252d8eb5ff2,7f733698-5aa6-4148-9e2d-5a5c4e3155b9,9c84f2e6-6d0f-4732-86da-9da21f6152a0
+member_instances=7
+operations=3 phases={"COMMITTED":3} PREPARED=0
+root 040c41f0-277b-4d45-9fb9-774f45693cc1: session_row=false member_rows=0 [] ops=0 []

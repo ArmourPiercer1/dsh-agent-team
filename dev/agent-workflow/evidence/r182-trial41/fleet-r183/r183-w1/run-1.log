@@ -1,0 +1,28 @@
+boot_pid=7
+token_present=yes
+login=303
+ready=200
+A version=0.3.0-trial.42 greps=3/3/3
+A_catalog_list_http=200
+B_create_deny_officer_http=200 root=81b0a1a7-6713-4f41-838d-ef53eca6a91b
+B_create_legacy_plain_http=200 root=d5f22884-f1e6-4e21-9296-3ead7d79b316
+B_projection_deny_officer_http=200
+B_projection_legacy_plain_http=200
+B_listRoots_v3_http=200
+B_listRoots_worked_version=3
+C_http=200 root=1dcc1e8e-b855-4ef1-aaee-c729a6e4127e
+C_rep2_http=200 root=fcb1492d-87fc-4c60-a79a-76937c3abc40
+D_get_http=200
+D_get_rep2_http=200
+D_list_http=200
+E_get_rev99_http=200
+E_get_rev99_rep2_http=200
+E_create_rev99_http=200
+E_create_rev99_rep2_http=200
+L1_presets_list_http=200
+L1_preset_standard_read_http=200
+L1_preset_cordis_read_http=200
+L4_retry_http=200 root=81b0a1a7-6713-4f41-838d-ef53eca6a91b
+port_after=000
+ss_clean
+done

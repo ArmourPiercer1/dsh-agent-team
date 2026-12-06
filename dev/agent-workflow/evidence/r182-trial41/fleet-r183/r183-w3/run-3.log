@@ -1,0 +1,14 @@
+boot_pid=7
+token_present=yes url_at_ms=3930
+login=303
+rep1 attempt=1 http=200 ms=1033
+rep1 root=e976c836-221f-4834-b0c1-52d86e43188a final_http=200 elapsed_ms=1033 attempts=1 (since token url +135ms)
+rep2 attempt=1 http=200 ms=366
+rep2 root=e541b381-2d4b-4bba-bab3-f1a74d6558e7 final_http=200 elapsed_ms=366 attempts=1 (since token url +1192ms)
+ready=200
+L2_listRoots_http=200
+L3_projection_http=200
+port_after=000
+ss_clean
+revived_lines=2
+done

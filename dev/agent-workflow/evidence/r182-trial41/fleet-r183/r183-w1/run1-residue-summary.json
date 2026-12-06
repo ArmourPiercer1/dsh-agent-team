@@ -1,0 +1,50 @@
+{
+  "sessionKeys": [
+    "team-root",
+    "81b0a1a7-6713-4f41-838d-ef53eca6a91b",
+    "d5f22884-f1e6-4e21-9296-3ead7d79b316"
+  ],
+  "operationPhases": [
+    "COMMITTED",
+    "COMMITTED"
+  ],
+  "prepared": 0,
+  "wsSessionIds": [
+    "d5f22884-f1e6-4e21-9296-3ead7d79b316",
+    "81b0a1a7-6713-4f41-838d-ef53eca6a91b"
+  ],
+  "roots": {
+    "root-C-rep.txt": "fcb1492d-87fc-4c60-a79a-76937c3abc40",
+    "root-C.txt": "1dcc1e8e-b855-4ef1-aaee-c729a6e4127e",
+    "root-E-rep.txt": "5b859416-caec-48a4-ae3c-98b6ef619561",
+    "root-E.txt": "72a24b40-04f3-41a1-80ae-c2342a0868a4",
+    "root-deny-officer.txt": "81b0a1a7-6713-4f41-838d-ef53eca6a91b",
+    "root-legacy-plain.txt": "d5f22884-f1e6-4e21-9296-3ead7d79b316"
+  },
+  "residue": {
+    "root-C-rep.txt": {
+      "inTeamSessions": false,
+      "inWorkspace": false
+    },
+    "root-C.txt": {
+      "inTeamSessions": false,
+      "inWorkspace": false
+    },
+    "root-E-rep.txt": {
+      "inTeamSessions": false,
+      "inWorkspace": false
+    },
+    "root-E.txt": {
+      "inTeamSessions": false,
+      "inWorkspace": false
+    },
+    "root-deny-officer.txt": {
+      "inTeamSessions": true,
+      "inWorkspace": true
+    },
+    "root-legacy-plain.txt": {
+      "inTeamSessions": true,
+      "inWorkspace": true
+    }
+  }
+}

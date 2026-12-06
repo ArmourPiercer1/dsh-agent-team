@@ -1,0 +1,44 @@
+boot_pid=7
+token_present=yes
+login=303
+ready=200
+F_setup_done
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints/r182-v99.yaml:2:schemaVersion: 99
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints/r182-v99.yaml:3:blueprintId: r182-v99
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints/r182-v2.yaml:2:schemaVersion: 2
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints/r182-v2.yaml:3:blueprintId: r182-v2
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints/r182-io.yaml:2:schemaVersion: 3
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints/r182-io.yaml:3:blueprintId: r182-io
+F_get_http=200
+F_get_rep2_http=200
+F_create_http=200 root=4546c421-5813-4fe9-8a6f-4168b1676865
+F_create_rep2_http=200 root=c03236ca-bd87-4d89-8ad6-2c1bcd8cc0da
+G_list_http=200
+H0_get_http=200
+H1_get_http=200
+H1_get_rep2_http=200
+H1_list_http=200
+H1_list_rep2_http=200
+H1_restored_http=200
+H2_get_http=200
+H2_list_http=200
+H3_list_http=200
+H3_list_rep2_http=200
+H3_restored_http=200
+I_v99_get_http=200
+I_v99_get_rep2_http=200
+I_v2file_get_http=200
+I_v2file_get_rep2_http=200
+I_list_http=200
+J_space_http=200
+J_space_rep2_http=200
+J_empty_http=200
+J_empty_rep2_http=200
+J_at_http=200
+J_at_rep2_http=200
+J_create_at_http=200
+J_create_at_rep2_http=200
+errorRows=27
+port_after=000
+ss_clean
+done

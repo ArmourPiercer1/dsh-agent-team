@@ -1,0 +1,14 @@
+== I2 catalog.get http=200 ==
+{"ok":false,"code":"BLUEPRINT_MIGRATION_REQUIRED","msg":"Blueprint r169-legacy-plain@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start","reason":"domain-error","causeCode":"BLUEPRINT_MIGRATION_REQUIRED","causeDetails":{"blueprintId":"r169-legacy-plain","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}}
+== I2 listing marker for r169-legacy-plain ==
+[{"id":"r169-legacy-plain","states":[{"revision":1,"schemaVersion":2,"migrationState":"migration-required"}]}]
+== boot revive lines ==
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '4a426f93-0e9e-44ef-b2f8-f252d8eb5ff2' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '7f733698-5aa6-4148-9e2d-5a5c4e3155b9' in-process (live Leader + team tool surface)
+== cold lines (if any) ==
+9:[dsh-agent-team] ISSUE #826: durable Team root '9c84f2e6-6d0f-4732-86da-9da21f6152a0' is COLD (BLUEPRINT_MIGRATION_REQUIRED: Blueprint r169-legacy-plain@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+== boot failure greps ==
+none
+== L2 revive lines (from the completed sanitized log) ==
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '4a426f93-0e9e-44ef-b2f8-f252d8eb5ff2' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '7f733698-5aa6-4148-9e2d-5a5c4e3155b9' in-process (live Leader + team tool surface)

@@ -1,0 +1,165 @@
+===== PASS 1 START 2026-12-06T14:43:49+08:00 =====
+URL_DETECTED=http://127.0.0.1:3241 (token redacted) login=303
+ready_agentPresets_http=200
+B catalog.list http=405
+== package version ==
+0.3.0-trial.41
+== install.log pin ==
+18:+ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.41
+== .41 source greps (expect >=1 each) ==
+runtime/src/plugin/blueprint-authority.js TEAM_BLUEPRINT_SOURCE_INVALID=3
+runtime/src/plugin/blueprint-authority.js TEAM_BLUEPRINT_NOT_FOUND=3
+remote/src/handlers/dispatch.js TEAM_BLUEPRINT_SOURCE_INVALID=3
+== boot identity lines (raw, redacted) ==
+1:[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+== skill path resolution ==
+skillline: 1:[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+skillpath: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills
+readlink_f: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills
+installed_root_readlink_f: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team
+== boot failure markers ==
+BOOT_FAILED_or_bootstrap_FAILED_count=0
+catalog_list_http=405
+== B baseline creates ==
+B1 team.create http=200 {"ok":true,"code":null,"message":null,"reason":null,"causeCode":null,"causeDetails":null}
+{"ok":true,"members":[]}
+B2 team.create http=200 {"ok":true,"code":null,"message":null,"reason":null,"causeCode":null,"causeDetails":null}
+{"ok":true,"members":[]}
+B listRoots v=4 http=200
+  root=2b607565-dcc6-4ecb-b260-3759df24432e blueprint=r169-deny-officer live=true members=1
+  root=3720a9c5-0313-43c5-add2-09c066bbe047 blueprint=r169-legacy-plain live=true members=0
+  root=team-root blueprint=trial-team live=true members=1
+B durable: phaseCounts={"COMMITTED":2} prepared=0 sessions=3 members=5 registry=["trial-team@4","r169-deny-officer@1","r169-legacy-plain@1"]
+  session team-root blueprint=null
+  session 2b607565-dcc6-4ecb-b260-3759df24432e blueprint=null
+  session 3720a9c5-0313-43c5-add2-09c066bbe047 blueprint=null
+  member {"instanceId":"inst-leader","rootSessionId":"team-root"} template=leader role=null state=null team=team-root
+  member {"instanceId":"inst-0se2hmp1dfk5","rootSessionId":"team-root"} template=officer role=null state=null team=team-root
+  member {"instanceId":"inst-leader","rootSessionId":"2b607565-dcc6-4ecb-b260-3759df24432e"} template=leader role=null state=null team=2b607565-dcc6-4ecb-b260-3759df24432e
+  member {"instanceId":"inst-0fia0tb0yw9d","rootSessionId":"2b607565-dcc6-4ecb-b260-3759df24432e"} template=officer role=null state=null team=2b607565-dcc6-4ecb-b260-3759df24432e
+  member {"instanceId":"inst-leader","rootSessionId":"3720a9c5-0313-43c5-add2-09c066bbe047"} template=leader role=null state=null team=3720a9c5-0313-43c5-add2-09c066bbe047
+== C team.create missing id ==
+C create http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: does-not-exist-xxx","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+C create rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: does-not-exist-xxx","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+C residue: rootPresent={"inSessions":false,"inMembers":false,"inOps":false} prepared=0 sessions=3 ops=2
+== D catalog.get missing id ==
+D get http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: does-not-exist-xxx","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+D get rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: does-not-exist-xxx","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+D list http=200 ok=true
+D bogus_row_present=0
+== E unknown revision ==
+E get http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r169-deny-officer","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+E get rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r169-deny-officer","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+E create http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r169-deny-officer","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+E create rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r169-deny-officer","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+E residue: rootPresent={"inSessions":false,"inMembers":false,"inOps":false} prepared=0
+E revision_key_in_cause_details(get)=no-details
+E blueprintId_key_in_cause_details(get)=no-details
+E revision_key_in_cause_details(create)=no-details
+== F broken saved source ==
+sed_resource_kind_substitutions=0 (0 means sed matched nothing)
+hand_edit_used=yes
+== header intact ==
+2:schemaVersion: 5
+3:blueprintId: r182-broken
+4:revision: "1"
+== validator after sed ==
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=r182-broken revision=1 schemaVersion=5 contentHash=sha256:1a16e71cfb818561d32b0a9f7b60456f26b702ae2b7f692e86121c77c6505eb2 file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/blueprints/r182-broken.yaml
+== validator final ==
+BLUEPRINT-VALIDATE REFUSED code=MALFORMED_DTO file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/blueprints/r182-broken.yaml message=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "value"
+F get http=200 {"ok":null,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"value\" (source: r182-broken.yaml)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID","causeDetails":null}
+F get rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"value\" (source: r182-broken.yaml)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID","causeDetails":null}
+F create http=200 {"ok":null,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"value\" (source: r182-broken.yaml)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID","causeDetails":null}
+F create rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"value\" (source: r182-broken.yaml)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID","causeDetails":null}
+F residue: rootPresent={"inSessions":false,"inMembers":false,"inOps":false} prepared=0 sessions=3
+F causeDetails_keys(get)=[]
+F domainCode=<absent> sourceName=<absent> path=<absent>
+== G catalog.list with broken file ==
+G list http=200 ok=true
+  r169-complex-perm -> rev1 schema5 state=current broken=<absent>
+  r169-deny-broad -> rev1 schema5 state=current broken=<absent>
+  r169-deny-officer -> rev1 schema5 state=current broken=<absent>
+  r169-legacy-plain -> rev1 schema3 state=current broken=<absent>
+  r182-broken -> rev1 schema5 state=unreadable broken=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "value" (source: r182-broken.yaml)
+  trial-team -> rev4 schema5 state=current broken=<absent>
+== H I/O bright line ==
+H0 get http=200 {"ok":true,"code":null,"message":null,"reason":null,"causeCode":null,"causeDetails":null}
+H1 get http=200 {"ok":null,"code":"TEAM_BLUEPRINT_FILE_UNREADABLE","message":"cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/blueprints/r182-io.yaml'","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_FILE_UNREADABLE","causeDetails":null}
+H1 get rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_FILE_UNREADABLE","message":"cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/blueprints/r182-io.yaml'","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_FILE_UNREADABLE","causeDetails":null}
+H1 list http=200 {"ok":null,"code":"TEAM_BLUEPRINT_FILE_UNREADABLE","message":"cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/blueprints/r182-io.yaml'","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_FILE_UNREADABLE","causeDetails":null}
+H1 get restored http=200 {"ok":true,"code":null,"message":null,"reason":null,"causeCode":null,"causeDetails":null}
+H2 get dirname http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r182-io","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+H2 list http=200 ok=true
+H3 list dir000 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_DIR_UNREADABLE","message":"blueprintDir scan failed: EACCES: permission denied, scandir '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/blueprints'","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_DIR_UNREADABLE","causeDetails":null}
+H3 list dir000 rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_DIR_UNREADABLE","message":"blueprintDir scan failed: EACCES: permission denied, scandir '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/blueprints'","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_DIR_UNREADABLE","causeDetails":null}
+H3 list restored http=200 ok=true
+H2 io_file_after_restore_mode=644 dir_mode=755
+H2 r182-io_in_list=0
+== I version gate ==
+I get v99 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r182-v99","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+I get v99 rep2 http=200 {"ok":null,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r182-v99","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_NOT_FOUND","causeDetails":null}
+I get v2 http=200 {"ok":null,"code":"BLUEPRINT_MIGRATION_REQUIRED","message":"Blueprint r182-v2@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start","reason":"domain-error","causeCode":"BLUEPRINT_MIGRATION_REQUIRED","causeDetails":null}
+I get v2 rep2 http=200 {"ok":null,"code":"BLUEPRINT_MIGRATION_REQUIRED","message":"Blueprint r182-v2@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start","reason":"domain-error","causeCode":"BLUEPRINT_MIGRATION_REQUIRED","causeDetails":null}
+I list http=200 ok=true
+  r182-v2 -> rev1 schema2 state=migration-required broken=<absent>
+I v99 causeDetails=null
+I v2 causeDetails=null
+== J grammar ==
+J space http=200 {"ok":null,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain whitespace","reason":null,"causeCode":null,"causeDetails":null}
+J space rep2 http=200 {"ok":null,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain whitespace","reason":null,"causeCode":null,"causeDetails":null}
+J empty http=200 {"ok":null,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not be empty","reason":null,"causeCode":null,"causeDetails":null}
+J empty rep2 http=200 {"ok":null,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not be empty","reason":null,"causeCode":null,"causeDetails":null}
+J at http=200 {"ok":null,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain '@' (reserved for the blueprintId@revision form), got \"boss@1\"","reason":"domain-error","causeCode":"INVALID_BLUEPRINT_ID","causeDetails":{"field":"blueprintId"}}
+J at rep2 http=200 {"ok":null,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain '@' (reserved for the blueprintId@revision form), got \"boss@1\"","reason":"domain-error","causeCode":"INVALID_BLUEPRINT_ID","causeDetails":{"field":"blueprintId"}}
+J create-at http=200 {"ok":null,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain '@' (reserved for the blueprintId@revision form), got \"boss@1\"","reason":"domain-error","causeCode":"INVALID_BLUEPRINT_ID","causeDetails":{"field":"blueprintId"}}
+J create-at rep2 http=200 {"ok":null,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain '@' (reserved for the blueprintId@revision form), got \"boss@1\"","reason":"domain-error","causeCode":"INVALID_BLUEPRINT_ID","causeDetails":{"field":"blueprintId"}}
+| probe | call | top-level code | details.reason | details.cause.code | internal-error? |
+|---|---|---|---|---|---|
+| C | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no |
+| D | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no |
+| E-get | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no |
+| E-create | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no |
+| F-get | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no |
+| F-create | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no |
+| H1 | TEAM_BLUEPRINT_FILE_UNREADABLE | domain-error | TEAM_BLUEPRINT_FILE_UNREADABLE | no |
+| H3 | TEAM_BLUEPRINT_DIR_UNREADABLE | domain-error | TEAM_BLUEPRINT_DIR_UNREADABLE | no |
+| J-space | INVALID_BLUEPRINT_ID | — | — | no |
+| J-empty | INVALID_BLUEPRINT_ID | — | — | no |
+| J-at | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no |
+| J-create-at | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no |
+
+stability (rep1 vs rep2):
+C stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+D stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+E-get stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+E-create stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+F-get stable=yes (TEAM_BLUEPRINT_SOURCE_INVALID)
+F-create stable=yes (TEAM_BLUEPRINT_SOURCE_INVALID)
+H1 stable=yes (TEAM_BLUEPRINT_FILE_UNREADABLE)
+H3 stable=yes (TEAM_BLUEPRINT_DIR_UNREADABLE)
+J-space stable=yes (INVALID_BLUEPRINT_ID)
+J-empty stable=yes (INVALID_BLUEPRINT_ID)
+J-at stable=yes (INVALID_BLUEPRINT_ID)
+J-create-at stable=yes (INVALID_BLUEPRINT_ID)
+== L1 presets ==
+L presets/list http=200
+  team-standard order=60 broken_field=ABSENT
+  team-cordis order=61 broken_field=ABSENT
+L presets/read team-standard http=200
+  team-standard content_has_tool_schedule_guard=true
+  team-standard 32:- id: tool-schedule
+  team-standard 33-  name: '@deepseek-ai/dsh-tool-schedule'
+L presets/read team-cordis http=200
+  team-cordis content_has_tool_schedule_guard=true
+  team-cordis 32:- id: tool-schedule
+  team-cordis 33-  name: '@deepseek-ai/dsh-tool-schedule'
+== L4 retry idempotence (replay B1 payload) ==
+L retry http=200 {"ok":true,"code":null,"message":null,"reason":null,"causeCode":null,"causeDetails":null}
+L4 before: sessions=3 members=5 ops=2 prepared=0
+L4 after : sessions=3 members=5 ops=2 prepared=0
+L4 session_rows_for_root=1
+== L5 member smoke ==
+{"ok":true,"members":[]}
+{"ok":true,"members":[]}
+FINAL durable: phaseCounts={"COMMITTED":2} prepared=0 sessions=3 members=5 registry=["trial-team@4","r169-deny-officer@1","r169-legacy-plain@1"]
+===== PASS 1 DONE 2026-12-06T14:43:55+08:00 =====

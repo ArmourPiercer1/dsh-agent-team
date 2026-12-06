@@ -1,0 +1,11 @@
+TAMPERED r169-deny-officer@1 marker= true changed= true
+== registry row header after tamper ==
+---
+schemaVersion: 5
+blueprintId: r169-deny-officer
+revision: "1"
+displayName: "R169 Deny Officer (write/edit/read_image denied on worker+officer)"
+description: "Round-169 adversarial world: a governed Member that denies write/edit/read_image and holds the shell for review."
+...
+metadata: {}
+bogusTopLevelField: 1

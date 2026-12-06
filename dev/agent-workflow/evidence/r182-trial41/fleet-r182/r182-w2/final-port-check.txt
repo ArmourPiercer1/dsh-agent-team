@@ -1,0 +1,8 @@
+== socket table for 3241 ==
+State Recv-Q Send-Q Local Address:Port Peer Address:Port
+listener_rows_on_3241=0
+== connection attempt ==
+curl: (28) Connection timed out after 3002 milliseconds
+http=000
+port_after=000
+host_passes: main/restart/f2/iextra all stopped; this check ran after the last pass

@@ -1,0 +1,16 @@
+---
+schemaVersion: 5
+blueprintId: r169-deny-officer
+revision: "1"
+displayName: "R169 Deny Officer (write/edit/read_image denied on worker+officer)"
+description:
+---
+icer
+  ordinaryToolApprovals:
+    default: officer
+    leaderExceptions: []
+  whenOfficerUnavailable: hold
+metadata: {}
+bogusTopLevelField: 1
+---
+

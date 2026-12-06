@@ -1,0 +1,1 @@
+BLUEPRINT-VALIDATE REFUSED code=MALFORMED_DTO file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w6/blueprints/r182-broken.yaml message=blueprint is missing required field 'tool' at $.members[0].capabilities.permissions.allow[0]

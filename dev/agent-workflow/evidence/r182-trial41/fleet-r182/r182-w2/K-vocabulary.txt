@@ -1,0 +1,38 @@
+| probe | call | top-level code | details.reason | details.cause.code | internal-error? | other details |
+|---|---|---|---|---|---|---|
+| C-create | C | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | — |
+| D-get | D | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | — |
+| E-get | E | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | — |
+| E-create | E | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | — |
+| F-get | F | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no | — |
+| F-create | F | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no | — |
+| F2-get-frozen | F2 | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no | — |
+| H1-get | H1 | TEAM_BLUEPRINT_FILE_UNREADABLE | domain-error | TEAM_BLUEPRINT_FILE_UNREADABLE | no | — |
+| H3-list | H3 | TEAM_BLUEPRINT_DIR_UNREADABLE | domain-error | TEAM_BLUEPRINT_DIR_UNREADABLE | no | — |
+| I-get-v2 | I-get-v2 | BLUEPRINT_MIGRATION_REQUIRED | domain-error | BLUEPRINT_MIGRATION_REQUIRED | no | — |
+| I-get-v99 | I-get-v99 | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | — |
+| I-extra-get-frozen-v99 | I-extra-get-frozen-v99 | BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED | domain-error | BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED | no | — |
+| J-get-space | J-get-space | INVALID_BLUEPRINT_ID | — | — | no | details.field=blueprintId |
+| J-get-empty | J-get-empty | INVALID_BLUEPRINT_ID | — | — | no | details.field=blueprintId |
+| J-get-at | J-get-at | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no | cause.details={"field":"blueprintId"} |
+| J-create-at | J-create-at | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no | cause.details={"field":"blueprintId"} |
+
+stability (rep1 vs rep2, code/reason/cause):
+C-create: rep1=TEAM_BLUEPRINT_NOT_FOUND rep2=TEAM_BLUEPRINT_NOT_FOUND stable=yes
+D-get: rep1=TEAM_BLUEPRINT_NOT_FOUND rep2=TEAM_BLUEPRINT_NOT_FOUND stable=yes
+E-get: rep1=TEAM_BLUEPRINT_NOT_FOUND rep2=TEAM_BLUEPRINT_NOT_FOUND stable=yes
+E-create: rep1=TEAM_BLUEPRINT_NOT_FOUND rep2=TEAM_BLUEPRINT_NOT_FOUND stable=yes
+F-get: rep1=TEAM_BLUEPRINT_SOURCE_INVALID rep2=TEAM_BLUEPRINT_SOURCE_INVALID stable=yes
+F-create: rep1=TEAM_BLUEPRINT_SOURCE_INVALID rep2=TEAM_BLUEPRINT_SOURCE_INVALID stable=yes
+F2-get-frozen: rep1=TEAM_BLUEPRINT_SOURCE_INVALID rep2=TEAM_BLUEPRINT_SOURCE_INVALID stable=yes
+H1-get: rep1=TEAM_BLUEPRINT_FILE_UNREADABLE rep2=TEAM_BLUEPRINT_FILE_UNREADABLE stable=yes
+H3-list: rep1=TEAM_BLUEPRINT_DIR_UNREADABLE rep2=TEAM_BLUEPRINT_DIR_UNREADABLE stable=yes
+I-get-v2: rep1=BLUEPRINT_MIGRATION_REQUIRED rep2=BLUEPRINT_MIGRATION_REQUIRED stable=yes
+I-get-v99: rep1=TEAM_BLUEPRINT_NOT_FOUND rep2=TEAM_BLUEPRINT_NOT_FOUND stable=yes
+I-extra-get-frozen-v99: rep1=BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED rep2=BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED stable=yes
+J-get-space: rep1=INVALID_BLUEPRINT_ID rep2=INVALID_BLUEPRINT_ID stable=yes
+J-get-empty: rep1=INVALID_BLUEPRINT_ID rep2=INVALID_BLUEPRINT_ID stable=yes
+J-get-at: rep1=INVALID_BLUEPRINT_ID rep2=INVALID_BLUEPRINT_ID stable=yes
+J-create-at: rep1=INVALID_BLUEPRINT_ID rep2=INVALID_BLUEPRINT_ID stable=yes
+
+note: details.cause.details is ABSENT for every domain-error probe (F/F2/I-extra included); the only cause.details observed is J-get-at/J-create-at {"field":"blueprintId"}.

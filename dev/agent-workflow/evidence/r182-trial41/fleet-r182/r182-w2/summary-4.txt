@@ -1,0 +1,10 @@
+TAMPERED r169-legacy-plain@1 schemaVersion99= true
+===== PASS 4 (I-extra) START 2026-12-06T14:56:34+08:00 =====
+login=303
+ready=200
+route_http=200
+I-extra get http=200 {"code":"BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED","message":"Blueprint r169-legacy-plain@1 declares schema v99, a version this build never defined; this build runs [3, 4, 5]","reason":"domain-error","causeCode":"BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED","causeDetails":null}
+I-extra get rep2 http=200 {"code":"BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED","causeCode":"BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED"}
+I-extra catalog.list http=200 ok=true
+  legacy-plain states=rev1 schema99 state=unreadable broken=<absent>
+===== PASS 4 (I-extra) DONE 2026-12-06T14:56:36+08:00 =====

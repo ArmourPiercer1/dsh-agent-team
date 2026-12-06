@@ -1,0 +1,9 @@
+observed stop lines (cycle scripts):
+after boot1: port_after_stop=000 / ss_clean
+after boot2: port_after_stop=000 / ss_clean
+after boot3: port_after_stop=000 / ss_clean
+after boot4: port_after_stop=000 / ss_clean
+after boot5: port_after_stop=000 / ss_clean
+final live check 2026-12-06T06:52:18Z:
+curl_code=000
+ss=clean

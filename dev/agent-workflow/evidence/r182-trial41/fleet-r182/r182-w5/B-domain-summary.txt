@@ -1,0 +1,14 @@
+table schema_meta rows=10
+table team_sessions rows=3
+table member_instances rows=5
+table session_bindings rows=5
+table overrides rows=0
+table compatibility rows=2
+table operations rows=2
+table ledger rows=3
+table blueprint_registry rows=3
+table permission_overlays rows=0
+operations phases={"COMMITTED":2} prepared=0
+team_sessions keys=team-root,ed35530e-de92-47ec-ba74-a30ad887448b,08f29f36-fc75-4c4f-9ba8-a189961fea56
+member_instances total=5 byRoot={"team-root":2,"ed35530e-de92-47ec-ba74-a30ad887448b":2,"08f29f36-fc75-4c4f-9ba8-a189961fea56":1}
+blueprint_registry keys=trial-team@4,r169-deny-officer@1,r169-legacy-plain@1

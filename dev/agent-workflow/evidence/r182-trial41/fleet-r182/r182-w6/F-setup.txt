@@ -1,0 +1,15 @@
+== header after copy+sed ==
+2:schemaVersion: 5
+3:blueprintId: r182-broken
+4:revision: "1"
+== hand edit: break worker permissions.allow[0] (sed above matched nothing: deny-officer has no "kind: subtree") ==
+EDIT_APPLIED permissions.allow: [] -> [{}] (first occurrence = worker)
+== header+edit after ==
+2:schemaVersion: 5
+3:blueprintId: r182-broken
+4:revision: "1"
+37:        allow:
+66:        allow: []
+75:  allow:
+88:      allow: [send-message, report-progress, request-control]
+92:      allow: [send-message, report-progress, request-control, resolve-control]

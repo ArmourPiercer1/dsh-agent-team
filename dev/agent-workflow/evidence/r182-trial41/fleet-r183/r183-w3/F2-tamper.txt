@@ -1,0 +1,16 @@
+TAMPERED r169-legacy-plain@1 changed=true
+--- stored source header ---
+---
+schemaVersion: 3
+blueprintId: r169-legacy-plain
+revision: "1"
+displayName: "R169 Legacy Plain (no capabilities; preset check)"
+description: "Round-169 world: a legacy-mode team used to check that a shipped runtime preset actually mounts."
+leader:
+  templateId: leader
+--- tampered tail ---
+  rules: []
+metadata: {}
+bogusTopLevelField: 1
+---
+

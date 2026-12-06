@@ -1,0 +1,5 @@
+{"blueprintId":"r169-complex-perm","revisionStates":[{"revision":1,"schemaVersion":5,"migrationState":"current"}]}
+{"blueprintId":"r169-deny-broad","revisionStates":[{"revision":1,"schemaVersion":5,"migrationState":"current"}]}
+{"blueprintId":"r169-deny-officer","revisionStates":[{"revision":1,"schemaVersion":5,"migrationState":"current"}]}
+{"blueprintId":"r169-legacy-plain","revisionStates":[{"revision":1,"schemaVersion":3,"migrationState":"current"}]}
+{"blueprintId":"trial-team","revisionStates":[{"revision":4,"schemaVersion":5,"migrationState":"current"}]}

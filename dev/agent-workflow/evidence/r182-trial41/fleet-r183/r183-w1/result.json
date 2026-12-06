@@ -1,0 +1,152 @@
+{
+  "world": "r183-w1",
+  "host": "rc5",
+  "port": 13201,
+  "tag": "v0.3.0-trial.42",
+  "startedAt": "2026-12-06T07:36:02Z",
+  "finishedAt": "2026-12-06T07:39:20Z",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["A-identity.txt", "A-catalog-list.json", "A-bootfail-count.txt", "host1.log"],
+      "note": "version=0.3.0-trial.42; greps 3/3/3; install.log tag #v0.3.0-trial.42; remote mount MOUNTED; 2 bundled skills from home profiles/web/node_modules, readlink -f inside home; BOOT_FAILED/bootstrap FAILED=0; catalog.list http 200, 5 identities"
+    },
+    "B": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["B-create-deny-officer.json", "B-create-legacy-plain.json", "B-projection-deny-officer.json", "B-projection-legacy-plain.json", "B-listRoots-v3.json", "B-durable-summary.json"],
+      "note": "both creates SUCCESS; deny-officer members [officer inst-016qb6b0052r, leader inst-leader] (2), legacy-plain members [leader inst-leader] (1); operations all COMMITTED; team_sessions 1->3; PREPARED=0; workspace sessionIds gained exactly the 2 new roots"
+    },
+    "C": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["C-create-missing.json", "C-create-missing-rep2.json", "C-list-after.json", "C-durable-after.json", "run1-residue-summary.json"],
+      "note": "ok=false; x2 identical; details.reason=domain-error; message \"blueprint not found in catalog: does-not-exist-xxx\"; details.cause.details={\"blueprintId\":\"does-not-exist-xxx\",\"reason\":\"blueprint-not-found\"} PRESENT; residue no (both roots absent from team_sessions and workspace, PREPARED=0)"
+    },
+    "D": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["D-get-missing.json", "D-get-missing-rep2.json", "D-list.json"],
+      "note": "catalog.get x2 ok=false, same code/message as C, cause.details PRESENT {\"blueprintId\":\"does-not-exist-xxx\",\"reason\":\"blueprint-not-found\"}; catalog.list http 200 with no row for does-not-exist-xxx; no internal-error"
+    },
+    "E": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["E-get-rev99.json", "E-get-rev99-rep2.json", "E-create-rev99.json", "E-create-rev99-rep2.json"],
+      "note": "get and create x2 all NOT_FOUND, message \"blueprint not found in catalog: r169-deny-officer\"; cause.details={\"blueprintId\":\"r169-deny-officer\",\"reason\":\"blueprint-not-found\"} with blueprintId PRESENT and revision ABSENT (captured, expected absent)"
+    },
+    "F": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": ["F-setup.txt", "F-get-broken.json", "F-get-broken-rep2.json", "F-create-broken.json", "F-create-broken-rep2.json", "F-durable-summary.json", "F-residue.txt"],
+      "note": "x2 each; message ends \"(source: r182-broken.yaml)\"; details.reason=domain-error; details.cause.details PRESENT = {\"path\":\"$.members[0].capabilities.permissions.allow[0].resource.kind\",\"domainCode\":\"MALFORMED_DTO\",\"sourceName\":\"r182-broken.yaml\"}; validator refused the file (MALFORMED_DTO); no internal-error; no residue"
+    },
+    "F2": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": ["F2-tamper.txt", "F2-get-frozen.json", "F2-get-frozen-rep2.json", "F2-list.json", "host5.log"],
+      "note": "frozen r169-legacy-plain@1; x2 identical; message \"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-legacy-plain@1)\"; details.cause.details PRESENT = {\"unknownFields\":[\"bogusTopLevelField\"],\"domainCode\":\"MALFORMED_DTO\",\"sourceName\":\"blueprint_registry:r169-legacy-plain@1\"}; not internal-error, not SNAPSHOT_MISMATCH, not a version refusal"
+    },
+    "G": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["G-list.json"],
+      "note": "http 200 ok:true; r182-broken migrationState=unreadable, broken=\"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \\\"value\\\" (source: r182-broken.yaml)\"; r169-complex-perm/deny-broad/deny-officer/legacy-plain, r182-io and trial-team all current; r182-v2 migration-required with no broken; r182-v99 absent"
+    },
+    "H": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_FILE_UNREADABLE",
+      "causeCode": "TEAM_BLUEPRINT_FILE_UNREADABLE",
+      "evidence": ["H0-get-ok.json", "H1-get-eacces.json", "H1-get-eacces-rep2.json", "H1-list-eacces.json", "H1-list-eacces-rep2.json", "H1-get-restored.json", "H2-get-dirname.json", "H2-list.json", "H3-list-dir.json", "H3-list-dir-rep2.json", "H3-list-restored.json"],
+      "note": "H1 FILE_UNREADABLE x2 get + x2 list, cause.details={\"name\":\"r182-io.yaml\",\"reason\":\"file-unreadable\",\"code\":\"EACCES\"} (sourceFile absent, see expectationsWrong), restored get 200 yes; H2 dir-named-.yaml identity vanishes -> NOT_FOUND (expectation refined per brief); H3 DIR_UNREADABLE x2 with cause.details={\"dir\":\".../blueprints\",\"reason\":\"dir-unreadable\",\"code\":\"EACCES\"}, restored list 200"
+    },
+    "I": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["I-get-v99.json", "I-get-v99-rep2.json", "I-get-v2.json", "I-get-v2-rep2.json", "I-list.json", "host4.log", "host5.log"],
+      "note": "I-a saved r182-v99 -> TEAM_BLUEPRINT_NOT_FOUND x2, cause.details={\"blueprintId\":\"r182-v99\",\"reason\":\"blueprint-not-found\"}; absent from catalog.list; no internal-error (expectation refined per addendum I-a). Saved r182-v2 -> BLUEPRINT_MIGRATION_REQUIRED x2 with cause.details carrying blueprintId/revision/schemaVersion=2/origin=saved/migrationState=migration-required/supportedVersions/sourceFile; listing migration-required, no broken"
+    },
+    "I2": {
+      "verdict": "PASS",
+      "code": "BLUEPRINT_MIGRATION_REQUIRED",
+      "causeCode": "BLUEPRINT_MIGRATION_REQUIRED",
+      "evidence": ["I2-tamper.txt", "I2-get-frozen-v2.json", "I2-get-frozen-v2-rep2.json", "I2-list.json", "host4.log"],
+      "note": "frozen r169-deny-officer@1 flipped to schemaVersion 2; x2 identical; top-level code BLUEPRINT_MIGRATION_REQUIRED, details.reason=domain-error; cause.details PRESENT = {\"blueprintId\":\"r169-deny-officer\",\"revision\":\"1\",\"schemaVersion\":2,\"origin\":\"frozen\",\"migrationState\":\"migration-required\",\"supportedVersions\":[3,4,5]}; catalog.list migrationState=migration-required with NO broken marker; no internal-error/SOURCE_INVALID"
+    },
+    "J": {
+      "verdict": "PASS",
+      "code": "INVALID_BLUEPRINT_ID",
+      "causeCode": "INVALID_BLUEPRINT_ID",
+      "evidence": ["J-get-space.json", "J-get-space-rep2.json", "J-get-empty.json", "J-get-empty-rep2.json", "J-get-at.json", "J-get-at-rep2.json", "J-create-at.json", "J-create-at-rep2.json", "J-residue.txt"],
+      "note": "\"has space\" INVALID_BLUEPRINT_ID \"blueprintId must not contain whitespace\" (wire parser, no cause); \"\" INVALID_BLUEPRINT_ID \"blueprintId must not be empty\" (wire parser, no cause); \"boss@1\" INVALID_BLUEPRINT_ID on catalog.get and team.create x2 with cause.details={\"field\":\"blueprintId\"}; never NOT_FOUND/SOURCE_INVALID; no create residue"
+    },
+    "K": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["K-table.tsv", "K-causeDetails.json"],
+      "note": "35 rows (17 distinct failing calls x2 + H2 once); repeated pairs identical; internal-error none; cause.details PRESENT for every plugin refusal (C/D/E/F/F2/H1/H3/I/I2); grammar-only J space/empty have no cause (expected)"
+    },
+    "L": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["L1-presets-list.json", "L1-preset-team-standard.json", "L1-preset-team-cordis.json", "L2-revive.txt", "L2-listRoots.json", "L3-bootwindow.txt", "L3-bootwin-1.json", "L3-bootwin-2.json", "L3-projection-bootwin1.json", "L3-projection-bootwin2.json", "L4-retry-deny-officer.json", "L4-durable-after-retry-summary.json", "L5-projection-deny-officer.json", "L5-projection-legacy-plain.json"],
+      "note": "presets list 200, broken field absent entirely (rc5 rows id/order/isDefault only), reads 200 both with tool-schedule pluginPackages guard; revive 2 roots (81b0a1a7..., d5f22884...) with ISSUE #826 revived, listRoots all 5 live:true; boot-window 200/ok:true x2 at 1033 ms and 377 ms, 1 attempt, no 405/internal-error/runtime-not-ready; retry idempotent (wrote=false, 3 sessions/5 members/2 ops unchanged, PREPARED=0); members deny-officer Leader+Officer, legacy Leader"
+    }
+  },
+  "causeDetails": {
+    "C": {"blueprintId": "does-not-exist-xxx", "reason": "blueprint-not-found"},
+    "D": {"blueprintId": "does-not-exist-xxx", "reason": "blueprint-not-found"},
+    "E": {"blueprintId": "r169-deny-officer", "reason": "blueprint-not-found"},
+    "F": {"path": "$.members[0].capabilities.permissions.allow[0].resource.kind", "domainCode": "MALFORMED_DTO", "sourceName": "r182-broken.yaml"},
+    "F2": {"unknownFields": ["bogusTopLevelField"], "domainCode": "MALFORMED_DTO", "sourceName": "blueprint_registry:r169-legacy-plain@1"},
+    "H": {
+      "H1": {"name": "r182-io.yaml", "reason": "file-unreadable", "code": "EACCES"},
+      "H2": {"blueprintId": "r182-io", "reason": "blueprint-not-found"},
+      "H3": {"dir": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints", "reason": "dir-unreadable", "code": "EACCES"}
+    },
+    "I": {
+      "savedV99": {"blueprintId": "r182-v99", "reason": "blueprint-not-found"},
+      "savedV2": {"blueprintId": "r182-v2", "revision": "1", "schemaVersion": 2, "origin": "saved", "migrationState": "migration-required", "supportedVersions": [3, 4, 5], "sourceFile": "r182-v2.yaml"}
+    },
+    "I2": {"blueprintId": "r169-deny-officer", "revision": "1", "schemaVersion": 2, "origin": "frozen", "migrationState": "migration-required", "supportedVersions": [3, 4, 5]},
+    "J": {
+      "hasSpace": null,
+      "empty": null,
+      "boss@1": {"field": "blueprintId"}
+    }
+  },
+  "portAfter": "000",
+  "unknowns": [],
+  "expectationsWrong": [
+    {
+      "probe": "B",
+      "expected": "deny-officer team projects Leader+Worker+Officer (main brief)",
+      "actual": "members [officer, leader] only; legacy-plain [leader]",
+      "reasoning": "Worker is a member template, not eagerly instantiated; only the declared review Officer is admitted at create time. Bytes: B-projection-deny-officer.json members templates [\"officer\",\"leader\"]. The addendum already corrects this; recorded for completeness, not a product issue."
+    },
+    {
+      "probe": "H",
+      "expected": "details.cause.details.sourceFile present on H1 (addendum)",
+      "actual": "details.cause.details = {\"name\":\"r182-io.yaml\",\"reason\":\"file-unreadable\",\"code\":\"EACCES\"}; no sourceFile key",
+      "reasoning": "The plugin's FILE_UNREADABLE detail was built as {name, reason, code} by packages/runtime/src/plugin/blueprint-source-index.js:123 (verified in the installed dist), so the disclosed file name rides under `name`, not `sourceFile`. The bag itself now arrives (the .42 fix), so absent sourceFile is an expectation mismatch, not a FAIL, per the addendum."
+    },
+    {
+      "probe": "I",
+      "expected": "BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED for a saved source declaring schemaVersion 99 (main brief)",
+      "actual": "TEAM_BLUEPRINT_NOT_FOUND; r182-v99 absent from catalog.list",
+      "reasoning": "A saved source whose never-defined schemaVersion cannot be read has no readable identity, so the identity scan keeps it out of the list (host4/host5.log: \"blueprint source 'r182-v99.yaml' is NOT listed in the catalog: its identity cannot be read (schemaVersion-unsupported: ... ) — plan §7.4 keeps identity-less sources out of the list\"). The version refusal is only reachable through a frozen registry row (I2). Addendum I-a documents this; not a FAIL."
+    }
+  ]
+}

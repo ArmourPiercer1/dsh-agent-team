@@ -1,0 +1,11 @@
+== step 1: brief sed on resource kinds ==
+== validator after brief sed (expect refusal; ACCEPTED means sed was a no-op here) ==
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=r182-broken revision=1 schemaVersion=5 contentHash=sha256:5985dca86f54dfad943747413ecab87f39b6e4c6301422131ad8522cc3439e3a file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w5/blueprints/r182-broken.yaml
+== hand edit: first member permissions.allow[] gets resource.kind=value ==
+HAND-EDIT applied: worker permissions.allow=[{tool: read, resource: {kind: value, path: /tmp}}]
+== validator after hand edit (expect refusal) ==
+BLUEPRINT-VALIDATE REFUSED code=MALFORMED_DTO file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w5/blueprints/r182-broken.yaml message=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "value"
+== header + edit lines ==
+2:schemaVersion: 5
+3:blueprintId: r182-broken
+4:revision: "1"

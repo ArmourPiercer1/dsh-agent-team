@@ -1,0 +1,2 @@
+{"ok":false,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID"}
+F2 causeDetails={"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-deny-officer@1"}

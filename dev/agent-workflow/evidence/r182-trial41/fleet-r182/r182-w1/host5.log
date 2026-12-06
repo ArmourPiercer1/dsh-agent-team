@@ -1,0 +1,16 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13101/?token=<redacted>
+UTE2-WRITER-LOCK reclaimed previousPid=20 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=153127732 at=2026-12-06T06:47:36.251Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] blueprint source 'r182-v99.yaml' is NOT listed in the catalog: its identity cannot be read (schemaVersion-unsupported: unsupported blueprint schema version 99; this build supports [3, 4, 5]) — plan §7.4 keeps identity-less sources out of the list; fix or delete the file. This warning is printed once per file and reason.
+[dsh-agent-team] bootstrap FAILED: TeamPluginError: cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/blueprints/r182-io.yaml'
+    at read (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/blueprint-source-index.ts:193:13)
+    at Object.inspectSource (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/blueprint-source-index.ts:205:61)
+    at scanIdentities (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/blueprint-authority.ts:666:38)
+    at resolveExact (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/blueprint-authority.ts:742:22)
+    at Object.resolveSnapshot (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/blueprint-authority.ts:872:25)
+    at Object.resolveSnapshot (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/host.js:1477:58)
+    at <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/bound-blueprint.ts:132:20)
+    at getBoundBlueprint (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/vnext/template-binding.mjs:121:19)
+    at locateTemplate (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/vnext/template-binding.mjs:161:23)
+    at resolveConsumptionViews (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/vnext/agent-bindings.mjs:1192:27)

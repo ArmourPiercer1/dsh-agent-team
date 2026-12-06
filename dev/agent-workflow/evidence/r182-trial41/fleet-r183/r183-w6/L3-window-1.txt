@@ -1,0 +1,3 @@
+attempt=1 http=405 elapsed_ms=13 reason=?
+attempt=2 http=200 elapsed_ms=718 reason=-
+root=5e1fe896-c288-4b84-8e3d-72311fc6b0cb blueprint=r169-legacy-plain final_http=200 elapsed_ms=718 attempts=2

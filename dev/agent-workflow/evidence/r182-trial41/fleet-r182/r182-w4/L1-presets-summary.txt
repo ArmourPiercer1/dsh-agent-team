@@ -1,0 +1,15 @@
+list_result_ok= True
+list_value_keys= ['presets']
+team_entries= 2
+team-standard broken_field= False broken= '<absent>'
+team-cordis broken_field= False broken= '<absent>'
+team-standard ok= True code= None
+team-standard value_keys= ['agentPreset', 'content'] line_count= 99
+  team-standard L32: - id: tool-schedule
+  team-standard L33: name: '@deepseek-ai/dsh-tool-schedule'
+  team-standard L34: disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-tool-schedule", baseUrl) === undefined
+team-cordis ok= True code= None
+team-cordis value_keys= ['agentPreset', 'content'] line_count= 96
+  team-cordis L32: - id: tool-schedule
+  team-cordis L33: name: '@deepseek-ai/dsh-tool-schedule'
+  team-cordis L34: disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-tool-schedule", baseUrl) === undefined

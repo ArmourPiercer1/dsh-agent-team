@@ -1,0 +1,6 @@
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w4/blueprints/r182-v99.yaml:2:schemaVersion: 99
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w4/blueprints/r182-v99.yaml:3:blueprintId: r182-v99
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w4/blueprints/r182-v99.yaml:187:bogusTopLevelField: 1
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w4/blueprints/r182-v2.yaml:2:schemaVersion: 2
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w4/blueprints/r182-v2.yaml:3:blueprintId: r182-v2
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w4/blueprints/r182-v2.yaml:187:bogusTopLevelField: 1

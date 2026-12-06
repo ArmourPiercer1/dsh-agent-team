@@ -1,0 +1,4 @@
+== skill path readlink -f ==
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3/profiles/web/node_modules/dsh-agent-team/.agents/skills
+== mount line (host.log) ==
+3:[dsh-agent-team] remote mount: MOUNTED channel=/team-remote

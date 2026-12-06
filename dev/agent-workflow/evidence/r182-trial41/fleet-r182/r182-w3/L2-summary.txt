@@ -1,0 +1,13 @@
+== BOOT2 ==
+URL_DETECTED=2026-12-06T14:47:15+08:00
+LOGIN_HTTP=303
+L3_1 http=200 ms=1075 {"ok":true,"created":null}
+L3_2 http=200 ms=375 {"ok":true,"created":null}
+READY_HTTP=200
+== L2 revive lines ==
+7:[dsh-agent-team] ISSUE #826: revived durable Team root 'fa769fa6-5d94-44a1-89b6-c4f65429c076' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root 'd85d1be3-52f8-4d4f-9ff3-090c89ec2df8' in-process (live Leader + team tool surface)
+== L2 listRoots v3 ==
+listRoots http=200
+{"ok":true,"roots":[{"rootSessionId":"23e94c8e-5067-4953-b453-2a65d09b0c72","blueprintId":"r169-deny-officer","live":true,"memberCount":1},{"rootSessionId":"852d9d57-b867-44fb-b41a-fce56bce9e48","blueprintId":"r169-deny-officer","live":true,"memberCount":1},{"rootSessionId":"d85d1be3-52f8-4d4f-9ff3-090c89ec2df8","blueprintId":"r169-legacy-plain","live":true,"memberCount":0},{"rootSessionId":"fa769fa6-5d94-44a1-89b6-c4f65429c076","blueprintId":"r169-deny-officer","live":true,"memberCount":1},{"rootSessionId":"team-root","blueprintId":"trial-team","live":true,"memberCount":1}]}
+== I version gate ==

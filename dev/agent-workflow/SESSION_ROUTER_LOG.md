@@ -13618,3 +13618,26 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **一次作废门禁也记账**：同日 `gate-588399643-r4.log` = `pass=8 fail=2`（3867.9 s），红在 `artifacts-at-head`（580+ 条 `minimumReleaseAge … fetch failed`）与 `census`（`a4p7-merge-gate` 因 scratch 树装不全变红）。成因 = 死代理 + 与另一次门禁时间重叠；同 head 的 r5 与证据提交 `abbbabe17` 都是 **10/10**（301.5 s / 310.5 s）。三条理由写在证据 `void-gate-run.md`，既不当"产品有问题"，也不当"通过"。
 - 边界：全部证据只到宿主 console 文本 + HTTP 字节 + 耐久域 JSON；**真实浏览器 GUI 本轮仍未打开**；anchor COLD 仅 1 世界跑成，其余 UNKNOWN；`TOOL_DENY_UNKNOWN_NAME` 未触发经查属预期（该码在工具被拒时返回，不是建队校验）。
 - 状态：本轮**无代码改动、无新 tag**；`v0.3.0-trial.40` 仍是当前 trial（peel `588399643`）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；六端口全部回到 `000`。
+
+**Round 182 —— 六个世界抓到的缺陷：错误码到了，码旁边的机器细节全丢了（`v0.3.0-trial.41`）**
+
+- 做法：从 `.41` 自己的 tag 字节目录干净重装六个世界（rc.2 ×3：`r182-w2`/3241、`r182-w4`/3243、`r182-w6`/3245；rc.5 ×3：`r182-w1`/13101、`r182-w3`/13103、`r182-w5`/13105），每个世界一名互不通气的测试员，按同一份 13 项探针简报把产品用坏。证据 `dev/agent-workflow/evidence/r182-trial41/fleet-r182/`。
+- 结果：**10 项 6/6 通过**（身份、建队、未知 `blueprintId`、未知 revision、列表 `broken` 标记、I/O 明暗线、请求语法、词表稳定性、回归），**3 项 6/6 失败**（F 保存源内容坏、F2 冻结行内容坏、I 的 v99 一半）。
+- **真缺陷（F/F2）**：`TEAM_BLUEPRINT_SOURCE_INVALID` 的码和消息都对（消息里点名 `(source: r182-broken.yaml)`），但 `error.details.cause.details` 是**空的**——`domainCode`/`sourceName`/解析器的 `path` 全缺。根因是一处命名不一致：插件载体叫 `detail`（单数，`TeamPluginError.detail`），而 wire 侧与其余 200 多个错误类型都用 `details`（复数）；两个 wire 映射器（`packages/remote/src/handlers/dispatch.ts` 与生产链路 `packages/runtime/src/plugin/s6-remote.ts`）只认复数，于是插件的诊断袋被静默丢弃。**不是 `.41` 引入的**，是插件域错误长期存在的丢证据问题，第一次被真实世界看见——单元测试一直喂手写复数形状，所以恒绿。
+- **I 的 v99 一半是简报期望错、不是产品回归**：保存的蓝图文件写一个从没定义过的 `schemaVersion`（如 99），身份扫描按计划 §7.4 判为身份不可读、不列进目录，所以 `catalog.get` 得到 `TEAM_BLUEPRINT_NOT_FOUND` 而不是 `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED`。版本拒绝只有**冻结在注册表里的行**能触发。据此把 I 拆成 I-a（保存文件，记录即可）与 I2（把冻结行的版本改成 2，真打版本门）。
+- 顺带修掉同一族的第二个洞（本轮新发现，`.41` 一起发）：`BLUEPRINT_MIGRATION_REQUIRED` / `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED` 是域层常量，不在插件码表里，所以此前一个"版本退役/未定义"的蓝图到达调用方时是 `internal-error` 且零细节；`.41` 把这两个值登记进 `REMOTE_BACKING_ERROR_CODES`，并把漂移机检扩成枚举域层那份常量。
+- 修法边界：域层 `blueprint-not-found()` 的 `MALFORMED_DTO` 是计划 BP4 的冻结措辞，**刻意不动**；翻译发生在运行时插件权威与 live 目录门面这一层。I/O 语义没有放宽。
+- 状态：`v0.3.0-trial.41` 已切并推送（peel `1b74a8bb9`）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；六端口全部回到 `000`。
+
+**Round 183 —— `.41` 的细节丢失已修，六世界 84/84 复测（`v0.3.0-trial.42`）**
+
+- 起因就是 round 182 的 F/F2。修的时候被真实世界教了一次：第一版只改了 `packages/remote/src/handlers/dispatch.ts`，runtime 那条端到端测试仍然红——因为生产链路上还有第二份映射器（`packages/runtime/src/plugin/s6-remote.ts` 的 invariant 4b）。**只修纯 remote 那份，单测能过、真实世界照样丢细节。** 两份都改成"先读 `details`、没有再读 `detail`"，wire 字段名不变（仍是 `details.cause.details`）。
+- 守卫：remote 层喂**单数写法**的插件错误形状（手写 `PluginCarrierShape`，`detail` 单数）；runtime 层走真插件 + 真 dispatcher 的端到端断言（`r173-catalog-invalid` 直接断言 `cause.details.domainCode === 'MALFORMED_DTO'`、`sourceName === 'broken.yaml'`）。另把一条把旧缺陷写成契约的断言（`policy-state-bound-blueprint-production-wiring` 里"单数袋子不会被 wire 送出、`cause.details` 应当缺席"）改成断言细节**必须**到。
+- 回归网：`packages/runtime/test` + `packages/remote/test` 442 文件 / 4890 条全绿；`pnpm run setup` 与 `check-artifacts-committed` exit 0；`.42` release commit `cebe0e546` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（305.5 s）。中途两次红（`2a53b6329` 的 census + 旧 D5 断言、`f32d42c52` 的 typecheck + 连带 census）都是本轮自己写错的测试/类型，日志留在证据里，修完同 HEAD 重跑转绿。
+- 六世界复测：14 项探针（原 13 项 + F/F2 追加"细节必须到"硬断言 + I 拆成 I-a/I2），rc.5（13201/13203/13205）与 rc.2（3251/3253/3255）各三世界，**84/84 全 PASS**，`unknowns` 全空，六端口全部回到 `000`。
+- **独立复核（不靠子代理的结论）**：我另写脚本把六世界里全部 220 多个错误响应逐字节重扫——`internal-error` 出现 **0 次**；`TEAM_BLUEPRINT_NOT_FOUND` / `SOURCE_INVALID` / `FILE_UNREADABLE` / `DIR_UNREADABLE` / `BLUEPRINT_MIGRATION_REQUIRED` / `INVALID_BLUEPRINT_ID`（`@` 那种）**全部**带非空 `details.cause.details`；唯一不带细节的是空字符串与带空格的 `INVALID_BLUEPRINT_ID`——参数在查蓝图之前就被拒，本来就没有蓝图层面的细节可带，属设计如此且探针预期已写明。
+- 三处"预期写错"（是文档错，不是产品错，必须记账）：① 成员集合是 Leader+Officer，Worker 是委派时才实例化的模板（旧简报说三个成员）；② H1 细节键是 `name` 不是 `sourceFile`；③ 保存文件写版本 99 给的是 `NOT_FOUND`（见 round 182 的 I，已拆 I-a/I2）。
+- 记账小瑕疵（已在证据里披露）：`r183-w2`/`w4`/`w6` 的 `result.json` 里 `causeDetails.H` 映射表没填，但 H 探针 PASS、原始字节细节完整，已用独立脚本重扫补齐交叉验证。
+- 边界不变：全部证据只到「单元级 + 宿主 console 文本 + HTTP 字节 + 落盘 JSON」；**真实浏览器 GUI 从未打开过**（本机无 `bsk` 命令行工具），"GUI 已修"不是已证事实；补救话是提示，不自动改用户数据。
+- 刻意不修的边界（继续披露）：保存文件的"版本从没定义过"打不到版本门（身份先被丢）；内联 anchor 解析失败仍 `MALFORMED_DTO`（不上 wire）；`root.ts:2463-2478` 创建前预检仍 `TEAM_RUNTIME_COMPATIBILITY_BLOCKED`/`blueprint-unresolvable`（仅 TOCTOU）；`template-binding.mjs:124` 与域静态目录仍 `MALFORMED_DTO`。
+- 状态：`v0.3.0-trial.42` 已切并推送（annotated，peel `cebe0e546`）；证据 `dev/agent-workflow/evidence/r182-trial41/`（两轮舰队 + 简报 + 脚本 + 门禁日志，`README.md` 与 `briefs/SUMMARY.md` 写明不能证明什么）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。

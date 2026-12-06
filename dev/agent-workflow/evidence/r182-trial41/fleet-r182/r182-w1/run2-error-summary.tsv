@@ -1,0 +1,28 @@
+C-create-missing.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+D-get-missing.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+E-create-rev99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+E-get-rev99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+F-create-broken-rep2.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	null	null
+F-create-broken.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	null	null
+F-get-broken-rep2.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	null	null
+F-get-broken.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	null	null
+H1-get-eacces.json	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	null	null
+H1-list-eacces.json	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	null	null
+H2-get-dirname.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+H3-list-dir.json	TEAM_BLUEPRINT_DIR_UNREADABLE	domain-error	TEAM_BLUEPRINT_DIR_UNREADABLE	null	null
+I-get-v2-rep2.json	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	null	null
+I-get-v2.json	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	null	null
+I-get-v99-rep2.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+I-get-v99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+J-create-at-rep2.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	{"field":"blueprintId"}	null
+J-create-at.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	{"field":"blueprintId"}	null
+J-get-at-rep2.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	{"field":"blueprintId"}	null
+J-get-at.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	{"field":"blueprintId"}	null
+J-get-empty-rep2.json	INVALID_BLUEPRINT_ID			null	null
+J-get-empty.json	INVALID_BLUEPRINT_ID			null	null
+J-get-space-rep2.json	INVALID_BLUEPRINT_ID			null	null
+J-get-space.json	INVALID_BLUEPRINT_ID			null	null
+K-C-create-rep.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+K-D-get-rep.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+K-E-create-rep.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null
+K-E-get-rep.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	null	null

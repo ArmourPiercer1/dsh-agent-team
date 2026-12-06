@@ -1,0 +1,16 @@
+TAMPERED r169-deny-officer@1 true
+row.source tail: "ls:\n    default: officer\n    leaderExceptions: []\n  whenOfficerUnavailable: hold\nmetadata: {}\nbogusTopLevelField: 1\n---\n"
+header intact: true
+===== PASS 3 (F2) START 2026-12-06T14:56:04+08:00 =====
+login=303
+ready=200
+route_http=200
+F2 get rev1 http=200 {"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID","causeDetails":null}
+F2 get rep2 http=200 {"code":"TEAM_BLUEPRINT_SOURCE_INVALID","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID"}
+F2 catalog.list http=200 ok=true
+  deny-officer states=rev1 schema5 state=unreadable broken=TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)
+== boot revive/error lines ==
+7:[dsh-agent-team] ISSUE #826: durable Team root '2b607565-dcc6-4ecb-b260-3759df24432e' is COLD (TEAM_BLUEPRINT_SOURCE_INVALID: TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '3720a9c5-0313-43c5-add2-09c066bbe047' in-process (live Leader + team tool surface)
+9:[dsh-agent-team] ISSUE #826: revived durable Team root '04ce14d8-61f3-43bc-b8a0-8ba6a28117f9' in-process (live Leader + team tool surface)
+===== PASS 3 (F2) DONE 2026-12-06T14:56:07+08:00 =====

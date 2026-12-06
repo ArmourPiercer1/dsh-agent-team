@@ -1,0 +1,217 @@
+{
+  "world": "r182-w6",
+  "host": "rc2",
+  "port": 3245,
+  "tag": "v0.3.0-trial.41",
+  "startedAt": "2026-12-06T14:40:00+08:00",
+  "finishedAt": "2026-12-06T15:04:00+08:00",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": [
+        "A-identity.txt",
+        "A-catalog-list.json",
+        "A-catalog-summary.txt"
+      ],
+      "note": "0.3.0-trial.41; install.log:19 github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.41; greps 3/3/3; MOUNTED channel=/team-remote; no BOOT_FAILED; catalog.list 200"
+    },
+    "B": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": [
+        "B-create-deny-officer.json",
+        "B-create-legacy-plain.json",
+        "B-projection-summary.txt",
+        "B-listRoots.json",
+        "B-domain-before.txt",
+        "B-domain-after.txt"
+      ],
+      "note": "SUCCESS x2 http200; operations all COMMITTED, prepared=0; team_sessions 3->5; members deny-officer=leader+officer, legacy-plain=leader (Worker is delegate-time; see expectationsWrong)"
+    },
+    "C": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": [
+        "C-create-missing.json",
+        "C-create-missing-2.json",
+        "C-residue.txt"
+      ],
+      "note": "message \"blueprint not found in catalog: does-not-exist-xxx\"; details.reason=domain-error; cause.details ABSENT (brief also expected reason=blueprint-not-found); 2/2 identical; no residue (403d4004,1e67bcac)"
+    },
+    "D": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": [
+        "D-get-missing.json",
+        "D-get-missing-2.json",
+        "D-list.json",
+        "D-list-summary.txt"
+      ],
+      "note": "2/2 identical; ok=false http200; catalog.list 200, 5 identities, no bogus row"
+    },
+    "E": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": [
+        "E-get-rev99.json",
+        "E-get-rev99-2.json",
+        "E-create-rev99.json",
+        "E-create-rev99-2.json",
+        "E-residue.txt"
+      ],
+      "note": "message \"blueprint not found in catalog: r169-deny-officer\" on get+create, 2/2; details.cause.details absent entirely so revision absent (expected absent) and blueprintId also absent; no residue"
+    },
+    "F": {
+      "verdict": "FAIL",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": [
+        "F-setup.txt",
+        "F-validator.txt",
+        "F-get-broken.json",
+        "F-get-broken-2.json",
+        "F-create-broken.json",
+        "F-create-broken-2.json",
+        "F-residue.txt"
+      ],
+      "note": "code+message correct (\"... at $.members[0].capabilities.permissions.allow[0] (source: r182-broken.yaml)\"), 2/2; details.cause has only {code,message}: cause.details ABSENT so domainCode/sourceName/path missing. Root cause: TeamPluginError.detail vs dispatch.js sourceDetails: typed.details. No internal-error; no residue (dcd5f886)"
+    },
+    "F2": {
+      "verdict": "FAIL",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": [
+        "F2-run.txt",
+        "F2-get-frozen.json",
+        "F2-get-frozen-2.json",
+        "F2-list.json",
+        "host-f2.log"
+      ],
+      "note": "tampered frozen r169-deny-officer@1 with bogusTopLevelField; message \"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)\" 2/2; no internal-error/SNAPSHOT_MISMATCH/version refusal; sourceName only in message, cause.details ABSENT; list stayed 200 with row broken; dependent root f282f97c logged COLD at boot"
+    },
+    "G": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": [
+        "G-list.json",
+        "G-summary.txt"
+      ],
+      "note": "200/ok:true; r182-broken migrationState=unreadable, broken text == F message; r169-* and trial-team current; broken field absent on good rows"
+    },
+    "H": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_FILE_UNREADABLE / TEAM_BLUEPRINT_NOT_FOUND / TEAM_BLUEPRINT_DIR_UNREADABLE",
+      "causeCode": "TEAM_BLUEPRINT_FILE_UNREADABLE / TEAM_BLUEPRINT_DIR_UNREADABLE",
+      "evidence": [
+        "H0-get-ok.json",
+        "H1-get-eacces.json",
+        "H1-get-eacces-2.json",
+        "H1-list-eacces.json",
+        "H1-get-restored.json",
+        "H2-get-dirname.json",
+        "H2-list.json",
+        "H3-list-dir.json",
+        "H3-list-dir-2.json",
+        "H3-list-restored.json",
+        "H-dir-perms-after.txt"
+      ],
+      "note": "H1 get FILE_UNREADABLE 2/2 and list FILE_UNREADABLE, restored 200; H2 NOT_FOUND (identity vanished; expectation refined); H3 DIR_UNREADABLE 2/2, restored 200; chmod restored"
+    },
+    "I": {
+      "verdict": "FAIL",
+      "code": "BLUEPRINT_MIGRATION_REQUIRED / TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "BLUEPRINT_MIGRATION_REQUIRED / TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": [
+        "I-setup.txt",
+        "I-get-v99.json",
+        "I-get-v99-2.json",
+        "I-get-v2.json",
+        "I-get-v2-2.json",
+        "I-list.json",
+        "I-summary.txt"
+      ],
+      "note": "v2 PASS: top-level BLUEPRINT_MIGRATION_REQUIRED, cause.code same, 2/2, list migration-required no broken. v99 FAIL vs brief: never listed, get answers TEAM_BLUEPRINT_NOT_FOUND 2/2 (inspect.js returns rejected without identity for a never-defined version; catalog drops rejected rows). No internal-error; parse never ran"
+    },
+    "J": {
+      "verdict": "PASS",
+      "code": "INVALID_BLUEPRINT_ID",
+      "causeCode": "INVALID_BLUEPRINT_ID",
+      "evidence": [
+        "J-get-space.json",
+        "J-get-space-2.json",
+        "J-get-empty.json",
+        "J-get-empty-2.json",
+        "J-get-at.json",
+        "J-get-at-2.json",
+        "J-create-at.json",
+        "J-create-at-2.json",
+        "J-residue.txt"
+      ],
+      "note": "space: INVALID_BLUEPRINT_ID \"blueprintId must not contain whitespace\" (no cause, top-level details.field); empty: \"blueprintId must not be empty\"; boss@1: \"blueprintId must not contain @ ...\" with cause.details {field:blueprintId}, get+create 2/2"
+    },
+    "K": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": [
+        "K-vocabulary.txt"
+      ],
+      "note": "no internal-error; 2/2 identical on every repeated pair; see table"
+    },
+    "L": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": [
+        "L1-summary.txt",
+        "L1-presets-list.json",
+        "L1-presets-read-team-standard.json",
+        "L1-presets-read-team-cordis.json",
+        "L2-revive.txt",
+        "L2-listRoots.json",
+        "L2-roots.txt",
+        "L3-window-1.txt",
+        "L3-window-2.txt",
+        "L4-summary.txt",
+        "L4-retry-create.json",
+        "L5-summary.txt"
+      ],
+      "note": "presets 200, broken field absent, tool-schedule guard present; revive 4/4 roots live (host-restart.log:7-10); boot-window 405/12ms then 200/706ms, second 200/306ms; retry idempotent deltas 0; projection leader+officer / leader"
+    }
+  },
+  "portAfter": "000",
+  "unknowns": [],
+  "expectationsWrong": [
+    {
+      "probe": "B",
+      "expected": "Leader + Worker + Officer",
+      "actual": "leader + officer (legacy-plain: leader)",
+      "reasoning": "create eagerly admits only the Leader and the blueprint's dedicated review Officer (vnext/root.js reviewOfficerPlanOf / TEAM_PLUGIN_REVIEW_OFFICER_*); the worker member template is delegate-time, not instantiated by team.create. Both creates succeeded."
+    },
+    {
+      "probe": "I",
+      "expected": "top-level BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED for the r182-v99 file",
+      "actual": "TEAM_BLUEPRINT_NOT_FOUND (identity never listed)",
+      "reasoning": "inspect.js classifies a never-defined schemaVersion as rejected WITHOUT identity, and blueprint-authority.js:374 drops rejected rows; the v99 arm is unreachable from a file-backed identity, so the stated PASS criterion cannot hold. Not a .40->.41 regression."
+    },
+    {
+      "probe": "H2",
+      "expected": "TEAM_BLUEPRINT_FILE_UNREADABLE (brief allowed) / source expectation NOT_FOUND",
+      "actual": "TEAM_BLUEPRINT_NOT_FOUND",
+      "reasoning": "a .yaml name that is a directory fails the candidate filter, so the identity vanishes; matches the expected-from-source semantics and is recorded as expectation refined, not a FAIL."
+    },
+    {
+      "probe": "C/E",
+      "expected": "details.cause.details.reason=blueprint-not-found and blueprintId present",
+      "actual": "details.cause.details absent",
+      "reasoning": "same carrier defect as F: TeamPluginError stores the payload as .detail while dispatch.js forwards typed.details, so the not-found bag never reaches the wire."
+    }
+  ]
+}

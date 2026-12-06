@@ -1,0 +1,2 @@
+http=200
+{"ok":true,"roots":[{"rootSessionId":"4a426f93-0e9e-44ef-b2f8-f252d8eb5ff2","blueprintId":"r169-deny-officer","live":true,"memberCount":1,"generation":3},{"rootSessionId":"7f733698-5aa6-4148-9e2d-5a5c4e3155b9","blueprintId":"r169-deny-officer","live":true,"memberCount":1,"generation":3},{"rootSessionId":"9c84f2e6-6d0f-4732-86da-9da21f6152a0","blueprintId":"r169-legacy-plain","live":true,"memberCount":0,"generation":1},{"rootSessionId":"team-root","blueprintId":"trial-team","live":true,"memberCount":1,"generation":3}]}

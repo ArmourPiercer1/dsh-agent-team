@@ -1,0 +1,35 @@
+probe	call	top-level code	details.reason	details.cause.code	internal-error?	cause.details
+C	C	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	{"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+D	D	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	{"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+E	E get	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	{"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+E	E create	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	{"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+F	F get	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no	{"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+F	F create	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no	{"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+H1	H1 get	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	no	{"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}
+H1	H1 list	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	no	{"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}
+H3	H3	TEAM_BLUEPRINT_DIR_UNREADABLE	domain-error	TEAM_BLUEPRINT_DIR_UNREADABLE	no	{"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints","reason":"dir-unreadable","code":"EACCES"}
+I	I v99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	{"blueprintId":"r182-v99","reason":"blueprint-not-found"}
+I	I v2 saved	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	no	{"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"}
+I2	I2	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	no	{"blueprintId":"r169-legacy-plain","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}
+F2	F2	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no	{"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-deny-officer@1"}
+J	J space	INVALID_BLUEPRINT_ID	—	—	no	ABSENT
+J	J empty	INVALID_BLUEPRINT_ID	—	—	no	ABSENT
+J	J at	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no	{"field":"blueprintId"}
+J	J create-at	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no	{"field":"blueprintId"}
+
+stability (repeat each failing call twice): PASS — identical (code, reason, cause, cause.details) pairs
+C: rep_identical=true
+D: rep_identical=true
+E get: rep_identical=true
+E create: rep_identical=true
+F get: rep_identical=true
+F create: rep_identical=true
+H1 get: rep_identical=true
+H3: rep_identical=true
+I v99: rep_identical=true
+I v2 saved: rep_identical=true
+J space: rep_identical=true
+J empty: rep_identical=true
+J at: rep_identical=true
+J create-at: rep_identical=true
+internal-error occurrences among plugin refusals: none

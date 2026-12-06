@@ -1,0 +1,5 @@
+== revive lines (#826) ==
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '2b607565-dcc6-4ecb-b260-3759df24432e' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '3720a9c5-0313-43c5-add2-09c066bbe047' in-process (live Leader + team tool surface)
+== boot failure markers ==
+BOOT_FAILED_or_bootstrap_FAILED_count=0

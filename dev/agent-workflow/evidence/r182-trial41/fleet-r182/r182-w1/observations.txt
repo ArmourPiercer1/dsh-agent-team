@@ -1,0 +1,44 @@
+r182-w1 side observations (not probe verdicts; recorded for the consolidator)
+
+1. TeamPluginError detail bag is dropped on the wire.
+   Source: packages/runtime/dist/packages/runtime/src/plugin/types.js:219-228 defines
+   TeamPluginError with `.detail`; both dispatchers read `typed.details`
+   (remote/src/handlers/dispatch.js:628, runtime/src/plugin/s6-remote.js:3064) and
+   remote/src/contracts/response.js:95-96 only emits `details.cause.details` when
+   that value is defined. TeamContractError defines `.details`. All blueprint-path
+   plugin refusals are TeamPluginError, so `details.cause.details` is absent for
+   every one of them (C/D/E/F/F2/H1/H3/I-v2). This is why F/F2 fail their
+   cause-details requirement while the top-level code and message are correct.
+
+2. i-v99 never-defined schemaVersion on a SAVED file is not listed.
+   Source: blueprint-authority.js:360-380 drops `inspection.status === 'rejected'`
+   and reports "blueprint source '<f>' is NOT listed in the catalog: its identity
+   cannot be read (schemaVersion-unsupported...)" (seen in host4.log line 5).
+   resolveExact then answers TEAM_BLUEPRINT_NOT_FOUND (blueprint-authority.js:440).
+   The BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED arm of versionRefusalOf() is reachable
+   only for an identity that exists (frozen registry row / bootstrap anchor), so
+   the brief's blanket expectation cannot hold for a saved v99 file.
+
+3. Late-boot side effects.
+   host4.log (boot after F2 tamper) has one BOOT_FAILED line (the owner-disposed
+   COLD root) plus a COLD line naming the tampered frozen row
+   (TEAM_BLUEPRINT_SOURCE_INVALID / blueprint_registry:r169-legacy-plain@1) —
+   both expected consequences of our own damage. host5.log has one
+   "bootstrap FAILED: ... cannot read saved source 'r182-io.yaml': EACCES" line
+   emitted during the H1 chmod-000 window while the host was running.
+   A's own boot log (host.log) has zero BOOT_FAILED / bootstrap FAILED.
+
+4. Boot-window-created roots on the NEXT boot.
+   In host4.log the two roots created inside the boot window (d148e001…,
+   a9571e49…) were COLD with TEAM_PLUGIN_SERVICE_MISSING ("the
+   'sessionPersistence' public service is absent (or lacks stat)"), while the two
+   normal creates (2eb5bdfd…, ba5b360f…) had revived cleanly on the previous
+   restart. Not part of L2's tested restart window (they did not exist then), but
+   worth investigating: a create admitted before readiness may not get a durable
+   session row.
+
+5. World left intentionally damaged for F2: blueprint_registry row
+   r169-legacy-plain@1 stores text with an extra top-level field
+   (bogusTopLevelField: 1), header (schemaVersion: 3, id, revision) intact. The
+   r182-*.yaml probe files are left in $W/blueprints; $W/blueprints permissions
+   restored to 755/644.

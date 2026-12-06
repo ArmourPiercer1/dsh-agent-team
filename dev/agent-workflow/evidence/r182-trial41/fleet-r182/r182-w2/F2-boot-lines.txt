@@ -1,0 +1,4 @@
+== boot revive/error lines ==
+7:[dsh-agent-team] ISSUE #826: durable Team root '2b607565-dcc6-4ecb-b260-3759df24432e' is COLD (TEAM_BLUEPRINT_SOURCE_INVALID: TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '3720a9c5-0313-43c5-add2-09c066bbe047' in-process (live Leader + team tool surface)
+9:[dsh-agent-team] ISSUE #826: revived durable Team root '04ce14d8-61f3-43bc-b8a0-8ba6a28117f9' in-process (live Leader + team tool surface)

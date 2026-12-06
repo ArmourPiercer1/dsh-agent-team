@@ -1,0 +1,84 @@
+{
+  "tables": {
+    "schema_meta": [
+      "schema_meta",
+      "team_sessions",
+      "member_instances",
+      "session_bindings",
+      "overrides",
+      "compatibility",
+      "operations",
+      "ledger",
+      "blueprint_registry",
+      "permission_overlays"
+    ],
+    "team_sessions": [
+      "team-root",
+      "2eb5bdfd-125a-48be-ac96-57d20d935884",
+      "ba5b360f-4e82-4f2f-b5f2-e553a3c55ad9"
+    ],
+    "member_instances": [
+      "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"team-root\"}",
+      "{\"instanceId\":\"inst-0se2hmp1dfk5\",\"rootSessionId\":\"team-root\"}",
+      "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"2eb5bdfd-125a-48be-ac96-57d20d935884\"}",
+      "{\"instanceId\":\"inst-0c0noqd0n1bw\",\"rootSessionId\":\"2eb5bdfd-125a-48be-ac96-57d20d935884\"}",
+      "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"ba5b360f-4e82-4f2f-b5f2-e553a3c55ad9\"}"
+    ],
+    "session_bindings": [
+      "team-root",
+      "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+      "2eb5bdfd-125a-48be-ac96-57d20d935884",
+      "session-team-child-22d548f5f59928f4c7ce5e5049dfe9f2",
+      "ba5b360f-4e82-4f2f-b5f2-e553a3c55ad9"
+    ],
+    "overrides": [],
+    "compatibility": [
+      "team-root",
+      "2eb5bdfd-125a-48be-ac96-57d20d935884"
+    ],
+    "operations": [
+      "op-0a90hps0sqeuf30i98vsa1nm",
+      "op-00e9crb0zs79960qzrhj90ak"
+    ],
+    "ledger": [
+      "1",
+      "2",
+      "__ledger_sequence_counter"
+    ],
+    "blueprint_registry": [
+      "trial-team@4",
+      "r169-deny-officer@1",
+      "r169-legacy-plain@1"
+    ],
+    "permission_overlays": []
+  },
+  "counts": {
+    "schema_meta": 10,
+    "team_sessions": 3,
+    "member_instances": 5,
+    "session_bindings": 5,
+    "overrides": 0,
+    "compatibility": 2,
+    "operations": 2,
+    "ledger": 3,
+    "blueprint_registry": 3,
+    "permission_overlays": 0
+  },
+  "operationPhases": [
+    null,
+    null
+  ],
+  "prepared": 0,
+  "members": [
+    {},
+    {},
+    {},
+    {},
+    {}
+  ],
+  "sessions": [
+    "team-root",
+    "2eb5bdfd-125a-48be-ac96-57d20d935884",
+    "ba5b360f-4e82-4f2f-b5f2-e553a3c55ad9"
+  ]
+}
