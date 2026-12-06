@@ -10,7 +10,9 @@
  *   5. a pending envelope-mutation  -> LISTED (same inversion)
  *   6. multiple requests            -> sorted by durable requestSequence
  *   7. `limit`                      -> deterministic truncation (+ flag)
- *   8. a member caller              -> rejected BEFORE any read
+ *   8. an unassigned member instance -> the normal EMPTY listing (not a
+ *                                      permission error); a NON-instance
+ *                                      caller keeps the typed refusal
  *   9. the read                     -> zero ledger writes, zero decisions,
  *                                      zero consumption (durable evidence)
  *  10. a case whose leg ROSED       -> listed by its CURRENT leg at the new
@@ -60,6 +62,8 @@ import type {
 const WORKER_ID = String(P6T4_SEEDS.worker.instanceId)
 const WORKER_SESSION = String(P6T4_SEEDS.worker.childSessionId)
 const LEADER_ID = 'inst-leader'
+/** A NON-instance caller (the team owner) — see case 8b. */
+const HUMAN_SESSION = 'c1-human-owner-session'
 
 /** A recording fake session-input port (the P6-T6 pattern; the
  *  messaging coordinator needs it, this suite does not drive it). */
@@ -153,6 +157,7 @@ async function createC1ToolWorld(
   const bySession = new Map<string, ActionCaller>()
   bySession.set(P6T4_ROOT, { kind: 'instance', instanceId: LEADER_ID })
   bySession.set(WORKER_SESSION, { kind: 'instance', instanceId: WORKER_ID })
+  bySession.set(HUMAN_SESSION, { kind: 'human', humanId: 'c1-human-owner' })
   const { tools } = createTeamTools({
     teamRuntime: runtime,
     controlService: control,
@@ -310,15 +315,22 @@ const S = await (async () => {
     P6T4_ROOT,
   )
 
-  // (case 8) a MEMBER caller is rejected — before any read (the durable
-  // ledger is root-scoped; the model-facing discovery surface is the
-  // Leader's).
+  // (case 8) an unassigned MEMBER INSTANCE gets the normal EMPTY listing — no
+  // approval leg is assigned to it right now, which is a shared normal state,
+  // NOT a denial of its identity. The read stays root-scoped and creates
+  // nothing: the ledger / decision / consumption counts are identical either
+  // side of it.
+  const ledger = env.world.domain.repositories.ledger
+  const ledgerBeforeMember = ledger.list().length
+  const stateBeforeMember = await env.control.listControlState(P6T4_ROOT)
   const memberAttempt = await runTool(
     env,
     'team_list_pending_control',
     { rootSessionId: P6T4_ROOT, requestToken: 'c1-l-8' },
     WORKER_SESSION,
   )
+  const ledgerAfterMember = ledger.list().length
+  const stateAfterMember = await env.control.listControlState(P6T4_ROOT)
 
   // (case 10) A4-PR4, the case-derivation guarantee of A1-11. Two facts the
   // old row-scan could not give: the list shows a case's CURRENT leg (a leg an
@@ -369,7 +381,6 @@ const S = await (async () => {
   // (case 9) zero durable side effects: the ledger fact count, the
   // decision count and the consumption count are IDENTICAL before and
   // after a list read (the read is a fresh ledger scan — invariant 45).
-  const ledger = env.world.domain.repositories.ledger
   const before = ledger.list().length
   const stateBefore = await env.control.listControlState(P6T4_ROOT)
   const audit = await runTool(
@@ -442,6 +453,10 @@ const S = await (async () => {
     multi,
     page,
     memberAttempt,
+    ledgerBeforeMember,
+    ledgerAfterMember,
+    stateBeforeMember,
+    stateAfterMember,
     before,
     after,
     stateBefore,
@@ -602,11 +617,40 @@ describe('team_list_pending_control (C1) — the Leader pending-approval discove
     }
   })
 
-  it('case 8: a member caller is rejected before any read (Leader-only surface)', () => {
+  it('case 8: an unassigned member instance gets the EMPTY listing, not a permission refusal', () => {
     const r = S.memberAttempt
-    expect(r.status).toBe('rejected')
-    if (r.status !== 'rejected') return
-    expect(r.code).toBe('TEAM_TOOL_PENDING_LIST_NOT_LEADER')
+    expect(r.status).toBe('pending-control-listed')
+    if (r.status !== 'pending-control-listed') return
+    expect(r.rootSessionId).toBe(P6T4_ROOT)
+    // "No approval task assigned to me right now" is a normal empty state.
+    expect(r.pending).toEqual([])
+    expect(r.count).toBe(0)
+    expect(r.truncated).toBe(false)
+    // Least privilege is unchanged: the Leader-only decision history does not
+    // ride on an unassigned instance's answer.
+    expect(r.recentDecisions).toBeUndefined()
+    // The empty answer is still a READ: zero durable side effects.
+    expect(S.ledgerAfterMember).toBe(S.ledgerBeforeMember)
+    expect(S.stateAfterMember.decisions.length).toBe(S.stateBeforeMember.decisions.length)
+    expect(S.stateAfterMember.consumptions.length).toBe(S.stateBeforeMember.consumptions.length)
+  })
+
+  it('case 8b: a NON-instance caller keeps the typed refusal before any read', async () => {
+    const env = await createC1ToolWorld('c1-list-pending-non-instance')
+    try {
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'c1-l-8b' },
+        HUMAN_SESSION,
+      )
+      expect(r.status).toBe('rejected')
+      if (r.status !== 'rejected') return
+      expect(r.code).toBe('TEAM_TOOL_PENDING_LIST_NOT_LEADER')
+      expect(r.message).toContain('requires an instance caller')
+    } finally {
+      await destroyP6T1World(env.world)
+    }
   })
 
   it('case 9: the list read causes zero ledger writes / zero decisions / zero consumption', () => {

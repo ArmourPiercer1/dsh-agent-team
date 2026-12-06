@@ -1,0 +1,13 @@
+{
+  "schema": "dist-placements/1",
+  "family": "round191-mcp-face-lane",
+  "summary": "Round 191 (issue #846 (2), the MCP capability FACE mask): the pure MCP face decision module. tsc never emits .mjs, and the placed agent-bindings glue imports it, so the installed dist face would fail with ERR_MODULE_NOT_FOUND at the first governed member setup (the syncMcpFaceMask call) without the byte-identical placement.",
+  "note": "`mcp-face-lane.mjs` is the pure decision half of the FACE mask: computeMcpFaceDenyNames({mode, policy, surfaceNames, governedServers}) selects the mcp__<server>__<tool> names a team's capability mode/policy must mask off the agent's denyable surface (legacy selects nothing; selective without an allow entry masks every mcp__ name; allow['*'] selects nothing; an allow list masks the servers it does not name; row-configured servers are skipped because the durable per-server mount facet owns them), and sameMcpFaceDenySet(left,right) is the order-insensitive identity that keeps an unchanged mask from being re-applied. It imports only tool-surface.mjs. The sibling `.d.mts` declaration is TypeScript-only and is NOT placed.",
+  "placements": [
+    {
+      "src": "packages/runtime/src/plugin/vnext/mcp-face-lane.mjs",
+      "dist": "packages/runtime/dist/packages/runtime/src/plugin/vnext/mcp-face-lane.mjs",
+      "note": "The MCP capability-face decision + mask identity. Imported by the placed agent-bindings glue (syncMcpFaceMask at setup and at every request boundary)."
+    }
+  ]
+}

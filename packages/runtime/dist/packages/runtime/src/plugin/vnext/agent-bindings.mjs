@@ -463,6 +463,11 @@ import { createPersonaOverlaySlot } from '../../../agent-setup/persona/index.js'
 import { applyBuiltInToolDeny, selectTeamTools } from '../../../../tools/src/index.js'
 import { partitionBuiltinToolDeny } from './tool-deny-admission.mjs'
 import { observeAgentDenyableSurface, recordDenyableSurface } from './tool-deny-surface.mjs'
+// Issue #846 (2): the static `capabilities.mcp` cell on the MCP FACE — the
+// preset-bundled MCP servers the glue never mounts are invisible to
+// `filterMcpServers`, so the same policy is enforced on the model-visible
+// tool names (`tools.restrict({deny})`, inherited preset/global names).
+import { computeMcpFaceDenyNames, sameMcpFaceDenySet } from './mcp-face-lane.mjs'
 import {
   InMemorySkillCatalog,
   filterMcpServers,
@@ -869,6 +874,13 @@ export function createAgentBindings(deps) {
   const personaPending = new Map()
   const liveAgentCtxs = new Map()
   let personaSlot
+  // Issue #846 (2): the MCP-face mask state per session — the agent ctx the
+  // mask is applied on, the scope identity its surface is read through, the
+  // CURRENTLY denied names, and the one live restrict disposer. The setup
+  // takes the first observation (after the MCP reconcile); every request
+  // boundary re-reads the surface and re-applies only when the deny set
+  // actually changed (a late MCP handshake, or a revised template).
+  const mcpFaceState = new Map()
   // alpha.1 (plan §8.2): the row's TeamSkillCatalog — the NARROWEST
   // production input point (the row config's teamSkills list; absent =
   // the empty catalog: no Team-managed skills materialize, the legacy
@@ -2197,6 +2209,14 @@ export function createAgentBindings(deps) {
       if (mcpMountTarget.length > 0) {
         await reconcileMcpSet(state, mcpMountTarget)
       }
+      // Issue #846 (2): the static mcp policy ALSO governs the MCP tools this
+      // glue never mounts (AgentPreset-bundled servers — the live trial's
+      // `paper_fetch` / `scansci_pdf`). `filterMcpServers` above can only see
+      // the ROW's configured servers, so a template `mcp: deny` used to leave
+      // the preset servers fully callable. Runs AFTER the reconcile (a mounted
+      // server's names exist by then) and still before any work on this
+      // session.
+      syncMcpFaceMask(sessionId, capabilities, agentCtx, runtimeAgent)
       applyBoundaryRecords(state, modelView, mcpViews)
     }
   }
@@ -2236,19 +2256,116 @@ export function createAgentBindings(deps) {
       personaDisposers.delete(sessionId)
       try { previous() } catch { /* the scope unwind covers it */ }
     }
-    if (text === '') return
     const systemPrompt = agentCtx.systemPrompt
-    if (systemPrompt === undefined || typeof systemPrompt !== 'object' || typeof systemPrompt.section !== 'function') {
-      throw new Error(`agent-bindings: persona install for '${sessionId}': the agent ctx has no systemPrompt.section seam (broken host — the pinned DSH agent ctx always has it)`)
+    const disposers = []
+    if (text !== '') {
+      if (systemPrompt === undefined || typeof systemPrompt !== 'object' || typeof systemPrompt.section !== 'function') {
+        throw new Error(`agent-bindings: persona install for '${sessionId}': the agent ctx has no systemPrompt.section seam (broken host — the pinned DSH agent ctx always has it)`)
+      }
+      disposers.push(systemPrompt.section({
+        name: 'deployment:persona',
+        order: 0,
+        text,
+      }))
     }
-    const dispose = systemPrompt.section({
-      name: 'deployment:persona',
-      order: 0,
-      text,
-    })
+    // Issue #846 (1): a MEMBER also needs the identity context corrected. The
+    // upstream subagent-control plugin registers ONE global `subagent:identity`
+    // runtime context whose root branch says `You are the root agent. Your name
+    // is "lead".` — true for an ordinary host root, FALSE for a governed Member:
+    // a Member is an independent DSH root in its OWN (usually empty) subagent
+    // tree, but it is a MEMBER of the team, and the team's Leader is a different
+    // agent. The measured consequence (issue #846): the Officer read that line,
+    // concluded it was the root, and mis-addressed its team calls. A scoped
+    // context with the same name SHADOWS the global entry for this agent only
+    // (the documented override seam), so the harness-wide text stays untouched
+    // for every other agent.
+    if (identity.kind === 'member') {
+      const identityDisposer = registerMemberIdentityContext(sessionId, systemPrompt, identity)
+      if (identityDisposer !== null) disposers.push(identityDisposer)
+    }
+    if (disposers.length === 0) return
     personaDisposers.set(sessionId, () => {
-      try { dispose() } catch { /* the scope unwind covers it */ }
+      for (const dispose of disposers) {
+        try { dispose() } catch { /* the scope unwind covers it */ }
+      }
     })
+  }
+
+  /**
+   * The MEMBER-corrected `subagent:identity` runtime context (issue #846 (1)).
+   *
+   * Registered in the MEMBER's agent scope under the SAME name the upstream
+   * subagent-control plugin uses globally, which makes it a shadow, not an
+   * addition (two identities would be worse than the wrong one). The text
+   * states the three facts the model needs and the upstream text cannot know:
+   * which MemberInstance it is, which team root it belongs to, and that the
+   * DSH-level name "lead" belongs to its own internal subagent tree — NOT to
+   * the team Leader, who is reached through the team_* tools.
+   *
+   * The seam is OPTIONAL by construction: the pinned host always exposes
+   * `systemPrompt.context`, but the pre-#846 test doubles and older fixture
+   * worlds expose only `section`. A missing seam is recorded as an
+   * observation and the agent boots with the upstream text — a degradation,
+   * never a silent claim that the identity was fixed.
+   *
+   * @param {string} sessionId - the live agent's session id.
+   * @param {object|undefined} systemPrompt - the agent ctx's prompt service.
+   * @param {{instanceId?: string, rootSessionId?: string}} identity - the
+   *   composed scoped persona identity (member branch).
+   * @returns {(() => void)|null} the disposer, or `null` when not installed.
+   */
+  function registerMemberIdentityContext(sessionId, systemPrompt, identity) {
+    if (systemPrompt === undefined || typeof systemPrompt !== 'object' || typeof systemPrompt.context !== 'function') {
+      observations.push(`issue846: member identity context NOT installed for '${sessionId}': the agent ctx exposes no systemPrompt.context seam (the harness-global subagent:identity text stays in force for this agent)`)
+      return null
+    }
+    let order = 120
+    try {
+      if (typeof systemPrompt.getContextOrder === 'function') {
+        order = systemPrompt.getContextOrder('SUBAGENT_DELEGATION')
+      }
+    } catch {
+      // A generation without the centrally-owned name: keep the upstream
+      // SUBAGENT_DELEGATION order (120) rather than guessing a new one.
+      order = 120
+    }
+    try {
+      return systemPrompt.context({
+        name: 'subagent:identity',
+        order,
+        required: true,
+        interpolate: false,
+        text: memberIdentityContextText(identity),
+      })
+    } catch (error) {
+      // A duplicate registration inside this one layer (an unexpected second
+      // installer) must not kill the setup: record it, keep the upstream text.
+      observations.push(`issue846: member identity context registration for '${sessionId}' failed: ${error instanceof Error ? error.message : String(error)}`)
+      return null
+    }
+  }
+
+  /**
+   * The exact text of the MEMBER-corrected `subagent:identity` context.
+   *
+   * Deliberately short and imperative: it corrects the two false implications
+   * of the upstream root text (that this agent is the root/Leader; that
+   * `send_message`/`list_agents` reach the teammates) and names the addressing
+   * facts (MemberInstance id, owning rootSessionId) a legal team_* call needs.
+   *
+   * @param {{instanceId?: string, rootSessionId?: string}} identity
+   * @returns {string}
+   */
+  function memberIdentityContextText(identity) {
+    const instanceId = String(identity.instanceId ?? '')
+    const rootSessionId = String(identity.rootSessionId ?? '')
+    return [
+      'You are a governed Member agent of a DSH Agent Team, not the Leader and not the root agent of the team.',
+      `Your MemberInstance id is ${JSON.stringify(instanceId)}; your team's root session id is ${JSON.stringify(rootSessionId)}.`,
+      'The DSH subagent tree rooted at this agent is a separate internal structure: this agent is its root, the harness name "lead" belongs to that internal root only, and the team\'s other members are not in it.',
+      `Team tools address you by the MemberInstance id ${JSON.stringify(instanceId)}; the team's Leader is a different instance of the same team, rooted at ${JSON.stringify(rootSessionId)}.`,
+      `Use the team_* tools (always with rootSessionId ${JSON.stringify(rootSessionId)} and a fresh requestToken) to report progress, ask the Leader, or message other members. Do not use send_message or list_agents to reach the Leader or your teammates: those tools address only this agent's internal subagent tree.`,
+    ].join('\n')
   }
 
   const personaSurface = {
@@ -3076,6 +3193,98 @@ export function createAgentBindings(deps) {
     return publishAuthorityGeneration(sessionId, teamRootSid, state.instanceId, generation)
   }
 
+  /**
+   * Issue #846 (2) — put the template's static `capabilities.mcp` cell onto the
+   * MCP FACE (the model-visible tool names), not only onto the servers this
+   * glue mounts.
+   *
+   * The mount lane above decides which of the ROW's configured servers are
+   * reconciled; an AgentPreset bundles and mounts its own MCP servers entirely
+   * outside that set, so `filterMcpServers` can never see them (measured: a
+   * `mcp: deny` Officer still listed and called `paper_fetch`/
+   * `scansci_pdf`). There is no public seam to unmount a preset server; there
+   * IS a public per-agent mask — `tools.restrict({ deny })` over the INHERITED
+   * (global ∪ preset standing) names — so the policy is enforced where it
+   * matters: what the model can see and call.
+   *
+   * Timing: called once at setup AFTER the MCP reconcile, and again at every
+   * request boundary (the preset's handshake may complete after setup, and a
+   * blueprint revision may change the policy). A re-apply happens only when the
+   * deny set actually changed; the new restriction is installed BEFORE the old
+   * one is lifted, so no turn ever sees an un-masked window.
+   *
+   * Failure discipline: a host refusal is recorded as an observation and the
+   * PREVIOUS mask stays live — the member keeps booting, the boundary retries.
+   * Never silent.
+   *
+   * @param {string} sessionId - the live agent's session id.
+   * @param {{mode?: 'legacy'|'selective', mcp?: {kind?: string, items?: readonly string[]}}} capabilities -
+   *   the resolved static template capabilities.
+   * @param {object} agentCtx - the live agent ctx (the `tools.restrict` caller).
+   * @param {unknown} scopeIdentity - the canonical runtime-Agent identity the
+   *   surface is read through (the setup's `runtimeAgent`).
+   */
+  function syncMcpFaceMask(sessionId, capabilities, agentCtx, scopeIdentity) {
+    const key = String(sessionId)
+    let face = mcpFaceState.get(key)
+    if (face === undefined) {
+      face = { disposer: null, names: new Set(), agentCtx, scope: scopeIdentity }
+      mcpFaceState.set(key, face)
+    }
+    // The setup is the authority on the agent identity: a re-setup (cold
+    // resume) converges the mask onto the new ctx.
+    face.agentCtx = agentCtx
+    face.scope = scopeIdentity
+    if (agentCtx === null || typeof agentCtx !== 'object' || typeof agentCtx.tools !== 'object') return
+    const observation = observeAgentDenyableSurface(agentCtx.tools, scopeIdentity)
+    // The row's CONFIGURED servers are the mount lane's business: their
+    // presence is already decided by the per-server durable facet at each
+    // boundary, and a durable allow may legitimately beat the static template
+    // cell. Masking them here would invert that precedence, so only names no
+    // lane of ours mounted (preset-bundled servers) are governed on the face.
+    const governedServers = configuredMcpServers(config).map((server) => server.name)
+    const desired = computeMcpFaceDenyNames({
+      mode: capabilities?.mode,
+      policy: capabilities?.mcp,
+      surfaceNames: [...observation.denyable],
+      governedServers,
+    })
+    if (sameMcpFaceDenySet(desired, face.names)) return
+    if (desired.length === 0) {
+      disposeMcpFaceMask(face)
+      face.names = new Set()
+      return
+    }
+    let disposer
+    try {
+      disposer = applyBuiltInToolDeny(agentCtx, desired)
+    } catch (error) {
+      // The denyable surface listed the name but the host refused it (a race
+      // with a late registration, or a generation whose restrictable set is
+      // narrower than its model-visible set). Keep the working mask, record
+      // the truth, retry at the next boundary.
+      const message = error instanceof Error ? error.message : String(error)
+      observations.push(`issue846: mcp capability mask on '${key}' was refused by tools.restrict() for ${desired.length} name(s): ${message}`)
+      return
+    }
+    const previous = face.disposer
+    face.disposer = disposer
+    face.names = new Set(desired)
+    if (previous !== null) {
+      try { previous.dispose() } catch { /* the scope unwind covers it */ }
+    }
+    observations.push(`issue846: mcp capability mask on '${key}' denies ${desired.length} MCP tool name(s) (${capabilities?.mode === 'selective' && capabilities?.mcp?.kind === 'allow' ? `allow-list [${(capabilities.mcp.items ?? []).join(',')}]` : 'no allow-list'})`)
+  }
+
+  /** Lift the MCP-face mask of one session (idempotent). */
+  function disposeMcpFaceMask(face) {
+    const previous = face.disposer
+    face.disposer = null
+    if (previous !== null) {
+      try { previous.dispose() } catch { /* the scope unwind covers it */ }
+    }
+  }
+
   async function prepareAgentForRequest(sessionId, teamRootSid, recovery) {
     const state = consumptionState.get(sessionId)
     if (state === undefined) {
@@ -3096,6 +3305,10 @@ export function createAgentBindings(deps) {
     }
     let verdict = { blocked: false, failedServers: [], blockedServers: [], degradedServers: [], recoveryCoveredServers: [] }
     const handle = liveAgents.get(sessionId)
+    // The static template capabilities are read once per boundary: the MCP
+    // reconcile below and the MCP-face mask (issue #846) must see the SAME
+    // resolved policy, never two reads that could disagree.
+    const caps = resolveStaticCapabilities(sessionId, state.instanceId, undefined, teamRootSid)
     if (handle !== undefined && Object.keys(mcpViews).length > 0) {
       // alpha.1 (plan §10.8) + multi-mcp (contract I4 §2.3): the
       // request-boundary reconcile honors the template's static mcp entry
@@ -3104,7 +3317,6 @@ export function createAgentBindings(deps) {
       // mcp deny converge on the same no-mount — per server). The target
       // set may be EMPTY: reconcileMcpSet then disposes every mounted
       // server (the durable-deny path) and mounts nothing.
-      const caps = resolveStaticCapabilities(sessionId, state.instanceId, undefined, teamRootSid)
       const configuredMcpNames = configuredMcpServers(config).map((s) => s.name)
       const templateAllowedNames =
         caps.mode === 'selective'
@@ -3120,6 +3332,16 @@ export function createAgentBindings(deps) {
       // the same clock the prepare sees, and the delta is blind to it).
       await reconcileMcpSet(state, target)
       verdict = finalInputVerdictOf(state, sessionId, teamRootSid, target, recovery)
+    }
+    // Issue #846 (2): re-sync the MCP-face mask after the reconcile. This is
+    // the boundary where a preset-bundled server's late handshake becomes
+    // visible, and where a revised blueprint's mcp policy takes effect — the
+    // SAME setup-captured agent ctx/scope identity the setup used, so the
+    // mask never drifts onto a different scope. No-op unless the deny set
+    // changed.
+    if (handle !== undefined) {
+      const face = mcpFaceState.get(String(sessionId))
+      if (face !== undefined) syncMcpFaceMask(sessionId, caps, face.agentCtx, face.scope)
     }
     applyBoundaryRecords(state, modelView, mcpViews)
     state.modelView = modelView
@@ -4275,6 +4497,10 @@ export function createAgentBindings(deps) {
     personaDisposers.clear()
     personaPending.clear()
     liveAgentCtxs.clear()
+    // Issue #846 (2): lift every MCP-face mask (exactly the per-agent
+    // restrictions this glue installed; nothing outside them is touched).
+    for (const face of [...mcpFaceState.values()]) disposeMcpFaceMask(face)
+    mcpFaceState.clear()
     for (const state of consumptionState.values()) {
       // multi-mcp (contract I4): every session may hold several mini-MCP
       // fibers (one per mounted server) — dispose ALL of them, in every

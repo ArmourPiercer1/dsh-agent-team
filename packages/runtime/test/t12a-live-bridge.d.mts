@@ -69,6 +69,15 @@ export interface GlobalPromptSection {
   readonly text: string
 }
 
+/** One assembled prompt CONTEXT entry (the same-name-shadowing layer). */
+export interface GlobalPromptContext {
+  readonly name: string
+  readonly order: number
+  readonly text: string
+  readonly required?: boolean
+  readonly interpolate?: boolean
+}
+
 /** One assembled prompt section (scoped entries shadow same-named globals). */
 export interface AssembledPromptSection {
   readonly name: string
@@ -271,6 +280,9 @@ export interface AgentsDoubleOptions {
   }) => Promise<void>
   /** The world's global prompt layer (T12-M2; default: the DSH service pair). */
   readonly systemPromptGlobals?: GlobalPromptSection[]
+  /** The world's global CONTEXT layer (`systemPrompt.context`) — the
+   *  harness-wide entries a scoped entry shadows by name (issue #846 (1)). */
+  readonly systemPromptGlobalContexts?: GlobalPromptContext[]
   /** multi-mcp (Task C, plan §6.7): per-server MCP activation failure
    *  injection — a recorded plugin fiber whose `options.serverName` has an
    *  entry here REJECTS on await with `new Error(<message>)` (the real
@@ -627,6 +639,9 @@ export interface LiveWorldOptions {
   readonly teamSessions?: object[]
   /** The world's global prompt layer (T12-M2; default: the DSH service pair). */
   readonly systemPromptGlobals?: GlobalPromptSection[]
+  /** The world's global CONTEXT layer (`systemPrompt.context`) — the
+   *  harness-wide entries a scoped entry shadows by name (issue #846 (1)). */
+  readonly systemPromptGlobalContexts?: GlobalPromptContext[]
   readonly configOverrides?: Record<string, unknown>
   readonly teamTools?: { readonly tools: readonly unknown[] }
   readonly agents?: AgentsDoubleOptions

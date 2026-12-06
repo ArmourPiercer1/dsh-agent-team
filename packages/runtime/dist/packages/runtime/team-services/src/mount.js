@@ -40,7 +40,7 @@
 import { installMemberIoProviders, installToolBindingRealm, } from './install.js';
 import { TeamServiceInstallError } from './types.js';
 import { rootContextOf } from '../../src/plugin/vnext/context-root.mjs';
-import { toolSurfaceNames } from '../../src/plugin/vnext/tool-surface.mjs';
+import { isMcpPublicToolName, toolSurfaceNames } from '../../src/plugin/vnext/tool-surface.mjs';
 /**
  * P0 (2026-11-03): the stable machine-readable code carried by the admission
  * refusal's `error.info.code` while a realm's native shadow is invalidated AND
@@ -638,11 +638,15 @@ export async function mountA5sfRealm(input) {
      */
     const managedRealmOf = new Map();
     /**
-     * The Member's model-visible tool NAMES at arm time (post-attach, so the
-     * mount's own registrations are in the baseline). A later name-set difference
-     * is a surface change S-1's attach-time gate cannot see: a brand-new name at
-     * +30 ms escaped it entirely. `undefined` when the tools row cannot list
-     * schemas (a double), in which case only definition identity is verified.
+     * The Member's model-visible NON-MCP tool NAMES at arm time (post-attach, so
+     * the mount's own registrations are in the baseline). A later name-set
+     * difference is a surface change S-1's attach-time gate cannot see: a
+     * brand-new name at +30 ms escaped it entirely. MCP public names
+     * (`mcp__<serverName>__<rawName>`) are DELIBERATELY excluded: the MCP mount is
+     * an asynchronous HTTP handshake (`agent-bindings.mjs`) that can only finish
+     * after this baseline, and MCP names are the MCP lane's surface (issue #845).
+     * `undefined` when the tools row cannot list schemas (a double), in which case
+     * only definition identity is verified.
      */
     let expectedSurfaceNames;
     /**
@@ -863,12 +867,23 @@ export async function mountA5sfRealm(input) {
             // that did not exist at arm time changes what the model can see, even
             // when no managed definition was lost. Invalidate instead of accepting it
             // silently; this also catches an unmanaged tool DISAPPEARING.
+            //
+            // MCP PUBLIC NAMES ARE NOT THE NATIVE GATE'S SURFACE (issue #845, live
+            // 6/6 Members dead). The MCP mount is an ASYNC HTTP handshake in
+            // `agent-bindings.mjs` that registers `mcp__<serverName>__<rawName>` after
+            // this attach AND at every request boundary, so those names can never be
+            // in the first-macrotask baseline. Treating them as `surfaceAdded` /
+            // `surfaceRemoved` invalidated the managed realm on every MCP mount and
+            // refused every call with A5SF_MEMBER_REALM_INVALIDATED. The native gate's
+            // contract is the native shadow's definition identity PLUS the NON-MCP
+            // model-visible name set; MCP names are owned and governed by the MCP
+            // capability/mount lane, so they are filtered on BOTH sides here.
             if (expectedSurfaceNames !== undefined) {
                 // ONE cross-generation surface read (`schemas()` on rc.2/rc.5,
                 // `getAll()` on alpha.3, where `schemas()` was removed).
                 const surfaceNow = toolSurfaceNames(tools, scope);
                 if (surfaceNow !== null) {
-                    const now = new Set(surfaceNow);
+                    const now = new Set(surfaceNow.filter((name) => !isMcpPublicToolName(name)));
                     for (const name of now)
                         if (!expectedSurfaceNames.has(name))
                             surfaceAdded.push(name);
@@ -900,6 +915,16 @@ export async function mountA5sfRealm(input) {
      * baseline in the first macrotask absorbs that same-turn setup while still
      * catching a +30 ms-style registration on a later turn (S-1's measured
      * escape). Any `tools/change` BEFORE this baseline is definition-only.
+     *
+     * MCP PUBLIC NAMES ARE EXCLUDED BY DESIGN (issue #845): the MCP mount is an
+     * asynchronous HTTP handshake, so `mcp__<serverName>__<rawName>` names are
+     * mounted AFTER this window by construction. They are the MCP lane's surface
+     * (governed by the MCP capability/mount lane), not the native module shadow's;
+     * keeping them in the baseline would make every pending MCP mount look like a
+     * native surface loss, and every request-boundary re-sync look like a native
+     * surface addition. Filtering here and in `verifyRoutedSurface` keeps the
+     * native gate's contract exactly: the native shadow's definition identity +
+     * the NON-MCP model-visible name set.
      */
     const captureSurfaceBaseline = (scope) => {
         const tools = installation.members[0]?.ctx?.get('tools');
@@ -907,7 +932,9 @@ export async function mountA5sfRealm(input) {
             return;
         try {
             const names = toolSurfaceNames(tools, scope);
-            expectedSurfaceNames = names === null ? undefined : new Set(names);
+            expectedSurfaceNames = names === null
+                ? undefined
+                : new Set(names.filter((name) => !isMcpPublicToolName(name)));
         }
         catch {
             expectedSurfaceNames = undefined;

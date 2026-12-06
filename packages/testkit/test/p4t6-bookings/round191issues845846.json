@@ -1,0 +1,14 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND191ISSUES845846",
+  "paths": [
+    "packages/runtime/src/plugin/vnext/mcp-face-lane.mjs",
+    "packages/runtime/src/plugin/vnext/mcp-face-lane.d.mts"
+  ],
+  "expectedDelta": {
+    "from": 1361,
+    "to": 1363
+  },
+  "reason": "Round 191 (issues #845 / #846 repair, worktree vnext-a1-cut) adds exactly TWO scannable source files and zero test files to packages/**. packages/runtime/src/plugin/vnext/mcp-face-lane.mjs is the pure MCP capability-face decision module for issue #846 (2): computeMcpFaceDenyNames({mode, policy, surfaceNames, governedServers}) returns the mcp__<server>__<tool> names a team's mcp capability mode/policy must mask off the agent's denyable surface - legacy selects nothing, selective without an allow entry masks every mcp__ name, allow['*'] selects nothing, an allow list masks the servers it does not name, and names whose server is row-configured (governedServers) are skipped because the durable per-server mount facet owns them - plus sameMcpFaceDenySet(left,right), the order-insensitive identity used to avoid re-applying an unchanged mask; the module carries no wording of its own and imports only the isMcpPublicToolName / mcpServerNameOfToolName helpers of tool-surface.mjs. packages/runtime/src/plugin/vnext/mcp-face-lane.d.mts is its ADJACENT tsc type surface (minimal, consumed-only: McpCapabilityPolicy, McpFaceDenyInput, computeMcpFaceDenyNames, sameMcpFaceDenySet), added because the .mjs sibling is imported from typed code and would otherwise be an implicit-any TS7016 - the plane-effect-backends.d.mts / persona-probe.d.mts / pa-mount-registry.d.mts pattern. Every other file this round touches is an EDIT to an already-counted path (agent-bindings.mjs, tool-surface.mjs + tool-surface.d.mts, realm-lane.mjs, team-services/src/mount.ts, tools/src/tools.ts, the extended issue823-tool-deny / mcp-blueprint-initial-grant / d3-member-identity-context specs, the t12a-live-bridge harness .mjs + .d.mts, tests/world-factory/a5sf-assembly.test.mjs, c1-list-pending-control.test.ts, rc2-team-deny-least-privilege.test.ts) or lives outside packages/** (dev/agent-workflow/evidence/**); zero new denylist vocabulary.",
+  "tieNote": "MEASURED on this tree with the two files on disk and no booking: the scanner reports 1363 files while the ledger derives 1361 (base + the sum of the booked lanes = 1361), i.e. `expected 1361 to be 1363` at p4t6-session-event-scan.test.ts - RED-first, then this booking makes it exact. Arithmetic: 1361 + 2 = 1363. Same law, no tolerance; the round-185 lane (1358 -> 1361) is untouched and still counted. Neither new file carries Team SessionEvent vocabulary."
+}

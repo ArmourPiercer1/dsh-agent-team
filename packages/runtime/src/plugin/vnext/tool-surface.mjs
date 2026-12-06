@@ -26,6 +26,55 @@
  */
 
 /**
+ * The public MCP tool namespace and its `serverName` contract. Mirrors the
+ * upstream `@deepseek-ai/dsh-mcp-client` producer (`publicToolName`): the
+ * model-facing name is `mcp__<serverName>__<rawName>`, where `serverName`
+ * matches `/^[A-Za-z0-9_-]{1,32}$/`.
+ *
+ * `serverName` may itself contain `__`, so a public name cannot always be
+ * decoded back to one server without the mount's config. The first-delimiter
+ * read below is exact for every name whose serverName has no `__` and still a
+ * correct positive/negative classification for every upstream-produced name.
+ */
+const MCP_PUBLIC_PREFIX = 'mcp__'
+const MCP_SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
+
+/**
+ * The `serverName` of a public MCP tool name, or `null` when `name` is not in
+ * the MCP public namespace.
+ *
+ * @param {unknown} name - the model-visible tool name.
+ * @returns {string|null} the server name, or `null` for a non-MCP / malformed
+ *   name (a bare `mcp__`, a missing `__` delimiter, an invalid server name, or
+ *   a missing raw tool name).
+ */
+export function mcpServerNameOfToolName(name) {
+  if (typeof name !== 'string' || !name.startsWith(MCP_PUBLIC_PREFIX)) return null
+  const rest = name.slice(MCP_PUBLIC_PREFIX.length)
+  const separator = rest.indexOf('__')
+  if (separator <= 0) return null
+  const serverName = rest.slice(0, separator)
+  if (!MCP_SERVER_NAME_PATTERN.test(serverName)) return null
+  // `mcp__<serverName>__` names no tool: the public namespace has a raw name.
+  if (separator + 2 >= rest.length) return null
+  return serverName
+}
+
+/**
+ * Whether `name` is a public MCP tool name (`mcp__<serverName>__<rawName>`).
+ *
+ * Used to keep MCP names out of the NATIVE shadow's surface gate: MCP tools are
+ * mounted by an asynchronous handshake and governed by the MCP lane, so their
+ * arrival/withdrawal is not a change of the native module shadow's surface.
+ *
+ * @param {unknown} name - the model-visible tool name.
+ * @returns {boolean} `true` for a well-formed public MCP tool name.
+ */
+export function isMcpPublicToolName(name) {
+  return mcpServerNameOfToolName(name) !== null
+}
+
+/**
  * The names of the tools the model currently sees in `scope`.
  *
  * @param {object|undefined|null} tools - the live tools service.

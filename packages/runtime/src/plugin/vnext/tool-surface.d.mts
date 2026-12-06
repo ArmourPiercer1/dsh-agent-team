@@ -7,6 +7,19 @@
  */
 
 /**
+ * The `serverName` of a public MCP tool name (`mcp__<serverName>__<rawName>`,
+ * upstream `@deepseek-ai/dsh-mcp-client`), or `null` for a non-MCP / malformed
+ * name.
+ */
+export declare function mcpServerNameOfToolName(name: unknown): string | null
+
+/**
+ * Whether `name` is a public MCP tool name
+ * (`mcp__<serverName>__<rawName>`).
+ */
+export declare function isMcpPublicToolName(name: unknown): boolean
+
+/**
  * The names of the tools the model currently sees in `scope`, or `null` when the
  * service exposes neither public surface reader.
  */

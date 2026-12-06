@@ -34,6 +34,10 @@ import { Context as FreshContext } from '@deepseek-ai/cordis'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { createScope, scopeOf } from '@deepseek-ai/dsh-scope'
+import { applyBuiltInToolDeny } from '../../tools/src/index.js'
+import { computeMcpFaceDenyNames, sameMcpFaceDenySet } from '../src/plugin/vnext/mcp-face-lane.mjs'
+import { observeAgentDenyableSurface } from '../src/plugin/vnext/tool-deny-surface.mjs'
+import { toolSurfaceNames } from '../src/plugin/vnext/tool-surface.mjs'
 
 const ROOT = 'session-issue823'
 
@@ -299,5 +303,151 @@ describe('issue #838 / round 169 — the declared surface before any agent binds
     expect(freshRejectedProbe.status).toBe(COMPATIBILITY_STATUS.BLOCKED_FATAL)
     const text = freshRejectedProbe.requirements.map((row) => String(row.detail)).join(' | ')
     expect(text.includes(TOOL_DENY_REFUSAL_CODES.SURFACE_UNAVAILABLE)).toBe(true)
+  })
+})
+
+// --- ISSUE #846 (2): the static `capabilities.mcp` cell on the MCP FACE -------
+//
+// WHY THIS LIVES IN THE REAL-CORDIS FILE. The defect is not "the policy was
+// not read" — it was read and applied to the servers the glue MOUNTS itself.
+// The defect is that a template `mcp: deny` (or a narrow allow-list) had no
+// effect on servers an AgentPreset bundles and mounts on its own: those tools
+// were on the model-visible surface and fully callable (measured: an Officer
+// with `mcp: deny` still called `paper_fetch` / `scansci_pdf`). The fix is a
+// FACE mask through the public `tools.restrict({ deny })` seam, so the proof
+// needs the REAL pinned ToolRuntime scope machinery (inherited preset names,
+// restrictable set), not a flat double.
+//
+// The world below is the production layering in miniature: a global tool, a
+// PRESET standing scope carrying two MCP servers' tools, and an AGENT scope
+// parented to that preset (exactly `bindScopeParent`'s shape — the reason the
+// names are inheritable/restrictable for the agent at all).
+
+const faceTool = (name: string) => ({
+  name,
+  description: name,
+  parameters: {},
+  output: { schema: { type: 'string' }, render: (_args: unknown, value: unknown) => [{ type: 'text', text: String(value) }] },
+  async execute() { return name },
+})
+
+// Every operation runs INSIDE the injected plugin callback — the same
+// execution position as the product glue (a runtime plugin that declares
+// `tools`). cordis 4 refuses a service reach from a context that has no such
+// declaration, so doing this from module scope would be a fixture artefact, not
+// a fact about the product.
+const face = await (async () => {
+  const ctx = new FreshContext()
+  await ctx.plugin(SystemPrompt as Parameters<typeof ctx.plugin>[0], {})
+  await ctx.plugin(ToolRuntime as Parameters<typeof ctx.plugin>[0], {})
+  const out: Record<string, unknown> = {}
+  await ctx.plugin((Object.assign((inner: FreshContext) => {
+    inner.tools.register(faceTool('global_echo') as never)
+    // The PRESET standing scope carries the two preset-bundled MCP servers and
+    // one ordinary preset tool — the exact shape a template `mcp: deny` used to
+    // leave callable.
+    const presetKey = {}
+    const preset = createScope(inner, presetKey)
+    preset.ctx.tools.register(faceTool('mcp__paper_fetch__get') as never)
+    preset.ctx.tools.register(faceTool('mcp__paper_fetch__search') as never)
+    preset.ctx.tools.register(faceTool('mcp__scansci_pdf__read') as never)
+    preset.ctx.tools.register(faceTool('preset_write') as never)
+    const agentKey = {}
+    const agent = createScope(inner, agentKey, { parent: presetKey })
+    // The scope KEY is what the host's public readers take — passing the scoped
+    // Context reads only the inherited-global half (measured: `['g']`), which
+    // would under-report the surface this test is about.
+    const surface = () => [...(toolSurfaceNames(inner.tools, agentKey) ?? [])].sort()
+    const denyable = [...observeAgentDenyableSurface(inner.tools, agentKey).denyable]
+
+    out['denyable'] = denyable
+    out['surfaceBefore'] = surface()
+    out['denyAll'] = computeMcpFaceDenyNames({ mode: 'selective', policy: { kind: 'deny' }, surfaceNames: denyable })
+    out['allowOne'] = computeMcpFaceDenyNames({ mode: 'selective', policy: { kind: 'allow', items: ['paper_fetch'] }, surfaceNames: denyable })
+    out['allowAll'] = computeMcpFaceDenyNames({ mode: 'selective', policy: { kind: 'allow', items: ['*'] }, surfaceNames: denyable })
+    out['legacy'] = computeMcpFaceDenyNames({ mode: 'legacy', policy: { kind: 'deny' }, surfaceNames: denyable })
+
+    // The REAL application the glue performs for `mcp: deny`, then a re-read.
+    const denyAll = out['denyAll'] as readonly string[]
+    const disposer = denyAll.length === 0 ? null : applyBuiltInToolDeny(agent.ctx, denyAll)
+    out['disposerIsReal'] = typeof (disposer as { dispose?: unknown } | null)?.dispose === 'function'
+    out['surfaceDenyAll'] = surface()
+
+    // The narrow allow-list, on a FRESH agent scope over the SAME preset: only
+    // the server the template names survives.
+    const allowKey = {}
+    const allowAgent = createScope(inner, allowKey, { parent: presetKey })
+    applyBuiltInToolDeny(allowAgent.ctx, out['allowOne'] as readonly string[])
+    out['surfaceAllowOne'] = [...(toolSurfaceNames(inner.tools, allowKey) ?? [])].sort()
+  }, { inject: ['tools'] })) as Parameters<typeof ctx.plugin>[0], {})
+  return out
+})()
+
+const faceDenyAll = face['denyAll'] as readonly string[]
+const faceAllowOne = face['allowOne'] as readonly string[]
+const faceAllowAll = face['allowAll'] as readonly string[]
+const faceLegacy = face['legacy'] as readonly string[]
+const faceSurfaceBefore = face['surfaceBefore'] as readonly string[]
+const faceSurfaceDenyAll = face['surfaceDenyAll'] as readonly string[]
+const faceSurfaceAllowOne = face['surfaceAllowOne'] as readonly string[]
+
+describe('issue #846 (2) — the mcp capability cell governs preset-bundled MCP tools (the FACE mask)', () => {
+  it('#846-2a deny: every MCP public name is selected, and nothing else', () => {
+    expect([...faceDenyAll].sort()).toEqual([
+      'mcp__paper_fetch__get',
+      'mcp__paper_fetch__search',
+      'mcp__scansci_pdf__read',
+    ])
+    // The non-MCP names (global + preset base tools) are never in this set.
+    expect(faceDenyAll.includes('global_echo')).toBe(false)
+    expect(faceDenyAll.includes('preset_write')).toBe(false)
+  })
+
+  it('#846-2b the REAL tools.restrict masks the preset servers on the agent surface (they were visible before)', () => {
+    expect(faceSurfaceBefore).toContain('mcp__paper_fetch__get')
+    expect(faceSurfaceBefore).toContain('mcp__scansci_pdf__read')
+    expect(faceSurfaceBefore).toContain('preset_write')
+    expect(faceSurfaceDenyAll).not.toContain('mcp__paper_fetch__get')
+    expect(faceSurfaceDenyAll).not.toContain('mcp__paper_fetch__search')
+    expect(faceSurfaceDenyAll).not.toContain('mcp__scansci_pdf__read')
+    // Least surprise: the deny names ONLY the MCP namespace; the rest of the
+    // inherited surface is untouched.
+    expect(faceSurfaceDenyAll).toContain('preset_write')
+    expect(faceSurfaceDenyAll).toContain('global_echo')
+    expect(face['disposerIsReal']).toBe(true)
+  })
+
+  it('#846-2c allow [name]: only the named server survives; the unnamed ones are masked', () => {
+    expect([...faceAllowOne].sort()).toEqual(['mcp__scansci_pdf__read'])
+    expect(faceSurfaceAllowOne).toContain('mcp__paper_fetch__get')
+    expect(faceSurfaceAllowOne).toContain('mcp__paper_fetch__search')
+    expect(faceSurfaceAllowOne).not.toContain('mcp__scansci_pdf__read')
+  })
+
+  it('#846-2d allow [*] and the legacy mode select NOTHING (no regression for allow-all / capabilities-less templates)', () => {
+    expect(faceAllowAll).toEqual([])
+    expect(faceLegacy).toEqual([])
+  })
+
+  it('#846-2e a server the glue\'s OWN mount lane decides is never masked here (the durable facet owns it)', () => {
+    const denyable = face['denyable'] as readonly string[]
+    expect(computeMcpFaceDenyNames({
+      mode: 'selective',
+      policy: { kind: 'deny' },
+      surfaceNames: denyable,
+      governedServers: ['paper_fetch'],
+    })).toEqual(['mcp__scansci_pdf__read'])
+    expect(computeMcpFaceDenyNames({
+      mode: 'selective',
+      policy: { kind: 'allow', items: ['paper_fetch'] },
+      surfaceNames: denyable,
+      governedServers: ['scansci_pdf'],
+    })).toEqual([])
+  })
+
+  it('#846-2f the deny set identity used by the request-boundary re-apply is order-insensitive', () => {
+    expect(sameMcpFaceDenySet(['a', 'b'], ['b', 'a'])).toBe(true)
+    expect(sameMcpFaceDenySet(['a', 'b'], ['a'])).toBe(false)
+    expect(sameMcpFaceDenySet([], [])).toBe(true)
   })
 })

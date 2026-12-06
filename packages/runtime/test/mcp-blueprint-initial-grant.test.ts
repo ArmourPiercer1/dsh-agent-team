@@ -710,6 +710,82 @@ const sAState = s.binding.getConsumptionState(S_A_ROOT) as {
 const sBState = s.binding.getConsumptionState(S_B_ROOT) as typeof sAState
 
 // ===========================================================================
+// World F6 (issue #846 (2)) — the static `capabilities.mcp` cell on the MCP
+// FACE, not only on the servers this glue mounts.
+//
+// THE DEFECT (measured on the real host, issue #846): `capabilities.mcp` was
+// only ever fed to `filterMcpServers(configuredMcpServers(config), …)`, i.e.
+// it could only govern the ROW's configured servers. An AgentPreset bundles
+// and mounts its OWN MCP servers (`paper_fetch`, `scansci_pdf` — 53 tools in
+// the live trial); those are mounted by the preset, never by this glue, so a
+// template `mcp: deny` left them fully visible and callable.
+//
+// The seal is the public per-agent FACE mask (`tools.restrict({ deny })`):
+// names on the model-visible surface whose server this glue's mount lane never
+// mounted are denied per the static policy; the row's CONFIGURED servers stay
+// the mount lane's business (a durable allow may legitimately beat the static
+// template cell, so the face lane never touches them).
+//
+// F6's leader declares `mcp: deny`; its worker declares `mcp: allow [A]`. A is
+// configured (so the mount lane owns it and `mcp__A__allowed_probe` exists);
+// `paper_fetch` is not configured — the preset-bundled shape, registered on
+// the agent ctx after boot exactly where a preset mount would put it.
+const F6_ROOT = 'mg-f6-root'
+const F6_W1 = 'mg-f6-child-w1'
+const F6_W1I = 'inst-mgf6w1'
+const F6_BLUEPRINT = buildBlueprint(
+  'team.mg-f6',
+  { templateId: 'leader', persona: 'You are the leader of the mg-f6 team.', mcpItems: null },
+  [{ templateId: 'tpl-w1', persona: 'You are worker-1.', mcpItems: [A] }],
+)
+const f6Overrides: GovernanceOverrideRecord[] = []
+const f6 = await createLiveWorld({
+  rootSessionId: F6_ROOT,
+  teamTools: { tools: p6t6.tools },
+  agentPresets: createAgentPresetsDouble(),
+  members: [{ childSessionId: F6_W1, instanceId: F6_W1I, templateId: 'tpl-w1' }],
+  overrides: f6Overrides,
+  mcpToolNames: { [A]: [`mcp__${A}__allowed_probe`] },
+  configOverrides: {
+    mcpServer: null,
+    mcpServers: [{ name: A, port: A_PORT }],
+    blueprintSource: F6_BLUEPRINT,
+    seedMembers: [
+      { instanceId: F6_W1I, templateId: 'tpl-w1', label: 'worker-1', childSessionId: F6_W1 },
+    ],
+  },
+})
+await f6.binding.boot()
+const f6Leader = f6.agents.handles.get(F6_ROOT)!.agent.ctx
+const f6W1 = f6.agents.handles.get(F6_W1)!.agent.ctx
+// A preset-bundled server tool: registered on the agent's ctx AFTER setup, the
+// same place (and the same async window) the preset's own handshake lands.
+const presetBundledTool = (name: string) => ({
+  name,
+  description: name,
+  parameters: {},
+  output: { schema: { type: 'string' }, render: () => [] },
+  async execute() { return name },
+})
+f6Leader.tools.register(presetBundledTool('mcp__paper_fetch__get') as never)
+f6W1.tools.register(presetBundledTool('mcp__paper_fetch__get') as never)
+// A non-MCP name on the same surfaces: the face lane must never touch it.
+f6Leader.tools.register(presetBundledTool('local_probe') as never)
+f6W1.tools.register(presetBundledTool('local_probe') as never)
+const f6SurfaceNames = (ctx: AgentCtxDouble): string[] =>
+  (ctx.tools.schemas(undefined) as { name: string }[]).map((schema) => schema.name)
+// The names the mask had to cover were ON the surface before the boundary.
+const f6LeaderBefore = f6SurfaceNames(f6Leader)
+const f6W1Before = f6SurfaceNames(f6W1)
+// The next request boundary re-syncs the mask (the preset handshake window).
+await f6.binding.prepareAgentForRequest(F6_ROOT, F6_ROOT)
+await f6.binding.prepareAgentForRequest(F6_W1, F6_ROOT)
+const f6LeaderAfter = f6SurfaceNames(f6Leader)
+const f6W1After = f6SurfaceNames(f6W1)
+const f6LeaderObservations = [...f6.binding.observations].join('\n')
+const f6W1Observations = [...f6.binding.observations].join('\n')
+
+// ===========================================================================
 // the matrix
 // ===========================================================================
 
@@ -897,6 +973,34 @@ describe('S0 — the common case: a readable agent scope tag keeps the zero-over
     const state = mcpState(g1.binding, G1_ROOT) as { mcpMountCtx?: object; mcpMountScope?: object } | undefined
     expect(state?.mcpMountScope).toBeUndefined()
     expect(state?.mcpMountCtx).toBe(g1Leader)
+  })
+})
+
+describe('F6 — issue #846 (2): the static mcp cell governs the MCP FACE (preset-bundled servers)', () => {
+  it('the preset-bundled names really were on the model-visible surface before the boundary (the defect precondition)', () => {
+    expect(f6LeaderBefore).toContain('mcp__paper_fetch__get')
+    expect(f6W1Before).toContain('mcp__paper_fetch__get')
+  })
+  it('a template `mcp: deny` leader can no longer SEE the preset-bundled server tool', () => {
+    expect(f6LeaderAfter).not.toContain('mcp__paper_fetch__get')
+    // …and the apply was recorded, not silently assumed.
+    expect(f6LeaderObservations).toContain('issue846: mcp capability mask')
+    // The row's configured server was NOT mounted for this leader (deny), so
+    // nothing to keep — no accidental name from another lane either.
+    expect(f6LeaderAfter.filter((name) => name.startsWith('mcp__'))).toEqual([])
+  })
+  it('a `mcp: allow [A]` worker keeps its OWN mounted server and only the unnamed preset server is hidden', () => {
+    expect(f6W1Before).toContain(`mcp__${A}__allowed_probe`)
+    expect(f6W1After).toContain(`mcp__${A}__allowed_probe`)
+    expect(f6W1After).not.toContain('mcp__paper_fetch__get')
+    expect(f6W1Observations).toContain('issue846: mcp capability mask')
+  })
+  it('the deny is scoped to the MCP namespace: the agent\'s non-MCP tools survive the mask', () => {
+    // Both templates deny teamTools, so the only non-MCP name on these
+    // surfaces is the probe registered above — it must be untouched.
+    expect(f6LeaderAfter).toContain('local_probe')
+    expect(f6W1After).toContain('local_probe')
+    for (const name of f6LeaderAfter) expect(name.startsWith('mcp__')).toBe(false)
   })
 })
 

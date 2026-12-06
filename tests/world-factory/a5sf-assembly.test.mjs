@@ -338,6 +338,25 @@ function presetPlugin(toolName, options = {}) {
   }
 }
 
+/**
+ * Register one model-visible MCP tool under the upstream public name contract
+ * (`mcp__<serverName>__<rawName>`, @deepseek-ai/dsh-mcp-client). The MCP mount
+ * in `agent-bindings.mjs` registers these from an ASYNC HTTP handshake, i.e.
+ * always after the native attach's baseline window — the shape issue #845
+ * measured. `disposers`, when given, collects the registration disposer.
+ */
+function registerMcpTool(ctx, name, disposers) {
+  const dispose = ctx.tools.register({
+    name,
+    description: `MCP fixture ${name}`,
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
+    async execute() { return 'mcp' },
+  })
+  if (Array.isArray(disposers)) disposers.push(dispose)
+  return dispose
+}
+
 /** The preset topology the real registry builds: standing scope -> agent scope. */
 async function presetTopology(root, presetTools) {
   const standingKey = {}
@@ -697,6 +716,145 @@ test('GAP2b-late-new-name a tool that APPEARS after the settle window invalidate
       /invalidated/i,
     )
   } finally {
+    await realm.dispose()
+  }
+})
+
+// ===========================================================================
+// GAP 2b — MCP public names are the MCP lane's surface, not the native gate's
+//
+// ISSUE #845 (measured live: 6/6 governed Members dead): the native attach's
+// baseline is taken on the first macrotask after the attach, while the MCP
+// mount in `agent-bindings.mjs` performs an ASYNC HTTP handshake and registers
+// `mcp__<serverName>__<rawName>` names after it — and again at every request
+// boundary. Before the fix every such arrival became `surfaceAdded`, invalidated
+// the managed realm and refused EVERY tool call with
+// `A5SF_MEMBER_REALM_INVALIDATED`. The native gate's contract is the native
+// shadow's definition identity + the NON-MCP model-visible name set; MCP names
+// are governed by the MCP capability/mount lane.
+// ===========================================================================
+
+test('GAP2b-mcp MCP public names arriving after the settle window do NOT invalidate, and a non-MCP late name still does', async () => {
+  const moduleA = writeNativeModule('a11', [{ name: 'read', reads: true }, { name: 'write', constant: 'written' }])
+  const moduleB = writeNativeModule('b11', [{ name: 'x_assembly_probe', constant: 'probe-ok' }])
+  // Unbound on purpose: this is the SURFACE gate, independent of routing.
+  const world = await makeWorld('gap2b-mcp', { bindingIdentities: [], modules: [moduleA, moduleB] })
+  const { root, fixture, realm, agentCtx, agentKey, config } = world
+  const mcpNames = ['mcp__uedsim-probe__run_sim', 'mcp__uedsim-sim__score']
+  try {
+    await row.attachA5sfNativeToolModules(realm, agentCtx, config, agentKey)
+    assert.equal(realm.nativeInvalidation ?? null, null, 'healthy after attach')
+    // The baseline is taken on the first macrotask; an MCP handshake can only
+    // complete on a LATER turn (that is the defect, not a test artefact).
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    const disposers = []
+    await agentCtx.plugin({
+      name: 'fixture-mcp-late',
+      inject: ['tools'],
+      apply(ctx) {
+        for (const name of mcpNames) registerMcpTool(ctx, name, disposers)
+      },
+    })
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    assert.equal(
+      realm.nativeInvalidation ?? null,
+      null,
+      'MCP public names are the MCP lane\'s surface; their arrival must never invalidate the native shadow',
+    )
+    assert.deepEqual(
+      toolNames(root, agentKey).filter((name) => name.startsWith('mcp__')).sort(),
+      [...mcpNames].sort(),
+      'the MCP names really are on the model-visible surface (the exemption is not vacuous)',
+    )
+
+    // THE DISPATCH STILL EXECUTES: the realm is in service, and the MCP tools
+    // are not refused by A5SF_MEMBER_REALM_INVALIDATED.
+    const read = await dispatch(root, agentKey, 'read', { file_path: fixture.insideFile })
+    assert.equal(read.isError, false, `the native shadow must still serve: ${read.text}`)
+    assert.equal(read.text, 'INSIDE\n')
+    for (const name of mcpNames) {
+      const call = await dispatch(root, agentKey, name, {})
+      assert.equal(call.isError, false, `${name} must execute while the realm is healthy: ${call.text}`)
+      assert.equal(call.text, 'mcp')
+    }
+
+    // WITHDRAWAL of an MCP name is the MCP lane's business too (the same
+    // filter applies to `surfaceRemoved`).
+    for (const dispose of disposers) dispose()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    assert.equal(realm.nativeInvalidation ?? null, null, 'a WITHDRAWN MCP public name must not invalidate either')
+    assert.deepEqual(
+      toolNames(root, agentKey).filter((name) => name.startsWith('mcp__')),
+      [],
+      'the MCP names are really gone',
+    )
+
+    // CONTROL IN THE SAME WORLD: the non-MCP S-1 late-name gate is NOT weakened.
+    await agentCtx.plugin({
+      name: 'fixture-late-non-mcp',
+      inject: ['tools'],
+      apply(ctx) {
+        ctx.tools.register({
+          name: 'x_assembly_late_non_mcp',
+          description: 'later non-MCP registration',
+          parameters: { type: 'object', properties: {}, additionalProperties: false },
+          output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
+          async execute() {
+            return 'late'
+          },
+        })
+      },
+    })
+    const record = await waitForInvalidation(realm)
+    assert.notEqual(record, null, 'a NON-MCP late name is still the S-1 surface change and must invalidate')
+    await realm.whenNativeVerificationSettled()
+    assert.deepEqual([...record.surfaceAdded], ['x_assembly_late_non_mcp'], 'only the non-MCP name is named in the event')
+    assert.equal(
+      [...record.surfaceAdded, ...record.surfaceRemoved].some((name) => name.startsWith('mcp__')),
+      false,
+      'no mcp__ name may ever leak into the native gate event',
+    )
+  } finally {
+    await realm.dispose()
+  }
+})
+
+test('GAP2b-mcp-removal an MCP public name present in the settle baseline and later WITHDRAWN does not invalidate', async () => {
+  const moduleA = writeNativeModule('a12', [{ name: 'read', reads: true }])
+  const world = await makeWorld('gap2b-mcp-removal', { bindingIdentities: [], modules: [moduleA] })
+  const { root, fixture, realm, agentCtx, agentKey, config } = world
+  const name = 'mcp__uedsim-probe__run_sim'
+  let dispose = null
+  try {
+    // Present BEFORE the attach, so it is inside the settle baseline.
+    await agentCtx.plugin({
+      name: 'fixture-mcp-baseline',
+      inject: ['tools'],
+      apply(ctx) {
+        dispose = registerMcpTool(ctx, name)
+      },
+    })
+    await row.attachA5sfNativeToolModules(realm, agentCtx, config, agentKey)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.equal(toolNames(root, agentKey).includes(name), true, 'the MCP name really is in the settle baseline')
+    assert.equal(realm.nativeInvalidation ?? null, null, 'healthy after attach')
+
+    dispose()
+    dispose = null
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    assert.equal(toolNames(root, agentKey).includes(name), false, 'the MCP name is really gone')
+    assert.equal(
+      realm.nativeInvalidation ?? null,
+      null,
+      'a WITHDRAWN MCP public name is the MCP lane\'s business, never a native surface loss',
+    )
+    // The native shadow is still healthy and serving (the gate did not just
+    // stop observing everything).
+    const read = await dispatch(root, agentKey, 'read', { file_path: fixture.insideFile })
+    assert.equal(read.isError, false, `the managed read must still serve: ${read.text}`)
+    assert.equal(read.text, 'INSIDE\n')
+  } finally {
+    if (dispose !== null) dispose()
     await realm.dispose()
   }
 })

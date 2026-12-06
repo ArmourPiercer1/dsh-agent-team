@@ -313,12 +313,19 @@ class BridgeRealmFileSystem extends Service {
  *   dispose() unregisters them (the real fiber's teardown removes its
  *   tools). Absent/empty = no registration (the pre-multi-mcp behavior).
  */
-function makeAgentCtx(globalSections, mcpFailures, mcpToolNames, realmMount = false) {
+function makeAgentCtx(globalSections, mcpFailures, mcpToolNames, realmMount = false, globalContextsSeed = []) {
   const listeners = []
   const registeredTools = []
   const toolExecutions = []
   const plugins = []
   const scopedSections = []
+  // Issue #846 (1): the harness-GLOBAL runtime contexts of this world (the real
+  // host registers e.g. the upstream subagent-control plugin's
+  // `subagent:identity` once, globally; every agent scope sees it and a
+  // SAME-NAMED scoped entry shadows it). One COPY per ctx, so a ctx that
+  // registers a shadow never mutates the world's shared seed.
+  const globalContexts = (globalContextsSeed ?? []).map((entry) => ({ ...entry }))
+  const scopedContexts = []
   // E3 realm world: a REAL Cordis Context backing ONLY the service isolation the a5sf mount uses.
   // `provide('fs')` seeds the base Provider a real Member install samples; `isolate`/`plugin` below
   // delegate to it for service classes, while every fake surface the rest of the bridge pins is
@@ -384,6 +391,49 @@ function makeAgentCtx(globalSections, mcpFailures, mcpToolNames, realmMount = fa
       return globalSections
         .filter((section) => !activeScoped.some((entry) => entry.name === section.name))
         .map((section) => ({ ...section, scope: 'global' }))
+        .concat(activeScoped.map((entry) => ({ ...entry, scope: 'scoped' })))
+        .sort((a, b) => a.order - b.order || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    },
+    // Issue #846 (1): the RUNTIME-CONTEXT seam (systemPrompt.context). The real
+    // host registers `subagent:identity` globally and lets a SAME-NAMED scoped
+    // entry shadow it; this double models exactly that (one flat shadow, no
+    // additions), plus the centrally-owned order lookup the real service
+    // exposes. A world that never seeds `globalContexts` assembles an empty
+    // context list, so every pre-#846 test sees byte-identical behaviour.
+    context(spec) {
+      if (spec === null || typeof spec !== 'object' || typeof spec.name !== 'string' || spec.name === '') {
+        throw new TypeError('systemPrompt.context: spec.name (non-empty string) is required')
+      }
+      if (typeof spec.order !== 'number' || !Number.isFinite(spec.order)) {
+        throw new TypeError('systemPrompt.context: spec.order must be a finite number')
+      }
+      const existing = scopedContexts.find((entry) => !entry.disposed && entry.name === spec.name)
+      if (existing !== undefined) {
+        throw new Error(`systemPrompt.context: duplicate scoped context name '${spec.name}' in one agent scope`)
+      }
+      const entry = {
+        name: spec.name,
+        order: spec.order,
+        text: typeof spec.text === 'function' ? spec.text({}) : String(spec.text ?? ''),
+        required: spec.required === true,
+        interpolate: spec.interpolate !== false,
+        scope: 'scoped',
+        disposed: false,
+      }
+      scopedContexts.push(entry)
+      return () => {
+        entry.disposed = true
+      }
+    },
+    getContextOrder(name) {
+      if (name === 'SUBAGENT_DELEGATION') return 120
+      throw new TypeError(`systemPrompt.getContextOrder: unknown context order name '${String(name)}'`)
+    },
+    assembleContexts() {
+      const activeScoped = scopedContexts.filter((entry) => !entry.disposed)
+      return globalContexts
+        .filter((context) => !activeScoped.some((entry) => entry.name === context.name))
+        .map((context) => ({ ...context, scope: 'global' }))
         .concat(activeScoped.map((entry) => ({ ...entry, scope: 'scoped' })))
         .sort((a, b) => a.order - b.order || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
     },
@@ -770,6 +820,10 @@ function makeAgentCtx(globalSections, mcpFailures, mcpToolNames, realmMount = fa
  *   glue resume (a wrapped AgentSetup is present) from a foreign raw
  *   resume (S1 G7–G10 gate on it). Absent = resume settles immediately
  *   (the pre-G8 double behavior).
+ * @param {Array<{name: string, order: number, text: string, required?: boolean}>} [options.systemPromptGlobalContexts]
+ *   issue #846 (1): the harness-GLOBAL runtime contexts every agent ctx sees
+ *   (e.g. the upstream subagent-control plugin's `subagent:identity`). Absent =
+ *   none (pre-#846 behaviour).
  * @param {Array<{name: string, order: number, text: string}>} [options.systemPromptGlobals]
  *   the world's global prompt layer for every agent ctx (T12-M2; default:
  *   the DSH service pair harness:identity + a global deployment:persona).
@@ -862,7 +916,13 @@ export function createAgentsDouble(options = {}) {
   ]
 
   async function makeHandle(sessionId, { setup, meta }) {
-    const ctx = makeAgentCtx(globalSections, mcpFailures, mcpToolNames, options.realmMount === true)
+    const ctx = makeAgentCtx(
+      globalSections,
+      mcpFailures,
+      mcpToolNames,
+      options.realmMount === true,
+      options.systemPromptGlobalContexts,
+    )
     // alpha.2 (A6): the session header double (the lazy `cwd` read basis of
     // the permission adapter's resolveTarget closure, FACT 3b). CREATE
     // carries the meta.cwd the glue requested (the production session
@@ -1358,6 +1418,10 @@ export async function observeAssembly(agentCtx) {
  *   world's default (boot) root (T12-M2)
  * @param {object[]} [options.teamSessions] TCM-D4: the durable TeamSession
  *   rows of every team root of the world (multi-root domain)
+ * @param {Array<{name: string, order: number, text: string, required?: boolean}>} [options.systemPromptGlobalContexts]
+ *   issue #846 (1): the harness-GLOBAL runtime contexts every agent ctx sees
+ *   (e.g. the upstream subagent-control plugin's `subagent:identity`). Absent =
+ *   none (pre-#846 behaviour).
  * @param {Array<{name: string, order: number, text: string}>} [options.systemPromptGlobals]
  *   the world's global prompt layer (T12-M2; default: harness:identity +
  *   a global deployment:persona with empty text)
@@ -1466,6 +1530,10 @@ export async function createLiveWorld(options = {}) {
     // so every pre-E3 world is byte-identical.
     ...(options.realmMount === true ? { realmMount: true } : {}),
     systemPromptGlobals: options.systemPromptGlobals,
+    // Issue #846 (1): the world's harness-GLOBAL runtime contexts (the real host
+    // registers `subagent:identity` once, globally). Passed through to every
+    // agent ctx; absent = no global runtime context (pre-#846 behaviour).
+    systemPromptGlobalContexts: options.systemPromptGlobalContexts,
     // multi-mcp (Task C): the per-server activation behavior tables
     // (plan §6.7 failure injection / §6.11 coverage tool names) — passed
     // through to the agents double verbatim (absent = pre-multi-mcp).

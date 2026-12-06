@@ -979,7 +979,7 @@ function resolveControlSpec() {
 function listPendingControlSpec() {
     return {
         name: 'team_list_pending_control',
-        description: 'List the approvals visible to THIS caller: the Leader sees every open case at its CURRENT leg plus pending legacy requests; an assigned Officer sees only the open cases whose current leg is assigned to that Officer. Read-only: it creates no request and grants no authority. Use the returned exact `requestId` with `team_resolve_control` to allow or deny a request. An ABANDONED request is terminal and is deliberately NOT listed here: its invocation was closed by `control-request-abandoned` (boot settlement of a dead execution ask, or the pre-consumption guard), it can never become an allow, and the projection count excludes it exactly as this list does. Find it by id on the ledger page (`team.getLedgerPage`) and re-issue the ask; do not try to resolve it. A DECIDED leg also leaves this pending list by design; for those, the Leader\'s response carries `recentDecisions` — the last few durable decisions with their `decider` and (for case legs) `approvalCaseId` / `legOrdinal` — so "who signed this leg" is a citation, not an inference. It is history only: it grants nothing and is deliberately absent on the assigned-Officer view.',
+        description: 'List the approvals visible to THIS caller: the Leader sees every open case at its CURRENT leg plus pending legacy requests; an assigned Officer sees only the open cases whose current leg is assigned to that Officer. An instance member with no review task assigned right now gets an EMPTY list (`pending: []`, `count: 0`); that is a normal "no task assigned" state, NOT a permission error. Only a non-instance caller is refused here. Read-only: it creates no request and grants no authority. Use the returned exact `requestId` with `team_resolve_control` to allow or deny a request. An ABANDONED request is terminal and is deliberately NOT listed here: its invocation was closed by `control-request-abandoned` (boot settlement of a dead execution ask, or the pre-consumption guard), it can never become an allow, and the projection count excludes it exactly as this list does. Find it by id on the ledger page (`team.getLedgerPage`) and re-issue the ask; do not try to resolve it. A DECIDED leg also leaves this pending list by design; for those, the Leader\'s response carries `recentDecisions` — the last few durable decisions with their `decider` and (for case legs) `approvalCaseId` / `legOrdinal` — so "who signed this leg" is a citation, not an inference. It is history only: it grants nothing and is deliberately absent on the assigned-Officer view.',
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,
@@ -1002,8 +1002,9 @@ function listPendingControlSpec() {
                     return args.limit;
                 })();
             // Caller discipline: a NON-instance caller is refused HERE, before any
-            // read; an instance caller branches Leader / assigned Officer below,
-            // and an unassigned member is refused with zero rows in the response.
+            // read. An INSTANCE caller branches Leader / assigned Officer below; an
+            // instance with no assigned review leg right now gets the normal EMPTY
+            // listing (a shared normal state, not a denial of its identity).
             const caller = ctx.caller;
             if (caller.kind !== 'instance') {
                 return {
@@ -1034,20 +1035,15 @@ function listPendingControlSpec() {
             }
             else {
                 // A6-PR5: the restricted Officer view. The service answers only the
-                // CURRENT pending legs assigned to this instance; an unassigned member
-                // gets the historical Leader-only refusal (zero rows read into the
-                // response), never the full-team ledger.
+                // CURRENT pending legs assigned to this instance. An instance with no
+                // assigned leg right now is a NORMAL empty state — not a permission
+                // denial and not evidence of a wrong identity bond — so the projection
+                // below is simply empty. It never reads the full-team ledger and never
+                // surfaces another team's rows (least privilege unchanged).
                 const tasks = await ctx.options.controlService.listMyReviewTasks({
                     rootSessionId: ctx.rootSessionId,
                     caller,
                 });
-                if (tasks.length === 0) {
-                    return {
-                        status: 'rejected',
-                        code: TEAM_TOOL_PENDING_LIST_NOT_LEADER,
-                        message: 'team-tools: no approval task is assigned to this member (the full pending list is Leader-only)',
-                    };
-                }
                 const byId = new Map(state.requests.map((row) => [row.requestId, row]));
                 caseLegs = tasks
                     .map((task) => byId.get(task.currentLegRequestId))

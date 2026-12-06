@@ -95,9 +95,20 @@ interface AssembledPromptSection {
   text: string
   scope: 'global' | 'scoped'
 }
+interface AssembledPromptContext {
+  name: string
+  order: number
+  text: string
+  scope: 'global' | 'scoped'
+  required?: boolean
+  interpolate?: boolean
+}
 interface AgentCtxDouble {
   registeredTools: unknown[]
-  systemPrompt: { assemble(): AssembledPromptSection[] }
+  systemPrompt: {
+    assemble(): AssembledPromptSection[]
+    assembleContexts(): AssembledPromptContext[]
+  }
 }
 /** The glue's public agentSetup factory signature (agent-bindings.mjs). */
 type AgentSetupFn = (
@@ -167,6 +178,16 @@ function scopedPersonaEntries(ctx: AgentCtxDouble): AssembledPromptSection[] {
   )
 }
 
+/**
+ * The effective `subagent:identity` runtime contexts of one agent (issue #846
+ * (1)): the assembled list already applies the harness shadow rule — a scoped
+ * entry REPLACES a same-named global one — so exactly one entry here is the
+ * whole truth about what the model reads.
+ */
+function identityContexts(ctx: AgentCtxDouble): AssembledPromptContext[] {
+  return ctx.systemPrompt.assembleContexts().filter((entry) => entry.name === 'subagent:identity')
+}
+
 // ── the REAL durable team world (P6-T2) + the second root N ─────────────────
 // Pre-create cleanup: the fixed scratch basename (see p6t1-helpers
 // scratchDir) survives a failed prior run (module-level world creation
@@ -217,6 +238,18 @@ const world = await createLiveWorld({
     mcpServer: null,
     seedMembers: [WORKER],
   },
+  // Issue #846 (1): every real host carries ONE harness-global `subagent:identity`
+  // runtime context (the upstream subagent-control plugin's root branch). Seed the
+  // exact field-measured text into every agent ctx so this world can prove a
+  // governed Member no longer reads it — and that the Leader still does.
+  systemPromptGlobalContexts: [
+    {
+      name: 'subagent:identity',
+      order: 120,
+      text: 'You are the root agent. Your name is "lead".',
+      required: true,
+    },
+  ],
 })
 
 // The bridge .d.mts declares `binding` as `object & {...}` without agentSetup
@@ -268,6 +301,12 @@ const nPersonaBefore = scopedPersona(nCtx)
 const crossPersonaBefore = scopedPersona(crossCtx)
 const hintPersonaBefore = scopedPersona(hintCtx)
 const workerPersonaTextBefore = workerPersonaBefore?.text
+// Issue #846 (1): the effective identity contexts, snapshotted with the rest
+// (registrations are disposed by the close() below).
+const workerIdentityBefore = identityContexts(workerCtx)
+const nIdentityBefore = identityContexts(nCtx)
+const crossIdentityBefore = identityContexts(crossCtx)
+const hintIdentityBefore = identityContexts(hintCtx)
 
 // D3-5: repeated setup for the same agent (the public agentSetup factory re-
 // run on the SAME live ctx): the re-install disposes the previous scoped
@@ -387,6 +426,8 @@ removeFixtureHome(resumeHome)
 const workerCtxAfterResume = world.agents.handles.get(WORKER.childSessionId)!.agent.ctx as unknown as AgentCtxDouble
 const crossCtxAfterResume = world.agents.handles.get(freshCross.childSessionId)!.agent.ctx as unknown as AgentCtxDouble
 const workerPersonaAfterResume = scopedPersona(workerCtxAfterResume)
+const workerIdentityAfterResume = identityContexts(workerCtxAfterResume)
+const crossIdentityAfterResume = identityContexts(crossCtxAfterResume)
 const crossPersonaAfterResume = scopedPersona(crossCtxAfterResume)
 const resumesAfterResume = [...world.records.resumes]
 
@@ -557,5 +598,62 @@ describe('D3 the member identity context block (Team D1-D6 repair v2, B2)', () =
     expect(workerPersonaEntriesAfterRepeat[0]!.text).toBe(workerPersonaTextBefore)
     expect(workerPersonaEntriesAfterRepeat[0]!.scope).toBe('scoped')
     expect(workerPersonaEntriesAfterRepeat[0]!.order).toBe(0)
+  })
+
+  it('D3-6 (issue #846 (1)): a governed MEMBER shadows the harness-global root-identity context with its own team identity — and the Leader keeps the harness-global one', () => {
+    // WHAT THE FIELD MEASURED. The Officer's runtime context said `You are the
+    // root agent. Your name is "lead".` — the upstream subagent-control
+    // plugin's text, emitted because a team Member agent IS an independent DSH
+    // root in its own subagent tree (`namesOf()` returns ROOT_AGENT_NAME). The
+    // text is not wrong about the DSH tree and completely misleading about the
+    // Team: the Officer concluded it was the root/Leader and mis-addressed
+    // team work. The fix is ONE scoped `subagent:identity` context per Member
+    // (a same-name shadow — two identities would be worse than the wrong one).
+    //
+    // The Member (boot worker) — exactly one effective identity, scoped (the
+    // global one is shadowed), naming its OWN instance id and OWNING root:
+    expect(workerIdentityBefore.length).toBe(1)
+    const workerIdentity = workerIdentityBefore[0]!
+    expect(workerIdentity.scope).toBe('scoped')
+    expect(workerIdentity.order).toBe(120) // SUBAGENT_DELEGATION
+    expect(workerIdentity.required).toBe(true)
+    expect(workerIdentity.text.includes(JSON.stringify(WORKER.instanceId))).toBe(true)
+    expect(workerIdentity.text.includes(JSON.stringify(BOOT))).toBe(true)
+    expect(workerIdentity.text.includes('not the Leader')).toBe(true)
+    // The false claim is gone, not merely supplemented:
+    expect(workerIdentity.text.includes('You are the root agent')).toBe(false)
+    expect(workerIdentity.text.includes('Your name is "lead"')).toBe(false)
+    // …and it states where "lead" DOES live and which tools reach the team:
+    expect(workerIdentity.text.includes('send_message')).toBe(true)
+    expect(workerIdentity.text.includes('team_*')).toBe(true)
+
+    // CROSS-ROOT: the N member's identity names ITS OWN root N — never the
+    // boot root (the same multi-root law the persona block follows).
+    expect(crossIdentityBefore.length).toBe(1)
+    const crossIdentity = crossIdentityBefore[0]!
+    expect(crossIdentity.scope).toBe('scoped')
+    expect(crossIdentity.text.includes(JSON.stringify(N))).toBe(true)
+    expect(crossIdentity.text.includes(JSON.stringify(CROSS.instanceId))).toBe(true)
+    expect(crossIdentity.text.includes(JSON.stringify(BOOT))).toBe(false)
+    // The fresh-create (hint) member is corrected too — the pre-commit path
+    // installs the same shadow.
+    expect(hintIdentityBefore.length).toBe(1)
+    expect(hintIdentityBefore[0]!.text.includes(JSON.stringify(HINT.instanceId))).toBe(true)
+    expect(hintIdentityBefore[0]!.text.includes(JSON.stringify(N))).toBe(true)
+
+    // THE LEADER IS NOT OVERRIDDEN: the N root agent keeps the harness-global
+    // entry (scope 'global'), byte-identical — the fix is member-only and
+    // never rewrites another agent's identity.
+    expect(nIdentityBefore.length).toBe(1)
+    expect(nIdentityBefore[0]!.scope).toBe('global')
+    expect(nIdentityBefore[0]!.text).toBe('You are the root agent. Your name is "lead".')
+
+    // FRESH/RESUME CONSISTENCY (the D3-2 law, now for the identity context):
+    // after a cold resume the member's effective identity is byte-identical.
+    expect(workerIdentityAfterResume.length).toBe(1)
+    expect(workerIdentityAfterResume[0]!.scope).toBe('scoped')
+    expect(workerIdentityAfterResume[0]!.text).toBe(workerIdentity.text)
+    expect(crossIdentityAfterResume.length).toBe(1)
+    expect(crossIdentityAfterResume[0]!.text).toBe(crossIdentity.text)
   })
 })

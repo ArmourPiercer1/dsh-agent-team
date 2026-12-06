@@ -1,0 +1,29 @@
+# Round 191 post-gate finding: the shipped dist face was missing the new module
+#
+# OBSERVED (before the fix):
+#   $ ls packages/runtime/dist/packages/runtime/src/plugin/vnext/ | grep mcp-face
+#   (empty)
+#   -> the placed dist glue agent-bindings.mjs carries
+#      line 470: import { computeMcpFaceDenyNames, sameMcpFaceDenySet } from './mcp-face-lane.mjs'
+#      so the BUILT product would fail with ERR_MODULE_NOT_FOUND at the first
+#      syncMcpFaceMask call while every source-tree test stayed green. The gate
+#      (typecheck + the census/unit legs) runs the SOURCE tree, so it cannot see this.
+#
+# CAUSE: scripts/dist-placements/*.json is an explicit list, and its own note says
+#   "Adding an .mjs under vnext/ without adding it here makes the built product
+#    unloadable while every source-tree test stays green".
+#
+# FIX: added scripts/dist-placements/310-round191-mcp-face-lane.json
+#      (.mjs only; .d.mts is TypeScript-only and is not placed — the tool-surface /
+#       tool-deny placement precedent).
+#
+# OBSERVED (after the fix):
+#   $ node scripts/place-dist-glue.mjs
+#   place-dist-glue: ... mcp-face-lane.mjs -> packages/runtime/dist/.../mcp-face-lane.mjs (byte-identical)
+#   place-dist-glue: done (41 placement(s))
+#   $ node scripts/check-artifacts-committed.mjs
+#   DSH-ARTIFACT-VERDICT script=check-artifacts-committed subject=index verdict=ok compared=1976 glue=41
+#   $ node -e "import('./packages/runtime/dist/packages/runtime/src/plugin/vnext/mcp-face-lane.mjs')"
+#   dist module loaded, exports: computeMcpFaceDenyNames,sameMcpFaceDenySet
+#   $ node -e "import('./packages/runtime/dist/packages/runtime/src/plugin/vnext/agent-bindings.mjs')"
+#   dist glue loaded
