@@ -70,9 +70,20 @@ export interface Alpha6NotifierReviewerPort {
 /**
  * ISSUE #825 (round 136) — the Leader-visible HOLD notice. A held review is a
  * NOTICE, never an approval request: the router refused to pick a reviewer, so
- * nobody may decide it through `team_resolve_control`. The text names the
- * typed reason, the durable request and the contributed case so an operator can
- * distinguish "the Team has no Officer" from "the Officer refused".
+ * the notice itself decides nothing and `team_resolve_control` is not the way to
+ * answer it. The text names the typed reason, the durable request and the
+ * contributed case so an operator can distinguish "the Team has no Officer" from
+ * "the Officer refused".
+ *
+ * ISSUE #861 (round 194) — the copy used to over-claim. It said "nothing may be
+ * approved or denied from this notice" and "clears only when routing can name a
+ * reviewer", which reads as "this request is undecidable" — yet the hold the
+ * router returns is an outcome of ROUTING, not a state of the durable request:
+ * the request stays open, `治理介入` / `team_resolve_control` keep it decidable by
+ * a human, and the release contract names that human resolve as the ONLY
+ * decision for the hold lane (RELEASE-NOTES-0.1.6.md §15: "hold holds … the only
+ * decision is an explicit human resolve"). The notice must therefore say what it
+ * does not do without claiming nothing can be done.
  */
 export declare function renderLeaderReviewHoldNotice(input: {
     readonly request: ControlRequestRecord;

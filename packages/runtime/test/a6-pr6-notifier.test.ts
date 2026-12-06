@@ -586,3 +586,49 @@ describe('A6 root router — real idle Officer liveness', () => {
     await expect(routerWith('ARCHIVED').route('ctrl-a6-router-1')).resolves.toMatchObject({ kind: 'hold' })
   })
 })
+
+describe('ISSUE #861 — the hold notice must not over-claim (round 194)', () => {
+  const heldRequest = {
+    ...request,
+    requestId: 'req-861-hold',
+    toolName: 'bash',
+    approvalCaseId: 'case-861-hold',
+  } as unknown as ControlRequestRecord
+
+  it('still says the notice decides nothing, but no longer says the request cannot be decided', async () => {
+    const { renderLeaderReviewHoldNotice } = await import('../alpha6/notifier.js')
+    const text = renderLeaderReviewHoldNotice({
+      request: heldRequest,
+      holdReason: 'officer-availability-unconfirmed',
+      reason: 'the admitted Officer row is missing',
+    })
+    // The notice's own authority: it grants and refuses nothing.
+    expect(text).toContain('[team-review-hold requestId=req-861-hold]')
+    expect(text).toContain('this is a NOTICE, not an approval request')
+    expect(text).toContain('grants and refuses nothing by itself')
+    // The durable request stays open and a human may decide it — the release
+    // contract's only decision for the hold lane (RELEASE-NOTES-0.1.6 §15).
+    expect(text).toContain('team_list_pending_control')
+    expect(text).toContain('team_resolve_control')
+    expect(text).toContain('decider.kind=human')
+    // The over-claim that issue #861 was filed against must not come back.
+    expect(text).not.toContain('nothing may be')
+    expect(text).not.toContain('clears only when routing can name a reviewer')
+  })
+
+  it('the rendering is deterministic and carries the typed hold reason', async () => {
+    const { renderLeaderReviewHoldNotice } = await import('../alpha6/notifier.js')
+    const input = {
+      request: heldRequest,
+      holdReason: 'officer-not-admitted' as const,
+      reason: 'no live Officer instance is admitted',
+      currentLegId: 'leg-1',
+    }
+    const first = renderLeaderReviewHoldNotice(input)
+    expect(renderLeaderReviewHoldNotice(input)).toBe(first)
+    expect(first).toContain('hold: officer-not-admitted')
+    expect(first).toContain('reason: no live Officer instance is admitted')
+    expect(first).toContain('leg: leg-1')
+    expect(first).toContain('approvalCase: case-861-hold')
+  })
+})
