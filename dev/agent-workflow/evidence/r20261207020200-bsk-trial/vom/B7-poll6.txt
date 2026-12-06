@@ -1,0 +1,69 @@
+[state session=pnqw tab=330538631 ctx=c5 unchanged=true url="" title=""]
+@vom 1
+@view 1100x685
+@layers 1 focus=L1
+L1 page
+  RootWebArea "确认收到初始任务 — DSH 本地构建"
+    group
+      @e526 button "新建会话"
+      @e318 button "收起侧边栏"
+    @e319 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e320 button "插件"
+    StaticText "工作区"
+    group
+      @e527 button "搜索会话"
+      @e528 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e529 button "视图选项"
+      @e321 button "添加工作区"
+    tree "会话"
+      @e530 treeitem [draggable] "deepseek-harness-test-use"
+        StaticText "deepseek-harness-test-use"
+      @e542 treeitem [draggable] "确认收到初始任务 刚刚" [selected]
+        StaticText "确认收到初始任务"
+        StaticText "刚刚"
+      @e531 treeitem [draggable] "团队委派统计Markdown文件数量 8分钟" [unselected]
+        StaticText "团队委派统计Markdown文件数量"
+        StaticText "8分钟"
+      @e532 treeitem "未分组"
+        StaticText "未分组"
+    @e323 button "新建团队"
+    @e324 button "设置" [has-submenu]
+    banner "确认收到初始任务"
+      navigation "会话层级"
+        StaticText "确认收到初始任务"
+      @e543 button "用 VS Code 打开"
+      @e544 button "更多操作" [has-submenu]
+      @e545 button "打开右侧边栏"
+      @e546 tab "对话" [selected]
+      @e547 tab "轨迹" [unselected]
+      @e548 tab "团队" [ctx: 确认收到初始任务] [unselected]
+    StaticText "[team-root-work requestToken=team-work-9ab7f335-2f7b-41ca-9f03-0f194a97721d] 用一句话确认你收到了初始任务；不要调用任何工具。"
+    StaticText "02:31"
+    @e549 button "复制" [ctx: 02:31]
+    status "已完成"
+    @e550 button "已完成，用时 1秒" [disabled]
+    paragraph "已收到初始任务，并按你的要求未调用任何工具。"
+    @e551 button "复制" [ctx: 02:31]
+    @e552 button "好的回答"
+    @e553 button "有问题的回答"
+    @e554 button "在新对话中分支"
+    @e555 button "用量 18.6K tok" [has-submenu]
+    StaticText "02:31"
+    region "团队"
+      @e556 button "团队"
+      @e557 button "展开团队概览"
+    status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"
+    @e558 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e559 button "添加文件或调用指令" [has-submenu]
+    @e560 button "访问模式，当前：工作区内修改"
+    @e561 button "选择模型，当前 deepseek-official/deepseek-v4-flash，推理等级 high" [has-submenu]
+    @e562 button "发送消息" [disabled]
+    group
+      @e563 button "1 轮 1 步 · 226 tok/s" [has-submenu]
+      @e564 button "18.6K tok · 缓存命中 0%" [has-submenu]
+    @e565 button "上下文已用 2%" [has-submenu]
+    @e566 generic [drag-handle]
+    @e567 generic [drag-handle]
+    @e533 generic [drag-handle]

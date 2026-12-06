@@ -1,0 +1,100 @@
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "团队委派统计Markdown文件数量 — DSH 本地构建"
+    @e2 button "打开侧边栏"
+    @e3 button "新建会话"
+    navigation "全局面板"
+      @e4 button "插件"
+    @e5 button "添加工作区"
+    @e6 button "搜索会话"
+    @e7 button "新建团队"
+    @e8 button "设置" [has-submenu]
+    banner "团队委派统计Markdown文件数量"
+      navigation "会话层级"
+        StaticText "团队委派统计Markdown文件数量"
+      @e29 button "用 VS Code 打开"
+      @e30 button "更多操作" [has-submenu]
+      @e21 button "打开右侧边栏"
+      @e31 tab "对话" [unselected]
+      @e32 tab "轨迹" [unselected]
+      @e33 tab "团队" [ctx: 团队委派统计Markdown文件数量] [selected]
+    @e68 button "刷新团队视图"
+    heading "时间线"
+    paragraph "暂无委派记录"
+    heading "成员组"
+    @e69 button "leader · 1 活跃"
+    group
+      @e70 button "以 Team 模式打开 / 回到 Leader"
+      @e71 button "以普通模式打开"
+    @e72 button "只停止 Leader 这一回合；已委派的成员不会被停止（Preview 的 Stop 语义是按成员的）。"
+    @e73 button "运行中 暂无动作" [disabled]
+    StaticText "Worker A · 0 活跃"
+    @e74 button "创建成员实例"
+    StaticText "尚无实例"
+    heading "治理"
+    StaticText "兼容性"
+    StaticText "✓ 兼容"
+    StaticText "代数 1"
+    StaticText "0 项警告 · 0 项致命 · 0 项已确认"
+    group
+      @e75 button "审查"
+      @e76 button "重新检查"
+      @e77 button "确认警告" [disabled]
+    paragraph "重新检查会生成新的兼容性代数；旧的确认不会自动覆盖新代数。"
+    StaticText "策略 [ default ]"
+    paragraph "策略控制团队当前的运行时治理范围，不代表任务进度。"
+    group
+      @e78 button "审查"
+      @e79 button "提交" [disabled]
+    StaticText "生效配置"
+    StaticText "leader"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-v4-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use"
+    StaticText "blueprint"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e80 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e81 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e82 textbox "条目" [empty] placeholder="条目"
+      @e83 button "查看覆盖"
+      @e84 button "设置覆盖" [disabled]
+      @e85 button "重置覆盖"
+    StaticText "治理介入"
+    paragraph "当前没有介入项。"
+    StaticText "权限管理"
+    paragraph "session-7367e810-ff04-4f78-936d-e1d0cc83a561 / inst-leader · 蓝图默认 · blueprint-default"
+      StaticText "session-7367e810-ff04-4f78-936d-e1d0cc83a561 / inst-leader ·"
+      StaticText "蓝图默认"
+      StaticText "· blueprint-default"
+    list "无生效规则。"
+      listitem "无生效规则。"
+        ListMarker "•"
+    heading "活动与进度"
+    StaticText "暂无活动进度"
+    heading "团队事件"
+    StaticText "暂无团队事件"
+    region "团队"
+      @e22 button "团队"
+      @e23 button "展开团队概览"
+    status "团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可。新团队还没有发出第一条指令时，标题栏不显示标签，先在下面输入框发一条消息，标签栏出现后点「团队」。这里只显示摘要。"
+    @e11 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e12 button "添加文件或调用指令" [has-submenu]
+    @e24 button "访问模式，当前：工作区内修改"
+    @e25 button "选择模型，当前 deepseek-official/deepseek-v4-flash，推理等级 high" [has-submenu]
+    @e13 button "发送消息" [disabled]
+    group
+      @e50 button "1 轮 11 步 · 280 tok/s" [has-submenu]
+      @e51 button "287K tok · 缓存命中 91%" [has-submenu]
+    @e52 button "上下文已用 3%" [has-submenu]
+    @e53 generic [drag-handle]
+    @e54 generic [drag-handle]

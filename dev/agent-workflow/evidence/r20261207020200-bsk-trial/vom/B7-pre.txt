@@ -1,0 +1,30 @@
+[state session=pnqw tab=330538631 ctx=c5 unchanged=true url="" title=""]
+@vom 1
+@view 1100x685
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "新建团队"
+    heading "新建团队"
+    LabelText "团队蓝图"
+      StaticText "团队蓝图"
+      @e534 combobox "团队蓝图" ="my-team-bp-1" [options: my-team-bp-1="my-team-bp-1 (rev 1)"*]
+    @e535 button "刷新蓝图目录"
+    LabelText "修订"
+      StaticText "修订"
+      @e541 combobox "修订" ="1" [options: "1"*]
+    LabelText "默认工作区"
+      StaticText "默认工作区"
+      @e536 combobox "默认工作区" ="713077a3-d7a9-4232-a61a-2be41eecbe80" [options: ""="(未选择)" | 713077a3-d7a9-4232-a61a-2be41eecbe80="deepseek-harness-test-use"*]
+    LabelText "运行时预设"
+      StaticText "运行时预设"
+      @e537 combobox "运行时预设" ="standard" [options: "standard"* | "ptc" | "minimal" | "cordis" | a5sf-governed-member="a5sf-governed-member（不可用：tool-web (dsh-agent-tea…"]
+    paragraph "选择团队运行的 Agent 预设；切换会重新运行兼容性检查。"
+    LabelText "初始任务（可选）"
+      StaticText "初始任务（可选）"
+      @e538 textbox "初始任务（可选）" [default] placeholder="交给 Leader 的初始任务…" ="用一句话确认你收到了初始任务；不要调用任何工具。"
+    status "兼容性 ✓ 就绪"
+      StaticText "兼容性"
+      paragraph "✓ 就绪"
+    @e539 button "创建并发送"
+    @e540 button "取消"
+L2 page … occluded by L1 (~268 nodes, not actionable)

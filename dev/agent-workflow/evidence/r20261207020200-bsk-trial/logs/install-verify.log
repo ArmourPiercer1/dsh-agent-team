@@ -1,0 +1,25 @@
+== profile package.json ==
+  "dependencies": {
+    "dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.48"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "dsh-agent-team"
+      ]
+    }
+  }
+}
+== lock resolution ==
+      dsh-agent-team:
+        specifier: github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.48
+        version: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/3f7fa25ebf412e73937476a80fc9f70b8ce55b28
+
+packages:
+--
+  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/3f7fa25ebf412e73937476a80fc9f70b8ce55b28:
+    resolution: {gitHosted: true, integrity: sha512-WLRUbEEVyUgi7ikTOiWrkZmo2NRv0ufc139e3nrbzqOY43uPhVjPSxzXm0AztjlU1/QDVL04T4ZqlF+/y8QHUw==, tarball: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/3f7fa25ebf412e73937476a80fc9f70b8ce55b28}
+== tag peel local ==
+3f7fa25ebf412e73937476a80fc9f70b8ce55b28
