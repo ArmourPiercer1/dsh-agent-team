@@ -13513,3 +13513,29 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 **残留瑕疵（非决策，下一轮小修）**：`host-surface-refusal.mjs:93` 的文案仍写「只拒 `team.admitInitialWork`/`team.ensureRootLive`」，
 而 `team.admitInitialWork` 早已是 work-delivery 且被服务（`s6-command-classification.ts:110`，钉 `vnext-admission.test.mjs:3374-3378`）——
 只有文案误导，guard/码选择/顺序都没问题。另：引用的裁决文件 `docs/reviews/20261122-1536.txt` 不在本树，**裁决原文是否点名该命令 = UNKNOWN**。
+
+**Round 176 —— #832 的 GUI 死路：建出来的团队根会话补归属（`v0.3.0-trial.36`）**
+
+- 用户可见症状（issue #832 的第一半）：不选工作区直接建队 → 团队建得出来、Leader 在跑，但对话区停在空白 hero、
+  输入框禁用；刷新后会话落「未分组」。wire 上的原因：`s6-remote.ts` 只在 `requestedWorkspace !== undefined` 时
+  `attachWorkspaceSession(...)`，不带时根会话的 `cwd` 不属于任何工作区行，宿主按"工作区外会话"渲染
+  （`inert = sessionId === undefined || (hero && chipTitle === undefined)`）。
+- 修法（`packages/client/src/plugin/team-mount-core.ts`，CORE PATCH BUDGET = 0，未改宿主、未加命令）：`teamCreate` 记住
+  这次建出的 root 与所选路径；`openCreatedSession` 打开成功后只对**本 mount 建出的** root 补归属——先读
+  `ctx.workspaces.list`，已属任一工作区即 `already-attached` 直接返回；否则 `ctx.workspaces.create({path})`（已存在则复用）
+  再 `ctx.remote.session.create({workspaceId, sessionId})`。失败只记录 typed 结果（`path-unresolved` / `attach-failed` /
+  `workspaces-unavailable`），不抛出、不让建队失败；handoff 根刻意不处理。`TeamMountHandle.rootWorkspaceAttachOutcome(id)` 可检视。
+- 契约核对（不是猜测）：`session/create` 接受 `workspaceId` **或** `cwd`（同时给 = `gateway/bad-request`），
+  `sessionId` 存在时走 `ensureSession(..., adopt=true)` 后 `workspace.attachSession(sessionId)`；
+  `agent.session.header.cwd !== cwd` 抛 `ApiSessionCwdConflict` → `session/conflict`。
+  本修法用宿主上报的 `cwd` 建行，路径天然一致，但**未在真实世界验证**。
+- 同批钉死文案：`ADMISSION_REMOTE_UNAVAILABLE` 正文把 `team.admitInitialWork` 说成被拒绝（早就是 served 的投递），
+  新增 ADM-189 断言正文里反引号点名的 `team.*`/`member.*` 与 `S6_AGENT_EXECUTION_COMMANDS` 逐项相等（渲染长度 471 ≤ 512）。
+- 门禁事故与处置：第一次 `--full` = `pass=7 fail=3`，三条红**全是本轮的自己的行号位移**造成的
+  （blueprint fence 记 `path::L<行>::v<n>` 两条、adjudication 账本 `client-plugin-mount.test.ts::L97::v1` 一条、外加未使用导入一个 lint 身份）。
+  处置 = **让代码适应冻结身份**：ADM-189 改为文件末尾的独立用例（不再在 ADM-86 中间插行），`client-plugin-mount.test.ts`
+  头部注释由 5 行折回 2 行 + 删一个未用类型导入，使被账本点名的字面量回到第 97 行。**没有改基线、没有改账本**。
+  第二次 `--full` = `pass=10 fail=0 skip=0 refused=0`（316.1 s，`69de8d9c3`）。
+- 证据边界：本轮**没有世界实测**。client 目标套件 63/63 过；全 client 包 951 例 948 过，3 个失败在干净 master 上同样复现。
+  GUI 端到端（打开页面输入框可用、刷新后会话在工作区里）未验 → 记为下一件事，用 `.36` 装出的世界跑。
+- 状态：`v0.3.0-trial.36` 待切；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
