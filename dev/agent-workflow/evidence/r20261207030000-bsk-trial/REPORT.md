@@ -148,7 +148,8 @@ w2（rc.2，`standard` 非受治 preset，因为受治 preset 在 UI 里不可�
 4. **E 的越界/非法输入子项未执行**（见 §6）。
 5. **worktree 有并发写入**：`.worktrees/vnext-a1-cut` 在本轮进行中（03:10–03:27）出现**非本会话**的未提交改动（`packages/client/src/ui/*`、`packages/client/src/plugin/team-mount-core.ts`、`docs/TRIAL-GUIDE.md`、`docs/trial/trial-team.v5.yaml`、`SESSION_ROUTER_LOG.md`）。本会话未编辑任何产品源码；所有测量用的是**从 tag 安装的产物**（`profiles/web/node_modules/dsh-agent-team`），与 worktree 脏状态无关。证据提交只带本目录 pathspec。
 6. **w4 首启用了 `timeout 12`**（exit 124），宿主被超时结束；bootstrap 失败文本在此之前已完整输出。
-7. **`bsk` daemon 在每次 bash 调用结束时被杀**，所以每个浏览器动作块都必须 open→sync→act→sync 在同一调用内完成，并在每次 sync 后重新解析 `@eN`（本轮因此踩过一次 ref 漂移，点到"设置"）。
+7. **B2→B3 的弹窗状态不可靠**：B2（已选 `my-team-bp-1`、兼容性 ✓ 就绪、创建可点）之后，B3 快照里蓝图退回「选择蓝图…」、兼容性回到"先选择一个团队蓝图"、创建按钮 disabled，而同一次填写的初始任务文本还在。两次快照属于不同的 bsk session（daemon 在调用之间被杀），无法区分"填初始任务导致选择被重置"与"弹窗被重开"，因此只作为可疑现象记录，未开 issue。
+8. **`bsk` daemon 在每次 bash 调用结束时被杀**，所以每个浏览器动作块都必须 open→sync→act→sync 在同一调用内完成，并在每次 sync 后重新解析 `@eN`（本轮因此踩过一次 ref 漂移，点到"设置"）。
 
 ## 9. 本轮最影响体验的三件事
 
@@ -167,7 +168,8 @@ w2（rc.2，`standard` 非受治 preset，因为受治 preset 在 UI 里不可�
 | [#859](https://github.com/ArmourPiercer1/dsh-agent-team/issues/859) | 新建团队后、首条消息之前，团队在界面上没有身份：刷新后只剩空首页「探索未至之境」，侧边栏显示「新会话」，团队会话不在列表里 | 新建 |
 
 去重核对：开着的 #838（rc.5 + trial.25 的 `internal error`）、#827（缺 `terminals`）、#844（PREPARED 残迹）、#831（anchor 缺失）、#834（创建过程反馈）、#832（死胡同）、#854（工作区警告）均已在 issue 正文里逐条写明差异，未重复开单。
-复现确认（未新开）：**#852** 受治 preset 在 UI 里禁用、**#851/#854** 相关文案仍在。
+已有 issue 复核（未新开，已在该 issue 下留 comment）：**#852** 受治 preset 在 UI 里禁用、审批路径缺失（本轮委派全程无 pending control）；**#854** 「无工作区」警告与实际自动归入不符。
+**#851 本轮未复测**：初始任务字段确实填了文本（`vom/B3-filled.txt`），但同一快照里蓝图选择回落到空、创建按钮回到 disabled，且最终对话里没有出现初始任务消息——无法确认创建请求是否携带了 initial work，故不下结论（见 §8 偏差 8）。
 
 ## 11. 铁律核对
 
