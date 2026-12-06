@@ -68,6 +68,8 @@ export function createAgentBindings(deps) {
     rootContextDeliveryAttempts: 0,
     rootContextDeliveries: [],
     rootContextLog: new Map(),
+    // --- T1.8 — the Root initial-work delivery port recordings ---
+    rootWorkDeliveries: [],
     failNextRootAgentStarts: 0,
     failNextDeliveries: 0,
   }
@@ -132,6 +134,18 @@ export function createAgentBindings(deps) {
       asSessionId === rootSid ? { kind: 'operator' } : undefined,
     close: async () => {
       state.closeCount += 1
+    },
+
+    // --- T1.8 — the Root initial-work delivery port (the same
+    //     at-least-once record-and-propagate contract as the real
+    //     `deliverRootWork`: the strategy owns replay, the port submits) ---
+    deliverRootWork: async ({ rootSessionId: targetRoot, requestToken, prompt, attachedContext }) => {
+      state.rootWorkDeliveries.push({
+        rootSessionId: targetRoot,
+        requestToken,
+        prompt,
+        attachedContext: attachedContext ?? null,
+      })
     },
 
     // --- T12-B6 — the handoff target-agent ports (additive to the real

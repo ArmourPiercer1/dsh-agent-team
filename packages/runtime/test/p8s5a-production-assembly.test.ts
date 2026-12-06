@@ -222,7 +222,11 @@ interface TestWorld {
 }
 
 /** One plain-object Cordis context (get / provide / effect). */
-function makeWorld(seam: FileStorageSeam): TestWorld {
+function makeWorld(
+  seam: FileStorageSeam,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic service surface (test double), untyped by design
+  extra: Record<string, any> = {},
+): TestWorld {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic service surface (test double), untyped by design
   const provided: Record<string, any> = {
     agents: { create: async () => {}, resume: async () => {} },
@@ -234,6 +238,8 @@ function makeWorld(seam: FileStorageSeam): TestWorld {
     // pre-alpha3 W3-A (F1): the agentPresets service double (W2-A fail-closed
     // contract — service-absent worlds without a row preset id no longer bind).
     agentPresets: agentPresetsStandardDouble(),
+    // T1.8's headless-profile world supplies `connection` (and nothing else).
+    ...extra,
   }
   const effectDisposers: Array<() => void> = []
   return {
@@ -807,6 +813,129 @@ const t17 = await (async (): Promise<T17State> => {
   return { effectCount, disposeThrew, closeCount }
 })()
 
+// --- T1.8 — the headless (SDK/stdio) profile: the Leader entry -------------
+//
+// Issue #848: a host that embeds DSH without the web profile (an SDK stdio
+// app, a one-shot script) must be able to (a) BOOT the Team and (b) drive
+// the booted Leader. Pre-fix it could do neither:
+//
+//   (a) the `connection` public service is provided by such hosts (it is
+//       not a web-only row), but no `webServer` service exists, and on
+//       0.1.5+ the connection row carries no `webServer` inject — so
+//       `connection.rpc.handle(...)` reads `owner.webServer`, Cordis
+//       answers `cannot get property "webServer" without inject`, and the
+//       entry's mount path wrapped that TypeError as
+//       TEAM_PLUGIN_SEAM_ALREADY_INSTALLED ("one owner per channel") and
+//       FAILED THE WHOLE BOOTSTRAP (allowFailure=false at boot);
+//   (b) the only in-process Leader entry that works without an HTTP
+//       surface is the root-assembled Remote dispatcher
+//       (`team.admitInitialWork` — the same router the `/team-remote`
+//       mount serves), which the production root exposes on
+//       `TeamProductionRoot.remoteDispatcher` but the public `teamRoot`
+//       facade did NOT publish. Pre-fix a headless consumer's only options
+//       were the HTTP mount (needs `webServer`) or resuming the
+//       plugin-owned root session through the one-shot runner — which the
+//       C1 activation fence refuses and the upstream runner rejects
+//       ("live in this process, so the one-shot runner cannot own an
+//       exclusive run interval").
+//
+// The world below is that host's shape at the seam: `connection` present
+// (its `rpc.handle` throws the EXACT Cordis failure of a webServer-less
+// host) and NO `webServer` service.
+
+interface T18State {
+  bootSettled: boolean
+  bootError: string | null
+  remoteState: string
+  remoteReasonNamesWebServer: boolean
+  entryType: string
+  responseOk: boolean
+  responseErrorCode: string | null
+  deliveryCount: number
+  deliveryToken: string | null
+  deliveryPrompt: string | null
+}
+
+const T18_REQUEST_TOKEN = 't18-root-work-1'
+const T18_PROMPT = 'T1.8 headless Leader work'
+
+const t18 = await (async (): Promise<T18State> => {
+  const dir = scratchDir('p8s5a-headless')
+  destroyDir(dir) // idempotent start-state: an aborted prior run may have left a stamped domain
+  const seam = new FileStorageSeam(dir)
+  // The SDK/stdio host shape (issue #848 comment 1): the connection service
+  // IS provided, the host has NO webServer, and the connection row's own
+  // `owner.webServer.register(...)` read therefore trips Cordis's inject
+  // check — the exact string below (the same failure the F1 shim falls
+  // through to when nothing in the process provides `webServer`).
+  const connectionWithoutHttpSurface = {
+    rpc: {
+      handle: (): never => {
+        throw new Error('cannot get property "webServer" without inject')
+      },
+    },
+  }
+  const world = makeWorld(seam, { connection: connectionWithoutHttpSurface })
+  const host = await loadHost()
+  let bootError: string | null = null
+  await host.apply(world.ctx, rowConfig('create'))
+  const teamRoot: TeamRootFacade = world.provided.teamRoot
+  check(teamRoot !== undefined, 'T1.8 apply resolved but never provided teamRoot')
+  let bootSettled = false
+  try {
+    await teamRoot.ready
+    bootSettled = true
+  } catch (e) {
+    bootError = e instanceof Error ? e.message : String(e)
+  }
+  // The Leader entry: the root-assembled dispatcher, published on the
+  // public facade. It is undefined pre-fix (the facade never carried it).
+  const entry: unknown = teamRoot.remoteDispatcher
+  let response: Record<string, unknown> = {}
+  if (typeof entry === 'function') {
+    response = (await (
+      entry as (endpoint: string, payload: unknown) => Promise<Record<string, unknown>>
+    )('team.admitInitialWork', {
+      version: 2,
+      params: {
+        rootSessionId: ROOT_SID,
+        requestToken: T18_REQUEST_TOKEN,
+        prompt: T18_PROMPT,
+      },
+    })) as Record<string, unknown>
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the stub glue's diagnostics bag
+  const stub = (teamRoot.live as any).__t1 as {
+    rootWorkDeliveries: Array<{
+      rootSessionId: string
+      requestToken: string
+      prompt: string
+    }>
+  }
+  const deliveries = stub.rootWorkDeliveries
+  const errorEnvelope = response['error'] as { code?: unknown } | undefined
+  const state: T18State = {
+    bootSettled,
+    bootError,
+    remoteState: String((teamRoot.remote as { state?: unknown } | undefined)?.state ?? '<absent>'),
+    remoteReasonNamesWebServer: String(
+      (teamRoot.remote as { reason?: unknown } | undefined)?.reason ?? '',
+    ).includes('webServer'),
+    entryType: typeof entry,
+    responseOk: response['ok'] === true,
+    responseErrorCode:
+      errorEnvelope === undefined || typeof errorEnvelope.code !== 'string'
+        ? null
+        : errorEnvelope.code,
+    deliveryCount: deliveries.length,
+    deliveryToken: deliveries[0]?.requestToken ?? null,
+    deliveryPrompt: deliveries[0]?.prompt ?? null,
+  }
+  for (const dispose of world.effectDisposers) dispose()
+  destroyDir(dir)
+  return state
+})()
+
 // --- the assertions (synchronous `it` bodies over the captured state) -------------------
 
 describe('P8-S5A T1 production assembly (source entry, real storage, stub glue)', () => {
@@ -984,5 +1113,28 @@ describe('P8-S5A T1 production assembly (source entry, real storage, stub glue)'
     expect(t17.disposeThrew === null).toBe(true)
     // The glue close was invoked (idempotent double-close is safe).
     expect(t17.closeCount).toBeGreaterThan(0)
+  })
+
+  it('T1.8 a host with no HTTP surface boots and drives the Leader in-process (issue #848)', () => {
+    // (a) the mount decision: no `webServer` anywhere in this host means the
+    // /team-remote route has no surface to register onto — a SKIPPED mount
+    // with the honest reason, never a boot failure and never the
+    // "one owner per channel" code the pre-fix TypeError was wrapped as.
+    expect(t18.bootSettled).toBe(true)
+    expect(t18.bootError === null).toBe(true)
+    expect(t18.remoteState).toBe('skipped')
+    expect(t18.remoteReasonNamesWebServer).toBe(true)
+
+    // (b) the Leader entry: the root-assembled Remote dispatcher is public
+    // on the facade, so the host admits + delivers the Leader's initial
+    // work over the frozen contract without an HTTP mount.
+    expect(t18.entryType).toBe('function')
+    expect(t18.responseOk).toBe(true)
+    expect(t18.responseErrorCode === null).toBe(true)
+    // The delivery reached the glue's real-input port with THIS request's
+    // token + prompt (the durable admission is the strategy's side).
+    expect(t18.deliveryCount).toBe(1)
+    expect(t18.deliveryToken).toBe(T18_REQUEST_TOKEN)
+    expect(t18.deliveryPrompt).toBe(T18_PROMPT)
   })
 })

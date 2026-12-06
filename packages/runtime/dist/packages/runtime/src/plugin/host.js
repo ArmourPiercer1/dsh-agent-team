@@ -1081,6 +1081,32 @@ export async function apply(ctx, config) {
         }
         catch (error) {
             const message = error instanceof Error ? error.message : String(error);
+            // ISSUE #848 (headless / SDK hosts): a host that provides the
+            // `connection` public service but NO `webServer` service has no HTTP
+            // surface to register a route onto — a mount there is IMPOSSIBLE, not
+            // a channel conflict. On 0.1.5+ the connection row carries no
+            // `webServer` inject (upstream 2ef85b1e17), so its
+            // `owner.webServer.register(route)` read falls through this row's
+            // scoped compat seam (no provider exists anywhere in the process) to
+            // Cordis's inject check and throws `cannot get property "webServer"
+            // without inject`. Pre-fix that TypeError was wrapped as
+            // TEAM_PLUGIN_SEAM_ALREADY_INSTALLED ("one owner per channel" — a
+            // false diagnosis) and, with `allowFailure = false` at boot, FAILED
+            // THE WHOLE BOOTSTRAP: an SDK stdio app could not boot the Team at
+            // all. The absence of the service is the decisive fact (no
+            // registration could ever be served), so this is the headless
+            // `skipped` outcome — the durable domain, the tools, and the
+            // in-process Leader entry (the facade's `remoteDispatcher`, see
+            // issue #848) need no HTTP surface. A host that DOES carry
+            // `webServer` keeps the fail-closed channel-conflict throw verbatim.
+            if (ctx.get('webServer') === undefined) {
+                const skipped = {
+                    state: 'skipped',
+                    reason: 'the host has no "webServer" public service, so channel /team-remote has no HTTP surface to mount onto (headless / SDK stdio host); the in-process remote dispatcher stays available on the teamRoot facade',
+                };
+                remoteMountState = skipped;
+                return skipped;
+            }
             const detail = `the remote handler registration onto channel ${REMOTE_RPC_CHANNEL} failed (one owner per channel): ${message}`;
             if (!allowFailure) {
                 throw new TeamPluginError(TEAM_PLUGIN_ERROR_CODES.TEAM_PLUGIN_SEAM_ALREADY_INSTALLED, detail);
@@ -2956,6 +2982,37 @@ export async function apply(ctx, config) {
         },
         get remote() {
             return remoteMountState;
+        },
+        /**
+         * ISSUE #848 — THE in-process LEADER ENTRY. The production root
+         * assembles the S6 Remote dispatcher (the exact router the
+         * `/team-remote` registration mounts, over the frozen Remote contract:
+         * `team.admitInitialWork`, `team.ensureRootLive`,
+         * `team.prepareOrdinaryOpen`, the reads) and exposed it on
+         * `TeamProductionRoot.remoteDispatcher` for the entry regressions only;
+         * the public facade did not publish it, so a host WITHOUT the web
+         * profile had no Leader entry at all: the HTTP mount needs
+         * `connection` + `webServer`, and resuming the plugin-owned root
+         * session through the one-shot runner is refused both by the C1
+         * activation fence and by the upstream runner's own-agent rule
+         * ("live in this process, so the one-shot runner cannot own an
+         * exclusive run interval"). A headless / SDK stdio host now drives the
+         * booted Leader in-process:
+         *
+         *     const team = ctx.get('teamRoot')
+         *     await team.ready
+         *     const res = await team.remoteDispatcher('team.admitInitialWork',
+         *       { version: 2, params: { rootSessionId, requestToken, prompt } })
+         *
+         * READINESS: this is the ROOT-ASSEMBLED (ungated) dispatcher — the
+         * readiness gate + the #823 bounded re-boot belong to the HTTP
+         * registration (they exist for a route that is mounted before the live
+         * boot settles). An in-process consumer must `await ready` first
+         * (every other facade field has the same rule). Absent only when a
+         * root is assembled without the S6 surfaces (factory worlds).
+         */
+        get remoteDispatcher() {
+            return requireRoot().remoteDispatcher;
         },
     };
     ctx.provide('teamRoot', facade);
