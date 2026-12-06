@@ -174,6 +174,45 @@ export const BLUEPRINT_VERSION_REFUSAL_CODES = {
 /** Every version-refusal code, for membership pins. */
 export const BLUEPRINT_VERSION_REFUSAL_CODE_VALUES = Object.values(BLUEPRINT_VERSION_REFUSAL_CODES);
 /**
+ * The stable DOMAIN subcodes for a blueprint whose individual fields are all
+ * well-formed but whose COMBINATION cannot be enforced (round 185).
+ *
+ * WHY A SUBCODE AND NOT A `TeamContractErrorCode`: that vocabulary is CLOSED at
+ * contract v1 (adding a member is a contract change with a new version — see
+ * `packages/contracts/src/errors.ts` and its pinned 20-member tests). These
+ * facts are blueprint DOMAIN rules, not contract-identity rules, so they ride
+ * the existing `MALFORMED_DTO` contract code with the precise, stable name in
+ * `details.code` — the same discipline `details.reason` already follows, and
+ * the same channel the Remote wire carries (via the plugin's
+ * `TEAM_BLUEPRINT_SOURCE_INVALID`, whose `details` are preserved verbatim).
+ * Callers branch on `details.code`, never on the message text.
+ *
+ *  - `MEMBER_ASK_WITHOUT_CONTROL`: a MEMBER template declares at least one
+ *    `capabilities.permissions.ask` rule, so every matching call must be HELD
+ *    for a decision, but its `memberEnvelopes` entry does not carry
+ *    `request-control` in `allow`. An ask can avoid the control service only
+ *    when the held call qualifies as an Alpha.6 approval CASE, and whether it
+ *    qualifies depends on the HOST's runtime routing config
+ *    (`alpha6ReviewRouting`) and the compiled `toolBindings` — facts a
+ *    blueprint cannot see or self-certify. The rule is therefore deliberately
+ *    CONSERVATIVE but STATICALLY DETERMINABLE: `request-control` is required
+ *    unconditionally, so one blueprint cannot load on one host and explode at
+ *    tool-call time on another (measured on the case-less fallback:
+ *    `ADMISSION_ALPHA6_CASE_LEG_REFUSED`, "operation 'request-control' ... is
+ *    outside the caller's mutation envelope").
+ *    DISCLOSED TIGHTENING: a shape that runs today on a host whose routing
+ *    qualifies its asks is now refused at LOAD. The trade is static
+ *    determinability (plus a fix message naming the exact edit) for a small
+ *    set of rejected shapes; the scope is stated in validate.ts.
+ *    The Leader is exempt (its asks ride the human approval waterfall, not the
+ *    Member control leg).
+ */
+export const BLUEPRINT_COMPOSITION_REFUSAL_CODES = {
+    MEMBER_ASK_WITHOUT_CONTROL: 'MEMBER_ASK_WITHOUT_CONTROL',
+};
+/** Every composition-refusal subcode, for membership pins. */
+export const BLUEPRINT_COMPOSITION_REFUSAL_CODE_VALUES = Object.values(BLUEPRINT_COMPOSITION_REFUSAL_CODES);
+/**
  * The exact closed field set of a blueprint document (top level).
  * Order is presentation only; validation never depends on it.
  */

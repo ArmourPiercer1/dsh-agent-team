@@ -108,6 +108,7 @@ import {
   compileEffectiveIo,
   compileMemberPolicy,
   laneWithinLane,
+  matchLocator,
   projectToolIoRestriction,
   toPathRuleSet,
 } from '../../member-io-policy/src/index.js'
@@ -802,6 +803,9 @@ function derivedMembersOf(
   const toolRestrictions = Array.isArray((bound as unknown as TeamBlueprintV4Core).toolBindings)
     ? (bound as unknown as TeamBlueprintV4Core).toolBindings
     : undefined
+  // ROUND 185 — an fs `ask` the ceiling cannot carry is REFUSED here, before the
+  // declaration is built. See `assertMemberAsksAreEnforceable`.
+  selected.forEach((entry, index) => assertMemberAsksAreEnforceable(bound, entry, index))
   return selected.map((entry) => Object.freeze({
     templateId: entry.templateId,
     instanceGeneration: instanceGenerations?.[entry.templateId] ?? 0,
@@ -810,6 +814,99 @@ function derivedMembersOf(
   }))
 }
 
+
+/**
+ * The FS tools whose capability-`permissions` ask can only be honoured through
+ * the Member ceiling lane, mapped to that lane's axis (round 185).
+ *
+ * WHY THIS MAP EXISTS — and why it is deliberately this short. The governed
+ * centre reads ADMISSION lanes from `memberIoCeilings` + `toolBindings` only
+ * (measured: `.artifacts/r184/fleet/r184-w1-diag/REPORT.md`, probe A). An fs
+ * tool's `capabilities.permissions.ask` rule is therefore NOT represented in
+ * the admission plane at all: if the ceiling lane allows the same locator, the
+ * call EXECUTES with `decidedBy=ALLOW` and no approval case ever exists. That
+ * is a fail-OPEN hole, and this module refuses it below instead of silently
+ * widening or silently narrowing either authority.
+ *
+ * `bash` / `pwsh` are NOT here: the process class is authorized by a Team-scoped
+ * `toolBindings[]` entry (`authorization: ask|allow|deny` + `execution`), which
+ * IS read by the admission plane and does hold the call (the shipped
+ * `trial-team` ask is exactly this shape — the negative control). `lsp` is not
+ * here either: the governed centre's closed tool vocabulary (`TOOL_AXES` /
+ * `CENTRE_TOOL_NAMES` in `src/plugin/vnext/admission.ts`) does not admit it, so
+ * an `lsp` call is refused by NAME before any lane is read — there is no
+ * silent-allow shape to fix.
+ */
+const MEMBER_ASK_FS_AXES: Readonly<Record<string, 'read' | 'write'>> = Object.freeze({
+  read: 'read',
+  read_image: 'read',
+  write: 'write',
+  edit: 'write',
+})
+
+/** Render one declared permission resource for a refusal message. */
+function describePermissionResource(resource: { readonly kind: string; readonly path?: string }): string {
+  if (resource.kind === 'any') return 'the whole tool (resource: any)'
+  return `${resource.kind} locator '${String(resource.path)}'`
+}
+
+/**
+ * REFUSE an `ask` the governed composition cannot enforce (round 185).
+ *
+ * The law: an ask is a DECISION, not an OS/ceiling grant. The admission plane
+ * can hold an fs call only where the CEILING lane says `ask`; a ceiling lane
+ * that allows the same locator wins silently (the measured fail-open). So when
+ * a MEMBER template's `capabilities.permissions.ask` names an fs operation that
+ * the derived ceiling would ALLOW, the composition is refused at compile time —
+ * before any Member realm, any tool, any execution — with a message that names
+ * the template, the tool, the operation and the authoring fix.
+ *
+ * Scope, stated instead of implied:
+ *  - MEMBER templates only (the leader is not a Member and has no ceiling);
+ *  - only when the derived ceiling actually ALLOWS the asked locator. A ceiling
+ *    that DENIES it already fails closed at call time (the call is refused), and
+ *    a ceiling that ASKS for it honours the ask — both are left alone;
+ *  - `any` is whole-tool: it is enforceable only when the ceiling lane grants no
+ *    locator at all on that axis (everything is then ask-or-deny). A lane with a
+ *    positive allow cannot express "hold every call", so it refuses.
+ */
+function assertMemberAsksAreEnforceable(
+  bound: ReturnType<typeof parseBlueprint>,
+  entry: V4MemberIoCeilingAuthoring,
+  index: number,
+): void {
+  const template = bound.members.find((member) => member.templateId === entry.templateId)
+  const ask = template?.capabilities?.permissions?.ask ?? []
+  if (ask.length === 0) return
+  for (const rule of ask) {
+    const axis = MEMBER_ASK_FS_AXES[rule.tool]
+    if (axis === undefined) continue
+    const lane = toPathRuleSet(entry.io[axis])
+    const wholeTool = rule.resource.kind === 'any'
+    // Does the ceiling lane grant the very operation the template asked a human
+    // to decide? Only then is the ask silently overridden.
+    const grantsWithoutAsking = wholeTool
+      ? lane.mode === 'all' || lane.allow.some((locator) => matchLocator(lane, locator) === 'allow')
+      : matchLocator(lane, rule.resource.path) === 'allow'
+    if (!grantsWithoutAsking) continue
+    const lanePath = `memberIoCeilings[${String(index)}].io.${axis}`
+    const laneSummary = `${lanePath} (mode '${lane.mode}'`
+      + `${lane.allow.length === 0 ? '' : `, allow ${JSON.stringify(lane.allow)}`})`
+    const askLocator = wholeTool ? 'the concrete locator(s) you want held' : `'${String(rule.resource.path)}'`
+    refuse(
+      'MEMBER_ASK_UNENFORCEABLE',
+      `MemberTemplate '${entry.templateId}' declares capabilities.permissions.ask for tool '${rule.tool}' on `
+      + `${describePermissionResource(rule.resource)}, but the bound blueprint's ${laneSummary} GRANTS that same `
+      + 'operation without asking. The governed admission plane reads the ceiling lane only (the template ask rule '
+      + 'is not represented in it), so this composition would silently execute what the template asked a human to '
+      + `decide (fail-open). An ask is a DECISION, not an OS/ceiling grant: it cannot be compiled into a path lane. `
+      + `Authoring fix: move the hold into the lane the admission plane reads — add ${askLocator} to ${lanePath}.ask `
+      + '(and drop the overlapping allow entry if both cannot be authored) — or remove the ask rule from '
+      + 'capabilities.permissions.ask.',
+      `${lanePath}.ask`,
+    )
+  }
+}
 /**
  * DERIVE the assembly declaration from a resolved blueprint source.
  *

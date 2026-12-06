@@ -275,7 +275,14 @@ describe('A1: positive parses (default ask | deny, exact/any resources)', () => 
       '              kind: any',
       '        deny: []',
       'requirements: []',
-      'memberEnvelopes: []',
+      // A member that holds an ask must be able to have it decided on every
+      // host: 'request-control' covers the case-less fallback (the Alpha.6
+      // case path itself is not envelope-checked).
+      'memberEnvelopes:',
+      '  - templateId: helper',
+      '    envelope:',
+      '      allow: [request-control]',
+      '      deny: []',
       'policyStates: []',
       'permissionMutationEnvelope:',
         '  rules: []',

@@ -149,7 +149,19 @@ function memberSource(lane: 'allow' | 'ask' | 'deny', ruleLines: string[]): stri
         ? ['        allow: []', '        ask:', ...ruleLines.map((l) => '  ' + l), '        deny: []']
         : ['        allow: []', '        ask: []', '        deny:', ...ruleLines.map((l) => '  ' + l)]),
     'requirements: []',
-    'memberEnvelopes: []',
+    // A member ask lane is only decidable when the member's own mutation
+    // envelope can write the approval case ('request-control'); ask
+    // fixtures therefore carry it (the lane-shape rejections below fire
+    // before this matters).
+    ...(lane === 'ask'
+      ? [
+          'memberEnvelopes:',
+          '  - templateId: worker',
+          '    envelope:',
+          '      allow: [request-control]',
+          '      deny: []',
+        ]
+      : ['memberEnvelopes: []']),
     'policyStates: []',
     'permissionMutationEnvelope:',
     '  rules: []',

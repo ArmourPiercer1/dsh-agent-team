@@ -72,6 +72,7 @@ import {
 import {
   BLUEPRINT_AUTHORITY_ENVELOPE_EXEC_MATCHER_FIELDS,
   BLUEPRINT_AUTHORITY_ENVELOPE_FIELDS,
+  BLUEPRINT_COMPOSITION_REFUSAL_CODES,
   BLUEPRINT_AUTHORITY_ENVELOPE_FILE_MATCHER_FIELDS,
   BLUEPRINT_AUTHORITY_ENVELOPE_MATCHER_KINDS,
   BLUEPRINT_AUTHORITY_ENVELOPE_MAX_EFFECTS,
@@ -1469,6 +1470,90 @@ export function validateBlueprintDocument(raw: unknown): TeamBlueprintCore {
     const envelope = validateEnvelope(requireField(entry, 'envelope', entryPath), `${entryPath}.envelope`)
     memberEnvelopes.push({ templateId, envelope })
   })
+
+  // --- a MEMBER ask lane must be DECIDABLE (round 185) ----------------------
+  //
+  // A `capabilities.permissions.ask` rule says "every matching call is HELD for
+  // a decision". How the holding is DECIDED depends on the host: when the held
+  // call qualifies as an Alpha.6 approval CASE, the runtime writes the case
+  // through the case leg, which does NOT enforce the caller's mutation
+  // envelope; when it does not qualify, the fallback is the control service's
+  // `request-control` operation, which IS a mutation op and IS envelope-checked
+  // (`REQUEST_CONTROL_SPEC`). Qualification is a function of runtime routing
+  // config (`alpha6ReviewRouting`) plus the compiled `toolBindings` — neither
+  // of which a blueprint can see or certify.
+  //
+  // So this check asks the only question that is STATICALLY DETERMINABLE here:
+  // does the blueprint itself grant the capability that makes its asks
+  // decidable on EVERY host? If the envelope does not allow `request-control`,
+  // a host whose routing does not qualify one of these asks refuses at
+  // TOOL-CALL time with an illegible boundary error far from the cause
+  // (measured: `ADMISSION_ALPHA6_CASE_LEG_REFUSED`, "operation
+  // 'request-control' ... is outside the caller's mutation envelope").
+  //
+  // DISCLOSED TIGHTENING: this is CONSERVATIVE BY CONSTRUCTION. A shape that
+  // runs today on a host whose routing qualifies all of its asks (case path,
+  // no envelope check) is now refused at LOAD. The trade is static
+  // determinability — one rule that cannot flip from host to host, with a fix
+  // message naming the exact edit — for a small set of rejected shapes; the
+  // alternative (load-time success, tool-call-time failure) is the error class
+  // this round exists to remove.
+  //
+  // This is a CROSS-FIELD invariant, so it cannot live in the per-template
+  // capabilities validator; it runs here, where both halves are already parsed
+  // and template refs are resolved. It is a NEW check: every diagnostic emitted
+  // before it is byte-identical.
+  //
+  // SCOPE, stated precisely: MEMBER templates only. The Leader is exempt — its
+  // asks ride the human approval waterfall, not the Member control leg, so it
+  // needs no `memberEnvelopes` entry at all. `permissions.default: 'ask'` is
+  // NOT a rule and is not touched: only a rule IN the `ask` lane names a call
+  // the product owes a decision. An absent `memberEnvelopes` entry refuses too:
+  // no envelope is not "an envelope that happens to allow everything", and a
+  // v1/v2 document cannot carry the field at all, so a Member ask there is
+  // equally undecidable.
+  //
+  // The stable name rides `details.code` (see BLUEPRINT_COMPOSITION_REFUSAL_CODES
+  // in schema.ts): `TeamContractErrorCode` is CLOSED at contract v1, and this is
+  // a blueprint DOMAIN rule, not a new contract-identity failure. The Remote
+  // wire carries it verbatim inside the plugin's TEAM_BLUEPRINT_SOURCE_INVALID
+  // `details`, exactly like the neighbouring `details.reason` facts.
+  if (members.length > 0) {
+    const envelopeEntryIndex = new Map<string, number>()
+    memberEnvelopes.forEach((entry, index) => envelopeEntryIndex.set(entry.templateId, index))
+    for (const member of members) {
+      const askRules = member.capabilities?.permissions?.ask ?? []
+      if (askRules.length === 0) continue
+      const entryIndex = envelopeEntryIndex.get(member.templateId)
+      const envelope = entryIndex === undefined ? undefined : memberEnvelopes[entryIndex]?.envelope
+      if (envelope !== undefined && envelope.allow.includes('request-control')) continue
+      const envelopePath = entryIndex === undefined
+        ? '$.memberEnvelopes'
+        : `$.memberEnvelopes[${String(entryIndex)}].envelope.allow`
+      const envelopeState = entryIndex === undefined
+        ? `memberEnvelopes carries no entry for '${member.templateId}'`
+        : `memberEnvelopes[${String(entryIndex)}].envelope.allow does not include 'request-control'`
+      const askTools = [...new Set(askRules.map((rule) => rule.tool))]
+      throw teamContractError(
+        'MALFORMED_DTO',
+        `MemberTemplate '${member.templateId}' declares capabilities.permissions.ask for tool(s) `
+        + `${askTools.map((tool) => `'${tool}'`).join(', ')}, but ${envelopeState}: `
+        + "an ask avoids the control service only when the host's routing qualifies it as an Alpha.6 "
+        + 'approval case, which this blueprint cannot certify; on a host where it does NOT qualify, '
+        + "the case-less fallback needs the mutation-envelope operation 'request-control' in the "
+        + 'CALLER envelope, so the hold would fail closed at tool-call time instead of here. '
+        + `Authoring fix: add 'request-control' to memberEnvelopes for '${member.templateId}' `
+        + '(or, if the hold is not intended, drop the ask lane from capabilities.permissions.ask).',
+        {
+          path: envelopePath,
+          templateId: member.templateId,
+          code: BLUEPRINT_COMPOSITION_REFUSAL_CODES.MEMBER_ASK_WITHOUT_CONTROL,
+          reason: 'member-ask-without-control',
+          askTools,
+        },
+      )
+    }
+  }
 
   // --- the two authority documents of the shared v3 grammar -------------------
   // ADR A3-9: ONE validator, TWO documents. Both are ABSENT-BY-DEFAULT below

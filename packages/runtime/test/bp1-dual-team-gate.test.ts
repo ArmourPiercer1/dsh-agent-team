@@ -192,7 +192,14 @@ const B_SOURCE = [
   '              path: "/data/gate-b.md"',
   '        deny: []',
   'requirements: []',
-  'memberEnvelopes: []',
+  // Round 185: a member ask must be DECIDABLE (the held call's case must be
+  // openable/resolvable without relying on host-side routing qualification —
+  // see the round-185 rule in domain/blueprint/src/validate.ts).
+  'memberEnvelopes:',
+  '  - templateId: tpl-gate',
+  '    envelope:',
+  '      allow: [request-control]',
+  '      deny: []',
   'permissionMutationEnvelope:',
   '  rules: []',
   'teamHardEnvelope:',

@@ -210,6 +210,25 @@ export const TEAM_SERVICE_INSTALL_CODES = [
      * the product path that needs no declaration at all.
      */
     'MEMBER_POLICY_WITHOUT_BLUEPRINT',
+    /**
+     * ROUND 185 — an `ask` that the governed composition CANNOT enforce.
+     *
+     * A MEMBER template's `capabilities.permissions.ask` names an fs operation
+     * (read / read_image / write / edit) that the bound blueprint's
+     * `memberIoCeilings` lane would ALLOW for the same locator. The governed
+     * admission plane compiles its lanes from `memberIoCeilings` + `toolBindings`
+     * and never reads the template permission policy, so the declared hold would
+     * be silently skipped and the call would EXECUTE (measured fail-open,
+     * `.artifacts/r184/fleet/r184-w1-diag/REPORT.md` probe A).
+     *
+     * An ask is a DECISION, not an OS/ceiling grant: it cannot be expressed as a
+     * path lane. Refused at composition time — before any Member realm, any tool
+     * and any execution — with the template, tool, operation and authoring fix in
+     * the message. Process-class asks (`bash` / `pwsh`) are NOT refused: they are
+     * carried by a Team-scoped `toolBindings[]` `authorization`, which the
+     * admission plane does read and does hold (the shipped `trial-team` shape).
+     */
+    'MEMBER_ASK_UNENFORCEABLE',
 ];
 /**
  * The per-call denial raised by an installed Provider method. Carries the

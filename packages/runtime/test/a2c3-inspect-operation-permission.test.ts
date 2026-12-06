@@ -213,6 +213,10 @@ export const A2C3_BLUEPRINT_SOURCE = [
   '  - templateId: worker',
   '    envelope:',
   '      allow:',
+  // Round 185: the worker holds asks (edit subtree / read_image any), so its
+  // envelope must carry the closed mutation op that can open and resolve the
+  // held call's case without depending on host-side routing qualification.
+  '        - request-control',
   '        - send-message',
   '        - report-progress',
   '      deny: []',
