@@ -1,0 +1,11 @@
+[state session=shue tab=330538643 ctx=c1 history_complete=false url="http://127.0.0.1:3186/" title=""]
+@vom 1
+@view 656x856
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "预览版说明"
+    heading "预览版说明"
+    paragraph "DeepSeek Harness 目前的 0.2 版本仍处于预览阶段，还有许多地方需要持续改进和打磨，希望听取广大开发者和用户的反馈建议。现在，新的桌面端面向广泛用户，开发者相关的进阶功能可在配置中开启使用。预计 DeepSeek Harness 的产品功能以及插件 API 都会继续快速迭代、持续演化，并逐渐趋于稳定。"
+    paragraph "我们期待与全球用户和开发者一起，在开源、可复用、可组合的基础设施之上，共同探索智能上限。欢迎大家用 DeepSeek Harness 将想法变成现实，与社区一起丰富插件生态。"
+    @e1 button "继续"
+L2 page … occluded by L1 (~1 nodes, not actionable)

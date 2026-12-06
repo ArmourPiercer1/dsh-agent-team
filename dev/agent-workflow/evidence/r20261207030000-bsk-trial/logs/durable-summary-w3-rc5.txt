@@ -1,0 +1,13 @@
+schema_meta: 10 rows
+team_sessions: 1 rows
+member_instances: 2 rows
+session_bindings: 2 rows
+overrides: 0 rows
+compatibility: 1 rows
+operations: 1 rows
+ledger: 2 rows
+blueprint_registry: 1 rows
+permission_overlays: 0 rows
+member inst-leader template=leader label=leader
+member inst-0se2hmp1dfk5 template=officer label=Officer
+operation op-0a90hps0sqeuf30i98vsa1nm phase=COMMITTED type=provision-member-instance

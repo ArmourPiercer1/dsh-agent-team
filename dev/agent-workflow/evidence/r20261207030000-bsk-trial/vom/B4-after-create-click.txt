@@ -1,0 +1,28 @@
+[state session=cimq tab=330538703 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DSH 本地构建"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner
+      @e20 button "打开右侧边栏"
+    StaticText "探索未至之境"
+    StaticText "预览版"
+    @e8 button "选择工作区" [has-submenu]
+    region "团队"
+      @e21 button "团队"
+      @e22 button "展开团队概览"
+    status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"
+    @e10 textbox "描述你想要构建的内容, / 调用指令, @ 文件或对话" [empty]
+    @e11 button "添加文件或调用指令" [has-submenu]
+    @e23 button "访问模式，当前：工作区内修改"
+    @e24 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e12 button "发送消息" [disabled]

@@ -1,0 +1,62 @@
+[state session=boqw tab=330538727 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "查询团队成员及 team_ 工具调用能力 — DSH 本地构建"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "查询团队成员及 team_ 工具调用能力"
+      navigation "会话层级"
+        StaticText "查询团队成员及 team_ 工具调用能力"
+      @e19 button "用 VS Code 打开"
+      @e20 button "更多操作" [has-submenu]
+      @e8 button "打开右侧边栏"
+      @e21 tab "对话" [selected]
+      @e22 tab "轨迹" [unselected]
+      @e23 tab "团队" [ctx: 查询团队成员及 team_ 工具调用能力] [unselected]
+    StaticText "请列出当前团队成员，并说明你能否调用 team_ 开头的工具。用一句话回答。"
+    StaticText "03:15"
+    @e24 button "复制" [ctx: 03:15]
+    status "已完成"
+    @e25 button "已完成，用时 2秒"
+    paragraph "当前团队成员只有你自己一个： inst-leader （template 为 leader ，即你本会话），且我能调用 team_* 工具——刚才这次 team_list_members 就以 callerRole: leader 成功返回了 executed 。"
+      code "inst-leader"
+      code "leader"
+      code "team_*"
+      code "team_list_members"
+      code "callerRole: leader"
+      code "executed"
+      StaticText "当前团队成员只有你自己一个："
+      StaticText "（template 为"
+      StaticText "，即你本会话），且我能调用"
+      StaticText "工具——刚才这次"
+      StaticText "就以"
+      StaticText "成功返回了"
+      StaticText "。"
+    @e26 button "复制" [ctx: 03:15]
+    @e27 button "好的回答"
+    @e28 button "有问题的回答"
+    @e29 button "在新对话中分支"
+    @e30 button "用量 43.8K tok" [has-submenu]
+    StaticText "03:15"
+    region "团队"
+      @e15 button "团队"
+      @e16 button "展开团队概览"
+    @e10 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e11 button "添加文件或调用指令" [has-submenu]
+    @e12 button "访问模式，当前：工作区内修改"
+    @e13 button "选择模型，当前 deepseek-official/deepseek-v4-flash，推理等级 high" [has-submenu]
+    @e14 button "发送消息" [disabled]
+    group
+      @e31 button "1 轮 2 步 · 281 tok/s" [has-submenu]
+      @e32 button "43.8K tok · 缓存命中 43%" [has-submenu]
+    @e33 button "上下文已用 2%" [has-submenu]
+    @e34 generic [drag-handle]
+    @e35 generic [drag-handle]

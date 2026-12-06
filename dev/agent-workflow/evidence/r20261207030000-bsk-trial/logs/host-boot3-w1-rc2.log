@@ -1,0 +1,9 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207030000-bsk/w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3185/?token=qRma5ItofZvVUSZEFeftkp52qmd7I3KTqpOg8PCtWp8
+UTE2-WRITER-LOCK reclaimed previousPid=4 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=157550848 at=2026-12-06T19:31:39.810Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] bootstrap FAILED: SessionAlreadyExistsError: session "team-root" already exists
+    at Proxy.create (file:///home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use/packages/session/session-persistence-jsonl/lib/index.js:2438:114)
+    at async Proxy.createStoredSession (file:///home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use/packages/core/agent-loop/lib/index.js:1823:12)
+    at async file:///home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use/packages/core/agent-loop/lib/index.js:1860:42
+[dsh-agent-team] REMEDY: the Team data unit 'team_domain' for this home is missing or empty, but the anchor session 'team-root' still exists under /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207030000-bsk/w1/sessions, so the host cannot recreate it. Restore the unit from your copy or backup, or start with a fresh empty DSH_HOME. Do not delete the session store to work around this — it holds every conversation in this home.

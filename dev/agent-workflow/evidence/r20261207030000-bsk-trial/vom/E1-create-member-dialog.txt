@@ -1,0 +1,19 @@
+[state session=tzhs tab=330538769 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "创建成员实例"
+    heading "创建成员实例"
+    @e91 button "关闭"
+    LabelText "标签"
+      @e92 textbox "标签" [empty] placeholder="例如：研究员-1"
+    LabelText "分组（可选）"
+      @e93 textbox "分组（可选）" [empty]
+    LabelText "工作区（可选）"
+      @e94 combobox "工作区（可选）" [options: ""="(未选择)"* | "/home/armourpiercer/projects/dsh-age…"="deepseek-harness-test-use"]
+    @e95 button "取消"
+    @e96 button "创建" [disabled]
+    StaticText "模板"
+    StaticText "Worker A"
+L2 page … occluded by L1 (~245 nodes, not actionable)

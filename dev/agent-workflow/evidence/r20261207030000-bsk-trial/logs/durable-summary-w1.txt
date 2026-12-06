@@ -1,0 +1,9 @@
+home: /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207030000-bsk/w1
+team_sessions: 0 rows
+member_instances: 0 rows
+session_bindings: 0 rows
+ledger: 0 rows
+operations: 1 rows
+  op-0a90hps0sqeuf30i98vsa1nm phase=PREPARED type=provision-member-instance idempotencyKey=provision:team-root:inst-0se2hmp1dfk5:issue-825-officer:team-root
+anchor session files:
+  /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207030000-bsk/w1/sessions/--home-armourpiercer-projects-dsh-agent-team-tests-homes-r20261207030000-bsk-w1-trial-workspace--/team-root/session.v4.jsonl.zstd

@@ -1,0 +1,131 @@
+[state session=umjt tab=330538745 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "查询团队成员及 team_ 工具调用能力 — DSH 本地构建"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "查询团队成员及 team_ 工具调用能力"
+      navigation "会话层级"
+        StaticText "查询团队成员及 team_ 工具调用能力"
+      @e8 button "用 VS Code 打开"
+      @e9 button "更多操作" [has-submenu]
+      @e10 button "打开右侧边栏"
+      @e11 tab "对话" [unselected]
+      @e12 tab "轨迹" [unselected]
+      @e13 tab "团队" [ctx: 查询团队成员及 team_ 工具调用能力] [selected]
+    @e14 button "刷新团队视图"
+    heading "时间线"
+    StaticText "md-counter"
+    @e92 generic [drag-handle] "团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位"
+    heading "成员组"
+    @e23 button "leader · 1 活跃"
+    group
+      @e24 button "以 Team 模式打开 / 回到 Leader"
+      @e25 button "以普通模式打开"
+    @e26 button "只停止 Leader 这一回合；已委派的成员不会被停止（Preview 的 Stop 语义是按成员的）。"
+    @e27 button "运行中 暂无动作" [disabled]
+    StaticText "Worker A · 0 活跃"
+    @e16 button "创建成员实例"
+    @e17 button "已结算 暂无动作"
+    group
+      @e18 button "发送消息…"
+      @e19 button "恢复…"
+      @e20 button "归档"
+      @e21 button "处置"
+    @e22 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。"
+    heading "治理"
+    StaticText "兼容性"
+    StaticText "✓ 兼容"
+    StaticText "代数 1"
+    StaticText "最后探测于 2026-12-06T19:17:14.562Z"
+    StaticText "0 项警告 · 0 项致命 · 0 项已确认"
+    group
+    paragraph "重新检查会生成新的兼容性代数；旧的确认不会自动覆盖新代数。"
+    StaticText "策略 [ default ]"
+    paragraph "策略控制团队当前的运行时治理范围，不代表任务进度。"
+    group
+    StaticText "生效配置"
+    StaticText "md-counter"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-v4-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e33 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e39 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e42 textbox "条目" [empty] placeholder="条目"
+      @e43 button "查看覆盖"
+      @e44 button "设置覆盖" [disabled]
+      @e45 button "重置覆盖"
+    StaticText "leader"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-v4-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use"
+    StaticText "blueprint"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e46 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e52 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e55 textbox "条目" [empty] placeholder="条目"
+      @e56 button "查看覆盖"
+      @e57 button "设置覆盖" [disabled]
+      @e58 button "重置覆盖"
+    StaticText "治理介入"
+    paragraph "当前没有介入项。"
+    StaticText "权限管理"
+    paragraph "session-b740efba-721e-4fc5-865a-111c8face27a / inst-leader · 蓝图默认 · blueprint-default"
+      StaticText "session-b740efba-721e-4fc5-865a-111c8face27a / inst-leader ·"
+      StaticText "蓝图默认"
+      StaticText "· blueprint-default"
+    list "无生效规则。"
+      listitem "无生效规则。"
+        ListMarker "•"
+    heading "活动与进度"
+    StaticText "暂无活动进度"
+    heading "团队事件"
+    group
+      @e59 combobox "全部 团队 成员 生命周期 消息 控制 策略 兼容 进度" ="all" [options: all="全部"* | team="团队" | member="成员" | lifecycle="生命周期" | message="消息" | control="控制" | policy="策略" | compatibility="兼容" | progress="进度"]
+      @e69 combobox "全部 md-counter leader leader Worker A" [options: ""="全部"* | inst-07b9irv0x5tm="md-counter" | inst-leader="leader" | "leader" | worker="Worker A"]
+    group
+      @e75 button "03:17:14 成员创建 md-counter {\"instanceId\":\"inst-07b9irv0x5tm\",\"label\":\"md-counter\",\"rootSessionId\":\"session-b740efba-721e-4fc5-865a-111c8face27a\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use\"}"
+      @e76 button "03:17:14 工作准入 md-counter {\"action\":\"delegate\",\"at\":\"2026-12-06T19:17:14.667Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-b15cb85b06fb1f7dc1746f1da8ad425b\",\"fromLifecycle\":\"CREATED\",\"lifecycleCommitted\":true,\"prompt\":\"只读任务，不要写任何文件。请统计工作区根目录（当前工作目录 /home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use）下递归命名以 .md 结尾的文件总数。\\n\\n要求：\\n1) 用 glob 工具（pattern \\\"**/*.md\\\"）或等价的只读手段统计，不要使用 create/write/edit。\\n2) 报告：总数、以及前 10 个路径示例。\\n3) 用简洁中文回答，最后一行给出「.md 文件总数: N」。\",\"requestToken\":\"delegate-md-count-1\",\"targetInstanceId\":\"inst-07b9irv0x5tm\",\"taskSummary\":\"统计工作区 .md 文件数量（只读）\"}"
+      @e77 button "03:17:14 活动开始 md-counter work-unit"
+      @e78 button "03:17:23 活动结束 md-counter {\"correlation\":\"delegate-md-count-1\",\"instanceId\":\"inst-07b9irv0x5tm\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"delegate-md-count-1\",\"sequence\":2,\"subject\":\"work-unit\"}"
+      @e79 button "03:17:23 生命周期 md-counter {\"action\":\"delegate\",\"at\":\"2026-12-06T19:17:23.070Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-07b9irv0x5tm\",\"memberResult\":{\"body\":\"统计完成（全程只读，未创建或修改任何文件）。\\n\\n**统计口径**：工作区根目录递归匹配 `**/*.md`，包含隐藏目录（如 `.agents/`、`.github/`），不区分大小写外的其他变体（仅统计字面以 `.md` 结尾的文件，`.MD` 等不会被计入）。\\n\\n**交叉验证**：glob 结果（6592 条路径，完整列表溢出到临时 spill 文件）与 `find . -type f -name '*.md'` 的计数一致，均为 6592。\\n\\n**前 10 个路径示例**（`find` 遍历顺序，glob 顺序略有差异）：\\n\\n1. `./packages/ptc-runtime/ptc-runtime/README.md`\\n2. `./packages/ptc-runtime/ptc-runtime/README.zh.md`\\n3. `./packages/ptc-runtime/README.md`\\n4. `./packages/ptc-runtime/ptc-runtime-node/README.md`\\n5. `./packages/ptc-runtime/ptc-runtime-node/README.zh.md`\\n6. `./packages/ptc-runtime/README.zh.md`\\n7. `./packages/subagent/subagent/README.md`\\n8. `./packages/subagent/subagent/README.zh.md`\\n9. `./packages/subagent/subagent-claude-code/README.md`\\n10. `./packages/subagent/subagent-claude-code/README.zh.md`\\n\\n**分布提示**：绝大多数来自 `packages/`（每个包含 `README.md` + `README.zh.md` 双语对）与 `.agents/notes/`（含 `archived/` 归档区），另有 `docs/`、`website/` 及 `snapshots/` 等。\\n\\n.md 文件总数: 6592\",\"requestToken\":\"delegate-md-count-1\",\"status\":\"succeeded\"},\"requestToken\":\"delegate-md-count-1\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+    region "团队"
+      @e88 button "团队"
+      @e89 button "展开团队概览"
+    @e80 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e81 button "添加文件或调用指令" [has-submenu]
+    @e82 button "访问模式，当前：工作区内修改"
+    @e83 button "选择模型，当前 deepseek-official/deepseek-v4-flash，推理等级 high" [has-submenu]
+    @e84 button "发送消息" [disabled]
+    group
+      @e85 button "2 轮 9 步 · 294 tok/s" [has-submenu]
+      @e86 button "228K tok · 缓存命中 88%" [has-submenu]
+    @e87 button "上下文已用 3%" [has-submenu]
+    @e90 generic [drag-handle]
+    @e91 generic [drag-handle]
