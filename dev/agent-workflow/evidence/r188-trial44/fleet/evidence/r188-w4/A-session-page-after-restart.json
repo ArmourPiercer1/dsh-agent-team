@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"r188-session/page-2330830297","result":{"ok":true,"value":{"records":[{"type":"event","event":{"type":"permission/preset","seq":0,"time":1796555399399,"data":{"preset":"workspace-write"}}}],"hasMore":false}}}

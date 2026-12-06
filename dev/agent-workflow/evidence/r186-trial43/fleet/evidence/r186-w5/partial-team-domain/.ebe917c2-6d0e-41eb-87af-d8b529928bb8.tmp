@@ -1,0 +1,25 @@
+{
+  "unit": {
+    "name": "team_domain",
+    "version": 2
+  },
+  "global": null,
+  "tables": {
+    "schema_meta": {
+      "schema_meta": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-06T10:18:03.242Z\",\"store\":\"schema_meta\",\"version\":2}",
+      "team_sessions": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-06T10:18:03.256Z\",\"store\":\"team_sessions\",\"version\":2}",
+      "member_instances": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-06T10:18:03.497Z\",\"store\":\"member_instances\",\"version\":2}",
+      "session_bindings": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-06T10:18:03.502Z\",\"store\":\"session_bindings\",\"version\":2}",
+      "overrides": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-06T10:18:03.508Z\",\"store\":\"overrides\",\"version\":2}"
+    },
+    "team_sessions": {},
+    "member_instances": {},
+    "session_bindings": {},
+    "overrides": {},
+    "compatibility": {},
+    "operations": {},
+    "ledger": {},
+    "blueprint_registry": {},
+    "permission_overlays": {}
+  }
+}

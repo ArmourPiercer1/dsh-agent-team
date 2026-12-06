@@ -1,0 +1,20 @@
+### session/page HTTP=200
+{"type":"server-response","rpcId":"sw","result":{"ok":false,"error":{"code":"gateway/arguments-invalid","message":"typert gateway: session/page: args fields do not match the descriptor: missing \"request\"; unexpected \"address\"","details":{"endpoint":"session/page"}}}}
+### session/history HTTP=404
+not found
+### session/projections HTTP=200
+{"type":"server-response","rpcId":"sw","result":{"ok":false,"error":{"code":"gateway/arguments-invalid","message":"typert gateway: session/projections: args fields do not match the descriptor: missing \"request\"; unexpected \"address\"","details":{"endpoint":"session/projections"}}}}
+### session/state HTTP=404
+not found
+### session/wait HTTP=404
+not found
+### session/event HTTP=404
+not found
+### session/log HTTP=404
+not found
+### session/messages HTTP=404
+not found
+### session/list HTTP=200
+{"type":"server-response","rpcId":"sw","result":{"ok":false,"error":{"code":"gateway/arguments-invalid","message":"typert gateway: session/list: args fields do not match the descriptor: missing \"_request\"; unexpected \"address\"","details":{"endpoint":"session/list"}}}}
+### session/events HTTP=404
+not found

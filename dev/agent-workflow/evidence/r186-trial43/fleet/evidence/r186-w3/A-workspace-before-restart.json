@@ -1,0 +1,28 @@
+{
+  "unit": {
+    "name": "workspace",
+    "version": 2
+  },
+  "global": {
+    "initialized": true,
+    "workspaceIds": [
+      "8d5ae6b1-dc2c-4fda-817f-15a6334952a1"
+    ],
+    "archivedSessionIds": [],
+    "pinnedSessionIds": []
+  },
+  "tables": {
+    "workspaces": {
+      "8d5ae6b1-dc2c-4fda-817f-15a6334952a1": {
+        "path": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r186-w3/trial-workspace",
+        "title": "trial-workspace",
+        "sessionIds": [
+          "session-391d0ed4-c9fe-4677-8aaf-7cf3c7832758",
+          "session-"
+        ],
+        "createdAt": "2026-12-06T10:14:59.236Z",
+        "updatedAt": "2026-12-06T10:23:46.998Z"
+      }
+    }
+  }
+}

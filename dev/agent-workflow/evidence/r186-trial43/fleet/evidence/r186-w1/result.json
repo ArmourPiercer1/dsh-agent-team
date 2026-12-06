@@ -1,0 +1,120 @@
+{
+  "world": "r186-w1",
+  "host": "rc.5 (DSH 0.2.2-rc.5)",
+  "port": 13301,
+  "tag": "v0.3.0-trial.43",
+  "plugin": "dsh-agent-team@0.3.0-trial.43",
+  "dshHome": "tests/homes/r186-w1",
+  "workspaceId": "fc5626e1-8f27-476c-98a0-1abdbb09a3a0",
+  "workspacePath": "tests/homes/r186-w1/trial-workspace",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "title": "new team ownership + visibility after refresh",
+      "summary": "client-minted root session-000840ce-a2a5-4a81-a5a9-aa8a88e4db26 appeared in workspace.json sessionIds immediately after team.create (updatedAt 2026-12-06T10:22:04.559Z); team.listRoots showed defaultWorkspace=trial-workspace; after host restart workspace.json, listRoots and session/events were all still readable (cursor 3, incl session/end-seed) and host-2.log logged 'revived durable Team root'.",
+      "evidence": [
+        "A-session-id.txt",
+        "A00-workspace-before.json",
+        "A01-team-create.json",
+        "A02-workspace-after-create.json",
+        "A03-listroots-before-restart.json",
+        "A04-session-events-before-restart.json",
+        "A05-workspace-before-restart.json",
+        "A06-workspace-after-restart.json",
+        "A07-listroots-after-restart.json",
+        "A08-session-events-after-restart.json",
+        "host-2.log"
+      ],
+      "observation": "boot-seeded team-root (profile bootPhase create-or-open, rootSessionId team-root, created 2026-12-06T10:17:54.840Z) is absent from workspace.json sessionIds in every snapshot; the client-minted root is present. Recorded as raw observation, not part of the A verdict."
+    },
+    "B": {
+      "verdict": "PASS",
+      "title": "running member sees human approval of a dynamic permission change",
+      "summary": "worker inst-0l9fxy51sri6 (child session-team-child-46331a411778318cd6863a277499529d) was running:true; mutatePermission first returned {changed:false, reason:'mutation-proposal-pending'}, intervention.list showed approval case int-case-18bkvpx1tr9y5w16utgkz0na, intervention.act allow, resend returned {changed:true}; state at changed had running:true and queue context '[team-perm-changed team=session-000840ce-... instance=inst-0l9fxy51sri6 generation=1]' changedAt 2026-12-06T10:28:29.507Z; worker events show seq=43 agent/inbox/spliced target=next-step at 10:28:29.515Z and seq=48 user/message at 10:28:52.516Z with the same text.",
+      "mutationId": "d7c22766-dd3a-460a-abf9-d65bf310e976",
+      "interventionId": "int-case-18bkvpx1tr9y5w16utgkz0na",
+      "evidence": [
+        "B-mutation-id.txt",
+        "B01-member-send.json",
+        "B01-member-send-team-root.json",
+        "B01-member-send-session-000840ce-a2a5-4a81-a5a9-aa8a88e4db26.json",
+        "B02-state-1.json",
+        "B03-mutate-1.json",
+        "B04-state-at-mutate.json",
+        "B05-interventions.json",
+        "B06-intervention-act.json",
+        "B07-mutate-2.json",
+        "B08-state-at-changed.json",
+        "B09-worker-events-after-mutation.json",
+        "B10-worker-events-later.json",
+        "B11-state-later.json"
+      ],
+      "observation": "member.send/member.create with caller humanId 'probe' is refused by TEAM_REMOTE_PRINCIPAL_INVALID ('not an owned root (bound root team-root)'); accepted human identity is 'team-root' or the owned root session id. Probe used 'team-root'."
+    },
+    "C": {
+      "verdict": "PASS",
+      "title": "ask lane that the ceiling already grants is refused (Fix A)",
+      "summary": "catalog.get accepted blueprint r186.ask.unenforceable rev 1; team.create accepted it (expected: realm plan compiles at member activation); member.create then refused fail-closed with message 'activation: child-session creation failed for member inst-18nfdog0vwln: TeamServiceInstallError: MEMBER_ASK_UNENFORCEABLE: MemberTemplate 'worker' declares capabilities.permissions.ask for tool 'write' on exact locator '/work/report.md', but the bound blueprint's memberIoCeilings[0].io.write (mode 'restricted', allow [/work]) GRANTS that same operation without asking... Authoring fix: add /work/report.md to memberIoCeilings[0].io.write.ask...'. No member created (projection only leader), ledger 0 entries, interventions empty, /work/report.md absent.",
+      "caveat": "Refusal happens at member.create (not team.create); outer code is TEAM_RUNTIME_DURABLE_WRITE_FAILED, not MEMBER_ASK_UNENFORCEABLE or TEAM_RUNTIME_COMPATIBILITY_BLOCKED. The MEMBER_ASK_UNENFORCEABLE token appears only in the message text; details.cause.details has no code field for it. A consumer keying on outer codes would misreport this governance refusal as a durable-write failure.",
+      "evidence": [
+        "C-session-id.txt",
+        "C01-catalog-get.json",
+        "C02-team-create.json",
+        "C03-member-create.json",
+        "C04-projection.json",
+        "C05-projection-after-reject.json",
+        "C06-interventions.json",
+        "C07-file-absence.txt",
+        "C08-listroots.json"
+      ]
+    },
+    "D": {
+      "verdict": "PASS",
+      "title": "ask lane without request-control in the envelope is rejected (Fix B)",
+      "summary": "catalog.get on blueprint r186.ask.without.control rev 1 returned ok:false outer TEAM_BLUEPRINT_SOURCE_INVALID with details.cause.details.code MEMBER_ASK_WITHOUT_CONTROL, path $.memberEnvelopes[0].envelope.allow, askTools [write], sourceName D-ask-without-control.yaml; message names request-control and the authoring fix. team.create rejected identically (not internal-error). catalog.list marks the revision broken with the same message.",
+      "evidence": [
+        "D-session-id.txt",
+        "D01-catalog-get.json",
+        "D02-catalog-list.json",
+        "D03-team-create.json"
+      ]
+    },
+    "E": {
+      "verdict": "PASS",
+      "title": "existing real flow regression (trial-team rev 4 + presets)",
+      "summary": "Leader created worker inst-0l9fxy51sri6 + Officer inst-1nfncbt0l8rm and delegated 'echo hello'; worker tool/call bash at 10:25:38.191, control-request-recorded ctrl-0aash470ov3kf80a7quwp1f6 (case-08ve9591urayry0qvusu31x7) at 10:25:38.298, review wake routed/delivered to Officer at 10:25:38.319/.436, Officer read pending 10:25:40.540 and resolved 10:25:45.227, control-decision-recorded decision allow (source blueprint-officer) 10:25:45.265, worker tool/result 'hello\\n[Command finished with exit code 0]' isError:false 10:25:45.595, worker turn/end completed 10:25:49.879. Projection pendingControlCount 0; intervention.list empty. agentPresets/list contains team-standard and team-cordis; agentPresets/read returns real content (5640 and 5520 bytes).",
+      "evidence": [
+        "E-state-Aroot.json",
+        "E01-prompt-leader.json",
+        "E02-state.json",
+        "E03-projection-1.json",
+        "E04-sessions.json",
+        "E05-worker-events.json",
+        "E05b-worker-events-subagent.json",
+        "E06-ledger.json",
+        "E07-interventions.json",
+        "E08-officer-events.json",
+        "E10-presets-list.json",
+        "E11-preset-team-standard.json",
+        "E11-preset-team-cordis.json"
+      ]
+    },
+    "F": {
+      "verdict": "PASS",
+      "title": "honesty self-check",
+      "summary": "Every verdict rests on HTTP bodies, ledger/transcript records, files or host logs saved in this directory. The real browser GUI was never opened (no bsk on this machine), so no statement claims GUI rendering/refresh is fixed. Inferences (GUI list reads workspace.json; consumer code-keying consequence in C) are labelled as inference in REPORT.md section F.",
+      "evidence": ["REPORT.md"]
+    }
+  },
+  "unknowns": [],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "notes": [
+    "Test method: HTTP only (POST /api/<method> and /team-remote/<method>); no browser GUI used.",
+    "Host was run as a managed background job; killed after probes; port-after.txt shows portAfter=000 and ss=EMPTY and no bin.ts web --port 13301 process remained.",
+    "Login cookie invalidates across host restarts; re-login via GET /?token=... required. Token never written to evidence; host logs redacted to token=<REDACTED>.",
+    "API quirks: session/list needs {\"_request\":{}}; session/events|state|prompt need {\"request\":{...}}; team.create needs numeric blueprintRevision; member.create needs payload.label and requestToken; caller humanId must be the owned/bound root (team-root).",
+    "Boot-seeded team-root comes from the shipped trial profile ($DSH_HOME/profiles/web/cordis.patch.yml: bootPhase create-or-open, rootSessionId team-root) and existed before any probe call.",
+    "Probe C's /work/report.md write was never attempted because the worker member never activated (fail-closed); /work does not exist on the host."
+  ]
+}

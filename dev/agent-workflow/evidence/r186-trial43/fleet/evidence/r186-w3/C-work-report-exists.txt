@@ -1,0 +1,6 @@
+# C probe — /work/report.md presence check on host 127.0.0.1:13303 (world r186-w3)
+# command: test -e /work/report.md   (/work is the host path named by
+#          memberIoCeilings[0].io.write allow ["/work"])
+# checked while the host was up, 2026-12-06T10:30Z; result transcribed into
+# this file after teardown (no member was ever admitted in C, so no writer ran)
+ABSENT

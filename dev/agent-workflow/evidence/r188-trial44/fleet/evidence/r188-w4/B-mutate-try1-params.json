@@ -1,0 +1,1 @@
+{"teamSessionId": "team-root", "memberInstanceId": "inst-18xlyjr00o5h", "kind": "grant_instance", "mutationId": "mut-ca10ddcd-5ddb-4de0-b8ae-88d4573303c5", "reason": "probe", "actor": {"kind": "human"}, "rules": [{"operationClass": "bash", "matcher": {"kind": "exec", "intent": {"tool": "bash", "command": "echo probe"}}, "effect": "allow"}]}

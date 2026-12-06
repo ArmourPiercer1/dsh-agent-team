@@ -1,0 +1,5 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r186-w3/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13303/?token=<REDACTED>
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=154411539 at=2026-12-06T10:21:59.606Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=154411539 at=2026-12-06T10:21:59.801Z

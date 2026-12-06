@@ -1,0 +1,30 @@
+[
+ {
+  "operationId": "op-1ith1wb18qtzq20axgma10p9",
+  "phase": "COMMITTED",
+  "idempotencyKey": "provision:session-02d1f086-cc0f-45c2-a941-2056e9721e95:inst-1l8tgi31h0sf:issue-825-officer:session-02d1f086-cc0f-45c2-a941-2056e9721e95",
+  "updatedAt": "2026-12-06T11:11:57.515Z",
+  "intentType": "provision-member-instance",
+  "payload": {
+   "instanceId": "inst-1l8tgi31h0sf",
+   "label": "Officer",
+   "rootSessionId": "session-02d1f086-cc0f-45c2-a941-2056e9721e95",
+   "templateId": "officer",
+   "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w2/trial-workspace"
+  }
+ },
+ {
+  "operationId": "op-1ltz3f21cr09qb0tjjt6w0ir",
+  "phase": "COMMITTED",
+  "idempotencyKey": "provision:session-02d1f086-cc0f-45c2-a941-2056e9721e95:inst-1w8alxt1teqa:leader-create-worker-e-1",
+  "updatedAt": "2026-12-06T11:12:02.853Z",
+  "intentType": "provision-member-instance",
+  "payload": {
+   "instanceId": "inst-1w8alxt1teqa",
+   "label": "worker-e",
+   "rootSessionId": "session-02d1f086-cc0f-45c2-a941-2056e9721e95",
+   "templateId": "worker",
+   "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w2/trial-workspace"
+  }
+ }
+]

@@ -1,0 +1,26 @@
+== team_sessions ==
+team-root  gen=undefined bp=undefined
+session-ab767154-fbd3-43b5-8751-9ea4657b162f  gen=undefined bp=undefined
+session-94b81fc9-7595-40d5-a170-4bb1d396a196  gen=undefined bp=undefined
+session-72e347be-86bc-499b-9f18-7c3125a9913f  gen=undefined bp=undefined
+session-7a4f686b-807a-48c8-9414-0407e55cf8b5  gen=undefined bp=undefined
+== member_instances ==
+{"instanceId":"inst-leader","rootSessionId":"team-root"} undefined undefined undefined undefined
+{"instanceId":"inst-0se2hmp1dfk5","rootSessionId":"team-root"} undefined undefined undefined undefined
+{"instanceId":"inst-leader","rootSessionId":"session-ab767154-fbd3-43b5-8751-9ea4657b162f"} undefined undefined undefined undefined
+{"instanceId":"inst-1i3idxp0nf21","rootSessionId":"session-ab767154-fbd3-43b5-8751-9ea4657b162f"} undefined undefined undefined undefined
+{"instanceId":"inst-leader","rootSessionId":"session-94b81fc9-7595-40d5-a170-4bb1d396a196"} undefined undefined undefined undefined
+{"instanceId":"inst-086mz2f0bmlq","rootSessionId":"session-94b81fc9-7595-40d5-a170-4bb1d396a196"} undefined undefined undefined undefined
+{"instanceId":"inst-0kxao440pj1e","rootSessionId":"session-94b81fc9-7595-40d5-a170-4bb1d396a196"} undefined undefined undefined undefined
+{"instanceId":"inst-leader","rootSessionId":"session-72e347be-86bc-499b-9f18-7c3125a9913f"} undefined undefined undefined undefined
+{"instanceId":"inst-leader","rootSessionId":"session-7a4f686b-807a-48c8-9414-0407e55cf8b5"} undefined undefined undefined undefined
+{"instanceId":"inst-1gxfov91gk5m","rootSessionId":"session-7a4f686b-807a-48c8-9414-0407e55cf8b5"} undefined undefined undefined undefined
+{"instanceId":"inst-0ip0d6u1u6vt","rootSessionId":"session-7a4f686b-807a-48c8-9414-0407e55cf8b5"} undefined undefined undefined undefined
+== operations ==
+op-0a90hps0sqeuf30i98vsa1nm COMMITTED provision-member-instance team-root inst-0se2hmp1dfk5
+op-1wlzpfr0ju9yq20rizqy51o6 COMMITTED provision-member-instance session-ab767154-fbd3-43b5-8751-9ea4657b162f inst-1i3idxp0nf21
+op-0g9oqwu1uplpxj13ycyug03u COMMITTED provision-member-instance session-94b81fc9-7595-40d5-a170-4bb1d396a196 inst-086mz2f0bmlq
+op-1e7mgui0vnbhjj1cgskac15l COMMITTED provision-member-instance session-94b81fc9-7595-40d5-a170-4bb1d396a196 inst-0kxao440pj1e
+op-1i2ie9t12u6j8s1v4opdn0ts PREPARED provision-member-instance session-72e347be-86bc-499b-9f18-7c3125a9913f inst-1ejphvz088um
+op-1y3qbzj18pqtzu1vkg9ft1au COMMITTED provision-member-instance session-7a4f686b-807a-48c8-9414-0407e55cf8b5 inst-1gxfov91gk5m
+op-0vgypls1hlkjp107ve74m0p4 COMMITTED provision-member-instance session-7a4f686b-807a-48c8-9414-0407e55cf8b5 inst-0ip0d6u1u6vt

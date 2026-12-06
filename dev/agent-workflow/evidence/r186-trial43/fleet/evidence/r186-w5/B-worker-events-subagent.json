@@ -1,0 +1,2 @@
+{"type":"server-response","rpcId":"b13","result":{"ok":false,"error":{"code":"subagent/unauthorized","message":"subagent does not belong to the supplied parent","details":{"childSessionId":"session-team-child-eac7eb4cc77e6b34487af13957e076bd"}}}}
+HTTP=200

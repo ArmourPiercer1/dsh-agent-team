@@ -1,0 +1,2 @@
+{"type":"server-response","rpcId":"e3","result":{"ok":true,"value":{"cursor":0,"records":[{"type":"event","event":{"type":"permission/preset","seq":0,"time":1796552527727,"data":{"preset":"workspace-write"}}}],"hasMore":false}}}
+HTTP=200

@@ -1,0 +1,7 @@
+checked at 2026-12-06T11:09:02.265Z
+C rootSessionId=session-e24b1fcf-f593-4948-bd1b-be9c53eb50d7
+ABSENT /work/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w2/trial-workspace/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w2/trial-workspace/work/report.md
+host-team-domain C root occurrences:
+3

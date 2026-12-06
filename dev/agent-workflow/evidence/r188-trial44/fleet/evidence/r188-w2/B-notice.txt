@@ -1,0 +1,4 @@
+records=22 permChangedHits=1
+
+seq=21 time=1796555433662 type=agent/inbox/spliced target=next-step
+{"target":"next-step","start":0,"inserted":[{"content":[{"type":"text","text":"[team-perm-changed team=session-5654c9a9-5b8d-484f-82cf-cb4142c9dce3 instance=inst-1f0i8cv1ep8b generation=1]\n\nA dynamic permission overlay mutation was committed for this MemberInstance.\nsnapshotId: session-5654c9a9-5b8d-484f-82cf-cb4142c9dce3#inst-1f0i8cv1ep8b#1\ngeneration: 1\npreviousSnapshotId: null\nmutationId: c196feb5-254d-4c7a-9d22-e6fc6b46830a\nactor: human\nchangedAt: 2026-12-06T11:10:33.654Z\nruleCount: 1\nreason: probe B: grant echo probe while running\n\nThis notification is AWARENESS ONLY — it is never authorization evidence.\nThe durable PermissionOverlaySnapshot is the authority: read current permissions and history through the permission read projection."}],"source":{"kind":"plugin:dsh-agent-team"},"role":"user","id":"2fd38277-5864-4cb2-9109-426c459c8da4"}]}

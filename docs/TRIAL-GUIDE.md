@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.42`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.44`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -27,6 +27,9 @@ shell 调用被**扣住**等 Officer 决议，文件写入不再要审批；同�
 "Officer 死亡 → 归档 → 重建"是可执行的两步流程。本轮还用**真实 DeepSeek 模型**（`deepseek-flash`）
 跑了完整 Leader/Worker/Officer 回合，§8 与 §11 的实测清单按本轮 live run 重写）。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
+round 185–187（2026-12-06）的最新两轮见本文「round 185–187 … 累计到 `v0.3.0-trial.44`」一节：
+**声明了审批却兑现不了的车道在装的那一步被拒**，且**被拒的安装现在报出自己的身份**
+（`TEAM_RUNTIME_POLICY_RESOLUTION_FAILED` + `details.cause.details.causeCode`），不再替存储背锅。
 
 round 160–170（2026-12-06）累计到 `v0.3.0-trial.33`：这一段修的都是**试用时真正撞到的使用缺陷**，不是文档轮。
 （1）round 160/161：Team 摘要与 dock 徽标不再指向屏幕上不存在的 tab 条，摘要本身成为"回到这个团队"的入口（issue #832 两半）。
@@ -173,6 +176,54 @@ round 183（2026-12-06）累计到 `v0.3.0-trial.42`：
 `INVALID_BLUEPRINT_ID`（参数在查蓝图前就被拒，本来没有蓝图层细节）。三处**简报期望写错**（是文档错不是产品错）：
 建队后成员是 Leader+Officer（Worker 是委派时实例化）、H1 细节键是 `name` 不是 `sourceFile`、保存文件写版本 99 给 `NOT_FOUND`。
 逐世界报告与两轮对照：`dev/agent-workflow/evidence/r182-trial41/`。
+
+round 185–187（2026-12-06）累计到 `v0.3.0-trial.44`，两轮只修一件事的**两个面**：一条"声明了审批却永远兑现不了"的车道。
+
+（1）round 185/186（`.43`）：**ask 车道装不上时，拒绝必须发生在装的那一步，而不是等工具被调用时才炸。**
+两种坏蓝图都被拿掉了：
+- **有 ask 车道、但上界把它允许了**（同一操作既 `ask` 又 `allow`）：现在在**成员装配期**就以可读的类型化错误拒绝，
+  `MEMBER_ASK_UNENFORCEABLE`，消息点名**哪个模板、哪个工具、哪个定位符、和怎么改**（放开上界或删掉 ask）；
+- **有 ask 车道、但 envelope 没有 `request-control`**（审批请求根本发不出去）：现在在**蓝图加载期**就被拒，
+  外层 `TEAM_BLUEPRINT_SOURCE_INVALID`，`details.cause.details.code = MEMBER_ASK_WITHOUT_CONTROL`，
+  消息直接说"给这个模板的 envelope 加 `request-control`"。
+六个世界实测（`.43`）：归属、权限变更通知、envelope 缺口、真实委派链全部 6/6 通过；上面第一类缺陷的**报错是对的**，
+但外层的**码**还是错的——被拒的装配被报成"耐久写入失败"（见下一条）。
+
+（2）round 187（`.44`）：**一个被拒的安装要报出自己的身份，不能替存储背锅。**
+上一轮六个世界看到的是：消息明明是 `TeamServiceInstallError: MEMBER_ASK_UNENFORCEABLE: …`（治理拒绝），
+外层码却是 `TEAM_RUNTIME_DURABLE_WRITE_FAILED`——按这个名字，用户会去查磁盘、查权限、重启宿主，而真正要做的是改蓝图。
+根因是映射表里没有"子会话创建被策略拒绝"这一分支，于是落进默认的存储故障。`.44` 的改法：
+- 适配器把工厂错误的 `name` 与 `code` 一起带进 activation 错误（`causeName` / `causeCode`，只带非空字符串码）；
+- 映射时：**带类型化治理码**的失败 → `TEAM_RUNTIME_POLICY_RESOLUTION_FAILED`（这个码本来就在远程封闭词表里，
+  没有扩词表），原始安装码原样留在 `details`；**没有类型化码的失败**（超时、崩溃等未分类故障）→ 仍是
+  `TEAM_RUNTIME_DURABLE_WRITE_FAILED`，语义一个没动。
+四个世界实测（`.44`，rc.5 ×2 / rc.2 ×2）：`member.create` 的拒绝形状逐字段一致，**没有一次** `DURABLE_WRITE_FAILED`、
+**没有一次** `internal-error`；归属、权限变更通知、envelope 缺口、真实委派链、两套 preset 全部通过。
+旁证：另写脚本重扫四个世界的全部 wire 信封（`internal-error` 0 次；6 个 ask 拒绝 6/6 带
+`TEAM_RUNTIME_POLICY_RESOLUTION_FAILED` + `causeCode`；8 个蓝图源拒绝 8/8 带非空细节）。
+
+（3）**怎么自己确认（两步）**：
+1. 把下面这份蓝图存进 `$DSH_HOME/blueprints/`（worker 要求写 `/work/report.md` 前问人，同时上界把 `/work` 允许成 `write: allow`），
+   `catalog.get` 应当**成功**（加载没问题），然后建队、再建一个 `worker`：
+   `member.create` 应当返回 `code: "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED"`，
+   `details.cause.details.causeCode: "MEMBER_ASK_UNENFORCEABLE"`、`causeName: "TeamServiceInstallError"`，
+   消息里点名模板/工具/路径与修法；**成员不会被建出来**，`/work/report.md` 不存在，也没有 pending 审批。
+2. 另一份蓝图（worker 有 ask 车道、但 envelope 只有 `send-message`/`report-progress`）：
+   `catalog.get` 就应当被拒，外层 `TEAM_BLUEPRINT_SOURCE_INVALID`、`details.cause.details.code: "MEMBER_ASK_WITHOUT_CONTROL"`。
+   两份夹具在 `dev/agent-workflow/evidence/r188-trial44/fixtures/`（`C-ask-unenforceable.yaml` / `D-ask-without-control.yaml`）。
+
+（4）**四条必须知道的边界**（本轮实测到的，别当成已修）：
+- **拒绝发生在"加人"，不是"建队"。** 受治 realm 是在成员创建/首次挂载时编译的，所以这类坏蓝图**团队本身会被成功建出来**
+  （只有 root + Leader），要到 `member.create` 那一刻才被拒。要不要在建队时就预检成员模板，是 UX 裁决，本轮没做。
+- **被拒之后耐久层不干净**：四个世界 4/4 留下一条永远收不尾的 `PREPARED` operation，两个世界（各 1–2 条）还留下
+  **空的孤儿子会话记录**（`seq` 全 `-1`、无事件、账本不引用）。已建 #844。这是"拒绝报得对"之外的另一件事。
+- **`details.causeCode` 这个路径不存在**：remote 层统一把插件域细节嵌在 `details.cause.details` 下，
+  真实路径是 `details.cause.details.causeCode`（与蓝图错误的 `details.cause.details.code` 同一约定）。
+- **真实浏览器 GUI 仍然没有打开过**（本机没有 `bsk`）。徽标「N 运行中」本轮只测到**数据源**：
+  计数函数 `deriveTeamDockCounts`（`packages/client/src/model/team-dock-model.ts:110`）只数**非 Leader** 的 `RUNNING` 行，
+  四个世界在活干完之后这个数是 0；恒为 `RUNNING` 的只有 Leader 的耐久根行（按上述函数不进计数）。
+  但 `liveActivity.lastActivityAt` 对 resident 行是**读的时刻**盖章（`s6-live-overlay.ts:124`），
+  任何直接读该字段的界面都会永远显示"刚刚活跃"——这是构造性的味道，尚未证明影响界面，也没修。
 
 round 180（2026-12-06）累计到 `v0.3.0-trial.40`：
 

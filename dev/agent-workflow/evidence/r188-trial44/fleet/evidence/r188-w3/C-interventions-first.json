@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"1796556042.669633","result":{"ok":false,"error":{"code":"INVALID_ROOT_SESSION_ID","message":"teamSessionId must not contain control characters","details":{"method":"intervention.list","endpoint":"intervention.list","contractVersion":8,"requestToken":null,"field":"teamSessionId"}}}}

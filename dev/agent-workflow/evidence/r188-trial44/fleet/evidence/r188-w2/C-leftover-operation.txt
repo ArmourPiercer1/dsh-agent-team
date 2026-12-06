@@ -1,0 +1,16 @@
+[
+ {
+  "key": "op-1k35hrs0ajondd0bxy0oe0cy",
+  "phase": "PREPARED",
+  "idempotencyKey": "provision:session-e24b1fcf-f593-4948-bd1b-be9c53eb50d7:inst-1m081an14o2w:probe-c-member-1",
+  "updatedAt": "2026-12-06T11:09:30.185Z",
+  "intentType": "provision-member-instance",
+  "payload": {
+   "instanceId": "inst-1m081an14o2w",
+   "label": "worker-c",
+   "rootSessionId": "session-e24b1fcf-f593-4948-bd1b-be9c53eb50d7",
+   "templateId": "worker",
+   "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w2/trial-workspace"
+  }
+ }
+]

@@ -1,0 +1,1 @@
+{"teamSessionId":"session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b","memberInstanceId":"inst-1216cpm1inka","kind":"grant_instance","mutationId":"2035d0bd-b31b-41e8-84bf-db93aab4198b","reason":"probe","actor":{"kind":"human"},"rules":[{"operationClass":"bash","matcher":{"kind":"exec","intent":{"tool":"bash","command":"echo probe"}},"effect":"allow"}]}

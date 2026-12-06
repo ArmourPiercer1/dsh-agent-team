@@ -1,0 +1,28 @@
+seq=0	permission/preset	{"preset":"workspace-write"}
+seq=1	sandbox/mode	{"mode":"workspace-write"}
+seq=2	approval/policy	{"policy":"ask"}
+seq=3	agent/inbox/spliced	{"target":"next-turn","start":0,"inserted":[{"content":[{"type":"text","text":"[team-work requestToken=r186-w6-delegate-worker-1] Run this exact bash command with the bash tool: echo hello - and report its exact stdout."
+seq=4	turn/start	{"turn":1}
+seq=5	agent/inbox/spliced	{"target":"next-turn","start":0,"removedCount":1,"inserted":[]}
+seq=6	step/start	{"turn":1,"step":1}
+seq=7	system/message	{"turn":1,"step":1,"message":{"role":"system","content":[{"type":"text","text":"You are an AI agent powered by DeepSeek Harness.\n\nYou are the Worker on this team. Read and write only inside your workspace;\nanything ou
+seq=8	user/message	{"content":[{"type":"text","text":"[team-work requestToken=r186-w6-delegate-worker-1] Run this exact bash command with the bash tool: echo hello - and report its exact stdout."}],"source":{"kind":"user"},"role":"user","i
+seq=9	user/message	{"content":[{"type":"text","text":"<system-reminder>\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones.
+seq=10	user/message	{"content":[{"type":"text","text":"Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbo
+seq=11	user/message	{"content":[{"type":"text","text":"<system-reminder>\nA skill is a reusable set of task-specific instructions. The following skills are available in this session:\n\n<available_skills>\n- `team-blueprint-authoring`: Auth
+seq=12	request/header	{"header":{"config":{"provider":"deepseek-official","model":"deepseek-flash","maxTokens":256000,"reasoningEffort":"high"},"adapterDefaults":{"reasoningEffort":true,"maxTokens":true},"tools":[{"name":"bash","description":
+seq=13	request/context	{"provider":"deepseek-official","model":"deepseek-flash","contextWindow":1000000,"systemPromptUpdate":"in-history"}
+seq=14	session/title	{"title":"[team-work requestToken=r186-w6-delegate","messageSeqs":[8],"source":{"kind":"fallback"}}
+seq=15	session/title-llm-request	{"titleProvider":"session-title-first-prompt-llm","messageSeqs":[8],"route":{"provider":"deepseek-official","model":"deepseek-flash"},"system":"Create a concise title for an AI coding-assistant session from the supplied 
+seq=16	session-log-deepseek/delivery-accepted	{"sessionId":"session-team-child-2c818184dbea554999c0b72b1dc9e912","sessionFormatVersion":4,"throughSeq":15}
+seq=17	session-log-deepseek/delivery-accepted	{"sessionId":"session-team-child-2c818184dbea554999c0b72b1dc9e912","sessionFormatVersion":4,"throughSeq":15}
+seq=18	session/title	{"title":"Delegate echo hello bash command","messageSeqs":[8],"source":{"kind":"provider","provider":"session-title-first-prompt-llm","model":{"provider":"deepseek-official","model":"deepseek-flash"}}}
+seq=19	assistant/message	{"turn":1,"step":1,"message":{"role":"assistant","content":[{"type":"reasoning","text":"The user asks me to run an exact bash command: `echo hello -` and report exact stdout. This is a simple task. Just run it.\n\nThis i
+seq=20	tool/call	{"turn":1,"step":1,"callId":"call_00_XhYvOgGlDCv0abMKAbvg4014","name":"bash","arguments":"{\"command\": \"echo hello -\"}"}
+seq=21	tool/result	{"turn":1,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_XhYvOgGlDCv0abMKAbvg4014"},"toolCallId":"call_00_XhYvOgGlDCv0abMKAbvg4014","content":[{"type":"text","text":"hello -\n[Command finishe
+seq=22	step/end	{"turn":1,"step":1}
+seq=23	step/start	{"turn":1,"step":2}
+seq=24	session-log-deepseek/delivery-accepted	{"sessionId":"session-team-child-2c818184dbea554999c0b72b1dc9e912","sessionFormatVersion":4,"throughSeq":23}
+seq=25	assistant/message	{"turn":1,"step":2,"message":{"role":"assistant","content":[{"type":"reasoning","text":"The exact stdout: `hello -` (exit code 0).\n\nReport exact stdout. Maybe also verify raw bytes? The task says report exact stdout. F
+seq=26	step/end	{"turn":1,"step":2}
+seq=27	turn/end	{"turn":1,"reason":{"kind":"completed"}}

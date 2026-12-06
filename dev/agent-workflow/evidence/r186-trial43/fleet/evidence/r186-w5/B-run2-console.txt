@@ -1,0 +1,16 @@
+=== followup ===
+{"type":"server-response","rpcId":"r1","result":{"ok":true,"value":{"data":{"outcome":{"status":"executed","action":"follow-up","rootSessionId":"team-root","callerRole":"human","targetInstanceId":"inst-0rw2bzi15up9","effect":{"kind":"work-admitted","instanceId":"inst-0rw2bzi15up9","fromLifecycle":"SETTLED","lifecycleCommitted":true,"sequence":11,"settled":false,"workStatus":"admitted"},"requestTok
+=== wait running ===
+poll 1 "running":true
+=== mutate1 ===
+{"type":"server-response","rpcId":"r2","result":{"ok":true,"value":{"data":{"changed":false,"reason":"mutation-proposal-pending"},"provenance":{"origin":"team-remote","method":"override.mutatePermission","endpoint":"override.mutatePermission","contractVersion":7,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
+
+=== intervention.list+act ===
+{"type":"server-response","rpcId":"r3","result":{"ok":true,"value":{"data":{"items":[{"interventionId":"int-case-1811xfi0uxuofz043rikk03p","kind":"approval","responseBehavior":"wait-for-response","blockScope":{"kind":"operation","operationFingerprint":"mutfp-8b5912be10ad876f55b13330b77dc2e5eaeaa178b298c998dbabd7e898b6e8a6"},"source":{"kind":"control-case","id":"case-1811xfi0uxuofz043rikk03p","requestId":"ctrl-0osh0ky0i8ovyp1f9httg1em","legOrdinal":1,"carrierKind":"envelope-mutation"},"status":"o
+IV=int-case-1811xfi0uxuofz043rikk03p
+{"type":"server-response","rpcId":"r4","result":{"ok":true,"value":{"data":{"outcome":"decided"},"provenance":{"origin":"team-remote","method":"intervention.act","endpoint":"intervention.act","contractVersion":8,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
+=== resend ===
+{"type":"server-response","rpcId":"r2","result":{"ok":true,"value":{"data":{"changed":true},"provenance":{"origin":"team-remote","method":"override.mutatePermission","endpoint":"override.mutatePermission","contractVersion":7,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
+
+=== state at changed ===
+{"type":"server-response","rpcId":"r5","result":{"ok":true,"value":{"cursor":27,"active":true,"running":true,"queue":[{"id":"40853f65-f1ce-41c1-af61-f805bf448736","placement":"context","content":[{"type":"text","text":"[team-perm-changed team=team-root instance=inst-0rw2bzi15up9 generation=2]\n\nA dynamic permission overlay mutation was committed for this MemberInstance.\nsnapshotId: team-root#inst-0rw2bzi15up9#2\ngeneration: 2\npreviousSnapshotId: team-root#inst-0rw2bzi15up9#1\nmutationId: mut-30bfe7e2-c6aa-4f08-a208-06d110524016\nactor: human\nchangedAt: 2026-12-06T10:27:57.541Z\nruleCount: 2\nreason: probe2\n\nThis notification is AWARENESS ONLY — it is never authorization evidence.\nThe durable PermissionOverlaySnapshot is the authority: read current permissions and history through the permission read projection."}]}],"pendingInput":[]}}}

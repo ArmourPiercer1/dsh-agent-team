@@ -1,0 +1,2 @@
+{"type":"server-response","rpcId":"probe-1796552753242799778","result":{"ok":true,"value":{"records":[{"type":"event","event":{"type":"permission/preset","seq":0,"time":1796552559927,"data":{"preset":"workspace-write"}}},{"type":"event","event":{"type":"sandbox/mode","seq":1,"time":1796552559927,"data":{"mode":"workspace-write"}}},{"type":"event","event":{"type":"approval/policy","seq":2,"time":1796552559928,"data":{"policy":"ask"}}}],"hasMore":false}}}
+HTTP:200

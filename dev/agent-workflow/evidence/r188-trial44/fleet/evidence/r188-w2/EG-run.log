@@ -1,0 +1,32 @@
+2026-12-06T11:11:57.144Z boot6 ok
+http=200 out=E-create.json
+2026-12-06T11:11:57.532Z E team.create http=200 out=E-create.json
+2026-12-06T11:11:57.555Z E create ok=true
+http=200 out=E-prompt.json
+2026-12-06T11:11:57.598Z E session/prompt http=200 out=E-prompt.json
+2026-12-06T11:11:57.604Z E prompt body={"type":"server-response","rpcId":"rpc-1796555517577997416-2","result":{"ok":true,"value":{"accepted":true}}}
+2026-12-06T11:11:57.814Z poll i=1 worker= hello=no decision=[]
+2026-12-06T11:12:03.820Z poll i=2 worker=session-team-child-08c3d62 hello=no decision=[]
+2026-12-06T11:12:08.403Z poll i=3 worker=session-team-child-08c3d62 hello=no decision=[]
+2026-12-06T11:12:13.639Z poll i=4 worker=session-team-child-08c3d62 hello=no decision=[{"seq":21,"decision":"allow"}]
+2026-12-06T11:12:18.871Z poll i=5 worker=session-team-child-08c3d62 hello=hello decision=[{"seq":21,"decision":"allow"}]
+2026-12-06T11:12:18.911Z hello+decision seen, turnEnd=end intervalClosed=true
+2026-12-06T11:12:18.914Z E polling done done=1
+http=200 out=E2-agentpresets-list.json
+2026-12-06T11:12:19.183Z E2 agentPresets/list http=200 out=E2-agentpresets-list.json
+2026-12-06T11:12:19.189Z E2 list body={"type":"server-response","rpcId":"rpc-1796555539168776661-2","result":{"ok":true,"value":{"presets":[{"id":"standard","order":1,"isDefault":true},{"id":"ptc","order":2,"isDefault":false},{"id":"minimal","order":3,"isDefault":false},{"id":"cordis","order":4,"isDefault":false},{"id":"a5sf-governed-member","order":50,"isDefault":false},{"id":"team-standard","order":60,"isDefault":false},{"id":"team-cordis","order":61,"isDefault":false}]}}}
+http=200 out=E2-preset-team-standard.json
+2026-12-06T11:12:19.205Z E2 read team-standard http=200 out=E2-preset-team-standard.json
+2026-12-06T11:12:19.211Z E2 team-standard body={"type":"server-response","rpcId":"rpc-1796555539193441716-2","result":{"ok":false,"error":{"code":"gateway/arguments-invalid","message":"typert gateway: agentPresets/read: args fields do not match the descriptor: missing \"agentPreset\"; unexpected \"id\"","details":{"endpoint":"agentPresets/read"}
+http=200 out=E2-preset-team-cordis.json
+2026-12-06T11:12:19.227Z E2 read team-cordis http=200 out=E2-preset-team-cordis.json
+2026-12-06T11:12:19.233Z E2 team-cordis body={"type":"server-response","rpcId":"rpc-1796555539215081092-2","result":{"ok":false,"error":{"code":"gateway/arguments-invalid","message":"typert gateway: agentPresets/read: args fields do not match the descriptor: missing \"agentPreset\"; unexpected \"id\"","details":{"endpoint":"agentPresets/read"}
+2026-12-06T11:12:19.236Z G start (E done=1)
+sample 1 runningMembers=1 runningSessions=1 pendingControl=0
+sample 2 runningMembers=1 runningSessions=1 pendingControl=0
+sample 3 runningMembers=1 runningSessions=0 pendingControl=0
+sample 4 runningMembers=1 runningSessions=0 pendingControl=0
+sample 5 runningMembers=1 runningSessions=0 pendingControl=0
+sample 6 runningMembers=1 runningSessions=0 pendingControl=0
+operations all=8 matching=0 phases=
+2026-12-06T11:13:14.473Z EG done done=1 portAfter=000 ss=EMPTY

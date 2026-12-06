@@ -1,0 +1,30 @@
+seq=0	permission/preset	{"preset":"workspace-write"}
+seq=1	sandbox/mode	{"mode":"workspace-write"}
+seq=2	approval/policy	{"policy":"ask"}
+seq=3	agent/inbox/spliced	{"target":"next-turn","start":0,"inserted":[{"content":[{"type":"text","text":"[team-review-wake wakeId=review-wake:session-3cfcac76-a6d2-4608-b7a4-9656ca13923e:inst-1tqp6xb0ndyt:1:a6wake%3Av1%3A1%3Af33f96c8]\nNew review work is ready.\n\nr
+seq=4	turn/start	{"turn":1}
+seq=5	agent/inbox/spliced	{"target":"next-turn","start":0,"removedCount":1,"inserted":[]}
+seq=6	step/start	{"turn":1,"step":1}
+seq=7	system/message	{"turn":1,"step":1,"message":{"role":"system","content":[{"type":"text","text":"You are an AI agent powered by DeepSeek Harness.\n\nYou are the Officer on this team. You do not do the Worker's task.\n\nWhen a control request is routed to yo
+seq=8	user/message	{"content":[{"type":"text","text":"[team-review-wake wakeId=review-wake:session-3cfcac76-a6d2-4608-b7a4-9656ca13923e:inst-1tqp6xb0ndyt:1:a6wake%3Av1%3A1%3Af33f96c8]\nNew review work is ready.\n\nreviewer: inst-1tqp6xb0ndyt\nrootSession: ses
+seq=9	user/message	{"content":[{"type":"text","text":"<system-reminder>\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not overrid
+seq=10	user/message	{"content":[{"type":"text","text":"Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files u
+seq=11	user/message	{"content":[{"type":"text","text":"<system-reminder>\nA skill is a reusable set of task-specific instructions. The following skills are available in this session:\n\n<available_skills>\n- `team-blueprint-authoring`: Author a DSH Agent Team 
+seq=12	request/header	{"header":{"config":{"provider":"deepseek-official","model":"deepseek-flash","maxTokens":256000,"reasoningEffort":"high"},"adapterDefaults":{"reasoningEffort":true,"maxTokens":true},"tools":[{"name":"bash","description":"Run commands in a p
+seq=13	request/context	{"provider":"deepseek-official","model":"deepseek-flash","contextWindow":1000000,"systemPromptUpdate":"in-history"}
+seq=14	session-log-deepseek/delivery-accepted	{"sessionId":"session-team-child-0bd8bb0c837323d9cbdc42aeddb79351","sessionFormatVersion":4,"throughSeq":13}
+seq=15	assistant/message	{"turn":1,"step":1,"message":{"role":"assistant","content":[{"type":"reasoning","text":""},{"type":"text","text":"I'll read my pending control rows, then decide."},{"type":"tool-call","id":"call_00_ET_3Rx8Hqsf1jK2K5M1LP7v7496","name":"team_
+seq=16	tool/call	{"turn":1,"step":1,"callId":"call_00_ET_3Rx8Hqsf1jK2K5M1LP7v7496","name":"team_list_pending_control","arguments":"{\"rootSessionId\": \"session-3cfcac76-a6d2-4608-b7a4-9656ca13923e\", \"requestToken\": \"officer-list-ctrl-0bpvn8k0gz6yl707db
+seq=17	tool/result	{"turn":1,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_ET_3Rx8Hqsf1jK2K5M1LP7v7496"},"toolCallId":"call_00_ET_3Rx8Hqsf1jK2K5M1LP7v7496","content":[{"type":"text","text":"{\"status\":\"pending-control-listed\",
+seq=18	step/end	{"turn":1,"step":1}
+seq=19	step/start	{"turn":1,"step":2}
+seq=20	session-log-deepseek/delivery-accepted	{"sessionId":"session-team-child-0bd8bb0c837323d9cbdc42aeddb79351","sessionFormatVersion":4,"throughSeq":19}
+seq=21	assistant/message	{"turn":1,"step":2,"message":{"role":"assistant","content":[{"type":"reasoning","text":"The row: a worker member (inst-04c6i1r1xt9v, template worker) asks for bash exec admission. reviewAuthority: \"leader\". I'm the assigned Officer for th
+seq=22	tool/call	{"turn":1,"step":2,"callId":"call_00_91YbyuKWZmVfEWeTQSlI0659","name":"team_resolve_control","arguments":"{\"rootSessionId\": \"session-3cfcac76-a6d2-4608-b7a4-9656ca13923e\", \"requestToken\": \"officer-allow-ctrl-0bpvn8k0gz6yl707db5py13q-
+seq=23	tool/result	{"turn":1,"step":2,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_91YbyuKWZmVfEWeTQSlI0659"},"toolCallId":"call_00_91YbyuKWZmVfEWeTQSlI0659","content":[{"type":"text","text":"{\"status\":\"control-resolved\",\"decision\"
+seq=24	step/end	{"turn":1,"step":2}
+seq=25	step/start	{"turn":1,"step":3}
+seq=26	session-log-deepseek/delivery-accepted	{"sessionId":"session-team-child-0bd8bb0c837323d9cbdc42aeddb79351","sessionFormatVersion":4,"throughSeq":25}
+seq=27	assistant/message	{"turn":1,"step":3,"message":{"role":"assistant","content":[{"type":"reasoning","text":""},{"type":"text","text":"Decision recorded.\n\n- **Case**: `ctrl-0bpvn8k0gz6yl707db5py13q` — `leader-approval` admission ask from worker member `inst-0
+seq=28	step/end	{"turn":1,"step":3}
+seq=29	turn/end	{"turn":1,"reason":{"kind":"completed"}}

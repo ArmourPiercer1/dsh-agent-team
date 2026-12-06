@@ -1,0 +1,103 @@
+{
+  "world": "r188-w1",
+  "host": "rc.5",
+  "tag": "v0.3.0-trial.44",
+  "port": 13501,
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "rootSessionId": "session-5ae9d1bc-6ba5-4879-9338-93459bb216bb",
+      "workspacePath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w1/trial-workspace",
+      "immediateSessionIdsContainsRoot": true,
+      "afterRestartSessionIdsContainsRoot": true,
+      "afterRestartListRootsLive": true,
+      "sessionPageReadableAfterRestart": true,
+      "evidence": ["A00-workspace-before.json", "A01-team-create.json", "A02-workspace-after-create.json", "A03-listroots-before-restart.json", "A04-session-page-before-restart.json", "A05-workspace-before-restart.json", "A06-workspace-after-restart.json", "A07-listroots-after-restart.json", "A08-session-page-after-restart.json"]
+    },
+    "B": {
+      "verdict": "PASS",
+      "workerInstanceId": "inst-0sqjz7d1vc03",
+      "workerChildSessionId": "session-team-child-cc14f0201a85c4a532c954a33939d5f9",
+      "mutate1": {"changed": false, "reason": "mutation-proposal-pending"},
+      "interventionId": "int-case-0al4rq111jqd7g0hrrwj70gl",
+      "mutate2": {"changed": true},
+      "workerRunningAtChanged": true,
+      "permChangedMarkerSeq": 21,
+      "permChangedTarget": "next-step",
+      "evidence": ["B00-member-create-worker.json", "B01-member-send.json", "B03-mutate-1.json", "B04-state-at-mutate.json", "B05-interventions.json", "B06-intervention-act.json", "B07-mutate-2.json", "B08-state-at-changed.json", "B09-worker-page-after-mutation.json"]
+    },
+    "C": {
+      "verdict": "FAIL",
+      "verdictScope": "error identity PASS, zero-side-effects clause FAIL",
+      "teamCreateAccepted": true,
+      "refusalAt": "member.create",
+      "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "detailsCauseCode": "MEMBER_ASK_UNENFORCEABLE",
+      "detailsCauseName": "TeamServiceInstallError",
+      "detailsProviderCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+      "topLevelDetailsCauseCodePresent": false,
+      "sideEffects": {
+        "memberActivated": false,
+        "reportFileExists": false,
+        "pendingIntervention": false,
+        "orphanChildSession": "session-team-child-a20ccf302d9335cd981457bc8387504d",
+        "orphanChildSessionBlank": true,
+        "durablePreparedOperation": "op-0w1a3i50rk2pw80hce25j0pt"
+      },
+      "evidence": ["C00-catalog-list.json", "C01-catalog-get.json", "C02-team-create.json", "C03-member-create.json", "C05b-projection-after-member-reject.json", "C06b-interventions.json", "C07-file-absence.txt", "C08-listroots.json", "C09-session-list.json", "C10-ledger.json"]
+    },
+    "D": {
+      "verdict": "PASS",
+      "outerCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "MEMBER_ASK_WITHOUT_CONTROL",
+      "teamCreateSameCode": true,
+      "evidence": ["D01-catalog-get.json", "D02-catalog-list.json", "D03-team-create.json"]
+    },
+    "E": {
+      "verdict": "PASS",
+      "e1": {
+        "rootSessionId": "session-d9309350-b93f-43fa-840a-634cf77a85fd",
+        "workerInstanceId": "inst-15uuxkt1xehz",
+        "officerInstanceId": "inst-0drwj6311qfr",
+        "controlRequestId": "ctrl-1g6cra107su3ja1ugejc30ji",
+        "decision": "allow",
+        "toolResult": "hello\n[Command finished with exit code 0]",
+        "pendingControlCount": 0,
+        "preparedOperationsForTeam": 0
+      },
+      "e2": {
+        "presetsListed": ["team-standard", "team-cordis"],
+        "teamStandardBytes": 5489,
+        "teamCordisBytes": 5376
+      },
+      "evidence": ["E00-team-create.json", "E01-prompt-leader.json", "E05-worker-page.json", "E06-ledger.json", "E07-interventions.json", "E08-officer-page.json", "E09-projection-final.json", "E10-presets-list.json", "E11-preset-team-standard.json", "E11-preset-team-cordis.json"]
+    },
+    "G": {
+      "verdict": "UNKNOWN",
+      "samples": 6,
+      "intervalSeconds": 10,
+      "window": "2026-12-06T11:16:10Z..11:17:00Z",
+      "workerLifecycle": "SETTLED",
+      "officerLifecycle": "SETTLED",
+      "allSessionRunningFlagsFalse": true,
+      "rootLeaderLifecycle": "RUNNING (already RUNNING before the task; root session running:false, queue empty)",
+      "pendingControlStable": 0,
+      "ledgerSeqStable": 22,
+      "reason": "The badge's consumption field is not observable without the browser/GUI source. If it counts member.lifecycle the root Leader is permanently 'running' (would be FAIL); if it counts session.running/active turns it is correctly 0 (PASS). No browser was opened.",
+      "evidence": ["G-samples.json", "G-proj-1.json", "G-sessions-1.json", "G-roots-1.json", "E11b-leader-state.json"]
+    }
+  },
+  "unknowns": [
+    "G: which projection/session field the GUI 'N running' badge consumes; root Leader lifecycle stays RUNNING with no live turn while all sessions report running:false.",
+    "Whether the boot-seeded team-root being absent from workspace.json.sessionIds is intended (observed, not adjudicated).",
+    "Real browser GUI rendering/refresh (never opened; no bsk)."
+  ],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "notes": [
+    "Shipped boot-r188-w1.sh sources $WT/.env which does not exist in this worktree; boot-r188-w1-fixed.sh differs only in sourcing <repo>/.env.",
+    "C fixture path in the brief (.artifacts/r186/fixtures/) does not exist; fixtures were copied unmodified from tests/homes/r186-w1/blueprints/.",
+    "C: team.create accepted; the policy refusal surfaces at member.create (same location as r186).",
+    "No token/API key written to evidence; cookie jar deleted; no tracked file or git operation touched."
+  ]
+}

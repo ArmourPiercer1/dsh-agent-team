@@ -13653,3 +13653,32 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 
 - 门禁读数补全：`b040cd136`（上一条补记的文档修正提交）上 `--full` = `pass=10 fail=0 skip=0 refused=0`（**293.3 s**，`artifacts-at-head` 仍 `compared=1975 drift=0`）。即本轮三个提交各跑一次 `--full`，全部 10/10，且每次都是单独跑、不与任何构建/测试重叠。
 - 汇总里补三条"不能夸大"的说明：① w5 的探针脚本自己出过一次 bug（第二轮循环跳过了 boot 窗口测量），测试员改成在 I2 那一轮启动上补测，按原样写在 `r183-w5/REPORT.md` 里没有掩盖——这是探针的问题不是产品的问题；② "84/84 全 PASS"指的是**探针口径内**全 PASS，不等于"产品没有别的问题"；③ 第六条列的边界与"真实浏览器 GUI 没验过"仍然成立。
+
+**Round 186 —— ask 车道兑现不了：拒绝必须发生在装的那一步（`v0.3.0-trial.43`）**
+
+- 起因是用户测试里撞到的两条真实缺陷（#842 / #843）：蓝图给成员声明了"写某文件前先问人"，但（a）上界把同一操作允许了，于是声明的审批被静默覆盖成 allow；（b）envelope 没有 `request-control`，审批请求根本发不出去，蓝图却照常加载、团队照常创建，直到工具调用才报一串看不懂的 `ADMISSION_ALPHA6_CASE_LEG_REFUSED`。
+- 修法（都在装配/加载期，fail-closed）：`assertMemberAsksAreEnforceable`（`packages/runtime/team-services/src/product-assembly.ts`）在成员装配期抛类型化 `MEMBER_ASK_UNENFORCEABLE`，消息点名模板、工具、定位符**和修法**；domain 的 `packages/domain/blueprint/src/validate.ts` 在蓝图校验期报 `MALFORMED_DTO` + `details.code = MEMBER_ASK_WITHOUT_CONTROL`，到 wire 上是 `TEAM_BLUEPRINT_SOURCE_INVALID` + `details.cause.details.code`，消息点名 `request-control`。
+- 六个世界（`.43` 的 tag 字节重装，rc.5 ×3：13301/13303/13305；rc.2 ×3：3271/3273/3275）跑同一份 A–F 简报：归属、权限变更通知、envelope 缺口、真实委派链**全部 6/6 通过**；C 项的**报错内容对、副作用为零**（无成员、无子会话、无 `/work/report.md`、无 pending 审批），但**外层码是错的**——`TEAM_RUNTIME_DURABLE_WRITE_FAILED`（存储故障），把治理拒绝说成了磁盘问题。
+- 顺带记的两条世界事实：rc.2 宿主没有 `session/events|state|wait`（404，用 `session/page`）；`caller.humanId: "probe"` 会被 `TEAM_REMOTE_PRINCIPAL_INVALID` 拒掉（必须用已绑定的 `team-root`）。
+- 一次探针自伤也记账：provisioner 的 `runner` 模板 envelope 少了 `request-control`，六世界一开始全 rc=1（`MemberTemplate 'runner' … envelope.allow does not include 'request-control'`），修 `.artifacts/r169/mkblueprints.mjs` 后重装成功。
+- 状态：`v0.3.0-trial.43` 已切并推送（annotated，peel `f149c15d1`）；其上 `--full` = `pass=10 fail=0 skip=0 refused=0`（299.4 s）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`。
+
+**Round 187 —— 被拒的安装要报出自己的身份，不能替存储背锅（`v0.3.0-trial.44`）**
+
+- 只修 round 186 暴露的那一处：`packages/runtime/activation/adapter.ts` 的 catch 以前只带 `rootSessionId`/`instanceId`，于是 `packages/runtime/admission/gate.ts#mapActivationError` 落进默认分支 → `TEAM_RUNTIME_DURABLE_WRITE_FAILED`。现在适配器先把工厂错误的 `name`/`code` 提炼成 `causeName`/`causeCode`（只接受非空字符串码；非对象按 `typeof` 记账），再由 gate 的新分支 `CHILD_SESSION_CREATION_FAILED`：非空 `causeCode` → `TEAM_RUNTIME_POLICY_RESOLUTION_FAILED` 并把原 `details` 原样带过去；无类型化码（超时、崩溃等未分类故障）→ 仍是 `DURABLE_WRITE_FAILED`，p6t1 R8 的语义一个没动。
+- 为什么选 `POLICY_RESOLUTION_FAILED` 而不是新码：step 13 正是受治 realm 安装的位置，策略装不上就是"有效策略解析失败、fail closed"；它**已经**在 `REMOTE_BACKING_ERROR_CODES` 里（`packages/remote/src/handlers/dispatch.ts:187`），所以不扩契约、不碰封闭词表。精确的安装码以 `details.causeCode` 形式保留，先例是 `mapLifecycleCoreError` 的 `details.lifecycleCode`。
+- 守卫：`packages/runtime/test/p6t1-recovery.test.ts` 追加 `P6-T1 R187-C1/C2/C3`（8 条断言）：策略拒绝的类型/细节/消息保真、**词表不得变宽**（断言 `MEMBER_ASK_UNENFORCEABLE` **不在** `REMOTE_BACKING_ERROR_CODE_SET` 内）、无码/空码/数字码/抛字符串一律回落到 `DURABLE_WRITE_FAILED`、成功路径与 barrier 路径不变。
+- 一次失败尝试也记账（两腿红，日志 `dev/agent-workflow/evidence/r188-trial44/gates/gate-fixc.log`）：先用独立测试文件写断言 → typecheck 红（`SessionDurabilityPort` 不是 `activation/index` 的导出符号），census 红（多一个被扫描文件把 `p4t6` 的"1312 files scanned"订正单顶翻）。修法：**不新建被扫描文件**，把断言并进既有 `p6t1-recovery.test.ts`，请求类型用 `Parameters<ReturnType<typeof createActivationChildAdapter>['createChildSession']>[0]` 从工厂本身推导。
+- 门禁：`166e71c23` = `pass=10 fail=0 skip=0 refused=0`（297.6 s）；`74726e368`（`.44` release commit）= 同（298.9 s）；均单独跑、不与构建/世界重叠。`artifacts-at-head` 两次都是 `compared=1975 drift=0`（HEAD 自带自己的 build）。
+- 状态：`v0.3.0-trial.44` 已切并推送（annotated，peel `74726e368`）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；未加 wire 字段、未扩错误词表。
+
+**Round 188 —— `.44` 四世界复测：修复成立，但耐久层被点出两个洞（同日）**
+
+- 四个全新世界（rc.5 ×2：13501/13503；rc.2 ×2：3291/3293）从 `.44` 的 tag 字节重装，各一名互不通知的测试员，同一份 A/B/C/D/E/G/F 简报。判定：**A/B/D/E 4/4 PASS**（归属与重启可见、权限变更通知 `[team-perm-changed` 落到 worker 的 `agent/inbox/spliced`、envelope 缺口、真实委派链 + 两套 preset 在两个宿主代上都可用）；**C 4/4 修复成立**：`member.create` 上外层 `TEAM_RUNTIME_POLICY_RESOLUTION_FAILED`、`details.cause.details.causeCode = MEMBER_ASK_UNENFORCEABLE`、`causeName = TeamServiceInstallError`、`providerCode = ACTIVATION_CHILD_SESSION_CREATION_FAILED`，消息点名模板/工具/路径与修法，无成员、无子会话、无 `/work/report.md`、无 pending 审批。
+- **独立复核（不靠四个子代理的结论）**：`dev/agent-workflow/evidence/r188-trial44/scan-evidence.mjs` 重扫四个世界的全部 wire 信封 —— `internal-error` **0 次**；带 `MEMBER_ASK_UNENFORCEABLE` 的 6 个信封 6/6 同时带策略码与 `causeCode`；带 `TEAM_BLUEPRINT_SOURCE_INVALID` 的 8 个信封 8/8 带非空 `details.cause.details.code`。读数 `R188-SCAN: clean`。
+- **两处"简报写错"被舰队证伪（是文档错不是产品错）**：① 拒绝发生在 **`member.create`**，不是 `team.create`——受治 realm 在成员创建/首次挂载时编译，所以坏蓝图**团队本身会被成功建出来**（root + Leader），要到加人那一步才被拒；② 简报写的 `details.causeCode` 路径不存在，remote 层统一嵌成 `details.cause.details.causeCode`。G 项"任何 RUNNING 即 FAIL"也太字面：活干完后非 Leader 全终态，恒 `RUNNING` 的只有 Leader 的耐久根行，而徽标计数函数 `deriveTeamDockCounts`（`team-dock-model.ts:110`，R158-D1）**显式跳过 Leader**，按徽标口径不陈旧——但 GUI 像素仍未验证。
+- **新缺陷（已建 #844，未修）**：被拒的 `member.create` 4/4 世界留下永远收不尾的 `PREPARED` operation（`op-0w1a3i50rk2pw80hce25j0pt` / `op-1k35hrs0ajondd0bxy0oe0cy` / `op-0x9v77b10nq4na13cm5ct0de` + `op-0xobybm036ymlf1h84fi8163` / `op-0otme220g5shsv1ywdusc06k`），2/4 世界还留下**空的孤儿子会话记录**（`session-team-child-a20ccf…`（w1）、`…-0e55def25…`/`…-ca850ae8f…`（w3）：`seq` 全 `-1`、`lastTurn: 0`、无事件、账本不引用）。触发条件比 #838 描述的宽（**任何**在激活阶段抛出的拒绝）。孤儿会话在重启后是否可见**未测成**（复核探针撞上我自己的双 boot writer-lock 竞争），记 UNKNOWN，不写成"已确认/已排除"。
+- 一处构造性味道（未修、未证明影响界面）：`s6-live-overlay.ts:124` 对每个 resident 行在每次投影读时把 `liveActivity.lastActivityAt` 盖章成 `now()`，Leader 恒 resident → 它的"最后活动时间"永远是刚刚；任何不走 `deriveTeamDockCounts` 的消费者会永远显示"活跃"。#835 已补这份证据与徽标计数源码口径。
+- 本轮简报的两处笔误也已修正到 `dev/agent-workflow/evidence/r188-trial44/fleet/SUMMARY.md` §7：夹具路径原先指向本地 `.artifacts/r186/fixtures/`（r186 收尾时已不存在，四世界改从 `tests/homes/r186-w*/blueprints/` 原样复制，sha256 一致；两份夹具已重新落回 `dev/agent-workflow/evidence/r188-trial44/fixtures/`）；`.env` 在**仓库根**，不在世界目录。
+- 边界不变：全部证据只到「宿主 console 文本 + HTTP 响应字节 + 耐久域 JSON + 纯函数源码」；**真实浏览器 GUI 从未打开过**（本机无 `bsk`），"GUI 已修"不是已证事实；四个世界端口全部回到 `000`。
+- 状态：`v0.3.0-trial.44` 是当前 trial（peel `74726e368`）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。

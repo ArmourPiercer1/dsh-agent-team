@@ -1,0 +1,12 @@
+2026-12-06T10:27:55.916Z start
+2026-12-06T10:27:55.935Z sending task2
+2026-12-06T10:27:56.385Z sent rc=0
+2026-12-06T10:27:56.149Z i=1 lifecycle=CREATED running=true
+2026-12-06T10:27:56.154Z RUNNING detected lifecycle=CREATED running=true
+2026-12-06T10:27:56.180Z mutation id=97d37c8d-d789-4ed1-b9c2-1a9199698c41
+2026-12-06T10:27:56.431Z mutate attempt=1 http done
+2026-12-06T10:27:56.454Z attempt=1 changed=0 body={"type":"server-response","rpcId":"rpc-1796552876189963276-72","result":{"ok":true,"value":{"data":{"changed":false,"reason":"mutation-proposal-pending"},"provenance":{"origin":"team-remote","method":"override.mutatePermission","endpoint":"override.mutatePermission","contractVersion":7,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
+2026-12-06T10:27:56.571Z intervention id=int-case-0o8pq3j0xflwaa0oo0hdt0bn
+2026-12-06T10:27:57.452Z mutate attempt=2 http done
+2026-12-06T10:27:57.474Z attempt=2 changed=1 body={"type":"server-response","rpcId":"rpc-1796552877133701613-118","result":{"ok":true,"value":{"data":{"changed":true},"provenance":{"origin":"team-remote","method":"override.mutatePermission","endpoint":"override.mutatePermission","contractVersion":7,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
+2026-12-06T10:27:57.539Z done changed=1

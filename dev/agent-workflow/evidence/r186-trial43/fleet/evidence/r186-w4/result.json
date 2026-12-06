@@ -1,0 +1,109 @@
+{
+  "world": "r186-w4",
+  "host": "0.2.0-rc.2",
+  "port": 3273,
+  "tag": "v0.3.0-trial.43",
+  "plugin": "dsh-agent-team@0.3.0-trial.43",
+  "dshHome": "tests/homes/r186-w4",
+  "report": "REPORT.md",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "claim": "A team created after boot is owned and visible to the creating client immediately, and stays owned/visible/readable after a host restart (workspace membership, team.listRoots, session reads all survive).",
+      "rootSessionId": "session-740190f0-94e1-48ab-87b5-ce19762510b7",
+      "evidence": [
+        "A0-workspace-before.json",
+        "A-create.json",
+        "A-create-params.json",
+        "A-workspace-immediately-after.json",
+        "A-listroots-before-restart.json",
+        "A-session-page-before-restart.json",
+        "A-session-events-404.http",
+        "A-workspace-after-restart.json",
+        "A-listroots-after-restart.json",
+        "A-session-page-after-restart.json",
+        "host-1.log",
+        "host-2.log"
+      ],
+      "notes": "Immediately after team.create: workspace.sessionIds non-empty (ownsRoot true). After restart: workspace membership intact, team.listRoots still lists the root, session/page still returns records. Host console (host-2.log) logs 'ISSUE #826: revived durable Team root'."
+    },
+    "B": {
+      "verdict": "PASS",
+      "claim": "A member that is still RUNNING when its execution permission mutation is approved receives the M1 '[team-perm-changed ...]' notice in its own session stream.",
+      "rootSessionId": "session-team-child-b6948e68c1c3d1b4926ed4c3b859e5d8",
+      "memberInstanceId": "inst-1rz8l0y0ac9x",
+      "evidence": [
+        "B2-member-create.json",
+        "B2-member-send.json",
+        "B2-mutate-try1.json",
+        "B2-mutate-retry.json",
+        "B2-intervention-list.json",
+        "B2-intervention-act.json",
+        "B2-session-list-at-changed.json",
+        "B2-child-page.json",
+        "B-worker-record-with-notice.json"
+      ],
+      "notes": "Mutation first returned {changed:false, reason:'mutation-proposal-pending'}; intervention.act allow -> {outcome:'decided'}; redelivered mutation -> {changed:true, changedAt 2026-12-06T10:28:38.827Z} while session/list reported running:true. Notice observed twice: agent/inbox/spliced with data.target 'next-step' (seq 16) and user/message with surfaceOp 'append' (seq 24), both source.kind 'plugin:dsh-agent-team'. A first untimed attempt failed to show the notice because the worker turn had already ended before the approval landed (running:false); that failed shape is preserved in B-* files and is the reason B2 was run with the member kept alive."
+    },
+    "C": {
+      "verdict": "PASS",
+      "claim": "An ask-lane permission that is also granted by the ceiling is rejected at realm-plan compile time (member.create / first load), not silently accepted, and the rejection is readable and names the offending template/tool/path plus a fix.",
+      "rootSessionId": "session-590a0d9e-724a-4e08-a4a2-c854993a1522",
+      "evidence": [
+        "C-catalog-get.json",
+        "C-team-create.json",
+        "C03-member-create.json",
+        "C04-projection-after-reject.json",
+        "C05-intervention-list-after-reject.json",
+        "C06-failed-operation-rows.json"
+      ],
+      "notes": "Team (blueprint C-ask-unenforceable) created OK; the unenforceable ask lane is caught when the realm plan compiles at member.create v9. Response is a readable error whose message contains 'TeamServiceInstallError: MEMBER_ASK_UNENFORCEABLE: <template/tool/path> ... fix: ...'. Caveats recorded, not upgraded: (1) the OUTER code was TEAM_RUNTIME_DURABLE_WRITE_FAILED, not the brief's expected TEAM_RUNTIME_COMPATIBILITY_BLOCKED, and MEMBER_ASK_UNENFORCEABLE appears in the message text rather than as a structured details.code; (2) one PREPARED operation row (op-0mlcvtz0w55tsq0iq0egh0jl, member inst-0zsayh70bf17) is left behind by the failed create. No worker member row, no approval intervention, and no file write occurred."
+    },
+    "D": {
+      "verdict": "PASS",
+      "claim": "An ask-lane permission declared without a request-control envelope is rejected at blueprint load, on both catalog.get and team.create, with both the outer code and the structured inner cause.",
+      "rootSessionId": "session-a68b86b8-6a32-48ec-b2fb-e258528a1a05",
+      "evidence": [
+        "D01-catalog-get.json",
+        "D02-team-create.json"
+      ],
+      "notes": "Fixture D-ask-without-control. catalog.get and team.create both return TEAM_BLUEPRINT_SOURCE_INVALID with details.cause.details.code == 'MEMBER_ASK_WITHOUT_CONTROL'. A root id was reserved but no durable team was created, as expected for a load-time rejection."
+    },
+    "E": {
+      "verdict": "PASS",
+      "claim": "The shipped trial-team blueprint rev4 runs end-to-end: leader delegates to a worker that executes bash 'echo hello' and returns the real output, with the control-request/approval chain and ledger ordering intact; agentPresets resolve to real content.",
+      "rootSessionId": "session-9c76ae1c-f70b-474c-9a77-3bc2fe86d7af",
+      "evidence": [
+        "E01-team-create.json",
+        "E02-agentPresets-list.json",
+        "E04-agentPreset-team-standard.json",
+        "E04-agentPreset-team-cordis.json",
+        "E03-leader-send.json",
+        "E06-ledger.json",
+        "E07-session-list.json",
+        "E08-worker-events.json",
+        "E08-officer-events.json",
+        "E09-operations-all.json"
+      ],
+      "notes": "Ledger order: seq20 provision e-worker, 21 delegate, 23 control-request, 24/25 wake to officer, 26 decision allow, 27 closed completed, 28 lifecycle. Worker tool/call + tool/result yield 'hello\\n[Command finished with exit code 0]'. Officer session shows team_list_pending_control then team_resolve_control action allow. Both agentPresets (team-standard 5653B, team-cordis 5533B) return real non-empty preset bodies. E-root operations are COMMITTED."
+    },
+    "F": {
+      "verdict": "PASS",
+      "claim": "Honesty self-check: 'a real browser GUI was not opened in this world' remains true; no GUI-level rendering claim is made anywhere.",
+      "evidence": [
+        "REPORT.md"
+      ],
+      "notes": "Every A-E statement comes from HTTP response bytes, on-disk JSON, or host console text. Inferences (e.g. that the GUI would render the same rejection text; that the officer decision is an independent agent turn) are labelled inferred, not observed."
+    }
+  },
+  "unknowns": [],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "notes": [
+    "Teardown verified: port 3273 returns 000, ss shows no listener, no dsh web --port 3273 process remains (port-after.txt).",
+    "Boot tokens were redacted from host-1.log and host-2.log; no live token remains on disk (NO_LIVE_TOKEN_FOUND).",
+    "Tool-shape deviations from the brief, kept as observed rather than silently worked around: (a) POST /api/session/events is HTTP 404 'not found' on rc.2, so all event reads used session/page with {request:{address,throughSeq}} (A-session-events-404.http); (b) member.create v9 additionally requires requestToken (1..255 opaque) and payload.label (non-empty); (c) caller.humanId must equal an owned root - 'probe' is rejected with TEAM_REMOTE_PRINCIPAL_INVALID 'spoofed-human', so humanId = teamSessionId was used; (d) catalog.get takes blueprintRevision, not revision.",
+    "Probe C caveats are stated in the report, not hidden: outer code TEAM_RUNTIME_DURABLE_WRITE_FAILED vs the expected TEAM_RUNTIME_COMPATIBILITY_BLOCKED, MEMBER_ASK_UNENFORCEABLE present in message text only, and one PREPARED operation row left by the failed member.create.",
+    "Iron rules respected: :3080, ~/.dsh, ~/.bsk, other worlds, tracked files and git were never touched; no repo-level build or test was run; all commands ran with proxy variables unset; no API key or token= value was printed or landed in evidence."
+  ]
+}

@@ -1,0 +1,1 @@
+{"request":{"requestId":"req-e-1","sessionId":"session-02d1f086-cc0f-45c2-a941-2056e9721e95","mode":"queue","content":[{"type":"text","text":"Create one worker member (label worker-e) and then delegate exactly this task to that worker: run the shell command `echo hello` and report the command stdout. Do not run the command yourself. Wait for the result and report it."}]}}

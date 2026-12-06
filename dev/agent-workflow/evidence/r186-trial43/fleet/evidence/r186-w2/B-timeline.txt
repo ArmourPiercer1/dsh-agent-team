@@ -1,0 +1,17 @@
+40 2026-12-06T10:26:25.232Z turn/end
+41 2026-12-06T10:27:55.996Z agent/inbox/spliced target=next-turn inserted=1 text=[{"content":[{"type":"text","text":"[team-relay] from=human:session-94b81fc9-7595-40d5-a170-4bb1d396a196 to=inst-0kxao440pj1e (label: worker-b)\nsubject=probe-b
+42 2026-12-06T10:27:55.997Z turn/start
+43 2026-12-06T10:27:55.997Z agent/inbox/spliced target=next-turn inserted=0 text=[]
+44 2026-12-06T10:27:56.029Z step/start
+45 2026-12-06T10:27:56.029Z user/message [{"type":"text","text":"[team-relay] from=human:session-94b81fc9-7595-40d5-a170-4bb1d396a196 to=inst-0kxao440pj1e (label: worker-b)\nsubject=probe-b-long\nCreat
+46 2026-12-06T10:27:56.618Z session-log-deepseek/delivery-accepted
+47 2026-12-06T10:27:57.389Z agent/inbox/spliced target=next-step inserted=1 text=[{"content":[{"type":"text","text":"[team-perm-changed team=session-94b81fc9-7595-40d5-a170-4bb1d396a196 instance=inst-0kxao440pj1e generation=1]\n\nA dynamic p
+48 2026-12-06T10:28:00.198Z assistant/message
+49 2026-12-06T10:28:00.199Z tool/call
+50 2026-12-06T10:28:00.229Z tool/result
+51 2026-12-06T10:28:00.230Z step/end
+52 2026-12-06T10:28:00.230Z agent/inbox/spliced target=next-step inserted=0 text=[]
+53 2026-12-06T10:28:00.250Z step/start
+54 2026-12-06T10:28:00.251Z user/message [{"type":"text","text":"[team-perm-changed team=session-94b81fc9-7595-40d5-a170-4bb1d396a196 instance=inst-0kxao440pj1e generation=1]\n\nA dynamic permission ov
+55 2026-12-06T10:28:01.659Z session-log-deepseek/delivery-accepted
+56 2026-12-06T10:28:03.618Z assistant/message

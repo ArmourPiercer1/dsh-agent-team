@@ -1,0 +1,13 @@
+2026-12-06T11:14:23.476Z boot7 ok
+http=200 out=E2-agentpresets-list.json
+2026-12-06T11:14:23.556Z list http=200 out=E2-agentpresets-list.json
+2026-12-06T11:14:23.562Z list body: {"type":"server-response","rpcId":"rpc-1796555663480324448-2","result":{"ok":true,"value":{"presets":[{"id":"standard","order":1,"isDefault":true},{"id":"ptc","order":2,"isDefault":false},{"id":"minimal","order":3,"isDefault":false},{"id":"cordis","order":4,"isDefault":false},{"id":"a5sf-governed-member","order":50,"isDefault":false},{"id":"team-standard","order":60,"isDefault":false},{"id":"team-cordis","order":61,"isDefault":false}]}}}
+http=200 out=E2-preset-team-standard.json
+2026-12-06T11:14:23.621Z read team-standard http=200 out=E2-preset-team-standard.json
+2026-12-06T11:14:23.627Z team-standard body-start: {"type":"server-response","rpcId":"rpc-1796555663566226802-2","result":{"ok":true,"value":{"agentPreset":"team-standard","content":"- id: persona\n  name: '@deepseek-ai/dsh-persona'\n  config:\n    prefix: |-\n      You are a TEAM MEMBER in a governed DSH Agent Team. Work reaches you only through the TeamSession centre
+team-standard result.ok=true valueType=object textLen=5598 lines=1
+http=200 out=E2-preset-team-cordis.json
+2026-12-06T11:14:23.663Z read team-cordis http=200 out=E2-preset-team-cordis.json
+2026-12-06T11:14:23.668Z team-cordis body-start: {"type":"server-response","rpcId":"rpc-1796555663650034384-2","result":{"ok":true,"value":{"agentPreset":"team-cordis","content":"- id: persona\n  name: '@deepseek-ai/dsh-persona'\n  config:\n    prefix: |-\n      You are a TEAM MEMBER in a governed DSH Agent Team. Work reaches you only through the TeamSession centre: 
+team-cordis result.ok=true valueType=object textLen=5480 lines=1
+2026-12-06T11:14:28.271Z E2 done portAfter=000 ss=EMPTY
