@@ -25,7 +25,7 @@ export type { ActivationErrorCode } from './errors.js';
 export { ACTIVATION_TOKEN_MAX_LENGTH, activationOperationIdentity, activationOperationKey, allocateActivationInstanceId, } from './identity.js';
 export { BLUEPRINT_DOMAIN_TO_REQUIREMENT_TYPE, admitSource, allocateCheckedInstanceId, checkCallerAuthority, checkQuota, computeOverlayBounds, countTeamQuota, effectivePolicyValues, evaluateActivationCompatibility, resolveActivationPolicy, resolveBoundBlueprint, resolveCreationFields, resolveTeamSession, resolveTemplate, selectPolicyOverrides, toActivationRequirements, } from './checks.js';
 export type { QuotaCountingView, ResolvedBoundBlueprint, ResolvedCreationFields, } from './checks.js';
-export { createActivationChildAdapter } from './adapter.js';
+export { PERMANENT_ACTIVATION_CAUSE_CODES, createActivationChildAdapter, } from './adapter.js';
 export { LEADER_INSTANCE_ID, createActivationProvider, mapActivationDurableError, } from './provider.js';
 export type { ActivationTeamDomain } from './provider.js';
 //# sourceMappingURL=index.d.ts.map

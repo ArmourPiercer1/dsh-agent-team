@@ -36,6 +36,35 @@ import type { AgentFactoryAdapter } from '../../storage/provisioning/index.js';
 import type { ChildSessionFactoryPort } from './types.js';
 import type { SessionDurabilityPort } from '../member-residency/index.js';
 /**
+ * Step-13 cause codes whose refusal is PERMANENT for the logical operation.
+ *
+ * The step-13 factory call is also where the governed realm is compiled and
+ * the member's service product installed, so a policy/install REFUSAL (a
+ * typed error carrying its own closed code) reaches the adapter's catch
+ * instead of a transient factory fault. Some of those refusals are
+ * properties of the requested authority itself: no amount of retrying the
+ * SAME logical operation can change the answer, because only a blueprint or
+ * template edit can — a new attempt is a NEW logical operation (a new
+ * requestToken). The template's ask and the ceiling lane it collides with are
+ * both read from the BOUND blueprint alone (`product-assembly.ts`'s
+ * `assertMemberAsksAreEnforceable` takes only the parsed blueprint + its
+ * `memberIoCeilings[]` entry), so no durable in-session mutation — no
+ * permission override, no policy state, no runtime fact — can make the same
+ * operation succeed. The provider settles exactly these refusals to the
+ * terminal FAILED row (issue #844) so the reservation cannot sit PREPARED
+ * forever (it would keep counting as an in-flight quota reservation).
+ *
+ * ONLY permanent causes belong here. A retryable fault (an untyped factory
+ * fault, a durability-barrier rejection, a binding/commit fault) must keep
+ * the row PREPARED: that is the deliberate roll-forward contract
+ * (`p6t1-recovery.test.ts` R7/R8) — the same logical operation re-drives
+ * the idempotent effects and converges.
+ *
+ * The set is closed but ADDITIVE: a future cause joins only after the same
+ * "retry cannot change the outcome" argument is made for it.
+ */
+export declare const PERMANENT_ACTIVATION_CAUSE_CODES: ReadonlySet<string>;
+/**
  * Build the activation child-session adapter over the factory + durability
  * ports.
  *

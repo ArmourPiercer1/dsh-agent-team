@@ -81,6 +81,7 @@ import {
   createProvisioningCoordinator,
 } from '../../storage/provisioning/index.js'
 import type {
+  ProvisionResult,
   ProvisioningCoordinator,
   ProvisionRequest,
 } from '../../storage/provisioning/index.js'
@@ -95,7 +96,10 @@ import {
 } from '../agent-setup/binder/index.js'
 import type { TeamAgentBindResult } from '../agent-setup/binder/index.js'
 import { createCompatibilityAuthority } from '../compatibility/index.js'
-import { createActivationChildAdapter } from './adapter.js'
+import {
+  PERMANENT_ACTIVATION_CAUSE_CODES,
+  createActivationChildAdapter,
+} from './adapter.js'
 import {
   allocateCheckedInstanceId,
   admitSource,
@@ -589,7 +593,24 @@ export function createActivationProvider(ports: ActivationPorts): ActivationProv
       }
       // Roll-forward through the provisioning coordinator: idempotent effects,
       // self-ensuring stages, terminal convergence to COMMITTED.
-      const committed = await coordinator.recover(provisionRequest)
+      //
+      // R844: a PREPARED row left by a crash after allocate (or by an
+      // activation that hit a permanent step-13 refusal BEFORE this fix)
+      // is only reachable on THIS path, so the same permanent-refusal
+      // settlement applies here. Scope stays the SAME: only the re-drive
+      // call; the convergence assertion below is not an external effect
+      // and must never settle the row.
+      let committed: ProvisionResult
+      try {
+        committed = await coordinator.recover(provisionRequest)
+      } catch (error) {
+        throw await settlePermanentStep13Refusal(
+          error,
+          coordinator,
+          identity.operationId,
+          provisionRequest.instanceId,
+        )
+      }
       if (committed.committed !== true || committed.childSessionId === undefined) {
         throw new ActivationError(
           ACTIVATION_ERROR_CODES.OPERATION_FAILED,
@@ -1272,17 +1293,35 @@ export function createActivationProvider(ports: ActivationPorts): ActivationProv
       request.markReservationStarted?.()
       await coordinator.allocate(provisionRequest)
 
-      // step 13: child Agent+Session (external effect + unconditional barrier)
-      await coordinator.createChildSession(provisionRequest)
-      const status = coordinator.status({ instanceId })
-      if (status.childSessionId === undefined) {
-        throw new ActivationError(
-          ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED,
-          `activation: the child session was not recorded after creation for instance '${instanceId}' (durable state anomaly)`,
-          { instanceId, stage: status.stage },
+      // step 13 only (issue #844, first half): a PERMANENT step-13 refusal
+      // (a typed cause in PERMANENT_ACTIVATION_CAUSE_CODES) is settled to
+      // the terminal FAILED row instead of leaving the reservation
+      // PREPARED forever. The try STOPS here on purpose: steps 14/15 and
+      // the post-commit binder must never be able to settle a committed
+      // row. Every OTHER step-13 failure keeps the roll-forward contract —
+      // the row stays PREPARED and the same logical operation re-drives
+      // (R7/R8). See settlePermanentStep13Refusal.
+      let childSessionId: string
+      try {
+        // step 13: child Agent+Session (external effect + unconditional barrier)
+        await coordinator.createChildSession(provisionRequest)
+        const status = coordinator.status({ instanceId })
+        if (status.childSessionId === undefined) {
+          throw new ActivationError(
+            ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED,
+            `activation: the child session was not recorded after creation for instance '${instanceId}' (durable state anomaly)`,
+            { instanceId, stage: status.stage },
+          )
+        }
+        childSessionId = String(status.childSessionId)
+      } catch (error) {
+        throw await settlePermanentStep13Refusal(
+          error,
+          coordinator,
+          identity.operationId,
+          instanceId,
         )
       }
-      const childSessionId = String(status.childSessionId)
 
       // step 14: TeamDomain binding
       await coordinator.bindChildSession(provisionRequest)
@@ -1353,6 +1392,74 @@ export function mapActivationDurableError(error: unknown, context: Record<string
         { ...context, code: error.code },
       )
     }
+  }
+  throw error
+}
+
+/**
+ * Issue #844 (first half): settle a PERMANENT step-13 refusal to the
+ * journal's terminal FAILED row, then re-throw the SAME refusal.
+ *
+ * Step 13 is also where the governed realm is compiled, so a policy/install
+ * REFUSAL (a typed cause such as `MEMBER_ASK_UNENFORCEABLE`) reaches the
+ * adapter's `CHILD_SESSION_CREATION_FAILED` catch — but no retry of the SAME
+ * logical operation can change a refusal that is a property of the requested
+ * authority. Leaving such a refusal PREPARED (the pre-#844 behaviour) made
+ * the operation permanently in-flight: the step-7 quota counted it forever
+ * and every re-drive repeated the same refusal.
+ *
+ * Settlement is EXACTLY scoped: only an ActivationError with
+ * `CHILD_SESSION_CREATION_FAILED` whose typed `details.causeCode` is in
+ * {@link PERMANENT_ACTIVATION_CAUSE_CODES}. Anything else — an untyped
+ * factory fault, a barrier rejection, a binding/commit fault — is re-thrown
+ * UNTOUCHED and the row stays PREPARED (the deliberate roll-forward contract,
+ * p6t1 R7/R8).
+ *
+ * The refusal is never masked: after a successful settlement the ORIGINAL
+ * ActivationError is re-thrown unchanged (same code/details/message, same
+ * wire identity). A settlement fault (the durable write itself failing) does
+ * not replace it either — the refusal still wins, and the details gain
+ * `settlementWriteFailed: true` plus a bounded `settlementError` text.
+ *
+ * Called from BOTH paths that can meet a step-13 refusal: the fresh
+ * activation (step 13) and the re-drive (`coordinator.recover`, the only
+ * path to a PREPARED row left by a crash or by a refusal predating this
+ * fix).
+ */
+async function settlePermanentStep13Refusal(
+  error: unknown,
+  coordinator: ProvisioningCoordinator,
+  operationId: string,
+  instanceId: string,
+): Promise<never> {
+  if (
+    !isActivationError(error) ||
+    error.code !== ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED
+  ) {
+    throw error
+  }
+  const causeCode = error.details?.['causeCode']
+  if (typeof causeCode !== 'string' || !PERMANENT_ACTIVATION_CAUSE_CODES.has(causeCode)) {
+    throw error
+  }
+  // No tokens, no secrets: the cause code and the instance are already on
+  // the wire in the refusal's details. This text rides
+  // `details.failureDiagnostic` verbatim on every later replay.
+  const diagnostic =
+    `activation: step 13 (child-session creation) was permanently refused for member '${instanceId}' with cause '${causeCode}' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)`
+  try {
+    await coordinator.journal.fail(operationId, diagnostic)
+  } catch (settlementError) {
+    // The durable settlement failed; the refusal must still be what the
+    // caller sees (never a storage error standing in for a policy decision).
+    // The marker is objective: the row is still PREPARED. The settlement
+    // fault's readable text is carried along (bounded; it is a journal
+    // error over an operation id, never a token or credential).
+    throw new ActivationError(error.code, error.message, {
+      ...(error.details ?? {}),
+      settlementWriteFailed: true,
+      settlementError: String(settlementError).slice(0, 400),
+    })
   }
   throw error
 }

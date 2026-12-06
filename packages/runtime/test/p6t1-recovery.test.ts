@@ -35,6 +35,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ACTIVATION_ERROR_CODES,
   activationOperationIdentity,
+  countTeamQuota,
   createActivationChildAdapter,
   isActivationError,
 } from '../activation/index.js'
@@ -603,6 +604,219 @@ describe('P6-T1 R8: a child-session factory fault leaves a recoverable PREPARED 
     expect(r8.recovery.error).toBe(undefined)
     expect(r8.recovery.result?.kind).toBe('activated')
     expect(r8.factoryCallsAfterRecovery).toBe(2)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// R844 (first half) — a PERMANENT step-13 refusal must become a terminal
+// FAILED operation row, not a PREPARED row that can never converge. The
+// refusal is a property of the requested authority (the governed realm
+// cannot enforce the template's ask), so no retry of the same logical
+// operation can succeed; the step-7 quota must stop counting it in-flight.
+// The settlement is deliberately NARROW: only a typed
+// CHILD_SESSION_CREATION_FAILED cause in PERMANENT_ACTIVATION_CAUSE_CODES.
+// An untyped fault keeps the R7/R8 roll-forward contract (N2).
+// ---------------------------------------------------------------------------
+const R844_PERMANENT_TOKEN = 'tok-p6t1-r844-permanent'
+const R844_UNTYPED_TOKEN = 'tok-p6t1-r844-untyped'
+const R844_FOREIGN_CAUSE_TOKEN = 'tok-p6t1-r844-foreign-cause'
+
+/** The step-7 view of the R844 world (the quota-release evidence). */
+function r844Quota(world: P6T1World): ReturnType<typeof countTeamQuota> {
+  return countTeamQuota(
+    {
+      members: world.domain.repositories.memberInstances.list(ROOT),
+      operations: world.domain.repositories.operations.list(),
+    },
+    ROOT,
+    String(P6T1_FIXTURE.workerTemplateId),
+  )
+}
+
+let r844Permanent: {
+  readonly refusalError: unknown
+  readonly phaseAfterRefusal: string | undefined
+  readonly failureDiagnostic: string | undefined
+  readonly childRecorded: boolean
+  readonly membersAfterRefusal: number
+  readonly quotaAfterRefusal: ReturnType<typeof countTeamQuota>
+  readonly factoryCallsAfterRefusal: number
+  readonly replayError: unknown
+  readonly replayPhase: string | undefined
+  readonly factoryCallsAfterReplay: number
+}
+{
+  const identity = activationOperationIdentity(ROOT, 'leader-explicit', R844_PERMANENT_TOKEN)
+  const world = await createP6T1World('p6t1x-r844-permanent')
+  try {
+    const request = makeRequest({ requestToken: R844_PERMANENT_TOKEN })
+    // The SAME install refusal shape R187-C1 pins on the wire.
+    world.childFactory.failNext(installRefusal())
+    const first = await runActivate(world, request)
+    const opRow = world.domain.repositories.operations.get(identity.operationId)
+    const membersAfterRefusal = world.domain.repositories.memberInstances.list(ROOT).length
+    const quotaAfterRefusal = r844Quota(world)
+    const factoryCallsAfterRefusal = world.childFactory.calls.length
+    // The terminal state must NOT be silently re-driven under the same token.
+    const replay = await runActivate(world, request)
+    const replayRow = world.domain.repositories.operations.get(identity.operationId)
+    r844Permanent = {
+      refusalError: first.error,
+      phaseAfterRefusal: opRow?.phase,
+      failureDiagnostic: opRow?.failureDiagnostic,
+      childRecorded: opRow?.childSessionId !== undefined,
+      membersAfterRefusal,
+      quotaAfterRefusal,
+      factoryCallsAfterRefusal,
+      replayError: replay.error,
+      replayPhase: replayRow?.phase,
+      factoryCallsAfterReplay: world.childFactory.calls.length,
+    }
+  } finally {
+    await destroyP6T1World(world)
+  }
+}
+
+let r844Untyped: {
+  readonly faultError: unknown
+  readonly phaseAfterFault: string | undefined
+  readonly failureDiagnostic: string | undefined
+  readonly membersAfterFault: number
+  readonly quotaAfterFault: ReturnType<typeof countTeamQuota>
+  readonly factoryCallsAfterFault: number
+}
+{
+  const identity = activationOperationIdentity(ROOT, 'leader-explicit', R844_UNTYPED_TOKEN)
+  const world = await createP6T1World('p6t1x-r844-untyped')
+  try {
+    const request = makeRequest({ requestToken: R844_UNTYPED_TOKEN })
+    world.childFactory.failNext(new Error('simulated untyped factory fault'))
+    const first = await runActivate(world, request)
+    const opRow = world.domain.repositories.operations.get(identity.operationId)
+    r844Untyped = {
+      faultError: first.error,
+      phaseAfterFault: opRow?.phase,
+      failureDiagnostic: opRow?.failureDiagnostic,
+      membersAfterFault: world.domain.repositories.memberInstances.list(ROOT).length,
+      quotaAfterFault: r844Quota(world),
+      factoryCallsAfterFault: world.childFactory.calls.length,
+    }
+  } finally {
+    await destroyP6T1World(world)
+  }
+}
+
+describe('P6-T1 R844-N1: a PERMANENT step-13 refusal settles to FAILED without masking itself', () => {
+  it('the caller still sees the step-13 refusal with its policy cause', () => {
+    assertActivationCode(r844Permanent.refusalError, ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED)
+    if (!isActivationError(r844Permanent.refusalError)) {
+      throw new Error('R844-N1: expected an ActivationError')
+    }
+    expect(r844Permanent.refusalError.details?.causeCode).toBe('MEMBER_ASK_UNENFORCEABLE')
+    // The wire identity of round 187 is unchanged: this is a policy refusal,
+    // never a durable-write failure.
+    expect(mapActivationError(r844Permanent.refusalError).code).toBe(
+      TEAM_RUNTIME_ERROR_CODES.POLICY_RESOLUTION_FAILED,
+    )
+  })
+
+  it('the durable operation is terminally FAILED with a readable diagnostic', () => {
+    expect(r844Permanent.phaseAfterRefusal).toBe(OPERATION_PHASES.FAILED)
+    expect(r844Permanent.failureDiagnostic).toContain('MEMBER_ASK_UNENFORCEABLE')
+    expect(r844Permanent.failureDiagnostic).toContain('step 13')
+    // The fixed phrase the diagnostic uses to state the member never existed.
+    expect(r844Permanent.failureDiagnostic).toContain('never created')
+    expect(r844Permanent.childRecorded).toBe(false)
+    expect(r844Permanent.membersAfterRefusal).toBe(0)
+    expect(r844Permanent.factoryCallsAfterRefusal).toBe(1)
+  })
+
+  it('the permanently refused reservation no longer counts as in-flight quota', () => {
+    expect(r844Permanent.quotaAfterRefusal.teamTotal).toBe(0)
+    expect(r844Permanent.quotaAfterRefusal.teamActive).toBe(0)
+    expect(r844Permanent.quotaAfterRefusal.templateTotal).toBe(0)
+  })
+
+  it('R844-N-B: the same-token replay is refused as OPERATION_FAILED (terminal, not retried)', () => {
+    assertActivationCode(r844Permanent.replayError, ACTIVATION_ERROR_CODES.OPERATION_FAILED)
+    if (!isActivationError(r844Permanent.replayError)) {
+      throw new Error('R844-N1: expected an ActivationError on replay')
+    }
+    const diagnostic = r844Permanent.replayError.details?.failureDiagnostic
+    expect(typeof diagnostic).toBe('string')
+    expect(String(diagnostic)).toContain('MEMBER_ASK_UNENFORCEABLE')
+    expect(r844Permanent.replayPhase).toBe(OPERATION_PHASES.FAILED)
+    // The terminal row is never re-driven: the factory is not called again.
+    expect(r844Permanent.factoryCallsAfterReplay).toBe(1)
+  })
+})
+
+describe('P6-T1 R844-N2: an UNTYPED step-13 fault keeps the PREPARED roll-forward contract', () => {
+  it('the row stays PREPARED with no diagnostic and still counts as in-flight', () => {
+    assertActivationCode(r844Untyped.faultError, ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED)
+    if (!isActivationError(r844Untyped.faultError)) {
+      throw new Error('R844-N2: expected an ActivationError')
+    }
+    expect(r844Untyped.faultError.details?.causeCode).toBe(undefined)
+    expect(r844Untyped.phaseAfterFault).toBe(OPERATION_PHASES.PREPARED)
+    expect(r844Untyped.failureDiagnostic).toBe(undefined)
+    expect(r844Untyped.membersAfterFault).toBe(0)
+    expect(r844Untyped.factoryCallsAfterFault).toBe(1)
+    // R7/R8's contract: a retryable fault must stay an in-flight reservation
+    // for the same-token roll-forward.
+    expect(r844Untyped.quotaAfterFault.teamTotal).toBe(1)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// R844-N-A — the whitelist is CLOSED. A typed cause code that is merely a
+// non-empty string must NOT be settled: only membership in
+// PERMANENT_ACTIVATION_CAUSE_CODES earns the terminal row. This is the guard
+// against an implementation that settles on "any typed refusal".
+// ---------------------------------------------------------------------------
+let r844ForeignCause: {
+  readonly faultError: unknown
+  readonly phaseAfterFault: string | undefined
+  readonly failureDiagnostic: string | undefined
+  readonly membersAfterFault: number
+  readonly factoryCallsAfterFault: number
+}
+{
+  const identity = activationOperationIdentity(ROOT, 'leader-explicit', R844_FOREIGN_CAUSE_TOKEN)
+  const world = await createP6T1World('p6t1x-r844-foreign-cause')
+  try {
+    const request = makeRequest({ requestToken: R844_FOREIGN_CAUSE_TOKEN })
+    world.childFactory.failNext(
+      Object.assign(new Error('simulated foreign typed refusal'), {
+        name: 'TeamServiceInstallError',
+        code: 'SOME_OTHER_REFUSAL',
+      }),
+    )
+    const first = await runActivate(world, request)
+    const opRow = world.domain.repositories.operations.get(identity.operationId)
+    r844ForeignCause = {
+      faultError: first.error,
+      phaseAfterFault: opRow?.phase,
+      failureDiagnostic: opRow?.failureDiagnostic,
+      membersAfterFault: world.domain.repositories.memberInstances.list(ROOT).length,
+      factoryCallsAfterFault: world.childFactory.calls.length,
+    }
+  } finally {
+    await destroyP6T1World(world)
+  }
+}
+
+describe('P6-T1 R844-N-A: only whitelisted permanent causes are settled', () => {
+  it('a typed cause OUTSIDE the whitelist keeps the row PREPARED', () => {
+    assertActivationCode(r844ForeignCause.faultError, ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED)
+    if (!isActivationError(r844ForeignCause.faultError)) {
+      throw new Error('R844-N-A: expected an ActivationError')
+    }
+    expect(r844ForeignCause.faultError.details?.causeCode).toBe('SOME_OTHER_REFUSAL')
+    expect(r844ForeignCause.phaseAfterFault).toBe(OPERATION_PHASES.PREPARED)
+    expect(r844ForeignCause.failureDiagnostic).toBe(undefined)
+    expect(r844ForeignCause.membersAfterFault).toBe(0)
+    expect(r844ForeignCause.factoryCallsAfterFault).toBe(1)
   })
 })
 
