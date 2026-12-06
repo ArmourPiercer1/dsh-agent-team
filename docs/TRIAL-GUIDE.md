@@ -284,7 +284,9 @@ round 188–190（2026-12-06）累计到 `v0.3.0-trial.46`，三轮都在修**�
   对这种拒绝**零日志**，所以"控制台能看到原因"这一项是空检查，不算验过。
 - **本轮的安装不是从 GitHub 装的**：这台机器出网到 GitHub 不通（代理也死了），两个世界是从**本地裸镜像的同一个 tag**
   装出来的（`git+file://…`），字节与 tag 的 git 树一致，但 `github:` 远端安装路径、codeload 打包、远端 tag 可见性
-  **本轮都没有验证**；推送也仍然阻塞（本地 tag 与提交都在，网络恢复后一次性推）。`origin/vnext/a1-cut` 停在 `8dd2901ca`。
+  **本轮都没有验证**。（推送那半已经补上：写这一节时出网确实不通，但当晚网络恢复后已用 SSH 传输把
+  `vnext/a1-cut` 推到 `d1e730e07`、把 `v0.3.0-trial.46` 推到 origin，`ls-remote` 复核 peel = `86bda6711`；
+  https 传输对 git 仍是坏的，见 `SESSION_ROUTER_LOG.md` 的 Round 190 收尾条目。）
 - **真实浏览器 GUI 从未打开过**（本机没有 `bsk`）：徽标"0 运行中"与错误码在界面上的呈现都没有像素级证据；
   "GUI 已修"不是已证事实。
 
@@ -660,10 +662,10 @@ R149-D2 补上。
 
 | 项 | 值 | 如何自查 |
 | --- | --- | --- |
-| trial tag（当前） | `v0.3.0-trial.28`（annotated，round 159，peel `d09d96cba`；**相对 `.27` = 远端 52 个激活/团队错误码过网（#839）+ Officer 未接纳时打印底层 code/detail（#838 诊断半边）+ 保留 root ID 文案限定**，见 REPORT 第 53–54 行与 `evidence/r159-ship/`）；上一版 `.27`（round 158，peel `6bd11edb9`；dock 徽标 + Worker 可见一次性审批，见 REPORT 第 51–52 行）、`.26`（round 157，peel `5f2bd2e09`） | `git rev-parse v0.3.0-trial.26^{commit}` |
-| 前一个 trial tag | `v0.3.0-trial.24`（round 154；产品字节 = `.23` + Leader 侧 `recentDecisions` 投影（R149-D2），但发货技能文本仍说"不投影 decider"，`evidence/r154-ship/`）、`v0.3.0-trial.23`（round 152/153；产品字节 = `.22` + 受管行「以 Team 模式打开」不再被 `ADMISSION_REMOTE_UNAVAILABLE` 拒（R152-A）+ 蓝图 rev 4，`evidence/r152-blueprint/`、`evidence/r153-ship/`）、`v0.3.0-trial.22`（round 151；wake 文本三句，`evidence/r151-wake-payload/`） | `git rev-parse v0.3.0-trial.24^{commit}` |
-| tag 指向的 commit | `d09d96cba`（`.28` 的版本提交；`git rev-parse v0.3.0-trial.28^{commit}` 给的就是它）。**它不是包含本文档的最新提交**——报告/指南/证据的提交落在 tag 之后（`docs/**` 不在 `package.json#files` 里，不随包发货；tag 只需要版本行与要发货的 `.agents/skills`）。旧版的这一行曾写"就是包含本文档的那个提交"，对 `.24` 及更早的 tag 已经不成立，见下方勘误 | `git rev-parse v0.3.0-trial.26^{commit}` |
-| 包版本 | root `package.json` `version` = `0.3.0-trial.28` | `node -p "require('./package.json').version"` |
+| trial tag（当前） | `v0.3.0-trial.46`（annotated，round 190，peel `86bda6711`；**相对 `.45` = 同 token 重放一条已终结 `FAILED` 的操作时，回答新的封闭码 `TEAM_RUNTIME_OPERATION_FAILED`（`providerCode: ACTIVATION_OPERATION_FAILED`）而不是 `TEAM_RUNTIME_DURABLE_WRITE_FAILED`；新码已进远端封闭白名单，客户端 composition bundle 随之重建**，见本文 round 188–190 一节与 `dev/agent-workflow/evidence/r190-trial46/`） | `git rev-parse v0.3.0-trial.46^{commit}` |
+| 前一个 trial tag | `v0.3.0-trial.45`（annotated，round 189，peel `8dd2901ca`；修复提交 `092473eef`；**相对 `.44` = 一个被永久拒绝的成员激活把耐久操作行收成终态 `FAILED`（带 `failureDiagnostic`），而不是永远留在 `PREPARED`**，见 `dev/agent-workflow/evidence/r189-trial45/`）；历史标签（不再是当前）：`.44`（round 188，peel `74726e368`）、`.28`（round 159，peel `d09d96cba`；#839 的 52 个激活/团队错误码过网 + #838 诊断半边）、`.27`（round 158，peel `6bd11edb9`）、`.26`（round 157，peel `5f2bd2e09`） | `git rev-parse v0.3.0-trial.45^{commit}` |
+| tag 指向的 commit | `86bda6711`（`.46` 的版本提交；`git rev-parse v0.3.0-trial.46^{commit}` 给的就是它；它的父提交是修复提交 `42a8f8d56`）。**它不是包含本文档的最新提交**——报告/指南/证据的提交落在 tag 之后（`docs/**` 不在 `package.json#files` 里，不随包发货；tag 只需要版本行与要发货的 `.agents/skills`）。旧版的这一行曾写"就是包含本文档的那个提交"，对 `.24` 及更早的 tag 已经不成立，见下方勘误 | `git rev-parse v0.3.0-trial.46^{commit}` |
+| 包版本 | root `package.json` `version` = `0.3.0-trial.46` | `node -p "require('./package.json').version"` |
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
@@ -743,8 +745,10 @@ pnpm store path        # 必须回显 $PWD/.xdg-trial/pnpm/store/v11，否则先
 ### 3.2 安装
 
 ```bash
-pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.28
+pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.46
 ```
+
+> **本轮披露**：coordinator **没有**验证 `.46` 从 `github:` 远端的全新零状态安装——两个复测世界是从**本地裸镜像的同一个 tag**（`git+file://…`）装出来的，装出的字节与 tag 的 git 树一致；照上面这条命令跑的人，就是 `.46` 远端安装路径的第一个真实测试。
 
 - **ref 分隔符是 `#`**：`github:user/repo@vX` 在 pnpm 里不成立；
 - 这条命令把 tag 的 commit 作为 git 依赖装进 `$DSH_HOME/profiles/web`，**安装期不跑任何构建脚本**
@@ -763,9 +767,9 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 # 3) 兼容检查没有拒绝：安装输出里没有 "is incompatible with dsh" / 没有回滚提示
 ```
 
-预期（本轮实测）：
+预期（`github:` 安装的形状；本轮只在本地镜像上装过 `.46`，见 §3.2 披露）：
 
-- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.28"`；
+- `dependencies` 出现 `"dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.46"`；
 - `dsh.profile.bundles` 出现 `"dsh-agent-team"`，排在 `@deepseek-ai/dsh-base` / `@deepseek-ai/dsh-web-app` 之后；
 - `--dump-config` 输出里出现 `# == dsh-agent-team`，以及 `name: dsh-agent-team/host` 和
   `name: dsh-agent-team/web-transport` 两行；
@@ -778,11 +782,11 @@ pnpm dsh --profile web --dump-config | grep -nE "dsh-agent-team/(host|web-transp
 ```bash
 jq -r '.importers["."].dependencies["dsh-agent-team"].version' "$DSH_HOME/profiles/web/pnpm-lock.yaml" 2>/dev/null \
   || grep -A3 'dsh-agent-team' "$DSH_HOME/profiles/web/pnpm-lock.yaml" | head
-git rev-parse v0.3.0-trial.28^{commit}
+git rev-parse v0.3.0-trial.46^{commit}
 ```
 
 git 依赖在 `pnpm-lock.yaml` 里记录为 `github.com/ArmourPiercer1/dsh-agent-team/<40-hex-commit>`；
-两者必须是同一个 commit。本轮实测的解析值见 §12 的证据文件。
+两者必须是同一个 commit。历史轮次实测的解析值见 §12 的证据文件。
 
 ### 3.5 全新 home 的 stock 路径实测（round 142，2026-12-05）
 

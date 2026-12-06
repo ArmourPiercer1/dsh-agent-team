@@ -13716,3 +13716,10 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 门禁：`42a8f8d56`（修复 commit）= `pass=10 fail=0 skip=0 refused=0`（310.8 s）；`86bda6711`（`.46` release commit）= 同（309.1 s）；各自单独跑、不与构建/世界重叠；`artifacts-at-head` 仍 `compared=1975 drift=0`。
 - 仍未修的边界：① #844 后半——rc.5 上被拒激活留下的空孤儿子会话仍在盘上（宿主先宣布会话再装配、无删除缝），`CORE PATCH BUDGET = 0` 下动不了；② #835（anchor 团队不在 `workspace.json#sessionIds`）等裁决；③ 世界里的宿主 console 对安装拒绝**零日志**（前后 0 行），"控制台能看到原因"是空检查；④ **真实浏览器 GUI 从未打开过**（本机无 `bsk`），"GUI 已修"不是已证事实；⑤ 从 GitHub 远端安装与推送仍未验证。
 - 状态：`v0.3.0-trial.46` 已切（annotated，peel `86bda6711`；release commit `86bda6711` 的父是修复 `42a8f8d56`），tag 与两个提交都只在本地，**push BLOCKED**，`origin/vnext/a1-cut` 仍停在 `8dd2901ca`，网络恢复后一次性推；两个世界端口收工后 `000`（w1 的宿主先为协调者留着跑、`portAfter=401`，teardown 后归 `000`；w2 `portAfter=000`）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；key 只从仓库根 `.env` 由启动 shell 读。
+
+**Round 190 收尾 —— 推送落地 + 两条线上记录（2026-12-06T22:0x+08:00）**
+
+- 上一段写的"push BLOCKED"已被现实推翻：出网恢复后，https 传输对 git 仍是坏的（`GnuTLS, handshake failed`；本机 git 2.53 / libcurl 8.18.0 用 GnuTLS，而 `curl` 二进制是 OpenSSL，所以"命令行 curl 通"不代表 git 通），但 SSH 传输可用（`ssh -F /dev/null -i ~/.ssh/id_ed25519_github_wsl-llm -T git@github.com` → `Hi ArmourPiercer1!`；`-F /dev/null` 是因为系统 `ssh_config.d` 权限坏、`known_hosts` 只读）。
+- 推送结果（`ls-remote` 复核）：`refs/heads/vnext/a1-cut` = `d1e730e07991c857c99391f91fafcd7618e6bbd1`；`refs/tags/v0.3.0-trial.46` = `74312adbbf74ea1b2f1305809aa0d7b8eb07c7af`，peel = `86bda6711e966dfbf0110b168a926f4ec4e76c37`（与本地一致）。零 force-push，零历史改写。于是"远程上究竟有没有这些字节"从**未验证**变成**已复核**；"从 GitHub remote 安装"仍是未验证（下一轮可做）。
+- PR #822 上补了 round 189–190 的结算记录（comment id `7458691193`）；issue #844 上补了拆分说明（comment id `7458694296`）：前半（`PREPARED` 不收尾）在 `.45` 修好，后半（rc.5 空孤儿子会话）根因在宿主"先宣布会话再 `await setup?.()`"且无删除缝，`CORE PATCH BUDGET = 0` 下标记为 `CORE_SEAM_BLOCKER` 不修。
+- 纪律记一笔：`gh` 一开始报 "token is invalid"，其实是它吃到了已死的 `HTTP(S)_PROXY`；`env -u` 掉代理后同一个 token 走 `api.github.com` 是 200。以后所有 `gh`/`curl` 调用一律先 `env -u` 六个代理变量。
