@@ -1,0 +1,15 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13065/?token=<redacted>
+UTE2-WRITER-LOCK reclaimed previousPid=25 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=151150585 at=2026-12-06T01:17:45.370Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] bootstrap FAILED: RemoteError: Unknown agent preset: r177-no-such-preset
+    at Proxy.retain (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/preset/agent-preset-registry/src/index.ts:252:39)
+    at Object.apply (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/utils.ts:162:40)
+    at Proxy.mount (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/preset/agent-preset-registry/src/index.ts:298:35)
+    at Object.apply (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/utils.ts:162:40)
+    at Object.mount (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/host.js:811:24)
+    at file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/vnext/agent-bindings.mjs:1971:25
+    at file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/vnext/agent-bindings.mjs:949:24
+    at <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/src/index.ts:631:47)
+    at async <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/src/agent.ts:217:16)
+    at async Proxy.initializeAgent (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/src/index.ts:622:14)

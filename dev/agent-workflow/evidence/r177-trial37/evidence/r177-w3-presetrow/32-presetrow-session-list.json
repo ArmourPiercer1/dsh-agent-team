@@ -1,0 +1,479 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176h-mxb5iu0v-15q1",
+    "result": {
+      "ok": true,
+      "value": {
+        "items": [
+          {
+            "sessionId": "session-team-child-f322729fd373e6fc3d329a4917e63d32",
+            "updatedAt": 1796519831812,
+            "agentAvailable": true,
+            "formatStatus": "current",
+            "running": false,
+            "blank": true,
+            "cwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+            "projections": {
+              "kind": "sequenced",
+              "asOfSeq": 2,
+              "values": {
+                "userQuestions": {
+                  "active": [],
+                  "settled": []
+                },
+                "tokenUsage": {
+                  "uncachedInputTokens": 0,
+                  "outputTokens": 0,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "title": null,
+                "goal": null,
+                "modelSelection": {
+                  "lastUsed": null,
+                  "next": null
+                },
+                "agentPreset": null,
+                "workingDirectory": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+                "inbox": {
+                  "next-turn": [],
+                  "next-step": []
+                },
+                "permissions": {
+                  "currentValue": "workspace-write"
+                },
+                "subagentCatalog": [],
+                "subagentTiming": {
+                  "settledMs": 0
+                },
+                "subagent": null,
+                "agentTeam": {
+                  "enabled": false,
+                  "tasks": []
+                },
+                "plan": {
+                  "active": false,
+                  "pending": false
+                },
+                "conversationContinuation": null,
+                "sessionListMetadata": {
+                  "blank": true,
+                  "lastPromptAt": null
+                }
+              }
+            }
+          },
+          {
+            "sessionId": "r177-presetrow-root-mxb5it9m",
+            "updatedAt": 1796519831721,
+            "agentAvailable": true,
+            "formatStatus": "current",
+            "running": false,
+            "blank": true,
+            "cwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+            "projections": {
+              "kind": "sequenced",
+              "asOfSeq": 2,
+              "values": {
+                "userQuestions": {
+                  "active": [],
+                  "settled": []
+                },
+                "tokenUsage": {
+                  "uncachedInputTokens": 0,
+                  "outputTokens": 0,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "title": null,
+                "goal": null,
+                "modelSelection": {
+                  "lastUsed": null,
+                  "next": null
+                },
+                "agentPreset": null,
+                "workingDirectory": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+                "inbox": {
+                  "next-turn": [],
+                  "next-step": []
+                },
+                "permissions": {
+                  "currentValue": "workspace-write"
+                },
+                "subagentCatalog": [],
+                "subagentTiming": {
+                  "settledMs": 0
+                },
+                "subagent": null,
+                "agentTeam": {
+                  "enabled": false,
+                  "tasks": []
+                },
+                "plan": {
+                  "active": false,
+                  "pending": false
+                },
+                "conversationContinuation": null,
+                "sessionListMetadata": {
+                  "blank": true,
+                  "lastPromptAt": null
+                }
+              }
+            }
+          },
+          {
+            "sessionId": "r176-conflict-root-mxb5cfra",
+            "updatedAt": 1796519534177,
+            "agentAvailable": true,
+            "formatStatus": "current",
+            "running": false,
+            "blank": true,
+            "cwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+            "projections": {
+              "kind": "sequenced",
+              "asOfSeq": 3,
+              "values": {
+                "userQuestions": {
+                  "active": [],
+                  "settled": []
+                },
+                "tokenUsage": {
+                  "uncachedInputTokens": 0,
+                  "outputTokens": 0,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "title": null,
+                "goal": null,
+                "modelSelection": {
+                  "lastUsed": null,
+                  "next": null
+                },
+                "agentPreset": null,
+                "workingDirectory": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+                "inbox": {
+                  "next-turn": [],
+                  "next-step": []
+                },
+                "permissions": {
+                  "currentValue": "workspace-write"
+                },
+                "subagentCatalog": [],
+                "subagentTiming": {
+                  "settledMs": 0
+                },
+                "subagent": null,
+                "agentTeam": {
+                  "enabled": false,
+                  "tasks": []
+                },
+                "plan": {
+                  "active": false,
+                  "pending": false
+                },
+                "conversationContinuation": null,
+                "sessionListMetadata": {
+                  "blank": true,
+                  "lastPromptAt": null
+                }
+              }
+            }
+          },
+          {
+            "sessionId": "session-cdb0520e-7bbd-4e42-b7b8-f6064b62c2d8",
+            "updatedAt": 1796519519774,
+            "agentAvailable": true,
+            "formatStatus": "current",
+            "running": false,
+            "blank": true,
+            "cwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+            "projections": {
+              "kind": "sequenced",
+              "asOfSeq": 3,
+              "values": {
+                "userQuestions": {
+                  "active": [],
+                  "settled": []
+                },
+                "tokenUsage": {
+                  "uncachedInputTokens": 0,
+                  "outputTokens": 0,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "title": null,
+                "goal": null,
+                "modelSelection": {
+                  "lastUsed": null,
+                  "next": null
+                },
+                "agentPreset": "standard",
+                "workingDirectory": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+                "inbox": {
+                  "next-turn": [],
+                  "next-step": []
+                },
+                "permissions": {
+                  "currentValue": "workspace-write"
+                },
+                "subagentCatalog": [],
+                "subagentTiming": {
+                  "settledMs": 0
+                },
+                "subagent": null,
+                "agentTeam": {
+                  "enabled": false,
+                  "tasks": []
+                },
+                "plan": {
+                  "active": false,
+                  "pending": false
+                },
+                "conversationContinuation": null,
+                "sessionListMetadata": {
+                  "blank": true,
+                  "lastPromptAt": null
+                }
+              }
+            }
+          },
+          {
+            "sessionId": "session-1d220e70-536a-436c-b575-e93f5783aa9a",
+            "updatedAt": 1796519519588,
+            "agentAvailable": true,
+            "formatStatus": "current",
+            "running": false,
+            "blank": true,
+            "cwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+            "projections": {
+              "kind": "sequenced",
+              "asOfSeq": 3,
+              "values": {
+                "userQuestions": {
+                  "active": [],
+                  "settled": []
+                },
+                "tokenUsage": {
+                  "uncachedInputTokens": 0,
+                  "outputTokens": 0,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "title": null,
+                "goal": null,
+                "modelSelection": {
+                  "lastUsed": null,
+                  "next": null
+                },
+                "agentPreset": "team-cordis",
+                "workingDirectory": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+                "inbox": {
+                  "next-turn": [],
+                  "next-step": []
+                },
+                "permissions": {
+                  "currentValue": "workspace-write"
+                },
+                "subagentCatalog": [],
+                "subagentTiming": {
+                  "settledMs": 0
+                },
+                "subagent": null,
+                "agentTeam": {
+                  "enabled": false,
+                  "tasks": []
+                },
+                "plan": {
+                  "active": false,
+                  "pending": false
+                },
+                "conversationContinuation": null,
+                "sessionListMetadata": {
+                  "blank": true,
+                  "lastPromptAt": null
+                }
+              }
+            }
+          },
+          {
+            "sessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+            "updatedAt": 1796519519266,
+            "agentAvailable": true,
+            "formatStatus": "current",
+            "running": false,
+            "blank": true,
+            "cwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+            "projections": {
+              "kind": "sequenced",
+              "asOfSeq": 3,
+              "values": {
+                "userQuestions": {
+                  "active": [],
+                  "settled": []
+                },
+                "tokenUsage": {
+                  "uncachedInputTokens": 0,
+                  "outputTokens": 0,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "title": null,
+                "goal": null,
+                "modelSelection": {
+                  "lastUsed": null,
+                  "next": null
+                },
+                "agentPreset": null,
+                "workingDirectory": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+                "inbox": {
+                  "next-turn": [],
+                  "next-step": []
+                },
+                "permissions": {
+                  "currentValue": "workspace-write"
+                },
+                "subagentCatalog": [],
+                "subagentTiming": {
+                  "settledMs": 0
+                },
+                "subagent": null,
+                "agentTeam": {
+                  "enabled": false,
+                  "tasks": []
+                },
+                "plan": {
+                  "active": false,
+                  "pending": false
+                },
+                "conversationContinuation": null,
+                "sessionListMetadata": {
+                  "blank": true,
+                  "lastPromptAt": null
+                }
+              }
+            }
+          },
+          {
+            "sessionId": "team-root",
+            "updatedAt": 1796519519195,
+            "agentAvailable": true,
+            "formatStatus": "current",
+            "running": false,
+            "blank": true,
+            "cwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+            "projections": {
+              "kind": "sequenced",
+              "asOfSeq": 3,
+              "values": {
+                "userQuestions": {
+                  "active": [],
+                  "settled": []
+                },
+                "tokenUsage": {
+                  "uncachedInputTokens": 0,
+                  "outputTokens": 0,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "title": null,
+                "goal": null,
+                "modelSelection": {
+                  "lastUsed": null,
+                  "next": null
+                },
+                "agentPreset": null,
+                "workingDirectory": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+                "inbox": {
+                  "next-turn": [],
+                  "next-step": []
+                },
+                "permissions": {
+                  "currentValue": "workspace-write"
+                },
+                "subagentCatalog": [],
+                "subagentTiming": {
+                  "settledMs": 0
+                },
+                "subagent": null,
+                "agentTeam": {
+                  "enabled": false,
+                  "tasks": []
+                },
+                "plan": {
+                  "active": false,
+                  "pending": false
+                },
+                "conversationContinuation": null,
+                "sessionListMetadata": {
+                  "blank": true,
+                  "lastPromptAt": null
+                }
+              }
+            }
+          },
+          {
+            "sessionId": "session-945fe6d3-5f39-43c2-9819-121a65a26586",
+            "updatedAt": 1796519519150,
+            "agentAvailable": true,
+            "formatStatus": "current",
+            "running": false,
+            "blank": true,
+            "cwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+            "projections": {
+              "kind": "sequenced",
+              "asOfSeq": 3,
+              "values": {
+                "userQuestions": {
+                  "active": [],
+                  "settled": []
+                },
+                "tokenUsage": {
+                  "uncachedInputTokens": 0,
+                  "outputTokens": 0,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "title": null,
+                "goal": null,
+                "modelSelection": {
+                  "lastUsed": null,
+                  "next": null
+                },
+                "agentPreset": "team-standard",
+                "workingDirectory": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+                "inbox": {
+                  "next-turn": [],
+                  "next-step": []
+                },
+                "permissions": {
+                  "currentValue": "workspace-write"
+                },
+                "subagentCatalog": [],
+                "subagentTiming": {
+                  "settledMs": 0
+                },
+                "subagent": null,
+                "agentTeam": {
+                  "enabled": false,
+                  "tasks": []
+                },
+                "plan": {
+                  "active": false,
+                  "pending": false
+                },
+                "conversationContinuation": null,
+                "sessionListMetadata": {
+                  "blank": true,
+                  "lastPromptAt": null
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "elapsedMs": 13
+}

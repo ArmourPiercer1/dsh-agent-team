@@ -1,0 +1,9 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13065/?token=<redacted>
+UTE2-WRITER-LOCK reclaimed previousPid=7 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=151120655 at=2026-12-06T01:17:10.716Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+UTE2-WRITER-LOCK reclaimed previousPid=7 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=151120655 at=2026-12-06T01:17:11.098Z
+[dsh-agent-team] ISSUE #826: revived durable Team root 'r176-coldretry-root-mxb5c2ye' in-process (live Leader + team tool surface)
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-6a30d80d-a2a8-42ba-8624-37815f7c36ba' in-process (live Leader + team tool surface)
+[dsh-agent-team] ISSUE #826: durable Team root 'session-a4a9fa78-353b-499a-8e85-e83e087ec0bd' is COLD (BOOT_FAILED: no agent factory registered (load an agent-loop plugin)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+[dsh-agent-team] ISSUE #826: durable Team root 'session-7cd3094d-c87f-47b7-8f30-943b5a6d507e' is COLD (TEAM_PLUGIN_SERVICE_MISSING: the "sessionPersistence" public service is absent (or lacks stat) — durable session existence is read through its public seam, never through a physical layout probe) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root

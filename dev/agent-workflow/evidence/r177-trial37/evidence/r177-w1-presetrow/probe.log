@@ -1,0 +1,10 @@
+[2026-12-06T01:17:08.391Z] booted http://127.0.0.1:3213 mode=presetrow
+[2026-12-06T01:17:08.543Z] surface mounted after poll: catalog.list status=200
+[2026-12-06T01:17:08.543Z] catalog.list status=200 rows=5
+[2026-12-06T01:17:08.544Z] workspace rows before: 1 (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w1/trial-workspace [2])
+[2026-12-06T01:17:09.313Z] team.create (row preset) status=200 ok=true code=<none> message=<none>
+[2026-12-06T01:17:09.314Z] CHECK PASS a Team row naming a shipped preset STARTS a root with an officer-bearing blueprint (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED) :: ok=true code=<none>
+[2026-12-06T01:17:09.314Z] CHECK PASS the preset-rooted team is bound to its workspace :: holders=1
+[2026-12-06T01:17:09.331Z] CHECK PASS the host lists the preset-rooted session :: root=r177-presetrow-root-mxb5ireo sessions=7
+[2026-12-06T01:17:09.332Z] CHECK PASS the boot log carries no agent-preset composition failure :: see evidence
+[2026-12-06T01:17:09.332Z] VERDICT PASS (4/4)

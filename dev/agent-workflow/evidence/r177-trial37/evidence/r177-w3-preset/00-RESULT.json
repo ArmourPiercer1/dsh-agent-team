@@ -1,0 +1,49 @@
+{
+  "mode": "preset",
+  "port": 13066,
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3",
+  "checks": [
+    {
+      "name": "the host RESOLVES preset team-standard (session/create ok, echoed back)",
+      "pass": true,
+      "detail": "ok=true code=<none> echo=team-standard"
+    },
+    {
+      "name": "a team with an officer-bearing blueprint STARTS on preset team-standard (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)",
+      "pass": false,
+      "detail": "ok=false code=TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED"
+    },
+    {
+      "name": "the host RESOLVES preset team-cordis (session/create ok, echoed back)",
+      "pass": true,
+      "detail": "ok=true code=<none> echo=team-cordis"
+    },
+    {
+      "name": "a team with an officer-bearing blueprint STARTS on preset team-cordis (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)",
+      "pass": false,
+      "detail": "ok=false code=TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED"
+    },
+    {
+      "name": "the host RESOLVES preset <default> (session/create ok, echoed back)",
+      "pass": true,
+      "detail": "ok=true code=<none> echo=standard"
+    },
+    {
+      "name": "a team with an officer-bearing blueprint STARTS on preset <default> (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)",
+      "pass": false,
+      "detail": "ok=false code=TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED"
+    },
+    {
+      "name": "an UNKNOWN preset is refused with a typed agent-preset code (the resolution above is real)",
+      "pass": true,
+      "detail": "code=agent-preset/not-found"
+    }
+  ],
+  "verdict": "FAIL",
+  "failed": [
+    "a team with an officer-bearing blueprint STARTS on preset team-standard (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)",
+    "a team with an officer-bearing blueprint STARTS on preset team-cordis (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)",
+    "a team with an officer-bearing blueprint STARTS on preset <default> (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)"
+  ],
+  "note": "PROBE ARTIFACT (pre-fix preset mode): session/create starts the session and owns a write handle, so team.create on that same session returns TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED before admission. The GUI never pre-creates the root (panel mints rootSessionId). Superseded by r177-w2-preset / r177-w4-preset (PASS 4/4) and the presetrow runs."
+}

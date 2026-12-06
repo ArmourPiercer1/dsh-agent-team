@@ -1,0 +1,29 @@
+{
+  "mode": "presetrow",
+  "port": 3213,
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w1",
+  "checks": [
+    {
+      "name": "a Team row naming a shipped preset STARTS a root with an officer-bearing blueprint (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)",
+      "pass": true,
+      "detail": "ok=true code=<none>"
+    },
+    {
+      "name": "the preset-rooted team is bound to its workspace",
+      "pass": true,
+      "detail": "holders=1"
+    },
+    {
+      "name": "the host lists the preset-rooted session",
+      "pass": true,
+      "detail": "root=r177-presetrow-root-mxb5ireo sessions=7"
+    },
+    {
+      "name": "the boot log carries no agent-preset composition failure",
+      "pass": true,
+      "detail": "see evidence"
+    }
+  ],
+  "verdict": "PASS",
+  "failed": []
+}

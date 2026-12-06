@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176-team-create-mxb5c1s4-9rzh",
+    "result": {
+      "ok": false,
+      "error": {
+        "code": "TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED",
+        "message": "team.create: starting the root (leader) agent for 'session-dae2dc99-0e1a-49aa-8b3e-ae481cb9e2a8' failed: session \"session-dae2dc99-0e1a-49aa-8b3e-ae481cb9e2a8\" is already owned by an active write handle",
+        "details": {
+          "method": "team.create",
+          "endpoint": "team.create",
+          "contractVersion": 2,
+          "requestToken": null,
+          "reason": "domain-error",
+          "cause": {
+            "code": "TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED",
+            "message": "team.create: starting the root (leader) agent for 'session-dae2dc99-0e1a-49aa-8b3e-ae481cb9e2a8' failed: session \"session-dae2dc99-0e1a-49aa-8b3e-ae481cb9e2a8\" is already owned by an active write handle"
+          }
+        }
+      }
+    }
+  },
+  "elapsedMs": 239
+}

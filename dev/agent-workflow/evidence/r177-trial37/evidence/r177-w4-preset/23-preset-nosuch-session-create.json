@@ -1,0 +1,27 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176h-mxb5irnh-prdb",
+    "result": {
+      "ok": false,
+      "error": {
+        "code": "agent-preset/not-found",
+        "message": "Unknown agent preset: r177-no-such-preset",
+        "details": {
+          "agentPreset": "r177-no-such-preset",
+          "available": [
+            "standard",
+            "ptc",
+            "minimal",
+            "cordis",
+            "a5sf-governed-member",
+            "team-standard",
+            "team-cordis"
+          ]
+        }
+      }
+    }
+  },
+  "elapsedMs": 6
+}

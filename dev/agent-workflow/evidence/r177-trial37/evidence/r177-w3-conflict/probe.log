@@ -1,0 +1,16 @@
+[2026-12-06T01:12:13.148Z] booted http://127.0.0.1:13066 mode=conflict
+[2026-12-06T01:12:13.509Z] surface mounted after poll: catalog.list status=200
+[2026-12-06T01:12:13.509Z] catalog.list status=200 rows=5
+[2026-12-06T01:12:13.510Z] workspace rows before: 1 (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace [0])
+[2026-12-06T01:12:13.510Z] team.create rootSessionId=r176-conflict-root-mxb5cfra
+[2026-12-06T01:12:14.219Z] team.create (no workspace) status=200 ok=true root=r176-conflict-root-mxb5cfra defaultWorkspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace
+[2026-12-06T01:12:14.219Z] CHECK PASS team.create without workspace succeeds :: root=r176-conflict-root-mxb5cfra
+[2026-12-06T01:12:14.231Z] session/list status=200 rows=6 rootCwd=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace
+[2026-12-06T01:12:14.231Z] CHECK PASS the host reports the root session cwd (the client needs it when no path was chosen) :: cwd=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace
+[2026-12-06T01:12:14.231Z] CHECK PASS the new root is in NO workspace before the completion (the #832 defect shape) :: holders=0
+[2026-12-06T01:12:14.252Z] workspace/create path=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/conflict-dir status=200 ok=true workspaceId=52cf4dc8-9bdb-436e-92d5-405bd86b975d
+[2026-12-06T01:12:14.252Z] CHECK PASS workspace/create accepts the path :: workspaceId=52cf4dc8-9bdb-436e-92d5-405bd86b975d
+[2026-12-06T01:12:14.257Z] session/create {workspaceId, sessionId} status=200 ok=false code=session/conflict message=session "r176-conflict-root-mxb5cfra" belongs to "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace", not "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/conflict-dir"
+[2026-12-06T01:12:14.257Z] CHECK PASS a workspace whose path is NOT the session cwd is REFUSED with a typed code (no silent re-root) :: code=session/conflict
+[2026-12-06T01:12:14.257Z] CHECK PASS the refused completion attached nothing :: holders=0
+[2026-12-06T01:12:14.258Z] VERDICT PASS (6/6)

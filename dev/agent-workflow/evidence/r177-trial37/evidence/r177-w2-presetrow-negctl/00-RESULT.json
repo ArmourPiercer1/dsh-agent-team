@@ -1,0 +1,17 @@
+{
+  "mode": "presetrow",
+  "port": 13065,
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2",
+  "checks": [
+    {
+      "name": "a Team row naming a shipped preset STARTS a root with an officer-bearing blueprint (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)",
+      "pass": false,
+      "detail": "ok=false code=internal-error"
+    }
+  ],
+  "verdict": "FAIL",
+  "failed": [
+    "a Team row naming a shipped preset STARTS a root with an officer-bearing blueprint (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED)"
+  ],
+  "note": "NEGATIVE CONTROL (by design FAIL): profile rootPresetId=r177-no-such-preset \u2014 proves rootPresetId is applied; the shipped-preset runs PASS."
+}

@@ -1,0 +1,67 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176-team-create-mxb5c3dg-pyqv",
+    "result": {
+      "ok": true,
+      "value": {
+        "data": {
+          "path": "cold-root",
+          "durable": {
+            "teamSession": {
+              "schemaVersion": 1,
+              "rootSessionId": "r176-coldretry-root-mxb5c2ye",
+              "blueprint": {
+                "blueprintId": "r169-legacy-plain",
+                "revision": "1",
+                "contentHash": "sha256:e1ba54e1b90a4ebed8fcddacb576f2ff69ac59ac06de7894ff00297d78ef4cd3"
+              },
+              "createdAt": "2026-12-06T01:11:57.330Z",
+              "generation": 1,
+              "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/trial-workspace"
+            },
+            "binding": {
+              "schemaVersion": 1,
+              "kind": "team-root",
+              "sessionId": "r176-coldretry-root-mxb5c2ye"
+            },
+            "wrote": false
+          },
+          "bind": {
+            "requested": "cold-root",
+            "bound": true,
+            "installed": true,
+            "identity": {
+              "kind": "root",
+              "sessionId": "r176-coldretry-root-mxb5c2ye",
+              "rootSessionId": "r176-coldretry-root-mxb5c2ye"
+            },
+            "admitted": true,
+            "admissionCode": "ADMISSION_OPEN",
+            "emittedEvents": [
+              {
+                "name": "agent-setup/scope-restored",
+                "detail": "root"
+              },
+              {
+                "name": "agent-setup/admission-decided",
+                "detail": "ADMISSION_OPEN"
+              }
+            ]
+          }
+        },
+        "provenance": {
+          "origin": "team-remote",
+          "method": "team.create",
+          "endpoint": "team.create",
+          "contractVersion": 2,
+          "requestToken": null,
+          "projectionGeneration": null,
+          "effectSequence": null
+        }
+      }
+    }
+  },
+  "elapsedMs": 78
+}

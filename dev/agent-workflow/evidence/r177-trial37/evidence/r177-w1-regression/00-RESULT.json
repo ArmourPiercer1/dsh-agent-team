@@ -1,0 +1,29 @@
+{
+  "mode": "regression",
+  "port": 3213,
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w1",
+  "checks": [
+    {
+      "name": "deny-officer blueprint still creates a team",
+      "pass": true,
+      "detail": "code=<none>"
+    },
+    {
+      "name": "an EXPLICIT workspace request still attaches without any client completion (the old path)",
+      "pass": true,
+      "detail": "holders=1"
+    },
+    {
+      "name": "no `internal-error` in the boot log",
+      "pass": true,
+      "detail": "count=0"
+    },
+    {
+      "name": "catalog.list is still ok on these bytes",
+      "pass": true,
+      "detail": "ok=true"
+    }
+  ],
+  "verdict": "PASS",
+  "failed": []
+}

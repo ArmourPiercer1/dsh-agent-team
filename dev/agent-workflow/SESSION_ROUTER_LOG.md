@@ -13550,3 +13550,12 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 门禁：`c032b4aaa` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（303.7 s；census 两次采集 617f/7576l 身份集一致；artifacts-at-head drift=0）。
 - 证据边界：真实浏览器 GUI 仍未打开过；本轮全部结论属单元级 + wire 级。
 - 状态：`v0.3.0-trial.37` 已切（annotated，peel = 本轮 release commit）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+**Round 177 补记 —— `.37` 发货字节的四世界舰队（同日，tag 已推远端）**
+
+- 舰队：从 tag `v0.3.0-trial.37` 自己的字节装了 4 个全新世界（`r177-w1` rc.2/3213、`r177-w2` rc.5/13065、`r177-w3` rc.5/13066、`r177-w4` rc.2/3214），每个世界只改自己的 profile patch（两个世界加了 `rootPresetId`，备份留在 world 内），仓库源码零改动。四条 lane 并行（每 lane 一个子代理、一个世界、顺序两次 boot），证据全部落在 `.artifacts/r177/evidence/`，并原样复制进 tracked 证据目录 `dev/agent-workflow/evidence/r177-trial37/`（含 `README.md`、`FLEET.md`、`drivers/`、provision 日志）。
+- 结果（全部以各目录 `00-RESULT.json` 为准）：冷重试（`.37` 的主修）rc.2 9/9、rc.5 9/9；旧行为回归 rc.2 4/4；冲突负例 rc.5 6/6、rc.2 6/6；preset 解析 rc.5 4/4、rc.2 4/4。全部端口关停回 `000`，token 自检干净。
+- 两套随包 team preset 的"可用"这次是**在宿主上真跑出来的**，不是静态检查：把 Team 行按文档的部署键 `rootPresetId` 指到 `team-standard`（rc.2）与 `team-cordis`（rc.5），`team.create` 用带 officer 的对抗蓝图建队 → 两个世界各 4/4 PASS，没有 `TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED`。**负例**：把 `rootPresetId` 指到不存在的 id，同一世界立刻失败 `agent-preset/not-found`（`r177-w2-presetrow-negctl`，按设计 FAIL）——这证明 `rootPresetId` 真被应用，上一条 PASS 不是空转。
+- 一条**测试写法**的自我纠正：`preset` 模式最初在 `session/create` 之后对**同一个**会话再 `team.create`，收到 `TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED … already owned by an active write handle`。这不是产品缺陷：`session/create` 会启动会话并持有写句柄，而 GUI 的建队面板是本地 `mintRootSessionId()` 后直接 `team.create`，从不预建会话（`TeamCreationPanel` 注释原文 "NO native pre-created session"）。该旧 run 保留并加了 `note`，结论由修正后的 `preset` 与 `presetrow` 两次运行给出。
+- 门禁与发布身份：`07fda2eed` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（300.2 s）；annotated tag `v0.3.0-trial.37` peel = `07fda2eed` 已推远端并 `ls-remote` 核对（tag 对象 `e9534668`）。本补记的文档提交另跑一次 `--full`，结果记在下一轮次条目里。
+- 证据边界不变：全部是 wire 级 + 单元级；真实浏览器 GUI 仍未打开过，"GUI 已修"仍不是已证事实。

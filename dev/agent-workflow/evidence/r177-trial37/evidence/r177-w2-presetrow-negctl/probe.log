@@ -1,0 +1,7 @@
+[2026-12-06T01:17:45.264Z] booted http://127.0.0.1:13065 mode=presetrow
+[2026-12-06T01:17:45.619Z] surface mounted after poll: catalog.list status=200
+[2026-12-06T01:17:45.619Z] catalog.list status=200 rows=5
+[2026-12-06T01:17:45.620Z] workspace rows before: 1 (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/trial-workspace [1])
+[2026-12-06T01:17:45.697Z] team.create (row preset) status=200 ok=false code=internal-error message=boot failed: agent-preset/not-found Unknown agent preset: r177-no-such-preset — remote method 'team.create' is unavailable while the team runtime is not ready (state: failed)
+[2026-12-06T01:17:45.697Z] CHECK FAIL a Team row naming a shipped preset STARTS a root with an officer-bearing blueprint (no TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED) :: ok=false code=internal-error
+[2026-12-06T01:17:45.698Z] VERDICT FAIL (0/1)
