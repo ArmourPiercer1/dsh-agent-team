@@ -1,0 +1,14 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND179STAMPREMEDY",
+  "paths": [
+    "packages/runtime/src/plugin/boot-remedy.ts",
+    "packages/runtime/test/boot-remedy.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1356,
+    "to": 1358
+  },
+  "reason": "Round 179 (issue #838 follow-up): boot-remedy.ts is the pure detector that turns the ONE recoverable durable diagnosis the plugin already produces (SCHEMA_STAMP_MISSING from the team_domain store: a partial first create, or content without a stamp) into an actionable console remedy, and boot-remedy.test.ts is its offline spec (partial-create vs content-without-stamp classification, the cause-chain walk, no false positives on other codes or on message text alone, and the unit-vs-logical-table naming law: the repair always names the team_domain unit, never a path built from the missing table). The only production edit is an EDIT to the already-counted packages/runtime/src/plugin/host.ts (one diagnosis call plus one `REMEDY:` console line in the existing `ready.catch` bootstrap-failure printer); the rebuilt runtime dist mirror lives outside the scan. Zero new denylist vocabulary; the quarantine hit set is measured unchanged.",
+  "tieNote": "MEASURED on this tree before booking: the coverage leg read `scanner counts 1358, ledger derives 0 + 1356 = 1356`, i.e. exactly the two new files are unbooked and nothing else moved. 1356 -> 1358, no tolerance. The round-175 lane (1355 -> 1356) is untouched and still counted."
+}
