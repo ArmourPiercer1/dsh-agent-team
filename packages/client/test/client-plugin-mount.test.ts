@@ -278,6 +278,8 @@ interface MountFixture {
   /** The 0.1.7 navigation seam double (0.1.5: `sessions.open`). */
   readonly uiWorkspace: {
     readonly opened: string[]
+    /** R178: the Workspace session-id union the main view saw at each open. */
+    readonly membershipAtOpen: string[][]
   }
   /** Issue #832: the public Workspace service double's observables. */
   readonly workspaces: {
@@ -524,12 +526,18 @@ function makeMount(
   // The 0.1.7 public navigation seam double (0.1.5: `sessions.open`): the
   // main-view selection through `UiWorkspace.openSession`; unknown id
   // throws synchronously (the upstream `resolveTarget` contract).
+  // Issue #832 (R178): the Workspace membership EXACTLY as the main view saw
+  // it at each open. The host composer's `inert`/`chipTitle` inputs are
+  // computed from this same client mirror, so the ordering guarantee
+  // (complete the Workspace, THEN open the root) is observable here.
+  const workspaceMembershipAtOpen: string[][] = []
   const uiWorkspace = {
     openSession: (sessionId: string): void => {
       if (!knownSessions.has(sessionId)) {
         throw new Error(`sessions.retain: unknown session ${sessionId}`)
       }
       opened.push(sessionId)
+      workspaceMembershipAtOpen.push(workspaceRows.flatMap((row) => [...row.sessionIds]))
     },
   }
   const announceHostSession = (sessionId: string): void => {
@@ -817,7 +825,10 @@ function makeMount(
       setRetainInfo,
       retainInfoSubCount,
     },
-    uiWorkspace: { opened },
+    uiWorkspace: {
+      opened,
+      membershipAtOpen: workspaceMembershipAtOpen,
+    },
     workspaces: {
       rows: () => workspaceRows,
       createPaths: workspaceCreatePaths,
@@ -1339,6 +1350,10 @@ const nScenario = await (async () => {
     sessionIds: [...row.sessionIds],
   }))
   const openedRoot = n.uiWorkspace.opened.includes('root-a')
+  // R178 (issue #832): the completion ran BEFORE the open, so the very FIRST
+  // paint of the blank root already sees it as a Workspace member — that is
+  // the client mirror the host composer's `inert`/`chipTitle` read.
+  const membershipAtFirstOpen = n.uiWorkspace.membershipAtOpen[0] ?? []
 
   // (b) RERUN: the panel's create/open retry replays BOTH stages — the
   // membership check sees the root already attached, so there is no
@@ -1486,10 +1501,45 @@ const nScenario = await (async () => {
     sessionIds: [...row.sessionIds],
   }))
 
-  for (const fixture of [n, w, fail, refuse, unconfirmed, pref]) fixture.disposeAll()
+  // (i) PATH AUTHORITY (R178): the picker's spelling is NOT authoritative.
+  // The host canonicalises and stores its OWN `defaultWorkspace`; the
+  // completion must restate THAT string, else the cold retry hits
+  // `TEAM_CREATE_WORKSPACE_MISMATCH` and the root silently stays unattached.
+  const prio = makeMount()
+  const prioHandle = applyTeamMount(prio.ctx, { components: prio.components })
+  const prioCreation = viewFaceOf(prio, 'root-g').creation
+  if (prioCreation === undefined) throw new Error('mount test: creation face missing')
+  prio.sessions.addKnown('root-g')
+  prio.sessions.publishList({
+    byId: { 'root-g': { id: 'root-g', retainedBy: {}, cwd: '/proj/g' } },
+  })
+  // The create BINDS a canonical workspace but does not attach (the shape
+  // that leaves the root in no row, which is what the completion repairs).
+  prio.enqueue(
+    'team.create',
+    prio.teamCreate.hostResponder({ defaultWorkspace: '/proj/canonical-g', attach: false }),
+  )
+  prio.enqueue(
+    'team.create',
+    prio.teamCreate.hostResponder({ defaultWorkspace: '/proj/canonical-g' }),
+  )
+  await prioCreation.teamCreate({
+    rootSessionId: 'root-g',
+    blueprintId: 'bp-1',
+    workspace: '/proj/stated-g/',
+  })
+  await prioCreation.openCreatedSession('root-g')
+  const prioCreatePaths = [...prio.workspaces.createPaths]
+  const prioColdRetries = prio.teamCreate.coldRetries().map((call) => ({ ...call }))
+  const prioOutcomeState =
+    prioHandle.rootWorkspaceAttachOutcome('root-g')?.ok === true
+      ? prioHandle.rootWorkspaceAttachOutcome('root-g')?.state
+      : 'not-recorded'
+
+  for (const fixture of [n, w, fail, refuse, unconfirmed, pref, prio]) fixture.disposeAll()
 
   const firstWorkspaceId = rowsAfterFirst[0]?.workspaceId
-  const sessionCreateCallCount = [n, w, fail, refuse, unconfirmed, pref].reduce(
+  const sessionCreateCallCount = [n, w, fail, refuse, unconfirmed, pref, prio].reduce(
     (sum, fixture) => sum + fixture.sessionCreateCalls.length,
     0,
   )
@@ -1497,6 +1547,7 @@ const nScenario = await (async () => {
     createPathsBeforeOpen,
     coldRetriesBeforeOpen,
     openedRoot,
+    membershipAtFirstOpen,
     firstOutcomeState: firstOutcome?.ok === true ? firstOutcome.state : 'not-recorded',
     firstWorkspaceId,
     firstCreatePaths,
@@ -1526,6 +1577,9 @@ const nScenario = await (async () => {
     prefCreatePaths,
     prefColdRetries,
     prefRows,
+    prioCreatePaths,
+    prioColdRetries,
+    prioOutcomeState,
     sessionCreateCallCount,
   }
 })()
@@ -2340,6 +2394,7 @@ describe('F3 main-view retention (open-mode reset, 0.1.7 retainInfo-first)', () 
 describe('Issue #832 client mount — the created-root workspace completion (scenario N)', () => {
   it('registers the durable defaultWorkspace as a Workspace on open and attaches the root through the team.create cold retry', () => {
     expect(nScenario.openedRoot).toBe(true)
+    expect(nScenario.membershipAtFirstOpen).toContain('root-a')
     // (a) The completion is the OPEN's job, never the create's.
     expect(nScenario.createPathsBeforeOpen).toEqual([])
     expect(nScenario.coldRetriesBeforeOpen).toBe(0)
@@ -2432,6 +2487,19 @@ describe('Issue #832 client mount — the created-root workspace completion (sce
     expect(nScenario.prefRows).toEqual([
       { workspaceId: 'ws-1', path: '/proj/durable-f', sessionIds: ['root-f'] },
     ])
+  })
+
+  it('restates the host-canonical defaultWorkspace, never the picker spelling (R178 path authority)', () => {
+    // The picker named `/proj/stated-g/`; the host bound `/proj/canonical-g`.
+    // Registering + retrying the picker's spelling would make the host refuse
+    // the retry (`TEAM_CREATE_WORKSPACE_MISMATCH`) and leave the root in no
+    // workspace — the dead composer this round removes.
+    expect(nScenario.prioCreatePaths).toEqual(['/proj/canonical-g'])
+    expect(nScenario.prioCreatePaths).not.toContain('/proj/stated-g/')
+    expect(nScenario.prioColdRetries).toEqual([
+      { rootSessionId: 'root-g', workspace: '/proj/canonical-g', blueprintId: 'bp-1' },
+    ])
+    expect(nScenario.prioOutcomeState).toBe('attached')
   })
 
   it('never calls the retired remote.session.create route for the completion (round 176 guard)', () => {

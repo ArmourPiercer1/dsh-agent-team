@@ -1995,14 +1995,18 @@ var __dshFactory = (require) => {
 			            };
 			        }
 			        // The path to register, in the host's own order of authority: the
-			        // workspace the create request selected (the host would have attached
-			        // that one, so this is the self-heal lane), else the durable
-			        // `defaultWorkspace` the create response carried (the path the host
-			        // actually bound), else the root session's host-reported cwd (the cwd
-			        // the host minted it with).
+			        // durable `defaultWorkspace` the create response carried (the CANONICAL
+			        // path the host actually bound — and the exact string its cold-retry
+			        // comparison restates), else the path the create request selected (the
+			        // host would have attached that one, so this is the self-heal lane),
+			        // else the root session's host-reported cwd (the cwd the host minted it
+			        // with). R178 (issue #832): the durable key comes FIRST because the
+			        // picker's spelling of a path is not authoritative — the host compares
+			        // canonically (`TEAM_CREATE_WORKSPACE_MISMATCH`), so a non-canonical
+			        // `selectedPath` would fail the retry and leave the root unattached.
 			        const intent = createdRootWorkspaceIntent.get(sessionId);
 			        const sessionCwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd;
-			        const path = intent?.selectedPath ?? intent?.defaultWorkspace ?? sessionCwd;
+			        const path = intent?.defaultWorkspace ?? intent?.selectedPath ?? sessionCwd;
 			        if (path === undefined || path.length === 0) {
 			            return {
 			                ok: false,
@@ -2112,32 +2116,53 @@ var __dshFactory = (require) => {
 			        };
 			    };
 			    const openCreatedSession = async (sessionId) => {
+			        // Issue #832: only roots created by THIS mount's `team.create` are
+			        // eligible; the intent is consumed by the attempt (a replayed
+			        // create/open re-records it, so the membership check decides again).
+			        //
+			        // R178 (issue #832, round 178): the completion runs BEFORE the main view
+			        // is opened, not after it. The host composer's `inert` predicate
+			        // (`ConversationContent`: `hero && chipTitle === undefined`) is fed by
+			        // the CLIENT Workspace mirror's `sessionIds` membership; a blank root
+			        // paints in hero posture, so opening first showed 「选择一个工作区开始」
+			        // with a dead composer until (or unless) a workspace follow frame
+			        // arrived. `attachCreatedRootToWorkspace` waits for that mirror to list
+			        // the root (`confirmRootMembership`), so completing first means the
+			        // first paint already has a Workspace row and the composer is live.
+			        if (createdRootWorkspaceIntent.has(sessionId)) {
+			            // The completion's last-resort path is the root's host-reported cwd, read
+			            // from this list. The host-created root may not be in it yet (the open's
+			            // own refresh used to cover that) — pull once, never fatally.
+			            if (ctx.sessions.list.getSnapshot().byId[sessionId] === undefined) {
+			                try {
+			                    await ctx.sessions.refresh();
+			                }
+			                catch {
+			                    // degrade: the completion reports `path-unresolved` instead
+			                }
+			            }
+			            try {
+			                rootWorkspaceAttachOutcomes.set(sessionId, await attachCreatedRootToWorkspace(sessionId));
+			            }
+			            catch (error) {
+			                rootWorkspaceAttachOutcomes.set(sessionId, {
+			                    ok: false,
+			                    state: 'attach-failed',
+			                    sessionId,
+			                    code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+			                    message: messageOf(error),
+			                });
+			            }
+			            finally {
+			                createdRootWorkspaceIntent.delete(sessionId);
+			            }
+			        }
 			        try {
 			            ctx.uiWorkspace.openSession(sessionId);
 			        }
 			        catch {
 			            await ctx.sessions.refresh();
 			            ctx.uiWorkspace.openSession(sessionId);
-			        }
-			        // Issue #832: only roots created by THIS mount's `team.create` are
-			        // eligible; the intent is consumed by the attempt (a replayed
-			        // create/open re-records it, so the membership check decides again).
-			        if (!createdRootWorkspaceIntent.has(sessionId))
-			            return;
-			        try {
-			            rootWorkspaceAttachOutcomes.set(sessionId, await attachCreatedRootToWorkspace(sessionId));
-			        }
-			        catch (error) {
-			            rootWorkspaceAttachOutcomes.set(sessionId, {
-			                ok: false,
-			                state: 'attach-failed',
-			                sessionId,
-			                code: 'ROOT_WORKSPACE_ATTACH_FAILED',
-			                message: messageOf(error),
-			            });
-			        }
-			        finally {
-			            createdRootWorkspaceIntent.delete(sessionId);
 			        }
 			    };
 			    // (10) D-T9-4 degraded no-op — RE-VERIFIED and now self-explaining (R145,
