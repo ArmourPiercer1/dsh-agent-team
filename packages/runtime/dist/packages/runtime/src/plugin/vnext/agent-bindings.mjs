@@ -3428,12 +3428,18 @@ export function createAgentBindings(deps) {
    * tool stack existed; the production root calls it exactly once, after
    * filling teamToolsRef, because the setup callback registers tools INSIDE
    * create/resume). Idempotent: a second call re-awaits the same promise.
-   *   create phase: create the root agent (deterministic root session id,
-   *     the team's default-workspace cwd — T12-M1: never DSH_HOME) ->
-   *     liveAgents -> ensureMaterialized -> then every
-   *     seeded NON-leader member (config.seedMembers, leader excluded —
-   *     the leader IS the root session): create the child agent on its
-   *     config childSessionId -> liveAgents -> ensureMaterialized.
+   *   create phase: create-or-ADOPT the root agent (deterministic root
+   *     session id, the team's default-workspace cwd — T12-M1: never
+   *     DSH_HOME). "Adopt" is #858: when the public durability seam says
+   *     the root session log survived an earlier failed boot, the root is
+   *     RESUMED (cold-root) instead of created — a bare create would throw
+   *     upstream SessionAlreadyExistsError forever because the rollback
+   *     deletes Team rows, never the session log. -> liveAgents ->
+   *     ensureMaterialized -> then every seeded NON-leader member
+   *     (config.seedMembers, leader excluded — the leader IS the root
+   *     session): create-or-adopt the child agent on its config
+   *     childSessionId (same rule, same reason) -> liveAgents ->
+   *     ensureMaterialized.
    *   resume phase: resume the root (same call shape), then re-bind every
    *     bound member child from the domain truth (dedupe by childSessionId,
    *     seen set starting {rootSid}): resume -> liveAgents ->
@@ -3446,11 +3452,23 @@ export function createAgentBindings(deps) {
       if (config.bootPhase !== 'create' && config.bootPhase !== 'resume') {
         throw new Error(`agent-bindings: config.bootPhase must be 'create' or 'resume' (got ${JSON.stringify(config.bootPhase)})`)
       }
-      const rootResuming = config.bootPhase === 'resume'
-      if (rootResuming) resumingSessions.add(rootSid)
+      // #858 — THE CREATE PHASE IS CREATE-OR-ADOPT. A failed governed first
+      // boot can leave the ROOT SESSION LOG durable while the rollback has
+      // already deleted the Team rows (the log is persisted by
+      // `ensureMaterialized` below, BEFORE the Officer/admission refusal that
+      // triggers the rollback), so the next open resolves to `create` again
+      // and a bare create throws upstream SessionAlreadyExistsError — the home
+      // bricks permanently. The durability seam (the public
+      // `sessionPersistence.exists`, never a physical probe) decides; the
+      // adopt branch is exactly `createRootAgent`'s B6 retry shape
+      // (`cold-root` setup, same call shape as the resume phase).
+      const rootAdopting =
+        config.bootPhase === 'resume' ||
+        (config.bootPhase === 'create' && (await durableSessionExists(rootSid)))
+      if (rootAdopting) resumingSessions.add(rootSid)
       let rootHandle
       try {
-        rootHandle = config.bootPhase === 'create'
+        rootHandle = config.bootPhase === 'create' && !rootAdopting
           ? await createTeamAgent({
             sessionId: rootSid,
             // T12-M1: the root agent works in the team's effective default
@@ -3466,7 +3484,7 @@ export function createAgentBindings(deps) {
             setup: agentSetup(rootSid, undefined, undefined, 'cold-root', rootSid),
           })
       } finally {
-        if (rootResuming) resumingSessions.delete(rootSid)
+        if (rootAdopting) resumingSessions.delete(rootSid)
       }
       liveAgents.set(rootSid, rootHandle)
       if (config.bootPhase === 'create') {
@@ -3475,23 +3493,40 @@ export function createAgentBindings(deps) {
           // The leader instance IS the root session — never a child.
           if (String(seed.instanceId) === LEADER_INSTANCE_ID) continue
           const child = String(seed.childSessionId)
-          const handle = await createTeamAgent({
-            sessionId: child,
-            // T12-M1: seeded members carry no per-member workspace in the
-            // boot config — they work in the team's effective default
-            // workspace (never DSH_HOME); the child factory path uses the
-            // request-explicit workspace when one is passed.
-            meta: { cwd: config.defaultWorkspace },
-            // PR #23 review fix (P1-A): a boot seed member is a member of
-            // THIS world's boot root BY DEFINITION (the loop iterates the
-            // boot config's own seed list) — the caller asserts the owner
-            // explicitly instead of relying on the resolver's durable
-            // ownership read (a config-only seed may carry no durable
-            // MemberInstance row at all).
-            setup: agentSetup(child, String(seed.instanceId), seed.templateId, 'fresh-member', rootSid),
-          })
-          liveAgents.set(child, handle)
-          await sessionPersistence.ensureMaterialized(handle.agent.session)
+          // #858, same rule one level down: a boot that died between seeding
+          // member A and member A+1 leaves A's log durable. An unguarded
+          // create would poison every later boot with SessionAlreadyExists.
+          const seedAdopting = await durableSessionExists(child)
+          if (seedAdopting) resumingSessions.add(child)
+          try {
+            const handle = seedAdopting
+              ? await resumeTeamAgent({
+                sessionId: child,
+                // The cold-member bind path resolves the durable
+                // MemberInstance row (minted before this boot) — the SAME
+                // shape the child factory's cold adopt uses.
+                setup: agentSetup(child, String(seed.instanceId), seed.templateId, 'cold-member', rootSid),
+              })
+              : await createTeamAgent({
+                sessionId: child,
+                // T12-M1: seeded members carry no per-member workspace in the
+                // boot config — they work in the team's effective default
+                // workspace (never DSH_HOME); the child factory path uses the
+                // request-explicit workspace when one is passed.
+                meta: { cwd: config.defaultWorkspace },
+                // PR #23 review fix (P1-A): a boot seed member is a member of
+                // THIS world's boot root BY DEFINITION (the loop iterates the
+                // boot config's own seed list) — the caller asserts the owner
+                // explicitly instead of relying on the resolver's durable
+                // ownership read (a config-only seed may carry no durable
+                // MemberInstance row at all).
+                setup: agentSetup(child, String(seed.instanceId), seed.templateId, 'fresh-member', rootSid),
+              })
+            liveAgents.set(child, handle)
+            await sessionPersistence.ensureMaterialized(handle.agent.session)
+          } finally {
+            if (seedAdopting) resumingSessions.delete(child)
+          }
         }
       } else {
         // Resume phase: re-bind every bound member child (the leader's is

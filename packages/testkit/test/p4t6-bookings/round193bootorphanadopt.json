@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND193BOOTORPHANADOPT",
+  "paths": [
+    "packages/runtime/test/r193-boot-orphan-adopt.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1363,
+    "to": 1364
+  },
+  "reason": "Round 193 (issue #858 repair, worktree vnext-a1-cut) adds exactly ONE scannable test file and zero production files to packages/**. packages/runtime/test/r193-boot-orphan-adopt.test.ts is the boot create-or-adopt regression suite for #858: the boot create branch used to mint the root session unconditionally, so a first boot that created the durable session and then failed before the team rows landed left a durable root session with no Team row, and the next open of the same DSH_HOME re-entered create and died on SessionAlreadyExistsError - a bricked home recoverable only by hand. The spec pins the repaired law from three worlds over the real plugin boot(): world A a durable root session whose create is steered to throw SESSION_ALREADY_EXISTS must ADOPT (resumeTeamAgent with the cold-root setup, resumes=[ROOT_A], creates=[]); world B a fresh home still CREATES (unchanged); world C a durable child session with its MemberInstance row present must adopt through the seed loop while the root creates. The fix itself is an EDIT to an already-counted path (packages/runtime/src/plugin/vnext/agent-bindings.mjs, mirrored into the already-counted dist copy) plus an EDIT to the already-counted t12a-team-tools-registration.test.ts; every other file this round touches lives outside packages/** (dev/agent-workflow/evidence/**, docs/**, dist mirrors outside the scan). Zero new denylist vocabulary; the quarantine hit set is measured unchanged at fifteen.",
+  "tieNote": "MEASURED on this tree with the new spec on disk and no booking: the scanner reports 1364 files while the ledger derives 0 + 1363 = 1363, i.e. `scanner counts 1364, ledger derives 0 + 1363 = 1363` and `expected 1363 to be 1364` in packages/testkit/test/p4t6-session-event-scan.test.ts - RED-first, then this booking makes it exact. Raw run: dev/agent-workflow/evidence/r193-issues-857-859/p4t6-red-unbooked.log (`Tests 6 failed | 14 passed` - the one root cause plus the five ledger-sensitivity controls cascading from the same total). Arithmetic: 1363 + 1 = 1364. Same law, no tolerance; the round-191 lane (1361 -> 1363) is untouched and still counted. The new file carries no Team SessionEvent vocabulary."
+}

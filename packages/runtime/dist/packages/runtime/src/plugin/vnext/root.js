@@ -5234,8 +5234,15 @@ export function createTeamProductionRoot(params) {
                 }
                 else if (config.bootPhase === 'create' && !preexisting.teamSession) {
                     // ROLLBACK (no dirty durable write on a failed first boot): delete
-                    // ONLY the rows this attempt minted. The next open then resolves to
-                    // `create` and retries the anchor deterministically.
+                    // ONLY the rows this attempt minted. The next open resolves to
+                    // `create` again — and the live boot's create branch ADOPTS the
+                    // root/seed SESSION LOG this attempt may have already persisted
+                    // (`ensureMaterialized` runs before the admission refusals, and the
+                    // session log is NOT ours to delete): it resumes a durable session
+                    // instead of re-creating it, so the retry cannot die on upstream
+                    // SessionAlreadyExistsError. See agent-bindings.mjs `boot()`
+                    // (issue #858) — this rollback is exactly why that adopt branch
+                    // exists, not an optional convenience.
                     for (const member of repos.memberInstances.list(rootSid)) {
                         if (!preexisting.members.has(member.instanceId)) {
                             repos.memberInstances.delete(rootSid, member.instanceId);

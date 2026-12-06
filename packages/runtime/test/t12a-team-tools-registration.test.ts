@@ -136,7 +136,10 @@ let reviveDefs: unknown[] = []
 let reviveResumes = 0
 let reviveCreates = 0
 await withDshHome(reviveHome, async () => {
-  writeDurableFixture(reviveHome, ROOT_C)
+  // Issue #858: the ANCHOR root is deliberately NOT given a durable fixture —
+  // this world's boot phase is `create`, and a durable root session now makes
+  // the create branch ADOPT it (resume) instead of creating it. Only the
+  // SECOND root needs durability, for the ensureLiveAgent revive port.
   writeDurableFixture(reviveHome, ROOT_C2)
   await worldC.binding.boot()
   await worldC.binding.ensureLiveAgent(ROOT_C2)
