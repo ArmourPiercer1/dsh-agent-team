@@ -13539,3 +13539,14 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 证据边界：本轮**没有世界实测**。client 目标套件 63/63 过；全 client 包 951 例 948 过，3 个失败在干净 master 上同样复现。
   GUI 端到端（打开页面输入框可用、刷新后会话在工作区里）未验 → 记为下一件事，用 `.36` 装出的世界跑。
 - 状态：`v0.3.0-trial.36` 待切；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+**Round 177 —— `.36` 的补归属在 rc.5 上是假成功：改走 team.create 冷重试（`v0.3.0-trial.37`）**
+
+- 起因：Round 176 的四世界舰队（`.36` 发货字节）里 rc2 三个世界全过，rc5 的 attach 世界 7/10 红。逐项复核后确认不是测试写法问题，是 `session/create` 在 0.2.2-rc.5 的语义变了：`reusable: sessionId => !archived && (workspace === undefined || workspace.sessionIds.includes(sessionId))`（`tests/deepseek-harness-next/packages/api/session-controller/src/commands.ts`），对一个不在该工作区里的根会话不复用，而是**新建一个会话**、把新会话 attach 进工作区、返回 `ok:true` 和新 id。实测 `r176-w2`：根会话 holders=0、每次调用多一个空会话，客户端凭信封记成 `attached`。
+- 侦察结论：rc5 的公开 remote 面里**没有**"把已有会话挂进工作区"的命令（workspace-controller 只有 `insertSessionBefore`，而它要求会话已被 accounted）；GUI 自己也只在建会话时挂。因此补归属必须走一个两个宿主版本都服务的宿主侧缝。
+- 修法：`packages/client/src/plugin/team-mount-core.ts` 的 #832 completion 改为 `team.create` 的**冷重试**（对已绑定根再发一次带 `workspace` 的 v2 create，宿主冷路径重跑 `startRootAgent` + `Workspace.attachSession`）。路径顺序：创建时选中的工作区路径 → `team.create` 成功信封里的 `durable.teamSession.defaultWorkspace` → 根会话 `cwd`。结果不再从信封推断：`attached` 只在工作区快照里真的能观察到该归属时给出，否则 `attach-unconfirmed`，并且 `session/create` 的旧 seam 类型与代码一并删除（`remote.session` 只留 `cancel`）。
+- 世界实测（wire 级）：新增 `probe-attach.mjs` 的 `coldretry` 模式，在 `r176-w1`（rc.2，3211）与 `r176-w2`（rc.5，13063）各 9/9 PASS：`defaultWorkspace` 随响应返回、冷重试被服务、根会话恰好进 1 个工作区且路径一致、session 总数不变（0 新建）、第二次重试幂等、`team.listRoots` 含该根、端口关停 `000`、日志 token 已擦除。证据 `.artifacts/r176/evidence/r176-w{1,2}-coldretry/`。
+- 单元层：`client-plugin-mount.test.ts` 的 `Scenario N` 重写为宿主冷重试模型（340 增 / 76 删），新增 rc5 假成功回归（`attach-unconfirmed`）、路径优先级、以及"完成路径不得调用 `remote.session.create`"的 tripwire；`packages/client/test` 全套 529/529 通过，eslint 干净，冻结账本行 `schemaVersion: 1` 仍在第 97 行。
+- 门禁：`c032b4aaa` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（303.7 s；census 两次采集 617f/7576l 身份集一致；artifacts-at-head drift=0）。
+- 证据边界：真实浏览器 GUI 仍未打开过；本轮全部结论属单元级 + wire 级。
+- 状态：`v0.3.0-trial.37` 已切（annotated，peel = 本轮 release commit）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
