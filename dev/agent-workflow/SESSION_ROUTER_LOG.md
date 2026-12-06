@@ -13589,3 +13589,13 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 门禁：`836381699` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（294.0 s，10 腿；census 腿 2 次采集身份集一致）。其间一次 `lint-identities` 红（`eslint produced no JSON (status 2)`）是两条门禁在同一 worktree 并发跑造成的，单独跑 `npm run lint:identities` 与定点 eslint 都是 exit 0，干净重跑后全绿——教训：门禁不得与任何其它构建/lint/test 并发。
 - 证据边界：能证明的是宿主 console 文本 + 单元判定；补救话是**提示**不是自动修复，插件不删不挪用户数据；真实浏览器 GUI 仍然没有打开过。
 - 状态：`v0.3.0-trial.39` 待切；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+**Round 180 —— `.39` 的补救话在实测里是错的：不猜数据、并把 anchor 冲突也变成可执行提示（`v0.3.0-trial.40`）**
+
+- 起因是我自己上一轮的产物：`.39` 对「baseline stamp 缺失」一律说「这个 unit 还没建完、里面没有团队数据，删掉是安全的」。用 `.39` 的字节装两个世界跑 remedy e2e，两处都红了（`boot3_has_no_bootstrap_failure` FAIL），暴露两个真问题：
+  1. **它是猜的**。`packages/storage/repositories/team-domain.ts` 的 `verifyStamps` 只对 additive 表（`permission_overlays`）查行数并抛 `problem: 'rows-without-stamp'`；baseline 表缺 stamp 走的是另一条分支，**不带行数**。而一个曾经跑过团队的 home 完全可能缺一个 baseline stamp 同时仍持有真实行——实测 unit：2 个 `team_sessions`、3 个 `member_instances`、2 条 `ledger`。照 `.39` 的话删 = 删真数据。
+  2. **删完会永久卡死且无提示**。删掉 unit 后，home 的 session 存储里 anchor `team-root` 还在（`<home>/sessions/<project>/team-root/`）；下一次启动死在 `SessionAlreadyExistsError: session "team-root" already exists`。`r179-a` 上连试 4 次 boot，每次同一条错误、每次都只有 `bootstrap FAILED`，没有任何 REMEDY 行。
+- 修法（`packages/runtime/src/plugin/boot-remedy.ts` 保持纯函数 + `host.ts` 一行打印；CORE PATCH BUDGET = 0，未改宿主、未加命令、未加 wire 字段）：partial-create 的补救话改成**同时给出两种现场**（从没跑过团队 → 删是安全的；跑过团队 → 可能有真实行，不要删，挪到一边/留副本/恢复备份），不再替用户猜；corruption 补救话补上「删了会怎样」；新增第三种诊断——`name === 'SessionAlreadyExistsError'` 且带 `sessionId` 时，打印 anchor-conflict 补救话，点名 anchor、`sessions` 根、两条出路（恢复 unit / 换空的 `DSH_HOME`），并明确写不要删 session 存储。检测仍只看结构化词汇（`code`/`details`/`cause` + 该错误类名），不看 message。
+- 单元层：`boot-remedy.test.ts` **14/14**（新增：partial-create 必须同时含两种现场、不得再出现 "holds no Team data yet"；corruption 必须提 anchor 后果；anchor 冲突直连与 `cause` 包装都命中；无 `sessionId` 不给建议）。
+- 已实测的边界：这是**提示文本**，不自动修；真实浏览器 GUI 仍未打开。
+- 状态：`v0.3.0-trial.40` 待切；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。

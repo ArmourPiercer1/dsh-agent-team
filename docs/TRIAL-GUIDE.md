@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.39`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.40`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -71,8 +71,42 @@ round 174–175（2026-12-06）累计到 `v0.3.0-trial.35`：
 如果你要的是**在 GUI 列表页上**看见坏文件，那需要给 `catalog.list` 加一个附加字段
 （`rejected: [{sourceName, reason, message}]`）——这会改 wire 契约形状，等你裁决，尚未做。
 
+round 180（2026-12-06）累计到 `v0.3.0-trial.40`：
+
+（1）这个 tag 修的是 `.39` 那条**补救话本身**，因为它在实测里是错的、也是不完整的。用 `.39` 自己的字节装世界、
+按它的话操作，暴露两个问题：
+
+- **它替用户猜了「里面没有数据」**。存储层只在 additive 表（`permission_overlays`）缺 stamp 时才报告行数；
+  对 baseline 表缺 stamp 只报「缺 stamp」。而一个**曾经跑过团队**的 home 完全可能在缺一个 stamp 的同时仍然
+  持有真实行（实测那个 unit 有 2 个 team session、3 个 member、2 条 ledger）。按 `.39` 的话删掉 = 删真数据。
+- **按它的话删完，这个 home 会永久起不来，而且没有提示**。删掉 unit 之后，home 的 session 存储里还留着
+  团队 anchor 会话 `team-root`；下一次启动会死在 `SessionAlreadyExistsError: session "team-root" already exists`，
+  再启动多少次都一样（`.39` 世界里连试 4 次 boot，全部同一条错误）。
+
+（2）`.40` 把补救话改成**不猜**：
+
+- **partial create（缺 baseline stamp）**：现在同时给出两种现场——「这个 home 从没跑过团队（典型原因：首次
+  启动被打断）→ 删掉 unit 是安全的」和「这个 home 以前跑过团队 → unit 里可能有真实行，**不要删**：挪到一边、
+  留一份副本，有备份就恢复」。判据不在报错里，所以不替你做决定。
+- **content without a stamp（表里有行、但没有该表 stamp）**：维持「**不要删**」，并补上「删了会怎样」：丢掉行，
+  而且 anchor session 还在，下一次启动同样失败。
+- **新增 anchor 冲突的补救话**：如果启动死在 `session "team-root" already exists`，现在会点名被占用的 anchor、
+  它的 `sessions` 根、以及两条出路——**从副本/备份恢复 Team unit**，或者**换一个空的 `DSH_HOME` 重新开始**；
+  并明确写「不要用删 session 存储来绕」，那里是这个 home 的全部会话。
+
+（3）它仍然只是**提示**，不是自动修复：插件不删、不挪、不替你重试。真实浏览器 GUI 仍然没有打开过，
+不能把这条当成「GUI 已修」。
+
+（4）**怎么自己复现**（隔离 home，别拿 `:3080` 的 home 试）：照 §3 装好、§5 启动一次让 home 建起来、再停掉，
+然后把 `$DSH_HOME/storages/team_domain.json` 的 `tables.schema_meta` 里删掉一个 baseline 键（例如
+`member_instances`），再启动——你会看到 `bootstrap FAILED:` 加一行 `REMEDY:`，且这行现在会**同时**提到两种
+现场。想复现 anchor 冲突，就把整个 `team_domain` unit 删掉再启动，此时 `REMEDY:` 会点名 `team-root`。
+
+（5）世界实测与证据目录见 `dev/agent-workflow/evidence/r180-trial40/`。
+
 round 179（2026-12-06）累计到 `v0.3.0-trial.39`：
 
+（0）**注意：本节第 (2) 条那句「删掉是安全的」已被 `.40` 修正**——缺 baseline stamp 时 unit 里仍可能有真实行，而且删掉后会留下 anchor 会话冲突；请以上一节（round 180）为准。
 （1）这个 tag 补的是**启动失败时的补救话**，不是新功能。前几轮记录过一条会把人卡死的现场：插件 boot 在写
 `team_domain` 的 schema stamp（一个"这个 home 的存储已经建好了"的标记）中途被打断——最常见的原因是端口
 冲突后强杀、或上一次启动被直接掐掉——这个 `DSH_HOME` 此后**每次**启动都会失败，报的是
