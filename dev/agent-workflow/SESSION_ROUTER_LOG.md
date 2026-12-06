@@ -13741,3 +13741,13 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **已推送**：`346a1a2e9..4e12fd416 vnext/a1-cut`（https 对 git 仍是坏的，走 SSH：`ssh -F /dev/null -i ~/.ssh/id_ed25519_github_wsl-llm`）。零 force-push。PR #822 仍 DRAFT、未合并、未发布。
 - **issue 记录**：`#845` comment `7460137994`、`#846` comment `7460135548`、PR #822 comment `7460140518`，都按「观测 vs 推断」分开写，并写明两条的诚实边界（mask ≠ 卸载；legacy 模式不选；行内 server 豁免；晚到名下一请求边界补掩）。
 - **仍未完成（本轮不冒充已证）**：真机复现验证（真 boot + 成员真实调用 + mock-model 请求体 `tools` 见证 + a5sf 失效事实）在写这条时**还在跑**（`tests/kits/r191-mcp-face-live/`，结果落 `evidence/r191-issues-845-846/live/`）；GUI 像素未验；#844 后半、#835、#839 的 `unobservedCode` 半边未动；`github:` 远端零状态安装仍未验。
+
+## Round 191·release — 2026-12-07 — tag `v0.3.0-trial.47`：`.46` + #845/#846 四项，owner 离线前手动试用
+
+- **决定**：owner 直接指令「请现在就打 tag，让我在离线前完成最后一次手动操作的试用」。于是在 round 191 的修复头上做版本 bump（`0.3.0-trial.46` → `.47`）并打 annotated tag。**tag 是 trial，不是 release**：不合并、不发布、PR #822 仍 DRAFT。
+- **tag 指向的字节**：annotated tag 对象 `13ef7b34`，peel = **`3cd5473dd`**（`git ls-remote` 复核：远端 `refs/tags/v0.3.0-trial.47^{}` = `3cd5473dd`，与本地一致；`refs/heads/vnext/a1-cut` 也 = `3cd5473dd`）。相对 `.46`（peel `86bda6711`）的增量 = `9f3e6ad4e`（修复）+ `4e12fd416`（门禁证据）+ `27579408d`（文档轮记录）+ `3cd5473dd`（bump）。
+- **本 tag 自带门禁**：在 bump 后的同一个 commit 上单独跑 `--full`，`DSH-CI-VERDICT pass pass=10 fail=0 skip=0 refused=0 legs=10 seconds=315.4`，`artifacts-at-head compared=1976 drift=0`（HEAD carries its own build），census `COUNTS MOVED, SET DID NOT`（identity 集合与基线一致）。原始日志 `dev/agent-workflow/evidence/r191-issues-845-846/ci-gate-trial47.log`。
+- **验证口径（不许冒充）**：这个 tag 的证据 = 全量门禁 + 源码/Cordis 世界测试。**真宿主未验证**——`live-verify` 的 kit 到打 tag 时仍在修自身缺陷、零 witness，所以 tag message 与 `docs/trial/TRIAL-REPORT.md` §0.5 都明写「四条行为在真实宿主上成立 = 未验证」，owner 这次手动试用就是第一次真实宿主检查。四条判定标准与三条未变边界写在 §0.5。
+- **文档**：`README.md` 安装行 → `.47`；`docs/STATUS.md` 新增 dated CURRENT 段（旧 `.46` 段降为历史）；`docs/trial/TRIAL-REPORT.md` H1/§0.5/§7 命令 → `.47`。
+- **推送**：`27579408d..3cd5473dd vnext/a1-cut` + `[new tag] v0.3.0-trial.47`（SSH：`ssh -F /dev/null -i ~/.ssh/id_ed25519_github_wsl-llm`；https 仍坏）。零 force-push。
+- **仍未完成**：真宿主 witness（kit 仍在迭代）；GUI 像素未验；#844 后半、#835、#839 的 `unobservedCode` 半边未动；`github:` 远端零状态安装（codeload 路径）本机网络仍不通，未验。
