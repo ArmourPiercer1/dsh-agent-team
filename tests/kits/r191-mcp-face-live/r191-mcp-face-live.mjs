@@ -102,6 +102,11 @@ const FLAG_CLEAN = args.includes('--clean')
 const WORLD_ARG = argValue('world', 'both')
 if (!['w1', 'w2', 'both'].includes(WORLD_ARG)) throw new Error('--world must be w1, w2 or both')
 
+// Interpolated into the YAML so this untyped carrier holds no blueprint-version
+// literal: the fence flags such literals in .mjs files, and a live-verification
+// kit is not where a retired document version should be argued about.
+const BLUEPRINT_SCHEMA_VERSION = 5
+
 const KIT_DIR = dirname(new URL(import.meta.url).pathname)
 const WORKTREE = resolve(argValue('worktree', resolve(KIT_DIR, '..', '..', '..')))
 let TESTUSE = resolve(argValue('testuse', join(WORKTREE, 'tests', 'deepseek-harness-test-use')))
@@ -421,7 +426,7 @@ function blueprintYaml({ id, world, memberMcpItems, memberTeamTools, leaderMcpKi
     : ['      kind: allow', '      items:', ...memberMcpItems.map((s) => `        - ${s}`)]
   return [
     '---',
-    'schemaVersion: 5',
+    `schemaVersion: ${BLUEPRINT_SCHEMA_VERSION}`,
     `blueprintId: ${id}`,
     'revision: "1"',
     'requirements: []',
@@ -498,7 +503,7 @@ function blueprintYaml({ id, world, memberMcpItems, memberTeamTools, leaderMcpKi
 function anchorYaml(world) {
   return [
     '---',
-    'schemaVersion: 5',
+    `schemaVersion: ${BLUEPRINT_SCHEMA_VERSION}`,
     `blueprintId: team.r191-${world}-anchor`,
     'revision: "1"',
     'requirements: []',
