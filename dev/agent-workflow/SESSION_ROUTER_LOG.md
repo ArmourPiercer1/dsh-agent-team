@@ -13560,3 +13560,13 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 门禁与发布身份：`07fda2eed` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（300.2 s）；annotated tag `v0.3.0-trial.37` peel = `07fda2eed` 已推远端并 `ls-remote` 核对（tag 对象 `e9534668`）。本补记的文档提交另跑一次 `--full`，结果记在下一轮次条目里。
 - 证据边界不变：全部是 wire 级 + 单元级；真实浏览器 GUI 仍未打开过，"GUI 已修"仍不是已证事实。
 - 门禁（补记）：本补记的文档/证据提交 `65df7253e` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（308.2 s）。另记一条环境教训：用 `setsid nohup` 从一次性工具调用里脱手长门禁，会在该调用结束时被进程树清理打断（两次都停在 census 腿、日志恰好 1619 字节）；改为由工具自身的后台作业跑则完整走完。这条不改变任何产品结论，只为下轮别再误判"门禁莫名中断"。
+
+**Round 178 —— 补归属补得太晚：把 `.37` 的 completion 挪到打开之前，并把路径权威交还宿主（`v0.3.0-trial.38`）**
+
+- 起因：#832 在 `.37` 上仍可复现的一半。`.37` 已经把根会话真挂进了工作区（wire 级 9/9），但用户看到的还是死对话区。逐行核对钉住的 0.2.0-rc.2 宿主源码后定位到链条：`ConversationContent.tsx` 的 `sessionWorkspace = workspaces.items.find(w => w.sessionIds.includes(sessionId))` → `chipTitle` → `inert = sessionId === undefined || (hero && chipTitle === undefined)` → `InputBar` 的 `disabled` 里含 `inert`。刚建出的根是空白会话（`shellPhase === 'blank'`）→ hero 姿态；`.37` 是 **先 `openSession`、后 `attachCreatedRootToWorkspace`**，所以第一帧客户端工作区镜像里没有这个根 → `chipTitle` 为空 → 输入框禁用。且客户端镜像只由宿主工作区增量帧更新（公开的 `IWorkspaces` 没有 `refresh()`），补归属完成之后也可能一直不刷新。
+- 修法一（顺序）：`openCreatedSession` 先跑 completion 再 `openSession`。completion 内部 `confirmRootMembership` 会轮询客户端镜像直到出现该归属（最多 10 × 100 ms），因此打开时第一帧就已经有工作区行。失败路径不变：completion 的每种非 ok 结果照样写进 `rootWorkspaceAttachOutcomes`，打开照常进行。
+- 修法二（路径权威）：补归属要"重述"目录给宿主，宿主按规范化路径比对（`durableRow.defaultWorkspace !== requestedWorkspace.canonicalPath` → `TEAM_CREATE_WORKSPACE_MISMATCH`）。原先优先用选择器的 `selectedPath`（可能带尾斜杠/符号链接/相对写法），不一致就静默失败。改为 `defaultWorkspace` → `selectedPath` → 会话 `cwd`。另在 completion 前先拉一次会话列表（仅当该根还不在列表里），保住 `cwd` 这条兜底。
+- 单元层：`Scenario N` 加了两条回归——夹具记录每次 `openSession` 时主视图看到的成员集（宿主 `inert`/`chipTitle` 的同一输入），断言**第一次**打开就含该根；新夹具选择器写 `/proj/stated-g/`、宿主绑定 `/proj/canonical-g`，断言注册与冷重试只用规范化路径。`packages/client` 全包 **975/975** 通过；`pnpm -r typecheck` 全包干净；`client-bundle.js` 与源码同一 commit 重建（`check-artifacts-committed` 报的唯一 drift 就是它）。
+- 证据边界（不夸大）：本轮是客户端单元级证据。`inert`/`chipTitle` 的喂入关系是在钉住宿主源码里逐行核对的，不是猜；但真实浏览器 GUI 仍未打开，"页面输入框现在可用"是推论 + 单测，不是截图。
+- 未修边界：根仍空白时没有 tab 条 → Team 视图入口进不去（宿主 `hideChrome`/`showTabs` 规则），属 `CORE_SEAM_BLOCKER`，不在客户端可修范围。
+- 状态：`v0.3.0-trial.38` 待切（annotated，peel = 本轮 release commit）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。

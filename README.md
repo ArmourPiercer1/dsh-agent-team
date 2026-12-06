@@ -163,7 +163,7 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
   `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team`
   installs and registers in ONE command with **no `allowBuilds` whitelist**.
   **Trial candidate (2026-12-06, round 176):** the owner trial tag installs with
-  `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.37`;
+  `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.38`;
   it is a TRIAL, not a release — the step-by-step trial (isolated `DSH_HOME`, governed
   Leader+Worker+Officer blueprint, durable artifacts, rollback, the `:3080` safety rule) is
   `docs/TRIAL-GUIDE.md`, and the measured results (including the UI gap that is still open)
