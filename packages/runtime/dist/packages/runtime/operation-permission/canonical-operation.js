@@ -563,6 +563,198 @@ export async function canonicalizeShellOperation(tool, arguments_, resolveTarget
         workdirDisplay: workdirTarget.display,
     };
 }
+// ---------------------------------------------------------------------------
+// R847 — the HUMAN-READABLE INTENT projection (display only)
+// ---------------------------------------------------------------------------
+/**
+ * Issue #847 — the honest counterpart of the SECURITY projection.
+ *
+ * The fingerprint deliberately stores `commandHash` (and content hashes)
+ * instead of the command/content, so a durable approval row carried
+ * nothing a human reviewer could actually check: the approving Leader or
+ * Officer was asked to allow a `sha256:…` it could not read. This
+ * function projects the SAME canonicalized call into a BOUNDED,
+ * lossless-JSON, human-readable `intent` object that rides the durable
+ * row's `reviewPayload` (as `reviewPayload.intent`) purely for display.
+ *
+ * NON-AUTHORITATIVE BY CONSTRUCTION: nothing here is read by the
+ * canonicalizer, the fingerprint, the authority scope, the router or the
+ * consumption-point re-check. The durable row remains the authority and
+ * authorization still matches on the fingerprint/scope; deleting,
+ * truncating or rewriting the `intent` changes no decision. It is an aid
+ * for the reviewer ("which command, which file, how big"), never an
+ * input to policy.
+ *
+ * SHAPE (the fields the canonical operation/argument record actually
+ * carries — the canonical operation itself does NOT retain the command or
+ * content, so this reads the SAME parsed arguments the canonicalizer
+ * validated):
+ * - shell class (`bash` / `pwsh`): `{ operationClass: <tool>, command,
+ *   workdir?, runInBackground?, timeoutMs?, sandboxPermissions? }` — the
+ *   REAL command text is the point of the fix; absent effects are
+ *   OMITTED, never defaulted;
+ * - file class (`read`, `read_image`, `write`, `edit`, `lsp`):
+ *   `{ operationClass: 'file', tool, resourceKey?, contentHash?,
+ *   byteLength?, oldStringHash?, newStringHash? }` — whole file contents
+ *   are NEVER copied; a content hash + byte length + resource key is what
+ *   a reviewer needs to say "which file, how big".
+ *
+ * BOUNDS: each string is capped at {@link HUMAN_INTENT_LIMITS.stringCap}
+ * (4 KiB) and the whole serialization at
+ * {@link HUMAN_INTENT_LIMITS.totalCap} (16 KiB); overflow is replaced by
+ * an explicit `truncated: true` plus a prefix. The function is TOTAL —
+ * a malformed argument record, an unsupported tool or any internal fault
+ * answers `undefined`, because a bad display projection must never fail
+ * an approval.
+ */
+export const HUMAN_INTENT_LIMITS = Object.freeze({
+    /** Per-string cap (UTF-16 code units). */
+    stringCap: 4096,
+    /** Whole-intent serialization cap (UTF-8 bytes). */
+    totalCap: 16 * 1024,
+    /** Prefix kept when the whole intent must be shrunk. */
+    overflowPreview: 1024,
+});
+/** A plain argument record, or an empty one (never throws). */
+function humanIntentArguments(raw) {
+    return typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+        ? raw
+        : {};
+}
+/** UTF-8 byte length of a string (no Buffer dependency — the module stays pure). */
+function utf8ByteLength(value) {
+    return new TextEncoder().encode(value).length;
+}
+/** UTF-8 byte length of the canonical JSON serialization of one value. */
+function intentBytes(value) {
+    return utf8ByteLength(canonicalJsonStringify(value));
+}
+/** Shell-class intent: the REAL command plus the explicit effects only. */
+function shellHumanIntent(tool, args, workdirHint) {
+    const intent = { operationClass: tool };
+    const command = args['command'];
+    if (typeof command === 'string')
+        intent['command'] = command;
+    const hint = typeof workdirHint === 'string' && workdirHint !== '' ? workdirHint : undefined;
+    const rawWorkdir = typeof args['workdir'] === 'string' && args['workdir'].trim() !== '' ? args['workdir'] : undefined;
+    const workdir = hint ?? rawWorkdir;
+    if (workdir !== undefined)
+        intent['workdir'] = workdir;
+    const runInBackground = args['run_in_background'];
+    if (typeof runInBackground === 'boolean')
+        intent['runInBackground'] = runInBackground;
+    const timeoutMs = args['timeoutMs'];
+    if (typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0)
+        intent['timeoutMs'] = timeoutMs;
+    const sandboxPermissions = args['sandbox_permissions'];
+    if (typeof sandboxPermissions === 'string')
+        intent['sandboxPermissions'] = sandboxPermissions;
+    return intent;
+}
+/** File-class intent: the resource identity + content HASHES, never contents. */
+function fileHumanIntent(tool, args, resourceKeyHint) {
+    const intent = { operationClass: 'file', tool };
+    const hint = typeof resourceKeyHint === 'string' && resourceKeyHint !== '' ? resourceKeyHint : undefined;
+    const rawPath = typeof args['file_path'] === 'string' && args['file_path'] !== '' ? args['file_path'] : undefined;
+    const resourceKey = hint ?? rawPath;
+    if (resourceKey !== undefined)
+        intent['resourceKey'] = resourceKey;
+    if (tool === 'write') {
+        const content = args['content'];
+        if (typeof content === 'string') {
+            intent['contentHash'] = `sha256:${sha256Hex(content)}`;
+            intent['byteLength'] = utf8ByteLength(content);
+        }
+    }
+    if (tool === 'edit') {
+        const oldString = args['old_string'];
+        if (typeof oldString === 'string')
+            intent['oldStringHash'] = `sha256:${sha256Hex(oldString)}`;
+        const newString = args['new_string'];
+        if (typeof newString === 'string')
+            intent['newStringHash'] = `sha256:${sha256Hex(newString)}`;
+    }
+    return intent;
+}
+/**
+ * Bound one raw intent to the display limits: per-string cap first, then
+ * the whole-serialization cap (shrinking every string, then keeping only
+ * the class + one bounded prefix). Every overflow sets `truncated: true`.
+ */
+function boundHumanIntent(raw) {
+    let truncated = false;
+    const capped = {};
+    for (const [key, value] of Object.entries(raw)) {
+        if (typeof value === 'string' && value.length > HUMAN_INTENT_LIMITS.stringCap) {
+            capped[key] = value.slice(0, HUMAN_INTENT_LIMITS.stringCap);
+            truncated = true;
+        }
+        else {
+            capped[key] = value;
+        }
+    }
+    if (truncated)
+        capped['truncated'] = true;
+    if (intentBytes(capped) <= HUMAN_INTENT_LIMITS.totalCap)
+        return capped;
+    const shrunk = {};
+    for (const [key, value] of Object.entries(capped)) {
+        shrunk[key] = typeof value === 'string'
+            ? value.slice(0, HUMAN_INTENT_LIMITS.overflowPreview)
+            : value;
+    }
+    shrunk['truncated'] = true;
+    if (intentBytes(shrunk) <= HUMAN_INTENT_LIMITS.totalCap)
+        return shrunk;
+    // The pathological case (many near-cap strings whose JSON escaping grows
+    // them past the whole-intent budget): keep the class and ONE bounded
+    // prefix of the longest string. Still lossless JSON, still explicit.
+    let longestKey;
+    let longestLength = -1;
+    for (const [key, value] of Object.entries(capped)) {
+        if (typeof value === 'string' && value.length > longestLength) {
+            longestKey = key;
+            longestLength = value.length;
+        }
+    }
+    const fallback = { truncated: true };
+    const operationClass = capped['operationClass'];
+    if (operationClass !== undefined)
+        fallback['operationClass'] = operationClass;
+    if (longestKey !== undefined) {
+        fallback[longestKey] = capped[longestKey].slice(0, HUMAN_INTENT_LIMITS.overflowPreview);
+    }
+    return fallback;
+}
+/**
+ * Project ONE call into the bounded, human-readable `intent` object
+ * (display only — see {@link HUMAN_INTENT_LIMITS} and the R847 doc above).
+ *
+ * TOTAL: never throws. An unsupported tool (a centre/host/MCP tool with
+ * no canonical operation identity) or any internal fault answers
+ * `undefined`, which callers must treat as "no display copy", never as a
+ * reason to fail the approval.
+ *
+ * @param input - the tool name, its parsed arguments, and (optionally) the
+ *   canonical resource key / workdir display the caller already holds.
+ * @returns the bounded lossless-JSON intent, or `undefined`.
+ */
+export function buildHumanIntent(input) {
+    try {
+        const name = typeof input?.toolName === 'string' ? input.toolName : '';
+        const classified = classifyPermissionTool(name);
+        if (classified.kind === 'unsupported')
+            return undefined;
+        const args = humanIntentArguments(input.arguments);
+        const raw = classified.kind === 'tool-level'
+            ? shellHumanIntent(classified.tool, args, input.workdir)
+            : fileHumanIntent(classified.tool, args, input.resourceKey);
+        return boundHumanIntent(raw);
+    }
+    catch {
+        return undefined;
+    }
+}
 /**
  * Resolve the primary file resource through the injected seam, failing
  * closed on every seam violation (plan §7.5): a rejection, a non-plain

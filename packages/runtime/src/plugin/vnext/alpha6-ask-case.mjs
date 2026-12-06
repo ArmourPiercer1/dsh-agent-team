@@ -85,7 +85,7 @@
  * @module packages/runtime/src/plugin/vnext/alpha6-ask-case
  */
 
-import { canonicalizeOperation, classifyPermissionTool, routeOperationApproval } from '../../../operation-permission/index.js'
+import { canonicalizeOperation, classifyPermissionTool, routeOperationApproval, buildHumanIntent } from '../../../operation-permission/index.js'
 import { isDelegableOrdinaryToolAsk } from '../../../review-authority/index.js'
 
 /** The closed rule, as a machine-readable declaration (docs quote it by these ids). */
@@ -243,6 +243,18 @@ export function createAlpha6AskCasePort (input) {
       return plain(ALPHA6_ASK_PLAIN_REASONS.OPERATION_NOT_CANONICALIZABLE, String(error?.message ?? error).slice(0, 240))
     }
     const shellClass = classifyPermissionTool(ask.toolName).kind === 'tool-level'
+    // R847 (issue #847): the NON-AUTHORITATIVE human-readable intent copy. The
+    // canonical operation deliberately keeps only the command/content HASH, so
+    // this projects the SAME validated arguments into a bounded `intent` the
+    // reviewer can read. It is display only: `authorityScope`/fingerprint keep
+    // deciding, and a projection failure answers `undefined` instead of
+    // failing an approval.
+    const intent = buildHumanIntent({
+      toolName: ask.toolName,
+      arguments: ask.arguments,
+      resourceKey: operation.resource.key,
+      workdir: operation.workdirDisplay,
+    })
 
     // ---- from here on the ask is CASE-SHAPED: every identity member must be sourced ----
     const coordinate = toolCoordinateOf(toolBindingIdentity, ask.toolName)
@@ -359,7 +371,14 @@ export function createAlpha6AskCasePort (input) {
         // minimal payload is NEVER mistaken for a PA manifest (`paManifestPresent` stays false and the
         // per-effect rungs stay the frozen array below). This is a payload convention the existing
         // reader already owns — not a new axis, not a second identity source.
-        reviewPayload: { authorityScope },
+        //
+        // R847: `intent` rides BESIDE `authorityScope` as the display copy; it is not read by the
+        // router, the scope matcher or the consumption re-check (the payload has no `schema`, so the
+        // strict PA manifest validator never sees it as a manifest).
+        reviewPayload: {
+          authorityScope,
+          ...(intent === undefined ? {} : { intent }),
+        },
         // The leg is the CURRENT WAIT's row: `awaitControlDecision` polls this id, so the
         // coupling stays `inline` exactly as the plain path's row is (R2 is refused; R3
         // is the round that makes a granted call executable — this round does not).

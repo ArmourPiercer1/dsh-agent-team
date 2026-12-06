@@ -149,6 +149,7 @@ root 与子会话两个 id（round 153/154 披露的 R152-B 在 GUI 路径上不
 | #846(3) | `team_list_pending_control` 无待审批时报错 | **真宿主 OBSERVED**（W2-C：`pending-control-listed` / `count:0` / `pending:[]`） |
 | #845（`.47`） | realm 校验把 MCP 异步握手当成"成员扩大工具面"。`.47` 只排除了 `mcp__*` 名字 | **真宿主 FAIL**（W1：只有一个行配置服务器时仍复现 `A5SF_MEMBER_REALM_INVALIDATED`，宿主报告 `uncovered=[]`） |
 | #845（`.48`） | 根因：`@deepseek-ai/dsh-mcp-resources` 在 scope 拿到第一个 MCP provider 时同时注册 `list_mcp_resources` / `list_mcp_resource_templates` / `read_mcp_resource` 三件套，时机与握手同一刻；`.47` 没排除它们。修法：`isMcpAsyncSurfaceName` = `mcp__*` ∪ 三件套，四处表面过滤点全部改用 | 全量门禁 + 单测；**真宿主复测在 tag 之后补** |
+| #847（owner 新提，`.48` 修） | 审批面只有指纹：普通 `ask` 行上只有 `sha256:…` + 模板 summary，`team_request_control` 无 payload 入参，审批者只能盲批。按方式 A：写侧把已校验参数投影成**非权威**人读 `intent` 存进耐久行 `reviewPayload.intent`（shell 带真实 command/workdir/超时/沙箱；file 只带路径+hash+字节数），读侧 `team_list_pending_control` 每条 pending 平铺 `intent`，Leader 通知追加一行 display copy；授权仍只认指纹/scope | 门禁 + 单测（`ADM-149b/c/d`、`c1-list-pending-control` 23 项）；**真实宿主未见证** |
 | dist 放置 | 新模块 `mcp-face-lane.mjs` 漏登记 dist 放置 → 源码/门禁全绿但装出来的产品会 `ERR_MODULE_NOT_FOUND` | 已修并实测 dist 可加载（**这一条是 `.47` 之前发现的，`.47`/`.48` 都含**） |
 
 `.47` 的真宿主运行（两世界、12 项见证、10 项 OBSERVED）在 `dev/agent-workflow/evidence/r191-issues-845-846/live/r191mcp-2026-12-06T16-37-05/RESULT.md`；W1 是**诚实的 FAIL 世界**（2/4），不是伪造的 PASS，kit 在世界不完整时退出码为 2。

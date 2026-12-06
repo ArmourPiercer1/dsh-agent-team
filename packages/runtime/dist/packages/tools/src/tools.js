@@ -976,6 +976,28 @@ function resolveControlSpec() {
  *   Sorted by durable `requestSequence` ascending, clamped by `limit`. No
  *   target/template/regex filters and no query language in this round.
  */
+/**
+ * R847 (issue #847) — the flattened display copy of one durable row.
+ *
+ * The write side stores the bounded, human-readable `intent` under
+ * `reviewPayload.intent` (see `buildHumanIntent` in the runtime's
+ * operation-permission core). This read only SURFACES it: it never
+ * interprets it, never matches on it and never lets it affect a decision —
+ * the durable fingerprint/authority scope remain the authority. Any shape
+ * other than a plain object answers `undefined` (a row without an intent
+ * must project byte-identically to today).
+ *
+ * @param row - the durable request record (from EITHER source: a Leader's
+ *   open-case leg / legacy pending row, or an assigned Officer's leg).
+ * @returns the stored intent value, or `undefined`.
+ */
+function pendingReviewIntentOf(row) {
+    const payload = row.reviewPayload;
+    if (payload === null || typeof payload !== 'object' || Array.isArray(payload))
+        return undefined;
+    const intent = payload['intent'];
+    return intent === undefined ? undefined : intent;
+}
 function listPendingControlSpec() {
     return {
         name: 'team_list_pending_control',
@@ -1052,7 +1074,15 @@ function listPendingControlSpec() {
             }
             const pending = [...caseLegs, ...legacyPending].sort((a, b) => a.requestSequence - b.requestSequence);
             const truncated = pending.length > limit;
-            const page = truncated ? pending.slice(0, limit) : pending;
+            // R847 (issue #847): the durable row is projected VERBATIM and the stored
+            // `reviewPayload.intent` is ALSO flattened onto the entry as `intent`, for
+            // both sources (Leader: open-case legs + legacy pending rows; assigned
+            // Officer: its current legs). Additive only — a row without an intent is
+            // the exact object it was before.
+            const page = (truncated ? pending.slice(0, limit) : pending).map((row) => {
+                const intent = pendingReviewIntentOf(row);
+                return intent === undefined ? row : { ...row, intent };
+            });
             // R153 (R149-D2, additive READ): a consumed leg leaves this projection by
             // design, so a Leader asked "who signed that leg" had nothing but
             // inference — the durable decider lives in facts this tool never showed.

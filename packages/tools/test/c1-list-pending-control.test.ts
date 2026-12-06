@@ -1018,3 +1018,193 @@ describe('team_list_pending_control (C1) — R153 additive decision history (R14
     expect(S.listToolDescription).toContain('assigned-Officer view')
   })
 })
+
+/**
+ * R847 (issue #847) — the approval surface is no longer blind.
+ *
+ * The write side stores a bounded, human-readable `reviewPayload.intent`
+ * (a command / a file's content hash + size); this suite pins the READ
+ * half: `team_list_pending_control` surfaces that stored payload VERBATIM
+ * (`reviewPayload`) and ALSO flattens it onto the entry (`intent`), for
+ * BOTH durable sources — a Leader's open-case leg / legacy pending row and
+ * an assigned Officer's current leg — while leaving every pre-existing
+ * field byte-identical and never inventing an `intent` for a row that
+ * stored none. Nothing here asserts authority from the intent: the intent
+ * is display only.
+ */
+describe('team_list_pending_control (C1) — R847 human-readable intent (issue #847)', () => {
+  const CASE_INTENT = {
+    operationClass: 'bash',
+    command: 'echo r847-case',
+    workdir: '/work/member',
+  }
+  const LEGACY_INTENT = {
+    operationClass: 'file',
+    tool: 'write',
+    resourceKey: '/work/member/a.txt',
+    contentHash: `sha256:${'a'.repeat(64)}`,
+    byteLength: 12,
+  }
+
+  it('Leader: a case leg AND a legacy pending row both surface reviewPayload + the flattened intent, additively', async () => {
+    const env = await createC1ToolWorld('r847-intent-leader')
+    try {
+      const legOutcome = await env.control.requestApprovalLeg({
+        rootSessionId: P6T4_ROOT,
+        caller: { kind: 'instance', instanceId: WORKER_ID },
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        reviewAuthority: 'leader',
+        requiredAuthorityAtCreation: 'leader',
+        identity: {
+          subject: { kind: 'instance', instanceId: WORKER_ID },
+          beneficiaryAuthority: 'member',
+          requestedEffect: 'allow',
+          operationFingerprint: 'r847-case-operation-fingerprint',
+          authorityScope: C1_AUTHORITY_SCOPE,
+          correlation: 'r847-corr-case',
+        },
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        // The payload the case path now writes: the authority scope (unchanged,
+        // what the router/matcher read) + the display-only intent.
+        reviewPayload: { authorityScope: C1_AUTHORITY_SCOPE, intent: CASE_INTENT },
+      })
+      expect(legOutcome.kind).toBe('leg')
+      if (legOutcome.kind !== 'leg') return
+      // A LEGACY pending row (no case identity) carrying an intent from an
+      // ordinary/plain ask.
+      const legacy = await env.control.requestControl({
+        rootSessionId: P6T4_ROOT,
+        caller: { kind: 'instance', instanceId: WORKER_ID },
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        targetInstanceId: WORKER_ID,
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        correlation: 'r847-corr-legacy',
+        reviewPayload: { intent: LEGACY_INTENT },
+      })
+      // And one row that stored NO intent, to pin the additive-only rule.
+      const plain = await env.control.requestControl({
+        rootSessionId: P6T4_ROOT,
+        caller: { kind: 'instance', instanceId: WORKER_ID },
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        targetInstanceId: WORKER_ID,
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        correlation: 'r847-corr-no-intent',
+      })
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r847-l-1', limit: 100 },
+        P6T4_ROOT,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      expect(r.count).toBe(3)
+      expect(r.truncated).toBe(false)
+
+      const state = await env.control.listControlState(P6T4_ROOT)
+      const durable = (requestId: string) => {
+        const row = state.requests.find((candidate) => candidate.requestId === requestId)
+        expect(row).toBeDefined()
+        return row!
+      }
+      const projected = (requestId: string) => {
+        const row = r.pending.find((candidate) => candidate.requestId === requestId)
+        expect(row).toBeDefined()
+        return row!
+      }
+
+      // Both sources (the open-case leg and the legacy row) project the SAME
+      // durable row plus exactly one added `intent` field.
+      expect(projected(legOutcome.leg.requestId)).toEqual({
+        ...durable(legOutcome.leg.requestId),
+        intent: CASE_INTENT,
+      })
+      expect(projected(legacy.requestId)).toEqual({
+        ...durable(legacy.requestId),
+        intent: LEGACY_INTENT,
+      })
+      // `reviewPayload` rides AS-IS (the stored payload, not a re-encoding)...
+      expect(projected(legOutcome.leg.requestId).reviewPayload).toEqual({
+        authorityScope: C1_AUTHORITY_SCOPE,
+        intent: CASE_INTENT,
+      })
+      expect(projected(legacy.requestId).reviewPayload).toEqual({ intent: LEGACY_INTENT })
+      // ...and the scope INSIDE it is still the durable scope, untouched by the
+      // display-only intent (the scope is what authorisation reads; the intent
+      // is never hoisted into the matcher path).
+      const payloadScopeOf = (requestId: string) =>
+        (projected(requestId).reviewPayload as { authorityScope?: unknown } | undefined)
+          ?.authorityScope
+      expect(payloadScopeOf(legOutcome.leg.requestId)).toEqual(C1_AUTHORITY_SCOPE)
+      expect(payloadScopeOf(legacy.requestId)).toBeUndefined()
+      // A row with no stored intent is byte-identical to its durable projection
+      // (the key is ABSENT, never present-but-undefined).
+      expect(projected(plain.requestId)).toEqual(durable(plain.requestId))
+      expect(Object.hasOwn(projected(plain.requestId), 'intent')).toBe(false)
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+
+  it('assigned Officer: the flattened intent rides the Officer-scoped leg too', async () => {
+    const env = await createC1ToolWorld('r847-intent-officer', {
+      currentReviewerForTransfer: async () => ({ instanceId: WORKER_ID }),
+    })
+    try {
+      const intent = {
+        operationClass: 'bash',
+        command: 'echo r847-officer',
+      }
+      const outcome = await env.control.requestApprovalLeg({
+        rootSessionId: P6T4_ROOT,
+        caller: memberCaller(WORKER_ID),
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        reviewAuthority: 'leader',
+        requiredAuthorityAtCreation: 'leader',
+        identity: {
+          subject: { kind: 'instance', instanceId: WORKER_ID },
+          beneficiaryAuthority: 'member',
+          requestedEffect: 'ask',
+          operationFingerprint: 'fp-r847-officer',
+          authorityScope: C1_AUTHORITY_SCOPE,
+          correlation: 'r847-corr-officer',
+        },
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        summary: 'r847 officer intent leg',
+        reviewPayload: { authorityScope: C1_AUTHORITY_SCOPE, intent },
+        paApprovalCaseId: 'tadm:root:worker:effects:r847',
+        operationOwnerTemplateId: 'worker',
+        operationToolDefinitionIdentity: 'tool-def-write',
+        operationToolOwner: 'dsh.fs',
+        operationToolName: 'write',
+        authorityGeneration: 4,
+        blueprintContentHash: 'hash-r847',
+        blueprintRevision: 'r1',
+        perEffectRequiredAuthorities: ['leader'],
+      })
+      expect(outcome.kind).toBe('leg')
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r847-officer-1' },
+        WORKER_SESSION,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      expect(r.pending).toHaveLength(1)
+      const row = r.pending[0]!
+      // The Officer source (`listMyReviewTasks` -> the durable projection) is
+      // NOT special-cased in the tool: it carries the same stored payload.
+      expect(row.reviewPayload).toEqual({ authorityScope: C1_AUTHORITY_SCOPE, intent })
+      expect(row.intent).toEqual(intent)
+      // Least privilege is unchanged: still no Leader decision history.
+      expect(r.recentDecisions).toBeUndefined()
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+})

@@ -29,6 +29,7 @@ import type {
 } from '../../runtime/control/index.js'
 import type { MessagingCoordinator } from '../../runtime/messaging/index.js'
 import type { ActivityFactRow, ActivityLedger } from '../../runtime/activity/index.js'
+import type { RemoteSafeJsonValue } from '../../contracts/src/index.js'
 
 /**
  * The JSON-schema object the DSH tool registry accepts for tool parameters
@@ -81,6 +82,21 @@ export interface TeamToolDefinition {
     args: unknown,
     exec: TeamToolExecContext,
   ): Promise<TeamToolsResult>
+}
+
+/**
+ * R847 (issue #847) — one row of the `team_list_pending_control` projection:
+ * the durable `ControlRequestRecord` VERBATIM plus the flattened
+ * `reviewPayload.intent` display copy (when the durable row carries one).
+ *
+ * ADDITIVE ONLY: every field of the underlying record is untouched and
+ * `intent` is absent exactly when the row stored no intent. The intent is
+ * NON-AUTHORITATIVE — authorisation still matches on the durable
+ * fingerprint/authority scope — it exists so a reviewer can read the real
+ * command / file size instead of only a `sha256:…`.
+ */
+export interface PendingControlRecord extends ControlRequestRecord {
+  readonly intent?: RemoteSafeJsonValue
 }
 
 /**
@@ -175,7 +191,7 @@ export type TeamToolsResult =
   | {
       readonly status: 'pending-control-listed'
       readonly rootSessionId: string
-      readonly pending: readonly ControlRequestRecord[]
+      readonly pending: readonly PendingControlRecord[]
       readonly count: number
       readonly truncated: boolean
       /**

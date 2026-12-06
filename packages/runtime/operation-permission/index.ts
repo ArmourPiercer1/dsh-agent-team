@@ -125,8 +125,10 @@ export {
   isPermissionToolName,
   canonicalizeOperation,
   canonicalizeShellOperation,
+  buildHumanIntent,
+  HUMAN_INTENT_LIMITS,
 } from './canonical-operation.js'
-export type { CanonicalizeOperationInput } from './canonical-operation.js'
+export type { CanonicalizeOperationInput, HumanIntentInput } from './canonical-operation.js'
 
 export {
   resolveOperationPermission,

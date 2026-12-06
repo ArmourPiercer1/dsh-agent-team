@@ -154,6 +154,7 @@
  *
  * @module @dsh-agent-team/runtime/operation-permission/canonical-operation
  */
+import type { RemoteSafeRecord } from '../../contracts/src/index.js';
 import type { CanonicalOperation, PermissionToolClass, PathTargetResolver, ToolLevelPermissionTool } from './types.js';
 /**
  * The `read` window identity constants (A2C-5, plan §8.2):
@@ -273,4 +274,86 @@ export declare function canonicalizeOperation(input: CanonicalizeOperationInput)
  *   — on ANY canonicalization failure.
  */
 export declare function canonicalizeShellOperation(tool: ToolLevelPermissionTool, arguments_: unknown, resolveTarget: PathTargetResolver): Promise<CanonicalOperation>;
+/**
+ * Issue #847 — the honest counterpart of the SECURITY projection.
+ *
+ * The fingerprint deliberately stores `commandHash` (and content hashes)
+ * instead of the command/content, so a durable approval row carried
+ * nothing a human reviewer could actually check: the approving Leader or
+ * Officer was asked to allow a `sha256:…` it could not read. This
+ * function projects the SAME canonicalized call into a BOUNDED,
+ * lossless-JSON, human-readable `intent` object that rides the durable
+ * row's `reviewPayload` (as `reviewPayload.intent`) purely for display.
+ *
+ * NON-AUTHORITATIVE BY CONSTRUCTION: nothing here is read by the
+ * canonicalizer, the fingerprint, the authority scope, the router or the
+ * consumption-point re-check. The durable row remains the authority and
+ * authorization still matches on the fingerprint/scope; deleting,
+ * truncating or rewriting the `intent` changes no decision. It is an aid
+ * for the reviewer ("which command, which file, how big"), never an
+ * input to policy.
+ *
+ * SHAPE (the fields the canonical operation/argument record actually
+ * carries — the canonical operation itself does NOT retain the command or
+ * content, so this reads the SAME parsed arguments the canonicalizer
+ * validated):
+ * - shell class (`bash` / `pwsh`): `{ operationClass: <tool>, command,
+ *   workdir?, runInBackground?, timeoutMs?, sandboxPermissions? }` — the
+ *   REAL command text is the point of the fix; absent effects are
+ *   OMITTED, never defaulted;
+ * - file class (`read`, `read_image`, `write`, `edit`, `lsp`):
+ *   `{ operationClass: 'file', tool, resourceKey?, contentHash?,
+ *   byteLength?, oldStringHash?, newStringHash? }` — whole file contents
+ *   are NEVER copied; a content hash + byte length + resource key is what
+ *   a reviewer needs to say "which file, how big".
+ *
+ * BOUNDS: each string is capped at {@link HUMAN_INTENT_LIMITS.stringCap}
+ * (4 KiB) and the whole serialization at
+ * {@link HUMAN_INTENT_LIMITS.totalCap} (16 KiB); overflow is replaced by
+ * an explicit `truncated: true` plus a prefix. The function is TOTAL —
+ * a malformed argument record, an unsupported tool or any internal fault
+ * answers `undefined`, because a bad display projection must never fail
+ * an approval.
+ */
+export declare const HUMAN_INTENT_LIMITS: Readonly<{
+    /** Per-string cap (UTF-16 code units). */
+    stringCap: 4096;
+    /** Whole-intent serialization cap (UTF-8 bytes). */
+    totalCap: number;
+    /** Prefix kept when the whole intent must be shrunk. */
+    overflowPreview: 1024;
+}>;
+/** One human-intent projection input (display only; see the type doc above). */
+export interface HumanIntentInput {
+    /** The executing tool name (`exec.name`). */
+    readonly toolName: string;
+    /** The losslessly-parsed call arguments (`exec.arguments`). */
+    readonly arguments?: unknown;
+    /**
+     * The canonical resource key when the caller has one (the case path's
+     * `operation.resource.key`). The plain path has no canonical operation,
+     * so it may pass the call's own `file_path` text instead — both are a
+     * display aid, never authority.
+     */
+    readonly resourceKey?: unknown;
+    /**
+     * The canonical workdir DISPLAY when the caller has one (the case
+     * path's `operation.workdirDisplay`). Never the opaque workdir key.
+     */
+    readonly workdir?: unknown;
+}
+/**
+ * Project ONE call into the bounded, human-readable `intent` object
+ * (display only — see {@link HUMAN_INTENT_LIMITS} and the R847 doc above).
+ *
+ * TOTAL: never throws. An unsupported tool (a centre/host/MCP tool with
+ * no canonical operation identity) or any internal fault answers
+ * `undefined`, which callers must treat as "no display copy", never as a
+ * reason to fail the approval.
+ *
+ * @param input - the tool name, its parsed arguments, and (optionally) the
+ *   canonical resource key / workdir display the caller already holds.
+ * @returns the bounded lossless-JSON intent, or `undefined`.
+ */
+export declare function buildHumanIntent(input: HumanIntentInput): RemoteSafeRecord | undefined;
 //# sourceMappingURL=canonical-operation.d.ts.map

@@ -64,6 +64,47 @@ function bounded(value: string | undefined): string | undefined {
 }
 
 /**
+ * R847 (issue #847) — render the durable row's NON-AUTHORITATIVE human
+ * intent copy as one short display line, or `undefined` when the row has
+ * none. The line is deliberately labelled: a reviewer must never read it
+ * as the authority. Only rows carrying `reviewPayload.intent` gain the
+ * line, so every existing golden (legacy rows, R153 officer rows) renders
+ * byte-identically.
+ *
+ * @param request - the durable request record.
+ * @returns `intent (non-authoritative display copy): …`, bounded, or
+ *   `undefined`.
+ */
+function intentLineOf(request: ControlRequestRecord): string | undefined {
+  const payload = request.reviewPayload
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return undefined
+  const value = payload['intent']
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const operationClass = typeof value['operationClass'] === 'string' && value['operationClass'] !== ''
+    ? value['operationClass']
+    : 'operation'
+  const parts: string[] = [operationClass]
+  const command = value['command']
+  if (typeof command === 'string' && command !== '') parts.push(command)
+  const resourceKey = value['resourceKey']
+  if (typeof resourceKey === 'string' && resourceKey !== '') parts.push(resourceKey)
+  const workdir = value['workdir']
+  if (typeof workdir === 'string' && workdir !== '') parts.push(`(workdir ${workdir})`)
+  const contentHash = value['contentHash']
+  if (typeof contentHash === 'string' && contentHash !== '') parts.push(`contentHash=${contentHash}`)
+  const byteLength = value['byteLength']
+  if (typeof byteLength === 'number' && Number.isFinite(byteLength)) parts.push(`bytes=${String(byteLength)}`)
+  const oldStringHash = value['oldStringHash']
+  if (typeof oldStringHash === 'string' && oldStringHash !== '') parts.push(`oldStringHash=${oldStringHash}`)
+  const newStringHash = value['newStringHash']
+  if (typeof newStringHash === 'string' && newStringHash !== '') parts.push(`newStringHash=${newStringHash}`)
+  if (value['truncated'] === true) parts.push('[truncated]')
+  const text = bounded(parts.join(' '))
+  if (text === undefined) return undefined
+  return `intent (non-authoritative display copy): ${text}`
+}
+
+/**
  * Render the model-visible leader-approval notification for ONE durable
  * request (pure: no ports, no clock, deterministic per record).
  *
@@ -100,6 +141,10 @@ export function renderLeaderApprovalNotification(request: ControlRequestRecord):
   if (tool !== undefined) lines.push(`tool: ${tool}`)
   const summary = bounded(request.summary)
   if (summary !== undefined) lines.push(`summary: ${summary}`)
+  // R847: the human-readable copy the write side stored, when present. It is
+  // display only — the fingerprint/scope on the durable row remain the authority.
+  const intentLine = intentLineOf(request)
+  if (intentLine !== undefined) lines.push(intentLine)
   // A4-PR3 — the leg lines, present ONLY for an Alpha.4 leg row. A pre-Alpha.4
   // request renders byte-identically to before (the C1 goldens in
   // `c1-leader-notification-glue.test.ts` / `c1-production-wiring.test.ts`

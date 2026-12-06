@@ -76,8 +76,8 @@ export { OPERATION_PERMISSION_ERROR_CODES, OPERATION_PERMISSION_ERROR_CODE_VALUE
 export type { OperationPermissionErrorCode, CanonicalizationFailureReason, PreExecuteInstallErrorCode, PreExecuteCapabilityErrorCode, } from './errors.js';
 export { PERMISSION_TOOL_VALUES, FILE_PERMISSION_TOOL_VALUES, SHELL_PERMISSION_TOOL_VALUES, } from './types.js';
 export type { PermissionTool, FilePermissionTool, ToolLevelPermissionTool, CanonicalResource, CanonicalOperation, PathTargetResolver, PermissionToolClass, } from './types.js';
-export { READ_OFFSET_DEFAULT, READ_LIMIT_DEFAULT, LSP_OPERATION_VALUES, BASH_TOOL_RESOURCE_KEY, SHELL_TOOL_RESOURCE_KEYS, classifyPermissionTool, isPermissionToolName, canonicalizeOperation, canonicalizeShellOperation, } from './canonical-operation.js';
-export type { CanonicalizeOperationInput } from './canonical-operation.js';
+export { READ_OFFSET_DEFAULT, READ_LIMIT_DEFAULT, LSP_OPERATION_VALUES, BASH_TOOL_RESOURCE_KEY, SHELL_TOOL_RESOURCE_KEYS, classifyPermissionTool, isPermissionToolName, canonicalizeOperation, canonicalizeShellOperation, buildHumanIntent, HUMAN_INTENT_LIMITS, } from './canonical-operation.js';
+export type { CanonicalizeOperationInput, HumanIntentInput } from './canonical-operation.js';
 export { resolveOperationPermission, } from './permission-resolver.js';
 export type { CanonicalRule, CanonicalRules, PermissionDecision, PermissionLane, PermissionProvenance, } from './permission-resolver.js';
 export { PERMISSION_COVERAGE_CLASSIFICATIONS, SAFE_UNMANAGED_TOOL_NAMES, KNOWN_SENSITIVE_TOOL_NAMES, KNOWN_SENSITIVE_TOOL_PREFIXES, SENSITIVE_REMEDIATION, UNKNOWN_REMEDIATION, UNKNOWN_REASON, classifyPermissionCoverageTool, evaluatePermissionCoverage, mcpIntroducedToolNames, permissionCoverageGateEnabled, buildPermissionCoverageErrorDetail, } from './permission-coverage.js';

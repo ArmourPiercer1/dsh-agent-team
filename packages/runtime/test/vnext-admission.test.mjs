@@ -8423,6 +8423,20 @@ const c93Ask = async ({ approvals, binding, callId, toolName, args, signal }) =>
   return { pending, outcomeOf: () => outcome }
 }
 
+/**
+ * R847: the durable row exists BEFORE the wait begins, so polling the REAL control state is the
+ * product's own liveness path. Shared by the intent arms below (the same loop ADM-149 inlines).
+ */
+const c93LegOf = async ({ control, root, correlation }) => {
+  let leg
+  for (let attempt = 0; attempt < 200 && leg === undefined; attempt += 1) {
+    const state = await control.readControlState(root)
+    leg = state.requests.find((request) => request.correlation === correlation)
+    if (leg === undefined) await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+  return leg
+}
+
 test('ADM-149 — a QUALIFYING ordinary ask opens a durable Alpha.6 CASE through the existing leg writer, and still settles through the ONE wait bridge', async (t) => {
   const { control, root, approvals, destroy } = await c93World('adm149')
   t.after(destroy)
@@ -8481,6 +8495,121 @@ test('ADM-149 — a QUALIFYING ordinary ask opens a durable Alpha.6 CASE through
   const settled = await pending
   assert.equal(settled.ok, false)
   assert.ok(['ADMISSION_APPROVAL_WAIT_ABORTED', 'ADMISSION_APPROVAL_ABANDONED'].includes(settled.code), `unexpected settle code ${settled.code}`)
+})
+
+test('ADM-149b (R847) — a member bash ask stores the REAL command in reviewPayload.intent; the authorityScope still matches ONLY the fingerprint', async (t) => {
+  const { control, root, approvals, destroy } = await c93World('adm149b')
+  t.after(destroy)
+  const command = 'rm -rf build && printf "%s\\n" "r847"'
+  const binding = c93Binding('inst-p6t2seedw01', {
+    root,
+    perTool: {
+      bash: {
+        toolBindingIdentity: 'dsh.process/bash',
+        authorization: 'ask',
+        execution: { implementationOrigin: 'dsh-native', executionBoundary: 'trusted-host' },
+      },
+    },
+  })
+  const abort = new AbortController()
+  const { pending } = await c93Ask({
+    approvals,
+    binding,
+    callId: 'call-adm149b-bash',
+    toolName: 'bash',
+    args: {
+      command,
+      workdir: '/work/member',
+      run_in_background: false,
+      timeoutMs: 2500,
+      sandbox_permissions: 'workspace-write',
+    },
+    signal: abort.signal,
+  })
+  const leg = await c93LegOf({ control, root, correlation: 'admission:call-adm149b-bash' })
+  assert.ok(leg !== undefined, 'the ask path must write the durable case leg')
+  // (1) THE FIX (issue #847): the REAL command text is on the durable row — a reviewer can read
+  //     what it is being asked to allow. The effects are the call's own explicit values.
+  assert.equal(leg.reviewPayload?.intent?.operationClass, 'bash')
+  assert.equal(leg.reviewPayload?.intent?.command, command)
+  assert.equal(leg.reviewPayload?.intent?.workdir, '/work/member')
+  assert.equal(leg.reviewPayload?.intent?.runInBackground, false)
+  assert.equal(leg.reviewPayload?.intent?.timeoutMs, 2500)
+  assert.equal(leg.reviewPayload?.intent?.sandboxPermissions, 'workspace-write')
+  // (2) THE AUTHORITY IS UNCHANGED: the scope still names ONLY the opaque fingerprint, and the
+  //     intent text is not the resource. Authorisation never reads the display copy.
+  assert.deepEqual(leg.reviewPayload?.authorityScope, {
+    operationClass: 'bash',
+    matcher: { kind: 'fingerprint', resource: leg.operationFingerprint },
+  })
+  assert.match(String(leg.operationFingerprint), /^sha256:[0-9a-f]{64}$/u)
+  assert.notEqual(leg.reviewPayload?.authorityScope?.matcher?.resource, command)
+  abort.abort()
+  const settled = await pending
+  assert.equal(settled.ok, false)
+})
+
+test('ADM-149c (R847) — the PLAIN ask path (no case producer) also stores a bounded file intent, without copying contents', async (t) => {
+  const { createHash } = await import('node:crypto')
+  const { control, root, approvals, destroy } = await c93World('adm149c', { wireProducer: false })
+  t.after(destroy)
+  const binding = c93Binding('inst-p6t2seedw01', { root })
+  const content = 'hello r847 plain'
+  const abort = new AbortController()
+  const { pending } = await c93Ask({
+    approvals,
+    binding,
+    callId: 'call-adm149c-write',
+    toolName: 'write',
+    args: { file_path: '/work/member/a.txt', content },
+    signal: abort.signal,
+  })
+  const leg = await c93LegOf({ control, root, correlation: 'admission:call-adm149c-write' })
+  assert.ok(leg !== undefined, 'the plain path must write a durable request row')
+  assert.equal(leg.approvalCaseId, undefined, 'the plain path is case-less by construction')
+  const intent = leg.reviewPayload?.intent
+  assert.equal(intent?.operationClass, 'file')
+  assert.equal(intent?.tool, 'write')
+  // The plain path has no canonical operation in hand, so the resource key is the call's own path
+  // text (display only) — the case path carries the canonical opaque key instead.
+  assert.equal(intent?.resourceKey, '/work/member/a.txt')
+  assert.equal(intent?.contentHash, `sha256:${createHash('sha256').update(content).digest('hex')}`)
+  assert.equal(intent?.byteLength, Buffer.byteLength(content, 'utf8'))
+  assert.equal(Object.hasOwn(intent ?? {}, 'content'), false, 'whole file contents are NEVER copied')
+  abort.abort()
+  const settled = await pending
+  assert.equal(settled.ok, false)
+})
+
+test('ADM-149d (R847) — an oversized command is truncated with truncated:true and the ask never throws', async (t) => {
+  const { control, root, approvals, destroy } = await c93World('adm149d', { wireProducer: false })
+  t.after(destroy)
+  const binding = c93Binding('inst-p6t2seedw01', { root })
+  const huge = `echo ${'"'.repeat(60_000)}`
+  const abort = new AbortController()
+  const { pending } = await c93Ask({
+    approvals,
+    binding,
+    callId: 'call-adm149d-huge',
+    toolName: 'bash',
+    args: {
+      command: huge,
+      workdir: '"'.repeat(60_000),
+      sandbox_permissions: '"'.repeat(60_000),
+    },
+    signal: abort.signal,
+  })
+  const leg = await c93LegOf({ control, root, correlation: 'admission:call-adm149d-huge' })
+  assert.ok(leg !== undefined, 'an oversized display projection must not fail the ask')
+  const intent = leg.reviewPayload?.intent
+  assert.equal(intent?.operationClass, 'bash')
+  assert.equal(intent?.truncated, true, 'the overflow is explicit, never silent')
+  assert.ok(String(intent?.command ?? '').length <= 4096, 'each string is capped at 4 KiB')
+  assert.ok(Buffer.byteLength(JSON.stringify(intent), 'utf8') <= 16 * 1024, 'the whole intent is capped at 16 KiB')
+  assert.deepEqual(JSON.parse(JSON.stringify(intent)), intent, 'the intent is still lossless JSON')
+  abort.abort()
+  const settled = await pending
+  assert.equal(settled.ok, false)
 })
 
 test('ADM-150 — the REAL router selects the OFFICER from that durable case, and round-84 delivery wakes exactly that Member', async (t) => {

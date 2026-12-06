@@ -40,6 +40,10 @@
  */
 
 import { admit, invocationFactsOf } from './admission.js'
+// R847 (issue #847): the NON-AUTHORITATIVE human-readable intent projection. It is written into the
+// durable row's `reviewPayload.intent` so the reviewer can read the real command/file size instead of
+// only the fingerprint it is asked to allow. Authorization never reads it.
+import { buildHumanIntent } from '../../../operation-permission/index.js'
 // R3 (owner ruling 20261124-0151 §2): the execution-scoped ApprovedAskReceipt. The centre MINTS it
 // after the one-shot grant is consumed and delivers it to the tool body through its own
 // `tools/execute` listener; the confined Provider is the only reader. This is a NEW authorization
@@ -243,6 +247,13 @@ export function createControlApprovalPort ({
       }
       const correlation = `${ADMISSION_CONTROL_CORRELATION_PREFIX}:${String(callId)}`
       const summary = `admission ask: ${String(toolName)}${typeof laneReason === 'string' && laneReason !== '' ? ` (${laneReason})` : ''}`
+      // R847 (issue #847): the display copy BOTH paths store (the case path's producer builds its own
+      // with the canonical resource key/workdir; this one is for the plain `requestControl` path,
+      // which previously carried no reviewPayload at all). Non-authoritative: the lane/lane-scope
+      // matching above is already decided, and the durable row's fingerprint stays the authority.
+      // `buildHumanIntent` is total — an unsupported tool answers `undefined` and the plain row then
+      // stays byte-identical to today.
+      const intent = buildHumanIntent({ toolName, arguments: callArguments })
       // R1 — THE CASE, WHEN THE ASK QUALIFIES. One producer, read lazily: an unwired row, an ask that
       // does not qualify, or an Alpha.6-disabled row all answer `plain` and fall through to the
       // UNCHANGED `requestControl` path below. A `refused` verdict is a typed refusal: an ask that had
@@ -322,6 +333,10 @@ export function createControlApprovalPort ({
             correlation,
             executionCoupling: 'inline',
             summary,
+            // R847: the display copy, additive and optional. A payload with no
+            // `schema` is never mistaken for a PA operation manifest, so the strict
+            // manifest validator and the digest law are untouched.
+            ...(intent === undefined ? {} : { reviewPayload: { intent } }),
           })
         } catch (error) {
           return {
