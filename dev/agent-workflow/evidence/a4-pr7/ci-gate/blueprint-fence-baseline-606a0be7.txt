@@ -1,4 +1,13 @@
 # A4-PR7 §7.6 blueprint-fence BASELINE for scripts/ci-pr-gate.mjs
+# RE-RECORDED (open, 2026-12-07, round 195 / issue #853) on vnext/a1-cut: ONE LINE-SHIFT,
+#   no new identity: four lines above the round-185 Fix-A site (an added import plus the new
+#   `ISSUE #853` block header) moved that file's authored `schemaVersion: 5` literal from
+#   L81 to L82. Same file, same version, same reason it is gated (a typed test authors one v5
+#   document as a string carrier). Re-recorded from the gate's own scanner report
+#   (`node scripts/verify-blueprint-version-clean.mjs`): `diff` of the two OFFENDING lists is
+#   exactly this one line, 22 files/22 identities before and after, unknown 0, dirty unchanged.
+#   The gate refused the un-re-recorded state first (evidence
+#   `dev/agent-workflow/evidence/r195-issues-853/ci-gate-r195a.log`: `1 NEW offending path`).
 # RE-RECORDED (open, 2026-12-06, round 185) on vnext/a1-cut: ONE NEW identity,
 #   packages/runtime/test/a5sf-member-ask-unenforceable.test.ts :: L81=v5 — the round-185 Fix-A
 #   acceptance test authors one v5 document as a string carrier in a typed test file (the
@@ -179,7 +188,7 @@ OFFENDING packages/domain/test/blueprint-v1-frozen-resume.test.ts :: L159=v1
 OFFENDING packages/domain/test/t2-blueprint-v2-requirements.test.ts :: L356=v1
 OFFENDING packages/legacy/test/p7t6-teammates-adapter.test.ts :: L119=v1, L258=v1, L285=v1, L390=v2, L408=v1, L426=v1, L468=v1, L470=v1, L472=v1
 OFFENDING packages/runtime/test/a3p4-r4-authority-binding.test.ts :: L722=v1, L726=v1
-OFFENDING packages/runtime/test/a5sf-member-ask-unenforceable.test.ts :: L81=v5
+OFFENDING packages/runtime/test/a5sf-member-ask-unenforceable.test.ts :: L82=v5
 OFFENDING packages/runtime/test/a6-assigned-officer-facts.test.ts :: L137=v5
 OFFENDING packages/runtime/test/a6-pr6-wiring.test.ts :: L6=v5, L30=v5, L30=v4
 OFFENDING packages/runtime/test/a6-root-wiring.test.ts :: L39=v5, L70=v5, L70=v4

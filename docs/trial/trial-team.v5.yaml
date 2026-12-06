@@ -193,7 +193,6 @@ teamEnvelope:
     - resolve-control
     - archive-member
     - restore-member
-  deny: [delete-team]
 memberEnvelopes:
   - templateId: worker
     envelope:

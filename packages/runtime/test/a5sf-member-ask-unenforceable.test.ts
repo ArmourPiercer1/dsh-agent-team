@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { parseBlueprint } from '../../domain/blueprint/src/index.js'
+import { ALL_MUTATION_OPS, ENVELOPE_EXEC_OPS } from '../admission/index.js'
 import { deriveProductRealmPlanFromBlueprint } from '../team-services/src/index.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -216,5 +217,66 @@ describe('r185 Fix A: the shipped trial blueprint is NOT refused (negative contr
     // The shipped team declares two Members (worker + officer).
     expect(plan.members.length).toBe(2)
     expect(plan.members.map((member) => member.templateId).sort()).toEqual(['officer', 'worker'])
+  })
+})
+
+/**
+ * ISSUE #853 — a shipped envelope token the runtime does not know is not a
+ * fence, it is a comment that looks like a fence.
+ *
+ * THE MEASURED DEFECT: `docs/trial/trial-team.v5.yaml` declared
+ * `teamEnvelope.deny: [delete-team]`. The runtime's closed vocabulary
+ * (`ALL_MUTATION_OPS`, mirrored by `admission/actions.ts:18` "Blueprint
+ * envelopes allow/deny EXACTLY these op names") never contained `delete-team`,
+ * and no remote method or client surface produces it either — so the deny could
+ * never match an operation and deletion was never gated by it. The blueprint
+ * parser cannot catch this by construction: envelope tokens are OPEN slugs
+ * (`validate.ts validateEnvelope` only enforces the lowercase-slug shape)
+ * because the same fields also carry the exec-authorization tokens
+ * `bash` / `pwsh`. Closedness therefore has to be pinned by a test over the
+ * SHIPPED artifact, which is what this block does.
+ */
+describe('ISSUE #853 — the shipped trial may only name operations the runtime knows', () => {
+  const SOURCE_PATH = resolve(WORKTREE, 'docs/trial/trial-team.v5.yaml')
+  const KNOWN_TOKENS = new Set<string>([...ALL_MUTATION_OPS, ...ENVELOPE_EXEC_OPS])
+
+  interface EnvelopeView {
+    allow?: string[]
+    deny?: string[]
+  }
+  interface BlueprintEnvelopeView {
+    teamEnvelope?: EnvelopeView
+    memberEnvelopes?: { templateId: string; envelope: EnvelopeView }[]
+  }
+
+  it('the runtime vocabulary really has no delete-team operation (the entry that shipped inert)', () => {
+    // If a governed team-deletion operation is ever introduced, add it to
+    // ALL_MUTATION_OPS AND restore the deny entry in the shipped trial; this
+    // assertion exists so that change cannot happen silently.
+    expect(ALL_MUTATION_OPS).not.toContain('delete-team')
+    expect(ENVELOPE_EXEC_OPS).not.toContain('delete-team')
+  })
+
+  it('every teamEnvelope / memberEnvelopes token resolves to a known operation', () => {
+    const source = readFileSync(SOURCE_PATH, 'utf8')
+    const blueprint = parseBlueprint(source) as unknown as BlueprintEnvelopeView
+    const collected: { where: string; token: string }[] = []
+    const collect = (where: string, envelope: EnvelopeView | undefined): void => {
+      for (const token of envelope?.allow ?? []) collected.push({ where: `${where}.allow`, token })
+      for (const token of envelope?.deny ?? []) collected.push({ where: `${where}.deny`, token })
+    }
+    collect('teamEnvelope', blueprint.teamEnvelope)
+    for (const entry of blueprint.memberEnvelopes ?? []) {
+      collect(`memberEnvelopes[${entry.templateId}]`, entry.envelope)
+    }
+    const unknown = collected.filter((entry) => !KNOWN_TOKENS.has(entry.token))
+    expect(
+      unknown.map((entry) => `${entry.where}: '${entry.token}'`),
+      'a token outside ALL_MUTATION_OPS ∪ ENVELOPE_EXEC_OPS can never match a real operation: the allow/deny entry is inert',
+    ).toEqual([])
+  })
+
+  it('the shipped blueprint no longer carries the inert deny entry', () => {
+    expect(readFileSync(SOURCE_PATH, 'utf8')).not.toContain('delete-team')
   })
 })

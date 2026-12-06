@@ -322,7 +322,7 @@ teamEnvelope:
     - resolve-control
     - archive-member
     - restore-member
-  deny: [delete-team]
+  deny: []
 memberEnvelopes:
   - templateId: worker
     envelope:

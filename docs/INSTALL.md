@@ -188,7 +188,7 @@ profile 目录）编辑 `cordis.patch.yml` —— 顶层是 patch 数组；不�
               name: standard
           teamEnvelope:
             allow: [assign-task, create-member, send-message, report-progress, archive-member, restore-member]
-            deny: [delete-team]
+            deny: []
           memberEnvelopes:
             - templateId: worker
               envelope:
