@@ -1051,3 +1051,83 @@ describe('P6-T1 R190-C1: a terminal journal replay is not a storage fault', () =
   })
 })
 
+// ---------------------------------------------------------------------------
+// R190-C2 — the closed-parity guard: EVERY closed `TEAM_RUNTIME_*` code that
+// `admission/errors.ts` can raise must either be on the closed remote backing
+// vocabulary (`handlers/dispatch.ts`) or be on the explicit, commented
+// pre-mapped exemption list below. C1c pinned ONE code; this is the full
+// population. Round 190 measured the drift class first-hand: adding
+// TEAM_RUNTIME_OPERATION_FAILED to the runtime enum left typecheck and every
+// existing test green while a real wire reply silently degraded to
+// `internal-error` — it was caught by a human re-reading the diff, which is
+// exactly what this test replaces.
+// ---------------------------------------------------------------------------
+
+/**
+ * The closed-parity EXEMPTIONS: runtime codes deliberately NOT on the remote
+ * backing vocabulary because the remote surface pre-maps them to a different
+ * wire code BEFORE the dispatcher's invariant-4b pass-through runs (so the raw
+ * runtime code can never reach the backing-set membership check).
+ *
+ * - ROOT_WORK_PAYLOAD_MISMATCH: `runtime/src/plugin/s6-remote.ts`'s
+ *   `mapRootWorkError()` rewrites it to the TCM-M1 wire code
+ *   `TEAM_CREATE_ROOT_WORK_PAYLOAD_MISMATCH` (case at
+ *   `packages/runtime/src/plugin/s6-remote.ts:2594-2596`, a code that IS on
+ *   the backing set) before the error leaves the team-create v2 surface.
+ *   Keeping the raw code OUT is deliberate: `mapRootWorkError` is the only
+ *   mapper and the dispatcher must never see it.
+ *
+ * ADDING A CODE HERE IS A SEMANTICS DECISION, not a fixup: either the code
+ * belongs on `REMOTE_BACKING_ERROR_CODES`, or it has a pre-map site whose
+ * exact `file:line` is cited above.
+ */
+const PRE_MAPPED_RUNTIME_CODES: ReadonlySet<string> = new Set<string>([
+  TEAM_RUNTIME_ERROR_CODES.ROOT_WORK_PAYLOAD_MISMATCH,
+])
+
+describe('P6-T1 R190-C2: the remote backing vocabulary covers every closed runtime code', () => {
+  it('C2a: every closed runtime code is on the wire vocabulary or pre-mapped', () => {
+    const runtimeCodes = Object.values(TEAM_RUNTIME_ERROR_CODES)
+    // Guard against a vacuous pass (wrong import / emptied enum): the closed
+    // vocabulary is never empty and never repeats a value.
+    expect(runtimeCodes.length).toBeGreaterThan(0)
+    expect(new Set(runtimeCodes).size).toBe(runtimeCodes.length)
+    const uncovered = runtimeCodes.filter(
+      (code) => !REMOTE_BACKING_ERROR_CODE_SET.has(code) && !PRE_MAPPED_RUNTIME_CODES.has(code),
+    )
+    // The failure is listed by value so a drifted code is named, not counted.
+    expect(uncovered).toEqual([])
+  })
+
+  it('C2b: the covered + exempt partition adds up to the whole closed vocabulary', () => {
+    const runtimeCodes = Object.values(TEAM_RUNTIME_ERROR_CODES)
+    const covered = runtimeCodes.filter((code) => REMOTE_BACKING_ERROR_CODE_SET.has(code))
+    const exempt = runtimeCodes.filter((code) => PRE_MAPPED_RUNTIME_CODES.has(code))
+    expect(covered.length).toBeGreaterThan(0)
+    // Nothing may be both covered and exempt: an exemption for a code that is
+    // already on the wire is a lie that will hide a future removal.
+    expect(exempt.length).toBe(PRE_MAPPED_RUNTIME_CODES.size)
+    expect(covered.length + exempt.length).toBe(runtimeCodes.length)
+  })
+
+  it('C2c: every exemption names a code that still exists in the closed enum', () => {
+    const runtimeCodes: ReadonlySet<string> = new Set(Object.values(TEAM_RUNTIME_ERROR_CODES))
+    const rotten = [...PRE_MAPPED_RUNTIME_CODES].filter((code) => !runtimeCodes.has(code))
+    // A rename in errors.ts without a matching exemption-list edit must fail
+    // here, otherwise the exemption silently stops exempting anything.
+    expect(rotten).toEqual([])
+  })
+
+  it('C2d: ROOT_WORK_PAYLOAD_MISMATCH is pre-mapped, not on the backing set', () => {
+    // It IS on the wire only as TEAM_CREATE_ROOT_WORK_PAYLOAD_MISMATCH. If the
+    // raw code ever joins the backing set, the pre-map lost its reason and
+    // someone must re-adjudicate this exemption (fail loudly instead).
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_RUNTIME_ERROR_CODES.ROOT_WORK_PAYLOAD_MISMATCH)).toBe(false)
+    expect(PRE_MAPPED_RUNTIME_CODES.has(TEAM_RUNTIME_ERROR_CODES.ROOT_WORK_PAYLOAD_MISMATCH)).toBe(true)
+  })
+
+  it('C2e: the round-190 code is on the backing set', () => {
+    expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_RUNTIME_ERROR_CODES.OPERATION_FAILED)).toBe(true)
+  })
+})
+
