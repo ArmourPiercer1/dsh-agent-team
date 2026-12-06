@@ -13832,3 +13832,13 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **动作**：新开 **#864**（读车道被传入后静默丢弃：现象、6 跳代码链、影响、四个最小选项 + 我的倾向（短期 fail-closed/文档披露、中期切回 confined 面）、observed vs inferred 分明，并标注我**未**实机复现越界读）。在 #863 回帖 `issuecomment-7465967572`：接受订正；说明"按形状放行"是审批对象的定义、拒绝"sha256+import 图"方案（不封闭、可绕过、会制造虚假严格感）；给出根因链与 #864 指针；给他的团队三条按立刻有效排序的建议（收紧 `PYTHONPATH`/移出 workspace/等裁决）。
 - **未做（不冒充）**：没有实机复现"成员 bash 读跨 lane 文件成功"（需真机世界 + 日志；已写进 #864 的待验证项）；#864 的任何代码改动都要 owner 裁决（fail-closed 会立刻改变可加载性/可用性）；`CONTINUE` 与 #855/#849 的实现仍等裁决。
 - **门禁**：本轮**无产品代码变更**，故未跑门禁；本条只有日志追加。HEAD 与上一门禁对象 `a1be9cc0a` 的差异 = 文档/证据（`git diff --stat a1be9cc0a..HEAD` 可查）。
+
+## Round 197 — 2026-12-07 06:45 (+08) — #864 从"代码阅读"升级为可执行证据：读车道缺失是形状级的，宿主沙箱没有读旋钮
+
+- **巡查（observed）**：无新 issue、无新外部评论；最后更新 22:14Z 的 #864/#863 均为我方写入。全部在办实现项仍卡在 owner 裁决（#855 P0 GO/NO-GO、#863 装配期 fail-loud、#862(B) 语义、#864 四选一），故本轮不做产品代码，改去关闭 #864 自己标注的"未验证"。
+- **证据 A（执行，`evidence/r197-issue-864/read-lane-differential.log`）**：直接导入本仓 dist 的 `narrowSandboxPolicy`，三条只有 `read.allow` 不同的 lane（`lane-a` / `lane-b` / **空**）编译出**逐字节相同**的 PTY 策略 `{"mode":"workspace-write","workspaceRoot":"<member>"}`；策略键 = `["mode","workspaceRoot"]`，**无读维度**。对照同一份 lane 走 confined subprocess 编译器：`readPaths` 分别为 `[.../lane-a]` / `[.../lane-b]` / `[]`。⇒ "同一 ceiling、两种执行器、两种严格度"从阅读结论变为可复现事实。
+- **证据 B（执行 + 源码，`host-sandbox-grant-probe.log`）**：用 node 24 直接跑 pinned 宿主基线（`tests/deepseek-harness-test-use` @ `639ed01539` = 0.2.0-rc.2）的 `sandbox-local/src/profiles.ts` 三个纯构造器。`SandboxPolicy` 只有 `{mode, workspaceRoot}`；**两种受限模式**下三个后端都把读授权给到 `/`（bwrap `--ro-bind / /`、landlock `--ro /`、seatbelt `(allow default)` + 仅 deny 写），mode **只移动写授权**。⇒ ① 成员 PTY shell 的读边界是**宿主 OS 用户的读权限面（`/`）**，不是 `workspaceRoot`，更不是 ceiling 的 read 车道；② #864 选项③「把读轴编进宿主 sandbox」在 pinned 宿主上**没有策略字段可用**，要做就是改宿主 = `CORE_SEAM_BLOCKER`，不是插件可补。
+- **对 #864 原文的两处自我订正（诚实性）**：影响段原写"只要路径在 workspaceRoot 之内就能读"——**偏窄**，真实边界是 `/`（写才由 workspaceRoot 决定）；原"未验证：workspaceRoot 之外是否还有其它读约束"——**已验证没有**。选项空间因此收敛为 ①fail-closed / ②切回 PD-13 confined 面 / ④文档披露，仍需 owner 裁决。
+- **同时订正三处随包文本（声明≠生效）**：#856 修复（`06c04eb8e`）在 `docs/trial/trial-team.v5.yaml` 与 `docs/TRIAL-GUIDE.md` 两处写了"读写上界 = 成员 ceiling"，其中**读的一半是假的**（正是 #864）。三处改成"**写**上界 = 成员 ceiling；**读**上界 = 宿主 OS sandbox（受限模式下对 `/` 全量授予读，见 #864）"。只改声明文字，不动任何蓝图取值、不动 `io`/`authorization`/`execution` 字节，故 contentHash 与已裁决试用不受影响；`.48` tag 上旧文本仍是旧文本，下一次 tag 才生效。
+- **未做（不冒充）**：没有起真实团队世界、没有真的 spawn 成员 `bash`、没有复现"某真实成员读到了某真实文件"；#864 的任何代码改动仍等裁决（①会立刻改变可加载性/可用性）。
+- **门禁**：本轮**无产品代码变更**（`docs/trial/`、`docs/TRIAL-GUIDE.md`、`dev/agent-workflow/evidence/**`、日志/图），故未跑门禁；与上一门禁对象 `a1be9cc0a` 的差异 = 文档/证据，`git diff --stat a1be9cc0a..HEAD` 可查。`blueprint-fence` 扫描面（`tests/kits`、`scripts`、`packages/**`）不覆盖 `docs/`，故本轮文本改动不涉及被裁决字面量行号。

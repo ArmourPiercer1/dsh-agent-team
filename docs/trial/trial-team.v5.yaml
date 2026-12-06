@@ -50,12 +50,13 @@
 #       process-class call with an OS-confined executor. It describes the
 #       execution-boundary category; it does NOT promise a fresh child per
 #       command. On the shipped `.48` path the governed Member's `bash` is a
-#       PERSISTENT GOVERNED PTY: cwd/env/background state survive across calls,
-#       and its effective read/write bound is the MEMBER CEILING
-#       (`memberIoCeilings`). A narrower per-binding lane on a process-class
-#       binding is refused (`REALM_DECLARATION_INVALID`) and the realm mount
-#       skips the IO realm for such bindings — the lane values beside this
-#       fragment are the grammar's shape, not an extra runtime narrowing.
+#       PERSISTENT GOVERNED PTY: cwd/env/background state survive across calls.
+#       Its WRITE bound is the MEMBER CEILING (`memberIoCeilings`); its READ
+#       bound is NOT the ceiling — the host OS sandbox grants reads on `/` in
+#       every confined mode (issue #864). A narrower per-binding lane on a
+#       process-class binding is refused (`REALM_DECLARATION_INVALID`) and the
+#       realm mount skips the IO realm for such bindings — the lane values
+#       beside this fragment are the grammar's shape, not an extra narrowing.
 #       `trusted-host` is deliberately NOT used: it would run an unbounded host
 #       process.
 #

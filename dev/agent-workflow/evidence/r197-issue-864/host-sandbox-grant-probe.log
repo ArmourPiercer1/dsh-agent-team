@@ -1,0 +1,18 @@
+QUESTION: does the host sandbox express a READ axis at all?
+policy shape = { mode, workspaceRoot }  (no read field on SandboxPolicy)
+
+mode=read-only
+  bwrap   : ["--ro-bind","/","/","--dev","/dev","--unshare-pid","--proc","/proc","--die-with-parent"]
+  landlock: ["--ro","/","--rw","/dev/null"]
+  seatbelt: ["-p","(version 1) (allow default) (deny file-write*) (allow file-write* (literal \"/dev/null\"))"]
+
+mode=workspace-write
+  bwrap   : ["--ro-bind","/","/","--dev","/dev","--unshare-pid","--proc","/proc","--die-with-parent","--tmpfs","/tmp","--bind","/work/teams/T1/members/A","/work/teams/T1/members/A"]
+  landlock: ["--ro","/","--rw","/dev/null","--rw","/tmp","--rw","/work/teams/T1/members/A"]
+  seatbelt: ["-p","(version 1) (allow default) (deny file-write*) (allow file-write* (literal \"/dev/null\")) (allow file-write* (subpath \"/work/teams/T1/members/A\") (subpath \"/tmp\"))"]
+
+READ GRANTS: every backend grants read on "/" in EVERY mode;
+             mode only moves the WRITE grants (workspaceRoot / tmp).
+             => there is no read knob for a caller (the PTY face) to narrow.
+NOTE: danger-full-access only reaches these builders if the provider
+      confines at all; it is reported here for completeness, not as a claim.
