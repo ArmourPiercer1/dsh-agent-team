@@ -32,9 +32,12 @@ describe('dsh-agent-team client plugin (P9-T9 mount core)', () => {
     expect(Array.isArray(inject)).toBe(true)
     // PD-34 adds `remote.goals` + `remote.session` (the per-Member Stop rides
     // the public namespaces the goal bar itself injects). Issue #832 adds
-    // `workspaces` (the created-root workspace completion).
+    // `workspaces` (the created-root workspace completion). Issue #851 adds
+    // `uiConversation` (the UserText DISPLAY seam that hides the
+    // `[team-root-work requestToken=…]` transport envelope from the bubble;
+    // the registry itself is optional per host).
     expect(inject).toEqual([
-      'slots', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'connection',
+      'slots', 'locale', 'uiConversation', 'sessions', 'workspaces', 'uiWorkspace', 'connection',
       'remote', 'remote.agentPresets', 'remote.goals', 'remote.session',
     ])
     expect(typeof applyTeamMount).toBe('function')

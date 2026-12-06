@@ -876,6 +876,14 @@ describe('TeamCreationPanel', () => {
     // not restore the conversation). The picker still obeys UI §8, but the
     // zero-row case now names the consequence instead of staying silent.
     expect(empty.container.querySelector('[data-intent-workspace-empty]')).not.toBeNull()
+    // Issue #854: the copy must describe what the create path ACTUALLY does —
+    // register the runtime default directory as a Workspace and attach the root
+    // to it (刷新/重启后可恢复), not the stale "不会归入任何工作区 / 刷新后可能无法恢复".
+    const emptyHint = empty.container.querySelector('[data-intent-workspace-empty]')?.textContent ?? ''
+    expect(emptyHint).toContain('自动登记')
+    expect(emptyHint).toContain('刷新')
+    expect(emptyHint).not.toContain('不会归入任何工作区')
+    expect(emptyHint).not.toContain('可能无法恢复')
     empty.unmount()
 
     const view = render(<PanelHarness face={face} workspaces={WORKSPACE} />)
@@ -886,6 +894,13 @@ describe('TeamCreationPanel', () => {
     // The empty value is the explicit "no workspace" state, and the panel says
     // what it costs (R157): no grouping, and a reload may not restore the chat.
     expect(view.container.querySelector('[data-intent-workspace-unset]')).not.toBeNull()
+    // Issue #854: "no selection" still gets a Workspace (the auto-register
+    // fallback) — the hint may say so, but it must not claim the team is
+    // ungrouped or unrecoverable after a reload.
+    const unsetHint = view.container.querySelector('[data-intent-workspace-unset]')?.textContent ?? ''
+    expect(unsetHint).toContain('自动登记')
+    expect(unsetHint).not.toContain('不会归入任何工作区')
+    expect(unsetHint).not.toContain('可能无法恢复')
   })
 
   it('a loud unknown probe verdict disables Create (never a silent ready)', async () => {

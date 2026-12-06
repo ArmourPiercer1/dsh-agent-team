@@ -451,6 +451,46 @@ export interface TeamSlots {
 }
 
 /**
+ * The `text` node of the host's UserText display seam (structural mirror;
+ * issue #851). `data.display` is display-only: an empty string hides the
+ * drawn range while the stored text, copy actions and the model input keep
+ * the original characters.
+ */
+export interface TeamUserTextNode {
+  readonly id: 'text'
+  readonly start: number
+  readonly end: number
+  readonly data: { readonly text: string; readonly display?: string }
+}
+
+/**
+ * One registered UserText rule (structural mirror of the host's forward
+ * matcher contract). Only the parts the team envelope rule uses are named.
+ */
+export interface TeamUserTextRule {
+  readonly id: string
+  readonly order: number
+  match(text: string, from: number): TeamUserTextNode | undefined
+}
+
+/** The UserText rule registry face (`register` returns its disposer). */
+export interface TeamUserTextRegistry {
+  register(rule: TeamUserTextRule): () => void
+}
+
+/**
+ * The public UiConversation service face the mount reads. `userText` is the
+ * ONLY field used — and it exists only on hosts that ship the UserText
+ * display seam (0.2.2-rc.5+); on the pinned 0.2.0-rc.2 tree the service has
+ * no registry, so the field stays optional and the mount skips registration
+ * (the envelope then renders as before — a display downgrade, never a
+ * failure).
+ */
+export interface TeamUiConversation {
+  readonly userText?: TeamUserTextRegistry | undefined
+}
+
+/**
  * The minimal Cordis client plugin context the mount consumes (structural
  * mirror of the five public seams + the fiber effect; no DSH context type
  * import).
@@ -460,6 +500,13 @@ export interface TeamPluginClientContext {
   readonly slots: TeamSlots
   /** The locale runtime (register the dictionaries, bind one translator). */
   readonly locale: Pick<LocaleRuntime, 'register' | 'bind'>
+  /**
+   * The public UiConversation service (issue #851: the UserText display
+   * seam that hides the `[team-root-work requestToken=…]` transport
+   * envelope from the DRAWN user bubble). Optional in the mirror so a
+   * composition without the seam still mounts.
+   */
+  readonly uiConversation?: TeamUiConversation | undefined
   /** The public sessions seam (Seam 3; 0.1.7: no `open` — see TeamUiWorkspace). */
   readonly sessions: TeamSessions
   /**
@@ -500,9 +547,10 @@ export interface TeamMountComponents {
 }
 
 /**
- * The injected services (only the seams the mount actually reads — the
- * legacy precedent's `uiConversation` edge is dropped: vNext registers no
- * conversation chat node, so the marker event face is never consumed).
+ * The injected services (only the seams the mount actually reads — vNext
+ * registers NO conversation chat node, so the legacy marker event face is
+ * never consumed; `uiConversation` is injected for its UserText DISPLAY
+ * registry only, see issue #851 below).
  * `remote.agentPresets` is the dotted traced-namespace service itself: a
  * `ctx.remote.<ns>` read is authorized by the context proxy under that
  * dotted key, so the bare `remote` service alone does not open the
@@ -512,11 +560,70 @@ export interface TeamMountComponents {
  * Issue #832 adds `workspaces`: the created-root workspace attach reads the
  * public Workspace client service (the SAME one the UI-workspace renderer
  * injects) — no private store reach.
+ * Issue #851 adds `uiConversation`: the created Root's initial work is
+ * delivered as `[team-root-work requestToken=…] <body>` (the model-side
+ * dedupe identity, frozen by the runtime contract). The bubble must not show
+ * that transport envelope, so the mount registers ONE UserText display rule
+ * through the public seam — a display transform, not a conversation chat
+ * node. `userText` itself is host-version-dependent (absent on the pinned
+ * 0.2.0-rc.2 tree), hence the optional read below.
  */
-export const inject = ['slots', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'] as const
+export const inject = ['slots', 'locale', 'uiConversation', 'sessions', 'workspaces', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'] as const
 
 /** Stable Cordis plugin name of the dsh-agent-team client half. */
 export const name = 'dsh-agent-team-client'
+
+/**
+ * Issue #851 — the transport envelope the runtime prepends to a Root's
+ * initial work: `[team-root-work requestToken=…] <body>`
+ * (`root-delivery.mjs`'s `rootWorkText`). It is the MODEL-SIDE dedupe
+ * identity (the model must keep receiving it), not something the user
+ * typed, so only the DRAWN text hides it.
+ */
+const ROOT_WORK_ENVELOPE = /^\[team-root-work requestToken=[^\]\s]+\]/
+
+/** The registered UserText rule ID (stable across reloads; duplicates throw). */
+export const TEAM_ENVELOPE_RULE_ID = 'team-root-work-envelope'
+
+/**
+ * Create the UserText rule that hides a LEADING `[team-root-work
+ * requestToken=…]` envelope from the drawn user bubble (issue #851).
+ *
+ * It returns a `text` node with `data.display: ''` over the envelope plus
+ * its single trailing space, so the bubble starts at the user's own words.
+ * The node's `data.text` is the exact source substring (the host contract
+ * keeps source coordinates intact), and the message text, copy actions and
+ * the model input are untouched — only rendering changes.
+ *
+ * Only an envelope at the START of a line is matched: a `[team-root-work …]`
+ * quoted inside ordinary prose stays visible.
+ * @returns the rule (order 100: after the credential matcher, before the
+ *   plain-text fallback).
+ */
+export function createTeamEnvelopeTextRule(): TeamUserTextRule {
+  return {
+    id: TEAM_ENVELOPE_RULE_ID,
+    order: 100,
+    match: (text, from) => {
+      let start = text.indexOf('[team-root-work ', from)
+      while (start !== -1) {
+        const atLineStart = start === 0 || text[start - 1] === '\n'
+        const match = atLineStart ? ROOT_WORK_ENVELOPE.exec(text.slice(start)) : null
+        if (match !== null) {
+          const covered = start + match[0].length + (text[start + match[0].length] === ' ' ? 1 : 0)
+          return {
+            id: 'text',
+            start,
+            end: covered,
+            data: { text: text.slice(start, covered), display: '' },
+          }
+        }
+        start = text.indexOf('[team-root-work ', start + 1)
+      }
+      return undefined
+    },
+  }
+}
 
 /**
  * D2 (Team D1-D6 repair v2, D6) — the settled outcome of the explicit
@@ -659,6 +766,16 @@ export function applyTeamMount(
   // (1) The team locale dictionaries (the renderer rebinds on locale change).
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-agent-team: dictionaries')
   const t = ctx.locale.bind(NS)
+
+  // (1b) Issue #851 — hide the initial-work TRANSPORT envelope from the drawn
+  // user bubble. The stored message text and the model input keep it (the
+  // host contract makes `display` display-only), and a host without the
+  // UserText registry (pinned 0.2.0-rc.2) simply keeps the old rendering.
+  ctx.effect(() => {
+    const userText = ctx.uiConversation?.userText
+    if (userText === undefined) return () => {}
+    return userText.register(createTeamEnvelopeTextRule())
+  }, 'dsh-agent-team: user-text envelope')
 
   // (2) The frozen Remote client on the one seam channel.
   const teamRemote: TeamRemoteClient = createTeamRemoteClient(ctx.connection.rpc)

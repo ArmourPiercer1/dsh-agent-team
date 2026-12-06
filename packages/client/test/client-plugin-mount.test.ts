@@ -62,6 +62,7 @@ import {
   type TeamPluginEffect,
   type TeamSessionListSnapshot,
   type TeamSlots,
+  type TeamUserTextRule,
   type TeamWorkspaceRow,
 } from '../src/plugin/team-mount-core.js'
 import type { TeamRpcCarrier } from '../src/transport/host-seams.js'
@@ -310,6 +311,13 @@ interface MountFixture {
     }[]
   }
   /**
+   * Issue #851: the registered UserText display rules (the rule that hides
+   * the `[team-root-work requestToken=…]` envelope from the drawn bubble).
+   */
+  readonly uiConversation: {
+    readonly userTextRules: readonly TeamUserTextRule[]
+  }
+  /**
    * Issue #832 (round 176) guard: every call to the retired
    * `ctx.remote.session.create` route, recorded by the tripwire below —
    * the completion must never take that rc.5-broken path again.
@@ -341,6 +349,12 @@ function makeMount(
     readonly workspaces?: readonly TeamWorkspaceRow[] | undefined
     /** Issue #832: make `workspaces.create` reject (the typed failure lane). */
     readonly workspaceCreateFailure?: string | undefined
+    /**
+     * Issue #851: omit the host UserText registry (the pinned 0.2.0-rc.2
+     * shape, where `uiConversation.userText` does not exist) — the mount
+     * must still apply and simply skip the display rule.
+     */
+    readonly withoutUserText?: boolean | undefined
   } = {},
 ): MountFixture {
   const log: CarrierCall[] = []
@@ -770,9 +784,22 @@ function makeMount(
     effects.push({ label, dispose })
   }
 
+  // Issue #851: the UserText registry double. The mount registers ONE
+  // display rule; `rules` keeps them so the test can evaluate the matcher.
+  const userTextRules: TeamUserTextRule[] = []
+  const uiConversation = {
+    userText: {
+      register: (rule: TeamUserTextRule) => {
+        userTextRules.push(rule)
+        return () => {}
+      },
+    },
+  }
+
   const ctx: TeamPluginClientContext = {
     slots,
     locale,
+    uiConversation: opts.withoutUserText === true ? undefined : uiConversation,
     sessions,
     workspaces,
     uiWorkspace,
@@ -837,6 +864,7 @@ function makeMount(
       hostResponder: teamCreateHostResponder,
       coldRetries: teamCreateColdRetries,
     },
+    uiConversation: { userTextRules },
     sessionCreateCalls,
   }
 }
@@ -1603,10 +1631,11 @@ describe('P9-T9 (P9-S6) client mount — base mount (scenario A)', () => {
     ])
   })
 
-  it('tracks exactly five fiber effects, in mount order (D2 adds the open-mode reset on session switch; team-view-sync-complete adds the refresh visibility gate)', () => {
-    expect(aScenario.effectsCount).toBe(5)
+  it('tracks exactly six fiber effects, in mount order (D2 adds the open-mode reset on session switch; team-view-sync-complete adds the refresh visibility gate; issue #851 adds the UserText envelope rule)', () => {
+    expect(aScenario.effectsCount).toBe(6)
     expect(aScenario.effectLabels).toEqual([
       'dsh-agent-team: dictionaries',
+      'dsh-agent-team: user-text envelope',
       'dsh-agent-team: store teardown',
       'dsh-agent-team: open-mode reset on session switch',
       'dsh-agent-team: generation rebaseline',
@@ -1977,8 +2006,10 @@ describe('P9-T9 (P9-S6) client mount — dshHome variants (scenario D)', () => {
       'sidebar.footer.action',
     ])
     // team-view-sync-complete: the fifth fiber effect is the refresh
-    // visibility gate (present in every scenario).
-    expect(dScenario.d1EffectsCount).toBe(5)
+    // visibility gate (present in every scenario); issue #851's UserText
+    // rule effect is the sixth (present even when the host offers no
+    // registry — it then registers nothing).
+    expect(dScenario.d1EffectsCount).toBe(6)
   })
 })
 
@@ -2504,5 +2535,93 @@ describe('Issue #832 client mount — the created-root workspace completion (sce
 
   it('never calls the retired remote.session.create route for the completion (round 176 guard)', () => {
     expect(nScenario.sessionCreateCallCount).toBe(0)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Issue #851: the initial-work transport envelope is NOT drawn
+// ---------------------------------------------------------------------------
+
+const envelopeScenario = (() => {
+  const mount = makeMount({ config: { dshHome: '/dsh-home' } })
+  applyTeamMount(mount.ctx, { config: mount.config, components: mount.components })
+  const rule = mount.uiConversation.userTextRules.find(entry => entry.id === 'team-root-work-envelope')
+  const body = '请分析这个仓库的结构'
+  const leadingText = `[team-root-work requestToken=team-work-abc123] ${body}`
+  const leading = rule?.match(leadingText, 0)
+  const bareEnvelope = rule?.match('[team-root-work requestToken=team-work-abc123]', 0)
+  const midProse = rule?.match(`请解释 ${leadingText} 这行是什么意思`, 0)
+  const secondLine = rule?.match(`introduction\n${leadingText}`, 0)
+  // The pinned rc.2 host has no `uiConversation.userText`: the mount must
+  // still apply, with no rule registered (display downgrade, no failure).
+  const noRegistry = makeMount({ config: { dshHome: '/dsh-home' }, withoutUserText: true })
+  let noRegistryApplied = true
+  try {
+    applyTeamMount(noRegistry.ctx, { config: noRegistry.config, components: noRegistry.components })
+  } catch {
+    noRegistryApplied = false
+  }
+  return {
+    ruleId: rule?.id,
+    ruleOrder: rule?.order,
+    ruleCount: mount.uiConversation.userTextRules.length,
+    leadingText,
+    leading,
+    bareEnvelope,
+    midProse,
+    secondLine,
+    noRegistryApplied,
+    noRegistryRuleCount: noRegistry.uiConversation.userTextRules.length,
+  }
+})()
+
+describe('Issue #851 client mount — the [team-root-work requestToken=…] envelope is hidden from the DRAWN user text', () => {
+  it('registers exactly one display rule through the public UserText seam', () => {
+    expect(envelopeScenario.ruleCount).toBe(1)
+    expect(envelopeScenario.ruleId).toBe('team-root-work-envelope')
+    expect(envelopeScenario.ruleOrder).toBe(100)
+  })
+
+  it('hides the leading envelope plus its separator space, leaving the user body', () => {
+    const node = envelopeScenario.leading
+    expect(node).toBeDefined()
+    // A `text` node whose data.text is the EXACT source range and whose
+    // display is empty: rendering hides it, the stored text/model input keep it.
+    expect(node).toEqual({
+      id: 'text',
+      start: 0,
+      end: '[team-root-work requestToken=team-work-abc123] '.length,
+      data: {
+        text: '[team-root-work requestToken=team-work-abc123] ',
+        display: '',
+      },
+    })
+    expect(envelopeScenario.leadingText.slice(node?.end)).toBe('请分析这个仓库的结构')
+  })
+
+  it('hides a bare envelope with no body (nothing but transport would be drawn)', () => {
+    expect(envelopeScenario.bareEnvelope).toEqual({
+      id: 'text',
+      start: 0,
+      end: '[team-root-work requestToken=team-work-abc123]'.length,
+      data: { text: '[team-root-work requestToken=team-work-abc123]', display: '' },
+    })
+  })
+
+  it('only matches at the start of a line: the same text quoted in prose stays visible', () => {
+    expect(envelopeScenario.midProse).toBeUndefined()
+  })
+
+  it('matches an envelope that starts a later line (the model may prepend prose)', () => {
+    expect(envelopeScenario.secondLine).toMatchObject({
+      id: 'text',
+      start: 'introduction\n'.length,
+      data: { display: '' },
+    })
+  })
+
+  it('applies on a host without the UserText registry and registers no rule (rc.2 shape)', () => {
+    expect(envelopeScenario.noRegistryApplied).toBe(true)
+    expect(envelopeScenario.noRegistryRuleCount).toBe(0)
   })
 })

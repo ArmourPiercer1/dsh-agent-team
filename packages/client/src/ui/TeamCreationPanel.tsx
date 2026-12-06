@@ -926,13 +926,14 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
           )}
         </label>
       ) : (
-        // R157 (live-trial finding, R152-B): with no registered Workspace the
-        // picker used to vanish entirely, so a GUI-created team was bound to the
-        // runtime's default directory and NO registry entry: the sidebar grouped
-        // it under 未分组 and a reload could not restore the conversation (the
-        // startup restore finds a session's Workspace by canonical cwd). The
-        // picker still renders only when the native feed has rows (UI §8), but the
-        // zero-row case now says what will happen instead of staying silent.
+        // R157 (live-trial finding, R152-B; corrected for issue #854): the
+        // picker renders only when the native feed has rows (UI §8), and the
+        // zero-row case used to stay silent. The consequence claimed here used
+        // to be "bound to the default directory and NO registry entry
+        // (未分组, reload cannot restore)" — that is no longer true: the create
+        // completion registers that directory as a Workspace and attaches the
+        // root to it, so the team is grouped and restores. The hint now states
+        // that behavior (and offers the explicit alternative).
         <p className={styles.hint} data-intent-workspace-empty>
           {t('intent.workspace.emptyHint')}
         </p>

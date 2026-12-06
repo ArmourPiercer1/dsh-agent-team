@@ -182,14 +182,16 @@ var __dshFactory = (require) => {
 			        const sourceWorkspaceId = sid === null || workspaceViews === undefined
 			            ? null
 			            : workspaceViews.find(w => w.sessionIds.some(id => id === sid))?.workspaceId ?? null;
-			        // R157 (live-trial finding, R152-B): a global entry (no current session, or a
-			        // current session that belongs to no workspace — e.g. a team root created
-			        // before this fix) used to open with NO workspace. A team created that way is
-			        // bound to the runtime's default directory and no registry entry, so the
-			        // sidebar groups it under 未分组 and a reload cannot restore its conversation.
-			        // With exactly one registered workspace the choice is unambiguous, so the
-			        // draft starts on it (visible and changeable in the panel); with several we
-			        // keep "none" and let the panel's hint say what that means.
+			        // R157 (live-trial finding, R152-B; corrected for issue #854): a global
+			        // entry (no current session, or a current session that belongs to no
+			        // workspace — e.g. a team root created before this fix) used to open with
+			        // NO workspace. The create path no longer leaves such a team unregistered:
+			        // `attachCreatedRootToWorkspace` registers the runtime's default directory
+			        // as a Workspace and attaches the root to it, so the team is grouped and
+			        // restores after a reload/restart. The prefill remains a convenience (one
+			        // registered workspace → unambiguous choice); with several we keep "none"
+			        // and let the panel's hint say the fallback registers the default
+			        // directory.
 			        const onlyWorkspaceId = workspaceViews?.length === 1 ? workspaceViews[0]?.workspaceId ?? null : null;
 			        const workspaceId = sourceWorkspaceId ?? onlyWorkspaceId;
 			        setDraft({ ...emptyTeamIntentDraft, workspaceId });
@@ -1458,9 +1460,10 @@ var __dshFactory = (require) => {
 			 * TS only. @module @dsh-agent-team/client/plugin/team-mount-core
 			 */
 			/**
-			 * The injected services (only the seams the mount actually reads — the
-			 * legacy precedent's `uiConversation` edge is dropped: vNext registers no
-			 * conversation chat node, so the marker event face is never consumed).
+			 * The injected services (only the seams the mount actually reads — vNext
+			 * registers NO conversation chat node, so the legacy marker event face is
+			 * never consumed; `uiConversation` is injected for its UserText DISPLAY
+			 * registry only, see issue #851 below).
 			 * `remote.agentPresets` is the dotted traced-namespace service itself: a
 			 * `ctx.remote.<ns>` read is authorized by the context proxy under that
 			 * dotted key, so the bare `remote` service alone does not open the
@@ -1470,12 +1473,70 @@ var __dshFactory = (require) => {
 			 * Issue #832 adds `workspaces`: the created-root workspace attach reads the
 			 * public Workspace client service (the SAME one the UI-workspace renderer
 			 * injects) — no private store reach.
+			 * Issue #851 adds `uiConversation`: the created Root's initial work is
+			 * delivered as `[team-root-work requestToken=…] <body>` (the model-side
+			 * dedupe identity, frozen by the runtime contract). The bubble must not show
+			 * that transport envelope, so the mount registers ONE UserText display rule
+			 * through the public seam — a display transform, not a conversation chat
+			 * node. `userText` itself is host-version-dependent (absent on the pinned
+			 * 0.2.0-rc.2 tree), hence the optional read below.
 			 */
-			const inject = ['slots', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'];
+			const inject = ['slots', 'locale', 'uiConversation', 'sessions', 'workspaces', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'];
 			Object.defineProperty(exports, "inject", { enumerable: true, get: () => inject });
 			/** Stable Cordis plugin name of the dsh-agent-team client half. */
 			const name = 'dsh-agent-team-client';
 			Object.defineProperty(exports, "name", { enumerable: true, get: () => name });
+			/**
+			 * Issue #851 — the transport envelope the runtime prepends to a Root's
+			 * initial work: `[team-root-work requestToken=…] <body>`
+			 * (`root-delivery.mjs`'s `rootWorkText`). It is the MODEL-SIDE dedupe
+			 * identity (the model must keep receiving it), not something the user
+			 * typed, so only the DRAWN text hides it.
+			 */
+			const ROOT_WORK_ENVELOPE = /^\[team-root-work requestToken=[^\]\s]+\]/;
+			/** The registered UserText rule ID (stable across reloads; duplicates throw). */
+			const TEAM_ENVELOPE_RULE_ID = 'team-root-work-envelope';
+			Object.defineProperty(exports, "TEAM_ENVELOPE_RULE_ID", { enumerable: true, get: () => TEAM_ENVELOPE_RULE_ID });
+			/**
+			 * Create the UserText rule that hides a LEADING `[team-root-work
+			 * requestToken=…]` envelope from the drawn user bubble (issue #851).
+			 *
+			 * It returns a `text` node with `data.display: ''` over the envelope plus
+			 * its single trailing space, so the bubble starts at the user's own words.
+			 * The node's `data.text` is the exact source substring (the host contract
+			 * keeps source coordinates intact), and the message text, copy actions and
+			 * the model input are untouched — only rendering changes.
+			 *
+			 * Only an envelope at the START of a line is matched: a `[team-root-work …]`
+			 * quoted inside ordinary prose stays visible.
+			 * @returns the rule (order 100: after the credential matcher, before the
+			 *   plain-text fallback).
+			 */
+			function createTeamEnvelopeTextRule() {
+			    return {
+			        id: TEAM_ENVELOPE_RULE_ID,
+			        order: 100,
+			        match: (text, from) => {
+			            let start = text.indexOf('[team-root-work ', from);
+			            while (start !== -1) {
+			                const atLineStart = start === 0 || text[start - 1] === '\n';
+			                const match = atLineStart ? ROOT_WORK_ENVELOPE.exec(text.slice(start)) : null;
+			                if (match !== null) {
+			                    const covered = start + match[0].length + (text[start + match[0].length] === ' ' ? 1 : 0);
+			                    return {
+			                        id: 'text',
+			                        start,
+			                        end: covered,
+			                        data: { text: text.slice(start, covered), display: '' },
+			                    };
+			                }
+			                start = text.indexOf('[team-root-work ', start + 1);
+			            }
+			            return undefined;
+			        },
+			    };
+			}
+			Object.defineProperty(exports, "createTeamEnvelopeTextRule", { enumerable: true, get: () => createTeamEnvelopeTextRule });
 			/**
 			 * The 0.1.7 "current main-view session" read in FIRST-PARTY ORDER (the
 			 * upstream `ui-session` `publishMain`): the previously resolved id is
@@ -1518,6 +1579,16 @@ var __dshFactory = (require) => {
 			    // (1) The team locale dictionaries (the renderer rebinds on locale change).
 			    ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-agent-team: dictionaries');
 			    const t = ctx.locale.bind(NS);
+			    // (1b) Issue #851 — hide the initial-work TRANSPORT envelope from the drawn
+			    // user bubble. The stored message text and the model input keep it (the
+			    // host contract makes `display` display-only), and a host without the
+			    // UserText registry (pinned 0.2.0-rc.2) simply keeps the old rendering.
+			    ctx.effect(() => {
+			        const userText = ctx.uiConversation?.userText;
+			        if (userText === undefined)
+			            return () => { };
+			        return userText.register(createTeamEnvelopeTextRule());
+			    }, 'dsh-agent-team: user-text envelope');
 			    // (2) The frozen Remote client on the one seam channel.
 			    const teamRemote = createTeamRemoteClient(ctx.connection.rpc);
 			    // (3) The per-team store registries + the teardown effect (disposers run
@@ -9423,8 +9494,12 @@ var __dshFactory = (require) => {
 			    'intent.revision': '修订',
 			    'intent.workspace': '默认工作区',
 			    'intent.workspace.placeholder': '(未选择)',
-			    'intent.workspace.unsetHint': '未选择工作区：团队不会归入任何工作区，侧边栏显示为「未分组」，刷新后可能无法恢复对话。',
-			    'intent.workspace.emptyHint': '当前没有登记任何工作区：团队会运行在运行时默认目录，且不会归入工作区（侧边栏显示为「未分组」，刷新后可能无法恢复对话）。建议先关闭本窗口，在侧边栏「添加工作区」登记该目录后再创建。',
+			    // Issue #854: the create path registers the runtime default directory as a
+			    // Workspace and attaches the root to it (team-mount-core's
+			    // attachCreatedRootToWorkspace), so these hints must NOT claim the team is
+			    // ungrouped or unrecoverable — that contradicted the live behavior.
+			    'intent.workspace.unsetHint': '未选择工作区：创建时会自动登记运行时默认目录为工作区，团队归入该工作区（侧边栏可分组，刷新/重启后仍可恢复）。想放进指定目录，请在上方选择。',
+			    'intent.workspace.emptyHint': '当前没有登记任何工作区：创建时会自动登记运行时默认目录为工作区，团队归入该工作区（刷新/重启后仍可恢复）。也可以先关闭本窗口，在侧边栏「添加工作区」登记别的目录后再创建。',
 			    'intent.preset': '运行时预设',
 			    'intent.preset.placeholder': '选择运行时预设…',
 			    'intent.preset.hint': '选择团队运行的 Agent 预设；切换会重新运行兼容性检查。',
@@ -9734,8 +9809,8 @@ var __dshFactory = (require) => {
 			    'intent.revision': 'Revision',
 			    'intent.workspace': 'Default workspace',
 			    'intent.workspace.placeholder': '(none)',
-			    'intent.workspace.unsetHint': 'No workspace selected: the team will not belong to any workspace (the sidebar shows it under Ungrouped) and a reload may not restore the conversation.',
-			    'intent.workspace.emptyHint': 'No workspace is registered yet: the team will run in the runtime default directory and belong to no workspace (the sidebar shows it under Ungrouped, and a reload may not restore the conversation). Close this panel, register that directory from the sidebar (Add workspace), then create.',
+			    'intent.workspace.unsetHint': 'No workspace selected: on create the runtime default directory is registered as a workspace automatically and the team belongs to it (grouped in the sidebar; it still restores after a reload or restart). Pick one above to use a different directory.',
+			    'intent.workspace.emptyHint': 'No workspace is registered yet: on create the runtime default directory is registered as a workspace automatically and the team belongs to it (it still restores after a reload or restart). You can also close this panel, register a different directory from the sidebar (Add workspace), then create.',
 			    'intent.preset': 'Runtime preset',
 			    'intent.preset.placeholder': 'Select a runtime preset…',
 			    'intent.preset.hint': 'Choose the AgentPreset the team runs with; switching re-runs compatibility.',

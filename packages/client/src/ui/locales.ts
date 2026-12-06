@@ -492,8 +492,12 @@ export const zh: Record<TeamKey, string> = {
   'intent.revision': '修订',
   'intent.workspace': '默认工作区',
   'intent.workspace.placeholder': '(未选择)',
-  'intent.workspace.unsetHint': '未选择工作区：团队不会归入任何工作区，侧边栏显示为「未分组」，刷新后可能无法恢复对话。',
-  'intent.workspace.emptyHint': '当前没有登记任何工作区：团队会运行在运行时默认目录，且不会归入工作区（侧边栏显示为「未分组」，刷新后可能无法恢复对话）。建议先关闭本窗口，在侧边栏「添加工作区」登记该目录后再创建。',
+  // Issue #854: the create path registers the runtime default directory as a
+  // Workspace and attaches the root to it (team-mount-core's
+  // attachCreatedRootToWorkspace), so these hints must NOT claim the team is
+  // ungrouped or unrecoverable — that contradicted the live behavior.
+  'intent.workspace.unsetHint': '未选择工作区：创建时会自动登记运行时默认目录为工作区，团队归入该工作区（侧边栏可分组，刷新/重启后仍可恢复）。想放进指定目录，请在上方选择。',
+  'intent.workspace.emptyHint': '当前没有登记任何工作区：创建时会自动登记运行时默认目录为工作区，团队归入该工作区（刷新/重启后仍可恢复）。也可以先关闭本窗口，在侧边栏「添加工作区」登记别的目录后再创建。',
   'intent.preset': '运行时预设',
   'intent.preset.placeholder': '选择运行时预设…',
   'intent.preset.hint': '选择团队运行的 Agent 预设；切换会重新运行兼容性检查。',
@@ -803,8 +807,8 @@ export const en: Record<TeamKey, string> = {
   'intent.revision': 'Revision',
   'intent.workspace': 'Default workspace',
   'intent.workspace.placeholder': '(none)',
-  'intent.workspace.unsetHint': 'No workspace selected: the team will not belong to any workspace (the sidebar shows it under Ungrouped) and a reload may not restore the conversation.',
-  'intent.workspace.emptyHint': 'No workspace is registered yet: the team will run in the runtime default directory and belong to no workspace (the sidebar shows it under Ungrouped, and a reload may not restore the conversation). Close this panel, register that directory from the sidebar (Add workspace), then create.',
+  'intent.workspace.unsetHint': 'No workspace selected: on create the runtime default directory is registered as a workspace automatically and the team belongs to it (grouped in the sidebar; it still restores after a reload or restart). Pick one above to use a different directory.',
+  'intent.workspace.emptyHint': 'No workspace is registered yet: on create the runtime default directory is registered as a workspace automatically and the team belongs to it (it still restores after a reload or restart). You can also close this panel, register a different directory from the sidebar (Add workspace), then create.',
   'intent.preset': 'Runtime preset',
   'intent.preset.placeholder': 'Select a runtime preset…',
   'intent.preset.hint': 'Choose the AgentPreset the team runs with; switching re-runs compatibility.',
