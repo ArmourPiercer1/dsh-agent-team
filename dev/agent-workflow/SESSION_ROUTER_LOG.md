@@ -13641,3 +13641,10 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 边界不变：全部证据只到「单元级 + 宿主 console 文本 + HTTP 字节 + 落盘 JSON」；**真实浏览器 GUI 从未打开过**（本机无 `bsk` 命令行工具），"GUI 已修"不是已证事实；补救话是提示，不自动改用户数据。
 - 刻意不修的边界（继续披露）：保存文件的"版本从没定义过"打不到版本门（身份先被丢）；内联 anchor 解析失败仍 `MALFORMED_DTO`（不上 wire）；`root.ts:2463-2478` 创建前预检仍 `TEAM_RUNTIME_COMPATIBILITY_BLOCKED`/`blueprint-unresolvable`（仅 TOCTOU）；`template-binding.mjs:124` 与域静态目录仍 `MALFORMED_DTO`。
 - 状态：`v0.3.0-trial.42` 已切并推送（annotated，peel `cebe0e546`）；证据 `dev/agent-workflow/evidence/r182-trial41/`（两轮舰队 + 简报 + 脚本 + 门禁日志，`README.md` 与 `briefs/SUMMARY.md` 写明不能证明什么）；PR #822 仍 DRAFT；`CORE PATCH BUDGET = 0`；release BLOCKED；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+**Round 183 补记 —— 门禁读数、证据提交，以及一处被舰队证伪的旧文档说法（同日）**
+
+- 证据提交 `6c78d634f`（两轮舰队 + 简报 + 摘要 + `README.md` + 脚本 + 日志 + 五次门禁日志 + 本轮 30 份 census 采集 sidecar + `docs/STATUS.md` 的 round-183 读数），其上 `--full` = `pass=10 fail=0 skip=0 refused=0`（**297.7 s**；`artifacts-at-head` 报 `verdict=ok compared=1975 drift=0`，census 两次采集身份集一致，`COUNTS MOVED, SET DID NOT`）。
+- **一处旧文档被舰队证伪，本轮改掉**：`docs/TRIAL-GUIDE.md` 的自检步骤原先写「把同一个蓝图文件删掉再取，应当变回 `TEAM_BLUEPRINT_FILE_UNREADABLE`」。六个世界实测是反的：文件被删 → 扫描器只收真实文件 → **身份消失** → `TEAM_BLUEPRINT_NOT_FOUND`；`FILE_UNREADABLE` 的确定触发臂是"文件在、读不出来"（`chmod 000`，细节 `{name, reason:"file-unreadable", code:"EACCES"}`）。文档已改成 `chmod 000` 并写明"删掉得到的是 NOT_FOUND"和还原权限。这正是本轮"三处预期写错"的同源问题：文档写了没测过的断言，被真实世界当缺陷报回来。
+- 同一轮把 `docs/TRIAL-GUIDE.md` 两个小节末尾那句"世界实测在 tag 打出来之后再跑"换成实测读数（`.41` 段：10 项 6/6 过、F/F2 6/6 红、I 是简报期望错；`.42` 段：84/84 PASS、独立复核 `internal-error` 0 次、三处期望写错）。
+- 边界不变：文档改的是**说法**，不是行为；真实浏览器 GUI 仍未打开过。

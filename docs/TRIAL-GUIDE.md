@@ -119,10 +119,16 @@ round 182（2026-12-06）累计到 `v0.3.0-trial.41`：
 （6）怎么自己看这条修复：照 §3 装好、§5 启动，然后用一个**不存在的** `blueprintId` 建队——现在返回的 `code`
 应该是 `TEAM_BLUEPRINT_NOT_FOUND`；再把 `$DSH_HOME/blueprints/` 里某个文件改坏（让 YAML 语法错），去取那条蓝图——
 应该拿到 `TEAM_BLUEPRINT_SOURCE_INVALID`，`details.cause.details.sourceName` 就是那个文件名，`details.cause.details.domainCode` 是 `MALFORMED_DTO`。
-把同一个文件**删掉**再取，应当变回 `TEAM_BLUEPRINT_FILE_UNREADABLE`：这就是"内容坏"和"读不出来"的分界。
+把同一个文件 `chmod 000`（**不要删**）再取，应当拿到 `TEAM_BLUEPRINT_FILE_UNREADABLE`，细节是 `{name, reason:"file-unreadable", code:"EACCES"}`
+——这就是"内容坏"和"读不出来"的分界。**注意**：直接把文件**删掉**得到的是 `TEAM_BLUEPRINT_NOT_FOUND`，不是 `FILE_UNREADABLE`——
+扫描器只收真实存在的文件，文件消失等于身份消失（round 182/183 六个世界实测确认，早期文档在这一点上写错过）。
+`chmod 000` 之后记得 `chmod 644` 还原。
 
-（7）本轮的世界实测（6 个全新世界，rc.2 与 rc.5 各半，每个世界一名独立测试员）在 tag 打出来之后跑，
-读数、逐世界报告与汇总结论记在 `dev/agent-workflow/evidence/r182-trial41/`；本段只写 tag 字节里已经确定的行为。
+（7）本轮后的世界实测已跑完：6 个全新世界（rc.5 ×3：13101/13103/13105，rc.2 ×3：3241/3243/3245），
+每个世界一名互不通气的测试员，13 项探针。结果 **10 项 6/6 通过**，**F（保存源内容坏）与 F2（冻结行内容坏）6/6 失败**——
+码和消息都对，但 `details.cause.details` 是空的（这就是 round 183 修的那条）；I 的 v99 一半 6/6 失败是**简报期望写错**，
+不是产品回归（保存文件写未定义版本号会得到 `NOT_FOUND`，见上面的边界）。逐世界报告与两轮汇总：
+`dev/agent-workflow/evidence/r182-trial41/`（先看 `briefs/SUMMARY.md`）。
 
 round 183（2026-12-06）累计到 `v0.3.0-trial.42`：
 
@@ -160,7 +166,13 @@ round 183（2026-12-06）累计到 `v0.3.0-trial.42`：
 `details.cause.details` 里应当同时看到 `domainCode: "MALFORMED_DTO"`、`sourceName: "<你的文件名>"`、
 以及解析器给的 `path`。
 
-（7）本轮世界实测同样在 tag 打出来之后跑；逐世界报告与汇总记在 `dev/agent-workflow/evidence/r182-trial41/`。
+（7）本轮世界实测已跑完：6 个全新世界（rc.5 ×3：13201/13203/13205，rc.2 ×3：3251/3253/3255），14 项探针
+（原 13 项 + F/F2 追加"细节必须到"的硬断言 + 把 I 拆成 I-a 与 I2）。结果 **84/84 全 PASS**，`unknowns` 全空，
+六个端口全部回到 `000`。另做了一次**独立复核**（不靠测试员的结论）：用脚本把六世界里全部错误响应逐字节重扫——
+`internal-error` 出现 0 次；每个插件拒绝都带非空 `details.cause.details`；唯一不带细节的是空字符串与带空格的
+`INVALID_BLUEPRINT_ID`（参数在查蓝图前就被拒，本来没有蓝图层细节）。三处**简报期望写错**（是文档错不是产品错）：
+建队后成员是 Leader+Officer（Worker 是委派时实例化）、H1 细节键是 `name` 不是 `sourceFile`、保存文件写版本 99 给 `NOT_FOUND`。
+逐世界报告与两轮对照：`dev/agent-workflow/evidence/r182-trial41/`。
 
 round 180（2026-12-06）累计到 `v0.3.0-trial.40`：
 
