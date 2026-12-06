@@ -1,11 +1,12 @@
 /**
  * boot-remedy.test.ts — the bootstrap remedy line (issue #838 follow-up).
  *
- * The pinned contract: only the `SCHEMA_STAMP_MISSING` diagnosis gets a
- * remedy, the remedy NEVER advises deleting a unit that holds rows, and the
- * detector branches on the closed error vocabulary (`code` / `details` /
- * `cause`) — never on message text. Offline and host-free: the environment
- * and home are injected, so no real `~/.dsh` or `$DSH_HOME` is consulted.
+ * The pinned contract: only the two terminal diagnoses get a remedy (the
+ * storage stamp failure and the follow-on "anchor session already exists"),
+ * the remedy NEVER advises deleting a unit that holds rows, and the detector
+ * branches on the closed error vocabulary (`code` / `details` / `cause`) —
+ * never on message text. Offline and host-free: the environment and home are
+ * injected, so no real `~/.dsh` or `$DSH_HOME` is consulted.
  *
  * @module @dsh-agent-team/runtime/test/boot-remedy
  */
@@ -15,6 +16,14 @@ import { diagnoseBootStoreFailure } from '../src/plugin/boot-remedy.js'
 /** Build an error shaped exactly like the storage layer's `TeamDomainError`. */
 function stampError(details: Record<string, unknown>, message = 'schema_meta stamp for store is missing'): Error {
   return Object.assign(new Error(message), { code: 'SCHEMA_STAMP_MISSING', details })
+}
+
+/** Build the shape the host throws for an occupied anchor session. */
+function anchorError(sessionId: string): Error {
+  return Object.assign(new Error(`session "${sessionId}" already exists`), {
+    name: 'SessionAlreadyExistsError',
+    sessionId,
+  })
 }
 
 const options = { env: {}, home: '/world', homedir: '/home/operator' } as const
@@ -28,7 +37,48 @@ describe('diagnoseBootStoreFailure', () => {
     expect(diagnosis?.unit).toBe('team_domain')
     expect(diagnosis?.unitPaths).toEqual(['/world/storages/team_domain', '/world/storages/team_domain.json'])
     expect(diagnosis?.remedy).toContain('/world/storages/team_domain')
-    expect(diagnosis?.remedy).toContain('Delete')
+    expect(diagnosis?.remedy).toContain('delete /world/storages/team_domain')
+  })
+
+  it('never claims a partial create holds no data: the remedy names BOTH cases', () => {
+    // Measured round-179 world: a home that had already run a Team was left
+    // with a missing baseline stamp while its tables still held real rows, and
+    // the storage error carries no row count for a baseline store — so
+    // "it holds no Team data yet" would have sent the operator to delete them.
+    const diagnosis = diagnoseBootStoreFailure(stampError({ store: 'member_instances' }), options)
+    expect(diagnosis?.kind).toBe('partial-create')
+    expect(diagnosis?.remedy).toContain('delete')
+    expect(diagnosis?.remedy).toContain('If a Team DID run in this home before')
+    expect(diagnosis?.remedy).not.toContain('holds no Team data yet')
+  })
+
+  it('the corruption remedy warns what deleting it anyway would cause next', () => {
+    const diagnosis = diagnoseBootStoreFailure(
+      stampError({ store: 'permission_overlays', problem: 'rows-without-stamp', rows: 1 }),
+      options,
+    )
+    expect(diagnosis?.remedy).toContain('Do NOT delete')
+    expect(diagnosis?.remedy).toContain('anchor session')
+  })
+
+  it('an occupied anchor session gets its own remedy: restore the unit or use a fresh home', () => {
+    const diagnosis = diagnoseBootStoreFailure(anchorError('team-root'), options)
+    expect(diagnosis?.kind).toBe('anchor-conflict')
+    expect(diagnosis?.sessionId).toBe('team-root')
+    expect(diagnosis?.remedy).toContain("'team-root'")
+    expect(diagnosis?.remedy).toContain('/world/sessions')
+    expect(diagnosis?.remedy).toContain('Restore the unit')
+    expect(diagnosis?.remedy).toContain('Do not delete the session store')
+  })
+
+  it('finds the anchor conflict through a cause wrapper too', () => {
+    const outer = Object.assign(new Error('bootstrap failed'), { code: 'BOOT_FAILED', cause: anchorError('team-root') })
+    expect(diagnoseBootStoreFailure(outer, options)?.kind).toBe('anchor-conflict')
+  })
+
+  it('an anchor error without a session id is not diagnosable (no advice on a guess)', () => {
+    const nameless = Object.assign(new Error('session already exists'), { name: 'SessionAlreadyExistsError' })
+    expect(diagnoseBootStoreFailure(nameless, options)).toBeUndefined()
   })
 
   it('names the team_domain UNIT even when the missing table is a different store (never a bogus path)', () => {

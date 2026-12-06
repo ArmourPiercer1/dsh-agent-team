@@ -4,15 +4,24 @@
  * today prints only the raw diagnosis, so the operator has no way to see
  * that the fix is a file operation).
  *
- * The one diagnosis this module answers is `SCHEMA_STAMP_MISSING` from the
- * `team_domain` store (packages/storage/repositories/team-domain.ts): an
- * interrupted FIRST start leaves a partially stamped unit, and every later
- * start refuses it (`openTeamDomain` / `createOrOpenTeamDomainDetailed`
- * never repair). The state is terminal until the operator removes the
- * unused unit — deleting it is safe ONLY when it was a partial create
- * (`problem` absent / `rows` zero). A table that holds rows without a
- * stamp is corruption, not a fresh store, and the remedy says so instead of
- * advising deletion.
+ * Two terminal bootstrap failures get a remedy:
+ *
+ *  1. `SCHEMA_STAMP_MISSING` from the `team_domain` store
+ *     (packages/storage/repositories/team-domain.ts): an interrupted FIRST
+ *     start leaves a partially stamped unit, and every later start refuses it
+ *     (`openTeamDomain` / `createOrOpenTeamDomainDetailed` never repair). A
+ *     table that holds rows without a stamp is corruption, not a fresh store,
+ *     and that remedy says "do not delete". For a missing BASELINE stamp the
+ *     error cannot tell a first-start interruption (no data) from a damaged
+ *     home that already held a working Team (real rows), so the remedy names
+ *     BOTH cases instead of guessing — the measured round-179 run showed that
+ *     guessing "it holds no Team data yet" can send an operator to delete
+ *     real rows.
+ *  2. `SessionAlreadyExistsError` for the Team anchor session: the unit was
+ *     removed (as a remedy or by hand) while the home's session store still
+ *     holds the anchor, so the plugin cannot recreate it. Measured in the same
+ *     run: following the delete advice in a home that had already booted once
+ *     dead-ends here, with no console hint at all.
  *
  * The module bounds itself to the public error vocabulary: it walks the
  * `code`/`details`/`cause` chain and never matches message text, so a
@@ -38,16 +47,18 @@
  * does not exist.
  */
 export declare const TEAM_DOMAIN_UNIT = "team_domain";
-/** How the unit reached the missing-stamp state (the remedy differs). */
-export type StoreStampKind = 'partial-create' | 'content-without-stamp';
+/** Which terminal bootstrap state this remedy answers. */
+export type StoreStampKind = 'partial-create' | 'content-without-stamp' | 'anchor-conflict';
 /** One recognised, actionable bootstrap failure. */
 export interface BootStoreDiagnosis {
     /** The logical store (table) whose schema stamp is missing. */
     readonly store: string;
     /** The physical unit name (`team_domain`; always the same file/dir). */
     readonly unit: string;
-    /** `partial-create` = safe to delete; `content-without-stamp` = never delete. */
+    /** `partial-create` = may be safe to delete (both cases are named); `content-without-stamp` = never delete; `anchor-conflict` = restore the unit or use a fresh home. */
     readonly kind: StoreStampKind;
+    /** The occupied anchor session id (`anchor-conflict` only). */
+    readonly sessionId?: string;
     /** The resolved nominal `storages/` root the remedy names. */
     readonly storagesRoot: string;
     /** The unit paths the operator may have to remove, current layout first. */
