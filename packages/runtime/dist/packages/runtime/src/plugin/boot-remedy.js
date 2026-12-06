@@ -32,8 +32,14 @@
  */
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-/** The durable Team domain whose unit the remedy names. */
-export const TEAM_DOMAIN_STORE = 'team_domain';
+/**
+ * The durable Team domain — the UNIT name. The physical unit is ALWAYS this
+ * one (`storages/team_domain` / `storages/team_domain.json`); the
+ * `details.store` carried by the error is the LOGICAL table inside it, so
+ * naming the unit after the table would send the operator to a path that
+ * does not exist.
+ */
+export const TEAM_DOMAIN_UNIT = 'team_domain';
 /** Depth bound for the cause walk (a chain deeper than this is not ours). */
 const MAX_CAUSE_DEPTH = 8;
 /**
@@ -88,7 +94,7 @@ function diagnoseOne(value) {
         return undefined;
     const details = asRecord(record['details']);
     const storeValue = details?.['store'];
-    const store = typeof storeValue === 'string' && storeValue !== '' ? storeValue : TEAM_DOMAIN_STORE;
+    const store = typeof storeValue === 'string' && storeValue !== '' ? storeValue : TEAM_DOMAIN_UNIT;
     const rowsValue = details?.['rows'];
     const rows = typeof rowsValue === 'number' && Number.isFinite(rowsValue) ? rowsValue : undefined;
     const kind = details?.['problem'] === 'rows-without-stamp' || (rows !== undefined && rows > 0)
@@ -116,12 +122,24 @@ export function diagnoseBootStoreFailure(error, options = {}) {
         const diagnosed = diagnoseOne(current);
         if (diagnosed !== undefined) {
             const storagesRoot = resolveStoragesRoot(options);
-            const unitPaths = [join(storagesRoot, diagnosed.store), join(storagesRoot, `${diagnosed.store}.json`)];
+            // The unit is the domain, never the missing table: the repair is one
+            // unit-wide file operation (which removes the partial stamp set).
+            const unitPaths = [
+                join(storagesRoot, TEAM_DOMAIN_UNIT),
+                join(storagesRoot, `${TEAM_DOMAIN_UNIT}.json`),
+            ];
             const [unitDir, legacyFile] = unitPaths;
             const remedy = diagnosed.kind === 'partial-create'
-                ? `the Team data store '${diagnosed.store}' was only partially initialized: an interrupted first start left its schema stamp missing, so the host refuses to adopt it. It holds no Team data yet. Delete ${unitDir} (and ${legacyFile}, if it exists), then start the host again — the store is created empty and stamped on the next start.`
-                : `the Team data store '${diagnosed.store}' holds ${diagnosed.rows === undefined ? 'existing rows' : `${String(diagnosed.rows)} row(s)`} but no schema stamp, so the host treats it as corruption and refuses to open it. Do NOT delete it: move ${unitDir} aside (keep a copy), restore a backup if you have one, then start the host again.`;
-            return { store: diagnosed.store, kind: diagnosed.kind, storagesRoot, unitPaths, remedy };
+                ? `the Team data unit '${TEAM_DOMAIN_UNIT}' is only partially initialized: the schema stamp for '${diagnosed.store}' is missing, so the host refuses to adopt it (an interrupted first start). It holds no Team data yet. Delete ${unitDir} (and ${legacyFile}, if it exists), then start the host again — the unit is created empty and stamped on the next start.`
+                : `the Team data unit '${TEAM_DOMAIN_UNIT}' contains ${diagnosed.rows === undefined ? 'existing rows' : `${String(diagnosed.rows)} row(s)`} in '${diagnosed.store}' but no schema stamp for it, so the host treats the unit as corruption and refuses to open it. Do NOT delete it: move ${unitDir} aside (keep a copy), restore a backup if you have one, then start the host again.`;
+            return {
+                store: diagnosed.store,
+                unit: TEAM_DOMAIN_UNIT,
+                kind: diagnosed.kind,
+                storagesRoot,
+                unitPaths,
+                remedy,
+            };
         }
         current = asRecord(current)?.['cause'];
     }

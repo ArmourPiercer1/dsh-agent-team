@@ -20,14 +20,27 @@ function stampError(details: Record<string, unknown>, message = 'schema_meta sta
 const options = { env: {}, home: '/world', homedir: '/home/operator' } as const
 
 describe('diagnoseBootStoreFailure', () => {
-  it('a partial create gets a delete remedy naming both unit layouts under the injected home', () => {
+  it('a partial create gets a delete remedy naming both UNIT layouts under the injected home', () => {
     const diagnosis = diagnoseBootStoreFailure(stampError({ store: 'team_domain', expected: 2, found: null }), options)
     expect(diagnosis).toBeDefined()
     expect(diagnosis?.kind).toBe('partial-create')
     expect(diagnosis?.store).toBe('team_domain')
+    expect(diagnosis?.unit).toBe('team_domain')
     expect(diagnosis?.unitPaths).toEqual(['/world/storages/team_domain', '/world/storages/team_domain.json'])
     expect(diagnosis?.remedy).toContain('/world/storages/team_domain')
     expect(diagnosis?.remedy).toContain('Delete')
+  })
+
+  it('names the team_domain UNIT even when the missing table is a different store (never a bogus path)', () => {
+    // The real interruption leaves e.g. the `ledger` stamp unwritten; the
+    // repair is still ONE unit-wide file operation (the logical table name
+    // is not a path).
+    const diagnosis = diagnoseBootStoreFailure(stampError({ store: 'ledger', expected: 2, found: null }), options)
+    expect(diagnosis?.store).toBe('ledger')
+    expect(diagnosis?.unit).toBe('team_domain')
+    expect(diagnosis?.unitPaths).toEqual(['/world/storages/team_domain', '/world/storages/team_domain.json'])
+    expect(diagnosis?.remedy).toContain("schema stamp for 'ledger' is missing")
+    expect(diagnosis?.remedy).not.toContain('/world/storages/ledger')
   })
 
   it('rows without a stamp is corruption: the remedy says DO NOT delete and names the row count', () => {
@@ -38,6 +51,7 @@ describe('diagnoseBootStoreFailure', () => {
     expect(diagnosis?.kind).toBe('content-without-stamp')
     expect(diagnosis?.remedy).toContain('Do NOT delete')
     expect(diagnosis?.remedy).toContain('7 row(s)')
+    expect(diagnosis?.unitPaths).toEqual(['/world/storages/team_domain', '/world/storages/team_domain.json'])
   })
 
   it('a positive row count without the problem flag is still treated as content, never as a fresh unit', () => {

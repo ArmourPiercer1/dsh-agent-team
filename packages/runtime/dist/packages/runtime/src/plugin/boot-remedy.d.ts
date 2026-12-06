@@ -30,14 +30,22 @@
  * for the nominal path spelling.
  * @module @dsh-agent-team/runtime/plugin/boot-remedy
  */
-/** The durable Team domain whose unit the remedy names. */
-export declare const TEAM_DOMAIN_STORE = "team_domain";
-/** How the store reached the missing-stamp state (the remedy differs). */
+/**
+ * The durable Team domain — the UNIT name. The physical unit is ALWAYS this
+ * one (`storages/team_domain` / `storages/team_domain.json`); the
+ * `details.store` carried by the error is the LOGICAL table inside it, so
+ * naming the unit after the table would send the operator to a path that
+ * does not exist.
+ */
+export declare const TEAM_DOMAIN_UNIT = "team_domain";
+/** How the unit reached the missing-stamp state (the remedy differs). */
 export type StoreStampKind = 'partial-create' | 'content-without-stamp';
 /** One recognised, actionable bootstrap failure. */
 export interface BootStoreDiagnosis {
-    /** The store name carried by the error's `details.store`. */
+    /** The logical store (table) whose schema stamp is missing. */
     readonly store: string;
+    /** The physical unit name (`team_domain`; always the same file/dir). */
+    readonly unit: string;
     /** `partial-create` = safe to delete; `content-without-stamp` = never delete. */
     readonly kind: StoreStampKind;
     /** The resolved nominal `storages/` root the remedy names. */
