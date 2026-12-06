@@ -1,0 +1,50 @@
+[state session=ezsr tab=330538841 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "确认收到初始任务并报告成员数 — DSH 本地构建"
+    banner "确认收到初始任务并报告成员数"
+      navigation "会话层级"
+        StaticText "确认收到初始任务并报告成员数"
+      @e34 button "更多操作" [has-submenu]
+      @e35 button "打开右侧边栏"
+      @e36 tab "对话" [selected]
+      @e37 tab "轨迹" [unselected]
+      @e38 tab "团队" [ctx: 确认收到初始任务并报告成员数] [unselected]
+      @e39 button "更多会话视图" [has-submenu]
+    StaticText "[team-root-work requestToken=team-work-5fd8f291-3f90-419d-a657-5e34599f6e04] 请用一句话确认你收到了初始任务，不要调用任何工具，然后报告当前团队成员数。"
+    StaticText "05:07"
+    @e40 button "复制" [ctx: 05:07]
+    status "已完成"
+    @e41 button "已完成，用时 1秒"
+    paragraph "已收到初始任务：用一句话确认收到后，不调用任何工具并报告当前团队成员数。"
+    paragraph "当前团队成员数为 2 ： worker （执行工作）与 officer （独立审查/批准）。"
+      strong "2"
+      code "worker"
+      code "officer"
+      StaticText "当前团队成员数为"
+      StaticText "："
+      StaticText "（执行工作）与"
+      StaticText "（独立审查/批准）。"
+    @e42 button "复制" [ctx: 05:07]
+    @e43 button "好的回答"
+    @e44 button "有问题的回答"
+    @e45 button "在新对话中分支"
+    @e46 button "用量 21.5K tok" [has-submenu]
+    StaticText "05:07"
+    region "团队"
+      @e47 button "团队"
+      @e48 button "展开团队概览"
+    status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"
+    @e49 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e50 button "添加文件或调用指令" [has-submenu]
+    @e51 button "访问模式，当前：工作区内修改"
+    @e52 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e53 button "发送消息" [disabled]
+    @e54 button "1 轮 1 步 · 227 tok/s" [has-submenu]
+    @e55 button "21.5K tok · 缓存命中 1%" [has-submenu]
+    @e56 button "上下文已用 2%" [has-submenu]
+    @e57 generic [drag-handle]
+    @e58 generic [drag-handle]
+    @e10 button "打开侧边栏"

@@ -1,0 +1,12 @@
+[state session=agqi tab=330538889 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "归档该成员？"
+    heading "归档该成员？"
+    @e114 button "关闭"
+    paragraph "归档后，该成员将不再接收新的团队任务，直到恢复。"
+    @e115 button "取消"
+    @e116 button "归档"
+L2 page … occluded by L1 (~341 nodes, not actionable)

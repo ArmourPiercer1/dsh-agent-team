@@ -1,0 +1,28 @@
+[state session=ocmy tab=330538811 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DSH 本地构建"
+    dialog "导航"
+      @e11 button "新建会话" [ctx: 导航]
+      @e12 button "收起侧边栏"
+      @e13 button "新建会话" [ctx: 导航]
+      navigation "全局面板"
+        @e14 button "插件"
+        @e15 button "自动化任务"
+        @e16 button "从侧边栏取消固定自动化任务"
+        @e17 button "更多" [has-submenu]
+      StaticText "工作区"
+      @e18 button "搜索会话"
+      @e19 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+      @e20 button "视图选项"
+      @e21 button "添加工作区"
+      tree "会话"
+        @e22 treeitem [draggable] "trial-workspace"
+          StaticText "trial-workspace"
+        @e23 treeitem "新会话" [selected]
+          StaticText "新会话"
+      @e24 button "新建团队"
+      @e25 button "账号菜单" [has-submenu]
+@warning visual discovery incomplete (1 issues); some Canvas regions could not be verified.
