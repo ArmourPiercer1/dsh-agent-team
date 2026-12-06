@@ -345,27 +345,6 @@ export interface TeamWorkspaces {
 }
 
 /**
- * Issue #832 — the public session-create command face the created-root
- * workspace attach uses (`ctx.remote.session.create`). The host adopts
- * the existing session id and attaches it to the named Workspace; the
- * result is the carrier's `RemoteResult` envelope.
- */
-export interface TeamSessionCreateSeam {
-  create(request: {
-    readonly workspaceId: string
-    readonly sessionId: string
-  }): Promise<TeamSessionCreateResult>
-}
-
-/** The carrier envelope of one created-root workspace attach command. */
-export type TeamSessionCreateResult =
-  | { readonly ok: true; readonly value: { readonly sessionId: string } }
-  | {
-      readonly ok: false
-      readonly error: { readonly code: string; readonly message: string }
-    }
-
-/**
  * One runtime AgentPreset row (Seam 6, CHANGED at 0.1.7: the upstream
  * roster row dropped the `trust` lane and the `authorable` roster flag;
  * `broken` is now the one-line activation diagnostic string. The 0.1.7
@@ -447,11 +426,9 @@ export interface TeamRemote {
   /**
    * PD-34: the public session namespace (`ctx.remote.session`; the
    * `session/cancel` RPC). Absent → the stop control's turn abort is
-   * reported as `unavailable` rather than faked. Issue #832 adds the
-   * `create` command the created-root workspace attach uses (the host
-   * adopts the minted session id into the named Workspace).
+   * reported as `unavailable` rather than faked.
    */
-  readonly session?: (MemberStopSessionSeam & Partial<TeamSessionCreateSeam>) | undefined
+  readonly session?: MemberStopSessionSeam | undefined
 }
 
 /**
@@ -593,17 +570,25 @@ export type TeamRootWorkspaceAttachOutcome =
    */
   | {
       readonly ok: false
-      readonly state: 'path-unresolved' | 'workspaces-unavailable' | 'create-unavailable'
+      readonly state:
+        | 'path-unresolved'
+        | 'workspaces-unavailable'
+        | 'create-unavailable'
+        | 'plan-unavailable'
       readonly sessionId: string
       readonly code: string
       readonly message: string
       readonly path?: string
       readonly workspaceId?: string
     }
-  /** The Workspace registration (or the attach command) failed, typed. */
+  /**
+   * The Workspace registration or the attach command failed, typed — or the
+   * host answered but the membership is not observable (`attach-unconfirmed`:
+   * never reported as a success; round 176).
+   */
   | {
       readonly ok: false
-      readonly state: 'workspace-create-failed' | 'attach-failed'
+      readonly state: 'workspace-create-failed' | 'attach-failed' | 'attach-unconfirmed'
       readonly sessionId: string
       readonly code: string
       readonly message: string
@@ -1076,20 +1061,81 @@ export function applyTeamMount(
   // is a dead end. The completion runs AFTER a successful open, only for
   // roots THIS mount created through `teamCreate` (the recorded intent):
   // already-attached → no-op; otherwise register the path as a Workspace
-  // (the selected path, else the root session's own host-reported cwd) and
-  // attach the root through the public `session.create` adopt command.
+  // (the selected path, else the durable `defaultWorkspace` the create
+  // response carried, else the root session's host-reported cwd) and
+  // attach the root through the DOCUMENTED COLD RETRY of the v2 create
+  // (`team.create` with `workspace` on an already-bound root: the host
+  // re-drives its own `Workspace.attachSession`).
+  //
+  // ROUND 176 — WHY NOT `session/create {workspaceId, sessionId}` (the
+  // shipped .36 route): on 0.2.2-rc.5 that command reuses a session ONLY
+  // when it is ALREADY a member of the named workspace
+  // (`session-controller/src/commands.ts`, the `reusable` predicate), so
+  // for a root that is in no workspace it mints a NEW session, attaches
+  // THAT one, and answers `ok:true` with a different `sessionId` — a false
+  // success (measured on r176-w2: holders=0, one junk session per call).
+  // rc.5 serves no remote command that attaches an EXISTING session, so the
+  // completion runs through a seam BOTH host versions serve. The outcome is
+  // never reported from the envelope alone: `attached` requires the live
+  // snapshot to show the membership (`attach-unconfirmed` otherwise), so
+  // that false success cannot recur.
+  //
   // Idempotent by construction: the membership check runs on the live
   // workspace snapshot every attempt, `workspaces.create` is idempotent by
-  // path upstream, and the host `attachSession` is idempotent. A failure
-  // never fails the creation: it is recorded typed (the handle) and the
-  // open resolves.
+  // path upstream, the host `attachSession` is idempotent, and a repeated
+  // cold retry re-drives the same durable snapshot. A failure never fails
+  // the creation: it is recorded typed (the handle) and the open resolves.
   const createdRootWorkspaceIntent = new Map<
     string,
-    { readonly selectedPath?: string | undefined }
+    {
+      readonly selectedPath?: string | undefined
+      readonly blueprintId: string
+      readonly blueprintRevision?: number | undefined
+      defaultWorkspace?: string | undefined
+    }
   >()
   const rootWorkspaceAttachOutcomes = new Map<string, TeamRootWorkspaceAttachOutcome>()
   const messageOf = (error: unknown): string =>
     error instanceof Error ? error.message : String(error)
+
+  // The durable `defaultWorkspace` path of a `team.create` success value:
+  // the path the host bound as the TeamSession's Workspace (a create that
+  // named no `workspace` inherits the host default). Structural read on
+  // purpose — the envelope is lossless JSON, and a host that does not carry
+  // the field simply yields `undefined`.
+  const durableDefaultWorkspaceOf = (response: RemoteResponse): string | undefined => {
+    if (response.ok !== true) return undefined
+    const data: unknown = response.value.data
+    if (data === null || typeof data !== 'object') return undefined
+    const durable = (data as { readonly durable?: unknown }).durable
+    if (durable === null || typeof durable !== 'object') return undefined
+    const teamSession = (durable as { readonly teamSession?: unknown }).teamSession
+    if (teamSession === null || typeof teamSession !== 'object') return undefined
+    const path = (teamSession as { readonly defaultWorkspace?: unknown }).defaultWorkspace
+    return typeof path === 'string' && path.length > 0 ? path : undefined
+  }
+
+  /**
+   * The attach is REPORTED from the live Workspace snapshot, never from the
+   * command envelope: the write is durable before the RPC answers, but the
+   * client feed may lag one increment, so up to ~1 s of reads is polled.
+   * @param sessionId - the root whose membership to observe.
+   * @returns the holding row, or `undefined` when no row lists the session.
+   */
+  const confirmRootMembership = async (
+    sessionId: string,
+  ): Promise<TeamWorkspaceRow | undefined> => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const row = ctx.workspaces?.list
+        .getSnapshot()
+        .items.find((candidate) => candidate.sessionIds.includes(sessionId))
+      if (row !== undefined) return row
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 100)
+      })
+    }
+    return undefined
+  }
 
   const attachCreatedRootToWorkspace = async (
     sessionId: string,
@@ -1118,21 +1164,35 @@ export function applyTeamMount(
         path: member.path,
       }
     }
-    // The path to register: the workspace the create request selected (the
-    // host would have attached that one, so this is the self-heal lane),
-    // else the root session's own host cwd — exactly the cwd the host minted
-    // it with, so the adopt below hits the host's cwd-conflict check
-    // harmlessly (workspace.path === session cwd).
-    const selectedPath = createdRootWorkspaceIntent.get(sessionId)?.selectedPath
+    // The path to register, in the host's own order of authority: the
+    // workspace the create request selected (the host would have attached
+    // that one, so this is the self-heal lane), else the durable
+    // `defaultWorkspace` the create response carried (the path the host
+    // actually bound), else the root session's host-reported cwd (the cwd
+    // the host minted it with).
+    const intent = createdRootWorkspaceIntent.get(sessionId)
     const sessionCwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
-    const path = selectedPath ?? sessionCwd
+    const path = intent?.selectedPath ?? intent?.defaultWorkspace ?? sessionCwd
     if (path === undefined || path.length === 0) {
       return {
         ok: false,
         state: 'path-unresolved',
         sessionId,
         code: 'ROOT_WORKSPACE_PATH_UNRESOLVED',
-        message: `no selected workspace path and no host-reported cwd for root "${sessionId}"`,
+        message: `no selected workspace path, no durable defaultWorkspace and no host-reported cwd for root "${sessionId}"`,
+      }
+    }
+    // The cold retry must restate the SAME blueprint identity the create
+    // bound (the host refuses a foreign snapshot, `TEAM_CREATE_BLUEPRINT_MISMATCH`).
+    const blueprintId = intent?.blueprintId
+    if (blueprintId === undefined || blueprintId.length === 0) {
+      return {
+        ok: false,
+        state: 'plan-unavailable',
+        sessionId,
+        path,
+        code: 'ROOT_WORKSPACE_PLAN_UNAVAILABLE',
+        message: `no recorded create plan (blueprint identity) for root "${sessionId}"`,
       }
     }
     // A Workspace row for the same path may already exist (registered but
@@ -1156,31 +1216,22 @@ export function applyTeamMount(
         }
       }
     }
-    const sessionSeam = ctx.remote.session
-    if (sessionSeam === undefined || typeof sessionSeam.create !== 'function') {
-      return {
-        ok: false,
-        state: 'create-unavailable',
-        sessionId,
-        workspaceId,
-        path,
-        code: 'ROOT_SESSION_CREATE_UNAVAILABLE',
-        message: 'the composition serves no public session.create command',
-      }
-    }
+    // THE ATTACH — the documented cold retry of the v2 create: an
+    // already-bound root re-drives the host's own `Workspace.attachSession`
+    // (idempotent upstream). Works on every supported host version; there
+    // is no remote command that attaches an EXISTING session elsewhere
+    // (round 176: `session/create` reuses only a session already in the
+    // named workspace and otherwise mints a different one).
+    let response: RemoteResponse
     try {
-      const result = await sessionSeam.create({ workspaceId, sessionId })
-      if (result.ok === false) {
-        return {
-          ok: false,
-          state: 'attach-failed',
-          sessionId,
-          workspaceId,
-          path,
-          code: result.error.code,
-          message: result.error.message,
-        }
-      }
+      response = await teamRemote.teamCreate({
+        rootSessionId: sessionId,
+        blueprintId,
+        ...(intent?.blueprintRevision === undefined
+          ? {}
+          : { blueprintRevision: intent.blueprintRevision }),
+        workspace: path,
+      })
     } catch (error) {
       return {
         ok: false,
@@ -1192,7 +1243,40 @@ export function applyTeamMount(
         message: messageOf(error),
       }
     }
-    return { ok: true, state: 'attached', sessionId, workspaceId, path }
+    if (response.ok !== true) {
+      return {
+        ok: false,
+        state: 'attach-failed',
+        sessionId,
+        workspaceId,
+        path,
+        code: response.error.code,
+        message: response.error.message,
+      }
+    }
+    // TRUTHFUL CONFIRMATION — the host answered ok, but the outcome is
+    // `attached` ONLY when the live snapshot shows the membership. This is
+    // the belt for the round-176 false success (`ok:true` for a DIFFERENT
+    // session id leaves `holders=0` and the user still sees 「未分组」).
+    const holder = await confirmRootMembership(sessionId)
+    if (holder === undefined) {
+      return {
+        ok: false,
+        state: 'attach-unconfirmed',
+        sessionId,
+        workspaceId,
+        path,
+        code: 'ROOT_WORKSPACE_ATTACH_UNCONFIRMED',
+        message: `the host accepted the workspace attach for root "${sessionId}" but no Workspace row lists it`,
+      }
+    }
+    return {
+      ok: true,
+      state: 'attached',
+      sessionId,
+      workspaceId: holder.workspaceId,
+      path: holder.path,
+    }
   }
 
   const openCreatedSession = async (sessionId: string): Promise<void> => {
@@ -1435,15 +1519,28 @@ export function applyTeamMount(
     // v2 wrappers (contract version 2): the workspace-aware CREATE-ONLY
     // `team.create` and the v2-only `team.admitInitialWork`. Every
     // non-create wrapper on `teamRemote` stays on the frozen v1 default.
-    teamCreate: (params) => {
+    teamCreate: async (params) => {
       // Issue #832: record the create intent BEFORE the RPC — the open that
       // follows it is the only place the created root can be completed into
       // a Workspace. The selected workspace PATH (when the request names
-      // one) is the preferred registration path.
+      // one) is the preferred registration path; the blueprint identity is
+      // what the completion's cold retry must restate.
       createdRootWorkspaceIntent.set(params.rootSessionId, {
         ...(params.workspace === undefined ? {} : { selectedPath: params.workspace }),
+        blueprintId: params.blueprintId,
+        ...(params.blueprintRevision === undefined
+          ? {}
+          : { blueprintRevision: params.blueprintRevision }),
       })
-      return teamRemote.teamCreate(params)
+      const response = await teamRemote.teamCreate(params)
+      // The durable defaultWorkspace the host bound (the request may have
+      // named none) — the completion's preferred registration path.
+      const defaultWorkspace = durableDefaultWorkspaceOf(response)
+      const intent = createdRootWorkspaceIntent.get(params.rootSessionId)
+      if (intent !== undefined && defaultWorkspace !== undefined) {
+        createdRootWorkspaceIntent.set(params.rootSessionId, { ...intent, defaultWorkspace })
+      }
+      return response
     },
     teamAdmitInitialWork: (params) => teamRemote.teamAdmitInitialWork(params),
     openCreatedSession,

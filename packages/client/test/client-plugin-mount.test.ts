@@ -218,10 +218,15 @@ interface MountFixture {
   readonly components: TeamMountComponents
   /** Every carrier call, in order (endpoint + the frozen envelope params). */
   readonly log: CarrierCall[]
-  /** Queue one FIFO responder for an endpoint (consumed before the default). */
+  /**
+   * Queue one FIFO responder for an endpoint (consumed before the default).
+   * The responder receives the decoded envelope params, so a `team.create`
+   * responder can model the host's own request handling (Issue #832: the
+   * cold retry carries `workspace`).
+   */
   readonly enqueue: (
     endpoint: string,
-    responder: () => RemoteResponse | Promise<RemoteResponse>,
+    responder: (params: Record<string, unknown>) => RemoteResponse | Promise<RemoteResponse>,
   ) => void
   readonly localeRegs: Array<{ readonly ns: string; readonly dicts: unknown }>
   readonly injects: Array<{ readonly key: string; readonly dispose: () => void }>
@@ -278,8 +283,36 @@ interface MountFixture {
   readonly workspaces: {
     readonly rows: () => readonly TeamWorkspaceRow[]
     readonly createPaths: string[]
-    readonly attachCalls: Array<{ readonly workspaceId: string; readonly sessionId: string }>
   }
+  /**
+   * Issue #832: the `team.create` double. `hostResponder` models the host's
+   * own request handling — a request that carries `workspace` re-drives
+   * `Workspace.attachSession` (append the root into the row at that path,
+   * creating the row when absent, exactly as `workspaces.create` would),
+   * while a create-only request touches no Workspace row. `coldRetries`
+   * exposes the completion's retries — `team.create` calls that carry a
+   * `workspace` on a root this mount already created (the documented cold
+   * retry; a create request naming a workspace is not a retry).
+   */
+  readonly teamCreate: {
+    readonly hostResponder: (options?: {
+      /** The durable `defaultWorkspace` the host binds in the success value. */
+      readonly defaultWorkspace?: string
+      /** `false` models the rc.5 false success (ok, but nothing attached). */
+      readonly attach?: boolean
+    }) => (params: Record<string, unknown>) => RemoteResponse
+    readonly coldRetries: () => readonly {
+      readonly rootSessionId: string
+      readonly workspace: string
+      readonly blueprintId: string
+    }[]
+  }
+  /**
+   * Issue #832 (round 176) guard: every call to the retired
+   * `ctx.remote.session.create` route, recorded by the tripwire below —
+   * the completion must never take that rc.5-broken path again.
+   */
+  readonly sessionCreateCalls: readonly unknown[]
 }
 
 /** Build one seam-double fixture; the mount is applied by the caller. */
@@ -306,8 +339,6 @@ function makeMount(
     readonly workspaces?: readonly TeamWorkspaceRow[] | undefined
     /** Issue #832: make `workspaces.create` reject (the typed failure lane). */
     readonly workspaceCreateFailure?: string | undefined
-    /** Issue #832: make the session adopt command answer a typed refusal. */
-    readonly sessionAttachFailure?: { readonly code: string; readonly message: string } | undefined
   } = {},
 ): MountFixture {
   const log: CarrierCall[] = []
@@ -315,10 +346,10 @@ function makeMount(
   const remoteLog: Array<{ readonly seam: string; readonly method: string; readonly args: readonly unknown[] }> = []
   /** PD-35: what `goals.get` answers AFTER the pause wrote the durable state. */
   let pausedView: { readonly id: string; readonly revision: number; readonly phase: 'paused' } | undefined
-  const queues: Record<string, Array<() => RemoteResponse | Promise<RemoteResponse>>> = {}
+  const queues: Record<string, Array<(params: Record<string, unknown>) => RemoteResponse | Promise<RemoteResponse>>> = {}
   const enqueue = (
     endpoint: string,
-    responder: () => RemoteResponse | Promise<RemoteResponse>,
+    responder: (params: Record<string, unknown>) => RemoteResponse | Promise<RemoteResponse>,
   ): void => {
     const existing = queues[endpoint]
     if (existing === undefined) queues[endpoint] = [responder]
@@ -374,7 +405,7 @@ function makeMount(
       const queue = queues[endpoint]
       const next = queue !== undefined ? queue.shift() : undefined
       let response: RemoteResponse
-      if (next !== undefined) response = await next()
+      if (next !== undefined) response = await next(params)
       else if (endpoint === 'team.getLedgerPage') response = ledgerPageError()
       else if (endpoint === 'team.getReadState') response = readStateDefault(params)
       else
@@ -507,15 +538,11 @@ function makeMount(
 
   // Issue #832: the public Workspace client service double. `create` is
   // idempotent by path (the upstream contract: an already-registered path
-  // resolves to its existing row) and records the requested paths; the
-  // session adopt command below mutates the row's `sessionIds` the way the
-  // host `attachSession` does.
+  // resolves to its existing row) and records the requested paths. The host
+  // `attachSession` effect now rides the `team.create` COLD RETRY (the
+  // `hostResponder` below), never a `session/create` command.
   let workspaceRows: TeamWorkspaceRow[] = [...(opts.workspaces ?? [])]
   const workspaceCreatePaths: string[] = []
-  const sessionAttachCalls: Array<{
-    readonly workspaceId: string
-    readonly sessionId: string
-  }> = []
   const workspaces = {
     list: {
       getSnapshot: (): { readonly items: readonly TeamWorkspaceRow[] } => ({
@@ -538,6 +565,95 @@ function makeMount(
       return row
     },
   }
+
+  // Issue #832: the faithful host model for `team.create`. A create-only
+  // request attaches nothing (the host binds a Workspace only when the
+  // request names one); the completion's cold retry carries `workspace`,
+  // so the host re-drives its own `Workspace.attachSession` — the row at
+  // that path gains the root (the row is created when absent, exactly as
+  // `workspaces.create` would have done). `attach: false` models the
+  // rc.5 false success: the envelope says ok, the registry stays empty.
+  const teamCreateHostResponder =
+    (options: {
+      readonly defaultWorkspace?: string
+      readonly attach?: boolean
+    } = {}) =>
+    (params: Record<string, unknown>): RemoteResponse => {
+      const rootSessionId =
+        typeof params['rootSessionId'] === 'string' ? (params['rootSessionId'] as string) : ''
+      const workspacePath =
+        typeof params['workspace'] === 'string' ? (params['workspace'] as string) : undefined
+      if (workspacePath !== undefined && options.attach !== false) {
+        const existing = workspaceRows.find((row) => row.path === workspacePath)
+        if (existing === undefined) {
+          workspaceRows = [
+            ...workspaceRows,
+            {
+              workspaceId: `ws-${workspaceRows.length + 1}`,
+              path: workspacePath,
+              sessionIds: [rootSessionId],
+            },
+          ]
+        } else if (!existing.sessionIds.includes(rootSessionId)) {
+          workspaceRows = workspaceRows.map((row) =>
+            row.workspaceId === existing.workspaceId
+              ? { ...row, sessionIds: [...row.sessionIds, rootSessionId] }
+              : row,
+          )
+        }
+      }
+      return teamCreateSuccess({
+        rootSessionId,
+        ...(options.defaultWorkspace === undefined
+          ? {}
+          : { defaultWorkspace: options.defaultWorkspace }),
+      })
+    }
+  // A cold retry is a `team.create` that carries `workspace` on a root the
+  // mount ALREADY created through a previous `team.create` call — the
+  // create request itself may legitimately name a workspace, so the call
+  // position (not the `workspace` field alone) identifies the retry.
+  const teamCreateColdRetries = (): Array<{
+    readonly rootSessionId: string
+    readonly workspace: string
+    readonly blueprintId: string
+  }> => {
+    const createdRoots = new Set<string>()
+    const retries: Array<{
+      readonly rootSessionId: string
+      readonly workspace: string
+      readonly blueprintId: string
+    }> = []
+    for (const call of log) {
+      if (call.endpoint !== 'team.create') continue
+      const rootSessionId =
+        typeof call.params['rootSessionId'] === 'string'
+          ? (call.params['rootSessionId'] as string)
+          : ''
+      const workspace =
+        typeof call.params['workspace'] === 'string'
+          ? (call.params['workspace'] as string)
+          : undefined
+      if (createdRoots.has(rootSessionId) && workspace !== undefined) {
+        retries.push({
+          rootSessionId,
+          workspace,
+          blueprintId:
+            typeof call.params['blueprintId'] === 'string'
+              ? (call.params['blueprintId'] as string)
+              : '',
+        })
+      }
+      createdRoots.add(rootSessionId)
+    }
+    return retries
+  }
+
+  // Issue #832 (round 176) tripwire: the completion must never call the
+  // rc.5-broken `session/create` route (it mints a DIFFERENT session for an
+  // unattached root and answers ok). Any such call is recorded and refused
+  // loudly; the old attach double is gone.
+  const sessionCreateCalls: unknown[] = []
 
   // The public remote seam double (Seam 6, SAME). The upstream public
   // contract answers the RemoteResult envelope (roster in `value`), so the
@@ -574,20 +690,15 @@ function makeMount(
         remoteLog.push({ seam: 'session', method: 'cancel', args: [request] })
         return { ok: true as const, value: { accepted: true } }
       },
-      // Issue #832: the host adopt command — attaches an existing session
-      // id to the named Workspace (the host `attachSession` effect).
+      // Issue #832 (round 176) tripwire — NOT the old attach double: the
+      // completion's attach no longer rides `session/create` (rc.5 mints a
+      // different session for an unattached root). Record + refuse.
       create: async (request: { readonly workspaceId: string; readonly sessionId: string }) => {
+        sessionCreateCalls.push(request)
         remoteLog.push({ seam: 'session', method: 'create', args: [request] })
-        sessionAttachCalls.push(request)
-        if (opts.sessionAttachFailure !== undefined) {
-          return { ok: false as const, error: opts.sessionAttachFailure }
-        }
-        workspaceRows = workspaceRows.map((row) =>
-          row.workspaceId === request.workspaceId && !row.sessionIds.includes(request.sessionId)
-            ? { ...row, sessionIds: [...row.sessionIds, request.sessionId] }
-            : row,
+        throw new Error(
+          'mount test: Issue #832 completion must not call remote.session.create (round 176 route)',
         )
-        return { ok: true as const, value: { sessionId: request.sessionId } }
       },
     },
   }
@@ -710,8 +821,12 @@ function makeMount(
     workspaces: {
       rows: () => workspaceRows,
       createPaths: workspaceCreatePaths,
-      attachCalls: sessionAttachCalls,
     },
+    teamCreate: {
+      hostResponder: teamCreateHostResponder,
+      coldRetries: teamCreateColdRetries,
+    },
+    sessionCreateCalls,
   }
 }
 
@@ -1157,21 +1272,45 @@ const fScenario = await (async () => {
 // Scenario N: Issue #832 — the created-root workspace completion
 // ---------------------------------------------------------------------------
 
-/** One `team.create` success envelope (the attach scenario's stage 1). */
-function teamCreateSuccess(): RemoteResponse {
-  return buildRemoteSuccess({}, {
-    method: 'team.create',
-    endpoint: 'team.create',
-    contractVersion: REMOTE_CONTRACT_VERSION_V2,
-    requestToken: null,
-  })
+/**
+ * One `team.create` success envelope, shaped like the real value the host
+ * answers: `buildRemoteSuccess` puts the argument under `value.data`, so
+ * the durable TeamSession facts land at
+ * `response.value.data.durable.teamSession` — exactly where the mount's
+ * `durableDefaultWorkspaceOf` reads them.
+ */
+function teamCreateSuccess(durable?: {
+  readonly rootSessionId: string
+  readonly defaultWorkspace?: string
+}): RemoteResponse {
+  return buildRemoteSuccess(
+    durable === undefined
+      ? {}
+      : {
+          durable: {
+            teamSession: {
+              rootSessionId: durable.rootSessionId,
+              ...(durable.defaultWorkspace === undefined
+                ? {}
+                : { defaultWorkspace: durable.defaultWorkspace }),
+            },
+          },
+        },
+    {
+      method: 'team.create',
+      endpoint: 'team.create',
+      contractVersion: REMOTE_CONTRACT_VERSION_V2,
+      requestToken: null,
+    },
+  )
 }
 
 const nScenario = await (async () => {
   // (a) NO workspace selected: the created root belongs to none, so the
-  // open completes it — the root's own host-reported cwd is registered as
-  // a Workspace and the root is adopted into it through the public
-  // `session.create` command.
+  // open completes it — it registers the create response's durable
+  // `defaultWorkspace` as a Workspace and attaches the root through the
+  // documented COLD RETRY of the v2 `team.create` (the host re-drives its
+  // own `Workspace.attachSession`), never `session/create`.
   const n = makeMount()
   const nHandle = applyTeamMount(n.ctx, { components: n.components })
   const nCreation = viewFaceOf(n, 'root-a').creation
@@ -1181,16 +1320,19 @@ const nScenario = await (async () => {
   n.sessions.publishList({
     byId: { 'root-a': { id: 'root-a', retainedBy: {}, cwd: '/proj/a' } },
   })
-  n.enqueue('team.create', () => teamCreateSuccess())
+  n.enqueue('team.create', n.teamCreate.hostResponder({ defaultWorkspace: '/proj/a' }))
+  // The completion's cold retry consumes the SECOND `team.create` responder
+  // (the host re-drives attachSession on the already-bound root).
+  n.enqueue('team.create', n.teamCreate.hostResponder({ defaultWorkspace: '/proj/a' }))
   await nCreation.teamCreate({ rootSessionId: 'root-a', blueprintId: 'bp-1' })
   // The create itself never touches the Workspace registry: the completion
   // is the OPEN's job (the frozen create → open order).
   const createPathsBeforeOpen = [...n.workspaces.createPaths]
-  const attachCallsBeforeOpen = n.workspaces.attachCalls.length
+  const coldRetriesBeforeOpen = n.teamCreate.coldRetries().length
   await nCreation.openCreatedSession('root-a')
   const firstOutcome = nHandle.rootWorkspaceAttachOutcome('root-a')
   const firstCreatePaths = [...n.workspaces.createPaths]
-  const firstAttachCalls = n.workspaces.attachCalls.map((call) => ({ ...call }))
+  const firstColdRetries = n.teamCreate.coldRetries().map((call) => ({ ...call }))
   const rowsAfterFirst = n.workspaces.rows().map((row) => ({
     workspaceId: row.workspaceId,
     path: row.path,
@@ -1200,17 +1342,17 @@ const nScenario = await (async () => {
 
   // (b) RERUN: the panel's create/open retry replays BOTH stages — the
   // membership check sees the root already attached, so there is no
-  // second row, no second attach, and the outcome is `already-attached`.
-  n.enqueue('team.create', () => teamCreateSuccess())
+  // second row, no second cold retry, and the outcome is `already-attached`.
+  n.enqueue('team.create', n.teamCreate.hostResponder({ defaultWorkspace: '/proj/a' }))
   await nCreation.teamCreate({ rootSessionId: 'root-a', blueprintId: 'bp-1' })
   await nCreation.openCreatedSession('root-a')
   const rerunOutcome = nHandle.rootWorkspaceAttachOutcome('root-a')
   const rerunCreatePaths = [...n.workspaces.createPaths]
-  const rerunAttachCalls = n.workspaces.attachCalls.length
+  const rerunColdRetries = n.teamCreate.coldRetries().length
   const rerunRowCount = n.workspaces.rows().length
 
   // (c) WITH workspace: the host already attached the root during
-  // `team.create` → no workspace row added, no attach command issued.
+  // `team.create` → no workspace row added, no cold retry issued.
   const w = makeMount({
     workspaces: [{ workspaceId: 'ws-existing', path: '/proj/b', sessionIds: ['root-b'] }],
   })
@@ -1221,7 +1363,7 @@ const nScenario = await (async () => {
   w.sessions.publishList({
     byId: { 'root-b': { id: 'root-b', retainedBy: {}, cwd: '/proj/b' } },
   })
-  w.enqueue('team.create', () => teamCreateSuccess())
+  w.enqueue('team.create', w.teamCreate.hostResponder({ defaultWorkspace: '/proj/b' }))
   await wCreation.teamCreate({
     rootSessionId: 'root-b',
     blueprintId: 'bp-1',
@@ -1230,7 +1372,8 @@ const nScenario = await (async () => {
   await wCreation.openCreatedSession('root-b')
   const withWorkspaceOutcome = wHandle.rootWorkspaceAttachOutcome('root-b')
   const withWorkspaceCreatePaths = [...w.workspaces.createPaths]
-  const withWorkspaceAttachCalls = w.workspaces.attachCalls.length
+  const withWorkspaceColdRetries = w.teamCreate.coldRetries().length
+  const withWorkspaceRowCount = w.workspaces.rows().length
 
   // (d) NOT a root this mount created (e.g. a handoff-created session):
   // no attach is attempted and no outcome is recorded.
@@ -1238,9 +1381,11 @@ const nScenario = await (async () => {
   await nCreation.openCreatedSession('m1')
   const unrecordedOutcome = nHandle.rootWorkspaceAttachOutcome('m1')
   const unrecordedCreatePaths = [...n.workspaces.createPaths]
+  const unrecordedColdRetries = n.teamCreate.coldRetries().length
 
   // (e) the Workspace registration fails: the open STILL resolves (team
-  // creation succeeds) and the failure is a typed inspectable outcome.
+  // creation succeeds) and the failure is a typed inspectable outcome. No
+  // cold retry runs (there is no workspace to attach into).
   const fail = makeMount({ workspaceCreateFailure: 'disk full' })
   const failHandle = applyTeamMount(fail.ctx, { components: fail.components })
   const failCreation = viewFaceOf(fail, 'root-c').creation
@@ -1249,20 +1394,19 @@ const nScenario = await (async () => {
   fail.sessions.publishList({
     byId: { 'root-c': { id: 'root-c', retainedBy: {}, cwd: '/proj/c' } },
   })
-  fail.enqueue('team.create', () => teamCreateSuccess())
+  fail.enqueue('team.create', fail.teamCreate.hostResponder({ defaultWorkspace: '/proj/c' }))
   await failCreation.teamCreate({ rootSessionId: 'root-c', blueprintId: 'bp-1' })
   let failOpenResolved = false
   await failCreation.openCreatedSession('root-c').then(() => {
     failOpenResolved = true
   })
   const createFailureOutcome = failHandle.rootWorkspaceAttachOutcome('root-c')
+  const createFailureColdRetries = fail.teamCreate.coldRetries().length
 
-  // (f) the host REFUSES the adopt command: the typed code/message are
-  // preserved verbatim and the root stays unattached (never silently
-  // attached, never a thrown creation failure).
-  const refuse = makeMount({
-    sessionAttachFailure: { code: 'session/conflict', message: 'cwd conflict' },
-  })
+  // (f) the host REFUSES the cold retry (a typed `team.create` error): the
+  // code/message are preserved verbatim and the root stays unattached
+  // (never silently attached, never a thrown creation failure).
+  const refuse = makeMount()
   const refuseHandle = applyTeamMount(refuse.ctx, { components: refuse.components })
   const refuseCreation = viewFaceOf(refuse, 'root-d').creation
   if (refuseCreation === undefined) throw new Error('mount test: creation face missing')
@@ -1270,39 +1414,119 @@ const nScenario = await (async () => {
   refuse.sessions.publishList({
     byId: { 'root-d': { id: 'root-d', retainedBy: {}, cwd: '/proj/d' } },
   })
-  refuse.enqueue('team.create', () => teamCreateSuccess())
+  refuse.enqueue('team.create', refuse.teamCreate.hostResponder({ defaultWorkspace: '/proj/d' }))
+  refuse.enqueue('team.create', () =>
+    buildRemoteError('TEAM_CREATE_WORKSPACE_ATTACH_FAILED', 'workspace attach refused', {
+      method: 'team.create',
+      endpoint: 'team.create',
+      contractVersion: REMOTE_CONTRACT_VERSION_V2,
+      requestToken: null,
+    }),
+  )
   await refuseCreation.teamCreate({ rootSessionId: 'root-d', blueprintId: 'bp-1' })
   await refuseCreation.openCreatedSession('root-d')
   const refuseOutcome = refuseHandle.rootWorkspaceAttachOutcome('root-d')
   const refuseMembership = refuse.workspaces.rows().some(
     (row) => row.sessionIds.includes('root-d'),
   )
+  const refuseColdRetries = refuse.teamCreate.coldRetries().map((call) => ({ ...call }))
 
-  for (const fixture of [n, w, fail, refuse]) fixture.disposeAll()
+  // (g) THE rc.5 FALSE-SUCCESS REGRESSION: the cold retry answers ok:true
+  // but attaches NOTHING (the `session/create` failure mode, reproduced on
+  // the cold-retry seam). The live snapshot never lists the root, so the
+  // outcome is `attach-unconfirmed` — NEVER a success — after the ~1 s
+  // confirmation poll.
+  const unconfirmed = makeMount()
+  const unconfirmedHandle = applyTeamMount(unconfirmed.ctx, {
+    components: unconfirmed.components,
+  })
+  const unconfirmedCreation = viewFaceOf(unconfirmed, 'root-e').creation
+  if (unconfirmedCreation === undefined) throw new Error('mount test: creation face missing')
+  unconfirmed.sessions.addKnown('root-e')
+  unconfirmed.sessions.publishList({
+    byId: { 'root-e': { id: 'root-e', retainedBy: {}, cwd: '/proj/e' } },
+  })
+  unconfirmed.enqueue(
+    'team.create',
+    unconfirmed.teamCreate.hostResponder({ defaultWorkspace: '/proj/e' }),
+  )
+  // The lying host: ok with a durable defaultWorkspace, no membership write.
+  unconfirmed.enqueue(
+    'team.create',
+    unconfirmed.teamCreate.hostResponder({ defaultWorkspace: '/proj/e', attach: false }),
+  )
+  await unconfirmedCreation.teamCreate({ rootSessionId: 'root-e', blueprintId: 'bp-1' })
+  await unconfirmedCreation.openCreatedSession('root-e')
+  const unconfirmedOutcome = unconfirmedHandle.rootWorkspaceAttachOutcome('root-e')
+  const unconfirmedMembership = unconfirmed.workspaces
+    .rows()
+    .some((row) => row.sessionIds.includes('root-e'))
+
+  // (h) PATH PREFERENCE: when the create response carries a durable
+  // `defaultWorkspace`, THE COMPLETION REGISTERS THAT PATH — not the root
+  // session's cwd (here deliberately different).
+  const pref = makeMount()
+  const prefHandle = applyTeamMount(pref.ctx, { components: pref.components })
+  const prefCreation = viewFaceOf(pref, 'root-f').creation
+  if (prefCreation === undefined) throw new Error('mount test: creation face missing')
+  pref.sessions.addKnown('root-f')
+  pref.sessions.publishList({
+    byId: { 'root-f': { id: 'root-f', retainedBy: {}, cwd: '/proj/cwd-f' } },
+  })
+  pref.enqueue('team.create', pref.teamCreate.hostResponder({ defaultWorkspace: '/proj/durable-f' }))
+  pref.enqueue('team.create', pref.teamCreate.hostResponder({ defaultWorkspace: '/proj/durable-f' }))
+  await prefCreation.teamCreate({ rootSessionId: 'root-f', blueprintId: 'bp-1' })
+  await prefCreation.openCreatedSession('root-f')
+  const prefCreatePaths = [...pref.workspaces.createPaths]
+  const prefColdRetries = pref.teamCreate.coldRetries().map((call) => ({ ...call }))
+  const prefOutcome = prefHandle.rootWorkspaceAttachOutcome('root-f')
+  const prefRows = pref.workspaces.rows().map((row) => ({
+    workspaceId: row.workspaceId,
+    path: row.path,
+    sessionIds: [...row.sessionIds],
+  }))
+
+  for (const fixture of [n, w, fail, refuse, unconfirmed, pref]) fixture.disposeAll()
 
   const firstWorkspaceId = rowsAfterFirst[0]?.workspaceId
+  const sessionCreateCallCount = [n, w, fail, refuse, unconfirmed, pref].reduce(
+    (sum, fixture) => sum + fixture.sessionCreateCalls.length,
+    0,
+  )
   return {
     createPathsBeforeOpen,
-    attachCallsBeforeOpen,
+    coldRetriesBeforeOpen,
     openedRoot,
     firstOutcomeState: firstOutcome?.ok === true ? firstOutcome.state : 'not-recorded',
     firstWorkspaceId,
     firstCreatePaths,
-    firstAttachCalls,
+    firstColdRetries,
     rowsAfterFirst,
     rerunOutcomeState: rerunOutcome?.ok === true ? rerunOutcome.state : 'not-recorded',
     rerunCreatePaths,
-    rerunAttachCalls,
+    rerunColdRetries,
     rerunRowCount,
-    withWorkspaceOutcomeState: withWorkspaceOutcome?.ok === true ? withWorkspaceOutcome.state : 'not-recorded',
+    withWorkspaceOutcomeState:
+      withWorkspaceOutcome?.ok === true ? withWorkspaceOutcome.state : 'not-recorded',
     withWorkspaceCreatePaths,
-    withWorkspaceAttachCalls,
+    withWorkspaceColdRetries,
+    withWorkspaceRowCount,
     unrecordedOutcome,
     unrecordedCreatePaths,
+    unrecordedColdRetries,
     failOpenResolved,
     createFailureOutcome,
+    createFailureColdRetries,
     refuseOutcome,
     refuseMembership,
+    refuseColdRetries,
+    unconfirmedOutcome,
+    unconfirmedMembership,
+    prefOutcomeState: prefOutcome?.ok === true ? prefOutcome.state : 'not-recorded',
+    prefCreatePaths,
+    prefColdRetries,
+    prefRows,
+    sessionCreateCallCount,
   }
 })()
 
@@ -2114,15 +2338,17 @@ describe('F3 main-view retention (open-mode reset, 0.1.7 retainInfo-first)', () 
 })
 
 describe('Issue #832 client mount — the created-root workspace completion (scenario N)', () => {
-  it('registers the created root cwd as a Workspace and attaches the root through the public session command', () => {
+  it('registers the durable defaultWorkspace as a Workspace on open and attaches the root through the team.create cold retry', () => {
     expect(nScenario.openedRoot).toBe(true)
-    // The completion is the OPEN's job, never the create's.
+    // (a) The completion is the OPEN's job, never the create's.
     expect(nScenario.createPathsBeforeOpen).toEqual([])
-    expect(nScenario.attachCallsBeforeOpen).toBe(0)
+    expect(nScenario.coldRetriesBeforeOpen).toBe(0)
     expect(nScenario.firstCreatePaths).toEqual(['/proj/a'])
     expect(nScenario.firstWorkspaceId).toBe('ws-1')
-    expect(nScenario.firstAttachCalls).toEqual([
-      { workspaceId: 'ws-1', sessionId: 'root-a' },
+    // The cold retry restates the create's blueprint identity AND names the
+    // registered workspace path (the host re-drives attachSession).
+    expect(nScenario.firstColdRetries).toEqual([
+      { rootSessionId: 'root-a', workspace: '/proj/a', blueprintId: 'bp-1' },
     ])
     expect(nScenario.firstOutcomeState).toBe('attached')
     // Exactly ONE workspace row, holding the root.
@@ -2131,25 +2357,27 @@ describe('Issue #832 client mount — the created-root workspace completion (sce
     ])
   })
 
-  it('is idempotent on rerun: no second row, no re-attach, already-attached outcome', () => {
+  it('is idempotent on rerun: no second row, no second cold retry, already-attached outcome', () => {
     expect(nScenario.rerunOutcomeState).toBe('already-attached')
     expect(nScenario.rerunCreatePaths).toEqual(['/proj/a'])
-    expect(nScenario.rerunAttachCalls).toBe(1)
+    expect(nScenario.rerunColdRetries).toBe(1)
     expect(nScenario.rerunRowCount).toBe(1)
   })
 
-  it('does not add a workspace or re-attach when the create selected one (host already attached)', () => {
+  it('does not add a workspace or issue a cold retry when the create selected one (host already attached)', () => {
     expect(nScenario.withWorkspaceOutcomeState).toBe('already-attached')
     expect(nScenario.withWorkspaceCreatePaths).toEqual([])
-    expect(nScenario.withWorkspaceAttachCalls).toBe(0)
+    expect(nScenario.withWorkspaceColdRetries).toBe(0)
+    expect(nScenario.withWorkspaceRowCount).toBe(1)
   })
 
-  it('never attempts an attach for a root this mount did not create', () => {
+  it('never attempts a workspace completion for a root this mount did not create', () => {
     expect(nScenario.unrecordedOutcome).toBeUndefined()
     expect(nScenario.unrecordedCreatePaths).toEqual(['/proj/a'])
+    expect(nScenario.unrecordedColdRetries).toBe(1)
   })
 
-  it('keeps the creation successful when the workspace registration fails, recording the typed failure', () => {
+  it('keeps the creation successful when the workspace registration fails, recording the typed failure and issuing no cold retry', () => {
     expect(nScenario.failOpenResolved).toBe(true)
     expect(nScenario.createFailureOutcome).toEqual({
       ok: false,
@@ -2159,18 +2387,54 @@ describe('Issue #832 client mount — the created-root workspace completion (sce
       code: 'ROOT_WORKSPACE_CREATE_FAILED',
       message: 'disk full',
     })
+    expect(nScenario.createFailureColdRetries).toBe(0)
   })
 
-  it('preserves the host refusal verbatim and leaves the root unattached', () => {
+  it('preserves the refused cold retry code+message verbatim and leaves the root unattached', () => {
     expect(nScenario.refuseOutcome).toEqual({
       ok: false,
       state: 'attach-failed',
       sessionId: 'root-d',
       workspaceId: 'ws-1',
       path: '/proj/d',
-      code: 'session/conflict',
-      message: 'cwd conflict',
+      code: 'TEAM_CREATE_WORKSPACE_ATTACH_FAILED',
+      message: 'workspace attach refused',
     })
+    expect(nScenario.refuseColdRetries).toEqual([
+      { rootSessionId: 'root-d', workspace: '/proj/d', blueprintId: 'bp-1' },
+    ])
     expect(nScenario.refuseMembership).toBe(false)
+  })
+
+  it('rc.5 false-success regression: a cold retry answering ok:true but attaching nothing is attach-unconfirmed, never success', () => {
+    // The host envelope said ok (and carried a durable defaultWorkspace),
+    // yet no Workspace row lists the root. The outcome must be the typed
+    // failure lane, never `attached` / `already-attached`.
+    expect(nScenario.unconfirmedOutcome).toMatchObject({
+      ok: false,
+      state: 'attach-unconfirmed',
+      sessionId: 'root-e',
+      workspaceId: 'ws-1',
+      path: '/proj/e',
+      code: 'ROOT_WORKSPACE_ATTACH_UNCONFIRMED',
+    })
+    expect(nScenario.unconfirmedMembership).toBe(false)
+  })
+
+  it('path preference: registers the create response durable defaultWorkspace, not the session cwd', () => {
+    // Root cwd is /proj/cwd-f; the create response bound /proj/durable-f.
+    expect(nScenario.prefCreatePaths).toEqual(['/proj/durable-f'])
+    expect(nScenario.prefCreatePaths).not.toContain('/proj/cwd-f')
+    expect(nScenario.prefColdRetries).toEqual([
+      { rootSessionId: 'root-f', workspace: '/proj/durable-f', blueprintId: 'bp-1' },
+    ])
+    expect(nScenario.prefOutcomeState).toBe('attached')
+    expect(nScenario.prefRows).toEqual([
+      { workspaceId: 'ws-1', path: '/proj/durable-f', sessionIds: ['root-f'] },
+    ])
+  })
+
+  it('never calls the retired remote.session.create route for the completion (round 176 guard)', () => {
+    expect(nScenario.sessionCreateCallCount).toBe(0)
   })
 })
