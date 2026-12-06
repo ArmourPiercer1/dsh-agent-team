@@ -539,22 +539,26 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
     // alpha.3, where `schemas()` was removed). `null` = the service exposes
     // neither public reader, which is the same refusal as before.
     //
-    // MCP PUBLIC NAMES ARE EXCLUDED (issue #845): the MCP mount is an ASYNC HTTP
-    // handshake, so an `mcp__<serverName>__<rawName>` tool can land at any point
-    // between the before/after reads of THIS mount. Those names are the MCP
-    // lane's surface (governed by the MCP capability/mount lane), not the native
-    // module shadow's, so a concurrently arriving/withdrawn MCP tool must not
-    // surface as a spurious GOVERNED_NATIVE_SURFACE_CHANGED refusal.
+    // THE MCP LANE'S ASYNC SURFACE IS EXCLUDED (issue #845): the MCP mount is an
+    // ASYNC HTTP handshake, so an `mcp__<serverName>__<rawName>` tool -- and, on
+    // the FIRST provider in a scope, the `@deepseek-ai/dsh-mcp-resources` trio
+    // `list_mcp_resources` / `list_mcp_resource_templates` / `read_mcp_resource`
+    // -- can land at any point between the before/after reads of THIS mount.
+    // Round-191 live witness W1: with only that trio arriving, this refusal fired
+    // with `uncovered=[]` and the member realm was invalidated. Those names are
+    // the MCP lane's surface (governed by the MCP capability/mount lane), not the
+    // native module shadow's, so a concurrently arriving/withdrawn MCP name must
+    // not surface as a spurious GOVERNED_NATIVE_SURFACE_CHANGED refusal.
     const names = toolSurfaceNames(tools, scope)
     if (names === null) {
       fail('TOOLS_UNAVAILABLE', 'the agent context has no tools service that can answer the surface and definition identity; a governed native mount cannot be proved without it')
     }
-    return new Set(names.filter((name) => !isMcpPublicToolName(name)))
+    return new Set(names.filter((name) => !isMcpAsyncSurfaceName(name)))
   }
   // The ownership predicate and the observation key come from the PRODUCT's own modules, loaded
   // lazily so this file stays importable without the TS resolution hooks (the route-C row itself
   // does the same at its own import boundary).
-  const [{ TOOL_AXES }, { NATIVE_REGISTRATION_ROUTING }, { toolSurfaceNames, isMcpPublicToolName }] = await Promise.all([
+  const [{ TOOL_AXES }, { NATIVE_REGISTRATION_ROUTING }, { toolSurfaceNames, isMcpAsyncSurfaceName }] = await Promise.all([
     import('./admission.js'),
     import('../../../team-services/src/mount.js'),
     import('./tool-surface.mjs'),

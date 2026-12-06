@@ -58,7 +58,7 @@ import type { ConfinedSubprocessRealmSpec, ConfinedTerminalRealmSpec, ConfinedWe
 import type { MemberIoInstallation } from './types.js'
 import { TeamServiceInstallError } from './types.js'
 import { rootContextOf } from '../../src/plugin/vnext/context-root.mjs'
-import { isMcpPublicToolName, toolSurfaceNames } from '../../src/plugin/vnext/tool-surface.mjs'
+import { isMcpAsyncSurfaceName, toolSurfaceNames } from '../../src/plugin/vnext/tool-surface.mjs'
 
 /** One Member to mount: identity + the ceiling compiled for that generation. */
 export interface A5sfRealmMember {
@@ -1339,7 +1339,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         // `getAll()` on alpha.3, where `schemas()` was removed).
         const surfaceNow = toolSurfaceNames(tools as object, scope)
         if (surfaceNow !== null) {
-          const now = new Set<string>(surfaceNow.filter((name) => !isMcpPublicToolName(name)))
+          const now = new Set<string>(surfaceNow.filter((name) => !isMcpAsyncSurfaceName(name)))
           for (const name of now) if (!expectedSurfaceNames.has(name)) surfaceAdded.push(name)
           for (const name of expectedSurfaceNames) if (!now.has(name)) surfaceRemoved.push(name)
         }
@@ -1385,7 +1385,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
       const names = toolSurfaceNames(tools, scope)
       expectedSurfaceNames = names === null
         ? undefined
-        : new Set<string>(names.filter((name) => !isMcpPublicToolName(name)))
+        : new Set<string>(names.filter((name) => !isMcpAsyncSurfaceName(name)))
     } catch {
       expectedSurfaceNames = undefined
     }

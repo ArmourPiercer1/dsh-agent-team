@@ -1,4 +1,4 @@
-# TRIAL 测试报告 — `v0.3.0-trial.47`（`.46` 的结论表照留；`.47` 的差异窗口见 §0.5）
+# TRIAL 测试报告 — `v0.3.0-trial.48`（`.46` 的结论表照留；`.47`/`.48` 的差异窗口见 §0.5）
 
 **这份文档不是发布说明，也不是"产品已证明可用"的声明。** 它把本 trial 线**实际测过什么、判定是什么、
 证据在哪个文件、怎么自己重跑**逐条列清楚；没测的一律写"未测"。发布状态不变：`release BLOCKED`，
@@ -138,26 +138,31 @@ root 与子会话两个 id（round 153/154 披露的 R152-B 在 GUI 路径上不
 
 ---
 
-## 0.5 `v0.3.0-trial.47` 的差异窗口（round 191，2026-12-07）
+## 0.5 `v0.3.0-trial.47 → .48` 的差异窗口（round 191，2026-12-07）
 
-`.46` → `.47` 只装两条来自 owner 真实试用的缺陷修复（issue #845 / #846），产品字节其他部分不变。**这一节必须先读**，因为它决定了这次试用该怎么判：
+`.46` → `.48` 只装两条来自 owner 真实试用的缺陷修复（issue #845 / #846）。**这一节必须先读**，因为 `.47` 已经被真宿主证伪了一半，`.48` 是它的修补版。
 
 | 项 | 内容 | 状态 |
 | --- | --- | --- |
-| #845 | 成员挂载后，MCP 服务器异步握手晚注册的 `mcp__*` 名字被当成"成员扩大了工具面"，触发 realm 失效 `A5SF_MEMBER_REALM_INVALIDATED` 且无恢复（owner 6/6 复现）。修法：realm 路由校验的基线/当前面比较排除 MCP 公开名 | 全量门禁通过；**真实宿主未验证** |
-| #846(2) | Leader 的工具面里出现预设级 MCP 服务器的工具。修法：新增 FACE 遮罩（只收紧、按请求边界重算、行配置的受管服务器豁免、`legacy` 未声明 mode 时不选名字） | 同上 |
-| #846(1) | 成员根会话读到的是 harness 根身份文本，不是成员身份。修法：成员身份上下文 | 同上 |
-| #846(3) | `team_list_pending_control` 无待审批时返回错误。修法：返回空列表 `{status:'pending-control-listed', count:0, pending:[]}` | 同上 |
-| dist 放置 | 新模块 `mcp-face-lane.mjs` 漏登记 dist 放置 → 源码/门禁全绿但装出来的产品会 `ERR_MODULE_NOT_FOUND`（本轮自查抓到并已修） | 已修并实测 dist 可加载 |
+| #846(2) | 预设级 MCP 服务器的工具出现在 Leader 工具面。修法：per-session FACE 遮罩（只收紧、按请求边界重算、行配置受管服务器豁免、未声明 `mode` 不选名字） | **真宿主 OBSERVED**（W2：Leader 面零 `mcp__<P>__*`、成员面保留行服务器、遮罩观测点名被拒的预设服务器） |
+| #846(1) | 成员根会话读的是 harness 根身份文本 | **真宿主 OBSERVED**（W2-B1：成员文本带自己的实例 id + 根会话，无根身份句；W2-B2：Leader 未被覆盖） |
+| #846(3) | `team_list_pending_control` 无待审批时报错 | **真宿主 OBSERVED**（W2-C：`pending-control-listed` / `count:0` / `pending:[]`） |
+| #845（`.47`） | realm 校验把 MCP 异步握手当成"成员扩大工具面"。`.47` 只排除了 `mcp__*` 名字 | **真宿主 FAIL**（W1：只有一个行配置服务器时仍复现 `A5SF_MEMBER_REALM_INVALIDATED`，宿主报告 `uncovered=[]`） |
+| #845（`.48`） | 根因：`@deepseek-ai/dsh-mcp-resources` 在 scope 拿到第一个 MCP provider 时同时注册 `list_mcp_resources` / `list_mcp_resource_templates` / `read_mcp_resource` 三件套，时机与握手同一刻；`.47` 没排除它们。修法：`isMcpAsyncSurfaceName` = `mcp__*` ∪ 三件套，四处表面过滤点全部改用 | 全量门禁 + 单测；**真宿主复测在 tag 之后补** |
+| dist 放置 | 新模块 `mcp-face-lane.mjs` 漏登记 dist 放置 → 源码/门禁全绿但装出来的产品会 `ERR_MODULE_NOT_FOUND` | 已修并实测 dist 可加载（**这一条是 `.47` 之前发现的，`.47`/`.48` 都含**） |
 
-**诚实声明：`.47` 没有经过真宿主验证。** 打 tag 时的验证只有全量门禁（`DSH-CI-VERDICT pass pass=10 fail=0 skip=0 legs=10`，`dev/agent-workflow/evidence/r191-issues-845-846/ci-gate-r3.log`）与源码/世界测试；真宿主 kit `tests/kits/r191-mcp-face-live/` 当时仍在修自身缺陷，**零 witness**。所以这次手动试用就是 `.47` 的第一次真实宿主检查——下面四条是它的判定标准，任何一条不成立都请留下宿主日志与请求体片段：
+`.47` 的真宿主运行（两世界、12 项见证、10 项 OBSERVED）在 `dev/agent-workflow/evidence/r191-issues-845-846/live/r191mcp-2026-12-06T16-37-05/RESULT.md`；W1 是**诚实的 FAIL 世界**（2/4），不是伪造的 PASS，kit 在世界不完整时退出码为 2。
 
-1. 成员挂载 MCP 服务器后，日志**不出现** `A5SF_MEMBER_REALM_INVALIDATED`，成员会话能继续；
+**`.48` 的验证边界，逐字说清：** 打 tag 时它有的证据是**全量门禁 + `issue823-tool-deny` 的 `#845-1/#845-2` 单测**；`#845` 在**真实宿主上是否真的修好**，要等 W1（最小复现）与 W2（有祖先 MCP provider 的对照）在 `.48` 字节上重跑，结果会补在 issue #845/#846 与本报告 §7。在那一刻到来之前，请把 `.48` 的 #845 当成"有真宿主证据支持的诊断 + 未复测的修复"。
+
+**试用时按这四条判定**（前三条在 `.47` 上已 OBSERVED，第 ① 条是 `.48` 要复测的）：
+
+1. 成员挂载 MCP 服务器后，日志**不出现** `A5SF_MEMBER_REALM_INVALIDATED`，成员会话能继续、MCP 工具可真实调用；
 2. Leader 的请求体里**没有**预设级服务器的 `mcp__<P>__*` 工具，被行配置允许的成员**有**自己的服务器工具；
 3. 成员根会话的身份文本是成员身份（不是 harness 根身份）；
 4. 无待审批时 `team_list_pending_control` 返回 `count:0` 的空列表，不是错误码。
 
-未变的边界（别当成新缺陷）：`glob` 仍 deny；`list_agents` / `working_directory` 对成员不绑定；读车道不覆盖 workspace；FACE 遮罩只收紧、不卸载服务器，晚到的握手在**下一个请求边界**才被补遮。
+未变的边界（别当成新缺陷）：`glob` 仍 deny；`list_agents` / `working_directory` 对成员不绑定；读车道不覆盖 workspace；FACE 遮罩只收紧、不卸载服务器，晚到的握手在**下一个请求边界**才被补遮。**已知未修、不冒充已修**：`mcp: deny` 时 Leader 面上仍会有 mcp-resources 三件套与资源服务器清单文本（W2-A 的 `registeredServers`）——"遮住 `mcp__*` 名字"不等于"遮住资源访问"，这是 #846 的后续面。
 
 ---
 
@@ -378,7 +383,7 @@ export DSH_HOME=$PWD/tests/homes/<your-world>
 export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
 
 # 1. 装 tag
-pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.47'
+pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.48'
 # 披露：coordinator 未验证 `.46` 的 `github:` 远端零状态安装——round 190 的两个复测世界是从本地裸镜像的
 # 同一个 tag（`git+file://…`）装出来的，字节与 tag 的 git 树一致；跑上面这条命令的人就是远端路径的第一个真实测试。
 

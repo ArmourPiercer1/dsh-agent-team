@@ -40,7 +40,7 @@
 import { installMemberIoProviders, installToolBindingRealm, } from './install.js';
 import { TeamServiceInstallError } from './types.js';
 import { rootContextOf } from '../../src/plugin/vnext/context-root.mjs';
-import { isMcpPublicToolName, toolSurfaceNames } from '../../src/plugin/vnext/tool-surface.mjs';
+import { isMcpAsyncSurfaceName, toolSurfaceNames } from '../../src/plugin/vnext/tool-surface.mjs';
 /**
  * P0 (2026-11-03): the stable machine-readable code carried by the admission
  * refusal's `error.info.code` while a realm's native shadow is invalidated AND
@@ -883,7 +883,7 @@ export async function mountA5sfRealm(input) {
                 // `getAll()` on alpha.3, where `schemas()` was removed).
                 const surfaceNow = toolSurfaceNames(tools, scope);
                 if (surfaceNow !== null) {
-                    const now = new Set(surfaceNow.filter((name) => !isMcpPublicToolName(name)));
+                    const now = new Set(surfaceNow.filter((name) => !isMcpAsyncSurfaceName(name)));
                     for (const name of now)
                         if (!expectedSurfaceNames.has(name))
                             surfaceAdded.push(name);
@@ -934,7 +934,7 @@ export async function mountA5sfRealm(input) {
             const names = toolSurfaceNames(tools, scope);
             expectedSurfaceNames = names === null
                 ? undefined
-                : new Set(names.filter((name) => !isMcpPublicToolName(name)));
+                : new Set(names.filter((name) => !isMcpAsyncSurfaceName(name)));
         }
         catch {
             expectedSurfaceNames = undefined;

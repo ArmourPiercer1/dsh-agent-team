@@ -1,0 +1,12 @@
+{
+  "needle": "A5SF_MEMBER_REALM_INVALIDATED",
+  "filesScanned": 31,
+  "hitCount": 1,
+  "hits": [
+    {
+      "file": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r191-issues-845-846/live/r191mcp-2026-12-06T16-37-05/w1/member-terminal-request-body.json",
+      "line": 755,
+      "text": "\"code\": \"A5SF_MEMBER_REALM_INVALIDATED\""
+    }
+  ]
+}

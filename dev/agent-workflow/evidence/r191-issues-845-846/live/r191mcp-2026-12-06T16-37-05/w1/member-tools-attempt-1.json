@@ -1,0 +1,59 @@
+{
+  "seq": 5,
+  "toolNames": [
+    "bash",
+    "create_goal",
+    "edit",
+    "exit_plan_mode",
+    "get_goal",
+    "glob",
+    "grep",
+    "job_kill",
+    "job_list",
+    "job_output",
+    "list_mcp_resource_templates",
+    "list_mcp_resources",
+    "mcp__r191_row_srv__ping",
+    "present",
+    "read",
+    "read_image",
+    "read_mcp_resource",
+    "skill",
+    "todo_write",
+    "update_goal",
+    "write"
+  ],
+  "mcpTools": [
+    "mcp__r191_row_srv__ping"
+  ],
+  "roleCounts": {
+    "user": 2,
+    "assistant": 1
+  },
+  "tail": [
+    {
+      "role": "user",
+      "keys": [
+        "role",
+        "content"
+      ],
+      "text": "[team-work requestToken=r191-w1-delegate-1-r191mcp-2026-12-06T16-37-05] R191_W1_MEMBER_r191mcp-2026-12-06T16-37-05 Call mcp__r191_row_srv__ping with msg \"w1-mcp\". Then reply done.\n<system-reminder>\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, develo"
+    },
+    {
+      "role": "assistant",
+      "keys": [
+        "role",
+        "content"
+      ],
+      "text": ""
+    },
+    {
+      "role": "user",
+      "keys": [
+        "role",
+        "content"
+      ],
+      "text": "Error: a5sf: the Member's managed realm is INVALIDATED — EVERY tool call is REFUSED. Member \"inst-0w8lf3t0jlth\" (team \"team.r191-w1-face\", generation 0) has an INVALIDATED managed realm; reason: the Member tool surface changed after the native mount settled; nothing further executes for this Member until a full re-assembly mounts a new realm and a new native attach verifies a new shadow (all calls"
+    }
+  ]
+}

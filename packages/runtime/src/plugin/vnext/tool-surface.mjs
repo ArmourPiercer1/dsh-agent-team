@@ -75,6 +75,39 @@ export function isMcpPublicToolName(name) {
 }
 
 /**
+ * The MCP RESOURCE COMPANION TOOL NAMES (`@deepseek-ai/dsh-mcp-resources`).
+ *
+ * Measured, not assumed: `registerTools` in that package installs this exact
+ * trio in a scope the moment the scope gets its FIRST MCP provider
+ * (`packages/mcp/mcp-resources/src/index.ts` — `register()` -> `if (first)
+ * registerTools(scope)`), which is the SAME async handshake that lands
+ * `mcp__<serverName>__<rawName>`. A governed native mount that samples the
+ * model-visible surface before and after its own (synchronous) registration
+ * therefore sees these three names appear for a reason that has nothing to do
+ * with its native modules. Live witness W1 of round 191 (`tests/kits/
+ * r191-mcp-face-live/`, `evidence/r191-issues-845-846/live/`) is exactly this:
+ * `uncovered=[]`, the add was `list_mcp_resources` & co., and the member realm
+ * was invalidated anyway.
+ */
+export const MCP_RESOURCE_COMPANION_TOOL_NAMES = Object.freeze([
+  'list_mcp_resources',
+  'list_mcp_resource_templates',
+  'read_mcp_resource',
+])
+
+/**
+ * Whether `name` belongs to the MCP lane's ASYNCHRONOUSLY REGISTERED surface:
+ * the public `mcp__<serverName>__<rawName>` names plus the resource companion
+ * trio above. These are the only names measured to arrive with the MCP
+ * handshake, i.e. the only ones a native-mount surface comparison must ignore
+ * (issue #845). Deliberately NOT a general "ignore unknown tools" escape hatch.
+ */
+export function isMcpAsyncSurfaceName(name) {
+  if (isMcpPublicToolName(name)) return true
+  return typeof name === 'string' && MCP_RESOURCE_COMPANION_TOOL_NAMES.includes(name)
+}
+
+/**
  * The names of the tools the model currently sees in `scope`.
  *
  * @param {object|undefined|null} tools - the live tools service.

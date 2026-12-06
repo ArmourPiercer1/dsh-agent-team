@@ -1,0 +1,3 @@
+[
+  "Error: a5sf: the Member's managed realm is INVALIDATED — EVERY tool call is REFUSED. Member \"inst-0w8lf3t0jlth\" (team \"team.r191-w1-face\", generation 0) has an INVALIDATED managed realm; reason: the Member tool surface changed after the native mount settled; nothing further executes for this Member until a full re-assembly mounts a new realm and a new native attach verifies a new shadow (all calls refused until re-assembly)"
+]

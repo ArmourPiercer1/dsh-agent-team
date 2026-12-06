@@ -20,6 +20,18 @@ export declare function mcpServerNameOfToolName(name: unknown): string | null
 export declare function isMcpPublicToolName(name: unknown): boolean
 
 /**
+ * The MCP resource companion tool names registered by
+ * `@deepseek-ai/dsh-mcp-resources` when a scope gets its first MCP provider.
+ */
+export declare const MCP_RESOURCE_COMPANION_TOOL_NAMES: readonly string[]
+
+/**
+ * Whether `name` belongs to the MCP lane's asynchronously registered surface
+ * (public `mcp__*` names plus the resource companion trio).
+ */
+export declare function isMcpAsyncSurfaceName(name: unknown): boolean
+
+/**
  * The names of the tools the model currently sees in `scope`, or `null` when the
  * service exposes neither public surface reader.
  */

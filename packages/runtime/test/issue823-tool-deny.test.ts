@@ -37,7 +37,7 @@ import { createScope, scopeOf } from '@deepseek-ai/dsh-scope'
 import { applyBuiltInToolDeny } from '../../tools/src/index.js'
 import { computeMcpFaceDenyNames, sameMcpFaceDenySet } from '../src/plugin/vnext/mcp-face-lane.mjs'
 import { observeAgentDenyableSurface } from '../src/plugin/vnext/tool-deny-surface.mjs'
-import { toolSurfaceNames } from '../src/plugin/vnext/tool-surface.mjs'
+import { MCP_RESOURCE_COMPANION_TOOL_NAMES, isMcpAsyncSurfaceName, toolSurfaceNames } from '../src/plugin/vnext/tool-surface.mjs'
 
 const ROOT = 'session-issue823'
 
@@ -449,5 +449,46 @@ describe('issue #846 (2) — the mcp capability cell governs preset-bundled MCP 
     expect(sameMcpFaceDenySet(['a', 'b'], ['b', 'a'])).toBe(true)
     expect(sameMcpFaceDenySet(['a', 'b'], ['a'])).toBe(false)
     expect(sameMcpFaceDenySet([], [])).toBe(true)
+  })
+})
+
+describe('#845 — the native-mount surface filter ignores the MCP lane\'s async names', () => {
+  // Round-191 live witness W1 (tests/kits/r191-mcp-face-live/, RESULT.md): with
+  // ONE row-configured MCP server and nothing else MCP-shaped, the member's
+  // native shadow was invalidated with `uncovered=[]` because the async
+  // handshake also brought the mcp-resources trio onto the surface. The three
+  // names are registered by the host package the moment a scope gets its FIRST
+  // MCP provider -- i.e. after the baseline read -- so they belong to the MCP
+  // lane, exactly like `mcp__<server>__<raw>`.
+  it('#845-1 the predicate names the trio and the public MCP names, nothing else', () => {
+    for (const name of MCP_RESOURCE_COMPANION_TOOL_NAMES) expect(isMcpAsyncSurfaceName(name)).toBe(true)
+    expect(MCP_RESOURCE_COMPANION_TOOL_NAMES).toEqual([
+      'list_mcp_resources',
+      'list_mcp_resource_templates',
+      'read_mcp_resource',
+    ])
+    expect(isMcpAsyncSurfaceName('mcp__paper_fetch__search')).toBe(true)
+    expect(isMcpAsyncSurfaceName('bash')).toBe(false)
+    expect(isMcpAsyncSurfaceName('read')).toBe(false)
+    expect(isMcpAsyncSurfaceName('mcp_list_servers')).toBe(false)
+    expect(isMcpAsyncSurfaceName(undefined)).toBe(false)
+    expect(isMcpAsyncSurfaceName(42)).toBe(false)
+  })
+
+  it('#845-2 the diff the mount performs is empty for an async MCP arrival, non-empty for a native one', () => {
+    // Same shape as realm-lane.mjs `surfaceNow()` / mount.ts `surfaceLater()`.
+    const filtered = (names: readonly string[]) => new Set(names.filter((name) => !isMcpAsyncSurfaceName(name)))
+    const before = filtered(['bash', 'read', 'team_report'])
+    const afterAsync = filtered([...before, 'mcp__paper_fetch__search', ...MCP_RESOURCE_COMPANION_TOOL_NAMES])
+    const added = [...afterAsync].filter((name) => !before.has(name))
+    const removed = [...before].filter((name) => !afterAsync.has(name))
+    expect(added).toEqual([])
+    expect(removed).toEqual([])
+    // CONTROL: a real native tool arriving is still a changed surface.
+    const afterNative = filtered([...before, 'bash', 'write'])
+    expect([...afterNative].filter((name) => !before.has(name))).toEqual(['write'])
+    // CONTROL: an MCP name leaving the scope is filtered too, not a removal.
+    const afterGone = filtered(['bash', 'read', 'team_report', 'mcp__paper_fetch__search'])
+    expect([...afterGone]).toEqual(['bash', 'read', 'team_report'])
   })
 })

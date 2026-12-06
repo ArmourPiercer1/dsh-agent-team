@@ -1,0 +1,81 @@
+{
+  "world": "w1",
+  "ok": false,
+  "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T16-37-05",
+  "instanceId": "inst-0w8lf3t0jlth",
+  "childSessionId": "session-team-child-151d3a86c78988300a3f9eb5d04b796b",
+  "witnesses": [
+    {
+      "id": "W1-B",
+      "title": "member model request lists the row server tool mcp__<S>__ping (the async handshake landed on the model-visible surface)",
+      "observed": true,
+      "evidence": "mcpTools=[\"mcp__r191_row_srv__ping\"]"
+    },
+    {
+      "id": "W1-C",
+      "title": "the member executed mcp__<S>__ping and the live mini-MCP returned pong:s:w1-mcp",
+      "observed": false,
+      "evidence": "toolResults=[\"Error: a5sf: the Member's managed realm is INVALIDATED — EVERY tool call is REFUSED. Member \\\"inst-0w8lf3t0jlth\\\" (team \\\"team.r191-w1-face\\\", generation 0) has an \"]"
+    },
+    {
+      "id": "W1-E",
+      "title": "the host itself reports the native-shadow invalidation with uncovered=[] (the non-MCP surface-change branch), so the realm, not the handshake, is what refused the call",
+      "observed": true,
+      "evidence": "hostLog=\"a5sf: native tool shadow INVALIDATED (a5sf-native-invalidation/1): the Member tool surface changed after the native mount settled; uncovered=[]; managed tools are now REFUSED at admission, disposing every router fiber to restore the preset surface\""
+    },
+    {
+      "id": "W1-INVALIDATION",
+      "title": "after the MCP handshake there is NO A5SF_MEMBER_REALM_INVALIDATED in the host log / state / evidence sink / durable home text files",
+      "observed": false,
+      "evidence": "hitCount=1 filesScanned=31"
+    }
+  ],
+  "mcp": {
+    "leader": [],
+    "member": [
+      "mcp__r191_row_srv__ping"
+    ]
+  },
+  "identity": {
+    "leaderRootIdentityQuote": null,
+    "leaderHasTeamIdentity": false,
+    "memberHasTeamIdentity": true,
+    "memberIdentityNamesInstance": true,
+    "memberRootIdentityQuote": null
+  },
+  "nativeInvalidationLogLines": [
+    "a5sf: native tool shadow INVALIDATED (a5sf-native-invalidation/1): the Member tool surface changed after the native mount settled; uncovered=[]; managed tools are now REFUSED at admission, disposing every router fiber to restore the preset surface"
+  ],
+  "registeredMcpServers": {
+    "leader": null,
+    "member": "## MCP resource servers\n\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\"r191_row_srv\"]."
+  },
+  "mcpResourceCompanionTools": {
+    "note": "the three mcp-resources tools arrive with the first MCP server on a scope and are NOT mcp__<server>__<tool> names, so the #845 MCP-name filter does not cover them",
+    "presentOnMemberSurface": [
+      "list_mcp_resource_templates",
+      "list_mcp_resources",
+      "read_mcp_resource"
+    ]
+  },
+  "maskObservations": [],
+  "invalidationScan": {
+    "needle": "A5SF_MEMBER_REALM_INVALIDATED",
+    "filesScanned": 31,
+    "hitCount": 1,
+    "hits": [
+      {
+        "file": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r191-issues-845-846/live/r191mcp-2026-12-06T16-37-05/w1/member-terminal-request-body.json",
+        "line": 755,
+        "text": "\"code\": \"A5SF_MEMBER_REALM_INVALIDATED\""
+      }
+    ]
+  },
+  "ports": {
+    "host": 3187,
+    "mock": 3512,
+    "s": 3493,
+    "p": null
+  },
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1"
+}

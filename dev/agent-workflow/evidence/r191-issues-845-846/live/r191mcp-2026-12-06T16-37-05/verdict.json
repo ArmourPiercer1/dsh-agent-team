@@ -1,0 +1,17 @@
+{
+  "runStamp": "r191mcp-2026-12-06T16-37-05",
+  "fatal": null,
+  "observed": 10,
+  "total": 12,
+  "worlds": [
+    {
+      "world": "w1",
+      "ok": false
+    },
+    {
+      "world": "w2",
+      "ok": true
+    }
+  ],
+  "exitCode": 2
+}
