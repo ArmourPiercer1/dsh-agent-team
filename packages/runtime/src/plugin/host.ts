@@ -1219,6 +1219,28 @@ export const name = 'dsh-agent-team'
 export const inject = ['agents', 'storageDomain', 'sessions', 'sessionPersistence', 'workspaceRegistry']
 
 /**
+ * Is this registration failure the Cordis INJECT MISS for a service this
+ * process does not provide (issue #848)?
+ *
+ * Cordis answers `cannot get property "webServer" without inject` when a
+ * plugin reads a service under `owner.<name>` that no inject entry covers AND
+ * no provider exists anywhere in the process. That is the headless / SDK
+ * stdio shape: there is no HTTP surface, so no registration could ever be
+ * served — the mount is IMPOSSIBLE, not a channel conflict.
+ *
+ * The message test is deliberately narrow: the caller ALSO requires
+ * `ctx.get('webServer') === undefined`, and any other failure (a real
+ * "route /team-remote is already registered" from the connection seam) keeps
+ * the fail-closed `TEAM_PLUGIN_SEAM_ALREADY_INSTALLED` diagnosis — pinned by
+ * `t12m4-remote-mount` scenario 4.
+ * @param message - the caught error's message.
+ * @returns true iff the message is the missing-`webServer` inject miss.
+ */
+function isMissingWebServerInject(message: string): boolean {
+  return message.includes('"webServer"') && message.includes('without inject')
+}
+
+/**
  * The plugin entry (Cordis named-export protocol: the loader awaits the
  * apply fiber). The apply body itself never rejects: it provides the
  * `teamRoot` facade synchronously and tracks every setup failure through
@@ -1815,7 +1837,14 @@ export async function apply(ctx: TeamPluginHostContext, config?: unknown): Promi
       // in-process Leader entry (the facade's `remoteDispatcher`, see
       // issue #848) need no HTTP surface. A host that DOES carry
       // `webServer` keeps the fail-closed channel-conflict throw verbatim.
-      if (ctx.get('webServer') === undefined) {
+      //
+      // BOTH facts are required (census leg `t12m4-remote-mount` scenario 4,
+      // gate run r192): a host can legitimately have no `webServer` service
+      // AND still report a REAL channel conflict (its `connection.rpc.handle`
+      // throws "route /team-remote is already registered"). Absence of the
+      // service only explains the failure when the failure IS the inject
+      // miss; any other error keeps the channel-conflict diagnosis.
+      if (ctx.get('webServer') === undefined && isMissingWebServerInject(message)) {
         const skipped: RemoteMountState = {
           state: 'skipped',
           reason:
