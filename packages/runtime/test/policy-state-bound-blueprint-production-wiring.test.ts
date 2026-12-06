@@ -501,10 +501,13 @@ describe('pre-alpha3 W1 F11 review round 2 — the PRODUCTION wiring of the boun
     expect(details['reason']).toBe('domain-error')
     const cause = details['cause'] as Record<string, unknown>
     expect(cause['code']).toBe('TEAM_REMOTE_TEAM_CREATE_BLUEPRINT_MISMATCH')
-    // The source TeamPluginError carries its machine details under the
-    // SINGULAR `detail` key, which invariant 4b does not surface:
-    // cause.details stays absent (no untyped leak, no anchor fallback).
-    expect(cause['details']).toBeUndefined()
+    // ROUND 183 (#839 trial, six worlds): the source TeamPluginError carries
+    // its machine details under the SINGULAR `detail` key, and the dispatcher
+    // used to surface only the plural spelling — so this bag stayed absent and
+    // the operator lost the reason. Both spellings now cross as
+    // `cause.details`; the mismatch reason is what the caller needs.
+    const causeDetails = cause['details'] as Record<string, unknown> | undefined
+    expect(causeDetails?.['reason']).toBe('blueprint-hash-mismatch')
   })
 
   it('S-mismatch set: the ANCHOR-declared state is NOT admitted for a mismatched ref — the raw authority mismatch is mapped to the typed POLICY_STATE_SNAPSHOT_MISMATCH (reason snapshot-mismatch, zero write)', () => {

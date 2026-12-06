@@ -288,6 +288,16 @@ describe('R173 catalog.list: a broken saved Blueprint is visible, not usable-loo
     expect(BROKEN_GET.ok).toBe(false)
     expect(BROKEN_GET.error?.code).toBe('TEAM_BLUEPRINT_SOURCE_INVALID')
     expect(BROKEN_GET.error?.message ?? '').toContain('broken.yaml')
+    // ROUND 183 (#839 trial, six worlds, probes F/F2): the plugin carrier names
+    // its diagnostics bag `detail` (singular — `TeamPluginError.detail`), and the
+    // remote dispatcher used to read only `details`, so six worlds got the right
+    // code and sentence with an EMPTY `cause.details`. This assertion is the
+    // end-to-end one: a REAL plugin throw through the REAL dispatcher must carry
+    // the domain code, the source name and no path leak policy change.
+    const failure = BROKEN_GET.error as unknown as { details?: { cause?: { details?: unknown } } }
+    const causeDetails = failure.details?.cause?.details as Record<string, unknown> | undefined
+    expect(causeDetails?.['domainCode']).toBe('MALFORMED_DTO')
+    expect(causeDetails?.['sourceName']).toBe('broken.yaml')
   })
 
   it('the marker is result-shape additive, not a contract-version bump', () => {

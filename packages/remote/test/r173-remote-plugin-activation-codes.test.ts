@@ -196,6 +196,42 @@ const RT = await (async () => {
     p8t3Wire({ blueprintId: 'bp-retired', blueprintRevision: 1 }),
   )
 
+  // ROUND 183 (found by the .41 trial, six worlds, probes F/F2): the plugin's
+  // OWN carrier spells the bag `detail` (singular). A throw shaped exactly like
+  // `TeamPluginError` (hand-rolled here because importing runtime SOURCE breaks
+  // this package's `rootDir`, see the header) must still reach `cause.details`;
+  // before this, the whole machine-readable half of every plugin refusal was
+  // dropped while the code and message crossed fine.
+  class PluginCarrierShape extends Error {
+    readonly code: string
+    readonly detail: Readonly<Record<string, unknown>>
+
+    constructor(code: string, message: string, detail: Readonly<Record<string, unknown>>) {
+      super(message)
+      this.name = 'TeamPluginError'
+      this.code = code
+      this.detail = detail
+    }
+  }
+  const pluginDetailDispatcher = makeDispatcher({
+    catalog: {
+      list() {
+        return []
+      },
+      get() {
+        throw new PluginCarrierShape(
+          PLUGIN_SOURCE_INVALID,
+          "blueprint is missing required field 'leader' at $.leader (source: broken.yaml)",
+          { domainCode: 'MALFORMED_DTO', path: '$.leader', sourceName: 'broken.yaml' },
+        )
+      },
+    },
+  })
+  const pluginDetailResponse = await pluginDetailDispatcher.dispatch(
+    'catalog.get',
+    p8t3Wire({ blueprintId: 'bp-broken', blueprintRevision: 1 }),
+  )
+
   return {
     activationResponse,
     pluginResponse,
@@ -203,6 +239,7 @@ const RT = await (async () => {
     notFoundResponse,
     sourceInvalidResponse,
     migrationResponse,
+    pluginDetailResponse,
   }
 })()
 
@@ -270,6 +307,19 @@ describe('r173 — plugin/activation codes cross the remote boundary as themselv
     const causeDetails = error.details.cause?.details as Record<string, unknown> | undefined
     // No diagnostic loss across the translation: the domain code and the
     // parser's own detail key survive on the wire.
+    expect(causeDetails?.['domainCode']).toBe('MALFORMED_DTO')
+    expect(causeDetails?.['sourceName']).toBe('broken.yaml')
+    expect(causeDetails?.['path']).toBe('$.leader')
+  })
+
+  it('reads the plugin carrier spelling `detail` as the wire `cause.details` (round 183)', () => {
+    // The trial found the bug, not this unit test: six worlds each got the
+    // right code and sentence with an EMPTY details bag, because the plugin
+    // names it `detail` and the dispatcher read only `details`.
+    const error = expectError(RT.pluginDetailResponse).error
+    expect(error.code).toBe(PLUGIN_SOURCE_INVALID)
+    expect(error.details.reason).toBe('domain-error')
+    const causeDetails = error.details.cause?.details as Record<string, unknown> | undefined
     expect(causeDetails?.['domainCode']).toBe('MALFORMED_DTO')
     expect(causeDetails?.['sourceName']).toBe('broken.yaml')
     expect(causeDetails?.['path']).toBe('$.leader')

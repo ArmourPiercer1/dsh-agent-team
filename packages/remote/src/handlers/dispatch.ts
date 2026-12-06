@@ -674,12 +674,28 @@ function toRemoteErrorResult(error: unknown, ctx: RemoteProvenanceContext): Remo
   // synthetic code, …) is NOT a typed domain error — invariant 5 below maps
   // it to internal-error with a generic message and no leak.
   if (error instanceof Error) {
-    const typed = error as Error & { readonly code?: unknown; readonly details?: unknown }
+    const typed = error as Error & {
+      readonly code?: unknown
+      readonly details?: unknown
+      readonly detail?: unknown
+    }
     if (isRemoteBackingErrorCode(typed.code)) {
+      // ISSUE #839 ROUND 182 (found by the .41 trial, six worlds, probes F/F2):
+      // the plugin's own carrier names this bag `detail` (singular —
+      // `TeamPluginError.detail`, `packages/runtime/src/plugin/types.ts`), while
+      // every other typed throw in the tree names it `details`. Reading only
+      // `details` therefore dropped the machine-readable half of EVERY plugin
+      // refusal on the wire: the operator got the right code and sentence but an
+      // empty `details.cause.details`, so `domainCode`, `sourceName`, the
+      // parser's JSON path and `sourceFile` never arrived. Both spellings are
+      // accepted here (the wire field stays `cause.details`): the carrier is a
+      // lossless JSON-safe bag either way, and pretending the two spellings are
+      // one vocabulary is what made the bag invisible.
+      const sourceDetails = typed.details !== undefined ? typed.details : typed.detail
       return buildRemoteError(typed.code, typed.message, ctx, {
         reason: 'domain-error',
         cause: { code: typed.code, message: typed.message },
-        sourceDetails: typed.details,
+        sourceDetails,
       })
     }
   }

@@ -5019,12 +5019,26 @@ function toS6RemoteErrorResult(error: unknown, ctx: RemoteProvenanceContext): Re
   // `Error` with an out-of-vocabulary `code` (a Node ENOENT with a path in
   // the message, a synthetic code, …) degrades to invariant 5.
   if (error instanceof Error) {
-    const typed = error as Error & { readonly code?: unknown; readonly details?: unknown }
+    const typed = error as Error & {
+      readonly code?: unknown
+      readonly details?: unknown
+      readonly detail?: unknown
+    }
     if (typeof typed.code === 'string' && REMOTE_BACKING_ERROR_CODE_SET.has(typed.code)) {
+      // ISSUE #839 ROUND 183 (found by the .41 trial in six worlds): the plugin
+      // carrier spells this bag `detail` (singular — the `TeamPluginError.detail`
+      // field), while every other typed throw spells it `details`. Reading only
+      // `details` dropped the machine half of EVERY plugin refusal: the worlds saw
+      // the right code and sentence with an empty `cause.details`, so `domainCode`,
+      // `sourceName`, the parser's JSON path and `sourceFile` never arrived. The
+      // pure remote dispatcher (`packages/remote/src/handlers/dispatch.ts`) carries
+      // the identical fallback; both are the frozen invariants 4a/4b/5 surface, so
+      // they must agree. The wire field stays `cause.details`.
+      const sourceDetails = typed.details !== undefined ? typed.details : typed.detail
       return buildRemoteError(typed.code, typed.message, ctx, {
         reason: 'domain-error',
         cause: { code: typed.code, message: typed.message },
-        sourceDetails: typed.details,
+        sourceDetails,
       })
     }
   }

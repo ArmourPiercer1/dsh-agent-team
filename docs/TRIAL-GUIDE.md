@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.41`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.42`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -87,8 +87,9 @@ round 182（2026-12-06）累计到 `v0.3.0-trial.41`：
 - 点名不存在的蓝图 → `TEAM_BLUEPRINT_NOT_FOUND`。消息文字照旧（仍是 `blueprint not found in catalog: <id>`），
   `details.reason` 仍是 `blueprint-not-found`，所以只匹配文字的老代码不会突然失灵。
 - 文件读得出来但内容坏了（保存的源文件、以及冻结在注册表里的那一行文本）→ `TEAM_BLUEPRINT_SOURCE_INVALID`。
-  消息后面仍带 `(source: <文件名>)`，并且 `details` 里**同时保留**原来的 `domainCode: "MALFORMED_DTO"` 和解析器
-  给出的具体位置（如 `path`）——诊断信息一点没丢，只是不再冒充"你的请求错了"。
+  消息后面仍带 `(source: <文件名>)`，并且 `details.cause.details` 里**同时保留**原来的 `domainCode: "MALFORMED_DTO"`
+  和解析器给出的具体位置（如 `path`）——诊断信息一点没丢，只是不再冒充"你的请求错了"（这条细节当时在
+  `.41` 上其实是空的，根因与修法见下面 round 183）。
 - 文件**读不出来**（文件消失 / 权限不够 / 一个目录顶着 `.yaml` 的名字）仍是 `TEAM_BLUEPRINT_FILE_UNREADABLE`；
   目录扫不动仍是 `TEAM_BLUEPRINT_DIR_UNREADABLE`。这条线本轮**特意没有放宽**：内容坏 ≠ 读不出来。
 - 文档版本太旧/太新仍是原来的版本拒绝码（`BLUEPRINT_VERSION_*`），而且版本判定仍然发生在**读文件、解析内容之前**。
@@ -117,11 +118,49 @@ round 182（2026-12-06）累计到 `v0.3.0-trial.41`：
 
 （6）怎么自己看这条修复：照 §3 装好、§5 启动，然后用一个**不存在的** `blueprintId` 建队——现在返回的 `code`
 应该是 `TEAM_BLUEPRINT_NOT_FOUND`；再把 `$DSH_HOME/blueprints/` 里某个文件改坏（让 YAML 语法错），去取那条蓝图——
-应该拿到 `TEAM_BLUEPRINT_SOURCE_INVALID`，`details.sourceName` 就是那个文件名，`details.domainCode` 是 `MALFORMED_DTO`。
+应该拿到 `TEAM_BLUEPRINT_SOURCE_INVALID`，`details.cause.details.sourceName` 就是那个文件名，`details.cause.details.domainCode` 是 `MALFORMED_DTO`。
 把同一个文件**删掉**再取，应当变回 `TEAM_BLUEPRINT_FILE_UNREADABLE`：这就是"内容坏"和"读不出来"的分界。
 
 （7）本轮的世界实测（6 个全新世界，rc.2 与 rc.5 各半，每个世界一名独立测试员）在 tag 打出来之后跑，
 读数、逐世界报告与汇总结论记在 `dev/agent-workflow/evidence/r182-trial41/`；本段只写 tag 字节里已经确定的行为。
+
+round 183（2026-12-06）累计到 `v0.3.0-trial.42`：
+
+（1）这一轮是**世界实测逼出来的修复，不是计划里的下一项**。`.41` 打完 tag 之后装了 6 个全新世界
+（rc.2 与 rc.5 各 3 个，每个世界一名互不通气的测试员），让它们照简报把产品用坏一遍。结果：13 项探针里
+10 项 6/6 通过，但有一处**六个世界同时踩中**的缺陷。
+
+（2）缺陷长什么样：`.41` 新加的码**都到了**，可码旁边的**机器可读细节全丢了**。具体说，
+"某个蓝图文件内容坏了"这条，六个世界都拿到正确的 `TEAM_BLUEPRINT_SOURCE_INVALID` 和写清文件名的那句话，
+但 `error.details.cause.details` 是**空的**——本该在里面的 `domainCode`（原域层码）、`sourceName`（哪个文件）、
+`path`（YAML 里哪一段）一个都没有。想看结构化字段去分支的客户端，等于只拿到一句英文话。
+冻结在注册表里的坏行（探针 F2）一样：码和话对，细节空。
+
+（3）根因是两个拼写没对上，一行之差：插件自己的错误对象把这个袋子叫 `detail`（单数，
+`TeamPluginError.detail`），而 remote 的两个 dispatcher（纯 remote 层一个、生产 S6 层一个）都只读 `details`（复数）。
+所以**所有**插件域错误——不止本轮新加的两个码——在 wire 上都丢了这半边证据。这不是 `.41` 引入的，
+是长期存在、本轮第一次被真实世界看见：单元测试里喂的是手写的复数写法，所以一直是绿的。
+
+（4）`.42` 的改法：两个 dispatcher 都改成"先读 `details`，没有再读 `detail`"，wire 字段名**不变**，
+仍是 `error.details.cause.details`。同时补了两条守卫：一条在 remote 层喂**单数写法**的插件错误（用真实的
+`TeamPluginError` 形状），一条在 runtime 层走**真插件 + 真 dispatcher**的端到端断言（`r173-catalog-invalid`），
+把"码对、细节空"这个形状钉死在测试里。另有一条旧断言原本**明确写着**"单数袋子不会被 wire 送出"
+（`policy-state-bound-blueprint-production-wiring`），本轮把它改成断言细节**必须**到——它记录的是缺陷，不是契约。
+
+（5）**仍然没修、也不是本轮该修的边界**（写清楚，免得当成已修）：
+- **保存的蓝图文件里写了一个从没定义过的 `schemaVersion`（比如 99）**，六个世界都拿到
+  `TEAM_BLUEPRINT_NOT_FOUND`，而不是 `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED`。原因是身份扫描阶段就把这类文件
+  判为"身份不可读"、不列进目录（计划 §7.4 的既有行为），于是"版本太新"这条拒绝在**文件**这条入口上根本走不到。
+  版本拒绝目前只有**冻结在注册表里的行**能触发（实测该路径是通的）。要不要给文件入口单开一条诊断，属需要裁决的加法。
+- boot 时内联 anchor 蓝图解析失败仍是 `MALFORMED_DTO`（不上 wire）；`team.create` 创建前预检的 TOCTOU 分支仍是
+  `TEAM_RUNTIME_COMPATIBILITY_BLOCKED`；真实浏览器 GUI 仍然**没有打开过**。
+
+（6）怎么自己确认这条修复：照 §3 装好、§5 启动，把一个蓝图文件改坏（例如把某个 `resource.kind` 写成别的值），
+用它的 `blueprintId` 调 `catalog.get`——现在 `code` 是 `TEAM_BLUEPRINT_SOURCE_INVALID`，并且
+`details.cause.details` 里应当同时看到 `domainCode: "MALFORMED_DTO"`、`sourceName: "<你的文件名>"`、
+以及解析器给的 `path`。
+
+（7）本轮世界实测同样在 tag 打出来之后跑；逐世界报告与汇总记在 `dev/agent-workflow/evidence/r182-trial41/`。
 
 round 180（2026-12-06）累计到 `v0.3.0-trial.40`：
 
