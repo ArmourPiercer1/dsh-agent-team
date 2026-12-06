@@ -1,0 +1,14 @@
+{
+ "projectionMembers": [
+  {
+   "instanceId": "inst-leader",
+   "templateId": "leader",
+   "label": "leader"
+  }
+ ],
+ "refusedInstancePresent": false,
+ "memberCount": 1,
+ "pendingInterventions": 0,
+ "reportMdAbsent": true,
+ "fileEvidence": "--- /work/report.md\nls: cannot access '/work/report.md': No such file or directory\n--- workspace/report.md\nls: cannot access '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/trial-workspace/report.md': No such file or directory\n"
+}

@@ -1,0 +1,39 @@
+# C0 installed-byte proof (r190-w1, 2026-12-06T13:36:00Z)
+## installed version
+0.3.0-trial.46
+## profile dependency line
+{"dsh-agent-team":"git+file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r190/mirror.git#v0.3.0-trial.46"}
+## grep -c TEAM_RUNTIME_OPERATION_FAILED admission/errors.js
+1
+## grep -c TEAM_RUNTIME_OPERATION_FAILED handlers/dispatch.js
+1
+## grep -c TEAM_RUNTIME_OPERATION_FAILED composition-shim/client-bundle.js
+1
+## grep -c OPERATION_FAILED admission/gate.js (constant reference, not literal)
+4
+## sha256 of the four installed files
+16a45434e7ea135f10a3913585acd4b67837c24cfe4d554f352a0e6ef2e6904a  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/admission/errors.js
+50be7dce6948382867675e5ee13546c29d105fdf2b136643aae404a5a7ee6a14  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/remote/src/handlers/dispatch.js
+a25ab7a623ca86c74c8bb8bf07785df1c522f51331edae7624bab95de9f14d7c  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/profiles/web/node_modules/dsh-agent-team/packages/client/composition-shim/client-bundle.js
+c85a61d84ece44eb89c0149a57824e65455c474cea6c8a63046f81818d36d4bf  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/admission/gate.js
+## line context (errors.js)
+154-     */
+155:    OPERATION_FAILED: 'TEAM_RUNTIME_OPERATION_FAILED',
+156-    /**
+## line context (dispatch.js)
+169-    // must pass it through with its details intact.
+170:    'TEAM_RUNTIME_OPERATION_FAILED',
+171-    'TEAM_RUNTIME_WORK_DELIVERY_FAILED',
+## line context (client-bundle.js)
+16660:			    'TEAM_RUNTIME_OPERATION_FAILED',
+## line context (gate.js OPERATION_FAILED)
+135: * OPERATION_FAILED (1:1 — a terminal journal replay or a non-converged
+--
+188:        case ACTIVATION_ERROR_CODES.OPERATION_FAILED:
+--
+194:            // caller as OPERATION_FAILED, NOT as the `default:` DURABLE_WRITE_FAILED.
+195:            return new TeamRuntimeError(TEAM_RUNTIME_ERROR_CODES.OPERATION_FAILED, error.message, { ...base, ...error.details });
+## fixture sha256 (source .artifacts/r190/fixtures/C-ask-unenforceable.yaml)
+24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r190/fixtures/C-ask-unenforceable.yaml
+## fixture sha256 (world copy tests/homes/r190-w1/blueprints/C-ask-unenforceable.yaml)
+24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/blueprints/C-ask-unenforceable.yaml

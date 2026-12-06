@@ -1,0 +1,103 @@
+{
+  "world": "r190-w2",
+  "host": "http://127.0.0.1:3301/ (DSH 0.2.0-rc.2)",
+  "tag": "v0.3.0-trial.46",
+  "installedVersion": "0.3.0-trial.46",
+  "fixture": {
+    "source": ".artifacts/r190/fixtures/C-ask-unenforceable.yaml",
+    "copiedTo": "tests/homes/r190-w2/blueprints/C-ask-unenforceable.yaml",
+    "sha256": "24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc"
+  },
+  "requestTokens": {
+    "TK1": "TK-1-b43f4e19-4a55-4fa2-8967-a0c17b1d2283",
+    "TK2": "TK-2-e7688b69-b5cc-4cea-aa39-eac98abc79eb"
+  },
+  "roots": {
+    "C": "session-0fb809e6-0777-48d2-9555-f9a0578865ed",
+    "C6": "session-acb76bf4-d80d-4952-84e5-448b214cb147",
+    "C7": "session-a48ca0e8-85e3-481f-aa07-1a579660575c"
+  },
+  "probes": {
+    "C0": {
+      "verdict": "PASS",
+      "errorsJs": 1,
+      "dispatchJs": 1,
+      "clientBundleJs": 1,
+      "gateOperationFailedOccurrences": 4,
+      "packageVersion": "0.3.0-trial.46"
+    },
+    "C1": {
+      "verdict": "PASS",
+      "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "causeName": "TeamServiceInstallError",
+      "httpStatus": 200,
+      "resultOk": false
+    },
+    "C2": {
+      "verdict": "PASS",
+      "projectionMembers": ["inst-leader"],
+      "interventions": [],
+      "reportMd": "ABSENT"
+    },
+    "C3": {
+      "verdict": "PASS",
+      "operationId": "op-1w38dgj15bukue0m4rz311fr",
+      "phase": "FAILED",
+      "childSessionId": null,
+      "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+      "contains": ["MEMBER_ASK_UNENFORCEABLE", "step 13", "never created"]
+    },
+    "C4": {
+      "verdict": "PASS",
+      "replays": 5,
+      "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+      "providerCode": "ACTIVATION_OPERATION_FAILED",
+      "operationId": "op-1w38dgj15bukue0m4rz311fr",
+      "diagEqualsLedger": true,
+      "operationIdEqualsLedger": true,
+      "deterministicExceptRpcId": true,
+      "installErrorLinesWholeHostLog": 0,
+      "opsRowsBefore": 1,
+      "opsRowsAfter": 1
+    },
+    "C5": {
+      "verdict": "PASS",
+      "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "opsRowsForRoot": 2,
+      "secondRowPhase": "FAILED"
+    },
+    "C6": {
+      "verdict": "PASS",
+      "teamCreate2Ok": true,
+      "memberCreateOuterCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "notQuotaExceeded": true
+    },
+    "C7": {
+      "verdict": "PASS",
+      "teamCreateOk": true,
+      "memberCreateOk": true,
+      "ledgerPhases": ["COMMITTED", "COMMITTED"],
+      "preparedRows": 0
+    },
+    "C8": {
+      "verdict": "PASS",
+      "ledgerRowsBefore": 6,
+      "ledgerRowsAfter": 6,
+      "diagnosticByteIdentical": true,
+      "preparedRows": 0,
+      "replayOuterCode": "TEAM_RUNTIME_OPERATION_FAILED",
+      "replayProviderCode": "ACTIVATION_OPERATION_FAILED",
+      "note": "host was already not listening when teardown ran (previous probe host reaped at tool-call end); a fresh boot with new token/cookie was performed, then ledger + replay verified"
+    }
+  },
+  "unknowns": [],
+  "portAfter": "000",
+  "portAfterSs": "EMPTY",
+  "notes": [
+    "No real browser was opened; no GUI/rendering claim is made.",
+    "r169/teardown-r190-w2.sh is empty; used .artifacts/r190/{teardown,boot}-r190-w2.sh as the brief specifies.",
+    "The probe host process does not survive the end of the bash tool call in this sandbox, so the final state is port 000/EMPTY (no explicit teardown by this tester)."
+  ]
+}

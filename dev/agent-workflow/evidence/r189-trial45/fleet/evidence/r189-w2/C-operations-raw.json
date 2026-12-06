@@ -1,0 +1,24 @@
+[
+  {
+    "key": "op-0fsqhzt14b2fnw15twvzz1jd",
+    "raw": {
+      "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-06jf0ud056ih' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+      "generation": 2,
+      "idempotencyKey": "provision:session-90cc6efa-7b44-4685-8176-7c92ba164fba:inst-06jf0ud056ih:4985690f-c362-4d98-88e4-583b94048aef",
+      "intent": {
+        "payload": {
+          "instanceId": "inst-06jf0ud056ih",
+          "label": "worker-c",
+          "rootSessionId": "session-90cc6efa-7b44-4685-8176-7c92ba164fba",
+          "templateId": "worker",
+          "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace"
+        },
+        "type": "provision-member-instance"
+      },
+      "operationId": "op-0fsqhzt14b2fnw15twvzz1jd",
+      "phase": "FAILED",
+      "schemaVersion": 2,
+      "updatedAt": "2026-12-06T12:34:10.950Z"
+    }
+  }
+]

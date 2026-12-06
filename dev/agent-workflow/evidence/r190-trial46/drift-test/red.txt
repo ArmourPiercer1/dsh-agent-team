@@ -1,0 +1,132 @@
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/runtime/test/p6t1-recovery.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+ ❯ packages/runtime/test/p6t1-recovery.test.ts (38 tests | 4 failed) 14ms
+     ✓ the crash leaves exactly the PREPARED row (no child recorded, no member, one factory call) 1ms
+     ✓ recovery re-drives to COMMITTED: the fresh factory is called once and returns the SAME child 0ms
+     ✓ recovery performs exactly the remaining durable writes (child marker, member, binding, 3 ledger, G8-S1 stamp, commit) and ONE ledger fact 0ms
+     ✓ the crash leaves the PREPARED row with the child recorded (no member yet) 0ms
+     ✓ recovery uses the recorded child (ZERO factory calls) and commits the same child 0ms
+     ✓ leaves the member record (no binding) and recovers without any factory call 0ms
+     ✓ leaves all pre-drive state (child, member, binding) and NO ledger entry 0ms
+     ✓ recovery drives the terminal without any factory call (the commit drive: 3 ledger + G8-S1 stamp + 1 commit) 0ms
+     ✓ replays activated+replayed with the same instance/child/operation and ZERO durable writes 0ms
+     ✓ the same token fails loudly with OPERATION_FAILED + the stored diagnostic (zero writes) 0ms
+     ✓ a new logical operation (new token) creates fine 0ms
+     ✓ the first attempt fails BARRIER_REJECTED with no child recorded and no member 0ms
+     ✓ the same-token re-drive completes (the factory is idempotent: second call, same child) 0ms
+     ✓ the first attempt fails CHILD_SESSION_CREATION_FAILED with no member 0ms
+     ✓ the same-token re-drive completes 0ms
+     ✓ the caller still sees the step-13 refusal with its policy cause 0ms
+     ✓ the durable operation is terminally FAILED with a readable diagnostic 0ms
+     ✓ the permanently refused reservation no longer counts as in-flight quota 0ms
+     ✓ R844-N-B: the same-token replay is refused as OPERATION_FAILED (terminal, not retried) 0ms
+     ✓ the row stays PREPARED with no diagnostic and still counts as in-flight 0ms
+     ✓ a typed cause OUTSIDE the whitelist keeps the row PREPARED 0ms
+     ✓ keeps the step identity at the activation layer and carries the cause 0ms
+     ✓ reaches the caller as POLICY_RESOLUTION_FAILED (never DURABLE_WRITE_FAILED) 0ms
+     ✓ the outer code is already on the closed remote wire vocabulary (no widening) 0ms
+     ✓ a plain Error is a factory fault with no cause code 0ms
+     ✓ an empty or non-string `code` is NOT a typed refusal 0ms
+     ✓ a non-object rejection (a thrown string) is untyped, never a crash 0ms
+     ✓ a healthy factory result passes through the unconditional barrier 0ms
+     ✓ a barrier rejection stays BARRIER_REJECTED -> DURABLE_WRITE_FAILED 0ms
+     ✓ C1a: maps the replay to OPERATION_FAILED, never DURABLE_WRITE_FAILED 0ms
+     ✓ C1b: keeps the lossless detail chain and the actionable diagnostic 0ms
+     × C1c: the new runtime code is on the closed remote wire vocabulary 4ms
+     ✓ C1d: a genuine untyped step-13 fault still maps to DURABLE_WRITE_FAILED 0ms
+     × C2a: every closed runtime code is on the wire vocabulary or pre-mapped 1ms
+     × C2b: the covered + exempt partition adds up to the whole closed vocabulary 1ms
+     ✓ C2c: every exemption names a code that still exists in the closed enum 0ms
+     ✓ C2d: ROOT_WORK_PAYLOAD_MISMATCH is pre-mapped, not on the backing set 0ms
+     × C2e: the round-190 code is on the backing set 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  packages/runtime/test/p6t1-recovery.test.ts > P6-T1 R190-C1: a terminal journal replay is not a storage fault > C1c: the new runtime code is on the closed remote wire vocabulary
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/runtime/test/p6t1-recovery.test.ts:1041:90
+    1039|
+    1040|   it('C1c: the new runtime code is on the closed remote wire vocabular…
+    1041|     expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_RUNTIME_ERROR_CODES.…
+       |                                                                                          ^
+    1042|   })
+    1043|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  packages/runtime/test/p6t1-recovery.test.ts > P6-T1 R190-C2: the remote backing vocabulary covers every closed runtime code > C2a: every closed runtime code is on the wire vocabulary or pre-mapped
+AssertionError: expected [ 'TEAM_RUNTIME_OPERATION_FAILED' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "TEAM_RUNTIME_OPERATION_FAILED",
++ ]
+
+ ❯ packages/runtime/test/p6t1-recovery.test.ts:1099:23
+    1097|     )
+    1098|     // The failure is listed by value so a drifted code is named, not …
+    1099|     expect(uncovered).toEqual([])
+       |                       ^
+    1100|   })
+    1101|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  packages/runtime/test/p6t1-recovery.test.ts > P6-T1 R190-C2: the remote backing vocabulary covers every closed runtime code > C2b: the covered + exempt partition adds up to the whole closed vocabulary
+AssertionError: expected 28 to be 29 // Object.is equality
+
+- Expected
++ Received
+
+- 29
++ 28
+
+ ❯ packages/runtime/test/p6t1-recovery.test.ts:1110:44
+    1108|     // already on the wire is a lie that will hide a future removal.
+    1109|     expect(exempt.length).toBe(PRE_MAPPED_RUNTIME_CODES.size)
+    1110|     expect(covered.length + exempt.length).toBe(runtimeCodes.length)
+       |                                            ^
+    1111|   })
+    1112|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  packages/runtime/test/p6t1-recovery.test.ts > P6-T1 R190-C2: the remote backing vocabulary covers every closed runtime code > C2e: the round-190 code is on the backing set
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/runtime/test/p6t1-recovery.test.ts:1130:90
+    1128|
+    1129|   it('C2e: the round-190 code is on the backing set', () => {
+    1130|     expect(REMOTE_BACKING_ERROR_CODE_SET.has(TEAM_RUNTIME_ERROR_CODES.…
+       |                                                                                          ^
+    1131|   })
+    1132| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 34 passed (38)
+   Start at  21:30:11
+   Duration  1.13s (transform 742ms, setup 77ms, import 959ms, tests 14ms, environment 0ms)
+

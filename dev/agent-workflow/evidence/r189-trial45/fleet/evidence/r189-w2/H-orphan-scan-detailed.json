@@ -1,0 +1,242 @@
+[
+  {
+    "sessionId": "session-team-child-227742bfeef0283b04ed101103746836",
+    "path": "tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-227742bfeef0283b04ed101103746836",
+    "bytes": 31759,
+    "mtime": "2026-12-06T12:41:39.394Z",
+    "createdAt": 1796560887135,
+    "seqs": [
+      29
+    ],
+    "allSeqMinus1": false,
+    "binding": {
+      "instanceId": "inst-0jc6kzn0mncj",
+      "kind": "team-member",
+      "rootSessionId": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+      "schemaVersion": 1,
+      "sessionId": "session-team-child-227742bfeef0283b04ed101103746836"
+    },
+    "instance": {
+      "instanceId": "inst-0jc6kzn0mncj",
+      "templateId": "officer",
+      "label": "Officer",
+      "lifecycle": "SETTLED",
+      "rootSessionId": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43"
+    },
+    "operation": {
+      "phase": "COMMITTED",
+      "generation": 3
+    },
+    "unbound": false
+  },
+  {
+    "sessionId": "session-team-child-3341fe55dd0d3a44e73d966acc48a0eb",
+    "path": "tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-3341fe55dd0d3a44e73d966acc48a0eb",
+    "bytes": 363,
+    "mtime": "2026-12-06T12:38:18.482Z",
+    "createdAt": 1796560698420,
+    "seqs": [
+      2
+    ],
+    "allSeqMinus1": false,
+    "binding": {
+      "instanceId": "inst-1rfs1771alri",
+      "kind": "team-member",
+      "rootSessionId": "session-e7be4e21-7fde-4a31-b94d-dd200e85f97b",
+      "schemaVersion": 1,
+      "sessionId": "session-team-child-3341fe55dd0d3a44e73d966acc48a0eb"
+    },
+    "instance": {
+      "instanceId": "inst-1rfs1771alri",
+      "templateId": "worker",
+      "label": "worker-b",
+      "lifecycle": "CREATED",
+      "rootSessionId": "session-e7be4e21-7fde-4a31-b94d-dd200e85f97b"
+    },
+    "operation": {
+      "phase": "COMMITTED",
+      "generation": 3
+    },
+    "unbound": false
+  },
+  {
+    "sessionId": "session-team-child-3941bb97f2659a6dde3e86d1da97824e",
+    "path": "tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-3941bb97f2659a6dde3e86d1da97824e",
+    "bytes": 362,
+    "mtime": "2026-12-06T12:38:18.298Z",
+    "createdAt": 1796560698243,
+    "seqs": [
+      2
+    ],
+    "allSeqMinus1": false,
+    "binding": {
+      "instanceId": "inst-01z6zy50v38r",
+      "kind": "team-member",
+      "rootSessionId": "session-e7be4e21-7fde-4a31-b94d-dd200e85f97b",
+      "schemaVersion": 1,
+      "sessionId": "session-team-child-3941bb97f2659a6dde3e86d1da97824e"
+    },
+    "instance": {
+      "instanceId": "inst-01z6zy50v38r",
+      "templateId": "officer",
+      "label": "Officer",
+      "lifecycle": "CREATED",
+      "rootSessionId": "session-e7be4e21-7fde-4a31-b94d-dd200e85f97b"
+    },
+    "operation": {
+      "phase": "COMMITTED",
+      "generation": 3
+    },
+    "unbound": false
+  },
+  {
+    "sessionId": "session-team-child-46a8d6f0155eac58dd160a66a0df2384",
+    "path": "tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-46a8d6f0155eac58dd160a66a0df2384",
+    "bytes": 25543,
+    "mtime": "2026-12-06T12:41:39.290Z",
+    "createdAt": 1796560890215,
+    "seqs": [
+      27
+    ],
+    "allSeqMinus1": false,
+    "binding": {
+      "instanceId": "inst-0jjbelf1a4ro",
+      "kind": "team-member",
+      "rootSessionId": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+      "schemaVersion": 1,
+      "sessionId": "session-team-child-46a8d6f0155eac58dd160a66a0df2384"
+    },
+    "instance": {
+      "instanceId": "inst-0jjbelf1a4ro",
+      "templateId": "worker",
+      "label": "worker-e",
+      "lifecycle": "SETTLED",
+      "rootSessionId": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43"
+    },
+    "operation": {
+      "phase": "COMMITTED",
+      "generation": 3
+    },
+    "unbound": false
+  },
+  {
+    "sessionId": "session-team-child-80eddb9eab2c1c52703e5e801df4b150",
+    "path": "tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-80eddb9eab2c1c52703e5e801df4b150",
+    "bytes": 358,
+    "mtime": "2026-12-06T12:40:17.670Z",
+    "createdAt": 1796560817609,
+    "seqs": [
+      2
+    ],
+    "allSeqMinus1": false,
+    "binding": {
+      "instanceId": "inst-0bah6iv1yofu",
+      "kind": "team-member",
+      "rootSessionId": "session-1a949df6-2ad9-409d-8b4d-962688448875",
+      "schemaVersion": 1,
+      "sessionId": "session-team-child-80eddb9eab2c1c52703e5e801df4b150"
+    },
+    "instance": {
+      "instanceId": "inst-0bah6iv1yofu",
+      "templateId": "officer",
+      "label": "Officer",
+      "lifecycle": "CREATED",
+      "rootSessionId": "session-1a949df6-2ad9-409d-8b4d-962688448875"
+    },
+    "operation": {
+      "phase": "COMMITTED",
+      "generation": 3
+    },
+    "unbound": false
+  },
+  {
+    "sessionId": "session-team-child-af41b4178cb99c4dd1634ea5b0a4440d",
+    "path": "tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-af41b4178cb99c4dd1634ea5b0a4440d",
+    "bytes": 364,
+    "mtime": "2026-12-06T12:33:15.698Z",
+    "createdAt": 1796560395646,
+    "seqs": [
+      2
+    ],
+    "allSeqMinus1": false,
+    "binding": {
+      "instanceId": "inst-09bsecj1coea",
+      "kind": "team-member",
+      "rootSessionId": "session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5",
+      "schemaVersion": 1,
+      "sessionId": "session-team-child-af41b4178cb99c4dd1634ea5b0a4440d"
+    },
+    "instance": {
+      "instanceId": "inst-09bsecj1coea",
+      "templateId": "officer",
+      "label": "Officer",
+      "lifecycle": "CREATED",
+      "rootSessionId": "session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5"
+    },
+    "operation": {
+      "phase": "COMMITTED",
+      "generation": 3
+    },
+    "unbound": false
+  },
+  {
+    "sessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+    "path": "tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+    "bytes": 440,
+    "mtime": "2026-12-06T12:32:06.686Z",
+    "createdAt": 1796560068521,
+    "seqs": [
+      3
+    ],
+    "allSeqMinus1": false,
+    "binding": {
+      "instanceId": "inst-0se2hmp1dfk5",
+      "kind": "team-member",
+      "rootSessionId": "team-root",
+      "schemaVersion": 1,
+      "sessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76"
+    },
+    "instance": {
+      "instanceId": "inst-0se2hmp1dfk5",
+      "templateId": "officer",
+      "label": "Officer",
+      "lifecycle": "CREATED",
+      "rootSessionId": "team-root"
+    },
+    "operation": {
+      "phase": "COMMITTED",
+      "generation": 3
+    },
+    "unbound": false
+  },
+  {
+    "sessionId": "session-team-child-fb864e7ca8c00d92dfbaad21728394e0",
+    "path": "tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-fb864e7ca8c00d92dfbaad21728394e0",
+    "bytes": 24402,
+    "mtime": "2026-12-06T12:40:19.658Z",
+    "createdAt": 1796560817796,
+    "seqs": [
+      2
+    ],
+    "allSeqMinus1": false,
+    "binding": {
+      "instanceId": "inst-0sip42o1nbbo",
+      "kind": "team-member",
+      "rootSessionId": "session-1a949df6-2ad9-409d-8b4d-962688448875",
+      "schemaVersion": 1,
+      "sessionId": "session-team-child-fb864e7ca8c00d92dfbaad21728394e0"
+    },
+    "instance": {
+      "instanceId": "inst-0sip42o1nbbo",
+      "templateId": "worker",
+      "label": "worker-b",
+      "lifecycle": "CREATED",
+      "rootSessionId": "session-1a949df6-2ad9-409d-8b4d-962688448875"
+    },
+    "operation": {
+      "phase": "COMMITTED",
+      "generation": 3
+    },
+    "unbound": false
+  }
+]

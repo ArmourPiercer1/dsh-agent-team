@@ -1,0 +1,50 @@
+{
+  "operationId": "op-0a90hps0sqeuf30i98vsa1nm",
+  "phase": "COMMITTED",
+  "label": "Officer",
+  "root": "team-root",
+  "instanceId": "inst-0se2hmp1dfk5",
+  "childSessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+  "generation": 3,
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-1bkeo2p1ah73j01k12i570t4",
+  "phase": "COMMITTED",
+  "label": "Officer",
+  "root": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+  "instanceId": "inst-0bko4hx1wtxk",
+  "childSessionId": "session-team-child-31067970d64077cc6692427842ae9d9e",
+  "generation": 3,
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-1jy52y6170j55j0m6r65g1hu",
+  "phase": "FAILED",
+  "label": "w-ask",
+  "root": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+  "instanceId": "inst-1ro2x2k1i6p1",
+  "childSessionId": null,
+  "generation": 2,
+  "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-1ro2x2k1i6p1' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+}
+{
+  "operationId": "op-1p2dskl149mfm81bug457191",
+  "phase": "FAILED",
+  "label": "w-ask-2",
+  "root": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+  "instanceId": "inst-1si1q5h1hcq8",
+  "childSessionId": null,
+  "generation": 2,
+  "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-1si1q5h1hcq8' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+}
+{
+  "operationId": "op-05vxg6004or6x10y96kbq1ig",
+  "phase": "COMMITTED",
+  "label": "w-1",
+  "root": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+  "instanceId": "inst-10kf9n30g2sz",
+  "childSessionId": "session-team-child-f0be7d9918bd57976605e14c9182fe38",
+  "generation": 3,
+  "failureDiagnostic": null
+}

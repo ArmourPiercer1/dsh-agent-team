@@ -1,0 +1,34 @@
+{
+ "globalPreparedRows": [],
+ "memberCreateOk": true,
+ "memberCreateOutcome": {
+  "action": "create-member",
+  "callerRole": "human",
+  "effect": {
+   "admissionCode": "ADMISSION_OPEN",
+   "childSessionId": "session-team-child-646b2d8f0a4aea6b7c9a0bfaafa0f54e",
+   "instanceId": "inst-0m34k3w0a8jq",
+   "kind": "member-activated",
+   "ledgerSequence": 3,
+   "operationId": "op-0qjeetx1wpjmxk1159p0v1jj",
+   "replayed": false,
+   "templateId": "worker"
+  },
+  "requestToken": "546eac2e-1bf2-477c-ba25-8dd16a2814d1",
+  "rootSessionId": "session-e1e937b3-d494-48b8-b5f4-2470c0294f94",
+  "status": "executed"
+ },
+ "operationsAdded": 2,
+ "preparedRowsForTeam": [],
+ "teamCreateOk": true,
+ "teamOperations": {
+  "op-065h6940r72nfp0or68qq1gq": {
+   "instanceId": "inst-1nxn8ct19hi5",
+   "phase": "COMMITTED"
+  },
+  "op-0qjeetx1wpjmxk1159p0v1jj": {
+   "instanceId": "inst-0m34k3w0a8jq",
+   "phase": "COMMITTED"
+  }
+ }
+}

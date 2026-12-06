@@ -1,0 +1,2 @@
+c269fb2e8a3a7348357eed7c66d17e3d8232b2f554d3cdd22f0daa7c9b667d10  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r188/fixtures/D-ask-without-control.yaml
+c269fb2e8a3a7348357eed7c66d17e3d8232b2f554d3cdd22f0daa7c9b667d10  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/blueprints/D-ask-without-control.yaml

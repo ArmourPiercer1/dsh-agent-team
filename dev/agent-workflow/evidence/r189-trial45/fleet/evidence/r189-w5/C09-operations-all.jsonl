@@ -1,0 +1,56 @@
+{
+  "operationId": "op-0a90hps0sqeuf30i98vsa1nm",
+  "phase": "COMMITTED",
+  "label": "Officer",
+  "root": "team-root",
+  "instanceId": "inst-0se2hmp1dfk5",
+  "childSessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76"
+}
+{
+  "operationId": "op-0opy3vw11f10sx015c2su0rx",
+  "phase": "FAILED",
+  "label": "probe-c1-worker",
+  "root": "session-003d545c-5182-4997-8ed8-d7a181d3a320",
+  "instanceId": "inst-11zf51312iwx",
+  "childSessionId": null
+}
+{
+  "operationId": "op-0r812jl00dxhww141wiw309r",
+  "phase": "FAILED",
+  "label": "probe-c5-worker",
+  "root": "session-003d545c-5182-4997-8ed8-d7a181d3a320",
+  "instanceId": "inst-1q2jkcm06ypu",
+  "childSessionId": null
+}
+{
+  "operationId": "op-0c9gkh10ojuxas0naqr330i4",
+  "phase": "FAILED",
+  "label": "probe-c5b-worker",
+  "root": "session-003d545c-5182-4997-8ed8-d7a181d3a320",
+  "instanceId": "inst-1gbxgya1kiez",
+  "childSessionId": null
+}
+{
+  "operationId": "op-0vybwqd1h4eki41dr4sef1xl",
+  "phase": "FAILED",
+  "label": "probe-c6-worker",
+  "root": "session-63c18ed5-36f2-4b09-84a1-d17d95d3dcb9",
+  "instanceId": "inst-1n4udx913zzg",
+  "childSessionId": null
+}
+{
+  "operationId": "op-1vg4sxa1khkpp312r95b013u",
+  "phase": "COMMITTED",
+  "label": "Officer",
+  "root": "session-e9410169-011c-4409-aa92-43b8503ea9ea",
+  "instanceId": "inst-0ulrokb03y2x",
+  "childSessionId": "session-team-child-82ac87325ec559fea342ae086029ccac"
+}
+{
+  "operationId": "op-15ga5fk08759xh0so9szi04g",
+  "phase": "COMMITTED",
+  "label": "probe-c7-worker",
+  "root": "session-e9410169-011c-4409-aa92-43b8503ea9ea",
+  "instanceId": "inst-0t3dpw11w5tc",
+  "childSessionId": "session-team-child-f83fe31155895bb299212f61f9dd0ba8"
+}

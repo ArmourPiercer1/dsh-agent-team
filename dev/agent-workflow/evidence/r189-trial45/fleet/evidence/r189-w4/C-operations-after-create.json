@@ -1,0 +1,40 @@
+{
+  "operationId": "op-0a90hps0sqeuf30i98vsa1nm",
+  "phase": "COMMITTED",
+  "childSessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+  "generation": 3,
+  "requestToken": null,
+  "label": "Officer",
+  "instanceId": "inst-0se2hmp1dfk5",
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-187jqo50xclnbw14wcsbn15u",
+  "phase": "COMMITTED",
+  "childSessionId": "session-team-child-0791cc1961ae617e6218acafcff6ce06",
+  "generation": 3,
+  "requestToken": null,
+  "label": "Officer",
+  "instanceId": "inst-0geihrj0zrl1",
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-1u2k6p81ggsr0518kvgua191",
+  "phase": "COMMITTED",
+  "childSessionId": "session-team-child-9eadbfcb180920e92852b63347ea36b3",
+  "generation": 3,
+  "requestToken": null,
+  "label": "worker-b",
+  "instanceId": "inst-0c53zpo1aaq3",
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-12gq5v41n4yrnd148zt621n2",
+  "phase": "FAILED",
+  "childSessionId": null,
+  "generation": 2,
+  "requestToken": null,
+  "label": "w-ask-C",
+  "instanceId": "inst-1godrrj1hyb7",
+  "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-1godrrj1hyb7' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+}

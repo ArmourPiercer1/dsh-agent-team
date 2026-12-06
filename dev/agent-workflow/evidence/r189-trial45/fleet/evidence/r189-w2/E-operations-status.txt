@@ -1,0 +1,20 @@
+[
+ {
+  "key": "op-0hzpm1r1rv293i0i3h0r11c1",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-227742bfeef0283b04ed101103746836",
+  "label": "Officer",
+  "root": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+  "updatedAt": "2026-12-06T12:41:27.231Z"
+ },
+ {
+  "key": "op-064y1x506jgz6g1ggw0mj1hi",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-46a8d6f0155eac58dd160a66a0df2384",
+  "label": "worker-e",
+  "root": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+  "updatedAt": "2026-12-06T12:41:30.316Z"
+ }
+]

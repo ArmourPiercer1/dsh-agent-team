@@ -1,0 +1,141 @@
+{
+  "world": "r189-w3",
+  "host": "rc.5 (tests/deepseek-harness-next, 0.2.2-rc.5)",
+  "tag": "0.3.0-trial.45",
+  "port": 13507,
+  "worktree": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut",
+  "home": "tests/homes/r189-w3",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "root": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+      "workspaceRegisteredImmediately": true,
+      "listRootsAfterCreate": true,
+      "sessionPageAfterCreate": 3,
+      "survivesColdRestart": true,
+      "listRootsAfterRestart": true,
+      "sessionPageAfterRestart": 4,
+      "evidence": ["A-create.json", "A-workspace-after-create.json", "A-workspace-after-restart.json", "A-listroots-after-restart.json", "A-sessionpage-after-restart.json"]
+    },
+    "B": {
+      "verdict": "PASS",
+      "worker": "inst-10kf9n30g2sz",
+      "stateAtChanged": "RUNNING",
+      "changed": true,
+      "notificationSeq": 36,
+      "notificationTarget": "next-step",
+      "notificationTextPresent": true,
+      "evidence": ["B-mutate-1.json", "B-interventions-1.json", "B-act-1.json", "B-mutate-2.json", "B-projection-changed.json", "B-worker-page-changed.json"]
+    },
+    "C": {
+      "verdict": "FAIL",
+      "reason": "C6 same-token replay returns TEAM_RUNTIME_DURABLE_WRITE_FAILED (expected TEAM_RUNTIME_OPERATION_FAILED) and puts the diagnostic under details.cause.details.failureDiagnostic while details.failureDiagnostic is null",
+      "requestTokenTK_C": "c1890000-0000-4000-8000-0000000000c1",
+      "requestTokenTK_C2": "c1890000-0000-4000-8000-0000000000c2",
+      "subchecks": {
+        "C4_rejectionIdentity": "PASS",
+        "C5_ledgerClosedToFailed": "PASS",
+        "C6_sameTokenReplay": "FAIL",
+        "C7_newTokenRetry": "PASS"
+      },
+      "outerCodeAttempt1": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "causeName": "TeamServiceInstallError",
+      "operationRow": "op-1jy52y6170j55j0m6r65g1hu",
+      "phase": "FAILED",
+      "generation": 2,
+      "childSessionId": null,
+      "replayErrorCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+      "replayProviderCode": "ACTIVATION_OPERATION_FAILED",
+      "secondTokenOperation": "op-1p2dskl149mfm81bug457191",
+      "secondTokenPhase": "FAILED",
+      "zeroSideEffects": {"memberRows": 0, "bindings": 0, "pendingInterventions": 0, "reportMd": false},
+      "opsBefore": 2,
+      "opsAfterAttempt1": 3,
+      "opsAfterReplay": 3,
+      "opsAfterNewToken": 4,
+      "evidence": ["C-member-create.json", "C-member-create-message.txt", "C-op-matched.json", "C-domain-after-attempt1.json", "C-member-create-replay.json", "C-member-create-newtoken.json", "C-ops-counts.txt", "C-operations-final.json"]
+    },
+    "D": {
+      "verdict": "PASS",
+      "catalogGetCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "cause": "MEMBER_ASK_WITHOUT_CONTROL",
+      "teamCreateSameCode": true,
+      "evidence": ["D-catalog-get.json", "D-create.json"]
+    },
+    "E": {
+      "verdict": "PASS",
+      "controlChain": ["control-request-recorded", "team-review-wake-routed", "team-review-wake-delivered", "control-decision-recorded allow", "activity-interval-closed", "member-lifecycle-changed"],
+      "workerStdout": "hello\n[Command finished with exit code 0]",
+      "teamNoPreparedResidue": true,
+      "presets": ["standard", "ptc", "minimal", "cordis", "a5sf-governed-member", "team-standard", "team-cordis"],
+      "presetChars": {"team-standard": 5489, "team-cordis": 5376},
+      "evidence": ["E-ledger.json", "E-worker-page-worker.json", "E-projection-final.json", "E-operations.json", "E-presets-list.json", "E-preset-team-standard.json", "E-preset-team-cordis.json"]
+    },
+    "G": {
+      "verdict": "PASS",
+      "scope": "badge data source only; GUI not exercised",
+      "samples": 6,
+      "intervalSeconds": 10,
+      "allSamplesIdentical": true,
+      "nonLeaderMembers": "SETTLED",
+      "runningSessions": [],
+      "operations": "COMMITTED",
+      "caveat": "the leader row stays lifecycle=RUNNING in getProjection with no live turn (known R158-D1 structural read); the literal 'any member' criterion is therefore not met by that row",
+      "lastActivityAtAlwaysFresh": true,
+      "evidence": ["G-samples.json", "G-proj-1..6.json", "G-sessions-1..6.json", "G-roots-1..6.json", "G-worker-wait.json"]
+    },
+    "F": {
+      "prepared": "none",
+      "preparedCount": 0,
+      "totalOperations": 4,
+      "guiOpened": false,
+      "evidence": ["F-prepared-rows.json", "F-operations-final.json"]
+    },
+    "H": {
+      "verdict": "KNOWN_BOUNDARY_RECORDED",
+      "orphanChildSessions": [
+        {"id": "session-team-child-5ea46a6d0e83f3f36caa23646ad9e7d5", "bytes": 213, "jsonlLines": 1, "projcacheBytes": 5688, "seqs": [-1], "binding": false, "inWorkspace": false},
+        {"id": "session-team-child-20e5e60e2f3dcab77c7544e2e321c3ad", "bytes": 213, "jsonlLines": 1, "projcacheBytes": 5688, "seqs": [-1], "binding": false, "inWorkspace": false}
+      ],
+      "header": "isSeeded:false, single header line",
+      "evidence": ["H-orphan-sessions.txt", "H-orphan-20e5-header.txt"]
+    }
+  },
+  "defects": [
+    {
+      "id": "C6-replay-code",
+      "severity": "contract-mismatch",
+      "summary": "same-requestToken replay of a terminally-FAILED member.create surfaces TEAM_RUNTIME_DURABLE_WRITE_FAILED with providerCode ACTIVATION_OPERATION_FAILED instead of TEAM_RUNTIME_OPERATION_FAILED; the failureDiagnostic is only at details.cause.details.failureDiagnostic, details.failureDiagnostic is null",
+      "evidence": "C-member-create-replay.json"
+    },
+    {
+      "id": "activation-rejection-not-in-host-log",
+      "severity": "observability",
+      "summary": "the permanently refused activation leaves zero trace in the host log (grep TeamServiceInstallError/MEMBER_ASK_UNENFORCEABLE = 0 even for the first attempt), so the brief's log-based 'no second install' check is unobservable; verified instead via ledger row count and absence of a third orphan session",
+      "evidence": "C-ops-counts.txt"
+    },
+    {
+      "id": "catalog-get-field-name",
+      "severity": "minor-api-drift",
+      "summary": "catalog.get rejects the field name 'revision' (used by the brief and prior round) and requires 'blueprintRevision': TEAM_RUNTIME remote contract error 'malformed-params'",
+      "evidence": "C-catalog-get.json"
+    }
+  ],
+  "unknowns": [
+    "Real browser GUI/badge rendering: never opened in this world; all conclusions are RPC/on-disk bytes only.",
+    "C6 log-level sub-check: the host log contains no TeamServiceInstallError line at all (0 before and after), so 'no second install in the host log' cannot be verified from log text; judged via operation-row count (3 -> 3) and absence of a third orphan child session.",
+    "C5 generation increase: no intermediate PREPARED sample was captured; the post-rejection row shows generation=2 and phase=FAILED, but the PREPARED->FAILED transition itself was not observed live.",
+    "G literal 'any member' criterion: the leader projection row is RUNNING across all 6 samples although session/list shows no running session; whether the GUI badge counts that row (client bundle not exercised) is unknown.",
+    "Whether the brief's TEAM_RUNTIME_OPERATION_FAILED is intended to be a new closed code in this build: the code does not exist in the installed closed set at all."
+  ],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "notes": [
+    "Host restarted once for A (kill -> boot 2, new token/cookie); boot 2 log shows ISSUE #826 durable root revival.",
+    "Fixtures were taken from .artifacts/r188/fixtures/ because .artifacts/r189/fixtures/ does not exist (README-infra.md documents the roll); copies are byte-identical to the sha256 recorded.",
+    "Pre-existing smoke team 'team-root' (created 12:27:51Z, one COMMITTED Officer op + bound child e899c402...) was present before my probes; left untouched and disclosed.",
+    "Host was killed by cancelling its background job; the teardown script then printed portAfter=000 ss=EMPTY after its stale pidfile (which contained a pid that aliased the foreground sandbox shell) was removed.",
+    "No tracked file modified; no git operations; :3080 and other worlds untouched; launch token never written to evidence (cookie jar kept under .artifacts/r189/logs/)."
+  ]
+}

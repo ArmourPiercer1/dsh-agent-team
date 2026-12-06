@@ -1,0 +1,24 @@
+{
+  "operationId": "op-0a90hps0sqeuf30i98vsa1nm",
+  "phase": "COMMITTED",
+  "requestToken": null,
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-187jqo50xclnbw14wcsbn15u",
+  "phase": "COMMITTED",
+  "requestToken": null,
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-1u2k6p81ggsr0518kvgua191",
+  "phase": "COMMITTED",
+  "requestToken": null,
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-12gq5v41n4yrnd148zt621n2",
+  "phase": "FAILED",
+  "requestToken": null,
+  "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-1godrrj1hyb7' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+}

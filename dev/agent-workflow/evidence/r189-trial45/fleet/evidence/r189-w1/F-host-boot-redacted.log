@@ -1,0 +1,20 @@
+=== boot r189-w1 (rc5) port=13505 at 2026-12-06T12:27:45Z ===
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13505/?token=REDACTED
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+=== boot r189-w1 (rc5) port=13505 at 2026-12-06T12:31:52Z ===
+=== boot r189-w1 (rc5) port=13505 at 2026-12-06T12:33:23Z ===
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13505/?token=REDACTED
+UTE2-WRITER-LOCK reclaimed previousPid=3 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155174495 at=2026-12-06T12:33:27.515Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+UTE2-WRITER-LOCK reclaimed previousPid=3 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155174495 at=2026-12-06T12:33:27.709Z
+=== boot r189-w1 (rc5) port=13505 at 2026-12-06T12:34:32Z ===
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13505/?token=REDACTED
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155208339 at=2026-12-06T12:34:36.294Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155208339 at=2026-12-06T12:34:36.491Z
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-af1b9992-0fbd-4541-abf3-21ec5eaed7b2' in-process (live Leader + team tool surface)
+[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155208339 at=2026-12-06T12:38:08.351Z

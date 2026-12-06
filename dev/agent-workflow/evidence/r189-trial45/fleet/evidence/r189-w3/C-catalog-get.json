@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"1796560405.407405","result":{"ok":false,"error":{"code":"malformed-params","message":"method 'catalog.get' has unknown param field 'revision' (closed fields: blueprintId, blueprintRevision)","details":{"method":"catalog.get","endpoint":"catalog.get","contractVersion":1,"requestToken":null,"field":"revision","reason":"unknown-field"}}}}

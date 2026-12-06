@@ -1,0 +1,195 @@
+{
+ "world": "r190-w1",
+ "host": "DSH 0.2.2-rc.5 (tests/deepseek-harness-next, HEAD 9c2670d3, tag dsh-v0.2.2-rc.5), http://127.0.0.1:13511/",
+ "tag": "v0.3.0-trial.46",
+ "installedVersion": "0.3.0-trial.46",
+ "fixture": {
+  "path": "tests/homes/r190-w1/blueprints/C-ask-unenforceable.yaml",
+  "source": ".artifacts/r190/fixtures/C-ask-unenforceable.yaml",
+  "sha256": "24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc"
+ },
+ "probes": {
+  "C0": {
+   "verdict": "PASS",
+   "installedVersion": "0.3.0-trial.46",
+   "grepCounts": {
+    "errors.js": 1,
+    "handlers/dispatch.js": 1,
+    "composition-shim/client-bundle.js": 1,
+    "gate.js OPERATION_FAILED": 4
+   },
+   "evidence": "C0-bytes.txt"
+  },
+  "C1": {
+   "verdict": "PASS",
+   "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+   "causeName": "TeamServiceInstallError",
+   "instanceId": "inst-0nmezpn0ew7s",
+   "message": "activation: child-session creation failed for member 'inst-0nmezpn0ew7s': TeamServiceInstallError: MEMBER_ASK_UNENFORCEABLE: MemberTemplate 'worker' declares capabilities.permissions.ask for tool 'write' on exact locator '/work/report.md', but the bound blueprint's memberIoCeilings[0].io.write (mode 'restricted', allow [\"/work\"]) GRANTS that same operation without asking. The governed admission plane reads the ceiling lane only (the template ask rule is not represented in it), so this composition would silently execute what the template asked a human to decide (fail-open). An ask is a DECISION, not an OS/ceiling grant: it cannot be compiled into a path lane. Authoring fix: move the hold into the lane the admission plane reads — add '/work/report.md' to memberIoCeilings[0].io.write.ask (and drop the overlapping allow entry if both cannot be authored) — or remove the ask rule from capabilities.permissions.ask.",
+   "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+   "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED"
+  },
+  "C2": {
+   "verdict": "PASS",
+   "projectionMembers": [
+    {
+     "instanceId": "inst-leader",
+     "templateId": "leader",
+     "label": "leader"
+    }
+   ],
+   "refusedInstancePresent": false,
+   "memberCount": 1,
+   "pendingInterventions": 0,
+   "reportMdAbsent": true
+  },
+  "C3": {
+   "verdict": "PASS",
+   "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-0nmezpn0ew7s' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+   "generation": 2,
+   "hasChildSessionId": false,
+   "intent": {
+    "payload": {
+     "instanceId": "inst-0nmezpn0ew7s",
+     "label": "c-worker",
+     "rootSessionId": "session-0651e0de-b52e-459a-8f65-b4907c9a0724",
+     "templateId": "worker",
+     "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/trial-workspace"
+    },
+    "type": "provision-member-instance"
+   },
+   "operationId": "op-09mwqst08mb4ew0c2x1371pm",
+   "operationsAfter": 2,
+   "operationsBefore": 1,
+   "phase": "FAILED",
+   "rawRow": {
+    "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-0nmezpn0ew7s' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+    "generation": 2,
+    "idempotencyKey": "provision:session-0651e0de-b52e-459a-8f65-b4907c9a0724:inst-0nmezpn0ew7s:ea94f55d-3a43-4fd0-b7a2-325bd04cb71f",
+    "intent": {
+     "payload": {
+      "instanceId": "inst-0nmezpn0ew7s",
+      "label": "c-worker",
+      "rootSessionId": "session-0651e0de-b52e-459a-8f65-b4907c9a0724",
+      "templateId": "worker",
+      "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/trial-workspace"
+     },
+     "type": "provision-member-instance"
+    },
+    "operationId": "op-09mwqst08mb4ew0c2x1371pm",
+    "phase": "FAILED",
+    "schemaVersion": 2,
+    "updatedAt": "2026-12-06T13:34:01.137Z"
+   }
+  },
+  "C4": {
+   "verdict": "PASS",
+   "diagnosticByteIdenticalToC3": true,
+   "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-0nmezpn0ew7s' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+   "isDurableWriteFailed": false,
+   "isInternalError": false,
+   "message": "activation: the durable operation 'op-09mwqst08mb4ew0c2x1371pm' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken",
+   "operationId": "op-09mwqst08mb4ew0c2x1371pm",
+   "operationIdMatchesC3": true,
+   "operationsAfterReplay": 2,
+   "operationsAfterSecondReplay": 2,
+   "operationsUnchanged": true,
+   "providerCode": "ACTIVATION_OPERATION_FAILED",
+   "sameTokenOuterCode": "TEAM_RUNTIME_OPERATION_FAILED",
+   "secondReplayDiagnosticIdentical": true,
+   "secondReplayOperationId": "op-09mwqst08mb4ew0c2x1371pm",
+   "secondReplayOuterCode": "TEAM_RUNTIME_OPERATION_FAILED",
+   "secondReplayProviderCode": "ACTIVATION_OPERATION_FAILED"
+  },
+  "C5": {
+   "verdict": "PASS",
+   "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+   "causeName": "TeamServiceInstallError",
+   "newOperations": {
+    "op-0491lig0wd48x10ne56vi1bw": {
+     "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-10o1k3f0qehl' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+     "phase": "FAILED"
+    }
+   },
+   "operationsAfter": 3,
+   "operationsBefore": 2,
+   "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED"
+  },
+  "C6": {
+   "verdict": "PASS",
+   "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+   "isQuotaExceeded": false,
+   "memberCreateOuterCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+   "message": "activation: child-session creation failed for member 'inst-0fmjzux1luq8': TeamServiceInstallError: MEMBER_ASK_UNENFORCEABLE: MemberTemplate 'worker' declares capabilities.permissions.ask for tool 'write' on exact locator '/work/report.md', but the bound blueprint's memberIoCeilings[0].io.write (mode 'restricted', allow [\"/work\"]) GRANTS that same operation without asking. The governed admission plane reads the ceiling lane only (the template ask rule is not represented in it), so this composition would silently execute what the template asked a human to decide (fail-open). An ask is a DECISION, not an OS/ceiling grant: it cannot be compiled into a path lane. Authoring fix: move the hold into the lane the admission plane reads — add '/work/report.md' to memberIoCeilings[0].io.write.ask (and drop the overlapping allow entry if both cannot be authored) — or remove the ask rule from capabilities.permissions.ask.",
+   "operationsAdded": 1,
+   "rootSessionId": "session-e18d029b-04ca-4183-b9d0-c7898ca40e42",
+   "teamCreateOk": true
+  },
+  "C7": {
+   "verdict": "PASS",
+   "globalPreparedRows": [],
+   "memberCreateOk": true,
+   "memberCreateOutcome": {
+    "action": "create-member",
+    "callerRole": "human",
+    "effect": {
+     "admissionCode": "ADMISSION_OPEN",
+     "childSessionId": "session-team-child-646b2d8f0a4aea6b7c9a0bfaafa0f54e",
+     "instanceId": "inst-0m34k3w0a8jq",
+     "kind": "member-activated",
+     "ledgerSequence": 3,
+     "operationId": "op-0qjeetx1wpjmxk1159p0v1jj",
+     "replayed": false,
+     "templateId": "worker"
+    },
+    "requestToken": "546eac2e-1bf2-477c-ba25-8dd16a2814d1",
+    "rootSessionId": "session-e1e937b3-d494-48b8-b5f4-2470c0294f94",
+    "status": "executed"
+   },
+   "operationsAdded": 2,
+   "preparedRowsForTeam": [],
+   "teamCreateOk": true,
+   "teamOperations": {
+    "op-065h6940r72nfp0or68qq1gq": {
+     "instanceId": "inst-1nxn8ct19hi5",
+     "phase": "COMMITTED"
+    },
+    "op-0qjeetx1wpjmxk1159p0v1jj": {
+     "instanceId": "inst-0m34k3w0a8jq",
+     "phase": "COMMITTED"
+    }
+   }
+  },
+  "C8": {
+   "verdict": "PASS",
+   "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+   "providerCode": "ACTIVATION_OPERATION_FAILED",
+   "operationId": "op-09mwqst08mb4ew0c2x1371pm",
+   "operationIdMatchesC3": true,
+   "diagnosticByteIdenticalToC3": true,
+   "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-0nmezpn0ew7s' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+   "message": "activation: the durable operation 'op-09mwqst08mb4ew0c2x1371pm' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken",
+   "operationsBeforeRestartReplay": 6,
+   "operationsAfter": 6,
+   "operationsAfterSecondReplay": 6,
+   "operationsUnchanged": true,
+   "preparedRows": [],
+   "secondOuterCode": "TEAM_RUNTIME_OPERATION_FAILED",
+   "secondOperationId": "op-09mwqst08mb4ew0c2x1371pm",
+   "secondDiagnosticIdentical": true
+  }
+ },
+ "unknowns": [
+  "The intermediate PREPARED generation of the C1 operation was never observed: the domain snapshot taken immediately after member.create already has phase FAILED (generation 2). C3 asserts the terminal FAILED row only; the brief's '留 PREPARED -> FAIL' check is satisfied, but I cannot show the PREPARED->FAILED transition from this world's captures.",
+  "The host console logs no per-request TeamServiceInstallError lines at all (0 before and 0 after both C1 and C4). Therefore 'host log has no second TeamServiceInstallError' is true but vacuous on this host build; the no-second-install claim rests on the unchanged operation/binding/member counts, not on console absence.",
+  "No real browser GUI was opened (no bsk on this machine); no rendering or UI claim is made."
+ ],
+ "portAfter": "401 (still running; listener on 127.0.0.1:13511, managed background job bash-e891d588fffd4156)",
+ "portAfterTeardownDuringC8": "000 / EMPTY (port-after-c8-teardown.txt)",
+ "notes": [
+  "Host was NOT running when this session started (curl 000, no ss listener) although the coordinator reported it started; it was booted with .artifacts/r169/boot-r190-w1.sh. A first boot launched from a normal bash call did not survive that call's sandbox teardown; the host was then run as a managed background job, which persisted.",
+  "C8 restart: the host was stopped by cancelling its managed background job (job_kill) because each bash tool call runs in its own PID namespace (bwrap --unshare-pid), so the shipped teardown script cannot see or signal the host pid from a later call. The shipped teardown script was still run and printed 'no live pid ... portAfter=000 ss=EMPTY'.",
+  "All proxy variables were unset in every command.",
+  "The startup token was grepped into each probe script but never printed to the report or persisted; both captured host logs are redacted to token=REDACTED."
+ ]
+}

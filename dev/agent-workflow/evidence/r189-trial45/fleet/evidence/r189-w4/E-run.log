@@ -1,0 +1,61 @@
+2026-12-06T12:48:26Z E2 list=["standard","ptc","minimal","cordis","a5sf-governed-member","team-standard","team-cordis"]
+HTTP 200 ok=True keys=['agentPreset', 'content'] out=E-preset-team-standard.json
+team-standard len=5489 lines=100 head="- id: persona\n  name: '@deepseek-ai/dsh-persona'\n  config:\n "
+HTTP 200 ok=True keys=['agentPreset', 'content'] out=E-preset-team-cordis.json
+team-cordis len=5376 lines=97 head="- id: persona\n  name: '@deepseek-ai/dsh-persona'\n  config:\n "
+HTTP 200 ok=True keys=['agentPreset', 'content'] out=E-preset-a5sf-governed-member.json
+a5sf-governed-member len=4419 lines=79 head="- id: persona\n  name: '@deepseek-ai/dsh-persona'\n  config:\n "
+HTTP 200 ok=True keys=['data', 'provenance'] out=E-create.json
+2026-12-06T12:48:27Z E create ok=true
+HTTP 200 ok=True keys=['accepted'] out=E-prompt.json
+2026-12-06T12:48:27Z E prompt body={"type":"server-response","rpcId":"rpc-a8cc55f56e1f","result":{"ok":true,"value":{"accepted":true}}}
+2026-12-06T12:48:28Z poll i=1 child=ERR hello=no dec=
+2026-12-06T12:48:33Z poll i=2 child=ERR hello=no dec=
+2026-12-06T12:48:38Z poll i=3 child=ERR hello=no dec=
+2026-12-06T12:48:44Z poll i=4 child=ERR hello=no dec=
+2026-12-06T12:48:49Z poll i=5 child=ERR hello=no dec=
+2026-12-06T12:48:54Z poll i=6 child=ERR hello=no dec=
+2026-12-06T12:49:00Z poll i=7 child=ERR hello=no dec=
+2026-12-06T12:49:05Z poll i=8 child=ERR hello=no dec=
+2026-12-06T12:49:10Z poll i=9 child=ERR hello=no dec=
+2026-12-06T12:49:16Z poll i=10 child=ERR hello=no dec=
+2026-12-06T12:49:21Z poll i=11 child=ERR hello=no dec=
+2026-12-06T12:49:26Z poll i=12 child=ERR hello=no dec=
+2026-12-06T12:49:55Z E ledger facts:
+49	provision-member-instance		
+50	provision-member-instance		
+51	team-work-admitted		
+52	activity-interval-opened		
+53	control-request-recorded		ctrl-0yb79391r8zsjg06fi0jj06x
+54	team-review-wake-routed		ctrl-0yb79391r8zsjg06fi0jj06x
+55	team-review-wake-delivered		
+56	control-decision-recorded	allow	ctrl-0yb79391r8zsjg06fi0jj06x
+57	activity-interval-closed		
+58	member-lifecycle-changed		
+2026-12-06T12:49:55Z E child facts:
+== worker records=28
+seq=8 user/message t=1796561314897 {"content":[{"type":"text","text":"[team-work requestToken=deleg-echo-hello-1] Run the shell command `echo hello` and report the command stdout."}],"source":{"kind":"user"},"role":"user","id":"d8156bc5-3fdd-4eac-8cef-4d1a129e18df"}
+seq=9 user/message t=1796561314897 {"content":[{"type":"text","text":"<system-reminder>\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer,
+seq=10 user/message t=1796561314897 {"content":[{"type":"text","text":"Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session wor
+seq=11 user/message t=1796561314898 {"content":[{"type":"text","text":"<system-reminder>\nA skill is a reusable set of task-specific instructions. The following skills are available in this session:\n\n<available_skills>\n- `team-blueprint-authoring`: Author a DSH Agent Team blueprint (a saved-s
+seq=20 tool/call t=1796561317854 {"turn":1,"step":1,"callId":"call_00_ET_v4E3HLfcSsoDDNX6NuL27818","name":"bash","arguments":"{\"command\": \"echo hello\"}"}
+seq=21 tool/result t=1796561323059 {"turn":1,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_ET_v4E3HLfcSsoDDNX6NuL27818"},"toolCallId":"call_00_ET_v4E3HLfcSsoDDNX6NuL27818","content":[{"type":"text","text":"hello\n[Command finished with exit code 0]"}],"isError":fal
+seq=27 turn/end t=1796561324303 {"turn":1,"reason":{"kind":"completed"}}
+== officer records=30
+seq=8 user/message t=1796561318074 {"content":[{"type":"text","text":"[team-review-wake wakeId=review-wake:session-33675f7a-3164-4393-ba17-1434641a86db:inst-0gt96zj062ti:1:a6wake%3Av1%3A1%3A1033af89]\nNew review work is ready.\n\nreviewer: inst-0gt96zj062ti\nrootSession: session-33675f7a-3164-4
+seq=9 user/message t=1796561318074 {"content":[{"type":"text","text":"<system-reminder>\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer,
+seq=10 user/message t=1796561318074 {"content":[{"type":"text","text":"Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session wor
+seq=11 user/message t=1796561318074 {"content":[{"type":"text","text":"<system-reminder>\nA skill is a reusable set of task-specific instructions. The following skills are available in this session:\n\n<available_skills>\n- `team-blueprint-authoring`: Author a DSH Agent Team blueprint (a saved-s
+seq=16 tool/call t=1796561319431 {"turn":1,"step":1,"callId":"call_00_ET_1kAdviivj1hOL1X5RUSe6104","name":"team_list_pending_control","arguments":"{\"rootSessionId\": \"session-33675f7a-3164-4393-ba17-1434641a86db\", \"requestToken\": \"rev-wake-1-list-pending\"}"}
+seq=17 tool/result t=1796561319464 {"turn":1,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_ET_1kAdviivj1hOL1X5RUSe6104"},"toolCallId":"call_00_ET_1kAdviivj1hOL1X5RUSe6104","content":[{"type":"text","text":"{\"status\":\"pending-control-listed\",\"rootSessionId\":\"
+seq=22 tool/call t=1796561322690 {"turn":1,"step":2,"callId":"call_00_DBLNDWsVWxuXM6r1ZegZ1672","name":"team_resolve_control","arguments":"{\"rootSessionId\": \"session-33675f7a-3164-4393-ba17-1434641a86db\", \"requestToken\": \"rev-wake-1-resolve-ctrl-0yb79391r8zsjg06fi0jj06x\", \"requestId\
+seq=23 tool/result t=1796561322755 {"turn":1,"step":2,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_DBLNDWsVWxuXM6r1ZegZ1672"},"toolCallId":"call_00_DBLNDWsVWxuXM6r1ZegZ1672","content":[{"type":"text","text":"{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ct
+seq=29 turn/end t=1796561325319 {"turn":1,"reason":{"kind":"completed"}}
+ops=7 prepared=0 phases=[null,null,null,null,null,null,null]
+sample 1 runningMembers=1 runningTeamSessions=0 pendingControl=0 lifecycles=officer:SETTLED,worker:SETTLED,leader:RUNNING
+sample 2 runningMembers=1 runningTeamSessions=0 pendingControl=0 lifecycles=officer:SETTLED,worker:SETTLED,leader:RUNNING
+sample 3 runningMembers=1 runningTeamSessions=0 pendingControl=0 lifecycles=officer:SETTLED,worker:SETTLED,leader:RUNNING
+sample 4 runningMembers=1 runningTeamSessions=0 pendingControl=0 lifecycles=officer:SETTLED,worker:SETTLED,leader:RUNNING
+sample 5 runningMembers=1 runningTeamSessions=0 pendingControl=0 lifecycles=officer:SETTLED,worker:SETTLED,leader:RUNNING
+sample 6 runningMembers=1 runningTeamSessions=0 pendingControl=0 lifecycles=officer:SETTLED,worker:SETTLED,leader:RUNNING
+2026-12-06T12:50:47Z E/G done

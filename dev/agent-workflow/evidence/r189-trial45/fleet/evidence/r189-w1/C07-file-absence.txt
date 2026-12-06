@@ -1,0 +1,2 @@
+ls: cannot access '/work/report.md': No such file or directory
+ls: cannot access '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w1/trial-workspace/report.md': No such file or directory

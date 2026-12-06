@@ -1,0 +1,12 @@
+R190 FOCUSED-C4 world r190-w2 (trial.46, rc.2 host, port 3301)
+C0 PASS (3/3 greps + version 0.3.0-trial.46 + fixture sha256 match)
+C1 PASS refusal TEAM_RUNTIME_POLICY_RESOLUTION_FAILED / MEMBER_ASK_UNENFORCEABLE / TeamServiceInstallError
+C2 PASS zero side effects (no member instance, no pending intervention, no /work/report.md)
+C3 PASS ledger op op-1w38dgj15bukue0m4rz311fr phase FAILED, diagnostic step-13 present, no childSessionId
+C4 PASS same-token replay x5 -> TEAM_RUNTIME_OPERATION_FAILED / ACTIVATION_OPERATION_FAILED, byte-identical diagnostic, no new op row
+C5 PASS new token -> POLICY_RESOLUTION_FAILED, second FAILED row
+C6 PASS second team refused identically, not QUOTA_EXCEEDED
+C7 PASS trial-team rev4 + worker COMMITTED, no PREPARED
+C8 PASS cold restart: 6 rows -> 6 rows, diagnostic byte-identical, replay still OPERATION_FAILED
+FAILED: none
+R190-W2 RESULT PASS 9/9

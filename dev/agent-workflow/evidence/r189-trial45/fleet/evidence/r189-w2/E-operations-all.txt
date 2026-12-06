@@ -1,0 +1,92 @@
+[
+ {
+  "key": "op-0a90hps0sqeuf30i98vsa1nm",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+  "label": "Officer",
+  "root": "team-root",
+  "updatedAt": "2026-12-06T12:27:48.698Z"
+ },
+ {
+  "key": "op-09pwrdy1596hrj0miw4r80vv",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-af41b4178cb99c4dd1634ea5b0a4440d",
+  "label": "Officer",
+  "root": "session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5",
+  "updatedAt": "2026-12-06T12:33:15.739Z"
+ },
+ {
+  "key": "op-0fsqhzt14b2fnw15twvzz1jd",
+  "phase": "FAILED",
+  "generation": 2,
+  "childSessionId": null,
+  "label": "worker-c",
+  "root": "session-90cc6efa-7b44-4685-8176-7c92ba164fba",
+  "updatedAt": "2026-12-06T12:34:10.950Z"
+ },
+ {
+  "key": "op-00hkj0w0hybnyd1tl6tsq1vr",
+  "phase": "FAILED",
+  "generation": 2,
+  "childSessionId": null,
+  "label": "worker-c-2",
+  "root": "session-90cc6efa-7b44-4685-8176-7c92ba164fba",
+  "updatedAt": "2026-12-06T12:34:11.450Z"
+ },
+ {
+  "key": "op-0cx9b7012dgkr10v926um0mr",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-3941bb97f2659a6dde3e86d1da97824e",
+  "label": "Officer",
+  "root": "session-e7be4e21-7fde-4a31-b94d-dd200e85f97b",
+  "updatedAt": "2026-12-06T12:38:18.334Z"
+ },
+ {
+  "key": "op-0k8131q170mrd710094200r4",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-3341fe55dd0d3a44e73d966acc48a0eb",
+  "label": "worker-b",
+  "root": "session-e7be4e21-7fde-4a31-b94d-dd200e85f97b",
+  "updatedAt": "2026-12-06T12:38:18.523Z"
+ },
+ {
+  "key": "op-0vo11qb1tu724a0393otx0x7",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-80eddb9eab2c1c52703e5e801df4b150",
+  "label": "Officer",
+  "root": "session-1a949df6-2ad9-409d-8b4d-962688448875",
+  "updatedAt": "2026-12-06T12:40:17.709Z"
+ },
+ {
+  "key": "op-0mfrwrw04trsn50jzeh2u0i2",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-fb864e7ca8c00d92dfbaad21728394e0",
+  "label": "worker-b",
+  "root": "session-1a949df6-2ad9-409d-8b4d-962688448875",
+  "updatedAt": "2026-12-06T12:40:17.903Z"
+ },
+ {
+  "key": "op-0hzpm1r1rv293i0i3h0r11c1",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-227742bfeef0283b04ed101103746836",
+  "label": "Officer",
+  "root": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+  "updatedAt": "2026-12-06T12:41:27.231Z"
+ },
+ {
+  "key": "op-064y1x506jgz6g1ggw0mj1hi",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-46a8d6f0155eac58dd160a66a0df2384",
+  "label": "worker-e",
+  "root": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+  "updatedAt": "2026-12-06T12:41:30.316Z"
+ }
+]

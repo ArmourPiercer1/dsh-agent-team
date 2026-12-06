@@ -1,0 +1,42 @@
+{
+  "c3": {
+    "ops": 1,
+    "ledgerOpId": "op-1w38dgj15bukue0m4rz311fr",
+    "ledgerDiag": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+  },
+  "replays": [
+    {
+      "n": 1,
+      "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+      "providerCode": "ACTIVATION_OPERATION_FAILED",
+      "operationId": "op-1w38dgj15bukue0m4rz311fr",
+      "diag": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+      "diagEqualsLedger": true,
+      "operationIdEqualsLedger": true,
+      "message": "activation: the durable operation 'op-1w38dgj15bukue0m4rz311fr' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken"
+    },
+    {
+      "n": 2,
+      "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+      "providerCode": "ACTIVATION_OPERATION_FAILED",
+      "operationId": "op-1w38dgj15bukue0m4rz311fr",
+      "diag": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+      "diagEqualsLedger": true,
+      "operationIdEqualsLedger": true,
+      "message": "activation: the durable operation 'op-1w38dgj15bukue0m4rz311fr' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken"
+    },
+    {
+      "n": 3,
+      "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+      "providerCode": "ACTIVATION_OPERATION_FAILED",
+      "operationId": "op-1w38dgj15bukue0m4rz311fr",
+      "diag": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+      "diagEqualsLedger": true,
+      "operationIdEqualsLedger": true,
+      "message": "activation: the durable operation 'op-1w38dgj15bukue0m4rz311fr' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken"
+    }
+  ],
+  "installErrorLinesBefore": 0,
+  "installErrorLinesAfter": 0,
+  "opsRowsAfter": 1
+}

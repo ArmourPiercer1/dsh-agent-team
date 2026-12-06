@@ -1,0 +1,27 @@
+2026-12-06T13:31:16.972Z C8 root=session-0fb809e6-0777-48d2-9555-f9a0578865ed TK1=TK-1-b43f4e19-4a55-4fa2-8967-a0c17b1d2283
+2026-12-06T13:31:17.263Z C8 before: opsTotal=6
+2026-12-06T13:31:17.295Z C8 before diag=activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)
+2026-12-06T13:31:17.532Z C8 before PREPARED: {  "total": 6,  "prepared": [] } 
+2026-12-06T13:31:20.656Z C8 before port: 000
+no live pid for r190-w2 (already down?)
+teardown r190-w2: portAfter=000 ss=EMPTY
+2026-12-06T13:31:24.617Z C8 teardown: no live pid for r190-w2 (already down?)
+teardown r190-w2: portAfter=000 ss=EMPTY
+2026-12-06T13:31:27.775Z C8 boot ok (new token/cookie)
+2026-12-06T13:31:27.821Z C8 after: opsTotal=6
+2026-12-06T13:31:27.824Z C8 after diag=activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)
+2026-12-06T13:31:27.848Z C8 after PREPARED: {  "total": 6,  "prepared": [] } 
+2026-12-06T13:31:27.851Z C8 diag byte-identical: YES
+http=200 out=C8-replay-after-restart.json
+2026-12-06T13:31:28.275Z C8 replay TK1 http=200 out=C8-replay-after-restart.json
+{
+ "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+ "providerCode": "ACTIVATION_OPERATION_FAILED",
+ "operationId": "op-1w38dgj15bukue0m4rz311fr",
+ "diag": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+ "diagEqualsBefore": true,
+ "message": "activation: the durable operation 'op-1w38dgj15bukue0m4rz311fr' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken",
+ "opsBeforeRestart": 6,
+ "opsAfterRestart": 6
+}
+2026-12-06T13:31:28.490Z C8 done (host left running)

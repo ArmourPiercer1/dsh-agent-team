@@ -1,0 +1,15 @@
+R190-W1 — v0.3.0-trial.46 — world r190-w1 — port 13511 — host DSH 0.2.2-rc.5
+C0 PASS: installed 0.3.0-trial.46; TEAM_RUNTIME_OPERATION_FAILED grep counts errors.js=1, dispatch.js=1, client-bundle.js=1; gate.js OPERATION_FAILED=4
+C1 PASS: TEAM_RUNTIME_POLICY_RESOLUTION_FAILED / MEMBER_ASK_UNENFORCEABLE / TeamServiceInstallError
+C2 PASS: only inst-leader, 0 pending interventions, /work/report.md absent
+C3 PASS: op-09mwqst08mb4ew0c2x1371pm phase=FAILED, no childSessionId, diagnostic has step 13 / never created
+C4 PASS: same TK-1 replay -> TEAM_RUNTIME_OPERATION_FAILED (not DURABLE_WRITE_FAILED, not internal-error); providerCode ACTIVATION_OPERATION_FAILED; op id matches C3; diagnostic byte-identical; row count 2->2
+C5 PASS: TK-2 -> POLICY_RESOLUTION_FAILED + one new FAILED row
+C6 PASS: second team on same blueprint -> policy refusal, not QUOTA_EXCEEDED
+C7 PASS: trial-team rev4 create + worker member.create ok; no PREPARED rows
+C8 PASS: after controlled restart, ledger unchanged (6 rows) and TK-1 replay still TEAM_RUNTIME_OPERATION_FAILED with identical diagnostic
+GUI: NOT TESTED (no browser / bsk absent); no rendering claim made.
+PREPARED=none at end (6 operations: 3 COMMITTED, 3 FAILED). Host left running for the coordinator: portAfter=401, listener 127.0.0.1:13511.
+UNKNOWN: intermediate PREPARED->FAILED transition not captured; host logs no per-request TeamServiceInstallError lines (0 before/after), so that console sub-check is vacuous.
+FAILED: none
+R190-W1 RESULT PASS 8/8

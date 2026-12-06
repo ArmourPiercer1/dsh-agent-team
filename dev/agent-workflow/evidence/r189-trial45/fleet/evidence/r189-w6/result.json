@@ -1,0 +1,112 @@
+{
+  "world": "r189-w6",
+  "host": "rc.2 (639ed01539, repo-root pnpm dsh web)",
+  "tag": "v0.3.0-trial.45",
+  "pluginVersion": "0.3.0-trial.45",
+  "guiOpened": false,
+  "probes": {
+    "C1": {
+      "verdict": "PASS",
+      "code": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "causeName": "TeamServiceInstallError",
+      "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+      "evidence": "C1-member-create.json"
+    },
+    "C2": {
+      "verdict": "PASS",
+      "projectionMembers": 1,
+      "pendingInterventions": 0,
+      "reportMd": "absent",
+      "evidence": ["C2-projection.json", "C2-interventions.json"]
+    },
+    "C3": {
+      "verdict": "PASS",
+      "operationId": "op-0n27ych1d5xxec0iv3vz709n",
+      "phase": "FAILED",
+      "hasFailureDiagnostic": true,
+      "childSessionId": null,
+      "evidence": ["C3-op.json", "C3-operations.jsonl"]
+    },
+    "C4": {
+      "verdict": "FAIL",
+      "observedCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+      "expectedCode": "TEAM_RUNTIME_OPERATION_FAILED",
+      "topLevelFailureDiagnostic": null,
+      "nestedDiagnosticPath": "details.cause.details.failureDiagnostic",
+      "providerCode": "ACTIVATION_OPERATION_FAILED",
+      "newOperationRows": 0,
+      "installErrorLogOccurrencesBeforeAfter": [0, 0],
+      "evidence": "C4-replay.json"
+    },
+    "C5": {
+      "verdict": "PASS",
+      "code": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "failedRowsBeforeAfter": [2, 3],
+      "evidence": "C5-member-create.json"
+    },
+    "C6": {
+      "verdict": "PASS",
+      "secondTeamCreated": true,
+      "secondWorkerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "quotaExceeded": false,
+      "evidence": ["C6-team-create.json", "C6-member-create.json"]
+    },
+    "C7": {
+      "verdict": "PASS",
+      "normalFlowMemberCreateOk": true,
+      "childSessionId": "session-team-child-61b98e7aace4ec295f97045c313b58ce",
+      "preparedRows": 0,
+      "retryablePositiveReproduction": "UNKNOWN",
+      "evidence": ["C7-team-create.json", "C7-member-create.json", "C7-operations.jsonl"]
+    },
+    "C8": {
+      "verdict": "RECORDED",
+      "childSessionFiles": 3,
+      "orphans": 0,
+      "note": "rc.2 expected 0; known boundary, not a FAIL per brief",
+      "evidence": "C8-inventory.json"
+    },
+    "restartLedger": {
+      "verdict": "PASS",
+      "phaseBeforeAfter": ["FAILED", "FAILED"],
+      "failureDiagnosticIdentical": true,
+      "childSessionIdBeforeAfter": [null, null],
+      "preparedBeforeAfter": [[], []],
+      "evidence": ["R1-op.json", "R1-operations.jsonl"]
+    },
+    "restartReplay": {
+      "verdict": "PASS_on_persistence__FAIL_on_expected_code",
+      "observedCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+      "providerCode": "ACTIVATION_OPERATION_FAILED",
+      "reinstall": false,
+      "internalError": false,
+      "operationRowsBeforeAfter": [6, 6],
+      "evidence": "R2-replay-after-restart.json"
+    },
+    "restartRootReadability": {
+      "verdict": "PASS",
+      "c1Root": "session-cefd19b0-f338-47a8-8035-04709ce8f01f",
+      "c1ProjectionOk": true,
+      "c1MemberCount": 1,
+      "allRoots": {"session-cefd19b0": 1, "session-ac208a60": 1, "session-a421a352": 3},
+      "issue826FamilyObserved": false,
+      "evidence": ["R3-projection.json", "R3-roots.json", "R4-proj-cefd19b0.json"]
+    }
+  },
+  "unknowns": [
+    "U1: host log contains 0 TeamServiceInstallError occurrences even for the first rejection, so 'no second install error' is not verifiable from the log; supported only by operation-row count 2->2.",
+    "U2: positive C7 branch (real retryable fault stays PREPARED) not reproduced; brief forbids fabricating it.",
+    "U3: .artifacts/r189/fixtures/ missing; used .artifacts/r188/fixtures/C-ask-unenforceable.yaml (identical sha256/contentHash)."
+  ],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "preparedFinal": "none",
+  "notes": [
+    "Host was not running when the session started; booted it via .artifacts/r189/boot-r189-w6.sh as a managed background job.",
+    "Evidence tool calls run inside bwrap --unshare-pid; direct PGID kill from the pidfile kills the caller namespace (first teardown attempt exited 143). Final stop used job kill, then the prescribed teardown script reported portAfter=000 ss=EMPTY.",
+    "catalog.get requires params {blueprintId} only; with revision it returns malformed-params (C00b-catalog-get.json, rev 1, contentHash sha256:45e55fbc...).",
+    "Host log shows ISSUE #826 revived durable Team roots for C6/C7 roots; C1 root not named but still projection-readable."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+ "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+ "causeName": "TeamServiceInstallError",
+ "newOperations": {
+  "op-0491lig0wd48x10ne56vi1bw": {
+   "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-10o1k3f0qehl' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+   "phase": "FAILED"
+  }
+ },
+ "operationsAfter": 3,
+ "operationsBefore": 2,
+ "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED"
+}

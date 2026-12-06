@@ -1,4 +1,4 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.44`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — 试用候选 `v0.3.0-trial.46`（可安装、可回滚，不是 release）
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -27,7 +27,10 @@ shell 调用被**扣住**等 Officer 决议，文件写入不再要审批；同�
 "Officer 死亡 → 归档 → 重建"是可执行的两步流程。本轮还用**真实 DeepSeek 模型**（`deepseek-flash`）
 跑了完整 Leader/Worker/Officer 回合，§8 与 §11 的实测清单按本轮 live run 重写）。
 证据目录见 §12。凡本文没有实测的，都会写明"未测"，不借用相邻证据。
-round 185–187（2026-12-06）的最新两轮见本文「round 185–187 … 累计到 `v0.3.0-trial.44`」一节：
+round 188–190（2026-12-06）的最新三轮见本文「round 188–190（2026-12-06）累计到 `v0.3.0-trial.46`」一节：
+**一个被永久拒绝的成员激活现在会收尾**（耐久操作行收成终态 `FAILED`、不再永久占配额），且**同 token 重放这条终结记录时报自己的名字**
+（`TEAM_RUNTIME_OPERATION_FAILED`），不再替存储背锅。round 185–187 一节保留为历史，内容仍成立。
+round 185–187（2026-12-06）的两轮见本文「round 185–187 … 累计到 `v0.3.0-trial.44`」一节：
 **声明了审批却兑现不了的车道在装的那一步被拒**，且**被拒的安装现在报出自己的身份**
 （`TEAM_RUNTIME_POLICY_RESOLUTION_FAILED` + `details.cause.details.causeCode`），不再替存储背锅。
 
@@ -225,6 +228,70 @@ round 185–187（2026-12-06）累计到 `v0.3.0-trial.44`，两轮只修一件�
   但 `liveActivity.lastActivityAt` 对 resident 行是**读的时刻**盖章（`s6-live-overlay.ts:124`），
   任何直接读该字段的界面都会永远显示"刚刚活跃"——这是构造性的味道，尚未证明影响界面，也没修。
 
+round 188–190（2026-12-06）累计到 `v0.3.0-trial.46`，三轮都在修**同一件事的收尾**：一个被治理拒绝的成员激活，
+拒绝之后账本里留下什么、下次再碰它时报什么。
+
+（1）round 188（`.44`）：**被拒的安装要报自己的身份**，这条已在上一节写过——修复成立（`member.create` 上外层
+`TEAM_RUNTIME_POLICY_RESOLUTION_FAILED` + `details.cause.details.causeCode`），但四个世界同时点出**拒绝之后耐久层不干净**：
+4/4 世界留一条永远收不尾的 `PREPARED` operation（同一操作 id 每次重驱都重试），2/4 世界还留空的孤儿子会话记录。已建 #844。
+
+（2）round 189（`.45`，`092473eef`）：**被永久拒绝的激活要把操作收尾，而不是永远挂在 `PREPARED`。**
+这不只是"日志难看"：激活的第 7 步把 `PREPARED` 当**在飞的配额预留**（`packages/runtime/activation/checks.ts:400-406`），
+所以一次重试也修不好的拒绝会**永久吃掉团队的一个实例槽位**。改法是窄口结算，不是"失败就改状态"：
+- 新增一个封闭的**加成**集合 `PERMANENT_ACTIVATION_CAUSE_CODES`，今天只有 `MEMBER_ASK_UNENFORCEABLE` 一个成员。
+  它读的东西（ask 声明与撞上的上界）全部来自**已绑定的蓝图文本**，会话里的任何变更都不可能让它变成可成功，
+  所以"同 token 再试一次"不是同一条逻辑操作——诊断会告诉人去开一个**新** token。
+- 提供方在**两条**会碰到 step 13 拒绝的路径上都结算：全新激活的 step 13，以及 `coordinator.recover()` 对历史
+  `PREPARED` 行的重驱动。收成终态 `FAILED` + 一条 `failureDiagnostic`（点名 step 13、说明成员从未被创建）。
+- **其余每一个 step-13 故障照旧 roll-forward**：行留 `PREPARED`，同 token 继续重驱（`p6t1` R7/R8 的契约没动）。
+  被拒的调用方拿到的错误**一个字节都没变**（round 187 的 wire 身份原样），拒绝永远不会被结算动作盖掉；
+  结算写自己失败时，`details` 追加 `settlementWriteFailed: true`，拒绝仍然优先。
+- 六个世界（rc.5 ×3：`13505`/`13507`/`13509`；rc.2 ×3：`3295`/`3297`/`3299`）：拒绝身份、零副作用、**收尾**全部通过，
+  6/6 `PREPARED=none`，端口全部回 `000`。**唯一 FAIL 是同一个 token 重放**（6/6）：外层码 `TEAM_RUNTIME_DURABLE_WRITE_FAILED`
+  （"存储坏了"），message 和 details 却写着 `providerCode: ACTIVATION_OPERATION_FAILED`——而那条路径**一次写都没有发生**。
+  这是下一轮要修的东西。
+
+（3）round 190（`.46`，修复 `42a8f8d56`，发版 `86bda6711`）：**终结的操作被同 token 重放时，报自己的名字。**
+根因只有一行：`packages/runtime/admission/gate.ts` 的映射函数没有"操作已终结"这个分支，于是落进历史上代表
+"存储故障"的默认分支。改法三处 + 一次必须的重建：
+- 错误码表新增封闭成员 `TEAM_RUNTIME_OPERATION_FAILED`；映射函数加 **1:1** 分支（不再经过默认分支），默认分支仍是
+  `DURABLE_WRITE_FAILED`，round 187 的"策略拒绝"分支不动。
+- 新码加进远端**封闭白名单** `REMOTE_BACKING_ERROR_CODES`。**不做这一步，线上会被降级成 `internal-error`**——这是以前踩过的坑。
+- **必须重建客户端 composition bundle**：远端错误码白名单被整份内联进 `client-bundle.js`，只改服务端不重建，装出来的字节还是旧词汇表。
+- 两个世界复测（rc.5 `13511` **8/8**、rc.2 `3301` **9/9**）：同 token 重放现在拿到 `TEAM_RUNTIME_OPERATION_FAILED`
+  + `providerCode: ACTIVATION_OPERATION_FAILED`，诊断逐字节相同、**不多写一行**（行数 2→2，w2 连打 5 次稳定），
+  冷重启后账本仍是 6 行、重放仍报同一个码；正常建队/加人/新 token 重开都不受影响；收尾 `PREPARED=none`。
+- 另外补了一道**漂移测试**（`aee7aa127`）：断言整个封闭运行时词表要么在白名单里、要么在显式豁免表里。
+  以前"加了码忘了进白名单"在编译、单测、门禁里全绿，只有真实世界才会看见 `internal-error`；豁免表今天只有一项
+  （`ROOT_WORK_PAYLOAD_MISMATCH`，它在到达 dispatcher 之前就被改写成另一个已在白名单内的码，原始码从不上线）。
+- 门禁：`092473eef`（305.7 s）、`8dd2901ca`（306.7 s）、`42a8f8d56`（310.8 s）、`86bda6711`（309.1 s），
+  四次都是 `pass=10 fail=0 skip=0 refused=0`，各自单独跑、不与构建/世界重叠。
+
+（4）**怎么自己确认（`.46`，最短路径）**：
+1. 装上 `.46`，`grep -c TEAM_RUNTIME_OPERATION_FAILED` 应当在这三处各命中 1 次：
+   `packages/runtime/dist/packages/runtime/admission/errors.js`、`.../remote/src/handlers/dispatch.js`、
+   `packages/client/composition-shim/client-bundle.js`；`.../runtime/admission/gate.js` 里应能看到操作已终结的映射分支。
+2. 用上一节那份 `C-ask-unenforceable.yaml`（`dev/agent-workflow/evidence/r188-trial44/fixtures/`）建队、再建 `worker`：
+   第一次应拿到 `TEAM_RUNTIME_POLICY_RESOLUTION_FAILED` + `causeCode: MEMBER_ASK_UNENFORCEABLE`；
+   **同一个 `requestToken` 再打一次**，应拿到 `TEAM_RUNTIME_OPERATION_FAILED`（不再是 `DURABLE_WRITE_FAILED`），
+   `details.providerCode: ACTIVATION_OPERATION_FAILED`，且账本**不会多出**一行；换一个新 token 重开则回到策略拒绝 + 一条新 `FAILED` 行。
+
+（5）**三条必须知道的边界（本轮实测到的，别当成已修）**：
+- **`.45` 的收尾只覆盖"重试也不会变"的那一个码**（`MEMBER_ASK_UNENFORCEABLE`）。其余拒绝为什么留在 `PREPARED` 是刻意的
+  roll-forward 契约（崩溃窗口靠同 token 重驱收敛），不要把它读成漏修。
+- **#844 后半没修**：rc.5 上被拒的激活仍会在盘上留下**空的孤儿子会话记录**（rc.2 世界 0 条）。原因是宿主先宣布会话、
+  再装配，且不暴露删除缝——在 `CORE PATCH BUDGET = 0` 下本轮动不了，等宿主侧缝或另行裁决。另外世界里的宿主 console
+  对这种拒绝**零日志**，所以"控制台能看到原因"这一项是空检查，不算验过。
+- **本轮的安装不是从 GitHub 装的**：这台机器出网到 GitHub 不通（代理也死了），两个世界是从**本地裸镜像的同一个 tag**
+  装出来的（`git+file://…`），字节与 tag 的 git 树一致，但 `github:` 远端安装路径、codeload 打包、远端 tag 可见性
+  **本轮都没有验证**；推送也仍然阻塞（本地 tag 与提交都在，网络恢复后一次性推）。`origin/vnext/a1-cut` 停在 `8dd2901ca`。
+- **真实浏览器 GUI 从未打开过**（本机没有 `bsk`）：徽标"0 运行中"与错误码在界面上的呈现都没有像素级证据；
+  "GUI 已修"不是已证事实。
+
+（6）**回滚**：要退回旧行为，`.44`（peel `74726e368`）与 `.45`（peel `8dd2901ca`）两个 trial tag 都仍可安装；
+`.46` 也是 **trial 不是 release**（PR #822 仍 DRAFT，无 merge / 无 release）。三个 tag 都只改安装位，
+`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
 round 180（2026-12-06）累计到 `v0.3.0-trial.40`：
 
 （1）这个 tag 修的是 `.39` 那条**补救话本身**，因为它在实测里是错的、也是不完整的。用 `.39` 自己的字节装世界、
@@ -368,7 +435,7 @@ round 142（2026-12-05）另加 `v0.3.0-trial.14`：与 `.13` 相比**只多了�
 而这条恰好是沙箱用户装不上的第一道坎；§3.1 已按实测更正，§3.5 记录"全新 home 按文档从零装"的实测结果
 （`issue #831` 未复现、`issue #835` 仍成立且属 stock 默认行为）。
 
-round 143（2026-12-05）另加 `v0.3.0-trial.15`：同样**只动文档、证据和版本号，产品字节未改**。它补的是"凭什么相信这些结论"这一层——新增 [`docs/trial/TRIAL-REPORT.md`](TRIAL-REPORT.md)，把本 trial 线每条主张对应的判定、证据文件和复跑命令列成一张表（含**未通过**的 UI 项 #832/#833/#834 与仍待裁决的进程 `ask` 问题）；同时把 `v0.3.0-trial.14` 的独立安装复测落成 tracked 证据（`dev/agent-workflow/evidence/r142-stock-install/ship-verification.txt`），并给安装面 dist 核对补上**可复跑的确切命令**（此前只有数字）。
+round 143（2026-12-05）另加 `v0.3.0-trial.15`：同样**只动文档、证据和版本号，产品字节未改**。它补的是"凭什么相信这些结论"这一层——新增 [`docs/trial/TRIAL-REPORT.md`](trial/TRIAL-REPORT.md)，把本 trial 线每条主张对应的判定、证据文件和复跑命令列成一张表（含**未通过**的 UI 项 #832/#833/#834 与仍待裁决的进程 `ask` 问题）；同时把 `v0.3.0-trial.14` 的独立安装复测落成 tracked 证据（`dev/agent-workflow/evidence/r142-stock-install/ship-verification.txt`），并给安装面 dist 核对补上**可复跑的确切命令**（此前只有数字）。
 
 round 144（2026-12-05）另加 `v0.3.0-trial.16`：**产品字节有改动**（本轮不是文档轮）。修的是 issue #836——
 写者锁把 `pid` 号当身份，`.15` 的世界被强杀之后再启动会永久 `SETTLEMENT_WRITER_CONFLICT`（真实取证：
@@ -382,7 +449,7 @@ round 145（2026-12-05）另加 `v0.3.0-trial.17`：**产品字节有改动**（
 (1) 用 `.16` 的从零安装世界 + **真实模型**把 GUI 主路径整条跑通了一次（建团队 → 初始任务 → Leader
 `team_delegate` 真产 Worker → Worker 的 bash 逐条 `ask` → Leader `team_resolve_control allow` →
 `team_collect` 拿回 settlement → Leader 最后用 `ask` 把无关审批交回人类），判定见
-[`TRIAL-REPORT`](TRIAL-REPORT.md) §0 第 17 行，原始 VOM/截图/启动日志在
+[`TRIAL-REPORT`](trial/TRIAL-REPORT.md) §0 第 17 行，原始 VOM/截图/启动日志在
 `dev/agent-workflow/evidence/r145-real-trial/`；(2) 修 #833（未选蓝图时"兼容性"空、创建按钮禁用无原因——
 现在空态有一行说明，禁用按钮带同一条 `title`）并把 dock 那个**没有公开 seam 可实现的**跳转按钮从"无声
 no-op"改成"有解释的 no-op"（点击经宿主公开通知 seam 说一句"团队页在顶部标签栏"；seam 缺失的逐行核对

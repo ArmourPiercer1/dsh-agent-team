@@ -1,0 +1,5 @@
+=== boot r190-w2 (rc2) port=3301 at 2026-12-06T13:30:39Z ===
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3301/?token=REDACTED
+UTE2-WRITER-LOCK reclaimed previousPid=32 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155548670 at=2026-12-06T13:30:41.657Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote

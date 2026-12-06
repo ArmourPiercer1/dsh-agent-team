@@ -1,0 +1,76 @@
+{
+  "total": 10,
+  "prepared": [],
+  "all": [
+    {
+      "key": "op-0a90hps0sqeuf30i98vsa1nm",
+      "phase": "COMMITTED",
+      "label": "Officer",
+      "root": "team-root",
+      "diagnostic": null
+    },
+    {
+      "key": "op-09pwrdy1596hrj0miw4r80vv",
+      "phase": "COMMITTED",
+      "label": "Officer",
+      "root": "session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5",
+      "diagnostic": null
+    },
+    {
+      "key": "op-0fsqhzt14b2fnw15twvzz1jd",
+      "phase": "FAILED",
+      "label": "worker-c",
+      "root": "session-90cc6efa-7b44-4685-8176-7c92ba164fba",
+      "diagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-06jf0ud056ih' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+    },
+    {
+      "key": "op-00hkj0w0hybnyd1tl6tsq1vr",
+      "phase": "FAILED",
+      "label": "worker-c-2",
+      "root": "session-90cc6efa-7b44-4685-8176-7c92ba164fba",
+      "diagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-05dre0f1p99c' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+    },
+    {
+      "key": "op-0cx9b7012dgkr10v926um0mr",
+      "phase": "COMMITTED",
+      "label": "Officer",
+      "root": "session-e7be4e21-7fde-4a31-b94d-dd200e85f97b",
+      "diagnostic": null
+    },
+    {
+      "key": "op-0k8131q170mrd710094200r4",
+      "phase": "COMMITTED",
+      "label": "worker-b",
+      "root": "session-e7be4e21-7fde-4a31-b94d-dd200e85f97b",
+      "diagnostic": null
+    },
+    {
+      "key": "op-0vo11qb1tu724a0393otx0x7",
+      "phase": "COMMITTED",
+      "label": "Officer",
+      "root": "session-1a949df6-2ad9-409d-8b4d-962688448875",
+      "diagnostic": null
+    },
+    {
+      "key": "op-0mfrwrw04trsn50jzeh2u0i2",
+      "phase": "COMMITTED",
+      "label": "worker-b",
+      "root": "session-1a949df6-2ad9-409d-8b4d-962688448875",
+      "diagnostic": null
+    },
+    {
+      "key": "op-0hzpm1r1rv293i0i3h0r11c1",
+      "phase": "COMMITTED",
+      "label": "Officer",
+      "root": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+      "diagnostic": null
+    },
+    {
+      "key": "op-064y1x506jgz6g1ggw0mj1hi",
+      "phase": "COMMITTED",
+      "label": "worker-e",
+      "root": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+      "diagnostic": null
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"rpc-1796560818658295387-3","result":{"ok":true,"value":{"data":{"outcome":"decided"},"provenance":{"origin":"team-remote","method":"intervention.act","endpoint":"intervention.act","contractVersion":8,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
