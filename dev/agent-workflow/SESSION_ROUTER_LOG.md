@@ -13559,3 +13559,4 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - 一条**测试写法**的自我纠正：`preset` 模式最初在 `session/create` 之后对**同一个**会话再 `team.create`，收到 `TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED … already owned by an active write handle`。这不是产品缺陷：`session/create` 会启动会话并持有写句柄，而 GUI 的建队面板是本地 `mintRootSessionId()` 后直接 `team.create`，从不预建会话（`TeamCreationPanel` 注释原文 "NO native pre-created session"）。该旧 run 保留并加了 `note`，结论由修正后的 `preset` 与 `presetrow` 两次运行给出。
 - 门禁与发布身份：`07fda2eed` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（300.2 s）；annotated tag `v0.3.0-trial.37` peel = `07fda2eed` 已推远端并 `ls-remote` 核对（tag 对象 `e9534668`）。本补记的文档提交另跑一次 `--full`，结果记在下一轮次条目里。
 - 证据边界不变：全部是 wire 级 + 单元级；真实浏览器 GUI 仍未打开过，"GUI 已修"仍不是已证事实。
+- 门禁（补记）：本补记的文档/证据提交 `65df7253e` 上 `--full` = `pass=10 fail=0 skip=0 refused=0`（308.2 s）。另记一条环境教训：用 `setsid nohup` 从一次性工具调用里脱手长门禁，会在该调用结束时被进程树清理打断（两次都停在 census 腿、日志恰好 1619 字节）；改为由工具自身的后台作业跑则完整走完。这条不改变任何产品结论，只为下轮别再误判"门禁莫名中断"。
