@@ -1,6 +1,6 @@
 # dsh-agent-team
 
-Authoritative repository of the **DSH Agent Team vNext** plugin set.
+Authoritative repository of the **DSH Agent Team** plugin set.
 
 **Positioning.** This repo implements DSH Team-mode as an external plugin over the
 *public* DSH surface only. **CORE PATCH BUDGET = 0**: no upstream source modification,
@@ -26,10 +26,10 @@ must not be created without a separate architecture decision.
 | `packages/tools` | Model-callable team tools (roster, progress, messaging) redesigned against the contracts; state flows through TeamDomain, never SessionEvent writes. |
 | `packages/remote` | Team remote: durable, replayable projection feeds for external consumers and the Web UI. |
 | `packages/client` | Browser half: dsh-agent-team Cordis client plugin and Team UI, on the public client surface only. |
-| `packages/legacy` | Frozen legacy session inspection: the read-only `session-reader` (legacy Team session files → inspection facts), built separately into the runtime dist mirror (`tsconfig.build.json`, noCheck) and loaded unconditionally by the host at plugin apply (fail-closed `TEAM_PLUGIN_GLUE_UNAVAILABLE`). No other legacy code lives here; vNext never depends on legacy team logic (see `docs/migration`). |
+| `packages/legacy` | Frozen legacy session inspection: the read-only `session-reader` (legacy Team session files → inspection facts), built separately into the runtime dist mirror (`tsconfig.build.json`, noCheck) and loaded unconditionally by the host at plugin apply (fail-closed `TEAM_PLUGIN_GLUE_UNAVAILABLE`). No other legacy code lives here; Team mode never depends on legacy team logic (see `docs/migration`). |
 | `packages/testkit` | Test infrastructure: fault-injection / restart fixtures, golden fixtures, shared assertions — never imported by production packages. |
 
-## vNext object model (summary)
+## Object model (summary)
 
 Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`, tracked) — this section is a pointer summary, not the authority:
 
@@ -67,7 +67,7 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
 
 ## Release status
 
-- **Current RC baseline:** `0.1.0-rc.1` (`origin/stable` @ `b0e5aeb4`, unchanged). This release freezes the manually tested and Playwright-validated Team vNext product as the baseline for future work.
+- **Current RC baseline:** `0.1.0-rc.1` (`origin/stable` @ `b0e5aeb4`, unchanged) — still the latest RC baseline; no RC tag newer than it exists. This baseline freezes the manually tested and Playwright-validated Team-mode product as the baseline for future work. **Current trial candidate:** `v0.3.0-trial.49` (round 204) — a trial, not a release.
 - **Current master (alpha):** `0.1.1-alpha.2` (all 9 packages) at master @
   `2b86ee42` (2026-10-07 verified = origin/master; = Alpha.3 permission series
   PR #57–#61 + DSH 0.2.0-rc.2 host-upgrade PR #62, both fully merged) — the pre-Alpha.3 refactor
@@ -121,7 +121,7 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
   `dev/agent-workflow/evidence/pre-alpha3-refactor/closure/final-series-report.md` and
   `…/realhost-battery-post-merge/` (battery logs + namespace-sandbox-diagnostics §1-9).
 - **Pre-1.0 branch policy:** `master` carries ongoing alpha development; `stable` tracks only release-candidate baselines and RC-qualified fixes. Do not merge unqualified alpha work from `master` directly into `stable`.
-- **Product foundation:** the full vNext product (P0–P9 + T12 vertical +
+- **Product foundation:** the full product (P0–P9 + T12 vertical +
   upstream-0.1.2-rc.1 compat + fresh-machine install chain, 1284 files / +85,679)
   landed on master. Before this merge, master carried the docs/evidence lineage
   while the product lived on the int/task branches; the gate for the closure
@@ -162,8 +162,8 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
   `docs/INSTALL.md` §2), so
   `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team`
   installs and registers in ONE command with **no `allowBuilds` whitelist**.
-  **Trial candidate (2026-12-07, round 191):** the owner trial tag installs with
-  `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.48`;
+  **Trial candidate (2026-12-07, round 204):** the owner trial tag installs with
+  `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49`;
   it is a TRIAL, not a release — the step-by-step trial (isolated `DSH_HOME`, governed
   Leader+Worker+Officer blueprint, durable artifacts, rollback, the `:3080` safety rule) is
   `docs/TRIAL-GUIDE.md`, and the measured results (including the UI gap that is still open)
