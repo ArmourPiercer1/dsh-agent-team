@@ -67,7 +67,7 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
 
 ## Release status
 
-- **Current RC baseline:** `0.1.0-rc.1` (`origin/stable` @ `b0e5aeb4`, unchanged) — still the latest RC baseline; no RC tag newer than it exists. This baseline freezes the manually tested and Playwright-validated Team-mode product as the baseline for future work. **Current trial candidate:** `v0.3.0-trial.50` (round 219) — a trial, not a release.
+- **Current RC baseline:** `0.1.0-rc.1` (`origin/stable` @ `b0e5aeb4`, unchanged) — still the latest RC baseline; no RC tag newer than it exists (the `v0.1.6` tag is explicitly an **internal trial build**, not an RC). This baseline freezes the manually tested and Playwright-validated Team-mode product as the baseline for future work. **Current trial candidate:** `v0.3.0-trial.50` (round 219) — a trial, not a release.
 - **Current master (alpha):** `0.1.1-alpha.2` (all 9 packages) at master @
   `2b86ee42` (2026-10-07 verified = origin/master; = Alpha.3 permission series
   PR #57–#61 + DSH 0.2.0-rc.2 host-upgrade PR #62, both fully merged) — the pre-Alpha.3 refactor
