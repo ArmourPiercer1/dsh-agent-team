@@ -63,17 +63,62 @@ function errorNote(response: RemoteResponse): ReadNote {
   return { code: response.error.code, message: response.error.message }
 }
 
-/** The structured block-scope text: scalar leaves joined, NEVER a raw
- *  serialization of the record (the §6.C renderer law). */
-function blockScopeText(scope: Readonly<Record<string, unknown>> | null): string {
-  if (scope === null) return ''
+/** #870: the identity leaves of a block scope — the ONLY part that names
+ *  the held operation (`kind` + the authoritative fingerprint). */
+const SCOPE_IDENTITY_KEYS: readonly string[] = ['kind', 'operationFingerprint']
+
+/** #870: the non-authoritative human-intent leaves (#847 option A), in a
+ *  fixed display order so two renders of the same row are identical. */
+const SCOPE_INTENT_KEYS: readonly string[] = [
+  'operationClass',
+  'command',
+  'resourceKey',
+  'workdir',
+  'runInBackground',
+  'timeoutMs',
+  'contentHash',
+  'byteLength',
+  'oldStringHash',
+  'newStringHash',
+  'truncated',
+]
+
+function scalarLeaves(
+  record: Readonly<Record<string, unknown>>,
+  keys: readonly string[],
+): string {
   const parts: string[] = []
-  for (const [key, value] of Object.entries(scope)) {
+  for (const key of keys) {
+    const value = record[key]
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
       parts.push(`${key}=${String(value)}`)
     }
   }
   return parts.join(' \u00b7 ')
+}
+
+/** The structured block scope, split into the human-readable INTENT line and
+ *  the IDENTITY line: scalar leaves joined, NEVER a raw serialization of the
+ *  record (the §6.C renderer law). The intent is a NESTED record (#870), so
+ *  it can never collide with an identity key; a scope without one yields an
+ *  empty intent line, and its identity line is byte-identical to pre-#870. */
+function scopeSections(
+  scope: Readonly<Record<string, unknown>> | null,
+): { readonly intent: string; readonly identity: string } {
+  if (scope === null) return { intent: '', identity: '' }
+  const intentRaw = scope['intent']
+  const intent = intentRaw !== null && typeof intentRaw === 'object' && !Array.isArray(intentRaw)
+    ? scalarLeaves(intentRaw as Readonly<Record<string, unknown>>, SCOPE_INTENT_KEYS)
+    : ''
+  // Unknown FUTURE top-level leaves stay visible on the identity line (never
+  // dropped); the nested intent record is rendered on its own line only.
+  const extra = Object.keys(scope)
+    .filter((key) => key !== 'intent' && !SCOPE_IDENTITY_KEYS.includes(key))
+    .sort()
+  return {
+    intent,
+    identity: scalarLeaves(scope, [...SCOPE_IDENTITY_KEYS, ...extra]),
+  }
 }
 
 /** The frozen verb → label seat map (display grouping ONLY: an action
@@ -173,7 +218,7 @@ export function TeamInterventions({
         <p className={styles.meta} data-interventions-empty>{t('interventions.empty')}</p>
       )}
       {state.rows.map((row) => {
-        const scope = blockScopeText(row.item.blockScope)
+        const { intent: scopeIntent, identity: scopeIdentity } = scopeSections(row.item.blockScope)
         return (
           <div
             key={row.item.interventionId}
@@ -194,7 +239,15 @@ export function TeamInterventions({
             <span className={styles.meta} data-intervention-authorities>
               {`${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}`}
             </span>
-            {scope !== '' && <span className={styles.meta} data-intervention-scope>{scope}</span>}
+            {scopeIntent !== '' && (
+              // #870: what is being asked, first and explicitly labelled
+              // NON-AUTHORITATIVE — the fingerprint line below stays the
+              // identity, and this line decides nothing.
+              <span className={styles.meta} data-intervention-intent>
+                {`${t('interventions.intent')}: ${scopeIntent}`}
+              </span>
+            )}
+            {scopeIdentity !== '' && <span className={styles.meta} data-intervention-scope>{scopeIdentity}</span>}
             {row.isWarning && (
               // The structured warning block (§6.C law: never generic JSON).
               <span className={styles.meta} data-intervention-warning>

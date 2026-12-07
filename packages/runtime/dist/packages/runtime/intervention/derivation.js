@@ -23,6 +23,7 @@
  * @module @dsh-agent-team/runtime/intervention
  */
 import { controlEscalationSuccessor, CONTROL_LEG_TERMINAL_REASONS } from '../control/types.js';
+import { humanIntentLeaves } from '../control/intent-display.js';
 import { INTERVENTION_ACTIONS, INTERVENTION_DERIVATION_REASONS, INTERVENTION_KINDS, INTERVENTION_RESPONSE_BEHAVIORS, INTERVENTION_SOURCE_KINDS, INTERVENTION_STATUSES, } from './types.js';
 // --- frozen terminal outcome vocabularies ---------------------------------------------
 /**
@@ -337,7 +338,19 @@ function fingerprintOf(caseState) {
 }
 function blockScopeOf(caseState) {
     const fingerprint = fingerprintOf(caseState);
-    return fingerprint === undefined ? null : { kind: 'operation', operationFingerprint: fingerprint };
+    if (fingerprint === undefined)
+        return null;
+    // #870: the durable row already carries the NON-AUTHORITATIVE human intent
+    // copy (#847 option A) next to the fingerprint. Until now only the
+    // model-facing pending list read it, so the GUI approval card showed a bare
+    // sha256 and a human could only approve or reject blind. The intent is
+    // ADDITIVE display data: `operationFingerprint` stays the only identity any
+    // matching or consumption reads, and a row without `reviewPayload.intent`
+    // produces the byte-identical pre-#870 shape (legacy rows never drift).
+    const intent = humanIntentLeaves(caseState.currentLeg?.reviewPayload);
+    return intent === undefined
+        ? { kind: 'operation', operationFingerprint: fingerprint }
+        : { kind: 'operation', operationFingerprint: fingerprint, intent };
 }
 /** The reader input a case's current leg produces. */
 function readerInputOf(caseState) {

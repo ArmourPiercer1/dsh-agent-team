@@ -21,6 +21,7 @@
  *   the `toolName` is echoed verbatim when present (the closed tool
  *   vocabulary), everything else is the closed record fields.
  */
+import { humanIntentText } from './intent-display.js';
 /** Render one canonical subject (pre-alpha3 PR-D, D.2) as a display
  *  segment: the closed kind plus the kind-selected id. */
 function subjectOfDisplay(subject) {
@@ -59,40 +60,10 @@ function bounded(value) {
  *   `undefined`.
  */
 function intentLineOf(request) {
-    const payload = request.reviewPayload;
-    if (payload === null || typeof payload !== 'object' || Array.isArray(payload))
-        return undefined;
-    const value = payload['intent'];
-    if (value === null || typeof value !== 'object' || Array.isArray(value))
-        return undefined;
-    const operationClass = typeof value['operationClass'] === 'string' && value['operationClass'] !== ''
-        ? value['operationClass']
-        : 'operation';
-    const parts = [operationClass];
-    const command = value['command'];
-    if (typeof command === 'string' && command !== '')
-        parts.push(command);
-    const resourceKey = value['resourceKey'];
-    if (typeof resourceKey === 'string' && resourceKey !== '')
-        parts.push(resourceKey);
-    const workdir = value['workdir'];
-    if (typeof workdir === 'string' && workdir !== '')
-        parts.push(`(workdir ${workdir})`);
-    const contentHash = value['contentHash'];
-    if (typeof contentHash === 'string' && contentHash !== '')
-        parts.push(`contentHash=${contentHash}`);
-    const byteLength = value['byteLength'];
-    if (typeof byteLength === 'number' && Number.isFinite(byteLength))
-        parts.push(`bytes=${String(byteLength)}`);
-    const oldStringHash = value['oldStringHash'];
-    if (typeof oldStringHash === 'string' && oldStringHash !== '')
-        parts.push(`oldStringHash=${oldStringHash}`);
-    const newStringHash = value['newStringHash'];
-    if (typeof newStringHash === 'string' && newStringHash !== '')
-        parts.push(`newStringHash=${newStringHash}`);
-    if (value['truncated'] === true)
-        parts.push('[truncated]');
-    const text = bounded(parts.join(' '));
+    // The shape lives in ONE place (`control/intent-display.ts`) because the
+    // GUI intervention card (#870) shows the same copy: two interpretations of
+    // the same record would drift. Bounds and rendering are unchanged.
+    const text = humanIntentText(request.reviewPayload);
     if (text === undefined)
         return undefined;
     return `intent (non-authoritative display copy): ${text}`;

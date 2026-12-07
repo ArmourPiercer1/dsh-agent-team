@@ -130,6 +130,7 @@ export type TeamKey =
   | 'interventions.empty'
   | 'interventions.error'
   | 'interventions.terminal'
+  | 'interventions.intent'
   | 'interventions.action.allow'
   | 'interventions.action.deny'
   | 'interventions.action.escalate'
@@ -451,6 +452,7 @@ export const zh: Record<TeamKey, string> = {
   'interventions.empty': '当前没有介入项。',
   'interventions.error': '错误：{message}',
   'interventions.terminal': '终态：{evidence}',
+  'interventions.intent': '意图（非权威展示，身份以指纹为准）',
   'interventions.action.allow': '允许',
   'interventions.action.deny': '拒绝',
   'interventions.action.escalate': '升级',
@@ -766,6 +768,7 @@ export const en: Record<TeamKey, string> = {
   'interventions.empty': 'No interventions are currently projected.',
   'interventions.error': 'Error: {message}',
   'interventions.terminal': 'Terminal: {evidence}',
+  'interventions.intent': 'intent (non-authoritative display; the fingerprint is the identity)',
   'interventions.action.allow': 'Allow',
   'interventions.action.deny': 'Deny',
   'interventions.action.escalate': 'Escalate',

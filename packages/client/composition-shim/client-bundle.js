@@ -9466,6 +9466,7 @@ var __dshFactory = (require) => {
 			    'interventions.empty': '当前没有介入项。',
 			    'interventions.error': '错误：{message}',
 			    'interventions.terminal': '终态：{evidence}',
+			    'interventions.intent': '意图（非权威展示，身份以指纹为准）',
 			    'interventions.action.allow': '允许',
 			    'interventions.action.deny': '拒绝',
 			    'interventions.action.escalate': '升级',
@@ -9781,6 +9782,7 @@ var __dshFactory = (require) => {
 			    'interventions.empty': 'No interventions are currently projected.',
 			    'interventions.error': 'Error: {message}',
 			    'interventions.terminal': 'Terminal: {evidence}',
+			    'interventions.intent': 'intent (non-authoritative display; the fingerprint is the identity)',
 			    'interventions.action.allow': 'Allow',
 			    'interventions.action.deny': 'Deny',
 			    'interventions.action.escalate': 'Escalate',
@@ -12038,18 +12040,55 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			        return undefined;
 			    return { code: response.error.code, message: response.error.message };
 			}
-			/** The structured block-scope text: scalar leaves joined, NEVER a raw
-			 *  serialization of the record (the §6.C renderer law). */
-			function blockScopeText(scope) {
-			    if (scope === null)
-			        return '';
+			/** #870: the identity leaves of a block scope — the ONLY part that names
+			 *  the held operation (`kind` + the authoritative fingerprint). */
+			const SCOPE_IDENTITY_KEYS = ['kind', 'operationFingerprint'];
+			/** #870: the non-authoritative human-intent leaves (#847 option A), in a
+			 *  fixed display order so two renders of the same row are identical. */
+			const SCOPE_INTENT_KEYS = [
+			    'operationClass',
+			    'command',
+			    'resourceKey',
+			    'workdir',
+			    'runInBackground',
+			    'timeoutMs',
+			    'contentHash',
+			    'byteLength',
+			    'oldStringHash',
+			    'newStringHash',
+			    'truncated',
+			];
+			function scalarLeaves(record, keys) {
 			    const parts = [];
-			    for (const [key, value] of Object.entries(scope)) {
+			    for (const key of keys) {
+			        const value = record[key];
 			        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
 			            parts.push(`${key}=${String(value)}`);
 			        }
 			    }
 			    return parts.join(' \u00b7 ');
+			}
+			/** The structured block scope, split into the human-readable INTENT line and
+			 *  the IDENTITY line: scalar leaves joined, NEVER a raw serialization of the
+			 *  record (the §6.C renderer law). The intent is a NESTED record (#870), so
+			 *  it can never collide with an identity key; a scope without one yields an
+			 *  empty intent line, and its identity line is byte-identical to pre-#870. */
+			function scopeSections(scope) {
+			    if (scope === null)
+			        return { intent: '', identity: '' };
+			    const intentRaw = scope['intent'];
+			    const intent = intentRaw !== null && typeof intentRaw === 'object' && !Array.isArray(intentRaw)
+			        ? scalarLeaves(intentRaw, SCOPE_INTENT_KEYS)
+			        : '';
+			    // Unknown FUTURE top-level leaves stay visible on the identity line (never
+			    // dropped); the nested intent record is rendered on its own line only.
+			    const extra = Object.keys(scope)
+			        .filter((key) => key !== 'intent' && !SCOPE_IDENTITY_KEYS.includes(key))
+			        .sort();
+			    return {
+			        intent,
+			        identity: scalarLeaves(scope, [...SCOPE_IDENTITY_KEYS, ...extra]),
+			    };
 			}
 			/** The frozen verb → label seat map (display grouping ONLY: an action
 			 *  not on the wire never gets a button — this map LABELS, it never
@@ -12116,8 +12155,8 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			        }
 			    }, [face, refresh, teamSessionId]);
 			    return (_jsxs("div", { className: styles.card, "data-interventions": true, children: [_jsx("div", { className: styles.cardHead, children: _jsx("span", { className: styles.cardTitle, children: t('interventions.title') }) }), state.listError !== undefined && (_jsx("p", { className: styles.noteError, "data-interventions-error": true, children: t('interventions.error', { message: `${state.listError.code}: ${state.listError.message}` }) })), actError !== undefined && (_jsx("p", { className: styles.noteError, "data-interventions-act-error": true, children: t('interventions.error', { message: `${actError.code}: ${actError.message}` }) })), state.rows.length === 0 && state.listError === undefined && (_jsx("p", { className: styles.meta, "data-interventions-empty": true, children: t('interventions.empty') })), state.rows.map((row) => {
-			                const scope = blockScopeText(row.item.blockScope);
-			                return (_jsxs("div", { className: styles.row, "data-intervention": true, "data-intervention-id": row.item.interventionId, "data-intervention-kind": row.item.kind, "data-intervention-status": row.item.status, "data-intervention-response": row.item.responseBehavior, "data-intervention-source": row.item.source.kind, "data-intervention-required": row.item.requiredAuthority ?? '', "data-intervention-current": row.item.currentReviewAuthority ?? '', "data-terminal": row.terminal ? 'true' : 'false', children: [_jsx("span", { className: styles.rowTitle, "data-intervention-summary": true, children: `${row.item.kind} \u00b7 ${row.item.status} \u00b7 ${row.item.responseBehavior}` }), _jsx("span", { className: styles.meta, "data-intervention-authorities": true, children: `${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}` }), scope !== '' && _jsx("span", { className: styles.meta, "data-intervention-scope": true, children: scope }), row.isWarning && (_jsx("span", { className: styles.meta, "data-intervention-warning": true, children: ['warning', row.item.source.id,
+			                const { intent: scopeIntent, identity: scopeIdentity } = scopeSections(row.item.blockScope);
+			                return (_jsxs("div", { className: styles.row, "data-intervention": true, "data-intervention-id": row.item.interventionId, "data-intervention-kind": row.item.kind, "data-intervention-status": row.item.status, "data-intervention-response": row.item.responseBehavior, "data-intervention-source": row.item.source.kind, "data-intervention-required": row.item.requiredAuthority ?? '', "data-intervention-current": row.item.currentReviewAuthority ?? '', "data-terminal": row.terminal ? 'true' : 'false', children: [_jsx("span", { className: styles.rowTitle, "data-intervention-summary": true, children: `${row.item.kind} \u00b7 ${row.item.status} \u00b7 ${row.item.responseBehavior}` }), _jsx("span", { className: styles.meta, "data-intervention-authorities": true, children: `${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}` }), scopeIntent !== '' && (_jsx("span", { className: styles.meta, "data-intervention-intent": true, children: `${t('interventions.intent')}: ${scopeIntent}` })), scopeIdentity !== '' && _jsx("span", { className: styles.meta, "data-intervention-scope": true, children: scopeIdentity }), row.isWarning && (_jsx("span", { className: styles.meta, "data-intervention-warning": true, children: ['warning', row.item.source.id,
 			                                ...(row.item.fingerprint !== undefined ? [`fp ${row.item.fingerprint}`] : []),
 			                                ...(row.item.observationCount !== undefined ? [`x${String(row.item.observationCount)}`] : []),
 			                            ].join(' \u00b7 ') })), !row.isWarning && row.item.source.requestId !== undefined && (_jsx("span", { className: styles.meta, "data-intervention-request-leaf": true, children: `request ${row.item.source.requestId}${row.item.source.legOrdinal !== undefined ? ` \u00b7 leg ${String(row.item.source.legOrdinal)}` : ''}` })), row.terminal ? (_jsx("span", { className: styles.terminal, "data-intervention-terminal": true, children: t('interventions.terminal', { evidence: terminalEvidence(row) }) })) : (_jsx("span", { className: styles.actions, "data-intervention-actions": row.actions.join(','), children: row.actions.map((action) => (_jsx("button", { type: "button", className: styles.secondary, "data-intervention-action": action, disabled: pendingId !== undefined, onClick: () => {

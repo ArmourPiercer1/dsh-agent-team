@@ -116,7 +116,19 @@ export const INTERVENTION_STATUS_VALUES: readonly InterventionStatus[] = Object.
 export type InterventionBlockScope =
   | null
   | { readonly kind: 'configuration-operation'; readonly operationId: string }
-  | { readonly kind: 'operation'; readonly operationFingerprint: string }
+  | {
+    readonly kind: 'operation'
+    readonly operationFingerprint: string
+    /**
+     * #870: the durable row's NON-AUTHORITATIVE human intent copy
+     * (`reviewPayload.intent`, #847 option A), flattened to display scalars
+     * for the reviewer's approval card. It is OPTIONAL and always additive:
+     * `operationFingerprint` remains the sole identity the matching and
+     * consumption paths read, `intent` participates in no decision, and a
+     * row carrying none renders the byte-identical pre-#870 shape.
+     */
+    readonly intent?: Readonly<Record<string, string | number | boolean>>
+  }
   | { readonly kind: 'subject-new-work'; readonly subject: ControlSubject }
   | { readonly kind: 'team-new-work'; readonly teamSessionId: string }
 

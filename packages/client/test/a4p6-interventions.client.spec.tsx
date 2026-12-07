@@ -276,6 +276,56 @@ describe('A4-PR6 §6.D the intervention panel renders the server-given plane', (
     expect(view.container.textContent).not.toContain('{"')
   })
 
+  it('#870: the block scope renders the non-authoritative INTENT line ABOVE the identity line', async () => {
+    const withIntent = {
+      ...APPROVAL_OPEN,
+      blockScope: {
+        kind: 'operation',
+        operationFingerprint: 'sha256:870-fingerprint',
+        intent: {
+          operationClass: 'bash',
+          command: "printf '%s' 'R870_ASK'",
+          workdir: '/home/user/lane-a',
+          timeoutMs: 30000,
+        },
+      },
+    }
+    const { face } = makeV8Face({ lists: [[withIntent]] })
+    const view = renderPanel(face)
+    await waitFor(() => expect(view.container.querySelectorAll('[data-intervention]').length).toBe(1))
+    const row = view.container.querySelector<HTMLElement>('[data-intervention]')
+    const intent = row?.querySelector<HTMLElement>('[data-intervention-intent]')
+    const identity = row?.querySelector<HTMLElement>('[data-intervention-scope]')
+    // The human reads WHAT is asked first, explicitly labelled non-authoritative…
+    expect(intent?.textContent).toBe(
+      `${en['interventions.intent']}: operationClass=bash \u00b7 command=printf '%s' 'R870_ASK' \u00b7 workdir=/home/user/lane-a \u00b7 timeoutMs=30000`,
+    )
+    // …and the authoritative identity (kind + fingerprint) is still there, second.
+    expect(identity?.textContent).toBe('kind=operation \u00b7 operationFingerprint=sha256:870-fingerprint')
+    expect(intent?.compareDocumentPosition(identity as HTMLElement))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // The affordances are unchanged: display data decides nothing.
+    const actions = [...(row?.querySelectorAll<HTMLButtonElement>('[data-intervention-action]') ?? [])]
+      .map((button) => button.dataset['interventionAction'])
+    expect(actions).toEqual(['allow', 'escalate', 'deny'])
+    // §6.C still holds: the intent is rendered as leaves, never a JSON dump.
+    expect(view.container.textContent).not.toContain('{"')
+  })
+
+  it('#870: a scope WITHOUT intent renders one identity line and NO intent line (legacy rows are byte-identical)', async () => {
+    const noIntent = {
+      ...APPROVAL_OPEN,
+      blockScope: { kind: 'operation', operationFingerprint: 'sha256:legacy-fingerprint' },
+    }
+    const { face } = makeV8Face({ lists: [[noIntent]] })
+    const view = renderPanel(face)
+    await waitFor(() => expect(view.container.querySelectorAll('[data-intervention]').length).toBe(1))
+    const row = view.container.querySelector<HTMLElement>('[data-intervention]')
+    expect(row?.querySelector('[data-intervention-intent]')).toBeNull()
+    expect(row?.querySelector('[data-intervention-scope]')?.textContent)
+      .toBe('kind=operation \u00b7 operationFingerprint=sha256:legacy-fingerprint')
+  })
+
   it('a row with EMPTY legalActions is terminal: no affordance, the evidence stands (the client derives NOTHING)', async () => {
     const { face } = makeV8Face({ lists: [[APPROVAL_DECIDED]] })
     const view = renderPanel(face)
