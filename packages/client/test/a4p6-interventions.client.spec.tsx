@@ -39,7 +39,7 @@ import {
   type RemoteResponse,
   type RemoteSafeRecord,
 } from '../../remote/src/index.js'
-import { en } from '../src/ui/locales.js'
+import { en, zh } from '../src/ui/locales.js'
 import { TeamInterventions, type TeamInterventionsFace } from '../src/ui/TeamInterventions.js'
 import type { LedgerCategory } from '../../contracts/src/index.js'
 import type {
@@ -243,10 +243,14 @@ function makeV8Face(args: V8FaceArgs) {
   return { face, calls }
 }
 
-function renderPanel(face: TeamInterventionsFace) {
+function renderPanelWith(locale: Record<string, string>, face: TeamInterventionsFace) {
   return render(
-    <TeamInterventions teamSessionId={LEADER} face={face} t={makeTranslate(en)} />,
+    <TeamInterventions teamSessionId={LEADER} face={face} t={makeTranslate(locale)} />,
   )
+}
+
+function renderPanel(face: TeamInterventionsFace) {
+  return renderPanelWith(en, face)
 }
 
 afterEach(cleanup)
@@ -324,6 +328,49 @@ describe('A4-PR6 §6.D the intervention panel renders the server-given plane', (
     expect(row?.querySelector('[data-intervention-intent]')).toBeNull()
     expect(row?.querySelector('[data-intervention-scope]')?.textContent)
       .toBe('kind=operation \u00b7 operationFingerprint=sha256:legacy-fingerprint')
+  })
+
+  it('#873: zh localizes the summary/authority/identity lines; the RAW values stay reachable via title', async () => {
+    const withScope = {
+      ...APPROVAL_OPEN,
+      blockScope: {
+        kind: 'operation',
+        operationFingerprint: 'sha256:873-fingerprint',
+        intent: { operationClass: 'bash', command: 'printf 873' },
+      },
+    }
+    const { face } = makeV8Face({ lists: [[withScope]] })
+    const view = renderPanelWith(zh, face)
+    await waitFor(() => expect(view.container.querySelectorAll('[data-intervention]').length).toBe(1))
+    const row = view.container.querySelector<HTMLElement>('[data-intervention]')
+    // The visible summary is Chinese; the raw machine line is only in `title`.
+    const summary = row?.querySelector<HTMLElement>('[data-intervention-summary]')
+    expect(summary?.textContent).toBe(
+      `${zh['interventions.kind.approval']} \u00b7 ${zh['interventions.status.open']} \u00b7 ${zh['interventions.response.waitForResponse']}`,
+    )
+    expect(summary?.title).toBe('approval \u00b7 open \u00b7 wait-for-response')
+    expect(summary?.textContent).not.toContain('wait-for-response')
+    // The authority rungs are localized on both sides, same arrow joiner.
+    const authorities = row?.querySelector<HTMLElement>('[data-intervention-authorities]')
+    expect(authorities?.textContent).toBe(
+      `${zh['interventions.authority.leader']} \u2192 ${zh['interventions.authority.leader']}`,
+    )
+    expect(authorities?.title).toBe('leader \u2192 leader')
+    // The identity field names are localized; values stay raw; the exact
+    // pre-#873 raw line is the operator-only title.
+    const scope = row?.querySelector<HTMLElement>('[data-intervention-scope]')
+    expect(scope?.textContent).toBe(
+      `${zh['interventions.scope.kind']}=operation \u00b7 ${zh['interventions.scope.operationFingerprint']}=sha256:873-fingerprint`,
+    )
+    expect(scope?.title).toBe('kind=operation \u00b7 operationFingerprint=sha256:873-fingerprint')
+    // The intent line is untouched (raw leaf form, no label map).
+    expect(row?.querySelector('[data-intervention-intent]')?.textContent).toContain('command=')
+    // The wire facts on the DOM are unchanged: display localization only.
+    expect(row?.dataset['interventionKind']).toBe('approval')
+    expect(row?.dataset['interventionStatus']).toBe('open')
+    expect(row?.dataset['interventionResponse']).toBe('wait-for-response')
+    // §6.C still holds: never a serialized payload.
+    expect(view.container.textContent).not.toContain('{"')
   })
 
   it('a row with EMPTY legalActions is terminal: no affordance, the evidence stands (the client derives NOTHING)', async () => {

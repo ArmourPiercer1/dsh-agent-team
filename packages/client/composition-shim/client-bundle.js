@@ -9474,6 +9474,23 @@ var __dshFactory = (require) => {
 			    'interventions.administration': '权限管理',
 			    'interventions.blueprintDefault': '蓝图默认',
 			    'interventions.noRules': '无生效规则。',
+			    // #873: display-only labels (raw wire values remain in `title`).
+			    'interventions.kind.approval': '审批',
+			    'interventions.kind.warning': '告警',
+			    'interventions.kind.error': '错误',
+			    'interventions.status.open': '待处理',
+			    'interventions.status.acknowledged': '已确认',
+			    'interventions.status.resolved': '已解决',
+			    'interventions.status.authorityUnavailable': '无可用审批人',
+			    'interventions.status.stale': '已过期',
+			    'interventions.response.informational': '仅供参考',
+			    'interventions.response.waitForResponse': '等待回应',
+			    'interventions.authority.member': '成员',
+			    'interventions.authority.leader': 'Leader',
+			    'interventions.authority.humanUser': '人类用户',
+			    'interventions.authority.humanAdmin': '人类管理员',
+			    'interventions.scope.kind': '类型',
+			    'interventions.scope.operationFingerprint': '操作指纹',
 			    'view.ledger.decision.allow': '允许',
 			    'view.ledger.decision.deny': '拒绝',
 			    'view.ledger.decision.stale_denied': '过期拒绝',
@@ -9790,6 +9807,24 @@ var __dshFactory = (require) => {
 			    'interventions.administration': 'Permission administration',
 			    'interventions.blueprintDefault': 'blueprint default',
 			    'interventions.noRules': 'No effective rules.',
+			    // #873: byte-identical to the raw wire values, so the English UI renders
+			    // exactly as before while zh gains translations.
+			    'interventions.kind.approval': 'approval',
+			    'interventions.kind.warning': 'warning',
+			    'interventions.kind.error': 'error',
+			    'interventions.status.open': 'open',
+			    'interventions.status.acknowledged': 'acknowledged',
+			    'interventions.status.resolved': 'resolved',
+			    'interventions.status.authorityUnavailable': 'authority-unavailable',
+			    'interventions.status.stale': 'stale',
+			    'interventions.response.informational': 'informational',
+			    'interventions.response.waitForResponse': 'wait-for-response',
+			    'interventions.authority.member': 'member',
+			    'interventions.authority.leader': 'leader',
+			    'interventions.authority.humanUser': 'human-user',
+			    'interventions.authority.humanAdmin': 'human-admin',
+			    'interventions.scope.kind': 'kind',
+			    'interventions.scope.operationFingerprint': 'operationFingerprint',
 			    'view.ledger.decision.allow': 'Allowed',
 			    'view.ledger.decision.deny': 'Denied',
 			    'view.ledger.decision.stale_denied': 'Stale denied',
@@ -12058,12 +12093,13 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    'newStringHash',
 			    'truncated',
 			];
-			function scalarLeaves(record, keys) {
+			function scalarLeaves(record, keys, labelFor) {
 			    const parts = [];
 			    for (const key of keys) {
 			        const value = record[key];
 			        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-			            parts.push(`${key}=${String(value)}`);
+			            const label = labelFor === undefined ? key : labelFor(key);
+			            parts.push(`${label}=${String(value)}`);
 			        }
 			    }
 			    return parts.join(' \u00b7 ');
@@ -12072,10 +12108,13 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 *  the IDENTITY line: scalar leaves joined, NEVER a raw serialization of the
 			 *  record (the §6.C renderer law). The intent is a NESTED record (#870), so
 			 *  it can never collide with an identity key; a scope without one yields an
-			 *  empty intent line, and its identity line is byte-identical to pre-#870. */
-			function scopeSections(scope) {
+			 *  empty intent line, and its identity line carries the same leaves as
+			 *  pre-#870. #873: the VISIBLE identity line may localize the known field
+			 *  NAMES through `labelFor`; `identityRaw` is the resolver-free line kept for
+			 *  the operator `title`, so the raw machine text stays reachable. */
+			function scopeSections(scope, labelFor) {
 			    if (scope === null)
-			        return { intent: '', identity: '' };
+			        return { intent: '', identity: '', identityRaw: '' };
 			    const intentRaw = scope['intent'];
 			    const intent = intentRaw !== null && typeof intentRaw === 'object' && !Array.isArray(intentRaw)
 			        ? scalarLeaves(intentRaw, SCOPE_INTENT_KEYS)
@@ -12085,9 +12124,14 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    const extra = Object.keys(scope)
 			        .filter((key) => key !== 'intent' && !SCOPE_IDENTITY_KEYS.includes(key))
 			        .sort();
+			    const identityKeys = [...SCOPE_IDENTITY_KEYS, ...extra];
 			    return {
 			        intent,
-			        identity: scalarLeaves(scope, [...SCOPE_IDENTITY_KEYS, ...extra]),
+			        // #873: the visible identity line localizes KNOWN field names only; unknown
+			        // keys fail open to the raw key, and every value stays raw.
+			        identity: scalarLeaves(scope, identityKeys, labelFor),
+			        // The exact pre-#873 raw line, kept for the operator-only `title`.
+			        identityRaw: scalarLeaves(scope, identityKeys),
 			    };
 			}
 			/** The frozen verb → label seat map (display grouping ONLY: an action
@@ -12099,6 +12143,46 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    escalate: 'interventions.action.escalate',
 			    acknowledge: 'interventions.action.acknowledge',
 			};
+			/**
+			 * #873: display-only localization of the raw machine values the panel used to
+			 * render verbatim. These maps LABEL; they never alter a `data-*` attribute,
+			 * the wire shape, durable facts, or any authority/behavior decision. An
+			 * unknown/future raw value fails open to the raw string (the DECISION_KEYS
+			 * pattern), and the raw line stays reachable through the element's `title`.
+			 */
+			const KIND_LABEL_KEYS = {
+			    approval: 'interventions.kind.approval',
+			    warning: 'interventions.kind.warning',
+			    error: 'interventions.kind.error',
+			};
+			const STATUS_LABEL_KEYS = {
+			    open: 'interventions.status.open',
+			    acknowledged: 'interventions.status.acknowledged',
+			    resolved: 'interventions.status.resolved',
+			    'authority-unavailable': 'interventions.status.authorityUnavailable',
+			    stale: 'interventions.status.stale',
+			};
+			const RESPONSE_LABEL_KEYS = {
+			    informational: 'interventions.response.informational',
+			    'wait-for-response': 'interventions.response.waitForResponse',
+			};
+			const AUTHORITY_LABEL_KEYS = {
+			    member: 'interventions.authority.member',
+			    leader: 'interventions.authority.leader',
+			    'human-user': 'interventions.authority.humanUser',
+			    'human-admin': 'interventions.authority.humanAdmin',
+			};
+			/** #873: the block-scope IDENTITY field names; unknown extra keys stay raw. */
+			const SCOPE_FIELD_LABEL_KEYS = {
+			    kind: 'interventions.scope.kind',
+			    operationFingerprint: 'interventions.scope.operationFingerprint',
+			};
+			/** #873: label a raw wire value through its frozen seat map; a raw value with
+			 *  no seat renders verbatim (fail-open display — never hidden). */
+			function labelOf(map, raw, t) {
+			    const key = map[raw];
+			    return key === undefined ? raw : t(key);
+			}
 			/**
 			 * The interventions card. A mount pulls `intervention.list` +
 			 * `override.getPermissionAdministration`; every act dispatch goes through
@@ -12155,8 +12239,22 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			        }
 			    }, [face, refresh, teamSessionId]);
 			    return (_jsxs("div", { className: styles.card, "data-interventions": true, children: [_jsx("div", { className: styles.cardHead, children: _jsx("span", { className: styles.cardTitle, children: t('interventions.title') }) }), state.listError !== undefined && (_jsx("p", { className: styles.noteError, "data-interventions-error": true, children: t('interventions.error', { message: `${state.listError.code}: ${state.listError.message}` }) })), actError !== undefined && (_jsx("p", { className: styles.noteError, "data-interventions-act-error": true, children: t('interventions.error', { message: `${actError.code}: ${actError.message}` }) })), state.rows.length === 0 && state.listError === undefined && (_jsx("p", { className: styles.meta, "data-interventions-empty": true, children: t('interventions.empty') })), state.rows.map((row) => {
-			                const { intent: scopeIntent, identity: scopeIdentity } = scopeSections(row.item.blockScope);
-			                return (_jsxs("div", { className: styles.row, "data-intervention": true, "data-intervention-id": row.item.interventionId, "data-intervention-kind": row.item.kind, "data-intervention-status": row.item.status, "data-intervention-response": row.item.responseBehavior, "data-intervention-source": row.item.source.kind, "data-intervention-required": row.item.requiredAuthority ?? '', "data-intervention-current": row.item.currentReviewAuthority ?? '', "data-terminal": row.terminal ? 'true' : 'false', children: [_jsx("span", { className: styles.rowTitle, "data-intervention-summary": true, children: `${row.item.kind} \u00b7 ${row.item.status} \u00b7 ${row.item.responseBehavior}` }), _jsx("span", { className: styles.meta, "data-intervention-authorities": true, children: `${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}` }), scopeIntent !== '' && (_jsx("span", { className: styles.meta, "data-intervention-intent": true, children: `${t('interventions.intent')}: ${scopeIntent}` })), scopeIdentity !== '' && _jsx("span", { className: styles.meta, "data-intervention-scope": true, children: scopeIdentity }), row.isWarning && (_jsx("span", { className: styles.meta, "data-intervention-warning": true, children: ['warning', row.item.source.id,
+			                const { intent: scopeIntent, identity: scopeIdentity, identityRaw: scopeIdentityRaw } = scopeSections(row.item.blockScope, (key) => labelOf(SCOPE_FIELD_LABEL_KEYS, key, t));
+			                // #873: the raw machine lines stay reachable through `title`; the
+			                // VISIBLE text is localized display only (no authority/behavior
+			                // change, no `data-*` change).
+			                const rawSummary = `${row.item.kind} \u00b7 ${row.item.status} \u00b7 ${row.item.responseBehavior}`;
+			                const rawAuthorities = `${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}`;
+			                const kindLabel = labelOf(KIND_LABEL_KEYS, row.item.kind, t);
+			                const statusLabel = labelOf(STATUS_LABEL_KEYS, row.item.status, t);
+			                const responseLabel = labelOf(RESPONSE_LABEL_KEYS, row.item.responseBehavior, t);
+			                const currentLabel = row.item.currentReviewAuthority === undefined
+			                    ? '-'
+			                    : labelOf(AUTHORITY_LABEL_KEYS, row.item.currentReviewAuthority, t);
+			                const requiredLabel = row.item.requiredAuthority === undefined
+			                    ? '-'
+			                    : labelOf(AUTHORITY_LABEL_KEYS, row.item.requiredAuthority, t);
+			                return (_jsxs("div", { className: styles.row, "data-intervention": true, "data-intervention-id": row.item.interventionId, "data-intervention-kind": row.item.kind, "data-intervention-status": row.item.status, "data-intervention-response": row.item.responseBehavior, "data-intervention-source": row.item.source.kind, "data-intervention-required": row.item.requiredAuthority ?? '', "data-intervention-current": row.item.currentReviewAuthority ?? '', "data-terminal": row.terminal ? 'true' : 'false', children: [_jsx("span", { className: styles.rowTitle, "data-intervention-summary": true, title: rawSummary, children: `${kindLabel} \u00b7 ${statusLabel} \u00b7 ${responseLabel}` }), _jsx("span", { className: styles.meta, "data-intervention-authorities": true, title: rawAuthorities, children: `${currentLabel} \u2192 ${requiredLabel}` }), scopeIntent !== '' && (_jsx("span", { className: styles.meta, "data-intervention-intent": true, children: `${t('interventions.intent')}: ${scopeIntent}` })), scopeIdentity !== '' && (_jsx("span", { className: styles.meta, "data-intervention-scope": true, title: scopeIdentityRaw, children: scopeIdentity })), row.isWarning && (_jsx("span", { className: styles.meta, "data-intervention-warning": true, children: ['warning', row.item.source.id,
 			                                ...(row.item.fingerprint !== undefined ? [`fp ${row.item.fingerprint}`] : []),
 			                                ...(row.item.observationCount !== undefined ? [`x${String(row.item.observationCount)}`] : []),
 			                            ].join(' \u00b7 ') })), !row.isWarning && row.item.source.requestId !== undefined && (_jsx("span", { className: styles.meta, "data-intervention-request-leaf": true, children: `request ${row.item.source.requestId}${row.item.source.legOrdinal !== undefined ? ` \u00b7 leg ${String(row.item.source.legOrdinal)}` : ''}` })), row.terminal ? (_jsx("span", { className: styles.terminal, "data-intervention-terminal": true, children: t('interventions.terminal', { evidence: terminalEvidence(row) }) })) : (_jsx("span", { className: styles.actions, "data-intervention-actions": row.actions.join(','), children: row.actions.map((action) => (_jsx("button", { type: "button", className: styles.secondary, "data-intervention-action": action, disabled: pendingId !== undefined, onClick: () => {

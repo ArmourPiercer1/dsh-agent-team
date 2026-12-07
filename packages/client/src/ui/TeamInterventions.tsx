@@ -86,12 +86,14 @@ const SCOPE_INTENT_KEYS: readonly string[] = [
 function scalarLeaves(
   record: Readonly<Record<string, unknown>>,
   keys: readonly string[],
+  labelFor?: (key: string) => string,
 ): string {
   const parts: string[] = []
   for (const key of keys) {
     const value = record[key]
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-      parts.push(`${key}=${String(value)}`)
+      const label = labelFor === undefined ? key : labelFor(key)
+      parts.push(`${label}=${String(value)}`)
     }
   }
   return parts.join(' \u00b7 ')
@@ -101,11 +103,15 @@ function scalarLeaves(
  *  the IDENTITY line: scalar leaves joined, NEVER a raw serialization of the
  *  record (the §6.C renderer law). The intent is a NESTED record (#870), so
  *  it can never collide with an identity key; a scope without one yields an
- *  empty intent line, and its identity line is byte-identical to pre-#870. */
+ *  empty intent line, and its identity line carries the same leaves as
+ *  pre-#870. #873: the VISIBLE identity line may localize the known field
+ *  NAMES through `labelFor`; `identityRaw` is the resolver-free line kept for
+ *  the operator `title`, so the raw machine text stays reachable. */
 function scopeSections(
   scope: Readonly<Record<string, unknown>> | null,
-): { readonly intent: string; readonly identity: string } {
-  if (scope === null) return { intent: '', identity: '' }
+  labelFor?: (key: string) => string,
+): { readonly intent: string; readonly identity: string; readonly identityRaw: string } {
+  if (scope === null) return { intent: '', identity: '', identityRaw: '' }
   const intentRaw = scope['intent']
   const intent = intentRaw !== null && typeof intentRaw === 'object' && !Array.isArray(intentRaw)
     ? scalarLeaves(intentRaw as Readonly<Record<string, unknown>>, SCOPE_INTENT_KEYS)
@@ -115,9 +121,14 @@ function scopeSections(
   const extra = Object.keys(scope)
     .filter((key) => key !== 'intent' && !SCOPE_IDENTITY_KEYS.includes(key))
     .sort()
+  const identityKeys = [...SCOPE_IDENTITY_KEYS, ...extra]
   return {
     intent,
-    identity: scalarLeaves(scope, [...SCOPE_IDENTITY_KEYS, ...extra]),
+    // #873: the visible identity line localizes KNOWN field names only; unknown
+    // keys fail open to the raw key, and every value stays raw.
+    identity: scalarLeaves(scope, identityKeys, labelFor),
+    // The exact pre-#873 raw line, kept for the operator-only `title`.
+    identityRaw: scalarLeaves(scope, identityKeys),
   }
 }
 
@@ -129,6 +140,56 @@ const ACTION_LABEL_KEYS: Readonly<Record<string, TeamKey>> = {
   deny: 'interventions.action.deny',
   escalate: 'interventions.action.escalate',
   acknowledge: 'interventions.action.acknowledge',
+}
+
+/**
+ * #873: display-only localization of the raw machine values the panel used to
+ * render verbatim. These maps LABEL; they never alter a `data-*` attribute,
+ * the wire shape, durable facts, or any authority/behavior decision. An
+ * unknown/future raw value fails open to the raw string (the DECISION_KEYS
+ * pattern), and the raw line stays reachable through the element's `title`.
+ */
+const KIND_LABEL_KEYS: Readonly<Record<string, TeamKey>> = {
+  approval: 'interventions.kind.approval',
+  warning: 'interventions.kind.warning',
+  error: 'interventions.kind.error',
+}
+
+const STATUS_LABEL_KEYS: Readonly<Record<string, TeamKey>> = {
+  open: 'interventions.status.open',
+  acknowledged: 'interventions.status.acknowledged',
+  resolved: 'interventions.status.resolved',
+  'authority-unavailable': 'interventions.status.authorityUnavailable',
+  stale: 'interventions.status.stale',
+}
+
+const RESPONSE_LABEL_KEYS: Readonly<Record<string, TeamKey>> = {
+  informational: 'interventions.response.informational',
+  'wait-for-response': 'interventions.response.waitForResponse',
+}
+
+const AUTHORITY_LABEL_KEYS: Readonly<Record<string, TeamKey>> = {
+  member: 'interventions.authority.member',
+  leader: 'interventions.authority.leader',
+  'human-user': 'interventions.authority.humanUser',
+  'human-admin': 'interventions.authority.humanAdmin',
+}
+
+/** #873: the block-scope IDENTITY field names; unknown extra keys stay raw. */
+const SCOPE_FIELD_LABEL_KEYS: Readonly<Record<string, TeamKey>> = {
+  kind: 'interventions.scope.kind',
+  operationFingerprint: 'interventions.scope.operationFingerprint',
+}
+
+/** #873: label a raw wire value through its frozen seat map; a raw value with
+ *  no seat renders verbatim (fail-open display — never hidden). */
+function labelOf(
+  map: Readonly<Record<string, TeamKey>>,
+  raw: string,
+  t: PropsLocale<'team'>['t'],
+): string {
+  const key = map[raw]
+  return key === undefined ? raw : t(key)
 }
 
 /** The one read surface of the panel: list + administration, settled. */
@@ -218,7 +279,24 @@ export function TeamInterventions({
         <p className={styles.meta} data-interventions-empty>{t('interventions.empty')}</p>
       )}
       {state.rows.map((row) => {
-        const { intent: scopeIntent, identity: scopeIdentity } = scopeSections(row.item.blockScope)
+        const { intent: scopeIntent, identity: scopeIdentity, identityRaw: scopeIdentityRaw } = scopeSections(
+          row.item.blockScope,
+          (key) => labelOf(SCOPE_FIELD_LABEL_KEYS, key, t),
+        )
+        // #873: the raw machine lines stay reachable through `title`; the
+        // VISIBLE text is localized display only (no authority/behavior
+        // change, no `data-*` change).
+        const rawSummary = `${row.item.kind} \u00b7 ${row.item.status} \u00b7 ${row.item.responseBehavior}`
+        const rawAuthorities = `${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}`
+        const kindLabel = labelOf(KIND_LABEL_KEYS, row.item.kind, t)
+        const statusLabel = labelOf(STATUS_LABEL_KEYS, row.item.status, t)
+        const responseLabel = labelOf(RESPONSE_LABEL_KEYS, row.item.responseBehavior, t)
+        const currentLabel = row.item.currentReviewAuthority === undefined
+          ? '-'
+          : labelOf(AUTHORITY_LABEL_KEYS, row.item.currentReviewAuthority, t)
+        const requiredLabel = row.item.requiredAuthority === undefined
+          ? '-'
+          : labelOf(AUTHORITY_LABEL_KEYS, row.item.requiredAuthority, t)
         return (
           <div
             key={row.item.interventionId}
@@ -233,11 +311,11 @@ export function TeamInterventions({
             data-intervention-current={row.item.currentReviewAuthority ?? ''}
             data-terminal={row.terminal ? 'true' : 'false'}
           >
-            <span className={styles.rowTitle} data-intervention-summary>
-              {`${row.item.kind} \u00b7 ${row.item.status} \u00b7 ${row.item.responseBehavior}`}
+            <span className={styles.rowTitle} data-intervention-summary title={rawSummary}>
+              {`${kindLabel} \u00b7 ${statusLabel} \u00b7 ${responseLabel}`}
             </span>
-            <span className={styles.meta} data-intervention-authorities>
-              {`${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}`}
+            <span className={styles.meta} data-intervention-authorities title={rawAuthorities}>
+              {`${currentLabel} \u2192 ${requiredLabel}`}
             </span>
             {scopeIntent !== '' && (
               // #870: what is being asked, first and explicitly labelled
@@ -247,7 +325,9 @@ export function TeamInterventions({
                 {`${t('interventions.intent')}: ${scopeIntent}`}
               </span>
             )}
-            {scopeIdentity !== '' && <span className={styles.meta} data-intervention-scope>{scopeIdentity}</span>}
+            {scopeIdentity !== '' && (
+              <span className={styles.meta} data-intervention-scope title={scopeIdentityRaw}>{scopeIdentity}</span>
+            )}
             {row.isWarning && (
               // The structured warning block (§6.C law: never generic JSON).
               <span className={styles.meta} data-intervention-warning>

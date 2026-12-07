@@ -138,6 +138,26 @@ export type TeamKey =
   | 'interventions.administration'
   | 'interventions.blueprintDefault'
   | 'interventions.noRules'
+  // #873 — display-only labels for the raw machine values the intervention
+  // panel used to render verbatim (kind/status/responseBehavior, authority
+  // rungs, block-scope identity field names). Raw values stay reachable via
+  // `title`; unknown/future values still fall open to the raw wire string.
+  | 'interventions.kind.approval'
+  | 'interventions.kind.warning'
+  | 'interventions.kind.error'
+  | 'interventions.status.open'
+  | 'interventions.status.acknowledged'
+  | 'interventions.status.resolved'
+  | 'interventions.status.authorityUnavailable'
+  | 'interventions.status.stale'
+  | 'interventions.response.informational'
+  | 'interventions.response.waitForResponse'
+  | 'interventions.authority.member'
+  | 'interventions.authority.leader'
+  | 'interventions.authority.humanUser'
+  | 'interventions.authority.humanAdmin'
+  | 'interventions.scope.kind'
+  | 'interventions.scope.operationFingerprint'
   | 'view.ledger.decision.allow'
   | 'view.ledger.decision.deny'
   | 'view.ledger.decision.stale_denied'
@@ -460,6 +480,23 @@ export const zh: Record<TeamKey, string> = {
   'interventions.administration': '权限管理',
   'interventions.blueprintDefault': '蓝图默认',
   'interventions.noRules': '无生效规则。',
+  // #873: display-only labels (raw wire values remain in `title`).
+  'interventions.kind.approval': '审批',
+  'interventions.kind.warning': '告警',
+  'interventions.kind.error': '错误',
+  'interventions.status.open': '待处理',
+  'interventions.status.acknowledged': '已确认',
+  'interventions.status.resolved': '已解决',
+  'interventions.status.authorityUnavailable': '无可用审批人',
+  'interventions.status.stale': '已过期',
+  'interventions.response.informational': '仅供参考',
+  'interventions.response.waitForResponse': '等待回应',
+  'interventions.authority.member': '成员',
+  'interventions.authority.leader': 'Leader',
+  'interventions.authority.humanUser': '人类用户',
+  'interventions.authority.humanAdmin': '人类管理员',
+  'interventions.scope.kind': '类型',
+  'interventions.scope.operationFingerprint': '操作指纹',
   'view.ledger.decision.allow': '允许',
   'view.ledger.decision.deny': '拒绝',
   'view.ledger.decision.stale_denied': '过期拒绝',
@@ -776,6 +813,24 @@ export const en: Record<TeamKey, string> = {
   'interventions.administration': 'Permission administration',
   'interventions.blueprintDefault': 'blueprint default',
   'interventions.noRules': 'No effective rules.',
+  // #873: byte-identical to the raw wire values, so the English UI renders
+  // exactly as before while zh gains translations.
+  'interventions.kind.approval': 'approval',
+  'interventions.kind.warning': 'warning',
+  'interventions.kind.error': 'error',
+  'interventions.status.open': 'open',
+  'interventions.status.acknowledged': 'acknowledged',
+  'interventions.status.resolved': 'resolved',
+  'interventions.status.authorityUnavailable': 'authority-unavailable',
+  'interventions.status.stale': 'stale',
+  'interventions.response.informational': 'informational',
+  'interventions.response.waitForResponse': 'wait-for-response',
+  'interventions.authority.member': 'member',
+  'interventions.authority.leader': 'leader',
+  'interventions.authority.humanUser': 'human-user',
+  'interventions.authority.humanAdmin': 'human-admin',
+  'interventions.scope.kind': 'kind',
+  'interventions.scope.operationFingerprint': 'operationFingerprint',
   'view.ledger.decision.allow': 'Allowed',
   'view.ledger.decision.deny': 'Denied',
   'view.ledger.decision.stale_denied': 'Stale denied',
