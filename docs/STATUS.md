@@ -1,3 +1,11 @@
+> **dated CURRENT 快照（2026-12-07 13:13 CST，round 218 / 仍是 `v0.3.0-trial.49`，本轮**没有**新 tag；本段最新，其下各段照留为 dated 历史快照；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`）**：
+> **(1) #873 已修（`30da575dc`，只动显示层）：zh 治理介入面板的三行机器值本地化了。** 改前中文界面把 `approval · open · wait-for-response` / `leader → leader` / `kind=operation · operationFingerprint=sha256:…` 直接当文案显示；改后是 `审批 · 待处理 · 等待回应` / `Leader → Leader` / `类型=operation · 操作指纹=sha256:…`。**原始机器行没有被藏掉**：它是同一元素的 `title`（hover 即见完整 `approval · open · wait-for-response` / `kind=operation · operationFingerprint=…`）；未知/未来枚举值 fail-open 原样显示（沿用 `DECISION_KEYS` 的座椅映射模式）；`data-*`、wire、blockScope、耐久事实、裁决行为全部未动。
+> **(2) 英文 UI 逐字节不变。** `en` 的 16 个新文案取值等于 wire 原值，所以英文面板渲染与改前完全一致；只有 `zh` 得到翻译。`#870` 的 intent 行未动（它的 `command=` 等是数据形状，翻译属另一个决定）；指纹仍留在可见身份行，**没有**降级为可展开（那是 #870 回帖里提的第二个决定）。
+> **(3) 证据**：`a4p6-interventions.client.spec.tsx` +1 case（14 pass，断言 zh 三行文案 / `title` 里的原值 / `data-*` 原值 / 可见文本不含 `wait-for-response` / 无 JSON dump）；`@dsh-agent-team/client` typecheck exit 0；tracked 的 `packages/client/composition-shim/client-bundle.js` 重建（106+/8−，bundle 内可搜到 `操作指纹` / `等待回应`），`check-artifacts-committed` = `verdict=ok compared=1980`。
+> **(4) 门禁与推送**：在文档提交后的最终 HEAD 上独占跑全量，原始输出在 `.artifacts/r218/gate-r218.log`（本段写于门禁之前，故不预写结果；绿了才推，逐字行在下一轮 entry 补记）。**顺序仍是 build → commit → gate → push。**
+> **(5) 发货状态**：`30da575dc` **不在任何 tag 里**（`.49` peel `bb1addc8a` 不含它），装了 `.49` 的人看不到；也**没有人在浏览器里看过**这版面板（首次可见 = 下一枚 trial tag）。`#870` 同样仍未进 tag。
+> **(6) 未做 / 仍开**：11 组 owner 裁决全未动（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`）；#857 仍卡 rc.2 symlink；#871 的两块（`ctx.workLiveness`、dispose 回执）与 #872 的验收仍在等 owner。发布门不动：PR #822 **DRAFT**、no merge / no release / no new tag、`CORE PATCH BUDGET = 0`（宿主零改动、wire 零新增字段）、`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
 > **dated CURRENT 快照（2026-12-07 09:52 CST，owner 离线期间每日收尾；其下 round 213 段仍是本轮技术细节，两段不冲突）**：
 > **(1) 24 小时盘点**：新开 **24** 条 issue（#847–#869）；代码级修复 **10** 条（#853 #856 #858 #860 #861×2 #862B #851 #866 #867 #868）；执行级阻塞判定 **3** 条（#864 读轴、#865 工作树快照、#868 宿主通知卡标题/高度）；计划或文本 **3** 条（#835 计划、#863 记者订正、#856 技能文案）；**#847 是 owner 自己关的**（选了我给的方式 A），本仓从未关闭任何用户 issue。
 > **(2) 发货状态分三层，别混**：`.49`（peel `bb1addc8a`，tag 未移动）= #853 #858 #860 #861(a)(b) #862(B) #851 #856；`vnext/a1-cut` HEAD `13ec04ec8` 额外带 #866 #867 #868（**已门禁已推送，但不在任何 tag 里**）；#869 **只有分析、无代码**。安装 `.49` 的人看不到后三条。
