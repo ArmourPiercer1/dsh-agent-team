@@ -309,6 +309,36 @@ function buildBaseline(root, scanned) {
   };
 }
 
+/** Every `(marker, file, kind)` count that would INCREASE against `baseline`.
+ *  A first-ever baseline makes everything growth: that is honest, not an error. */
+function growthAgainst(scanned, baseline) {
+  const rows = [];
+  for (const family of FAMILIES) {
+    const base = baseline && baseline.markers[family.id] ? baseline.markers[family.id].files : {};
+    const obs = scanned.files.get(family.id) || new Map();
+    for (const rel of [...obs.keys()].sort()) {
+      const c = obs.get(rel);
+      const b = base[rel] || {};
+      for (const kind of KINDS) {
+        const bv = b[kind] || 0;
+        const ov = c[kind] || 0;
+        if (ov > bv) {
+          const key = `${family.id}\0${rel}\0${kind}`;
+          rows.push({
+            marker: family.id,
+            kind,
+            rel,
+            baseline: bv,
+            observed: ov,
+            at: scanned.where.get(key) || rel,
+          });
+        }
+      }
+    }
+  }
+  return rows;
+}
+
 function loadBaseline(path) {
   if (!existsSync(path)) {
     throw new Error(`baseline not found: ${path} (run --write-baseline once, then commit it)`);
@@ -390,7 +420,10 @@ const USAGE = `usage: node scripts/check-temporary-markers.mjs [options]
   --root <dir>        scan this worktree (default: the repository containing this script)
   --baseline <path>   baseline file, relative to --root (default: ${DEFAULT_BASELINE})
   --check             verify the tree against the baseline (the default mode)
-  --write-baseline    rewrite the baseline from the current tracked tree (deliberate act)
+  --write-baseline    rewrite the baseline from the current tracked tree (deliberate act).
+                      Refuses (exit 1, BASELINE_GROWTH) if any count would INCREASE.
+  --allow-growth=<why> with --write-baseline: admit growth, recording <why> and an ISO date
+                      in the baseline's growth_waivers. Shrinks never need this flag.
   --self-test         run the positive/negative controls; proves the rule can fail
   --help, -h          this text
 
@@ -404,6 +437,7 @@ function parseArgs(argv) {
     root: DEFAULT_ROOT,
     baseline: DEFAULT_BASELINE,
     writeBaseline: false,
+    allowGrowth: null,
     selfTest: false,
     help: false,
   };
@@ -419,6 +453,10 @@ function parseArgs(argv) {
       // the default mode; accepted so scripts can be explicit.
     } else if (a === '--write-baseline') {
       opts.writeBaseline = true;
+    } else if (a === '--allow-growth' || a.startsWith('--allow-growth=')) {
+      const raw = a.includes('=') ? a.slice(a.indexOf('=') + 1) : argv[++i] || '';
+      if (!raw || raw.trim() === '') throw new Error('--allow-growth needs a non-empty reason');
+      opts.allowGrowth = raw.trim();
     } else if (a === '--self-test') {
       opts.selfTest = true;
     } else if (a === '--help' || a === '-h') {
@@ -447,6 +485,55 @@ function runCheck(opts, { quiet = false } = {}) {
 
   if (opts.writeBaseline) {
     const baseline = buildBaseline(root, scanned);
+    const previous = existsSync(baselineAbs) ? loadBaseline(baselineAbs) : null;
+    const growth = growthAgainst(scanned, previous);
+    const growthOccurrences = growth.reduce((a, g) => a + (g.observed - g.baseline), 0);
+    // Local ISO date (the tree's own clock), not UTC: a 02:00 commit is that day's work.
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    if (growth.length > 0 && !opts.allowGrowth) {
+      for (const g of growth) {
+        console.log(`FAIL BASELINE_GROWTH marker=${JSON.stringify(g.marker)} kind=${g.kind} file=${g.rel} baseline=${g.baseline} observed=${g.observed}`);
+        console.log(`     at ${g.at}`);
+      }
+      console.log(`REFUSED: ${growth.length} count(s) / ${growthOccurrences} occurrence(s) would grow the census. Growth is an explicit act:`);
+      console.log(`  re-run with --allow-growth="<why this growth is legitimate>" so the reason and ${today}`);
+      console.log('  are recorded in dev/engineering/vocabulary-baseline.json (growth_waivers) and in the verdict.');
+      if (!quiet) {
+        fmtVerdict({
+          verdict: 'growth-refused',
+          code: 'BASELINE_GROWTH',
+          markers: FAMILIES.length,
+          growth: growthOccurrences,
+          growth_entries: growth.length,
+          baseline: baselineRel,
+          wall: `${wall}s`,
+        });
+      }
+      return { code: 1, ...totals, violations: growth, growth };
+    }
+
+    if (growth.length > 0) {
+      const prior = Array.isArray(previous && previous.growth_waivers) ? previous.growth_waivers : [];
+      baseline.growth_waivers = [
+        ...prior,
+        {
+          date: today,
+          reason: opts.allowGrowth,
+          occurrences: growthOccurrences,
+          entries: growth.length,
+          markers: [...new Set(growth.map((g) => g.marker))].sort(),
+          files: [...new Set(growth.map((g) => g.rel))].length,
+        },
+      ];
+      if (!quiet) {
+        console.log(`GROWTH RECORDED date=${today} occurrences=${growthOccurrences} entries=${growth.length} reason=${JSON.stringify(opts.allowGrowth)}`);
+      }
+    } else if (previous && Array.isArray(previous.growth_waivers) && previous.growth_waivers.length > 0) {
+      baseline.growth_waivers = previous.growth_waivers;
+    }
+
     mkdirSync(dirname(baselineAbs), { recursive: true });
     writeFileSync(baselineAbs, `${JSON.stringify(baseline, null, 2)}\n`);
     if (!quiet) {
@@ -456,6 +543,10 @@ function runCheck(opts, { quiet = false } = {}) {
         files: totals.files,
         occurrences: totals.occurrences,
         baseline: baselineRel,
+        growth: growthOccurrences,
+        ...(growth.length > 0
+          ? { growth_reason: JSON.stringify(opts.allowGrowth), growth_date: today }
+          : {}),
         wall: `${wall}s`,
       });
     }
@@ -556,7 +647,7 @@ function runSelfTest() {
   try {
     const withBaseline = (mutate) => {
       const dir = makeFixture(runRoot);
-      const w = spawnChecker(['--write-baseline', '--root', dir]);
+      const w = spawnChecker(['--write-baseline', '--root', dir, '--allow-growth=control fixture bootstrap']);
       if (w.code !== 0) throw new Error(`fixture baseline failed: ${w.out}`);
       mutate(dir);
       // The gate reads the index (`git ls-files`), i.e. the committed tree:
@@ -567,7 +658,7 @@ function runSelfTest() {
     const summarize = (res) => {
       if (res.code === 0) return 'exit0:pass';
       if (res.code === 2) return 'exit2:instrument';
-      const codes = [...new Set((res.out.match(/^FAIL (MARKER_[A-Z_]+)/gm) || []).map((l) => l.slice(5)))];
+      const codes = [...new Set((res.out.match(/^FAIL ((?:MARKER|BASELINE)_[A-Z_]+)/gm) || []).map((l) => l.slice(5)))];
       return `exit${res.code}:${codes.join('+') || 'no-code'}`;
     };
 
@@ -637,6 +728,40 @@ function runSelfTest() {
         writeFileSync(p, `${JSON.stringify(j, null, 2)}\n`);
       });
       return summarize(res);
+    }));
+
+    results.push(control('NEG-5 growth without --allow-growth is refused', 'exit1:BASELINE_GROWTH', () => {
+      const dir = makeFixture(runRoot);
+      const boot = spawnChecker(['--write-baseline', '--root', dir, '--allow-growth=control fixture bootstrap']);
+      if (boot.code !== 0) throw new Error(`fixture baseline failed: ${boot.out}`);
+      writeFileSync(join(dir, 'scripts/use-a5sf.mjs'), 'export const a5sfGrowthProbe = 1;\n');
+      gitIn(dir, ['add', '-A']);
+      return summarize(spawnChecker(['--write-baseline', '--root', dir]));
+    }));
+
+    results.push(control('POS-5 shrink passes; growth with a reason is recorded', 'exit0:pass', () => {
+      const dir = makeFixture(runRoot);
+      const boot = spawnChecker(['--write-baseline', '--root', dir, '--allow-growth=control fixture bootstrap']);
+      if (boot.code !== 0) throw new Error(`fixture baseline failed: ${boot.out}`);
+
+      // A shrink (dropping an occurrence) is the normal cleanup edit: no flag required.
+      writeFileSync(join(dir, 'docs/legacy-a5sf.md'), '# legacy\n\nhistory lives here.\n');
+      gitIn(dir, ['add', '-A']);
+      const shrink = spawnChecker(['--write-baseline', '--root', dir]);
+      if (shrink.code !== 0) return `shrink-refused:${summarize(shrink)}`;
+
+      // A growth needs a reason, and the reason must land in the baseline itself.
+      writeFileSync(join(dir, 'scripts/use-a5sf.mjs'), 'export const a5sfGrowthProbe = 1;\n');
+      gitIn(dir, ['add', '-A']);
+      const reason = 'control: exercised the growth waiver on a fixture';
+      const grow = spawnChecker(['--write-baseline', '--root', dir, `--allow-growth=${reason}`]);
+      if (grow.code !== 0) return `growth-refused:${summarize(grow)}`;
+      const written = JSON.parse(readFileSync(join(dir, 'dev/engineering/vocabulary-baseline.json'), 'utf8'));
+      const waivers = Array.isArray(written.growth_waivers) ? written.growth_waivers : [];
+      const last = waivers[waivers.length - 1] || {};
+      const recorded = last.reason === reason && /^\d{4}-\d{2}-\d{2}$/.test(String(last.date));
+      const visible = grow.out.includes(reason) && /growth=\d+/.test(grow.out);
+      return recorded && visible && summarize(grow) === 'exit0:pass' ? 'exit0:pass' : `waiver-missing:${JSON.stringify(last)}`;
     }));
   } finally {
     rmSync(runRoot, { recursive: true, force: true });

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "3e9028afb933d6e2780d91f1515985610c1ef649",
+  "generated_from": "e674b1165b91de0c98d8221872095871efcd2ad2",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1292,9 +1292,9 @@
       "totals": {
         "files": 369,
         "path": 151,
-        "identifier": 7146,
+        "identifier": 7151,
         "prose": 199,
-        "occurrences": 7496
+        "occurrences": 7501
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1847,7 +1847,7 @@
           "identifier": 13
         },
         "scripts/check-temporary-markers.mjs": {
-          "identifier": 26,
+          "identifier": 31,
           "prose": 2
         },
         "scripts/ci-local.test.mjs": {
@@ -5482,5 +5482,17 @@
         }
       }
     }
-  }
+  },
+  "growth_waivers": [
+    {
+      "date": "2026-12-08",
+      "reason": "NEG-5/POS-5 growth controls add a5sf fixture literals that exist only inside throwaway mkdtemp fixtures",
+      "occurrences": 5,
+      "entries": 1,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 1
+    }
+  ]
 }

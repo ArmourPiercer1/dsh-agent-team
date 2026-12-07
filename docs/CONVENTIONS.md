@@ -22,7 +22,9 @@ Enforcement is a committed census, not a tolerance: `scripts/check-temporary-mar
 compares the observed `(marker, file, kind)` counts to
 `dev/engineering/vocabulary-baseline.json`. Growth is `MARKER_NEW`; a vanished occurrence
 is `MARKER_STALE_BASELINE` (shrink by editing the baseline in the same commit). There is
-no percentage threshold. Controls: `pnpm check:markers:controls`.
+no percentage threshold. `--write-baseline` refuses to grow: admitting a new count needs
+`--allow-growth="<reason>"`, which writes the reason and an ISO date into the baseline's
+`growth_waivers` and prints both in the verdict. Controls: `pnpm check:markers:controls`.
 
 ## 2. What each family meant, and whether it is dead
 
@@ -86,7 +88,9 @@ batch. `CORE PATCH BUDGET = 0` and the [AGENTS.md](../AGENTS.md) red lines are u
    `packages/**/dist/**`)? Leave it byte-identical.
 4. Did the change remove occurrences? Regenerate the baseline with
    `node scripts/check-temporary-markers.mjs --write-baseline` in the **same commit** and
-   review the shrink. Never hand-increase a count; a new occurrence is a design defect.
+   review the shrink. That command **refuses** any increase (`BASELINE_GROWTH`); a new
+   occurrence is a design defect, so a genuine exception must say why out loud with
+   `--allow-growth="<reason>"` and lands in the baseline's `growth_waivers`.
 5. Is the edit an irreversible rename from §4? Stop; escalate to the owner.
 6. Run `pnpm check:markers` (expects `verdict=pass`), `pnpm check:markers:controls`
    (expects `failed=0`), and the docs loop `pnpm docs:probe`.
