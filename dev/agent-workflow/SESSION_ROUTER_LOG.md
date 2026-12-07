@@ -13963,3 +13963,9 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **又一次 dist 陷阱**：`packages/runtime/dist` 是**被跟踪**的产物镜像，改 `root.ts` 不重建 dist 就会让门禁 artifacts-at-head 判 drift。已 `pnpm build`（tsc）+ 核对 dist 里比较器确为 `? 1 : -1`。
 - **门禁仍未跑**：09:00 CST 起的 `.49` bsk trial 占着机器（`:3185` 在听），全量门禁要独占。当前 4 笔未推送提交＝`a214d470a`（技能文案）、`fd0de0aa6`（#866 preset）、`278ff7ff9`（r208 日志）、`348f8153e`（#867），等 trial 结束后**一次**门禁全过再推。
 - **回帖**：`#867` 已回根因（含"测试把缺陷写成期望"这条）+ 修法 + 明确"未 commit 前不声称修好"；门禁绿后再回门禁行。https://github.com/ArmourPiercer1/dsh-agent-team/issues/867#issuecomment-7468511288
+
+## Round 210 — 2026-12-07 09:16 (+08) — 巡检（01:15Z 槽）：空轮；顺带记一条调度观察
+
+- **状态**：`gh issue list` 里 01:00Z 之后仅 `#867` 有更新（就是我们自己 01:03Z 的回帖）；pending 已由上一轮（r209）清空。**没有新的外部 issue，没有派任务。**
+- **调度观察（不是缺陷，记下来免得下次误判）**：01:15Z 这一槽的提醒距我清完 pending 只有 **35 秒**就送达（上一槽 00:45Z 的提醒因我在长回合里而积压、09:04 才送到）。结果是"两轮巡检几乎背靠背、状态完全相同"。判定方法：先看 `pending` 的时间戳注释 + `gh issue list --json updatedAt` 的绝对时间，不要因为"刚来过一轮"就假设没有变化，也不要因为"只有一条"就假设有遗漏。
+- **门禁仍等 trial**：`:3185` 仍在监听，`evidence/r20261207090000-bsk-trial/` 里只有 `issues/ logs/ screens/ vom/`，**没有 REPORT.md、没有 teardown.json** ⇒ trial 未收尾，机器不释放。5 笔未推送提交保持不变（`a214d470a`/`fd0de0aa6`/`278ff7ff9`/`348f8153e`/`b9a7a0bfc`）。
