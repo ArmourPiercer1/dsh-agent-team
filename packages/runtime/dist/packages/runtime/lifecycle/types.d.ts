@@ -37,7 +37,7 @@
  *
  * This module NEVER imports upstream code and NEVER reaches into the agent
  * runtime directly: the zero-core budget (CORE PATCH BUDGET = 0) and the
- * p4t6 vocabulary quarantine are enforced by the canonical chain.
+ * census vocabulary quarantine are enforced by the canonical chain.
  *
  * @module @dsh-agent-team/runtime/lifecycle/types
  */

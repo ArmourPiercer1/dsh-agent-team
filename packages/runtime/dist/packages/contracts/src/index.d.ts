@@ -1,8 +1,8 @@
 /**
- * @dsh-agent-team/contracts — frozen shared contracts v1 for DSH Agent Team vNext.
+ * @dsh-agent-team/contracts — frozen shared contracts v1 for DSH Agent Team (Team mode).
  *
  * The single source for the stable, serializable contract vocabulary every
- * other vNext package consumes (Development Plan §9.1): IDs, DTOs, error
+ * other Team-mode package consumes (Development Plan §9.1): IDs, DTOs, error
  * codes, schema version, remote-safe values. This package contains NO
  * business state mutation, NO Cordis service, NO storage, NO React, and NO
  * live Agent dependency (TaskDoc §11.4 P3-T1).

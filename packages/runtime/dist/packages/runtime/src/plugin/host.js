@@ -1967,7 +1967,7 @@ export async function apply(ctx, config) {
             // rationale). Additive optional dep: never in the hard inject array.
             fsBackend,
             // Alpha.5 P2 WIRING + PRODUCT ASSEMBLY (2026-11-05): the LAZY compiled-realm
-            // provider. The a5sf realm is reachable from the product row in ONE of two
+            // provider. The sandbox-first realm is reachable from the product row in ONE of two
             // ways, and the row's enablement law is `a5sfMemberPolicies` (the product
             // declaration, which needs NO provider) OR `config.a5sfEvidencePath` (the
             // evidence sink, which needs this accessor behind it). With NEITHER the row

@@ -20,7 +20,7 @@
  *
  * What this module does NOT define (and must never grow):
  *
- * - no Team SessionEvent vocabulary of any kind (vNext has no Team
+ * - no Team SessionEvent vocabulary of any kind (Team mode has no Team
  *   SessionEvents; the model overlay emits no session events at all — the
  *   binder is the single event emitter, P5-T1 contract);
  * - no TeamDomain record production (the overlay resolves the injected

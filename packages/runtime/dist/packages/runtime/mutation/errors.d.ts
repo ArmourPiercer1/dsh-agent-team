@@ -23,7 +23,7 @@
  *   rejected — no Team actor, human override included, may bypass them;
  * - `UNAUTHORIZED_TRANSITION` — Architecture §20.4 / invariant 40: a
  *   PolicyState transition by an ordinary member (only explicit human /
- *   authorized-leader transitions exist in vNext);
+ *   authorized-leader transitions exist in Team mode);
  * - `IMMUTABLE_CREATION_FIELD` — Architecture §21.2/§21.6: workspace is
  *   immutable after first RUNNING, contextPolicy is immutable after
  *   creation — a post-creation illegal change is a typed rejection;

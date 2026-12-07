@@ -209,7 +209,7 @@ export interface TeamPluginConfig {
     /** The denied model selection of the world (null when none). */
     readonly deniedSelection: Record<string, unknown> | null;
     /**
-     * Alpha.5 P2 WIRING (this round, optional): the JSONL path the a5sf
+     * Alpha.5 P2 WIRING (this round, optional): the JSONL path the sandbox-first
      * guard-consult evidence sink appends to. It comes from the RUN/evidence
      * configuration the operator boots with — the glue never derives, invents
      * or hardcodes it. Enablement law (CORRECTED 2026-11-05): the realm is

@@ -8,7 +8,7 @@
  * - **Root fork**: a NEW TeamSession for the fork child with the SAME
  *   immutable Blueprint snapshot (invariant 10) and EMPTY MemberInstances;
  *   `session.fork` is never patched (zero-core, Architecture §35.2) — the
- *   sidecar is the only vNext effect, created in the crash-safe order
+ *   sidecar is the only Team-mode effect, created in the crash-safe order
  *   (record first, `team-root` binding second) and idempotent on re-runs.
  * - **Member fork**: the child stays an ordinary independent AgentSession
  *   (invariant 62); no Team binding is ever inferred.

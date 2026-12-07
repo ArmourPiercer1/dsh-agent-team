@@ -247,7 +247,7 @@ var __dshFactory = (require) => {
 			 * entry activates the "团队" view tab (D13) and the chevron toggles the
 			 * expansion.
 			 *
-			 * P9-T5 (S3-C) mechanical adaptation (plan §8.6): the dock reads the vNext
+			 * P9-T5 (S3-C) mechanical adaptation (plan §8.6): the dock reads the Team-mode
 			 * projection mirror + normalized snapshot instead of the leader-keyed view
 			 * mirror; N comes from the projection lifecycle (never the session log), M
 			 * from the frozen team-wide ledger summary (never a per-row sum), and the
@@ -421,7 +421,7 @@ var __dshFactory = (require) => {
 			/**
 			 * Team conversation view entry: the "团队" tab (P9-T6 collapse). Every
 			 * section — zero state, timeline, members, activity, and the durable
-			 * ledger Events surface — resolves the current session through the vNext
+			 * ledger Events surface — resolves the current session through the Team-mode
 			 * projection path (the per-session projection mirror plus the per-team
 			 * ledger store), cold-pulled once when the mirror lacks the session (the
 			 * frames win), and renders the one-line zero state for every non-team
@@ -1460,7 +1460,7 @@ var __dshFactory = (require) => {
 			 * TS only. @module @dsh-agent-team/client/plugin/team-mount-core
 			 */
 			/**
-			 * The injected services (only the seams the mount actually reads — vNext
+			 * The injected services (only the seams the mount actually reads — Team-mode
 			 * registers NO conversation chat node, so the legacy marker event face is
 			 * never consumed; `uiConversation` is injected for its UserText DISPLAY
 			 * registry only, see issue #851 below).
@@ -3874,7 +3874,7 @@ var __dshFactory = (require) => {
 			}, exports: {} };
 		__mods["state/team-session-resolution.js"] = { done: false, fn: function (exports) {
 			/**
-			 * P9-T4 (S3-A) — team-session resolution over the vNext projection mirror.
+			 * P9-T4 (S3-A) — team-session resolution over the Team-mode projection mirror.
 			 *
 			 * The vNext successor of the legacy `resolveTeamView` (the frozen legacy
 			 * fork's derivation, evidence only — the transitional client bridge was
@@ -4350,7 +4350,7 @@ var __dshFactory = (require) => {
 			 * vocabulary. PROVENANCE (the client may not import the host package —
 			 * `packages/runtime` is host-side authority):
 			 * `packages/runtime/src/plugin/projection-source.ts` `FACT_TYPE_CATEGORY`
-			 * (the 19-fact vNext vocabulary — 12 + the TCM-M3 `team-root-work-delivered`
+			 * (the 19-fact Team-mode vocabulary — 12 + the TCM-M3 `team-root-work-delivered`
 			 * terminal record + the strict-read `artifact-read-granted` durable
 			 * authorization grant + the pre-alpha3 PR-C `capability-runtime-event`
 			 * compatibility telemetry + the four pre-alpha3 PR-E requirement / recovery
@@ -5744,7 +5744,7 @@ var __dshFactory = (require) => {
 			 * the current one highlight (D7).
 			 *
 			 * P9-T5 (S3-C) mechanical adaptation (plan §8.4): the section reads the
-			 * vNext snapshot + durable-ledger model instead of the leader-keyed view;
+			 * Team-mode snapshot + durable-ledger model instead of the leader-keyed view;
 			 * the three-state status vocabulary becomes the five-state §7.2 display
 			 * status (the "bound" state is superseded by "created").
 			 *
@@ -6334,7 +6334,7 @@ var __dshFactory = (require) => {
 			 * the loud error note, the row-click session navigation (D9), and the
 			 * local window state — while the input is rewritten from the compat
 			 * `TeamView` (snapshot approvals/messages + wire `olderMessages` +
-			 * `messagesBefore` anchor paging) to the vNext durable surface: the
+			 * `messagesBefore` anchor paging) to the Team-mode durable surface: the
 			 * `TeamUiLedgerModel` over the ledger store's loaded entries. The store
 			 * pages FORWARD from the ledger head, so the legacy anchor wire-paging arm
 			 * is gone: "load earlier" is a pure local window deepening over the loaded
@@ -18160,10 +18160,10 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			}, exports: {} };
 		__mods["../../contracts/src/index.js"] = { done: false, fn: function (exports) {
 			/**
-			 * @dsh-agent-team/contracts — frozen shared contracts v1 for DSH Agent Team vNext.
+			 * @dsh-agent-team/contracts — frozen shared contracts v1 for DSH Agent Team (Team mode).
 			 *
 			 * The single source for the stable, serializable contract vocabulary every
-			 * other vNext package consumes (Development Plan §9.1): IDs, DTOs, error
+			 * other Team-mode package consumes (Development Plan §9.1): IDs, DTOs, error
 			 * codes, schema version, remote-safe values. This package contains NO
 			 * business state mutation, NO Cordis service, NO storage, NO React, and NO
 			 * live Agent dependency (TaskDoc §11.4 P3-T1).
@@ -18804,7 +18804,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    MEMBER_NOT_FOUND: 'MEMBER_NOT_FOUND',
 			    /** A value carries the legacy `memberId` field, the forbidden legacy identity authority. */
 			    LEGACY_MEMBER_ID_REJECTED: 'LEGACY_MEMBER_ID_REJECTED',
-			    /** A value uses a legacy Team SessionEvent name (vNext has no Team SessionEvents, invariant 42). */
+			    /** A value uses a legacy Team SessionEvent name (Team mode has no Team SessionEvents, invariant 42). */
 			    LEGACY_TEAM_SESSION_EVENT_REJECTED: 'LEGACY_TEAM_SESSION_EVENT_REJECTED',
 			    /** A record carries a schema version different from the version the consumer expects. */
 			    SCHEMA_VERSION_MISMATCH: 'SCHEMA_VERSION_MISMATCH',
@@ -19056,14 +19056,14 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 *   (invariant 23); the child session id uses the same structural rules.
 			 *
 			 * The upstream DSH session id is an opaque branded string (upstream public
-			 * contract; minted as `session-<n>` by the session store). The vNext
+			 * contract; minted as `session-<n>` by the session store). The Team-mode
 			 * boundary rules here only reject structurally unusable values:
 			 * non-empty, <= 255 chars, no control characters, no whitespace.
 			 *
 			 * Pure module: no I/O, no live Agent, no runtime environment assumptions.
 			 * @module @dsh-agent-team/contracts/ids/session-id
 			 */
-			/** Maximum structural length of any DSH session id in vNext contracts. */
+			/** Maximum structural length of any DSH session id in Team-mode contracts. */
 			const SESSION_ID_MAX_LENGTH = 255;
 			Object.defineProperty(exports, "SESSION_ID_MAX_LENGTH", { enumerable: true, get: () => SESSION_ID_MAX_LENGTH });
 			function assertSessionIdValue(raw, field, code) {
@@ -20112,7 +20112,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 * Frozen Architecture facts (invariant numbers refer to Architecture §42):
 			 *
 			 * - **Any relevant DSH Session must be resolvable to
-			 *   `ordinary | team-root | team-member`** (§14.3 C). This is the vNext
+			 *   `ordinary | team-root | team-member`** (§14.3 C). This is the Team-mode
 			 *   replacement for the legacy projection's event-scan heuristics: the
 			 *   binding is a durable TeamDomain fact, not a session-event vocabulary.
 			 * - **A member binding provides `childSessionId -> rootSessionId ->
@@ -20341,7 +20341,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 * and expressed Team coordination facts as Team-specific DSH SessionEvents
 			 * (`team/member-bound`, `team/progress`, `team/control-request`,
 			 * `team/control-decision`, `team/message`) written into the upstream
-			 * session log. Both are exactly what vNext must not do:
+			 * session log. Both are exactly what Team mode must not do:
 			 *
 			 * - the legacy `memberId` authority is the acceptance-criterion anti-pattern
 			 *   of P3-T1 (contracts must not carry legacy MemberId authority);
@@ -20351,21 +20351,21 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 *
 			 * What this module provides:
 			 *
-			 * - `LEGACY_FORBIDDEN_FIELDS` — field names that no vNext DTO may carry
+			 * - `LEGACY_FORBIDDEN_FIELDS` — field names that no Team-mode DTO may carry
 			 *   (`memberId`). DTO parsers reject them with `LEGACY_MEMBER_ID_REJECTED`.
 			 * - `LEGACY_TEAM_SESSION_EVENT_NAMES` — the legacy event vocabulary,
 			 *   frozen as DETECTION vocabulary only: it exists so the read-only legacy
 			 *   import path (invariant 65: existing legacy Team Sessions are read-only,
 			 *   never auto-migrated) can recognize legacy records, and so any attempt
-			 *   to emit a name from this list through a vNext surface fails with
-			 *   `LEGACY_TEAM_SESSION_EVENT_REJECTED`. vNext itself defines NO team
+			 *   to emit a name from this list through a Team-mode surface fails with
+			 *   `LEGACY_TEAM_SESSION_EVENT_REJECTED`. Team mode itself defines NO team
 			 *   session event names in this contract.
 			 *
 			 * Pure module: no I/O, no live Agent, no runtime environment assumptions.
 			 * @module @dsh-agent-team/contracts/legacy-vocabulary
 			 */
 			/**
-			 * Field names that no vNext DTO or record may carry. Their presence means
+			 * Field names that no Team-mode DTO or record may carry. Their presence means
 			 * the value carries the legacy `memberId` identity authority.
 			 */
 			const LEGACY_FORBIDDEN_FIELDS = ['memberId'];
@@ -20373,8 +20373,8 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			/**
 			 * The legacy Team SessionEvent vocabulary (frozen fork `packages/team`).
 			 *
-			 * DETECTION ONLY. vNext has no Team SessionEvents (invariant 42); these
-			 * names appear in vNext code solely to recognize and reject legacy values
+			 * DETECTION ONLY. Team mode has no Team SessionEvents (invariant 42); these
+			 * names appear in Team-mode code solely to recognize and reject legacy values
 			 * on the read-only import path.
 			 */
 			const LEGACY_TEAM_SESSION_EVENT_NAMES = [
@@ -20398,7 +20398,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 * Assert that `name` is not a legacy Team SessionEvent name.
 			 * @param name - the event name to check.
 			 * @throws `LEGACY_TEAM_SESSION_EVENT_REJECTED` when the name is a legacy
-			 *   Team SessionEvent name (vNext has no such vocabulary, invariant 42).
+			 *   Team SessionEvent name (Team mode has no such vocabulary, invariant 42).
 			 */
 			function assertNotLegacyTeamSessionEvent(name) {
 			    if (isLegacyTeamSessionEventName(name)) {
@@ -22720,7 +22720,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			/**
 			 * Low-level string rules shared by the identity modules.
 			 *
-			 * These are the vNext boundary rules for values that originate outside the
+			 * These are the Team-mode boundary rules for values that originate outside the
 			 * Team contract (upstream DSH session ids, blueprint identifiers, labels,
 			 * workspace paths). They reject structurally unusable strings (empty,
 			 * control characters, over-length) without inventing an upstream format:
@@ -22806,7 +22806,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			/**
 			 * Shared strict-validation pipeline for versioned DTO records.
 			 *
-			 * Every vNext DTO is a CLOSED, lossless-JSON record: plain object only, no
+			 * Every Team-mode DTO is a CLOSED, lossless-JSON record: plain object only, no
 			 * legacy-forbidden fields, no unknown fields (frozen shape — unknown
 			 * fields mean the value comes from a different schema generation or a
 			 * foreign vocabulary), schema version stamped and checked, every field

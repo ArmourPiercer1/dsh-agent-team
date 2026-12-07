@@ -1,7 +1,7 @@
 /**
  * Shared strict-validation pipeline for versioned DTO records.
  *
- * Every vNext DTO is a CLOSED, lossless-JSON record: plain object only, no
+ * Every Team-mode DTO is a CLOSED, lossless-JSON record: plain object only, no
  * legacy-forbidden fields, no unknown fields (frozen shape — unknown
  * fields mean the value comes from a different schema generation or a
  * foreign vocabulary), schema version stamped and checked, every field

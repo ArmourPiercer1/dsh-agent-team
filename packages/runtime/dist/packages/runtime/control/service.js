@@ -24,7 +24,7 @@
  *   (invariant 41: TeamDomain is the Team control-plane durable authority).
  *
  * Durable fact rows (append-only ledger facts; kebab vocabulary — the
- * p4t6 scanner's legacy denylist is slash-prefixed Team SessionEvent
+ * census scanner's legacy denylist is slash-prefixed Team SessionEvent
  * names, so these are structurally disjoint):
  * - `control-request-recorded`  — one ControlRequest row;
  * - `control-decision-recorded` — one ControlDecision row per request
@@ -176,7 +176,7 @@ import { CONTROL_ERROR_CODES, ControlError, } from './errors.js';
 import { REVIEW_CAPABILITY_ENTRIES, ReviewCapabilityCandidate, decisionCapabilityEvidenceFrom, evaluateReviewCapability, } from '../review-authority/index.js';
 import { PERMISSION_OVERLAY_EFFECT_VALUES, } from '../../storage/schema/permission-overlay.js';
 import { APPROVAL_CASE_IDENTITY_PROBLEMS, APPROVAL_CASE_READ_PROBLEMS, CONTROL_AUTHORITY_MATCHER_KINDS, CONTROL_AUTHORITY_RECHECK_KINDS, CONTROL_CASE_OUTCOMES, CONTROL_CASE_TERMINAL_OUTCOMES, CONTROL_DECISION_REASON_VALUES, CONTROL_DECISION_REASONS, CONTROL_DECISION_VALUES, CONTROL_DECISION_VALUE_VALUES, CONTROL_EXECUTION_COUPLINGS, CONTROL_EXECUTION_COUPLING_VALUES, CONTROL_LEG_TERMINAL_REASONS, CONTROL_LEG_TERMINAL_REASON_VALUES, CONTROL_GUARD_BLOCK_REASONS, CONTROL_REQUEST_KINDS, CONTROL_REQUEST_KIND_VALUES, CURRENT_LEG_TRANSFER_CAUSES, CONTROL_RESOLVER_ROLES, CONTROL_SUBJECT_KINDS, controlEscalationSuccessor, hasAuthorityResolver, isControlAuthorityScope, isProposalAuthorityPosition, PA_CONTROL_MANIFEST_SCHEMA, paManifestClassOf, parsePaControlManifest, } from './types.js';
-// --- closed fact vocabulary (kebab; p4t6-scanner safe by construction) -------------
+// --- closed fact vocabulary (kebab; census-scanner safe by construction) -------------
 /** The durable ControlRequest fact family. */
 const FACT_REQUEST = 'control-request-recorded';
 /** The durable ControlDecision fact family. */

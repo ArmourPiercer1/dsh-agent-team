@@ -1,7 +1,7 @@
 /**
  * OperationJournal protocol types (TaskDoc §11.5 P4-T2).
  *
- * The vNext TeamDomain is not a cross-table ACID database (Architecture
+ * The Team-mode TeamDomain is not a cross-table ACID database (Architecture
  * §14.4): every TeamDomain write, the external DSH Session/Agent creation,
  * and the ledger append are separate durable boundaries with a crash
  * possible between any two of them (Development Plan §17.3). The protocol

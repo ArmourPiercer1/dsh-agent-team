@@ -1,5 +1,5 @@
 /**
- * The vNext domain package's blueprint module: parsing, strong validation,
+ * The Team-mode domain package's blueprint module: parsing, strong validation,
  * derived content hashing, snapshot refs, and the read-only catalog.
  *
  * Everything here is pure domain code: no I/O, no `node:` builtins, no

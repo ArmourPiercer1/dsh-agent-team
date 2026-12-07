@@ -13,7 +13,7 @@
  *   (invariant 23); the child session id uses the same structural rules.
  *
  * The upstream DSH session id is an opaque branded string (upstream public
- * contract; minted as `session-<n>` by the session store). The vNext
+ * contract; minted as `session-<n>` by the session store). The Team-mode
  * boundary rules here only reject structurally unusable values:
  * non-empty, <= 255 chars, no control characters, no whitespace.
  *
@@ -21,7 +21,7 @@
  * @module @dsh-agent-team/contracts/ids/session-id
  */
 import { assertIsString, assertStringRules } from './common.js';
-/** Maximum structural length of any DSH session id in vNext contracts. */
+/** Maximum structural length of any DSH session id in Team-mode contracts. */
 export const SESSION_ID_MAX_LENGTH = 255;
 function assertSessionIdValue(raw, field, code) {
     const value = assertIsString(raw, field, code);

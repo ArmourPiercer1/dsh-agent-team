@@ -5,7 +5,7 @@
  *
  * The frozen `packages/remote` library ships a SYNCHRONOUS dispatcher and
  * twelve synchronous ports (its design note §6: the ports are pure reads
- * over injected tables). The vNext production facades are ASYNC (durable
+ * over injected tables). The Team-mode production facades are ASYNC (durable
  * repository writes, the action router's team lock, the lifecycle chains,
  * the compatibility prober). This module is the PRODUCTION async mirror:
  *

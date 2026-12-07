@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "2caf136a4a9f3b89516945b224027a992f10ddd5",
+  "generated_from": "342c2cf3216d69d1d5dcfdf56bb15c81eb07df93",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 365,
         "path": 62,
-        "identifier": 961,
-        "prose": 441,
-        "occurrences": 1464
+        "identifier": 960,
+        "prose": 419,
+        "occurrences": 1441
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -230,8 +230,8 @@
           "prose": 1
         },
         "packages/client/composition-shim/client-bundle.js": {
-          "identifier": 3,
-          "prose": 62
+          "identifier": 2,
+          "prose": 40
         },
         "packages/client/package.json": {
           "identifier": 1
