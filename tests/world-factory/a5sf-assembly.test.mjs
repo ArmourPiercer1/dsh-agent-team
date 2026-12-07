@@ -1896,3 +1896,105 @@ test('ACK-2b (allowEmpty 2026-11-03) `allowEmpty` acknowledges only an EMPTY fro
     await world.realm.dispose()
   }
 })
+
+// ===========================================================================
+// Issue #872 — the realm's OWN scope teardown is not a lost shadow, and the
+// invalidation line must identify itself. Live trial 2026-12-07: eight Members
+// each logged one byte-identical `INVALIDATED` line on exit, `uncovered=[]`,
+// with zero A5SF refusals in the whole round.
+// ===========================================================================
+
+test('TEARDOWN-1 (issue #872) the Member scope teardown never invents an invalidation', async () => {
+  // PRODUCTION SHAPE (measured on the pinned host): `close()` disposes the live
+  // agents BEFORE the realm disposers. The realm listens for `tools/change` on
+  // that very scope fiber, and Cordis unloads disposers in REVERSE registration
+  // order with the fiber already UNLOADING — so the Team-tool registration's
+  // disposer (registered AFTER the attach) emits FIRST, this verifier reads a
+  // surface that lost an UNMANAGED name, and pre-fix it recorded a false
+  // invalidation (`uncovered=[]`, `surfaceRemoved=[x_assembly_team_tool]`).
+  const moduleA = writeNativeModule('t872a', [{ name: 'read', reads: true }, { name: 'write', constant: 'written' }])
+  const world = await makeWorld('issue872-teardown', { bindingIdentities: [], modules: [moduleA] })
+  const { realm, agentCtx, agentKey, config } = world
+  const logged = []
+  const realError = console.error
+  let disposedFiber = false
+  try {
+    await row.attachA5sfNativeToolModules(realm, agentCtx, config, agentKey)
+    // The product glue's later registration: a name that must be gone at
+    // teardown (the Team tools / builtin-deny restriction). Same shape as
+    // GAP2b-control, registered AFTER the attach so its disposer runs first.
+    agentCtx.get('tools').register({
+      name: 'x_assembly_team_tool',
+      description: 'product registration that unloads before the realm disposer',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
+      async execute() {
+        return 'team'
+      },
+    })
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    assert.equal(realm.nativeInvalidation ?? null, null, 'healthy after the baseline window')
+
+    console.error = (...args) => { logged.push(args.map(String).join(' ')) }
+    await agentCtx.fiber.dispose()
+    disposedFiber = true
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    // The teardown is TERMINAL by the time the await returns (Cordis moves the
+    // fiber from UNLOADING=5 through DISPOSED=4); the guard reads the state while
+    // the disposers are still running.
+    assert.ok(agentCtx.fiber.state >= 4, `the member fiber is torn down (state ${agentCtx.fiber.state})`)
+    assert.equal(realm.nativeInvalidation ?? null, null, `a scope teardown must NOT be recorded as an invalidation: ${JSON.stringify(realm.nativeInvalidation)}`)
+    assert.deepEqual(logged, [], 'no INVALIDATED line at teardown')
+  } finally {
+    console.error = realError
+    if (!disposedFiber) await realm.dispose().catch(() => {})
+  }
+})
+
+test('TEARDOWN-2 (issue #872) C1 survives the teardown guard: an external holder still invalidates while the Member fiber is ACTIVE', async () => {
+  // The guard must key on the MEMBER scope fiber, never on router-fiber
+  // activity: disposing every shadow fiber leaves the member fiber ACTIVE and is
+  // exactly the P0 leak class C1 protects. A guard widened to "any fiber not
+  // active" would go red here.
+  const moduleA = writeNativeModule('t872b', [{ name: 'read', reads: true }, { name: 'write', constant: 'written' }])
+  const world = await makeWorld('issue872-c1', { bindingIdentities: [], modules: [moduleA] })
+  const { realm, agentCtx, agentKey, config } = world
+  try {
+    const fibers = await row.attachA5sfNativeToolModules(realm, agentCtx, config, agentKey)
+    await realm.whenNativeVerificationSettled()
+    assert.equal(agentCtx.fiber.state, 2, 'the member fiber is ACTIVE before the external teardown')
+    await fibers[0].dispose()
+    const record = await waitForInvalidation(realm)
+    assert.notEqual(record, null, 'an external holder disposing the shadow must still INVALIDATE while the member fiber is active')
+    assert.ok(record.uncovered.includes('write'), `the event names the lost route(s): ${JSON.stringify(record.uncovered)}`)
+    await realm.whenNativeVerificationSettled()
+  } finally {
+    await realm.dispose()
+  }
+})
+
+test('TEARDOWN-3 (issue #872) the invalidation log names the member and the observation time', async () => {
+  const lateModule = writeLateModule('t872c', 'x_assembly_probe')
+  const world = await makeWorld('issue872-log', { bindingIdentities: [], modules: [lateModule] })
+  const { realm, agentCtx, agentKey, config } = world
+  const logged = []
+  const realError = console.error
+  try {
+    console.error = (...args) => { logged.push(args.map(String).join(' ')) }
+    await row.attachA5sfNativeToolModules(realm, agentCtx, config, agentKey)
+    await realm.whenNativeVerificationSettled()
+    const record = await waitForInvalidation(realm)
+    assert.notEqual(record, null, 'the late registration is a REAL invalidation and is still recorded')
+    assert.equal(logged.length, 1, `exactly one line for one invalidation: ${JSON.stringify(logged)}`)
+    const line = logged[0]
+    assert.ok(line.startsWith('a5sf: native tool shadow INVALIDATED (a5sf-native-invalidation/1)'), `the preflight prefix is byte-exact: ${line}`)
+    assert.ok(line.includes('member="member-assembly-a"'), `the line names the member: ${line}`)
+    assert.match(line, /observedAt=\d{4}-\d{2}-\d{2}T[\d:.]+Z/, `the line carries the record's observation time: ${line}`)
+    assert.ok(line.includes('surfaceRemoved=[]') && line.includes('lateRegistrations=["x_assembly_probe"]'), `the line prints the other three arrays: ${line}`)
+    await realm.whenNativeVerificationSettled()
+  } finally {
+    console.error = realError
+    await realm.dispose()
+  }
+})

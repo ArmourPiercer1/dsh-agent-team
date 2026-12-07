@@ -1256,9 +1256,24 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
     // THE EVENT RECORD. The realm exposes the typed record (a caller can read
     // `nativeInvalidation`); the process log names it too because the live glue
     // is not changed by this lane. This is a REPORT, not a second authority.
+    //
+    // SELF-IDENTIFYING (issue #872): eight Members used to print one
+    // byte-identical line each, so a REAL invalidation and a teardown artifact
+    // were indistinguishable in the log. The member identity and the record's
+    // own `observedAt` are already in scope — no new contract field; the other
+    // three arrays are printed because the generic reason covers a non-empty
+    // `surfaceAdded`/`surfaceRemoved`, which the old line hid entirely.
+    // The `a5sf: native tool shadow INVALIDATED (` prefix stays byte-exact:
+    // the acceptance preflight matches it as a prefix.
     console.error(
       `a5sf: native tool shadow INVALIDATED (${record.schema}): ${record.reason}; `
-      + `uncovered=${JSON.stringify(record.uncovered)}; managed tools are now REFUSED at admission, `
+      + `member=${JSON.stringify(installation.members[0]?.identity?.memberInstanceId ?? null)}; `
+      + `observedAt=${record.observedAt}; `
+      + `uncovered=${JSON.stringify(record.uncovered)}; `
+      + `surfaceAdded=${JSON.stringify(record.surfaceAdded)}; `
+      + `surfaceRemoved=${JSON.stringify(record.surfaceRemoved)}; `
+      + `lateRegistrations=${JSON.stringify(record.lateRegistrations)}; `
+      + 'managed tools are now REFUSED at admission, '
       + 'disposing every router fiber to restore the preset surface',
     )
     // DEFER THE TEARDOWN ONE MICROTASK (event-driven registration shape,
@@ -1291,6 +1306,40 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
   const verifyRoutedSurface = (scope: unknown): void => {
     if (disposed || invalidation !== null) return
     if (expectedDefinitions.size === 0 && expectedSurfaceNames === undefined) return
+    // TEARDOWN IS NOT A LOST SHADOW (issue #872, live trial 2026-12-07: 8
+    // Members each printed one byte-identical false `INVALIDATED` line on exit
+    // with `uncovered=[]` and zero A5SF refusals in the whole round).
+    //
+    // MEASURED MECHANISM. `close()` disposes the live agents BEFORE the realm
+    // disposers run (agent-bindings.mjs: the agent `dispose()` loop precedes the
+    // A5SF realm disposers). The realm mounted on the agent's scope fiber, so its
+    // `tools/change` listener lives on that very fiber. Cordis unloads a fiber's
+    // disposers in REVERSE registration order with `Fiber.state` already
+    // UNLOADING, and the product glue registers the Team tools + the builtin
+    // deny restriction AFTER this verifier — so their disposers run FIRST, and
+    // each registration's disposer emits `tools/change` (scope store onChange ->
+    // ToolRuntime emit, the emit passing no thisArg so no scope filter applies).
+    // This realm then reads the surface, finds its MANAGED definitions intact
+    // (`uncovered=[]`) and the unmanaged Team/deny names gone (`surfaceRemoved`
+    // non-empty) => `lostShadow=false, changedSurface=true` => the generic
+    // "surface changed" record. Nothing can dispatch after this point, so that
+    // removal is teardown, not a lost shadow.
+    //
+    // WHY THIS DOES NOT WEAKEN C1 (the P0 leak class): the guard keys on the
+    // MEMBER/AGENT scope fiber's state, never on router-fiber activity. An
+    // external holder disposing every routed fiber leaves the member fiber
+    // ACTIVE, so `verifyRoutedSurface` still runs and still invalidates. The
+    // row's own refusal path detaches this verifier before disposing, so it
+    // never reaches the guard. Only the RECORD is suppressed; the record-first
+    // ordering and the admission deny are untouched, and every non-teardown
+    // path stays byte-identical.
+    //
+    // Cordis FiberState.UNLOADING is a `const enum` erased at build time (no
+    // runtime symbol; `isolatedModules` forbids the value import), so the
+    // numeric state is compared directly and the behaviour is pinned by the
+    // teardown tests instead of by the symbol.
+    const teardownState = (installation.members[0]?.ctx as { fiber?: { state?: number } } | undefined)?.fiber?.state
+    if (teardownState === 5) return
     // C1 (review 2026-11-03): do NOT bail out when no routed fiber is still
     // active. An external holder of the returned fibers can dispose EVERY one of
     // them, which is exactly "the shadow is gone": returning here let the Member
