@@ -1,0 +1,15 @@
+# install (in use) — rc.5 host tests/deepseek-harness-next 0.2.2-rc.5 @ 9c2670d3, 2026-12-07T17:04:49+08:00
+# cmd: DSH_HOME=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2 node apps/cli/lib/bin.js plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'
+
++ dsh-agent-team 0.3.0-trial.49
+Done in 38.8s using pnpm v11.28.5
+
+## pin check
+    "dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49"
+lockfile 40-hex:
+bb1addc8a9dee5d22d32331d2483c59f475aa7d4
+tag peel (repo):
+bb1addc8a9dee5d22d32331d2483c59f475aa7d4
+
+## install via real remote (github: tarball), NOT local mirror
+0

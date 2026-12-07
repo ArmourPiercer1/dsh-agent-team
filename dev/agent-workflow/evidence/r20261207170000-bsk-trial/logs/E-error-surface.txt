@@ -1,0 +1,36 @@
+E — 错误面：用户实际读到的文字（trial v0.3.0-trial.49）
+
+E1 治理 deny → Worker 侧错误面（可读性好，PASS）
+- 触发：17:25:27 在「团队 → 治理介入」对 `ctrl-1u1icyq0i9oo4v0rcvhss0ch` 点「拒绝」。
+- Worker 在对话里读到（VOM: D0c-after-deny-chat）：
+  ```
+  Error: ADMISSION_APPROVAL_DENIED: the durable control decision for "ctrl-1u1icyq0i9oo4v0rcvhss0ch" is deny; the call is refused
+  ```
+- 用户可见：结构化一行 + 明确 control id + decision 词，能定位到具体哪次裁决；
+  Worker 随后把整段原文回述给 Leader（C 段落里可见），没有静默。
+- 判定：PASS。
+
+E2 宿主重启后的 allow 路径 → 静默（FAIL，归 #876）
+- 触发：17:30:01 allow 遗留待裁决 `ctrl-03q4fsl1wmvaxi1oev8s31i9`。
+- 用户读到的：**什么都没有**。界面上「项待裁决」归 0、`活动结束` 不出现、无 toast / 无错误 / 无进度条，
+  成员组仍显示 `Worker · 1 已激活`；只有 Leader 自己在对话里反复写 running（"still RUNNING. This looks stuck/hung"）。
+- 与 E1 对比：deny 有明确错误，allow 后恢复失败却完全静默 —— 同一类"决策已生效"的路径，错误面不一致。
+- 判定：FAIL（已作为 #876 第二次复现的证据，本轮不新开 issue）。
+
+E3「新建团队」坏输入：未选蓝图就点「创建团队」（PASS）
+- 按钮本身 `创建团队 [disabled]`，并在对话框内给出一行说明：
+  `先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。`
+- 用户可见：禁用态 + 原因说明，不是点了没反应。
+- 判定：PASS。
+
+E4 输入框越界引用 `@/../../etc/passwd`（未观察到提示）
+- 在对话输入框 fill `@/../../etc/passwd`（VOM: E2-oob-input，截图 screens/E2-oob-input.png）。
+- 观察到的：文本正常进入输入框（`textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [filled] ="@/../../etc/passwd"`），
+  页面**没有任何越界/非法路径提示**（无红字、无 toast、无 inline 校验文案），历史气泡里也把它当普通按钮文本渲染。
+- 结合上一轮（15:00）同样"未观察到"，判断为 `fill` 未触发按键级 @ 补全交互，而不是产品缺少校验；
+  本轮按纪律只记「未观察到」，不新开 issue。
+- 判定：未观察到。
+
+E5 本轮 E 段结论
+- 有明确人工动作（deny）时错误面清晰；
+- 恢复执行失败（allow 后）时完全静默 —— 这是本轮最影响体验的错误面缺口，已并入 #876。
