@@ -13952,3 +13952,14 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **门禁未跑**：09:00 CST 有一个 `.49` 真实浏览器 trial 占机，全量门禁要独占。已 commit 本地（`fd0de0aa6`），**未推送**——按纪律只有 `DSH-CI-VERDICT pass pass=10 fail=0 drift=0` 之后才 push。这也意味着 #866 的修复**不在任何 trial tag 里**，issue 回帖已明写不声称"浏览器里已看到新默认值"。
 - **交叉引用**：在 `#859` 回帖说明——默认值走 `standard` 时用户不只遇到"建完即失联"，还同时用错了 persona；#866 修掉后，下个 trial 若仍空首页可先排除"preset 选错"这一变量。
 - **等门禁的债**：`a214d470a`（技能文案修）与 `fd0de0aa6`（本修）都欠一次全量门禁；两笔会在 trial 结束后**同一次**门禁里一起过（门禁读 HEAD 的 commit，bundle 已在 `fd0de0aa6` 内重建，日志/文档提交不改 bundle）。
+
+## Round 209 — 2026-12-07 09:15 (+08) — 巡检（00:45Z 槽）：#867 = 复活排序方向反了，"最新优先"修掉；门禁仍被 trial 占着
+
+- **pending 判定**：8 条 pending 里只有 **#867 是真正的外部新 issue**（UED 那边报的）；#866 的两条评论是我们自己的回帖，#859 那条也是。其余是上一轮已处理的我们自己的评论回声。
+- **#867 根因（不是"批大小"，是排序方向）**：`root.ts:5360-5365` 候选按 `TeamSession.createdAt` **升序**排（最旧优先），`:5385-5394` 撞上 `BOOT_ROOT_REVIVE_CAP = 8`（`:5260`）后把余下的记 typed COLD `revive-cap-exceeded`。两条各自都对，合起来**结构性饿死最新的根**：真实 home 12 个 durable 根，每次 boot 固定复活最旧 8 个、新建的 4 个永远不进名单——正是 #826 的反面（#826 要的是"重启后回到你刚才在用的团队"）。报告者的日志（三次启动逐字相同的 8 个 + 4 个从未复活的新根）与代码逐条对上。
+- **还有一句假话**：`root.ts:5220-5225` 的注释声称上限 8 "far above the observed number of durable roots a home carries, so in practice it never binds"——真实 home 12 个，它 binds 了，而且方向错。已一并订正为"binds，所以必须落在最旧的那些根上"。
+- **为什么测试没抓到**：`issue826-restart-root-revive.test.ts:452-470` 的 `C3` **把缺陷写成了期望**——注释原文 "the ninth (latest createdAt) root is never attempted"。已改成"被丢弃的是**最旧**的那个"，并新增 `C3b`（12 根形状，断言最新的 `cap-12` **必须**被复活）——这条在旧比较器下必红。`H1`/`C1` 的精确调用序断言随方向翻转（它们的 fixture 本来就是那个时间序，不是迁就实现：C1 的 cold=11-02 比 ok=11-01 新）。
+- **修法**：`createdAt` 降序 + session id 升序（确定性纯比较器）；cap 与 typed COLD 不变（只是延迟上界，超出的是**最旧**的）。提交 `348f8153e`，含重建的**被跟踪** dist 镜像 `packages/runtime/dist/.../root.js`（这个不在 client bundle 里，subagent 用 grep 证实 bundle 0 命中——所以本轮不需要重打 composition bundle）。
+- **又一次 dist 陷阱**：`packages/runtime/dist` 是**被跟踪**的产物镜像，改 `root.ts` 不重建 dist 就会让门禁 artifacts-at-head 判 drift。已 `pnpm build`（tsc）+ 核对 dist 里比较器确为 `? 1 : -1`。
+- **门禁仍未跑**：09:00 CST 起的 `.49` bsk trial 占着机器（`:3185` 在听），全量门禁要独占。当前 4 笔未推送提交＝`a214d470a`（技能文案）、`fd0de0aa6`（#866 preset）、`278ff7ff9`（r208 日志）、`348f8153e`（#867），等 trial 结束后**一次**门禁全过再推。
+- **回帖**：`#867` 已回根因（含"测试把缺陷写成期望"这条）+ 修法 + 明确"未 commit 前不声称修好"；门禁绿后再回门禁行。https://github.com/ArmourPiercer1/dsh-agent-team/issues/867#issuecomment-7468511288
