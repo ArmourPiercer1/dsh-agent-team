@@ -297,6 +297,15 @@ export function TeamInterventions({
         const requiredLabel = row.item.requiredAuthority === undefined
           ? '-'
           : labelOf(AUTHORITY_LABEL_KEYS, row.item.requiredAuthority, t)
+        // #875: the VISIBLE sentences are also the ACCESSIBLE names. A
+        // role-less `span` takes its accessible name from `title` over its
+        // text content, so after #873 the sighted UI was Chinese while AT
+        // still announced the raw wire enum. `aria-label` outranks `title`
+        // in the name computation; the raw line stays in `title` for the
+        // operator. The text and the label are the SAME variable so they can
+        // never drift; sighted output is byte-identical to #873.
+        const summaryLabel = `${kindLabel} \u00b7 ${statusLabel} \u00b7 ${responseLabel}`
+        const authoritiesLabel = `${currentLabel} \u2192 ${requiredLabel}`
         return (
           <div
             key={row.item.interventionId}
@@ -311,11 +320,21 @@ export function TeamInterventions({
             data-intervention-current={row.item.currentReviewAuthority ?? ''}
             data-terminal={row.terminal ? 'true' : 'false'}
           >
-            <span className={styles.rowTitle} data-intervention-summary title={rawSummary}>
-              {`${kindLabel} \u00b7 ${statusLabel} \u00b7 ${responseLabel}`}
+            <span
+              className={styles.rowTitle}
+              data-intervention-summary
+              title={rawSummary}
+              aria-label={summaryLabel}
+            >
+              {summaryLabel}
             </span>
-            <span className={styles.meta} data-intervention-authorities title={rawAuthorities}>
-              {`${currentLabel} \u2192 ${requiredLabel}`}
+            <span
+              className={styles.meta}
+              data-intervention-authorities
+              title={rawAuthorities}
+              aria-label={authoritiesLabel}
+            >
+              {authoritiesLabel}
             </span>
             {scopeIntent !== '' && (
               // #870: what is being asked, first and explicitly labelled
@@ -326,7 +345,14 @@ export function TeamInterventions({
               </span>
             )}
             {scopeIdentity !== '' && (
-              <span className={styles.meta} data-intervention-scope title={scopeIdentityRaw}>{scopeIdentity}</span>
+              <span
+                className={styles.meta}
+                data-intervention-scope
+                title={scopeIdentityRaw}
+                aria-label={scopeIdentity}
+              >
+                {scopeIdentity}
+              </span>
             )}
             {row.isWarning && (
               // The structured warning block (§6.C law: never generic JSON).
