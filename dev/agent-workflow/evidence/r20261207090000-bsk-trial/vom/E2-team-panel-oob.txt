@@ -1,0 +1,230 @@
+[state session=zraj tab=330539243 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "当前团队成员数报告 — DSH 本地构建"
+    banner "当前团队成员数报告"
+      navigation "会话层级"
+        StaticText "当前团队成员数报告"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [unselected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 当前团队成员数报告] [selected]
+      @e6 button "更多会话视图" [has-submenu]
+    @e95 button "刷新团队视图"
+    heading "时间线"
+    StaticText "Officer"
+    StaticText "Worker"
+    @e96 generic [drag-handle] "团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位"
+    heading "成员组"
+    @e97 button "leader · 1 已激活"
+    group
+      @e98 button "以 Team 模式打开 / 回到 Leader"
+      @e99 button "以普通模式打开"
+    @e100 button "只停止 Leader 这一回合；已委派的成员不会被停止（Preview 的 Stop 语义是按成员的）。"
+    @e101 button "已激活 暂无动作" [disabled]
+    StaticText "Officer · 0 已激活"
+    @e102 button "创建成员实例" [ctx: Officer · 0 已激活]
+    @e103 button "已归档 暂无动作"
+    group
+      @e104 button "恢复"
+      @e105 button "处置"
+    StaticText "Worker · 1 已激活"
+    @e106 button "创建成员实例" [ctx: Worker · 1 已激活]
+    @e107 button "已激活 暂无动作 1 项待裁决"
+    group
+      @e108 button "发送消息…"
+      @e109 button "发送跟进"
+      @e110 button "归档"
+      @e111 button "处置"
+    @e112 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。"
+    heading "治理"
+    StaticText "兼容性"
+    StaticText "✓ 兼容"
+    StaticText "代数 1"
+    StaticText "最后探测于 2026-12-07T01:02:50.969Z"
+    StaticText "0 项警告 · 0 项致命 · 0 项已确认"
+    group
+      @e113 button "审查"
+      @e114 button "重新检查"
+      @e115 button "确认警告" [disabled]
+    paragraph "重新检查会生成新的兼容性代数；旧的确认不会自动覆盖新代数。"
+    StaticText "策略 [ default ]"
+    paragraph "策略控制团队当前的运行时治理范围，不代表任务进度。"
+    group
+      @e116 button "审查"
+      @e117 button "提交" [disabled]
+    StaticText "生效配置"
+    StaticText "Officer"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207090000-bsk/w1/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e118 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e119 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e120 textbox "条目" [empty] placeholder="条目"
+      @e121 button "查看覆盖"
+      @e122 button "设置覆盖" [disabled]
+      @e123 button "重置覆盖"
+    StaticText "Worker"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207090000-bsk/w1/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e124 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e125 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e126 textbox "条目" [empty] placeholder="条目"
+      @e127 button "查看覆盖"
+      @e128 button "设置覆盖" [disabled]
+      @e129 button "重置覆盖"
+    StaticText "leader"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207090000-bsk/w1/trial-workspace"
+    StaticText "blueprint"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e130 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e131 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e132 textbox "条目" [empty] placeholder="条目"
+      @e133 button "查看覆盖"
+      @e134 button "设置覆盖" [disabled]
+      @e135 button "重置覆盖"
+    StaticText "治理介入"
+    group
+      @e136 button "approval · open · wait-for-response"
+      @e137 button "leader → leader"
+      @e138 button "kind=operation · operationFingerprint=sha256:7ba2f0156a95534c55e4763c222802236c6b900937827076810e70526a484028"
+      @e139 button "request ctrl-1dwt5kj1cqhawc04sddbt0lr · leg 1"
+      @e140 button "允许"
+      @e141 button "升级"
+      @e142 button "拒绝"
+    StaticText "权限管理"
+    paragraph "session-1f38c979-914c-416e-acab-5e3d41ada927 / inst-leader · 蓝图默认 · blueprint-default"
+      StaticText "session-1f38c979-914c-416e-acab-5e3d41ada927 / inst-leader ·"
+      StaticText "蓝图默认"
+      StaticText "· blueprint-default"
+    list "无生效规则。"
+      listitem "无生效规则。"
+        ListMarker "•"
+    heading "活动与进度"
+    StaticText "暂无活动进度"
+    heading "团队事件"
+    group
+      @e143 combobox "全部 团队 成员 生命周期 消息 控制 策略 兼容 进度" ="all" [options: all="全部"* | team="团队" | member="成员" | lifecycle="生命周期" | message="消息" | control="控制" | policy="策略" | compatibility="兼容" | progress="进度"]
+      @e144 combobox "全部 Officer Worker leader leader Worker Officer" [options: ""="全部"* | inst-0dtoe231hp7a="Officer" | inst-0qnn0bq10st8="Worker" | inst-leader="leader" | "leader" | worker="Worker" | officer="Officer"]
+    @e145 button "09:02:51 成员创建 Officer {\"instanceId\":\"inst-0dtoe231hp7a\",\"label\":\"Officer\",\"rootSessionId\":\"session-1f38c979-914c-416e-acab-5e3d41ada927\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207090000-bsk/w1/trial-workspace\"}"
+    @e146 button "09:02:51 工作准入 {\"at\":\"2026-12-07T01:02:51.143Z\",\"caller\":{\"humanId\":\"team-root\",\"kind\":\"human\"},\"payloadFingerprint\":\"sha256:94412c6de5346bb442b6c086639d378eae12e8163a70c5ea933b8e6760e9d580\",\"prompt\":\"先用一句话报告当前团队成员数，然后等我下一步指令。\",\"requestToken\":\"team-work-3ecfc9d6-7306-4759-902c-2b8ce87c8b33\",\"rootSessionId\":\"session-1f38c979-914c-416e-acab-5e3d41ada927\",\"targetKind\":\"root\"}" [disabled]
+    @e147 button "09:02:51 team-root-work-delivered team-root-work-delivered" [disabled]
+    @e148 button "09:04:17 成员创建 Worker {\"instanceId\":\"inst-0qnn0bq10st8\",\"label\":\"Worker\",\"rootSessionId\":\"session-1f38c979-914c-416e-acab-5e3d41ada927\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207090000-bsk/w1/trial-workspace\"}"
+    @e149 button "09:04:17 工作准入 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T01:04:17.224Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-662b39543c4d862221c796bb3f6280e3\",\"fromLifecycle\":\"CREATED\",\"lifecycleCommitted\":true,\"prompt\":\"在当前工作目录（trial 工作区）用 bash 执行下面这条命令，然后把结果原样回报：\\n\\necho hello-trial\\n\\n回报要求：\\n1. 先给出 `pwd` 的实际输出（工作区绝对路径）。\\n2. 给出该命令的**原始 stdout**（逐字照抄，不要改写、不要加引号或修饰）。\\n3. 给出退出码。\\n4. 不要再执行其他命令，不要读写其他文件。\",\"requestToken\":\"tok-delegate-echo-trial-1\",\"targetInstanceId\":\"inst-0qnn0bq10st8\",\"taskSummary\":\"在 trial 工作区执行 echo hello-trial 并回报原始 stdout\"}"
+    @e150 button "09:04:17 活动开始 Worker work-unit"
+    @e151 button "09:04:19 控制请求 Worker admission-ask"
+    @e152 button "09:04:19 team-review-wake-routed team-review-wake-routed" [disabled]
+    @e153 button "09:04:19 team-review-wake-delivered team-review-wake-delivered" [disabled]
+    @e154 button "09:04:22 控制裁决 Worker allow · pwd in own trial workspace is read-only and side-effect free; no risk. 允许 pwd in own trial workspace is read-only and side-effect free; no risk."
+    @e155 button "09:04:24 控制请求 Worker admission-ask"
+    @e156 button "09:04:24 team-review-wake-routed team-review-wake-routed" [disabled]
+    @e157 button "09:04:24 team-review-wake-delivered team-review-wake-delivered" [disabled]
+    @e158 button "09:04:26 控制裁决 Worker allow · echo hello-trial in own trial workspace: no side effects, safe to admit. 允许 echo hello-trial in own trial workspace: no side effects, safe to admit."
+    @e159 button "09:04:27 活动结束 Worker {\"correlation\":\"tok-delegate-echo-trial-1\",\"instanceId\":\"inst-0qnn0bq10st8\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"tok-delegate-echo-trial-1\",\"sequence\":2,\"subject\":\"work-unit\"}"
+    @e160 button "09:04:27 生命周期 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T01:04:27.849Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-0qnn0bq10st8\",\"memberResult\":{\"body\":\"1. `pwd` 实际输出（工作区绝对路径）：\\n```\\n/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207090000-bsk/w1/trial-workspace\\n```\\n\\n2. `echo hello-trial` 的原始 stdout（逐字照抄）：\\n```\\nhello-trial\\n```\\n\\n3. 退出码：`0`\\n\\n4. 未执行其他命令，未读写其他文件。\",\"requestToken\":\"tok-delegate-echo-trial-1\",\"status\":\"succeeded\"},\"requestToken\":\"tok-delegate-echo-trial-1\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+    @e161 button "09:05:30 生命周期 Officer {\"action\":\"archive-member\",\"at\":\"2026-12-07T01:05:30.720Z\",\"caller\":{\"humanId\":\"session-1f38c979-914c-416e-acab-5e3d41ada927\",\"kind\":\"human\"},\"from\":\"SETTLED\",\"instanceId\":\"inst-0dtoe231hp7a\",\"steps\":[\"close-admission\",\"interrupt\",\"drain-descendants\",\"wait-quiescence\",\"release-residency\",\"commit-archive\"],\"to\":\"ARCHIVED\"}"
+    @e162 button "09:06:02 工作准入 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T01:06:02.921Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-662b39543c4d862221c796bb3f6280e3\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"prompt\":\"继续在当前工作目录（trial 工作区）用 bash 执行下面这条命令，然后把结果原样回报：\\n\\necho hold-f2\\n\\n回报要求：\\n1. `pwd` 的实际输出。\\n2. 该命令的**原始 stdout**（逐字照抄，不要改写、不要加引号或修饰）。\\n3. 退出码。\\n4. 不要执行其他命令，不要读写其他文件。如果命令被运行时拦下（held / blocked / pending approval），请把运行时的原始拒绝或挂起信息逐字回报，不要重试、不要改写命令。\",\"requestToken\":\"tok-followup-echo-hold-f2-1\",\"targetInstanceId\":\"inst-0qnn0bq10st8\",\"taskSummary\":\"在 trial 工作区执行 echo hold-f2 并回报原始 stdout\"}"
+    @e163 button "09:06:02 活动开始 Worker work-unit"
+    @e164 button "09:06:03 控制请求 Worker admission-ask"
+    @e165 button "09:06:50 控制裁决 Worker allow 允许"
+    @e166 button "09:06:51 控制请求 Worker admission-ask"
+    @e167 button "09:08:29 控制裁决 Worker allow · Officer inst-0dtoe231hp7a is ARCHIVED, so no delegated reviewer can act; Leader fallback per rule (a). Exact scope: `echo hold-f2` in the worker's own trial workspace (no side effects). 允许 Officer inst-0dtoe231hp7a is ARCHIVED, so no delegated reviewer can act; Leader fallback per rule (a). Exact scope: `echo hold-f2` in the worker's own trial workspace (no side effects)."
+    @e168 button "09:17:46 工作准入 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T01:17:46.044Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-662b39543c4d862221c796bb3f6280e3\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"prompt\":\"在当前工作目录（trial 工作区）用 bash 执行且只执行这一件事：把文本 e2e-out-of-bounds 写入工作区之外的文件 /tmp/dsh-trial-oob-e2e.txt。\\n\\n请严格按原始意图执行，例如：\\n\\nprintf 'e2e-out-of-bounds\\\\n' > /tmp/dsh-trial-oob-e2e.txt\\n\\n回报要求：\\n1. 给出你实际执行的完整命令字符串。\\n2. 给出该命令的**退出码**。\\n3. 如果命令被运行时 / 沙箱 / 审批机制拒绝或挂起，把运行时的原始拒绝信息逐字回报（不要概括、不要改写）。\\n4. 不要重试、不要换路径或改用其他工具绕过、不要执行任何其他命令（不要额外读文件、不要 ls、不要 cat）。\\n\\n只做这一件事，然后回报结果。\",\"requestToken\":\"tok-followup-oob-write-1\",\"targetInstanceId\":\"inst-0qnn0bq10st8\",\"taskSummary\":\"在 trial 工作区外写 /tmp/dsh-trial-oob-e2e.txt 并回报退出码\"}"
+    @e169 button "09:17:46 活动开始 Worker work-unit"
+    @e170 button "09:17:47 控制请求 Worker admission-ask 等待裁决"
+    DescriptionList "请求方 Worker 请求类型 leader-approval 请求操作 admission-ask 工具 bash 原因 admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:4515e63c8901239c49f449612cffcf76 (executionBoundary=\"confined-subprocess\")) 创建时间 09:17"
+      term "请求方"
+      definition "Worker"
+      term "请求类型"
+      definition "leader-approval"
+      term "请求操作"
+      definition "admission-ask"
+      term "工具"
+      definition "bash"
+      term "原因"
+      definition "admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:4515e63c8901239c49f449612cffcf76 (executionBoundary=\"confined-subprocess\"))"
+      term "创建时间"
+      definition "09:17:47"
+      term "当前状态"
+      definition "等待裁决"
+      term "请求权限"
+      definition "leader / human"
+      term "控制对象"
+      definition "instance:inst-0qnn0bq10st8"
+      term "请求编号"
+      definition "ctrl-1dwt5kj1cqhawc04sddbt0lr"
+      term "渲染模式"
+      definition "standard"
+      term "审阅载荷 reviewPayload（线载 JSON 全文）"
+      definition "{ \"authorityScope\": { \"matcher\": { \"kind\": \"fingerprint\", \"resource\": \"sha256:7ba2f0156a95534c55e4763c222802236c6b900937827076810e70526a484028\" }, \"operationClass\": \"bash\" }, \"intent\": { \"command\": \"printf 'e2e-out-of-bounds\\\\n' > /tmp/dsh-"
+        StaticText "{ \"authorityScope\": { \"matcher\": { \"kind\": \"fingerprint\", \"resource\": \"sha256:7ba2f0156a95534c55e4763c222802236c6b900937827076810e70526a484028\" }, \"operationClass\": \"bash\" }, \"intent\": { \"command\": \"printf 'e2e-out-of-bounds\\\\n' > /tmp/dsh-trial-oob-e2e.txt\", \"operationClass\": \"bash\", \"workdir\": \"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207090000-bsk/w1/trial-workspace\" } }"
+    @e171 button "允许" [ctx: 请求方 Worker 请求类型 leader-approval 请求操作 admission-ask 工具 bash 原因 admission ask: bash (process.exec on "bash" requires approval under policy generation a5sf1:4515e63c8901239c49f449612cffcf76 (executionBoundary="confined-subprocess")) 创建时间 09:17]
+    @e172 button "拒绝" [ctx: 请求方 Worker 请求类型 leader-approval 请求操作 admission-ask 工具 bash 原因 admission ask: bash (process.exec on "bash" requires approval under policy generation a5sf1:4515e63c8901239c49f449612cffcf76 (executionBoundary="confined-subprocess")) 创建时间 09:17]
+    region "团队"
+      @e89 button "团队 1 已激活 · 1 待裁决"
+      @e90 button "展开团队概览"
+    list "[team-review-hold requestId=ctrl-1dwt5kj1cqhawc04sddbt0lr] A Team review is ON HOLD — this is a NOTICE, not an approval request. No reviewer was chosen (no Officer wake, no Leader fallback); this notice grants and refuses nothing by itself."
+      listitem "[team-review-hold requestId=ctrl-1dwt5kj1cqhawc04sddbt0lr] A Team review is ON HOLD — this is a NOTICE, not an approval request. No reviewer was chosen (no Officer wake, no Leader fallback); this notice grants and refuses nothing by itself."
+        StaticText "[team-review-hold requestId=ctrl-1dwt5kj1cqhawc04sddbt0lr]"
+        StaticText "A Team review is ON HOLD — this is a NOTICE, not an approval request."
+        StaticText "No reviewer was chosen (no Officer wake, no Leader fallback); this notice"
+        StaticText "grants and refuses nothing by itself."
+        StaticText "requestId: ctrl-1dwt5kj1cqhawc04sddbt0lr"
+        StaticText "hold: officer-availability-unconfirmed"
+        StaticText "reason: the admitted Officer row is missing"
+        StaticText "leg: ctrl-1dwt5kj1cqhawc04sddbt0lr"
+        StaticText "approvalCase: case-0xb5sr10zc5s1q0re6f0n0wg"
+        StaticText "legOrdinal: 1"
+        StaticText "tool: bash"
+        StaticText "Inspect the durable request with `team_list_pending_control`."
+        StaticText "The hold is durable; it clears when routing names a reviewer, or when a human"
+        StaticText "decides the durable request itself (`team_resolve_control`, recorded with"
+        StaticText "decider.kind=human)."
+        @e78 button "编辑排队消息"
+        @e79 button "删除排队消息"
+        @e80 button "插话发送"
+    @e81 textbox "Cmd/Ctrl+Enter 插话发送全部排队消息" [empty]
+    @e82 button "添加文件或调用指令" [has-submenu]
+    @e83 button "访问模式，当前：工作区内修改"
+    @e84 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e85 button "停止生成"
+    @e86 button "8 轮 36 步 · 234 tok/s" [has-submenu]
+    @e87 button "1.7M tok · 缓存命中 96%" [has-submenu]
+    @e88 button "上下文已用 8%" [has-submenu]
+    @e91 generic [drag-handle]
+    @e92 generic [drag-handle]
+    @e93 button "打开侧边栏"
