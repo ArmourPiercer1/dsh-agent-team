@@ -13942,3 +13942,13 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **方案文档**：`docs/plans/issue-fix/ISSUE-835-PHANTOM-ANCHOR-TEAM.md`（A 惰性 anchor = 架构改动需单独立项；B 铸但不可见 = 需一条可判定的"系统 anchor"标记/可能新增 wire 字段；C 只延后 Officer **不成立**（重开 #825 的"第一个 ask 静默丢失"）；D 只披露）。**建议：先 D（已做）、再 B、A 单独立项**；另一项裁决是 `team-root` 在产品语义里到底是"系统默认团队"还是"内部锚点"——它同时决定 #859 的空白根是 bug 还是预期。
 - **已做 D 的一半**：指南 §8 已知形态新增一行（系统 anchor 团队 + **counting trap**：比较 `team_sessions` 行数必须 pre/post 差量）。#835 回帖：https://github.com/ArmourPiercer1/dsh-agent-team/issues/835#issuecomment-7468101562
 - **发布门不动**：`.49` 是 shipped **trial 不是 release**；PR #822 仍 **DRAFT**；无上游补丁、无新 wire 字段；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+## Round 208 — 2026-12-07 09:00 (+08) — #866：建团对话框把"非团队 preset"当默认值（选择器在找一个不存在的 id）
+
+- **新 issue（我们自己试用发现的，不是远端提的）**：`#866`。`selectDefaultPresetId`（`packages/client/src/model/team-intent-model.ts:354-360`）优先找 `row.id === 'team'`，而**真实安装里没有这个 id**：发货的团队 preset 是 `team-standard` / `team-cordis`（`cordis.patch.yml:507-510`、`:627-630`）。于是它落到 `row.isDefault` = 宿主默认 `standard`（非团队 preset），对话框把一个非团队 persona 显示成"兼容 ✓ 就绪"并作为推荐默认值。**证据是浏览器 VOM，不是推断**：`vom/E1-standard-preset.txt` 的 combobox 选项 = `standard*|ptc|minimal|cordis|a5sf-governed-member|team-standard|team-cordis`——两个团队 preset **就在列表里可选**，只是默认值没落到它们身上。
+- **为什么测试一直是绿的**：单测用**虚构的** `{id:'team'}` 行证明"team 行优先"（真实 roster 里没有该行）；面板 spec 的注释自己写着"`team` (none ships)"却断言 `cordis`——**测试在断言一个虚构的 roster**，缺陷对测试不可见。这是"绿测试掩盖真缺陷"的又一例，值得在指南里当反例列。
+- **修法**（`fd0de0aa6`）：优先级 = 字面 `team`（兼容）→ `team-<宿主默认同族>`（`standard`→`team-standard`，`cordis`→`team-cordis`）→ 任意 `team-` 前缀（roster 顺序）→ `isDefault` → `null`；R168"`broken` 行永不预选"覆盖新分支。测试改成真实合并 roster，虚构行保留为兼容覆盖。定向：单测 28 passed、面板 24 passed、`typecheck` 9 包 0 错。
+- **构建陷阱（记下来，别再踩）**：`scripts/build-client-composition.mjs` 的输入是 `packages/client/dist`（tsc 产物），**不是 `src`**。直接重打 composition bundle 会"成功"但打进旧代码——`git diff` 为空、bundle 里搜不到新逻辑，却打印 `wrote … 1386980 B`。正确顺序：`packages/client` 先 `pnpm build`（tsc）→ 再 `build-client-composition` → `place-dist-glue`；验证方式是 `git diff --stat` 非空 **且** 在 bundle 里搜到新表达式（`team-${flagged.id}` / `startsWith('team-')`）。
+- **门禁未跑**：09:00 CST 有一个 `.49` 真实浏览器 trial 占机，全量门禁要独占。已 commit 本地（`fd0de0aa6`），**未推送**——按纪律只有 `DSH-CI-VERDICT pass pass=10 fail=0 drift=0` 之后才 push。这也意味着 #866 的修复**不在任何 trial tag 里**，issue 回帖已明写不声称"浏览器里已看到新默认值"。
+- **交叉引用**：在 `#859` 回帖说明——默认值走 `standard` 时用户不只遇到"建完即失联"，还同时用错了 persona；#866 修掉后，下个 trial 若仍空首页可先排除"preset 选错"这一变量。
+- **等门禁的债**：`a214d470a`（技能文案修）与 `fd0de0aa6`（本修）都欠一次全量门禁；两笔会在 trial 结束后**同一次**门禁里一起过（门禁读 HEAD 的 commit，bundle 已在 `fd0de0aa6` 内重建，日志/文档提交不改 bundle）。
