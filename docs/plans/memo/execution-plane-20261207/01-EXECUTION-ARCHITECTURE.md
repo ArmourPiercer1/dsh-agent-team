@@ -3,7 +3,7 @@
 > 本文描述“实施完成后”一次工具调用应该怎样流动。所有代码符号名都是**提案名**，
 > 不是现状；现状对照见 `03-MIGRATION-AND-ACCEPTANCE.md`。
 >
-> 阅读顺序：§1 全局图 → §2 四类执行器 → §3 各类时序 → §4 准入层的新职责 →
+> 阅读顺序：§1 全局图 → §2 五类执行器 → §3 各类时序 → §4 准入层的新职责 →
 > §5 不变量 → §6 事实与失败。
 
 ---
@@ -44,24 +44,25 @@
             ExecutionFact（planDigest + exit/settlement）；失败 → UNKNOWN，绝不重放
 ```
 
-与现状的差别只有三处，但都是根本性的：
+与现状的差别只有四处，但都是根本性的：
 
 | 现状 | 目标 |
 | --- | --- |
 | `admission.ts` 用 `TOOL_AXES` + `locatorOf` 猜每条轴和每个路径 | 准入不猜；轴与路径由 `ExecutionPlan` 声明，由执行器强制 |
 | 所有工具走同一套“参数检查 + provider 替换” | 按“有没有进程”分流：有进程用沙箱，没进程用 provider |
+| `toolBindings` 是全队共享的一张表，进程类窄 lane 被装配层拒绝 | 蓝图 v6：binding 按 `(模板, 工具)` 声明；每个 process binding 一个受限面 |
 | PTY 用宿主沙箱（整盘只读、无读轴、单写根） | PTY 用 Team 自己的受限启动器，plan 决定可见性 |
 
 ---
 
-## 2. 四类（五类）执行器
+## 2. 五类执行器
 
 分类的**唯一依据**是“这次调用会不会创建进程、进程归谁管”，不是工具名。
 
 | 执行器 | 什么时候用 | 强制手段 | 例子 |
 | --- | --- | --- | --- |
 | `sandbox-process` | 工具每次调用拉起一个短命子进程 | 每次 spawn 一个沙箱（读白名单、写根、可执行白名单、netns） | `grep`、`glob`、`run_code`、`pwsh`（非持久） |
-| `sandbox-pty` | 工具把命令写进一个长期存活的终端 | 每次**会话**一个沙箱；代际变化时换会话 | `bash`（persistent）、`pwsh`（persistent） |
+| `sandbox-pty` | 工具把命令写进一个长期存活的终端 | 每个 process binding 一个面；每次**会话**一个沙箱；代际变化时换会话 | `bash`（persistent）、`pwsh`（persistent） |
 | `provider-substitute` | 工具不开进程，只调用宿主进程内的服务 | 在隔离 realm 里替换 `fs` / `web` 服务；guard 按真实目标判定 | `read`、`write`、`edit`、`read_image`、`apply_patch`、`web_fetch` |
 | `in-process` | 工具就是 centre 自己 | centre 内部的 Leader 校验、ControlService、投递 | 15 个 `team_*` |
 | `mcp-gateway` | 工具由外部 MCP server 提供 | 网关层 server 授权 + 网络轴；不假设 server 内部行为 | `mcp__<server>__<tool>` |
@@ -137,6 +138,27 @@ call(args)
         send(...) → settle
 ```
 
+**终端归属：启动器不 fork（2026-12-08 决定）。**
+
+PTY 的执行臂是一条**独立的启动器模式**（提案名 `--pty-exec`），它和一次性子进程用的
+流式臂有本质区别：
+
+```text
+一次性子进程（grep/glob）：  launcher ──fork──▶ payload   # 需要 exit.json、需要监督者
+PTY（bash/pwsh）：          launcher ──execve（原地）──▶ shell
+```
+
+理由是**终端只能有一个所有者**。pty 的 session leader 是 node-pty 在启动 launcher 时
+就已经设好的那个进程；再 fork 一层，payload 就落进“监督者的会话、自己的进程组”，
+作业控制能否正确，取决于 payload 自己会不会 `setpgid` + `tcsetpgrp` 抢回前台。
+bash 会抢（实测见 [`poc/RESULTS.md`](./poc/RESULTS.md)），pwsh 与未来的 shell 没有证据。
+不 fork 则不需要任何接管：自锁（`no_new_privs` + Landlock + netns）→ 写一次 fd 3 握手 →
+`execve`，会话所有者从始至终是同一个进程，Landlock 域随 `execve` 继续生效。
+
+代价：这条臂不产出 `exit.json`，也不做退出码透传——PTY 的完成态由终端协议观测，
+本来就不消费进程退出码。一次性子进程继续走 fork 的流式臂，两者不共用退出语义。
+B2 的关闭条件是 03 的 A11，不是本段文字。
+
 **为什么“换会话”而不是“改沙箱”**：沙箱是在 `exec` 那一刻套上去的，套上之后只能收紧、
 不能放宽。要让同一个 shell 从“读 A”变成“读 A 和 B”，唯一的办法是**新进程**。
 这不是实现选择，是内核语义。
@@ -197,9 +219,9 @@ realm（隔离的服务房间）内：
 
 ---
 
-## 5. 五条不变量
+## 5. 六条不变量
 
-实施后，以下五条必须能被测试直接断言（每条对应 03 的验收用例）：
+实施后，以下六条必须能被测试直接断言（每条对应 03 的验收用例）：
 
 1. **可见性上界**：任何被执行进程能碰到的路径 ⊆ `plan.visibility ∪ plan.runtime`。
 2. **授权上界**：`plan.visibility ⊆ member ceiling`，且 `plan` 只能收窄、不能放大。
@@ -209,6 +231,8 @@ realm（隔离的服务房间）内：
    旧会话不得再接收命令。
 5. **准入无路径表**：`admission` 模块内不存在“按工具名的路径/轴映射表”；
    新增工具只增加一条挂载描述，不修改准入代码。
+6. **终端单一所有者**：PTY 的会话首进程就是 payload 本身（启动器原地 exec）；
+   任何依赖“payload 会自己抢前台进程组”的实现都不满足本条（见 01 §3.2、poc/RESULTS.md）。
 
 ---
 

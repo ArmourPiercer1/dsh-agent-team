@@ -92,11 +92,13 @@ interface RuntimeAllowance {
 ## 2. 编译规则
 
 ```text
-输入：MemberPolicy（ceiling） + ToolBinding（per-tool lane） + Deployment（模式、平台）
+输入：MemberPolicy（ceiling(template)） + ToolBinding（lane(template, tool)） + Deployment（模式、平台）
 输出：ExecutionPlan 或 一个 typed refusal
 ```
 
-1. **两轴不变**：`plan.visibility ⊆ ceiling ∩ toolRestriction`。per-tool lane 只能收窄。
+1. **两轴不变**：`plan.visibility ⊆ ceiling(template) ∩ lane(template, tool)`。lane 只能收窄。
+   右因子的成员维度由蓝图 v6 的 `toolBindings[].memberTemplateId` 提供（见 05）；
+   v6 之前它不存在，这一维是本次断代的根因。
 2. **执行器来自挂载描述**，不由编译器猜。编译器只校验“这个描述与该工具注入的 face 一致”。
 3. **不可表达就拒绝**，绝不近似。至少包括：
    - `mode: all`（没有白名单就无法转成默认拒绝）；
@@ -107,13 +109,19 @@ interface RuntimeAllowance {
    会话键、事实、guard 都用 digest，不用“时间戳”或“看起来一样”。
 5. **缓存粒度**：`(binding, toolBinding, generation)`。一次编译，多次调用复用；
    代际变化即失效。**不做每调用编译。**
+6. **无 binding 即未绑定**：v6 里某个模板没有为某个工具声明 binding，表示该工具
+   **对该模板不可用**（准入给 `TOOL_NOT_BOUND`），而不是“继承团队级 lane”。
+   不存在隐式的团队级 lane，也不存在“缺省继承上界”。
 
 ### 2.1 ceiling 与 lane 的关系（复述，避免误读）
 
-- ceiling 是**授权来源**（蓝图里显式声明），回答“这个成员最多能做什么”。
-- per-tool lane 是**收窄项**，回答“这个工具在成员范围内还要再小多少”。
-- 因此 per-tool lane **不能给工具加权限**；也不能让两个工具拥有“互不相关的独立授权”。
-  若确实需要互不相关的授权，正确做法是**两个 member**，不是两个 tool binding。
+- ceiling **按模板**声明（`memberIoCeilings[].templateId`），回答“这个模板的成员最多能做什么”。
+- lane **按（模板，工具）**声明（`toolBindings[].memberTemplateId` + `owner` + `name`），
+  回答“这个工具在这个模板里还要再小多少”。
+- 因此 lane 不能给工具加权限；但**不同工具可以有互不包含的 lane**：
+  `bash → A`、`grep → B` 是合法且本次要支持的目标（#855 的核心诉求）。
+  两个工具之间没有“并集”或“继承”关系——谁也不能借另一个工具的 lane 读到东西。
+- 需要“互不相关的独立**成员**”时仍然用两个成员；v6 解决的是**同一成员内**的逐工具差异。
 
 ---
 
@@ -150,7 +158,10 @@ Team 已经有两块现成积木：
    的 `--confined-exec-stream` 会先 `PR_SET_NO_NEW_PRIVS` + `landlock_restrict_self`，
    再 `execve` 目标程序；0/1/2 保持继承，握手走 fd 3；还带 netns 能力腿。
 
-把这两块接到 PTY 上，只差一个“保留 tty 0/1/2”的启动模式（见 03 的 P2）。
+把这两块接到 PTY 上，需要一个**不 fork** 的启动臂（提案名 `--pty-exec`）：
+自锁、握手、原地 `execve`，让 shell 直接成为 pty 的会话首进程（理由与实测见 01 §3.2、
+[`poc/RESULTS.md`](./poc/RESULTS.md)）。一次性子进程继续用现有的 fork 流式臂——
+它需要 `exit.json` 与退出码透传，PTY 不需要。
 **不需要改宿主源码**：`spawnTerminal({ argv })` 接受任意 argv，启动器就是 argv[0]。
 
 ---

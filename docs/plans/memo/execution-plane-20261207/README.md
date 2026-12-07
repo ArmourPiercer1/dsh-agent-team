@@ -1,11 +1,15 @@
-# 执行面重构：一次编译，两种执行器（2026-12-07）
+# 执行面重构：一次编译，两种执行器（2026-12-07，修订 2026-12-08）
 
 > **Status: DESIGN PROPOSAL / DECISION INPUT.** 本目录不改产品代码、不改当前权威指针、
 > 不删除任何模块、不产生新的 Alpha 编号。它只回答一个问题：
 > **下一版工具调用的控制架构应该长什么样。**
 >
+> **2026-12-08 范围裁决**：本提案同时承担**蓝图 v6 断代**（旧版蓝图明确不再支持）与
+> #855 的全部工作包（载体 / 逐绑定进程面 / grep·glob 接入 / 运行时逐工具收窄）。
+> #855 不另开一轮：它只解决“写得出来”，留下“执行面不接”的半截，会重演同一类缺陷。
+>
 > 审查通过后，实施按 [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md)
-> 的分阶段顺序进行，每一阶段可整体回退（revert 该阶段的提交区间）。
+> 的 P0–P6 顺序进行，每一阶段可整体回退（revert 该阶段的提交区间）。
 
 - 设计基线：`origin/vnext/a1-cut` @ `6bd11edb9`（R158，2026-12-06）。
 - 本目录所在分支基于该基线，仅为按同一棵树审阅；文档内容与代码无运行时依赖。
@@ -47,15 +51,18 @@
 
 ---
 
-## 提案（四句话）
+## 提案（五句话）
 
-1. **一个编译器。** 把 `member ceiling ∩ tool lane` 编译成一份不可变的
+1. **补上语法缺的那一维。** 蓝图升到 **v6**：`toolBindings[]` 增加必填的
+   `memberTemplateId`，把“同一成员内不同工具各自收窄”真正写进语法；
+   **旧版蓝图不再支持**（解析期拒绝，无迁移、无退化映射）。
+2. **一个编译器。** 把 `ceiling(template) ∩ lane(template, tool)` 编译成一份不可变的
    **`ExecutionPlan`**：可见性（读/写/可执行/运行时白名单）、网络、进程、预算、身份、代际。
-2. **两种执行器。** 有进程的工具（subprocess / PTY）由 plan 决定**造一个什么样的沙箱**；
+3. **两种执行器。** 有进程的工具（subprocess / PTY）由 plan 决定**造一个什么样的沙箱**；
    没进程的工具（FS / Web）由 plan 决定**换一个什么样的 provider 实现**。
-3. **准入层降级。** `tools/pre-execute` 只保留授权、记账、`ask` 交互；
+4. **准入层降级。** `tools/pre-execute` 只保留授权、记账、`ask` 交互；
    **不再承担“预测读集合”的安全职责**。安全边界永远在沙箱或 provider。
-4. **执行器类别来自挂载，不来自查表。** 一个工具被挂进哪个 realm、注入了哪些 face，
+5. **执行器类别来自挂载，不来自查表。** 一个工具被挂进哪个 realm、注入了哪些 face，
    就决定了它属于哪一类。`TOOL_AXES` 与 `locatorOf` 删除；新增工具不需要改准入代码。
 
 ---
@@ -64,17 +71,20 @@
 
 | 文件 | 回答什么 |
 | --- | --- |
-| [`01-EXECUTION-ARCHITECTURE.md`](./01-EXECUTION-ARCHITECTURE.md) | 目标调用链逐步展开；四类执行器的时序；PTY 会话生命周期与状态回放；五条不变量 |
+| [`01-EXECUTION-ARCHITECTURE.md`](./01-EXECUTION-ARCHITECTURE.md) | 目标调用链逐步展开；五类执行器的时序；PTY 会话生命周期、终端归属（不 fork）与状态回放；六条不变量 |
 | [`02-POLICY-MODEL.md`](./02-POLICY-MODEL.md) | `ExecutionPlan` 字段与编译规则；Landlock 与 mount namespace 的表达能力矩阵；运行时白名单；已知漏洞表 |
-| [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P5 阶段与回退；验收用例 A1–A8；风险账本 |
-| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 需要裁决的 8 个问题，每个含背景、选项、推荐与影响 |
+| [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P6 阶段与回退；验收用例 A1–A13 与 E1–E4；风险账本 |
+| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 需要裁决的 11 个问题（7/8/10 已裁决），每个含背景、选项、推荐与影响 |
+| [`05-BLUEPRINT-V6.md`](./05-BLUEPRINT-V6.md) | v6 语法与校验、断代理由与代价、逐绑定进程面（PoC S-1）、运行时逐工具收窄 |
+| [`poc/RESULTS.md`](./poc/RESULTS.md) | PTY 终端归属的微 PoC 实测：fork 与不 fork 两种形状的原样输出与选择依据 |
 | [`PR-BODY.md`](./PR-BODY.md) | PR 描述正文（可直接粘贴） |
 
 ---
 
 ## 不变的部分
 
-- `EffectiveIO ⊆ AgentCeiling ∩ ToolRestriction` 的两轴法则不变。
+- `EffectiveIO ⊆ AgentCeiling ∩ ToolRestriction` 的两轴法则不变；v6 只是把
+  `ToolRestriction` 的 **member 维度**补回实现——公式本来就是 `ToolRestriction(member, tool)`。
 - realm（隔离的服务房间）仍是 FS / Web 类**唯一**可行的控制手段（它们没有进程可沙箱化）。
 - 耐久事实、结算、`RUNNING → UNKNOWN` 的崩溃恢复语义不变。
 - `CORE PATCH BUDGET = 0`：全部通过公开 seam 完成，不改宿主源码、不 import 私有 API。
@@ -90,6 +100,7 @@
 | 硬链接 / `/proc/<pid>/fd` 的内容走私 | 按路径检查无法识别 inode 来源；见 02 的漏洞表 |
 | `chmod` 的越权修改 | Landlock 对同 uid 属主不中介；见 02 |
 | Windows / macOS 的对等能力 | v1 只承诺 Linux；其他平台见 04 问题 6 |
+| 旧蓝图（v3/v4/v5）的迁移 | 用户裁决：明确不再支持，解析期拒绝（04 问题 7） |
 
 ---
 
@@ -97,5 +108,7 @@
 
 - 本文是 **UTE-P0（`docs/plans/memo/ute-p0-20261121`）之后**的“执行侧”设计输入：
   P0 回答“删哪些、留哪些”，本文回答“留下的那套怎么执行”。
+- 本文**承接 #855**（`(成员模板, 工具) → io` 载体缺失）的全部工作包，并把它升格为
+  蓝图 v6 断代 + 逐绑定进程面 + 运行时逐工具收窄；#855 不再单独排期。
 - 它不修改 `docs/plans/active/alpha5-sandbox-first/` 的任何当前态文件；
   是否升级为当期计划，由审查后的裁决决定。
