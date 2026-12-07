@@ -261,11 +261,36 @@ describe('TeamCreationPanel', () => {
     const options = [...blueprintSelect(view.container).querySelectorAll('option')]
       .filter(option => option.value !== '')
     expect(options.map(option => option.textContent)).toEqual(['Atlas (rev 2)'])
-    // The §7.2 default over the SHIPPED roster: `selectDefaultPresetId` prefers a row
-    // literally named `team` (none ships) and otherwise the provider-flagged default.
-    // The unit control in team-intent-model.test.ts keeps the `team`-row preference
-    // visible; this arm asserts the default the real roster produces.
+    // The §7.2 default over a HOST-ONLY roster (`PRESETS` mirrors the host
+    // web-app bundle: no shipped `team-` row, flagged default `cordis`).
+    // Issue #866: the selector prefers a shipped `team-<default family>` row,
+    // then any `team-` row, and otherwise falls back to the flagged default —
+    // the literal `team` id ships nowhere. The merged real roster (host +
+    // `team-standard` / `team-cordis`) is covered by its own arm below.
     expect(presetSelect(view.container).value).toBe('cordis')
+    expect(presetSelect(view.container).disabled).toBe(false)
+  })
+
+  it('preselects the shipped team preset on the real merged roster (issue #866; browser VOM E1)', async () => {
+    // The roster a real install actually serves (2026-12-07 trial VOM): the
+    // host web-app presets with `standard` flagged default, merged with the
+    // plugin's shipped `team-standard` / `team-cordis`. Before #866 the
+    // dialog preselected `standard` here — the non-team host default.
+    const face = makeFace({
+      listAgentPresets: vi.fn(() => Promise.resolve([
+        { id: 'standard', name: 'Standard 运行时', isDefault: true },
+        { id: 'ptc', name: 'PTC', isDefault: false },
+        { id: 'minimal', name: 'Minimal', isDefault: false },
+        { id: 'cordis', name: 'Cordis', isDefault: false },
+        { id: 'a5sf-governed-member', name: 'A5SF Governed Member', isDefault: false },
+        { id: 'team-standard', name: 'Team Standard', isDefault: false },
+        { id: 'team-cordis', name: 'Team Cordis', isDefault: false },
+      ])),
+    })
+    const view = render(<PanelHarness face={face} />)
+    await vi.waitFor(() => {
+      expect(presetSelect(view.container).value).toBe('team-standard')
+    })
     expect(presetSelect(view.container).disabled).toBe(false)
   })
 

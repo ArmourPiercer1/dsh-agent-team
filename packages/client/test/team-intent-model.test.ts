@@ -248,6 +248,58 @@ describe('selectDefaultPresetId', () => {
     expect(selectDefaultPresetId([])).toEqual(null)
   })
 
+  it('prefers the shipped `team-` row in the host default family (issue #866)', () => {
+    // The REAL roster of a shipped install (browser VOM E1, 2026-12-07): the
+    // host web-app presets merged with the plugin's `cordis.patch.yml` team
+    // presets (`team-standard` / `team-cordis`). The literal `team` id does
+    // not exist; the host default is `standard`, so `team-standard` wins.
+    const realRoster: readonly TeamPresetRow[] = [
+      { id: 'standard', isDefault: true },
+      { id: 'ptc', isDefault: false },
+      { id: 'minimal', isDefault: false },
+      { id: 'cordis', isDefault: false },
+      { id: 'a5sf-governed-member', isDefault: false },
+      { id: 'team-standard', isDefault: false },
+      { id: 'team-cordis', isDefault: false },
+    ]
+    expect(selectDefaultPresetId(realRoster)).toBe('team-standard')
+    // The same roster with the host default switched to `cordis`.
+    const cordisDefault = realRoster.map(row => ({ ...row, isDefault: row.id === 'cordis' }))
+    expect(selectDefaultPresetId(cordisDefault)).toBe('team-cordis')
+  })
+
+  it('falls back to any `team-` row, then the flagged default, then no preselect', () => {
+    // No family match (`team-x` only): any shipped `team-` row wins.
+    expect(selectDefaultPresetId([
+      { id: 'standard', isDefault: true },
+      { id: 'team-x', isDefault: false },
+    ])).toBe('team-x')
+    expect(selectDefaultPresetId([{ id: 'team-x', isDefault: false }])).toBe('team-x')
+    // Nothing team-ish: the flagged default still wins.
+    expect(selectDefaultPresetId([
+      { id: 'standard', isDefault: true },
+      { id: 'cordis', isDefault: false },
+    ])).toBe('standard')
+    // Empty / broken-only roster: no preselect at all.
+    expect(selectDefaultPresetId([])).toEqual(null)
+    expect(selectDefaultPresetId([
+      { id: 'team-standard', isDefault: false, broken: 'tool-schedule 未启动' },
+      { id: 'cordis', isDefault: false, broken: 'tool-schedule 未启动' },
+    ])).toEqual(null)
+  })
+
+  it('never preselects a broken `team-` row, even when it is the family match (issue #866)', () => {
+    expect(selectDefaultPresetId([
+      { id: 'standard', isDefault: true },
+      { id: 'team-standard', isDefault: false, broken: 'tool-schedule 未启动' },
+    ])).toBe('standard')
+    expect(selectDefaultPresetId([
+      { id: 'standard', isDefault: true },
+      { id: 'team-standard', isDefault: false, broken: 'tool-schedule 未启动' },
+      { id: 'team-cordis', isDefault: false },
+    ])).toBe('team-cordis')
+  })
+
   it('never preselects a broken row (R168: the broken preferred `team` row is skipped)', () => {
     expect(selectDefaultPresetId([
       { id: 'team', isDefault: false, broken: 'tool-schedule 未启动' },

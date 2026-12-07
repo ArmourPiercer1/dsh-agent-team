@@ -3038,12 +3038,17 @@ var __dshFactory = (require) => {
 			}
 			Object.defineProperty(exports, "isPersonaPresetFatal", { enumerable: true, get: () => isPersonaPresetFatal });
 			/**
-			 * The default runtime-preset preselect (UI §7.2: `team` is the recommended
-			 * default, not a Team Mode switch). The `team` row wins when present;
-			 * otherwise the row flagged `isDefault`; otherwise no preselect (the user
-			 * picks explicitly). R168 (operator-measured): a `broken` row never
-			 * preselects — it is visible in the chooser as information, but selecting it
-			 * by default would auto-choose a preset the host cannot mount.
+			 * The default runtime-preset preselect (UI §7.2: a team preset is the
+			 * recommended default, not a Team Mode switch). Issue #866: the shipped team
+			 * preset ids are `team-standard` / `team-cordis` (cordis.patch.yml), so the
+			 * literal `team` row is legacy and exists in no real installation. Prefer
+			 * the legacy `team` row for compatibility, then the shipped `team-<family>`
+			 * row matching the host default's family (`standard` → `team-standard`,
+			 * `cordis` → `team-cordis`), then any `team-` row (roster order), then the
+			 * row flagged `isDefault`; otherwise no preselect (the user picks
+			 * explicitly). R168 (operator-measured): a `broken` row never preselects —
+			 * it is visible in the chooser as information, but selecting it by default
+			 * would auto-choose a preset the host cannot mount.
 			 * @param presets - the seam rows (broken rows included, never preselected).
 			 * @returns the preset id to preselect, or `null`.
 			 */
@@ -3053,6 +3058,14 @@ var __dshFactory = (require) => {
 			    if (team !== undefined)
 			        return team.id;
 			    const flagged = usable.find(row => row.isDefault);
+			    if (flagged !== undefined) {
+			        const family = usable.find(row => row.id === `team-${flagged.id}`);
+			        if (family !== undefined)
+			            return family.id;
+			    }
+			    const shippedTeam = usable.find(row => row.id.startsWith('team-'));
+			    if (shippedTeam !== undefined)
+			        return shippedTeam.id;
 			    return flagged !== undefined ? flagged.id : null;
 			}
 			Object.defineProperty(exports, "selectDefaultPresetId", { enumerable: true, get: () => selectDefaultPresetId });
