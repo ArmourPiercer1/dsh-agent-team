@@ -9,6 +9,12 @@
     "note": "Names used by test suites and harnesses as fixture MCP servers. Booked per name with where it lives, so a NEW fixture name is a visible addition rather than a silent one.",
     "tools": [
       {
+        "name": "mcp__A__allowed_probe",
+        "where": [
+          "packages/runtime/test/mcp-blueprint-initial-grant.test.ts"
+        ]
+      },
+      {
         "name": "mcp__dtest-mini__ping",
         "where": [
           "tests/mock/scripts/suite-face-verify.mjs",
@@ -106,6 +112,20 @@
         ]
       },
       {
+        "name": "mcp__paper_fetch__get",
+        "where": [
+          "packages/runtime/test/issue823-tool-deny.test.ts",
+          "packages/runtime/test/mcp-blueprint-initial-grant.test.ts",
+          "packages/runtime/test/u6-pr2-review-r1.test.ts"
+        ]
+      },
+      {
+        "name": "mcp__paper_fetch__search",
+        "where": [
+          "packages/runtime/test/issue823-tool-deny.test.ts"
+        ]
+      },
+      {
         "name": "mcp__planted_server__planted_tool",
         "where": [
           "packages/testkit/test/u7-0-census-reconcile.test.ts"
@@ -124,6 +144,12 @@
         ]
       },
       {
+        "name": "mcp__scansci_pdf__read",
+        "where": [
+          "packages/runtime/test/issue823-tool-deny.test.ts"
+        ]
+      },
+      {
         "name": "mcp__u6paged__alpha",
         "where": [
           "packages/runtime/test/u6-mcp-017-regression.test.ts"
@@ -139,6 +165,18 @@
         "name": "mcp__u6plain__ping",
         "where": [
           "packages/runtime/test/u6-mcp-017-regression.test.ts"
+        ]
+      },
+      {
+        "name": "mcp__uedsim-probe__run_sim",
+        "where": [
+          "tests/world-factory/a5sf-assembly.test.mjs"
+        ]
+      },
+      {
+        "name": "mcp__uedsim-sim__score",
+        "where": [
+          "tests/world-factory/a5sf-assembly.test.mjs"
         ]
       },
       {

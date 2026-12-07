@@ -30,10 +30,19 @@
  *       selector, provider binding), not a route to retire.
  *
  * Usage:
- *   node scripts/ute-p0-assets.mjs --check    # gate: coherence + frozen snapshot + cut state
- *   node scripts/ute-p0-assets.mjs --write    # regenerate ledger + prose table
+ *   node scripts/ute-p0-assets.mjs --check    # gate: coherence + frozen boundary + cut state
+ *   node scripts/ute-p0-assets.mjs --write    # regenerate ledger + prose table (refused once frozen)
  *   node scripts/ute-p0-assets.mjs --snapshot # freeze the A0 attestation (once, at freeze time)
  *   node scripts/ute-p0-assets.mjs --json    # machine-readable ledger
+ *
+ * WHAT IS FROZEN. The attestation covers the BOUNDARY — the delete/replace modules and
+ * the files they retire — not the whole tree. A KEEP root is where the new architecture
+ * keeps growing: binding its file list into the digest made every ordinary new file in an
+ * admitted module (control/, alpha6/) red a frozen record, so the gate punished development
+ * instead of guarding a removal. `frozenBoundaryDiff()` grades exactly the deletable set;
+ * the snapshot's own digest is re-derived to prove the record was not edited by hand.
+ * `--write`/`--snapshot` refuse to run once that record exists: after the cut, `derive()`
+ * sees an empty boundary, and writing it would erase the attestation it is meant to protect.
  *
  * Exit: 0 pass, 1 findings, 2 usage.
  */
@@ -655,6 +664,63 @@ export function snapshotDigest (ledger) {
   return 'sha256:' + createHash('sha256').update(JSON.stringify(canonical)).digest('hex')
 }
 
+/**
+ * THE FROZEN BOUNDARY. What A0 attests is what GOES: the delete/replace modules and the
+ * files they retire. KEEP modules are excluded on purpose — they are the surface the new
+ * architecture keeps building on, so binding their file lists into an attestation made
+ * every ordinary new file in an admitted module a red against a frozen record.
+ */
+export function frozenBoundary (ledger) {
+  return (Array.isArray(ledger?.modules) ? ledger.modules : [])
+    .filter((m) => m.verdict === 'delete' || m.verdict === 'replace')
+    .map((m) => ({ id: m.id, verdict: m.verdict, bucket: m.bucket, wave: m.wave ?? null, files: [...(m.files ?? [])].sort() }))
+}
+
+/**
+ * Compare the live ledger against the frozen attestation over the boundary only. Every
+ * divergence is a red: a module that vanished from the boundary (a removal being hidden by
+ * reclassifying it KEEP), a changed verdict/bucket/wave, a retired file that is no longer
+ * booked, or a newly booked deletion the attestation never saw.
+ */
+export function frozenBoundaryDiff (snapshot, ledger) {
+  const findings = []
+  const push = (detail) => findings.push({ code: 'UTE_P0_ASSETS_SNAPSHOT_DRIFT', detail })
+  const want = new Map(frozenBoundary(snapshot).map((m) => [m.id, m]))
+  const have = new Map(frozenBoundary(ledger).map((m) => [m.id, m]))
+  for (const [id, w] of want) {
+    const h = have.get(id)
+    if (!h) {
+      push(`${id}: the frozen boundary books this module but the live ledger no longer does — a removal cannot be hidden by dropping its row`)
+      continue
+    }
+    if (h.verdict !== w.verdict || h.bucket !== w.bucket || h.wave !== w.wave) {
+      push(`${id}: frozen (verdict=${w.verdict} bucket=${w.bucket} wave=${w.wave}) but live (verdict=${h.verdict} bucket=${h.bucket} wave=${h.wave})`)
+    }
+    const dropped = w.files.filter((f) => !h.files.includes(f))
+    const added = h.files.filter((f) => !w.files.includes(f))
+    if (dropped.length > 0) push(`${id}: the live ledger no longer books ${dropped.length} retired file(s): ${dropped.join(', ')}`)
+    if (added.length > 0) push(`${id}: the live ledger books ${added.length} retired file(s) the attestation never saw: ${added.join(', ')}`)
+  }
+  for (const id of have.keys()) {
+    if (!want.has(id)) push(`${id}: the live ledger books a deletion the attestation never saw — a new retirement needs a new ruling, not a silent row`)
+  }
+  return findings
+}
+
+/** Prove the frozen record itself was not hand-edited: re-derive its own digest. */
+export function snapshotSelfCheck (snapshot) {
+  const got = snapshotDigest({ modules: Array.isArray(snapshot?.modules) ? snapshot.modules : [] })
+  if (got !== snapshot?.digest) {
+    return [{ code: 'UTE_P0_ASSETS_SNAPSHOT_TAMPERED', detail: `the A0 record's own digest does not re-derive (recorded ${JSON.stringify(snapshot?.digest)}, recomputed ${got}) — the attestation is read-only` }]
+  }
+  return []
+}
+
+/** The whole snapshot grade: self-integrity, then the boundary diff. */
+export function checkSnapshot (snapshot, ledger) {
+  return [...snapshotSelfCheck(snapshot), ...frozenBoundaryDiff(snapshot, ledger)]
+}
+
 /** Grade the ledger: schema, coverage, bucket/verdict coherence, prose drift. */
 export function checkLedger (ledger, { root = ROOT, inventoryText = null } = {}) {
   const findings = []
@@ -849,6 +915,17 @@ if (argv.includes('--json')) {
   process.stdout.write(JSON.stringify(derive(), null, 2) + '\n')
   process.exit(0)
 }
+// ONCE FROZEN, THE RECORD IS NOT REWRITABLE. `derive()` walks the working tree, so after
+// the cut it sees an EMPTY boundary: --write would replace 146 booked retirements with none
+// and --snapshot would attest the emptiness. Both are refused, loudly, before any write.
+const snapPath = join(ROOT, SNAPSHOT_PATH)
+if ((argv.includes('--write') || argv.includes('--snapshot')) && existsSync(snapPath)) {
+  const frozen = JSON.parse(readFileSync(snapPath, 'utf8'))
+  const diff = frozenBoundaryDiff(frozen, derive())
+  for (const f of diff) console.error(`${f.code} ${f.detail}`)
+  console.error(`UTE-P0-ASSETS refuse: ${SNAPSHOT_PATH} is the A0 attestation and ${argv.includes('--snapshot') ? '--snapshot' : '--write'} would rewrite the boundary it records (${diff.length} divergence(s)). The record is frozen; change the ledger by hand only with a dated ruling, never by regenerating it.`)
+  process.exit(1)
+}
 if (argv.includes('--snapshot')) {
   const ledger = derive()
   const digest = snapshotDigest(ledger)
@@ -882,11 +959,10 @@ const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8'))
 const invPath = join(ROOT, INVENTORY_PATH)
 const inventoryText = existsSync(invPath) ? readFileSync(invPath, 'utf8') : ''
 const findings = checkLedger(ledger, { inventoryText: existsSync(invPath) ? inventoryText : null })
-if (existsSync(join(ROOT, SNAPSHOT_PATH))) {
-  const snap = JSON.parse(readFileSync(join(ROOT, SNAPSHOT_PATH), 'utf8'))
-  if (snap.digest !== snapshotDigest(ledger)) {
-    findings.push({ code: 'UTE_P0_ASSETS_SNAPSHOT_DRIFT', detail: `the live boundary no longer matches the frozen A0 snapshot (${SNAPSHOT_PATH}) — the snapshot is an attestation, not a draft` })
-  }
+if (!existsSync(snapPath)) {
+  findings.push({ code: 'UTE_P0_ASSETS_SNAPSHOT_MISSING', detail: `${SNAPSHOT_PATH} is missing — the boundary has no attestation to grade against` })
+} else {
+  findings.push(...checkSnapshot(JSON.parse(readFileSync(snapPath, 'utf8')), ledger))
 }
 for (const f of findings) console.error(`${f.code} ${f.detail}`)
 const t = ledger.totals ?? {}

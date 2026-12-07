@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "342c2cf3216d69d1d5dcfdf56bb15c81eb07df93",
+  "generated_from": "344506224529e3fbe057d278db8688ee5c7dd170",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1204,11 +1204,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 368,
+        "files": 369,
         "path": 151,
-        "identifier": 7151,
+        "identifier": 7153,
         "prose": 191,
-        "occurrences": 7493
+        "occurrences": 7495
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1264,6 +1264,9 @@
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 138,
           "prose": 11
+        },
+        "dev/ci/eb3-trusted-tool-sources.json": {
+          "identifier": 2
         },
         "dev/ci/test-contracts.json": {
           "identifier": 1
@@ -2943,9 +2946,9 @@
       "totals": {
         "files": 226,
         "path": 140,
-        "identifier": 1684,
+        "identifier": 1688,
         "prose": 0,
-        "occurrences": 1824
+        "occurrences": 1828
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3210,7 +3213,7 @@
         },
         "scripts/ute-p0-assets.test.mjs": {
           "path": 1,
-          "identifier": 8
+          "identifier": 12
         },
         "scripts/ute-retirement-gate.mjs": {
           "path": 1,
@@ -4318,11 +4321,11 @@
     },
     "RNNN": {
       "totals": {
-        "files": 104,
+        "files": 105,
         "path": 16,
-        "identifier": 1318,
+        "identifier": 1319,
         "prose": 0,
-        "occurrences": 1334
+        "occurrences": 1335
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4618,6 +4621,9 @@
         },
         "packages/tools/test/p6t6-tool-route-errors.test.ts": {
           "identifier": 9
+        },
+        "scripts/eb3-ci-required.mjs": {
+          "identifier": 1
         },
         "scripts/eb3-tool-acceptance.mjs": {
           "identifier": 1
@@ -5329,6 +5335,18 @@
       "entries": 3,
       "markers": [
         "trial.n"
+      ],
+      "files": 3
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "the merge gate now grades three facts it must name by the tree's own spellings: (1) eb3-trusted-tool-sources books fixture MCP names against the tracked path tests/world-factory/a5sf-assembly.test.mjs, x2 — a booking that renamed the path would be unverifiable, and the file name itself is queued for the B6 rename; (2) scripts/ute-p0-assets.test.mjs must invoke the gate and read the frozen record by path to control them, x4; (3) eb3-ci-required lists R133_PRESET_HOST_TREE, an env switch read by tests/world-factory/team-presets.test.mjs outside this list's control, x1 — quoting it is the fact being recorded. No new temporary vocabulary was introduced; every occurrence is a real path or an external switch name.",
+      "occurrences": 7,
+      "entries": 3,
+      "markers": [
+        "RNNN",
+        "a5sf",
+        "ute"
       ],
       "files": 3
     }

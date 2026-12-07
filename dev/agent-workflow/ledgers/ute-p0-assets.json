@@ -3,11 +3,11 @@
   "derivedFrom": "git ls-files over the module roots in scripts/ute-p0-assets.mjs",
   "totals": {
     "modules": 37,
-    "files": 180,
-    "lines": 69512,
+    "files": 184,
+    "lines": 70021,
     "deleteFiles": 146,
     "replaceFiles": 2,
-    "keepFiles": 32,
+    "keepFiles": 36,
     "wave1Files": 146,
     "wave2Files": 0,
     "wave1Lines": 48903,
@@ -1103,11 +1103,13 @@
       "files": [
         "packages/runtime/control/errors.ts",
         "packages/runtime/control/index.ts",
+        "packages/runtime/control/intent-display.ts",
         "packages/runtime/control/leader-notification.ts",
+        "packages/runtime/control/leader-transfer-notification.ts",
         "packages/runtime/control/service.ts",
         "packages/runtime/control/types.ts"
       ],
-      "lines": 10526
+      "lines": 10804
     },
     {
       "id": "central-alpha6",
@@ -1129,6 +1131,8 @@
         "packages/runtime/alpha6/authority-generation.ts",
         "packages/runtime/alpha6/composition.ts",
         "packages/runtime/alpha6/notifier.ts",
+        "packages/runtime/alpha6/officer-admission-guard.ts",
+        "packages/runtime/alpha6/reviewer-activity.ts",
         "packages/runtime/alpha6/root-composition.ts",
         "packages/runtime/alpha6/root-router.ts",
         "packages/runtime/alpha6/wake-dispatch.ts",
@@ -1138,7 +1142,7 @@
         "packages/runtime/alpha6/wake-plan.ts",
         "packages/runtime/alpha6/wiring.ts"
       ],
-      "lines": 3362
+      "lines": 3593
     },
     {
       "id": "central-permission-algebra",

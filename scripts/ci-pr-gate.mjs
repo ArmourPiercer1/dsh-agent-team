@@ -168,6 +168,7 @@ const LEG_ORDER = [
   'graph-parse',
   'kit-home-guard',
   'state-freshness',
+  'temporary-markers',
   'append-only-log',
   'install',
   'blueprint-fence',
@@ -1821,6 +1822,58 @@ export function censusPlanLeg(ctx) {
   }
 }
 
+// ──────────────────────────────────────────────────────────────────── marker census grading ──
+
+/**
+ * Grade the temporary-marker census's own token. One job: the leg may not be lazier than the
+ * instrument. `verdict=pass` is necessary and NOT sufficient — a token that says pass while
+ * carrying `new=3` is a token contradicting itself, and the third state (`stale`) is the one a
+ * reader is most likely to wave through: a vanished occurrence means the committed baseline no
+ * longer describes the tree, so the census has stopped measuring.
+ *
+ * Pure, so `--self-test` can pin every arm without a checkout. The exit code must agree with the
+ * token in both directions; a run that printed a green token and exited non-zero compared
+ * nothing this gate can stand behind.
+ */
+export function classifyMarkerCensusRun({ stdout = '', stderr = '', code = 0 } = {}) {
+  const out = `${String(stdout)}\n${String(stderr)}`
+  const line = out.split('\n').find((l) => l.includes('DSH-MARKERS-VERDICT'))
+  if (line === undefined) {
+    return { verdict: 'fail', reason: `no DSH-MARKERS-VERDICT line (exit ${String(code)}); a census that states no token measured nothing` }
+  }
+  const field = (k) => new RegExp(`\\b${k}=(\\S+)`).exec(line)?.[1] ?? null
+  const seen = {
+    line: line.trim(),
+    verdict: field('verdict'),
+    markers: field('markers'),
+    files: field('files'),
+    occurrences: field('occurrences'),
+    new: field('new'),
+    stale: field('stale'),
+    violations: field('violations'),
+    waiver: field('growth_waivers'),
+  }
+  if (seen.verdict !== 'pass') {
+    const growth = /BASELINE_GROWTH/.test(out)
+      ? ' — the baseline refuses growth: remove the new occurrence, or justify the exception in the committing turn with --allow-growth="<reason>"'
+      : ''
+    return { ...seen, verdict: 'fail', reason: `marker verdict=${String(seen.verdict)} new=${String(seen.new)} stale=${String(seen.stale)} violations=${String(seen.violations)}${growth}` }
+  }
+  for (const k of ['new', 'stale', 'violations']) {
+    if (seen[k] !== null && seen[k] !== '0') {
+      return { ...seen, verdict: 'fail', reason: `verdict=pass but ${k}=${seen[k]} — the token contradicts itself, so neither half can be trusted` }
+    }
+  }
+  if (Number(code) !== 0) {
+    return { ...seen, verdict: 'fail', reason: `verdict=pass but the instrument exited ${String(code)}; the token and the code disagree` }
+  }
+  return {
+    ...seen,
+    verdict: 'pass',
+    reason: `committed census: ${String(seen.occurrences)} occurrence(s) over ${String(seen.files)} file(s), ${String(seen.markers)} families, 0 new, 0 stale`,
+  }
+}
+
 export const LEGS = {
   // Takes no ctx: this leg runs one parser over one file, and writing `ctx` to satisfy the
   // harness signature would imply it uses the run context when it does not.
@@ -1956,6 +2009,24 @@ export const LEGS = {
         `${String(info.declared_sha)} reachable (${lag}); current contract ok (phase_id ${String(cc.info.contract.phase_id)}, ` +
         `baseline ${String(cc.info.contract.baseline).slice(0, 12)}…, matrix rows ${String(cc.info.matrix_rows)} claimed ${String(cc.info.claimed_rows)}, drift ${String(cc.info.drift_paths)} path(s))`,
     }
+  },
+
+  /**
+   * The temporary-marker census (docs/CONVENTIONS.md §1). It is a merge-gate leg and not merely a
+   * local convenience because the first thing the rule caught was the lead's own prose: a law that
+   * only `pnpm ci:local` enforces is a law the merge path walks around. The instrument owns the
+   * judgement; this leg only refuses to read a missing or self-contradicting token as a pass —
+   * `MARKER_STALE_BASELINE` counts, `new=`/`stale=`/`violations=` must all be zero, and the exit
+   * code must agree with the token. Growth is a design defect (`BASELINE_GROWTH`), never a number
+   * to tolerate.
+   */
+  'temporary-markers'(ctx) {
+    const r = runCommand(process.execPath, ['scripts/check-temporary-markers.mjs'])
+    ctx.capture('temporary-markers', r)
+    if (r.error !== null) return { verdict: 'fail', detail: `check-temporary-markers could not be spawned: ${r.error}` }
+    const graded = classifyMarkerCensusRun({ stdout: r.stdout, stderr: r.stderr, code: r.code })
+    if (graded.verdict !== 'pass') return { verdict: 'fail', detail: `${graded.reason}: ${tail(`${String(r.stdout ?? '')}\n${String(r.stderr ?? '')}`, 8)}` }
+    return { verdict: 'pass', detail: `${graded.line} (${graded.reason})` }
   },
 
   install(ctx) {
@@ -3178,6 +3249,33 @@ function selfTest() {
     'and a transcript cut short before its token — the exact CI 330 shape, faithful head and all — never passes: it grades missing-token')
   for (const f of readdirSync(scratch)) if (!before.has(f)) rmSync(join(scratch, f), { force: true })
   rmSync(tmp, { recursive: true, force: true })
+
+  // (d) the marker-census leg's token grading, pinned on the text the instrument prints. The
+  // census leg above grades identity sets; this one grades a COUNT-based census, so its failure
+  // modes are different and each arm below is one that would otherwise be waved through.
+  const markerToken = (fields) => `DSH-MARKERS-VERDICT ${fields}`
+  const greenMarkers = markerToken('verdict=pass markers=8 files=903 occurrences=17005 baseline_files=903 new=0 stale=0 violations=0 wall=1.2s')
+  ok(classifyMarkerCensusRun({ stdout: greenMarkers, code: 0 }).verdict === 'pass',
+    'the committed census token passes, and the leg reads its counts from the token rather than from a sentence about it')
+  ok(classifyMarkerCensusRun({ stdout: '', stderr: 'OK: every temporary-marker occurrence is accounted for by the committed baseline.', code: 0 }).verdict === 'fail',
+    'NEGATIVE CONTROL: the instrument\'s prose line without its token is not a pass — the same wrong-stream/wrong-channel lesson as the artifact legs')
+  ok(classifyMarkerCensusRun({ stdout: markerToken('verdict=pass markers=8 files=903 occurrences=17005 baseline_files=903 new=3 stale=0 violations=0 wall=1.2s'), code: 0 }).verdict === 'fail',
+    'verdict=pass with new=3 is a token contradicting itself and is graded fail, never "pass with a note"')
+  ok(classifyMarkerCensusRun({ stdout: markerToken('verdict=pass markers=8 files=903 occurrences=17005 baseline_files=903 new=0 stale=23 violations=0 wall=1.2s'), code: 0 }).verdict === 'fail',
+    'and stale>0 fails too: a vanished occurrence means the committed baseline stopped describing the tree, so the census is no longer measuring')
+  ok(classifyMarkerCensusRun({ stdout: markerToken('verdict=pass markers=8 files=1 occurrences=1 baseline_files=1 new=0 stale=0 violations=0 wall=0.1s'), code: 1 }).verdict === 'fail',
+    'a green token on a non-zero exit disagrees with itself in the other direction; neither half is believed')
+  const growthRun = classifyMarkerCensusRun({ stdout: markerToken('verdict=fail markers=8 files=903 occurrences=17009 baseline_files=903 new=4 stale=0 violations=4 wall=1.2s'), stderr: 'BASELINE_GROWTH: refusing to write a baseline that grew (4 new occurrence(s))', code: 1 })
+  ok(growthRun.verdict === 'fail' && /allow-growth=/.test(growthRun.reason),
+    'the growth refusal is quoted with the only legal escape (a dated --allow-growth reason), so the red run tells its reader what to do')
+  // The LIVE reference: the committed baseline must still parse to a token this leg would pass,
+  // and the assertion below re-derives it from the real instrument rather than trusting a constant.
+  {
+    const live = spawnSync(process.execPath, ['scripts/check-temporary-markers.mjs'], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 60_000 })
+    const liveOut = `${live.stdout ?? ''}${live.stderr ?? ''}`
+    ok(liveOut.includes('DSH-MARKERS-VERDICT') && classifyMarkerCensusRun({ stdout: liveOut, code: live.status }).verdict === 'pass',
+      'the committed marker baseline still passes its own census when re-run here (the gate leg and the instrument cannot disagree about a tree that is green)')
+  }
 
   for (const f of fails) process.stdout.write(`SELFTEST FAIL: ${f}\n`)
   process.stdout.write(

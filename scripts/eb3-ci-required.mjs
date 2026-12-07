@@ -639,6 +639,13 @@ export const HOST_REFUSAL_HOST_TREE_SWITCHES = Object.freeze([
   // M7-B1's tree override, so the refusal path can be graded against an EMPTY/broken tree
   // (the suite resolves the pinned tree itself, hence the HOST_TREE role, not REQUIRE).
   'M7B1_HOST_TREE',
+  // 2026-12-08: `tests/world-factory/team-presets.test.mjs` resolves the pinned tree ITSELF
+  // (its own switch, falling back to nextHostTree(REPO) when unset) — the exact HOST_TREE role.
+  // It arrived in a commit that ran neither this guard nor C10e, so the switch was consulted on
+  // a collected path while this list did not know it: CI_HOST_REFUSAL_MARKER_UNLISTED red the
+  // whole negative-control set at HEAD. The suite rides a host-REQUIRED leg in ci-census (not
+  // hostFree), so listing it here adds a fact, not an exemption.
+  'R133_PRESET_HOST_TREE',
 ])
 
 /** Every switch the guard knows, both roles (require-host first). */

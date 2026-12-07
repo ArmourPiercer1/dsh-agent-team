@@ -580,6 +580,7 @@
         "graph-parse",
         "kit-home-guard",
         "state-freshness",
+        "temporary-markers",
         "append-only-log",
         "install",
         "blueprint-fence",
@@ -609,7 +610,7 @@
           "check": [
             "--full",
             "--only",
-            "graph-parse,kit-home-guard,state-freshness,append-only-log,install,blueprint-fence,typecheck,lint-identities,artifacts-at-head",
+            "graph-parse,kit-home-guard,state-freshness,temporary-markers,append-only-log,install,blueprint-fence,typecheck,lint-identities,artifacts-at-head",
             "--store-dir",
             "<value>",
             "--transcript-dir",

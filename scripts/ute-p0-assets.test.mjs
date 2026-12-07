@@ -12,13 +12,13 @@
  */
 
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname } from 'node:path'
 import { join } from 'node:path'
-import { MODULES, checkLedger, cutState, snapshotDigest } from './ute-p0-assets.mjs'
+import { MODULES, checkLedger, checkSnapshot, cutState, frozenBoundary, frozenBoundaryDiff, snapshotDigest } from './ute-p0-assets.mjs'
 
 /**
  * THE FIXTURE BASE IS THE A0 FROZEN TREE (round 80). `derive()` walks the WORKING TREE, and
@@ -255,12 +255,96 @@ test('P0-ASSETS-17 — cutState names the three moments, and only `cut` is a fin
   }
 })
 
-test('P0-ASSETS-18 — the frozen digest covers exactly the boundary, and moves when the boundary moves', () => {
+test('P0-ASSETS-18 — the frozen digest is a tamper seal over the record: it moves with a verdict and not with file ORDER', () => {
   const a = snapshotDigest(clone())
   const b = clone(); mod(b, 'family-fs').verdict = 'keep'; mod(b, 'family-fs').wave = null
   const c = clone(); mod(c, 'family-fs').files = [...mod(c, 'family-fs').files].reverse()
   assert.notEqual(a, snapshotDigest(b), 'a verdict flip must move the digest')
   assert.equal(a, snapshotDigest(c), 'file ORDER must not move the digest — it is a set, not a list')
+})
+
+/**
+ * THE ATTESTATION IS OVER THE BOUNDARY, NOT THE TREE (2026-12-08). The shipped record's digest
+ * hashed every module, KEEP file lists included, so the first ordinary new file in an admitted
+ * module (packages/runtime/control/intent-display.ts, …) red the frozen record and `ci-integration`
+ * has been red since the day that file landed. The four arms below pin both halves of the repair:
+ * the deletable set is graded exactly, and the record itself cannot be rewritten.
+ */
+const CLI = 'scripts/ute-p0-assets.mjs'
+const SNAPSHOT_PATH = 'dev/agent-workflow/ledgers/ute-p0-assets.snapshot.json'
+const LEDGER_PATH = 'dev/agent-workflow/ledgers/ute-p0-assets.json'
+const INVENTORY_PATH = 'docs/plans/memo/ute-p0-20261121/01-ASSET-INVENTORY.md'
+const SNAPSHOT = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'))
+
+test('P0-ASSETS-19 — a KEEP root may grow: new product files are not drift against the attestation', () => {
+  const l = clone()
+  const kept = l.modules.find((m) => m.verdict === 'keep')
+  assert.ok(kept, 'the frozen twin must contain a keep module')
+  assert.deepEqual(checkSnapshot(SNAPSHOT, l), [], 'the untouched frozen twin matches the shipped record')
+  kept.files.push('packages/runtime/control/a-brand-new-keep-file.ts')
+  kept.lines += 1
+  l.totals.files += 1
+  l.totals.keepFiles += 1
+  l.totals.lines += 1
+  assert.deepEqual(frozenBoundaryDiff(SNAPSHOT, l), [], 'growth under a KEEP root is development, not a hidden removal')
+  assert.equal(frozenBoundary(l).some((m) => m.id === kept.id), false, 'KEEP modules are absent from the graded boundary')
+})
+
+test('P0-ASSETS-20 — every way of moving the deletable set is drift', () => {
+  const dropped = clone()
+  const del = dropped.modules.find((m) => m.verdict === 'delete')
+  del.files.pop()
+  assert.ok(codes(frozenBoundaryDiff(SNAPSHOT, dropped)).includes('UTE_P0_ASSETS_SNAPSHOT_DRIFT'), 'a retired file that is no longer booked')
+
+  const extra = clone()
+  extra.modules.find((m) => m.verdict === 'delete').files.push('packages/tools/fs-family/src/sneaked-in.mjs')
+  assert.ok(codes(frozenBoundaryDiff(SNAPSHOT, extra)).includes('UTE_P0_ASSETS_SNAPSHOT_DRIFT'), 'a newly booked deletion')
+
+  const hidden = clone()
+  const m = hidden.modules.find((x) => x.verdict === 'delete' && x.wave === 1)
+  m.verdict = 'keep'
+  m.wave = null
+  m.bucket = 'KEEP'
+  assert.ok(codes(frozenBoundaryDiff(SNAPSHOT, hidden)).includes('UTE_P0_ASSETS_SNAPSHOT_DRIFT'), 'a removal hidden by reclassifying it KEEP')
+
+  const rephased = clone()
+  rephased.modules.find((x) => x.verdict === 'delete' && x.wave === 1).wave = 2
+  assert.ok(codes(frozenBoundaryDiff(SNAPSHOT, rephased)).includes('UTE_P0_ASSETS_SNAPSHOT_DRIFT'), 'a retirement moved to another wave')
+
+  const erased = clone()
+  erased.modules = erased.modules.filter((x) => x.verdict !== 'delete')
+  assert.ok(codes(frozenBoundaryDiff(SNAPSHOT, erased)).includes('UTE_P0_ASSETS_SNAPSHOT_DRIFT'), 'the boundary dropped wholesale')
+})
+
+test('P0-ASSETS-21 — the record is read-only: a hand-edited digest is TAMPERED, not silently accepted', () => {
+  assert.deepEqual(checkSnapshot(SNAPSHOT, clone()), [], 'the shipped record re-derives its own digest')
+  const tampered = JSON.parse(JSON.stringify(SNAPSHOT))
+  const m = tampered.modules.find((x) => x.verdict === 'delete')
+  m.files = [...m.files].sort().slice(0, -1)
+  const got = codes(checkSnapshot(tampered, clone()))
+  assert.ok(got.includes('UTE_P0_ASSETS_SNAPSHOT_TAMPERED'), `got ${JSON.stringify(got)}`)
+})
+
+test('P0-ASSETS-22 — --write and --snapshot refuse to run once the record exists, and touch nothing', () => {
+  const before = {
+    ledger: readFileSync(LEDGER_PATH, 'utf8'),
+    inventory: readFileSync(INVENTORY_PATH, 'utf8'),
+    snapshot: readFileSync(SNAPSHOT_PATH, 'utf8'),
+  }
+  for (const flag of ['--write', '--snapshot']) {
+    const r = spawnSync(process.execPath, [CLI, flag], { encoding: 'utf8' })
+    assert.equal(r.status, 1, `${flag} must exit 1, stdout=${r.stdout} stderr=${r.stderr}`)
+    assert.match(r.stderr, /is the A0 attestation/, `${flag} must say why it refused`)
+  }
+  assert.equal(readFileSync(LEDGER_PATH, 'utf8'), before.ledger, 'the ledger is byte-identical')
+  assert.equal(readFileSync(INVENTORY_PATH, 'utf8'), before.inventory, 'the frozen inventory is byte-identical')
+  assert.equal(readFileSync(SNAPSHOT_PATH, 'utf8'), before.snapshot, 'the record is byte-identical')
+})
+
+test('P0-ASSETS-23 — the live tree passes --check: the ledger keeps up with KEEP growth', () => {
+  const r = spawnSync(process.execPath, [CLI, '--check'], { encoding: 'utf8' })
+  assert.equal(r.status, 0, `the shipped ledger must live-grade: stdout=${r.stdout} stderr=${r.stderr}`)
+  assert.match(r.stdout, /pass modules=37 .* findings=0/, 'the live verdict line is the gate\'s own words')
 })
 
 test('P0-ASSETS-16 — the module set itself is coherent: every delete module is either wave 1 or wave 2+', () => {
