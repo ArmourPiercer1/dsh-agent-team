@@ -13969,3 +13969,11 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **状态**：`gh issue list` 里 01:00Z 之后仅 `#867` 有更新（就是我们自己 01:03Z 的回帖）；pending 已由上一轮（r209）清空。**没有新的外部 issue，没有派任务。**
 - **调度观察（不是缺陷，记下来免得下次误判）**：01:15Z 这一槽的提醒距我清完 pending 只有 **35 秒**就送达（上一槽 00:45Z 的提醒因我在长回合里而积压、09:04 才送到）。结果是"两轮巡检几乎背靠背、状态完全相同"。判定方法：先看 `pending` 的时间戳注释 + `gh issue list --json updatedAt` 的绝对时间，不要因为"刚来过一轮"就假设没有变化，也不要因为"只有一条"就假设有遗漏。
 - **门禁仍等 trial**：`:3185` 仍在监听，`evidence/r20261207090000-bsk-trial/` 里只有 `issues/ logs/ screens/ vom/`，**没有 REPORT.md、没有 teardown.json** ⇒ trial 未收尾，机器不释放。5 笔未推送提交保持不变（`a214d470a`/`fd0de0aa6`/`278ff7ff9`/`348f8153e`/`b9a7a0bfc`）。
+
+## Round 212 — 2026-12-07 09:25 (+08) — #851 判清了两半：rc.5 已修且 observed，pinned rc.2 上是静默 no-op（seam 不存在）
+
+- **先纠正一个容易犯的错**：#851 的修复 `542227e8b` **在 `.49` 里、不在 `.48` 里**（`git grep createTeamEnvelopeTextRule`：`.48` 0 命中、`.49` 2 命中）。报告者用的是 `.48`，所以"仍可见"是预期，不是没修。
+- **rc.5 上的 observed（来自正在跑的 `.49` trial，不是推断）**：`vom/B2-created.txt:16` 用户气泡 = 干净原文，无 `[team-root-work requestToken=…]`；`vom/F1-team-tab.txt:110` 耐久工作准入事实里 `prompt` 也是干净原文、token 在独立字段；整份 VOM 里 `team-root-work` **只在团队 tab 的事件详情 disabled 行**出现。⇒ 渲染剥信封、模型/耐久侧保留身份，两条路径如设计。
+- **但 pinned rc.2 上这条修复不可能生效**：它走宿主公开 seam `uiConversation.userText`。实测两棵树：rc.2（`tests/deepseek-harness-test-use`）的 `ui-conversation/.../assembly.d.ts` 只有 `events`/`views`/`groups`，**全包 grep `userText` = 0**；rc.5（`tests/deepseek-harness-next`）`assembly.d.ts:48` 才有 `readonly userText: UserTextRegistry`。插件挂载点是 `if (ctx.uiConversation?.userText === undefined) return () => {}`（`team-mount-core.ts:775-777`）⇒ **rc.2 上规则静默不注册、气泡照旧显示，且不报错**。这条解释了报告者"rc.2 + 仍可见"，也意味着**换成 `.49` 在 rc.2 上也不会变**。
+- **回帖给了三条路并请裁决**（`#851`）：①只支持 rc.5+ 并如实披露；②改投递正文（把 token 移出正文）= 动冻结的模型侧身份/wire 语义，影响 `root.ts:3057` 的 `team-work-settled` provenance 解析，须单独立项；③rc.2 上另找公开面 —— 查过没有等价 seam ⇒ `CORE_SEAM_BLOCKER`。**我没擅自改动**。https://github.com/ArmourPiercer1/dsh-agent-team/issues/851#issuecomment-7468740785
+- **门禁仍等 trial**：`:3185` 在听、trial 目录近 4 分钟仍有 14 个文件更新、无 `REPORT.md`/`teardown.json`。6 笔未推送提交不变（`a214d470a`/`fd0de0aa6`/`278ff7ff9`/`348f8153e`/`b9a7a0bfc`/`415c9a25f` + `143a1d1b0` STATUS）。
