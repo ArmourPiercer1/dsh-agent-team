@@ -317,6 +317,15 @@ function toDeliveredResult(outcome) {
         factSequence: outcome.factSequence,
         deliveredSequence: outcome.deliveredSequence,
         requestToken: outcome.requestToken,
+        // issue #871: the acceptance-instant landing, OPTIONAL end to end. A port
+        // that cannot tell leaves all three absent (never a fabricated `false`).
+        ...(outcome.landingTarget !== undefined ? { landingTarget: outcome.landingTarget } : {}),
+        ...(outcome.recipientStatusAtAcceptance !== undefined
+            ? { recipientStatusAtAcceptance: outcome.recipientStatusAtAcceptance }
+            : {}),
+        ...(outcome.queuedBehindOpenTurn !== undefined
+            ? { queuedBehindOpenTurn: outcome.queuedBehindOpenTurn }
+            : {}),
     };
 }
 /**

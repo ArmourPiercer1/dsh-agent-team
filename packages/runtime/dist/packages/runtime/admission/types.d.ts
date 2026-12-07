@@ -559,8 +559,19 @@ export interface WorkStatusEntry {
     readonly instanceId?: string;
     /** The durable sequence of the admission fact. */
     readonly admittedSequence?: number;
+    /**
+     * issue #871 (additive): the durable admission fact row's own ISO-8601
+     * `createdAt`. It is the RECORDED time, never a projection-time clock read,
+     * so a Leader can compute staleness (`now - admittedAt`) and tell a unit
+     * that was just admitted from one that has been silent for forty minutes.
+     * Absent when the read cannot establish it (honest unknown, no fabricated
+     * value).
+     */
+    readonly admittedAt?: string;
     /** The durable sequence of the settlement fact. */
     readonly settledSequence?: number;
+    /** issue #871 (additive): the settlement fact row's own ISO-8601 `createdAt`. */
+    readonly settledAt?: string;
     /** The persisted member result (only when the settlement fact carries
      *  the CCR-5 `memberResult` — served verbatim). */
     readonly memberResult?: WorkDeliveryResult;

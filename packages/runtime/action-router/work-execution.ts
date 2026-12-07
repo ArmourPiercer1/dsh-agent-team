@@ -243,8 +243,12 @@ export interface WorkChainDeps {
 
 /** The durable work-unit facts found by the dedup scan (min sequence each). */
 export interface WorkUnitFacts {
-  readonly admitted?: { readonly sequence: number; readonly payload: Record<string, unknown> }
-  readonly settled?: { readonly sequence: number; readonly payload: Record<string, unknown> }
+  /** `createdAt` is the durable fact row's own timestamp (issue #871): the
+   *  work-status read carries it so a Leader can tell "just admitted" from
+   *  "admitted 40 minutes ago and silent". It is the RECORDED time, never a
+   *  clock read at projection time. */
+  readonly admitted?: { readonly sequence: number; readonly payload: Record<string, unknown>; readonly createdAt: string }
+  readonly settled?: { readonly sequence: number; readonly payload: Record<string, unknown>; readonly createdAt: string }
 }
 
 /** The chain outcome (lossless JSON; mapped to the action effect). */
@@ -322,14 +326,14 @@ export function scanWorkUnitFacts(
     if (entry.payload['requestToken'] !== requestToken) continue
     if (entry.factType === FACT_WORK_ADMITTED) {
       if (admitted === undefined || entry.sequence < admitted.sequence) {
-        admitted = { sequence: entry.sequence, payload: entry.payload }
+        admitted = { sequence: entry.sequence, payload: entry.payload, createdAt: entry.createdAt }
       }
     } else if (
       entry.factType === FACT_LIFECYCLE_CHANGED &&
       entry.payload['to'] === 'SETTLED'
     ) {
       if (settled === undefined || entry.sequence < settled.sequence) {
-        settled = { sequence: entry.sequence, payload: entry.payload }
+        settled = { sequence: entry.sequence, payload: entry.payload, createdAt: entry.createdAt }
       }
     }
   }
@@ -996,6 +1000,10 @@ function scanWorkStatusToken(
       status: 'running',
       ...(instanceId !== undefined ? { instanceId } : {}),
       admittedSequence: admitted?.sequence,
+      // issue #871: the RECORDED admission time. A Leader comparing it with its
+      // own clock gets the staleness that used to be invisible; this read never
+      // stamps `now()` (an absent fact stays absent, never a fabricated time).
+      ...(admitted?.createdAt !== undefined ? { admittedAt: admitted.createdAt } : {}),
       resumePossible: true,
     }
   }
@@ -1006,7 +1014,9 @@ function scanWorkStatusToken(
       status: persisted.status,
       ...(instanceId !== undefined ? { instanceId } : {}),
       ...(admitted !== undefined ? { admittedSequence: admitted.sequence } : {}),
+      ...(admitted?.createdAt !== undefined ? { admittedAt: admitted.createdAt } : {}),
       settledSequence: settled.sequence,
+      settledAt: settled.createdAt,
       memberResult: persisted,
     }
   }

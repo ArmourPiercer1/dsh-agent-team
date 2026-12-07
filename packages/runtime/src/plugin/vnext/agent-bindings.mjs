@@ -3766,7 +3766,24 @@ export function createAgentBindings(deps) {
       // Success boundary = inbox acceptance: NO whenIdle, NO
       // ensureMaterialized (the turn's durable log is materialized by the
       // recipient's own turn settlement, not by the sender).
+      //
+      // WHAT WE REPORT ABOUT THAT ACCEPTANCE (issue #871, live trial: the
+      // Leader kept getting `delivered` while the member was wedged in a dead
+      // LLM stream). `followup` ALWAYS splices into the recipient's NEXT-TURN
+      // inbox (`send(input,'next-turn')`), so when a turn is already OPEN the
+      // input is queued BEHIND it — possibly forever. Both facts are read at
+      // the last synchronous instant before the splice: no await in between, so
+      // the status cannot change underneath the report. This is a snapshot, not
+      // a liveness guarantee: a turn may end a millisecond later.
+      const statusAtAcceptance = handle.agent.status === 'running'
+        ? 'running'
+        : handle.agent.status === 'idle' ? 'idle' : 'unknown'
       handle.agent.followup(message)
+      return {
+        inboxTarget: 'next-turn',
+        recipientStatusAtAcceptance: statusAtAcceptance,
+        queuedBehindOpenTurn: statusAtAcceptance === 'running',
+      }
     },
   }
 

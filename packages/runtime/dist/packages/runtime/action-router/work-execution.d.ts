@@ -215,13 +215,19 @@ export interface WorkChainDeps {
 }
 /** The durable work-unit facts found by the dedup scan (min sequence each). */
 export interface WorkUnitFacts {
+    /** `createdAt` is the durable fact row's own timestamp (issue #871): the
+     *  work-status read carries it so a Leader can tell "just admitted" from
+     *  "admitted 40 minutes ago and silent". It is the RECORDED time, never a
+     *  clock read at projection time. */
     readonly admitted?: {
         readonly sequence: number;
         readonly payload: Record<string, unknown>;
+        readonly createdAt: string;
     };
     readonly settled?: {
         readonly sequence: number;
         readonly payload: Record<string, unknown>;
+        readonly createdAt: string;
     };
 }
 /** The chain outcome (lossless JSON; mapped to the action effect). */

@@ -136,6 +136,16 @@ export type TeamToolsResult = {
     readonly factSequence: number;
     readonly deliveredSequence: number;
     readonly requestToken: string;
+    /** issue #871 (additive): the inbox queue the input joined ('next-turn'). */
+    readonly landingTarget?: 'next-turn' | 'next-step';
+    /** issue #871 (additive): the recipient status at the acceptance instant. */
+    readonly recipientStatusAtAcceptance?: 'idle' | 'running' | 'unknown';
+    /**
+     * issue #871 (additive): `true` when the input was accepted while the
+     * recipient's turn was already OPEN — i.e. it waits behind that turn,
+     * which may never end. Absent = the port cannot tell.
+     */
+    readonly queuedBehindOpenTurn?: boolean;
 } | {
     readonly status: 'progress-recorded';
     readonly rootSessionId: string;

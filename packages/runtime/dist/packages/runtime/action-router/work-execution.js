@@ -189,13 +189,13 @@ export function scanWorkUnitFacts(repositories, rootSessionId, requestToken) {
             continue;
         if (entry.factType === FACT_WORK_ADMITTED) {
             if (admitted === undefined || entry.sequence < admitted.sequence) {
-                admitted = { sequence: entry.sequence, payload: entry.payload };
+                admitted = { sequence: entry.sequence, payload: entry.payload, createdAt: entry.createdAt };
             }
         }
         else if (entry.factType === FACT_LIFECYCLE_CHANGED &&
             entry.payload['to'] === 'SETTLED') {
             if (settled === undefined || entry.sequence < settled.sequence) {
-                settled = { sequence: entry.sequence, payload: entry.payload };
+                settled = { sequence: entry.sequence, payload: entry.payload, createdAt: entry.createdAt };
             }
         }
     }
@@ -716,6 +716,10 @@ function scanWorkStatusToken(repositories, rootSessionId, requestToken) {
             status: 'running',
             ...(instanceId !== undefined ? { instanceId } : {}),
             admittedSequence: admitted?.sequence,
+            // issue #871: the RECORDED admission time. A Leader comparing it with its
+            // own clock gets the staleness that used to be invisible; this read never
+            // stamps `now()` (an absent fact stays absent, never a fabricated time).
+            ...(admitted?.createdAt !== undefined ? { admittedAt: admitted.createdAt } : {}),
             resumePossible: true,
         };
     }
@@ -726,7 +730,9 @@ function scanWorkStatusToken(repositories, rootSessionId, requestToken) {
             status: persisted.status,
             ...(instanceId !== undefined ? { instanceId } : {}),
             ...(admitted !== undefined ? { admittedSequence: admitted.sequence } : {}),
+            ...(admitted?.createdAt !== undefined ? { admittedAt: admitted.createdAt } : {}),
             settledSequence: settled.sequence,
+            settledAt: settled.createdAt,
             memberResult: persisted,
         };
     }
