@@ -1,0 +1,9 @@
+# restart 2026-12-07T23:28:19+08:00 same DSH_HOME=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1 port=3190
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3190/?token=<redacted>
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=164744311 at=2026-12-07T15:28:22.101Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=164744311 at=2026-12-07T15:28:22.235Z
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-0a81e85c-20fb-4b4a-80cf-972d819f2569' in-process (live Leader + team tool surface)
+[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)
+[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)

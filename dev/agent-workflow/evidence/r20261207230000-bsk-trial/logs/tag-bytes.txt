@@ -1,0 +1,2 @@
+d88447badb64cf735050a2180cc292678c3f5e620986bf7317d580b69572120e  /home/armourpiercer/projects/dsh-agent-team/.artifacts/r20261207230000/tagsrc/docs/trial/install-trial-profile.sh
+500912846067bb2b7108fa8ae0324d47510192df21e656f191c80c3c047aad87  /home/armourpiercer/projects/dsh-agent-team/.artifacts/r20261207230000/tagsrc/scripts/trial-profile-preflight.mjs

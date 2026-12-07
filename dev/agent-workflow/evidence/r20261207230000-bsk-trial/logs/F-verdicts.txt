@@ -1,0 +1,32 @@
+# F1–F4（r20261207230000, tag v0.3.0-trial.49）
+
+## F1 #862(B) 成员徽章措辞
+- 团队面板 / 成员组实际文案：
+  - `@e128 button "团队 1 已激活 · 1 待裁决"`（dock/概览）
+  - `StaticText "Worker · 1 已激活"`、`@e8 button "创建成员实例" [ctx: Worker · 1 已激活]`
+  - `StaticText "Officer · 0 已激活"`、`@e16 button "已归档 暂无动作"`
+  - `@e23 button "已激活 暂无动作" [disabled]`、`@e24 button "已激活 暂无动作" [ctx: Worker · 1 已激活 Officer · 0 已激活]`
+- 全轮 VOM 词表扫描：`活跃` 0、`Activated` 0、`activated` 0、`运行中` 0、`Active` 0。
+- **裁决：PASS**（徽章与计数只用 `已激活` / `{n} 已激活` / `已归档`）。
+
+## F2 #861(a) hold 文案
+- 通知正文（transcript 原文，logs/F-notices-raw.json）：
+  `[team-review-hold requestId=ctrl-11uhdrq0pbji571lptxek10l]`
+  `A Team review is ON HOLD — this is a NOTICE, not an approval request.`
+  `No reviewer was chosen (no Officer wake, no Leader fallback); this notice grants and refuses nothing by itself.`
+  并列出 `hold: officer-availability-unconfirmed` / `reason: the admitted Officer row is missing` / `approvalCase` / `tool: bash`。
+- 另外 23:10:45 起治理介入卡片显示 `定义 "等待裁决"`、`@e140 button "允许"`、`@e141 button "拒绝"`，与通知语义一致（人类裁决是合法终态）。
+- 说明：本轮 UI 截图/VOM 没有把这条通知渲染在可视区（对话视口停在别处），故 F2 以 transcript 原文为准，标注为「见 transcript，未见 UI 截图」。
+- **裁决：PASS**（没有出现「不可允许/不可拒绝」等错误措辞）。
+
+## F3 #861(b) 每次 hold 恰好一条终态通知
+- 通知账（logs/F-notices.txt）：
+  - hold 1 `ctrl-0egru8h1croxv40lnfw7z1ls`：15:11:07.371Z → 15:19:52.258Z（人类 allow，间隔 8m45s）→ 1:1
+  - hold 2 `ctrl-11uhdrq0pbji571lptxek10l`：15:24:51.267Z → 15:33:33.625Z（人类 allow，跨宿主重启，间隔 8m42s）→ 1:1
+- 每条 hold 只有 1 条 `[team-review-hold` 和 1 条 `[team-review-hold-resolved`，无重复、无第三条终态。
+- 终态正文含 `decision: allow` / `decider` / `decisionSequence` / `decidedAt`，并明说 `This notice decides nothing: the decision row it names is the authority.`
+- **裁决：PASS**。
+
+## F4 #860 MCP 超时
+- 本轮未配置任何 MCP server、无 MCP 工具调用，UI 与日志中**未观察到**任何 MCP 超时文案。
+- 不臆造 15s；**裁决：未观察到**。

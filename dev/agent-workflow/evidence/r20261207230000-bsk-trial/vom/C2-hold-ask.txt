@@ -1,0 +1,187 @@
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "团队人数一句话报告 — DSH 本地构建"
+    banner "团队人数一句话报告"
+      navigation "会话层级"
+        StaticText "团队人数一句话报告"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [selected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 团队人数一句话报告] [unselected]
+      @e6 button "更多会话视图" [has-submenu]
+    StaticText "先用一句话报告当前团队成员数，然后等我下一步指令。"
+    @e7 button "复制" [ctx: 先用一句话报告当前团队成员数，然后等我下一步指令。 23:06]
+    StaticText "23:06"
+    status "已完成"
+    @e8 button "已完成，用时 3秒"
+    paragraph "当前团队共有 2 个成员实例：leader（我本人， inst-leader ）和 1 个 Officer 成员（ inst-1q7y34l0cxbf ，生命周期 CREATED）。"
+      code "inst-leader"
+      code "inst-1q7y34l0cxbf"
+      StaticText "当前团队共有 2 个成员实例：leader（我本人，"
+      StaticText "）和 1 个 Officer 成员（"
+      StaticText "，生命周期 CREATED）。"
+    paragraph "等待你的下一步指令。"
+    @e9 button "复制" [ctx: 23:07]
+    @e10 button "好的回答" [ctx: 23:07]
+    @e11 button "有问题的回答" [ctx: 23:07]
+    @e12 button "在新对话中分支" [ctx: 23:07]
+    @e13 button "用量 50.4K tok" [has-submenu]
+    StaticText "23:07"
+    StaticText "新建一名 Worker（team_create_member，模板 worker），然后用 team_delegate 把任务交给它：在它自己的工作目录执行 shell 命令 pwd，报告绝对路径与退出码。不要自己裁决任何审批；如果出现待裁决，把 control id 告诉我并停下。"
+    @e14 button "复制" [ctx: 新建一名 Worker（team_create_member，模板 worker），然后用 team_delegate 把任务交给它：在它自己的工作目录执行 shell 命令 pwd，报告绝对路径与退出码。不要自己裁决任何审批；如果出现待裁决，把 control id 告诉我并停下。 23:08]
+    StaticText "23:08"
+    status "已完成"
+    @e15 button "已完成，用时 35秒"
+    paragraph "已完成，Worker 返回了结果，且当前无待裁决请求。"
+    paragraph "执行链条"
+      strong "执行链条"
+    list "新建成员：Worker， inst-0pleaf71ivw8 （模板 worker，生命周期 CREATED，子会话 session-team-child-f888321de647600dbb705bb77f6a6b0b ）。 委派任务：requestToken lead-delegate-pwd-1 ，异步默认，已 settled（succeeded，sequence 15）。"
+      listitem "新建成员：Worker， inst-0pleaf71ivw8 （模板 worker，生命周期 CREATED，子会话 session-team-child-f888321de647600dbb705bb77f6a6b0b ）。"
+        ListMarker "•"
+        code "inst-0pleaf71ivw8"
+        code "session-team-child-f888321de647600dbb705bb77f6a6b0b"
+        StaticText "新建成员：Worker，"
+        StaticText "（模板 worker，生命周期 CREATED，子会话"
+        StaticText "）。"
+      listitem "委派任务：requestToken lead-delegate-pwd-1 ，异步默认，已 settled（succeeded，sequence 15）。"
+        ListMarker "•"
+        code "lead-delegate-pwd-1"
+        StaticText "委派任务：requestToken"
+        StaticText "，异步默认，已 settled（succeeded，sequence 15）。"
+    paragraph "Worker 的真实结果"
+      strong "Worker 的真实结果"
+    list "pwd 绝对路径： /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace 退出码： 0 （命令未被阻断，Worker 侧无 control id）"
+      listitem "pwd 绝对路径： /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace"
+        ListMarker "•"
+        code "pwd"
+        code "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace"
+        StaticText "绝对路径："
+      listitem "退出码： 0 （命令未被阻断，Worker 侧无 control id）"
+        ListMarker "•"
+        code "0"
+        StaticText "退出码："
+        StaticText "（命令未被阻断，Worker 侧无 control id）"
+    paragraph "审批情况（我没做任何裁决）"
+      strong "审批情况（我没做任何裁决）"
+    list "这条 shell 操作确实产生过一次控制请求 ctrl-07gl78g082yp9n1f6qugq08g （case case-0pwdn321b6ori90a6nigg1ge ，leg 1），但已由 Officer 成员 inst-1q7y34l0cxbf 按 blueprint 的 reviewRouting 判为 allow （理由：trial workspace 内只读 pwd ，指纹与意图一致）。 我调用 team_list_pending_control 复查："
+      listitem "这条 shell 操作确实产生过一次控制请求 ctrl-07gl78g082yp9n1f6qugq08g （case case-0pwdn321b6ori90a6nigg1ge ，leg 1），但已由 Officer 成员 inst-1q7y34l0cxbf 按 blueprint 的 reviewRouting 判为 allow （理由：trial workspace 内只读 pwd ，指纹与意图一致）。"
+        ListMarker "•"
+        code "ctrl-07gl78g082yp9n1f6qugq08g"
+        code "case-0pwdn321b6ori90a6nigg1ge"
+        code "inst-1q7y34l0cxbf"
+        code "allow"
+        code "pwd"
+        StaticText "这条 shell 操作确实产生过一次控制请求"
+        StaticText "（case"
+        StaticText "，leg 1），但已由 Officer 成员"
+        StaticText "按 blueprint 的 reviewRouting 判为"
+        StaticText "（理由：trial workspace 内只读"
+        StaticText "，指纹与意图一致）。"
+      listitem "我调用 team_list_pending_control 复查： pending: [] ， count: 0 ，所以现在没有需要你裁决的待办，我也未执行任何 team_resolve_control 。"
+        ListMarker "•"
+        code "team_list_pending_control"
+        code "pending: []"
+        code "count: 0"
+        code "team_resolve_control"
+        StaticText "我调用"
+        StaticText "复查："
+        StaticText "，"
+        StaticText "，所以现在没有需要你裁决的待办，我也未执行任何"
+        StaticText "。"
+    paragraph "如果你希望这条 pwd 走“无审批”的验证路径（例如观察被拒/阻断的形态），告诉我下一步即可。"
+      code "pwd"
+      StaticText "如果你希望这条"
+      StaticText "走“无审批”的验证路径（例如观察被拒/阻断的形态），告诉我下一步即可。"
+    @e16 button "复制" [ctx: 23:08]
+    @e17 button "好的回答" [ctx: 23:08]
+    @e18 button "有问题的回答" [ctx: 23:08]
+    @e19 button "在新对话中分支" [ctx: 23:08]
+    @e20 button "用量 244K tok" [has-submenu]
+    StaticText "23:08"
+    StaticText "再让同一个 Worker 用 bash 执行 ls -1ap .，把原始 stdout 和退出码贴给我；如果这条被 hold 住需要我裁决，就把 control id 告诉我并停下等我。"
+    StaticText "23:09"
+    @e36 button "复制" [ctx: 23:09]
+    status "已完成"
+    @e37 button "已完成，用时 23秒"
+    paragraph "已拿到结果：这条 ls -1ap . 没有被我裁决，也不是挂起状态——它被 Officer 按 reviewRouting 放过，Worker 已正常返回。"
+      code "ls -1ap ."
+      StaticText "已拿到结果：这条"
+      StaticText "没有被我裁决，也不是挂起状态——它被 Officer 按 reviewRouting 放过，Worker 已正常返回。"
+    paragraph "Worker 原始结果（ inst-0pleaf71ivw8 ，follow-up token lead-followup-ls-1 ，已 settled / succeeded，sequence 25）"
+      strong "Worker 原始结果（ inst-0pleaf71ivw8 ，follow-up token lead-followup-ls-1 ，已 settled / succeeded，sequence 25）"
+        code "inst-0pleaf71ivw8"
+        code "lead-followup-ls-1"
+        StaticText "Worker 原始结果（"
+        StaticText "，follow-up token"
+        StaticText "，已 settled / succeeded，sequence 25）"
+    list "原始 stdout（逐字，两行，行尾换行）："
+      listitem "原始 stdout（逐字，两行，行尾换行）："
+        ListMarker "1."
+    StaticText "代码块"
+    group
+      @e38 button "自动换行"
+      @e39 button "复制"
+    code "./ ../"
+    list "退出码： 0 stderr：无"
+      listitem "退出码： 0"
+        ListMarker "2."
+        code "0"
+        StaticText "退出码："
+      listitem "stderr：无"
+        ListMarker "3."
+    paragraph "也就是说 Worker 自己的工作目录当前除 . 、 .. 外没有任何条目——和它上一轮报告的路径是同一个 trial workspace。"
+      code "."
+      code ".."
+      StaticText "也就是说 Worker 自己的工作目录当前除"
+      StaticText "、"
+      StaticText "外没有任何条目——和它上一轮报告的路径是同一个 trial workspace。"
+    paragraph "审批/挂起情况"
+      strong "审批/挂起情况"
+    list "这条命令确实开过一个控制案例： ctrl-0w81nt90uo7cms1ki179v1ge （case case-07u665d0sls05405r95870xn ，leg 1），但已由 Officer 成员 inst-1q7y34l0cxbf 判为 allow （理由：trial workspace 内只读目录列举，指纹与意图一致），不是我裁决的。 我刚查 team_list_pending_control ： pending: [] 、 count: 0 ，没有需要你裁决"
+      listitem "这条命令确实开过一个控制案例： ctrl-0w81nt90uo7cms1ki179v1ge （case case-07u665d0sls05405r95870xn ，leg 1），但已由 Officer 成员 inst-1q7y34l0cxbf 判为 allow （理由：trial workspace 内只读目录列举，指纹与意图一致），不是我裁决的。"
+        ListMarker "•"
+        code "ctrl-0w81nt90uo7cms1ki179v1ge"
+        code "case-07u665d0sls05405r95870xn"
+        code "inst-1q7y34l0cxbf"
+        code "allow"
+        StaticText "这条命令确实开过一个控制案例："
+        StaticText "（case"
+        StaticText "，leg 1），但已由 Officer 成员"
+        StaticText "判为"
+        StaticText "（理由：trial workspace 内只读目录列举，指纹与意图一致），不是我裁决的。"
+      listitem "我刚查 team_list_pending_control ： pending: [] 、 count: 0 ，没有需要你裁决的 hold，因此无需停下等你。"
+        ListMarker "•"
+        code "team_list_pending_control"
+        code "pending: []"
+        code "count: 0"
+        StaticText "我刚查"
+        StaticText "："
+        StaticText "、"
+        StaticText "，没有需要你裁决的 hold，因此无需停下等你。"
+    paragraph "需要我继续下一条（例如把这份 listing 和上一轮 pwd 一起汇总成证据条目，或换一条可能触发 hold 的命令做对照）吗？"
+      code "pwd"
+      StaticText "需要我继续下一条（例如把这份 listing 和上一轮"
+      StaticText "一起汇总成证据条目，或换一条可能触发 hold 的命令做对照）吗？"
+    @e40 button "复制" [ctx: 23:09]
+    @e41 button "好的回答" [ctx: 23:09]
+    @e42 button "有问题的回答" [ctx: 23:09]
+    @e43 button "在新对话中分支" [ctx: 23:09]
+    @e44 button "用量 166K tok" [has-submenu]
+    StaticText "23:09"
+    region "团队"
+      @e29 button "团队"
+      @e30 button "展开团队概览"
+    @e21 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e22 button "添加文件或调用指令" [has-submenu]
+    @e23 button "访问模式，当前：工作区内修改"
+    @e24 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e25 button "发送消息" [disabled]
+    @e26 button "3 轮 15 步 · 239 tok/s" [has-submenu]
+    @e27 button "461K tok · 缓存命中 93%" [has-submenu]
+    @e28 button "上下文已用 3%" [has-submenu]
+    @e31 generic [drag-handle]
+    @e32 generic [drag-handle]
+    @e33 button "打开侧边栏"

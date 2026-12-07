@@ -1,0 +1,31 @@
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DSH 本地构建"
+    dialog "导航"
+      navigation "全局面板"
+      StaticText "工作区"
+      tree "会话"
+      dialog "新建团队"
+        heading "新建团队"
+        LabelText "团队蓝图"
+          StaticText "团队蓝图"
+          @e25 combobox "团队蓝图" [options: ""="选择蓝图…"* | trial-team="trial-team (rev 4)"]
+        @e26 button "刷新蓝图目录"
+        LabelText "默认工作区"
+          StaticText "默认工作区"
+          @e27 combobox "默认工作区" ="8b57bbfe-e43f-402f-b3aa-ceaad78cc2ca" [options: ""="(未选择)" | 8b57bbfe-e43f-402f-b3aa-ceaad78cc2ca="trial-workspace"*]
+        LabelText "运行时预设"
+          StaticText "运行时预设"
+          @e28 combobox "运行时预设" ="standard" [options: "standard"* | "ptc" | "minimal" | "cordis" | "a5sf-governed-member" | "team-standard" | "team-cordis"]
+        paragraph "选择团队运行的 Agent 预设；切换会重新运行兼容性检查。"
+        LabelText "初始任务（可选）"
+          StaticText "初始任务（可选）"
+          @e29 textbox "初始任务（可选）" [empty] placeholder="交给 Leader 的初始任务…"
+        status "兼容性 先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。"
+          StaticText "兼容性"
+          paragraph "先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。"
+        @e30 button "创建团队" [disabled]
+        @e31 button "取消"
+@warning visual discovery incomplete (1 issues); some Canvas regions could not be verified.
