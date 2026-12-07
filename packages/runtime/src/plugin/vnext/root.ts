@@ -5213,15 +5213,22 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
   // (the same glue entry `team.ensureRootLive` uses — the round-83 wire refusal
   // is NOT reopened; this is plugin-local). Property by property:
   //
-  //  - SEQUENTIAL + DETERMINISTIC: candidate order is (TeamSession `createdAt`,
-  //    then session id byte order), never the repository's map order, so two
-  //    boots of the same home revive in the same order.
+  //  - SEQUENTIAL + DETERMINISTIC: candidate order is (TeamSession `createdAt`
+  //    DESCENDING — newest first — then session id byte order ASCENDING as the
+  //    tie-break), never the repository's map order, so two boots of the same
+  //    home revive in the same order.
   //  - DOCUMENTED CAP (`BOOT_ROOT_REVIVE_CAP`): at most this many actual revive
   //    attempts per boot. A root beyond the cap is recorded COLD with
   //    `revive-cap-exceeded` — a deterministic typed outcome, NEVER a silent
-  //    skip. The cap bounds boot latency (each revive is an agent resume); 8 is
-  //    far above the observed number of durable roots a home carries, so in
-  //    practice it never binds and removing the bound later is a deliberate act.
+  //    skip. The cap is ONLY a boot-latency bound (each revive is an agent
+  //    resume), so it must starve the LEAST useful roots: the selection is
+  //    deliberately MOST-RECENT-FIRST. #826 exists so that after a restart you
+  //    get back the team you were just using; an oldest-first cap systematically
+  //    drops exactly that newest root while reviving ancient ones (issue #867).
+  //    Eight does bind: measured on a real home carrying 12 durable roots, the
+  //    same 8 OLDEST roots revived on every boot and the newest were dropped.
+  //    The roots beyond the cap are therefore the OLDEST ones, which is the
+  //    intended direction.
   //  - GENERATION CHECK: `config.generation` is this row's generation FLOOR (the
   //    generation a mint starts on), NOT an equality pin. A Team's durable
   //    `generation` ADVANCES past it with every durable fact append — the
@@ -5335,9 +5342,11 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       )
       return
     }
-    // Deterministic order: durable TeamSession createdAt, then session id byte
-    // order. A root whose TeamSession row is unreadable sorts last (empty stamp)
-    // and is recorded COLD below — it is never revived.
+    // Deterministic order: durable TeamSession createdAt DESCENDING (newest
+    // first), then session id byte order ascending. A root whose TeamSession
+    // row is unreadable sorts last (empty stamp) and is recorded COLD below —
+    // it is never revived. Beyond the cap this leaves the OLDEST roots to be
+    // recorded `revive-cap-exceeded` (issue #867: never the newest).
     const candidates: { sessionId: string; generation: number | undefined; createdAt: string }[] = []
     for (const binding of bindings) {
       if (binding.sessionId === rootSid) continue
@@ -5352,8 +5361,11 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       }
       candidates.push({ sessionId: binding.sessionId, generation, createdAt })
     }
+    // Newest first (issue #867): the cap must drop the OLDEST roots, never the
+    // newest. Pure comparator on the candidate rows only — no repository or map
+    // order leaks in, so two boots of the same home select the same roots.
     candidates.sort((left, right) => {
-      if (left.createdAt !== right.createdAt) return left.createdAt < right.createdAt ? -1 : 1
+      if (left.createdAt !== right.createdAt) return left.createdAt < right.createdAt ? 1 : -1
       return left.sessionId < right.sessionId ? -1 : left.sessionId > right.sessionId ? 1 : 0
     })
     let attempts = 0

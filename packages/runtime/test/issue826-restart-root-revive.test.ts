@@ -21,8 +21,9 @@
  * dispatcher; only the DSH-facing live layer is a stub):
  *
  *   H1  the healthy revive: EVERY non-anchor durable root is ensured live,
- *       in the documented deterministic order (TeamSession createdAt, then
- *       session id), and `team.listRoots` reports them `live: true`;
+ *       in the documented deterministic order (TeamSession createdAt
+ *       DESCENDING — newest first — then session id), and
+ *       `team.listRoots` reports them `live: true`;
  *   H2  the revive is READ-ONLY on the durable Team identity: no
  *       TeamSession / team-root binding row changed (zero durable writes);
  *   C1  an ensureLiveAgent rejection is a TYPED COLD record for THAT root
@@ -35,7 +36,10 @@
  *       line (the resumed anchor's own shape) and revives;
  *
  *   C3  past the documented revive cap the remainder is a deterministic
- *       typed COLD outcome (`revive-cap-exceeded`), never a silent skip;
+ *       typed COLD outcome (`revive-cap-exceeded`), never a silent skip —
+ *       and the dropped roots are the OLDEST ones;
+ *   C3b the cap drops the OLDEST roots, never the newest (issue #867): on the
+ *       measured 12-root shape the newest root IS revived;
  *   E1  a failed durable enumeration makes EVERY non-live durable Team
  *       root refuse its ordinary permit (fail-closed, not optimistic).
  */
@@ -248,6 +252,18 @@ function errorOf(response: RemoteResponse): Record<string, unknown> {
   return (response as unknown as { error: Record<string, unknown> }).error
 }
 
+/** Durable roots 1..count with explicit ascending `createdAt`s (index 1 = OLDEST). */
+function capRoots(count: number): SeededRoot[] {
+  const seeded: SeededRoot[] = []
+  for (let index = 1; index <= count; index += 1) {
+    seeded.push({
+      sessionId: `session-r137-cap-${String(index)}`,
+      createdAt: `2026-11-${String(index).padStart(2, '0')}T00:00:00.000Z`,
+    })
+  }
+  return seeded
+}
+
 // ---------------------------------------------------------------------------
 // Scenarios (module-level top-level await; the `it` bodies are synchronous
 // assertions — the repo's test-shim pattern).
@@ -255,9 +271,9 @@ function errorOf(response: RemoteResponse): Record<string, unknown> {
 
 const H = await (async () => {
   const scratch = scratchDir('issue826-h')
-  // Ordering: `b` is created FIRST despite the larger id, so the expected
-  // revive order proves the createdAt key wins over the binding's session-id
-  // sort.
+  // Ordering: `a` is newer than `b`, so the expected revive order proves the
+  // createdAt key wins (DESCENDING, newest first) over the binding's
+  // session-id sort.
   const result = await world(scratch, [
     { sessionId: 'session-r137-a', createdAt: '2026-11-02T00:00:00.000Z' },
     { sessionId: 'session-r137-b', createdAt: '2026-11-01T00:00:00.000Z' },
@@ -335,14 +351,21 @@ const C2 = await (async () => {
 
 const C3 = await (async () => {
   const scratch = scratchDir('issue826-c3')
-  const seeded: SeededRoot[] = []
-  for (let index = 1; index <= 9; index += 1) {
-    seeded.push({
-      sessionId: `session-r137-cap-${String(index)}`,
-      createdAt: `2026-11-${String(index).padStart(2, '0')}T00:00:00.000Z`,
-    })
-  }
-  const result = await world(scratch, seeded)
+  const result = await world(scratch, capRoots(9))
+  await result.root.boot()
+  const roots = await rootsOf(result)
+  const calls = [...result.reviveCalls]
+  await result.root.close()
+  destroyDir(scratch)
+  return { ...result, roots, calls }
+})()
+
+const C3b = await (async () => {
+  const scratch = scratchDir('issue826-c3b')
+  // The measured real-home shape of issue #867: 12 durable roots. With the
+  // pre-fix oldest-first selection the newest root (cap-12) was never
+  // attempted and came back COLD; this leg would have caught that.
+  const result = await world(scratch, capRoots(12))
   await result.root.boot()
   const roots = await rootsOf(result)
   const calls = [...result.reviveCalls]
@@ -383,9 +406,9 @@ const E1 = await (async () => {
 })()
 
 describe('issue #826 — the boot revives durable non-anchor Team roots', () => {
-  it('H1: every non-anchor durable root is ensured live, in deterministic createdAt order', () => {
+  it('H1: every non-anchor durable root is ensured live, in deterministic createdAt order (newest first)', () => {
     expect(H.bootFailure).toBeUndefined()
-    expect(H.reviveCalls).toEqual(['session-r137-b', 'session-r137-a'])
+    expect(H.reviveCalls).toEqual(['session-r137-a', 'session-r137-b'])
     for (const sessionId of ['session-r137-a', 'session-r137-b']) {
       expect(H.roots[sessionId]?.['live']).toBe(true)
       expect(H.roots[sessionId]?.['cold']).toBeUndefined()
@@ -411,7 +434,7 @@ describe('issue #826 — the boot revives durable non-anchor Team roots', () => 
 
   it('C1: a revive rejection is typed COLD for that root only, and the boot still resolves', () => {
     expect(C1.bootRejection).toBeUndefined()
-    expect(C1.reviveCalls).toEqual(['session-r137-c1-ok', 'session-r137-c1-cold'])
+    expect(C1.reviveCalls).toEqual(['session-r137-c1-cold', 'session-r137-c1-ok'])
     expect(C1.roots['session-r137-c1-ok']?.['live']).toBe(true)
     expect(C1.roots['session-r137-c1-cold']?.['live']).toBe(false)
     const cold = C1.roots['session-r137-c1-cold']?.['cold'] as Record<string, unknown> | undefined
@@ -452,21 +475,50 @@ describe('issue #826 — the boot revives durable non-anchor Team roots', () => 
   })
 
   it('C3: past the documented cap the remainder is a deterministic typed COLD outcome, never a silent skip', () => {
-    // BOOT_ROOT_REVIVE_CAP = 8: the ninth (latest createdAt) root is never attempted.
+    // BOOT_ROOT_REVIVE_CAP = 8, newest-first: cap-9..cap-2 are attempted and
+    // the OLDEST root (cap-1) is the one dropped as typed COLD.
     expect(C3.calls).toEqual([
-      'session-r137-cap-1',
-      'session-r137-cap-2',
-      'session-r137-cap-3',
-      'session-r137-cap-4',
-      'session-r137-cap-5',
-      'session-r137-cap-6',
-      'session-r137-cap-7',
+      'session-r137-cap-9',
       'session-r137-cap-8',
+      'session-r137-cap-7',
+      'session-r137-cap-6',
+      'session-r137-cap-5',
+      'session-r137-cap-4',
+      'session-r137-cap-3',
+      'session-r137-cap-2',
     ])
-    const cold = C3.roots['session-r137-cap-9']?.['cold'] as Record<string, unknown> | undefined
+    for (const sessionId of C3.calls) {
+      expect(C3.roots[sessionId]?.['live']).toBe(true)
+      expect(C3.roots[sessionId]?.['cold']).toBeUndefined()
+    }
+    const cold = C3.roots['session-r137-cap-1']?.['cold'] as Record<string, unknown> | undefined
     expect(cold?.['cause']).toBe('revive-cap-exceeded')
     expect(String(cold?.['message'])).toContain('revive cap')
-    expect(C3.roots['session-r137-cap-9']?.['live']).toBe(false)
+    expect(C3.roots['session-r137-cap-1']?.['live']).toBe(false)
+  })
+
+  it('C3b: the cap drops the OLDEST roots, never the newest (issue #867)', () => {
+    // The measured real-home shape: 12 durable roots. The newest root the
+    // user just created MUST be revived; only the oldest four may be COLD.
+    expect(C3b.calls).toEqual([
+      'session-r137-cap-12',
+      'session-r137-cap-11',
+      'session-r137-cap-10',
+      'session-r137-cap-9',
+      'session-r137-cap-8',
+      'session-r137-cap-7',
+      'session-r137-cap-6',
+      'session-r137-cap-5',
+    ])
+    expect(C3b.reviveCalls).toContain('session-r137-cap-12')
+    expect(C3b.roots['session-r137-cap-12']?.['live']).toBe(true)
+    expect(C3b.roots['session-r137-cap-12']?.['cold']).toBeUndefined()
+    for (const index of [1, 2, 3, 4]) {
+      const sessionId = `session-r137-cap-${String(index)}`
+      const cold = C3b.roots[sessionId]?.['cold'] as Record<string, unknown> | undefined
+      expect(cold?.['cause']).toBe('revive-cap-exceeded')
+      expect(C3b.roots[sessionId]?.['live']).toBe(false)
+    }
   })
 
   it('E1: a failed durable enumeration fails closed — every non-live durable root refuses its permit', () => {
