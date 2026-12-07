@@ -1,0 +1,6 @@
+# boot 2026-12-07T21:00:52+08:00 DSH_HOME=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207210000-bsk/w1 port=3189
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207210000-bsk/w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3189/?token=<redacted>
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)
+a5sf: native tool shadow INVALIDATED (a5sf-native-invalidation/1): the Member tool surface changed after the native mount settled; uncovered=[]; managed tools are now REFUSED at admission, disposing every router fiber to restore the preset surface
