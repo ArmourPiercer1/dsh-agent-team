@@ -153,6 +153,7 @@ import type {
   WorkActivityPort,
   WorkDeliveryPort,
   WorkDeliveryResult,
+  WorkLivenessPort,
   WorkStatusEntry,
 } from '../admission/types.js'
 import type { ResolvedCaller } from '../admission/resolve.js'
@@ -958,13 +959,21 @@ export function scanWorkStatus(
   repositories: TeamDomainRepositories,
   rootSessionId: string,
   requestTokens: readonly string[],
+  options?: {
+    /** issue #871: the LIVE liveness peek (absent in factory/unit worlds —
+     *  the read then reports no liveness rather than a fabricated one). */
+    readonly liveness?: WorkLivenessPort
+    /** The read's own clock (ISO-8601) for `stalledForMs`; absent = the
+     *  projection does not compute staleness. */
+    readonly now?: () => string
+  },
 ): WorkStatusEntry[] {
   const seen = new Set<string>()
   const entries: WorkStatusEntry[] = []
   for (const requestToken of requestTokens) {
     if (seen.has(requestToken)) continue
     seen.add(requestToken)
-    entries.push(scanWorkStatusToken(repositories, rootSessionId, requestToken))
+    entries.push(scanWorkStatusToken(repositories, rootSessionId, requestToken, options))
   }
   return entries
 }
@@ -974,6 +983,10 @@ function scanWorkStatusToken(
   repositories: TeamDomainRepositories,
   rootSessionId: string,
   requestToken: string,
+  options?: {
+    readonly liveness?: WorkLivenessPort
+    readonly now?: () => string
+  },
 ): WorkStatusEntry {
   const facts = scanWorkUnitFacts(repositories, rootSessionId, requestToken)
   const admitted = facts.admitted
@@ -995,6 +1008,20 @@ function scanWorkStatusToken(
     // Admitted only: the async continuation is in flight (or crashed
     // before settlement — a same-token re-delegate RESUMES the unit;
     // the retry protocol, module docs).
+    //
+    // issue #871: the durable facts alone cannot tell a unit that is WORKING
+    // from one wedged in a dead LLM stream (both are simply "running" with no
+    // settlement). The live peek supplies the last observed activity, its
+    // kind, and the latest LLM failure code — read-only, non-creating; a
+    // world without a live handle simply gets no liveness fields.
+    const childSessionId = admitted?.payload['childSessionId']
+    const snapshot = options?.liveness?.inspect({
+      rootSessionId,
+      ...(instanceId !== undefined ? { instanceId } : {}),
+      ...(typeof childSessionId === 'string' ? { childSessionId } : {}),
+      ...(admitted?.createdAt !== undefined ? { admittedAt: admitted.createdAt } : {}),
+    })
+    const stalledForMs = computeStalledForMs(options?.now, snapshot?.lastActivityAt ?? admitted?.createdAt)
     return {
       requestToken,
       status: 'running',
@@ -1005,6 +1032,10 @@ function scanWorkStatusToken(
       // stamps `now()` (an absent fact stays absent, never a fabricated time).
       ...(admitted?.createdAt !== undefined ? { admittedAt: admitted.createdAt } : {}),
       resumePossible: true,
+      ...(snapshot?.lastActivityAt !== undefined ? { lastActivityAt: snapshot.lastActivityAt } : {}),
+      ...(snapshot?.lastActivityKind !== undefined ? { lastActivityKind: snapshot.lastActivityKind } : {}),
+      ...(snapshot?.lastStepFailure !== undefined ? { lastStepFailure: snapshot.lastStepFailure } : {}),
+      ...(stalledForMs !== undefined ? { stalledForMs } : {}),
     }
   }
   const persisted = settled.payload['memberResult']
@@ -1038,6 +1069,24 @@ function scanWorkStatusToken(
           : 'the work unit durably settled but its settlement fact carries no persisted memberResult (pre-CCR-5 history)',
     },
   }
+}
+
+/**
+ * issue #871: staleness of a running unit — `now - reference` in whole
+ * milliseconds. Returns `undefined` when either side is unknown or
+ * unparseable (never a negative or invented duration); the read stays
+ * honest rather than useful-looking.
+ */
+function computeStalledForMs(
+  now: (() => string) | undefined,
+  reference: string | undefined,
+): number | undefined {
+  if (now === undefined || reference === undefined) return undefined
+  const referenceMs = Date.parse(reference)
+  const nowMs = Date.parse(now())
+  if (!Number.isFinite(referenceMs) || !Number.isFinite(nowMs)) return undefined
+  const stalledForMs = nowMs - referenceMs
+  return stalledForMs >= 0 ? stalledForMs : undefined
 }
 
 /**

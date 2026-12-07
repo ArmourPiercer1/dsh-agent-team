@@ -940,7 +940,15 @@ export function createAgentsDouble(options = {}) {
       // projection reads ONLY `.id`); the fake agent IS the object the
       // created/disposed events carry and the setup receives.
       id: sessionId,
-      session: { id: sessionId, header: { cwd: createCwd } },
+      // issue #871: the public Session seam's `ownEvents()` — the liveness
+      // read's ONLY input (`options.sessionEvents[sessionId]` is the test's
+      // scripted child-session log; absent = an empty log, the pre-#871
+      // double behavior for every existing world).
+      session: {
+        id: sessionId,
+        header: { cwd: createCwd },
+        ownEvents: () => options.sessionEvents?.[sessionId] ?? [],
+      },
       // A2C-2: assigned AFTER the scope mint below (the real Agent's
       // constructor order: `this.scope = createScope(loopCtx, this);
       // this.ctx = this.scope.ctx.extend({ agent: this })`).
@@ -951,8 +959,14 @@ export function createAgentsDouble(options = {}) {
       // resumed agent has no in-flight turn), so a test can pin the
       // busy/idle observation the wake-up primitive branches on.
       status: 'idle',
+      // issue #871: the public `agent.inbox` face (a mutable double of the
+      // next-turn / next-step pending queues). `followup` APPENDS to
+      // `nextTurn` exactly like upstream's `send(input, 'next-turn')`, so the
+      // discard receipt sees the same queue the acceptance snapshot counted.
+      inbox: { nextTurn: [], nextStep: [] },
       followup(message) {
         followups.push({ sessionId, message })
+        agent.inbox.nextTurn.push(message)
       },
       steer(message) {
         steers.push({ sessionId, message })

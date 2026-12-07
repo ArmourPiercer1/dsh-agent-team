@@ -654,7 +654,7 @@ function followUpSpec() {
 function collectSpec() {
     return {
         name: 'team_collect',
-        description: 'Read the durable state of admitted work units by their request tokens (the async work-status read-back): each token reports running (the async continuation is still in flight, or the chain crashed before settlement — a same-token re-delegate RESUMES the unit instead of admitting a second one) or the terminal member result (succeeded / failed / unavailable, served verbatim from the durable settlement fact). Read-only: it writes nothing and delivers nothing.',
+        description: 'Read the durable state of admitted work units by their request tokens (the async work-status read-back): each token reports running (the async continuation is still in flight, or the chain crashed before settlement — a same-token re-delegate RESUMES the unit instead of admitting a second one) or the terminal member result (succeeded / failed / unavailable, served verbatim from the durable settlement fact). Read-only: it writes nothing and delivers nothing. For a RUNNING unit it also reports the last observed activity of the child session (lastActivityAt / lastActivityKind), any standing LLM failure (lastStepFailure with its code) and stalledForMs — the difference between actively working and wedged in a dead stream.',
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,
@@ -690,7 +690,7 @@ function collectSpec() {
 function sendMessageSpec() {
     return {
         name: 'team_send_message',
-        description: 'Send one message to a member instance (instance-addressed; the relay policy mediates through the leader where required). The recipient receives ordinary attributed input on its bound session.',
+        description: 'Send one message to a member instance (instance-addressed; the relay policy mediates through the leader where required). The recipient receives ordinary attributed input on its bound session. The receipt says WHERE the input landed: queuedBehindOpenTurn / queuedAtIndex plus visibleAfterTurnEnd mean a recipient that was already running cannot show it to its model until that turn ends.',
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,

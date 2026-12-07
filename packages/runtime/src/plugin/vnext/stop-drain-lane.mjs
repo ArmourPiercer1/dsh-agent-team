@@ -32,7 +32,19 @@
  * @param {object} input.deps - the row deps (`goals`, `subagents`).
  * @returns {object} the stop/drain/residency port.
  */
-export function createStopDrainLane ({ domain, rootSid, childSessionIdFor, liveAgents, observations, deps }) {
+export function createStopDrainLane ({
+  domain,
+  rootSid,
+  childSessionIdFor,
+  liveAgents,
+  observations,
+  deps,
+  // issue #871 (facet 3): the OPTIONAL discard-receipt hook, called with
+  // `(sessionId, handle)` at the LAST instant before the handle is forgotten
+  // (the inbox is still readable there). Absent = the pre-#871 drop (a test
+  // world or a pre-fix glue simply reports nothing).
+  onDropResidency,
+}) {
   // The resolved recursive-drain seam name (rc.5 `drainDescendants` or rc.2
   // `drainContinuableDescendants`), recorded ONCE into the row observations so
   // the host generation actually exercised stays visible in evidence.
@@ -321,6 +333,18 @@ export function createStopDrainLane ({ domain, rootSid, childSessionIdFor, liveA
       const sid = String(sessionId)
       const handle = liveAgents.get(sid)
       if (handle === undefined) return false // the handle may be absent: no-op by contract
+      // issue #871 (facet 3): the inbox is still readable HERE — right before
+      // the handle is forgotten — so every relay input still queued behind an
+      // open turn becomes a structured DISCARD RECEIPT (`outcome: 'canceled'`
+      // + `removedCount`) instead of vanishing without a sender-visible
+      // receipt. A hook fault is an observation: never a failed drop.
+      if (typeof onDropResidency === 'function') {
+        try {
+          onDropResidency(sid, handle)
+        } catch (error) {
+          observations.push(`issue-871: residency-drop discard receipt failed for '${sid}': ${error instanceof Error ? error.message : String(error)}`)
+        }
+      }
       liveAgents.delete(sid)
       // The sync port cannot await: the public handle dispose (stop the
       // loop, unregister, remove the session from the store) proceeds

@@ -1360,6 +1360,21 @@ export interface TeamAgentBindings {
   readonly sessionInput: import('../../messaging/index.js').SessionInputPort
   /** The work-delivery port (A18, the P8-S3 R1/R6 sole delivery path). */
   readonly workDelivery: import('../../admission/index.js').WorkDeliveryPort
+  /**
+   * issue #871 (facet 1): the READ-ONLY live peek behind the `team_collect`
+   * liveness fields — the latest child-session activity time / kind and the
+   * latest standing LLM failure. Optional: a glue without a live map (or a
+   * world whose agents double has no `ownEvents`) simply reports no liveness,
+   * and the durable read stands alone. It NEVER creates or resumes an Agent.
+   */
+  readonly workLiveness?: import('../../admission/index.js').WorkLivenessPort
+  /**
+   * issue #871 (facet 3): the structured receipts of the relay inputs a
+   * residency DROP discarded (empty for a session that dropped nothing). The
+   * drop itself delivers the notice to the team root; this accessor is the
+   * synchronous observability read the tests and the root can consult.
+   */
+  readonly discardedRelayInputs?: (sessionId: string) => readonly unknown[]
   /** The lifecycle interrupt live effect (§20.3 step 2). */
   readonly interrupt: (
     target: import('../../lifecycle/index.js').LifecycleTarget,
@@ -1628,6 +1643,26 @@ export interface TeamAgentBindings {
   readonly dropResidency: (sessionId: string) => Promise<{
     readonly dropped: boolean
     readonly disposeError?: string
+    /**
+     * issue #871 (additive): the relay inputs that were still QUEUED in this
+     * residency's inbox when it was dropped, each with `outcome: 'canceled'`
+     * and the queue's `removedCount` — the structured receipt the sender used
+     * to never get. Absent when nothing was queued behind an open turn.
+     */
+    readonly discardedInputs?: readonly {
+      readonly requestToken: string
+      readonly recipientInstanceId: string
+      readonly deliveryMode: string
+      readonly senderRef?: string
+      readonly senderSessionId?: string
+      readonly inboxTarget: string
+      readonly start: number
+      readonly removedCount: number
+      readonly outcome: 'canceled'
+      readonly queuedAt?: string
+    }[]
+    /** issue #871 (additive): `discardedInputs.length` (convenience). */
+    readonly discardedCount?: number
   }>
   /** The governance authority of the calling session (operator/member). */
   readonly governanceAuthority: (asSessionId: string) =>

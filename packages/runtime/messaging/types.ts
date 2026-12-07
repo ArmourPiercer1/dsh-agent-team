@@ -153,6 +153,12 @@ export interface AttributedSessionInput {
   readonly text: string
   /** The relay attribution (the correlation context). */
   readonly attribution: TeamRelayAttribution
+  /**
+   * issue #871 (additive): the delivery mode the coordinator EXECUTED, so a
+   * port that keeps a discard receipt can name it without re-deriving it from
+   * the rendered text. Absent for ports/callers that do not care.
+   */
+  readonly deliveryMode?: DeliveryMode
 }
 
 /**
@@ -178,6 +184,22 @@ export interface SessionInputLanding {
   /** `true` when the input was accepted while a turn was already OPEN, i.e. it
    *  waits for that turn to end before the recipient can see it. */
   readonly queuedBehindOpenTurn?: boolean
+  /**
+   * issue #871 (additive): the input's index in the recipient's `next-turn`
+   * queue AT the acceptance instant (`0` = it is next; `n` = `n` earlier
+   * inputs are ahead of it). Only meaningful together with
+   * `queuedBehindOpenTurn: true`; absent when the port cannot see the queue.
+   * A snapshot, never a promise: the queue drains.
+   */
+  readonly queuedAtIndex?: number
+  /**
+   * issue #871 (additive): `true` when the recipient's MODEL cannot see this
+   * input until the current turn ends (the direct counterpart of
+   * `queuedBehindOpenTurn`, stated as the consequence rather than the cause).
+   * This is the sentence the live trial was missing: "delivered, but not
+   * visible to the recipient yet". Absent = cannot tell.
+   */
+  readonly visibleAfterTurnEnd?: boolean
 }
 
 /**
@@ -264,6 +286,11 @@ export interface SendTeamMessageOutcome {
    * that is queued behind a turn which may never end.
    */
   readonly queuedBehindOpenTurn?: boolean
+  /** issue #871 (additive): the input's `next-turn` queue index at acceptance. */
+  readonly queuedAtIndex?: number
+  /** issue #871 (additive): `true` when the recipient's model cannot see the
+   *  input until the open turn ends (see {@link SessionInputLanding}). */
+  readonly visibleAfterTurnEnd?: boolean
 }
 
 /** One recovered pending delivery (lossless JSON). */

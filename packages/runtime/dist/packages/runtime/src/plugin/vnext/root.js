@@ -2260,6 +2260,9 @@ export function createTeamProductionRoot(params) {
         teamLocks: coordination.chains,
         workDelivery: live.workDelivery,
         workActivity,
+        // issue #871: the read-only liveness peek the `work-status` read uses so a
+        // wedged member is not reported as a healthy `running`.
+        workLiveness: live.workLiveness,
         ...(workCompletionNotifier !== undefined ? { workCompletionNotification: workCompletionNotifier } : {}),
         // pre-alpha3 PR-E (plan §E.9): the Control service LAZY REF (the SAME
         // ref object the glue's setup callback reads — the service is created

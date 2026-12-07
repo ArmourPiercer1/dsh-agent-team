@@ -58,7 +58,7 @@ import type { TeamDomainRepositories } from '../../storage/repositories/index.js
 import type { ActionSpec } from '../admission/actions.js';
 import type { ResolvedCaller } from '../admission/resolve.js';
 import type { PolicyReader, PolicyStateTransitionRecord } from '../mutation/index.js';
-import type { LifecycleCommitPort, RuntimeActionEffect, TeamRuntimeActionRequest, WorkActivityPort, WorkDeliveryPort } from '../admission/types.js';
+import type { LifecycleCommitPort, RuntimeActionEffect, TeamRuntimeActionRequest, WorkActivityPort, WorkLivenessPort, WorkDeliveryPort } from '../admission/types.js';
 import type { LifecyclePorts } from '../lifecycle/types.js';
 /** Everything one effect execution needs (all read-phase outputs). */
 export interface EffectContext {
@@ -98,6 +98,9 @@ export interface EffectContext {
     /** The in-facade activity interval writer (P8-S3 work chain; absent in
      *  the P6-T2 default wiring). */
     readonly workActivity?: WorkActivityPort;
+    /** issue #871: the LIVE work-unit liveness peek (read-only; absent in
+     *  factory/unit worlds without a live handle registry). */
+    readonly workLiveness?: WorkLivenessPort;
     /** The P7-T3 lifecycle step ports (P8-S3 R7/CR-9): router lifecycle
      *  actions run the P7-T3 step ordering through these ports. */
     readonly lifecyclePorts?: LifecyclePorts;

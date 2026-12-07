@@ -317,6 +317,9 @@ export function createMessagingCoordinator(options) {
                 subject,
                 body,
             }),
+            // issue #871 (additive): the executed delivery mode travels with the
+            // input so a discard receipt can name it (never re-derived from text).
+            deliveryMode: plan.deliveryMode,
             attribution: {
                 kind: 'team-relay',
                 ...(caller.kind === 'human'
@@ -520,6 +523,12 @@ export function createMessagingCoordinator(options) {
                 : {}),
             ...(delivered.landing?.queuedBehindOpenTurn !== undefined
                 ? { queuedBehindOpenTurn: delivered.landing.queuedBehindOpenTurn }
+                : {}),
+            ...(delivered.landing?.queuedAtIndex !== undefined
+                ? { queuedAtIndex: delivered.landing.queuedAtIndex }
+                : {}),
+            ...(delivered.landing?.visibleAfterTurnEnd !== undefined
+                ? { visibleAfterTurnEnd: delivered.landing.visibleAfterTurnEnd }
                 : {}),
         };
     }

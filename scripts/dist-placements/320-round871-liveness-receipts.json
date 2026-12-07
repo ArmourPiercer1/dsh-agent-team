@@ -1,0 +1,18 @@
+{
+  "schema": "dist-placements/1",
+  "family": "round871-liveness-receipts",
+  "summary": "issue #871 (the work-unit / messaging liveness receipts): the two pure .mjs modules the placed agent-bindings glue imports. tsc never emits .mjs, so without the byte-identical placement the installed dist face would fail with ERR_MODULE_NOT_FOUND at the first live peek (team_collect liveness) or at the first acceptance (the discard-receipt correlation record).",
+  "note": "`work-liveness.mjs` is the READ-ONLY live peek behind the team_collect liveness fields (deriveWorkLiveness over the child session's own event log; createWorkLivenessReader peeks the resident agent map and never creates/resumes). `inbox-discard-receipt.mjs` is the acceptance-time correlation table (MessageId -> requestToken + sender) plus the model-visible notice a residency drop renders for the sender. Both import nothing outside their own package's type-only surface. The sibling `.d.mts` declarations are TypeScript-only and are NOT placed.",
+  "placements": [
+    {
+      "src": "packages/runtime/src/plugin/vnext/work-liveness.mjs",
+      "dist": "packages/runtime/dist/packages/runtime/src/plugin/vnext/work-liveness.mjs",
+      "note": "The liveness derivation + the live-handle reader. Imported by the placed agent-bindings glue (the workLiveness binding the root wires into the action router)."
+    },
+    {
+      "src": "packages/runtime/src/plugin/vnext/inbox-discard-receipt.mjs",
+      "dist": "packages/runtime/dist/packages/runtime/src/plugin/vnext/inbox-discard-receipt.mjs",
+      "note": "The relay-input correlation registry + the discard notice. Imported by the placed agent-bindings glue (note/retain at acceptance, collectDropped + notice at a residency drop)."
+    }
+  ]
+}

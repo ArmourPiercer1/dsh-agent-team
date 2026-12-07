@@ -219,7 +219,21 @@ export interface LiveAgentHandle {
      *  `cwd` is MUTABLE on purpose (the bridge is a plain JS double; the
      *  lazy-read test rewrites it between resolve calls to prove the glue
      *  reads it at RESOLVE time, never captured at install). */
-    readonly session: { readonly id: string; header: { cwd?: string } }
+    readonly session: {
+      readonly id: string
+      header: { cwd?: string }
+      /** issue #871: the public Session seam's event log (`ownEvents()`) —
+       *  the work-liveness read's only input; scripted per session through
+       *  `AgentsDoubleOptions.sessionEvents`. */
+      readonly ownEvents?: () => readonly object[]
+    }
+    /** issue #871: the public `agent.inbox` face (a mutable double of the
+     *  next-turn / next-step pending queues; `followup` appends to
+     *  `nextTurn`, exactly like upstream's `send(input,'next-turn')`). */
+    readonly inbox: {
+      readonly nextTurn: unknown[]
+      readonly nextStep: unknown[]
+    }
     readonly ctx: AgentCtxDouble
     /** Work-completion wake-up: the real Agent's `status` getter
      *  ('idle' | 'running') modeled as a MUTABLE plain property (default
@@ -267,6 +281,9 @@ export interface AgentsDouble {
 export interface AgentsDoubleOptions {
   /** The per-agent whenIdle() behavior (default: resolves immediately). */
   readonly whenIdleBehavior?: (agent: object) => Promise<void>
+  /** issue #871: per-session scripted session logs (`Session.ownEvents()`);
+   *  absent = an empty log for every session (the pre-#871 double). */
+  readonly sessionEvents?: Record<string, readonly object[]>
   /** work-completion wake-up (G8 teardown-gate regression): a per-resume
    *  SUSPENSION point — awaited after the resume request is recorded,
    *  before the handle is built, so a test can interleave `close()` while
@@ -527,9 +544,53 @@ export interface LiveWorld {
       submitAttributedInput(input: {
         readonly sessionId: string
         readonly text: string
+        /** issue #871 (additive): the executed delivery mode (the discard
+         *  receipt names it instead of re-deriving it from the text). */
+        readonly deliveryMode?: string
         readonly attribution: unknown
-      }): Promise<void>
+      }): Promise<void | {
+        readonly inboxTarget?: 'next-turn' | 'next-step'
+        readonly recipientStatusAtAcceptance?: 'idle' | 'running' | 'unknown'
+        readonly queuedBehindOpenTurn?: boolean
+        /** issue #871: the queue index at acceptance (running recipients only). */
+        readonly queuedAtIndex?: number
+        /** issue #871: the explicit consequence (`false` = visible now). */
+        readonly visibleAfterTurnEnd?: boolean
+      }>
     }
+    /** issue #871: the read-only liveness peek `team_collect` merges into a
+     *  running unit's entry (never creates/resumes an agent). */
+    readonly workLiveness: {
+      inspect(args: {
+        readonly rootSessionId: string
+        readonly instanceId?: string
+        readonly childSessionId?: string
+        readonly admittedAt?: string
+      }): {
+        readonly lastActivityAt?: string
+        readonly lastActivityKind?: string
+        readonly lastStepFailure?: { readonly code: string; readonly message?: string; readonly at?: string }
+      } | undefined
+    }
+    /** issue #871 (facet 3): the live-residency port (the stop/drain lane). */
+    readonly residency: {
+      has(sessionId: string): boolean
+      dropResidency(sessionId: string): boolean
+    }
+    /** issue #871 (facet 3): the last residency drop's structured discard
+     *  receipts of one session (`outcome: 'canceled'` + `removedCount`). */
+    discardedRelayInputs(sessionId: string): readonly {
+      readonly requestToken: string
+      readonly recipientInstanceId: string
+      readonly deliveryMode: string
+      readonly senderRef?: string
+      readonly senderSessionId?: string
+      readonly inboxTarget: string
+      readonly start: number
+      readonly removedCount: number
+      readonly outcome: 'canceled'
+      readonly queuedAt?: string
+    }[]
     /** The work-delivery port (the ONLY model-visible work path). */
     readonly workDelivery: {
       deliver(args: {

@@ -366,6 +366,13 @@ import * as mcpClient from '@deepseek-ai/dsh-mcp-client'
 // tool body and never owns dispatch.
 // The delivered-turn reader lives on its own: it never touched this closure's state.
 import { readDeliveredWorkTurn } from './work-turn-reader.mjs'
+// issue #871: the LIVE work-unit liveness reader (the `work-status` read's
+// read-only peek at a member child session's own event log — see the module).
+import { createWorkLivenessReader } from './work-liveness.mjs'
+// issue #871 (facet 3): the discard receipt for relay input queued behind a
+// turn that never ends (the sender used to hear nothing when the residency
+// drop canceled its inbox entry).
+import { createRelayInputRegistry, formatInboxDiscardedNotice } from './inbox-discard-receipt.mjs'
 // Round 84: the review wake is delivered by the SAME governed delivery mechanism as `member.send`
 // (durable intent + confirmation facts, correlation token, requirement verdict, machine attribution).
 import { createReviewWakeDelivery } from './review-wake-delivery.mjs'
@@ -754,6 +761,15 @@ export function createAgentBindings(deps) {
    * is the cold-start fallback.
    */
   const machineInputs = createMachineInputLedger()
+  // issue #871 (facet 3): the acceptance-time correlation table for RELAY
+  // inputs (message id -> the durable send identity). Bounded; entries are
+  // pruned when a claim takes the message out of the queue and consumed when a
+  // residency drop discards them (see inbox-discard-receipt.mjs).
+  const relayInputs = createRelayInputRegistry()
+  // issue #871 (facet 3): the most recent drop's structured receipts, per
+  // session (a bounded diagnostic surface for the host row and the tests).
+  /** @type {Map<string, object[]>} */
+  const lastDiscardedRelayInputs = new Map()
   /**
    * @type {boolean} the row-stop (close) lifecycle gate — set at the VERY
    * START of close() (before any snapshot/dispose work) and never cleared.
@@ -3778,11 +3794,71 @@ export function createAgentBindings(deps) {
       const statusAtAcceptance = handle.agent.status === 'running'
         ? 'running'
         : handle.agent.status === 'idle' ? 'idle' : 'unknown'
+      // issue #871 (round 2): HOW FAR BEHIND the open turn this input sits. The
+      // queue length is read at the same synchronous instant as the status, so
+      // index + status describe one state; `followup` then appends at the tail,
+      // which is exactly `queuedAtIndex`. A port that cannot see the queue
+      // reports nothing rather than guessing.
+      let queuedAtIndex
+      try {
+        const pending = handle.agent.inbox?.nextTurn
+        if (Array.isArray(pending) && statusAtAcceptance === 'running') queuedAtIndex = pending.length
+      } catch {
+        // A teardown racing the acceptance: no index, the rest of the landing stands.
+      }
+      // issue #871 (facet 3): remember WHAT this inbox entry is, keyed by the
+      // MessageId upstream splices, so a later residency drop can tell the
+      // SENDER which requestTokens were discarded instead of dropping them
+      // silently. Bookkeeping only: it must never fail a delivery, so every
+      // failure is an observation.
+      try {
+        const recipientSid = String(input.sessionId)
+        const ownerRoot = teamRootOfSession(recipientSid) ?? String(rootSid)
+        // Anything no longer in `nextTurn` was CLAIMED by a turn — it can no
+        // longer be discarded, so its record is dropped here (bounded table).
+        const pendingBefore = Array.isArray(handle.agent.inbox?.nextTurn)
+          ? handle.agent.inbox.nextTurn.map((pending) => String(pending.id))
+          : undefined
+        if (pendingBefore !== undefined) relayInputs.retain(recipientSid, pendingBefore)
+        const attribution = input.attribution
+        let senderSessionId
+        let senderRef
+        if (attribution.fromHumanId !== undefined) {
+          senderRef = `human:${String(attribution.fromHumanId)}`
+          senderSessionId = ownerRoot
+        } else if (attribution.fromInstanceId !== undefined) {
+          senderRef = `instance:${String(attribution.fromInstanceId)}`
+          if (String(attribution.fromInstanceId) === String(LEADER_INSTANCE_ID)) {
+            senderSessionId = ownerRoot
+          } else {
+            const senderMember = domain.repositories.memberInstances
+              .list(ownerRoot)
+              .find((member) => String(member.instanceId) === String(attribution.fromInstanceId))
+            if (senderMember !== undefined) senderSessionId = String(senderMember.childSessionId)
+          }
+        }
+        relayInputs.note({
+          sessionId: recipientSid,
+          messageId: String(message.id),
+          requestToken: String(attribution.correlation.requestToken),
+          recipientInstanceId: String(attribution.intendedForInstanceId),
+          deliveryMode: input.deliveryMode !== undefined ? String(input.deliveryMode) : 'unknown',
+          inboxTarget: 'next-turn',
+          ...(senderRef !== undefined ? { senderRef } : {}),
+          ...(senderSessionId !== undefined ? { senderSessionId } : {}),
+        })
+      } catch (error) {
+        observations.push(`issue-871: relay discard-receipt bookkeeping failed for '${String(input.sessionId)}': ${error instanceof Error ? error.message : String(error)}`)
+      }
       handle.agent.followup(message)
       return {
         inboxTarget: 'next-turn',
         recipientStatusAtAcceptance: statusAtAcceptance,
         queuedBehindOpenTurn: statusAtAcceptance === 'running',
+        ...(queuedAtIndex !== undefined ? { queuedAtIndex } : {}),
+        // The consequence, stated explicitly: queued behind an open turn means
+        // the recipient's MODEL will not see it until that turn ends.
+        visibleAfterTurnEnd: statusAtAcceptance === 'running',
       }
     },
   }
@@ -4273,6 +4349,57 @@ export function createAgentBindings(deps) {
     }
   }
 
+  /**
+   * issue #871 (facet 3): the RESIDENCY-DROP discard receipt.
+   *
+   * Called by the stop/drain lane's `residency.dropResidency` IMMEDIATELY
+   * before the handle is forgotten: it turns every relay input still queued in
+   * that residency's `next-turn`/`next-step` inbox into a structured receipt
+   * (`outcome: 'canceled'` + `removedCount`) and, when there is anything to
+   * report, sends the sender a model-visible notice. Upstream's disposal
+   * cancels these entries and logs an `agent/inbox/spliced` with
+   * `outcome: 'canceled'`; before this round the sender received NOTHING, so a
+   * message "delivered" behind a turn that never ends vanished silently.
+   *
+   * Synchronous (the lane's port is synchronous): the receipts are collected
+   * right here, the notice delivery is scheduled best-effort and its failure is
+   * an observation only — a drop must never fail because a notice could not be
+   * delivered. Read-only over the public `agent.inbox` face.
+   * @param {string} sessionId - the dropped residency.
+   * @param {object} handle - its live handle (the inbox is read once, here).
+   */
+  function recordResidencyDropDiscards(sessionId, handle) {
+    const sid = String(sessionId)
+    /** @type {object[]} */
+    let receipts
+    try {
+      const inbox = handle?.agent?.inbox
+      const pending = [
+        ...(Array.isArray(inbox?.nextTurn) ? inbox.nextTurn : []),
+        ...(Array.isArray(inbox?.nextStep) ? inbox.nextStep : []),
+      ]
+      receipts = relayInputs.collectDropped(sid, pending)
+    } catch (error) {
+      observations.push(`issue-871: could not read the pending inbox of '${sid}' before the residency drop: ${error instanceof Error ? error.message : String(error)}`)
+      return
+    }
+    if (receipts.length === 0) return
+    lastDiscardedRelayInputs.set(sid, receipts)
+    const text = formatInboxDiscardedNotice(receipts, {
+      recipientInstanceId: receipts[0].recipientInstanceId,
+      recipientSessionId: sid,
+      at: new Date().toISOString(),
+    })
+    if (text === undefined) return
+    // Best-effort (the same liveness-not-a-durable-write contract as the
+    // work-completion wake): the structured receipts above are the record.
+    Promise.resolve()
+      .then(() => deliverRootWorkCompletionNotification({ rootSessionId: String(rootSid), text }))
+      .catch((error) => {
+        observations.push(`issue-871: the discard notice for '${sid}' was not delivered: ${error instanceof Error ? error.message : String(error)}`)
+      })
+  }
+
   // The P7-T3 lifecycle bindings over the REAL production surfaces - interrupt (with the PD-29 goal
   // withdrawal), the recursive descendant drain, and the live-residency port - now live in
   // `stop-drain-lane.mjs` (extracted verbatim).
@@ -4280,7 +4407,16 @@ export function createAgentBindings(deps) {
     interrupt,
     drainDescendants,
     residency,
-  } = createStopDrainLane({ domain, rootSid, childSessionIdFor, liveAgents, observations, deps })
+  } = createStopDrainLane({
+    domain,
+    rootSid,
+    childSessionIdFor,
+    liveAgents,
+    observations,
+    deps,
+    // issue #871 (facet 3): the discard receipt at the residency-drop boundary.
+    onDropResidency: recordResidencyDropDiscards,
+  })
 
   // D1 (v2): the typed fail-closed error for a member setup that cannot
   // mount its ordinary preset substrate (the agentPresets service absent or
@@ -4379,7 +4515,7 @@ export function createAgentBindings(deps) {
    * Awaiting the teardown first guarantees no second live agent on the same
    * session when the next execution cold-resumes from the durable log (W7).
    * @param {string} sessionId
-   * @returns {Promise<{dropped: boolean, disposeError?: string}>}
+   * @returns {Promise<{dropped: boolean, disposeError?: string, discardedInputs?: readonly object[], discardedCount?: number}>}
    */
   async function dropResidency(sessionId) {
     const sid = String(sessionId)
@@ -4395,14 +4531,24 @@ export function createAgentBindings(deps) {
     if (dropState !== undefined && dropState !== null) {
       for (const name of dropState.mcpFibers.keys()) dropState.mcpIntentionalRemoval.add(name)
     }
+    // issue #871 (facet 3): this route-facing teardown is the SECOND drop path
+    // (the lifecycle lane's sync `residency.dropResidency` is the first), so the
+    // discard receipt must be produced here too — otherwise the `discardedInputs`
+    // this binding promises would exist on only one of the two drops and the
+    // sender of a queued relay input would hear nothing on this one.
+    recordResidencyDropDiscards(sid, handle)
+    const discardedInputs = lastDiscardedRelayInputs.get(sid) ?? []
+    const discarded = discardedInputs.length > 0
+      ? { discardedInputs, discardedCount: discardedInputs.length }
+      : {}
     liveAgents.delete(sid)
     try {
       await handle.dispose()
-      return { dropped: true }
+      return { dropped: true, ...discarded }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       observations.push(`p6t6: residency dispose failed for '${sid}': ${message}`)
-      return { dropped: true, disposeError: message }
+      return { dropped: true, disposeError: message, ...discarded }
     }
   }
 
@@ -4730,6 +4876,12 @@ export function createAgentBindings(deps) {
     surface,
     sessionInput,
     workDelivery,
+    // issue #871 (facet 3): the last residency drop's structured discard
+    // receipts (`outcome: 'canceled'` + `removedCount`), per session.
+    discardedRelayInputs: (sessionId) => [...(lastDiscardedRelayInputs.get(String(sessionId)) ?? [])],
+    // issue #871: the read-only liveness peek `team_collect` merges into a
+    // running unit's entry (last activity time + latest standing LLM failure).
+    workLiveness: createWorkLivenessReader({ liveAgents }),
     interrupt,
     drainDescendants,
     residency,

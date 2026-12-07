@@ -288,7 +288,17 @@ async function runEffect(ctx) {
             if (!Array.isArray(tokens)) {
                 internalInvariant('work-status requires the validated requestTokens string array');
             }
-            return { kind: 'work-status', entries: scanWorkStatus(ctx.repositories, ctx.rootSessionId, tokens) };
+            // issue #871: the durable ledger read PLUS the live liveness peek —
+            // still read-only and lock-free (the peek never creates/resumes/delivers),
+            // so a running unit carries its last observed activity time and its
+            // latest LLM failure code instead of a bare `running`.
+            return {
+                kind: 'work-status',
+                entries: scanWorkStatus(ctx.repositories, ctx.rootSessionId, tokens, {
+                    ...(ctx.workLiveness !== undefined ? { liveness: ctx.workLiveness } : {}),
+                    now: ctx.now,
+                }),
+            };
         }
         case ACTION_NAMES.FOLLOW_UP:
             return runWorkAdmission(ctx, 'follow-up');

@@ -679,19 +679,19 @@ export const WORK_STATUS_CODES = {
  * settlement fact — `settled: true` alone is never mapped to a business
  * status (the v2 D2/C1 rule, unchanged).
  */
-export function scanWorkStatus(repositories, rootSessionId, requestTokens) {
+export function scanWorkStatus(repositories, rootSessionId, requestTokens, options) {
     const seen = new Set();
     const entries = [];
     for (const requestToken of requestTokens) {
         if (seen.has(requestToken))
             continue;
         seen.add(requestToken);
-        entries.push(scanWorkStatusToken(repositories, rootSessionId, requestToken));
+        entries.push(scanWorkStatusToken(repositories, rootSessionId, requestToken, options));
     }
     return entries;
 }
 /** One token's entry (see {@link scanWorkStatus} for the contract). */
-function scanWorkStatusToken(repositories, rootSessionId, requestToken) {
+function scanWorkStatusToken(repositories, rootSessionId, requestToken, options) {
     const facts = scanWorkUnitFacts(repositories, rootSessionId, requestToken);
     const admitted = facts.admitted;
     const settled = facts.settled;
@@ -711,6 +711,20 @@ function scanWorkStatusToken(repositories, rootSessionId, requestToken) {
         // Admitted only: the async continuation is in flight (or crashed
         // before settlement — a same-token re-delegate RESUMES the unit;
         // the retry protocol, module docs).
+        //
+        // issue #871: the durable facts alone cannot tell a unit that is WORKING
+        // from one wedged in a dead LLM stream (both are simply "running" with no
+        // settlement). The live peek supplies the last observed activity, its
+        // kind, and the latest LLM failure code — read-only, non-creating; a
+        // world without a live handle simply gets no liveness fields.
+        const childSessionId = admitted?.payload['childSessionId'];
+        const snapshot = options?.liveness?.inspect({
+            rootSessionId,
+            ...(instanceId !== undefined ? { instanceId } : {}),
+            ...(typeof childSessionId === 'string' ? { childSessionId } : {}),
+            ...(admitted?.createdAt !== undefined ? { admittedAt: admitted.createdAt } : {}),
+        });
+        const stalledForMs = computeStalledForMs(options?.now, snapshot?.lastActivityAt ?? admitted?.createdAt);
         return {
             requestToken,
             status: 'running',
@@ -721,6 +735,10 @@ function scanWorkStatusToken(repositories, rootSessionId, requestToken) {
             // stamps `now()` (an absent fact stays absent, never a fabricated time).
             ...(admitted?.createdAt !== undefined ? { admittedAt: admitted.createdAt } : {}),
             resumePossible: true,
+            ...(snapshot?.lastActivityAt !== undefined ? { lastActivityAt: snapshot.lastActivityAt } : {}),
+            ...(snapshot?.lastActivityKind !== undefined ? { lastActivityKind: snapshot.lastActivityKind } : {}),
+            ...(snapshot?.lastStepFailure !== undefined ? { lastStepFailure: snapshot.lastStepFailure } : {}),
+            ...(stalledForMs !== undefined ? { stalledForMs } : {}),
         };
     }
     const persisted = settled.payload['memberResult'];
@@ -752,6 +770,22 @@ function scanWorkStatusToken(repositories, rootSessionId, requestToken) {
                 : 'the work unit durably settled but its settlement fact carries no persisted memberResult (pre-CCR-5 history)',
         },
     };
+}
+/**
+ * issue #871: staleness of a running unit — `now - reference` in whole
+ * milliseconds. Returns `undefined` when either side is unknown or
+ * unparseable (never a negative or invented duration); the read stays
+ * honest rather than useful-looking.
+ */
+function computeStalledForMs(now, reference) {
+    if (now === undefined || reference === undefined)
+        return undefined;
+    const referenceMs = Date.parse(reference);
+    const nowMs = Date.parse(now());
+    if (!Number.isFinite(referenceMs) || !Number.isFinite(nowMs))
+        return undefined;
+    const stalledForMs = nowMs - referenceMs;
+    return stalledForMs >= 0 ? stalledForMs : undefined;
 }
 /**
  * The persisted memberResult guard (issue #1 / CCR-5): the lossless JSON
