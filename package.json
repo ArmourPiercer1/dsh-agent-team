@@ -46,10 +46,12 @@
     "test:node": "node scripts/run-tests.mjs",
     "smoke:composition": "node scripts/composition-smoke.mjs",
     "check:install-manifest": "node scripts/check-install-manifest.mjs",
+    "check:markers": "node scripts/check-temporary-markers.mjs",
+    "check:markers:controls": "node scripts/check-temporary-markers.mjs --self-test",
     "docs:probe": "node scripts/docs-probe.mjs",
     "docs:sync": "node scripts/docs-sync.mjs",
     "docs:controls": "node scripts/doc-consistency-controls.mjs",
-    "ci:local": "node scripts/ci-local.mjs",
+    "ci:local": "node scripts/check-temporary-markers.mjs && node scripts/ci-local.mjs",
     "preset:bases": "node scripts/team-preset-bases.mjs --verify",
     "preset:gen": "node scripts/gen-team-presets.mjs",
     "preset:check": "node scripts/gen-team-presets.mjs --check"
