@@ -37,7 +37,7 @@ round 185–187（2026-12-06）的两轮见本文「round 185–187 … 累计�
 round 191 把主人真用 `.46` 时撞到的缺陷发成 `v0.3.0-trial.47`（#845 的 MCP 迟到握手不再被判定成"成员扩权"、#846 的 preset MCP 面遮蔽 + 成员身份上下文 + 空 pending 列表），
 `v0.3.0-trial.48` 补上 #845 的另一半——`mcp-resources` 三件套（`list_mcp_resources` / `list_mcp_resource_templates` / `read_mcp_resource`）在四个竞态点同样按异步 MCP 面处理，**`.47` 在这一面上是坏的**——以及 #847 Option A（`reviewPayload` 携带一份**非权威**的人类意图显示副本：shell 命令 / 文件哈希 + 字节数，4 KiB/16 KiB 上限；`team_list_pending_control` 把它摊平给 Leader）和 #846 的收尾。
 `.48` 的门禁 verdict 就在 tag 注记里：`DSH-CI-VERDICT pass pass=10 fail=0 … seconds=320.9`、artifacts `drift=0`；装路径在真机上按 GitHub 远端装过，见 `dev/agent-workflow/evidence/r191-issues-845-846/` 与 `dev/agent-workflow/evidence/r20261207020200-bsk-trial/`。
-**`.48` 之后、还没进任何 tag 的修复**（下一次 tag 才发货；别在 `.48` 上等它们）：#853（惰性 `teamEnvelope.deny` 条目移除 + 信封封闭性 pin）、#861 两半（hold 通知不再自称"不可允许/不可拒绝"；被扣住的请求一旦有 durable 决议，追加一条终态通知）、#860（每个 `mcpServers[]` 条目可带 `toolCallTimeoutMs`；不配则与 `.48` 完全一致）。#862(B)（成员徽标"运行中"实为**耐久在编**状态，不随回合存活）**未修**。
+**`.48` 之后、还没进任何 tag 的修复**（下一次 tag 才发货；别在 `.48` 上等它们）：#853（惰性 `teamEnvelope.deny` 条目移除 + 信封封闭性 pin）、#861 两半（hold 通知不再自称"不可允许/不可拒绝"；被扣住的请求一旦有 durable 决议，追加一条终态通知）、#860（每个 `mcpServers[]` 条目可带 `toolCallTimeoutMs`；不配则与 `.48` 完全一致）。#862(B)（成员徽标把**耐久生命周期**写成"运行中"，会被读成"此刻有回合在跑"）——已改为 `已激活` / `Activated`，`.48` 上仍是旧措辞，下一个 tag 起生效。
 
 round 160–170（2026-12-06）累计到 `v0.3.0-trial.33`：这一段修的都是**试用时真正撞到的使用缺陷**，不是文档轮。
 （1）round 160/161：Team 摘要与 dock 徽标不再指向屏幕上不存在的 tab 条，摘要本身成为"回到这个团队"的入口（issue #832 两半）。
@@ -1234,7 +1234,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 | 你会看到 | 为什么 | 变成"可用"的最小动作 | 跟踪 |
 | --- | --- | --- | --- |
 | 建团后**首条消息之前**，团队根不在侧栏，团队视图/tab 条也看不到，页面只剩空首页 | 空白会话（零回合）被宿主侧栏过滤（`blank && id !== current`），且 `hideChrome = blank` 压掉整条 tab 条；团队面板挂在 `conversation.view` 上，只能从那条 tab 条进入。插件侧 `openTeamTab` 对**非当前**会话会直接 native open，但对"你已在这个空白根上"只能给提示 | **建团时就在 initial work 里给一句话**（根立刻不再是 blank），或在那个空白会话里直接发一条消息；之后再刷新侧栏就有它 | issue #859（方案已提，等 owner 两项裁决） |
-| 成员徽标写「运行中」/`Running`，但对话里说「任务已停止」 | 徽标读的是 `view.members.running`——**耐久生命周期**（实例已激活且未结算），不是"此刻有回合在跑"；客户端没有回合活性字段可读 | 看对话里的回合状态，不要读徽标；徽标的措辞修正在排期 | issue #862(B)（未修） |
+| 成员徽标写「运行中」/`Running`，但对话里说「任务已停止」 | 徽标读的是 `view.members.running`——**耐久生命周期**（实例已激活且未结算），不是"此刻有回合在跑"；客户端没有回合活性字段可读 | 看对话里的回合状态，不要读徽标。`.48` 上是旧措辞；修好的分支把它写成 `已激活`/`Activated`，下一个 tag 起生效 | issue #862(B)（措辞已修，未进 tag） |
 | Leader 回复下面的「本轮改动」列出团队根本没碰过的文件 | 宿主 `workspace-changes` 报的是**整棵 git 工作树的时间窗差异**（含未跟踪、排 ignored），不是成员的工具调用归因 | 见 §7.1 的三条规避 | issue #865（宿主 `CORE_SEAM_BLOCKER`，已披露） |
 
 ---

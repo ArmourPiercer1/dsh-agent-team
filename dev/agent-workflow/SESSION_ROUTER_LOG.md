@@ -13895,3 +13895,11 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **发布门不动**：`.48` 仍是 shipped trial；PR #822 仍 **DRAFT**；no merge / no release / no new tag；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。docs-only，故未跑全量门禁。
 - **#865 回帖**：https://github.com/ArmourPiercer1/dsh-agent-team/issues/865#issuecomment-7467467813 （宿主机制四条 observed + 为什么不在本仓修 + 已落地的 mitigation + 不声称）。
 - **§8 新增「已知形态」表**：把 `.48` 上三条会被误读成新缺陷的形态写进指南（空白根不可达 #859 / 徽标"运行中"= 耐久在编 #862(B) / 「本轮改动」= 整棵工作树时间窗 #865），每条给"最小可用动作"与跟踪 issue —— 下一次 trial 的解读成本直接下降。
+
+## Round 203 — 2026-12-07 08:20 (+08) — #862(B) 徽标措辞修正（`运行中`→`已激活`）过关 + 门禁的 pnpm 版本陷阱
+
+- **产品修复（已推 `d1935c307`）**：成员徽标与两处计数标签改成**它真正显示的耐久生命周期**——`view.members.running` `运行中`→`已激活`、`view.members.active` `{count} 活跃`→`{count} 已激活`、`dock.running` `{count} 运行中`→`{count} 已激活`（en: `Running`/`{count} active` → `Activated`/`{count} activated`）。`已激活` 复用 roots 列表已有的 `未激活` 词表，两个面自洽。**纯措辞**：无 wire 变更、无新字段、不引入回合活性信号（客户端本来就没有这个字段可读，真做要宿主 seam）。既有 client 测试文件内改期望（未新建被扫描文件）。
+- **验证**：client 全套 `981/981 pass`；`pnpm run typecheck` 全包 Done；全量门禁 `DSH-CI-VERDICT pass pass=10 fail=0 skip=0 legs=10 refused=0 seconds=300.4`、`artifacts-at-head … verdict=ok compared=1976 drift=0`（日志 `.artifacts/r202-copy/gate2.log`，gitignored）。**不声称**"浏览器已看到"：修复在分支里、未进任何 tag，下一次 trial 装的 `.48` 看不到它。
+- **门禁的 pnpm 陷阱（重要，以后每轮都照此跑）**：直接 `node scripts/ci-pr-gate.mjs` 会 RED 在 `install`/`typecheck`/`census`/`artifacts-at-head` 四条腿上——不是产品问题，而是门禁子进程从 PATH 捡到全局 `pnpm 11.28.5`，与 `packageManager: pnpm@11.7.0` 冲突后直接 exit 1。正确跑法：`PATH="$PWD/.artifacts/pnpm-117/bin:$PATH"` 前缀（第一份 RED 日志 `.artifacts/r202-copy/gate.log` 保留为对照，绿跑才是权威）。
+- **#862 的另一半（宿主）**：host 重启后待回答的 `ask_user_question` 卡片整体消失、对话只留「任务已停止」——这是宿主把"等人回答"的交互状态放内存 + 重启即中止回合的语义，插件侧没有恢复入口 ⇒ 宿主侧阻塞（`CORE_SEAM_BLOCKER` 级），需要单独 triage 与 owner 裁决，本轮只修措辞半边。
+- **发布门不动**：`.48` 仍是 shipped trial；PR #822 仍 DRAFT；无 merge / 无新 tag / 无上游补丁；`:3080`/`~/.dsh`/`~/.bsk` 零触碰。
