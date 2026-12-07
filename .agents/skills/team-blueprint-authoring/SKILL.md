@@ -145,6 +145,13 @@ are the authoring input of the centre's per-Member compiled
 They are a **different** vocabulary from §3: §3 is the Alpha.4 operation-permission
 policy; this is the file/network ceiling the confined providers enforce.
 
+**Read is not enforced on every face (issue #864).** The `read` lane binds the fs tools
+and the `confined-subprocess` compiler, but the governed **PTY** face has no read
+dimension at all: the PTY policy carries only `{mode, workspaceRoot}`, and the pinned
+host sandbox grants reads on `/` in every confined mode. So a Member ceiling's `read`
+lanes bound its file tools, **not** what its shell can read — declare read lanes for the
+fs face; treat the shell's read surface as the host OS sandbox's, not as the ceiling's.
+
 `io` is ALWAYS three lanes, every lane explicit (no defaults):
 
 | lane | mode | required keys |
@@ -178,8 +185,10 @@ refuses `ADMISSION_EXECUTION_UNAUTHORIZED` (`no compiled tool-level execution
 authorization (toolBindings[].authorization + execution.executionBoundary)`). So "the
 Member can run a shell command" is authored HERE, not in the permission lanes. Scope it
 as narrowly as the product allows: the per-tool `io` lanes on the same entry are still
-the resource bound, and `confined-subprocess` means one fresh child per command (no
-persisting cwd/env across calls).
+the resource bound. `confined-subprocess` names the **execution-boundary category** (the
+call reaches a confined runner) — it does NOT promise one fresh child per command: the
+shipped governed `bash` is a **persistent governed PTY** whose cwd/env/background state
+survive across calls (issue #856).
 
 **How to author a REAL ask lane.** The ask lives on the TOOL authorization, not in an IO
 lane: `toolBindings[].authorization: ask` on the process tool (`dsh.subprocess/bash`, the
