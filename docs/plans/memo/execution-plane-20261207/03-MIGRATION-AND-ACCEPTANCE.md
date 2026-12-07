@@ -14,10 +14,11 @@
 
 | 文件（提案路径） | 作用 |
 | --- | --- |
-| `packages/domain/blueprint/src/blueprint-v6.ts` | v6 闭集、`memberTemplateId` 校验、版本戳与哈希参与字段 |
+| `packages/domain/blueprint/src/blueprint-v6.ts` | v6 闭集（`registry` + `teamTemplate`）、§2.5 全部校验、版本戳与哈希参与字段 |
 | `packages/runtime/member-io-policy/src/execution-plan.ts` | `ExecutionPlan` 类型、digest 计算、canonical 序列化 |
-| `packages/runtime/member-io-policy/src/plan-compile.ts` | `compilePlan(ceiling(template), lane(template, tool), deployment) → plan \| refusal` |
+| `packages/runtime/member-io-policy/src/plan-compile.ts` | `compilePlan(ceiling(member), lane(member, tool), deployment) → plan \| refusal` |
 | `packages/runtime/team-sandbox/src/plan-rules.ts` | plan → 启动器策略文件（读/写/执行/网络），复用 `profile.ts` 的 Landlock 编译 |
+| `packages/runtime/sandbox-provider/src/backend.ts` | `SandboxBackend` 适配器接口、能力表、编译期选择（04 问题 1；`landlock` / `mount` 两个实现） |
 | `packages/runtime/team-services/src/pty-session.ts` | PTY 会话状态机：键、drain、snapshot、respawn、mutex |
 | `packages/runtime/team-services/src/pty-launcher.ts` | 把 plan 变成 `spawnTerminal` 的 argv 前缀（`--pty-exec` + 策略文件 + `--` + shell） |
 | `docs/plans/memo/execution-plane-20261207/**` | 本文档集（含 `poc/`） |
@@ -27,19 +28,20 @@
 | 文件 | 改动 | 为什么 |
 | --- | --- | --- |
 | `packages/domain/blueprint/src/index.ts` | 版本路由只认 6；v3/v4/v5 → `BLUEPRINT_VERSION_UNSUPPORTED`（P5 完成） | 断代：不再支持旧版蓝图 |
-| `packages/runtime/member-io-policy/src/compile.ts` | 右因子按 `(member.templateId, toolName)` 选取；缺 binding = 未绑定 | 恢复 `ToolRestriction(member, tool)` 的成员维度 |
-| `packages/runtime/team-services/src/product-assembly.ts` | 按模板过滤 `toolRestrictions`；新增“未消费 binding”对账；**P2 删除 `:1322-1353` 的进程类窄 lane 拒绝** | 拒绝的理由（没有代码路径执行）在 P2 不再成立 |
-| `packages/runtime/team-services/src/install.ts` | 每个 process 类 binding 安装一个受限面（不再“每成员一个”） | #855 B：逐绑定进程面 |
-| `packages/runtime/team-services/src/terminal-pty.ts` | 头注释“ceiling IS the lane”作废；lane 来自 binding；会话键加 binding 身份 | 同一成员可有多个 process 面 |
-| `packages/runtime/src/plugin/vnext/admission.ts` | 删除 `TOOL_AXES` / `locatorOf`；改为读 `ExecutionPlan`；路径检查降级为提示 | 消除按工具名枚举的控制面 |
-| `packages/runtime/src/plugin/vnext/admission-port.mjs` | 事实里加 `planDigest`；guard 校验 digest 与代际；ask 只做授权 | 让“代际不可复用”可执行 |
+| `packages/runtime/member-io-policy/src/compile.ts` | 右因子按 `(member.templateId, toolName)` 从 `tools.<name>.io` 取；不写 = ceiling；未选中 = 不可用 | 恢复 `ToolRestriction(member, tool)` 的成员维度 |
+| `packages/runtime/team-services/src/product-assembly.ts` | 按成员过滤挂载与工具清单（完整白名单）；新增“未消费选中项”对账；**P2 删除 `:1322-1353` 的进程类窄 lane 拒绝** | 拒绝的理由（没有代码路径执行）在 P2 不再成立 |
+| `packages/runtime/team-services/src/install.ts` | 每个 process 类工具安装一个受限面（不再“每成员一个”） | #855 B：逐工具进程面 |
+| `packages/runtime/team-services/src/terminal-pty.ts` | 头注释“ceiling IS the lane”作废；lane 来自 `tools.bash`；会话键加工具身份 | 同一成员可有多个 process 面 |
+| `packages/runtime/src/plugin/vnext/admission.ts` | 删除 `TOOL_AXES` / `locatorOf`；改为读 `ExecutionPlan`；路径检查降级为提示；`ask` 改为“等结果 → 再编译”（04 问题 5） | 消除按工具名枚举的控制面；消除一次性令牌的竞态 |
+| `packages/runtime/src/plugin/vnext/admission-port.mjs` | 事实里加 `planDigest` 与 `laneSource`；guard 校验 digest 与代际；批准只作审计记录，不作执行凭据 | 让“代际不可复用”可执行，且批准不能被兑换 |
 | `packages/runtime/src/plugin/vnext/centre-install.mjs` | 挂载描述增加 `executor`；plan 缓存按代际 | 执行器类别来自挂载 |
 | `packages/runtime/src/plugin/vnext/member-execution.mjs` | 代际变化时统一 dispose/remount（所有执行器一致） | PTY 换会话与 FS 换 realm 同一时刻发生 |
 | `packages/runtime/src/plugin/vnext/realm-lane.mjs` | 挂载记录里带上 `executor` 与注入的 face；其它不变 | 不改替换机制，只加元数据 |
-| `packages/runtime/team-services/src/subprocess.ts` | 声明式归因降级为提示；profile 来自 plan；grep/glob 的 lane 来自 binding（PD-16 的路由保留） | 消除“用预测当边界” |
+| `packages/runtime/team-services/src/subprocess.ts` | 声明式归因降级为提示；profile 来自 plan；grep/glob 的 lane 来自成员 `tools`（PD-16 的路由保留） | 消除“用预测当边界” |
 | `packages/runtime/sandbox-provider/launcher/landlock-prelauncher.py` | 新增 `--pty-exec`：不 fork，自锁后原地 `execve`，握手走 fd 3 | 终端单一所有者（poc/RESULTS.md） |
 | `packages/runtime/team-sandbox/src/profile.ts` | 增加 exec 白名单与多写根输出 | plan 的字段需要内核表达 |
-| `docs/trial/*.yaml`、`tests/**` 夹具 | 全部改写为 v6；删除 v5 文件 | 断代后没有双份 |
+| `packages/domain/blueprint/src/schema.ts` | `capabilities` 块的字段集从 v6 读取路径中移除（旧常量保留给旧解析器，P5 一并删） | 04 问题 11：`capabilities.permissions` 退役 |
+| `docs/trial/*.yaml`、`tests/**` 夹具 | 全部改写为 v6（`registry` + `teamTemplate`）；删除 v5 文件 | 断代后没有双份 |
 
 ### 1.3 删除
 
@@ -50,6 +52,8 @@
 | PTY 路径上的宿主 `sandbox.confine` 双层包裹 | P4 | 启动器单层（见 04 问题 4） |
 | `narrowSandboxPolicy` 的单写根逻辑 | P2 | plan → 启动器策略 |
 | v3/v4/v5 解析路径 | P5 | v6（无迁移） |
+| `capabilities` 块（`teamTools`/`builtinToolDeny`/`permissions`） | P5 | `registry` + 成员 `tools`/`skills`/`mcps` |
+| `memberIoCeilings` 旁表 | P0（并入成员 `ioCeiling`） | 成员自带的必填 `ioCeiling` |
 | `migration-report.ts` 的 v3→v4 `toolBindings` 合成 | P5 | 无；系统不再替作者猜 lane |
 | `product-assembly.ts:1322-1353` 的窄 lane 拒绝 | P2 | 逐绑定进程面真的执行它 |
 
@@ -75,33 +79,40 @@
 ### P0 — 工件、v6 语法、影子编译、可行性 PoC（零行为变更）
 
 - 新增 `execution-plan.ts` / `plan-compile.ts`。
-- 新增 `blueprint-v6.ts` 与版本路由（v6 优先；仓库内蓝图与夹具**全部改写为 v6**，
-  不再有 v4/v5 消费者；旧解析器保留到 P5 删除）。
+- 新增 `blueprint-v6.ts`（`registry` + `teamTemplate`）与版本路由（v6 优先；
+  仓库内蓝图与夹具**全部改写为 v6**，不再有 v4/v5 消费者；旧解析器保留到 P5 删除）。
+- `memberIoCeilings` 并入成员 `ioCeiling`；`capabilities` 不再是 v6 的读取路径。
 - 对每次装配，**额外**编译一份 plan 并写日志；不消费它。
 - **PoC S-1**（05 §4.3）：同一成员两个受限进程面、互不越界；失败即停，P2 不启动。
 - 门：对仓库中全部 v6 蓝图，`plan.visibility === 现有 EffectiveIo 投影`，差异为 0；
   对不可表达的形状，`plan` 给出与现有逻辑一致的拒绝码；S-1 通过；
-  `git grep` 断言仓库内不再存在 `schemaVersion: 4|5` 的蓝图文件。
-- 反向对账：任何 binding 若没有被挂载消费，`REALM_DECLARATION_UNCONSUMED_BINDING`。
+  `git grep` 断言仓库内不再存在 `schemaVersion: 4|5` 的蓝图文件；
+  `git grep` 断言 v6 读取路径里不存在 `capabilities.permissions`。
+- 反向对账：任何被选中却没有挂载消费方的工具，`REALM_DECLARATION_UNCONSUMED_TOOL`。
+- **等价性对账**（v6 的完整白名单是一次静默收窄机会）：对每个现有模板，
+  逐一对比“旧 `teamTools` + 宿主默认 − `builtinToolDeny`”与“v6 选中的工具名集合”，
+  差异必须为空，否则逐条写进迁移说明——否则一次语法升级会悄悄削掉成员的能力。
 
 **回退**：删除新文件与日志调用，零影响。
 
 ### P1 — subprocess 类切到 plan（含 grep/glob 的 binding lane）
 
 - `subprocess.ts` 的 profile 来自 plan；声明式归因只用于提前拒绝与事实。
-- `grep`/`glob` 的受限面（PD-16 已接上）改为消费该 binding 的 lane，而不仅是成员 ceiling。
+- `grep`/`glob` 的受限面（PD-16 已接上）改为消费该成员 `tools.grep/glob` 的 lane，而不仅是成员 ceiling。
 - `admission` 对 `sandbox-process` 类不再做路径判定（只做进程/网络/身份）。
 - 开关：`EXEC_PLAN=subprocess`（默认关）。
 
-- 门：A1/A2/A6/A7/A10（子进程部分）在开关打开时全绿；关闭时旧行为逐字节不变。
+- 门：A1/A2/A6/A7/A10（子进程部分）在开关打开时全绿；关闭时旧行为逐字节不变；
+  A15（registry 引用对账）通过。
 
 **回退**：关开关；或 revert 本阶段提交区间。
 
 ### P2 — 逐绑定进程面 + PTY 无 fork 臂（#855 B，最大未知）
 
-- `install.ts` 为每个 process 类 binding 安装一个受限面；会话键加 binding 身份。
+- `install.ts` 为每个 process 类工具安装一个受限面；会话键加工具身份。
 - 删除 `product-assembly.ts:1322-1353` 的窄 lane 拒绝（此时已有执行路径）。
 - 启动器新增 `--pty-exec`；`terminal-pty.ts` 用 `pty-launcher` + `pty-session`。
+- 后端适配器落地：`landlock` 为默认；`mount` 只用于 `hideSubtree` 且拒绝 PTY（04 问题 1）。
 - 代际变化由 `member-execution` 统一 remount（不只在 face 内 kill）。
 
 - 门：A3/A4/A10/A11；并证明 `bash` 的 `cd`/`export` 在同代际内保留；
@@ -165,7 +176,11 @@
 | **A10** | 同一成员：`bash` lane=scratch、`grep` lane=src | bash 读 src 被拒、读 scratch 成功；grep 读 src 成功、读 scratch 被拒；两者 digest 不同 | 旧实现只有一条团队级 lane，且 bash 窄 lane 被装配层拒绝 |
 | **A11** | PTY 作业控制：Ctrl-C、SIGWINCH、`tcgetpgrp`、后台 `jobs`、`exit` | 中断当前命令而 shell 存活；resize 生效；`tcgetpgrp` 指向 shell 的前台作业；后台 job 可见；`exit` 后会话回收 | 旧实现无 `--pty-exec`，`tcgetpgrp` 的答案依赖 payload 是否抢前台 |
 | **A12** | 用 v5 蓝图创建/加载 Team | 解析期拒绝，错误信息含版本与“按 v6 重写”；不产生半加载实例 | 旧实现接受 v5 |
-| **A13** | web 面：某模板的 `web_fetch` 声明 host 白名单 | 白名单外拒绝、白名单内放行；与模板绑定 | 旧实现只有网络 allow/deny 整轴 |
+| **A13** | web 面：某成员的 `web_fetch` 声明 host 白名单 | 白名单外拒绝、白名单内放行；与成员绑定 | 旧实现只有网络 allow/deny 整轴 |
+| **A14** | 在非 Linux 平台编译 plan | `SANDBOX_PLATFORM_UNSUPPORTED`，不产生 plan、不退化执行 | 旧实现按是否有 Landlock 决定，可能退化成“无读轴” |
+| **A15** | 成员 `tools:` 写了 registry 里没有的名字；以及写了但装配不消费 | 前者解析期 `BLUEPRINT_UNKNOWN_REGISTRY_REF`；后者装配期 `REALM_DECLARATION_UNCONSUMED_TOOL`，两者都不静默 | 旧实现信任 `capabilities.permissions` 的固定枚举，越界即拒、无法表达新工具 |
+| **A16** | `ask` 等待期间收窄蓝图 | 批准后执行的是**收窄后**的 plan（digest 变化），不需要重新批准，也没有可复用的令牌；事实里记录批准人与新 digest | 旧实现可能持有一份“批准时的 plan”，收窄在批准之后被绕过 |
+| **A17** | 一个需要 `hideSubtree` 的 PTY plan | 编译期 `SANDBOX_BACKEND_UNAVAILABLE`（`mount` 后端 `ptySafe: false`），提示拆兄弟目录或改用一次性子进程 | 旧实现会选 bwrap，payload 不是会话首进程，作业控制押在 payload 身上 |
 
 补充的等价性用例（P0/P3）：
 
@@ -182,14 +197,14 @@
 | --- | --- | --- |
 | 启动器在 tty 上写握手会污染终端 | 模型看到乱码 | 握手走 fd 3；`--pty-exec` 不复用 stdout |
 | 宿主 backend 外层再包一层 bwrap | 双层沙箱、诊断困难、语义叠加 | realm 内提供直通 `sandbox` face（04 问题 4） |
-| bwrap 不可用 | 无法隐藏子树/无法 netns | 启动器探测；不可用则拒绝需要该能力的 plan，**不降级** |
+| bwrap 不可用 | 无法隐藏子树 | 启动器只对 `hideSubtree` 依赖它；不可用则拒绝该 plan，**不降级**（禁网不依赖 bwrap，见 02 §3.2） |
 | 换会话丢 `cd`/`export` | 模型体验退化 | 只回放 cwd；给模型可见提示；权限变化本身应罕见 |
 | plan 编译开销 | 装配变慢 | 按代际缓存；P0 影子编译测一次耗时并设预算 |
 | 事实体积增长 | 存储与查询变慢 | digest 短格式；provider fact 采样/聚合（后续） |
 | Windows/macOS 无 Landlock/bwrap | 平台不可用 | v1 只承诺 Linux；其他平台 fail-closed（04 问题 6） |
 | **v6 断代**：旧蓝图与既有 Team 实例不可用 | 升级即中断 | 错误信息可操作；试用团队重建；不提供迁移（用户裁决） |
 | **逐绑定进程面**：面数量与 BL-16/BL-17 冲突 | P2 无法落地 | PoC S-1 先做；失败即停并在 04 问题 9 记结论 |
-| **v6 作者负担**：每个模板每个工具一条 binding | 蓝图变长、易漏 | 校验器给出“该模板缺哪些工具的 binding”清单；不为省事引入通配 |
+| **v6 作者负担**：成员的工具是完整白名单 | 忘写即没有（fail-closed，但“变啰嗦”） | P0 做新旧工具集合的等价性对账；校验器给出“registry 里有、该成员没选”的清单；不为省事引入通配 |
 | **PTY 无 fork 臂**：失去 exit.json | 退出码不可得 | PTY 不消费退出码；一次性子进程仍走 fork 流式臂 |
 
 ---
@@ -200,6 +215,7 @@
 - 不做“执行前静态分析 shell 脚本来推读集合”。这是不可能做对的，本提案不尝试。
 - 不做“批准即扩权”。批准只解除暂停，不改变 plan。
 - **不做旧蓝图迁移**：v3/v4/v5 明确不支持（用户裁决 2026-12-08）。
-- 不做 v6 的 `any` / `*` 通配（见 05 §2.4）。
+- 不做 v6 的 `any` / `*` 通配（见 05 §2.6）。
+- 不做 MCP 的范围强制：选中 MCP = 信任该服务，只做声明与审计（05 §2.2）。
 - 不做 Windows/macOS 对等实现（v1 范围外）。
 - 不改宿主源码、不 import 私有 API、不使用 patch-package。

@@ -92,32 +92,37 @@ interface RuntimeAllowance {
 ## 2. 编译规则
 
 ```text
-输入：MemberPolicy（ceiling(template)） + ToolBinding（lane(template, tool)） + Deployment（模式、平台）
+输入：MemberCeiling（teamTemplate.members[].ioCeiling）
+    + Lane（同成员 tools.<name>.io，缺省 = ceiling）
+    + Deployment（模式、平台、后端能力）
 输出：ExecutionPlan 或 一个 typed refusal
 ```
 
-1. **两轴不变**：`plan.visibility ⊆ ceiling(template) ∩ lane(template, tool)`。lane 只能收窄。
-   右因子的成员维度由蓝图 v6 的 `toolBindings[].memberTemplateId` 提供（见 05）；
-   v6 之前它不存在，这一维是本次断代的根因。
-2. **执行器来自挂载描述**，不由编译器猜。编译器只校验“这个描述与该工具注入的 face 一致”。
+1. **两轴不变**：`plan.visibility ⊆ ceiling(member) ∩ lane(member, tool)`。lane 只能收窄。
+   右因子的成员维度由蓝图 v6 的 `teamTemplate.members[].tools` 提供（见 05 §2）；
+   v6 之前它不存在（`toolBindings` 没有成员维度），这一维是本次断代的根因。
+2. **执行器来自工具登记**，不由编译器猜：`registry.tools[].constraintMethod`
+   （`fs`/`subprocess`/`pty`/`none`）选定 01 §2 五种执行器之一，编译器只校验
+   “声明的 lane 与该执行器能强制的 lane 相容”（05 §2.2 的表）。
 3. **不可表达就拒绝**，绝不近似。至少包括：
    - `mode: all`（没有白名单就无法转成默认拒绝）；
-   - 一个 `deny` 严格嵌套在一个 `allow` 之内（白名单式内核没有负规则）；
+   - 一个 `deny` 严格嵌套在一个 `allow` 之内，且当前后端没有 `hideSubtree` 能力；
    - `ask` 被当作 `allow` 编译；
-   - 网络 `deny` 但后端探测报告不强制。
+   - 网络 `deny` 但后端探测报告不强制；
+   - 平台非 Linux（04 问题 6）。
 4. **代际与摘要**：`digest = hash(canonical(plan 去掉 digest 字段))`。
    会话键、事实、guard 都用 digest，不用“时间戳”或“看起来一样”。
-5. **缓存粒度**：`(binding, toolBinding, generation)`。一次编译，多次调用复用；
+5. **缓存粒度**：`(member, tool, generation)`。一次编译，多次调用复用；
    代际变化即失效。**不做每调用编译。**
-6. **无 binding 即未绑定**：v6 里某个模板没有为某个工具声明 binding，表示该工具
-   **对该模板不可用**（准入给 `TOOL_NOT_BOUND`），而不是“继承团队级 lane”。
+6. **未选中即不可用**：v6 里某个成员没有在 `tools:` 里写某个工具，表示该工具
+   **对该成员不可用**（准入给 `TOOL_NOT_SELECTED`），而不是“继承团队级 lane”。
    不存在隐式的团队级 lane，也不存在“缺省继承上界”。
 
 ### 2.1 ceiling 与 lane 的关系（复述，避免误读）
 
-- ceiling **按模板**声明（`memberIoCeilings[].templateId`），回答“这个模板的成员最多能做什么”。
-- lane **按（模板，工具）**声明（`toolBindings[].memberTemplateId` + `owner` + `name`），
-  回答“这个工具在这个模板里还要再小多少”。
+- ceiling **按成员**声明（`ioCeiling`，必填），回答“这个成员最多能做什么”。
+- lane **按（成员，工具）**声明（`tools.<name>.io`），回答“这个工具在这个成员里还要再小多少”；
+  **不写 `io` = lane 就是 ceiling**（一个明确的取值，不是“无限制”，plan 里记 `laneSource: 'ceiling'`）。
 - 因此 lane 不能给工具加权限；但**不同工具可以有互不包含的 lane**：
   `bash → A`、`grep → B` 是合法且本次要支持的目标（#855 的核心诉求）。
   两个工具之间没有“并集”或“继承”关系——谁也不能借另一个工具的 lane 读到东西。
@@ -141,14 +146,47 @@ interface RuntimeAllowance {
 
 结论：
 
-- **纯 Landlock 能表达“A、B、C 是兄弟目录”的场景**，也就是本提案最常见的场景。
-- **如果 B 在 A 里面**，Landlock 无法“允许 A、隐藏 A/B”；必须用 mount namespace，
-  或者把允许集合拆成 `A` 的兄弟目录。这是编译期必须**显式拒绝**的形状，
-  不能静默放宽成“允许 A”。
-- 因此 confiner 需要**两种后端**：`landlock`（默认、无特权）与 `mount`（需要 bwrap，
-  能隐藏、能 netns）。plan 声明自己需要哪种能力；后端不满足就拒绝。
+- **纯 Landlock 能表达“A、B、C 是兄弟目录”的场景**，也就是本提案最常见的场景；
+  它还能自己 `unshare(CLONE_NEWUSER|CLONE_NEWNET)` 禁网（不依赖 bwrap，见 §3.2）。
+- **如果 B 在 A 里面**，Landlock 无法“允许 A、隐藏 A/B”；mount namespace 可以
+  （实测 `--tmpfs` / `--bind /dev/null` 两种隐藏方式都成立，见
+  [`poc/RESULTS-SANDBOX.md`](./poc/RESULTS-SANDBOX.md)），但 bwrap 必然多 fork 一层，
+  **不能用于 PTY**。这是编译期必须**显式拒绝**的形状，不能静默放宽成“允许 A”。
+- 所以 confiner 不是一个后端，而是**一个适配器 + 若干可选后端**（§3.2）：
+  plan 声明自己需要哪些能力；后端不满足就拒绝，不降级。
 
-### 3.1 参考实现路径
+### 3.2 沙箱适配器（04 问题 1 的裁决落地）
+
+```ts
+interface SandboxBackend {
+  readonly id: 'landlock' | 'mount'
+  readonly capabilities: {
+    readAllowList: boolean
+    writeAllowList: boolean
+    execAllowList: boolean
+    hideSubtree: boolean      // 在允许的父目录里藏掉已知子路径
+    networkDeny: boolean
+    ptySafe: boolean          // 能否不 fork 就成为终端所有者
+  }
+  probe(): { ok: true } | { ok: false; reason: string }
+  build(plan: ExecutionPlan): LaunchSpec | Refusal
+}
+```
+
+| 后端 | 依赖 | 能力 | `ptySafe` | 何时被选中 |
+| --- | --- | --- | --- | --- |
+| `landlock` | 无（内核 ≥ 5.13；`unshare` 走 ctypes） | 读/写/执行白名单、禁网、`hideSubtree: false` | ✅ | **默认**；plan 不需要 `hideSubtree` 时 |
+| `mount`（bwrap） | 部署需装 bwrap 且允许 userns | 精确挂载、`hideSubtree: true`、禁网 | ❌（实测多 fork 一层，payload 不是会话首进程） | 仅当 plan 需要 `hideSubtree` 且执行器不是 `sandbox-pty` |
+
+选择发生在**编译期**：`requiredCapabilities(plan)` → 第一个 `probe().ok` 且覆盖所需能力
+且 `(executor !== 'sandbox-pty' || ptySafe)` 的后端；一个都没有 → `SANDBOX_BACKEND_UNAVAILABLE`。
+运行期没有“试试看不行再换一个”。
+
+两个后端产出**同一个 `LaunchSpec`**（argv + 策略文件 + fd 3 握手），
+`terminal-pty` 与 `subprocess` 只知道 `LaunchSpec`，不知道后面是哪个后端；
+将来加 macOS seatbelt 只是新增一个实现，编译规则不动。
+
+### 3.3 参考实现路径
 
 Team 已经有两块现成积木：
 
@@ -197,10 +235,16 @@ Team 已经有两块现成积木：
 
 ### 5.2 进程
 
-- `process.authorization` 三态沿用现状（allow / ask / deny）。
+- `process.authorization` 三态沿用现状（allow / ask / deny），来自成员 `tools.<name>.authorization`。
 - `process.programs` 是**可执行白名单**：shell 只能执行这些程序。
   这直接回答“脚本能不能调用某个工具”的问题，且由内核（Landlock EXECUTE）强制。
-- `ask` 只决定“要不要让人点一下”，不改变沙箱；批准不会放宽 `programs`。
+- **`ask` 的顺序是固定的，且没有令牌**（04 问题 5）：
+  判定 → 若 `ask` 则等待结果 → **拿到结果后按当前策略编译** → 执行。
+  批准不携带任何权限内容，不能延后兑换，也不能被重放；
+  等待期间策略变了，跑的就是变后的那一份 plan。
+- **没有运行中的“拒后升级”**：进程已经在跑，内核拒绝就是拒绝，返回带路径与规则的
+  `PLAN_DENIED_AT_KERNEL`。要放开某路径只能改蓝图（新 revision → 新 plan → 新会话）。
+- PTY 只有进程级 `ask`：shell 命令执行前不可知，声明“可能问到哪些路径”等于假装精确。
 
 ---
 

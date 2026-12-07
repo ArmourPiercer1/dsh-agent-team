@@ -53,10 +53,11 @@
 
 ## 提案（五句话）
 
-1. **补上语法缺的那一维。** 蓝图升到 **v6**：`toolBindings[]` 增加必填的
-   `memberTemplateId`，把“同一成员内不同工具各自收窄”真正写进语法；
-   **旧版蓝图不再支持**（解析期拒绝，无迁移、无退化映射）。
-2. **一个编译器。** 把 `ceiling(template) ∩ lane(template, tool)` 编译成一份不可变的
+1. **补上语法缺的那一维，并把词汇和权限拆开。** 蓝图升到 **v6**：顶层 `registry` 只登记
+   “工具/技能/MCP 是什么”（`name`/`source`/`effect`/`constraintMethod`，**不带范围**），
+   `teamTemplate.members[]` 各自选子集并声明范围，把“同一成员内不同工具各自收窄”写进语法；
+   `capabilities.permissions` 退役；**旧版蓝图不再支持**（解析期拒绝，无迁移、无退化映射）。
+2. **一个编译器。** 把 `ceiling(member) ∩ lane(member, tool)` 编译成一份不可变的
    **`ExecutionPlan`**：可见性（读/写/可执行/运行时白名单）、网络、进程、预算、身份、代际。
 3. **两种执行器。** 有进程的工具（subprocess / PTY）由 plan 决定**造一个什么样的沙箱**；
    没进程的工具（FS / Web）由 plan 决定**换一个什么样的 provider 实现**。
@@ -72,11 +73,12 @@
 | 文件 | 回答什么 |
 | --- | --- |
 | [`01-EXECUTION-ARCHITECTURE.md`](./01-EXECUTION-ARCHITECTURE.md) | 目标调用链逐步展开；五类执行器的时序；PTY 会话生命周期、终端归属（不 fork）与状态回放；六条不变量 |
-| [`02-POLICY-MODEL.md`](./02-POLICY-MODEL.md) | `ExecutionPlan` 字段与编译规则；Landlock 与 mount namespace 的表达能力矩阵；运行时白名单；已知漏洞表 |
-| [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P6 阶段与回退；验收用例 A1–A13 与 E1–E4；风险账本 |
-| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 需要裁决的 11 个问题（7/8/10 已裁决），每个含背景、选项、推荐与影响 |
-| [`05-BLUEPRINT-V6.md`](./05-BLUEPRINT-V6.md) | v6 语法与校验、断代理由与代价、逐绑定进程面（PoC S-1）、运行时逐工具收窄 |
+| [`02-POLICY-MODEL.md`](./02-POLICY-MODEL.md) | `ExecutionPlan` 字段与编译规则；沙箱适配器（`landlock` 默认 / `mount` 可选）与表达能力矩阵；运行时白名单；已知漏洞表 |
+| [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P6 阶段与回退；验收用例 A1–A17 与 E1–E4；风险账本 |
+| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 11 个问题（**2026-12-08 全部裁决**），每个含背景、选项、结论与影响 |
+| [`05-BLUEPRINT-V6.md`](./05-BLUEPRINT-V6.md) | v6 语法（`registry` + `teamTemplate`）与校验、断代理由与代价、逐工具进程面（PoC S-1）、运行时逐工具收窄 |
 | [`poc/RESULTS.md`](./poc/RESULTS.md) | PTY 终端归属的微 PoC 实测：fork 与不 fork 两种形状的原样输出与选择依据 |
+| [`poc/RESULTS-SANDBOX.md`](./poc/RESULTS-SANDBOX.md) | 沙箱后端实测：bwrap 的隐藏子树能力、bwrap 用作 PTY 时的进程归属 |
 | [`PR-BODY.md`](./PR-BODY.md) | PR 描述正文（可直接粘贴） |
 
 ---
@@ -109,6 +111,6 @@
 - 本文是 **UTE-P0（`docs/plans/memo/ute-p0-20261121`）之后**的“执行侧”设计输入：
   P0 回答“删哪些、留哪些”，本文回答“留下的那套怎么执行”。
 - 本文**承接 #855**（`(成员模板, 工具) → io` 载体缺失）的全部工作包，并把它升格为
-  蓝图 v6 断代 + 逐绑定进程面 + 运行时逐工具收窄；#855 不再单独排期。
+  蓝图 v6 断代 + 逐工具进程面 + 运行时逐工具收窄；#855 不再单独排期。
 - 它不修改 `docs/plans/active/alpha5-sandbox-first/` 的任何当前态文件；
   是否升级为当期计划，由审查后的裁决决定。

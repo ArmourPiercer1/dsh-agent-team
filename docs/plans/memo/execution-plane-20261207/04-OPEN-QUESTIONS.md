@@ -1,27 +1,61 @@
 # 04 — 待裁决问题
 
 > 每个问题给出：背景、选项、推荐、影响。审查时只需对“推荐”逐条 同意/反对/改选。
-> 已裁决项保留原文，结论写入文末裁决表；未裁决前，实施停在 P0（影子编译，无行为变更）。
+> 已裁决项保留原文，结论写入文末裁决表。**11 个问题已于 2026-12-08 全部裁决**；
+> 未裁决前实施停在 P0（影子编译，无行为变更）——此约束现在解除，但 P2 仍被 PoC S-1 拦住。
 
 ---
 
-## 问题 1：confiner 用哪个后端？
+## 问题 1：confiner 用哪个后端？——**已裁决：适配器 + 可选后端**
 
 **背景**：需要表达“读 A、写 B 和 C、执行允许的程序、禁网”。
-Landlock 能表达读写/执行白名单，但**不能在允许的父目录里隐藏子目录**，也不能禁网；
-mount namespace（bwrap）能隐藏、能 netns，但依赖 bwrap 存在。
+用户提出的疑问是：当初选 Landlock 是因为 PoC 认为 bwrap 不能“拒读”；**bwrap 现在能力够了吗？**
+如果够了，能不能改成“沙箱适配器 + 可选后端”，让架构尽可能简单、灵活？
 
-**选项**：
+**2026-12-08 重新实测（原样输出见 [`poc/RESULTS-SANDBOX.md`](./poc/RESULTS-SANDBOX.md)）**：
 
-- A. 只用 Landlock。简单、无额外依赖；但“A 里藏 B”表达不了，网络拒绝也做不了。
-- B. 只用 bwrap。表达力最全；但部署必须装 bwrap，且和宿主沙箱可能重复。
-- C. 组合：plan 声明所需能力；`landlock` 为默认后端，`mount` 在需要隐藏/netns 时启用；
-  后端不具备所需能力 → **编译期拒绝**，不降级。
+| 问题 | 结论 |
+| --- | --- |
+| bwrap 能“拒读”吗？ | **能，但只是“按路径点名隐藏”，不是属性级拒读。** `--tmpfs PATH` 让目标变成 ENOENT，`--bind /dev/null PATH` 让它变成 EACCES，二者都是内核强制（bwrap 0.11.1 实测） |
+| 那当初的 PoC 结论错了吗？ | **当时的问题问错了**：问的是“有没有 deny 维度”，答案是“没有属性级/模式级 deny”。真正的需求是“在允许的父目录里藏掉一个已知子目录”，bwrap 能做 |
+| bwrap 能禁网吗？ | 能（`--unshare-net`）。但**这条已经不需要它**：`landlock-prelauncher.py` 自己用 `unshare(CLONE_NEWUSER\|CLONE_NEWNET)` 就能禁网（ctypes，无 bwrap 依赖） |
+| bwrap 能用在不 fork 的 PTY 上吗？ | **不能。** 实测 bwrap 必然多 fork 一层：launcher（sid=7）→ bwrap → bash（pid=9，tpgid=9）。bash 会自己抢回前台所以“看起来能用”，但这正好违反 01 §5 的“终端单一所有者”不变量，且把正确性押在 payload 的作业控制实现上（pwsh 无证据） |
 
-**推荐：C。** 与现有 `team-sandbox`（Landlock）和宿主（bwrap）都能对上，
-且“不具备能力就拒绝”符合既有 fail-closed 风格。
+**裁决（用户授权本提案自定）：适配器 + 可选后端。**
 
-**影响**：P2 需要两个后端的探测与选择；测试矩阵翻倍。
+```ts
+interface SandboxBackend {
+  readonly id: 'landlock' | 'mount'          // 可增：seatbelt / acl（未来）
+  readonly capabilities: {
+    readAllowList: boolean        // 读白名单（默认拒绝）
+    writeAllowList: boolean
+    execAllowList: boolean        // 可执行程序白名单
+    hideSubtree: boolean          // 在允许的父目录里藏掉已知子路径
+    networkDeny: boolean
+    ptySafe: boolean              // 能否在不 fork 的前提下成为终端所有者
+  }
+  probe(): { ok: true } | { ok: false; reason: string }
+  build(plan: ExecutionPlan): LaunchSpec | Refusal
+}
+```
+
+- **编译期选后端**，不在运行期试错：`requiredCapabilities(plan)` → 选第一个
+  `probe().ok && 覆盖所需能力 && (executor !== 'sandbox-pty' || ptySafe)` 的后端；
+  一个都没有 → `SANDBOX_BACKEND_UNAVAILABLE`（**拒绝执行，不降级**）。
+- **`landlock` 是默认后端**：无外部依赖、不用装东西、在禁 userns 的环境里也能跑、
+  `ptySafe: true`（自锁后原地 `execve`）。它缺的只有 `hideSubtree`。
+- **`mount`（bwrap）是可选后端**：只在 plan 需要 `hideSubtree` 时被选中，
+  且 `ptySafe: false` ⇒ **PTY 类 plan 不允许用它**。v1 若出现“PTY + 需要隐藏子树”，
+  编译期拒绝，并提示“把范围拆成兄弟目录，或改用一次性子进程工具”。
+- 适配器**不改变**启动器协议：两个后端都产出同一个 `LaunchSpec`（argv + 策略文件 + fd 3 握手），
+  `terminal-pty` / `subprocess` 只知道 `LaunchSpec`，不知道后端是谁。
+
+**为什么这样更简单**：只有一条选择路径（能力集合 → 后端），没有“先试 A 不行再试 B”的运行期回退；
+网络拒绝被收进默认后端，bwrap 从“必需依赖”降级为“只有一种形状才需要的可选依赖”；
+将来加 macOS seatbelt 只是新增一个实现，不动编译规则。
+
+**影响**：P2 的探测/选择逻辑；测试矩阵 = 默认后端全覆盖 + `mount` 只覆盖隐藏子树用例。
+`mount` 后端在禁用 userns 的机器上不存在，因此**不得成为任何默认路径的前提**。
 
 ---
 
@@ -79,7 +113,7 @@ C 依赖后端配置，脆弱；A 会让“读不到”到底是谁拒绝的变�
 
 ---
 
-## 问题 5：`ask` 应该在哪一层判定？
+## 问题 5：`ask` 应该在哪一层判定？——**已裁决：准入一次判定，无令牌，无“拒后升级”**
 
 **背景**：`ask` 目前既用于“允许起进程”，也用于“允许写某个路径”。前者是进程级，
 后者是路径级。路径级 ask 需要知道目标，而 PTY 的目标在执行前不可知。
@@ -90,15 +124,33 @@ C 依赖后端配置，脆弱；A 会让“读不到”到底是谁拒绝的变�
 - B. 进程级 ask 在准入，路径级 ask 交给 provider/沙箱的“拒绝后升级”流程。
 - C. 取消路径级 ask，只保留 deny/allow。
 
-**推荐：B。** 与“准入不预测、边界在执行器”一致。v1 可以只实现“拒绝后由模型/用户
-重新申请权限”，不实现运行中的动态升级（那需要暂停进程，复杂度高）。
+**裁决（2026-12-08，用户）**：**B 的判定分层，但删掉“拒后升级”，改成无竞态的形状；
+不引入一次性权限令牌。** 具体：
 
-**影响**：蓝图中的 `ask` 语义需要文档化：对 process 类，`ask` 是“起进程前问”；
-对 fs 类，`ask` 是“这次访问前问”。二者不再是同一个东西。
+1. **判定只有一次，在执行之前**，由准入层完成：
+   `decide(call, revision) → allow | ask | deny`（外加“这次调用的目标集合”，仅当目标可由参数确定）。
+2. **没有 ask → 立刻按当前策略编译并执行。**
+3. **有 ask → 等这个 ask 的结果；拿到结果后，按当前策略编译并执行。**
+   关键是“拿到结果**之后**才编译”：等待期间策略变了，执行的就是变后的那一份。
+4. **没有一次性令牌**（没有 receipt 可兑换、没有“批准过的 plan”可复用）。
+   批准只回答一个问题：“这次调用允许继续吗”；它不携带任何权限内容，
+   所以不存在“批准 A 却执行了 B”，也不存在令牌被重放/过期判定的竞态。
+5. **删除运行中的“拒绝后升级”**：进程已经在跑，被内核拒绝的路径就是拒绝，
+   返回带路径与规则的 typed refusal（`PLAN_DENIED_AT_KERNEL`）。
+   想让某个路径可用，只能改蓝图（产生新 revision、新 plan、新会话），是一条被审计的正规路径。
+6. **PTY 的路径级 ask 不做**：shell 命令执行前不可知，声明一个“可能问到”的集合等于假装精确。
+   PTY 只有进程级 ask（`tools.bash.authorization`）；路径判定由内核做，拒绝即拒绝。
+
+**为什么删“令牌”**：令牌把“批准”变成一份可以延后消费的权限，必须回答有效期、
+绑定哪个 revision、能否重放、并发两次用同一令牌怎么办——四个问题各自都是一个竞态来源。
+第 3 条的“先等结果、再按当前策略编译”用一次顺序执行消掉了全部四个。
+
+**影响**：`admission` 的 ask/grant 流程改为“await → compile → run”，receipt 只保留审计用途
+（记录谁在什么时候批准了哪个 `callId`），不再作为执行凭据；04 问题 3 的会话回放与本条无关。
 
 ---
 
-## 问题 6：Windows / macOS 怎么办？
+## 问题 6：Windows / macOS 怎么办？——**已裁决：只承诺 Linux**
 
 **背景**：Landlock 是 Linux；bwrap 是 Linux。Windows 有 ACL 沙箱，macOS 有 seatbelt。
 
@@ -108,10 +160,11 @@ C 依赖后端配置，脆弱；A 会让“读不到”到底是谁拒绝的变�
 - B. v1 用现有 `sandbox-windows-acl` 做退化实现（只有写限制，无读轴）。
 - C. 暂不决定，等 Linux 路径稳定。
 
-**推荐：A。** 与其给一个“看起来受控、实际没有读轴”的实现，不如明确拒绝。
-这与现有 fail-closed 风格一致，也避免“同一蓝图在两个平台权限不同”的隐性差异。
+**裁决（2026-12-08，用户）**：**A，本轮只做 Linux。** 其他平台在编译期拒绝
+（`SANDBOX_PLATFORM_UNSUPPORTED`），不做“看起来受控、实际没有读轴”的退化实现。
+适配器接口（问题 1）为将来留了位置：新增平台 = 新增一个后端实现，不改编译规则。
 
-**影响**：`plan-compile` 需要平台能力表；文档需要平台支持矩阵。
+**影响**：`plan-compile` 需要平台能力表；文档需要平台支持矩阵；A14 覆盖“非 Linux 被拒”。
 
 ---
 
@@ -156,19 +209,20 @@ C 依赖后端配置，脆弱；A 会让“读不到”到底是谁拒绝的变�
 
 ---
 
-## 问题 9：逐绑定的进程面能否落地？（PoC S-1 门）
+## 问题 9：逐工具的进程面能否落地？（PoC S-1 门）——**已裁决：A，以 PoC 为门**
 
 **背景**：现有实现有一条刻意写下的前提——每成员一个 process face（BL-16/BL-17）。
-v6 要求每个 process 类 binding 一个面，且各自执行自己的 lane。
+v6 要求每个 process 类工具一个面，且各自执行自己的 lane。
 
 **选项**：
 
-- A. 每 binding 一个面（一个 realm 挂该 binding 专属的 `terminals`/`subprocess`）。
+- A. 每工具一个面（一个 realm 挂该工具专属的 `terminals`/`subprocess`）。
 - B. 保持一个面，面内再按工具分流（需要面内多策略共存，等于把沙箱变成多租户）。
 - C. 放弃进程类逐工具 lane，只对 FS/Web 生效。
 
-**推荐：A**，但**以 PoC S-1 的结论为准**（05 §4.3）：同一成员、`bash→scratch`、`grep→src`，
-四条读写断言 + 一条反向对照。失败则回到 B/C 并重写 05 §4。
+**裁决（2026-12-08，用户）**：**A。** 执行仍以 **PoC S-1**（05 §4.3）为门：
+同一成员、`bash→scratch`、`grep→src`，四条读写断言 + 一条反向对照。
+S-1 失败则回到 B/C 并重写 05 §4——**结论由实测决定，不由本表决定**。
 
 **影响**：P2 的可行性、BL-16/BL-17 测试改写、面数量上限。
 
@@ -193,24 +247,37 @@ PTY 若复用它，payload 就不是 pty 的会话首进程，作业控制取决
 
 ---
 
-## 问题 11：`grep`/`glob` 能被 binding 点名吗？
+## 问题 11：`grep`/`glob` 能被点名吗？——**已裁决：退役 `capabilities.permissions`，改用 registry**
 
 **背景**：`capabilities.permissions` 的闭集只有 7 个名字
 （`read`/`read_image`/`write`/`edit`/`lsp`/`bash`/`pwsh`），`grep`/`glob` 不在其中；
-它们目前只在平面层按 `fs.read` 类规则受裁。v6 的 `toolBindings` 可以写 `owner: dsh.search`，
+它们目前只在平面层按 `fs.read` 类规则受裁。v4 的 `toolBindings` 可以写 `owner: dsh.search`，
 但“写得出来”不等于“装配时会挂载并消费”。
 
 **选项**：
 
-- A. 不扩 `capabilities.permissions`；以 binding 是否被挂载消费为准（未消费即
-  `REALM_DECLARATION_UNCONSUMED_BINDING`）。
-- B. 扩闭集，加入 `grep`/`glob`（以及未来工具），让能力层与 binding 层对齐。
-- C. 允许 binding 指向任意 `owner/name`，不做挂载对账。
+- A. 不扩闭集；以“是否被挂载消费”为准（未消费即 `REALM_DECLARATION_UNCONSUMED_TOOL`）。
+- B. 扩闭集，加入 `grep`/`glob`（以及未来工具）。
+- C. 允许任意点名，不做挂载对账。
 
-**推荐：A，PoC S-1 第 4 步顺带验证**；若发现 grep 的 binding 在发货装配里不可消费，
-再升级为 B（扩闭集本身是另一处封闭枚举，需单独裁决）。C 会制造“声明但无人执行”，排除。
+**裁决（2026-12-08，用户）**：**A/B/C 都不选——`capabilities.permissions` 本身是历史包袱，
+从 v6 语法中退役。** 它把“有哪些工具”（词汇）和“这个成员能用多少”（范围）混在一个封闭枚举里，
+每加一个工具都要改枚举，正是 `grep`/`glob` 今天无处安放的原因。
 
-**影响**：P1 的门；可能触发 `capabilities.permissions` 的闭集扩展。
+v6 改成“一张可信登记表 + 成员按名选子集”（细节见 05 §2）：
+
+| 层 | 记什么 | 不记什么 |
+| --- | --- | --- |
+| `registry.tools/skills/mcps` | `name`、`source`、`effect`、`constraintMethod` | **任何权限范围** |
+| `teamTemplate.members[].tools` | 选中的工具名 + `authorization` + 可选 `io` lane | 词汇本身 |
+| `teamTemplate.members[].ioCeiling` | 该成员的上界 | 逐工具差异 |
+
+**理由（用户原话）**：“团队设计的核心是 member 而不是工具”；把各成员的范围写在工具字段下
+会让人以为那是工具自身的属性。登记表只回答“它是什么”，成员只回答“我选了什么、多大范围”。
+
+**影响**：`grep`/`glob` 只需在 registry 里各占一行（`constraintMethod: subprocess`），
+不扩任何闭集；`capabilities` 块整体退役（05 §3）。仍需 PoC S-1 第 4 步证明
+“点名之后装配真的会消费它”（`REALM_DECLARATION_UNCONSUMED_TOOL` 是对账手段）。
 
 ---
 
@@ -218,14 +285,14 @@ PTY 若复用它，payload 就不是 pty 的会话首进程，作业控制取决
 
 | # | 结论 | 裁决人 | 日期 |
 | --- | --- | --- | --- |
-| 1 |  |  |  |
-| 2 |  |  |  |
-| 3 |  |  |  |
-| 4 |  |  |  |
-| 5 |  |  |  |
-| 6 |  |  |  |
+| 1 | **适配器 + 可选后端**：能力集合 → 后端；`landlock` 默认、`mount` 仅 `hideSubtree` 且非 PTY；无后端即拒绝 | 用户授权自定 | 2026-12-08 |
+| 2 | **C**：realm 级统一换会话为主，face 内快速路径不承诺 | 用户 | 2026-12-08 |
+| 3 | **B**：只回放 `cwd`，env 白名单不默认做 | 用户 | 2026-12-08 |
+| 4 | **B**：realm 内提供直通 `sandbox` face，内层启动器为唯一沙箱 | 用户 | 2026-12-08 |
+| 5 | **B 的判定分层 + 无令牌**：无 ask → 按当前策略编译并跑；有 ask → 等结果后按当前策略编译并跑；无一次性令牌；无运行中“拒后升级” | 用户 | 2026-12-08 |
+| 6 | **A：只承诺 Linux**，其他平台编译期拒绝 | 用户 | 2026-12-08 |
 | 7 | **A：升 v6，旧版蓝图不再支持，无迁移** | 用户 | 2026-12-08 |
 | 8 | **A（随 v6）：逐工具 lane 各自独立，无继承/并集；文档说明** | 用户（范围裁决） | 2026-12-08 |
-| 9 | 待 PoC S-1；推荐 A（每 binding 一面） |  |  |
+| 9 | **A：每 process 工具一个面**；以 PoC S-1 为门，失败即改 B/C | 用户 | 2026-12-08 |
 | 10 | **不 fork：新增 `--pty-exec`，shell 即会话首进程** | 本提案（用户授权自定） | 2026-12-08 |
-| 11 | 待 PoC S-1 第 4 步；推荐 A |  |  |
+| 11 | **`capabilities.permissions` 退役**：v6 改 `registry` + 成员选定子集，registry 不记范围 | 用户 | 2026-12-08 |

@@ -4,8 +4,11 @@
 > 目的是把“下一版工具调用控制架构”讲清楚，供审查与迭代；裁决后按文档里的 P0–P6 分阶段实施。
 >
 > **2026-12-08 范围更新（回应审查 + 用户裁决）**：
-> 蓝图升到 **v6**（`toolBindings` 增加必填 `memberTemplateId`），**旧版蓝图明确不再支持**；
-> #855 的 A/B/C/D 全部纳入本计划，#855 不另开一轮；PTY 采用**不 fork** 的 `--pty-exec` 臂。
+> 蓝图升到 **v6**：新增可信 `registry`（只登记“工具是什么”，不带范围）+ `teamTemplate`
+> （成员各自选子集并声明范围），`capabilities.permissions` 退役，**旧版蓝图明确不再支持**；
+> #855 的 A/B/C/D 全部纳入本计划，#855 不另开一轮；沙箱改为**适配器 + 可选后端**
+> （`landlock` 默认、`mount` 仅用于隐藏子树且不用于 PTY）；PTY 采用**不 fork** 的 `--pty-exec` 臂；
+> 11 个待裁决问题已全部裁决（04）。
 
 - 设计基线：`origin/vnext/a1-cut` @ `6bd11edb9`（R158）
 - 文档入口：[`docs/plans/memo/execution-plane-20261207/README.md`](./docs/plans/memo/execution-plane-20261207/README.md)
@@ -36,11 +39,13 @@
 
 **把问题从“这次带这些参数的调用允不允许执行”，改成“这次执行的环境应该长什么样”。**
 
-1. **补上语法缺的那一维（蓝图 v6）**：`toolBindings[]` 增加必填 `memberTemplateId`，
-   闭集引用本蓝图的模板；`EffectiveIO = ceiling(template) ∩ lane(template, tool)`。
+1. **补上语法缺的那一维，并把“词汇”和“权限”拆开（蓝图 v6）**：
+   顶层 `registry.tools/skills/mcps` 只登记 `name`/`source`/`effect`/`constraintMethod`，**不记范围**；
+   `teamTemplate.members[].tools` 选子集并声明 `authorization` + 可选 `io` lane，
+   `ioCeiling` 必填；`EffectiveIO = ceiling(member) ∩ lane(member, tool)`。
    **旧版蓝图（v3/v4/v5）解析期拒绝**，无迁移、无退化映射、无 `legacy: true`；
    v3→v4 的 `toolBindings` 合成路径一并删除。
-2. **一个编译器**：`ceiling(template) ∩ lane(template, tool) → ExecutionPlan`
+2. **一个编译器**：`ceiling(member) ∩ lane(member, tool) → ExecutionPlan`
    （可见性：读/写/可执行/运行时白名单；网络；进程；预算；身份；代际；digest）。
 3. **两种执行器**：有进程的（`sandbox-process` / `sandbox-pty`）由 plan 决定**造什么沙箱**；
    没进程的（`provider-substitute`）由 plan 决定**换哪个 provider 实现**；
@@ -66,8 +71,8 @@
 
 ### PTY 的关键设计
 
-- **每个 process 类 binding 一个受限面**，lane 来自该 binding（不再是“每成员一面、策略=ceiling”）。
-- 会话键 = `(member, toolBinding, planDigest)`；同 digest 复用，不同则换。
+- **每个 process 类工具一个受限面**，lane 来自成员 `tools.<name>.io`（不再是“每成员一面、策略=ceiling”）。
+- 会话键 = `(member, toolIdentity, planDigest)`；同 digest 复用，不同则换。
 - 换会话流程：`drain（等在途命令）→ snapshot（cwd）→ terminate → spawn(new plan) → replay → send`。
 - **终端只有一个所有者**：启动器新增 `--pty-exec`，自锁后**原地 `execve`**，shell 就是 pty 的
   会话首进程。fork 形状依赖 payload 自己 `tcsetpgrp` 抢前台——bash 会，pwsh 无证据；
@@ -79,10 +84,10 @@
 ## 3. 改哪些文件
 
 **新增**：`blueprint-v6.ts`、`execution-plan.ts`、`plan-compile.ts`、`plan-rules.ts`、
-`pty-session.ts`、`pty-launcher.ts`。
+`sandbox-provider/backend.ts`（适配器）、`pty-session.ts`、`pty-launcher.ts`。
 
-**修改**：`blueprint/index.ts`（只认 v6）、`member-io-policy/compile.ts`（按模板选 binding）、
-`product-assembly.ts`（按模板过滤 + 未消费对账 + P2 删除窄 lane 拒绝）、`install.ts`（逐绑定面）、
+**修改**：`blueprint/index.ts`（只认 v6）、`member-io-policy/compile.ts`（按成员选 lane）、
+`product-assembly.ts`（按成员过滤 + 未消费对账 + P2 删除窄 lane 拒绝）、`install.ts`（逐工具面）、
 `admission.ts`（删表）、`admission-port.mjs`（digest/代际）、`centre-install.mjs`
 （挂载描述加 executor）、`member-execution.mjs`（代际统一 remount）、`terminal-pty.ts`
 （plan + 启动器 + 会话键）、`subprocess.ts`（归因降级为提示）、
@@ -90,7 +95,8 @@
 `docs/trial/*.yaml` 与测试夹具（改 v6）。
 
 **删除**：`TOOL_AXES`、`locatorOf` 的参数键表、PTY 路径上的宿主双层沙箱、
-v3/v4/v5 解析路径、`migration-report.ts` 的 v3→v4 合成。
+v3/v4/v5 解析路径、`capabilities` 块（P5）、`memberIoCeilings` 旁表（P0 并入成员）、
+`migration-report.ts` 的 v3→v4 合成。
 
 **不删**：ask/grant/receipt、realm、耐久事实、结算、崩溃恢复语义。
 
@@ -101,12 +107,12 @@ v3/v4/v5 解析路径、`migration-report.ts` 的 v3→v4 合成。
 | 阶段 | 内容 | 门 |
 | --- | --- | --- |
 | P0 | plan 工件 + v6 语法 + 影子编译 + **PoC S-1**，无行为变更 | 全部蓝图 plan 投影与现有一致；S-1 通过 |
-| P1 | subprocess 类切 plan（含 grep/glob 的 binding lane） | A1/A2/A6/A7/A10 |
-| P2 | **逐绑定进程面** + `--pty-exec`；删窄 lane 拒绝 | A3/A4/A10/A11；BL-16/BL-17 改写后全绿 |
+| P1 | subprocess 类切 plan（含 grep/glob 的逐工具 lane） | A1/A2/A6/A7/A10/A15 |
+| P2 | **逐工具进程面** + `--pty-exec` + 后端适配器；删窄 lane 拒绝 | A3/A4/A10/A11/A17；BL-16/BL-17 改写后全绿 |
 | P3 | FS/Web 消费同一 plan（含 web 逐模板 lane） | 等价性测试 + A13 |
 | P4 | 删表、执行器来自挂载、去双层沙箱 | A5/A8 |
-| P5 | 默认打开、删除 v3/v4/v5 解析路径 | 全量套件 + A12 |
-| P6 | 运行时逐工具收窄（#855 D） | 收窄后换会话、事实含 binding 与新 revision |
+| P5 | 默认打开、删除 v3/v4/v5 解析路径 | 全量套件 + A12 + A14 |
+| P6 | 运行时逐工具收窄（#855 D） | 收窄后换会话、事实含工具身份与新 revision |
 
 验收用例（含反向对照）见
 [`03-MIGRATION-AND-ACCEPTANCE.md`](./docs/plans/memo/execution-plane-20261207/03-MIGRATION-AND-ACCEPTANCE.md) §3。
@@ -129,22 +135,24 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 
 ## 6. 需要裁决的 11 个问题
 
-见 [`04-OPEN-QUESTIONS.md`](./docs/plans/memo/execution-plane-20261207/04-OPEN-QUESTIONS.md)。已裁决：
+见 [`04-OPEN-QUESTIONS.md`](./docs/plans/memo/execution-plane-20261207/04-OPEN-QUESTIONS.md)。
+**2026-12-08 全部 11 个问题已裁决**：
 
-- **7（已裁决）**：旧蓝图升 v6、不支持旧版、无迁移。
-- **8（随 v6 解决）**：逐工具 lane 各自独立，无继承/并集；文档说明。
-- **10（已裁决）**：PTY 不 fork，新增 `--pty-exec`，shell 即会话首进程。
+| # | 结论 |
+| --- | --- |
+| 1 | 沙箱**适配器 + 可选后端**：能力集合 → 后端；`landlock` 默认，`mount` 仅 `hideSubtree` 且非 PTY |
+| 2 | realm 级统一换会话为主，face 内快速路径不承诺 |
+| 3 | 只回放 `cwd`，env 白名单不默认做 |
+| 4 | realm 内提供直通 `sandbox` face，内层启动器是唯一沙箱 |
+| 5 | **无令牌**：无 ask → 按当前策略编译并跑；有 ask → 等结果后按当前策略编译并跑；无“拒后升级” |
+| 6 | 只承诺 Linux，其他平台编译期拒绝 |
+| 7 | 升 v6、不支持旧版、无迁移 |
+| 8 | 逐工具 lane 各自独立，无继承/并集 |
+| 9 | 每 process 工具一个面，**以 PoC S-1 为门** |
+| 10 | PTY 不 fork，新增 `--pty-exec`，shell 即会话首进程 |
+| 11 | `capabilities.permissions` 退役，改 `registry` + 成员选定子集 |
 
-待裁决：
-
-1. confiner 后端：推荐 Landlock 默认 + mount 按需，能力不足则拒绝。
-2. PTY 换会话触发点：推荐 realm 级统一，face 内换作为优化。
-3. 换会话回放：推荐只回放 `cwd` + 模型可见提示。
-4. 宿主双层沙箱：推荐 realm 内直通 `sandbox` face，只留内层。
-5. `ask` 位置：推荐进程级在准入、路径级在 provider。
-6. 平台：推荐 v1 仅 Linux，其他平台拒绝 governed PTY。
-9. 逐绑定进程面：推荐每 binding 一面，**以 PoC S-1 结论为准**。
-11. `grep`/`glob` 能否被 binding 点名：推荐按“是否被挂载消费”对账，PoC S-1 第 4 步验证。
+唯一仍待实测的是 **PoC S-1**（问题 9 的门），它决定 P2 能不能启动。
 
 ---
 
@@ -152,7 +160,7 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 
 | 意见 | 处置 |
 | --- | --- |
-| **B1** `toolLane` 没有作者侧载体 | **接受并升级为断代**：v6 增加 `memberTemplateId`，旧版不支持；#855 A/B/C/D 全部纳入本计划 |
+| **B1** `toolLane` 没有作者侧载体 | **接受并升级为断代 + 结构重排**：v6 用 `registry`（词汇，无范围）+ `members[].tools`（选定子集与范围）表达；旧版不支持；#855 A/B/C/D 全部纳入本计划 |
 | **B2** PTY 作业控制语义未定义 | **接受**；选定不 fork（`--pty-exec`），并给出微 PoC 实测与 A11 验收 |
 | **C1** P1 是清理不是安全增量 | **接受**；03 每阶段标注“安全姿态是否变化”，P1 明说为控制面收拢 |
 | **C2** 挂载描述是声明不是强制 | **接受**；新增 A9 面使用审计（影子编译期逐模块列出注入与直连） |
@@ -166,9 +174,9 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 ## 8. 测试计划
 
 - **E1–E4**：等价性（plan vs EffectiveIo、provider 判定序列、开关关闭时字节级不变、v6 解析表）。
-- **A1–A13**：见 03 §3，每条附“旧实现应当失败”的反向对照。
+- **A1–A17**：见 03 §3，每条附“旧实现应当失败”的反向对照（A14 平台、A15 引用对账、A16 ask 竞态、A17 后端选择）。
 - **静态断言**：`admission` 模块内不存在按工具名的路径/轴表（A5）。
-- **PoC**：S-1（逐绑定进程面，P0 门）、PTY 终端归属（已完成，`poc/RESULTS.md`）。
+- **PoC**：S-1（逐工具进程面，P0 门）；PTY 终端归属与沙箱后端能力（已完成，`poc/RESULTS.md`、`poc/RESULTS-SANDBOX.md`）。
 - **证据**：`dev/agent-workflow/evidence/execution-plane-20261207/`（实施阶段创建）。
 
 ---
@@ -179,12 +187,12 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 | --- | --- |
 | 启动器握手污染 tty | 握手走 fd 3/文件，不走 stdout |
 | 双层沙箱诊断困难 | 问题 4 的直通方案 |
-| bwrap/Landlock 缺失 | 探测后拒绝，不降级 |
+| 后端能力缺失 | 编译期选后端；无后端覆盖即拒绝，不降级（禁网不依赖 bwrap） |
 | 换会话丢状态 | 只回放 cwd；模型可见提示 |
 | plan 编译开销 | 按代际缓存，P0 测预算 |
 | **v6 断代中断既有实例** | 错误信息可操作；试用团队重建；不提供迁移（用户裁决） |
-| **逐绑定进程面不可行** | PoC S-1 先做；失败即停，P2 不启动 |
-| **v6 作者负担** | 校验器给出缺失 binding 清单；不引入通配 |
+| **逐工具进程面不可行** | PoC S-1 先做；失败即停，P2 不启动 |
+| **v6 作者负担**（工具清单必须写全） | P0 做新旧工具集合等价性对账；给出“registry 有、该成员没选”清单；不引入通配 |
 
 ---
 
@@ -193,9 +201,11 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 - [ ] 是否同意“准入不预测、边界在执行器”这一职责划分？
 - [ ] 是否同意“执行器类别来自挂载描述，而不是工具名表”？
 - [ ] 是否同意 v6 断代（旧版蓝图不再支持、无迁移）？
-- [ ] 是否同意“每 binding 一个 process face”，并以 PoC S-1 作为 P2 的启动门？
+- [ ] 是否同意“每个 process 工具一个 face”，并以 PoC S-1 作为 P2 的启动门？
+- [ ] 是否同意 `registry` 只记“工具是什么”、成员记“选了什么、多大范围”？
+- [ ] 是否同意沙箱适配器（`landlock` 默认 / `mount` 仅隐藏子树且不用于 PTY）？
 - [ ] 是否同意 PTY 不 fork（`--pty-exec`），并以 A11 为关闭条件？
 - [ ] 是否同意 #855 A/B/C/D 全部纳入本计划、不另开一轮？
-- [ ] 11 个待裁决问题是否逐条给出结论？
+- [ ] 11 个问题的裁决是否与 04 的裁决表一致？
 - [ ] P0–P6 的粒度是否适合逐段合并与回退？
 - [ ] 是否有遗漏的资产（事实、结算、ask/receipt、realm）需要在设计中保留？

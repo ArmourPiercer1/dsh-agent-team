@@ -1,0 +1,22 @@
+### env
+6.18.33.2-microsoft-standard-WSL2
+bubblewrap 0.11.1
+Python 3.14.4
+
+### S-2 deny-read (bwrap 0.11.1)
+$ bwrap --ro-bind / / --dev /dev --proc /proc -- cat /tmp/dr/hide/s.txt
+SECRET
+$ bwrap ... --tmpfs /tmp/dr/hide -- cat /tmp/dr/hide/s.txt
+cat: /tmp/dr/hide/s.txt: No such file or directory
+rc=1
+$ bwrap ... --bind /dev/null /tmp/dr/hide/s.txt -- cat /tmp/dr/hide/s.txt
+cat: /tmp/dr/hide/s.txt: Permission denied
+rc=1
+
+### S-3 bwrap as PTY launcher
+$ python3 bwrap-pty-probe.py bwrap-net
+{"mode": "bwrap-net", "launcher_pid": 16, "ids_raw": "python3 -c 'import os;print(\"IDS\",os.getpid(),os.getpgrp(),os.getsid(0),os.tcgetpgrp(0))'; echo 'IDS_''@@@'\r\nP> \r<d(),os.getpgrp(),os.getsid(0),os.tcgetpgrp(0))'; echo 'IDS_''@@@'\r\nIDS 18 18 16 18\r\nIDS_@@@\r\n", "ctrl_c": "P> sleep 30; echo AFTER\r\n^C\r\nP> echo 'ALIVE_''@@@'\r\nALIVE_@@@\r\nP> ", "jobs": "sleep 5 & jobs; echo 'JOBS_''@@@'\r\n[1] 20\r\n[1]+  Running                    sleep 5 &\r\nJOBS_@@@\r\n", "waited": true}
+$ python3 bwrap-pty-probe.py bwrap-pid
+{"mode": "bwrap-pid", "launcher_pid": 24, "ids_raw": "python3 -c 'import os;print(\"IDS\",os.getpid(),os.getpgrp(),os.getsid(0),os.tcgetpgrp(0))'; echo 'IDS_''@@@'\r\nP> \r<d(),os.getpgrp(),os.getsid(0),os.tcgetpgrp(0))'; echo 'IDS_''@@@'\r\nIDS 3 3 0 3\r\nIDS_@@@\r\n", "ctrl_c": "P> sleep 30; echo AFTER\r\n^C\r\nP> echo 'ALIVE_''@@@'\r\nALIVE_@@@\r\n", "jobs": "P> sleep 5 & jobs; echo 'JOBS_''@@@'\r\n[1] 5\r\n[1]+  Running                    sleep 5 &\r\nJOBS_@@@\r\n", "waited": true}
+$ python3 bwrap-pty-probe.py bwrap-all
+{"mode": "bwrap-all", "launcher_pid": 33, "ids_raw": "python3 -c 'import os;print(\"IDS\",os.getpid(),os.getpgrp(),os.getsid(0),os.tcgetpgrp(0))'; echo 'IDS_''@@@'\r\nP> \r<d(),os.getpgrp(),os.getsid(0),os.tcgetpgrp(0))'; echo 'IDS_''@@@'\r\nIDS 3 3 0 3\r\nIDS_@@@\r\n", "ctrl_c": "P> sleep 30; echo AFTER\r\n^C\r\nP> echo 'ALIVE_''@@@'\r\nALIVE_@@@\r\n", "jobs": "P> sleep 5 & jobs; echo 'JOBS_''@@@'\r\n[1] 5\r\n[1]+  Running                    sleep 5 &\r\nJOBS_@@@\r\n", "waited": true}

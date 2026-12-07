@@ -50,7 +50,7 @@
 | --- | --- |
 | `admission.ts` 用 `TOOL_AXES` + `locatorOf` 猜每条轴和每个路径 | 准入不猜；轴与路径由 `ExecutionPlan` 声明，由执行器强制 |
 | 所有工具走同一套“参数检查 + provider 替换” | 按“有没有进程”分流：有进程用沙箱，没进程用 provider |
-| `toolBindings` 是全队共享的一张表，进程类窄 lane 被装配层拒绝 | 蓝图 v6：binding 按 `(模板, 工具)` 声明；每个 process binding 一个受限面 |
+| 工具权限挂在工具字段下、全队共享一张表，进程类窄 lane 被装配层拒绝 | 蓝图 v6：`registry` 只记“工具是什么”，成员按 `(成员, 工具)` 声明范围；每个 process 工具一个受限面 |
 | PTY 用宿主沙箱（整盘只读、无读轴、单写根） | PTY 用 Team 自己的受限启动器，plan 决定可见性 |
 
 ---
@@ -62,7 +62,7 @@
 | 执行器 | 什么时候用 | 强制手段 | 例子 |
 | --- | --- | --- | --- |
 | `sandbox-process` | 工具每次调用拉起一个短命子进程 | 每次 spawn 一个沙箱（读白名单、写根、可执行白名单、netns） | `grep`、`glob`、`run_code`、`pwsh`（非持久） |
-| `sandbox-pty` | 工具把命令写进一个长期存活的终端 | 每个 process binding 一个面；每次**会话**一个沙箱；代际变化时换会话 | `bash`（persistent）、`pwsh`（persistent） |
+| `sandbox-pty` | 工具把命令写进一个长期存活的终端 | 每个 process 工具一个面；每次**会话**一个沙箱；代际变化时换会话；终端只有单一所有者（§3.2） | `bash`（persistent）、`pwsh`（persistent） |
 | `provider-substitute` | 工具不开进程，只调用宿主进程内的服务 | 在隔离 realm 里替换 `fs` / `web` 服务；guard 按真实目标判定 | `read`、`write`、`edit`、`read_image`、`apply_patch`、`web_fetch` |
 | `in-process` | 工具就是 centre 自己 | centre 内部的 Leader 校验、ControlService、投递 | 15 个 `team_*` |
 | `mcp-gateway` | 工具由外部 MCP server 提供 | 网关层 server 授权 + 网络轴；不假设 server 内部行为 | `mcp__<server>__<tool>` |
