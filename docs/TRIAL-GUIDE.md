@@ -1230,14 +1230,15 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 | 7 | **persistent bash + out-of-lane 拒绝** | 默认（ungoverned）preset 的 `bash` 是宿主持久 shell（cwd/env 跨调用保留）；**受治 preset 的 `bash` 在 `.48` 发货路径上同样是持久受治理 PTY（cwd/env/后台状态跨调用保留），其**写**上界 = 成员 ceiling、**读**上界 = 宿主 OS sandbox（对 `/` 全量授予读，见 issue #864）**——`confined-subprocess` 描述的是执行边界类别，**不**保证每命令 fresh 子进程（issue #856；此前本文写成"每条命令一个 fresh confined child"是错的）。**issue #830 起，本 trial 蓝图 author 了 `dsh.subprocess/bash` 的 `toolBindings[]`（`executionBoundary: confined-subprocess`）；revision 2 起它的 `authorization` 是 `ask`**，所以受治 Member 的 `bash` 在**一次 allow 之后**真的能跑一条受限命令：round 141 live run 里 Worker 的 `echo alpha6-lifecycle-a` / `echo alpha6-revive` 都返回了真实输出与 `exit code 0`（`[Command finished with exit code 0]`）。越界命令/越界路径仍 = typed 拒绝、零进程（`centre/**` 里该 call 无 execution 事实）。同一条 `toolBindings[]` 也是 `ADMISSION_EXECUTION_UNAUTHORIZED` 消失的唯一原因（没有 authorization + executionBoundary 就仍然会被拒） |
 | 8 | **archive / restore** | `team_archive_member` 后 `tables.member_instances` 该行 `ARCHIVED`；对它的下一次调用 = `ADMISSION_MEMBER_CLOSED` + `REFUSED`/`not-started` settlement；`team_restore_member`（如蓝图/工具面允许）后可再委派 |
 | 9 | **重启不重放** | 停（§5.2）再起（§5.1）：`tables.ledger` 行数不增（同一 settlement 再写是 `DUPLICATE_SETTLEMENT` no-op），transcript 不重复回合，TeamSession 仍是同一 `teamSessionId` |
-| 10 | **MCP / skill / subagent** | 启动日志有 `registered 2 bundled team skill(s)`（`team-blueprint-authoring`、`team-leader-operations`）；MCP：profile 行 `mcpServers: []` 默认空，配一个真实 server 后 `/mcp` 工具出现在 Leader 工具面；MCP 每次工具调用的超时是**发货默认 15 s**（不是上游 mcp-client 的 60 s），一次调用超过它即失败——要在长跑面上放宽，就在该 `mcpServers[]` 条目上加 `toolCallTimeoutMs`（正整数毫秒，上限 2147483647；issue #860；`.48` 没有这个口，修复合入后的 tag 起生效，不配则行为与 `.48` 完全一致）；subagent：宿主自带 `subagent` 工具在 Leader 回合可用（本 trial 未逐个复测 MCP/subagent，见 §11 的"未测"清单） |
+| 10 | **MCP / skill / subagent** | 启动日志有 `registered 2 bundled team skill(s)`（`team-blueprint-authoring`、`team-leader-operations`）；MCP：profile 行 `mcpServers: []` 默认空，配一个真实 server 后 `/mcp` 工具出现在 Leader 工具面；MCP 每次工具调用的超时是**发货默认 15 s**（不是上游 mcp-client 的 60 s），一次调用超过它即失败——要在长跑面上放宽，就在该 `mcpServers[]` 条目上加 `toolCallTimeoutMs`（正整数毫秒，上限 2147483647；issue #860；**`.49` 起这个口存在**，`.48` 及更早没有它；不配则行为与 `.48` 完全一致）；subagent：宿主自带 `subagent` 工具在 Leader 回合可用（本 trial 未逐个复测 MCP/subagent，见 §11 的"未测"清单） |
 
-**§8 已知形态（在 `.48` 上就是会这样，别当成新缺陷）**：
+**§8 已知形态（在 `.49` 上就是会这样，别当成新缺陷）**：
 
 | 你会看到 | 为什么 | 变成"可用"的最小动作 | 跟踪 |
 | --- | --- | --- | --- |
 | 建团后**首条消息之前**，团队根不在侧栏，团队视图/tab 条也看不到，页面只剩空首页 | 空白会话（零回合）被宿主侧栏过滤（`blank && id !== current`），且 `hideChrome = blank` 压掉整条 tab 条；团队面板挂在 `conversation.view` 上，只能从那条 tab 条进入。插件侧 `openTeamTab` 对**非当前**会话会直接 native open，但对"你已在这个空白根上"只能给提示 | **建团时就在 initial work 里给一句话**（根立刻不再是 blank），或在那个空白会话里直接发一条消息；之后再刷新侧栏就有它 | issue #859（方案已提，等 owner 两项裁决） |
-| 成员徽标写「运行中」/`Running`，但对话里说「任务已停止」 | 徽标读的是 `view.members.running`——**耐久生命周期**（实例已激活且未结算），不是"此刻有回合在跑"；客户端没有回合活性字段可读 | 看对话里的回合状态，不要读徽标。`.48` 上是旧措辞；修好的分支把它写成 `已激活`/`Activated`，下一个 tag 起生效 | issue #862(B)（措辞已修，未进 tag） |
+| 成员徽标写「运行中」/`Running`，但对话里说「任务已停止」 | 徽标读的是 `view.members.running`——**耐久生命周期**（实例已激活且未结算），不是"此刻有回合在跑"；客户端没有回合活性字段可读 | 看对话里的回合状态，不要读徽标。**`.49` 起措辞已改成 `已激活`/`Activated`**，`.48` 及更早仍是旧措辞 | issue #862(B)（`.49` 已发货） |
+| 有张待回答的问题卡（`ask_user_question`）时**重启宿主**，卡片和问题一起消失，对话只留「任务已停止」 | 宿主的"等人回答"是**进程内**交互状态；重启会中止那个回合，而这类提问（preset 装的是 `legacy` 形态）在宿主的项目里**不折叠成耐久行**，所以没有可恢复的行。团队、成员、耐久 ledger 全部不受影响，丢的只是这一个提问 | 提问待答时**不要重启宿主**；真的丢了就在同一 Leader 会话里重问一次（Lane 状态没变，答案路径一样）。别去 archive/重建成员——那解决不了也不必要 | issue #862(A)（宿主 `CORE_SEAM_BLOCKER`，插件无恢复入口） |
 | Leader 回复下面的「本轮改动」列出团队根本没碰过的文件 | 宿主 `workspace-changes` 报的是**整棵 git 工作树的时间窗差异**（含未跟踪、排 ignored），不是成员的工具调用归因 | 见 §7.1 的三条规避 | issue #865（宿主 `CORE_SEAM_BLOCKER`，已披露） |
 
 ---
