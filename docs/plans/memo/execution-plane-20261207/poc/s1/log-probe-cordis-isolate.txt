@@ -1,0 +1,46 @@
+[
+  {
+    "k": "sibling-a-provide",
+    "v": "ok"
+  },
+  {
+    "k": "sibling-b-provide",
+    "v": "ok"
+  },
+  {
+    "k": "a sees",
+    "v": "A"
+  },
+  {
+    "k": "b sees",
+    "v": "B"
+  },
+  {
+    "k": "root sees",
+    "v": null
+  },
+  {
+    "k": "a label === b label",
+    "v": false
+  },
+  {
+    "k": "a label === root label",
+    "v": false
+  },
+  {
+    "k": "same-chain double provide",
+    "v": "threw: service \"terminals\" has been registered at <d1>"
+  },
+  {
+    "k": "nested: inner shadows outer terminals label",
+    "v": true
+  },
+  {
+    "k": "nested: inner keeps the outer fs label",
+    "v": true
+  },
+  {
+    "k": "same label joins scopes",
+    "v": true
+  }
+]

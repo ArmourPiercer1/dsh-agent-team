@@ -74,9 +74,12 @@
 | --- | --- |
 | [`01-EXECUTION-ARCHITECTURE.md`](./01-EXECUTION-ARCHITECTURE.md) | 目标调用链逐步展开；五类执行器的时序；PTY 会话生命周期、终端归属（不 fork）与状态回放；六条不变量 |
 | [`02-POLICY-MODEL.md`](./02-POLICY-MODEL.md) | `ExecutionPlan` 字段与编译规则；沙箱适配器（`landlock` 默认 / `mount` 可选）与表达能力矩阵；运行时白名单；已知漏洞表 |
-| [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P6 阶段与回退；验收用例 A1–A17 与 E1–E4；风险账本 |
+| [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P6 阶段与回退；验收用例 A1–A21 与 E1–E4；风险账本 |
 | [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 11 个问题（**2026-12-08 全部裁决**），每个含背景、选项、结论与影响 |
 | [`05-BLUEPRINT-V6.md`](./05-BLUEPRINT-V6.md) | v6 语法（`registry` + `teamTemplate`）与校验、断代理由与代价、逐工具进程面（PoC S-1）、运行时逐工具收窄 |
+| [`07-PERMISSION-AUTHORITY.md`](./07-PERMISSION-AUTHORITY.md) | 权限层级的**代码事实核定**（八层三轴）：谁能改、写在哪、生效点、哪些必须开新团队；现状缺口与文档矛盾清单 |
+| [`08-ASK-MODEL.md`](./08-ASK-MODEL.md) | 两类 `ask` 的完整机制：合成算法与真值表、payload、竞态、合并交互、事实与审计、PTY 不精确性、反例与拒绝码 |
+| [`09-POC-S1-FEASIBILITY.md`](./09-POC-S1-FEASIBILITY.md) | PoC S-1 可行性预研：逐绑定面已存在、Cordis isolate 键实测、真正断点 `mount.ts:970-993`、会失败的测试清单 |
 | [`poc/RESULTS.md`](./poc/RESULTS.md) | PTY 终端归属的微 PoC 实测：fork 与不 fork 两种形状的原样输出与选择依据 |
 | [`poc/RESULTS-SANDBOX.md`](./poc/RESULTS-SANDBOX.md) | 沙箱后端实测：bwrap 的隐藏子树能力、bwrap 用作 PTY 时的进程归属 |
 | [`PR-BODY.md`](./PR-BODY.md) | PR 描述正文（可直接粘贴） |
@@ -103,6 +106,20 @@
 | `chmod` 的越权修改 | Landlock 对同 uid 属主不中介；见 02 |
 | Windows / macOS 的对等能力 | v1 只承诺 Linux；其他平台见 04 问题 6 |
 | 旧蓝图（v3/v4/v5）的迁移 | 用户裁决：明确不再支持，解析期拒绝（04 问题 7） |
+
+---
+
+## 2026-12-08 核查轮（三份新文档改变了什么）
+
+作细化的三个子任务各自独立核查后，本目录新增 `07`–`09`，并把它们的结论写回了 `01`–`05`：
+
+| 结论 | 落点 |
+| --- | --- |
+| **权限是八层三轴，运行期唯一可写的是 L6（成员 overlay 代际）**；区间内的调整立即生效，**不产生**新 revision / 新团队 / 新会话 | `07` §1、`02` §5.1.1、`05` §2.13 |
+| **两个缺口**：live 路径只让收窄生效（G1），能表达 allow/ask 的合并决策面没有生产消费者（G2） | `07` §4、`04` S1、`03` P6 门 |
+| **ask 的合成是两次取小**（`E(c)=min(C(c), laneVal(c))`，运行时对 lane 覆盖即替换）；批准不扩权，但声明 + 批准定义**调用级 plan** | `08` §1、`02` §5.2、`01` §4、`03` §5 |
+| **PoC S-1 有条件可行**：面早已按绑定存在，真断点是 `mount.ts:970-993`；判据拆 `S-1-src`（过）/ `S-1-kernel`（pending） | `09`、`05` §4.3、`04` S7 |
+| 拒绝码分散在四张表，新增码先查表；平台与后端不可用是两个码 | `02` §8 |
 
 ---
 

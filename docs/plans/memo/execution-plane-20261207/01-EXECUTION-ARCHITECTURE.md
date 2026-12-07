@@ -213,9 +213,17 @@ realm（隔离的服务房间）内：
 
 一句话：**准入回答“允不允许”，执行器回答“能碰到什么”。**
 
-`ask` 的定位也要说清楚：**ask 是交互，不是边界。** 用户点了“允许”，并不会让沙箱变宽；
-它只是让这次调用有资格进入那个已经造好的沙箱。若沙箱看不见目标，批准也没用——
-这是刻意的：批准不能扩大能力，只能解除“暂停”。
+`ask` 的定位要说清两层，否则会推出“ask 区永远无法执行”的死锁（08 §10 C4）：
+
+- **策略层：批准绝不扩权。** 不发生“批准即扩权”，成员 ceiling 与工具 lane 都不变；
+  批准也不是可复用凭据（无令牌）。
+- **调用层：批准 + 声明共同定义本次调用的可见上界。** ask 区本身意味着
+  “策略允许到这里、只是要人点一下”。批准后，模型**声明**的范围与有效策略求交，
+  得到**调用级 plan**：`allowCells(E) ∪ (声明范围 ∩ askCells(E))`。
+- 若目标在 ask 区之外（allow 区已允许，或 deny 区永不允许），批准不改变任何事——
+  deny 区里点了“允许”也看不见目标。
+- 因此“策略 plan”（按代际编译、缓存、进 digest）与“调用级 plan”（每次带声明、进事实）
+  是两个对象，不能混称“plan”。
 
 ---
 
@@ -255,7 +263,8 @@ realm（隔离的服务房间）内：
 | `PLAN_MISSING` | 没有 plan 就想执行（装配错误） |
 | `PLAN_STALE` | plan 代际不是当前代际 |
 | `PLAN_UNEXPRESSIBLE` | 策略无法被当前 confiner 表达（如嵌套 deny、`mode: all`） |
-| `SANDBOX_UNAVAILABLE` | confiner 探测失败（缺 bwrap/Landlock）——拒绝，不降级 |
+| `SANDBOX_PLATFORM_UNSUPPORTED` | 平台不是 Linux——v6 只承诺 Linux，拒绝而不降级 |
+| `SANDBOX_BACKEND_UNAVAILABLE` | Linux 上没有满足要求的 backend（缺 bwrap/Landlock）——拒绝，不降级 |
 | `PTY_SESSION_DRAINING` | 会话正在换沙箱，调用需重试或等待 |
 | `PTY_PLAN_STALE` | 会话的 plan 已过期（防御性；正常路径应在换会话时消解） |
 | `PROVIDER_TARGET_DENIED` | provider 层拒绝（保留现有 `IO_*` 语义） |

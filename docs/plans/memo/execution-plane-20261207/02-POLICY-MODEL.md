@@ -103,7 +103,7 @@ interface RuntimeAllowance {
    v6 之前它不存在（`toolBindings` 没有成员维度），这一维是本次断代的根因。
 2. **执行器来自工具登记**，不由编译器猜：`registry.tools[].constraintMethod`
    （`fs`/`subprocess`/`pty`/`none`）选定 01 §2 五种执行器之一，编译器只校验
-   “声明的 lane 与该执行器能强制的 lane 相容”（05 §2.2 的表）。
+   “声明的 lane 与该执行器能强制的 lane 相容”（05 §2.3 的表）。
 3. **不可表达就拒绝**，绝不近似。至少包括：
    - `mode: all`（没有白名单就无法转成默认拒绝）；
    - 一个 `deny` 严格嵌套在一个 `allow` 之内，且当前后端没有 `hideSubtree` 能力；
@@ -112,8 +112,11 @@ interface RuntimeAllowance {
    - 平台非 Linux（04 问题 6）。
 4. **代际与摘要**：`digest = hash(canonical(plan 去掉 digest 字段))`。
    会话键、事实、guard 都用 digest，不用“时间戳”或“看起来一样”。
-5. **缓存粒度**：`(member, tool, generation)`。一次编译，多次调用复用；
-   代际变化即失效。**不做每调用编译。**
+5. **缓存粒度**：`(member, tool, generation, stateDigest)`。`generation` 是成员 authority 代际，
+   `stateDigest` 是有效策略（含运行时 overlay 的最高快照代际）的摘要。**两个都要**：
+   只带 `generation` 无法承载“运行中 overlay 变了但成员代际没变”的情况（08 §10 C6）。
+   一次编译，多次调用复用；任一因子变化即失效。**不做每调用编译。**
+   带声明的调用不参与缓存复用：调用级 plan 由 `策略 plan + 声明` 现场合成。
 6. **未选中即不可用**：v6 里某个成员没有在 `tools:` 里写某个工具，表示该工具
    **对该成员不可用**（准入给 `TOOL_NOT_SELECTED`），而不是“继承团队级 lane”。
    不存在隐式的团队级 lane，也不存在“缺省继承上界”。
@@ -233,18 +236,57 @@ Team 已经有两块现成积木：
 - `network: allow` 的 `hosts` 是**声明**，不是内核保证；v1 只承诺 `deny` 的强制性，
   `allow` 的细粒度（域名/端口）需要代理层，列为后续工作。
 
+### 5.1.1 权限层级的代码事实
+
+权限不是“一张表”，而是**八层、三条轴**（L1 `teamHardEnvelope`、L2 `permissionMutationEnvelope`、
+L3 `teamEnvelope`/`memberEnvelopes`、L4 成员 I/O 上限、L5 模板静态权限、L6 运行时可写 overlay、
+L7 PolicyState、L8 单次审批）。逐层权威载体、谁能改、生效点、是否需开新团队，
+唯一权威 = [`07-PERMISSION-AUTHORITY.md`](./07-PERMISSION-AUTHORITY.md) §1。
+本文只用它的两个结论：**运行时唯一可写的是 L6（overlay 代际）**；
+**L3/L4/L5 与 `policyStates` 定义在运行时没有任何写入路径**。
+
 ### 5.2 进程
 
 - `process.authorization` 三态沿用现状（allow / ask / deny），来自成员 `tools.<name>.authorization`。
 - `process.programs` 是**可执行白名单**：shell 只能执行这些程序。
   这直接回答“脚本能不能调用某个工具”的问题，且由内核（Landlock EXECUTE）强制。
-- **`ask` 的顺序是固定的，且没有令牌**（04 问题 5）：
-  判定 → 若 `ask` 则等待结果 → **拿到结果后按当前策略编译** → 执行。
-  批准不携带任何权限内容，不能延后兑换，也不能被重放；
-  等待期间策略变了，跑的就是变后的那一份 plan。
-- **没有运行中的“拒后升级”**：进程已经在跑，内核拒绝就是拒绝，返回带路径与规则的
-  `PLAN_DENIED_AT_KERNEL`。要放开某路径只能改蓝图（新 revision → 新 plan → 新会话）。
-- PTY 只有进程级 `ask`：shell 命令执行前不可知，声明“可能问到哪些路径”等于假装精确。
+**两类 `ask` 必须分开命名**（04 问题 5）。混用是过去所有歧义的来源：
+
+| 类别 | 回答什么 | 触发者 | 生效点 |
+| --- | --- | --- | --- |
+| 进程级 ask | 这次工具调用**能不能执行** | harness（`tools.<name>.authorization: ask`） | 准入层，模型无法跳过 |
+| 权限 ask | 这次调用**能触碰哪些路径/范围** | **模型在 payload 里显式声明** | 编译前，作为 plan 的输入之一 |
+
+- **进程级 ask**：判定 → 若 `ask` 则等待 → 拿到结果后按当前有效策略编译 → 执行。
+  顺序固定，**没有令牌**：批准只是“可以继续”，不携带任何权限内容，
+  不能延后兑换，不能重放；等待期间策略变了，跑的就是变后的那一份 plan。
+- **权限 ask**：模型若认为本次调用会触碰**有效策略**中标记为 ask 的区域，
+  必须在 payload 里附带 `ask` + 读/写范围 + 原因摘要，缺一即 `PERMISSION_ASK_MALFORMED`。
+  - **有效策略**：需要两套运算，不能笼统说成“交集”（07 §5#7）。
+    - **权限效应轴**（allow / ask / deny）：**分层 precedence** —— 成员运行时 overlay >
+      模板静态 lane > 蓝图基线；同一层 `deny > ask > allow`；更具体层的规则压过上层。
+    - **I/O 轴**（路径与网络的具体范围）：**交集** —— `EffectiveIO ⊆ member ceiling ∩ tool restriction`。
+    - **“已生效的运行时变更”** = `permission_overlays` 里该成员实例的最高 `generation` 快照。
+      **没有 revision 概念**，也**不**产生新蓝图 / 新团队 / 新会话（07 §0）。
+    - 现状缺口（07 G1/G2）：live 路径目前只让 **收窄** 真正生效，耐久 `allow` 不能加宽编译结果。
+      是否本轮接通合并决策面，见 04 补充裁决项。
+  - 没有 ask → 按有效策略编译并执行；撞上 ask 区域就是 `POLICY_ASK_REQUIRED`，**不自动转审批**。
+  - 有 ask → 等结果 → **立即按当前有效策略编译并执行**。
+  - 声明范围必须落在 ask 区域内，否则 `ASK_SCOPE_NOT_ASKABLE`：
+    allow 区不需要问，deny 区永不可问，越界一律拒绝。
+  - 两类 ask 同时命中时**合并为一次交互**（一个面板、一次批准、一条审计）。
+- **禁止的只有“调用内的自动回退与提权”**：进程被内核拒绝后不得自动放宽/重试/提权，
+  返回带路径与规则的 `PLAN_DENIED_AT_KERNEL`。**agent 运行中提权是允许的**，但必须是
+  一次新的、显式的、被记录的动作：带 ask 的重新调用，或给 leader 发信请求调整权限
+  （须落在 `permissionMutationEnvelope` 内）。
+  这类调整**不是**蓝图修订，**不产生**新 revision / 新 plan 文件 / 新团队或新会话：
+  它就是“已生效的 leader 运行时权限变更”，直接参与下一次有效策略的合成。
+  不可行的只是“同一次调用里偷偷扩大自己的范围”。
+  超出 `permissionMutationEnvelope` 的调整**不能**在团队运行中完成，必须停下、改蓝图、
+  开新团队——边界由 07 逐条核对代码后给出。
+- **PTY 的边界**：进程级 ask 可用；权限 ask 只能声明“可能触碰的范围”，不能承诺精确。
+  声明范围是**上界**，内核仍按实际路径放行/拒绝——不精确就报 `PLAN_DENIED_AT_KERNEL`，
+  不因此退回“先跑再看”的模式。
 
 ---
 
@@ -277,3 +319,24 @@ Team 已经有两块现成积木：
 > **一套策略编译 → 两种执行器落地。**
 > 有进程的用沙箱；没进程的用 provider 替换。两者消费**同一个 `ExecutionPlan`**，
 > 这样“权限计算结果”只有一个来源，不会出现两个评估器各说各话。
+
+---
+
+## 8. 拒绝码的权威分布（不要各写一套）
+
+代码是**分散在四张表**里的，每张表只有一个负责人；新增码前先查这里，避免同义码：
+
+| 表 | 归属 | 覆盖 |
+| --- | --- | --- |
+| [`05-BLUEPRINT-V6.md`](./05-BLUEPRINT-V6.md) §3.2 | 蓝图解析与编译期（S1–S4） | `BLUEPRINT_*`、`REALM_DECLARATION_*`、`PLAN_UNEXPRESSIBLE`、`SANDBOX_PLATFORM_UNSUPPORTED`、`SANDBOX_BACKEND_UNAVAILABLE` |
+| [`08-ASK-MODEL.md`](./08-ASK-MODEL.md) §12 | 审批与运行期授权 | `POLICY_ASK_REQUIRED`、`PERMISSION_ASK_*`、`ASK_SCOPE_NOT_ASKABLE`、`POLICY_REAUTHORIZATION_REQUIRED` 等 |
+| [`07-PERMISSION-AUTHORITY.md`](./07-PERMISSION-AUTHORITY.md) §4 | 现状缺口与既有码 | `PERMISSION_AUTHORITY_CEILING_INSUFFICIENT`、`PERMISSION_EFFECT_CONTEXT_UNAVAILABLE`、`EXPOSURE_*`（历史码，无生产者） |
+| 本文 §5.2 与 [`01`](./01-EXECUTION-ARCHITECTURE.md) §6.2 | 执行器与准入 | `PLAN_MISSING`、`PLAN_STALE`、`PLAN_DENIED_AT_KERNEL`、`TOOL_NOT_SELECTED`、`PTY_*`、`PROVIDER_TARGET_DENIED` |
+
+规则：
+
+1. **同义码禁止并存**：平台不支持与后端不可用是两个原因，两个码（`SANDBOX_PLATFORM_UNSUPPORTED`
+   vs `SANDBOX_BACKEND_UNAVAILABLE`）；反之一个原因不允许两个码。
+2. 任何码第一次出现时必须在对应表里有：触发条件、英文消息模板、槽位。
+3. `ASK_SCOPE_NOT_ASKABLE` 由 08 定义，05 只引用，不重定义。
+

@@ -21,7 +21,8 @@
 | `packages/runtime/sandbox-provider/src/backend.ts` | `SandboxBackend` 适配器接口、能力表、编译期选择（04 问题 1；`landlock` / `mount` 两个实现） |
 | `packages/runtime/team-services/src/pty-session.ts` | PTY 会话状态机：键、drain、snapshot、respawn、mutex |
 | `packages/runtime/team-services/src/pty-launcher.ts` | 把 plan 变成 `spawnTerminal` 的 argv 前缀（`--pty-exec` + 策略文件 + `--` + shell） |
-| `docs/plans/memo/execution-plane-20261207/**` | 本文档集（含 `poc/`） |
+| `packages/tools/src/permission-ask.ts`（**待裁决 S5**） | 权限声明的载体：`permission_ask(name, read[], write[], reason)`，in-process、无 io、仅在 `askCells(E) ≠ ∅` 时挂载；**不属于** 15 个 `team_*` 协调工具闭集 | 
+| `docs/plans/memo/execution-plane-20261207/**` | 本文档集（含 `poc/`、`07`–`09` 三份核查） |
 
 ### 1.2 修改
 
@@ -33,9 +34,9 @@
 | `packages/runtime/team-services/src/install.ts` | 每个 process 类工具安装一个受限面（不再“每成员一个”） | #855 B：逐工具进程面 |
 | `packages/runtime/team-services/src/terminal-pty.ts` | 头注释“ceiling IS the lane”作废；lane 来自 `tools.bash`；会话键加工具身份 | 同一成员可有多个 process 面 |
 | `packages/runtime/src/plugin/vnext/admission.ts` | 删除 `TOOL_AXES` / `locatorOf`；改为读 `ExecutionPlan`；路径检查降级为提示；`ask` 改为“等结果 → 再编译”（04 问题 5） | 消除按工具名枚举的控制面；消除一次性令牌的竞态 |
-| `packages/runtime/src/plugin/vnext/admission-port.mjs` | 事实里加 `planDigest` 与 `laneSource`；guard 校验 digest 与代际；批准只作审计记录，不作执行凭据 | 让“代际不可复用”可执行，且批准不能被兑换 |
-| `packages/runtime/src/plugin/vnext/centre-install.mjs` | 挂载描述增加 `executor`；plan 缓存按代际 | 执行器类别来自挂载 |
-| `packages/runtime/src/plugin/vnext/member-execution.mjs` | 代际变化时统一 dispose/remount（所有执行器一致） | PTY 换会话与 FS 换 realm 同一时刻发生 |
+| `packages/runtime/src/plugin/vnext/admission-port.mjs` | 事实里加 `planDigest` 与 `laneSource`（**两者当前全仓无实现，属本设计新增**，现状 facts 只有 `policyRevision` / `policyGeneration`）；guard 校验 digest 与代际；批准只作审计记录，不作执行凭据 | 让“代际不可复用”可执行，且批准不能被兑换 |
+| `packages/runtime/src/plugin/vnext/centre-install.mjs` | 挂载描述增加 `executor`（**新增**）；plan 缓存按代际（现状按 `policyRevision`/`policyGeneration`） | 执行器类别来自挂载 |
+| `packages/runtime/src/plugin/vnext/member-execution.mjs` | 代际变化时统一 dispose/remount（所有执行器一致）；remount 只换 realm/面，**不等于换会话** | 权限变更对所有执行器同时生效，语义一致 |
 | `packages/runtime/src/plugin/vnext/realm-lane.mjs` | 挂载记录里带上 `executor` 与注入的 face；其它不变 | 不改替换机制，只加元数据 |
 | `packages/runtime/team-services/src/subprocess.ts` | 声明式归因降级为提示；profile 来自 plan；grep/glob 的 lane 来自成员 `tools`（PD-16 的路由保留） | 消除“用预测当边界” |
 | `packages/runtime/sandbox-provider/launcher/landlock-prelauncher.py` | 新增 `--pty-exec`：不 fork，自锁后原地 `execve`，握手走 fd 3 | 终端单一所有者（poc/RESULTS.md） |
@@ -83,7 +84,7 @@
   仓库内蓝图与夹具**全部改写为 v6**，不再有 v4/v5 消费者；旧解析器保留到 P5 删除）。
 - `memberIoCeilings` 并入成员 `ioCeiling`；`capabilities` 不再是 v6 的读取路径。
 - 对每次装配，**额外**编译一份 plan 并写日志；不消费它。
-- **PoC S-1**（05 §4.3）：同一成员两个受限进程面、互不越界；失败即停，P2 不启动。
+- **PoC S-1**（05 §6「PoC S-1 判据」）：同一成员两个受限进程面、互不越界；失败即停，P2 不启动。
 - 门：对仓库中全部 v6 蓝图，`plan.visibility === 现有 EffectiveIo 投影`，差异为 0；
   对不可表达的形状，`plan` 给出与现有逻辑一致的拒绝码；S-1 通过；
   `git grep` 断言仓库内不再存在 `schemaVersion: 4|5` 的蓝图文件；
@@ -151,8 +152,12 @@
 
 ### P6 — 运行时逐工具收窄（#855 D）
 
-- 复用既有 policy revision 通道：Leader 对**实例 × 工具**的收窄持久化、可审计、可回退。
-- 门：收窄后同一会话不被复用（代际变化）、事实里能看到 binding 身份与新 revision。
+- 复用既有耐久 overlay 通道（**不是** a5sf 的 `policyRevision`）：Leader 对**实例 × 工具**的
+  收窄追加一条 overlay 快照（`generation + 1`），持久化、可审计、可回退（07 §1 L6）。
+- 门：`generation` 前推后受管 binding 被 `revise`、旧 grant 的消费被拒；
+  **不换会话**（不存在会话替换实现）；事实里能看到 binding 身份与 `authorityGeneration`。
+- 门（缺口，07 G1/G2）：若要“运行时放宽”也生效，本轮必须把合并决策面接到生产读取器；
+  否则文档只能声称“运行时只收窄，放宽须改蓝图”。该取舍列入 04 补充裁决项。
 
 **回退**：关闭实例级收窄开关，回到“只能整成员收窄”。
 
@@ -166,8 +171,8 @@
 | --- | --- | --- | --- |
 | **A1** | bash 里执行 `cat $(echo <plan 外的路径>)` | 内核拒绝，0 字节，非零退出；无命令在沙箱外执行 | 旧实现返回文件内容、退出 0 |
 | **A2** | plan 允许读 A、写 B 和 C；脚本写 B、写 C、写 D | B/C 成功，D 被内核拒绝 | 旧实现只有一个写根，B 或 C 之一失败/不可表达 |
-| **A3** | 会话进行中修改蓝图权限（收窄） | 下一次调用使用新 plan；旧会话不再接收命令；事实里 digest 变化 | 旧实现仅 `PTY_POLICY_STALE` 拒绝，不自动换会话 |
-| **A4** | 命令执行中 kill 进程 | 事实为 `UNKNOWN`；同 `callId` 不重放；下一次调用新会话 | 旧实现可能留下无结算的 `RUNNING`（#876） |
+| **A3** | 运行中 leader 收窄某成员权限 | 下一次调用：overlay 以新 `generation` 生效、受管 binding 被 `revise`、旧 grant 被拒；**不产生新 plan 文件、不换会话**（现状无会话替换实现） | 旧实现仅 `PTY_POLICY_STALE` 拒绝，权限收窄不落到下一次调用 |
+| **A4** | 命令执行中 kill 进程 | 事实为 `UNKNOWN`；同 `callId` 不重放；下一次调用由执行器决定是否复用会话（权限变更**不是**换会话的理由） | 旧实现可能留下无结算的 `RUNNING`（#876） |
 | **A5** | 静态检查 `admission` 模块 | 不存在按工具名的路径/轴映射表 | 旧实现有 `TOOL_AXES` + `locatorOf` |
 | **A6** | shell 执行 `process.programs` 之外的程序 | 内核拒绝（EXECUTE 白名单） | 旧实现无此维度 |
 | **A7** | `network: deny`，后端探测报告不支持 | **拒绝启动**，不是“假装拒绝” | 旧实现可能启动后不强制 |
@@ -180,7 +185,12 @@
 | **A14** | 在非 Linux 平台编译 plan | `SANDBOX_PLATFORM_UNSUPPORTED`，不产生 plan、不退化执行 | 旧实现按是否有 Landlock 决定，可能退化成“无读轴” |
 | **A15** | 成员 `tools:` 写了 registry 里没有的名字；以及写了但装配不消费 | 前者解析期 `BLUEPRINT_UNKNOWN_REGISTRY_REF`；后者装配期 `REALM_DECLARATION_UNCONSUMED_TOOL`，两者都不静默 | 旧实现信任 `capabilities.permissions` 的固定枚举，越界即拒、无法表达新工具 |
 | **A16** | `ask` 等待期间收窄蓝图 | 批准后执行的是**收窄后**的 plan（digest 变化），不需要重新批准，也没有可复用的令牌；事实里记录批准人与新 digest | 旧实现可能持有一份“批准时的 plan”，收窄在批准之后被绕过 |
+| **A16b** | `ask` 等待期间，收窄**正好触及**声明范围里的某条路径 | 批准后按收窄后的策略合成：该路径落回 deny → 整次调用被拒 `ASK_SCOPE_NOT_ASKABLE`（不是“按旧范围跑”），事实记录收窄发生；不重问 | 旧实现持“批准时的 plan”，收窄被绕过 |
 | **A17** | 一个需要 `hideSubtree` 的 PTY plan | 编译期 `SANDBOX_BACKEND_UNAVAILABLE`（`mount` 后端 `ptySafe: false`），提示拆兄弟目录或改用一次性子进程 | 旧实现会选 bwrap，payload 不是会话首进程，作业控制押在 payload 身上 |
+| **A18** | 有效策略里某路径是 ask 区，模型的 payload **没有** ask | `POLICY_ASK_REQUIRED`；**不自动转审批、不自动走 allow** | 旧实现把 ask 当 allow 编译，静默放行 |
+| **A19** | payload 带 ask，但声明范围包含 allow 区或 deny 区（越界） | `ASK_SCOPE_NOT_ASKABLE`；整次调用拒绝，不裁剪范围后照跑 | 旧实现无范围声明，无法表达越界 |
+| **A20** | 同一次调用同时命中进程级 ask 与权限 ask | 合并为**一次**交互：一个面板、一次批准、一条审计记录；不出现连续两次询问 | 旧实现只有单一 ask，无法区分两层 |
+| **A21** | 内核拒绝后，模型自动重试并扩大范围 | 重试本身是一次**新调用**，必须重新带 ask 并重新审批；同一 `callId` 不得自动放宽（`PLAN_DENIED_AT_KERNEL` 不可重放），事实里两次调用可区分 | 旧实现存在“拒绝后升级”路径，会把一次调用变成两次而对外不可见 |
 
 补充的等价性用例（P0/P3）：
 
@@ -213,9 +223,11 @@
 
 - 不做“每调用重新编译 plan”。plan 是代际工件，不是调用工件。
 - 不做“执行前静态分析 shell 脚本来推读集合”。这是不可能做对的，本提案不尝试。
-- 不做“批准即扩权”。批准只解除暂停，不改变 plan。
+- 不做“批准即扩权”：批准**不改变有效策略**（ceiling、lane、overlay 都不变）。
+  但接受“调用级 plan”：`allowCells(E) ∪ (声明范围 ∩ askCells(E))`，否则 ask 区不可执行（08 §10 C4/C5）。
+  两者是同一次调用的两个对象，不混称。
 - **不做旧蓝图迁移**：v3/v4/v5 明确不支持（用户裁决 2026-12-08）。
-- 不做 v6 的 `any` / `*` 通配（见 05 §2.6）。
-- 不做 MCP 的范围强制：选中 MCP = 信任该服务，只做声明与审计（05 §2.2）。
+- 不做 v6 的 `any` / `*` 通配（见 05 §2.15）。
+- 不做 MCP 的范围强制：选中 MCP = 信任该服务，只做声明与审计（05 §2.5.4）。
 - 不做 Windows/macOS 对等实现（v1 范围外）。
 - 不改宿主源码、不 import 私有 API、不使用 patch-package。

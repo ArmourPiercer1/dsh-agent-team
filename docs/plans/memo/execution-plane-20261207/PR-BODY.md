@@ -8,7 +8,8 @@
 > （成员各自选子集并声明范围），`capabilities.permissions` 退役，**旧版蓝图明确不再支持**；
 > #855 的 A/B/C/D 全部纳入本计划，#855 不另开一轮；沙箱改为**适配器 + 可选后端**
 > （`landlock` 默认、`mount` 仅用于隐藏子树且不用于 PTY）；PTY 采用**不 fork** 的 `--pty-exec` 臂；
-> 11 个待裁决问题已全部裁决（04）。
+> 11 个主问题已全部裁决（04），另新增 S1–S13 十三个细化裁决点（04 补充节）；
+> 三份核查文档落地（`07` 权限层级代码事实 / `08` 两类 ask 机制 / `09` PoC S-1 可行性）。
 
 - 设计基线：`origin/vnext/a1-cut` @ `6bd11edb9`（R158）
 - 文档入口：[`docs/plans/memo/execution-plane-20261207/README.md`](./docs/plans/memo/execution-plane-20261207/README.md)
@@ -112,12 +113,12 @@ v3/v4/v5 解析路径、`capabilities` 块（P5）、`memberIoCeilings` 旁表�
 | P3 | FS/Web 消费同一 plan（含 web 逐模板 lane） | 等价性测试 + A13 |
 | P4 | 删表、执行器来自挂载、去双层沙箱 | A5/A8 |
 | P5 | 默认打开、删除 v3/v4/v5 解析路径 | 全量套件 + A12 + A14 |
-| P6 | 运行时逐工具收窄（#855 D） | 收窄后换会话、事实含工具身份与新 revision |
+| P6 | 运行时逐工具收窄（#855 D） | 收窄后 overlay `generation` 前推、受管 binding `revise`；**不换会话**、无新 revision；事实含工具身份 |
 
 验收用例（含反向对照）见
 [`03-MIGRATION-AND-ACCEPTANCE.md`](./docs/plans/memo/execution-plane-20261207/03-MIGRATION-AND-ACCEPTANCE.md) §3。
 
-**可行性门**：P2 依赖 **PoC S-1**（同一成员两个受限进程面、互不越界，见 05 §4.3）。
+**可行性门**：P2 依赖 **PoC S-1**（同一成员两个受限进程面、互不越界，见 05 §6「PoC S-1 判据」）。
 S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 
 ---
@@ -125,7 +126,8 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 ## 5. 明确不做
 
 - 不做调用级读意图预判（`$(...)`、变量、二进制：执行前不可知）。
-- 不做“批准即扩权”（批准只解除暂停，不改变 plan）。
+- 不做“批准即扩权”：批准**不改变有效策略**（ceiling / lane / overlay 都不变）。
+  但接受**调用级 plan**（`allowCells(E) ∪ (声明 ∩ askCells(E))`），否则 ask 区永远无法执行。
 - **不做旧蓝图迁移**（v3/v4/v5 明确不支持，用户裁决 2026-12-08）。
 - 不做 v6 的 `any` / `*` 通配。
 - 不做 Windows/macOS 对等实现（v1 只承诺 Linux，见问题 6）。
@@ -144,7 +146,7 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 | 2 | realm 级统一换会话为主，face 内快速路径不承诺 |
 | 3 | 只回放 `cwd`，env 白名单不默认做 |
 | 4 | realm 内提供直通 `sandbox` face，内层启动器是唯一沙箱 |
-| 5 | **无令牌**：无 ask → 按当前策略编译并跑；有 ask → 等结果后按当前策略编译并跑；无“拒后升级” |
+| 5 | **两类 ask**：进程级 ask 由 harness 在准入自动触发；权限 ask 由模型在 payload 声明（ask + 读/写范围 + 原因），范围须落在**有效策略**的 ask 区内（效应轴按分层优先、I/O 轴取交，运行时变更 = overlay 最高 `generation`）；无令牌；禁止调用内自动回退/提权，运行中显式提权合法；两类可合并为一次交互 |
 | 6 | 只承诺 Linux，其他平台编译期拒绝 |
 | 7 | 升 v6、不支持旧版、无迁移 |
 | 8 | 逐工具 lane 各自独立，无继承/并集 |
@@ -152,7 +154,29 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 | 10 | PTY 不 fork，新增 `--pty-exec`，shell 即会话首进程 |
 | 11 | `capabilities.permissions` 退役，改 `registry` + 成员选定子集 |
 
-唯一仍待实测的是 **PoC S-1**（问题 9 的门），它决定 P2 能不能启动。
+### 6.1 核查后新增的 13 个细化裁决点（04 补充节）
+
+| # | 结论（推荐） |
+| --- | --- |
+| S1 | 运行时**放宽**本轮接通（现状 live overlay 只表达 deny，G1/G2） |
+| S2 | 信封内**不加** `any` 通配；整类工具放宽仍须改蓝图 |
+| S3 | `policyState.set` 的 `cells` 改由蓝图闭合（现状 client 给定，不可审计） |
+| S4 | `instanceGeneration` 复用 overlay `generation` 登记为已知语义复用 + 一次实测 |
+| S5 | 权限声明载体 = 新增产品工具 `permission_ask`（不属于 15 个 `team_*` 闭集）**待确认** |
+| S6 | 合成算法 = 阶梯 `deny<ask<allow` 上两次取小，运行时对 lane **覆盖即替换** |
+| S7 | S-1 停止条件放宽为“一棵 isolate 子树、兄弟 label 各一面” → **有条件通过** |
+| S8 | 多面后 `bash`/`grep` 可并发（per-session 语义的自然结果） |
+| S9 | `registry.tools[].source` 增 `team-centre` |
+| S10 | `leaderExceptions[].tool` 改用 registry 名单串，配额前移到解析期 |
+| S11 | `operationClass` 词汇改用 registry 工具名 |
+| S12 | `capabilityPolicy` 收窄为 5 域 + deny only |
+| S13 | `requirements` 合并为一套结构化词汇 |
+
+**PoC S-1 的当前状态**：按 `09` 的源码核定与两项微实测，结论是**有条件可行**——
+面早已按绑定存在（`install.ts:881/904`），真正断点是 `mount.ts:970-993` 跳过 process 类绑定的 IO realm；
+Cordis 服务键是 `(serviceName, isolate label)`，兄弟 isolate 各挂一个 `terminals` 合法。
+判据拆为 `S-1-src`（已有证据，通过）与 **`S-1-kernel`（Landlock 逐 face 实测，pending）**；
+`S-1-kernel` 未过之前 P2 不启动。
 
 ---
 
@@ -174,9 +198,10 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 ## 8. 测试计划
 
 - **E1–E4**：等价性（plan vs EffectiveIo、provider 判定序列、开关关闭时字节级不变、v6 解析表）。
-- **A1–A17**：见 03 §3，每条附“旧实现应当失败”的反向对照（A14 平台、A15 引用对账、A16 ask 竞态、A17 后端选择）。
+- **A1–A21**：见 03 §3，每条附“旧实现应当失败”的反向对照（A14 平台、A15 引用对账、A16 ask 竞态、A17 后端选择、A18–A21 两类 ask 的拒绝/越界/合并/重试）。
 - **静态断言**：`admission` 模块内不存在按工具名的路径/轴表（A5）。
-- **PoC**：S-1（逐工具进程面，P0 门）；PTY 终端归属与沙箱后端能力（已完成，`poc/RESULTS.md`、`poc/RESULTS-SANDBOX.md`）。
+- **PoC**：S-1（逐工具进程面，P0 门，`09` + `poc/s1/`）；PTY 终端归属与沙箱后端能力（已完成，`poc/RESULTS.md`、`poc/RESULTS-SANDBOX.md`）。
+- **文档级核查**：`07` 逐条给出权限层级的代码证据与 9 处文档矛盾；`08` 给出 ask 的合成真值表、payload、竞态与 11 个新拒绝码。
 - **证据**：`dev/agent-workflow/evidence/execution-plane-20261207/`（实施阶段创建）。
 
 ---
@@ -193,6 +218,10 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 | **v6 断代中断既有实例** | 错误信息可操作；试用团队重建；不提供迁移（用户裁决） |
 | **逐工具进程面不可行** | PoC S-1 先做；失败即停，P2 不启动 |
 | **v6 作者负担**（工具清单必须写全） | P0 做新旧工具集合等价性对账；给出“registry 有、该成员没选”清单；不引入通配 |
+| **运行时只收窄、不能放宽**（G1/G2） | S1=B：P6 必须把合并决策面接到生产读取器，否则文档口径降级为“放宽须改蓝图” |
+| **`permission_ask` 是第 16 个产品工具** | 待 S5 裁决；若不接受，ask 区只能靠蓝图静态 allow 表达，模型侧无法申报 |
+| **多面并发改变既有串行假设** | S8=A：per-session 锁不变；若产品要求成员级串行，需另立机制 |
+| **拒绝码分散在四张表** | 02 §8 指定权威分布，新增码先查表；同义码禁止并存 |
 
 ---
 
@@ -209,3 +238,6 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 - [ ] 11 个问题的裁决是否与 04 的裁决表一致？
 - [ ] P0–P6 的粒度是否适合逐段合并与回退？
 - [ ] 是否有遗漏的资产（事实、结算、ask/receipt、realm）需要在设计中保留？
+- [ ] 是否接受 S1–S13 的推荐方案？特别是 S5（新增第 16 个产品工具）与 S7（S-1 判据放宽）。
+- [ ] 是否接受“策略 plan”与“调用级 plan”两个对象、以及“批准不扩权但可定义调用上界”的口径？
+- [ ] 是否接受 05 把 `process.programs`/`exec` 定为“编译器生成、作者不可声明”？

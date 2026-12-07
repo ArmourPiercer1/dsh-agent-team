@@ -1,0 +1,66 @@
+[
+  {
+    "k": "A backends",
+    "v": [
+      "a5sf-governed-shell"
+    ]
+  },
+  {
+    "k": "B backends",
+    "v": [
+      "a5sf-governed-shell"
+    ]
+  },
+  {
+    "k": "A session id",
+    "v": "pty-1"
+  },
+  {
+    "k": "B session id",
+    "v": "pty-1"
+  },
+  {
+    "k": "A motd",
+    "v": "A:pty-1"
+  },
+  {
+    "k": "B motd",
+    "v": "B:pty-1"
+  },
+  {
+    "k": "A list length",
+    "v": 1
+  },
+  {
+    "k": "B list length",
+    "v": 1
+  },
+  {
+    "k": "A refuses an unpublished id",
+    "v": "NO_SESSION"
+  },
+  {
+    "k": "A list length (same owner as B)",
+    "v": 1
+  },
+  {
+    "k": "B list length (same owner as A)",
+    "v": 1
+  },
+  {
+    "k": "second terminals instance on chainA",
+    "v": "service \"terminals\" has been registered at <root>"
+  },
+  {
+    "k": "A ids",
+    "v": [
+      "pty-1"
+    ]
+  },
+  {
+    "k": "B ids",
+    "v": [
+      "pty-1"
+    ]
+  }
+]
