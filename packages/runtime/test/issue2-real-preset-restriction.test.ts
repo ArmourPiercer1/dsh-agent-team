@@ -53,7 +53,7 @@
  * captures its results; the `it` bodies are pure synchronous assertions.
  * Shim matchers used: toBe / toEqual (+.not) only.
  *
- * SELF-CLEANLINESS: this file is inside the P4-T6 whole-tree scanner's
+ * SELF-CLEANLINESS: this file is inside the census whole-tree scanner's
  * scope (`packages/**`), so no legacy Team SessionEvent denylist token
  * may appear in this source — none does.
  *

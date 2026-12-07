@@ -1,5 +1,5 @@
 /**
- * Alpha.5 P2 — the ONE mount entry point for a Member's compiled a5sf realm.
+ * Alpha.5 P2 — the ONE mount entry point for a Member's compiled sandbox-first realm.
  *
  * WHY A SEPARATE ENTRY POINT: at the base of this package the two installers
  * (`installMemberIoProviders`, `installToolBindingRealm`) had NO production

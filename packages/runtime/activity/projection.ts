@@ -7,10 +7,10 @@
  * Presentation reference only (documented boundary — TaskDoc §11.7 item 4):
  * the old legacy task rows (the legacy inventory under `docs/migration/`)
  * are a PRESENTATION reference for what a "task" looked like on screen;
- * they are NOT vNext vocabulary. This module imports and emits NOTHING
+ * they are NOT Team-mode vocabulary. This module imports and emits NOTHING
  * from that legacy surface — the projection shapes above are the complete
  * UI contract for P6-T5, and the legacy rows must not be re-imported as
- * vNext types (Architecture §42: vNext has no legacy team-event
+ * Team-mode types (Architecture §42: Team mode has no legacy team-event
  * vocabulary).
  *
  * Determinism contract:

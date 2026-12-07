@@ -31,7 +31,7 @@
  *   R4a an UNTYPED error (no `code`) ⇒ **500** with NO `code` in the body — it
  *       can never be presented as a 400 caller error.
  *   R4b a non-`A5SF_*` typed code (`TOOLS_EXECUTE`) ⇒ **500** with no `A5SF_*`
- *       code echoed; the A5SF branch is not a catch-all.
+ *       code echoed; the sandbox-first branch is not a catch-all.
  *   R4c an `A5SF_`-PREFIXED lookalike (`…_UNSUPPORTED_EXTRA`) ⇒ **500**, proving
  *       the 400 is selected by EXACT code equality, not by a widened prefix.
  *

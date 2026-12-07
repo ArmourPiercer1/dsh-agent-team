@@ -8,7 +8,7 @@
  *  2. ZERO DENYLIST VOCABULARY: every lane file passes the frozen scanner's
  *     denylist matcher — the lane adds capability vocabulary, never the
  *     legacy Team event vocabulary.
- *  3. THE p4t6 INCREMENT IS ON THE RECORD: this lane cannot edit the shared
+ *  3. THE CENSUS INCREMENT IS ON THE RECORD: this lane cannot edit the shared
  *     scanner (INTERFACES-v1: shared files belong to the integration owner),
  *     so the exact scannable-file list this lane adds is pinned HERE and
  *     restated in the lane README for the integration owner's scanner bump.
@@ -122,7 +122,7 @@ describe('a5p7 lane hygiene — DORMANT means DORMANT', () => {
   })
 
   // Reviewed NAMES-ONLY exception — the G-d integration wiring round paid
-  // this lane's merge in the p4t6 session-event CENSUS (branch
+  // this lane's merge in the session-event CENSUS (branch
   // `alpha5-int-wiring`). A census names every scannable path by design;
   // this is a name in a census, not a consumer (zero code, zero glue rides
   // with it — the leg below pins every lane-naming census line to exactly
@@ -159,7 +159,7 @@ describe('a5p7 lane hygiene — DORMANT means DORMANT', () => {
     // GLUE-5: the A4 artifacts ledger now DERIVES its fixture world from
     // scripts/place-dist-glue.mjs's PLACEMENTS list (the re-booked dynamic
     // glue count) — it names the rows in comments and reads the list, it
-    // imports no lane. Same name-only category as p4t6 above.
+    // imports no lane. Same name-only category as the census scan above.
     'testkit/test/a4-artifacts-nonempty.test.ts',
     // U6-PR4 (jobs bridge onto the governance kernel): the bridge module
     // and the PR4 spec name the LIVE ROW'S FILENAME

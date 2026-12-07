@@ -14,7 +14,7 @@
  * the loud error note, the row-click session navigation (D9), and the
  * local window state — while the input is rewritten from the compat
  * `TeamView` (snapshot approvals/messages + wire `olderMessages` +
- * `messagesBefore` anchor paging) to the vNext durable surface: the
+ * `messagesBefore` anchor paging) to the Team-mode durable surface: the
  * `TeamUiLedgerModel` over the ledger store's loaded entries. The store
  * pages FORWARD from the ledger head, so the legacy anchor wire-paging arm
  * is gone: "load earlier" is a pure local window deepening over the loaded

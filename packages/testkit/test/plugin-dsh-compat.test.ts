@@ -355,7 +355,7 @@ const manifest = JSON.parse(
 /**
  * The ONE `@deepseek-ai/*` name that may stay a regular dependency: the pinned
  * host does not ship it (09-host-provides-six.txt), so a peer declaration would
- * leave the a5sf Exa web-search row unresolvable in an install. It drags no
+ * leave the sandbox-first Exa web-search row unresolvable in an install. It drags no
  * `dsh-tools`, which is the only thing that must never reach a profile.
  */
 const HOST_ABSENT_DEPENDENCY = '@deepseek-ai/dsh-web-search-exa'

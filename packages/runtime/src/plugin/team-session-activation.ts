@@ -108,7 +108,7 @@
  * rollback of a late ordinary activation is the upstream's own concern —
  * the fence keeps no state past the row).
  *
- * Scanned by the P4-T6 zero-Team-SessionEvent audit (zero denylist
+ * Scanned by the census zero-Team-SessionEvent audit (zero denylist
  * vocabulary — this module carries none).
  *
  * @module @dsh-agent-team/runtime/plugin/team-session-activation

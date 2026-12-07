@@ -44,7 +44,7 @@
  * IIFE (the `archive-member-tool.test.ts` pattern); matchers limited to
  * toBe / toEqual / toBeGreaterThan / toThrow (+ `.not`).
  *
- * SELF-CLEANLINESS: inside the P4-T6 whole-tree scanner's scope; no legacy Team
+ * SELF-CLEANLINESS: inside the census whole-tree scanner's scope; no legacy Team
  * SessionEvent denylist token appears in this source.
  *
  * @module @dsh-agent-team/tools/test/rc2-team-deny-least-privilege

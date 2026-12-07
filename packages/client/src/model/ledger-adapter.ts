@@ -75,7 +75,7 @@ import type {
  * vocabulary. PROVENANCE (the client may not import the host package —
  * `packages/runtime` is host-side authority):
  * `packages/runtime/src/plugin/projection-source.ts` `FACT_TYPE_CATEGORY`
- * (the 19-fact vNext vocabulary — 12 + the TCM-M3 `team-root-work-delivered`
+ * (the 19-fact Team-mode vocabulary — 12 + the TCM-M3 `team-root-work-delivered`
  * terminal record + the strict-read `artifact-read-granted` durable
  * authorization grant + the pre-alpha3 PR-C `capability-runtime-event`
  * compatibility telemetry + the four pre-alpha3 PR-E requirement / recovery

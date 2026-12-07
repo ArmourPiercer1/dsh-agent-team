@@ -1,7 +1,7 @@
 /**
  * Team conversation view entry: the "团队" tab (P9-T6 collapse). Every
  * section — zero state, timeline, members, activity, and the durable
- * ledger Events surface — resolves the current session through the vNext
+ * ledger Events surface — resolves the current session through the Team-mode
  * projection path (the per-session projection mirror plus the per-team
  * ledger store), cold-pulled once when the mirror lacks the session (the
  * frames win), and renders the one-line zero state for every non-team

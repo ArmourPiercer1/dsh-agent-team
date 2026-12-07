@@ -1116,7 +1116,7 @@ describe('E3 — the REAL createAgentBindings consumes a FILLED plane ref (BLOCK
     // settlement without a deployment-owned state directory (`member-execution.mjs:98-108`).
     const centreStatePath = `${base}/centre`
     mkdirSync(centreStatePath, { recursive: true })
-    // The a5sf deployment keys (`centreStatePath`, `a5sfMemberPolicies`) are part of the shipped row
+    // The sandbox-first deployment keys (`centreStatePath`, `a5sfMemberPolicies`) are part of the shipped row
     // config type; this fixture states them explicitly so a drift in the centre's required inputs fails
     // HERE rather than as a runtime refusal.
     const config: TeamPluginConfig = {

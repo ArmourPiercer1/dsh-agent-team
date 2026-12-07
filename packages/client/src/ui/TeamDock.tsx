@@ -9,7 +9,7 @@
  * entry activates the "团队" view tab (D13) and the chevron toggles the
  * expansion.
  *
- * P9-T5 (S3-C) mechanical adaptation (plan §8.6): the dock reads the vNext
+ * P9-T5 (S3-C) mechanical adaptation (plan §8.6): the dock reads the Team-mode
  * projection mirror + normalized snapshot instead of the leader-keyed view
  * mirror; N comes from the projection lifecycle (never the session log), M
  * from the frozen team-wide ledger summary (never a per-row sum), and the

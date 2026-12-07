@@ -42,7 +42,7 @@
  * matchers used: toBe / toEqual (+.not) only — `undefined` is pinned
  * via `toBe(undefined)` (the shim surface has no toBeUndefined).
  *
- * SELF-CLEANLINESS: this file is inside the P4-T6 whole-tree scanner's
+ * SELF-CLEANLINESS: this file is inside the census whole-tree scanner's
  * scope (`packages/**`), so no legacy Team SessionEvent denylist token
  * may appear in this source — none does.
  *

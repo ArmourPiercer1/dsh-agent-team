@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "2a53404182f06f50c882c415ccb2aeb2d83f14a3",
+  "generated_from": "2caf136a4a9f3b89516945b224027a992f10ddd5",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 391,
+        "files": 365,
         "path": 62,
-        "identifier": 963,
-        "prose": 499,
-        "occurrences": 1524
+        "identifier": 961,
+        "prose": 441,
+        "occurrences": 1464
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -236,52 +236,28 @@
         "packages/client/package.json": {
           "identifier": 1
         },
-        "packages/client/src/model/ledger-adapter.ts": {
-          "prose": 1
-        },
         "packages/client/src/model/team-create-flow.ts": {
           "prose": 1
         },
-        "packages/client/src/model/team-dock-model.ts": {
-          "prose": 1
-        },
         "packages/client/src/model/team-members-model.ts": {
-          "prose": 2
-        },
-        "packages/client/src/model/team-timeline-model.ts": {
           "prose": 1
         },
         "packages/client/src/plugin/client.ts": {
           "identifier": 1
         },
-        "packages/client/src/plugin/team-mount-core.ts": {
-          "prose": 1
-        },
         "packages/client/src/state/team-session-resolution.ts": {
-          "prose": 6
+          "prose": 5
         },
         "packages/client/src/transport/team-remote-client.ts": {
           "prose": 10
         },
-        "packages/client/src/ui/TeamActivity.tsx": {
-          "prose": 1
-        },
-        "packages/client/src/ui/TeamDock.tsx": {
-          "prose": 1
-        },
         "packages/client/src/ui/TeamLedger.tsx": {
-          "prose": 3
-        },
-        "packages/client/src/ui/TeamMembers.tsx": {
-          "prose": 3
-        },
-        "packages/client/src/ui/TeamSettingsSection.tsx": {
-          "prose": 1
-        },
-        "packages/client/src/ui/TeamTimeline.tsx": {
           "prose": 2
         },
-        "packages/client/src/ui/TeamView.tsx": {
+        "packages/client/src/ui/TeamMembers.tsx": {
+          "prose": 2
+        },
+        "packages/client/src/ui/TeamTimeline.tsx": {
           "prose": 1
         },
         "packages/client/src/ui/locales.ts": {
@@ -343,57 +319,37 @@
         "packages/contracts/package.json": {
           "identifier": 1
         },
-        "packages/contracts/src/dto/common.ts": {
-          "prose": 1
-        },
-        "packages/contracts/src/dto/session-binding.ts": {
-          "prose": 1
-        },
-        "packages/contracts/src/errors.ts": {
-          "prose": 1
-        },
-        "packages/contracts/src/ids/common.ts": {
-          "prose": 1
-        },
-        "packages/contracts/src/ids/session-id.ts": {
-          "prose": 2
-        },
         "packages/contracts/src/index.ts": {
-          "identifier": 2,
-          "prose": 1
+          "identifier": 1
         },
         "packages/contracts/src/legacy-vocabulary.ts": {
-          "prose": 10
+          "prose": 2
         },
         "packages/domain/README.md": {
           "identifier": 2,
           "prose": 2
         },
         "packages/domain/authority-envelope/src/authority-envelope.ts": {
-          "identifier": 1,
-          "prose": 1
+          "identifier": 1
         },
         "packages/domain/blueprint/src/blueprint-v4.ts": {
           "identifier": 1
         },
         "packages/domain/blueprint/src/index.ts": {
-          "identifier": 1,
-          "prose": 1
+          "identifier": 1
         },
         "packages/domain/blueprint/src/migration-report.ts": {
           "identifier": 1
         },
         "packages/domain/blueprint/src/parse.ts": {
-          "identifier": 1,
-          "prose": 4
+          "prose": 1
         },
         "packages/domain/blueprint/src/schema.ts": {
           "identifier": 1,
-          "prose": 4
+          "prose": 1
         },
         "packages/domain/blueprint/src/types.ts": {
-          "identifier": 1,
-          "prose": 1
+          "identifier": 1
         },
         "packages/domain/blueprint/src/validate.ts": {
           "prose": 1
@@ -403,9 +359,6 @@
         },
         "packages/domain/package.json": {
           "identifier": 1
-        },
-        "packages/domain/policy/src/contracts-mirror.ts": {
-          "prose": 2
         },
         "packages/domain/test/a5fl1-blueprint-v4-flip.test.ts": {
           "identifier": 1
@@ -528,22 +481,7 @@
         "packages/remote/test/tcm-m1-remote-v2.test.ts": {
           "prose": 3
         },
-        "packages/runtime/activity/projection.ts": {
-          "prose": 3
-        },
-        "packages/runtime/agent-setup/binder/binder.ts": {
-          "prose": 1
-        },
-        "packages/runtime/agent-setup/binder/types.ts": {
-          "prose": 2
-        },
-        "packages/runtime/agent-setup/model/types.ts": {
-          "prose": 1
-        },
         "packages/runtime/agent-setup/preset/types.ts": {
-          "prose": 1
-        },
-        "packages/runtime/fork-reconciliation/index.ts": {
           "prose": 1
         },
         "packages/runtime/jobs-gateway/README.md": {
@@ -558,19 +496,7 @@
         "packages/runtime/member-io-policy/src/types.ts": {
           "identifier": 1
         },
-        "packages/runtime/member-residency/types.ts": {
-          "prose": 1
-        },
-        "packages/runtime/mutation/errors.ts": {
-          "prose": 1
-        },
-        "packages/runtime/mutation/types.ts": {
-          "prose": 1
-        },
         "packages/runtime/package.json": {
-          "prose": 1
-        },
-        "packages/runtime/root-binding/types.ts": {
           "prose": 1
         },
         "packages/runtime/src/plugin/host.ts": {
@@ -587,7 +513,7 @@
         },
         "packages/runtime/src/plugin/s6-remote.ts": {
           "identifier": 3,
-          "prose": 35
+          "prose": 34
         },
         "packages/runtime/src/plugin/types.ts": {
           "identifier": 1
@@ -703,7 +629,7 @@
         },
         "packages/runtime/src/plugin/vnext/root.ts": {
           "path": 1,
-          "prose": 5
+          "prose": 4
         },
         "packages/runtime/src/plugin/vnext/row-refusal-entry.ts": {
           "path": 1,
@@ -949,20 +875,11 @@
           "path": 1,
           "identifier": 3
         },
-        "packages/storage/operations/journal.ts": {
-          "prose": 1
-        },
-        "packages/storage/operations/types.ts": {
-          "prose": 1
-        },
         "packages/storage/package.json": {
           "prose": 1
         },
-        "packages/storage/repositories/session-bindings.ts": {
-          "prose": 1
-        },
         "packages/testkit/fault-injection/session-event-scan.mjs": {
-          "prose": 2
+          "prose": 1
         },
         "packages/testkit/package.json": {
           "prose": 1
@@ -1049,7 +966,7 @@
         },
         "packages/testkit/test/p4t6-session-event-scan.test.ts": {
           "identifier": 1,
-          "prose": 3
+          "prose": 2
         },
         "packages/testkit/test/t6-9-negative-matrix.test.ts": {
           "identifier": 2
@@ -1287,11 +1204,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 369,
+        "files": 368,
         "path": 151,
         "identifier": 7151,
-        "prose": 199,
-        "occurrences": 7501
+        "prose": 191,
+        "occurrences": 7493
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1602,8 +1519,7 @@
           "identifier": 1
         },
         "packages/runtime/src/plugin/host.ts": {
-          "identifier": 16,
-          "prose": 1
+          "identifier": 16
         },
         "packages/runtime/src/plugin/live/a5sf-governed-realm.d.mts": {
           "path": 1,
@@ -1616,7 +1532,7 @@
         "packages/runtime/src/plugin/live/a5sf-realm-row.mjs": {
           "path": 1,
           "identifier": 211,
-          "prose": 12
+          "prose": 11
         },
         "packages/runtime/src/plugin/live/a5sf-skill-provider.mjs": {
           "path": 1,
@@ -1631,7 +1547,7 @@
         },
         "packages/runtime/src/plugin/types.ts": {
           "identifier": 36,
-          "prose": 3
+          "prose": 2
         },
         "packages/runtime/src/plugin/vnext/agent-bindings.mjs": {
           "identifier": 51,
@@ -1639,9 +1555,6 @@
         },
         "packages/runtime/src/plugin/vnext/realm-lane.mjs": {
           "identifier": 3
-        },
-        "packages/runtime/src/plugin/vnext/team-preset-tools.mjs": {
-          "prose": 1
         },
         "packages/runtime/src/plugin/vnext/tool-executor-mount.d.mts": {
           "identifier": 8
@@ -1663,7 +1576,7 @@
         },
         "packages/runtime/team-services/src/mount.ts": {
           "identifier": 55,
-          "prose": 3
+          "prose": 2
         },
         "packages/runtime/team-services/src/product-assembly.ts": {
           "identifier": 120
@@ -1686,8 +1599,7 @@
           "identifier": 8
         },
         "packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts": {
-          "identifier": 12,
-          "prose": 1
+          "identifier": 12
         },
         "packages/runtime/test/a5p4-lane-hygiene.test.ts": {
           "identifier": 2
@@ -1814,15 +1726,13 @@
           "identifier": 22
         },
         "packages/testkit/test/plugin-dsh-compat.test.ts": {
-          "identifier": 1,
-          "prose": 1
+          "identifier": 1
         },
         "packages/tools/harness/plugin.mjs": {
           "identifier": 2
         },
         "packages/tools/test/p6t6-tool-route-errors.test.ts": {
-          "identifier": 31,
-          "prose": 1
+          "identifier": 31
         },
         "scripts/a5sf-a-layer-arms.mjs": {
           "path": 1,
@@ -2611,11 +2521,11 @@
     },
     "p4t6": {
       "totals": {
-        "files": 137,
+        "files": 112,
         "path": 35,
-        "identifier": 356,
-        "prose": 302,
-        "occurrences": 693
+        "identifier": 355,
+        "prose": 243,
+        "occurrences": 633
       },
       "files": {
         "census-art/census-run.txt": {
@@ -2810,12 +2720,6 @@
         "packages/domain/README.md": {
           "identifier": 1
         },
-        "packages/legacy/session-reader/e2e/run.mjs": {
-          "prose": 1
-        },
-        "packages/legacy/test/p7t7-helpers.ts": {
-          "prose": 2
-        },
         "packages/remote/test/p8t3-negative-scan.d.mts": {
           "prose": 2
         },
@@ -2834,75 +2738,26 @@
         "packages/remote/test/p8t4-negative.test.ts": {
           "prose": 2
         },
-        "packages/runtime/admission/actions.ts": {
-          "prose": 1
-        },
-        "packages/runtime/control/service.ts": {
-          "identifier": 1,
-          "prose": 1
-        },
         "packages/runtime/jobs-gateway/README.md": {
           "prose": 1
         },
-        "packages/runtime/lifecycle/types.ts": {
-          "prose": 1
-        },
-        "packages/runtime/src/plugin/team-session-activation.ts": {
-          "prose": 1
-        },
-        "packages/runtime/src/plugin/team-session-ownership.ts": {
-          "prose": 1
-        },
         "packages/runtime/test/a2-canonical-operation-realfs.d.mts": {
-          "prose": 2
-        },
-        "packages/runtime/test/a2-canonical-operation.test.ts": {
-          "prose": 1
-        },
-        "packages/runtime/test/a2c3-inspect-operation-permission.test.ts": {
-          "prose": 1
-        },
-        "packages/runtime/test/a2c5-read-fingerprint.test.ts": {
-          "prose": 1
-        },
-        "packages/runtime/test/a3-permission-resolver.test.ts": {
-          "prose": 1
-        },
-        "packages/runtime/test/a3p2-permission-assembler-precedence.test.ts": {
-          "prose": 1
-        },
-        "packages/runtime/test/a3p2-permission-assembler-provenance.test.ts": {
-          "prose": 1
-        },
-        "packages/runtime/test/a4p7-a1-14-consumption-revalidation.test.ts": {
           "prose": 1
         },
         "packages/runtime/test/a4p7-carrier-width-under-ceiling.test.ts": {
           "identifier": 1
         },
-        "packages/runtime/test/a4w1-corrupt-warning.test.ts": {
-          "prose": 1
-        },
-        "packages/runtime/test/a4w6-corrupt-not-pending.test.ts": {
-          "prose": 1
-        },
         "packages/runtime/test/a5p7-lane-hygiene.test.ts": {
           "identifier": 4,
-          "prose": 5
-        },
-        "packages/runtime/test/agent-presets-double.d.mts": {
           "prose": 2
         },
-        "packages/runtime/test/issue2-real-preset-restriction.test.ts": {
+        "packages/runtime/test/agent-presets-double.d.mts": {
           "prose": 1
         },
         "packages/runtime/test/p5t6-evict-readmit.test.ts": {
-          "prose": 2
+          "prose": 1
         },
         "packages/runtime/test/p7t5-no-creation-scan.d.mts": {
-          "prose": 2
-        },
-        "packages/runtime/test/p7t5-no-creation-scan.test.ts": {
           "prose": 1
         },
         "packages/testkit/README.md": {
@@ -2913,25 +2768,22 @@
           "identifier": 1
         },
         "packages/testkit/fault-injection/session-event-scan.mjs": {
-          "identifier": 3,
-          "prose": 2
+          "identifier": 3
         },
         "packages/testkit/test/a4p7-merge-gate.test.ts": {
           "identifier": 4,
-          "prose": 7
+          "prose": 1
         },
         "packages/testkit/test/bp1h-blueprint-authoring.test.ts": {
-          "prose": 2
+          "prose": 1
         },
         "packages/testkit/test/p4t6-bookings/load-bookings.d.mts": {
           "path": 1,
-          "identifier": 1,
-          "prose": 1
+          "identifier": 1
         },
         "packages/testkit/test/p4t6-bookings/load-bookings.mjs": {
           "path": 1,
-          "identifier": 3,
-          "prose": 1
+          "identifier": 3
         },
         "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
           "path": 1,
@@ -3067,27 +2919,6 @@
         "packages/testkit/test/p4t6-session-event-scan.test.ts": {
           "path": 1,
           "identifier": 50,
-          "prose": 2
-        },
-        "packages/testkit/test/t6-9-negative-matrix.test.ts": {
-          "prose": 1
-        },
-        "packages/tools/test/a4-corrupt-leg-guard.test.ts": {
-          "prose": 1
-        },
-        "packages/tools/test/issue2-builtin-deny-focused.test.ts": {
-          "prose": 1
-        },
-        "packages/tools/test/p6t6-bypass-scan.d.mts": {
-          "prose": 6
-        },
-        "packages/tools/test/p6t6-bypass-scan.mjs": {
-          "prose": 9
-        },
-        "packages/tools/test/p6t6-bypass-scan.test.ts": {
-          "prose": 2
-        },
-        "packages/tools/test/rc2-team-deny-least-privilege.test.ts": {
           "prose": 1
         },
         "scripts/artifact-check-scratch.mjs": {

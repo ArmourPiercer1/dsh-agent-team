@@ -44,7 +44,7 @@ interface PanGesture {
 
 /** The timeline section props: the team snapshot + ledger, the D9 navigation callback, and the team dictionary. */
 export interface TeamTimelineProps {
-  /** The vNext team UI snapshot (the projection's own reference). */
+  /** The Team-mode UI snapshot (the projection's own reference). */
   snapshot: TeamUiSnapshot
   /** The vNext ledger model: intervals feed the bars, progress rows may extend the domain. */
   ledger: TeamUiLedgerModel

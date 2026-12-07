@@ -1,5 +1,5 @@
 /**
- * Alpha.5 P2 WIRING — the PRODUCT-ROW call site of the a5sf realm mount.
+ * Alpha.5 P2 WIRING — the PRODUCT-ROW call site of the sandbox-first realm mount.
  *
  * WHY THIS MODULE EXISTS: PR #548 shipped the mechanism — `mountA5sfRealm`
  * (`packages/runtime/team-services/src/mount.ts`) plus the guard-consultation

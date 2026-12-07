@@ -52,7 +52,7 @@
  * RUNNER CONSTRAINTS: async scenarios run at module level with top-level
  * await; `it` bodies are synchronous (this repo's plain-node shim).
  *
- * SELF-CLEANLINESS: inside the P4-T6 whole-tree scanner's scope; no legacy
+ * SELF-CLEANLINESS: inside the census whole-tree scanner's scope; no legacy
  * Team SessionEvent denylist token appears.
  *
  * @module @dsh-agent-team/runtime/test/a4p7-a1-14-consumption-revalidation

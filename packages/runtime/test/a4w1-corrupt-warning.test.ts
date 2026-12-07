@@ -45,7 +45,7 @@
  *      while a call it does not name proceeds (an unrelated damaged row
  *      never freezes the Team).
  *
- * SELF-CLEANLINESS: inside the P4-T6 whole-tree scanner's scope; no
+ * SELF-CLEANLINESS: inside the census whole-tree scanner's scope; no
  * legacy Team SessionEvent denylist token appears.
  *
  * @module @dsh-agent-team/runtime/test/a4w1-corrupt-warning

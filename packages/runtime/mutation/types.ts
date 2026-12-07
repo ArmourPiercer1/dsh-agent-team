@@ -169,7 +169,7 @@ export interface CreationFieldMutationRequest {
 
 /**
  * One explicit PolicyState transition (Architecture §20.4, invariant 40:
- * ONLY explicit human / authorized-leader transitions exist in vNext).
+ * ONLY explicit human / authorized-leader transitions exist in Team mode).
  * The transition is itself a future-boundary mutation: it takes effect
  * from the next step boundary; in-flight captures keep the previous
  * state's resolution.

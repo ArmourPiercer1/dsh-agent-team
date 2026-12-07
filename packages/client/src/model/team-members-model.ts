@@ -1,5 +1,5 @@
 /**
- * Pure projection of the vNext team snapshot plus the durable ledger model
+ * Pure projection of the Team-mode snapshot plus the durable ledger model
  * onto the "团队" tab's member-group section: the fixed leading leader row
  * (anchored to the first leader-kind instance, or synthesized from the team
  * session when the rows carry none — the "回到 leader" entry) plus one group

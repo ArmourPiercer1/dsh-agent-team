@@ -27,7 +27,7 @@
  *   control-plane authority. Every durable write of this module goes
  *   through the injected {@link MemberDomainWritePort}; the binder
  *   (P5-T1) only ever reads.
- * - Invariant 42 — vNext has NO Team SessionEvents. This module emits no
+ * - Invariant 42 — Team mode has NO Team SessionEvents. This module emits no
  *   SessionEvents; its observability channel is the binder's
  *   `agent-setup/*` event RECORDS routed through the injected
  *   `TeamAgentSetupSurface` (the T1 event emitter).

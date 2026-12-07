@@ -18,7 +18,7 @@
  * - log/roster line builders — the frozen legacy on-disk vocabulary
  *   (header line, event line with optional `seq`, roster `.md`); legacy
  *   Team event names come exclusively from the contracts detection
- *   vocabulary (the p4t6 denylist is honored: no event literal anywhere);
+ *   vocabulary (the census denylist is honored: no event literal anywhere);
  * - {@link buildP7T7LegacyHome} / {@link buildP7T7NativeHome} — the shared
  *   fixture homes (legacy team + native-only);
  * - {@link assertLegacyCode} / {@link captureError} — the closed-vocabulary
@@ -41,7 +41,7 @@ import {
 
 // ---------------------------------------------------------------------------
 // Legacy Team event names (detection vocabulary only — derived, never
-// literal, per the p4t6 scanner contract)
+// literal, per the census scanner contract)
 // ---------------------------------------------------------------------------
 
 /** Resolve one legacy Team event name by its unique suffix (never a literal). */

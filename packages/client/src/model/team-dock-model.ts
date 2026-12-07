@@ -1,5 +1,5 @@
 /**
- * Pure projection of the vNext team snapshot into the input dock bar: the
+ * Pure projection of the Team-mode snapshot into the input dock bar: the
  * D23 team-wide counts (running member instances, the frozen pending
  * control count) for the collapsed readout, plus the compact expanded
  * content (current-roster member status rows and current-work activity

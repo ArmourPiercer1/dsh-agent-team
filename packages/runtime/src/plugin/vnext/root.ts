@@ -436,7 +436,7 @@ import { isTeamPluginError, TEAM_PLUGIN_ERROR_CODES, TeamPluginError } from '../
  * The ephemeral {@link MutationStore} of the S5A production root.
  *
  * The durable backend for A22 mutation records is not part of the frozen
- * S5A seam set (the vNext storage model carries no mutation-record table;
+ * S5A seam set (the Team-mode storage model carries no mutation-record table;
  * the durable mutation surface of the frozen world is the `overrides`
  * repository through A23 + the TeamSession/MemberInstance records). The
  * service itself is fully assembled and reachable; its store is

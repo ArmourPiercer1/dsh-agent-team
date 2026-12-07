@@ -1,9 +1,9 @@
 /**
- * p4t6-session-event-scan.test.ts — P4-T6 independent TeamDomain audit:
+ * p4t6-session-event-scan.test.ts — census independent TeamDomain audit:
  * committed evidence that the frozen Team SessionEvent denylist (five
  * legacy event strings, five legacy payload symbols, and the legacy
  * declaration-merging pattern on `@deepseek-ai/dsh-session/types`) is
- * absent from the vNext source tree.
+ * absent from the Team-mode source tree.
  *
  * This file is one of exactly two self-referential exclusions of the
  * scanner (the other is `../fault-injection/session-event-scan.mjs`

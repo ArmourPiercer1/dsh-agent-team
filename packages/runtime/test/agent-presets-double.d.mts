@@ -6,7 +6,7 @@
  * for the `./agent-presets-double.mjs` import specifier, while the plain-
  * node/vitest runner loads the `.mjs` natively.
  *
- * This file is inside the P4-T6 whole-tree scanner's scope
+ * This file is inside the census whole-tree scanner's scope
  * (`packages/**`) and is NOT among its two self-excluded files, so it
  * carries zero legacy SessionEvent denylist tokens.
  *

@@ -1,9 +1,9 @@
 /**
- * The closed vNext blueprint document schema.
+ * The closed Team-mode blueprint document schema.
  *
  * Schema target-first (Development Plan §4.3: "parser mechanics →
  * MIGRATE/REFACTOR, old member schema → REPLACE"): this module pins the
- * TARGET shape a vNext blueprint source document must have. The legacy
+ * TARGET shape a Team-mode blueprint source document must have. The legacy
  * "one markdown file = one TeamMemberDefinition" product object is replaced
  * by a single closed document that carries a complete TeamBlueprint:
  *
@@ -31,7 +31,7 @@
  *
  * A blueprint source document is a YAML frontmatter block followed by an
  * (empty) markdown body — the frontmatter mechanism is borrowed algorithmically
- * from the legacy parser (Development Plan §4.3), but the vNext body must be
+ * from the legacy parser (Development Plan §4.3), but the Team-mode body must be
  * empty: all blueprint semantics, including every persona, are structured
  * fields, never freeform prose.
  *

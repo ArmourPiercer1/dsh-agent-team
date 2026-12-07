@@ -254,7 +254,7 @@ export const TEAM_PERSONA_SUFFIX =
 
 /**
  * The two presets this package ships. `order` is deliberately above the host's own (`standard` 1,
- * `cordis` 4) and near the a5sf governed Member (50): these are TEAM presets, and their ids
+ * `cordis` 4) and near the sandbox-first governed Member (50): these are TEAM presets, and their ids
  * (`team-*`) make them explicit rather than silently shadowing a host default.
  */
 export const TEAM_PRESET_SPECS = Object.freeze([

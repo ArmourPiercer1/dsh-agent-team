@@ -26,7 +26,7 @@
  * the storage package, so the fence stays usable before the domain open
  * settles and in test worlds with doubles).
  *
- * Scanned by the P4-T6 zero-Team-SessionEvent audit (zero denylist
+ * Scanned by the census zero-Team-SessionEvent audit (zero denylist
  * vocabulary — this module carries none).
  *
  * @module @dsh-agent-team/runtime/plugin/team-session-ownership

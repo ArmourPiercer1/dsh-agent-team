@@ -67,7 +67,7 @@
  * and captures its results; the `it` bodies are pure synchronous
  * assertions. Shim matchers used: toBe / toEqual (+.not) only.
  *
- * SELF-CLEANLINESS: this file is inside the P4-T6 whole-tree scanner's
+ * SELF-CLEANLINESS: this file is inside the census whole-tree scanner's
  * scope (`packages/**`); it carries ZERO legacy Team SessionEvent
  * denylist vocabulary (the scanner delta for this task is +1 file only).
  */

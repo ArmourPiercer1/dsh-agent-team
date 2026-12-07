@@ -547,7 +547,7 @@ export interface TeamMountComponents {
 }
 
 /**
- * The injected services (only the seams the mount actually reads — vNext
+ * The injected services (only the seams the mount actually reads — Team-mode
  * registers NO conversation chat node, so the legacy marker event face is
  * never consumed; `uiConversation` is injected for its UserText DISPLAY
  * registry only, see issue #851 below).

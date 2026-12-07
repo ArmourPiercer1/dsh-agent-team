@@ -6,7 +6,7 @@
  * ex `TeamTasks.module.css`, the row anatomy, the non-interactive rows —
  * D9 names no click-to-switch for activity rows, so there is no session
  * target to open) while the input model is rewritten from the compat
- * `TeamView['tasks']` (the projection's folded tasks) to the vNext
+ * `TeamView['tasks']` (the projection's folded tasks) to the Team-mode
  * snapshot's `activity` face (the §7.4 current-work rows: per-instance
  * status / subject / summary / currentAction, the adapter's resolution).
  * Display only — NOT workflow authority (UI §25).

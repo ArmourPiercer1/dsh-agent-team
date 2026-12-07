@@ -473,7 +473,7 @@ describe('P3-T6 G3 negative matrix (cross-module)', () => {
     // registry (default ask|deny / required lanes / closed fields on
     // policy+rule+resource / closed tool + resource-kind vocabularies /
     // exact.path rules / bare any). Same count-maintenance edit as the
-    // p4t6 scan pin; the fixture sources themselves live in
+    // census scan pin; the fixture sources themselves live in
     // packages/domain/blueprint/testdata/fixtures.ts.
     expect(NEGATIVE_FIXTURES.length).toBe(47)
     const seenCodes = new Set<string>()

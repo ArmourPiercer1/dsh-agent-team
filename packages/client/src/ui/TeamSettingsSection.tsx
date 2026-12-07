@@ -7,7 +7,7 @@
  * No store, no inject face, no service: the section renders the migrated
  * T1 locale dictionary through the standard `t` seat. The migrated copy
  * still describes the legacy Markdown teammate mechanism; refreshing it to
- * the vNext blueprint flow is a follow-up outside the T9 mount scope (the
+ * the Team-mode blueprint flow is a follow-up outside the T9 mount scope (the
  * plan calls this section "optional minimal").
  */
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'

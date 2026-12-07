@@ -1,5 +1,5 @@
 /**
- * load-bookings.mjs — the p4t6 scannable-file ledger, collected by
+ * load-bookings.mjs — the census scannable-file ledger, collected by
  * ENUMERATION (u7-w0, 2026-10-26).
  *
  * Until u7-w0 every lane booked its new scannable paths by appending a

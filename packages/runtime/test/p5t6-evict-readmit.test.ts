@@ -7,7 +7,7 @@
  * path (idempotent, no durable duplication), and the unit-level negative
  * proof that a member is NOT a continuable subagent (no subagent channel
  * in any injected handle; every emitted event stays inside the
- * `agent-setup/*` vocabulary — the p4t6 scanner's negative control).
+ * `agent-setup/*` vocabulary — the census scanner's negative control).
  *
  * Mock-first (ruling R28): the agent-runtime boundary is the P5-T1
  * `FakeAgentSetupSurface` + the P5-T6 `FakeResidencyPort`; the durable

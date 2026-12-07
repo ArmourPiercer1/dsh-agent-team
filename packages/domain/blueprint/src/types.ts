@@ -1,5 +1,5 @@
 /**
- * VNext blueprint object model (types only — no runtime code).
+ * Team-mode blueprint object model (types only — no runtime code).
  *
  * Mirrors the frozen Architecture object model:
  *
