@@ -1,0 +1,21 @@
+F1 — #862(B) badge wording, observed this round (v0.3.0-trial.49)
+
+[team panel, C2-team-tab-active.txt]
+  22:    @e49 button "leader · 1 已激活"
+  27:    @e53 button "已激活 暂无动作" [disabled]
+  28:    StaticText "Officer · 0 已激活"
+  29:    @e54 button "创建成员实例" [ctx: Officer · 0 已激活]
+  30:    @e55 button "已结算 暂无动作" [ctx: Officer · 0 已激活]
+  36:    @e60 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。" [ctx: Officer · 0 已激活]
+  37:    StaticText "Worker · 0 已激活"
+  38:    @e61 button "创建成员实例" [ctx: Worker · 0 已激活]
+  39:    @e62 button "已结算 暂无动作" [ctx: Worker · 0 已激活]
+  45:    @e67 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。" [ctx: Worker · 0 已激活]
+
+[dock badge with pending control, E2-after-deny.txt]
+  187:      @e119 button "团队 1 已激活 · 1 待裁决"
+
+[member row with pending control, D3-after-restart-team.txt]
+  36:    @e125 button "已激活 暂无动作 1 项待裁决"
+
+Forbidden strings check: 运行中/活跃 as member badge = 0 occurrences (the one 运行中 hit in D1-hold-ask.txt is the assistant turn status badge, line 209, not a member badge).

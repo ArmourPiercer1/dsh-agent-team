@@ -1,0 +1,31 @@
+{
+  "stamp": "r20261207110000",
+  "tag": "v0.3.0-trial.49",
+  "tag_commit": "bb1addc8a9dee5d22d32331d2483c59f475aa7d4",
+  "host": "dsh 0.2.2-rc.5 (tests/deepseek-harness-next)",
+  "port": 3190,
+  "dsh_home": "tests/homes/r20261207110000-bsk/w1",
+  "teardown_at": "2026-12-07T12:23:43+08:00",
+  "ports_probed": {
+    "3185": "000",
+    "3186": "000",
+    "3187": "000",
+    "3188": "000",
+    "3189": "000",
+    "3190": "000",
+    "3191": "000",
+    "3195": "000",
+    "3199": "000"
+  },
+  "listeners_3185_3199": "none",
+  "host_process": "killed (background job bash-99c2182e00d74806; probe http=000 after)",
+  "bsk_close": "no active session bound to caller scope (daemon restart cleared the scope) — nothing left to close",
+  "bsk_daemon": "stopped",
+  "leftover_bsk_or_host_procs": "none besides the current bash wrapper",
+  "git": "evidence committed to vnext/a1-cut only; no push",
+  "not_touched": [
+    ":3080 stable dev instance",
+    "~/.dsh",
+    "~/.bsk"
+  ]
+}

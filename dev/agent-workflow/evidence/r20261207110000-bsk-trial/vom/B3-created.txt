@@ -1,0 +1,51 @@
+[state session=iywr tab=330539339 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Report current team member count — DSH 本地构建"
+    banner "Report current team member count"
+      navigation "会话层级"
+        StaticText "Report current team member count"
+      @e34 button "更多操作" [has-submenu]
+      @e35 button "打开右侧边栏"
+      @e36 tab "对话" [selected]
+      @e37 tab "轨迹" [unselected]
+      @e38 tab "团队" [ctx: Report current team member count] [unselected]
+      @e39 button "更多会话视图" [has-submenu]
+    StaticText "先用一句话报告当前团队成员数，然后等我下一步指令。"
+    StaticText "11:26"
+    @e40 button "复制" [ctx: 11:26]
+    status "已完成"
+    @e41 button "已完成，用时 3秒"
+    paragraph "I'll load the team-leader-operations skill first, since this task is about operating as a team Leader."
+    paragraph "当前团队成员共 2 个 ：Leader（ inst-leader ）与 Officer（ inst-087jl6z1nrbe ，lifecycle=CREATED）。"
+      strong "2 个"
+      code "inst-leader"
+      code "inst-087jl6z1nrbe"
+      StaticText "当前团队成员共"
+      StaticText "：Leader（"
+      StaticText "）与 Officer（"
+      StaticText "，lifecycle=CREATED）。"
+    paragraph "等待你的下一步指令。"
+    @e42 button "复制" [ctx: 11:26]
+    @e43 button "好的回答"
+    @e44 button "有问题的回答"
+    @e45 button "在新对话中分支"
+    @e46 button "用量 50.2K tok" [has-submenu]
+    StaticText "11:26"
+    region "团队"
+      @e47 button "团队"
+      @e48 button "展开团队概览"
+    status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"
+    @e49 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e50 button "添加文件或调用指令" [has-submenu]
+    @e51 button "访问模式，当前：工作区内修改"
+    @e52 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e53 button "发送消息" [disabled]
+    @e54 button "1 轮 2 步 · 237 tok/s" [has-submenu]
+    @e55 button "50.2K tok · 缓存命中 43%" [has-submenu]
+    @e56 button "上下文已用 3%" [has-submenu]
+    @e57 generic [drag-handle]
+    @e58 generic [drag-handle]
+    @e10 button "打开侧边栏"
