@@ -40,6 +40,9 @@
  */
 
 import { admit, invocationFactsOf } from './admission.js'
+// Issue #869: the ONE canonical test for a mounted MCP tool's model-visible name
+// (`mcp__<serverName>__<rawName>`). The execution-stage classifier below is scoped to that face only.
+import { isMcpPublicToolName } from './tool-surface.mjs'
 // R847 (issue #847): the NON-AUTHORITATIVE human-readable intent projection. It is written into the
 // durable row's `reviewPayload.intent` so the reviewer can read the real command/file size instead of
 // only the fingerprint it is asked to allow. Authorization never reads it.
@@ -127,6 +130,63 @@ function withApprovalNote (result, notice) {
   if (result === undefined || result === null || typeof result !== 'object') return result
   if (!Array.isArray(result.content)) return result
   return { ...result, content: [...result.content, { type: 'text', text: approvalNoteText(notice) }] }
+}
+
+/**
+ * Issue #869: the stable, member-branchable code carried by a CLASSIFIED MCP result failure.
+ *
+ * It is text, not a new wire field and not a durable fact: the member is a model, and the only channel
+ * this seam owns is the tool result it returns. The code names the CAUSE (the V8 single-string limit)
+ * so a member can branch without parsing a V8 message that varies by wording.
+ */
+const MCP_RESULT_EXCEEDS_V8_STRING_LIMIT = 'MCP_RESULT_EXCEEDS_V8_STRING_LIMIT'
+
+/**
+ * Issue #869: turn ONE MCP tool-body rejection into a structured, member-readable tool error.
+ *
+ * WHAT IT IS. A narrow classifier for the measured failure mode: a mounted MCP tool's result is
+ * materialised by the third-party `@modelcontextprotocol/client` SDK, and a result large enough that
+ * V8 cannot build one string rejects with `RangeError: Cannot create a string longer than
+ * 0x1fffffe8 characters` (0x1fffffe8 = 536,870,888 = V8 `MAX_STRING_LENGTH`, i.e. > 512 MiB). The
+ * host's own generic handler would render only `Error: <message>` — no `ok` field, no code — so the
+ * member cannot tell a size failure from a transport fault. This converts that ONE case into the
+ * ordinary tool-error result shape the pipeline already understands.
+ *
+ * WHAT IT IS NOT. Not a size cap: there is no bound to plumb from this seam (the row config has no
+ * incoming-size field, and the SDK's `fetch`/`maxBufferSize` hooks are not passed by the upstream
+ * transport), so the allocation and the wait still happen — this only gives the failure a readable,
+ * stable face. Not argument rewriting, not a new field, not a durable fact.
+ *
+ * MATCHING IS DELIBERATELY CONSERVATIVE, AND BRITTLE BY CONSTRUCTION: the message strings are V8
+ * internals, not a public contract. Both are matched because they are the same underlying limit
+ * (`MAX_STRING_LENGTH`) reported by different V8 paths. The tool name must be a WELL-FORMED public
+ * MCP name (`mcp__<serverName>__<rawName>`, the namespace the MCP mount produces); a non-MCP tool, or
+ * a malformed name, never matches. A V8 wording change degrades SAFELY: the check returns
+ * `undefined`, the catch arm rethrows the original error by identity, and behaviour is exactly the
+ * pre-#869 one.
+ *
+ * @param {unknown} error - the value the tool body rejected with.
+ * @param {unknown} toolName - the execution's model-visible tool name (`exec.name`).
+ * @returns {object|undefined} the structured tool-error result, or `undefined` when not classified.
+ */
+function mcpStringLimitErrorResultOf (error, toolName) {
+  if (!isMcpPublicToolName(toolName)) return undefined
+  const namedRangeError = error instanceof RangeError
+    || (typeof error === 'object' && error !== null && error.name === 'RangeError')
+  if (!namedRangeError) return undefined
+  const message = typeof error === 'object' && error !== null && typeof error.message === 'string'
+    ? error.message
+    : ''
+  if (!message.includes('Cannot create a string longer than') && !message.includes('Invalid string length')) {
+    return undefined
+  }
+  return {
+    isError: true,
+    content: [{
+      type: 'text',
+      text: `[${MCP_RESULT_EXCEEDS_V8_STRING_LIMIT}] the MCP tool ${JSON.stringify(String(toolName))} returned a result that exceeded the V8 single-string limit (0x1fffffe8 characters = 536,870,888 = V8's MAX_STRING_LENGTH, i.e. the 512 MiB single-string limit), so the result could not be materialized. The true byte count is UNKNOWN: the response body was never fully read, so the result is >= 512 MiB. Retry with a smaller page - use the tool's own pagination or its "encoding":"summary" option (or an equivalent size-limiting option) instead of requesting the whole result.`,
+    }],
+  }
 }
 
 /**
@@ -1134,18 +1194,33 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
    */
   const disposeExecute = typeof ctx.on === 'function'
     ? ctx.on('tools/execute', async (exec, next) => {
-      const receipt = takePendingApprovedAskReceipt(exec)
-      if (receipt === undefined) return next()
-      if (retired || closed) {
-        closeApprovedAskReceipt(receipt)
-        return next()
+      try {
+        const receipt = takePendingApprovedAskReceipt(exec)
+        // `return await` (not `return next()`) is REQUIRED: a bare `return promise` inside `try`
+        // hands the rejection past this catch, which would leave the #869 classifier dead on the
+        // common (no-approval-receipt) path.
+        if (receipt === undefined) return await next()
+        if (retired || closed) {
+          closeApprovedAskReceipt(receipt)
+          return await next()
+        }
+        const notice = approvalNotices.get(exec)
+        approvalNotices.delete(exec)
+        const result = await runWithApprovedAskExecutionScope(receipt, () => next())
+        // R158-D2: the caller is told which approval let its call run. Only after the body, only for
+        // this dispatch, and only when the approval actually authorized it.
+        return notice === undefined ? result : withApprovalNote(result, notice)
+      } catch (error) {
+        // Issue #869: the ONE seam that owns a catch around the body. `tools/post-execute` is
+        // bypassed on a body throw (pipeline.ts:296-297, :329-331) and `tools/result` observers have
+        // their return value discarded (:416-422), so this is the only place the rejection can be
+        // classified before the host renders the bare V8 message.
+        const classified = mcpStringLimitErrorResultOf(error, exec?.name)
+        if (classified !== undefined) return classified
+        // EVERY other thrown value passes through COMPLETELY unchanged: same object, by identity.
+        // There is deliberately no default branch here that could swallow or rewrap it.
+        throw error
       }
-      const notice = approvalNotices.get(exec)
-      approvalNotices.delete(exec)
-      const result = await runWithApprovedAskExecutionScope(receipt, () => next())
-      // R158-D2: the caller is told which approval let its call run. Only after the body, only for
-      // this dispatch, and only when the approval actually authorized it.
-      return notice === undefined ? result : withApprovalNote(result, notice)
     })
     : undefined
 
