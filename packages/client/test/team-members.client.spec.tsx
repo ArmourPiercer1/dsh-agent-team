@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Team member-group section (P9-T5, plan §8.4): the `Name · N 活跃` container
+ * Team member-group section (P9-T5, plan §8.4): the `Name · N 已激活` container
  * rows, the fixed leading leader row (anchored to the first leader-kind
  * instance, synthesized from the team session when the rows carry none), the
  * five-state instance rows with the action placeholder and the
@@ -141,9 +141,9 @@ describe('TeamMembers', () => {
     const { container } = render(<TeamMembers {...makeProps()} />)
     expect(container.querySelector('[data-team-members]')).toBeTruthy()
     expect(groupRows(container).map(row => row.textContent)).toEqual([
-      'Lead · 0 活跃',
-      'Alpha · 1 活跃',
-      'Beta · 0 活跃',
+      'Lead · 0 已激活',
+      'Alpha · 1 已激活',
+      'Beta · 0 已激活',
     ])
     expect(groupRows(container)[0]?.tagName).toBe('BUTTON')
   })
@@ -165,7 +165,7 @@ describe('TeamMembers', () => {
       }),
     ])
     const { container } = render(<TeamMembers {...makeProps(team, ledger(), LEADER, openSession)} />)
-    expect(leaderRow(container).textContent).toBe('领导者 · 0 活跃')
+    expect(leaderRow(container).textContent).toBe('领导者 · 0 已激活')
     // UI §16.1/§17.1 (P9 bug #5): the other zero-instance template groups
     // render their own no-instances note — scope the assertion to the
     // synthesized leader group.
@@ -190,17 +190,17 @@ describe('TeamMembers', () => {
     const { container } = render(<TeamMembers {...makeProps(team)} />)
     expect(screen.getByText('已结算')).toBeTruthy()
     expect(screen.getByText('已创建')).toBeTruthy()
-    expect(screen.getByText('运行中')).toBeTruthy()
+    expect(screen.getByText('已激活')).toBeTruthy()
     const byStatus = (status: string): HTMLElement | null =>
       container.querySelector(`[data-member-instance][data-status="${status}"]`)
     expect(byStatus('created')?.querySelector('[data-member-status-text]')?.textContent).toBe('已创建')
-    expect(byStatus('running')?.querySelector('[data-member-status-text]')?.textContent).toBe('运行中')
+    expect(byStatus('running')?.querySelector('[data-member-status-text]')?.textContent).toBe('已激活')
     expect(byStatus('settled')?.querySelector('[data-member-status-text]')?.textContent).toBe('已结算')
   })
 
   it('lists a created instance as a real row in its group (the unbound vocabulary is abolished)', () => {
     const { container } = render(<TeamMembers {...makeProps()} />)
-    expect(screen.getByText('Beta · 0 活跃')).toBeTruthy()
+    expect(screen.getByText('Beta · 0 已激活')).toBeTruthy()
     const beta = container.querySelectorAll<HTMLElement>('[data-member-group]')[2]
     const betaInstance = beta?.querySelector<HTMLElement>('[data-member-instance]')
     expect(betaInstance?.dataset.status).toBe('created')
@@ -264,9 +264,9 @@ describe('TeamMembers', () => {
     expect(openSession).toHaveBeenLastCalledWith('sa1')
     fireEvent.click(instances[2]!)
     expect(openSession).toHaveBeenLastCalledWith('sa2')
-    expect(container.querySelector('[data-member-group-row]')?.textContent).toBe('Lead · 0 活跃')
+    expect(container.querySelector('[data-member-group-row]')?.textContent).toBe('Lead · 0 已激活')
     const alphaGroup = container.querySelectorAll<HTMLElement>('[data-member-group]')[1]
-    expect(alphaGroup?.querySelector('[data-member-group-row]')?.textContent).toBe('Alpha · 2 活跃')
+    expect(alphaGroup?.querySelector('[data-member-group-row]')?.textContent).toBe('Alpha · 2 已激活')
   })
 
   it('highlights the current session\'s group and instance rows only (D7)', () => {
@@ -326,11 +326,11 @@ describe('TeamMembers', () => {
     ])
     const { container } = render(<TeamMembers {...makeProps(team, complete, LEADER, vi.fn(), en)} />)
     expect(groupRows(container).map(row => row.textContent)).toEqual([
-      'Leader · 0 active',
-      'Alpha · 1 active',
-      'Beta · 0 active',
+      'Leader · 0 activated',
+      'Alpha · 1 activated',
+      'Beta · 0 activated',
     ])
-    expect(screen.getByText('Running')).toBeTruthy()
+    expect(screen.getByText('Activated')).toBeTruthy()
     expect(screen.getByText('Bash')).toBeTruthy()
     expect(screen.getByText('1 pending')).toBeTruthy()
     expect(screen.getByText('No instances yet')).toBeTruthy()

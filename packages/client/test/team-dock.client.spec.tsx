@@ -186,11 +186,11 @@ describe('TeamDockPanel', () => {
     // team-wide summary count (2); the D12 leading separator after the title
     // renders with the readout.
     expect(container.querySelector('[data-dock-readout]')?.textContent)
-      .toBe('1 运行中\u2002·\u20022 待裁决')
+      .toBe('1 已激活\u2002·\u20022 待裁决')
     expect(container.querySelector('[data-dock-sep]')?.textContent).toBe('\u2002·\u2002')
     // The jump entry's accessible name derives from its content, keeping the
     // D12 resident readout exposed to assistive tech (no aria-label override).
-    expect(screen.getByRole('button', { name: /团队.*1 运行中.*2 待裁决/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /团队.*1 已激活.*2 待裁决/ })).toBeTruthy()
   })
 
   it('omits the zero-count readout segments and keeps a bare title when both are zero', () => {
@@ -224,7 +224,7 @@ describe('TeamDockPanel', () => {
       ledgerSummary: { latestSequence: 0, totalEntries: 0, byCategory: { ...ZERO_CATEGORIES }, pendingControlCount: 0 },
     })
     const runningRender = render(<TeamDockPanel {...panelProps(runningOnly)} />)
-    expect(runningRender.container.querySelector('[data-dock-readout]')?.textContent).toBe('1 运行中')
+    expect(runningRender.container.querySelector('[data-dock-readout]')?.textContent).toBe('1 已激活')
     expect(runningRender.container.querySelector('[data-dock-sep]')?.textContent).toBe('\u2002·\u2002')
     runningRender.unmount()
   })
@@ -257,7 +257,7 @@ describe('TeamDockPanel', () => {
     expect(members[2]?.dataset.memberStatus).toBe('created')
     // The state dot is aria-hidden and paired with the status in the row label.
     expect(members[0]?.getAttribute('aria-label')).toBe('Lead 已创建')
-    expect(members[1]?.getAttribute('aria-label')).toBe('Alpha 运行中')
+    expect(members[1]?.getAttribute('aria-label')).toBe('Alpha 已激活')
     // Activity rows: subject plus the status label, in snapshot order.
     const activities = container.querySelectorAll<HTMLElement>('[data-dock-activity]')
     expect(activities).toHaveLength(2)
@@ -324,7 +324,7 @@ describe('TeamDockPanel', () => {
     const { container } = render(<TeamDockPanel {...panelProps(snapshot(), vi.fn(), en)} />)
     expect(container.querySelector('[data-dock-title]')?.textContent).toBe('Team')
     expect(container.querySelector('[data-dock-readout]')?.textContent)
-      .toBe('1 running\u2002·\u20022 pending')
+      .toBe('1 activated\u2002·\u20022 pending')
     fireEvent.click(container.querySelector<HTMLElement>('[data-team-dock-toggle]')!)
     expect(container.querySelectorAll('[data-dock-member]')).toHaveLength(3)
     expect(screen.queryByText('No activity progress yet')).toBeNull()
@@ -351,7 +351,7 @@ describe('TeamDock', () => {
     const { container } = render(<TeamDock {...dockProps(MIRROR, MEMBER, { ensureProjection })} />)
     expect(container.querySelector('[data-team-dock]')).toBeTruthy()
     expect(container.querySelector('[data-dock-readout]')?.textContent)
-      .toBe('1 运行中\u2002·\u20022 待裁决')
+      .toBe('1 已激活\u2002·\u20022 待裁决')
     expect(ensureProjection).not.toHaveBeenCalled()
   })
 

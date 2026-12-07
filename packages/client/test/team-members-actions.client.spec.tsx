@@ -310,7 +310,7 @@ describe('TeamMembers S5-B command flows', () => {
     expect(face.pullProjection).toHaveBeenCalledWith(LEADER)
     expect(view.container.querySelector('[data-member-command-error]')).toBeNull()
     // NO optimistic authority patch: the row keeps its projection status.
-    expect(row?.querySelector('[data-member-status-text]')?.textContent).toBe('运行中')
+    expect(row?.querySelector('[data-member-status-text]')?.textContent).toBe('已激活')
   })
 
   it('the message dialog submits member.send with the subject present only when given', async () => {
