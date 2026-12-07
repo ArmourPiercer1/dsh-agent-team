@@ -13934,3 +13934,11 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **bsk 预检（只读，不改状态）**：`bsk doctor` 全绿（daemon pid 6 @ `ws://127.0.0.1:52800`、protocol 2.0 / app 0.6.0、**extension connected 1 browser**、local pairing 可用）；`ss -ltn` 里 318x 无监听、52800 正常。⇒ 01:00Z 那轮 trial 不会在"浏览器根本没连上"上浪费 20 分钟。
 - **提交**：`37b05f420`（docs-only，无产品代码、无行为变更、无需门禁），已推 `vnext/a1-cut`。
 - **发布门不动**：`.49` 是 shipped **trial 不是 release**；`.48`/`.47` 未移动；PR #822 仍 **DRAFT**；`CORE PATCH BUDGET = 0`；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
+
+## Round 207 — 2026-12-07 08:57 (+08) — #858 是"改好但没人知道已发货"；#835 出方案（幽灵团队 = 启动即建团队）
+
+- **#858 已发货回帖**：`e81c8fe9e`（create-or-adopt）**在 `.49` 里**——`git tag --contains e81c8fe9e` → `v0.3.0-trial.49`。上一条 issue 评论停在"分支已落地、未合并"，按指南装 trial 的人根本不知道已经能拿到修好的版本 ⇒ 这是一类**静默未发货**的记账缺口（和本轮 tag 之前的 #853/#860/#861/#862 同一类）。回帖写了 tag/tag 对象/peel、安装与"核对 40-hex commit"、可自查的三处代码位置（`agent-bindings.mjs` 的 `rootAdopting`/`seedAdopting`、`durableSessionExists` fail-closed、`r193-boot-orphan-adopt.test.ts` 三条 leg）、请作者在真实 home 上验证的具体步骤，并**明写不声称**（没有在他那个 home 上复演"半个团队"的耐久态）。https://github.com/ArmourPiercer1/dsh-agent-team/issues/835（下一行才是 #835）→ 实际 #858 回帖：https://github.com/ArmourPiercer1/dsh-agent-team/issues/858#issuecomment-7468073555
+- **#835 根因（只读）**：全新 home 首屏的「团队 1 运行中」不是 UI bug，是 **boot 期就把"团队"建好了**——发货行 `bootPhase: create-or-open` + `rootSessionId: team-root`（`cordis.patch.yml:94-95`）；全新 medium 上它解析成 `create`（`host.ts:2091-2092`，这是 round 138 的重启安全修法）；`create` 在生产路径 `createAndStartTeam({rootSessionId:'team-root'})` 铸 TeamSession+binding+Leader（`root.ts:6096-6114`），随后 `ensureReviewOfficer(…,{strict:true})` 按 #825 把 Officer 也 admit 出来（`root.ts:6268-6276`）。**"团队的创建"被绑在了"进程的启动"上**：启动 = 建团队。
+- **方案文档**：`docs/plans/issue-fix/ISSUE-835-PHANTOM-ANCHOR-TEAM.md`（A 惰性 anchor = 架构改动需单独立项；B 铸但不可见 = 需一条可判定的"系统 anchor"标记/可能新增 wire 字段；C 只延后 Officer **不成立**（重开 #825 的"第一个 ask 静默丢失"）；D 只披露）。**建议：先 D（已做）、再 B、A 单独立项**；另一项裁决是 `team-root` 在产品语义里到底是"系统默认团队"还是"内部锚点"——它同时决定 #859 的空白根是 bug 还是预期。
+- **已做 D 的一半**：指南 §8 已知形态新增一行（系统 anchor 团队 + **counting trap**：比较 `team_sessions` 行数必须 pre/post 差量）。#835 回帖：https://github.com/ArmourPiercer1/dsh-agent-team/issues/835#issuecomment-7468101562
+- **发布门不动**：`.49` 是 shipped **trial 不是 release**；PR #822 仍 **DRAFT**；无上游补丁、无新 wire 字段；`:3080` / `~/.dsh` / `~/.bsk` 零触碰。
