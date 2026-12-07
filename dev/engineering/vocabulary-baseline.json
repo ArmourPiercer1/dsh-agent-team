@@ -1,0 +1,5505 @@
+{
+  "schema_version": 1,
+  "generated_from": "2a53404182f06f50c882c415ccb2aeb2d83f14a3",
+  "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
+  "markers": {
+    "vNext": {
+      "totals": {
+        "files": 391,
+        "path": 62,
+        "identifier": 963,
+        "prose": 499,
+        "occurrences": 1524
+      },
+      "files": {
+        ".agents/skills/team-blueprint-authoring/SKILL.md": {
+          "identifier": 2
+        },
+        ".agents/skills/team-leader-operations/SKILL.md": {
+          "identifier": 1
+        },
+        ".github/workflows/census-runtime.yml": {
+          "identifier": 2,
+          "prose": 1
+        },
+        ".github/workflows/ci-integration.yml": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "AGENTS.md": {
+          "identifier": 5
+        },
+        "README.md": {
+          "identifier": 3
+        },
+        "census-art/census-run.txt": {
+          "identifier": 1
+        },
+        "census-art/census-transcripts/census-capture-1.txt": {
+          "identifier": 3
+        },
+        "census-art/census-transcripts/census-capture-2.txt": {
+          "identifier": 3
+        },
+        "cordis.patch.yml": {
+          "identifier": 3
+        },
+        "dev/agent-workflow/briefs/G6-REVIEW-brief.md": {
+          "identifier": 4
+        },
+        "dev/agent-workflow/briefs/G8-S1-brief.md": {
+          "identifier": 3
+        },
+        "dev/agent-workflow/briefs/P6-T6-brief.md": {
+          "identifier": 4
+        },
+        "dev/agent-workflow/briefs/P7-T2-brief.md": {
+          "identifier": 4
+        },
+        "dev/agent-workflow/briefs/P7-first-wave-brief.md": {
+          "identifier": 4,
+          "prose": 2
+        },
+        "dev/agent-workflow/briefs/P8-T1-brief.md": {
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/P8-T3-brief.md": {
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/P8-T4-brief.md": {
+          "identifier": 4,
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/exec-contract/brief.md": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/graph.yaml": {
+          "identifier": 39,
+          "prose": 8
+        },
+        "dev/agent-workflow/ledgers/ute-a1-window.json": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.allow.json": {
+          "identifier": 6
+        },
+        "dev/agent-workflow/ledgers/ute-retirement.json": {
+          "identifier": 10
+        },
+        "dev/ci/census-population-baseline.json": {
+          "identifier": 3
+        },
+        "dev/ci/eb3-ci-manifest.json": {
+          "identifier": 11,
+          "prose": 2
+        },
+        "dev/ci/eb3-trusted-tool-sources.json": {
+          "identifier": 5
+        },
+        "dev/ci/test-contracts.json": {
+          "identifier": 2
+        },
+        "dev/engineering/README.md": {
+          "identifier": 1
+        },
+        "docs/BLUEPRINT-VERSIONS.md": {
+          "identifier": 3
+        },
+        "docs/CONVENTIONS.md": {
+          "identifier": 12
+        },
+        "docs/ROUTER_RULES.md": {
+          "identifier": 4
+        },
+        "docs/STATUS.md": {
+          "identifier": 20,
+          "prose": 2
+        },
+        "docs/TEAM-PRESETS.md": {
+          "identifier": 3
+        },
+        "docs/TEST_METHODS.md": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "docs/TRIAL-GUIDE.md": {
+          "identifier": 4
+        },
+        "docs/alpha2-capability-completion-code-review.md": {
+          "prose": 1
+        },
+        "docs/blueprint-authoring.md": {
+          "identifier": 2
+        },
+        "docs/migration/legacy-behavior-inventory.md": {
+          "identifier": 2,
+          "prose": 31
+        },
+        "docs/migration/reuse-map.md": {
+          "prose": 50
+        },
+        "docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md": {
+          "identifier": 2
+        },
+        "docs/plans/active/alpha5-sandbox-first/NATIVE-SOURCE-INVENTORY.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/agent-testing-infrastructure-20261114/README.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/ADR-alpha5-tool-io-governance.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md": {
+          "identifier": 6,
+          "prose": 2
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/P0-independent-adapter-poc-implementation-guide.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/alpha5-s0-pr0-pr8-implementation-plan.md": {
+          "prose": 6
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/architecture.md": {
+          "prose": 2
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md": {
+          "identifier": 5,
+          "prose": 15
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/pr8-accept/README.md": {
+          "identifier": 5,
+          "prose": 2
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/pr8-accept/acceptance-matrix.json": {
+          "identifier": 2
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/pr8-accept/e2e-skeleton/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/pr8-accept/e2e-skeleton/kit-shape.mjs": {
+          "identifier": 1
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/pr8-accept/e2e-skeleton/suites/registry.mjs": {
+          "prose": 1
+        },
+        "docs/plans/memo/alpha5-tool-io-governance/pr8-accept/migration-negative-cases.json": {
+          "identifier": 3,
+          "prose": 2
+        },
+        "docs/plans/memo/alpha6-review-separation/alpha6-blueprint-router-wake-rebase-20261103.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-1.tsv": {
+          "identifier": 1
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-2.tsv": {
+          "identifier": 1
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-local-capture-1.tsv": {
+          "identifier": 1
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/u7/EXTERNAL-TOOL-CONTROL-DESIGN.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/ute2-settlement-20261120/README.md": {
+          "identifier": 1
+        },
+        "docs/reviews/20261120-1700.txt": {
+          "prose": 1
+        },
+        "docs/terminology.md": {
+          "prose": 1
+        },
+        "docs/trial/TRIAL-REPORT.md": {
+          "identifier": 6
+        },
+        "package.json": {
+          "prose": 1
+        },
+        "packages/client/README.md": {
+          "prose": 1
+        },
+        "packages/client/composition-shim/client-bundle.js": {
+          "identifier": 3,
+          "prose": 62
+        },
+        "packages/client/package.json": {
+          "identifier": 1
+        },
+        "packages/client/src/model/ledger-adapter.ts": {
+          "prose": 1
+        },
+        "packages/client/src/model/team-create-flow.ts": {
+          "prose": 1
+        },
+        "packages/client/src/model/team-dock-model.ts": {
+          "prose": 1
+        },
+        "packages/client/src/model/team-members-model.ts": {
+          "prose": 2
+        },
+        "packages/client/src/model/team-timeline-model.ts": {
+          "prose": 1
+        },
+        "packages/client/src/plugin/client.ts": {
+          "identifier": 1
+        },
+        "packages/client/src/plugin/team-mount-core.ts": {
+          "prose": 1
+        },
+        "packages/client/src/state/team-session-resolution.ts": {
+          "prose": 6
+        },
+        "packages/client/src/transport/team-remote-client.ts": {
+          "prose": 10
+        },
+        "packages/client/src/ui/TeamActivity.tsx": {
+          "prose": 1
+        },
+        "packages/client/src/ui/TeamDock.tsx": {
+          "prose": 1
+        },
+        "packages/client/src/ui/TeamLedger.tsx": {
+          "prose": 3
+        },
+        "packages/client/src/ui/TeamMembers.tsx": {
+          "prose": 3
+        },
+        "packages/client/src/ui/TeamSettingsSection.tsx": {
+          "prose": 1
+        },
+        "packages/client/src/ui/TeamTimeline.tsx": {
+          "prose": 2
+        },
+        "packages/client/src/ui/TeamView.tsx": {
+          "prose": 1
+        },
+        "packages/client/src/ui/locales.ts": {
+          "prose": 4
+        },
+        "packages/client/test/client-architecture-negatives.test.ts": {
+          "prose": 3
+        },
+        "packages/client/test/client-bundle.client.spec.ts": {
+          "prose": 2
+        },
+        "packages/client/test/team-activity.client.spec.tsx": {
+          "prose": 1
+        },
+        "packages/client/test/team-dock-model.client.spec.ts": {
+          "prose": 1
+        },
+        "packages/client/test/team-governance.test.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/client/test/team-handoff.test.ts": {
+          "identifier": 1
+        },
+        "packages/client/test/team-intent-model.test.ts": {
+          "prose": 1
+        },
+        "packages/client/test/team-ledger.client.spec.tsx": {
+          "prose": 1
+        },
+        "packages/client/test/team-legacy.client.spec.tsx": {
+          "prose": 4
+        },
+        "packages/client/test/team-legacy.test.ts": {
+          "prose": 3
+        },
+        "packages/client/test/team-member-commands.test.ts": {
+          "prose": 2
+        },
+        "packages/client/test/team-members-model.client.spec.ts": {
+          "prose": 1
+        },
+        "packages/client/test/team-plugin.client.spec.tsx": {
+          "prose": 5
+        },
+        "packages/client/test/team-remote-client.test.ts": {
+          "prose": 3
+        },
+        "packages/client/test/team-timeline-model.client.spec.ts": {
+          "prose": 1
+        },
+        "packages/contracts/CHANGELOG.md": {
+          "identifier": 1,
+          "prose": 2
+        },
+        "packages/contracts/README.md": {
+          "prose": 3
+        },
+        "packages/contracts/package.json": {
+          "identifier": 1
+        },
+        "packages/contracts/src/dto/common.ts": {
+          "prose": 1
+        },
+        "packages/contracts/src/dto/session-binding.ts": {
+          "prose": 1
+        },
+        "packages/contracts/src/errors.ts": {
+          "prose": 1
+        },
+        "packages/contracts/src/ids/common.ts": {
+          "prose": 1
+        },
+        "packages/contracts/src/ids/session-id.ts": {
+          "prose": 2
+        },
+        "packages/contracts/src/index.ts": {
+          "identifier": 2,
+          "prose": 1
+        },
+        "packages/contracts/src/legacy-vocabulary.ts": {
+          "prose": 10
+        },
+        "packages/domain/README.md": {
+          "identifier": 2,
+          "prose": 2
+        },
+        "packages/domain/authority-envelope/src/authority-envelope.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/domain/blueprint/src/blueprint-v4.ts": {
+          "identifier": 1
+        },
+        "packages/domain/blueprint/src/index.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/domain/blueprint/src/migration-report.ts": {
+          "identifier": 1
+        },
+        "packages/domain/blueprint/src/parse.ts": {
+          "identifier": 1,
+          "prose": 4
+        },
+        "packages/domain/blueprint/src/schema.ts": {
+          "identifier": 1,
+          "prose": 4
+        },
+        "packages/domain/blueprint/src/types.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/domain/blueprint/src/validate.ts": {
+          "prose": 1
+        },
+        "packages/domain/member/src/context-policy.ts": {
+          "prose": 1
+        },
+        "packages/domain/package.json": {
+          "identifier": 1
+        },
+        "packages/domain/policy/src/contracts-mirror.ts": {
+          "prose": 2
+        },
+        "packages/domain/test/a5fl1-blueprint-v4-flip.test.ts": {
+          "identifier": 1
+        },
+        "packages/domain/test/a5fl2-envelope-scope-mirror.test.ts": {
+          "identifier": 1
+        },
+        "packages/domain/test/a5p7-vnext-field-mapping.test.ts": {
+          "path": 1,
+          "identifier": 5
+        },
+        "packages/domain/test/a5sf-v4-member-ceiling-projection.test.ts": {
+          "identifier": 1
+        },
+        "packages/domain/test/a5sr1-tool-binding-placement.test.ts": {
+          "identifier": 1
+        },
+        "packages/domain/test/a5sr2-blueprint-v4-grammar.test.ts": {
+          "identifier": 1,
+          "prose": 2
+        },
+        "packages/domain/test/a5sr3-default-deny-mapping.test.ts": {
+          "identifier": 2
+        },
+        "packages/domain/test/a5sr4-migration-report.test.ts": {
+          "identifier": 1
+        },
+        "packages/domain/test/a5sr5-migration-negative-cases.test.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/domain/test/bp1-blueprint-inspector.test.ts": {
+          "prose": 1
+        },
+        "packages/domain/tool-governance/src/index.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/domain/tool-governance/src/placement.ts": {
+          "identifier": 1
+        },
+        "packages/domain/vnext-field-mapping/src/field-mapping.ts": {
+          "path": 1,
+          "identifier": 2,
+          "prose": 1
+        },
+        "packages/domain/vnext-field-mapping/src/index.ts": {
+          "path": 1,
+          "identifier": 5
+        },
+        "packages/domain/vnext-field-mapping/src/v4-authoring-map.ts": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/legacy/README.md": {
+          "identifier": 2,
+          "prose": 3
+        },
+        "packages/legacy/package.json": {
+          "prose": 1
+        },
+        "packages/legacy/session-reader/format.ts": {
+          "prose": 1
+        },
+        "packages/legacy/teammates-adapter.ts": {
+          "identifier": 1,
+          "prose": 16
+        },
+        "packages/legacy/test/p7t6-teammates-adapter.test.ts": {
+          "prose": 7
+        },
+        "packages/remote/README.md": {
+          "prose": 2
+        },
+        "packages/remote/package.json": {
+          "prose": 1
+        },
+        "packages/remote/src/contracts/catalog.ts": {
+          "prose": 3
+        },
+        "packages/remote/src/contracts/errors.ts": {
+          "prose": 1
+        },
+        "packages/remote/src/contracts/ids.ts": {
+          "prose": 1
+        },
+        "packages/remote/src/contracts/params.ts": {
+          "prose": 6
+        },
+        "packages/remote/src/contracts/request.ts": {
+          "prose": 1
+        },
+        "packages/remote/src/contracts/semantic.ts": {
+          "prose": 1
+        },
+        "packages/remote/src/contracts/version.ts": {
+          "prose": 4
+        },
+        "packages/remote/src/handlers/dispatch.ts": {
+          "prose": 6
+        },
+        "packages/remote/src/handlers/ports.ts": {
+          "prose": 8
+        },
+        "packages/remote/src/handlers/team.ts": {
+          "prose": 4
+        },
+        "packages/remote/test/p8t3-helpers.ts": {
+          "prose": 1
+        },
+        "packages/remote/test/p8t3-negative.test.ts": {
+          "prose": 1
+        },
+        "packages/remote/test/p8t3-version.test.ts": {
+          "prose": 5
+        },
+        "packages/remote/test/p8t4-negative.test.ts": {
+          "prose": 1
+        },
+        "packages/remote/test/tcm-m1-remote-v2.test.ts": {
+          "prose": 3
+        },
+        "packages/runtime/activity/projection.ts": {
+          "prose": 3
+        },
+        "packages/runtime/agent-setup/binder/binder.ts": {
+          "prose": 1
+        },
+        "packages/runtime/agent-setup/binder/types.ts": {
+          "prose": 2
+        },
+        "packages/runtime/agent-setup/model/types.ts": {
+          "prose": 1
+        },
+        "packages/runtime/agent-setup/preset/types.ts": {
+          "prose": 1
+        },
+        "packages/runtime/fork-reconciliation/index.ts": {
+          "prose": 1
+        },
+        "packages/runtime/jobs-gateway/README.md": {
+          "identifier": 7
+        },
+        "packages/runtime/member-io-policy/src/approved-ask-receipt.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/member-io-policy/src/compile.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/member-io-policy/src/types.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/member-residency/types.ts": {
+          "prose": 1
+        },
+        "packages/runtime/mutation/errors.ts": {
+          "prose": 1
+        },
+        "packages/runtime/mutation/types.ts": {
+          "prose": 1
+        },
+        "packages/runtime/package.json": {
+          "prose": 1
+        },
+        "packages/runtime/root-binding/types.ts": {
+          "prose": 1
+        },
+        "packages/runtime/src/plugin/host.ts": {
+          "identifier": 8
+        },
+        "packages/runtime/src/plugin/live/a5sf-realm-row.mjs": {
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/live/ptc-escalation-row.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/projection-source.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/s6-remote.ts": {
+          "identifier": 3,
+          "prose": 35
+        },
+        "packages/runtime/src/plugin/types.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/admission-port.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/admission-port.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/admission.ts": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/agent-bindings.mjs": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/alpha6-ask-case.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/bind-path.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/centre-config.ts": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/centre-install.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/centre-install.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/compatibility-notices.ts": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/context-root.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/context-root.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/execution-facts.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/fact-ledger.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/governed-preset-modules.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "packages/runtime/src/plugin/vnext/host-surface-refusal.d.mts": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/runtime/src/plugin/vnext/host-surface-refusal.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/inbox-discard-receipt.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/inbox-discard-receipt.mjs": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/mcp-face-lane.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/mcp-face-lane.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/mcp-witness-lane.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/member-execution.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/overlay-decision.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/pre-dispatch-abort.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/ptc-product-ruling.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "packages/runtime/src/plugin/vnext/realm-lane.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "packages/runtime/src/plugin/vnext/review-wake-delivery.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/root-delivery.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/root.ts": {
+          "path": 1,
+          "prose": 5
+        },
+        "packages/runtime/src/plugin/vnext/row-refusal-entry.ts": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/session-identity.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/settlement-port.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/stop-drain-lane.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/team-preset-bases.json": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/team-preset-tools.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/template-binding.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-deny-admission.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-deny-admission.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-deny-surface.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-deny-surface.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-executor-mount.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-executor-mount.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/vnext/tool-surface.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-surface.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/work-liveness.d.mts": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/work-liveness.mjs": {
+          "path": 1
+        },
+        "packages/runtime/src/plugin/vnext/work-turn-reader.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/runtime/team-services/src/mount.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/team-services/src/product-assembly.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a3p3-governance-lane-hygiene.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a3p5-permission-notification-lane-hygiene.test.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/test/a3p5-permission-read-wiring.test.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/test/a3p5-permission-splice.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/a4f1-row-version-not-document-version.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a4p2-dual-envelope-mutation.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a4p6-start-gate-entrances.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/a4p7-ceiling-port-assembly-pin.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/a4p7-live-descendant-authority.test.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/test/a4p7-v3-cutover-acceptance.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a4p7-v8-catalog-migration-state.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a4pr0a-fact-type-closed-set.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a5p7-lane-hygiene.test.ts": {
+          "identifier": 13
+        },
+        "packages/runtime/test/a5sf-approval-takeover.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a5sf-bl16-grep-realm.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/a5sf-subprocess-unconfined-realm.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a6-boot-settlement-lanes.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a6-pr2a-lane-hygiene.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a6-pr3-lane-hygiene.test.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/test/a6-root-wiring.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/bound-blueprint-persona-root.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/bp1-dual-team-gate.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/d2-s6-ensure-root-live.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/f15-mcp-live-loss.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/i871-work-liveness.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/issue2-real-preset-restriction.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/issue823-boot-recovery.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/issue823-tool-deny.test.ts": {
+          "identifier": 5
+        },
+        "packages/runtime/test/issue826-restart-root-revive.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/p8s7r1-initial-work.test.ts": {
+          "prose": 5
+        },
+        "packages/runtime/test/p8s7r4-bc23-24-no-mutation.test.ts": {
+          "prose": 2
+        },
+        "packages/runtime/test/pbf-default-artifact-urls.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/permission-overlay-validation.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/r136-issue825-officer.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/r138-review-wake-projection.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/r173-anchor-missing-session-boot.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/r173-catalog-invalid.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/rc2-persona-probe.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/t12a-live-bridge.mjs": {
+          "identifier": 3
+        },
+        "packages/runtime/test/t12m4-remote-mount.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/tcm-g1-s6-integration.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/team-session-activation-glue.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/tool-deny-admission.test.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/test/tool-deny-surface.test.mjs": {
+          "identifier": 2
+        },
+        "packages/runtime/test/u6-pr2-review-r1.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/u6-pr3-bl01-ask-door.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/vnext-admission.test.mjs": {
+          "path": 1,
+          "identifier": 102
+        },
+        "packages/runtime/test/vnext-b-probe-ladder.test.mjs": {
+          "path": 1,
+          "identifier": 23
+        },
+        "packages/runtime/test/vnext-fs-slice.test.mjs": {
+          "path": 1,
+          "identifier": 40
+        },
+        "packages/runtime/test/vnext-os-probe.test.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/runtime/test/vnext-realm-lane.test.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "packages/runtime/test/vnext-template-binding.test.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/runtime/test/vnext-tool-dispatch-shape.test.ts": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/runtime/test/vnext-work-turn-reader.test.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/storage/operations/journal.ts": {
+          "prose": 1
+        },
+        "packages/storage/operations/types.ts": {
+          "prose": 1
+        },
+        "packages/storage/package.json": {
+          "prose": 1
+        },
+        "packages/storage/repositories/session-bindings.ts": {
+          "prose": 1
+        },
+        "packages/testkit/fault-injection/session-event-scan.mjs": {
+          "prose": 2
+        },
+        "packages/testkit/package.json": {
+          "prose": 1
+        },
+        "packages/testkit/test/a4p7-blueprint-version-clean.test.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/a4p75-composition-smoke-classification.test.ts": {
+          "identifier": 8
+        },
+        "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
+          "identifier": 4,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round122tooldispatchshape.json": {
+          "identifier": 2,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round123toolrouteerrors.json": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round129alpha3capability.json": {
+          "identifier": 4
+        },
+        "packages/testkit/test/p4t6-bookings/round132issue823.json": {
+          "identifier": 4
+        },
+        "packages/testkit/test/p4t6-bookings/round133teampresets.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round136issue825.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round139issue824.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round141alpha6officer.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round149handoffnotice.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round172denysurface.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round173bootready.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round173integration.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round185asklanes.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round191issues845846.json": {
+          "identifier": 5
+        },
+        "packages/testkit/test/p4t6-bookings/round193bootorphanadopt.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round219issue871.json": {
+          "identifier": 6
+        },
+        "packages/testkit/test/p4t6-bookings/round72relive.json": {
+          "identifier": 31
+        },
+        "packages/testkit/test/p4t6-bookings/round79predispatch.json": {
+          "identifier": 3
+        },
+        "packages/testkit/test/p4t6-bookings/round84alpha6routing.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round90decomposition.json": {
+          "identifier": 5,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round92ptcruling.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round93alpha6askcase.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-session-event-scan.test.ts": {
+          "identifier": 1,
+          "prose": 3
+        },
+        "packages/testkit/test/t6-9-negative-matrix.test.ts": {
+          "identifier": 2
+        },
+        "packages/testkit/test/t6-helpers.ts": {
+          "prose": 1
+        },
+        "packages/tools/README.md": {
+          "prose": 2
+        },
+        "packages/tools/package.json": {
+          "prose": 1
+        },
+        "scripts/blueprint-authoring.mjs": {
+          "identifier": 1
+        },
+        "scripts/census-plan.test.mjs": {
+          "identifier": 1
+        },
+        "scripts/check-temporary-markers.mjs": {
+          "identifier": 6,
+          "prose": 4
+        },
+        "scripts/diag-call-chain.mjs": {
+          "identifier": 1
+        },
+        "scripts/dispatch-tests.mjs": {
+          "identifier": 3,
+          "prose": 1
+        },
+        "scripts/dist-placements/010-runtime-live-rows.json": {
+          "identifier": 3
+        },
+        "scripts/dist-placements/240-ute-vnext-centre.json": {
+          "path": 1,
+          "identifier": 30,
+          "prose": 1
+        },
+        "scripts/dist-placements/250-round84-alpha6-wake.json": {
+          "identifier": 5
+        },
+        "scripts/dist-placements/260-ute-a1-decomposition.json": {
+          "identifier": 9,
+          "prose": 1
+        },
+        "scripts/dist-placements/270-round93-alpha6-ask-case.json": {
+          "identifier": 3
+        },
+        "scripts/dist-placements/280-round121-tool-executor-mount.json": {
+          "identifier": 4
+        },
+        "scripts/dist-placements/290-round129-context-root.json": {
+          "identifier": 2
+        },
+        "scripts/dist-placements/295-round129-tool-surface.json": {
+          "identifier": 2
+        },
+        "scripts/dist-placements/300-round132-tool-deny.json": {
+          "identifier": 4
+        },
+        "scripts/dist-placements/310-round191-mcp-face-lane.json": {
+          "identifier": 2
+        },
+        "scripts/dist-placements/320-round871-liveness-receipts.json": {
+          "identifier": 4
+        },
+        "scripts/eslint-node-globals/010-runtime-plugin-node-modules.json": {
+          "identifier": 1
+        },
+        "scripts/eslint-node-globals/040-vnext-centre-node-modules.json": {
+          "path": 1,
+          "identifier": 8,
+          "prose": 2
+        },
+        "scripts/gen-team-presets.mjs": {
+          "identifier": 6
+        },
+        "scripts/integration-order.mjs": {
+          "identifier": 5
+        },
+        "scripts/place-dist-glue.mjs": {
+          "identifier": 1
+        },
+        "scripts/prepare-blueprint-v4-flip.mjs": {
+          "identifier": 2
+        },
+        "scripts/team-preset-bases.mjs": {
+          "identifier": 2
+        },
+        "scripts/test-catalog.test.mjs": {
+          "identifier": 9,
+          "prose": 1
+        },
+        "scripts/test-vitest-shim.mjs": {
+          "prose": 1
+        },
+        "scripts/ute-a1-window.mjs": {
+          "identifier": 4
+        },
+        "scripts/version-gate-verify.test.mjs": {
+          "identifier": 1
+        },
+        "tests/README.md": {
+          "identifier": 1
+        },
+        "tests/characterization/probes/agent-lifecycle/index.mjs": {
+          "identifier": 1
+        },
+        "tests/characterization/probes/agent-lifecycle/plugins/lifecycle-host.js": {
+          "identifier": 1,
+          "prose": 2
+        },
+        "tests/checks/eb3-ute-migrated-suites.txt": {
+          "identifier": 3,
+          "prose": 1
+        },
+        "tests/checks/eslint-node-globals.test.mjs": {
+          "identifier": 4
+        },
+        "tests/kits/r191-mcp-face-live/r191-mcp-face-live.mjs": {
+          "identifier": 3
+        },
+        "tests/kits/send-message-liveness-smoke/send-message-liveness-smoke.mjs": {
+          "prose": 1
+        },
+        "tests/kits/work-completion-wakeup-smoke/work-completion-wakeup-smoke.mjs": {
+          "prose": 1
+        },
+        "tests/next-host/host-resolution-consistency.test.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-agentctl/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-agentctl/negative-controls.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-process/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-process/negative-controls.mjs": {
+          "identifier": 9
+        },
+        "tests/ute-g1-process/probe-composition.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-search/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-search/negative-controls.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-shared/retirement.mjs": {
+          "identifier": 10,
+          "prose": 2
+        },
+        "tests/ute-g1-uistate/lane-suite.test.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-uistate/negative-controls.mjs": {
+          "identifier": 8
+        },
+        "tests/ute-g1-web/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-web/negative-controls.mjs": {
+          "identifier": 4
+        },
+        "tests/ute2-settlement/dispatch-settlement.test.mjs": {
+          "identifier": 4,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-f1-ctx.test.mjs": {
+          "identifier": 3
+        },
+        "tests/world-factory/a5sf-native-route-c.test.mjs": {
+          "identifier": 2,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-p01-realm-binding.test.mjs": {
+          "identifier": 4
+        },
+        "tests/world-factory/a5sf-p2-wiring.test.mjs": {
+          "identifier": 2,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-pd12-bash-governance.test.mjs": {
+          "identifier": 3
+        },
+        "tests/world-factory/a5sf-pd13-terminal-read-axis.test.mjs": {
+          "identifier": 3
+        },
+        "tests/world-factory/a5sf-pd29-goal-stop.test.mjs": {
+          "identifier": 2,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-tool-axis.test.mjs": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-window-taxonomy.test.mjs": {
+          "identifier": 6
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake.mjs": {
+          "identifier": 3
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs": {
+          "identifier": 6
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot-d3.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot.mjs": {
+          "identifier": 4
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-real-model.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/lib/a5sf-env-capability.mjs": {
+          "identifier": 8
+        },
+        "tests/world-factory/lib/a5sf-fs-contract-world.d.mts": {
+          "identifier": 1
+        },
+        "tests/world-factory/lib/a5sf-fs-contract-world.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/team-presets.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/u6-arc-d.test.mjs": {
+          "identifier": 4
+        }
+      }
+    },
+    "a5sf": {
+      "totals": {
+        "files": 369,
+        "path": 151,
+        "identifier": 7151,
+        "prose": 199,
+        "occurrences": 7501
+      },
+      "files": {
+        ".agents/skills/team-leader-operations/SKILL.md": {
+          "identifier": 1
+        },
+        ".anchorfix.py": {
+          "identifier": 1
+        },
+        ".github/workflows/census-runtime.yml": {
+          "identifier": 17
+        },
+        ".github/workflows/ci-integration.yml": {
+          "identifier": 32,
+          "prose": 12
+        },
+        "census-art/census-transcripts/census-capture-1.txt": {
+          "identifier": 36
+        },
+        "census-art/census-transcripts/census-capture-2.txt": {
+          "identifier": 36
+        },
+        "cordis.patch.yml": {
+          "identifier": 20,
+          "prose": 2
+        },
+        "dev/agent-workflow/budgets/a5sf-boot-pool-20261103.json": {
+          "path": 1,
+          "identifier": 5
+        },
+        "dev/agent-workflow/graph.yaml": {
+          "identifier": 7,
+          "prose": 2
+        },
+        "dev/agent-workflow/ledgers/arc-a-protected-center.json": {
+          "identifier": 26,
+          "prose": 2
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.allow.json": {
+          "identifier": 2
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.dispositions.json": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.json": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/ledgers/ute-retirement.json": {
+          "identifier": 21
+        },
+        "dev/ci/census-population-baseline.json": {
+          "identifier": 17
+        },
+        "dev/ci/eb3-ci-manifest.json": {
+          "identifier": 138,
+          "prose": 11
+        },
+        "dev/ci/test-contracts.json": {
+          "identifier": 1
+        },
+        "dev/ci/uncollected-baseline.json": {
+          "identifier": 19
+        },
+        "dev/engineering/candidates/cand-a5sf-fs-search-1.json": {
+          "path": 1,
+          "identifier": 12
+        },
+        "dev/engineering/candidates/cand-v0.1.6-1.json": {
+          "identifier": 89
+        },
+        "dev/engineering/candidates/cand-v0.1.6-2.json": {
+          "identifier": 89
+        },
+        "dev/engineering/candidates/cand-v0.1.6-3.json": {
+          "identifier": 91
+        },
+        "dev/engineering/candidates/cand-v0.1.6-4.json": {
+          "identifier": 91
+        },
+        "dev/engineering/candidates/cand-v0.1.6-5.json": {
+          "identifier": 91
+        },
+        "docs/CONVENTIONS.md": {
+          "identifier": 12
+        },
+        "docs/DEV-LIVE-OPERATOR-GUIDE.md": {
+          "identifier": 7
+        },
+        "docs/INSTALL.md": {
+          "identifier": 2
+        },
+        "docs/PREVIEW-STOP-SEMANTICS.md": {
+          "identifier": 2
+        },
+        "docs/ROUTER_RULES.md": {
+          "identifier": 4
+        },
+        "docs/STATUS.md": {
+          "identifier": 50
+        },
+        "docs/TEAM-PRESETS.md": {
+          "identifier": 2
+        },
+        "docs/TRIAL-GUIDE.md": {
+          "identifier": 14,
+          "prose": 1
+        },
+        "docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md": {
+          "identifier": 49
+        },
+        "docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md": {
+          "identifier": 90
+        },
+        "docs/plans/active/alpha5-sandbox-first/LIVE-EVIDENCE-LEDGER.md": {
+          "identifier": 32
+        },
+        "docs/plans/active/alpha5-sandbox-first/NATIVE-SOURCE-INVENTORY.md": {
+          "identifier": 51
+        },
+        "docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md": {
+          "identifier": 6
+        },
+        "docs/plans/active/alpha5-sandbox-first/PHASE-REPORT-2026-11-10.md": {
+          "identifier": 24
+        },
+        "docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md": {
+          "identifier": 9
+        },
+        "docs/plans/active/alpha5-sandbox-first/PREVIEW-READINESS-2026-11-15.md": {
+          "identifier": 50
+        },
+        "docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md": {
+          "identifier": 342,
+          "prose": 4
+        },
+        "docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md": {
+          "identifier": 7
+        },
+        "docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md": {
+          "identifier": 261,
+          "prose": 25
+        },
+        "docs/plans/active/alpha5-sandbox-first/V016-PREVIEW-CLOSEOUT-PLAN.md": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "docs/plans/active/alpha5-sandbox-first/V016-RC1-GO-NO-GO.md": {
+          "identifier": 1
+        },
+        "docs/plans/active/alpha5-sandbox-first/WP-AGENT-EXECUTION-REALM.md": {
+          "identifier": 1
+        },
+        "docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md": {
+          "identifier": 22,
+          "prose": 1
+        },
+        "docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md": {
+          "identifier": 43
+        },
+        "docs/plans/memo/alpha5-sandbox-first-20261101/POC-PLAN.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md": {
+          "identifier": 4
+        },
+        "docs/plans/memo/b1-collect-20261116/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/b2-collect-20261116/README.md": {
+          "identifier": 6
+        },
+        "docs/plans/memo/b3-collect-20261116/README.md": {
+          "identifier": 62,
+          "prose": 1
+        },
+        "docs/plans/memo/m7a-real-host-20261115/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/m7b1-b4-20261116/README.md": {
+          "identifier": 3
+        },
+        "docs/plans/memo/perf-diag-20261115/README.md": {
+          "identifier": 4
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-1.tsv": {
+          "identifier": 17
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-2.tsv": {
+          "identifier": 17
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-local-capture-1.tsv": {
+          "identifier": 17
+        },
+        "docs/plans/memo/perf-diag-20261115/top20-both-captures.tsv": {
+          "identifier": 3
+        },
+        "docs/plans/memo/perf-diag-20261115/trace-per-file.tsv": {
+          "identifier": 4
+        },
+        "docs/plans/memo/perf-diag-20261115/trace-summary.txt": {
+          "identifier": 3
+        },
+        "docs/plans/memo/perf-rank1-20261116/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/perf-rank3a-20261116/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/residual-fixes-20261116/README.md": {
+          "identifier": 10,
+          "prose": 2
+        },
+        "docs/plans/memo/tinf-m1-catalog-20261114/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/tinf-m6-retire-handlists-20261115/README.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/tinf-observer-20261119/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/uncollected-audit-20261115/README.md": {
+          "identifier": 138
+        },
+        "docs/plans/memo/uncollected-audit-20261115/decisions.tsv": {
+          "identifier": 118
+        },
+        "docs/plans/memo/ute-g1-20261120/CONTRACT.md": {
+          "identifier": 6
+        },
+        "docs/plans/memo/ute-g1-20261120/FS-ERROR-PROTOCOL.md": {
+          "identifier": 32
+        },
+        "docs/plans/memo/ute-g1-20261120/README.md": {
+          "identifier": 6
+        },
+        "docs/plans/memo/ute-g1-20261120/RELEASE-REQUEST-2026-11-21.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/ute-g1-fs-20261119/README.md": {
+          "identifier": 6
+        },
+        "docs/plans/memo/ute-p0-20261121/02-SERVING-CENSUS.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/ute-p0-20261121/07-A1-SEAM-DECISION.md": {
+          "identifier": 3
+        },
+        "docs/plans/memo/ute1-fs-binding-20261120/README.md": {
+          "identifier": 6
+        },
+        "docs/plans/memo/ute2-settlement-20261120/README.md": {
+          "identifier": 1
+        },
+        "docs/trial/TRIAL-REPORT.md": {
+          "identifier": 7
+        },
+        "docs/trial/install-trial-profile.sh": {
+          "identifier": 6
+        },
+        "docs/trial/trial-team.v5.yaml": {
+          "identifier": 2
+        },
+        "package.json": {
+          "identifier": 1
+        },
+        "packages/client/test/team-creation-panel.client.spec.tsx": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/client/test/team-intent-model.test.ts": {
+          "identifier": 1
+        },
+        "packages/domain/blueprint/src/blueprint-v4.ts": {
+          "identifier": 1
+        },
+        "packages/domain/test/a5sf-v4-member-ceiling-projection.test.ts": {
+          "path": 1,
+          "identifier": 4
+        },
+        "packages/runtime/lifecycle/admission-state.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/lifecycle/quiesce.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/member-io-policy/src/approval-takeover.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/member-io-policy/src/approved-ask-receipt.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/member-io-policy/src/compile.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/member-io-policy/src/invocation.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/member-io-policy/src/provider-capabilities.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/member-io-policy/src/trust-registry.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/host.ts": {
+          "identifier": 16,
+          "prose": 1
+        },
+        "packages/runtime/src/plugin/live/a5sf-governed-realm.d.mts": {
+          "path": 1,
+          "identifier": 6
+        },
+        "packages/runtime/src/plugin/live/a5sf-governed-realm.mjs": {
+          "path": 1,
+          "identifier": 32
+        },
+        "packages/runtime/src/plugin/live/a5sf-realm-row.mjs": {
+          "path": 1,
+          "identifier": 211,
+          "prose": 12
+        },
+        "packages/runtime/src/plugin/live/a5sf-skill-provider.mjs": {
+          "path": 1,
+          "identifier": 12
+        },
+        "packages/runtime/src/plugin/live/a5sf-web-transport.mjs": {
+          "path": 1,
+          "identifier": 19
+        },
+        "packages/runtime/src/plugin/live/closed-tool-arguments.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/types.ts": {
+          "identifier": 36,
+          "prose": 3
+        },
+        "packages/runtime/src/plugin/vnext/agent-bindings.mjs": {
+          "identifier": 51,
+          "prose": 1
+        },
+        "packages/runtime/src/plugin/vnext/realm-lane.mjs": {
+          "identifier": 3
+        },
+        "packages/runtime/src/plugin/vnext/team-preset-tools.mjs": {
+          "prose": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-executor-mount.d.mts": {
+          "identifier": 8
+        },
+        "packages/runtime/src/plugin/vnext/tool-executor-mount.mjs": {
+          "identifier": 25
+        },
+        "packages/runtime/team-services/src/fs.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/team-services/src/guard-observability.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/team-services/src/index.ts": {
+          "identifier": 26
+        },
+        "packages/runtime/team-services/src/install.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/team-services/src/mount.ts": {
+          "identifier": 55,
+          "prose": 3
+        },
+        "packages/runtime/team-services/src/product-assembly.ts": {
+          "identifier": 120
+        },
+        "packages/runtime/team-services/src/subprocess.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/team-services/src/terminal-pty.ts": {
+          "identifier": 4,
+          "prose": 1
+        },
+        "packages/runtime/team-services/src/terminal.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/runtime/team-services/src/types.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/team-services/src/web.ts": {
+          "identifier": 8
+        },
+        "packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts": {
+          "identifier": 12,
+          "prose": 1
+        },
+        "packages/runtime/test/a5p4-lane-hygiene.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/a5p7-lane-hygiene.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a5sf-approval-takeover.test.ts": {
+          "path": 1,
+          "identifier": 10
+        },
+        "packages/runtime/test/a5sf-bl16-grep-realm.test.ts": {
+          "path": 1,
+          "identifier": 21
+        },
+        "packages/runtime/test/a5sf-confined-subprocess.test.ts": {
+          "path": 1,
+          "identifier": 10
+        },
+        "packages/runtime/test/a5sf-invocation.test.ts": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/runtime/test/a5sf-member-ask-unenforceable.test.ts": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/runtime/test/a5sf-member-policy.test.ts": {
+          "path": 1,
+          "identifier": 4
+        },
+        "packages/runtime/test/a5sf-os-runner.test.ts": {
+          "path": 1,
+          "identifier": 11
+        },
+        "packages/runtime/test/a5sf-path-rules.test.ts": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/runtime/test/a5sf-pd17-fs-policy.test.ts": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/runtime/test/a5sf-pd20-admission-close.test.ts": {
+          "path": 1,
+          "identifier": 4
+        },
+        "packages/runtime/test/a5sf-pd20-closed-arguments.test.ts": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/runtime/test/a5sf-provider-composition.test.ts": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/runtime/test/a5sf-service-install.test.ts": {
+          "path": 1,
+          "identifier": 9
+        },
+        "packages/runtime/test/a5sf-subprocess-contract.test.ts": {
+          "path": 1,
+          "identifier": 6
+        },
+        "packages/runtime/test/a5sf-subprocess-unconfined-realm.test.ts": {
+          "path": 1,
+          "identifier": 19
+        },
+        "packages/runtime/test/a5sf-terminal-lifecycle.test.ts": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/runtime/test/a5sf-trust-registry.test.ts": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/runtime/test/a5w-integration-wiring.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/issue2-real-preset-restriction.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/t12a-live-bridge.d.mts": {
+          "identifier": 2,
+          "prose": 1
+        },
+        "packages/runtime/test/t12a-live-bridge.mjs": {
+          "identifier": 5,
+          "prose": 4
+        },
+        "packages/runtime/test/vnext-admission.test.mjs": {
+          "identifier": 19
+        },
+        "packages/runtime/test/vnext-b-probe-ladder.test.mjs": {
+          "identifier": 12
+        },
+        "packages/runtime/test/vnext-fs-slice.test.mjs": {
+          "identifier": 9
+        },
+        "packages/runtime/test/vnext-os-probe.test.mjs": {
+          "identifier": 3
+        },
+        "packages/runtime/test/vnext-tool-dispatch-shape.test.ts": {
+          "identifier": 11
+        },
+        "packages/testkit/test/a4p7-blueprint-version-clean.test.ts": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round122tooldispatchshape.json": {
+          "identifier": 3
+        },
+        "packages/testkit/test/p4t6-bookings/round123toolrouteerrors.json": {
+          "identifier": 6
+        },
+        "packages/testkit/test/p4t6-bookings/round185asklanes.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round191issues845846.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round72relive.json": {
+          "identifier": 22
+        },
+        "packages/testkit/test/plugin-dsh-compat.test.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/tools/harness/plugin.mjs": {
+          "identifier": 2
+        },
+        "packages/tools/test/p6t6-tool-route-errors.test.ts": {
+          "identifier": 31,
+          "prose": 1
+        },
+        "scripts/a5sf-a-layer-arms.mjs": {
+          "path": 1,
+          "identifier": 23,
+          "prose": 1
+        },
+        "scripts/a5sf-diag.mjs": {
+          "path": 1,
+          "identifier": 11,
+          "prose": 4
+        },
+        "scripts/a5sf-governed-preset-surface.mjs": {
+          "path": 1,
+          "identifier": 6,
+          "prose": 1
+        },
+        "scripts/a5sf-preflight.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "scripts/check-temporary-markers.mjs": {
+          "identifier": 31,
+          "prose": 2
+        },
+        "scripts/ci-local.test.mjs": {
+          "identifier": 2
+        },
+        "scripts/dist-placements/120-a5sf-p2-wiring.json": {
+          "path": 1,
+          "identifier": 4,
+          "prose": 1
+        },
+        "scripts/dist-placements/150-a5sf-governed-preset.json": {
+          "path": 1,
+          "identifier": 5
+        },
+        "scripts/dist-placements/180-a5sf-pd20-closed-arguments.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/190-a5sf-pd29-service-seam.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "scripts/dist-placements/210-a5sf-pd30-web-transport.json": {
+          "path": 1,
+          "identifier": 3
+        },
+        "scripts/dist-placements/280-round121-tool-executor-mount.json": {
+          "identifier": 1
+        },
+        "scripts/eb3-ci-negative-controls.mjs": {
+          "identifier": 25
+        },
+        "scripts/eb3-ci-required.mjs": {
+          "identifier": 14,
+          "prose": 1
+        },
+        "scripts/freeze-candidate.mjs": {
+          "identifier": 3,
+          "prose": 4
+        },
+        "scripts/gen-team-presets.mjs": {
+          "prose": 1
+        },
+        "scripts/test-catalog.test.mjs": {
+          "identifier": 20
+        },
+        "scripts/tinf-m0.test.mjs": {
+          "identifier": 1
+        },
+        "scripts/trial-profile-preflight.mjs": {
+          "identifier": 1
+        },
+        "scripts/trial-profile-preflight.test.mjs": {
+          "identifier": 25
+        },
+        "scripts/ute-cut-closure.mjs": {
+          "identifier": 4
+        },
+        "scripts/ute-cut-closure.test.mjs": {
+          "identifier": 5
+        },
+        "scripts/verify-candidate.mjs": {
+          "prose": 1
+        },
+        "tests/a5sf-diag/a5sf-diag.test.mjs": {
+          "path": 2,
+          "identifier": 7
+        },
+        "tests/a5sf-diag/fixtures/bypass.jsonl": {
+          "path": 1
+        },
+        "tests/a5sf-diag/fixtures/clean.jsonl": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/a5sf-diag/fixtures/duplicate-ceiling.jsonl": {
+          "path": 1
+        },
+        "tests/a5sf-diag/fixtures/failure.jsonl": {
+          "path": 1
+        },
+        "tests/a5sf-diag/fixtures/gap.jsonl": {
+          "path": 1
+        },
+        "tests/a5sf-diag/fixtures/miscope.jsonl": {
+          "path": 1
+        },
+        "tests/a5sf-diag/fixtures/replay.jsonl": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/a5sf-diag/fixtures/unbindable.jsonl": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/checks/eb3-security-suites.txt": {
+          "identifier": 10
+        },
+        "tests/kits/a1-bash-governance-20261112/README.md": {
+          "identifier": 2
+        },
+        "tests/kits/a1-bash-governance-20261112/a1-bash-governance.mjs": {
+          "identifier": 9
+        },
+        "tests/kits/a5sf-golden/SCHEMA.md": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/kits/a5sf-golden/compare.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/kits/a5sf-golden/compare.test.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/kits/a5sf-golden/observations.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/kits/a5sf-golden/vectors.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/kits/a6-cold-wake-20261113/a6-cold-wake.mjs": {
+          "identifier": 9
+        },
+        "tests/kits/a6-cold-wake-nudge-20261113/a6-cold-wake-nudge.mjs": {
+          "identifier": 9
+        },
+        "tests/kits/c1-leader-approval-smoke/c1-leader-approval-smoke.mjs": {
+          "identifier": 10
+        },
+        "tests/kits/joint-acceptance-20261111/run-joint-acceptance.mjs": {
+          "identifier": 17
+        },
+        "tests/kits/packaging-v016/run-packaging-acceptance.mjs": {
+          "identifier": 1
+        },
+        "tests/kits/r191-mcp-face-live/r191-mcp-face-live.mjs": {
+          "identifier": 14
+        },
+        "tests/kits/v016-packaged-acceptance/run-packaged-acceptance.mjs": {
+          "identifier": 2
+        },
+        "tests/kits/wp2-a6-governed-goal/wp2-a6-governed-goal.mjs": {
+          "identifier": 22
+        },
+        "tests/s2-authority/candidate-track-negative-control.test.mjs": {
+          "identifier": 2
+        },
+        "tests/s2-authority/freeze-candidate.test.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-agentctl/golden/SEMANTIC-DIFFERENCES.md": {
+          "identifier": 2
+        },
+        "tests/ute-g1-agentctl/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-agentctl/lib/semantic-differences.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-agentctl/negative-controls.mjs": {
+          "identifier": 3
+        },
+        "tests/ute-g1-agentctl/probe-composition.mjs": {
+          "identifier": 11
+        },
+        "tests/ute-g1-fs/README.md": {
+          "identifier": 3
+        },
+        "tests/ute-g1-fs/golden/COVERAGE.md": {
+          "identifier": 3
+        },
+        "tests/ute-g1-fs/golden/old-path.meta.txt": {
+          "identifier": 5
+        },
+        "tests/ute-g1-fs/lib/old-path.mjs": {
+          "identifier": 6,
+          "prose": 1
+        },
+        "tests/ute-g1-fs/lib/refusal-categories.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-fs/lib/refusal-categories.test.mjs": {
+          "identifier": 3
+        },
+        "tests/ute-g1-fs/product-route-image.test.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-inspect/probe-composition.mjs": {
+          "identifier": 10
+        },
+        "tests/ute-g1-process/README.md": {
+          "identifier": 1
+        },
+        "tests/ute-g1-process/golden/old-path.meta.txt": {
+          "identifier": 3
+        },
+        "tests/ute-g1-process/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-process/lib/effect-oracle.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-process/lib/old-path.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-process/lib/semantic-differences.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-process/lib/world.mjs": {
+          "identifier": 11
+        },
+        "tests/ute-g1-process/negative-controls.mjs": {
+          "identifier": 3
+        },
+        "tests/ute-g1-process/probe-composition.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-search/README.md": {
+          "identifier": 3
+        },
+        "tests/ute-g1-search/golden/old-path.meta.txt": {
+          "identifier": 3
+        },
+        "tests/ute-g1-search/lib/effect-oracle.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-search/lib/new-path.mjs": {
+          "identifier": 14
+        },
+        "tests/ute-g1-search/lib/old-path.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-search/lib/semantic-differences.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-search/lib/world.mjs": {
+          "identifier": 10
+        },
+        "tests/ute-g1-search/probe-composition.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-shared/retirement.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-uistate/lane-suite.test.mjs": {
+          "identifier": 3
+        },
+        "tests/ute-g1-uistate/lib/semantic-differences.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-uistate/negative-controls.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-uistate/probe-composition.mjs": {
+          "identifier": 18
+        },
+        "tests/ute-g1-web/README.md": {
+          "identifier": 2
+        },
+        "tests/ute-g1-web/golden/old-path.meta.txt": {
+          "identifier": 4
+        },
+        "tests/ute-g1-web/lane-suite.test.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-web/lib/effect-oracle.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-web/lib/old-path.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-web/lib/world.mjs": {
+          "identifier": 11
+        },
+        "tests/ute-g1-web/negative-controls.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-web/probe-composition.mjs": {
+          "identifier": 5
+        },
+        "tests/ute1-fs/lib/assembly.mjs": {
+          "identifier": 12
+        },
+        "tests/ute1-fs/native-fs-binding.test.mjs": {
+          "identifier": 2
+        },
+        "tests/ute2-settlement/dispatch-settlement.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/a5sf-acceptance-preflight.test.mjs": {
+          "path": 1,
+          "identifier": 90
+        },
+        "tests/world-factory/a5sf-ask-precedence.test.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/world-factory/a5sf-assembly.test.mjs": {
+          "path": 1,
+          "identifier": 138,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-bash.test.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/world-factory/a5sf-bl42-netdeny.test.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "tests/world-factory/a5sf-capability-defaults.test.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/world-factory/a5sf-debt-register.test.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "tests/world-factory/a5sf-dev-live-slots.test.mjs": {
+          "path": 1,
+          "identifier": 11
+        },
+        "tests/world-factory/a5sf-dev-live.test.mjs": {
+          "path": 1,
+          "identifier": 32
+        },
+        "tests/world-factory/a5sf-dual-plane.test.mjs": {
+          "path": 1,
+          "identifier": 43
+        },
+        "tests/world-factory/a5sf-evidence.test.mjs": {
+          "path": 1,
+          "identifier": 38
+        },
+        "tests/world-factory/a5sf-f1-ctx.test.mjs": {
+          "path": 1,
+          "identifier": 47,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-fs-contract.test.mjs": {
+          "path": 1,
+          "identifier": 19,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-governed-preset.test.mjs": {
+          "path": 1,
+          "identifier": 44
+        },
+        "tests/world-factory/a5sf-harness.test.mjs": {
+          "path": 1,
+          "identifier": 31,
+          "prose": 3
+        },
+        "tests/world-factory/a5sf-instrument-graph.test.mjs": {
+          "path": 1,
+          "identifier": 11
+        },
+        "tests/world-factory/a5sf-native-bash-preservation.test.mjs": {
+          "path": 1,
+          "identifier": 15
+        },
+        "tests/world-factory/a5sf-native-route-c.test.mjs": {
+          "path": 1,
+          "identifier": 99,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-p01-realm-binding.test.mjs": {
+          "path": 1,
+          "identifier": 14
+        },
+        "tests/world-factory/a5sf-p2-seam.test.mjs": {
+          "path": 1,
+          "identifier": 32
+        },
+        "tests/world-factory/a5sf-p2-wiring.test.mjs": {
+          "path": 1,
+          "identifier": 68
+        },
+        "tests/world-factory/a5sf-pd1-revocation-escape.test.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/world-factory/a5sf-pd12-bash-governance.test.mjs": {
+          "path": 1,
+          "identifier": 34
+        },
+        "tests/world-factory/a5sf-pd13-terminal-read-axis.test.mjs": {
+          "path": 1,
+          "identifier": 31
+        },
+        "tests/world-factory/a5sf-pd14-sandbox-root.test.mjs": {
+          "path": 1,
+          "identifier": 16
+        },
+        "tests/world-factory/a5sf-pd15-face-bound-proof.test.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/world-factory/a5sf-pd16-search-read-axis.test.mjs": {
+          "path": 1,
+          "identifier": 28
+        },
+        "tests/world-factory/a5sf-pd17-fs-read-axis.test.mjs": {
+          "path": 1,
+          "identifier": 42
+        },
+        "tests/world-factory/a5sf-pd18-web-ptc.test.mjs": {
+          "path": 1,
+          "identifier": 11,
+          "prose": 3
+        },
+        "tests/world-factory/a5sf-pd19-fact-attribution.test.mjs": {
+          "path": 1,
+          "identifier": 18
+        },
+        "tests/world-factory/a5sf-pd21-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/world-factory/a5sf-pd21-subagent.test.mjs": {
+          "path": 1,
+          "identifier": 14
+        },
+        "tests/world-factory/a5sf-pd23-control-surface.test.mjs": {
+          "path": 1,
+          "identifier": 18
+        },
+        "tests/world-factory/a5sf-pd23-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/world-factory/a5sf-pd24-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 11
+        },
+        "tests/world-factory/a5sf-pd24-surface-ledger.test.mjs": {
+          "path": 1,
+          "identifier": 17,
+          "prose": 1
+        },
+        "tests/world-factory/a5sf-pd25-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/world-factory/a5sf-pd25-unbounded-turn.test.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "tests/world-factory/a5sf-pd26-confined-skill.test.mjs": {
+          "path": 1,
+          "identifier": 24
+        },
+        "tests/world-factory/a5sf-pd26-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "tests/world-factory/a5sf-pd27-confined-web.test.mjs": {
+          "path": 1,
+          "identifier": 26
+        },
+        "tests/world-factory/a5sf-pd27-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 20
+        },
+        "tests/world-factory/a5sf-pd29-goal-stop.test.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/world-factory/a5sf-pd29-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "tests/world-factory/a5sf-pd29-service-seam.test.mjs": {
+          "path": 1,
+          "identifier": 39
+        },
+        "tests/world-factory/a5sf-pd30-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 11
+        },
+        "tests/world-factory/a5sf-pd30-web-preview.test.mjs": {
+          "path": 1,
+          "identifier": 22
+        },
+        "tests/world-factory/a5sf-pd31-read-image.test.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "tests/world-factory/a5sf-pd33-preview-e2e.test.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/world-factory/a5sf-pd34-member-stop.test.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/world-factory/a5sf-product-assembly.test.mjs": {
+          "path": 1,
+          "identifier": 89
+        },
+        "tests/world-factory/a5sf-pty-contract.test.mjs": {
+          "path": 1,
+          "identifier": 13,
+          "prose": 4
+        },
+        "tests/world-factory/a5sf-read-gate.test.mjs": {
+          "path": 1,
+          "identifier": 25
+        },
+        "tests/world-factory/a5sf-run-record-binding.test.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/world-factory/a5sf-search-live.test.mjs": {
+          "path": 1,
+          "identifier": 14
+        },
+        "tests/world-factory/a5sf-sub-contract.test.mjs": {
+          "path": 1,
+          "identifier": 35,
+          "prose": 4
+        },
+        "tests/world-factory/a5sf-tool-axis.test.mjs": {
+          "path": 1,
+          "identifier": 42
+        },
+        "tests/world-factory/a5sf-web-contract.test.mjs": {
+          "path": 1,
+          "identifier": 21
+        },
+        "tests/world-factory/a5sf-web-row.test.mjs": {
+          "path": 1,
+          "identifier": 44
+        },
+        "tests/world-factory/a5sf-web.test.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/world-factory/a5sf-window-taxonomy.test.mjs": {
+          "path": 1,
+          "identifier": 19
+        },
+        "tests/world-factory/drivers/a5sf-live-member/README.md": {
+          "path": 1,
+          "identifier": 11
+        },
+        "tests/world-factory/drivers/a5sf-live-member/run-boot.mjs": {
+          "path": 1,
+          "identifier": 67,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-pd18-web-ptc/README.md": {
+          "path": 1,
+          "identifier": 13
+        },
+        "tests/world-factory/drivers/a5sf-pd18-web-ptc/run-boot.mjs": {
+          "path": 1,
+          "identifier": 66,
+          "prose": 5
+        },
+        "tests/world-factory/drivers/a5sf-pd21-subagent/README.md": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/world-factory/drivers/a5sf-pd21-subagent/run-boot.mjs": {
+          "path": 1,
+          "identifier": 70,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-pd23-control-surface/run-boot.mjs": {
+          "path": 1,
+          "identifier": 84,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-pd24-surface-ledger/build-ledger.mjs": {
+          "path": 1,
+          "identifier": 7,
+          "prose": 1
+        },
+        "tests/world-factory/drivers/a5sf-pd24-surface-ledger/run-boot.mjs": {
+          "path": 1,
+          "identifier": 82,
+          "prose": 7
+        },
+        "tests/world-factory/drivers/a5sf-pd25-unbounded-turn/run-boot.mjs": {
+          "path": 1
+        },
+        "tests/world-factory/drivers/a5sf-pd26-confined-skill/run-boot.mjs": {
+          "path": 1,
+          "identifier": 68,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-pd27-web-egress/pd27-web-offer-row.mjs": {
+          "path": 1,
+          "identifier": 14
+        },
+        "tests/world-factory/drivers/a5sf-pd27-web-egress/run-boot.mjs": {
+          "path": 1,
+          "identifier": 59,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-pd29-goal-stop/run-boot.mjs": {
+          "path": 1,
+          "identifier": 60,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-pd29-service-seam/run-boot.mjs": {
+          "path": 1,
+          "identifier": 65,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-pd30-web-preview/pd30-base-web-tripwire.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/world-factory/drivers/a5sf-pd30-web-preview/run-boot.mjs": {
+          "path": 1,
+          "identifier": 82,
+          "prose": 4
+        },
+        "tests/world-factory/drivers/a5sf-pd31-read-image/run-boot.mjs": {
+          "path": 1,
+          "identifier": 70,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-pd33-preview-e2e/README.md": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/world-factory/drivers/a5sf-pd33-preview-e2e/pd33-base-web-tripwire.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/world-factory/drivers/a5sf-pd33-preview-e2e/run-boot.mjs": {
+          "path": 1,
+          "identifier": 97,
+          "prose": 4
+        },
+        "tests/world-factory/drivers/a5sf-pd34-member-stop/run-boot.mjs": {
+          "path": 1,
+          "identifier": 60,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake.mjs": {
+          "identifier": 19
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs": {
+          "identifier": 34
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot-d3.mjs": {
+          "identifier": 30
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot.mjs": {
+          "identifier": 71
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-real-model.mjs": {
+          "identifier": 19
+        },
+        "tests/world-factory/fixtures/a5sf-575-teardown-observations.json": {
+          "path": 1,
+          "identifier": 62
+        },
+        "tests/world-factory/fixtures/a5sf-boot2-row6-sample.json": {
+          "path": 1,
+          "identifier": 43
+        },
+        "tests/world-factory/fixtures/a5sf-zero-boot-preflight-aliased-two-case.json": {
+          "path": 1,
+          "identifier": 31
+        },
+        "tests/world-factory/fixtures/a5sf-zero-boot-preflight-clean.json": {
+          "path": 1,
+          "identifier": 33
+        },
+        "tests/world-factory/lib/a5sf-acceptance-preflight.mjs": {
+          "path": 1,
+          "identifier": 34
+        },
+        "tests/world-factory/lib/a5sf-bash-arms.mjs": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/world-factory/lib/a5sf-dual-plane-oracle.mjs": {
+          "path": 1,
+          "identifier": 4,
+          "prose": 3
+        },
+        "tests/world-factory/lib/a5sf-dual-plane.mjs": {
+          "path": 1,
+          "identifier": 7,
+          "prose": 5
+        },
+        "tests/world-factory/lib/a5sf-env-capability.mjs": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/world-factory/lib/a5sf-evidence.mjs": {
+          "path": 1,
+          "identifier": 48,
+          "prose": 1
+        },
+        "tests/world-factory/lib/a5sf-fs-contract-world.d.mts": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/world-factory/lib/a5sf-fs-contract-world.mjs": {
+          "path": 1,
+          "identifier": 31,
+          "prose": 2
+        },
+        "tests/world-factory/lib/a5sf-harness.mjs": {
+          "path": 1,
+          "identifier": 42,
+          "prose": 6
+        },
+        "tests/world-factory/lib/a5sf-pty-contract-world.mjs": {
+          "path": 1,
+          "identifier": 15
+        },
+        "tests/world-factory/lib/a5sf-search-live.mjs": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/world-factory/lib/a5sf-sub-contract-world.mjs": {
+          "path": 1,
+          "identifier": 14
+        },
+        "tests/world-factory/lib/a5sf-web-arms.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/world-factory/lib/a5sf-web-contract-world.mjs": {
+          "path": 1,
+          "identifier": 20
+        },
+        "tests/world-factory/lib/dev-live-slots.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/lib/profile-module-graph.mjs": {
+          "identifier": 9
+        },
+        "tests/world-factory/lib/run-record.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/lib/team-workspace.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/lib/world-factory.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/m7a-real-slice.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/suites/150-a5sf-read.mjs": {
+          "path": 1,
+          "identifier": 95,
+          "prose": 2
+        }
+      }
+    },
+    "p4t6": {
+      "totals": {
+        "files": 137,
+        "path": 35,
+        "identifier": 356,
+        "prose": 302,
+        "occurrences": 693
+      },
+      "files": {
+        "census-art/census-run.txt": {
+          "identifier": 19
+        },
+        "census-art/census-transcripts/census-capture-1.txt": {
+          "identifier": 39
+        },
+        "census-art/census-transcripts/census-capture-2.txt": {
+          "identifier": 39
+        },
+        "dev/agent-workflow/PENDING-GATES.md": {
+          "identifier": 1,
+          "prose": 2
+        },
+        "dev/agent-workflow/briefs/G6-REVIEW-brief.md": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/G7-review-brief.md": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/G8-S1-brief.md": {
+          "identifier": 2,
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/G8-review-brief-r2.md": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/G8-review-brief.md": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/P6-T6-brief.md": {
+          "identifier": 2,
+          "prose": 4
+        },
+        "dev/agent-workflow/briefs/P7-T2-brief.md": {
+          "identifier": 3,
+          "prose": 4
+        },
+        "dev/agent-workflow/briefs/P7-T7-brief.md": {
+          "identifier": 3,
+          "prose": 4
+        },
+        "dev/agent-workflow/briefs/P7-first-wave-brief.md": {
+          "identifier": 2,
+          "prose": 6
+        },
+        "dev/agent-workflow/briefs/P8-T1-brief.md": {
+          "identifier": 3,
+          "prose": 2
+        },
+        "dev/agent-workflow/briefs/P8-T2-brief.md": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/briefs/P8-T3-brief.md": {
+          "identifier": 3,
+          "prose": 2
+        },
+        "dev/agent-workflow/briefs/P8-T4-brief.md": {
+          "identifier": 3,
+          "prose": 2
+        },
+        "dev/agent-workflow/briefs/a4-75-deletion-lane.md": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/briefs/c1-leader-approval/c1.md": {
+          "prose": 3
+        },
+        "dev/agent-workflow/briefs/exec-contract/brief.md": {
+          "prose": 2
+        },
+        "dev/agent-workflow/briefs/multi-mcp/00-contract.md": {
+          "identifier": 1,
+          "prose": 3
+        },
+        "dev/agent-workflow/briefs/multi-mcp/a-config.md": {
+          "prose": 2
+        },
+        "dev/agent-workflow/briefs/multi-mcp/b-runtime.md": {
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/multi-mcp/c-tests.md": {
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/multi-mcp/d-docs-smoke.md": {
+          "prose": 1
+        },
+        "dev/agent-workflow/briefs/rc2-repair/a2.md": {
+          "prose": 3
+        },
+        "dev/agent-workflow/briefs/rc2-repair/a6.md": {
+          "identifier": 1,
+          "prose": 5
+        },
+        "dev/agent-workflow/graph.yaml": {
+          "identifier": 13,
+          "prose": 129
+        },
+        "dev/agent-workflow/tools/resolve-p4t6-conflicts.mjs": {
+          "path": 1,
+          "identifier": 5,
+          "prose": 4
+        },
+        "dev/ci/census-population-baseline.json": {
+          "identifier": 1
+        },
+        "docs/CONVENTIONS.md": {
+          "identifier": 7
+        },
+        "docs/PARALLEL-INTEGRATION.md": {
+          "identifier": 3,
+          "prose": 1
+        },
+        "docs/STATUS.md": {
+          "identifier": 6,
+          "prose": 3
+        },
+        "docs/TRIAL-GUIDE.md": {
+          "prose": 2
+        },
+        "docs/alpha2-capability-completion-code-review.md": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md": {
+          "identifier": 5,
+          "prose": 1
+        },
+        "docs/plans/active/alpha4-permission-governance/alpha4-implementation-plan.md": {
+          "identifier": 29,
+          "prose": 2
+        },
+        "docs/plans/active/alpha5-sandbox-first/PREVIEW-READINESS-2026-11-15.md": {
+          "identifier": 12
+        },
+        "docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md": {
+          "identifier": 2
+        },
+        "docs/plans/active/alpha5-tool-io-governance/ALPHA5-EFFECTIVE-BACKLOG.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/m7a-real-host-20261115/README.md": {
+          "identifier": 3
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-1.tsv": {
+          "identifier": 1
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-2.tsv": {
+          "identifier": 1
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-local-capture-1.tsv": {
+          "identifier": 1
+        },
+        "docs/plans/memo/tinf-m2-oracle-20261114/README.md": {
+          "identifier": 3,
+          "prose": 2
+        },
+        "docs/plans/memo/tinf-m3-timing-hostcache-20261114/README.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/RULING-B-G4R-3.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/U6-PR5-REVIEW-R1.md": {
+          "identifier": 3
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/u6/G4-CORE-EVIDENCE.md": {
+          "prose": 1
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/u6/U6-SLICE-PLAN.md": {
+          "identifier": 3,
+          "prose": 1
+        },
+        "docs/plans/memo/ute2-settlement-20261120/README.md": {
+          "identifier": 3,
+          "prose": 2
+        },
+        "docs/trial/TRIAL-REPORT.md": {
+          "identifier": 4,
+          "prose": 4
+        },
+        "packages/client/test/client-architecture-negatives.test.ts": {
+          "prose": 1
+        },
+        "packages/contracts/CHANGELOG.md": {
+          "prose": 1
+        },
+        "packages/domain/README.md": {
+          "identifier": 1
+        },
+        "packages/legacy/session-reader/e2e/run.mjs": {
+          "prose": 1
+        },
+        "packages/legacy/test/p7t7-helpers.ts": {
+          "prose": 2
+        },
+        "packages/remote/test/p8t3-negative-scan.d.mts": {
+          "prose": 2
+        },
+        "packages/remote/test/p8t3-negative-scan.mjs": {
+          "prose": 2
+        },
+        "packages/remote/test/p8t3-negative.test.ts": {
+          "prose": 1
+        },
+        "packages/remote/test/p8t4-negative-scan.d.mts": {
+          "prose": 2
+        },
+        "packages/remote/test/p8t4-negative-scan.mjs": {
+          "prose": 3
+        },
+        "packages/remote/test/p8t4-negative.test.ts": {
+          "prose": 2
+        },
+        "packages/runtime/admission/actions.ts": {
+          "prose": 1
+        },
+        "packages/runtime/control/service.ts": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/runtime/jobs-gateway/README.md": {
+          "prose": 1
+        },
+        "packages/runtime/lifecycle/types.ts": {
+          "prose": 1
+        },
+        "packages/runtime/src/plugin/team-session-activation.ts": {
+          "prose": 1
+        },
+        "packages/runtime/src/plugin/team-session-ownership.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a2-canonical-operation-realfs.d.mts": {
+          "prose": 2
+        },
+        "packages/runtime/test/a2-canonical-operation.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a2c3-inspect-operation-permission.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a2c5-read-fingerprint.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a3-permission-resolver.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a3p2-permission-assembler-precedence.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a3p2-permission-assembler-provenance.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a4p7-a1-14-consumption-revalidation.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a4p7-carrier-width-under-ceiling.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a4w1-corrupt-warning.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a4w6-corrupt-not-pending.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/a5p7-lane-hygiene.test.ts": {
+          "identifier": 4,
+          "prose": 5
+        },
+        "packages/runtime/test/agent-presets-double.d.mts": {
+          "prose": 2
+        },
+        "packages/runtime/test/issue2-real-preset-restriction.test.ts": {
+          "prose": 1
+        },
+        "packages/runtime/test/p5t6-evict-readmit.test.ts": {
+          "prose": 2
+        },
+        "packages/runtime/test/p7t5-no-creation-scan.d.mts": {
+          "prose": 2
+        },
+        "packages/runtime/test/p7t5-no-creation-scan.test.ts": {
+          "prose": 1
+        },
+        "packages/testkit/README.md": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/fault-injection/session-event-scan.d.mts": {
+          "identifier": 1
+        },
+        "packages/testkit/fault-injection/session-event-scan.mjs": {
+          "identifier": 3,
+          "prose": 2
+        },
+        "packages/testkit/test/a4p7-merge-gate.test.ts": {
+          "identifier": 4,
+          "prose": 7
+        },
+        "packages/testkit/test/bp1h-blueprint-authoring.test.ts": {
+          "prose": 2
+        },
+        "packages/testkit/test/p4t6-bookings/load-bookings.d.mts": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/load-bookings.mjs": {
+          "path": 1,
+          "identifier": 3,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round122tooldispatchshape.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round123toolrouteerrors.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round129alpha3capability.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round130skillcontract.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round132issue823.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round133teampresets.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round136issue825.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round137issue826.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round138issue830.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round139issue824.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round141alpha6officer.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round149handoffnotice.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round172denysurface.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round173bootready.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round173integration.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round175loudskip.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round179stampremedy.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round185asklanes.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round191issues845846.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round193bootorphanadopt.json": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/testkit/test/p4t6-bookings/round216issue870.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round219issue871.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round72relive.json": {
+          "path": 1,
+          "identifier": 4
+        },
+        "packages/testkit/test/p4t6-bookings/round74managementplane.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round79predispatch.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round84alpha6routing.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round90decomposition.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round92ptcruling.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round93alpha6askcase.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round94approvedaskreceipt.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-session-event-scan.test.ts": {
+          "path": 1,
+          "identifier": 50,
+          "prose": 2
+        },
+        "packages/testkit/test/t6-9-negative-matrix.test.ts": {
+          "prose": 1
+        },
+        "packages/tools/test/a4-corrupt-leg-guard.test.ts": {
+          "prose": 1
+        },
+        "packages/tools/test/issue2-builtin-deny-focused.test.ts": {
+          "prose": 1
+        },
+        "packages/tools/test/p6t6-bypass-scan.d.mts": {
+          "prose": 6
+        },
+        "packages/tools/test/p6t6-bypass-scan.mjs": {
+          "prose": 9
+        },
+        "packages/tools/test/p6t6-bypass-scan.test.ts": {
+          "prose": 2
+        },
+        "packages/tools/test/rc2-team-deny-least-privilege.test.ts": {
+          "prose": 1
+        },
+        "scripts/artifact-check-scratch.mjs": {
+          "identifier": 1
+        },
+        "scripts/check-temporary-markers.mjs": {
+          "identifier": 8
+        },
+        "scripts/ci-pr-gate.d.mts": {
+          "prose": 1
+        },
+        "scripts/eslint-node-globals/020-testkit-test-node-modules.json": {
+          "identifier": 1,
+          "prose": 1
+        },
+        "scripts/verify-blueprint-version-clean.d.mts": {
+          "prose": 1
+        }
+      }
+    },
+    "ute": {
+      "totals": {
+        "files": 226,
+        "path": 140,
+        "identifier": 1684,
+        "prose": 0,
+        "occurrences": 1824
+      },
+      "files": {
+        ".agents/skills/team-leader-operations/SKILL.md": {
+          "identifier": 1
+        },
+        ".github/workflows/candidate-acceptance.yml": {
+          "identifier": 2
+        },
+        ".github/workflows/census-runtime.yml": {
+          "identifier": 23
+        },
+        ".github/workflows/ci-integration.yml": {
+          "identifier": 5
+        },
+        "cordis.patch.yml": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/approvals/README.md": {
+          "identifier": 11
+        },
+        "dev/agent-workflow/approvals/_selftest/synthetic-difference.json": {
+          "identifier": 2
+        },
+        "dev/agent-workflow/graph.yaml": {
+          "identifier": 5
+        },
+        "dev/agent-workflow/ledgers/ute-a1-window.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.allow.json": {
+          "path": 1,
+          "identifier": 314
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.dispositions.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "dev/agent-workflow/ledgers/ute-family-inventory.json": {
+          "path": 1,
+          "identifier": 7
+        },
+        "dev/agent-workflow/ledgers/ute-p0-assets.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "dev/agent-workflow/ledgers/ute-p0-assets.snapshot.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "dev/agent-workflow/ledgers/ute-retirement.json": {
+          "path": 1,
+          "identifier": 62
+        },
+        "dev/ci/eb3-ci-manifest.json": {
+          "identifier": 43
+        },
+        "dev/ci/evidence-large-allowlist.json": {
+          "identifier": 1
+        },
+        "docs/CONVENTIONS.md": {
+          "identifier": 3
+        },
+        "docs/STATUS.md": {
+          "identifier": 7
+        },
+        "docs/TRIAL-GUIDE.md": {
+          "identifier": 10
+        },
+        "docs/plans/memo/tinf-observer-20261119/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/ute-g1-20261120/APPROVAL-REQUEST-2026-11-20.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/ute-g1-20261120/CONTRACT.md": {
+          "identifier": 3
+        },
+        "docs/plans/memo/ute-g1-20261120/FS-ERROR-PROTOCOL.md": {
+          "identifier": 27
+        },
+        "docs/plans/memo/ute-g1-20261120/INVENTORY.md": {
+          "identifier": 19
+        },
+        "docs/plans/memo/ute-g1-20261120/PROGRESS-2026-11-20.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/ute-g1-20261120/README.md": {
+          "identifier": 28
+        },
+        "docs/plans/memo/ute-g1-20261120/RELEASE-REQUEST-2026-11-21.md": {
+          "identifier": 7
+        },
+        "docs/plans/memo/ute-g1-20261120/RETIREMENT.md": {
+          "identifier": 17
+        },
+        "docs/plans/memo/ute-g1-fs-20261119/README.md": {
+          "identifier": 27
+        },
+        "docs/plans/memo/ute-p0-20261121/01-ASSET-INVENTORY.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/ute-p0-20261121/03-RETIRE-KEEP.md": {
+          "identifier": 3
+        },
+        "docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md": {
+          "identifier": 5
+        },
+        "docs/plans/memo/ute-p0-20261121/06-CAPABILITY-CONTRACT.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/ute-p0-20261121/README.md": {
+          "identifier": 6
+        },
+        "docs/plans/memo/ute1-fs-binding-20261120/README.md": {
+          "identifier": 16
+        },
+        "docs/plans/memo/ute2-settlement-20261120/README.md": {
+          "identifier": 11
+        },
+        "docs/reviews/20261120-1700.txt": {
+          "identifier": 5
+        },
+        "docs/trial/TRIAL-REPORT.md": {
+          "identifier": 1
+        },
+        "packages/runtime/settlement/dispatch-settlement.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/settlement/execution-settlement.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/settlement/writer-adapter.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/types.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/src/plugin/vnext/admission.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/agent-bindings.mjs": {
+          "identifier": 7
+        },
+        "packages/runtime/src/plugin/vnext/centre-config.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/src/plugin/vnext/host-surface-refusal.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/ptc-product-ruling.mjs": {
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/vnext/settlement-port.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/team-services/src/mount.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a5-pindir-reserved-native.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/u6-pr2-review-r1.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/u6-pr3-bl01-ask-door.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/vnext-admission.test.mjs": {
+          "identifier": 6
+        },
+        "packages/tools/src/native-fs-binding.ts": {
+          "identifier": 1
+        },
+        "scripts/candidate-acceptance-gate.mjs": {
+          "identifier": 2
+        },
+        "scripts/candidate-acceptance-known-refuted.mjs": {
+          "identifier": 1
+        },
+        "scripts/diag-call-chain.mjs": {
+          "identifier": 3
+        },
+        "scripts/dispatch-tests.mjs": {
+          "identifier": 1
+        },
+        "scripts/dist-placements/240-ute-vnext-centre.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/250-round84-alpha6-wake.json": {
+          "identifier": 2
+        },
+        "scripts/dist-placements/260-ute-a1-decomposition.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/270-round93-alpha6-ask-case.json": {
+          "identifier": 1
+        },
+        "scripts/dist-placements/280-round121-tool-executor-mount.json": {
+          "identifier": 1
+        },
+        "scripts/eb3-ci-negative-controls.mjs": {
+          "identifier": 16
+        },
+        "scripts/eb3-family-definitions.mjs": {
+          "identifier": 13
+        },
+        "scripts/eb3-tool-acceptance.mjs": {
+          "identifier": 3
+        },
+        "scripts/eb3-tool-acceptance.test.mjs": {
+          "identifier": 2
+        },
+        "scripts/fixtures/ute-retirement-selftest/ledger.json": {
+          "path": 1,
+          "identifier": 7
+        },
+        "scripts/fixtures/ute-retirement-selftest/nc.txt": {
+          "path": 1
+        },
+        "scripts/fixtures/ute-retirement-selftest/new.txt": {
+          "path": 1
+        },
+        "scripts/fixtures/ute-retirement-selftest/old.tsv": {
+          "path": 1
+        },
+        "scripts/fixtures/ute-retirement-selftest/sem.md": {
+          "path": 1
+        },
+        "scripts/test-catalog.test.mjs": {
+          "identifier": 2
+        },
+        "scripts/ute-a1-window.mjs": {
+          "path": 1,
+          "identifier": 11
+        },
+        "scripts/ute-cut-closure.mjs": {
+          "path": 1,
+          "identifier": 17
+        },
+        "scripts/ute-cut-closure.test.mjs": {
+          "path": 1,
+          "identifier": 17
+        },
+        "scripts/ute-family-inventory.mjs": {
+          "path": 1,
+          "identifier": 18
+        },
+        "scripts/ute-family-inventory.test.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "scripts/ute-p0-assets.mjs": {
+          "path": 1,
+          "identifier": 15
+        },
+        "scripts/ute-p0-assets.test.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "scripts/ute-retirement-gate.mjs": {
+          "path": 1,
+          "identifier": 19
+        },
+        "scripts/ute-retirement-gate.test.mjs": {
+          "path": 1,
+          "identifier": 20
+        },
+        "tests/checks/eb3-security-suites.txt": {
+          "identifier": 2
+        },
+        "tests/checks/eb3-ute-migrated-suites.txt": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/checks/eslint-node-globals.test.mjs": {
+          "identifier": 3
+        },
+        "tests/kits/a5sf-golden/compare.test.mjs": {
+          "identifier": 2
+        },
+        "tests/next-host/host-resolution-consistency.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-agentctl/README.md": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/ute-g1-agentctl/capture-old-path.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-agentctl/golden/COVERAGE.md": {
+          "path": 1
+        },
+        "tests/ute-g1-agentctl/golden/SEMANTIC-DIFFERENCES.md": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-agentctl/golden/old-path.meta.txt": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-agentctl/golden/old-path.tsv": {
+          "path": 1
+        },
+        "tests/ute-g1-agentctl/lane-suite.test.mjs": {
+          "path": 1,
+          "identifier": 11
+        },
+        "tests/ute-g1-agentctl/lib/compare.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-agentctl/lib/corpus.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-agentctl/lib/effect-oracle.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/ute-g1-agentctl/lib/old-path.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-agentctl/lib/paths.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/ute-g1-agentctl/lib/scenario.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-agentctl/lib/semantic-differences.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/ute-g1-agentctl/lib/world.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "tests/ute-g1-agentctl/negative-controls.mjs": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/ute-g1-agentctl/probe-composition.mjs": {
+          "path": 1,
+          "identifier": 16
+        },
+        "tests/ute-g1-fs/README.md": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/ute-g1-fs/capture-old-path.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/ute-g1-fs/golden/COVERAGE.md": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-fs/golden/SEMANTIC-DIFFERENCES.md": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-fs/golden/old-path.meta.txt": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-fs/golden/old-path.tsv": {
+          "path": 1
+        },
+        "tests/ute-g1-fs/lane-suite.test.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/ute-g1-fs/lib/binding.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-fs/lib/compare.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-fs/lib/corpus.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-fs/lib/effect-oracle.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-fs/lib/host.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-fs/lib/lane.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-fs/lib/new-path.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/ute-g1-fs/lib/old-path.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-fs/lib/probe-confined-continuation.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-fs/lib/prototype-provider.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-fs/lib/refusal-categories.mjs": {
+          "path": 1,
+          "identifier": 23
+        },
+        "tests/ute-g1-fs/lib/refusal-categories.test.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/ute-g1-fs/lib/scenario.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-fs/lib/semantic-differences.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/ute-g1-fs/negative-controls.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/ute-g1-fs/product-route-image.test.mjs": {
+          "path": 1,
+          "identifier": 18
+        },
+        "tests/ute-g1-fs/run-prototype.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/ute-g1-inspect/probe-composition.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "tests/ute-g1-process/README.md": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/ute-g1-process/capture-old-path.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/ute-g1-process/golden/COVERAGE.md": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-process/golden/old-path.meta.txt": {
+          "path": 1,
+          "identifier": 11
+        },
+        "tests/ute-g1-process/golden/old-path.tsv": {
+          "path": 1
+        },
+        "tests/ute-g1-process/lane-suite.test.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/ute-g1-process/lib/compare.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-process/lib/corpus.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-process/lib/effect-oracle.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "tests/ute-g1-process/lib/old-path.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-process/lib/pwsh-exclusion.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-process/lib/scenario.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-process/lib/semantic-differences.mjs": {
+          "path": 1,
+          "identifier": 10
+        },
+        "tests/ute-g1-process/lib/world.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/ute-g1-process/negative-controls.mjs": {
+          "path": 1,
+          "identifier": 12
+        },
+        "tests/ute-g1-process/probe-composition.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-search/README.md": {
+          "path": 1,
+          "identifier": 12
+        },
+        "tests/ute-g1-search/capture-old-path.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/ute-g1-search/golden/COVERAGE.md": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-search/golden/old-path.meta.txt": {
+          "path": 1,
+          "identifier": 10
+        },
+        "tests/ute-g1-search/golden/old-path.tsv": {
+          "path": 1
+        },
+        "tests/ute-g1-search/lane-suite.test.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "tests/ute-g1-search/lib/compare.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-search/lib/corpus.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-search/lib/effect-oracle.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/ute-g1-search/lib/host-next.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/ute-g1-search/lib/new-path-compare.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-search/lib/new-path.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/ute-g1-search/lib/old-path.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-search/lib/scenario.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-search/lib/semantic-differences.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/ute-g1-search/lib/world.mjs": {
+          "path": 1,
+          "identifier": 10
+        },
+        "tests/ute-g1-search/negative-controls.mjs": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/ute-g1-search/new-path-controls.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-search/probe-composition.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-search/probe-semantic-differences.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-search/run-new-path.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/ute-g1-shared/retirement.mjs": {
+          "path": 1,
+          "identifier": 4
+        },
+        "tests/ute-g1-uistate/capture-old-path.mjs": {
+          "path": 1,
+          "identifier": 7
+        },
+        "tests/ute-g1-uistate/golden/COVERAGE.md": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-uistate/golden/old-path.meta.txt": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-uistate/golden/old-path.tsv": {
+          "path": 1,
+          "identifier": 10
+        },
+        "tests/ute-g1-uistate/lane-suite.test.mjs": {
+          "path": 1,
+          "identifier": 11
+        },
+        "tests/ute-g1-uistate/lib/compare.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-uistate/lib/corpus.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-uistate/lib/definition-sites.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-uistate/lib/effect-oracle.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-uistate/lib/old-path.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-uistate/lib/paths.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute-g1-uistate/lib/refusal-map.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-uistate/lib/semantic-differences.mjs": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/ute-g1-uistate/lib/world.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "tests/ute-g1-uistate/negative-controls.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/ute-g1-uistate/probe-composition.mjs": {
+          "path": 1,
+          "identifier": 17
+        },
+        "tests/ute-g1-web/README.md": {
+          "path": 1,
+          "identifier": 10
+        },
+        "tests/ute-g1-web/capture-old-path.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/ute-g1-web/golden/COVERAGE.md": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-web/golden/old-path.meta.txt": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/ute-g1-web/golden/old-path.tsv": {
+          "path": 1
+        },
+        "tests/ute-g1-web/lane-suite.test.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "tests/ute-g1-web/lib/compare.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-web/lib/corpus.mjs": {
+          "path": 1,
+          "identifier": 5
+        },
+        "tests/ute-g1-web/lib/effect-oracle.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-web/lib/fixture-provider.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-web/lib/fixture-server.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-web/lib/net-witness.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-web/lib/old-path.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-web/lib/scenario.mjs": {
+          "path": 1,
+          "identifier": 1
+        },
+        "tests/ute-g1-web/lib/semantic-differences.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-web/lib/world.mjs": {
+          "path": 1,
+          "identifier": 10
+        },
+        "tests/ute-g1-web/negative-controls.mjs": {
+          "path": 1,
+          "identifier": 6
+        },
+        "tests/ute-g1-web/probe-composition.mjs": {
+          "path": 1,
+          "identifier": 3
+        },
+        "tests/ute-g1-web/probe-semantic-differences.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
+        "tests/ute1-fs/lib/arms.mjs": {
+          "identifier": 1
+        },
+        "tests/ute1-fs/lib/assembly.mjs": {
+          "identifier": 6
+        },
+        "tests/ute1-fs/lib/fake-host.mjs": {
+          "identifier": 1
+        },
+        "tests/ute1-fs/lib/golden-run.mjs": {
+          "identifier": 9
+        },
+        "tests/ute1-fs/lib/host.mjs": {
+          "identifier": 3
+        },
+        "tests/ute1-fs/mutation-transcript.mjs": {
+          "identifier": 2
+        },
+        "tests/ute1-fs/native-fs-binding.test.mjs": {
+          "identifier": 7
+        },
+        "tests/ute2-settlement/dispatch-settlement.test.mjs": {
+          "identifier": 21
+        },
+        "tests/ute2-settlement/lib/dispatch-mutations.mjs": {
+          "identifier": 11
+        },
+        "tests/ute2-settlement/lib/mutations.mjs": {
+          "identifier": 31
+        },
+        "tests/ute2-settlement/settlement.test.mjs": {
+          "identifier": 84
+        },
+        "tests/world-factory/a5sf-f1-ctx.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/a5sf-instrument-graph.test.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/a5sf-p01-realm-binding.test.mjs": {
+          "identifier": 3
+        },
+        "tests/world-factory/a5sf-pd12-bash-governance.test.mjs": {
+          "identifier": 6
+        },
+        "tests/world-factory/a5sf-pd13-terminal-read-axis.test.mjs": {
+          "identifier": 6
+        },
+        "tests/world-factory/a5sf-window-taxonomy.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/binding-digests.test.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/lib/a5sf-env-capability.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/lib/a5sf-fs-contract-world.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/u6-arc-d.test.mjs": {
+          "identifier": 7
+        }
+      }
+    },
+    "PD-NN": {
+      "totals": {
+        "files": 165,
+        "path": 58,
+        "identifier": 3360,
+        "prose": 0,
+        "occurrences": 3418
+      },
+      "files": {
+        ".github/workflows/census-runtime.yml": {
+          "identifier": 3
+        },
+        ".github/workflows/ci-integration.yml": {
+          "identifier": 1
+        },
+        "census-art/census-transcripts/census-capture-1.txt": {
+          "identifier": 3
+        },
+        "census-art/census-transcripts/census-capture-2.txt": {
+          "identifier": 3
+        },
+        "cordis.patch.yml": {
+          "identifier": 5
+        },
+        "dev/agent-workflow/ledgers/arc-a-protected-center.json": {
+          "identifier": 20
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.allow.json": {
+          "identifier": 2
+        },
+        "dev/agent-workflow/ledgers/ute-retirement.json": {
+          "identifier": 1
+        },
+        "dev/ci/census-population-baseline.json": {
+          "identifier": 3
+        },
+        "dev/ci/eb3-ci-manifest.json": {
+          "identifier": 15
+        },
+        "dev/ci/uncollected-baseline.json": {
+          "identifier": 13
+        },
+        "dev/engineering/candidates/cand-v0.1.6-1.json": {
+          "identifier": 49
+        },
+        "dev/engineering/candidates/cand-v0.1.6-2.json": {
+          "identifier": 49
+        },
+        "dev/engineering/candidates/cand-v0.1.6-3.json": {
+          "identifier": 50
+        },
+        "dev/engineering/candidates/cand-v0.1.6-4.json": {
+          "identifier": 49
+        },
+        "dev/engineering/candidates/cand-v0.1.6-5.json": {
+          "identifier": 49
+        },
+        "docs/INSTALL.md": {
+          "identifier": 3
+        },
+        "docs/PREVIEW-STOP-SEMANTICS.md": {
+          "identifier": 2
+        },
+        "docs/STATUS.md": {
+          "identifier": 20
+        },
+        "docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md": {
+          "identifier": 19
+        },
+        "docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md": {
+          "identifier": 18
+        },
+        "docs/plans/active/alpha5-sandbox-first/PHASE-REPORT-2026-11-10.md": {
+          "identifier": 9
+        },
+        "docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md": {
+          "identifier": 7
+        },
+        "docs/plans/active/alpha5-sandbox-first/PREVIEW-READINESS-2026-11-15.md": {
+          "identifier": 49
+        },
+        "docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md": {
+          "identifier": 509
+        },
+        "docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md": {
+          "identifier": 16
+        },
+        "docs/plans/active/alpha5-sandbox-first/RUNBOOK-CONTROL-ABANDONED.md": {
+          "identifier": 1
+        },
+        "docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md": {
+          "identifier": 57
+        },
+        "docs/plans/active/alpha5-sandbox-first/V016-PREVIEW-CLOSEOUT-PLAN.md": {
+          "identifier": 2
+        },
+        "docs/plans/active/alpha5-sandbox-first/V016-PREVIEW-CLOSEOUT-STATUS.md": {
+          "identifier": 1
+        },
+        "docs/plans/active/alpha5-sandbox-first/V016-RC1-GO-NO-GO.md": {
+          "identifier": 2
+        },
+        "docs/plans/active/alpha5-sandbox-first/WP-AGENT-EXECUTION-REALM.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/b2-collect-20261116/README.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/b3-collect-20261116/README.md": {
+          "identifier": 24
+        },
+        "docs/plans/memo/m7b1-b4-20261116/README.md": {
+          "identifier": 10
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-1.tsv": {
+          "identifier": 5
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-2.tsv": {
+          "identifier": 5
+        },
+        "docs/plans/memo/perf-diag-20261115/per-file-local-capture-1.tsv": {
+          "identifier": 5
+        },
+        "docs/plans/memo/residual-fixes-20261116/README.md": {
+          "identifier": 9
+        },
+        "docs/plans/memo/uncollected-audit-20261115/README.md": {
+          "identifier": 37
+        },
+        "docs/plans/memo/uncollected-audit-20261115/decisions.tsv": {
+          "identifier": 25
+        },
+        "docs/plans/memo/ute-g1-20261120/FS-ERROR-PROTOCOL.md": {
+          "identifier": 7
+        },
+        "docs/plans/memo/ute-g1-20261120/PROGRESS-2026-11-21.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/ute-g1-fs-20261119/README.md": {
+          "identifier": 1
+        },
+        "docs/runbooks/REVIEW-WAKE-ACCEPTED-NOT-CLAIMED.md": {
+          "identifier": 2
+        },
+        "packages/client/composition-shim/client-bundle.js": {
+          "identifier": 7
+        },
+        "packages/client/src/plugin/team-mount-core.ts": {
+          "identifier": 3
+        },
+        "packages/client/src/ui/TeamMembers.tsx": {
+          "identifier": 4
+        },
+        "packages/client/src/ui/locales.ts": {
+          "identifier": 2
+        },
+        "packages/client/test/client-plugin-mount.test.ts": {
+          "identifier": 7
+        },
+        "packages/client/test/member-stop-model.test.ts": {
+          "identifier": 2
+        },
+        "packages/client/test/team-member-stop.client.spec.tsx": {
+          "identifier": 2
+        },
+        "packages/runtime/lifecycle/admission-state.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/lifecycle/quiesce.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/host.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/src/plugin/live/a5sf-governed-realm.d.mts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/live/a5sf-governed-realm.mjs": {
+          "identifier": 5
+        },
+        "packages/runtime/src/plugin/live/a5sf-realm-row.mjs": {
+          "identifier": 6
+        },
+        "packages/runtime/src/plugin/live/a5sf-web-transport.mjs": {
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/live/closed-tool-arguments.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/node-min.d.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/stop-drain-lane.mjs": {
+          "identifier": 7
+        },
+        "packages/runtime/team-services/src/fs.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/team-services/src/guard-observability.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/team-services/src/install.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/team-services/src/mount.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/team-services/src/product-assembly.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/team-services/src/terminal-pty.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/team-services/src/web.ts": {
+          "identifier": 5
+        },
+        "packages/runtime/test/a5sf-confined-subprocess.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/a5sf-pd17-fs-policy.test.ts": {
+          "path": 1,
+          "identifier": 7
+        },
+        "packages/runtime/test/a5sf-pd20-admission-close.test.ts": {
+          "path": 1,
+          "identifier": 12
+        },
+        "packages/runtime/test/a5sf-pd20-closed-arguments.test.ts": {
+          "path": 1,
+          "identifier": 5
+        },
+        "packages/runtime/test/vnext-b-probe-ladder.test.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/test/vnext-fs-slice.test.mjs": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round72relive.json": {
+          "identifier": 3
+        },
+        "packages/testkit/test/plugin-dsh-compat.test.ts": {
+          "identifier": 2
+        },
+        "scripts/a5sf-a-layer-arms.mjs": {
+          "identifier": 3
+        },
+        "scripts/dist-placements/180-a5sf-pd20-closed-arguments.json": {
+          "path": 1,
+          "identifier": 3
+        },
+        "scripts/dist-placements/190-a5sf-pd29-service-seam.json": {
+          "path": 1
+        },
+        "scripts/dist-placements/210-a5sf-pd30-web-transport.json": {
+          "path": 1
+        },
+        "scripts/eb3-ci-negative-controls.mjs": {
+          "identifier": 10
+        },
+        "scripts/eb3-ci-required.mjs": {
+          "identifier": 7
+        },
+        "scripts/test-catalog.test.mjs": {
+          "identifier": 7
+        },
+        "tests/kits/a1-bash-governance-20261112/README.md": {
+          "identifier": 4
+        },
+        "tests/kits/a1-bash-governance-20261112/a1-bash-governance.mjs": {
+          "identifier": 57
+        },
+        "tests/kits/a6-cold-wake-20261113/a6-cold-wake.mjs": {
+          "identifier": 58
+        },
+        "tests/kits/a6-cold-wake-nudge-20261113/a6-cold-wake-nudge.mjs": {
+          "identifier": 58
+        },
+        "tests/kits/c1-leader-approval-smoke/c1-leader-approval-smoke.mjs": {
+          "identifier": 52
+        },
+        "tests/kits/joint-acceptance-20261111/run-joint-acceptance.mjs": {
+          "identifier": 57
+        },
+        "tests/kits/v016-packaged-acceptance/run-packaged-acceptance.mjs": {
+          "identifier": 1
+        },
+        "tests/kits/wp1-sticky-stop/wp1-sticky-stop.mjs": {
+          "identifier": 1
+        },
+        "tests/kits/wp2-a6-governed-goal/wp2-a6-governed-goal.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-agentctl/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-agentctl/negative-controls.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-process/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-process/negative-controls.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-uistate/golden/COVERAGE.md": {
+          "identifier": 1
+        },
+        "tests/ute-g1-uistate/probe-composition.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-web/README.md": {
+          "identifier": 1
+        },
+        "tests/ute-g1-web/golden/old-path.meta.txt": {
+          "identifier": 1
+        },
+        "tests/ute-g1-web/lane-suite.test.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-web/lib/fixture-provider.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-web/lib/old-path.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-web/lib/world.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-web/negative-controls.mjs": {
+          "identifier": 3
+        },
+        "tests/world-factory/a5sf-debt-register.test.mjs": {
+          "identifier": 8
+        },
+        "tests/world-factory/a5sf-governed-preset.test.mjs": {
+          "identifier": 4
+        },
+        "tests/world-factory/a5sf-instrument-graph.test.mjs": {
+          "identifier": 11
+        },
+        "tests/world-factory/a5sf-pd1-revocation-escape.test.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "tests/world-factory/a5sf-pd12-bash-governance.test.mjs": {
+          "path": 1,
+          "identifier": 19
+        },
+        "tests/world-factory/a5sf-pd13-terminal-read-axis.test.mjs": {
+          "path": 1,
+          "identifier": 18
+        },
+        "tests/world-factory/a5sf-pd14-sandbox-root.test.mjs": {
+          "path": 1,
+          "identifier": 18
+        },
+        "tests/world-factory/a5sf-pd15-face-bound-proof.test.mjs": {
+          "path": 1,
+          "identifier": 8
+        },
+        "tests/world-factory/a5sf-pd16-search-read-axis.test.mjs": {
+          "path": 1,
+          "identifier": 21
+        },
+        "tests/world-factory/a5sf-pd17-fs-read-axis.test.mjs": {
+          "path": 1,
+          "identifier": 32
+        },
+        "tests/world-factory/a5sf-pd18-web-ptc.test.mjs": {
+          "path": 1,
+          "identifier": 22
+        },
+        "tests/world-factory/a5sf-pd19-fact-attribution.test.mjs": {
+          "path": 1,
+          "identifier": 31
+        },
+        "tests/world-factory/a5sf-pd21-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 12
+        },
+        "tests/world-factory/a5sf-pd21-subagent.test.mjs": {
+          "path": 1,
+          "identifier": 16
+        },
+        "tests/world-factory/a5sf-pd23-control-surface.test.mjs": {
+          "path": 1,
+          "identifier": 25
+        },
+        "tests/world-factory/a5sf-pd23-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 28
+        },
+        "tests/world-factory/a5sf-pd24-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 18
+        },
+        "tests/world-factory/a5sf-pd24-surface-ledger.test.mjs": {
+          "path": 1,
+          "identifier": 27
+        },
+        "tests/world-factory/a5sf-pd25-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 27
+        },
+        "tests/world-factory/a5sf-pd25-unbounded-turn.test.mjs": {
+          "path": 1,
+          "identifier": 22
+        },
+        "tests/world-factory/a5sf-pd26-confined-skill.test.mjs": {
+          "path": 1,
+          "identifier": 43
+        },
+        "tests/world-factory/a5sf-pd26-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 26
+        },
+        "tests/world-factory/a5sf-pd27-confined-web.test.mjs": {
+          "path": 1,
+          "identifier": 35
+        },
+        "tests/world-factory/a5sf-pd27-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 28
+        },
+        "tests/world-factory/a5sf-pd29-goal-stop.test.mjs": {
+          "path": 1,
+          "identifier": 16
+        },
+        "tests/world-factory/a5sf-pd29-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 20
+        },
+        "tests/world-factory/a5sf-pd29-service-seam.test.mjs": {
+          "path": 1,
+          "identifier": 37
+        },
+        "tests/world-factory/a5sf-pd30-mutation-controls.mjs": {
+          "path": 1,
+          "identifier": 30
+        },
+        "tests/world-factory/a5sf-pd30-web-preview.test.mjs": {
+          "path": 1,
+          "identifier": 27
+        },
+        "tests/world-factory/a5sf-pd31-read-image.test.mjs": {
+          "path": 1,
+          "identifier": 16
+        },
+        "tests/world-factory/a5sf-pd33-preview-e2e.test.mjs": {
+          "path": 1,
+          "identifier": 34
+        },
+        "tests/world-factory/a5sf-pd34-member-stop.test.mjs": {
+          "path": 1,
+          "identifier": 24
+        },
+        "tests/world-factory/a5sf-pty-contract.test.mjs": {
+          "identifier": 3
+        },
+        "tests/world-factory/a5sf-run-record-binding.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/a5sf-web.test.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/drivers/a5sf-pd18-web-ptc/README.md": {
+          "path": 1,
+          "identifier": 15
+        },
+        "tests/world-factory/drivers/a5sf-pd18-web-ptc/run-boot.mjs": {
+          "path": 1,
+          "identifier": 52
+        },
+        "tests/world-factory/drivers/a5sf-pd21-subagent/README.md": {
+          "path": 1,
+          "identifier": 12
+        },
+        "tests/world-factory/drivers/a5sf-pd21-subagent/run-boot.mjs": {
+          "path": 1,
+          "identifier": 53
+        },
+        "tests/world-factory/drivers/a5sf-pd23-control-surface/run-boot.mjs": {
+          "path": 1,
+          "identifier": 71
+        },
+        "tests/world-factory/drivers/a5sf-pd24-surface-ledger/build-ledger.mjs": {
+          "path": 1,
+          "identifier": 13
+        },
+        "tests/world-factory/drivers/a5sf-pd24-surface-ledger/run-boot.mjs": {
+          "path": 1,
+          "identifier": 72
+        },
+        "tests/world-factory/drivers/a5sf-pd25-unbounded-turn/run-boot.mjs": {
+          "path": 1
+        },
+        "tests/world-factory/drivers/a5sf-pd26-confined-skill/run-boot.mjs": {
+          "path": 1,
+          "identifier": 55
+        },
+        "tests/world-factory/drivers/a5sf-pd27-web-egress/pd27-web-offer-row.mjs": {
+          "path": 2,
+          "identifier": 14
+        },
+        "tests/world-factory/drivers/a5sf-pd27-web-egress/run-boot.mjs": {
+          "path": 1,
+          "identifier": 57
+        },
+        "tests/world-factory/drivers/a5sf-pd29-goal-stop/run-boot.mjs": {
+          "path": 1,
+          "identifier": 78
+        },
+        "tests/world-factory/drivers/a5sf-pd29-service-seam/run-boot.mjs": {
+          "path": 1,
+          "identifier": 56
+        },
+        "tests/world-factory/drivers/a5sf-pd30-web-preview/pd30-base-web-tripwire.mjs": {
+          "path": 2,
+          "identifier": 8
+        },
+        "tests/world-factory/drivers/a5sf-pd30-web-preview/run-boot.mjs": {
+          "path": 1,
+          "identifier": 83
+        },
+        "tests/world-factory/drivers/a5sf-pd31-read-image/run-boot.mjs": {
+          "path": 1,
+          "identifier": 65
+        },
+        "tests/world-factory/drivers/a5sf-pd33-preview-e2e/README.md": {
+          "path": 1,
+          "identifier": 9
+        },
+        "tests/world-factory/drivers/a5sf-pd33-preview-e2e/pd33-base-web-tripwire.mjs": {
+          "path": 2,
+          "identifier": 8
+        },
+        "tests/world-factory/drivers/a5sf-pd33-preview-e2e/run-boot.mjs": {
+          "path": 1,
+          "identifier": 209
+        },
+        "tests/world-factory/drivers/a5sf-pd34-member-stop/run-boot.mjs": {
+          "path": 1,
+          "identifier": 86
+        },
+        "tests/world-factory/lib/a5sf-web-arms.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/lib/profile-module-graph.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/lib/team-workspace.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/lib/world-factory.mjs": {
+          "identifier": 3
+        }
+      }
+    },
+    "RNNN": {
+      "totals": {
+        "files": 104,
+        "path": 16,
+        "identifier": 1318,
+        "prose": 0,
+        "occurrences": 1334
+      },
+      "files": {
+        ".agents/skills/team-blueprint-authoring/SKILL.md": {
+          "identifier": 1
+        },
+        ".agents/skills/team-leader-operations/SKILL.md": {
+          "identifier": 2
+        },
+        "README.md": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/gates/BOOT-BUDGET-20261029B.md": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/gates/CLOCK-ANCHOR-20261030.md": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/graph.yaml": {
+          "identifier": 102
+        },
+        "docs/BRANCHING.md": {
+          "identifier": 1
+        },
+        "docs/STATUS.md": {
+          "identifier": 168
+        },
+        "docs/TEAM-PRESETS.md": {
+          "identifier": 22
+        },
+        "docs/TEST_METHODS.md": {
+          "identifier": 1
+        },
+        "docs/TRIAL-GUIDE.md": {
+          "identifier": 145
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/G4-PROMOTION-REVIEW-R2-A-glm.md": {
+          "identifier": 4
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/G4-PROMOTION-REVIEW-R2-B-v4pro.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/G4-PROMOTION-REVIEW-R2.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/GATE-LEDGER.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/RULING-B-G4R-3.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/RULING-B-G4R-5.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/RULING-B-G4R-6.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/state-home/PRODUCTION-HOME-DESIGN.md": {
+          "identifier": 4
+        },
+        "docs/plans/memo/ute2-settlement-20261120/README.md": {
+          "identifier": 1
+        },
+        "docs/trial/TRIAL-REPORT.md": {
+          "identifier": 259
+        },
+        "docs/trial/install-trial-profile.sh": {
+          "identifier": 1
+        },
+        "docs/trial/trial-team.v5.yaml": {
+          "identifier": 3
+        },
+        "packages/client/composition-shim/client-bundle.js": {
+          "identifier": 10
+        },
+        "packages/client/src/model/team-dock-model.ts": {
+          "identifier": 4
+        },
+        "packages/client/src/plugin/team-mount-core.ts": {
+          "identifier": 3
+        },
+        "packages/client/src/ui/NewTeamEntry.tsx": {
+          "identifier": 1
+        },
+        "packages/client/src/ui/TeamCreationPanel.module.css": {
+          "identifier": 1
+        },
+        "packages/client/src/ui/TeamCreationPanel.tsx": {
+          "identifier": 3
+        },
+        "packages/client/src/ui/TeamView.tsx": {
+          "identifier": 2
+        },
+        "packages/client/test/a4p6-interventions.client.spec.tsx": {
+          "identifier": 2
+        },
+        "packages/client/test/client-plugin-mount.test.ts": {
+          "identifier": 9
+        },
+        "packages/client/test/new-team-entry.client.spec.tsx": {
+          "identifier": 6
+        },
+        "packages/client/test/team-creation-panel.client.spec.tsx": {
+          "identifier": 4
+        },
+        "packages/client/test/team-dock-model.client.spec.ts": {
+          "identifier": 2
+        },
+        "packages/client/test/team-intent-model.test.ts": {
+          "identifier": 1
+        },
+        "packages/client/test/team-view.client.spec.tsx": {
+          "identifier": 1
+        },
+        "packages/domain/test/a1-member-ask-control.test.ts": {
+          "identifier": 2
+        },
+        "packages/remote/src/handlers/dispatch.ts": {
+          "identifier": 2
+        },
+        "packages/remote/test/r173-remote-plugin-activation-codes.test.ts": {
+          "path": 1,
+          "identifier": 11
+        },
+        "packages/runtime/activation/provider.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/control/leader-notification.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/control/leader-transfer-notification.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/member-residency/harness/plugin.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/review-wake/delivery.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/sandbox-provider/provider.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/host.ts": {
+          "identifier": 6
+        },
+        "packages/runtime/src/plugin/projection-source.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/s6-remote.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/src/plugin/vnext/admission-port.mjs": {
+          "identifier": 11
+        },
+        "packages/runtime/src/plugin/vnext/alpha6-ask-case.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/realm-lane.mjs": {
+          "identifier": 3
+        },
+        "packages/runtime/src/plugin/vnext/root.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/src/plugin/vnext/tool-surface.mjs": {
+          "identifier": 2
+        },
+        "packages/runtime/team-services/src/product-assembly.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/team-services/src/types.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/a5sf-member-ask-unenforceable.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/a6-pr2c-transfer-notice.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/issue823-tool-deny.test.ts": {
+          "identifier": 4
+        },
+        "packages/runtime/test/issue826-restart-root-revive.test.ts": {
+          "identifier": 50
+        },
+        "packages/runtime/test/issue870-intervention-intent.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/p6t1-recovery.test.ts": {
+          "identifier": 85
+        },
+        "packages/runtime/test/r136-issue825-officer.test.ts": {
+          "path": 1,
+          "identifier": 11
+        },
+        "packages/runtime/test/r138-review-wake-projection.test.ts": {
+          "path": 1,
+          "identifier": 5
+        },
+        "packages/runtime/test/r139-824-initial-work-acceptance.test.ts": {
+          "path": 1,
+          "identifier": 12
+        },
+        "packages/runtime/test/r141-officer-admission-guard.test.ts": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/runtime/test/r173-anchor-missing-session-boot.test.ts": {
+          "path": 1,
+          "identifier": 7
+        },
+        "packages/runtime/test/r173-boot-ready.test.ts": {
+          "path": 1,
+          "identifier": 6
+        },
+        "packages/runtime/test/r173-catalog-invalid.test.ts": {
+          "path": 1,
+          "identifier": 16
+        },
+        "packages/runtime/test/r173-remote-plugin-activation-codes-drift.test.ts": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/runtime/test/r175-unidentifiable-source-visible.test.ts": {
+          "path": 1,
+          "identifier": 9
+        },
+        "packages/runtime/test/r185-member-ask-wire.test.ts": {
+          "path": 1,
+          "identifier": 10
+        },
+        "packages/runtime/test/r193-boot-orphan-adopt.test.ts": {
+          "path": 1,
+          "identifier": 7
+        },
+        "packages/runtime/test/runtime.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/t12a-team-tools-registration.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/tool-deny-surface.test.mjs": {
+          "identifier": 5
+        },
+        "packages/runtime/test/vnext-admission.test.mjs": {
+          "identifier": 11
+        },
+        "packages/runtime/test/vnext-tool-dispatch-shape.test.ts": {
+          "identifier": 17
+        },
+        "packages/testkit/test/a4p7-blueprint-version-clean.test.ts": {
+          "identifier": 3
+        },
+        "packages/testkit/test/p4t6-bookings/round136issue825.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round138issue830.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round139issue824.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round141alpha6officer.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round149handoffnotice.json": {
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round173bootready.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round173integration.json": {
+          "identifier": 11
+        },
+        "packages/testkit/test/p4t6-bookings/round175loudskip.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round185asklanes.json": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round193bootorphanadopt.json": {
+          "identifier": 3
+        },
+        "packages/testkit/test/plugin-dsh-compat.test.ts": {
+          "identifier": 7
+        },
+        "packages/tools/src/tools.ts": {
+          "identifier": 2
+        },
+        "packages/tools/src/types.ts": {
+          "identifier": 2
+        },
+        "packages/tools/test/c1-list-pending-control.test.ts": {
+          "identifier": 29
+        },
+        "packages/tools/test/p6t6-tool-route-errors.test.ts": {
+          "identifier": 9
+        },
+        "scripts/eb3-tool-acceptance.mjs": {
+          "identifier": 1
+        },
+        "tests/kits/r191-mcp-face-live/r191-mcp-face-live.mjs": {
+          "path": 2,
+          "identifier": 64
+        },
+        "tests/world-factory/arm-verdict.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/drivers/r133-presets/run-boot.mjs": {
+          "path": 1,
+          "identifier": 31
+        },
+        "tests/world-factory/drivers/r139-824-initial-work/run-boot.mjs": {
+          "path": 1,
+          "identifier": 19
+        },
+        "tests/world-factory/lib/arm-verdict.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/lib/u6-jobs-assembly.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/suites/040-u6-arc-a.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/team-presets.test.mjs": {
+          "identifier": 18
+        }
+      }
+    },
+    "round nnn": {
+      "totals": {
+        "files": 182,
+        "path": 40,
+        "identifier": 513,
+        "prose": 0,
+        "occurrences": 553
+      },
+      "files": {
+        ".github/workflows/candidate-acceptance.yml": {
+          "identifier": 1
+        },
+        ".github/workflows/ci-integration.yml": {
+          "identifier": 1
+        },
+        ".github/workflows/ci-required.yml": {
+          "identifier": 1
+        },
+        "dev/agent-workflow/graph.yaml": {
+          "identifier": 83
+        },
+        "dev/agent-workflow/ledgers/ute-cut-closure.allow.json": {
+          "identifier": 4
+        },
+        "dev/agent-workflow/ledgers/ute-retirement.json": {
+          "identifier": 27
+        },
+        "dev/ci/census-population-baseline.json": {
+          "identifier": 1
+        },
+        "dev/ci/eb3-ci-manifest.json": {
+          "identifier": 3
+        },
+        "dev/ci/evidence-large-allowlist.json": {
+          "identifier": 1
+        },
+        "docs/BLUEPRINT-VERSIONS.md": {
+          "identifier": 1
+        },
+        "docs/CONVENTIONS.md": {
+          "identifier": 1
+        },
+        "docs/STATUS.md": {
+          "identifier": 14
+        },
+        "docs/TEST_METHODS.md": {
+          "identifier": 2
+        },
+        "docs/TRIAL-GUIDE.md": {
+          "identifier": 7
+        },
+        "docs/migration/reuse-map.md": {
+          "identifier": 2
+        },
+        "docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md": {
+          "identifier": 2
+        },
+        "docs/plans/active/alpha4-permission-governance/alpha4-implementation-plan.md": {
+          "identifier": 1
+        },
+        "docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/m7a-real-host-20261115/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/tinf-m5-census-cutover-20261114/README.md": {
+          "identifier": 1
+        },
+        "docs/plans/memo/tinf-m5-census-cutover-20261114/evidence/dry-run-negative.txt": {
+          "identifier": 25
+        },
+        "docs/plans/memo/tinf-m5-census-cutover-20261114/evidence/dry-run-positive.txt": {
+          "identifier": 3
+        },
+        "docs/plans/memo/unified-baseline-alpha5-20261025/gates/U6-PR2-REVIEW-R2.md": {
+          "identifier": 1
+        },
+        "docs/trial/TRIAL-REPORT.md": {
+          "identifier": 9
+        },
+        "packages/client/composition-shim/client-bundle.js": {
+          "identifier": 5
+        },
+        "packages/client/src/plugin/team-mount-core.ts": {
+          "identifier": 1
+        },
+        "packages/client/src/ui/TeamCreationPanel.tsx": {
+          "identifier": 1
+        },
+        "packages/client/test/team-creation-panel.client.spec.tsx": {
+          "identifier": 1
+        },
+        "packages/client/test/team-governance.client.spec.tsx": {
+          "identifier": 1
+        },
+        "packages/domain/test/a1-member-ask-control.test.ts": {
+          "identifier": 1
+        },
+        "packages/remote/src/contracts/catalog.ts": {
+          "identifier": 1
+        },
+        "packages/remote/src/contracts/params.ts": {
+          "identifier": 4
+        },
+        "packages/remote/src/handlers/dispatch.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/admission/gate.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/alpha6/notifier.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/alpha6/officer-admission-guard.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/governance/permission-mutation.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/governance/types.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/review-wake/delivery.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/host.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/src/plugin/live/a5sf-realm-row.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/permission-plane.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/s6-remote.ts": {
+          "identifier": 7
+        },
+        "packages/runtime/src/plugin/types.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/admission-port.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/admission.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/agent-bindings.mjs": {
+          "identifier": 3
+        },
+        "packages/runtime/src/plugin/vnext/host-surface-refusal.mjs": {
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/vnext/root.ts": {
+          "identifier": 10
+        },
+        "packages/runtime/src/plugin/vnext/row-refusal-entry.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/vnext/stop-drain-lane.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/src/plugin/vnext/tool-deny-admission.d.mts": {
+          "identifier": 2
+        },
+        "packages/runtime/src/plugin/vnext/tool-deny-admission.mjs": {
+          "identifier": 6
+        },
+        "packages/runtime/src/plugin/vnext/tool-deny-surface.mjs": {
+          "identifier": 3
+        },
+        "packages/runtime/team-services/src/subprocess.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/team-services/src/terminal-pty.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/a2c3-inspect-operation-permission.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a3p3-permission-mutation-authority.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts": {
+          "identifier": 5
+        },
+        "packages/runtime/test/a3p4-r4-authority-binding.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a4p6-governance-warning.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a4p6-start-gate-entrances.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a5sf-confined-subprocess.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a6-pr3-lane-hygiene.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a6-pr4-review-wake-delivery.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a6-pr4-review-wake-glue.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a6-pr6-notifier.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a6-pr7-merged-wake-host.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/a6-root-wiring.test.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/bp1-dual-team-gate.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/p6t1-recovery.test.ts": {
+          "identifier": 3
+        },
+        "packages/runtime/test/r141-officer-admission-guard.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/r173-anchor-missing-session-boot.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/t12a-live-bridge.d.mts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/t12a-live-bridge.mjs": {
+          "identifier": 2
+        },
+        "packages/runtime/test/t12a-m3-recursive-drain.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/tool-deny-surface.test.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/test/u6-pr3-bl01-ask-door.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/vnext-admission.test.mjs": {
+          "identifier": 15
+        },
+        "packages/runtime/test/vnext-fs-slice.test.mjs": {
+          "identifier": 1
+        },
+        "packages/runtime/test/vnext-tool-dispatch-shape.test.ts": {
+          "identifier": 1
+        },
+        "packages/testkit/test/a4p7-blueprint-version-clean.test.ts": {
+          "identifier": 1
+        },
+        "packages/testkit/test/a4p75-composition-smoke-classification.test.ts": {
+          "identifier": 1
+        },
+        "packages/testkit/test/a5-current-contract.test.ts": {
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round122tooldispatchshape.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round123toolrouteerrors.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round129alpha3capability.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round130skillcontract.json": {
+          "path": 1,
+          "identifier": 3
+        },
+        "packages/testkit/test/p4t6-bookings/round132issue823.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round133teampresets.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round136issue825.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round137issue826.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round138issue830.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round139issue824.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round141alpha6officer.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round149handoffnotice.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round172denysurface.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round173bootready.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round173integration.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round175loudskip.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round179stampremedy.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round185asklanes.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round191issues845846.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round193bootorphanadopt.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round216issue870.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round219issue871.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round72relive.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round74managementplane.json": {
+          "path": 1,
+          "identifier": 2
+        },
+        "packages/testkit/test/p4t6-bookings/round79predispatch.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round84alpha6routing.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round90decomposition.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round92ptcruling.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round93alpha6askcase.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-bookings/round94approvedaskreceipt.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/testkit/test/p4t6-session-event-scan.test.ts": {
+          "identifier": 13
+        },
+        "packages/testkit/test/plugin-dsh-compat.test.ts": {
+          "identifier": 2
+        },
+        "packages/testkit/test/round130-skill-contract.test.ts": {
+          "path": 1,
+          "identifier": 1
+        },
+        "packages/tools/harness/plugin.mjs": {
+          "identifier": 1
+        },
+        "packages/tools/src/tools.ts": {
+          "identifier": 3
+        },
+        "packages/tools/test/p6t6-tool-route-errors.test.ts": {
+          "identifier": 1
+        },
+        "scripts/census-aggregate.mjs": {
+          "identifier": 2
+        },
+        "scripts/census-aggregate.test.mjs": {
+          "identifier": 1
+        },
+        "scripts/census-execution.mjs": {
+          "identifier": 1
+        },
+        "scripts/ci-pr-gate.mjs": {
+          "identifier": 13
+        },
+        "scripts/composition-smoke-closure.mjs": {
+          "identifier": 1
+        },
+        "scripts/contract-tiers.test.mjs": {
+          "identifier": 1
+        },
+        "scripts/dist-placements/240-ute-vnext-centre.json": {
+          "identifier": 1
+        },
+        "scripts/dist-placements/250-round84-alpha6-wake.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/260-ute-a1-decomposition.json": {
+          "identifier": 1
+        },
+        "scripts/dist-placements/270-round93-alpha6-ask-case.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/280-round121-tool-executor-mount.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/290-round129-context-root.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/295-round129-tool-surface.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/300-round132-tool-deny.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/310-round191-mcp-face-lane.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/dist-placements/320-round871-liveness-receipts.json": {
+          "path": 1,
+          "identifier": 1
+        },
+        "scripts/eb3-ci-negative-controls.mjs": {
+          "identifier": 1
+        },
+        "scripts/eb3-ci-required.test.mjs": {
+          "identifier": 1
+        },
+        "scripts/test-catalog.test.mjs": {
+          "identifier": 1
+        },
+        "scripts/tinf-trust-closeout.test.mjs": {
+          "identifier": 2
+        },
+        "scripts/trial-profile-preflight.test.mjs": {
+          "identifier": 1
+        },
+        "scripts/ute-cut-closure.mjs": {
+          "identifier": 1
+        },
+        "scripts/ute-family-inventory.test.mjs": {
+          "identifier": 1
+        },
+        "scripts/verify-blueprint-version-clean.mjs": {
+          "identifier": 2
+        },
+        "scripts/version-gate-verify.test.mjs": {
+          "identifier": 1
+        },
+        "tests/kits/a5sf-golden/compare.test.mjs": {
+          "identifier": 1
+        },
+        "tests/kits/a5sf-golden/vectors.json": {
+          "identifier": 5
+        },
+        "tests/kits/pr-f-closure-smoke/pr-f-closure-smoke.mjs": {
+          "identifier": 1
+        },
+        "tests/kits/team-view-sync-complete-e2e/dod20-ui-driver-orchestration.test.mjs": {
+          "identifier": 1
+        },
+        "tests/next-host/host-vite-adapter.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-agentctl/lane-suite.test.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-agentctl/negative-controls.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-process/lane-suite.test.mjs": {
+          "identifier": 5
+        },
+        "tests/ute-g1-process/negative-controls.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-search/lane-suite.test.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-search/lib/new-path.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-search/lib/world.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-search/negative-controls.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-shared/retirement.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-uistate/lane-suite.test.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-uistate/lib/semantic-differences.mjs": {
+          "identifier": 1
+        },
+        "tests/ute-g1-uistate/negative-controls.mjs": {
+          "identifier": 4
+        },
+        "tests/ute-g1-web/lane-suite.test.mjs": {
+          "identifier": 2
+        },
+        "tests/ute-g1-web/negative-controls.mjs": {
+          "identifier": 3
+        },
+        "tests/ute1-fs/lib/assembly.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/a5sf-native-route-c.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/a5sf-p2-wiring.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/a5sf-pd12-bash-governance.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/a5sf-pd13-terminal-read-axis.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/a5sf-pd29-goal-stop.test.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/a5sf-tool-axis.test.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/a5sf-window-taxonomy.test.mjs": {
+          "identifier": 3
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake.mjs": {
+          "identifier": 12
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs": {
+          "identifier": 2
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot-d3.mjs": {
+          "identifier": 7
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-boot.mjs": {
+          "identifier": 5
+        },
+        "tests/world-factory/drivers/d-boot-feasibility/run-real-model.mjs": {
+          "identifier": 11
+        },
+        "tests/world-factory/lib/a5sf-fs-contract-world.d.mts": {
+          "identifier": 1
+        },
+        "tests/world-factory/lib/a5sf-fs-contract-world.mjs": {
+          "identifier": 1
+        },
+        "tests/world-factory/u6-arc-d.test.mjs": {
+          "identifier": 1
+        },
+        "vitest.config.ts": {
+          "identifier": 1
+        }
+      }
+    },
+    "trial.n": {
+      "totals": {
+        "files": 16,
+        "path": 0,
+        "identifier": 309,
+        "prose": 0,
+        "occurrences": 309
+      },
+      "files": {
+        ".agents/skills/team-leader-operations/SKILL.md": {
+          "identifier": 3
+        },
+        "README.md": {
+          "identifier": 2
+        },
+        "dev/agent-workflow/graph.yaml": {
+          "identifier": 35
+        },
+        "docs/INSTALL.md": {
+          "identifier": 2
+        },
+        "docs/STATUS.md": {
+          "identifier": 112
+        },
+        "docs/TRIAL-GUIDE.md": {
+          "identifier": 106
+        },
+        "docs/trial/TRIAL-REPORT.md": {
+          "identifier": 32
+        },
+        "docs/trial/trial-team.v5.yaml": {
+          "identifier": 2
+        },
+        "packages/client/composition-shim/client-bundle.js": {
+          "identifier": 1
+        },
+        "packages/remote/src/handlers/dispatch.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/activation/adapter.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/admission/gate.ts": {
+          "identifier": 2
+        },
+        "packages/runtime/test/p6t1-recovery.test.ts": {
+          "identifier": 2
+        },
+        "scripts/check-temporary-markers.mjs": {
+          "identifier": 3
+        },
+        "scripts/trial-profile-preflight.test.mjs": {
+          "identifier": 4
+        },
+        "tests/kits/r191-mcp-face-live/r191-mcp-face-live.mjs": {
+          "identifier": 1
+        }
+      }
+    }
+  },
+  "growth_waivers": [
+    {
+      "date": "2026-12-08",
+      "reason": "NEG-5/POS-5 growth controls add a5sf fixture literals that exist only inside throwaway mkdtemp fixtures",
+      "occurrences": 5,
+      "entries": 1,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "round 219 release documentation names the new trial tag: README release status, TRIAL-GUIDE tag rows and the TRIAL-REPORT current-tag pointer. CONVENTIONS.md §2 allows trial.N in tags and changelogs; no identifier, path, key or test name gained a marker. The 11 removed occurrences are the dead vNext prose the cleanup batch deleted.",
+      "occurrences": 3,
+      "entries": 3,
+      "markers": [
+        "trial.n"
+      ],
+      "files": 3
+    }
+  ]
+}
