@@ -1,0 +1,43 @@
+E — 错误面：用户实际读到的文字（trial v0.3.0-trial.49）
+
+E1 安装失败时的错误面：dsh 的补救提示与真实错误不符（本轮新增，FAIL）
+- 触发：全新 home 里按 TRIAL-GUIDE §3.2 执行
+  `dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'`，
+  真实原因是 pnpm store 的 SQLite 打不开（沙箱把 `~/.local/share/pnpm` 置为只读）：
+  ```
+  [ERR_SQLITE_ERROR] unable to open database file
+  pnpm: unable to open database file
+      at StoreIndex.configureDatabase (…/pnpm.mjs:143395:9)
+      at createNewStoreController (…/pnpm.mjs:197020:84)
+  Command failed with exit code 1: pnpm add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'
+  ```
+  用户读到的**补救指引**却是：
+  ```
+  dsh: git-hosted plugins build on install via their prepare script, which pnpm blocks until allowed
+       — add the exact key pnpm printed above under allowBuilds in <home>/profiles/web/pnpm-workspace.yaml, then re-run
+  ```
+  而 pnpm 一个字都没说 allowBuilds（log 里没有 build 被 block 的条目）。
+- 影响：用户会去改 `pnpm-workspace.yaml` 的 allowBuilds，怎么改都不会好；
+  真实错误是 store 路径不可写，环境中还夹了一行 `dsh: initialized profile web at …`，更像"配置问题"。
+- 证据：`logs/install.log`（attempt1/attempt2 两次）与 `logs/install-attempt1-sqlite.log`；
+  实际可用的绕过是 `pnpm_config_store_dir=<home>/.pnpm-store`（pnpm 11 只认 `pnpm_` 前缀，`npm_config_` 无效），
+  绕过后安装 `Done in 33.1s`，lock 里 `bb1addc8a9dee5d22d32331d2483c59f475aa7d4` = tag peel（`logs/install.log` 尾部）。
+- 判定：FAIL（错误面误导；是否归 dsh 宿主而非本插件见 REPORT 说明，本轮按"安装路径的用户可见错误"记录）。
+
+E2 输入框越界引用 `@/../../etc/passwd`（未观察到提示）
+- 对话输入框 fill `@/../../etc/passwd`：文本正常进入（`textbox … [filled] ="@/../../etc/passwd"`），
+  页面无越界/非法路径提示、无红字、无 toast（VOM: E2-oob-input，截图 screens/E2-oob-input.png）。
+- 与前两轮一致，判断为 fill 未触发按键级 @ 补全；按纪律只记「未观察到」，不开 issue。
+
+E3「新建团队」坏输入：未选蓝图就点「创建团队」（PASS）
+- `创建团队 [disabled]` + 说明「先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。」
+  （B1-dialog-defaults）。
+
+E4 重启后 allow 的静默（FAIL，归 #876）
+- 19:22:03 allow 遗留 pending；界面 `项待裁决` 归 0、`活动结束` 不增加、Worker 仍 `已激活`，
+  没有任何 toast / 错误 / "未恢复"提示（D4、D5）。用户读到的只有"允许成功"，读不到"执行没恢复"。
+- deny 路径本轮未单独制造（上一轮 15:00 已记录其错误面可读：`ADMISSION_APPROVAL_DENIED … is deny; the call is refused`）。
+
+E5 本轮 E 段结论
+- 明确的人工动作（allow/deny）错误面清晰；
+- 两类静默/误导仍在：安装失败把 sqlite 错误说成 allowBuilds（E1），重启后 allow 不恢复且完全不提示（E4 → #876）。

@@ -1,0 +1,19 @@
+# install (in use) — rc.5 host tests/deepseek-harness-next 0.2.2-rc.5 @ 9c2670d3, 2026-12-07T19:00:54+08:00
+# cmd: DSH_HOME=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1 node apps/cli/lib/bin.js plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'
+
+dsh: initialized profile web at /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/profiles/web
+[ERR_SQLITE_ERROR] unable to open database file
+
+pnpm: unable to open database file
+    at file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143396:19
+    at sqliteRetry (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143265:14)
+    at StoreIndex.configureDatabase (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143395:9)
+    at StoreIndex.openDatabase (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143380:16)
+    at new StoreIndex (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143363:14)
+    at createNewStoreController (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:197020:84)
+    at async installDeps (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:244144:17)
+    at async Object.handler4 [as add] (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:244452:5)
+    at async runCommand (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:369512:17)
+    at async runCommandWithConfig (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:369427:32)
+Command failed with exit code 1: pnpm add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'dsh: plugin command failed; diagnostics: /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/profiles/web/.plugin-manager/logs/operation-7Wmgha/pnpm.log
+dsh: git-hosted plugins build on install via their prepare script, which pnpm blocks until allowed — add the exact key pnpm printed above under allowBuilds in /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/profiles/web/pnpm-workspace.yaml, then re-run

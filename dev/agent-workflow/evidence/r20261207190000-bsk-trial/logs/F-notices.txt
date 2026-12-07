@@ -1,0 +1,96 @@
+=== id=92067fb6-194e-451f-8488-09b8c6c6ca58 kind=?
+[{"type":"text","text":"[team-work-settled requestToken=tok-delegate-pwd-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-069pv7r18vlx
+taskSummary: run pwd and report absolute path + exit code
+requestToken: tok-delegate-pwd-1
+
+Use team_collect with this requestToken to read the durable result."}]
+
+=== id=c3cba88e-de9c-4119-8797-8608e12c0eac kind=?
+[{"type":"text","text":"[team-review-hold requestId=ctrl-18bz9h90ctl6qy0is4gar1io]
+A Team review is ON HOLD — this is a NOTICE, not an approval request.
+No reviewer was chosen (no Officer wake, no Leader fallback); this notice
+grants and refuses nothing by itself.
+
+requestId: ctrl-18bz9h90ctl6qy0is4gar1io
+hold: officer-availability-unconfirmed
+reason: the admitted Officer row is missing
+leg: ctrl-18bz9h90ctl6qy0is4gar1io
+approvalCase: case-19oifc40ku9dfz06lspg21gf
+legOrdinal: 1
+tool: bash
+
+Inspect the durable request with `team_list_pending_control`.
+The hold is durable; it clears when routing names a reviewer, or when a human
+decides the durable request itself (`team_resolve_control`, recorded with
+decider.kind=human)."}]
+
+=== id=ea81b21e-9bb9-4f03-a28e-6fe33fb66b60 kind=?
+[{"type":"text","text":"[team-review-hold-resolved requestId=ctrl-18bz9h90ctl6qy0is4gar1io]
+The review hold on this request is OVER — a durable decision now closes it.
+This notice decides nothing: the decision row it names is the authority.
+
+requestId: ctrl-18bz9h90ctl6qy0is4gar1io
+decision: allow
+decider: human:session-321c2348-63b2-45e0-a8b5-1018a2445c70
+decisionSequence: 19
+decidedAt: 2026-12-07T11:14:46.782Z
+approvalCase: case-19oifc40ku9dfz06lspg21gf
+kind: leader-approval
+tool: bash
+
+The hold was a routing outcome, not a state of the request: this decision
+was recorded on the durable request itself. Cross-check it against
+`team_list_pending_control` (the request is no longer pending) or the
+`control-decision-recorded` ledger row named above."}]
+
+=== id=1c57b273-dcc3-42b5-a56d-96703b2a9890 kind=?
+[{"type":"text","text":"[team-work-settled requestToken=tok-followup-ls-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-069pv7r18vlx
+taskSummary: run single shell command `ls -1ap .` and report exit code + first lines
+requestToken: tok-followup-ls-1
+
+Use team_collect with this requestToken to read the durable result."}]
+
+=== id=753dd737-ef8d-4a5a-8fab-5752203622bd kind=?
+[{"type":"text","text":"[team-review-hold requestId=ctrl-1rzsvgy0fnpgpj03lofx00oi]
+A Team review is ON HOLD — this is a NOTICE, not an approval request.
+No reviewer was chosen (no Officer wake, no Leader fallback); this notice
+grants and refuses nothing by itself.
+
+requestId: ctrl-1rzsvgy0fnpgpj03lofx00oi
+hold: officer-availability-unconfirmed
+reason: the admitted Officer row is missing
+leg: ctrl-1rzsvgy0fnpgpj03lofx00oi
+approvalCase: case-10krsb31dunf3i0n6q4990am
+legOrdinal: 1
+tool: bash
+
+Inspect the durable request with `team_list_pending_control`.
+The hold is durable; it clears when routing names a reviewer, or when a human
+decides the durable request itself (`team_resolve_control`, recorded with
+decider.kind=human)."}]
+
+=== id=f157175a-9bb5-4f1f-8758-65d40e1d6732 kind=?
+[{"type":"text","text":"[team-review-hold-resolved requestId=ctrl-1rzsvgy0fnpgpj03lofx00oi]
+The review hold on this request is OVER — a durable decision now closes it.
+This notice decides nothing: the decision row it names is the authority.
+
+requestId: ctrl-1rzsvgy0fnpgpj03lofx00oi
+decision: allow
+decider: human:session-321c2348-63b2-45e0-a8b5-1018a2445c70
+decisionSequence: 26
+decidedAt: 2026-12-07T11:22:03.352Z
+approvalCase: case-10krsb31dunf3i0n6q4990am
+kind: leader-approval
+tool: bash
+
+The hold was a routing outcome, not a state of the request: this decision
+was recorded on the durable request itself. Cross-check it against
+`team_list_pending_control` (the request is no longer pending) or the
+`control-decision-recorded` ledger row named above."}]
+
