@@ -13918,3 +13918,10 @@ census 两次采集 `617f/7567l` 身份集一致（与 baseline 文档 626/7936 
 - **巡检（00:24Z 槽）**：`.artifacts/issue-watch.pending` 不存在；尚无外部新 issue（本轮全部时间用于发 tag）。
 - **定时 trial 任务已改指 `.49`**：`schedule-5ae29afc`（每 2 小时，下一次 09:00 +08 / 01:00Z）的提示词把安装目标从 `.48` 换成 `.49`（peel `bb1addc8a`），并要求装完核对 `pnpm-lock.yaml` 的 40-hex commit 等于 `git rev-parse v0.3.0-trial.49^{commit}`（这是"真机远端安装"的唯一一次机会）；另加 F1–F4 四条**逐条验收**（#862(B) 徽标必须 `已激活` 且不得再出现 `运行中`；#861(a) hold 文案不得自称不可裁决；#861(b) 人类决议后恰好一条终态通知并记前后条数；#860 只确认默认行为与 `.48` 一致）。改这条任务的唯一理由：原提示词会让下一轮 trial 装 `.48`，而 `.48` 看不到本轮任何一条修复——那等于又空转一轮。
 - **四条 issue 已回帖"已发货"**（正文副本 `.artifacts/r11/comments/tag49.md`，gitignored）：#853 `issues/853#issuecomment-7468022906`、#861 `issues/861#issuecomment-7468023273`、#862 `issues/862#issuecomment-7468023632`、#860 `issues/860#issuecomment-7468024007`。每条都写了 tag/peel、门禁两行、安装命令与"核对 40-hex commit"、以及**不声称**（四条都没在浏览器里看过、`.48` 的实测清单不能移用、trial 非 release、PR #822 仍 DRAFT）。
+
+## Round 205 — 2026-12-07 08:34 (+08) — 巡检（00:15Z 槽）：四条 pending 全是我们自己的回帖，零外部活动
+
+- **`.artifacts/issue-watch.pending` 里四条更新全是本仓自己的评论**（不是远端 agent 的新事实）：#861 23:46Z = r200 的终态通知修复回帖；#859 23:53Z = r201 的方案 + 两项裁决请求；#865 23:58Z = r202 的宿主根因披露；#862 00:09Z = r203 的 #862(B) 措辞修复回帖；随后 00:31–00:32Z 的 #853/#861/#862/#860 = r204 的"已发货 `.49`"回帖。watcher 按 `updatedAt` 报更新，**不区分作者**，所以自己的回帖也会进 pending —— 这不是新活动。
+- **`gh issue list` 对照**：open 列表最新 `updatedAt` 全部落在 00:31–00:32Z（= r204 自己回帖），23:33Z 之前无变化；无新 issue、无外部 comment。**本轮不派修复 subagent**。
+- **状态**：`.49` 已发货（peel `bb1addc8a`），`.48` 未移动；PR #822 仍 DRAFT；`:3080` / `~/.dsh` / `~/.bsk` 零触碰；`CORE PATCH BUDGET = 0`。
+- **下一次真正会产生新事实的是 01:00Z 的 bsk trial**（提示词已改指 `.49` 并带 F1–F4 验收）。
