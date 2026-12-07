@@ -646,6 +646,16 @@ export const HOST_REFUSAL_HOST_TREE_SWITCHES = Object.freeze([
   // whole negative-control set at HEAD. The suite rides a host-REQUIRED leg in ci-census (not
   // hostFree), so listing it here adds a fact, not an exemption.
   'R133_PRESET_HOST_TREE',
+  // 2026-12-08: the same suite's two DIRECT overrides, one per supported host tree (`a` = rc.2,
+  // `b` = rc.5, which is also the body source). They were invisible to the derivation below until
+  // it learned the `_HOST_<LETTER>` spelling, so of the suite's three switches only the fallback
+  // was guarded — a "derived, not remembered" list that remembered one of the file's three
+  // switches is the exact shape this guard exists to prevent. NOTE the deliberate asymmetry: the two names are
+  // spelled HERE (they must be, to be listed) and nowhere else in this file, so this comment does
+  // not restate them. Listing them adds the fact, not an exemption: they are read on a collected
+  // path, and the suite rides a host-REQUIRED leg in ci-census.
+  'R167_PRESET_HOST_A',
+  'R167_PRESET_HOST_B',
 ])
 
 /** Every switch the guard knows, both roles (require-host first). */
@@ -680,7 +690,11 @@ export function deriveHostRefusalSwitches(files) {
     for (const match of text.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)/g)) {
       const name = match[1]
       if (/REQUIRE_PINNED_HOST$/.test(name)) requireHost.add(name)
-      else if (/HOST_TREE$/.test(name)) hostTree.add(name)
+      // A host-tree switch is named `…HOST_TREE`, or `…HOST_<LETTER>` when one suite pins more
+      // than one tree (two direct overrides, listed with their suite's fallback). Both spellings
+      // are the same role, so both are derived; a suffix rule that knew only `…HOST_TREE` left two
+      // of a real suite's three switches ungraded.
+      else if (/HOST_TREE$/.test(name) || /_HOST_[A-Z]$/.test(name)) hostTree.add(name)
     }
   }
   return {

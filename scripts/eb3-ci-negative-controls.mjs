@@ -959,7 +959,10 @@ control('C10e every-host-refusal-marker-is-graded', () => {
       const text = readFileSync(join(ROOT, f), 'utf8')
       for (const m of text.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)/g)) {
         if (/REQUIRE_PINNED_HOST$/.test(m[1])) requireHost.add(m[1])
-        else if (/HOST_TREE$/.test(m[1])) hostTree.add(m[1])
+        // same two spellings the shipped derivation must know (…HOST_TREE, …HOST_<LETTER>); this
+        // scan is deliberately an INDEPENDENT implementation, so it has to be widened in the same
+        // change or the two would disagree about the suite's two direct overrides
+        else if (/HOST_TREE$/.test(m[1]) || /_HOST_[A-Z]$/.test(m[1])) hostTree.add(m[1])
       }
     }
     return { files, requireHost: [...requireHost].sort(), hostTree: [...hostTree].sort() }

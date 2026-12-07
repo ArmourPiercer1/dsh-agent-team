@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "344506224529e3fbe057d278db8688ee5c7dd170",
+  "generated_from": "c2699ea84b65499ca79d08063b7ee2e30b4e39b4",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -2944,11 +2944,11 @@
     },
     "ute": {
       "totals": {
-        "files": 226,
+        "files": 227,
         "path": 140,
-        "identifier": 1688,
+        "identifier": 1691,
         "prose": 0,
-        "occurrences": 1828
+        "occurrences": 1831
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3132,6 +3132,9 @@
         },
         "scripts/candidate-acceptance-known-refuted.mjs": {
           "identifier": 1
+        },
+        "scripts/ci-pr-gate.mjs": {
+          "identifier": 3
         },
         "scripts/diag-call-chain.mjs": {
           "identifier": 3
@@ -4323,9 +4326,9 @@
       "totals": {
         "files": 105,
         "path": 16,
-        "identifier": 1319,
+        "identifier": 1321,
         "prose": 0,
-        "occurrences": 1335
+        "occurrences": 1337
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4623,7 +4626,7 @@
           "identifier": 9
         },
         "scripts/eb3-ci-required.mjs": {
-          "identifier": 1
+          "identifier": 3
         },
         "scripts/eb3-tool-acceptance.mjs": {
           "identifier": 1
@@ -5349,6 +5352,26 @@
         "ute"
       ],
       "files": 3
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "the eb3-governance leg must NAME the tracked paths it grades, three occurrences in one file: the two ci-integration scripts it runs (scripts/ute-cut-closure.mjs --check, scripts/ute-p0-assets.mjs --check) and the population file the excluded runner reads (tests/checks/eb3-ute-migrated-suites.txt). A declaration that referred to them obliquely could not be checked against the workflow, which is the whole point of the leg. Same class as the previous waiver: three real tracked paths, no new temporary vocabulary.",
+      "occurrences": 3,
+      "entries": 1,
+      "markers": [
+        "ute"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "a suite that pins TWO host trees names two switches; the guard that proves the switch vocabulary is DERIVED cannot list a switch it may not spell, so the two direct overrides of tests/world-factory/team-presets.test.mjs are recorded here (one entry, +2). Their derivation rule (`…_HOST_<LETTER>`) widens what the guard can see; no temporary vocabulary was introduced and no other file grew.",
+      "occurrences": 2,
+      "entries": 1,
+      "markers": [
+        "RNNN"
+      ],
+      "files": 1
     }
   ]
 }

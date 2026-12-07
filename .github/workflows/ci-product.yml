@@ -4,8 +4,9 @@
 # census and the host security suites moved to `ci-census`; what remains here is the
 # host-free part of the gate. It is NAMED, not counted: a numeral over a list is a second
 # declaration that drifts from the list under it. The legs are graph-parse, kit-home-guard,
-# state-freshness, temporary-markers, append-only-log, install, blueprint-fence, typecheck,
-# lint-identities, artifacts-at-head. The graded declaration is `productLegs` in
+# state-freshness, temporary-markers, append-only-log, install, eb3-governance,
+# blueprint-fence, typecheck, lint-identities, artifacts-at-head. The graded declaration is
+# `productLegs` in
 # dev/ci/eb3-ci-manifest.json (checked against LEG_ORDER by scripts/eb3-ci-required.mjs);
 # this sentence is prose and is kept equal to it by review.
 #
@@ -117,7 +118,7 @@ jobs:
           set -o pipefail
           mkdir -p "$XDG_CACHE_HOME"
           node scripts/ci-pr-gate.mjs --full \
-            --only graph-parse,kit-home-guard,state-freshness,temporary-markers,append-only-log,install,blueprint-fence,typecheck,lint-identities,artifacts-at-head \
+            --only graph-parse,kit-home-guard,state-freshness,temporary-markers,append-only-log,install,eb3-governance,blueprint-fence,typecheck,lint-identities,artifacts-at-head \
             --store-dir "$DSH_CI_STORE_DIR" \
             --transcript-dir "$RUNNER_TEMP/gate-transcripts" \
             2>&1 | tee "$RUNNER_TEMP/gate-run.txt"

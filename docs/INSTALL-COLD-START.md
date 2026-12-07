@@ -87,12 +87,17 @@ Healthy (default mode): exit 0 and a single verdict line of this shape (receipt 
 recorded one):
 
 ```text
-DSH-CI-VERDICT pass pass=7 fail=0 skip=1 skipped=census legs=8 refused=0 refusedlegs=none seconds=<n>
+DSH-CI-VERDICT pass pass=11 fail=0 skip=1 skipped=census legs=12 refused=0 refusedlegs=none seconds=<n>
 ```
 
 The default mode skips the census (the full `vitest run`); CI runs `--full` so a skip is a failure
-there. The legs, cheap-first: `graph-parse`, `state-freshness`, `install`, `blueprint-fence`,
-`typecheck`, `lint-identities`, `artifacts-at-head`, `census` (opt-in by default).
+there. The legs, in `LEG_ORDER` (cheap-first, one source of truth in `scripts/ci-pr-gate.mjs`):
+`graph-parse`, `kit-home-guard`, `state-freshness`, `temporary-markers`, `append-only-log`,
+`install`, `eb3-governance`, `blueprint-fence`, `typecheck`, `lint-identities`,
+`artifacts-at-head`, `census` (opt-in by default). `eb3-governance` runs the governance scripts of
+`.github/workflows/ci-integration.yml` — the layer that decides whether the tree obeys its own
+laws — and grades its own coverage against that workflow, because a local gate that runs a strict
+subset of the remote one is not a pre-push test.
 
 The authority docs checks ride the same required job:
 

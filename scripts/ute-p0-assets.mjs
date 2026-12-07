@@ -707,7 +707,19 @@ export function frozenBoundaryDiff (snapshot, ledger) {
   return findings
 }
 
-/** Prove the frozen record itself was not hand-edited: re-derive its own digest. */
+/**
+ * Prove the frozen record itself was not hand-edited: re-derive its own digest.
+ *
+ * THREAT MODEL, stated because the check would otherwise overclaim. This is an UNKEYED self-hash
+ * over a CANONICAL PROJECTION (`id`, `verdict`, `bucket`, `wave`, `files` sorted) — so it catches a
+ * truncated record (a `json` parse failure), a half-applied edit, and an editor who changes one of
+ * those sealed fields and leaves `digest` alone. It does NOT catch a change to a field outside the
+ * projection (`lines`, `title`, ...), because reformatting the file or editing those fields does
+ * not move the projection — and it does NOT stop a determined editor who edits a sealed field and
+ * recomputes `digest`, which needs a key or an external anchor that this repo does not have. Git
+ * history is the real control for both (the record's bytes at each commit are the evidence). Read
+ * this as "the sealed fields are internally consistent", not as "the record is authentic".
+ */
 export function snapshotSelfCheck (snapshot) {
   const got = snapshotDigest({ modules: Array.isArray(snapshot?.modules) ? snapshot.modules : [] })
   if (got !== snapshot?.digest) {
@@ -823,6 +835,17 @@ export function checkLedger (ledger, { root = ROOT, inventoryText = null } = {})
     }
   }
   // Totals must be derived, never typed.
+  //
+  // WHAT `lines` IS, and is not. Every `lines` value (per module and the total) is the A0
+  // measurement of the tree AT THE CUT, carried by the attestation — not a live `wc -l`. Keep
+  // modules keep growing after the cut, so a live count diverges from these numbers by design and
+  // the divergence is not drift: the attested claim is "this is what the retired/replaced surface
+  // was worth when the ruling was made". The sums are graded (a half-edited total is a lie about
+  // the record's own arithmetic); the counts are NOT re-measured against the tree, because there
+  // is no post-cut baseline to ratchet them to and --write is refused by design. Read a per-module
+  // `lines` as frozen A0 evidence. NOTHING in this repo re-measures a live line count: the
+  // `artifacts-at-head` leg compares the built surface to the index and the census compares test
+  // identities, so a live-size check would have to be built before this comment can point at one.
   const t = ledger?.totals
   const expect = {
     modules: modules.length,
