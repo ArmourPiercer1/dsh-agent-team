@@ -1,0 +1,28 @@
+dsh: initialized profile web at /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207150000-bsk/w1/profiles/web
+[WARN] HEAD https://github.com/ArmourPiercer1/dsh-agent-team error (ECONNRESET). Will retry in 500 milliseconds. 2 retries left.
+Update available! 11.28.5 → 12.26.0.
+Changelog: https://pnpm.io/v/12.26.0
+To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -
+[WARN] HEAD https://github.com/ArmourPiercer1/dsh-agent-team error (ECONNRESET). Will retry in 1 second. 1 retries left.
+[WARN] GET https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/bb1addc8a9dee5d22d32331d2483c59f475aa7d4 error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+[WARN] GET https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/bb1addc8a9dee5d22d32331d2483c59f475aa7d4 error (ECONNRESET). Will retry in 1 minute. 1 retries left.
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207150000-bsk/xdg/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 0, reused 0, downloaded 1, added 0
+Progress: resolved 3, reused 0, downloaded 1, added 0
+Progress: resolved 4, reused 0, downloaded 1, added 0
+Progress: resolved 6, reused 0, downloaded 1, added 0
+Progress: resolved 7, reused 0, downloaded 1, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+Packages: +7
++++++++
+Progress: resolved 7, reused 0, downloaded 3, added 3
+Progress: resolved 7, reused 0, downloaded 4, added 4
+Progress: resolved 7, reused 0, downloaded 5, added 5
+Progress: resolved 7, reused 0, downloaded 7, added 7, done
+
+dependencies:
++ dsh-agent-team 0.3.0-trial.49
+
+Done in 1m 59.3s using pnpm v11.28.5
