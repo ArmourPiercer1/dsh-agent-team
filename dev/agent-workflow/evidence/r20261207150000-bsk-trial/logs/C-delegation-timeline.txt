@@ -1,0 +1,43 @@
+# C — Leader → team_delegate → 审批（allow / deny） → collect（round r20261207150000, tag v0.3.0-trial.49）
+
+## 团队与前置
+- 蓝图 trial-team rev 4，preset a5sf-governed-member，reviewRouting.enabled=true，whenOfficerUnavailable=hold
+- Worker-1 = inst-0utsdi91j2o6
+- 为制造 hold：让 Leader `team_archive_member` 归档 Officer（15:09:55 生命周期 Officer；ARCHIVED seq 18）
+
+## C-正路径（Officer 在场 → 自动 allow）
+| 时间 | 事件 |
+| --- | --- |
+| 15:08:43 | 工作准入 Worker-1（delegate，requestToken lead-delegate-worker-0004） |
+| 15:08:44 | 控制请求 admission-ask（bash `pwd`） |
+| 15:08:48 | 控制裁决 allow（"Read-only `pwd` in the worker's own trial workspace; low-risk, matches the delegated task scope."） |
+| 15:08:49 | 控制请求 admission-ask（bash `ls -1ap .`） |
+| 15:08:52 | 控制裁决 allow（"Read-only directory listing (`ls -1ap`) …"） |
+| 15:08:54 | 活动结束 / 生命周期 → SETTLED |
+- collect 结果（vom/C2-delegate-result.txt）：`pwd: …/w1/trial-workspace`，`exit code: 0`，`output (first lines): ./ ../`
+- 通知：`[team-work-settled requestToken=lead-delegate-worker-0004]`
+
+## C-hold 路径（Officer 已归档 → hold → 人 allow）
+| 时间 | 事件 |
+| --- | --- |
+| 15:09:57 | 工作准入 Worker-1（follow-up，requestToken lead-followup-worker-0008） |
+| 15:09:59 | 控制请求 admission-ask → hold：`ctrl-1ka1r2m0am9y2n05634uc0q9` / `case-0utf2gc153kbbt12bd4wm0q2`，hold: officer-availability-unconfirmed，tool bash，intent `pwd` |
+| 15:10:40 | 人：允许（decisionSequence 23）→ `pwd` **真的执行**，`exit code: 0` |
+| 15:10:43 | 控制请求 admission-ask → 新的 hold：`ctrl-1moybfr195fmoe13irjcp07n` / `case-0zwhgup11fqkfk0jpndff1ew`，intent `ls -1ap .; echo "EXIT:$?"`（**另一条命令**） |
+| 15:11:46 | 人：拒绝（decisionSequence 26） |
+| 15:11:50 | 活动结束 Worker-1，memberResult status succeeded（"指这一轮汇报成功，不代表命令执行成功"） |
+
+- 通知（transcript）：`[team-review-hold requestId=ctrl-1ka1r2m…]` / `[team-review-hold-resolved … decision: allow …]`
+  / `[team-review-hold requestId=ctrl-1moybfr…]` / `[team-review-hold-resolved … decision: deny …]`
+- deny 后用户读到的原文（vom/C9-after-deny-result.txt）：
+  - `2) Worker 第二次 ls -1ap . —— 命令被决策拒绝，未执行`
+  - `请求 ctrl-1moybfr195fmoe13irjcp07n（case-0zwhgup11fqkfk0jpndff1ew，leg 1）已被人裁决 deny（decider = human，session-4a8b19a0-…，decisionSequence 26，decidedAt 2026-12-07T07:11:46.117Z）`
+  - 代码块：`pwd: …/trial-workspace exit code: 无（该命令在审批层被拒绝，未执行，未产生退出码） output (first 10 lines): Error: ADMISSION_APPROVAL_DENIED: the durable control decision for "ctrl-1moybfr195fmoe13irjcp07n" is deny; the call is refused`
+
+## 关键更正（相对上一轮 #874）
+- 15:10:43 的第二条 control 是**下一条命令**（`ls -1ap .; echo "EXIT:$?"`），不是同一条 admission 重放；
+- 15:10:40 的 allow **确实生效**（`pwd` 有 exit code 0 输出）→ 上一轮「批准不生效」为误判，已在 #874 更正。
+
+## 交互层障碍（工具侧，记录用）
+- bsk `step --action click` 点「允许/拒绝」多次返回 `permission_denied … "target_covered"`（工具自身遮罩），最终用 `focus @eN` + `press Enter` 记录人工裁决。
+- 「新建团队」首次点击无反应，第二次才打开对话框（本轮 2/2 复现；与 #833 家族相关，未单独立项）。

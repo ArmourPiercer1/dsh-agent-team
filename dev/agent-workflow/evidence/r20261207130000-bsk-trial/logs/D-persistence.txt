@@ -1,0 +1,24 @@
+D — persistence: page reload + host restart (v0.3.0-trial.49, round r20261207130000)
+
+Pending durable control under test: ctrl-0okub2w1juq2sf0fm6ip20qb (approvalCase case-1wmxnnc1jakr0j1le7tre0q0),
+created 13:26:45 by admitted Worker inst-0jrsejh10be9 for tool=bash (admission-ask), hold=officer-availability-unconfirmed.
+
+1) Page reload (bsk reload, same tab, same token)
+   before: vom/D1-before-reload.txt  -> team panel `Worker · 1 已激活`, row `已激活 暂无动作 1 项待裁决`
+   after : vom/D2-after-reload.txt   -> same panel state; 治理介入 still shows
+           `request ctrl-0okub2w1juq2sf0fm6ip20qb · leg 1` + `允许` / `拒绝`
+   => reload does not lose the pending durable request (screens/D2-after-reload.png)
+
+2) Host restart (kill :3185 -> http=000 -> no listener -> relaunch identical command, same DSH_HOME,
+   same port, new token: dsh web: http://127.0.0.1:3185/?token=<redacted>; logs/host-restart.log;
+   `[dsh-agent-team] remote mount: MOUNTED channel=/team-remote` again; http=303 with the new token)
+   after : vom/D3-after-restart-home.txt, vom/D4-after-restart-team.txt
+   - conversation title and history intact ("报告团队成员数"), team tab reachable
+   - team panel intact: `leader · 1 已激活`, `Worker · 1 已激活`, `Officer · 0 已激活` (Officer was archived at 13:24:46)
+   - member row: `已激活 暂无动作 1 项待裁决`
+   - 治理介入 still lists `request ctrl-0okub2w1juq2sf0fm6ip20qb · leg 1` with `允许` / `拒绝` buttons
+   => the pending durable control survives a full host restart (screens/D4-after-restart-team.png)
+
+Not restored / differences observed this round: none attributable to the restart (the #862 residual
+"ask card becomes 已跳过 after restart" was not exercised this round because the Leader had no open ask card
+at restart time — the two open items were durable controls, which did survive).

@@ -1,0 +1,14 @@
+# install — rc.2 host (tests/deepseek-harness-test-use 0.2.0-rc.2 @ 639ed01539), 2026-12-07T17:02:54+08:00
+# cmd: DSH_HOME=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w1 node apps/cli/lib/bin.js plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'
+
++ dsh-agent-team 0.3.0-trial.49
+Done in 40.6s using pnpm v11.28.5
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+
+## pin check
+    "dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49"
+        "dsh-agent-team"
+lockfile 40-hex:
+bb1addc8a9dee5d22d32331d2483c59f475aa7d4
+tag peel (repo):
+bb1addc8a9dee5d22d32331d2483c59f475aa7d4

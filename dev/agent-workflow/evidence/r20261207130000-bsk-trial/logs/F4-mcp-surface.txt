@@ -1,0 +1,18 @@
+F4 — #860 optional MCP timeout config (v0.3.0-trial.49, round r20261207130000)
+
+Method: GUI-only observations. Searched every VOM captured this round for MCP / mcp / timeout /
+超时 / 15s surfaces; also inspected the policy-override selectors on the team tab.
+
+Observed (vom/C6-team-tab.txt, vom/D4-after-restart-team.txt):
+  - the only MCP-related control in the team panel is the override facet selector
+      @e55 / @e171 combobox "model tools permissions skills mcp" [options: model|tools|permissions|skills|mcp]
+    i.e. MCP appears only as a discovery facet for override rules, not as a configurable surface.
+  - team-tab policy block still says: "策略控制团队当前的运行时治理范围，不代表任务进度。"
+  - no field, label, default value, or notice mentioning an MCP timeout (15s or any value) anywhere in
+    the round's VOMs: grep for '超时' -> 0 hits; grep for 'timeout' -> 0 hits; 'MCP'/'mcp' -> only the facet
+    selector and the skill/member capability lines.
+
+Verdict for #860: no user-visible MCP timeout configuration appeared in trial.49 during this round's normal
+team flows ("未观察到"). Per the round protocol we did NOT fabricate a 15s default and did NOT force an MCP
+timeout in the browser; we only confirm that trial.49 default MCP behaviour in the GUI is indistinguishable
+from trial.48 (same facet-only surface, same absence of timeout wording).

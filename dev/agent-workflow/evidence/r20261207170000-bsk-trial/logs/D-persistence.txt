@@ -1,0 +1,61 @@
+D — 刷新 / 重开 / 宿主重启后的持久化（trial v0.3.0-trial.49，peel bb1addc8a）
+时间均为本机 +08:00；transcript 时间为 UTC（本文件括号内注明）。
+
+环境
+- DSH_HOME: tests/homes/r20261207170000-bsk/w2
+- host: 0.2.2-rc.5，test-use 源码 tests/deepseek-harness-next @ 9c2670d3
+- port: 3187，URL: http://127.0.0.1:3187/?token=<redacted>
+
+1) 页面刷新（未重启宿主）
+- D1-after-reload（17:27 左右）：对话正文、团队时间线（17:10:45 allow / 17:10:48 活动结束 /
+  17:21:12 allow / 17:21:15 活动结束 / 17:25:27 deny / 17:25:30 活动结束）全部保留；
+  刷新前挂起的 `request ctrl-…` 卡片在刷新后仍在「团队 → 治理介入」里可裁决。
+- 结论：刷新路径 PASS，无状态丢失。
+
+2) 宿主重启
+- 17:29:16 停宿主后重新 boot（见 logs/host-restart.log）：
+  `UTE2-WRITER-LOCK reclaimed previousPid=2 … at=2026-12-07T09:29:16.706Z`
+  `MOUNTED channel=/team-remote`
+  `dsh web: http://127.0.0.1:3187/?token=<redacted>`
+- 重启前：待裁决卡片 `request ctrl-03q4fsl1wmvaxi1oev8s31i9`（D2-pending-before-restart），
+  来自 Worker `inst-1blqfft0v041` 的 `ls -1ap .` 调用。
+- 重启后（D3-after-restart）：待裁决卡片仍在，VOM 文本含
+  `request ctrl-03q4fsl1wmvaxi1oev8s31i9` 与 `已激活 暂无动作 1 项待裁决`。
+  → 待裁决项跨宿主重启持久化 PASS。
+
+3) 重启后人工 allow（关键失败）
+- 17:30:01 在团队 → 治理介入点「允许」：D4-after-allow-post-restart 记录
+  `17:30:01 控制裁决 Worker allow 允许`，`项待裁决` 归 0。
+- 但此后**没有任何 `活动结束` 事件**（对比：17:21:12 allow → 17:21:15 活动结束；
+  17:25:27 deny → 17:25:30 活动结束）。
+- 5 分钟后（D5-after-allow-still-running，17:35）：成员组仍是
+  `Worker · 1 已激活`、`已激活 暂无动作`、dock 仍是 `团队 1 已激活`，
+  待裁决 0、运行中 0 —— 既没有结束也没有报错，界面无法表达"这个成员卡住了"。
+
+4) transcript 侧证据（重启后无恢复执行）
+- Worker 会话 `session-team-child-ab17724f890c1612b3ca8d4bd896ea9c`
+  turn 4 step 1：
+  - seq 66 09:26:18Z `user/message` `[team-work requestToken=lead-followup-ls-2] …`
+  - seq 68 09:26:18Z `assistant/message`（reasoning "The previous pwd was denied. Let me run ls -1ap . once."）
+  - seq 69 09:26:18Z `tool/call` `bash {"command": "ls -1ap ."}` —— **之后没有任何 `tool/result`**
+  - 到 17:38 复查仍停在 seq 69，会话无新记录（冻结 12 分钟）。
+- Leader 会话 `session-999f6f57-99e9-4ec7-8b57-7082685e597c`（turn 11）持续轮询：
+  - `team_collect`/`wait_agent` 反复返回 `{"requestToken":"lead-followup-ls-2","status":"running",
+    "instanceId":"inst-1blqfft0v041","admittedSequence":29,"resumePossible":true}`
+    时间点：09:26:49Z / 09:30:03Z / 09:30:35Z / 09:31:38Z，seq 381 09:38:33Z 仍是 `wait_agent {"timeout_ms": 240000}`，
+    reasoning 为 "~12 min, still RUNNING. This looks stuck/hung — possibly the resumed execution after allow is hung"。
+  - 即 allow 决策已落库（control 决策 deny/allow 都在库里），但被挂起的 bash 调用从未恢复，
+    `admittedSequence 29` 的工作单元永远不会 settle。
+
+5) 与 #876 的关系
+- 这是 #876 的**第二次独立复现**（上一轮 15:00 首次：allow 15:34:18 seq 33 后 worker 5ca78640 冻结在 15:25:51 的 `bash pwd`）。
+- 两次复现条件一致：宿主重启 → 遗留待裁决 → 人工 allow → 决策记录成功、待裁决消失 →
+  被挂起调用不恢复、成员仍「已激活」、无 `活动结束`、无错误提示。
+- 用户可见结论：重启后允许一个遗留待裁决，等于把该成员变成"看起来还活着、实际永远不干活"的僵尸；
+  界面上没有任何提示（无 toast、无错误、无"已恢复/未恢复"状态），只有 Leader 自己在对话里反复报 running。
+
+6) PASS / FAIL 汇总
+- 刷新保留状态：PASS
+- 待裁决跨宿主重启保留：PASS
+- 重启后 deny 决策：PASS（17:25:27 deny 后 worker 收到 `ADMISSION_APPROVAL_DENIED`，见 E）
+- 重启后 allow 决策恢复执行：FAIL（#876 第二次复现）

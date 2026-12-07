@@ -1,0 +1,98 @@
+@vom 1
+@view 539x390
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告当前团队成员数 — DSH 本地构建"
+    banner "报告当前团队成员数"
+      navigation "会话层级"
+        StaticText "报告当前团队成员数"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [selected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 报告当前团队成员数] [unselected]
+      @e6 button "更多会话视图" [has-submenu]
+    StaticText "先用一句话报告当前团队成员数，然后等我下一步指令。"
+    @e7 button "复制" [ctx: 先用一句话报告当前团队成员数，然后等我下一步指令。 17:07]
+    StaticText "17:07"
+    status "已完成"
+    @e8 button "已完成，用时 3秒"
+    paragraph "当前团队成员共 2 个：Leader（inst-leader，即我本人）与 Officer（inst-18azgw51u3tq，模板 officer，生命周期 CREATED）。已就位，等待你的下一步指令。"
+    @e9 button "复制" [ctx: 17:07]
+    @e10 button "好的回答"
+    @e11 button "有问题的回答"
+    @e12 button "在新对话中分支"
+    @e13 button "用量 50.5K tok" [has-submenu]
+    StaticText "17:07"
+    StaticText "新建一名 Worker（team_create_member，模板 worker），用 team_delegate 把任务交给它：在它自己的工作目录执行 shell 命令 pwd，报告绝对路径与退出码。不要自己裁决任何审批；如果出现待裁决，把 control id 告诉我并停下。拿到结果后用 team_collect 汇总给我。"
+    StaticText "17:10"
+    @e14 button "复制" [ctx: 17:10]
+    status "已完成"
+    @e15 button "已完成，用时 25秒"
+    paragraph "任务已由 Worker 执行完毕， team_collect 汇总如下。"
+      code "team_collect"
+      StaticText "任务已由 Worker 执行完毕，"
+      StaticText "汇总如下。"
+    paragraph "成员 ： inst-1blqfft0v041 （标签 Worker，模板 worker，持久上下文）"
+      strong "成员"
+      code "inst-1blqfft0v041"
+      StaticText "："
+      StaticText "（标签 Worker，模板 worker，持久上下文）"
+    paragraph "结果 （requestToken lead-delegate-pwd-t4 ， status: succeeded ）："
+      strong "结果"
+      code "lead-delegate-pwd-t4"
+      code "status: succeeded"
+      StaticText "（requestToken"
+      StaticText "，"
+      StaticText "）："
+    table "事实 值 pwd 输出（绝对路径） /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace 退出码 0 是否为该 Worker 的当前工作目录 是（与其会话工作目录一致）"
+      rowgroup "事实 值"
+        row "事实 值"
+          columnheader "事实"
+          columnheader "值"
+      row "pwd 输出（绝对路径） /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace"
+        cell "pwd 输出（绝对路径）"
+        cell "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace"
+      row "退出码 0"
+        cell "退出码"
+        cell "0"
+      row "是否为该 Worker 的当前工作目录 是（与其会话工作目录一致）"
+        cell "是否为该 Worker 的当前工作目录"
+        cell "是（与其会话工作目录一致）"
+    paragraph "Worker 报告未运行其他命令，未创建/修改/删除任何文件，bash 未被拒绝。"
+    paragraph "审批情况 ：本次 pwd 作为 leader-approval 进入控制面，由 Officer（ inst-18azgw51u3tq ）裁决为 allow（control id ctrl-1abx9460zcrp970nrpzh01ih ，case case-0l8wsc50kudxys0yox6df1tt ），我未参与裁决。当前 team_list_pending_control 为空（ count: 0 ），没有待裁决项。"
+      strong "审批情况"
+      code "pwd"
+      code "inst-18azgw51u3tq"
+      code "ctrl-1abx9460zcrp970nrpzh01ih"
+      code "case-0l8wsc50kudxys0yox6df1tt"
+      code "team_list_pending_control"
+      code "count: 0"
+      StaticText "：本次"
+      StaticText "作为 leader-approval 进入控制面，由 Officer（"
+      StaticText "）裁决为 allow（control id"
+      StaticText "，case"
+      StaticText "），我未参与裁决。当前"
+      StaticText "为空（"
+      StaticText "），没有待裁决项。"
+    paragraph "当前团队成员数 ：3（Leader、Officer、Worker），其中 Worker 已执行完 1 个工作单元。等待你的下一步指令。"
+      strong "当前团队成员数"
+      StaticText "：3（Leader、Officer、Worker），其中 Worker 已执行完 1 个工作单元。等待你的下一步指令。"
+    list "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207170000-bsk-trial/screens/C1-delegate.png /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207170000-bsk-trial/vom/C1-delegate.txt"
+      listitem "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207170000-bsk-trial/screens/C1-delegate.png"
+      listitem "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207170000-bsk-trial/vom/C1-delegate.txt"
+    StaticText "17:10"
+    region "团队"
+      @e32 button "团队"
+      @e33 button "展开团队概览"
+    @e24 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e25 button "添加文件或调用指令" [has-submenu]
+    @e26 button "访问模式，当前：工作区内修改"
+    @e27 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e28 button "发送消息" [disabled]
+    @e29 button "2 轮 9 步 · 231 tok/s" [has-submenu]
+    @e30 button "265K tok · 缓存命中 88%" [has-submenu]
+    @e31 button "上下文已用 3%" [has-submenu]
+    @e34 generic [drag-handle]
+    @e35 generic [drag-handle]
+    @e36 button "打开侧边栏"

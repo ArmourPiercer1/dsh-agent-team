@@ -1,0 +1,102 @@
+@vom 1
+@view 538x390
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告团队人数并等待指令 — DSH 本地构建"
+    banner "报告团队人数并等待指令"
+      navigation "会话层级"
+        StaticText "报告团队人数并等待指令"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [selected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 报告团队人数并等待指令] [unselected]
+      @e6 button "更多会话视图" [has-submenu]
+    StaticText "先用一句话报告当前团队成员数，然后等我下一步指令。"
+    @e7 button "复制" [ctx: 先用一句话报告当前团队成员数，然后等我下一步指令。 19:09]
+    StaticText "19:09"
+    status "已完成"
+    @e8 button "已完成，用时 3秒"
+    paragraph "当前团队共有 2 个成员实例 ：leader（我）与 Officer（inst-14vgo8x0huxc，lifecycle=CREATED），即除我之外有 1 名队友。等你的下一步指令。"
+      strong "2 个成员实例"
+      StaticText "当前团队共有"
+      StaticText "：leader（我）与 Officer（inst-14vgo8x0huxc，lifecycle=CREATED），即除我之外有 1 名队友。等你的下一步指令。"
+    @e9 button "复制" [ctx: 19:09]
+    @e10 button "好的回答"
+    @e11 button "有问题的回答"
+    @e12 button "在新对话中分支"
+    @e13 button "用量 50.4K tok" [has-submenu]
+    StaticText "19:09"
+    StaticText "新建一名 Worker（team_create_member，模板 worker），然后用 team_delegate 把任务交给它：在它自己的工作目录执行 shell 命令 pwd，报告绝对路径与退出码。不要自己裁决任何审批；如果出现待裁决，把 control id 告诉我并停下。拿到结果后用 team_collect 汇总给我。"
+    StaticText "19:12"
+    @e14 button "复制" [ctx: 19:12]
+    status "已完成"
+    @e15 button "已完成，用时 21秒"
+    paragraph "汇总完成（Worker inst-069pv7r18vlx ，异步委托 tok-delegate-pwd-1 ， team_collect 终态为 succeeded ）："
+      code "inst-069pv7r18vlx"
+      code "tok-delegate-pwd-1"
+      code "team_collect"
+      strong "succeeded"
+      StaticText "汇总完成（Worker"
+      StaticText "，异步委托"
+      StaticText "，"
+      StaticText "终态为"
+      StaticText "）："
+    table "项目 结果 pwd 绝对路径 /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/trial-workspace 退出码 0 其他 未修改任何文件，未触碰工作目录以外的路径"
+      rowgroup "项目 结果"
+        row "项目 结果"
+          columnheader "项目"
+          columnheader "结果"
+      row "pwd 绝对路径 /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/trial-workspace"
+        cell "pwd 绝对路径"
+        cell "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/trial-workspace"
+      row "退出码 0"
+        cell "退出码"
+        cell "0"
+      row "其他 未修改任何文件，未触碰工作目录以外的路径"
+        cell "其他"
+        cell "未修改任何文件，未触碰工作目录以外的路径"
+    paragraph "过程说明（如实披露）："
+    list "我只做了 team_create_member （worker 模板）+ team_delegate ，全程 没有 自行裁决任何审批。 委托过程中确实产生过一个审批案例 case-0wt5iir0t7ihyo0igu10t1rp （control id ctrl-1mvbxmh1h1mdqa1hfy4870nt ），但它是 由 Officer（inst-14vgo8x0huxc）在 leg 1 裁决为 allow 的，不是我。 我当前的待裁决列表为空（ pending: []"
+      listitem "我只做了 team_create_member （worker 模板）+ team_delegate ，全程 没有 自行裁决任何审批。"
+        ListMarker "•"
+        code "team_create_member"
+        code "team_delegate"
+        strong "没有"
+        StaticText "我只做了"
+        StaticText "（worker 模板）+"
+        StaticText "，全程"
+        StaticText "自行裁决任何审批。"
+      listitem "委托过程中确实产生过一个审批案例 case-0wt5iir0t7ihyo0igu10t1rp （control id ctrl-1mvbxmh1h1mdqa1hfy4870nt ），但它是 由 Officer（inst-14vgo8x0huxc）在 leg 1 裁决为 allow 的，不是我。"
+        ListMarker "•"
+        code "case-0wt5iir0t7ihyo0igu10t1rp"
+        code "ctrl-1mvbxmh1h1mdqa1hfy4870nt"
+        strong "由 Officer（inst-14vgo8x0huxc）在 leg 1 裁决为 allow"
+        StaticText "委托过程中确实产生过一个审批案例"
+        StaticText "（control id"
+        StaticText "），但它是"
+        StaticText "的，不是我。"
+      listitem "我当前的待裁决列表为空（ pending: [] ），无需停下等待。"
+        ListMarker "•"
+        code "pending: []"
+        StaticText "我当前的待裁决列表为空（"
+        StaticText "），无需停下等待。"
+    paragraph "当前团队成员：leader（我）、Officer（inst-14vgo8x0huxc）、Worker（inst-069pv7r18vlx），共 3 个实例。等你的下一步指令。"
+    list "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207190000-bsk-trial/screens/C1-delegate.png /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207190000-bsk-trial/vom/C1-delegate.txt"
+      listitem "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207190000-bsk-trial/screens/C1-delegate.png"
+      listitem "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207190000-bsk-trial/vom/C1-delegate.txt"
+    StaticText "19:12"
+    region "团队"
+      @e32 button "团队"
+      @e33 button "展开团队概览"
+    @e24 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e25 button "添加文件或调用指令" [has-submenu]
+    @e26 button "访问模式，当前：工作区内修改"
+    @e27 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e28 button "发送消息" [disabled]
+    @e29 button "2 轮 11 步 · 232 tok/s" [has-submenu]
+    @e30 button "327K tok · 缓存命中 91%" [has-submenu]
+    @e31 button "上下文已用 3%" [has-submenu]
+    @e34 generic [drag-handle]
+    @e35 generic [drag-handle]
+    @e36 button "打开侧边栏"

@@ -1,0 +1,40 @@
+C — Leader -> team_delegate -> approval allow -> collect (v0.3.0-trial.49, round r20261207130000)
+
+Team created 13:15:40 with blueprint trial-team rev 4 + preset a5sf-governed-member + initial work
+「先用一句话报告当前团队成员数，然后等我下一步指令。」 Leader answered in 3s: 2 rows (inst-leader + Officer
+inst-0xm1q591s3j3), "除队长本人外，实际成员有 1 名".  (vom/B4-created.txt)
+
+C1  13:18:10 Leader -> team_delegate to Officer (requestToken lead-delegate-officer-ws-root-list-1a7c)
+    Officer had no shell/file tool, work unit settled "succeeded" without executing anything
+    (verbatim: "listing impossible — no shell/file tool in Officer role; operation not attempted, no exit code")
+    => mis-routed task, no control request raised. (vom/C1-approval-card.txt was captured after this turn)
+
+C2  13:19:49 Leader -> team_create_member worker inst-0jrsejh10be9, team_delegate `ls /`
+    13:19:50 控制请求 Worker admission-ask  -> team-review-wake-routed / wake-delivered
+    13:19:56 控制裁决 Worker deny  (decider = inst-0xm1q591s3j3, the Officer, not the human)
+    Worker refused before exec: Error: ADMISSION_APPROVAL_DENIED: the durable control decision for
+    "ctrl-1ikepj902sfl1q0ivcatf0bb" is deny; the call is refused
+    (vom/C4-collected.txt == vom/E1-outofbounds-deny.txt; screenshots C4 / E1)
+
+C3  13:24:46 Leader archives Officer (team_archive_member, steps close-admission..commit-archive)
+    13:24:48 team_delegate `ls -1ap .` to the same Worker
+    13:24:49 控制请求 Worker admission-ask            (ctrl-0yyo74z18hc69816shzsl0jx, case-1k9v39k0psm6xv003mmfq0p9)
+    13:24:49 team-review-hold notice arrives in the root session: "A Team review is ON HOLD — this is a
+             NOTICE, not an approval request." hold=officer-availability-unconfirmed,
+             reason=the admitted Officer row is missing  (vom/C5-hold-card.txt)
+    GUI: 治理介入 block shows `request ctrl-0yyo74z18hc69816shzsl0jx · leg 1` + 允许 / 升级 / 拒绝
+         (vom/C6-team-tab.txt lines 117-125; screens/C6-team-tab.png)
+    13:26:42 HUMAN allow on the durable request (click/focus+Enter on the 允许 button of the request card;
+             the click was reported target_covered by the tool overlay, the focus+Enter path recorded it)
+             -> team event `13:26:42 控制裁决 Worker allow 允许`
+             -> notice `[team-review-hold-resolved requestId=ctrl-0yyo74z18hc69816shzsl0jx]`
+                decision: allow / decider: human:session-76e83ec8-... / decisionSequence: 23 /
+                decidedAt: 2026-12-07T05:26:42.035Z / "This notice decides nothing: the decision row it names is the authority."
+                (exactly ONE such terminal notice; logs/F2-F3-notice-inventory.txt)
+    13:26:45 控制请求 Worker admission-ask AGAIN — new durable request ctrl-0okub2w1juq2sf0fm6ip20qb
+             (new approvalCase case-1wmxnnc1jakr0j1le7tre0q0), same tool=bash, same hold reason,
+             still 等待裁决; the Worker never executed `ls -1ap .` in this round.
+             => the human's allow did NOT let the operation through; the same admission asked again 3s later.
+             (vom/C7-after-allow.txt, vom/D4-after-restart-team.txt lines 160-162, logs/F2-F3-notice-inventory.txt)
+
+C4  collect: not reached for C3 (the work unit stayed blocked behind the second, still-pending control).

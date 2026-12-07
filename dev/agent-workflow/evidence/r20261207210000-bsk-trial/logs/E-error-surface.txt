@@ -1,0 +1,22 @@
+# E 错误面：越界/坏输入时用户实际读到什么（r20261207210000）
+
+## E1 越界路径引用（@ 提及）— 无任何报错
+- 操作：对话 tab 的 composer（`@e110 textbox "发消息或创建任务, / 调用指令, @ 文件或对话"`）填入越界路径 `@/../../etc/passwd`。
+- 用户实际读到的全部内容：
+  - composer 内该文本被渲染为可点击 chip：`@e197 button "@/../../etc/passwd"`、`@e198 button "@/../../etc/passwd"`（vom/E2-oob-input.txt）
+  - 输入框状态 `[filled] ="@/../../etc/passwd"`；无红字、无提示、无拒绝、无「超出工作区」字样。
+- 切换 tab 再回来（vom/E3-missing-file-ref.txt / E4-bad-slash.txt）：该 chip 与输入值**原样保留**，仍然没有任何告警。
+- 判定：越界路径在输入阶段**完全没有错误面**——用户只有在发送之后才可能（也可能不会）知道这个引用不可用；对「把用户可见缺陷变 issue」而言，这是「静默接受」而非「明确拒绝」。
+
+## E2 期待的错误面（对照）：创建团队缺少前置
+- 未选蓝图时：`创建团队 [disabled]` 且正文写明 `先选择一个团队蓝图…`（vom/B1-dialog-defaults.txt）。
+- 判定：这是本轮见到的**唯一**「说明原因」的坏输入面；表单禁用 vs 静默接受，产品内两种风格并存。
+
+## E3 工具层噪声（非用户可见，仅记录以便复现）
+- `bsk fill` 对带有 chip 的 composer 再次 fill 时返回：
+  `hint: Inspect the application result and synchronize before choosing another action. Never replay an uncertain submission.` / `details: fill target changed while clearing`
+- 该文本属于 bsk CLI 输出，不进入产品 UI；用户看不到。因此不能作为「产品错误面」证据，仅说明 chip 会改变元素树。
+
+## E 小结
+- 唯一真实用户可见的坏输入路径（越界 `@` 引用）是**静默接受**：无解释、无阻断。
+- 其余 checked 路径（未选蓝图）有明确原因文案。

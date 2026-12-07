@@ -1,0 +1,15 @@
+# 通知原始账（r20261207210000，Leader 会话 session-ce80b002-6a68-45aa-a718-4948e04aa1e0）
+# 生成：tests/homes/r20261207210000-bsk/tmp/notices_time.mjs（读取 session.v4.jsonl.zstd，按 zstd magic 分帧）
+
+2026-12-07T13:06:29.384Z [team-work-settled requestToken=delegate-pwd-872c78b9-1]
+2026-12-07T13:07:33.661Z [team-review-hold requestId=ctrl-15jm94y0y1k85v09impvw15t]
+2026-12-07T13:08:07.847Z [team-review-hold-resolved requestId=ctrl-15jm94y0y1k85v09impvw15t]
+2026-12-07T13:08:29.521Z [team-work-settled requestToken=followup-ls-872c78b9-1]
+2026-12-07T13:09:52.552Z [team-review-hold requestId=ctrl-0v424xv1p2dz1m1cifi4510x]
+2026-12-07T13:11:51.511Z [team-review-hold-resolved requestId=ctrl-0v424xv1p2dz1m1cifi4510x]
+
+# 缺失项（预期证据，见 #876）：
+#   [team-work-settled requestToken=followup-pwd-872c78b9-2]  —— 至 13:16Z 仍未出现
+# 计数：team-review-hold = 2，team-review-hold-resolved = 2（1:1）
+#       team-work-settled = 2（delegate-pwd-872c78b9-1、followup-ls-872c78b9-1）
+# distinct notices = 6

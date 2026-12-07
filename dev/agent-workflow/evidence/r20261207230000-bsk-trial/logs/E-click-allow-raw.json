@@ -1,0 +1,27 @@
+{
+  "action": {
+    "error": {
+      "code": "permission_denied",
+      "data": {
+        "backend_node_id": 2920,
+        "effect_state": "unknown",
+        "phase": "target",
+        "point": {
+          "x": 292.58166503906256,
+          "y": 205.36221313476568
+        },
+        "press_sent": false,
+        "reason": "target_covered",
+        "recovery": "Inspect the application result and synchronize before choosing another action. Never replay an uncertain submission.",
+        "tab_id": 330540374
+      },
+      "exit_code": 1,
+      "message": "The pointer target is covered or unavailable; synchronize before clicking"
+    }
+  },
+  "action_replayed": false,
+  "elapsed_ms": 162,
+  "ok": false,
+  "phase": "action",
+  "rpc_calls": 1
+}

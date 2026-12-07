@@ -1,0 +1,18 @@
+# F1 — #862(B) 激活态徽章用词（round r20261207150000, tag v0.3.0-trial.49）
+
+## 期望
+`已激活` / `{n} 已激活`；不得出现 `运行中` / `{n} 活跃` / 英文 Active/Running 变体。
+
+## 观察（团队面板 + dock 徽章）
+- 团队面板成员组: `Worker · 1 已激活`、`Officer · 0 已激活`
+  （C5-after-allow / C6-second-ask / D3-pending-before-restart / D4-after-restart / D8-after-second-reload 均一致）
+- 团队概览: `已激活 暂无动作`、`已激活 暂无动作 1 项待裁决`
+- dock/入口徽章: `团队 1 已激活`（5 次）、`团队 1 已激活 · 1 待裁决`（5 次）
+- 计数：`已激活` 全轮出现 30+ 次；`活跃` 0 次；英文 `Active` 0 次、`Running` 0 次。
+
+## `运行中` 的唯一出现场景（不是徽章）
+- `@e47 button "运行中 运行命令 Wait for worker follow-up to settle"`、`@e48 button "运行中"`
+  → 这是**回合/步骤状态**按钮（当前正在跑命令），不是成员激活态徽章。
+
+## 结论
+PASS（与 .48/上一轮一致）。未观察到 `运行中` / `{n} 活跃` / 英文变体被用作激活态徽章。

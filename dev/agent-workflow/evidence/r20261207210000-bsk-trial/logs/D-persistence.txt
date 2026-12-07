@@ -1,0 +1,41 @@
+# D 持久化 / 刷新 / 重启（r20261207210000, tag v0.3.0-trial.49, peel bb1addc8a）
+
+## D1 页面刷新（浏览器 reload，宿主未重启）
+- 操作：重新打开同一 URL 后 resync。
+- 观察：团队 tab 仍显示「1 项待裁决」，hold 卡片与裁决按钮仍在（vom/D1-after-reload.txt，screens/D1-after-reload.png）。
+- 结论：刷新不丢待裁决项。
+
+## D2 重启前快照（宿主重启前）
+- hold requestId: ctrl-0v424xv1p2dz1m1cifi4510x（vom/D2-pending-before-restart.txt）
+- 通知时间：2026-12-07T13:09:52.552Z `[team-review-hold requestId=ctrl-0v424xv1p2dz1m1cifi4510x]`
+
+## D3 宿主重启后
+- 重启日志：`UTE2-WRITER-LOCK reclaimed previousPid=2 ... at=2026-12-07T13:10:32.632Z`（logs/host-restart.log）
+- 重启后 resync：同一 requestId 的待裁决卡片仍在，按钮可用（vom/D3-after-restart.txt，screens/D3-after-restart.png）。
+- 结论：待裁决项跨宿主进程重启存活（durable hold 生效）。
+
+## D4 重启后人工裁决
+- 操作：在重置后的页面点「允许」。
+- 观察：2026-12-07T13:11:51.415Z `控制裁决 Worker-1 allow 允许`（decisionSequence 26），待裁决计数 21:11 → 0；`[team-review-hold-resolved requestId=ctrl-0v424xv1p2dz1m1cifi4510x]` 于 13:11:51.511Z 到达（vom/D4-after-allow-post-restart.txt，screens/D4-after-allow-post-restart.png）。
+- 缺口：**没有** 紧随其后的 `活动结束` / `[team-work-settled requestToken=followup-pwd-872c78b9-2]`。
+
+## D5 裁决后 60s+ 现场（#876 第 4 次复现）
+- 21:13–21:16（=13:13Z–13:16Z）连续 resync：
+  - 团队 tab：`已激活=10`、`项待裁决=0`、`活动结束=2`、`运行中=0`、`活跃=0`、`Active=0`
+  - 可见按钮：`@e119 button "团队 1 已激活"`、`@e11 "已激活 暂无动作" [ctx: Worker · 1 已激活]`（vom/D5-after-allow-still-running.txt，screens/D5-after-allow-still-running.png）
+- Leader 会话 request-token 状态（status.mjs，13:09:49 起 admittedSequence=22）：
+  - 13:12:08 / 13:12:41 / 13:13:30 / 13:14:34 均为 `followup-pwd-872c78b9-2 status:"running" resumePossible:true`
+  - 即：人工 allow 后 2m47s 仍未落定。
+- Worker 子会话 session-team-child-a81e507ad01f2f5ad7f2683ebd75f11f 尾部：
+  - seq 50 `assistant/message`（13:09:33.672Z）
+  - seq 51 `tool/call` 13:09:33.673Z `bash {"command": "pwd"}`，**无对应 tool/result**，直到 13:16Z 仍是最后一条（53 行含 delivery/meta）。
+- 通知账：`[team-review-hold` ↔ `[team-review-hold-resolved` 1:1；`[team-work-settled requestToken=followup-pwd-872c78b9-2]` **缺失**（属 #876 预期证据，非 F3 违约）。
+
+## D 小结
+持久化（D1–D3）通过；重启后的人工裁决能落账（D4 前半），但**裁决后的工作流恢复**在重启路径上稳定失效（连续第 4 轮）。
+
+## 附：重启日志里第三行 UTE2-WRITER-LOCK（不构成新重启）
+- `logs/host-restart.log` 在同一个 boot 段（单条 `# restart … port=3189` 头）内出现三次 reclaim：
+  13:10:32.632Z、13:10:32.778Z、**13:18:15.787Z**，三者 `previousPid/previousBootId/previousStart` 完全相同。
+- 判读：这是同一进程内对旧 writer lock 的重复确认（无新 boot 头、无第二次 `dsh web:` 行），**不是**第二次重启；
+  因此 D4/D5 的观察仍然只跨了那一次重启。

@@ -1,0 +1,38 @@
+# D 刷新 / 重开 / 重启（r20261207230000, tag v0.3.0-trial.49）
+
+## D1 页面刷新（宿主未重启）
+- 操作：`bsk open` 重新打开同一 URL（页面 reload），再进团队 tab。
+- 观察：团队 tab 仍显示 `团队 1 已激活 · 1 待裁决`，`request ctrl-0egru8h1croxv40lnfw7z1ls · leg 1` 卡片仍在，
+  `@e134/@e135 允许/拒绝` 仍可用（当时即点即成功，见 C 段）→ 刷新不丢待裁决。
+- 证据：vom/C4-governance-before.txt、vom/C5c-after-reload-check.txt（reload 后 23:19:52 裁决可见）。
+
+## D2 重启前（宿主重启前，新 hold）
+- 23:24:34 新 follow-up `pwd`（Officer 已归档）→ hold `ctrl-11uhdrq0pbji571lptxek10l`（15:24:51.267Z 通知）。
+- 重启前快照：`团队 1 已激活 · 1 待裁决` + `@e167 request ctrl-11uhdrq… · leg 1`（vom/D2-pending-before-restart.txt）。
+
+## D3 宿主重启（同 DSH_HOME、同端口）
+- 停旧进程（3189? 否 → 3190 探测 000），重启：
+  `UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-… previousStart=164744311 at=2026-12-07T15:28:22.xxxZ`
+- 关键日志：`[dsh-agent-team] ISSUE #826: revived durable Team root 'session-0a81e85c-20fb-4b4a-80cf-972d819f2569' in-process (live Leader + team tool surface)`
+- 重启后：同一 requestId 的待裁决**存活**，`团队 1 已激活 · 1 待裁决`、`request ctrl-11uhdrq… · leg 1` 仍在
+  （vom/D3-after-restart.txt、vom/D3b-restart-wide.txt）。
+- 结论：durable hold 跨宿主进程重启存活（PASS）。
+
+## D4/D5 重启后人工 allow → 工作流不恢复（#876 第 5 次复现）
+- 视口差异（重要，环境注记）：bsk 默认窗口 538×340 CSS px 时，团队 tab 的浮动「团队 · 1 已激活 · 1 待裁决」卡片
+  会盖住「治理介入」里的 `允许/拒绝` 按钮，点击返回 `permission_denied / target_covered`
+  （原始 JSON：logs/E-click-allow-raw.json；滚动后另见 `virtual_row_recycled`）。
+  改用 `bsk open --width 1280 --height 900`（实测 @view 1100×736）后，同一次点击 `ok: true`，说明这是**视口宽度导致的测试环境现象**，不是产品缺陷。
+- 重启后人工 allow：`23:33:33 控制裁决 Worker allow 允许`（15:33:33.625Z `[team-review-hold-resolved requestId=ctrl-11uhdrq…]`），
+  待裁决归 0。
+- 之后 60s+ 观察（vom/D4-after-allow-post-restart.txt、vom/D5-after-allow-settled.txt）：
+  - 团队事件里**没有**新的 `活动结束`（最后一条仍是 23:19:53 的旧 `lead-followup-pwd2-1`）；
+  - Worker 仍显示 `已激活`（`已激活 暂无动作 [ctx: Worker · 1 已激活]`）；
+  - Leader 会话 request-token：`lead-followup-pwd3-1 status:"running"`（15:34:22 / 15:34:55 / 15:35:48 三次采样）；
+  - Worker 子会话 `session-team-child-f888321de647600dbb705bb77f6a6b0b` 最后一条仍是
+    seq **78** `tool/call bash {"command":"pwd"}`（15:24:34 发起，无 `tool/result`）；
+  - 通知账里**没有** `[team-work-settled requestToken=lead-followup-pwd3-1]`（logs/F-notices.txt）。
+- 结论：与 15:00 / 17:00 / 19:00 / 21:00 四轮完全同型 —— 重启 + 人类 allow 后 Worker turn 不恢复、token 不落定。
+
+## D 小结
+持久化 D1–D3 PASS；D4 决策落账 PASS；D5 决策后的工作流恢复 FAIL（#876）。

@@ -1,0 +1,29 @@
+{
+  "stamp": "r20261207190000",
+  "trial_tag": "v0.3.0-trial.49",
+  "trial_peel": "bb1addc8a9dee5d22d32331d2483c59f475aa7d4",
+  "trial_parent": "f54d7ad27",
+  "install_source": "github: remote (real, codeload tarball)",
+  "install_deviation": "pnpm_config_store_dir=<home>/.pnpm-store because the sandbox mounts ~/.local/share/pnpm read-only (pnpm store SQLite could not open); install itself is a real remote install",
+  "host": {
+    "version": "0.2.2-rc.5",
+    "source": "tests/deepseek-harness-next",
+    "commit": "9c2670d3",
+    "dsh_home": "tests/homes/r20261207190000-bsk/w1",
+    "port": 3188
+  },
+  "teardown": {
+    "host_process": "background job cancelled",
+    "port_probes": {"range": "3185-3199", "result": "all 000"},
+    "listeners_3185_3199": "none",
+    "bsk_scope_closed": true,
+    "bsk_daemon_stopped": true,
+    "stopped_at": "2026-12-07T11:28:06Z"
+  },
+  "not_touched": [":3080", "~/.dsh", "~/.bsk"],
+  "residue": [
+    ".artifacts/r20261207190000/tagsrc (tag-bytes install scripts + preflight)",
+    "tests/homes/r20261207190000-bsk (w1 home, tmp helpers)"
+  ],
+  "notes": "Ports 3185-3199 all answered 000 with no listeners after the host job was cancelled; :3080 still 401 and untouched."
+}

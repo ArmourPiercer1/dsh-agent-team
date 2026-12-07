@@ -1,0 +1,65 @@
+@vom 1
+@view 541x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告团队成员数 — DSH 本地构建"
+    banner "报告团队成员数"
+      navigation "会话层级"
+        StaticText "报告团队成员数"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [selected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 报告团队成员数] [unselected]
+      @e6 button "更多会话视图" [has-submenu]
+    StaticText "先用一句话报告当前团队成员数，然后等我下一步指令。"
+    @e7 button "复制" [ctx: 先用一句话报告当前团队成员数，然后等我下一步指令。 15:07]
+    StaticText "15:07"
+    status "已完成"
+    @e8 button "已完成，用时 4秒"
+    paragraph "当前团队有 2 个成员实例：Leader（ inst-leader ）和 Officer（ inst-18klcd91aja7 ，模板 officer ，生命周期状态 CREATED ），尚无可调用的 worker 成员。"
+      code "inst-leader"
+      code "inst-18klcd91aja7"
+      code "officer"
+      code "CREATED"
+      StaticText "当前团队有 2 个成员实例：Leader（"
+      StaticText "）和 Officer（"
+      StaticText "，模板"
+      StaticText "，生命周期状态"
+      StaticText "），尚无可调用的 worker 成员。"
+    paragraph "已就绪，等待你的下一步指令。"
+    @e9 button "复制" [ctx: 15:07]
+    @e10 button "好的回答"
+    @e11 button "有问题的回答"
+    @e12 button "在新对话中分支"
+    @e13 button "用量 43K tok" [has-submenu]
+    StaticText "15:07"
+    StaticText "请新开一名 Worker（team_create_member，模板 worker），把任务委派给它：在它自己的工作目录里执行 shell 命令 ls -1ap .，报告 pwd、退出码和前几行输出。用 team_delegate 发起；如果出现审批/待裁决，不要自己裁决，等我处理；拿到结果后用 team_collect 汇总给我。"
+    StaticText "15:08"
+    @e29 button "复制" [ctx: 15:08]
+    @e30 button "思考 The user asks me to create a new Worker member via team_create_member with template worker, then delegate the task with team_delegate. If approval/pending, do not decide myself — wait for user. Then collect results with team_collect and summarize."
+    @e31 button "加载技能 team-leader-operations"
+    @e32 button "思考 Now I need to check templates first (maybe). Then create member via team_create_member with template worker, then delegate with team_delegate using delegationInstanceId."
+    @e33 button "工具调用 team_list_templates · session-4a8b19a0-535e-4b95-959a-b0b0b2ab6e25"
+    @e34 button "思考 Template worker exists. Create member."
+    @e35 button "工具调用 team_create_member · session-4a8b19a0-535e-4b95-959a-b0b0b2ab6e25"
+    @e36 button "思考 Member created: inst-0utsdi91j2o6. Now delegate with delegationInstanceId. Async default (safe). Prompt self-contained."
+    @e37 button "工具调用 team_delegate · session-4a8b19a0-535e-4b95-959a-b0b0b2ab6e25"
+    @e38 button "思考 Now collect. It may be running. Let me poll team_collect."
+    @e39 button "工具调用 team_collect · session-4a8b19a0-535e-4b95-959a-b0b0b2ab6e25"
+    status "深度求索中"
+    StaticText "深度求索中，用时 10秒 ···"
+    region "团队"
+      @e22 button "团队"
+      @e23 button "展开团队概览"
+    @e14 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e15 button "添加文件或调用指令" [has-submenu]
+    @e16 button "访问模式，当前：工作区内修改"
+    @e17 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e18 button "停止生成"
+    @e19 button "2 轮 7 步 · 221 tok/s" [has-submenu]
+    @e20 button "185K tok · 缓存命中 84%" [has-submenu]
+    @e21 button "上下文已用 3%" [has-submenu]
+    @e24 generic [drag-handle]
+    @e25 generic [drag-handle]
+    @e26 button "打开侧边栏"

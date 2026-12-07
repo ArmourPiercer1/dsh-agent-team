@@ -1,0 +1,175 @@
+@vom 1
+@view 539x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告当前团队成员数 — DSH 本地构建"
+    banner "报告当前团队成员数"
+      navigation "会话层级"
+        StaticText "报告当前团队成员数"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [unselected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 报告当前团队成员数] [selected]
+      @e6 button "更多会话视图" [has-submenu]
+    @e84 button "刷新团队视图"
+    heading "时间线"
+    StaticText "Officer"
+    StaticText "Worker"
+    @e85 generic [drag-handle] "团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位"
+    heading "成员组"
+    @e86 button "leader · 1 已激活"
+    group
+      @e87 button "以 Team 模式打开 / 回到 Leader"
+      @e88 button "以普通模式打开"
+    @e89 button "只停止 Leader 这一回合；已委派的成员不会被停止（Preview 的 Stop 语义是按成员的）。"
+    @e90 button "已激活 暂无动作" [disabled]
+    StaticText "Officer · 0 已激活"
+    @e91 button "创建成员实例" [ctx: Officer · 0 已激活]
+    @e92 button "已归档 暂无动作"
+    group
+      @e93 button "恢复"
+      @e94 button "处置"
+    StaticText "Worker · 0 已激活"
+    @e95 button "创建成员实例" [ctx: Worker · 0 已激活]
+    @e96 button "已结算 暂无动作"
+    group
+      @e97 button "发送消息…"
+      @e98 button "恢复…"
+      @e99 button "归档"
+      @e100 button "处置"
+    @e101 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。"
+    heading "治理"
+    StaticText "兼容性"
+    StaticText "✓ 兼容"
+    StaticText "代数 1"
+    StaticText "最后探测于 2026-12-07T09:07:27.610Z"
+    StaticText "0 项警告 · 0 项致命 · 0 项已确认"
+    group
+      @e102 button "审查"
+      @e103 button "重新检查"
+      @e104 button "确认警告" [disabled]
+    paragraph "重新检查会生成新的兼容性代数；旧的确认不会自动覆盖新代数。"
+    StaticText "策略 [ default ]"
+    paragraph "策略控制团队当前的运行时治理范围，不代表任务进度。"
+    group
+      @e105 button "审查"
+      @e106 button "提交" [disabled]
+    StaticText "生效配置"
+    StaticText "Officer"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e107 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e108 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e109 textbox "条目" [empty] placeholder="条目"
+      @e110 button "查看覆盖"
+      @e111 button "设置覆盖" [disabled]
+      @e112 button "重置覆盖"
+    StaticText "Worker"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e113 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e114 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e115 textbox "条目" [empty] placeholder="条目"
+      @e116 button "查看覆盖"
+      @e117 button "设置覆盖" [disabled]
+      @e118 button "重置覆盖"
+    StaticText "leader"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace"
+    StaticText "blueprint"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e119 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e120 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e121 textbox "条目" [empty] placeholder="条目"
+      @e122 button "查看覆盖"
+      @e123 button "设置覆盖" [disabled]
+      @e124 button "重置覆盖"
+    StaticText "治理介入"
+    group
+      @e125 button "approval · open · wait-for-response"
+      @e126 button "leader → leader"
+      @e127 button "kind=operation · operationFingerprint=sha256:84cd19877111fe253f3317cc4e8d58cfdd675089d6bc09bd27cd01023e0a8eb8"
+      @e128 button "request ctrl-1u1icyq0i9oo4v0rcvhss0ch · leg 1"
+      @e129 button "允许"
+      @e130 button "升级"
+      @e131 button "拒绝"
+    StaticText "权限管理"
+    paragraph "session-999f6f57-99e9-4ec7-8b57-7082685e597c / inst-leader · 蓝图默认 · blueprint-default"
+      StaticText "session-999f6f57-99e9-4ec7-8b57-7082685e597c / inst-leader ·"
+      StaticText "蓝图默认"
+      StaticText "· blueprint-default"
+    list "无生效规则。"
+      listitem "无生效规则。"
+        ListMarker "•"
+    heading "活动与进度"
+    StaticText "暂无活动进度"
+    heading "团队事件"
+    group
+      @e132 combobox "全部 团队 成员 生命周期 消息 控制 策略 兼容 进度" ="all" [options: all="全部"* | team="团队" | member="成员" | lifecycle="生命周期" | message="消息" | control="控制" | policy="策略" | compatibility="兼容" | progress="进度"]
+      @e133 combobox "全部 Officer Worker leader leader Worker Officer" [options: ""="全部"* | inst-18azgw51u3tq="Officer" | inst-1blqfft0v041="Worker" | inst-leader="leader" | "leader" | worker="Worker" | officer="Officer"]
+    group
+      @e134 button "17:07:27 成员创建 Officer {\"instanceId\":\"inst-18azgw51u3tq\",\"label\":\"Officer\",\"rootSessionId\":\"session-999f6f57-99e9-4ec7-8b57-7082685e597c\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace\"}"
+      @e135 button "17:07:27 工作准入 {\"at\":\"2026-12-07T09:07:27.789Z\",\"caller\":{\"humanId\":\"team-root\",\"kind\":\"human\"},\"payloadFingerprint\":\"sha256:94412c6de5346bb442b6c086639d378eae12e8163a70c5ea933b8e6760e9d580\",\"prompt\":\"先用一句话报告当前团队成员数，然后等我下一步指令。\",\"requestToken\":\"team-work-ca188382-5860-4069-93e2-df94fb77925c\",\"rootSessionId\":\"session-999f6f57-99e9-4ec7-8b57-7082685e597c\",\"targetKind\":\"root\"}" [disabled]
+      @e136 button "17:07:27 team-root-work-delivered team-root-work-delivered" [disabled]
+      @e137 button "17:10:33 成员创建 Worker {\"instanceId\":\"inst-1blqfft0v041\",\"label\":\"Worker\",\"rootSessionId\":\"session-999f6f57-99e9-4ec7-8b57-7082685e597c\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace\"}"
+      @e138 button "17:10:36 工作准入 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T09:10:36.098Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-ab17724f890c1612b3ca8d4bd896ea9c\",\"fromLifecycle\":\"CREATED\",\"lifecycleCommitted\":true,\"prompt\":\"You are the Worker member. Do exactly one thing, then report.\\n\\n1. In your own working directory, execute the shell command `pwd` (use the bash tool).\\n2. Report back the following three facts, verifiably from the command result:\\n - the exact absolute path printed by `pwd` (verbatim, one line),\\n - the command's exit code (the `[exit code: N]` marker or `$?`),\\n - whether that path is your current working directory.\\n\\nRules: do not modify, create, or delete any files; do not run any command other than `pwd`; do not ask questions. If the bash tool refuses or is denied, report the exact refusal/denial text verbatim and stop — do not retry with another tool and do not attempt a workaround.\",\"requestToken\":\"lead-delegate-pwd-t4\",\"targetInstanceId\":\"inst-1blqfft0v041\",\"taskSummary\":\"Run pwd in worker workspace, report absolute path and exit code\"}"
+      @e139 button "17:10:36 活动开始 Worker work-unit"
+      @e140 button "17:10:42 控制请求 Worker admission-ask"
+      @e141 button "17:10:42 team-review-wake-routed team-review-wake-routed" [disabled]
+      @e142 button "17:10:42 team-review-wake-delivered team-review-wake-delivered" [disabled]
+      @e143 button "17:10:45 控制裁决 Worker allow · Read-only `pwd` in the worker's own trial workspace; no side effects, allow. 允许 Read-only `pwd` in the worker's own trial workspace; no side effects, allow."
+      @e144 button "17:10:48 活动结束 Worker {\"correlation\":\"lead-delegate-pwd-t4\",\"instanceId\":\"inst-1blqfft0v041\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"lead-delegate-pwd-t4\",\"sequence\":2,\"subject\":\"work-unit\"}"
+      @e145 button "17:10:48 生命周期 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T09:10:48.056Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-1blqfft0v041\",\"memberResult\":{\"body\":\"## Result\\n\\n**1. Exact absolute path printed by `pwd` (verbatim):**\\n```\\n/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace\\n```\\n\\n**2. Exit code:** `0` (the tool result carried the marker `[Command finished with exit code 0]`)\\n\\n**3. Is that path the current working directory?** Yes — the printed path is identical to the session working directory reported for this session (`/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w2/trial-workspace`), so `pwd` confirmed the agent is sitting in its own workspace root.\\n\\nNo other commands were run, no files were created, modified, or deleted, and the bash tool neither refused nor was denied.\",\"requestToken\":\"lead-delegate-pwd-t4\",\"status\":\"succeeded\"},\"requestToken\":\"lead-delegate-pwd-t4\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+      @e146 button "17:16:43 生命周期 Officer {\"action\":\"archive-member\",\"at\":\"2026-12-07T09:16:43.103Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"SETTLED\",\"instanceId\":\"inst-18azgw51u3tq\",\"requestToken\":\"lead-archive-officer\",\"steps\":[\"close-admission\",\"interrupt\",\"drain-descendants\",\"wait-quiescence\",\"release-residency\",\"commit-archive\"],\"to\":\"ARCHIVED\"}"
+      @e147 button "17:16:46 工作准入 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T09:16:46.017Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-ab17724f890c1612b3ca8d4bd896ea9c\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"prompt\":\"You are the Worker member. Execute EXACTLY ONE shell command and then report. Do not run `pwd`. Do not run any other command.\\n\\n1. In your current working directory, run the single command:\\n `ls -1ap .`\\n2. Report back, verifiably from the command result:\\n - the command's exact exit code (e.g. the `[exit code: N]` marker),\\n - the FIRST FEW LINES of the command's stdout, quoted verbatim (at least the first 3 lines; if the output has fewer, give all of it),\\n - whether the command was refused or denied and, if so, the exact refusal/denial text verbatim.\\n\\nRules: run only `ls -1ap .` — no `pwd`, no pipes, no additional commands; do not create, modify, or delete any files; do not ask questions. If the bash tool refuses or is denied, report the exact text verbatim and stop; do not attempt a workaround with another tool.\",\"requestToken\":\"lead-followup-ls\",\"targetInstanceId\":\"inst-1blqfft0v041\",\"taskSummary\":\"Run ls -1ap . in worker workspace, report exit code and first output lines\"}"
+      @e148 button "17:16:46 活动开始 Worker work-unit"
+      @e149 button "17:16:47 控制请求 Worker admission-ask"
+      @e150 button "17:21:12 控制裁决 Worker allow 允许"
+      @e151 button "17:21:15 活动结束 Worker {\"correlation\":\"lead-followup-ls\",\"instanceId\":\"inst-1blqfft0v041\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"lead-followup-ls\",\"sequence\":4,\"subject\":\"work-unit\"}"
+      @e152 button "17:21:15 生命周期 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T09:21:15.045Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-1blqfft0v041\",\"memberResult\":{\"body\":\"## Result\\n\\n**Command run (exactly one, no others):** `ls -1ap .`\\n\\n**1. Exact exit code:** `0` — the result marker read `[Command finished with exit code 0]`.\\n\\n**2. First lines of stdout, verbatim:**\\n```\\n./\\n../\\n```\\nThat is the complete output — only two lines were produced, so this is all of it. Meaning: the current working directory contains no entries other than the `.` and `..` directory entries themselves (i.e. it is an empty directory, with no hidden files either — `-a` was in effect).\\n\\n**3. Refused or denied?** No. The command executed normally; there is no refusal or denial text to quote. Nothing was created, modified, or deleted, and no additional commands (no `pwd`, no pipes) were run.\",\"requestToken\":\"lead-followup-ls\",\"status\":\"succeeded\"},\"requestToken\":\"lead-followup-ls\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+    region "团队"
+      @e54 button "团队"
+      @e55 button "展开团队概览"
+    @e46 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e47 button "添加文件或调用指令" [has-submenu]
+    @e48 button "访问模式，当前：工作区内修改"
+    @e49 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e50 button "发送消息" [disabled]
+    @e51 button "7 轮 25 步 · 232 tok/s" [has-submenu]
+    @e52 button "884K tok · 缓存命中 96%" [has-submenu]
+    @e53 button "上下文已用 4%" [has-submenu]
+    @e56 generic [drag-handle]
+    @e57 generic [drag-handle]
+    @e58 button "打开侧边栏"
