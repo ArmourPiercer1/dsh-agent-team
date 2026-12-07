@@ -604,6 +604,18 @@ describe('ISSUE #861 — the hold notice must not over-claim (round 194)', () =>
     })
     // The notice's own authority: it grants and refuses nothing.
     expect(text).toContain('[team-review-hold requestId=req-861-hold]')
+    // ISSUE #868 — the provenance envelope is still the EXACT first line, and
+    // the compact summary is the second one (above the collapsed card's fold).
+    const lines = text.split('\n')
+    expect(text.startsWith('[team-review-hold requestId=req-861-hold]')).toBe(true)
+    expect(lines[0]).toBe('[team-review-hold requestId=req-861-hold]')
+    expect(lines[1]).toBe('hold=officer-availability-unconfirmed · request=req-861-hold · tool=bash')
+    // ...and the previously asserted detailed content is still present below it.
+    expect(text).toContain('requestId: req-861-hold')
+    expect(text).toContain('hold: officer-availability-unconfirmed')
+    expect(text).toContain('reason: the admitted Officer row is missing')
+    expect(text).toContain('approvalCase: case-861-hold')
+    expect(text).toContain('tool: bash')
     expect(text).toContain('this is a NOTICE, not an approval request')
     expect(text).toContain('grants and refuses nothing by itself')
     // The durable request stays open and a human may decide it — the release
@@ -638,6 +650,18 @@ describe('ISSUE #861 — the hold notice must not over-claim (round 194)', () =>
     })
     // It is a NOTICE: it names the authority instead of acting as one.
     expect(text).toContain('[team-review-hold-resolved requestId=req-861-hold]')
+    // ISSUE #868 — exact provenance envelope first, the decisive summary second,
+    // so decision/decider/sequence/time survive the collapsed turn-trigger card.
+    const lines = text.split('\n')
+    expect(text.startsWith('[team-review-hold-resolved requestId=req-861-hold]')).toBe(true)
+    expect(lines[0]).toBe('[team-review-hold-resolved requestId=req-861-hold]')
+    expect(lines[1]).toBe(
+      'decision=allow · decider=human:owner · decisionSequence=9 · decidedAt=2026-12-07T09:30:00Z',
+    )
+    expect(lines[1]).toContain('decision=')
+    expect(lines[1]).toContain('decider=')
+    expect(lines[1]).toContain('decisionSequence=')
+    expect(lines[1]).toContain('decidedAt=')
     expect(text).toContain('The review hold on this request is OVER')
     expect(text).toContain('This notice decides nothing')
     // The durable row's own identity, cross-checkable against the ledger.
@@ -647,6 +671,8 @@ describe('ISSUE #861 — the hold notice must not over-claim (round 194)', () =>
     expect(text).toContain('decidedAt: 2026-12-07T09:30:00Z')
     expect(text).toContain('note: human resolved the held request')
     expect(text).toContain('team_list_pending_control')
+    // The summary line precedes the detailed lines, never replacing them.
+    expect(text.indexOf('\ndecisionSequence=')).toBeLessThan(text.indexOf('\ndecisionSequence: '))
     // Never a stale "still on hold" claim.
     expect(text).not.toContain('ON HOLD')
   })
@@ -672,6 +698,10 @@ describe('ISSUE #861 — the hold notice must not over-claim (round 194)', () =>
       } as never,
     })
     expect(text).toContain('decider: instance:inst-child-officer')
+    // ISSUE #868 — the compact summary carries the SAME instance decider value.
+    expect(text.split('\n')[1]).toBe(
+      'decision=deny · decider=instance:inst-child-officer · decisionSequence=10 · decidedAt=2026-12-07T09:31:00Z',
+    )
     expect(text).toContain('terminalReason: reviewer-unavailable')
     expect(text).toContain('approvalCase: case-861-hold')
     expect(text).toContain('tool: bash')
@@ -687,6 +717,8 @@ describe('ISSUE #861 — the hold notice must not over-claim (round 194)', () =>
     }
     const first = renderLeaderReviewHoldNotice(input)
     expect(renderLeaderReviewHoldNotice(input)).toBe(first)
+    // ISSUE #868 — the summary stays one line and greppable.
+    expect(first.split('\n')[1]).toBe('hold=officer-not-admitted · request=req-861-hold · tool=bash')
     expect(first).toContain('hold: officer-not-admitted')
     expect(first).toContain('reason: no live Officer instance is admitted')
     expect(first).toContain('leg: leg-1')

@@ -84,6 +84,16 @@ export interface Alpha6NotifierReviewerPort {
  * decision for the hold lane (RELEASE-NOTES-0.1.6.md §15: "hold holds … the only
  * decision is an explicit human resolve"). The notice must therefore say what it
  * does not do without claiming nothing can be done.
+ *
+ * ISSUE #868 (2026-12-07) — the Host renders this text as a COLLAPSED
+ * `turn-trigger` card whose title comes from the host's own
+ * `message.trigger.request` locale key (our `plugin:dsh-agent-team` source kind
+ * is not in the host's `node.source.kind` switch, so the title is the generic
+ * request one) and whose short body scrolls. Only the first lines are visible
+ * without expanding + scrolling, so the one-line `key=value` summary directly
+ * under the provenance envelope keeps the decisive hold facts above the fold.
+ * The envelope stays the exact first characters (dedupe + provenance depend on
+ * it); title/height remain host rendering and are NOT changed here.
  */
 export declare function renderLeaderReviewHoldNotice(input: {
     readonly request: ControlRequestRecord;
@@ -102,6 +112,14 @@ export declare function renderLeaderReviewHoldNotice(input: {
  * It is a NOTICE like its predecessor: the authority is the durable
  * `control-decision-recorded` row named here (its sequence and decider), and
  * this text grants, refuses and consumes nothing.
+ *
+ * ISSUE #868 (2026-12-07) — same Host constraint as the hold notice: a collapsed
+ * `turn-trigger` card titled by the host's `message.trigger.request` key (our
+ * `plugin:dsh-agent-team` source kind is not in the host's switch), with the
+ * decisive fields below the fold inside a short scrolling body. The one-line
+ * `key=value` summary directly under the provenance envelope keeps
+ * decision / decider / decisionSequence / decidedAt above the fold. Host title
+ * and height are NOT changed here (that would need a forbidden upstream patch).
  */
 export declare function renderLeaderReviewHoldResolvedNotice(input: {
     readonly request: ControlRequestRecord;
