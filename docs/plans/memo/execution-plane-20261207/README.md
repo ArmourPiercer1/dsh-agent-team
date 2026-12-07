@@ -75,7 +75,7 @@
 | [`01-EXECUTION-ARCHITECTURE.md`](./01-EXECUTION-ARCHITECTURE.md) | 目标调用链逐步展开；五类执行器的时序；PTY 会话生命周期、终端归属（不 fork）与状态回放；六条不变量 |
 | [`02-POLICY-MODEL.md`](./02-POLICY-MODEL.md) | `ExecutionPlan` 字段与编译规则；沙箱适配器（`landlock` 默认 / `mount` 可选）与表达能力矩阵；运行时白名单；已知漏洞表 |
 | [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P6 阶段与回退；验收用例 A1–A21 与 E1–E4；风险账本 |
-| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 11 个问题（**2026-12-08 全部裁决**），每个含背景、选项、结论与影响 |
+| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 11 个主问题（**2026-12-08 全部裁决**）+ **补充裁决项 S1–S13**（每项七段：现状证据 → 为什么现在裁 → 选项与工作量 → 推荐 → 反方论点 → 选错代价 → 判断标准） |
 | [`05-BLUEPRINT-V6.md`](./05-BLUEPRINT-V6.md) | v6 语法（`registry` + `teamTemplate`）与校验、断代理由与代价、逐工具进程面（PoC S-1）、运行时逐工具收窄 |
 | [`07-PERMISSION-AUTHORITY.md`](./07-PERMISSION-AUTHORITY.md) | 权限层级的**代码事实核定**（八层三轴）：谁能改、写在哪、生效点、哪些必须开新团队；现状缺口与文档矛盾清单 |
 | [`08-ASK-MODEL.md`](./08-ASK-MODEL.md) | 两类 `ask` 的完整机制：合成算法与真值表、payload、竞态、合并交互、事实与审计、PTY 不精确性、反例与拒绝码 |

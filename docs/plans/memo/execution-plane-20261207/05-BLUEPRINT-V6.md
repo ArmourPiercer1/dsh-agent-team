@@ -103,7 +103,7 @@ EffectiveIO(member, tool) = ceiling(template(member)) ∩ restriction(团队级�
 
 ### 1.4 上一版没盖住的两个洞
 
-- **`policyStates` 的 cell 内容不在蓝图里，也不受检查**：蓝图只声明 `fields`，`cells` 由 client 给，`resolve.ts` 把 state 的 `value` 当候选值且明写 "not envelope-checked"——等于给"只收窄"开静默放宽口（`07` G5）。处置 S3=B（§2.8）。
+- **`policyStates` 的 cell 内容不在蓝图里，也不受检查**：蓝图只声明 `fields`，`cells` 由 client 给，`resolve.ts` 把 state 的 `value` 当候选值且明写 "not envelope-checked"——等于给"只收窄"开静默放宽口（`07` G5）。处置 S3 推荐 B（§2.8）。
 - **`capabilityPolicy: allow` 被解析但完全惰性**（`capabilityValuesOf` 只映射 deny）。处置见 §2.10。
 
 ### 1.5 执行面的现状（按 `09` 核定修正）
@@ -119,7 +119,7 @@ EffectiveIO(member, tool) = ceiling(template(member)) ∩ restriction(团队级�
 | `ADM-134` 钉的正是"窄 lane 必须被拒"（`REALM_DECLARATION_INVALID` + `/process-class/`） | `vnext-admission.test.mjs:7387-7433` | P2 必须**同步改写**为正向测试 |
 | BL-16/BL-17 断言的是**面行为**而非面数量；带 `execution` 的夹具只有少数（`09` §2.4） | 同 | 除 ADM-134 外全绿；PA4 取决于选项 A/B |
 
-S8=A 的语义前提：多面之后 `bash` 与 `grep` 可并发——现有 in-flight 锁本就是 **per session**，故多面**不破**该协议，只把并发粒度放宽到 `(member, tool)`。
+S8 推荐 A 的语义前提：多面之后 `bash` 与 `grep` 可并发——现有 in-flight 锁本就是 **per session**，故多面**不破**该协议，只把并发粒度放宽到 `(member, tool)`。
 
 ---
 
@@ -380,7 +380,7 @@ teamHardEnvelope:
 
 kind 与类目不符 → `_PERMISSION_ENVELOPE_MATCHER_KIND_MISMATCH`；同 `(operationClass, matcher)` 重复 → `_PERMISSION_ENVELOPE_DUPLICATE_RULE`。
 
-**没有 tool-level `any` matcher**（S2=A）：所以"给某成员放开整个 `write` 工具"在运行期**无法完成**，必须改蓝图。这是刻意的——`any` 就是在信封里放通配，与全文"不通配"冲突。文档必须写明这条限制（§7）。
+**没有 tool-level `any` matcher**（S2 推荐 A）：所以"给某成员放开整个 `write` 工具"在运行期**无法完成**，必须改蓝图。这是刻意的——`any` 就是在信封里放通配，与全文"不通配"冲突。文档必须写明这条限制（§7）。
 
 ### 2.8 `policyStates`
 
@@ -397,7 +397,7 @@ PolicyState 属于 **TeamSession**（invariant 38）：整个会话一个状态�
 | `locked` | 只允许 `true`（写 `false` 无意义） | 锁定该域：**压制（不删除）**已存的 `allow` overlay；不压制 `deny` overlay，也不压制显式人类覆盖 |
 | `value` | `{kind: deny}`（**唯一合法形态**） | 把该域钉为 deny |
 
-**为什么只允许 `deny`**（S3=B 的必然结论）：`resolve.ts` 把 state 的 `value` 当 `policyState` 层候选值，且明写**不做信封检查**。允许 `{kind: allow, items}` 等于给一条绕过 `∩` 的静默放宽通道——作者写个"研究模式"就能放大权限，任何信封都不拦。v6 在语法层关掉它：state 只能收紧或锁定；要放宽只能走人类覆盖（有审计、有作者的另一条路径）。违反 → `_POLICY_STATE_WIDENS`。
+**为什么只允许 `deny`**（S3 推荐 B 的必然结论）：`resolve.ts` 把 state 的 `value` 当 `policyState` 层候选值，且明写**不做信封检查**。允许 `{kind: allow, items}` 等于给一条绕过 `∩` 的静默放宽通道——作者写个"研究模式"就能放大权限，任何信封都不拦。v6 在语法层关掉它：state 只能收紧或锁定；要放宽只能走人类覆盖（有审计、有作者的另一条路径）。违反 → `_POLICY_STATE_WIDENS`。
 
 其他不变量：`cells` 出现 5 域之外的键 / `locked: false` / 多余字段 → `_POLICY_STATE_UNKNOWN_CELL`；同 `id` 重复 → `_POLICY_STATE_DUPLICATE_ID`；运行期选中未声明状态 → `POLICY_STATE_UNKNOWN`。状态切换**产生事实**（`stateId` 入事实），**不产生新 plan**（plan 因 `stateDigest` 变化而重编译）。消费者：`resolve.ts`（优先级 `blueprint < policyState < template < templateOverlay < instanceOverlay < humanOverride`）与 `root.ts`（闭合集合 `[default, ...声明的 id]`）。
 
@@ -482,7 +482,7 @@ E(c)       = min( C(c), laneVal(c) )                  // ceiling 只做上界钳
 
 **④ 收窄不需要授权。** 任何 tighten 都无需信封规则；信封只约束**放宽**。这是 fail-closed 的对偶。
 
-**⑤ 已生效的运行时放宽在 shipped 产品里还不成立**（`07` G1/G2）：live overlay 供给器只表达 `deny`，能表达 allow/ask 的合并决策面 `TeamPermissionPlane.decisions` 无生产消费者。S1=B 是 P6 的实现义务，不是语法问题——语法只保证"区间可声明、ask 区可表达"。
+**⑤ 已生效的运行时放宽在 shipped 产品里还不成立**（`07` G1/G2）：live overlay 供给器只表达 `deny`，能表达 allow/ask 的合并决策面 `TeamPermissionPlane.decisions` 无生产消费者。S1 推荐 B，是 P6 的实现义务，不是语法问题——语法只保证"区间可声明、ask 区可表达"。
 
 **坐标命名**：`08` §1.1 的 `RuntimePermissionRule.toolBinding = ${owner}/${toolName}` 沿用了 `owner` 词汇；v6 已退役 `owner`，坐标应为 `(memberInstanceId, registry 工具名)`。这是一处**文档间不一致**，实施时以 v6 为准。
 
@@ -507,7 +507,7 @@ E(c)       = min( C(c), laneVal(c) )                  // ceiling 只做上界钳
 | ask 定位器被同 lane deny 完全覆盖 | `_ASK_SHADOWED` |
 | 选了工具但装配期无人消费 | `REALM_DECLARATION_UNCONSUMED_TOOL`（编译期） |
 
-**不引入通配**：`any`/`*`/`**`/glob 一律拒绝（`_WILDCARD_FORBIDDEN`），信封内也不加 `any` matcher（S2=A）。一个通配会立刻制造"哪条更具体、冲突怎么合并"的第二套语义——正是本次要消灭的东西。
+**不引入通配**：`any`/`*`/`**`/glob 一律拒绝（`_WILDCARD_FORBIDDEN`），信封内也不加 `any` matcher（S2 推荐 A）。一个通配会立刻制造"哪条更具体、冲突怎么合并"的第二套语义——正是本次要消灭的东西。
 
 ---
 
@@ -854,7 +854,7 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 | 面数量上限 | 面数 = 该成员 process 类工具数（`bash`/`pwsh` 有界），装配期断言 |
 | MCP 是信任边界 | 选中即信任其服务；只能声明不能强制，必须进作者文档 |
 
-阶段映射（P0–P6，对齐 `03`）：**P0** §2 全部闭集 + §3 全部 S1–S3、`registry`/`teamTemplate`、影子编译、`S-1-src` 勾选；**P1** `subprocess` 类消费逐工具 lane（grep/glob）；**P2** 逐工具进程面（前置 `09` §2.3 a–d，**顺序不可颠倒**）、删 `:1322-1353`、改写 ADM-134；**P3** FS/Web 消费同一 plan、web 面按成员 lane；**P4** 删 `TOOL_AXES`/`locatorOf`，执行器完全来自挂载；**P5** 默认打开并**删除 v1–v5 解析路径与合成逻辑**（断代在此完成）；**P6** §2.13 运行期逐工具收窄 + 接通 allow/ask 合并决策面（S1=B）。
+阶段映射（P0–P6，对齐 `03`）：**P0** §2 全部闭集 + §3 全部 S1–S3、`registry`/`teamTemplate`、影子编译、`S-1-src` 勾选；**P1** `subprocess` 类消费逐工具 lane（grep/glob）；**P2** 逐工具进程面（前置 `09` §2.3 a–d，**顺序不可颠倒**）、删 `:1322-1353`、改写 ADM-134；**P3** FS/Web 消费同一 plan、web 面按成员 lane；**P4** 删 `TOOL_AXES`/`locatorOf`，执行器完全来自挂载；**P5** 默认打开并**删除 v1–v5 解析路径与合成逻辑**（断代在此完成）；**P6** §2.13 运行期逐工具收窄 + 接通 allow/ask 合并决策面（S1 推荐 B）。
 
 断代时机：v6 解析器 P0 就位（新夹具从第一天是 v6），旧解析路径到 **P5 才删**——中间两套并存只为让实施分支跑旧测试；合入 master 的最终状态只有 v6，P5 的门必须逐条核对"兼容分支是否真删"。
 
@@ -882,9 +882,9 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 | 运行期修改蓝图区间 / plan 归档 | 区间是文档级事实；plan 是派生物 | 区间外变更等于新 revision + 新团队；审计只记 digest |
 | 把 `ask` 编译进 `visibility` | `02` §2.3 明令禁止 | ask 只用于授权判定 |
 
-**尚未证明的两件事**（不写进语法承诺）：`S-1-kernel`（内核层逐 face 强制）pending；"运行期放宽对下一次调用生效"依赖接通 allow/ask 合并决策面（S1=B，`07` G1/G2 仍开放）。语法只保证"区间可声明、ask 区可表达、死声明解析期拒绝"，不保证运行时缺口已补。
+**尚未证明的两件事**（不写进语法承诺）：`S-1-kernel`（内核层逐 face 强制）pending；"运行期放宽对下一次调用生效"依赖接通 allow/ask 合并决策面（S1 推荐 B，`07` G1/G2 仍开放）。语法只保证"区间可声明、ask 区可表达、死声明解析期拒绝"，不保证运行时缺口已补。
 
-**已登记的语义复用**（S4=A）：`governedAuthorityReference` 把 overlay `generation` 填进 `instanceGeneration`（`a5sf-governed-realm.mjs:126-146`），未来引入真正的 instance generation 时会撞车，需一次实测登记，本轮不改。
+**已登记的语义复用**（S4 推荐 A）：`governedAuthorityReference` 把 overlay `generation` 填进 `instanceGeneration`（`a5sf-governed-realm.mjs:126-146`），未来引入真正的 instance generation 时会撞车，需一次实测登记，本轮不改。
 
 ---
 
@@ -898,4 +898,4 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 | **S12** | `capabilityPolicy` 是否收窄为 5 域 + deny only（D8） | 04 S12 | A 收窄（删 `allow`）；B 保持现状；C 实现 `allow` 语义 | **A**：`capabilityValuesOf` 只映射 deny，`allow` 现在就是惰性的；C 是新增能力 | 继续存在"解析通过、运行无效"的字段 |
 | **S13** | `requirements` 是否合并为一套结构化词汇（D10） | 04 S13 | A 合并（退役 `{domain,name,optional}` 与 `teamRequirements` 名）；B 两套并存 | **A**：能力域探针探的正是被 `capabilities` 拆掉的东西 | 蓝图里两套"需求"语义，作者与探针各读一套 |
 
-S1（运行时放宽）、S3（policyStates cells）、S5（`permission_ask` 载体）、S6（合成算法）、S7（S-1 停止条件）、S8（多面并发）已被 `04` 裁决，本文直接引用，不再列为待裁决项。裁决后：§0.2 对应行改"已裁决"，F3 满足，本文件即可冻结。
+S1（运行时放宽）、S3（policyStates cells）、S5（`permission_ask` 载体）、S6（合成算法）、S7（S-1 停止条件）、S8（多面并发）**仍是 `04` 的开放裁决项**（`04` §补充裁决项 S1–S13，每项七段详细说明）；本文暂按它们的**推荐方案**书写，并在相关处标注 `S<n>=推荐值`。裁决后：若结论与推荐一致，§0.2 对应行改"已裁决"；若不一致，只需改 §2 对应小节与上述标注，**不影响 01/02/03**。F3 在 S1–S13 全部落定后满足，本文件即可冻结。
