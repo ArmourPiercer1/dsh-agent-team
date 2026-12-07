@@ -1,0 +1,14 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND216ISSUE870",
+  "paths": [
+    "packages/runtime/control/intent-display.ts",
+    "packages/runtime/test/issue870-intervention-intent.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1364,
+    "to": 1366
+  },
+  "reason": "Round 216 (issue #870, the intent display copy on the human approval face) adds TWO scannable files: packages/runtime/control/intent-display.ts — the ONE shared interpretation of reviewPayload.intent (ordered scalar leaves, string bound, byte-stable one-line text) consumed by BOTH the model face (leader-notification) and the intervention derivation, so the two faces cannot drift — and packages/runtime/test/issue870-intervention-intent.test.ts — the five-leg spec (scope carries the display copy with the fingerprint unchanged, no-intent rows byte-identical to pre-#870, eight malformed payload shapes degrade without throwing, legal actions identical with and without intent, renderer bounds/byte-stability). The fix edits only already-counted files (leader-notification.ts, intervention/derivation.ts, intervention/types.ts, the client card + locales) plus dist mirrors and the composition bundle, which sit outside the scan; zero new denylist vocabulary, the denylist hit set is measured unchanged.",
+  "tieNote": "MEASURED on this tree with both files on disk and no booking: the scan reports 1366 files against the ledger's 1364, i.e. base 0 + sum of booked lanes moves 1364 -> 1366. Same exact law, no tolerance; the round-94 lane (1319 -> 1320) and every later booking are untouched and still counted."
+}
