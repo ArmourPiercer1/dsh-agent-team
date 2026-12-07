@@ -764,6 +764,57 @@ export const ECHO_LINE_CAP = 300
 export const ECHO_BYTE_CAP = 24_000
 
 /**
+ * The on-disk name for one captured command. A leg label may name the script it ran
+ * (`eb3-governance:scripts/eb3-ci-required.mjs`); that is a good CONSOLE label and a fatal FILE
+ * name — the colon-plus-slash made the whole leg throw `ENOENT` the first time it ran under CI,
+ * because `--transcript-dir` is passed by CI and by nothing else, so the writer had never run.
+ * The pointer printed by `failureEchoLines` and the writer in `capture` both use THIS function:
+ * a transcript that names a file nobody wrote is the same class of defect one layer down.
+ */
+export function transcriptFileName(label) {
+  return String(label).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 60)
+}
+
+/** Where one capture's transcript goes. THE writer's path, exported so the control can call it. */
+export function transcriptPath(dir, label) {
+  return join(dir, `${transcriptFileName(label)}.txt`)
+}
+
+/**
+ * Capture one finished command: its console line, the bounded failure lines when it failed, and —
+ * only when a transcript directory was asked for — the full text at `transcriptPath(dir, label)`.
+ * Returns the path written, or null.
+ *
+ * Exported for ONE reason: `--self-test` must be able to drive the WRITER with a label that carries
+ * a path separator against a real directory. The first hosted run of the `eb3-governance` leg died
+ * with `ENOENT` on a file named after its label, and no local run could see it because
+ * `--transcript-dir` is passed by CI and by nothing else — an arm that only inspects the helper
+ * would have stayed green through that. `echo` is injectable so the arm stays silent.
+ */
+export function captureCommand(label, r, options = {}) {
+  const { transcriptDir = null, echo = writeEchoLine, out = process.stdout } = options
+  const text = [
+    `$ ${r.command} ${r.args.join(' ')}`,
+    `# exit=${String(r.code)} signal=${String(r.signal)} error=${String(r.error ?? 'none')} seconds=${String(r.seconds)}`,
+    '--- stdout ---',
+    r.stdout,
+    '--- stderr ---',
+    r.stderr,
+  ].join('\n')
+  out.write(`  [${label}] exit=${String(r.code)} ${tail(r.stdout + r.stderr, 3)}\n`)
+  // A FAILED command contributes its bounded key lines to this transcript (see
+  // failureEchoLines for the whole reasoning: the unbounded version of this
+  // block is what destroyed the 2d3e9c76 census). Green commands write nothing.
+  for (const line of failureEchoLines(label, r, transcriptDir !== null)) {
+    if (!echo(line)) break
+  }
+  if (transcriptDir === null) return null
+  const written = transcriptPath(transcriptDir, label)
+  writeFileSync(written, `${text}\n`)
+  return written
+}
+
+/**
  * The lines a failed capture contributes to the gate's own transcript. PURE on
  * purpose — no I/O — so the bounds above are provable by `--self-test` without
  * a pipe to flood. Returns [] for anything that did not fail.
@@ -771,9 +822,8 @@ export const ECHO_BYTE_CAP = 24_000
 export function failureEchoLines(label, r, transcriptsEnabled) {
   const failed = r.code !== 0 || (r.error !== null && r.error !== undefined)
   if (!failed) return []
-  const safeLabel = String(label).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 60)
   const pointer = transcriptsEnabled
-    ? `${ECHO_MARK}full capture: census-transcripts/${safeLabel}.txt (artifact census-runtime-transcripts-<run>)`
+    ? `${ECHO_MARK}full capture: census-transcripts/${transcriptFileName(label)}.txt (artifact census-runtime-transcripts-<run>)`
     : `${ECHO_MARK}full capture: transcripts not enabled; rerun with --transcript-dir for the complete capture`
   const note = (dropped) => `${ECHO_MARK}echo capped: ${String(dropped)} matched line(s) not echoed (line/byte caps)`
   const all = `${String(r.stdout)}\n${String(r.stderr)}`.split('\n').filter((l) => ECHO_PATTERN.test(l))
@@ -3076,23 +3126,7 @@ function main(argv) {
     resample: opts.resample,
     scratchDir,
     capture(label, r) {
-      const text = [
-        `$ ${r.command} ${r.args.join(' ')}`,
-        `# exit=${String(r.code)} signal=${String(r.signal)} error=${String(r.error ?? 'none')} seconds=${String(r.seconds)}`,
-        '--- stdout ---',
-        r.stdout,
-        '--- stderr ---',
-        r.stderr,
-      ].join('\n')
-      process.stdout.write(`  [${label}] exit=${String(r.code)} ${tail(r.stdout + r.stderr, 3)}\n`)
-      // A FAILED command contributes its bounded key lines to this transcript (see
-      // failureEchoLines for the whole reasoning: the unbounded version of this
-      // block is what destroyed the 2d3e9c76 census). Green commands write nothing.
-      for (const line of failureEchoLines(label, r, transcriptDir !== null)) {
-        if (!writeEchoLine(line)) break
-      }
-      if (transcriptDir === null) return
-      writeFileSync(join(transcriptDir, `${label}.txt`), `${text}\n`)
+      captureCommand(label, r, { transcriptDir })
     },
     /** Structured evidence for a leg whose verdict is a SET, not a boolean. */
     writeJson(name, obj) {
@@ -3737,6 +3771,36 @@ function selfTest() {
     'the floor passes on the real shape of the line, so the guard is not permanently red')
   ok(gradeControlQuotient('37/37 control(s) behaved as required') !== null && gradeControlQuotient('38/38 control(s) behaved as required') === null,
     'the negative-control DENOMINATOR is graded: a deleted control keeps a perfect quotient, so 37/37 must not read as green')
+  // 5d-iv. The first hosted run of this leg died with ENOENT on
+  // `gate-transcripts/eb3-governance:scripts/eb3-ci-required.mjs.txt`: the console label, which
+  // carries the script name, was used as a FILE name, and only CI passes `--transcript-dir`, so
+  // every local run of this leg was green. The label is not the defect — using it as a path is.
+  // The arm grades the WRITER's path function, not the helper: a revert to the raw label at the
+  // call site would leave the helper intact, and an arm that only probes the helper would stay green
+  // while the next hosted run died with the same ENOENT.
+  const printedLabels = [
+    'eb3-governance', 'census-capture-1', 'census-resample-a_b-1',
+    ...LEG_ORDER,
+    ...CI_INTEGRATION_GOVERNANCE.covered.map((c) => `eb3-governance:${c.script}`),
+  ]
+  const unsafePath = (l) => {
+    const written = transcriptPath('/transcripts', l)
+    return !written.startsWith('/transcripts/') || /[/\\:]/.test(written.slice('/transcripts/'.length))
+  }
+  // …and then the WRITER itself, into a real directory, because a helper can be perfect while its
+  // only caller passes something else. This is the assertion that fails if `captureCommand` goes
+  // back to writing `${label}.txt`.
+  const captureDir = mkdtempSync(join(tmpdir(), 'dsh-capture-'))
+  const quiet = { transcriptDir: captureDir, echo: () => true, out: { write: () => {} } }
+  const okCommand = { command: 'node', args: ['scripts/x.mjs'], code: 0, signal: null, error: null, seconds: 0.1, stdout: 'measured', stderr: '' }
+  const written = captureCommand('eb3-governance:scripts/eb3-ci-required.mjs', okCommand, quiet)
+  const capturedNames = readdirSync(captureDir)
+  ok(transcriptPath('/transcripts', 'eb3-governance:scripts/eb3-ci-required.mjs') === '/transcripts/eb3-governance_scripts_eb3-ci-required.mjs.txt'
+    && printedLabels.every((l) => !unsafePath(l))
+    && !unsafePath('a/b:c\\d'.repeat(20))
+    && written === join(captureDir, 'eb3-governance_scripts_eb3-ci-required.mjs.txt')
+    && existsSync(written) && capturedNames.length === 1 && readFileSync(written, 'utf8').includes('--- stdout ---'),
+    'the command capture this gate actually writes keeps its file inside the transcript directory whatever the label says, and writes it — the hosted run lost a whole leg to exactly that, because no local run ever passes a transcript directory')
   // 5d-iii. The reviewer's second pass found the same silent-skip class in two more YAML/shell
   // shapes. They are pinned rather than documented, because the comment that claimed completeness
   // is exactly what made the hole a blocker.
