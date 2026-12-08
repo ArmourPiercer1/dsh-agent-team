@@ -139,7 +139,7 @@ node tests/world-factory/provision-host-sandbox.mjs --manifest   # 打印 pin
 2. 合取不成立即维持原判定：功能性失败仍是 **FAIL**（unusable 单独存在不洗白失败；typed 消息单独存在也不成立；手工伪造的 preflight 对象不成立）。ARC-D 磁盘法不受影响：效果文件存在但字节不是本轮 marker → 永远 FAIL。
 3. 环境状态**永不计入 PASS**：`overallVerdict` 的 `VERDICT_SEVERITY` 顺序本轮未改，`SKIP/REFUSED/ENV_BLOCK` 仍不是 PASS，ENV_BLOCK 仍使 `overall != PASS` 且退出码 1。
 4. 摘要不符是供给链事件不是环境态：预检**抛出**并拒绝启动 Host，而非记成 `unusable` 继续跑。
-5. 套件不得为变绿放宽沙箱、替换原生工具或 patch 宿主（CORE PATCH BUDGET = 0）。
+5. 套件不得为变绿放宽沙箱、替换原生工具或 patch 宿主（R1–R3；旧口号「CORE PATCH BUDGET = 0」2026-12-09 退役）。
 
 ### 9.1 第二条传输：已发布的 pin 包（2026-11-16 owner 裁决）
 

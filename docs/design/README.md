@@ -27,7 +27,7 @@
 | `27-execution-plane.md` | Service 与 OS 两条执行路径、sandbox、assurance | 查执行期校验、sandbox 与两侧能力差别 |
 | `28-persistence-and-authority.md` | 存储域与 10 张表、journal、世代、权威快照 | 查数据落在哪、写入路径与缓存失效 |
 | `29-remote-and-ui.md` | remote 端点契约、UI 呈现范围、两间数据流 | 改 remote 面或界面，或查身份/待裁决如何呈现 |
-| `30-host-seams.md` | upstream 公开 seam 清单与 `CORE PATCH BUDGET = 0` 落地 | 要碰宿主能力，先确认是否只能走公开 seam |
+| `30-host-seams.md` | upstream 公开 seam 清单、R1–R3 落地链路与 fork 登记表 | 要碰宿主能力，先确认是否只能走公开 seam |
 | `40-implementation-status.md` | 逐条“设计声称 vs 代码实际”状态表 | 想知道某条设计是否真的落地 |
 | `41-audit-findings.md` | 差异归类、最危险项、未接线清单 | 评估当前实现风险或排查系统性差异 |
 
@@ -44,7 +44,7 @@
 | `teamEnvelope`、`permissionMutationEnvelope`、`memberIoCeilings` 各能干什么？ | 23（三族并列）、21（字段定义） |
 | 104 条约束里哪些没有自动判定、靠什么保证？ | 10 |
 | 12 条合并门腿各判什么，失败码怎么读？ | 11 |
-| `CORE PATCH BUDGET = 0` 靠哪些 upstream seam 落地，什么算 blocker？ | 30、10 |
+| 宿主边界的 R1–R3 靠哪些 upstream seam 落地，fork 怎么登记，什么算 blocker？ | 30、10 |
 | v3/v4/v5 的字段差在哪，为什么每代闭合表各自成立？ | 21 |
 | `permissions.default` 为什么不能写 `'allow'`，它在算式哪一步被拦？ | 24 |
 | 15 个团队工具是哪些，两个生成工具怎么生成？ | 22 |

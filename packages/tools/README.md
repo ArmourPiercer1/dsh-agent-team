@@ -2,8 +2,8 @@
 
 Written by the EB-E0/E1 documentation line. A README is a **snapshot, not authority**: on
 conflict, `dev/agent-workflow/graph.yaml` and the newest `SESSION_ROUTER_LOG.md` entry win
-(`AGENTS.md`, "状态与恢复"). Delivery is external-plugin-over-public-seam; `CORE PATCH BUDGET = 0`
-applies here as everywhere (`AGENTS.md`, 红线).
+(`AGENTS.md`, "状态与恢复"). Delivery is external-plugin-over-public-seam; R1–R3 apply here as
+everywhere (`AGENTS.md`, 红线).
 
 In the frozen 9-package structure (TaskDoc §11), this is the model-facing tool layer.
 

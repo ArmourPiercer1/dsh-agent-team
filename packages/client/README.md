@@ -2,8 +2,8 @@
 
 Written by the EB-E0/E1 documentation line. A README is a **snapshot, not authority**: on any
 conflict `dev/agent-workflow/graph.yaml` and the newest `SESSION_ROUTER_LOG.md` entry win
-(`AGENTS.md`, 状态与恢复). `CORE PATCH BUDGET = 0` is stated in this package's own words as a
-construction rule, not just a repo rule (`AGENTS.md`, 红线).
+(`AGENTS.md`, 状态与恢复). R1–R3 are stated in this package's own words as a construction
+rule, not just a repo rule (`AGENTS.md`, 红线).
 
 In the frozen 9-package structure (TaskDoc §11): the browser half.
 
@@ -15,8 +15,8 @@ public client surface."*
 
 - `src/plugin/client.ts` — the Cordis client plugin object (name / inject / Config / apply), and
   *"the ONLY module in the package that value-imports a `.tsx` component … Browser-safe by
-  construction: no Node.js builtins, no DOM assumptions, no DSH internal API (CORE PATCH BUDGET =
-  0)"*. `src/plugin/team-mount-core.ts` carries the mount logic.
+  construction: no Node.js builtins, no DOM assumptions, no DSH internal API (R1–R3)"*.
+  (The quoted source comment still spells the retired slogan `CORE PATCH BUDGET = 0`.) `src/plugin/team-mount-core.ts` carries the mount logic.
 - `src/ui/` — 12 `.tsx` panels (`NewTeamEntry`, `TeamActivity`, `TeamCreationPanel`, `TeamDock`,
   `TeamGovernance`, `TeamInterventions`, `TeamLedger`, `TeamMemberDialogs`, `TeamMembers`,
   `TeamSettingsSection`, `TeamTimeline`, `TeamView`), 12 `.module.css`, and `locales.ts`.

@@ -1,11 +1,12 @@
 # dev/engineering — derived current state (EB1-C, v0)
 
-Two files, two very different jobs:
+Three files, three different jobs:
 
 | file | who writes it | what it may contain |
 | --- | --- | --- |
 | `registry.yaml` | a human, in a PR | only decisions and references that cannot be derived: status per axis, owner role, citations, evidence paths |
 | `current-state.json` | `node scripts/gen-current-state.mjs` | a read-only assembled view: registry + Git facts + evidence existence. **Generated. Never hand-edit.** Scope: existence and static facts (T0); it proves no runtime behaviour. |
+| `forked-upstream-plugins.yaml` | a human, in the same PR that adds or changes a fork | one row per forked upstream plugin: mode (A2 / B), `fork_kind`, the bundle row or shadowed service it replaces, assembly file, upstream pin, an exit condition, and evidence. Checked by `node scripts/verify-zero-core.mjs --forks dev/engineering/forked-upstream-plugins.yaml` (R3); an unclaimed closed row or an exit-condition-less mode-B row is a red. |
 
 `registry.schema.json` states the shape; enforcement is hand-rolled inside the
 generator (rule by rule, printed on failure) so this runs in a worktree with no

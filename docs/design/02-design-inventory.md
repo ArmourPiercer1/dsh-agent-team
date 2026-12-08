@@ -203,7 +203,7 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 
 **两套权威序不是一回事**，混读会得出错误结论：`AGENTS.md:20` 排的是**文档**（八级，含 upstream 契约与四份冻结文档）；`docs/ROUTER_RULES.md:18` 排的是**冲突裁决**（七级：upstream → Architecture → UI → 开发计划 → 任务分包 → legacy 代码 → 实现便利）。后者是前者在"四份冻结文档内部怎么排"这一段的展开。
 
-**§0 的效力范围**要读全：自 Alpha.4 起，当期已验收的阶段计划自带的执行协议优先于 `ROUTER_RULES.md`，被取代的只有与之冲突的条款（模型路由、每任务 ≤3 次、每 Gate 三 reviewer、重审范围）；不因 §0 失效的是 AGENTS 红线、`CORE PATCH BUDGET = 0`、§5 阻塞语义、§6 风险台账、§7 只追加日志、§8.3 git 纪律（`docs/ROUTER_RULES.md:25-39`）。所以"计划优先"不是"协议作废"。
+**§0 的效力范围**要读全：自 Alpha.4 起，当期已验收的阶段计划自带的执行协议优先于 `ROUTER_RULES.md`，被取代的只有与之冲突的条款（模型路由、每任务 ≤3 次、每 Gate 三 reviewer、重审范围）；不因 §0 失效的是 AGENTS 红线、R1–R3、§5 阻塞语义、§6 风险台账、§7 只追加日志、§8.3 git 纪律（`docs/ROUTER_RULES.md:25-39`）。所以"计划优先"不是"协议作废"。
 
 **contracts 目录整体是历史**：`freeze-confirmation.md` 与 `g3-report.md` 是 P3-T6 的结项记录（`AGENTS.md:38` 记该目录为"contracts v1 冻结确认记录"），它们证明"冻结发生过"，不规定"今天该做什么"。真正仍在服役的是 `engineering-baseline/` 子目录：它是稳定 id 的分配处，18 条 invariant/requirement/acceptance 均带 `proposed-not-ratified`，2 条 idea 带 `idea-no-execution-authority`（`docs/contracts/engineering-baseline/ids.yaml:3-6`）——"已登记"不等于"已批准"。
 

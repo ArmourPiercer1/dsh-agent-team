@@ -41,7 +41,7 @@ Established by grep over `src/` **and** `test/`, and this is what makes the clai
 - Non-relative imports in `src/`: **none**. Tests import only `vitest` (which is not even
   declared here — it resolves from the workspace root).
 - Upstream DSH/`@deepseek-ai` imports: **zero**. This package does not touch the host, and
-  nothing here may ever patch it (`CORE PATCH BUDGET = 0`, `AGENTS.md`).
+  nothing here may ever patch it (R1–R3, `AGENTS.md`).
 - No other workspace package is imported — `contracts` sits below everything, including
   `legacy` and `client`.
 - No `*.e2e.*` file exists in this package.

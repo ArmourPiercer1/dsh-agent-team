@@ -54,19 +54,38 @@ command; the recorded output is in [eb4c-receipts-r2.txt](../dev/agent-workflow/
 pnpm check:artifacts:head        # healthy: subject=commit … verdict=ok drift=0 (HEAD rebuilt in scratch, byte-compared)
 pnpm check:install-manifest      # healthy: exit 0, `OK check-install-manifest: graph=<n> visits …`
 node scripts/composition-smoke.mjs   # healthy: PASS composition-smoke
-node scripts/verify-zero-core.mjs --host <root checkout>/tests/deepseek-harness-test-use
-                                 # healthy: RESULT: PASS verify-zero-core (0 findings) — C1–C3 on the pristine host
+node scripts/verify-zero-core.mjs --host <root checkout>/tests/deepseek-harness-test-use \
+  --plugin packages/runtime --plugin packages/domain --plugin packages/tools \
+  --plugin packages/remote --plugin packages/client --plugin packages/storage \
+  --plugin packages/contracts --plugin packages/testkit --plugin packages/legacy \
+  --plugin-base . --require-coverage packages \
+  --forks dev/engineering/forked-upstream-plugins.yaml
+                                 # healthy: RESULT: PASS verify-zero-core (0 findings) — C1–C3 on the pristine host,
+                                 # C4a–C4c on the 9 shipped packages, R2 coverage complete, R3 register consistent
                                  # (run from the task worktree as --host ../../tests/deepseek-harness-test-use:
                                  #  a worktree has no host checkout of its own)
 ```
 
-`verify-zero-core --plugin <dir>` additionally runs the C4 private-import scan on a plugin directory.
-Recorded in the receipt's addendum: `--plugin packages/runtime/dist` → 0 findings; `--plugin packages/client/composition-shim`
-→ 2 findings, both on `{@link import('../uniqueness.js')}` **JSDoc text** carried into the bundle
-(not executable imports); `--plugin .` (the whole repo, tests included) → 10 findings, all in test
-files and characterization negative fixtures that deliberately reach into the host. Those are
-recorded as observations; this page does not reclassify them as a PASS, and it does not declare the
-shim scan clean.
+`--host` runs C1–C3 (patch lifecycle, `patches/*.patch`, write-marking lifecycle scripts, git snapshots)
+against a pristine host tree. `--plugin <dir>` additionally runs the C4 private-import scan on that
+plugin directory; `--plugin-base .` is the root those imports must stay inside; `--require-coverage packages`
+turns "no plugin was scanned for this shipped package" into `SEAM_C4_UNCOVERED` (R2). `--forks <register>`
+cross-checks `dev/engineering/forked-upstream-plugins.yaml` against `cordis.patch.yml` and
+`packages/runtime/team-services/src/install.ts`: a closed upstream row nobody claims is
+`FORK_REGISTER_MISSING`, a register row whose row/service does not exist is `FORK_REGISTER_UNUSED`, an
+empty mode-B exit condition is `FORK_REGISTER_INCOMPLETE` (R3). `--selftest` builds synthetic trees in a
+temp dir and asserts every red code can fire plus two precision negative controls (currently 21 cases).
+The whole graded run is one command: `node scripts/devex.mjs run security` (which runs `--selftest`, the
+full 9-package invocation above, then `lint-identities` and `diag-call-chain --self-test`).
+
+Historical note on earlier receipts: an addendum recorded `--plugin packages/runtime/dist` → 0 findings;
+`--plugin packages/client/composition-shim` → 2 findings, both on `{@link import('../uniqueness.js')}`
+**JSDoc text** carried into the bundle (not executable imports); `--plugin .` (the whole repo, tests
+included) → 10 findings, all in test files and characterization negative fixtures that deliberately reach
+into the host. Those were recorded as observations. Today the same two categories are handled by the C4a
+test-runtime carve-out (`INFO C4a-exempt`, only when a test file reaches into the pristine
+`tests/deepseek-harness-test-use` checkout) and by `--plugin-base .`; a private relative import from
+`src/` still reds.
 
 ## 3. Promotion procedure (UNRUN — approval-gated)
 

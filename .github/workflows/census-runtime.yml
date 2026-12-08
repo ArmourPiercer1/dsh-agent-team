@@ -580,7 +580,7 @@ jobs:
       # from the pinned published version only (exact version — no ranges, no `latest`). The tarball
       # is verified against the registry's published dist.integrity AND the pinned tarball sha256,
       # every file against the pin, and only then installed. Tarball only: no pnpm install of the
-      # package, no repo dependency, no upstream patch (CORE PATCH BUDGET = 0).
+      # package, no repo dependency, no upstream patch (R1–R3).
       # WHOLE-ARGV DISCIPLINE: this line is EXACTLY the `ci-census` leg
       # `host-sandbox assets (pinned published package)` in dev/ci/eb3-ci-manifest.json, and
       # `eb3-ci-required` grades it the same way it grades the M7-A step.

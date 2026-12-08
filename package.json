@@ -2,7 +2,7 @@
   "name": "dsh-agent-team",
   "version": "0.3.0-trial.50",
   "private": true,
-  "description": "DSH Agent Team vNext plugin set — public-seam only, CORE PATCH BUDGET = 0.",
+  "description": "DSH Agent Team vNext plugin set — public-seam only, R1–R3.",
   "type": "module",
   "packageManager": "pnpm@11.7.0",
   "engines": {

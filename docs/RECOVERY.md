@@ -88,4 +88,4 @@ authorization recorded in `dev/agent-workflow/SESSION_ROUTER_LOG.md` before it i
 
 Forbidden in recovery, always: force-push of gated history, editing
 `dev/engineering/current-authority.json` or a snapshot by hand, touching port 3080 or `~/.dsh`,
-patching the pristine host (`CORE PATCH BUDGET = 0`).
+patching the pristine host (R1–R3; the slogan `CORE PATCH BUDGET = 0` was retired 2026-12-09).

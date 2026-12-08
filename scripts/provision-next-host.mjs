@@ -56,7 +56,7 @@
  *   NEXT-HOST-VERIFIED head=… version=… assets=…                  (exit 0)
  *   NEXT-HOST-REFUSED code=… detail=…                             (exit 1, nothing silently skipped)
  *
- * CORE PATCH BUDGET = 0: the host tree is cloned, installed and built, never
+ * R1: the host tree is cloned, installed and built, never
  * edited; the only host-tree writes are the gitignored build outputs and the
  * provisioned `bin/` assets the shared transport verifies byte-for-byte.
  */

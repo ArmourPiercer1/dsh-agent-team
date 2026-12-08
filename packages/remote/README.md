@@ -2,8 +2,8 @@
 
 Written by the EB-E0/E1 documentation line. A README is a **snapshot, not authority**: on any
 conflict `dev/agent-workflow/graph.yaml` and the newest `SESSION_ROUTER_LOG.md` entry win
-(`AGENTS.md`, 状态与恢复). `CORE PATCH BUDGET = 0`: everything here is reached through public
-seams (`AGENTS.md`, 红线).
+(`AGENTS.md`, 状态与恢复). R1–R3: everything here is reached through public seams
+(`AGENTS.md`, 红线).
 
 In the frozen 9-package structure (TaskDoc §11): the wire contract and its handlers.
 
