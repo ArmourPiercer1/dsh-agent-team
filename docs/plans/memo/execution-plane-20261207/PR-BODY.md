@@ -160,17 +160,17 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 | --- | --- | --- |
 | S1 | 运行时**放宽**本轮接通（P6 三件事：读 `decisions` 三态 / 由 `E` 编译 plan / `R` 纳入 revision 材料；开关后） | **已裁 = B** |
 | S2 | 信封**不加 `any`**；进程类 matcher 从"只准 `fingerprint`"放开为 `exact`/`subtree`/`fingerprint`（执行效果已由编译的 `exec` + 逐调用闸门承担） | **已裁 = 改写** |
-| S3 | `policyState.set` 的 `cells` 改由蓝图闭合（现状 client 给定，不可审计） | 待裁 |
-| S4 | `instanceGeneration` 复用 overlay `generation` 登记为已知语义复用 + 一次实测 | 待裁 |
+| S3 | `policyState.set` 的 `cells` **改由蓝图闭合**（现状 client 给定、不与信封核对、不可审计）；切换接口只收状态名，格子只允许 `locked`/`{kind: deny}` | **已裁 = B** |
+| S4 | **拆开**两个计数器：`instanceGeneration`（实例第几次创建）/ overlay `generation`（权限改过几次）；指纹材料变化 → 持久化版本号与缓存键失效一次，一次性迁移 + 双读过渡 | **已裁 = B** |
 | S5 | 载体 = 新增产品工具 `permission_ask`，入参 = **权限请求 + 原因摘要 + 目标 `tool_call` 完整 payload**；批准后由 harness 经**同一条 dispatch** 执行内嵌调用**恰好一次**；无令牌、不可重放 | **已裁 = A（新形态）** |
 | S6 | 有效权限合成 = **按操作坐标分层取胜**（历史已定，2026-08-29 最早出处），不是交集、不是并集、也不是"阶梯取小" | **已关闭（`10` 考古）** |
-| S7 | S-1 停止条件放宽为"一棵 isolate 子树、兄弟 label 各一面" → 有条件通过 | 待裁 |
+| S7 | 停止条件**按意图改写**："每个 process 类工具绑定各自一个独立面（兄弟 isolate 各注册一个 `terminals`）"；**同一链上**第二个 `terminals` 才算失败（字面判据会把已通过的实测判成失败） | **已裁 = B** |
 | S8 | 并发归上游逐工具分类；**我们不新增加锁**、不做成员级 gate、不承诺并发收益；`bash∥grep` 在上游不可达 | **已答复（`11` 核查）** |
-| S9 | `registry.tools[].source` 增 `team-centre` | 待裁 |
-| S10 | `leaderExceptions[].tool` 改用 registry 名单串，配额前移到解析期 | 待裁 |
+| S9 | `source` 改为**开放字符串**（只登记、不参与装配）；装配与限制**只看 `constraintMethod`**；`none` = 按宿主原路径执行、**装置不接管**（含作者给 `bash` 填 `none`，事实记 `governed: false`） | **已裁 = 新方案** |
+| S10 | `leaderExceptions[]` **退役** → per member per tool 的 `members[].tools.<name>.route: self\|leader`（"这次调用不自己执行、交给 Leader 处理"）；拦截早于 ask 与计划编译，Leader 用**自己的**计划代执行；配额预检保留在解析期 | **已裁 = 新方案** |
 | S11 | `operationClass` 槽位保留、**改名 `tool`**、删 7 值闭集常量（它不是分类器，只是"这条规则针对哪个工具"） | **已答复（`10` 考古）** |
 | S12 | `capabilityPolicy` 收窄为 5 域 + deny only | **已裁 = A** |
-| S13 | `requirements` 合并为一套结构化词汇 | 待裁 |
+| S13 | `requirements` 合并为一套结构化词汇（按其他项同样格式重写待裁） | 待裁 |
 
 **第二轮两份新核查**（本轮新增）：
 
@@ -182,6 +182,8 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 Cordis 服务键是 `(serviceName, isolate label)`，兄弟 isolate 各挂一个 `terminals` 合法。
 判据拆为 `S-1-src`（已有证据，通过）与 **`S-1-kernel`（Landlock 逐 face 实测，pending）**；
 `S-1-kernel` 未过之前 P2 不启动。
+停止条件已按 S7=B 改为**意图版**（"每个 process 类工具绑定各自一面；**同一链上**第二个 `terminals` 才算失败"），
+因为按字面读（"一个 realm 只准挂一个终端服务"），实测结果——兄弟 isolate 各挂一个成功——会被判成失败。
 
 ---
 

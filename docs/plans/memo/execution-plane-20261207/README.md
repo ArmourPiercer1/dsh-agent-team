@@ -75,7 +75,7 @@
 | [`01-EXECUTION-ARCHITECTURE.md`](./01-EXECUTION-ARCHITECTURE.md) | 目标调用链逐步展开；五类执行器的时序；PTY 会话生命周期、终端归属（不 fork）与状态回放；六条不变量 |
 | [`02-POLICY-MODEL.md`](./02-POLICY-MODEL.md) | `ExecutionPlan` 字段与编译规则；沙箱适配器（`landlock` 默认 / `mount` 可选）与表达能力矩阵；运行时白名单；已知漏洞表 |
 | [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P6 阶段与回退；验收用例 A1–A21 与 E1–E4；风险账本 |
-| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 11 个主问题（**2026-12-08 全部裁决**）+ **补充裁决项 S1–S13**（每项自带证据、选项与代价，可独立裁决；S3/S4/S7/S9/S10/S12 已改写成大白话版）。当前状态：**已裁 S1=B、S2=进程类放开 matcher、S5=payload 载体、S12=A；已答 S8（`11`）、S11（`10`）；已关闭 S6（历史已定）**；余 **S3/S4/S7/S9/S10/S13** 待裁 |
+| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 11 个主问题（**2026-12-08 全部裁决**）+ **补充裁决项 S1–S13**（每项自带证据、选项与代价，可独立裁决；S3/S4/S7/S9/S10/S12 已改写成大白话版）。当前状态：**已裁 S1=B、S2=进程类放开 matcher、S3=B、S4=B、S5=payload 载体、S7=B、S9=开放 source、S10=per-member route、S12=A；已答 S8（`11`）、S11（`10`）；已关闭 S6（历史已定）**；余 **S13** 待裁 |
 | [`05-BLUEPRINT-V6.md`](./05-BLUEPRINT-V6.md) | v6 语法（`registry` + `teamTemplate`）与校验、断代理由与代价、逐工具进程面（PoC S-1）、运行时逐工具收窄 |
 | [`07-PERMISSION-AUTHORITY.md`](./07-PERMISSION-AUTHORITY.md) | 权限层级的**代码事实核定**（八层三轴）：谁能改、写在哪、生效点、哪些必须开新团队；现状缺口与文档矛盾清单 |
 | [`08-ASK-MODEL.md`](./08-ASK-MODEL.md) | 两类 `ask` 的完整机制：合成算法与真值表、payload、竞态、合并交互、事实与审计、PTY 不精确性、反例与拒绝码 |
@@ -132,10 +132,15 @@
 | **S1 = B** | 运行时放宽**本轮接通**：P6 把"读 decisions 三态 + 由 `E` 编译 plan + 把 `R` 纳入 revision 材料"三件事一起做，放在开关后 | `07` G1/G2、`03` P6、`05` §2.13 |
 | **S2 = 改写** | **不加 `any`**，但进程类 matcher 从"只准 `fingerprint`"放开为 `exact`/`subtree`/`fingerprint`（原限制的唯一理由是执行效果当时无法约束，现已由 §2.14 编译的 `exec` + 逐调用闸门承担） | `05` §2.7.5、§7、`04` S2 |
 | **S12 = A** | `capabilityPolicy` 收窄为 5 域 + **deny only**，`allow` 解析期拒绝 | `05` §2.10、`04` S12 |
+| **S3 = B** | `policyStates[*].cells` **写进蓝图**（档位的名字与内容同源，可审计）；切换接口只收状态名，带格子直接拒绝；格子只允许 `locked` / `{kind: deny}` | `05` §2.8、`04` S3、`03` §3 |
+| **S4 = B** | **现在就拆**两个计数器：`instanceGeneration`（成员实例第几次创建）与 overlay `generation`（权限改过几次）不再复用；代价是指纹材料变化 → 已持久化版本号/缓存键失效一次，需一次性迁移 + 双读过渡（`legacy-generation-reuse`） | `05` §2.13、`04` S4、`03` P6、`07` G7 |
 | **S5 = A（新形态）** | 载体 `permission_ask` = 权限请求 + 原因摘要 + **目标 `tool_call` 完整 payload**；批准后 harness **直接执行**内嵌调用恰好一次。**没有令牌、不可重放**，同步模型不变 | `08`（全量重写）、`02` §5.2、`03` §1.1/§3 |
 | **S11 = 答复** | 槽位**保留**（规则必须有主语），字段**改名 `operationClass` → `tool`**，删掉 7 值闭集常量 | `05` §2.7/§2.7.5、`04` S11、`10` §3.2 |
 | **S6 = 关闭** | 合成语义**历史上早已定案**（分层取胜）；`04` 原来的"阶梯取小"是误称 | `04` S6、`05` §0.1、`10` §1 |
 | **S8 = 答复** | 并发归上游分类；**我们不新增加锁**、不做成员级 gate、**不承诺并发收益**；"`bash∥grep` 并发"从上验收条件里删除 | `04` S8、`05` §0.1、`09` §2.2、`01` §5、`11` |
+| **S7 = B** | PoC S-1 的停止条件**按意图改写**：判据 = "每个 process 类工具绑定各自获得一个独立面（兄弟 isolate 各注册一个 `terminals`）"，**同一链上**第二個 `terminals` 才算失败。字面判据会把已通过的实测判成失败 | `09` §1、`03` P2、`05` §0.1 |
+| **S9 = 新方案** | `source` 改为**开放字符串**（只做登记说明，不参与装配、不校验）；装配与限制**只看 `constraintMethod`**：`fs` / `subprocess` / `pty` / **`none` = 按宿主原路径执行、装置不接管**（作者给 `bash` 填 `none` 就是放弃管制，事实记 `governed: false`） | `05` §2.3、`04` S9、`03` §3、`07` |
+| **S10 = 新方案** | `leaderExceptions[]` **退役**；改为 **per member per tool** 的 `members[].tools.<name>.route: self\|leader`——意思是"这个成员的这次调用**不自己执行、直接交给 Leader 处理**"；拦截在 guard pre-execute，早于 ask 与计划编译；Leader 用**自己的**计划代执行。配额预检那一半保留在解析期 | `05` §2.5.1/§2.12、`04` S10、`02`、`03` §3 |
 
 两份新核查的净效果：**S6/S11/S8 三个"看起来要裁决"的问题，其实都是"当期提案没读历史"**（`10` §4 对这一点的诊断是本轮最重要的产出之一）。
 

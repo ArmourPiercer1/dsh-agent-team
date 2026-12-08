@@ -27,7 +27,7 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | --- | --- | --- |
 | F1 | §2 每个闭集槽位在 §3 有对应码，§3 每个码有触发条件与消息模板 | §3.2 "槽位"列逐行回指 §2 |
 | F2 | §4 的完整 YAML 在 §3 全部规则下**无一处违反** | §4.3 自检表逐条对照 |
-| F3 | §8 各项获得用户裁决（S12/S11 已落定，余 S9/S10/S13） | 裁决后 §8 删除、§0.2 状态列改"已裁决" |
+| F3 | §8 各项获得用户裁决（S12/S11/S3/S4/S7/S9/S10 已落定，余 S13） | 裁决后 §8 删除、§0.2 状态列改"已裁决" |
 
 ### 0.1 已裁决事项（不再讨论）
 
@@ -43,8 +43,13 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | 运行时调整 | 区间内的调整 = **立即生效的运行期状态**，不产生新 revision / 新 plan 文件 / 新团队 / 新会话 |
 | 合成算法（S6，历史已决） | **按具体操作坐标分层取胜**：`humanOverride → instanceOverlay → templateOverlay → template → policyState → blueprint`，**第一个含匹配普通规则的层单独决定**该 `(tool, matcher)` 的结果；同层 `deny>ask>allow`；无匹配下沉、最终 fail-closed；更高层可收紧也可**依法放宽**低层普通 deny；`teamHardDeny` 是 agent 不可绕的单调硬道。**不是交集、不是并集、也不是"阶梯取小"**（后者是 `04` 的误称，`10` 已考古修正）；交集只存在于 I/O 轴与外层封顶 |
 | 信封 matcher（S2）/ 状态 cells（S3） | S2=**已裁**：**不加 `any`**，但进程类 matcher 从"只准 fingerprint"放开为 `exact\|subtree\|fingerprint`（原限制的唯一理由是执行效果当时无法约束，现已由 §2.14 编译的 `exec` + 逐调用闸门承担）；S3=**B** 改蓝图 `policyStates[*].cells` 闭合 |
+| 预设状态的内容（S3） | **B 蓝图闭合**：`policyStates[*].cells` 写进蓝图；切换只收状态名，带格子直接拒绝；格子只能 `locked` / `{kind: deny}` |
+| 两个"第几次"（S4） | **B 拆开**：`instanceGeneration` = 成员实例创建次数，overlay `generation` 只管权限变更；代价是指纹失配一次，一次性迁移 + 双读过渡 |
+| 工具来源（S9） | `source` = **开放字符串**，只做登记说明、不参与装配；**`constraintMethod` 决定装配与限制**（`fs`/`subprocess`/`pty` 各按各的方式，`none` = 宿主原路径、放弃管制，含 `bash: none`） |
+| 审批例外（S10） | `leaderExceptions[]` **退役**，改为 `members[].tools.<name>.route: self\|leader`；`route: leader` = 这个成员的这次调用**不自己执行，交给 Leader 处理**（复用"携带调用"机制，事实记 `executedBy`） |
 | 信封规则主语（S11） | 槽位**保留**（它就是"这条规则针对哪个工具"，删了规则没有主语），但**字段改名 `operationClass` → `tool`**、取值 = registry 工具名、**删掉 7 值闭集常量**；`constraintMethod` 只决定合法 matcher |
 | `capabilityPolicy`（S12） | **A**：5 域 + **deny only**；`allow` 一律解析期拒绝（`_CAPABILITY_POLICY_WIDENS`），未知域 `_CAPABILITY_POLICY_UNKNOWN_DOMAIN` |
+| PoC S-1 停止条件（S7） | **B 按意图改写**：判据 = 每个 process 类工具绑定**各自**获得一个独立面（兄弟 isolate 各注册一个 `terminals`）；**同一条链上**出现第二个 `terminals` 才算失败。字面判据（"一个 realm 只准挂一个终端服务"）会把已通过的实测判成失败 |
 | 多面并发（S8）/ 运行时放宽（S1） | S8=**已答复（`11`）**：并发编排归上游的逐工具分类，**我们不新增加锁**；多面只改权限隔离与 lane 归属、不改调度；"`bash` 与 `grep` 并发"在上游不可达，**不得作为验收条件**。S1=**B** 接通 allow/ask 合并决策面（P6） |
 
 ### 0.2 与用户草图 / 上一版的偏差
@@ -53,12 +58,12 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | --- | --- | --- | --- | --- |
 | D1/D2 | `member:`（单数）、`- read: {effect: …}`；v5 顶层 `leader` / `members`（模板列表） | `teamTemplate.{leader,members:}`（列表）+ `- name: read`；**v6 顶层 `members` 改为实例 roster（与 v5 同名不同义）** | 一个团队有 N 个模板；单键映射无法做闭集字段校验，错误也指不到 `tools[3].name`；模板与实例必须分键，否则"谁是谁"只能靠猜 | 已确认 |
 | D3 | `tools: {read: {allow}}` | `tools: {bash: {authorization, io{read,write,network}}}` | 一个工具可能"读 A、写 B"；三段式 v4 已冻结，校验器现成 | 已确认 |
-| D4 | `source` 四值 | 增 `team-centre`（`team_*` 进程内工具） | 装配期据此选挂载路径；混进 `dsh-native` 会挂错模块。**值集扩展，非第 5 字段** | 请裁决 §8-1 |
+| D4 | `source` 闭集（4 值 → 5 值） | **`source` 改为开放字符串、不参与装配**；装配改由 `constraintMethod` 决定 | 来源集合追不上现实，且"来源"与"限制方式"是两个正交维度：同源的 `read`(fs) 与 `bash`(pty) 装配方式完全不同 | **已裁决（S9）** |
 | D5 | `exec` 白名单可由作者声明 | **不由作者声明**（§2.14） | 绝对路径不可移植；`constraintMethod` 已点名程序 | 裁决（§2.14） |
 | D6 | `operationClass` = 7 个权限工具名 | **字段改名 `tool`**，取值 = registry 工具名，删掉 7 值闭集常量；matcher 种类由 `constraintMethod` 决定 | 闭集里没有 `grep`/`glob`；`operationClass` 这个名字让人以为它是"分类器"，其实只是"这条规则针对哪个工具" | **已裁决（S11）** |
 | D7 | `policyStates[]` 只声明 `fields` | 蓝图自带 `cells`，只允许 `locked` / `{kind: deny}` | 现状 cell 由 client 给定且不被信封检查 → 静默放宽（`07` G5） | **已裁决（S3）** |
 | D8 | `capabilityPolicy` 任意域 + `allow`/`deny` | 限 5 域，**只允许 `deny`** | `capabilityValuesOf` 只映射 deny，`allow` 完全惰性 | **已裁决（S12）** |
-| D9 | `leaderExceptions[].tool` = `{owner,name}` | **registry 工具名**；Officer 配额前移到解析期 | `owner` 随 `toolBindings` 退役，双字段索引不到工具 | 请裁决 §8-2 |
+| D9 | `leaderExceptions[]` = `[{memberTemplateId, tool}]`（全局例外表） | **退役**，改为 `members[].tools.<name>.route: leader`（每成员 × 每工具的格子内配置）；Officer 配额前移到解析期 | 路由与 `authorization`/`io` 是同一格子的三个侧面；全局表要跨两处才拼出一个格子的行为，且 `(模板, 工具)` 索引在改名后失效 | **已裁决（S10）** |
 | D10 | `requirements` 两套词汇 | 只留 `{requirementId,type,subjects,complete}` | 能力域探针探的正是被 `capabilities` 拆掉的东西 | 请裁决 §8-5 |
 
 ### 0.3 关注点 → 语法槽位 → 消费者（13 项全覆盖）
@@ -67,11 +72,11 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | --- | --- | --- | --- | --- |
 | 1 | 文档身份与元数据 | `schemaVersion`/`blueprintId`/`revision`/`displayName?`/`description?`/`metadata?` | `blueprint-v6.ts`；创建期快照绑定 | `BLUEPRINT_VERSION_UNSUPPORTED`、`_FIELD_MISSING`、`_METADATA_KEY_INVALID` |
 | 2 | `leader` | `teamTemplate.leader` | `compileMemberPolicy`；`admission/envelope.ts` | `BLUEPRINT_MEMBER_WITHOUT_CEILING`、`_DUPLICATE_TEMPLATE_ID` |
-| 3 | 工具登记表 | `registry.tools[]`（4 字段）、`.skills[]`、`.mcps[]` | `product-assembly.ts`（挂载）、`compile.ts`（执行器期望）、requirement 探针 | `_UNKNOWN_EFFECT`、`_CONSTRAINT_EFFECT_MISMATCH`、`_UNKNOWN_SOURCE` |
+| 3 | 工具登记表 | `registry.tools[]`（4 字段）、`.skills[]`、`.mcps[]`；`source` 开放、`constraintMethod` 决定装配 | `product-assembly.ts`（挂载）、`compile.ts`（执行器期望）、requirement 探针 | `_UNKNOWN_EFFECT`、`_CONSTRAINT_EFFECT_MISMATCH` |
 | 4 | 成员模板 | `teamTemplate.members[]`：`persona`/`modelPreference`/`contextPolicy`/`ioCeiling`/`tools`/`skills`/`mcps`/`requirements` | `domain/policy/resolve.ts`、`compile.ts`、guard pre-execute | `_LANE_EXCEEDS_CEILING`、`_MCP_SCOPE_UNSUPPORTED`、`_TOOL_LANE_NOT_APPLICABLE` |
 | 5 | `members` 实例清单 | `memberId`/`templateId`/`ioCeiling?`/`tools?` | `activation/checks.ts`；创建期 roster | `_UNKNOWN_TEMPLATE_REF`、`_ROSTER_EXCEEDS_QUOTA`、`_MEMBER_INSTANCE_TOOL_NOT_IN_TEMPLATE` |
 | 6 | 信封家族 | `teamEnvelope?`/`memberEnvelopes?`/`teamHardEnvelope`/`permissionMutationEnvelope` | `admission/envelope.ts`（令牌面）、`governance/permission-mutation.ts`（扩张判定） | `_ENVELOPE_DEAD_TOKEN`、`_PERMISSION_ENVELOPE_EXCEEDS_HARD` |
-| 7 | `policyStates` | `id`/`description?`/`cells{locked?,value?}` | `domain/policy/resolve.ts`；`vnext/root.ts`（state id 集合） | `_POLICY_STATE_WIDENS`、`_POLICY_STATE_UNKNOWN_CELL` |
+| 7 | `policyStates` | `id`/`description?`/`cells{locked?,value?}` | `domain/policy/resolve.ts`；`vnext/root.ts`（state id 集合） | `_POLICY_STATE_WIDENS`、`_POLICY_STATE_UNKNOWN_CELL`、`_POLICY_STATE_CELLS_FROM_RUNTIME` |
 | 8 | `quotas` | `quotas.team` / `quotas.members` | `activation/checks.ts#checkQuota`（拒绝式，不截断） | `QUOTA_TEAM_MAX_INSTANCES`、`QUOTA_MEMBER_MAX_CONCURRENT` |
 | 9 | `capabilityPolicy` vs 退役 `capabilities.permissions` | `capabilityPolicy`（5 域，deny only） | `vnext/root.ts#capabilityValuesOf` | `_CAPABILITY_POLICY_UNKNOWN_DOMAIN`、`_CAPABILITY_POLICY_WIDENS` |
 | 10 | `requirements` / `teamRequirements` | 顶层与模板级 `requirements[]` | `domain/compatibility`（探针；**不产生策略**，Architecture §19.1） | `_REQUIREMENT_UNKNOWN_TYPE`、`_REQUIREMENT_DUPLICATE_ID` |
@@ -171,31 +176,38 @@ registry
 
 | 字段 | 闭集 / 类型 | 谁消费 |
 | --- | --- | --- |
-| `name` | `^[a-z][a-z0-9._-]{0,127}$`，本节唯一 | 解析器、guard 注册名、成员 `tools:` 的键 |
-| `source` | 见下表 5 值 | `product-assembly.ts` 挂载选择 |
+| `name` | `^[a-z][a-z0-9._-]{0,127}$`，本节唯一 | 解析器、guard 注册名、成员 `tools:` 的键（**必须精确匹配真实调用名**） |
+| `source` | **开放字符串**（1–64 字符，建议小写 slug，如 `dsh-native`/`team`/`third-party-x`） | **只做登记说明**：审计、作者可读性、排查问题。**不参与装配、不参与校验** |
 | `effect` | `read`\|`write`\|`network`\|`no-persistent-effect` | 装配期执行器期望、requirement 探针、审计 |
-| `constraintMethod` | `fs`\|`subprocess`\|`pty`\|`none` | lane 合法性、执行器期望 |
+| `constraintMethod` | `fs`\|`subprocess`\|`pty`\|`none` | **装配与限制的唯一依据**：填什么就按哪种方式装配并加限 |
 
-| `constraintMethod` | 期望执行器（`01` §2 五种之一） | 可强制 lane | 相容 `effect` | 说明 |
+**`source` 是开放字段（S9 已裁）**：它回答"这个工具是哪来的"，是一句**说明**，不是分类器。理由有三条——
+
+1. 来源的取值集合**永远追不上现实**：今天是"宿主自带 / 受信扩展 / 独立 runner / 远端 / 团队中枢"五种，明天就有第三种扩展形态、第二种中枢形态。每加一种就要改解析器、改错误码，而装配行为**并不依赖它**。
+2. 真正决定"怎么装配、怎么限制"的是 `constraintMethod`（下表）。同一来源的两个工具可以有完全不同的限制方式（宿主自带的 `read` 是 `fs`、宿主自带的 `bash` 是 `pty`），同一种限制方式也可以来自不同来源（中枢的 `team_*` 和宿主自带的 `goal`/`task` 都是 `none`）。**用来源去决定装配，是把两个正交的维度焊死。**
+3. 一旦来源是闭集，就会有大量"没有 IO 效应、也不归四类管"的工具无处安放（DSH 的 `goal`/`task` 之类）。它们只需要被**登记**，不需要被**限制**。
+
+**`constraintMethod` 是装配契约（S9 已裁）**：
+
+| `constraintMethod` | 装配方式 | 能不能强制 lane | 相容 `effect` | 说明 |
 | --- | --- | --- | --- | --- |
-| `fs` | `provider-substitute` | `read`/`write`（`network` 只能整段 `deny`） | `read`/`write` | 进程内库调用，只能换 `ctx.fs` |
-| `subprocess` | `sandbox-process` | 三条 | `read`/`write`/`network` | 一次性子进程（grep/glob 已由 PD-16 接到此面） |
-| `pty` | `sandbox-pty` | 三条 | **`write`** | 持久终端；终端单一所有者（`01` §3.2） |
-| `none` | `in-process` | 不能强制（只登记） | `no-persistent-effect` | 工具体只能经 `ctx.fs`/`ctx.web`；A9 面审计兜底 |
+| `fs` | `provider-substitute`（进程内换 `ctx.fs`） | `read`/`write`（`network` 只能整段 `deny`） | `read`/`write` | 文件类；范围即路径坐标 |
+| `subprocess` | `sandbox-process`（一次性子进程，内核限制） | 三条 | `read`/`write`/`network` | `grep`/`glob` 已接到此面 |
+| `pty` | `sandbox-pty`（持久终端，终端单一所有者） | 三条 | **`write`** | "只读 shell"是谎言 |
+| `none` | **宿主原路径直接调用，装置不接管、不加限** | **不能**（只登记） | 任意（含 `no-persistent-effect`） | 见下方"逃生舱" |
 
-不相容即拒绝（`_CONSTRAINT_EFFECT_MISMATCH`）：`pty` ⇒ `effect: write`（"只读 shell"是谎言）；`no-persistent-effect` ⇔ `none`；`fs` ⇒ `effect ∈ {read, write}`。声明该机制无法强制的 lane → `_UNENFORCEABLE_LANE`。
+不相容即拒绝（`_CONSTRAINT_EFFECT_MISMATCH`）：`pty` ⇒ `effect: write`；`no-persistent-effect` ⇒ 只能 `none`（反向不成立）。
+
+**`none` 是明确的逃生舱（S9 已裁）**：作者给某工具填 `none`，意思是"**这个工具按宿主原本的方式跑，我们不接管、不加限**"。包括给 `bash` 填 `none`——那就按宿主原路径执行 `bash`，**放弃全部管制**。这条必须写进作者文档，因为它的后果是真实的：
+
+- 该工具**不能**出现在 `io`/`ask`/信封规则里（`constraintMethod: none` 无可变更位置 → `_UNENFORCEABLE_LANE` / `_PERMISSION_ENVELOPE_CLASS_NOT_MUTABLE`）；
+- 它的调用**不受 lane 约束、不进沙箱、不产生 IO 事实**，事实账本只记"调用发生 + 未受管"（`governed: false`）；
+- 它仍然受**能力域否决**（`capabilityPolicy`）与成员 `authorization: deny` 约束，也可以被 `route: leader`（§2.12）截走——这两条是"装配之前"的判定，与执行器无关。
+
 "期望执行器"只用于**校验挂载与声明相容**：v6 **不用工具名映射执行器**，执行器类别来自**挂载**（P4 删除 `TOOL_AXES`/`locatorOf`）。选了但没人接 = `REALM_DECLARATION_UNCONSUMED_TOOL`，不是"换个执行器试试"。
 
-| `source` | 含义 | 装配期行为 |
-| --- | --- | --- |
-| `dsh-native` | 宿主内建工具模块（`read`/`write`/`edit`/`grep`/`glob`/`bash`/`web_fetch`…） | `mountNativeToolModules` 按挂载面装配 |
-| `team-centre` | 团队中枢服务提供的进程内 `team_*` 工具 | Team 中枢直接注入，不经宿主模块挂载 |
-| `team-trusted-extension` | 本仓库受信扩展包 | 按扩展包挂载面 |
-| `standalone-runner` | 独立 runner | 按 runner 挂载面 |
-| `remote-provider` | 远端服务（MCP 等） | 只登记身份，**不中介其范围** |
-
 - `skills[]` 只有 `name`：技能是提示词资源，**不产生 IO**，无范围可声明。消费者：提示词装配器。
-- `mcps[]` 有 `name`/`source`/`effect`，**没有 `constraintMethod`**：我们不为 MCP 提供机制级约束，写一个只会让人以为它被约束。`mcps[].source` 只允许 `remote-provider`（其它 = `_UNKNOWN_SOURCE`）。
+- `mcps[]` 有 `name`/`source`/`effect`，**没有 `constraintMethod`**：我们不为 MCP 提供机制级约束，写一个只会让人以为它被约束。
 - **选中 MCP = 显式信任该服务**：`io` 必须缺省，plan 记 `laneSource: 'trusted-server'`。声明 `io` 即 `_MCP_SCOPE_UNSUPPORTED`（宁可拒绝，也不假装约束）。这条必须进作者文档。
 
 ### 2.4 `teamTemplate.leader`
@@ -229,6 +241,7 @@ Leader 的 `tools` 含 `team_*` 时必须有对应操作令牌可用，否则是
 tools:
   bash:
     authorization: allow | ask | deny      # 必填
+    route: self | leader                   # 可选，默认 self（§2.12）
     io:                                    # 可选：不写 = lane 等于该成员的 ceiling
       read:    { mode: …, allow: […], ask: […], deny: […] }
       write:   { … }
@@ -240,6 +253,8 @@ tools:
 | `allow` | 直接执行 | guard pre-execute |
 | `ask` | **进程级 ask**（P-ask）：执行前 harness 拦截，人批一次执行 | guard pre-execute / approval 流 |
 | `deny` | 不可调用（等价于不选，但保留在清单里以便实例收窄与审计） | guard pre-execute |
+
+`route: leader` 是**每成员 × 每工具**的一格配置（S10 已裁）：这个成员的**这个工具**的调用不自己执行，直接交给 Leader 处理。语义与判定顺序见 §2.12。默认 `self`（省略即自己执行）。
 
 映射键天然唯一，故"一个成员对一个工具只有一条声明"由语法保证。
 
@@ -403,7 +418,7 @@ PolicyState 属于 **TeamSession**（invariant 38）：整个会话一个状态�
 | `locked` | 只允许 `true`（写 `false` 无意义） | 锁定该域：**压制（不删除）**已存的 `allow` overlay；不压制 `deny` overlay，也不压制显式人类覆盖 |
 | `value` | `{kind: deny}`（**唯一合法形态**） | 把该域钉为 deny |
 
-**为什么只允许 `deny`**（S3 推荐 B 的必然结论）：`resolve.ts` 把 state 的 `value` 当 `policyState` 层候选值，且明写**不做信封检查**。允许 `{kind: allow, items}` 等于给一条绕过 `∩` 的静默放宽通道——作者写个"研究模式"就能放大权限，任何信封都不拦。v6 在语法层关掉它：state 只能收紧或锁定；要放宽只能走人类覆盖（有审计、有作者的另一条路径）。违反 → `_POLICY_STATE_WIDENS`。
+**为什么只允许 `deny`**（S3 已裁 B 的必然结论）：`resolve.ts` 把 state 的 `value` 当 `policyState` 层候选值，且明写**不做信封检查**。允许 `{kind: allow, items}` 等于给一条绕过 `∩` 的静默放宽通道——作者写个"研究模式"就能放大权限，任何信封都不拦。v6 在语法层关掉它：state 只能收紧或锁定；要放宽只能走人类覆盖（有审计、有作者的另一条路径）。违反 → `_POLICY_STATE_WIDENS`。
 
 其他不变量：`cells` 出现 5 域之外的键 / `locked: false` / 多余字段 → `_POLICY_STATE_UNKNOWN_CELL`；同 `id` 重复 → `_POLICY_STATE_DUPLICATE_ID`；运行期选中未声明状态 → `POLICY_STATE_UNKNOWN`。状态切换**产生事实**（`stateId` 入事实），**不产生新 plan**（plan 因 `stateDigest` 变化而重编译）。消费者：`resolve.ts`（优先级 `blueprint < policyState < template < templateOverlay < instanceOverlay < humanOverride`）与 `root.ts`（闭合集合 `[default, ...声明的 id]`）。
 
@@ -446,17 +461,40 @@ capabilityPolicy:
 
 铁律（Architecture §19.1）：**需求 ≠ 策略**。需求只声明"期望某能力存在"，不声明"某角色可以用"，不产生任何权限。消费者：`domain/compatibility` 探针。
 
-### 2.12 `reviewRouting`
+### 2.12 调用路由 `route` 与 `reviewRouting`
+
+#### 2.12.1 `members[].tools.<name>.route`（S10 已裁：per member × per tool）
+
+| 值 | 语义 |
+| --- | --- |
+| `self`（默认，可省略） | 成员在自己的执行面上执行 |
+| `leader` | **这个成员的这次工具调用不自己执行，直接交给 Leader 处理** |
+
+**判定顺序（三条互斥、先到先走）**：`authorization: deny` → 直接拒；`route: leader` → **截走**，不进成员执行器；否则走 `authorization: ask` → 计划编译 → 执行。
+
+`route: leader` 的完整语义：
+
+1. **拦截点在 guard pre-execute**，早于 ask、早于计划编译——因为"谁来执行"还没决定，编译谁的计划无从谈起。
+2. 调用被转成一条**带完整 payload 的处理请求**送给 Leader（复用 §2.5.3 与 `08` §4 的同一套"携带调用"机制：**不是**新开一条执行路径）。
+3. Leader 三选一：**代执行**（用 **Leader 自己的**有效计划执行该 payload，因为成员的执行面被刻意绕开）、**拒绝**、**挂起**。
+4. 执行归属写进事实：`executedBy: leader`、`onBehalfOf: <team>/<member>#<instance>`、`payloadDigest`。审计必须能回答"这次是成员自己跑的，还是 Leader 代的"。
+5. **成员的 lane 不参与**代执行（Leader 用 Leader 的）；这一点与"收窄"相反，必须在作者文档里写明——`route: leader` 是**提权式路由**，只在蓝图里声明，运行期不可改（改了就是新团队）。
+6. 同一个 `(member, tool)` 只能有一种路由；`route: leader` 与 `authorization: deny` 同时出现 → `_ROUTE_CONFLICTS_DENY`（deny 优先，写了 route 也没用，但作者意图矛盾应当报错而不是猜）。
+
+**为什么放在成员的 `tools` 里而不是一张全局例外表（S10 的理由）**：路由是"这个成员的这一格工具怎么处理"，它与 `authorization`、`io` 是同一个格子的三个侧面。放在全局例外表里，读者要跨两处才能拼出"张三的 `bash` 到底怎么跑"，而且例外表用 `(模板, 工具)` 索引——模板改名、工具改名就索引不到（`owner` 词汇随 `toolBindings` 退役已经演过一遍）。**一格里说清一件事。**
+
+#### 2.12.2 `reviewRouting`（只处理"普通工具审批交给谁"）
 
 | 字段 | 闭集 / 类型 | 说明 |
 | --- | --- | --- |
 | `enabled` | 字面量 `true` | 要关闭就整块省略（没有 `enabled: false` 形态） |
 | `officerTemplateId` | 必须命中成员模板 | Officer 必须是**成员模板**（不能是 Leader），否则 `_REVIEW_ROUTING_OFFICER_NOT_MEMBER` |
 | `ordinaryToolApprovals.default` | 字面量 `officer` | `leader` 默认会静默绕过专职 Officer |
-| `ordinaryToolApprovals.leaderExceptions` | `[{memberTemplateId, tool}]` | 这些 (模板, 工具) 的审批交给 Leader；重复 = `_REVIEW_ROUTING_DUPLICATE_EXCEPTION` |
 | `whenOfficerUnavailable` | `hold`\|`leader` | Officer 不可用：挂起或交 Leader |
 
-`leaderExceptions[].tool` 是 **registry 工具名**（D9）：`owner` 词汇随 `toolBindings` 退役，保留双字段会索引不到任何工具。新增解析期配额预检：`officerTemplateId` 模板需 `quotas.members.maxInstances ≥ 1` 且团队容量容得下 → 否则 `_REVIEW_ROUTING_QUOTA_INSUFFICIENT`。今天这是**运行期**预检（`officer-quota-team-max-instances` / `officer-quota-member-max-instances`），结果是"蓝图能存、建队才失败"。
+`leaderExceptions[]` **退役**（S10）：它表达的是"某些 (模板, 工具) 的审批交给 Leader"，而这件事现在由 §2.12.1 的 `route: leader` 在格子内表达，且语义更强（不只是"谁批"，而是"谁执行"）。两处并存必然出现"例外表说交 Leader、路由说 self"的冲突，而 v6 的规矩是：**同一个事实只有一个写法**。
+
+解析期配额预检（保留）：`officerTemplateId` 模板需 `quotas.members.maxInstances ≥ 1` 且团队容量容得下 → 否则 `_REVIEW_ROUTING_QUOTA_INSUFFICIENT`。今天这是**运行期**预检（`officer-quota-team-max-instances` / `officer-quota-member-max-instances`），结果是"蓝图能存、建队才失败"；v6 前移到解析期。
 
 ### 2.13 运行期权限变更语义（区间内 / 区间外）
 
@@ -473,7 +511,17 @@ capabilityPolicy:
 | a5sf `policyRevision` | `a5sf1:<sha256:32>` 内容哈希 | 编译（mount 期） | 下一次 mount；用于 `STALE_POLICY_REVISION` |
 | Alpha.3/4 权限 overlay | `generation` + `authorityRevision`(`a4:overlay-generation:<n>`) | 运行期变更 | 每次成功 change；用于 binding revise 与旧 grant 失效 |
 
-二者**不是同一条通道**：`policyRevision` 的材料里没有 overlay 文档（`compile.ts:136-155`），而 overlay generation 进的是 `instanceGeneration`（`a5sf-governed-realm.mjs:126-146`，S4 已登记为已知语义复用）。
+二者**不是同一条通道**：`policyRevision` 的材料里没有 overlay 文档（`compile.ts:136-155`），而 overlay generation 今天被塞进了 `instanceGeneration`（`a5sf-governed-realm.mjs:126-146`）。
+
+**S4 已裁 B：拆开这两个数（本轮就拆）。** 三个数各有各的含义，不许再复用：
+
+| 数 | 含义 | 何时变 | 用途 |
+| --- | --- | --- | --- |
+| overlay `generation` | 权限规则被改过几次 | 每次成功变更 +1 | binding revise、旧 grant 失效 |
+| `authorityRevision` | `a4:overlay-generation:<n>` | 同 overlay | 上报、审计 |
+| `instanceGeneration` | **成员实例是第几次创建** | **只在成员重建时 +1** | 缓存键、事件去重、过期判定 |
+
+代价必须写明：**拆分改变指纹材料，所有已持久化的版本号与缓存键会失效一次**（`07` G7）。处置 = 一次性迁移 + 双读过渡（新字段缺失时按旧语义解释并标记 `legacy-generation-reuse`），过渡期结束后删掉旧分支。这条替代了上一版"只登记不改"的结论。
 
 用一行写死运行期合成（§2.15 的效应轴）：
 
@@ -552,7 +600,6 @@ S1–S3 都在 `blueprint-v6.ts` 内完成，**在同一错误对象里报告全
 | `_DUPLICATE_REGISTRY_NAME` | 同小节 `name` 重复 | `duplicate {section} name '{name}'` | §2.3 |
 | `_UNKNOWN_EFFECT` | effect 越界 | `registry.tools[{i}].effect must be one of read\|write\|network\|no-persistent-effect; got {v}` | §2.3 |
 | `_UNKNOWN_CONSTRAINT_METHOD` | constraintMethod 越界 | `registry.tools[{i}].constraintMethod must be one of fs\|subprocess\|pty\|none; got {v}` | §2.3 |
-| `_UNKNOWN_SOURCE` | source 越界，或 `mcps[].source !== remote-provider` | `registry.{section}[{i}].source must be one of {legal}; got {v}` | §2.3 |
 | `_CONSTRAINT_EFFECT_MISMATCH` | effect 与 constraintMethod 不相容 | `tool '{name}' declares effect '{effect}' with constraintMethod '{method}': no such pair is enforceable` | §2.3 |
 | `_UNENFORCEABLE_LANE` | 声明该机制无法强制的 lane（如 `fs` + `network: allow`） | `tool '{name}' (constraintMethod={method}) declares network lane mode '{mode}'; this mechanism cannot enforce it` | §2.3 |
 | `_TOOL_LANE_NOT_APPLICABLE` | `no-persistent-effect` 工具声明 io | `tool '{name}' has no persisted footprint; declaring io is a claim with no consumer` | §2.5.2 |
@@ -593,6 +640,7 @@ S1–S3 都在 `blueprint-v6.ts` 内完成，**在同一错误对象里报告全
 | `_POLICY_STATE_DUPLICATE_ID` | id 重复或为 `default` | `policy state id '{id}' is duplicated or reserved` | §2.8 |
 | `_POLICY_STATE_UNKNOWN_CELL` | cell 键越界 / `locked:false` / 多余字段 | `policy state '{id}' has an invalid cell '{cell}'` | §2.8 |
 | `_POLICY_STATE_WIDENS` | cell `value` 不是 `{kind: deny}` | `policy state '{id}' widens '{domain}': states may only deny or lock` | §2.8 |
+| `_POLICY_STATE_CELLS_FROM_RUNTIME` | 切换请求里带了 `cells`（S3=B：格子只认蓝图） | `policy state cells are blueprint-only: set request for '{id}' must carry the state id alone` | §2.8 |
 | `_CAPABILITY_POLICY_UNKNOWN_DOMAIN` | 键不在 5 域 | `capabilityPolicy domain '{domain}' is not one of model\|tools\|permissions\|skills\|mcp` | §2.10 |
 | `_CAPABILITY_POLICY_WIDENS` | 值不是 `deny` | `capabilityPolicy['{domain}']='{value}' would widen; v6 capabilityPolicy is deny-only` | §2.10 |
 
@@ -604,7 +652,9 @@ S1–S3 都在 `blueprint-v6.ts` 内完成，**在同一错误对象里报告全
 | `_REQUIREMENT_DUPLICATE_ID` | 同层 requirementId 重复 | `duplicate requirementId '{id}'` | §2.11 |
 | `_REQUIREMENT_UNKNOWN_SUBJECT` | persona subject 非 `standard` | `persona requirement '{id}' may only require 'standard'` | §2.11 |
 | `_REVIEW_ROUTING_OFFICER_NOT_MEMBER` | officer 命中 Leader 或不存在 | `officerTemplateId '{id}' must name a member template` | §2.12 |
-| `_REVIEW_ROUTING_DUPLICATE_EXCEPTION` | 同 `(memberTemplateId, tool)` 重复 | `duplicate leader exception for '{templateId}' × '{tool}'` | §2.12 |
+| `_ROUTE_CONFLICTS_DENY` | 同一格既有 `authorization: deny` 又有 `route: leader` | `tool '{name}' for member '{id}' declares both authorization=deny and route=leader` | §2.12.1 |
+| `_ROUTE_UNKNOWN_VALUE` | `route` 越界 | `members[{i}].tools['{name}'].route must be self or leader; got {v}` | §2.12.1 |
+| `_ROUTE_TOOL_NOT_IN_REGISTRY` | `route` 写在未登记的工具上 | `members[{i}].tools['{name}'].route names a tool that is not in registry` | §2.12.1 |
 | `_REVIEW_ROUTING_QUOTA_INSUFFICIENT` | Officer 无配额/容量不够 | `reviewRouting requires one Officer instance of '{templateId}' but quotas allow none` | §2.12 |
 
 **G. 编译期（S4）**
@@ -639,7 +689,7 @@ S1–S3 都在 `blueprint-v6.ts` 内完成，**在同一错误对象里报告全
 | `SCHEMA_VERSION_MISMATCH` | 只在 v5 解析器内；v6 非法版本统一 `_VERSION_UNSUPPORTED` |
 | `officer-quota-team-max-instances` / `officer-quota-member-max-instances`（`root.ts` 运行期） | 前移到解析期 `_REVIEW_ROUTING_QUOTA_INSUFFICIENT` |
 | `capabilities.*` 系列校验 | `capabilities` 整块退役，词汇迁到 `registry` |
-| `duplicate-leader-exception`（v5 本地码） | 统一为 `_REVIEW_ROUTING_DUPLICATE_EXCEPTION` |
+| `duplicate-leader-exception`（v5 本地码）与 `_REVIEW_ROUTING_DUPLICATE_EXCEPTION` 本身 | `leaderExceptions[]` 整表按 S10 退役（改为每成员每工具的 `route`），没有任何输入能再触发这条码；重复变成同一格子里的普通字段重复（`_DUPLICATE_KEY`） |
 | `product-assembly.ts:1322-1353` 的进程类窄 lane 拒绝 / `:559-570` `SUBPROCESS_UNCONFINED_REALM` | P2 逐工具进程面落地后该拒绝失去理由（前置见 `09` §2.3，顺序不可颠倒）；后者仅在**选项 A**（member ceiling 授权进程执行）下保留 PA4 的拒绝 |
 | `EXPANSION_OUTSIDE_ENVELOPE` | `07` §4 已核定：producer 在 A4-PR7 §7.5 删除，码留在冻结 wire 词汇里；现行由 `PERMISSION_ENVELOPE_EXPANSION_DENIED` / `PERMISSION_AUTHORITY_CEILING_INSUFFICIENT` 承载 |
 | v3→v4 `toolBindings` 合成路径（`migration-report.ts`） | 无旧版解析，就没有"替作者猜 lane"的场合 |
@@ -667,8 +717,8 @@ registry:
     - {name: edit,  source: dsh-native, effect: write,  constraintMethod: fs}
     - {name: grep,  source: dsh-native, effect: read,   constraintMethod: subprocess}
     - {name: bash,  source: dsh-native, effect: write,  constraintMethod: pty}
-    - {name: team_create_member, source: team-centre, effect: no-persistent-effect, constraintMethod: none}
-    - {name: team_send_message,  source: team-centre, effect: no-persistent-effect, constraintMethod: none}
+    - {name: team_create_member, source: team, effect: no-persistent-effect, constraintMethod: none}
+    - {name: team_send_message,  source: team, effect: no-persistent-effect, constraintMethod: none}
   skills: [{name: code-review}]
   mcps:   [{name: fs-server, source: remote-provider, effect: read}]
 
@@ -728,6 +778,8 @@ members:
     templateId: reviewer
     displayName: 一号评审
     tools:                                   # 实例级只允许收窄
+      bash:
+        route: leader                        # 这个评审员的 bash 交给 Leader 代执行（§2.12.1）
       grep:
         io:
           read:    {mode: restricted, allow: ['./src/domain'], ask: [], deny: []}
@@ -774,7 +826,6 @@ reviewRouting:
   officerTemplateId: reviewer
   ordinaryToolApprovals:
     default: officer
-    leaderExceptions: [{memberTemplateId: worker, tool: bash}]
   whenOfficerUnavailable: hold
 ```
 
@@ -812,7 +863,7 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 | 11 | `tool` 均为 registry 名；matcher kind 匹配（`write`/`edit`→subtree/exact + `path`；`bash`→subtree + `cmd` / fingerprint） | ✅ |
 | 12 | `policyStates` 只用 `locked` 与 `{kind: deny}`、无 `default` id；`capabilityPolicy` 键在 5 域内且值为 `deny` | ✅ |
 | 14 | roster(2)+Leader(1)+Officer(1)=4 ≤ `team.maxInstances`(6)；`reviewer` ≤ `members.maxInstances`(3) | ✅ |
-| 15 | `officerTemplateId` 命中成员模板（非 Leader）；`default: officer`；异常项 `tool` 是 registry 名；无通配、无 `..`、无绝对路径越界 | ✅ |
+| 15 | `officerTemplateId` 命中成员模板（非 Leader）；`default: officer`；无 `leaderExceptions`（已退役）；`route: leader` 只出现在已登记的工具格上；无通配、无 `..`、无绝对路径越界 | ✅ |
 
 > 示例**刻意不含** `process.programs`/`exec`（§2.14）、`allow` 形态的 capabilityPolicy/policyState（§2.8/§2.10）、信封里的 `any` matcher（S2）。不是"忘了写"，而是 v6 里不存在这些位置。
 
@@ -823,7 +874,7 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 | 语法块 | 解析产物 | 编译期消费者 | 运行期消费者 |
 | --- | --- | --- | --- |
 | 文档头 | `blueprintDigest` + 冻结快照 | 团队创建（快照绑定） | 审计事实 |
-| `registry.tools` | 可信工具词汇（4 字段） | `product-assembly.ts`（`source`→挂载；`constraintMethod`→lane 合法性；`effect`→执行器期望） | guard 注册名、requirement 探针 |
+| `registry.tools` | 可信工具词汇（4 字段） | `product-assembly.ts`（**`constraintMethod`→挂载与 lane 合法性**；`effect`→执行器期望；`source` **只登记、无消费者**） | guard 注册名、requirement 探针 |
 | `registry.skills`/`.mcps` | 提示词词汇 / 远端词汇 | 提示词装配器；MCP 挂载 | 无（MCP 范围由服务实现） |
 | `teamTemplate.leader`/`.members[]` | `TemplatePolicy` + `MemberCeiling` + 逐工具 lane | `compileMemberPolicy`、`compileEffectiveIo` | guard pre-execute（`authorization`） |
 | `members[]` | 初始 roster | `checkQuota`、创建流程 | 成员生命周期（`team_*`） |
@@ -862,7 +913,7 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 | 面数量上限 | 面数 = 该成员 process 类工具数（`bash`/`pwsh` 有界），装配期断言 |
 | MCP 是信任边界 | 选中即信任其服务；只能声明不能强制，必须进作者文档 |
 
-阶段映射（P0–P6，对齐 `03`）：**P0** §2 全部闭集 + §3 全部 S1–S3、`registry`/`teamTemplate`、影子编译、`S-1-src` 勾选；**P1** `subprocess` 类消费逐工具 lane（grep/glob）；**P2** 逐工具进程面（前置 `09` §2.3 a–d，**顺序不可颠倒**）、删 `:1322-1353`、改写 ADM-134；**P3** FS/Web 消费同一 plan、web 面按成员 lane；**P4** 删 `TOOL_AXES`/`locatorOf`，执行器完全来自挂载；**P5** 默认打开并**删除 v1–v5 解析路径与合成逻辑**（断代在此完成）；**P6** §2.13 运行期逐工具收窄 + 接通 allow/ask 合并决策面（S1 推荐 B）。
+阶段映射（P0–P6，对齐 `03`）：**P0** §2 全部闭集 + §3 全部 S1–S3、`registry`/`teamTemplate`、影子编译、`S-1-src` 勾选；**P1** `subprocess` 类消费逐工具 lane（grep/glob）；**P2** 逐工具进程面（前置 `09` §2.3 a–d，**顺序不可颠倒**）、删 `:1322-1353`、改写 ADM-134；**P3** FS/Web 消费同一 plan、web 面按成员 lane；**P4** 删 `TOOL_AXES`/`locatorOf`，执行器完全来自挂载；**P5** 默认打开并**删除 v1–v5 解析路径与合成逻辑**（断代在此完成）；**P6** §2.13 运行期逐工具收窄 + 接通 allow/ask 合并决策面（**S1 已裁 B**：三件事缺一不可）。
 
 断代时机：v6 解析器 P0 就位（新夹具从第一天是 v6），旧解析路径到 **P5 才删**——中间两套并存只为让实施分支跑旧测试；合入 master 的最终状态只有 v6，P5 的门必须逐条核对"兼容分支是否真删"。
 
@@ -890,21 +941,24 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 | 运行期修改蓝图区间 / plan 归档 | 区间是文档级事实；plan 是派生物 | 区间外变更等于新 revision + 新团队；审计只记 digest |
 | 把 `ask` 编译进 `visibility` | `02` §2.3 明令禁止 | ask 只用于授权判定 |
 
-**尚未证明的两件事**（不写进语法承诺）：`S-1-kernel`（内核层逐 face 强制）pending；"运行期放宽对下一次调用生效"依赖接通 allow/ask 合并决策面（S1 推荐 B，`07` G1/G2 仍开放）。语法只保证"区间可声明、ask 区可表达、死声明解析期拒绝"，不保证运行时缺口已补。
+**尚未证明的两件事**（不写进语法承诺）：`S-1-kernel`（内核层逐 face 强制）pending；"运行期放宽对下一次调用生效"依赖接通 allow/ask 合并决策面（S1 已裁 B，`07` G1/G2 的实现在 P6 开关后）。语法只保证"区间可声明、ask 区可表达、死声明解析期拒绝"，不保证运行时缺口已补。
 
-**已登记的语义复用**（S4 推荐 A）：`governedAuthorityReference` 把 overlay `generation` 填进 `instanceGeneration`（`a5sf-governed-realm.mjs:126-146`），未来引入真正的 instance generation 时会撞车，需一次实测登记，本轮不改。
+**已拆开的一件事**（S4 = B）：`governedAuthorityReference` 今天把 overlay `generation` 填进 `instanceGeneration`（`a5sf-governed-realm.mjs:126-146`），两个"第几次"共用一个数。本轮**拆开**：`instanceGeneration` = 成员实例创建次数，overlay `generation` 只管权限变更。代价是指纹材料变化 → 已持久化的版本号与缓存键失效一次，需一次性迁移 + 双读过渡（新字段缺失按旧语义解释并标 `legacy-generation-reuse`），见 `03` P6。
 
 ---
 
-## 8. 仍需用户裁决（3 项 = `04` 的 S9、S10、S13）
+## 8. 仍需用户裁决（1 项 = `04` 的 S13）
 
 | # | 事项 | 对齐 | 选项 | 建议 | 不裁决的后果 |
 | --- | --- | --- | --- | --- | --- |
-| **S9** | `registry.tools[].source` 是否增加 `team-centre`（D4） | 04 S9 | A 增（5 值）；B 并入 `dsh-native`（4 值） | **A**：装配期必须区分"宿主模块挂载"与"团队中枢注入"，否则 `team_*` 走错挂载路径 | 装配层只能靠工具名前缀猜来源，又是一个工具名白名单 |
-| **S10** | `leaderExceptions[].tool` 是否改 registry 名单串 + Officer 配额前移（D9） | 04 S10 | A 改+前移；B 保留 `{owner,name}`；C 改但配额仍在运行期 | **A**：`owner` 随 `toolBindings` 退役，B 让异常项永远解析不到工具；C 让"蓝图能存、建队才失败"继续 | 审批异常静默失效（该 Leader 批的走 Officer，或反之） |
 | **S13** | `requirements` 是否合并为一套结构化词汇（D10） | 04 S13 | A 合并（退役 `{domain,name,optional}` 与 `teamRequirements` 名）；B 两套并存 | **A**：能力域探针探的正是被 `capabilities` 拆掉的东西 | 蓝图里两套"需求"语义，作者与探针各读一套 |
 
-本轮已落定：S1=**B 接通**、S2=**进程类 matcher 放开**、S5=**payload 载体（批准即执行）**、S12=**A 收窄**；
+本轮已落定：S1=**B 接通**、S2=**进程类 matcher 放开**、S3=**B 蓝图闭合**、S4=**B 拆开两个计数**、
+S5=**payload 载体（批准即执行）**、S7=**B 停止条件按意图改写**、S9=**source 开放 / constraintMethod 定装配**、
+S10=**route 改为每成员每工具**、S12=**A 收窄**；
 S11 已答复 = **保留槽位 + 改名 `tool` + 删 7 值闭集**；S8 已答复 = **并发归上游、不新增加锁**；
 S6 经 `10` 考古确认**历史上早已定案**（分层取胜），不再是开放项。
-**仍未裁：`04` 的 S3（policyStates cells）、S7（S-1 停止条件），加上上表 S9/S10/S13。**（`04` §补充裁决项 S1–S13，每项七段详细说明）；本文暂按它们的**推荐方案**书写，并在相关处标注 `S<n>=推荐值`。裁决后：若结论与推荐一致，§0.2 对应行改"已裁决"；若不一致，只需改 §2 对应小节与上述标注，**不影响 01/02/03**。F3 在 S1–S13 全部落定后满足，本文件即可冻结。
+
+**仍未裁：只有本表 S13（`requirements` 合并）。**
+
+F3 在 S1–S13 全部落定后满足，本文件即可冻结。

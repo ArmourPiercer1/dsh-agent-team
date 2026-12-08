@@ -42,6 +42,8 @@
 | `packages/runtime/sandbox-provider/launcher/landlock-prelauncher.py` | 新增 `--pty-exec`：不 fork，自锁后原地 `execve`，握手走 fd 3 | 终端单一所有者（poc/RESULTS.md） |
 | `packages/runtime/team-sandbox/src/profile.ts` | 增加 exec 白名单与多写根输出 | plan 的字段需要内核表达 |
 | `packages/domain/blueprint/src/schema.ts` | `capabilities` 块的字段集从 v6 读取路径中移除（旧常量保留给旧解析器，P5 一并删） | 04 问题 11：`capabilities.permissions` 退役 |
+| `packages/domain/blueprint/src/*` | `registry.tools[].source` 由枚举改**开放字符串**（只登记说明、不参与装配与校验）；成员 `tools.<name>` 新增 `route: self\|leader`；删除 `reviewRouting.ordinaryToolApprovals.leaderExceptions[]` | S9：装配与限制只看 `constraintMethod`；S10：审批例外并入格子内 `route`（05 §2.3/§2.5.1/§2.12） |
+| `packages/runtime/src/plugin/live/a5sf-governed-realm.mjs` + `packages/runtime/member-io-policy/src/compile.ts` | S4 拆分两个计数器：`instanceGeneration`（成员实例创建次数）与 overlay `generation`（权限变更次数）不再复用；一次性迁移 + 双读过渡（`legacy-generation-reuse`），过渡期后删除旧分支 | 指纹材料变化 → 已持久化版本号与缓存键失效一次；见 05 §2.13、07 G7 |
 | `docs/trial/*.yaml`、`tests/**` 夹具 | 全部改写为 v6（`registry` + `teamTemplate`）；删除 v5 文件 | 断代后没有双份 |
 
 ### 1.3 删除
@@ -82,6 +84,14 @@
 - 新增 `execution-plan.ts` / `plan-compile.ts`。
 - 新增 `blueprint-v6.ts`（`registry` + `teamTemplate`）与版本路由（v6 优先；
   仓库内蓝图与夹具**全部改写为 v6**，不再有 v4/v5 消费者；旧解析器保留到 P5 删除）。
+- **S9**：`registry.tools[].source` 改为开放字符串（只登记、不参与装配与校验）；
+  新增 `constraintMethod` → 装配方式的映射校验（`fs`→换 provider、`subprocess`→一次性沙箱子进程、
+  `pty`→持久沙箱终端、`none`→宿主原路径、装置不接管），并让影子编译对 `none` 工具
+  **不产 plan 条目**、事实记 `governed: false`。
+- **S10**：新增成员 `tools.<name>.route: self|leader` 字段与判定顺序
+  （`authorization: deny` → `route: leader` → `authorization: ask` → 编译 → 执行）；
+  删除 `reviewRouting.ordinaryToolApprovals.leaderExceptions[]`；同格 `deny`+`route: leader`
+  在解析期报 `_ROUTE_CONFLICTS_DENY`。
 - `memberIoCeilings` 并入成员 `ioCeiling`；`capabilities` 不再是 v6 的读取路径。
 - 对每次装配，**额外**编译一份 plan 并写日志；不消费它。
 - **PoC S-1**（05 §6「PoC S-1 判据」）：同一成员两个受限进程面、互不越界；失败即停，P2 不启动。
@@ -160,6 +170,12 @@
   ① 生产读取器把 `decisions` 读成**三态**（今天只表达 deny）；② **由 `E` 编译 plan**（放宽后的 effect 必须真的进计划）；
   ③ 把运行时覆盖 `R` 纳入 revision 材料（`policyRevision` 只在下次挂载重算，两个通道不能混）。
   工作量约 2–3 周，放在开关后；开关关闭时的行为 = 今天的行为（只收窄），文档必须写明当前处于哪一边。
+- **S4 拆计数器（本轮）**：`instanceGeneration`（成员实例第几次创建）与 overlay `generation`
+  （权限被改过几次）**分属两个数**，不再复用。落地含三件：① `a5sf-governed-realm.mjs` 的
+  `governedAuthorityReference` 不再把 overlay generation 填进 `instanceGeneration`；
+  ② `compile.ts` 的 `policyRevision` 材料改用成员实例代际；③ **一次性迁移 + 双读过渡**——
+  新字段缺失时按旧语义解释并标记 `legacy-generation-reuse`，过渡期结束后删除旧分支。
+  代价：指纹材料变化，已持久化版本号与缓存键失效一次（05 §2.13、07 G7）。
 
 **回退**：关闭实例级收窄开关，回到“只能整成员收窄”。
 
@@ -193,6 +209,12 @@
 | **A19** | 用 `permission_ask` 包裹，但申报范围包含 allow 区或 deny 区（越界） | `ASK_SCOPE_NOT_ASKABLE`；零交互、零执行，不裁剪范围后照跑 | 旧实现无范围申报，无法表达越界 |
 | **A20** | 包裹 `authorization: ask` 的目标工具，且申报范围落在 ask 区 | 合并为**一次**交互：1 条 ControlRequest、1 条 ControlDecision、1 条面板；内层**恰好执行 1 次**；不出现连续两次询问 | 旧实现只有单一 ask，无法区分两层 |
 | **A21** | 内核拒绝后，模型扩大申报范围重试 | 重试是一次**新的** `permission_ask` 调用（新 `carrierCallId`、新 `requestDigest`、重新审批）；同一 `innerCallId` 不得自动放宽（`PLAN_DENIED_AT_KERNEL` 不可重放），事实里两次调用可区分 | 旧实现存在“拒绝后升级”路径，会把一次调用变成两次而对外不可见 |
+| **A22** | worker 的某工具格声明 `route: leader`，该成员发起调用 | 调用在 guard pre-execute 被截走，转成携带完整 payload 的处理请求交给 Leader；Leader 用自己的有效计划代执行成功；事实记 `executedBy: leader`、`onBehalfOf`、`payloadDigest`；成员执行面零调用 | 旧实现没有 `route`，成员自己执行，事实无 `executedBy` |
+| **A23** | 同一格同时写 `authorization: deny` 与 `route: leader` | 解析期拒绝 `_ROUTE_CONFLICTS_DENY`（不猜作者意图，不按“deny 优先”静默吞掉 route） | 旧实现没有 `route` 字段，无从表达这一矛盾，自然不会报错 |
+| **A24** | 作者给 `bash` 填 `constraintMethod: none`（逃生舱）后调用 `bash` | 按宿主原路径直接执行；**无 lane 事实、不进沙箱、不产生 IO 事实**；事实记 `governed: false`（调用发生 + 未受管） | 旧实现仍按工具名走准入层预测（`TOOL_AXES`/`locatorOf`），产生“看起来被管”的判定 |
+| **A25** | `constraintMethod: none` 的工具出现在 `io`，或出现在 `permissionMutationEnvelope` 规则里 | 解析期拒绝：前者 `_UNENFORCEABLE_LANE`，后者 `_PERMISSION_ENVELOPE_CLASS_NOT_MUTABLE`（`none` 无可变更位置，写出来就是无法兑现的声明） | 旧实现没有 `constraintMethod`，工具仍可能被写进 lane/信封并被当作可执行约束 |
+| **A26** | S4：改一次某成员权限；随后重建该成员实例 | 改权限：overlay `generation` +1，`instanceGeneration` **不变**；重建成员：`instanceGeneration` +1，overlay `generation` 不动。两个数正交 | 旧实现把 overlay generation 填进 `instanceGeneration`，两者同步涨（`a5sf-governed-realm.mjs:126-146` 现状） |
+| **A27** | `policyState.set` 切换请求携带 `cells` | 明确拒绝，**不是静默忽略**：切换接口只收状态名，格子内容只能来自蓝图 `policyStates[*].cells`（05 §2.8）；请求中的格子零写入、零生效 | 旧实现把 client 给的 `cells` 直接送进 `switchPolicyState`，调用方可写入任意格子；v6 新码 `_POLICY_STATE_CELLS_FROM_RUNTIME` |
 
 补充的等价性用例（P0/P3）：
 
@@ -218,6 +240,8 @@
 | **逐绑定进程面**：面数量与 BL-16/BL-17 冲突 | P2 无法落地 | PoC S-1 先做；失败即停并在 04 问题 9 记结论 |
 | **v6 作者负担**：成员的工具是完整白名单 | 忘写即没有（fail-closed，但“变啰嗦”） | P0 做新旧工具集合的等价性对账；校验器给出“registry 里有、该成员没选”的清单；不为省事引入通配 |
 | **PTY 无 fork 臂**：失去 exit.json | 退出码不可得 | PTY 不消费退出码；一次性子进程仍走 fork 流式臂 |
+| **S9 `none` 逃生舱**：作者给 `bash` 等填 `none` 等于明确放弃管制 | 该工具的调用不受 lane 约束、不进沙箱、无 IO 事实 | 只能靠**作者文档**写明后果与**审计**（事实记 `governed: false`）兜底；监控“声明了 `none` 的进程类工具”清单，评审时逐条确认 |
+| **S10 `route: leader` 是提权式路由**：代执行使用 Leader 自己的有效计划，成员 lane 不参与 | 成员的收窄被执行面绕过；运行期改路由等于改权限 | 只在蓝图里声明、**运行期不可改**（改了就是新团队）；事实强制记 `executedBy`/`onBehalfOf`/`payloadDigest`，审计逐条可查 |
 
 ---
 

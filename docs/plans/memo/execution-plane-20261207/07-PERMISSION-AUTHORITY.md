@@ -32,9 +32,10 @@
    （`packages/runtime/src/plugin/vnext/root.ts:909-912` 声明，grep 仅命中测试）。这是本轮最重要的缺口（G1/G2）。
 
 4. 文档与代码的**实质矛盾共 9 处**（§5 逐条列出原文与建议口径），集中在：
-   `02:254`、`04:146`（“已持久化 revision”）、`03:154-155`、`03:169`、`03:170`、
-   `PR-BODY:115`（“换会话/新 revision”）、`02:244-266`（“∩” vs 分层 precedence）、
-   `05:383-388`（`policyRevision` 通道与 overlay 通道混用）、`03:36-38`（`planDigest`/`laneSource` 无实现）。
+   `04:146`（“已持久化 revision”）、`03:165-166`、`03:192`、`03:193`、
+   `PR-BODY:115`（“换会话/新 revision”）、`02` §5.2（“∩” vs 分层 precedence）、
+   `05` 旧稿的 `policyRevision` 通道与 overlay 通道混用（本轮 05 已改写为 §2.13 两条通道分列，见 §5#8）、
+   `03:37`（`planDigest`/`laneSource` 无实现）。
 
 ---
 
@@ -64,8 +65,13 @@
 - **L7 的权限效应来自切换时传入的 `cells`，不来自蓝图的 `policyStates` 定义**：
   蓝图解析只接受 `id/description/fields`（`packages/domain/blueprint/src/validate.ts:1505-1569`），
   而 `policyState.set` 把 client 给的 `{stateId, cells}` 直接送进 `switchPolicyState`
-  （`packages/runtime/src/plugin/s6-remote.ts:3820-3900`）。故“PolicyState 定义了权限”在文档层面是
-  **声明性的**（G5）。
+  （`packages/runtime/src/plugin/s6-remote.ts:3820-3900`）。故“PolicyState 定义了权限”**在当前代码里**
+  是声明性的（G5）；**v6 目标（S3=B 已裁）**是反过来：`cells` 写进蓝图、切换只收状态名
+  （`05` §2.8），当前代码尚无该字段。
+- **`route: leader` 不属于这八层**：它是“审批/路由”面的声明（`05` §2.12），不是权限层；
+  **当前代码没有 `route` 字段**，本节按 v6 目标描述。它**绕过成员执行面**——被截走的调用由
+  Leader 用 **Leader 自己的**有效计划代执行，成员的 lane 不参与；因此它是**提权式路由**，
+  只在蓝图里声明、运行期不可改（改了就是新团队）。
 
 ---
 
@@ -280,11 +286,11 @@ L2 carrier 无法表达 tool-level 授权（G3）。
 | --- | --- | --- | --- | --- |
 | G1 | live overlay 只表达 `deny`；耐久 `allow`/`ask` 不扩权 | `overlay-decision.mjs:34-41`（“A durable ALLOW can never widen the compiled lane, and a durable ASK is not turned into a deny”） | 文档承诺的“leader 运行时放宽下一次生效”在 shipped 产品里**不成立**；只有收窄成立 | **是**（至少改口径） |
 | G2 | PR4 合并决策面 `TeamPermissionPlane.decisions` 无生产消费者 | `root.ts:909-912` 声明；grep `permissionPlaneRef.current.decisions` 仅命中 3 个测试文件（`a3p4-pr4-production-entry-regression.test.ts`、`a3p4-permission-lifecycle-e2e.test.ts`、`a4p7-live-descendant-authority.test.ts`） | 完整 allow/ask/deny 合成只在测试世界成立 | **是** |
-| G3 | L2 carrier 无 tool-level（`any`）matcher，只能精确 path / exec fingerprint | `validate.ts:695-760`；`types.ts:303-345` | “放开某成员整类工具”无法运行时完成，必须改蓝图，但文档未点明 | **已裁（S2）**：`any` 仍不加（它是通配，等于放弃坐标）；但“进程类只准 `fingerprint`”这条**单独的限制**已放开为 `exact`/`subtree`/`fingerprint`——它的唯一理由是执行效果当时无法约束，现由 `05` §2.14 编译的 `exec` + 逐调用闸门承担。v6 里“这个成员能用 `git` 这一类命令”第一次能在信封里写出来 |
+| G3 | L2 carrier 无 tool-level（`any`）matcher，只能精确 path / exec fingerprint；当前代码按 file-class / shell-class 分（**v6 目标**改由 `constraintMethod` 决定合法 matcher 种类，`05` §2.7.5） | `validate.ts:695-760`；`types.ts:303-345` | “放开某成员整类工具”无法运行时完成，必须改蓝图，但文档未点明 | **已裁（S2）**：`any` 仍不加（它是通配，等于放弃坐标）；但“进程类只准 `fingerprint`”这条**单独的限制**已放开为 `exact`/`subtree`/`fingerprint`——它的唯一理由是执行效果当时无法约束，现由 `05` §2.14 编译的 `exec` + 逐调用闸门承担。v6 里“这个成员能用 `git` 这一类命令”第一次能在信封里写出来 |
 | G4 | `teamHardEnvelope` 的 `rules: []` 是合法“已声明空”，与 absent（v1/v2）语义不同 | `permission-plane.ts:741-760`（三态 `absent/declared/unavailable`） | 误把 `[]` 当“无硬上界”会直接扩权 | 否（代码已 fail-closed，文档需注明） |
-| G5 | PolicyState 的 `cells` 由切换调用方给定，蓝图只声明 id/description/fields | `validate.ts:1505-1569`；`s6-remote.ts:3820-3900` | “PolicyState 定义权限”在蓝图层面不可审计（值来自 client） | 是（需裁决是否闭合） |
+| G5 | PolicyState 的 `cells` 由切换调用方给定，蓝图只声明 id/description/fields（当前代码） | `validate.ts:1505-1569`；`s6-remote.ts:3820-3900` | “PolicyState 定义权限”在蓝图层面不可审计（值来自 client） | **已裁（S3=B）**：`policyStates[*].cells` 写进蓝图，只准 `locked` / `{kind: deny}`；切换接口只收状态名，带 `cells` 的请求拒绝（`05` §2.8）。**代码尚无该字段**，属 P0 实现义务 |
 | G6 | overlay 变更的审计载体只有快照 `metadata`（actor/mutationId/timestamp/reason），无第二套 audit/event 汇聚点 | `permission-overlay.ts:1-75`；`service.ts:575-600` | 有 provenance、无独立审计流；跨成员变更无汇总视图 | 否（可后续） |
-| G7 | `governedAuthorityReference` 把 **overlay generation** 填进 `instanceGeneration` | `a5sf-governed-realm.mjs:126-146`（`instanceGeneration: generation`）；消费方当作成员实例代际（`compile.ts:110-116` 的 `MEMBER_GENERATION_STALE`） | 两个“代际”语义混用，未来引入真正 instance generation 时会撞车 | 否（需登记） |
+| G7 | **当前代码**：`governedAuthorityReference` 把 **overlay generation** 填进 `instanceGeneration`（`instanceGeneration: generation`） | `a5sf-governed-realm.mjs:126-146`；消费方当作成员实例代际（`compile.ts:110-116` 的 `MEMBER_GENERATION_STALE`） | 两个“代际”语义混用，未来引入真正 instance generation 时会撞车 | **本轮拆（S4=B，已裁）**：`instanceGeneration` = 成员实例创建次数，overlay `generation` = 权限变更次数。迁移与双读过渡（`legacy-generation-reuse`）见 `03` P6；代价是指纹材料变化 → 已持久化版本号/缓存键失效一次 |
 | G8 | L2 覆盖率判定的 matcher 空间与 L6 规则空间必须同基；file 类要求服务端在**目标成员 workspace** 规范化 | `permission-plane.ts:721-739` 注释；`tools.ts:1493` | cwd 变化导致同一规则换 key，覆盖判定漂移 | 否（已有处理，需测试） |
 
 另记两条**非缺口但易误读**的事实：
@@ -303,18 +309,18 @@ L2 carrier 无法表达 tool-level 授权（G3）。
 
 | # | 原文位置 | 原文（摘） | 建议口径 | 代码事实 |
 | --- | --- | --- | --- | --- |
-| 1 | `02-POLICY-MODEL.md:254` | “∩ 已生效的 leader 运行时变更（`permissionMutationEnvelope` 内、**已持久化 revision**）” | “…（`permissionMutationEnvelope` 内、**已持久化的 overlay 快照代际 `generation`**）” | overlay 无 `revision` 字段，只有 generation：`permission-overlay.ts:1-75` |
+| 1 | `02-POLICY-MODEL.md` §5.2（旧引 `:254`；已按建议修正） | “∩ 已生效的 leader 运行时变更（`permissionMutationEnvelope` 内、**已持久化 revision**）” | 已落地：现文写“最高 `generation` 快照、**没有 revision 概念**”（`02` §5.2） | overlay 无 `revision` 字段，只有 generation：`permission-overlay.ts:1-75` |
 | 2 | `04-OPEN-QUESTIONS.md:146` | 同上一句 | 同上 | 同上 |
-| 3 | `03-MIGRATION-AND-ACCEPTANCE.md:154-155` | “复用既有 **policy revision 通道**…收窄后**同一会话不被复用**（代际变化）、事实里能看到 binding 身份与**新 revision**” | “overlay 变更走**耐久 overlay generation** 通道（不是 a5sf 的 `policyRevision`）；代际前推后受管 binding 被 revise、旧 grant 消费被拒；a5sf 的 `policyRevision` 只在下一次 mount 才重算；**不允许**声称换会话” | `agent-bindings.mjs:2990-3055`；`compile.ts:136-155`；无会话替换实现 |
-| 4 | `03:169`（A3 行） | “下一次调用使用**新 plan**；旧会话不再接收命令；事实里 **digest 变化**” | “下一次调用：overlay deny 生效、受管 binding 换 `authorityGeneration`；**无 plan/digest 概念**（`planDigest` 全仓未实现）” | grep `planDigest`/`laneSource` 在 `packages/runtime` 零命中 |
-| 5 | `03:170`（A4 行） | “下一次调用**新会话**” | 权限变更路径不存在“新会话”；若指 PTY 换会话，属未实现设计 | 同 #3 |
-| 6 | `PR-BODY.md:115`（P6 行） | “收窄后**换会话**、事实含工具身份与**新 revision**” | “收窄后 overlay generation 前推、受管 binding revise；**不换会话**；`policyRevision` 只在下一次 mount 重算” | 同 #3 |
-| 7 | `02:244-266` | “**有效策略 = static ∩ runtime overlay**” | “有效策略由**分层 precedence** 合成（overlay > template static > blueprint baseline；同层 deny>ask>allow；匹配层压过低层），I/O 轴上才是交集（⊆ member ceiling ∩ tool restriction）” | `permission-assembler.ts:1-120`；`compile.ts:176-206` |
-| 8 | `05-BLUEPRINT-V6.md:383-388` | “仓库**已有 policy revision 通道**（`policyRevision`、`assertRevisionCurrent`…）” | 指明其归属：“a5sf 调用/绑定代际（`a5sf1:<hash>`、`STALE_POLICY_REVISION`），与 Alpha.3 权限 overlay **不是同一条通道**” | `compile.ts:76, 184-206`；overlay 无同名概念 |
-| 9 | `03:36-38` 表格 | 事实里加 `planDigest` 与 `laneSource`；plan 缓存按代际 | 标为“未实现设计”，当前 facts 只有 `policyRevision`/`policyGeneration` | `admission-port.mjs:373,703,755,865,936,987,1033,1051`；`centre-install.mjs:134` |
+| 3 | `03-MIGRATION-AND-ACCEPTANCE.md:165-166`（已按建议改写） | “复用既有 **policy revision 通道**…收窄后**同一会话不被复用**（代际变化）、事实里能看到 binding 身份与**新 revision**” | 已落地：overlay 变更走**耐久 overlay generation** 通道（不是 a5sf 的 `policyRevision`）；代际前推后受管 binding 被 revise、旧 grant 消费被拒；a5sf 的 `policyRevision` 只在下一次 mount 才重算；**不允许**声称换会话 | `agent-bindings.mjs:2990-3055`；`compile.ts:136-155`；无会话替换实现 |
+| 4 | `03:192`（A3 行，已按建议改写） | “下一次调用使用**新 plan**；旧会话不再接收命令；事实里 **digest 变化**” | 已落地：下一次调用 overlay deny 生效、受管 binding 换 `authorityGeneration`；**无 plan/digest 概念**（`planDigest` 全仓未实现） | grep `planDigest`/`laneSource` 在 `packages/runtime` 零命中 |
+| 5 | `03:193`（A4 行，已按建议改写） | “下一次调用**新会话**” | 已落地：权限变更路径不存在“新会话”；若指 PTY 换会话，属未实现设计 | 同 #3 |
+| 6 | `PR-BODY.md` §4 P6 行（旧引 `:115`；已按建议改写） | “收窄后**换会话**、事实含工具身份与**新 revision**” | 已落地：现文写“overlay `generation` 前推、受管 binding `revise`；**不换会话**、无新 revision” | 同 #3 |
+| 7 | `02` §5.2（旧引 `02:244-266`；已按建议修正） | “**有效策略 = static ∩ runtime overlay**” | 已落地：有效策略由**分层 precedence** 合成（overlay > template static > blueprint baseline；同层 deny>ask>allow；匹配层压过低层），I/O 轴上才是交集（⊆ member ceiling ∩ tool restriction） | `permission-assembler.ts:1-120`；`compile.ts:176-206` |
+| 8 | `05` §2.13（旧稿 `05:383-388`；本轮 05 已改写） | “仓库**已有 policy revision 通道**（`policyRevision`、`assertRevisionCurrent`…）” | **已在 05 本轮改写中消除**：现 §2.13 把 a5sf `policyRevision`（`a5sf1:<hash>`、`STALE_POLICY_REVISION`）与 Alpha.3/4 overlay `generation` 列为**两条通道**，明确“不是同一条通道”（`05` §2.13 表） | `compile.ts:76, 184-206`；overlay 无同名概念 |
+| 9 | `03:37` 表格 | 事实里加 `planDigest` 与 `laneSource`；plan 缓存按代际 | 标为“未实现设计”，当前 facts 只有 `policyRevision`/`policyGeneration` | `admission-port.mjs:373,703,755,865,936,987,1033,1051`；`centre-install.mjs:134` |
 
 **已被用户裁定、且与代码一致、无需改动的文本**（供引用，避免二次返工）：
-`02:263-268`（“不是蓝图修订、不产生新 revision/新 plan 文件/新团队或新会话”）、
+`02` §5.2（旧引 `02:263-268`；现文为“不是蓝图修订、不产生新 revision/新 plan 文件/新团队或新会话”）、
 `04:166`（同一裁定）。这两处是**正确表述**，`03`/`PR-BODY` 遗留的相反措辞应以它们为准。
 
 ---
@@ -323,14 +329,15 @@ L2 carrier 无法表达 tool-level 授权（G3）。
 
 1. **G1/G2 的产品口径**：shipped 产品里 leader 运行时只能“收窄、不能放宽”。
    是接受“运行时放宽仅在下一次 mount 生效（a5sf 通道）+ 需要接线 PR4 决策面”，
-   还是接受“运行时放宽本轮只做到 deny 面、放宽一律改蓝图”？——影响 `02:263-268` 的表述边界。
+   还是接受“运行时放宽本轮只做到 deny 面、放宽一律改蓝图”？——影响 `02` §5.2 的表述边界。
 2. **G3（已裁）**：`any` 不加；进程类 matcher 放开为 `exact`/`subtree`/`fingerprint`，使“放开某成员某类命令”可在运行时完成（`05` §2.7.5）。
    现状必须改蓝图，文档需明写。
-3. **G5**：`policyState.set` 的 `cells` 是否要改为来自蓝图 `policyStates[*].cells`（闭合、可审计），
-   而不是由 client 每次给定？现状是 client 给定。
-4. **G7**：`instanceGeneration` 复用 overlay generation（`a5sf-governed-realm.mjs:126-146`）
-   是否登记为已知语义复用？需要一次实机测试证明：leader grant 后，a5sf 受管成员的
-   `policyRevision` 在下一次 mount 确实变化、且旧 invocation 被 `STALE_POLICY_REVISION` 拒。
+3. **G5（已裁 S3=B）**：`policyStates[*].cells` 改为来自蓝图（闭合、可审计），切换只收状态名；
+   当前代码是 client 每次给定 `cells`，故这是 v6 的 P0 实现义务，不是现状描述。
+4. **G7（已裁 S4=B，本轮拆分）**：把 `instanceGeneration`（成员实例创建次数）与 overlay `generation`
+   （权限变更次数）拆开，**不是**登记为已知复用。迁移与双读过渡见 `03` P6（`legacy-generation-reuse`）；
+   仍需一次实机测试证明：leader grant 后 overlay generation 前推但 `instanceGeneration` 不变，
+   且旧调用按 `STALE_POLICY_REVISION` 拒绝。
 5. **步骤 11 的代价**：任意 overlay 变更都会 revise 全部受管 binding 并让旧 grant 失效。
    需要一次测试确认：一个“规则集相同”的重放（`changed:false, reason:'no-change'`）
    **不会**前推 generation、**不会**触发 revise（否则每次重投都会打断进行中的调用）。

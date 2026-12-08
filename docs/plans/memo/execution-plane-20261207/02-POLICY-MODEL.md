@@ -72,6 +72,10 @@ interface ExecutionPlan {
 }
 ```
 
+`identity.instanceGeneration` 是**成员实例第几次创建**；自本轮（S4=B）起它**不再**复用
+overlay 的 `generation`（权限被改过几次）。两个数拆开后 `policyRevision` 的指纹材料随之变化，
+已持久化版本号与缓存键会失效一次，一次性迁移与双读过渡见 `03` P6（`legacy-generation-reuse`）。
+
 `RuntimeAllowance` 不是“其他”，而是一个**命名的、封闭的清单**：
 
 ```ts
@@ -94,30 +98,41 @@ interface RuntimeAllowance {
 ```text
 输入：MemberCeiling（teamTemplate.members[].ioCeiling）
     + Lane（同成员 tools.<name>.io，缺省 = ceiling）
+    + Route（同成员 tools.<name>.route，缺省 self；决定“谁来执行”，见 05 §2.12）
     + Deployment（模式、平台、后端能力）
 输出：ExecutionPlan 或 一个 typed refusal
+      （`constraintMethod: none` 的工具不产生执行计划条目，见第 4 条）
 ```
 
 1. **两轴不变**：`plan.visibility ⊆ ceiling(member) ∩ lane(member, tool)`。lane 只能收窄。
    右因子的成员维度由蓝图 v6 的 `teamTemplate.members[].tools` 提供（见 05 §2）；
    v6 之前它不存在（`toolBindings` 没有成员维度），这一维是本次断代的根因。
-2. **执行器来自工具登记**，不由编译器猜：`registry.tools[].constraintMethod`
+2. **执行器由 `constraintMethod` 决定**，不看 `source`、也不由编译器猜：`registry.tools[].constraintMethod`
    （`fs`/`subprocess`/`pty`/`none`）选定 01 §2 五种执行器之一，编译器只校验
-   “声明的 lane 与该执行器能强制的 lane 相容”（05 §2.3 的表）。
-3. **不可表达就拒绝**，绝不近似。至少包括：
+   “声明的 lane 与该执行器能强制的 lane 相容”（05 §2.3 的表）。`source` 只做登记说明，
+   **不参与装配、不参与校验**。
+3. **“谁来执行”先于“怎么执行”**：`route` 的判定顺序是 `authorization: deny` → `route: leader`
+   → `authorization: ask` → 编译 → 执行（05 §2.12）。`route: leader` 的调用在 guard pre-execute
+   就被截走，**不产生成员执行计划**——它由 Leader 用 **Leader 自己的**有效计划代执行；
+   因此本编译器只为 `route: self` 的格子产出 plan。
+4. **`constraintMethod: none` 不产生执行计划条目**：装置不接管、不加限，按宿主原路径直接调用。
+   编译结果对这些工具记 `governed: false`；事实账本只记“调用发生 + 未受管”。
+   它们仍受 `capabilityPolicy`、成员 `authorization: deny` 与 `route: leader` 约束——
+   这三项都在装配之前判定（05 §2.3）。
+5. **不可表达就拒绝**，绝不近似。至少包括：
    - `mode: all`（没有白名单就无法转成默认拒绝）；
    - 一个 `deny` 严格嵌套在一个 `allow` 之内，且当前后端没有 `hideSubtree` 能力；
    - `ask` 被当作 `allow` 编译；
    - 网络 `deny` 但后端探测报告不强制；
    - 平台非 Linux（04 问题 6）。
-4. **代际与摘要**：`digest = hash(canonical(plan 去掉 digest 字段))`。
+6. **代际与摘要**：`digest = hash(canonical(plan 去掉 digest 字段))`。
    会话键、事实、guard 都用 digest，不用“时间戳”或“看起来一样”。
-5. **缓存粒度**：`(member, tool, generation, stateDigest)`。`generation` 是成员 authority 代际，
-   `stateDigest` 是有效策略（含运行时 overlay 的最高快照代际）的摘要。**两个都要**：
-   只带 `generation` 无法承载“运行中 overlay 变了但成员代际没变”的情况（08 §10 C6）。
-   一次编译，多次调用复用；任一因子变化即失效。**不做每调用编译。**
-   带声明的调用不参与缓存复用：调用级 plan 由 `策略 plan + 声明` 现场合成。
-6. **未选中即不可用**：v6 里某个成员没有在 `tools:` 里写某个工具，表示该工具
+7. **缓存粒度**：`(member, tool, generation, stateDigest)`。这里的 `generation` 是**成员实例代际**
+   （`instanceGeneration`，不再是 overlay 代际），`stateDigest` 是有效策略（含运行时 overlay
+   的最高快照代际）的摘要。**两个都要**：只带 `generation` 无法承载“运行中 overlay 变了
+   但成员代际没变”的情况（08 §10 C6）。一次编译，多次调用复用；任一因子变化即失效。
+   **不做每调用编译。** 带声明的调用不参与缓存复用：调用级 plan 由 `策略 plan + 声明` 现场合成。
+8. **未选中即不可用**：v6 里某个成员没有在 `tools:` 里写某个工具，表示该工具
    **对该成员不可用**（准入给 `TOOL_NOT_SELECTED`），而不是“继承团队级 lane”。
    不存在隐式的团队级 lane，也不存在“缺省继承上界”。
 
@@ -248,6 +263,11 @@ L7 PolicyState、L8 单次审批）。逐层权威载体、谁能改、生效点
 ### 5.2 进程
 
 - `process.authorization` 三态沿用现状（allow / ask / deny），来自成员 `tools.<name>.authorization`。
+- `constraintMethod: none` 的进程类工具（含作者给 `bash` 填 `none`）**不产生 plan、不进沙箱、
+  不产生 IO 事实**，按宿主原路径直接调用；事实只记 `governed: false`（05 §2.3 的“逃生舱”）。
+  这是作者明确放弃管制，必须写进作者文档。
+- `route: leader` 的格子不在本执行器面内执行：调用被转成携带完整 payload 的处理请求交给 Leader，
+  由 Leader 用**自己的**有效计划代执行（05 §2.12.1），事实记 `executedBy: leader`。
 - `process.programs` 是**可执行白名单**：shell 只能执行这些程序。
   这直接回答“脚本能不能调用某个工具”的问题，且由内核（Landlock EXECUTE）强制。
 **两类 `ask` 必须分开命名**（04 问题 5）。混用是过去所有歧义的来源：
