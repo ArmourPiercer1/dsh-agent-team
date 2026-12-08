@@ -155,7 +155,11 @@ motd 分别 `A:pty-1` / `B:pty-1`，两边 registry 各 1 条且是**同一个 o
 **唯一需要主设计者裁决的语义**：多面之后，同一成员可以同时有 `bash` 在跑、`grep` 在跑。
 - 若判定"per-member 串行"是产品不变量 → 需要**新增** member 级 gate（新机制，超出 S-1 范围，
   且与 `terminal.ts:91` 的现有注释"one at a time, pinned law"冲突需重写）；
-- 我的建议：保持 per-session 语义。`bash` 等待 `cat` 的同时 `grep` 可用是用户预期；
+- ~~我的建议：保持 per-session 语义。`bash` 等待 `cat` 的同时 `grep` 可用是用户预期；~~
+  **2026-12-08 更正（`11` 核查）**：这句话的因果反了。并发不由我们决定——上游按每个工具
+  自己的 `isConcurrencySafe` 分类，`bash` 两代都申报独占（屏障），所以 `bash` 在途时
+  `grep` **不会**开始；多面并不提供"`grep` 同时可用"。结论改为：**不加锁、不做成员级 gate、
+  不承诺并发收益**（详见 `04` S8 与 `11` §3/§5）。下面这段风险分析本身仍然成立：
   真正的风险（跨世代的进程逃逸）由 `terminal.ts:272+` 的 `assertCurrent` +
   `:190-192` 的 `revokedMembers` 按 `memberKey`(team/member#generation) 撤销覆盖，
   与面的数量无关【源码】。

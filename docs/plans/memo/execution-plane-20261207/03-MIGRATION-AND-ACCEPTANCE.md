@@ -21,7 +21,7 @@
 | `packages/runtime/sandbox-provider/src/backend.ts` | `SandboxBackend` 适配器接口、能力表、编译期选择（04 问题 1；`landlock` / `mount` 两个实现） |
 | `packages/runtime/team-services/src/pty-session.ts` | PTY 会话状态机：键、drain、snapshot、respawn、mutex |
 | `packages/runtime/team-services/src/pty-launcher.ts` | 把 plan 变成 `spawnTerminal` 的 argv 前缀（`--pty-exec` + 策略文件 + `--` + shell） |
-| `packages/tools/src/permission-ask.ts`（**待裁决 S5**） | 权限声明的载体：`permission_ask(name, read[], write[], reason)`，in-process、无 io、仅在 `askCells(E) ≠ ∅` 时挂载；**不属于** 15 个 `team_*` 协调工具闭集 | 
+| `packages/tools/src/permission-ask.ts` | 权限 ask 的载体：`permission_ask(permission_request{read[],write[],web}, reason, tool_call{tool_name,payload})`，in-process、无 io、仅在 `askCells(E) ≠ ∅` 时挂载；批准后由 harness 经宿主 dispatch 执行内嵌 `tool_call` 恰好一次；**不属于** 15 个 `team_*` 协调工具闭集 | 
 | `docs/plans/memo/execution-plane-20261207/**` | 本文档集（含 `poc/`、`07`–`09` 三份核查） |
 
 ### 1.2 修改
@@ -156,8 +156,10 @@
   收窄追加一条 overlay 快照（`generation + 1`），持久化、可审计、可回退（07 §1 L6）。
 - 门：`generation` 前推后受管 binding 被 `revise`、旧 grant 的消费被拒；
   **不换会话**（不存在会话替换实现）；事实里能看到 binding 身份与 `authorityGeneration`。
-- 门（缺口，07 G1/G2）：若要“运行时放宽”也生效，本轮必须把合并决策面接到生产读取器；
-  否则文档只能声称“运行时只收窄，放宽须改蓝图”。该取舍列入 04 补充裁决项。
+- 门（缺口，07 G1/G2）：**已裁决 S1 = B，本轮接通**。所以 P6 必须同时做三件事，缺一件就等于没接通：
+  ① 生产读取器把 `decisions` 读成**三态**（今天只表达 deny）；② **由 `E` 编译 plan**（放宽后的 effect 必须真的进计划）；
+  ③ 把运行时覆盖 `R` 纳入 revision 材料（`policyRevision` 只在下次挂载重算，两个通道不能混）。
+  工作量约 2–3 周，放在开关后；开关关闭时的行为 = 今天的行为（只收窄），文档必须写明当前处于哪一边。
 
 **回退**：关闭实例级收窄开关，回到“只能整成员收窄”。
 
@@ -184,13 +186,13 @@
 | **A13** | web 面：某成员的 `web_fetch` 声明 host 白名单 | 白名单外拒绝、白名单内放行；与成员绑定 | 旧实现只有网络 allow/deny 整轴 |
 | **A14** | 在非 Linux 平台编译 plan | `SANDBOX_PLATFORM_UNSUPPORTED`，不产生 plan、不退化执行 | 旧实现按是否有 Landlock 决定，可能退化成“无读轴” |
 | **A15** | 成员 `tools:` 写了 registry 里没有的名字；以及写了但装配不消费 | 前者解析期 `BLUEPRINT_UNKNOWN_REGISTRY_REF`；后者装配期 `REALM_DECLARATION_UNCONSUMED_TOOL`，两者都不静默 | 旧实现信任 `capabilities.permissions` 的固定枚举，越界即拒、无法表达新工具 |
-| **A16** | `ask` 等待期间收窄蓝图 | 批准后执行的是**收窄后**的 plan（digest 变化），不需要重新批准，也没有可复用的令牌；事实里记录批准人与新 digest | 旧实现可能持有一份“批准时的 plan”，收窄在批准之后被绕过 |
-| **A16b** | `ask` 等待期间，收窄**正好触及**声明范围里的某条路径 | 批准后按收窄后的策略合成：该路径落回 deny → 整次调用被拒 `ASK_SCOPE_NOT_ASKABLE`（不是“按旧范围跑”），事实记录收窄发生；不重问 | 旧实现持“批准时的 plan”，收窄被绕过 |
+| **A16** | `permission_ask` 等待期间收窄蓝图 | 批准后执行的是**收窄后**的 plan（`planDigest`、`stateDigestAtExecute` 变化），不需要重新批准，也没有可复用的令牌；内嵌 payload **恰好执行 1 次**；事实里记录批准人与两个 digest | 旧实现可能持有一份“批准时的 plan”，收窄在批准之后被绕过 |
+| **A16b** | `permission_ask` 等待期间，收窄**正好触及**申报范围的**实际目标** | 批准后按收窄后的策略合成：该目标落回 deny → 整次调用被拒 `POLICY_ASK_WITHDRAWN`（不是“按旧范围跑”），**零执行**、`innerCallId` 不出现，事实记录收窄发生；不重问 | 旧实现持“批准时的 plan”，收窄被绕过 |
 | **A17** | 一个需要 `hideSubtree` 的 PTY plan | 编译期 `SANDBOX_BACKEND_UNAVAILABLE`（`mount` 后端 `ptySafe: false`），提示拆兄弟目录或改用一次性子进程 | 旧实现会选 bwrap，payload 不是会话首进程，作业控制押在 payload 身上 |
-| **A18** | 有效策略里某路径是 ask 区，模型的 payload **没有** ask | `POLICY_ASK_REQUIRED`；**不自动转审批、不自动走 allow** | 旧实现把 ask 当 allow 编译，静默放行 |
-| **A19** | payload 带 ask，但声明范围包含 allow 区或 deny 区（越界） | `ASK_SCOPE_NOT_ASKABLE`；整次调用拒绝，不裁剪范围后照跑 | 旧实现无范围声明，无法表达越界 |
-| **A20** | 同一次调用同时命中进程级 ask 与权限 ask | 合并为**一次**交互：一个面板、一次批准、一条审计记录；不出现连续两次询问 | 旧实现只有单一 ask，无法区分两层 |
-| **A21** | 内核拒绝后，模型自动重试并扩大范围 | 重试本身是一次**新调用**，必须重新带 ask 并重新审批；同一 `callId` 不得自动放宽（`PLAN_DENIED_AT_KERNEL` 不可重放），事实里两次调用可区分 | 旧实现存在“拒绝后升级”路径，会把一次调用变成两次而对外不可见 |
+| **A18** | 有效策略里某路径是 ask 区，调用**没有**用 `permission_ask` 包裹 | `POLICY_ASK_REQUIRED`；零执行、零面板；**不自动转审批、不自动走 allow** | 旧实现把 ask 当 allow 编译，静默放行 |
+| **A19** | 用 `permission_ask` 包裹，但申报范围包含 allow 区或 deny 区（越界） | `ASK_SCOPE_NOT_ASKABLE`；零交互、零执行，不裁剪范围后照跑 | 旧实现无范围申报，无法表达越界 |
+| **A20** | 包裹 `authorization: ask` 的目标工具，且申报范围落在 ask 区 | 合并为**一次**交互：1 条 ControlRequest、1 条 ControlDecision、1 条面板；内层**恰好执行 1 次**；不出现连续两次询问 | 旧实现只有单一 ask，无法区分两层 |
+| **A21** | 内核拒绝后，模型扩大申报范围重试 | 重试是一次**新的** `permission_ask` 调用（新 `carrierCallId`、新 `requestDigest`、重新审批）；同一 `innerCallId` 不得自动放宽（`PLAN_DENIED_AT_KERNEL` 不可重放），事实里两次调用可区分 | 旧实现存在“拒绝后升级”路径，会把一次调用变成两次而对外不可见 |
 
 补充的等价性用例（P0/P3）：
 

@@ -156,21 +156,26 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 
 ### 6.1 核查后新增的 13 个细化裁决点（详见 04 §补充裁决项 S1–S13，每项有七段说明）
 
-| # | 结论（推荐） |
-| --- | --- |
-| S1 | 运行时**放宽**本轮接通（现状 live overlay 只表达 deny，G1/G2） |
-| S2 | 信封内**不加** `any` 通配；整类工具放宽仍须改蓝图 |
-| S3 | `policyState.set` 的 `cells` 改由蓝图闭合（现状 client 给定，不可审计） |
-| S4 | `instanceGeneration` 复用 overlay `generation` 登记为已知语义复用 + 一次实测 |
-| S5 | 权限声明载体 = 新增产品工具 `permission_ask`（不属于 15 个 `team_*` 闭集）**待确认** |
-| S6 | 合成算法 = 阶梯 `deny<ask<allow` 上两次取小，运行时对 lane **覆盖即替换** |
-| S7 | S-1 停止条件放宽为“一棵 isolate 子树、兄弟 label 各一面” → **有条件通过** |
-| S8 | 多面后 `bash`/`grep` 可并发（per-session 语义的自然结果） |
-| S9 | `registry.tools[].source` 增 `team-centre` |
-| S10 | `leaderExceptions[].tool` 改用 registry 名单串，配额前移到解析期 |
-| S11 | `operationClass` 词汇改用 registry 工具名 |
-| S12 | `capabilityPolicy` 收窄为 5 域 + deny only |
-| S13 | `requirements` 合并为一套结构化词汇 |
+| # | 结论 | 状态 |
+| --- | --- | --- |
+| S1 | 运行时**放宽**本轮接通（P6 三件事：读 `decisions` 三态 / 由 `E` 编译 plan / `R` 纳入 revision 材料；开关后） | **已裁 = B** |
+| S2 | 信封**不加 `any`**；进程类 matcher 从"只准 `fingerprint`"放开为 `exact`/`subtree`/`fingerprint`（执行效果已由编译的 `exec` + 逐调用闸门承担） | **已裁 = 改写** |
+| S3 | `policyState.set` 的 `cells` 改由蓝图闭合（现状 client 给定，不可审计） | 待裁 |
+| S4 | `instanceGeneration` 复用 overlay `generation` 登记为已知语义复用 + 一次实测 | 待裁 |
+| S5 | 载体 = 新增产品工具 `permission_ask`，入参 = **权限请求 + 原因摘要 + 目标 `tool_call` 完整 payload**；批准后由 harness 经**同一条 dispatch** 执行内嵌调用**恰好一次**；无令牌、不可重放 | **已裁 = A（新形态）** |
+| S6 | 有效权限合成 = **按操作坐标分层取胜**（历史已定，2026-08-29 最早出处），不是交集、不是并集、也不是"阶梯取小" | **已关闭（`10` 考古）** |
+| S7 | S-1 停止条件放宽为"一棵 isolate 子树、兄弟 label 各一面" → 有条件通过 | 待裁 |
+| S8 | 并发归上游逐工具分类；**我们不新增加锁**、不做成员级 gate、不承诺并发收益；`bash∥grep` 在上游不可达 | **已答复（`11` 核查）** |
+| S9 | `registry.tools[].source` 增 `team-centre` | 待裁 |
+| S10 | `leaderExceptions[].tool` 改用 registry 名单串，配额前移到解析期 | 待裁 |
+| S11 | `operationClass` 槽位保留、**改名 `tool`**、删 7 值闭集常量（它不是分类器，只是"这条规则针对哪个工具"） | **已答复（`10` 考古）** |
+| S12 | `capabilityPolicy` 收窄为 5 域 + deny only | **已裁 = A** |
+| S13 | `requirements` 合并为一套结构化词汇 | 待裁 |
+
+**第二轮两份新核查**（本轮新增）：
+
+- `10-PERMISSION-VOCABULARY-ARCHAEOLOGY.md`——S6 的合成语义自 2026-08-29 起就定案为"分层取胜"，且被 9 处文档独立记载；`operationClass` 从 Alpha.3 引入起就是信封规则的**主语坐标**，今天有 4 套词表、24 个文件 221 处消费者。**净结论：S6 与 S11 都不是真问题**，真正要做的是"删掉 7 值闭集常量 + 修 2 处措辞残渣 + 补 1 份缺档"。
+- `11-UPSTREAM-CONCURRENCY.md`——上游是"逐工具分类驱动的混合并发"（滚动池 10 + 独占屏障 + 有序提交）；**我们那三把锁是重复实现别人的契约，不是补缺口**（其中 `terminal.ts` 已标注退出产品路径，产品路径 `terminal-pty.ts` 零锁）。**净结论：不加锁；`bash∥grep` 并发从上验收条件里删除。**
 
 **PoC S-1 的当前状态**：按 `09` 的源码核定与两项微实测，结论是**有条件可行**——
 面早已按绑定存在（`install.ts:881/904`），真正断点是 `mount.ts:970-993` 跳过 process 类绑定的 IO realm；

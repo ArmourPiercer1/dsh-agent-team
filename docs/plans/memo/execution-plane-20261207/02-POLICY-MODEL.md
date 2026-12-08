@@ -255,13 +255,14 @@ L7 PolicyState、L8 单次审批）。逐层权威载体、谁能改、生效点
 | 类别 | 回答什么 | 触发者 | 生效点 |
 | --- | --- | --- | --- |
 | 进程级 ask | 这次工具调用**能不能执行** | harness（`tools.<name>.authorization: ask`） | 准入层，模型无法跳过 |
-| 权限 ask | 这次调用**能触碰哪些路径/范围** | **模型在 payload 里显式声明** | 编译前，作为 plan 的输入之一 |
+| 权限 ask | 这次调用**能触碰哪些路径/范围** | **模型用 `permission_ask` 包裹目标调用**（权限请求 + 原因摘要 + `tool_call` payload） | 编译前，作为 plan 的输入之一 |
 
 - **进程级 ask**：判定 → 若 `ask` 则等待 → 拿到结果后按当前有效策略编译 → 执行。
   顺序固定，**没有令牌**：批准只是“可以继续”，不携带任何权限内容，
   不能延后兑换，不能重放；等待期间策略变了，跑的就是变后的那一份 plan。
 - **权限 ask**：模型若认为本次调用会触碰**有效策略**中标记为 ask 的区域，
-  必须在 payload 里附带 `ask` + 读/写范围 + 原因摘要，缺一即 `PERMISSION_ASK_MALFORMED`。
+  必须在**同一次工具调用**里用 `permission_ask` 包裹目标调用：申报读/写/web 范围 + 原因摘要 +
+  要真正执行的 `tool_call` payload；缺一即 `PERMISSION_ASK_MALFORMED`。
   - **有效策略**：需要两套运算，不能笼统说成“交集”（07 §5#7）。
     - **权限效应轴**（allow / ask / deny）：**分层 precedence** —— 成员运行时 overlay >
       模板静态 lane > 蓝图基线；同一层 `deny > ask > allow`；更具体层的规则压过上层。
@@ -270,11 +271,13 @@ L7 PolicyState、L8 单次审批）。逐层权威载体、谁能改、生效点
       **没有 revision 概念**，也**不**产生新蓝图 / 新团队 / 新会话（07 §0）。
     - 现状缺口（07 G1/G2）：live 路径目前只让 **收窄** 真正生效，耐久 `allow` 不能加宽编译结果。
       是否本轮接通合并决策面，见 04 补充裁决项。
-  - 没有 ask → 按有效策略编译并执行；撞上 ask 区域就是 `POLICY_ASK_REQUIRED`，**不自动转审批**。
-  - 有 ask → 等结果 → **立即按当前有效策略编译并执行**。
-  - 声明范围必须落在 ask 区域内，否则 `ASK_SCOPE_NOT_ASKABLE`：
+  - 没有用 `permission_ask` 包裹 → 按有效策略编译并执行；撞上 ask 区域就是 `POLICY_ASK_REQUIRED`，**不自动转审批**。
+  - 用 `permission_ask` 包裹 → 一次交互 → 批准后由 harness **直接执行内嵌的 `tool_call` payload**：
+    一次 `permission_ask` 调用 = 一次交互 + 一次执行，模型不需要再发一次调用。
+  - 申报范围必须落在 ask 区域内，否则 `ASK_SCOPE_NOT_ASKABLE`：
     allow 区不需要问，deny 区永不可问，越界一律拒绝。
-  - 两类 ask 同时命中时**合并为一次交互**（一个面板、一次批准、一条审计）。
+  - 两类 ask 同时命中时**合并为一次交互**（一个面板、一次批准、一条审计）：
+    被包裹的目标工具若 `authorization: ask`，两层 ask 进同一次批准。
 - **禁止的只有“调用内的自动回退与提权”**：进程被内核拒绝后不得自动放宽/重试/提权，
   返回带路径与规则的 `PLAN_DENIED_AT_KERNEL`。**agent 运行中提权是允许的**，但必须是
   一次新的、显式的、被记录的动作：带 ask 的重新调用，或给 leader 发信请求调整权限

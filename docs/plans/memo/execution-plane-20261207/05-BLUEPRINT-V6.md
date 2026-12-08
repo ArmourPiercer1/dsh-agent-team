@@ -27,7 +27,7 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | --- | --- | --- |
 | F1 | §2 每个闭集槽位在 §3 有对应码，§3 每个码有触发条件与消息模板 | §3.2 "槽位"列逐行回指 §2 |
 | F2 | §4 的完整 YAML 在 §3 全部规则下**无一处违反** | §4.3 自检表逐条对照 |
-| F3 | §8 的 5 项获得用户裁决 | 裁决后 §8 删除、§0.2 状态列改"已裁决" |
+| F3 | §8 各项获得用户裁决（S12/S11 已落定，余 S9/S10/S13） | 裁决后 §8 删除、§0.2 状态列改"已裁决" |
 
 ### 0.1 已裁决事项（不再讨论）
 
@@ -41,9 +41,11 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | 两类 ask（Q5/`08`） | ① 进程级 `tools.<t>.authorization: ask`（harness 自动，人批一次执行）；② 权限 ask（模型经载体声明 scope+reason，scope 必须落在生效策略的 ask 区） |
 | 逐工具 lane（Q8）/ PTY（Q10）/ 一面（Q9） | 各工具 lane 独立：不继承、不并集、不互补；`--pty-exec` 单臂不 fork；每个 process 类工具一个执行面，判据拆 `S-1-src`（已有证据）与 `S-1-kernel`（pending） |
 | 运行时调整 | 区间内的调整 = **立即生效的运行期状态**，不产生新 revision / 新 plan 文件 / 新团队 / 新会话 |
-| 合成算法（S6） | **B**：阶梯 `deny(0)<ask(1)<allow(2)` 上两次取小；运行时对 lane 是**覆盖即替换** |
-| 信封通配（S2）/ 状态 cells（S3） | S2=**A** 不加 `any` matcher；S3=**B** 改蓝图 `policyStates[*].cells` 闭合 |
-| 多面并发（S8）/ 运行时放宽（S1） | S8=**A** 允许，维持 per-session in-flight；S1=**B** 接通 allow/ask 合并决策面（P6） |
+| 合成算法（S6，历史已决） | **按具体操作坐标分层取胜**：`humanOverride → instanceOverlay → templateOverlay → template → policyState → blueprint`，**第一个含匹配普通规则的层单独决定**该 `(tool, matcher)` 的结果；同层 `deny>ask>allow`；无匹配下沉、最终 fail-closed；更高层可收紧也可**依法放宽**低层普通 deny；`teamHardDeny` 是 agent 不可绕的单调硬道。**不是交集、不是并集、也不是"阶梯取小"**（后者是 `04` 的误称，`10` 已考古修正）；交集只存在于 I/O 轴与外层封顶 |
+| 信封 matcher（S2）/ 状态 cells（S3） | S2=**已裁**：**不加 `any`**，但进程类 matcher 从"只准 fingerprint"放开为 `exact\|subtree\|fingerprint`（原限制的唯一理由是执行效果当时无法约束，现已由 §2.14 编译的 `exec` + 逐调用闸门承担）；S3=**B** 改蓝图 `policyStates[*].cells` 闭合 |
+| 信封规则主语（S11） | 槽位**保留**（它就是"这条规则针对哪个工具"，删了规则没有主语），但**字段改名 `operationClass` → `tool`**、取值 = registry 工具名、**删掉 7 值闭集常量**；`constraintMethod` 只决定合法 matcher |
+| `capabilityPolicy`（S12） | **A**：5 域 + **deny only**；`allow` 一律解析期拒绝（`_CAPABILITY_POLICY_WIDENS`），未知域 `_CAPABILITY_POLICY_UNKNOWN_DOMAIN` |
+| 多面并发（S8）/ 运行时放宽（S1） | S8=**已答复（`11`）**：并发编排归上游的逐工具分类，**我们不新增加锁**；多面只改权限隔离与 lane 归属、不改调度；"`bash` 与 `grep` 并发"在上游不可达，**不得作为验收条件**。S1=**B** 接通 allow/ask 合并决策面（P6） |
 
 ### 0.2 与用户草图 / 上一版的偏差
 
@@ -53,9 +55,9 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | D3 | `tools: {read: {allow}}` | `tools: {bash: {authorization, io{read,write,network}}}` | 一个工具可能"读 A、写 B"；三段式 v4 已冻结，校验器现成 | 已确认 |
 | D4 | `source` 四值 | 增 `team-centre`（`team_*` 进程内工具） | 装配期据此选挂载路径；混进 `dsh-native` 会挂错模块。**值集扩展，非第 5 字段** | 请裁决 §8-1 |
 | D5 | `exec` 白名单可由作者声明 | **不由作者声明**（§2.14） | 绝对路径不可移植；`constraintMethod` 已点名程序 | 裁决（§2.14） |
-| D6 | `operationClass` = 7 个权限工具名 | 改用 **registry 工具名**（matcher 种类由 `constraintMethod` 决定，不加 `any`） | 闭集里没有 `grep`/`glob`，运行期无法对它们扩权 | 请裁决 §8-3 |
+| D6 | `operationClass` = 7 个权限工具名 | **字段改名 `tool`**，取值 = registry 工具名，删掉 7 值闭集常量；matcher 种类由 `constraintMethod` 决定 | 闭集里没有 `grep`/`glob`；`operationClass` 这个名字让人以为它是"分类器"，其实只是"这条规则针对哪个工具" | **已裁决（S11）** |
 | D7 | `policyStates[]` 只声明 `fields` | 蓝图自带 `cells`，只允许 `locked` / `{kind: deny}` | 现状 cell 由 client 给定且不被信封检查 → 静默放宽（`07` G5） | **已裁决（S3）** |
-| D8 | `capabilityPolicy` 任意域 + `allow`/`deny` | 限 5 域，**只允许 `deny`** | `capabilityValuesOf` 只映射 deny，`allow` 完全惰性 | 请裁决 §8-4 |
+| D8 | `capabilityPolicy` 任意域 + `allow`/`deny` | 限 5 域，**只允许 `deny`** | `capabilityValuesOf` 只映射 deny，`allow` 完全惰性 | **已裁决（S12）** |
 | D9 | `leaderExceptions[].tool` = `{owner,name}` | **registry 工具名**；Officer 配额前移到解析期 | `owner` 随 `toolBindings` 退役，双字段索引不到工具 | 请裁决 §8-2 |
 | D10 | `requirements` 两套词汇 | 只留 `{requirementId,type,subjects,complete}` | 能力域探针探的正是被 `capabilities` 拆掉的东西 | 请裁决 §8-5 |
 
@@ -104,7 +106,7 @@ EffectiveIO(member, tool) = ceiling(template(member)) ∩ restriction(团队级�
 ### 1.4 上一版没盖住的两个洞
 
 - **`policyStates` 的 cell 内容不在蓝图里，也不受检查**：蓝图只声明 `fields`，`cells` 由 client 给，`resolve.ts` 把 state 的 `value` 当候选值且明写 "not envelope-checked"——等于给"只收窄"开静默放宽口（`07` G5）。处置 S3 推荐 B（§2.8）。
-- **`capabilityPolicy: allow` 被解析但完全惰性**（`capabilityValuesOf` 只映射 deny）。处置见 §2.10。
+- **`capabilityPolicy: allow` 被解析但完全惰性**（`capabilityValuesOf` 只映射 deny）。**已裁决（S12=A）**：删 `allow`，见 §2.10。
 
 ### 1.5 执行面的现状（按 `09` 核定修正）
 
@@ -119,7 +121,7 @@ EffectiveIO(member, tool) = ceiling(template(member)) ∩ restriction(团队级�
 | `ADM-134` 钉的正是"窄 lane 必须被拒"（`REALM_DECLARATION_INVALID` + `/process-class/`） | `vnext-admission.test.mjs:7387-7433` | P2 必须**同步改写**为正向测试 |
 | BL-16/BL-17 断言的是**面行为**而非面数量；带 `execution` 的夹具只有少数（`09` §2.4） | 同 | 除 ADM-134 外全绿；PA4 取决于选项 A/B |
 
-S8 推荐 A 的语义前提：多面之后 `bash` 与 `grep` 可并发——现有 in-flight 锁本就是 **per session**，故多面**不破**该协议，只把并发粒度放宽到 `(member, tool)`。
+S8 已答复（`11`）：**多面不改变调度**。上游按每个工具自己的 `isConcurrencySafe` 分类成滚动池或独占屏障，`bash` 两代都是独占，故 `bash∥grep` 在上游不可达；我们的三把锁是重复实现（其中 `terminal.ts` 已退役、产品路径零锁），不补任何缺口。**因此蓝图不承诺任何并发收益**，只承诺“每工具一个面 = 权限与终端隔离”。
 
 ---
 
@@ -268,7 +270,7 @@ tools:
 
 ask 区 = `askCells(E)`，按 §2.15 两段算法算出。声明 scope 落在 ask 区之外 → `ASK_SCOPE_NOT_ASKABLE`（拒绝，**不**自动降级为 deny——降级会让模型以为申报成功）。被 `C` 或同 lane deny **完全覆盖**的 ask 声明在解析期就拒绝：`BLUEPRINT_ASK_SHADOWED`（`08` §11#1）；**部分重叠合法**（ask 与 allow 重叠按上表 ask 优先）。
 
-声明**载体待定**（`04` S5，推荐 A：新增产品工具 `permission_ask`，in-process、无 io、仅在 `askCells(E) ≠ ∅` 时挂载）。**本文件不把它写进蓝图字段**：蓝图只负责表达 ask 区，载体是实现细节。
+声明**载体已定（S5 裁决）**：产品工具 `permission_ask`，`in-process`、`constraintMethod: none`、无 io、仅在 `askCells(E) ≠ ∅` 时挂载；入参 = 权限请求 + 原因摘要 + **目标 `tool_call` 完整 payload**，批准后由 harness 用同一条 dispatch 执行内嵌调用**恰好一次**（无令牌、不可重放，见 `08` §2/§4）。**本文件不把它写进蓝图字段**：蓝图只负责表达 ask 区，载体是实现细节。
 
 #### 2.5.4 `skills` / `mcps`
 
@@ -345,19 +347,21 @@ effectiveTokens(member) = (team.allow − team.deny) ∩ (entry.allow − entry.
 ```yaml
 teamHardEnvelope:
   rules:
-    - {operationClass: write, matcher: {kind: subtree, path: ./}, maximumEffect: allow}
-    - {operationClass: bash,  matcher: {kind: fingerprint, fingerprint: 'sha256:…'}, maximumEffect: allow}
+    - {tool: write, matcher: {kind: subtree, path: ./},                      maximumEffect: allow}
+    - {tool: bash,  matcher: {kind: subtree, cmd: 'git'},                     maximumEffect: ask}
+    - {tool: bash,  matcher: {kind: fingerprint, fingerprint: 'sha256:…'},    maximumEffect: allow}
 ```
 
 | 字段 | 闭集 / 类型 | 说明 |
 | --- | --- | --- |
-| `operationClass` | registry 工具名（§2.7.5） | 约束哪个工具 |
+| `tool` | registry 工具名（§2.7.5） | 约束哪个工具 |
 | `matcher.kind` | `exact`\|`subtree`\|`fingerprint` | 由 `constraintMethod` 决定合法种类 |
-| `matcher.path` | 文件 locator（仅 exact/subtree） | 无通配 |
-| `matcher.fingerprint` | `sha256:`+64 hex（仅 fingerprint） | shell 类执行指纹（客户端**不能**自供，服务端规范化） |
+| `matcher.path` | 文件 locator（`fs` 类，仅 exact/subtree） | 无通配 |
+| `matcher.cmd` | 命令前缀（`subprocess`/`pty` 类，仅 exact/subtree） | 空白分词，`subtree` = **词边界前缀**（`git` 覆盖 `git …`，`git commit` 覆盖 `git commit …`），`exact` = 全串相等；首词必须在 §2.14 编译出的程序清单内，禁 shell 元字符 |
+| `matcher.fingerprint` | `sha256:`+64 hex（仅 fingerprint，两类都可） | 规范化后的完整调用指纹（客户端**不能**自供，服务端规范化） |
 | `maximumEffect` | `allow`\|`ask`\|`deny` | 该区间内允许上升到的最强 effect |
 
-语义一句话：**任何效应上升（deny/ask→allow）都必须被某条 `operationClass` 相同、matcher 完全覆盖该坐标、且 `maximumEffect ≥` 上升后效应的规则接纳；否则拒绝。收紧不需要任何规则。**
+语义一句话：**任何效应上升（deny/ask→allow）都必须被某条 `tool` 相同、matcher 完全覆盖该坐标、且 `maximumEffect ≥` 上升后效应的规则接纳；否则拒绝。收紧不需要任何规则。**
 
 #### 2.7.4 `permissionMutationEnvelope`（Leader 区间）
 
@@ -368,19 +372,21 @@ teamHardEnvelope:
 - **`permissionMutationEnvelope ⊆ teamHardEnvelope`**：每条 permission 规则必须被某条 hard 规则完全覆盖，且 `maximumEffect` 不更大；否则 `_PERMISSION_ENVELOPE_EXCEEDS_HARD`。这把"内核运行期才发现越权"提前到解析期。
 - **不可变更类目不得出现**：`constraintMethod: none`（`team_*`、技能）无可变更位置 → `_PERMISSION_ENVELOPE_CLASS_NOT_MUTABLE`。空区间写 `rules: []`。
 
-#### 2.7.5 `operationClass` 取值与 matcher 种类（D6）
+#### 2.7.5 `tool` 取值与 matcher 种类（D6）
 
 闭集从 7 个权限工具名（`read`/`read_image`/`write`/`edit`/`lsp`/`bash`/`pwsh`，`PERMISSION_TOOL_NAMES`）**改为 registry 工具名**：闭集里没有 `grep`/`glob`/`web_fetch`，而它们已有逐工具 lane，运行期却不能扩权——等于把表达缺口从静态搬到动态。工具词汇应只有一个来源。
 
-| `constraintMethod` | 合法 matcher | 理由 |
-| --- | --- | --- |
-| `fs` | `exact`、`subtree` | 文件类按路径坐标 |
-| `subprocess` / `pty` | `fingerprint` | 一次性子进程/终端无稳定路径坐标 |
-| `none` | **不允许** | 无可变更位置 |
+| `constraintMethod` | 合法 kind | 定位符 | 说明 |
+| --- | --- | --- | --- |
+| `fs` | `exact`、`subtree` | `matcher.path` | 文件 = 一个具体文件；子树 = 一个目录树 |
+| `subprocess` / `pty` | `exact`、`subtree`、`fingerprint` | `matcher.cmd` / `matcher.cmd` / `matcher.fingerprint` | exact = 这条命令；subtree = 这个词边界前缀下的所有命令；fingerprint = 规范化后的整条调用 |
+| `none` | **不允许** | — | 无可变更位置 |
 
-kind 与类目不符 → `_PERMISSION_ENVELOPE_MATCHER_KIND_MISMATCH`；同 `(operationClass, matcher)` 重复 → `_PERMISSION_ENVELOPE_DUPLICATE_RULE`。
+kind 与类目不符 → `_PERMISSION_ENVELOPE_MATCHER_KIND_MISMATCH`；同 `(tool, matcher)` 重复 → `_PERMISSION_ENVELOPE_DUPLICATE_RULE`。
 
-**没有 tool-level `any` matcher**（S2 推荐 A）：所以"给某成员放开整个 `write` 工具"在运行期**无法完成**，必须改蓝图。这是刻意的——`any` 就是在信封里放通配，与全文"不通配"冲突。文档必须写明这条限制（§7）。
+**进程类为什么以前只准 `fingerprint`，现在放开（S2 已裁）**：当年进程类被压成一个指纹，**唯一理由是"一条命令的真实效果当时无法被约束"**——既不知道它读写了什么，也不知道它调用了谁，所以只敢承认"一模一样的这条命令、已经验过的这一条"。现在这条理由不存在了：例外一条命令能做什么由 §2.14 编译出的 `exec`/程序清单确定，逐调用还有 `ask` 与 pre-execute 闸门兜底，matcher 不再独自承担全部安全重量，于是可以像 `fs` 类一样按坐标表达——**"这个成员能用 `git` 这一类命令"这件事，第一次能在信封里写出来**（此前必须改蓝图，`04` S2 §6 已列为限制）。
+
+**`any` 仍然不存在**（S2 已裁）：`exact`/`subtree`/`fingerprint` 三者已经能表达所有可声明的坐标；`any` 的增量只是"少写一个前缀"，代价是放弃坐标本身——覆盖判定要靠"谁包含谁"，没有坐标就没有包含关系。
 
 ### 2.8 `policyStates`
 
@@ -419,7 +425,7 @@ capabilityPolicy:
   mcp: deny
 ```
 
-键必须是 5 个 capability 域之一（`model`/`tools`/`permissions`/`skills`/`mcp`，`CAPABILITY_NAME_VALUES`），今天接受任意小写 slug，写错没有消费者也不报错；值只允许 `deny`——理由不是偏好而是**运行时事实**：`capabilityValuesOf` 只映射 `deny`，`allow` 通过解析、进哈希、然后完全惰性。v6 不允许语法撒谎：要么实现 `allow`（另立裁决），要么删掉。违反 → `_CAPABILITY_POLICY_UNKNOWN_DOMAIN` / `_CAPABILITY_POLICY_WIDENS`。
+键必须是 5 个 capability 域之一（`model`/`tools`/`permissions`/`skills`/`mcp`，`CAPABILITY_NAME_VALUES`），今天接受任意小写 slug，写错没有消费者也不报错；值只允许 `deny`——理由不是偏好而是**运行时事实**：`capabilityValuesOf` 只映射 `deny`，`allow` 通过解析、进哈希、然后完全惰性。v6 不允许语法撒谎，所以 **`allow` 在 v6 里不存在**（S12 已裁决 A：删 `allow` 而非实现它——默认即允许，`allow` 是恒等操作；若解释为"覆盖某条 deny"就是新放宽路径，须重做两层 ceiling + 审批）。违反 → `_CAPABILITY_POLICY_UNKNOWN_DOMAIN` / `_CAPABILITY_POLICY_WIDENS`。
 
 与退役的 `capabilities.permissions` **不是一个东西**：后者是"逐工具 + 路径 lane + 兜底决策"，v6 拆成 `registry` + `members[].tools`；`capabilityPolicy` 保留为"整域否决"，消费者是 `capabilityValuesOf`（只读 deny）。
 
@@ -507,7 +513,7 @@ E(c)       = min( C(c), laneVal(c) )                  // ceiling 只做上界钳
 | ask 定位器被同 lane deny 完全覆盖 | `_ASK_SHADOWED` |
 | 选了工具但装配期无人消费 | `REALM_DECLARATION_UNCONSUMED_TOOL`（编译期） |
 
-**不引入通配**：`any`/`*`/`**`/glob 一律拒绝（`_WILDCARD_FORBIDDEN`），信封内也不加 `any` matcher（S2 推荐 A）。一个通配会立刻制造"哪条更具体、冲突怎么合并"的第二套语义——正是本次要消灭的东西。
+**不引入通配**：`any`/`*`/`**`/glob 一律拒绝（`_WILDCARD_FORBIDDEN`），信封内也不加 `any` matcher（S2 已裁；进程类改用 `exact`/`subtree`/`fingerprint` 表达）。一个通配会立刻制造"哪条更具体、冲突怎么合并"的第二套语义——正是本次要消灭的东西。
 
 ---
 
@@ -574,9 +580,10 @@ S1–S3 都在 `blueprint-v6.ts` 内完成，**在同一错误对象里报告全
 | `_ENVELOPE_UNKNOWN_OPERATION` | 令牌不在闭集 | `envelope token '{token}' at '{path}' is not in the closed operation vocabulary` | §2.7.2 |
 | `_ENVELOPE_DEAD_TOKEN` | 条目 allow 含 team 没有的令牌 | `member envelope for '{templateId}' allows '{token}' which teamEnvelope does not allow: the intersection is empty` | §2.7.2 |
 | `_LEADER_ENVELOPE_INCONSISTENT` | Leader 选 `team_*` 但令牌不可用 | `leader selects '{tool}' but its operation token '{token}' is not in the leader's effective envelope` | §2.4 |
-| `_PERMISSION_ENVELOPE_CLASS_NOT_MUTABLE` | operationClass 指向不可变更工具 | `permissionMutationEnvelope rule for '{tool}' is not mutable (constraintMethod=none)` | §2.7.4 |
+| `_PERMISSION_ENVELOPE_CLASS_NOT_MUTABLE` | tool 指向不可变更工具 | `permissionMutationEnvelope rule for '{tool}' is not mutable (constraintMethod=none)` | §2.7.4 |
 | `_PERMISSION_ENVELOPE_MATCHER_KIND_MISMATCH` | kind 与 constraintMethod 不匹配 | `rule for '{tool}' uses matcher kind '{kind}'; {method} tools require {legal}` | §2.7.5 |
-| `_PERMISSION_ENVELOPE_DUPLICATE_RULE` | 同 `(operationClass, matcher)` 重复 | `duplicate envelope rule for '{tool}' with matcher {matcher}` | §2.7.5 |
+| `_PERMISSION_ENVELOPE_CMD_OUTSIDE_PROGRAMS` | `matcher.cmd` 首词不在该成员编译出的 `process.programs` 内 | `envelope rule for '{tool}' names program '{program}', which is not in this member's compiled process.programs` | §2.7.5 |
+| `_PERMISSION_ENVELOPE_DUPLICATE_RULE` | 同 `(tool, matcher)` 重复 | `duplicate envelope rule for '{tool}' with matcher {matcher}` | §2.7.5 |
 | `_PERMISSION_ENVELOPE_EXCEEDS_HARD` | permission 规则不被 hard 覆盖或 maxEffect 更大 | `permissionMutationEnvelope rule for '{tool}' exceeds teamHardEnvelope` | §2.7.4 |
 
 **E. policyStates / capabilityPolicy（S1/S3）**
@@ -738,15 +745,16 @@ memberEnvelopes:
 
 teamHardEnvelope:
   rules:
-    - {operationClass: write, matcher: {kind: subtree, path: ./},      maximumEffect: allow}
-    - {operationClass: edit,  matcher: {kind: exact,   path: ./src},   maximumEffect: ask}
-    - {operationClass: bash,  matcher: {kind: fingerprint,
-                                        fingerprint: 'sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'},
+    - {tool: write, matcher: {kind: subtree, path: ./},      maximumEffect: allow}
+    - {tool: edit,  matcher: {kind: exact,   path: ./src},   maximumEffect: ask}
+    - {tool: bash,  matcher: {kind: subtree, cmd: 'git'}, maximumEffect: ask}
+    - {tool: bash,  matcher: {kind: fingerprint,
+                              fingerprint: 'sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'},
        maximumEffect: allow}
 
 permissionMutationEnvelope:
   rules:
-    - {operationClass: write, matcher: {kind: subtree, path: ./scratch}, maximumEffect: allow}
+    - {tool: write, matcher: {kind: subtree, path: ./scratch}, maximumEffect: allow}
 
 policyStates:
   - id: locked-validation
@@ -801,7 +809,7 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 | 8 | 实例 `r1.tools.grep` ⊆ 模板选择，lane ⊆ 模板 lane（`./src/domain` ⊆ `./src`） | ✅ |
 | 9 | `memberEnvelopes` 令牌 ⊆ `teamEnvelope.allow`；模板 id 均可解析 | ✅ |
 | 10 | `permissionMutationEnvelope` 每条被 `teamHardEnvelope` 覆盖、maxEffect 不更大 | ✅（`write` 子树 `./scratch` ⊂ `.`） |
-| 11 | `operationClass` 均为 registry 名；matcher kind 匹配（`write`/`edit`→subtree/exact；`bash`→fingerprint） | ✅ |
+| 11 | `tool` 均为 registry 名；matcher kind 匹配（`write`/`edit`→subtree/exact + `path`；`bash`→subtree + `cmd` / fingerprint） | ✅ |
 | 12 | `policyStates` 只用 `locked` 与 `{kind: deny}`、无 `default` id；`capabilityPolicy` 键在 5 域内且值为 `deny` | ✅ |
 | 14 | roster(2)+Leader(1)+Officer(1)=4 ≤ `team.maxInstances`(6)；`reviewer` ≤ `members.maxInstances`(3) | ✅ |
 | 15 | `officerTemplateId` 命中成员模板（非 Leader）；`default: officer`；异常项 `tool` 是 registry 名；无通配、无 `..`、无绝对路径越界 | ✅ |
@@ -873,7 +881,7 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 
 | 不做的事 | 理由 | 后果 |
 | --- | --- | --- |
-| 通配 / `any` / glob（含信封 matcher） | 会引入"谁更具体、怎么合并"的第二套语义（S2 已裁） | 只能逐条列 locator / 只能精确覆盖；"放开整类工具"必须改蓝图 |
+| 通配 / `any` / glob（含信封 matcher） | 会引入"谁更具体、怎么合并"的第二套语义（S2 已裁） | 只能逐条列 locator 或命令前缀；"放开整个工具"靠 `subtree ./`（fs 类）或 `subtree cmd`（进程类），不靠通配 |
 | v1–v5 兼容 / 迁移工具 / 双解析 | 两套语义并存 = 第二次 `声明 ≠ 生效` | 旧实例必须重建 |
 | 实例级令牌信封（只到模板）/ 作者级 `process.programs` | 不引入半成品语法；路径不可移植，程序名是 `constraintMethod` 的重复 | 同模板两实例要不同令牌只能拆模板；程序白名单权威在编译器 |
 | `policyState` 放宽 / `capabilityPolicy: allow` | 运行期不检查 envelope，放宽会成为静默通道 | 只能收紧；放宽走人类覆盖 |
@@ -888,14 +896,15 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 
 ---
 
-## 8. 仍需用户裁决（5 项 = `04` 的 S9–S13）
+## 8. 仍需用户裁决（3 项 = `04` 的 S9、S10、S13）
 
 | # | 事项 | 对齐 | 选项 | 建议 | 不裁决的后果 |
 | --- | --- | --- | --- | --- | --- |
 | **S9** | `registry.tools[].source` 是否增加 `team-centre`（D4） | 04 S9 | A 增（5 值）；B 并入 `dsh-native`（4 值） | **A**：装配期必须区分"宿主模块挂载"与"团队中枢注入"，否则 `team_*` 走错挂载路径 | 装配层只能靠工具名前缀猜来源，又是一个工具名白名单 |
 | **S10** | `leaderExceptions[].tool` 是否改 registry 名单串 + Officer 配额前移（D9） | 04 S10 | A 改+前移；B 保留 `{owner,name}`；C 改但配额仍在运行期 | **A**：`owner` 随 `toolBindings` 退役，B 让异常项永远解析不到工具；C 让"蓝图能存、建队才失败"继续 | 审批异常静默失效（该 Leader 批的走 Officer，或反之） |
-| **S11** | `operationClass` 词汇是否改用 registry 工具名（D6） | 04 S11（配套 S2） | A 改用（按 `constraintMethod` 限 matcher 种类）；B 保留 7 个权限工具名闭集 | **A**：保留闭集意味着运行期无法对 `grep`/`glob` 扩权，v6 的逐工具 lane 在动态侧丢一半 | 静态能写、动态不能改；#855 "运行期收窄任意工具"落空 |
-| **S12** | `capabilityPolicy` 是否收窄为 5 域 + deny only（D8） | 04 S12 | A 收窄（删 `allow`）；B 保持现状；C 实现 `allow` 语义 | **A**：`capabilityValuesOf` 只映射 deny，`allow` 现在就是惰性的；C 是新增能力 | 继续存在"解析通过、运行无效"的字段 |
 | **S13** | `requirements` 是否合并为一套结构化词汇（D10） | 04 S13 | A 合并（退役 `{domain,name,optional}` 与 `teamRequirements` 名）；B 两套并存 | **A**：能力域探针探的正是被 `capabilities` 拆掉的东西 | 蓝图里两套"需求"语义，作者与探针各读一套 |
 
-S1（运行时放宽）、S3（policyStates cells）、S5（`permission_ask` 载体）、S6（合成算法）、S7（S-1 停止条件）、S8（多面并发）**仍是 `04` 的开放裁决项**（`04` §补充裁决项 S1–S13，每项七段详细说明）；本文暂按它们的**推荐方案**书写，并在相关处标注 `S<n>=推荐值`。裁决后：若结论与推荐一致，§0.2 对应行改"已裁决"；若不一致，只需改 §2 对应小节与上述标注，**不影响 01/02/03**。F3 在 S1–S13 全部落定后满足，本文件即可冻结。
+本轮已落定：S1=**B 接通**、S2=**进程类 matcher 放开**、S5=**payload 载体（批准即执行）**、S12=**A 收窄**；
+S11 已答复 = **保留槽位 + 改名 `tool` + 删 7 值闭集**；S8 已答复 = **并发归上游、不新增加锁**；
+S6 经 `10` 考古确认**历史上早已定案**（分层取胜），不再是开放项。
+**仍未裁：`04` 的 S3（policyStates cells）、S7（S-1 停止条件），加上上表 S9/S10/S13。**（`04` §补充裁决项 S1–S13，每项七段详细说明）；本文暂按它们的**推荐方案**书写，并在相关处标注 `S<n>=推荐值`。裁决后：若结论与推荐一致，§0.2 对应行改"已裁决"；若不一致，只需改 §2 对应小节与上述标注，**不影响 01/02/03**。F3 在 S1–S13 全部落定后满足，本文件即可冻结。

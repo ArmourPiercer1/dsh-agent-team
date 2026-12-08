@@ -6,6 +6,9 @@
 > `03-MIGRATION-AND-ACCEPTANCE.md`、`04-OPEN-QUESTIONS.md`、`PR-BODY.md` 中关于
 > “权限层级 / leader 运行时权限变更 / 是否产生新 revision、新团队、新会话”的表述。
 > 代码基线：本 worktree `design/execution-plane-20261207` 工作树。
+> **字段名口径**：本文按**当前代码**的字段名书写（`operationClass`）。v6 词汇里它改名为 `tool`
+> （S11 裁决：槽位保留、取值改 registry 工具名、删掉 7 值闭集常量），代码在 P5 之后才跟进，
+> 故本文不改写字段名，只登记差异。
 
 ---
 
@@ -277,7 +280,7 @@ L2 carrier 无法表达 tool-level 授权（G3）。
 | --- | --- | --- | --- | --- |
 | G1 | live overlay 只表达 `deny`；耐久 `allow`/`ask` 不扩权 | `overlay-decision.mjs:34-41`（“A durable ALLOW can never widen the compiled lane, and a durable ASK is not turned into a deny”） | 文档承诺的“leader 运行时放宽下一次生效”在 shipped 产品里**不成立**；只有收窄成立 | **是**（至少改口径） |
 | G2 | PR4 合并决策面 `TeamPermissionPlane.decisions` 无生产消费者 | `root.ts:909-912` 声明；grep `permissionPlaneRef.current.decisions` 仅命中 3 个测试文件（`a3p4-pr4-production-entry-regression.test.ts`、`a3p4-permission-lifecycle-e2e.test.ts`、`a4p7-live-descendant-authority.test.ts`） | 完整 allow/ask/deny 合成只在测试世界成立 | **是** |
-| G3 | L2 carrier 无 tool-level（`any`）matcher，只能精确 path / exec fingerprint | `validate.ts:695-760`；`types.ts:303-345` | “放开某成员整类工具”无法运行时完成，必须改蓝图，但文档未点明 | 是（文档） |
+| G3 | L2 carrier 无 tool-level（`any`）matcher，只能精确 path / exec fingerprint | `validate.ts:695-760`；`types.ts:303-345` | “放开某成员整类工具”无法运行时完成，必须改蓝图，但文档未点明 | **已裁（S2）**：`any` 仍不加（它是通配，等于放弃坐标）；但“进程类只准 `fingerprint`”这条**单独的限制**已放开为 `exact`/`subtree`/`fingerprint`——它的唯一理由是执行效果当时无法约束，现由 `05` §2.14 编译的 `exec` + 逐调用闸门承担。v6 里“这个成员能用 `git` 这一类命令”第一次能在信封里写出来 |
 | G4 | `teamHardEnvelope` 的 `rules: []` 是合法“已声明空”，与 absent（v1/v2）语义不同 | `permission-plane.ts:741-760`（三态 `absent/declared/unavailable`） | 误把 `[]` 当“无硬上界”会直接扩权 | 否（代码已 fail-closed，文档需注明） |
 | G5 | PolicyState 的 `cells` 由切换调用方给定，蓝图只声明 id/description/fields | `validate.ts:1505-1569`；`s6-remote.ts:3820-3900` | “PolicyState 定义权限”在蓝图层面不可审计（值来自 client） | 是（需裁决是否闭合） |
 | G6 | overlay 变更的审计载体只有快照 `metadata`（actor/mutationId/timestamp/reason），无第二套 audit/event 汇聚点 | `permission-overlay.ts:1-75`；`service.ts:575-600` | 有 provenance、无独立审计流；跨成员变更无汇总视图 | 否（可后续） |
@@ -321,7 +324,7 @@ L2 carrier 无法表达 tool-level 授权（G3）。
 1. **G1/G2 的产品口径**：shipped 产品里 leader 运行时只能“收窄、不能放宽”。
    是接受“运行时放宽仅在下一次 mount 生效（a5sf 通道）+ 需要接线 PR4 决策面”，
    还是接受“运行时放宽本轮只做到 deny 面、放宽一律改蓝图”？——影响 `02:263-268` 的表述边界。
-2. **G3**：是否需要给 L2 carrier 增加 tool-level（`any`）matcher，使“放开某成员某整类工具”可在运行时完成？
+2. **G3（已裁）**：`any` 不加；进程类 matcher 放开为 `exact`/`subtree`/`fingerprint`，使“放开某成员某类命令”可在运行时完成（`05` §2.7.5）。
    现状必须改蓝图，文档需明写。
 3. **G5**：`policyState.set` 的 `cells` 是否要改为来自蓝图 `policyStates[*].cells`（闭合、可审计），
    而不是由 client 每次给定？现状是 client 给定。
