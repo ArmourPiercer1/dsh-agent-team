@@ -592,7 +592,12 @@ test('N5 glue order: the production glue attaches the native shadow AFTER applyB
   // file had made this arm vacuous and the inversion invisible. The attach now lives after the deny
   // again (this test is why), next to the restored review disclosure.
   const glue = readFileSync(join(REPO_ROOT, 'packages', 'runtime', 'src', 'plugin', 'vnext', 'agent-bindings.mjs'), 'utf8')
-  const denyAt = glue.indexOf('applyBuiltInToolDeny(agentCtx, capabilities.builtinToolDeny)')
+  // #823 (c5f862dd9) put a validated partition in front of the adapter: the deny lane's second
+  // argument is now `denyPartition.accepted` — the names this runtime can actually restrict, so one
+  // stale name cannot leave a member's readiness `failed` forever. The ORDER is what this arm pins,
+  // so the anchor follows the call instead of the old argument; what it accepts as the lane is still
+  // an explicit builtin-deny list, never an arbitrary call.
+  const denyAt = glue.search(/applyBuiltInToolDeny\(agentCtx, (?:capabilities\.builtinToolDeny|denyPartition\.accepted)\)/)
   const attachAt = glue.indexOf('await attachA5sfNativeToolModules(a5sfMountedRealm, agentCtx, a5sfRowConfig, runtimeAgent)')
   assert.notEqual(denyAt, -1, 'the glue applies the capability deny lane')
   assert.notEqual(attachAt, -1, 'the glue attaches the native shadow through the row helper')
