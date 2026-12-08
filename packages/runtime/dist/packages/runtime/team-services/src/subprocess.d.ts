@@ -21,7 +21,10 @@
  *     `ceiling ∩ restriction`). A target outside that lane is refused with the
  *     existing typed `TeamIoDenial` (`IO_READ_DENIED`), one guard-consult fact
  *     on the Member's realm, and NO process: the refusal is decided before the
- *     bytes are ever reachable, so it cannot be a filter over results.
+ *     bytes are ever reachable, so it cannot be a filter over results. The
+ *     `cwd` case is also SUPPLIED to the process ({@link
+ *     defaultedSearchRootArgv}), so an operand-less search reads the workspace
+ *     the admission just vetted instead of its own stdin.
  *
  *  2. CONTAINMENT (the OS): the child runs under
  *     {@link compileExecutionProfile}'s Landlock profile for the same policy —
@@ -442,6 +445,55 @@ export declare const SEARCH_IGNORE_DISCOVERY_FLAGS: readonly string[];
  * .gitignore". `.git` itself is never read.
  */
 export declare const SEARCH_IGNORE_DISCOVERY_NOTES: readonly string[];
+/**
+ * THE MISSING-`path` DEFAULT (owner ruling 2026-12-08; measured defect
+ * `SR-G2-no-path-stdin` in `tests/ute-g1-search`).
+ *
+ * The shipped `grep`/`glob` definitions DOCUMENT that `path` defaults to the
+ * session workspace, but the tool BODY only forwards the root when the caller
+ * supplies one. On this face that omission was load-bearing in a way nobody
+ * declared: with no root operand, `rg` searches its STDIN — and the confined
+ * child's stdin is the caller's pipe (or `/dev/null`), never the workspace — so
+ * a path-less `grep` answered ZERO matches while the file it was asked about sat
+ * inside the read lane. `readIntentsOf` already treated that same invocation as
+ * "the walk root IS cwd" for ADMISSION, so the lane and the executed command
+ * disagreed about the search root: the guard admitted a cwd search the process
+ * never performed.
+ *
+ * The repair is at the SEAM, not in the host package (CORE PATCH BUDGET = 0):
+ * when an admitted `rg` invocation names no root operand, the face appends the
+ * session workspace (`spec.cwd`, resolved) behind `--`, exactly the operand the
+ * retired governed row always passed. The call then searches what the definition
+ * promises, and the allow fact carries {@link SEARCH_ROOT_DEFAULT_NOTES} so the
+ * substitution is observed rather than inferred.
+ *
+ * A root the CALLER named is never touched — a missing operand is the only
+ * trigger, and an empty operand list after `--` is the same omission.
+ */
+export declare const SEARCH_ROOT_DEFAULT_NOTES: readonly string[];
+/** The result of {@link defaultedSearchRootArgv}. */
+export interface DefaultedSearchRootArgv {
+    /** The argv to execute (the declared argv, plus `-- <cwd>` when it named no root). */
+    readonly argv: readonly string[];
+    /** The root this face supplied; `undefined` when the caller named one. */
+    readonly defaultedRoot: string | undefined;
+    /** The allow-fact annotation; empty unless a root was supplied. */
+    readonly notes: readonly string[];
+}
+/**
+ * Supply the documented `path` default for an `rg` invocation that names no
+ * search root. Pure: reads `spec.argv`/`spec.cwd` only, launches nothing, and
+ * never consults the filesystem.
+ *
+ * The caller must run this ONLY for an argv {@link programAttributionRefusal}
+ * already admitted (it re-checks the `rg` basename): the appended operand lives
+ * AFTER `--`, so it cannot widen the admitted flag shape, and the root it names
+ * is the SAME `cwd` {@link readIntentsOf} already admits for that invocation.
+ */
+export declare function defaultedSearchRootArgv(spec: {
+    readonly argv: readonly string[];
+    readonly cwd: string;
+}): DefaultedSearchRootArgv;
 /** The result of {@link laneSafeSearchArgv}. */
 export interface LaneSafeSearchArgv {
     /** The argv to execute (the declared argv, plus the flags when needed). */
