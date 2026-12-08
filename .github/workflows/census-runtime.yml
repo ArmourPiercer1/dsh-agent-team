@@ -350,7 +350,8 @@ jobs:
       # does not cost the census first.
       # ARGV DISCIPLINE: each `run:` line is EXACTLY one manifest leg of `ci-census`
       # in dev/ci/eb3-ci-manifest.json (`next host materialize`, `next host assets`,
-      # `next host lane`); the whole trailing argv law applies to all three.
+      # `alpha host materialize`, `next host lane`); the whole trailing argv law applies
+      # to all four.
       - name: Next host — materialize the pinned rc.5 tree (tag → commit → version → build)
         shell: bash
         timeout-minutes: 30
@@ -360,6 +361,27 @@ jobs:
         shell: bash
         timeout-minutes: 10
         run: node scripts/provision-next-host.mjs --assets
+
+      # THIRD PIN, MEASUREMENT-ONLY (2026-12-09). `tests/next-host/host-resolution-consistency.test.mjs`
+      # joined a required leg in round 118 with two selectors (legacy, next); round 129 added `alpha`
+      # to its MODES and to `every selector pins its OWN host generation and tree`, so from that commit
+      # the leg needs a THIRD tree — and no job provisioned one. Measured on run 48101142171 (census-
+      # runtime, head 8d633f3cb): 7 arms RED with `NextHostMissingError ... tests/deepseek-harness-alpha`,
+      # which is the leg being right and the job being incomplete, not a suite defect.
+      # WHY PROVISION RATHER THAN SKIP: the arms compare our Node adapter and the shared Vite adapter
+      # per selector, and the only honest way to keep `no matrix is green by one host` is to have the
+      # tree. A declared NOT_RUN here would leave the alpha.3 pin unmeasured in CI while the claim
+      # stayed printed. Round 130 (owner ruling 2026-11-29) makes alpha.3 a MEASUREMENT-ONLY pin — the
+      # declared surface is the RC line — so this step measures it and no product claim rests on it.
+      # COST: the same chain as the rc.5 step above, measured at 3 min hosted (16:07:41 → 16:10:45 on
+      # run 48101142171 for rc.5; the alpha build is the same shape, measured 12 min on the authoring
+      # box where local I/O is the slow half). No `--assets` step: the resolution arms load package
+      # entries, not the native sandbox payload, and an assets step that nothing reads would be a
+      # claim without a reader. A missing/drifted/unbuildable alpha tree is RED by name, like rc.5.
+      - name: Alpha host — materialize the pinned alpha.3 tree (measurement-only pin, tag → commit → version → build)
+        shell: bash
+        timeout-minutes: 30
+        run: node scripts/provision-next-host.mjs --host alpha --materialize
 
       - name: Next host — the rc.5 lane (real boot, native API A1–A6, provisioning negative controls)
         shell: bash

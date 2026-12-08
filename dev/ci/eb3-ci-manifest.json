@@ -677,6 +677,17 @@
           "why": "Task B (2026-11-19): the rc.5 tree's native sandbox payload is NOT in git (native/system/.gitignore ignores every platform package bin/), and its own build produces different bytes — measured 75450f92.../17352 B for bin/glibc/system.node vs the committed pin 54a9c25c.../17360 B — so a locally built addon is never the pinned host. This leg delegates to the ONE shared transport (provisionHostSandboxAssetsFromPackage, host 'next'): it fetches @deepseek-ai/node-addon-system-linux-x64@0.1.2 (npm has published exactly one version of that addon — HOST VERSION 0.2.2-rc.5 is a different fact from ASSET VERSION 0.1.2, and neither is derived from the other), verifies the registry's dist.integrity (sha512) AND the committed tarball sha256, then verifies every installed file's sha256 + byte length + mode 0o755 before publishing it, and finally re-verifies the tree with assertNextHostAssets. The step's argv is the CLI's own mode, deliberately NOT the legacy `provision-host-assets.mjs` step: two legs whose argv share a prefix make the whole-trailing-argv reader attribute one leg's tokens to the other (measured in this change's own dry run), so the next-host transport has its own entry point. No env, no skip flag; a missing/drifted asset is ASSET_MISSING / ASSET_DIGEST_DRIFT / ASSET_BYTES_DRIFT / ASSET_MODE_DRIFT and the leg goes red."
         },
         {
+          "id": "alpha host materialize (measurement-only pin: tag -> commit -> version -> build)",
+          "cmd": [
+            "node",
+            "scripts/provision-next-host.mjs",
+            "--host",
+            "alpha",
+            "--materialize"
+          ],
+          "why": "2026-12-09: round 129 added `alpha` (ALPHA_HOST, 0.2.3-alpha.3 @ 841f76d3c51966375ebed9b25512ebce4ac02079) to the MODES of tests/next-host/host-resolution-consistency.test.mjs and to its `every selector pins its OWN host generation and tree` arm, so that required leg needs a THIRD pristine tree — and no job provisioned one. Measured on run 48101142171 (census-runtime, head 8d633f3cb): seven arms RED with `NextHostMissingError ... tests/deepseek-harness-alpha`, i.e. the suite was right and the job was incomplete. Provisioning (not a skip) is what keeps `no matrix is green by one host` a measured claim: the arms compare our Node adapter and the shared Vite adapter per selector, and a declared NOT_RUN would print that claim while measuring two of its three hosts. Round 130 (owner ruling 2026-11-29) makes alpha.3 a MEASUREMENT-ONLY pin — the declared surface stays the RC line, `0.2.0-rc.2 || 0.2.2-rc.5` — so this leg measures the third pin and no product compatibility claim rests on it; that is also why there is NO `--assets` leg here, since the resolution arms load package entries and never the native sandbox payload. The distinguishing tokens `--host alpha` live in cmd (not check[]) for the reason this CLI family already records: a check[]-only distinction would let the rc.5 leg read this step as EXTRA_ARGUMENT. Same chain and same named refusals as rc.5 (TAG_DRIFT/HEAD_DRIFT/VERSION_DRIFT/INSTALL_FAILED/BUILD_FAILED/TREE_DIRTY, exit 1, no skip flag); the tree is gitignored and cloned/installed/built, never edited (CORE PATCH BUDGET = 0). Measured cost: 3 min hosted for the rc.5 step on the same run (16:07:41 -> 16:10:45); the alpha chain is the same shape."
+        },
+        {
           "id": "next host lane (node:test: real boot + native API A1-A6 + provisioning negative controls)",
           "cmd": [
             "node",
