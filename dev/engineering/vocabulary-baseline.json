@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "5e218655de302824b2539320f48c68d5abc6369a",
+  "generated_from": "d3f5e9a47bbdccb39ed2483f1a8a22c5b6cff045",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 365,
+        "files": 384,
         "path": 62,
-        "identifier": 963,
-        "prose": 419,
-        "occurrences": 1444
+        "identifier": 1274,
+        "prose": 421,
+        "occurrences": 1757
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -130,6 +130,64 @@
         },
         "docs/blueprint-authoring.md": {
           "identifier": 2
+        },
+        "docs/design/00-authority-and-generations.md": {
+          "identifier": 14
+        },
+        "docs/design/01-design-history.md": {
+          "identifier": 17
+        },
+        "docs/design/02-design-inventory.md": {
+          "identifier": 14
+        },
+        "docs/design/03-rejected-designs.md": {
+          "identifier": 24
+        },
+        "docs/design/11-gate-and-verdict-law.md": {
+          "identifier": 1
+        },
+        "docs/design/20-object-model.md": {
+          "identifier": 23
+        },
+        "docs/design/21-blueprint-language.md": {
+          "identifier": 7
+        },
+        "docs/design/22-capabilities-and-tool-io.md": {
+          "identifier": 9
+        },
+        "docs/design/23-permission-layers.md": {
+          "identifier": 4
+        },
+        "docs/design/24-blueprint-permission-computation.md": {
+          "identifier": 3
+        },
+        "docs/design/25-single-call-permission.md": {
+          "identifier": 11
+        },
+        "docs/design/26-lifecycle-and-control.md": {
+          "identifier": 6
+        },
+        "docs/design/27-execution-plane.md": {
+          "identifier": 29
+        },
+        "docs/design/28-persistence-and-authority.md": {
+          "identifier": 9
+        },
+        "docs/design/29-remote-and-ui.md": {
+          "identifier": 52
+        },
+        "docs/design/30-host-seams.md": {
+          "identifier": 8
+        },
+        "docs/design/40-implementation-status.md": {
+          "identifier": 37
+        },
+        "docs/design/41-audit-findings.md": {
+          "identifier": 38
+        },
+        "docs/design/CANON.md": {
+          "identifier": 5,
+          "prose": 2
         },
         "docs/migration/legacy-behavior-inventory.md": {
           "identifier": 2,
@@ -1204,11 +1262,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 369,
+        "files": 377,
         "path": 151,
-        "identifier": 7153,
-        "prose": 191,
-        "occurrences": 7495
+        "identifier": 7222,
+        "prose": 192,
+        "occurrences": 7565
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1317,6 +1375,31 @@
         "docs/TRIAL-GUIDE.md": {
           "identifier": 14,
           "prose": 1
+        },
+        "docs/design/01-design-history.md": {
+          "identifier": 3,
+          "prose": 1
+        },
+        "docs/design/02-design-inventory.md": {
+          "identifier": 3
+        },
+        "docs/design/03-rejected-designs.md": {
+          "identifier": 5
+        },
+        "docs/design/11-gate-and-verdict-law.md": {
+          "identifier": 1
+        },
+        "docs/design/22-capabilities-and-tool-io.md": {
+          "identifier": 1
+        },
+        "docs/design/27-execution-plane.md": {
+          "identifier": 42
+        },
+        "docs/design/30-host-seams.md": {
+          "identifier": 13
+        },
+        "docs/design/40-implementation-status.md": {
+          "identifier": 1
         },
         "docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md": {
           "identifier": 49
@@ -2524,11 +2607,11 @@
     },
     "p4t6": {
       "totals": {
-        "files": 112,
+        "files": 115,
         "path": 35,
-        "identifier": 356,
+        "identifier": 360,
         "prose": 243,
-        "occurrences": 634
+        "occurrences": 638
       },
       "files": {
         "census-art/census-run.txt": {
@@ -2656,6 +2739,15 @@
         "docs/alpha2-capability-completion-code-review.md": {
           "identifier": 1,
           "prose": 1
+        },
+        "docs/design/02-design-inventory.md": {
+          "identifier": 1
+        },
+        "docs/design/03-rejected-designs.md": {
+          "identifier": 2
+        },
+        "docs/design/11-gate-and-verdict-law.md": {
+          "identifier": 1
         },
         "docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md": {
           "identifier": 5,
@@ -2944,11 +3036,11 @@
     },
     "ute": {
       "totals": {
-        "files": 227,
+        "files": 229,
         "path": 140,
-        "identifier": 1691,
+        "identifier": 1696,
         "prose": 0,
-        "occurrences": 1831
+        "occurrences": 1836
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3021,6 +3113,12 @@
         },
         "docs/TRIAL-GUIDE.md": {
           "identifier": 10
+        },
+        "docs/design/03-rejected-designs.md": {
+          "identifier": 2
+        },
+        "docs/design/27-execution-plane.md": {
+          "identifier": 3
         },
         "docs/plans/memo/tinf-observer-20261119/README.md": {
           "identifier": 1
@@ -3766,11 +3864,11 @@
     },
     "PD-NN": {
       "totals": {
-        "files": 165,
+        "files": 167,
         "path": 58,
-        "identifier": 3360,
+        "identifier": 3363,
         "prose": 0,
-        "occurrences": 3418
+        "occurrences": 3421
       },
       "files": {
         ".github/workflows/census-runtime.yml": {
@@ -3829,6 +3927,12 @@
         },
         "docs/STATUS.md": {
           "identifier": 20
+        },
+        "docs/design/02-design-inventory.md": {
+          "identifier": 1
+        },
+        "docs/design/30-host-seams.md": {
+          "identifier": 2
         },
         "docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md": {
           "identifier": 19
@@ -5384,6 +5488,20 @@
         "vNext"
       ],
       "files": 1
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "docs/design: 20 篇中心设计文档首次入库，正文引用既有源码标识符与冻结文档文件名（vNext/a5sf/p4t6/ute/PD-NN/RNNN/trial.n），属对既有路径与历史的引用，不是新引入的临时标记",
+      "occurrences": 395,
+      "entries": 36,
+      "markers": [
+        "PD-NN",
+        "a5sf",
+        "p4t6",
+        "ute",
+        "vNext"
+      ],
+      "files": 19
     }
   ]
 }

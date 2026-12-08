@@ -1,0 +1,357 @@
+# 22 能力声明与工具 IO
+
+> 锚点基线：`d3f5e9a47`（worktree `.worktrees/i871-liveness`，分支 `gate-871-875`）。本文所有 `path:line` 均为该提交下亲自回读的行号；跨代引用一律写全相对路径，不加 `./`。
+>
+> 责任边界：本文只写三件事——模板 `capabilities` 五个部分各自的形状与去向、十五个团队工具的对外语义、以及工具 IO 上界与 spill 的设计要求。**单次调用的权限判定式**不在本篇（引 25）；权限分层与三个信封概念族的逐层展开在 23；加载期有效天花板的计算在 24；实现审计与未接线清单在 41。
+
+## 0 结论先行
+
+`capabilities` 不是一份"权限配置"，而是**五个彼此不同构的字段被放进同一个闭合块**：其中三个（`teamTools` / `skills` / `mcp`）是同一套 allow/deny 值、经六层优先级解析成策略单元后进入物化面；`builtinToolDeny` 是一条普通字符串表，**结构上不在优先级链里**，在解析之后作为一次 `tools.restrict({deny})` 施加；`permissions` 是唯一可选的部分，且**不经能力值映射**——模板的这个块不交给 `selectiveToTemplatePolicyValues`，而是被生产读取面直接读成参数级权限策略（`packages/domain/blueprint/src/schema.ts:361-367`、`packages/domain/policy/src/static-capability-source.ts:118-127`、`packages/runtime/src/plugin/permission-plane.ts:1202`）。
+
+十五个团队工具在实现上是**十三份手写字面 spec + 两份由同一个工厂生成的 spec**，后者只差一个动词参数（`tools.ts:1516-1677`、`:1699-1714`）。工具层自己不持有团队状态：每个工具都把调用交给 Runtime 的 facade / 控制服务 / 消息协调器 / 活动账本（`tools.ts:1-50`）。
+
+## 1 `capabilities` 的位置：逐模板，不是逐团队
+
+### 1.1 它挂在模板上
+
+`capabilities` 是模板闭合字段表的最后一项，与 `templateId` / `displayName` / `description` / `persona` / `modelPreference` / `contextPolicy` 并列（`packages/domain/blueprint/src/schema.ts:350-359`）。`LeaderTemplate` 与 `MemberTemplate` **共用同一份模板 schema**，Leader 只由位置区分，不由字段区分（`packages/domain/blueprint/src/schema.ts:343-349` 的注释）。
+
+因此"某成员能用哪些团队工具"这个问题的答案，位置在**模板**上，不在团队级。团队级另有一个 `capabilityPolicy` 字段（逐能力名给 `allow|deny`），它与模板的 `capabilities` 是两个不同的东西：前者只产出 `deny` 值，后者才是逐项声明（见 §5.3）。
+
+### 1.2 五个字段的闭合与必填性
+
+```ts
+export const BLUEPRINT_CAPABILITIES_FIELDS: readonly string[] = [
+  'teamTools', 'builtinToolDeny', 'skills', 'mcp', 'permissions',
+]
+```
+
+（`packages/domain/blueprint/src/schema.ts:361-367`）
+
+闭合检查在 `assertNoUnknownFields(record, BLUEPRINT_CAPABILITIES_FIELDS, ...)` 一处完成，五个字段之外的键一律被拒（`packages/domain/blueprint/src/validate.ts:969`）。
+
+`capabilities` 本身又是模板的闭合字段之一：模板字段表把 `capabilities` 与 `templateId` / `persona` / `contextPolicy` 等并列（`packages/domain/blueprint/src/schema.ts:350-358`，`capabilities` 在第 357 行）。因此它是**逐模板**的声明，蓝图层没有同名的团队级键——团队级只有一个 `capabilityPolicy`（§5.3），两者的关系是"团队层收窄、模板层声明"。
+
+必填性分两档：
+
+| 字段 | 类型 | selective 模式下 | legacy 模式 |
+| --- | --- | --- | --- |
+| `teamTools` | `AllowEntry \| DenyEntry` | 必填（`packages/domain/blueprint/src/validate.ts:971`） | 整块缺席，五字段都不存在 |
+| `builtinToolDeny` | `readonly string[]` | 必填（`packages/domain/blueprint/src/validate.ts:977-980`） | 同上 |
+| `skills` | `AllowEntry \| DenyEntry` | 必填（`packages/domain/blueprint/src/validate.ts:972`） | 同上 |
+| `mcp` | `AllowEntry \| DenyEntry` | 必填（`packages/domain/blueprint/src/validate.ts:973`） | 同上 |
+| `permissions` | `TemplatePermissionPolicy` | **可选**（`packages/domain/blueprint/src/validate.ts:1033-1039`） | 同上 |
+
+类型定义在同处声明了这一点：`permissions` 带 `?`，其余四个不带（`packages/domain/blueprint/src/types.ts:149-160`）。类型注释把五者的分工写成一句话——三个 allow/deny 域、一条内置工具禁表、一个可选的静态权限策略（`packages/domain/blueprint/src/types.ts:137-148`）。
+
+### 1.3 两种形态与它们的后果
+
+`capabilities` 缺席 = **legacy 模式**，`staticCapabilitiesOf` 返回 `{ mode: 'legacy' }`，物化面走 0.1.0-rc.1 的行为（`packages/domain/policy/src/static-capability-source.ts:60-64`）。`capabilities` 存在 = **selective 模式**，返回一个逐字段结构（同文件 `:70-80`）。
+
+两种形态在物化面上是"全量"与"按声明"的差别，不是一个开关的两档松紧：legacy 模式下团队工具目录**全量注册**，selective 模式下只注册 `teamTools` 允许的那些（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:2164-2169`，2026-12-08 复核）。这条差别是 alpha.1 的既定行为，注释就写在选择器调用点上方。
+
+### 1.4 空 allow 是一个独立的值，不是"未指定"
+
+selective 模式下三个值性字段**即使 `allow(items: [])` 也显式进入** `TemplatePolicy.values`，注释给出的理由是：显式空 allow 是"全部拒绝"这一独立策略值，若省略，低优先级的 Blueprint / PolicyState 会赢得优先级（`static-capability-source.ts:140-152`）。
+
+生产读取面还要多做一步归一化：领域映射器把空 allow 原样吐出，而冻结的解析器把空 allow 视为 malformed（"use kind:'deny' for no items"），所以 `readTemplatePolicy` 把空 allow 改写成 `{kind:'deny'}`（`packages/runtime/src/plugin/vnext/root.ts:2707-2724`，2026-12-08 复核）。这是**形状归一**，不是语义改写：两侧都表示"零项"。
+
+## 2 三个 allow/deny 单元：`teamTools` / `skills` / `mcp`
+
+### 2.1 一套语法，两个形状
+
+三个字段共用同一个类型：
+
+```ts
+export interface AllowEntry { readonly kind: 'allow'; readonly items: readonly string[] }
+export interface DenyEntry { readonly kind: 'deny' }
+```
+
+（`packages/domain/blueprint/src/types.ts:162-171`）
+
+`deny` 形状**不允许携带任何额外键**：校验器在 `kind === 'deny'` 分支列出除 `kind` 外的键并拒绝（`packages/domain/blueprint/src/validate.ts:912-921`）。这一条决定了表达能力：**不存在"允许全部、除了 X"的写法**。要么列举允许集，要么整域置空。同理，allow 分支只允许 `kind` + `items` 两个键（`packages/domain/blueprint/src/validate.ts:943-950`）。
+
+单项名字上限 `CAPABILITY_ITEM_MAX_LENGTH = 128`（`packages/domain/blueprint/src/schema.ts:549-550`），校验器逐项检查非空、长度、类型（`packages/domain/blueprint/src/validate.ts:933-941`）。
+
+### 2.2 值的语义：集合成员关系，没有通配
+
+`teamTools` 的值由 `selectTeamTools` 消费，语义只有两条：`deny` 返回空集；`allow(items)` 按**名字成员关系**过滤，保序、去重，目录里不存在的名字被静默忽略（`packages/tools/src/tool-selector.ts:13-18`、`:33-58`）。没有通配符、没有正则、没有前缀匹配——`allowed.has(tool.name)` 是唯一的判定（同文件 `:44-48`）。
+
+`allow(items: [])` 与 `deny` 在这个消费点上结果相同（都为空集），但两者在优先级链上**不是同一个值**（见 §1.4、§5.2）。
+
+### 2.3 `skills` 的物化
+
+团队技能有两层：插件自带的技能目录由 `TeamSkillsProvider` 以 rank 550 注册在同一进程的 `skills` 服务上（高于所有用户可控根 100–500，低于 DSH 自带可信根 600，`packages/runtime/src/plugin/team-skills.ts:26-29`）；模板的 `skills` 字段则在这之上做一次目录查找式过滤，`allow(items)` = 按 id 查目录，`deny` = 零技能，未知 id **跳过并记一条 observation**，不崩 agent（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:2175-2186`，2026-12-08 复核）。
+
+"跳过而不是拒绝"是这一处的稳定性选择：物化发生在 agent setup 内，跳过让一个写错 id 的模板仍能启动，代价是模板里的拼写错误只在 observation 里可见。
+
+### 2.4 `mcp` 的物化与初始授权
+
+MCP 的物化是**逐服务器求交**：一个服务器被挂载，当且仅当它的模板条目允许它、且它的耐久策略视图允许它（`agent-bindings.mjs:3344-3349`，2026-12-08 复核）。模板条目与耐久决策都只是必要条件的另一半，任何一半说不，就不挂。
+
+模板层的初始 MCP 授予由 `initialMcpGrantOf` 派生，规则写在函数注释里：只有显式 `allow` 且**点名了至少一个服务器**才产生授予；`allow(items: [])`、`deny`、legacy 模板都贡献空（`static-capability-source.ts:84-112`）。这条规则与 §1.4 的空 allow 归一化是两码事：前者管"是否产生一个授予",后者管"如何把空 allow 交给冻结解析器"。
+
+## 3 `builtinToolDeny`：一条不在优先级链上的禁表
+
+### 3.1 它在结构上就不是一个策略值
+
+`builtinToolDeny` 的类型是 `readonly string[]`，不是 `AllowEntry | DenyEntry`（`packages/domain/blueprint/src/types.ts:152-153`）。它也不产生任何 values 单元——`selectiveToTemplatePolicyValues` 的注释直说了原因：解析器没有"负向工具单元"，禁表**在解析之后**施加，而不是作为一个优先级值（`static-capability-source.ts:118-127`）。
+
+这一点决定了它与 `teamTools` 的叠加不是"两个 deny 比大小"，而是**两种不同机器的串联**：`teamTools` 是值（可被更高层放宽，见 §5.2），`builtinToolDeny` 是解析后的一次减法（无法被任何层放宽，因为它不在链上）。
+
+### 3.2 施加时机：冻结顺序里的第四个位置
+
+物化顺序被逐字写在代码里：model selection → `agentPresets.mount` → A5-PR1 Guard → `builtinToolDeny` → Team tools → Team skills → MCP（`agent-bindings.mjs:2025-2031`，2026-12-08 复核）。
+
+`tools.restrict({deny})` 的作用面是**继承来的**工具（父作用域 / 全局 / 预置基座），而团队工具是在该 agent 的 own scope 里注册的（`agent-bindings.mjs:2015-2022` 与 `:2164-2169`）。所以代码注释把结论写成一句硬话：**禁表永远不是团队工具禁表，它无法隐藏一个团队工具**（`:2018-2022`，2026-12-08 复核）。
+
+由此得到本节最重要的叠加事实：`builtinToolDeny` 与 `teamTools` 作用在**两个不相交的名字集合**上——前者只能减内置工具，后者只能减团队工具。二者不会互相遮蔽，也不会互相补足。
+
+### 3.3 可禁名字的面：全局 ∪ 预置祖先
+
+"哪些名字可以被禁"不是一份硬编码白名单，而是运行时读出来的观测：可禁面 = 全局工具 ∪ 该 agent 的预置祖先作用域名字；`scopeOnly` 名字是 agent 自己的注册（不可 restrict）；`complete: false` 表示还没看到任何 agent/preset 作用域，此时必须拒绝而不是猜（`packages/runtime/src/plugin/s6-remote.ts:1156-1164`）。
+
+同一份观测有两个消费者：授权期的探测（`intent.probe` / validate-save）与 boot 期的分流。名字不在可禁面时，boot **不拒绝整行**，而是把该名字丢弃并记一条降级事实，原因是修复前一个过期名字会让 leader 的 setup 失败、readiness 永久 `failed`（`agent-bindings.mjs:2037-2068`，2026-12-08 复核）。两个 typed 码分别覆盖"名字未知"与"面不可读"（`packages/runtime/src/plugin/types.ts:796-812`）。
+
+面不可读时是 fail closed，代码里没有合成名字的路径：注释明确写着名字从不被合成、`readDocument` 行从不被解析成工具名（`packages/runtime/src/plugin/host.ts:2205-2236`）——模块到工具的映射不是公开契约。
+
+### 3.4 名字是精确名，不做清洗
+
+校验器把每条 `builtinToolDeny` 当**精确内置工具名**处理，并给出三条拒绝理由，全部在 parse 期发生：控制字符、空白（含内嵌）、C1 与不可见/格式码点（`packages/domain/blueprint/src/validate.ts:999-1035`）。注释给出的逻辑是链条式的：执行侧把条目原样交给 `tools.restrict({ deny })`，后者按字符串相等匹配实时可禁集，因此带空白或控制字符的名字**不可能**存在于那里；清洗会静默改变"禁的是哪个工具"，所以宁可拒绝（`packages/domain/blueprint/src/validate.ts:989-998`）。
+
+不 trim、不折叠大小写、不改写：合法名字原样进入哈希（同段注释）。
+
+## 4 `permissions`：唯一可选的部分，且不经能力值映射
+
+`permissions` 是五部分里唯一带 `?` 的（`packages/domain/blueprint/src/types.ts:158-159`）。缺席的含义被写死："该模板完全没有参数级权限语义"（legacy / alpha.1 行为，逐字节不变，`packages/domain/blueprint/src/types.ts:147-148`）；物化面上，缺席 = 不装 permission listener（`agent-bindings.mjs:1713-1726`，2026-12-08 复核）。
+
+存在时它是一个闭合的四字段块：`default` / `allow` / `ask` / `deny`（`packages/domain/blueprint/src/schema.ts:511`），`default` 只接受 `ask` 或 `deny`——`allow` 不是合法默认值，理由是默认 allow 会静默扩权（`packages/domain/blueprint/src/schema.ts:493-498`）。规则的 `tool` 被闭到七个工具名（`packages/domain/blueprint/src/schema.ts:483-491`），`resource` 被闭到 `exact` / `subtree` / `any` 三个资源种类（`packages/domain/blueprint/src/schema.ts:501-508`）。
+
+它与信封层之间有一条**跨字段的组合约束**：成员模板若声明了至少一条 `ask` 规则，其 `memberEnvelopes` 条目必须在 `allow` 里带 `request-control`，否则整份文档在加载期被拒，子码 `MEMBER_ASK_WITHOUT_CONTROL`（`packages/domain/blueprint/src/schema.ts:196-230`、`:225-227`）。理由写在注释里：一个 hold 住的调用能否走 Alpha.6 approval case，取决于宿主的路由配置与编译后的 `toolBindings`——那是蓝图看不见的事实，所以规则采取保守但静态可判的形态。
+
+这里要区分两件事：**模板的这个块**不经能力值映射；但**解析器的能力名集合里确实有** `permissions`（`packages/domain/policy/src/types.ts:77-83`），那个单元由 `capabilityPolicy` 等别的来源写入，与本块不是同一条通道。
+
+`permissions` 的**语义**（三值可表达性、lane 叠加、单次调用的判定）不在本篇：分层见 23，加载期计算见 24，单次判定式见 25。
+
+## 5 谁压过谁：叠合规则
+
+### 5.1 六层，升序
+
+Team 自有值层是一份固定顺序的数组：`blueprint` < `policyState` < `template` < `templateOverlay` < `instanceOverlay` < `humanOverride`（`packages/domain/policy/src/types.ts:101-150`）。解析器逐单元取最高优先级的候选，一个 Team 层都没给的单元 fail closed 为 deny（`packages/domain/policy/src/resolve.ts:14-24`）。
+
+### 5.2 `deny` 是普通值，可以被更高层放宽
+
+这一点与直觉相反，但在代码与注释里都是明文：`deny` 是优先级序列里的一个普通值，**不是单调收窄**；更高层可以合法放宽低层的 deny，例如一次显式人类 override 重新授予蓝图拒绝过的东西（`packages/domain/policy/src/types.ts:85-96`）。
+
+因此 `teamTools: {kind:'deny'}`（模板层）与 `capabilityPolicy.<cell>: 'deny'`（蓝图层）在解析里是可比的两个候选，模板层更高，模板的 allow 会赢（`packages/domain/policy/src/types.ts:101-150`）。这正是"团队级只产 deny、模板级才是逐项声明"这一分层设计的机制基础。
+
+### 5.3 团队级的 `capabilityPolicy` 只写 deny
+
+`capabilityPolicy` 是蓝图顶层字段（`packages/domain/blueprint/src/schema.ts:255`、`packages/domain/blueprint/src/types.ts:502`），但它是逐能力名的 `allow | deny` 决策表（`packages/domain/blueprint/src/validate.ts:1671-1686`）。生产读取面只把 `deny` 变成 values 单元，`allow` 被丢弃：
+
+```ts
+for (const capabilityName of CAPABILITY_NAME_VALUES) {
+  if (policy[capabilityName] === 'deny') values[capabilityName] = { kind: 'deny' }
+}
+```
+
+（`packages/runtime/src/plugin/vnext/root.ts:546-557`，2026-12-08 复核）
+
+读取入口 `readBlueprintEnvelope` 把这份 values 当作蓝图层交出去（`packages/runtime/src/plugin/vnext/root.ts:2674-2677`，2026-12-08 复核）。"团队级只能收窄、不能授予"不是文档口号，而是这段代码的形状。
+
+循环遍历的 `CAPABILITY_NAME_VALUES` 是解析器的**五个**闭合能力名，规范顺序为 `model` / `tools` / `permissions` / `skills` / `mcp`（`packages/domain/policy/src/types.ts:77-83`）。所以 `capabilityPolicy.permissions: 'deny'` 同样会铸出一个 `permissions` 单元。能力名与 `capabilities` 字段不是同一套集合：`model` 没有对应字段，`builtinToolDeny` 不是能力名，模板的 `capabilities.permissions` 块也不写入这个单元（§4）；模板侧的能力域映射表只覆盖三个单元格（`tools` / `skills` / `mcp`，`static-capability-source.ts:30-37`）。`capabilityPolicy` 的键不要求落在闭合集合内，不在集合里的名字在读取面被跳过（`packages/runtime/src/plugin/vnext/root.ts:543-544`，2026-12-08 复核）。
+
+### 5.4 外部硬事实在第二阶段求交
+
+六层之上还有一组非 Team 的事实：宿主天花板与能力存在性探测。它们不属于任何 Team 层，**任何 Team 行为者（含人类 override）都不能绕过**（`packages/domain/policy/src/types.ts:336-345`）。解析器把它们放在第二阶段做交集，与本篇的五部分无直接结构关系，但决定了"上层赢"这件事的天花板。
+
+### 5.5 三条规则并置后的完整叠合
+
+把 §3 与 §5 合起来，五个部分在运行时是**三条互不交叉的路径**：
+
+1. **值路径**：`teamTools` / `skills` / `mcp` → 三个策略单元 → 六层解析 → 物化（`static-capability-source.ts:145-152`、`packages/runtime/src/plugin/vnext/root.ts:2699`、`agent-bindings.mjs:2164-2186`，2026-12-08 复核）。
+2. **解析后减法路径**：`builtinToolDeny` → `tools.restrict({deny})` → 只作用于继承面（§3.2）。
+3. **直读路径**：模板的 `capabilities.permissions` 块 → 静态策略 → permission listener（§4）。
+
+三条路径的读取源也不同：值路径的解析结果来自 `PolicyReader`（`packages/runtime/src/plugin/vnext/root.ts:2668-2703`，2026-12-08 复核），而物化调用点接收的是 `staticCapabilitiesOf(...)` 的返回值，即**模板静态块本身**（`agent-bindings.mjs:1733`、`:2164`，2026-12-08 复核）。因此在代码里，"解析面"与"物化面"是两个读取处：模板层的改动对两者同时生效，更高层（`policyState` / overlay / `humanOverride`）出现在解析结果中，而物化路径不读它们。
+
+这不是本篇的推断，而是两个调用点的参数来源差异；其后果（哪些单元在何处可见）属于 24 的加载期计算范围。
+
+## 6 十五个团队工具
+
+### 6.1 目录：十三份字面 spec + 两份生成 spec
+
+工厂里的 spec 列表有十五项（`tools.ts:1699-1714`）。其中十三项是各自独立的函数，返回值直接写死名字与描述；后两项是同一个工厂的两次调用：
+
+```ts
+    permissionSpec('grant'),
+    permissionSpec('revoke'),
+```
+
+（`tools.ts:1713-1714`）
+
+工厂签名是 `function permissionSpec(verb: 'grant' | 'revoke'): ToolSpec`（`tools.ts:1516-1518`），名字在函数体内由动词构造：`const toolName = verb === 'grant' ? 'team_grant_permission' : 'team_revoke_permission'`（`tools.ts:1526`）。名字、描述、拒绝文案里的自称都绑在同一个 `toolName` 上（`tools.ts:1554`），所以两个工具除了动词之外没有第二处差异。
+
+`TeamToolSet` 的文档注释说明这个集合**不是冻结的十三**：C1、归档轮、PR4 round 5 各自扩展过它（`tools.ts:1683-1692`）。这是"十五"这个数字的来源，也是代码对自己**不是闭集**的自我声明。
+
+### 6.2 全表
+
+`rootSessionId` 与 `requestToken` 是十五个工具共有的必填参数，下表不再重复。"守卫"列指是否经过末段 guard 咨询（§6.4）。
+
+| # | 工具名 | 其余必填参数 | 守卫 | 同步/异步 | 结果 `status` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `team_list_members` | — | 无 | 同步 | `executed` |
+| 2 | `team_list_templates` | — | 无 | 同步 | `executed` |
+| 3 | `team_inspect_config` | `targetInstanceId` | 无 | 同步 | `executed` |
+| 4 | `team_create_member` | `delegationTemplateId`、`label` | 无 | 同步 | `executed` |
+| 5 | `team_delegate` | `label`、`prompt`（+ 恰好一个 `delegationTemplateId` / `delegationInstanceId`） | 仅续作形态 | 默认异步 | `executed` |
+| 6 | `team_follow_up` | `targetInstanceId`、`prompt` | 有 | 默认异步 | `executed` |
+| 7 | `team_collect` | `requestTokens` | 无 | 同步 | `executed` |
+| 8 | `team_send_message` | `recipientInstanceId`、`body` | 有 | 同步 | `delivered` |
+| 9 | `team_report_progress` | `instanceId`、`subject`、`progress` | 有 | 同步 | `progress-recorded` |
+| 10 | `team_request_control` | `kind`、`targetInstanceId`、`actionName` | 无 | 同步 | `control-requested` |
+| 11 | `team_resolve_control` | `requestId`、`decision` | 无 | 同步 | `control-resolved` / `control-escalated` |
+| 12 | `team_list_pending_control` | — | 无 | 同步 | `pending-control-listed` |
+| 13 | `team_archive_member` | `targetInstanceId` | 有（+ Leader-only） | 同步 | `executed` |
+| 14 | `team_grant_permission` | `targetInstanceId`、`rules` | 无（仅 Leader-only 前置 + 未接线拒绝） | 同步 | `permission-mutated` |
+| 15 | `team_revoke_permission` | `targetInstanceId`、`rules` | 无（仅 Leader-only 前置 + 未接线拒绝） | 同步 | `permission-mutated` |
+
+表列依据：名字与必填数组逐项来自 `tools.ts:532-1410`（十三份字面 spec）与 `tools.ts:1533-1544`（生成 spec 的属性块与必填数组）；守卫列来自模块头的委派表（`tools.ts:5-38`）与各 `run` 内的 `executeGuarded` 调用，全文只有五处：`:737`（delegate）、`:785`（follow_up）、`:874`（send_message）、`:964`（report_progress）、`:1367`（archive_member）——`permissionSpec` 的整个工厂体内没有守卫调用（`tools.ts:1516-1677`）；`status` 列来自结果联合的定义（`packages/tools/src/types.ts:102-142`）。
+
+### 6.3 公共入口：每个工具都先过四道同一道闸
+
+十五个 spec 被包成定义时共用同一个包装器（`tools.ts:461-527`）：参数必须是 JSON 对象；`rootSessionId` 必填（上限 255，`tools.ts:146`）；`requestToken` 经 `validateRequestToken` 校验；调用者身份从执行上下文解析（`tools.ts:278-300`）。参数模式固定为 `additionalProperties: false`（`tools.ts:468-473`），所以多传一个键是 schema 级拒绝，不是静默忽略。
+
+第四道闸是**调用根绑定**：调用会话自己的所属根必须等于请求里写的根，否则在 `spec.run` 之前返回 `TEAM_TOOL_CALLER_ROOT_MISMATCH`（`tools.ts:495-512`、码定义 `packages/tools/src/tokens.ts:64`）。注释说明了它防的具体错：每个团队的 leader 都解析成同一个 `inst-leader`，没有这道闸时 A 队 leader 指向 B 队根会被当成 B 队 leader 重新校验。
+
+渲染方式只有一种：结果整体 `JSON.stringify` 成一段文本（`tools.ts:474-478`）。这就是"结果是无损 JSON"的实现含义——没有摘要、没有字段裁剪。
+
+### 6.4 守卫：末段咨询，拦截即零副作用
+
+被守卫的操作在**执行前一刻**咨询控制服务的末段 guard（`packages/tools/src/guard.ts:1-36`）。裁决只有两类：`allowed: true`（允许已被消耗，恰好一次）与 `no-request`（该精确 scope 没有耐久请求，落到 Runtime facade，由 facade 继续强制身份、权限、信封与配额）→ 继续；其余原因（`request-pending` / `decision-deny` / `request-stale` / `allow-consumed` / `scope-mismatch` / `target-stale`）→ fail closed，Runtime **永不被调用**，零副作用（`guard.ts:12-20`、`:44-56`）。
+
+包装器 `executeGuarded` 的规则是：目标 id 匹配 instance-id 文法 → 必须咨询，裁决为最终；不匹配（标签、模板 id）→ 不咨询，直接交给 delegate，由 Runtime 的实例寻址解析在**不执行**的前提下 live-reject（`tools.ts:353-391`）。工具层不加第二道检查、不加缓存、不留旁路——控制服务仍是审批状态的唯一权威（`guard.ts:28-30`）。
+
+`team_send_message` 与 `team_report_progress` 的守卫目标是**接收者/被报者**，不是调用者（`tools.ts:874`、`:964`）；归档的守卫目标是被操作者（`tools.ts:1367`）——**两个权限工具不经过守卫**：`permissionSpec` 体内没有 `executeGuarded` 调用，治理面的末段咨询不由工具层承担。
+
+拦截不是异常：`blocked` 是结果联合里的一个普通成员，形状固定为 `toolName` + `correlation`（即请求 token）+ `reason`（闭合的 `ControlGuardBlockReason`），外加可选的 `requestId` / `decisionSequence`（`packages/tools/src/types.ts:226-233`）。模块头把设计意图写成一句：有类型的业务拒绝与守卫拦截都**以结果结案**，模型看到的是普通控制流，只有非预期错误才 throw（`tools.ts:70-73`）。所以"被拦住"与"工具崩了"在模型面上是两种不同的东西。
+
+### 6.5 异步：默认不等待，结果靠同一个 token 读回
+
+`team_delegate` 与 `team_follow_up` **默认异步**：不带 `async` 参数时，调用在 Phase A 耐久准入提交后立刻返回，effect 携带 `workStatus: 'admitted'`、`settled: false`、没有结果；工作单元在 Team runtime 里分离执行，调用方信号不再取消它；终态由 `team_collect` 用**同一个 request token** 读回，且该耐久结果能活过重启。只有显式 `async: false` 才回到同步 alpha.2 行为（`tools.ts:43-58`）。
+
+代码里的判据是一行三目：`const execution = args['async'] === false ? 'sync' : 'async'`（`tools.ts:717`、`:784`）。工具层**总是**显式发送 `execution`，因此 facade 自己的"缺席=同步"默认在模型面上不可达（同段注释）。
+
+`team_collect` 是这条链路的读端：它按 token 批量报告"仍在跑"或终态成员结果，对运行中的单元额外给出子会话最后活动、停机时长与持续 LLM 失败；它**只读**——不写任何东西、不投递任何东西（`tools.ts:806-826`）。批量上限 64 个 token（`tools.ts:820-824`）。
+
+### 6.6 request token 纪律
+
+`requestToken` 是调用方的**稳定逻辑操作令牌**：同一逻辑操作的多次重试必须用同一个 token，不同逻辑操作必须不同；它同时是 facade 的幂等/审计身份与控制面的关联身份（`packages/tools/src/tokens.ts:1-12`）。空 token 或超长 token 在**任何 runtime 调用之前**被拒（上限 128，`tokens.ts:21`、`:166-168`）。
+
+控制面上这条纪律是显式的：`team_request_control` 把 `correlation: ctx.requestToken` 交给控制服务，注释写明"请求 token 就是关联"——它把请求、裁决与之后那次受守卫的执行绑成**一个**逻辑操作（`tools.ts:1033-1046`）。
+
+同步工具的重试因此是安全的：同一个 token 重发同一个操作，被 facade 的幂等面吸收；跨工具复用同一个 token 则不是"重试"，是把两个操作声明成同一个。
+
+长度上有两条互不相干的纪律：token 上限 128（`tokens.ts:21`），`rootSessionId` 上限 255（`tools.ts:146`）。前者是逻辑操作身份的长度，后者是会话标识的长度，两个常量各自独立，不存在把 token 塞进会话标识的换算。
+
+### 6.7 返回的 `changed` 是什么意思
+
+`changed` 只出现在 `permission-mutated` 这一个结果形态上，类型注释写的是"耐久效果（治理面的去重感知答案）"（`packages/tools/src/types.ts:126-135`）。它的赋值是严格相等比较：`changed: settled.value['changed'] === true`（`tools.ts:1650`）。
+
+它回答的问题是"这次调用是否真的改变了一条耐久规则集"，而不是"调用是否成功"。两个 `changed: false` 的来源都在工具层注释里：规则集相等的重放是内核 no-op（`tools.ts:1615-1620`），以及一次上升被转成耐久审批提案时**什么都没写**（`tools.ts:1652-1672`）。后者还附带一条 `hint`，说明同一个变更必须在审查者记录 `allow` 之后**重投**才会提交，pending 结果本身永远不是授予（`tools.ts:1660-1672`）。
+
+### 6.8 Leader-only 的三个工具
+
+`team_archive_member`、`team_grant_permission`、`team_revoke_permission` 在任何效果之前先检查调用者是不是 Leader，不是就返回 `rejected`——归档这一道更在守卫咨询之前（`tools.ts:1353-1365`），权限工具的工厂体内没有守卫，这道检查就是它的第一道闸（`tools.ts:1546-1556`）。三个拒绝各有自己的码（`tokens.ts:44-59`）。注释点明了为何这道检查必须在最前：一个把该工具授予成员的蓝图，不能因此物化出一个成员侧的归档或权限变更（`tools.ts:1353-1356`）。
+
+`team_grant_permission` / `team_revoke_permission` 还有第二个前置：宿主没有注入治理端口时返回 `TEAM_TOOL_PERMISSION_UNWIRED`，零写入（`tools.ts:1557-1564`、`tokens.ts:53-56`）。规则语法是闭合的：`operationClass` 取七个工具名（不是 `fs.read` 这类 lane 拼写），`matcher` 取 `exact` / `subtree` / `exec`，单次最多 32 条（`tools.ts:1394-1397`、`:1520-1524`）。
+
+## 7 工具 IO 上界
+
+### 7.1 上界有两个乘数，不是一个
+
+Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调用遵守 `EffectiveIo(member,tool,call) ⊆ MemberCeiling(member) ∩ ToolRestriction(member,tool)`（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:5`）。工具级 `allow all` 不是成员天花板的提升，未声明的工具限制也不能超过成员天花板（同处）。
+
+`memberIoCeilings` 就是这条关系里的**左乘数**。它的存在理由被写在字段定义里：`toolBindings[].io` 是逐工具的，`toolBindings[].owner` 是工具的作者来源而不是成员身份，a4 的 `memberEnvelopes` 携带的是变更操作令牌而不是文件/网络 IO，所以这条关系需要一个"逐成员"的作者载体，而它此前不存在（`packages/domain/blueprint/src/blueprint-v4.ts:62-80`）。
+
+### 7.2 它治理什么：三条 lane，一套共享语法
+
+`memberIoCeilings` 是 v4 的第二个专属族，族名常量为 `BLUEPRINT_V4_MEMBER_CEILING_FAMILY = 'memberIoCeilings'`（`blueprint-v4.ts:87`）。每个条目的闭合形状只有两个键：`templateId` 与 `io`（`blueprint-v4.ts:89-90`）。`io` 内部是三条 lane：`read` / `write` / `network`（`blueprint-v4.ts:105`）。
+
+三条 lane 的模式集是闭合的：读写两轴只有 `all` 与 `restricted`（`blueprint-v4.ts:107-112`），网络轴有 `allow` / `restricted` / `deny`（`blueprint-v4.ts:114-120`）。每个模式**必须且只能**携带自己那组键——没有默认值，`restricted` 必须显式给出 `allow` / `ask` / `deny` 三个列表（同处，注释标为 "D-03, no defaults"）。
+
+复用的关键在注释里：一个条目的 `io` 块与 `toolBindings[].io` **形状相同、模式变体相同、locator 法则相同、零归一化相同**，lane 校验器是同一份代码；唯一的新事实是那个闭合的 `templateId` 引用（`blueprint-v4.ts:62-80`）。它不是一个第二语言。
+
+这套词汇也不只属于 v4：v5 core 是 `extends Omit<TeamBlueprintV4Core, 'schemaVersion'>` 再加一个 `reviewRouting`（`packages/domain/blueprint/src/blueprint-v5.ts:101-104`），所以同一份 ceiling 作者面、同一组 lane 校验器、同一个编译器覆盖两个 schema 版本。升版没有为 IO 上界引入第二套写法，`memberIoCeilings` 在两个版本里是同一个族。
+
+### 7.3 缺席 = 没有天花板，不合成
+
+`memberIoCeilings` 是可选的，且只在存在时进哈希；注释明确：**一个没有条目的成员没有天花板**，绝不会被合成成 `read: all`（`blueprint-v4.ts:83-85`、`:200-210`）。同一条纪律也写在 `toolBindings` 上（`blueprint-v4.ts:83-85`）。
+
+### 7.4 从作者载体到真实执行面
+
+把作者载体变成真实执行面的路径在 `product-assembly`：它的输入是 v4 词汇已经有的两个族（`memberIoCeilings[].io` 与 `toolBindings[]` 的 `io` + `execution`），做法是把声明转成一份 v4 蓝图**源**，交给**同一个**已发布解析器与**同一个**编译器（`compileMemberPolicy` / `projectToolIoRestriction` / `compileEffectiveIo`），然后通过证据行用的同一批 seam 挂载（`packages/runtime/team-services/src/product-assembly.ts:11-24`）。
+
+模块注释同时列出这个面**不拥有**的维度，并且是拒绝而不是降级：`confined-subprocess` 的绑定需要进程面，而 binding realm 只拥有 `fs`，所以以 `SUBPROCESS_UNCONFINED_REALM` 拒绝；`delegated-remote` 与任何收窄网络轴的声明以 `NETWORK_UNCONFINED_REALM` 拒绝；越出本行自己绑定蓝图的声明以 `REALM_DECLARATION_EXCEEDS_BLUEPRINT` 拒绝（`product-assembly.ts:36-57`）。
+
+拒绝面比上面三个码更细：收窄网络的 `network: restricted` 被编译器以 `IO_POLICY_UNSUPPORTED` 拒、以 `MEMBER_POLICY_UNAVAILABLE` 上浮（`product-assembly.ts:43-47`）；形状不合法或 `authorization: deny` 无法兑现则以 `REALM_DECLARATION_INVALID` 拒绝（`:48-52`）。模块把总则写成一句：**无法表达的声明一律拒绝，绝不被静默挂载成一个更窄的答案**（`:56-57`）。这条与 §7.3 的"不合成"是同一条纪律的两个面：一个拒绝写，一个拒绝补。
+
+`a5sfMemberPolicies` 这条声明面在产品配置里存在，但仓库内没有任何 shipped 组合/预置声明它（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md` 第 55 行那一格的末段，2026-12-08 复核）。这是"机制在、产品未启用"的状态，与 §8 的实现空白是两件事。
+
+### 7.5 天花板与审批不是一回事
+
+同一个模块把边界写得比本篇需要更重，这里只取与本篇相关的一句：声明**不是**审批权威也不是授予；`approvedOnce` 在编译绑定被传成 `false`，理由是审批与硬天花板无关（`product-assembly.ts:23-30`）。也就是说，IO 上界不是"审批通过就放开"的对象——审批决定一次调用是否执行，天花板决定执行时能触及什么。
+
+## 8 spill：越界结果的去处与读回
+
+### 8.1 问题不是"结果太大"，是两套边界不一致
+
+DSH 把 workspace-write 当作**写入**边界而不是读取边界，并且会把超限的工具结果、grep/glob 完整结果、session-reference 内容、shell 输出 spill 到工作区之外的临时位置。Team 的 strict-read 则限制 agent 读取工作区外文件。两者的交点被写成一段失败序列：DSH 产生合法 spill → 模型拿到 locator → Team strict-read 认为它是工作区外普通文件 → `read` 被拒（`docs/plans/finished/ADR-strict-read-core-spill-plugin-layer.md:11-25`）。
+
+设计约束因此是七条并列的硬条件，其中与本篇直接相关的三条是：工作区外普通文件仍不可读；**知道 locator 不等于获得权限**；不信任 `/tmp`、spill root、`dsh-spill-*`、文本 notice 等路径启发式（同文件 `:27-36`）。
+
+### 8.2 设计答案：逐 artifact 的正向读能力，主体是产出者
+
+设计给出的机制是 `ArtifactReadGrant`——运行期签发的、只针对一个精确 artifact 的正向 `read` 能力；它不进入蓝图的 allow/ask/deny lane（`ADR-strict-read-core-spill-plugin-layer.md:39-41`）。主体规则是产出者专属：
+
+```
+Member A creates X -> A 可读
+Leader sees X       -> 无权限
+Member B sees X     -> 无权限
+```
+
+（同文件 `:66-74`）
+
+durable 权威用既有账本新增一个 fact family `artifact-read-granted`，不新增 store、不升 schema；运行期注册表只是 durable facts 的投影/缓存（同文件 `:78-86`）。
+
+它在权限序列里的位置、grant 与 explicit deny / 外部硬天花板的先后**属于单次判定式**，按分工在 25 展开，本篇不复制那组式子。
+
+### 8.3 生产侧：写入路径已经接管
+
+宿主原生的 `spill-local` 行在 bundle 层被禁用，由 Team 版 provider 取代（`cordis.patch.yml:49-50`、`:730-733`）。Team 版的行为只多一件：在 `super.saveText` 把 spill 耐久写盘之后，为产出它的 Team 实例记一条 durable 的 artifact 读授予；私有文件布局、0600/0700 纪律与清理扫描**从不被重新实现**（`packages/runtime/src/plugin/team-spill-local.ts:1-21`）。
+
+失败语义是同一条纪律的延伸：对受 Team 管理的会话，任何授予记录失败都会**拒绝本次 `saveText`**——上游的 spill 消费者都是 best-effort，失败即退回内联结果，而文件由上游清理扫描回收；一个 artifact 绝不会在授予事实未耐久时被当作"有授予"呈现（同文件 `:23-31`）。
+
+设计侧对 `tools/post-execute` 的直接调用还留了一条等价义务：大结果 spill 与 post-execute 的**定义对象身份判断**必须由 Team 自己的 adapter 实现或等效补足，不能指望原生 listener 在 Definition 被替换后自动处理（`docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:104`）。
+
+### 8.4 实现状态：读回没有接线
+
+授予的**产出**侧已经接管（§8.3），但"成员读回自己那份 spill"这一侧没有生产消费者：`ArtifactGrantRegistry` 由 `packages/runtime/artifact-read/index.ts:36` 导出，生产代码里没有任何读取面调用点去问这份授予（其余引用在测试：`packages/runtime/test/artifact-read-authority.test.ts:46`、`:212`、`:223`、`:234`）。这一条与实测一致：成员读不回自己被 spill 的大结果，已复现九次（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14114`）。**这是设计要求存在、读回代码未接线的空白——`【实现空白】`，逐条审计见 41。**
+
+## 9 证据边界
+
+1. **行号基线**：全部锚点取自 `d3f5e9a47` 的 worktree `.worktrees/i871-liveness`。设计史与验收矩阵类文件（`TOOL-ACCEPTANCE-MATRIX.md`、`TOOL-ADOPTION-MATRIX.md`）只在其自身行号下引用，不用于覆盖代码事实。多包同名的 `types.ts` / `schema.ts` / `root.ts` / `validate.ts` 一律写全相对路径；其余短名（`tools.ts` / `tokens.ts` / `guard.ts` / `static-capability-source.ts` / `blueprint-v4.ts` / `product-assembly.ts` / `cordis.patch.yml`）在 `packages/` 内唯一，`agent-bindings.mjs` 指 `packages/runtime/src/plugin/vnext/agent-bindings.mjs`（`dist/` 下的同名文件是构建产物；2026-12-08 复核）。
+
+2. **未覆盖的语义**：单次调用的权限判定式（引 25）、L0–L4 分层与三个信封概念族的逐层承载者（引 23）、加载期有效天花板的计算与 `policyStates` 三份存在（引 24）、审计发现与未接线清单（引 41）、宿主 seam 的逐条判据（引 30）。这些是 CANON 边界矩阵的分工，不是遗漏。
+
+3. **§8.4 那条空白的判定方法**：spill 读回一条依据三件事——设计要求有正本（`ADR-strict-read-core-spill-plugin-layer.md:39-86`）、产出侧已接管（`team-spill-local.ts:1-31`）、生产代码里没有读回消费者（检索范围见 §8.4 与第 6 条），并有实测复现记录（`SESSION_ROUTER_LOG.md:14114`）。检索只覆盖本 worktree 的 `packages/`；未检查是否存在于未合并分支或本树之外的实现。
+
+4. **设计侧没有空白登记**：五部分的形状、十五个工具的名字与语义、IO 上界的三条 lane、spill 的授予主体与范围，在设计侧都有正本或代码闭合表可依。少数"设计文本给了、代码不做"的项（如 `assurance` 轴）不属于本篇范围，未登记。
+
+5. **未逐行回读的文件**：`docs/plans/memo/alpha5-sandbox-first-20261101/` 下除 `TOOL-ADOPTION-MATRIX.md` 与 `IMPLEMENTATION-PLAN.md` 的引用段之外未通读，因此本文对该 memo 集的引用仅限那两处；`cordis.patch.yml` 只回读了与本篇相关的行段（`:49-50`、`:335-360`、`:730-733`），未逐行核对其余 700 余行的 `disabled` 语义。
+
+6. **"无生产消费者"类断言的含义**：§8.4 的依据是生产代码（`packages/runtime/**` 中非 `test` 路径）内没有读取面调用点去消费 `ArtifactGrantRegistry`；测试文件引用它（`packages/runtime/test/artifact-read-authority.test.ts:46`、`:212`、`:223`、`:234`）验证的是注册表本身。检索范围为 worktree 内 `packages/`（含 `dist/` 构建产物与 `test/`）；其严格含义是"当前这棵树的生产代码里没有"，不是"从未存在过"。
+
+7. **跨篇重复的处理**：`permissions` 的三值语法与 `MEMBER_ASK_WITHOUT_CONTROL` 组合约束在 23（分层）与 25（判定）里会再次出现；本篇只写它在 `capabilities` 里的位置与必填性，语义不在此重复。
+
+8. **数字的来源**：本篇出现的数量词——五个字段、三个 allow/deny 单元、六层、十五个工具、十三份字面 spec、三条 IO lane、token 上限 128、会话标识上限 255、规则上限 32、批量上限 64、复现九次——全部直接来自上列锚点所在行，没有一处是按比例或经验估算的。凡无法在代码或设计正本里指到具体行的数字，本篇不写。

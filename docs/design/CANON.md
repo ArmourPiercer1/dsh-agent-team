@@ -1,0 +1,170 @@
+# CANON — 中心设计文档集契约（引用格式、术语正名、验收标准）
+
+本文件是 `docs/design/` 全集成文的共同契约，也是核对这批文档的判据。它固定：语言与禁止项、引用格式、
+已核实数字基线、术语正名、代际框架、权限分层骨架、文档边界矩阵、验收标准。
+
+锚点一律相对仓库根（`packages/runtime/...`、`docs/plans/finished/...`），行号取本契约成文时的仓库快照
+`d3f5e9a47`；其它分支上文件会移动，核对时用 `git show d3f5e9a47:<path>` 取同一份内容。文件被设计文档
+提到但仓库里不存在时（例如 `packages/permission/**`），写成纯文本路径、不带行号，并在同句说明它不存在。
+本契约不含设计内容：设计在 00–41 各篇，本契约只规定它们怎么写、怎么核。
+
+§2 的数字基线是全篇共用的唯一数字表；任何一篇与 §2 冲突即为缺陷。
+成文期的勘测底稿不随本集交付，正文引用一律指向仓库内的第一手锚点（冻结文档、代码、提交、证据）。
+
+---
+
+## §0 语言与禁止项
+
+1. 正文中文，标识符/路径/字段名/判词 token 保持原文（`permissionMutationEnvelope`、`DSH-CI-VERDICT`）。
+2. 禁止任何关于"任务书/指令措辞"的元评论。禁止"用户说 X 但仓库是 Y""术语不一致""映射关系"这类段落。
+   字段名以仓库真实名字为准，直接用。
+3. 禁止空话开场（"本文旨在…""随着系统演进…"）、禁止总结性废话段、禁止"综上所述"。
+   第一段直接写**范围**（本文覆盖什么）与**非范围**（本文不覆盖什么、去哪看），不超过 6 行。
+4. 禁止编造。没有证据的句子要么删掉，要么显式标注：`【设计空白】`（设计文档没有规定）/
+   `【实现空白】`（设计有、代码没有）/`【示例增补】`（算例里为演示而加、真实文档没有的内容）。
+   前两者不可混写：设计空白不是缺陷，实现空白才是；`【示例增补】`须逐处打标、不替代前两者计数。
+5. 禁止把设计沉默推断成规范。"代码这样做，所以设计如此"是禁止推理；代码只是证据。
+6. 相互矛盾的**设计**陈述不要私自统一：两侧并列写出，各自带锚点，并注明它们分属哪一代/哪一层
+   为什么可以同时成立。若确实无法共存，写进 `03-rejected-designs.md` 的取代关系，本文只写结论并引用。
+7. 不写"未来计划""建议""下一步该做什么"。审计结论只描述**状态**（符合/不符/未接线/未设计）。
+8. 禁止新造 stable id（`C-EB-xxxx`、`PD-NN`、`EB-ADR-xxxx`）。只能引用仓库里已存在的 id。
+9. 禁止 markdown 表格里塞长段落；表格每格 ≤ 90 字，细节另起小节。
+10. 每个文件结尾必须有 `## 证据边界` 一节：列出你**没能**核实的断言、原因、以及读者应当去哪里核。
+    没有这一节视为未完成。
+
+## §1 引用格式（强制）
+
+- 代码/文档锚点写成 `路径:行号`，多行区间写 `路径:起-止`（例 `packages/domain/blueprint/src/schema.ts:95`、`:88-95`）；路径相对仓库根、无前导 `./`。
+  行号必须是你**亲自读过**的那一行；写完必须回读核对，行号漂移 = 缺陷。
+- 提交锚点：反引号包 9 位 sha，如 `d3f5e9a47`。
+- 文件不存在但被设计文档提到：写成 `packages/permission/**`（不存在的路径，纯文本，不加行号），
+  并在同句说明它**不存在**（这是审计事实，不是笔误）。
+- 外部事实（upstream DSH 行为）：写明依据是 upstream 公开契约还是本仓库实测，二选一。
+- **markdown 链接只有在目标确实存在时才可写**：`[x](../plans/active/…/file.md)`。
+  无法确认存在就用纯文本 `docs/plans/...`，不要用链接。门禁 `checkLinks` 会因悬空链接判红。
+- 每个小节至少 1 个锚点。纯粹的定义/原则小节可以只有 1 个（指向定义处）。
+
+## §2 已核实数字基线（直接用这些数，不要用报告里的原始数）
+
+| 事实 | 值 | 锚点 |
+| --- | --- | --- |
+| 合并门腿数 | 12 | `scripts/ci-pr-gate.mjs:167-180` |
+| 产品腿（manifest 11 条 host-free） | 11 | `dev/ci/eb3-ci-manifest.json:580` |
+| Team 工具总数 | 15（13 字面 + 2 生成） | `packages/tools/src/tools.ts:532-1341`、`:1516`、`:1526` |
+| 蓝图文档版本 | 支持 3/4/5，退役 1/2 | `packages/domain/blueprint/src/schema.ts:95`、`:148-150` |
+| 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:30-41`、`scripts/check-temporary-markers.mjs:665-742` |
+| 标记基线 | 5,389 行 / 17,023 次 / 903 文件 | `dev/engineering/vocabulary-baseline.json` |
+| 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
+| 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
+| 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:23-34`（逐条锚点自同文件 `:206` 起） |
+| 历史文档前缀 | 11（历史文档不参与链接检查） | `scripts/doc-checks.mjs:57-70`、`:72-74` |
+| `packages/permission/**` | 不存在；必须 SPLIT，不得误当 Team 底座 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、`:1061` |
+| 存储表 | 1 个 StorageDomain `team_domain`，10 张表，schema v2 | `packages/storage/schema/stores.ts:42`、`:61`、`:92` |
+| 权威快照 | 6 份，当前指针 `as20261109r1` | `dev/engineering/current-authority.json` |
+
+## §3 术语正名（写错即缺陷）
+
+- 产品名 **Team mode**（不是 vNext）。`vNext` 只作为历史标签出现在带日期的考古句里。
+- 对象模型：`TeamBlueprint` → `TeamSession` + `TeamDomain` → `MemberInstance`；字段名 `MemberInstance.id`
+  （`memberId` 是被禁的旧词）。
+- **信封（envelope）是三个互不相干的概念族，代码里有五个名字。永远不要把它们写成"同一族的改名"：**
+
+| 概念族 | 代码名字 | 管什么 | 锚点 |
+| --- | --- | --- | --- |
+| 操作令牌族 | `teamEnvelope`、`memberEnvelopes` | 一次委派/请求携带的操作范围令牌 | `packages/domain/blueprint/src/schema.ts:260-270` |
+| 权限天花板族 | `permissionMutationEnvelope`、`teamHardEnvelope`（runtime 视图名 `AuthorityEnvelope`；authoring 校验名 `BlueprintAuthorityEnvelope`，同一套语法） | 权限可以被改到什么程度的上界 | 同上 |
+| I/O 天花板族 | `memberIoCeilings`（v4 引入） | 成员工具输入输出体量上界 | 同上 |
+
+  `schema.ts:260-270` 明写 "The two envelopes NEVER read each other"。唯一真实的改名：
+  `teamHardDeny → teamHardEnvelope`；执行面三键 → 两轴。除此之外没有改名关系。
+- **两个平面必须并列写，永不合并**：
+  - 审批平面：**没有匹配规则 = 不做任何收窄**（absence imposes no narrowing）；
+  - 扩张平面：**没有匹配规则 = 没有扩张授权**（fail-closed）。
+    `{rules: []}` 这个输入在两张平面上同时给出"零扩张 + 零收窄"，两句话都要留。
+- 测试口语 C1/C2/C3 定义在 `docs/glossary.md:19`（`C-EB-0009`），写法定名在 `docs/terminology.md:17`；
+  `docs/TEST_METHODS.md` 里**没有**这三个词。
+
+## §4 代际框架（权限与执行相关文档必须显式声明代际）
+
+权限设计是三层，任何一句权限断言都必须能回答"哪一代的哪一层"：
+
+1. **语义层（冻结）**：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md` 起四份
+   20260829 冻结文档。只读、语义唯一权威。
+2. **阶段设计层**（按代累积，后一代不自动推翻前一代的未涉及条款）：
+   pre-alpha3 / alpha2 能力补完 / alpha4 硬治理（spec + ADR + implementation plan）/ alpha5 沙箱优先
+   （`docs/plans/memo/alpha5-sandbox-first-20261101/` 五份设计正本 + `docs/plans/active/alpha5-sandbox-first/`
+   18 份执行文件）/ alpha6。
+3. **形状层**（字段与文件形状的现行说明）：`docs/BLUEPRINT-VERSIONS.md`、
+   `.agents/skills/team-blueprint-authoring/SKILL.md`、`docs/trial/trial-team.v5.yaml`、
+   `docs/blueprint-authoring.md`。
+
+关键事实：alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天支持 3/4/5。
+**因此不存在任何一份旧文档同时覆盖"字段"与"语义"**——把两者放进同一篇，是本卷（`docs/design/`）成文的起点。
+形状嵌套关系 v5 ⊃ v4 ⊃ v3 成立，但**每一代的表是各自闭合的**：v5 的字段集不等于 v4 的超集语义。
+
+## §5 权限分层骨架（23/24/25 三篇必须共用这套层名，不得自创）
+
+- **L0 租户硬界**：`teamHardEnvelope` 承载的硬上界（runtime 侧），authoring 侧同名语法
+  `BlueprintAuthorityEnvelope` 做加载期校验。越过 L0 的任何路径都是拒绝，且不可由蓝图扩大。
+- **L1 蓝图声明权限**：`capabilities.permissions`（allow/ask/deny 三车道、exact/subtree/any 资源、
+  shell 类规则）。`permissions.default` 拒绝 `'allow'`（`validate.ts:1082`，"no silent privilege expansion"）。
+- **L2 运行时耐久变更**：`permission_overlays` 表（`packages/storage/schema/stores.ts:92`，注意 `packages/storage/` 下**没有** `src/` 这一层）承载
+  deny-only 覆盖；`team_grant_permission` / `team_revoke_permission` 两个生成工具是唯一写入口。
+  overlay 是 **deny-only**：能表达 allow/ask 的只有 L1 的编译结果，这是设计选择不是缺陷。
+- **L3 单次调用判定**：`admit()`（`packages/runtime/src/plugin/vnext/admission.ts:436`）按
+  deny → ask → allow 顺序匹配（`packages/runtime/member-io-policy/src/path-rules.ts` 的
+  `matchLocator()`，序言 `:127-135`、函数 `:136-142`，无匹配 = deny；注意 `plugin/vnext/path-rules.ts` 不存在），
+  之后才叠加 L2 的耐久 deny。返回 `Admission`（`admission.ts:316-319`）。
+- **L4 执行面**：`memberIoCeilings` 与 assurance 轴（sandbox / OS 两条真实执行路径）。
+  L4 的合法性表与 L3 是两张不同的表。
+
+三篇的分工：`23` 写**层级模型本身**（每层的承载者、能表达什么、谁写、谁读、层的边界）；
+`24` 写**蓝图权限如何被计算**（加载期从 L0/L1 到有效天花板的完整算式，含每一步"这一步能不能扩大"的裁决）；
+`25` 写**单次工具调用的权限如何计算**（L3 判定 + L2 覆写 + 效果合法性，逐分支给判定式）。
+
+## §6 文档边界矩阵（越界即缺陷）
+
+| 文件 | 唯一职责 | 不要写 |
+| --- | --- | --- |
+| `README.md` | 读法、目录、权威序指针、每篇一句话 | 任何设计内容 |
+| `00-authority-and-generations.md` | 八级权威序、代际三层、六字段指针机制、文档谱系 | 逐篇摘要（那是 02） |
+| `01-design-history.md` | 设计主线四阶段与每次转折的原因 | 代码状态 |
+| `02-design-inventory.md` | 现存设计文档总目录：逐文件登记职责/状态/被谁取代 | 历史叙述 |
+| `03-rejected-designs.md` | 否决/撤回/取代清单及否决理由 | 现行设计 |
+| `10-constraints.md` | 104 条约束全量 + 无自动判定的 48 条清单 | 门禁机制细节（那是 11） |
+| `11-gate-and-verdict-law.md` | 12 腿、verdict 语言、waiver、证据界、验收等级 | 单条产品约束正文 |
+| `20-object-model.md` | 四个概念（TeamBlueprint/TeamSession/TeamDomain/MemberInstance）与不变量 | 蓝图字段表 |
+| `21-blueprint-language.md` | v3/v4/v5 全部字段、闭合表、解析分派、禁则 | 权限语义（引 23-25） |
+| `22-capabilities-and-tool-io.md` | capabilities、15 个工具、工具 IO 上界与 spill | 调用判定 |
+| `23-permission-layers.md` | L0–L4 层级模型 | 具体算式（那是 24/25） |
+| `24-blueprint-permission-computation.md` | 加载期有效天花板算式 | 单次调用 |
+| `25-single-call-permission.md` | 单次调用判定式 | 加载期 |
+| `26-lifecycle-and-control.md` | 成员/工作单元生命周期、控制请求、审批面 | 权限判定 |
+| `27-execution-plane.md` | 两条执行路径、sandbox/OS、assurance | 权限层级 |
+| `28-persistence-and-authority.md` | 存储域/表/日志/世代/权威快照 | 对象语义 |
+| `29-remote-and-ui.md` | remote 面、UI 面、身份呈现 | 执行面 |
+| `30-host-seams.md` | upstream 公开 seam、CORE PATCH BUDGET = 0 的落地方式、阻塞判据 | 产品行为 |
+| `40-implementation-status.md` | 逐条"设计声称 vs 代码实际"状态表 | 差异归因 |
+| `41-audit-findings.md` | 差异归类、最危险项、未接线清单 | 逐条表（那是 40） |
+
+## §7 文档集验收标准（逐条自检清单）
+
+1. 每条事实断言有锚点；锚点行号回读过。
+2. 没有 `memberId`、没有"vNext 是产品名"、没有把三个信封族混写、没有把两个平面合并成一句。
+3. 没有编造的数字。引用 §2 的数字与锚点。
+4. 没有关于任务书措辞的元评论、没有建议/计划/下一步。
+5. `## 证据边界` 存在且具体（不是"可能存在偏差"）。
+6. 篇幅与密度：每篇正文 350 行以上且没有注水段落；每 100 行至少覆盖 3 个不同源文件的锚点。
+7. 没有 markdown 链接指向未确认存在的文件。
+8. 没有裸标记词出现在标题、路径、标识符位置（标记家族清单与豁免规则见 `docs/CONVENTIONS.md:30-41`）；
+   若必须提到族名，同一行带 ISO 日期（如 `2026-12-08: …`）。
+
+## §8 文档集形态
+
+- 编号 00–41 共 19 篇正文，加 `README.md` 共 20 个文件；逐篇职责见 §6 的边界矩阵，`README.md` 是索引与读法，不含设计内容。
+- 每篇以"范围/非范围"开头、以 `## 证据边界` 收尾；`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
+- 锚点只写仓库根相对路径加行号；不写绝对路径，不写指向未确认存在目标的 markdown 链接。
+- 行号快照为 `d3f5e9a47`；跨分支核对用 `git show d3f5e9a47:<path>`。
+- 与 `AGENTS.md` 的文档权威序冲突时以权威序为准；本契约不构成新的权威层。
+- 数字只认 §2；历史轮次、试验标记等考古陈述必须同句带 ISO 日期（如 `2026-12-08: …`）。
+- 勘测底稿不随集交付。
