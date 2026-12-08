@@ -442,7 +442,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 - `.github/workflows/ci-product.yml`（153 行）与 `.github/workflows/pr-gate.yml`：`--only` 字面量、transcript 三步、`--full`。
 - `docs/glossary.md`（30 行）与 `docs/terminology.md`（34 行）：C-EB-0009 / C-EB-0013 与写法修正。
 - `docs/TEST_METHODS.md`（445 行）：证据体积政策 `:100`、`C1`/`C2`/`C3` 出现次数（2 / 4 / 0）与两处借形 `:134`、`:199-206`。
-- `dev/engineering/vocabulary-baseline.json`（5529 行）：8 家族 / 922 文件 / 17,439 次出现 / 9 条 `growth_waivers` / `generated_from aaff8cc49`。
+- `dev/engineering/vocabulary-baseline.json`：8 家族 / 926 文件 / 17,715 次出现 / 14 条 `growth_waivers`（数字以 `node scripts/check-temporary-markers.mjs` 的 verdict 行为准，见 `docs/design/CANON.md:60`）。
 
 未主张的事，逐条列出以免被读成已验证：
 

@@ -17,9 +17,10 @@ dependency** of any package in this repo.
 
 ## Design documentation
 
-Why the product behaves the way it does lives in [`docs/design/`](docs/design/README.md) — 19 篇正文
-plus an index and a writing contract (`CANON.md`). It covers the authority order and the design
-generations, the constraints as written (including the ones no checker can grade), the product
+Why the product behaves the way it does lives in [`docs/design/`](docs/design/README.md) — 21 篇正文
+plus an index and a writing contract (`CANON.md`). It carries the per-topic decision register (`04`, the
+only volume that records a decision date per row) and the delivery/release chapter (`12`) besides the
+authority rule and the design generations, the constraints as written (including the ones no checker can grade), the product
 behaviours (blueprint language and its two envelope families, the L0–L4 permission layers,
 blueprint-time permission computation, the single-call admission point, lifecycle and control, the
 execution plane, persistence and authority, remote/UI, the host seams), and a status cross-check of

@@ -1,0 +1,234 @@
+# 12 — 交付与发布
+
+> 观察点：`13d6d2bd1`（2026-12-09 的仓库树）。
+> 本篇承载 T10「交付与发布」的 22 条当前裁决，按机制重排；逐主题台账是 `04-decision-register.md` 的 T10 行。
+
+范围：分支策略、tag 纪律、release candidate 的定义与保护、`release BLOCKED` 的含义、trial 线与 release 线的边界、支持宿主声明面、`verifiedFor` 两轨申报、提升环（promotion ring）。非范围：门禁腿与判词语言归 `11-gate-and-verdict-law.md`，宿主 seam 与 fork 登记归 `30-host-seams.md`，逐条实现状态归 `40-implementation-status.md` 与 `41-audit-findings.md`。本篇只转录已裁决的结论，不新增裁决。
+
+---
+
+## 1. 分支与 tag 纪律
+
+分支与 tag 是交付面的第一层形状：哪些 ref 存在、各自承载什么、什么动作允许改写它们。这一层没有脚本判红（`docs/design/10-constraints.md:260` 把 B-03 记为「无自动判定」），所以结论必须以陈述句固定下来。
+
+### 1.1 仓库与工作区拓扑
+
+**Team 的开发落在独立仓库 `dsh-agent-team`，不再在 `deepseek-harness` fork 中开发；本地拓扑是四个职责分离的 checkout/worktree**（T10 #1；出处 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:113`、`:326-331`）。
+
+四个工作区的分工在同处定死：`deepseek-harness-upstream/` 只承载宿主兼容性与 0-core 核验、不得承载 Team patch，`deepseek-harness-fork/` 保留用户自己的通用 fork 功能但 Team 不以它为 required host，`dsh-agent-team/` 是唯一 active Team 开发仓库，`legacy-team-reference/` 是只读参照点（`:326-350`）。
+
+被取代：交付序列「11 Phase / 10 Gate（P0 → G0 → … → P10 → G10）」与分支模型 `main + feat/*`（同文 `:1689-1743`、`:3761-3786`、`:3647-3665`，2026-08-29）。前者被 per-PR 合并门与阶段计划取代，后者被 §1.2 的分支策略取代。
+
+### 1.2 四条分支与 tag 纪律
+
+**`master` 是 alpha 开发线，`stable` 只跟踪已经裁决发布的 RC，任务线是 `task/*`，集成线是 `int/*`；annotated tag 永不移动，gated 历史禁止 force-push；每次 push 需显式授权并在执行日志记录 ref、SHA 与 `ls-remote` 核验结果**（T10 #2；出处 `docs/BRANCHING.md:5-11`、`:15-20`）。
+
+| ref | 用途 | 允许进入的内容 | 锚点 |
+| --- | --- | --- | --- |
+| `master` | alpha 开发线 | 下一 alpha 的持续开发与已过阶段 Gate 的集成结果 | `docs/BRANCHING.md:7` |
+| `stable` | RC 稳定线 | 已裁决发布的 RC 基线，以及从独立 task/int 线验收通过的 RC 修复 | `docs/BRANCHING.md:8` |
+| `task/*` | 单任务开发线 | 一个任务、一个 worktree、一个 writer | `docs/BRANCHING.md:9` |
+| `int/*` | 阶段或修复集成线 | 经 task review 后用 `cherry-pick -x` 集成的候选变更 | `docs/BRANCHING.md:10` |
+| 版本 tag | 不可移动的发布快照 | 与发布版本同名，如 `0.1.0-rc.1` | `docs/BRANCHING.md:11` |
+
+推进规则里与本篇直接相关的五条：`stable` 不跟随 `master` 自动前进，未经 RC 裁决的 alpha 提交不得直接合入（`:16`）；RC 修复从当前 stable 基线切出独立 `task/*` 或 `int/*`，过测试与 Gate 后再进入 `stable`（`:17`）；每个 RC 发布提交创建 annotated tag，tag 与 gated history 禁止 force-push 或移动（`:18`）；push 仍需用户明确授权并记录 ref、SHA 与 `ls-remote` 结果（`:19`）；首个正式 release 之后本策略不自动延续，长期分支策略由新的发布决策重新定义（`:20`）。
+
+### 1.3 PR/合并消息卫生
+
+**squash 合并前必须移除 `DO NOT MERGE` 标题（R-C-05）；被替代的裁决段必须在 squash 消息里就地标注 `SUPERSEDED @<定案 SHA>`（R-C-06）**（T10 #3；出处 `docs/BRANCHING.md:24-25`）。
+
+两条各有成因：#257 以 `DO NOT MERGE` 标题被 squash 合并且标题留到合并之后，纯 API 视角构成「被阻塞状态下合并」的误读（`:24`）；授权链有两个载体（GitHub 事件与 squash message），中间裁决段不标注会让 `grep BLOCKED` 命中过期结论（`:25`）。
+
+### 1.4 版本行与 tag 的分发形态
+
+**Alpha.5 / Alpha.6 是工程阶段名，不是产品版本：二者不出现在包版本、tag 或分发名里；版本行是 `0.1.6`，分发 = annotated Git tag + GitHub Release + `pnpm pack` 产物**（T10 #9；出处 `docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:3-7`、`:15-16`）。
+
+同一段把三条边界写死：tag 只由发布裁决切，说明本身不切 tag（`:4`）；不做 npm publish，root package 保持 `private: true`（`:6-7`）；两个工程平面装进同一个 artifact，Alpha.6 不因在场而成为默认（`:18-20`）。
+
+### 1.5 `master` 的保护形态
+
+**`master` 受保护（必需 `pr-gate` / `ci-required` / `pr-settlement-gate`，且 `enforce_admins`），dev 线并入 `master` 只能走 PR 的 merge commit，不直推**（T10 #21；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14155`）。
+
+同一条记录附带一个否定事实：仓库没有 `main` 分支，长期线就是 `master`（`:14155`）。保护形态存在的原因是把「能不能直推」变成平台的拒绝，而不是纪律的自觉。
+
+---
+
+## 2. 候选、冻结与 `release BLOCKED`
+
+候选（candidate）是发布线的计量单位：一个被冻结的 SHA 加一份不可变清单。发布线本身当前闭合，所以本节一半篇幅在说明「闭到哪里」。
+
+### 2.1 候选必须记成元组
+
+**release candidate 必须记成元组：Team SHA、Host SHA、toolchain/lockfile digest、plugin 包 sha256、profile/config digest 与受信工具源 digest、world/oracle/authority digest；每一次 RUN 引用同一份快照**（T10 #4；出处 `docs/RELEASE.md:39-47`）。
+
+| 组 | 字段 | 锚点 |
+| --- | --- | --- |
+| 产品与宿主 | Team SHA、Host SHA、toolchain / lockfile digest、plugin package sha256 | `docs/RELEASE.md:45` |
+| 配置面 | Profile / config digest、trusted tool-sources digest | `docs/RELEASE.md:46` |
+| 快照面 | World / Oracle / Authority digest | `docs/RELEASE.md:47` |
+
+候选的定义与「谁承载它」是两件事：候选元组的记录不移动 Authority 指针（§2.4）。
+
+### 2.2 `release BLOCKED` 的含义
+
+**发布线是「被描述、未被执行」：Alpha.5 release = `BLOCKED`；E5 PASS 从不等于 release，发布需要显式用户裁决**（T10 #5；出处 `docs/RELEASE.md:3-9`；`docs/STATUS.md:1-7`）。
+
+`BLOCKED` 不是「还没写」：发布页把每个提升步骤都写成 `UNRUN` 且 approval-gated（`docs/RELEASE.md:5-6`），而 RC tag 与移动 `stable` 的前置都是记录在案的发布裁决（`:94-101`）。2026-12-09 的当期快照把这条边界重申为「`.50` 没有移动、本轮不产生新 tag、不产生 release、`release BLOCKED` 不变」（`docs/STATUS.md:7`）。
+
+### 2.3 已释放与未释放的边界
+
+**G4 保留为有条件通过（conditional，风险与条件照留）；U7 余项工程工作释放；G5 正式 PRODUCT-GATE PASS 与 Alpha.5 release 均未释放**（T10 #6；出处 `docs/plans/memo/unified-baseline-alpha5-20261025/gates/USER-RULING-20261029.md:10-14`）。
+
+裁决原文对「有条件通过是否解锁发布路径」的回答是「仅对 U7 工作与 G5 准备范围答 YES」，明确排除 G5 正式验收与 release（`:16-18`）。因此「G4 有条件通过」与「发布线闭合」同时成立，二者不矛盾。
+
+### 2.4 候选轨：独立冻结与两轨申报
+
+**候选轨是独立冻结候选：`candidate/<lane>-<n>` 命名、每个候选在 `dev/engineering/candidates/<candidate-id>.json` 有一份不可变清单、ref 一旦指向 `candidate_commit` 即不再前进；带候选 SHA 进 master 必须保留真实 merge ancestry（merge commit 或 `git merge --no-ff`），禁止 squash / rebase / cherry-pick 冒充；两轨申报写作 `verifiedFor: <candidate-id>@<40-hex sha>`，只允许与 `V@B=no` 同用，`V@B=yes` + `verifiedFor` 是具名 RED，候选 PASS 永不得提升为「latest master PASS」**（T10 #7；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:7948-7961`；`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:106-175`；`PR #611 body:5`、`body:10`、`body:12`）。
+
+冻结语义的四条后果：master 继续开发，但没有新内容自动进入冻结候选（`current-implementation-plan.md:125-127`）；禁止在既有 candidate identity 下改产品代码，修复产生新 `candidate_id` 与新 sha，旧 ref / 清单 / run record 原样保留（`:131-134`）；重新验收范围只限修复实际触及的产品面，未触及行必须写新候选版本 + 新 sha 并注明 `reacceptance: preserved`（`:135-138`）；候选 PASS 只证明该行在候选树上成立（`:154-156`）。
+
+ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA 从 master 不可达，而清单仍宣称产品 SHA（`current-implementation-plan.md:147-149`）。两轨申报的合法组合是 `V@B=no` + `verifiedFor`；`V@B=yes` + `verifiedFor` 是矛盾声明，拒绝与 drift 无关，是本方案的负控核心（`:170-175`）。
+
+【实现空白】读取点声明在 `state-freshness` 的 `checkContractValues` Q5 行循环（`current-implementation-plan.md:176-178`），`scripts/ci-pr-gate.mjs` 中没有该解析器；负控测试在场（`tests/s2-authority/candidate-track-negative-control.test.mjs:2-10`），其注释写明「不为改变 gate 语义而实现」（`:2-3`）。设计面与代码面的差额按状态记录，不按缺陷改写。
+
+### 2.5 验收范围是受治路径
+
+**G3–G5 的验收范围 = opt-in 受治预设（`a5sf-governed-member` + `a5sfGovernedRealm`），不承诺默认 `standard` 路径的同等行为**（T10 #12；出处 `docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:14-21`）。
+
+同一裁决附带一条撤回记录：初稿写「默认路径 I/O 上界照常生效」是错的，已由 2026-11-09 勘误撤回——confined realm 只在显式受治装配下存在（`:18-21`）。
+
+---
+
+## 3. 两条轨：trial / dev 线与 release 线
+
+两条轨的差别不在「是否认真」，而在「谁能闭合什么」：dev/trial 线可以自行发放启动、可以打 trial tag，release 线只能由候选与用户裁决闭合。
+
+### 3.1 开发启动：`DEV-LIVE` 自授权
+
+**开发期真实 Host 启动改为 `DEV-LIVE` 自授权：持有面级 `scope: "dev-live"` 即可在自己的隔离 test World 内反复启动，不再需要固定累计预算与 Integration Owner 逐次授权，每机并发上限 2（`DEV_LIVE_SLOT_LIMIT` 是唯一机器可读来源）；该自授权明确排除稳定实例 `:3080`、真实外部系统、共享 Authority 指针与 release candidate，候选证据仍冻结、正式验收要求不降**（T10 #8；出处 `docs/ROUTER_RULES.md:82-87`；`docs/TEST_METHODS.md:192-197`）。
+
+排除项不是附注：它们与自授权写在同一段里，所以「开发可以自己起 Host」不能被读成「候选验收也放宽」（`docs/ROUTER_RULES.md:86-87`）。
+
+被取代：P2-04 的五次启动池算术（5 allocated / 5 spent / 0 remain，`docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md:28-32`，2026-11-16）——只保留为历史分配记录，不再是未来开发预算；`CANDIDATE-C2` 仍需冻结 + 独立复核 + 独立验收（同处 `:32`）。
+
+### 3.2 「stable」是支持声明
+
+**本仓语境里的「stable」是对被冻结的 Alpha.5 Preview 契约及其点名 live 证据的支持声明，不是仓库等级或验收矩阵等级的移动**（T10 #10；出处 `docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:68-71`）。
+
+同一段把边界写全：这些说明不改变任何 `V@B` 单元格，也不构成 `CANDIDATE-C2` claim（`:70-71`）。所以「stable」一词在发布说明里不指分支等级，§1.2 的 `stable` 分支另按分支策略读。
+
+### 3.3 随包发出的两个工程平面
+
+**Alpha.6 审批路由平面整体是 opt-in 实验性、默认关闭；opt-in 缺失或为 `false` 时，交给 control service 的对象与 Alpha.5 接线逐字节相同**（T10 #11；出处 `RELEASE-NOTES-0.1.6.md:18-20`、`:38-40`）。
+
+「同时在场」不等于「默认生效」：两个平面装进同一个 artifact，Alpha.6 不因在场而成为默认（`:18-20`）；激活只由显式 opt-in 触发，缺失时 Alpha.6 的 parse、member read 与端口都不存在（`:38-40`）。
+
+### 3.4 trial ≠ release
+
+**trial tag 不可合并、不可发布；`0.3.0-trial.*` 不是 `PRODUCT-PROVEN`，不产生 grade / `V@B`**（T10 #13；出处 `docs/TRIAL-GUIDE.md:683-690`；`docs/INSTALL.md:7-9`）。
+
+三处独立表述同向：试用指南说本 tag 是「可以装、可以起、可以回滚」的试用候选，不是 `PRODUCT-PROVEN`、不是 release candidate、不携带任何等级或发布结论（`docs/TRIAL-GUIDE.md:683-686`）；`PRODUCT-PROVEN` 仍由发布保护规则决定（冻结 candidate SHA + version gate 在该 SHA 上 Required 且 green + 可核验的 `version-gate-receipt.json`），装了这个 tag、跑通指南不产生任何结论（`:687-690`）；安装指南写明它是 trial、不是 release，不产生 `PRODUCT-PROVEN`，也不改变 release 安装语义（`docs/INSTALL.md:7-9`）。
+
+### 3.5 trial 报告的证据地位
+
+**`docs/trial/TRIAL-REPORT.md` 是证据类产物（不是发布说明），其结论不构成发布或需求裁决；被推翻的判读以新证据为准**（T10 #17；出处 `docs/trial/TRIAL-REPORT.md:3-6`）。
+
+报告自己划定的边界：发布状态不变——`release BLOCKED`、PR #822 仍是 DRAFT、本 trial tag 不可合并也不可冒充 release（`:5-6`）。
+
+### 3.6 开发线的合并与 trial tag 纪律
+
+**新修复只要通过审查与 CI 即可合并；可以按实际情况打新 tag，但必须保持 `v0.3.0-trial.xx` 格式**（T10 #18；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14071`）。
+
+被取代：同日更早的发布门红线「PR #822 仍 DRAFT；no merge / no release / no new tag」（`dev/agent-workflow/SESSION_ROUTER_LOG.md:13854`、`:14067`、`:14104`，2026-12-07）——对 tag 主题失效；对「#822 转绿」与「release」仍有效（`:14161` 佐证）。两条并存不矛盾，因为它们管的不是同一件事：一条管 trial 线的交付节奏，一条管 release 线的闭合。
+
+| 维度 | trial / dev 线 | release 线 | 锚点 |
+| --- | --- | --- | --- |
+| tag | `v0.3.0-trial.NN`，可按实际情况打 | annotated `v<version>`，只在发布裁决后切 | `SESSION_ROUTER_LOG.md:14071`；`docs/RELEASE.md:99` |
+| 合并 | 过审查与 CI 即可合并 | 候选冻结 + E5/G5 + 发布裁决 | `SESSION_ROUTER_LOG.md:14071`；`docs/RELEASE.md:96-99` |
+| 等级 | 不产生 grade / `V@B` / `PRODUCT-PROVEN` | `PRODUCT-PROVEN` 由冻结 candidate SHA + version gate + receipt 决定 | `docs/TRIAL-GUIDE.md:685-690` |
+| 当前状态 | 活跃 | `BLOCKED` | `docs/RELEASE.md:3-4` |
+
+---
+
+## 4. 支持宿主声明面与宿主升级
+
+声明面回答的是「本仓对外承诺在哪些宿主人上成立」。它是一个闭集，不是一个区间描述，因为 evaluator 按它拒绝，而不是按它提示。
+
+### 4.1 声明面
+
+**支持宿主声明面 = `0.2.0-rc.2 || 0.2.2-rc.5`（`engines.dsh` 与 18 个 peer 逐字节同串）；「最新」只算 RC 线；`0.2.3-alpha.3` 是 MEASUREMENT-ONLY，真实 evaluator 按声明 `REFUSED`，无 exemption**（T10 #14；出处 `docs/TEST_METHODS.md:386-391`；`docs/TRIAL-GUIDE.md:660-664`）。
+
+| 宿主 | 代际角色 | 在声明面内 | 锚点 |
+| --- | --- | --- | --- |
+| `0.2.0-rc.2` | legacy 构建/测试代 | 是 | `docs/TEST_METHODS.md:386-388` |
+| `0.2.2-rc.5` | next host | 是 | `docs/TEST_METHODS.md:386-388` |
+| `0.2.3-alpha.3` | 第三台 pinned host，只作测量 | 否（按声明 `REFUSED`） | `docs/TEST_METHODS.md:386-391` |
+
+拒绝是诚实的：产品在 alpha.3 上可能仍能跑，但本仓不再这样声明（`docs/TRIAL-GUIDE.md:660-664`）。
+
+### 4.2 下一代宿主 pin
+
+**下一宿主 = `0.2.2-rc.5` @ `9c2670d3bce5275e0d1610272958121af87787bb`，目录 `tests/deepseek-harness-next`，端口段 `13000-13049`，CI 腿顺序 = materialize → assets → tests**（T10 #15；出处 `docs/TEST_METHODS.md:243-259`、`:313-320`、`:348-350`）。
+
+三个字段各有单一来源：版本、tag、commit 与「fork 不带该 tag」都在 §11.1 的 pin 表里（`:251-259`）；端口按代际分区，第二台 pinned host 只租 `13000-13049`，与 legacy 的 `3181-3199` 不相交（`:316-320`）；CI 侧的三个 leg 是 `--materialize` → `--assets` → `node --test … tests/next-host/…`（`:348-350`）。
+
+### 4.3 原生资产的传输方式
+
+**测试运行时的原生资产用固定发布包的 tar.gz 传输（`@deepseek-ai/node-addon-system-linux-x64@0.1.2`，sha256 `77fb771b…`），pin `landlock-run` 与 `glibc/system.node` 两个文件；本机构建字节被拒**（T10 #16；出处 `docs/TEST_METHODS.md:144-153`）。
+
+裁决定语是「固定发布产物是标准，runner 的构建不是」（`:151`）：runner 自身构建产出的 `bin/glibc/system.node` 与 pin 不同（`dfa6d586…` vs `54a9c25c…`），所以传输方式改为取发布包 tarball 并在校验后安装同一组字节，而不是放行本地构建（`:146-153`）。
+
+---
+
+## 5. 提升环（promotion ring）
+
+提升环只有一次实际样本，因此本节同时写「规则」与「那一次落地成什么形状」。规则是首选形状与禁用动作，样本是可否证伪的落点。
+
+### 5.1 提升的首选形状
+
+**后续开发从 `v0.3.0-trial.50` 开始：把 `vnext/a1-cut` 的 tip 提升为长期线 `master`，产品字节 = `.50` 线字节；不动 `stable`、不打新 tag、不发 release；提升首选 fast-forward（零新提交、不改写 SHA），GitHub 不接受时用 merge commit，squash 与 rebase 都不用**（T10 #19；出处 `PR #888 body:3`、`body:5`、`body:7`、`body:29-30`；落账 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14153-14161`）。
+
+落地样本把两条合到一起：`master` 是受保护分支，不能直推，因此经 PR #888 记为一次 merge commit，该 merge commit 的树与那次快进逐字节一致，没有任何提交被重写，也没有 force-push（`docs/STATUS.md:1-2`；`dev/agent-workflow/SESSION_ROUTER_LOG.md:14155`）。
+
+| 提升步骤 | 首选形状 | 备选 | 锚点 |
+| --- | --- | --- | --- |
+| 内容搬运 | fast-forward（零新提交） | 受保护分支下用 merge commit | `docs/STATUS.md:1`；`SESSION_ROUTER_LOG.md:14155` |
+| 历史形状 | 真实 ancestry 保留 | 无（squash / rebase 都不用） | `PR #888 body:29-30`；`current-implementation-plan.md:145-150` |
+| `stable` | 不动 | 无（只由 RC 裁决前进） | `docs/STATUS.md:1`；`docs/BRANCHING.md:16` |
+| tag / release | 本轮都不产生 | 无 | `docs/STATUS.md:7`；`SESSION_ROUTER_LOG.md:14161` |
+
+### 5.2 一次性具名认可（grandfather）
+
+**提升时对早于 verbatim 规则生效前提交的 61 个 trial transcript 做一次性具名认可，写入 `dev/ci/evidence-verbatim-grandfather.json`；只承认这 61 个精确路径，清单外仍按名称拒绝，不移动时间边界**（T10 #20；出处 `PR #888 body:11-17`；`dev/ci/evidence-verbatim-grandfather.json:1-3`）。
+
+清单文件的自我限定有三条：它只服务 `scripts/eb3-evidence-guard.mjs` 的 `EVIDENCE_VERBATIM_ARTIFACT` 规则，不是尺寸 allowlist，也不能豁免 `EVIDENCE_RAW_CAPTURE`（`dev/ci/evidence-verbatim-grandfather.json:3`）；`GRANDFATHER_BEFORE` 的时间边界没有被移动（`:3`）；条目需要 `{path, bytes, reason}`，缺 reason 或 bytes 非正整数即 `EVIDENCE_GRANDFATHER_INVALID`（`:3`）。清单当前 61 条（本文件的 `entries` 长度）。
+
+---
+
+## 6. 本轮状态与本轮不做的事
+
+**本轮不产生 tag、不产生 release；`release BLOCKED` 不变；`stable` 未动**（T10 #22；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`、`:14170`；`docs/STATUS.md` 的 2026-12-09 快照 `:1-7`）。
+
+这条与 §3.6 不矛盾：trial tag 不是 release，二者构成「trial 线自由、release 线封闭」的双轨（同源 `:14161`）。本轮的实际形状是：`master` 已是 trial 线的字节（§5.1），`stable` 仍在 `b0e5aeb4`，`release BLOCKED` 未变（`docs/STATUS.md:7`；`SESSION_ROUTER_LOG.md:14170`）。
+
+| 交付面 | 2026-12-09 的状态 | 锚点 |
+| --- | --- | --- |
+| `master` | trial 线经 PR #888 的 merge commit 提升，产品字节 = `v0.3.0-trial.50` | `docs/STATUS.md:1` |
+| `stable` | 未动，仍 `b0e5aeb4`（0.1.0-rc.1 冻结） | `docs/STATUS.md:1`、`:7` |
+| release | `BLOCKED`，本轮不产生 release | `docs/RELEASE.md:3-4`；`SESSION_ROUTER_LOG.md:14170` |
+| tag | 本轮不产生新 tag；`.50` 未移动 | `docs/STATUS.md:7` |
+| 候选轨 | 冻结候选与 manifest 机制在场，`verifiedFor` 解析器不在 gate 里 | `current-implementation-plan.md:106-140`、`:176-178` |
+
+本篇不做三件事：不重述 12 条门禁腿的判据（归 `11-gate-and-verdict-law.md`），不重述宿主 seam 的 R1–R3 与 fork 登记（归 `30-host-seams.md`），不对任何条目做实现状态判定（归 `40-implementation-status.md` 与 `41-audit-findings.md`）。
+
+---
+
+## 证据边界
+
+- **逐行回读过的锚点**：`docs/BRANCHING.md`（全文 33 行）、`docs/RELEASE.md:3-116`、`docs/STATUS.md:1-7`、`docs/INSTALL.md:1-14`、`docs/TRIAL-GUIDE.md:655-692`、`docs/trial/TRIAL-REPORT.md:1-12`、`docs/TEST_METHODS.md:144-160`、`:192-198`、`:243-259`、`:313-320`、`:344-352`、`:380-395`、`docs/ROUTER_RULES.md:75-92`、`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:1-20`、`:38-40`、`:64-72`、`docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:14-22`、`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:106-205`、`docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md:24-34`、`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:108-120`、`:326-382`、`:1685-1695`、`:3645-3670`、`:3755-3790`、`docs/plans/memo/unified-baseline-alpha5-20261025/gates/USER-RULING-20261029.md:1-24`、`dev/agent-workflow/SESSION_ROUTER_LOG.md:7945-7965`、`:13852-13856`、`:14065-14071`、`:14104`、`:14145-14170`、`dev/ci/evidence-verbatim-grandfather.json:1-3`、`tests/s2-authority/candidate-track-negative-control.test.mjs:1-8`。
+- **PR 描述不是仓内文件**：T10 第 7 行的 `PR #611 body:5`、`body:10`、`body:12`，T10 第 8 行的 `PR #631 body:5-7`、`body:9-15`，T10 第 19/20 行的 `PR #888 body:3-30` 均无法在本仓库内逐行核对。本篇对这些条目的正文只依据仓内落账（`SESSION_ROUTER_LOG.md` 与 `docs/STATUS.md`）复核；PR 描述的行级说法沿用登记表，未逐字比对。因此 §5.1「GitHub 不接受时用 merge commit、squash 与 rebase 都不用」这半句的原文载体不在仓内，只有落地形态（`docs/STATUS.md:1`）可复核。
+- **三处登记表与来源不一致，本篇按来源写**：① T10 第 1 行的第二个锚点 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3219-3231` 讲的是 Pinned/Supported 与 versioning，不承载「四工作区拓扑」——已改为同文 `:326-331`。② T10 第 6 行的第二出处 `docs/plans/memo/unified-baseline-alpha5-20261025/gates/USER-RULING-20261029B.md` item 3 是 Alpha.5 产品范围（read_image / pwsh / workflow），不承载 G4/G5 的释放结论——本篇只引 `USER-RULING-20261029.md:10-14`。③ T10 第 18 行被取代列里的 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14115` 是「未落地 / 未做」清单，不含「no merge / no release / no new tag」——已改为同一轮的 `:14104`（`PR #822` 仍 DRAFT、`mergeStateStatus=BLOCKED`）。
+- **`verifiedFor` 是设计面在场、代码面不在场**：解析点与 provider 只在 `current-implementation-plan.md:176-201` 里声明，`scripts/ci-pr-gate.mjs` 中没有该实现（按 grep 结果，不在本篇给出否定锚点）；负控测试 `tests/s2-authority/candidate-track-negative-control.test.mjs:2-10` 在场，并明写它按当前 gate 运行、不改 gate 语义。这一差额按 `【实现空白】` 记，不按缺陷或建议改写。
+- **61 条具名认可只核了形状**：`dev/ci/evidence-verbatim-grandfather.json` 的 `schema` / `note` / `entries` 三个键与 `entries` 长度 61 已核；61 条路径是否与 `PR #888 body:11-17` 的清单逐条一致，未与 PR 描述比对（PR 描述不在仓内）。
+- **`04-decision-register.md` 在成文时不在 `docs/design/` 下**：本篇只能说逐主题台账将在该文件的 T10 行，无法回读其当前内容（`docs/design/` 目录清单见 `docs/design/README.md`）。
+- **未运行任何门禁或脚本**：本篇是文档转录，未跑 `scripts/ci-pr-gate.mjs`、`scripts/doc-checks.mjs` 或锚点检查器；锚点正确性依赖上述逐行回读，不依赖门禁判词。远端 ref 状态（`origin/master`、`origin/stable`）未取数，§6 的状态行只复述 `docs/STATUS.md` 的 dated 快照。
