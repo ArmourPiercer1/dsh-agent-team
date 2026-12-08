@@ -27,7 +27,7 @@
 
 ### 0.3 锚点与术语
 
-- 代码锚点写成 `相对 worktree 根的路径` 加 `:` 再跟单个行号或 `起始-结束` 行号区间，只指向树内实存文件；同一文件再次出现时可省去目录部分、只留文件名与行号。包内文件按仓库实际布局给出（例如 `packages/runtime/tool-admission/` 不在 `src/` 下）。树内存在同名文件时，本文第一次引用即给足以唯一确定的路径，后文对它的简写才成立。
+- 代码锚点写成 `相对仓库根集合的路径` 加 `:` 再跟单个行号或 `起始-结束` 行号区间，只指向树内实存文件；同一文件再次出现时可省去目录部分、只留文件名与行号。包内文件按仓库实际布局给出（例如 `packages/runtime/tool-admission/` 不在 `src/` 下）。树内存在同名文件时，本文第一次引用即给足以唯一确定的路径，后文对它的简写才成立。
 - 设计锚点直接指向设计正本或作者面文档（`docs/plans/**`、`docs/BLUEPRINT-VERSIONS.md`、`.agents/skills/**`），每一条都经第一手回读；代码锚点只出现在「代码实际」列。仍无法在第一手设计文件里落点的断言，逐项登记在 `## 证据边界` C 节。
 - 对象模型是 `TeamBlueprint` → `TeamSession` + `TeamDomain` → `MemberInstance`；成员标识字段名是 `MemberInstance.id`。
 - 三族 envelope 不互为改名：操作令牌族（`teamEnvelope` / `memberEnvelopes`）、权限上界族（`permissionMutationEnvelope` / `teamHardEnvelope` / 运行时 `AuthorityEnvelope`）、I/O 上界族（`memberIoCeilings`）。

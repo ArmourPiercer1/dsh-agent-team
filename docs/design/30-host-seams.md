@@ -1,6 +1,6 @@
 # 30 · 宿主 seam：upstream 公开契约、CORE PATCH BUDGET = 0 与宿主 pin
 
-> 观察点：worktree `i871-liveness`，分支 `gate-871-875`，HEAD `d3f5e9a47`。
+> 观察点：`d3f5e9a47`。
 > 本篇只陈述仓内**已经存在**的契约与代码事实，不提出新契约，不给建议。
 > 证据强度沿用记账式写法：**observed** = 本人逐行读过该行；**inferred** = 由多条 observed 行合成，行号本身不直接陈述该结论。
 > 本篇有两套字母级，互不指代：seam 稳定性 **A/B/C** 在 §2 定义，证据强度 **E1–E4** 在 §6 定义。
@@ -11,7 +11,7 @@
 
 "代次"在本篇指宿主版本，不是一个版本内的历史层。仓内同时存在**三代** pin，且它们是并列的具名常量，不是同一个常量的连续值：legacy 世界（0.2.0-rc.2）、`NEXT_HOST`（0.2.2-rc.5）、`ALPHA_HOST`（0.2.3-alpha.3）（`tests/paths.mjs:70-72`、`:224`、`:292`）。旧一代常量**不随**新一代块移动，这是文件内的明文（`tests/paths.mjs:203-215`）。
 
-本篇不覆盖 legacy 的 Team SessionEvent 世界。那个世界的事件词汇在本仓被明确禁止充当 Team-mode 权威（`AGENTS.md:50`）。
+本篇不覆盖 legacy 的 Team SessionEvent 世界。那个世界的事件词汇在本仓被明确禁止充当 Team-mode 权威（`AGENTS.md:51`）。
 
 ## 1. upstream 公开契约清单
 
@@ -80,7 +80,7 @@
 
 `tools/execute` 另有一条用途：把一个**已经发生的**耐久裁决渲染成调用者可见的一行注记，追加在本次调用的结果里，作为独立的 `text` 内容块，工具自身输出保持逐字节不变（`admission-port.mjs:30-35`、`:119-121`）。这条注记不是审批通道的一部分，它是"审批发生过"的可见性补丁；唯一的读者是受限 Provider（`:52`）。
 
-**稳定性依据。** 宿主固定的执行顺序写在模块头部：先所有 `tools/pre-execute` listener，再所有 guard，最后 body（`admission-port.mjs:4-9`）。这条顺序是整个 ask/guard 分工的前提：pre-execute 能"请求审批"，guard 只能"拒绝"。强度：**A**。
+**稳定性依据。** 宿主固定的执行顺序写在模块头部：先所有 `tools/pre-execute` listener，再所有 guard，最后 body（`admission-port.mjs:4-9`）。这条顺序是整个 ask/guard 分工的前提：pre-execute 能"请求审批"，guard 只能"拒绝"。这条"只能拒绝"在执行面上的落点与失败关闭后果见[第 27 篇](27-execution-plane.md) §6.2。强度：**A**。
 
 **代码锚点。** `packages/runtime/src/plugin/vnext/admission-port.mjs:4-9`、`:700`、`:1154`、`:1232`、`:1272`、`:1336`；`packages/runtime/src/plugin/vnext/agent-bindings.mjs:2029`、`:2075`、`:2090-2094`、`:2172`、`:3226`、`:3280`；`packages/tools/src/builtin-deny.ts:32`、`:50`。
 
@@ -248,7 +248,7 @@ Q3 的"需要"必须是最小复现证明的，不是推测：`docs/ROUTER_RULES
 
 ### 3.4 禁止的做法与机器检查
 
-`AGENTS.md:49` 一条列出五种：改 upstream 源码、用私有/内部 API、`patch-package` / `pnpm patch` / `postinstall` 改写、`git apply` Team patch 到宿主树、vendored 修改副本。
+`AGENTS.md:50` 一条列出五种：改 upstream 源码、用私有/内部 API、`patch-package` / `pnpm patch` / `postinstall` 改写、`git apply` Team patch 到宿主树、vendored 修改副本。
 
 这些不是口头约束，`scripts/verify-zero-core.mjs:8` 自称"the executable form of the AGENTS.md red lines"，并把五类拆成 C1–C5：C1a 生命周期脚本引用 `patch-package`、C1b `patches/*.patch`（`:12-16`）、C2 `pnpm.patchedDependencies` 或 `pnpm-workspace.yaml` 顶层块（`:20-22`、`:218`）、C3 写文件的生命周期脚本（`:25`、`:74`）、C4 三类私有源码 import（`:33-40`）、C5 git 快照一致性（`:41`）。
 
@@ -292,7 +292,7 @@ Q3 的"需要"必须是最小复现证明的，不是推测：`docs/ROUTER_RULES
 | `DEPENDENCY_BLOCKER` | 依赖任务未合入，或预期 symbol 不存在 | 执行日志 | 不得复制内部实现绕开 | 任务分包 `:529-531` |
 | `TEST_INFRA_BLOCKER` | 测试基础设施缺失（与产品 seam 缺失分开报告） | 执行日志 | 分开报告，不得当作通过 | 任务分包 `:533-535` |
 
-五条里只有第一条有固定输出格式（`:493-504`），其余四条各自只有一两句判据，没有字段清单——这决定了 §4.2 只能按 `CORE_SEAM_BLOCKER` 写。
+五条里只有第一条有固定输出格式（`:493-504`），其余四条各自只有一两句判据，没有字段清单——这决定了 §4.2 只能按 `CORE_SEAM_BLOCKER` 写。它的判据与七字段格式的完整表述在[第 10 篇](10-constraints.md) §2.3 与 §2.4。
 
 ### 4.2 固定书写格式
 
@@ -483,7 +483,7 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 | web 面 | `teamA5sfWebTransport`（组成） | 否 | E3 |
 | 持久终端 | 部署提供祖先作用域 `terminals` | 否 | E4 |
 
-表的"阻塞"列只有两行是"是"（第 16、17 行），它们的强度都是 E4：这两条是**缺失面**，代码里只剩下注释与降级路径，没有可执行的消费点。第三行的 E4 是第 22 行持久终端——它不构成 blocker（面在），但同样只有"部署必须提供"这一条断言，没有本轮运行证据，所以强度同为 E4、阻塞列写"否"。这正是 blocker 与低证据能力的区别：E4 只描述证据有多少，阻塞列描述缺的是不是面本身，两者不能互相推断。
+表的"阻塞"列只有两行是"是"（第 16、17 行），它们的强度都是 E4：这两条是**缺失面**，代码里只剩下注释与降级路径，没有可执行的消费点。第三行的 E4 是第 22 行持久终端——它不构成 blocker（面在），但同样只有"部署必须提供"这一条断言，没有本轮运行证据，所以强度同为 E4、阻塞列写"否"。这正是 blocker 与低证据能力的区别：E4 只描述证据有多少，阻塞列描述缺的是不是面本身，两者不能互相推断。阻塞列回答的是"宿主面在不在"；成员与工具两轴的上界如何编译进两条真实执行路径，见[第 27 篇](27-execution-plane.md) §2，信封概念的三族划分见[第 23 篇](23-permission-layers.md) §8。
 
 四档的落点形状各不相同，逐个说清：
 
@@ -498,7 +498,7 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 
 本篇的断言分三类，边界各不相同。
 
-**第一类：逐行读过的代码事实。** 本篇的行号锚点全部取自 `gate-871-875` / `d3f5e9a47` 这一棵树，落点分布如下（每项给出被读的行窗，不含未读行）：
+**第一类：逐行读过的代码事实。** 本篇的行号锚点全部取自 `d3f5e9a47` 这一棵树，落点分布如下（每项给出被读的行窗，不含未读行）：
 
 1. `packages/runtime/src/plugin/host.ts`：§1.1/§2.1 的 `name`、`inject`、`apply`（`:1195-1199`、`:1201-1219`、`:1255`）、§1.3 的围栏监听（`:1308-1327`）与 `internal/get`（`:1372-1379`）、§1.4 的惰性包装（`:1394-1450`、`:1470-1493`、`:1643-1660`）、§1.5/§1.6 的镜像与可选服务接线（`:2720-2764`、`:2774-2825`）、§1.6 的预设判词（`:2116-2145`）、§3.3 的对外 provide（`:4021`、`:4031`）与拆行清理（`:4037-4087`）。
 2. `packages/runtime/src/plugin/vnext/admission-port.mjs`：§1.2/§1.5 的全链（`:4-9`、`:30-37`、`:52`、`:216-219`、`:422`、`:700`、`:1154`、`:1196`、`:1232`、`:1272-1290`、`:1335-1336`）。

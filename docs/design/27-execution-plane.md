@@ -1,5 +1,7 @@
 # 27 执行面（Execution Plane）
 
+**范围**：一次调用被判"可用"之后如何变成真实副作用——两条真实执行路径（Service 侧受控 Provider、OS 侧受限子进程）、两轴上界如何编译进这两条路径、assurance 轴的设计与现行闭合表、执行面与权限判定的先后、证据状态。**非范围**：权限层级模型见[第 23 篇](23-permission-layers.md)，加载期有效天花板算式见[第 24 篇](24-blueprint-permission-computation.md)，单次调用判定见[第 25 篇](25-single-call-permission.md)；Blueprint 字段表与代数演进见[第 21 篇](21-blueprint-language.md)；upstream seam 与 `CORE_SEAM_BLOCKER` 判据见[第 30 篇](30-host-seams.md)。
+
 执行面回答的问题只有一个：一次调用已经被判定为"可用"之后，这个判定如何变成一个真实的副作用，以及在这个副作用发生的那一刻，谁还有权拒绝它。它不重新裁定权限，也不产生权限事实；它的全部输入是上游编译好的有效策略，全部输出是"放了"或"一个带类型的拒绝"。设计文档 architecture.md §14.1 Enforcement 段原文是这样一段话：受控 FS 服务受信的进程内 DSH 文件操作，受限子进程服务 subprocess 支撑的 ripgrep、Bash/pwsh、PTC 与 LSP，其中包含真实的读限制、写限制与任何承诺过的网络规则；外部 Web/HPC/MCP 与 domain 操作必须由真正的远端或受信 Provider 检查，本地进程沙箱对远端副作用没有任何力量；**所有必需的强制都从有效策略派生**，可选 assurance 声明不得削弱它（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。
 
 这段话确立了两件事：执行面有**两条真实路径**而不是一条抽象路径；两条路径的强制都必须由有效策略派生，而不能由声明派生。另有一条关于粒度的判断需要先摆出来，因为它决定了后文所有"在哪里检查"的讨论：每次权限检查不等同于每次启动沙箱，Trusted Provider 在 I/O 检查时调用身份与策略代际，OS Runner 在 spawn 前编译不可突破的权限上界，持久进程重用同一上界；单次 OS 扩权新建执行域，权限收紧对旧进程需停止或排空，不能声称既有副作用被撤销（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:34`）。
@@ -16,11 +18,8 @@
 
 两条路径也不改变工具本身。`A5-NATIVE-01` 禁止修改、Fork、复制、vendor 改造或重新实现任何 DSH 模型可见原生工具 `ToolDefinition` 的业务逻辑，允许的只是通过配置、上下文服务和通用代理引用原生工具定义（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:45`）；`A5-NATIVE-02` 要求接入新执行环境时参数、返回类型、输出呈现、流、取消、错误分类、后台/终端生命周期与同版上游正向行为对照，若通用接入使个别工具不兼容，记录 UNSUPPORTED 或明确条件降级，而不是复刻工具（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:47`）。因此执行面替换的是**环境**：同一个工具体，换一个受控的 `ctx.fs`，或者换一次受限 spawn。
 
-四条不变式把这种"换环境"的边界说清了：
+前三条边界之外还有一条失败关闭不变式：
 
-- `A5-NATIVE-01`（Native Tool Immutable）：不得修改、Fork、复制、vendor 改造或重新实现模型可见原生工具的业务逻辑（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:45`）。
-- `A5-NATIVE-02`（Native Semantics Preserved）：参数、返回类型、输出呈现、流、取消、错误分类、后台/终端生命周期必须与同版上游正向行为对照；不兼容时记 UNSUPPORTED 或明确条件降级，而不是复刻工具（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:47`）。
-- `A5-BOUNDARY-01`（Enforcement Outside Tool Body）：强制由可信受限 Service Provider 或真实 OS 边界管理，不依赖 LLM 或原生工具自行诚实声明；`service-mediated` 是部署者信任工具代码，不隔离同进程直接 `node:fs` / `node:net` 的恶意调用（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:49`）。
 - `A5-FALLBACK-01`（No Silent Bypass）：声称受限的路径在不可验证时失败关闭，不换未受限上游 Provider、不先执行后拒绝、不把一次性权限遗留给下一调用、不自动重放（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:51`）。
 
 宿主侧的接缝清单被单列，装配时只允许走公开 seam：架构文档给出 DSH seams 表（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:50-62`），过渡计划把实施路线写成四步——公开 Provider/原版装配 → 零复制 `apply`/Context/Service wrapper → 具名缺口时最小基础设施 Fork → **绝不修改 Core/原生 ToolDefinition**（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:35`）。执行面的两条路径都落在前两步。
@@ -92,29 +91,15 @@ Service 侧决定"这个 member 用这个工具是否被允许碰这个定位符
 
 同一段文字还规定了两个"不做"：不新建第二个 GrantStore，以及单次批准只在硬上界**内部**对这次调用生效（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:33`、`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`）。两条合起来排除了"把审批当成策略来源"的整类设计，也就解释了为什么执行面从不向审批系统要一个更宽的答案（见第 6 节）。
 
-上界的三条产品语义可以逐条读：
-
-- Member ceiling 是所有工具共享的硬上界（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:33`）。
-- 工具级 v4 限制可以进一步收窄，不能反向扩权（同处）。
-- 最终 `EffectiveIo(member,tool,call) ⊆ MemberCeiling(member) ∩ ToolRestriction(member,tool)`，且工具调用审批不扩大这两个硬上界（同处）。
-
 ### 2.2 `memberIoCeilings` 在 Blueprint 里的位置
 
-`memberIoCeilings` 是 v4 顶层的一个**家族名**，不是工具字段：常量 `BLUEPRINT_V4_MEMBER_CEILING_FAMILY = 'memberIoCeilings'`（`packages/domain/blueprint/src/blueprint-v4.ts:87`），作为可选字段挂在 `TeamBlueprintV4Core` 上（`packages/domain/blueprint/src/blueprint-v4.ts:206`），v4 顶层形状 = v3 加两个 v4 家族（`packages/domain/blueprint/src/blueprint-v4.ts:91-97`）。它的每个条目是闭合的 `['templateId','io']`（`packages/domain/blueprint/src/blueprint-v4.ts:89`），即"某成员模板 → 一条 I/O 上界"，因此它是**按成员模板**声明的文档，而不是按工具。另一条轴在工具绑定里：`BLUEPRINT_V4_TOOL_BINDING_FIELDS`（`packages/domain/blueprint/src/blueprint-v4.ts:100`）与 `BLUEPRINT_V4_IO_FIELDS = ['read','write','network']`（`packages/domain/blueprint/src/blueprint-v4.ts:105`），读写模式只有 `['all','restricted']` 两个并各有必填与允许键集（`packages/domain/blueprint/src/blueprint-v4.ts:108-113`），网络模式是 `allow | restricted | deny`（`packages/domain/blueprint/src/blueprint-v4.ts:115-121`）。两个家族共用同一个 `validateIoBlock`（`packages/domain/blueprint/src/blueprint-v4.ts:392-419`），这就是"同一套 I/O 语法、两个声明面"的机制来源。
+`memberIoCeilings` 是 v4 顶层的一个**家族名**，不是工具字段：常量 `BLUEPRINT_V4_MEMBER_CEILING_FAMILY = 'memberIoCeilings'`（`packages/domain/blueprint/src/blueprint-v4.ts:87`），作为可选字段挂在 `TeamBlueprintV4Core` 上（`packages/domain/blueprint/src/blueprint-v4.ts:206`），v4 顶层形状 = v3 加两个 v4 家族（`packages/domain/blueprint/src/blueprint-v4.ts:91-97`）。它的每个条目是闭合的 `['templateId','io']`（`packages/domain/blueprint/src/blueprint-v4.ts:89`），即"某成员模板 → 一条 I/O 上界"，因此它是**按成员模板**声明的文档，而不是按工具。另一条轴在工具绑定里：`BLUEPRINT_V4_TOOL_BINDING_FIELDS`（`packages/domain/blueprint/src/blueprint-v4.ts:100`）与 `BLUEPRINT_V4_IO_FIELDS = ['read','write','network']`（`packages/domain/blueprint/src/blueprint-v4.ts:105`），读写模式只有 `['all','restricted']` 两个，各有必填键与允许键集、闭集之外即拒绝（`packages/domain/blueprint/src/blueprint-v4.ts:108-113`），网络模式是 `allow | restricted | deny`（`packages/domain/blueprint/src/blueprint-v4.ts:115-121`）。两个家族共用同一个 `validateIoBlock`（`packages/domain/blueprint/src/blueprint-v4.ts:392-419`），这就是"同一套 I/O 语法、两个声明面"的机制来源。
 
 `memberIoCeilings` 的校验把 `templateId` 闭合到该 Blueprint 自己的模板集合（含 leader），重复条目被拒绝（`packages/domain/blueprint/src/blueprint-v4.ts:479-530`，问题码 `duplicate-member-ceiling` 见 `packages/domain/blueprint/src/blueprint-v4.ts:143-150`）。有一条关于"缺省"的规则必须与上界一起读：该家族是可选的、只在其存在时进入哈希，缺省表示没有 ceiling，绝不会被综合成 `read: all`（`packages/domain/blueprint/src/blueprint-v4.ts:63-86`）。
 
 三处细节值得展开。第一，家族名是常量而不是字面量散落，下游按名字取家族的代码因此有单一来源（`packages/domain/blueprint/src/blueprint-v4.ts:87`）。第二，条目的键是 `templateId` 而不是成员实例 id：上界按模板声明，具体成员在创建时按模板绑定，因此同一个模板的多个成员共享同一条上界，上界本身不随实例变化（`packages/domain/blueprint/src/blueprint-v4.ts:89`，模板集合闭合见 `:479-530`）。第三，leader 也在闭合集合里，不是例外（`packages/domain/blueprint/src/blueprint-v4.ts:479-530`）。
 
 缺省语义还有一层后果需要与 2.1 的交集一起看：若某模板没有 ceiling 条目，编译期得到的是带类型拒绝，而不是"该成员不受限"（`packages/runtime/member-io-policy/src/compile.ts:115-121`）。也就是说"没写"与"写了 all"在结果上都通向拒绝，区别只在于拒绝的理由。这消除了"忘记声明即获得全权"的整类事故，代价是任何新模板都必须显式声明上界才能跑起来。
-
-一个 `io` 块的闭合形状值得完整列出：
-
-- 轴只有三条：`read`、`write`、`network`（`packages/domain/blueprint/src/blueprint-v4.ts:105`）。
-- 读写模式只有 `all` 与 `restricted` 两个值，每个模式各有必填键与允许键集，闭集之外即拒绝（`packages/domain/blueprint/src/blueprint-v4.ts:108-113`）。
-- 网络模式是 `allow | restricted | deny` 三个值（`packages/domain/blueprint/src/blueprint-v4.ts:115-121`）。
-- 家族条目的形状是 `{templateId, io}`，没有第三种键（`packages/domain/blueprint/src/blueprint-v4.ts:89`）。
-- 家族整体可选，缺省不进哈希，也不被综合（`packages/domain/blueprint/src/blueprint-v4.ts:63-86`）。
 
 ### 2.3 编译产物
 
@@ -387,7 +372,7 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 
 ## 证据边界
 
-本文所有 `path:line` 均在本 worktree（分支 `gate-871-875`，HEAD `d3f5e9a47`）内亲自读过并核对行号，引用时未使用仓库根目录的过期检出。
+本文所有 `path:line` 均在`d3f5e9a47` 上亲自读过并核对行号，引用时未使用仓库根目录的过期检出。
 
 **完整通读的来源**：`docs/design/CANON.md`；`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md`、`ADR.md`、`TRANSITION-PLAN.md`、`TOOL-ADOPTION-MATRIX.md`；`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`；`docs/TEST_METHODS.md` §2/§5；CAND 文件的 D-05/D-06/D-08/D-10 段。
 
@@ -401,4 +386,4 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 
 **关于状态措辞**：本文不含对未完成项的完成性断言。凡涉及状态的句子，均直接引用当期计划或证据文件的原文判断（`BLOCKED`、`NOT_WIRED`、`CONDITIONAL`、`NEEDS_REVALIDATION`、`ENFORCE-PARTIAL`、`BOUNDED-DEFER`、`UNSUPPORTED`），并在第 7 节标注其证据强度。四组源对源不一致按并列记录处理，本文不裁定，也不把其中任一侧当作修正另一侧的依据。
 
-**关于一处未能解析的注释路径**：`packages/runtime/team-services/src/subprocess.ts:124-127` 的注释把 `SYSTEM_RX(...)` 的位置写成 `packages/tools/search-family/src/glob-backend.mjs`；该路径在当前 worktree 内未解析到文件（`find` 在非 `node_modules` 范围内只命中 `dev/agent-workflow/evidence/alpha5/glob-backend`）。本文因此只引用注释本身，不把该路径当作可打开的来源。
+**关于一处未能解析的注释路径**：`packages/runtime/team-services/src/subprocess.ts:124-127` 的注释把 `SYSTEM_RX(...)` 的位置写成 `packages/tools/search-family/src/glob-backend.mjs`；该路径在当前树上未解析到文件（`find` 在非 `node_modules` 范围内只命中 `dev/agent-workflow/evidence/alpha5/glob-backend`）。本文因此只引用注释本身，不把该路径当作可打开的来源。

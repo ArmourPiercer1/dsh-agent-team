@@ -2,7 +2,7 @@
 
 合并门只有一条命令：`scripts/ci-pr-gate.mjs`（4014 行，`scripts/ci-pr-gate.mjs:1`）。它跑一组有序的腿，把每条腿的结论写成一行机器可读的 token，最后写一行总结 token。判定不是"CI 绿了"，而是"这棵树在**这个**种群上被**这些**腿判过，且判词自洽"。
 
-本文件描述四件事：十二腿各自的判据与失败码；三处必须相等的腿声明及其执行机制；判词通道的语法与 fail-closed 定律；以及 census、证据边界、验收等级、标记门四块与判定直接相扣的语义。
+本文件描述四件事：十二腿各自的判据与失败码；三处必须相等的腿声明及其执行机制；判词通道的语法与 fail-closed 定律；以及 census、证据边界、验收等级、标记门四块与判定直接相扣的语义。单条产品约束的正文与 104 条清单不在本文，见[第 10 篇](10-constraints.md)。
 
 ## 11.0 一句话定律
 
@@ -335,7 +335,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 - C2 = real assembly（真实 Host mount + 外部效应）for a candidate（候选的真装配）。
 - C3 = release-截面 verification on a pinned source set（钉定源集上的发布截面验证）。
 
-同一行还给出禁止用法与两条不可推导律：禁止把 `"tested"` 当单一未分化的词；**C1 永不推出 C2**，分支内的 C2 也永不推出 merged-head 的 C2（`docs/glossary.md:19` 第四列）。
+同一行还给出禁止用法与两条不可推导律：禁止把 `"tested"` 当单一未分化的词；**C1 永不推出 C2**，分支内的 C2 也永不推出 merged-head 的 C2（`docs/glossary.md:19` 第四列）。C2 所指的真实装配落到哪两条真实执行路径、这两条路径为何只能拒绝而不放行，见[第 27 篇](27-execution-plane.md) §6。
 
 术语的写法修正点在 `docs/terminology.md:17`：中文写法固定为"分支内构建证明 / 真装配验证 / 发布截面验证"，首选写法就是 `C1 / C2 / C3`，禁止写成"已测""测过"。该文件第 4 列是机器读的列（`docs/terminology.md:7-13` 的 machine-read contract），所以那一列只放裸 token：这是一个**无条件禁令**的落点，而不是风格偏好。
 
@@ -383,7 +383,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 ### 基线机制：`--write-baseline` 与 `--allow-growth`
 
-基线文件 `dev/engineering/vocabulary-baseline.json`（`DEFAULT_BASELINE`，`scripts/check-temporary-markers.mjs:55`）是 5389 行 JSON，`schema_version: 1`（`:56`），含 8 个家族、**903** 个文件、**17,023** 次出现，`generated_from = 5e218655de302824b2539320f48c68d5abc6369a`。
+基线文件 `dev/engineering/vocabulary-baseline.json`（`DEFAULT_BASELINE`，`scripts/check-temporary-markers.mjs:55`）是 5517 行 JSON，`schema_version: 1`（`:56`），含 8 个家族、**922** 个文件、**17,427** 次出现，`generated_from = aaff8cc49e7f7a9a3b88e0854a095def7d321ebd`。
 
 写基线的动作自带闸门：`--write-baseline` 会拒绝任何计数**增加**，退出 1 并打印 `BASELINE_GROWTH`（`scripts/check-temporary-markers.mjs:424`、`:497`、`:506`）；要承认增长必须用 `--allow-growth="<why>"`，此时理由与 ISO 日期被写入基线的 `growth_waivers`（`:425-426`、`:518-519`、`:307`）。缩水永不需要这个 flag（`:426`）。提示语把这件事说成一句可执行的话：`re-run with --allow-growth="<why this growth is legitimate>" so the reason and <today> are recorded in dev/engineering/vocabulary-baseline.json (growth_waivers) and in the verdict`（`:501-502`）。
 
@@ -430,7 +430,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 ## 证据边界
 
-本文件的事实来源限于分支 `gate-871-875`（worktree `.worktrees/i871-liveness`，HEAD `d3f5e9a47`）内的以下文件，逐条按 `path:line` 引用，未引用任何未读文件：
+本文件的事实来源限于 `d3f5e9a47` 上的以下文件，逐条按 `path:line` 引用，未引用任何未读文件：
 
 - `scripts/ci-pr-gate.mjs`（4014 行）：`LEG_ORDER`、`OPTIONAL_BY_DEFAULT`、`legLine`、`finalToken`、`applyRefusalPolicy`、`ECHO_MARK` 与三档上限、`transcriptFileName`、`parsePopulationBaseline`、`compareCensus`、`countsSentence`、`classifyFenceReport`、`checkTranscript`、`classifyMarkerCensusRun`、`CI_INTEGRATION_GOVERNANCE`、`ciIntegrationCoverage`、`gradeInstrumentLine`、`gradeControlQuotient`、`MIN_NEGATIVE_CONTROLS`、十二条腿体、`parseArgs` 与 `--self-test`。
 - `scripts/eb3-ci-required.mjs`：`readGateLegOrder`、`checkProductLegs` 与三个 `CI_PRODUCT_LEGS_*` 发现码。
@@ -442,7 +442,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 - `.github/workflows/ci-product.yml`（153 行）与 `.github/workflows/pr-gate.yml`：`--only` 字面量、transcript 三步、`--full`。
 - `docs/glossary.md`（30 行）与 `docs/terminology.md`（34 行）：C-EB-0009 / C-EB-0013 与写法修正。
 - `docs/TEST_METHODS.md`（445 行）：证据体积政策 `:100`、`C1`/`C2`/`C3` 出现次数（2 / 4 / 0）与两处借形 `:134`、`:199-206`。
-- `dev/engineering/vocabulary-baseline.json`（5389 行）：8 家族 / 903 文件 / 17,023 次出现 / 6 条 `growth_waivers` / `generated_from 5e218655de`。
+- `dev/engineering/vocabulary-baseline.json`（5517 行）：8 家族 / 922 文件 / 17,427 次出现 / 8 条 `growth_waivers` / `generated_from aaff8cc49`。
 
 未主张的事，逐条列出以免被读成已验证：
 

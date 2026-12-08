@@ -119,12 +119,12 @@
 | 在 host 树里跑 `git status` / `git log` / `git ls-remote` | 不改变工作树字节 | 同上；C5 的判据是 porcelain/diff 前后为空（`:41-46`） |
 | 用 `node <脚本>.mjs` 形式包装 lifecycle 脚本 | C3 只认改写标记，包装器不带标记 | `scripts/verify-zero-core.mjs`:29-31 |
 | 第三方依赖的 `patches/` 条目 | upstream 自己的正当做法，报 INFO | `:16-18`、`:22-24` |
-| 在 Team 仓库里放一个 host 的 pristine clone | 那是测试运行时（`AGENTS.md`:43 的 `tests/` 行），不是被改写的 host | `docs/TEST_METHODS.md`:11 |
+| 在 Team 仓库里放一个 host 的 pristine clone | 那是测试运行时（`AGENTS.md`:44 的 `tests/` 行），不是被改写的 host | `docs/TEST_METHODS.md`:11 |
 | 用 `--exclude <name>` 跳过目录 basename | 是扫描范围参数，用于避免 fixture 树自匹配 | `scripts/verify-zero-core.mjs`:52-56 |
 | 组合层的 `cordis.patch.yml` | 配置补丁落在 profile 侧，不写 host 源码 | `AGENTS.md`:6 的"外部插件 + 公开 seam" |
 | 给 upstream 提 issue / 提 PR | 提案不是 patch；约束禁的是在本仓内 patch upstream | `docs/ROUTER_RULES.md`:37 |
 
-反过来，三个容易被当成"不算"、实际算违反的场景：在 host 树里跑一次格式化（porcelain 变非空，C5 红）；把 host 的包复制进来再改（vendored 改版，`AGENTS.md`:49 明禁）；把 `patch-package` 挂到 Team 自己的 `package.json` 上去改 host（C1a 直接命中）。
+反过来，三个容易被当成"不算"、实际算违反的场景：在 host 树里跑一次格式化（porcelain 变非空，C5 红）；把 host 的包复制进来再改（vendored 改版，`AGENTS.md`:50 明禁）；把 `patch-package` 挂到 Team 自己的 `package.json` 上去改 host（C1a 直接命中）。
 
 ### 2.6 为什么是"阻塞"而不是"待办"
 
@@ -169,7 +169,7 @@
 | A-01 `--exclude` | 用它把 host 自身包排除出扫描 | 用它跳过 fixture 树避免自匹配 |
 | B-02 push | `git push` 到任意远端（无一次性许可） | 本地 commit / 建分支（不出仓） |
 | B-04 force-push | 对 gated 分支 `--force` | 在自己 task 分支上改写后 force |
-| B-05 冻结锚点 | 移动 `AGENTS.md`:51 点名的那条冻结分支 | `git ls-remote` 读取该 ref |
+| B-05 冻结锚点 | 移动 `AGENTS.md`:52 点名的那条冻结分支 | `git ls-remote` 读取该 ref |
 | C-01 只追加 | 改写或删除既有日志行 | 在日志末尾追加新条目 |
 | C-03 冻结文档 | 编辑四份 20260829 冻结文档正文 | 引用、摘录其片段 |
 | C-05 dist | 手改 `packages/**/dist/**` | 重新构建生成 dist |
@@ -195,11 +195,11 @@
 
 > 不得修改 upstream 源码；不得 import/使用 upstream 私有/内部 API；不得使用 patch-package / pnpm patch / postinstall 改写 upstream；不得 git apply Team patch 到 upstream/host 树；不得 vendored 修改过的 upstream 副本。
 
-锚点 `AGENTS.md`:49。五种手段各自对应扫描器的一段：手段 1 由 C5（porcelain 空）兜底，手段 2 由 C4 兜底，手段 3 由 C1a/C1b/C2/C3 兜底，手段 4 由 C3 的 `git apply`/`git am` 标记兜底，手段 5 无独立扫描面（vendored 副本的"是否被改过"需要与 upstream 逐字节比对，仓库内没有这条腿）。
+锚点 `AGENTS.md`:50。五种手段各自对应扫描器的一段：手段 1 由 C5（porcelain 空）兜底，手段 2 由 C4 兜底，手段 3 由 C1a/C1b/C2/C3 兜底，手段 4 由 C3 的 `git apply`/`git am` 标记兜底，手段 5 无独立扫描面（vendored 副本的"是否被改过"需要与 upstream 逐字节比对，仓库内没有这条腿）。
 
 因此正确读法是"五种都要禁，其中四种有机器面、一种只有人面"，而不是"有机器面的才算禁"。把没有机器面的第五种读掉，就是缩小。
 
-第五种手段的机器面缺口是【实现空白】：约束文本禁 vendored 改版（`AGENTS.md`:49），而 `scripts/verify-zero-core.mjs`:2-45 列举的 C1–C5 里没有"与 upstream 逐字节比对"这一项。缺口本身不改变约束的效力，只改变它的判定方式。
+第五种手段的机器面缺口是【实现空白】：约束文本禁 vendored 改版（`AGENTS.md`:50），而 `scripts/verify-zero-core.mjs`:2-45 列举的 C1–C5 里没有"与 upstream 逐字节比对"这一项。缺口本身不改变约束的效力，只改变它的判定方式。
 
 ---
 
@@ -214,9 +214,9 @@
 | A-01 | host 树保持 clean，能力经外部插件 + 公开 seam | `AGENTS.md`:6 | 全自动 | `scripts/verify-zero-core.mjs`（不在门禁腿内） |
 | A-02 | 需 host 源码改动 = 阻塞，不是待办 | `AGENTS.md`:6 | 无自动判定 | 语义判断；物理痕迹由 A-01 覆盖 |
 | A-03 | `CORE_SEAM_BLOCKER` 七项固定格式 | `docs/ROUTER_RULES.md`:190 | 无自动判定 | 无解析器；reviewer 对照七项 |
-| A-04 | 五种 patch upstream 手段全禁 | `AGENTS.md`:49 | 全自动 | `verify-zero-core.mjs` C1a/C1b/C2/C3 |
-| A-05 | 禁 import/使用 upstream 私有/内部 API | `AGENTS.md`:49 | 全自动 | `verify-zero-core.mjs` C4a–C4c（需 `--plugin`） |
-| A-06 | 禁 vendored 改版；禁 Team patch 进 host 树 | `AGENTS.md`:49 | 部分 | C5 需人工先抓 status/diff 快照 |
+| A-04 | 五种 patch upstream 手段全禁 | `AGENTS.md`:50 | 全自动 | `verify-zero-core.mjs` C1a/C1b/C2/C3 |
+| A-05 | 禁 import/使用 upstream 私有/内部 API | `AGENTS.md`:50 | 全自动 | `verify-zero-core.mjs` C4a–C4c（需 `--plugin`） |
+| A-06 | 禁 vendored 改版；禁 Team patch 进 host 树 | `AGENTS.md`:50 | 部分 | C5 需人工先抓 status/diff 快照 |
 | A-07 | 需改 host 时须给"不改 host 的最好替代" | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 | 无自动判定 | 散文规则 |
 | A-08 | 六条核心不变量（I/O 上界 ⊆ 天花板 ∩ 限制等） | `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:16-26 | 无自动判定 | host-free 臂逐条钉，无腿按名判 |
 | A-09 | 审批只决定是否执行，不改写硬上界 | 同上 `:18` | 无自动判定 | host-free 臂 + 评审 |
@@ -233,12 +233,12 @@ A 类的结构值得注意：自动化率最低的一类，恰好是产品语义
 | 编号 | 约束要点 | 来源锚点 | 自动判定 | 判定工具/依赖 |
 | --- | --- | --- | --- | --- |
 | B-01 | 1 task = 1 branch = 1 worktree = 1 writer | `AGENTS.md`:12 | 无自动判定 | 无三元组比对腿 |
-| B-02 | 禁 push（用户一次性许可除外） | `AGENTS.md`:52 | 无自动判定 | 远端无脚本判"谁推的" |
-| B-03 | `master` = alpha 线；`stable` = 已裁决 RC | `AGENTS.md`:53 | 无自动判定 | 分支语义不在脚本内 |
-| B-04 | gated 历史禁 force-push | `AGENTS.md`:52 | 无自动判定 | 仓库无 pre-receive 钩子 |
-| B-05 | 冻结分支与冻结锚点不得移动 | `AGENTS.md`:42、`:51` | 无自动判定 | 每轮 `git ls-remote` 人工复核 |
-| B-06 | 不得重写 legacy 历史 | `AGENTS.md`:51 | 无自动判定 | `append-only-log` 不覆盖 legacy |
-| B-07 | 落后 master 时在草稿态 update-branch（C2） | `docs/ROUTER_RULES.md`:272、`:279` | 无自动判定 | 草稿态不同步不会红 |
+| B-02 | 禁 push（用户一次性许可除外） | `AGENTS.md`:53 | 无自动判定 | 远端无脚本判"谁推的" |
+| B-03 | `master` = alpha 线；`stable` = 已裁决 RC | `AGENTS.md`:54 | 无自动判定 | 分支语义不在脚本内 |
+| B-04 | gated 历史禁 force-push | `AGENTS.md`:53 | 无自动判定 | 仓库无 pre-receive 钩子 |
+| B-05 | 冻结分支与冻结锚点不得移动 | `AGENTS.md`:43、`:51` | 无自动判定 | 每轮 `git ls-remote` 人工复核 |
+| B-06 | 不得重写 legacy 历史 | `AGENTS.md`:52 | 无自动判定 | `append-only-log` 不覆盖 legacy |
+| B-07 | 落后 master 时在草稿态 update-branch（C2） | `docs/ROUTER_RULES.md`:279 | 无自动判定 | 草稿态不同步不会红 |
 | B-08 | Ready 后禁 push（head 冻结） | `docs/ROUTER_RULES.md`:280 | 全自动 | `pr-settlement-gate` 判 settlement 覆盖 head |
 | B-09 | 一次只做一个状态切换 | `docs/ROUTER_RULES.md`:281 | 无自动判定 | 判定丢失无因果脚本 |
 | B-10 | 三上下文同 head success + CLEAN + squash + 钉 SHA | `docs/ROUTER_RULES.md`:282 | 全自动 | `ci-required` 聚合腿 |
@@ -278,7 +278,7 @@ C-01 的判法是"字节前缀等式"：旧内容必须是新内容的字节前�
 | D-12 | memo 顶部必须有 dated banner | `AGENTS.md`:31 | 无自动判定 | 无腿或脚本判；`scripts/check-temporary-markers.mjs`:22-28 的 memo 豁免 (b) 只跳过路径扫描，不要求 dated banner |
 | D-13 | 标识唯一 + 引用可解析 | `docs/CONVENTIONS.md`:84-96 | 全自动 | `docs:probe` 判 `id-uniqueness`（`scripts/docs-probe.mjs`:223） |
 | D-14 | 计划缺项先补计划，禁口头约定替代 | `docs/ROUTER_RULES.md`:39 | 无自动判定 | 无解析器 |
-| D-15 | 文档是快照而非权威，冲突当轮修正 | `AGENTS.md`:65 | 无自动判定 | `docs:sync` 只判可推导视图一致 |
+| D-15 | 文档是快照而非权威，冲突当轮修正 | `AGENTS.md`:66 | 无自动判定 | `docs:sync` 只判可推导视图一致 |
 | D-16 | `AGENTS.md` 不保留 SHA 副本 | `AGENTS.md`:1-2、`:22` | 全自动 | `state-freshness` Q6 判 `phase-baseline-ref`（`scripts/ci-pr-gate.mjs`:424-432） |
 
 D 类的 10 条全自动分落在三个判定面上：权威指针三脚本——`scripts/current-authority.mjs` 读、`scripts/switch-authority.mjs` 写指针、`scripts/publish-authority.mjs` 写快照（`dev/engineering/README.md`:32-38）；`docs:probe` 的 `id-uniqueness`（`scripts/docs-probe.mjs`:223）；`state-freshness` 的 Q6（`scripts/ci-pr-gate.mjs`:424-432）。唯一读入口 + 唯一写入口 + 不可变快照，使"指针指向谁"成为可判的字节事实，而不是可争议的约定。
@@ -316,8 +316,8 @@ E-17 的约束原文引自脚本注释而非规范正文：`§8.5.1`–`§8.5.5`
 | 编号 | 约束要点 | 来源锚点 | 自动判定 | 判定工具/依赖 |
 | --- | --- | --- | --- | --- |
 | F-01 | 一切运行时验证用专用测试实例，绝不碰 :3080 | `docs/TEST_METHODS.md`:3-5、`:53` | 无自动判定 | 常量 + 拒答文案，无腿 |
-| F-02 | 只允许 pristine upstream 作测试运行时源码 | `AGENTS.md`:43 | 无自动判定 | 无腿校验被 boot 的树是否 pristine |
-| F-03 | 基线 pin 唯一来源 `tests/paths.mjs`，禁硬编码代次 | `AGENTS.md`:43 | 无自动判定 | 无 lint 规则禁字面量 SHA |
+| F-02 | 只允许 pristine upstream 作测试运行时源码 | `AGENTS.md`:44 | 无自动判定 | 无腿校验被 boot 的树是否 pristine |
+| F-03 | 基线 pin 唯一来源 `tests/paths.mjs`，禁硬编码代次 | `AGENTS.md`:44 | 无自动判定 | 无 lint 规则禁字面量 SHA |
 | F-04 | DSH_HOME 必须在会话工作区内 | `docs/TEST_METHODS.md`:13 | 无自动判定 | 沙箱拒绝 ≠ 门禁判定 |
 | F-05 | 端口族（3180-3199 / 3491-3500 / 13000-13099 / 13100-13199） | `tests/paths.mjs`:118-131 | 无自动判定 | 常量是数据；无腿校验实际绑定 |
 | F-06 | 3180 不租给 World | `tests/paths.mjs`:96-99 | 无自动判定 | 常量 + 注释表达规则 |
@@ -332,10 +332,10 @@ F 类是全表唯一**零自动化**的一类。原因在对象：这十条约�
 
 | 编号 | 约束要点 | 来源锚点 | 自动判定 | 判定工具/依赖 |
 | --- | --- | --- | --- | --- |
-| G-01 | 用 `bash sleep` 在当前轮内等待，不空转 goal 轮次 | `AGENTS.md`:58 | 无自动判定 | 会话行为无脚本可判 |
-| G-02 | sleep 时长按被等任务的实际复杂度 | `AGENTS.md`:58 | 无自动判定 | 同上 |
-| G-03 | 醒后检查任务实际落点 | `AGENTS.md`:58 | 无自动判定 | 同上 |
-| G-04 | 禁"本轮无进展"式短轮次 | `AGENTS.md`:59 | 无自动判定 | 同上 |
+| G-01 | 用 `bash sleep` 在当前轮内等待，不空转 goal 轮次 | `AGENTS.md`:59 | 无自动判定 | 会话行为无脚本可判 |
+| G-02 | sleep 时长按被等任务的实际复杂度 | `AGENTS.md`:59 | 无自动判定 | 同上 |
+| G-03 | 醒后检查任务实际落点 | `AGENTS.md`:59 | 无自动判定 | 同上 |
+| G-04 | 禁"本轮无进展"式短轮次 | `AGENTS.md`:60 | 无自动判定 | 同上 |
 | G-05 | 同一 PR 连续 3 轮 review 未收敛 → 阻塞 | `docs/ROUTER_RULES.md`:34、`:119` | 无自动判定 | 无轮次计数脚本 |
 | G-06 | 评审独立性：审查者不得参与本 PR 实现 | `docs/ROUTER_RULES.md`:35 | 无自动判定 | settlement 只判覆盖，不判身份 |
 | G-07 | 不得自行关闭用户 issue | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:490 | 无自动判定 | GitHub 侧无检查 |
@@ -453,15 +453,15 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 
 ## 6. 证据边界
 
-1. **v4 报告的锚点行号与当前 worktree 有系统性漂移。** `AGENTS.md` 红线区在 v4 里引 `:52`（五种 patch 手段），worktree 回读为 `:49`；目录表行整体差 3 行（v4 的 `docs/plans/active/` 行是 `:34`，worktree 是 `:30`）；`docs/ROUTER_RULES.md` 的 PR 协议区 v4 引 `:281-284`，worktree 回读为 `:279-284`。本文一律采用**回读后的 worktree 行号**，未逐条复现 v4 的原始行号。
+1. **v4 报告的锚点行号与本卷基线有系统性漂移，本文未复现 v4 的原始行号。** 例：`AGENTS.md` 红线首条 v4 引 `:52`，本卷引 `:50`；目录表的 `docs/plans/active/` 行 v4 引 `:34`，本卷引 `:30`；`docs/ROUTER_RULES.md` 的 PR 协议区 v4 引 `:281-284`，本卷引 `:279-284`。凡与 v4 不一致处，本卷一律按 `CANON.md` §8 声明的行号快照取，逐条回读过一次。
 2. **A-07 的"最好的替代"只在两处读到。** `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 与当期计划 `:14-26`，未在第三处复核其完整措辞。
 3. **E-17 的约束原文引自脚本注释。** `§8.5.1`–`§8.5.5` 的规范正文不在本仓库，只在 `scripts/pr-settlement-gate.mjs`:194-197 以注释形式被引用；其正本位置未能定位。
-4. **D-11 的禁用词未逐字复写。** `docs/CONVENTIONS.md`:62-64 给出逐字形式并声明由机器读表强制；本文按写作契约只写"Camel 形式的 member 标识"，未复制该词。`docs/terminology.md` 的机器读表本身未打开核对。
+4. **D-11 的禁用词未逐字复写。** 逐字形式在 `docs/CONVENTIONS.md`:62-64，并由机器读表强制；本文只陈述到"Camel 形式的 member 标识"这一层。`docs/terminology.md` 的机器读表本身未打开核对。
 5. **F-01 的分类存在报告内部不一致。** v4 在 F-01 的"违反的判定方式"里写"部分自动"（理由是端口常量与拒答文案存在），但同一报告的统计表把 F 类计为 10 条全无自动判定。本文按统计表归类；差异记于此，不下结论。
-6. **B-02 / B-04 的"无自动判定"只对仓内可读证据成立。** 远端分支保护（required checks、禁 force-push、推送者限制）的配置在本 worktree 内不可读；若 GitHub 侧存在保护规则，这两条的判定面需按远端配置修正。
+6. **B-02 / B-04 的"无自动判定"只对仓内可读证据成立。** 远端分支保护（required checks、禁 force-push、推送者限制）的配置在仓库内不可读；若 GitHub 侧存在保护规则，这两条的判定面需按远端配置修正。
 7. **`ci-census` 层未逐条读。** 本文只读了 manifest 的 `ci-product` 层（`dev/ci/eb3-ci-manifest.json`:570-595）并对全库检索了 `verify-zero-core`；`ci-census` 的 13 条 leg 未逐条核对，故"不在 manifest 任何 layer"这一断言的依据是检索而非逐层阅读。
 8. **12 腿逐腿细节属 11 篇。** 本文只到"哪条腿、哪个红码"的粒度，未展开每腿的失败码全表、waiver 合法性与 transcript 重判器的全部规则。
 9. **15 个 host 公开服务与 seam 清单引自 v5 报告，未回读 upstream 源码。** 本文提到"公开 seam"时依据的是本仓库的约束文本与扫描器实现；upstream 侧的公开面细节以 upstream 公开契约为准，属外部事实。
-10. **标记基线数（5,389 行 / 17,023 次 / 903 文件）取自 CANON §2，未重跑 `npm run check:markers` 核实。** H 类的判定机制我回读了脚本，但数值本身是引用而非实测。
+10. **标记基线数（5,517 行 / 17,427 次 / 922 文件）取自 CANON §2，未重跑 `npm run check:markers` 核实。** H 类的判定机制我回读了脚本，但数值本身是引用而非实测。
 11. **未核对 `packages/tools` 与产品侧的 15 个工具实现。** 本文不需要该数字；若读者需要工具面约束，见 `22-capabilities-and-tool-io.md`。
 12. **A-06 的"vendored 副本"无独立扫描面。** 五种 patch 手段中第五种（vendored 改版）在 `scripts/verify-zero-core.mjs` 里没有对应检查项；本文据此说它有机器面缺口，这一判断依据的是脚本头部列举的 C1–C5 不含该面，而非发现了某个被禁用的检查。

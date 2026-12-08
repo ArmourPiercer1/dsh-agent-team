@@ -1,6 +1,6 @@
 # 22 能力声明与工具 IO
 
-> 锚点基线：`d3f5e9a47`（worktree `.worktrees/i871-liveness`，分支 `gate-871-875`）。本文所有 `path:line` 均为该提交下亲自回读的行号；跨代引用一律写全相对路径，不加 `./`。
+> 锚点基线：`d3f5e9a47`。本文所有 `path:line` 均为该提交下亲自回读的行号；跨代引用一律写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写三件事——模板 `capabilities` 五个部分各自的形状与去向、十五个团队工具的对外语义、以及工具 IO 上界与 spill 的设计要求。**单次调用的权限判定式**不在本篇（引 25）；权限分层与三个信封概念族的逐层展开在 23；加载期有效天花板的计算在 24；实现审计与未接线清单在 41。
 
@@ -340,17 +340,17 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 
 ## 9 证据边界
 
-1. **行号基线**：全部锚点取自 `d3f5e9a47` 的 worktree `.worktrees/i871-liveness`。设计史与验收矩阵类文件（`TOOL-ACCEPTANCE-MATRIX.md`、`TOOL-ADOPTION-MATRIX.md`）只在其自身行号下引用，不用于覆盖代码事实。多包同名的 `types.ts` / `schema.ts` / `root.ts` / `validate.ts` 一律写全相对路径；其余短名（`tools.ts` / `tokens.ts` / `guard.ts` / `static-capability-source.ts` / `blueprint-v4.ts` / `product-assembly.ts` / `cordis.patch.yml`）在 `packages/` 内唯一，`agent-bindings.mjs` 指 `packages/runtime/src/plugin/vnext/agent-bindings.mjs`（`dist/` 下的同名文件是构建产物；2026-12-08 复核）。
+1. **行号基线**：全部锚点取自 `d3f5e9a47` 。设计史与验收矩阵类文件（`TOOL-ACCEPTANCE-MATRIX.md`、`TOOL-ADOPTION-MATRIX.md`）只在其自身行号下引用，不用于覆盖代码事实。多包同名的 `types.ts` / `schema.ts` / `root.ts` / `validate.ts` 一律写全相对路径；其余短名（`tools.ts` / `tokens.ts` / `guard.ts` / `static-capability-source.ts` / `blueprint-v4.ts` / `product-assembly.ts` / `cordis.patch.yml`）在 `packages/` 内唯一，`agent-bindings.mjs` 指 `packages/runtime/src/plugin/vnext/agent-bindings.mjs`（`dist/` 下的同名文件是构建产物；2026-12-08 复核）。
 
 2. **未覆盖的语义**：单次调用的权限判定式（引 25）、L0–L4 分层与三个信封概念族的逐层承载者（引 23）、加载期有效天花板的计算与 `policyStates` 三份存在（引 24）、审计发现与未接线清单（引 41）、宿主 seam 的逐条判据（引 30）。这些是 CANON 边界矩阵的分工，不是遗漏。
 
-3. **§8.4 那条空白的判定方法**：spill 读回一条依据三件事——设计要求有正本（`ADR-strict-read-core-spill-plugin-layer.md:39-86`）、产出侧已接管（`team-spill-local.ts:1-31`）、生产代码里没有读回消费者（检索范围见 §8.4 与第 6 条），并有实测复现记录（`SESSION_ROUTER_LOG.md:14114`）。检索只覆盖本 worktree 的 `packages/`；未检查是否存在于未合并分支或本树之外的实现。
+3. **§8.4 那条空白的判定方法**：spill 读回一条依据三件事——设计要求有正本（`ADR-strict-read-core-spill-plugin-layer.md:39-86`）、产出侧已接管（`team-spill-local.ts:1-31`）、生产代码里没有读回消费者（检索范围见 §8.4 与第 6 条），并有实测复现记录（`SESSION_ROUTER_LOG.md:14114`）。检索只覆盖本仓的 `packages/`；未检查是否存在于未合并分支或本树之外的实现。
 
 4. **设计侧没有空白登记**：五部分的形状、十五个工具的名字与语义、IO 上界的三条 lane、spill 的授予主体与范围，在设计侧都有正本或代码闭合表可依。少数"设计文本给了、代码不做"的项（如 `assurance` 轴）不属于本篇范围，未登记。
 
 5. **未逐行回读的文件**：`docs/plans/memo/alpha5-sandbox-first-20261101/` 下除 `TOOL-ADOPTION-MATRIX.md` 与 `IMPLEMENTATION-PLAN.md` 的引用段之外未通读，因此本文对该 memo 集的引用仅限那两处；`cordis.patch.yml` 只回读了与本篇相关的行段（`:49-50`、`:335-360`、`:730-733`），未逐行核对其余 700 余行的 `disabled` 语义。
 
-6. **"无生产消费者"类断言的含义**：§8.4 的依据是生产代码（`packages/runtime/**` 中非 `test` 路径）内没有读取面调用点去消费 `ArtifactGrantRegistry`；测试文件引用它（`packages/runtime/test/artifact-read-authority.test.ts:46`、`:212`、`:223`、`:234`）验证的是注册表本身。检索范围为 worktree 内 `packages/`（含 `dist/` 构建产物与 `test/`）；其严格含义是"当前这棵树的生产代码里没有"，不是"从未存在过"。
+6. **"无生产消费者"类断言的含义**：§8.4 的依据是生产代码（`packages/runtime/**` 中非 `test` 路径）内没有读取面调用点去消费 `ArtifactGrantRegistry`；测试文件引用它（`packages/runtime/test/artifact-read-authority.test.ts:46`、`:212`、`:223`、`:234`）验证的是注册表本身。检索范围为本仓 `packages/`（含 `dist/` 构建产物与 `test/`）；其严格含义是"当前这棵树的生产代码里没有"，不是"从未存在过"。
 
 7. **跨篇重复的处理**：`permissions` 的三值语法与 `MEMBER_ASK_WITHOUT_CONTROL` 组合约束在 23（分层）与 25（判定）里会再次出现；本篇只写它在 `capabilities` 里的位置与必填性，语义不在此重复。
 

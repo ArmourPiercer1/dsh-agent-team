@@ -251,7 +251,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 【实现空白】上述实现整包未接线：桶文件自述 `DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet`（`packages/runtime/tool-admission/index.ts:30-32`），导出的 `evaluateEffectSetExpansion` / `planEffectSetApproval` / `verifyEffectSetApproval` 因此在活路径上无人调用（`index.ts:49-57`）。活路径消费的是 `admit()` 的**单 Effect** 判定：一次调用一个 locator、一个 kind，没有"效果集"这个概念（`admission.ts:436-440`、`:541-582`）。
 
-逐条状态见 `40-implementation-status.md:153`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:172` 的三条共用检索说明；整包休眠另记在 `:150`（`IS-36`），分布表在 `:235-242`。归类清单见 `41-audit-findings.md:508`。
+逐条状态见 `40-implementation-status.md:153`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:171` 的三条共用检索说明；整包休眠另记在 `:150`（`IS-36`），分布表在 `:235-242`。归类清单见 `41-audit-findings.md:508`。
 
 ### 5.4 活路径上"合法性"由谁负责
 

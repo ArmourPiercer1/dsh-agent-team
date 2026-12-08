@@ -150,7 +150,7 @@ legacy 把团队成员的生命周期摊在 Team SessionEvent 流里——成员
 
 具体的改写有两条，性质完全不同：
 
-**第一条：把"运行时 grant"降级为"在编译期内的一次性授权"。**Alpha.3 的 `PermissionOverlaySnapshot` 原本是权限的**来源**；Alpha.4 之后它只能是权限的**覆写**，而且只允许往紧的方向覆写。今天的机器表达在 `docs/design/CANON.md:111-113`：L2 层的 `permission_overlays` 承载 deny-only 覆盖，能表达 allow / ask 的只有 L1 的编译结果，「这是设计选择不是缺陷」。同一份 CANON 的两处（`:105-120` 的层级骨架与 `:87-103` 的代际框架）都把这一段当成不可回退的裁决。
+**第一条：把"运行时 grant"降级为"在编译期内的一次性授权"。**Alpha.3 的 `PermissionOverlaySnapshot` 原本是权限的**来源**；Alpha.4 之后它只能是权限的**覆写**，而且只允许往紧的方向覆写。今天的机器表达在 `docs/design/CANON.md:111-113`：L2 层的 `permission_overlays` 在语义上承载 deny-only 覆盖（存储列的词汇仍是三值），能表达 allow / ask 的只有 L1 的编译结果，「这是设计选择不是缺陷」。同一份 CANON 的两处（`:105-120` 的层级骨架与 `:87-103` 的代际框架）都把这一段当成不可回退的裁决。
 
 **第二条：把 envelope 从"授权来源"改成"限制"。**Alpha.3 的 `permissionMutationEnvelope` 读起来像"Leader 被授予了什么"；Alpha.4 之后它在操作平面上只是限制。原文见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1070`：合法性是 `mayReview(reviewer, case) AND desiredEffect <= grantCeiling(reviewer, scope)`，而且「two functions, never one `min()`, because ladder position and ceiling reach are different types」。同一句还规定 `bindingDocs` 是**位置性**的：Leader 受两份文档约束，Human User 只受硬上界，Human Admin 不受约束，无匹配规则不贡献任何收窄。
 
@@ -391,7 +391,7 @@ Alpha.6 的新模型里有一处区分值得单独抄下来，因为它是这套
 
 **改前。**Alpha.3 的模型里，一份耐久快照加上运行时变更就是权限的正体。`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:50` 的回顾句把它列成"introduced durable `PermissionOverlaySnapshot` state, runtime permission mutation"——注意这两个词是并列的成果，不是"存储"与"写入"的分工描述。同一份 ADR 的 `:52-61` 把 Alpha.3 的八件原语列齐，其中前两件（canonical identities、三种作用域语法）是能力，其余六件（阶梯、前后比较、区域划分、fail-closed、append-only + CAS、ControlRequest 基础设施）是约束与基础设施。
 
-**改后。**权限的正体变成 L1 的**编译结果**，L2 只能往紧的方向覆写。`docs/design/CANON.md:111-113` 是这条的当前表述：L2 的 `permission_overlays` 承载 deny-only 覆盖，`team_grant_permission` / `team_revoke_permission` 是唯一写入口，能表达 allow / ask 的只有 L1 的编译结果，「这是设计选择不是缺陷」。上界的算法在 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:309`（meet over bindingDocs），位置性绑定在 `:313`，单调性在 `:205` 与 `docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:260`。
+**改后。**权限的正体变成 L1 的**编译结果**，L2 只能往紧的方向覆写。`docs/design/CANON.md:111-113` 是这条的当前表述：L2 的 `permission_overlays` 在语义上承载 deny-only 覆盖（存储列的词汇仍是三值），`team_grant_permission` / `team_revoke_permission` 是唯一写入口，能表达 allow / ask 的只有 L1 的编译结果，「这是设计选择不是缺陷」。上界的算法在 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:309`（meet over bindingDocs），位置性绑定在 `:313`，单调性在 `:205` 与 `docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:260`。
 
 **判定依据。**三条，都是可复核的：
 

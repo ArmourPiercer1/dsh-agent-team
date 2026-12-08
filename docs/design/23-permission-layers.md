@@ -465,7 +465,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 
 以下是本文**没能**亲自核实、或核实后与常见引用路径不符的部分，逐条给出原因与复查位置。
 
-1. **`packages/storage/src/schema/stores.ts` 这条路径不存在**。本 worktree 里 storage 包没有 `src/schema/` 层，真实文件是 `packages/storage/schema/stores.ts`（`src/` 下只有 `index.ts`）。本文所有 storage 锚点都改用真实路径；CANON §2 表里的同名锚点若按 `src/` 拼写会解析不到。复查方式：`ls packages/storage/src`。
+1. **`packages/storage/src/schema/stores.ts` 这条路径不存在**。本仓 storage 包没有 `src/schema/` 层，真实文件是 `packages/storage/schema/stores.ts`（`src/` 下只有 `index.ts`）。本文所有 storage 锚点都改用真实路径；CANON §2 表里的同名锚点若按 `src/` 拼写会解析不到。复查方式：`ls packages/storage/src`。
 2. **`packages/runtime/src/policy/types.ts` 不存在**。`PolicyStateView` 实际定义在 `packages/domain/policy/src/types.ts:211`，`EffectivePolicyInput.policyState` 在同文件 `:384`。本文按真实路径引用；若后续有人按 `runtime/src/policy/` 检索会得到空结果。
 3. **`packages/runtime/src/plugin/vnext/path-rules.ts`（2026-12-08 该路径如此）不存在**。层序里"无匹配 = deny"的真实落点是 `packages/runtime/member-io-policy/src/path-rules.ts:136-141`。本文 L3 部分按真实文件引用，并保留了那条 lane 序的原文锚点。
 4. **`packages/permission/**` 不存在**。这是审计事实，不是笔误：权限代码散在 `packages/domain/blueprint`、`packages/domain/policy`、`packages/domain/authority-envelope`、`packages/runtime/governance`、`packages/runtime/tool-admission`、`packages/runtime/operation-permission`、`packages/runtime/member-io-policy`、`packages/runtime/controlled-fs`、`packages/storage/schema`、`packages/storage/repositories`、`packages/runtime/admission`、`packages/domain/blueprint/src/blueprint-v4.ts`、`packages/tools/src/tools.ts` 等十三处左右；本文没有逐一穷举这十三处的边界。

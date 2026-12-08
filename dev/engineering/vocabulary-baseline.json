@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "d3f5e9a47bbdccb39ed2483f1a8a22c5b6cff045",
+  "generated_from": "aaff8cc49e7f7a9a3b88e0854a095def7d321ebd",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 384,
         "path": 62,
-        "identifier": 1274,
+        "identifier": 1283,
         "prose": 421,
-        "occurrences": 1757
+        "occurrences": 1766
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -165,13 +165,13 @@
           "identifier": 11
         },
         "docs/design/26-lifecycle-and-control.md": {
-          "identifier": 6
+          "identifier": 16
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 29
         },
         "docs/design/28-persistence-and-authority.md": {
-          "identifier": 9
+          "identifier": 8
         },
         "docs/design/29-remote-and-ui.md": {
           "identifier": 52
@@ -5502,6 +5502,16 @@
         "vNext"
       ],
       "files": 19
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "docs/design/26 生命周期篇新增并发一节，首次成段直引 20260829 冻结文档全路径（vNext 只出现在被引文件名里，+10）；28 去重后减少 1 处（不计入增长条目）；净增 9 处同批入库",
+      "occurrences": 10,
+      "entries": 1,
+      "markers": [
+        "vNext"
+      ],
+      "files": 1
     }
   ]
 }

@@ -4,13 +4,13 @@
 
 非范围：不复述 40 的逐条证据与原文对读（逐条证据归 40 §1–§6，原文对读归 §10）；不裁决两侧应当改哪一侧；不估修复成本、不排先后；不新增或改写 `IS` 编号。
 
-基线：工作树 `.worktrees/i871-liveness`，HEAD `d3f5e9a47`；40 为 467 行。本文所有代码与文档锚点均在本轮回读，40 行号由 `grep -n '^| IS-'` 逐行取得。
+基线：内容快照 `d3f5e9a47`（本卷入库提交 `aaff8cc49` 上的 `docs/design/` 文本即交付文本）；40 为 467 行。代码与文档锚点均逐行回读，40 行号由 `grep -n '^| IS-'` 取得。
 
 ## 0. 读法与计数
 
 ### 0.1 分组名取自 40 的状态值
 
-40 的七个状态值互斥、每条只取一个（`40-implementation-status.md:7-19`）。去掉 `符合` 后剩六个，本篇的分组就是这六个，组名即状态值本身：`未设计` 8、`未接线` 6、`不符` 6、`文档滞后` 3、`部分` 2、`证据不足` 2。组内编号与 40 §7.1 的编号串逐条相等（`40-implementation-status.md:233-242`），因此"未接线"在两篇里指同一组六条，"文档滞后"指同一组三条。
+40 的七个状态值互斥、每条只取一个（`40-implementation-status.md:7-19`）。去掉 `符合` 后剩六个，本篇的分组就是这六个，组名即状态值本身：`未设计` 8、`未接线` 6、`不符` 6、`文档滞后` 3、`部分` 2、`证据不足` 2。组内编号与 40 §7.1 的编号串逐条相等（`40-implementation-status.md:235-242`），因此"未接线"在两篇里指同一组六条，"文档滞后"指同一组三条。
 
 分组数是六个，不是五个：40 的七个状态值减去 `符合` 正好六个。这样做的直接后果是同一个词只在两篇里指一组条目——不存在"组名与状态值同名、成员却是另一批"的情形。
 
@@ -37,7 +37,7 @@
 
 ### 0.4 与 40 的对读方式
 
-三步。第一步取 40 §7.1 的编号串（`40-implementation-status.md:233-241`）作为唯一裁决。第二步在 §10 的对读表里查该编号：表给出 40 状态、本篇所在节、40 行号三列。第三步回 40 的该行读证据列。
+三步。第一步取 40 §7.1 的编号串（`40-implementation-status.md:235-241`）作为唯一裁决。第二步在 §10 的对读表里查该编号：表给出 40 状态、本篇所在节、40 行号三列。第三步回 40 的该行读证据列。
 
 反向也成立：从本篇某一节出发，§10 表能列出该节的全部编号与它们在 40 里的行号。一条编号在 §7、§8 再次被讨论时，那是对同一事实的另一角度引用，归属仍以 §10 的"所在节"列为准；IS-45 与 IS-29 是仅有的两条会这样重复出现的条目。
 
@@ -204,7 +204,7 @@ IS-37 是这条分界的反例：它的可达性取决于注入的 glue，因此
 - **IS-06**：闭合表把执行面定为两键 `implementationOrigin` / `executionBoundary`（`blueprint/src/blueprint-v4.ts:123`），而设计把执行面写成三个独立字段，第三项是 `assurance`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:54`），并要求 `assurance.level` 严格枚举（`:79`）。差异落在**执行面轴数**：轴的名字与语义都在，承载它的位置不在。40 的对读见 `:325-331`。
 - **IS-07**：同一文件内两句互斥——`:349` 的拒绝文案写 "must be a record declaring the three-axis axes"，`:354` 的 `removed-field` 文案把 `assurance` 与两个现存轴并列为合法三轴，而 `:123` 的闭合数组只有两项。差异落在**拒绝文案与闭合表互斥**，是文本层的相反事实；40 判 `不符`，本篇不改这个状态，只在 §3.4 说明它为何不落进 §4。
 - **IS-22**：作者面绑定键在代码里是五键 `['owner', 'name', 'authorization', 'io', 'execution']`（`blueprint/src/blueprint-v4.ts:100`），设计把作者绑定身份写成概念四元组 `(realmId, memberScopeKey, owner, toolName)`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:45`）。差异落在**作者面键名的层错位**：代码注释明确否认 `owner` 承担成员身份（`blueprint/src/blueprint-v4.ts:66-68`），两侧对"作者该怎么写"给出不同答案。40 的对读见 `:333-338`。
-- **IS-34**：`packages/runtime/src/plugin/vnext/root.ts:927-932` 的注释断言 "The live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"，而同一检索否证它——`.decisions.decide` 的命中全在测试文件（`40-implementation-status.md:147`）。差异落在**注释断言了不存在的接线**：本树里唯一声称"活路径会读它"的文字与代码互斥。40 的对读见 `:340-344`。
+- **IS-34**：`packages/runtime/src/plugin/vnext/root.ts:927-932` 的注释断言 "The live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"，而同一检索否证它——`.decisions.decide` 的命中全在测试文件（`40-implementation-status.md:148`）。差异落在**注释断言了不存在的接线**：本树里唯一声称"活路径会读它"的文字与代码互斥。40 的对读见 `:340-344`。
 - **IS-45**：设计把持久规则的权威时点写在提交成功之后——"PermissionOverlay authority appears only after successful commit"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1007`），提交路径是"读最新快照并 CAS → 构建计划全量快照 → 追加"（`:340-349`），快照规则可带三种 effect；代码侧活路径叠层只表达 deny，原文 "A durable ALLOW can never widen the compiled lane"（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:31-37`，视图默认 `allow` 在 `:52`、空视图的空 `deny` 在 `:55`）。差异落在**持久规则的权威时点**：设计说提交即有权威，叠层说提交只增加一条限制。40 把它记为 `不符` 并注明"模型差异，非缺接线"（`40-implementation-status.md:159`、`:176`）。
 
 ### 3.4 IS-07 为什么仍记 `不符`

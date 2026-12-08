@@ -1,6 +1,6 @@
 # 20 对象模型：TeamBlueprint、TeamSession、TeamDomain、MemberInstance
 
-> 锚点基线：`d3f5e9a47`（worktree `.worktrees/i871-liveness`，分支 `gate-871-875`）。本文所有 `path:line` 都是该提交下回读过的行；语义权威是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「冻结 Architecture」），形状权威是当前 `packages/` 代码。
+> 锚点基线：`d3f5e9a47`。本文所有 `path:line` 都是该提交下回读过的行；语义权威是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「冻结 Architecture」），形状权威是当前 `packages/` 代码。
 >
 > 责任边界：本文只写四个概念的**定义、身份、不变量、彼此的生命周期关系与命名法则**。蓝图逐字段闭合表归 21，权限的层级与算式归 23–25，成员/工作单元的状态机与控制请求归 26，存储域与日志归 28，remote/UI 的身份呈现归 29，「设计声称 vs 代码实际」的逐条表归 40/41（本文只在 §7 给指针，不展开）。
 

@@ -254,11 +254,11 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 ### 6.4 超时与取消边界
 
-**超时。** 设计给的是一条有限正数配置，缺省 600000 毫秒，并且"超时只停止等待，永不裁决、永不消费"（`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:177-178`）。本 worktree 的代码面只有校验：配置项 `alpha6WaitTimeoutMs` 被检查为有限正数，非法时报 `TEAM_PLUGIN_CONFIG_INVALID` / `alpha6-wait-timeout-invalid`（`packages/runtime/src/plugin/vnext/root.ts:3295-3302`，2026-12-08 复核），字段在配置类型里声明（`packages/runtime/src/plugin/types.ts:251`）；本 worktree 源码内没有该值的消费点。
+**超时。** 设计给的是一条有限正数配置，缺省 600000 毫秒，并且"超时只停止等待，永不裁决、永不消费"（`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:177-178`）。本仓的代码面只有校验：配置项 `alpha6WaitTimeoutMs` 被检查为有限正数，非法时报 `TEAM_PLUGIN_CONFIG_INVALID` / `alpha6-wait-timeout-invalid`（`packages/runtime/src/plugin/vnext/root.ts:3295-3302`，2026-12-08 复核），字段在配置类型里声明（`packages/runtime/src/plugin/types.ts:251`）；本仓 源码内没有该值的消费点。
 
-**源对源冲突。** `dev/agent-workflow/evidence/a6-acceptance-20261105/timeout-and-queue.md:6-22` 记录该值已有消费点：`PaControlBridgeDeps.waitTimeoutMs` 由 `pa-control-bridge.ts:539` 承担，并有真机 `A6-19` / `A6-20` 证据（有界等待后请求仍 pending、零消费、迟到 allow 被 fail-closed 为 deny）。该证据文件自标 HEAD `1e50d55fc`，与本 worktree 不同，且本 worktree 内不存在 `pa-control-bridge.ts`。两份源就此并列：本 worktree 代码无消费点，证据树有消费点；哪一份代表产品当前态不在本文裁定范围。
+**源对源冲突。** `dev/agent-workflow/evidence/a6-acceptance-20261105/timeout-and-queue.md:6-22` 记录该值已有消费点：`PaControlBridgeDeps.waitTimeoutMs` 由 `pa-control-bridge.ts:539` 承担，并有真机 `A6-19` / `A6-20` 证据（有界等待后请求仍 pending、零消费、迟到 allow 被 fail-closed 为 deny）。该证据文件自标 HEAD `1e50d55fc`，与本仓不同，且本仓内不存在 `pa-control-bridge.ts`。两份源就此并列：本仓代码无消费点，证据树有消费点；哪一份代表产品当前态不在本文裁定范围。
 
-【实现空白】设计规定了超时语义；在本 worktree 的代码面，受控等待没有超时生效点。实现进度与缺陷状态见 `40-implementation-status.md`、`41-audit-findings.md`，此处不展开。
+【实现空白】设计规定了超时语义；在本仓的代码面，受控等待没有超时生效点。实现进度与缺陷状态见 `40-implementation-status.md`、`41-audit-findings.md`，此处不展开。
 
 **取消。** Stop 是操作者的打断，不是团队工具（没有 `team_stop`）：被取消的调用在函数体之前以 `ADMISSION_STOPPED` 拒绝；在执行中的调用被中止，结算事实记录停止阶段（`stops[]`，终态 `CANCELLED`）；正在等待的审批被耐久放弃（`control-request-abandoned`），此后永不变成 allow；Stop 不是回滚，已执行的效果保留（`SKILL.md:208-212`）。
 
@@ -362,17 +362,78 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 两处"无工具入口"与操作者未规定是同一件事的两面：能力在服务层存在（`packages/runtime/lifecycle/types.ts:370-377`），暴露面只到归档（`tools.ts:1343`），操作者身份在冻结设计里缺失（§1.6）。
 
+## 9. 并发与竞争
+
+本节把"并发"限定为两个已通过前置检查的意图在同一成员或同一 `TeamDomain` 上重叠执行，且其中至少一个的耐久事实在另一个开始之后才写下。不讨论调度与吞吐（`docs/design/27-execution-plane.md`），不重复存储形状（`docs/design/28-persistence-and-authority.md`）。
+
+### 9.1 对象级竞争：同一成员上的四种操作
+
+**谁在场。** 归档、恢复、委派（含 follow-up）、权限变更可以指向同一成员。对象级竞争没有意图层的仲裁者；在场上的是三道机制——生命周期边、消费点锁内重检、代次 CAS。三者都只回答"这一步能不能落"，都不回答"两个意图谁该赢"。一条能替代这个空白的规则必须同时说出串行化点、失败方的返回值与重读语义；这三样当前都不存在。
+
+**唯一有方向的优先规则。** 待决控制请求阻断归档：`team_archive_member` 先 quiesce，成员上有待决请求即以 `blocked` 结束（`.agents/skills/team-leader-operations/SKILL.md:242-245`）。反方向没有对称规则：归档不为"即将开始的委派"让路，恢复不为"已有在途委派"排队。
+
+**消费点裁决。** 权限收紧与在途 allow 相遇时，守卫在每团队锁内用新鲜装订的权威文档重跑上界，`undetermined` 或权威上升一律零消费拒绝（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1076`；`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:793`）。这是"变更赢、允许输"的唯一明确裁决，且它只裁决"已发出的允许还能不能消费"，不裁决"两个变更谁先"。
+
+**隔离不是仲裁。** 模型选择的并发切换在 prompt assembly 捕获，在途 request 保持旧值，后续 step 用新值，Team 不建第二套 dispatcher（`Architecture :2241-2254`）。"权限 / 模型变更与在途工作"因此有答案，答案是捕获点之后互不可见。
+
+**兜底的两道。** 非法边抛 `ILLEGAL_TRANSITION`，从终态出发抛 `TERMINAL_STATE`（`packages/domain/lifecycle/src/transitions.ts:97-118`）；同一预期版本的两个迁移只有一个能提交（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1450-1458`）。CAS 只把后到者变成"你基于的耐久状态已过时"（`28-persistence-and-authority.md:364-371`），它检测竞争，不指定胜负。两道兜底的判据都是耐久事实与代次，不是操作的到达时刻，所以它们对"谁先发生"保持沉默。
+
+**交错的具体形状。** 归档的步骤是关准入、排空、提交 ARCHIVED（`.agents/skills/team-leader-operations/SKILL.md:242-244`），而委派的第一步就是准入；两条路径的每一步都有耐久事实，之间没有共同的栅栏。于是交错只需要"委派在关准入之前通过、在归档提交之后落下"这一个窗口，不需要任何一步失败。审计记录的 G-1 正是这个形状（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1620-1640`）。
+
+**触发面本身缺一半。** 恢复与销毁在工具面没有入口（§8 的两行均写"无工具入口，操作者未规定"，`docs/design/26-lifecycle-and-control.md:342-343`），两者的操作者身份在冻结设计里缺失（§1.6）。因此"恢复与委派竞争"不仅在规则上无裁决，在触发面上也缺一方：能发起的是委派，恢复只能由服务层的内部路径产生。把这种情形当成"两者并发、需要一个规则"之前，先要有一个被规定的恢复发起者；缺这一半，竞争问题本身不成立，也不能据此假定恢复一定会发生或一定不发生。
+
+**空白。** 【设计空白】（冻结语义层）归档与委派 / follow-up、恢复与 follow-up 之间没有规定的串行化顺序，也没有规定谁赢。冻结层只把这些情形列为必须测试的竞争（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:2987-3000`），验收只给四条不变量——越权、双创建、状态回退、stale overwrite 均不得出现（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:1994`）——没有逐竞争的裁决规则。后果可观察：审计记录过 follow-up 读到 SETTLED、归档提交 ARCHIVED、follow-up 继续提交这一交错，终态可能同时是 ARCHIVED 与"已准入的工作"（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1620-1640`）。缺记录不等于有默认规则，尤其不得推出"后到者赢"或"两者都允许"。
+
+### 9.2 状态机级：同一成员上的多条待决请求
+
+**允许多条。** 治理规范明确拒绝"每个 (team, target, base) 只有一个开放案"这一断言：抑制按身份而不是按 base，身份覆盖 requestedEffect，同一 base 上不同的 requestedEffect 是不同身份，先前开放案不被取代、仍在待决列表里且可放弃（`alpha4-permission-governance-spec.md:1074`）。待决列表跨审批案而不是单一载体种类（同文件 `:1072`）。
+
+**去重键。** 键是语义指纹折叠后的身份：指纹输入包含 requestedEffect，排除调用方自选的 `mutationId` 与 `reason`；被拒绝的语义指纹在同一 `(team, target, baseGeneration)` 上被抑制（同 `alpha4-permission-governance-spec.md:1074`）。base 级去重与提案记录原子性明确推迟到 Alpha.4 之后（同处），当前只承诺身份级抑制。
+
+**谁赢分两种情形。** 同一 leg 上先到者赢，后来者得到 `CONTROL_REQUEST_DECIDED`（`.agents/skills/team-leader-operations/SKILL.md:163-169`；§5.3）；移交后原 Officer 失去该案签署权（`packages/runtime/control/types.ts:190-193`）。不同案之间不存在"谁赢"：它们是不同问题，不是同一裁决的候选，一个案的 allow 不消费另一个案。
+
+**列表顺序不是优先级。** 待决列表按 `requestSequence` 排序，Leader 视角附带最近 10 条耐久裁决（§5.4，`tools.ts:1141-1199`、`:1313-1319`）；投影只读且不持有权威，非加锁读的孪生版本写明不得由它派生任何裁决（`service.ts:3739-3766`）。所以"列表里排第一"不表示"下一个该裁它"，也不表示"它优先于归档阻断"；多个开放案之间只有可见顺序，没有裁决顺序。
+
+**空白。** 【设计空白】（冻结 §25 字段面 + 当期治理规范层）同一成员上开放案的数量上限、"先关哪个"的相对优先级、多个开放案对归档的阻断是否叠加，都没有规定。冻结的请求字段只有 requestId 到 correlation 九项（`Architecture :1840-1848`），没有基数或优先级字段；治理规范只把义务定为可见性与可放弃（`alpha4-permission-governance-spec.md:1074`）。后果：§5.6 的"待决阻断归档"在多个开放案并存时会一直生效到最后一个案关闭，而"哪个案该先被处理"没有规则；实现若不设上限，成员可被多个开放案长期钉在不可归档状态。缺记录不等于"无限允许"，也不等于"先开的先裁"。
+
+### 9.3 持久化级：CAS 是唯一全程在场的仲裁器
+
+并发正确性被压在"一个域一条写链"上：单 record write 在 resolve 前 durable、域内写串行化、没有跨表事务；多记录写可在任意两个耐久边界之间被崩溃截断，恢复靠重放而不是回滚（`docs/design/28-persistence-and-authority.md:31-34`；`Architecture :1169-1174`）。这决定了并发问题的形状：不存在"要么全做要么全不做"的原子操作，只有一串各自耐久的记录。
+
+成员层的条件是代次：`commitTransition` 比较 `expectedActivityVersion` 与 `from`，不匹配报 `RECORD_DUPLICATE` / `cas-mismatch`（`28-persistence-and-authority.md:370-371`）。冷创建是这条链上已披露的残余：seam 没有条件创建原语，冷创建在并发下可能被另一个创建者占位，该残余以 `CORE_SEAM_BLOCKER` 记录且未被 enact（`:158-159`）。"状态先耐久、戳后推进"把 generation 定义成可滞后一格的容错戳而不是写次数（`:355-359`），因此 CAS 失败只说明"调用方基于的耐久状态已过时"，不说明操作非法（`:364-371`）。
+
+**CAS 不是线性化点。** generation 允许在已文档化的崩溃窗口里落后一格，由下一条事实补齐（`28-persistence-and-authority.md:355-359`），域写串行化保证的是写不交错，不保证读者看到最新一代。于是并发写者的比较基准可能同源同代：一个提交、另一个拿到 `cas-mismatch` 并被迫重读（`:370-371`）。这条路径是"检测并让调用方重来"，不是"排队并让先到者生效"；把重读后成功当成"它赢得竞争"，同样是把机制当语义。
+
+与 §9.1 的分工必须说清：持久层在四种操作上都在场，但它只产出"之一提交成功、其余响亮失败"，不产出设计语义上的胜者。把 CAS 成功反推成"该操作本应赢"是禁止的推理（`docs/design/CANON.md:26`），§9.1 的空白不能由 §9.3 填补。审计还记了一条实现面陈述：Activation / Runtime / Lifecycle / Compatibility / Mutation 各自持有独立 per-team lock，跨模块竞争可能穿透（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:295`）；这是审计对实现的记录，不是设计裁决。按层记结论：§9.1 的对象级顺序与 §9.4 的计数窗口缺在冻结语义层；持久层缺的不是新语义，而是条件创建原语这一 seam 能力（冷创建残余已按 `CORE_SEAM_BLOCKER` 登记，`28-persistence-and-authority.md:158-159`）。
+
+### 9.4 配额与并发
+
+**字段面。** `quotas` 是 `{team?, members?}`，每个配额闭合为 `{maxInstances, maxConcurrent}`（`packages/domain/blueprint/src/schema.ts:434`、`:437`），自 v1 起存在（`docs/design/21-blueprint-language.md:84`）；两级独立校验（`packages/domain/blueprint/src/validate.ts:1657-1668`），缺省为 `undefined`（`21-blueprint-language.md:128`）；形状约束只有正整数与 `maxConcurrent ≤ maxInstances`（`validate.ts:36`、`:881-893`）。
+
+**冻结语义。** `maxConcurrent` 是"同时处于活动运行 / 占用定义范围内的实例上限"，`maxTotal` 是该 TeamSession 生命周期内从该 template 成功创建的总预算，team 级对所有 template 聚合；配额属于 Team autonomy boundary，human override 不能越过宿主真实资源 / hard limit；并发创建必须以 durable / idempotent 方式避免超额（`Architecture :2219-2235`）。冻结层回答了"两个上界各量什么"，没回答"在什么时刻、对哪些状态计数"。
+
+**第一处并列。** 冻结 §32 要求蓝图至少能表达 per-template `maxTotal`（`Architecture :2219-2220`），当前闭合字段集只有 `maxInstances` 与 `maxConcurrent`（`schema.ts:437`），而 TeamSession 概念上拥有 "quota counters / consumed creation budget"（`Architecture :623`）。冻结句与当前语言面分属不同层：前者是能力要求，后者是已冻结的文档形态；但 `maxInstances`（实例数）与 `maxTotal`（生命周期成功创建总预算）是否同一上界，设计没有裁定 → 【设计空白】（语言形态 ↔ 冻结语义）。后果：生命周期创建预算在当前语言面没有承载字段；不得因 `maxInstances` 存在就推出它就是 `maxTotal`。
+
+**两级与拒绝面。** 配额分 team 与 members 两级，两级各自独立校验（`validate.ts:1657-1668`），因此两级都给出上界时，一次创建要同时落在两个上界内；冻结层把越界定性为创建被拒，而不是运行期降级（`.agents/skills/team-blueprint-authoring/SKILL.md:227-228`）。这定义了"何时拒绝一次创建"，没有定义"两个创建同时到达时哪一次被拒"；拒绝面存在不等于竞争结果被规定，冻结层对此仍只有结果要求（避免 race 超额，`Architecture :2235`）。
+
+**第二处并列。** 操作手册把 `quotas` 整体描述为 creation-time ceilings，超出是创建拒绝而不是运行时降级（`.agents/skills/team-blueprint-authoring/SKILL.md:227-228`），冻结 §32 把 `maxConcurrent` 定义为运行期"活动 / 占用"上限。两者可以同时成立——准入发生在创建时，计数的对象是当时的活动占用——但"活动 / 占用"的计数窗口设计没有给 → 【设计空白】（冻结语义层）：CREATED / SETTLED / ARCHIVED 哪些算占用、在飞创建是否计入、两个并发创建同时读到同一计数时靠什么预留，都没有规定；冻结层只给了"必须 durable / idempotent"的要求（`Architecture :2235`），没有给机制。后果：并发创建是否可能超额不能从设计推导。缺记录不等于"以 `maxInstances` 为唯一上界"，也不等于"超额可接受"。
+
+**代码证据的位置。** 代码面有一条自称 "documented ruling" 的注释，把 active 定义为 `CREATED|RUNNING` 并计入在飞预留（`packages/runtime/activation/checks.ts:458-462`、`:465-474`），四个拒绝码对应四种越界（`:497-522`）；`docs/` 下没有任何文档给出这条计数定义，因此它是实现证据而不是设计依据，不能填上面两处空白。冻结计划的验收只说 "quota race does not over-create"（`DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:2545`），那是结果不变量，不是计数规则。
+
+**override 不是并发规则。** human override 的规则约束的是"上界能被放宽到哪里"，且不得越过宿主真实资源 / hard limit（`Architecture :2233`）；它不约束放宽动作与在飞创建的时间关系。把 override 当作"允许临时超额"的依据，是把授权范围读成了并发仲裁。
+
 ## 证据边界
 
 锚点约定：同一文件首次出现给完整仓库相对路径，之后用文件名短锚（如 `operations.ts:93`）；`Architecture :NNNN` 指 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`；`规范 :NNNN` 指 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md`；`types.ts` 在 §2.3、§6.3 指 `packages/runtime/work-completion-notification/types.ts`，在 §6.2 指 `packages/runtime/intervention/types.ts`，其余（§5–§7）指 `packages/runtime/control/types.ts`。
 
 本文件的锚点全部来自本人逐行读取的以下内容：
 
-- 冻结设计：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md` §23–§31；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md` 的 P3-T3、P5、P6-T4、P6-T5、P7-T3 段；`docs/plans/finished/PR21_work_completion_wakeup_final_fix_guide.md:55-83`、`:697-698`。
-- 治理规范：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md` §9–§13；`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:166-180`。
+- 冻结设计：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md` §14.4、§23–§33；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md` 的 P3-T3、P5、P6-T4、P6-T5、P7-T3 段；`docs/plans/finished/PR21_work_completion_wakeup_final_fix_guide.md:55-83`、`:697-698`。
+- 治理规范：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md` §9–§13、§24.4–§24.6；`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md` A1-14；`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:166-180`。
 - 缺陷计划：`docs/plans/issue-fix/issue#1/dsh-agent-team-issue-1-async-delegation-repair-plan.md` §4、§11–§13、§17；`dev/agent-workflow/evidence/a6-acceptance-20261105/timeout-and-queue.md:6-22`（源对源冲突的另一份源，见 §6.4）。
-- 运行时与域代码：`packages/domain/lifecycle/src/operations.ts`、`transitions.ts`；`packages/contracts/src/dto/member-instance-record.ts`；`packages/runtime/lifecycle/{types,archive,admission-state}.ts`；`packages/runtime/action-router/{work-execution,effects,router}.ts`；`packages/runtime/control/{types,errors,service}.ts`；`packages/runtime/intervention/types.ts`；`packages/runtime/work-completion-notification/{types,notification}.ts`；`packages/runtime/settlement/index.ts`；`packages/runtime/coordination/index.ts`；`packages/tools/src/tools.ts`；插件装配入口与配置类型（锚点见 §6.4）。
-- 会话操作手册：`.agents/skills/team-leader-operations/SKILL.md` §1–§8。
+- 运行时与域代码：`packages/domain/lifecycle/src/operations.ts`、`transitions.ts`；`packages/contracts/src/dto/member-instance-record.ts`；`packages/runtime/lifecycle/{types,archive,admission-state}.ts`；`packages/runtime/action-router/{work-execution,effects,router}.ts`；`packages/runtime/control/{types,errors,service}.ts`；`packages/runtime/intervention/types.ts`；`packages/runtime/work-completion-notification/{types,notification}.ts`；`packages/runtime/settlement/index.ts`；`packages/runtime/coordination/index.ts`；`packages/tools/src/tools.ts`；插件装配入口与配置类型（锚点见 §6.4）；`packages/runtime/activation/checks.ts` 的配额段（§9.4，只作实现证据）。
+- 会话操作手册：`.agents/skills/team-leader-operations/SKILL.md` §1–§8；`.agents/skills/team-blueprint-authoring/SKILL.md` §5（`quotas`）。
+- 并发与配额（§9 新增）：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md` §23.2 与 `:2545`；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md` P10-T2；`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md` 的风险表行 G、§9 E-2、§11.2；`28-persistence-and-authority.md` §1、§2.6、§5.2–§5.3；`21-blueprint-language.md` §2.7；`packages/domain/blueprint/src/{schema,validate}.ts`。
 
 未读或不作为证据的部分：
 
@@ -381,14 +442,21 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 - 存储层 schema 与 `permission_overlays` 的字段细节未逐行读取，涉及 L2 的内容一律指向 `23-permission-layers.md` 与 `25-single-call-permission.md`。
 - 客户端 / UI 未读，因此"默认 UI 可折叠"只作为冻结架构的引用，不描述实现。
 - 宿主外部硬守卫只按设计引用，未读宿主源码；本文件不声称其实现状态。
+- 并发测试与其落地：`packages/testkit/stress/race*`（P10-T2 声称的归属路径）未读，不知道已存在哪些 race 测试；本仓未运行任何并发测试，因此 §9 不含"已复现 / 已修复 / 已覆盖"的断言，也不提供实现层的胜者结论。
+- 锁与协调器的实现细节：`packages/runtime/{mutation,permission-governance,activation}` 的锁边界只读到了引用它们的文本，未逐行读实现；`TeamOperationCoordinator` 一词只出现在审计建议与第三方建议文档中，冻结层与设计卷都没有这个对象，本文不把它当设计。
+- 配额计数的数据来源（哪些表被列、在飞预留如何标记）未读实现，§9.4 因此只登记设计与注释之间的差异，不描述实际计数过程。
 
-本文件共 6 处标记，均已在正文给出双向锚点：
+本文件共 10 处标记，均已在正文给出双向锚点：
 
 - 【实现空白】RESTORE / DISPOSE 有服务无工具入口（§1.6）。
 - 【设计空白】restore / dispose 的操作者身份未规定（§1.6）。
 - 【设计空白】同步 / 异步委派语义只在修复计划层存在，冻结架构未定义（§3.1）。
-- 【实现空白】受控等待的超时设计有，本 worktree 代码面无消费点（§6.4，另一份源相反）。
+- 【实现空白】受控等待的超时设计有，本仓代码面无消费点（§6.4，另一份源相反）。
 - 【实现空白】等待层无耐久等待者，重连后的恢复只在数据层成立（§6.1）。
 - 【设计空白】通知账本作为对象没有语义定义（§6.3）。
+- 【设计空白】归档与委派 / follow-up、恢复与 follow-up 之间无串行化顺序与胜者（§9.1，冻结语义层）。
+- 【设计空白】同一成员上开放案数量上限、相对优先级、对归档阻断的叠加无规定（§9.2，冻结字段面 + 当期治理规范层）。
+- 【设计空白】`maxInstances` 与冻结 §32 的 `maxTotal` 是否同一上界未裁定（§9.4，语言形态 ↔ 冻结语义）。
+- 【设计空白】配额的"活动 / 占用"计数窗口与并发创建预留机制未规定（§9.4，冻结语义层）。
 
 本文件不包含性能数字、容量估算与时间预期；未在任何地方声称某个缺陷已被修复——正文只描述代码当前的可观察行为与设计文本的对照。

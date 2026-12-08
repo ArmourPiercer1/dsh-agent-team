@@ -2,13 +2,13 @@
 
 本文只写 Team mode 的落盘结构与写入机制：单一存储域、十张逻辑表、操作日志、generation 与
 compare-and-set、权威文件在磁盘上的形态，以及成员记录的真实写入路径。权威文件的排序与代际叙事归
-[第 00 篇](00-authority-and-generations.md)；本条分工属于第 00 篇的范围。
+[第 00 篇](00-authority-and-generations.md)。
 
 本文把"存储层知道什么、不知道什么"当作一条独立结论来写。存储层不理解 Team 语义，这一点由该层自己的两条自述固定。
 存储层只校验闭合形状、语义求值留在 P3 policy domain；本文逐表说明的写入口与读入口，最终都落在这一句上
 （`packages/storage/repositories/compatibility.ts:9-10`、`packages/storage/schema/override.ts:29`）。
 
-文中所有 `path:line` 都是在本 worktree 内实际读过的位置。
+文中所有 `path:line` 都是在该快照上实际读过的位置。
 `packages/storage/src/schema/stores.ts` 这个路径在树中不存在，
 真实位置是 `packages/storage/schema/stores.ts`；同一行还以裸写 `roster.ts:140` 引用成员 mint
 （`:188`），它并不含目录层，真实位置是 `packages/domain/member/src/roster.ts`。路径差异集中记在文末的证据边界里，正文一律使用真实路径。
@@ -205,7 +205,7 @@ delete、没有 unfreeze、没有 replace；能改行的基元刻意不暴露
 
 ### 2.10 `permission_overlays`
 
-按写作契约的代际要求，本节与 §3 的权限断言只到形状层：行的形状来自 **Alpha.3 动态权限治理代的 PR1**
+本节与 §3 的权限断言只到形状层：行的形状来自 **Alpha.3 动态权限治理代的 PR1**
 （`packages/storage/schema/permission-overlay.ts:1-6` 自述 “Alpha.3 Dynamic Permission Governance, PR1
 PermissionOverlay Foundation”；`packages/storage/schema/stores.ts:85` 同样写 “Alpha.3 PR1”），语义层仍是 20260829 冻结架构；执行面的权限
 判定不在本文范围，代际框架见 `docs/design/CANON.md:87-96`。
@@ -360,9 +360,6 @@ generation 线（`packages/storage/repositories/compatibility.ts:118-150`）。
 明确禁止（`packages/storage/repositories/ledger.ts:22-30`）。唯一例外是建队之前的需求事实
 `putPreTeam`：那时还没有 team 行可推，记录落盘时自带新代，下一条绑定后的事实再把戳补齐
 （`packages/storage/repositories/ledger.ts:30-34`）。
-
-这一代因此不是"写入次数"：它可以在一段已文档化的崩溃窗口里落后一格，下一条事实再补齐
-（`packages/storage/repositories/ledger.ts:22-30`）。
 
 ### 5.3 CAS 失败意味着什么
 
@@ -548,5 +545,4 @@ testkit 的场景构造与测试目录（`packages/testkit/domain/src/scenario.t
   `packages/runtime/compatibility/authority.ts:11-24`）。
 - 本文未逐一核对 `packages/storage/dist/` 的编译产物与源码是否同步；所有锚点都指向 `packages/` 下的
   源文件。`packages/contracts/dist/` 仅在检索调用者时被 grep 命中，未作为任何断言的依据。
-- 未读、未引用 `.worktrees/vnext-a1-cut` 下的任何内容；所有读取都发生在
-  `.worktrees/i871-liveness` 内。
+- 本卷不引用任何其它检出或任务工作树；全部锚点相对仓库根，行号按 `CANON.md` §8 的行号快照生效。

@@ -10,7 +10,7 @@
 
 ### 1.1 第 1 级：upstream 公开契约
 
-第一级是 upstream DSH 的公开契约，不是本仓库的任何文件。根约束 `CORE PATCH BUDGET = 0` 写在 `AGENTS.md:6`：upstream 保持 clean，全部能力经外部插件与公开 seam 提供；任何需要 upstream source patch 的路径是阻塞（`CORE_SEAM_BLOCKER`），不是待办。红线段再次禁止修改 upstream 源码、import 私有 API、patch-package/postinstall 改写（`AGENTS.md:49`）。
+第一级是 upstream DSH 的公开契约，不是本仓库的任何文件。根约束 `CORE PATCH BUDGET = 0` 写在 `AGENTS.md:6`：upstream 保持 clean，全部能力经外部插件与公开 seam 提供；任何需要 upstream source patch 的路径是阻塞（`CORE_SEAM_BLOCKER`），不是待办。红线段再次禁止修改 upstream 源码、import 私有 API、patch-package/postinstall 改写（`AGENTS.md:50`）。
 
 这一级能决定：宿主公开类型、公开方法、生命周期 seam 的语义边界。它不能由本仓库的冻结文档、计划或 ADR 扩大——本仓库只能选择「用哪个 seam」和「拒绝哪条路径」。因此凡是「upstream 行为如何」的断言，依据只能是 upstream 公开契约或本仓库实测二选一（`CANON.md:42`）；本仓库的文档不能作为 upstream 行为的证据。
 
@@ -51,7 +51,7 @@
 
 ### 1.7 第 7 级：legacy 代码
 
-第七级是 legacy 代码，仅证据（`AGENTS.md:20`）。代码在这里的作用是回答「旧实现曾怎么做」，不是回答「新系统应该怎么做」。把 legacy 行为当需求来源会直接越过第 2–3 级；`AGENTS.md:50` 的红线把这条具体化：不得把 legacy Team SessionEvent 词汇当 Team mode 权威，对象模型以 Architecture 文档为准。
+第七级是 legacy 代码，仅证据（`AGENTS.md:20`）。代码在这里的作用是回答「旧实现曾怎么做」，不是回答「新系统应该怎么做」。把 legacy 行为当需求来源会直接越过第 2–3 级；`AGENTS.md:51` 的红线把这条具体化：不得把 legacy Team SessionEvent 词汇当 Team mode 权威，对象模型以 Architecture 文档为准。
 
 ### 1.8 第 8 级：实现便利
 
@@ -74,7 +74,7 @@
 
 1. **定位两侧载体。** 先确认冲突的两句话各自属于哪一级。同一份文件内部也可能跨级（例如一份计划里引用冻结语义的句子与它自己的执行条款）。
 2. **取较高一级。** 按 1→8 的顺序，编号小的一侧胜出。第 2 级内部还有一套更细的排序（见 §2）；第 3 级内部以当期计划三份文件的分工为准。
-3. **显式记录理由。** 「科学/设计理由需显式记录」（`AGENTS.md:20`）。记录载体不是权威序段本身指定的：全仓被指定为逐轮事实唯一来源的是 `dev/agent-workflow/SESSION_ROUTER_LOG.md`（`AGENTS.md:24`、`AGENTS.md:63`），协议侧则明确要求「冲突必须记入执行日志（§7）并报告用户」（`docs/ROUTER_RULES.md:19`）。
+3. **显式记录理由。** 「科学/设计理由需显式记录」（`AGENTS.md:20`）。记录载体不是权威序段本身指定的：全仓被指定为逐轮事实唯一来源的是 `dev/agent-workflow/SESSION_ROUTER_LOG.md`（`AGENTS.md:24`、`AGENTS.md:64`），协议侧则明确要求「冲突必须记入执行日志（§7）并报告用户」（`docs/ROUTER_RULES.md:19`）。
 4. **不能由脚本代判。** 语义优先级没有执行器：`scripts/doc-checks.mjs` 的检查清单是链接（`:111`）、被引路径（`:189`）、废弃词（`:252`）、契约形状（`:300`）、claim-evidence（`:333`）、id 唯一性（`:363`）、契约锚点（`:390`）、`eb-plan` 引用块（`:429`）与 ratification（`:469`）——`:407` 只决定全量检查的文档集合、`:514` 只按源路径选归属文档——没有一项判权威序、§0「以计划为准」、四裁决词或理由记录义务；其中 `checkPlanCitationBlocks` 只判 `eb-plan` 块引用的路径是否存在、baseline commit 是否为仓库对象、`phase_id` 是否与镜像冲突（`:429-464`）。因此裁决的可靠性来自评审与日志，不来自门禁。
 
 【设计空白】「科学/设计理由需显式记录」没有指定记录位置。`AGENTS.md:20` 自身只写义务不写落点；落点是从 `AGENTS.md:24` 与 `docs/ROUTER_RULES.md:216` 的「只追加执行日志」推出来的，而不是由权威序段规定。
@@ -268,7 +268,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 `dev/agent-workflow/graph.yaml:84-104` 保留的是**退役说明**，不是块本身。原文：`current_contract REMOVED HERE 2026-10-25 (U2 / G2 switchover; snapshot as20261025r1 carries the six values byte-for-byte)`（`:91-92`），并写明唯一可编辑当前权威变成指针，读只经加载器、写只经事务脚本，块若重现即 `TWO_CURRENT_AUTHORITY`（`:92-100`）。该文件顶层的 `current_contract:` 键在 HEAD 上不存在；`grep -n '^current_contract' dev/agent-workflow/graph.yaml` 无匹配，只有上述注释与 `state_convergence` 的历史句（`:105`）。
 
-切换提交号在 `dev/engineering/README.md:42` 记录为 `f44ca07dd23a62ee67d891afd02d1e1413dd0f3a`，快照为 `as20261025r1`。当前 `graph.yaml` 仍保留编排状态职责：`current_phase`、`state_pointers`、`ready`/`blocked`、轮次记录（`dev/engineering/README.md:44-45`、`AGENTS.md:40`）。六字段与编排状态的分界是：**六字段走指针，编排状态仍在 graph**。
+切换提交号在 `dev/engineering/README.md:42` 记录为 `f44ca07dd23a62ee67d891afd02d1e1413dd0f3a`，快照为 `as20261025r1`。当前 `graph.yaml` 仍保留编排状态职责：`current_phase`、`state_pointers`、`ready`/`blocked`、轮次记录（`dev/engineering/README.md:44-45`、`AGENTS.md:41`）。六字段与编排状态的分界是：**六字段走指针，编排状态仍在 graph**。
 
 ### 4.8 派生视图不是权威
 
@@ -304,7 +304,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 ### 5.4 `dev/agent-workflow/SESSION_ROUTER_LOG.md`
 
-性质：只追加执行日志（`AGENTS.md:24`、`AGENTS.md:63`、`AGENTS.md:40`）。协议侧规定主代理维护该日志，至少记录八类事实，且「日志随每轮工作落盘提交，不得只保存在会话记忆中」（`docs/ROUTER_RULES.md:216`、`:227`）；§7 属于 §0 声明「不被取代、全局有效」的条款（`docs/ROUTER_RULES.md:37`）。
+性质：只追加执行日志（`AGENTS.md:24`、`AGENTS.md:64`、`AGENTS.md:41`）。协议侧规定主代理维护该日志，至少记录八类事实，且「日志随每轮工作落盘提交，不得只保存在会话记忆中」（`docs/ROUTER_RULES.md:216`、`:227`）；§7 属于 §0 声明「不被取代、全局有效」的条款（`docs/ROUTER_RULES.md:37`）。
 
 理由：它是逐轮事实的唯一来源之一（`AGENTS.md:24`），也是冲突理由的实际记录载体（`docs/ROUTER_RULES.md:19`）。只追加由前缀法机械执行：base 版本的字节必须是 head 版本的精确前缀；缩小、改写、重排三种都失败（`scripts/check-append-only-log.mjs:14-17`）。失败不是 warn：`missing > 0` 报 `LOG_TRUNCATED_OR_REWRITTEN`，只在最后一行分歧报 `LOG_REORDERED_OR_REWRITTEN`（`:48-58`）；读不到 base/head 是 `refused` 而不是 pass（`:69-88`）。
 
@@ -312,7 +312,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 ### 5.5 `dev/agent-workflow/evidence/**`
 
-性质：证据目录 `evidence/<task>/`（`AGENTS.md:40`）；测试日志/产物写入这里（`docs/TEST_METHODS.md:57`）。可复用 kit 进 `tests/kits/`，任务专属 kit 留在 `evidence/<task>/` 作为自包含证据（`docs/TEST_METHODS.md:65`）。
+性质：证据目录 `evidence/<task>/`（`AGENTS.md:41`）；测试日志/产物写入这里（`docs/TEST_METHODS.md:57`）。可复用 kit 进 `tests/kits/`，任务专属 kit 留在 `evidence/<task>/` 作为自包含证据（`docs/TEST_METHODS.md:65`）。
 
 理由：证据的功能是「证明某轮发生过什么」，因此它必须能保留当时的原始形状，包括后来被判定为临时标记的词。`docs/CONVENTIONS.md:14-15` 明写临时标记允许出现在 dated comment 与冻结证据中，包括 `dev/agent-workflow/evidence/` 下的文件；`docs/CONVENTIONS.md:87-88` 要求冻结证据「Leave it byte-identical」。这与文档规范化方向相反：文档正文要去标记，证据不去。
 
@@ -330,7 +330,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 ## 6. `docs/design` 各篇接管的职责
 
-这一节只写职责划分，不写排期或写法。划分依据是 `CANON.md:124-147` 的文档边界矩阵；每篇的「不写什么」与「写什么」同等重要。`docs/design/**` 在 HEAD 上尚未集成，本节描述的是职责契约，不是已存在文件的事实。
+这一节只写职责划分，不写排期或写法。划分依据是 `CANON.md:124-147` 的文档边界矩阵；每篇的「不写什么」与「写什么」同等重要。职责按契约陈述，不按各篇正文的自述反推——判断一篇是否越界，用它自己的标题与锚点去对矩阵，而不是用它承诺自己写了什么。
 
 ### 6.1 卷 0：权威与历史（00–03）
 
@@ -408,8 +408,8 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 3. **原先只到报告层、现已亲手回读的事实**：「权威序、§0、四裁决词、理由记录均无脚本执行」已按 `scripts/doc-checks.mjs:111-514` 的导出检查清单与 `:429-464` 的 `checkPlanCitationBlocks` 核实；「精确键名与闭合表不在设计文档里」已按 `docs/BLUEPRINT-VERSIONS.md:37-39`、`.agents/skills/team-blueprint-authoring/SKILL.md:80-91`、`packages/domain/blueprint/src/blueprint-v4.ts:87-97` 核实；「memo 目录 8 份、正本 5 份」已按目录清点与三份历史件头部（`docs/plans/memo/alpha5-sandbox-first-20261101/DELTA-POC-AFTER-B2R.md:40`、`docs/plans/memo/alpha5-sandbox-first-20261101/FORK-POC-RESOLUTION-PROPOSAL.md:1`、`docs/plans/memo/alpha5-sandbox-first-20261101/POC-PLAN.md:24`）核实。这三条不再依赖转述。
 
-4. **按缺失判断的事实**：`graph.yaml` 顶层无 `current_contract:` 键，依据是 `grep -n '^current_contract'` 无匹配加 `:84-104` 的退役注释；目录内 6 份快照依据 `ls`；`docs/design/**` 尚未集成依据 HEAD 上不存在该目录（只存在 `docs/design/`）。缺失判断的证据强度低于逐行读取，读者应到 `dev/agent-workflow/graph.yaml`、`dev/engineering/authority-snapshots/` 与集成后的 `docs/design/` 复核。
+4. **按缺失判断的事实**：`graph.yaml` 顶层无 `current_contract:` 键，依据是 `grep -n '^current_contract'` 无匹配加 `:84-104` 的退役注释；目录内 6 份快照依据 `ls`。缺失判断的证据强度低于逐行读取，读者应到 `dev/agent-workflow/graph.yaml` 与 `dev/engineering/authority-snapshots/` 复核。
 
-5. **本文刻意不写的**：产品语义与字段表（20–30）、逐文件清单（02）、否决史（03）、门禁腿细节（11）、代码实现状态（40/41）、任务排期与下一步。另按写作约束，未读 `/home/armourpiercer/projects/dsh-agent-team` 根目录的受版本控制文件，也未读 `.worktrees/` 下另一个任务 worktree（2026-12-08 采样时存在的 a1 切分树）；本文全部仓库锚点均来自 `.worktrees/i871-liveness` 检出，根目录若为不同分支，其行号不适用于本文。
+5. **本文刻意不写的**：产品语义与字段表（20–30）、逐文件清单（02）、否决史（03）、门禁腿细节（11）、代码实现状态（40/41）、任务排期。另按体例，本文不引用任何其它检出或任务工作树；锚点一律相对仓库根，行号按 `CANON.md` §8 的行号快照生效。
 
-6. **`docs/design` 各篇的职责划分**来自 `CANON.md:124-147` 的边界矩阵，不是来自已发布文档；各篇文件在 HEAD 上不存在，因此 §6 没有任何 `docs/design/*.md:line` 锚点，也不应被读成「这些文件已存在」。
+6. **`docs/design` 各篇的职责划分**来自 `CANON.md:124-147` 的边界矩阵，不是来自各篇正文的自我描述；因此 §6 不给各篇内部的章节行号，越界判断以矩阵为准。

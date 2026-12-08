@@ -1,6 +1,6 @@
 # 21 蓝图语言：v3 / v4 / v5 的字段、闭合表与解析分派
 
-> 锚点基线：`d3f5e9a47`（worktree `.worktrees/i871-liveness`，分支 `gate-871-875`）。本文所有 `path:line` 均为该提交下亲自回读的行号；跨代引用一律写全相对路径，不加 `./`。
+> 锚点基线：`d3f5e9a47`。本文所有 `path:line` 均为该提交下亲自回读的行号；跨代引用一律写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写"语言的形状"——字段、闭合表、必填性、解析分派、禁则与哈希绑定。权限的**计算语义**（L0–L4 分层、加载期有效天花板、单次调用判定）不在此展开，按 `CANON.md:139-141` 的分工引 23/24/25 三篇。
 
@@ -105,7 +105,7 @@
 
 新机制 `teamRequirements` 只有 v2 起才被接受，取值用 `schemaVersion >= 2` 门控（`validate.ts:1435-1436`），条目闭合集是 `{requirementId, type, subjects, complete}`（`schema.ts:379-384`），并且 `complete` 缺省为 `false`（`schema.ts:377`）。这一点让 v1 文档不可能"顺带"带上 v2 字段：v1 的闭合表里没有这个键，出现即未知字段拒绝，而 v1 校验器不会因为 v2 出现而被收紧（`schema.ts:386-393`）。
 
-**`【设计空白】`**：`teamRequirements` 这个**键名**在设计正本中不出现，只出现在代码与作者技能里——设计正本只按层级列出需求载体（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:741-746`），本次在 worktree 内检索 `docs/` 也复核到该键名只落在 `.agents/skills/team-blueprint-authoring/SKILL.md:84`。该键的条目形状同样没有设计文档，闭合集只由 `packages/domain/blueprint/src/schema.ts:379-384` 定义。因此它的形状是**代码先定义、作者文档追认**，不是设计裁决的产物；本文只登记形状，不对语义补裁决。
+**`【设计空白】`**：`teamRequirements` 这个**键名**在设计正本中不出现，只出现在代码与作者技能里——设计正本只按层级列出需求载体（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:741-746`），本次检索 `docs/` 也复核到该键名只落在 `.agents/skills/team-blueprint-authoring/SKILL.md:84`。该键的条目形状同样没有设计文档，闭合集只由 `packages/domain/blueprint/src/schema.ts:379-384` 定义。因此它的形状是**代码先定义、作者文档追认**，不是设计裁决的产物；本文只登记形状，不对语义补裁决。
 
 ### 2.5 两个权限天花板信封：同一语法、两个文档
 
@@ -113,7 +113,7 @@
 
 两个文档**不是两份实现**：`BLUEPRINT_AUTHORITY_ENVELOPE_*` 六个名字是同一批冻结数组的第二个名字（`schema.ts:316-340`），注释写明"一个语法改变按构造同时落在两个文档上，命名碰撞记录在此而不是在调用点临时发明"（`schema.ts:324-328`）。
 
-必填性的时间线必须分开说：v3 之前两者都**缺省即不存在**，且缺省时键从 core（因而从内容哈希）中**省略**，所以旧的 v1/v2 文档哈希逐字节不变（`validate.ts:1558-1563`）；到 v3，`permissionMutationEnvelope` 从"每一代都可选"变成"硬要求，不是保留项"（`validate.ts:1566-1568`），`teamHardEnvelope` 则是"只存在于 v3、从来没有可选过"（`validate.ts:1569-1571`）。理由文本给出的是同一条：默认化的硬天花板就是 ADR §5.1 禁止的隐式宽授权（`validate.ts:1570-1571`）。
+必填性的时间线必须分开说：v3 之前两者都**缺省即不存在**，且缺省时键从 core（因而从内容哈希）中**省略**，所以旧的 v1/v2 文档哈希逐字节不变（`validate.ts:1558-1563`）；到 v3，`permissionMutationEnvelope` 从"每一代都可选"变成"硬要求，不是保留项"（`validate.ts:1566-1568`），`teamHardEnvelope` 则是"只存在于 v3、从来没有可选过"（`validate.ts:1569-1571`）。理由文本给出的是同一条：默认化的硬天花板就是 ADR §5.1 禁止的隐式宽授权（`validate.ts:1570-1571`）。这两个信封作为 L0 承载者的位置、以及它们作为上界而非规则表的语义，属于权限语义，见[第 23 篇](23-permission-layers.md) §2 与[第 24 篇](24-blueprint-permission-computation.md) §3.4。
 
 ### 2.6 `policyStates` 与可引用字段白名单
 
@@ -169,7 +169,7 @@
 
 `permissions` 是闭合的 `{default, allow, ask, deny}`（`schema.ts:510-511`）。`default` 必填且只允许 `ask|deny`（`schema.ts:493-498`、`validate.ts:1078-1085`）；三个车道都是必填数组、可以为空（`validate.ts:1087-1100`）；车道的声明顺序保留、重复项合法（`validate.ts:1096-1099`）。规则闭合为 `{tool, resource}`（`schema.ts:513-514`），工具词表是七个名字 `read / read_image / write / edit / lsp / bash / pwsh`（`schema.ts:483-491`），资源种类是 `exact|subtree|any`（`schema.ts:500-508`）。
 
-shell 类的两条结构性禁则写在语法层：shell 工具 + `exact` 资源在**任何角色的任何车道**都拒绝（`validate.ts:1174-1187`）；**成员模板**的 `allow` 车道不得携带整工具 `any` 规则（`validate.ts:1209-1215`），Leader 例外受运行时双门约束（`schema.ts:469-481`）。
+shell 类的两条结构性禁则写在语法层：shell 工具 + `exact` 资源在**任何角色的任何车道**都拒绝（`validate.ts:1174-1187`）；**成员模板**的 `allow` 车道不得携带整工具 `any` 规则（`validate.ts:1209-1215`），Leader 例外受运行时双门约束（`schema.ts:469-481`）。`permissions` 的三车道如何编译成运行期规则、以及单次调用如何匹配车道，属于权限语义，见[第 24 篇](24-blueprint-permission-computation.md) §3.1 与[第 25 篇](25-single-call-permission.md) §2.4。
 
 ### 2.15 缺失字段在 core 与哈希中的存在性
 
@@ -309,7 +309,7 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 
 它也不是孤例——同一套"不静默扩张"的思路还体现在：shell 类 `exact` 资源在任何车道都拒绝（`validate.ts:1174-1187`）、成员模板不允许整工具 `any` 的 allow（`validate.ts:1209-1215`）、以及两个权限天花板信封在 v3 起不得缺省（`validate.ts:1574-1577`）。
 
-权限的计算语义不在此篇：L0–L4 分层、有效天花板算式、单次调用判定分别由 23/24/25 承载（`CANON.md:121-123`、`:139-141`）。
+权限的计算语义不在此篇：L0–L4 分层见[第 23 篇](23-permission-layers.md)，有效天花板算式与本节这条拒绝在加载期的位置、阻断范围见[第 24 篇](24-blueprint-permission-computation.md)（§3.4、§3.6），单次调用判定见[第 25 篇](25-single-call-permission.md)（`CANON.md:121-123`、`:139-141`）。
 
 ## 6 形状嵌套 ⊃ 闭合表独立
 
@@ -331,7 +331,7 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 
 `permissionMutationEnvelope` 在 v1/v2 的闭合表里**存在但可选**（`schema.ts:241-257`、`:394-397`），v3 的表里也**存在**（`schema.ts:411-414`）——表的成员资格没有变化，变化的是必填性：v3 分支显式 `requireField` 两行（`validate.ts:1574-1577`）。
 
-于是同一串字节 `schemaVersion: 2` + 缺两个信封 = 合法；改成 `schemaVersion: 3` = 拒绝。若认为"v3 只是 v2 加大门"，就会把必填性误判成形状差异。注释特意把这两件事分开："闭合性与必填性是两个不同问题、有不同诊断"（`schema.ts:408-409`）。
+于是同一串字节 `schemaVersion: 2` + 缺两条天花板信封字段 = 合法；改成 `schemaVersion: 3` = 拒绝。若认为"v3 只是 v2 加大门"，就会把必填性误判成形状差异。注释特意把这两件事分开："闭合性与必填性是两个不同问题、有不同诊断"（`schema.ts:408-409`）。
 
 v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 的盖版本委托（`blueprint-v4.ts:588-590`）。因此"v4 的必填集"不能从 `blueprint-v4.ts:93-97` 单独读出——那张表只给键集，必填性在 v3 分支。
 
@@ -389,11 +389,11 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 
 ## 8 证据边界
 
-1. **行号基线**：全部锚点取自 `d3f5e9a47` 的 worktree `.worktrees/i871-liveness`。仓库内既有文档存在已知行号漂移：`docs/BLUEPRINT-VERSIONS.md:37` 把生产入口写成 `validate.ts:1691`、把 v5 派发写成 `:1356`、`docs/BLUEPRINT-VERSIONS.md:39` 把 v3 必填信封写成 `validate.ts:1481-1491`；本次回读的实际行号是入口 `:1776`、v5 派发 `:1357-1358`、v3 必填 `:1574-1577`。本文一律以回读行号为准，未采用文档里的旧行号。
+1. **行号基线**：全部锚点取自 `d3f5e9a47`。仓库内既有文档存在已知行号漂移：`docs/BLUEPRINT-VERSIONS.md:37` 把生产入口写成 `validate.ts:1691`、把 v5 派发写成 `:1356`、`docs/BLUEPRINT-VERSIONS.md:39` 把 v3 必填信封写成 `validate.ts:1481-1491`；本次回读的实际行号是入口 `:1776`、v5 派发 `:1357-1358`、v3 必填 `:1574-1577`。本文一律以回读行号为准，未采用文档里的旧行号。
 
 2. **未覆盖的语义**：权限分层计算（L0–L4 的算式、preset 叠加、硬界裁剪）、单次调用判定、执行面 runtime 的 assurance 求值、持久化与权威快照机制，均不在本篇；这是 CANON 边界矩阵规定的分工（`CANON.md:139-141`、`:143-144`），不是遗漏。
 
-3. **`【设计空白】` 的判定方法**：键名/条目形状"无设计文档"一类断言，依据是本次在 worktree 内对 `docs/` 的键名检索与对设计正本的回读（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:741-746`、`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`、`docs/plans/memo/post-alpha4-debt-register.md:94`、`:162`、`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:358`、`:385`）；§7.3 对 `assurance` 缺席罗列的三种解释没有第一手文档落点，本文不据此裁决。检索只覆盖 `docs/`、`.agents/skills/` 与领域包源码，**不覆盖** `references/`（该目录在本环境不存在）与 git 历史中的旧设计稿；因此"无设计文档"的严格含义是"当前 worktree 的文档树里没有"，不是"从未存在过"。
+3. **`【设计空白】` 的判定方法**：键名/条目形状"无设计文档"一类断言，依据是本次对 `docs/` 的键名检索与对设计正本的回读（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:741-746`、`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`、`docs/plans/memo/post-alpha4-debt-register.md:94`、`:162`、`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:358`、`:385`）；§7.3 对 `assurance` 缺席罗列的三种解释没有第一手文档落点，本文不据此裁决。检索只覆盖 `docs/`、`.agents/skills/` 与领域包源码，**不覆盖** `references/`（该目录在本环境不存在）与 git 历史中的旧设计稿；因此"无设计文档"的严格含义是"当前树 的文档树里没有"，不是"从未存在过"。
 
 4. **`【实现空白】` 的判定方法**：`assurance` 一条依据三件事——设计候选文本给出三轴与五值 level（`ADR-CANDIDATE-blueprint-schema-vnext.md:54`、`:79`、`:95`）、v4 闭合表只收两轴（`blueprint-v4.ts:122-123`）、以及 `assurance` 在 `packages/domain/blueprint/src` 中仅出现于拒绝文案（`blueprint-v4.ts:354`）。本文没有检查是否存在尚未合并的分支实现了它。
 

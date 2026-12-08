@@ -1,6 +1,6 @@
 # 设计文档总目录
 
-手上有一份设计文档、不确定它今天还算不算数时，查这里。每个文件登记四件事：它是什么性质的文档、唯一负责回答哪个问题、现在是现行还是历史、被谁取代或取代了谁。
+手上有一份设计文档、不确定它今天还算不算数时，查这里。每个文件登记四件事：它是什么性质的文档、唯一负责回答哪个问题、现在是现行还是历史、被谁取代或取代了谁。非范围：代码、脚本、`tests/` 与 `dev/agent-workflow/evidence/**` 的证据字节不登记（登记口径见 §0 末）；判断某条设计**内容**该去哪读，用 `README.md` 的问答索引，不用本目录。
 
 判据不是目录名。四份 20260829 冻结文档物理上在 `docs/plans/finished/`，状态却是现行语义权威（`AGENTS.md:20` 把它们排在 upstream 公开契约之后）；反过来，`docs/plans/active/` 下也有整目录已经是历史（`AGENTS.md:30` 记明 `alpha5-tool-io-governance/` 与 `unified-baseline-alpha5/` 留存为历史）。所以每行都给出该文件自述状态的行号，读者可以自己回读。
 
@@ -235,7 +235,7 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 
 ## 10. 工程决策登记：`dev/engineering/`
 
-这一族不是"设计文档"，而是**当前合同的机器可读权威**与**决策登记**。`AGENTS.md:41` 给出总述：六字段唯一权威 = `current-authority.json` 指针 → `authority-snapshots/<version>.json` 不可变快照。
+这一族不是"设计文档"，而是**当前合同的机器可读权威**与**决策登记**。`AGENTS.md:42` 给出总述：六字段唯一权威 = `current-authority.json` 指针 → `authority-snapshots/<version>.json` 不可变快照。
 
 | 路径 | 性质 | 唯一职责 | 状态 | 取代关系 |
 | --- | --- | --- | --- | --- |
@@ -300,13 +300,12 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 | `docs/plans/active/alpha5-tool-io-governance/` | Alpha.5 工具 I/O 治理阶段的计划集 | 目录仍在（4 项），已非当期计划（`AGENTS.md:30`），矩阵仍被 glossary 引 |
 | `docs/plans/active/unified-baseline-alpha5/` | 统一基线阶段的计划载体 | 目录仍在（`current-implementation-plan.md`），已非当期计划（`AGENTS.md:30`） |
 | `docs/plans/memo/unified-baseline-alpha5-20261025/` | 统一基线阶段的设计 memo | 目录仍在，留存为历史（`AGENTS.md:31`）；被 `TRANSITION-PLAN.md` 正文引用 |
-| `docs/design/` | 本套中心设计文档的目标目录 | 目录不存在（`test -e` 为假）；未搬迁，见 `docs/design/README.md:81` |
-| `references/deepseek-harness/` | 冻结 legacy fork 参考树 | 本环境不存在（`AGENTS.md:42` 记 2026-10-03 复核："`references/` 为 gitignored，环境迁移缺口"） |
-| legacy `packages/team` | legacy Team 的实现包 | 不存在；`AGENTS.md:45` 禁止把它的源码复制进来 |
+| `references/deepseek-harness/` | 冻结 legacy fork 参考树 | 本环境不存在（`AGENTS.md:43` 记 2026-10-03 复核："`references/` 为 gitignored，环境迁移缺口"） |
+| legacy `packages/team` | legacy Team 的实现包 | 不存在；`AGENTS.md:46` 禁止把它的源码复制进来 |
 | `docs/plans/finished/` 里的 `T12_..._V2_OLD_DSH_PINNED.md` | T12 生产垂直收束计划 | 文件仍在，但文件名自带 `OLD_DSH_PINNED`，其宿主 pin 已过时 |
 | `docs/reviews/20261120-1700.txt` 的 base 声明 | 评审时点 base = 文档 `0.2.2-rc.5` | 文件在，时点已过；不是许可也不是当前基线 |
 
-一条判断规则：**"文件还在"不等于"引用还成立"**。上表里有五行是文件仍在但身份已退役（两个 `active/` 目录、一个 memo 目录、T12 计划、reviews 转录），另有三行是路径彻底不存在（`engineering-baseline/` memo、`docs/design/`、`references/`）。前者给的是"别拿它当当期"，后者给的是"这条引用断了"。
+一条判断规则：**"文件还在"不等于"引用还成立"**。上表里有五行是文件仍在但身份已退役（两个 `active/` 目录、一个 memo 目录、T12 计划、reviews 转录），另有两行是路径彻底不存在（`engineering-baseline/` memo、`references/`）。前者给的是"别拿它当当期"，后者给的是"这条引用断了"。本套文档自身（`docs/design/`）不在上表：它是现行目录，职责见 `CANON.md` §6 与 `README.md`。
 
 **12.1 三类断链的处置不同，不能一律当"删掉就好"。**
 
@@ -344,7 +343,7 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 
 - **未逐份读正文的部分**：§2 的 52 份历史计划只核对了文件名与所在目录（`ls docs/plans/finished/`），其中抽样读过首部的只有 `PR21_work_completion_wakeup_fix_guide.md`、`TEAM_D1-D6_REPAIR_PLAN.md` 与带 `OLD_DSH_PINNED` 的那份 T12 计划三份，其余未开卷；按代际给的一句话性质是**文件名 + 代际推断**，不是对内容的复核。以此对某份历史指南下"它讲了什么"的结论会有偏差。
 - **目录条目不逐份读**：`docs/plans/active/alpha5-sandbox-first/` 的 18 份都读了首部状态行，正文只读了 `current-implementation-plan.md` 之外的部分片段；`PRODUCT-DEBT-REGISTER.md`（1384 行）、`TOOL-ACCEPTANCE-MATRIX.md`（1257 行）、`RELEASE-NOTES-0.1.6.md`（1114 行）的条目细节未核，故表中不给 PD 编号、不给工具等级、不给发布结论。
-- **`dev/engineering/` 的边界**：`registry.yaml` 只读前 20 行、`doc-ownership.yaml` 只读前 18 行、`work-package-authorization.md` 只读第 14–24 行、`vocabulary-baseline.json` 只读首 300 字节；`registry.schema.json`、`authority-snapshot.schema.json`、`candidates/`、`tool-obligations/` 只由 `ls` 确认存在，未读内容。表中它们的"唯一职责"取自文件名与 `AGENTS.md:41` 的总述，未逐条验证 schema 的约束力。
+- **`dev/engineering/` 的边界**：`registry.yaml` 只读前 20 行、`doc-ownership.yaml` 只读前 18 行、`work-package-authorization.md` 只读第 14–24 行、`vocabulary-baseline.json` 只读首 300 字节；`registry.schema.json`、`authority-snapshot.schema.json`、`candidates/`、`tool-obligations/` 只由 `ls` 确认存在，未读内容。表中它们的"唯一职责"取自文件名与 `AGENTS.md:42` 的总述，未逐条验证 schema 的约束力。
 - **快照内容只核了键名**：读过 `as20261109r1.json` 的九个键名与 `current-authority.json` 的两个键值，**没有**核对 `content_digest` 与快照内容是否真的匹配（那要跑 `scripts/current-authority.mjs`，本轮未跑）；六字段的具体值未抄录，因为本目录不复述合同内容。
 - **§13 的 11 份只读了标题行**：`docs/BRANCHING.md`（33 行）、`docs/RELEASE.md`（97 行）、`docs/RECOVERY.md`（91 行）、`docs/INSTALL.md`（650 行）、`docs/INSTALL-COLD-START.md`（190 行）、`docs/DEV-LIVE-OPERATOR-GUIDE.md`（120 行）、`docs/DIAGNOSIS-CALL-CHAIN.md`（148 行）、`docs/PARALLEL-INTEGRATION.md`（304 行）、`docs/PREVIEW-STOP-SEMANTICS.md`（137 行）、`docs/alpha2-capability-completion-code-review.md`（301 行）、`.agents/skills/team-leader-operations/SKILL.md`（292 行）。表中"唯一职责"取自首行标题，未读正文，也未核对它们与 §8 各篇是否有重复条款；两份安装文档的重叠未逐步骤比对。
 - **未运行任何门禁、构建或测试**，也未验证 `docs/design/` 搬迁后相对链接是否成立。§11 的"唯一权威"是文本层面的分工判断，脚本层由谁强制执行（`docs:probe`、`docs:sync`、`ci-pr-gate` 等）未逐条核对。

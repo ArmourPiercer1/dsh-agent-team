@@ -1,6 +1,6 @@
 # 24 蓝图权限的加载期算式：从 L1 声明到每成员有效天花板
 
-> 锚点基线：`d3f5e9a47`（worktree `.worktrees/i871-liveness`，分支 `gate-871-875`）。本文锚点写的是该提交下亲自回读的**行区间**：左端取论断所在注释或函数的首行，右端取论断结束处；一个区间圈住论断，不声称每个区间只服务一个命题。跨文件引用写全相对路径，不加 `./`。
+> 锚点基线：`d3f5e9a47`。本文锚点写的是该提交下亲自回读的**行区间**：左端取论断所在注释或函数的首行，右端取论断结束处；一个区间圈住论断，不声称每个区间只服务一个命题。跨文件引用写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写**加载期**——一份蓝图文档从被解析到"每个成员此刻能拿到什么权限形状"的算式。单次工具调用的判定式（L3 判定 + L2 覆写 + 效果合法性）不在此展开，按 `CANON.md:136-140` 的边界矩阵留给 25；L0–L4 每层"能表达什么、谁写、谁读"留给 23；I/O 上界（`memberIoCeilings`、`toolBindings`）只在与权限面**区分**时出现，其编译属于 22/27。
 >
@@ -470,10 +470,10 @@ Officer 一行需要单独说明：表 B 的 `deny（any）` 是**判定表**（
 
 ## 证据边界
 
-1. **行号基线**：全部锚点取自 `d3f5e9a47` 的 worktree `.worktrees/i871-liveness`，逐条回读。本文只承认自己回读的区间；仓库内既有文档存在已知行号漂移（例如 `docs/BLUEPRINT-VERSIONS.md` 一类文档的旧行号本文未采用）。本文引用既有文档时按回读结果校正过一处：`CANON.md:110` 把 `default` 拒绝锚到 `validate.ts:1082`，与本文回读一致。
+1. **行号基线**：全部锚点取自 `d3f5e9a47` ，逐条回读。本文只承认自己回读的区间；仓库内既有文档存在已知行号漂移（例如 `docs/BLUEPRINT-VERSIONS.md` 一类文档的旧行号本文未采用）。本文引用既有文档时按回读结果校正过一处：`CANON.md:110` 把 `default` 拒绝锚到 `validate.ts:1082`，与本文回读一致。
 2. **算例的构成**：§4 的表 A 与"真实文件"行号全部来自 `docs/trial/trial-team.v5.yaml` 的回读；表 B、§4.2 的三块 YAML、`/work/trial` 与 `FP(op)` 均为**记号/增补**，逐处带 `【示例增补】`，不得被读成该文件的实际内容。该文件确实没有 `capabilities`（回读 `:148-192` 成员块与 `:115-147` Leader 块）。
 3. **未覆盖**：单次调用判定（L3）、L2 覆写写入路径（`team_grant_permission` / `team_revoke_permission`）、L4 执行面（`memberIoCeilings` 的 `intersectPathRuleSets` 编译、`toolBindings` 的执行边界）、`policyStates` 的语义、审批案卷的持久化，均不在本篇；这是 `CANON.md:136-142` 的边界分工，不是遗漏。
-4. **`【设计空白】` 的判定方法**：依据是在 worktree 内对 `docs/`、`.agents/skills/` 与相关源码的检索，加上设计文本自己的"非目标"清单（`alpha4-permission-governance-spec.md:1034-1045`）。严格含义是"当前 worktree 的文档树里没有裁决"，不是"从未存在过"。
+4. **`【设计空白】` 的判定方法**：依据是对 `docs/`、`.agents/skills/` 与相关源码的检索，加上设计文本自己的"非目标"清单（`alpha4-permission-governance-spec.md:1034-1045`）。严格含义是"当前树 的文档树里没有裁决"，不是"从未存在过"。
 5. **`【实现空白】` 的判定方法**：依据是"定义存在、调用点缺失"的检索结果（`tool-admission/index.ts` 的导出面、`decisions.decide` 的全仓检索、`PermissionDecisionStaticFacts` 的双槽与生产单层读取器的对照）。本文**没有**检查是否存在尚未合并的分支或外部插件补上了这些接线。
 6. **两处刻意不合并的并列**：一是"判定表能编译、效果上界表不能编译"（§4.3 步骤 4B 的 Officer），二是"扩展面 `no-authority`、审批面恒等"（§4.3 步骤 5）。两处都按 CANON 的并列纪律处理，不替设计选边，也不把代码行为写成规范。
 7. **未读文件**：`references/` 目录在本环境不存在，本文不含任何来自冻结 legacy fork 的断言；`docs/plans/memo/` 下的 Alpha.5 设计正本未逐份回读，本文引用的 `ADR-alpha5-tool-io-governance.md:16` 已直接回读。

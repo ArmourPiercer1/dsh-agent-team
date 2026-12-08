@@ -53,11 +53,11 @@
 | Team 工具总数 | 15（13 字面 + 2 生成） | `packages/tools/src/tools.ts:532-1341`、`:1516`、`:1526` |
 | 蓝图文档版本 | 支持 3/4/5，退役 1/2 | `packages/domain/blueprint/src/schema.ts:95`、`:148-150` |
 | 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:30-41`、`scripts/check-temporary-markers.mjs:665-742` |
-| 标记基线 | 5,389 行 / 17,023 次 / 903 文件 | `dev/engineering/vocabulary-baseline.json` |
+| 标记基线 | 5,517 行 / 17,427 次 / 922 文件 / 8 条 waiver | `dev/engineering/vocabulary-baseline.json`（本卷入库后重算） |
 | 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
 | 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
 | 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:23-34`（逐条锚点自同文件 `:206` 起） |
-| 历史文档前缀 | 11（历史文档不参与链接检查） | `scripts/doc-checks.mjs:57-70`、`:72-74` |
+| 历史文档前缀 | 11（历史文档不参与链接检查） | `scripts/doc-checks.mjs:57-70`、`:73-75` |
 | `packages/permission/**` | 不存在；必须 SPLIT，不得误当 Team 底座 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、`:1061` |
 | 存储表 | 1 个 StorageDomain `team_domain`，10 张表，schema v2 | `packages/storage/schema/stores.ts:42`、`:61`、`:92` |
 | 权威快照 | 6 份，当前指针 `as20261109r1` | `dev/engineering/current-authority.json` |
@@ -71,9 +71,9 @@
 
 | 概念族 | 代码名字 | 管什么 | 锚点 |
 | --- | --- | --- | --- |
-| 操作令牌族 | `teamEnvelope`、`memberEnvelopes` | 一次委派/请求携带的操作范围令牌 | `packages/domain/blueprint/src/schema.ts:260-270` |
-| 权限天花板族 | `permissionMutationEnvelope`、`teamHardEnvelope`（runtime 视图名 `AuthorityEnvelope`；authoring 校验名 `BlueprintAuthorityEnvelope`，同一套语法） | 权限可以被改到什么程度的上界 | 同上 |
-| I/O 天花板族 | `memberIoCeilings`（v4 引入） | 成员工具输入输出体量上界 | 同上 |
+| 操作令牌族 | `teamEnvelope`、`memberEnvelopes` | 一次委派/请求携带的操作范围令牌 | 字段在顶层闭合表 `packages/domain/blueprint/src/schema.ts:241-257`（两名字在 `:250-251`） |
+| 权限天花板族 | `permissionMutationEnvelope`、`teamHardEnvelope`（runtime 视图名 `AuthorityEnvelope`；authoring 校验名 `BlueprintAuthorityEnvelope`，同一套语法） | 权限可以被改到什么程度的上界 | 家族闭合集 `schema.ts:260-279`；"两份权威文档一套语法"的成对声明 `schema.ts:316-330` |
+| I/O 天花板族 | `memberIoCeilings`（v4 引入） | 成员工具输入输出体量上界 | 不在 `schema.ts`：家族名与条目闭合形状在 `packages/domain/blueprint/src/blueprint-v4.ts:87`、`:90` |
 
   `schema.ts:260-270` 明写 "The two envelopes NEVER read each other"。唯一真实的改名：
   `teamHardDeny → teamHardEnvelope`；执行面三键 → 两轴。除此之外没有改名关系。
@@ -110,7 +110,7 @@
   shell 类规则）。`permissions.default` 拒绝 `'allow'`（`validate.ts:1082`，"no silent privilege expansion"）。
 - **L2 运行时耐久变更**：`permission_overlays` 表（`packages/storage/schema/stores.ts:92`，注意 `packages/storage/` 下**没有** `src/` 这一层）承载
   deny-only 覆盖；`team_grant_permission` / `team_revoke_permission` 两个生成工具是唯一写入口。
-  overlay 是 **deny-only**：能表达 allow/ask 的只有 L1 的编译结果，这是设计选择不是缺陷。
+  overlay 的**语义**是 deny-only：能表达 allow/ask 的只有 L1 的编译结果，这是设计选择不是缺陷；但**语义不是存储形状**——effect 列词汇是三值、写入工具的规则也接受三值（`packages/storage/schema/permission-overlay.ts:127`、`packages/tools/src/tools.ts:1540`），放宽由 L0 的扩张平面在**写入路径**上拦截，把语法当语义会推出"存了 allow 的行不可能存在"的错论（详见 `docs/design/23-permission-layers.md` §4.3）。
 - **L3 单次调用判定**：`admit()`（`packages/runtime/src/plugin/vnext/admission.ts:436`）按
   deny → ask → allow 顺序匹配（`packages/runtime/member-io-policy/src/path-rules.ts` 的
   `matchLocator()`，序言 `:127-135`、函数 `:136-142`，无匹配 = deny；注意 `plugin/vnext/path-rules.ts` 不存在），
@@ -161,10 +161,10 @@
 
 ## §8 文档集形态
 
-- 编号 00–41 共 19 篇正文，加 `README.md` 共 20 个文件；逐篇职责见 §6 的边界矩阵，`README.md` 是索引与读法，不含设计内容。
-- 每篇以"范围/非范围"开头、以 `## 证据边界` 收尾；`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
+- 编号 00–41 共 19 篇正文；加 `README.md` 与本契约（`CANON.md`，不自计为篇）共 21 个文件。逐篇职责见 §6 的边界矩阵，`README.md` 是索引与读法，不含设计内容。
+- 19 篇正文与 `README.md` 都以"范围/非范围"开头、以 `## 证据边界` 收尾；本契约是判据而非正文，以 §7 自检清单与 §8 形态条款自约束，不设 `## 证据边界`。`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
 - 锚点只写仓库根相对路径加行号；不写绝对路径，不写指向未确认存在目标的 markdown 链接。
-- 行号快照为 `d3f5e9a47`；跨分支核对用 `git show d3f5e9a47:<path>`。
+- 行号以本卷当前所在提交为准；代码与脚本面在该提交上与 `d3f5e9a47` 内容相同，跨分支复核仍用 `git show d3f5e9a47:<path>`。`AGENTS.md` 的行号按入库后的树计（新增 `docs/design/` 目录行使其后各行 +1）。
 - 与 `AGENTS.md` 的文档权威序冲突时以权威序为准；本契约不构成新的权威层。
 - 数字只认 §2；历史轮次、试验标记等考古陈述必须同句带 ISO 日期（如 `2026-12-08: …`）。
 - 勘测底稿不随集交付。

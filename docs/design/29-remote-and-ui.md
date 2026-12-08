@@ -1,6 +1,6 @@
 # 29 · 远程面与 UI 面
 
-> 观察点：worktree `i871-liveness`，分支 `gate-871-875`，HEAD `d3f5e9a47`。
+> 观察点：`d3f5e9a47`。
 > 本篇只陈述仓内**已经存在**的契约与代码事实：远程面有哪些端点、UI 面有哪些视图与 slot、两者之间的每一跳长什么样、每一跳失败如何回到用户。不提出新契约，不给建议。
 > 语义权威是冻结 UI 设计（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md`）；形状权威是当前 `packages/` 代码。两者冲突处，本篇同时给出两侧锚点并说明哪一侧已被后续阶段改写。
 > 边界：执行面（成员如何被调度、工具如何被裁决）不在此展开；宿主 seam 法不在此展开；实现状态表不在此展开。本篇只写"面"与"面之间的跳"。
@@ -383,4 +383,4 @@ client 侧只通过动态 client module 接入（`packages/client/src/plugin/cli
 - 只按行列范围读取、未逐行核对的：`packages/client/src/ui/TeamCreationPanel.tsx` 只读到前段（第 1–60 行）与端点调用处；`packages/client/src/ui/TeamMembers.tsx` 的分组标题只核到 `:497-498`；`packages/client/src/ui/NewTeamEntry.tsx` 只读到前 40 行。
 - `packages/remote/src/push/` 只按"是纯算法"这一断言读了包自述与两个文件，未逐行读完全部 1056 行；凡涉 push 的陈述都限缩到"没有通道、只有判定"。
 - 数字断言的口径：36 个端点以 `packages/remote/src/contracts/catalog.ts:80-133` 的条目为准；36 个客户端语义 wrapper 以 `packages/client/src/transport/team-remote-client.ts:516-610` 的语义表为准，覆盖 34 个端点（`team.create` 与 `team.getProjection` 各有两个视图），另有 2 个端点无 wrapper（`override.mutatePermission`、`override.getPermission`）；production port 数量以 `packages/runtime/src/plugin/s6-remote.ts:1043-1111` 的 23 个字段为准（`:993` 写 "sixteen"、`:2081` 与 `:5191` 写 "thirteen"，与字段数不一致，未采信），冻结库的注入口是十二个（`packages/remote/src/handlers/register.ts:68`）。`packages/remote/src/contracts/catalog.ts:61-78` 的 docblock 里那串历史方法计数没有当作事实使用。
-- 未做的事：没有运行任何测试或构建；没有核对 `packages/*/dist/` 编译产物；没有读取 `.worktrees/` 下的其它 worktree；没有引用任何 git 历史状态。
+- 未做的事：没有运行任何测试或构建；没有核对 `packages/*/dist/` 编译产物；本卷不引用任何其它检出或任务工作树；全部锚点相对仓库根，行号按 `CANON.md` §8 的行号快照生效。
