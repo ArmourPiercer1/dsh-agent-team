@@ -139,7 +139,7 @@ rows:
     shadow_service: terminals
     team_module: packages/runtime/team-services/src/terminal.ts
     assembly: >
-      No assembly row. PD-13: `terminals` nests on the same isolated chain, so a
+      No assembly row. The runtime nests `terminals` on the same isolated chain, so a
       routed shell module mounted on that ctx resolves the confined `terminals`
       service and never the inherited PTY service.
     upstream_pin: "0.2.0-rc.2 (639ed015397290b3745d163aafe02ffee4aa3f84)"
