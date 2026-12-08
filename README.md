@@ -79,17 +79,24 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
 
 ## Release status
 
-- **CURRENT (2026-12-08, owner merge ruling): `master` was fast-forwarded to the trial line and is
-  now the base for all later development.** It had been **599 commits behind** `vnext/a1-cut` and
-  **0 ahead**, so the promotion is a fast-forward: no merge commit, no history rewrite, nothing
-  force-pushed. The promoted tree carries every commit `v0.3.0-trial.50` (annotated tag object
+- **CURRENT (2026-12-09, owner merge ruling): the trial line is promoted onto `master`, which is
+  now the base for all later development.** `master` had been **599 commits behind** `vnext/a1-cut`
+  and **0 ahead** (its tip *was* the merge base), so the promoted **content** is exactly a
+  fast-forward of the trial line. `master` is protected — required `pr-gate` / `ci-required` /
+  `pr-settlement-gate`, `enforce_admins` — so the landing goes through **PR #888** instead of a
+  direct push, and it is recorded as a **merge commit**: that merge commit's tree is byte-identical
+  to the fast-forward it stands for, **no commit was rewritten**, and nothing was force-pushed. The
+  promoted tree carries every commit `v0.3.0-trial.50` (annotated tag object
   `4b313cb34`, peel `a262adee0`) contains, plus what landed after it on the same line and nothing
   else — the 21-file `docs/design/` set, the 12-leg merge gate (new `eb3-governance` leg), the
   temporary-marker census gate with its vocabulary doctrine, comment normalisation across
   `packages/**`, and the rebuilt install-surface mirrors that normalisation forced. **The promotion
   itself changes no product behaviour.** `vnext/a1-cut` stays the integration branch that receives
   gated work; `stable` is untouched. `.50` did **not** move: it is still the trial a user installs,
-  and this made no tag and no release — PR #822 stays **DRAFT**.
+  and this made no tag and no release. Review happened on **PR #888**; PR #822 — the earlier draft
+  bridge of the same head to the same base — was **closed as superseded** (a second open PR on the
+  same head makes the required check contexts ambiguous in the merge gate); it is reopenable and
+  nothing was deleted.
 - **Current RC baseline:** `0.1.0-rc.1` (`origin/stable` @ `b0e5aeb4`, unchanged) — still the latest RC baseline; no RC tag newer than it exists (the `v0.1.6` tag is explicitly an **internal trial build**, not an RC). This baseline freezes the manually tested and Playwright-validated Team-mode product as the baseline for future work. **Current trial candidate:** `v0.3.0-trial.50` (round 219) — a trial, not a release.
 - **Superseded (2026-12-08 by the CURRENT bullet above) — master before the trial-line promotion:**
   `0.1.1-alpha.2` (all 9 packages) at master @

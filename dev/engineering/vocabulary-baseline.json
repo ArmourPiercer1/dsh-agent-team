@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "a8544be0f72d31439dfcea731f94c6d1a80b3ebe",
+  "generated_from": "1a4149ecc8ce509658e0be5cb4bdafb0afd6cbd3",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 386,
         "path": 62,
-        "identifier": 1293,
+        "identifier": 1292,
         "prose": 421,
-        "occurrences": 1776
+        "occurrences": 1775
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -112,7 +112,7 @@
           "identifier": 4
         },
         "docs/STATUS.md": {
-          "identifier": 27,
+          "identifier": 26,
           "prose": 2
         },
         "docs/TEAM-PRESETS.md": {
@@ -4448,9 +4448,9 @@
       "totals": {
         "files": 108,
         "path": 16,
-        "identifier": 1495,
+        "identifier": 1494,
         "prose": 0,
-        "occurrences": 1511
+        "occurrences": 1510
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4481,7 +4481,7 @@
           "identifier": 1
         },
         "docs/STATUS.md": {
-          "identifier": 169
+          "identifier": 168
         },
         "docs/TEAM-PRESETS.md": {
           "identifier": 22
