@@ -27,7 +27,7 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | --- | --- | --- |
 | F1 | §2 每个闭集槽位在 §3 有对应码，§3 每个码有触发条件与消息模板 | §3.2 "槽位"列逐行回指 §2 |
 | F2 | §4 的完整 YAML 在 §3 全部规则下**无一处违反** | §4.3 自检表逐条对照 |
-| F3 | §8 各项获得用户裁决（S12/S11/S3/S4/S7/S9/S10 已落定，余 S13） | 裁决后 §8 删除、§0.2 状态列改"已裁决" |
+| F3 | §8 各项获得用户裁决（**S1–S13 全部落定**） | §8 改为裁决状态表、§0.2 状态列全为"已裁决" |
 
 ### 0.1 已裁决事项（不再讨论）
 
@@ -45,6 +45,7 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | 信封 matcher（S2）/ 状态 cells（S3） | S2=**已裁**：**不加 `any`**，但进程类 matcher 从"只准 fingerprint"放开为 `exact\|subtree\|fingerprint`（原限制的唯一理由是执行效果当时无法约束，现已由 §2.14 编译的 `exec` + 逐调用闸门承担）；S3=**B** 改蓝图 `policyStates[*].cells` 闭合 |
 | 预设状态的内容（S3） | **B 蓝图闭合**：`policyStates[*].cells` 写进蓝图；切换只收状态名，带格子直接拒绝；格子只能 `locked` / `{kind: deny}` |
 | 两个"第几次"（S4） | **B 拆开**：`instanceGeneration` = 成员实例创建次数，overlay `generation` 只管权限变更；代价是指纹失配一次，一次性迁移 + 双读过渡 |
+| 需求词汇（S13） | **A 合并**：`requirements` 只留一套 `{requirementId, type, subjects, complete}`；`{domain,name,optional}` 与 `teamRequirements` 这个名字都不存在 |
 | 工具来源（S9） | `source` = **开放字符串**，只做登记说明、不参与装配；**`constraintMethod` 决定装配与限制**（`fs`/`subprocess`/`pty` 各按各的方式，`none` = 宿主原路径、放弃管制，含 `bash: none`） |
 | 审批例外（S10） | `leaderExceptions[]` **退役**，改为 `members[].tools.<name>.route: self\|leader`；`route: leader` = 这个成员的这次调用**不自己执行，交给 Leader 处理**（复用"携带调用"机制，事实记 `executedBy`） |
 | 信封规则主语（S11） | 槽位**保留**（它就是"这条规则针对哪个工具"，删了规则没有主语），但**字段改名 `operationClass` → `tool`**、取值 = registry 工具名、**删掉 7 值闭集常量**；`constraintMethod` 只决定合法 matcher |
@@ -64,7 +65,7 @@ v6 的语法必须**分别**给两轴提供声明位置，否则实施者必然�
 | D7 | `policyStates[]` 只声明 `fields` | 蓝图自带 `cells`，只允许 `locked` / `{kind: deny}` | 现状 cell 由 client 给定且不被信封检查 → 静默放宽（`07` G5） | **已裁决（S3）** |
 | D8 | `capabilityPolicy` 任意域 + `allow`/`deny` | 限 5 域，**只允许 `deny`** | `capabilityValuesOf` 只映射 deny，`allow` 完全惰性 | **已裁决（S12）** |
 | D9 | `leaderExceptions[]` = `[{memberTemplateId, tool}]`（全局例外表） | **退役**，改为 `members[].tools.<name>.route: leader`（每成员 × 每工具的格子内配置）；Officer 配额前移到解析期 | 路由与 `authorization`/`io` 是同一格子的三个侧面；全局表要跨两处才拼出一个格子的行为，且 `(模板, 工具)` 索引在改名后失效 | **已裁决（S10）** |
-| D10 | `requirements` 两套词汇 | 只留 `{requirementId,type,subjects,complete}` | 能力域探针探的正是被 `capabilities` 拆掉的东西 | 请裁决 §8-5 |
+| D10 | `requirements` 两套词汇 | 只留 `{requirementId,type,subjects,complete}` | 能力域探针探的正是被 `capabilities` 拆掉的东西 | **已裁决（S13=A）** |
 
 ### 0.3 关注点 → 语法槽位 → 消费者（13 项全覆盖）
 
@@ -444,13 +445,12 @@ capabilityPolicy:
 
 与退役的 `capabilities.permissions` **不是一个东西**：后者是"逐工具 + 路径 lane + 兜底决策"，v6 拆成 `registry` + `members[].tools`；`capabilityPolicy` 保留为"整域否决"，消费者是 `capabilityValuesOf`（只读 deny）。
 
-### 2.11 `requirements`（一套词汇）
+### 2.11 `requirements`（唯一一套词汇，S13 = A 已裁）
 
-| 旧机制 | v6 处置 |
-| --- | --- |
-| 顶层 `requirements[]` = `{domain,name,optional}`（能力域探针） | **退役**：探的正是被拆掉的"能力域"，与 `registry` 词汇重复 |
-| 顶层 `teamRequirements[]` | **改名**为 `requirements[]` |
-| `leader`/`members[]` 上的 `requirements[]` | **保留**（同一词汇） |
+蓝图里描述"这个团队需要什么"只有**一种**写法：`requirements[] = {requirementId, type, subjects, complete}`。
+顶层、`teamTemplate.leader`、`teamTemplate.members[]` 三处同名同形，消费者只有兼容性探针（建队前检查这台机器能不能满足这个团队），**不产生任何策略**。
+
+两件事因此不存在：`{domain, name, optional}` 那种"能力域 + 名字"的写法（能力域本身已随 `capabilities` 退役）、以及 `teamRequirements` 这个第二名（同一形状不允许两个名字）。
 
 | 字段 | 闭集 / 类型 | 说明 |
 | --- | --- | --- |
@@ -947,18 +947,24 @@ ask 区：`w1.bash.io.write.ask = ['./src']`，故写 `./src` 必须先声明（
 
 ---
 
-## 8. 仍需用户裁决（1 项 = `04` 的 S13）
+## 8. 裁决状态
 
-| # | 事项 | 对齐 | 选项 | 建议 | 不裁决的后果 |
-| --- | --- | --- | --- | --- | --- |
-| **S13** | `requirements` 是否合并为一套结构化词汇（D10） | 04 S13 | A 合并（退役 `{domain,name,optional}` 与 `teamRequirements` 名）；B 两套并存 | **A**：能力域探针探的正是被 `capabilities` 拆掉的东西 | 蓝图里两套"需求"语义，作者与探针各读一套 |
+S1–S13 全部落定（2026-12-08）：
 
-本轮已落定：S1=**B 接通**、S2=**进程类 matcher 放开**、S3=**B 蓝图闭合**、S4=**B 拆开两个计数**、
-S5=**payload 载体（批准即执行）**、S7=**B 停止条件按意图改写**、S9=**source 开放 / constraintMethod 定装配**、
-S10=**route 改为每成员每工具**、S12=**A 收窄**；
-S11 已答复 = **保留槽位 + 改名 `tool` + 删 7 值闭集**；S8 已答复 = **并发归上游、不新增加锁**；
-S6 经 `10` 考古确认**历史上早已定案**（分层取胜），不再是开放项。
+| 项 | 结论 |
+| --- | --- |
+| S1 | **B 接通**：P6 把"读 `decisions` 三态 + 由 `E` 编译 plan + `R` 纳入 revision 材料"一起做，放开关后 |
+| S2 | **不加 `any`**；进程类 matcher 放开为 `exact`/`subtree`/`fingerprint` |
+| S3 | **B 蓝图闭合**：`policyStates[*].cells` 写进蓝图，切换只收状态名，格子只准 `locked`/`{kind: deny}` |
+| S4 | **B 拆开两个计数**：`instanceGeneration`（实例创建次数）与 overlay `generation`（权限变更次数） |
+| S5 | **A 新形态**：`permission_ask` 携带目标调用完整 payload，批准即执行，无令牌、不可重放 |
+| S6 | 合成 = **按 `(tool, matcher)` 分层取胜**（历史已定，非本轮新决策） |
+| S7 | **B 按意图改写** PoC S-1 停止条件（同一链上第二个 `terminals` 才失败） |
+| S8 | 并发归上游逐工具分类；**我们不新增加锁** |
+| S9 | `source` = 开放登记字段；装配与限制只看 `constraintMethod`（`none` = 宿主原路径、放弃管制） |
+| S10 | `leaderExceptions[]` 退役 → `members[].tools.<name>.route: self\|leader` |
+| S11 | 信封规则主语槽位保留，**改名 `operationClass` → `tool`**，删 7 值闭集常量 |
+| S12 | `capabilityPolicy` = 5 域 + **deny only** |
+| S13 | **A 合并**：`requirements` 只留一套结构化词汇 |
 
-**仍未裁：只有本表 S13（`requirements` 合并）。**
-
-F3 在 S1–S13 全部落定后满足，本文件即可冻结。
+F3 满足：本文件与系统整理后的中心文档集可冻结。

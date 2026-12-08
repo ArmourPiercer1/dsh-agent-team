@@ -170,7 +170,7 @@ S-1 失败即停，P2 不启动，并回到 04 问题 9 重选 B/C。
 | S10 | `leaderExceptions[]` **退役** → per member per tool 的 `members[].tools.<name>.route: self\|leader`（"这次调用不自己执行、交给 Leader 处理"）；拦截早于 ask 与计划编译，Leader 用**自己的**计划代执行；配额预检保留在解析期 | **已裁 = 新方案** |
 | S11 | `operationClass` 槽位保留、**改名 `tool`**、删 7 值闭集常量（它不是分类器，只是"这条规则针对哪个工具"） | **已答复（`10` 考古）** |
 | S12 | `capabilityPolicy` 收窄为 5 域 + deny only | **已裁 = A** |
-| S13 | `requirements` 合并为一套结构化词汇（按其他项同样格式重写待裁） | 待裁 |
+| S13 | `requirements` **合并为一套结构化词汇**（`{requirementId,type,subjects,complete}`，六类 `type`）；退役 `{domain,name,optional}` 与 `teamRequirements` 名 | **已裁 = A** |
 
 **第二轮两份新核查**（本轮新增）：
 

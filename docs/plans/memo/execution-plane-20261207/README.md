@@ -70,12 +70,25 @@
 
 ## 文档
 
+### 开发用中心文档（`central/`，开发只读这一套）
+
+| 文件 | 回答什么 |
+| --- | --- |
+| [`central/00-INDEX.md`](./central/00-INDEX.md) | 阅读顺序、权威边界、术语表、全篇共同约定 |
+| [`central/01-BLUEPRINT-V6.md`](./central/01-BLUEPRINT-V6.md) | 蓝图 v6 语法权威：字段、闭集、错误码、完整示例 |
+| [`central/02-EXECUTION-PLANE.md`](./central/02-EXECUTION-PLANE.md) | 一条调用在哪执行：五类执行器、逐绑定执行面、PTY、沙箱后端、执行计划 |
+| [`central/03-POLICY-AND-PERMISSION.md`](./central/03-POLICY-AND-PERMISSION.md) | 允许/询问/禁止由哪一层决定；运行时改权限改的是什么 |
+| [`central/04-ASK-AND-APPROVAL.md`](./central/04-ASK-AND-APPROVAL.md) | 两类询问、`permission_ask` 载体、批准即执行、审批路由 |
+| [`central/05-DELIVERY-AND-ACCEPTANCE.md`](./central/05-DELIVERY-AND-ACCEPTANCE.md) | P0–P6 阶段、逐文件改动、A1–A27 验收、停止条件 |
+
+### 过程档案（设计怎么来的，开发不需要读）
+
 | 文件 | 回答什么 |
 | --- | --- |
 | [`01-EXECUTION-ARCHITECTURE.md`](./01-EXECUTION-ARCHITECTURE.md) | 目标调用链逐步展开；五类执行器的时序；PTY 会话生命周期、终端归属（不 fork）与状态回放；六条不变量 |
 | [`02-POLICY-MODEL.md`](./02-POLICY-MODEL.md) | `ExecutionPlan` 字段与编译规则；沙箱适配器（`landlock` 默认 / `mount` 可选）与表达能力矩阵；运行时白名单；已知漏洞表 |
 | [`03-MIGRATION-AND-ACCEPTANCE.md`](./03-MIGRATION-AND-ACCEPTANCE.md) | 与 a1-cut 的逐文件差异；P0–P6 阶段与回退；验收用例 A1–A21 与 E1–E4；风险账本 |
-| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 11 个主问题（**2026-12-08 全部裁决**）+ **补充裁决项 S1–S13**（每项自带证据、选项与代价，可独立裁决；S3/S4/S7/S9/S10/S12 已改写成大白话版）。当前状态：**已裁 S1=B、S2=进程类放开 matcher、S3=B、S4=B、S5=payload 载体、S7=B、S9=开放 source、S10=per-member route、S12=A；已答 S8（`11`）、S11（`10`）；已关闭 S6（历史已定）**；余 **S13** 待裁 |
+| [`04-OPEN-QUESTIONS.md`](./04-OPEN-QUESTIONS.md) | 11 个主问题（**2026-12-08 全部裁决**）+ **补充裁决项 S1–S13**（每项自带证据、选项与代价，可独立裁决；S3/S4/S7/S9/S10/S12 已改写成大白话版）。当前状态：**S1–S13 全部落定**（S1=B、S2=进程类 matcher 放开、S3=B、S4=B、S5=payload 载体、S7=B、S9=开放 source、S10=per-member route、S12=A、S13=A 合并；S8 已答 `11`、S11 已答 `10`、S6 经 `10` 确认历史已定） |
 | [`05-BLUEPRINT-V6.md`](./05-BLUEPRINT-V6.md) | v6 语法（`registry` + `teamTemplate`）与校验、断代理由与代价、逐工具进程面（PoC S-1）、运行时逐工具收窄 |
 | [`07-PERMISSION-AUTHORITY.md`](./07-PERMISSION-AUTHORITY.md) | 权限层级的**代码事实核定**（八层三轴）：谁能改、写在哪、生效点、哪些必须开新团队；现状缺口与文档矛盾清单 |
 | [`08-ASK-MODEL.md`](./08-ASK-MODEL.md) | 两类 `ask` 的完整机制：合成算法与真值表、payload、竞态、合并交互、事实与审计、PTY 不精确性、反例与拒绝码 |
@@ -140,6 +153,7 @@
 | **S8 = 答复** | 并发归上游分类；**我们不新增加锁**、不做成员级 gate、**不承诺并发收益**；"`bash∥grep` 并发"从上验收条件里删除 | `04` S8、`05` §0.1、`09` §2.2、`01` §5、`11` |
 | **S7 = B** | PoC S-1 的停止条件**按意图改写**：判据 = "每个 process 类工具绑定各自获得一个独立面（兄弟 isolate 各注册一个 `terminals`）"，**同一链上**第二個 `terminals` 才算失败。字面判据会把已通过的实测判成失败 | `09` §1、`03` P2、`05` §0.1 |
 | **S9 = 新方案** | `source` 改为**开放字符串**（只做登记说明，不参与装配、不校验）；装配与限制**只看 `constraintMethod`**：`fs` / `subprocess` / `pty` / **`none` = 按宿主原路径执行、装置不接管**（作者给 `bash` 填 `none` 就是放弃管制，事实记 `governed: false`） | `05` §2.3、`04` S9、`03` §3、`07` |
+| **S13 = A** | `requirements` 只留一套结构化词汇（`{requirementId, type, subjects, complete}`，六类 `type`）；退役 `{domain,name,optional}` 与 `teamRequirements` 名 | `05` §2.11、`04` S13 |
 | **S10 = 新方案** | `leaderExceptions[]` **退役**；改为 **per member per tool** 的 `members[].tools.<name>.route: self\|leader`——意思是"这个成员的这次调用**不自己执行、直接交给 Leader 处理**"；拦截在 guard pre-execute，早于 ask 与计划编译；Leader 用**自己的**计划代执行。配额预检那一半保留在解析期 | `05` §2.5.1/§2.12、`04` S10、`02`、`03` §3 |
 
 两份新核查的净效果：**S6/S11/S8 三个"看起来要裁决"的问题，其实都是"当期提案没读历史"**（`10` §4 对这一点的诊断是本轮最重要的产出之一）。

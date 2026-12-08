@@ -92,6 +92,9 @@
   （`authorization: deny` → `route: leader` → `authorization: ask` → 编译 → 执行）；
   删除 `reviewRouting.ordinaryToolApprovals.leaderExceptions[]`；同格 `deny`+`route: leader`
   在解析期报 `_ROUTE_CONFLICTS_DENY`。
+- **S13**：`requirements` 只保留一套结构化词汇 `{requirementId, type, subjects, complete}`
+  （六类 `type`）；`{domain, name, optional}` 与 `teamRequirements` 这个名字一并删除，
+  兼容性探针只读 `requirements[]`。
 - `memberIoCeilings` 并入成员 `ioCeiling`；`capabilities` 不再是 v6 的读取路径。
 - 对每次装配，**额外**编译一份 plan 并写日志；不消费它。
 - **PoC S-1**（05 §6「PoC S-1 判据」）：同一成员两个受限进程面、互不越界；失败即停，P2 不启动。
