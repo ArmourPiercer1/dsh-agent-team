@@ -57,13 +57,26 @@
  * (`git rev-list -1 --before=… HEAD`), never hardcoded, so a fresh/foreign tree with no such
  * commit grades every addition (fail-closed, not "nothing to check").
  *
+ * THE NAMED RATIFICATION (`dev/ci/evidence-verbatim-grandfather.json`, 2026-12-08). The time
+ * boundary above stays where it is. What moves is nothing: a verbatim artifact added AFTER the
+ * cutoff is refused unless this file names that exact path, with its byte size and a reason, as
+ * a consequence of one recorded ruling — the owner's decision to promote the trial line
+ * `vnext/a1-cut` to `master`. That ruling makes the 61 trial-round transcripts it imports part of
+ * `master`'s history; deleting or rewriting committed evidence to turn a leg green is forbidden
+ * by docs/TEST_METHODS.md:101, so they are ratified BY NAME and by nothing else. The list is
+ * deliberately not a pattern, not an extension, and not a size exemption: every path it does not
+ * name is graded exactly as before, and the size allowlist above the bound still cannot exempt a
+ * verbatim name. A malformed list — no schema, an entry without a reason, a byte size that is not
+ * a positive integer — is `EVIDENCE_GRANDFATHER_INVALID`, the same fail-closed posture as the
+ * size allowlist: an unexplained ratification is not a reviewed one.
+ *
  *   node scripts/eb3-evidence-guard.mjs [--new-since <ref>] [--json]
  *     --new-since  base to diff against (`git diff --diff-filter=A <ref>...HEAD`), the same
  *                  base rule as `eb3-run-manifest.mjs --new-since`. Default: origin/master.
  *
- * Exported for scripts/eb3-ci-negative-controls.mjs (C15–C19, C26–C27):
+ * Exported for scripts/eb3-ci-negative-controls.mjs (C15–C19, C26–C28):
  *   guardAddedEvidence({ root, since }), isRawCaptureName(basename), isVerbatimArtifactName(basename),
- *   BOUND_BYTES, GRANDFATHER_BEFORE
+ *   BOUND_BYTES, GRANDFATHER_BEFORE, loadVerbatimGrandfather(root), VERBATIM_GRANDFATHER_REL
  *
  * Exit: 0 no findings | 1 findings | 2 could not grade.
  *
@@ -80,6 +93,8 @@ export const EVIDENCE_ROOT = 'dev/agent-workflow/evidence/'
 export const ALLOWLIST_REL = 'dev/ci/evidence-large-allowlist.json'
 export const ALLOWLIST_SCHEMA = 'evidence-large-allowlist/1'
 export const BOUND_BYTES = 1024 * 1024
+export const VERBATIM_GRANDFATHER_REL = 'dev/ci/evidence-verbatim-grandfather.json'
+export const VERBATIM_GRANDFATHER_SCHEMA = 'evidence-verbatim-grandfather/1'
 
 /** Everything committed at or before the newest commit before this instant is grandfathered. */
 export const GRANDFATHER_BEFORE = '2026-11-27T00:00:00Z'
@@ -141,7 +156,44 @@ function loadAllowlist(root) {
 }
 
 /**
- * @param {object} p
+ * The NAMED ratification list for the verbatim-artifact rule (see the module header). Returns a
+ * Map of path -> reason plus any findings that make the list unusable. A missing file is not a
+ * finding (nothing is ratified); a present but malformed one is, because "the list exists and I
+ * could not read it" must never read as "nothing was ratified, carry on".
+ *
+ * @param {string} root repository root
+ */
+export function loadVerbatimGrandfather(root = ROOT) {
+  const abs = join(root, VERBATIM_GRANDFATHER_REL)
+  if (!existsSync(abs)) return { paths: new Map(), findings: [] }
+  const findings = []
+  let doc
+  try { doc = JSON.parse(readFileSync(abs, 'utf8')) } catch (e) {
+    return { paths: new Map(), findings: [{ code: 'EVIDENCE_GRANDFATHER_INVALID', path: VERBATIM_GRANDFATHER_REL, detail: `does not parse: ${String(e?.message ?? e)}` }] }
+  }
+  if (doc?.schema !== VERBATIM_GRANDFATHER_SCHEMA || !Array.isArray(doc.entries)) {
+    return { paths: new Map(), findings: [{ code: 'EVIDENCE_GRANDFATHER_INVALID', path: VERBATIM_GRANDFATHER_REL, detail: `schema must be ${VERBATIM_GRANDFATHER_SCHEMA} with an entries array` }] }
+  }
+  const paths = new Map()
+  for (const e of doc.entries) {
+    if (typeof e?.path !== 'string' || !e.path.startsWith(EVIDENCE_ROOT)) {
+      findings.push({ code: 'EVIDENCE_GRANDFATHER_INVALID', path: VERBATIM_GRANDFATHER_REL, detail: `entry ${JSON.stringify(e)} must name a path under ${EVIDENCE_ROOT} — the verbatim rule grades nothing else` })
+      continue
+    }
+    if (!Number.isInteger(e?.bytes) || e.bytes <= 0) {
+      findings.push({ code: 'EVIDENCE_GRANDFATHER_INVALID', path: VERBATIM_GRANDFATHER_REL, detail: `entry ${e.path} needs its committed size as a positive integer — a ratification without the measured bytes is not a reviewed one` })
+      continue
+    }
+    if (typeof e?.reason !== 'string' || e.reason.trim() === '') {
+      findings.push({ code: 'EVIDENCE_GRANDFATHER_INVALID', path: VERBATIM_GRANDFATHER_REL, detail: `entry ${e.path} needs a non-empty reason — an unexplained ratification is not a reviewed one` })
+      continue
+    }
+    paths.set(e.path, e.reason)
+  }
+  return { paths, findings }
+}
+
+/**
  * @param {string} p.root   repository root
  * @param {string} p.since  base ref; the added set is `git diff --diff-filter=A <since>...HEAD`
  */
@@ -158,6 +210,9 @@ export function guardAddedEvidence({ root = ROOT, since }) {
     added.forEach((p, i) => sizes.set(p, Number(out[i])))
   }
   const allow = loadAllowlist(root)
+  // RATIFIED: paths this guard's verbatim rule must not refuse, because one recorded ruling put
+  // them in this tree's history before the rule reached CI (#887, 2026-12-08). By exact path only.
+  const ratified = loadVerbatimGrandfather(root)
   // GRANDFATHER: additions from commits at or before the cutoff are not graded by the NEW
   // name rule (their history is not rewritten and no file is deleted). Everything else —
   // including every addition on a tree with no pre-cutoff commit — is.
@@ -167,7 +222,8 @@ export function guardAddedEvidence({ root = ROOT, since }) {
     : new Set(git('diff', '--no-renames', '--diff-filter=A', '--name-only', '-z', `${cutoff}...HEAD`, '--', EVIDENCE_ROOT)
       .split('\0').filter((p) => p.length > 0))
   const isPostRule = (p) => postRule === null || postRule.has(p)
-  const findings = [...allow.findings]
+  const findings = [...allow.findings, ...ratified.findings]
+  const ratifiedPaths = []
   for (const p of added) {
     const size = sizes.get(p)
     const base = p.split('/').pop()
@@ -176,7 +232,13 @@ export function guardAddedEvidence({ root = ROOT, since }) {
       continue
     }
     if (isPostRule(p) && isVerbatimArtifactName(base)) {
-      findings.push({ code: 'EVIDENCE_VERBATIM_ARTIFACT', path: p, size, detail: `${p} (${String(size)} B) is verbatim bulk run output (${base}); commit the conclusion/index/digest instead, keep the bulk under the gitignored .artifacts/, or cite it by digest — the size allowlist does not exempt this name` })
+      // A ratified path is not refused — and not folded into silence: it is reported by name in
+      // the verdict line, so a reader can see what the list bought and check it against the ruling.
+      if (ratified.paths.has(p)) {
+        ratifiedPaths.push(p)
+        continue
+      }
+      findings.push({ code: 'EVIDENCE_VERBATIM_ARTIFACT', path: p, size, detail: `${p} (${String(size)} B) is verbatim bulk run output (${base}); commit the conclusion/index/digest instead, keep the bulk under the gitignored .artifacts/, or cite it by digest — neither the size allowlist nor ${VERBATIM_GRANDFATHER_REL} exempts a name this file does not list` })
       continue
     }
     if (Number.isFinite(size) && size > BOUND_BYTES && !allow.paths.has(p)) {
@@ -190,6 +252,7 @@ export function guardAddedEvidence({ root = ROOT, since }) {
     grandfatherCommit: cutoff,
     postRule: postRule === null ? null : [...postRule].length,
     verbatimRefused: findings.filter((f) => f.code === 'EVIDENCE_VERBATIM_ARTIFACT').map((f) => f.path),
+    verbatimRatified: ratifiedPaths,
     exempted: added.filter((p) => allow.paths.has(p) && (sizes.get(p) ?? 0) > BOUND_BYTES),
     findings,
   }
@@ -213,8 +276,9 @@ if (invokedDirectly) {
     for (const f of out.findings) console.log(`  ${f.code} ${f.detail}`)
     if (out.exempted.length > 0) console.log(`  EXEMPTED (size only, by ${ALLOWLIST_REL}): ${out.exempted.join(', ')}`)
     console.log(`  GRANDFATHER verbatim-artifact rule applies after ${out.grandfatheredBefore} (cutoff ${out.grandfatherCommit ?? 'none: every addition graded'}); post-rule additions=${out.postRule === null ? 'all' : String(out.postRule)}`)
-    console.log(`EB3-EVIDENCE-GUARD ${out.findings.length === 0 ? 'pass' : 'fail'} added=${String(out.added.length)} bound=${String(BOUND_BYTES)} exempted=${String(out.exempted.length)} verbatim=${String(out.verbatimRefused.length)} findings=${String(out.findings.length)} base=${since}`)
-    console.log('LIMIT grades files ADDED under the evidence root only; a green here says no raw capture, no post-rule verbatim artifact and no unexempted file over the bound was added, not that every added file is worth keeping')
+    if (out.verbatimRatified.length > 0) console.log(`  RATIFIED by name (${VERBATIM_GRANDFATHER_REL}, one recorded ruling — not a rule change): ${String(out.verbatimRatified.length)} path(s)`)
+    console.log(`EB3-EVIDENCE-GUARD ${out.findings.length === 0 ? 'pass' : 'fail'} added=${String(out.added.length)} bound=${String(BOUND_BYTES)} exempted=${String(out.exempted.length)} verbatim=${String(out.verbatimRefused.length)} ratified=${String(out.verbatimRatified.length)} findings=${String(out.findings.length)} base=${since}`)
+    console.log('LIMIT grades files ADDED under the evidence root only; a green here says no raw capture, no unexempted post-rule verbatim artifact and no unexempted file over the bound was added, not that every added file is worth keeping')
   }
   process.exit(out.findings.length === 0 ? 0 : 1)
 }

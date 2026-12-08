@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "34de3657f274bdeae57e2df4e6adb4e5ad9843a8",
+  "generated_from": "3d376642c4c0b082707998eb04a0fb5ec88d20c6",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 384,
+        "files": 386,
         "path": 62,
-        "identifier": 1291,
+        "identifier": 1294,
         "prose": 421,
-        "occurrences": 1774
+        "occurrences": 1777
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -119,7 +119,7 @@
           "identifier": 3
         },
         "docs/TEST_METHODS.md": {
-          "identifier": 1,
+          "identifier": 2,
           "prose": 1
         },
         "docs/TRIAL-GUIDE.md": {
@@ -1090,6 +1090,12 @@
         },
         "scripts/dist-placements/320-round871-liveness-receipts.json": {
           "identifier": 4
+        },
+        "scripts/eb3-ci-negative-controls.mjs": {
+          "identifier": 1
+        },
+        "scripts/eb3-evidence-guard.mjs": {
+          "identifier": 1
         },
         "scripts/eslint-node-globals/010-runtime-plugin-node-modules.json": {
           "identifier": 1
@@ -4428,11 +4434,11 @@
     },
     "RNNN": {
       "totals": {
-        "files": 105,
+        "files": 106,
         "path": 16,
-        "identifier": 1322,
+        "identifier": 1459,
         "prose": 0,
-        "occurrences": 1338
+        "occurrences": 1475
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4452,6 +4458,9 @@
         },
         "dev/agent-workflow/graph.yaml": {
           "identifier": 102
+        },
+        "dev/ci/evidence-verbatim-grandfather.json": {
+          "identifier": 137
         },
         "docs/BRANCHING.md": {
           "identifier": 1
@@ -4769,11 +4778,11 @@
     },
     "round nnn": {
       "totals": {
-        "files": 182,
+        "files": 183,
         "path": 40,
-        "identifier": 513,
+        "identifier": 521,
         "prose": 0,
-        "occurrences": 553
+        "occurrences": 561
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -4802,6 +4811,9 @@
         },
         "dev/ci/evidence-large-allowlist.json": {
           "identifier": 1
+        },
+        "dev/ci/evidence-verbatim-grandfather.json": {
+          "identifier": 8
         },
         "docs/BLUEPRINT-VERSIONS.md": {
           "identifier": 1
@@ -5524,6 +5536,27 @@
         "vNext"
       ],
       "files": 3
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "round 224/#887: the evidence-guard's named ratification must NAME the branch it promotes (vnext/a1-cut) in the guard header, the C28 control and TEST_METHODS.md:100 where the policy is stated; the 3 new occurrences are those three mentions",
+      "occurrences": 3,
+      "entries": 3,
+      "markers": [
+        "vNext"
+      ],
+      "files": 3
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "round 224/#887: dev/ci/evidence-verbatim-grandfather.json is a machine list of 61 exact evidence paths, so its path values (rNNN-*, roundNNN) are the file facts being ratified, not new markers introduced into prose or symbols; the 145 occurrences are RNNN=137 + round nnn=8, all inside path strings, and no other file grows",
+      "occurrences": 145,
+      "entries": 2,
+      "markers": [
+        "RNNN",
+        "round nnn"
+      ],
+      "files": 1
     }
   ]
 }

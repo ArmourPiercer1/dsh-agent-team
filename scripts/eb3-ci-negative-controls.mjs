@@ -1345,7 +1345,7 @@ control('C14 leg-allowlist-not-denylist', () => {
  *            and keeps only the sidecar in tracked scratch/ — separation at the source,
  *            so the guard is the backstop, not the mechanism.
  */
-function plantedRepo(files, allowlist = null, { date = null } = {}) {
+function plantedRepo(files, allowlist = null, { date = null, grandfather = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'eb3-evguard-'))
   const env = date === null ? process.env : { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }
   const git = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env }).trim()
@@ -1364,6 +1364,10 @@ function plantedRepo(files, allowlist = null, { date = null } = {}) {
   if (allowlist !== null) {
     mkdirSync(join(dir, 'dev/ci'), { recursive: true })
     writeFileSync(join(dir, 'dev/ci/evidence-large-allowlist.json'), JSON.stringify(allowlist, null, 2))
+  }
+  if (grandfather !== null) {
+    mkdirSync(join(dir, 'dev/ci'), { recursive: true })
+    writeFileSync(join(dir, 'dev/ci/evidence-verbatim-grandfather.json'), JSON.stringify(grandfather, null, 2))
   }
   git('add', '.')
   git('commit', '-q', '-m', 'planted')
@@ -1460,7 +1464,9 @@ control('C19 census-leg-writes-captures-outside-tracked-evidence', () => {
  *   C26  a verbatim bulk run artifact added AFTER the grandfather cutoff is refused by NAME
  *        (the size allowlist cannot launder it), while text conclusions still pass;
  *   C27  the SAME artifact committed BEFORE the cutoff is grandfathered — the rule is not
- *        retroactive, so committed history is neither deleted nor rewritten.
+ *        retroactive, so committed history is neither deleted nor rewritten;
+ *   C28  the NAMED ratification (#887) accepts exactly the paths one ruling lists and nothing
+ *        else — an unlisted artifact is still refused, and a malformed list is invalid.
  */
 control('C25 run-manifest-large-diff-is-fully-counted', () => {
   const { freshEvidencePaths } = requireModule('scripts/eb3-run-manifest.mjs')
@@ -1528,6 +1534,44 @@ control('C27 evidence-guard-grandfathers-pre-cutoff-artifacts', () => {
   if (out.postRule !== 0) misses.push(`post-rule additions=${String(out.postRule)}, expected 0`)
   if (out.findings.some((f) => f.code === 'EVIDENCE_VERBATIM_ARTIFACT')) misses.push('a pre-cutoff artifact was retro-refused')
   return { ok: misses.length === 0, detail: misses.length === 0 ? `${rel} committed 2026-11-20 is GRANDFATHERED (cutoff ${String(out.grandfatherCommit).slice(0, 9)}); the rule applies going forward only` : misses.join(' ;; ') }
+})
+
+// ────────────── control 28: the verbatim rule's NAMED ratification is exact and bounded
+/**
+ * #887: `ci-integration` was red on `vnext/a1-cut` for 100 consecutive runs because the guard's
+ * base is PR-relative — a promotion PR's "added" set is the branch's whole history, and 61 trial
+ * transcripts had been committed after the time cutoff while that layer was red and the pre-push
+ * gate never read it. Deleting them is forbidden (TEST_METHODS.md:101), so ONE ruling ratified
+ * exactly those paths (`dev/ci/evidence-verbatim-grandfather.json`). This control holds that
+ * ratification to being exact and narrow:
+ *
+ *   a  a listed path STILL refused          — the list would not be doing what it claims
+ *   b  an UNLISTED verbatim artifact passes — the ratification would be leaking into the rule
+ *   c  a listed path with no reason         — EVIDENCE_GRANDFATHER_INVALID (unexplained)
+ *   d  a listed path with no measured bytes — EVIDENCE_GRANDFATHER_INVALID
+ *   e  a listed path outside the evidence root or a listed RAW CAPTURE — refused as before:
+ *      the list exempts the verbatim NAME rule and nothing else
+ */
+control('C28 evidence-guard-ratification-is-exact-and-bounded', () => {
+  const listed = 'dev/agent-workflow/evidence/lane-promoted/round-transcript.jsonl'
+  const unlisted = 'dev/agent-workflow/evidence/lane-other/new-transcript.jsonl'
+  const body = '{"turn":1}\n'
+  const gf = (entries) => ({ schema: 'evidence-verbatim-grandfather/1', note: 'control', entries })
+  const entry = (path, extra = {}) => ({ path, bytes: Buffer.byteLength(body), reason: 'control: ratified by one recorded ruling', ...extra })
+  const misses = []
+  const ok = guardPlanted({ [listed]: body, [unlisted]: body }, null, { grandfather: gf([entry(listed)]) })
+  if (!ok.verbatimRatified.includes(listed)) misses.push(`the listed path was not reported as ratified (refused=${JSON.stringify(ok.verbatimRefused)})`)
+  if (!ok.findings.some((f) => f.code === 'EVIDENCE_VERBATIM_ARTIFACT' && f.path === unlisted)) misses.push('an UNLISTED verbatim artifact was accepted — the ratification leaked')
+  const noReason = guardPlanted({ [listed]: body }, null, { grandfather: gf([{ path: listed, bytes: 12, reason: '   ' }]) })
+  if (!noReason.findings.some((f) => f.code === 'EVIDENCE_GRANDFATHER_INVALID')) misses.push('a listed path with a blank reason was honoured')
+  const noBytes = guardPlanted({ [listed]: body }, null, { grandfather: gf([{ path: listed, reason: 'control: no measured size' }]) })
+  if (!noBytes.findings.some((f) => f.code === 'EVIDENCE_GRANDFATHER_INVALID')) misses.push('a listed path with no measured bytes was honoured')
+  const outside = guardPlanted({ [listed]: body }, null, { grandfather: gf([entry('docs/agent-workflow/evidence/not-evidence.jsonl')]) })
+  if (!outside.findings.some((f) => f.code === 'EVIDENCE_GRANDFATHER_INVALID')) misses.push('a listed path outside the evidence root was honoured')
+  const capture = `${SCRATCH}/census-20261027T003234Z-4-1.json`
+  const laundered = guardPlanted({ [capture]: body }, null, { grandfather: gf([entry(capture)]) })
+  if (!laundered.findings.some((f) => f.code === 'EVIDENCE_RAW_CAPTURE')) misses.push('the ratification laundered a raw census capture')
+  return { ok: misses.length === 0, detail: misses.length === 0 ? `a listed transcript is ratified (and named in the verdict), an unlisted one is still refused, and a blank reason / missing bytes / a path outside the evidence root / a raw capture are all refused or EVIDENCE_GRANDFATHER_INVALID` : misses.join(' ;; ') }
 })
 
 // ────────────── control 20: the acceptance ledger cannot keep a PROVEN level alive
