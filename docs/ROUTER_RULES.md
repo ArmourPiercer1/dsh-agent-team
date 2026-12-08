@@ -6,19 +6,29 @@
 
 > 本文档是把 Team-mode 开发计划作为**无人值守长任务**运行的路由与门禁协议。
 > 它只规定四件事：**谁执行、允许尝试几次、门禁如何验收、状态如何流转**。
-> 它不修改上游文档对语义、兼容性、UI、开发顺序的任何要求：
+> 它不修改设计裁决对语义、兼容性、UI、开发顺序的任何要求；**但设计裁决的正本不是那四份 20260829 冻结文档**（2026-12-09 owner 裁决）：
 >
-> 1. `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（Architecture Frozen）
-> 2. `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md`（UI Frozen）
-> 3. `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md`（权威迁移计划）
-> 4. `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md`（执行编排：任务卡、状态机、审查方法）
+> **权威设计集 = `docs/design/`**（入口 `README.md`，引用规范 `CANON.md`）。后续一切开发的设计权威在那里，不在任何 `docs/plans/**`。
 >
-> **路径留痕（2026-09-04，R123 文档对齐；2026-10-25 U2 再对齐）**：四份冻结文档于 2026-09-02 由 `docs/plans/active/` 移入 `docs/plans/paused/`，2026-10-07 归档整理时移入 `docs/plans/finished/`（tracked，@ b5c8d1dab；u1d 冷读缺陷 1 修复：此前此处引用的是移动前的 `paused/` 路径）。语义、冻结地位与冲突裁决顺序均不变。
+> **判定规则（唯一）：同一主题以最晚出现的那一次决策为准（last decision wins）。** 文档自称「冻结 / final / 语义唯一权威 / 只读」**不构成例外**——晚出现的决策覆盖先出现的决策，与所在目录、篇幅、措辞强度无关。
+> - 合法的决策出处**不设目录等级**：`docs/plans/{finished,active,memo,issue-fix,third-party}/`、`docs/design/`、`SESSION_ROUTER_LOG.md`、ADR 与 `dev/engineering/registry.yaml` 决策登记、已合并 PR 描述与审查结论。
+> - **沉默不是废止**：后文未提及 ≠ 作废；只有显式「取代 / 否决 / 停用 / supersedes」才构成废止，且必须写清替代出处并登记。
+> - **同日或日期不可判定** → 载体级别兜底：owner 当轮直接裁决（含日志逐字记录）> 已合并计划 / ADR / 决策登记 > memo / 设计草案 > 一次性分析 / 审查意见 / 第三方建议；仍判不了 = **OPEN**，登记后升级 owner，**禁止按方便实现的那份办**。
+> - **外部约束不被覆盖**：upstream 公开契约是外部事实，内部决策与其冲突时按 `CORE_SEAM_BLOCKER` 处理。
+> - 完整判定细节与冲突处理程序见 `AGENTS.md` §文档权威序。
 >
-> **冲突裁决顺序**：upstream public contract → Architecture 文档 → UI 文档 → 开发计划 → 任务分包文档 → legacy code（证据与参考，不是需求来源）→ 实现便利。
-> 本文档与上游文档冲突时，**上游文档优先**，冲突必须记入执行日志（§7）并报告用户。
+> **历史出处（已降级为历史基线 + 证据，不再是权威；保留路径仅供追溯）**：
 >
-> **改写说明**：本版本对齐 20260829 四份冻结文档与 `G0–G10` 门禁序列，取代旧版本（旧版引用 20260828 计划与 `G0–G12`，其中“G6/G7/G9 并行”条款与本期 Phase DAG 不符，予以废止）。旧版本的操作条款（模型路由、执行上限、对抗式审查、补充计数、风险台账、无人值守纪律）在本版中继续有效。
+> 1. `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（当时标注 Architecture Frozen）
+> 2. `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md`（当时标注 UI Frozen）
+> 3. `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md`（当时的迁移计划）
+> 4. `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md`（当时的执行编排）
+>
+> **路径留痕（2026-09-04 R123；2026-10-25 U2）**：四份文档 2026-09-02 由 `docs/plans/active/` 移入 `paused/`，2026-10-07 移入 `docs/plans/finished/`（tracked，@ b5c8d1dab）。**此处原写"语义、冻结地位与冲突裁决顺序均不变"，该句已被 2026-12-09 裁决废止**：冻结地位现在只意味着"历史文档不再改写、只追加标注"，不再意味着"压过更晚的决策"。
+>
+> **本文档与设计裁决冲突时**：设计裁决（`docs/design/`）优先——本文档只规定执行协议（谁执行 / 几次 / 门禁 / 流转），不裁决产品语义；冲突记入执行日志（§7）。
+>
+> **改写说明（历史）**：2026-08-29 版对齐的是当时那四份文档与 `G0–G10` 门禁序列，取代旧版（旧版引用 20260828 计划与 `G0–G12`）。旧版操作条款（模型路由、执行上限、对抗式审查、补充计数、风险台账、无人值守纪律）继续有效。**该对齐关系自 2026-12-09 起仅为历史陈述**。
 
 ---
 
@@ -26,7 +36,7 @@
 
 **裁决内容**：自 Alpha.4 起，**当期已验收的阶段计划自带的执行协议优先于本文档**；本文档写于上一组模型与旧任务分包体系之下，其部分条款已过时。
 
-> **【2026-11-02 当期计划指向】** 当期计划 = `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`（待办唯一入口 `ALPHA5-SANDBOX-BACKLOG.md`，逐工具验收 `TOOL-ACCEPTANCE-MATRIX.md`）；设计需求正本 = `docs/plans/memo/alpha5-sandbox-first-20261101/`。下一段所列 Alpha.4 计划为历史先例，只用于说明 §0 的裁决方式，不再是当期执行协议。
+> **【2026-11-02 当期计划指向】** 当期计划 = `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`（待办唯一入口 `ALPHA5-SANDBOX-BACKLOG.md`，逐工具验收 `TOOL-ACCEPTANCE-MATRIX.md`）；设计需求正本 = `docs/plans/memo/alpha5-sandbox-first-20261101/`（**该 memo 是 2026-11-01/02 的决策出处；其结论自 2026-12-08 起已被 `docs/design/` 吸收为当前裁决，两者冲突时以更晚的 `docs/design/` 为准**）。下一段所列 Alpha.4 计划为历史先例，只用于说明 §0 的裁决方式，不再是当期执行协议。
 
 1. **优先范围**：当期计划（当前 = `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`）中关于**任务分解与合并顺序、并行 lane 划分与文件所有权、审查组成与审查顺序、每个 PR 的合并门、临时语义披露、证据目录**的规定，构成当期执行协议。与本文档冲突时**以计划为准**，无需逐案再问用户。
 2. **被取代的本文档条款**（仅在其与当期计划冲突的范围内失效；计划未覆盖处仍适用）：

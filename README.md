@@ -24,8 +24,11 @@ behaviours (blueprint language and its two envelope families, the L0–L4 permis
 blueprint-time permission computation, the single-call admission point, lifecycle and control, the
 execution plane, persistence and authority, remote/UI, the host seams), and a status cross-check of
 every design claim against this tree. Reading order and the evidence discipline are in the index. It
-is a **reading entry, not a new authority layer**: conflicts are still adjudicated by the order in
-`AGENTS.md`.
+**is the authoritative design set** (owner ruling, 2026-12-09): a design decision's authority lives
+here, not in any `docs/plans/**` document. The governing rule is **last decision wins per topic** — a
+document calling itself "frozen" is not an exception, and the four 20260829 documents in
+`docs/plans/finished/` are historical baseline and evidence, not the current authority. Full procedure
+(what counts as a repeal, same-day tie-breaks, the OPEN escalation path) is in `AGENTS.md` §文档权威序.
 
 ## 9-package layout (frozen)
 
