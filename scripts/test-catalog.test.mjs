@@ -33,6 +33,7 @@ import {
   legByStep,
   loadManifest,
   POST_BASE_STEPS,
+  POST_BASE_WORKFLOWS,
   resolveLeg,
   setDigest,
   trackedFiles,
@@ -356,6 +357,11 @@ test('dispatch: the committed parity evidence still describes the resolved set',
     // has no old argv. It is a DECLARED post-base step (`POST_BASE_STEPS`), its seven suites join the
     // union, and the declaration is asserted right below so the next addition still cannot hide.
     'packages/runtime/test/tool-deny-admission.test.mjs',
+    // R169/#838 (2026-12-07, round 224 regeneration): the deny-surface seam's suite. It joined the
+    // `tinf-instruments` leg's `suites[]` on the trial line (52 -> 53) and the evidence row was not
+    // re-recorded then, because `--parity` could not run at all against a base that predates
+    // `candidate-acceptance.yml`. Declared here so the growth is not anonymous.
+    'packages/runtime/test/tool-deny-surface.test.mjs',
     'packages/runtime/test/vnext-admission.test.mjs',
     'packages/runtime/test/vnext-b-probe-ladder.test.mjs',
     'packages/runtime/test/vnext-fs-slice.test.mjs',
@@ -372,12 +378,21 @@ test('dispatch: the committed parity evidence still describes the resolved set',
     // provides it, and the installer never composed it at ancestor scope. Its negative control is
     // the pre-fix stock layer (FAIL, exit 1, naming the service and provider).
     'scripts/trial-profile-preflight.test.mjs',
+    // ROUND 224 (2026-12-08): `scripts/version-gate-verify.test.mjs` (round 117, 0b96a1fa8) is the
+    // verifier's own negative controls. It always lived in the union, but had no ROW because its
+    // workflow (`.github/workflows/candidate-acceptance.yml`) postdates the parity base; declaring
+    // that workflow in `POST_BASE_WORKFLOWS` gives it a row instead of a footnote.
+    'scripts/version-gate-verify.test.mjs',
     // ROUND 127 (2026-11-27): the same UTE step gained ONE more suite in round 118 (ce34b974c) —
     // `tests/next-host/host-resolution-consistency.test.mjs` (it needs BOTH the rc.2 install and the
     // provisioned rc.5 tree, so it rides the census job). The addition was never re-recorded, so this
     // pin and the parity evidence were stale behind the earlier hosted EB3 failure; both are
     // regenerated together and the union digest moved 78 -> 80 (`scripts/version-gate-verify.test.mjs`
     // is the other addition, a non-required leg whose workflow does not exist at the parity base).
+    // ROUND 224 (2026-12-08): `tests/checks/d4-evidence-consistency.test.mjs` (194a5c3ce, 2026-11-25)
+    // is collected through the `tests/checks` AREA, so it never moved the union — only that row's
+    // count lagged (2 -> 3). It appears here now because the row is re-derived, not maintained by hand.
+    'tests/checks/d4-evidence-consistency.test.mjs',
     'tests/next-host/host-resolution-consistency.test.mjs',
     // B2 (2026-11-16): EIGHT of the ten host-free `tests/s2-authority/` suites ride the
     // SAME tinf-instruments leg (explicit `suites[]`), for the SAME reason as M7-A: a new
@@ -462,7 +477,13 @@ test('dispatch: the committed parity evidence still describes the resolved set',
   ])
   assert.deepEqual(Object.keys(POST_BASE_STEPS), [
     'UTE vNext A1 — realm mount + real FS slice + admission (pinned host, absence is RED)',
+    'Version-gate verifier controls (node:test leg)',
   ], 'the declared post-base step set is closed and reviewed')
+  // The workflow half of the same fact: a workflow that postdates the base may be absent there, and a
+  // name that is NOT on this closed list must still refuse rather than be silently treated as empty.
+  assert.deepEqual(Object.keys(POST_BASE_WORKFLOWS), [
+    '.github/workflows/candidate-acceptance.yml',
+  ], 'the declared post-base workflow set is closed and reviewed')
   const missing = [...evidence.matchAll(/^ {4}\S.*?missing=([^\n]+?)(?: added=|$)/gm)].flatMap((m) => (m[1] === 'none' ? [] : m[1].split(',')))
   assert.deepEqual(missing, [], 'parity may grow the set; it may never lose a suite')
   const recorded = /union old=\d+ new=\d+ set=(sha256:[0-9a-f]{64})/.exec(evidence)

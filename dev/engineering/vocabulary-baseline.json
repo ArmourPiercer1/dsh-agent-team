@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "3d376642c4c0b082707998eb04a0fb5ec88d20c6",
+  "generated_from": "bc006cdfab7c13dd3cb726b917b308480149c92d",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 386,
         "path": 62,
-        "identifier": 1294,
+        "identifier": 1293,
         "prose": 421,
-        "occurrences": 1777
+        "occurrences": 1776
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -87,7 +87,7 @@
           "identifier": 10
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 3
+          "identifier": 2
         },
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 11,
@@ -1268,11 +1268,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 377,
+        "files": 378,
         "path": 151,
-        "identifier": 7222,
+        "identifier": 7225,
         "prose": 192,
-        "occurrences": 7565
+        "occurrences": 7568
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1323,7 +1323,7 @@
           "identifier": 21
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 17
+          "identifier": 19
         },
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 138,
@@ -1844,6 +1844,9 @@
         "scripts/a5sf-preflight.mjs": {
           "path": 1,
           "identifier": 13
+        },
+        "scripts/census-plan.test.mjs": {
+          "identifier": 1
         },
         "scripts/check-temporary-markers.mjs": {
           "identifier": 31,
@@ -4434,11 +4437,11 @@
     },
     "RNNN": {
       "totals": {
-        "files": 106,
+        "files": 108,
         "path": 16,
-        "identifier": 1459,
+        "identifier": 1495,
         "prose": 0,
-        "occurrences": 1475
+        "occurrences": 1511
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4458,6 +4461,9 @@
         },
         "dev/agent-workflow/graph.yaml": {
           "identifier": 102
+        },
+        "dev/ci/census-population-baseline.json": {
+          "identifier": 24
         },
         "dev/ci/evidence-verbatim-grandfather.json": {
           "identifier": 137
@@ -4738,6 +4744,9 @@
         "packages/tools/test/p6t6-tool-route-errors.test.ts": {
           "identifier": 9
         },
+        "scripts/census-plan.test.mjs": {
+          "identifier": 12
+        },
         "scripts/eb3-ci-required.mjs": {
           "identifier": 3
         },
@@ -4778,11 +4787,11 @@
     },
     "round nnn": {
       "totals": {
-        "files": 183,
+        "files": 184,
         "path": 40,
-        "identifier": 521,
+        "identifier": 523,
         "prose": 0,
-        "occurrences": 561
+        "occurrences": 563
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -4804,7 +4813,7 @@
           "identifier": 27
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 1
+          "identifier": 2
         },
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 3
@@ -5192,6 +5201,9 @@
         "scripts/census-execution.mjs": {
           "identifier": 1
         },
+        "scripts/census-plan.test.mjs": {
+          "identifier": 1
+        },
         "scripts/ci-pr-gate.mjs": {
           "identifier": 13
         },
@@ -5557,6 +5569,18 @@
         "round nnn"
       ],
       "files": 1
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "2026-12-08 round 224 (trial line -> master): net +40 occurrences (41 increases across 6 entries, one vNext shrink 3 -> 2), all in two reviewed files that NAME the population they record, not new temporary markers. dev/ci/census-population-baseline.json carries the 23 suite basenames in its accepted_reason (RNNN=24, a5sf=19, round nnn=2 — r136-/r173-/a5sf-/round130- prefixed file names, which are the census population's own names), and scripts/census-plan.test.mjs repeats the same 23 names in the comment that makes the 601 -> 624 pin a reviewed act (RNNN=12, a5sf=1, round nnn=1). No marker family gained a new member outside those path strings; the vNext stale count (3 -> 2) is the same regeneration dropping one old reason line and adding two new ones.",
+      "occurrences": 41,
+      "entries": 6,
+      "markers": [
+        "RNNN",
+        "a5sf",
+        "round nnn"
+      ],
+      "files": 2
     }
   ]
 }

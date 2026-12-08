@@ -93,6 +93,12 @@ metadata                        # + teamRequirements (v2)  + teamHardEnvelope (v
 
 ## 3. `capabilities` — the declared operation policy
 
+Absent `capabilities` = legacy mode (rc.1 behavior, everything inherited): that template gets the
+full team tool catalog — the fifteen `team_*` tools — with no builtin deny, no skill or MCP
+narrowing and no permission rules. Declaring the block is what narrows a member's surface; an
+empty-looking declaration is still a declaration, so write the four required sub-blocks when you
+mean "nothing extra".
+
 - `teamTools`: `{kind: allow, items: [team_* ...]}` or `{kind: deny}`. The items are the
   fifteen coordination tools (§9); a member only gets the ones it lists.
 - `builtinToolDeny`: exact built-in tool names (`[]` is legal). No trimming and no case

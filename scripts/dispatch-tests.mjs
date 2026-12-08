@@ -168,6 +168,17 @@ export function setDigest(suites) {
  */
 export const POST_BASE_STEPS = Object.freeze({
   'UTE vNext A1 — realm mount + real FS slice + admission (pinned host, absence is RED)': 'round 72 added the ute-vnext-a1 leg after the M5 parity base',
+  'Version-gate verifier controls (node:test leg)': 'round 117 added the version-gate-verify-unit leg in candidate-acceptance.yml, a workflow the parity base predates',
+})
+
+/**
+ * WORKFLOWS ADDED AFTER THE PARITY BASE. For these the old side does not exist at all, so a failed
+ * `git show <base>:<workflow>` is the EXPECTED outcome and not a refusal. Naming the file here makes
+ * that a reviewed fact (the set is closed and the test asserts it): every dispatch step inside such a
+ * workflow must still be a declared POST_BASE_STEP, so the growth stays nameable one file at a time.
+ */
+export const POST_BASE_WORKFLOWS = Object.freeze({
+  '.github/workflows/candidate-acceptance.yml': 'round 117 introduced the candidate/version gate workflow after the M5 parity base e5bf05670',
 })
 
 /** Join shell line-continuations so a wrapped `node --test a \\\n b` yields both tokens. */
@@ -362,14 +373,21 @@ function main(argv) {
     process.stdout.write(`dispatch-parity mode=inspect old=${opts.oldRef} new=worktree workflows=${workflows.join(',')}\n`)
     for (const wf of workflows) {
       let oldText
+      let oldSideDeclared = ''
       try {
         oldText = execFileSync('git', ['show', `${opts.oldRef}:${wf}`], { cwd: REPO_ROOT, encoding: 'utf8' })
       } catch (e) {
-        return refused('PARITY_OLD_UNREADABLE', `${opts.oldRef}:${wf}: ${String(e?.message ?? e)}`)
+        if (POST_BASE_WORKFLOWS[wf] === undefined) {
+          return refused('PARITY_OLD_UNREADABLE', `${opts.oldRef}:${wf}: ${String(e?.message ?? e)}`)
+        }
+        // Declared post-base: the workflow did not exist at the base, so the "before" side is empty
+        // by construction. Its steps are still rows (declared POST_BASE_STEPS) and still reach the union.
+        oldText = ''
+        oldSideDeclared = ` (declared post-base: absent at ${opts.oldRef} — ${POST_BASE_WORKFLOWS[wf]})`
       }
       const newText = readFileSync(resolve(REPO_ROOT, wf), 'utf8')
       const report = parityReport({ oldText, newText, manifest, tracked, workflow: wf })
-      process.stdout.write(`  ${wf}\n`)
+      process.stdout.write(`  ${wf}${oldSideDeclared}\n`)
       for (const r of report.rows) {
         process.stdout.write(
           `    ${r.step}: old=${String(r.old.length)} new=${String(r.new.length)} ` +
