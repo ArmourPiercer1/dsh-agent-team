@@ -383,7 +383,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 ### 基线机制：`--write-baseline` 与 `--allow-growth`
 
-基线文件 `dev/engineering/vocabulary-baseline.json`（`DEFAULT_BASELINE`，`scripts/check-temporary-markers.mjs:55`）是 5517 行 JSON，`schema_version: 1`（`:56`），含 8 个家族、**922** 个文件、**17,427** 次出现，`generated_from = aaff8cc49e7f7a9a3b88e0854a095def7d321ebd`。
+基线文件 `dev/engineering/vocabulary-baseline.json`（`DEFAULT_BASELINE`，`scripts/check-temporary-markers.mjs:55`）是 5529 行 JSON，`schema_version: 1`（`:56`），含 8 个家族、**922** 个文件、**17,439** 次出现，`generated_from = aaff8cc49e7f7a9a3b88e0854a095def7d321ebd`。
 
 写基线的动作自带闸门：`--write-baseline` 会拒绝任何计数**增加**，退出 1 并打印 `BASELINE_GROWTH`（`scripts/check-temporary-markers.mjs:424`、`:497`、`:506`）；要承认增长必须用 `--allow-growth="<why>"`，此时理由与 ISO 日期被写入基线的 `growth_waivers`（`:425-426`、`:518-519`、`:307`）。缩水永不需要这个 flag（`:426`）。提示语把这件事说成一句可执行的话：`re-run with --allow-growth="<why this growth is legitimate>" so the reason and <today> are recorded in dev/engineering/vocabulary-baseline.json (growth_waivers) and in the verdict`（`:501-502`）。
 
@@ -442,7 +442,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 - `.github/workflows/ci-product.yml`（153 行）与 `.github/workflows/pr-gate.yml`：`--only` 字面量、transcript 三步、`--full`。
 - `docs/glossary.md`（30 行）与 `docs/terminology.md`（34 行）：C-EB-0009 / C-EB-0013 与写法修正。
 - `docs/TEST_METHODS.md`（445 行）：证据体积政策 `:100`、`C1`/`C2`/`C3` 出现次数（2 / 4 / 0）与两处借形 `:134`、`:199-206`。
-- `dev/engineering/vocabulary-baseline.json`（5517 行）：8 家族 / 922 文件 / 17,427 次出现 / 8 条 `growth_waivers` / `generated_from aaff8cc49`。
+- `dev/engineering/vocabulary-baseline.json`（5529 行）：8 家族 / 922 文件 / 17,439 次出现 / 9 条 `growth_waivers` / `generated_from aaff8cc49`。
 
 未主张的事，逐条列出以免被读成已验证：
 

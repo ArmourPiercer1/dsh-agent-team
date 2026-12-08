@@ -182,7 +182,7 @@ record; normalise its wording, never its fact."（`:18-19`）。
    `scripts/check-temporary-markers.mjs` 把观测到的 `(marker, file, kind)` 计数与
    `dev/engineering/vocabulary-baseline.json` 比对，增长即 `MARKER_NEW`，消失即 `MARKER_STALE_BASELINE`，
    "There is no percentage threshold"，`--write-baseline` 拒绝增长，必须 `--allow-growth="<reason>"` 并把理由与
-   ISO 日期写进 `growth_waivers`（`docs/CONVENTIONS.md:21-27`）。基线规模是 5,517 行 / 17,427 次 / 922 文件
+   ISO 日期写进 `growth_waivers`（`docs/CONVENTIONS.md:21-27`）。基线规模是 5,529 行 / 17,439 次 / 922 文件
    （`dev/engineering/vocabulary-baseline.json`，数字复述见 `docs/design/CANON.md:56`）。
 2. **"把既有标记名改掉"这一半未裁**，属不可逆改名，须 owner 逐项放行（`docs/CONVENTIONS.md:66-69`）。
 
@@ -611,7 +611,7 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
    v2+ 新族（`packages/domain/blueprint/src/schema.ts:445-457`）；"是否有意如此"没有任何文档表态
     （本文件按推断记，无文档表态可引）。复核去处：Architecture §5.5 原文与
    `packages/domain/policy/` 的运行时视图。
-5. **标记基线的三个数（5,517 行 / 17,427 次 / 922 文件）本文未自行重算**，直接引用 CANON §2 的已核实基线与
+5. **标记基线的三个数（5,529 行 / 17,439 次 / 922 文件）本文未自行重算**，直接引用 CANON §2 的已核实基线与
    `dev/engineering/vocabulary-baseline.json`。复核去处：`pnpm check:markers` 的 verdict 行与基线文件本体。
 6. **本文的"现行替代"指向同目录篇目**。篇名一律写成纯文本、不加 markdown 链接（链接只在目标确实存在时写，
    见 `docs/design/CANON.md:43-44`）；被取代的条目指向的是本篇之外的正文，指向本身不构成复核。

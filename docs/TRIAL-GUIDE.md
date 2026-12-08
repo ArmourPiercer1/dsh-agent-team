@@ -677,7 +677,7 @@ R149-D2 补上。
 | **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
-| 分支 | `vnext/a1-cut`，PR #822 **仍是 DRAFT** | `gh pr view 822 --json isDraft,state` |
+| 分支 | **`master`（2026-12-08 由 `vnext/a1-cut` 快进提升：即 `.50` 的全部提交 + 其后的文档/门禁轮，产品字节与 `.50` 相同）**；集成分支仍是 `vnext/a1-cut` 接收已门禁工作；PR #822 **仍是 DRAFT** | `git rev-list --left-right --count origin/master...origin/vnext/a1-cut`；`gh pr view 822 --json isDraft,state` |
 | 安装方式 | 从 tag 装（git 依赖，无构建期脚本） | §3 |
 
 **trial ≠ release。** 本 tag 是"可以装、可以起、可以回滚"的试用候选：

@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "aaff8cc49e7f7a9a3b88e0854a095def7d321ebd",
+  "generated_from": "34de3657f274bdeae57e2df4e6adb4e5ad9843a8",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 384,
         "path": 62,
-        "identifier": 1283,
+        "identifier": 1291,
         "prose": 421,
-        "occurrences": 1766
+        "occurrences": 1774
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -30,7 +30,7 @@
           "identifier": 5
         },
         "README.md": {
-          "identifier": 3
+          "identifier": 5
         },
         "census-art/census-run.txt": {
           "identifier": 1
@@ -112,7 +112,7 @@
           "identifier": 4
         },
         "docs/STATUS.md": {
-          "identifier": 23,
+          "identifier": 27,
           "prose": 2
         },
         "docs/TEAM-PRESETS.md": {
@@ -123,7 +123,7 @@
           "prose": 1
         },
         "docs/TRIAL-GUIDE.md": {
-          "identifier": 4
+          "identifier": 6
         },
         "docs/alpha2-capability-completion-code-review.md": {
           "prose": 1
@@ -4430,9 +4430,9 @@
       "totals": {
         "files": 105,
         "path": 16,
-        "identifier": 1321,
+        "identifier": 1322,
         "prose": 0,
-        "occurrences": 1337
+        "occurrences": 1338
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4457,7 +4457,7 @@
           "identifier": 1
         },
         "docs/STATUS.md": {
-          "identifier": 168
+          "identifier": 169
         },
         "docs/TEAM-PRESETS.md": {
           "identifier": 22
@@ -5368,16 +5368,16 @@
       "totals": {
         "files": 16,
         "path": 0,
-        "identifier": 311,
+        "identifier": 314,
         "prose": 0,
-        "occurrences": 311
+        "occurrences": 314
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
           "identifier": 3
         },
         "README.md": {
-          "identifier": 2
+          "identifier": 3
         },
         "dev/agent-workflow/graph.yaml": {
           "identifier": 35
@@ -5386,7 +5386,7 @@
           "identifier": 2
         },
         "docs/STATUS.md": {
-          "identifier": 114
+          "identifier": 116
         },
         "docs/TRIAL-GUIDE.md": {
           "identifier": 106
@@ -5512,6 +5512,18 @@
         "vNext"
       ],
       "files": 1
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "round 224 promotes the trial line to master, so the three shipped-status documents must NAME the branch and the tag they now describe: README's CURRENT bullet gains the integration branch and the promoted tag, docs/TRIAL-GUIDE.md §1 gains the branch row's own cross-check command, and docs/STATUS.md's dated CURRENT block gains the branch, the tag and the graph record key a reader is told to open (that key is what the RNNN counter sees). Every occurrence is a real branch name, tag name or record key; a status snapshot that could not spell them would be unverifiable. No new temporary vocabulary, no source file touched.",
+      "occurrences": 12,
+      "entries": 6,
+      "markers": [
+        "RNNN",
+        "trial.n",
+        "vNext"
+      ],
+      "files": 3
     }
   ]
 }

@@ -53,7 +53,7 @@
 | Team 工具总数 | 15（13 字面 + 2 生成） | `packages/tools/src/tools.ts:532-1341`、`:1516`、`:1526` |
 | 蓝图文档版本 | 支持 3/4/5，退役 1/2 | `packages/domain/blueprint/src/schema.ts:95`、`:148-150` |
 | 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:30-41`、`scripts/check-temporary-markers.mjs:665-742` |
-| 标记基线 | 5,517 行 / 17,427 次 / 922 文件 / 8 条 waiver | `dev/engineering/vocabulary-baseline.json`（本卷入库后重算） |
+| 标记基线 | 5,529 行 / 17,439 次 / 922 文件 / 9 条 waiver | `dev/engineering/vocabulary-baseline.json`（本卷入库后重算） |
 | 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
 | 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
 | 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:23-34`（逐条锚点自同文件 `:206` 起） |

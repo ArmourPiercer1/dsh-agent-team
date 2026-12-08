@@ -462,6 +462,6 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 7. **`ci-census` 层未逐条读。** 本文只读了 manifest 的 `ci-product` 层（`dev/ci/eb3-ci-manifest.json`:570-595）并对全库检索了 `verify-zero-core`；`ci-census` 的 13 条 leg 未逐条核对，故"不在 manifest 任何 layer"这一断言的依据是检索而非逐层阅读。
 8. **12 腿逐腿细节属 11 篇。** 本文只到"哪条腿、哪个红码"的粒度，未展开每腿的失败码全表、waiver 合法性与 transcript 重判器的全部规则。
 9. **15 个 host 公开服务与 seam 清单引自 v5 报告，未回读 upstream 源码。** 本文提到"公开 seam"时依据的是本仓库的约束文本与扫描器实现；upstream 侧的公开面细节以 upstream 公开契约为准，属外部事实。
-10. **标记基线数（5,517 行 / 17,427 次 / 922 文件）取自 CANON §2，未重跑 `npm run check:markers` 核实。** H 类的判定机制我回读了脚本，但数值本身是引用而非实测。
+10. **标记基线数（5,529 行 / 17,439 次 / 922 文件）取自 CANON §2，未重跑 `npm run check:markers` 核实。** H 类的判定机制我回读了脚本，但数值本身是引用而非实测。
 11. **未核对 `packages/tools` 与产品侧的 15 个工具实现。** 本文不需要该数字；若读者需要工具面约束，见 `22-capabilities-and-tool-io.md`。
 12. **A-06 的"vendored 副本"无独立扫描面。** 五种 patch 手段中第五种（vendored 改版）在 `scripts/verify-zero-core.mjs` 里没有对应检查项；本文据此说它有机器面缺口，这一判断依据的是脚本头部列举的 C1–C5 不含该面，而非发现了某个被禁用的检查。

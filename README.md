@@ -12,6 +12,18 @@ The legacy fork (frozen at tag `legacy-agent-team-pre-vnext`) is a *read-only
 reference* for behavior and provenance — see `docs/migration/` — and is **not a
 dependency** of any package in this repo.
 
+## Design documentation
+
+Why the product behaves the way it does lives in [`docs/design/`](docs/design/README.md) — 19 篇正文
+plus an index and a writing contract (`CANON.md`). It covers the authority order and the design
+generations, the constraints as written (including the ones no checker can grade), the product
+behaviours (blueprint language and its two envelope families, the L0–L4 permission layers,
+blueprint-time permission computation, the single-call admission point, lifecycle and control, the
+execution plane, persistence and authority, remote/UI, the host seams), and a status cross-check of
+every design claim against this tree. Reading order and the evidence discipline are in the index. It
+is a **reading entry, not a new authority layer**: conflicts are still adjudicated by the order in
+`AGENTS.md`.
+
 ## 9-package layout (frozen)
 
 The TaskDoc §11 package-boundary rule freezes this layout; a 10th production package
@@ -67,8 +79,20 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
 
 ## Release status
 
+- **CURRENT (2026-12-08, owner merge ruling): `master` was fast-forwarded to the trial line and is
+  now the base for all later development.** It had been **599 commits behind** `vnext/a1-cut` and
+  **0 ahead**, so the promotion is a fast-forward: no merge commit, no history rewrite, nothing
+  force-pushed. The promoted tree carries every commit `v0.3.0-trial.50` (annotated tag object
+  `4b313cb34`, peel `a262adee0`) contains, plus what landed after it on the same line and nothing
+  else — the 21-file `docs/design/` set, the 12-leg merge gate (new `eb3-governance` leg), the
+  temporary-marker census gate with its vocabulary doctrine, comment normalisation across
+  `packages/**`, and the rebuilt install-surface mirrors that normalisation forced. **The promotion
+  itself changes no product behaviour.** `vnext/a1-cut` stays the integration branch that receives
+  gated work; `stable` is untouched. `.50` did **not** move: it is still the trial a user installs,
+  and this made no tag and no release — PR #822 stays **DRAFT**.
 - **Current RC baseline:** `0.1.0-rc.1` (`origin/stable` @ `b0e5aeb4`, unchanged) — still the latest RC baseline; no RC tag newer than it exists (the `v0.1.6` tag is explicitly an **internal trial build**, not an RC). This baseline freezes the manually tested and Playwright-validated Team-mode product as the baseline for future work. **Current trial candidate:** `v0.3.0-trial.50` (round 219) — a trial, not a release.
-- **Current master (alpha):** `0.1.1-alpha.2` (all 9 packages) at master @
+- **Superseded (2026-12-08 by the CURRENT bullet above) — master before the trial-line promotion:**
+  `0.1.1-alpha.2` (all 9 packages) at master @
   `2b86ee42` (2026-10-07 verified = origin/master; = Alpha.3 permission series
   PR #57–#61 + DSH 0.2.0-rc.2 host-upgrade PR #62, both fully merged) — the pre-Alpha.3 refactor
   series (PR-0 #37 + A #38 + B #39 + C #40 + D #41 + E #42 + w1a #43 + F15 #44 +
