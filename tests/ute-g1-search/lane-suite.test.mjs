@@ -13,15 +13,17 @@
  *      (the `run-new-path.mjs` machinery, run live here);
  *   4. the committed new-path evidence carries exactly those PASS lines and no
  *      pending/absent marker — the B1 `NEW-PATH-ABSENT` channel is gone;
- *   5. the three measured semantic differences are still declared, still
- *      blocking and still UNAPPROVED, and the new-path declaration table may
- *      cite only those ids (it is currently empty because nothing diverged);
+ *   5. the three measured semantic differences are still declared; the owner
+ *      RESOLVED `SD-SEARCH-1` on 2026-12-08 (blocking=false, dated ruling and
+ *      evidence recorded) while `SD-SEARCH-2`/`SD-SEARCH-3` stay blocking and
+ *      UNAPPROVED; the new-path declaration table carries exactly the one
+ *      measured divergence and may cite only those ids;
  *   6. the new-path MUTATION CONTROLS are GREEN (the script is spawned; its
  *      verdict line is the fact);
  *   7. the old-path family-level and per-member NEGATIVE CONTROLS are GREEN.
  *
  * The verdict is NOT a retirement claim: old baseline captured, new path
- * verified for every vector, semantic differences UNRESOLVED ⇒ retirement
+ * verified for every vector, two semantic differences UNRESOLVED ⇒ retirement
  * forbidden.
  *
  * @module tests/ute-g1-search/lane-suite.test
@@ -178,11 +180,17 @@ test('new path: every golden vector reproduces on the pinned rc.5 host through t
   assert.deepEqual(graded.failures, [], `the new path diverged from its golden rows: ${JSON.stringify(graded.failures)}`)
   assert.deepEqual(provenanceFailures, [], `the run's executor provenance drifted off the pinned next host: ${JSON.stringify(provenanceFailures)}`)
   assert.equal(graded.verdicts.filter((candidate) => candidate.pass).length, golden.length, 'every golden vector must grade PASS')
-  // The measured state is ZERO divergences. The table is asserted BOTH ways: an
-  // excuse that stops firing is refused by the grader, and a table that grows
-  // without a measured divergence is refused here.
-  assert.equal(graded.declaredCount, 0, 'no divergence is declared until one is measured and pinned with its exact cells')
+  // The measured state is ONE declared divergence (the frozen golden row's
+  // pre-fix 0-match cell vs the product's documented path default). The table is
+  // asserted BOTH ways: an excuse that stops firing is refused by the grader, and
+  // a table that grows without a measured divergence is refused here.
+  assert.equal(graded.declaredCount, DECLARED_DIVERGENCES.length, 'the declared count must be exactly the measured declaration table')
+  assert.equal(graded.declaredCount, 1, 'exactly one divergence is declared: the SR-G2 path-default cell')
   assert.equal(graded.observedCount, DECLARED_DIVERGENCES.length, 'the observed divergence count must equal the declaration count exactly')
+  assert.equal(graded.divergences.length, 1, 'exactly one divergence cell must be observed in this run')
+  assert.equal(graded.divergences[0].vector, 'SR-G2-no-path-stdin', 'the observed divergence must be the SR-G2 path-less grep row')
+  assert.equal(graded.divergences[0].difference, 'SD-SEARCH-1-grep-path-default', 'the observed divergence must cite the path-default difference')
+  assert.equal(graded.divergences[0].field, 'effects', 'the observed divergence must be the effects cell')
   for (const witness of witnesses) {
     assert.equal(witness.entry, host.searchModuleEntry, 'every vector must be served by the next host\'s own search package entry')
   }
@@ -197,8 +205,10 @@ test('new path: the committed evidence carries every PASS line and no pending/ab
       `${NEW_PATH_EVIDENCE} lacks the committed \`NEW-PATH-VECTOR ${record.id} PASS\` line`,
     )
   }
-  assert.match(evidence, /NEW-PATH-DIVERGENCE-TOTAL declared=0 observed=0/u, 'the committed evidence must record the measured divergence total')
-  assert.match(evidence, /NEW-PATH-VERDICT GREEN vectors=15 /u, 'the committed evidence must carry the GREEN verdict line')
+  assert.match(evidence, /^NEW-PATH-VECTOR SR-G2-no-path-stdin PASS \(declared divergence\)$/mu, 'the committed evidence must record SR-G2 as a PASS with its declared divergence')
+  assert.match(evidence, /^NEW-PATH-DIVERGENCE id=SD-SEARCH-1-grep-path-default vector=SR-G2-no-path-stdin field=effects /mu, 'the committed evidence must carry the measured divergence line')
+  assert.match(evidence, /NEW-PATH-DIVERGENCE-TOTAL declared=1 observed=1 ids=SD-SEARCH-1-grep-path-default/u, 'the committed evidence must record the measured divergence total')
+  assert.match(evidence, /NEW-PATH-VERDICT GREEN vectors=15 exact=14 divergences=1 provenance=next-host /u, 'the committed evidence must carry the GREEN verdict line with exactly one declared divergence')
   assert.match(evidence, /NEW-PATH-HOST host=next version=0\.2\.2-rc\.5 /u, 'the committed evidence must name the pinned next host generation')
   // The B1 pending/absent channel must not exist in this lane any more: not in
   // the corpus, not in the evidence, not in a vector's record.
@@ -214,23 +224,42 @@ test('new path: the committed evidence carries every PASS line and no pending/ab
   }
 })
 
-test('semantic differences: all three stay declared, blocking and unapproved; only they may be cited', () => {
+test('semantic differences: SD-SEARCH-1 is owner-resolved; the other two stay blocking and unapproved', () => {
   assert.equal(SEMANTIC_DIFFERENCES.length, 3, 'this family declares exactly three measured differences')
   const declaredIds = SEMANTIC_DIFFERENCES.map((difference) => difference.id)
   assert.deepEqual([...DECLARABLE_DIFFERENCE_IDS].sort(), [...declaredIds].sort(), 'the new-path declaration table must cite exactly the declared difference ids')
-  for (const difference of SEMANTIC_DIFFERENCES) {
-    assert.equal(difference.blocking, true, `${difference.id} must stay blocking until an approval record exists`)
-    assert.equal(difference.approval, null, `${difference.id} carries an approval record; this lane may not fabricate one`)
+  const byId = new Map(SEMANTIC_DIFFERENCES.map((difference) => [difference.id, difference]))
+  const resolved = byId.get('SD-SEARCH-1-grep-path-default')
+  assert.ok(resolved !== undefined, 'SD-SEARCH-1 must stay declared after its resolution')
+  assert.equal(resolved.blocking, false, 'SD-SEARCH-1 is resolved by the owner ruling and must not stay blocking')
+  assert.equal(resolved.approval, null, 'the approval channel must not fabricate a record; the ruling lives in `resolution`')
+  assert.deepEqual(resolved.resolution, {
+    on: '2026-12-08',
+    ruling: '按语义修正：我们的 seam 在调用方省略 path 时补默认工作区（推荐）',
+    evidence: 'tests/ute-g1-search/lib/new-path-compare.mjs (DECLARED_DIVERGENCES, SR-G2-no-path-stdin effects cell) + tests/ute-g1-search/golden/old-path.tsv row SR-G2-no-path-stdin + packages/runtime/team-services/src/subprocess.ts + packages/runtime/test/a5sf-confined-subprocess.test.ts (search root default arms)',
+  }, 'SD-SEARCH-1 must cite the dated owner ruling verbatim and the evidence files')
+  for (const id of ['SD-SEARCH-2-grep-vcs-ignore', 'SD-SEARCH-3-refusal-surface']) {
+    const difference = byId.get(id)
+    assert.ok(difference !== undefined, `${id} must stay declared`)
+    assert.equal(difference.blocking, true, `${id} must stay blocking: no owner ruling resolves it`)
+    assert.equal(difference.approval, null, `${id} carries an approval record; this lane may not fabricate one`)
+    assert.equal(difference.resolution, undefined, `${id} must not claim the SD-SEARCH-1 resolution`)
   }
   const lines = semanticDifferenceLines()
   assert.equal(lines.length, 3)
   for (const line of lines) {
     console.log(`UTE-G1-SEARCH-${line}`)
     assert.match(line, SEMANTIC_DIFF_LINE_RE)
-    assert.match(line, /blocking=YES approval=PENDING/u, 'every declared difference must still print as blocking and unapproved')
+    if (line.includes(' SD-SEARCH-1-grep-path-default ')) {
+      assert.match(line, /blocking=NO approval=PENDING resolved=2026-12-08/u, 'the resolved difference must print its dated ruling and no fabricated approval')
+    } else {
+      assert.match(line, /blocking=YES approval=PENDING /u, 'every unresolved difference must still print as blocking and unapproved')
+      assert.doesNotMatch(line, /resolved=/u, 'an unresolved difference must not print a resolution date')
+    }
   }
-  // An empty declaration table is allowed ONLY because the run measured no
-  // divergence; a malformed table is refused outright.
+  // The declaration table is not empty by accident: it carries exactly the one
+  // measured cell the resolved difference produces, and a malformed table is
+  // refused outright.
   assert.deepEqual(checkDeclarations(DECLARED_DIVERGENCES, CORPUS.map((vector) => vector.id), DECLARABLE_DIFFERENCE_IDS), [])
   verdict.semanticDifferences = 'UNRESOLVED'
 })
@@ -284,8 +313,8 @@ test('VERDICT: the Search family is NOT retireable from this lane', () => {
   assert.equal(verdict.newPathControls, 'GREEN', 'the new-path mutation controls must have been green in this run')
   assert.equal(verdict.negativeControls, 'GREEN', 'the negative controls must have been green in this run')
   // Retirement needs all four terms; the semantic-difference term is
-  // structurally false here and MUST stay false: three blocking differences
-  // have no approval record.
+  // structurally false here and MUST stay false: two blocking differences
+  // (SD-SEARCH-2/SD-SEARCH-3) have no owner ruling or approval record.
   assert.equal(verdict.semanticDifferences, 'UNRESOLVED')
   assert.notEqual(REFUSAL_CATEGORIES[UNKNOWN_CATEGORY], undefined)
 })

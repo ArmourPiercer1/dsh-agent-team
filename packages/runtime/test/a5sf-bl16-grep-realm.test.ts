@@ -716,21 +716,26 @@ describe('BL-16 realm wiring — the routed grep/glob resolve the CONFINED subpr
     }
   }, 60_000)
 
-  // R8 — THE LIVE ROW 2 (2026-12-05, trial R141). The `grep` tool omits the
-  // path operand entirely when the model names no path (`buildGrepCommand` has
-  // no trailing `--`), and ripgrep then decides between "search stdin" and
-  // "search the workdir" by looking at fd 0: a readable, non-tty, non-regular
-  // stdin means SEARCH STDIN. The realm used to hand every payload the
-  // launcher's own pipe, so `stdin: 'ignore'` (the pinned tool's declaration,
-  // read back at `assertStdio`) became an EMPTY PIPE instead of `/dev/null`:
-  // the confined `grep` reported "No matches found" for a workdir that does
-  // contain the needle, and named the same path explicitly found it. The
-  // operand-absence is the whole discriminator — this arm asserts the argv
-  // carries no `--` at all, so nothing but the child's fd 0 can explain the
-  // result. MUTATION: with the stdin mapping reverted to `'pipe'` this arm
-  // fails with the exact live text (`No matches found`), which is how the
-  // defect was found.
-  it('R8: DEFAULT-PATH grep — no operand at all, and the confined child must not inherit an empty pipe as stdin', async (ctx) => {
+  // R8 — THE LIVE ROW 2 (2026-12-05, trial R141), re-pointed by the owner
+  // ruling of 2026-12-08 (「按语义修正：我们的 seam 在调用方省略 path 时补默认工作区」).
+  // The `grep` tool omits the path operand entirely when the model names no
+  // path (`buildGrepCommand` has no trailing `--`), and ripgrep then decides
+  // between "search stdin" and "search the workdir" by looking at fd 0: a
+  // readable, non-tty, non-regular stdin means SEARCH STDIN. R141 found the
+  // realm handing every payload the launcher's own pipe, so `stdin: 'ignore'`
+  // (the pinned tool's declaration, read back at `assertStdio`) became an EMPTY
+  // PIPE instead of `/dev/null` and the confined `grep` reported "No matches
+  // found" for a workdir that does contain the needle.
+  //
+  // The RULE is now owned by the seam, not by the child's fd 0:
+  // {@link defaultedSearchRootArgv} appends `-- <resolved cwd>` for an admitted
+  // `rg` invocation that named no root, so the search reads the very workspace
+  // admission already vetted and never depends on what fd 0 happens to be.
+  // This arm therefore asserts the DOCUMENTED DEFAULT is present in the argv
+  // (and it is the session workspace), which the old arm forbade. The stdin
+  // mapping itself is pinned separately by `(ii-STDIN)` in
+  // a5sf-confined-subprocess.test.ts.
+  it('R8: DEFAULT-PATH grep — the seam supplies the session workspace as the root operand, so the call finds the match', async (ctx) => {
     if (!await kernelEnforced('r8')) {
       ctx.skip('Landlock content-read is not enforced on this host')
       return
@@ -747,8 +752,15 @@ describe('BL-16 realm wiring — the routed grep/glob resolve the CONFINED subpr
       const outcome = await call(w, 'grep', { pattern: 'INSIDE-NEEDLE' })
       expect(outcome.isError, `the default-path grep must not fail; tool text: ${outcome.text}`).toBe(false)
       const request = w.requests.at(-1)
+      const argv = request?.argv ?? []
       expect(request?.argv).toBeDefined()
-      expect(request?.argv).not.toContain('--')
+      const separator = argv.indexOf('--')
+      // Exactly one `--`, as the SECOND-TO-LAST token: the appended operand is
+      // a single root and it cannot be read as a flag or widen the admitted
+      // flag shape.
+      expect(separator).toBe(argv.length - 2)
+      expect(argv[separator + 1]).toBe(inside)
+      expect(argv.slice(0, separator).filter((token) => token === '--')).toHaveLength(0)
       expect(outcome.text).toContain('needle.txt')
       expect(outcome.text).toContain('INSIDE-NEEDLE')
     } finally {

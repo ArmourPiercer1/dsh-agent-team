@@ -23,9 +23,16 @@
  *     cannot become "reproduced" by not running.
  *
  * A vector that reproduces its golden row EXACTLY needs no declaration, and a
- * declaration attached to a vector that reproduced is refused: this family's
- * measured state (2026-11-20, rc.5) is **zero** declared divergences, and the
- * empty table is asserted, not assumed.
+ * declaration attached to a vector that reproduced is refused. This family's
+ * measured state (2026-12-08, rc.5) is **one** declared divergence: the path-less
+ * `grep` row `SR-G2-no-path-stdin` records the PRE-FIX measurement (0 matches,
+ * because the old path named no root and ripgrep read the child's stdin), while
+ * the product now supplies the session workspace as the root the shipped
+ * `grep`/`glob` description documents, so the effect cell measures 1 match. The
+ * golden row is FROZEN evidence and is never rewritten; the single cell
+ * difference is declared with its exact measured `(field, old, new)` values
+ * here, and both directions stay total (an undeclared divergence and a stale
+ * declaration are both failures).
  *
  * @module tests/ute-g1-search/lib/new-path-compare
  */
@@ -39,14 +46,28 @@ import { COMPARED_FIELDS, compareRecord, fieldValue } from './compare.mjs'
  *
  * Each entry names the SAME semantic-difference id the retirement ledger
  * declares (`tests/ute-g1-search/lib/semantic-differences.mjs`), the vector it
- * fires on, and the exact `(field, old, new)` cells it produces. It is
- * deliberately EMPTY: the measured rc.5 new path reproduces all 15 golden rows
- * cell-for-cell, so there is nothing to declare. An entry added here must be
+ * fires on, and the exact `(field, old, new)` cells it produces. It carries
+ * exactly one measured entry (owner ruling 2026-12-08, `SD-SEARCH-1`): the
+ * frozen golden row `SR-G2-no-path-stdin` is the pre-fix measurement, and the
+ * product now supplies the documented workspace default. Every entry must be
  * measured first and pinned to the exact observed cells.
  *
  * @type {readonly {vector: string, difference: string, note: string, diffs: readonly {field: string, old: string, new: string}[]}[]}
  */
-export const DECLARED_DIVERGENCES = Object.freeze([])
+export const DECLARED_DIVERGENCES = Object.freeze([
+  Object.freeze({
+    vector: 'SR-G2-no-path-stdin',
+    difference: 'SD-SEARCH-1-grep-path-default',
+    note: 'owner ruling 2026-12-08: the seam supplies the session workspace as the root when the caller omits `path`, so the path-less grep returns the in-lane match the definition documents instead of the frozen golden row\'s pre-fix zero',
+    diffs: Object.freeze([
+      Object.freeze({
+        field: 'effects',
+        old: '@matches:grep|present|0|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|retained=0,paths=0,keys=-;@fs:tree|present|1|c7d7340380c918b0205f247675321844cb4194589d90b1dc0854c6e1ebe72b11|unchanged',
+        new: '@matches:grep|present|1|2a5b51e2901f25b0c8255e41e532d029aa1e062f0e46c0a364a399d4b0be5a86|retained=1,paths=1,keys=a.txt;@fs:tree|present|1|c7d7340380c918b0205f247675321844cb4194589d90b1dc0854c6e1ebe72b11|unchanged',
+      }),
+    ]),
+  }),
+])
 
 /** The divergence ids this module is allowed to cite (the ledger's own set). */
 export const DECLARABLE_DIFFERENCE_IDS = Object.freeze([

@@ -1,5 +1,15 @@
 # UTE-3 PR B2 — SEARCH new-path reproduction (2026-11-20)
 
+> **RE-RUN 2026-12-08 (owner ruling on `SD-SEARCH-1`).** The product seam now
+> supplies the session workspace when a caller omits `grep`'s `path`
+> (`defaultedSearchRootArgv`, `packages/runtime/team-services/src/subprocess.ts`;
+> CORE PATCH BUDGET = 0). `new-path-run.txt`, `negative-controls.txt` and
+> `lane-suite.txt` were re-recorded from real runs on this tree, and the measured
+> state moved from "15 exact / 0 divergences" to "14 exact / 1 declared
+> divergence": `SR-G2-no-path-stdin` now returns 1 match on the repaired path
+> while the frozen golden keeps its PRE-FIX 0-match cell. `gates.txt` and the
+> baseline notes below that predate the re-run are marked where they moved.
+
 Raw transcripts for the second half of the SEARCH family's retirement predicate:
 the **new path** (the pinned next host's own `@deepseek-ai/dsh-tool-fs-search`
 module, mounted on a Member's isolated scope by the SAME product route-C seam
@@ -12,31 +22,34 @@ and executed by the host's own `ToolsService` batch) against the B1 golden rows.
 * new-path host: `0.2.2-rc.5 @ 9c2670d3bce5275e0d1610272958121af87787bb`
   (tag `dsh-v0.2.2-rc.5`, `tests/deepseek-harness-next`)
 
-**No product code changed. No authority moved. No route was switched. No legacy
-file was deleted. CORE PATCH BUDGET = 0.**
+**PR B2 itself changed no product code, moved no authority, switched no route
+and deleted no legacy file. CORE PATCH BUDGET = 0.** (The 2026-12-08 re-run
+described in the banner above DOES carry a product-seam change — the owner-ruled
+`defaultedSearchRootArgv` — so the transcripts in this directory are no longer
+the pre-change snapshot.)
 
 ## Files
 
 | file | what it is |
 |---|---|
-| `new-path-run.txt` | `node tests/ute-g1-search/run-new-path.mjs` — the graded new-path run: 15 `NEW-PATH-VECTOR … PASS` lines, provenance, divergence total, GREEN verdict. **This is the `newPathVerified` evidence pointer.** |
+| `new-path-run.txt` | `node tests/ute-g1-search/run-new-path.mjs` — the graded new-path run: 15 `NEW-PATH-VECTOR … PASS` lines (SR-G2 marked `PASS (declared divergence)`), the pinned `NEW-PATH-DIVERGENCE` cell, provenance, divergence total (`declared=1 observed=1 ids=SD-SEARCH-1-grep-path-default`), GREEN verdict (`exact=14 divergences=1`). **This is the `newPathVerified` evidence pointer.** |
 | `old-path-recapture.txt` | `node tests/ute-g1-search/capture-old-path.mjs` — the old path re-captured on the same tree, `OLD-PATH-GOLDEN compare=identical` against the reviewed fixture (the golden TSV did not move) |
 | `new-path-controls.txt` | `node tests/ute-g1-search/new-path-controls.mjs` — 12 mutation controls, `NEW-PATH-NC-VERDICT GREEN controls=12 failed=0` |
-| `negative-controls.txt` | `node tests/ute-g1-search/negative-controls.mjs` — B1's 8 controls, unchanged, `NC-VERDICT GREEN controls=8 failed=0` |
-| `lane-suite.txt` | `node --test … tests/ute-g1-search/lane-suite.test.mjs` — all 8 lane gates GREEN, one verdict line |
-| `gates.txt` | every repository gate, run verbatim, with its exit status |
+| `negative-controls.txt` | `node tests/ute-g1-search/negative-controls.mjs` — the post-cut battery, `NC-VERDICT GREEN controls=7 failed=0` |
+| `lane-suite.txt` | `node --test … tests/ute-g1-search/lane-suite.test.mjs` — all 8 lane gates GREEN, one verdict line (re-recorded after the 2026-12-08 re-run) |
+| `gates.txt` | every repository gate, run verbatim, with its exit status — **the 2026-11-20 battery, not re-run on 2026-12-08** |
 
 ## Per-vector result (old path = golden row, new path = measured on rc.5)
 
-Every row is **exact**: canonical match set, tree digest `unchanged`,
+Fourteen rows are **exact**: canonical match set, tree digest `unchanged`,
 presented/retained counts, confined spawn count, guard facts, and the refusal
 category through the closed vocabulary (`tests/ute-g1-fs/lib/refusal-categories.mjs`,
-imported — not forked).
+imported — not forked). The fifteenth is the one declared divergence below.
 
 | vector | member | golden outcome / refusal | rc.5 new path | result |
 |---|---|---|---|---|
 | `SR-G1-inlane-match` | grep | allow / — | allow / — | exact |
-| `SR-G2-no-path-stdin` | grep | allow / — (**0 matches**) | allow / — (**0 matches**) | exact |
+| `SR-G2-no-path-stdin` | grep | allow / — (**0 matches**, frozen PRE-FIX) | allow / — (**1 match**, `a.txt`) | **declared divergence** `SD-SEARCH-1-grep-path-default` (field `effects`; route-C behavior unchanged, only the frozen golden is pre-fix) |
 | `SR-G3-outside-denied` | grep | deny / `denied-by-lane` | deny / `denied-by-lane` | exact |
 | `SR-G4-lane-bound` | grep | deny / `denied-by-lane` | deny / `denied-by-lane` | exact |
 | `SR-G5-missing-target` | grep | deny / `missing-path` | deny / `missing-path` | exact |
@@ -54,39 +67,56 @@ imported — not forked).
 Member coverage on this axis: `grep` 9/9 + `glob` 6/6 ⇒ the retirement gate
 derives `unit=2/2`.
 
-## Declared divergences: NONE — and that is a measurement, not an omission
+## Declared divergences: ONE — `SR-G2-no-path-stdin`, `effects` cell
 
-`NEW-PATH-DIVERGENCE-TOTAL declared=0 observed=0 ids=-`.
+`NEW-PATH-DIVERGENCE-TOTAL declared=1 observed=1 ids=SD-SEARCH-1-grep-path-default`.
 
-The run was **expected** (by the task brief) to find at least one legitimate
-non-reproduction around `SR-G2-no-path-stdin`, on the premise that the governed
-row returns 2 matches while route C returns 0. **The measured facts are
-different and are recorded as measured:**
+The 2026-11-20 run of this lane measured **zero** divergences
+(`NEW-PATH-DIVERGENCE-TOTAL declared=0 observed=0`): the path-less `grep`
+returned 0 matches on rc.5 exactly as the golden row records, because the host
+module's argv carries no path operand and the confined child's fd 0 was a
+readable socket, so `rg` searched stdin. That was a measured product defect
+(`SD-SEARCH-1`), not a successful reproduction: the tool description documents a
+missing `path` as the session workspace.
 
-* the B1 golden row for `SR-G2` is `outcome=allow`, `refusal=-`, **0 matches** —
-  that IS the route-C product behaviour, captured and reviewed in B1;
-* the rc.5 new path also returns **0 matches**, for the same
-  generation-independent reason: the host module's `grep` argv carries no path
-  operand when the caller omits `path`, and the confined child's fd 0 is a
-  readable socket, so `rg` searches stdin instead of the workspace;
-* the governed row's 2-match behaviour is a difference between the **route-C
-  face and the governed plane** — already declared as
-  `SD-SEARCH-1-grep-path-default`, blocking and unapproved.
+**2026-12-08 owner ruling**「按语义修正：我们的 seam 在调用方省略 path 时补默认工作区（推荐）」
+resolved it in OUR seam: `defaultedSearchRootArgv` appends `-- <resolved cwd>`
+when an admitted `rg` invocation names no root, and the same allow fact
+discloses it (`SEARCH_ROOT_DEFAULT_NOTES`). The host package is untouched
+(CORE PATCH BUDGET = 0). Measured after the repair, `SR-G2` returns the in-lane
+match:
 
-So the new-vs-old comparison has **zero** divergences, while the semantic-
-difference term stays **unresolved**. Fabricating a divergence to satisfy the
-brief, deleting the vector, or calling `SD-SEARCH-1` resolved would all be
-false; the divergence channel is implemented, exercised by controls, and its
-empty table is asserted in both directions (an undeclared diff is RED, a stale
-declaration is RED).
+* golden (frozen, PRE-FIX): `@matches:grep|present|0|e3b0c442…|retained=0,paths=0,keys=-`
+  plus `@fs:tree` unchanged;
+* repaired path: `@matches:grep|present|1|2a5b51e2…|retained=1,paths=1,keys=a.txt`
+  plus the same `@fs:tree` cell.
 
-The three differences (unchanged from B1, still `blocking:true`,
-`approval:null`, so `semanticDifferencesResolved` stays **false** and the state
-stays `NOT_RETIREABLE`):
+**Causality, measured (do not over-attribute):** on this HEAD the confined
+child's fd 0 is `/dev/null` (`stdin: 'ignore'`) and ripgrep treats the null
+device as "no stdin" and falls back to cwd. Running the PRE-FIX argv by hand
+with `< /dev/null` already returns the match; the same argv with an empty pipe
+returns 0 (and with piped content it searches stdin). So the 2026-11-20
+"0 matches" measurement was the `stdin: 'pipe'` mapping of that era plus the
+missing operand; the seam default is what makes the root explicit, admitted and
+disclosed on the allow fact instead of fd0-dependent.
 
-* `SD-SEARCH-1-grep-path-default`
+Only the `effects` field differs; every other graded field is identical. The
+divergence is declared with its exact `{field, old, new}` cells in
+`tests/ute-g1-search/lib/new-path-compare.mjs`; an undeclared divergence and a
+stale declaration both turn the run RED. The golden is never rewritten: it is
+the pre-fix measurement and stays frozen (`NC-GOLDEN-FROZEN` asserts exactly
+that cell).
+
+The other two differences stay `blocking:true` with `approval:null`, so
+`semanticDifferencesResolved` is **false** and the state stays `NOT_RETIREABLE`:
+
 * `SD-SEARCH-2-grep-vcs-ignore`
 * `SD-SEARCH-3-refusal-surface`
+
+`SD-SEARCH-1` keeps `blocking:false` with a dated `resolution` in the lane-level
+record (`tests/ute-g1-search/lib/semantic-differences.mjs`); the retirement
+ledger still carries it as unapproved because the gate accepts only a
+reference-bound `ute-approval/1` record.
 
 ## Executor provenance (asserted, not assumed)
 
@@ -138,9 +168,13 @@ node --test scripts/ute-retirement-gate.test.mjs                   → 31/31 pas
 node --test scripts/ute-family-inventory.test.mjs                  → 35/35 pass
 ```
 
-`ute-retirement-gate.mjs --all` exits **1** by design: it refuses both
-non-retireable families. Both refusals are the *unapproved* semantic
-differences, not a coverage gap.
+`ute-retirement-gate.mjs --all` exits **1** by design: it refuses every
+non-retireable family. The refusals are the *unapproved* semantic differences
+plus the A1 cut's `UTE_OLD_PATH_PARTIALLY_REMOVED`, not a coverage gap. (That
+gate line, like `gates.txt`, is the 2026-11-20 record; after the 2026-12-08
+re-run `--family search` reports
+`codes=UTE_SEMANTIC_DIFFERENCES_UNRESOLVED,UTE_OLD_PATH_PARTIALLY_REMOVED
+state=NOT_RETIREABLE unit=2/2`, and the lane suite is still 8/8.)
 
 ## §UNKNOWN — what this evidence does NOT establish
 
@@ -158,7 +192,7 @@ differences, not a coverage gap.
   over-cap sampling, glob ORDER (walk-dependent), mid-search cancellation,
   symlink escapes, stream-drain truncation, `--pre`/config steering and
   `spillStore` (the world has none).
-* **The zero-divergence result is bounded by the corpus.** A behavioural
+* **The divergence result is bounded by the corpus.** A behavioural
   difference outside these 15 vectors is not measured by this run; the mutation
   controls prove the comparator would catch it, not that it does not exist.
 * **`rg` version.** Provenance pins the packaged binary's path inside the next

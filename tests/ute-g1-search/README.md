@@ -15,11 +15,14 @@ This lane claims exactly three things:
 3. the **new path** — the pinned next host `0.2.2-rc.5`'s own
    `@deepseek-ai/dsh-tool-fs-search` module, mounted on the Member's isolated
    scope by the same PRODUCT route-C seam and executed by the host's own
-   `ToolsService` batch — reproduces **every one** of the 15 golden rows
-   cell-for-cell, with executor provenance pinned to the next tree.
+   `ToolsService` batch — reproduces 14 of the 15 golden rows cell-for-cell,
+   with executor provenance pinned to the next tree. The 15th (`SR-G2`) is the
+   ONE declared divergence, carried in the total declaration channel with its
+   exact measured old/new cell (§0.1).
 
-It claims **no** retirement and **no** end-to-end confinement proof. All three
-declared semantic differences stay **blocking and unapproved**; see §5 and §7.
+It claims **no** retirement and **no** end-to-end confinement proof. Of the
+three declared semantic differences, one is owner-resolved (2026-12-08) and two
+stay **blocking and unapproved**; see §5 and §7.
 
 ## 0.1 The new path (B2) — what is actually new
 
@@ -44,12 +47,20 @@ supplies is the confined `subprocess` face (the same one B1 measured).
 through `lib/new-path-compare.mjs`, whose declaration channel is total in both
 directions: an undeclared divergence, a stale declaration, a drifted pinned
 value, an unknown difference id, a pending marker or a missing vector are all
-RED. **The measured state is zero divergences** — e.g. the path-less `grep`
-(`SR-G2`) still returns 0 matches on rc.5 exactly as the golden row records,
-because the cause is generation-independent (the host module omits the path
-operand and the confined child's fd 0 is a readable socket). The governed row's
-2-match behaviour remains the declared difference `SD-SEARCH-1`; this lane does
-not resolve it.
+RED. **The measured state is one declared divergence**: the path-less `grep`
+row (`SR-G2`) records the PRE-FIX measurement (0 matches) in the frozen golden,
+while the product now supplies the session workspace as the root the shipped
+`grep`/`glob` description documents (owner ruling 2026-12-08), so the same call
+measures 1 match. **Causality, measured:** on this HEAD the confined child's
+fd 0 is `/dev/null` (`stdin: 'ignore'`), and ripgrep treats the null device as
+"no stdin" and falls back to cwd — running the pre-fix argv by hand with
+`< /dev/null` already returns the match, while the same argv with an empty pipe
+returns 0. The seam default is therefore not the sole reason the row moved; it
+is the reason the ROOT is explicit, vetted and disclosed on the allow fact
+instead of depending on what fd 0 happens to be. The single `effects` cell is
+declared with its exact measured old/new values as
+`SD-SEARCH-1-grep-path-default`; the golden row is never rewritten and the
+declaration is never a standby excuse.
 
 ## 0. Composition — measured first, not assumed
 
@@ -83,12 +94,12 @@ governed kernel/PA mount); see §7.
 | `lib/scenario.mjs` | one execution of one vector; serializes the witnesses; TSV cells |
 | `lib/effect-oracle.mjs` | the witnesses (match set corroborated against the filesystem, tree digest, retention, leak scan) and the TOTAL search→category refusal mapping |
 | `lib/compare.mjs` | field-by-field grading of a capture, and the corpus design-claim check |
-| `lib/semantic-differences.mjs` | the three measured, retirement-blocking differences between the governed row and the product face |
+| `lib/semantic-differences.mjs` | the three measured differences between the governed row and the product face; `SD-SEARCH-1` is owner-resolved (2026-12-08), the other two stay retirement-blocking |
 | `lib/old-path.mjs` | the capture loop (one world per vector) |
 | `capture-old-path.mjs` | CLI: `--write` re-derives the fixture; bare run verifies it |
 | `probe-composition.mjs` | STEP 0 composition measurement |
-| `probe-semantic-differences.mjs` | measures the two argv-level differences on one fixture |
-| `negative-controls.mjs` | 8 controls (2 family-level + 2 per-member + 2 positive arms + 2 composition) |
+| `probe-semantic-differences.mjs` | the B1 argv-level probe; its governed import was deleted by the A1 cut, so the transcript is the measurement of record (see §2) |
+| `negative-controls.mjs` | 7 controls (2 host-free + 1 live retirement pin + 2 per-member lane widenings + frozen fixture + successors) |
 | `lib/host-next.mjs` | tree-anchored resolution of the pinned next host's PUBLIC package entries (containment-checked; no legacy fallback) |
 | `lib/new-path.mjs` | the B2 harness: the next host's real agent + the product route-C seam + the confined `subprocess` face, one fresh world per vector |
 | `lib/new-path-compare.mjs` | grading against the same golden rows with the declared-divergence channel and the executor-provenance check |
@@ -103,14 +114,19 @@ governed kernel/PA mount); see §7.
 
 ```bash
 node tests/ute-g1-search/probe-composition.mjs
-node tests/ute-g1-search/capture-old-path.mjs --write   # re-derive the fixture
 node tests/ute-g1-search/capture-old-path.mjs           # verify: OLD-PATH-GOLDEN compare=identical
-node tests/ute-g1-search/probe-semantic-differences.mjs
-node tests/ute-g1-search/negative-controls.mjs          # NC-VERDICT GREEN controls=8 failed=0
-node tests/ute-g1-search/run-new-path.mjs               # NEW-PATH-VERDICT GREEN vectors=15 exact=15 divergences=0
+node tests/ute-g1-search/negative-controls.mjs          # NC-VERDICT GREEN controls=7 failed=0
+node tests/ute-g1-search/run-new-path.mjs               # NEW-PATH-VERDICT GREEN vectors=15 exact=14 divergences=1
 node tests/ute-g1-search/new-path-controls.mjs          # NEW-PATH-NC-VERDICT GREEN controls=12 failed=0
 node --test --test-force-exit tests/ute-g1-search/lane-suite.test.mjs
 ```
+
+`probe-semantic-differences.mjs` no longer runs on this tree: the governed argv
+builder it imported (`packages/tools/search-family/src/search-backend.mjs`) was
+deleted by the A1 cut. The measurement of record is the B1 transcript
+`dev/agent-workflow/evidence/ute3-search-b1-20261120/semantic-differences.txt`
+(`SD argv` / `SD-PATHLESS`); the post-fix path-less behaviour is measured by
+`run-new-path.mjs`, not by re-running the probe.
 
 All of these are host-free (no boot, no DSH_HOME, no port) but the new-path run
 needs the pinned next host tree (`tests/paths.mjs#NEXT_HOST`, provisioned per
@@ -155,41 +171,46 @@ EXISTS and is INSIDE the lane but is still denied raises
 `REFUSAL_VOCABULARY_INCOMPLETE` — this corpus has never observed that condition
 and refuses to invent a bucket for it.
 
-## 5. Semantic differences (blocking, unapproved)
+## 5. Semantic differences (one owner-resolved, two blocking)
 
-Declared in `lib/semantic-differences.mjs`, measured by
-`probe-semantic-differences.mjs`:
+Declared in `lib/semantic-differences.mjs`; `SD-1`'s post-fix behaviour is
+measured by `run-new-path.mjs`, the other two by the B1 argv probe transcript
+(§2):
 
 | id | what the measurement shows |
 |---|---|
-| `SD-SEARCH-1-grep-path-default` | a path-less `grep` returns **0** matches on the product face (argv carries no path operand; the confined child's fd 0 is a readable socket, so ripgrep reads stdin) while the governed row always appends `.` and returns the real set |
+| `SD-SEARCH-1-grep-path-default` | **RESOLVED 2026-12-08** (owner ruling): a path-less `grep` now searches the session workspace. The seam supplies the resolved cwd as the root operand — the default the shipped description documents — and discloses it on the allow fact; the frozen golden row keeps the PRE-FIX 0-match measurement and its single `effects` divergence is declared. |
 | `SD-SEARCH-2-grep-vcs-ignore` | the same call selects different sets: route C runs `--no-ignore-parent --no-ignore-vcs` (a `.gitignore`d file IS searched), the governed row runs `--no-ignore-parent --no-ignore-global` (it is NOT) |
 | `SD-SEARCH-3-refusal-surface` | every confined denial surfaces as the SAME model-facing text with the cause only in the guard fact (`IO_READ_DENIED` for both a lane denial and a missing target), where the governed row owns a closed per-cause `SEARCH_REFUSAL_TEXT` table |
 
-All three are `blocking: true` with `approval: null`. No owner has approved a
-reinterpretation, so `semanticDifferencesResolved` is **false** — and the lane
-suite asserts that it stays false.
+`SD-SEARCH-1` carries a dated `resolution` (`on: 2026-12-08`, the owner ruling
+verbatim, evidence files) and `blocking: false`; its line still prints
+`approval=PENDING` because the approval channel never fabricates a record.
+`SD-SEARCH-2`/`SD-SEARCH-3` stay `blocking: true` with `approval: null`, so
+`semanticDifferencesResolved` is **false** — and the lane suite asserts that it
+stays false.
 
 ## 6. Negative controls
 
-`negative-controls.mjs` prints one `NC <id> ok|FAIL` line per control, the
-per-member lines `NC-MEMBER grep|glob` / `NC-MEMBER-POSITIVE grep|glob`, and the
-final `NC-VERDICT GREEN controls=8 failed=0`.
+`negative-controls.mjs` prints one `NC <id> ok|FAIL` line per control and the
+final `NC-VERDICT GREEN controls=7 failed=0`; its committed transcript is
+`dev/agent-workflow/evidence/ute3-search-b1-20261120/negative-controls.txt` and
+the lane suite requires it to equal a fresh run byte-for-byte. The 12
+declaration/provenance arms live in `new-path-controls.mjs`.
 
 | control | mutation | what turns RED |
 |---|---|---|
 | `NC-HARNESS-BITES` | flip the `SR-G1` match digest in memory | the comparator must report the `effects` field |
-| `NC-CATEGORY-TOTAL` | feed the classifier an unexplained refusal | must raise `REFUSAL_VOCABULARY_INCOMPLETE`; `unknown` must be unreachable from every entry |
+| `NC-CATEGORY-TOTAL` | feed the classifier an unexplained refusal | must raise `REFUSAL_VOCABULARY_INCOMPLETE`; `unknown` must be unreachable and the vocabulary must stay at nine categories |
+| `NC-RETIRED-SHADOW-ABSENT` | live-mount route C and inspect the attach | the post-cut attach must append no PD-16 shadow; the two deleted modules must stay gone |
 | `NC-MEMBER grep` | widen ONLY the read lane around `SR-G3` | the same call succeeds and returns the planted secret |
 | `NC-MEMBER glob` | widen ONLY the read lane around `SR-L2` | the same walk succeeds and lists the out-of-lane path |
-| `NC-MEMBER-POSITIVE grep` | none (re-run unmodified) | the `SR-G3` golden row must still reproduce |
-| `NC-MEMBER-POSITIVE glob` | none (re-run unmodified) | the `SR-L2` golden row must still reproduce |
-| `NC-SHADOW-LOAD-BEARING` | dispose the realm's own PD-16 search shadow | the refused out-of-lane `grep` succeeds with the secret |
-| `NC-STDIN-LOAD-BEARING` | the same disposal on `SR-G2` | the path-less zero becomes real matches |
+| `NC-GOLDEN-FROZEN` | read the fixture instead of trusting it | the fixture must stay 15 rows, un-re-recorded, and `SR-G2` must still carry its PRE-FIX 0-match cell (the new path's single match there is a declared divergence, never a re-record) |
+| `NC-SUCCESSORS-EXIST` | stat the named successors | a missing/empty successor, or a frozen licence not booking this lane, must RED |
 
 The widening changes the declared **authority**, never the implementation: a
 refusal that disappears under a wider lane was the lane's decision. The shadow
-disposal is the realm's own API (`disposeNativeToolModules`), not a test-only
+control is the realm's own API (`disposeNativeToolModules`), not a test-only
 mount.
 
 ## 7. What this lane does NOT prove (UNKNOWN, stated)
@@ -197,9 +218,10 @@ mount.
 * **The new path is REPRODUCED, not semantically resolved.**
   `newPathVerified=true`, `semanticDifferencesResolved=false`,
   `negativeControlsPass=true`, `oldBaseline=true` ⇒ retirement is still
-  forbidden. Zero declared divergences is a measurement of equal *effects* on
-  this corpus, not a claim that the two implementations are equivalent: the
-  three declared differences (§5) are exactly the ways they are not.
+  forbidden. `14 exact + 1 declared divergence` is a measurement of equal
+  *effects* on this corpus, not a claim that the two implementations are
+  equivalent: the three declared differences (§5) are exactly the ways they are
+  not, and only one of them is resolved.
 * **The next host's `rg` is the packaged binary inside the next tree.** The
   provenance check asserts containment; it does not pin a version string of
   `@vscode/ripgrep` beyond what the tree ships.
@@ -218,6 +240,9 @@ mount.
   ORDER, mid-search cancellation, symlink escapes, stream-drain truncation,
   `--pre`/config steering, and `spillStore` (the world has none, so the fixture
   pins the deterministic "complete result could not be saved" branch).
-* **One measured product defect is recorded, not fixed**:
-  `SD-SEARCH-1-grep-path-default` (path-less `grep` = zero matches). Fixing it is
-  a product task with its own baseline movement.
+* **The path-less default is fixed in OUR seam, not in the host.** Owner ruling
+  2026-12-08 resolved `SD-SEARCH-1-grep-path-default` by having the seam supply
+  the resolved session workspace when the caller omits a root
+  (`defaultedSearchRootArgv`). The host package is untouched (CORE PATCH
+  BUDGET = 0) and the frozen golden keeps its PRE-FIX cell, so the fix shows up
+  here as the one declared divergence rather than as a re-record.

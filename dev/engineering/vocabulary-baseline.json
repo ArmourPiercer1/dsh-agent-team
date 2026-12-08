@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "bc006cdfab7c13dd3cb726b917b308480149c92d",
+  "generated_from": "a8544be0f72d31439dfcea731f94c6d1a80b3ebe",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1268,11 +1268,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 378,
+        "files": 379,
         "path": 151,
-        "identifier": 7225,
+        "identifier": 7228,
         "prose": 192,
-        "occurrences": 7568
+        "occurrences": 7571
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1705,7 +1705,7 @@
         },
         "packages/runtime/test/a5sf-bl16-grep-realm.test.ts": {
           "path": 1,
-          "identifier": 21
+          "identifier": 22
         },
         "packages/runtime/test/a5sf-confined-subprocess.test.ts": {
           "path": 1,
@@ -2077,6 +2077,9 @@
         "tests/ute-g1-search/golden/old-path.meta.txt": {
           "identifier": 3
         },
+        "tests/ute-g1-search/lane-suite.test.mjs": {
+          "identifier": 1
+        },
         "tests/ute-g1-search/lib/effect-oracle.mjs": {
           "identifier": 1
         },
@@ -2087,7 +2090,7 @@
           "identifier": 5
         },
         "tests/ute-g1-search/lib/semantic-differences.mjs": {
-          "identifier": 1
+          "identifier": 2
         },
         "tests/ute-g1-search/lib/world.mjs": {
           "identifier": 10
@@ -3045,11 +3048,11 @@
     },
     "ute": {
       "totals": {
-        "files": 229,
+        "files": 231,
         "path": 140,
-        "identifier": 1696,
+        "identifier": 1710,
         "prose": 0,
-        "occurrences": 1836
+        "occurrences": 1850
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3106,7 +3109,7 @@
         },
         "dev/agent-workflow/ledgers/ute-retirement.json": {
           "path": 1,
-          "identifier": 62
+          "identifier": 68
         },
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 43
@@ -3219,7 +3222,13 @@
         "packages/runtime/team-services/src/mount.ts": {
           "identifier": 1
         },
+        "packages/runtime/team-services/src/subprocess.ts": {
+          "identifier": 1
+        },
         "packages/runtime/test/a5-pindir-reserved-native.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/a5sf-confined-subprocess.test.ts": {
           "identifier": 1
         },
         "packages/runtime/test/u6-pr2-review-r1.test.ts": {
@@ -3598,7 +3607,7 @@
         },
         "tests/ute-g1-search/lane-suite.test.mjs": {
           "path": 1,
-          "identifier": 13
+          "identifier": 15
         },
         "tests/ute-g1-search/lib/compare.mjs": {
           "path": 1,
@@ -3634,7 +3643,7 @@
         },
         "tests/ute-g1-search/lib/semantic-differences.mjs": {
           "path": 1,
-          "identifier": 6
+          "identifier": 10
         },
         "tests/ute-g1-search/lib/world.mjs": {
           "path": 1,
@@ -5581,6 +5590,17 @@
         "round nnn"
       ],
       "files": 2
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "2026-12-08 seam repair: defaultedSearchRootArgv + its tests and dated declarations legitimately cite the ute lane identifiers; occurrences grow by the new code only; the tree-wide file count stays 924, two files newly carry the marker",
+      "occurrences": 17,
+      "entries": 8,
+      "markers": [
+        "a5sf",
+        "ute"
+      ],
+      "files": 6
     }
   ]
 }

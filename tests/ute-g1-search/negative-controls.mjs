@@ -23,8 +23,10 @@
  *   NC-MEMBER glob (was NC-NEW-PATH-LANE-BITES-GLOB), same law. The two ids
  *   are the retirement unit's members, so the frozen ledger's
  *   `NC-MEMBER <member>` coverage contract still has a REAL control per member.
- *   NC-GOLDEN-FROZEN            the 15-row fixture was NOT re-recorded: the new
- *                               path reproduces every cell byte-for-byte.
+ *   NC-GOLDEN-FROZEN            the 15-row fixture was NOT re-recorded: the
+ *                               path-less grep row still carries its PRE-FIX
+ *                               0-match cell (the new path's match on it is a
+ *                               DECLARED divergence, never a re-record).
  *   NC-SUCCESSORS-EXIST         the named successors are on disk.
  *
  * Transcript re-recorded under `accepted_by=round81-a1-cut`; the B1 transcript is
@@ -45,7 +47,7 @@ import {
   subjectRow,
 } from '../ute-g1-shared/retirement.mjs'
 import { CORPUS } from './lib/corpus.mjs'
-import { compareRecord, parseGolden } from './lib/compare.mjs'
+import { compareRecord, effectOf, parseGolden } from './lib/compare.mjs'
 import { REFUSAL_CATEGORIES, RefusalVocabularyError, classifySearchRefusal } from './lib/effect-oracle.mjs'
 import { loadNewPathSurface, runVector } from './lib/new-path.mjs'
 
@@ -142,8 +144,17 @@ const controls = [
     run: () => {
       if (golden.length !== CORPUS.length) throw new Error(`the fixture carries ${String(golden.length)} rows but the corpus has ${String(CORPUS.length)}`)
       const text = readFileSync(GOLDEN, 'utf8')
-      if (/accepted_by=round81-a1-cut/u.test(text)) throw new Error('the search golden was re-recorded although the new path reproduces every cell')
-      return `vectors=${String(golden.length)} re-recorded=no (new path reproduces every cell)`
+      if (/accepted_by=round81-a1-cut/u.test(text)) throw new Error('the search golden was re-recorded to make the new path look exact')
+      // The ONE cell where "frozen" is load-bearing post-fix: the path-less
+      // grep row must still carry its PRE-FIX measurement (0 matches). The new
+      // path's single match is a declared divergence, never a re-record.
+      const pathless = golden.find((row) => row.id === 'SR-G2-no-path-stdin')
+      if (pathless === undefined) throw new Error('the frozen fixture lost its SR-G2 path-less row')
+      const frozen = effectOf(pathless, '@matches:grep')
+      if (frozen === undefined || frozen.bytes !== 0 || frozen.mode !== 'retained=0,paths=0,keys=-') {
+        throw new Error(`the frozen SR-G2 row no longer records the PRE-FIX 0-match cell: ${JSON.stringify(frozen)}`)
+      }
+      return `vectors=${String(golden.length)} re-recorded=no (SR-G2 keeps its PRE-FIX 0-match cell; the single match is a declared divergence)`
     },
   },
   {
