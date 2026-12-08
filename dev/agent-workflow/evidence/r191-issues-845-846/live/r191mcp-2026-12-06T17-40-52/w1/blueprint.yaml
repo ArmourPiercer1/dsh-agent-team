@@ -1,0 +1,120 @@
+---
+schemaVersion: 5
+blueprintId: team.r191-w1-face
+revision: "1"
+requirements: []
+leader:
+  templateId: leader
+  persona: "You are the r191 W1 leader. The team is governed."
+  capabilities:
+    teamTools:
+      kind: allow
+      items:
+        - team_list_members
+        - team_create_member
+        - team_delegate
+        - team_collect
+        - team_list_pending_control
+        - team_resolve_control
+        - team_request_control
+    builtinToolDeny: []
+    skills:
+      kind: allow
+      items: []
+    mcp:
+      kind: deny
+members:
+  - templateId: worker
+    persona: "You are the r191 W1 member. Call exactly the tool you are asked to call."
+    capabilities:
+      teamTools:
+        kind: deny
+      builtinToolDeny: []
+      skills:
+        kind: allow
+        items: []
+      mcp:
+        kind: allow
+        items:
+          - r191_row_srv
+      permissions:
+        default: ask
+        allow: []
+        ask:
+          - tool: bash
+            resource:
+              kind: any
+        deny: []
+teamEnvelope:
+  allow:
+    - assign-task
+    - create-member
+    - send-message
+    - report-progress
+    - request-control
+  deny: []
+memberEnvelopes:
+  - templateId: worker
+    envelope:
+      allow:
+        - send-message
+        - report-progress
+        - request-control
+      deny: []
+permissionMutationEnvelope:
+  rules: []
+teamHardEnvelope:
+  rules: []
+policyStates: []
+metadata: {}
+memberIoCeilings:
+  - templateId: worker
+    io:
+      read:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace"]
+        ask: []
+        deny: []
+      network:
+        mode: allow
+toolBindings:
+  - owner: dsh.subprocess
+    name: bash
+    authorization: ask
+    io:
+      read:
+        mode: all
+        deny: []
+      write:
+        mode: all
+        deny: []
+      network:
+        mode: allow
+    execution:
+      implementationOrigin: dsh-native
+      executionBoundary: confined-subprocess
+  - owner: dsh.fs
+    name: write
+    authorization: allow
+    io:
+      read:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace"]
+        ask: []
+        deny: []
+      network:
+        mode: allow
+    execution:
+      implementationOrigin: dsh-native
+      executionBoundary: trusted-host
+---

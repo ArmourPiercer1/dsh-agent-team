@@ -1,0 +1,3 @@
+ABSENT /work/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w4/trial-workspace/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w4/trial-workspace/work/report.md

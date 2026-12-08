@@ -559,8 +559,19 @@ export interface WorkStatusEntry {
     readonly instanceId?: string;
     /** The durable sequence of the admission fact. */
     readonly admittedSequence?: number;
+    /**
+     * issue #871 (additive): the durable admission fact row's own ISO-8601
+     * `createdAt`. It is the RECORDED time, never a projection-time clock read,
+     * so a Leader can compute staleness (`now - admittedAt`) and tell a unit
+     * that was just admitted from one that has been silent for forty minutes.
+     * Absent when the read cannot establish it (honest unknown, no fabricated
+     * value).
+     */
+    readonly admittedAt?: string;
     /** The durable sequence of the settlement fact. */
     readonly settledSequence?: number;
+    /** issue #871 (additive): the settlement fact row's own ISO-8601 `createdAt`. */
+    readonly settledAt?: string;
     /** The persisted member result (only when the settlement fact carries
      *  the CCR-5 `memberResult` — served verbatim). */
     readonly memberResult?: WorkDeliveryResult;
@@ -570,12 +581,106 @@ export interface WorkStatusEntry {
     readonly workOutcome?: 'settled' | 'delivery-failed';
     /** True while `running`: a same-token re-delegate resumes the unit. */
     readonly resumePossible?: boolean;
+    /**
+     * issue #871 (additive): while `running`, the ISO-8601 time of the LATEST
+     * event on the unit's child session (the live liveness read — see
+     * {@link WorkLivenessPort}). This is what a wedged LLM stream makes
+     * invisible: `admittedAt` alone cannot tell "started four minutes ago and
+     * is working" from "started four minutes ago and has been silent for
+     * three". Absent when the read cannot observe it (no live handle, no
+     * session log, or a port that does not answer) — honest unknown, never a
+     * fabricated time (`admittedAt` remains the durable fallback).
+     */
+    readonly lastActivityAt?: string;
+    /**
+     * issue #871 (additive): the closed kind of that latest observed event
+     * (`turn/start`, `step/start`, `assistant/message`, `llm/retry`, …), so
+     * "the member is inside step 4's stream" is readable, not inferred.
+     */
+    readonly lastActivityKind?: string;
+    /**
+     * issue #871 (additive): the LATEST LLM failure the child session recorded
+     * (`llm/retry` → `failure.code`/`failure.message`, or a `turn/end` with
+     * reason `error`). This is the `pi-ai stream idle timeout` class of fault
+     * that used to be entirely absent from the receipt. Absent when the live
+     * log carries no failure (and always absent for terminal entries — the
+     * durable settlement carries the business outcome).
+     */
+    readonly lastStepFailure?: {
+        readonly code: string;
+        readonly message?: string;
+        /** ISO-8601 time of the failure event on the child session log. */
+        readonly at?: string;
+    };
+    /**
+     * issue #871 (additive): `now - lastActivityAt` in milliseconds (falling
+     * back to `admittedAt` when no live activity was observed). Computed by
+     * the read itself from the injected clock, so every caller sees the same
+     * staleness number; absent when neither time is known or the clock is not
+     * injected.
+     */
+    readonly stalledForMs?: number;
     /** The stable diagnostic code + message (`unavailable` entries without
      *  a persisted memberResult: `WORK_TOKEN_UNKNOWN` /
      *  `WORK_RESULT_NOT_PERSISTED` / `WORK_DELIVERY_FAILED`). */
     readonly error?: {
         readonly code: string;
         readonly message: string;
+    };
+}
+/**
+ * issue #871: the work-unit LIVENESS read — the live counterpart of the
+ * durable work-status ledger read.
+ *
+ * Why it exists: the durable facts say a unit was admitted and not settled,
+ * so `status: 'running'` kept being reported for a member whose LLM stream
+ * had died (`pi-ai stream idle timeout after 300000ms`): no `step/end`, no
+ * `turn/end`, no settlement, no failure code anywhere in the receipt. The
+ * child session's OWN event log already records `step/start` /
+ * `llm/retry` / `turn/end` — this port exposes a bounded PEEK at it.
+ *
+ * Contract: READ-ONLY and non-creating. An implementation MUST NOT create,
+ * resume, activate or deliver to an agent to answer (`team_collect` is a
+ * lock-free read and must stay one); when no live handle exists it returns
+ * `undefined` and the projection reports no liveness (honest unknown —
+ * never a fabricated timestamp, never a synthetic failure).
+ */
+export interface WorkLivenessPort {
+    /**
+     * Observe one admitted work unit's live child session.
+     * @param args - the durable identifiers of the unit, as read from the
+     *   admission fact (`childSessionId` is present on facts admitted by the
+     *   current production glue; `instanceId` and `admittedAt` are the
+     *   fallbacks for older facts).
+     * @returns the liveness snapshot, or `undefined` when nothing live can
+     *   be observed for this unit.
+     */
+    inspect(args: {
+        readonly rootSessionId: string;
+        readonly instanceId?: string;
+        readonly childSessionId?: string;
+        readonly admittedAt?: string;
+    }): WorkLivenessSnapshot | undefined;
+}
+/**
+ * issue #871: one work unit's live-liveness snapshot (see
+ * {@link WorkLivenessPort}). Every field is an OBSERVATION of the child
+ * session's own event log; nothing here is derived from wall-clock guesses
+ * or from the durable work facts. All fields optional: a snapshot may know
+ * only the latest activity time.
+ */
+export interface WorkLivenessSnapshot {
+    /** ISO-8601 time of the latest event on the child session log. */
+    readonly lastActivityAt?: string;
+    /** The `type` of that latest event (`step/start`, `llm/retry`, …). */
+    readonly lastActivityKind?: string;
+    /** The latest recorded LLM failure (`llm/retry` failure, or a failed
+     *  `turn/end`), verbatim from the event payload. */
+    readonly lastStepFailure?: {
+        readonly code: string;
+        readonly message?: string;
+        /** ISO-8601 time of the failure event. */
+        readonly at?: string;
     };
 }
 /**
@@ -791,6 +896,10 @@ export interface TeamRuntimeOptions {
     /** The in-facade activity-interval writer (P8-S3). Absent in the P6-T2
      *  default wiring: no work-unit activity interval is opened/closed. */
     readonly workActivity?: WorkActivityPort;
+    /** issue #871: the LIVE work-unit liveness peek used by the `work-status`
+     *  read (`team_collect`). Absent: the read reports durable facts only
+     *  (`admittedAt`), exactly as before. Read-only and non-creating. */
+    readonly workLiveness?: WorkLivenessPort;
     /** The async work-completion (wake-up) notification port
      *  (work-completion-wakeup plan §6). After a DETACHED
      *  (`execution: 'async'`) work unit settles, the router's completion

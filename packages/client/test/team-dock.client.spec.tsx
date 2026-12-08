@@ -92,10 +92,10 @@ function snapshot(overrides: Partial<TeamUiSnapshot> = {}): TeamUiSnapshot {
 
 function panelProps(
   team: TeamUiSnapshot = snapshot(),
-  openTeamTab: () => void = vi.fn(),
+  openTeamTab: (sessionId: string) => void = vi.fn(),
   dict: Record<string, string> = zh,
 ): Parameters<typeof TeamDockPanel>[0] {
-  return { snapshot: team, openTeamTab, t: makeTranslate(dict) }
+  return { sessionId: 'session-dock-1', snapshot: team, openTeamTab, t: makeTranslate(dict) }
 }
 
 /** One minimal projection frame (plain object; the branded ids are wire-level here). */
@@ -156,7 +156,7 @@ function dockProps(
   mirror: TeamProjectionMirror,
   sessionId: string,
   overrides: {
-    openTeamTab?: () => void
+    openTeamTab?: (sessionId: string) => void
     ensureProjection?: (id: string) => Promise<void>
     dict?: Record<string, string>
   } = {},
@@ -186,11 +186,11 @@ describe('TeamDockPanel', () => {
     // team-wide summary count (2); the D12 leading separator after the title
     // renders with the readout.
     expect(container.querySelector('[data-dock-readout]')?.textContent)
-      .toBe('1 运行中\u2002·\u20022 待裁决')
+      .toBe('1 已激活\u2002·\u20022 待裁决')
     expect(container.querySelector('[data-dock-sep]')?.textContent).toBe('\u2002·\u2002')
     // The jump entry's accessible name derives from its content, keeping the
     // D12 resident readout exposed to assistive tech (no aria-label override).
-    expect(screen.getByRole('button', { name: /团队.*1 运行中.*2 待裁决/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /团队.*1 已激活.*2 待裁决/ })).toBeTruthy()
   })
 
   it('omits the zero-count readout segments and keeps a bare title when both are zero', () => {
@@ -224,7 +224,7 @@ describe('TeamDockPanel', () => {
       ledgerSummary: { latestSequence: 0, totalEntries: 0, byCategory: { ...ZERO_CATEGORIES }, pendingControlCount: 0 },
     })
     const runningRender = render(<TeamDockPanel {...panelProps(runningOnly)} />)
-    expect(runningRender.container.querySelector('[data-dock-readout]')?.textContent).toBe('1 运行中')
+    expect(runningRender.container.querySelector('[data-dock-readout]')?.textContent).toBe('1 已激活')
     expect(runningRender.container.querySelector('[data-dock-sep]')?.textContent).toBe('\u2002·\u2002')
     runningRender.unmount()
   })
@@ -257,7 +257,7 @@ describe('TeamDockPanel', () => {
     expect(members[2]?.dataset.memberStatus).toBe('created')
     // The state dot is aria-hidden and paired with the status in the row label.
     expect(members[0]?.getAttribute('aria-label')).toBe('Lead 已创建')
-    expect(members[1]?.getAttribute('aria-label')).toBe('Alpha 运行中')
+    expect(members[1]?.getAttribute('aria-label')).toBe('Alpha 已激活')
     // Activity rows: subject plus the status label, in snapshot order.
     const activities = container.querySelectorAll<HTMLElement>('[data-dock-activity]')
     expect(activities).toHaveLength(2)
@@ -313,6 +313,9 @@ describe('TeamDockPanel', () => {
     expect(jump.getAttribute('aria-label')).toBeNull()
     fireEvent.click(jump)
     expect(openTeamTab).toHaveBeenCalledTimes(1)
+    // R145 (issue #832): the seam-blocked jump now ADDRESSES the hint to the
+    // clicked session, so the callback must receive that session id.
+    expect(openTeamTab).toHaveBeenCalledWith('session-dock-1')
     // The jump entry is the anchor, not the collapse control.
     expect(container.querySelector('[data-team-dock-expanded]')).toBeNull()
   })
@@ -321,7 +324,7 @@ describe('TeamDockPanel', () => {
     const { container } = render(<TeamDockPanel {...panelProps(snapshot(), vi.fn(), en)} />)
     expect(container.querySelector('[data-dock-title]')?.textContent).toBe('Team')
     expect(container.querySelector('[data-dock-readout]')?.textContent)
-      .toBe('1 running\u2002·\u20022 pending')
+      .toBe('1 activated\u2002·\u20022 pending')
     fireEvent.click(container.querySelector<HTMLElement>('[data-team-dock-toggle]')!)
     expect(container.querySelectorAll('[data-dock-member]')).toHaveLength(3)
     expect(screen.queryByText('No activity progress yet')).toBeNull()
@@ -348,7 +351,7 @@ describe('TeamDock', () => {
     const { container } = render(<TeamDock {...dockProps(MIRROR, MEMBER, { ensureProjection })} />)
     expect(container.querySelector('[data-team-dock]')).toBeTruthy()
     expect(container.querySelector('[data-dock-readout]')?.textContent)
-      .toBe('1 运行中\u2002·\u20022 待裁决')
+      .toBe('1 已激活\u2002·\u20022 待裁决')
     expect(ensureProjection).not.toHaveBeenCalled()
   })
 
@@ -360,6 +363,16 @@ describe('TeamDock', () => {
     expect(view0.container.querySelector('[data-team-dock]')).toBeTruthy()
     expect(ensureProjection).toHaveBeenCalledTimes(1)
     view0.unmount()
+  })
+
+  it('tells the blank-session truth in both dictionaries (R161, issue #832)', () => {
+    // Measured on installed .29: a restored-but-blank Team root renders the
+    // hero with `hideChrome`, so no 对话/轨迹/团队 tab strip exists at all.
+    // The old notice pointed at that absent strip; the copy now names the
+    // step that makes it appear (the first message), in both languages.
+    expect(zh['dock.jumpHint']).toContain('第一条指令')
+    expect(zh['dock.jumpHint']).toContain('标签')
+    expect(en['dock.jumpHint']).toContain('first message')
   })
 
   it('threads the jump callback through the adapter to the jump entry (D13)', () => {

@@ -1,0 +1,22 @@
+=== I2 tamper frozen row r169-legacy-plain@1 (schemaVersion 3 -> 2)
+port free
+VERSION-FLIPPED r169-legacy-plain@1 true
+---
+schemaVersion: 2
+blueprintId: r169-legacy-plain
+revision: "1"
+displayName: "R169 Legacy Plain (no capabilities; preset check)"
+description: "Round-169 world: a legacy-mode team used to check that a shipped runtime preset actually mounts."
+=== BOOT3
+token_after_polls=18
+login=303
+ready_http=200 attempts=1
+I2 get http=200
+{"ok":false,"code":"BLUEPRINT_MIGRATION_REQUIRED","message":"Blueprint r169-legacy-plain@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start","reason":"domain-error","causeCode":"BLUEPRINT_MIGRATION_REQUIRED"}
+I2 causeDetails={"blueprintId":"r169-legacy-plain","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}
+I2 list http=200
+{"blueprintId":"r169-legacy-plain","revisions":[1],"revisionStates":[{"revision":1,"schemaVersion":2,"migrationState":"migration-required"}]}
+=== STOP HOST3
+port_after_stop=000
+ss_clean
+=== REDACT

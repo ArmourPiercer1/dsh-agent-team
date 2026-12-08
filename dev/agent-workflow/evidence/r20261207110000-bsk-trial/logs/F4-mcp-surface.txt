@@ -1,0 +1,29 @@
+F4 — optional MCP toolCallTimeoutMs (#860) surface, .48 installed tree vs .49 installed tree
+Observed on disk; no MCP server is configured in this trial row (mcpServers: []) so no UI surface exists.
+
+=== tests/homes/r20261207070000-bsk/w1
+-- package version:
+0.3.0-trial.48
+-- agent-bindings.mjs timeout lines:
+   1546:          toolCallTimeoutMs: 15_000,
+-- mcp-supply.js timeout validation:
+-- cordis.patch.yml mcpServers:
+   315:    mcpServers: []
+
+=== tests/homes/r20261207110000-bsk/w1
+-- package version:
+0.3.0-trial.49
+-- agent-bindings.mjs timeout lines:
+   1550:          toolCallTimeoutMs: server.toolCallTimeoutMs ?? 15_000,
+-- mcp-supply.js timeout validation:
+   2: * Upper bound of a per-server `toolCallTimeoutMs` (issue #860): the value
+   7:const MCP_TOOL_CALL_TIMEOUT_MAX_MS = 2_147_483_647;
+   11: * value must be an integer in `1..MCP_TOOL_CALL_TIMEOUT_MAX_MS`. `hint`
+   21:        value > MCP_TOOL_CALL_TIMEOUT_MAX_MS) {
+   22:        return `${hint} toolCallTimeoutMs must be an integer in 1..${MCP_TOOL_CALL_TIMEOUT_MAX_MS}`;
+   95:            const timeoutIssue = mcpToolCallTimeoutIssue(entry.toolCallTimeoutMs, 'mcpServers entry');
+   134:        : mcpToolCallTimeoutIssue(mcpServer.toolCallTimeoutMs, 'mcpServer');
+-- cordis.patch.yml mcpServers:
+   326:    mcpServers: []
+
+DELTA: .48 hardcodes 15_000; .49 uses server.toolCallTimeoutMs ?? 15_000 (default identical, config-only, no UI).

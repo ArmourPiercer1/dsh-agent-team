@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-03T04:04:27.655Z",
+  "head": "655a91a50f370d55200aad95f4de2d8a272a49c2",
+  "hostTree": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-alpha",
+  "hostSha": "841f76d3c51966375ebed9b25512ebce4ac02079",
+  "pin": "841f76d3c51966375ebed9b25512ebce4ac02079",
+  "driverSha256": "389b3343f642c0da8156257971c73a28520cfe0e586133003dd8254296949187",
+  "jsSubstitutions": [
+    {
+      "expression": "(process.env.A5SF_WEB_TEST_ENDPOINTS ?? '').split(',').map((entry) => entry.trim()).filter((entry) => entry !== '')",
+      "value": []
+    },
+    {
+      "expression": "process.env.A5SF_WEB_SEARCH_BASE_URL ?? 'https://api.exa.ai'",
+      "value": "https://api.exa.ai"
+    },
+    {
+      "expression": "process.env.A5SF_WEB_SEARCH_API_KEY ?? process.env.EXA_API_KEY ?? ''",
+      "value": ""
+    },
+    {
+      "expression": "process.platform === 'win32'",
+      "value": false
+    },
+    {
+      "expression": "process.platform === 'win32'",
+      "value": false
+    }
+  ],
+  "command": "node tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs"
+}

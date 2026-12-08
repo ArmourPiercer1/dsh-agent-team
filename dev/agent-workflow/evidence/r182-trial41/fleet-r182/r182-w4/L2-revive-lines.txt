@@ -1,0 +1,4 @@
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '216ecce7-9ce8-4eab-ae2e-e9d10cbc65ab' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root 'b596cd49-4687-4dba-93ef-69836858fd41' in-process (live Leader + team tool surface)
+9:[dsh-agent-team] ISSUE #826: revived durable Team root '536b2f68-3bdc-49fe-aef5-3696bd0b8020' in-process (live Leader + team tool surface)
+10:[dsh-agent-team] ISSUE #826: revived durable Team root '6ddc6550-b9b3-44e5-8a97-eea2c19c4793' in-process (live Leader + team tool surface)

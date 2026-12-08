@@ -1,0 +1,21 @@
+C0 install-byte proof 2026-12-06T13:32:29Z
+$ grep -c TEAM_RUNTIME_OPERATION_FAILED $H/packages/runtime/dist/packages/runtime/admission/errors.js
+1
+$ grep -c TEAM_RUNTIME_OPERATION_FAILED $H/packages/runtime/dist/packages/remote/src/handlers/dispatch.js
+1
+$ grep -c TEAM_RUNTIME_OPERATION_FAILED $H/packages/client/composition-shim/client-bundle.js
+1
+$ grep -c OPERATION_FAILED $H/packages/runtime/dist/packages/runtime/admission/gate.js   # literal absent; constant reference
+4
+$ node -p require('./tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/package.json').version
+0.3.0-trial.46
+$ sha256sum .artifacts/r190/fixtures/C-ask-unenforceable.yaml tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/blueprints 2>/dev/null
+24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc  .artifacts/r190/fixtures/C-ask-unenforceable.yaml
+24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc  tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/../../../../blueprints/C-ask-unenforceable.yaml
+
+files containing the literal:
+<pkg>/packages/runtime/dist/packages/remote/src/handlers/dispatch.d.ts
+<pkg>/packages/runtime/dist/packages/remote/src/handlers/dispatch.js
+<pkg>/packages/runtime/dist/packages/runtime/admission/errors.d.ts
+<pkg>/packages/runtime/dist/packages/runtime/admission/errors.js
+<pkg>/packages/client/composition-shim/client-bundle.js

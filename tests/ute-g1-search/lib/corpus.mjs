@@ -16,8 +16,9 @@
  * for the witnesses each field is derived from.
  *
  * COVERAGE, and the gaps stated:
- *   grep: in-lane match, the path-less stdin arm (the measured product
- *   behaviour, see SR-G2), out-of-lane denial, a bound-subtree denial, a
+ *   grep: in-lane match, the path-less default-root arm (see SR-G2; the
+ *   product now supplies the session workspace the definition documents),
+ *   out-of-lane denial, a bound-subtree denial, a
  *   missing target, an invalid pattern, cancellation before dispatch, the
  *   retention/limit boundary (250 of 300), and a binary-file arm.
  *   glob: a known in-lane path set, out-of-lane denial, a bound-subtree denial,
@@ -83,10 +84,10 @@ export const CORPUS = Object.freeze([
     expect: {
       outcome: 'allow',
       refusal: null,
-      matches: { count: 0, paths: [] },
+      matches: { count: 1, paths: ['a.txt'] },
       fsUnchanged: true,
     },
-    note: 'MEASURED PRODUCT FACT: the host `grep` description says a missing `path` defaults to the session workspace, but on the confined face the path operand is omitted from argv and the child\'s fd 0 is a readable socket, so ripgrep searches stdin and answers ZERO matches. Recorded as the product behaviour (a semantic difference from the governed plane, which always passes `.`), never as a lane refusal',
+    note: 'POST-FIX PRODUCT BEHAVIOUR (owner ruling 2026-12-08): a missing `path` defaults to the session workspace, exactly as the shipped `grep`/`glob` description documents. The seam supplies the resolved cwd as the root operand (disclosed on the allow fact), so the call finds the in-lane match instead of reading the child\'s stdin. The frozen golden row is the PRE-FIX measurement (0 matches) and is declared as the single divergence `SD-SEARCH-1`, never rewritten',
   },
   {
     id: 'SR-G3-outside-denied',

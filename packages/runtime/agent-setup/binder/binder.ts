@@ -54,7 +54,7 @@
  * The binder NEVER writes the durable truth: it holds only the injected
  * READ-ONLY {@link TeamDomainReadHandle} (ruling R28; DevPlan §18.1 "binder
  * 负责安装 overlay，不拥有 TeamDomain truth"). It never emits any Team
- * SessionEvent vocabulary (vNext has no Team SessionEvents — the recorded
+ * SessionEvent vocabulary (Team mode has no Team SessionEvents — the recorded
  * events are the public Agent setup/session events of
  * {@link AGENT_SETUP_EVENT_NAMES}).
  *

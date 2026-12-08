@@ -1,0 +1,16 @@
+== version (expect 0.3.0-trial.41) ==
+0.3.0-trial.41
+== install.log tag ==
+18:+ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.41
+== grep TEAM_BLUEPRINT_SOURCE_INVALID blueprint-authority.js ==
+3
+== grep TEAM_BLUEPRINT_NOT_FOUND blueprint-authority.js ==
+3
+== grep TEAM_BLUEPRINT_SOURCE_INVALID remote dispatch.js ==
+3
+== boot log mount/skill lines ==
+1:[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+== installed root (readlink -f) ==
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3/profiles/web/node_modules/dsh-agent-team
+== boot failure scan ==
+no BOOT_FAILED/bootstrap FAILED

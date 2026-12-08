@@ -46,6 +46,20 @@ export const TEAM_IO_DENIAL_CODES = [
    */
   'IO_ASK_REQUIRES_APPROVAL',
   /**
+   * R3 (owner ruling 20261124-0151 §2) — an `ask` was consumed, a receipt was
+   * presented, and the Provider REFUSED it: the receipt was missing from this
+   * execution, closed, for another Member or binding, for another canonical
+   * path or different bytes, outside the approved bounds, under a stale policy
+   * generation, or revoked (binder/member epoch moved).
+   *
+   * A code of its own (rather than `IO_ASK_REQUIRES_APPROVAL`) so the audit
+   * trail can tell "nobody asked for approval" from "the approval that was
+   * presented does not cover this effect". It is raised AFTER the body began;
+   * unlike an `ADMISSION_*` code it must settle as FAILED at the real phase,
+   * never as a pre-execution REFUSED/not-started.
+   */
+  'IO_ASK_RECEIPT_REFUSED',
+  /**
    * BL-18 (P2-05) — the confined `web` face's per-call network refusal.
    *
    * The SAME token the install vocabulary already carries (`NETWORK_UNCONFINED_REALM`,
@@ -205,6 +219,25 @@ export const TEAM_SERVICE_INSTALL_CODES = [
    * the product path that needs no declaration at all.
    */
   'MEMBER_POLICY_WITHOUT_BLUEPRINT',
+  /**
+   * ROUND 185 — an `ask` that the governed composition CANNOT enforce.
+   *
+   * A MEMBER template's `capabilities.permissions.ask` names an fs operation
+   * (read / read_image / write / edit) that the bound blueprint's
+   * `memberIoCeilings` lane would ALLOW for the same locator. The governed
+   * admission plane compiles its lanes from `memberIoCeilings` + `toolBindings`
+   * and never reads the template permission policy, so the declared hold would
+   * be silently skipped and the call would EXECUTE (measured fail-open,
+   * `.artifacts/r184/fleet/r184-w1-diag/REPORT.md` probe A).
+   *
+   * An ask is a DECISION, not an OS/ceiling grant: it cannot be expressed as a
+   * path lane. Refused at composition time — before any Member realm, any tool
+   * and any execution — with the template, tool, operation and authoring fix in
+   * the message. Process-class asks (`bash` / `pwsh`) are NOT refused: they are
+   * carried by a Team-scoped `toolBindings[]` `authorization`, which the
+   * admission plane does read and does hold (the shipped `trial-team` shape).
+   */
+  'MEMBER_ASK_UNENFORCEABLE',
 ] as const
 
 export type TeamServiceInstallCode = (typeof TEAM_SERVICE_INSTALL_CODES)[number]

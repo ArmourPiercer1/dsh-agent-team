@@ -55,7 +55,6 @@ import type { Readable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { bindScopeParent, createScope } from '@deepseek-ai/dsh-scope'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as searchModule from '@deepseek-ai/dsh-tool-fs-search'
 import { compileEffectiveIo } from '../member-io-policy/src/index.js'
@@ -71,8 +70,17 @@ import {
 } from '../team-services/src/subprocess.js'
 import type { ConfinedProcessProvider, ConfinedStreamProcess } from '../team-services/src/subprocess.js'
 import type { SpawnRequest } from '../sandbox-provider/provider.js'
+import { testHostMode } from '../../../tests/next-host/host-select.mjs'
+import { dispatchGovernedToolCall } from '../src/plugin/vnext/tool-executor-mount.mjs'
+import type { HostToolExecutorRecord } from '../src/plugin/vnext/tool-executor-mount.mjs'
+import { bindingFromCompiledMember, installMemberCentre } from '../src/plugin/vnext/centre-install.mjs'
+import { executeToolDispatch, hostSystemPromptPlugin, provideWorkingDirectoryDouble } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
+
+const HOST_MODE = testHostMode()
 
 const REPO = realpathSync(join(__dirname, '../../..'))
+/** The selected host's prompt, composed over its own session-projection registry where alpha.3 requires it. */
+const HOST_SYSTEM_PROMPT = await hostSystemPromptPlugin(REPO, HOST_MODE)
 const LAUNCHER = join(REPO, 'packages/runtime/sandbox-provider/launcher/landlock-prelauncher.py')
 const LAUNCHER_SHA = createHash('sha256').update(readFileSync(LAUNCHER)).digest('hex')
 
@@ -80,6 +88,7 @@ interface RowModule {
   mountMemberA5sfRealm(input: Record<string, unknown>): Promise<{ dispose(): Promise<void>; mountNativeToolModules?: unknown }>
   attachA5sfNativeToolModules(realm: unknown, root: unknown, config: unknown, agentKey: unknown): Promise<unknown[]>
   a5sfRealmConfigOf(config: Record<string, unknown>): unknown
+  hostToolExecutorOfRealm(realm: unknown): HostToolExecutorRecord | undefined
 }
 
 interface SearchToolResult {
@@ -274,8 +283,17 @@ async function worldWith(
   mutateArgv?: (argv: string[]) => string[],
 ): Promise<WorldHandles> {
   const root = new Context()
-  await root.plugin(SystemPrompt)
+  await root.plugin(HOST_SYSTEM_PROMPT as Parameters<typeof root.plugin>[0], {})
   await root.plugin(ToolRuntime)
+  // ROUND 121 / B3 host parity (rc.5): the pinned `dsh-tool-fs-search` statically
+  // injects `workingDirectory` on rc.5 (it did not on rc.2). Cordis DEFERS a
+  // plugin whose static inject is unmet, so without this the preset plane AND the
+  // managed attach would register nothing — the round-118 `forwarded []`. The
+  // LABELLED DOUBLE answers only "which directory is this session in?" and is
+  // mounted ONLY on rc.5, where the inject exists (the same double, from the same
+  // helper, that four other rc.5-adapted suites mount). rc.2 has no such service
+  // and must not grow one.
+  if (HOST_MODE !== 'legacy') provideWorkingDirectoryDouble(root, inside)
   await root.plugin(BaseFs, {})
   await root.plugin(BaseSubprocess, {})
   const sinkPath = join(world, `consult-${realmId}.jsonl`)
@@ -343,15 +361,21 @@ async function attach(w: WorldHandles): Promise<unknown[]> {
 }
 
 async function call(w: WorldHandles, name: string, args: Record<string, unknown>): Promise<SearchToolResult> {
-  const settled = await (w.root.get('tools') as unknown as {
-    execute(input: Record<string, unknown>): Promise<{ isError?: boolean; content?: { type?: string; text?: string }[] }>
-  }).execute({
-    signal: new AbortController().signal,
-    callId: `bl16-${name}-${Math.random().toString(16).slice(2)}`,
-    agent: w.agentKey,
-    name,
-    arguments: args,
-  })
+  // THE SERVICE'S SHAPE, not a host flag: the helper probes the LIVE tools
+  // object (`setExecutor` ⇒ the rc.5 per-scope EXECUTOR batch; `modeFor`/
+  // `defaultMode` ⇒ the rc.2 single call; neither ⇒ typed refusal), so this arm
+  // never calls the other generation's shape and round 123's removal of the
+  // version-keyed input changed no assertion.
+  const settled = await executeToolDispatch(
+    w.root.get('tools') as unknown as object,
+    {
+      signal: new AbortController().signal,
+      callId: `bl16-${name}-${Math.random().toString(16).slice(2)}`,
+      agent: w.agentKey,
+      name,
+      arguments: args,
+    },
+  )
   const text = Array.isArray(settled.content) ? settled.content.map((part) => (part?.type === 'text' ? part.text ?? '' : '')).join('') : ''
   return { isError: settled.isError === true, text }
 }
@@ -371,6 +395,16 @@ interface FactLike {
 async function factsOf(path: string): Promise<FactLike[]> {
   if (!existsSync(path)) return []
   return (await readGuardConsultFile(path)) as unknown as FactLike[]
+}
+
+/** The rejection of a promise, or a failure if it resolved (the refusal arms). */
+async function caught(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise
+  } catch (error) {
+    return error
+  }
+  throw new Error('expected the call to be refused, but it settled')
 }
 
 /** Is this host's Landlock `content-read` leg enforced? R6m/R7m need it. */
@@ -681,6 +715,267 @@ describe('BL-16 realm wiring — the routed grep/glob resolve the CONFINED subpr
       await w.realm.dispose()
     }
   }, 60_000)
+
+  // R8 — THE LIVE ROW 2 (2026-12-05, trial R141), re-pointed by the owner
+  // ruling of 2026-12-08 (「按语义修正：我们的 seam 在调用方省略 path 时补默认工作区」).
+  // The `grep` tool omits the path operand entirely when the model names no
+  // path (`buildGrepCommand` has no trailing `--`), and ripgrep then decides
+  // between "search stdin" and "search the workdir" by looking at fd 0: a
+  // readable, non-tty, non-regular stdin means SEARCH STDIN. R141 found the
+  // realm handing every payload the launcher's own pipe, so `stdin: 'ignore'`
+  // (the pinned tool's declaration, read back at `assertStdio`) became an EMPTY
+  // PIPE instead of `/dev/null` and the confined `grep` reported "No matches
+  // found" for a workdir that does contain the needle.
+  //
+  // The RULE is now owned by the seam, not by the child's fd 0:
+  // {@link defaultedSearchRootArgv} appends `-- <resolved cwd>` for an admitted
+  // `rg` invocation that named no root, so the search reads the very workspace
+  // admission already vetted and never depends on what fd 0 happens to be.
+  // This arm therefore asserts the DOCUMENTED DEFAULT is present in the argv
+  // (and it is the session workspace), which the old arm forbade. The stdin
+  // mapping itself is pinned separately by `(ii-STDIN)` in
+  // a5sf-confined-subprocess.test.ts.
+  it('R8: DEFAULT-PATH grep — the seam supplies the session workspace as the root operand, so the call finds the match', async (ctx) => {
+    if (!await kernelEnforced('r8')) {
+      ctx.skip('Landlock content-read is not enforced on this host')
+      return
+    }
+    const effective = effectiveOf(lane([inside]), lane([inside]), lane([inside]))
+    const w = await worldWith(effective, 'realm-bl16-r8')
+    try {
+      await attach(w)
+      // The pinned tool derives its workdir from the agent session header
+      // (`exec.agent?.session.header.cwd`), and this arm is the one that names
+      // no operand — so the header is the search root, exactly as a Member
+      // session rooted at the workspace has it.
+      ;(w.agentKey as { session: { header: { cwd?: string } } }).session.header.cwd = inside
+      const outcome = await call(w, 'grep', { pattern: 'INSIDE-NEEDLE' })
+      expect(outcome.isError, `the default-path grep must not fail; tool text: ${outcome.text}`).toBe(false)
+      const request = w.requests.at(-1)
+      const argv = request?.argv ?? []
+      expect(request?.argv).toBeDefined()
+      const separator = argv.indexOf('--')
+      // Exactly one `--`, as the SECOND-TO-LAST token: the appended operand is
+      // a single root and it cannot be read as a flag or widen the admitted
+      // flag shape.
+      expect(separator).toBe(argv.length - 2)
+      expect(argv[separator + 1]).toBe(inside)
+      expect(argv.slice(0, separator).filter((token) => token === '--')).toHaveLength(0)
+      expect(outcome.text).toContain('needle.txt')
+      expect(outcome.text).toContain('INSIDE-NEEDLE')
+    } finally {
+      await w.realm.dispose()
+    }
+  }, 60_000)
+})
+
+// ---------------------------------------------------------------------------
+// ROUND 121 — THE FOUR CONTROLS on the host-shape seam (the round-118 defect).
+//
+// The suites above prove the ROUTED FACE decides. These arms prove the thing
+// that was missing: the governed Member scope can DISPATCH at all on rc.5, the
+// executor it dispatches through is the host's own (identified, not asserted by
+// faith), and mounting it did NOT create a second path around admission.
+//
+//   C1a POSITIVE  a governed member-scope call reaches the MOUNTED executor
+//                 (identity + plugin name + one admission fact saying allow)
+//   C1b NEGATIVE  the SAME completed arms work on rc.2 with the registry
+//                 dispatch shape (the executor record is the rc.2 marker)
+//   C2  NEGATIVE  executor deliberately NOT mounted => the call is REFUSED
+//                 with the product's NAMED code (rc.5); on rc.2 the arm shows
+//                 the registry still dispatches (no capability was invented)
+//   C3  NEGATIVE  a DENIED lane is still denied with the executor mounted
+//                 (the mount is not an admission bypass)
+// ---------------------------------------------------------------------------
+interface CentreFactLike {
+  callId?: string
+  toolName?: string
+  axis?: string
+  locator?: string
+  decision?: string
+}
+
+/** Install the REAL centre on the Member's agent context, recording its facts. */
+function installCentreOn(w: WorldHandles): { facts: CentreFactLike[]; centre: { dispose(): void } } {
+  const facts: CentreFactLike[] = []
+  const centre = installMemberCentre({
+    ctx: w.agentCtx,
+    binding: bindingFromCompiledMember({
+      member: {
+        identity: IDENTITY,
+        policy: { ok: true, value: ceiling(lane([inside]), lane([inside])) },
+      },
+      agentId: IDENTITY.memberInstanceId,
+      sessionId: 'session-bl16-centre',
+      workspaceRoot: inside,
+      owner: 'team-root-bl16',
+    }),
+    recordAdmission: (fact) => { facts.push(fact as CentreFactLike) },
+    recordExecution: () => undefined,
+  })
+  return { facts, centre }
+}
+
+/** Dispatch through the PRODUCT seam: it names the executor or refuses typed. */
+async function governedCall(w: WorldHandles, callId: string, path: string): Promise<SearchToolResult> {
+  const settled = await dispatchGovernedToolCall(w.root.get('tools') as object, {
+    callId,
+    name: 'grep',
+    arguments: { pattern: 'INSIDE-NEEDLE', path },
+    agent: w.agentKey,
+    signal: new AbortController().signal,
+  })
+  const text = Array.isArray(settled.content) ? settled.content.map((part) => (part?.type === 'text' ? part.text ?? '' : '')).join('') : ''
+  return { isError: settled.isError === true, text }
+}
+
+describe('BL-16 round-121 controls — dispatch reaches the host executor, admission still decides', () => {
+  it('C1a: a governed member call reaches the MOUNTED host executor, and the centre records the allow', async () => {
+    const w = await worldWith(effectiveOf(lane([inside]), lane([inside]), lane([inside])), 'realm-bl16-c1a')
+    const { facts, centre } = installCentreOn(w)
+    try {
+      await attach(w)
+      // WHAT THE ROW DID. The record is the row's own answer, not a guess:
+      // on rc.5 it mounted the host plugin package's executor; on rc.2 the
+      // registry dispatches and the row mounted nothing.
+      const record = row.hostToolExecutorOfRealm(w.realm)
+      expect(record).toBeDefined()
+      if (HOST_MODE !== 'legacy') {
+        // The SHAPE is the selected host's public dispatch contract: rc.5 mounts an EXECUTOR,
+        // alpha.3 mounts a root REGISTRY (one row, one capability probe, no version branch).
+        expect(record).toMatchObject(HOST_MODE === 'alpha'
+          ? { shape: 'registry-root-mount', mounted: true, name: 'native-tool-registry' }
+          : { shape: 'executor-mount', mounted: true, name: 'native-tool-executor' })
+        // ...and the HOST resolves that very selection for the Member's scope.
+        const tools = w.root.get('tools') as unknown as {
+          selectExecutor?(scope: unknown): { constructor?: { name?: string } }
+          getAll?(scope: unknown): readonly { name?: string }[]
+        }
+        if (HOST_MODE === 'alpha') {
+          expect(tools.getAll?.(w.agentKey).map((entry) => entry.name)).toContain('grep')
+        } else {
+          expect(tools.selectExecutor?.(w.agentKey)?.constructor?.name).toBe('NativeToolExecutor')
+        }
+      } else {
+        expect(record).toMatchObject({ shape: 'registry-dispatch', mounted: false })
+      }
+      const before = w.spawns.count
+      const outcome = await governedCall(w, 'bl16-c1a-grep', inside)
+      expect(outcome.isError).toBe(false)
+      expect(outcome.text).toContain('INSIDE-NEEDLE')
+      expect(w.spawns.count).toBe(before + 1)
+      // ADMISSION STILL HAPPENED, on the path the executor ran: the centre's
+      // own fact exists for THIS call and says allow. A mount that bypassed
+      // admission would leave this empty while the tool still ran.
+      expect(facts).toHaveLength(1)
+      expect(facts[0]).toMatchObject({ callId: 'bl16-c1a-grep', toolName: 'grep', decision: 'allow', locator: inside })
+    } finally {
+      centre.dispose()
+      await w.realm.dispose()
+    }
+  }, 30_000)
+
+  it('C2: with NO executor mounted the call is REFUSED by name (rc.5); rc.2 keeps dispatching', async () => {
+    const w = await worldWith(effectiveOf(lane([inside]), lane([inside]), lane([inside])), 'realm-bl16-c2')
+    const { facts, centre } = installCentreOn(w)
+    try {
+      await attach(w)
+      const record = row.hostToolExecutorOfRealm(w.realm)
+      if (HOST_MODE !== 'legacy') {
+        // DELIBERATELY UNMOUNT: the row mounted the host plugin, so its own
+        // disposer removes it. This is the "composition forgot the mount"
+        // state, made reachable on purpose.
+        expect(typeof record?.dispose).toBe('function')
+        await record?.dispose?.()
+        const before = w.spawns.count
+        const refused = await caught(governedCall(w, 'bl16-c2-grep', inside))
+        // THE NAMED REFUSAL, not a generic failure and not a silent no-op.
+        expect(refused).toMatchObject({ code: 'A5SF_TOOL_EXECUTOR_UNAVAILABLE' })
+        expect(String((refused as { message?: string }).message)).toContain('A5SF_TOOL_EXECUTOR_UNAVAILABLE')
+        // Nothing ran and nothing was admitted: a refusal BEFORE dispatch.
+        expect(w.spawns.count).toBe(before)
+        expect(facts).toHaveLength(0)
+      } else {
+        // rc.2 ARM, UNCHANGED: there is no executor service to forget, the
+        // registry dispatches, and the record carries no disposer. The call
+        // succeeds exactly as before this round.
+        expect(record).toMatchObject({ shape: 'registry-dispatch', mounted: false })
+        expect(record?.dispose).toBeUndefined()
+        const before = w.spawns.count
+        const outcome = await governedCall(w, 'bl16-c2-grep', inside)
+        expect(outcome.isError).toBe(false)
+        expect(w.spawns.count).toBe(before + 1)
+        expect(facts).toHaveLength(1)
+        expect(facts[0]).toMatchObject({ decision: 'allow' })
+      }
+    } finally {
+      centre.dispose()
+      await w.realm.dispose()
+    }
+  }, 30_000)
+
+  it('C3: a DENIED lane is still denied with the executor mounted (no admission bypass)', async () => {
+    const w = await worldWith(effectiveOf(lane([inside]), lane([inside]), lane([inside])), 'realm-bl16-c3')
+    const { facts, centre } = installCentreOn(w)
+    try {
+      await attach(w)
+      // The executor IS mounted (the C1a positive state), and the call targets
+      // a path the binding's read lane does not admit.
+      expect(row.hostToolExecutorOfRealm(w.realm)?.mounted).toBe(HOST_MODE !== 'legacy')
+      const before = w.spawns.count
+      const outcome = await governedCall(w, 'bl16-c3-grep', outside)
+      expect(outcome.isError).toBe(true)
+      expect(outcome.text).not.toContain('OUTSIDE-SECRET-MUST-NOT-LEAK')
+      // The body never ran: the mount added a dispatch mechanism, not a way
+      // around the guard the centre installs on the same scope.
+      expect(w.spawns.count).toBe(before)
+      const centreFact = facts.find((fact) => fact.callId === 'bl16-c3-grep')
+      expect(centreFact).toBeDefined()
+      expect(centreFact).toMatchObject({ toolName: 'grep', decision: 'deny', locator: outside })
+      // ORDERING, measured: the centre's pre-execute runs FIRST, so the call
+      // never reached the realm's spawn-time guard at all — the realm sink has
+      // NO allow for it (and no spawn happened). Two authorities, neither
+      // skipped: the outer one refused, the inner one was never asked.
+      const realmFacts = await factsOf(w.sinkPath)
+      expect(realmFacts.filter((fact) => fact.locator === outside && fact.decision === 'allow')).toHaveLength(0)
+    } finally {
+      centre.dispose()
+      await w.realm.dispose()
+    }
+  }, 30_000)
+
+  it('C5 (round 122): a BATCH handed to the one-call seam is REFUSED by name on this host — never coerced', async () => {
+    const w = await worldWith(effectiveOf(lane([inside]), lane([inside]), lane([inside])), 'realm-bl16-c5')
+    const { facts, centre } = installCentreOn(w)
+    try {
+      await attach(w)
+      // The executor state is whatever this host offers (mounted on rc.5, the
+      // registry on rc.2). Either way the SEAM's entry takes ONE call, and the
+      // rc.5 batch is a caller error: coercing it into the host's one-call shape
+      // would look up a tool named `undefined` on rc.2 and schedule nothing on
+      // rc.5. The refusal must therefore be the same typed code on BOTH hosts,
+      // BEFORE the host pipeline is entered.
+      const before = w.spawns.count
+      const refused = await caught(dispatchGovernedToolCall(w.root.get('tools') as object, {
+        calls: [{ type: 'tool-call', id: 'bl16-c5-batch', name: 'grep', arguments: '{"pattern":"INSIDE-NEEDLE"}' }],
+      } as never))
+      expect(refused).toMatchObject({ code: 'A5SF_TOOL_DISPATCH_SHAPE_UNSUPPORTED' })
+      // The refusal NAMES the shape it expected, so a future caller learns the
+      // contract from the failure instead of guessing.
+      expect(String((refused as { message?: string }).message)).toContain('SINGLE-CALL')
+      // Nothing was dispatched and nothing was admitted: the gate is upstream
+      // of the host pipeline on this host.
+      expect(w.spawns.count).toBe(before)
+      expect(facts).toHaveLength(0)
+      const realmFacts = await factsOf(w.sinkPath)
+      // The realm's own sink saw NOTHING for this call (it has no call-id
+      // field: the absence is asserted as "no fact at all after the baseline").
+      expect(realmFacts).toHaveLength(0)
+    } finally {
+      centre.dispose()
+      await w.realm.dispose()
+    }
+  }, 30_000)
 })
 
 /** Drain every stream of a raw provider handle, then report the exit. */

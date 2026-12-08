@@ -1,0 +1,8 @@
+target_key=r169-legacy-plain@1
+VERSION-FLIPPED r169-legacy-plain@1 true
+== row header after tamper ==
+---
+schemaVersion: 2
+blueprintId: r169-legacy-plain
+revision: "1"
+displayName: "R169 Legacy Plain (no capabilities; preset check)"

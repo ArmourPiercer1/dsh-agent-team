@@ -1,0 +1,4 @@
+key=r169-deny-officer@1
+changed=true
+header=schemaVersion: 5 | blueprintId: r169-deny-officer | revision: "1"
+hasBogusKind=true

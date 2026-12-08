@@ -1,0 +1,9 @@
+285:  name: '@deepseek-ai/dsh-agent-team'
+331:# == @deepseek-ai/dsh-base, patched by dsh-agent-team
+1291:# == dsh-agent-team
+1293:  name: dsh-agent-team/web-transport
+1301:- id: dsh-agent-team
+1302:  name: dsh-agent-team/host
+1515:  name: dsh-agent-team/spill-local
+1516:- id: dsh-agent-team-client
+1517:  name: dsh-agent-team

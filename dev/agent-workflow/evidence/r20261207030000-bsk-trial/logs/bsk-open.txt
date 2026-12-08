@@ -1,0 +1,3 @@
+error: browser rejected the underlying CDP call
+hint: confirm the tab is still in a loaded state and retry; reloading the tab usually resets a stuck DevTools session
+details: Page.navigate rejected: net::ERR_CONNECTION_REFUSED

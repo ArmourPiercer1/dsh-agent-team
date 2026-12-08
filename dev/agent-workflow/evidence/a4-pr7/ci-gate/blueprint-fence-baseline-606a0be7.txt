@@ -1,4 +1,81 @@
 # A4-PR7 §7.6 blueprint-fence BASELINE for scripts/ci-pr-gate.mjs
+# RE-RECORDED (open, 2026-12-07, round 195 / issue #853) on vnext/a1-cut: ONE LINE-SHIFT,
+#   no new identity: four lines above the round-185 Fix-A site (an added import plus the new
+#   `ISSUE #853` block header) moved that file's authored `schemaVersion: 5` literal from
+#   L81 to L82. Same file, same version, same reason it is gated (a typed test authors one v5
+#   document as a string carrier). Re-recorded from the gate's own scanner report
+#   (`node scripts/verify-blueprint-version-clean.mjs`): `diff` of the two OFFENDING lists is
+#   exactly this one line, 22 files/22 identities before and after, unknown 0, dirty unchanged.
+#   The gate refused the un-re-recorded state first (evidence
+#   `dev/agent-workflow/evidence/r195-issues-853/ci-gate-r195a.log`: `1 NEW offending path`).
+# RE-RECORDED (open, 2026-12-06, round 185) on vnext/a1-cut: ONE NEW identity,
+#   packages/runtime/test/a5sf-member-ask-unenforceable.test.ts :: L81=v5 — the round-185 Fix-A
+#   acceptance test authors one v5 document as a string carrier in a typed test file (the
+#   memberIoCeilings IO lanes exist only on that document version), which is the gated class by
+#   construction. No existing identity moved and nothing was authored into product content: every
+#   other OFFENDING line is byte-identical (dirty 21 files/56 sites -> 22 files/57 sites, unknown 0).
+#   Re-recorded from the gate's own report (`node scripts/verify-blueprint-version-clean.mjs`),
+#   not by hand-picking an offset.
+# RE-RECORDED (open, 2026-12-06, round 170 / issue #838) on vnext/a1-cut: ONE identity
+#   line, a LINE-SHIFT of the SAME two v5 sites in
+#   packages/runtime/test/vnext-admission.test.mjs — L4938=v5 unchanged and
+#   L8157=v5 -> L8286=v5. Cause: round 170 added ADM-190/ADM-191 (a capability-DENIED
+#   ToolBinding is dropped with a recorded reason; an un-denied orphan still fails closed)
+#   BELOW both Alpha.6 documents: +129 lines net, 0 removed, so the SECOND document moved
+#   down exactly 129 lines. Byte-unchanged documents, unchanged digits, nothing authored and
+#   nothing resolved; every other identity is verbatim-unchanged. Re-recorded from the gate's
+#   own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+# RE-RECORDED (open, 2026-12-06, round 166 / issue #838) on vnext/a1-cut: ONE identity
+#   line, a LINE-SHIFT of the SAME two v5 sites in
+#   packages/runtime/test/vnext-admission.test.mjs — L4938=v5 unchanged and
+#   L8079=v5 -> L8157=v5. Cause: round 166 added ADM-189 (a partly denied preset suite mounts
+#   its CARRIED subset, never re-enabling the denied names) ABOVE both Alpha.6 documents:
+#   +78 lines net, 0 removed, so the SECOND document moved down exactly 78 lines while the
+#   first sits above the insertion point and did not move. Byte-unchanged documents, unchanged
+#   digits, nothing authored and nothing resolved; every other identity is verbatim-unchanged
+#   (dirty 21 files/56 sites, unknown 0 files). Re-recorded from the gate's own report
+#   (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+# RE-RECORDED (open, 2026-12-05, round 144 / issue #836) on vnext/a1-cut: ONE identity
+#   line, a LINE-SHIFT of the SAME two v5 sites in
+#   packages/runtime/test/vnext-admission.test.mjs — L4822=v5 -> L4938=v5 and
+#   L7963=v5 -> L8079=v5. Cause: round 144 added the writer-lock regression section
+#   (ADM-184 live-owner refusal + recycled-pid reclaim, ADM-185 the legacy birth-time
+#   proof, plus their `plantLock` / start-tick helpers) ABOVE both Alpha.6 documents:
+#   +116 lines, 0 removed, so the same two documents moved down exactly 116 lines each.
+#   Byte-unchanged documents, unchanged digits, nothing authored and nothing resolved;
+#   every other identity is verbatim-unchanged (dirty 21 files/56 sites, unknown 0 files,
+#   universe unchanged). Re-recorded from the gate's own report
+#   (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+#   The round-140 block below is dated history and is left verbatim.
+# RE-RECORDED (open, 2026-12-05, round 140 / issue #824 follow-up) on vnext/a1-cut: ONE identity
+#   line, a LINE-SHIFT of the SAME two v5 sites in
+#   packages/runtime/test/vnext-admission.test.mjs — L4783=v5 -> L4822=v5 and
+#   L7924=v5 -> L7963=v5. Cause: round 139's commit added the ADM-86 acceptance-boundary
+#   arms (the four served handovers, `team.admitInitialWork` joining
+#   S6_WORK_DELIVERY_COMMANDS, the shared inbox-acceptance harness) ABOVE both Alpha.6
+#   documents: 55 added / 16 removed lines, net +39, so the same two documents moved down
+#   exactly 39 lines each. Byte-unchanged documents, unchanged digits, nothing authored and
+#   nothing resolved; every other identity is verbatim-unchanged. Re-recorded from the gate's
+#   own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+#   Disclosed: round 139's own settlement ran the ledger/lint/docs gates but did NOT run this
+#   leg, so this line shift was RED at the trial.11 head (802401487) and is repaired here.
+# RE-RECORDED (open, 2026-12-04, round 138 / issue #830) on vnext/a1-cut: ONE identity
+#   line, a LINE-SHIFT of the SAME two v5 sites in
+#   packages/runtime/test/vnext-admission.test.mjs — L4762=v5 -> L4783=v5 and
+#   L7821=v5 -> L7924=v5. Cause: round 138 added the two ADM-183/ADM-183b arms (a mounted
+#   ToolBinding realm partitions the governed native mount; an over-long refusal reason does not
+#   mask the refusal), so the same two Alpha.6 blueprint documents moved down 21 and 103 lines.
+#   Byte-unchanged documents, unchanged digits, nothing authored and nothing resolved; every other
+#   identity is verbatim-unchanged. Re-recorded from the gate's own report
+#   (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+# RE-RECORDED (open, 2026-12-04, round 136 / issue #825) on
+#   vnext/a1-cut: ONE new identity,
+#   packages/runtime/test/r136-issue825-officer.test.ts :: L60=v5 — the
+#   version-5 document is the SUBJECT of the create-time Officer
+#   provisioning legs (the reviewRouting family exists only on that
+#   document version), authored as a string carrier in a typed test file,
+#   which is the gated class by construction. Nothing was resolved; every
+#   other identity is verbatim-unchanged.
 # RE-RECORDED (open, 2026-11-12, packaging-v016 lane) on
 #   task/packaging-v016-20261112 = master@84baf304c + the lane's opt-in
 #   `--member-io-ceilings` on the packaged-acceptance instrument: ONE identity
@@ -111,9 +188,11 @@ OFFENDING packages/domain/test/blueprint-v1-frozen-resume.test.ts :: L159=v1
 OFFENDING packages/domain/test/t2-blueprint-v2-requirements.test.ts :: L356=v1
 OFFENDING packages/legacy/test/p7t6-teammates-adapter.test.ts :: L119=v1, L258=v1, L285=v1, L390=v2, L408=v1, L426=v1, L468=v1, L470=v1, L472=v1
 OFFENDING packages/runtime/test/a3p4-r4-authority-binding.test.ts :: L722=v1, L726=v1
+OFFENDING packages/runtime/test/a5sf-member-ask-unenforceable.test.ts :: L82=v5
 OFFENDING packages/runtime/test/a6-assigned-officer-facts.test.ts :: L137=v5
 OFFENDING packages/runtime/test/a6-pr6-wiring.test.ts :: L6=v5, L30=v5, L30=v4
 OFFENDING packages/runtime/test/a6-root-wiring.test.ts :: L39=v5, L70=v5, L70=v4
+OFFENDING packages/runtime/test/r136-issue825-officer.test.ts :: L60=v5
 OFFENDING tests/kits/a1-bash-governance-20261112/a1-bash-governance.mjs :: L761=v5, L1001=v5, L1657=v5, L2045=v5
 OFFENDING tests/kits/c1-leader-approval-smoke/c1-leader-approval-smoke.mjs :: L715=v5, L922=v5, L2592=v5, L3397=v5
 OFFENDING tests/kits/pr-e-requirement-recovery-smoke/pr-e-requirement-recovery-smoke.mjs :: L447=v1
@@ -153,3 +232,100 @@ OFFENDING tests/kits/a6-cold-wake-nudge-20261113/a6-cold-wake-nudge.mjs :: L844=
 # is a derived copy of the A6 COLD-WAKE kit and authors the SAME v5 Team-create document (the subject
 # is the four-step restart flow, not the document). Four v5 literals, appended in the open from a re-run
 # of scripts/verify-blueprint-version-clean.mjs on this tree, not by hand-editing an offset.
+# 2026-11-22 (UTE A1 cut, Round 72 hosted-CI repair, vnext/a1-cut): TWO new test-fixture identities,
+# appended in the open from a re-run of scripts/verify-blueprint-version-clean.mjs on this tree (not by
+# hand-editing an offset). Cause is the cut, not a product change:
+#   - a3p4-pr4-production-entry-regression.test.ts was re-pointed at the NEW product entry by the A1
+#     cut and authors its E3 team as a v4 `memberIoCeilings` document (the retired Alpha.4
+#     `capabilities.permissions` lane is deliberately absent). ONE v4 literal.
+#   - vnext-admission.test.mjs grew the C-alpha6 `reachable vs refused` arms; their source is a v5
+#     Team-create document, the same shape a6-root-wiring authors. ONE v5 literal.
+# Both are documents a TEST authors and feeds to the parser. No shipped surface gained a blueprint
+# namespace literal, nothing was resolved, and no existing identity line moved.
+# 2026-11-22 (UTE A1 cut, Round 74, vnext/a1-cut): the SAME ONE v5 literal in
+# vnext-admission.test.mjs moved L4324 -> L4401 because round 74 rewrote ADM-86 (the C-remote arm) earlier
+# in the file. No literal was added or removed and no shipped surface gained a namespace literal; the
+# identity is re-recorded in the open from the gate's own report, not by guessing an offset.
+# 2026-11-22 (UTE A1 cut, Round 75, vnext/a1-cut): the SAME v5 literal moved L4401 -> L4416 because
+# round 75 rewrote ADM-18/24/26/87/114 and the C14b negative arms earlier in the file (the new
+# ADM-125…130 arms are appended at the end and contain no blueprint document). Re-recorded from the
+# gate's own `verify-blueprint-version-clean.mjs` report; no literal added, none resolved, no shipped
+# surface gained a namespace literal.
+# 2026-11-23 (UTE A1 cut, Round 77, vnext/a1-cut): the SAME ONE v5 literal in
+# vnext-admission.test.mjs moved L4416 -> L4417 because round 77 appended the six rc.5 FS arms
+# (ADM-135…ADM-140) at the END of the file and added one import line at the top. No literal was
+# added or removed, the appended arms author no blueprint document, and no shipped surface gained a
+# namespace literal. Re-recorded from the gate's own `verify-blueprint-version-clean.mjs` report,
+# not by hand-guessing an offset.
+# 2026-11-23 (UTE A1 cut, Round 83, vnext/a1-cut): the SAME ONE v5 literal in
+# vnext-admission.test.mjs moved L4417 -> L4555 because round 83 rewrote ADM-86 (the C-remote arm) to
+# the delivery law, which enlarged that arm by ~130 lines earlier in the file. No literal was added or
+# removed, the rewritten arm authors no blueprint document of its own, and no shipped surface gained a
+# namespace literal. Re-recorded from the gate's own `verify-blueprint-version-clean.mjs` report, not by
+# hand-guessing an offset.
+# 2026-11-23 (UTE A1 cut, Round 84, vnext/a1-cut): the SAME ONE v5 literal in
+# vnext-admission.test.mjs moved L4555 -> L4567 because round 84 added the positive-enablement
+# assertions to ADM-34 (~12 lines) earlier in the file; the five new arms (ADM-141/142/143/144/146)
+# are appended at the END and author no blueprint document of their own. No literal was added or
+# removed and no shipped surface gained a namespace literal. Re-recorded from the gate's own
+# `verify-blueprint-version-clean.mjs` report, not by hand-guessing an offset.
+OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: L933=v4
+# 2026-11-24 (UTE A1 cut, Round 92, vnext/a1-cut): the SAME ONE v5 literal in
+# vnext-admission.test.mjs moved L4571 -> L4641 because round 92 added the PTC rulings status
+# assertions to ADM-87 and the two ruled NOT-APPLICABLE marker arms (ADM-147/ADM-148, ~70 lines)
+# earlier in the file. Those arms author NO blueprint document: the v5 literal belongs to the
+# pre-existing C-alpha6 fixture, unchanged in content. Re-recorded from the gate's own
+# `verify-blueprint-version-clean.mjs` report, not by hand-guessing an offset.
+#   - vnext-admission.test.mjs moved L4641 -> L4645 and gained a SECOND identity (L7699) because round 93 (R1)
+#     edited ADM-54's glue witness above the C-alpha6 fixture (+4 lines) and appended the five R1 arms with
+#     their OWN v5 fixture (the C93 world) at the end of the file. Same fixture identity, same vocabulary,
+#     nothing added or resolved: the SECOND line is the new arm block's own document, recorded by path so a
+#     reviewer can see it is a test fixture and not product blueprint content.
+#   - vnext-admission.test.mjs moved L4645 -> L4646 and L7699 -> L7700 because round 94 (R3 PoC) added ONE
+#     import line (`node:fs` namespace) at the top of the file; no blueprint document was authored, edited
+#     or resolved. Same two fixture identities, re-recorded from the gate's own report.
+#   - vnext-admission.test.mjs moved L4646 -> L4709 and L7700 -> L7763 because round 98 (realmless Option B)
+#     inserted ADM-44b (+63 lines) ABOVE both fixtures; the two v5 documents are byte-unchanged. Same two
+#     fixture identities, re-recorded from the gate's own report.
+#   - vnext-admission.test.mjs moved L7763 -> L7768 because round 99 (R3 on the process face) edited the
+#     ADM-127/ADM-128 fixture block (+5 lines) BETWEEN the two fixtures; the C-alpha6 document at L4709 and
+#     the C93 document at the new L7768 are byte-unchanged. Re-recorded from the gate's own report, not by
+#     hand-guessing an offset: no blueprint content was authored, edited or resolved by this round.
+#   - vnext-admission.test.mjs moved L4709 -> L4721 and L7768 -> L7780 because round 110 (the rc.5 test
+#     matrix) added a real `AbortSignal` to the fabricated `exec` frames in ADM-96 and ADM-97 (+12 lines
+#     net, both ABOVE the two fixtures): rc.5's MCP client calls `AbortSignal.any` and rejects a missing
+#     signal (`ERR_INVALID_ARG_TYPE`). No blueprint document was authored, edited or resolved; the two v5
+#     fixture literals are byte-unchanged. Re-recorded from the gate's own report.
+#   - vnext-admission.test.mjs moved L4721 -> L4733 and L7780 -> L7792 because round 127 (2026-11-27)
+#     rewrote ADM-147 from a declared-skip vacancy into unsupported-and-refused acceptance (+12 lines
+#     net, ABOVE both fixtures): the arm now dispatches `run_code` and asserts the typed
+#     ADMISSION_PTC_UNAVAILABLE refusal, the status on both durable facts, REFUSED/not-started and zero
+#     fallback, while still emitting the ruling marker. No blueprint document was authored, edited or
+#     resolved; the two `=v5` fixture literals are byte-unchanged. Re-recorded from the gate's own
+#     report (`node scripts/verify-blueprint-version-clean.mjs`), not by hand-guessing an offset.
+#   - vnext-admission.test.mjs moved L4733 -> L4762 and L7792 -> L7821 because round 129 (2026-12-03)
+#     adapted the three host-shaped arms that live ABOVE both fixtures (the world prompt now composes
+#     the host's own session-projection registry when the host declares it, `ctx.get('tools')` instead
+#     of the removed access property, and the host-capability probe in the S2 arm): +29 lines net above
+#     both fixtures. No blueprint document was authored, edited or resolved; the two `=v5` fixture
+#     literals are byte-unchanged. Re-recorded from the gate's own report
+#     (`node scripts/verify-blueprint-version-clean.mjs`), not by hand-guessing an offset.
+#   - vnext-admission.test.mjs moved L4822 -> L4938 and L7963 -> L8079 because round 144
+#     (2026-12-05) added the writer-lock identity section above both fixtures (+116 lines net,
+#     0 removed): ADM-184 (a live writer is refused and its lock bytes are unchanged; a recycled
+#     pid is reclaimed; the negative control is refused again) and ADM-185 (legacy locks:
+#     born-after-acquiredAt is reclaimed, acquiredAt=now is refused, dead pid is reclaimed).
+#     No blueprint document was authored, edited or resolved; the two `=v5` fixture literals
+#     are byte-unchanged. Re-recorded from the gate's own report
+#     (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+#   - vnext-admission.test.mjs moved L8079 -> L8157 (L4938 unmoved) because round 166
+#     (2026-12-06) added ADM-189 above the second fixture (+78 lines net, 0 removed), the
+#     CARRIED-subset mount arm for #838. No blueprint document was authored, edited or
+#     resolved; the two `=v5` fixture literals are byte-unchanged. Re-recorded from the gate's
+#     own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+#   - vnext-admission.test.mjs moved L8157 -> L8286 (L4938 unmoved) because round 170
+#     (2026-12-06) added ADM-190/ADM-191 below the second fixture (+129 lines net, 0 removed),
+#     the DENIED-ToolBinding drop arms for #838. No blueprint document was authored, edited or
+#     resolved; the two `=v5` fixture literals are byte-unchanged. Re-recorded from the gate's
+#     own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
+OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8286=v5

@@ -1,0 +1,57 @@
+{
+  "stamp": "r20261207150000",
+  "tag": "v0.3.0-trial.49",
+  "peel": "bb1addc8a9dee5d22d32331d2483c59f475aa7d4",
+  "at": "2026-12-07T15:50:13+08:00",
+  "host": {
+    "version": "0.2.2-rc.5",
+    "checkout": "tests/deepseek-harness-next",
+    "port": 3186,
+    "dsh_home": "tests/homes/r20261207150000-bsk/w1"
+  },
+  "processes": {
+    "killed": [
+      "bash-846f99e90d46461b (first host boot)",
+      "bash-28f8fdd95fdb4c42 (host after restart)"
+    ]
+  },
+  "port_probes": {
+    "3185": "000",
+    "3186": "000",
+    "3187": "000",
+    "3188": "000",
+    "3189": "000",
+    "3190": "000",
+    "3191": "000",
+    "3192": "000",
+    "3193": "000",
+    "3194": "000",
+    "3195": "000",
+    "3196": "000",
+    "3197": "000",
+    "3198": "000",
+    "3199": "000"
+  },
+  "listeners_3185_3199": [],
+  "bsk": {
+    "scope": "r20261207150000",
+    "close": "no active session in scope (per-call daemon pid namespace; nothing to return)",
+    "daemon": "stopped (pid=40)",
+    "browser_tab_note": "borrowed Chrome tab may remain open in the user's browser; no bsk session retained"
+  },
+  "not_touched": [
+    ":3080",
+    "~/.dsh",
+    "~/.bsk"
+  ],
+  "not_done": [
+    "no product source edits",
+    "no merge/release/deploy",
+    "PR #822 untouched/DRAFT",
+    "no push"
+  ],
+  "git": {
+    "branch": "vnext/a1-cut",
+    "commits_this_round": "evidence-only commit (see git log)"
+  }
+}

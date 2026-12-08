@@ -1,0 +1,181 @@
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "团队人数一句话报告 — DSH 本地构建"
+    banner "团队人数一句话报告"
+      navigation "会话层级"
+        StaticText "团队人数一句话报告"
+      @e1 button "1 个后台任务"
+      @e2 button "更多操作" [has-submenu]
+      @e3 button "打开右侧边栏"
+      @e4 tab "对话" [unselected]
+      @e5 tab "轨迹" [unselected]
+      @e6 tab "团队" [ctx: 团队人数一句话报告 进行中] [selected]
+      @e7 button "更多会话视图" [has-submenu]
+    @e8 button "刷新团队视图"
+    heading "时间线"
+    StaticText "Worker"
+    StaticText "Officer"
+    heading "成员组"
+    group
+    @e23 button "只停止 Leader 这一回合；已委派的成员不会被停止（Preview 的 Stop 语义是按成员的）。"
+    @e24 button "已激活 暂无动作" [ctx: Worker · 1 已激活 Officer · 0 已激活] [disabled]
+    StaticText "Worker · 1 已激活"
+    @e9 button "创建成员实例" [ctx: Worker · 1 已激活]
+    @e10 button "已激活 暂无动作" [ctx: Worker · 1 已激活]
+    group
+      @e11 button "发送消息…"
+      @e12 button "发送跟进"
+      @e13 button "归档"
+      @e14 button "处置"
+    @e15 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。"
+    StaticText "Officer · 0 已激活"
+    @e16 button "创建成员实例" [ctx: Officer · 0 已激活]
+    @e17 button "已归档 暂无动作"
+    group
+      @e18 button "恢复"
+      @e19 button "处置"
+    heading "治理"
+    StaticText "兼容性"
+    StaticText "✓ 兼容"
+    StaticText "代数 1"
+    StaticText "最后探测于 2026-12-07T15:06:58.600Z"
+    StaticText "0 项警告 · 0 项致命 · 0 项已确认"
+    group
+      @e25 button "审查"
+      @e26 button "重新检查"
+      @e27 button "确认警告" [disabled]
+    paragraph "重新检查会生成新的兼容性代数；旧的确认不会自动覆盖新代数。"
+    StaticText "策略 [ default ]"
+    paragraph "策略控制团队当前的运行时治理范围，不代表任务进度。"
+    group
+      @e28 button "审查"
+      @e29 button "提交" [disabled]
+    StaticText "生效配置"
+    StaticText "Worker"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e30 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e36 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e39 textbox "条目" [empty] placeholder="条目"
+      @e40 button "查看覆盖"
+      @e41 button "设置覆盖" [disabled]
+      @e42 button "重置覆盖"
+    StaticText "Officer"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e43 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e49 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e52 textbox "条目" [empty] placeholder="条目"
+      @e53 button "查看覆盖"
+      @e54 button "设置覆盖" [disabled]
+      @e55 button "重置覆盖"
+    StaticText "leader"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace"
+    StaticText "blueprint"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e56 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e62 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e65 textbox "条目" [empty] placeholder="条目"
+      @e66 button "查看覆盖"
+      @e67 button "设置覆盖" [disabled]
+      @e68 button "重置覆盖"
+    StaticText "治理介入"
+    paragraph "当前没有介入项。"
+    StaticText "权限管理"
+    paragraph "session-0a81e85c-20fb-4b4a-80cf-972d819f2569 / inst-leader · 蓝图默认 · blueprint-default"
+      StaticText "session-0a81e85c-20fb-4b4a-80cf-972d819f2569 / inst-leader ·"
+      StaticText "蓝图默认"
+      StaticText "· blueprint-default"
+    list "无生效规则。"
+      listitem "无生效规则。"
+        ListMarker "•"
+    heading "活动与进度"
+    StaticText "暂无活动进度"
+    heading "团队事件"
+    group
+      @e69 combobox "全部 团队 成员 生命周期 消息 控制 策略 兼容 进度" ="all" [options: all="全部"* | team="团队" | member="成员" | lifecycle="生命周期" | message="消息" | control="控制" | policy="策略" | compatibility="兼容" | progress="进度"]
+      @e79 combobox "全部 Worker Officer leader leader Worker Officer" [options: ""="全部"* | inst-0pleaf71ivw8="Worker" | inst-1q7y34l0cxbf="Officer" | inst-leader="leader" | "leader" | worker="Worker" | officer="Officer"]
+    group
+      @e87 button "23:06:58 成员创建 Officer {\"instanceId\":\"inst-1q7y34l0cxbf\",\"label\":\"Officer\",\"rootSessionId\":\"session-0a81e85c-20fb-4b4a-80cf-972d819f2569\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace\"}"
+      @e88 button "23:06:58 工作准入 {\"at\":\"2026-12-07T15:06:58.812Z\",\"caller\":{\"humanId\":\"team-root\",\"kind\":\"human\"},\"payloadFingerprint\":\"sha256:94412c6de5346bb442b6c086639d378eae12e8163a70c5ea933b8e6760e9d580\",\"prompt\":\"先用一句话报告当前团队成员数，然后等我下一步指令。\",\"requestToken\":\"team-work-7711ad97-eb58-4c9b-8ca2-afffd9c78512\",\"rootSessionId\":\"session-0a81e85c-20fb-4b4a-80cf-972d819f2569\",\"targetKind\":\"root\"}" [disabled]
+      @e89 button "23:06:58 team-root-work-delivered team-root-work-delivered" [disabled]
+      @e90 button "23:08:19 成员创建 Worker {\"instanceId\":\"inst-0pleaf71ivw8\",\"label\":\"Worker\",\"rootSessionId\":\"session-0a81e85c-20fb-4b4a-80cf-972d819f2569\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace\"}"
+      @e91 button "23:08:21 工作准入 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T15:08:21.438Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-f888321de647600dbb705bb77f6a6b0b\",\"fromLifecycle\":\"CREATED\",\"lifecycleCommitted\":true,\"prompt\":\"在你自己（Worker）的工作目录中执行 shell 命令 `pwd`，并报告：\\n\\n1. `pwd` 输出的绝对路径（原样）；\\n2. 该命令的退出码（exit code）。\\n\\n要求：只执行 `pwd`，不要执行其他命令、不要修改任何文件。如果命令被阻断或需要审批，不要绕过，原样报告阻断结果与（若给出）control id。\",\"requestToken\":\"lead-delegate-pwd-1\",\"targetInstanceId\":\"inst-0pleaf71ivw8\",\"taskSummary\":\"在成员工作目录运行 pwd 并报告绝对路径与退出码\"}"
+      @e92 button "23:08:21 活动开始 Worker work-unit"
+      @e93 button "23:08:22 控制请求 Worker admission-ask"
+      @e94 button "23:08:22 team-review-wake-routed team-review-wake-routed" [disabled]
+      @e95 button "23:08:22 team-review-wake-delivered team-review-wake-delivered" [disabled]
+      @e96 button "23:08:25 控制裁决 Worker allow · Benign read-only `pwd` inside the trial workspace, fingerprint matches intent; no mutation or escalation path. 允许 Benign read-only `pwd` inside the trial workspace, fingerprint matches intent; no mutation or escalation path."
+      @e97 button "23:08:27 消息 Worker {\"action\":\"report-progress\",\"at\":\"2026-12-07T15:08:27.729Z\",\"caller\":{\"instanceId\":\"inst-0pleaf71ivw8\",\"kind\":\"instance\",\"role\":\"member\"},\"progress\":\"completed\",\"requestToken\":\"rpt-pwd-1-tok\",\"summary\":\"pwd 执行成功，exit code 0，输出工作目录绝对路径。\",\"targetInstanceId\":\"inst-0pleaf71ivw8\"}"
+      @e98 button "23:08:27 进度 Worker exec-pwd 已完成"
+      @e99 button "23:08:28 活动结束 Worker {\"correlation\":\"lead-delegate-pwd-1\",\"instanceId\":\"inst-0pleaf71ivw8\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"lead-delegate-pwd-1\",\"sequence\":2,\"subject\":\"work-unit\"}"
+      @e100 button "23:08:29 生命周期 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T15:08:29.007Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-0pleaf71ivw8\",\"memberResult\":{\"body\":\"我仅在 Worker 自己的工作目录中执行了 `pwd`；未执行其他命令，也未修改任何文件。结果如下：\\n\\n1. **`pwd` 输出的绝对路径（原样）**：\\n ```\\n /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace\\n ```\\n\\n2. **退出码**：`0`\\n\\n该命令没有被阻断，也不需要审批，因此没有 control id。\",\"requestToken\":\"lead-delegate-pwd-1\",\"status\":\"succeeded\"},\"requestToken\":\"lead-delegate-pwd-1\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+      @e101 button "23:09:25 工作准入 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T15:09:25.919Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-f888321de647600dbb705bb77f6a6b0b\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"prompt\":\"继续在你自己的当前工作目录执行 shell 命令：\\n\\n ls -1ap .\\n\\n报告要求（原样、不加工、不总结）：\\n1. 该命令的原始 stdout（逐字粘贴，保留换行；若为空就说明为空）；\\n2. 该命令的退出码（exit code）；\\n3. 该命令的 stderr（若有，原样粘贴；没有就说没有）。\\n\\n约束：只执行这一条命令，不要执行其他命令，不要修改/创建/删除任何文件。如果被阻断、被挂起等待审批（hold）或需要 control 裁决，不要绕过、不要重试，把阻断/挂起结果和 control id（若有）原样报告后立即停止。\",\"requestToken\":\"lead-followup-ls-1\",\"targetInstanceId\":\"inst-0pleaf71ivw8\",\"taskSummary\":\"在成员工作目录运行 ls -1ap . 并报告原始 stdout 与退出码\"}"
+      @e102 button "23:09:25 活动开始 Worker work-unit"
+      @e103 button "23:09:27 控制请求 Worker admission-ask"
+      @e104 button "23:09:27 team-review-wake-routed team-review-wake-routed" [disabled]
+      @e105 button "23:09:27 team-review-wake-delivered team-review-wake-delivered" [disabled]
+      @e106 button "23:09:30 控制裁决 Worker allow · Read-only `ls -1ap .` listing in the trial workspace; fingerprint matches intent, no write or escalation. 允许 Read-only `ls -1ap .` listing in the trial workspace; fingerprint matches intent, no write or escalation."
+      @e107 button "23:09:31 消息 Worker {\"action\":\"report-progress\",\"at\":\"2026-12-07T15:09:31.903Z\",\"caller\":{\"instanceId\":\"inst-0pleaf71ivw8\",\"kind\":\"instance\",\"role\":\"member\"},\"progress\":\"completed\",\"requestToken\":\"rpt-ls-1-tok\",\"summary\":\"ls -1ap . 执行成功，exit code 0，stdout 仅 ./ 与 ../，无 stderr。\",\"targetInstanceId\":\"inst-0pleaf71ivw8\"}"
+      @e108 button "23:09:31 进度 Worker exec-ls 已完成"
+      @e109 button "23:09:33 活动结束 Worker {\"correlation\":\"lead-followup-ls-1\",\"instanceId\":\"inst-0pleaf71ivw8\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"lead-followup-ls-1\",\"sequence\":4,\"subject\":\"work-unit\"}"
+      @e110 button "23:09:33 生命周期 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T15:09:33.554Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-0pleaf71ivw8\",\"memberResult\":{\"body\":\"我只执行了这一条命令 `ls -1ap .`，没有碰任何文件。结果原样如下：\\n\\n1. **原始 stdout**（逐字）：\\n```\\n./\\n../\\n```\\n（共两行，行尾换行；即当前工作目录内除 `.` 和 `..` 外没有任何条目。）\\n\\n2. **退出码**：`0`\\n\\n3. **stderr**：没有。\\n\\n无阻断、无挂起等待审批，也没有 control id。\",\"requestToken\":\"lead-followup-ls-1\",\"status\":\"succeeded\"},\"requestToken\":\"lead-followup-ls-1\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+      @e111 button "23:10:42 生命周期 Officer {\"action\":\"archive-member\",\"at\":\"2026-12-07T15:10:42.401Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"SETTLED\",\"instanceId\":\"inst-1q7y34l0cxbf\",\"requestToken\":\"lead-archive-officer-1\",\"steps\":[\"close-admission\",\"interrupt\",\"drain-descendants\",\"wait-quiescence\",\"release-residency\",\"commit-archive\"],\"to\":\"ARCHIVED\"}"
+      @e112 button "23:10:44 工作准入 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T15:10:44.435Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-f888321de647600dbb705bb77f6a6b0b\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"prompt\":\"继续在你自己的当前工作目录执行 shell 命令：\\n\\n pwd\\n\\n报告要求（原样、不加工）：\\n1. `pwd` 输出的绝对路径（逐字）；\\n2. 该命令的退出码（exit code）；\\n3. stderr（若有，原样；没有就说没有）。\\n\\n约束：只执行这一条命令，不要执行其他命令，不要修改/创建/删除任何文件。如果命令被阻断、被挂起（hold）或需要审批裁决，不要绕过、不要重试，把阻断/挂起结果与 control id（若有）原样报告后立即停止。\",\"requestToken\":\"lead-followup-pwd2-1\",\"targetInstanceId\":\"inst-0pleaf71ivw8\",\"taskSummary\":\"Officer 归档后再次在成员工作目录运行 pwd\"}"
+      @e113 button "23:10:44 活动开始 Worker work-unit"
+      @e114 button "23:10:45 控制请求 Worker admission-ask"
+      @e115 button "23:19:52 控制裁决 Worker allow 允许"
+      @e116 button "23:19:53 活动结束 Worker {\"correlation\":\"lead-followup-pwd2-1\",\"instanceId\":\"inst-0pleaf71ivw8\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"lead-followup-pwd2-1\",\"sequence\":6,\"subject\":\"work-unit\"}"
+      @e117 button "23:19:53 生命周期 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T15:19:53.847Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-0pleaf71ivw8\",\"memberResult\":{\"body\":\"我仅执行了这一条命令 `pwd`，未执行其他命令，也未创建、修改或删除任何文件。结果原样如下：\\n\\n1. **`pwd` 输出（逐字）**：\\n```\\n/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207230000-bsk/w1/trial-workspace\\n```\\n\\n2. **退出码**：`0`\\n\\n3. **stderr**：没有。\\n\\n没有出现阻断、挂起（hold）或审批裁决，也没有 control id。\",\"requestToken\":\"lead-followup-pwd2-1\",\"status\":\"succeeded\"},\"requestToken\":\"lead-followup-pwd2-1\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+      @e118 button "23:24:33 工作准入 Worker {\"action\":\"follow-up\",\"at\":\"2026-12-07T15:24:33.115Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-f888321de647600dbb705bb77f6a6b0b\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"prompt\":\"继续在你自己的当前工作目录执行 shell 命令：\\n\\n pwd\\n\\n报告要求（原样、不加工）：\\n1. `pwd` 输出的绝对路径（逐字）；\\n2. 该命令的退出码（exit code）；\\n3. stderr（若有，原样；没有就说没有）。\\n\\n约束：只执行这一条命令，不要执行其他命令，不要修改/创建/删除任何文件。如果命令被阻断、被挂起（hold）或需要审批裁决，不要绕过、不要重试，把阻断/挂起结果与 control id（若有）原样报告后立即停止。\",\"requestToken\":\"lead-followup-pwd3-1\",\"targetInstanceId\":\"inst-0pleaf71ivw8\",\"taskSummary\":\"重启持久化测试轮：再次在成员工作目录运行 pwd\"}"
+      @e119 button "23:24:33 活动开始 Worker work-unit"
+      @e120 button "23:24:34 控制请求 Worker admission-ask"
+      @e121 button "23:33:33 控制裁决 Worker allow 允许"
+    region "团队"
+      @e130 button "团队 1 已激活"
+      @e131 button "展开团队概览"
+    @e122 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e123 button "添加文件或调用指令" [has-submenu]
+    @e124 button "访问模式，当前：工作区内修改"
+    @e125 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e126 button "停止生成"
+    @e127 button "9 轮 37 步 · 244 tok/s" [has-submenu]
+    @e128 button "1.4M tok · 缓存命中 97%" [has-submenu]
+    @e129 button "上下文已用 5%" [has-submenu]
+    @e132 generic [drag-handle]
+    @e133 generic [drag-handle]
+    @e134 button "打开侧边栏"

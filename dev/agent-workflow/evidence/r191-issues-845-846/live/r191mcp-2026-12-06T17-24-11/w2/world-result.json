@@ -1,0 +1,127 @@
+{
+  "world": "w2",
+  "ok": false,
+  "rootSessionId": "session-r191-w2-team-r191mcp-2026-12-06T17-24-11",
+  "instanceId": "inst-1snkpvr14b4v",
+  "childSessionId": "session-team-child-07af7088f53bfed5a5c0d79702960f07",
+  "witnesses": [
+    {
+      "id": "W2-A",
+      "title": "the LEADER request body carries ZERO mcp__<P>__* names although the host declares the profile server P registered in that scope (mcp: deny masks it)",
+      "observed": true,
+      "advisory": false,
+      "evidence": "leaderMcpTools=[] registeredServers=\"## MCP resource servers\\n\\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\\\"r191_profile_srv\\\"].\""
+    },
+    {
+      "id": "W2-A",
+      "title": "the MEMBER request body carries mcp__<S>__ping and NO mcp__<P>__* although both servers are registered in that scope (allow [S] masks P; the row-configured S is exempt)",
+      "observed": true,
+      "advisory": false,
+      "evidence": "memberMcpTools=[\"mcp__r191_row_srv__ping\"] registeredServers=\"## MCP resource servers\\n\\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\\\"r191_profile_srv\\\",\\\"r191_row_srv\\\"].\""
+    },
+    {
+      "id": "W2-B1",
+      "title": "the MEMBER runtime text carries the TEAM identity sentence naming its own instance id and root session, and no \"You are the root agent\" line",
+      "observed": true,
+      "advisory": false,
+      "evidence": "memberHasTeam=true namesInstanceAndRoot=true memberRoot=null"
+    },
+    {
+      "id": "W2-B2",
+      "title": "the LEADER runtime text carries NO TEAM identity sentence (the correction is member-only, the Leader is not overridden)",
+      "observed": true,
+      "advisory": false,
+      "evidence": "leaderHasTeam=false leaderRootIdentityQuote=null"
+    },
+    {
+      "id": "W2-C",
+      "title": "the UNASSIGNED member instance calling team_list_pending_control gets status=pending-control-listed, count=0, pending=[] (not a refusal)",
+      "observed": true,
+      "advisory": false,
+      "evidence": "pendingResult=\"{\\\"status\\\":\\\"pending-control-listed\\\",\\\"rootSessionId\\\":\\\"session-r191-w2-team-r191mcp-2026-12-06T17-24-11\\\",\\\"pending\\\":[],\\\"count\\\":0,\\\"truncated\\\":false}\""
+    },
+    {
+      "id": "W2-B-mask",
+      "title": "the #846(2) mask observation is present (tools.restrict was applied at setup AND re-synced), naming the denied preset server not the row server",
+      "observed": true,
+      "advisory": false,
+      "evidence": "observations=[\"issue846: mcp capability mask on 'session-r191-w2-team-r191mcp-2026-12-06T17-24-11' denies 1 MCP tool name(s) (no allow-list)\",\"issue846: mcp capability mask on 'session-team-child-07af7088f53bfed5a5c0d79702960f07' denies 1 MCP tool name(s) (allow-list [r191_row_srv])\"]"
+    },
+    {
+      "id": "W2-D",
+      "title": "the member executed mcp__<S>__ping and the live mini-MCP returned pong:s:w2-mcp (the async-handshake tool call is really dispatched, not refused)",
+      "observed": true,
+      "advisory": false,
+      "evidence": "toolResults=[\"pong:s:w2-mcp\",\"{\\\"status\\\":\\\"pending-control-listed\\\",\\\"rootSessionId\\\":\\\"session-r191-w2-team-r191mcp-2026-12-06T17-24-11\\\",\\\"pending\\\":[],\\\"count\\\":0,\\\"truncated\\\":false}\"]"
+    },
+    {
+      "id": "W2-E",
+      "title": "BOUNDARY (unchanged by .48): with `mcp: deny` the LEADER surface still carries the three mcp-resources companion tools AND the system prompt still lists the registered server(s), even though every mcp__* name is masked",
+      "observed": false,
+      "advisory": false,
+      "evidence": "leaderMcpTools=[] companionTools=[] registeredServers=\"## MCP resource servers\\n\\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\\\"r191_profile_srv\\\"].\""
+    },
+    {
+      "id": "W2-F",
+      "title": "BOUNDARY (unchanged by .48): the LIVE team_request_control input schema still has NO `operationPayload` input — .48 put the readable intent in the pending LISTING, not on the request tool",
+      "observed": false,
+      "advisory": false,
+      "evidence": "requestControlOnSurface=false properties=null"
+    },
+    {
+      "id": "W2-INVALIDATION",
+      "title": "after the MCP handshake there is NO A5SF_MEMBER_REALM_INVALIDATED in the host log / state / evidence sink / durable home text files",
+      "observed": true,
+      "advisory": false,
+      "evidence": "hitCount=0 filesScanned=34"
+    }
+  ],
+  "mcp": {
+    "leader": [],
+    "member": [
+      "mcp__r191_row_srv__ping"
+    ]
+  },
+  "identity": {
+    "leaderRootIdentityQuote": null,
+    "leaderHasTeamIdentity": false,
+    "memberHasTeamIdentity": true,
+    "memberIdentityNamesInstance": true,
+    "memberRootIdentityQuote": null
+  },
+  "nativeInvalidationLogLines": [],
+  "registeredMcpServers": {
+    "leader": "## MCP resource servers\n\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\"r191_profile_srv\"].",
+    "member": "## MCP resource servers\n\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\"r191_profile_srv\",\"r191_row_srv\"]."
+  },
+  "mcpResourceCompanionTools": {
+    "note": "the three mcp-resources tools arrive with the first MCP server on a scope and are NOT mcp__<server>__<tool> names, so the #845 MCP-name filter does not cover them",
+    "presentOnMemberSurface": [
+      "list_mcp_resource_templates",
+      "list_mcp_resources",
+      "read_mcp_resource"
+    ],
+    "presentOnLeaderSurface": []
+  },
+  "memberTeamTools": [
+    "team_list_pending_control"
+  ],
+  "r847": null,
+  "maskObservations": [
+    "issue846: mcp capability mask on 'session-r191-w2-team-r191mcp-2026-12-06T17-24-11' denies 1 MCP tool name(s) (no allow-list)",
+    "issue846: mcp capability mask on 'session-team-child-07af7088f53bfed5a5c0d79702960f07' denies 1 MCP tool name(s) (allow-list [r191_row_srv])"
+  ],
+  "invalidationScan": {
+    "needle": "A5SF_MEMBER_REALM_INVALIDATED",
+    "filesScanned": 34,
+    "hitCount": 0,
+    "hits": []
+  },
+  "ports": {
+    "host": 3188,
+    "mock": 3513,
+    "s": 3494,
+    "p": 3495
+  },
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w2"
+}

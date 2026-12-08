@@ -1,0 +1,1608 @@
+{
+  "schemaVersion": 3,
+  "generatedBy": "scripts/team-preset-bases.mjs --extract --host-a tests/deepseek-harness-test-use --host-b tests/deepseek-harness-next",
+  "provenance": {
+    "bodySource": "b",
+    "hosts": {
+      "a": {
+        "hostTree": "tests/deepseek-harness-test-use",
+        "hostVersion": "0.2.0-rc.2",
+        "files": {
+          "standard": {
+            "path": "packages/bundle/web-app/presets/standard.patch.yml",
+            "sha256": "6cd2f197737fc94a45e487d0bb57869461dd6f392d45f6429b576e75d973eda8"
+          },
+          "cordis": {
+            "path": "packages/bundle/web-app/presets/cordis.patch.yml",
+            "sha256": "b74d71901b692f11111d02d20072735b2fe94b74744ee7e3bfdc5d972f1a3aa5"
+          }
+        }
+      },
+      "b": {
+        "hostTree": "tests/deepseek-harness-next",
+        "hostVersion": "0.2.2-rc.5",
+        "files": {
+          "standard": {
+            "path": "packages/bundle/web-app/presets/standard.patch.yml",
+            "sha256": "e40bb192ed3b835312c2acd2ccd64d3bc4b85f80a7bc95b132cb18fbee190b5d"
+          },
+          "cordis": {
+            "path": "packages/bundle/web-app/presets/cordis.patch.yml",
+            "sha256": "6be896c3d4885f395bf1856753f454cf725709ffdddcc57f1e6b8d8c07181f34"
+          }
+        }
+      }
+    }
+  },
+  "bases": {
+    "standard": {
+      "rowId": "preset-standard",
+      "order": 1,
+      "plugins": [
+        {
+          "id": "persona",
+          "name": "@deepseek-ai/dsh-persona",
+          "config": {
+            "prefix": "You are a coding agent powered by the {{model}} model."
+          }
+        },
+        {
+          "id": "agent-instructions",
+          "name": "@deepseek-ai/dsh-agent-instructions",
+          "config": {
+            "maxBytes": 65536
+          }
+        },
+        {
+          "id": "time-context",
+          "name": "@deepseek-ai/dsh-time-context"
+        },
+        {
+          "id": "tool-bash",
+          "name": "@deepseek-ai/dsh-tool-bash",
+          "disabled": {
+            "$js": "process.platform === 'win32'"
+          }
+        },
+        {
+          "id": "tool-pwsh",
+          "name": "@deepseek-ai/dsh-tool-pwsh",
+          "disabled": {
+            "$js": "process.platform !== 'win32'"
+          }
+        },
+        {
+          "id": "tool-fs",
+          "name": "@deepseek-ai/dsh-tool-fs",
+          "config": {
+            "applyPatch": false
+          }
+        },
+        {
+          "id": "tool-fs-search",
+          "name": "@deepseek-ai/dsh-tool-fs-search",
+          "config": {
+            "sampleOverCapGlobResults": false
+          }
+        },
+        {
+          "id": "tool-jobs",
+          "name": "@deepseek-ai/dsh-tool-jobs"
+        },
+        {
+          "id": "tool-schedule",
+          "name": "@deepseek-ai/dsh-tool-schedule"
+        },
+        {
+          "id": "skill-filesystem",
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "$js": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
+        },
+        {
+          "id": "tool-skill",
+          "name": "@deepseek-ai/dsh-tool-skill"
+        },
+        {
+          "id": "command-goal",
+          "name": "@deepseek-ai/dsh-command-goal"
+        },
+        {
+          "id": "tool-goal",
+          "name": "@deepseek-ai/dsh-tool-goal"
+        },
+        {
+          "id": "planning",
+          "name": "cordis:group",
+          "group": true,
+          "isolate": {
+            "planMode": true
+          },
+          "config": [
+            {
+              "id": "plan-mode",
+              "name": "@deepseek-ai/dsh-plan-mode",
+              "config": {
+                "section": "You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.\n\nExplore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.\n\nThe tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.\n\nResolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.\n\nMake the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.\n\nWhen ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask \"should I proceed?\" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "compaction",
+          "name": "cordis:group",
+          "group": true,
+          "isolate": {
+            "compaction": true,
+            "toolResultPruner": true
+          },
+          "config": [
+            {
+              "id": "compaction-basic",
+              "name": "@deepseek-ai/dsh-compaction-basic"
+            },
+            {
+              "id": "command-compact",
+              "name": "@deepseek-ai/dsh-command-compact"
+            },
+            {
+              "id": "tool-result-pruner",
+              "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+              "config": {
+                "thresholdChars": 8192,
+                "headChars": 4096,
+                "tailChars": 1024
+              }
+            }
+          ]
+        },
+        {
+          "id": "delegation",
+          "name": "cordis:group",
+          "group": true,
+          "isolate": {
+            "workflowEngine": true
+          },
+          "config": [
+            {
+              "id": "tool-subagent-control",
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
+            },
+            {
+              "id": "tool-subagent",
+              "name": "@deepseek-ai/dsh-tool-subagent",
+              "config": {
+                "provider": "spawn",
+                "toolName": "subagent",
+                "modelSelection": true,
+                "modelDiscovery": true
+              }
+            },
+            {
+              "id": "tool-subagent-fork",
+              "name": "@deepseek-ai/dsh-tool-subagent",
+              "config": {
+                "provider": "fork",
+                "toolName": "subagent_fork"
+              }
+            },
+            {
+              "id": "workflow-ptc",
+              "name": "@deepseek-ai/dsh-workflow-ptc",
+              "config": {
+                "provider": "spawn"
+              }
+            },
+            {
+              "id": "tool-workflow",
+              "name": "@deepseek-ai/dsh-tool-workflow"
+            }
+          ]
+        },
+        {
+          "id": "tool-ask-user",
+          "name": "@deepseek-ai/dsh-tool-ask-user"
+        },
+        {
+          "id": "tool-todo",
+          "name": "@deepseek-ai/dsh-tool-todo",
+          "config": {
+            "allowParallelInProgress": true
+          }
+        },
+        {
+          "id": "tool-web",
+          "name": "@deepseek-ai/dsh-tool-web",
+          "config": {
+            "fetch": true,
+            "searchTimeoutMs": 60000
+          }
+        },
+        {
+          "id": "present",
+          "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
+        },
+        {
+          "id": "tool-plugin-manager",
+          "name": "@deepseek-ai/dsh-plugin-manager/tools",
+          "disabled": {
+            "$js": "!ctx.get('profileContext')"
+          }
+        },
+        {
+          "id": "tool-plugin-market",
+          "name": "@deepseek-ai/dsh-plugin-market/tools",
+          "disabled": true
+        }
+      ]
+    },
+    "cordis": {
+      "rowId": "preset-cordis",
+      "order": 4,
+      "plugins": [
+        {
+          "id": "persona",
+          "name": "@deepseek-ai/dsh-persona",
+          "config": {
+            "prefix": "You are a coding agent powered by the {{model}} model. You help the user customize DeepSeek Harness itself."
+          }
+        },
+        {
+          "id": "agent-instructions",
+          "name": "@deepseek-ai/dsh-agent-instructions",
+          "config": {
+            "maxBytes": 65536
+          }
+        },
+        {
+          "id": "time-context",
+          "name": "@deepseek-ai/dsh-time-context"
+        },
+        {
+          "id": "tool-bash",
+          "name": "@deepseek-ai/dsh-tool-bash",
+          "disabled": {
+            "$js": "process.platform === 'win32'"
+          }
+        },
+        {
+          "id": "tool-pwsh",
+          "name": "@deepseek-ai/dsh-tool-pwsh",
+          "disabled": {
+            "$js": "process.platform !== 'win32'"
+          }
+        },
+        {
+          "id": "tool-fs",
+          "name": "@deepseek-ai/dsh-tool-fs",
+          "config": {
+            "applyPatch": false
+          }
+        },
+        {
+          "id": "tool-fs-search",
+          "name": "@deepseek-ai/dsh-tool-fs-search",
+          "config": {
+            "sampleOverCapGlobResults": false
+          }
+        },
+        {
+          "id": "tool-jobs",
+          "name": "@deepseek-ai/dsh-tool-jobs"
+        },
+        {
+          "id": "tool-schedule",
+          "name": "@deepseek-ai/dsh-tool-schedule"
+        },
+        {
+          "id": "command-goal",
+          "name": "@deepseek-ai/dsh-command-goal"
+        },
+        {
+          "id": "tool-goal",
+          "name": "@deepseek-ai/dsh-tool-goal"
+        },
+        {
+          "id": "planning",
+          "name": "cordis:group",
+          "group": true,
+          "isolate": {
+            "planMode": true
+          },
+          "config": [
+            {
+              "id": "plan-mode",
+              "name": "@deepseek-ai/dsh-plan-mode",
+              "config": {
+                "section": "You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.\n\nExplore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.\n\nThe tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.\n\nResolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.\n\nMake the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.\n\nWhen ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask \"should I proceed?\" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "compaction",
+          "name": "cordis:group",
+          "group": true,
+          "isolate": {
+            "compaction": true,
+            "toolResultPruner": true
+          },
+          "config": [
+            {
+              "id": "compaction-basic",
+              "name": "@deepseek-ai/dsh-compaction-basic"
+            },
+            {
+              "id": "command-compact",
+              "name": "@deepseek-ai/dsh-command-compact"
+            },
+            {
+              "id": "tool-result-pruner",
+              "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+              "config": {
+                "thresholdChars": 8192,
+                "headChars": 4096,
+                "tailChars": 1024
+              }
+            }
+          ]
+        },
+        {
+          "id": "delegation",
+          "name": "cordis:group",
+          "group": true,
+          "isolate": {
+            "workflowEngine": true
+          },
+          "config": [
+            {
+              "id": "tool-subagent-control",
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
+            },
+            {
+              "id": "tool-subagent",
+              "name": "@deepseek-ai/dsh-tool-subagent",
+              "config": {
+                "provider": "spawn",
+                "toolName": "subagent",
+                "modelSelection": true,
+                "modelDiscovery": true
+              }
+            },
+            {
+              "id": "tool-subagent-fork",
+              "name": "@deepseek-ai/dsh-tool-subagent",
+              "config": {
+                "provider": "fork",
+                "toolName": "subagent_fork"
+              }
+            },
+            {
+              "id": "workflow-ptc",
+              "name": "@deepseek-ai/dsh-workflow-ptc",
+              "config": {
+                "provider": "spawn"
+              }
+            },
+            {
+              "id": "tool-workflow",
+              "name": "@deepseek-ai/dsh-tool-workflow"
+            }
+          ]
+        },
+        {
+          "id": "tool-ask-user",
+          "name": "@deepseek-ai/dsh-tool-ask-user"
+        },
+        {
+          "id": "tool-todo",
+          "name": "@deepseek-ai/dsh-tool-todo",
+          "config": {
+            "allowParallelInProgress": true
+          }
+        },
+        {
+          "id": "tool-web",
+          "name": "@deepseek-ai/dsh-tool-web",
+          "config": {
+            "fetch": true,
+            "searchTimeoutMs": 60000
+          }
+        },
+        {
+          "id": "tool-cordis",
+          "name": "@deepseek-ai/dsh-tool-cordis"
+        },
+        {
+          "id": "skill-filesystem",
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "$js": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
+        },
+        {
+          "id": "tool-skill",
+          "name": "@deepseek-ai/dsh-tool-skill"
+        },
+        {
+          "id": "present",
+          "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-plugin-manager",
+          "name": "@deepseek-ai/dsh-plugin-manager/tools",
+          "disabled": {
+            "$js": "!ctx.get('profileContext')"
+          }
+        },
+        {
+          "id": "tool-plugin-market",
+          "name": "@deepseek-ai/dsh-plugin-market/tools",
+          "disabled": {
+            "$js": "!ctx.get('profileContext')"
+          }
+        }
+      ]
+    }
+  },
+  "hostRows": {
+    "a": {
+      "standard": [
+        {
+          "id": "persona",
+          "name": "@deepseek-ai/dsh-persona",
+          "group": null,
+          "sha256": "a39f6bcb74e71cb10007600528fd80090e2d49e0e1f603105edd5b39c6301858"
+        },
+        {
+          "id": "agent-instructions",
+          "name": "@deepseek-ai/dsh-agent-instructions",
+          "group": null,
+          "sha256": "a62d28c383686dcdcfc0fba19743ad2f938d42fe0b037e2605be5344ae77413c"
+        },
+        {
+          "id": "tool-bash",
+          "name": "@deepseek-ai/dsh-tool-bash",
+          "group": null,
+          "sha256": "f888b7dff75e2e5befd13b629efd1a1a812bf194f711974304705c139b0b132b"
+        },
+        {
+          "id": "tool-pwsh",
+          "name": "@deepseek-ai/dsh-tool-pwsh",
+          "group": null,
+          "sha256": "a720a1885180a0985d51dfc7a61693bfe07e59d1e1ba403b2bcc3bc9308130be"
+        },
+        {
+          "id": "tool-fs",
+          "name": "@deepseek-ai/dsh-tool-fs",
+          "group": null,
+          "sha256": "df5f94c9df3e79b9d97e0ea47c9b5c93179242837d8b37356d9a976b4c4665f9"
+        },
+        {
+          "id": "tool-fs-search",
+          "name": "@deepseek-ai/dsh-tool-fs-search",
+          "group": null,
+          "sha256": "f9b1ecdd4b15ae73aadecfe18e354afbda5f279a879ef45832bde8ebcdb7293e"
+        },
+        {
+          "id": "tool-jobs",
+          "name": "@deepseek-ai/dsh-tool-jobs",
+          "group": null,
+          "sha256": "d06e7b06907d730bc7b40a03b147cc2591f9bcc5084d713cb4612bd97ff9286a"
+        },
+        {
+          "id": "skill-filesystem",
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "group": null,
+          "sha256": "2e6fdef910a9a1f7293777a675b6f99fed3e2725ff66abc593a3b1b2087b467b"
+        },
+        {
+          "id": "tool-skill",
+          "name": "@deepseek-ai/dsh-tool-skill",
+          "group": null,
+          "sha256": "de2e9ffae4783166474a0a6b893da69bc7c3b43062178212f7191186d1add330"
+        },
+        {
+          "id": "command-goal",
+          "name": "@deepseek-ai/dsh-command-goal",
+          "group": null,
+          "sha256": "f14bdc5d84aa3f2ca806ebd3f8eadaba66a089abe79d4de77dd09353a56619f5"
+        },
+        {
+          "id": "tool-goal",
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "group": null,
+          "sha256": "f331442ca6239485be2b85f23fde1af603f9829852ed773bbd2d800e7a84e7bf"
+        },
+        {
+          "id": "planning",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "f2f49d0f1ec10f5306f2ad3afa711607d312b12f07c4016cd2604a27c324f115"
+        },
+        {
+          "id": "plan-mode",
+          "name": "@deepseek-ai/dsh-plan-mode",
+          "group": "planning",
+          "sha256": "c8d147d029549608ba5ab2d05c382dece259992e7f596527d3f6d52fd76a04e2"
+        },
+        {
+          "id": "compaction",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "a7e15363c912d173a2a531a3182146b1a79a0727afcde13d56c3a68ac447fa82"
+        },
+        {
+          "id": "compaction-basic",
+          "name": "@deepseek-ai/dsh-compaction-basic",
+          "group": "compaction",
+          "sha256": "bde4ef4bbb4477657d23cd536442628a553a396848cda510a702e249928f4f81"
+        },
+        {
+          "id": "command-compact",
+          "name": "@deepseek-ai/dsh-command-compact",
+          "group": "compaction",
+          "sha256": "2b9cd0eb7cdccaa64352f58d5a705661b2d59954d2b8e4e01be2f88535f03dea"
+        },
+        {
+          "id": "tool-result-pruner",
+          "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+          "group": "compaction",
+          "sha256": "dd5706fdba4b54334a8731d6fae54de22d60b3823c086133edccb1a422db81ae"
+        },
+        {
+          "id": "delegation",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "907996d278d95523a568c5c1611217e8058e5b422732f4b3a66676940fd64b0f"
+        },
+        {
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "group": "delegation",
+          "sha256": "e0e3aa3d931dd4a7ec204bff21d9e21f1c93a4ed781d5fed3221bbd6b0c0ca2c"
+        },
+        {
+          "id": "tool-subagent-list-agents",
+          "name": "@deepseek-ai/dsh-tool-subagent-control/list-agents",
+          "group": "delegation",
+          "sha256": "c22bc12f4e6dec155818e0a7b39d4ec2e61086e8006fb0ddb16e3cc56499c9f9"
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "90ab2589a428eaf27eb7052672edbb6b051a2b2a313839c3cc41fbc42e729699"
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "978202108462206b10ecbacc9098929595aafd1d11268264cdaa493145893bc8"
+        },
+        {
+          "id": "tool-subagent-codex",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "bb11960555b084fce86193fde3eeaebdd36edc5047ab60b88a64a0185149f517"
+        },
+        {
+          "id": "tool-subagent-claude-code",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "335c13d2d1fd9cf265f85f8145e9b43f75fd3c8c6d3b6b4b2554cd01676f468f"
+        },
+        {
+          "id": "workflow-ptc",
+          "name": "@deepseek-ai/dsh-workflow-ptc",
+          "group": "delegation",
+          "sha256": "e860069ab974ddf7a4567a19a5649c97121b7512f8f8c78a4181d2f626feca4f"
+        },
+        {
+          "id": "tool-workflow",
+          "name": "@deepseek-ai/dsh-tool-workflow",
+          "group": "delegation",
+          "sha256": "37658a6a24c69097caaba5ac63897959355b7741f257210f3f821274118cb94c"
+        },
+        {
+          "id": "tool-ralph",
+          "name": "@deepseek-ai/dsh-tool-ralph",
+          "group": "delegation",
+          "sha256": "06e36597cafb6d08ba3fcb738a74754ec59c719ca016c0c0fc0f147b90291a0d"
+        },
+        {
+          "id": "tool-ask-user",
+          "name": "@deepseek-ai/dsh-tool-ask-user",
+          "group": null,
+          "sha256": "2a7f69ee1c577a680866884621d6a10fa6cb2cb36809f31581ff4b427652df4a"
+        },
+        {
+          "id": "tool-todo",
+          "name": "@deepseek-ai/dsh-tool-todo",
+          "group": null,
+          "sha256": "aed4e59e848fa311116f9ace21653ffd943713c919316df19c2758750f6d4243"
+        },
+        {
+          "id": "tool-web",
+          "name": "@deepseek-ai/dsh-tool-web",
+          "group": null,
+          "sha256": "1d157bbbe7283d23796292094a39a2c194bf833caf7e2f220530b7f6afe3b8d1"
+        },
+        {
+          "id": "present",
+          "name": "@deepseek-ai/dsh-tool-present",
+          "group": null,
+          "sha256": "6e4830c5e96be35d869abea28ce13a61fef02458aeab93e18dbc5947bf9d5e4a"
+        },
+        {
+          "id": "tool-plugin-manager",
+          "name": "@deepseek-ai/dsh-plugin-manager/tools",
+          "group": null,
+          "sha256": "188be9727b2cf8bbb796725c295aa8a0090e5c5c9d46960ccdece1518c353eb9"
+        }
+      ],
+      "cordis": [
+        {
+          "id": "persona",
+          "name": "@deepseek-ai/dsh-persona",
+          "group": null,
+          "sha256": "a39f6bcb74e71cb10007600528fd80090e2d49e0e1f603105edd5b39c6301858"
+        },
+        {
+          "id": "agent-instructions",
+          "name": "@deepseek-ai/dsh-agent-instructions",
+          "group": null,
+          "sha256": "a62d28c383686dcdcfc0fba19743ad2f938d42fe0b037e2605be5344ae77413c"
+        },
+        {
+          "id": "tool-bash",
+          "name": "@deepseek-ai/dsh-tool-bash",
+          "group": null,
+          "sha256": "f888b7dff75e2e5befd13b629efd1a1a812bf194f711974304705c139b0b132b"
+        },
+        {
+          "id": "tool-pwsh",
+          "name": "@deepseek-ai/dsh-tool-pwsh",
+          "group": null,
+          "sha256": "a720a1885180a0985d51dfc7a61693bfe07e59d1e1ba403b2bcc3bc9308130be"
+        },
+        {
+          "id": "tool-fs",
+          "name": "@deepseek-ai/dsh-tool-fs",
+          "group": null,
+          "sha256": "df5f94c9df3e79b9d97e0ea47c9b5c93179242837d8b37356d9a976b4c4665f9"
+        },
+        {
+          "id": "tool-fs-search",
+          "name": "@deepseek-ai/dsh-tool-fs-search",
+          "group": null,
+          "sha256": "f9b1ecdd4b15ae73aadecfe18e354afbda5f279a879ef45832bde8ebcdb7293e"
+        },
+        {
+          "id": "tool-jobs",
+          "name": "@deepseek-ai/dsh-tool-jobs",
+          "group": null,
+          "sha256": "d06e7b06907d730bc7b40a03b147cc2591f9bcc5084d713cb4612bd97ff9286a"
+        },
+        {
+          "id": "command-goal",
+          "name": "@deepseek-ai/dsh-command-goal",
+          "group": null,
+          "sha256": "f14bdc5d84aa3f2ca806ebd3f8eadaba66a089abe79d4de77dd09353a56619f5"
+        },
+        {
+          "id": "tool-goal",
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "group": null,
+          "sha256": "f331442ca6239485be2b85f23fde1af603f9829852ed773bbd2d800e7a84e7bf"
+        },
+        {
+          "id": "planning",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "f2f49d0f1ec10f5306f2ad3afa711607d312b12f07c4016cd2604a27c324f115"
+        },
+        {
+          "id": "plan-mode",
+          "name": "@deepseek-ai/dsh-plan-mode",
+          "group": "planning",
+          "sha256": "c8d147d029549608ba5ab2d05c382dece259992e7f596527d3f6d52fd76a04e2"
+        },
+        {
+          "id": "compaction",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "a7e15363c912d173a2a531a3182146b1a79a0727afcde13d56c3a68ac447fa82"
+        },
+        {
+          "id": "compaction-basic",
+          "name": "@deepseek-ai/dsh-compaction-basic",
+          "group": "compaction",
+          "sha256": "bde4ef4bbb4477657d23cd536442628a553a396848cda510a702e249928f4f81"
+        },
+        {
+          "id": "command-compact",
+          "name": "@deepseek-ai/dsh-command-compact",
+          "group": "compaction",
+          "sha256": "2b9cd0eb7cdccaa64352f58d5a705661b2d59954d2b8e4e01be2f88535f03dea"
+        },
+        {
+          "id": "tool-result-pruner",
+          "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+          "group": "compaction",
+          "sha256": "dd5706fdba4b54334a8731d6fae54de22d60b3823c086133edccb1a422db81ae"
+        },
+        {
+          "id": "delegation",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "907996d278d95523a568c5c1611217e8058e5b422732f4b3a66676940fd64b0f"
+        },
+        {
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "group": "delegation",
+          "sha256": "e0e3aa3d931dd4a7ec204bff21d9e21f1c93a4ed781d5fed3221bbd6b0c0ca2c"
+        },
+        {
+          "id": "tool-subagent-list-agents",
+          "name": "@deepseek-ai/dsh-tool-subagent-control/list-agents",
+          "group": "delegation",
+          "sha256": "c22bc12f4e6dec155818e0a7b39d4ec2e61086e8006fb0ddb16e3cc56499c9f9"
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "90ab2589a428eaf27eb7052672edbb6b051a2b2a313839c3cc41fbc42e729699"
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "978202108462206b10ecbacc9098929595aafd1d11268264cdaa493145893bc8"
+        },
+        {
+          "id": "tool-subagent-codex",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "bb11960555b084fce86193fde3eeaebdd36edc5047ab60b88a64a0185149f517"
+        },
+        {
+          "id": "tool-subagent-claude-code",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "335c13d2d1fd9cf265f85f8145e9b43f75fd3c8c6d3b6b4b2554cd01676f468f"
+        },
+        {
+          "id": "workflow-ptc",
+          "name": "@deepseek-ai/dsh-workflow-ptc",
+          "group": "delegation",
+          "sha256": "e860069ab974ddf7a4567a19a5649c97121b7512f8f8c78a4181d2f626feca4f"
+        },
+        {
+          "id": "tool-workflow",
+          "name": "@deepseek-ai/dsh-tool-workflow",
+          "group": "delegation",
+          "sha256": "37658a6a24c69097caaba5ac63897959355b7741f257210f3f821274118cb94c"
+        },
+        {
+          "id": "tool-ralph",
+          "name": "@deepseek-ai/dsh-tool-ralph",
+          "group": "delegation",
+          "sha256": "06e36597cafb6d08ba3fcb738a74754ec59c719ca016c0c0fc0f147b90291a0d"
+        },
+        {
+          "id": "tool-ask-user",
+          "name": "@deepseek-ai/dsh-tool-ask-user",
+          "group": null,
+          "sha256": "2a7f69ee1c577a680866884621d6a10fa6cb2cb36809f31581ff4b427652df4a"
+        },
+        {
+          "id": "tool-todo",
+          "name": "@deepseek-ai/dsh-tool-todo",
+          "group": null,
+          "sha256": "aed4e59e848fa311116f9ace21653ffd943713c919316df19c2758750f6d4243"
+        },
+        {
+          "id": "tool-web",
+          "name": "@deepseek-ai/dsh-tool-web",
+          "group": null,
+          "sha256": "1d157bbbe7283d23796292094a39a2c194bf833caf7e2f220530b7f6afe3b8d1"
+        },
+        {
+          "id": "tool-cordis",
+          "name": "@deepseek-ai/dsh-tool-cordis",
+          "group": null,
+          "sha256": "e4034b520fc7277730a816db4c7cfe92e2c4a0a17370f069304a96b3aab2aa60"
+        },
+        {
+          "id": "skill-filesystem",
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "group": null,
+          "sha256": "3030f8078148737f13fc8f6476d0a5dbba65ba87ee845bf6a593e605eb1ba89c"
+        },
+        {
+          "id": "tool-skill",
+          "name": "@deepseek-ai/dsh-tool-skill",
+          "group": null,
+          "sha256": "de2e9ffae4783166474a0a6b893da69bc7c3b43062178212f7191186d1add330"
+        },
+        {
+          "id": "present",
+          "name": "@deepseek-ai/dsh-tool-present",
+          "group": null,
+          "sha256": "6e4830c5e96be35d869abea28ce13a61fef02458aeab93e18dbc5947bf9d5e4a"
+        },
+        {
+          "id": "tool-plugin-manager",
+          "name": "@deepseek-ai/dsh-plugin-manager/tools",
+          "group": null,
+          "sha256": "434e8fffc92f44ab3d7e573deed124437ec35f85f08d794b0b4e2a07b25bd635"
+        }
+      ]
+    },
+    "b": {
+      "standard": [
+        {
+          "id": "persona",
+          "name": "@deepseek-ai/dsh-persona",
+          "group": null,
+          "sha256": "2cdb0863675153bd37a96ddc2b7dea6f414007b5a86122368971067dd96d13e9"
+        },
+        {
+          "id": "agent-instructions",
+          "name": "@deepseek-ai/dsh-agent-instructions",
+          "group": null,
+          "sha256": "a62d28c383686dcdcfc0fba19743ad2f938d42fe0b037e2605be5344ae77413c"
+        },
+        {
+          "id": "time-context",
+          "name": "@deepseek-ai/dsh-time-context",
+          "group": null,
+          "sha256": "f48c825bce85ca38cf84b1944f9763ee95757a1012ec8c655b80dd8b946a4926"
+        },
+        {
+          "id": "tool-bash",
+          "name": "@deepseek-ai/dsh-tool-bash",
+          "group": null,
+          "sha256": "f888b7dff75e2e5befd13b629efd1a1a812bf194f711974304705c139b0b132b"
+        },
+        {
+          "id": "tool-pwsh",
+          "name": "@deepseek-ai/dsh-tool-pwsh",
+          "group": null,
+          "sha256": "a720a1885180a0985d51dfc7a61693bfe07e59d1e1ba403b2bcc3bc9308130be"
+        },
+        {
+          "id": "tool-fs",
+          "name": "@deepseek-ai/dsh-tool-fs",
+          "group": null,
+          "sha256": "f124e64829d51c37f6d969c61b064facee8148572bbda1563cd19500ff5a3123"
+        },
+        {
+          "id": "tool-fs-search",
+          "name": "@deepseek-ai/dsh-tool-fs-search",
+          "group": null,
+          "sha256": "f9b1ecdd4b15ae73aadecfe18e354afbda5f279a879ef45832bde8ebcdb7293e"
+        },
+        {
+          "id": "tool-jobs",
+          "name": "@deepseek-ai/dsh-tool-jobs",
+          "group": null,
+          "sha256": "d06e7b06907d730bc7b40a03b147cc2591f9bcc5084d713cb4612bd97ff9286a"
+        },
+        {
+          "id": "tool-schedule",
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "group": null,
+          "sha256": "6bbf82612c68226c98c1df858e48bf21ef651b8afcc78c60998f4634cb7d852f"
+        },
+        {
+          "id": "skill-filesystem",
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "group": null,
+          "sha256": "3030f8078148737f13fc8f6476d0a5dbba65ba87ee845bf6a593e605eb1ba89c"
+        },
+        {
+          "id": "tool-skill",
+          "name": "@deepseek-ai/dsh-tool-skill",
+          "group": null,
+          "sha256": "de2e9ffae4783166474a0a6b893da69bc7c3b43062178212f7191186d1add330"
+        },
+        {
+          "id": "command-goal",
+          "name": "@deepseek-ai/dsh-command-goal",
+          "group": null,
+          "sha256": "f14bdc5d84aa3f2ca806ebd3f8eadaba66a089abe79d4de77dd09353a56619f5"
+        },
+        {
+          "id": "tool-goal",
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "group": null,
+          "sha256": "f331442ca6239485be2b85f23fde1af603f9829852ed773bbd2d800e7a84e7bf"
+        },
+        {
+          "id": "planning",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "f2f49d0f1ec10f5306f2ad3afa711607d312b12f07c4016cd2604a27c324f115"
+        },
+        {
+          "id": "plan-mode",
+          "name": "@deepseek-ai/dsh-plan-mode",
+          "group": "planning",
+          "sha256": "e87fc9fb1217c3841273b97940e7f845a1ee2b80132afbb18887b2bd5651b298"
+        },
+        {
+          "id": "compaction",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "a7e15363c912d173a2a531a3182146b1a79a0727afcde13d56c3a68ac447fa82"
+        },
+        {
+          "id": "compaction-basic",
+          "name": "@deepseek-ai/dsh-compaction-basic",
+          "group": "compaction",
+          "sha256": "bde4ef4bbb4477657d23cd536442628a553a396848cda510a702e249928f4f81"
+        },
+        {
+          "id": "command-compact",
+          "name": "@deepseek-ai/dsh-command-compact",
+          "group": "compaction",
+          "sha256": "2b9cd0eb7cdccaa64352f58d5a705661b2d59954d2b8e4e01be2f88535f03dea"
+        },
+        {
+          "id": "tool-result-pruner",
+          "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+          "group": "compaction",
+          "sha256": "dd5706fdba4b54334a8731d6fae54de22d60b3823c086133edccb1a422db81ae"
+        },
+        {
+          "id": "delegation",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "907996d278d95523a568c5c1611217e8058e5b422732f4b3a66676940fd64b0f"
+        },
+        {
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "group": "delegation",
+          "sha256": "542d5f1d8098cf8295a664dafa74d63705600ecb841495394950033ea34f6ec3"
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "6b8cc341448d0386e81bb9cbc1c723fca223461fa04a5173709372a252a16e62"
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "50da9a51a1b99b690e8f6ddba1a95908a27ac598145ca066652376b344fa3f5f"
+        },
+        {
+          "id": "workflow-ptc",
+          "name": "@deepseek-ai/dsh-workflow-ptc",
+          "group": "delegation",
+          "sha256": "e860069ab974ddf7a4567a19a5649c97121b7512f8f8c78a4181d2f626feca4f"
+        },
+        {
+          "id": "tool-workflow",
+          "name": "@deepseek-ai/dsh-tool-workflow",
+          "group": "delegation",
+          "sha256": "37658a6a24c69097caaba5ac63897959355b7741f257210f3f821274118cb94c"
+        },
+        {
+          "id": "tool-ask-user",
+          "name": "@deepseek-ai/dsh-tool-ask-user",
+          "group": null,
+          "sha256": "2a7f69ee1c577a680866884621d6a10fa6cb2cb36809f31581ff4b427652df4a"
+        },
+        {
+          "id": "tool-todo",
+          "name": "@deepseek-ai/dsh-tool-todo",
+          "group": null,
+          "sha256": "aed4e59e848fa311116f9ace21653ffd943713c919316df19c2758750f6d4243"
+        },
+        {
+          "id": "tool-web",
+          "name": "@deepseek-ai/dsh-tool-web",
+          "group": null,
+          "sha256": "1d157bbbe7283d23796292094a39a2c194bf833caf7e2f220530b7f6afe3b8d1"
+        },
+        {
+          "id": "present",
+          "name": "@deepseek-ai/dsh-tool-present",
+          "group": null,
+          "sha256": "6e4830c5e96be35d869abea28ce13a61fef02458aeab93e18dbc5947bf9d5e4a"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office",
+          "group": null,
+          "sha256": "dbf9d48b02728765a397afe6a43e5e920d65f4f2a56806344939d1bb37a75ed0"
+        },
+        {
+          "id": "tool-plugin-manager",
+          "name": "@deepseek-ai/dsh-plugin-manager/tools",
+          "group": null,
+          "sha256": "434e8fffc92f44ab3d7e573deed124437ec35f85f08d794b0b4e2a07b25bd635"
+        },
+        {
+          "id": "tool-plugin-market",
+          "name": "@deepseek-ai/dsh-plugin-market/tools",
+          "group": null,
+          "sha256": "aaa6b44c8e6204ee0a41432b68f13d73b712f9f6eab03cfd5f854709852cb61b"
+        }
+      ],
+      "cordis": [
+        {
+          "id": "persona",
+          "name": "@deepseek-ai/dsh-persona",
+          "group": null,
+          "sha256": "4424aaa9b2296420f0d88cec498fa3f47d4baa77c77f01f618e8a7959be0cc11"
+        },
+        {
+          "id": "agent-instructions",
+          "name": "@deepseek-ai/dsh-agent-instructions",
+          "group": null,
+          "sha256": "a62d28c383686dcdcfc0fba19743ad2f938d42fe0b037e2605be5344ae77413c"
+        },
+        {
+          "id": "time-context",
+          "name": "@deepseek-ai/dsh-time-context",
+          "group": null,
+          "sha256": "f48c825bce85ca38cf84b1944f9763ee95757a1012ec8c655b80dd8b946a4926"
+        },
+        {
+          "id": "tool-bash",
+          "name": "@deepseek-ai/dsh-tool-bash",
+          "group": null,
+          "sha256": "f888b7dff75e2e5befd13b629efd1a1a812bf194f711974304705c139b0b132b"
+        },
+        {
+          "id": "tool-pwsh",
+          "name": "@deepseek-ai/dsh-tool-pwsh",
+          "group": null,
+          "sha256": "a720a1885180a0985d51dfc7a61693bfe07e59d1e1ba403b2bcc3bc9308130be"
+        },
+        {
+          "id": "tool-fs",
+          "name": "@deepseek-ai/dsh-tool-fs",
+          "group": null,
+          "sha256": "f124e64829d51c37f6d969c61b064facee8148572bbda1563cd19500ff5a3123"
+        },
+        {
+          "id": "tool-fs-search",
+          "name": "@deepseek-ai/dsh-tool-fs-search",
+          "group": null,
+          "sha256": "f9b1ecdd4b15ae73aadecfe18e354afbda5f279a879ef45832bde8ebcdb7293e"
+        },
+        {
+          "id": "tool-jobs",
+          "name": "@deepseek-ai/dsh-tool-jobs",
+          "group": null,
+          "sha256": "d06e7b06907d730bc7b40a03b147cc2591f9bcc5084d713cb4612bd97ff9286a"
+        },
+        {
+          "id": "tool-schedule",
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "group": null,
+          "sha256": "6bbf82612c68226c98c1df858e48bf21ef651b8afcc78c60998f4634cb7d852f"
+        },
+        {
+          "id": "command-goal",
+          "name": "@deepseek-ai/dsh-command-goal",
+          "group": null,
+          "sha256": "f14bdc5d84aa3f2ca806ebd3f8eadaba66a089abe79d4de77dd09353a56619f5"
+        },
+        {
+          "id": "tool-goal",
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "group": null,
+          "sha256": "f331442ca6239485be2b85f23fde1af603f9829852ed773bbd2d800e7a84e7bf"
+        },
+        {
+          "id": "planning",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "f2f49d0f1ec10f5306f2ad3afa711607d312b12f07c4016cd2604a27c324f115"
+        },
+        {
+          "id": "plan-mode",
+          "name": "@deepseek-ai/dsh-plan-mode",
+          "group": "planning",
+          "sha256": "e87fc9fb1217c3841273b97940e7f845a1ee2b80132afbb18887b2bd5651b298"
+        },
+        {
+          "id": "compaction",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "a7e15363c912d173a2a531a3182146b1a79a0727afcde13d56c3a68ac447fa82"
+        },
+        {
+          "id": "compaction-basic",
+          "name": "@deepseek-ai/dsh-compaction-basic",
+          "group": "compaction",
+          "sha256": "bde4ef4bbb4477657d23cd536442628a553a396848cda510a702e249928f4f81"
+        },
+        {
+          "id": "command-compact",
+          "name": "@deepseek-ai/dsh-command-compact",
+          "group": "compaction",
+          "sha256": "2b9cd0eb7cdccaa64352f58d5a705661b2d59954d2b8e4e01be2f88535f03dea"
+        },
+        {
+          "id": "tool-result-pruner",
+          "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+          "group": "compaction",
+          "sha256": "dd5706fdba4b54334a8731d6fae54de22d60b3823c086133edccb1a422db81ae"
+        },
+        {
+          "id": "delegation",
+          "name": "cordis:group",
+          "group": null,
+          "sha256": "907996d278d95523a568c5c1611217e8058e5b422732f4b3a66676940fd64b0f"
+        },
+        {
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "group": "delegation",
+          "sha256": "542d5f1d8098cf8295a664dafa74d63705600ecb841495394950033ea34f6ec3"
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "6b8cc341448d0386e81bb9cbc1c723fca223461fa04a5173709372a252a16e62"
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "group": "delegation",
+          "sha256": "50da9a51a1b99b690e8f6ddba1a95908a27ac598145ca066652376b344fa3f5f"
+        },
+        {
+          "id": "workflow-ptc",
+          "name": "@deepseek-ai/dsh-workflow-ptc",
+          "group": "delegation",
+          "sha256": "e860069ab974ddf7a4567a19a5649c97121b7512f8f8c78a4181d2f626feca4f"
+        },
+        {
+          "id": "tool-workflow",
+          "name": "@deepseek-ai/dsh-tool-workflow",
+          "group": "delegation",
+          "sha256": "37658a6a24c69097caaba5ac63897959355b7741f257210f3f821274118cb94c"
+        },
+        {
+          "id": "tool-ask-user",
+          "name": "@deepseek-ai/dsh-tool-ask-user",
+          "group": null,
+          "sha256": "2a7f69ee1c577a680866884621d6a10fa6cb2cb36809f31581ff4b427652df4a"
+        },
+        {
+          "id": "tool-todo",
+          "name": "@deepseek-ai/dsh-tool-todo",
+          "group": null,
+          "sha256": "aed4e59e848fa311116f9ace21653ffd943713c919316df19c2758750f6d4243"
+        },
+        {
+          "id": "tool-web",
+          "name": "@deepseek-ai/dsh-tool-web",
+          "group": null,
+          "sha256": "1d157bbbe7283d23796292094a39a2c194bf833caf7e2f220530b7f6afe3b8d1"
+        },
+        {
+          "id": "tool-cordis",
+          "name": "@deepseek-ai/dsh-tool-cordis",
+          "group": null,
+          "sha256": "e4034b520fc7277730a816db4c7cfe92e2c4a0a17370f069304a96b3aab2aa60"
+        },
+        {
+          "id": "skill-filesystem",
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "group": null,
+          "sha256": "3030f8078148737f13fc8f6476d0a5dbba65ba87ee845bf6a593e605eb1ba89c"
+        },
+        {
+          "id": "tool-skill",
+          "name": "@deepseek-ai/dsh-tool-skill",
+          "group": null,
+          "sha256": "de2e9ffae4783166474a0a6b893da69bc7c3b43062178212f7191186d1add330"
+        },
+        {
+          "id": "present",
+          "name": "@deepseek-ai/dsh-tool-present",
+          "group": null,
+          "sha256": "6e4830c5e96be35d869abea28ce13a61fef02458aeab93e18dbc5947bf9d5e4a"
+        },
+        {
+          "id": "tool-plugin-manager",
+          "name": "@deepseek-ai/dsh-plugin-manager/tools",
+          "group": null,
+          "sha256": "434e8fffc92f44ab3d7e573deed124437ec35f85f08d794b0b4e2a07b25bd635"
+        },
+        {
+          "id": "tool-plugin-market",
+          "name": "@deepseek-ai/dsh-plugin-market/tools",
+          "group": null,
+          "sha256": "2da1da588ba038e422e2aecb3f37179c0ada59180f28253298dbbc8717acb5f8"
+        }
+      ]
+    }
+  },
+  "hostGuards": {
+    "standard": [
+      {
+        "rowId": "time-context",
+        "name": "@deepseek-ai/dsh-time-context",
+        "group": null,
+        "package": "@deepseek-ai/dsh-time-context",
+        "presentOn": "0.2.2-rc.5",
+        "absentFrom": [
+          "0.2.0-rc.2"
+        ],
+        "why": "row 'time-context' (@deepseek-ai/dsh-time-context) is declared by the 0.2.2-rc.5 base but absent from 0.2.0-rc.2; the shipped row therefore carries a Loader availability guard on plugin package `@deepseek-ai/dsh-time-context` (disabled when that package cannot be resolved at mount time). This is not a removal: on 0.2.2-rc.5 the row stays enabled."
+      },
+      {
+        "rowId": "tool-schedule",
+        "name": "@deepseek-ai/dsh-tool-schedule",
+        "group": null,
+        "package": "@deepseek-ai/dsh-tool-schedule",
+        "presentOn": "0.2.2-rc.5",
+        "absentFrom": [
+          "0.2.0-rc.2"
+        ],
+        "why": "row 'tool-schedule' (@deepseek-ai/dsh-tool-schedule) is declared by the 0.2.2-rc.5 base but absent from 0.2.0-rc.2; the shipped row therefore carries a Loader availability guard on plugin package `@deepseek-ai/dsh-tool-schedule` (disabled when that package cannot be resolved at mount time). This is not a removal: on 0.2.2-rc.5 the row stays enabled."
+      },
+      {
+        "rowId": "tool-office",
+        "name": "@deepseek-ai/dsh-tool-office",
+        "group": null,
+        "package": "@deepseek-ai/dsh-tool-office",
+        "presentOn": "0.2.2-rc.5",
+        "absentFrom": [
+          "0.2.0-rc.2"
+        ],
+        "why": "row 'tool-office' (@deepseek-ai/dsh-tool-office) is declared by the 0.2.2-rc.5 base but absent from 0.2.0-rc.2; the shipped row therefore carries a Loader availability guard on plugin package `@deepseek-ai/dsh-tool-office` (disabled when that package cannot be resolved at mount time). This is not a removal: on 0.2.2-rc.5 the row stays enabled."
+      },
+      {
+        "rowId": "tool-plugin-market",
+        "name": "@deepseek-ai/dsh-plugin-market/tools",
+        "group": null,
+        "package": "@deepseek-ai/dsh-plugin-market",
+        "presentOn": "0.2.2-rc.5",
+        "absentFrom": [
+          "0.2.0-rc.2"
+        ],
+        "why": "row 'tool-plugin-market' (@deepseek-ai/dsh-plugin-market/tools) is declared by the 0.2.2-rc.5 base but absent from 0.2.0-rc.2; the shipped row therefore carries a Loader availability guard on plugin package `@deepseek-ai/dsh-plugin-market` (disabled when that package cannot be resolved at mount time). This is not a removal: on 0.2.2-rc.5 the row stays enabled."
+      }
+    ],
+    "cordis": [
+      {
+        "rowId": "time-context",
+        "name": "@deepseek-ai/dsh-time-context",
+        "group": null,
+        "package": "@deepseek-ai/dsh-time-context",
+        "presentOn": "0.2.2-rc.5",
+        "absentFrom": [
+          "0.2.0-rc.2"
+        ],
+        "why": "row 'time-context' (@deepseek-ai/dsh-time-context) is declared by the 0.2.2-rc.5 base but absent from 0.2.0-rc.2; the shipped row therefore carries a Loader availability guard on plugin package `@deepseek-ai/dsh-time-context` (disabled when that package cannot be resolved at mount time). This is not a removal: on 0.2.2-rc.5 the row stays enabled."
+      },
+      {
+        "rowId": "tool-schedule",
+        "name": "@deepseek-ai/dsh-tool-schedule",
+        "group": null,
+        "package": "@deepseek-ai/dsh-tool-schedule",
+        "presentOn": "0.2.2-rc.5",
+        "absentFrom": [
+          "0.2.0-rc.2"
+        ],
+        "why": "row 'tool-schedule' (@deepseek-ai/dsh-tool-schedule) is declared by the 0.2.2-rc.5 base but absent from 0.2.0-rc.2; the shipped row therefore carries a Loader availability guard on plugin package `@deepseek-ai/dsh-tool-schedule` (disabled when that package cannot be resolved at mount time). This is not a removal: on 0.2.2-rc.5 the row stays enabled."
+      },
+      {
+        "rowId": "tool-plugin-market",
+        "name": "@deepseek-ai/dsh-plugin-market/tools",
+        "group": null,
+        "package": "@deepseek-ai/dsh-plugin-market",
+        "presentOn": "0.2.2-rc.5",
+        "absentFrom": [
+          "0.2.0-rc.2"
+        ],
+        "why": "row 'tool-plugin-market' (@deepseek-ai/dsh-plugin-market/tools) is declared by the 0.2.2-rc.5 base but absent from 0.2.0-rc.2; the shipped row therefore carries a Loader availability guard on plugin package `@deepseek-ai/dsh-plugin-market` (disabled when that package cannot be resolved at mount time). This is not a removal: on 0.2.2-rc.5 the row stays enabled."
+      }
+    ]
+  },
+  "hostOnlyRows": {
+    "standard": [
+      {
+        "rowId": "tool-subagent-list-agents",
+        "name": "@deepseek-ai/dsh-tool-subagent-control/list-agents",
+        "group": "delegation",
+        "presentOn": "0.2.0-rc.2"
+      },
+      {
+        "rowId": "tool-subagent-codex",
+        "name": "@deepseek-ai/dsh-tool-subagent",
+        "group": "delegation",
+        "presentOn": "0.2.0-rc.2"
+      },
+      {
+        "rowId": "tool-subagent-claude-code",
+        "name": "@deepseek-ai/dsh-tool-subagent",
+        "group": "delegation",
+        "presentOn": "0.2.0-rc.2"
+      },
+      {
+        "rowId": "tool-ralph",
+        "name": "@deepseek-ai/dsh-tool-ralph",
+        "group": "delegation",
+        "presentOn": "0.2.0-rc.2"
+      },
+      {
+        "rowId": "time-context",
+        "name": "@deepseek-ai/dsh-time-context",
+        "group": null,
+        "presentOn": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-schedule",
+        "name": "@deepseek-ai/dsh-tool-schedule",
+        "group": null,
+        "presentOn": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-office",
+        "name": "@deepseek-ai/dsh-tool-office",
+        "group": null,
+        "presentOn": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-plugin-market",
+        "name": "@deepseek-ai/dsh-plugin-market/tools",
+        "group": null,
+        "presentOn": "0.2.2-rc.5"
+      }
+    ],
+    "cordis": [
+      {
+        "rowId": "tool-subagent-list-agents",
+        "name": "@deepseek-ai/dsh-tool-subagent-control/list-agents",
+        "group": "delegation",
+        "presentOn": "0.2.0-rc.2"
+      },
+      {
+        "rowId": "tool-subagent-codex",
+        "name": "@deepseek-ai/dsh-tool-subagent",
+        "group": "delegation",
+        "presentOn": "0.2.0-rc.2"
+      },
+      {
+        "rowId": "tool-subagent-claude-code",
+        "name": "@deepseek-ai/dsh-tool-subagent",
+        "group": "delegation",
+        "presentOn": "0.2.0-rc.2"
+      },
+      {
+        "rowId": "tool-ralph",
+        "name": "@deepseek-ai/dsh-tool-ralph",
+        "group": "delegation",
+        "presentOn": "0.2.0-rc.2"
+      },
+      {
+        "rowId": "time-context",
+        "name": "@deepseek-ai/dsh-time-context",
+        "group": null,
+        "presentOn": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-schedule",
+        "name": "@deepseek-ai/dsh-tool-schedule",
+        "group": null,
+        "presentOn": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-plugin-market",
+        "name": "@deepseek-ai/dsh-plugin-market/tools",
+        "group": null,
+        "presentOn": "0.2.2-rc.5"
+      }
+    ]
+  },
+  "bodyDifferences": {
+    "standard": [
+      {
+        "rowId": "persona",
+        "group": null,
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "a39f6bcb74e71cb10007600528fd80090e2d49e0e1f603105edd5b39c6301858",
+          "0.2.2-rc.5": "2cdb0863675153bd37a96ddc2b7dea6f414007b5a86122368971067dd96d13e9"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-fs",
+        "group": null,
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "df5f94c9df3e79b9d97e0ea47c9b5c93179242837d8b37356d9a976b4c4665f9",
+          "0.2.2-rc.5": "f124e64829d51c37f6d969c61b064facee8148572bbda1563cd19500ff5a3123"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "skill-filesystem",
+        "group": null,
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "2e6fdef910a9a1f7293777a675b6f99fed3e2725ff66abc593a3b1b2087b467b",
+          "0.2.2-rc.5": "3030f8078148737f13fc8f6476d0a5dbba65ba87ee845bf6a593e605eb1ba89c"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "plan-mode",
+        "group": "planning",
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "c8d147d029549608ba5ab2d05c382dece259992e7f596527d3f6d52fd76a04e2",
+          "0.2.2-rc.5": "e87fc9fb1217c3841273b97940e7f845a1ee2b80132afbb18887b2bd5651b298"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-subagent-control",
+        "group": "delegation",
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "e0e3aa3d931dd4a7ec204bff21d9e21f1c93a4ed781d5fed3221bbd6b0c0ca2c",
+          "0.2.2-rc.5": "542d5f1d8098cf8295a664dafa74d63705600ecb841495394950033ea34f6ec3"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-subagent",
+        "group": "delegation",
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "90ab2589a428eaf27eb7052672edbb6b051a2b2a313839c3cc41fbc42e729699",
+          "0.2.2-rc.5": "6b8cc341448d0386e81bb9cbc1c723fca223461fa04a5173709372a252a16e62"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-subagent-fork",
+        "group": "delegation",
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "978202108462206b10ecbacc9098929595aafd1d11268264cdaa493145893bc8",
+          "0.2.2-rc.5": "50da9a51a1b99b690e8f6ddba1a95908a27ac598145ca066652376b344fa3f5f"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-plugin-manager",
+        "group": null,
+        "fields": [
+          "disabled"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "188be9727b2cf8bbb796725c295aa8a0090e5c5c9d46960ccdece1518c353eb9",
+          "0.2.2-rc.5": "434e8fffc92f44ab3d7e573deed124437ec35f85f08d794b0b4e2a07b25bd635"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      }
+    ],
+    "cordis": [
+      {
+        "rowId": "persona",
+        "group": null,
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "a39f6bcb74e71cb10007600528fd80090e2d49e0e1f603105edd5b39c6301858",
+          "0.2.2-rc.5": "4424aaa9b2296420f0d88cec498fa3f47d4baa77c77f01f618e8a7959be0cc11"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-fs",
+        "group": null,
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "df5f94c9df3e79b9d97e0ea47c9b5c93179242837d8b37356d9a976b4c4665f9",
+          "0.2.2-rc.5": "f124e64829d51c37f6d969c61b064facee8148572bbda1563cd19500ff5a3123"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "plan-mode",
+        "group": "planning",
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "c8d147d029549608ba5ab2d05c382dece259992e7f596527d3f6d52fd76a04e2",
+          "0.2.2-rc.5": "e87fc9fb1217c3841273b97940e7f845a1ee2b80132afbb18887b2bd5651b298"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-subagent-control",
+        "group": "delegation",
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "e0e3aa3d931dd4a7ec204bff21d9e21f1c93a4ed781d5fed3221bbd6b0c0ca2c",
+          "0.2.2-rc.5": "542d5f1d8098cf8295a664dafa74d63705600ecb841495394950033ea34f6ec3"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-subagent",
+        "group": "delegation",
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "90ab2589a428eaf27eb7052672edbb6b051a2b2a313839c3cc41fbc42e729699",
+          "0.2.2-rc.5": "6b8cc341448d0386e81bb9cbc1c723fca223461fa04a5173709372a252a16e62"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      },
+      {
+        "rowId": "tool-subagent-fork",
+        "group": "delegation",
+        "fields": [
+          "config"
+        ],
+        "sha256": {
+          "0.2.0-rc.2": "978202108462206b10ecbacc9098929595aafd1d11268264cdaa493145893bc8",
+          "0.2.2-rc.5": "50da9a51a1b99b690e8f6ddba1a95908a27ac598145ca066652376b344fa3f5f"
+        },
+        "chosenFrom": "0.2.2-rc.5"
+      }
+    ]
+  }
+}

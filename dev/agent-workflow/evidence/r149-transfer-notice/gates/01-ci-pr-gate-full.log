@@ -1,0 +1,16 @@
+R149 full gate — head=89882d9bb (the round-149 commit incl. the p4t6 booking) at 2026-12-05T09:26:58+08:00
+cmd: node scripts/ci-pr-gate.mjs --full --census-captures 2 --store-dir .artifacts/r136-impl/pnpm-store
+DSH-CI-RUN head=89882d9bb mode=full node=v24.21.0 cwd=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut store-dir=.artifacts/r136-impl/pnpm-store allow-refused=none available_parallelism=16 workers=4
+DSH-CI-LEG leg=graph-parse verdict=pass seconds=0.2 detail=dev/agent-workflow/graph.yaml parses: OK mapping-keys 52
+DSH-CI-LEG leg=kit-home-guard verdict=pass seconds=0 detail=203 kit .mjs file(s) scanned; every teamToolPlane config that true-sets agentStateEnabled also true-sets testHomeGuard (design (c) choke-point law)
+DSH-CI-LEG leg=state-freshness verdict=pass seconds=0.2 detail=pointer agrees both ways (round 58 = newest record = last log heading), records contiguous, a23e5c8f reachable (lag 1710 commits); current contract ok (phase_id alpha5-sandbox-first, baseline cb2e41483af8…, matrix rows 21 claimed 0, drift 1158 path(s))
+DSH-CI-LEG leg=append-only-log verdict=pass seconds=0 detail=log preserved: base a19d1df01 is a byte prefix; 12720 line(s), 2890 appended, 0 removed
+DSH-CI-LEG leg=install verdict=pass seconds=0.4 detail=pnpm install --frozen-lockfile --store-dir=.artifacts/r136-impl/pnpm-store ok (store-dir workaround in force)
+DSH-CI-LEG leg=blueprint-fence verdict=pass seconds=0.2 detail=no new offending path (dirty 21 files/56 sites, unknown 0 files, universe 1074 tracked files, baseline 21 identities)
+DSH-CI-LEG leg=typecheck verdict=pass seconds=11.4 detail=pnpm typecheck clean (all packages, tests included — tsc is the only leg that sees a bad .test.ts)
+DSH-CI-LEG leg=lint-identities verdict=pass seconds=13.7 detail=identity diff clean (baseline dev/agent-workflow/evidence/a4-lint-baseline/lint-identities-0237d487.txt: 76 distinct; new 0, resolved 13) — exit code of `pnpm lint` is NOT the authority here; the identity set is
+DSH-CI-LEG leg=artifacts-at-head verdict=pass seconds=30.6 detail=HEAD carries its own build (DSH-ARTIFACT-VERDICT script=check-artifacts-at-head subject=commit rev=HEAD verdict=ok compared=1971 drift=0)
+DSH-CI-LEG leg=census verdict=pass seconds=280.9 detail=roots: nine (packages/*/test) via the root vitest config; baseline dev/agent-workflow/evidence/a4-pr7/population-baseline/nine-root-u7-1-old-reds.md = 0 titled reds + 0 collection files; captured 611f/7527l, 611f/7527l vs baseline-declared 626 / 7936; 2 captures, identical identity sets — clock: the suite's own testTimeout (set nowhere, so vitest's 5000 ms default) — COUNTS MOVED, SET DID NOT — 61
+DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none seconds=337.8
+
+First attempt at this tree, BEFORE the booking (head 689cabc76): DSH-CI-VERDICT fail pass=9 fail=1 skip=0 skipped=none legs=10 refused=0 seconds=357.5; the failing leg was census with five NEW red identities, all inside packages/testkit/test/p4t6-session-event-scan.test.ts (the round's two new scannable files were unbooked). Full comparison: dev/agent-workflow/evidence/a4-pr7/ci-gate/scratch/census-comparison-20261205T011159Z-3.json

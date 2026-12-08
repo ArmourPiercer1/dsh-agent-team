@@ -1,0 +1,265 @@
+{
+  "probe": "L3-boot-window",
+  "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+  "blueprintId": "r169-deny-officer",
+  "auth_http": 303,
+  "auth_ms": 237,
+  "attempts": 1,
+  "first_attempt": {
+    "attempt": 1,
+    "url_to_post_ms": 300,
+    "http": 200,
+    "wall_ms": 749,
+    "curl_error": null,
+    "body": {
+      "type": "server-response",
+      "rpcId": "bw-b078f9e395",
+      "result": {
+        "ok": true,
+        "value": {
+          "data": {
+            "path": "fresh-root",
+            "durable": {
+              "teamSession": {
+                "schemaVersion": 1,
+                "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+                "blueprint": {
+                  "blueprintId": "r169-deny-officer",
+                  "revision": "1",
+                  "contentHash": "sha256:d5604daf4114bcbbbdd5312028f9196caf7463c0d42abba8e5e48159a52f6004"
+                },
+                "createdAt": "2026-12-06T06:46:34.039Z",
+                "generation": 1,
+                "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w5/trial-workspace"
+              },
+              "binding": {
+                "schemaVersion": 1,
+                "kind": "team-root",
+                "sessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f"
+              },
+              "wrote": true,
+              "leaderRow": {
+                "schemaVersion": 2,
+                "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+                "instanceId": "inst-leader",
+                "templateId": "leader",
+                "label": "leader",
+                "createdAt": "2026-12-06T06:46:34.060Z",
+                "activityVersion": 1
+              }
+            },
+            "bind": {
+              "requested": "fresh-root",
+              "bound": true,
+              "installed": true,
+              "identity": {
+                "kind": "root",
+                "sessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+                "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f"
+              },
+              "admitted": true,
+              "admissionCode": "ADMISSION_OPEN",
+              "emittedEvents": [
+                {
+                  "name": "agent-setup/overlay-installed",
+                  "detail": "persona"
+                },
+                {
+                  "name": "agent-setup/overlay-installed",
+                  "detail": "model"
+                },
+                {
+                  "name": "agent-setup/overlay-installed",
+                  "detail": "capability"
+                },
+                {
+                  "name": "agent-setup/admission-decided",
+                  "detail": "ADMISSION_OPEN"
+                }
+              ]
+            }
+          },
+          "provenance": {
+            "origin": "team-remote",
+            "method": "team.create",
+            "endpoint": "team.create",
+            "contractVersion": 2,
+            "requestToken": null,
+            "projectionGeneration": null,
+            "effectSequence": null
+          }
+        }
+      }
+    }
+  },
+  "success_attempt": {
+    "attempt": 1,
+    "url_to_post_ms": 300,
+    "http": 200,
+    "wall_ms": 749,
+    "curl_error": null,
+    "body": {
+      "type": "server-response",
+      "rpcId": "bw-b078f9e395",
+      "result": {
+        "ok": true,
+        "value": {
+          "data": {
+            "path": "fresh-root",
+            "durable": {
+              "teamSession": {
+                "schemaVersion": 1,
+                "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+                "blueprint": {
+                  "blueprintId": "r169-deny-officer",
+                  "revision": "1",
+                  "contentHash": "sha256:d5604daf4114bcbbbdd5312028f9196caf7463c0d42abba8e5e48159a52f6004"
+                },
+                "createdAt": "2026-12-06T06:46:34.039Z",
+                "generation": 1,
+                "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w5/trial-workspace"
+              },
+              "binding": {
+                "schemaVersion": 1,
+                "kind": "team-root",
+                "sessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f"
+              },
+              "wrote": true,
+              "leaderRow": {
+                "schemaVersion": 2,
+                "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+                "instanceId": "inst-leader",
+                "templateId": "leader",
+                "label": "leader",
+                "createdAt": "2026-12-06T06:46:34.060Z",
+                "activityVersion": 1
+              }
+            },
+            "bind": {
+              "requested": "fresh-root",
+              "bound": true,
+              "installed": true,
+              "identity": {
+                "kind": "root",
+                "sessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+                "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f"
+              },
+              "admitted": true,
+              "admissionCode": "ADMISSION_OPEN",
+              "emittedEvents": [
+                {
+                  "name": "agent-setup/overlay-installed",
+                  "detail": "persona"
+                },
+                {
+                  "name": "agent-setup/overlay-installed",
+                  "detail": "model"
+                },
+                {
+                  "name": "agent-setup/overlay-installed",
+                  "detail": "capability"
+                },
+                {
+                  "name": "agent-setup/admission-decided",
+                  "detail": "ADMISSION_OPEN"
+                }
+              ]
+            }
+          },
+          "provenance": {
+            "origin": "team-remote",
+            "method": "team.create",
+            "endpoint": "team.create",
+            "contractVersion": 2,
+            "requestToken": null,
+            "projectionGeneration": null,
+            "effectSequence": null
+          }
+        }
+      }
+    }
+  },
+  "http": 200,
+  "wall_ms": 749,
+  "total_ms": 986,
+  "body": {
+    "type": "server-response",
+    "rpcId": "bw-b078f9e395",
+    "result": {
+      "ok": true,
+      "value": {
+        "data": {
+          "path": "fresh-root",
+          "durable": {
+            "teamSession": {
+              "schemaVersion": 1,
+              "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+              "blueprint": {
+                "blueprintId": "r169-deny-officer",
+                "revision": "1",
+                "contentHash": "sha256:d5604daf4114bcbbbdd5312028f9196caf7463c0d42abba8e5e48159a52f6004"
+              },
+              "createdAt": "2026-12-06T06:46:34.039Z",
+              "generation": 1,
+              "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w5/trial-workspace"
+            },
+            "binding": {
+              "schemaVersion": 1,
+              "kind": "team-root",
+              "sessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f"
+            },
+            "wrote": true,
+            "leaderRow": {
+              "schemaVersion": 2,
+              "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+              "instanceId": "inst-leader",
+              "templateId": "leader",
+              "label": "leader",
+              "createdAt": "2026-12-06T06:46:34.060Z",
+              "activityVersion": 1
+            }
+          },
+          "bind": {
+            "requested": "fresh-root",
+            "bound": true,
+            "installed": true,
+            "identity": {
+              "kind": "root",
+              "sessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f",
+              "rootSessionId": "76f1104f-b36c-4698-b76b-cc8f3c01ba9f"
+            },
+            "admitted": true,
+            "admissionCode": "ADMISSION_OPEN",
+            "emittedEvents": [
+              {
+                "name": "agent-setup/overlay-installed",
+                "detail": "persona"
+              },
+              {
+                "name": "agent-setup/overlay-installed",
+                "detail": "model"
+              },
+              {
+                "name": "agent-setup/overlay-installed",
+                "detail": "capability"
+              },
+              {
+                "name": "agent-setup/admission-decided",
+                "detail": "ADMISSION_OPEN"
+              }
+            ]
+          }
+        },
+        "provenance": {
+          "origin": "team-remote",
+          "method": "team.create",
+          "endpoint": "team.create",
+          "contractVersion": 2,
+          "requestToken": null,
+          "projectionGeneration": null,
+          "effectSequence": null
+        }
+      }
+    }
+  }
+}

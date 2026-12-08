@@ -1,12 +1,12 @@
 /**
  * p6t6-bypass-scan.d.mts — the tsc type surface of `p6t6-bypass-scan.mjs`
- * (same `.mjs` + adjacent `.d.mts` pattern as the P4-T6
+ * (same `.mjs` + adjacent `.d.mts` pattern as the census
  * `session-event-scan` and the P4-T5 file-seam harness): only `.mjs`
  * files may import `node:` builtins; tsc (NodeNext) resolves these
  * declarations for the `./p6t6-bypass-scan.mjs` import specifier, while
  * the plain-node runner loads the `.mjs` natively.
  *
- * Token-free by design: this file is INSIDE the P4-T6 whole-tree
+ * Token-free by design: this file is INSIDE the census whole-tree
  * scanner's scope (`packages/**`) and is NOT among its two self-excluded
  * files, so it carries zero denylist tokens. The denylist vocabulary
  * itself lives ONLY in the `.mjs` (assembled at runtime from fragments);
@@ -52,20 +52,20 @@ export interface BypassScanResult {
 }
 
 /**
- * The frozen legacy event strings (P4-T6 denylist; assembled at runtime
+ * The frozen legacy event strings (census denylist; assembled at runtime
  * in the `.mjs`). Exported so the committed test can build synthetic
  * control samples WITHOUT carrying any exact token literal in its own
  * source (this test file is inside the whole-tree scan scope).
  */
 export declare const LEGACY_TEAM_EVENT_STRINGS: readonly string[]
 
-/** The frozen legacy payload symbol names (P4-T6 denylist). */
+/** The frozen legacy payload symbol names (census denylist). */
 export declare const LEGACY_PAYLOAD_SYMBOLS: readonly string[]
 
-/** The frozen legacy declaration-merging identifier (P4-T6 denylist). */
+/** The frozen legacy declaration-merging identifier (census denylist). */
 export declare const SESSION_EVENT_MAP_IDENTIFIER: string
 
-/** The frozen legacy session-types module specifier (P4-T6 denylist). */
+/** The frozen legacy session-types module specifier (census denylist). */
 export declare const SESSION_TYPES_SPECIFIER: string
 
 /** The stable rule ids of the bypass scanner. */

@@ -9,7 +9,7 @@
  * entry activates the "团队" view tab (D13) and the chevron toggles the
  * expansion.
  *
- * P9-T5 (S3-C) mechanical adaptation (plan §8.6): the dock reads the vNext
+ * P9-T5 (S3-C) mechanical adaptation (plan §8.6): the dock reads the Team-mode
  * projection mirror + normalized snapshot instead of the leader-keyed view
  * mirror; N comes from the projection lifecycle (never the session log), M
  * from the frozen team-wide ledger summary (never a per-row sum), and the
@@ -43,8 +43,11 @@ export interface TeamDockInjected {
   hooks: { projectionMirror: ObservableSnapshot<TeamProjectionMirror> }
   /** Cold-read the named session's team projection when the mirror lacks it (single-flight; the host resolves the session to its team). */
   ensureProjection: (sessionId: string) => Promise<void>
-  /** Activate the current session's "团队" view tab (D13). */
-  openTeamTab: () => void
+  /**
+   * Explain where the "团队" view tab is, addressed to the clicked session
+   * (D13; the seam-blocked jump's documented notice — issue #832 / R145).
+   */
+  openTeamTab: (sessionId: string) => void
 }
 
 /** Full team-dock props: the input-dock runtime share, injected face, and locale seat. */
@@ -55,10 +58,12 @@ export type TeamDockProps =
 
 /** Presentational dock props: the normalized snapshot, the tab-jump callback, and the team dictionary. */
 export interface TeamDockPanelProps {
+  /** The session this dock entry belongs to (the notice addressee). */
+  sessionId: string
   /** The normalized team snapshot (the projection side of the §7.1 pair). */
   snapshot: TeamUiSnapshot
-  /** Activate the current session's "团队" view tab (D13). */
-  openTeamTab: () => void
+  /** Explain where the current session's "团队" view tab is (D13). */
+  openTeamTab: (sessionId: string) => void
   /** The team dictionary translate seat. */
   t: PropsLocale<'team'>['t']
 }
@@ -115,12 +120,13 @@ function activityDot(status: NonNullable<TeamDockActivityRow['status']>): StateD
 /**
  * The presentational dock bar (D11/D12): the collapsed one-line readout
  * (zero-count segments omitted) and the expandable compact member status and
- * activity rows. The jump entry activates the team tab (D13); the chevron
- * toggles the expansion.
+ * activity rows. The jump entry cannot select the 团队 tab (no public seam —
+ * issue #832; {@link TeamDockInjected.openTeamTab}) and instead states where
+ * that tab is; the chevron toggles the expansion.
  * @param props - the normalized snapshot, the tab-jump callback, and the team dictionary.
  * @returns the dock bar.
  */
-export function TeamDockPanel({ snapshot, openTeamTab, t }: TeamDockPanelProps): React.JSX.Element {
+export function TeamDockPanel({ sessionId, snapshot, openTeamTab, t }: TeamDockPanelProps): React.JSX.Element {
   const [collapsed, setCollapsed] = useState(true)
   const bodyId = useId()
   const counts = deriveTeamDockCounts(snapshot)
@@ -146,7 +152,7 @@ export function TeamDockPanel({ snapshot, openTeamTab, t }: TeamDockPanelProps):
           className={styles.jump}
           data-team-dock-jump
           title={t('dock.jump')}
-          onClick={() => { openTeamTab() }}
+          onClick={() => { openTeamTab(sessionId) }}
         >
           <span className={styles.title} data-dock-title>{t('dock.title')}</span>
           {readout !== '' && (
@@ -245,5 +251,5 @@ export function TeamDock({
     [resolution],
   )
   if (snapshot === null) return null
-  return <TeamDockPanel snapshot={snapshot} openTeamTab={openTeamTab} t={t} />
+  return <TeamDockPanel sessionId={sessionId} snapshot={snapshot} openTeamTab={openTeamTab} t={t} />
 }

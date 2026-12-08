@@ -1,0 +1,19 @@
+CURRENT counts {"sessions":5,"members":9,"ops":4,"prepared":0,"phases":["COMMITTED"]}
+residue B1 ab12629c-5c43-4adb-8ac1-581471771763 {"session":1,"members":2,"ops":1}
+residue B2 284e9f60-6eff-4438-930a-397648ccef69 {"session":1,"members":1,"ops":0}
+residue L3_1 9c020b3b-ac46-4377-a987-3cd75196b8dc {"session":1,"members":2,"ops":1}
+residue L3_2 6d9bb162-a9b0-4d75-b661-4191fdafa351 {"session":1,"members":2,"ops":1}
+residue C 214a4969-5025-426a-8a98-799a5ed8a44c {"session":0,"members":0,"ops":0}
+residue E a1df5dea-9985-4e7b-8976-6f08ec025e7c {"session":0,"members":0,"ops":0}
+residue F c4dd66ca-d941-4d5f-8e79-c110848c43dd {"session":0,"members":0,"ops":0}
+residue J 74cb0324-2be5-44c8-aa00-9a6bf77ddb67 {"session":0,"members":0,"ops":0}
+ops phases all: COMMITTED
+before {"sessions":3,"members":6,"ops":3,"prepared":0,"phases":["COMMITTED"]}
+after1 {"sessions":4,"members":8,"ops":4,"prepared":0,"phases":["COMMITTED"]}
+after2 {"sessions":5,"members":9,"ops":4,"prepared":0,"phases":["COMMITTED"]}
+L4before {"sessions":5,"members":9,"ops":4,"prepared":0,"phases":["COMMITTED"]}
+L4after {"sessions":5,"members":9,"ops":4,"prepared":0,"phases":["COMMITTED"]}
+L4 key-set equal sessions: true
+L4 key-set equal members: true
+L4 key-set equal ops: true
+L4 before=after counts: true

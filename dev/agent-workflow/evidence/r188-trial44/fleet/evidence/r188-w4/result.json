@@ -1,0 +1,110 @@
+{
+  "world": "r188-w4",
+  "host": "0.2.0-rc.2",
+  "tag": "v0.3.0-trial.44",
+  "pluginVersionVerifiedFromInstall": "0.3.0-trial.44",
+  "port": 3293,
+  "dshHome": "tests/homes/r188-w4",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "root": "session-ea2ebe8e-a721-4c6f-b034-a6a60ee59809",
+      "workspace": "tests/homes/r188-w4/trial-workspace",
+      "immediatelyInWorkspace": true,
+      "listRootsLiveBefore": true,
+      "workspaceAfterRestart": true,
+      "listRootsAfterRestart": true,
+      "pageReadableBeforeAndAfter": true,
+      "hostRestartLine": "ISSUE #826: revived durable Team root 'session-ea2ebe8e-a721-4c6f-b034-a6a60ee59809'",
+      "evidence": ["A-create.json", "A-workspace-immediately-after.json", "A-listroots-before-restart.json", "A-workspace-after-restart.json", "A-listroots-after-restart.json", "A-session-page-before-restart.json", "A-session-page-after-restart.json"]
+    },
+    "B": {
+      "verdict": "PASS",
+      "teamSessionId": "team-root",
+      "instanceId": "inst-18xlyjr00o5h",
+      "childSessionId": "session-team-child-f99873fc80077607025b051382359602",
+      "mutationId": "mut-ca10ddcd-5ddb-4de0-b8ae-88d4573303c5",
+      "firstMutation": {"changed": false, "reason": "mutation-proposal-pending"},
+      "intervention": {"id": "int-case-1i9npe80t3fppr0x4j9hq0kq", "kind": "approval", "status": "open", "requiredAuthority": "leader"},
+      "decision": "allow",
+      "retryMutation": {"changed": true},
+      "runningAtChanged": true,
+      "notice": {"seq": 19, "type": "agent/inbox/spliced", "target": "next-step", "prefix": "[team-perm-changed team=team-root instance=inst-18xlyjr00o5h generation=1]"},
+      "evidence": ["B01-member-create.json", "B02-member-send-long.json", "B-mutate-try1.json", "B-intervention-list.json", "B-intervention-act.json", "B-mutate-retry.json", "B-session-list-at-changed.json", "B-child-page.json"]
+    },
+    "C": {
+      "verdict": "PASS",
+      "criterion": "policy refusal identity (not DURABLE_WRITE_FAILED) on the governed-member compile path; zero side effects",
+      "blueprint": {"blueprintId": "r186.ask.unenforceable", "revision": "1"},
+      "catalogGet": "200 + content (load OK)",
+      "teamCreate": {"ok": true, "root": "session-65644668-fcd7-4894-b7ca-6dbbc132936c", "note": "brief expected a rejection here; product compiles only the Leader at team.create (this fixture's Leader has teamTools.items=[] so it cannot create members itself)"},
+      "refusalAt": "member.create v9",
+      "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "causeName": "TeamServiceInstallError",
+      "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+      "causeCodeWirePath": "error.details.cause.details.causeCode (there is no literal error.details.causeCode on the team-remote wire)",
+      "instanceId": "inst-0prpmat16lb7",
+      "messageNamesTemplateToolPathAndFix": true,
+      "sideEffectsZero": {
+        "memberRows": 0,
+        "childSessions": 0,
+        "workReportMd": "ABSENT",
+        "interventionList": []
+      },
+      "retrySameToken": "idempotent: same instance id, same error, no member/child",
+      "residue": "operation op-0otme220g5shsv1ywdusc06k stays phase=PREPARED for inst-0prpmat16lb7 (pre-existing behaviour, unchanged by .44)",
+      "caveats": [
+        "team.create returned ok:true (root+Leader only); the refusal surfaces at member.create, not at team.create as the brief's step 3 literally words it",
+        "brief-literal path details.causeCode does not exist: remote layer nests backing details under details.cause.details",
+        "PREPARED operation row remains after the refused create"
+      ],
+      "evidence": ["C-catalog-get.json", "C-create.json", "C-member-create.json", "C-intervention-list-after-member-reject.json", "C-projection-after-member-reject.json", "C-team-domain-after-member-reject.json", "C07-member-create-retry-same-token.json", "C-work-report-after-member-reject.txt"]
+    },
+    "D": {
+      "verdict": "PASS",
+      "blueprint": {"blueprintId": "r186.ask.without.control", "revision": "1"},
+      "catalogGet": {"ok": false, "outerCode": "TEAM_BLUEPRINT_SOURCE_INVALID", "causeDetailsCode": "MEMBER_ASK_WITHOUT_CONTROL", "reason": "member-ask-without-control", "sourceName": "D-ask-without-control.yaml", "namesRequestControlAndFix": true},
+      "teamCreate": {"ok": false, "outerCode": "TEAM_BLUEPRINT_SOURCE_INVALID", "causeDetailsCode": "MEMBER_ASK_WITHOUT_CONTROL"},
+      "evidence": ["D01-catalog-get.json", "D02-team-create.json"]
+    },
+    "E": {
+      "verdict": "PASS",
+      "root": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+      "worker": {"instanceId": "inst-05bcz050g8ts", "label": "e-worker", "lifecycle": "SETTLED"},
+      "officer": {"instanceId": "inst-0pzadmz1gzwq", "lifecycle": "SETTLED", "decision": "allow"},
+      "ledgerSequence": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+      "ledgerChain": ["provision-member-instance(Officer)", "team-coordination-recorded", "team-message-delivered", "provision-member-instance(worker)", "team-work-admitted(delegate)", "activity-interval-opened", "control-request-recorded", "team-review-wake-routed", "team-review-wake-delivered", "control-decision-recorded(allow)", "activity-interval-closed(completed)", "member-lifecycle-changed(RUNNING->SETTLED)"],
+      "workerToolResult": {"seq": 21, "text": "hello\n[Command finished with exit code 0]", "isError": false},
+      "operations": {"preparedResidue": 0, "rows": ["op-1sievyh17zgso40tf4ugn0ve=COMMITTED", "op-03c31we1k6nucb1560xs41oz=COMMITTED"]},
+      "agentPresets": {"listContainsTeamStandard": true, "listContainsTeamCordis": true, "teamStandardContentChars": 5643, "teamCordisContentChars": 5523},
+      "evidence": ["E01-team-create.json", "E02-team-domain.json", "E03-ledger.json", "E05-worker-page.json", "E06-officer-page.json", "E07-agentPresets-list.json", "E08-agentPreset-team-standard.json", "E08-agentPreset-team-cordis.json"]
+    },
+    "G": {
+      "verdict": "FAIL",
+      "samples": 6,
+      "intervalSeconds": 10,
+      "memberStillRunning": "leader (all 6 samples, lifecycle=RUNNING)",
+      "liveTurnForThatMember": false,
+      "runningSessionsPerSample": 0,
+      "leaderLastActivityAt": "refreshed to each sample's read timestamp (projection-read time, not a turn fact)",
+      "subSessionsTerminal": true,
+      "operationsPrepared": 0,
+      "guiClaim": "none - badge data source only; real browser never opened",
+      "evidence": ["G-samples.jsonl", "G0-projection-1..6.json", "G0-session-list-1..6.json", "G0-listroots-1..6.json", "run-G.sh"]
+    }
+  },
+  "unknowns": [
+    "actual GUI badge rendering (no browser/bsk in this world; only the data source was measured)",
+    "whether any consumer matches the literal error.details.causeCode path (wire only carries details.cause.details.causeCode)"
+  ],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "notes": [
+    "No real browser was opened; no GUI-fixed claim is made.",
+    "session/events is 404 on this rc.2 host; all record reads use session/page (throughSeq must be <= current asOfSeq).",
+    "The brief's fixture path .artifacts/r186/fixtures/ does not exist in this worktree; fixtures were copied from tests/homes/r186-w4/blueprints/ (sha256 identical in all six r186 worlds) and never edited.",
+    "Boots: host-1 initial, host-2 for the A restart, host-3 one extra short boot to try a Leader-tool variant of C (not applicable: the C fixture Leader declares teamTools.items=[]); host-3 changed nothing durable (one message + title generation).",
+    "Plugin version read from the world install: profiles/web/node_modules/dsh-agent-team/package.json = 0.3.0-trial.44."
+  ]
+}

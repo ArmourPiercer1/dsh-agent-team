@@ -1,0 +1,5 @@
+L3 boot-window create (cookie attached, fired immediately after token, no ready wait)
+L3R-1 root=536b2f68-3bdc-49fe-aef5-3696bd0b8020 http=200 ms=768 -> {"ok":true,"path":"fresh-root"}
+L3R-2 root=6ddc6550-b9b3-44e5-8a97-eea2c19c4793 http=200 ms=355 -> {"ok":true,"path":"fresh-root"}
+ready after: ready_http=200 attempts=1
+note: cycle-1 attempt without a session cookie returned plain 'unauthorized' (L3-bootwindow-1.json, L3-bootwindow-2.json); discarded as an auth setup error, redone in cycle 2 with the cookie from login.

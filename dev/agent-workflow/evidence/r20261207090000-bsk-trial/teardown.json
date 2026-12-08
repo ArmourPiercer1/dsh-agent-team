@@ -1,0 +1,17 @@
+{
+  "round": "r20261207090000",
+  "trialTag": "v0.3.0-trial.49",
+  "trialCommit": "bb1addc8a9dee5d22d32331d2483c59f475aa7d4",
+  "host": "tests/deepseek-harness-next (DSH 0.2.2-rc.5, 9c2670d3bc)",
+  "hostPort": 3185,
+  "dshHome": "tests/homes/r20261207090000-bsk/w1",
+  "steps": [
+    {"action": "stop host process (job bash-64e38f812c3645fa, port 3185)", "at": "2026-12-07T09:23:17+08:00", "result": "stopped"},
+    {"action": "probe ports 3185-3199", "result": "no listener (http=000 on all probed ports; ss shows none in range)"},
+    {"action": "bsk session close", "result": "no active session in caller scope (session already released when host stopped)"},
+    {"action": "bsk daemon stop", "result": "daemon stopped; no leftover bsk/host process"}
+  ],
+  "portsReleased": "3185-3199 (000)",
+  "untouched": [":3080 stable dev instance", "~/.dsh", "~/.bsk", "repo product sources (no edits)"],
+  "secrets": "API key only via set -a; . .env; never on argv or in evidence; token= redacted in evidence"
+}

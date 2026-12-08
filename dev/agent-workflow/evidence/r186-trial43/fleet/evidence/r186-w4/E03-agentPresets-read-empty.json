@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"r186-agentPresets/read-1998617164","result":{"ok":false,"error":{"code":"gateway/arguments-invalid","message":"typert gateway: agentPresets/read: args fields do not match the descriptor: missing \"agentPreset\"","details":{"endpoint":"agentPresets/read"}}}}

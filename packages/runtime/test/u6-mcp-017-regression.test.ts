@@ -87,9 +87,14 @@ function makeHostCtx() {
   const disposers: Array<() => void> = []
   const effects: string[] = []
   const events: Array<{ event: string; global: boolean }> = []
+  // alpha.3's `mcp-client` keys its per-root server registry by `scopeOf(ctx) ?? ctx[Context.root]`,
+  // where `Context.root` is `Symbol.for('cordis.root')`; the double supplies both spellings (the
+  // legacy `root` property rc.2/rc.5 read and the public symbol) so the same fake composes on every
+  // pinned generation. It is only the mount's owner key and carries no policy.
   const root: object = {}
   const ctx: Record<string, unknown> = {
     root,
+    [Symbol.for('cordis.root')]: root,
     fiber: { uid: null },
     tools: {
       register: (definition: { readonly name: string }): (() => void) => {
@@ -109,10 +114,20 @@ function makeHostCtx() {
       debug: (..._args: unknown[]): void => {},
     },
     get: (): undefined => undefined,
+    // BOTH effect shapes: a plain disposer (rc.2/rc.5) and a SYNC GENERATOR whose yielded values
+    // are disposers (alpha.3's `mcp-client` registers a tool with `ctx.effect(function* () { yield
+    // ctx.tools.register(def); … })`). A generator is run to completion — when Cordis considers the
+    // effect active — and each yielded disposer is kept for teardown.
     effect: (setup: () => unknown, label?: string): void => {
       if (label !== undefined) effects.push(label)
-      const dispose = setup()
-      if (typeof dispose === 'function') disposers.push(dispose as () => void)
+      const result = setup() as { next?: () => { done?: boolean; value?: unknown } }
+      if (result !== null && typeof result === 'object' && typeof result.next === 'function') {
+        for (let step = result.next(); step.done !== true; step = result.next()) {
+          if (typeof step.value === 'function') disposers.push(step.value as () => void)
+        }
+        return
+      }
+      if (typeof result === 'function') disposers.push(result as () => void)
     },
     on: (event: string, _fn: unknown, opts?: { global?: boolean }): void => {
       events.push({ event, global: opts?.global === true })

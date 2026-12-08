@@ -1,0 +1,1329 @@
+{
+  "results": {
+    "installedLayer": {
+      "alpha6ReviewRouting": true,
+      "alpha6WakeIntentPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/centre/wake-intents",
+      "toolBindings": [
+        {
+          "owner": "dsh.subprocess",
+          "name": "bash",
+          "authorization": "allow",
+          "io": {
+            "read": {
+              "mode": "all",
+              "deny": []
+            },
+            "write": {
+              "mode": "all",
+              "deny": []
+            },
+            "network": {
+              "mode": "allow"
+            }
+          },
+          "execution": {
+            "implementationOrigin": "dsh-native",
+            "executionBoundary": "confined-subprocess"
+          }
+        },
+        {
+          "owner": "dsh.fs",
+          "name": "write",
+          "authorization": "allow",
+          "io": {
+            "read": {
+              "mode": "restricted",
+              "allow": [
+                "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace"
+              ],
+              "ask": [],
+              "deny": []
+            },
+            "write": {
+              "mode": "restricted",
+              "allow": [
+                "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace"
+              ],
+              "ask": [
+                "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals"
+              ],
+              "deny": []
+            },
+            "network": {
+              "mode": "deny",
+              "default": "deny"
+            }
+          },
+          "execution": {
+            "implementationOrigin": "dsh-native",
+            "executionBoundary": "trusted-host"
+          }
+        }
+      ]
+    },
+    "boot": {
+      "origin": "http://127.0.0.1:3187",
+      "dshHome": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home",
+      "mockPort": 45277,
+      "model": "scripted mock (mock-deepseek.mjs) — NOT a real model"
+    },
+    "handoff": {
+      "sourceSessionId": "session-r138-src-mx936as1b7654e",
+      "state": {
+        "kind": "completed",
+        "replayed": false,
+        "context": {
+          "contextToken": "handoff-ctx-8d123cac6fcafbf7813fb96c39e59fa7761e0a60",
+          "sourceSessionId": "session-r138-src-mx936as1b7654e",
+          "capturedAt": "2026-12-04T14:35:57.633Z",
+          "surface": {
+            "createdAt": "2026-12-04T14:35:57.588Z",
+            "messages": [],
+            "metadata": {
+              "capturedThroughSeq": 5
+            },
+            "sessionId": "session-r138-src-mx936as1b7654e",
+            "title": null
+          },
+          "summary": {
+            "title": "Handoff from session session-r138-src-mx936as1b7654e",
+            "bullets": [
+              "Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T14:35:57.588Z through log seq 5.",
+              "The source session carries no model-visible messages at capture time."
+            ]
+          }
+        },
+        "team": {
+          "teamSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+          "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a"
+        }
+      },
+      "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a"
+    },
+    "officer": {
+      "instanceId": "inst-1o0yg0b0lhng",
+      "sessionId": "session-team-child-0e17896292614e61424c043c042b4e7a"
+    },
+    "delegate": {
+      "result": {
+        "turn": 2,
+        "step": 1,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r138-delegate-mx936as1b7654e"
+          },
+          "toolCallId": "r138-delegate-mx936as1b7654e",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"status\":\"executed\",\"action\":\"delegate\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0i1vgby1vb7f\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-442f329644753d2491f60a1f6b7ec400\",\"operationId\":\"op-1mffsj501zl2pk1d6bv4v0bd\",\"replayed\":false,\"ledgerSequence\":3,\"admissionCode\":\"ADMISSION_OPEN\",\"workSequence\":4,\"workSettled\":false,\"workStatus\":\"admitted\"},\"requestToken\":\"r138-delegate-req-mx936as1b7654e\"}"
+            }
+          ],
+          "isError": false,
+          "id": "ed074f07-beff-4658-9958-9d256b2c9a9c"
+        }
+      }
+    },
+    "worker": {
+      "instanceId": "inst-0i1vgby1vb7f",
+      "sessionId": "session-team-child-442f329644753d2491f60a1f6b7ec400"
+    },
+    "bash": {
+      "command": null,
+      "toolResult": {
+        "turn": 1,
+        "step": 1,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r138-bash-mx936as1b7654e"
+          },
+          "toolCallId": "r138-bash-mx936as1b7654e",
+          "content": [
+            {
+              "type": "text",
+              "text": "R138-BASH-mx936as1b7654e\n[Command finished with exit code 0]"
+            }
+          ],
+          "isError": false,
+          "id": "3277fec1-53ce-4128-b477-20ee4ac9632b"
+        }
+      },
+      "sentinelOnDisk": "R138-BASH-mx936as1b7654e"
+    },
+    "firstCase": {
+      "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+      "row": {
+        "createdAt": "2026-12-04T14:35:59.130Z",
+        "factType": "control-request-recorded",
+        "payload": {
+          "actionName": "admission-ask",
+          "approvalCaseId": "case-1avwzef0rbvkig0xid81t1fj",
+          "authorityGeneration": 0,
+          "authorityScope": {
+            "matcher": {
+              "kind": "exact",
+              "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt"
+            },
+            "operationClass": "write"
+          },
+          "beneficiaryAuthority": "member",
+          "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+          "blueprintRevision": "1",
+          "correlation": "admission:r138-write-ack-mx936as1b7654e",
+          "executionCoupling": "inline",
+          "kind": "leader-approval",
+          "legOrdinal": 1,
+          "operationFingerprint": "sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+          "operationOwnerTemplateId": "worker",
+          "operationToolDefinitionIdentity": "dsh.fs/write",
+          "operationToolName": "write",
+          "operationToolOwner": "dsh.fs",
+          "ownerRootSessionId": "team-root",
+          "perEffectRequiredAuthorities": [
+            "leader"
+          ],
+          "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+          "requestedEffect": "allow",
+          "requester": {
+            "instanceId": "inst-0i1vgby1vb7f",
+            "kind": "instance",
+            "role": "member"
+          },
+          "requiredAuthorityAtCreation": "leader",
+          "reviewAuthority": "leader",
+          "reviewPayload": {
+            "authorityScope": {
+              "matcher": {
+                "kind": "exact",
+                "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt"
+              },
+              "operationClass": "write"
+            }
+          },
+          "subject": {
+            "instanceId": "inst-0i1vgby1vb7f",
+            "kind": "instance"
+          },
+          "summary": "admission ask: write (fs.write \"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt\" requires approval under policy generation a5sf1:8aefc3f1eedaf39c2bf0f4808398ccc6)",
+          "targetInstanceId": "inst-0i1vgby1vb7f",
+          "toolName": "write"
+        },
+        "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+        "schemaVersion": 2,
+        "sequence": 6
+      }
+    },
+    "leaderPending": {
+      "attempt": 0,
+      "payload": {
+        "status": "pending-control-listed",
+        "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+        "pending": [
+          {
+            "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+            "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+            "ownerRootSessionId": "team-root",
+            "kind": "leader-approval",
+            "requester": {
+              "kind": "instance",
+              "instanceId": "inst-0i1vgby1vb7f",
+              "role": "member"
+            },
+            "subject": {
+              "kind": "instance",
+              "instanceId": "inst-0i1vgby1vb7f"
+            },
+            "targetInstanceId": "inst-0i1vgby1vb7f",
+            "actionName": "admission-ask",
+            "correlation": "admission:r138-write-ack-mx936as1b7654e",
+            "status": "pending",
+            "createdAt": "2026-12-04T14:35:59.130Z",
+            "requestSequence": 6,
+            "toolName": "write",
+            "operationFingerprint": "sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+            "summary": "admission ask: write (fs.write \"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt\" requires approval under policy generation a5sf1:8aefc3f1eedaf39c2bf0f4808398ccc6)",
+            "reviewPayload": {
+              "authorityScope": {
+                "matcher": {
+                  "kind": "exact",
+                  "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt"
+                },
+                "operationClass": "write"
+              }
+            },
+            "executionCoupling": "inline",
+            "approvalCaseId": "case-1avwzef0rbvkig0xid81t1fj",
+            "legOrdinal": 1,
+            "reviewAuthority": "leader",
+            "requiredAuthorityAtCreation": "leader",
+            "beneficiaryAuthority": "member",
+            "requestedEffect": "allow",
+            "operationOwnerTemplateId": "worker",
+            "operationToolDefinitionIdentity": "dsh.fs/write",
+            "operationToolOwner": "dsh.fs",
+            "operationToolName": "write",
+            "authorityGeneration": 0,
+            "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+            "blueprintRevision": "1",
+            "perEffectRequiredAuthorities": [
+              "leader"
+            ]
+          }
+        ],
+        "count": 1,
+        "truncated": false
+      }
+    },
+    "allowArm": {
+      "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+      "decision": {
+        "decider": {
+          "instanceId": "inst-1o0yg0b0lhng",
+          "kind": "instance",
+          "role": "member"
+        },
+        "decision": "allow",
+        "note": "round-138 live check: the workspace approval write is in lane",
+        "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+        "requestSequence": 6,
+        "reviewCapability": {
+          "approvalCaseId": "case-1avwzef0rbvkig0xid81t1fj",
+          "authorityGeneration": 0,
+          "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+          "blueprintRevision": "1",
+          "currentLegRequestId": "ctrl-1usspca16mjzqd132rujo0hf",
+          "effectiveReviewAuthority": "leader",
+          "entry": "allow",
+          "legOrdinal": 1,
+          "operationOwnerInstanceId": "inst-0i1vgby1vb7f",
+          "operationOwnerTemplateId": "worker",
+          "operationToolDefinitionIdentity": "dsh.fs/write",
+          "scopeFingerprint": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\u0000instance:inst-0i1vgby1vb7f\u0000admission-ask\u0000write\u0000admission:r138-write-ack-mx936as1b7654e\u0000sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+          "source": "blueprint-officer"
+        },
+        "scope": {
+          "actionName": "admission-ask",
+          "authorityScope": {
+            "matcher": {
+              "kind": "exact",
+              "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt"
+            },
+            "operationClass": "write"
+          },
+          "correlation": "admission:r138-write-ack-mx936as1b7654e",
+          "operationFingerprint": "sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+          "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+          "subject": {
+            "instanceId": "inst-0i1vgby1vb7f",
+            "kind": "instance"
+          },
+          "targetInstanceId": "inst-0i1vgby1vb7f",
+          "toolName": "write"
+        }
+      },
+      "toolResult": {
+        "turn": 1,
+        "step": 2,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r138-write-ack-mx936as1b7654e"
+          },
+          "toolCallId": "r138-write-ack-mx936as1b7654e",
+          "content": [
+            {
+              "type": "text",
+              "text": "<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"
+            }
+          ],
+          "isError": false,
+          "id": "7bc08804-7729-49bd-bd21-007d6324ffba"
+        },
+        "meta": {
+          "operation": "create",
+          "diffs": []
+        }
+      },
+      "ackOnDisk": "R138-ACK-mx936as1b7654e"
+    },
+    "denyArm": {
+      "requestId": "ctrl-1xqwpwo1jgynn91a9518e00p",
+      "decision": {
+        "decider": {
+          "instanceId": "inst-1o0yg0b0lhng",
+          "kind": "instance",
+          "role": "member"
+        },
+        "decision": "deny",
+        "note": "round-138 live check: the second write is refused for the deny arm",
+        "requestId": "ctrl-1xqwpwo1jgynn91a9518e00p",
+        "requestSequence": 10,
+        "reviewCapability": {
+          "approvalCaseId": "case-0y24mg60rtvmvl1evxfu0008",
+          "authorityGeneration": 0,
+          "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+          "blueprintRevision": "1",
+          "currentLegRequestId": "ctrl-1xqwpwo1jgynn91a9518e00p",
+          "effectiveReviewAuthority": "leader",
+          "entry": "deny",
+          "legOrdinal": 1,
+          "operationOwnerInstanceId": "inst-0i1vgby1vb7f",
+          "operationOwnerTemplateId": "worker",
+          "operationToolDefinitionIdentity": "dsh.fs/write",
+          "scopeFingerprint": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\u0000instance:inst-0i1vgby1vb7f\u0000admission-ask\u0000write\u0000admission:r138-write-deny-mx936as1b7654e\u0000sha256:805355d3da6beb471589b30d2b2c43112409cbf8ccfdf62609fff08fc53bb516",
+          "source": "blueprint-officer"
+        },
+        "scope": {
+          "actionName": "admission-ask",
+          "authorityScope": {
+            "matcher": {
+              "kind": "exact",
+              "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt"
+            },
+            "operationClass": "write"
+          },
+          "correlation": "admission:r138-write-deny-mx936as1b7654e",
+          "operationFingerprint": "sha256:805355d3da6beb471589b30d2b2c43112409cbf8ccfdf62609fff08fc53bb516",
+          "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+          "subject": {
+            "instanceId": "inst-0i1vgby1vb7f",
+            "kind": "instance"
+          },
+          "targetInstanceId": "inst-0i1vgby1vb7f",
+          "toolName": "write"
+        }
+      },
+      "toolResult": {
+        "turn": 1,
+        "step": 3,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r138-write-deny-mx936as1b7654e"
+          },
+          "toolCallId": "r138-write-deny-mx936as1b7654e",
+          "content": [
+            {
+              "type": "text",
+              "text": "Error: ADMISSION_APPROVAL_DENIED: the durable control decision for \"ctrl-1xqwpwo1jgynn91a9518e00p\" is deny; the call is refused"
+            }
+          ],
+          "isError": true,
+          "id": "c5506ebe-814f-4794-b1b2-60f80b442b88"
+        }
+      },
+      "fileAbsent": true
+    },
+    "facts": {
+      "summary": {
+        "provision-member-instance": 2,
+        "team-work-admitted": 1,
+        "activity-interval-opened": 1,
+        "control-request-recorded": 2,
+        "team-review-wake-routed": 2,
+        "team-review-wake-delivered": 2,
+        "control-decision-recorded": 2,
+        "activity-interval-closed": 1,
+        "member-lifecycle-changed": 1
+      },
+      "caseLegs": [
+        {
+          "actionName": "admission-ask",
+          "approvalCaseId": "case-1avwzef0rbvkig0xid81t1fj",
+          "authorityGeneration": 0,
+          "authorityScope": {
+            "matcher": {
+              "kind": "exact",
+              "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt"
+            },
+            "operationClass": "write"
+          },
+          "beneficiaryAuthority": "member",
+          "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+          "blueprintRevision": "1",
+          "correlation": "admission:r138-write-ack-mx936as1b7654e",
+          "executionCoupling": "inline",
+          "kind": "leader-approval",
+          "legOrdinal": 1,
+          "operationFingerprint": "sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+          "operationOwnerTemplateId": "worker",
+          "operationToolDefinitionIdentity": "dsh.fs/write",
+          "operationToolName": "write",
+          "operationToolOwner": "dsh.fs",
+          "ownerRootSessionId": "team-root",
+          "perEffectRequiredAuthorities": [
+            "leader"
+          ],
+          "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+          "requestedEffect": "allow",
+          "requester": {
+            "instanceId": "inst-0i1vgby1vb7f",
+            "kind": "instance",
+            "role": "member"
+          },
+          "requiredAuthorityAtCreation": "leader",
+          "reviewAuthority": "leader",
+          "reviewPayload": {
+            "authorityScope": {
+              "matcher": {
+                "kind": "exact",
+                "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt"
+              },
+              "operationClass": "write"
+            }
+          },
+          "subject": {
+            "instanceId": "inst-0i1vgby1vb7f",
+            "kind": "instance"
+          },
+          "summary": "admission ask: write (fs.write \"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt\" requires approval under policy generation a5sf1:8aefc3f1eedaf39c2bf0f4808398ccc6)",
+          "targetInstanceId": "inst-0i1vgby1vb7f",
+          "toolName": "write"
+        },
+        {
+          "actionName": "admission-ask",
+          "approvalCaseId": "case-0y24mg60rtvmvl1evxfu0008",
+          "authorityGeneration": 0,
+          "authorityScope": {
+            "matcher": {
+              "kind": "exact",
+              "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt"
+            },
+            "operationClass": "write"
+          },
+          "beneficiaryAuthority": "member",
+          "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+          "blueprintRevision": "1",
+          "correlation": "admission:r138-write-deny-mx936as1b7654e",
+          "executionCoupling": "inline",
+          "kind": "leader-approval",
+          "legOrdinal": 1,
+          "operationFingerprint": "sha256:805355d3da6beb471589b30d2b2c43112409cbf8ccfdf62609fff08fc53bb516",
+          "operationOwnerTemplateId": "worker",
+          "operationToolDefinitionIdentity": "dsh.fs/write",
+          "operationToolName": "write",
+          "operationToolOwner": "dsh.fs",
+          "ownerRootSessionId": "team-root",
+          "perEffectRequiredAuthorities": [
+            "leader"
+          ],
+          "requestId": "ctrl-1xqwpwo1jgynn91a9518e00p",
+          "requestedEffect": "allow",
+          "requester": {
+            "instanceId": "inst-0i1vgby1vb7f",
+            "kind": "instance",
+            "role": "member"
+          },
+          "requiredAuthorityAtCreation": "leader",
+          "reviewAuthority": "leader",
+          "reviewPayload": {
+            "authorityScope": {
+              "matcher": {
+                "kind": "exact",
+                "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt"
+              },
+              "operationClass": "write"
+            }
+          },
+          "subject": {
+            "instanceId": "inst-0i1vgby1vb7f",
+            "kind": "instance"
+          },
+          "summary": "admission ask: write (fs.write \"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt\" requires approval under policy generation a5sf1:8aefc3f1eedaf39c2bf0f4808398ccc6)",
+          "targetInstanceId": "inst-0i1vgby1vb7f",
+          "toolName": "write"
+        }
+      ],
+      "decisions": [
+        {
+          "decider": {
+            "instanceId": "inst-1o0yg0b0lhng",
+            "kind": "instance",
+            "role": "member"
+          },
+          "decision": "allow",
+          "note": "round-138 live check: the workspace approval write is in lane",
+          "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+          "requestSequence": 6,
+          "reviewCapability": {
+            "approvalCaseId": "case-1avwzef0rbvkig0xid81t1fj",
+            "authorityGeneration": 0,
+            "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+            "blueprintRevision": "1",
+            "currentLegRequestId": "ctrl-1usspca16mjzqd132rujo0hf",
+            "effectiveReviewAuthority": "leader",
+            "entry": "allow",
+            "legOrdinal": 1,
+            "operationOwnerInstanceId": "inst-0i1vgby1vb7f",
+            "operationOwnerTemplateId": "worker",
+            "operationToolDefinitionIdentity": "dsh.fs/write",
+            "scopeFingerprint": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\u0000instance:inst-0i1vgby1vb7f\u0000admission-ask\u0000write\u0000admission:r138-write-ack-mx936as1b7654e\u0000sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+            "source": "blueprint-officer"
+          },
+          "scope": {
+            "actionName": "admission-ask",
+            "authorityScope": {
+              "matcher": {
+                "kind": "exact",
+                "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt"
+              },
+              "operationClass": "write"
+            },
+            "correlation": "admission:r138-write-ack-mx936as1b7654e",
+            "operationFingerprint": "sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+            "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+            "subject": {
+              "instanceId": "inst-0i1vgby1vb7f",
+              "kind": "instance"
+            },
+            "targetInstanceId": "inst-0i1vgby1vb7f",
+            "toolName": "write"
+          }
+        },
+        {
+          "decider": {
+            "instanceId": "inst-1o0yg0b0lhng",
+            "kind": "instance",
+            "role": "member"
+          },
+          "decision": "deny",
+          "note": "round-138 live check: the second write is refused for the deny arm",
+          "requestId": "ctrl-1xqwpwo1jgynn91a9518e00p",
+          "requestSequence": 10,
+          "reviewCapability": {
+            "approvalCaseId": "case-0y24mg60rtvmvl1evxfu0008",
+            "authorityGeneration": 0,
+            "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+            "blueprintRevision": "1",
+            "currentLegRequestId": "ctrl-1xqwpwo1jgynn91a9518e00p",
+            "effectiveReviewAuthority": "leader",
+            "entry": "deny",
+            "legOrdinal": 1,
+            "operationOwnerInstanceId": "inst-0i1vgby1vb7f",
+            "operationOwnerTemplateId": "worker",
+            "operationToolDefinitionIdentity": "dsh.fs/write",
+            "scopeFingerprint": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\u0000instance:inst-0i1vgby1vb7f\u0000admission-ask\u0000write\u0000admission:r138-write-deny-mx936as1b7654e\u0000sha256:805355d3da6beb471589b30d2b2c43112409cbf8ccfdf62609fff08fc53bb516",
+            "source": "blueprint-officer"
+          },
+          "scope": {
+            "actionName": "admission-ask",
+            "authorityScope": {
+              "matcher": {
+                "kind": "exact",
+                "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt"
+              },
+              "operationClass": "write"
+            },
+            "correlation": "admission:r138-write-deny-mx936as1b7654e",
+            "operationFingerprint": "sha256:805355d3da6beb471589b30d2b2c43112409cbf8ccfdf62609fff08fc53bb516",
+            "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+            "subject": {
+              "instanceId": "inst-0i1vgby1vb7f",
+              "kind": "instance"
+            },
+            "targetInstanceId": "inst-0i1vgby1vb7f",
+            "toolName": "write"
+          }
+        }
+      ],
+      "wakeRouted": [
+        {
+          "action": "review-wake",
+          "at": "2026-12-04T14:35:59.147Z",
+          "deliveredToSessionId": "session-team-child-0e17896292614e61424c043c042b4e7a",
+          "recipientInstanceId": "inst-1o0yg0b0lhng",
+          "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+          "requestToken": "review-wake:session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a:inst-1o0yg0b0lhng:1:a6wake%3Av1%3A1%3A1eba83b3",
+          "routeRole": "officer"
+        },
+        {
+          "action": "review-wake",
+          "at": "2026-12-04T14:36:01.524Z",
+          "deliveredToSessionId": "session-team-child-0e17896292614e61424c043c042b4e7a",
+          "recipientInstanceId": "inst-1o0yg0b0lhng",
+          "requestId": "ctrl-1xqwpwo1jgynn91a9518e00p",
+          "requestToken": "review-wake:session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a:inst-1o0yg0b0lhng:1:a6wake%3Av1%3A1%3A6daea3ff",
+          "routeRole": "officer"
+        }
+      ],
+      "wakeDelivered": [
+        {
+          "action": "review-wake",
+          "at": "2026-12-04T14:35:59.167Z",
+          "deliveredToInstanceId": "inst-1o0yg0b0lhng",
+          "deliveredToSessionId": "session-team-child-0e17896292614e61424c043c042b4e7a",
+          "factSequence": 7,
+          "recipientInstanceId": "inst-1o0yg0b0lhng",
+          "requestToken": "review-wake:session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a:inst-1o0yg0b0lhng:1:a6wake%3Av1%3A1%3A1eba83b3"
+        },
+        {
+          "action": "review-wake",
+          "at": "2026-12-04T14:36:01.542Z",
+          "deliveredToInstanceId": "inst-1o0yg0b0lhng",
+          "deliveredToSessionId": "session-team-child-0e17896292614e61424c043c042b4e7a",
+          "factSequence": 11,
+          "recipientInstanceId": "inst-1o0yg0b0lhng",
+          "requestToken": "review-wake:session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a:inst-1o0yg0b0lhng:1:a6wake%3Av1%3A1%3A6daea3ff"
+        }
+      ]
+    },
+    "projection": {
+      "status": 200,
+      "members": [
+        {
+          "instanceId": "inst-0i1vgby1vb7f",
+          "templateId": "worker",
+          "label": "r138-worker-mx936as1b7654e",
+          "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+          "createdAt": "2026-12-04T14:35:58.417Z",
+          "lifecycle": "SETTLED",
+          "contextPolicy": "persistent",
+          "effectiveConfig": {
+            "model": {
+              "value": "deepseek-official/deepseek-v4-flash",
+              "source": "capability",
+              "state": "inherited"
+            },
+            "workspace": {
+              "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+              "source": "instance-creation",
+              "state": "locked",
+              "locked": true
+            },
+            "permissions": {},
+            "autonomy": {
+              "value": null,
+              "source": "autonomy-overlay",
+              "state": "inherited"
+            }
+          },
+          "liveActivity": {
+            "residency": "resident",
+            "lastActivityAt": "2026-12-04T14:36:02.194Z"
+          },
+          "childSessionId": "session-team-child-442f329644753d2491f60a1f6b7ec400",
+          "modelState": {
+            "current": {
+              "value": "deepseek-official/deepseek-v4-flash",
+              "source": "capability",
+              "state": "inherited"
+            },
+            "provenance": {
+              "layer": "unspecified",
+              "origin": "static",
+              "recordId": null,
+              "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+            },
+            "availability": "available"
+          }
+        },
+        {
+          "instanceId": "inst-1o0yg0b0lhng",
+          "templateId": "officer",
+          "label": "Officer",
+          "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+          "createdAt": "2026-12-04T14:35:58.114Z",
+          "lifecycle": "CREATED",
+          "contextPolicy": "persistent",
+          "effectiveConfig": {
+            "model": {
+              "value": "deepseek-official/deepseek-v4-flash",
+              "source": "capability",
+              "state": "inherited"
+            },
+            "workspace": {
+              "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+              "source": "instance-creation",
+              "state": "inherited"
+            },
+            "permissions": {},
+            "autonomy": {
+              "value": null,
+              "source": "autonomy-overlay",
+              "state": "inherited"
+            }
+          },
+          "liveActivity": {
+            "residency": "resident",
+            "lastActivityAt": "2026-12-04T14:36:02.194Z"
+          },
+          "childSessionId": "session-team-child-0e17896292614e61424c043c042b4e7a",
+          "modelState": {
+            "current": {
+              "value": "deepseek-official/deepseek-v4-flash",
+              "source": "capability",
+              "state": "inherited"
+            },
+            "provenance": {
+              "layer": "unspecified",
+              "origin": "static",
+              "recordId": null,
+              "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+            },
+            "availability": "available"
+          }
+        },
+        {
+          "instanceId": "inst-leader",
+          "templateId": "leader",
+          "label": "leader",
+          "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+          "createdAt": "2026-12-04T14:35:57.685Z",
+          "lifecycle": "RUNNING",
+          "contextPolicy": "persistent",
+          "effectiveConfig": {
+            "model": {
+              "value": "deepseek-official/deepseek-v4-flash",
+              "source": "capability",
+              "state": "inherited"
+            },
+            "workspace": {
+              "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+              "source": "blueprint",
+              "state": "locked",
+              "locked": true
+            },
+            "permissions": {},
+            "autonomy": {
+              "value": null,
+              "source": "autonomy-overlay",
+              "state": "inherited"
+            }
+          },
+          "liveActivity": {
+            "residency": "resident",
+            "lastActivityAt": "2026-12-04T14:36:02.194Z"
+          },
+          "modelState": {
+            "current": {
+              "value": "deepseek-official/deepseek-v4-flash",
+              "source": "capability",
+              "state": "inherited"
+            },
+            "provenance": {
+              "layer": "unspecified",
+              "origin": "static",
+              "recordId": null,
+              "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+            },
+            "availability": "available"
+          }
+        }
+      ]
+    },
+    "mockRequestCount": 18,
+    "officerTurns": 2
+  },
+  "checks": [
+    {
+      "name": "the installed profile row opts into Alpha.6 review routing",
+      "ok": true,
+      "detail": "alpha6ReviewRouting=true"
+    },
+    {
+      "name": "the installed row carries an ABSOLUTE wake-intent path",
+      "ok": true,
+      "detail": "alpha6WakeIntentPath=\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/centre/wake-intents\""
+    },
+    {
+      "name": "the INSTALLED blueprint carries the #830 execution authorization (bash, confined-subprocess)",
+      "ok": true,
+      "detail": "{\"owner\":\"dsh.subprocess\",\"name\":\"bash\",\"authorization\":\"allow\",\"io\":{\"read\":{\"mode\":\"all\",\"deny\":[]},\"write\":{\"mode\":\"all\",\"deny\":[]},\"network\":{\"mode\":\"allow\"}},\"execution\":{\"implementationOrigin\":\"dsh-native\",\"executionBoundary\":\"confined-subprocess\"}}"
+    },
+    {
+      "name": "the INSTALLED blueprint carries the #825 reviewable write binding",
+      "ok": true,
+      "detail": "{\"owner\":\"dsh.fs\",\"name\":\"write\",\"authorization\":\"allow\",\"io\":{\"read\":{\"mode\":\"restricted\",\"allow\":[\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"],\"ask\":[],\"deny\":[]},\"write\":{\"mode\":\"restricted\",\"allow\":[\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"],\"ask\":[\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals\"],\"deny\":[]},\"network\":{\"mode\":\"deny\",\"default\":\"deny\"}},\"execution\":{\"implementationOrigin\":\"dsh-native\",\"executionBoundary\":\"trusted-host\"}}"
+    },
+    {
+      "name": "ordinary source session created on the public chat path",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "ordinary source session accepted its first turn",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "handoff.create materialized the trial team (source → live Leader root)",
+      "ok": true,
+      "detail": "status=200 {\"kind\":\"completed\",\"replayed\":false,\"context\":{\"contextToken\":\"handoff-ctx-8d123cac6fcafbf7813fb96c39e59fa7761e0a60\",\"sourceSessionId\":\"session-r138-src-mx936as1b7654e\",\"capturedAt\":\"2026-12-04T14:35:57.633Z\",\"surface\":{\"createdAt\":\"2026-12-04T14:35:57.588Z\",\"messages\":[],\"metadata\":{\"capturedThroughSeq\":5},\"sessionId\":\"session-r138-src-mx936as1b7654e\",\"title\":null},\"summary\":{\"title\":\"Handoff from session session-r138-src-mx936as1b7654e\",\"bullets\":[\"Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T14:35:57.588Z through log seq 5.\",\"The source session carries no model-visible messages at capture time.\"]}},\"team\":{\"teamSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d"
+    },
+    {
+      "name": "the Officer is provisioned at create (durable row + real child session)",
+      "ok": true,
+      "detail": "{\"key\":\"{\\\"instanceId\\\":\\\"inst-1o0yg0b0lhng\\\",\\\"rootSessionId\\\":\\\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\\\"}\",\"row\":{\"activityVersion\":1,\"childSessionId\":\"session-team-child-0e17896292614e61424c043c042b4e7a\",\"createdAt\":\"2026-12-04T14:35:58.114Z\",\"instanceId\":\"inst-1o0yg0b0lhng\",\"label\":\"Officer\",\"lifecycle\":\"CREATED\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"schemaVersion\":1,\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"}}"
+    },
+    {
+      "name": "the Leader accepted the delegation turn",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "team_delegate admitted the work to a real Worker instance",
+      "ok": true,
+      "detail": "{\"status\":\"executed\",\"action\":\"delegate\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0i1vgby1vb7f\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-442f329644753d2491f60a1f6b7ec400\",\"operationId\":\"op-1mffsj501zl2pk1d6bv4v0bd\",\"replayed\":false,\"ledgerSequence\":3,\"admissionCode\":\"ADMISSION_OPEN\",\"workSequence\":4,\"workSettled\":false,\"workStatus\":\"admitted\"},\"requestToken\":\"r138-delegate-req-mx936as1b7654e\"}"
+    },
+    {
+      "name": "the Worker exists as a durable MemberInstance with a real child session",
+      "ok": true,
+      "detail": "{\"key\":\"{\\\"instanceId\\\":\\\"inst-0i1vgby1vb7f\\\",\\\"rootSessionId\\\":\\\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\\\"}\",\"row\":{\"activityVersion\":2,\"childSessionId\":\"session-team-child-442f329644753d2491f60a1f6b7ec400\",\"createdAt\":\"2026-12-04T14:35:58.417Z\",\"instanceId\":\"inst-0i1vgby1vb7f\",\"label\":\"r138-worker-mx936as1b7654e\",\"lifecycle\":\"RUNNING\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"schemaVersion\":1,\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"}}"
+    },
+    {
+      "name": "the Worker child session is a REAL DSH session artifact",
+      "ok": true,
+      "detail": "{\"id\":\"session-team-child-442f329644753d2491f60a1f6b7ec400\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"}"
+    },
+    {
+      "name": "the Worker RAN a confined shell command (tool result is not a refusal)",
+      "ok": true,
+      "detail": "R138-BASH-mx936as1b7654e\n[Command finished with exit code 0]"
+    },
+    {
+      "name": "the shell output carries the printf sentinel",
+      "ok": true,
+      "detail": "sentinel=R138-BASH-mx936as1b7654e output=R138-BASH-mx936as1b7654e\n[Command finished with exit code 0]"
+    },
+    {
+      "name": "the shell side effect is REAL on disk (sentinel read back from the workspace)",
+      "ok": true,
+      "detail": "file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/r138-sentinel.txt content=\"R138-BASH-mx936as1b7654e\""
+    },
+    {
+      "name": "the Worker write ask opened a REAL Alpha.6 approval case leg (approvalCaseId present)",
+      "ok": true,
+      "detail": "{\"actionName\":\"admission-ask\",\"approvalCaseId\":\"case-1avwzef0rbvkig0xid81t1fj\",\"authorityGeneration\":0,\"authorityScope\":{\"matcher\":{\"kind\":\"exact\",\"resource\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt\"},\"operationClass\":\"write\"},\"beneficiaryAuthority\":\"member\",\"blueprintContentHash\":\"sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e\",\"blueprintRevision\":\"1\",\"correlation\":\"admission:r138-write-ack-mx936as1b7654e\",\"executionCoupling\":\"inline\",\"kind\":\"leader-approval\",\"legOrdinal\":1,\"operationFingerprint\":\"sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0\",\"operationOwnerTemplateId\":\"worker\",\"operationToolDefinitionIdentity\":\"dsh.fs/write\",\"operationToolName\":\"write\",\"operationToolOwner\":\"dsh.fs\",\"ownerRootSessionId\":\"team-root\",\"perEffectRequiredAuthorities\":[\"leader\"],\"requestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"requestedEffect\":\"allow\",\"requester\":{\"instanceId\":\"inst-0i1vgby1vb7f\",\"kind\":\"instance\",\"role\":\"member\"},\"requiredAuthorityAtCreation\":\"leader\",\"reviewAuthority\":\"leader\",\"reviewPayload\":{\"authorityScope\":{\"matcher\":{\"kind\":\"exact\",\"resource\":\"/h"
+    },
+    {
+      "name": "the case leg was ROUTED to the Officer (durable team-review-wake-routed fact)",
+      "ok": true,
+      "detail": "{\"action\":\"review-wake\",\"at\":\"2026-12-04T14:35:59.147Z\",\"deliveredToSessionId\":\"session-team-child-0e17896292614e61424c043c042b4e7a\",\"recipientInstanceId\":\"inst-1o0yg0b0lhng\",\"requestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"requestToken\":\"review-wake:session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a:inst-1o0yg0b0lhng:1:a6wake%3Av1%3A1%3A1eba83b3\",\"routeRole\":\"officer\"}"
+    },
+    {
+      "name": "the Officer session RECEIVED the review wake (durable session input)",
+      "ok": true,
+      "detail": "wake input present"
+    },
+    {
+      "name": "the wake delivery was CONFIRMED durably (team-review-wake-delivered)",
+      "ok": true,
+      "detail": "{\"action\":\"review-wake\",\"at\":\"2026-12-04T14:35:59.167Z\",\"deliveredToInstanceId\":\"inst-1o0yg0b0lhng\",\"deliveredToSessionId\":\"session-team-child-0e17896292614e61424c043c042b4e7a\",\"factSequence\":7,\"recipientInstanceId\":\"inst-1o0yg0b0lhng\",\"requestToken\":\"review-wake:session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a:inst-1o0yg0b0lhng:1:a6wake%3Av1%3A1%3A1eba83b3\"}"
+    },
+    {
+      "name": "the Leader can SEE the pending case through team_list_pending_control (Alpha.6 has no push)",
+      "ok": true,
+      "detail": "{\"status\":\"pending-control-listed\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"pending\":[{\"requestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"ownerRootSessionId\":\"team-root\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0i1vgby1vb7f\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0i1vgby1vb7f\"},\"targetInstanceId\":\"inst-0i1vgby1vb7f\",\"actionName\":\"admission-ask\",\"correlation\":\"admission:r138-write-ack-mx936as1b7654e\",\"status\":\"pending\",\"createdAt\":\"2026-12-04T14:35:59.130Z\",\"requestSequence\":6,\"toolName\":\"write\",\"operationFingerprint\":\"sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0\",\"summary\":\"admission ask: write (fs.write \\\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt\\\" requires approval under policy generation a5sf1:8aefc3f1eedaf39c2bf0f4808398ccc6)\",\"reviewPayload\":{\"authorityScope\":{\"matcher\":{\"kind\":\"exact\",\"resource\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace"
+    },
+    {
+      "name": "the Officer recorded a real ALLOW decision on the case leg",
+      "ok": true,
+      "detail": "{\"decider\":{\"instanceId\":\"inst-1o0yg0b0lhng\",\"kind\":\"instance\",\"role\":\"member\"},\"decision\":\"allow\",\"note\":\"round-138 live check: the workspace approval write is in lane\",\"requestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"requestSequence\":6,\"reviewCapability\":{\"approvalCaseId\":\"case-1avwzef0rbvkig0xid81t1fj\",\"authorityGeneration\":0,\"blueprintContentHash\":\"sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e\",\"blueprintRevision\":\"1\",\"currentLegRequestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"effectiveReviewAuthority\":\"leader\",\"entry\":\"allow\",\"legOrdinal\":1,\"operationOwnerInstanceId\":\"inst-0i1vgby1vb7f\",\"operationOwnerTemplateId\":\"worker\",\"operationToolDefinitionIdentity\":\"dsh.fs/write\",\"scopeFingerprint\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\\u0000instance:inst-0i1vgby1vb7f\\u0000admission-ask\\u0000write\\u0000admission:r138-write-ack-mx936as1b7654e\\u0000sha256:5c6"
+    },
+    {
+      "name": "the GRANTED write executed (tool result is not a refusal)",
+      "ok": true,
+      "detail": "<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"
+    },
+    {
+      "name": "the approved write is REAL on disk (approvals/ack.txt carries the content)",
+      "ok": true,
+      "detail": "file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt content=\"R138-ACK-mx936as1b7654e\""
+    },
+    {
+      "name": "the second write ask opened its OWN case leg (a case per ask, not a reused identity)",
+      "ok": true,
+      "detail": "{\"actionName\":\"admission-ask\",\"approvalCaseId\":\"case-0y24mg60rtvmvl1evxfu0008\",\"authorityGeneration\":0,\"authorityScope\":{\"matcher\":{\"kind\":\"exact\",\"resource\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt\"},\"operationClass\":\"write\"},\"beneficiaryAuthority\":\"member\",\"blueprintContentHash\":\"sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e\",\"blueprintRevision\":\"1\",\"correlation\":\"admission:r138-write-deny-mx936as1b7654e\",\"executionCoupling\":\"inline\",\"kind\":\"leader-approval\",\"legOrdinal\":1,\"operationFingerprint\":\"sha256:805355d3da6beb471589b30d2b2c43112409cbf8ccfdf62609fff08fc53bb516\",\"operationOwnerTemplateId\":\"worker\",\"operationToolDefinitionIdentity\":\"dsh.fs/write\",\"operationToolName\":\"write\",\"operationToolOwner\":\"dsh.fs\",\"ownerRootSessionId\":\"team-root\",\"perEffectRequiredAuthorities\""
+    },
+    {
+      "name": "the Officer recorded a real DENY decision on the second case leg",
+      "ok": true,
+      "detail": "{\"decider\":{\"instanceId\":\"inst-1o0yg0b0lhng\",\"kind\":\"instance\",\"role\":\"member\"},\"decision\":\"deny\",\"note\":\"round-138 live check: the second write is refused for the deny arm\",\"requestId\":\"ctrl-1xqwpwo1jgynn91a9518e00p\",\"requestSequence\":10,\"reviewCapability\":{\"approvalCaseId\":\"case-0y24mg60rtvmvl1evxfu0008\",\"authorityGeneration\":0,\"blueprintContentHash\":\"sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e\",\"blueprintRevision\":\"1\",\"currentLegRequestId\":\"ctrl-1xqwpwo1jgynn91a9518e00p\",\"effectiveReviewAuthority\":\"leader\",\"entry\":\"deny\",\"legOrdinal\":1,\"operationOwnerInstanceId\":\"inst-0i1vgby1vb7f\",\"operationOwnerTemplateId\":\"worker\",\"operationToolDefinitionIdentity\":\"dsh.fs/write\",\"scopeFingerprint\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\\u0000instance:inst-0i1vgby1vb7f\\u0000admission-ask\\u0000write\\u0000admission:r138-write-deny-mx936as1b7654e\\u0000sha25"
+    },
+    {
+      "name": "the DENIED write was REFUSED (tool result is an error)",
+      "ok": true,
+      "detail": "Error: ADMISSION_APPROVAL_DENIED: the durable control decision for \"ctrl-1xqwpwo1jgynn91a9518e00p\" is deny; the call is refused"
+    },
+    {
+      "name": "the refusal names the durable decision (ADMISSION_APPROVAL_DENIED) — a deny is distinguishable from a fault",
+      "ok": true,
+      "detail": "Error: ADMISSION_APPROVAL_DENIED: the durable control decision for \"ctrl-1xqwpwo1jgynn91a9518e00p\" is deny; the call is refused"
+    },
+    {
+      "name": "the denied write left NO file on disk",
+      "ok": true,
+      "detail": "absent=true path=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt"
+    },
+    {
+      "name": "the Worker turn completed with a durable assistant report",
+      "ok": true,
+      "detail": "final message present"
+    },
+    {
+      "name": "the durable wake family is complete for the first case (routed + delivered)",
+      "ok": true,
+      "detail": "{\"provision-member-instance\":2,\"team-work-admitted\":1,\"activity-interval-opened\":1,\"control-request-recorded\":2,\"team-review-wake-routed\":2,\"team-review-wake-delivered\":2,\"control-decision-recorded\":2,\"activity-interval-closed\":1,\"member-lifecycle-changed\":1}"
+    },
+    {
+      "name": "team.getProjection reports the Worker and the Officer by their REAL instance ids",
+      "ok": true,
+      "detail": "[\"inst-0i1vgby1vb7f\",\"inst-1o0yg0b0lhng\",\"inst-leader\"]"
+    }
+  ],
+  "calls": [
+    {
+      "at": "2026-12-04T14:35:57.614Z",
+      "method": "handoff.create",
+      "version": 1,
+      "status": 200,
+      "body": {
+        "type": "server-response",
+        "rpcId": "r138-ec08752f3b3a",
+        "result": {
+          "ok": true,
+          "value": {
+            "data": {
+              "state": {
+                "kind": "completed",
+                "replayed": false,
+                "context": {
+                  "contextToken": "handoff-ctx-8d123cac6fcafbf7813fb96c39e59fa7761e0a60",
+                  "sourceSessionId": "session-r138-src-mx936as1b7654e",
+                  "capturedAt": "2026-12-04T14:35:57.633Z",
+                  "surface": {
+                    "createdAt": "2026-12-04T14:35:57.588Z",
+                    "messages": [],
+                    "metadata": {
+                      "capturedThroughSeq": 5
+                    },
+                    "sessionId": "session-r138-src-mx936as1b7654e",
+                    "title": null
+                  },
+                  "summary": {
+                    "title": "Handoff from session session-r138-src-mx936as1b7654e",
+                    "bullets": [
+                      "Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T14:35:57.588Z through log seq 5.",
+                      "The source session carries no model-visible messages at capture time."
+                    ]
+                  }
+                },
+                "team": {
+                  "teamSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+                  "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a"
+                }
+              }
+            },
+            "provenance": {
+              "origin": "team-remote",
+              "method": "handoff.create",
+              "endpoint": "handoff.create",
+              "contractVersion": 1,
+              "requestToken": "r138-handoff-mx936as1b7654e",
+              "projectionGeneration": null,
+              "effectSequence": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T14:36:02.184Z",
+      "method": "team.getProjection",
+      "version": 6,
+      "status": 200,
+      "body": {
+        "type": "server-response",
+        "rpcId": "r138-f7f8c69ea54f",
+        "result": {
+          "ok": true,
+          "value": {
+            "data": {
+              "projection": {
+                "schemaVersion": 2,
+                "teamSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+                "blueprint": {
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "contentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e"
+                },
+                "generation": 16,
+                "generatedAt": "2026-12-04T14:36:02.194Z",
+                "root": {
+                  "teamSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+                  "createdAt": "2026-12-04T14:35:57.633Z",
+                  "policyState": "default",
+                  "admission": "OPEN",
+                  "compatibility": {
+                    "status": "OPEN",
+                    "probeGeneration": 1,
+                    "requirementFingerprint": "none",
+                    "environmentFingerprint": "fp-v1:ae11d8f689bbb7b0",
+                    "warningCount": 0,
+                    "fatalCount": 0,
+                    "acknowledgedWarningCount": 0,
+                    "lastProbedAt": "2026-12-04T14:35:58.031Z"
+                  },
+                  "creationBudgetConsumed": 0,
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+                  "handoffSourceSessionId": "session-r138-src-mx936as1b7654e"
+                },
+                "templates": [
+                  {
+                    "kind": "leader",
+                    "templateId": "leader",
+                    "displayName": "leader",
+                    "contextPolicy": "persistent"
+                  },
+                  {
+                    "kind": "member",
+                    "templateId": "worker",
+                    "displayName": "Worker",
+                    "contextPolicy": "persistent",
+                    "instanceQuota": 4
+                  },
+                  {
+                    "kind": "member",
+                    "templateId": "officer",
+                    "displayName": "Officer",
+                    "contextPolicy": "persistent",
+                    "instanceQuota": 4
+                  }
+                ],
+                "members": [
+                  {
+                    "instanceId": "inst-0i1vgby1vb7f",
+                    "templateId": "worker",
+                    "label": "r138-worker-mx936as1b7654e",
+                    "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+                    "createdAt": "2026-12-04T14:35:58.417Z",
+                    "lifecycle": "SETTLED",
+                    "contextPolicy": "persistent",
+                    "effectiveConfig": {
+                      "model": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "workspace": {
+                        "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+                        "source": "instance-creation",
+                        "state": "locked",
+                        "locked": true
+                      },
+                      "permissions": {},
+                      "autonomy": {
+                        "value": null,
+                        "source": "autonomy-overlay",
+                        "state": "inherited"
+                      }
+                    },
+                    "liveActivity": {
+                      "residency": "resident",
+                      "lastActivityAt": "2026-12-04T14:36:02.194Z"
+                    },
+                    "childSessionId": "session-team-child-442f329644753d2491f60a1f6b7ec400",
+                    "modelState": {
+                      "current": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "provenance": {
+                        "layer": "unspecified",
+                        "origin": "static",
+                        "recordId": null,
+                        "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+                      },
+                      "availability": "available"
+                    }
+                  },
+                  {
+                    "instanceId": "inst-1o0yg0b0lhng",
+                    "templateId": "officer",
+                    "label": "Officer",
+                    "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+                    "createdAt": "2026-12-04T14:35:58.114Z",
+                    "lifecycle": "CREATED",
+                    "contextPolicy": "persistent",
+                    "effectiveConfig": {
+                      "model": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "workspace": {
+                        "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+                        "source": "instance-creation",
+                        "state": "inherited"
+                      },
+                      "permissions": {},
+                      "autonomy": {
+                        "value": null,
+                        "source": "autonomy-overlay",
+                        "state": "inherited"
+                      }
+                    },
+                    "liveActivity": {
+                      "residency": "resident",
+                      "lastActivityAt": "2026-12-04T14:36:02.194Z"
+                    },
+                    "childSessionId": "session-team-child-0e17896292614e61424c043c042b4e7a",
+                    "modelState": {
+                      "current": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "provenance": {
+                        "layer": "unspecified",
+                        "origin": "static",
+                        "recordId": null,
+                        "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+                      },
+                      "availability": "available"
+                    }
+                  },
+                  {
+                    "instanceId": "inst-leader",
+                    "templateId": "leader",
+                    "label": "leader",
+                    "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+                    "createdAt": "2026-12-04T14:35:57.685Z",
+                    "lifecycle": "RUNNING",
+                    "contextPolicy": "persistent",
+                    "effectiveConfig": {
+                      "model": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "workspace": {
+                        "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+                        "source": "blueprint",
+                        "state": "locked",
+                        "locked": true
+                      },
+                      "permissions": {},
+                      "autonomy": {
+                        "value": null,
+                        "source": "autonomy-overlay",
+                        "state": "inherited"
+                      }
+                    },
+                    "liveActivity": {
+                      "residency": "resident",
+                      "lastActivityAt": "2026-12-04T14:36:02.194Z"
+                    },
+                    "modelState": {
+                      "current": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "provenance": {
+                        "layer": "unspecified",
+                        "origin": "static",
+                        "recordId": null,
+                        "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+                      },
+                      "availability": "available"
+                    }
+                  }
+                ],
+                "ledger": {
+                  "latestSequence": 15,
+                  "totalEntries": 14,
+                  "byCategory": {
+                    "team": 1,
+                    "member": 2,
+                    "lifecycle": 1,
+                    "message": 0,
+                    "control": 8,
+                    "policy": 0,
+                    "compatibility": 0,
+                    "progress": 2
+                  },
+                  "pendingControlCount": 0
+                },
+                "durableGeneration": 16,
+                "liveToken": "lt-v1-8611e17ee7c40681296f221188670c7427686e9e4498dc5d341adfb2d31c8fe1"
+              }
+            },
+            "provenance": {
+              "origin": "team-remote",
+              "method": "team.getProjection",
+              "endpoint": "team.getProjection",
+              "contractVersion": 6,
+              "requestToken": null,
+              "projectionGeneration": 16,
+              "effectSequence": null
+            }
+          }
+        }
+      }
+    }
+  ],
+  "runLog": [
+    "2026-12-04T14:35:55.545Z CHECK PASS the installed profile row opts into Alpha.6 review routing :: alpha6ReviewRouting=true",
+    "2026-12-04T14:35:55.546Z CHECK PASS the installed row carries an ABSOLUTE wake-intent path :: alpha6WakeIntentPath=\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/centre/wake-intents\"",
+    "2026-12-04T14:35:55.556Z CHECK PASS the INSTALLED blueprint carries the #830 execution authorization (bash, confined-subprocess) :: {\"owner\":\"dsh.subprocess\",\"name\":\"bash\",\"authorization\":\"allow\",\"io\":{\"read\":{\"mode\":\"all\",\"deny\":[]},\"write\":{\"mode\":\"all\",\"deny\":[]},\"network\":{\"mode\":\"allow\"}},\"execution\":{\"implementationOrigin\":\"dsh-native\",\"executionBoundary\":\"confined-subprocess\"}}",
+    "2026-12-04T14:35:55.556Z CHECK PASS the INSTALLED blueprint carries the #825 reviewable write binding :: {\"owner\":\"dsh.fs\",\"name\":\"write\",\"authorization\":\"allow\",\"io\":{\"read\":{\"mode\":\"restricted\",\"allow\":[\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"],\"ask\":[],\"deny\":[]},\"write\":{\"mode\":\"restricted\",\"allow\":[\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"],\"ask\":[\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals\"],\"deny\":[]},\"network\":{\"mode\":\"deny\",\"default\":\"deny\"}},\"execution\":{\"implementationOrigin\":\"dsh-native\",\"executionBoundary\":\"trusted-host\"}}",
+    "2026-12-04T14:35:55.561Z mock: mock: listening on 127.0.0.1:45277",
+    "2026-12-04T14:35:55.561Z SCRIPTED MOCK model on 127.0.0.1:45277 (not a real model)",
+    "2026-12-04T14:35:57.565Z host booted on http://127.0.0.1:3187 (token redacted in evidence); /team-remote MOUNTED",
+    "2026-12-04T14:35:57.578Z auth cookie exchanged",
+    "2026-12-04T14:35:57.600Z CHECK PASS ordinary source session created on the public chat path :: status=200",
+    "2026-12-04T14:35:57.614Z CHECK PASS ordinary source session accepted its first turn :: status=200",
+    "2026-12-04T14:35:57.794Z mock: mock: 1 [messages] text reply (25 chars): \"R138 title mx936as1b7654e\"",
+    "2026-12-04T14:35:57.795Z mock: mock: 2 [messages] text reply (22 chars): \"mx936as1b7654e_DEFAULT\"",
+    "2026-12-04T14:35:57.891Z mock: mock: 3 [messages] text reply (25 chars): \"R138 title mx936as1b7654e\"",
+    "2026-12-04T14:35:57.892Z mock: mock: 4 [messages] text reply (27 chars): \"mx936as1b7654e_LEAD_DEFAULT\"",
+    "2026-12-04T14:35:58.149Z CHECK PASS handoff.create materialized the trial team (source → live Leader root) :: status=200 {\"kind\":\"completed\",\"replayed\":false,\"context\":{\"contextToken\":\"handoff-ctx-8d123cac6fcafbf7813fb96c39e59fa7761e0a60\",\"sourceSessionId\":\"session-r138-src-mx936as1b7654e\",\"capturedAt\":\"2026-12-04T14:35:57.633Z\",\"surface\":{\"createdAt\":\"2026-12-04T14:35:57.588Z\",\"messages\":[],\"metadata\":{\"capturedThroughSeq\":5},\"sessionId\":\"session-r138-src-mx936as1b7654e\",\"title\":null},\"summary\":{\"title\":\"Handoff from session session-r138-src-mx936as1b7654e\",\"bullets\":[\"Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T14:35:57.588Z through log seq 5.\",\"The source session carries no model-visible messages at capture time.\"]}},\"team\":{\"teamSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d",
+    "2026-12-04T14:35:58.150Z CHECK PASS the Officer is provisioned at create (durable row + real child session) :: {\"key\":\"{\\\"instanceId\\\":\\\"inst-1o0yg0b0lhng\\\",\\\"rootSessionId\\\":\\\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\\\"}\",\"row\":{\"activityVersion\":1,\"childSessionId\":\"session-team-child-0e17896292614e61424c043c042b4e7a\",\"createdAt\":\"2026-12-04T14:35:58.114Z\",\"instanceId\":\"inst-1o0yg0b0lhng\",\"label\":\"Officer\",\"lifecycle\":\"CREATED\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"schemaVersion\":1,\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"}}",
+    "2026-12-04T14:35:58.157Z CHECK PASS the Leader accepted the delegation turn :: status=200",
+    "2026-12-04T14:35:58.196Z mock: mock: 5 [messages] tool-call reply: team_delegate",
+    "2026-12-04T14:35:58.545Z mock: mock: 6 [messages] text reply (37 chars): \"R138-DELEGATE-mx936as1b7654e_LEAD_ACK\"",
+    "2026-12-04T14:35:58.553Z mock: mock: 7 [messages] tool-call reply: bash",
+    "2026-12-04T14:35:58.554Z mock: mock: 8 [messages] text reply (25 chars): \"R138 title mx936as1b7654e\"",
+    "2026-12-04T14:35:59.091Z mock: mock: 9 [messages] tool-call reply: write",
+    "2026-12-04T14:35:59.162Z CHECK PASS team_delegate admitted the work to a real Worker instance :: {\"status\":\"executed\",\"action\":\"delegate\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0i1vgby1vb7f\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-442f329644753d2491f60a1f6b7ec400\",\"operationId\":\"op-1mffsj501zl2pk1d6bv4v0bd\",\"replayed\":false,\"ledgerSequence\":3,\"admissionCode\":\"ADMISSION_OPEN\",\"workSequence\":4,\"workSettled\":false,\"workStatus\":\"admitted\"},\"requestToken\":\"r138-delegate-req-mx936as1b7654e\"}",
+    "2026-12-04T14:35:59.162Z CHECK PASS the Worker exists as a durable MemberInstance with a real child session :: {\"key\":\"{\\\"instanceId\\\":\\\"inst-0i1vgby1vb7f\\\",\\\"rootSessionId\\\":\\\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\\\"}\",\"row\":{\"activityVersion\":2,\"childSessionId\":\"session-team-child-442f329644753d2491f60a1f6b7ec400\",\"createdAt\":\"2026-12-04T14:35:58.417Z\",\"instanceId\":\"inst-0i1vgby1vb7f\",\"label\":\"r138-worker-mx936as1b7654e\",\"lifecycle\":\"RUNNING\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"schemaVersion\":1,\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"}}",
+    "2026-12-04T14:35:59.163Z CHECK PASS the Worker child session is a REAL DSH session artifact :: {\"id\":\"session-team-child-442f329644753d2491f60a1f6b7ec400\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace\"}",
+    "2026-12-04T14:35:59.164Z CHECK PASS the Worker RAN a confined shell command (tool result is not a refusal) :: R138-BASH-mx936as1b7654e\n[Command finished with exit code 0]",
+    "2026-12-04T14:35:59.164Z CHECK PASS the shell output carries the printf sentinel :: sentinel=R138-BASH-mx936as1b7654e output=R138-BASH-mx936as1b7654e\n[Command finished with exit code 0]",
+    "2026-12-04T14:35:59.164Z CHECK PASS the shell side effect is REAL on disk (sentinel read back from the workspace) :: file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/r138-sentinel.txt content=\"R138-BASH-mx936as1b7654e\"",
+    "2026-12-04T14:35:59.165Z CHECK PASS the Worker write ask opened a REAL Alpha.6 approval case leg (approvalCaseId present) :: {\"actionName\":\"admission-ask\",\"approvalCaseId\":\"case-1avwzef0rbvkig0xid81t1fj\",\"authorityGeneration\":0,\"authorityScope\":{\"matcher\":{\"kind\":\"exact\",\"resource\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt\"},\"operationClass\":\"write\"},\"beneficiaryAuthority\":\"member\",\"blueprintContentHash\":\"sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e\",\"blueprintRevision\":\"1\",\"correlation\":\"admission:r138-write-ack-mx936as1b7654e\",\"executionCoupling\":\"inline\",\"kind\":\"leader-approval\",\"legOrdinal\":1,\"operationFingerprint\":\"sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0\",\"operationOwnerTemplateId\":\"worker\",\"operationToolDefinitionIdentity\":\"dsh.fs/write\",\"operationToolName\":\"write\",\"operationToolOwner\":\"dsh.fs\",\"ownerRootSessionId\":\"team-root\",\"perEffectRequiredAuthorities\":[\"leader\"],\"requestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"requestedEffect\":\"allow\",\"requester\":{\"instanceId\":\"inst-0i1vgby1vb7f\",\"kind\":\"instance\",\"role\":\"member\"},\"requiredAuthorityAtCreation\":\"leader\",\"reviewAuthority\":\"leader\",\"reviewPayload\":{\"authorityScope\":{\"matcher\":{\"kind\":\"exact\",\"resource\":\"/h",
+    "2026-12-04T14:35:59.165Z CHECK PASS the case leg was ROUTED to the Officer (durable team-review-wake-routed fact) :: {\"action\":\"review-wake\",\"at\":\"2026-12-04T14:35:59.147Z\",\"deliveredToSessionId\":\"session-team-child-0e17896292614e61424c043c042b4e7a\",\"recipientInstanceId\":\"inst-1o0yg0b0lhng\",\"requestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"requestToken\":\"review-wake:session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a:inst-1o0yg0b0lhng:1:a6wake%3Av1%3A1%3A1eba83b3\",\"routeRole\":\"officer\"}",
+    "2026-12-04T14:36:00.167Z CHECK PASS the Officer session RECEIVED the review wake (durable session input) :: wake input present",
+    "2026-12-04T14:36:00.167Z CHECK PASS the wake delivery was CONFIRMED durably (team-review-wake-delivered) :: {\"action\":\"review-wake\",\"at\":\"2026-12-04T14:35:59.167Z\",\"deliveredToInstanceId\":\"inst-1o0yg0b0lhng\",\"deliveredToSessionId\":\"session-team-child-0e17896292614e61424c043c042b4e7a\",\"factSequence\":7,\"recipientInstanceId\":\"inst-1o0yg0b0lhng\",\"requestToken\":\"review-wake:session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a:inst-1o0yg0b0lhng:1:a6wake%3Av1%3A1%3A1eba83b3\"}",
+    "2026-12-04T14:36:00.212Z mock: mock: 11 [messages] tool-call reply: team_list_pending_control",
+    "2026-12-04T14:36:00.374Z mock: mock: 12 [messages] text reply (36 chars): \"R138-PENDING-mx936as1b7654e_LEAD_ACK\"",
+    "2026-12-04T14:36:01.178Z CHECK PASS the Leader can SEE the pending case through team_list_pending_control (Alpha.6 has no push) :: {\"status\":\"pending-control-listed\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"pending\":[{\"requestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"rootSessionId\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\",\"ownerRootSessionId\":\"team-root\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0i1vgby1vb7f\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0i1vgby1vb7f\"},\"targetInstanceId\":\"inst-0i1vgby1vb7f\",\"actionName\":\"admission-ask\",\"correlation\":\"admission:r138-write-ack-mx936as1b7654e\",\"status\":\"pending\",\"createdAt\":\"2026-12-04T14:35:59.130Z\",\"requestSequence\":6,\"toolName\":\"write\",\"operationFingerprint\":\"sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0\",\"summary\":\"admission ask: write (fs.write \\\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt\\\" requires approval under policy generation a5sf1:8aefc3f1eedaf39c2bf0f4808398ccc6)\",\"reviewPayload\":{\"authorityScope\":{\"matcher\":{\"kind\":\"exact\",\"resource\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace",
+    "2026-12-04T14:36:01.225Z officer wake #1 for ctrl-1usspca16mjzqd132rujo0hf: leader-pending marker observed",
+    "2026-12-04T14:36:01.225Z mock: mock: 10 [messages] tool-call reply: team_resolve_control",
+    "2026-12-04T14:36:01.296Z mock: mock: 13 [messages] text reply (36 chars): \"R138-OFFICER-RESOLVED-mx936as1b7654e\"",
+    "2026-12-04T14:36:01.468Z mock: mock: 14 [messages] tool-call reply: write",
+    "2026-12-04T14:36:01.576Z mock: mock: 15 [messages] tool-call reply: team_resolve_control",
+    "2026-12-04T14:36:01.794Z mock: mock: 16 [messages] text reply (36 chars): \"R138-OFFICER-RESOLVED-mx936as1b7654e\"",
+    "2026-12-04T14:36:01.829Z mock: mock: 17 [messages] text reply (66 chars): \"R138-WORKER-DONE-mx936as1b7654e worker finished the delegated task\"",
+    "2026-12-04T14:36:02.127Z mock: mock: 18 [messages] text reply (36 chars): \"R138-PENDING-mx936as1b7654e_LEAD_ACK\"",
+    "2026-12-04T14:36:02.180Z CHECK PASS the Officer recorded a real ALLOW decision on the case leg :: {\"decider\":{\"instanceId\":\"inst-1o0yg0b0lhng\",\"kind\":\"instance\",\"role\":\"member\"},\"decision\":\"allow\",\"note\":\"round-138 live check: the workspace approval write is in lane\",\"requestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"requestSequence\":6,\"reviewCapability\":{\"approvalCaseId\":\"case-1avwzef0rbvkig0xid81t1fj\",\"authorityGeneration\":0,\"blueprintContentHash\":\"sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e\",\"blueprintRevision\":\"1\",\"currentLegRequestId\":\"ctrl-1usspca16mjzqd132rujo0hf\",\"effectiveReviewAuthority\":\"leader\",\"entry\":\"allow\",\"legOrdinal\":1,\"operationOwnerInstanceId\":\"inst-0i1vgby1vb7f\",\"operationOwnerTemplateId\":\"worker\",\"operationToolDefinitionIdentity\":\"dsh.fs/write\",\"scopeFingerprint\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\\u0000instance:inst-0i1vgby1vb7f\\u0000admission-ask\\u0000write\\u0000admission:r138-write-ack-mx936as1b7654e\\u0000sha256:5c6",
+    "2026-12-04T14:36:02.181Z CHECK PASS the GRANTED write executed (tool result is not a refusal) :: <path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>",
+    "2026-12-04T14:36:02.181Z CHECK PASS the approved write is REAL on disk (approvals/ack.txt carries the content) :: file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt content=\"R138-ACK-mx936as1b7654e\"",
+    "2026-12-04T14:36:02.182Z CHECK PASS the second write ask opened its OWN case leg (a case per ask, not a reused identity) :: {\"actionName\":\"admission-ask\",\"approvalCaseId\":\"case-0y24mg60rtvmvl1evxfu0008\",\"authorityGeneration\":0,\"authorityScope\":{\"matcher\":{\"kind\":\"exact\",\"resource\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt\"},\"operationClass\":\"write\"},\"beneficiaryAuthority\":\"member\",\"blueprintContentHash\":\"sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e\",\"blueprintRevision\":\"1\",\"correlation\":\"admission:r138-write-deny-mx936as1b7654e\",\"executionCoupling\":\"inline\",\"kind\":\"leader-approval\",\"legOrdinal\":1,\"operationFingerprint\":\"sha256:805355d3da6beb471589b30d2b2c43112409cbf8ccfdf62609fff08fc53bb516\",\"operationOwnerTemplateId\":\"worker\",\"operationToolDefinitionIdentity\":\"dsh.fs/write\",\"operationToolName\":\"write\",\"operationToolOwner\":\"dsh.fs\",\"ownerRootSessionId\":\"team-root\",\"perEffectRequiredAuthorities\"",
+    "2026-12-04T14:36:02.182Z CHECK PASS the Officer recorded a real DENY decision on the second case leg :: {\"decider\":{\"instanceId\":\"inst-1o0yg0b0lhng\",\"kind\":\"instance\",\"role\":\"member\"},\"decision\":\"deny\",\"note\":\"round-138 live check: the second write is refused for the deny arm\",\"requestId\":\"ctrl-1xqwpwo1jgynn91a9518e00p\",\"requestSequence\":10,\"reviewCapability\":{\"approvalCaseId\":\"case-0y24mg60rtvmvl1evxfu0008\",\"authorityGeneration\":0,\"blueprintContentHash\":\"sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e\",\"blueprintRevision\":\"1\",\"currentLegRequestId\":\"ctrl-1xqwpwo1jgynn91a9518e00p\",\"effectiveReviewAuthority\":\"leader\",\"entry\":\"deny\",\"legOrdinal\":1,\"operationOwnerInstanceId\":\"inst-0i1vgby1vb7f\",\"operationOwnerTemplateId\":\"worker\",\"operationToolDefinitionIdentity\":\"dsh.fs/write\",\"scopeFingerprint\":\"session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\\u0000instance:inst-0i1vgby1vb7f\\u0000admission-ask\\u0000write\\u0000admission:r138-write-deny-mx936as1b7654e\\u0000sha25",
+    "2026-12-04T14:36:02.183Z CHECK PASS the DENIED write was REFUSED (tool result is an error) :: Error: ADMISSION_APPROVAL_DENIED: the durable control decision for \"ctrl-1xqwpwo1jgynn91a9518e00p\" is deny; the call is refused",
+    "2026-12-04T14:36:02.183Z CHECK PASS the refusal names the durable decision (ADMISSION_APPROVAL_DENIED) — a deny is distinguishable from a fault :: Error: ADMISSION_APPROVAL_DENIED: the durable control decision for \"ctrl-1xqwpwo1jgynn91a9518e00p\" is deny; the call is refused",
+    "2026-12-04T14:36:02.183Z CHECK PASS the denied write left NO file on disk :: absent=true path=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/denied.txt",
+    "2026-12-04T14:36:02.184Z CHECK PASS the Worker turn completed with a durable assistant report :: final message present",
+    "2026-12-04T14:36:02.184Z CHECK PASS the durable wake family is complete for the first case (routed + delivered) :: {\"provision-member-instance\":2,\"team-work-admitted\":1,\"activity-interval-opened\":1,\"control-request-recorded\":2,\"team-review-wake-routed\":2,\"team-review-wake-delivered\":2,\"control-decision-recorded\":2,\"activity-interval-closed\":1,\"member-lifecycle-changed\":1}",
+    "2026-12-04T14:36:02.198Z CHECK PASS team.getProjection reports the Worker and the Officer by their REAL instance ids :: [\"inst-0i1vgby1vb7f\",\"inst-1o0yg0b0lhng\",\"inst-leader\"]"
+  ]
+}

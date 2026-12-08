@@ -1,0 +1,7 @@
+version=0.3.0-trial.41
+grep_authority_SOURCE_INVALID=3
+grep_authority_NOT_FOUND=3
+grep_dispatch_SOURCE_INVALID=3
+plugin_realpath=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team
+1:[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+3:[dsh-agent-team] remote mount: MOUNTED channel=/team-remote

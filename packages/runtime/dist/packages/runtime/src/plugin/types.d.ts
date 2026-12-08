@@ -44,7 +44,7 @@ import type { LiveResidencyOverlayPort, ProjectionService } from '../../projecti
 import type { ColdRootBindingInput, FreshRootBindingInput, RootBindingResult } from '../../root-binding/index.js';
 import type { ColdMemberResult, FreshMemberResult, MemberCreateSpec, MemberIdentityInput } from '../../member-residency/index.js';
 import type { TeamToolSet } from '../../../tools/src/index.js';
-import type { ForkDescribeInput, ForkDescribeState, HandoffDescribeInput, HandoffDescribeState } from './root.js';
+import type { ForkDescribeInput, ForkDescribeState, HandoffDescribeInput, HandoffDescribeState } from './vnext/root.js';
 /** The static model selection of the boot world (the injected static model). */
 export interface TeamPluginStaticModel {
     /** Registered provider route. */
@@ -119,6 +119,15 @@ export interface TeamPluginMcpServer {
     readonly name: string;
     /** The mini-MCP port the host serves it on (`null` = not mounted). */
     readonly port: number | null;
+    /**
+     * Optional per-server tool-call timeout for the member MCP face, in
+     * milliseconds. Absent = the plugin default (`15_000`, the SHIPPED
+     * value — not the upstream mcp-client default of `60_000`); the mount
+     * uses it verbatim, so a long-running benchmark face is configurable
+     * per server instead of being capped by a hardcoded constant
+     * (issue #860). Validated as an integer in `1..2_147_483_647`.
+     */
+    readonly toolCallTimeoutMs?: number;
 }
 /**
  * The complete JSON-safe row `config:` of the production plugin.
@@ -200,7 +209,7 @@ export interface TeamPluginConfig {
     /** The denied model selection of the world (null when none). */
     readonly deniedSelection: Record<string, unknown> | null;
     /**
-     * Alpha.5 P2 WIRING (this round, optional): the JSONL path the a5sf
+     * Alpha.5 P2 WIRING (this round, optional): the JSONL path the sandbox-first
      * guard-consult evidence sink appends to. It comes from the RUN/evidence
      * configuration the operator boots with — the glue never derives, invents
      * or hardcodes it. Enablement law (CORRECTED 2026-11-05): the realm is
@@ -217,6 +226,21 @@ export interface TeamPluginConfig {
      * failure fails the guarded call closed.
      */
     readonly a5sfEvidencePath?: string;
+    /**
+     * C-DIRECTORY (2026-11-21): where the CENTRE keeps this team's durable records.
+     *
+     * The centre writes three things that must outlive the process: the invocation-authority facts
+     * (one JSONL per member instance), the execution facts (same file, different record kind), and the
+     * product `ExecutionSettlementStore` records (one file per execution). They are not evidence and
+     * not telemetry: `recoverUnsettled` reads them back after a crash, and an UNKNOWN there is the
+     * difference between "nobody looked" and "nothing happened".
+     *
+     * LAW. When a row compiles Member realms, the centre is part of the enforcement, not an option:
+     * a governed world without this directory REFUSES the bind rather than running members whose
+     * controlled calls would be unrecorded. With no compiled realm there is nothing for the centre to
+     * record, and the key stays absent with the legacy path byte-for-byte unchanged.
+     */
+    readonly centreStatePath?: string;
     /**
      * PRODUCT ASSEMBLY (2026-11-05; policy-source fix 2026-11-05, optional and
      * ADDITIVE): the PRODUCT-VISIBLE declaration that gives the Members it names
@@ -664,6 +688,38 @@ export declare const TEAM_PLUGIN_ERROR_CODES: {
      */
     readonly TEAM_BLUEPRINT_FILE_UNREADABLE: "TEAM_BLUEPRINT_FILE_UNREADABLE";
     /**
+     * ISSUE #839 (issue #2 blueprint-loading, plan BP4) — the requested
+     * `(blueprintId[, revision])` names no identity in the LIVE catalog (the
+     * frozen rows ∪ the saved sources ∪ the bootstrap anchor). The request is
+     * WELL-FORMED and the thing it names does not (or no longer) exist: the
+     * operator's next action is to pick another id / refresh the list, not to
+     * look for a broken request. Distinct from the domain catalog's shared
+     * `MALFORMED_DTO` `blueprint-not-found` wording, which the runtime
+     * authority translates here so the wire carries the distinction. NOT an
+     * I/O code and NOT a parse code: no file was read and no document was
+     * judged (the bright line vs `TEAM_BLUEPRINT_SOURCE_INVALID`).
+     */
+    readonly TEAM_BLUEPRINT_NOT_FOUND: "TEAM_BLUEPRINT_NOT_FOUND";
+    /**
+     * ISSUE #839 (issue #2 blueprint-loading, plan BP4) — the authority FOUND
+     * the source (a readable saved file on disk, or a frozen
+     * `blueprint_registry` row) and could READ it, but its bytes do not
+     * strong-parse into a `TeamBlueprint` (YAML syntax error, schema
+     * violation, unknown field). The operator's next action is to REPAIR THE
+     * DOCUMENT, which is why this must not surface as a malformed request.
+     * `details` preserves the original domain `TeamContractError` code
+     * (`domainCode`) and `details`, plus `sourceName`, so no diagnostic
+     * information is lost in the translation.
+     *
+     * THE BRIGHT LINE: strictly a CONTENT failure. A file that cannot be read
+     * at all keeps `TEAM_BLUEPRINT_FILE_UNREADABLE`, a directory scan failure
+     * keeps `TEAM_BLUEPRINT_DIR_UNREADABLE`; neither is widened by this code.
+     * It deliberately replaces the old `MALFORMED_DTO` for stored-document
+     * parse failures, so the wire no longer blames the request for a broken
+     * file.
+     */
+    readonly TEAM_BLUEPRINT_SOURCE_INVALID: "TEAM_BLUEPRINT_SOURCE_INVALID";
+    /**
      * BP3 — two SAVED sources (two files in the blueprintDir) declare the
      * same `(blueprintId, revision)` pair (plan §7.3: fail loud duplicate).
      * SHADOW, not duplicate: a frozen registry row or the pinned bootstrap
@@ -687,6 +743,59 @@ export declare const TEAM_PLUGIN_ERROR_CODES: {
      * revision instead (plan §6.2 crash rule — the stored row stays).
      */
     readonly TEAM_BLUEPRINT_REVISION_FROZEN: "TEAM_BLUEPRINT_REVISION_FROZEN";
+    /**
+     * ISSUE #823 (round 132) — a `capabilities.builtinToolDeny` name is not in
+     * the profile's REAL denyable surface (the global tools ∪ the agent's
+     * inherited preset tools). Authoring-time refusal (intent.probe /
+     * validate-save) and the boot-time drop record both carry this code, with
+     * the name and its reason (`preset/agent-scope tool: not denyable here` or
+     * `not loaded in this profile`). No hardcoded allowlist: the surface is read
+     * from the live tool service.
+     */
+    readonly TEAM_PLUGIN_TOOL_DENY_UNKNOWN_NAME: "TOOL_DENY_UNKNOWN_NAME";
+    /**
+     * ISSUE #823 (round 132) — no readable denyable tool surface was available,
+     * so a non-empty `builtinToolDeny` could not be validated. Refused, never
+     * passed.
+     */
+    readonly TEAM_PLUGIN_TOOL_DENY_SURFACE_UNAVAILABLE: "TOOL_DENY_SURFACE_UNAVAILABLE";
+    /**
+     * ISSUE #825 (round 136) — a v5 Blueprint with `reviewRouting.enabled:
+     * true` declares a dedicated Officer, but the RUNTIME cannot admit that
+     * Officer for this Team. Creation fails LOUDLY BEFORE any durable write
+     * (the fresh-mint preflight): a Team whose authored review routing can
+     * never have a reviewer must not be silently created and then drop its
+     * first ordinary ask. `details.reason` is the typed refusal
+     * (`officer-quota-team-max-instances`, `officer-quota-team-max-concurrent`,
+     * `officer-quota-member-max-instances`, `officer-quota-member-max-concurrent`,
+     * `officer-template-missing`, `officer-template-unknown`,
+     * `officer-template-is-leader`, `activation-provider-absent`).
+     */
+    readonly TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE: "TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE";
+    /**
+     * ISSUE #825 (round 136) — the Officer admission itself failed after the
+     * durable Team bind (activation/compatibility/quota/provider fault). The
+     * Team is NOT left silently Officer-less: the error is typed, boot's
+     * fresh-first-boot rollback removes the rows it minted, and a wire
+     * create keeps the documented refused-create residue (the same contract
+     * as a refused `team.create` start). `details.reason` carries the
+     * activation/domain code.
+     */
+    readonly TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED: "TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED";
+    /**
+     * TRIAL ROUND 141 — a `create-member` asked to mint a SECOND live instance
+     * of the Blueprint's declared Officer template. The Alpha.6 routing law
+     * requires EXACTLY ONE live Officer (zero or multiple is a refusal, never a
+     * choice: `officer-ambiguous`), so a second Officer poisons every approval
+     * route for the rest of the Team's life — and it cannot even be cleaned up
+     * through the product, because a CREATED member has no ARCHIVED edge (the
+     * frozen §29 FSM). The request is therefore refused BEFORE any activation:
+     * the Leader must archive the incumbent Officer first, then create the
+     * replacement (that is the documented replacement procedure). `details`
+     * carries `reason: 'review-officer-already-live'`, the template id, the
+     * incumbent instance id and the count of live instances.
+     */
+    readonly TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: "TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE";
 };
 export type TeamPluginErrorCode = (typeof TEAM_PLUGIN_ERROR_CODES)[keyof typeof TEAM_PLUGIN_ERROR_CODES];
 /** The plugin-level error carrier (stable `code` + message + detail). */
@@ -913,13 +1022,6 @@ export interface TeamProductionRoot {
      * glue) through its lazy ref.
      */
     readonly policyReader: PolicyReader;
-    /** 9e-3 (PR358): the ONE call-level facts adapter (the same reader the
-     *  PA verifier consults), shared by ref so the plane's final edge awaits
-     *  the identical durable facts at consumption (the controlServiceRef
-     *  pattern; the glue threads it into every PA mount). */
-    readonly paReadCallFactsRef: {
-        current: (input: Record<string, unknown>) => Promise<unknown> | undefined;
-    };
     /** A07 — the leader actor identity (contracts, invariant 14). */
     readonly leaderIdentity: MemberIdentity;
     /** A04 — the TeamIntent/preflight catalog (the remote method catalog). */
@@ -1063,6 +1165,17 @@ export interface TeamProductionRoot {
      * create/resume).
      */
     boot(): Promise<void>;
+    /**
+     * ISSUE #823 (round 132) — the durable boot-failure marker, when the last
+     * boot of this root failed against an EXISTING durable identity. Additive
+     * read (the marker lives in the compatibility record's frozen outcomes
+     * shape); `undefined` when the last boot succeeded or a failed create was
+     * rolled back.
+     */
+    readBootFailure?(): Promise<{
+        readonly code: string;
+        readonly detail: string;
+    } | undefined>;
     /** Close the root (the glue bundle + the TeamDomain). Idempotent. */
     close(): Promise<void>;
     /**
@@ -1155,6 +1268,21 @@ export interface TeamAgentBindings {
     readonly sessionInput: import('../../messaging/index.js').SessionInputPort;
     /** The work-delivery port (A18, the P8-S3 R1/R6 sole delivery path). */
     readonly workDelivery: import('../../admission/index.js').WorkDeliveryPort;
+    /**
+     * issue #871 (facet 1): the READ-ONLY live peek behind the `team_collect`
+     * liveness fields — the latest child-session activity time / kind and the
+     * latest standing LLM failure. Optional: a glue without a live map (or a
+     * world whose agents double has no `ownEvents`) simply reports no liveness,
+     * and the durable read stands alone. It NEVER creates or resumes an Agent.
+     */
+    readonly workLiveness?: import('../../admission/index.js').WorkLivenessPort;
+    /**
+     * issue #871 (facet 3): the structured receipts of the relay inputs a
+     * residency DROP discarded (empty for a session that dropped nothing). The
+     * drop itself delivers the notice to the team root; this accessor is the
+     * synchronous observability read the tests and the root can consult.
+     */
+    readonly discardedRelayInputs?: (sessionId: string) => readonly unknown[];
     /** The lifecycle interrupt live effect (§20.3 step 2). */
     readonly interrupt: (target: import('../../lifecycle/index.js').LifecycleTarget) => Promise<void>;
     /** The descendant drain live effect (§20.3 step 3). */
@@ -1258,6 +1386,26 @@ export interface TeamAgentBindings {
         readonly attachedContext?: string;
     }) => Promise<void>;
     /**
+     * R139 / ISSUE #824 — the ACCEPTANCE-BOUNDARY sibling of
+     * `deliverRootWork`: submit the SAME token-leading model-visible work
+     * input through the SAME request-boundary reconciliation and the SAME
+     * final-input verdict, then `idle ? followup : steer` and return at the
+     * inbox ACCEPTANCE (NO `whenIdle`, NO `ensureMaterialized` — the round-83
+     * delivery law). The returned `settle` continuation is the post-
+     * acceptance tail (await the turn + materialize the durable log); the
+     * strategy runs it DETACHED, drains it at close, and records a durable
+     * delivery-fault fact when it never completes. OPTIONAL — a glue without
+     * this port keeps the awaiting `deliverRootWork` path (factory worlds).
+     */
+    readonly deliverRootWorkAccepted?: (input: {
+        readonly rootSessionId: string;
+        readonly requestToken: string;
+        readonly prompt: string;
+        readonly attachedContext?: string;
+    }) => Promise<{
+        readonly settle: (signal?: AbortSignal) => Promise<void>;
+    }>;
+    /**
      * C1 (leader-approval reachability) — deliver ONE control-plane
      * liveness notification to the Root (Leader) Agent: a REAL model-visible
      * input turn on the same root-input path the delegate work uses.
@@ -1302,18 +1450,35 @@ export interface TeamAgentBindings {
         readonly text: string;
     }) => Promise<void>;
     /**
-     * Alpha.6 review-wake delivery: write ONE attributed review wake into the
-     * TARGET session's native Host inbox (the Officer's child session), through
-     * the same live-agent seam the PR7 E2E exercises. NON-AUTHORITY: the durable
-     * control row remains the authority; the wake is a hint. OPTIONAL at the
-     * type level, but an explicitly Alpha.6 root REFUSES to boot without it —
-     * never a silent Leader fallback.
+     * Alpha.6 review-wake delivery: DELIVER the routed review wake into the
+     * TARGET session (the Officer's child session).
+     *
+     * ROUND 84: this is no longer a bespoke message write. The production glue
+     * routes it through the SAME governed delivery mechanism round 83 built for
+     * `member.send` — a durable delivery intent fact, the P6-T3
+     * `SessionInputPort` (requirement verdict + machine attribution + inbox
+     * acceptance), and a confirmation fact — so the wake is durable, correlated
+     * and reconcilable. NON-AUTHORITY: the durable control row remains the
+     * authority and the wake executes no tool; the Officer's own turn then calls
+     * its own tools, admitted by the centre under the OFFICER's binding.
+     * OPTIONAL at the type level, but an explicitly Alpha.6 root REFUSES to boot
+     * without it — never a silent Leader fallback.
      */
     readonly deliverReviewWake?: (input: {
         readonly rootSessionId: string;
         readonly targetSessionId: string;
         readonly wakeId: string;
         readonly text: string;
+        /**
+         * The routed reviewer instance and the durable request the wake is about.
+         * The production notifier always passes them (so the delivery fact names
+         * exactly who was routed for which leg); a caller that omits them is still
+         * valid — the glue resolves the instance from the durable Member row bound
+         * to `targetSessionId` and never invents a recipient.
+         */
+        readonly recipientInstanceId?: string;
+        readonly requestId?: string;
+        readonly requesterInstanceId?: string;
     }) => Promise<void>;
     /**
      * A56-SEMANTICS — the input-provenance arbiter. `true` when the claimed
@@ -1360,10 +1525,47 @@ export interface TeamAgentBindings {
     readonly resolveConsumptionViews: (sessionId: string) => unknown;
     /** The accumulated observation notes (diagnostics; route-visible). */
     readonly observations: readonly string[];
+    /**
+     * OWNER RULING 20261124-0151 §Realmless (round 98) — the per-member governance REPORT.
+     *
+     * `mode: 'governed'` means the row configured the centre and this member mounted the confined
+     * provider; `uteProtected` then says whether the admission point actually stands behind its calls.
+     * `mode: 'ungoverned'` means the row never asked: DSH's own permission model applies, and
+     * `uteProtected` is `false` — an ungoverned member must never be reported as UTE-protected.
+     * `undefined` means this session is not a bound UTE member (for example the root session), never
+     * that governance was inferred.
+     *
+     * OPTIONAL so a glue that predates this round (the stub glue, a factory world) still satisfies the
+     * type; a caller must treat absence as "not reported", never as "governed".
+     */
+    readonly admissionModeOf?: (sessionId: string) => {
+        readonly mode: 'governed' | 'ungoverned';
+        readonly uteProtected: boolean;
+    } | undefined;
     /** Drop one live residency (the residency/drop route). */
     readonly dropResidency: (sessionId: string) => Promise<{
         readonly dropped: boolean;
         readonly disposeError?: string;
+        /**
+         * issue #871 (additive): the relay inputs that were still QUEUED in this
+         * residency's inbox when it was dropped, each with `outcome: 'canceled'`
+         * and the queue's `removedCount` — the structured receipt the sender used
+         * to never get. Absent when nothing was queued behind an open turn.
+         */
+        readonly discardedInputs?: readonly {
+            readonly requestToken: string;
+            readonly recipientInstanceId: string;
+            readonly deliveryMode: string;
+            readonly senderRef?: string;
+            readonly senderSessionId?: string;
+            readonly inboxTarget: string;
+            readonly start: number;
+            readonly removedCount: number;
+            readonly outcome: 'canceled';
+            readonly queuedAt?: string;
+        }[];
+        /** issue #871 (additive): `discardedInputs.length` (convenience). */
+        readonly discardedCount?: number;
     }>;
     /** The governance authority of the calling session (operator/member). */
     readonly governanceAuthority: (asSessionId: string) => {
@@ -1414,12 +1616,17 @@ export interface TeamAgentBindings {
  * T12-M3: the structural seam for the DSH subagents service
  * (SubagentRuntime) that the live glue consumes as the OPTIONAL dep
  * `deps.subagents`. Only the two methods the recursive drain
- * (agent-bindings.mjs `drainDescendants`) invokes are required:
+ * (agent-bindings.mjs `drainDescendants`) invokes are required. The upstream
+ * PUBLIC service renamed the drain method between the two supported host
+ * generations (0.2.2-rc.5 `drainDescendants`; 0.2.0-rc.2
+ * `drainContinuableDescendants`), with the same signature and the same
+ * aggregate-after-settle contract, so the seam accepts EITHER name:
  *
- *   - `drainContinuableDescendants` — closes admission below the exact live
- *     parent agents, stops their visible descendant Activations, and awaits
- *     them; it REJECTS with an aggregate AFTER ALL BRANCHES SETTLE when any
- *     failed (a drain failure, reported as `quiescent: false`);
+ *   - `drainDescendants` / `drainContinuableDescendants` — closes admission
+ *     below the exact live parent agents, stops their visible descendant
+ *     Activations, and awaits them; it REJECTS with an aggregate AFTER ALL
+ *     BRANCHES SETTLE when any failed (a drain failure, reported as
+ *     `quiescent: false`);
  *   - `listDescendants` — the complete descendant tree below one session id
  *     (the honest drained count).
  *
@@ -1430,8 +1637,15 @@ export interface TeamAgentBindings {
  * (additive; the glue reads `deps.subagents` defensively).
  */
 export interface SubagentsDrainPort {
-    /** Drain every continuable descendant below the exact live parent agents. */
-    drainContinuableDescendants(parents: readonly unknown[]): Promise<void>;
+    /**
+     * 0.2.2-rc.5 public name: drain every instance below the exact live parent
+     * agents.
+     */
+    drainDescendants?(parents: readonly unknown[]): Promise<void>;
+    /**
+     * 0.2.0-rc.2 public name for the same operation (the seam accepts either).
+     */
+    drainContinuableDescendants?(parents: readonly unknown[]): Promise<void>;
     /** Enumerate the complete descendant tree below one session id. */
     listDescendants(rootSessionId: string): Promise<readonly unknown[]>;
 }

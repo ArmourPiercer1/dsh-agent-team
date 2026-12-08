@@ -50,6 +50,7 @@ export type {
   RecoveredDelivery,
   SendTeamMessageOutcome,
   SendTeamMessageRequest,
+  SessionInputLanding,
   SessionInputPort,
   SkippedDelivery,
   TeamRelayAttribution,

@@ -1,0 +1,2 @@
+{"ok":false,"code":"BLUEPRINT_MIGRATION_REQUIRED","message":"Blueprint r169-legacy-plain@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start","reason":"domain-error","causeCode":"BLUEPRINT_MIGRATION_REQUIRED"}
+I2 causeDetails={"blueprintId":"r169-legacy-plain","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}

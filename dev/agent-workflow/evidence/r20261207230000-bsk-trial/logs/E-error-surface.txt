@@ -1,0 +1,17 @@
+# E 错误面（r20261207230000）
+
+## E1 越界 @ 引用：零反馈（用户可见）
+- 操作：对话 tab composer `@e121 textbox "发消息或创建任务, / 调用指令, @ 文件或对话"` 填入 `@/../../etc/passwd`。
+- 用户实际读到：
+  - 输入框变成 `[filled] ="@/../../etc/passwd"`；
+  - 正文出现可点击 chip `@e182/@e183 button "@/../../etc/passwd"`；
+  - **没有**任何红字/提示/拒绝（"越界/不支持/无法/无效/不允许/outside" 命中 0 条，除该输入本身）。
+- 判定：越界路径在输入阶段静默接受，用户不知道这个引用不可用。
+
+## E2 对照：创建团队缺前置时有明确原因
+- 未选蓝图：`@e30 button "创建团队" [disabled]` + `status "兼容性 先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。"`（vom/B1-dialog-defaults.txt）
+
+## E3 环境注记（非产品缺陷）
+- bsk 默认 538×340 视口下，团队 tab 浮动概览卡遮挡 `允许/拒绝`，点击报
+  `permission_denied / target_covered`，滚动后报 `virtual_row_recycled`（原始 JSON logs/E-click-allow-raw.json）。
+- 1280×900 视口下同一点击 `ok:true` → 判为测试窗口尺寸问题，不记产品 issue。

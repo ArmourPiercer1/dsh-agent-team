@@ -88,7 +88,7 @@ export declare const AUTHORITY_SHELL_OPERATION_CLASSES: readonly ["bash", "pwsh"
 /** Whether one operation class is a shell class (and so fingerprint-only). */
 export declare function isShellOperationClass(operationClass: string): boolean;
 /**
- * The operation TYPES the vNext effect face adds to the envelope Scope
+ * The operation TYPES the Team-mode effect face adds to the envelope Scope
  * grammar (CAND D-06, ratified): fs metadata, network destinations, and
  * Domain references. fs READ and fs WRITE are NOT here — they keep their
  * existing classes (`read` / `write`, the mirrored tool names); this set is

@@ -41,6 +41,11 @@ const DETAIL_BAD_ENTRY =
 const DETAIL_AMBIGUOUS =
   'ambiguous MCP configuration: both mcpServers and a non-null mcpServer are present'
 const LEGACY_DETAIL = 'mcpServer must be { name, port: number|null } or null'
+// Issue #860: the OPTIONAL per-server tool-call timeout details (new
+// strings — every pre-#860 detail above stays byte-identical).
+const DETAIL_BAD_TIMEOUT =
+  'mcpServers entry toolCallTimeoutMs must be an integer in 1..2147483647'
+const LEGACY_BAD_TIMEOUT = 'mcpServer toolCallTimeoutMs must be an integer in 1..2147483647'
 
 /**
  * The MCP-supply projection the validator and the read path consume.
@@ -166,6 +171,65 @@ describe('multi-mcp: mcpSupplyValidationIssue — check order 1→5, verbatim de
   it('check 2: an entry missing the port key fails closed (port must be number|null)', () => {
     expectIssue(
       { mcpServers: [{ name: 'alpha' }], mcpServer: null },
+      DETAIL_BAD_ENTRY,
+    )
+  })
+
+  // ---- issue #860: the OPTIONAL per-server toolCallTimeoutMs -------------
+
+  it('#860: an entry with a valid toolCallTimeoutMs passes', () => {
+    expectIssue(
+      { mcpServers: [{ name: 'alpha', port: 3494, toolCallTimeoutMs: 45_000 }], mcpServer: null },
+      null,
+    )
+  })
+
+  it('#860: the bounds are inclusive (1 and 2_147_483_647 both pass)', () => {
+    expectIssue(
+      {
+        mcpServers: [
+          { name: 'alpha', port: 3494, toolCallTimeoutMs: 1 },
+          { name: 'beta', port: 3495, toolCallTimeoutMs: 2_147_483_647 },
+        ],
+        mcpServer: null,
+      },
+      null,
+    )
+  })
+
+  it('#860: an absent toolCallTimeoutMs still passes (the plugin default applies)', () => {
+    expectIssue(
+      { mcpServers: [{ name: 'alpha', port: 3494 }], mcpServer: null },
+      null,
+    )
+  })
+
+  it('#860: a zero / negative / fractional timeout fails closed with its OWN detail', () => {
+    for (const bad of [0, -1, 1.5]) {
+      expectIssue(
+        { mcpServers: [{ name: 'alpha', port: 3494, toolCallTimeoutMs: bad }], mcpServer: null },
+        DETAIL_BAD_TIMEOUT,
+      )
+    }
+  })
+
+  it('#860: a non-number timeout fails closed (a JSON string never coerces)', () => {
+    expectIssue(
+      { mcpServers: [{ name: 'alpha', port: 3494, toolCallTimeoutMs: '45000' }], mcpServer: null },
+      DETAIL_BAD_TIMEOUT,
+    )
+  })
+
+  it('#860: a timeout above 2_147_483_647 fails closed (a timer delay bound, no silent clamp)', () => {
+    expectIssue(
+      { mcpServers: [{ name: 'alpha', port: 3494, toolCallTimeoutMs: 2_147_483_648 }], mcpServer: null },
+      DETAIL_BAD_TIMEOUT,
+    )
+  })
+
+  it('#860: the name/port detail still wins over the timeout detail (check order 2 → 2b)', () => {
+    expectIssue(
+      { mcpServers: [{ name: '', port: 3494, toolCallTimeoutMs: -5 }], mcpServer: null },
       DETAIL_BAD_ENTRY,
     )
   })
@@ -301,6 +365,22 @@ describe('multi-mcp: mcpSupplyValidationIssue — check order 1→5, verbatim de
 
   it('check 5: a null legacy mcpServer passes', () => {
     expectIssue({ mcpServer: null }, null)
+  })
+
+  it('#860: a valid legacy toolCallTimeoutMs passes; a bad one fails with the legacy detail', () => {
+    expectIssue({ mcpServer: { name: 'A', port: 3494, toolCallTimeoutMs: 45_000 } }, null)
+    expectIssue({ mcpServer: { name: 'A', port: 3494, toolCallTimeoutMs: 0 } }, LEGACY_BAD_TIMEOUT)
+    expectIssue(
+      { mcpServer: { name: 'A', port: 3494, toolCallTimeoutMs: 1.5 } },
+      LEGACY_BAD_TIMEOUT,
+    )
+  })
+
+  it('#860: the legacy SHAPE detail wins over the timeout detail (check 5 → 5b)', () => {
+    expectIssue(
+      { mcpServer: { name: 42, port: 3494, toolCallTimeoutMs: -1 } },
+      LEGACY_DETAIL,
+    )
   })
 
   it('check 5: an ABSENT legacy mcpServer key fails closed (current behavior pinned — the field is required)', () => {

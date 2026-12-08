@@ -1,0 +1,10 @@
+== ISSUE #826 revived durable Team root lines (re-grep on sanitized host-restart.log; the in-run grep of the raw log ran before the logger flushed and saw none) ==
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '5e1fe896-c288-4b84-8e3d-72311fc6b0cb' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '51631c76-3ec3-44bd-bf05-0f35484ca1da' in-process (live Leader + team tool surface)
+9:[dsh-agent-team] ISSUE #826: revived durable Team root '373ccbcb-016c-44da-9712-e3d95478e357' in-process (live Leader + team tool surface)
+10:[dsh-agent-team] ISSUE #826: revived durable Team root 'acea1035-6d00-4133-8310-ddcb82e63de3' in-process (live Leader + team tool surface)
+== revived roots that we created (window + B) ==
+5e1fe896-c288-4b84-8e3d-72311fc6b0cb matches_in_host-restart.log=1
+51631c76-3ec3-44bd-bf05-0f35484ca1da matches_in_host-restart.log=1
+373ccbcb-016c-44da-9712-e3d95478e357 matches_in_host-restart.log=1
+acea1035-6d00-4133-8310-ddcb82e63de3 matches_in_host-restart.log=1

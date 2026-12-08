@@ -1,0 +1,85 @@
+{
+  "operationId": "op-0a90hps0sqeuf30i98vsa1nm",
+  "phase": "COMMITTED",
+  "childSessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+  "updatedAt": "2026-12-06T11:08:19.844Z",
+  "key": "provision:team-root:inst-0se2hmp1dfk5:issue-825-officer:team-root",
+  "intent": {
+    "payload": {
+      "instanceId": "inst-0se2hmp1dfk5",
+      "label": "Officer",
+      "rootSessionId": "team-root",
+      "templateId": "officer",
+      "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w3/trial-workspace"
+    },
+    "type": "provision-member-instance"
+  }
+}
+{
+  "operationId": "op-0j5rqns1ave5s109xflyq0c1",
+  "phase": "COMMITTED",
+  "childSessionId": "session-team-child-a7df0d7764f10f0565b8d3e9822e2620",
+  "updatedAt": "2026-12-06T11:09:29.267Z",
+  "key": "provision:session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b:inst-17kie1d0nzgc:issue-825-officer:session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b",
+  "intent": {
+    "payload": {
+      "instanceId": "inst-17kie1d0nzgc",
+      "label": "Officer",
+      "rootSessionId": "session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b",
+      "templateId": "officer",
+      "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w3/trial-workspace"
+    },
+    "type": "provision-member-instance"
+  }
+}
+{
+  "operationId": "op-0x9v77b10nq4na13cm5ct0de",
+  "phase": "PREPARED",
+  "childSessionId": null,
+  "updatedAt": "2026-12-06T11:11:16.249Z",
+  "key": "provision:session-ee32468d-2e79-482b-9e66-9d6bee3d5a01:inst-0wcj0cl1x0c2:15063aef-115f-44c2-9e5f-a1ba6e1bc101",
+  "intent": {
+    "payload": {
+      "instanceId": "inst-0wcj0cl1x0c2",
+      "label": "w-ask",
+      "rootSessionId": "session-ee32468d-2e79-482b-9e66-9d6bee3d5a01",
+      "templateId": "worker",
+      "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w3/trial-workspace"
+    },
+    "type": "provision-member-instance"
+  }
+}
+{
+  "operationId": "op-0xobybm036ymlf1h84fi8163",
+  "phase": "PREPARED",
+  "childSessionId": null,
+  "updatedAt": "2026-12-06T11:12:19.618Z",
+  "key": "provision:session-ee32468d-2e79-482b-9e66-9d6bee3d5a01:inst-055q1fk0fqxb:ab865dea-5614-4774-a6d2-0c6993a1798b",
+  "intent": {
+    "payload": {
+      "instanceId": "inst-055q1fk0fqxb",
+      "label": "w-ask-2",
+      "rootSessionId": "session-ee32468d-2e79-482b-9e66-9d6bee3d5a01",
+      "templateId": "worker",
+      "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w3/trial-workspace"
+    },
+    "type": "provision-member-instance"
+  }
+}
+{
+  "operationId": "op-0s0u37m1v154cz0lge1i011x",
+  "phase": "COMMITTED",
+  "childSessionId": "session-team-child-d07c421a8dabd68a4e1d53fb9a4ee702",
+  "updatedAt": "2026-12-06T11:13:19.992Z",
+  "key": "provision:session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b:inst-1216cpm1inka:create-w1-1",
+  "intent": {
+    "payload": {
+      "instanceId": "inst-1216cpm1inka",
+      "label": "w-1",
+      "rootSessionId": "session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b",
+      "templateId": "worker",
+      "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w3/trial-workspace"
+    },
+    "type": "provision-member-instance"
+  }
+}

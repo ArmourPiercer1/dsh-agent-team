@@ -1,0 +1,28 @@
+K — error-vocabulary integrity (every failing call, 2 reps each; reps identical => stable)
+
+| probe | call | top-level code | details.reason | details.cause.code | internal-error? |
+|---|---|---|---|---|---|
+| C | team.create (unknown id) | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no |
+| D | catalog.get (unknown id) | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no |
+| E | catalog.get (rev 99) | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no |
+| E | team.create (rev 99) | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no |
+| F | catalog.get (broken file) | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no |
+| F | team.create (broken file) | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no |
+| F2 | catalog.get (broken frozen row) | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no |
+| H1 | catalog.get (EACCES file) | TEAM_BLUEPRINT_FILE_UNREADABLE | domain-error | TEAM_BLUEPRINT_FILE_UNREADABLE | no |
+| H1 | catalog.list (EACCES file) | TEAM_BLUEPRINT_FILE_UNREADABLE | domain-error | TEAM_BLUEPRINT_FILE_UNREADABLE | no |
+| H3 | catalog.list (EACCES dir) | TEAM_BLUEPRINT_DIR_UNREADABLE | domain-error | TEAM_BLUEPRINT_DIR_UNREADABLE | no |
+| J | catalog.get "has space" | INVALID_BLUEPRINT_ID | — (absent) | — (absent) | no |
+| J | catalog.get "" | INVALID_BLUEPRINT_ID | — (absent) | — (absent) | no |
+| J | catalog.get "boss@1" | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no |
+| J | team.create "boss@1" | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no |
+
+Stability: YES — every call above was sent twice; top-level, reason and cause were byte-identical between reps.
+`internal-error`: ZERO occurrences in the whole round.
+details.cause.details: present only on J "boss@1" (`{"field":"blueprintId"}`); ABSENT on all
+TEAM_BLUEPRINT_* domain errors (C/D/E/F/F2/H1/H3). Source-level cause checked in the installed
+dist: `parseNamedSource`/not-found/unreadable throw `TeamPluginError` whose detail bag is `detail`
+(installed runtime/src/plugin/types.js:219), while remote dispatch reads `typed.details`
+(remote/src/handlers/dispatch.js:625) — the plugin detail bag is dropped before `details.cause.details`
+is built (remote/src/contracts/response.js:90-99). J "boss@1" comes through a carrier that does have
+`.details`, which is why its field survives.

@@ -5,7 +5,7 @@ var __dshFactory = (require) => {
 		/* S8 composition adapter (D-T9-11 territory): the P9 client product ships a plain tsc ESM dist; this single-file facade inlines its module graph, externalizes the baseline module-table specifiers, and maps .module.css to identity class maps with real CSS <style> injection. */
 		var __extCache = {};
 		function __extReq(spec) { var m = __extCache[spec]; if (m === undefined) { m = __extCache[spec] = require(spec); } return m; }
-		var __cssTable = {"ui/NewTeamEntry.module.css":{"classes":{"rail":"rail","wide":"wide","label":"label","backdrop":"backdrop","dialog":"dialog"},"text":"/* Rail (collapsed 56px) entry: icon-only row; the tooltip is owned by the\n   wrapping Tooltip (delay 500ms, the native New Session row pattern). */\n.rail {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 100%;\n  padding: 6px 0;\n  border: none;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  cursor: pointer;\n}\n\n.rail:hover {\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.rail:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n/* Wide (expanded) entry: icon + text label row — the expanded button carries\n   its own label, so the tooltip is disabled in this state. */\n.wide {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 6px 8px;\n  border: none;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  text-align: left;\n  cursor: pointer;\n}\n\n.wide:hover {\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.wide:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n/* The expanded-state text label (rail state renders icon-only). */\n.label {\n  white-space: nowrap;\n}\n\n/* The creation overlay: the sidebar column clips overflow, so the Team-owned\n   panel mounts as a fixed full-viewport backdrop with a centered dialog\n   (the same reason the ui-cordis footer panel is position: fixed). */\n.backdrop {\n  position: fixed;\n  inset: 0;\n  z-index: 1000;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 24px;\n  background: var(--dsw-alias-bg-mask-1);\n}\n\n.dialog {\n  width: 100%;\n  max-width: 560px;\n  max-height: calc(100vh - 48px);\n  overflow-y: auto;\n}\n"},"ui/TeamDock.module.css":{"classes":{"root":"root","row":"row","jump":"jump","title":"title","sep":"sep","readout":"readout","chevron":"chevron","expanded":"expanded","members":"members","tasks":"tasks","member":"member","task":"task","dotSlot":"dotSlot","name":"name","subject":"subject","taskStatus":"taskStatus","empty":"empty"},"text":"/* Team dock in the composer context stack (the D12 thin readout): one\n   collapsed 13px row in the shared dock column (same card alignment as the\n   todo/queue strips above it), the expanded body a compact member status and\n   task list. The --dsh-composer-* width axis inherits from the conversation\n   root, whose subtree hosts the dock slot. */\n\n.root {\n  box-sizing: border-box;\n  flex: none;\n  overflow: hidden;\n  margin: 0 auto;\n  width: calc(\n    100% -\n    var(--dsh-composer-side-clearance) -\n    var(--dsh-composer-side-clearance) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset)\n  );\n  max-width: calc(\n    var(--dsh-composer-card-max-width) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset)\n  );\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 12px;\n  background: var(--dsw-specific-tip);\n  /* Elevated surface: the same tip rung as the sibling dock cards, and the\n     expanded lists scroll inside this card, so the thumb takes the l2\n     elevation tokens (they inherit down to the lists). */\n  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);\n  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);\n}\n\n.row {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  padding: 0 4px 0 12px;\n}\n\n.jump {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  min-width: 0;\n  padding: 4px;\n  border: none;\n  border-radius: 8px;\n  background: transparent;\n  text-align: left;\n  cursor: pointer;\n}\n\n.title {\n  flex: none;\n  font: var(--dsw-font-xs-13);\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n/* The D12 separators (title→first segment, segment→segment) share one\n   en-space joiner, so the readout line carries its own spacing and the\n   flex gap stays zero. */\n.sep {\n  flex: none;\n  font: var(--dsw-font-xs-13);\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.readout {\n  min-width: 0;\n  overflow: hidden;\n  font: var(--dsw-font-xs-13);\n  color: var(--dsw-alias-label-tertiary);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.jump:hover .sep,\n.jump:focus-visible .sep,\n.jump:hover .readout,\n.jump:focus-visible .readout {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.jump:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.chevron {\n  display: grid;\n  flex: none;\n  place-items: center;\n  padding: 6px;\n  border: none;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  cursor: pointer;\n}\n\n.chevron:hover {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.chevron:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.expanded {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 2px 12px 8px;\n}\n\n.members,\n.tasks {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  max-height: 132px;\n  overflow-y: auto;\n}\n\n.member,\n.task {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  font: var(--dsw-font-xs-13);\n  color: var(--dsw-alias-label-secondary);\n}\n\n.dotSlot {\n  display: grid;\n  flex: none;\n  place-items: center;\n  width: 14px;\n  height: 14px;\n}\n\n.name,\n.subject {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.taskStatus {\n  flex: none;\n  font: var(--dsw-font-xxxs-11);\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.empty {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xs-13);\n}\n"},"ui/TeamSettingsSection.module.css":{"classes":{"container":"container","title":"title","emptyState":"emptyState","emptyTitle":"emptyTitle","emptyDescription":"emptyDescription","steps":"steps"},"text":".container {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n}\n\n.title {\n  font-size: 16px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n  margin: 0;\n}\n\n.emptyState {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 12px;\n  border-radius: 8px;\n  background: var(--dsw-alias-bg-module-platform);\n}\n\n.emptyTitle {\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary);\n  margin: 0;\n}\n\n.emptyDescription {\n  color: var(--dsw-alias-label-tertiary);\n  margin: 0;\n}\n\n.steps {\n  margin: 0;\n  padding-left: 24px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.steps li {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.steps code {\n  font-family: var(--ds-font-family-code);\n  font-size: 13px;\n  background: var(--dsw-alias-bg-overlay);\n  padding: 2px 6px;\n  border-radius: 4px;\n}\n"},"ui/TeamView.module.css":{"classes":{"body":"body","zero":"zero","zeroInner":"zeroInner","zeroText":"zeroText","zeroStart":"zeroStart","section":"section","sectionTitle":"sectionTitle","legacyBanner":"legacyBanner","legacySummary":"legacySummary","legacySummaryTitle":"legacySummaryTitle","legacyNote":"legacyNote","roots":"roots","rootsTitle":"rootsTitle","rootsList":"rootsList","rootRow":"rootRow","rootId":"rootId","rootRowOpen":"rootRowOpen","viewStatus":"viewStatus","client":"client","spec":"spec","tsx":"tsx","viewStatusText":"viewStatusText","corruptionBar":"corruptionBar","corruptionRows":"corruptionRows","corruptionCheckNote":"corruptionCheckNote"},"text":"/* The zero-state container shares the tab's content column (the same host\n   width axis as .body below) so its centered content sits in the same\n   column the populated sections do. The border-box + calc(W + 48px)\n   geometry (48px = the horizontal padding) guarantees the content stays\n   exactly W wide on wide hosts and never exceeds the container on narrow\n   ones — see the .body note. */\n.zero {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 100%;\n  padding: 24px;\n  color: var(--dsw-alias-label-tertiary);\n  box-sizing: border-box;\n  width: 100%;\n  max-width: calc(var(--dsh-chat-content-width, 100%) + 48px);\n  margin: 0 auto;\n}\n\n.zeroInner {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  max-width: 720px;\n}\n\n.zeroText {\n  margin: 0;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.zeroStart {\n  padding: 6px 14px;\n  border: 1px solid var(--dsw-alias-state-business-primary);\n  border-radius: 6px;\n  background: var(--dsw-alias-state-business-primary);\n  color: var(--dsw-alias-bg-layer-1);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.zeroStart:hover {\n  opacity: 0.88;\n}\n\n.zeroStart:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n/* The tab's single content column: pinned to the host conversation width\n   axis (--dsh-chat-content-width, declared on the conversation root and\n   user-draggable through the width handles; the fallback keeps the legacy\n   full-width behavior on hosts without the axis). Every section — its\n   title AND its cards, including the governance section — lives inside\n   this one box, so the titles track the cards on a width drag and the\n   governance column resizes exactly like the other four.\n\n   Geometry (2026-09-21 supplemental review): the column is border-box with\n   a cap of W + 48px (48px = the horizontal padding), NOT content-box\n   width:100% capped at W — under the default content-box sizing the\n   padded column would overflow its narrow container by 48px. The border-box\n   cap guarantees: wide host → content exactly W (the host's own content\n   width); narrow container → border-box clamps to the container and the\n   content shrinks to (container − 48px) — it can never exceed the\n   container's client width. */\n.body {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-height: 100%;\n  padding: 16px 24px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: calc(var(--dsh-chat-content-width, 100%) + 48px);\n  margin: 0 auto;\n}\n\n.section {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.sectionTitle {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n/* P9-T8 (S5-D): the legacy zero state (UI §34 read-only banner + summary). */\n\n.legacyBanner {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-state-warn-primary);\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n}\n\n.legacyBanner p {\n  margin: 0;\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.4;\n}\n\n.legacySummary {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.legacySummaryTitle {\n  margin: 0;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.legacySummary p {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.legacySummary ul {\n  margin: 0;\n  padding-left: 16px;\n  list-style: none;\n}\n\n.legacySummary li {\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.legacyNote {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n/* D1 (Team D1-D6 repair v2, remote contract v3): the persisted\n   root-identity rows of the zero state (read-only in D1 — D2/D3 add the\n   open action). */\n\n.roots {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  width: 100%;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.rootsTitle {\n  margin: 0;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.rootsList {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.rootRow {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 4px 12px;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.rootRow span {\n  word-break: break-all;\n}\n\n.rootId {\n  color: var(--dsw-alias-label-primary);\n}\n\n/* D2 (D6) — the dedicated open-in-Team-mode entry on a persisted-roots\n   row (the explicit \"以 Team 模式打开 / 回到 Leader\" button). */\n.rootRowOpen {\n  padding: 2px 10px;\n  border: 1px solid var(--dsw-alias-state-business-primary);\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-state-business-primary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.rootRowOpen:hover {\n  opacity: 0.88;\n}\n\n.rootRowOpen:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n.rootRowOpen:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n/* repair 20260927 (S1-C1/S1-C2) — the with-frame view-status header: the\n   light pending mark (refresh / reconnect in flight) and the \"update\n   failed — showing the last successfully loaded data\" note (the content\n   below is ALWAYS kept). Empty (no children) when the view is healthy. */\n.viewStatus {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n}\n\n/* UI-3 (post-Alpha.4 register, 2026-10-16 round): the fixed LEFT slot for\n   all view-status text (stale / refresh-failed / refreshing). The button is\n   the row's only other child, so it never moves between states — pending\n   text changes reflow INSIDE this slot (min-width:0 + clip), never the row.\n   Structural pin: `team-view.client.spec.tsx` UI-3 no-jump law. */\n.viewStatusText {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-width: 0;\n  overflow: hidden;\n}\n\n/* A4-PR7 W1 (remote contract v9, RULING 5-B warning-first) — the fixed\n   corrupt-record warning bar at the top of the team body: visibility\n   only, never dismissible, warning-lane colours. The rows carry the\n   server's own disclosure (Ledger sequence + the real disclosesMember\n   flag); the bar persists while the ledger fact exists (ledger-derived,\n   immune to Member destroy/rebuild). */\n.corruptionBar {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  width: 100%;\n  box-sizing: border-box;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-state-warn-primary);\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.corruptionRows {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 0;\n  padding-left: 16px;\n  word-break: break-all;\n}\n\n/* A4-PR7 W4 (finding F1) — the NEUTRAL \"integrity check unavailable\" notice,\n   rendered in the warning bar's own position when the corrupt-record READ\n   itself failed. It is deliberately NOT the warning bar: no warn border, no\n   warn fill, no alert semantics — the client holds no record-level fact to\n   disclose, only the availability of its own check. It uses the secondary\n   label lane (the same neutral colour as the other read-lane notes), so a\n   human can tell three states apart at a glance: bar = corrupt records\n   disclosed, this line = the check did not answer, nothing = a clean report.\n   Non-dismissible, non-modal, never blocking (RULING 5-B unchanged). */\n.corruptionCheckNote {\n  display: block;\n  width: 100%;\n  box-sizing: border-box;\n  padding: 2px 12px;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n"},"ui/TeamCreationPanel.module.css":{"classes":{"panel":"panel","title":"title","field":"field","fieldLabel":"fieldLabel","select":"select","textarea":"textarea","hint":"hint","detail":"detail","detailName":"detailName","detailSource":"detailSource","detailDescription":"detailDescription","detailTemplates":"detailTemplates","compat":"compat","compatTitle":"compatTitle","compatNote":"compatNote","compatReady":"compatReady","compatUnknown":"compatUnknown","warningList":"warningList","warningRow":"warningRow","warningOwner":"warningOwner","warningSubjects":"warningSubjects","warningDetail":"warningDetail","ack":"ack","fatal":"fatal","fatalTitle":"fatalTitle","fatalRow":"fatalRow","fatalPreset":"fatalPreset","error":"error","rootKept":"rootKept","catalogActions":"catalogActions","actions":"actions","primary":"primary","secondary":"secondary","handoff":"handoff","handoffTitle":"handoffTitle","handoffNote":"handoffNote","handoffReady":"handoffReady","handoffPreview":"handoffPreview","handoffError":"handoffError","handoffFailed":"handoffFailed","handoffTriad":"handoffTriad"},"text":".panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 14px 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.title {\n  margin: 0;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-14);\n  font-weight: 600;\n}\n\n.field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.fieldLabel {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.select,\n.textarea {\n  width: 100%;\n  padding: 5px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n}\n\n.textarea {\n  min-height: 54px;\n  resize: vertical;\n}\n\n.select:focus-visible,\n.textarea:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.select:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.hint {\n  margin: -6px 0 0;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n}\n\n.detail {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.detailName {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.detailSource {\n  padding: 1px 6px;\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.detailDescription {\n  flex-basis: 100%;\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.detailTemplates {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.compat {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.compatTitle {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.compatNote,\n.compatReady,\n.compatUnknown {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.compatReady {\n  color: var(--dsw-alias-state-success-primary);\n}\n\n.compatUnknown {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n.warningList {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.warningRow {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding: 6px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n}\n\n.warningOwner {\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.warningSubjects,\n.warningDetail {\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n}\n\n.ack {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.ack input {\n  margin: 0;\n}\n\n.fatal {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-error-secondary);\n}\n\n.fatalTitle,\n.fatalRow {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.fatalRow {\n  font: var(--dsw-font-xxxs-11);\n  color: var(--dsw-alias-label-secondary);\n}\n\n.fatalPreset {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.5;\n}\n\n.error {\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-error-secondary);\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.rootKept {\n  margin: 4px 0 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n/* BP9 (issue #2 blueprint-loading, plan §13) — the manual catalog\n   refresh button row (below the blueprint picker, once the first load\n   has settled). */\n.catalogActions {\n  display: flex;\n  margin: 6px 0 8px;\n}\n\n.actions {\n  display: flex;\n  gap: 8px;\n}\n\n.primary,\n.secondary {\n  padding: 6px 14px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.primary {\n  background: var(--dsw-alias-state-business-primary);\n  border-color: var(--dsw-alias-state-business-primary);\n  color: var(--dsw-alias-bg-layer-1);\n}\n\n.primary:hover:not(:disabled),\n.secondary:hover:not(:disabled) {\n  opacity: 0.88;\n}\n\n.primary:focus-visible,\n.secondary:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n.primary:disabled,\n.secondary:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n/* P9-T8 (S5-D): the §32 handoff block (the optional face + source surface). */\n\n.handoff {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.handoffTitle {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.handoff > span:not(.handoffTitle) {\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.handoff > label {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n}\n\n.handoff > label:has(input:disabled) {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.handoffNote {\n  margin: 0;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.handoffReady {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n\n.handoffReady > span {\n  color: var(--dsw-alias-state-success-primary);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 600;\n}\n\n.handoffPreview {\n  width: 100%;\n  padding: 6px 8px;\n  border-left: 2px solid var(--dsw-alias-border-l2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.handoffPreview > p {\n  margin: 0 0 3px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 600;\n}\n\n.handoffPreview ul {\n  margin: 0;\n  padding-left: 16px;\n  list-style: disc;\n}\n\n.handoffPreview li {\n  margin: 1px 0;\n  word-break: break-word;\n}\n\n.handoffError,\n.handoffFailed > p {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.handoffFailed {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-state-error-secondary);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.handoffTriad {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n"},"ui/TeamTimeline.module.css":{"classes":{"root":"root","empty":"empty","plot":"plot","corner":"corner","axis":"axis","tick":"tick","gutter":"gutter","gutterRow":"gutterRow","swatch":"swatch","laneName":"laneName","track":"track","domain":"domain","lane":"lane","bar":"bar"},"text":".root {\n  --team-lane-height: 28px;\n  display: flex;\n  flex-direction: column;\n  border-bottom: 1px solid var(--dsw-alias-border-l2);\n  user-select: none;\n}\n\n.root :global([role='tooltip']) {\n  font: var(--dsw-font-xxxs-11);\n}\n\n.empty {\n  margin: 0;\n  padding: 12px 16px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xs-13);\n}\n\n.plot {\n  display: grid;\n  grid-template-columns: 160px minmax(0, 1fr);\n  grid-template-rows: 20px auto;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.corner {\n  border-right: 1px solid var(--dsw-alias-border-l1);\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n\n.axis {\n  position: relative;\n  overflow: hidden;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n\n.tick {\n  position: absolute;\n  top: 3px;\n  left: var(--team-tick-left);\n  padding-left: 4px;\n  border-left: 1px solid var(--dsw-alias-border-l2);\n  height: 100%;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n  white-space: nowrap;\n}\n\n.gutter {\n  border-right: 1px solid var(--dsw-alias-border-l1);\n}\n\n.gutterRow {\n  display: flex;\n  gap: 6px;\n  align-items: center;\n  height: var(--team-lane-height);\n  padding: 0 8px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n\n.gutterRow:last-child {\n  border-bottom: 0;\n}\n\n.swatch {\n  flex: none;\n  width: 8px;\n  height: 8px;\n  border-radius: 2px;\n  background: var(--team-lane-color, var(--dsw-alias-label-tertiary));\n}\n\n.laneName {\n  overflow: hidden;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.gutterRow[data-current='true'] .laneName {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 600;\n}\n\n.track {\n  position: relative;\n  overflow: hidden;\n  height: calc(var(--team-lane-count, 1) * var(--team-lane-height));\n  cursor: grab;\n  touch-action: none;\n}\n\n.track[data-panning='true'] {\n  cursor: grabbing;\n}\n\n.track:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.domain {\n  position: absolute;\n  top: 0;\n  bottom: 0;\n  left: var(--team-domain-left);\n  width: var(--team-domain-width);\n}\n\n.lane {\n  position: relative;\n  height: var(--team-lane-height);\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n\n.lane:last-child {\n  border-bottom: 0;\n}\n\n.lane[data-current='true'] {\n  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent);\n}\n\n.bar {\n  position: absolute;\n  top: 50%;\n  left: var(--team-bar-left);\n  width: max(2px, var(--team-bar-width));\n  height: 14px;\n  min-width: 2px;\n  transform: translateY(-50%);\n  border-radius: 2px;\n  background: var(--team-lane-color, var(--dsw-alias-label-tertiary));\n  opacity: 0.85;\n  cursor: pointer;\n}\n\n.bar:hover {\n  opacity: 1;\n}\n\n.bar[data-running='true'] {\n  animation: team-bar-pulse 1.2s ease-in-out infinite;\n}\n\n@keyframes team-bar-pulse {\n  0%,\n  100% {\n    opacity: 1;\n  }\n\n  50% {\n    opacity: 0.55;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .bar[data-running='true'] {\n    animation: none;\n  }\n}\n\n/* The lane-color ramp (slot index → existing state token; the tint tier\n   lightens a hue toward the layer background for members beyond the four\n   base colors). */\n[data-lane-color='0'] {\n  --team-lane-color: var(--dsw-alias-state-business-primary);\n}\n\n[data-lane-color='1'] {\n  --team-lane-color: var(--dsw-alias-state-success-primary);\n}\n\n[data-lane-color='2'] {\n  --team-lane-color: var(--dsw-alias-state-warn-primary);\n}\n\n[data-lane-color='3'] {\n  --team-lane-color: var(--dsw-alias-state-error-primary);\n}\n\n[data-lane-color='4'] {\n  --team-lane-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, var(--dsw-alias-bg-layer-2));\n}\n\n[data-lane-color='5'] {\n  --team-lane-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, var(--dsw-alias-bg-layer-2));\n}\n\n[data-lane-color='6'] {\n  --team-lane-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, var(--dsw-alias-bg-layer-2));\n}\n\n[data-lane-color='7'] {\n  --team-lane-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-bg-layer-2));\n}\n"},"ui/TeamMembers.module.css":{"classes":{"root":"root","group":"group","groupRow":"groupRow","groupName":"groupName","instances":"instances","actions":"actions","instanceRow":"instanceRow","instanceNav":"instanceNav","actionButton":"actionButton","commandError":"commandError","dotSlot":"dotSlot","instanceStatus":"instanceStatus","instanceAction":"instanceAction","waitingBadge":"waitingBadge","noInstances":"noInstances","createButton":"createButton","teamModeRow":"teamModeRow","teamModeOpen":"teamModeOpen","teamModeBadge":"teamModeBadge","memberStopRow":"memberStopRow","memberStopButton":"memberStopButton","memberStopNote":"memberStopNote"},"text":".root {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.group {\n  overflow: hidden;\n  min-width: 0;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.group[data-current='true'] {\n  border-color: var(--dsw-alias-state-business-primary);\n}\n\n/* border-box: the leader header is a <button> (already border-box via the\n   #28 form-control rule) but the worker header is a DIV — content-box made\n   `width:100% + 20px padding` overflow the card by 20px and the group's\n   overflow:hidden clipped the right-aligned `+` create button by 10px.\n   2026-09-22 supplemental live-browser measurement. */\n.groupRow {\n  display: flex;\n  align-items: center;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 6px 10px;\n  border: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: transparent;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n  text-align: left;\n}\n\n.groupRow[data-leader='true'] {\n  cursor: pointer;\n}\n\n.groupRow[data-leader='true']:hover {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.groupRow[data-leader='true']:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.groupName {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.group[data-current='true'] .groupName {\n  color: var(--dsw-alias-state-business-primary);\n}\n\n.instances {\n  display: flex;\n  flex-direction: column;\n}\n\n/* border-box (2026-09-22 supplemental, live-browser measurement): the row\n   is `width: 100%` + 28px horizontal padding on a DIV — as content-box it\n   overflowed the group card by 28px and the group's overflow:hidden\n   clipped the right-aligned action cluster's trailing button by 18px at\n   every width where the cluster stays on line 1 (and the right-aligned\n   content of any row). The <button> groupRow variant was already saved by\n   the #28 form-control border-box rule; the DIV rows need it explicitly.\n   With border-box the row box == the card content box, so the #28\n   .actions shrink+wrap contract (never exceed the row) lands the buttons\n   INSIDE the card at all widths. */\n.instanceRow {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 6px 10px 6px 18px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n}\n\n.instanceRow:last-child {\n  border-bottom: 0;\n}\n\n.instanceRow[data-current='true'] {\n  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent);\n  color: var(--dsw-alias-label-primary);\n}\n\n.instanceNav {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n\n.instanceNav:hover {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.instanceNav:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 2px;\n}\n\n.instanceNav:disabled {\n  cursor: default;\n  opacity: 0.55;\n}\n\n/* flex-wrap: when the row is narrower than the full button cluster,\n   the buttons wrap onto a second line INSIDE the card instead of\n   overflowing the group's right edge (where the group's overflow:hidden\n   clipped them, leaving the trailing buttons cut off). 2026-09-21\n   supplemental review: `flex: none` (non-shrinkable, fixed basis) kept\n   the cluster wider than its row even with wrap enabled — it must be\n   shrinkable: flex 0 1 auto + min-width 0 + max-width 100% so the cluster\n   can never exceed the row, wrapping its buttons instead of clipping\n   them; justify-content flex-end keeps the original right alignment. */\n.actions {\n  display: flex;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 100%;\n  justify-content: flex-end;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n\n.actionButton {\n  padding: 2px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.actionButton:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.actionButton:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.actionButton:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.commandError {\n  width: 100%;\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: color-mix(in srgb, var(--dsw-alias-state-error-secondary) 18%, transparent);\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n  word-break: break-word;\n}\n\n.dotSlot {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n}\n\n.instanceStatus {\n  flex: none;\n}\n\n.instanceAction {\n  overflow: hidden;\n  color: var(--dsw-alias-label-caption);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.waitingBadge {\n  flex: none;\n  margin-left: auto;\n  padding: 0 6px;\n  border-radius: 4px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.noInstances {\n  display: block;\n  padding: 6px 10px 6px 18px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.createButton {\n  flex: none;\n  margin-left: auto;\n  padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  line-height: 18px;\n  cursor: pointer;\n}\n\n.createButton:hover {\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-primary);\n}\n\n.createButton:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n/* D2 (D6) — the dedicated open-in-Team-mode entry on the root/leader row\n   (the explicit \"以 Team 模式打开 / 回到 Leader\" button) + the current\n   open-mode badge. */\n.teamModeRow {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 4px 10px 6px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: transparent;\n}\n\n.teamModeOpen {\n  padding: 2px 10px;\n  border: 1px solid var(--dsw-alias-state-business-primary);\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-state-business-primary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.teamModeOpen:hover:not(:disabled) {\n  opacity: 0.88;\n}\n\n.teamModeOpen:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.teamModeOpen:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.teamModeBadge {\n  padding: 1px 8px;\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  white-space: nowrap;\n}\n\n/* PD-34 (MEMBER-STOP) — the per-Member stop control. It is a dedicated row\n   under the navigation row (never an item in the §40 lifecycle cluster: the\n   stop pauses a goal, the cluster ends or continues a Member) and its note\n   shows the OBSERVED durable phase, not an optimistic label. */\n.memberStopRow {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 0 10px 6px 18px;\n}\n\n.memberStopButton {\n  padding: 2px 8px;\n  border: 1px solid var(--dsw-alias-state-warn-secondary);\n  border-radius: 4px;\n  background: transparent;\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.memberStopButton:hover:not(:disabled) {\n  background: var(--dsw-alias-state-warn-tertiary);\n}\n\n.memberStopButton:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.memberStopButton:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.memberStopNote {\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n  word-break: break-word;\n}\n"},"ui/TeamActivity.module.css":{"classes":{"root":"root","empty":"empty","taskRow":"taskRow","dotSlot":"dotSlot","taskMain":"taskMain","taskLine":"taskLine","taskSubject":"taskSubject","taskStatus":"taskStatus","taskAssignee":"taskAssignee","taskSummary":"taskSummary"},"text":".root {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  overflow: hidden;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.empty {\n  display: block;\n  padding: 6px 10px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xs-13);\n}\n\n.taskRow {\n  display: flex;\n  gap: 8px;\n  padding: 6px 10px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  min-width: 0;\n}\n\n.taskRow:last-child {\n  border-bottom: 0;\n}\n\n.dotSlot {\n  display: inline-flex;\n  flex: none;\n  align-items: flex-start;\n  padding-top: 3px;\n}\n\n.taskMain {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.taskLine {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  min-width: 0;\n}\n\n.taskSubject {\n  overflow: hidden;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.taskStatus {\n  flex: none;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.taskAssignee {\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.taskSummary {\n  overflow: hidden;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n"},"ui/TeamLedger.module.css":{"classes":{"root":"root","empty":"empty","top":"top","loadEarlier":"loadEarlier","loadFailed":"loadFailed","truncated":"truncated","rows":"rows","row":"row","dotSlot":"dotSlot","time":"time","marker":"marker","actor":"actor","summary":"summary","state":"state","stateReason":"stateReason","filter":"filter","resolveBar":"resolveBar","controlDetail":"controlDetail","resolveBtn":"resolveBtn","resolveBusy":"resolveBusy","resolveError":"resolveError","externalPolicyLine":"externalPolicyLine","controlField":"controlField","readOnlyNote":"readOnlyNote","controlFieldWide":"controlFieldWide","controlDigestValue":"controlDigestValue","controlPayload":"controlPayload","controlScopeNote":"controlScopeNote","cannotReview":"cannotReview"},"text":".root {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.empty {\n  display: block;\n  padding: 12px 16px;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xs-13);\n  text-align: center;\n}\n\n.top {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 22px;\n}\n\n.loadEarlier {\n  padding: 2px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.loadEarlier:hover {\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-primary);\n}\n\n.loadEarlier:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.loadFailed {\n  padding: 2px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.truncated {\n  padding: 2px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.rows {\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  min-width: 0;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.row {\n  display: flex;\n  /* run5 geometry fix ④: a chip/badge too wide for the row drops to its\n     own line instead of clipping under `.rows` (overflow: hidden). */\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 6px 10px;\n  border: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  text-align: left;\n  cursor: pointer;\n  min-width: 0;\n}\n\n.row:last-child {\n  border-bottom: 0;\n}\n\n.row:hover {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.row:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.row:disabled {\n  cursor: default;\n  opacity: 0.55;\n}\n\n.dotSlot {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n}\n\n.time {\n  flex: none;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n  font-variant-numeric: tabular-nums;\n}\n\n.marker {\n  flex: none;\n  padding: 0 6px;\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.actor {\n  flex: none;\n  max-width: 220px;\n  overflow: hidden;\n  color: var(--dsw-alias-label-primary);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.summary {\n  overflow: hidden;\n  min-width: 0;\n  flex: 1 1 auto;\n  color: var(--dsw-alias-label-secondary);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.state {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  max-width: 40%;\n  padding: 0 6px;\n  border-radius: 4px;\n  font: var(--dsw-font-xxxs-11);\n}\n\n.state[data-pending='true'] {\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n}\n\n.state:not([data-pending='true']) {\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n}\n\n.stateReason {\n  overflow: hidden;\n  max-width: 100%;\n  color: var(--dsw-alias-label-caption);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* P9-T6 addition (UI §27.4): the client-local category / instance filter\n   selects, styled in the same control language as `.loadEarlier`. */\n.filter {\n  padding: 2px 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  max-width: 180px;\n  cursor: pointer;\n}\n\n.filter:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n/* F9 (F3/F11/F9/T1.4 repair round r1, remote contract v4): the human\n   control-resolution command bar rendered under a PENDING control-request\n   row (the row itself is a <button> — the bar is its sibling, never\n   nested): the Allow / Deny commands, the in-flight busy note, and the\n   typed error note (the frozen control vocabulary code + message).\n   Absent `onResolveControl` face → the bar never renders (legacy surface\n   unchanged). */\n.resolveBar {\n  display: flex;\n  /* run5 geometry fix ①: on a narrow bar the flex:none command buttons\n     (+gaps, ~128px) used to squeeze the detail list below ~60px. With\n     wrap + the `.controlDetail` flex-basis floor (②) the list takes the\n     first line at full width and the buttons move to a line of their\n     own — never an overflow, never a collapse. */\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 4px 10px 6px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.resolveBtn {\n  flex: none;\n  padding: 2px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.resolveBtn:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  border-color: var(--dsw-alias-state-business-primary);\n}\n\n.resolveBtn:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.resolveBtn:disabled {\n  cursor: default;\n  opacity: 0.55;\n}\n\n.resolveBusy {\n  flex: none;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.resolveError {\n  overflow: hidden;\n  min-width: 0;\n  max-width: 100%;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* F9U (gate-review supplement 2, UI §26.4): the external hard policy\n   blocked an allowed team decision — the badge switches from the plain\n   decision label to the frozen two-line \"Team decision / Execution\"\n   display (stacked, right-aligned in the row's badge slot). Never the\n   plain \"denied\" label. */\n.state[data-external-policy='true'] {\n  flex-direction: column;\n  align-items: flex-end;\n  gap: 2px;\n  padding: 2px 6px;\n}\n\n.externalPolicyLine {\n  display: block;\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* F9U (gate-review supplement 1, UI §26.2): the control-request detail\n   panel field rows (requester / kind / requested operation / tool /\n   reason / creation time / current status / requested authority) — a\n   wrapping definition list in the caption label language. */\n.controlDetail {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 2px 12px;\n  /* run5 geometry fix ②: flex-basis floor via min(). A 181px bar: the\n     basis resolves to 181, the list fills the first line and the\n     buttons wrap below. A wide bar (≥ ~452px content): the basis is\n     20rem, list + buttons share one line and the list grows — the\n     1440/675 layout is preserved by construction. */\n  flex: 1 1 min(100%, 20rem);\n  margin: 0;\n  min-width: 0;\n}\n\n.controlField {\n  display: flex;\n  /* run5 geometry fix ③: dt and dd keep one line ONLY while both flex\n     bases fit (a line break is forced exactly when they do not, so the\n     value can never be squeezed beside a long label — it lands on its\n     own line at the FULL list width instead). */\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px;\n  min-width: 0;\n}\n\n.controlField dt {\n  flex: none;\n  /* TINY FIX (parent gap in 7816423d): flex:none sizes the label by its\n     MAX-CONTENT width (which ignores soft-wrap opportunities), so a\n     longer CJK digest label — or a long embedded Latin token — let the\n     NON-SHRINKING label itself overflow the field and clip under\n     `.rows`. The cap resolves against the field box and\n     overflow-wrap:break-word breaks the label's own lines; short\n     labels keep their inline behavior bit-identical (basis below cap). */\n  max-width: 100%;\n  overflow-wrap: break-word;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.controlField dd {\n  overflow: hidden;\n  min-width: 0;\n  margin: 0;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xxxs-11);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* F9U (gate-review supplement 4): the served-version-gated read-only\n   note (the served host is pre-v4 — the detail panel stays, the\n   commands do not). */\n.readOnlyNote {\n  flex: none;\n  padding: 2px 8px;\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n/* PR #56 — the control-detail extensions (display ≠ verification): the\n   FULL wire digest and the FULL review payload render VERBATIM and are\n   NEVER truncated (the base `.controlField dd` ellipsis is overridden;\n   the payload block scrolls instead). */\n.controlFieldWide {\n  flex: 1 1 100%;\n  align-items: flex-start;\n}\n\n.controlFieldWide dd {\n  display: flex;\n  flex: 1 1 auto;\n  overflow: visible;\n  white-space: normal;\n}\n\n/* FROZEN BATCH #3: this selector MUST out-specify the `.controlField dd`\n   ellipsis trio (0,1,1) or the FULL wire digest renders TRUNCATED in a\n   narrow panel — `.controlField dd.controlDigestValue` is (0,1,2). */\n.controlField dd.controlDigestValue {\n  overflow: visible;\n  white-space: normal;\n  font-family: var(--dsw-font-family-mono, ui-monospace, monospace);\n  word-break: break-all;\n  user-select: all;\n}\n\n.controlPayload {\n  flex: 1 1 auto;\n  max-height: 16rem;\n  margin: 0;\n  padding: 4px 6px;\n  overflow: auto;\n  border: 1px solid var(--dsw-alias-border-primary, currentColor);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xxxs-11) var(--dsw-font-family-mono, ui-monospace, monospace);\n  white-space: pre-wrap;\n  word-break: break-all;\n  user-select: text;\n}\n.controlScopeNote {\n  font-size: 12px;\n  line-height: 1.5;\n  padding: 2px 0;\n}\n\n.cannotReview {\n  flex: 1 1 100%;\n  padding: 2px 8px;\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n}\n"},"ui/TeamGovernance.module.css":{"classes":{"section":"section","card":"card","cardHead":"cardHead","cardTitle":"cardTitle","badge":"badge","badgeUnknown":"badgeUnknown","counts":"counts","meta":"meta","freshRead":"freshRead","freshReadTitle":"freshReadTitle","actions":"actions","primary":"primary","secondary":"secondary","help":"help","note":"note","noteError":"noteError","cells":"cells","cell":"cell","cellName":"cellName","cellLocked":"cellLocked","cellCurrent":"cellCurrent","cellEditor":"cellEditor","select":"select","input":"input","preview":"preview","memberBlock":"memberBlock","memberName":"memberName","lanes":"lanes","lane":"lane","laneName":"laneName","laneValue":"laneValue","laneState":"laneState","laneFlag":"laneFlag","hardPolicy":"hardPolicy","override":"override","overrideEditor":"overrideEditor"},"text":".section {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.card {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.cardHead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n\n.cardTitle {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-14);\n  font-weight: 600;\n}\n\n.badge {\n  padding: 1px 8px;\n  border-radius: 999px;\n  background: var(--dsw-alias-state-success-primary);\n  color: var(--dsw-alias-bg-layer-1);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.badge[data-governance-compat-mark='warning'] {\n  background: var(--dsw-alias-state-warn-primary);\n}\n\n.badge[data-governance-compat-mark='fatal'] {\n  background: var(--dsw-alias-state-error-primary);\n}\n\n.badgeUnknown {\n  padding: 1px 8px;\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.counts {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n}\n\n.meta {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.freshRead {\n  padding: 6px 8px;\n  border-left: 2px solid var(--dsw-alias-border-l2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.freshReadTitle {\n  margin: 0 0 2px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 600;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.primary,\n.secondary {\n  padding: 3px 10px;\n  border-radius: 4px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.primary {\n  border-color: var(--dsw-alias-state-business-primary);\n  background: var(--dsw-alias-state-business-primary);\n  color: var(--dsw-alias-bg-layer-1);\n}\n\n.primary:disabled,\n.secondary:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.help {\n  margin: 0;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.note {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.noteError {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.cells {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.cell {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  padding: 6px 8px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.cellName {\n  min-width: 90px;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.cellLocked {\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 400;\n}\n\n.cellCurrent {\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.cellEditor {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-left: auto;\n}\n\n.select,\n.input {\n  padding: 2px 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-1);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.preview {\n  margin: 0;\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.memberBlock {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.memberName {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.lanes {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n\n.lane {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.laneName {\n  min-width: 110px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 600;\n}\n\n.laneValue {\n  min-width: 120px;\n  word-break: break-all;\n}\n\n.laneState {\n  font-weight: 600;\n}\n\n.laneFlag {\n  padding: 0 6px;\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-1);\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.hardPolicy {\n  padding: 1px 6px;\n  border-radius: 3px;\n  background: var(--dsw-alias-state-error-secondary);\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.override {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.overrideEditor {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n"},"ui/TeamMemberDialogs.module.css":{"classes":{"dialog":"dialog","warning":"warning","notice":"notice","field":"field","fieldLabel":"fieldLabel","templateName":"templateName","button":"button"},"text":"/* The dialog CONTENT wrapper: the card chrome (mask, radius, fill,\n   elevation), the header (title + close), and the footer (the action\n   row) come from the shared Modal primitive — this box only stacks the\n   fields inside the modal's content column. */\n.dialog {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.warning {\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.notice {\n  padding: 6px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n}\n\n.field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.fieldLabel {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n/* 2026-09-21 supplemental review: border-box so `width: 100%` + padding +\n   border stay inside the modal body's content box — under the default\n   content-box sizing every control overflowed the dialog's right edge by\n   padding+border (18px here). */\n.field input,\n.field select {\n  box-sizing: border-box;\n  width: 100%;\n  padding: 5px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n}\n\n.field input:focus-visible,\n.field select:focus-visible,\n.field textarea:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.field textarea {\n  box-sizing: border-box;\n  width: 100%;\n  padding: 5px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  resize: vertical;\n}\n\n.templateName {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n}\n\n/* The action row renders in the Modal's card footer (its own flex-end\n   row + gap) — only the button skin stays local. */\n.button {\n  padding: 5px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.button:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.button:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.button:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n"},"ui/TeamInterventions.module.css":{"classes":{"card":"card","cardHead":"cardHead","cardTitle":"cardTitle","row":"row","rowTitle":"rowTitle","meta":"meta","terminal":"terminal","noteError":"noteError","actions":"actions","secondary":"secondary","rules":"rules"},"text":".card {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.cardHead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n\n.cardTitle {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-14);\n  font-weight: 600;\n}\n\n.row {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.rowTitle {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-13);\n  font-weight: 600;\n}\n\n.meta {\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-s-12);\n}\n\n.terminal {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-s-12);\n  font-style: italic;\n}\n\n.noteError {\n  margin: 0;\n  color: var(--dsw-alias-label-danger, #b3261e);\n  font: var(--dsw-font-s-12);\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.secondary {\n  padding: 4px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-12);\n  cursor: pointer;\n}\n\n.secondary:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.rules {\n  margin: 0;\n  padding-left: 18px;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-s-12);\n}\n"}};
+		var __cssTable = {"ui/NewTeamEntry.module.css":{"classes":{"rail":"rail","wide":"wide","label":"label","backdrop":"backdrop","dialog":"dialog"},"text":"/* Rail (collapsed 56px) entry: icon-only row; the tooltip is owned by the\n   wrapping Tooltip (delay 500ms, the native New Session row pattern). */\n.rail {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 100%;\n  padding: 6px 0;\n  border: none;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  cursor: pointer;\n}\n\n.rail:hover {\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.rail:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n/* Wide (expanded) entry: icon + text label row — the expanded button carries\n   its own label, so the tooltip is disabled in this state. */\n.wide {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 6px 8px;\n  border: none;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  text-align: left;\n  cursor: pointer;\n}\n\n.wide:hover {\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.wide:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n/* The expanded-state text label (rail state renders icon-only). */\n.label {\n  white-space: nowrap;\n}\n\n/* The creation overlay: the sidebar column clips overflow, so the Team-owned\n   panel mounts as a fixed full-viewport backdrop with a centered dialog\n   (the same reason the ui-cordis footer panel is position: fixed). */\n.backdrop {\n  position: fixed;\n  inset: 0;\n  z-index: 1000;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 24px;\n  background: var(--dsw-alias-bg-mask-1);\n}\n\n.dialog {\n  width: 100%;\n  max-width: 560px;\n  max-height: calc(100vh - 48px);\n  overflow-y: auto;\n}\n"},"ui/TeamDock.module.css":{"classes":{"root":"root","row":"row","jump":"jump","title":"title","sep":"sep","readout":"readout","chevron":"chevron","expanded":"expanded","members":"members","tasks":"tasks","member":"member","task":"task","dotSlot":"dotSlot","name":"name","subject":"subject","taskStatus":"taskStatus","empty":"empty"},"text":"/* Team dock in the composer context stack (the D12 thin readout): one\n   collapsed 13px row in the shared dock column (same card alignment as the\n   todo/queue strips above it), the expanded body a compact member status and\n   task list. The --dsh-composer-* width axis inherits from the conversation\n   root, whose subtree hosts the dock slot. */\n\n.root {\n  box-sizing: border-box;\n  flex: none;\n  overflow: hidden;\n  margin: 0 auto;\n  width: calc(\n    100% -\n    var(--dsh-composer-side-clearance) -\n    var(--dsh-composer-side-clearance) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset)\n  );\n  max-width: calc(\n    var(--dsh-composer-card-max-width) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset) -\n    var(--dsh-composer-dock-inset)\n  );\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 12px;\n  background: var(--dsw-specific-tip);\n  /* Elevated surface: the same tip rung as the sibling dock cards, and the\n     expanded lists scroll inside this card, so the thumb takes the l2\n     elevation tokens (they inherit down to the lists). */\n  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);\n  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);\n}\n\n.row {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  padding: 0 4px 0 12px;\n}\n\n.jump {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  min-width: 0;\n  padding: 4px;\n  border: none;\n  border-radius: 8px;\n  background: transparent;\n  text-align: left;\n  cursor: pointer;\n}\n\n.title {\n  flex: none;\n  font: var(--dsw-font-xs-13);\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n/* The D12 separators (title→first segment, segment→segment) share one\n   en-space joiner, so the readout line carries its own spacing and the\n   flex gap stays zero. */\n.sep {\n  flex: none;\n  font: var(--dsw-font-xs-13);\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.readout {\n  min-width: 0;\n  overflow: hidden;\n  font: var(--dsw-font-xs-13);\n  color: var(--dsw-alias-label-tertiary);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.jump:hover .sep,\n.jump:focus-visible .sep,\n.jump:hover .readout,\n.jump:focus-visible .readout {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.jump:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.chevron {\n  display: grid;\n  flex: none;\n  place-items: center;\n  padding: 6px;\n  border: none;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  cursor: pointer;\n}\n\n.chevron:hover {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.chevron:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.expanded {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 2px 12px 8px;\n}\n\n.members,\n.tasks {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  max-height: 132px;\n  overflow-y: auto;\n}\n\n.member,\n.task {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  font: var(--dsw-font-xs-13);\n  color: var(--dsw-alias-label-secondary);\n}\n\n.dotSlot {\n  display: grid;\n  flex: none;\n  place-items: center;\n  width: 14px;\n  height: 14px;\n}\n\n.name,\n.subject {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.taskStatus {\n  flex: none;\n  font: var(--dsw-font-xxxs-11);\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.empty {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xs-13);\n}\n"},"ui/TeamSettingsSection.module.css":{"classes":{"container":"container","title":"title","emptyState":"emptyState","emptyTitle":"emptyTitle","emptyDescription":"emptyDescription","steps":"steps"},"text":".container {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n}\n\n.title {\n  font-size: 16px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n  margin: 0;\n}\n\n.emptyState {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 12px;\n  border-radius: 8px;\n  background: var(--dsw-alias-bg-module-platform);\n}\n\n.emptyTitle {\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary);\n  margin: 0;\n}\n\n.emptyDescription {\n  color: var(--dsw-alias-label-tertiary);\n  margin: 0;\n}\n\n.steps {\n  margin: 0;\n  padding-left: 24px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.steps li {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.steps code {\n  font-family: var(--ds-font-family-code);\n  font-size: 13px;\n  background: var(--dsw-alias-bg-overlay);\n  padding: 2px 6px;\n  border-radius: 4px;\n}\n"},"ui/TeamView.module.css":{"classes":{"body":"body","zero":"zero","zeroInner":"zeroInner","zeroText":"zeroText","zeroStart":"zeroStart","section":"section","sectionTitle":"sectionTitle","legacyBanner":"legacyBanner","legacySummary":"legacySummary","legacySummaryTitle":"legacySummaryTitle","legacyNote":"legacyNote","roots":"roots","rootsTitle":"rootsTitle","rootsList":"rootsList","rootRow":"rootRow","rootId":"rootId","rootRowOpen":"rootRowOpen","viewStatus":"viewStatus","client":"client","spec":"spec","tsx":"tsx","viewStatusText":"viewStatusText","corruptionBar":"corruptionBar","corruptionRows":"corruptionRows","corruptionCheckNote":"corruptionCheckNote"},"text":"/* The zero-state container shares the tab's content column (the same host\n   width axis as .body below) so its centered content sits in the same\n   column the populated sections do. The border-box + calc(W + 48px)\n   geometry (48px = the horizontal padding) guarantees the content stays\n   exactly W wide on wide hosts and never exceeds the container on narrow\n   ones — see the .body note. */\n.zero {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 100%;\n  padding: 24px;\n  color: var(--dsw-alias-label-tertiary);\n  box-sizing: border-box;\n  width: 100%;\n  max-width: calc(var(--dsh-chat-content-width, 100%) + 48px);\n  margin: 0 auto;\n}\n\n.zeroInner {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  max-width: 720px;\n}\n\n.zeroText {\n  margin: 0;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.zeroStart {\n  padding: 6px 14px;\n  border: 1px solid var(--dsw-alias-state-business-primary);\n  border-radius: 6px;\n  background: var(--dsw-alias-state-business-primary);\n  color: var(--dsw-alias-bg-layer-1);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.zeroStart:hover {\n  opacity: 0.88;\n}\n\n.zeroStart:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n/* The tab's single content column: pinned to the host conversation width\n   axis (--dsh-chat-content-width, declared on the conversation root and\n   user-draggable through the width handles; the fallback keeps the legacy\n   full-width behavior on hosts without the axis). Every section — its\n   title AND its cards, including the governance section — lives inside\n   this one box, so the titles track the cards on a width drag and the\n   governance column resizes exactly like the other four.\n\n   Geometry (2026-09-21 supplemental review): the column is border-box with\n   a cap of W + 48px (48px = the horizontal padding), NOT content-box\n   width:100% capped at W — under the default content-box sizing the\n   padded column would overflow its narrow container by 48px. The border-box\n   cap guarantees: wide host → content exactly W (the host's own content\n   width); narrow container → border-box clamps to the container and the\n   content shrinks to (container − 48px) — it can never exceed the\n   container's client width. */\n.body {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-height: 100%;\n  padding: 16px 24px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: calc(var(--dsh-chat-content-width, 100%) + 48px);\n  margin: 0 auto;\n}\n\n.section {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.sectionTitle {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n/* P9-T8 (S5-D): the legacy zero state (UI §34 read-only banner + summary). */\n\n.legacyBanner {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-state-warn-primary);\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n}\n\n.legacyBanner p {\n  margin: 0;\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.4;\n}\n\n.legacySummary {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.legacySummaryTitle {\n  margin: 0;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.legacySummary p {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.legacySummary ul {\n  margin: 0;\n  padding-left: 16px;\n  list-style: none;\n}\n\n.legacySummary li {\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.legacyNote {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n/* D1 (Team D1-D6 repair v2, remote contract v3): the persisted\n   root-identity rows of the zero state (read-only in D1 — D2/D3 add the\n   open action). */\n\n.roots {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  width: 100%;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.rootsTitle {\n  margin: 0;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.rootsList {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.rootRow {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 4px 12px;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.rootRow span {\n  word-break: break-all;\n}\n\n.rootId {\n  color: var(--dsw-alias-label-primary);\n}\n\n/* D2 (D6) — the dedicated open-in-Team-mode entry on a persisted-roots\n   row (the explicit \"以 Team 模式打开 / 回到 Leader\" button). */\n.rootRowOpen {\n  padding: 2px 10px;\n  border: 1px solid var(--dsw-alias-state-business-primary);\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-state-business-primary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.rootRowOpen:hover {\n  opacity: 0.88;\n}\n\n.rootRowOpen:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n.rootRowOpen:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n/* repair 20260927 (S1-C1/S1-C2) — the with-frame view-status header: the\n   light pending mark (refresh / reconnect in flight) and the \"update\n   failed — showing the last successfully loaded data\" note (the content\n   below is ALWAYS kept). Empty (no children) when the view is healthy. */\n.viewStatus {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n}\n\n/* UI-3 (post-Alpha.4 register, 2026-10-16 round): the fixed LEFT slot for\n   all view-status text (stale / refresh-failed / refreshing). The button is\n   the row's only other child, so it never moves between states — pending\n   text changes reflow INSIDE this slot (min-width:0 + clip), never the row.\n   Structural pin: `team-view.client.spec.tsx` UI-3 no-jump law. */\n.viewStatusText {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-width: 0;\n  overflow: hidden;\n}\n\n/* A4-PR7 W1 (remote contract v9, RULING 5-B warning-first) — the fixed\n   corrupt-record warning bar at the top of the team body: visibility\n   only, never dismissible, warning-lane colours. The rows carry the\n   server's own disclosure (Ledger sequence + the real disclosesMember\n   flag); the bar persists while the ledger fact exists (ledger-derived,\n   immune to Member destroy/rebuild). */\n.corruptionBar {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  width: 100%;\n  box-sizing: border-box;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-state-warn-primary);\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.corruptionRows {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 0;\n  padding-left: 16px;\n  word-break: break-all;\n}\n\n/* A4-PR7 W4 (finding F1) — the NEUTRAL \"integrity check unavailable\" notice,\n   rendered in the warning bar's own position when the corrupt-record READ\n   itself failed. It is deliberately NOT the warning bar: no warn border, no\n   warn fill, no alert semantics — the client holds no record-level fact to\n   disclose, only the availability of its own check. It uses the secondary\n   label lane (the same neutral colour as the other read-lane notes), so a\n   human can tell three states apart at a glance: bar = corrupt records\n   disclosed, this line = the check did not answer, nothing = a clean report.\n   Non-dismissible, non-modal, never blocking (RULING 5-B unchanged). */\n.corruptionCheckNote {\n  display: block;\n  width: 100%;\n  box-sizing: border-box;\n  padding: 2px 12px;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n"},"ui/TeamCreationPanel.module.css":{"classes":{"panel":"panel","title":"title","field":"field","fieldLabel":"fieldLabel","select":"select","textarea":"textarea","hint":"hint","presetBroken":"presetBroken","detail":"detail","detailName":"detailName","detailSource":"detailSource","detailDescription":"detailDescription","detailTemplates":"detailTemplates","compat":"compat","compatTitle":"compatTitle","compatNote":"compatNote","compatReady":"compatReady","compatUnknown":"compatUnknown","warningList":"warningList","warningRow":"warningRow","warningOwner":"warningOwner","warningSubjects":"warningSubjects","warningDetail":"warningDetail","ack":"ack","fatal":"fatal","fatalTitle":"fatalTitle","fatalRow":"fatalRow","fatalPreset":"fatalPreset","error":"error","rootKept":"rootKept","catalogActions":"catalogActions","actions":"actions","primary":"primary","secondary":"secondary","handoff":"handoff","handoffTitle":"handoffTitle","handoffNote":"handoffNote","handoffReady":"handoffReady","handoffPreview":"handoffPreview","handoffError":"handoffError","handoffFailed":"handoffFailed","handoffTriad":"handoffTriad"},"text":".panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 14px 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.title {\n  margin: 0;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-14);\n  font-weight: 600;\n}\n\n.field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.fieldLabel {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.select,\n.textarea {\n  width: 100%;\n  padding: 5px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n}\n\n.textarea {\n  min-height: 54px;\n  resize: vertical;\n}\n\n.select:focus-visible,\n.textarea:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.select:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.hint {\n  margin: -6px 0 0;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n}\n\n/* R168: a broken preset stays selectable-as-information (disabled option);\n   a draft pointing at one carries the host's verbatim reason here. */\n.presetBroken {\n  margin: 4px 0 0;\n  padding: 6px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.5;\n}\n\n.detail {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.detailName {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.detailSource {\n  padding: 1px 6px;\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.detailDescription {\n  flex-basis: 100%;\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.detailTemplates {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.compat {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.compatTitle {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.compatNote,\n.compatReady,\n.compatUnknown {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.compatReady {\n  color: var(--dsw-alias-state-success-primary);\n}\n\n.compatUnknown {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n.warningList {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.warningRow {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding: 6px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n}\n\n.warningOwner {\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.warningSubjects,\n.warningDetail {\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n}\n\n.ack {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.ack input {\n  margin: 0;\n}\n\n.fatal {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-error-secondary);\n}\n\n.fatalTitle,\n.fatalRow {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.fatalRow {\n  font: var(--dsw-font-xxxs-11);\n  color: var(--dsw-alias-label-secondary);\n}\n\n.fatalPreset {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.5;\n}\n\n.error {\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-error-secondary);\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.rootKept {\n  margin: 4px 0 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n/* BP9 (issue #2 blueprint-loading, plan §13) — the manual catalog\n   refresh button row (below the blueprint picker, once the first load\n   has settled). */\n.catalogActions {\n  display: flex;\n  margin: 6px 0 8px;\n}\n\n.actions {\n  display: flex;\n  gap: 8px;\n}\n\n.primary,\n.secondary {\n  padding: 6px 14px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.primary {\n  background: var(--dsw-alias-state-business-primary);\n  border-color: var(--dsw-alias-state-business-primary);\n  color: var(--dsw-alias-bg-layer-1);\n}\n\n.primary:hover:not(:disabled),\n.secondary:hover:not(:disabled) {\n  opacity: 0.88;\n}\n\n.primary:focus-visible,\n.secondary:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 1px;\n}\n\n.primary:disabled,\n.secondary:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n/* P9-T8 (S5-D): the §32 handoff block (the optional face + source surface). */\n\n.handoff {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.handoffTitle {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.handoff > span:not(.handoffTitle) {\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.handoff > label {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n}\n\n.handoff > label:has(input:disabled) {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.handoffNote {\n  margin: 0;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.handoffReady {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n\n.handoffReady > span {\n  color: var(--dsw-alias-state-success-primary);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 600;\n}\n\n.handoffPreview {\n  width: 100%;\n  padding: 6px 8px;\n  border-left: 2px solid var(--dsw-alias-border-l2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.handoffPreview > p {\n  margin: 0 0 3px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 600;\n}\n\n.handoffPreview ul {\n  margin: 0;\n  padding-left: 16px;\n  list-style: disc;\n}\n\n.handoffPreview li {\n  margin: 1px 0;\n  word-break: break-word;\n}\n\n.handoffError,\n.handoffFailed > p {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.handoffFailed {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-state-error-secondary);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.handoffTriad {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n"},"ui/TeamTimeline.module.css":{"classes":{"root":"root","empty":"empty","plot":"plot","corner":"corner","axis":"axis","tick":"tick","gutter":"gutter","gutterRow":"gutterRow","swatch":"swatch","laneName":"laneName","track":"track","domain":"domain","lane":"lane","bar":"bar"},"text":".root {\n  --team-lane-height: 28px;\n  display: flex;\n  flex-direction: column;\n  border-bottom: 1px solid var(--dsw-alias-border-l2);\n  user-select: none;\n}\n\n.root :global([role='tooltip']) {\n  font: var(--dsw-font-xxxs-11);\n}\n\n.empty {\n  margin: 0;\n  padding: 12px 16px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xs-13);\n}\n\n.plot {\n  display: grid;\n  grid-template-columns: 160px minmax(0, 1fr);\n  grid-template-rows: 20px auto;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.corner {\n  border-right: 1px solid var(--dsw-alias-border-l1);\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n\n.axis {\n  position: relative;\n  overflow: hidden;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n\n.tick {\n  position: absolute;\n  top: 3px;\n  left: var(--team-tick-left);\n  padding-left: 4px;\n  border-left: 1px solid var(--dsw-alias-border-l2);\n  height: 100%;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n  white-space: nowrap;\n}\n\n.gutter {\n  border-right: 1px solid var(--dsw-alias-border-l1);\n}\n\n.gutterRow {\n  display: flex;\n  gap: 6px;\n  align-items: center;\n  height: var(--team-lane-height);\n  padding: 0 8px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n\n.gutterRow:last-child {\n  border-bottom: 0;\n}\n\n.swatch {\n  flex: none;\n  width: 8px;\n  height: 8px;\n  border-radius: 2px;\n  background: var(--team-lane-color, var(--dsw-alias-label-tertiary));\n}\n\n.laneName {\n  overflow: hidden;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.gutterRow[data-current='true'] .laneName {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 600;\n}\n\n.track {\n  position: relative;\n  overflow: hidden;\n  height: calc(var(--team-lane-count, 1) * var(--team-lane-height));\n  cursor: grab;\n  touch-action: none;\n}\n\n.track[data-panning='true'] {\n  cursor: grabbing;\n}\n\n.track:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.domain {\n  position: absolute;\n  top: 0;\n  bottom: 0;\n  left: var(--team-domain-left);\n  width: var(--team-domain-width);\n}\n\n.lane {\n  position: relative;\n  height: var(--team-lane-height);\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n\n.lane:last-child {\n  border-bottom: 0;\n}\n\n.lane[data-current='true'] {\n  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent);\n}\n\n.bar {\n  position: absolute;\n  top: 50%;\n  left: var(--team-bar-left);\n  width: max(2px, var(--team-bar-width));\n  height: 14px;\n  min-width: 2px;\n  transform: translateY(-50%);\n  border-radius: 2px;\n  background: var(--team-lane-color, var(--dsw-alias-label-tertiary));\n  opacity: 0.85;\n  cursor: pointer;\n}\n\n.bar:hover {\n  opacity: 1;\n}\n\n.bar[data-running='true'] {\n  animation: team-bar-pulse 1.2s ease-in-out infinite;\n}\n\n@keyframes team-bar-pulse {\n  0%,\n  100% {\n    opacity: 1;\n  }\n\n  50% {\n    opacity: 0.55;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .bar[data-running='true'] {\n    animation: none;\n  }\n}\n\n/* The lane-color ramp (slot index → existing state token; the tint tier\n   lightens a hue toward the layer background for members beyond the four\n   base colors). */\n[data-lane-color='0'] {\n  --team-lane-color: var(--dsw-alias-state-business-primary);\n}\n\n[data-lane-color='1'] {\n  --team-lane-color: var(--dsw-alias-state-success-primary);\n}\n\n[data-lane-color='2'] {\n  --team-lane-color: var(--dsw-alias-state-warn-primary);\n}\n\n[data-lane-color='3'] {\n  --team-lane-color: var(--dsw-alias-state-error-primary);\n}\n\n[data-lane-color='4'] {\n  --team-lane-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, var(--dsw-alias-bg-layer-2));\n}\n\n[data-lane-color='5'] {\n  --team-lane-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, var(--dsw-alias-bg-layer-2));\n}\n\n[data-lane-color='6'] {\n  --team-lane-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, var(--dsw-alias-bg-layer-2));\n}\n\n[data-lane-color='7'] {\n  --team-lane-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-bg-layer-2));\n}\n"},"ui/TeamMembers.module.css":{"classes":{"root":"root","group":"group","groupRow":"groupRow","groupName":"groupName","instances":"instances","actions":"actions","instanceRow":"instanceRow","instanceNav":"instanceNav","actionButton":"actionButton","commandError":"commandError","dotSlot":"dotSlot","instanceStatus":"instanceStatus","instanceAction":"instanceAction","waitingBadge":"waitingBadge","noInstances":"noInstances","createButton":"createButton","teamModeRow":"teamModeRow","teamModeOpen":"teamModeOpen","teamModeBadge":"teamModeBadge","memberStopRow":"memberStopRow","memberStopButton":"memberStopButton","memberStopNote":"memberStopNote"},"text":".root {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.group {\n  overflow: hidden;\n  min-width: 0;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.group[data-current='true'] {\n  border-color: var(--dsw-alias-state-business-primary);\n}\n\n/* border-box: the leader header is a <button> (already border-box via the\n   #28 form-control rule) but the worker header is a DIV — content-box made\n   `width:100% + 20px padding` overflow the card by 20px and the group's\n   overflow:hidden clipped the right-aligned `+` create button by 10px.\n   2026-09-22 supplemental live-browser measurement. */\n.groupRow {\n  display: flex;\n  align-items: center;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 6px 10px;\n  border: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: transparent;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n  text-align: left;\n}\n\n.groupRow[data-leader='true'] {\n  cursor: pointer;\n}\n\n.groupRow[data-leader='true']:hover {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.groupRow[data-leader='true']:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.groupName {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.group[data-current='true'] .groupName {\n  color: var(--dsw-alias-state-business-primary);\n}\n\n.instances {\n  display: flex;\n  flex-direction: column;\n}\n\n/* border-box (2026-09-22 supplemental, live-browser measurement): the row\n   is `width: 100%` + 28px horizontal padding on a DIV — as content-box it\n   overflowed the group card by 28px and the group's overflow:hidden\n   clipped the right-aligned action cluster's trailing button by 18px at\n   every width where the cluster stays on line 1 (and the right-aligned\n   content of any row). The <button> groupRow variant was already saved by\n   the #28 form-control border-box rule; the DIV rows need it explicitly.\n   With border-box the row box == the card content box, so the #28\n   .actions shrink+wrap contract (never exceed the row) lands the buttons\n   INSIDE the card at all widths. */\n.instanceRow {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 6px 10px 6px 18px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n}\n\n.instanceRow:last-child {\n  border-bottom: 0;\n}\n\n.instanceRow[data-current='true'] {\n  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent);\n  color: var(--dsw-alias-label-primary);\n}\n\n.instanceNav {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n\n.instanceNav:hover {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.instanceNav:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 2px;\n}\n\n.instanceNav:disabled {\n  cursor: default;\n  opacity: 0.55;\n}\n\n/* flex-wrap: when the row is narrower than the full button cluster,\n   the buttons wrap onto a second line INSIDE the card instead of\n   overflowing the group's right edge (where the group's overflow:hidden\n   clipped them, leaving the trailing buttons cut off). 2026-09-21\n   supplemental review: `flex: none` (non-shrinkable, fixed basis) kept\n   the cluster wider than its row even with wrap enabled — it must be\n   shrinkable: flex 0 1 auto + min-width 0 + max-width 100% so the cluster\n   can never exceed the row, wrapping its buttons instead of clipping\n   them; justify-content flex-end keeps the original right alignment. */\n.actions {\n  display: flex;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 100%;\n  justify-content: flex-end;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n\n.actionButton {\n  padding: 2px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.actionButton:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.actionButton:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.actionButton:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.commandError {\n  width: 100%;\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: color-mix(in srgb, var(--dsw-alias-state-error-secondary) 18%, transparent);\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n  word-break: break-word;\n}\n\n.dotSlot {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n}\n\n.instanceStatus {\n  flex: none;\n}\n\n.instanceAction {\n  overflow: hidden;\n  color: var(--dsw-alias-label-caption);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.waitingBadge {\n  flex: none;\n  margin-left: auto;\n  padding: 0 6px;\n  border-radius: 4px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.noInstances {\n  display: block;\n  padding: 6px 10px 6px 18px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.createButton {\n  flex: none;\n  margin-left: auto;\n  padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  line-height: 18px;\n  cursor: pointer;\n}\n\n.createButton:hover {\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-primary);\n}\n\n.createButton:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n/* D2 (D6) — the dedicated open-in-Team-mode entry on the root/leader row\n   (the explicit \"以 Team 模式打开 / 回到 Leader\" button) + the current\n   open-mode badge. */\n.teamModeRow {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 4px 10px 6px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: transparent;\n}\n\n.teamModeOpen {\n  padding: 2px 10px;\n  border: 1px solid var(--dsw-alias-state-business-primary);\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-state-business-primary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.teamModeOpen:hover:not(:disabled) {\n  opacity: 0.88;\n}\n\n.teamModeOpen:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.teamModeOpen:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.teamModeBadge {\n  padding: 1px 8px;\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  white-space: nowrap;\n}\n\n/* PD-34 (MEMBER-STOP) — the per-Member stop control. It is a dedicated row\n   under the navigation row (never an item in the §40 lifecycle cluster: the\n   stop pauses a goal, the cluster ends or continues a Member) and its note\n   shows the OBSERVED durable phase, not an optimistic label. */\n.memberStopRow {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 0 10px 6px 18px;\n}\n\n.memberStopButton {\n  padding: 2px 8px;\n  border: 1px solid var(--dsw-alias-state-warn-secondary);\n  border-radius: 4px;\n  background: transparent;\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.memberStopButton:hover:not(:disabled) {\n  background: var(--dsw-alias-state-warn-tertiary);\n}\n\n.memberStopButton:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.memberStopButton:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.memberStopNote {\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n  word-break: break-word;\n}\n"},"ui/TeamActivity.module.css":{"classes":{"root":"root","empty":"empty","taskRow":"taskRow","dotSlot":"dotSlot","taskMain":"taskMain","taskLine":"taskLine","taskSubject":"taskSubject","taskStatus":"taskStatus","taskAssignee":"taskAssignee","taskSummary":"taskSummary"},"text":".root {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  overflow: hidden;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.empty {\n  display: block;\n  padding: 6px 10px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xs-13);\n}\n\n.taskRow {\n  display: flex;\n  gap: 8px;\n  padding: 6px 10px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  min-width: 0;\n}\n\n.taskRow:last-child {\n  border-bottom: 0;\n}\n\n.dotSlot {\n  display: inline-flex;\n  flex: none;\n  align-items: flex-start;\n  padding-top: 3px;\n}\n\n.taskMain {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.taskLine {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  min-width: 0;\n}\n\n.taskSubject {\n  overflow: hidden;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.taskStatus {\n  flex: none;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.taskAssignee {\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.taskSummary {\n  overflow: hidden;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n"},"ui/TeamLedger.module.css":{"classes":{"root":"root","empty":"empty","top":"top","loadEarlier":"loadEarlier","loadFailed":"loadFailed","truncated":"truncated","rows":"rows","row":"row","dotSlot":"dotSlot","time":"time","marker":"marker","actor":"actor","summary":"summary","state":"state","stateReason":"stateReason","filter":"filter","resolveBar":"resolveBar","controlDetail":"controlDetail","resolveBtn":"resolveBtn","resolveBusy":"resolveBusy","resolveError":"resolveError","externalPolicyLine":"externalPolicyLine","controlField":"controlField","readOnlyNote":"readOnlyNote","controlFieldWide":"controlFieldWide","controlDigestValue":"controlDigestValue","controlPayload":"controlPayload","controlScopeNote":"controlScopeNote","cannotReview":"cannotReview"},"text":".root {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.empty {\n  display: block;\n  padding: 12px 16px;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xs-13);\n  text-align: center;\n}\n\n.top {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 22px;\n}\n\n.loadEarlier {\n  padding: 2px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.loadEarlier:hover {\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-primary);\n}\n\n.loadEarlier:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.loadFailed {\n  padding: 2px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.truncated {\n  padding: 2px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.rows {\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  min-width: 0;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.row {\n  display: flex;\n  /* run5 geometry fix ④: a chip/badge too wide for the row drops to its\n     own line instead of clipping under `.rows` (overflow: hidden). */\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 6px 10px;\n  border: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n  text-align: left;\n  cursor: pointer;\n  min-width: 0;\n}\n\n.row:last-child {\n  border-bottom: 0;\n}\n\n.row:hover {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.row:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.row:disabled {\n  cursor: default;\n  opacity: 0.55;\n}\n\n.dotSlot {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n}\n\n.time {\n  flex: none;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n  font-variant-numeric: tabular-nums;\n}\n\n.marker {\n  flex: none;\n  padding: 0 6px;\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.actor {\n  flex: none;\n  max-width: 220px;\n  overflow: hidden;\n  color: var(--dsw-alias-label-primary);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.summary {\n  overflow: hidden;\n  min-width: 0;\n  flex: 1 1 auto;\n  color: var(--dsw-alias-label-secondary);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.state {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  max-width: 40%;\n  padding: 0 6px;\n  border-radius: 4px;\n  font: var(--dsw-font-xxxs-11);\n}\n\n.state[data-pending='true'] {\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n}\n\n.state:not([data-pending='true']) {\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n}\n\n.stateReason {\n  overflow: hidden;\n  max-width: 100%;\n  color: var(--dsw-alias-label-caption);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* P9-T6 addition (UI §27.4): the client-local category / instance filter\n   selects, styled in the same control language as `.loadEarlier`. */\n.filter {\n  padding: 2px 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  max-width: 180px;\n  cursor: pointer;\n}\n\n.filter:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n/* F9 (F3/F11/F9/T1.4 repair round r1, remote contract v4): the human\n   control-resolution command bar rendered under a PENDING control-request\n   row (the row itself is a <button> — the bar is its sibling, never\n   nested): the Allow / Deny commands, the in-flight busy note, and the\n   typed error note (the frozen control vocabulary code + message).\n   Absent `onResolveControl` face → the bar never renders (legacy surface\n   unchanged). */\n.resolveBar {\n  display: flex;\n  /* run5 geometry fix ①: on a narrow bar the flex:none command buttons\n     (+gaps, ~128px) used to squeeze the detail list below ~60px. With\n     wrap + the `.controlDetail` flex-basis floor (②) the list takes the\n     first line at full width and the buttons move to a line of their\n     own — never an overflow, never a collapse. */\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 4px 10px 6px;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.resolveBtn {\n  flex: none;\n  padding: 2px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xxxs-11);\n  cursor: pointer;\n}\n\n.resolveBtn:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  border-color: var(--dsw-alias-state-business-primary);\n}\n\n.resolveBtn:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.resolveBtn:disabled {\n  cursor: default;\n  opacity: 0.55;\n}\n\n.resolveBusy {\n  flex: none;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.resolveError {\n  overflow: hidden;\n  min-width: 0;\n  max-width: 100%;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* F9U (gate-review supplement 2, UI §26.4): the external hard policy\n   blocked an allowed team decision — the badge switches from the plain\n   decision label to the frozen two-line \"Team decision / Execution\"\n   display (stacked, right-aligned in the row's badge slot). Never the\n   plain \"denied\" label. */\n.state[data-external-policy='true'] {\n  flex-direction: column;\n  align-items: flex-end;\n  gap: 2px;\n  padding: 2px 6px;\n}\n\n.externalPolicyLine {\n  display: block;\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* F9U (gate-review supplement 1, UI §26.2): the control-request detail\n   panel field rows (requester / kind / requested operation / tool /\n   reason / creation time / current status / requested authority) — a\n   wrapping definition list in the caption label language. */\n.controlDetail {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 2px 12px;\n  /* run5 geometry fix ②: flex-basis floor via min(). A 181px bar: the\n     basis resolves to 181, the list fills the first line and the\n     buttons wrap below. A wide bar (≥ ~452px content): the basis is\n     20rem, list + buttons share one line and the list grows — the\n     1440/675 layout is preserved by construction. */\n  flex: 1 1 min(100%, 20rem);\n  margin: 0;\n  min-width: 0;\n}\n\n.controlField {\n  display: flex;\n  /* run5 geometry fix ③: dt and dd keep one line ONLY while both flex\n     bases fit (a line break is forced exactly when they do not, so the\n     value can never be squeezed beside a long label — it lands on its\n     own line at the FULL list width instead). */\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px;\n  min-width: 0;\n}\n\n.controlField dt {\n  flex: none;\n  /* TINY FIX (parent gap in 7816423d): flex:none sizes the label by its\n     MAX-CONTENT width (which ignores soft-wrap opportunities), so a\n     longer CJK digest label — or a long embedded Latin token — let the\n     NON-SHRINKING label itself overflow the field and clip under\n     `.rows`. The cap resolves against the field box and\n     overflow-wrap:break-word breaks the label's own lines; short\n     labels keep their inline behavior bit-identical (basis below cap). */\n  max-width: 100%;\n  overflow-wrap: break-word;\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.controlField dd {\n  overflow: hidden;\n  min-width: 0;\n  margin: 0;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xxxs-11);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* F9U (gate-review supplement 4): the served-version-gated read-only\n   note (the served host is pre-v4 — the detail panel stays, the\n   commands do not). */\n.readOnlyNote {\n  flex: none;\n  padding: 2px 8px;\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-caption);\n  font: var(--dsw-font-xxxs-11);\n}\n\n/* PR #56 — the control-detail extensions (display ≠ verification): the\n   FULL wire digest and the FULL review payload render VERBATIM and are\n   NEVER truncated (the base `.controlField dd` ellipsis is overridden;\n   the payload block scrolls instead). */\n.controlFieldWide {\n  flex: 1 1 100%;\n  align-items: flex-start;\n}\n\n.controlFieldWide dd {\n  display: flex;\n  flex: 1 1 auto;\n  overflow: visible;\n  white-space: normal;\n}\n\n/* FROZEN BATCH #3: this selector MUST out-specify the `.controlField dd`\n   ellipsis trio (0,1,1) or the FULL wire digest renders TRUNCATED in a\n   narrow panel — `.controlField dd.controlDigestValue` is (0,1,2). */\n.controlField dd.controlDigestValue {\n  overflow: visible;\n  white-space: normal;\n  font-family: var(--dsw-font-family-mono, ui-monospace, monospace);\n  word-break: break-all;\n  user-select: all;\n}\n\n.controlPayload {\n  flex: 1 1 auto;\n  max-height: 16rem;\n  margin: 0;\n  padding: 4px 6px;\n  overflow: auto;\n  border: 1px solid var(--dsw-alias-border-primary, currentColor);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xxxs-11) var(--dsw-font-family-mono, ui-monospace, monospace);\n  white-space: pre-wrap;\n  word-break: break-all;\n  user-select: text;\n}\n.controlScopeNote {\n  font-size: 12px;\n  line-height: 1.5;\n  padding: 2px 0;\n}\n\n.cannotReview {\n  flex: 1 1 100%;\n  padding: 2px 8px;\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n}\n"},"ui/TeamGovernance.module.css":{"classes":{"section":"section","card":"card","cardHead":"cardHead","cardTitle":"cardTitle","badge":"badge","badgeUnknown":"badgeUnknown","counts":"counts","meta":"meta","freshRead":"freshRead","freshReadTitle":"freshReadTitle","actions":"actions","primary":"primary","secondary":"secondary","help":"help","note":"note","noteError":"noteError","cells":"cells","cell":"cell","cellName":"cellName","cellLocked":"cellLocked","cellCurrent":"cellCurrent","cellEditor":"cellEditor","select":"select","input":"input","preview":"preview","memberBlock":"memberBlock","memberName":"memberName","lanes":"lanes","lane":"lane","laneName":"laneName","laneValue":"laneValue","laneState":"laneState","laneFlag":"laneFlag","hardPolicy":"hardPolicy","override":"override","overrideEditor":"overrideEditor"},"text":".section {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.card {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.cardHead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n\n.cardTitle {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-14);\n  font-weight: 600;\n}\n\n.badge {\n  padding: 1px 8px;\n  border-radius: 999px;\n  background: var(--dsw-alias-state-success-primary);\n  color: var(--dsw-alias-bg-layer-1);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.badge[data-governance-compat-mark='warning'] {\n  background: var(--dsw-alias-state-warn-primary);\n}\n\n.badge[data-governance-compat-mark='fatal'] {\n  background: var(--dsw-alias-state-error-primary);\n}\n\n.badgeUnknown {\n  padding: 1px 8px;\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.counts {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xs-13);\n}\n\n.meta {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.freshRead {\n  padding: 6px 8px;\n  border-left: 2px solid var(--dsw-alias-border-l2);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.freshReadTitle {\n  margin: 0 0 2px;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 600;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.primary,\n.secondary {\n  padding: 3px 10px;\n  border-radius: 4px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.primary {\n  border-color: var(--dsw-alias-state-business-primary);\n  background: var(--dsw-alias-state-business-primary);\n  color: var(--dsw-alias-bg-layer-1);\n}\n\n.primary:disabled,\n.secondary:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.help {\n  margin: 0;\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.note {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.noteError {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.cells {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.cell {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  padding: 6px 8px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.cellName {\n  min-width: 90px;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.cellLocked {\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  font-weight: 400;\n}\n\n.cellCurrent {\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.cellEditor {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-left: auto;\n}\n\n.select,\n.input {\n  padding: 2px 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-1);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.preview {\n  margin: 0;\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.memberBlock {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.memberName {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  font-weight: 600;\n}\n\n.lanes {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n\n.lane {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.laneName {\n  min-width: 110px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 600;\n}\n\n.laneValue {\n  min-width: 120px;\n  word-break: break-all;\n}\n\n.laneState {\n  font-weight: 600;\n}\n\n.laneFlag {\n  padding: 0 6px;\n  border-radius: 999px;\n  background: var(--dsw-alias-bg-layer-1);\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n.hardPolicy {\n  padding: 1px 6px;\n  border-radius: 3px;\n  background: var(--dsw-alias-state-error-secondary);\n  color: var(--dsw-alias-state-error-primary);\n  font: var(--dsw-font-xxxs-11);\n  word-break: break-all;\n}\n\n.override {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.overrideEditor {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n"},"ui/TeamMemberDialogs.module.css":{"classes":{"dialog":"dialog","warning":"warning","notice":"notice","field":"field","fieldLabel":"fieldLabel","templateName":"templateName","button":"button"},"text":"/* The dialog CONTENT wrapper: the card chrome (mask, radius, fill,\n   elevation), the header (title + close), and the footer (the action\n   row) come from the shared Modal primitive — this box only stacks the\n   fields inside the modal's content column. */\n.dialog {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.warning {\n  padding: 8px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-state-warn-tertiary);\n  color: var(--dsw-alias-state-warn-label);\n  font: var(--dsw-font-xs-13);\n  line-height: 1.5;\n}\n\n.notice {\n  padding: 6px 10px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-3);\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-xxxs-11);\n  line-height: 1.4;\n}\n\n.field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.fieldLabel {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-xxxs-11);\n}\n\n/* 2026-09-21 supplemental review: border-box so `width: 100%` + padding +\n   border stay inside the modal body's content box — under the default\n   content-box sizing every control overflowed the dialog's right edge by\n   padding+border (18px here). */\n.field input,\n.field select {\n  box-sizing: border-box;\n  width: 100%;\n  padding: 5px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n}\n\n.field input:focus-visible,\n.field select:focus-visible,\n.field textarea:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.field textarea {\n  box-sizing: border-box;\n  width: 100%;\n  padding: 5px 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  resize: vertical;\n}\n\n.templateName {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n}\n\n/* The action row renders in the Modal's card footer (its own flex-end\n   row + gap) — only the button skin stays local. */\n.button {\n  padding: 5px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-xs-13);\n  cursor: pointer;\n}\n\n.button:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-3);\n}\n\n.button:focus-visible {\n  outline: 1px solid var(--dsw-alias-state-business-primary);\n  outline-offset: -1px;\n}\n\n.button:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n"},"ui/TeamInterventions.module.css":{"classes":{"card":"card","cardHead":"cardHead","cardTitle":"cardTitle","row":"row","rowTitle":"rowTitle","meta":"meta","terminal":"terminal","noteError":"noteError","actions":"actions","secondary":"secondary","rules":"rules"},"text":".card {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.cardHead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n\n.cardTitle {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-14);\n  font-weight: 600;\n}\n\n.row {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.rowTitle {\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-13);\n  font-weight: 600;\n}\n\n.meta {\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-s-12);\n}\n\n.terminal {\n  color: var(--dsw-alias-label-tertiary);\n  font: var(--dsw-font-s-12);\n  font-style: italic;\n}\n\n.noteError {\n  margin: 0;\n  color: var(--dsw-alias-label-danger, #b3261e);\n  font: var(--dsw-font-s-12);\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.secondary {\n  padding: 4px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary);\n  font: var(--dsw-font-s-12);\n  cursor: pointer;\n}\n\n.secondary:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.rules {\n  margin: 0;\n  padding-left: 18px;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  color: var(--dsw-alias-label-secondary);\n  font: var(--dsw-font-s-12);\n}\n"}};
 		var __cssDone = {};
 		function __css(key) {
 			if (!__cssDone[key]) {
@@ -161,7 +161,7 @@ var __dshFactory = (require) => {
 			 * @returns the trigger row (and the overlay while open).
 			 */
 			function NewTeamEntry(props) {
-			    const { wide, listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork, openCreatedSession, pullProjection, listAgentPresets, currentSessionId, useWorkspaces, t, } = props;
+			    const { wide, listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork, openCreatedSession, announceCreatedTeam, pullProjection, listAgentPresets, currentSessionId, useWorkspaces, t, } = props;
 			    const [overlayOpen, setOverlayOpen] = useState(false);
 			    // UI §5.3: the intent draft is page-run UI state only (never authority).
 			    // The overlay holds its own copy — a fresh empty draft on every open.
@@ -179,9 +179,21 @@ var __dshFactory = (require) => {
 			        // through the public workspace registry, TCM M2); the user can still
 			        // change the pick in the panel (or clear it back to Default).
 			        const sid = currentSessionId();
-			        const workspaceId = sid === null
+			        const sourceWorkspaceId = sid === null || workspaceViews === undefined
 			            ? null
 			            : workspaceViews.find(w => w.sessionIds.some(id => id === sid))?.workspaceId ?? null;
+			        // R157 (live-trial finding, R152-B; corrected for issue #854): a global
+			        // entry (no current session, or a current session that belongs to no
+			        // workspace — e.g. a team root created before this fix) used to open with
+			        // NO workspace. The create path no longer leaves such a team unregistered:
+			        // `attachCreatedRootToWorkspace` registers the runtime's default directory
+			        // as a Workspace and attaches the root to it, so the team is grouped and
+			        // restores after a reload/restart. The prefill remains a convenience (one
+			        // registered workspace → unambiguous choice); with several we keep "none"
+			        // and let the panel's hint say the fallback registers the default
+			        // directory.
+			        const onlyWorkspaceId = workspaceViews?.length === 1 ? workspaceViews[0]?.workspaceId ?? null : null;
+			        const workspaceId = sourceWorkspaceId ?? onlyWorkspaceId;
 			        setDraft({ ...emptyTeamIntentDraft, workspaceId });
 			        setOverlayOpen(true);
 			    };
@@ -196,7 +208,7 @@ var __dshFactory = (require) => {
 			    // with the panel's typed error lane + the retryable token (no new banner
 			    // architecture); a failed open likewise keeps the overlay visible; the
 			    // root remains openable from the session list either way.
-			    return (_jsxs(_Fragment, { children: [_jsx(Tooltip, { label: t('entry.label'), delayMs: 500, disabled: wide, children: _jsxs("button", { type: "button", className: wide ? styles.wide : styles.rail, "aria-label": t('entry.label'), "data-new-team-entry": true, onClick: openOverlay, children: [_jsx(IconUserOutlineMedium, { size: wide ? 14 : 18 }), wide && _jsx("span", { className: styles.label, children: t('entry.label') })] }) }), overlayOpen && (_jsx("div", { className: styles.backdrop, "data-new-team-overlay": true, onClick: closeOverlay, children: _jsx("div", { className: styles.dialog, role: "dialog", "aria-modal": "true", "aria-label": t('entry.label'), onClick: event => event.stopPropagation(), children: _jsx(TeamCreationPanel, { listCatalog: listCatalog, getCatalog: getCatalog, probeCompatibility: probeCompatibility, teamCreate: teamCreate, teamAdmitInitialWork: teamAdmitInitialWork, openCreatedSession: openCreatedSession, onCreated: closeOverlay, pullProjection: pullProjection, listAgentPresets: listAgentPresets, workspaces: workspaces, draft: draft, onDraftChange: setDraft, onCancel: closeOverlay, t: t }) }) }))] }));
+			    return (_jsxs(_Fragment, { children: [_jsx(Tooltip, { label: t('entry.label'), delayMs: 500, disabled: wide, children: _jsxs("button", { type: "button", className: wide ? styles.wide : styles.rail, "aria-label": t('entry.label'), "data-new-team-entry": true, onClick: openOverlay, children: [_jsx(IconUserOutlineMedium, { size: wide ? 14 : 18 }), wide && _jsx("span", { className: styles.label, children: t('entry.label') })] }) }), overlayOpen && (_jsx("div", { className: styles.backdrop, "data-new-team-overlay": true, onClick: closeOverlay, children: _jsx("div", { className: styles.dialog, role: "dialog", "aria-modal": "true", "aria-label": t('entry.label'), onClick: event => event.stopPropagation(), children: _jsx(TeamCreationPanel, { listCatalog: listCatalog, getCatalog: getCatalog, probeCompatibility: probeCompatibility, teamCreate: teamCreate, teamAdmitInitialWork: teamAdmitInitialWork, openCreatedSession: openCreatedSession, announceCreatedTeam: announceCreatedTeam, onCreated: closeOverlay, pullProjection: pullProjection, listAgentPresets: listAgentPresets, workspaces: workspaces, draft: draft, onDraftChange: setDraft, onCancel: closeOverlay, t: t }) }) }))] }));
 			}
 			Object.defineProperty(exports, "NewTeamEntry", { enumerable: true, get: () => NewTeamEntry });
 			//# sourceMappingURL=NewTeamEntry.js.map
@@ -235,7 +247,7 @@ var __dshFactory = (require) => {
 			 * entry activates the "团队" view tab (D13) and the chevron toggles the
 			 * expansion.
 			 *
-			 * P9-T5 (S3-C) mechanical adaptation (plan §8.6): the dock reads the vNext
+			 * P9-T5 (S3-C) mechanical adaptation (plan §8.6): the dock reads the Team-mode
 			 * projection mirror + normalized snapshot instead of the leader-keyed view
 			 * mirror; N comes from the projection lifecycle (never the session log), M
 			 * from the frozen team-wide ledger summary (never a per-row sum), and the
@@ -289,12 +301,13 @@ var __dshFactory = (require) => {
 			/**
 			 * The presentational dock bar (D11/D12): the collapsed one-line readout
 			 * (zero-count segments omitted) and the expandable compact member status and
-			 * activity rows. The jump entry activates the team tab (D13); the chevron
-			 * toggles the expansion.
+			 * activity rows. The jump entry cannot select the 团队 tab (no public seam —
+			 * issue #832; {@link TeamDockInjected.openTeamTab}) and instead states where
+			 * that tab is; the chevron toggles the expansion.
 			 * @param props - the normalized snapshot, the tab-jump callback, and the team dictionary.
 			 * @returns the dock bar.
 			 */
-			function TeamDockPanel({ snapshot, openTeamTab, t }) {
+			function TeamDockPanel({ sessionId, snapshot, openTeamTab, t }) {
 			    const [collapsed, setCollapsed] = useState(true);
 			    const bodyId = useId();
 			    const counts = deriveTeamDockCounts(snapshot);
@@ -308,7 +321,7 @@ var __dshFactory = (require) => {
 			        ...counts.runningSessions > 0 ? [t('dock.running', { count: counts.runningSessions })] : [],
 			        ...counts.pendingControls > 0 ? [t('dock.pending', { count: counts.pendingControls })] : [],
 			    ].join('\u2002·\u2002');
-			    return (_jsxs("section", { className: styles.root, "data-team-dock": true, "aria-label": t('dock.title'), children: [_jsxs("div", { className: styles.row, children: [_jsxs("button", { type: "button", className: styles.jump, "data-team-dock-jump": true, title: t('dock.jump'), onClick: () => { openTeamTab(); }, children: [_jsx("span", { className: styles.title, "data-dock-title": true, children: t('dock.title') }), readout !== '' && (_jsxs(_Fragment, { children: [_jsx("span", { className: styles.sep, "data-dock-sep": true, "aria-hidden": "true", children: '\u2002·\u2002' }), _jsx("span", { className: styles.readout, "data-dock-readout": true, children: readout })] }))] }), _jsx("button", { type: "button", className: styles.chevron, "data-team-dock-toggle": true, "aria-expanded": !collapsed, "aria-controls": collapsed ? undefined : bodyId, "aria-label": collapsed ? t('dock.expand') : t('dock.collapse'), onClick: () => { setCollapsed(value => !value); }, children: collapsed ? _jsx(IconChevronUpOutlineRegular, {}) : _jsx(IconChevronDownOutlineRegular, {}) })] }), !collapsed && (_jsxs("div", { id: bodyId, className: styles.expanded, "data-team-dock-expanded": true, children: [_jsx("ul", { className: styles.members, children: content.members.length === 0
+			    return (_jsxs("section", { className: styles.root, "data-team-dock": true, "aria-label": t('dock.title'), children: [_jsxs("div", { className: styles.row, children: [_jsxs("button", { type: "button", className: styles.jump, "data-team-dock-jump": true, title: t('dock.jump'), onClick: () => { openTeamTab(sessionId); }, children: [_jsx("span", { className: styles.title, "data-dock-title": true, children: t('dock.title') }), readout !== '' && (_jsxs(_Fragment, { children: [_jsx("span", { className: styles.sep, "data-dock-sep": true, "aria-hidden": "true", children: '\u2002·\u2002' }), _jsx("span", { className: styles.readout, "data-dock-readout": true, children: readout })] }))] }), _jsx("button", { type: "button", className: styles.chevron, "data-team-dock-toggle": true, "aria-expanded": !collapsed, "aria-controls": collapsed ? undefined : bodyId, "aria-label": collapsed ? t('dock.expand') : t('dock.collapse'), onClick: () => { setCollapsed(value => !value); }, children: collapsed ? _jsx(IconChevronUpOutlineRegular, {}) : _jsx(IconChevronDownOutlineRegular, {}) })] }), !collapsed && (_jsxs("div", { id: bodyId, className: styles.expanded, "data-team-dock-expanded": true, children: [_jsx("ul", { className: styles.members, children: content.members.length === 0
 			                            ? _jsx("li", { className: styles.empty, "data-dock-members-empty": true, children: t('dock.members.empty') })
 			                            : content.members.map(member => (_jsxs("li", { className: styles.member, "data-dock-member": true, "data-member-status": member.status, "aria-label": `${member.name} ${t(MEMBER_STATUS_KEYS[member.status])}`, children: [_jsx("span", { className: styles.dotSlot, "aria-hidden": "true", children: _jsx(StateDot, { state: memberDot(member.status) }) }), _jsx("span", { className: styles.name, children: member.name })] }, member.key))) }), _jsx("ul", { className: styles.tasks, children: content.activities.length === 0
 			                            ? _jsx("li", { className: styles.empty, "data-dock-activities-empty": true, children: t('dock.activities.empty') })
@@ -337,7 +350,7 @@ var __dshFactory = (require) => {
 			    const snapshot = useMemo(() => (resolution === undefined ? null : adaptTeamProjection(resolution.team, resolution.perspective)), [resolution]);
 			    if (snapshot === null)
 			        return null;
-			    return _jsx(TeamDockPanel, { snapshot: snapshot, openTeamTab: openTeamTab, t: t });
+			    return _jsx(TeamDockPanel, { sessionId: sessionId, snapshot: snapshot, openTeamTab: openTeamTab, t: t });
 			}
 			Object.defineProperty(exports, "TeamDock", { enumerable: true, get: () => TeamDock });
 			//# sourceMappingURL=TeamDock.js.map
@@ -408,7 +421,7 @@ var __dshFactory = (require) => {
 			/**
 			 * Team conversation view entry: the "团队" tab (P9-T6 collapse). Every
 			 * section — zero state, timeline, members, activity, and the durable
-			 * ledger Events surface — resolves the current session through the vNext
+			 * ledger Events surface — resolves the current session through the Team-mode
 			 * projection path (the per-session projection mirror plus the per-team
 			 * ledger store), cold-pulled once when the mirror lacks the session (the
 			 * frames win), and renders the one-line zero state for every non-team
@@ -445,9 +458,19 @@ var __dshFactory = (require) => {
 			            typeof row['createdAt'] !== 'string' ||
 			            typeof row['generation'] !== 'number' ||
 			            typeof row['memberCount'] !== 'number' ||
-			            (row['defaultWorkspace'] !== undefined && typeof row['defaultWorkspace'] !== 'string')) {
+			            (row['defaultWorkspace'] !== undefined && typeof row['defaultWorkspace'] !== 'string') ||
+			            // ISSUE #826 — the additive liveness accounting is validated when
+			            // PRESENT (absent on hosts that do not compute it: unchanged v3 row).
+			            (row['live'] !== undefined && typeof row['live'] !== 'boolean') ||
+			            (row['cold'] !== undefined &&
+			                (typeof row['cold'] !== 'object' ||
+			                    row['cold'] === null ||
+			                    typeof row['cold']['code'] !== 'string' ||
+			                    typeof row['cold']['cause'] !== 'string' ||
+			                    typeof row['cold']['message'] !== 'string'))) {
 			            return null;
 			        }
+			        const cold = row['cold'];
 			        rows.push({
 			            rootSessionId: row['rootSessionId'],
 			            blueprintId: row['blueprintId'],
@@ -456,6 +479,16 @@ var __dshFactory = (require) => {
 			            createdAt: row['createdAt'],
 			            generation: row['generation'],
 			            memberCount: row['memberCount'],
+			            ...(row['live'] === undefined ? {} : { live: row['live'] }),
+			            ...(cold === undefined
+			                ? {}
+			                : {
+			                    cold: {
+			                        code: cold['code'],
+			                        cause: cold['cause'],
+			                        message: cold['message'],
+			                    },
+			                }),
 			        });
 			    }
 			    return rows;
@@ -1003,17 +1036,21 @@ var __dshFactory = (require) => {
 			    /** Run the row's explicit open-in-Team-mode entry through the face (the two-phase
 			     *  sequence lives in the mount; the row only triggers it and renders the
 			     *  settled typed failure when it comes back). */
-			    const runPickerOpenTeamMode = (rootSessionId) => {
+			    const runPickerOpenTeamMode = (row) => {
 			        const face = openTeamMode;
 			        if (face === undefined)
 			            return;
+			        const rootSessionId = row.rootSessionId;
+			        // R152 — the host's liveness accounting rides the picker row (ISSUE
+			        // #826): a root the host already reports LIVE needs no ensure step.
+			        const liveness = { live: row.live === true };
 			        setRootOpenTeamPending(prev => ({ ...prev, [rootSessionId]: true }));
 			        setRootOpenTeamErrors(prev => {
 			            const next = { ...prev };
 			            delete next[rootSessionId];
 			            return next;
 			        });
-			        void face(rootSessionId).then(outcome => {
+			        void face(rootSessionId, liveness).then(outcome => {
 			            if (!outcome.ok) {
 			                setRootOpenTeamErrors(prev => ({
 			                    ...prev,
@@ -1175,8 +1212,16 @@ var __dshFactory = (require) => {
 			        ? (_jsxs("div", { className: styles.roots, "data-team-roots": true, children: [_jsx("h3", { className: styles.rootsTitle, children: t('view.roots.title') }), _jsx("ul", { className: styles.rootsList, "data-team-roots-list": true, children: teamRoots.rows.map(row => {
 			                        const rowError = rootOpenTeamErrors[row.rootSessionId];
 			                        const rowOrdinaryError = rootOpenOrdinaryErrors[row.rootSessionId];
-			                        return (_jsxs("li", { className: styles.rootRow, "data-team-root-row": true, "data-root-session-id": row.rootSessionId, children: [_jsx("span", { className: styles.rootId, "data-root-id": true, children: row.rootSessionId }), _jsx("span", { "data-root-blueprint": true, children: `${row.blueprintId}@${row.revision}` }), _jsx("span", { "data-root-workspace": true, children: row.defaultWorkspace ?? t('view.roots.noWorkspace') }), _jsx("span", { "data-root-members": true, children: t('view.roots.members', { count: String(row.memberCount) }) }), _jsx("span", { "data-root-created": true, title: row.createdAt, children: row.createdAt }), openTeamMode !== undefined
-			                                    ? (_jsx("button", { type: "button", className: styles.rootRowOpen, "data-team-mode-open-root": row.rootSessionId, disabled: rootOpenTeamPending[row.rootSessionId] === true || undefined, onClick: () => { runPickerOpenTeamMode(row.rootSessionId); }, children: t('view.members.openTeamMode') }))
+			                        return (_jsxs("li", { className: styles.rootRow, "data-team-root-row": true, "data-root-session-id": row.rootSessionId, children: [_jsx("span", { className: styles.rootId, "data-root-id": true, children: row.rootSessionId }), _jsx("span", { "data-root-blueprint": true, children: `${row.blueprintId}@${row.revision}` }), _jsx("span", { "data-root-workspace": true, children: row.defaultWorkspace ?? t('view.roots.noWorkspace') }), _jsx("span", { "data-root-members": true, children: t('view.roots.members', { count: String(row.memberCount) }) }), _jsx("span", { "data-root-created": true, title: row.createdAt, children: row.createdAt }), row.cold !== undefined
+			                                    ? (_jsx("div", { className: styles.legacyNote, "data-team-root-cold": true, "data-team-root-cold-cause": row.cold.cause, children: t('view.roots.cold', {
+			                                            code: row.cold.code,
+			                                            cause: row.cold.cause,
+			                                            message: row.cold.message,
+			                                        }) }))
+			                                    : row.live === false
+			                                        ? (_jsx("span", { className: styles.legacyNote, "data-team-root-not-live": true, children: t('view.roots.notLive') }))
+			                                        : null, openTeamMode !== undefined
+			                                    ? (_jsx("button", { type: "button", className: styles.rootRowOpen, "data-team-mode-open-root": row.rootSessionId, disabled: rootOpenTeamPending[row.rootSessionId] === true || undefined, onClick: () => { runPickerOpenTeamMode(row); }, children: t('view.members.openTeamMode') }))
 			                                    : null, openOrdinaryMode !== undefined
 			                                    ? (_jsx("button", { type: "button", className: styles.rootRowOpen, "data-team-ordinary-open-root": row.rootSessionId, disabled: rootOpenOrdinaryPending[row.rootSessionId] === true || undefined, title: t('view.members.openOrdinaryMode.hint'), onClick: () => { runPickerOpenOrdinaryMode(row.rootSessionId); }, children: t('view.members.openOrdinaryMode') }))
 			                                    : null, rowOrdinaryError !== undefined
@@ -1303,8 +1348,18 @@ var __dshFactory = (require) => {
 			                })
 			                : null;
 			        return (_jsx("div", { className: styles.zero, "data-team-zero": true, children: _jsxs("div", { className: styles.zeroInner, children: [_jsx("p", { className: styles.zeroText, "data-team-projection-status": zeroStatus, children: zeroStatusLine }), refreshButton, legacyNote !== null && (_jsx("p", { className: styles.legacyNote, "data-legacy-note": true, children: legacyNote })), rootsNote !== null && (_jsx("p", { className: styles.legacyNote, "data-roots-note": true, children: rootsNote })), rootsList, creationOpen
-			                        ? _jsx(TeamCreationPanel, { listCatalog: creation.listCatalog, getCatalog: creation.getCatalog, probeCompatibility: creation.probeCompatibility, teamCreate: creation.teamCreate, teamAdmitInitialWork: creation.teamAdmitInitialWork, openCreatedSession: creation.openCreatedSession, onCreated: () => setCreationOpen(false), pullProjection: pullProjection, listAgentPresets: creation.listAgentPresets, workspaces: workspaceOptions, handoffSource: handoffSource, handoffFace: handoff, draft: intentDraft, onDraftChange: setIntentDraft, onCancel: () => setCreationOpen(false), t: t })
-			                        : (_jsx("button", { type: "button", className: styles.zeroStart, "data-intent-start-here": true, onClick: () => setCreationOpen(true), children: t('intent.startHere') }))] }) }));
+			                        ? _jsx(TeamCreationPanel, { listCatalog: creation.listCatalog, getCatalog: creation.getCatalog, probeCompatibility: creation.probeCompatibility, teamCreate: creation.teamCreate, teamAdmitInitialWork: creation.teamAdmitInitialWork, openCreatedSession: creation.openCreatedSession, announceCreatedTeam: creation.announceCreatedTeam, onCreated: () => setCreationOpen(false), pullProjection: pullProjection, listAgentPresets: creation.listAgentPresets, workspaces: workspaceOptions, handoffSource: handoffSource, handoffFace: handoff, draft: intentDraft, onDraftChange: setIntentDraft, onCancel: () => setCreationOpen(false), t: t })
+			                        : (_jsx("button", { type: "button", className: styles.zeroStart, "data-intent-start-here": true, onClick: () => {
+			                                // R157 (R152-B): same rule as the sidebar entry — with exactly
+			                                // one registered Workspace, start the draft on it instead of
+			                                // creating a team that belongs to no workspace.
+			                                if (workspaceViews?.length === 1) {
+			                                    const only = workspaceViews[0]?.workspaceId;
+			                                    if (only !== undefined)
+			                                        setIntentDraft(draft => draft.workspaceId === null ? { ...draft, workspaceId: only } : draft);
+			                                }
+			                                setCreationOpen(true);
+			                            }, children: t('intent.startHere') }))] }) }));
 			    }
 			    // `team-ready` is derived from `snapshot !== null` (which is derived
 			    // from a resolved mirror), so this re-check is a guaranteed no-op — it
@@ -1349,11 +1404,13 @@ var __dshFactory = (require) => {
 			const resolveTeamReadState = __imp54.resolveTeamReadState;
 			const __imp55 = __req("state/team-session-resolution.js");
 			const resolveTeamProjection = __imp55.resolveTeamProjection;
-			const __imp56 = __req("transport/team-remote-client.js");
-			const createTeamRemoteClient = __imp56.createTeamRemoteClient;
-			const __imp57 = __req("ui/locales.js");
-			const en = __imp57.en;
-			const zh = __imp57.zh;
+			const __imp56 = __req("model/team-dock-model.js");
+			const resolveDockEntryAction = __imp56.resolveDockEntryAction;
+			const __imp57 = __req("transport/team-remote-client.js");
+			const createTeamRemoteClient = __imp57.createTeamRemoteClient;
+			const __imp58 = __req("ui/locales.js");
+			const en = __imp58.en;
+			const zh = __imp58.zh;
 			/**
 			 * P9-T9 (P9-S6) — the unique client mount of the dsh-agent-team Cordis
 			 * client plugin.
@@ -1403,21 +1460,83 @@ var __dshFactory = (require) => {
 			 * TS only. @module @dsh-agent-team/client/plugin/team-mount-core
 			 */
 			/**
-			 * The injected services (only the seams the mount actually reads — the
-			 * legacy precedent's `uiConversation` edge is dropped: vNext registers no
-			 * conversation chat node, so the marker event face is never consumed).
+			 * The injected services (only the seams the mount actually reads — Team-mode
+			 * registers NO conversation chat node, so the legacy marker event face is
+			 * never consumed; `uiConversation` is injected for its UserText DISPLAY
+			 * registry only, see issue #851 below).
 			 * `remote.agentPresets` is the dotted traced-namespace service itself: a
 			 * `ctx.remote.<ns>` read is authorized by the context proxy under that
 			 * dotted key, so the bare `remote` service alone does not open the
 			 * namespace. PD-34 adds `remote.goals` / `remote.session` for the SAME
 			 * reason: the per-Member Stop must ride the public `/api/goals/*` and
 			 * `/api/session/cancel` commands, never a client-side imitation.
+			 * Issue #832 adds `workspaces`: the created-root workspace attach reads the
+			 * public Workspace client service (the SAME one the UI-workspace renderer
+			 * injects) — no private store reach.
+			 * Issue #851 adds `uiConversation`: the created Root's initial work is
+			 * delivered as `[team-root-work requestToken=…] <body>` (the model-side
+			 * dedupe identity, frozen by the runtime contract). The bubble must not show
+			 * that transport envelope, so the mount registers ONE UserText display rule
+			 * through the public seam — a display transform, not a conversation chat
+			 * node. `userText` itself is host-version-dependent (absent on the pinned
+			 * 0.2.0-rc.2 tree), hence the optional read below.
 			 */
-			const inject = ['slots', 'locale', 'sessions', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'];
+			const inject = ['slots', 'locale', 'uiConversation', 'sessions', 'workspaces', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'];
 			Object.defineProperty(exports, "inject", { enumerable: true, get: () => inject });
 			/** Stable Cordis plugin name of the dsh-agent-team client half. */
 			const name = 'dsh-agent-team-client';
 			Object.defineProperty(exports, "name", { enumerable: true, get: () => name });
+			/**
+			 * Issue #851 — the transport envelope the runtime prepends to a Root's
+			 * initial work: `[team-root-work requestToken=…] <body>`
+			 * (`root-delivery.mjs`'s `rootWorkText`). It is the MODEL-SIDE dedupe
+			 * identity (the model must keep receiving it), not something the user
+			 * typed, so only the DRAWN text hides it.
+			 */
+			const ROOT_WORK_ENVELOPE = /^\[team-root-work requestToken=[^\]\s]+\]/;
+			/** The registered UserText rule ID (stable across reloads; duplicates throw). */
+			const TEAM_ENVELOPE_RULE_ID = 'team-root-work-envelope';
+			Object.defineProperty(exports, "TEAM_ENVELOPE_RULE_ID", { enumerable: true, get: () => TEAM_ENVELOPE_RULE_ID });
+			/**
+			 * Create the UserText rule that hides a LEADING `[team-root-work
+			 * requestToken=…]` envelope from the drawn user bubble (issue #851).
+			 *
+			 * It returns a `text` node with `data.display: ''` over the envelope plus
+			 * its single trailing space, so the bubble starts at the user's own words.
+			 * The node's `data.text` is the exact source substring (the host contract
+			 * keeps source coordinates intact), and the message text, copy actions and
+			 * the model input are untouched — only rendering changes.
+			 *
+			 * Only an envelope at the START of a line is matched: a `[team-root-work …]`
+			 * quoted inside ordinary prose stays visible.
+			 * @returns the rule (order 100: after the credential matcher, before the
+			 *   plain-text fallback).
+			 */
+			function createTeamEnvelopeTextRule() {
+			    return {
+			        id: TEAM_ENVELOPE_RULE_ID,
+			        order: 100,
+			        match: (text, from) => {
+			            let start = text.indexOf('[team-root-work ', from);
+			            while (start !== -1) {
+			                const atLineStart = start === 0 || text[start - 1] === '\n';
+			                const match = atLineStart ? ROOT_WORK_ENVELOPE.exec(text.slice(start)) : null;
+			                if (match !== null) {
+			                    const covered = start + match[0].length + (text[start + match[0].length] === ' ' ? 1 : 0);
+			                    return {
+			                        id: 'text',
+			                        start,
+			                        end: covered,
+			                        data: { text: text.slice(start, covered), display: '' },
+			                    };
+			                }
+			                start = text.indexOf('[team-root-work ', start + 1);
+			            }
+			            return undefined;
+			        },
+			    };
+			}
+			Object.defineProperty(exports, "createTeamEnvelopeTextRule", { enumerable: true, get: () => createTeamEnvelopeTextRule });
 			/**
 			 * The 0.1.7 "current main-view session" read in FIRST-PARTY ORDER (the
 			 * upstream `ui-session` `publishMain`): the previously resolved id is
@@ -1452,12 +1571,24 @@ var __dshFactory = (require) => {
 			 * @param ctx - the Cordis client plugin context (the six public seams + effect).
 			 * @param opts - the plugin row config (the `dshHome` bind) and the three
 			 *   concrete components (the `.tsx` entries).
+			 * @returns the mount's client-local inspectable records (the Issue #832
+			 *   created-root workspace attach outcomes).
 			 */
 			function applyTeamMount(ctx, opts) {
 			    const { config, components } = opts;
 			    // (1) The team locale dictionaries (the renderer rebinds on locale change).
 			    ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-agent-team: dictionaries');
 			    const t = ctx.locale.bind(NS);
+			    // (1b) Issue #851 — hide the initial-work TRANSPORT envelope from the drawn
+			    // user bubble. The stored message text and the model input keep it (the
+			    // host contract makes `display` display-only), and a host without the
+			    // UserText registry (pinned 0.2.0-rc.2) simply keeps the old rendering.
+			    ctx.effect(() => {
+			        const userText = ctx.uiConversation?.userText;
+			        if (userText === undefined)
+			            return () => { };
+			        return userText.register(createTeamEnvelopeTextRule());
+			    }, 'dsh-agent-team: user-text envelope');
 			    // (2) The frozen Remote client on the one seam channel.
 			    const teamRemote = createTeamRemoteClient(ctx.connection.rpc);
 			    // (3) The per-team store registries + the teardown effect (disposers run
@@ -1698,14 +1829,27 @@ var __dshFactory = (require) => {
 			    // refresh — the typed error lane stays loud, nothing is swallowed).
 			    // No new global store, no private store reach: the public `sessions`
 			    // seam only (CORE PATCH BUDGET = 0).
-			    const openTeamMode = async (rootSessionId) => {
-			        const result = await teamRemote.ensureRootLive(rootSessionId);
-			        if (result.ok === false) {
-			            // The ensure failed typed: never open, never mark, never refresh
-			            // (a stale mark from a prior attempt of the same root is cleared
-			            // too; the typed failure rides the UI's explicit error lane).
-			            openModeByRoot.delete(rootSessionId);
-			            return { ok: false, code: result.error.code, message: result.error.message };
+			    const openTeamMode = async (rootSessionId, liveness) => {
+			        // R152 (governed-row reachability) — the ensure GUARANTEE is needed only
+			        // when liveness is genuinely unknown. When the host's own roots read
+			        // already reports the root LIVE (`row.live === true`, ISSUE #826
+			        // accounting), the ensure step is skipped and the native open proceeds
+			        // directly. This is the documented discipline of the round-83 table
+			        // (`team.ensureRootLive` is `agent-execution`, refused on a governed
+			        // row: "the client only calls it when liveness is genuinely unknown"),
+			        // which the previous unconditional call contradicted: every governed
+			        // row answered `ADMISSION_REMOTE_UNAVAILABLE` and the GUI had no way
+			        // back into a live team. A root with `live !== true` keeps the
+			        // original sequence verbatim (typed failure, no open, no mark).
+			        if (liveness?.live !== true) {
+			            const result = await teamRemote.ensureRootLive(rootSessionId);
+			            if (result.ok === false) {
+			                // The ensure failed typed: never open, never mark, never refresh
+			                // (a stale mark from a prior attempt of the same root is cleared
+			                // too; the typed failure rides the UI's explicit error lane).
+			                openModeByRoot.delete(rootSessionId);
+			                return { ok: false, code: result.error.code, message: result.error.message };
+			            }
 			        }
 			        // (b) only AFTER the guarantee settled: the native switch.
 			        ctx.uiWorkspace.openSession(rootSessionId);
@@ -1820,23 +1964,381 @@ var __dshFactory = (require) => {
 			    // `UiWorkspace.openSession`). Try the plain open; on failure re-pull the
 			    // host-authoritative list once, then retry. A failure that survives the
 			    // retry rethrows (the panel's typed error lane keeps it loud).
-			    const openCreatedSession = (sessionId) => {
-			        try {
-			            ctx.uiWorkspace.openSession(sessionId);
-			            return Promise.resolve();
-			        }
-			        catch {
-			            return ctx.sessions.refresh().then(() => {
-			                ctx.uiWorkspace.openSession(sessionId);
+			    //
+			    // (9.2) Issue #832 — the created-root WORKSPACE COMPLETION. The host
+			    // attaches a root to a Workspace only when the create request named one
+			    // (`s6-remote.ts`: `if (requestedWorkspace !== undefined)`). With no
+			    // workspace selected the root belongs to NO Workspace, so the host
+			    // composer stays inert on it (「选择一个工作区开始」) and the fresh team
+			    // is a dead end. The completion runs AFTER a successful open, only for
+			    // roots THIS mount created through `teamCreate` (the recorded intent):
+			    // already-attached → no-op; otherwise register the path as a Workspace
+			    // (the selected path, else the durable `defaultWorkspace` the create
+			    // response carried, else the root session's host-reported cwd) and
+			    // attach the root through the DOCUMENTED COLD RETRY of the v2 create
+			    // (`team.create` with `workspace` on an already-bound root: the host
+			    // re-drives its own `Workspace.attachSession`).
+			    //
+			    // ROUND 176 — WHY NOT `session/create {workspaceId, sessionId}` (the
+			    // shipped .36 route): on 0.2.2-rc.5 that command reuses a session ONLY
+			    // when it is ALREADY a member of the named workspace
+			    // (`session-controller/src/commands.ts`, the `reusable` predicate), so
+			    // for a root that is in no workspace it mints a NEW session, attaches
+			    // THAT one, and answers `ok:true` with a different `sessionId` — a false
+			    // success (measured on r176-w2: holders=0, one junk session per call).
+			    // rc.5 serves no remote command that attaches an EXISTING session, so the
+			    // completion runs through a seam BOTH host versions serve. The outcome is
+			    // never reported from the envelope alone: `attached` requires the live
+			    // snapshot to show the membership (`attach-unconfirmed` otherwise), so
+			    // that false success cannot recur.
+			    //
+			    // Idempotent by construction: the membership check runs on the live
+			    // workspace snapshot every attempt, `workspaces.create` is idempotent by
+			    // path upstream, the host `attachSession` is idempotent, and a repeated
+			    // cold retry re-drives the same durable snapshot. A failure never fails
+			    // the creation: it is recorded typed (the handle) and the open resolves.
+			    const createdRootWorkspaceIntent = new Map();
+			    const rootWorkspaceAttachOutcomes = new Map();
+			    const messageOf = (error) => error instanceof Error ? error.message : String(error);
+			    // The durable `defaultWorkspace` path of a `team.create` success value:
+			    // the path the host bound as the TeamSession's Workspace (a create that
+			    // named no `workspace` inherits the host default). Structural read on
+			    // purpose — the envelope is lossless JSON, and a host that does not carry
+			    // the field simply yields `undefined`.
+			    const durableDefaultWorkspaceOf = (response) => {
+			        if (response.ok !== true)
+			            return undefined;
+			        const data = response.value.data;
+			        if (data === null || typeof data !== 'object')
+			            return undefined;
+			        const durable = data.durable;
+			        if (durable === null || typeof durable !== 'object')
+			            return undefined;
+			        const teamSession = durable.teamSession;
+			        if (teamSession === null || typeof teamSession !== 'object')
+			            return undefined;
+			        const path = teamSession.defaultWorkspace;
+			        return typeof path === 'string' && path.length > 0 ? path : undefined;
+			    };
+			    /**
+			     * The attach is REPORTED from the live Workspace snapshot, never from the
+			     * command envelope: the write is durable before the RPC answers, but the
+			     * client feed may lag one increment, so up to ~1 s of reads is polled.
+			     * @param sessionId - the root whose membership to observe.
+			     * @returns the holding row, or `undefined` when no row lists the session.
+			     */
+			    const confirmRootMembership = async (sessionId) => {
+			        for (let attempt = 0; attempt < 10; attempt += 1) {
+			            const row = ctx.workspaces?.list
+			                .getSnapshot()
+			                .items.find((candidate) => candidate.sessionIds.includes(sessionId));
+			            if (row !== undefined)
+			                return row;
+			            await new Promise((resolve) => {
+			                setTimeout(resolve, 100);
 			            });
 			        }
+			        return undefined;
 			    };
-			    // (10) D-T9-4 degraded no-op: Seam 4 (cross-entry view activation) is
-			    // ABSENT in the served web app, and the seam map forbids private store
-			    // reach, DOM hacks (the legacy tab click), or a new framework extension.
-			    // The dock's jump button is its title button; clicking it activates the
-			    // dock entry's own session context through the ordinary renderer path.
-			    const openTeamTab = () => { };
+			    const attachCreatedRootToWorkspace = async (sessionId) => {
+			        const workspaces = ctx.workspaces;
+			        if (workspaces === undefined || workspaces.list === undefined) {
+			            return {
+			                ok: false,
+			                state: 'workspaces-unavailable',
+			                sessionId,
+			                code: 'ROOT_WORKSPACE_SERVICE_UNAVAILABLE',
+			                message: 'the composition serves no public workspaces client service',
+			            };
+			        }
+			        // Already a member of ANY workspace → nothing to register, nothing to
+			        // re-attach (the host may have attached it for a with-workspace create,
+			        // or a previous attempt of this same client already did).
+			        const snapshot = workspaces.list.getSnapshot();
+			        const member = snapshot.items.find((row) => row.sessionIds.includes(sessionId));
+			        if (member !== undefined) {
+			            return {
+			                ok: true,
+			                state: 'already-attached',
+			                sessionId,
+			                workspaceId: member.workspaceId,
+			                path: member.path,
+			            };
+			        }
+			        // The path to register, in the host's own order of authority: the
+			        // durable `defaultWorkspace` the create response carried (the CANONICAL
+			        // path the host actually bound — and the exact string its cold-retry
+			        // comparison restates), else the path the create request selected (the
+			        // host would have attached that one, so this is the self-heal lane),
+			        // else the root session's host-reported cwd (the cwd the host minted it
+			        // with). R178 (issue #832): the durable key comes FIRST because the
+			        // picker's spelling of a path is not authoritative — the host compares
+			        // canonically (`TEAM_CREATE_WORKSPACE_MISMATCH`), so a non-canonical
+			        // `selectedPath` would fail the retry and leave the root unattached.
+			        const intent = createdRootWorkspaceIntent.get(sessionId);
+			        const sessionCwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd;
+			        const path = intent?.defaultWorkspace ?? intent?.selectedPath ?? sessionCwd;
+			        if (path === undefined || path.length === 0) {
+			            return {
+			                ok: false,
+			                state: 'path-unresolved',
+			                sessionId,
+			                code: 'ROOT_WORKSPACE_PATH_UNRESOLVED',
+			                message: `no selected workspace path, no durable defaultWorkspace and no host-reported cwd for root "${sessionId}"`,
+			            };
+			        }
+			        // The cold retry must restate the SAME blueprint identity the create
+			        // bound (the host refuses a foreign snapshot, `TEAM_CREATE_BLUEPRINT_MISMATCH`).
+			        const blueprintId = intent?.blueprintId;
+			        if (blueprintId === undefined || blueprintId.length === 0) {
+			            return {
+			                ok: false,
+			                state: 'plan-unavailable',
+			                sessionId,
+			                path,
+			                code: 'ROOT_WORKSPACE_PLAN_UNAVAILABLE',
+			                message: `no recorded create plan (blueprint identity) for root "${sessionId}"`,
+			            };
+			        }
+			        // A Workspace row for the same path may already exist (registered but
+			        // not yet holding this session): reuse it — never a second row.
+			        const existing = snapshot.items.find((row) => row.path === path);
+			        let workspaceId;
+			        if (existing !== undefined) {
+			            workspaceId = existing.workspaceId;
+			        }
+			        else {
+			            try {
+			                const created = await workspaces.create({ path });
+			                workspaceId = created.workspaceId;
+			            }
+			            catch (error) {
+			                return {
+			                    ok: false,
+			                    state: 'workspace-create-failed',
+			                    sessionId,
+			                    path,
+			                    code: 'ROOT_WORKSPACE_CREATE_FAILED',
+			                    message: messageOf(error),
+			                };
+			            }
+			        }
+			        // THE ATTACH — the documented cold retry of the v2 create: an
+			        // already-bound root re-drives the host's own `Workspace.attachSession`
+			        // (idempotent upstream). Works on every supported host version; there
+			        // is no remote command that attaches an EXISTING session elsewhere
+			        // (round 176: `session/create` reuses only a session already in the
+			        // named workspace and otherwise mints a different one).
+			        let response;
+			        try {
+			            response = await teamRemote.teamCreate({
+			                rootSessionId: sessionId,
+			                blueprintId,
+			                ...(intent?.blueprintRevision === undefined
+			                    ? {}
+			                    : { blueprintRevision: intent.blueprintRevision }),
+			                workspace: path,
+			            });
+			        }
+			        catch (error) {
+			            return {
+			                ok: false,
+			                state: 'attach-failed',
+			                sessionId,
+			                workspaceId,
+			                path,
+			                code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+			                message: messageOf(error),
+			            };
+			        }
+			        if (response.ok !== true) {
+			            return {
+			                ok: false,
+			                state: 'attach-failed',
+			                sessionId,
+			                workspaceId,
+			                path,
+			                code: response.error.code,
+			                message: response.error.message,
+			            };
+			        }
+			        // TRUTHFUL CONFIRMATION — the host answered ok, but the outcome is
+			        // `attached` ONLY when the live snapshot shows the membership. This is
+			        // the belt for the round-176 false success (`ok:true` for a DIFFERENT
+			        // session id leaves `holders=0` and the user still sees 「未分组」).
+			        const holder = await confirmRootMembership(sessionId);
+			        if (holder === undefined) {
+			            return {
+			                ok: false,
+			                state: 'attach-unconfirmed',
+			                sessionId,
+			                workspaceId,
+			                path,
+			                code: 'ROOT_WORKSPACE_ATTACH_UNCONFIRMED',
+			                message: `the host accepted the workspace attach for root "${sessionId}" but no Workspace row lists it`,
+			            };
+			        }
+			        return {
+			            ok: true,
+			            state: 'attached',
+			            sessionId,
+			            workspaceId: holder.workspaceId,
+			            path: holder.path,
+			        };
+			    };
+			    const openCreatedSession = async (sessionId) => {
+			        // Issue #832: only roots created by THIS mount's `team.create` are
+			        // eligible; the intent is consumed by the attempt (a replayed
+			        // create/open re-records it, so the membership check decides again).
+			        //
+			        // R178 (issue #832, round 178): the completion runs BEFORE the main view
+			        // is opened, not after it. The host composer's `inert` predicate
+			        // (`ConversationContent`: `hero && chipTitle === undefined`) is fed by
+			        // the CLIENT Workspace mirror's `sessionIds` membership; a blank root
+			        // paints in hero posture, so opening first showed 「选择一个工作区开始」
+			        // with a dead composer until (or unless) a workspace follow frame
+			        // arrived. `attachCreatedRootToWorkspace` waits for that mirror to list
+			        // the root (`confirmRootMembership`), so completing first means the
+			        // first paint already has a Workspace row and the composer is live.
+			        if (createdRootWorkspaceIntent.has(sessionId)) {
+			            // The completion's last-resort path is the root's host-reported cwd, read
+			            // from this list. The host-created root may not be in it yet (the open's
+			            // own refresh used to cover that) — pull once, never fatally.
+			            if (ctx.sessions.list.getSnapshot().byId[sessionId] === undefined) {
+			                try {
+			                    await ctx.sessions.refresh();
+			                }
+			                catch {
+			                    // degrade: the completion reports `path-unresolved` instead
+			                }
+			            }
+			            try {
+			                rootWorkspaceAttachOutcomes.set(sessionId, await attachCreatedRootToWorkspace(sessionId));
+			            }
+			            catch (error) {
+			                rootWorkspaceAttachOutcomes.set(sessionId, {
+			                    ok: false,
+			                    state: 'attach-failed',
+			                    sessionId,
+			                    code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+			                    message: messageOf(error),
+			                });
+			            }
+			            finally {
+			                createdRootWorkspaceIntent.delete(sessionId);
+			            }
+			        }
+			        try {
+			            ctx.uiWorkspace.openSession(sessionId);
+			        }
+			        catch {
+			            await ctx.sessions.refresh();
+			            ctx.uiWorkspace.openSession(sessionId);
+			        }
+			    };
+			    // (10) D-T9-4 degraded no-op — RE-VERIFIED and now self-explaining (R145,
+			    // issue #832). Seam 4 (cross-entry view activation) is ABSENT in the served
+			    // web app, and the seam map forbids private store reach, DOM hacks (the
+			    // legacy tab click), or a new framework extension. This round pinned the
+			    // absence to exact lines of the pinned 0.2.0-rc.2 source: the visible tab is
+			    // the per-session Conversation store cell `useStore(s => s.view)`
+			    // (`skeleton/ConversationSession.tsx` L63-64), written ONLY by the
+			    // header/view entries' injected `selectView` / `openView`
+			    // (`contract/slots.ts` L320-345; `apply.ts` L413-416) — while
+			    // `ctx.get('uiConversation')` offers just `binding(s).activate(target)`,
+			    // which fills the monotonic DATA-target set and never writes that cell
+			    // (`conversation/assembly.ts` L237-262; `apply.ts` L193-199), and the dock's
+			    // `conversation.input.dock` owner props are `InputZone` (session + input)
+			    // with no view-selection callback. The seam we need is a service-level
+			    // `selectView` (or the store handle on `InputZone`); a core patch is out of
+			    // budget (CORE PATCH BUDGET = 0) and localStorage/DOM reach is forbidden.
+			    //
+			    // So the click stays a no-op that no longer leaves the user guessing: it
+			    // surfaces the actionable hint through the host's DOCUMENTED business-
+			    // notification seam (`conversation.input.for(actx).notify`, upstream
+			    // `contract/input.ts` L~190: "business notifications render through here"),
+			    // routed to the clicked session's composer.
+			    const hintTeamTab = (sessionId) => {
+			        try {
+			            const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId);
+			            if (actx === undefined)
+			                return;
+			            const conversation = actx.get('conversation');
+			            conversation?.input?.for(actx).notify('info', t('dock.jumpHint'));
+			        }
+			        catch {
+			            // Best-effort by contract: a scope torn down mid-click (or a host
+			            // without the notice seam) must not turn a dock click into an error.
+			        }
+			    };
+			    // R160/R161 (issue #832) — the click is no longer ALWAYS the hint, and the
+			    // hint is no longer a lie. Live measurement of the reported dead end on the
+			    // installed `.29` bytes showed what the hero actually is: the browser
+			    // restores the Team root session, and that session is still BLANK, so the
+			    // host hides the whole header chrome (`conversation.session.header` gets
+			    // `hideChrome: true` while `session.blank`, so no 对话/轨迹/团队 tabs exist
+			    // yet — upstream `skeleton/ConversationHeader.tsx` L24 +
+			    // `ConversationSession.tsx` L66). The team page was therefore unreachable
+			    // for a real reason, not for lack of a session to open: the tab strip only
+			    // appears with the first message. R161 fixed the COPY for that state (the
+			    // old notice pointed at a tab strip that is not on screen); the structural
+			    // half stays the documented `CORE_SEAM_BLOCKER` (no service-level
+			    // `selectView`, and blank chrome is a host rule).
+			    //
+			    // When the dock's session resolves to a team and is NOT the page's current
+			    // main-view session, a plain native open IS available (the same robust open
+			    // the creation path uses — no `ensureRootLive`, so a governed row never
+			    // meets the `agent-execution` refusal). Only when the user already sits on
+			    // that session does the view-tab notice apply. A failed open degrades to the
+			    // notice: the click is a navigation convenience, never an error surface.
+			    const openTeamTab = (sessionId) => {
+			        const resolution = resolveTeamProjection(mirrorStore.getSnapshot(), sessionId);
+			        const currentSessionId = resolveCurrentMainSessionId(watchedMainId, ctx.sessions);
+			        const action = resolveDockEntryAction({
+			            sessionId,
+			            currentSessionId,
+			            teamResolved: resolution !== undefined,
+			        });
+			        if (action === 'hint') {
+			            hintTeamTab(sessionId);
+			            return;
+			        }
+			        void openCreatedSession(sessionId).catch(() => { hintTeamTab(sessionId); });
+			    };
+			    // ISSUE #834 (round 147) — the durable creation-progress notice. The
+			    // panel's terminal success is otherwise only visible while the
+			    // modal/overlay is open; here the same DOCUMENTED business-notification
+			    // seam used by the dock hint (`conversation.input.for(actx).notify`) puts
+			    // a line into the NEW root session's own conversation, which outlives the
+			    // panel. The just-created root may not be in the client list store yet
+			    // (the list increment rides the stream and lags the RPC), so a missing
+			    // scope gets ONE host-list re-pull + retry — the same robust-open
+			    // rationale as (9). Best-effort by contract: a torn-down scope or a host
+			    // without the notice seam must not turn a successful creation into an
+			    // error.
+			    const announceCreatedTeam = (sessionId) => {
+			        const notify = () => {
+			            try {
+			                const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId);
+			                if (actx === undefined)
+			                    return false;
+			                const conversation = actx.get('conversation');
+			                conversation?.input?.for(actx).notify('info', t('intent.createdNotice'));
+			                return true;
+			            }
+			            catch {
+			                return true;
+			            }
+			        };
+			        if (notify())
+			            return;
+			        void ctx.sessions.refresh().then(() => {
+			            notify();
+			        }).catch(() => {
+			            // A failed re-pull leaves the notice unsent; creation itself already
+			            // succeeded and must not be reported as failed.
+			        });
+			    };
 			    // (11b) team-view-sync-complete (frozen decisions 2 + 5; PR #35
 			    // follow-up — the READ-STATE-DRIVEN round, frozen §1.2): the
 			    // mount-level per-SESSION REFRESH COORDINATOR — the client-owned
@@ -1933,9 +2435,11 @@ var __dshFactory = (require) => {
 			        return { status: 'transport-loss', receivedGeneration: null };
 			    });
 			    // (12) The S5-A New Team creation face (frozen Remote wrappers + the
-			    // native seam members; the seam-6 preset mapping filters the `broken`
-			    // rows before the UI sees them — 0.1.7: no `trust` field to drop, the
-			    // 0.1.5 lane was removed from the upstream roster row).
+			    // native seam members; the seam-6 preset mapping carries the `broken`
+			    // rows through with their host diagnostic — R168, operator-measured: the
+			    // shipped `team-standard`/`team-cordis` presets were broken on a supported
+			    // host and the dialog showed neither them nor the reason. 0.1.7: no
+			    // `trust` field to drop, that lane was removed from the upstream row).
 			    const creation = {
 			        listCatalog: () => teamRemote.catalogList(),
 			        getCatalog: (params) => teamRemote.catalogGet(params),
@@ -1944,9 +2448,32 @@ var __dshFactory = (require) => {
 			        // v2 wrappers (contract version 2): the workspace-aware CREATE-ONLY
 			        // `team.create` and the v2-only `team.admitInitialWork`. Every
 			        // non-create wrapper on `teamRemote` stays on the frozen v1 default.
-			        teamCreate: (params) => teamRemote.teamCreate(params),
+			        teamCreate: async (params) => {
+			            // Issue #832: record the create intent BEFORE the RPC — the open that
+			            // follows it is the only place the created root can be completed into
+			            // a Workspace. The selected workspace PATH (when the request names
+			            // one) is the preferred registration path; the blueprint identity is
+			            // what the completion's cold retry must restate.
+			            createdRootWorkspaceIntent.set(params.rootSessionId, {
+			                ...(params.workspace === undefined ? {} : { selectedPath: params.workspace }),
+			                blueprintId: params.blueprintId,
+			                ...(params.blueprintRevision === undefined
+			                    ? {}
+			                    : { blueprintRevision: params.blueprintRevision }),
+			            });
+			            const response = await teamRemote.teamCreate(params);
+			            // The durable defaultWorkspace the host bound (the request may have
+			            // named none) — the completion's preferred registration path.
+			            const defaultWorkspace = durableDefaultWorkspaceOf(response);
+			            const intent = createdRootWorkspaceIntent.get(params.rootSessionId);
+			            if (intent !== undefined && defaultWorkspace !== undefined) {
+			                createdRootWorkspaceIntent.set(params.rootSessionId, { ...intent, defaultWorkspace });
+			            }
+			            return response;
+			        },
 			        teamAdmitInitialWork: (params) => teamRemote.teamAdmitInitialWork(params),
 			        openCreatedSession,
+			        announceCreatedTeam,
 			        listAgentPresets: async () => {
 			            // The frozen public seam answers the RemoteResult envelope (the roster
 			            // rides in `value` — the gateway facade never unwraps), so unwrap
@@ -1977,26 +2504,34 @@ var __dshFactory = (require) => {
 			            // every real host was rendered as "chooser closed" and the runtime
 			            // preset control showed the one default row — the state an operator
 			            // reads as "the plugin cannot see the presets". Absence therefore
-			            // behaves exactly like `true`: the full usable roster.
+			            // behaves exactly like `true`: the full roster.
+			            //
+			            // R168 (operator-measured): broken rows are NOT filtered here. The
+			            // panel renders them as disabled options and names their reason; the
+			            // seam only carries the host's own `broken` string through. The
+			            // chooser-closed policy still trims to the provider-flagged default
+			            // row, and a broken DEFAULT row is kept for the same reason (the
+			            // panel must be able to say why it is unusable rather than showing an
+			            // empty roster); fail-visible now means "no default row at all".
 			            const result = await ctx.remote.agentPresets.list();
 			            if (result.ok === false) {
 			                throw new Error(`agentPresets/list: ${result.error.code} ${result.error.message}`);
 			            }
 			            const { presets, modeSelectionEnabled } = result.value;
-			            const usable = presets.filter((row) => row.broken === undefined);
 			            const chooserClosed = modeSelectionEnabled === false;
 			            const visible = chooserClosed
-			                ? usable.filter((row) => row.isDefault === true)
-			                : usable;
+			                ? presets.filter((row) => row.isDefault === true)
+			                : presets;
 			            if (chooserClosed && visible.length === 0) {
 			                throw new Error('agentPresets/list: mode selection is disabled (modeSelectionEnabled=false) ' +
-			                    'but the host roster declares no usable default preset');
+			                    'but the host roster declares no default preset');
 			            }
 			            return visible.map((row) => ({
 			                id: row.id,
 			                name: row.name,
 			                description: row.description,
 			                isDefault: row.isDefault,
+			                broken: row.broken,
 			            }));
 			        },
 			    };
@@ -2245,6 +2780,9 @@ var __dshFactory = (require) => {
 			            teamCreate: creation.teamCreate,
 			            teamAdmitInitialWork: creation.teamAdmitInitialWork,
 			            openCreatedSession: creation.openCreatedSession,
+			            // ISSUE #834: the post-create progress notice (lands in the NEW
+			            // root session's conversation, outliving the overlay).
+			            announceCreatedTeam: creation.announceCreatedTeam,
 			            // D4-A1: the overlay create-success refresh (the same
 			            // generation-safe pull; targets the NEW team's id).
 			            pullProjection,
@@ -2256,6 +2794,12 @@ var __dshFactory = (require) => {
 			            currentSessionId: () => resolveCurrentMainSessionId(watchedMainId, ctx.sessions),
 			        }),
 			    }, components.newTeamEntry));
+			    // (20) The mount handle (Issue #832): the client-local, typed record of
+			    // the created-root workspace completion — inspectable without a UI edit
+			    // and without a console line.
+			    return {
+			        rootWorkspaceAttachOutcome: (rootSessionId) => rootWorkspaceAttachOutcomes.get(rootSessionId),
+			    };
 			}
 			Object.defineProperty(exports, "applyTeamMount", { enumerable: true, get: () => applyTeamMount });
 			/** The locale namespace owned by this plugin (literal type preserved). */
@@ -2494,18 +3038,34 @@ var __dshFactory = (require) => {
 			}
 			Object.defineProperty(exports, "isPersonaPresetFatal", { enumerable: true, get: () => isPersonaPresetFatal });
 			/**
-			 * The default runtime-preset preselect (UI §7.2: `team` is the recommended
-			 * default, not a Team Mode switch). The `team` row wins when present;
-			 * otherwise the row flagged `isDefault`; otherwise no preselect (the user
-			 * picks explicitly).
-			 * @param presets - the seam rows (broken rows already filtered).
+			 * The default runtime-preset preselect (UI §7.2: a team preset is the
+			 * recommended default, not a Team Mode switch). Issue #866: the shipped team
+			 * preset ids are `team-standard` / `team-cordis` (cordis.patch.yml), so the
+			 * literal `team` row is legacy and exists in no real installation. Prefer
+			 * the legacy `team` row for compatibility, then the shipped `team-<family>`
+			 * row matching the host default's family (`standard` → `team-standard`,
+			 * `cordis` → `team-cordis`), then any `team-` row (roster order), then the
+			 * row flagged `isDefault`; otherwise no preselect (the user picks
+			 * explicitly). R168 (operator-measured): a `broken` row never preselects —
+			 * it is visible in the chooser as information, but selecting it by default
+			 * would auto-choose a preset the host cannot mount.
+			 * @param presets - the seam rows (broken rows included, never preselected).
 			 * @returns the preset id to preselect, or `null`.
 			 */
 			function selectDefaultPresetId(presets) {
-			    const team = presets.find(row => row.id === 'team');
+			    const usable = presets.filter(row => row.broken === undefined);
+			    const team = usable.find(row => row.id === 'team');
 			    if (team !== undefined)
 			        return team.id;
-			    const flagged = presets.find(row => row.isDefault);
+			    const flagged = usable.find(row => row.isDefault);
+			    if (flagged !== undefined) {
+			        const family = usable.find(row => row.id === `team-${flagged.id}`);
+			        if (family !== undefined)
+			            return family.id;
+			    }
+			    const shippedTeam = usable.find(row => row.id.startsWith('team-'));
+			    if (shippedTeam !== undefined)
+			        return shippedTeam.id;
 			    return flagged !== undefined ? flagged.id : null;
 			}
 			Object.defineProperty(exports, "selectDefaultPresetId", { enumerable: true, get: () => selectDefaultPresetId });
@@ -2756,7 +3316,7 @@ var __dshFactory = (require) => {
 			}
 			/** The New Team creation panel (UI §3–§9). */
 			function TeamCreationPanel(props) {
-			    const { listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork, openCreatedSession, listAgentPresets, workspaces, handoffSource, handoffFace, draft, onDraftChange, onCancel, t, onCreated, pullProjection, } = props;
+			    const { listCatalog, getCatalog, probeCompatibility, teamCreate, teamAdmitInitialWork, openCreatedSession, listAgentPresets, workspaces, handoffSource, handoffFace, draft, onDraftChange, onCancel, t, onCreated, pullProjection, announceCreatedTeam, } = props;
 			    // -- catalog + per-row details (the §6 picker display names) -------------
 			    const [catalog, setCatalog] = useState(undefined);
 			    const [catalogDetails, setCatalogDetails] = useState({});
@@ -3120,6 +3680,10 @@ var __dshFactory = (require) => {
 			                // UI-initiated mutation updates without F5. Fire-and-forget: the
 			                // store settles failures into its own state, never rejects.
 			                void pullProjection?.(snap.rootSessionId);
+			                // ISSUE #834: the durable "created" feedback lands in the NEW root
+			                // session's conversation BEFORE the owning surface closes, so it is
+			                // still there after the modal/overlay is gone.
+			                announceCreatedTeam?.(snap.rootSessionId);
 			                // Terminal success: the owning surface may close (the entry
 			                // overlay closes only AFTER the deferred initial work settles —
 			                // plan §7 minimum UI constraint).
@@ -3187,6 +3751,8 @@ var __dshFactory = (require) => {
 			                // updates without F5. Non-terminal states (awaiting-decision /
 			                // creation-failed / canceled) never reach this line.
 			                void pullProjection?.(state.rootSessionId);
+			                // ISSUE #834: same post-create notice on the handoff path.
+			                announceCreatedTeam?.(state.rootSessionId);
 			            }
 			        })
 			            .catch(error => {
@@ -3251,6 +3817,11 @@ var __dshFactory = (require) => {
 			    };
 			    const status = panelCompatStatus(draft.blueprintId, checking, compat);
 			    const selectedRow = rows.find(row => row.blueprintId === draft.blueprintId);
+			    // R168 (operator-measured): the host marks an unmountable preset with a
+			    // one-line `broken` diagnostic. The row stays visible (disabled) and a
+			    // draft already pointing at it gets the verbatim reason plus the remedy —
+			    // it is never silently replaced by another preset.
+			    const selectedPresetRow = presets.find(row => row.id === draft.presetId);
 			    return (_jsxs("div", { className: styles.panel, "data-team-creation-panel": true, children: [_jsx("h2", { className: styles.title, children: t('intent.title') }), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.blueprint') }), _jsxs("select", { className: styles.select, "data-intent-blueprint": true, value: draft.blueprintId ?? '', 
 			                        // A FAILED catalog load disables the picker too (loud, never
 			                        // silent: the surface is inert and the verbatim note states why).
@@ -3259,7 +3830,7 @@ var __dshFactory = (require) => {
 			                                return (_jsx("option", { value: row.blueprintId, children: rowDetail !== undefined && rowDetail.displayName !== undefined
 			                                        ? `${rowDetail.displayName} (rev ${String(row.latestRevision)})`
 			                                        : `${row.blueprintId} (rev ${String(row.latestRevision)})` }, row.blueprintId));
-			                            })] })] }), catalog !== undefined && (_jsx("div", { className: styles.catalogActions, children: _jsx("button", { type: "button", className: styles.secondary, "data-intent-refresh-catalog": true, onClick: reloadCatalog, children: t('intent.blueprint.refresh') }) })), catalog !== undefined && !catalog.ok && (_jsx("div", { className: styles.error, "data-intent-error": true, "data-intent-catalog-error": true, children: t('intent.blueprint.error', { message: catalog.message }) })), detail !== undefined && (_jsxs("div", { className: styles.detail, "data-intent-detail": true, children: [detail.displayName !== undefined && (_jsx("span", { className: styles.detailName, "data-intent-detail-name": true, children: detail.displayName })), detail.source !== undefined && (_jsx("span", { className: styles.detailSource, "data-intent-detail-source": true, children: detail.source })), detail.description !== undefined && (_jsx("p", { className: styles.detailDescription, "data-intent-detail-description": true, children: detail.description })), _jsx("span", { className: styles.detailTemplates, "data-intent-detail-templates": true, children: String(detail.templateCount) })] })), selectedRow !== undefined && (_jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.revision') }), _jsx("select", { className: styles.select, "data-intent-revision": true, value: draft.revision === null ? '' : String(draft.revision), onChange: event => setRevision(event.target.value), children: selectedRow.revisions.map(revision => (_jsx("option", { value: String(revision), children: String(revision) }, revision))) })] })), workspaces.length > 0 && (_jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.workspace') }), _jsxs("select", { className: styles.select, "data-intent-workspace": true, value: draft.workspaceId ?? '', onChange: event => setWorkspace(event.target.value), children: [_jsx("option", { value: "", children: t('intent.workspace') }), workspaces.map(option => (_jsx("option", { value: option.id, children: option.title }, option.id)))] })] })), handoffActive && handoffSource !== undefined && (_jsxs("div", { className: styles.handoff, "data-intent-handoff": true, children: [_jsx("span", { className: styles.handoffTitle, "data-intent-handoff-title": true, children: t('handoff.title') }), _jsx("span", { "data-intent-handoff-source": true, children: t('handoff.source', { id: handoffSource.sourceSessionId }) }), _jsxs("label", { "data-intent-handoff-generate": true, children: [_jsx("input", { type: "checkbox", "data-intent-handoff-checkbox": true, checked: handoffEnabled, disabled: creating || handoffCreateBusy ||
+			                            })] })] }), catalog !== undefined && (_jsx("div", { className: styles.catalogActions, children: _jsx("button", { type: "button", className: styles.secondary, "data-intent-refresh-catalog": true, onClick: reloadCatalog, children: t('intent.blueprint.refresh') }) })), catalog !== undefined && !catalog.ok && (_jsx("div", { className: styles.error, "data-intent-error": true, "data-intent-catalog-error": true, children: t('intent.blueprint.error', { message: catalog.message }) })), detail !== undefined && (_jsxs("div", { className: styles.detail, "data-intent-detail": true, children: [detail.displayName !== undefined && (_jsx("span", { className: styles.detailName, "data-intent-detail-name": true, children: detail.displayName })), detail.source !== undefined && (_jsx("span", { className: styles.detailSource, "data-intent-detail-source": true, children: detail.source })), detail.description !== undefined && (_jsx("p", { className: styles.detailDescription, "data-intent-detail-description": true, children: detail.description })), _jsx("span", { className: styles.detailTemplates, "data-intent-detail-templates": true, children: String(detail.templateCount) })] })), selectedRow !== undefined && (_jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.revision') }), _jsx("select", { className: styles.select, "data-intent-revision": true, value: draft.revision === null ? '' : String(draft.revision), onChange: event => setRevision(event.target.value), children: selectedRow.revisions.map(revision => (_jsx("option", { value: String(revision), children: String(revision) }, revision))) })] })), workspaces.length > 0 ? (_jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.workspace') }), _jsxs("select", { className: styles.select, "data-intent-workspace": true, value: draft.workspaceId ?? '', onChange: event => setWorkspace(event.target.value), children: [_jsx("option", { value: "", children: t('intent.workspace.placeholder') }), workspaces.map(option => (_jsx("option", { value: option.id, children: option.title }, option.id)))] }), draft.workspaceId === null && (_jsx("p", { className: styles.hint, "data-intent-workspace-unset": true, children: t('intent.workspace.unsetHint') }))] })) : (_jsx("p", { className: styles.hint, "data-intent-workspace-empty": true, children: t('intent.workspace.emptyHint') })), handoffActive && handoffSource !== undefined && (_jsxs("div", { className: styles.handoff, "data-intent-handoff": true, children: [_jsx("span", { className: styles.handoffTitle, "data-intent-handoff-title": true, children: t('handoff.title') }), _jsx("span", { "data-intent-handoff-source": true, children: t('handoff.source', { id: handoffSource.sourceSessionId }) }), _jsxs("label", { "data-intent-handoff-generate": true, children: [_jsx("input", { type: "checkbox", "data-intent-handoff-checkbox": true, checked: handoffEnabled, disabled: creating || handoffCreateBusy ||
 			                                    handoffCreateState !== null || handoffFailed !== null || handoffCanceled, onChange: event => {
 			                                    const enabled = event.target.checked;
 			                                    setHandoffEnabled(enabled);
@@ -3271,7 +3842,15 @@ var __dshFactory = (require) => {
 			                            message: `${handoffPrepareError.code}: ${handoffPrepareError.message}`,
 			                        }) })), handoffFailure !== null && (_jsxs("div", { className: styles.handoffFailed, "data-intent-handoff-failed": true, "data-intent-handoff-failed-code": handoffFailure.code, "data-intent-handoff-failed-token": handoffRequestToken ?? '', children: [_jsx("p", { children: t('handoff.failed', {
 			                                    message: `${handoffFailure.code}: ${handoffFailure.message}`,
-			                                }) }), _jsxs("div", { className: styles.handoffTriad, children: [handoffActions.includes('retry') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-retry": true, disabled: handoffCreateBusy, onClick: runHandoffRetry, children: t('handoff.retry') })), handoffActions.includes('continue-without-handoff') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-continue": true, disabled: handoffCreateBusy, onClick: continueWithoutHandoff, children: t('handoff.continue') })), handoffActions.includes('cancel') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-cancel": true, disabled: handoffCreateBusy, onClick: cancelHandoff, children: t('handoff.cancel') }))] })] })), handoffCanceled && (_jsx("p", { className: styles.handoffNote, "data-intent-handoff-canceled": true, children: t('handoff.canceled') }))] })), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.preset') }), _jsxs("select", { className: styles.select, "data-intent-preset": true, value: draft.presetId ?? '', disabled: !presetsReady || presets.length === 0, onChange: event => setPreset(event.target.value), children: [!presetsReady && _jsx("option", { value: "", children: t('intent.blueprint.loading') }), presetsReady && presets.length === 0 && _jsx("option", { value: "", children: t('intent.blueprint.empty') }), presets.map(row => (_jsx("option", { value: row.id, children: row.name !== undefined ? row.name : row.id }, row.id)))] })] }), _jsx("p", { className: styles.hint, children: t('intent.preset.hint') }), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.initialWork') }), _jsx("textarea", { className: styles.textarea, "data-intent-initial-work": true, value: draft.initialWork, placeholder: t('intent.initialWork.placeholder'), onChange: event => setInitialWork(event.target.value) })] }), _jsxs("div", { className: styles.compat, "data-intent-compatibility": true, "data-intent-status": status, role: "status", children: [_jsx("span", { className: styles.compatTitle, children: t('intent.compatibility') }), status === 'checking' && (_jsx("p", { className: styles.compatNote, children: t('intent.compatibility.checking') })), status === 'OPEN' && (_jsx("p", { className: styles.compatReady, children: t('intent.compatibility.ready') })), status === 'DEGRADED_ACKNOWLEDGED' && (_jsx("p", { className: styles.compatNote, children: t('intent.compatibility.degraded') })), status === 'unknown' && (_jsx("p", { className: styles.compatUnknown, children: t('intent.compatibility.unknown', {
+			                                }) }), _jsxs("div", { className: styles.handoffTriad, children: [handoffActions.includes('retry') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-retry": true, disabled: handoffCreateBusy, onClick: runHandoffRetry, children: t('handoff.retry') })), handoffActions.includes('continue-without-handoff') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-continue": true, disabled: handoffCreateBusy, onClick: continueWithoutHandoff, children: t('handoff.continue') })), handoffActions.includes('cancel') && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-handoff-cancel": true, disabled: handoffCreateBusy, onClick: cancelHandoff, children: t('handoff.cancel') }))] })] })), handoffCanceled && (_jsx("p", { className: styles.handoffNote, "data-intent-handoff-canceled": true, children: t('handoff.canceled') }))] })), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.preset') }), _jsxs("select", { className: styles.select, "data-intent-preset": true, value: draft.presetId ?? '', disabled: !presetsReady || presets.length === 0, onChange: event => setPreset(event.target.value), children: [!presetsReady && _jsx("option", { value: "", children: t('intent.blueprint.loading') }), presetsReady && presets.length === 0 && _jsx("option", { value: "", children: t('intent.blueprint.empty') }), presetsReady && presets.length > 0 && draft.presetId === null && (_jsx("option", { value: "", disabled: true, children: t('intent.preset.placeholder') })), presets.map(row => {
+			                                const label = row.name !== undefined ? row.name : row.id;
+			                                return (_jsx("option", { value: row.id, disabled: row.broken !== undefined, children: row.broken !== undefined
+			                                        ? t('intent.preset.brokenOption', { preset: label, reason: row.broken })
+			                                        : label }, row.id));
+			                            })] })] }), _jsx("p", { className: styles.hint, children: t('intent.preset.hint') }), selectedPresetRow?.broken !== undefined && (_jsx("p", { className: styles.presetBroken, "data-intent-preset-broken": true, role: "status", children: t('intent.preset.broken', {
+			                    preset: selectedPresetRow.name !== undefined ? selectedPresetRow.name : selectedPresetRow.id,
+			                    reason: selectedPresetRow.broken,
+			                }) })), _jsxs("label", { className: styles.field, children: [_jsx("span", { className: styles.fieldLabel, children: t('intent.initialWork') }), _jsx("textarea", { className: styles.textarea, "data-intent-initial-work": true, value: draft.initialWork, placeholder: t('intent.initialWork.placeholder'), onChange: event => setInitialWork(event.target.value) })] }), _jsxs("div", { className: styles.compat, "data-intent-compatibility": true, "data-intent-status": status, role: "status", children: [_jsx("span", { className: styles.compatTitle, children: t('intent.compatibility') }), status === 'none' && (_jsx("p", { className: styles.compatNote, "data-intent-need-blueprint": true, children: t('intent.compatibility.needBlueprint') })), status === 'checking' && (_jsx("p", { className: styles.compatNote, children: t('intent.compatibility.checking') })), status === 'OPEN' && (_jsx("p", { className: styles.compatReady, children: t('intent.compatibility.ready') })), status === 'DEGRADED_ACKNOWLEDGED' && (_jsx("p", { className: styles.compatNote, children: t('intent.compatibility.degraded') })), status === 'unknown' && (_jsx("p", { className: styles.compatUnknown, children: t('intent.compatibility.unknown', {
 			                            message: compat !== undefined && !compat.ok ? compat.message : '',
 			                        }) })), compat !== undefined && compat.ok && compat.status === 'BLOCKED_WARNING' && (_jsx("ul", { className: styles.warningList, children: compat.warnings.map(row => (_jsxs("li", { className: styles.warningRow, "data-intent-warning": true, children: [_jsxs("span", { className: styles.warningOwner, children: [t('intent.compatibility.owner'), " ", row.requirementId] }), row.unavailableSubjects.length > 0 && (_jsxs("span", { className: styles.warningSubjects, children: [t('intent.compatibility.subjects'), ": ", row.unavailableSubjects.join(', ')] })), _jsx("span", { className: styles.warningDetail, children: row.detail })] }, row.requirementId))) })), compat !== undefined && compat.ok && compat.status === 'BLOCKED_WARNING' && (_jsxs("label", { className: styles.ack, "data-intent-ack": true, children: [_jsx("input", { type: "checkbox", checked: draft.ack, onChange: event => setAck(event.target.checked) }), t('intent.ack')] })), status === 'BLOCKED_FATAL' && (_jsxs("div", { className: styles.fatal, "data-intent-fatal": true, children: [_jsx("p", { className: styles.fatalTitle, children: t('intent.compatibility.fatal') }), compat !== undefined && compat.ok && compat.fatals.map(row => (_jsxs("p", { className: styles.fatalRow, children: [t('intent.compatibility.owner'), " ", row.requirementId, " \u2014 ", row.detail] }, row.requirementId))), (() => {
 			                                // pre-alpha3 PR-E (plan §E.3) — the persona KIND convention:
@@ -3286,14 +3865,16 @@ var __dshFactory = (require) => {
 			                        ? t('intent.workError', { message: `${createError.code}: ${createError.message}` })
 			                        : t('intent.error', { message: `${createError.code}: ${createError.message}` }), createError.stage === 'work'
 			                        ? _jsx("p", { className: styles.rootKept, children: t('intent.workKept') })
-			                        : attempt !== null && _jsx("p", { className: styles.rootKept, children: t('intent.rootKept') })] })), _jsxs("div", { className: styles.actions, children: [_jsx("button", { type: "button", className: styles.primary, "data-intent-create": true, disabled: !gate.enabled || creating || handoffCreateBusy, onClick: handleCreateClick, children: creating ? t('intent.creating') : t(CREATE_LABEL_KEYS[gate.label]) }), createError !== null && attempt !== null && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-retry": true, disabled: creating, onClick: () => runCreate(true), children: t('intent.retry') })), _jsx("button", { type: "button", className: styles.secondary, "data-intent-cancel": true, disabled: creating, onClick: onCancel, children: t('intent.cancel') })] })] }));
+			                        : attempt !== null && _jsx("p", { className: styles.rootKept, children: t('intent.rootKept') })] })), _jsxs("div", { className: styles.actions, children: [_jsx("button", { type: "button", className: styles.primary, "data-intent-create": true, disabled: !gate.enabled || creating || handoffCreateBusy, title: gate.enabled || draft.blueprintId !== null
+			                            ? undefined
+			                            : t('intent.compatibility.needBlueprint'), onClick: handleCreateClick, children: creating ? t('intent.creating') : t(CREATE_LABEL_KEYS[gate.label]) }), createError !== null && attempt !== null && (_jsx("button", { type: "button", className: styles.secondary, "data-intent-retry": true, disabled: creating, onClick: () => runCreate(true), children: t('intent.retry') })), _jsx("button", { type: "button", className: styles.secondary, "data-intent-cancel": true, disabled: creating, onClick: onCancel, children: t('intent.cancel') })] })] }));
 			}
 			Object.defineProperty(exports, "TeamCreationPanel", { enumerable: true, get: () => TeamCreationPanel });
 			//# sourceMappingURL=TeamCreationPanel.js.map
 			}, exports: {} };
 		__mods["state/team-session-resolution.js"] = { done: false, fn: function (exports) {
 			/**
-			 * P9-T4 (S3-A) — team-session resolution over the vNext projection mirror.
+			 * P9-T4 (S3-A) — team-session resolution over the Team-mode projection mirror.
 			 *
 			 * The vNext successor of the legacy `resolveTeamView` (the frozen legacy
 			 * fork's derivation, evidence only — the transitional client bridge was
@@ -3602,18 +4183,48 @@ var __dshFactory = (require) => {
 			}, exports: {} };
 		__mods["model/team-dock-model.js"] = { done: false, fn: function (exports) {
 			/**
-			 * Count the D23 readout over the whole team: N is the member instances in
-			 * the running lifecycle (the raw frozen lifecycle — never the session-log
-			 * overlay — and archived/disposed instances are never counted), M is the
-			 * frozen team-wide pending control count read directly from the ledger
-			 * summary.
+			 * Whether the snapshot row is the Leader's own instance.
+			 *
+			 * R158-D1 (display semantics, decided 2026-12-06): the Leader row's
+			 * `RUNNING` lifecycle is a STRUCTURAL derivation, not a fact about work.
+			 * A durable Team root's member row carries no stored lifecycle at all
+			 * (`LeaderInstanceRecordDto`, invariant 14 — neither `childSessionId` nor
+			 * `lifecycle`), so the read port derives `RUNNING` for it on every frame
+			 * ("the leader of a live TeamSession is the admitted-active coordinator",
+			 * `projection-source.ts`). Counting that derived value made an entirely
+			 * idle team read 「1 运行中」 for its whole life — the count could never
+			 * reach zero, which is exactly what a trial user reported. So N counts
+			 * WORK: non-leader instances only. Nothing is hidden — the expanded
+			 * roster still lists the Leader row with its own status.
+			 *
+			 * Identity only, never inference: the leader is the row the projection
+			 * marked as such (`childSessionId === null`, the §7.2 leader contract) or
+			 * whose template is a `leader` template. Labels and ids are not consulted.
+			 * @param member - one roster row.
+			 * @param leaderTemplateIds - the template ids declared `kind: 'leader'`.
+			 * @returns `true` when the row is the Leader instance.
+			 */
+			function isLeaderRow(member, leaderTemplateIds) {
+			    return member.childSessionId === null || leaderTemplateIds.has(member.templateId);
+			}
+			/**
+			 * Count the D23 readout over the whole team: N is the NON-leader member
+			 * instances in the running lifecycle (the raw frozen lifecycle — never the
+			 * session-log overlay — archived/disposed instances never counted, and the
+			 * Leader's structurally-derived row excluded per R158-D1), M is the frozen
+			 * team-wide pending control count read directly from the ledger summary.
 			 * @param snapshot - the normalized team snapshot.
 			 * @returns the team-wide counts.
 			 */
 			function deriveTeamDockCounts(snapshot) {
+			    const leaderTemplateIds = new Set(snapshot.templates
+			        .filter(template => template.kind === 'leader')
+			        .map(template => template.templateId));
 			    let runningSessions = 0;
 			    for (const member of snapshot.members) {
 			        if (member.fromHistory)
+			            continue;
+			        if (isLeaderRow(member, leaderTemplateIds))
 			            continue;
 			        if (member.lifecycle === 'RUNNING')
 			            runningSessions += 1;
@@ -3653,6 +4264,34 @@ var __dshFactory = (require) => {
 			    return { members, activities };
 			}
 			Object.defineProperty(exports, "deriveTeamDockContent", { enumerable: true, get: () => deriveTeamDockContent });
+			/**
+			 * What the dock title button does on THIS render (R160, issue #832).
+			 *
+			 * The dock's own session is a team session, and clicking 「团队」 while the
+			 * page already sits on that session can only explain where the view tab is
+			 * (Seam 4 — cross-entry view activation — is absent from the served app; see
+			 * `openTeamTab` in the mount). But the SAME dock also renders on the hero
+			 * (a page with no session selected, e.g. after a reload of a world whose
+			 * durable Team root is alive): there the user is outside the team and the
+			 * native `openSession` seam IS available, so the button must take them back
+			 * instead of explaining a tab they cannot reach.
+			 *
+			 * `teamResolved` is the projection check (only a session that resolves to a
+			 * team may be opened from this summary); `currentSessionId` is the
+			 * main-view selection resolved in the first-party `publishMain` order.
+			 *
+			 * @param input - the click context.
+			 * @returns `'open'` when the native session open is the right action,
+			 *   `'hint'` when the view-tab notice is.
+			 */
+			function resolveDockEntryAction(input) {
+			    if (!input.teamResolved)
+			        return 'hint';
+			    if (input.currentSessionId === input.sessionId)
+			        return 'hint';
+			    return 'open';
+			}
+			Object.defineProperty(exports, "resolveDockEntryAction", { enumerable: true, get: () => resolveDockEntryAction });
 			//# sourceMappingURL=team-dock-model.js.map
 			}, exports: {} };
 		__mods["model/ledger-adapter.js"] = { done: false, fn: function (exports) {
@@ -3711,7 +4350,7 @@ var __dshFactory = (require) => {
 			 * vocabulary. PROVENANCE (the client may not import the host package —
 			 * `packages/runtime` is host-side authority):
 			 * `packages/runtime/src/plugin/projection-source.ts` `FACT_TYPE_CATEGORY`
-			 * (the 19-fact vNext vocabulary — 12 + the TCM-M3 `team-root-work-delivered`
+			 * (the 19-fact Team-mode vocabulary — 12 + the TCM-M3 `team-root-work-delivered`
 			 * terminal record + the strict-read `artifact-read-granted` durable
 			 * authorization grant + the pre-alpha3 PR-C `capability-runtime-event`
 			 * compatibility telemetry + the four pre-alpha3 PR-E requirement / recovery
@@ -3729,6 +4368,10 @@ var __dshFactory = (require) => {
 			    // discriminator distinguishes the Root entries) → the existing `team`
 			    // category (no new category — plan §15.7).
 			    'team-root-work-delivered': 'team',
+			    // R139 / ISSUE #824: the ACCEPTED handover whose root turn never ran
+			    // (drained at close / abandoned settle). Mirrors the host's category map —
+			    // a `team` fact, no new category.
+			    'team-root-work-delivery-fault': 'team',
 			    'provision-member-instance': 'member',
 			    'member-lifecycle-changed': 'lifecycle',
 			    'team-message-delivered': 'message',
@@ -3757,6 +4400,24 @@ var __dshFactory = (require) => {
 			    // is an ordinary request row — so no pending count can double-count a case.
 			    'control-escalation-recorded': 'control',
 			    'control-current-leg-transferred': 'control',
+			    // ISSUE #825 (round 136): the durable HOLD fact (NOTICE, never a decision).
+			    // It classifies exactly as the host's `projection-source.ts` maps it —
+			    // `control` — and it never enters the pairing switch below: a hold opens no
+			    // decision, increments no pending count, and offers no Allow/Deny. The
+			    // surface is the Leader notice / `team_list_pending_control` disclosure.
+			    'review-held': 'control',
+			    // ROUND 138 (issue #830): the durable Alpha.6 routed-review WAKE pair —
+			    // `team-review-wake-routed` (the case leg was routed to the officer) and
+			    // `team-review-wake-delivered` (the recipient session actually received it).
+			    // They classify exactly as the host's `projection-source.ts` maps them —
+			    // `control`, no ninth category — and, exactly like `review-held`, they never
+			    // enter the pairing switch below: a wake opens no decision, increments no
+			    // pending count, and offers no Allow/Deny. The host had NO row for these two
+			    // types until round 138, so the FIRST routed ask permanently broke
+			    // `team.getProjection` (append-only ledger, fold throws on an unmapped type);
+			    // `a4pr0a-fact-type-closed-set.test.ts` C3 is what keeps this mirror honest.
+			    'team-review-wake-routed': 'control',
+			    'team-review-wake-delivered': 'control',
 			    // Strict-read durable authorization grant: a control-and-persistence
 			    // fact, NOT a control request/decision (it never enters the pairing
 			    // switch below, never increments a pending count, and is hidden from
@@ -5083,7 +5744,7 @@ var __dshFactory = (require) => {
 			 * the current one highlight (D7).
 			 *
 			 * P9-T5 (S3-C) mechanical adaptation (plan §8.4): the section reads the
-			 * vNext snapshot + durable-ledger model instead of the leader-keyed view;
+			 * Team-mode snapshot + durable-ledger model instead of the leader-keyed view;
 			 * the three-state status vocabulary becomes the five-state §7.2 display
 			 * status (the "bound" state is superseded by "created").
 			 *
@@ -5673,7 +6334,7 @@ var __dshFactory = (require) => {
 			 * the loud error note, the row-click session navigation (D9), and the
 			 * local window state — while the input is rewritten from the compat
 			 * `TeamView` (snapshot approvals/messages + wire `olderMessages` +
-			 * `messagesBefore` anchor paging) to the vNext durable surface: the
+			 * `messagesBefore` anchor paging) to the Team-mode durable surface: the
 			 * `TeamUiLedgerModel` over the ledger store's loaded entries. The store
 			 * pages FORWARD from the ledger head, so the legacy anchor wire-paging arm
 			 * is gone: "load earlier" is a pure local window deepening over the loaded
@@ -8738,14 +9399,16 @@ var __dshFactory = (require) => {
 			    'view.roots.note': '读取持久化团队失败：{message}',
 			    'view.roots.members': '{count} 名成员',
 			    'view.roots.noWorkspace': '（无默认工作区）',
+			    'view.roots.cold': '该 Team 根未能复活（COLD）：{code}（{cause}）— {message}；不会被静默降级为普通 Agent，Leader 工具面不会挂载',
+			    'view.roots.notLive': '未激活（当前无活的 Leader Agent）',
 			    'view.timeline.title': '时间线',
 			    'view.timeline.empty': '暂无委派记录',
 			    'view.timeline.aria': '团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位',
 			    'view.timeline.running': '进行中',
 			    'view.members.title': '成员组',
-			    'view.members.active': '{count} 活跃',
+			    'view.members.active': '{count} 已激活',
 			    'view.members.created': '已创建',
-			    'view.members.running': '运行中',
+			    'view.members.running': '已激活',
 			    'view.members.settled': '已结算',
 			    'view.members.archived': '已归档',
 			    'view.members.disposed': '已处置',
@@ -8803,6 +9466,7 @@ var __dshFactory = (require) => {
 			    'interventions.empty': '当前没有介入项。',
 			    'interventions.error': '错误：{message}',
 			    'interventions.terminal': '终态：{evidence}',
+			    'interventions.intent': '意图（非权威展示，身份以指纹为准）',
 			    'interventions.action.allow': '允许',
 			    'interventions.action.deny': '拒绝',
 			    'interventions.action.escalate': '升级',
@@ -8810,6 +9474,23 @@ var __dshFactory = (require) => {
 			    'interventions.administration': '权限管理',
 			    'interventions.blueprintDefault': '蓝图默认',
 			    'interventions.noRules': '无生效规则。',
+			    // #873: display-only labels (raw wire values remain in `title`).
+			    'interventions.kind.approval': '审批',
+			    'interventions.kind.warning': '告警',
+			    'interventions.kind.error': '错误',
+			    'interventions.status.open': '待处理',
+			    'interventions.status.acknowledged': '已确认',
+			    'interventions.status.resolved': '已解决',
+			    'interventions.status.authorityUnavailable': '无可用审批人',
+			    'interventions.status.stale': '已过期',
+			    'interventions.response.informational': '仅供参考',
+			    'interventions.response.waitForResponse': '等待回应',
+			    'interventions.authority.member': '成员',
+			    'interventions.authority.leader': 'Leader',
+			    'interventions.authority.humanUser': '人类用户',
+			    'interventions.authority.humanAdmin': '人类管理员',
+			    'interventions.scope.kind': '类型',
+			    'interventions.scope.operationFingerprint': '操作指纹',
 			    'view.ledger.decision.allow': '允许',
 			    'view.ledger.decision.deny': '拒绝',
 			    'view.ledger.decision.stale_denied': '过期拒绝',
@@ -8844,12 +9525,23 @@ var __dshFactory = (require) => {
 			    'intent.revision': '修订',
 			    'intent.workspace': '默认工作区',
 			    'intent.workspace.placeholder': '(未选择)',
+			    // Issue #854: the create path registers the runtime default directory as a
+			    // Workspace and attaches the root to it (team-mount-core's
+			    // attachCreatedRootToWorkspace), so these hints must NOT claim the team is
+			    // ungrouped or unrecoverable — that contradicted the live behavior.
+			    'intent.workspace.unsetHint': '未选择工作区：创建时会自动登记运行时默认目录为工作区，团队归入该工作区（侧边栏可分组，刷新/重启后仍可恢复）。想放进指定目录，请在上方选择。',
+			    'intent.workspace.emptyHint': '当前没有登记任何工作区：创建时会自动登记运行时默认目录为工作区，团队归入该工作区（刷新/重启后仍可恢复）。也可以先关闭本窗口，在侧边栏「添加工作区」登记别的目录后再创建。',
 			    'intent.preset': '运行时预设',
+			    'intent.preset.placeholder': '选择运行时预设…',
 			    'intent.preset.hint': '选择团队运行的 Agent 预设；切换会重新运行兼容性检查。',
+			    'intent.preset.brokenOption': '{preset}（不可用：{reason}）',
+			    'intent.preset.broken': '运行时预设 {preset} 无法在当前宿主挂载：{reason}。请选择其他运行时预设后再创建团队。',
 			    'intent.initialWork': '初始任务（可选）',
 			    'intent.initialWork.placeholder': '交给 Leader 的初始任务…',
 			    'intent.compatibility': '兼容性',
 			    'intent.compatibility.checking': '正在检查兼容性…',
+			    'intent.compatibility.needBlueprint': '先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。',
+			    'intent.createdNotice': '团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。',
 			    'intent.compatibility.ready': '✓ 就绪',
 			    'intent.compatibility.degraded': '已按确认降级运行',
 			    'intent.compatibility.fatal': '✕ 团队无法创建',
@@ -8864,7 +9556,7 @@ var __dshFactory = (require) => {
 			    'intent.error': '创建失败：{message}',
 			    'intent.retry': '重试',
 			    'intent.cancel': '取消',
-			    'intent.rootKept': 'Root 会话 ID 已保留；团队创建失败，可重试（重试复用同一 ID）。',
+			    'intent.rootKept': 'Root 会话 ID 已保留；团队创建失败，可重试（本面板内重试复用同一 ID；关闭面板后重试会新铸 ID）。',
 			    'intent.workError': '初始任务发送失败：{message}',
 			    'intent.workKept': '团队已创建且 Root 已打开；初始任务未投递，可重试（重试复用同一任务令牌，Root 保持打开）。',
 			    'intent.fatal.preset': '该运行时预设拥有完整的系统人格，无法承载此团队蓝图的 Leader/Member 身份（不改变 DSH 核心语义）。',
@@ -8925,9 +9617,10 @@ var __dshFactory = (require) => {
 			    'member.dispose.confirm': '处置',
 			    'member.dispose.cancel': '取消',
 			    'dock.title': '团队',
-			    'dock.running': '{count} 运行中',
+			    'dock.running': '{count} 已激活',
 			    'dock.pending': '{count} 待裁决',
 			    'dock.jump': '打开团队标签页',
+			    'dock.jumpHint': '团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可。新团队还没有发出第一条指令时，标题栏不显示标签，先在下面输入框发一条消息，标签栏出现后点「团队」。这里只显示摘要。',
 			    'dock.expand': '展开团队概览',
 			    'dock.collapse': '收起团队概览',
 			    'dock.members.empty': '暂无成员状态',
@@ -9039,14 +9732,16 @@ var __dshFactory = (require) => {
 			    'view.roots.note': 'Failed to read the persisted teams: {message}',
 			    'view.roots.members': '{count} member(s)',
 			    'view.roots.noWorkspace': '(no default workspace)',
+			    'view.roots.cold': 'This Team root could not be revived (COLD): {code} ({cause}) — {message}; it is never silently demoted to a plain Agent, so the Leader tool surface stays unmounted',
+			    'view.roots.notLive': 'Not live (no live Leader agent)',
 			    'view.timeline.title': 'Timeline',
 			    'view.timeline.empty': 'No delegations yet',
 			    'view.timeline.aria': 'Team delegation timeline: wheel to zoom, drag to pan, arrow keys to pan, press 0 to reset',
 			    'view.timeline.running': 'In progress',
 			    'view.members.title': 'Members',
-			    'view.members.active': '{count} active',
+			    'view.members.active': '{count} activated',
 			    'view.members.created': 'Created',
-			    'view.members.running': 'Running',
+			    'view.members.running': 'Activated',
 			    'view.members.settled': 'Settled',
 			    'view.members.archived': 'Archived',
 			    'view.members.disposed': 'Disposed',
@@ -9104,6 +9799,7 @@ var __dshFactory = (require) => {
 			    'interventions.empty': 'No interventions are currently projected.',
 			    'interventions.error': 'Error: {message}',
 			    'interventions.terminal': 'Terminal: {evidence}',
+			    'interventions.intent': 'intent (non-authoritative display; the fingerprint is the identity)',
 			    'interventions.action.allow': 'Allow',
 			    'interventions.action.deny': 'Deny',
 			    'interventions.action.escalate': 'Escalate',
@@ -9111,6 +9807,24 @@ var __dshFactory = (require) => {
 			    'interventions.administration': 'Permission administration',
 			    'interventions.blueprintDefault': 'blueprint default',
 			    'interventions.noRules': 'No effective rules.',
+			    // #873: byte-identical to the raw wire values, so the English UI renders
+			    // exactly as before while zh gains translations.
+			    'interventions.kind.approval': 'approval',
+			    'interventions.kind.warning': 'warning',
+			    'interventions.kind.error': 'error',
+			    'interventions.status.open': 'open',
+			    'interventions.status.acknowledged': 'acknowledged',
+			    'interventions.status.resolved': 'resolved',
+			    'interventions.status.authorityUnavailable': 'authority-unavailable',
+			    'interventions.status.stale': 'stale',
+			    'interventions.response.informational': 'informational',
+			    'interventions.response.waitForResponse': 'wait-for-response',
+			    'interventions.authority.member': 'member',
+			    'interventions.authority.leader': 'leader',
+			    'interventions.authority.humanUser': 'human-user',
+			    'interventions.authority.humanAdmin': 'human-admin',
+			    'interventions.scope.kind': 'kind',
+			    'interventions.scope.operationFingerprint': 'operationFingerprint',
 			    'view.ledger.decision.allow': 'Allowed',
 			    'view.ledger.decision.deny': 'Denied',
 			    'view.ledger.decision.stale_denied': 'Stale denied',
@@ -9145,12 +9859,19 @@ var __dshFactory = (require) => {
 			    'intent.revision': 'Revision',
 			    'intent.workspace': 'Default workspace',
 			    'intent.workspace.placeholder': '(none)',
+			    'intent.workspace.unsetHint': 'No workspace selected: on create the runtime default directory is registered as a workspace automatically and the team belongs to it (grouped in the sidebar; it still restores after a reload or restart). Pick one above to use a different directory.',
+			    'intent.workspace.emptyHint': 'No workspace is registered yet: on create the runtime default directory is registered as a workspace automatically and the team belongs to it (it still restores after a reload or restart). You can also close this panel, register a different directory from the sidebar (Add workspace), then create.',
 			    'intent.preset': 'Runtime preset',
+			    'intent.preset.placeholder': 'Select a runtime preset…',
 			    'intent.preset.hint': 'Choose the AgentPreset the team runs with; switching re-runs compatibility.',
+			    'intent.preset.brokenOption': '{preset} (unavailable: {reason})',
+			    'intent.preset.broken': 'Runtime preset {preset} cannot mount in this host: {reason}. Choose another runtime preset before creating the team.',
 			    'intent.initialWork': 'Initial work (optional)',
 			    'intent.initialWork.placeholder': 'The initial work for the leader…',
 			    'intent.compatibility': 'Compatibility',
 			    'intent.compatibility.checking': 'Checking compatibility…',
+			    'intent.compatibility.needBlueprint': 'Choose a team blueprint first: the compatibility check runs as soon as one is selected, and only then the create button enables.',
+			    'intent.createdNotice': 'Team created: this conversation is the team root session, so you can direct it right here; members, approvals and governance live in the Team tab in the header.',
 			    'intent.compatibility.ready': '✓ Ready',
 			    'intent.compatibility.degraded': 'Running degraded per acknowledgements',
 			    'intent.compatibility.fatal': '✕ Team cannot be created',
@@ -9165,7 +9886,7 @@ var __dshFactory = (require) => {
 			    'intent.error': 'Creation failed: {message}',
 			    'intent.retry': 'Retry',
 			    'intent.cancel': 'Cancel',
-			    'intent.rootKept': 'The Root session id is retained; team creation failed — retry it (the retry reuses the same id).',
+			    'intent.rootKept': 'The Root session id is retained; team creation failed — retry it (a retry in this panel reuses the same id; reopening the panel mints a new one).',
 			    'intent.workError': 'Initial work failed: {message}',
 			    'intent.workKept': 'The team is created and the Root is open; the initial work was not delivered — retry it (the retry reuses the same work token and the Root stays open).',
 			    'intent.fatal.preset': "This runtime preset owns a complete system persona and cannot host this Team Blueprint's Leader/Member identity without changing DSH core semantics.",
@@ -9226,9 +9947,10 @@ var __dshFactory = (require) => {
 			    'member.dispose.confirm': 'Dispose',
 			    'member.dispose.cancel': 'Cancel',
 			    'dock.title': 'Team',
-			    'dock.running': '{count} running',
+			    'dock.running': '{count} activated',
 			    'dock.pending': '{count} pending',
 			    'dock.jump': 'Open the Team tab',
+			    'dock.jumpHint': 'The Team page lives in the tab strip under the session title (Chat / Trajectory / Team) — pick “Team” there. Until the team has its first message that strip is hidden: send one from the composer below and the tabs appear. This strip is a summary only.',
 			    'dock.expand': 'Expand the team overview',
 			    'dock.collapse': 'Collapse the team overview',
 			    'dock.members.empty': 'No member status yet',
@@ -10538,6 +11260,12 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    // A second Events row would double-surface one close with a payload that
 			    // carries no subject leaf to render.
 			    'control-request-abandoned',
+			    // ISSUE #825 (round 136): the durable control-plane HOLD notice. An audit
+			    // statement ("this ask was held, for this typed reason"), not user activity:
+			    // without the skip the Events section would drop it into the `unknown`
+			    // family and JSON.stringify the whole hold payload. Its surfaces are the
+			    // Leader notice and the pending-control disclosure, not a generic Event row.
+			    'review-held',
 			    // pre-alpha3 PR-C §C.7: the durable capability readiness telemetry — an
 			    // operational compatibility-category fact, not user activity. Skipped by
 			    // the Events section (otherwise it would land in the `unknown` family and
@@ -11347,18 +12075,64 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			        return undefined;
 			    return { code: response.error.code, message: response.error.message };
 			}
-			/** The structured block-scope text: scalar leaves joined, NEVER a raw
-			 *  serialization of the record (the §6.C renderer law). */
-			function blockScopeText(scope) {
-			    if (scope === null)
-			        return '';
+			/** #870: the identity leaves of a block scope — the ONLY part that names
+			 *  the held operation (`kind` + the authoritative fingerprint). */
+			const SCOPE_IDENTITY_KEYS = ['kind', 'operationFingerprint'];
+			/** #870: the non-authoritative human-intent leaves (#847 option A), in a
+			 *  fixed display order so two renders of the same row are identical. */
+			const SCOPE_INTENT_KEYS = [
+			    'operationClass',
+			    'command',
+			    'resourceKey',
+			    'workdir',
+			    'runInBackground',
+			    'timeoutMs',
+			    'contentHash',
+			    'byteLength',
+			    'oldStringHash',
+			    'newStringHash',
+			    'truncated',
+			];
+			function scalarLeaves(record, keys, labelFor) {
 			    const parts = [];
-			    for (const [key, value] of Object.entries(scope)) {
+			    for (const key of keys) {
+			        const value = record[key];
 			        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-			            parts.push(`${key}=${String(value)}`);
+			            const label = labelFor === undefined ? key : labelFor(key);
+			            parts.push(`${label}=${String(value)}`);
 			        }
 			    }
 			    return parts.join(' \u00b7 ');
+			}
+			/** The structured block scope, split into the human-readable INTENT line and
+			 *  the IDENTITY line: scalar leaves joined, NEVER a raw serialization of the
+			 *  record (the §6.C renderer law). The intent is a NESTED record (#870), so
+			 *  it can never collide with an identity key; a scope without one yields an
+			 *  empty intent line, and its identity line carries the same leaves as
+			 *  pre-#870. #873: the VISIBLE identity line may localize the known field
+			 *  NAMES through `labelFor`; `identityRaw` is the resolver-free line kept for
+			 *  the operator `title`, so the raw machine text stays reachable. */
+			function scopeSections(scope, labelFor) {
+			    if (scope === null)
+			        return { intent: '', identity: '', identityRaw: '' };
+			    const intentRaw = scope['intent'];
+			    const intent = intentRaw !== null && typeof intentRaw === 'object' && !Array.isArray(intentRaw)
+			        ? scalarLeaves(intentRaw, SCOPE_INTENT_KEYS)
+			        : '';
+			    // Unknown FUTURE top-level leaves stay visible on the identity line (never
+			    // dropped); the nested intent record is rendered on its own line only.
+			    const extra = Object.keys(scope)
+			        .filter((key) => key !== 'intent' && !SCOPE_IDENTITY_KEYS.includes(key))
+			        .sort();
+			    const identityKeys = [...SCOPE_IDENTITY_KEYS, ...extra];
+			    return {
+			        intent,
+			        // #873: the visible identity line localizes KNOWN field names only; unknown
+			        // keys fail open to the raw key, and every value stays raw.
+			        identity: scalarLeaves(scope, identityKeys, labelFor),
+			        // The exact pre-#873 raw line, kept for the operator-only `title`.
+			        identityRaw: scalarLeaves(scope, identityKeys),
+			    };
 			}
 			/** The frozen verb → label seat map (display grouping ONLY: an action
 			 *  not on the wire never gets a button — this map LABELS, it never
@@ -11369,6 +12143,46 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    escalate: 'interventions.action.escalate',
 			    acknowledge: 'interventions.action.acknowledge',
 			};
+			/**
+			 * #873: display-only localization of the raw machine values the panel used to
+			 * render verbatim. These maps LABEL; they never alter a `data-*` attribute,
+			 * the wire shape, durable facts, or any authority/behavior decision. An
+			 * unknown/future raw value fails open to the raw string (the DECISION_KEYS
+			 * pattern), and the raw line stays reachable through the element's `title`.
+			 */
+			const KIND_LABEL_KEYS = {
+			    approval: 'interventions.kind.approval',
+			    warning: 'interventions.kind.warning',
+			    error: 'interventions.kind.error',
+			};
+			const STATUS_LABEL_KEYS = {
+			    open: 'interventions.status.open',
+			    acknowledged: 'interventions.status.acknowledged',
+			    resolved: 'interventions.status.resolved',
+			    'authority-unavailable': 'interventions.status.authorityUnavailable',
+			    stale: 'interventions.status.stale',
+			};
+			const RESPONSE_LABEL_KEYS = {
+			    informational: 'interventions.response.informational',
+			    'wait-for-response': 'interventions.response.waitForResponse',
+			};
+			const AUTHORITY_LABEL_KEYS = {
+			    member: 'interventions.authority.member',
+			    leader: 'interventions.authority.leader',
+			    'human-user': 'interventions.authority.humanUser',
+			    'human-admin': 'interventions.authority.humanAdmin',
+			};
+			/** #873: the block-scope IDENTITY field names; unknown extra keys stay raw. */
+			const SCOPE_FIELD_LABEL_KEYS = {
+			    kind: 'interventions.scope.kind',
+			    operationFingerprint: 'interventions.scope.operationFingerprint',
+			};
+			/** #873: label a raw wire value through its frozen seat map; a raw value with
+			 *  no seat renders verbatim (fail-open display — never hidden). */
+			function labelOf(map, raw, t) {
+			    const key = map[raw];
+			    return key === undefined ? raw : t(key);
+			}
 			/**
 			 * The interventions card. A mount pulls `intervention.list` +
 			 * `override.getPermissionAdministration`; every act dispatch goes through
@@ -11425,8 +12239,31 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			        }
 			    }, [face, refresh, teamSessionId]);
 			    return (_jsxs("div", { className: styles.card, "data-interventions": true, children: [_jsx("div", { className: styles.cardHead, children: _jsx("span", { className: styles.cardTitle, children: t('interventions.title') }) }), state.listError !== undefined && (_jsx("p", { className: styles.noteError, "data-interventions-error": true, children: t('interventions.error', { message: `${state.listError.code}: ${state.listError.message}` }) })), actError !== undefined && (_jsx("p", { className: styles.noteError, "data-interventions-act-error": true, children: t('interventions.error', { message: `${actError.code}: ${actError.message}` }) })), state.rows.length === 0 && state.listError === undefined && (_jsx("p", { className: styles.meta, "data-interventions-empty": true, children: t('interventions.empty') })), state.rows.map((row) => {
-			                const scope = blockScopeText(row.item.blockScope);
-			                return (_jsxs("div", { className: styles.row, "data-intervention": true, "data-intervention-id": row.item.interventionId, "data-intervention-kind": row.item.kind, "data-intervention-status": row.item.status, "data-intervention-response": row.item.responseBehavior, "data-intervention-source": row.item.source.kind, "data-intervention-required": row.item.requiredAuthority ?? '', "data-intervention-current": row.item.currentReviewAuthority ?? '', "data-terminal": row.terminal ? 'true' : 'false', children: [_jsx("span", { className: styles.rowTitle, "data-intervention-summary": true, children: `${row.item.kind} \u00b7 ${row.item.status} \u00b7 ${row.item.responseBehavior}` }), _jsx("span", { className: styles.meta, "data-intervention-authorities": true, children: `${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}` }), scope !== '' && _jsx("span", { className: styles.meta, "data-intervention-scope": true, children: scope }), row.isWarning && (_jsx("span", { className: styles.meta, "data-intervention-warning": true, children: ['warning', row.item.source.id,
+			                const { intent: scopeIntent, identity: scopeIdentity, identityRaw: scopeIdentityRaw } = scopeSections(row.item.blockScope, (key) => labelOf(SCOPE_FIELD_LABEL_KEYS, key, t));
+			                // #873: the raw machine lines stay reachable through `title`; the
+			                // VISIBLE text is localized display only (no authority/behavior
+			                // change, no `data-*` change).
+			                const rawSummary = `${row.item.kind} \u00b7 ${row.item.status} \u00b7 ${row.item.responseBehavior}`;
+			                const rawAuthorities = `${row.item.currentReviewAuthority ?? '-'} \u2192 ${row.item.requiredAuthority ?? '-'}`;
+			                const kindLabel = labelOf(KIND_LABEL_KEYS, row.item.kind, t);
+			                const statusLabel = labelOf(STATUS_LABEL_KEYS, row.item.status, t);
+			                const responseLabel = labelOf(RESPONSE_LABEL_KEYS, row.item.responseBehavior, t);
+			                const currentLabel = row.item.currentReviewAuthority === undefined
+			                    ? '-'
+			                    : labelOf(AUTHORITY_LABEL_KEYS, row.item.currentReviewAuthority, t);
+			                const requiredLabel = row.item.requiredAuthority === undefined
+			                    ? '-'
+			                    : labelOf(AUTHORITY_LABEL_KEYS, row.item.requiredAuthority, t);
+			                // #875: the VISIBLE sentences are also the ACCESSIBLE names. A
+			                // role-less `span` takes its accessible name from `title` over its
+			                // text content, so after #873 the sighted UI was Chinese while AT
+			                // still announced the raw wire enum. `aria-label` outranks `title`
+			                // in the name computation; the raw line stays in `title` for the
+			                // operator. The text and the label are the SAME variable so they can
+			                // never drift; sighted output is byte-identical to #873.
+			                const summaryLabel = `${kindLabel} \u00b7 ${statusLabel} \u00b7 ${responseLabel}`;
+			                const authoritiesLabel = `${currentLabel} \u2192 ${requiredLabel}`;
+			                return (_jsxs("div", { className: styles.row, "data-intervention": true, "data-intervention-id": row.item.interventionId, "data-intervention-kind": row.item.kind, "data-intervention-status": row.item.status, "data-intervention-response": row.item.responseBehavior, "data-intervention-source": row.item.source.kind, "data-intervention-required": row.item.requiredAuthority ?? '', "data-intervention-current": row.item.currentReviewAuthority ?? '', "data-terminal": row.terminal ? 'true' : 'false', children: [_jsx("span", { className: styles.rowTitle, "data-intervention-summary": true, title: rawSummary, "aria-label": summaryLabel, children: summaryLabel }), _jsx("span", { className: styles.meta, "data-intervention-authorities": true, title: rawAuthorities, "aria-label": authoritiesLabel, children: authoritiesLabel }), scopeIntent !== '' && (_jsx("span", { className: styles.meta, "data-intervention-intent": true, children: `${t('interventions.intent')}: ${scopeIntent}` })), scopeIdentity !== '' && (_jsx("span", { className: styles.meta, "data-intervention-scope": true, title: scopeIdentityRaw, "aria-label": scopeIdentity, children: scopeIdentity })), row.isWarning && (_jsx("span", { className: styles.meta, "data-intervention-warning": true, children: ['warning', row.item.source.id,
 			                                ...(row.item.fingerprint !== undefined ? [`fp ${row.item.fingerprint}`] : []),
 			                                ...(row.item.observationCount !== undefined ? [`x${String(row.item.observationCount)}`] : []),
 			                            ].join(' \u00b7 ') })), !row.isWarning && row.item.source.requestId !== undefined && (_jsx("span", { className: styles.meta, "data-intervention-request-leaf": true, children: `request ${row.item.source.requestId}${row.item.source.legOrdinal !== undefined ? ` \u00b7 leg ${String(row.item.source.legOrdinal)}` : ''}` })), row.terminal ? (_jsx("span", { className: styles.terminal, "data-intervention-terminal": true, children: t('interventions.terminal', { evidence: terminalEvidence(row) }) })) : (_jsx("span", { className: styles.actions, "data-intervention-actions": row.actions.join(','), children: row.actions.map((action) => (_jsx("button", { type: "button", className: styles.secondary, "data-intervention-action": action, disabled: pendingId !== undefined, onClick: () => {
@@ -16049,6 +16886,12 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    'TEAM_RUNTIME_LIFECYCLE_LIVE_EFFECT_FAILED',
 			    'TEAM_RUNTIME_POLICY_RESOLUTION_FAILED',
 			    'TEAM_RUNTIME_DURABLE_WRITE_FAILED',
+			    // Round 190 (measured on v0.3.0-trial.45): a same-token replay of a
+			    // terminally FAILED activation operation degraded to DURABLE_WRITE_FAILED
+			    // even though no durable write is attempted. The runtime now emits this
+			    // closed code for the terminal journal replay, and the remote boundary
+			    // must pass it through with its details intact.
+			    'TEAM_RUNTIME_OPERATION_FAILED',
 			    'TEAM_RUNTIME_WORK_DELIVERY_FAILED',
 			    // runtime/compatibility — COMPATIBILITY_* (P7-T1)
 			    'COMPATIBILITY_NEW_WORK_BLOCKED',
@@ -16167,6 +17010,15 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    // s6-principal — S6_PRINCIPAL_ERROR_CODES (A32 spoof rejections)
 			    'TEAM_REMOTE_FOREIGN_TEAM',
 			    'TEAM_REMOTE_PRINCIPAL_INVALID',
+			    // ROUND 74 (owner ruling `docs/reviews/20261122-1536.txt` §3) — the
+			    // host-surface refusal vocabulary's REMOTE code. A governed (centre-configured)
+			    // row serves the S6 plane as a CONTROL PLANE only; a command whose actual
+			    // effect is agent execution (dispatch a native tool / shell / agent I/O) is
+			    // refused with this EXISTING code (the product's own host-surface refusal
+			    // vocabulary — no new policy code is invented). It reaches the wire because
+			    // the production dispatcher raises it as a typed `TeamPluginError`, and
+			    // invariant 4b only passes an enumerated backing code.
+			    'ADMISSION_REMOTE_UNAVAILABLE',
 			    // s6-remote — S6_REMOTE_ERROR_CODES (A31 remote-facing codes)
 			    'TEAM_REMOTE_LEDGER_PAGE_REJECTED',
 			    'TEAM_REMOTE_COMPATIBILITY_STATE_ABSENT',
@@ -16272,6 +17124,14 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    // other reachable typed failure of the same port (a root outside the
 			    // caller's team — assertBoundRoot).
 			    'TEAM_REMOTE_TEAM_ORDINARY_OPEN_PORT_UNAVAILABLE',
+			    // ISSUE #826 (round 137): the same v5 team.prepareOrdinaryOpen port
+			    // additionally refuses a durable Team root the boot could NOT revive
+			    // (typed COLD — the reviving host wires the process-local cold state).
+			    // Arming the ordinary permit would demote the durable Team root to a
+			    // plain Session Agent and silently remove the Leader tool surface, so
+			    // the wire carries the boot's typed cause instead. Host-side
+			    // vocabulary, same lane as the port-unavailable code above.
+			    'TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE',
 			    // team-view-sync-complete (remote contract v6): the v6 surface wire
 			    // vocabulary. The S6 ports emit TEAM_REMOTE_TEAM_READ_STATE_PORT_
 			    // UNAVAILABLE (the read-state closure is absent from the host wiring —
@@ -16321,6 +17181,139 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    'MESSAGING_TARGET_NOT_LIVE',
 			    'MESSAGING_DELIVERY_FAILED',
 			    'MESSAGING_LEDGER_WRITE_FAILED',
+			    // ISSUE #838/#839 — the ACTIVATION / TEAM_PLUGIN / GOVERNED families were
+			    // missing, so every refusal from the member-activation seam (including the
+			    // Officer admission that `team.create` performs) degraded to
+			    // `internal-error` / "internal error in remote handler": the operator saw a
+			    // crash where the product had a typed reason. Each code below is a CLOSED
+			    // code the activation provider or the plugin's own officer provisioning
+			    // throws (packages/runtime/activation/errors.ts and the plugin's
+			    // TEAM_PLUGIN_*/GOVERNED_* set); none of them is an internal-invariant
+			    // violation, and none carries a host path. `ACTIVATION_OPERATION_FAILED` is
+			    // the generic wrapper whose `details.detail` names the real cause, which is
+			    // why the passthrough must keep details intact (invariant 4b already does).
+			    'ACTIVATION_BARRIER_REJECTED',
+			    'ACTIVATION_BINDER_FAILED',
+			    'ACTIVATION_BLUEPRINT_HASH_MISMATCH',
+			    'ACTIVATION_BLUEPRINT_UNRESOLVED',
+			    'ACTIVATION_CALLER_AUTHORITY_DENIED',
+			    'ACTIVATION_CHILD_SESSION_CONFLICT',
+			    'ACTIVATION_CHILD_SESSION_CREATION_FAILED',
+			    'ACTIVATION_COMPATIBILITY_BLOCKED_FATAL',
+			    'ACTIVATION_COMPATIBILITY_BLOCKED_WARNING',
+			    'ACTIVATION_DELEGATION_TARGET_UNRESOLVED',
+			    'ACTIVATION_IDEMPOTENCY_CONFLICT',
+			    'ACTIVATION_INSTANCE_ID_CONFLICT',
+			    'ACTIVATION_INVALID_GROUP_ID_FIELD',
+			    'ACTIVATION_INVALID_LABEL_FIELD',
+			    'ACTIVATION_INVALID_WORKSPACE_FIELD',
+			    'ACTIVATION_LEADER_INSTANCE_ID_RESERVED',
+			    'ACTIVATION_OPERATION_FAILED',
+			    'ACTIVATION_OVERLAY_BOUNDS_VIOLATION',
+			    'ACTIVATION_POLICY_RESOLUTION_FAILED',
+			    'ACTIVATION_QUOTA_MEMBER_MAX_CONCURRENT',
+			    'ACTIVATION_QUOTA_MEMBER_MAX_INSTANCES',
+			    'ACTIVATION_QUOTA_TEAM_MAX_CONCURRENT',
+			    'ACTIVATION_QUOTA_TEAM_MAX_INSTANCES',
+			    'ACTIVATION_REQUEST_ABORTED',
+			    'ACTIVATION_REQUEST_MALFORMED',
+			    'ACTIVATION_SOURCE_NOT_ADMITTED',
+			    'ACTIVATION_TEAM_SESSION_NOT_FOUND',
+			    'ACTIVATION_TEMPLATE_CONTEXT_POLICY_UNKNOWN',
+			    'ACTIVATION_TEMPLATE_NOT_FOUND',
+			    'GOVERNED_NATIVE_MODULE_AMBIGUOUS',
+			    'GOVERNED_NATIVE_MODULE_EMPTY',
+			    'GOVERNED_NATIVE_MODULE_INVALID',
+			    'GOVERNED_NATIVE_MODULE_UNRESOLVED',
+			    'GOVERNED_NATIVE_OBSERVATION_INVALID',
+			    'GOVERNED_NATIVE_PRESET_UNAVAILABLE',
+			    'GOVERNED_NATIVE_SURFACE_CHANGED',
+			    'GOVERNED_NATIVE_SURFACE_CONFLICT',
+			    // ISSUE #839 ROUND 173 — the rest of the closed `TEAM_PLUGIN_ERROR_CODES`
+			    // vocabulary (packages/runtime/src/plugin/types.ts). The round-172 join
+			    // above admitted only the `TEAM_PLUGIN_`-prefixed values, but dispatch
+			    // matches by VALUE, not by key: the saved-source authority (thrown through
+			    // `catalog.list`/`catalog.get`), the handoff target preflight, and the
+			    // builtinToolDeny lane all throw values whose KEY carries the
+			    // TEAM_PLUGIN_ prefix while the VALUE does not, so those refusals still
+			    // degraded to `internal-error`. Each value below is enumerated from that
+			    // one source constant; none is an internal-invariant violation.
+			    //
+			    // DISCLOSURE: the two saved-source READ refusals
+			    // (`TEAM_BLUEPRINT_DIR_UNREADABLE` / `TEAM_BLUEPRINT_FILE_UNREADABLE`)
+			    // are typed refusals whose message embeds the underlying fs error text,
+			    // which can name the operator's configured `blueprintDir`. That is the
+			    // authority's own deliberate diagnostic (its `details` carry the `name`/
+			    // `code`, lossless-checked), not an internal invariant leak — but it does
+			    // mean these two messages are not path-free. A wire that must stay
+			    // path-free needs a message scrub at the authority, not a re-add of the
+			    // omit that produced #839.
+			    //
+			    // ISSUE #839 follow-up — two DISTINCT blueprint-path refusals used to
+			    // collapse into one outer `MALFORMED_DTO`. `TEAM_BLUEPRINT_NOT_FOUND` (a
+			    // well-formed request names no identity in the live catalog) and
+			    // `TEAM_BLUEPRINT_SOURCE_INVALID` (the authority FOUND and READ the source,
+			    // but its bytes do not strong-parse) are closed, stable, path-free
+			    // refusals that each name the operator's next action — pick another id /
+			    // refresh the list vs repair the document — so both belong on the wire.
+			    // `TEAM_BLUEPRINT_SOURCE_INVALID` deliberately REPLACES the old
+			    // `MALFORMED_DTO` for stored-document parse failures, so the wire no
+			    // longer blames the request for a broken file. Neither widens the strict
+			    // I/O codes above (`TEAM_BLUEPRINT_FILE_UNREADABLE` /
+			    // `TEAM_BLUEPRINT_DIR_UNREADABLE` keep their read-failure meaning).
+			    //
+			    // The ONE member of that constant deliberately NOT here:
+			    // `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH`. The governance service boundary maps
+			    // it to `POLICY_STATE_SNAPSHOT_MISMATCH` (see the `mutations` note above),
+			    // which is the wire code for that condition; admitting the raw authority
+			    // code would put two wire codes on one condition. That decision is pinned
+			    // by `packages/remote/test/r173-remote-plugin-activation-codes.test.ts`.
+			    //
+			    // ISSUE #839 FOLLOW-UP (round 182) — the VERSION refusals. The Blueprint
+			    // authority refuses a document this build will not run with one of
+			    // `BLUEPRINT_VERSION_REFUSAL_CODES` (packages/domain/blueprint/src/schema.ts:
+			    // `BLUEPRINT_MIGRATION_REQUIRED` for a version this product DEFINED and
+			    // retired, `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED` for one it never defined).
+			    // Those are DOMAIN constants, not members of `TEAM_PLUGIN_ERROR_CODES`, which
+			    // is precisely why two rounds of hand joins walked past them: `catalog.get`
+			    // and `team.create` on a retired blueprint answered `internal-error` /
+			    // "internal error in remote handler" with NO details at all — a total loss of
+			    // the one sentence that names the operator's next action. The machine check
+			    // in `r173-remote-plugin-activation-codes-drift.test.ts` now enumerates that
+			    // domain constant too, so a third vocabulary cannot be missed the same way.
+			    // Both messages are path-free (the headline names id@revision, the version and
+			    // the supported set); `details.sourceFile`, when present, is a file NAME, the
+			    // same disclosure class the two saved-source read refusals below already carry.
+			    'BLUEPRINT_MIGRATION_REQUIRED',
+			    'BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED',
+			    'TEAM_BLUEPRINT_DIR_UNREADABLE',
+			    'TEAM_BLUEPRINT_FILE_UNREADABLE',
+			    'TEAM_BLUEPRINT_NOT_FOUND',
+			    'TEAM_BLUEPRINT_REVISION_DUPLICATE',
+			    'TEAM_BLUEPRINT_REVISION_FROZEN',
+			    'TEAM_BLUEPRINT_SOURCE_INVALID',
+			    'TEAM_HANDOFF_TEAM_CREATION_UNAVAILABLE',
+			    'TEAM_PLUGIN_CONFIG_INVALID',
+			    'TEAM_PLUGIN_CREATE_FAILED',
+			    'TEAM_PLUGIN_GLUE_UNAVAILABLE',
+			    'TEAM_PLUGIN_NOT_READY',
+			    'TEAM_PLUGIN_PERMISSION_AUTHORITY_UNAVAILABLE',
+			    'TEAM_PLUGIN_RESUME_STATE_MISSING',
+			    'TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE',
+			    'TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED',
+			    'TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE',
+			    'TEAM_PLUGIN_SEAM_ALREADY_INSTALLED',
+			    'TEAM_PLUGIN_SEAM_UNKNOWN',
+			    'TEAM_PLUGIN_SERVICE_MISSING',
+			    'TEAM_PLUGIN_WORKSPACE_ATTACH_FAILED',
+			    'TEAM_PLUGIN_WORKSPACE_NOT_FOUND',
+			    // ISSUE #839 ROUND 173 — the builtinToolDeny lane (issue #823, plugin
+			    // `TOOL_DENY_REFUSAL_CODES`): authoring (`intent.probe`) and boot record
+			    // these as the refusal identity. They are closed stable values of the
+			    // plugin vocabulary, so a throw that carries one as `code` must reach the
+			    // caller as itself rather than as a crash.
+			    'TOOL_DENY_SURFACE_UNAVAILABLE',
+			    'TOOL_DENY_UNKNOWN_NAME',
 			];
 			Object.defineProperty(exports, "REMOTE_BACKING_ERROR_CODES", { enumerable: true, get: () => REMOTE_BACKING_ERROR_CODES });
 			/** The closed set form of {@link REMOTE_BACKING_ERROR_CODES} (O(1) lookup). */
@@ -16362,10 +17355,22 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    if (error instanceof Error) {
 			        const typed = error;
 			        if (isRemoteBackingErrorCode(typed.code)) {
+			            // ISSUE #839 ROUND 182 (found by the .41 trial, six worlds, probes F/F2):
+			            // the plugin's own carrier names this bag `detail` (singular —
+			            // `TeamPluginError.detail`, `packages/runtime/src/plugin/types.ts`), while
+			            // every other typed throw in the tree names it `details`. Reading only
+			            // `details` therefore dropped the machine-readable half of EVERY plugin
+			            // refusal on the wire: the operator got the right code and sentence but an
+			            // empty `details.cause.details`, so `domainCode`, `sourceName`, the
+			            // parser's JSON path and `sourceFile` never arrived. Both spellings are
+			            // accepted here (the wire field stays `cause.details`): the carrier is a
+			            // lossless JSON-safe bag either way, and pretending the two spellings are
+			            // one vocabulary is what made the bag invisible.
+			            const sourceDetails = typed.details !== undefined ? typed.details : typed.detail;
 			            return buildRemoteError(typed.code, typed.message, ctx, {
 			                reason: 'domain-error',
 			                cause: { code: typed.code, message: typed.message },
-			                sourceDetails: typed.details,
+			                sourceDetails,
 			            });
 			        }
 			    }
@@ -17155,10 +18160,10 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			}, exports: {} };
 		__mods["../../contracts/src/index.js"] = { done: false, fn: function (exports) {
 			/**
-			 * @dsh-agent-team/contracts — frozen shared contracts v1 for DSH Agent Team vNext.
+			 * @dsh-agent-team/contracts — frozen shared contracts v1 for DSH Agent Team (Team mode).
 			 *
 			 * The single source for the stable, serializable contract vocabulary every
-			 * other vNext package consumes (Development Plan §9.1): IDs, DTOs, error
+			 * other Team-mode package consumes (Development Plan §9.1): IDs, DTOs, error
 			 * codes, schema version, remote-safe values. This package contains NO
 			 * business state mutation, NO Cordis service, NO storage, NO React, and NO
 			 * live Agent dependency (TaskDoc §11.4 P3-T1).
@@ -17799,7 +18804,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			    MEMBER_NOT_FOUND: 'MEMBER_NOT_FOUND',
 			    /** A value carries the legacy `memberId` field, the forbidden legacy identity authority. */
 			    LEGACY_MEMBER_ID_REJECTED: 'LEGACY_MEMBER_ID_REJECTED',
-			    /** A value uses a legacy Team SessionEvent name (vNext has no Team SessionEvents, invariant 42). */
+			    /** A value uses a legacy Team SessionEvent name (Team mode has no Team SessionEvents, invariant 42). */
 			    LEGACY_TEAM_SESSION_EVENT_REJECTED: 'LEGACY_TEAM_SESSION_EVENT_REJECTED',
 			    /** A record carries a schema version different from the version the consumer expects. */
 			    SCHEMA_VERSION_MISMATCH: 'SCHEMA_VERSION_MISMATCH',
@@ -18051,14 +19056,14 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 *   (invariant 23); the child session id uses the same structural rules.
 			 *
 			 * The upstream DSH session id is an opaque branded string (upstream public
-			 * contract; minted as `session-<n>` by the session store). The vNext
+			 * contract; minted as `session-<n>` by the session store). The Team-mode
 			 * boundary rules here only reject structurally unusable values:
 			 * non-empty, <= 255 chars, no control characters, no whitespace.
 			 *
 			 * Pure module: no I/O, no live Agent, no runtime environment assumptions.
 			 * @module @dsh-agent-team/contracts/ids/session-id
 			 */
-			/** Maximum structural length of any DSH session id in vNext contracts. */
+			/** Maximum structural length of any DSH session id in Team-mode contracts. */
 			const SESSION_ID_MAX_LENGTH = 255;
 			Object.defineProperty(exports, "SESSION_ID_MAX_LENGTH", { enumerable: true, get: () => SESSION_ID_MAX_LENGTH });
 			function assertSessionIdValue(raw, field, code) {
@@ -19107,7 +20112,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 * Frozen Architecture facts (invariant numbers refer to Architecture §42):
 			 *
 			 * - **Any relevant DSH Session must be resolvable to
-			 *   `ordinary | team-root | team-member`** (§14.3 C). This is the vNext
+			 *   `ordinary | team-root | team-member`** (§14.3 C). This is the Team-mode
 			 *   replacement for the legacy projection's event-scan heuristics: the
 			 *   binding is a durable TeamDomain fact, not a session-event vocabulary.
 			 * - **A member binding provides `childSessionId -> rootSessionId ->
@@ -19336,7 +20341,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 * and expressed Team coordination facts as Team-specific DSH SessionEvents
 			 * (`team/member-bound`, `team/progress`, `team/control-request`,
 			 * `team/control-decision`, `team/message`) written into the upstream
-			 * session log. Both are exactly what vNext must not do:
+			 * session log. Both are exactly what Team mode must not do:
 			 *
 			 * - the legacy `memberId` authority is the acceptance-criterion anti-pattern
 			 *   of P3-T1 (contracts must not carry legacy MemberId authority);
@@ -19346,21 +20351,21 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 *
 			 * What this module provides:
 			 *
-			 * - `LEGACY_FORBIDDEN_FIELDS` — field names that no vNext DTO may carry
+			 * - `LEGACY_FORBIDDEN_FIELDS` — field names that no Team-mode DTO may carry
 			 *   (`memberId`). DTO parsers reject them with `LEGACY_MEMBER_ID_REJECTED`.
 			 * - `LEGACY_TEAM_SESSION_EVENT_NAMES` — the legacy event vocabulary,
 			 *   frozen as DETECTION vocabulary only: it exists so the read-only legacy
 			 *   import path (invariant 65: existing legacy Team Sessions are read-only,
 			 *   never auto-migrated) can recognize legacy records, and so any attempt
-			 *   to emit a name from this list through a vNext surface fails with
-			 *   `LEGACY_TEAM_SESSION_EVENT_REJECTED`. vNext itself defines NO team
+			 *   to emit a name from this list through a Team-mode surface fails with
+			 *   `LEGACY_TEAM_SESSION_EVENT_REJECTED`. Team mode itself defines NO team
 			 *   session event names in this contract.
 			 *
 			 * Pure module: no I/O, no live Agent, no runtime environment assumptions.
 			 * @module @dsh-agent-team/contracts/legacy-vocabulary
 			 */
 			/**
-			 * Field names that no vNext DTO or record may carry. Their presence means
+			 * Field names that no Team-mode DTO or record may carry. Their presence means
 			 * the value carries the legacy `memberId` identity authority.
 			 */
 			const LEGACY_FORBIDDEN_FIELDS = ['memberId'];
@@ -19368,8 +20373,8 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			/**
 			 * The legacy Team SessionEvent vocabulary (frozen fork `packages/team`).
 			 *
-			 * DETECTION ONLY. vNext has no Team SessionEvents (invariant 42); these
-			 * names appear in vNext code solely to recognize and reject legacy values
+			 * DETECTION ONLY. Team mode has no Team SessionEvents (invariant 42); these
+			 * names appear in Team-mode code solely to recognize and reject legacy values
 			 * on the read-only import path.
 			 */
 			const LEGACY_TEAM_SESSION_EVENT_NAMES = [
@@ -19393,7 +20398,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			 * Assert that `name` is not a legacy Team SessionEvent name.
 			 * @param name - the event name to check.
 			 * @throws `LEGACY_TEAM_SESSION_EVENT_REJECTED` when the name is a legacy
-			 *   Team SessionEvent name (vNext has no such vocabulary, invariant 42).
+			 *   Team SessionEvent name (Team mode has no such vocabulary, invariant 42).
 			 */
 			function assertNotLegacyTeamSessionEvent(name) {
 			    if (isLegacyTeamSessionEventName(name)) {
@@ -21715,7 +22720,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			/**
 			 * Low-level string rules shared by the identity modules.
 			 *
-			 * These are the vNext boundary rules for values that originate outside the
+			 * These are the Team-mode boundary rules for values that originate outside the
 			 * Team contract (upstream DSH session ids, blueprint identifiers, labels,
 			 * workspace paths). They reject structurally unusable strings (empty,
 			 * control characters, over-length) without inventing an upstream format:
@@ -21801,7 +22806,7 @@ REMOTE_CORRUPT_CONTROL_LEGS_CAP });
 			/**
 			 * Shared strict-validation pipeline for versioned DTO records.
 			 *
-			 * Every vNext DTO is a CLOSED, lossless-JSON record: plain object only, no
+			 * Every Team-mode DTO is a CLOSED, lossless-JSON record: plain object only, no
 			 * legacy-forbidden fields, no unknown fields (frozen shape — unknown
 			 * fields mean the value comes from a different schema generation or a
 			 * foreign vocabulary), schema version stamped and checked, every field

@@ -1,0 +1,38 @@
+{
+ "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-0nmezpn0ew7s' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+ "generation": 2,
+ "hasChildSessionId": false,
+ "intent": {
+  "payload": {
+   "instanceId": "inst-0nmezpn0ew7s",
+   "label": "c-worker",
+   "rootSessionId": "session-0651e0de-b52e-459a-8f65-b4907c9a0724",
+   "templateId": "worker",
+   "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/trial-workspace"
+  },
+  "type": "provision-member-instance"
+ },
+ "operationId": "op-09mwqst08mb4ew0c2x1371pm",
+ "operationsAfter": 2,
+ "operationsBefore": 1,
+ "phase": "FAILED",
+ "rawRow": {
+  "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-0nmezpn0ew7s' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+  "generation": 2,
+  "idempotencyKey": "provision:session-0651e0de-b52e-459a-8f65-b4907c9a0724:inst-0nmezpn0ew7s:ea94f55d-3a43-4fd0-b7a2-325bd04cb71f",
+  "intent": {
+   "payload": {
+    "instanceId": "inst-0nmezpn0ew7s",
+    "label": "c-worker",
+    "rootSessionId": "session-0651e0de-b52e-459a-8f65-b4907c9a0724",
+    "templateId": "worker",
+    "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w1/trial-workspace"
+   },
+   "type": "provision-member-instance"
+  },
+  "operationId": "op-09mwqst08mb4ew0c2x1371pm",
+  "phase": "FAILED",
+  "schemaVersion": 2,
+  "updatedAt": "2026-12-06T13:34:01.137Z"
+ }
+}

@@ -1,0 +1,29 @@
+# F4 — #860 optional MCP timeout config（round r20261207150000, tag v0.3.0-trial.49, port 3186）
+# 方法：只做 GUI 观察。对本轮全部 VOM 做 MCP/mcp/timeout/超时/15s 检索，并检查团队面板的策略覆盖 facet。
+# 检索时间 2026-12-07T15:41:40+08:00
+
+## 命中统计（本轮 25 个 VOM）
+MCP      : 0
+mcp      : 84
+timeout  : 0
+超时   : 0
+15s      : 0
+
+## MCP 相关行（去重）
+@e108 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e114 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e120 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e29 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e30 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e31 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e41 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e42 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e43 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e44 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e47 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+@e53 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+
+## 结论
+未观察到：没有任何可编辑的 MCP 超时字段/默认值/说明出现在 GUI（团队面板、设置、治理卡片均无）。
+MCP 仅作为策略覆盖 facet（combobox 选项之一）与能力行出现，与 .48 的可见面一致。
+按要求未伪造 15s 默认值，也未在浏览器里强制制造 MCP 超时；本轮仅确认 .49 默认 MCP 可见行为与 .48 无可观测差异。

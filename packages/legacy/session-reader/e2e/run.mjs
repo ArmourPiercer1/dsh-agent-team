@@ -146,7 +146,7 @@ const ALPHA_WS_MD = [
 
 /**
  * Assemble one legacy team event name from its suffix WITHOUT writing the
- * frozen literal: the p4t6 denylist bans the five legacy event names as
+ * frozen literal: the census denylist bans the five legacy event names as
  * quoted literals outside the quarantine set (the reader derives them from
  * the contracts vocabulary; the harness fixtures must not name them either).
  * @param {string} suffix - the event suffix (e.g. `progress`).

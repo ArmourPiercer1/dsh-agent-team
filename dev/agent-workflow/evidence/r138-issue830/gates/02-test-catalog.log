@@ -1,0 +1,9 @@
+R138 gate — head=655cd4d75e61c3ce05ccf427d136068f7eae418e at 2026-12-04T23:14:11+08:00
+cmd: node scripts/test-catalog.mjs --allow-uncollected
+test-catalog (test-catalog/1) — discovery + the node:test predicate the dispatcher resolves legs against
+  tests=799 instruments=3 digest=sha256:29655fc15724f64b77af25185d17d95768cd10fc7617b95913230abe833b2664
+  DISCOVERED_AND_COLLECTED 747
+  EXCLUDED_WITH_REASON     14
+  UNCOLLECTED              38
+  by runner: node=152 none=7 vitest=640
+DSH-TEST-CATALOG tests=799 digest=sha256:29655fc15724f64b77af25185d17d95768cd10fc7617b95913230abe833b2664 refused=0 findings=0

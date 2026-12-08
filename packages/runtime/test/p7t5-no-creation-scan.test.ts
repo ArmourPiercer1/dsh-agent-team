@@ -20,7 +20,7 @@
  * synthetic samples, so a rule that silently stopped matching could not
  * turn the scan green.
  *
- * SELF-CLEANLINESS: this file is inside the P4-T6 whole-tree scanner's
+ * SELF-CLEANLINESS: this file is inside the census whole-tree scanner's
  * scope (`packages/**`; only two files are self-excluded there), so no
  * legacy Team SessionEvent denylist token may appear in this source —
  * none does (the samples below carry creation-path tokens only).

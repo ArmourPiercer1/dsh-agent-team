@@ -1,0 +1,5 @@
+[
+  "pong:s:w1-mcp",
+  "Error: ADMISSION_APPROVAL_REQUEST_FAULT: the durable control request could not be written (TeamRuntime: operation 'request-control' (action 'request-control') is outside the caller's mutation envelope — the boundary fails closed); a call whose approval cannot be recorded is refused",
+  "<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace/r847-ask-r191mcp-2026-12-06T17-37-12.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"
+]

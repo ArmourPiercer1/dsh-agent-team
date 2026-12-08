@@ -21,7 +21,10 @@
  *     `ceiling ∩ restriction`). A target outside that lane is refused with the
  *     existing typed `TeamIoDenial` (`IO_READ_DENIED`), one guard-consult fact
  *     on the Member's realm, and NO process: the refusal is decided before the
- *     bytes are ever reachable, so it cannot be a filter over results.
+ *     bytes are ever reachable, so it cannot be a filter over results. The
+ *     `cwd` case is also SUPPLIED to the process ({@link
+ *     defaultedSearchRootArgv}), so an operand-less search reads the workspace
+ *     the admission just vetted instead of its own stdin.
  *
  *  2. CONTAINMENT (the OS): the child runs under
  *     {@link compileExecutionProfile}'s Landlock profile for the same policy —
@@ -442,6 +445,55 @@ export declare const SEARCH_IGNORE_DISCOVERY_FLAGS: readonly string[];
  * .gitignore". `.git` itself is never read.
  */
 export declare const SEARCH_IGNORE_DISCOVERY_NOTES: readonly string[];
+/**
+ * THE MISSING-`path` DEFAULT (owner ruling 2026-12-08; measured defect
+ * `SR-G2-no-path-stdin` in `tests/ute-g1-search`).
+ *
+ * The shipped `grep`/`glob` definitions DOCUMENT that `path` defaults to the
+ * session workspace, but the tool BODY only forwards the root when the caller
+ * supplies one. On this face that omission was load-bearing in a way nobody
+ * declared: with no root operand, `rg` searches its STDIN — and the confined
+ * child's stdin is the caller's pipe (or `/dev/null`), never the workspace — so
+ * a path-less `grep` answered ZERO matches while the file it was asked about sat
+ * inside the read lane. `readIntentsOf` already treated that same invocation as
+ * "the walk root IS cwd" for ADMISSION, so the lane and the executed command
+ * disagreed about the search root: the guard admitted a cwd search the process
+ * never performed.
+ *
+ * The repair is at the SEAM, not in the host package (CORE PATCH BUDGET = 0):
+ * when an admitted `rg` invocation names no root operand, the face appends the
+ * session workspace (`spec.cwd`, resolved) behind `--`, exactly the operand the
+ * retired governed row always passed. The call then searches what the definition
+ * promises, and the allow fact carries {@link SEARCH_ROOT_DEFAULT_NOTES} so the
+ * substitution is observed rather than inferred.
+ *
+ * A root the CALLER named is never touched — a missing operand is the only
+ * trigger, and an empty operand list after `--` is the same omission.
+ */
+export declare const SEARCH_ROOT_DEFAULT_NOTES: readonly string[];
+/** The result of {@link defaultedSearchRootArgv}. */
+export interface DefaultedSearchRootArgv {
+    /** The argv to execute (the declared argv, plus `-- <cwd>` when it named no root). */
+    readonly argv: readonly string[];
+    /** The root this face supplied; `undefined` when the caller named one. */
+    readonly defaultedRoot: string | undefined;
+    /** The allow-fact annotation; empty unless a root was supplied. */
+    readonly notes: readonly string[];
+}
+/**
+ * Supply the documented `path` default for an `rg` invocation that names no
+ * search root. Pure: reads `spec.argv`/`spec.cwd` only, launches nothing, and
+ * never consults the filesystem.
+ *
+ * The caller must run this ONLY for an argv {@link programAttributionRefusal}
+ * already admitted (it re-checks the `rg` basename): the appended operand lives
+ * AFTER `--`, so it cannot widen the admitted flag shape, and the root it names
+ * is the SAME `cwd` {@link readIntentsOf} already admits for that invocation.
+ */
+export declare function defaultedSearchRootArgv(spec: {
+    readonly argv: readonly string[];
+    readonly cwd: string;
+}): DefaultedSearchRootArgv;
 /** The result of {@link laneSafeSearchArgv}. */
 export interface LaneSafeSearchArgv {
     /** The argv to execute (the declared argv, plus the flags when needed). */
@@ -597,11 +649,32 @@ export interface ConfinedSubprocessOptions {
      * admits; the Member cannot widen this through argv, config or a tool call.
      */
     readonly shellClass?: ConfinedShellClassAdmission;
+    /**
+     * ROUND 99 — the COMPILED process disposition for the shell tool this face serves. `deny`
+     * refuses a declared shell spawn before any receipt; `ask` requires an approved-ask receipt
+     * covering THIS execution; `allow` is the pre-round behaviour. Omitted = no declaration reached
+     * this face (the Centre refuses the call anyway); the face never invents one.
+     *
+     * It gates the DECLARED shell-class spawn only; a `grep`/`glob` spawn is not this tool's execution
+     * and is unaffected. THE RECEIPT ADDS NO CAPABILITY: the profile and `allowPaths` are computed
+     * from the same three lanes, unchanged.
+     */
+    readonly processAuthority?: {
+        readonly authorization: 'allow' | 'ask' | 'deny';
+        readonly executionBoundary: string;
+    };
+    /** ROUND 99 — the SAME invocation binder the Centre spends grants through (liveness only). */
+    readonly approvedAskAuthority?: {
+        readonly binder?: {
+            currentEpoch(): number;
+            currentMemberEpoch(memberIdentity: string): number;
+        };
+    };
 }
 /** A Provider constructor Cordis can mount as the `subprocess` service. */
 export type SubprocessProviderConstructor = new (ctx: unknown, config?: Record<string, unknown>) => unknown;
 /** The closed refusal vocabulary of THIS provider (never a bare `Error`). */
-export declare const CONFINED_SUBPROCESS_REFUSAL_CODES: readonly ["SUBPROCESS_PROGRAM_NOT_ABSOLUTE", "SUBPROCESS_STDIO_UNSUPPORTED", "SUBPROCESS_PROFILE_REFUSED", "SUBPROCESS_PROVIDER_REFUSED", "SUBPROCESS_TERMINAL_UNSUPPORTED", "SUBPROCESS_EXIT_UNRECORDABLE", "NETWORK_UNCONFINED_REALM"];
+export declare const CONFINED_SUBPROCESS_REFUSAL_CODES: readonly ["SUBPROCESS_PROGRAM_NOT_ABSOLUTE", "SUBPROCESS_STDIO_UNSUPPORTED", "SUBPROCESS_PROFILE_REFUSED", "SUBPROCESS_PROVIDER_REFUSED", "SUBPROCESS_TERMINAL_UNSUPPORTED", "SUBPROCESS_EXIT_UNRECORDABLE", "SUBPROCESS_PROCESS_DENIED", "SUBPROCESS_PROCESS_RECEIPT_REFUSED", "NETWORK_UNCONFINED_REALM"];
 export type ConfinedSubprocessRefusalCode = (typeof CONFINED_SUBPROCESS_REFUSAL_CODES)[number] | ConfinedShellAdmissionCode;
 /** A typed refusal from the confined subprocess face. */
 export declare class ConfinedSubprocessRefusal extends Error {

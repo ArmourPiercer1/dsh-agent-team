@@ -20,11 +20,19 @@ import { hasAuthorityResolver } from '../control/types.js'
 import { blueprintReviewPolicyFrom, routeReview } from '../review-router/index.js'
 import type {
   CurrentOfficer,
+  ReviewHoldReason,
   ReviewLeaderTarget,
   ReviewLegFacts,
   ReviewRoute,
   ReviewRouteInput,
 } from '../review-router/index.js'
+
+/**
+ * ISSUE #825 (round 136): the root/notifier consume the HOLD vocabulary through
+ * this composition consumer (never the pure lanedirectly — a6-pr1 lane hygiene);
+ * re-exporting the shared type here keeps that direction intact.
+ */
+export type { ReviewHoldReason }
 import type { AssignedOfficerMemberSnapshot } from './assigned-officer-facts.js'
 
 export interface Alpha6RootRouting {

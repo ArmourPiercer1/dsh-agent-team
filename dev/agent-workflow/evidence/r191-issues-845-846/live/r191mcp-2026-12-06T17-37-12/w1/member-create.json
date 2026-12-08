@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "value": {
+    "status": "executed",
+    "action": "create-member",
+    "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-37-12",
+    "callerRole": "leader",
+    "effect": {
+      "kind": "member-activated",
+      "instanceId": "inst-03y0du31lntu",
+      "templateId": "worker",
+      "childSessionId": "session-team-child-2854581e54e873901ddb27156c24137e",
+      "operationId": "op-1q9huv41tak7wp1k7sut21qt",
+      "replayed": false,
+      "ledgerSequence": 3,
+      "admissionCode": "ADMISSION_OPEN"
+    },
+    "requestToken": "r191-w1-member-r191mcp-2026-12-06T17-37-12"
+  }
+}

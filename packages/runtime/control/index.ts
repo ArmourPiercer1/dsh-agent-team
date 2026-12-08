@@ -209,4 +209,11 @@ export {
 } from './leader-notification.js'
 export type { LeaderControlNotifierDeliver } from './leader-notification.js'
 
+// Round 149 — the TRANSFER notice: the Leader-facing text for a durable
+// `control-current-leg-transferred` fact. Separate renderer (and a separate
+// dedup token) because the creation-time bytes are pinned by the C1 goldens
+// and a transfer is a different message to a different reader.
+export { renderLeaderTransferNotification } from './leader-transfer-notification.js'
+export type { LeaderTransferNotifierDeliver } from './leader-transfer-notification.js'
+
 export { createControlService } from './service.js'

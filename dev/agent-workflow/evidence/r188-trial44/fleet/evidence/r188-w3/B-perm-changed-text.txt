@@ -1,0 +1,14 @@
+[team-perm-changed team=session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b instance=inst-1216cpm1inka generation=1]
+
+A dynamic permission overlay mutation was committed for this MemberInstance.
+snapshotId: session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b#inst-1216cpm1inka#1
+generation: 1
+previousSnapshotId: null
+mutationId: 2035d0bd-b31b-41e8-84bf-db93aab4198b
+actor: human
+changedAt: 2026-12-06T11:16:32.104Z
+ruleCount: 1
+reason: probe
+
+This notification is AWARENESS ONLY — it is never authorization evidence.
+The durable PermissionOverlaySnapshot is the authority: read current permissions and history through the permission read projection.

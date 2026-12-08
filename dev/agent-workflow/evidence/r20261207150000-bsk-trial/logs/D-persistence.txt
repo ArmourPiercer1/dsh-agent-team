@@ -1,0 +1,45 @@
+# D — 刷新 / 重开 / 宿主重启后的持久性（round r20261207150000, tag v0.3.0-trial.49）
+# 观察时间 2026-12-07 15:22–15:41 (+08:00)；宿主 DSH 0.2.2-rc.5，port 3186
+
+## D-1 页面重载（navigate 到同一 URL，等价刷新）
+- VOM: vom/D1-after-reload.txt
+- 团队仍在：'Worker-1' 出现 22 次；'已激活' 4 次
+- 时间线历史仍在：vom/D1-after-reload.txt 中可见 15:08:44 / 15:08:49 / 15:09:59 / 15:10:43 / 15:11:50 等事件
+- 结论：重载后团队、成员、时间线、治理卡片均恢复
+
+## D-2 新建一次 hold（Officer 已归档 → 路由无复核者）
+- 操作：向 Leader 发消息「再让 Worker-1 执行一次 ls -1ap .」；15:25:49 工作准入，15:25:51 控制请求
+- 界面（vom/D3-pending-before-restart.txt）：
+  - 卡片: @e131 button "request ctrl-151ypa714gv1ww1b0uowt081 · leg 1"，@e132 button "允许"，@e134 button "拒绝"
+  - 侧栏: "已激活 暂无动作 1 项待裁决"
+  - dock: "团队 1 已激活 · 1 待裁决"
+- 通知：transcript 第三条 [team-review-hold requestId=ctrl-151ypa714gv1ww1b0uowt081]，hold: officer-availability-unconfirmed，
+  reason: the admitted Officer row is missing，tool: bash，approvalCase: case-0ao5ec115cjo261nol8cf1ta
+
+## D-3 宿主重启
+- 15:29:0x kill 旧宿主进程（job bash-846f99e90d46461b）；3185/3186/3187 curl 全 000，ss 无监听
+- 15:29:18 新宿主启动（logs/host-restart.log）：
+  - `dsh web: http://127.0.0.1:3186/?token=<redacted>`
+  - `UTE2-WRITER-LOCK reclaimed previousPid=3 previousBootId=213cb31f-... at=2026-12-07T07:29:18.380Z`
+  - `[dsh-agent-team] remote mount: MOUNTED channel=/team-remote`
+  - `[dsh-agent-team] ISSUE #826: revived durable Team root 'session-4a8b19a0-...' in-process (live Leader + team tool surface)`
+
+## D-4 重启后（新 token 重新打开）
+- VOM: vom/D4-after-restart.txt
+- 团队、成员、时间线、待裁决项全部还在：
+  - 'ctrl-151ypa714gv1ww1b0uowt081' 出现 2 次；'1 项待裁决' 1 次；'1 待裁决'（dock）1 次；'已激活' 7 次；'Worker-1' 29 次
+- 结论：待裁决项（durable control）跨宿主重启存活，UI 仍显示 1 项待裁决 —— PASS
+
+## D-5 重启后由人裁决这条遗留 hold（allow）
+- 15:34:18 控制裁决 allow 记录（decisionSequence 33）；对应通知 [team-review-hold-resolved] decision: allow
+- 决策后界面（vom/D6-after-allow-post-restart.txt / D8-after-second-reload.txt）：
+  - '项待裁决' 0 次（卡片消失），'控制裁决' 5 次
+- **但被挂起的调用没有恢复执行**：
+  - 时间线只有 "15:34:18 控制裁决 Worker-1 allow 允许"，之后没有 "活动结束"
+  - Worker 子会话 session-team-child-5ca78640635fde8ce2ff8d785e186156 的最后一条记录停在 15:25:51：
+    `tool/call bash {"command": "pwd"}`，此后无 tool/result、无 turn 继续（transcript mtime 冻结在 15:25:51）
+  - Leader 反复 team_collect 得到同一状态（root session transcript，UTC）：
+    07:26:13 / 07:26:22 / 07:34:42 / 07:35:16 / 07:36:01 / 07:37:06 / 07:38:40 / 07:40:17 全部为
+    {"requestToken":"lead-followup-worker-0019","status":"running","instanceId":"inst-0utsdi91j2o6","admittedSequence":29,"resumePossible":true}
+  - Leader 自身判断（摘要）："Worker is RUNNING (actively working). So it's still in-flight."
+  - 即：UI 显示 0 待裁决、成员 已激活、工作单元 running，但从 allow 起 ≥6 分钟没有任何执行/结束/错误提示

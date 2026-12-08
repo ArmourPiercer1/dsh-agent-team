@@ -62,6 +62,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, w
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { REQUIRED_CHECK_IDS } from '../../../scripts/composition-smoke-bundle.mjs'
+import { loadBookings } from './p4t6-bookings/load-bookings.mjs'
 import { PLUGIN_TARGETS } from '../../../scripts/composition-smoke-targets.mjs'
 import { INSTALL_SURFACES } from '../../../scripts/client-composition-surface.mjs'
 import { resolveScratchPath, sweepStaleScratches } from '../../../scripts/artifact-check-scratch.mjs'
@@ -1532,11 +1533,11 @@ describe('A4-PR7 §7.6 — the code merge gate, driven by real commands', () => 
       // closure, measured). They used to be planted in `packages/testkit/test/`, i.e. INSIDE the
       // nine-root corpus that `p4t6-session-event-scan.test.ts` walks at module load and pins as an
       // exact `filesScanned` total. The root suite runs those two files in parallel workers, so
-      // whenever this leg's ~50 s window overlapped p4t6's 20 ms scan, p4t6 counted two `.mts` files
+      // whenever this leg's ~50 s window overlapped the census 20 ms scan, the census counted two `.mts` files
       // that belong to no commit and went red with `expected 1279 to be 1277` — a red that is a
       // function of SCHEDULING, not of the tree. Measured: the same suite alone is 10/10 green; with
       // the two control files present on disk it is 1 failed / 9 passed with exactly that
-      // assertion, twice, deterministically. `scripts/` is outside p4t6's `packages/**` walk (its
+      // assertion, twice, deterministically. `scripts/` is outside the census `packages/**` walk (its
       // scanner is rooted at `<repo>/packages`) and inside the lint universe this leg is actually
       // measuring (`eslint .` covers `scripts/**`), so the controls keep full power and stop being
       // visible to a concurrent census.
@@ -2000,7 +2001,7 @@ describe('A4-PR7 §7.6 — the code merge gate, driven by real commands', () => 
     })
 
     it('this spec itself is counted by the p4t6 scannable-file ledger', () => {
-      // A new file under a counted path is a p4t6 increment: the lane names its own path
+      // A new file under a counted path is a census increment: the lane names its own path
       // and moves its own tie. Asserting the registration here means a rebase that
       // silently drops the lane entry reddens this file instead of quietly lowering the
       // scanner's total for the next reader.
@@ -2008,16 +2009,19 @@ describe('A4-PR7 §7.6 — the code merge gate, driven by real commands', () => 
       // booking file `p4t6-bookings/a4p76gate.json` (collected by enumeration). F1 again,
       // same disease, same cure: a MENTION does not count — the path must be an ENTRY of
       // that booking's `paths` array, the only part the ledger sums. The derived-sum
-      // assertion in p4t6 already reddens on such a deletion, so this is precision, not
+      // assertion in the census already reddens on such a deletion, so this is precision, not
       // teeth; precision is the reason the ledger exists.
+      // ROUND 72 (2026-11-22): the sixty per-merge bookings were re-baselined into ONE lane whose `paths` is the
+      // scanned population (all 553 historical paths had been deleted with the cut). The claim here is
+      // unchanged and still exact — "my path is an ENTRY of a booking's `paths`, never a mention, never a
+      // hand-written total" — it is now read over the WHOLE ledger through the same loader the census uses, so a
+      // future re-lane does not need this file edited while a dropped entry still reddens it.
       const myPath = relative(REPO_ROOT, join(TEST_DIR, 'a4p7-merge-gate.test.ts')).replace(/\\/g, '/')
-      const bookingFile = join(TEST_DIR, 'p4t6-bookings', 'a4p76gate.json')
-      expect(existsSync(bookingFile), 'p4t6 has no `p4t6-bookings/a4p76gate.json` — re-add the lane booking, and its own tie').toBe(true)
-      const booking = JSON.parse(readFileSync(bookingFile, 'utf8')) as { lane?: string; paths?: unknown }
-      expect(booking.lane).toBe('A4P76GATE')
+      const { bookings } = loadBookings()
+      const booked = bookings.flatMap((b: { paths: string[], file: string }) => b.paths.map((entry) => ({ entry, lane: b.file })))
       expect(
-        Array.isArray(booking.paths) ? booking.paths : [],
-        `${myPath} is not an ENTRY in the A4P76GATE booking's paths — add the path and move that lane's own tie; never hand-write a total, and never count a mention`,
+        booked.map((b: { entry: string }) => b.entry),
+        `${myPath} is not an ENTRY in any booking's paths — book the path and move that lane's own tie; never hand-write a total, and never count a mention`,
       ).toContain(myPath)
     })
   })

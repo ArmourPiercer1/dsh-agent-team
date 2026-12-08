@@ -1,0 +1,32 @@
+# F4 evidence — MCP surface .48 vs .49 (2026-12-07 09:21 +0800)
+
+## installed versions
+tests/homes/r20261207070000-bsk/w1/profiles/web/node_modules/dsh-agent-team/package.json:  "version": "0.3.0-trial.48",
+tests/homes/r20261207090000-bsk/w1/profiles/web/node_modules/dsh-agent-team/package.json:  "version": "0.3.0-trial.49",
+
+## cordis.patch.yml MCP block (identical in both)
+IDENTICAL: mcp config lines 164-168 (mcpServers: [] only; no timeout field)
+165:        # single `mcpServer` field is still accepted during this alpha; when
+166:        # both are present, `mcpServer` must be null (ambiguous otherwise).
+168:        mcpServers: []
+
+## any toolCallTimeout/MCP-timeout knob in .49 runtime
+tests/homes/r20261207090000-bsk/w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/root-binding/harness/slots.mjs:95:    toolCallTimeoutMs: 15_000,
+tests/homes/r20261207090000-bsk/w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/mcp-supply.js:2: * Upper bound of a per-server `toolCallTimeoutMs` (issue #860): the value
+tests/homes/r20261207090000-bsk/w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/mcp-supply.js:22:        return `${hint} toolCallTimeoutMs must be an integer in 1..${MCP_TOOL_CALL_TIMEOUT_MAX_MS}`;
+tests/homes/r20261207090000-bsk/w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/mcp-supply.js:95:            const timeoutIssue = mcpToolCallTimeoutIssue(entry.toolCallTimeoutMs, 'mcpServers entry');
+tests/homes/r20261207090000-bsk/w1/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/mcp-supply.js:134:        : mcpToolCallTimeoutIssue(mcpServer.toolCallTimeoutMs, 'mcpServer');
+(no hits above = no such knob shipped in .49)
+
+## changed files between .48 and .49 (shop diff)
+differ
+
+## where the option is consumed (member MCP binding)
+# .48 (hard-coded 15s):
+1546:          toolCallTimeoutMs: 15_000,
+# .49 (optional, same 15s default):
+1550:          toolCallTimeoutMs: server.toolCallTimeoutMs ?? 15_000,
+
+## UI exposure
+client-bundle.js occurrences of toolCallTimeoutMs: .48=0 .49=0
+=> config-file only, no UI field.

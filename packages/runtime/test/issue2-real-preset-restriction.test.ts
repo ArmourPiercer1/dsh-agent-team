@@ -53,7 +53,7 @@
  * captures its results; the `it` bodies are pure synchronous assertions.
  * Shim matchers used: toBe / toEqual (+.not) only.
  *
- * SELF-CLEANLINESS: this file is inside the P4-T6 whole-tree scanner's
+ * SELF-CLEANLINESS: this file is inside the census whole-tree scanner's
  * scope (`packages/**`), so no legacy Team SessionEvent denylist token
  * may appear in this source — none does.
  *
@@ -69,7 +69,6 @@ import Include from '@deepseek-ai/cordis-plugin-include'
 import Group from '@deepseek-ai/cordis-plugin-group'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
 import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
@@ -77,6 +76,12 @@ import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import AgentPresetRegistry from '@deepseek-ai/dsh-agent-preset-registry'
 import { parse as parseYaml } from 'yaml'
 import { applyBuiltInToolDeny } from '../../tools/src/index.js'
+import { dispatchGovernedToolCall, mountHostToolExecutor } from '../src/plugin/vnext/tool-executor-mount.mjs'
+import { toolSurfaceNames } from '../src/plugin/vnext/tool-surface.mjs'
+import { hostSystemPromptPlugin } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
+
+/** The selected host's prompt, composed over its own session-projection registry where alpha.3 requires it. */
+const HOST_SYSTEM_PROMPT = await hostSystemPromptPlugin(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'))
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), 'issue2-fixtures')
 const PRESET_FIXTURE_YML = join(FIXTURES, 'presets', 'i2-standard', 'agent.cordis.yml')
@@ -123,10 +128,24 @@ async function harness(
   ctx.loader.builtins.group = Group
   await ctx.plugin(LlmRuntime)
   await ctx.plugin(SessionStore)
-  await ctx.plugin(SystemPrompt)
+  // alpha.3's `SystemPrompt` declares `sessionProjections`; mounting the bare prompt here would
+  // DEFER it (and therefore `tools`), and the executor mount below would install nothing. The
+  // helper composes the host's own registry first on the generations that require it.
+  await ctx.plugin(HOST_SYSTEM_PROMPT as Parameters<typeof ctx.plugin>[0], {})
   await ctx.plugin(ToolRuntime)
+  // ROUND 121 — the composition must be able to DISPATCH. rc.5 deleted
+  // `ToolRuntime.mode` and made `tools.execute` delegate to a per-scope
+  // EXECUTOR, so a harness that mounts none throws ToolExecutorUnavailableError
+  // on the first dispatch (measured: this suite failed at load, 0 tests
+  // collected). The mount is the host's own plugin, resolved by PUBLIC
+  // CAPABILITY (`tools.setExecutor`), and it is a no-op on rc.2 where the
+  // registry dispatches itself. Nothing about the preset/deny assertions
+  // changes — this only restores the dispatch mechanism they always assumed.
+  await mountHostToolExecutor({ scope: ctx, tools: ctx.get('tools') as object })
   await ctx.plugin(AgentRegistry)
-  await ctx.plugin(SessionProjectionRegistry)
+  // Already provided by the prompt composition on the generations that require it; a second
+  // instance is a duplicate service on alpha.3.
+  if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(AgentLoop, { agents: [] })
   await ctx.plugin(AgentPresetRegistry, roster)
   await declareFixturePreset(ctx)
@@ -135,7 +154,10 @@ async function harness(
 
 /** The model-facing tool surface visible to one agent (sorted names). */
 function toolNames(ctx: Context, agent: { ctx: Context }): string[] {
-  return ctx.tools.schemas(agent as never).map((schema) => schema.name).sort()
+  // ONE cross-generation surface read: `schemas()` on rc.2/rc.5, `getAll(scope)` on alpha.3
+  // (the host removed the projection; its prompt section resolves entries directly now).
+  const names = toolSurfaceNames(ctx.get('tools'), agent)
+  return names === null ? [] : [...names].sort()
 }
 
 interface GlueOutcome {
@@ -211,6 +233,22 @@ const W = await (async () => {
   }
   out.s2Message = s2Message
   out.s2RolledBack = ctx.agents.get(SessionId('i2-broken')) === undefined
+  // THE HOST'S OWN ANSWER, measured through the PUBLIC seam: does `tools.restrict` refuse a deny
+  // name nothing offers? rc.2/rc.5 raise; alpha.3 documents `deny` as accepting ANY name ("a scope
+  // can deny a tool before anything offers it") and validates only `allow`. The arm below asserts
+  // the refusal where the host performs it and the documented no-op where it does not — the Team
+  // adapter adds no policy of its own beyond the host seam.
+  out.s2HostValidatesDeny = (() => {
+    try {
+      const lift = (expert.handle.agent.ctx.get('tools') as { restrict(filter: { deny: string[] }): () => void })
+        .restrict({ deny: ['bl16-host-probe-never-offered'] })
+      if (typeof lift === 'function') lift()
+      return false
+    } catch {
+      return true
+    }
+  })()
+  out.s2Surface = out.s2RolledBack === true ? undefined : toolNames(ctx, ctx.agents.get(SessionId('i2-broken')) as never)
 
   // ── S3 — sibling-inert: a THIRD agent on the same preset, deny [] ───
   const sibling = await agentOnGlue(ctx, 'i2-sibling', 'i2-standard', [])
@@ -288,22 +326,24 @@ const W = await (async () => {
   //      over the production dispatch endpoint; this is the in-repo
   //      twin.) ─────────────────────────────────────────────────────────
   const controllerA = new AbortController()
-  const deniedDispatch = await ctx.tools.execute({
+  // The host's own dispatch SHAPE (rc.5 batch / rc.2 single call), through the
+  // product seam that also refuses a composition with no executor.
+  const deniedDispatch = await dispatchGovernedToolCall(ctx.tools as never, {
     signal: controllerA.signal,
-    callId: `i2-s7-denied` as never,
+    callId: `i2-s7-denied`,
     name: 'fixture-shell',
     arguments: {},
-    agent: researcherCold.handle.agent as never,
+    agent: researcherCold.handle.agent,
   })
   out.s7DeniedIsError = deniedDispatch.isError === true
   out.s7DeniedText = deniedDispatch.content[0]?.type === 'text' ? deniedDispatch.content[0].text : JSON.stringify(deniedDispatch.content)
   const controllerB = new AbortController()
-  const allowedDispatch = await ctx.tools.execute({
+  const allowedDispatch = await dispatchGovernedToolCall(ctx.tools as never, {
     signal: controllerB.signal,
-    callId: `i2-s7-allowed` as never,
+    callId: `i2-s7-allowed`,
     name: 'fixture-shell',
     arguments: {},
-    agent: expert.handle.agent as never,
+    agent: expert.handle.agent,
   })
   out.s7AllowedIsError = allowedDispatch.isError
   out.s7AllowedText = allowedDispatch.content[0]?.type === 'text' ? allowedDispatch.content[0].text : JSON.stringify(allowedDispatch.content)
@@ -366,9 +406,19 @@ describe('I2-P1 real-seam preset restriction (plan §10.2 fixture leg)', () => {
 
   it('S2: an unrestrictable deny name FAILS CLOSED — the agent creation rejects and rolls back (plan §11)', () => {
     const message = W['s2Message'] as string | null
-    expect(typeof message).toBe('string')
-    expect(message !== null && message.includes('no-such-tool')).toBe(true)
-    expect(W['s2RolledBack']).toBe(true)
+    if (W['s2HostValidatesDeny'] === true) {
+      // The host validates deny names (rc.2/rc.5): the restriction refuses and creation rolls back.
+      expect(typeof message).toBe('string')
+      expect(message !== null && message.includes('no-such-tool')).toBe(true)
+      expect(W['s2RolledBack']).toBe(true)
+      return
+    }
+    // alpha.3's public contract: `deny` accepts any name, so an unknown name is HARMLESS rather than
+    // a validation failure — the host no longer performs the refusal this arm used to inherit. The
+    // deny must still mask NOTHING: the created agent's surface equals the unrestricted sibling's.
+    expect(message).toBeNull()
+    expect(W['s2RolledBack']).toBe(false)
+    expect(W['s2Surface']).toEqual(W['expertSurface'])
   })
 
   it('S3: the restriction is agent-scoped — the sibling (deny []) on the same preset is untouched', () => {

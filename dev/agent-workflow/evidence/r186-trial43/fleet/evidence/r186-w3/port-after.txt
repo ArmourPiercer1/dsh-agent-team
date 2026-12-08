@@ -1,0 +1,4 @@
+portAfter=000
+ss=EMPTY
+curl_exit=28
+time=2026-12-06T10:38:18Z

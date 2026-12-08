@@ -1,0 +1,14 @@
+[
+  {
+    "workspaceId": "1bfc6a69-090a-40fd-8ec4-30a257d03112",
+    "path": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace",
+    "sessionIds": [
+      "r177-presetrow-root-mxb5it9m"
+    ]
+  },
+  {
+    "workspaceId": "52cf4dc8-9bdb-436e-92d5-405bd86b975d",
+    "path": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/conflict-dir",
+    "sessionIds": []
+  }
+]

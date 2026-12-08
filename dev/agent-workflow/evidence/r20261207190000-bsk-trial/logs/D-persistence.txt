@@ -1,0 +1,51 @@
+D — 刷新 / 重开 / 宿主重启后的持久化（trial v0.3.0-trial.49，peel bb1addc8a）
+
+本机 +08:00；transcript 时间为 UTC。
+
+环境
+- DSH_HOME: tests/homes/r20261207190000-bsk/w1（全新 home，本轮零状态）
+- host: 0.2.2-rc.5（tests/deepseek-harness-next @ 9c2670d3），port 3188
+- 团队：trial-team rev 4 + a5sf-governed-member；成员 leader / Officer(inst-14vgo8x0huxc，后归档) / Worker(inst-069pv7r18vlx)
+
+1) 页面刷新（未重启宿主）
+- D1-after-reload：对话、团队时间线（19:12:38 allow / 19:12:41 活动结束 / 19:14:46 allow / 19:14:48 活动结束）、
+  成员组、dock 全部保留；VOM 长度 9999，`已激活`=6，`待裁决`=0，`活动结束`=2，`控制裁决`=2。
+- PASS。
+
+2) 宿主重启前的遗留待裁决
+- 19:19 左右让 Worker 再 follow-up 一条 `pwd`；Officer 已归档 → 路由进入 hold：
+  `request ctrl-1rzsvgy0fnpgpj03lofx00oi · leg 1`（D2-pending-before-restart，`1 项待裁决`）。
+- 不做任何决策，直接停宿主（19:20:35 前），再同一 DSH_HOME 重启：
+  `UTE2-WRITER-LOCK reclaimed previousPid=2 … at=2026-12-07T11:20:35.421Z`
+  `dsh web: http://127.0.0.1:3188/?token=<redacted>`
+  `[dsh-agent-team] remote mount: MOUNTED channel=/team-remote`
+
+3) 重启后待裁决仍在（PASS）
+- D3-after-restart：`已激活`=7，`1 项待裁决`，卡片 `request ctrl-1rzsvgy0fnpgpj03lofx00oi · leg 1`，
+  允许/拒绝按钮可点；历史时间线完整。
+
+4) 重启后人工 allow → 仍然不恢复（FAIL，#876 第三次复现）
+- 19:22:03 在「团队 → 治理介入」点「允许」：
+  `19:22:03 控制裁决 Worker allow 允许`；`项待裁决` 归 0。
+- 之后 60 秒内没有新的 `活动结束`（`活动结束` 始终=2，全部是重启前的两次），
+  Worker 仍 `已激活`，dock 仍 `团队 1 已激活`，无 toast、无错误（D4-after-allow-post-restart、D5-after-allow-still-running）。
+- transcript：
+  - Worker 会话 `session-team-child-bbd634c8e7d50df41af3d0b7ba986f00`：seq 51/52 于 `11:19:39Z`
+    （`turn 3 step 1`）产生 `tool/call bash {"command": "pwd"}`，**之后没有任何 `tool/result`**；
+    直到 19:25（复查）仍停在 seq 52。
+  - Leader 会话 `session-321c2348-63b2-45e0-a8b5-1018a2445c70`：
+    `tok-followup-pwd-2` 的 `team_collect` 在 `11:19:40Z` / `11:22:05Z`（allow 之后）/ `11:23:08Z` 都是
+    `{"status":"running","instanceId":"inst-069pv7r18vlx","admittedSequence":22,"resumePossible":true}`。
+- 即：决策落库、pending 清空，被挂起的 bash 调用从未被重新驱动。与 15:00、17:00 两轮完全一致。
+- FAIL → #876 第三次复现。
+
+5) 与"未重启"路径的对照（很重要）
+- 19:13:46 的同型 hold（`ctrl-18bz9h90ctl6qy0is4gar1io`）：19:14:46 human allow → **19:14:48 就出现 `活动结束`**
+  （`tok-followup-ls-1`，progress complete），Worker 的 `ls -1ap .` 退出码 0、输出 `./ ../`。
+- 所以 allow 的恢复逻辑本身可用；只在"宿主重启后 allow 遗留 pending"这一条路径上失效 → 判断为重启恢复的缺口，而非决策/执行全面失效。
+
+6) PASS / FAIL 汇总
+- 刷新保留状态：PASS
+- 待裁决跨宿主重启保留：PASS
+- 不重启时 allow 立即恢复执行：PASS（19:14:46 → 19:14:48）
+- 重启后 allow 恢复执行：FAIL（#876 第三次复现）

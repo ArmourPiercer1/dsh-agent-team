@@ -1,0 +1,4 @@
+ROOT1=81b0a1a7-6713-4f41-838d-ef53eca6a91b
+ROOT2=d5f22884-f1e6-4e21-9296-3ead7d79b316
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '81b0a1a7-6713-4f41-838d-ef53eca6a91b' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root 'd5f22884-f1e6-4e21-9296-3ead7d79b316' in-process (live Leader + team tool surface)

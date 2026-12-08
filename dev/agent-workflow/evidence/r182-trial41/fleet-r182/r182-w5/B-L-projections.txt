@@ -1,0 +1,11 @@
+== B-deny-officer ok=true gen=3 members=[{"instanceId":"inst-1kdiujn02w8y","templateId":"officer","label":"Officer","lifecycle":"CREATED","residency":"resident"},{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING","residency":"resident"}] templates=["leader","worker","officer"]
+== B-legacy-plain ok=true gen=1 members=[{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING","residency":"resident"}] templates=["leader","worker"]
+== L4-retry ok=true gen=3 members=[{"instanceId":"inst-1kdiujn02w8y","templateId":"officer","label":"Officer","lifecycle":"CREATED","residency":"cold"},{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING","residency":"resident"}] templates=["leader","worker","officer"]
+G r169-complex-perm rev=[1] states=[{"revision":1,"schemaVersion":5,"migrationState":"current"}]
+G r169-deny-broad rev=[1] states=[{"revision":1,"schemaVersion":5,"migrationState":"current"}]
+G r169-deny-officer rev=[1] states=[{"revision":1,"schemaVersion":5,"migrationState":"current"}]
+G r169-legacy-plain rev=[1] states=[{"revision":1,"schemaVersion":3,"migrationState":"current"}]
+G r182-broken rev=[1] states=[{"revision":1,"schemaVersion":5,"broken":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"value\" (source: r182-broken.yaml)","migrationState":"unreadable"}]
+G trial-team rev=[4] states=[{"revision":4,"schemaVersion":5,"migrationState":"current"}]
+I r182-v2 states=[{"revision":1,"schemaVersion":2,"migrationState":"migration-required"}]
+G broken text="permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"value\" (source: r182-broken.yaml)"

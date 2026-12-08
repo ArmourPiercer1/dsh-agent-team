@@ -1,0 +1,20 @@
+== pre-check port ==
+pre_boot_http=000
+== flip frozen row r169-deny-officer@1 schemaVersion -> 2 ==
+VERSION-FLIPPED r169-deny-officer@1 true
+row_source_header=["---","schemaVersion: 2","blueprintId: r169-deny-officer","revision: \"1\""]
+login=303
+ready_http=200
+boot_fail_scan=none
+I2-get-frozen-v2=200
+I2-get-frozen-v2-2=200
+I2-list=200
+rows=8
+r169-complex-perm revisions=[1] rev1:current:v5
+r169-deny-broad revisions=[1] rev1:current:v5
+r169-deny-officer revisions=[1] rev1:migration-required:v2
+r169-legacy-plain revisions=[1] rev1:current:v3
+r182-broken revisions=[1] rev1:unreadable:v5:broken="blueprint is missing required field 'tool' at $.members[0].capabilities.permissions.allow[0] (source: r182-broken.yaml)"
+r182-io revisions=[1] rev1:current:v3
+r182-v2 revisions=[1] rev1:migration-required:v2
+trial-team revisions=[4] rev4:current:v5

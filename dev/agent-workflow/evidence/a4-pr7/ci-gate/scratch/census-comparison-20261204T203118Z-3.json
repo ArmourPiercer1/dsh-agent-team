@@ -1,0 +1,49 @@
+{
+  "head": "ee04d87b22f1a99b19aa23332faa1a835d2857bd",
+  "baseline": "dev/agent-workflow/evidence/a4-pr7/population-baseline/nine-root-u7-1-old-reds.md",
+  "baselineIds": [],
+  "reports": [
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261204T203118Z-3-1.json",
+      "files": 610,
+      "legs": 7519,
+      "ids": [
+        "TEST packages/testkit/test/round130-skill-contract.test.ts::bundled skills — the authoring example is accepted by the real parser the shipped trial declares the tool-level execution authorization a Worker run needs (issue #830)"
+      ]
+    },
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261204T203118Z-3-2.json",
+      "files": 610,
+      "legs": 7519,
+      "ids": [
+        "TEST packages/testkit/test/round130-skill-contract.test.ts::bundled skills — the authoring example is accepted by the real parser the shipped trial declares the tool-level execution authorization a Worker run needs (issue #830)"
+      ]
+    }
+  ],
+  "comparison": {
+    "verdict": "fail",
+    "setIdentical": false,
+    "countsMoved": true,
+    "added": [
+      "TEST packages/testkit/test/round130-skill-contract.test.ts::bundled skills — the authoring example is accepted by the real parser the shipped trial declares the tool-level execution authorization a Worker run needs (issue #830)"
+    ],
+    "newReds": [
+      "TEST packages/testkit/test/round130-skill-contract.test.ts::bundled skills — the authoring example is accepted by the real parser the shipped trial declares the tool-level execution authorization a Worker run needs (issue #830)"
+    ],
+    "newCollections": [],
+    "escalations": [],
+    "resolved": [],
+    "totals": {
+      "files": 610,
+      "legs": 7519,
+      "declared": {
+        "files": 626,
+        "legs": 7936
+      },
+      "moved": true,
+      "capturesAgree": "2 captures, identical identity sets",
+      "captured": "610f/7519l, 610f/7519l",
+      "totalsNote": "captured 610f/7519l, 610f/7519l vs baseline-declared 626 / 7936"
+    }
+  }
+}

@@ -11,8 +11,8 @@
  *
  * @module @dsh-agent-team/storage/repositories/team-sessions
  */
-import { assertNoLegacyFields, assertTeamSessionUnique, createTeamSessionRecord, deserializeTeamSessionRecord, parseRootSessionId, serializeTeamSessionRecord, } from '../../contracts/src/index.js';
-import { normalizeValidationError } from '../schema/index.js';
+import { assertNoLegacyFields, assertTeamSessionUnique, createTeamSessionRecord, deserializeTeamSessionRecord, parseBlueprintSnapshotRef, parseRootSessionId, serializeTeamSessionRecord, } from '../../contracts/src/index.js';
+import { normalizeValidationError, teamDomainError } from '../schema/index.js';
 import { BaseRepository } from './base.js';
 /**
  * The `team_sessions` repository.
@@ -131,6 +131,63 @@ export class TeamSessionsRepository extends BaseRepository {
             throw normalizeValidationError(error, this.storeName, key);
         }
         return next.generation;
+    }
+    /**
+     * ISSUE #823 (round 132) — REBIND the immutable Blueprint snapshot of an
+     * EXISTING TeamSession to the row's current anchor (a shipped repair, not a
+     * general mutation surface).
+     *
+     * THE LAW: this is the open-path recovery for a row whose previous boot
+     * FAILED on a bound revision that the authoring authority now refuses (an
+     * un-denyable `builtinToolDeny`, the #823 signature) while the row's anchor
+     * document has since CHANGED. It is called only by the production host at
+     * `create-or-open`/resume boot, only after:
+     *   1. the durable compatibility row carries the `boot-runtime` FATAL
+     *      marker, or the bound revision is statically inadmissible under the
+     *      current deny surface; and
+     *   2. the anchor parses runnable, has the SAME `blueprintId`, and differs
+     *      from the bound ref in revision/contentHash; and
+     *   3. the authority has FROZEN the anchor snapshot.
+     * The caller owns (1)-(3); this method performs the single conditioned
+     * durable write (generation-checked read-modify-write on the repository's
+     * own write chain). Every other consumer keeps the invariant-10 contract:
+     * a TeamSession's snapshot is immutable — this is the ONE named repair
+     * path, and it never changes across a blueprintId boundary.
+     *
+     * @param rootSessionId - the TeamSession to rebind.
+     * @param blueprint - the frozen anchor snapshot ref.
+     * @returns the stored record after the transition.
+     * @throws `RECORD_INVALID`/`MALFORMED_DTO` for malformed input, and
+     *   `RECORD_MISSING`-class seam errors when the row disappeared.
+     */
+    async rebindBlueprint(rootSessionId, blueprint) {
+        let key;
+        try {
+            key = String(parseRootSessionId(rootSessionId));
+        }
+        catch (error) {
+            throw normalizeValidationError(error, this.storeName, rootSessionId);
+        }
+        const parsed = parseBlueprintSnapshotRef(blueprint);
+        const nextRaw = await this.updateRaw(key, (current) => {
+            let record;
+            try {
+                record = deserializeTeamSessionRecord(String(current));
+            }
+            catch (error) {
+                throw normalizeValidationError(error, this.storeName, key);
+            }
+            if (String(record.blueprint.blueprintId) !== String(parsed.blueprintId)) {
+                throw teamDomainError('RECORD_INVALID', `the blueprint rebind of TeamSession '${key}' would change its blueprintId (${String(record.blueprint.blueprintId)} -> ${String(parsed.blueprintId)}); a repaired REVISION of the SAME blueprint is the only legal repair`, { store: this.storeName, key, problem: 'blueprint-id-change-refused' });
+            }
+            return serializeTeamSessionRecord({ ...record, blueprint: parsed });
+        });
+        try {
+            return deserializeTeamSessionRecord(String(nextRaw));
+        }
+        catch (error) {
+            throw normalizeValidationError(error, this.storeName, key);
+        }
     }
     /**
      * Durably delete one TeamSession record.

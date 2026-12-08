@@ -24,7 +24,7 @@
  *     different port, `workDelivery.deliver`, which still awaits whenIdle +
  *     materializes; the async path's boundary = durable admission)
  *
- * Coverage (contract rows SML-T1…SML-T4, per the guide §11):
+ * Coverage (contract rows SML-T1…SML-T5, per the guide §11):
  * - T1 (the live glue; red pre-fix = the send hangs on the recipient's
  *   never-settling idle): the REAL agent-bindings.mjs
  *   `sessionInput.submitAttributedInput` over the t12a-live-bridge doubles
@@ -51,6 +51,11 @@
  *   the intent fact REMAINS durable and NO confirmation fact exists; the
  *   restart-recovery scan then delivers + confirms it (the documented
  *   roll-forward recovery, one code path).
+ * - T5 (issue #871 — the receipt says WHERE the input landed): a port that
+ *   reports `{next-turn, running, queued}` produces those three fields on
+ *   the delivered outcome (and the same landing on the idempotent replay,
+ *   with ONE input and ONE confirmation); a legacy void-returning port
+ *   produces NONE of them (absent, never invented).
  *
  * House pattern of the runtime package: async world construction and
  * action execution at the TOP LEVEL (one bare block per scenario, each
@@ -70,6 +75,7 @@ import {
 import type {
   AttributedSessionInput,
   SendTeamMessageOutcome,
+  SessionInputLanding,
   SessionInputPort,
 } from '../messaging/index.js'
 import { destroyP6T1World } from './p6t1-helpers.js'
@@ -151,6 +157,7 @@ await t1World.binding.boot()
 const t1Home = `${WORKTREE_ROOT}/.tmp-sml-t1-home`
 let t1RaceOutcome: string
 let t1SubmitError: unknown
+let t1Landing: SessionInputLanding | undefined
 {
   await withDshHome(t1Home, async () => {
     writeDurableFixture(t1Home, T1_MEMBER.childSessionId)
@@ -166,7 +173,14 @@ let t1SubmitError: unknown
     })
     t1RaceOutcome = await Promise.race([
       submit.then(
-        () => 'submit-resolved',
+        (landing: void | SessionInputLanding) => {
+          // Issue #871: the acceptance boundary ALSO reports WHERE the input
+          // landed (the live glue's landing snapshot) — captured here so the
+          // contract row can assert it without racing the never-settling
+          // whenIdle deferred below.
+          t1Landing = landing ?? undefined
+          return 'submit-resolved'
+        },
         (error: unknown) => {
           t1SubmitError = error
           return 'submit-rejected'
@@ -352,6 +366,46 @@ const t4ConfirmAfterRecovery = findFacts(
 )
 await destroyP6T1World(t4World)
 
+// ══ T5 — issue #871: the receipt says WHERE the input landed ══════════════
+//
+// The live trial's second half: `delivered` alone could not distinguish
+// "the recipient read this now" from "the recipient's open turn is wedged
+// and this is queued behind it, possibly forever". The landing snapshot is
+// the honest answer available at the acceptance boundary — the port returns
+// it (the landing is NOT persisted into the frozen confirmation payload —
+// it is the current attempt's observation, never a stored claim). Two rows
+// below pin both directions: a landing-reporting port produces the fields;
+// a legacy void-returning port produces NONE (the wire shape of every
+// pre-#871 caller is unchanged).
+
+destroyDir(scratchDir('sml-t5'))
+const t5World = await createP6T3World('sml-t5', ['leader', 'worker'])
+const t5Landing: SessionInputLanding = {
+  inboxTarget: 'next-turn',
+  recipientStatusAtAcceptance: 'running',
+  queuedBehindOpenTurn: true,
+}
+class LandingReportingPort implements SessionInputPort {
+  readonly inputs: AttributedSessionInput[] = []
+  async submitAttributedInput(input: AttributedSessionInput): Promise<SessionInputLanding> {
+    this.inputs.push(input)
+    return { ...t5Landing }
+  }
+}
+const t5Port = new LandingReportingPort()
+const t5Coordinator = createP6T3Coordinator(t5World, t5Port)
+const t5Outcome = await t5Coordinator.sendTeamMessage(
+  makeSendRequest({ requestToken: 'tok-sml-t5' }),
+)
+// The legacy shape in the SAME world: a void-returning port reports no
+// landing at all (optional fields, absent — never invented).
+const t5VoidPort = new FakeSessionInputPort()
+const t5VoidOutcome = await createP6T3Coordinator(t5World, t5VoidPort).sendTeamMessage(
+  makeSendRequest({ requestToken: 'tok-sml-t5-void' }),
+)
+const t5Confirms = findFacts(t5World, MESSAGING_FACT_DELIVERED, (p) => p['requestToken'] === 'tok-sml-t5')
+await destroyP6T1World(t5World)
+
 // ── the contract rows ─────────────────────────────────────────────────────
 
 describe('SML team_send_message liveness (acceptance boundary)', () => {
@@ -377,6 +431,14 @@ describe('SML team_send_message liveness (acceptance boundary)', () => {
     const memberFollowups = t1World.records.followups.filter((f) => f.sessionId === T1_MEMBER.childSessionId)
     expect(memberFollowups).toHaveLength(1)
     expect(t1FollowupText).toBe(T1_TEXT)
+    // Issue #871: the acceptance ALSO tells the sender where it landed —
+    // the real glue's snapshot, not a caller-supplied guess. A freshly
+    // resumed member has no open turn, so the honest report is idle /
+    // next-turn / NOT queued behind an open turn.
+    expect(t1Landing).toBeDefined()
+    expect(t1Landing!.inboxTarget).toBe('next-turn')
+    expect(t1Landing!.recipientStatusAtAcceptance).toBe('idle')
+    expect(t1Landing!.queuedBehindOpenTurn).toBe(false)
   })
 
   it('T2 the send returns delivered BEFORE the recipient long turn completes (durable intent + confirmation at send time; the later turn settlement writes nothing further)', () => {
@@ -438,5 +500,25 @@ describe('SML team_send_message liveness (acceptance boundary)', () => {
     expect(t4Recovery.recovered[0]!.deliveredToInstanceId).toBe(P6T3_SEEDS.worker.instanceId)
     expect(t4Recovery.skipped).toEqual([])
     expect(t4ConfirmAfterRecovery).toHaveLength(1)
+  })
+
+  it('T5 (issue #871) the delivered receipt says WHERE the input landed — running/next-turn/queued for a busy recipient, and NOTHING for a legacy void port', () => {
+    // The live-trial shape: the recipient was mid-turn (a wedged LLM stream)
+    // when the input was accepted — the sender now SEES that the message is
+    // queued behind an open turn instead of inferring "read" from delivered.
+    expect(t5Outcome.status).toBe('delivered')
+    expect(t5Outcome.landingTarget).toBe('next-turn')
+    expect(t5Outcome.recipientStatusAtAcceptance).toBe('running')
+    expect(t5Outcome.queuedBehindOpenTurn).toBe(true)
+    // Exactly one input + one confirmation for this token.
+    expect(t5Port.inputs).toHaveLength(1)
+    expect(t5Confirms).toHaveLength(1)
+    // The legacy void-returning port: delivered, and the three landing
+    // fields are ABSENT (undefined — an honest unknown, never a guess).
+    expect(t5VoidOutcome.status).toBe('delivered')
+    expect(t5VoidOutcome.landingTarget).toBeUndefined()
+    expect(t5VoidOutcome.recipientStatusAtAcceptance).toBeUndefined()
+    expect(t5VoidOutcome.queuedBehindOpenTurn).toBeUndefined()
+    expect(t5VoidPort.inputs).toHaveLength(1)
   })
 })

@@ -1,0 +1,57 @@
+{
+  "head": "96e093046bfc39411e4a1ad4c5d9465ecebec442",
+  "baseline": "dev/agent-workflow/evidence/a4-pr7/population-baseline/nine-root-u7-1-old-reds.md",
+  "baselineIds": [],
+  "reports": [
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261205T234506Z-4-1.json",
+      "files": 617,
+      "legs": 7573,
+      "ids": [
+        "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) dropping ONE row sends THAT site back to UNKNOWN — a second literal on a ledgered line costs its own row (G2)",
+        "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) unknowns are adjudicated BY FILE: the fence reads the ledger, prints ADJUDICATED, gates only the unadjudicated",
+        "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs lint closes as an identity diff against the named baseline, not against a count"
+      ]
+    },
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261205T234506Z-4-2.json",
+      "files": 617,
+      "legs": 7573,
+      "ids": [
+        "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) dropping ONE row sends THAT site back to UNKNOWN — a second literal on a ledgered line costs its own row (G2)",
+        "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) unknowns are adjudicated BY FILE: the fence reads the ledger, prints ADJUDICATED, gates only the unadjudicated",
+        "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs lint closes as an identity diff against the named baseline, not against a count"
+      ]
+    }
+  ],
+  "comparison": {
+    "verdict": "fail",
+    "setIdentical": false,
+    "countsMoved": true,
+    "added": [
+      "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) dropping ONE row sends THAT site back to UNKNOWN — a second literal on a ledgered line costs its own row (G2)",
+      "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) unknowns are adjudicated BY FILE: the fence reads the ledger, prints ADJUDICATED, gates only the unadjudicated",
+      "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs lint closes as an identity diff against the named baseline, not against a count"
+    ],
+    "newReds": [
+      "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) dropping ONE row sends THAT site back to UNKNOWN — a second literal on a ledgered line costs its own row (G2)",
+      "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) unknowns are adjudicated BY FILE: the fence reads the ledger, prints ADJUDICATED, gates only the unadjudicated",
+      "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs lint closes as an identity diff against the named baseline, not against a count"
+    ],
+    "newCollections": [],
+    "escalations": [],
+    "resolved": [],
+    "totals": {
+      "files": 617,
+      "legs": 7573,
+      "declared": {
+        "files": 626,
+        "legs": 7936
+      },
+      "moved": true,
+      "capturesAgree": "2 captures, identical identity sets",
+      "captured": "617f/7573l, 617f/7573l",
+      "totalsNote": "captured 617f/7573l, 617f/7573l vs baseline-declared 626 / 7936"
+    }
+  }
+}

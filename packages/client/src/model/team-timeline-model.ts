@@ -1,5 +1,5 @@
 /**
- * Pure projection of the vNext team snapshot plus the durable ledger model
+ * Pure projection of the Team-mode snapshot plus the durable ledger model
  * onto the "团队" tab's timeline section: one lane per non-leader member
  * instance in `members` order (the lane's color slot walks the fixed CSS
  * ramp by index; fallback lanes cover activity intervals from instances

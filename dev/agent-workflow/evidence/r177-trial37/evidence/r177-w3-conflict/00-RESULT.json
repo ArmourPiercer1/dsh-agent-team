@@ -1,0 +1,39 @@
+{
+  "mode": "conflict",
+  "port": 13066,
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3",
+  "checks": [
+    {
+      "name": "team.create without workspace succeeds",
+      "pass": true,
+      "detail": "root=r176-conflict-root-mxb5cfra"
+    },
+    {
+      "name": "the host reports the root session cwd (the client needs it when no path was chosen)",
+      "pass": true,
+      "detail": "cwd=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace"
+    },
+    {
+      "name": "the new root is in NO workspace before the completion (the #832 defect shape)",
+      "pass": true,
+      "detail": "holders=0"
+    },
+    {
+      "name": "workspace/create accepts the path",
+      "pass": true,
+      "detail": "workspaceId=52cf4dc8-9bdb-436e-92d5-405bd86b975d"
+    },
+    {
+      "name": "a workspace whose path is NOT the session cwd is REFUSED with a typed code (no silent re-root)",
+      "pass": true,
+      "detail": "code=session/conflict"
+    },
+    {
+      "name": "the refused completion attached nothing",
+      "pass": true,
+      "detail": "holders=0"
+    }
+  ],
+  "verdict": "PASS",
+  "failed": []
+}

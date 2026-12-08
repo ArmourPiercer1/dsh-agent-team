@@ -33,7 +33,7 @@
  * @module messaging (P6-T3)
  */
 export { MESSAGING_DELIVERY_MODES, MESSAGING_FACT_COORDINATION, MESSAGING_FACT_DELIVERED, PENDING_DELIVERY_SKIP_REASONS, } from './types.js';
-export type { AttributedSessionInput, DeliveryMode, MessagingCallerRef, MessagingCoordinator, MessagingCoordinatorOptions, PendingDeliveryRecoveryResult, PendingDeliverySkipReason, RecoveredDelivery, SendTeamMessageOutcome, SendTeamMessageRequest, SessionInputPort, SkippedDelivery, TeamRelayAttribution, } from './types.js';
+export type { AttributedSessionInput, DeliveryMode, MessagingCallerRef, MessagingCoordinator, MessagingCoordinatorOptions, PendingDeliveryRecoveryResult, PendingDeliverySkipReason, RecoveredDelivery, SendTeamMessageOutcome, SendTeamMessageRequest, SessionInputLanding, SessionInputPort, SkippedDelivery, TeamRelayAttribution, } from './types.js';
 export { MESSAGING_ERROR_CODES, MESSAGING_ERROR_CODE_VALUES, MessagingError, isMessagingError, } from './errors.js';
 export type { MessagingErrorCode } from './errors.js';
 export { DELIVERY_PLAN_REASONS, PEER_DIRECT_GRANT_KEY, decideDeliveryPlan, peerDirectGranted, renderRelayText, } from './mediation.js';

@@ -1,0 +1,36 @@
+{
+ "orphans": [
+  {
+   "id": "session-team-child-b5a0ef4d9383f473805c41e1b50ed826",
+   "sessionFile": "tests/homes/r189-w1/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w1-trial-workspace--/session-team-child-b5a0ef4d9383f473805c41e1b50ed826/session.v4.jsonl.zstd",
+   "bytes": 214,
+   "mtime": 1796560591.0180411,
+   "isSeeded": false,
+   "createdAtMs": 1796560591002,
+   "rowCount": 31,
+   "allSeqMinus1": true,
+   "seqs": [
+    -1
+   ],
+   "inWorkspaceSessionIds": false
+  },
+  {
+   "id": "session-team-child-4e8db80373a9e644bc814b36cd49f7f5",
+   "sessionFile": "tests/homes/r189-w1/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w1-trial-workspace--/session-team-child-4e8db80373a9e644bc814b36cd49f7f5/session.v4.jsonl.zstd",
+   "bytes": 214,
+   "mtime": 1796560638.1100342,
+   "isSeeded": false,
+   "createdAtMs": 1796560638088,
+   "rowCount": 31,
+   "allSeqMinus1": true,
+   "seqs": [
+    -1
+   ],
+   "inWorkspaceSessionIds": false
+  }
+ ],
+ "workspaceSessionIds": [
+  "session-9535a0dd-c9f0-4163-8155-44083d9f7470",
+  "session-af1b9992-0fbd-4541-abf3-21ec5eaed7b2"
+ ]
+}

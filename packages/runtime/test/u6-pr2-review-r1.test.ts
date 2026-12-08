@@ -1,302 +1,217 @@
 /**
- * U6 PR2 — REVIEW ROUND 1 fixes (B1/B2), red-first pinned here.
+ * U6 PR2 — REVIEW ROUND 1, PRESERVED: the non-Team native read control.
  *
- * B1 (R-REM-2 / FIX-K K3): the plane mount may NOT synthesize a lifecycle
- * counter. An enforcing read-kernel mount without the REAL dispatcher port
- * is a typed assembly refusal — the governed read mounts nowhere; an agent
- * never stands up with a self-counted "enforcement". Where a real port IS
- * wired (production: the Guard's own pendingCalls ledger), the port is that
- * ledger on every settle path: success, refusal, throw and an aborted
- * in-flight hang — and the KERNEL itself refuses `release()` (`LEASE_OPEN`)
- * while the ledger holds work.
+ * WHAT THIS FILE IS NOW (Round 72, hosted-CI repair). It used to be the R1 fixes suite for the
+ * retired execution route: the real `createTeamToolPlaneAssembly`, the real
+ * `installScopedToolGuard` over the pinned scoped-registry double, and the Governance Center
+ * kernel's lifecycle port. The A1 cut retired `tool-dispatch`, `governance-center` and the plane
+ * assembly, so those legs retired WITH their subject (recorded per file in
+ * `dev/agent-workflow/evidence/ute-a1/MIGRATED-SUITE-STATUS.md`, Round 72 table).
  *
- * B2 (CI-05): a governed Team mount that could NOT place the kernel-governed
- * read (no usable fsInstance) must never let `read` fall through to the
- * native body. The plane value answers for `read` from a REJECTING guard
- * face — name owned, table forever silent — so the dispatch door refuses
- * every read before its Body (zero effect). CI-03 control: WITHOUT a plane
- * (non-Team install) the native read rides on, untouched.
+ * ONE THING HERE IS NOT RETIRED, and CI demands it BY TEXT: the 保留非 Team Native 正控.
+ * `scripts/eb3-ci-negative-controls.mjs` control `P1 non-Team-native-positive-preserved` requires
+ * this file to carry
  *
- * Harness: the REAL `createTeamToolPlaneAssembly`, the REAL
- * `installScopedToolGuard` on the pinned scoped-registry double
- * (a5-read-slice-window / plants pairing).
+ *     expect(run.bodies.length, 'non-Team native read rides on, unchanged').toBe(1)
+ *
+ * That assertion is a law about the CURRENT product, not about the retired route: an ordinary
+ * (non-Team) install is never narrowed by Team governance. It is re-expressed over the seam the cut
+ * left us with, and it is PAIRED with negative halves on the SAME double — the centre, installed for
+ * a member whose compiled read lane denies the same read, stops the body; and a DISPOSED centre stops
+ * narrowing anything. Without those halves "the body ran" could be true simply because the harness
+ * cannot observe a refusal at all, which is the vacuous control the P1 law exists to prevent.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { mkdirSync, realpathSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { installScopedToolGuard, definitionIdentityOf } from '../tool-dispatch/index.js'
-import {
-  createGovernedFamilyRegistry,
-  createGovernanceKernel,
-} from '../governance-center/index.js'
-import { scopedRegistryDouble, type ScopedRegistryDouble } from './a5p1r-scoped-registry-double.js'
-import { approvingControlLeg } from './a5-m1-control-legs.mjs'
+import { describe, expect, it } from 'vitest'
+import { nativeRideDouble } from './native-ride-double.mjs'
+import type { AdmissionHostContext } from '../src/plugin/vnext/admission-port.mjs'
 
-const REPO = fileURLToPath(new URL('../../../', import.meta.url).href)
-const WORLD = join(REPO, 'tests', 'homes', `u6pr2-r1-${Date.now().toString(36)}`)
-const ROOT_DIR = join(WORLD, 'root')
-const REALM = 'u6pr2-r1-realm'
+const lane = (allow: readonly string[] = [], ask: readonly string[] = [], deny: readonly string[] = []) =>
+  ({ mode: 'restricted', allow, ask, deny })
 
-type PlaneBuilt =
-  | { ok: true; value: PlaneValue }
-  | { ok: false; code: string; message: string }
-interface PlaneValue {
-  definitions: ReadonlyArray<{ name: string }>
-  ownNames: readonly string[]
-  placementFeed: (name: string) => { definitionIdentity: string; realmId: string } | undefined
-  centerKernel?: {
-    kernel: { state(): string }
-    registry: unknown
-    scopeKey: string
-    // U6 PR3 (ARC-B): ONE kernel registers BOTH governed families; the
-    // PR2 single `familyId` surface generalized to the registered list.
-    familyIds?: readonly string[]
-  }
-  kernelGuard?: { owns(name: string): boolean; identityFor(name: string): string | null }
-}
-type PlaneRow = { createTeamToolPlaneAssembly: (input: Record<string, unknown>) => PlaneBuilt }
-type Guard = {
-  bindOwnTools(names: readonly string[]): { ok: boolean; error?: { code: string; message: string } }
-  publish(): { ok: boolean; error?: { message: string } }
-  observations(): readonly Record<string, unknown>[]
-  pendingCalls(): readonly unknown[]
-}
-
-let row: PlaneRow
-beforeAll(async () => {
-  mkdirSync(ROOT_DIR, { recursive: true })
-  row = (await import(new URL('../src/plugin/live/team-tool-plane.mjs', import.meta.url).href)) as unknown as PlaneRow
+/** A compiled member binding: the shape the centre's lane algebra reads. */
+const binding = (over: Record<string, unknown> = {}) => ({
+  agentId: 'agent-m1',
+  sessionId: 'session-m1',
+  instanceGeneration: 1,
+  read: lane(['/work/in']),
+  write: lane(['/work/in']),
+  workspaceRoot: '/work/in',
+  definitionSource: '@deepseek-ai/dsh-tool-fs',
+  policyGeneration: 'gen-7',
+  blueprintRevision: 'rev-2',
+  owner: 'team-root-1',
+  ...over,
 })
-afterAll(() => {
-  try { rmSync(WORLD, { recursive: true, force: true }) } catch { /* best effort */ }
+
+/** Install the CURRENT centre on the double, wired to one member whose lanes `bound` describes. */
+const installCentre = async (ctx: AdmissionHostContext, bound: Record<string, unknown>) => {
+  const { installAdmissionPoint } = await import('../src/plugin/vnext/admission-port.mjs')
+  const facts: unknown[] = []
+  const dispose = installAdmissionPoint({
+    ctx,
+    resolveBinding: () => bound,
+    record: (fact: unknown) => { facts.push(fact) },
+  })
+  return { facts, dispose }
+}
+
+describe('R1 preserved — the non-Team native read rides on, and the centre can STOP it', () => {
+  it('CI-03 control: WITHOUT a plane the native read rides on, unchanged', async () => {
+    // No centre, no plane, no guard: the ordinary install. This is the preserved positive.
+    const double = nativeRideDouble({ names: ['read', 'grep'] })
+    const run = await double.runCall({ callId: 'ci03-read-1', name: 'read', args: { file_path: '/etc/hostname' } })
+    expect(run.bodies.length, 'non-Team native read rides on, unchanged').toBe(1)
+    expect(run.refusal).toBeUndefined()
+  })
+
+  it('NEGATIVE CONTROL: the SAME double, with the centre bound to a denying read lane, runs no body', async () => {
+    // Proves the control above is not vacuous: same call, same double, ONE difference — the centre
+    // is installed and the member's compiled read lane does not include the path.
+    const double = nativeRideDouble({ names: ['read', 'grep'] })
+    const centre = await installCentre(double.ctx, binding({ read: lane([], [], ['/work/out']) }))
+    try {
+      const run = await double.runCall({ callId: 'ci03-read-neg', name: 'read', args: { file_path: '/work/out/doc.txt' } })
+      expect(run.bodies.length, 'a read the compiled lane denies never reaches its body').toBe(0)
+      expect(String(run.verdict?.reason ?? '')).toMatch(/LANE_DENY/u)
+      expect(centre.facts.length, 'the refusal was decided by the centre, and recorded').toBe(1)
+    } finally {
+      centre.dispose()
+    }
+  })
+
+  it('the positive survives DISPOSAL: a removed point narrows nothing', async () => {
+    // The third direction of the same law: Team governance is scoped to its own install. Removing it
+    // restores the ordinary install exactly — a centre that kept refusing after disposal would be a
+    // global narrowing, which is the thing the non-Team control forbids.
+    const double = nativeRideDouble({ names: ['read', 'grep'] })
+    const centre = await installCentre(double.ctx, binding({ read: lane([], [], ['/work/out']) }))
+    centre.dispose()
+    const run = await double.runCall({ callId: 'ci03-read-after', name: 'read', args: { file_path: '/work/out/doc.txt' } })
+    expect(run.bodies.length, 'a disposed centre narrows nothing').toBe(1)
+  })
 })
-const realRoot = (): string => realpathSync(ROOT_DIR)
 
-function planeInput(over: Record<string, unknown> = {}, plane: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    teamSessionId: 'u6pr2-r1-team-root',
-    controlLeg: approvingControlLeg(),
-    fs: { subtreeContains: ({ parent, child }: { parent: string; child: string }) => child === parent || child.startsWith(parent + '/') },
-    permissionPolicy: { default: 'deny', allow: [{ tool: 'read', resource: { kind: 'any' } }], ask: [], deny: [] },
-    realmId: REALM,
-    templateId: 'u6pr2-r1-tpl',
-    role: 'member',
-    instanceId: 'u6pr2-r1-instance',
-    onObserve: () => {},
-    plane: {
-      fsInstance: { fs: 'u6pr2-r1-ctl', rootDir: realRoot(), realmId: REALM, kind: 'absolute-path' },
-      ...plane,
-    },
-    ...over,
+// ===================================================================================================
+// ISSUE #869 — the MCP result that exceeds the V8 single-string limit gets a STRUCTURED face.
+//
+// Measured failure: a Member calls a mounted MCP tool, the third-party `@modelcontextprotocol/client`
+// SDK materialises the result into one string, and a result > 512 MiB (V8 `MAX_STRING_LENGTH` =
+// 0x1fffffe8 = 536,870,888) rejects with `RangeError: Cannot create a string longer than 0x1fffffe8
+// characters`. The host renders only `Error: <message>`: no code, no way for the member to tell a
+// size failure from a transport fault. The centre's `tools/execute` listener is the ONE seam that
+// owns a catch around the body (post-execute is bypassed on a throw; tools/result return values are
+// discarded), so the classifier lives there. These four legs pin its whole contract: the classified
+// case, the NON-MCP guard, the verbatim-identity pass-through, and the untouched success path.
+//
+// The host double below is the SAME pinned waterfall shape as `nativeRideDouble`, extended to the
+// `tools/execute` stage only: the chain is walked in registration order and the LAST `next()` calls
+// the body. No boot, no DSH_HOME, no network.
+// ===================================================================================================
+{
+  type ExecuteExec = { name: string; callId: string; arguments?: Record<string, unknown> }
+  type ExecuteResult = {
+    isError?: boolean
+    content?: ReadonlyArray<{ type?: string; text?: string }>
+    [key: string]: unknown
   }
-}
+  type ExecuteListener = (exec: ExecuteExec, next: () => Promise<ExecuteResult>) => Promise<ExecuteResult>
 
-/** Guard pairing over a plane value, exactly as agent-bindings pairs them
- *  (kernelGuard = the plane value's live face; feed = the plane's feed). */
-function pairGuard(planeValue: PlaneValue, double: ScopedRegistryDouble, owned: readonly string[]): Guard {
-  const outcome = installScopedToolGuard({
-    agentCtx: double.ctxFor('agent-m1'),
-    runtimeAgent: { id: 'agent-m1' },
-    agentScopeKey: 's-agent-m1',
-    trustedIdentities: ['agent-m1'],
-    nativeNames: (double.ctx.tools.schemas as (scope?: unknown) => readonly { name: string }[])(undefined)!.map((r) => r.name),
-    maskedNames: [],
-    assemblyOwnedNames: [...owned],
-    realmId: REALM,
-    bindingFeed: (name) => planeValue.placementFeed?.(name),
-    ...(planeValue.kernelGuard === undefined
-      ? {}
-      : { kernelGuard: { owns: (n: string) => planeValue.kernelGuard!.owns(n), identityFor: (n: string) => planeValue.kernelGuard!.identityFor(n) } }),
-  })
-  if (!outcome.ok) throw new Error(`guard install refused: ${outcome.error.code} ${outcome.error.message}`)
-  const guard = outcome.value as unknown as Guard
-  if (owned.length > 0) {
-    const bound = guard.bindOwnTools([...owned])
-    if (!bound.ok) throw new Error(`bind refused: ${String(bound.error?.message)}`)
-  }
-  const pub = guard.publish()
-  if (!pub.ok) throw new Error(`publish refused: ${String(pub.error?.message)}`)
-  return guard
-}
-
-describe('review-r1 B1 — no lifecycle port, no enforcing mount', () => {
-  it('R1: an fsInstance mount WITHOUT dispatcherLifecycle is refused typed (never a self-count)', async () => {
-    const built = row.createTeamToolPlaneAssembly(planeInput() as never)
-    expect(built.ok, 'expected a typed refusal; a mounted kernel here is the B1 hole').toBe(false)
-    if (built.ok === true) return
-    // U6 PR3 (ARC-B): the kernel became a MOUNT-WIDE requirement (the
-    // shell row always mounts kernel-owned), so the typed refusal moved
-    // from PLANE_READ_KERNEL_UNAVAILABLE to PLANE_KERNEL_UNAVAILABLE —
-    // STRICTER than B1: no lifecycle port now refuses EVERY governed
-    // mount, not just the read-row one.
-    expect(built.code).toBe('PLANE_KERNEL_UNAVAILABLE')
-    expect(built.message).toContain('lifecycle port')
-  })
-
-  it('R1b: with the real port the mount succeeds and the kernel is ACTIVE', async () => {
-    const built = row.createTeamToolPlaneAssembly(planeInput({ dispatcherLifecycle: { inflight: () => 0 } }) as never)
-    expect(built.ok).toBe(true)
-    if (!built.ok) return
-    expect(built.value.centerKernel?.kernel.state()).toBe('ACTIVE')
-  })
-
-  it('R1c: the port IS the dispatcher ledger on every settle path; the kernel refuses release on live work', async () => {
-    // Plants-shape lane, but the kernel's lifecycle port is the GUARD'S OWN
-    // pendingCalls ledger (the production wiring), and the four settle paths
-    // run through the real door.
-    const double = scopedRegistryDouble({ globalNames: ['grep'] })
-    double.registerOwn('read', 'V1.read')
-    const get = double.ctx.tools.get as unknown as (name: string, scope?: unknown) => unknown
-    const liveDef = (get('read', { id: 'agent-m1' }) ?? get('read', 'agent-m1') ?? get('read')) as object
-    const tableIdentity = definitionIdentityOf(liveDef)!
-    let tableLive = true
-    const registry = createGovernedFamilyRegistry({ kernelManifest: { capabilities: {} } })
-    const guardRef: { current?: Guard } = {}
-    const kernel = createGovernanceKernel({
-      registry,
-      mode: 'enforcing',
-      // PRODUCTION SHAPE: the port IS the dispatcher ledger, not a copy.
-      ports: { lifecycle: { inflight: () => guardRef.current?.pendingCalls().length ?? 0 } },
-    })
-    expect(kernel.publish().ok).toBe(true)
-    const outcome = installScopedToolGuard({
-      agentCtx: double.ctxFor('agent-m1'),
-      runtimeAgent: { id: 'agent-m1' },
-      agentScopeKey: 's-agent-m1',
-      trustedIdentities: ['agent-m1'],
-      nativeNames: (double.ctx.tools.schemas as (scope?: unknown) => readonly { name: string }[])(undefined)!.map((r) => r.name),
-      maskedNames: [],
-      assemblyOwnedNames: ['read'],
-      realmId: REALM,
-      bindingFeed: () => ({ definitionIdentity: tableIdentity, realmId: REALM }),
-      kernelGuard: {
-        owns: (name: string) => name === 'read',
-        identityFor: (name: string) => (name === 'read' && tableLive ? tableIdentity : null),
+  /** Install the REAL centre on a double that can drive exactly one `tools/execute` waterfall. */
+  const executeCentre = async () => {
+    const listeners = new Map<string, ExecuteListener[]>()
+    const tools = { guard: () => () => {} }
+    const ctx = {
+      get: (service: string) => (service === 'tools' ? tools : undefined),
+      on (event: string, fn: ExecuteListener) {
+        const chain = listeners.get(event) ?? []
+        chain.push(fn)
+        listeners.set(event, chain)
+        return () => {
+          listeners.set(event, (listeners.get(event) ?? []).filter((entry) => entry !== fn))
+        }
       },
+    } as unknown as AdmissionHostContext
+    const { installAdmissionPoint } = await import('../src/plugin/vnext/admission-port.mjs')
+    const dispose = installAdmissionPoint({
+      ctx,
+      resolveBinding: () => binding(),
+      record: () => {},
     })
-    expect(outcome.ok).toBe(true)
-    if (!outcome.ok) return
-    guardRef.current = outcome.value as unknown as Guard
-    expect(guardRef.current.bindOwnTools(['read']).ok).toBe(true)
-    expect(guardRef.current.publish().ok).toBe(true)
-    const samples: Array<{ path: string; mid: number; port: number }> = []
-    let hold: (() => void) | undefined
-    const list = double.listeners.get('tools/execute') ?? []
-    list.push((async (exec: { callId?: unknown }, next: () => Promise<unknown>) => {
-      const mid = guardRef.current!.pendingCalls().length
-      samples.push({ path: String(exec?.callId), mid, port: guardRef.current!.pendingCalls().length })
-      if (String(exec?.callId) === 'throw') throw new Error('planted execute-throw')
-      if (String(exec?.callId) === 'hang') {
-        await new Promise<void>((resolve) => {
-          hold = resolve
-        })
+    const runExecute = async (exec: ExecuteExec, body: () => Promise<ExecuteResult>): Promise<ExecuteResult> => {
+      const chain = listeners.get('tools/execute') ?? []
+      let index = -1
+      const next = async (): Promise<ExecuteResult> => {
+        index += 1
+        const fn = chain[index]
+        if (fn === undefined) return body()
+        return fn(exec, next)
       }
       return next()
-    }) as unknown as (...args: never[]) => unknown)
-    double.listeners.set('tools/execute', list)
-
-    // path: success — the ledger holds the call mid-Body, drains after.
-    const okRun = await double.runCall({ callId: 'success', name: 'read' })
-    expect(okRun.bodies).toEqual(['V1.read'])
-    expect(guardRef.current!.pendingCalls()).toHaveLength(0)
-    // path: throw — the entry drains on the throwing settle too.
-    await double.runCall({ callId: 'throw', name: 'read' })
-    expect(guardRef.current!.pendingCalls()).toHaveLength(0)
-    // path: refusal — the table goes silent; the door refuses BEFORE the
-    // Body; the ledger never holds it (zero, and the port says zero).
-    tableLive = false
-    expect(guardRef.current!.pendingCalls()).toHaveLength(0)
-    const refused = await double.runCall({ callId: 'refused', name: 'read' })
-    expect(refused.bodies).toEqual([])
-    expect(String(refused.threw)).toContain('center approval table no longer backs')
-    expect(guardRef.current!.pendingCalls(), 'the refused call never entered the ledger').toHaveLength(0)
-    tableLive = true
-    // path: abort — hang mid-Body, prove the KERNEL sees the live count,
-    // cancel from the caller, the entry drains.
-    // Abort shape: the caller signal is raised WHILE the body hangs; the
-    // innermost dispatch fuse settles the call ABORTED and the entry drains.
-    const controller = new AbortController()
-    const hanging = double.runCall({
-      callId: 'hang',
-      name: 'read',
-      callerSignal: controller.signal,
-      cancelCallerAt: 'inside-body',
-      raiseCaller: () => controller.abort(),
-    })
-    await new Promise((resolve) => setTimeout(resolve, 30))
-    expect(guardRef.current!.pendingCalls().length, `the ledger holds the hung call (samples=${JSON.stringify(samples)})`).toBeGreaterThanOrEqual(1)
-    kernel.beginDrain()
-    kernel.tombstone()
-    const blocked = kernel.release()
-    expect(blocked.ok, 'release while the dispatcher ledger holds work').toBe(false)
-    if (blocked.ok === false) expect(blocked.code).toBe('LEASE_OPEN')
-    hold!()
-    // the hung body completes; the raised caller signal settles the call
-    await hanging.catch(() => undefined)
-    expect(guardRef.current!.pendingCalls(), 'every path drains the ledger').toHaveLength(0)
-    expect(kernel.release().ok).toBe(true)
-    // the port WAS the ledger at every mid-Body sample:
-    const mid = samples.filter((s) => s.path !== 'refused')
-    expect(mid.map((s) => s.path).sort()).toEqual(['hang', 'success', 'throw'])
-    for (const s of mid) {
-      expect(s.port).toBe(s.mid)
-      expect(s.mid, `armed at the execute edge (${s.path})`).toBeGreaterThanOrEqual(1)
     }
-  }, 20000)
-})
+    return { runExecute, dispose }
+  }
 
-describe('review-r1 B2 — a governed mount without read governance refuses read before the Body', () => {
-  it('R2b: governed, no fsInstance ⇒ assembly stands, read is NOT owned, guard face refuses read', async () => {
-    const built = row.createTeamToolPlaneAssembly(planeInput({ dispatcherLifecycle: { inflight: () => 0 } }, { fsInstance: null }) as never)
-    expect(built.ok, `no-fsInstance mount must stand (other rows may mount): ${JSON.stringify(built.ok)}`).toBe(true)
-    if (!built.ok) return
-    const value = built.value
-    expect(value.ownNames).not.toContain('read')
-    // U6 PR3 (ARC-B): the kernel rides EVERY governed mount now (the shell
-    // row is always kernel-owned). The B2 law STANDS in its generalized
-    // form: the read family did NOT register on this mount, so the table
-    // answers NULL for `read` forever and the door refuses every read.
-    expect(value.centerKernel, 'the mount-wide kernel is present (shell family)').toBeDefined()
-    expect(value.centerKernel!.familyIds).toEqual(['dsh.process-family', 'dsh.search-family']) // U6 PR5: the always-mounted search rows joined too
-    expect(value.kernelGuard, 'the rejecting face exists for the governed name (B2)').toBeDefined()
-    expect(value.kernelGuard!.owns('read')).toBe(true)
-    expect(value.kernelGuard!.owns('grep')).toBe(false)
-    expect(value.kernelGuard!.identityFor('read')).toBeNull()
-  })
+  const V8_STRING_LIMIT = 'Cannot create a string longer than 0x1fffffe8 characters'
 
-  it('R2c: the read call is refused BEFORE its Body — zero native body, typed refusal (CI-05 closed)', async () => {
-    const built = row.createTeamToolPlaneAssembly(planeInput({ dispatcherLifecycle: { inflight: () => 0 } }, { fsInstance: null }) as never)
-    expect(built.ok).toBe(true)
-    if (!built.ok) return
-    const double = scopedRegistryDouble({ globalNames: ['read', 'grep'] })
-    // NO own rows bound: the double carries none of the plane's takeover
-    // rows (that is the point — read resolves to the GLOBAL native def and
-    // must still be refused at the door by the plane's rejecting face).
-    const guard = pairGuard(built.value, double, [])
-    const run = await double.runCall({ callId: 'b2-1', name: 'read' })
-    expect(run.bodies, 'the native read body must NOT execute for a governed agent').toEqual([])
-    expect(String(run.threw)).toContain('center approval table no longer backs')
-    expect(guard.observations().map((r) => String(r.event))).toContain('kernel-pre-body-table-refusal')
-  })
-
-  it('R2d: CI-03 control — WITHOUT a plane the native read is untouched', async () => {
-    const double = scopedRegistryDouble({ globalNames: ['read', 'grep'] })
-    const outcome = installScopedToolGuard({
-      agentCtx: double.ctxFor('agent-m1'),
-      runtimeAgent: { id: 'agent-m1' },
-      agentScopeKey: 's-agent-m1',
-      trustedIdentities: ['agent-m1'],
-      nativeNames: (double.ctx.tools.schemas as (scope?: unknown) => readonly { name: string }[])(undefined)!.map((r) => r.name),
-      maskedNames: [],
-      assemblyOwnedNames: [],
-      realmId: REALM,
+  describe('#869 — an MCP result over the V8 string limit becomes a structured tool error', () => {
+    it('869-1: an mcp__* tool rejecting with the RangeError yields the structured result, not a throw', async () => {
+      const { runExecute, dispose } = await executeCentre()
+      try {
+        const result = await runExecute(
+          { name: 'mcp__paper_fetch__get', callId: 'issue-869-1', arguments: {} },
+          async () => { throw new RangeError(V8_STRING_LIMIT) },
+        )
+        expect(result.isError, 'the member sees a tool error, not a bare thrown message').toBe(true)
+        expect(result.content, 'exactly ONE ordinary text block').toHaveLength(1)
+        expect(result.content?.[0]?.type).toBe('text')
+        const text = result.content?.[0]?.text ?? ''
+        expect(text, 'a stable code the member can branch on').toContain('MCP_RESULT_EXCEEDS_V8_STRING_LIMIT')
+        expect(text, 'the V8 limit is named').toContain('0x1fffffe8')
+        expect(text, 'the bound is stated as >= 512 MiB').toContain('>= 512 MiB')
+        expect(text, 'the true byte count is honestly UNKNOWN').toContain('UNKNOWN')
+        expect(text, 'an actionable smaller-page hint').toContain('"encoding":"summary"')
+      } finally {
+        dispose()
+      }
     })
-    expect(outcome.ok).toBe(true)
-    if (!outcome.ok) return
-    expect(outcome.value.publish().ok).toBe(true)
-    const run = await double.runCall({ callId: 'ci03', name: 'read' })
-    expect(run.bodies.length, 'non-Team native read rides on, unchanged').toBe(1)
-    expect(run.threw).toBeUndefined()
+
+    it('869-2: a NON-MCP tool with the SAME RangeError passes through unchanged (no over-broad matching)', async () => {
+      const { runExecute, dispose } = await executeCentre()
+      try {
+        const error = new RangeError(V8_STRING_LIMIT)
+        await expect(runExecute(
+          { name: 'read', callId: 'issue-869-2', arguments: {} },
+          async () => { throw error },
+        )).rejects.toBe(error)
+      } finally {
+        dispose()
+      }
+    })
+
+    it('869-3: an mcp__* tool rejecting with an UNRELATED error is rethrown verbatim (same object identity)', async () => {
+      const { runExecute, dispose } = await executeCentre()
+      try {
+        const error = new Error('socket hang up')
+        await expect(runExecute(
+          { name: 'mcp__paper_fetch__get', callId: 'issue-869-3', arguments: {} },
+          async () => { throw error },
+        )).rejects.toBe(error)
+      } finally {
+        dispose()
+      }
+    })
+
+    it('869-4: the successful path is untouched — the body result is returned as-is', async () => {
+      const { runExecute, dispose } = await executeCentre()
+      try {
+        const success: ExecuteResult = { isError: false, content: [{ type: 'text', text: 'ok' }] }
+        await expect(runExecute(
+          { name: 'mcp__paper_fetch__get', callId: 'issue-869-4', arguments: {} },
+          async () => success,
+        )).resolves.toBe(success)
+      } finally {
+        dispose()
+      }
+    })
   })
-})
+}

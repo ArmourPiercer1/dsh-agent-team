@@ -33,8 +33,9 @@
  *
  * 3. **Row WITH a bound ref → the Blueprint authority's
  *    `resolveSnapshot` — and the anchor is NEVER consulted for it.** An
- *    unresolvable identity fails typed (the static catalog's closed
- *    `MALFORMED_DTO` `blueprint-not-found` wording); a content hash the
+ *    unresolvable identity fails typed (`TEAM_BLUEPRINT_NOT_FOUND` — the
+ *    authority's plugin-vocabulary translation of the domain catalog's frozen
+ *    not-found wording, issue #839); a content hash the
  *    authority cannot reproduce fails typed
  *    (`TEAM_BLUEPRINT_SNAPSHOT_MISMATCH`). This is where the B1 hole is
  *    closed: the production wire goes through THIS resolver, so a team

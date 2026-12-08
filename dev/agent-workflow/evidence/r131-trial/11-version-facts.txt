@@ -1,0 +1,34 @@
+== round 131 measured version facts (grep -n, this tree) ==
+
+-- parser run set / defined / retired --
+95:export const SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS: readonly number[] = [3, 4, 5]
+121:export const DEFINED_BLUEPRINT_DOCUMENT_VERSIONS: readonly number[] = [1, 2, 3, 4, 5]
+148:export const RETIRED_BLUEPRINT_DOCUMENT_VERSIONS: readonly number[] =
+
+-- production entry dispatch --
+1344:  if (schemaVersion === BLUEPRINT_V4_SCHEMA_VERSION) {
+1356:  if (schemaVersion === BLUEPRINT_V5_SCHEMA_VERSION) {
+1691:export function parseBlueprint(source: string): TeamBlueprint {
+1706:    core.schemaVersion === BLUEPRINT_V5_SCHEMA_VERSION
+1710:      : core.schemaVersion === BLUEPRINT_V4_SCHEMA_VERSION
+
+-- v3 authority envelopes are required --
+1490:    requireField(record, 'permissionMutationEnvelope', '$')
+1491:    requireField(record, 'teamHardEnvelope', '$')
+
+-- v4 families --
+60:export const BLUEPRINT_V4_TOOL_BINDING_FAMILY = 'toolBindings' as const
+87:export const BLUEPRINT_V4_MEMBER_CEILING_FAMILY = 'memberIoCeilings' as const
+
+-- v5 version + closed reviewRouting fields --
+41:export const BLUEPRINT_V5_SCHEMA_VERSION = 5
+53:export const BLUEPRINT_V5_REVIEW_ROUTING_FIELDS = [
+
+-- runtime gate: requires v5 + enabled reviewRouting --
+41:  routing: 'ADMISSION_ALPHA6_ROUTING_REQUIRED',
+64:export function alpha6RoutingAuthored (blueprintSource: unknown): boolean {
+68:    return parsed.schemaVersion === 5 && parsed.reviewRouting?.enabled === true
+91:export function alpha6EnablementRefusal (config: CentreConfigFacts): Alpha6EnablementRefusal | undefined {
+
+-- boot call site --
+2508:    const alpha6Refusal = alpha6EnablementRefusal({   # packages/runtime/src/plugin/vnext/root.ts

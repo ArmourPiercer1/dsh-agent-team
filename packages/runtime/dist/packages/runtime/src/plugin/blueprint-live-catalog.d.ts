@@ -20,7 +20,10 @@
  *     strong-parsed on demand).
  *
  * Semantics stay pinned to the static catalog: the same not-found wording
- * (`MALFORMED_DTO` `blueprint-not-found`), the same revision order
+ * (issue #839: translated one layer up into `TEAM_BLUEPRINT_NOT_FOUND`, the
+ * plugin vocabulary, because the DOMAIN's `MALFORMED_DTO` `blueprint-not-found`
+ * is the frozen wording shared by domain catalog surfaces and the domain has no
+ * access to plugin codes), the same revision order
  * (`compareBlueprintRevisions` — exported from the domain for exactly this
  * sharing), the same `snapshotOf` derivation (`toBlueprintSnapshotRef`).
  *

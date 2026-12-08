@@ -1,0 +1,41 @@
+[
+ {
+  "id": "legacy",
+  "self": "0.2.0-rc.2",
+  "selfVerdict": "ADMITTED",
+  "cells": {
+   "0.2.0-rc.2": "ADMITTED",
+   "0.2.2-rc.5": "ADMITTED",
+   "0.2.3-alpha.3": "ADMITTED",
+   "0.2.1": "REJECTED(@deepseek-ai/dsh,@deepseek-ai/dsh-agent,@deepseek-ai/dsh-home-paths,@deepseek-ai/dsh-llm,@deepseek-ai/dsh-mcp-client,@deepseek-ai/dsh-scope,@deepseek-ai/dsh-session,@deepseek-ai/dsh-skill,@deepseek-ai/dsh-spill-local,@deepseek-ai/dsh-storage-domain,@deepseek-ai/dsh-terminal,@deepseek-ai/dsh-terminal-bash,@deepseek-ai/dsh-tool-bash-persistent,@deepseek-ai/dsh-tool-fs,@deepseek-ai/dsh-tool-fs-search,@deepseek-ai/dsh-tool-web,@deepseek-ai/dsh-tools,@deepseek-ai/dsh-web-fetch-http)",
+   "0.2.2": "REJECTED(@deepseek-ai/dsh,@deepseek-ai/dsh-agent,@deepseek-ai/dsh-home-paths,@deepseek-ai/dsh-llm,@deepseek-ai/dsh-mcp-client,@deepseek-ai/dsh-scope,@deepseek-ai/dsh-session,@deepseek-ai/dsh-skill,@deepseek-ai/dsh-spill-local,@deepseek-ai/dsh-storage-domain,@deepseek-ai/dsh-terminal,@deepseek-ai/dsh-terminal-bash,@deepseek-ai/dsh-tool-bash-persistent,@deepseek-ai/dsh-tool-fs,@deepseek-ai/dsh-tool-fs-search,@deepseek-ai/dsh-tool-web,@deepseek-ai/dsh-tools,@deepseek-ai/dsh-web-fetch-http)",
+   "0.2.3-alpha.4": "REJECTED(@deepseek-ai/dsh,@deepseek-ai/dsh-agent,@deepseek-ai/dsh-home-paths,@deepseek-ai/dsh-llm,@deepseek-ai/dsh-mcp-client,@deepseek-ai/dsh-scope,@deepseek-ai/dsh-session,@deepseek-ai/dsh-skill,@deepseek-ai/dsh-spill-local,@deepseek-ai/dsh-storage-domain,@deepseek-ai/dsh-terminal,@deepseek-ai/dsh-terminal-bash,@deepseek-ai/dsh-tool-bash-persistent,@deepseek-ai/dsh-tool-fs,@deepseek-ai/dsh-tool-fs-search,@deepseek-ai/dsh-tool-web,@deepseek-ai/dsh-tools,@deepseek-ai/dsh-web-fetch-http)"
+  }
+ },
+ {
+  "id": "next",
+  "self": "0.2.2-rc.5",
+  "selfVerdict": "ADMITTED",
+  "cells": {
+   "0.2.0-rc.2": "ADMITTED",
+   "0.2.2-rc.5": "ADMITTED",
+   "0.2.3-alpha.3": "ADMITTED",
+   "0.2.1": "REJECTED(engines.dsh)",
+   "0.2.2": "REJECTED(engines.dsh)",
+   "0.2.3-alpha.4": "REJECTED(engines.dsh)"
+  }
+ },
+ {
+  "id": "alpha",
+  "self": "0.2.3-alpha.3",
+  "selfVerdict": "ADMITTED",
+  "cells": {
+   "0.2.0-rc.2": "ADMITTED",
+   "0.2.2-rc.5": "ADMITTED",
+   "0.2.3-alpha.3": "ADMITTED",
+   "0.2.1": "REJECTED(engines.dsh)",
+   "0.2.2": "REJECTED(engines.dsh)",
+   "0.2.3-alpha.4": "REJECTED(engines.dsh)"
+  }
+ }
+]

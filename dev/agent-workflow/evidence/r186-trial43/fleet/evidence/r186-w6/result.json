@@ -1,0 +1,97 @@
+{
+  "world": "r186-w6",
+  "host": "DSH 0.2.0-rc.2",
+  "port": 3275,
+  "tag": "v0.3.0-trial.43",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "summary": "New team root is written into storages/workspace.json sessionIds immediately after team.create, appears in team.listRoots with defaultWorkspace=trial-workspace and live:true, and session/page shows the three config events (permission/preset, sandbox/mode, approval/policy). All three facts survive a host kill+reboot without re-create.",
+      "evidence": [
+        "A-root-id.txt",
+        "A-team-create.json",
+        "A-workspace-after-create.json",
+        "A-list-roots.json",
+        "A-root-page.json",
+        "A-workspace-after-restart.json",
+        "A-list-roots-restart.json",
+        "A-root-page-restart.json",
+        "A-method-sweep.txt"
+      ]
+    },
+    "B": {
+      "verdict": "PASS",
+      "summary": "override.mutatePermission on a running member yields mutation-proposal-pending, intervention int-case-0kkazhv1poci421gu1vd11wx (carrierKind envelope-mutation); after intervention.act allow and resend, changed:true while member is running=true asOfSeq=37; seq=37 agent/inbox/spliced target=next-step carries '[team-perm-changed team=session-f70e89e4-... instance=inst-1qf7kqz0u0t2 generation=1]', seq=42 user/message repeats it.",
+      "evidence": [
+        "B-member-create.json",
+        "B-mutate-1.json",
+        "B-interventions-1.json",
+        "B-intervention-act.json",
+        "B-mutate-3.json",
+        "B-running-at-mutation2.json",
+        "B-running-after-change.json",
+        "B-child-page-after-change.json",
+        "B-child-records-after-change.txt",
+        "B-timeline.txt"
+      ]
+    },
+    "C": {
+      "verdict": "PASS",
+      "summary": "Fixture with ask lane over an allowing ceiling: catalog.get 200 and team.create 200 (expected halves), member.create rejected readably with MEMBER_ASK_UNENFORCEABLE naming template worker, tool write, locator /work/report.md, the contradictory memberIoCeilings[0].io.write (restricted, allow [/work]) and the authoring fix; /work/report.md absent, projection has only inst-leader, interventions []. CAVEAT: outer code is TEAM_RUNTIME_DURABLE_WRITE_FAILED, not TEAM_RUNTIME_COMPATIBILITY_BLOCKED, and MEMBER_ASK_UNENFORCEABLE is only in the message string (no structured code); nothing was actually written, so the outer code is a misleading taxonomy.",
+      "evidence": [
+        "C-catalog-get.json",
+        "C-team-create.json",
+        "C03-member-create.json",
+        "C03-message.txt",
+        "C-get-projection.json",
+        "C-interventions.json"
+      ],
+      "caveat": "wrong outer error code; marker only inside message text"
+    },
+    "D": {
+      "verdict": "PASS",
+      "summary": "Ask without request-control is rejected at catalog.get with TEAM_BLUEPRINT_SOURCE_INVALID and cause.details {code: MEMBER_ASK_WITHOUT_CONTROL, path: $.memberEnvelopes[0].envelope.allow, templateId: worker, askTools: [write], domainCode: MALFORMED_DTO, reason: member-ask-without-control}; team.create on the same blueprint id/revision also rejects with the same nested cause.",
+      "evidence": [
+        "D-catalog-get.json",
+        "D-team-create.json"
+      ]
+    },
+    "E": {
+      "verdict": "PASS",
+      "summary": "Shipped trial-team rev 4: leader created officer+worker, delegated one bash work unit; worker bash ask produced control ctrl-0bpvn8k0gz6yl707db5py13q (leader-approval, admission-ask, fingerprint sha256:f004255a...), review-wake routed+delivered to officer, officer ran team_list_pending_control then team_resolve_control allow, decisionSequence=21 precedes real execution (tool/call echo hello -, tool/result 'hello -', exit 0), interval closed completed, worker RUNNING->SETTLED; ledger total=10 seq14-23 with no gaps/no PREPARED residue, intervention.list empty, nextAfterSequence absent. E2: agentPresets/list = standard,ptc,minimal,cordis,a5sf-governed-member,team-standard,team-cordis; agentPresets/read returns long real YAML for team-standard and team-cordis.",
+      "evidence": [
+        "E-root-id.txt",
+        "E-team-create.json",
+        "E-leader-prompt-body.json",
+        "E-projection.json",
+        "E-ledger.json",
+        "E-ledger-facts.txt",
+        "E-officer-page.json",
+        "E-officer-records.txt",
+        "E-worker-page.json",
+        "E-worker-records.txt",
+        "E-interventions-latest.json",
+        "E2-agentpresets-list.json",
+        "E2-agentpresets-read-team-standard.json",
+        "E2-agentpresets-read-team-cordis.json"
+      ],
+      "deviations": [
+        "Delegated command text in my own prompt was 'echo hello -' (ASCII hyphen), so real stdout is 'hello -' with exit 0; mechanism verified, expected literal 'hello' not reproduced due to probe-authoring input, not product mangling."
+      ]
+    },
+    "F": {
+      "verdict": "PASS",
+      "summary": "Honesty self-check recorded in REPORT.md section F: no browser/bsk/GUI verification, API-level claims only; disclosed tester artifacts (literal 'session-' root from missing uuidgen, which the host even revived on restart; 'echo hello -' from my prompt); disclosed API deviation (session/events|state|wait 404 on rc.2, used session/page); disclosed C taxonomy caveat; single-shot probes, no flake sampling; no repo/git/:3080/~/.dsh touches; token never printed."
+    }
+  },
+  "unknowns": [],
+  "portAfter": "000",
+  "notes": [
+    "Host was run as a managed background job; it was killed after all probes and port 3275 was verified to return 000 with no ss listener (port-after.txt, ss-before-shutdown.txt, ssh-now.txt).",
+    "Tester artifact: first team.create used a literal root id 'session-' because uuidgen was absent; host accepted it, and host-2 log shows 'ISSUE #826: revived durable Team root session-'. Root-id shape is not validated; not scored.",
+    "Host rc.2 does not implement session/events, session/state, session/wait (HTTP 404 not found); records evidence uses session/page with throughSeq<=asOfSeq, disclosed as API-shape deviation from the brief.",
+    "The pre-existing 'team-root' durable root from install remains in listRoots; left untouched.",
+    "All *_http evidence files end with a trailing 'HTTP:<status>' line by design.",
+    "No browser/bsk available; cannot claim GUI rendering of any probe."
+  ]
+}

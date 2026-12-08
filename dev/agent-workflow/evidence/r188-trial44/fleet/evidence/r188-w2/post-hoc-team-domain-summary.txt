@@ -1,0 +1,10 @@
+schema_meta rows=10
+team_sessions rows=4
+member_instances rows=7
+session_bindings rows=7
+overrides rows=0
+compatibility rows=3
+operations rows=3
+ledger rows=4
+blueprint_registry rows=2
+permission_overlays rows=0

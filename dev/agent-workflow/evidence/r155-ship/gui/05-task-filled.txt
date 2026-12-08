@@ -1,0 +1,27 @@
+[state session=rlmh tab=330537997 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "新建团队"
+    heading "新建团队"
+    LabelText "团队蓝图"
+      StaticText "团队蓝图"
+      @e13 combobox "团队蓝图" ="trial-team" [options: trial-team="trial-team (rev 4)"*]
+    @e14 button "刷新蓝图目录"
+    LabelText "修订"
+      StaticText "修订"
+      @e19 combobox "修订" ="4" [options: "4"*]
+    LabelText "运行时预设"
+      StaticText "运行时预设"
+      @e15 combobox "运行时预设" ="a5sf-governed-member" [options: "standard" | "ptc" | "minimal" | "cordis" | "a5sf-governed-member"*]
+    paragraph "选择团队运行的 Agent 预设；切换会重新运行兼容性检查。"
+    LabelText "初始任务（可选）"
+      StaticText "初始任务（可选）"
+      @e16 textbox "初始任务（可选）" [default] placeholder="交给 Leader 的初始任务…" ="让 worker 执行 bash 命令 echo R155-SHIP，然后把它的 stdout 原样回报给我（不要自己代跑）。另外回答我一个问题：这次批准是谁签的字、什么时候签的？请按你手上的 team-leader-operations 技能文档的说法，用 team_list_pending_control 返回的 recentDecisions 里的 decider 和 decidedAt 显"
+    status "兼容性 ✓ 就绪"
+      StaticText "兼容性"
+      paragraph "✓ 就绪"
+    @e17 button "创建并发送"
+    @e18 button "取消"
+L2 page … occluded by L1 (~19 nodes, not actionable)

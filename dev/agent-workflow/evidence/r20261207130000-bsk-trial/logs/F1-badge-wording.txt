@@ -1,0 +1,25 @@
+F1 — #862(B) member badge wording (v0.3.0-trial.49, round r20261207130000)
+
+Source VOMs: vom/C6-team-tab.txt (13:26 before human allow), vom/C7-after-allow.txt,
+vom/D2-after-reload.txt, vom/D4-after-restart-team.txt. Screenshots: screens/C6-team-tab.png,
+screens/D4-after-restart-team.png.
+
+Observed badge strings (verbatim, team panel):
+  StaticText "leader · 1 已激活"            (C7/C8 lines ~21)
+  StaticText "Worker · 1 已激活"
+  StaticText "Officer · 0 已激活"
+  button "已激活 暂无动作"                   (idle member row)
+  button "已激活 暂无动作 1 项待裁决"         (member row with a pending durable request)
+Dock badge (bottom-right team dock):
+  button "团队 1 已激活"                    (C8, after the hold was decided)
+  button "团队 1 已激活 · 1 待裁决"          (C6, while a hold was pending)
+
+Forbidden wordings — grep results over all VOM files of this round:
+  file with 运行中: dev/agent-workflow/evidence/r20261207130000-bsk-trial/vom/C5-hold-card.txt
+        @e52 button "运行中 运行命令 Wait for Worker ls task to settle"
+          @e53 button "运行中"
+  审计：'运行中' 命中行如上——全部是助手回合/工具运行状态徽标（如 button "运行中 运行命令 …"），
+       没有任何一处把成员徽标写成 '运行中'。
+  '{n} 活跃' / '活跃' 作为成员徽标：未观察到。
+  'running' / 'active' 作为成员徽标：未观察到。
+dev/agent-workflow/evidence/r20261207130000-bsk-trial/vom/C5-hold-card.txt:2

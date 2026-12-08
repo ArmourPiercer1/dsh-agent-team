@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"58180259-cb4a-4ea2-86dc-d2d4cf37236d","result":{"ok":true,"value":{"data":{"entries":[],"nextAfterSequence":null,"total":0},"provenance":{"origin":"team-remote","method":"team.getLedgerPage","endpoint":"team.getLedgerPage","contractVersion":9,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}

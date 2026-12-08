@@ -1,0 +1,11 @@
+table keys: schema_meta, team_sessions, member_instances, session_bindings, overrides, compatibility, operations, ledger, blueprint_registry, permission_overlays
+team_sessions 2
+member_instances 3
+ledger 6
+team_sessions:
+ key team-root | rows obj
+ key session-7367e810-ff04-4f78-936d-e1d0cc83a561 | rows obj
+{
+ "team-root": "{\"blueprint\":{\"blueprintId\":\"my-team-bp-1\",\"contentHash\":\"sha256:9ee498574d6651ab131a87b50fd435993fc7647252466da1608f7d542384152f\",\"revision\":\"1\"},\"createdAt\":\"2026-12-06T18:05:45.219Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use\",\"generation\":2,\"rootSessionId\":\"team-root\",\"schemaVersion\":1}",
+ "session-7367e810-ff04-4f78-936d-e1d0cc83a561": "{\"blueprint\":{\"blueprintId\":\"my-team-bp-1\",\"contentHash\":\"sha256:9ee498574d6651ab131a87b50fd435993fc7647252466da1608f7d542384152f\",\"revision\":\"1\"},\"createdAt\":\"2026-12-06T18:09:23.185Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use\",\"generation\":7,\"rootSessionId\":\"session-7367e810-ff04-4f78-936d-e1d0cc83a561\",\"schemaVersion\":1}"
+}

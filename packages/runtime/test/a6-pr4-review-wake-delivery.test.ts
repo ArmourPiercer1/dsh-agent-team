@@ -26,6 +26,22 @@ describe('A6-PR4 review wake delivery seam', () => {
     expect(text).toContain('- ctrl-a6-2')
   })
 
+  // ROUND 151: the wake carries ids only (ADR-A6-1), so the rows behind them
+  // are the Officer's only source of subject/tool/kind. R149 run 2 measured an
+  // Officer handoff in 3.9 s whose stated reason was "only the requestId was
+  // provided", after reading round 141's "re-inspecting the case first is not
+  // required" + "may be Leader-only for a delegated reviewer". These pins keep
+  // the one disclosed read and the handoff cost in the text.
+  it('points the assigned reviewer at its own pending rows (R151)', () => {
+    const text = renderReviewWake({ ...effect, requestIds: ['ctrl-a6-1'] })
+    expect(text).toContain('scoped to YOU as the assigned reviewer')
+    expect(text).toContain('requester, subject, tool, kind')
+    expect(text).not.toContain('re-inspecting the case first is not required')
+    expect(text).not.toContain('may be Leader-only for a delegated reviewer')
+    expect(text).toContain('a handoff moves the wait to the Leader')
+    expect(text).not.toContain('allow')
+  })
+
   it('keeps the full wakeId in the token so Inbox identity never truncates', () => {
     const longId = `wake-${'x'.repeat(220)}`
     const text = renderReviewWake({ ...effect, wakeId: longId })

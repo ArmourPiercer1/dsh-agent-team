@@ -231,6 +231,14 @@ export async function apply(ctx) {
       const ws = ctx.get('webServer')
       ctx.effect(() => ws.register({
         kind: 'exact',
+        // alpha.3 gave every named route a DEFAULT-REQUIRED authentication rule, so a route that
+        // declares nothing answers 401 to a request without a Peer session — including the
+        // driver's cookie-less boot probe, which then never sees `ok` and reports "the World host
+        // never became healthy" while the host is up (measured: six successful boots, then a 120 s
+        // health timeout). These are the harness's own observability routes on a Localhost world;
+        // the host contract is "explicitly public", the generations that predate the field ignore
+        // it, and the address is loopback-only. Declared at the route, not by version.
+        auth: 'anonymous',
         path: '/__p6t6/health',
         handler: (req, res) => {
           sendJson(res, 200, {
@@ -325,6 +333,7 @@ function registerSuccessRoutes(ctx, webServer, teamRoot) {
 
   ctx.effect(() => webServer.register({
     kind: 'exact',
+    auth: 'anonymous',
     path: '/__p6t6/health',
     handler: (req, res) => {
       if (!teamRootGuard(res, teamRoot)) return
@@ -342,6 +351,7 @@ function registerSuccessRoutes(ctx, webServer, teamRoot) {
 
   ctx.effect(() => webServer.register({
     kind: 'exact',
+    auth: 'anonymous',
     path: '/__p6t6/tool',
     handler: async (req, res) => {
       if (!teamRootGuard(res, teamRoot)) return
@@ -392,6 +402,18 @@ function registerSuccessRoutes(ctx, webServer, teamRoot) {
             sendJson(res, 500, { error: error.message })
             return
           }
+          // ROUND 122: the dispatch seam's typed refusals (wrong call shape,
+          // no executor mounted, no dispatch contract) travel with a
+          // greppable `code`. Without this branch they would fall into the
+          // generic 500 below and a caller could not tell "the host cannot
+          // dispatch this" from "the tool threw".
+          if (typeof error?.code === 'string' && error.code.startsWith('A5SF_')) {
+            sendJson(res, error.code === 'A5SF_TOOL_DISPATCH_SHAPE_UNSUPPORTED' ? 400 : 500, {
+              error: error.message,
+              code: error.code,
+            })
+            return
+          }
           sendJson(res, 500, { error: String(error?.message ?? error) })
           return
         }
@@ -414,6 +436,7 @@ function registerSuccessRoutes(ctx, webServer, teamRoot) {
 
   ctx.effect(() => webServer.register({
     kind: 'exact',
+    auth: 'anonymous',
     path: '/__p6t6/state',
     handler: async (req, res) => {
       if (!teamRootGuard(res, teamRoot)) return
@@ -656,6 +679,7 @@ function registerSuccessRoutes(ctx, webServer, teamRoot) {
   // member (own-instance autonomy overlays only).
   ctx.effect(() => webServer.register({
     kind: 'exact',
+    auth: 'anonymous',
     path: '/__p6t6/governance/mutate',
     handler: async (req, res) => {
       if (!teamRootGuard(res, teamRoot)) return
@@ -779,6 +803,7 @@ function registerSuccessRoutes(ctx, webServer, teamRoot) {
   // point).
   ctx.effect(() => webServer.register({
     kind: 'exact',
+    auth: 'anonymous',
     path: '/__p6t6/control/mutate',
     handler: async (req, res) => {
       if (!teamRootGuard(res, teamRoot)) return
@@ -946,6 +971,7 @@ function registerSuccessRoutes(ctx, webServer, teamRoot) {
 
   ctx.effect(() => webServer.register({
     kind: 'exact',
+    auth: 'anonymous',
     path: '/__p6t6/residency/drop',
     handler: async (req, res) => {
       if (!teamRootGuard(res, teamRoot)) return

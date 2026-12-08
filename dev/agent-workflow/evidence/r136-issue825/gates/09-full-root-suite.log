@@ -1,0 +1,57 @@
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/runtime/test/a5lsp2-assembly.test.ts
+
+[… full 308 KB log kept in .artifacts/r136-impl/full-suite-r136-final.log (untracked scratch, see REPORT 8.1); tail below …]
+
+
+stderr | packages/runtime/test/rmr-create-or-open-boot.test.ts
+[dsh-agent-team] remote mount: SKIPPED — the "connection" public service is absent (headless host)
+
+ ✓ packages/runtime/test/issue1-serial-blocking.test.ts (3 tests) 2ms
+ ✓ packages/tools/test/tools.test.ts (2 tests) 3ms
+stderr | packages/runtime/test/rmr-create-or-open-boot.test.ts
+[dsh-agent-team] the "skills" public service is absent (or malformed) at apply time — the bundled team skills are NOT registered (composition without the skill row); the team core proceeds
+
+stderr | packages/runtime/test/rmr-create-or-open-boot.test.ts
+[dsh-agent-team] remote mount: SKIPPED — the "connection" public service is absent (headless host)
+
+ ✓ packages/runtime/test/rmr-create-or-open-boot.test.ts (6 tests) 3ms
+ ✓ packages/runtime/test/team-session-startup-fence.test.ts (9 tests) 3ms
+ ✓ packages/runtime/test/t12a-m1-effective-cwd.test.ts (5 tests) 2ms
+ ✓ packages/runtime/test/bp1-red-glue-probe.test.ts (2 tests) 2ms
+lint-visibility: eslint read 1532 of 3345 OFFERED tracked lintable file(s); 1813 are hidden by an ignore pattern (dev/ 324, docs/ 6, packages/client/composition-shim/ 2, packages/runtime/dist/ 997, tests/ 484); 1532 + 1813 = 3345 offered, + 0 skipped = 3345 tracked lintable path(s); nothing skipped
+ ✓ packages/runtime/test/a5sf-bl16-grep-realm.test.ts (14 tests) 52611ms
+     ✓ R0/R1: the preset definition reaches the INHERITED service; the shadow reaches the confined one  3374ms
+     ✓ R3: an in-lane search with no match is NOT an error — exit code 1 survives the handle adaptation  3434ms
+     ✓ R4: an invalid pattern is a failure (rg exit 2) carrying the REAL rg stderr  3448ms
+     ✓ G1/G2: glob rides the SAME confined face — in-lane lists, out-of-lane is refused with a fact  3562ms
+     ✓ R5: a shell body is refused at ADMISSION (0 spawns, one fact), and the KERNEL allowance is measured directly  3626ms
+     ✓ R6: live row 1 through the REAL grep tool — an in-lane worktree search returns the match (one allow fact, disclosure recorded)  7144ms
+     ✓ R6m: MUTATION — stripping the two flags at the provider boundary reproduces the LIVE row-1 tool error verbatim  7225ms
+     ✓ R7: a lane that includes the worktree root keeps ordinary .gitignore semantics (no silent global change)  7213ms
+     ✓ R7m: MUTATION — forcing the flags onto that lane loses .gitignore semantics (why the change is conditional)  6668ms
+     ✓ C1a: a governed member call reaches the MOUNTED host executor, and the centre records the allow  3356ms
+     ✓ C2: with NO executor mounted the call is REFUSED by name (rc.5); rc.2 keeps dispatching  3342ms
+ ✓ packages/testkit/test/a4p7-merge-gate.test.ts (35 tests) 134038ms
+       ✓ is green, asserted by arm name and by absence of a skip — never by the exit code  1601ms
+       ✓ asks where a missing artifact came from before calling it a regression, on synthetic trees  655ms
+       ✓ refuses the wrong question: the absent-artifact helper, called over a PRESENT artifact  630ms
+       ✓ reads a never-built checkout as refused, by name, and still refuses to call it green  2252ms
+       ✓ reads a partial build output as failed, not refused: a build ran and produced the wrong surface  2519ms
+       ✓ refuses the leg, by name, when the host module closure cannot be traversed  860ms
+       ✓ reports every verdict class with its set by path when run at the toplevel  468ms
+       ✓ lint closes as an identity diff against the named baseline, not against a count  29303ms
+       ✓ no tracked file is invisible to lint except under a prefix this leg names  14459ms
+       ✓ the commit carries its own build, judged in a scratch worktree — the question the working tree cannot ask  16727ms
+       ✓ the scratch the commit-level instrument builds cannot change another instrument's measurement  43225ms
+       ✓ every workspace package that declares a typecheck script typechecks  11348ms
+       ✓ the client lane runs, and no failure appears outside the disclosed baseline  8712ms
+       ✓ an instrument that is killed before reporting is a refusal that says so  517ms
+
+ Test Files  605 passed (605)
+      Tests  7478 passed (7478)
+   Start at  20:02:44
+   Duration  134.81s (transform 30.85s, setup 20.96s, import 198.38s, tests 376.51s, environment 115ms)
+

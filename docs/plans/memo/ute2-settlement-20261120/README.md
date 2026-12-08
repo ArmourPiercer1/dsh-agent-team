@@ -128,11 +128,21 @@ S1 的定义（UTE-Prep 裁决 2 / S1.2）是“进入执行阶段的调用最�
 5. **父目录 fsync**：`fsync(dir)` 成功之后调用才返回。失败 = 具名
    `SETTLEMENT_DIRECTORY_FSYNC_FAILED`（记录可能已 rename，但绝不冒充“已耐久”）。
    这正是 `recordAdmission` 的耐久承诺：返回即意味着“冷读者一定能看到 ADMITTED”。
-6. **排他写者锁**：`<dir>/.settlement-writer.lock`（JSON `{pid,bootId,host,acquiredAt}`，`O_EXCL`，
-   fsync 文件 + 目录）。同 pid + 同 boot = 可重入（冷读者不是第二写者）；活着的异 pid = 
-   `SETTLEMENT_WRITER_CONFLICT`；已死 pid（或不同 boot，防 pid 复用）= 回收，并在 stdout 打出
-   `UTE2-WRITER-LOCK reclaimed previousPid=… previousBootId=… at=…`。每次写前重读锁；锁被外部移除
-   或替换时写操作以 `SETTLEMENT_WRITER_CONFLICT` 停止，而不是与新主人赛跑。
+6. **排他写者锁**：`<dir>/.settlement-writer.lock`（JSON `{pid,bootId,host,acquiredAt,processStart}`，
+   `O_EXCL`，fsync 文件 + 目录）。**锁比写者活得久（只回收、不 unlink）**，所以 `pid` 只是一个数字：
+   OS 会复用 pid 号，PID namespace 内同一个号在不同生命周期还是不同进程。因此“活着”判据是
+   **“THE WRITER 是否还活着”**，不是“这个 pid 号存不存在”：
+   - 同 pid + 同 boot + 同 `processStart`（`/proc/<pid>/stat` 第 22 字段，USER_HZ=100）= 可重入；
+   - 同 boot 且 pid 仍带**记录的** start ticks = 活着的异写者 → `SETTLEMENT_WRITER_CONFLICT`；
+   - 已死 pid、不同 boot、或 pid 号的 start ticks 已变（号被复用）= 回收；
+   - **旧格式锁**（`.15` 及更早，无 `processStart`）：pid 已死即回收；pid 还活着则用“出生时间 =
+     `btime` + start ticks”判定——若该进程出生**晚于**锁的 `acquiredAt`（+60 s 时钟裕量），它在写锁时
+     根本不存在的，必不是写者 → 回收；否则保守拒绝。`/proc` 不可读时不猜，仍按 `kill(pid,0)` 保守判。
+   回收在 stdout 打出 `UTE2-WRITER-LOCK reclaimed previousPid=… previousBootId=… [previousStart=…] at=…`。
+   每次写前重读锁；锁被外部移除或替换时写操作以 `SETTLEMENT_WRITER_CONFLICT` 停止，而不是与新主人赛跑。
+   （issue #836：`.15` 的判据在 pid 号被占用时会让世界永久无法启动，只能手工删锁；R144 起如上修复，
+   正/负控见 `packages/runtime/test/vnext-admission.test.mjs` ADM-184/185 与
+   `dev/agent-workflow/evidence/r144-lock/`。）
 7. 读侧只认 `<ExecutionId>.settlement.json`：`.tmp` 文件对 `read`/`list` **不可见**；
    截断 JSON、缺信封、校验和不符、结构/状态链/归属非法 → `SETTLEMENT_CORRUPT`（`list` 同样拒绝，
    不会静默跳过）。

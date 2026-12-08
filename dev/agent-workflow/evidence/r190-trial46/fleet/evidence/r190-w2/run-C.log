@@ -1,0 +1,84 @@
+2026-12-06T13:30:41.827Z host up, workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/trial-workspace
+2026-12-06T13:30:41.967Z C catalog.get ok=true
+2026-12-06T13:30:41.991Z C root=session-0fb809e6-0777-48d2-9555-f9a0578865ed
+http=200 out=C-create.json
+2026-12-06T13:30:42.179Z C team.create http=200 out=C-create.json
+2026-12-06T13:30:42.223Z C create ok=true code=undefined
+2026-12-06T13:30:42.248Z C TK1=TK-1-b43f4e19-4a55-4fa2-8967-a0c17b1d2283
+http=200 out=C1-member-create.json
+2026-12-06T13:30:42.327Z C member.create TK1 http=200 out=C1-member-create.json
+2026-12-06T13:30:42.406Z C1 code=TEAM_RUNTIME_POLICY_RESOLUTION_FAILED causeCode=MEMBER_ASK_UNENFORCEABLE causeName=TeamServiceInstallError
+2026-12-06T13:30:42.409Z C1 message=activation: child-session creation failed for member 'inst-12oefob1lxdp': TeamServiceInstallError: MEMBER_ASK_UNENFORCEABLE: MemberTemplate 'worker' declares capabilities.permissions.ask for tool 'write' on exact locator '/work/report.md', but the bound blueprint's memberIoCeilings[0].io.write (mode 'restricted', allow ["/work"]) GRANTS that same operation without asking. The governed admission plane reads the ceiling lane only (the template ask rule is not represented in it), so this composition would silently execute what the template asked a human to decide (fail-open). An ask is a DECISION, not an OS/ceiling grant: it cannot be compiled into a path lane. Authoring fix: move the hold into the lane the admission plane reads — add '/work/report.md' to memberIoCeilings[0].io.write.ask (and drop the overlapping allow entry if both cannot be authored) — or remove the ask rule from capabilities.permissions.ask.
+2026-12-06T13:30:42.459Z C2 projection members=[{"instanceId":"inst-leader","templateId":"leader","lifecycle":"RUNNING"}]
+2026-12-06T13:30:42.515Z C2 interventions ok=true pending=[]
+2026-12-06T13:30:42.542Z C2 absence: checked at 2026-12-06T13:30:42.518Z C rootSessionId=session-0fb809e6-0777-48d2-9555-f9a0578865ed  ws=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/trial-workspace ABSENT /work/report.md ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/trial-workspace/report.md ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/trial-workspace/work/report.md member_instances for root: [{"activityVersion":1,"createdAt":"2026-12-06T13:30:42.075Z","instanceId":"inst-leader","label":"leader","rootSessionId":"session-0fb809e6-0777-48d2-9555-f9a0578865ed","schemaVersion":2,"templateId":"leader"}] 
+2026-12-06T13:30:42.583Z C3 ops rows=[{"id":"op-1w38dgj15bukue0m4rz311fr","phase":"FAILED","child":null,"label":"worker-c","instanceId":"inst-12oefob1lxdp"}]
+2026-12-06T13:30:42.605Z C3 diagnostic=activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)
+2026-12-06T13:30:42.630Z C3 PREPARED-in-world: {  "total": 2,  "prepared": [] } 
+2026-12-06T13:30:42.656Z C4 pre: installErrorLines=0 ops=ERR:length is not defined
+http=200 out=C4-replay-TK1-1.json
+2026-12-06T13:30:42.694Z C4 replay#1 TK1 http=200 out=C4-replay-TK1-1.json
+http=200 out=C4-replay-TK1-2.json
+2026-12-06T13:30:42.730Z C4 replay#2 TK1 http=200 out=C4-replay-TK1-2.json
+http=200 out=C4-replay-TK1-3.json
+2026-12-06T13:30:42.766Z C4 replay#3 TK1 http=200 out=C4-replay-TK1-3.json
+2026-12-06T13:30:42.847Z C4 #1 code=TEAM_RUNTIME_OPERATION_FAILED providerCode=ACTIVATION_OPERATION_FAILED
+2026-12-06T13:30:42.886Z C4 #2 code=TEAM_RUNTIME_OPERATION_FAILED providerCode=ACTIVATION_OPERATION_FAILED
+2026-12-06T13:30:42.927Z C4 #3 code=TEAM_RUNTIME_OPERATION_FAILED providerCode=ACTIVATION_OPERATION_FAILED
+2026-12-06T13:30:42.930Z C4 post: installErrorLines=0 ops=ERR:length is not defined (before 0/ERR:length is not defined)
+{
+ "c4": [
+  {
+   "n": 1,
+   "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+   "providerCode": "ACTIVATION_OPERATION_FAILED",
+   "operationId": "op-1w38dgj15bukue0m4rz311fr",
+   "diag": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+   "diagEqualsLedger": true,
+   "operationIdEqualsLedger": true,
+   "message": "activation: the durable operation 'op-1w38dgj15bukue0m4rz311fr' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken"
+  },
+  {
+   "n": 2,
+   "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+   "providerCode": "ACTIVATION_OPERATION_FAILED",
+   "operationId": "op-1w38dgj15bukue0m4rz311fr",
+   "diag": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+   "diagEqualsLedger": true,
+   "operationIdEqualsLedger": true,
+   "message": "activation: the durable operation 'op-1w38dgj15bukue0m4rz311fr' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken"
+  },
+  {
+   "n": 3,
+   "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+   "providerCode": "ACTIVATION_OPERATION_FAILED",
+   "operationId": "op-1w38dgj15bukue0m4rz311fr",
+   "diag": "activation: step 13 (child-session creation) was permanently refused for member 'inst-12oefob1lxdp' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+   "diagEqualsLedger": true,
+   "operationIdEqualsLedger": true,
+   "message": "activation: the durable operation 'op-1w38dgj15bukue0m4rz311fr' for this logical activation is terminally FAILED (abandoned — the journal protocol never roll-forwards a FAILED row); start a new logical operation with a new requestToken"
+  }
+ ],
+ "opsAfter": 1,
+ "errBefore": 0,
+ "errAfter": 0
+}
+2026-12-06T13:30:42.972Z C5 TK2=TK-2-e7688b69-b5cc-4cea-aa39-eac98abc79eb
+http=200 out=C5-member-create.json
+2026-12-06T13:30:43.306Z C5 member.create TK2 http=200 out=C5-member-create.json
+2026-12-06T13:30:43.126Z C5 code=TEAM_RUNTIME_POLICY_RESOLUTION_FAILED causeCode=MEMBER_ASK_UNENFORCEABLE ops=ERR:length is not defined phases=[{"phase":"FAILED","label":"worker-c"},{"phase":"FAILED","label":"worker-c-2"}]
+http=200 out=C6-create.json
+2026-12-06T13:30:43.304Z C6 team.create #2 http=200 out=C6-create.json
+2026-12-06T13:30:43.362Z C6 create2 ok=true code=undefined msg=undefined
+http=200 out=C6-member-create.json
+2026-12-06T13:30:43.468Z C6 member.create http=200 out=C6-member-create.json
+2026-12-06T13:30:43.509Z C6 member code=TEAM_RUNTIME_POLICY_RESOLUTION_FAILED causeCode=MEMBER_ASK_UNENFORCEABLE
+http=200 out=C7-create.json
+2026-12-06T13:30:43.841Z C7 team.create trial-team http=200 out=C7-create.json
+2026-12-06T13:30:43.881Z C7 create ok=true code=undefined
+http=200 out=C7-member-create.json
+2026-12-06T13:30:44.567Z C7 member.create http=200 out=C7-member-create.json
+2026-12-06T13:30:44.115Z C7 member ok=true code=undefined msg=undefined
+2026-12-06T13:30:44.153Z C7 ledger phases=[{"phase":"COMMITTED","type":"provision-member-instance","diag":null},{"phase":"COMMITTED","type":"provision-member-instance","diag":null}]
+2026-12-06T13:30:44.178Z C7 PREPARED-in-world: {  "total": 6,  "prepared": [] } 
+2026-12-06T13:30:44.181Z C1-C7 done (host left running)

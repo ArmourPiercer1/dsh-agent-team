@@ -1,0 +1,22 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/runtime/test/a5sf-pd20-admission-close.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+stdout | packages/runtime/test/a5sf-path-rules.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+stdout | packages/runtime/test/a5sf-pd17-fs-policy.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+ ✓ packages/runtime/test/a5sf-path-rules.test.ts (32 tests) 22ms
+ ✓ packages/runtime/test/a5sf-pd17-fs-policy.test.ts (5 tests) 15ms
+ ✓ packages/runtime/test/a5sf-pd20-admission-close.test.ts (10 tests) 13ms
+
+ Test Files  3 passed (3)
+      Tests  47 passed (47)
+   Start at  18:33:30
+   Duration  258ms (transform 302ms, setup 223ms, import 184ms, tests 50ms, environment 0ms)
+

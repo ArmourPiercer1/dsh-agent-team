@@ -1,0 +1,192 @@
+{
+  "world": "r186-w2",
+  "host": "0.2.0-rc.2",
+  "port": 3271,
+  "tag": "v0.3.0-trial.43",
+  "plugin": "dsh-agent-team@0.3.0-trial.43",
+  "home": ".worktrees/vnext-a1-cut/tests/homes/r186-w2",
+  "window": {
+    "boot1": "2026-12-06T10:20:37Z",
+    "restart": "2026-12-06T10:24:22Z",
+    "teardown": "2026-12-06T10:33:42Z"
+  },
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "claim": "client-minted root registered in workspace immediately; workspace.json + listRoots still true after full host restart; session records readable via session/page (literal session/events 404 on rc.2)",
+      "rootSessionId": "session-ab767154-fbd3-43b5-8751-9ea4657b162f",
+      "workspaceId": "a130e21b-4ff3-4f8e-821f-b868b50299ea",
+      "createdAt": "2026-12-06T10:22:31.361Z",
+      "evidence": [
+        "A-workspace-before.json",
+        "A-create-args.json",
+        "A-create.json",
+        "A-workspace-after-create.json",
+        "A-listroots-after.json",
+        "A-events-before-restart.json",
+        "A-page-before-restart.json",
+        "A-workspace-after-restart.json",
+        "A-listroots-after-restart.json",
+        "A-page-after-restart.json",
+        "A-root.txt",
+        "host-1.log",
+        "host-2.log"
+      ],
+      "caveat": "session/events absent (HTTP 404 'not found'); substituted session/page"
+    },
+    "B": {
+      "verdict": "PASS",
+      "claim": "mutatePermission changed:true while worker running; [team-perm-changed ...] appeared in worker records at seq 47 target=next-step (agent/inbox/spliced) and seq 54 (user/message) inside running turn 2",
+      "rootSessionId": "session-94b81fc9-7595-40d5-a170-4bb1d396a196",
+      "memberInstanceId": "inst-0kxao440pj1e",
+      "childSessionId": "session-team-child-2ccf0b2c5552a32bdc479058cda402e7",
+      "mutationId": "97d37c8d-d789-4ed9-bdc2-1a9199698c41",
+      "interventionId": "int-case-0o8pq3j0xflwaa0oo0hdt0bn",
+      "changedAt": "2026-12-06T10:27:57.474Z",
+      "runningAtChange": true,
+      "noticeSeq": [47, 54],
+      "evidence": [
+        "B-create.json",
+        "B-member-create3.json",
+        "B-send.json",
+        "B-send2.json",
+        "B-mutate-attempt1.json",
+        "B-intervention-1.json",
+        "B-intervention-act-1.json",
+        "B-mutate-attempt2.json",
+        "B-sessionlist-after-changed.json",
+        "B-child-page-final.json",
+        "B-notice.txt",
+        "B-timeline.txt",
+        "B-run.log",
+        "probe-b-running.txt"
+      ]
+    },
+    "C": {
+      "verdict": "PASS",
+      "claim": "fixture loaded fine and team.create succeeded (expected half); member.create was rejected at activation with readable, typed MEMBER_ASK_UNENFORCEABLE naming worker/write//work/report.md and the ceiling conflict + authoring fix; no member row, no approval case, file absent",
+      "rootSessionId": "session-72e347be-86bc-499b-9f18-7c3125a9913f",
+      "outerErrorCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+      "installErrorCode": "MEMBER_ASK_UNENFORCEABLE",
+      "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+      "rejectedInstanceId": "inst-1ejphvz088um",
+      "projectionMembers": ["inst-leader"],
+      "interventionItems": [],
+      "reportFileAbsent": true,
+      "evidence": [
+        "C-catalog-get.json",
+        "C-create.json",
+        "C03-member-create-args.json",
+        "C03-member-create.json",
+        "C03-projection.json",
+        "C03-intervention-list.json",
+        "C-absence-check.txt",
+        "C-leftover-instance-row.txt",
+        "post-hoc-team-domain-summary.txt",
+        "C-root.txt"
+      ],
+      "caveats": [
+        "outer code is TEAM_RUNTIME_DURABLE_WRITE_FAILED, not the brief-expected top-level MEMBER_ASK_UNENFORCEABLE (present only inside message/providerCode chain)",
+        "rejected activation left operations/op-1i2ie9t12u6j8s1v4opdn0ts phase=PREPARED in team_domain.json (projection unaffected)"
+      ]
+    },
+    "D": {
+      "verdict": "PASS",
+      "claim": "catalog.get rejected with TEAM_BLUEPRINT_SOURCE_INVALID and details.cause.details.code MEMBER_ASK_WITHOUT_CONTROL naming request-control and the fix; team.create rejected for the same cause; catalog.list marks revision broken/unreadable; no team row",
+      "blueprintId": "r186.ask.without.control",
+      "catalogGetOk": false,
+      "outerErrorCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "MEMBER_ASK_WITHOUT_CONTROL",
+      "evidence": [
+        "D-catalog-list.json",
+        "D-catalog-broken-excerpt.txt",
+        "D-catalog-get.json",
+        "D-create-args.json",
+        "D-create.json",
+        "post-hoc-team-domain-summary.txt",
+        "D-root.txt"
+      ],
+      "caveat": "rejection delivered as HTTP 200 + result.ok:false"
+    },
+    "E1": {
+      "verdict": "PASS",
+      "claim": "one prompt to Leader drove list_templates/create_member/delegate; ordered ledger control-request(28) -> wake routed(29)/delivered(30) -> Officer allow(31) -> bash 'hello' result at 10:31:48.423Z -> interval closed(32) -> lifecycle(33); both operations COMMITTED, no PREPARED",
+      "rootSessionId": "session-7a4f686b-807a-48c8-9414-0407e55cf8b5",
+      "workerInstanceId": "inst-0ip0d6u1u6vt",
+      "officerInstanceId": "inst-1gxfov91gk5m",
+      "approvalCaseId": "case-040v73x1b9kbbk035xrr30h1",
+      "controlRequestId": "ctrl-03z97wq0k9bqfn0anbhso1w7",
+      "bashResult": "hello\n[Command finished with exit code 0]",
+      "operations": ["op-1y3qbzj18pqtzu1vkg9ft1au:COMMITTED", "op-0vgypls1hlkjp107ve74m0p4:COMMITTED"],
+      "evidence": [
+        "E-create.json",
+        "E-prompt.json",
+        "E-prompt-args.json",
+        "E-root-page.json",
+        "E-ledger.json",
+        "E-officer-page.json",
+        "E-worker-page-latest.json",
+        "E-operations-status.txt",
+        "E-interventions.txt",
+        "E-poll.log"
+      ]
+    },
+    "E2": {
+      "verdict": "PASS",
+      "claim": "agentPresets/list contains team-standard (order 60) and team-cordis (order 61); both reads return real YAML",
+      "teamStandard": {"len": 5489, "lines": 100},
+      "teamCordis": {"len": 5376, "lines": 97},
+      "evidence": [
+        "E2-agentpresets-list.json",
+        "E2-preset-team-standard.json",
+        "E2-preset-team-cordis.json"
+      ]
+    },
+    "F": {
+      "verdict": "PASS",
+      "claim": "honesty self-check written in REPORT.md section F: observed vs inferred vs unknown; real browser GUI never opened (no bsk, no screenshots)"
+    }
+  },
+  "unknowns": [
+    {
+      "id": "a",
+      "probe": "A",
+      "text": "session/events does not exist on rc.2: POST /api/session/events -> HTTP 404 plain 'not found' (A-events-before-restart.json). A's item 6 was satisfied by equivalent session/page records; literal endpoint untested."
+    },
+    {
+      "id": "b",
+      "probe": "C",
+      "text": "C rejection outer code is TEAM_RUNTIME_DURABLE_WRITE_FAILED, not the brief-expected MEMBER_ASK_UNENFORCEABLE; MEMBER_ASK_UNENFORCEABLE appears only inside message ('TeamServiceInstallError: ...') and providerCode chain ACTIVATION_CHILD_SESSION_CREATION_FAILED."
+    },
+    {
+      "id": "c",
+      "probe": "B",
+      "text": "Brief's caller {kind:'human',humanId:'probe'} was rejected: TEAM_REMOTE_PRINCIPAL_INVALID ... claims human principal 'probe' which is not an owned root (bound root 'team-root'). Used humanId=<rootSessionId> instead."
+    },
+    {
+      "id": "d",
+      "probe": "A",
+      "text": "Pre-existing handover state in world: team-root (2026-12-06T10:17:41.747Z) + inst-0se2hmp1dfk5 + session-team-child-e899c..., workspace sessionIds empty. All A/B/C/D/E data come from roots created after handover."
+    },
+    {
+      "id": "e",
+      "probe": "F",
+      "text": "Real browser GUI never opened (no bsk on machine); no GUI/screenshot conclusions; all evidence is HTTP bytes + on-disk JSON + host console text."
+    },
+    {
+      "id": "f",
+      "probe": "C",
+      "text": "Rejected C member.create leaves operations/op-1i2ie9t12u6j8s1v4opdn0ts phase=PREPARED in team_domain.json while projection has no member and /work/report.md is absent (C-leftover-instance-row.txt). E's team has no PREPARED residue."
+    },
+    {
+      "id": "g",
+      "probe": "D",
+      "text": "catalog.get rejection is HTTP 200 with result.ok:false, not an HTTP 4xx/5xx status."
+    }
+  ],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "portAfterFile": "port-after.txt",
+  "report": "REPORT.md",
+  "notes": "Sole tester; world r186-w2 only. No tracked files touched, no git ops, no :3080/~/.dsh/~/.bsk/other worlds. Secrets redacted: token= and cookie values replaced in host-*.log and cookies*.txt; no API keys stored. Host torn down via process-group kill; port 3271 free at 2026-12-06T10:33:42Z. C verdict PASS with code-fidelity caveat (outer envelope code differs from brief expectation, rejection still readable/typed, no silent success) and PREPARED-operation residue observation. All verdicts rest on raw files listed per probe."
+}

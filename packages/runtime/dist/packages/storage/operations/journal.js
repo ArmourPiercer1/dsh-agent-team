@@ -1,7 +1,7 @@
 /**
  * The operation journal engine (TaskDoc §11.5 P4-T2).
  *
- * Implements the vNext crash model (Development Plan §17.3, Architecture
+ * Implements the Team-mode crash model (Development Plan §17.3, Architecture
  * §14.4) over the P4-T1 `operations` and `ledger` repositories:
  *
  * ```text

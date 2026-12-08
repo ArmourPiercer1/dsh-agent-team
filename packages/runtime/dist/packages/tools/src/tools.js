@@ -77,6 +77,10 @@
 import { ACTION_NAMES, PROGRESS_VALUES, isTeamRuntimeError, } from '../../runtime/admission/index.js';
 import { CONTROL_DECISION_VALUES, CONTROL_REVIEW_ACTIONS, CURRENT_LEG_TRANSFER_CAUSES, CONTROL_REQUEST_KIND_VALUES, isControlError, } from '../../runtime/control/index.js';
 import { isMessagingError } from '../../runtime/messaging/index.js';
+// A5b (r141): the ONE non-terminal permission-mutation arm. Imported as a named
+// constant so the tool result's two-step hint cannot drift from the governance
+// lane's spelling.
+import { PERMISSION_MUTATION_PENDING_REASON } from '../../runtime/governance/index.js';
 import { ACTIVITY_ERROR_CODES, isActivityError, } from '../../runtime/activity/index.js';
 import { isArgsRecord, isTeamToolArgsError, optionalStringField, requireStringField, validateRequestToken, } from './tokens.js';
 import { TEAM_TOOL_ARCHIVE_NOT_LEADER, TEAM_TOOL_PERMISSION_CANONICALIZE_FAILED, TEAM_TOOL_PERMISSION_NOT_LEADER, TEAM_TOOL_PERMISSION_UNWIRED, TEAM_TOOL_BAD_ARGUMENTS, TEAM_TOOL_CALLER_ROOT_MISMATCH, TEAM_TOOL_CALLER_UNRESOLVED, TEAM_TOOL_PENDING_LIST_NOT_LEADER, TEAM_TOOL_REQUEST_TOKEN_MAX_LENGTH, TeamToolArgsError, } from './tokens.js';
@@ -106,6 +110,10 @@ const NOTE_MAX_LENGTH = 256;
 const PENDING_LIST_LIMIT_DEFAULT = 50;
 const PENDING_LIST_LIMIT_MIN = 1;
 const PENDING_LIST_LIMIT_MAX = 100;
+/** R153 (R149-D2) — how many of the Leader's most recent durable decisions the
+ *  pending-control read also reports. Small on purpose: this answers "who
+ *  decided the leg I just saw consumed", not "show me the whole history". */
+const PENDING_DECISION_HISTORY_LIMIT = 10;
 // --- shared argument descriptions (model-facing) ---------------------------------
 const ROOT_SESSION_ID_ARG = {
     type: 'string',
@@ -309,6 +317,15 @@ function toDeliveredResult(outcome) {
         factSequence: outcome.factSequence,
         deliveredSequence: outcome.deliveredSequence,
         requestToken: outcome.requestToken,
+        // issue #871: the acceptance-instant landing, OPTIONAL end to end. A port
+        // that cannot tell leaves all three absent (never a fabricated `false`).
+        ...(outcome.landingTarget !== undefined ? { landingTarget: outcome.landingTarget } : {}),
+        ...(outcome.recipientStatusAtAcceptance !== undefined
+            ? { recipientStatusAtAcceptance: outcome.recipientStatusAtAcceptance }
+            : {}),
+        ...(outcome.queuedBehindOpenTurn !== undefined
+            ? { queuedBehindOpenTurn: outcome.queuedBehindOpenTurn }
+            : {}),
     };
 }
 /**
@@ -637,7 +654,7 @@ function followUpSpec() {
 function collectSpec() {
     return {
         name: 'team_collect',
-        description: 'Read the durable state of admitted work units by their request tokens (the async work-status read-back): each token reports running (the async continuation is still in flight, or the chain crashed before settlement — a same-token re-delegate RESUMES the unit instead of admitting a second one) or the terminal member result (succeeded / failed / unavailable, served verbatim from the durable settlement fact). Read-only: it writes nothing and delivers nothing.',
+        description: 'Read the durable state of admitted work units by their request tokens (the async work-status read-back): each token reports running (the async continuation is still in flight, or the chain crashed before settlement — a same-token re-delegate RESUMES the unit instead of admitting a second one) or the terminal member result (succeeded / failed / unavailable, served verbatim from the durable settlement fact). Read-only: it writes nothing and delivers nothing. For a RUNNING unit it also reports the last observed activity of the child session (lastActivityAt / lastActivityKind), any standing LLM failure (lastStepFailure with its code) and stalledForMs — the difference between actively working and wedged in a dead stream.',
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,
@@ -673,7 +690,7 @@ function collectSpec() {
 function sendMessageSpec() {
     return {
         name: 'team_send_message',
-        description: 'Send one message to a member instance (instance-addressed; the relay policy mediates through the leader where required). The recipient receives ordinary attributed input on its bound session.',
+        description: 'Send one message to a member instance (instance-addressed; the relay policy mediates through the leader where required). The recipient receives ordinary attributed input on its bound session. The receipt says WHERE the input landed: queuedBehindOpenTurn / queuedAtIndex plus visibleAfterTurnEnd mean a recipient that was already running cannot show it to its model until that turn ends.',
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,
@@ -968,10 +985,32 @@ function resolveControlSpec() {
  *   Sorted by durable `requestSequence` ascending, clamped by `limit`. No
  *   target/template/regex filters and no query language in this round.
  */
+/**
+ * R847 (issue #847) — the flattened display copy of one durable row.
+ *
+ * The write side stores the bounded, human-readable `intent` under
+ * `reviewPayload.intent` (see `buildHumanIntent` in the runtime's
+ * operation-permission core). This read only SURFACES it: it never
+ * interprets it, never matches on it and never lets it affect a decision —
+ * the durable fingerprint/authority scope remain the authority. Any shape
+ * other than a plain object answers `undefined` (a row without an intent
+ * must project byte-identically to today).
+ *
+ * @param row - the durable request record (from EITHER source: a Leader's
+ *   open-case leg / legacy pending row, or an assigned Officer's leg).
+ * @returns the stored intent value, or `undefined`.
+ */
+function pendingReviewIntentOf(row) {
+    const payload = row.reviewPayload;
+    if (payload === null || typeof payload !== 'object' || Array.isArray(payload))
+        return undefined;
+    const intent = payload['intent'];
+    return intent === undefined ? undefined : intent;
+}
 function listPendingControlSpec() {
     return {
         name: 'team_list_pending_control',
-        description: 'List the approvals visible to THIS caller: the Leader sees every open case at its CURRENT leg plus pending legacy requests; an assigned Officer sees only the open cases whose current leg is assigned to that Officer. Read-only: it creates no request and grants no authority. Use the returned exact `requestId` with `team_resolve_control` to allow or deny a request. An ABANDONED request is terminal and is deliberately NOT listed here: its invocation was closed by `control-request-abandoned` (boot settlement of a dead execution ask, or the pre-consumption guard), it can never become an allow, and the projection count excludes it exactly as this list does. Find it by id on the ledger page (`team.getLedgerPage`) and re-issue the ask; do not try to resolve it.',
+        description: 'List the approvals visible to THIS caller: the Leader sees every open case at its CURRENT leg plus pending legacy requests; an assigned Officer sees only the open cases whose current leg is assigned to that Officer. An instance member with no review task assigned right now gets an EMPTY list (`pending: []`, `count: 0`); that is a normal "no task assigned" state, NOT a permission error. Only a non-instance caller is refused here. Read-only: it creates no request and grants no authority. Use the returned exact `requestId` with `team_resolve_control` to allow or deny a request. An ABANDONED request is terminal and is deliberately NOT listed here: its invocation was closed by `control-request-abandoned` (boot settlement of a dead execution ask, or the pre-consumption guard), it can never become an allow, and the projection count excludes it exactly as this list does. Find it by id on the ledger page (`team.getLedgerPage`) and re-issue the ask; do not try to resolve it. A DECIDED leg also leaves this pending list by design; for those, the Leader\'s response carries `recentDecisions` — the last few durable decisions with their `decider` and (for case legs) `approvalCaseId` / `legOrdinal` — so "who signed this leg" is a citation, not an inference. It is history only: it grants nothing and is deliberately absent on the assigned-Officer view.',
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,
@@ -994,8 +1033,9 @@ function listPendingControlSpec() {
                     return args.limit;
                 })();
             // Caller discipline: a NON-instance caller is refused HERE, before any
-            // read; an instance caller branches Leader / assigned Officer below,
-            // and an unassigned member is refused with zero rows in the response.
+            // read. An INSTANCE caller branches Leader / assigned Officer below; an
+            // instance with no assigned review leg right now gets the normal EMPTY
+            // listing (a shared normal state, not a denial of its identity).
             const caller = ctx.caller;
             if (caller.kind !== 'instance') {
                 return {
@@ -1026,20 +1066,15 @@ function listPendingControlSpec() {
             }
             else {
                 // A6-PR5: the restricted Officer view. The service answers only the
-                // CURRENT pending legs assigned to this instance; an unassigned member
-                // gets the historical Leader-only refusal (zero rows read into the
-                // response), never the full-team ledger.
+                // CURRENT pending legs assigned to this instance. An instance with no
+                // assigned leg right now is a NORMAL empty state — not a permission
+                // denial and not evidence of a wrong identity bond — so the projection
+                // below is simply empty. It never reads the full-team ledger and never
+                // surfaces another team's rows (least privilege unchanged).
                 const tasks = await ctx.options.controlService.listMyReviewTasks({
                     rootSessionId: ctx.rootSessionId,
                     caller,
                 });
-                if (tasks.length === 0) {
-                    return {
-                        status: 'rejected',
-                        code: TEAM_TOOL_PENDING_LIST_NOT_LEADER,
-                        message: 'team-tools: no approval task is assigned to this member (the full pending list is Leader-only)',
-                    };
-                }
                 const byId = new Map(state.requests.map((row) => [row.requestId, row]));
                 caseLegs = tasks
                     .map((task) => byId.get(task.currentLegRequestId))
@@ -1048,13 +1083,59 @@ function listPendingControlSpec() {
             }
             const pending = [...caseLegs, ...legacyPending].sort((a, b) => a.requestSequence - b.requestSequence);
             const truncated = pending.length > limit;
-            const page = truncated ? pending.slice(0, limit) : pending;
+            // R847 (issue #847): the durable row is projected VERBATIM and the stored
+            // `reviewPayload.intent` is ALSO flattened onto the entry as `intent`, for
+            // both sources (Leader: open-case legs + legacy pending rows; assigned
+            // Officer: its current legs). Additive only — a row without an intent is
+            // the exact object it was before.
+            const page = (truncated ? pending.slice(0, limit) : pending).map((row) => {
+                const intent = pendingReviewIntentOf(row);
+                return intent === undefined ? row : { ...row, intent };
+            });
+            // R153 (R149-D2, additive READ): a consumed leg leaves this projection by
+            // design, so a Leader asked "who signed that leg" had nothing but
+            // inference — the durable decider lives in facts this tool never showed.
+            // The snapshot already reports every decision; projecting the last few
+            // grants no authority, consumes nothing, and leaves `pending` untouched.
+            // The assigned-Officer view stays scoped (A6-PR5): another case's
+            // decisions are not that Officer's to read.
+            let recentDecisions;
+            if (caller.instanceId === LEADER_INSTANCE_ID) {
+                const byRequestId = new Map(state.requests.map((row) => [row.requestId, row]));
+                recentDecisions = state.decisions
+                    .slice()
+                    .sort((a, b) => a.decisionSequence - b.decisionSequence)
+                    .slice(-PENDING_DECISION_HISTORY_LIMIT)
+                    .map((decision) => {
+                    const row = byRequestId.get(decision.requestId);
+                    return {
+                        requestId: decision.requestId,
+                        ...(row?.approvalCaseId !== undefined
+                            ? { approvalCaseId: row.approvalCaseId }
+                            : {}),
+                        ...(row?.legOrdinal !== undefined ? { legOrdinal: row.legOrdinal } : {}),
+                        decision: decision.decision,
+                        decider: decision.decider,
+                        decidedAt: decision.createdAt,
+                        decisionSequence: decision.decisionSequence,
+                        ...(decision.reason !== undefined ? { reason: decision.reason } : {}),
+                        ...(decision.note !== undefined ? { note: decision.note } : {}),
+                    };
+                });
+            }
             return {
                 status: 'pending-control-listed',
                 rootSessionId: ctx.rootSessionId,
                 pending: page,
                 count: page.length,
                 truncated,
+                ...(recentDecisions !== undefined
+                    ? {
+                        recentDecisions,
+                        decisionHistoryLimit: PENDING_DECISION_HISTORY_LIMIT,
+                        decisionHistoryTruncated: state.decisions.length > PENDING_DECISION_HISTORY_LIMIT,
+                    }
+                    : {}),
             };
         },
     };
@@ -1206,19 +1287,24 @@ function parsePermissionRules(raw) {
     });
 }
 function permissionSpec(verb) {
+    // ROUND 141: the closed vocabulary is TOOL names, while a runtime lane refusal
+    // speaks `fs.read`/`fs.write`. The live trial guessed the lane spelling three times
+    // because the schema said only `operationClass: string`; naming the set here costs
+    // one line and removes the whole class of retry.
+    const PERMISSION_CLASS_VOCABULARY_NOTE = ' operationClass is the CLOSED tool-name set (read | read_image | write | edit | lsp | bash | pwsh); the lane names a runtime refusal uses (fs.read / fs.write) are NOT addressable rules.';
     const toolName = verb === 'grant' ? 'team_grant_permission' : 'team_revoke_permission';
     return {
         name: toolName,
         description: verb === 'grant'
-            ? 'Grant durable permission-overlay rules to ONE member instance (Leader-only; the ONE governance mutation authority). Rules are closed {operationClass, matcher: {kind: exact|subtree, value: <path>} OR {kind: exec, intent: {tool: bash|pwsh, command, workdir?, run_in_background?, timeoutMs?, sandbox_permissions?}}, effect: allow|ask|deny}; file values are canonicalized SERVER-SIDE at the ADDRESSED team\'s TARGET member effective workspace and exec intents are canonicalized SERVER-SIDE to the EXACT execution fingerprint the pre-execute plane computes (a client-supplied key or fingerprint string is never the authority). The target must have a durable row and not be DISPOSED (unknown/DISPOSED refuse typed, zero write; ARCHIVED stays legally mutable and never executes). The mutation is classified against the bound Blueprint\'s permissionMutationEnvelope carrier: a tightening applies immediately; an EXPANSION requires explicit carrier coverage and refuses typed (zero write) otherwise. On a schemaVersion-3 Blueprint the same expansion must ALSO stay inside BOTH authority ceilings — the Team\'s teamHardEnvelope and the Leader\'s own carrier, evaluated separately and never merged; a rise above either refuses typed as PERMISSION_AUTHORITY_CEILING_INSUFFICIENT (needing higher authority is a REFUSAL, never a pending request, until the escalation path lands), and a ceiling document that cannot be read refuses as a context fault rather than being treated as absent. Replays commit nothing (a rule-set-equal mutation no-ops). Does NOT change the Leader\'s own permissions.'
-            : 'Revoke previously granted permission-overlay rules from ONE member instance (Leader-only; the ONE governance mutation authority). Same closed rule grammar as team_grant_permission — the matched rules leave the member\'s durable overlay, so the next pre-execute decision falls back to the lower layers. A removal can itself be an EXPANSION: where a revoke lets a looser remaining rule ANSWER (a reveal) it is classified as an expansion and gated exactly like a grant — carrier coverage on the bound Blueprint, and on a schemaVersion-3 Blueprint both authority ceilings. A replay commits nothing (a rule-set-equal mutation no-ops).',
+            ? 'Grant durable permission-overlay rules to ONE member instance (Leader-only; the ONE governance mutation authority). Rules are closed {operationClass, matcher: {kind: exact|subtree, value: <path>} OR {kind: exec, intent: {tool: bash|pwsh, command, workdir?, run_in_background?, timeoutMs?, sandbox_permissions?}}, effect: allow|ask|deny}; file values are canonicalized SERVER-SIDE at the ADDRESSED team\'s TARGET member effective workspace and exec intents are canonicalized SERVER-SIDE to the EXACT execution fingerprint the pre-execute plane computes (a client-supplied key or fingerprint string is never the authority). The target must have a durable row and not be DISPOSED (unknown/DISPOSED refuse typed, zero write; ARCHIVED stays legally mutable and never executes). The mutation is classified against the bound Blueprint\'s permissionMutationEnvelope carrier: a tightening applies immediately; an EXPANSION requires explicit carrier coverage and refuses typed (zero write) otherwise. On a schemaVersion-3 Blueprint the same expansion must ALSO stay inside BOTH authority ceilings — the Team\'s teamHardEnvelope and the Leader\'s own carrier, evaluated separately and never merged; a rise above either refuses typed as PERMISSION_AUTHORITY_CEILING_INSUFFICIENT (needing higher authority is a REFUSAL, never a pending request: no approval case can widen a ceiling — a granted proposal still faces the compiled lane, which refuses the call); a rise the acting caller may not grant itself but the deployment CAN adjudicate becomes a durable approval proposal instead — the result is `changed:false` with `reason: "mutation-proposal-pending"`, NOTHING is written, and the SAME mutation must be redelivered after its assigned reviewer records `allow` to actually commit the rule (a `deny`, or any structural drift since the ask, resolves that redelivery as `denied`/`mutation-stale`); and a ceiling document that cannot be read refuses as a context fault rather than being treated as absent. Replays commit nothing (a rule-set-equal mutation no-ops). Does NOT change the Leader\'s own permissions.'
+            : 'Revoke previously granted permission-overlay rules from ONE member instance (Leader-only; the ONE governance mutation authority). Same closed rule grammar as team_grant_permission — the matched rules leave the member\'s durable overlay, so the next pre-execute decision falls back to the lower layers. A removal can itself be an EXPANSION: where a revoke lets a looser remaining rule ANSWER (a reveal) it is classified as an expansion and gated exactly like a grant — carrier coverage on the bound Blueprint, and on a schemaVersion-3 Blueprint both authority ceilings. A replay commits nothing (a rule-set-equal mutation no-ops).' + PERMISSION_CLASS_VOCABULARY_NOTE,
         properties: {
             rootSessionId: ROOT_SESSION_ID_ARG,
             requestToken: REQUEST_TOKEN_ARG,
             targetInstanceId: TARGET_INSTANCE_ARG,
             rules: {
                 type: 'array',
-                description: 'One or more closed permission rules {operationClass: string, matcher: {kind: exact|subtree, value: <path>} OR {kind: exec, intent: {tool: bash|pwsh, command, workdir?, run_in_background?, timeoutMs?, sandbox_permissions?}}, effect: allow|ask|deny}.',
+                description: 'One or more closed permission rules {operationClass: read|read_image|write|edit|lsp|bash|pwsh (tool names, NOT lane names like fs.read), matcher: {kind: exact|subtree, value: <path>} OR {kind: exec, intent: {tool: bash|pwsh, command, workdir?, run_in_background?, timeoutMs?, sandbox_permissions?}}, effect: allow|ask|deny}.',
                 items: { type: 'object' },
             },
         },
@@ -1324,6 +1410,26 @@ function permissionSpec(verb) {
                 changed: settled.value['changed'] === true,
                 ...(typeof settled.value['code'] === 'string' ? { code: settled.value['code'] } : {}),
                 ...(typeof settled.value['reason'] === 'string' ? { reason: settled.value['reason'] } : {}),
+                // A5b (r141, measured): a rise the acting caller may not grant itself does
+                // NOT fail — it becomes a durable approval case and commits NOTHING
+                // (`changed:false`). The result looked terminal in the trial: the Leader
+                // recorded the decision on the case and never redelivered the mutation, so
+                // the rule was never written and the widening never happened. The two-step
+                // contract belongs in the result, not only in the docs.
+                ...(settled.value['reason'] === PERMISSION_MUTATION_PENDING_REASON
+                    ? {
+                        hint: 'Nothing was written: a durable approval case was opened for this rise. Once its assigned reviewer records `allow`, REDELIVER the same mutation (same targetInstanceId + the same rules; a fresh requestToken is fine) — it then commits exactly one new overlay generation. A `deny`, or any structural drift since the ask (base generation, ceiling, lifecycle), resolves the redelivery as `denied` / `mutation-stale` instead. The pending result itself is never a grant.',
+                        ...(typeof settled.value['approvalCaseId'] === 'string'
+                            ? { approvalCaseId: settled.value['approvalCaseId'] }
+                            : {}),
+                        ...(typeof settled.value['requestId'] === 'string'
+                            ? { controlRequestId: settled.value['requestId'] }
+                            : {}),
+                        ...(typeof settled.value['requiredAuthority'] === 'string'
+                            ? { requiredAuthority: settled.value['requiredAuthority'] }
+                            : {}),
+                    }
+                    : {}),
             };
         },
     };

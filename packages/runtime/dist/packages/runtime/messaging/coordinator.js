@@ -317,6 +317,9 @@ export function createMessagingCoordinator(options) {
                 subject,
                 body,
             }),
+            // issue #871 (additive): the executed delivery mode travels with the
+            // input so a discard receipt can name it (never re-derived from text).
+            deliveryMode: plan.deliveryMode,
             attribution: {
                 kind: 'team-relay',
                 ...(caller.kind === 'human'
@@ -354,7 +357,10 @@ export function createMessagingCoordinator(options) {
     async function submitDeliveryInput(prep) {
         const rootSessionId = String(prep.intent.rootSessionId);
         try {
-            await options.sessionInput.submitAttributedInput(prep.input);
+            const landing = await options.sessionInput.submitAttributedInput(prep.input);
+            // issue #871: a port that returns `void` cannot tell — no fabricated
+            // landing. Only a real descriptor is passed on.
+            return landing === null || typeof landing !== 'object' ? undefined : landing;
         }
         catch (error) {
             fail(MESSAGING_ERROR_CODES.MESSAGING_DELIVERY_FAILED, `messaging: the session input port rejected the attributed input for '${prep.requestToken}' — the intent fact remains durable; the coordination is recoverable (R2/R3)`, {
@@ -376,7 +382,7 @@ export function createMessagingCoordinator(options) {
      * second confirmation; the duplicate session input stays the documented
      * at-least-once residue, detectable through the correlation token).
      */
-    async function commitConfirmationLocked(prep) {
+    async function commitConfirmationLocked(prep, landing) {
         const rootSessionId = String(prep.intent.rootSessionId);
         const { requestToken, recipientInstanceId, plan } = prep;
         const existing = repositories.ledger.list().find((entry) => entry.factType === MESSAGING_FACT_DELIVERED &&
@@ -391,6 +397,7 @@ export function createMessagingCoordinator(options) {
                 deliveredToInstanceId: String(existing.payload['deliveredToInstanceId']),
                 deliveredToSessionId: String(existing.payload['deliveredToSessionId']),
                 deliveredSequence: existing.sequence,
+                ...(landing !== undefined ? { landing } : {}),
             };
         }
         const deliveredSequence = await allocateSequenceGuarded(rootSessionId);
@@ -434,6 +441,9 @@ export function createMessagingCoordinator(options) {
             deliveredToInstanceId: plan.deliveredToInstanceId,
             deliveredToSessionId: prep.deliveredToSessionId,
             deliveredSequence,
+            // Issue #871: the acceptance-instant landing snapshot rides the record
+            // so the outcome can report it (and a converged replay can repeat it).
+            ...(landing !== undefined ? { landing } : {}),
         };
     }
     /**
@@ -449,8 +459,8 @@ export function createMessagingCoordinator(options) {
     async function deliverOne(intent) {
         const rootSessionId = String(intent.rootSessionId);
         const prep = await withTeamLock(teamLocks, rootSessionId, async () => prepareDeliveryLocked(intent));
-        await submitDeliveryInput(prep);
-        return await withTeamLock(teamLocks, rootSessionId, async () => commitConfirmationLocked(prep));
+        const landing = await submitDeliveryInput(prep);
+        return await withTeamLock(teamLocks, rootSessionId, async () => commitConfirmationLocked(prep, landing));
     }
     async function sendTeamMessage(request) {
         // (1) Module input validation — zero writes.
@@ -504,6 +514,22 @@ export function createMessagingCoordinator(options) {
             factSequence,
             deliveredSequence: delivered.deliveredSequence,
             requestToken: request.requestToken,
+            // issue #871: OPTIONAL pass-through of the acceptance instant. Absent
+            // when the port returns `void` (recovery legs, unit doubles) — no fake
+            // value, and `status`/`deliveryMode` keep their exact meaning.
+            ...(delivered.landing?.inboxTarget !== undefined ? { landingTarget: delivered.landing.inboxTarget } : {}),
+            ...(delivered.landing?.recipientStatusAtAcceptance !== undefined
+                ? { recipientStatusAtAcceptance: delivered.landing.recipientStatusAtAcceptance }
+                : {}),
+            ...(delivered.landing?.queuedBehindOpenTurn !== undefined
+                ? { queuedBehindOpenTurn: delivered.landing.queuedBehindOpenTurn }
+                : {}),
+            ...(delivered.landing?.queuedAtIndex !== undefined
+                ? { queuedAtIndex: delivered.landing.queuedAtIndex }
+                : {}),
+            ...(delivered.landing?.visibleAfterTurnEnd !== undefined
+                ? { visibleAfterTurnEnd: delivered.landing.visibleAfterTurnEnd }
+                : {}),
         };
     }
     async function recoverPendingDeliveries(rootSessionId) {

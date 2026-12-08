@@ -326,29 +326,47 @@ export function isPersonaPresetFatal(compat: IntentCompatibility | undefined): b
 // ---------------------------------------------------------------------------
 
 /**
- * One runtime AgentPreset row (UI §7.1 "Runtime preset"). The S0 seam-6
- * mapping (T9 wiring) filters the `broken` rows before they reach the UI;
- * the panel renders only what the seam attests.
+ * One runtime AgentPreset row (UI §7.1 "Runtime preset"). R168
+ * (operator-measured): the host marks a preset it cannot compose with a
+ * one-line `broken` activation diagnostic. The row stays in the roster so
+ * the panel can render it disabled with that reason; before R168 the seam
+ * filtered it out and the operator read the preset as missing.
  */
 export interface TeamPresetRow {
   readonly id: string
   readonly name?: string
   readonly description?: string
   readonly isDefault: boolean
+  /** The host's activation diagnostic on a row that cannot compose. */
+  readonly broken?: string
 }
 
 /**
- * The default runtime-preset preselect (UI §7.2: `team` is the recommended
- * default, not a Team Mode switch). The `team` row wins when present;
- * otherwise the row flagged `isDefault`; otherwise no preselect (the user
- * picks explicitly).
- * @param presets - the seam rows (broken rows already filtered).
+ * The default runtime-preset preselect (UI §7.2: a team preset is the
+ * recommended default, not a Team Mode switch). Issue #866: the shipped team
+ * preset ids are `team-standard` / `team-cordis` (cordis.patch.yml), so the
+ * literal `team` row is legacy and exists in no real installation. Prefer
+ * the legacy `team` row for compatibility, then the shipped `team-<family>`
+ * row matching the host default's family (`standard` → `team-standard`,
+ * `cordis` → `team-cordis`), then any `team-` row (roster order), then the
+ * row flagged `isDefault`; otherwise no preselect (the user picks
+ * explicitly). R168 (operator-measured): a `broken` row never preselects —
+ * it is visible in the chooser as information, but selecting it by default
+ * would auto-choose a preset the host cannot mount.
+ * @param presets - the seam rows (broken rows included, never preselected).
  * @returns the preset id to preselect, or `null`.
  */
 export function selectDefaultPresetId(presets: readonly TeamPresetRow[]): string | null {
-  const team = presets.find(row => row.id === 'team')
+  const usable = presets.filter(row => row.broken === undefined)
+  const team = usable.find(row => row.id === 'team')
   if (team !== undefined) return team.id
-  const flagged = presets.find(row => row.isDefault)
+  const flagged = usable.find(row => row.isDefault)
+  if (flagged !== undefined) {
+    const family = usable.find(row => row.id === `team-${flagged.id}`)
+    if (family !== undefined) return family.id
+  }
+  const shippedTeam = usable.find(row => row.id.startsWith('team-'))
+  if (shippedTeam !== undefined) return shippedTeam.id
   return flagged !== undefined ? flagged.id : null
 }
 

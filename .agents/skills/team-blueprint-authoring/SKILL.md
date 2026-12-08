@@ -1,773 +1,534 @@
 ---
 name: team-blueprint-authoring
-description: Author a DSH Agent Team blueprint (a saved-source YAML document) and run pre-flight checks before creating a team — identity frontmatter, the frozen closed field sets, exactly one complete LeaderTemplate, member templates, capabilities (teamTools/builtinToolDeny/skills/mcp/permissions with allow-ask-deny lanes, exact/subtree/any resources, shell-class rules), envelopes, policyStates, quotas, the draft-file convention, and live checks over the /team-remote catalog.list / catalog.get endpoints. Use when asked to create, modify, or validate a team blueprint or a new team design.
+description: Author a DSH Agent Team blueprint (a saved-source YAML document) and pre-flight it before creating a team — one complete schemaVersion 5 example (the recommended version) with the closed field sets, exactly one LeaderTemplate plus MemberTemplates, the capabilities block (teamTools / builtinToolDeny / skills / mcp / permissions with allow-ask-deny lanes, exact-subtree-any resources, shell-class rules), the v4-introduced memberIoCeilings and toolBindings I/O families inherited by v5, v5 reviewRouting, mutation envelopes, policyStates, quotas and the two authority documents, plus the deltas for authoring a legacy v3/v4 document, the draft-file convention and the static/live pre-flight commands. Use when asked to create, modify, review or validate a team blueprint or a new team design, or when a blueprint is refused and you need the exact rule it broke.
 ---
 
 # Team Blueprint Authoring & Pre-flight
 
-A **TeamBlueprint** is a YAML document with a frontmatter record (no markdown
-body). A blueprint revision, once resolved, instantiates a TeamSession. The
-validation is **strong and all-or-nothing**: any single violation rejects the
-whole document. This skill is the authoring contract plus the pre-flight
-procedure to run before a team is created.
+A **TeamBlueprint** is one YAML frontmatter document (no markdown body). A saved
+source is listed by identity `(blueprintId, revision)`; resolving it binds a frozen
+snapshot into a TeamSession. Validation is **strong and all-or-nothing**: any single
+violation refuses the whole document with a typed code (`MALFORMED_DTO`,
+`SCHEMA_VERSION_UNSUPPORTED`, `MIGRATION_REQUIRED`).
 
-## 1. Where blueprints live
+This skill describes the product on `vnext/a1-cut` **after the A1 retirement**: the
+old tool plane, family kernels, confined shadows and the effect-face `team_grep` /
+`team_glob` / `team_bash` tools are gone. Member I/O is judged by the **single
+centre** at the native dispatch seam (see §7), compiled from the v4-introduced
+`memberIoCeilings` / `toolBindings` families below (v5 inherits both). Do not author
+against removed planes.
 
-Three authorities, in order (per team root):
+**Versions.** The one current answer — which version to write, what each version adds,
+who accepts it and what it does at runtime — lives in
+[`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md). This skill does
+not restate that table. **Recommended version for new documents: `5`.**
 
-1. the per-team **bound blueprint snapshot** (durable; an existing team always
-   runs on the revision bound at creation — authoring a new revision does NOT
-   rebind it);
-2. the **saved sources** of the `blueprintDir` row config (absolute path, or
-   relative to the host process's cwd). **Absent `blueprintDir` = the
-   filesystem catalog is disabled** — only the inline bootstrap blueprint is
-   resolvable. If the deployment has no `blueprintDir`, author the file and
-   hand it to the operator (who registers the directory in the plugin row
-   config);
-3. the **inline bootstrap anchor** (`blueprintSource` row config) — the
-   shipped default design.
+## 1. Where a blueprint lives, and the draft convention
 
-Saved-source directory rules:
+Three authorities, in order:
 
-- candidate files: `*.yaml` / `*.yml` regular files, one file = one
-  `(blueprintId, revision)`;
-- `*.draft.yaml` / `*.draft.yml` are **ignored** — the authoring staging
-  surface. Iterate in a draft, rename to a final name when it resolves;
-- the index is **stateless**: every catalog query rescans the directory — no
-  watcher, no cache. A file added after host boot is visible on the next
-  `catalog.list`; a deleted file disappears on the next query (unless its
-  revision is frozen by an existing team);
-- a name with path separators is rejected (traversal fence).
+1. the per-team **bound snapshot** (durable; an existing team always runs the revision
+   frozen at creation — saving a new revision does **not** rebind it);
+2. the **saved sources** of the host row's `blueprintDir` (absolute, or relative to the
+   host process cwd). Absent `blueprintDir` = no filesystem catalog: only the inline
+   `blueprintSource` anchor resolves;
+3. the inline bootstrap anchor (`blueprintSource` row config).
 
-## 2. Document anatomy
+Saved-source rules (`packages/domain/blueprint/src/catalog.ts`):
+
+- candidates are `*.yaml` / `*.yml` regular files; one file = one `(blueprintId, revision)`;
+- `*.draft.yaml` / `*.draft.yml` are **ignored** by the index — the staging surface;
+- the index is **stateless**: every catalog query rescans the directory (no watcher, no
+  cache). A file added after boot is visible on the next `catalog.list`;
+- a filename with path separators is rejected (traversal fence).
+
+Draft loop (`docs/blueprint-authoring.md`, `scripts/blueprint-authoring.mjs`):
+
+```text
+node scripts/blueprint-authoring.mjs stage <blueprintId> [--dir <blueprintDir>]      # writes *.draft.yaml, NO validation
+$EDITOR <blueprintDir>/<blueprintId>.draft.yaml
+node scripts/blueprint-authoring.mjs validate-save <draft> [--dir <blueprintDir>]    # INSPECTOR ONLY (see §8)
+```
+
+`validate-save` runs the **format inspector** (identity-level structure), extracts
+`{schemaVersion, blueprintId, revision}` and atomically writes
+`<blueprintDir>/<blueprintId>.yaml`. It deliberately does **not** run the strong parser:
+a document it accepts can still be refused at resolution. Use §8's
+`blueprint-validate` for the strong static check.
+
+## 2. Document anatomy — the closed top-level sets
+
+Every field set is closed: an unknown key is `MALFORMED_DTO`. The production entry
+accepts versions **`3`, `4`, `5`** (`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS`,
+`schema.ts`), each as a complete document on its own.
+
+**Version law:** one document declares exactly one `schemaVersion`; the grammars are
+nested supersets (v5 ⊃ v4 ⊃ v3), not parallel dialects — a version never "coexists"
+with another, and a document is never upgraded in place (author a new revision).
+The single source of truth for versions — the table, runtime consequences and example
+files — is [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md); do not
+write a second table. Deltas for legacy documents are in §6.1.
+
+Base top-level fields (the v3 face, unchanged at v4/v5):
+
+```text
+schemaVersion blueprintId revision displayName description leader members requirements
+teamEnvelope memberEnvelopes permissionMutationEnvelope policyStates quotas capabilityPolicy
+metadata                        # + teamRequirements (v2)  + teamHardEnvelope (v3)
+```
+
+| block | closed fields | notes |
+| --- | --- | --- |
+| `leader` / `members[]` | `templateId displayName description persona modelPreference contextPolicy capabilities` | `leader` is exactly ONE complete LeaderTemplate; `members` is 0..N; `templateId` unique |
+| `capabilities` | `teamTools builtinToolDeny skills mcp permissions` | all four of the first four are REQUIRED when the block is present; `permissions` optional |
+| `requirements` / `teamRequirements[]` | v1 `{domain,name,optional}` / v2 `{requirementId,type,subjects,complete}` | declares capability needs, not grants |
+| `teamEnvelope` / `memberEnvelopes[]` | `allow deny` (token arrays) | mutation-operation tokens, see §5 |
+| `permissionMutationEnvelope` / `teamHardEnvelope` | `rules[]` of `{operationClass, matcher, maximumEffect}` | both `{rules: []}` = the honest zero; both REQUIRED at v3+ |
+| `policyStates[]` | `id description fields` | `fields` references blueprint-owned top-level names only |
+| `quotas` | `team`, `members`, each `{maxInstances,maxConcurrent}` | creation-time ceiling |
+| `toolBindings[]` | `owner name authorization io execution` | v4-introduced; inherited unchanged by v5; per-tool authority |
+| `memberIoCeilings[]` | `templateId io` | v4-introduced; inherited unchanged by v5; one row per template, a duplicate is refused |
+| `reviewRouting` | `enabled officerTemplateId ordinaryToolApprovals whenOfficerUnavailable` | **v5 only**; `enabled` is literal `true`; `officerTemplateId` must name a MemberTemplate; default must be `officer`; `whenOfficerUnavailable` is `hold` or `leader` |
+| `metadata` | string→string | interpretation only, never authority |
+
+## 3. `capabilities` — the declared operation policy
+
+Absent `capabilities` = legacy mode (rc.1 behavior, everything inherited): that template gets the
+full team tool catalog — the fifteen `team_*` tools — with no builtin deny, no skill or MCP
+narrowing and no permission rules. Declaring the block is what narrows a member's surface; an
+empty-looking declaration is still a declaration, so write the four required sub-blocks when you
+mean "nothing extra".
+
+- `teamTools`: `{kind: allow, items: [team_* ...]}` or `{kind: deny}`. The items are the
+  fifteen coordination tools (§9); a member only gets the ones it lists.
+- `builtinToolDeny`: exact built-in tool names (`[]` is legal). No trimming and no case
+  folding: whitespace, control characters and bidi/zero-width code points are refused at
+  parse, because a typo would deny nothing. Each name must ALSO be in the denyable surface
+  of the profile that will run the team: the global tools plus the agent's inherited
+  (preset) tools. `intent.probe` refuses an un-denyable name with a `BLOCKED_FATAL` result
+  carrying `TOOL_DENY_UNKNOWN_NAME` and the reason (`preset/agent-scope tool: not denyable
+  here` or `not loaded in this profile`); `validate-save --tool-surface <names>` applies the
+  same check, and without an observed surface a non-empty list is refused with
+  `TOOL_DENY_SURFACE_UNAVAILABLE`. A live boot DEGRADES instead of dying: the un-denyable
+  names are dropped and recorded as `bootWarnings` on the compatibility row. The safe
+  authoring default is `builtinToolDeny: []`; add only names your target profile loads
+  (agent-scope tools such as `subagent`/`send_message` are never denyable here).
+- `skills` / `mcp`: `{kind: allow, items: [...]}` or `{kind: deny}`. `mcp` names servers;
+  with a governed realm an MCP tool is additionally judged on the `net.fetch` axis with
+  the server as locator (§7).
+- `permissions`: `{default: ask|deny, allow: [], ask: [], deny: []}`. `allow` is NOT a
+  legal default (it would widen privilege silently).
+
+Permission rule = `{tool, resource}`:
+
+| resource | shape | meaning |
+| --- | --- | --- |
+| `exact` | `{kind: exact, path: /abs/path}` | one path only |
+| `subtree` | `{kind: subtree, path: /abs/path}` | that path and every canonical descendant |
+| `any` | `{kind: any}` | the whole tool, no path |
+
+Precedence is **deny → ask → allow**, and an uncovered locator falls to `default`.
+`tool` is the closed set `read read_image write edit lsp bash pwsh` — nothing else parses.
+
+**Shell-class rules (the part authors get wrong).** For `bash` / `pwsh`:
+
+- a **member** may only say `ask` or `deny`, and only with `{kind: any}`. A member
+  `allow` rule for a shell tool is refused at parse: *"alpha.2 grants no positive
+  whole-tool permission for bash — the allow lane must not carry a bash rule"*.
+- `exact` / `subtree` is refused for a shell tool in **every** lane: the shell carries
+  no path resource, and a cwd never bounds what a process opens.
+- the **Leader** may carry a whole-tool `allow` rule (`{tool: bash, resource: {kind:
+  any}}`) — the leader-only exception. It is inert unless the Leader's effective
+  mutation envelope also carries the matching exec token `bash` / `pwsh` (separate
+  tokens; the runtime pre-execute dual gate). No envelope token = the call is
+  downgraded to the `user-approval` ask path.
+
+## 4. The I/O lane families (v4-introduced, inherited by v5) — what the governed centre compiles
+
+These two families were introduced at v4 and are **inherited unchanged by v5**; they
+are the authoring input of the centre's per-Member compiled
+`EffectiveIO ⊆ AgentCeiling ∩ ToolRestriction` (`packages/runtime/member-io-policy/src/compile.ts`).
+They are a **different** vocabulary from §3: §3 is the Alpha.4 operation-permission
+policy; this is the file/network ceiling the confined providers enforce.
+
+**Read is not enforced on every face (issue #864).** The `read` lane binds the fs tools
+and the `confined-subprocess` compiler, but the governed **PTY** face has no read
+dimension at all: the PTY policy carries only `{mode, workspaceRoot}`, and the pinned
+host sandbox grants reads on `/` in every confined mode. So a Member ceiling's `read`
+lanes bound its file tools, **not** what its shell can read — declare read lanes for the
+fs face; treat the shell's read surface as the host OS sandbox's, not as the ceiling's.
+
+`io` is ALWAYS three lanes, every lane explicit (no defaults):
+
+| lane | mode | required keys |
+| --- | --- | --- |
+| `read` / `write` | `all` | `mode deny` (deny these paths anyway) |
+| `read` / `write` | `restricted` | `mode allow[] ask[] deny[]` (all four) |
+| `network` | `allow` | `mode` |
+| `network` | `restricted` | `mode allow[] ask[] deny[] default: ask\|deny` |
+| `network` | `deny` | `mode default: ask\|deny` |
+
+Locators are absolute workspace paths; `..` segments and control characters are refused.
+`network: restricted` is **not supported** by the compiler (typed refusal, never coerced).
+Read and write are independent: a write grant never implies read.
+
+`toolBindings[]` adds per-tool authority:
+
+- `authorization`: `allow | ask | deny`;
+- `execution`: `{implementationOrigin, executionBoundary}` from the closed vocabularies
+  (`dsh-native | team-trusted-extension | standalone-runner | remote-provider`;
+  `trusted-host | confined-subprocess | delegated-remote`). Removed v2 fields `kind`,
+  `adapterId`, `runnerId`, `shadowExecute` are refused BY NAME.
+
+Absent `memberIoCeilings` row = **no ceiling declared**, and a governed member then
+refuses to compile (`MEMBER_CEILING_UNDECLARED`). Absence is never `read: all`.
+
+**What `toolBindings[]` actually authorises (issue #830).** The binding is the *tool-level
+execution authorization*: an entry whose `authorization: allow` also carries
+`execution.executionBoundary` is what lets a process-class call (`bash`/`pwsh`) reach the
+confined runner. Without an entry — or with an entry missing `execution` — the admission
+refuses `ADMISSION_EXECUTION_UNAUTHORIZED` (`no compiled tool-level execution
+authorization (toolBindings[].authorization + execution.executionBoundary)`). So "the
+Member can run a shell command" is authored HERE, not in the permission lanes. Scope it
+as narrowly as the product allows: the per-tool `io` lanes on the same entry are still
+the resource bound. `confined-subprocess` names the **execution-boundary category** (the
+call reaches a confined runner) — it does NOT promise one fresh child per command: the
+shipped governed `bash` is a **persistent governed PTY** whose cwd/env/background state
+survive across calls (issue #856).
+
+**How to author a REAL ask lane.** The ask lives on the TOOL authorization, not in an IO
+lane: `toolBindings[].authorization: ask` on the process tool (`dsh.subprocess/bash`, the
+shipped trial's lone lane). Every shell call then opens a real Alpha.6 case leg when the
+row opts into review routing (`alpha6ReviewRouting: true` plus the authored
+`reviewRouting` block), the Officer receives a `[team-review-wake …]`, and the command
+runs once after an `allow` (a `deny` is terminal, zero execution).
+
+Do NOT author the ask as an IO lane (`memberIoCeilings.<template>.write.ask` /
+`toolBindings[].io.write.ask`) — the OS profile compiler refuses that shape
+(`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`: an ask is a decision, never an
+OS grant), and because the refusal belongs to every confined spawn of that Member, its
+`grep`/`glob`/build tools all die while its file writes still work. That half-usable
+state is the exact defect revision 2 of the shipped trial removed; the historical
+`@WORKSPACE@/approvals` write-ask recipe is retired.
+
+Two operational facts for the ask lane: (1) `authorization: ask` on a Team-scoped
+`toolBindings[]` entry applies to EVERY Member template (the v4/v5 grammar has no
+per-template tool bindings) — author it as a team-wide fact, not a Worker-only one; (2)
+`reviewRouting` requires the host opt-in at launch; without it the install layer records
+`REVIEW_ROUTING_INACTIVE` and ordinary asks fall back to Leader approvals. A routing hold
+(`officer-not-admitted` / `officer-ambiguous` / `officer-availability-unconfirmed` /
+`config-invalid` / `leader-unavailable`) is a NOTICE, never a decision.
+
+## 5. Envelopes, policy states, quotas
+
+- `teamEnvelope` / `memberEnvelopes` are **intersected** into the caller's effective
+  mutation envelope. Closed operation tokens: `assign-task create-member send-message
+  report-progress request-control resolve-control archive-member restore-member
+  dispose-member`. A member entry narrows the team envelope; it never widens it.
+  Exec tokens `bash` / `pwsh` live in the same fields and gate the §3 leader shell
+  exception. Other slugs parse but are inert.
+- `policyStates[]` — `{id, description, fields}`. `fields` may only name
+  policy-referenceable top-level fields. A state declares what a transition MAY change;
+  the committed state, not the file, is the durable read (`team_inspect_config`).
+- `quotas` — creation-time ceilings for the team and per template family. Exceeding a
+  quota is a creation refusal, not a runtime degradation.
+
+## 6. The one complete example — a Leader + Worker + Officer blueprint (v5, the recommended version)
+
+This document is verified against the real parser; §8 shows the acceptance line.
+Replace `/srv/team-workspace` with your absolute workspace. It is a **v5** document:
+the v4 I/O families (§4) plus the enabled `reviewRouting` block that Alpha.6 requires.
 
 ```yaml
 ---
-schemaVersion: 3
-blueprintId: my-team-bp-1
+schemaVersion: 5
+blueprintId: example-team
 revision: "1"
-displayName: "My Team"
-description: "What this team does."
+displayName: "Example Team (Leader + Worker + Officer)"
+description: "Minimal governed team: one Leader, one Worker, one reviewing Officer."
 leader:
   templateId: leader
-  persona: "You lead this team. ..."
+  persona: |
+    You lead this team. Delegate concrete work with team_delegate, read results
+    with team_collect, and decide approval requests with team_resolve_control.
+    Never do the Worker's task yourself.
+  capabilities:
+    teamTools:
+      kind: allow
+      items:
+        - team_list_members
+        - team_list_templates
+        - team_inspect_config
+        - team_create_member
+        - team_delegate
+        - team_follow_up
+        - team_collect
+        - team_send_message
+        - team_report_progress
+        - team_request_control
+        - team_resolve_control
+        - team_list_pending_control
+        - team_archive_member
+        - team_grant_permission
+        - team_revoke_permission
+    builtinToolDeny: []
+    skills: { kind: deny }
+    mcp: { kind: deny }
+    permissions:
+      default: ask
+      allow:
+        - { tool: read, resource: { kind: subtree, path: /srv/team-workspace } }
+        - { tool: write, resource: { kind: subtree, path: /srv/team-workspace } }
+      ask: []
+      deny: []
 members:
   - templateId: worker
-    displayName: "Worker A"
-    persona: "You are a worker on this team."
-requirements:
-  - domain: persona
-    name: standard
+    displayName: "Worker"
+    persona: |
+      You are the Worker. Do exactly the delegated task inside the workspace.
+      Report progress and finish with a short result summary.
+    capabilities:
+      teamTools:
+        kind: allow
+        items:
+          - team_report_progress
+          - team_send_message
+          - team_request_control
+      builtinToolDeny: []  # add only names your profile really loads; an agent-scope name is refused
+      skills: { kind: deny }
+      mcp: { kind: deny }
+      permissions:
+        default: deny
+        allow:
+          - { tool: read, resource: { kind: subtree, path: /srv/team-workspace } }
+          - { tool: write, resource: { kind: subtree, path: /srv/team-workspace } }
+        ask: []
+        deny: []
+  - templateId: officer
+    displayName: "Officer"
+    persona: |
+      You are the Officer. You do not do the Worker's task. When an approval case
+      is routed to you, judge it against the team's rules and resolve it.
+    capabilities:
+      teamTools:
+        kind: allow
+        items:
+          - team_list_pending_control
+          - team_resolve_control
+          - team_report_progress
+          - team_send_message
+      builtinToolDeny: []  # add only names your profile really loads; an agent-scope name is refused
+      skills: { kind: deny }
+      mcp: { kind: deny }
+      permissions:
+        default: deny
+        allow:
+          - { tool: read, resource: { kind: subtree, path: /srv/team-workspace } }
+        ask: []
+        deny: []
+requirements: []
 teamEnvelope:
-  allow: [assign-task, create-member, send-message, report-progress, archive-member, restore-member]
-  deny: [delete-team]
+  allow:
+    - assign-task
+    - create-member
+    - send-message
+    - report-progress
+    - request-control
+    - resolve-control
+    - archive-member
+    - restore-member
+  deny: []
 memberEnvelopes:
   - templateId: worker
     envelope:
-      allow: [send-message, report-progress]
+      allow: [send-message, report-progress, request-control]
+      deny: []
+  - templateId: officer
+    envelope:
+      allow: [send-message, report-progress, request-control, resolve-control]
       deny: []
 policyStates:
   - id: default
     description: "Default state."
 quotas:
   team:
-    maxInstances: 12
-    maxConcurrent: 12
+    maxInstances: 8
+    maxConcurrent: 8
   members:
     maxInstances: 4
     maxConcurrent: 4
-metadata: {}
-# Version 3 makes these two authority documents REQUIRED, with no default: a
-# defaulted ceiling would be the implicit wide grant ADR §5.1 forbids. Author
-# them at the honest zero below and never with a permissive filler rule; the
-# two planes read `rules: []` differently and both readings are pinned in
-# production — on the EXPANSION plane an unmatched scope is no authority (this
-# Leader may expand nothing), on the APPROVAL plane an absent rule imposes no
-# narrowing (a Human User is impeded only by host-side law). This zero is
-# inert only for a Team that never asks to expand anything.
 permissionMutationEnvelope:
   rules: []
 teamHardEnvelope:
   rules: []
+reviewRouting:
+  enabled: true
+  officerTemplateId: officer
+  ordinaryToolApprovals:
+    default: officer
+    leaderExceptions: []
+  whenOfficerUnavailable: hold
+memberIoCeilings:
+  - templateId: worker
+    io:
+      read:
+        mode: restricted
+        allow: ["/srv/team-workspace"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["/srv/team-workspace"]
+        ask: []
+        deny: []
+      network: { mode: deny, default: deny }
+  - templateId: officer
+    io:
+      read:
+        mode: restricted
+        allow: ["/srv/team-workspace"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["/srv/team-workspace"]
+        ask: []
+        deny: []
+      network: { mode: deny, default: deny }
+metadata: {}
 ---
 ```
 
-Structural rules (all fail loudly with a classified reason):
+Notes that are consequences, not style:
 
-- the document is exactly one YAML frontmatter record between `---`
-  delimiters; a markdown body is rejected (`markdown-body-not-allowed`);
-- BOM is stripped, CRLF normalized, the YAML must decode cleanly;
-- identity fields:
-  - `schemaVersion` — positive integer; supported: **3 and 4** (the `{3, 4}`
-    dual-parsing window since the v4 flip — 翻档 ≠ 退役, the flip is not a
-    retirement: the window's duration/exit is the T-1 pending ruling and is
-    NOT pre-set anywhere; formal Schema ADR:
-    `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md`).
-    **Provenance of that run set** (doc-sync round 2, post-merge): the flip
-    LANDED — `{3, 4}` is a master fact since **`ee49c4c0`** (PR #324),
-    `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS: readonly number[] = [3, 4]` at
-    `packages/domain/blueprint/src/schema.ts:87`. Immediately before it
-    (`7ab56dbf` and back to `382e5fb6`) the constant was `[3]` and the same
-    grammar shipped dormant/unwired. Adjudication (1) at the end of this file
-    holds the full per-generation table **and the document-face limitation**
-    (a v4 document runs; its `toolBindings` lanes do not execute).
-    v3 = v2 shape + the two REQUIRED authority documents, and a document that
-    omits either does not parse; v4 = the SAME frozen core face (validated by
-    the same frozen v3 validator — the fourth parser delegates) plus the ONE
-    optional v4-only field `toolBindings` (§4.4). **1** and **2** remain
-    DEFINED but are RETIRED: this build refuses them with
-    `SCHEMA_VERSION_MISMATCH` and the catalog lists them `migration-required`;
-  - `blueprintId` — non-empty, ≤128 chars, no whitespace/control characters,
-    no `@` (reserved for the `blueprintId@revision` form);
-  - `revision` — a positive integer (the shipped convention writes it
-    quoted, e.g. `"1"`).
+- `memberIoCeilings` must exist for **every** template the governed realm will mount.
+  The realm is mounted for member agents (`memberPresetId`); the Leader runs as the team
+  ROOT agent (`rootPresetId`) and is not a confined realm member, which is why the
+  shipped trial blueprint declares ceilings for the two Member templates only.
+- `whenOfficerUnavailable: hold` is the fail-closed choice. `leader` routes the case to
+  the Leader instead; never pick it to make a demo pass.
+- Author `permissionMutationEnvelope` / `teamHardEnvelope` as `{rules: []}` and widen
+  deliberately. An empty list is exactly "no expansion authority".
+- `requirements: []` claims no persona class, avoiding an unrelated
+  `PERSONA_INCOMPATIBLE` at creation.
 
-## 3. The frozen field sets (unknown fields fail)
+### 6.1 Authoring a legacy document (v3 / v4) — deltas only
 
-- **Top level (14)**: `schemaVersion`, `blueprintId`, `revision`,
-  `displayName`, `description`, `leader`, `members`, `requirements`,
-  `teamEnvelope`, `memberEnvelopes`, `policyStates`, `quotas`,
-  `capabilityPolicy`, `metadata`. (v2 ADDITIONALLY accepts
-  `teamRequirements` — §4.2. v4 ONLY, on top of the 14, accepts
-  `toolBindings` — §4.4; at v3 that key is an unknown field, refused.)
-- **Template (leader and members share one schema)**: `templateId` (required),
-  `displayName` (≤128), `description` (≤4096), `persona` (**required**,
-  non-empty, ≤32768), `modelPreference`, `contextPolicy`, `capabilities`.
-  (v2 ADDITIONALLY accepts a per-template `requirements` — §4.2.)
-- **Control characters: prose fields and identifier fields have different
-  rules.** `persona` and `description` (top level, per template, and per
-  policy state) are prose, so tab, newline and carriage return are legal in
-  them — write a long `persona` as a YAML block scalar and its newlines are
-  part of the text:
+Only do this when a consumer still pins an old version; the recommended version stays
+`5`. Start from the §6 example and change exactly this:
 
-  ```yaml
-  leader:
-    templateId: leader
-    persona: |
-      You lead this team.
+- **v4:** stamp `schemaVersion: 4`, delete the whole `reviewRouting` block, keep
+  everything else (the v4-introduced `toolBindings` / `memberIoCeilings` families and
+  both authority envelopes are identical at v4 and v5). A v4 document cannot carry
+  `reviewRouting` (unknown field) and cannot enable Alpha.6 routing — the runtime
+  refuses `ADMISSION_ALPHA6_ROUTING_REQUIRED`.
+- **v3:** stamp `schemaVersion: 3`, delete `reviewRouting`, `toolBindings` and
+  `memberIoCeilings`, and keep **both** `permissionMutationEnvelope: {rules: []}` and
+  `teamHardEnvelope: {rules: []}` — at v3 they are REQUIRED. A v3 document cannot
+  declare a Member ceiling, so a governed realm refuses it (`REALM_DECLARATION_INVALID`)
+  instead of granting a default.
 
-      Follow TEAM_DESIGN.md section by section.
-  ```
+A legacy document is a **new revision**; a live team keeps its bound snapshot.
+Version facts and runtime consequences: [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md).
 
-  Every OTHER control character (the rest of C0, plus DEL) is refused in prose
-  as well. Identifier-shaped fields — `blueprintId`, `revision`, `templateId`,
-  `displayName`, `modelPreference`, `contextPolicy` — keep the strict ban: no
-  control character, no whitespace, so a `displayName` never spans two lines.
-- **capabilities**: `teamTools`, `builtinToolDeny`, `skills`, `mcp` (all four
-  REQUIRED when the block is present) + optional `permissions`.
-- **permissions policy**: `default`, `allow`, `ask`, `deny` (all required).
-- **permission rule**: `tool`, `resource`.
-- **requirement** (v1 flat list): `domain`, `name`, `optional`.
-- **structured requirement** (v2 `teamRequirements` / per-template
-  `requirements`, §4.2): `requirementId`, `type`, `subjects` (lowercase slug
-  list, unique), `complete` (optional boolean).
-- **envelope**: `allow`, `deny` (arrays of operation tokens, lowercase slug
-  `[a-z][a-z0-9._-]{0,127}`). Two recognized token classes: the
-  team-governance operations (`assign-task`, `create-member`,
-  `send-message`, `report-progress`, `request-control`, `resolve-control`,
-  `archive-member`, `restore-member`, `dispose-member`) and the
-  **exec-authorization tokens** `'bash'` / `'pwsh'` — the leader's
-  effective envelope must carry the token for the leader's allow-lane
-  shell-class permission rule to authorize the tool at runtime (the
-  pre-execute dual gate; §5.1). Other slugs parse but are inert.
-- **member envelope entry**: `templateId`, `envelope`.
-- **policy state**: `id` (lowercase slug ≤64), `description`, `fields`.
-- **quota spec**: `team`, `members`; each `{maxInstances, maxConcurrent}`.
-- the legacy field `memberId` is rejected at **any** depth.
+## 7. How the governed centre judges a call (what the lanes mean at runtime)
 
-### 3.1 `modelPreference` (per-template model routing)
+`packages/runtime/src/plugin/vnext/admission.ts` is the ONE admission point. It runs
+before any tool body, on every call:
 
-Each template (leader and members share the schema) MAY declare a
-`modelPreference` — a model token that routes that member to a specific model
-from its **FIRST** turn, with zero governance overrides. (Delivered
-2026-09-26, model-preference-routing round: the value now reaches the real
-Agent model-selection path as a TEMPLATE-STATIC policy value.)
+| call | axis | governed by |
+| --- | --- | --- |
+| `read` `read_image` `grep` `glob` | `fs.read` | compiled read lane |
+| `write` `edit` `delete_file` `move_file` `patch_text` | `fs.write` | compiled write lane |
+| `web_fetch` | `net.fetch` | network lane |
+| `mcp__<server>__<tool>` | `net.fetch`, locator = server | network lane + template `mcp` grant |
+| `bash` `pwsh` | `process.exec` | `toolBindings[].authorization` + `executionBoundary`; NOT a path lane |
+| the fifteen `team_*` tools | `team.control` | inside the centre (Leader-only checks, ControlService) |
+| `skill` `todo_write` `get_goal` `create_goal` `update_goal` `subagent` `send_message` `interrupt_agent` | `host.service` | bound-call record only (preserved host capabilities) |
 
-- **Token grammar** (split at the FIRST `/`):
-  - `provider/model` — fully qualified (both parts non-empty).
-  - `model` (model-only) — LEGAL shorthand; inherits the deployment
-    `staticModel`'s provider (so `gpt-6-astra` → `<staticModel.provider>/gpt-6-astra`).
-  - malformed (empty / whitespace / control chars / `/model` / `provider/`)
-    REJECTS the whole blueprint (reason `invalid-model-preference`) and is
-    excluded from the Blueprint hash.
-- **Precedence**: `modelPreference` becomes a TEMPLATE-STATIC policy value
-  (the resolver `template` layer, provenance `member-template` /
-  `template` / `static`, recordId null). It sits **BELOW** any record-backed
-  override / `humanOverride` (a durable model override always wins) and
-  **ABOVE** the unspecified default (the deployment `staticModel` fallback).
-  External hard facts always win.
-- **No `model` param on team tools**: you do NOT (and cannot) set a member's
-  model through a team tool at runtime — `modelPreference` is the Blueprint's
-  declarative routing; a runtime model change goes through the durable
-  override path, which outranks the template value.
-- A template WITHOUT `modelPreference` falls back to the deployment
-  `staticModel` (unchanged legacy behavior).
+Refusal codes an author will actually meet: `ADMISSION_NO_BINDING` (row not wired),
+`ADMISSION_TOOL_UNBOUND` (no axis / malformed MCP name), `ADMISSION_NO_LOCATOR`,
+`LANE_DENY` (outside the lane), `NETWORK_DENY`, `ADMISSION_EXECUTION_UNAUTHORIZED` /
+`ADMISSION_EXECUTION_DENIED` (process authority missing or denied),
+`ADMISSION_EXECUTOR_UNAVAILABLE` (declared boundary has no ready executor),
+`ADMISSION_STOPPED`, `ADMISSION_MEMBER_CLOSED`, `ADMISSION_PTC_UNAVAILABLE`.
 
-## 4. Hard invariants (the ones that reject whole documents)
+## 8. Pre-flight — the exact commands
 
-1. **Exactly one complete LeaderTemplate**: the `leader` field is required; a
-   template is "complete" only with a non-empty `persona`. A blueprint that
-   only defines teammates is structurally invalid.
-2. **Template identity unique** across the whole blueprint (leader included).
-3. **Reference closure**: every `memberEnvelopes[].templateId` must name a
-   template declared in the same document.
-4. **requirements**: unique `(domain, name)` pairs.
-5. **Envelope self-consistency**: no operation in both `allow` and `deny` of
-   the same envelope.
-6. **policyStates**: referenced fields must exist in the frozen field set.
-7. **quotas**: positive integers; `maxConcurrent ≤ maxInstances` per block.
-
-### 4.1 The `persona` requirement: declare the KIND, never a preset id
-
-A requirement whose domain/type is `persona` names the **persona kind** the
-team runtime needs — NOT the runtime preset's id. The pre-create probe
-observes the selected preset's effective persona section as an OBSERVED kind
-(`absent` / `standard` / `complete`; `unresolved` when it cannot be read
-host-side over the DSH public `agentPresets` seam — never a guess) and the
-requirement's subject is matched against that observed kind.
-
-- The closed set of REQUIRED persona kinds (`RequiredPersonaKind`) currently
-  allows exactly **`standard`** = a composable persona base (the
-  prefix/suffix persona slot the Team composes its Leader/Member identity
-  into). `absent` / `complete` as REQUIRED kinds are outside the closed set
-  until an ADR gives them product semantics (they remain valid OBSERVED
-  kinds).
-- A preset satisfies `standard` when its effective persona section is
-  present and composable — under ANY preset id (`standard`, `ptc`, `cordis`,
-  a bespoke id).
-- An unmet `complete:true` persona requirement is a structural FATAL,
-  classified by the world:
-  - the selected preset's effective persona is `complete` →
-    `TEAM_PERSONA_COMPLETE_PRESET_CONFLICT` — a complete system persona
-    cannot carry the team's Leader/Member identity (Architecture §13.5);
-    not downgradeable, no Continue-anyway;
-  - the world is bare / no composable persona section →
-    `PERSONA_INCOMPATIBLE`.
-  The remedy in both lanes: pick a preset whose persona is composable
-  (`standard`), or make that preset's persona composable.
-- Why kind, not id: the historical convention matched the requirement name
-  against the selected preset's ID (the 2026-09-19/20
-  persona-requirement-preset-id bug, `docs/issues/`: any composable preset
-  whose id differs from the requirement name failed with a FATAL whose copy
-  falsely claimed a "complete system persona", and the only workaround was
-  renaming the requirement after the preset id — a config-level detour).
-  The kind convention is user-rulled (PR #22 Direction B) and re-landed by
-  the pre-Alpha.3 series (PR-E §E.3, incl. the live host-side observer).
-  Naming a requirement after a preset id (e.g. `team-small-ctb`) is NO
-  LONGER matched — the world fact is keyed by the observed kind.
-- **Known gap: a bespoke preset id cannot satisfy `standard` from the client
-  today, and no blueprint edit can fix that.** The client builds the persona
-  fact from a static id table
-  (`PRESET_PERSONA_KIND_ROSTER[row.id] ?? row.id`,
-  `packages/client/src/model/team-intent-model.ts`) instead of a host-side
-  observation, so a preset whose id is not in that table is observed as
-  **its own id** — a guess, which this section forbids above. The result is a
-  FATAL `PERSONA_INCOMPATIBLE` for a preset that may well have a composable
-  persona. Two blueprint-side "fixes" do NOT work and must not be tried:
-  naming the requirement after the bespoke id (the closed set is exactly
-  `standard`, so it is refused at parse time as
-  `unknown required persona kind`), and `optional: true` (a `persona`-type
-  requirement is FATAL at the engine level regardless of `complete` —
-  `packages/runtime/activation/checks.ts`, the documented `optional` mapping).
-  What a blueprint CAN do is omit the `persona` requirement entirely (an
-  empty `requirements` list parses), which stops asserting the kind — accept
-  that loss explicitly rather than silently. The real fix is client-side
-  (report `unresolved`, never the id) plus a seam that carries the preset's
-  observed persona kind.
-- Validation split: a **v2** document's structured persona requirement
-  subjects are validated against the closed set at parse time (any other
-  subject → `MALFORMED_DTO`, `unknown required persona kind`). A **v1**
-  flat `name` is free-form at parse time (frozen v1), so an off-kind name is
-  accepted by the parser but GUARANTEED to FATAL at the pre-create probe —
-  treat every persona requirement name as a kind, and use `standard`.
-- Existing `name: standard` blueprints stay valid unchanged (`standard` is
-  both a preset id and a kind); a bespoke id (e.g. `team-small-ctx`) must
-  become `standard`.
-
-### 4.2 `schemaVersion: 2` — structured requirements (additive)
-
-v2 keeps the entire v1 shape (the flat top-level `requirements` list still
-parses unchanged) and adds two structured requirement surfaces
-(`{requirementId, type, subjects, complete?}`; `subjects` = unique lowercase
-slugs):
-
-- top-level **`teamRequirements`** — team-level structured requirements
-  (plan §E.2); ABSENT in v1 and in a v2 document that declares none
-  (omitted, never present-but-undefined); a declared `[]` is legal;
-- per-template **`requirements`** on the leader and member templates —
-  requirements bound to that template; ABSENT in v1; a v2 template that
-  declares none hashes byte-identically to its v1 form.
-
-The v2 ADDITIONAL rule: a persona-TYPE structured requirement's subjects
-must be closed required persona kinds — currently `standard` (§4.1). The v1
-flat list is NOT re-keyed by this rule (frozen v1): its `name` still must
-SEMANTICALLY be a kind (§4.1), even though the parser does not reject an
-off-kind name.
-
-### 4.4 `schemaVersion: 4` — the optional `toolBindings` family (v4 flip round)
-
-v4 is the v3 face UNCHANGED plus ONE optional top-level field. Authoring
-facts (grammar machine-pinned by `a5sr1`–`a5sr5` + `a5fl1`; every omission
-is a typed refusal — there are NO implicit defaults):
-
-- `toolBindings` — an array (absent = declares nothing; a non-array is a
-  defect). Each entry is EXACTLY the closed set `owner`, `name`,
-  `authorization`, `io`, `execution`; every field is required; unknown keys
-  are refused at their full path, and the REMOVED v2-proposal fields
-  (`kind`, `adapterId`, `runnerId`, `shadowExecute`) are refused BY NAME.
-- `authorization` — `allow` | `ask` | `deny` (no case folding).
-- `io` — exactly `read`, `write`, `network` (all three required):
-  - `read` / `write` lanes: `mode: all` carries only `deny[]`;
-    `mode: restricted` carries `allow[]`, `ask[]`, `deny[]` (a `..` segment
-    in any path is refused; a legal trailing space survives verbatim);
-  - `network` lane: `mode: allow` (no other keys), `mode: deny` (+`default`),
-    `mode: restricted` (+`allow[]`, `ask[]`, `deny[]`, `default`), with
-    `default` ∈ `ask` | `deny` — a never-defaulted lane never guesses wide.
-- `execution` — exactly `implementationOrigin` (`dsh-native` |
-  `team-trusted-extension` | `standalone-runner` | `remote-provider`) and
-  `executionBoundary` (`trusted-host` | `confined-subprocess` |
-  `delegated-remote`) — the three-axis facts, all written explicitly.
-- Identity: the family is PRESENT-ONLY IN THE HASH — two v4 documents
-  differing only in `toolBindings` are different blueprints. The key at v3
-  is an unknown field (refused); nothing at v3 changed.
-- Production posture: the family PARSES, FREEZES and HASH-BINDS today; the
-  runtime effect plane does not yet EXECUTE these lanes (effect-queue
-  round). The first AUTHORED v4 document is the write-format point of no
-  return (翻档 ≠ 退役; window duration/exit = T-1 pending, not pre-set).
-
-## 5. Capabilities (per template)
-
-Absent `capabilities` = legacy mode (rc.1 behavior, everything inherited).
-When present, all four base sub-fields are required.
-
-**What "everything inherited" means at the Team-tool layer (spelled out
-2026-11-13, E1):** an undeclared template keeps the host preset's tools **and
-the full team tool catalog — today all fifteen `team_*` tools**, including
-`team_delegate`, `team_grant_permission` and `team_revoke_permission`. The
-runtime projects the absent block as `{ mode: 'legacy' }` and then takes the
-whole catalog (`agent-bindings.mjs`), exactly as `staticCapabilitiesOf`
-documents. This is a **deliberate compatibility default, not least privilege**:
-declaring nothing is the most permissive team-tool choice, and it is the form
-almost every pre-alpha.1 blueprint is in. Narrow it by declaring `capabilities`
-(`teamTools: {kind: deny}` for zero, or an explicit `allow` list). The one
-sub-field that does NOT follow "everything inherited" is `mcp`: a legacy
-template grants **no** initial MCP server (see below; fail-closed). Pinned
-host-free by `tests/world-factory/a5sf-capability-defaults.test.mjs`, which
-prints the compiled surface.
-
-- `teamTools` — `{kind: allow, items: [team tool names]}` or `{kind: deny}`
-  (deny = zero team tools for that agent).
-- `builtinToolDeny` — a plain string array of exact built-in tool names to
-  deny for that agent (the blacklist must actually remove the tools from the
-  agent's visible surface, e.g. `bash`, `write`, `edit`). It reaches only the
-  **global (restrictable) tool layer** of the agent — tools the host preset
-  installs into the agent's **own** tool layer are not deny-able this way
-  (see §5.2).
-- `skills` — allow/deny entry for Team-managed skills.
-- `mcp` — allow/deny entry for MCP servers. **Initial grant
-  (mcp-blueprint-initial-grant fix)**: a template
-  `capabilities.mcp: {kind: allow, items: [...]}` is the role's INITIAL
-  governance grant — after team creation (fresh root / fresh member) and
-  across cold resumes, those servers are mounted immediately WITHOUT any
-  `override.set` (the effective governance cell's initial value; later
-  record-backed layers — PolicyState / overlays / human override — and the
-  external hard policy still intersect on top). `kind: deny`, an EMPTY
-  `allow` (`items: []`, legal YAML but normalizes to "no initial grant"),
-  and legacy templates (no `capabilities` at all) grant NOTHING — the cell
-  stays `unspecified` (fail-closed: nothing mounts). Names must be among
-  the row's configured `mcpServers`.
-
-`items` entries are non-empty strings, max 128 chars.
-
-### 5.1 `permissions` (static parameter-aware operation permissions)
-
-```yaml
-permissions:
-  default: ask          # REQUIRED: ask | deny (a default of 'allow' is REJECTED)
-  allow:
-    - { tool: read, resource: { kind: subtree, value: /home/user/data } }
-    - { tool: write, resource: { kind: exact, value: out/report.md } }
-    # LEADER template only (dual-gated — see below):
-    # - { tool: bash, resource: { kind: any } }
-  ask:
-    - { tool: bash, resource: { kind: any } }
-  deny:
-    - { tool: read, resource: { kind: exact, value: /etc/shadow } }
-```
-
-Rules (closed vocabulary; anything else is a `MALFORMED_DTO`):
-
-- `default` is `ask` or `deny` — never `allow` (no silent privilege
-  expansion).
-- `allow` / `ask` / `deny` are required arrays (each may be empty). Rules keep
-  declaration order; duplicates are legal.
-- `tool` — one of the seven managed tools: `read`, `read_image`, `write`,
-  `edit`, `lsp`, `bash`, `pwsh`.
-- `resource` — `kind` is `exact` (a file key), `subtree` (a containment root
-  — judged by the public `FileSystem.contains` seam over file identities), or
-  `any` (the whole tool).
-- **Shell class (`bash` / `pwsh`)**:
-  - `exact` is rejected in EVERY lane of EVERY role (an exact key is a
-    file key and can never match the tool-level shell resource);
-  - `subtree` is rejected in EVERY lane of EVERY role (a subtree root is
-    a file target);
-  - `any` in the **allow** lane is rejected on **MEMBER** templates (no
-    positive whole-tool permission for a member shell); on the **LEADER
-    template** the allow lane MAY carry `{ tool: bash|pwsh, resource:
-    { kind: any } }` (exec-autonomy-contract, user ruling 2026-09-18) —
-    an explicit, declared whole-tool exec authorization. It is INERT
-    unless the **DUAL GATE** holds: the leader's effective mutation
-    envelope (`teamEnvelope` ∩ the leader template's `memberEnvelopes`
-    entry, fail-closed) must carry the matching exec token (`'bash'` or
-    `'pwsh'` — separate tokens; `bash authority != pwsh authority`).
-    Missing token → the call is downgraded to the `user-approval` ask
-    path (human decides). There is NO implicit default-allow: an absent
-    rule still resolves to `policy.default`. `any` in the `ask` / `deny`
-    lanes stays legal in every role (the minimal shell permission).
-
-### 5.2 Interaction with the host preset (measured live on a **0.1.5-rc.2** host, 2026-09-14 — ERA-FLAGGED: read the era note at the end of this section)
-
-The agent's tool surface is composed by the **host preset** (e.g. the shipped
-`standard`) plus this blueprint's capabilities. Three host-contract facts
-matter when you author strict `capabilities.permissions` for an agent whose
-preset is a non-minimal shipped one:
-
-1. **The preset's spawn `subagent` is not deny-able.** The shipped
-   non-minimal presets (`standard`, `cordis`, `ptc`) install the `subagent`
-   tool into the agent's **own** tool layer through a deferred install that
-   runs at publication (`agent/created`). `builtinToolDeny` reaches only the
-   global layer — listing `subagent` there fails setup with
-   `unknown global tool "subagent"`.
-2. **The coverage gate reads the surface before that install lands.** The
-   permission Coverage Gate reads the agent surface during composition, i.e.
-   **before** publication; the deferred own-layer install lands on the
-   model-facing surface milliseconds after the gate. Verified A/B/C on
-   0.1.5-rc.2: `subagent` absent from the gate read, present in the model's
-   first request (and in every post-publication surface snapshot). So for
-   such an agent the gate-verified surface is NOT the model-facing surface —
-   do not count on the gate having checked `subagent`.
-3. **`subagent_fork` IS deny-able — and must be.** It installs immediately in
-   the global layer, and it is classified known-sensitive: a strict agent
-   that neither denies nor manages `subagent_fork` is rejected by the
-   coverage gate (known-sensitive-unmanaged FATAL).
-
-Practical rule: for a strict-permission agent, either choose a preset that
-does not mount the spawn subagent (the shipped `minimal` preset has no
-`subagent`; its only managed tool `bash` takes an allow-lane rule on the
-LEADER template — the §5.1 leader exception, dual-gated by the mutation
-envelope — and stays ask/deny-only on members), or keep `subagent_fork` in
-`builtinToolDeny` and accept
-that the model will still see `subagent` post-gate (open P1 finding as of
-2026-09-14; no shipped fix yet — the own-layer surface-shrink line is tracked
-as **SG-C2** in `docs/plans/memo/post-alpha4-debt-register.md`, status 延期).
-
-**Era note for items 1–2 (doc-sync 2026-10-18, no re-verification claimed).**
-These three facts were measured live on a **0.1.5-rc.2** host on 2026-09-14.
-The pinned host generation of this repo has since moved twice — the canonical
-pin is now **0.2.0-rc.2 @ `639ed01539`** (`tests/paths.mjs`:
-`DSH_BASELINE_VERSION` / `TEST_USE_BASELINE_SHA`, the single source for the
-generation; per `AGENTS.md` no kit may hardcode a generation). **No live
-re-verification of items 1–2 on the current pin is on record in this repo** —
-the only post-upgrade record naming this surface is the fixture-side
-`dev/agent-workflow/evidence/dsh-020rc2-upgrade/03-team-tool-deny-least-privilege.md`,
-which measures the `team_*` deny-name round, not the preset's spawn-subagent
-install order. So: item 3 is enforced by **this repo's own** coverage gate
-(closed known-sensitive registry,
-`packages/runtime/operation-permission/permission-coverage.ts:154`) and stays
-generation-independent; items 1–2 are host-behavior claims carrying a
-0.1.5-rc.2 measurement date — re-check them on the pin before you design
-anything that depends on the gate having (or not having) seen `subagent`.
-
-**C2 (subagent descendant governance) — open backlog, temporary risk.**
-DSH subagent descendants do not inherit the Team member's agent-local
-parameter-permission / builtin-deny governance: a Team member can delegate
-to an in-process subagent that inherits the parent preset standing
-composition but NOT the member's agent-local permission listener/guard.
-No hard plugin-level deny exists in this release, and
-`builtinToolDeny: [subagent]` is **NOT** a reliable mitigation on the
-non-minimal presets (item 1 above proves the tool is not restrictable
-there). While C2 remains open, the safe authoring options are:
-
-1. use a preset that does not mount the spawn `subagent` tool (the shipped
-   `minimal` preset is the known example); or
-2. use a custom preset/composition that does not install `subagent`.
-
-If a project intentionally keeps a standard/cordis/ptc preset with
-`subagent` visible to the model, record C2 as an ACCEPTED TEMPORARY RISK in
-the team's design notes until the descendant-governance work is completed.
-If a future rc.2-compatible plugin change makes `subagent` genuinely
-restrictable by `builtinToolDeny`, update this guidance ONLY after a
-post-publication model-surface test proves the tool is actually removed
-from the model-facing surface.
-
-### 5.3 The Leader's team-tool surface (the approval loop)
-
-A Leader that must perform leader-level approvals should expose the closed
-approval-loop tools in its `teamTools` allow list:
-
-```yaml
-capabilities:
-  teamTools:
-    kind: allow
-    items:
-      - team_list_pending_control   # discover exact pending requestIds (read-only)
-      - team_resolve_control        # record the allow/deny decision
-```
-
-(`team_request_control` belongs on the surface only when the Leader itself
-issues explicit control requests for its own operations.)
-
-Three facts keep the loop honest:
-
-- **tool exposure is not authority**: listing these tools in `teamTools`
-  gives the Leader the model-facing surface; the resolver-role closure in
-  the control service (Leader or human for `leader-approval`; human only
-  for `user-approval`; a member decides only through the case/leg-scoped
-  ReviewCapability assigned to that case/leg, and never its own operation; a
-  leg transferred to the Leader is no longer decidable by the former Officer)
-  remains the authoritative decision check — a denied resolve fails closed
-  regardless of the tool list.
-- **the discovery surface is per-caller, and the #756 all-requests view is not
-  implemented**: `team_list_pending_control` shows the Leader every open
-  approval case at its current leg (a `user-approval` leg included) and an
-  assigned Officer its own current pending legs, while an unassigned member is
-  refused. The single role-granted view that also carries each request's
-  resolver kind and identity is registered in #756, not built — do not author
-  a blueprint that assumes it.
-- **the envelope still gates the operation**: the Leader's Team envelope
-  must permit the existing `resolve-control` operation (and
-  `request-control` when that tool is exposed), exactly as before —
-  `team_list_pending_control` is a read and adds no envelope operation.
-
-### 5.4 The lifecycle tool: `team_archive_member` (exposure vs. authority)
-
-`team_archive_member` (the 13th closed team tool; the Leader's
-lifecycle-management surface — moving a member out of the active work set)
-behaves like every other team tool under a **selective** template:
-
-```yaml
-capabilities:
-  teamTools:
-    kind: allow
-    items:
-      - team_archive_member
-```
-
-- **`teamTools` is model-facing exposure ONLY**: it decides whether the
-  tool appears on that Agent's model surface. It grants no authority by
-  itself — a selective LeaderTemplate whose allow list does NOT contain
-  `team_archive_member` never sees the tool, even though the plugin's
-  catalog offers it.
-- **the envelope must still permit the operation**: the Leader's
-  effective envelope must allow the existing `archive-member` operation
-  token (the LIFECYCLE class). Exposure without the envelope token yields
-  a tool that is rejected at the runtime authority; the envelope token
-  without exposure yields an authority the model cannot reach. **Both are
-  required; neither implies the other.**
-- **legacy templates are unaffected**: a blueprint WITHOUT a
-  `capabilities` field stays in legacy mode and inherits the FULL
-  catalog — today **fifteen** tools (the thirteen static specs plus
-  `team_grant_permission` / `team_revoke_permission`, materialised together at
-  `packages/tools/src/tools.ts:1524-1541`; legacy mode = `[...catalog]`,
-  `packages/runtime/src/plugin/live/agent-bindings.mjs:2391-2394`).
-  `team_archive_member` is part of it, and so is anything a later round adds to
-  the catalog — a legacy template follows the catalog, it does not pin a count.
-- **already-created Teams use the frozen Blueprint snapshot**: the bound
-  blueprint source is snapshotted into the TeamSession at creation. A
-  plugin upgrade that adds a NEW tool to the catalog does NOT inject it
-  into an existing selective Team — that Team's snapshot keeps its
-  original allow list. To give an old blueprint DESIGN the archive
-  surface, author a NEW blueprint revision (the allow list gains
-  `team_archive_member`; the Leader envelope already carries
-  `archive-member` in the standard shape) and bind a NEW TeamSession to
-  that revision. Bypassing the frozen snapshot — or dynamically patching
-  a bound blueprint at runtime — is NOT a supported way to roll the tool
-  out.
-
-## 6. Pre-flight checklist (static)
-
-Run these in order on the authored file; stop at the first failure and fix:
-
-1. **Structure** — one frontmatter record, `---` closed, no markdown body,
-   YAML decodes.
-2. **Identity** — `schemaVersion: 1`; `blueprintId` grammar (no `@`, no
-   whitespace, ≤128); `revision` a positive integer.
-3. **Closed fields** — no unknown field at any level; no `memberId` anywhere.
-4. **Leader** — present, `templateId` set, `persona` non-empty.
-5. **Templates** — all `templateId`s unique (leader included); every
-   `memberEnvelopes[].templateId` resolves.
-6. **Capabilities** (per template, when present) — the four required
-   sub-fields; `permissions` (when present): `default` ∈ {ask, deny}; the
-   three lanes present; rule `tool` in the seven-name vocabulary; resource
-   `kind` in {exact, subtree, any}; the shell-class rejections of §5.1
-   (allow-lane `any` rejected on MEMBERS only — the leader exception is
-   legal but runtime-dual-gated; exact/subtree rejected for every role).
-7. **Requirements** — unique `(domain, name)`; a `persona` requirement's
-   name/subject is a persona KIND (`standard` — the only closed required
-   kind today), never a preset id (§4.1); v2 structured requirements:
-   `requirementId`/`type`/`subjects`/`complete` grammar (§4.2).
-8. **Envelopes** — operation token grammar; no operation in both `allow` and
-   `deny`.
-9. **policyStates** — `fields` reference only frozen fields.
-10. **quotas** — positive integers; `maxConcurrent ≤ maxInstances`.
-
-The checklist mirrors the strong validator, but the authoritative check is
-the host's resolution — step 7.
-
-## 7. Live pre-flight (host running)
-
-If the team plugin is installed and the host is up (web profile, port P —
-the default shipped profile uses the port from the boot line `dsh web:
-http://127.0.0.1:P/...`), the remote seam is reachable at
-`/team-remote/<endpoint>`:
+**Strong static parse (no host needed, no build step).** `scripts/blueprint-validate.mjs`
+calls the production `parseBlueprint()` — the same function the host's blueprint
+authority uses:
 
 ```bash
-# 1) the saved source appears in the catalog (identity-level, weak):
-curl -s http://127.0.0.1:P/team-remote/catalog.list \
-  -H 'content-type: application/json' \
-  -d '{"type":"client-request","rpcId":"pre-1","method":"catalog.list","payload":{"version":4,"params":{}}}'
-
-# 2) the exact revision RESOLVES (strong parse — the real pre-flight):
-curl -s http://127.0.0.1:P/team-remote/catalog.get \
-  -H 'content-type: application/json' \
-  -d '{"type":"client-request","rpcId":"pre-2","method":"catalog.get","payload":{"version":4,"params":{"blueprintId":"my-team-bp-1","blueprintRevision":1}}}'
+node scripts/blueprint-validate.mjs docs/trial/trial-team.v5.yaml
 ```
 
-Interpretation:
+Acceptance line (byte shape; hash changes with content):
 
-- the file **lists** but **fails to resolve** → the document carries a valid
-  identity but is logically broken; the error carries the strong parser's
-  exact diagnosis — fix and re-query (rescan is per-request, no restart);
-- `catalog.get` succeeds → the blueprint is ready: create the team with
-  `team.create` (same `blueprintId`/`blueprintRevision`) or via the Team UI
-  (新建团队 → pick the blueprint);
-- HTTP 405 on `/team-remote` → the remote channel is not mounted on this
-  host (check that the dsh-agent-team plugin row is present and booted — see
-  the host boot log's remote-mount outcome line);
-- if the deployment has no `blueprintDir`, no saved source will ever list —
-  that is a config gap, not a blueprint defect.
+```text
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=5 contentHash=sha256:… file=…/docs/trial/trial-team.v5.yaml
+```
 
-## 8. Revisioning
+Refusal is exit 1 with the parser's own diagnosis, e.g.:
 
-A resolved revision is **immutable**: an existing team keeps its bound
-snapshot for its lifetime. To change a design, author a NEW file with the
-same `blueprintId` and a bumped `revision`; new teams pick the new revision,
-existing teams keep the old one. Never edit the file of a revision a team is
-already bound to in place (frozen revisions replay their stored source).
+```text
+BLUEPRINT-VALIDATE REFUSED code=MALFORMED_DTO file=… message=permission rule $.members[0].capabilities.permissions.allow[0] (lane 'allow') is rejected: alpha.2 grants no positive whole-tool permission for bash …
+```
 
-## 9. Common mistakes
+Add `--json` for a machine-readable one-line object.
 
-- Writing a markdown body or prose around the frontmatter.
-- A `blueprintId` containing `@` or whitespace.
-- Forgetting `persona` on the leader (or leaving it empty) — the most common
-  structural FATAL.
-- Writing a runtime preset id (e.g. `team-small-ctb`) as a `persona`
-  requirement name — under the persona-KIND convention the pre-create probe
-  matches the OBSERVED kind, never a preset id, so such a name can never be
-  satisfied: the probe FATALs (`TEAM_PERSONA_COMPLETE_PRESET_CONFLICT` when
-  the selected preset's persona is complete, `PERSONA_INCOMPATIBLE`
-  otherwise) — §4.1.
-- Putting an operation in both `allow` and `deny` of one envelope.
-- `permissions.default: allow` — always rejected.
-- Giving `bash`/`pwsh` an `exact`/`subtree` resource (any role), or an
-  allow-lane `any` for a shell tool on a MEMBER template (the leader
-  allow-lane exception is legal but needs the mutation-envelope exec
-  token or the call downgrades to human approval — §5.1 dual gate).
-- Denying the preset's own-layer spawn `subagent` in `builtinToolDeny`
-  (setup fails with `unknown global tool "subagent"`), or assuming its
-  absence from the gate surface means the model never sees it (on the
-  0.1.5-rc.2 standard-preset agents that were measured it is installed
-  post-gate — §5.2, era-flagged: not re-verified on the pinned
-  0.2.0-rc.2 host).
-- Leaving `subagent_fork` undecided on a strict standard-preset agent
-  (known-sensitive unmanaged → coverage gate FATAL — §5.2).
-- Expecting an edited file to change an already-created team — it does not.
-- Authoring into a directory that no `blueprintDir` config points at.
+**Live catalog check (host running).** The saved-source index and the bound-snapshot
+read are the `/team-remote` catalog category (`packages/remote/src/handlers/catalog.ts`):
 
----
+```bash
+curl -s -b /tmp/team-jar -X POST http://127.0.0.1:3180/team-remote/catalog.list \
+  -H 'content-type: application/json' \
+  -d '{"type":"client-request","rpcId":"1","method":"catalog.list","payload":{"version":4,"params":{}}}'
 
-## Alpha.4 adjudications affecting what you may author (2026-10-08)
+curl -s -b /tmp/team-jar -X POST http://127.0.0.1:3180/team-remote/catalog.get \
+  -H 'content-type: application/json' \
+  -d '{"type":"client-request","rpcId":"2","method":"catalog.get","payload":{"version":4,"params":{"blueprintId":"example-team","blueprintRevision":1}}}'
+```
 
-**(1) Blueprint document versions — the §7.3 cutover, and what actually RUNS.**
-The sections above describe the **v1** and **v2** document shapes; they remain
-correct for reading and diagnosing existing blueprints. Once §7.3 lands,
-`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`: a v1/v2 blueprint is **not
-migrated for you**. It is still *listed* in `catalog.list` with
-`migrationState: 'migration-required'`, and its **start/resume is refused with
-zero agent creation and no acknowledgement path** — a confirmation dialog is not
-a migration. **Alpha.4 ships no migrator** (user adjudication, 2026-10-08):
-migration is a manual authoring task, and the field-by-field semantics live in
-`docs/plans/active/alpha4-permission-governance/` (ADR + spec), not here. When
-authoring anything new, author the current supported version and declare the
-hard envelope explicitly — do not rely on a pre-v3 default.
+`catalog.list` shows every saved source with its identity and `migrationState`;
+`catalog.get` returns the bound snapshot-ready document. Neither is a strong parse of
+the file — a listed-but-broken file fails at RESOLUTION with the parser's exact code.
+That is why §8's static check comes first.
 
-_Which run set "the current supported version" names moved after Alpha.4, and
-this file said nothing about it until now (doc-sync 2026-10-18; every line below
-was read off the code at the SHA it names):_
+## 9. What is refused, and how the refusal appears
 
-- **Since `ee49c4c0` (PR #324, MERGED) master runs `{3, 4}`.**
-  `packages/domain/blueprint/src/schema.ts:87` reads
-  `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS: readonly number[] = [3, 4]`; a
-  `schemaVersion: 4` document parses, freezes, hash-binds and runs through the
-  production entry (live-host leg VERDICT PASS 14/14,
-  `dev/agent-workflow/evidence/alpha5/v4-flip/`; pins
-  `packages/domain/test/a5fl1-blueprint-v4-flip.test.ts` /
-  `a5fl2-envelope-scope-mirror.test.ts`). v3 keeps its frozen branch with zero
-  load-time deformation — authoring at 3 or at 4 is legal today.
-- **Immediately before the flip** (from `7ab56dbf` back to `382e5fb6`) the run
-  set was `[3]` and the same grammar shipped **dormant and unwired** (the
-  fourth parser's own header: "WHY THIS FILE IS NOT WIRED … NOTHING shipped
-  reaches the functions below", `packages/domain/blueprint/src/blueprint-v4.ts`
-  @ `382e5fb6`, PR #316 — the reversible half, with the v4 authoring maps and
-  the migration report; §4.4's closed grammar was pinned there by
-  `a5sr1-…`–`a5sr5-…`). That is the history of the constant, not its face today.
-- **The enablement route** (`71af4f64`, PR #320, doc-only — the table is
-  `dev/agent-workflow/evidence/alpha5/vnext-semantics/V4-ENABLEMENT-ROUTE.md`
-  §1): **①** the reversible half (delivered in #316), **②** the M-3
-  coverage/kernel atomic mirror (same stroke as the flip PR), **③** the
-  dual-parse enablement itself (`SUPPORTED [3] → [3, 4]`) plus the formal Schema
-  ADR (D-01 转正), **④ after T-1 only**: exit of the `{3, 4}` compatibility
-  window → the v3-retirement discussion. Stages ①–③ are ADR-Gate-normal (no
-  user ruling); **④ is the only stage the table gates on a ruling**.
-  `ee49c4c0` executed **stages ② + ③** — its own title says "route stages 2+3".
-  **Stage ④ is NOT advanced by that merge**: retiring v3 stays behind the T-1
-  adjudication, and nothing in the merged face implies it.
-- **Document face, not effect face — what the flip did NOT move**: a v4
-  document's `toolBindings` is parsed, frozen and hash-bound; the runtime effect
-  plane does not EXECUTE those lanes and dispatch fail-closes at the Tool
-  Binding verification gate. The same-stroke M-3 envelope Scope tables are
-  **GRAMMAR-not-ACCEPTANCE** — `fs-metadata` / `network-destination` /
-  `domain-reference` PARSE
-  (`packages/domain/authority-envelope/src/authority-envelope.ts:149-151`)
-  with **zero new rung** and grant nothing by themselves; the verified-effect
-  feed is the effect-queue round's. Authoring v4 is therefore safe-but-dark for
-  effects and irreversible for identity. The ADR
-  (`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md`)
-  carries the window law: **翻档 ≠ 退役** — the flip is not a retirement, its
-  duration/exit is the T-1 pending ruling, pre-set nowhere.
-- **Retired set is generation-stable**: `DEFINED = [1, 2, 3, 4]`
-  (`schema.ts:105`) while `RETIRED` stays the DERIVED complement — `[1, 2]` —
-  (`migration-required`, operator owns the migration; the flip deleted no v3
-  field and declared no retirement). A never-defined version keeps its typed
-  parse refusal.
+| refusal | where it appears in a blueprint |
+| --- | --- |
+| **PTC** (`run_code`) | not expressible: `run_code` is outside `PERMISSION_TOOL_NAMES` (any rule naming it is `MALFORMED_DTO`), and the runtime refuses the call typed `ADMISSION_PTC_UNAVAILABLE` by product ruling (`ADR-ptc-unsupported.md`). Do not design a team around it. |
+| **per-call process `ask`** | Split statement, do not collapse it. (a) The approved ruling (`SCOPE-subprocess-ask.md`, §1/§2) still says per-call `ask` for process execution is **not supported and remains fail-closed**; its REFUTED measurement is the *persistent* `bash`/PTY realm — the durable ask is raised and allowed for real, then the PTY spawn fails `NO_BACKEND` before any byte, settlement `FAILED`. (b) Round 141 measured a **different realm** end-to-end: a Team-scoped `toolBindings[].authorization: ask` on `dsh.subprocess/bash` + `confined-subprocess` raised a real durable Control request, an `allow` **ran the command** (execution fact `outcome: completed`, real stdout, exit 0) and a `deny` produced `outcome: admission-refusal` with zero execution. That is a measurement in tension with the ruling's blanket sentence, **not** a scope change — author the ask lane (§4) but never call it a promised support contract before the owner re-rules. What stays refused in every case: an `ask` inside an IO lane (`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`). |
+| **member whole-tool shell allow** | refused at parse (§3) — the error text names the rule path and says the allow lane must not carry a bash rule. |
+| **shell `exact`/`subtree`** | refused at parse in every lane. |
+| **default: allow** | refused: `default` must be `ask` or `deny`. |
+| **v3/v4 doc without the two authority envelopes** | refused: both are required, `{rules: []}` is the zero. |
+| **v5 `reviewRouting` naming a non-template Officer** | refused at the exact path. |
+| **`reviewRouting` in a v3/v4 document** | `MALFORMED_DTO` at the unknown field — the family exists only in the v5 grammar. Alpha.6 opt-in on a v3/v4 row is refused `ADMISSION_ALPHA6_ROUTING_REQUIRED`. |
+| **two versions in one document** | not expressible: `schemaVersion` is a single integer and each grammar is closed, so a document is exactly one version. |
+| **unknown version (e.g. `6`)** | `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED`; a defined-but-retired version is `BLUEPRINT_MIGRATION_REQUIRED`. Different runbooks on purpose. |
+| **same-revision re-save of a bound blueprint** | the file write is not authority: the bound snapshot keeps serving. Author a NEW revision to change a live team. |
 
-**(2) A shell-class rule narrowed below `allow` is a one-way door in Alpha.4.**
-If an envelope or member overlay caps a shell-class command at `ask`, executing
-that command requires the rung that owns the envelope, i.e. **Human Admin**, and
-Alpha.4 has **no Human Admin resolver**: `CONTROL_UNRESOLVABLE_AUTHORITIES =
-['human-admin']`, so the control case is closed **synchronously** as
-`authority-unavailable` with a leg row that is *born terminal* plus its terminal
-deny (ADR A1-12) — never a pending item, never retried, and **nothing at runtime
-can release it**. There is no approval affordance to click. The narrowing itself
-succeeds; the door only closes.
+## 10. The shipped trial blueprint
 
-  Authoring rule that follows: do **not** author a blueprint that depends on a
-  shell-class command being escalated above `ask`, and do not design a workflow
-  whose happy path is "narrow it now, approve it later". If a blueprint needs a
-  shell command gated, gate it at the **blueprint** layer with an explicit
-  envelope rule at the intended effect, so the decision is made at authoring
-  time rather than at execution time by a resolver that does not exist. No
-  fixture or shipped blueprint configuration does this today; the first real
-  host that writes one hits it cold, which is why it is written here. **Tracked
-  as a post-Alpha.4 item** (a Human Admin resolver, or a pre-flight refusal of
-  envelope declarations that create the door).
+`docs/trial/trial-team.v5.yaml` is the owner trial's minimal Leader + Worker + Officer
+document: **v5 (the recommended version)**, `blueprintId: trial-team`, `revision: "4"`,
+`memberIoCeilings` for `worker` and `officer` restricted to one `@WORKSPACE@` path with NO
+ask lane in the IO family, network `deny`, a minimal `toolBindings[]` (issue #830)
+authorising `dsh.subprocess/bash` (`authorization: ask` + `confined-subprocess` — the ONE
+approval lane) and `dsh.fs/write` (`allow` + `trusted-host`, matching the ceiling lanes),
+an ENABLED `reviewRouting` block routing ordinary approvals to the `officer` template
+(`whenOfficerUnavailable: hold`), `requirements: []`. Its top comments state exactly what
+those bindings authorise and why the ask moved out of the IO lanes; live facts for the
+authorisation + ask lane are in `dev/agent-workflow/evidence/r141-real-model-trial/`.
+Revisions 1→4 changed **only persona text** (v1→v2 moved the ask from the IO family to
+`toolBindings`; v2→v3 wrote "who decides an ordinary ask" into both personas; v3→v4 names
+`team_list_pending_control` as the assigned Officer's own read). Schema, lanes, bindings and
+`reviewRouting` are identical across rev 2–4, so a team bound to an older revision behaves
+the same on the permission surface — which is why a same-revision re-save is NOT how you
+change a live team; author a new revision.
+`docs/trial/install-trial-profile.sh` substitutes the workspace path and writes it into
+the profile's `blueprintDir`. Its acceptance line is §8's; its version facts are in
+[`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md).

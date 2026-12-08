@@ -1,0 +1,16 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND141ALPHA6OFFICER",
+  "paths": [
+    "packages/runtime/alpha6/reviewer-activity.ts",
+    "packages/runtime/alpha6/officer-admission-guard.ts",
+    "packages/runtime/test/a6-reviewer-activity.test.ts",
+    "packages/runtime/test/r141-officer-admission-guard.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1343,
+    "to": 1347
+  },
+  "reason": "Round 141 (real-model trial): FOUR new scannable files, all under packages/**. Two production modules — packages/runtime/alpha6/reviewer-activity.ts (the review-wake turn commits the reviewer's own activity: ADMIT_WORK -> RUNNING, SETTLE -> SETTLED, CAS on activityVersion, so a review-only Officer can reach SETTLED and be archived at all) and packages/runtime/alpha6/officer-admission-guard.ts (liveOfficersOf + the closed REVIEW_OFFICER_LIVE_LIFECYCLES predicate behind the create-time TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE refusal) — and their two specs, packages/runtime/test/a6-reviewer-activity.test.ts and packages/runtime/test/r141-officer-admission-guard.test.ts. Every other file this round touched is an EDIT to an already-counted path (packages/runtime/src/plugin/vnext/root.ts, types.ts, governance/permission-mutation.ts, review-wake/delivery.ts, src/plugin/vnext/stop-drain-lane.mjs, packages/tools/src/tools.ts, packages/runtime/test/t12a-m3-recursive-drain.test.ts) or lives outside packages/** (dist mirrors, docs/**, .agents/skills/**, dev/agent-workflow/evidence/**). Zero new denylist vocabulary; the quarantine hit set is measured unchanged at fifteen.",
+  "tieNote": "MEASURED on this tree with the four files on disk and no booking: the p4t6 coverage leg was RED with checkLedger violations `[{kind:'total', …}]` and the unbooked-path control read `expected 1343 to be 1347` (ledger 0 + 1343 booked paths vs the scanner's filesScanned 1347) — this booking is exactly those four unbooked paths, 1343 -> 1347. No tolerance; the round-139 lane (1342 -> 1343) is untouched and still counted."
+}

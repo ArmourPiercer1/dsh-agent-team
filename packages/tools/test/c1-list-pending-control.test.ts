@@ -10,7 +10,9 @@
  *   5. a pending envelope-mutation  -> LISTED (same inversion)
  *   6. multiple requests            -> sorted by durable requestSequence
  *   7. `limit`                      -> deterministic truncation (+ flag)
- *   8. a member caller              -> rejected BEFORE any read
+ *   8. an unassigned member instance -> the normal EMPTY listing (not a
+ *                                      permission error); a NON-instance
+ *                                      caller keeps the typed refusal
  *   9. the read                     -> zero ledger writes, zero decisions,
  *                                      zero consumption (durable evidence)
  *  10. a case whose leg ROSED       -> listed by its CURRENT leg at the new
@@ -48,6 +50,7 @@ import {
   P6T4_ROOT,
   P6T4_SEEDS,
   createP6T4World,
+  memberCaller,
 } from '../../runtime/test/p6t4-helpers.js'
 import { createTeamTools } from '../src/index.js'
 import type {
@@ -59,6 +62,8 @@ import type {
 const WORKER_ID = String(P6T4_SEEDS.worker.instanceId)
 const WORKER_SESSION = String(P6T4_SEEDS.worker.childSessionId)
 const LEADER_ID = 'inst-leader'
+/** A NON-instance caller (the team owner) — see case 8b. */
+const HUMAN_SESSION = 'c1-human-owner-session'
 
 /** A recording fake session-input port (the P6-T6 pattern; the
  *  messaging coordinator needs it, this suite does not drive it). */
@@ -112,7 +117,20 @@ const C1_AUTHORITY_SCOPE = {
   matcher: { kind: 'exact', resource: 'c1-list-pending:fileA' },
 } as const
 
-async function createC1ToolWorld(basename: string): Promise<C1ToolWorld> {
+type ReviewerPort = Parameters<
+  typeof createControlService
+>[0]['currentReviewerForTransfer']
+
+/**
+ * R153 (R149-D2): the assigned-Officer branch of the list read is only
+ * reachable when the trusted reviewer port assigns a leg to the caller, so the
+ * world factory takes that one port. Every pre-existing call site passes no
+ * options and keeps its exact wiring (no port -> the Leader-only path).
+ */
+async function createC1ToolWorld(
+  basename: string,
+  options: { readonly currentReviewerForTransfer?: ReviewerPort } = {},
+): Promise<C1ToolWorld> {
   const world = await createP6T4World(basename, ['leader', 'worker'])
   const runtime = createP6T2Runtime(world)
   const control = createControlService({
@@ -120,6 +138,9 @@ async function createC1ToolWorld(basename: string): Promise<C1ToolWorld> {
     blueprintCatalog: world.catalog,
     externalPolicyFacts: world.ports.externalPolicyFacts,
     now: () => P6T4_NOW,
+    ...(options.currentReviewerForTransfer !== undefined
+      ? { currentReviewerForTransfer: options.currentReviewerForTransfer }
+      : {}),
   })
   const sessionInput = createFakeSessionInput()
   const messaging = createMessagingCoordinator({
@@ -136,6 +157,7 @@ async function createC1ToolWorld(basename: string): Promise<C1ToolWorld> {
   const bySession = new Map<string, ActionCaller>()
   bySession.set(P6T4_ROOT, { kind: 'instance', instanceId: LEADER_ID })
   bySession.set(WORKER_SESSION, { kind: 'instance', instanceId: WORKER_ID })
+  bySession.set(HUMAN_SESSION, { kind: 'human', humanId: 'c1-human-owner' })
   const { tools } = createTeamTools({
     teamRuntime: runtime,
     controlService: control,
@@ -293,15 +315,22 @@ const S = await (async () => {
     P6T4_ROOT,
   )
 
-  // (case 8) a MEMBER caller is rejected — before any read (the durable
-  // ledger is root-scoped; the model-facing discovery surface is the
-  // Leader's).
+  // (case 8) an unassigned MEMBER INSTANCE gets the normal EMPTY listing — no
+  // approval leg is assigned to it right now, which is a shared normal state,
+  // NOT a denial of its identity. The read stays root-scoped and creates
+  // nothing: the ledger / decision / consumption counts are identical either
+  // side of it.
+  const ledger = env.world.domain.repositories.ledger
+  const ledgerBeforeMember = ledger.list().length
+  const stateBeforeMember = await env.control.listControlState(P6T4_ROOT)
   const memberAttempt = await runTool(
     env,
     'team_list_pending_control',
     { rootSessionId: P6T4_ROOT, requestToken: 'c1-l-8' },
     WORKER_SESSION,
   )
+  const ledgerAfterMember = ledger.list().length
+  const stateAfterMember = await env.control.listControlState(P6T4_ROOT)
 
   // (case 10) A4-PR4, the case-derivation guarantee of A1-11. Two facts the
   // old row-scan could not give: the list shows a case's CURRENT leg (a leg an
@@ -352,7 +381,6 @@ const S = await (async () => {
   // (case 9) zero durable side effects: the ledger fact count, the
   // decision count and the consumption count are IDENTICAL before and
   // after a list read (the read is a fresh ledger scan — invariant 45).
-  const ledger = env.world.domain.repositories.ledger
   const before = ledger.list().length
   const stateBefore = await env.control.listControlState(P6T4_ROOT)
   const audit = await runTool(
@@ -425,6 +453,10 @@ const S = await (async () => {
     multi,
     page,
     memberAttempt,
+    ledgerBeforeMember,
+    ledgerAfterMember,
+    stateBeforeMember,
+    stateAfterMember,
     before,
     after,
     stateBefore,
@@ -585,11 +617,40 @@ describe('team_list_pending_control (C1) — the Leader pending-approval discove
     }
   })
 
-  it('case 8: a member caller is rejected before any read (Leader-only surface)', () => {
+  it('case 8: an unassigned member instance gets the EMPTY listing, not a permission refusal', () => {
     const r = S.memberAttempt
-    expect(r.status).toBe('rejected')
-    if (r.status !== 'rejected') return
-    expect(r.code).toBe('TEAM_TOOL_PENDING_LIST_NOT_LEADER')
+    expect(r.status).toBe('pending-control-listed')
+    if (r.status !== 'pending-control-listed') return
+    expect(r.rootSessionId).toBe(P6T4_ROOT)
+    // "No approval task assigned to me right now" is a normal empty state.
+    expect(r.pending).toEqual([])
+    expect(r.count).toBe(0)
+    expect(r.truncated).toBe(false)
+    // Least privilege is unchanged: the Leader-only decision history does not
+    // ride on an unassigned instance's answer.
+    expect(r.recentDecisions).toBeUndefined()
+    // The empty answer is still a READ: zero durable side effects.
+    expect(S.ledgerAfterMember).toBe(S.ledgerBeforeMember)
+    expect(S.stateAfterMember.decisions.length).toBe(S.stateBeforeMember.decisions.length)
+    expect(S.stateAfterMember.consumptions.length).toBe(S.stateBeforeMember.consumptions.length)
+  })
+
+  it('case 8b: a NON-instance caller keeps the typed refusal before any read', async () => {
+    const env = await createC1ToolWorld('c1-list-pending-non-instance')
+    try {
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'c1-l-8b' },
+        HUMAN_SESSION,
+      )
+      expect(r.status).toBe('rejected')
+      if (r.status !== 'rejected') return
+      expect(r.code).toBe('TEAM_TOOL_PENDING_LIST_NOT_LEADER')
+      expect(r.message).toContain('requires an instance caller')
+    } finally {
+      await destroyP6T1World(env.world)
+    }
   })
 
   it('case 9: the list read causes zero ledger writes / zero decisions / zero consumption', () => {
@@ -775,5 +836,375 @@ describe('team_resolve_control escalation arm (A4-PR5, PR4 duty b)', () => {
     expect(arm.status).toBe('rejected')
     expect(arm.code).toBe('CONTROL_REQUEST_MALFORMED')
     expect(arm.message ?? '').toContain('no approval-case identity')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// R153 (R149-D2) — the additive Leader decision history.
+//
+// MEASURED PROBLEM (round 149, re-stated by the model in round 153): the
+// pending projection lists OPEN legs only, by design. A Leader asked "who
+// signed that leg, and when" could therefore read the current state and still
+// have to INFER the decider — the model said, correctly, that it could not
+// assert it, because `team.getLedgerPage` is not one of its tools. The durable
+// fact existed; no Leader-facing read carried it.
+//
+// THE CHANGE: the Leader arm of this read now also returns `recentDecisions`
+// (the last `decisionHistoryLimit` durable decisions, newest last) with the
+// `decider`, the decision, its durable time, and — for Alpha.4 legs — the
+// `approvalCaseId`/`legOrdinal` joined from the durable request rows. It is a
+// READ: nothing is consumed, no decision is created, no authority is granted,
+// and `pending` is untouched. The assigned-Officer view deliberately stays
+// scoped (A6-PR5): another case's decisions are not that Officer's to read.
+// ---------------------------------------------------------------------------
+describe('team_list_pending_control (C1) — R153 additive decision history (R149-D2)', () => {
+  const leaderCallerShape = {
+    kind: 'instance',
+    instanceId: LEADER_ID,
+    role: 'leader',
+  } as const
+
+  async function seedDecidedRequest(
+    env: C1ToolWorld,
+    correlation: string,
+  ): Promise<string> {
+    const request = await env.control.requestControl({
+      rootSessionId: P6T4_ROOT,
+      caller: { kind: 'instance', instanceId: WORKER_ID },
+      kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+      targetInstanceId: WORKER_ID,
+      actionName: 'write-file',
+      toolName: 'fs.write',
+      correlation,
+    })
+    await env.control.resolveControl({
+      rootSessionId: P6T4_ROOT,
+      caller: { kind: 'instance', instanceId: LEADER_ID },
+      requestId: request.requestId,
+      decision: 'allow',
+    })
+    return request.requestId
+  }
+
+  it('Leader: the consumed leg is citable — decider, decision and time, no inference', async () => {
+    const env = await createC1ToolWorld('r153-history-leader')
+    try {
+      const requestId = await seedDecidedRequest(env, 'r153-corr-citable')
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r153-l-1' },
+        P6T4_ROOT,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      // The decided leg is NOT pending (that stays true) ...
+      expect(r.pending.map((row) => row.requestId)).not.toContain(requestId)
+      // ... and the citation is now on the same response.
+      expect(r.decisionHistoryLimit).toBe(10)
+      expect(r.decisionHistoryTruncated).toBe(false)
+      const row = (r.recentDecisions ?? []).find((d) => d.requestId === requestId)
+      expect(row).toBeDefined()
+      expect(row?.decision).toBe('allow')
+      expect(row?.decider).toEqual(leaderCallerShape)
+      expect(typeof row?.decidedAt).toBe('string')
+      expect(Number.isNaN(Date.parse(row?.decidedAt ?? ''))).toBe(false)
+      expect(typeof row?.decisionSequence).toBe('number')
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+
+  it('Leader: the window keeps the LAST 10 decisions, flags truncation, stays ordered', async () => {
+    const env = await createC1ToolWorld('r153-history-window')
+    try {
+      const ids: string[] = []
+      for (let i = 0; i < 12; i += 1) {
+        ids.push(await seedDecidedRequest(env, `r153-corr-window-${i}`))
+      }
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r153-l-2' },
+        P6T4_ROOT,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      const history = r.recentDecisions ?? []
+      expect(history).toHaveLength(10)
+      expect(r.decisionHistoryTruncated).toBe(true)
+      const shown = history.map((row) => row.requestId)
+      // newest last: the two oldest are the ones the window drops.
+      expect(shown).toEqual(ids.slice(-10))
+      expect(shown).not.toContain(ids[0])
+      expect(shown).not.toContain(ids[1])
+      for (let i = 1; i < history.length; i += 1) {
+        expect(history[i]!.decisionSequence).toBeGreaterThan(history[i - 1]!.decisionSequence)
+      }
+      // READ-ONLY: a second identical read returns the same window and the
+      // same pending set — the projection consumes and writes nothing.
+      const again = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r153-l-3' },
+        P6T4_ROOT,
+      )
+      expect(again.status).toBe('pending-control-listed')
+      if (again.status !== 'pending-control-listed') return
+      expect(again.recentDecisions?.map((row) => row.requestId)).toEqual(shown)
+      expect(again.pending).toEqual(r.pending)
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+
+  it('assigned Officer: the list is still scoped and the decision history is ABSENT (A6-PR5)', async () => {
+    const env = await createC1ToolWorld('r153-history-officer', {
+      currentReviewerForTransfer: async () => ({ instanceId: WORKER_ID }),
+    })
+    try {
+      const outcome = await env.control.requestApprovalLeg({
+        rootSessionId: P6T4_ROOT,
+        caller: memberCaller(WORKER_ID),
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        reviewAuthority: 'leader',
+        requiredAuthorityAtCreation: 'leader',
+        identity: {
+          subject: { kind: 'instance', instanceId: WORKER_ID },
+          beneficiaryAuthority: 'member',
+          requestedEffect: 'ask',
+          operationFingerprint: 'fp-r153-officer',
+          authorityScope: C1_AUTHORITY_SCOPE,
+          correlation: 'r153-corr-officer',
+        },
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        summary: 'r153 officer scope leg',
+        reviewPayload: { schema: 'r153-officer', note: 'officer view scope' },
+        paApprovalCaseId: 'tadm:root:worker:effects:g4',
+        operationOwnerTemplateId: 'worker',
+        operationToolDefinitionIdentity: 'tool-def-write',
+        operationToolOwner: 'dsh.fs',
+        operationToolName: 'write',
+        authorityGeneration: 4,
+        blueprintContentHash: 'hash-r153',
+        blueprintRevision: 'r1',
+        perEffectRequiredAuthorities: ['leader'],
+      })
+      expect(outcome.kind).toBe('leg')
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r153-officer-1' },
+        WORKER_SESSION,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      expect(r.pending).toHaveLength(1)
+      // A6-PR5: the Officer sees its leg, and NOT the Leader's decision history.
+      expect(r.recentDecisions).toBeUndefined()
+      expect(r.decisionHistoryLimit).toBeUndefined()
+      expect(r.decisionHistoryTruncated).toBeUndefined()
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+
+  it('the model-facing description names the history, its scope and its limits', () => {
+    expect(S.listToolDescription).toContain('recentDecisions')
+    expect(S.listToolDescription).toContain('decider')
+    expect(S.listToolDescription).toContain('approvalCaseId')
+    expect(S.listToolDescription).toContain('history only')
+    expect(S.listToolDescription).toContain('assigned-Officer view')
+  })
+})
+
+/**
+ * R847 (issue #847) — the approval surface is no longer blind.
+ *
+ * The write side stores a bounded, human-readable `reviewPayload.intent`
+ * (a command / a file's content hash + size); this suite pins the READ
+ * half: `team_list_pending_control` surfaces that stored payload VERBATIM
+ * (`reviewPayload`) and ALSO flattens it onto the entry (`intent`), for
+ * BOTH durable sources — a Leader's open-case leg / legacy pending row and
+ * an assigned Officer's current leg — while leaving every pre-existing
+ * field byte-identical and never inventing an `intent` for a row that
+ * stored none. Nothing here asserts authority from the intent: the intent
+ * is display only.
+ */
+describe('team_list_pending_control (C1) — R847 human-readable intent (issue #847)', () => {
+  const CASE_INTENT = {
+    operationClass: 'bash',
+    command: 'echo r847-case',
+    workdir: '/work/member',
+  }
+  const LEGACY_INTENT = {
+    operationClass: 'file',
+    tool: 'write',
+    resourceKey: '/work/member/a.txt',
+    contentHash: `sha256:${'a'.repeat(64)}`,
+    byteLength: 12,
+  }
+
+  it('Leader: a case leg AND a legacy pending row both surface reviewPayload + the flattened intent, additively', async () => {
+    const env = await createC1ToolWorld('r847-intent-leader')
+    try {
+      const legOutcome = await env.control.requestApprovalLeg({
+        rootSessionId: P6T4_ROOT,
+        caller: { kind: 'instance', instanceId: WORKER_ID },
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        reviewAuthority: 'leader',
+        requiredAuthorityAtCreation: 'leader',
+        identity: {
+          subject: { kind: 'instance', instanceId: WORKER_ID },
+          beneficiaryAuthority: 'member',
+          requestedEffect: 'allow',
+          operationFingerprint: 'r847-case-operation-fingerprint',
+          authorityScope: C1_AUTHORITY_SCOPE,
+          correlation: 'r847-corr-case',
+        },
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        // The payload the case path now writes: the authority scope (unchanged,
+        // what the router/matcher read) + the display-only intent.
+        reviewPayload: { authorityScope: C1_AUTHORITY_SCOPE, intent: CASE_INTENT },
+      })
+      expect(legOutcome.kind).toBe('leg')
+      if (legOutcome.kind !== 'leg') return
+      // A LEGACY pending row (no case identity) carrying an intent from an
+      // ordinary/plain ask.
+      const legacy = await env.control.requestControl({
+        rootSessionId: P6T4_ROOT,
+        caller: { kind: 'instance', instanceId: WORKER_ID },
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        targetInstanceId: WORKER_ID,
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        correlation: 'r847-corr-legacy',
+        reviewPayload: { intent: LEGACY_INTENT },
+      })
+      // And one row that stored NO intent, to pin the additive-only rule.
+      const plain = await env.control.requestControl({
+        rootSessionId: P6T4_ROOT,
+        caller: { kind: 'instance', instanceId: WORKER_ID },
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        targetInstanceId: WORKER_ID,
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        correlation: 'r847-corr-no-intent',
+      })
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r847-l-1', limit: 100 },
+        P6T4_ROOT,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      expect(r.count).toBe(3)
+      expect(r.truncated).toBe(false)
+
+      const state = await env.control.listControlState(P6T4_ROOT)
+      const durable = (requestId: string) => {
+        const row = state.requests.find((candidate) => candidate.requestId === requestId)
+        expect(row).toBeDefined()
+        return row!
+      }
+      const projected = (requestId: string) => {
+        const row = r.pending.find((candidate) => candidate.requestId === requestId)
+        expect(row).toBeDefined()
+        return row!
+      }
+
+      // Both sources (the open-case leg and the legacy row) project the SAME
+      // durable row plus exactly one added `intent` field.
+      expect(projected(legOutcome.leg.requestId)).toEqual({
+        ...durable(legOutcome.leg.requestId),
+        intent: CASE_INTENT,
+      })
+      expect(projected(legacy.requestId)).toEqual({
+        ...durable(legacy.requestId),
+        intent: LEGACY_INTENT,
+      })
+      // `reviewPayload` rides AS-IS (the stored payload, not a re-encoding)...
+      expect(projected(legOutcome.leg.requestId).reviewPayload).toEqual({
+        authorityScope: C1_AUTHORITY_SCOPE,
+        intent: CASE_INTENT,
+      })
+      expect(projected(legacy.requestId).reviewPayload).toEqual({ intent: LEGACY_INTENT })
+      // ...and the scope INSIDE it is still the durable scope, untouched by the
+      // display-only intent (the scope is what authorisation reads; the intent
+      // is never hoisted into the matcher path).
+      const payloadScopeOf = (requestId: string) =>
+        (projected(requestId).reviewPayload as { authorityScope?: unknown } | undefined)
+          ?.authorityScope
+      expect(payloadScopeOf(legOutcome.leg.requestId)).toEqual(C1_AUTHORITY_SCOPE)
+      expect(payloadScopeOf(legacy.requestId)).toBeUndefined()
+      // A row with no stored intent is byte-identical to its durable projection
+      // (the key is ABSENT, never present-but-undefined).
+      expect(projected(plain.requestId)).toEqual(durable(plain.requestId))
+      expect(Object.hasOwn(projected(plain.requestId), 'intent')).toBe(false)
+    } finally {
+      await destroyP6T1World(env.world)
+    }
+  })
+
+  it('assigned Officer: the flattened intent rides the Officer-scoped leg too', async () => {
+    const env = await createC1ToolWorld('r847-intent-officer', {
+      currentReviewerForTransfer: async () => ({ instanceId: WORKER_ID }),
+    })
+    try {
+      const intent = {
+        operationClass: 'bash',
+        command: 'echo r847-officer',
+      }
+      const outcome = await env.control.requestApprovalLeg({
+        rootSessionId: P6T4_ROOT,
+        caller: memberCaller(WORKER_ID),
+        kind: CONTROL_REQUEST_KINDS.LEADER_APPROVAL,
+        reviewAuthority: 'leader',
+        requiredAuthorityAtCreation: 'leader',
+        identity: {
+          subject: { kind: 'instance', instanceId: WORKER_ID },
+          beneficiaryAuthority: 'member',
+          requestedEffect: 'ask',
+          operationFingerprint: 'fp-r847-officer',
+          authorityScope: C1_AUTHORITY_SCOPE,
+          correlation: 'r847-corr-officer',
+        },
+        actionName: 'write-file',
+        toolName: 'fs.write',
+        summary: 'r847 officer intent leg',
+        reviewPayload: { authorityScope: C1_AUTHORITY_SCOPE, intent },
+        paApprovalCaseId: 'tadm:root:worker:effects:r847',
+        operationOwnerTemplateId: 'worker',
+        operationToolDefinitionIdentity: 'tool-def-write',
+        operationToolOwner: 'dsh.fs',
+        operationToolName: 'write',
+        authorityGeneration: 4,
+        blueprintContentHash: 'hash-r847',
+        blueprintRevision: 'r1',
+        perEffectRequiredAuthorities: ['leader'],
+      })
+      expect(outcome.kind).toBe('leg')
+      const r = await runTool(
+        env,
+        'team_list_pending_control',
+        { rootSessionId: P6T4_ROOT, requestToken: 'r847-officer-1' },
+        WORKER_SESSION,
+      )
+      expect(r.status).toBe('pending-control-listed')
+      if (r.status !== 'pending-control-listed') return
+      expect(r.pending).toHaveLength(1)
+      const row = r.pending[0]!
+      // The Officer source (`listMyReviewTasks` -> the durable projection) is
+      // NOT special-cased in the tool: it carries the same stored payload.
+      expect(row.reviewPayload).toEqual({ authorityScope: C1_AUTHORITY_SCOPE, intent })
+      expect(row.intent).toEqual(intent)
+      // Least privilege is unchanged: still no Leader decision history.
+      expect(r.recentDecisions).toBeUndefined()
+    } finally {
+      await destroyP6T1World(env.world)
+    }
   })
 })

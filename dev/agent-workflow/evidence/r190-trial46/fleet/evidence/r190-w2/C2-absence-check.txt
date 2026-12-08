@@ -1,0 +1,6 @@
+checked at 2026-12-06T13:30:42.518Z
+C rootSessionId=session-0fb809e6-0777-48d2-9555-f9a0578865ed  ws=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/trial-workspace
+ABSENT /work/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/trial-workspace/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/trial-workspace/work/report.md
+member_instances for root: [{"activityVersion":1,"createdAt":"2026-12-06T13:30:42.075Z","instanceId":"inst-leader","label":"leader","rootSessionId":"session-0fb809e6-0777-48d2-9555-f9a0578865ed","schemaVersion":2,"templateId":"leader"}]

@@ -1,0 +1,80 @@
+# v0.3.0-trial.26 — from-zero install + profile layer, world tests/homes/r157-ship (port 3197)
+# transcript 2026-12-06T00:29:14+08:00
+## install command (exactly this)
+  export PATH=$PWD/.artifacts/pnpm-117/bin:$PATH DSH_HOME=$PWD/tests/homes/r157-ship XDG_DATA_HOME=$PWD/.artifacts/xdg-data
+  rm -rf $DSH_HOME && mkdir -p $DSH_HOME
+  pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.26'
+== install 2026-12-06T00:29:14+08:00
+$ pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.26
+dsh: initialized profile web at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/profiles/web
+
+   ╭───────────────────────────────────────────────╮
+   │                                               │
+   │      Update available! 11.7.0 → 12.26.0.      │
+   │     Changelog: https://pnpm.io/v/12.26.0      │
+   │   To update, run: corepack use pnpm@12.26.0   │
+   │                                               │
+   ╰───────────────────────────────────────────────╯
+
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/xdg-data/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 0, reused 0, downloaded 1, added 0
+Progress: resolved 3, reused 0, downloaded 1, added 0
+Progress: resolved 4, reused 0, downloaded 1, added 0
+Progress: resolved 6, reused 0, downloaded 1, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+
+dependencies:
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.26
+
+Packages: +7
++++++++
+Progress: resolved 7, reused 6, downloaded 1, added 7, done
+Done in 58.2s using pnpm v11.7.0
+EXIT=0
+== lock + version checks 2026-12-06T00:30:13+08:00
+tag peel        = 5f2bd2e09e791052cfb3ec8a3148d6066696c385
+lock tarball    = 5f2bd2e09e791052cfb3ec8a3148d6066696c385
+installed ver   = 0.3.0-trial.26
+profile lock spec =     "dsh-agent-team": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.26"
+== workspace registry BEFORE installer 2026-12-06T00:30:13+08:00
+storages/workspace.json: absent
+== install-trial-profile.sh (bytes FROM THE TAG worktree .artifacts/r157/tag26) 2026-12-06T00:30:13+08:00
+TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs, presets: a5sf-governed-member)
+ALPHA6: opted in — wake-intent directory /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/centre/wake-intents
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"PASS","profile":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/profiles/web/.cordis.patch.yml.trial-tmp","bundle":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/profiles/web/node_modules/dsh-agent-team/cordis.patch.yml","hostRoot":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r157/tag26","presets":["a5sf-governed-member"],"alpha6":{"optedIn":true,"wakeIntentPath":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/centre/wake-intents"},"checkedRows":41,"services":["agents","commands","compaction","fs","goals","jobs","llm","sessionProjections","sessions","shell","shellEnv","skills","subprocess","systemPrompt","terminals","tokenMeter","tools"],"missing":[],"warnings":[]}
+TRIAL-WORKSPACE-REGISTRY: registered 2c339b49-477e-4afe-babb-bf3ef1d3a712 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/trial-workspace
+TRIAL-PROFILE-WRITTEN
+  terminal        = root @deepseek-ai/dsh-terminal (ancestor scope, issue #827)
+  dsh_home        = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship
+  profile_layer   = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/profiles/web/cordis.patch.yml
+  blueprint       = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/blueprints/trial-team.yaml
+  workspace       = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/trial-workspace
+  centre_state    = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/centre
+  model           = deepseek-official / deepseek-flash
+ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer.
+  alpha6ReviewRouting = true; alpha6WakeIntentPath = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/centre/wake-intents
+  The blueprint's reviewRouting is authored (enabled/officer/hold), so a Worker 'ask'
+  becomes a durable case and a routed [team-review-wake] to the Officer.
+  See docs/TRIAL-GUIDE.md §5 (issues #825/#829/#830).
+next: start the host on a non-3080 port, e.g.
+  pnpm dsh web --port 3180 --host 127.0.0.1 --no-open
+EXIT=0
+== installer script identity vs repo file 2026-12-06T00:30:13+08:00
+tag26 installer sha = 2354006f429477811e9e4ce3f0bd5031ce5a2b9520535c9cd8de00b83125f48c
+repo  installer sha = 2354006f429477811e9e4ce3f0bd5031ce5a2b9520535c9cd8de00b83125f48c
+== workspace registry AFTER installer 2026-12-06T00:30:13+08:00
+initialized=true
+workspaceIds=["2c339b49-477e-4afe-babb-bf3ef1d3a712"]
+workspace 2c339b49-477e-4afe-babb-bf3ef1d3a712 path=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/trial-workspace title=trial-workspace sessions=0
+== trial-workspace directory 2026-12-06T00:30:13+08:00
+path = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/trial-workspace exists=yes
+realpath = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r157-ship/trial-workspace
+== byte identity vs tag worktree (installed files) 2026-12-06T00:30:13+08:00
+runtime/dist  = RUNTIME-DIST-IDENTICAL
+composition   = COMPOSITION-IDENTICAL
+skills        = SKILLS-IDENTICAL
+client bundle workspace-hint present = 3
+client bundle defaults-to-only-workspace present = 2
+done 2026-12-06T00:30:13+08:00

@@ -1,0 +1,138 @@
+{
+  "world": "r189-w5",
+  "host": "0.2.2-rc.5",
+  "tag": "v0.3.0-trial.45",
+  "port": 13509,
+  "fixture": {
+    "requested": ".artifacts/r189/fixtures/C-ask-unenforceable.yaml",
+    "requestedPresent": false,
+    "used": ".artifacts/r188/fixtures/C-ask-unenforceable.yaml",
+    "usedSha256": "24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc",
+    "installedSha256": "24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc"
+  },
+  "probes": {
+    "C1": {
+      "verdict": "PASS",
+      "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "causeName": "TeamServiceInstallError",
+      "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED"
+    },
+    "C2": {
+      "verdict": "PASS",
+      "projectionMembers": 1,
+      "projectionLabels": [
+        "leader"
+      ],
+      "workerCount": 0,
+      "interventionsItems": 0,
+      "reportFileExists": false
+    },
+    "C3": {
+      "verdict": "PASS",
+      "operationId": "op-0opy3vw11f10sx015c2su0rx",
+      "phase": "FAILED",
+      "childSessionId": null,
+      "diagnosticSha256": "0e12b678af65d9a6c4bf18d295ecc0a9dfca1b5115cd5c1385d22e4d7175676b"
+    },
+    "C4": {
+      "verdict": "FAIL",
+      "reason": "outer code TEAM_RUNTIME_DURABLE_WRITE_FAILED != expected TEAM_RUNTIME_OPERATION_FAILED",
+      "failureDiagnosticMatchesC3": true,
+      "newLedgerRows": 0,
+      "hostLogTeamServiceInstallErrorCountBefore": 0,
+      "hostLogTeamServiceInstallErrorCountAfter": 0
+    },
+    "C5": {
+      "verdict": "PASS",
+      "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "newOperationId": "op-0r812jl00dxhww141wiw309r",
+      "phase": "FAILED"
+    },
+    "C6": {
+      "verdict": "PASS",
+      "secondTeamCreated": true,
+      "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+      "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+      "newOperationId": "op-0vybwqd1h4eki41dr4sef1xl",
+      "phase": "FAILED"
+    },
+    "C7": {
+      "verdict": "PASS",
+      "method": "bound-root HTTP member.create on shipped trial-team rev 4 (not in-session leader dialogue)",
+      "outerCode": null,
+      "outcomeStatus": "executed",
+      "instanceId": "inst-0t3dpw11w5tc",
+      "operationId": "op-15ga5fk08759xh0so9szi04g",
+      "phase": "COMMITTED",
+      "preparedRowsForTeam": 0
+    },
+    "C8": {
+      "verdict": "RECORDED",
+      "knownChildSessions": 3,
+      "childSessionFiles": 7,
+      "orphans": 4,
+      "orphanIds": [
+        "session-team-child-2eff44082b668d9c18e04d82a5d842e2",
+        "session-team-child-602afe0b5b3ca70739173c5c81d38225",
+        "session-team-child-a72072567ff818fb209ef9c3ea2c1aaf",
+        "session-team-child-c3b0e18a36271f7a74722934fa5ad2b1"
+      ],
+      "allSeqMinusOne": true,
+      "allInWorkspace": false
+    }
+  },
+  "extra": {
+    "tripleCreate": [
+      {
+        "label": "TK-1",
+        "requestToken": "2256a3dd-2ccd-4bda-8e84-538af7c4e5f0",
+        "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+        "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+        "phase": "FAILED",
+        "operationId": "op-0opy3vw11f10sx015c2su0rx"
+      },
+      {
+        "label": "TK-2",
+        "requestToken": "f90ee596-393b-433f-a5f5-6c20dd82f230",
+        "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+        "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+        "phase": "FAILED",
+        "operationId": "op-0r812jl00dxhww141wiw309r"
+      },
+      {
+        "label": "TK-3",
+        "requestToken": "06ed1986-d59b-47b0-b5e5-0731f1b848c3",
+        "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+        "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+        "phase": "FAILED",
+        "operationId": "op-0c9gkh10ojuxas0naqr330i4"
+      }
+    ],
+    "replayTK1": {
+      "outerCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+      "expected": "TEAM_RUNTIME_OPERATION_FAILED",
+      "verdict": "FAIL",
+      "diagnosticPath": "result.error.details.cause.details.failureDiagnostic",
+      "diagnosticMatchesC3": true,
+      "newLedgerRows": 0
+    },
+    "projectionMembers": 1,
+    "projectionWorkerInstances": 0
+  },
+  "ledger": {
+    "COMMITTED": 3,
+    "FAILED": 4,
+    "PREPARED": 0
+  },
+  "unknowns": [
+    "C7 leader-in-session path not exercised (used bound-root HTTP member.create); ledger evidence for no PREPARED is direct.",
+    "C4 expected code TEAM_RUNTIME_OPERATION_FAILED not observed; actual TEAM_RUNTIME_DURABLE_WRITE_FAILED recorded as FAIL.",
+    "Host stdout log contains zero TeamServiceInstallError lines (so 'no second occurrence' holds vacuously; cannot prove only-once).",
+    "GUI not opened; no GUI claims."
+  ],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "notes": "World was found down at start (stale pidfile); rebooted via boot-r189-w5.sh. Fixture path .artifacts/r189/fixtures/ absent; used byte-identical r188 fixture. No tracked file, git, :3080, ~/.dsh, ~/.bsk touched. Teardown official run: portAfter=000 ss=EMPTY (first attempt self-terminated due to pid-namespace collision; host then stopped and pidfile removed)."
+}

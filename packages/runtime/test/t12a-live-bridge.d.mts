@@ -69,6 +69,15 @@ export interface GlobalPromptSection {
   readonly text: string
 }
 
+/** One assembled prompt CONTEXT entry (the same-name-shadowing layer). */
+export interface GlobalPromptContext {
+  readonly name: string
+  readonly order: number
+  readonly text: string
+  readonly required?: boolean
+  readonly interpolate?: boolean
+}
+
 /** One assembled prompt section (scoped entries shadow same-named globals). */
 export interface AssembledPromptSection {
   readonly name: string
@@ -210,7 +219,21 @@ export interface LiveAgentHandle {
      *  `cwd` is MUTABLE on purpose (the bridge is a plain JS double; the
      *  lazy-read test rewrites it between resolve calls to prove the glue
      *  reads it at RESOLVE time, never captured at install). */
-    readonly session: { readonly id: string; header: { cwd?: string } }
+    readonly session: {
+      readonly id: string
+      header: { cwd?: string }
+      /** issue #871: the public Session seam's event log (`ownEvents()`) —
+       *  the work-liveness read's only input; scripted per session through
+       *  `AgentsDoubleOptions.sessionEvents`. */
+      readonly ownEvents?: () => readonly object[]
+    }
+    /** issue #871: the public `agent.inbox` face (a mutable double of the
+     *  next-turn / next-step pending queues; `followup` appends to
+     *  `nextTurn`, exactly like upstream's `send(input,'next-turn')`). */
+    readonly inbox: {
+      readonly nextTurn: unknown[]
+      readonly nextStep: unknown[]
+    }
     readonly ctx: AgentCtxDouble
     /** Work-completion wake-up: the real Agent's `status` getter
      *  ('idle' | 'running') modeled as a MUTABLE plain property (default
@@ -258,6 +281,9 @@ export interface AgentsDouble {
 export interface AgentsDoubleOptions {
   /** The per-agent whenIdle() behavior (default: resolves immediately). */
   readonly whenIdleBehavior?: (agent: object) => Promise<void>
+  /** issue #871: per-session scripted session logs (`Session.ownEvents()`);
+   *  absent = an empty log for every session (the pre-#871 double). */
+  readonly sessionEvents?: Record<string, readonly object[]>
   /** work-completion wake-up (G8 teardown-gate regression): a per-resume
    *  SUSPENSION point — awaited after the resume request is recorded,
    *  before the handle is built, so a test can interleave `close()` while
@@ -271,6 +297,9 @@ export interface AgentsDoubleOptions {
   }) => Promise<void>
   /** The world's global prompt layer (T12-M2; default: the DSH service pair). */
   readonly systemPromptGlobals?: GlobalPromptSection[]
+  /** The world's global CONTEXT layer (`systemPrompt.context`) — the
+   *  harness-wide entries a scoped entry shadows by name (issue #846 (1)). */
+  readonly systemPromptGlobalContexts?: GlobalPromptContext[]
   /** multi-mcp (Task C, plan §6.7): per-server MCP activation failure
    *  injection — a recorded plugin fiber whose `options.serverName` has an
    *  entry here REJECTS on await with `new Error(<message>)` (the real
@@ -281,6 +310,9 @@ export interface AgentsDoubleOptions {
    *  the fiber's activation (the Permission Coverage Gate's proven-mount
    *  delta basis); unregistered on the fiber's dispose. */
   readonly mcpToolNames?: Record<string, string[]>
+  /** E3 (round 49): give each agent ctx a real Cordis Context for service isolation (see
+   *  `LiveWorldOptions.realmMount`). Off by default; no other double surface changes. */
+  readonly realmMount?: boolean
   /** fix/alpha2-explicit-agent-setup-compat (default false): the DSH
    *  0.1.5+ AgentSetup contract — the setup callback is invoked as
    *  `setup(agentCtx, agent)` (the explicit composed Agent as the second
@@ -341,6 +373,18 @@ export interface DomainDouble {
       get(rootSessionId: string): object | undefined
       list(): Array<Record<string, unknown> & { readonly rootSessionId: string }>
     }
+    /**
+     * ROUND 84: the durable fact ledger, shaped like the REAL `LedgerRepository` contract (list / get /
+     * put / atomic allocateSequence). A governed delivery (`member.send`, and now the Alpha.6 review
+     * wake) writes a delivery intent + confirmation fact through it; an arm reads them back through the
+     * same port the product writes them through.
+     */
+    readonly ledger: {
+      list(): Array<{ readonly sequence: number; readonly factType?: string; readonly payload?: Record<string, unknown> }>
+      get(sequence: number): { readonly sequence: number; readonly factType?: string; readonly payload?: Record<string, unknown> } | undefined
+      put(entry: object): Promise<object>
+      allocateSequence(): Promise<number>
+    }
   }
   readonly consumption: {
     readonly model: {
@@ -376,18 +420,30 @@ export interface DomainDoubleParams {
 
 /** The subagents service double options (see the `.mjs` createSubagentsDouble). */
 export interface SubagentsDoubleOptions {
-  /** `'reject'` makes drainContinuableDescendants reject (aggregate failure). */
+  /**
+   * Which PUBLIC drain name this double exposes: `'drainDescendants'`
+   * (0.2.2-rc.5) or `'drainContinuableDescendants'` (0.2.0-rc.2, the
+   * default). Each host generation exposes exactly one of the two.
+   */
+  readonly drainMethodName?: 'drainDescendants' | 'drainContinuableDescendants'
+  /** `'reject'` makes the drain reject (aggregate failure). */
   readonly drainBehavior?: 'reject'
   readonly drainErrorMessage?: string
   /** The listDescendants result entries (the descendant tree). */
   readonly descendants?: object[]
 }
 
-/** The subagents service double (the SubagentRuntime drain surface). */
+/**
+ * The subagents service double (the SubagentRuntime drain surface). Only the
+ * selected generation's drain name is present.
+ */
 export interface SubagentsDouble {
   readonly drainCalls: unknown[][]
   readonly listCalls: string[]
-  drainContinuableDescendants(parents: readonly unknown[]): Promise<void>
+  /** 0.2.2-rc.5 public name (present when `drainMethodName` selects it). */
+  drainDescendants?(parents: readonly unknown[]): Promise<void>
+  /** 0.2.0-rc.2 public name (the default). */
+  drainContinuableDescendants?(parents: readonly unknown[]): Promise<void>
   listDescendants(rootSessionId: string): Promise<readonly object[]>
 }
 
@@ -488,9 +544,53 @@ export interface LiveWorld {
       submitAttributedInput(input: {
         readonly sessionId: string
         readonly text: string
+        /** issue #871 (additive): the executed delivery mode (the discard
+         *  receipt names it instead of re-deriving it from the text). */
+        readonly deliveryMode?: string
         readonly attribution: unknown
-      }): Promise<void>
+      }): Promise<void | {
+        readonly inboxTarget?: 'next-turn' | 'next-step'
+        readonly recipientStatusAtAcceptance?: 'idle' | 'running' | 'unknown'
+        readonly queuedBehindOpenTurn?: boolean
+        /** issue #871: the queue index at acceptance (running recipients only). */
+        readonly queuedAtIndex?: number
+        /** issue #871: the explicit consequence (`false` = visible now). */
+        readonly visibleAfterTurnEnd?: boolean
+      }>
     }
+    /** issue #871: the read-only liveness peek `team_collect` merges into a
+     *  running unit's entry (never creates/resumes an agent). */
+    readonly workLiveness: {
+      inspect(args: {
+        readonly rootSessionId: string
+        readonly instanceId?: string
+        readonly childSessionId?: string
+        readonly admittedAt?: string
+      }): {
+        readonly lastActivityAt?: string
+        readonly lastActivityKind?: string
+        readonly lastStepFailure?: { readonly code: string; readonly message?: string; readonly at?: string }
+      } | undefined
+    }
+    /** issue #871 (facet 3): the live-residency port (the stop/drain lane). */
+    readonly residency: {
+      has(sessionId: string): boolean
+      dropResidency(sessionId: string): boolean
+    }
+    /** issue #871 (facet 3): the last residency drop's structured discard
+     *  receipts of one session (`outcome: 'canceled'` + `removedCount`). */
+    discardedRelayInputs(sessionId: string): readonly {
+      readonly requestToken: string
+      readonly recipientInstanceId: string
+      readonly deliveryMode: string
+      readonly senderRef?: string
+      readonly senderSessionId?: string
+      readonly inboxTarget: string
+      readonly start: number
+      readonly removedCount: number
+      readonly outcome: 'canceled'
+      readonly queuedAt?: string
+    }[]
     /** The work-delivery port (the ONLY model-visible work path). */
     readonly workDelivery: {
       deliver(args: {
@@ -600,6 +700,9 @@ export interface LiveWorldOptions {
   readonly teamSessions?: object[]
   /** The world's global prompt layer (T12-M2; default: the DSH service pair). */
   readonly systemPromptGlobals?: GlobalPromptSection[]
+  /** The world's global CONTEXT layer (`systemPrompt.context`) — the
+   *  harness-wide entries a scoped entry shadows by name (issue #846 (1)). */
+  readonly systemPromptGlobalContexts?: GlobalPromptContext[]
   readonly configOverrides?: Record<string, unknown>
   readonly teamTools?: { readonly tools: readonly unknown[] }
   readonly agents?: AgentsDoubleOptions
@@ -628,6 +731,16 @@ export interface LiveWorldOptions {
    *  (no seam, static-only decisions — the leg that proves a world without a
    *  plane is unaffected). */
   readonly permissionPlaneRef?: { current: unknown }
+  /** E3 (round 49): the durable permission-overlay port handed to the glue verbatim — the SAME object
+   *  a production host constructs (`latest`/`append`/`history`). Absent = no overlay is wired, which is
+   *  the pre-E3 posture for every other world. */
+  readonly permissionOverlay?: object
+  /** E3 (round 49): the row's lazy compiled-realm accessor. The production host always passes one; a
+   *  world whose declaration supplies the plan answers `undefined` (no `teamA5sfRealm` service). */
+  readonly a5sfRealmProvider?: () => object | undefined
+  /** E3 (round 49): mount each agent ctx over a real Cordis service scope (the a5sf realm install's
+   *  `isolate`/`plugin(Service)`/`get('fs')` seam). Default false: the pre-E3 double only. */
+  readonly realmMount?: boolean
   /** alpha.2 (A6, V1-1): override the per-agent fs seam accessor
    *  ((agentCtx) => { resolve(path, { cwd? }) }). Default: routes to each
    *  agent ctx double's own fake fs (makeFakeFs on the double), so

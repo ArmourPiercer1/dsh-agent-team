@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "value": {
+    "status": "rejected",
+    "code": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+    "message": "activation: child-session creation failed for member 'inst-118up1d19yrh': TeamServiceInstallError: REALM_DECLARATION_INVALID: ToolBinding 'dsh.subprocess/bash' of Member 'inst-118up1d19yrh' declares a process-class execution boundary AND an IO lane narrower than the Member ceiling; the shell executes on the confined process face, whose policy is the CEILING, so the narrower lane would be a claim no code path enforces — declare the ceiling lane (read/write all, network allow) or drop the binding instead of shipping an unenforced narrowing",
+    "details": {
+      "source": "activation-provider",
+      "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+      "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-34-03",
+      "instanceId": "inst-118up1d19yrh",
+      "causeName": "TeamServiceInstallError",
+      "causeCode": "REALM_DECLARATION_INVALID"
+    }
+  }
+}

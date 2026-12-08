@@ -1,0 +1,4 @@
+rep1 attempt=1 http=200 ms=1033
+rep1 root=e976c836-221f-4834-b0c1-52d86e43188a final_http=200 elapsed_ms=1033 attempts=1 (since token url +135ms)
+rep2 attempt=1 http=200 ms=366
+rep2 root=e541b381-2d4b-4bba-bab3-f1a74d6558e7 final_http=200 elapsed_ms=366 attempts=1 (since token url +1192ms)

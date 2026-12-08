@@ -1,5 +1,5 @@
 /**
- * Alpha.5 P2 — the ONE mount entry point for a Member's compiled a5sf realm.
+ * Alpha.5 P2 — the ONE mount entry point for a Member's compiled sandbox-first realm.
  *
  * WHY A SEPARATE ENTRY POINT: at the base of this package the two installers
  * (`installMemberIoProviders`, `installToolBindingRealm`) had NO production
@@ -39,7 +39,7 @@
  */
 import type { Context, Fiber, Plugin } from '@deepseek-ai/cordis';
 import type { CompileResult, EffectiveIoPolicy, MemberPolicy, TrustedMemberIdentity } from '../../member-io-policy/src/types.js';
-import type { FsProviderConstructor } from './fs.js';
+import type { ApprovedAskProviderAuthority, FsProviderConstructor } from './fs.js';
 import type { GuardConsultObserver } from './guard-observability.js';
 import { type MemberServiceSpec, type ToolBindingRealm } from './install.js';
 import type { ConfinedSubprocessRealmSpec, ConfinedTerminalRealmSpec, ConfinedWebRealmSpec } from './install.js';
@@ -54,7 +54,19 @@ export interface A5sfRealmMember {
 export interface A5sfRealmBinding {
     readonly identity: TrustedMemberIdentity;
     readonly toolBindingIdentity: string;
+    /** The bare tool name this binding narrows (additive, C 2026-11-21; absent on legacy bindings). */
+    readonly toolName?: string;
     readonly effective: EffectiveIoPolicy;
+    /**
+     * The v4 tool-level authorization and execution block, carried through from the SAME declaration
+     * the lanes came from. They are EXECUTION authority (may this tool start a process, on which
+     * executor), never an I/O lane; a process-class admission consults them, the fs/net lanes do not.
+     */
+    readonly authorization?: 'allow' | 'ask' | 'deny';
+    readonly execution?: {
+        readonly implementationOrigin: string;
+        readonly executionBoundary: 'trusted-host' | 'confined-subprocess' | 'delegated-remote';
+    };
     readonly config?: Record<string, unknown>;
 }
 /**
@@ -164,6 +176,29 @@ export interface NativeToolModuleMount {
      * caller may omit it.
      */
     readonly specifier?: string;
+    /**
+     * R166 (#838) — THE CARRIED SUBSET: forward only these tool names.
+     *
+     * A native tool PACKAGE registers a whole suite from one `apply` (measured on
+     * `@deepseek-ai/dsh-tool-fs`: `read`/`write`/`edit`/`read_image`). A governed
+     * Member applies its capability deny lane BEFORE this mount, so some of those
+     * names are already masked on the post-deny surface — and an own-scope
+     * registration sits OUTSIDE the inherited `tools.restrict` filter. Forwarding
+     * the whole suite therefore RE-ENABLES the denied names (the hazard this lane
+     * exists to prevent), while refusing the whole mount leaves the Member
+     * without the names it legitimately keeps (measured live: the review Officer
+     * could not be admitted, `TEAM_RUNTIME_DURABLE_WRITE_FAILED`, issue #838).
+     *
+     * With this list the router forwards exactly the carried names and DROPS the
+     * denied ones, which is the deny lane's own decision re-applied — never a
+     * widening: no name outside the post-deny surface is ever registered. The
+     * drops are reported in the routing receipt's `dropped`.
+     *
+     * Refused together with `direct: true` (a direct mount has no router to
+     * filter with) and with `observeOnly: true` (an observation registers
+     * nothing, so a subset would silence the answer it exists to give).
+     */
+    readonly forwardTools?: readonly string[];
 }
 /**
  * Post-settle INVALIDATION event (assembly gap 2, 2026-11-03).
@@ -408,6 +443,14 @@ export interface MountA5sfRealmInput {
      * by the inherited, legacy-generation PTY service.
      */
     readonly terminal?: ConfinedTerminalRealmSpec;
+    /**
+     * R3 PRODUCTION WIRING (round 95). The SAME invocation binder the centre
+     * spends one-shot grants through, handed to every realm guard this mount
+     * builds so a Provider can prove a minted receipt is still live. Omitted =
+     * default-preserving fail-closed asks. It is a liveness reader, NEVER an
+     * allow source: it cannot mint, widen a lane or override `deny`.
+     */
+    readonly approvedAskAuthority?: ApprovedAskProviderAuthority;
 }
 export interface MountedA5sfRealm {
     readonly members: readonly MemberServiceSpec[];

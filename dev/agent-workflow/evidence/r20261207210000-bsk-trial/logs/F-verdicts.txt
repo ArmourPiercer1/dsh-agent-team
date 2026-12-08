@@ -1,0 +1,34 @@
+# F1–F4 强制观察（r20261207210000, tag v0.3.0-trial.49, peel bb1addc8a）
+
+## F1 #862(B) 成员状态徽章只用 已激活 / {n} 已激活
+- 观察到的成员状态文案（全轮 VOM，团队 tab 与侧栏）：
+  - `@e119 button "团队 1 已激活"`
+  - `@e11 button "已激活 暂无动作" [ctx: Worker · 1 已激活]`
+  - `@e25 button "已激活 暂无动作" [ctx: Worker · 1 已激活 Officer · 0 已激活]`
+  - `@e9 button "已激活 暂无动作 1 项待裁决"`（vom/C4-governance-before.txt）
+- 全轮 VOM 词表扫描：`活跃` 0 处、`Active` 0 处、`in progress` 0 处；成员行未出现英文状态词。
+- `运行中` 有 5 个 VOM 命中，但全部是**会话内命令卡片**的状态，不是成员徽章：
+  - `@e38 button "运行中 运行命令 Sleep briefly then re-check delegated work"` / `@e39 button "运行中"`（vom/C1-delegate.txt）
+  - `@e195 button "运行中 运行命令 Wait for worker RUNNING turn to complete"`（vom/E2-oob-input.txt 等）
+  - 其中 `RUNNING` 是 Leader 自己写的卡片描述文本（模型输出），非 UI 状态枚举。
+- **裁决：PASS**（成员徽章面只有 `已激活` / `{n} 已激活`；命令卡片状态不属于 #862(B) 的成员状态面，与 15:00 / 19:00 两轮判定一致）。
+
+## F2 #861(a) hold 通知措辞
+- 用户实际读到的通知正文（vom/C3-hold-notice.txt，D3/D4 同）：
+  - 标题行：`[team-review-hold requestId=ctrl-0v424xv1p2dz1m1cifi4510x] A Team review is ON HOLD — this is a NOTICE, not an approval request.`
+  - 续行（StaticText 分段渲染）：`No reviewer was chosen (no Officer wake, no Leader fallback); this notice grants …`（后半段在 VOM 中被换行截断，完整句意与 #861(a) 要求一致：明确说明「这是通知，不是审批请求」且「无人被选为审查者」）
+- 同时可见的独立提示（治理介入面板）：`@e78 button "21:07:30 控制请求 Worker-1 admission-ask 等待裁决"`、`definition "等待裁决"`。
+- **裁决：PASS**（未出现把 hold 说成「审批请求/等待你的批准」的措辞）。
+
+## F3 #861(b) 每次 hold 恰好一条终态通知
+- 通知账（logs/F-notices.txt 原始行）：
+  - hold 1：13:07:33.661Z `ctrl-15jm94y0y1k85v09impvw15t` → resolved 13:08:07.847Z（间隔 34.2s）→ 1:1
+  - hold 2：13:09:52.552Z `ctrl-0v424xv1p2dz1m1cifi4510x` → resolved 13:11:51.511Z（间隔 119.0s，跨宿主重启）→ 1:1
+- 两次 hold 各只有 1 条 `[team-review-hold` 和 1 条 `[team-review-hold-resolved`，无重复终态、无第三次通知。
+- 说明：本轮的「终态」是 `-resolved`（决策落账）而非 `[team-work-settled]`；`followup-pwd-872c78b9-2` 至今没有 `-settled`，这是 #876 的工作流恢复缺陷，**不构成 F3 违约**（F3 只约束 hold 的终态通知条数）。
+- **裁决：PASS**。
+
+## F4 #860 MCP 超时
+- 本轮未接入任何 MCP server，未触发 MCP 工具调用，界面与日志中**未观察到**任何 MCP 超时相关文案（无 `timeout`、无 `MCP` 报错行）。
+- 按规则不得臆造 15s 数字：本轮**未观察到**。
+- **裁决：无法判定（未观察到）**。

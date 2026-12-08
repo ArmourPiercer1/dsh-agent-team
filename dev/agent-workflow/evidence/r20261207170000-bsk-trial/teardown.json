@@ -1,0 +1,27 @@
+{
+  "stamp": "r20261207170000",
+  "trial_tag": "v0.3.0-trial.49",
+  "trial_peel": "bb1addc8a9dee5d22d32331d2483c59f475aa7d4",
+  "trial_parent": "f54d7ad27",
+  "install_source": "github: remote (real)",
+  "host": {
+    "version": "0.2.2-rc.5",
+    "source": "tests/deepseek-harness-next",
+    "commit": "9c2670d3",
+    "dsh_home": "tests/homes/r20261207170000-bsk/w2",
+    "port": 3187
+  },
+  "teardown": {
+    "host_process": "killed via background job cancel",
+    "port_probes": {"range": "3185-3199", "result": "all 000"},
+    "listeners_3185_3199": "none",
+    "bsk_scope_closed": true,
+    "bsk_daemon_stopped": true,
+    "stopped_at": "2026-12-07T09:42:32Z"
+  },
+  "not_touched": [":3080", "~/.dsh", "~/.bsk"],
+  "residue": [
+    "tests/homes/r20261207170000-bsk/w1 (rc.2 home, unused)"
+  ],
+  "notes": "dsh web process confirmed gone; 3185-3199 all answered 000 and no listeners remained; :3080 untouched and still serving."
+}

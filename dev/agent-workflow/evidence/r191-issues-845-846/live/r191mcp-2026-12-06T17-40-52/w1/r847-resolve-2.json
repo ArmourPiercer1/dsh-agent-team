@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "value": {
+    "status": "rejected",
+    "code": "TEAM_RUNTIME_ENVELOPE_OUT_OF_BOUNDS",
+    "message": "TeamRuntime: operation 'resolve-control' (action 'resolve-control') is outside the caller's mutation envelope — the boundary fails closed",
+    "details": {
+      "action": "resolve-control",
+      "op": "resolve-control",
+      "requiredOps": [
+        "resolve-control"
+      ],
+      "inBounds": [
+        "assign-task",
+        "create-member",
+        "send-message",
+        "report-progress",
+        "request-control"
+      ]
+    }
+  }
+}

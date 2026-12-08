@@ -1,0 +1,1126 @@
+{
+  "results": {
+    "boot": {
+      "origin": "http://127.0.0.1:3182",
+      "token": "<REDACTED>",
+      "dshHome": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home",
+      "mockPort": 45155
+    },
+    "catalog": {
+      "list": {
+        "blueprints": [
+          {
+            "blueprintId": "trial-team",
+            "revisions": [
+              1
+            ],
+            "revisionStates": [
+              {
+                "revision": 1,
+                "schemaVersion": 5,
+                "migrationState": "current"
+              }
+            ]
+          }
+        ]
+      },
+      "get": {
+        "blueprint": {
+          "schemaVersion": 5,
+          "blueprintId": "trial-team",
+          "revision": "1",
+          "contentHash": "sha256:a6d6db41b0f9d8c9764b500ed643daf824bbd794dc8a33465daa98249907e9db",
+          "leader": {
+            "templateId": "leader",
+            "persona": "You lead this team, and you are the only member that may create, delegate to,\narchive and restore other members.\n\nAvailable teammates in this blueprint:\n  - worker : does the hands-on work (files inside the trial workspace, bash).\n  - officer: independent reviewer/approver for control requests.\n\nOperating rules:\n  1. Delegate concrete work with team_delegate instead of doing it yourself.\n  2. Read results with team_collect; reply to a member with team_send_message.\n  3. When a member asks for something outside its lane, the request surfaces\n     through the control plane: inspect it with team_list_pending_control and\n     decide with team_resolve_control (allow or deny, with a reason).\n  4. If the operator asks you to prove the denial path, delegate the exact\n     out-of-lane operation and let the runtime refuse it; do not rephrase it\n     into an in-lane operation to make it succeed."
+          },
+          "members": [
+            {
+              "templateId": "worker",
+              "persona": "You are the Worker on this team. Read and write only inside your workspace;\nanything outside it is refused by the runtime and you must report the\nrefusal rather than retry it another way. Do the task you were delegated,\nreport progress, and finish with a short result summary.",
+              "displayName": "Worker"
+            },
+            {
+              "templateId": "officer",
+              "persona": "You are the Officer on this team. You do not do the Worker's task. When a\ncontrol request is routed to you, read the exact request, judge it against\nthe team's rules, and resolve it (allow or deny) with a one-line reason.",
+              "displayName": "Officer"
+            }
+          ],
+          "requirements": [],
+          "policyStates": [
+            {
+              "id": "default",
+              "fields": [],
+              "description": "Default state."
+            }
+          ],
+          "displayName": "Trial Team (Leader + Worker + Officer)",
+          "description": "Owner trial team: one Leader, one Worker, one Officer; Member I/O confined to one workspace.",
+          "quotas": {
+            "team": {
+              "maxInstances": 12,
+              "maxConcurrent": 12
+            },
+            "members": {
+              "maxInstances": 4,
+              "maxConcurrent": 4
+            }
+          }
+        }
+      }
+    },
+    "handoff": {
+      "sourceSessionId": "session-r134-src-mx8s08qhef767e",
+      "state": {
+        "kind": "completed",
+        "replayed": false,
+        "context": {
+          "contextToken": "handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155",
+          "sourceSessionId": "session-r134-src-mx8s08qhef767e",
+          "capturedAt": "2026-12-04T09:23:19.288Z",
+          "surface": {
+            "createdAt": "2026-12-04T09:23:19.244Z",
+            "messages": [],
+            "metadata": {
+              "capturedThroughSeq": 5
+            },
+            "sessionId": "session-r134-src-mx8s08qhef767e",
+            "title": null
+          },
+          "summary": {
+            "title": "Handoff from session session-r134-src-mx8s08qhef767e",
+            "bullets": [
+              "Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.",
+              "The source session carries no model-visible messages at capture time."
+            ]
+          }
+        },
+        "team": {
+          "teamSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642",
+          "rootSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642"
+        }
+      },
+      "teamSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642",
+      "rootSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642"
+    },
+    "listRoots": [
+      "session-handoff-27661e4cfa89c36905e7cd04a3a983ac86703c95",
+      "session-handoff-3f0414cb44df53678c6a4a686d808daa5c7fbfe8",
+      "session-handoff-45e94fe628a83a4889c1bc7e56dca5fbc9f94a73",
+      "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642",
+      "session-handoff-7b0a9e0be9b353c10ad57496b0dbe729143fd20a",
+      "session-handoff-837ae358ce3e73e2238be2f9b27d5c40ab1eb80d",
+      "session-handoff-ba89400a20b5e55cec65b2d9d6f590033f5ab797",
+      "session-handoff-ceaa753313cd3745394522249b4afdca50250094",
+      "session-handoff-d3df5326e7e971ded1f58efb9dcef8df8abf1c26",
+      "session-handoff-e39633b9305d5c43650346212f401c64bf304e77",
+      "session-r134-root-mx8qp930d925ae",
+      "session-r134-root-mx8qu9lm53337b",
+      "team-root"
+    ],
+    "createMemberCall": {
+      "toolCall": [
+        {
+          "type": "tool/call",
+          "seq": 29,
+          "time": 1796376199625,
+          "data": {
+            "turn": 2,
+            "step": 1,
+            "callId": "r134-create-mx8s08qhef767e",
+            "name": "team_create_member",
+            "arguments": "{\"rootSessionId\":\"session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642\",\"requestToken\":\"r134-create-mx8s08qhef767e\",\"delegationTemplateId\":\"worker\",\"label\":\"R134 Worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member\"}"
+          }
+        }
+      ],
+      "toolResult": {
+        "turn": 2,
+        "step": 1,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r134-create-mx8s08qhef767e"
+          },
+          "toolCallId": "r134-create-mx8s08qhef767e",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"status\":\"executed\",\"action\":\"create-member\",\"rootSessionId\":\"session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0hf420z0f0kd\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-29c33f74ac2af6361b1b416321a4b234\",\"operationId\":\"op-0ljj5kc0oi32m10fjbhye0gv\",\"replayed\":false,\"ledgerSequence\":21,\"admissionCode\":\"ADMISSION_OPEN\"},\"requestToken\":\"r134-create-mx8s08qhef767e\"}"
+            }
+          ],
+          "isError": false,
+          "id": "6a85e90e-26b7-4437-aac0-e4dd49a5872f"
+        }
+      }
+    },
+    "member": {
+      "instanceId": "inst-0hf420z0f0kd",
+      "childSessionId": "session-team-child-29c33f74ac2af6361b1b416321a4b234",
+      "row": {
+        "activityVersion": 1,
+        "childSessionId": "session-team-child-29c33f74ac2af6361b1b416321a4b234",
+        "createdAt": "2026-12-04T09:23:19.812Z",
+        "instanceId": "inst-0hf420z0f0kd",
+        "label": "R134 Worker",
+        "lifecycle": "CREATED",
+        "rootSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642",
+        "schemaVersion": 1,
+        "templateId": "worker",
+        "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member"
+      },
+      "sessionFile": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-.artifacts-r134-impl-home-trial-workspace-member--/session-team-child-29c33f74ac2af6361b1b416321a4b234/session.v4.jsonl.zstd",
+      "sessionCwd": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member"
+    },
+    "fsTool": {
+      "toolCall": {
+        "turn": 1,
+        "step": 1,
+        "callId": "r134-write-mx8s08qhef767e",
+        "name": "write",
+        "arguments": "{\"file_path\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt\",\"content\":\"R134-E2E-BASH-OK-mx8s08qhef767e\\n\"}"
+      },
+      "toolResult": {
+        "turn": 1,
+        "step": 1,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r134-write-mx8s08qhef767e"
+          },
+          "toolCallId": "r134-write-mx8s08qhef767e",
+          "content": [
+            {
+              "type": "text",
+              "text": "<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"
+            }
+          ],
+          "isError": false,
+          "id": "ef681f67-84e4-4147-b1a0-27800fb3f7a4"
+        },
+        "meta": {
+          "operation": "create",
+          "diffs": []
+        }
+      },
+      "file": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt",
+      "onDisk": "R134-E2E-BASH-OK-mx8s08qhef767e"
+    },
+    "bash": {
+      "toolCall": {
+        "turn": 2,
+        "step": 1,
+        "callId": "r134-bash-mx8s08qhef767e",
+        "name": "bash",
+        "arguments": "{\"command\":\"echo R134-E2E-BASH-OK-mx8s08qhef767e\"}"
+      },
+      "toolResult": {
+        "turn": 2,
+        "step": 1,
+        "message": {
+          "role": "tool",
+          "source": {
+            "kind": "tool",
+            "callId": "r134-bash-mx8s08qhef767e"
+          },
+          "toolCallId": "r134-bash-mx8s08qhef767e",
+          "content": [
+            {
+              "type": "text",
+              "text": "Error: ADMISSION_EXECUTION_UNAUTHORIZED: tool \"bash\" has no compiled tool-level execution authorization (toolBindings[].authorization + execution.executionBoundary); a process the declaration does not authorize is refused"
+            }
+          ],
+          "isError": true,
+          "id": "dd3f8942-cac8-4975-9612-54a8ee947ddf"
+        }
+      },
+      "refusalCode": "ADMISSION_EXECUTION_UNAUTHORIZED",
+      "note": "the shipped trial blueprint authors no toolBindings[]; a Member process call has no compiled execution authorization"
+    },
+    "memberToolTable": {
+      "requestCount": 4,
+      "toolNames": [
+        "bash",
+        "create_goal",
+        "edit",
+        "exit_plan_mode",
+        "get_goal",
+        "glob",
+        "grep",
+        "job_kill",
+        "job_list",
+        "job_output",
+        "present",
+        "read",
+        "read_image",
+        "skill",
+        "team_archive_member",
+        "team_collect",
+        "team_create_member",
+        "team_delegate",
+        "team_follow_up",
+        "team_grant_permission",
+        "team_inspect_config",
+        "team_list_members",
+        "team_list_pending_control",
+        "team_list_templates",
+        "team_report_progress",
+        "team_request_control",
+        "team_resolve_control",
+        "team_revoke_permission",
+        "team_send_message",
+        "todo_write",
+        "update_goal",
+        "write"
+      ]
+    },
+    "projection": {
+      "status": 200,
+      "memberCount": 2
+    },
+    "mockRequestCount": 15,
+    "mockCalls": [
+      {
+        "seq": 0,
+        "class": "other",
+        "model": "deepseek-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "Generate the session title from this JSON array of human messages:\n[{\"seq\":8,\"text\":\"R134 source turn: briefly note the workspace.\"}]",
+        "sawBashSentinelInToolResult": false,
+        "tools": 0
+      },
+      {
+        "seq": 1,
+        "class": "other",
+        "model": "deepseek-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "R134 source turn: briefly note the workspace.\n<system-reminder>\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.\n",
+        "sawBashSentinelInToolResult": false,
+        "tools": 26
+      },
+      {
+        "seq": 2,
+        "class": "root",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "handoff-context handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155\n{\"capturedAt\":\"2026-12-04T09:23:19.288Z\",\"contextToken\":\"handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155\",\"sourceSessionId\":\"session-r134-src-mx8s08qhef767e\",\"summary\":{\"bullets\":[\"Captured 0 message(s) — 0 user, 0 assistant —",
+        "sawBashSentinelInToolResult": false,
+        "tools": 41
+      },
+      {
+        "seq": 3,
+        "class": "other",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "Generate the session title from this JSON array of human messages:\n[{\"seq\":8,\"text\":\"handoff-context handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155\\n{\\\"capturedAt\\\":\\\"2026-12-04T09:23:19.288Z\\\",\\\"contextToken\\\":\\\"handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155\\\",\\\"sourceSessionId\\\":\\\"sess",
+        "sawBashSentinelInToolResult": false,
+        "tools": 0
+      },
+      {
+        "seq": 4,
+        "class": "root",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "R134 leader turn R134-MC-mx8s08qhef767e: create the team worker member from template worker in workspace /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member.",
+        "sawBashSentinelInToolResult": false,
+        "tools": 41
+      },
+      {
+        "seq": 5,
+        "class": "root",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "[object Object]",
+        "sawBashSentinelInToolResult": false,
+        "tools": 41
+      },
+      {
+        "seq": 6,
+        "class": "root",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "R134 leader turn R134-MD-mx8s08qhef767e: delegate to inst-0hf420z0f0kd the write sentinel task.",
+        "sawBashSentinelInToolResult": false,
+        "tools": 41
+      },
+      {
+        "seq": 7,
+        "class": "member",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "[team-work requestToken=r134-delegate-mx8s08qhef767e] R134-MD-mx8s08qhef767e Write the sentinel line into the file and report the result.\n<system-reminder>\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precede",
+        "sawBashSentinelInToolResult": false,
+        "tools": 32
+      },
+      {
+        "seq": 8,
+        "class": "other",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "Generate the session title from this JSON array of human messages:\n[{\"seq\":8,\"text\":\"[team-work requestToken=r134-delegate-mx8s08qhef767e] R134-MD-mx8s08qhef767e Write the sentinel line into the file and report the result.\"}]",
+        "sawBashSentinelInToolResult": false,
+        "tools": 0
+      },
+      {
+        "seq": 9,
+        "class": "member",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "[object Object]",
+        "sawBashSentinelInToolResult": false,
+        "tools": 32
+      },
+      {
+        "seq": 10,
+        "class": "root",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "[object Object]",
+        "sawBashSentinelInToolResult": false,
+        "tools": 41
+      },
+      {
+        "seq": 11,
+        "class": "root",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "R134 leader turn R134-MB-mx8s08qhef767e: delegate to inst-0hf420z0f0kd the bash sentinel task.",
+        "sawBashSentinelInToolResult": false,
+        "tools": 41
+      },
+      {
+        "seq": 12,
+        "class": "member",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "[team-work requestToken=r134-bashdelegate-mx8s08qhef767e] R134-MB-mx8s08qhef767e Run the bash sentinel command and report the output.",
+        "sawBashSentinelInToolResult": false,
+        "tools": 32
+      },
+      {
+        "seq": 13,
+        "class": "member",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "[object Object]",
+        "sawBashSentinelInToolResult": false,
+        "tools": 32
+      },
+      {
+        "seq": 14,
+        "class": "root",
+        "model": "deepseek-v4-flash",
+        "baseUrl": null,
+        "lastRole": "user",
+        "lastText": "[object Object]",
+        "sawBashSentinelInToolResult": false,
+        "tools": 41
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "catalog.list exposes the shipped trial-team blueprint",
+      "ok": true,
+      "detail": "[{\"id\":\"trial-team\"}]"
+    },
+    {
+      "name": "catalog.get(trial-team) parses at schemaVersion 5",
+      "ok": true,
+      "detail": "schemaVersion=5 revision=1"
+    },
+    {
+      "name": "ordinary source session created on the public chat path",
+      "ok": true,
+      "detail": "status=200 {\"type\":\"server-response\",\"rpcId\":\"r134-16fcf9d478b2\",\"result\":{\"ok\":true,\"value\":{\"sessionId\":\"session-r134-src-mx8s08qhef767e\",\"agentPreset\":\"standard\"}}}"
+    },
+    {
+      "name": "ordinary source session accepted its first turn",
+      "ok": true,
+      "detail": "status=200 {\"type\":\"server-response\",\"rpcId\":\"r134-4f29558b2d5b\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}"
+    },
+    {
+      "name": "handoff.prepare read the source session surface",
+      "ok": true,
+      "detail": "status=200 {\"summary\":{\"title\":\"Handoff from session session-r134-src-mx8s08qhef767e\",\"bullets\":[\"Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.\",\"The source session carries no model-visible messages at capture time.\"]},\"sourceSessionId\":\"session-r134-src-mx8s08qhe"
+    },
+    {
+      "name": "handoff.create materialized the trial team (source → live Leader root)",
+      "ok": true,
+      "detail": "status=200 {\"kind\":\"completed\",\"replayed\":false,\"context\":{\"contextToken\":\"handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155\",\"sourceSessionId\":\"session-r134-src-mx8s08qhef767e\",\"capturedAt\":\"2026-12-04T09:23:19.288Z\",\"surface\":{\"createdAt\":\"2026-12-04T09:23:19.244Z\",\"messages\":[],\"metadata\":{\"capturedThroughSeq\":5},\"sessionId\":\"session-r134-src-mx8s08qhef767e\",\"title\":null},\"summary\":{\"title\":\"Handoff from session session-r134-src-mx8s08qhef767e\",\"bullets\":[\"Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.\",\"The source session carries no model-visible messa"
+    },
+    {
+      "name": "team.listRoots enumerates the handoff root",
+      "ok": true,
+      "detail": "[\"session-handoff-27661e4cfa89c36905e7cd04a3a983ac86703c95\",\"session-handoff-3f0414cb44df53678c6a4a686d808daa5c7fbfe8\",\"session-handoff-45e94fe628a83a4889c1bc7e56dca5fbc9f94a73\",\"session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642\",\"session-handoff-7b0a9e0be9b353c10ad57496b0dbe729143fd20a\",\"session-handoff-837ae358ce3e73e2238be2f9b27d5c40ab1eb80d\",\"session-handoff-ba89400a20b5e55cec65b2d9d6f590033f5ab797\",\"session-handoff-ceaa753313cd3745394522249b4afdca50250094\",\"session-handoff-d3df5326e7e971ded1f58efb9dcef8df8abf1c26\",\"session-handoff-e39633b9305d5c43650346212f401c64bf304e77\",\"session-r134-root-mx8qp930d925ae\",\"session-r134-root-mx8qu9lm53337b\",\"team-root\"]"
+    },
+    {
+      "name": "Leader team_create_member prompt accepted on the public chat path",
+      "ok": true,
+      "detail": "status=200 body={\"type\":\"server-response\",\"rpcId\":\"r134-76546c91547a\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}"
+    },
+    {
+      "name": "the Leader model request carries the team-root identity block",
+      "ok": true,
+      "detail": "system head: You are an AI agent powered by DeepSeek Harness.\n\nYou lead this team, and you are the only member that may create, delegate to,\narchive and restore other members.\n\nAvailable teammates in this blueprin"
+    },
+    {
+      "name": "team_create_member produced a tool/result (no ACTIVATION_* failure)",
+      "ok": true,
+      "detail": "{\"turn\":2,\"step\":1,\"message\":{\"role\":\"tool\",\"source\":{\"kind\":\"tool\",\"callId\":\"r134-create-mx8s08qhef767e\"},\"toolCallId\":\"r134-create-mx8s08qhef767e\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"executed\\\",\\\"action\\\":\\\"create-member\\\",\\\"rootSessionId\\\":\\\"session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642\\\",\\\"callerRole\\\":\\\"leader\\\",\\\"effect\\\":{\\\"kind\\\":\\\"member-activated\\\",\\\"instanceId\\\":\\\"inst-0hf420z0f0kd\\\",\\\"templateId\\\":\\\"worker\\\",\\\"childSessionId\\\":\\\"session-team-child-29c33f74ac2af6361b1b416321a4b234\\\",\\\"operationId\\\":\\\"op-0ljj5kc0oi32m10fjbhye0gv\\\",\\\"replayed\\\":false,\\\"ledgerSeq"
+    },
+    {
+      "name": "exactly one non-leader MemberInstance row exists for the root",
+      "ok": true,
+      "detail": "[\"inst-0hf420z0f0kd\"]"
+    },
+    {
+      "name": "member child session artifact exists (a real DSH session)",
+      "ok": true,
+      "detail": "{\"id\":\"session-team-child-29c33f74ac2af6361b1b416321a4b234\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member\"}"
+    },
+    {
+      "name": "Leader team_delegate (write task) prompt accepted on the public chat path",
+      "ok": true,
+      "detail": "status=200 body={\"type\":\"server-response\",\"rpcId\":\"r134-90ffe7625af3\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}"
+    },
+    {
+      "name": "Leader write-delegate turn settled (assistant ack durable in the root)",
+      "ok": true,
+      "detail": "ack present"
+    },
+    {
+      "name": "the Member issued a real fs tool call (write)",
+      "ok": true,
+      "detail": "{\"turn\":1,\"step\":1,\"callId\":\"r134-write-mx8s08qhef767e\",\"name\":\"write\",\"arguments\":\"{\\\"file_path\\\":\\\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt\\\",\\\"content\\\":\\\"R134-E2E-BASH-OK-mx8s08qhef767e\\\\n\\\"}\"}"
+    },
+    {
+      "name": "the real write tool call succeeded (no terminal / activation error)",
+      "ok": true,
+      "detail": "{\"turn\":1,\"step\":1,\"message\":{\"role\":\"tool\",\"source\":{\"kind\":\"tool\",\"callId\":\"r134-write-mx8s08qhef767e\"},\"toolCallId\":\"r134-write-mx8s08qhef767e\",\"content\":[{\"type\":\"text\",\"text\":\"<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt</path>\\n<type>file</type>\\n<content>\\nCreated file\\n</content>\"}],\"isError\":false,\"id\":\"ef681f67-84e4-4147-b1a0-27800fb3f7a4\"},\"meta\":{\"operation\":\"create\",\"diffs\":[]}}"
+    },
+    {
+      "name": "the write landed on disk inside the Member workspace with the sentinel",
+      "ok": true,
+      "detail": "{\"file\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt\",\"onDisk\":\"R134-E2E-BASH-OK-mx8s08qhef767e\"}"
+    },
+    {
+      "name": "Leader team_delegate (bash task) prompt accepted on the public chat path",
+      "ok": true,
+      "detail": "status=200 body={\"type\":\"server-response\",\"rpcId\":\"r134-fa5ce04632c3\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}"
+    },
+    {
+      "name": "Leader bash-delegate turn settled (assistant ack durable in the root)",
+      "ok": true,
+      "detail": "ack present"
+    },
+    {
+      "name": "the Member bash call is refused by declaration (ADMISSION_EXECUTION_UNAUTHORIZED, measured)",
+      "ok": true,
+      "detail": "{\"turn\":2,\"step\":1,\"message\":{\"role\":\"tool\",\"source\":{\"kind\":\"tool\",\"callId\":\"r134-bash-mx8s08qhef767e\"},\"toolCallId\":\"r134-bash-mx8s08qhef767e\",\"content\":[{\"type\":\"text\",\"text\":\"Error: ADMISSION_EXECUTION_UNAUTHORIZED: tool \\\"bash\\\" has no compiled tool-level execution authorization (toolBindings[].authorization + execution.executionBoundary); a process the declaration does not authorize is refused\"}],\"isError\":true,\"id\":\"dd3f8942-cac8-4975-9612-54a8ee947ddf\"}}"
+    },
+    {
+      "name": "the Member model request carries the fs tool it actually called (write)",
+      "ok": true,
+      "detail": "[\"bash\",\"create_goal\",\"edit\",\"exit_plan_mode\",\"get_goal\",\"glob\",\"grep\",\"job_kill\",\"job_list\",\"job_output\",\"present\",\"read\",\"read_image\",\"skill\",\"team_archive_member\",\"team_collect\",\"team_create_member\",\"team_delegate\",\"team_follow_up\",\"team_grant_permission\",\"team_inspect_config\",\"team_list_members\",\"team_list_pending_control\",\"team_list_templates\",\"team_report_progress\",\"team_request_control\",\"team_resolve_control\",\"team_revoke_permission\",\"team_send_message\",\"todo_write\",\"update_goal\",\"write\"]"
+    },
+    {
+      "name": "team.getProjection reports at least one Member",
+      "ok": true,
+      "detail": "{\"status\":200,\"memberCount\":2}"
+    }
+  ],
+  "calls": [
+    {
+      "at": "2026-12-04T09:23:19.203Z",
+      "method": "catalog.list",
+      "version": 1,
+      "status": 200,
+      "body": {
+        "type": "server-response",
+        "rpcId": "r134-503d006e9292",
+        "result": {
+          "ok": true,
+          "value": {
+            "data": {
+              "blueprints": [
+                {
+                  "blueprintId": "trial-team",
+                  "revisions": [
+                    1
+                  ],
+                  "revisionStates": [
+                    {
+                      "revision": 1,
+                      "schemaVersion": 5,
+                      "migrationState": "current"
+                    }
+                  ]
+                }
+              ]
+            },
+            "provenance": {
+              "origin": "team-remote",
+              "method": "catalog.list",
+              "endpoint": "catalog.list",
+              "contractVersion": 1,
+              "requestToken": null,
+              "projectionGeneration": null,
+              "effectSequence": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T09:23:19.226Z",
+      "method": "catalog.get",
+      "version": 1,
+      "status": 200,
+      "body": {
+        "type": "server-response",
+        "rpcId": "r134-8cce5fc40bf1",
+        "result": {
+          "ok": true,
+          "value": {
+            "data": {
+              "blueprint": {
+                "schemaVersion": 5,
+                "blueprintId": "trial-team",
+                "revision": "1",
+                "contentHash": "sha256:a6d6db41b0f9d8c9764b500ed643daf824bbd794dc8a33465daa98249907e9db",
+                "leader": {
+                  "templateId": "leader",
+                  "persona": "You lead this team, and you are the only member that may create, delegate to,\narchive and restore other members.\n\nAvailable teammates in this blueprint:\n  - worker : does the hands-on work (files inside the trial workspace, bash).\n  - officer: independent reviewer/approver for control requests.\n\nOperating rules:\n  1. Delegate concrete work with team_delegate instead of doing it yourself.\n  2. Read results with team_collect; reply to a member with team_send_message.\n  3. When a member asks for something outside its lane, the request surfaces\n     through the control plane: inspect it with team_list_pending_control and\n     decide with team_resolve_control (allow or deny, with a reason).\n  4. If the operator asks you to prove the denial path, delegate the exact\n     out-of-lane operation and let the runtime refuse it; do not rephrase it\n     into an in-lane operation to make it succeed."
+                },
+                "members": [
+                  {
+                    "templateId": "worker",
+                    "persona": "You are the Worker on this team. Read and write only inside your workspace;\nanything outside it is refused by the runtime and you must report the\nrefusal rather than retry it another way. Do the task you were delegated,\nreport progress, and finish with a short result summary.",
+                    "displayName": "Worker"
+                  },
+                  {
+                    "templateId": "officer",
+                    "persona": "You are the Officer on this team. You do not do the Worker's task. When a\ncontrol request is routed to you, read the exact request, judge it against\nthe team's rules, and resolve it (allow or deny) with a one-line reason.",
+                    "displayName": "Officer"
+                  }
+                ],
+                "requirements": [],
+                "policyStates": [
+                  {
+                    "id": "default",
+                    "fields": [],
+                    "description": "Default state."
+                  }
+                ],
+                "displayName": "Trial Team (Leader + Worker + Officer)",
+                "description": "Owner trial team: one Leader, one Worker, one Officer; Member I/O confined to one workspace.",
+                "quotas": {
+                  "team": {
+                    "maxInstances": 12,
+                    "maxConcurrent": 12
+                  },
+                  "members": {
+                    "maxInstances": 4,
+                    "maxConcurrent": 4
+                  }
+                }
+              }
+            },
+            "provenance": {
+              "origin": "team-remote",
+              "method": "catalog.get",
+              "endpoint": "catalog.get",
+              "contractVersion": 1,
+              "requestToken": null,
+              "projectionGeneration": null,
+              "effectSequence": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T09:23:19.265Z",
+      "method": "handoff.prepare",
+      "version": 1,
+      "status": 200,
+      "body": {
+        "type": "server-response",
+        "rpcId": "r134-fb94b94b3e06",
+        "result": {
+          "ok": true,
+          "value": {
+            "data": {
+              "summary": {
+                "title": "Handoff from session session-r134-src-mx8s08qhef767e",
+                "bullets": [
+                  "Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.",
+                  "The source session carries no model-visible messages at capture time."
+                ]
+              },
+              "sourceSessionId": "session-r134-src-mx8s08qhef767e"
+            },
+            "provenance": {
+              "origin": "team-remote",
+              "method": "handoff.prepare",
+              "endpoint": "handoff.prepare",
+              "contractVersion": 1,
+              "requestToken": null,
+              "projectionGeneration": null,
+              "effectSequence": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T09:23:19.285Z",
+      "method": "handoff.create",
+      "version": 1,
+      "status": 200,
+      "body": {
+        "type": "server-response",
+        "rpcId": "r134-b549e775457f",
+        "result": {
+          "ok": true,
+          "value": {
+            "data": {
+              "state": {
+                "kind": "completed",
+                "replayed": false,
+                "context": {
+                  "contextToken": "handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155",
+                  "sourceSessionId": "session-r134-src-mx8s08qhef767e",
+                  "capturedAt": "2026-12-04T09:23:19.288Z",
+                  "surface": {
+                    "createdAt": "2026-12-04T09:23:19.244Z",
+                    "messages": [],
+                    "metadata": {
+                      "capturedThroughSeq": 5
+                    },
+                    "sessionId": "session-r134-src-mx8s08qhef767e",
+                    "title": null
+                  },
+                  "summary": {
+                    "title": "Handoff from session session-r134-src-mx8s08qhef767e",
+                    "bullets": [
+                      "Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.",
+                      "The source session carries no model-visible messages at capture time."
+                    ]
+                  }
+                },
+                "team": {
+                  "teamSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642",
+                  "rootSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642"
+                }
+              }
+            },
+            "provenance": {
+              "origin": "team-remote",
+              "method": "handoff.create",
+              "endpoint": "handoff.create",
+              "contractVersion": 1,
+              "requestToken": "r134-handoff-mx8s08qhef767e",
+              "projectionGeneration": null,
+              "effectSequence": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T09:23:19.572Z",
+      "method": "team.listRoots",
+      "version": 3,
+      "status": 200,
+      "body": {
+        "type": "server-response",
+        "rpcId": "r134-0ba80c5cafff",
+        "result": {
+          "ok": true,
+          "value": {
+            "data": {
+              "roots": [
+                {
+                  "rootSessionId": "session-handoff-27661e4cfa89c36905e7cd04a3a983ac86703c95",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T09:19:03.238Z",
+                  "generation": 7,
+                  "memberCount": 1
+                },
+                {
+                  "rootSessionId": "session-handoff-3f0414cb44df53678c6a4a686d808daa5c7fbfe8",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T09:03:28.496Z",
+                  "generation": 3,
+                  "memberCount": 1
+                },
+                {
+                  "rootSessionId": "session-handoff-45e94fe628a83a4889c1bc7e56dca5fbc9f94a73",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T08:57:14.428Z",
+                  "generation": 1,
+                  "memberCount": 0
+                },
+                {
+                  "rootSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T09:23:19.288Z",
+                  "generation": 1,
+                  "memberCount": 0
+                },
+                {
+                  "rootSessionId": "session-handoff-7b0a9e0be9b353c10ad57496b0dbe729143fd20a",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T08:59:43.369Z",
+                  "generation": 1,
+                  "memberCount": 0
+                },
+                {
+                  "rootSessionId": "session-handoff-837ae358ce3e73e2238be2f9b27d5c40ab1eb80d",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T08:52:44.705Z",
+                  "generation": 1,
+                  "memberCount": 0
+                },
+                {
+                  "rootSessionId": "session-handoff-ba89400a20b5e55cec65b2d9d6f590033f5ab797",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T08:53:17.505Z",
+                  "generation": 1,
+                  "memberCount": 0
+                },
+                {
+                  "rootSessionId": "session-handoff-ceaa753313cd3745394522249b4afdca50250094",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T09:05:51.949Z",
+                  "generation": 7,
+                  "memberCount": 1
+                },
+                {
+                  "rootSessionId": "session-handoff-d3df5326e7e971ded1f58efb9dcef8df8abf1c26",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T09:22:48.399Z",
+                  "generation": 11,
+                  "memberCount": 1
+                },
+                {
+                  "rootSessionId": "session-handoff-e39633b9305d5c43650346212f401c64bf304e77",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T08:57:56.166Z",
+                  "generation": 1,
+                  "memberCount": 0
+                },
+                {
+                  "rootSessionId": "session-r134-root-mx8qp930d925ae",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T08:46:47.364Z",
+                  "generation": 1,
+                  "memberCount": 0
+                },
+                {
+                  "rootSessionId": "session-r134-root-mx8qu9lm53337b",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T08:50:41.316Z",
+                  "generation": 1,
+                  "memberCount": 0
+                },
+                {
+                  "rootSessionId": "team-root",
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "createdAt": "2026-12-04T08:32:06.746Z",
+                  "generation": 2,
+                  "memberCount": 0
+                }
+              ]
+            },
+            "provenance": {
+              "origin": "team-remote",
+              "method": "team.listRoots",
+              "endpoint": "team.listRoots",
+              "contractVersion": 3,
+              "requestToken": null,
+              "projectionGeneration": null,
+              "effectSequence": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T09:23:22.134Z",
+      "method": "team.getProjection",
+      "version": 6,
+      "status": 200,
+      "body": {
+        "type": "server-response",
+        "rpcId": "r134-a9c68709be8f",
+        "result": {
+          "ok": true,
+          "value": {
+            "data": {
+              "projection": {
+                "schemaVersion": 2,
+                "teamSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642",
+                "blueprint": {
+                  "blueprintId": "trial-team",
+                  "revision": "1",
+                  "contentHash": "sha256:a6d6db41b0f9d8c9764b500ed643daf824bbd794dc8a33465daa98249907e9db"
+                },
+                "generation": 11,
+                "generatedAt": "2026-12-04T09:23:22.147Z",
+                "root": {
+                  "teamSessionId": "session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642",
+                  "createdAt": "2026-12-04T09:23:19.288Z",
+                  "policyState": "default",
+                  "admission": "OPEN",
+                  "compatibility": {
+                    "status": "OPEN",
+                    "probeGeneration": 1,
+                    "requirementFingerprint": "none",
+                    "environmentFingerprint": "fp-v1:ae11d8f689bbb7b0",
+                    "warningCount": 0,
+                    "fatalCount": 0,
+                    "acknowledgedWarningCount": 0,
+                    "lastProbedAt": "2026-12-04T09:23:19.710Z"
+                  },
+                  "creationBudgetConsumed": 0,
+                  "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                  "handoffSourceSessionId": "session-r134-src-mx8s08qhef767e"
+                },
+                "templates": [
+                  {
+                    "kind": "leader",
+                    "templateId": "leader",
+                    "displayName": "leader",
+                    "contextPolicy": "persistent"
+                  },
+                  {
+                    "kind": "member",
+                    "templateId": "worker",
+                    "displayName": "Worker",
+                    "contextPolicy": "persistent",
+                    "instanceQuota": 4
+                  },
+                  {
+                    "kind": "member",
+                    "templateId": "officer",
+                    "displayName": "Officer",
+                    "contextPolicy": "persistent",
+                    "instanceQuota": 4
+                  }
+                ],
+                "members": [
+                  {
+                    "instanceId": "inst-0hf420z0f0kd",
+                    "templateId": "worker",
+                    "label": "R134 Worker",
+                    "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member",
+                    "createdAt": "2026-12-04T09:23:19.812Z",
+                    "lifecycle": "SETTLED",
+                    "contextPolicy": "persistent",
+                    "effectiveConfig": {
+                      "model": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "workspace": {
+                        "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member",
+                        "source": "instance-creation",
+                        "state": "locked",
+                        "locked": true
+                      },
+                      "permissions": {},
+                      "autonomy": {
+                        "value": null,
+                        "source": "autonomy-overlay",
+                        "state": "inherited"
+                      }
+                    },
+                    "liveActivity": {
+                      "residency": "resident",
+                      "lastActivityAt": "2026-12-04T09:23:22.147Z"
+                    },
+                    "childSessionId": "session-team-child-29c33f74ac2af6361b1b416321a4b234",
+                    "modelState": {
+                      "current": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "provenance": {
+                        "layer": "unspecified",
+                        "origin": "static",
+                        "recordId": null,
+                        "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+                      },
+                      "availability": "available"
+                    }
+                  },
+                  {
+                    "instanceId": "inst-leader",
+                    "templateId": "leader",
+                    "label": "leader",
+                    "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                    "createdAt": "2026-12-04T09:23:19.340Z",
+                    "lifecycle": "RUNNING",
+                    "contextPolicy": "persistent",
+                    "effectiveConfig": {
+                      "model": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "workspace": {
+                        "value": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace",
+                        "source": "blueprint",
+                        "state": "locked",
+                        "locked": true
+                      },
+                      "permissions": {},
+                      "autonomy": {
+                        "value": null,
+                        "source": "autonomy-overlay",
+                        "state": "inherited"
+                      }
+                    },
+                    "liveActivity": {
+                      "residency": "resident",
+                      "lastActivityAt": "2026-12-04T09:23:22.147Z"
+                    },
+                    "modelState": {
+                      "current": {
+                        "value": "deepseek-official/deepseek-v4-flash",
+                        "source": "capability",
+                        "state": "inherited"
+                      },
+                      "provenance": {
+                        "layer": "unspecified",
+                        "origin": "static",
+                        "recordId": null,
+                        "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+                      },
+                      "availability": "available"
+                    }
+                  }
+                ],
+                "ledger": {
+                  "latestSequence": 29,
+                  "totalEntries": 9,
+                  "byCategory": {
+                    "team": 2,
+                    "member": 1,
+                    "lifecycle": 2,
+                    "message": 0,
+                    "control": 0,
+                    "policy": 0,
+                    "compatibility": 0,
+                    "progress": 4
+                  },
+                  "pendingControlCount": 0
+                },
+                "durableGeneration": 11,
+                "liveToken": "lt-v1-7575915528444ede417e6753fdadd2b3ff7b4cccc2d209a1aa7d61a50f5cda55"
+              }
+            },
+            "provenance": {
+              "origin": "team-remote",
+              "method": "team.getProjection",
+              "endpoint": "team.getProjection",
+              "contractVersion": 6,
+              "requestToken": null,
+              "projectionGeneration": 11,
+              "effectSequence": null
+            }
+          }
+        }
+      }
+    }
+  ],
+  "runLog": [
+    "2026-12-04T09:23:17.182Z mock: mock: listening on 127.0.0.1:45155",
+    "2026-12-04T09:23:17.182Z mock model on 127.0.0.1:45155",
+    "2026-12-04T09:23:19.187Z host booted on http://127.0.0.1:3182 (token redacted in evidence); /team-remote MOUNTED",
+    "2026-12-04T09:23:19.203Z auth cookie exchanged",
+    "2026-12-04T09:23:19.226Z CHECK PASS catalog.list exposes the shipped trial-team blueprint :: [{\"id\":\"trial-team\"}]",
+    "2026-12-04T09:23:19.238Z CHECK PASS catalog.get(trial-team) parses at schemaVersion 5 :: schemaVersion=5 revision=1",
+    "2026-12-04T09:23:19.254Z CHECK PASS ordinary source session created on the public chat path :: status=200 {\"type\":\"server-response\",\"rpcId\":\"r134-16fcf9d478b2\",\"result\":{\"ok\":true,\"value\":{\"sessionId\":\"session-r134-src-mx8s08qhef767e\",\"agentPreset\":\"standard\"}}}",
+    "2026-12-04T09:23:19.265Z CHECK PASS ordinary source session accepted its first turn :: status=200 {\"type\":\"server-response\",\"rpcId\":\"r134-4f29558b2d5b\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}",
+    "2026-12-04T09:23:19.285Z CHECK PASS handoff.prepare read the source session surface :: status=200 {\"summary\":{\"title\":\"Handoff from session session-r134-src-mx8s08qhef767e\",\"bullets\":[\"Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.\",\"The source session carries no model-visible messages at capture time.\"]},\"sourceSessionId\":\"session-r134-src-mx8s08qhe",
+    "2026-12-04T09:23:19.476Z mock: mock: 1 [messages] text reply (25 chars): \"R134 title mx8s08qhef767e\"",
+    "2026-12-04T09:23:19.478Z mock: mock: 2 [messages] text reply (22 chars): \"mx8s08qhef767e_DEFAULT\"",
+    "2026-12-04T09:23:19.527Z mock: mock: 3 [messages] text reply (27 chars): \"mx8s08qhef767e_LEAD_DEFAULT\"",
+    "2026-12-04T09:23:19.527Z mock: mock: 4 [messages] text reply (25 chars): \"R134 title mx8s08qhef767e\"",
+    "2026-12-04T09:23:19.572Z CHECK PASS handoff.create materialized the trial team (source → live Leader root) :: status=200 {\"kind\":\"completed\",\"replayed\":false,\"context\":{\"contextToken\":\"handoff-ctx-8af536fe3dcc464269a3abf8cb6a193be9d13155\",\"sourceSessionId\":\"session-r134-src-mx8s08qhef767e\",\"capturedAt\":\"2026-12-04T09:23:19.288Z\",\"surface\":{\"createdAt\":\"2026-12-04T09:23:19.244Z\",\"messages\":[],\"metadata\":{\"capturedThroughSeq\":5},\"sessionId\":\"session-r134-src-mx8s08qhef767e\",\"title\":null},\"summary\":{\"title\":\"Handoff from session session-r134-src-mx8s08qhef767e\",\"bullets\":[\"Captured 0 message(s) — 0 user, 0 assistant — at 2026-12-04T09:23:19.244Z through log seq 5.\",\"The source session carries no model-visible messa",
+    "2026-12-04T09:23:19.577Z CHECK PASS team.listRoots enumerates the handoff root :: [\"session-handoff-27661e4cfa89c36905e7cd04a3a983ac86703c95\",\"session-handoff-3f0414cb44df53678c6a4a686d808daa5c7fbfe8\",\"session-handoff-45e94fe628a83a4889c1bc7e56dca5fbc9f94a73\",\"session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642\",\"session-handoff-7b0a9e0be9b353c10ad57496b0dbe729143fd20a\",\"session-handoff-837ae358ce3e73e2238be2f9b27d5c40ab1eb80d\",\"session-handoff-ba89400a20b5e55cec65b2d9d6f590033f5ab797\",\"session-handoff-ceaa753313cd3745394522249b4afdca50250094\",\"session-handoff-d3df5326e7e971ded1f58efb9dcef8df8abf1c26\",\"session-handoff-e39633b9305d5c43650346212f401c64bf304e77\",\"session-r134-root-mx8qp930d925ae\",\"session-r134-root-mx8qu9lm53337b\",\"team-root\"]",
+    "2026-12-04T09:23:19.585Z CHECK PASS Leader team_create_member prompt accepted on the public chat path :: status=200 body={\"type\":\"server-response\",\"rpcId\":\"r134-76546c91547a\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}",
+    "2026-12-04T09:23:19.621Z mock: mock: 5 [messages] tool-call reply: team_create_member",
+    "2026-12-04T09:23:19.868Z mock: mock: 6 [messages] text reply (31 chars): \"R134-MC-mx8s08qhef767e_LEAD_ACK\"",
+    "2026-12-04T09:23:20.085Z CHECK PASS the Leader model request carries the team-root identity block :: system head: You are an AI agent powered by DeepSeek Harness.\n\nYou lead this team, and you are the only member that may create, delegate to,\narchive and restore other members.\n\nAvailable teammates in this blueprin",
+    "2026-12-04T09:23:20.090Z CHECK PASS team_create_member produced a tool/result (no ACTIVATION_* failure) :: {\"turn\":2,\"step\":1,\"message\":{\"role\":\"tool\",\"source\":{\"kind\":\"tool\",\"callId\":\"r134-create-mx8s08qhef767e\"},\"toolCallId\":\"r134-create-mx8s08qhef767e\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"executed\\\",\\\"action\\\":\\\"create-member\\\",\\\"rootSessionId\\\":\\\"session-handoff-55b73511a8be9ca70351394d8e21e51cdbd30642\\\",\\\"callerRole\\\":\\\"leader\\\",\\\"effect\\\":{\\\"kind\\\":\\\"member-activated\\\",\\\"instanceId\\\":\\\"inst-0hf420z0f0kd\\\",\\\"templateId\\\":\\\"worker\\\",\\\"childSessionId\\\":\\\"session-team-child-29c33f74ac2af6361b1b416321a4b234\\\",\\\"operationId\\\":\\\"op-0ljj5kc0oi32m10fjbhye0gv\\\",\\\"replayed\\\":false,\\\"ledgerSeq",
+    "2026-12-04T09:23:20.094Z CHECK PASS exactly one non-leader MemberInstance row exists for the root :: [\"inst-0hf420z0f0kd\"]",
+    "2026-12-04T09:23:20.096Z CHECK PASS member child session artifact exists (a real DSH session) :: {\"id\":\"session-team-child-29c33f74ac2af6361b1b416321a4b234\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member\"}",
+    "2026-12-04T09:23:20.104Z CHECK PASS Leader team_delegate (write task) prompt accepted on the public chat path :: status=200 body={\"type\":\"server-response\",\"rpcId\":\"r134-90ffe7625af3\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}",
+    "2026-12-04T09:23:20.133Z mock: mock: 7 [messages] tool-call reply: team_delegate",
+    "2026-12-04T09:23:20.325Z mock: mock: 8 [messages] tool-call reply: write",
+    "2026-12-04T09:23:20.326Z mock: mock: 9 [messages] text reply (25 chars): \"R134 title mx8s08qhef767e\"",
+    "2026-12-04T09:23:20.458Z mock: mock: 10 [messages] text reply (30 chars): \"R134-MD-mx8s08qhef767e_MEM_ACK\"",
+    "2026-12-04T09:23:20.679Z mock: mock: 11 [messages] text reply (31 chars): \"R134-MD-mx8s08qhef767e_LEAD_ACK\"",
+    "2026-12-04T09:23:21.108Z CHECK PASS Leader write-delegate turn settled (assistant ack durable in the root) :: ack present",
+    "2026-12-04T09:23:21.113Z CHECK PASS the Member issued a real fs tool call (write) :: {\"turn\":1,\"step\":1,\"callId\":\"r134-write-mx8s08qhef767e\",\"name\":\"write\",\"arguments\":\"{\\\"file_path\\\":\\\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt\\\",\\\"content\\\":\\\"R134-E2E-BASH-OK-mx8s08qhef767e\\\\n\\\"}\"}",
+    "2026-12-04T09:23:21.114Z CHECK PASS the real write tool call succeeded (no terminal / activation error) :: {\"turn\":1,\"step\":1,\"message\":{\"role\":\"tool\",\"source\":{\"kind\":\"tool\",\"callId\":\"r134-write-mx8s08qhef767e\"},\"toolCallId\":\"r134-write-mx8s08qhef767e\",\"content\":[{\"type\":\"text\",\"text\":\"<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt</path>\\n<type>file</type>\\n<content>\\nCreated file\\n</content>\"}],\"isError\":false,\"id\":\"ef681f67-84e4-4147-b1a0-27800fb3f7a4\"},\"meta\":{\"operation\":\"create\",\"diffs\":[]}}",
+    "2026-12-04T09:23:21.114Z CHECK PASS the write landed on disk inside the Member workspace with the sentinel :: {\"file\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/trial-workspace/member/r134-sentinel-mx8s08qhef767e.txt\",\"onDisk\":\"R134-E2E-BASH-OK-mx8s08qhef767e\"}",
+    "2026-12-04T09:23:21.123Z CHECK PASS Leader team_delegate (bash task) prompt accepted on the public chat path :: status=200 body={\"type\":\"server-response\",\"rpcId\":\"r134-fa5ce04632c3\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}",
+    "2026-12-04T09:23:21.159Z mock: mock: 12 [messages] tool-call reply: team_delegate",
+    "2026-12-04T09:23:21.328Z mock: mock: 13 [messages] tool-call reply: bash",
+    "2026-12-04T09:23:21.438Z mock: mock: 14 [messages] text reply (30 chars): \"R134-MB-mx8s08qhef767e_MEM_ACK\"",
+    "2026-12-04T09:23:21.612Z mock: mock: 15 [messages] text reply (31 chars): \"R134-MB-mx8s08qhef767e_LEAD_ACK\"",
+    "2026-12-04T09:23:22.127Z CHECK PASS Leader bash-delegate turn settled (assistant ack durable in the root) :: ack present",
+    "2026-12-04T09:23:22.134Z CHECK PASS the Member bash call is refused by declaration (ADMISSION_EXECUTION_UNAUTHORIZED, measured) :: {\"turn\":2,\"step\":1,\"message\":{\"role\":\"tool\",\"source\":{\"kind\":\"tool\",\"callId\":\"r134-bash-mx8s08qhef767e\"},\"toolCallId\":\"r134-bash-mx8s08qhef767e\",\"content\":[{\"type\":\"text\",\"text\":\"Error: ADMISSION_EXECUTION_UNAUTHORIZED: tool \\\"bash\\\" has no compiled tool-level execution authorization (toolBindings[].authorization + execution.executionBoundary); a process the declaration does not authorize is refused\"}],\"isError\":true,\"id\":\"dd3f8942-cac8-4975-9612-54a8ee947ddf\"}}",
+    "2026-12-04T09:23:22.134Z CHECK PASS the Member model request carries the fs tool it actually called (write) :: [\"bash\",\"create_goal\",\"edit\",\"exit_plan_mode\",\"get_goal\",\"glob\",\"grep\",\"job_kill\",\"job_list\",\"job_output\",\"present\",\"read\",\"read_image\",\"skill\",\"team_archive_member\",\"team_collect\",\"team_create_member\",\"team_delegate\",\"team_follow_up\",\"team_grant_permission\",\"team_inspect_config\",\"team_list_members\",\"team_list_pending_control\",\"team_list_templates\",\"team_report_progress\",\"team_request_control\",\"team_resolve_control\",\"team_revoke_permission\",\"team_send_message\",\"todo_write\",\"update_goal\",\"write\"]",
+    "2026-12-04T09:23:22.151Z CHECK PASS team.getProjection reports at least one Member :: {\"status\":200,\"memberCount\":2}"
+  ]
+}

@@ -1,0 +1,35 @@
+2026-12-06T12:41:26.385Z boot EG1 ok
+http=200 out=E-create.json
+2026-12-06T12:41:27.249Z E team.create http=200 out=E-create.json
+2026-12-06T12:41:27.272Z E create ok=true
+http=200 out=E-prompt.json
+2026-12-06T12:41:27.320Z E session/prompt http=200 out=E-prompt.json
+2026-12-06T12:41:27.325Z E prompt body={"type":"server-response","rpcId":"rpc-1796560887296944869-4","result":{"ok":true,"value":{"accepted":true}}}
+2026-12-06T12:41:27.555Z poll i=1 worker= hello=no decision=[]
+2026-12-06T12:41:32.830Z poll i=2 worker=session-team-child-46a8d6f hello=no decision=[]
+2026-12-06T12:41:38.675Z poll i=3 worker=session-team-child-46a8d6f hello=hello decision=[{"seq":19,"decision":"allow"}]
+2026-12-06T12:41:38.108Z hello+decision seen, turnEnd=open intervalClosed=false
+2026-12-06T12:41:43.414Z poll i=4 worker=session-team-child-46a8d6f hello=hello decision=[{"seq":19,"decision":"allow"}]
+2026-12-06T12:41:43.467Z hello+decision seen, turnEnd=end intervalClosed=true
+2026-12-06T12:41:43.471Z E polling done done=1
+http=200 out=E2-agentpresets-list.json
+2026-12-06T12:41:43.762Z E2 agentPresets/list http=200 out=E2-agentpresets-list.json
+2026-12-06T12:41:43.768Z E2 list body={"type":"server-response","rpcId":"rpc-1796560903748531674-4","result":{"ok":true,"value":{"presets":[{"id":"standard","order":1,"isDefault":true},{"id":"ptc","order":2,"isDefault":false},{"id":"minimal","order":3,"isDefault":false},{"id":"cordis","order":4,"isDefault":false},{"id":"a5sf-governed-member","order":50,"isDefault":false},{"id":"team-standard","order":60,"isDefault":false},{"id":"team-cordis","order":61,"isDefault":false}]}}}
+http=200 out=E2-preset-team-standard.json
+2026-12-06T12:41:43.784Z E2 read team-standard http=200 out=E2-preset-team-standard.json
+team-standard result.ok=true valueType=object textLen=5598 lines=1
+http=200 out=E2-preset-team-cordis.json
+2026-12-06T12:41:43.819Z E2 read team-cordis http=200 out=E2-preset-team-cordis.json
+team-cordis result.ok=true valueType=object textLen=5480 lines=1
+2026-12-06T12:41:43.841Z G start (E done=1)
+sample 1 runningMembers=1 runningSessions=1 pendingControl=0
+sample 2 runningMembers=1 runningSessions=1 pendingControl=0
+sample 3 runningMembers=1 runningSessions=0 pendingControl=0
+sample 4 runningMembers=1 runningSessions=0 pendingControl=0
+sample 5 runningMembers=1 runningSessions=0 pendingControl=0
+sample 6 runningMembers=1 runningSessions=0 pendingControl=0
+operations all=10 matching=2 phases=COMMITTED,COMMITTED
+orphan child sessions=8 session-team-child-227742bfeef0283b04ed101103746836(31759B,seqs=[29],inWs=false) session-team-child-3341fe55dd0d3a44e73d966acc48a0eb(363B,seqs=[2],inWs=false) session-team-child-3941bb97f2659a6dde3e86d1da97824e(362B,seqs=[2],inWs=false) session-team-child-46a8d6f0155eac58dd160a66a0df2384(25543B,seqs=[27],inWs=false) session-team-child-80eddb9eab2c1c52703e5e801df4b150(358B,seqs=[2],inWs=false) session-team-child-af41b4178cb99c4dd1634ea5b0a4440d(364B,seqs=[2],inWs=false) session-team-child-e899c4025fb8a19be3ff6cfbb626cc76(440B,seqs=[3],inWs=false) session-team-child-fb864e7ca8c00d92dfbaad21728394e0(24402B,seqs=[2],inWs=false)
+F prepared=0 totalOps=10 phases=COMMITTED,COMMITTED,FAILED,FAILED,COMMITTED,COMMITTED,COMMITTED,COMMITTED,COMMITTED,COMMITTED
+2026-12-06T12:42:40.656Z teardown: no live pid for r189-w2 (already down?) teardown r189-w2: portAfter=000 ss=EMPTY 
+2026-12-06T12:42:40.668Z EG done done=1 portAfter=000 ss=EMPTY

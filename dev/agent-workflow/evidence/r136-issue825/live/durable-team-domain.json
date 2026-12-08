@@ -1,0 +1,89 @@
+{
+  "tables": {
+    "schema_meta": {
+      "rows": 10
+    },
+    "team_sessions": {
+      "rows": 2
+    },
+    "member_instances": {
+      "rows": 4
+    },
+    "session_bindings": {
+      "rows": 4
+    },
+    "overrides": {
+      "rows": 0
+    },
+    "compatibility": {
+      "rows": 2
+    },
+    "operations": {
+      "rows": 2
+    },
+    "ledger": {
+      "rows": 3
+    },
+    "blueprint_registry": {
+      "rows": 1
+    },
+    "permission_overlays": {
+      "rows": 0
+    }
+  },
+  "raw": {
+    "unit": {
+      "name": "team_domain",
+      "version": 2
+    },
+    "global": null,
+    "tables": {
+      "schema_meta": {
+        "schema_meta": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.611Z\",\"store\":\"schema_meta\",\"version\":2}",
+        "team_sessions": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.648Z\",\"store\":\"team_sessions\",\"version\":2}",
+        "member_instances": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.654Z\",\"store\":\"member_instances\",\"version\":2}",
+        "session_bindings": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.659Z\",\"store\":\"session_bindings\",\"version\":2}",
+        "overrides": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.664Z\",\"store\":\"overrides\",\"version\":2}",
+        "compatibility": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.669Z\",\"store\":\"compatibility\",\"version\":2}",
+        "operations": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.674Z\",\"store\":\"operations\",\"version\":2}",
+        "ledger": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.679Z\",\"store\":\"ledger\",\"version\":2}",
+        "blueprint_registry": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.684Z\",\"store\":\"blueprint_registry\",\"version\":2}",
+        "permission_overlays": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:05.689Z\",\"store\":\"permission_overlays\",\"version\":2}"
+      },
+      "team_sessions": {
+        "team-root": "{\"blueprint\":{\"blueprintId\":\"trial-team\",\"contentHash\":\"sha256:d73584226682b8124128c34e24c2b5bf7f05b6a80024aadb47e41be346c55d45\",\"revision\":\"1\"},\"createdAt\":\"2026-12-04T11:40:05.838Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\",\"generation\":3,\"rootSessionId\":\"team-root\",\"schemaVersion\":1}",
+        "session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627": "{\"blueprint\":{\"blueprintId\":\"trial-team\",\"contentHash\":\"sha256:d73584226682b8124128c34e24c2b5bf7f05b6a80024aadb47e41be346c55d45\",\"revision\":\"1\"},\"createdAt\":\"2026-12-04T11:40:07.008Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\",\"generation\":3,\"handoffSourceSessionId\":\"session-r136-src-mx8ww5f33ba830\",\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"schemaVersion\":1}"
+      },
+      "member_instances": {
+        "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"team-root\"}": "{\"activityVersion\":1,\"createdAt\":\"2026-12-04T11:40:05.854Z\",\"instanceId\":\"inst-leader\",\"label\":\"leader\",\"rootSessionId\":\"team-root\",\"schemaVersion\":2,\"templateId\":\"leader\"}",
+        "{\"instanceId\":\"inst-0se2hmp1dfk5\",\"rootSessionId\":\"team-root\"}": "{\"activityVersion\":1,\"childSessionId\":\"session-team-child-e899c4025fb8a19be3ff6cfbb626cc76\",\"createdAt\":\"2026-12-04T11:40:06.140Z\",\"instanceId\":\"inst-0se2hmp1dfk5\",\"label\":\"Officer\",\"lifecycle\":\"CREATED\",\"rootSessionId\":\"team-root\",\"schemaVersion\":1,\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\"}",
+        "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\"}": "{\"activityVersion\":1,\"createdAt\":\"2026-12-04T11:40:07.044Z\",\"instanceId\":\"inst-leader\",\"label\":\"leader\",\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"schemaVersion\":2,\"templateId\":\"leader\"}",
+        "{\"instanceId\":\"inst-1ngo1dn0llho\",\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\"}": "{\"activityVersion\":1,\"childSessionId\":\"session-team-child-6e8d72b799f0ff992afec5443b941b5f\",\"createdAt\":\"2026-12-04T11:40:07.435Z\",\"instanceId\":\"inst-1ngo1dn0llho\",\"label\":\"Officer\",\"lifecycle\":\"CREATED\",\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"schemaVersion\":1,\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\"}"
+      },
+      "session_bindings": {
+        "team-root": "{\"kind\":\"team-root\",\"schemaVersion\":1,\"sessionId\":\"team-root\"}",
+        "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76": "{\"instanceId\":\"inst-0se2hmp1dfk5\",\"kind\":\"team-member\",\"rootSessionId\":\"team-root\",\"schemaVersion\":1,\"sessionId\":\"session-team-child-e899c4025fb8a19be3ff6cfbb626cc76\"}",
+        "session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627": "{\"kind\":\"team-root\",\"schemaVersion\":1,\"sessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\"}",
+        "session-team-child-6e8d72b799f0ff992afec5443b941b5f": "{\"instanceId\":\"inst-1ngo1dn0llho\",\"kind\":\"team-member\",\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"schemaVersion\":1,\"sessionId\":\"session-team-child-6e8d72b799f0ff992afec5443b941b5f\"}"
+      },
+      "overrides": {},
+      "compatibility": {
+        "team-root": "{\"acknowledgements\":[],\"computedAt\":\"2026-12-04T11:40:06.225Z\",\"fingerprint\":\"fp-v1:ae11d8f689bbb7b0\",\"generation\":1,\"outcomes\":{\"bootWarnings\":[{\"blueprintRevision\":\"1\",\"code\":\"REVIEW_ROUTING_INACTIVE\",\"detail\":\"the bound Blueprint routes ordinary asks to Officer template 'officer', but this HOST did not opt into Alpha.6 review routing, so no Officer wake plane exists. The Officer is provisioned; an ordinary ask is held and notified to the Leader through the ordinary (non-routed) path.\",\"name\":\"review-routing\",\"reason\":\"host-opt-in-absent\",\"sessionId\":\"\",\"templateId\":\"officer\"}],\"counts\":{\"fatal\":0,\"pass\":0,\"staleAcknowledgement\":0,\"unackedWarning\":0,\"warning\":0},\"requirements\":[]},\"rootSessionId\":\"team-root\",\"schemaVersion\":2,\"status\":\"OPEN\"}",
+        "session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627": "{\"acknowledgements\":[],\"computedAt\":\"2026-12-04T11:40:07.354Z\",\"fingerprint\":\"fp-v1:ae11d8f689bbb7b0\",\"generation\":1,\"outcomes\":{\"counts\":{\"fatal\":0,\"pass\":0,\"staleAcknowledgement\":0,\"unackedWarning\":0,\"warning\":0},\"requirements\":[]},\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"schemaVersion\":2,\"status\":\"OPEN\"}"
+      },
+      "operations": {
+        "op-0a90hps0sqeuf30i98vsa1nm": "{\"childSessionId\":\"session-team-child-e899c4025fb8a19be3ff6cfbb626cc76\",\"generation\":3,\"idempotencyKey\":\"provision:team-root:inst-0se2hmp1dfk5:issue-825-officer:team-root\",\"intent\":{\"payload\":{\"instanceId\":\"inst-0se2hmp1dfk5\",\"label\":\"Officer\",\"rootSessionId\":\"team-root\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\"},\"type\":\"provision-member-instance\"},\"operationId\":\"op-0a90hps0sqeuf30i98vsa1nm\",\"phase\":\"COMMITTED\",\"schemaVersion\":2,\"updatedAt\":\"2026-12-04T11:40:06.217Z\"}",
+        "op-08z80gy1ig8ayz0wlm7r81rs": "{\"childSessionId\":\"session-team-child-6e8d72b799f0ff992afec5443b941b5f\",\"generation\":3,\"idempotencyKey\":\"provision:session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627:inst-1ngo1dn0llho:issue-825-officer:session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"intent\":{\"payload\":{\"instanceId\":\"inst-1ngo1dn0llho\",\"label\":\"Officer\",\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\"},\"type\":\"provision-member-instance\"},\"operationId\":\"op-08z80gy1ig8ayz0wlm7r81rs\",\"phase\":\"COMMITTED\",\"schemaVersion\":2,\"updatedAt\":\"2026-12-04T11:40:07.461Z\"}"
+      },
+      "ledger": {
+        "1": "{\"createdAt\":\"2026-12-04T11:40:06.204Z\",\"factType\":\"provision-member-instance\",\"operationId\":\"op-0a90hps0sqeuf30i98vsa1nm\",\"payload\":{\"instanceId\":\"inst-0se2hmp1dfk5\",\"label\":\"Officer\",\"rootSessionId\":\"team-root\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\"},\"rootSessionId\":\"team-root\",\"schemaVersion\":2,\"sequence\":1}",
+        "2": "{\"createdAt\":\"2026-12-04T11:40:07.451Z\",\"factType\":\"provision-member-instance\",\"operationId\":\"op-08z80gy1ig8ayz0wlm7r81rs\",\"payload\":{\"instanceId\":\"inst-1ngo1dn0llho\",\"label\":\"Officer\",\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\"},\"rootSessionId\":\"session-handoff-9a8ee62711932a5f68c0a60ebce441dbcc412627\",\"schemaVersion\":2,\"sequence\":2}",
+        "__ledger_sequence_counter": "{\"kind\":\"ledger-sequence-counter\",\"schemaVersion\":2,\"value\":2}"
+      },
+      "blueprint_registry": {
+        "trial-team@1": "{\"blueprintId\":\"trial-team\",\"contentHash\":\"sha256:d73584226682b8124128c34e24c2b5bf7f05b6a80024aadb47e41be346c55d45\",\"frozenAt\":\"2026-12-04T11:40:05.832Z\",\"revision\":\"1\",\"schemaVersion\":2,\"source\":\"---\\n# dsh-agent-team TRIAL blueprint \u2014 Leader + Worker + Officer, governed Member I/O,\\n# and the real Alpha.6 approval chain.\\n#\\n# SCHEMA v5 (the recommended version; the one current answer is\\n# docs/BLUEPRINT-VERSIONS.md). A v5 document IS the v4 face \u2014 the governed trial\\n# realm (profile row keys `memberPresetId: a5sf-governed-member` +\\n# `a5sfGovernedRealm: true`) compiles each Member's confinement from THIS\\n# document's `memberIoCeilings` family, and a v3 document is refused\\n# (`REALM_DECLARATION_INVALID`) rather than granted a default ceiling \u2014 PLUS the\\n# optional `reviewRouting` family below, which is what lets the Alpha.6 opt-in\\n# (`alpha6ReviewRouting: true`) be coherent and route ordinary approvals to the\\n# Officer. Without an ENABLED authored policy the runtime refuses with\\n# `ADMISSION_ALPHA6_ROUTING_REQUIRED`; a v4 document cannot express it at all.\\n#\\n# BEFORE USE: replace /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace below with the ABSOLUTE path of the trial\\n# workspace (the directory the Members may read and write). `docs/TRIAL-GUIDE.md`\\n# does that for you with one `sed`; the placeholder is deliberately not a\\n# working path so an unreplaced copy fails ugly instead of confining to the\\n# wrong root.\\nschemaVersion: 5\\nblueprintId: trial-team\\nrevision: \\\"1\\\"\\ndisplayName: \\\"Trial Team (Leader + Worker + Officer)\\\"\\ndescription: \\\"Owner trial team: one Leader, one Worker, one Officer; Member I/O confined to one workspace.\\\"\\nleader:\\n  templateId: leader\\n  persona: |\\n    You lead this team, and you are the only member that may create, delegate to,\\n    archive and restore other members.\\n\\n    Available teammates in this blueprint:\\n      - worker : does the hands-on work (files inside the trial workspace, bash).\\n      - officer: independent reviewer/approver for control requests.\\n\\n    Operating rules:\\n      1. Delegate concrete work with team_delegate instead of doing it yourself.\\n      2. Read results with team_collect; reply to a member with team_send_message.\\n      3. When a member asks for something outside its lane, the request surfaces\\n         through the control plane: inspect it with team_list_pending_control and\\n         decide with team_resolve_control (allow or deny, with a reason).\\n      4. If the operator asks you to prove the denial path, delegate the exact\\n         out-of-lane operation and let the runtime refuse it; do not rephrase it\\n         into an in-lane operation to make it succeed.\\nmembers:\\n  - templateId: worker\\n    displayName: \\\"Worker\\\"\\n    persona: |\\n      You are the Worker on this team. Read and write only inside your workspace;\\n      anything outside it is refused by the runtime and you must report the\\n      refusal rather than retry it another way. Do the task you were delegated,\\n      report progress, and finish with a short result summary.\\n  - templateId: officer\\n    displayName: \\\"Officer\\\"\\n    persona: |\\n      You are the Officer on this team. You do not do the Worker's task. When a\\n      control request is routed to you, read the exact request, judge it against\\n      the team's rules, and resolve it (allow or deny) with a one-line reason.\\nrequirements: []\\nteamEnvelope:\\n  allow:\\n    - assign-task\\n    - create-member\\n    - send-message\\n    - report-progress\\n    - request-control\\n    - resolve-control\\n    - archive-member\\n    - restore-member\\n  deny: [delete-team]\\nmemberEnvelopes:\\n  - templateId: worker\\n    envelope:\\n      allow: [send-message, report-progress, request-control]\\n      deny: []\\n  - templateId: officer\\n    envelope:\\n      allow: [send-message, report-progress, request-control, resolve-control]\\n      deny: []\\npolicyStates:\\n  - id: default\\n    description: \\\"Default state.\\\"\\nquotas:\\n  team:\\n    maxInstances: 12\\n    maxConcurrent: 12\\n  members:\\n    maxInstances: 4\\n    maxConcurrent: 4\\n# The two v3+ authority documents, at the honest zero position.\\npermissionMutationEnvelope:\\n  rules: []\\nteamHardEnvelope:\\n  rules: []\\nmemberIoCeilings:\\n  - templateId: worker\\n    io:\\n      read:\\n        mode: restricted\\n        allow: [\\\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\\\"]\\n        ask: []\\n        deny: []\\n      write:\\n        mode: restricted\\n        allow: [\\\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\\\"]\\n        ask: []\\n        deny: []\\n      network:\\n        mode: deny\\n        default: deny\\n  - templateId: officer\\n    io:\\n      read:\\n        mode: restricted\\n        allow: [\\\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\\\"]\\n        ask: []\\n        deny: []\\n      write:\\n        mode: restricted\\n        allow: [\\\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r136-impl/home/trial-workspace\\\"]\\n        ask: []\\n        deny: []\\n      network:\\n        mode: deny\\n        default: deny\\n# Alpha.6 review routing \u2014 the reason this trial ships as v5. Every ordinary\\n# approval defaults to the dedicated Officer; `leaderExceptions` is empty (explicit,\\n# not omitted) and a missing Officer HOLDS the case rather than leaking it to the\\n# Leader. The closed field set is the v5 grammar; do not add keys here.\\nreviewRouting:\\n  enabled: true\\n  officerTemplateId: officer\\n  ordinaryToolApprovals:\\n    default: officer\\n    leaderExceptions: []\\n  whenOfficerUnavailable: hold\\nmetadata: {}\\n---\\n\"}"
+      },
+      "permission_overlays": {}
+    }
+  }
+}

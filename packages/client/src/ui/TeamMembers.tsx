@@ -14,7 +14,7 @@
  * the current one highlight (D7).
  *
  * P9-T5 (S3-C) mechanical adaptation (plan §8.4): the section reads the
- * vNext snapshot + durable-ledger model instead of the leader-keyed view;
+ * Team-mode snapshot + durable-ledger model instead of the leader-keyed view;
  * the three-state status vocabulary becomes the five-state §7.2 display
  * status (the "bound" state is superseded by "created").
  *

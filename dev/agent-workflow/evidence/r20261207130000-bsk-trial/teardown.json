@@ -1,0 +1,23 @@
+{
+  "round": "r20261207130000",
+  "trial_tag": "v0.3.0-trial.49",
+  "tag_commit": "bb1addc8a9dee5d22d32331d2483c59f475aa7d4",
+  "host": "dsh 0.2.2-rc.5 (tests/deepseek-harness-next)",
+  "port": 3185,
+  "dsh_home": "tests/homes/r20261207130000-bsk/w1",
+  "xdg_data_home": "tests/homes/r20261207130000-bsk/xdg",
+  "bsk_scope": "r20261207130000",
+  "bsk_close": "closed session=dews",
+  "bsk_daemon_stop": "refused: cannot verify local daemon process 2 (IPC peer pid None); daemon lives in a per-call pid namespace and dies with its call",
+  "host_job": "bash-5db43ac129784a26 (killed)",
+  "port_probes_after": {
+    "3185": "000", "3186": "000", "3187": "000", "3188": "000",
+    "3190": "000", "3195": "401 (NOT this round: listener present, left untouched)", "3199": "000"
+  },
+  "listeners_after": "no listener in 3180-3199 except 3195 (pre-existing, not started by this round)",
+  "not_touched": [":3080 stable dev instance", "~/.dsh", "~/.bsk"],
+  "product_source_edits": 0,
+  "pr_822": "unchanged (still DRAFT)",
+  "pushes": 0,
+  "finished_at_local": "2026-12-07T13:45:00+08:00"
+}

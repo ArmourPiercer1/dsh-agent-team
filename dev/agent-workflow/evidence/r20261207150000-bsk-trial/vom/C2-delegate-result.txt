@@ -1,0 +1,116 @@
+@vom 1
+@view 541x391
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告团队成员数 — DSH 本地构建"
+    banner "报告团队成员数"
+      navigation "会话层级"
+        StaticText "报告团队成员数"
+      @e2 button "更多操作" [has-submenu]
+      @e3 button "打开右侧边栏"
+      @e4 tab "对话" [selected]
+      @e5 tab "轨迹" [unselected]
+      @e6 tab "团队" [ctx: 报告团队成员数] [unselected]
+      @e7 button "更多会话视图" [has-submenu]
+    StaticText "先用一句话报告当前团队成员数，然后等我下一步指令。"
+    @e8 button "复制" [ctx: 先用一句话报告当前团队成员数，然后等我下一步指令。 15:07]
+    StaticText "15:07"
+    status "已完成"
+    @e9 button "已完成，用时 4秒"
+    paragraph "当前团队有 2 个成员实例：Leader（ inst-leader ）和 Officer（ inst-18klcd91aja7 ，模板 officer ，生命周期状态 CREATED ），尚无可调用的 worker 成员。"
+      code "inst-leader"
+      code "inst-18klcd91aja7"
+      code "officer"
+      code "CREATED"
+      StaticText "当前团队有 2 个成员实例：Leader（"
+      StaticText "）和 Officer（"
+      StaticText "，模板"
+      StaticText "，生命周期状态"
+      StaticText "），尚无可调用的 worker 成员。"
+    paragraph "已就绪，等待你的下一步指令。"
+    @e10 button "复制" [ctx: 15:07]
+    @e11 button "好的回答"
+    @e12 button "有问题的回答"
+    @e13 button "在新对话中分支"
+    @e14 button "用量 43K tok" [has-submenu]
+    StaticText "15:07"
+    StaticText "请新开一名 Worker（team_create_member，模板 worker），把任务委派给它：在它自己的工作目录里执行 shell 命令 ls -1ap .，报告 pwd、退出码和前几行输出。用 team_delegate 发起；如果出现审批/待裁决，不要自己裁决，等我处理；拿到结果后用 team_collect 汇总给我。"
+    StaticText "15:08"
+    @e15 button "复制" [ctx: 15:08]
+    status "已完成"
+    @e41 button "已完成，用时 43秒"
+    paragraph "Worker 已创建并完成委派，无审批或待裁决介入，结果如下。"
+    paragraph "执行链路"
+      strong "执行链路"
+    list "team_create_member ：模板 worker → 实例 inst-0utsdi91j2o6 （标签 Worker-1 ，子会话 session-team-child-5ca78640635fde8ce2ff8d785e186156 ） team_delegate ：异步准入（ workStatus: admitted ，sequence 6），requestToken lead-delegate-worker-0004 team_collect ：settled"
+      listitem "team_create_member ：模板 worker → 实例 inst-0utsdi91j2o6 （标签 Worker-1 ，子会话 session-team-child-5ca78640635fde8ce2ff8d785e186156 ）"
+        ListMarker "•"
+        code "team_create_member"
+        code "worker"
+        code "inst-0utsdi91j2o6"
+        code "Worker-1"
+        code "session-team-child-5ca78640635fde8ce2ff8d785e186156"
+        StaticText "：模板"
+        StaticText "→ 实例"
+        StaticText "（标签"
+        StaticText "，子会话"
+        StaticText "）"
+      listitem "team_delegate ：异步准入（ workStatus: admitted ，sequence 6），requestToken lead-delegate-worker-0004"
+        ListMarker "•"
+        code "team_delegate"
+        code "workStatus: admitted"
+        code "lead-delegate-worker-0004"
+        StaticText "：异步准入（"
+        StaticText "，sequence 6），requestToken"
+      listitem "team_collect ：settled → succeeded （settledSequence 17）"
+        ListMarker "•"
+        code "team_collect"
+        code "succeeded"
+        StaticText "：settled →"
+        StaticText "（settledSequence 17）"
+    paragraph "Worker 汇报结果"
+      strong "Worker 汇报结果"
+    StaticText "代码块"
+    group
+      @e42 button "自动换行"
+      @e43 button "复制"
+    code "pwd: /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207150000-bsk/w1/trial-workspace exit code: 0 output (first lines): ./ ../"
+    paragraph "即： ls -1ap . 退出码 0，该目录下只有 . 和 .. 两个条目（空工作区）。我在自己的同名工作目录做了一次对照检查，输出一致（ ./ 、 ../ ，exit 0），确认这是空目录导致的正常结果，而非输出被截断。"
+      code "ls -1ap ."
+      code "."
+      code ".."
+      code "./"
+      code "../"
+      StaticText "即："
+      StaticText "退出码 0，该目录下只有"
+      StaticText "和"
+      StaticText "两个条目（空工作区）。我在自己的同名工作目录做了一次对照检查，输出一致（"
+      StaticText "、"
+      StaticText "，exit 0），确认这是空目录导致的正常结果，而非输出被截断。"
+    paragraph "团队现为 3 名成员：Leader（ inst-leader ）、Officer（ inst-18klcd91aja7 ）、Worker-1（ inst-0utsdi91j2o6 ）。等待你的下一步指令。"
+      code "inst-leader"
+      code "inst-18klcd91aja7"
+      code "inst-0utsdi91j2o6"
+      StaticText "团队现为 3 名成员：Leader（"
+      StaticText "）、Officer（"
+      StaticText "）、Worker-1（"
+      StaticText "）。等待你的下一步指令。"
+    @e44 button "在侧边栏查看本轮改动"
+    list "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207150000-bsk-trial/screens/C1-delegate.png /home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207150000-bsk-trial/vom/C1-delegate.txt"
+      listitem "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207150000-bsk-trial/screens/C1-delegate.png"
+      listitem "/home/armourpiercer/projects/dsh-agent-team/dev/agent-workflow/evidence/r20261207150000-bsk-trial/vom/C1-delegate.txt"
+    StaticText "15:09"
+    region "团队"
+      @e36 button "团队"
+      @e37 button "展开团队概览"
+    @e28 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e29 button "添加文件或调用指令" [has-submenu]
+    @e30 button "访问模式，当前：工作区内修改"
+    @e31 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e32 button "发送消息" [disabled]
+    @e33 button "2 轮 11 步 · 224 tok/s" [has-submenu]
+    @e34 button "310K tok · 缓存命中 90%" [has-submenu]
+    @e35 button "上下文已用 3%" [has-submenu]
+    @e38 generic [drag-handle]
+    @e39 generic [drag-handle]
+    @e40 button "打开侧边栏"

@@ -1,0 +1,38 @@
+# Browser screenshot attempt — BLOCKED by the environment (not by the product)
+
+Requested verification: headless browser screenshot of the isolated trial GUI.
+Result: NOT CAPTURED. The environment has no usable browser runtime.
+
+1. `browser_session start` →
+   Error: the bsk CLI ("bsk") was not found. BrowserSkill must be installed and on PATH.
+
+2. `which chromium chromium-browser google-chrome firefox playwright bsk` → no hits;
+   no Playwright browser cache existed under ~/.cache/ms-playwright.
+
+3. Installed Chromium locally instead (scratch, untracked):
+     PLAYWRIGHT_BROWSERS_PATH=$PWD/.artifacts/r134-impl/browser \
+       pnpm dlx playwright@1.49.1 install chromium
+   → chromium-1148 + chromium_headless_shell-1148 + ffmpeg-1010 downloaded.
+
+4. Launch failed: host was missing libnss3 / libnspr4 / libasound2t64. Downloaded the
+   three .deb files and extracted them into `.artifacts/r134-impl/browser/sysroot`
+   (no root, no system install); `ldd headless_shell` then resolved every library.
+
+5. `headless_shell --version` → "Chromium 131.0.6778.33" (binary works), but any page
+   work HANGS forever and produces no output:
+     headless_shell --no-sandbox --dump-dom 'about:blank'          → timeout (exit 124)
+     headless_shell --no-sandbox --single-process --dump-dom ...   → timeout, no log
+     headless_shell ... --screenshot=probe.png 'data:text/html…'  → timeout, no file
+   Playwright with the same binary: launch succeeds ("131.0.6778.33"), then
+   `browser.newPage()` → "Target page, context or browser has been closed".
+   The full chrome binary additionally dies in chrome_crashpad_handler
+   ("--database is required"), a known symptom of a crash handler that cannot start
+   in this sandbox.
+
+Conclusion: this environment cannot run a browser (renderer never starts), so the
+GUI screenshot is UNVERIFIED and is reported as such. What WAS captured is the same
+GUI surface over HTTP against the live isolated host on :3186 —
+see `06-ui-http-evidence.log` (SPA shell 200 with `__DSH_BOOT__`, the team remote
+channel answering `catalog.list` at schemaVersion 5, `team.listRoots` with the trial
+roots, and `team.getProjection` listing 2 members including the created worker and
+its child session). The live E2E transcript in `e2e/` is the behavioural evidence.

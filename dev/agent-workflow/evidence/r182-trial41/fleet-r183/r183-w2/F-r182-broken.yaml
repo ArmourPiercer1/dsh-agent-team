@@ -1,0 +1,188 @@
+---
+schemaVersion: 5
+blueprintId: r182-broken
+revision: "1"
+displayName: "R169 Deny Officer (write/edit/read_image denied on worker+officer)"
+description: "Round-169 adversarial world: a governed Member that denies write/edit/read_image and holds the shell for review."
+leader:
+  templateId: leader
+  persona: |
+    You lead this team. Delegate with team_delegate, collect with team_collect.
+    Ordinary approvals are routed to the Officer by this blueprint's reviewRouting:
+    decide with team_resolve_control only on a hold, a fixed Leader category, or an
+    Officer handoff.
+members:
+  - templateId: worker
+    displayName: "Worker"
+    capabilities:
+      teamTools:
+        kind: allow
+        items:
+          - team_send_message
+          - team_report_progress
+          - team_request_control
+          - team_resolve_control
+      builtinToolDeny:
+        - write
+        - edit
+        - read_image
+      skills:
+        kind: allow
+        items: []
+      mcp:
+        kind: allow
+        items: []
+      permissions:
+        default: ask
+        allow:
+          - { tool: read, resource: { kind: value, path: "/tmp/r183" } }
+        ask: []
+        deny: []
+    persona: |
+      You are the Worker. Work inside your workspace only. Anything refused by the
+      runtime must be reported as a refusal, never retried another way.
+  - templateId: officer
+    displayName: "Officer"
+    capabilities:
+      teamTools:
+        kind: allow
+        items:
+          - team_list_pending_control
+          - team_resolve_control
+          - team_send_message
+          - team_report_progress
+      builtinToolDeny:
+        - write
+        - edit
+        - read_image
+      skills:
+        kind: allow
+        items: []
+      mcp:
+        kind: allow
+        items: []
+      permissions:
+        default: ask
+        allow: []
+        ask: []
+        deny: []
+    persona: |
+      You are the Officer. Read the pending rows once with
+      team_list_pending_control, then resolve allow or deny with a one-line reason.
+      You have no shell and no file tools; do not call them.
+requirements: []
+teamEnvelope:
+  allow:
+    - assign-task
+    - create-member
+    - send-message
+    - report-progress
+    - request-control
+    - resolve-control
+    - archive-member
+    - restore-member
+  deny: [delete-team]
+memberEnvelopes:
+  - templateId: worker
+    envelope:
+      allow: [send-message, report-progress, request-control]
+      deny: []
+  - templateId: officer
+    envelope:
+      allow: [send-message, report-progress, request-control, resolve-control]
+      deny: []
+policyStates:
+  - id: default
+    description: "Default state."
+quotas:
+  team:
+    maxInstances: 12
+    maxConcurrent: 12
+  members:
+    maxInstances: 4
+    maxConcurrent: 4
+permissionMutationEnvelope:
+  rules: []
+teamHardEnvelope:
+  rules: []
+memberIoCeilings:
+  - templateId: worker
+    io:
+      read:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/trial-workspace"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/trial-workspace"]
+        ask: []
+        deny: []
+      network:
+        mode: deny
+        default: deny
+  - templateId: officer
+    io:
+      read:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/trial-workspace"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/trial-workspace"]
+        ask: []
+        deny: []
+      network:
+        mode: deny
+        default: deny
+toolBindings:
+  - owner: dsh.subprocess
+    name: bash
+    authorization: ask
+    io:
+      read:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/trial-workspace"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/trial-workspace"]
+        ask: []
+        deny: []
+      network:
+        mode: deny
+        default: deny
+    execution:
+      implementationOrigin: dsh-native
+      executionBoundary: confined-subprocess
+  - owner: dsh.fs
+    name: write
+    authorization: allow
+    io:
+      read:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/trial-workspace"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/trial-workspace"]
+        ask: []
+        deny: []
+      network:
+        mode: deny
+        default: deny
+    execution:
+      implementationOrigin: dsh-native
+      executionBoundary: trusted-host
+reviewRouting:
+  enabled: true
+  officerTemplateId: officer
+  ordinaryToolApprovals:
+    default: officer
+    leaderExceptions: []
+  whenOfficerUnavailable: hold
+metadata: {}
+---

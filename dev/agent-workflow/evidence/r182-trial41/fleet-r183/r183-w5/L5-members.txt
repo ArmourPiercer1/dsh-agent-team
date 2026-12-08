@@ -1,0 +1,1 @@
+{"ok":true,"members":[{"instanceId":"inst-03k6dy70us35","templateId":"officer","label":"Officer","lifecycle":"CREATED"},{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING"}]}

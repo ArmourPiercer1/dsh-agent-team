@@ -1,0 +1,107 @@
+=== id=278d253f-7f0c-4455-9276-b4361107540f kind=?
+[{"type":"text","text":"[team-work-settled requestToken=lead-delegate-pwd-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-0pleaf71ivw8
+taskSummary: 在成员工作目录运行 pwd 并报告绝对路径与退出码
+requestToken: lead-delegate-pwd-1
+
+Use team_collect with this requestToken to read the durable result."}]
+
+=== id=181dffa7-f440-47a1-8415-42ce6542e2fd kind=?
+[{"type":"text","text":"[team-work-settled requestToken=lead-followup-ls-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-0pleaf71ivw8
+taskSummary: 在成员工作目录运行 ls -1ap . 并报告原始 stdout 与退出码
+requestToken: lead-followup-ls-1
+
+Use team_collect with this requestToken to read the durable result."}]
+
+=== id=a290d40e-41c1-43ff-b26c-0c479e6c20c4 kind=?
+[{"type":"text","text":"[team-review-hold requestId=ctrl-0egru8h1croxv40lnfw7z1ls]
+A Team review is ON HOLD — this is a NOTICE, not an approval request.
+No reviewer was chosen (no Officer wake, no Leader fallback); this notice
+grants and refuses nothing by itself.
+
+requestId: ctrl-0egru8h1croxv40lnfw7z1ls
+hold: officer-availability-unconfirmed
+reason: the admitted Officer row is missing
+leg: ctrl-0egru8h1croxv40lnfw7z1ls
+approvalCase: case-1czajth1fe7xp81f4m22b1cg
+legOrdinal: 1
+tool: bash
+
+Inspect the durable request with `team_list_pending_control`.
+The hold is durable; it clears when routing names a reviewer, or when a human
+decides the durable request itself (`team_resolve_control`, recorded with
+decider.kind=human)."}]
+
+=== id=da1232e7-4561-4a88-b8ff-094d5d5f9984 kind=?
+[{"type":"text","text":"[team-review-hold-resolved requestId=ctrl-0egru8h1croxv40lnfw7z1ls]
+The review hold on this request is OVER — a durable decision now closes it.
+This notice decides nothing: the decision row it names is the authority.
+
+requestId: ctrl-0egru8h1croxv40lnfw7z1ls
+decision: allow
+decider: human:session-0a81e85c-20fb-4b4a-80cf-972d819f2569
+decisionSequence: 31
+decidedAt: 2026-12-07T15:19:52.226Z
+approvalCase: case-1czajth1fe7xp81f4m22b1cg
+kind: leader-approval
+tool: bash
+
+The hold was a routing outcome, not a state of the request: this decision
+was recorded on the durable request itself. Cross-check it against
+`team_list_pending_control` (the request is no longer pending) or the
+`control-decision-recorded` ledger row named above."}]
+
+=== id=48fe8e36-4f49-4fcf-9faa-5e7dfc068227 kind=?
+[{"type":"text","text":"[team-work-settled requestToken=lead-followup-pwd2-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-0pleaf71ivw8
+taskSummary: Officer 归档后再次在成员工作目录运行 pwd
+requestToken: lead-followup-pwd2-1
+
+Use team_collect with this requestToken to read the durable result."}]
+
+=== id=80d64f78-f159-4ffd-adef-4c372efe35fc kind=?
+[{"type":"text","text":"[team-review-hold requestId=ctrl-11uhdrq0pbji571lptxek10l]
+A Team review is ON HOLD — this is a NOTICE, not an approval request.
+No reviewer was chosen (no Officer wake, no Leader fallback); this notice
+grants and refuses nothing by itself.
+
+requestId: ctrl-11uhdrq0pbji571lptxek10l
+hold: officer-availability-unconfirmed
+reason: the admitted Officer row is missing
+leg: ctrl-11uhdrq0pbji571lptxek10l
+approvalCase: case-0tedhoc1o135yt077wgju19i
+legOrdinal: 1
+tool: bash
+
+Inspect the durable request with `team_list_pending_control`.
+The hold is durable; it clears when routing names a reviewer, or when a human
+decides the durable request itself (`team_resolve_control`, recorded with
+decider.kind=human)."}]
+
+=== id=3344f375-5b37-4b20-bf1f-428bc16e9d99 kind=?
+[{"type":"text","text":"[team-review-hold-resolved requestId=ctrl-11uhdrq0pbji571lptxek10l]
+The review hold on this request is OVER — a durable decision now closes it.
+This notice decides nothing: the decision row it names is the authority.
+
+requestId: ctrl-11uhdrq0pbji571lptxek10l
+decision: allow
+decider: human:session-0a81e85c-20fb-4b4a-80cf-972d819f2569
+decisionSequence: 38
+decidedAt: 2026-12-07T15:33:33.498Z
+approvalCase: case-0tedhoc1o135yt077wgju19i
+kind: leader-approval
+tool: bash
+
+The hold was a routing outcome, not a state of the request: this decision
+was recorded on the durable request itself. Cross-check it against
+`team_list_pending_control` (the request is no longer pending) or the
+`control-decision-recorded` ledger row named above."}]
+
+total distinct notices: 7

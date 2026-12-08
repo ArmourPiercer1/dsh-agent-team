@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"08121e8c-d749-41c6-b299-3c311530659e","result":{"ok":false,"error":{"code":"subagent/unauthorized","message":"subagent does not belong to the supplied parent","details":{"childSessionId":"session-team-child-46331a411778318cd6863a277499529d"}}}}

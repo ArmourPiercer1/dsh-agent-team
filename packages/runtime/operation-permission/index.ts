@@ -125,8 +125,10 @@ export {
   isPermissionToolName,
   canonicalizeOperation,
   canonicalizeShellOperation,
+  buildHumanIntent,
+  HUMAN_INTENT_LIMITS,
 } from './canonical-operation.js'
-export type { CanonicalizeOperationInput } from './canonical-operation.js'
+export type { CanonicalizeOperationInput, HumanIntentInput } from './canonical-operation.js'
 
 export {
   resolveOperationPermission,
@@ -138,25 +140,6 @@ export type {
   PermissionLane,
   PermissionProvenance,
 } from './permission-resolver.js'
-
-export {
-  END_CAP_DENIAL_REASON,
-  installParameterPermissionListener,
-} from './pre-execute-adapter.js'
-export type {
-  AgentPreExecuteCtx,
-  GuardExecLike,
-  InstallParameterPermissionListenerParams,
-  PreExecuteExec,
-  PreToolDecisionLike,
-  // J06 (2026-11-11) — the identity carry: the immutable bound-Blueprint
-  // identity, the OperationOwner template and the verified tool coordinate the
-  // parameter-permission ask freezes onto its leg, so the SAME Alpha.6 route
-  // that decides a `team-tool-execute` leg decides this one.
-  Alpha6AskIdentity,
-  BoundBlueprintIdentity,
-  OperationToolBindingIdentity,
-} from './pre-execute-adapter.js'
 
 export {
   PERMISSION_COVERAGE_CLASSIFICATIONS,

@@ -127,6 +127,12 @@ const INTERNAL_FACT_TYPES: ReadonlySet<string> = new Set([
   // A second Events row would double-surface one close with a payload that
   // carries no subject leaf to render.
   'control-request-abandoned',
+  // ISSUE #825 (round 136): the durable control-plane HOLD notice. An audit
+  // statement ("this ask was held, for this typed reason"), not user activity:
+  // without the skip the Events section would drop it into the `unknown`
+  // family and JSON.stringify the whole hold payload. Its surfaces are the
+  // Leader notice and the pending-control disclosure, not a generic Event row.
+  'review-held',
   // pre-alpha3 PR-C §C.7: the durable capability readiness telemetry — an
   // operational compatibility-category fact, not user activity. Skipped by
   // the Events section (otherwise it would land in the `unknown` family and

@@ -1,0 +1,54 @@
+[2026-12-06T16:37:05.770Z] === r191 mcp-face live verification r191mcp-2026-12-06T16-37-05 ===
+[2026-12-06T16:37:05.771Z] worktree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+[2026-12-06T16:37:05.771Z] testuse=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use @ 639ed01539
+[2026-12-06T16:37:05.771Z] evidence=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r191-issues-845-846/live/r191mcp-2026-12-06T16-37-05
+[2026-12-06T16:37:15.786Z] stable pre-probes: 3080=401 3180=unreachable: The operation was aborted due to timeout
+[2026-12-06T16:37:15.845Z] ── world w1: ports host=3187 mock=3512 s=3493 p=- ──
+[2026-12-06T16:37:17.369Z] w1: mini-MCP S up on 3493
+[2026-12-06T16:37:17.379Z] w1 mock: mock: listening on 127.0.0.1:3512
+[2026-12-06T16:37:17.380Z] w1: mock model up on 3512
+[2026-12-06T16:37:17.380Z] profile not initialized yet — running a throwaway boot to let the host create it
+[2026-12-06T16:37:18.635Z] throwaway boot OK: http://127.0.0.1:3187/?token=REDACTED
+[2026-12-06T16:37:20.328Z] w1: host ready at http://127.0.0.1:3187 toolCount=15
+[2026-12-06T16:37:20.547Z] w1 mock: mock: 1 [messages] text reply (19 chars): "R191_W1_LEADER_DONE"
+[2026-12-06T16:37:20.548Z] w1 mock: mock: 2 [messages] text reply (19 chars): "R191_W1_LEADER_DONE"
+[2026-12-06T16:37:21.026Z] w1: leader request captured (seq=1)
+[2026-12-06T16:37:21.175Z] w1: member created instanceId=inst-0w8lf3t0jlth
+[2026-12-06T16:37:21.179Z] w1: member childSessionId=session-team-child-151d3a86c78988300a3f9eb5d04b796b
+[2026-12-06T16:37:41.569Z] w1: pre-turn mcp view r191_row_srv mounted=false allowed=true (the member request body is the surface witness)
+[2026-12-06T16:37:41.735Z] w1 mock: mock: 3 [messages] tool-call reply: mcp__r191_row_srv__ping
+[2026-12-06T16:37:41.736Z] w1 mock: mock: 4 [messages] text reply (21 chars): "R191_W1_MEMBER_NO_MCP"
+[2026-12-06T16:37:41.894Z] w1 mock: mock: 5 [messages] text reply (19 chars): "R191_W1_MEMBER_DONE"
+[2026-12-06T16:37:42.058Z] OBSERVED W1-B: member model request lists the row server tool mcp__<S>__ping (the async handshake landed on the model-visible surface) :: mcpTools=["mcp__r191_row_srv__ping"]
+[2026-12-06T16:37:42.058Z] NOT OBSERVED W1-C: the member executed mcp__<S>__ping and the live mini-MCP returned pong:s:w1-mcp :: toolResults=["Error: a5sf: the Member's managed realm is INVALIDATED — EVERY tool call is REFUSED. Member \"inst-0w8lf3t0jlth\" (team \"team.r191-w1-face\", generation 0) has an "]
+[2026-12-06T16:37:42.058Z] OBSERVED W1-E: the host itself reports the native-shadow invalidation with uncovered=[] (the non-MCP surface-change branch), so the realm, not the handshake, is what refused the call :: hostLog="a5sf: native tool shadow INVALIDATED (a5sf-native-invalidation/1): the Member tool surface changed after the native mount settled; uncovered=[]; managed tools are now REFUSED at admission, disposing every router fiber to restore the preset surface"
+[2026-12-06T16:37:42.060Z] NOT OBSERVED W1-INVALIDATION: after the MCP handshake there is NO A5SF_MEMBER_REALM_INVALIDATED in the host log / state / evidence sink / durable home text files :: hitCount=1 filesScanned=31
+[2026-12-06T16:37:42.220Z] w1-host: stopped killed=true portFree=true
+[2026-12-06T16:37:42.220Z] ── world w2: ports host=3188 mock=3513 s=3494 p=3495 ──
+[2026-12-06T16:37:48.252Z] w2: mini-MCP S up on 3494, P up on 3495
+[2026-12-06T16:37:48.262Z] w2 mock: mock: listening on 127.0.0.1:3513
+[2026-12-06T16:37:48.262Z] w2: mock model up on 3513
+[2026-12-06T16:37:48.262Z] profile not initialized yet — running a throwaway boot to let the host create it
+[2026-12-06T16:37:49.518Z] throwaway boot OK: http://127.0.0.1:3188/?token=REDACTED
+[2026-12-06T16:37:52.277Z] w2: host ready at http://127.0.0.1:3188 toolCount=15
+[2026-12-06T16:37:52.532Z] w2 mock: mock: 1 [messages] text reply (19 chars): "R191_W2_LEADER_DONE"
+[2026-12-06T16:37:52.534Z] w2 mock: mock: 2 [messages] text reply (19 chars): "R191_W2_LEADER_DONE"
+[2026-12-06T16:37:53.008Z] w2: leader request captured (seq=1)
+[2026-12-06T16:37:53.191Z] w2: member created instanceId=inst-1fgi5gr1mecv
+[2026-12-06T16:37:53.196Z] w2: member childSessionId=session-team-child-84432257ce3d23f3c47f1bab2c713b55
+[2026-12-06T16:38:13.587Z] w2: pre-turn mcp view r191_row_srv mounted=false allowed=true (the member request body is the surface witness)
+[2026-12-06T16:38:13.779Z] w2 mock: mock: 3 [messages] tool-call reply: mcp__r191_row_srv__ping
+[2026-12-06T16:38:13.780Z] w2 mock: mock: 4 [messages] text reply (21 chars): "R191_W2_MEMBER_NO_MCP"
+[2026-12-06T16:38:13.996Z] w2 mock: mock: 5 [messages] tool-call reply: team_list_pending_control
+[2026-12-06T16:38:14.051Z] w2 mock: mock: 6 [messages] text reply (19 chars): "R191_W2_MEMBER_DONE"
+[2026-12-06T16:38:14.080Z] OBSERVED W2-A: the LEADER request body carries ZERO mcp__<P>__* names although the host declares the profile server P registered in that scope (mcp: deny masks it) :: leaderMcpTools=[] registeredServers="## MCP resource servers\n\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\"r191_profile_srv\"]."
+[2026-12-06T16:38:14.080Z] OBSERVED W2-A: the MEMBER request body carries mcp__<S>__ping and NO mcp__<P>__* although both servers are registered in that scope (allow [S] masks P; the row-configured S is exempt) :: memberMcpTools=["mcp__r191_row_srv__ping"] registeredServers="## MCP resource servers\n\nUse list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names as the server argument: [\"r191_profile_srv\",\"r191_row_srv\"]."
+[2026-12-06T16:38:14.080Z] OBSERVED W2-B1: the MEMBER runtime text carries the TEAM identity sentence naming its own instance id and root session, and no "You are the root agent" line :: memberHasTeam=true namesInstanceAndRoot=true memberRoot=null
+[2026-12-06T16:38:14.080Z] OBSERVED W2-B2: the LEADER runtime text carries NO TEAM identity sentence (the correction is member-only, the Leader is not overridden) :: leaderHasTeam=false leaderRootIdentityQuote=null
+[2026-12-06T16:38:14.081Z] OBSERVED W2-C: the UNASSIGNED member instance calling team_list_pending_control gets status=pending-control-listed, count=0, pending=[] (not a refusal) :: pendingResult="{\"status\":\"pending-control-listed\",\"rootSessionId\":\"session-r191-w2-team-r191mcp-2026-12-06T16-37-05\",\"pending\":[],\"count\":0,\"truncated\":false}"
+[2026-12-06T16:38:14.081Z] OBSERVED W2-B-mask: the #846(2) mask observation is present (tools.restrict was applied at setup AND re-synced), naming the denied preset server not the row server :: observations=["issue846: mcp capability mask on 'session-r191-w2-team-r191mcp-2026-12-06T16-37-05' denies 1 MCP tool name(s) (no allow-list)","issue846: mcp capability mask on 'session-team-child-84432257ce3d23f3c47f1bab2c713b55' denies 1 MCP tool name(s) (allow-list [r191_row_srv])"]
+[2026-12-06T16:38:14.081Z] OBSERVED W2-D: the member executed mcp__<S>__ping and the live mini-MCP returned pong:s:w2-mcp (the async-handshake tool call is really dispatched, not refused) :: toolResults=["pong:s:w2-mcp","{\"status\":\"pending-control-listed\",\"rootSessionId\":\"session-r191-w2-team-r191mcp-2026-12-06T16-37-05\",\"pending\":[],\"count\":0,\"truncated\":false}"]
+[2026-12-06T16:38:14.082Z] OBSERVED W2-INVALIDATION: after the MCP handshake there is NO A5SF_MEMBER_REALM_INVALIDATED in the host log / state / evidence sink / durable home text files :: hitCount=0 filesScanned=34
+[2026-12-06T16:38:14.243Z] w2-host: stopped killed=true portFree=true
+[2026-12-06T16:38:21.761Z] teardown portFree={"3187":true,"3188":true,"3493":true,"3494":true,"3495":true,"3512":true,"3513":true}
+[2026-12-06T16:38:21.762Z] witnesses observed 10/12

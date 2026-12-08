@@ -169,6 +169,18 @@ export interface TeamRootOwnershipRow {
  * wire shape frozen by D1 (D2/D3 consume exactly this shape):
  * `{ rootSessionId, blueprintId, revision, defaultWorkspace?, createdAt,
  * generation, memberCount }`.
+ *
+ * ISSUE #826 (round 137) — two OPTIONAL, ADDITIVE fields carry the
+ * boot's PROCESS-LOCAL Team-root liveness accounting to the Team
+ * surface. They are NOT durable facts and are absent whenever the host
+ * has no live layer to ask (the pure index answers the frozen v3 shape
+ * byte-for-byte, so old consumers and old tests are unaffected):
+ *   - `live`: presented only when the host supplies a liveness reader
+ *     for the row's rootSessionId (`true` = a live Team agent exists);
+ *   - `cold`: presented when the boot tried and failed to revive the
+ *     durable root in-process — the typed COLD record the open path also
+ *     refuses on. A row with `cold` is never silently opened as a plain
+ *     Session Agent.
  */
 export interface TeamRootWireRow {
   readonly rootSessionId: string
@@ -179,6 +191,17 @@ export interface TeamRootWireRow {
   readonly createdAt: string
   readonly generation: number
   readonly memberCount: number
+  /** ISSUE #826 — process-local liveness of this durable root (absent = unknown). */
+  readonly live?: boolean
+  /** ISSUE #826 — the typed boot COLD record of this durable root (absent = not cold). */
+  readonly cold?: TeamRootWireCold
+}
+
+/** ISSUE #826 — the typed COLD record on a `team.listRoots` wire row. */
+export interface TeamRootWireCold {
+  readonly code: string
+  readonly cause: string
+  readonly message: string
 }
 
 /**

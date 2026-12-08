@@ -5,7 +5,7 @@
  * Frozen Architecture facts (invariant numbers refer to Architecture §42):
  *
  * - **Any relevant DSH Session must be resolvable to
- *   `ordinary | team-root | team-member`** (§14.3 C). This is the vNext
+ *   `ordinary | team-root | team-member`** (§14.3 C). This is the Team-mode
  *   replacement for the legacy projection's event-scan heuristics: the
  *   binding is a durable TeamDomain fact, not a session-event vocabulary.
  * - **A member binding provides `childSessionId -> rootSessionId ->

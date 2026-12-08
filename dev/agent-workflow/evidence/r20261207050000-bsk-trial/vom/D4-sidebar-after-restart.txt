@@ -1,0 +1,30 @@
+[state session=bymm tab=330538949 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "确认收到初始任务并报告成员数 — DSH 本地构建"
+    dialog "导航"
+      @e65 button "新建会话" [ctx: 导航]
+      @e66 button "收起侧边栏"
+      @e67 button "新建会话" [ctx: 导航]
+      navigation "全局面板"
+        @e68 button "插件"
+        @e69 button "自动化任务"
+        @e70 button "从侧边栏取消固定自动化任务"
+        @e71 button "更多" [has-submenu]
+      StaticText "工作区"
+      @e72 button "搜索会话"
+      @e73 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+      @e74 button "视图选项"
+      @e75 button "添加工作区"
+      tree "会话"
+        @e76 treeitem [draggable] "trial-workspace"
+          StaticText "trial-workspace"
+        @e77 treeitem [draggable] "确认收到初始任务并报告成员数 5分钟" [selected]
+          StaticText "确认收到初始任务并报告成员数"
+          StaticText "5分钟"
+        @e78 treeitem "未分组"
+          StaticText "未分组"
+      @e79 button "新建团队"
+      @e80 button "账号菜单" [has-submenu]

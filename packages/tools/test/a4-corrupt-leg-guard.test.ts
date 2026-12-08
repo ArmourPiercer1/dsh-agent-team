@@ -126,7 +126,7 @@
  *      must proceed. Reading only the first field — which is what the code did —
  *      ruled the row out for the second and answered `no-request`, i.e. proceed.
  *
- * SELF-CLEANLINESS: inside the P4-T6 whole-tree scanner's scope; no legacy Team
+ * SELF-CLEANLINESS: inside the census whole-tree scanner's scope; no legacy Team
  * SessionEvent denylist token appears.
  *
  * @module @dsh-agent-team/tools/test/a4-corrupt-leg-guard

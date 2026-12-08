@@ -1,0 +1,6 @@
+B start 2026-12-06T10:29:06Z root=session-f70e89e4-d28b-4980-9fc6-87915df3a321 inst=inst-1qf7kqz0u0t2 child=session-team-child-9d3703d2ecff2393e48800bd0c9e04e5
+2026-12-06T10:29:06Z running=true asOfSeq=26
+2026-12-06T10:29:06Z mutate-1 null
+2026-12-06T10:29:06Z mutate-2 null
+running=true asOfSeq=26 updatedAt=1796552946159
+2026-12-06T10:29:07Z B end

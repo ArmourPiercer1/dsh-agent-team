@@ -151,6 +151,7 @@ import type {
   RecoveredDelivery,
   SendTeamMessageOutcome,
   SendTeamMessageRequest,
+  SessionInputLanding,
   SkippedDelivery,
 } from './types.js'
 
@@ -297,6 +298,15 @@ interface DeliveryRecord {
   readonly deliveredToInstanceId: string
   readonly deliveredToSessionId: string
   readonly deliveredSequence: number
+  /**
+   * issue #871: the acceptance-instant landing the port reported for THIS
+   * delivery attempt. Not durable (it is not part of the frozen confirmation
+   * payload): the port is called on every attempt — including a converged
+   * replay, the documented at-least-once residue — so the reported landing
+   * always describes an input that was actually submitted in this call. A
+   * void-returning port leaves it absent (no invented value).
+   */
+  readonly landing?: SessionInputLanding
 }
 
 /**
@@ -456,6 +466,9 @@ export function createMessagingCoordinator(
         subject,
         body,
       }),
+      // issue #871 (additive): the executed delivery mode travels with the
+      // input so a discard receipt can name it (never re-derived from text).
+      deliveryMode: plan.deliveryMode,
       attribution: {
         kind: 'team-relay',
         ...(caller.kind === 'human'
@@ -492,10 +505,13 @@ export function createMessagingCoordinator(
    * MESSAGING_DELIVERY_FAILED and the intent fact stays pending (R2/R3:
    * at-least-once input, the coordination is recoverable).
    */
-  async function submitDeliveryInput(prep: DeliveryPreparation): Promise<void> {
+  async function submitDeliveryInput(prep: DeliveryPreparation): Promise<SessionInputLanding | undefined> {
     const rootSessionId = String(prep.intent.rootSessionId)
     try {
-      await options.sessionInput.submitAttributedInput(prep.input)
+      const landing = await options.sessionInput.submitAttributedInput(prep.input)
+      // issue #871: a port that returns `void` cannot tell — no fabricated
+      // landing. Only a real descriptor is passed on.
+      return landing === null || typeof landing !== 'object' ? undefined : landing
     } catch (error) {
       fail(
         MESSAGING_ERROR_CODES.MESSAGING_DELIVERY_FAILED,
@@ -521,7 +537,7 @@ export function createMessagingCoordinator(
    * second confirmation; the duplicate session input stays the documented
    * at-least-once residue, detectable through the correlation token).
    */
-  async function commitConfirmationLocked(prep: DeliveryPreparation): Promise<DeliveryRecord> {
+  async function commitConfirmationLocked(prep: DeliveryPreparation, landing?: SessionInputLanding): Promise<DeliveryRecord> {
     const rootSessionId = String(prep.intent.rootSessionId)
     const { requestToken, recipientInstanceId, plan } = prep
 
@@ -539,6 +555,7 @@ export function createMessagingCoordinator(
         deliveredToInstanceId: String(existing.payload['deliveredToInstanceId']),
         deliveredToSessionId: String(existing.payload['deliveredToSessionId']),
         deliveredSequence: existing.sequence,
+        ...(landing !== undefined ? { landing } : {}),
       }
     }
 
@@ -587,6 +604,9 @@ export function createMessagingCoordinator(
       deliveredToInstanceId: plan.deliveredToInstanceId,
       deliveredToSessionId: prep.deliveredToSessionId,
       deliveredSequence,
+      // Issue #871: the acceptance-instant landing snapshot rides the record
+      // so the outcome can report it (and a converged replay can repeat it).
+      ...(landing !== undefined ? { landing } : {}),
     }
   }
 
@@ -607,11 +627,11 @@ export function createMessagingCoordinator(
       rootSessionId,
       async () => prepareDeliveryLocked(intent),
     )
-    await submitDeliveryInput(prep)
+    const landing = await submitDeliveryInput(prep)
     return await withTeamLock(
       teamLocks,
       rootSessionId,
-      async () => commitConfirmationLocked(prep),
+      async () => commitConfirmationLocked(prep, landing),
     )
   }
 
@@ -683,6 +703,22 @@ export function createMessagingCoordinator(
       factSequence,
       deliveredSequence: delivered.deliveredSequence,
       requestToken: request.requestToken,
+      // issue #871: OPTIONAL pass-through of the acceptance instant. Absent
+      // when the port returns `void` (recovery legs, unit doubles) — no fake
+      // value, and `status`/`deliveryMode` keep their exact meaning.
+      ...(delivered.landing?.inboxTarget !== undefined ? { landingTarget: delivered.landing.inboxTarget } : {}),
+      ...(delivered.landing?.recipientStatusAtAcceptance !== undefined
+        ? { recipientStatusAtAcceptance: delivered.landing.recipientStatusAtAcceptance }
+        : {}),
+      ...(delivered.landing?.queuedBehindOpenTurn !== undefined
+        ? { queuedBehindOpenTurn: delivered.landing.queuedBehindOpenTurn }
+        : {}),
+      ...(delivered.landing?.queuedAtIndex !== undefined
+        ? { queuedAtIndex: delivered.landing.queuedAtIndex }
+        : {}),
+      ...(delivered.landing?.visibleAfterTurnEnd !== undefined
+        ? { visibleAfterTurnEnd: delivered.landing.visibleAfterTurnEnd }
+        : {}),
     }
   }
 

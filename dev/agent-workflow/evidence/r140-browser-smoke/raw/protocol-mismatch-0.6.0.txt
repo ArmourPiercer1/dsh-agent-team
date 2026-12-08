@@ -1,0 +1,8 @@
+# 0.6.0-daemon rejection of the installed 0.5.0 extension (protocol 1.9)
+# source: .artifacts/browser-skill/home/daemon.log.2026-12-04 (gitignored scratch, non-pinned home)
+# count of kick lines in that log: 31
+{"timestamp":"2026-12-04T16:01:10.767070Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:11.857969Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:12.885342Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:13.898040Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}
+{"timestamp":"2026-12-04T16:01:14.916717Z","level":"WARN","fields":{"message":"ws connection error","error":"kicked: protocol major mismatch (peer=1.9, local=2.0)"},"target":"bsk::daemon::ws"}

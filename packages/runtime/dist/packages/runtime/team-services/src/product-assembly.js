@@ -94,7 +94,7 @@
  * @module @dsh-agent-team/runtime/team-services/product-assembly
  */
 import { BLUEPRINT_V4_AUTHORIZATIONS, parseBlueprint, parseBlueprintV4, } from '../../../domain/blueprint/src/index.js';
-import { compileEffectiveIo, compileMemberPolicy, laneWithinLane, projectToolIoRestriction, toPathRuleSet, } from '../../member-io-policy/src/index.js';
+import { compileEffectiveIo, compileMemberPolicy, laneWithinLane, matchLocator, projectToolIoRestriction, toPathRuleSet, } from '../../member-io-policy/src/index.js';
 import { TeamServiceInstallError } from './types.js';
 /**
  * The row-config key that carries the product declaration.
@@ -274,16 +274,30 @@ function projectedRestrictionOf(raw, where, faces = undefined) {
     const binding = closedRecord(raw, ['owner', 'name', 'authorization', 'io', 'execution'], where);
     const execution = closedRecord(binding['execution'], ['implementationOrigin', 'executionBoundary'], `${where}.execution`);
     const boundary = execution['executionBoundary'];
-    if (boundary === 'confined-subprocess') {
+    // ROUND 76 — the declaration's TWO gates, and the bug this fixes: the face
+    // check below used to run and then fall through to the generic
+    // `boundary !== 'trusted-host'` refusal, so a composition that DOES own the
+    // confined `subprocess` face (passing `availableFaces.process: true`) still
+    // refused the same declaration with `REALM_DECLARATION_INVALID`. The
+    // premise-changing branch above and this acceptance are ONE decision: a
+    // confined-process boundary is representable exactly when the realm owns the
+    // face. When it does not, the typed `SUBPROCESS_UNCONFINED_REALM` refusal
+    // below still fires FIRST, so nothing is widened.
+    const confinedProcessOwned = boundary === 'confined-subprocess' && faces?.process === true;
+    if (boundary === 'confined-subprocess' && !confinedProcessOwned) {
+        // The premise of this refusal is a FACT about the composition: a realm that installs no confined
+        // `subprocess` face cannot honour a confined-process declaration. A composition that DOES own the
+        // face (the governed realm: confined subprocess + governed PTY) says so with `availableFaces.process`
+        // and the SAME declaration is accepted — the refusal's premise changes, not its rule.
         refuse('SUBPROCESS_UNCONFINED_REALM', `${where} declares a binding-scoped PROCESS face (executionBoundary=confined-subprocess);`
-            + ' a tool-binding realm owns a confined `fs` and NO confined `subprocess` face, so the search/CLI'
-            + ' two-axis restriction is UNSUPPORTED — the declaration is refused instead of mounting a narrower answer', where);
+            + ' this realm installs NO confined `subprocess` face, so the search/CLI two-axis restriction is'
+            + ' UNSUPPORTED — the declaration is refused instead of mounting a narrower answer', where);
     }
     if (boundary === 'delegated-remote') {
         refuse('NETWORK_UNCONFINED_REALM', `${where} declares a delegated-remote execution boundary; the Member realm owns no remote/web face,`
             + ' so the restriction cannot be enforced locally', where);
     }
-    if (boundary !== 'trusted-host') {
+    if (boundary !== 'trusted-host' && !confinedProcessOwned) {
         refuse('REALM_DECLARATION_INVALID', `${where}.execution.executionBoundary=${JSON.stringify(boundary)} has no realm face in this lane`, where);
     }
     // B3 (review finding, 2026-11-05): `authorization` was ACCEPTED but neither
@@ -431,11 +445,110 @@ function derivedMembersOf(bound, instanceGenerations, templateIds) {
         refuse('REALM_DECLARATION_INVALID', `the bound blueprint for team '${bound.blueprintId}' declares no memberIoCeilings entry for the requested `
             + `template(s) ${JSON.stringify(templateIds ?? [])} (the leader template is never a Member)`, `${A5SF_MEMBER_POLICIES_KEY}.members`);
     }
+    // TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER. `toolBindings[]` carries no template
+    // association (it is a Team-level tool restriction), and the two-axis law intersects it with EACH
+    // Member's ceiling per call. Attaching the SAME declared entries to every derived Member is
+    // therefore not a new declaration source: it is the one place the derived declaration can carry
+    // them at all. Omitting them would silently drop execution authority (a process tool declared at
+    // Team level would compile to nothing).
+    const toolRestrictions = Array.isArray(bound.toolBindings)
+        ? bound.toolBindings
+        : undefined;
+    // ROUND 185 — an fs `ask` the ceiling cannot carry is REFUSED here, before the
+    // declaration is built. See `assertMemberAsksAreEnforceable`.
+    selected.forEach((entry, index) => assertMemberAsksAreEnforceable(bound, entry, index));
     return selected.map((entry) => Object.freeze({
         templateId: entry.templateId,
         instanceGeneration: instanceGenerations?.[entry.templateId] ?? 0,
         ceiling: entry.io,
+        ...(toolRestrictions === undefined || toolRestrictions.length === 0 ? {} : { toolRestrictions }),
     }));
+}
+/**
+ * The FS tools whose capability-`permissions` ask can only be honoured through
+ * the Member ceiling lane, mapped to that lane's axis (round 185).
+ *
+ * WHY THIS MAP EXISTS — and why it is deliberately this short. The governed
+ * centre reads ADMISSION lanes from `memberIoCeilings` + `toolBindings` only
+ * (measured: `.artifacts/r184/fleet/r184-w1-diag/REPORT.md`, probe A). An fs
+ * tool's `capabilities.permissions.ask` rule is therefore NOT represented in
+ * the admission plane at all: if the ceiling lane allows the same locator, the
+ * call EXECUTES with `decidedBy=ALLOW` and no approval case ever exists. That
+ * is a fail-OPEN hole, and this module refuses it below instead of silently
+ * widening or silently narrowing either authority.
+ *
+ * `bash` / `pwsh` are NOT here: the process class is authorized by a Team-scoped
+ * `toolBindings[]` entry (`authorization: ask|allow|deny` + `execution`), which
+ * IS read by the admission plane and does hold the call (the shipped
+ * `trial-team` ask is exactly this shape — the negative control). `lsp` is not
+ * here either: the governed centre's closed tool vocabulary (`TOOL_AXES` /
+ * `CENTRE_TOOL_NAMES` in `src/plugin/vnext/admission.ts`) does not admit it, so
+ * an `lsp` call is refused by NAME before any lane is read — there is no
+ * silent-allow shape to fix.
+ */
+const MEMBER_ASK_FS_AXES = Object.freeze({
+    read: 'read',
+    read_image: 'read',
+    write: 'write',
+    edit: 'write',
+});
+/** Render one declared permission resource for a refusal message. */
+function describePermissionResource(resource) {
+    if (resource.kind === 'any')
+        return 'the whole tool (resource: any)';
+    return `${resource.kind} locator '${String(resource.path)}'`;
+}
+/**
+ * REFUSE an `ask` the governed composition cannot enforce (round 185).
+ *
+ * The law: an ask is a DECISION, not an OS/ceiling grant. The admission plane
+ * can hold an fs call only where the CEILING lane says `ask`; a ceiling lane
+ * that allows the same locator wins silently (the measured fail-open). So when
+ * a MEMBER template's `capabilities.permissions.ask` names an fs operation that
+ * the derived ceiling would ALLOW, the composition is refused at compile time —
+ * before any Member realm, any tool, any execution — with a message that names
+ * the template, the tool, the operation and the authoring fix.
+ *
+ * Scope, stated instead of implied:
+ *  - MEMBER templates only (the leader is not a Member and has no ceiling);
+ *  - only when the derived ceiling actually ALLOWS the asked locator. A ceiling
+ *    that DENIES it already fails closed at call time (the call is refused), and
+ *    a ceiling that ASKS for it honours the ask — both are left alone;
+ *  - `any` is whole-tool: it is enforceable only when the ceiling lane grants no
+ *    locator at all on that axis (everything is then ask-or-deny). A lane with a
+ *    positive allow cannot express "hold every call", so it refuses.
+ */
+function assertMemberAsksAreEnforceable(bound, entry, index) {
+    const template = bound.members.find((member) => member.templateId === entry.templateId);
+    const ask = template?.capabilities?.permissions?.ask ?? [];
+    if (ask.length === 0)
+        return;
+    for (const rule of ask) {
+        const axis = MEMBER_ASK_FS_AXES[rule.tool];
+        if (axis === undefined)
+            continue;
+        const lane = toPathRuleSet(entry.io[axis]);
+        const wholeTool = rule.resource.kind === 'any';
+        // Does the ceiling lane grant the very operation the template asked a human
+        // to decide? Only then is the ask silently overridden.
+        const grantsWithoutAsking = wholeTool
+            ? lane.mode === 'all' || lane.allow.some((locator) => matchLocator(lane, locator) === 'allow')
+            : matchLocator(lane, rule.resource.path) === 'allow';
+        if (!grantsWithoutAsking)
+            continue;
+        const lanePath = `memberIoCeilings[${String(index)}].io.${axis}`;
+        const laneSummary = `${lanePath} (mode '${lane.mode}'`
+            + `${lane.allow.length === 0 ? '' : `, allow ${JSON.stringify(lane.allow)}`})`;
+        const askLocator = wholeTool ? 'the concrete locator(s) you want held' : `'${String(rule.resource.path)}'`;
+        refuse('MEMBER_ASK_UNENFORCEABLE', `MemberTemplate '${entry.templateId}' declares capabilities.permissions.ask for tool '${rule.tool}' on `
+            + `${describePermissionResource(rule.resource)}, but the bound blueprint's ${laneSummary} GRANTS that same `
+            + 'operation without asking. The governed admission plane reads the ceiling lane only (the template ask rule '
+            + 'is not represented in it), so this composition would silently execute what the template asked a human to '
+            + `decide (fail-open). An ask is a DECISION, not an OS/ceiling grant: it cannot be compiled into a path lane. `
+            + `Authoring fix: move the hold into the lane the admission plane reads — add ${askLocator} to ${lanePath}.ask `
+            + '(and drop the overlapping allow entry if both cannot be authored) — or remove the ask rule from '
+            + 'capabilities.permissions.ask.', `${lanePath}.ask`);
+    }
 }
 /**
  * DERIVE the assembly declaration from a resolved blueprint source.
@@ -804,10 +917,47 @@ export function createProductRealmProvider(plan) {
                     refuse('MEMBER_POLICY_UNAVAILABLE', `ToolBinding '${restriction.bindingIdentity}' of Member '${identity.memberInstanceId}' could not compile`
                         + ` its effective lane (${effective.code}: ${effective.detail})`, effective.path);
                 }
+                // ROUND 76 — A PROCESS-CLASS BINDING HAS NO IO REALM, AND MUST NOT PRETEND TO ONE.
+                //
+                // `confined-subprocess` is executed by the Member's own confined process face (the PTY
+                // backend; its policy is the compiled CEILING, see `a5sf-governed-realm.mjs`). A ToolBinding
+                // realm in this composition isolates `fs` only — it cannot confine a shell, and
+                // `mountNativeToolModules` refuses a `terminals`/`subprocess`-consuming module on a binding
+                // realm by design (`ToolBindingRealm.faces`). Handing it the tool's name anyway would route
+                // the shell to a realm that cannot host it, which is a refusal with the wrong cause.
+                //
+                // So the declaration is judged by what it can actually SHRINK: a lane equal to the Member
+                // ceiling is the only representable one (the shell already runs on that lane) and it keeps
+                // its authorization/execution facts for admission, while `mountA5sfRealm` mounts no IO realm
+                // for it. A lane that would be NARROWER than the ceiling is refused here: nothing in this
+                // composition would enforce it on the shell, and mounting the binding as if it did is the
+                // silent widening this assembler exists to prevent.
+                const processClass = restriction.execution?.executionBoundary === 'confined-subprocess';
+                if (processClass) {
+                    const laneOf = (lane) => JSON.stringify([lane.mode, [...lane.allow], [...lane.ask], [...lane.deny]]);
+                    const effectiveLane = effective.value;
+                    const narrower = laneOf(effectiveLane.read) !== laneOf(compiledPolicy.read)
+                        || laneOf(effectiveLane.write) !== laneOf(compiledPolicy.write)
+                        || effectiveLane.network.access !== compiledPolicy.network.access;
+                    if (narrower) {
+                        refuse('REALM_DECLARATION_INVALID', `ToolBinding '${restriction.bindingIdentity}' of Member '${identity.memberInstanceId}' declares a`
+                            + ' process-class execution boundary AND an IO lane narrower than the Member ceiling; the shell'
+                            + ' executes on the confined process face, whose policy is the CEILING, so the narrower lane'
+                            + ' would be a claim no code path enforces — declare the ceiling lane (read/write all, network'
+                            + ' allow) or drop the binding instead of shipping an unenforced narrowing', `${restriction.bindingIdentity}.io`);
+                    }
+                }
                 return Object.freeze({
                     identity,
                     toolBindingIdentity: restriction.bindingIdentity,
+                    // The CENTRE joins a call to this binding by tool NAME; the identity string is
+                    // `<owner>/<name>` and splitting it would be parsing policy.
+                    ...(restriction.toolName === undefined ? {} : { toolName: restriction.toolName }),
                     effective: effective.value,
+                    // EXECUTION authority, carried from the SAME toolBindings entry the lanes came from. It is
+                    // not re-derived and not a lane: the admission point decides a process-class call on it.
+                    ...(restriction.authorization === undefined ? {} : { authorization: restriction.authorization }),
+                    ...(restriction.execution === undefined ? {} : { execution: restriction.execution }),
                 });
             });
             return Object.freeze({

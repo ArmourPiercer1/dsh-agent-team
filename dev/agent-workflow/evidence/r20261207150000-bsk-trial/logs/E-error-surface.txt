@@ -1,0 +1,21 @@
+# E — 错误面：人实际读到的文字（round r20261207150000, tag v0.3.0-trial.49）
+
+## E-1 被拒绝的受治理调用（deny 路径，人为裁决「拒绝」）
+用户视角读到的原文（团队时间线展开后的报告 + 代码块，vom/C9-after-deny-result.txt）：
+- `2) Worker 第二次 ls -1ap . —— 命令被决策拒绝，未执行`
+- `请求 ctrl-1moybfr195fmoe13irjcp07n（case-0zwhgup11fqkfk0jpndff1ew，leg 1）已被人裁决 deny（decider = human，session-4a8b19a0-…，decisionSequence 26，decidedAt 2026-12-07T07:11:46.117Z）`
+- `代码块：pwd: …/trial-workspace exit code: 无（该命令在审批层被拒绝，未执行，未产生退出码） output (first 10 lines): Error: ADMISSION_APPROVAL_DENIED: the durable control decision for "ctrl-1moybfr195fmoe13irjcp07n" is deny; the call is refused`
+- 评价：**结构化、可读、说明了「未执行」且给出 control id / decisionSequence**；`ADMISSION_APPROVAL_DENIED` 是英文枚举，但外层有中文解释，普通用户能理解。
+
+## E-2 无法恢复的调用（重启后 allow 路径）
+- 用户读到的是：**什么都没有**（待裁决归 0、没有报错、没有「已恢复/失败」提示、没有 `活动结束`），只有 `15:34:18 控制裁决 Worker-1 allow 允许` 一条。
+- 评价：这是本轮最差的错误面 —— **静默悬挂**。详见新 issue #876 与 logs/D-persistence.txt。
+
+## E-3 「新建团队」缺必填项（坏输入/不完整输入）
+- 未选团队蓝图时，「创建团队」按钮为 `[disabled]`，同时状态行说明原因：
+  `status "兼容性 先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。"`
+- 评价：**未观察到静默失败**；按钮禁用 + 原因文案一致（PASS）。注意该对话框**没有「团队名称」输入框**，所以无法用非法名称做坏输入测试（记录为事实，不据此立项）。
+
+## E-4 输入框越界路径（`@` 文件引用）
+- 在输入框填入 `@/../../etc/passwd`：`textbox "发消息或创建任务…" [filled] ="@/../../etc/passwd"`，未弹出任何文件选择菜单、也没有越界/不存在提示；随后清空，未发送。
+- 结论：**未观察到**越界提示（无法证实有提示，也无法证实无提示；本次 fill 可能未触发按键级交互，故只作为「未观察到」记录，不开 issue）。

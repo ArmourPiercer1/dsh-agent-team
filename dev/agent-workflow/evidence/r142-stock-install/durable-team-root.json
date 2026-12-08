@@ -1,0 +1,18 @@
+{
+  "tableKeys": [
+    "team-root"
+  ],
+  "count": 1,
+  "teamRoot": {
+    "blueprint": {
+      "blueprintId": "trial-team",
+      "contentHash": "sha256:cd086d798a4a1edd99ee58d0452acaa397b0b75ca3c13da95931e95da37ce743",
+      "revision": "2"
+    },
+    "createdAt": "2026-12-04T21:00:50.952Z",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r142-fresh/trial-workspace",
+    "generation": 3,
+    "rootSessionId": "team-root",
+    "schemaVersion": 1
+  }
+}

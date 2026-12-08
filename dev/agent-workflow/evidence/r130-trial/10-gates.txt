@@ -1,0 +1,60 @@
+== round 130 gates, measured in .worktrees/vnext-a1-cut at 4616b64c9 (the trial.3 commit)
+== every command runs from the worktree root; node v24.21.0; no gate touched :3080 or ~/.dsh
+
+$ node scripts/dispatch-tests.mjs --run --leg ute-vnext-a1
+DSH-TEST-DISPATCH mode=run leg=ute-vnext-a1 suites=8 files=8 exit=0 set=sha256:0b087a6a5abff333e151d4556a388f4fe08e42734e10b37860edd501c7a552c1
+  (vitest: 273 pass, 0 fail, 1 skipped)
+
+$ node scripts/test-catalog.mjs --max-uncollected 41 --max-excluded 7
+DSH-TEST-CATALOG tests=790 digest=sha256:a67215414ec4be2150da7a854b702c5439e158accfe884fd155ea8775af79d70 refused=0 findings=0
+  (by runner: vitest=634 node=149 none=7)
+
+$ node scripts/ute-cut-closure.mjs --check
+UTE-CUT-CLOSURE pass deleted=148 references=3 prodRefs=0 distResiduals=0 cut=cut(0/148) dupNames=0 retiredSurfaces=12 placements=self findings=0
+
+$ node scripts/ute-p0-assets.mjs --check
+UTE-P0-ASSETS pass modules=37 files=180 lines=69512 delete=146 replace=2 keep=32 wave1=146 wave2=0 cut=cut(148/148) findings=0
+
+$ node scripts/ute-a1-window.mjs --check
+UTE-A1-WINDOW pass branch=vnext/a1-cut red=0/0 cut=(148/52) findings=0
+
+$ node scripts/eb3-ci-required.mjs
+EB3-CI-REQUIRED pass workflows=11 findings=0
+
+$ node scripts/eb3-run-manifest.mjs
+EB3-RUN-MANIFEST pass records=769 strict=0 incomplete=11 findings=0
+  LIMIT: green = the record is internally honest and tied to THIS tree/host-pin/authority
+  generation; it is not a claim that the graded behaviour was correct.
+
+$ node scripts/place-dist-glue.mjs
+place-dist-glue: done (38 placement(s))
+
+$ node scripts/docs-sync.mjs --check
+exit=0; AUTHORITY_SOURCE_BINDING pointer_digest_verified=true
+  LIMIT complete static check: no C1/C2/C3, no security negative, no runtime behaviour proof
+
+$ node node_modules/vitest/vitest.mjs run packages/testkit/test/p4t6-session-event-scan.test.ts
+20 tests passed (the round-130 booking moves the scanned-file ledger 1329 -> 1330)
+
+$ node node_modules/vitest/vitest.mjs run packages/testkit/test/plugin-dsh-compat.test.ts
+15 tests passed (rc.2 + rc.5 admitted; alpha.3 self-refused by declaration, no exemption)
+
+$ node node_modules/vitest/vitest.mjs run packages/testkit/test/round130-skill-contract.test.ts
+7 tests passed (frontmatter, quoted tool names, all fifteen documented, both blueprints parse)
+
+$ node scripts/ci-pr-gate.mjs --full --census-captures 2
+DSH-CI-VERDICT pass pass=10 fail=0 skip=0 skipped=none legs=10 refused=0 refusedlegs=none seconds=286.8
+  legs: graph-parse, kit-home-guard, state-freshness, append-only-log, install, blueprint-fence,
+        typecheck, lint-identities, artifacts-at-head, census — all pass (full log: 07-ci-pr-gate-full.log)
+  environment note: the install leg needs a writable pnpm store. Under the workspace-write sandbox the
+  default ~/.local/share/pnpm store is not writable, so the gate was run with
+  XDG_DATA_HOME=$PWD/.artifacts/xdg-r130 CI=true (workspace-local store + non-interactive purge).
+  The first two runs failed that leg with ERR_SQLITE_ERROR (sandbox), not with a repository defect;
+  the third run, with the workspace store, passed all ten legs.
+
+$ node scripts/check-install-manifest.mjs
+FAIL: 11 issue(s) over 467 graph visit(s); lock leg PASS — DISCLOSED, PRE-EXISTING, NOT A ROUND-130 GATE.
+  All eleven are computed `import()` / `new URL()` audit findings in `packages/runtime/dist/...`
+  (a5sf-web-transport, realm-lane, team-services web), i.e. the checker's dist audit, unchanged by
+  this round (no runtime source was touched). Not one of the round-130 required gates; recorded here
+  rather than papered over.

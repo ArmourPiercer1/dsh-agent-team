@@ -1,0 +1,23 @@
+VERSION-FLIPPED r169-deny-officer@1 true
+I2 row header: "---\nschemaVersion: 2\nblueprintId: r169-deny-officer\nrevision: \"1\"\ndisplayName: \"R169 Deny Officer (write/edit/read_image"
+I2 blueprintId present: true
+===== PASS 3 (I2) START 2026-12-06T15:36:13+08:00 =====
+login=303
+ready=200
+route_http=200
+I2 get frozen http=200 {"code":"BLUEPRINT_MIGRATION_REQUIRED","message":"Blueprint r169-deny-officer@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start","reason":"domain-error","causeCode":"BLUEPRINT_MIGRATION_REQUIRED","causeDetails":{"blueprintId":"r169-deny-officer","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}}
+I2 get rep2 http=200 {"code":"BLUEPRINT_MIGRATION_REQUIRED","causeCode":"BLUEPRINT_MIGRATION_REQUIRED","causeDetails":{"blueprintId":"r169-deny-officer","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}}
+I2 catalog.list http=200 ok=true
+  r169-complex-perm -> rev1 schema5 state=current broken=<absent>
+  r169-deny-broad -> rev1 schema5 state=current broken=<absent>
+  r169-deny-officer -> rev1 schema2 state=migration-required broken=<absent>
+  r169-legacy-plain -> rev1 schema3 state=current broken=<absent>
+  r182-broken -> rev1 schema5 state=unreadable broken=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "value" (source: r182-broken.yaml)
+  r182-io -> rev1 schema3 state=current broken=<absent>
+  r182-v2 -> rev1 schema2 state=migration-required broken=<absent>
+  trial-team -> rev4 schema5 state=current broken=<absent>
+I2 causeDetails={"blueprintId":"r169-deny-officer","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}
+== boot lines ==
+7:[dsh-agent-team] ISSUE #826: durable Team root '995d98ce-dff5-4410-8eb9-12de146f9a42' is COLD (BLUEPRINT_MIGRATION_REQUIRED: Blueprint r169-deny-officer@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '42219a83-5eab-4e8c-8394-b8dbdb0bf588' in-process (live Leader + team tool surface)
+===== PASS 3 (I2) DONE 2026-12-06T15:36:15+08:00 =====

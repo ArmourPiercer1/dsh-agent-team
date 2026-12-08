@@ -65,6 +65,10 @@ import { dirname, join } from 'node:path'
 import test, { after } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { resolveSelectedHostModule, testHostMode } from '../next-host/host-select.mjs'
+import { executeToolDispatch } from './lib/a5sf-fs-contract-world.mjs'
+import { toolSurfaceNames } from '../../packages/runtime/src/plugin/vnext/tool-surface.mjs'
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
 
@@ -75,11 +79,43 @@ register(pathToFileURL(join(REPO_ROOT, 'scripts', 'run-tests-hooks.mjs')).href)
 const row = await import(pathToFileURL(join(REPO_ROOT, 'packages', 'runtime', 'src', 'plugin', 'live', 'a5sf-realm-row.mjs')).href)
 /** `@deepseek-ai/cordis` + the REAL tool runtime are devDependencies of `packages/runtime` (pnpm strict). */
 const runtimeRequire = createRequire(join(REPO_ROOT, 'packages', 'runtime', 'package.json'))
-const { Context, Service } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/cordis')).href)
-const ToolRuntime = (await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-tools')).href)).default
-const SystemPrompt = (await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-system-prompt')).href)).default
-const SCOPE_ENTRY = runtimeRequire.resolve('@deepseek-ai/dsh-scope')
-const { createScope, scopeOf, bindScopeParent } = await import(pathToFileURL(SCOPE_ENTRY).href)
+/**
+ * WHICH HOST's modules this unit world is built from. The product code under
+ * test resolves its bare `@deepseek-ai/*` imports through the ONE selector
+ * (`scripts/run-tests-hooks.mjs` → `tests/next-host/host-select.mjs`), so the
+ * world must resolve the SAME way or the process carries two copies of
+ * `@deepseek-ai/dsh-scope`: its scope tag is a module-private Symbol, and
+ * `scopeOf(root)` then reads `undefined` for a ctx the product just created
+ * (the duplicate-instance hazard `a5sfAgentToolSurface` names). Before this,
+ * the suite pinned the repo's rc.2 install with `createRequire` and could only
+ * ever grade rc.2.
+ */
+const HOST_MODE = testHostMode()
+const hostEntry = (spec) => pathToFileURL(HOST_MODE === 'legacy'
+  ? runtimeRequire.resolve(spec)
+  : resolveSelectedHostModule(spec, REPO_ROOT)).href
+const { Context, Service } = await import(hostEntry('@deepseek-ai/cordis'))
+const ToolRuntime = (await import(hostEntry('@deepseek-ai/dsh-tools'))).default
+const SystemPrompt = (await import(hostEntry('@deepseek-ai/dsh-system-prompt'))).default
+const { createScope, scopeOf, bindScopeParent } = await import(hostEntry('@deepseek-ai/dsh-scope'))
+/** The selected host's `dsh-scope` FILE, for the deliberate second-copy arm (N8). */
+const SCOPE_ENTRY = HOST_MODE === 'legacy'
+  ? runtimeRequire.resolve('@deepseek-ai/dsh-scope')
+  : resolveSelectedHostModule('@deepseek-ai/dsh-scope', REPO_ROOT)
+/** The pinned hosts split dispatch behind a per-scope selection; the legacy host has none. */
+const nativeDispatchPlugin = HOST_MODE === 'legacy'
+  ? undefined
+  : await (async () => {
+      // rc.5: `@deepseek-ai/dsh-tool-executor-native` (`tools.setExecutor`)
+      // alpha.3: `@deepseek-ai/dsh-tool-registry-native` (`tools.setRoot`)
+      const spec = HOST_MODE === 'alpha'
+        ? '@deepseek-ai/dsh-tool-registry-native'
+        : '@deepseek-ai/dsh-tool-executor-native'
+      const mod = await import(hostEntry(spec))
+      // Both export the plugin as `{ name, inject, apply }` (named, no default);
+      // mounting the class alone skips `inject` and the pipeline cannot see `tools`.
+      return { name: mod.name, inject: mod.inject, apply: mod.apply }
+    })()
 /** The REAL capability mask adapter the product applies (packages/tools). */
 const { applyBuiltInToolDeny } = await import('../../packages/tools/src/index.js')
 
@@ -180,8 +216,19 @@ class TestFileSystem extends Service {
 /** One host-free unit root: system prompt + the REAL tool runtime + base fs. */
 async function makeRoot() {
   const root = new Context()
+  // alpha.3's `SystemPrompt` DECLARES `sessionProjections` in its public `inject` (rc.2/rc.5 declare
+  // no such dependency). Without the host's registry the plugin stays DEFERRED, so neither
+  // `systemPrompt` nor `tools` exists and every arm fails for a harness reason. The gate is the
+  // plugin's own declaration, so the earlier hosts mount exactly what they mounted before.
+  if (Array.isArray(SystemPrompt.inject) && SystemPrompt.inject.includes('sessionProjections')) {
+    const SessionProjection = (await import(hostEntry('@deepseek-ai/dsh-session-projection'))).default
+    await root.plugin(SessionProjection)
+  }
   await root.plugin(SystemPrompt)
   await root.plugin(ToolRuntime)
+  // A pinned host selects its executor/root registry before it can dispatch; the legacy host
+  // dispatches itself.
+  if (nativeDispatchPlugin !== undefined) await root.plugin(nativeDispatchPlugin)
   await root.plugin(TestFileSystem, {})
   return root
 }
@@ -293,12 +340,20 @@ function presetTopology(root) {
  */
 async function applyRealDeny(agentCtx, names) {
   let disposer
+  let failure
   await agentCtx.plugin({
     name: 'route-c-real-deny',
     inject: ['tools'],
-    apply(ctx) { disposer = applyBuiltInToolDeny(ctx, names) },
+    apply(ctx) {
+      try {
+        disposer = applyBuiltInToolDeny(ctx, names)
+      } catch (error) {
+        failure = error
+        throw error
+      }
+    },
   })
-  assert.equal(typeof disposer?.dispose, 'function', 'the real deny adapter returned its disposer')
+  assert.equal(typeof disposer?.dispose, 'function', `the real deny adapter returned its disposer ${failure === undefined ? '' : String(failure?.message ?? failure)}`)
   return () => disposer.dispose()
 }
 
@@ -311,12 +366,20 @@ function compileForFixture(fixture) {
   })
 }
 
-const toolNames = (root, scope) => root.tools.schemas(scope).map((schema) => schema.name)
+const toolNames = (root, scope) => {
+  const names = toolSurfaceNames(root.tools, scope)
+  return names === null ? [] : [...names]
+}
 const sectionNames = async (root, scope) =>
   (await root.systemPrompt.assemble({ scope })).sections.map((section) => section.name)
 
 async function dispatch(root, agent, name, args) {
-  const settled = await root.tools.execute({
+  // The ONE dispatch-shape helper: the shape is probed from the LIVE tools
+  // service's public capability (`setExecutor` ⇒ the rc.5 batch; `modeFor`/
+  // `defaultMode` ⇒ the rc.2 single call; neither ⇒ typed refusal). Round 123
+  // removed the version-keyed input, so this world never tells it which shape
+  // to emit.
+  const settled = await executeToolDispatch(root.tools, {
     signal: new AbortController().signal,
     callId: `a5sf-route-c-${name}`,
     name,
@@ -522,9 +585,20 @@ test('N4 teardown: disposing the realm removes the shadow (the preset definition
 // ===========================================================================
 test('N5 glue order: the production glue attaches the native shadow AFTER applyBuiltInToolDeny; the reverse order re-enables the denied tool', async () => {
   // --- structural half: the order in the ONE production glue -----------------
-  const glue = readFileSync(join(REPO_ROOT, 'packages', 'runtime', 'src', 'plugin', 'live', 'agent-bindings.mjs'), 'utf8')
-  const denyAt = glue.indexOf('applyBuiltInToolDeny(agentCtx, capabilities.builtinToolDeny)')
-  const attachAt = glue.indexOf('await attachA5sfNativeToolModules(a5sfRealm, agentCtx, a5sfRowConfig, runtimeAgent)')
+  // ROUND 80: the A1 cut replaced the legacy `live/agent-bindings.mjs` with the vnext assembly. This
+  // arm reads the SUCCESSOR — and it is not a formality: on the first re-point the successor mounted
+  // the row's native modules inside `installMemberExecution`, which runs BEFORE `agentPresets.mount`
+  // and BEFORE the deny lane, while the pin still believed the attach was post-deny. Reading a deleted
+  // file had made this arm vacuous and the inversion invisible. The attach now lives after the deny
+  // again (this test is why), next to the restored review disclosure.
+  const glue = readFileSync(join(REPO_ROOT, 'packages', 'runtime', 'src', 'plugin', 'vnext', 'agent-bindings.mjs'), 'utf8')
+  // #823 (c5f862dd9) put a validated partition in front of the adapter: the deny lane's second
+  // argument is now `denyPartition.accepted` — the names this runtime can actually restrict, so one
+  // stale name cannot leave a member's readiness `failed` forever. The ORDER is what this arm pins,
+  // so the anchor follows the call instead of the old argument; what it accepts as the lane is still
+  // an explicit builtin-deny list, never an arbitrary call.
+  const denyAt = glue.search(/applyBuiltInToolDeny\(agentCtx, (?:capabilities\.builtinToolDeny|denyPartition\.accepted)\)/)
+  const attachAt = glue.indexOf('await attachA5sfNativeToolModules(a5sfMountedRealm, agentCtx, a5sfRowConfig, runtimeAgent)')
   assert.notEqual(denyAt, -1, 'the glue applies the capability deny lane')
   assert.notEqual(attachAt, -1, 'the glue attaches the native shadow through the row helper')
   assert.ok(
@@ -533,9 +607,9 @@ test('N5 glue order: the production glue attaches the native shadow AFTER applyB
     + '(an own-scope registration is outside the inherited tools.restrict filter)',
   )
   assert.equal(
-    glue.includes('nativeToolModules:'),
+    glue.includes('nativeSpecs:'),
     false,
-    'the realm mount must not create the shadow (no native modules on the mount input)',
+    'the composition must not mount the row natives before the deny (no native modules on the mount input)',
   )
 
   // --- behavioral half: DENY then ATTACH (the fixed order) -------------------

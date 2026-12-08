@@ -27,6 +27,7 @@ import type {
   ControlRequestRecord,
   ControlSubject,
 } from './types.js'
+import { humanIntentText } from './intent-display.js'
 
 /** Render one canonical subject (pre-alpha3 PR-D, D.2) as a display
  *  segment: the closed kind plus the kind-selected id. */
@@ -61,6 +62,27 @@ function bounded(value: string | undefined): string | undefined {
   return text.length > SUMMARY_DISPLAY_MAX
     ? `${text.slice(0, SUMMARY_DISPLAY_MAX - 1)}…`
     : text
+}
+
+/**
+ * R847 (issue #847) — render the durable row's NON-AUTHORITATIVE human
+ * intent copy as one short display line, or `undefined` when the row has
+ * none. The line is deliberately labelled: a reviewer must never read it
+ * as the authority. Only rows carrying `reviewPayload.intent` gain the
+ * line, so every existing golden (legacy rows, R153 officer rows) renders
+ * byte-identically.
+ *
+ * @param request - the durable request record.
+ * @returns `intent (non-authoritative display copy): …`, bounded, or
+ *   `undefined`.
+ */
+function intentLineOf(request: ControlRequestRecord): string | undefined {
+  // The shape lives in ONE place (`control/intent-display.ts`) because the
+  // GUI intervention card (#870) shows the same copy: two interpretations of
+  // the same record would drift. Bounds and rendering are unchanged.
+  const text = humanIntentText(request.reviewPayload)
+  if (text === undefined) return undefined
+  return `intent (non-authoritative display copy): ${text}`
 }
 
 /**
@@ -100,6 +122,10 @@ export function renderLeaderApprovalNotification(request: ControlRequestRecord):
   if (tool !== undefined) lines.push(`tool: ${tool}`)
   const summary = bounded(request.summary)
   if (summary !== undefined) lines.push(`summary: ${summary}`)
+  // R847: the human-readable copy the write side stored, when present. It is
+  // display only — the fingerprint/scope on the durable row remain the authority.
+  const intentLine = intentLineOf(request)
+  if (intentLine !== undefined) lines.push(intentLine)
   // A4-PR3 — the leg lines, present ONLY for an Alpha.4 leg row. A pre-Alpha.4
   // request renders byte-identically to before (the C1 goldens in
   // `c1-leader-notification-glue.test.ts` / `c1-production-wiring.test.ts`

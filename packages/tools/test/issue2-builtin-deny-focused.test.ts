@@ -37,7 +37,7 @@
  * pure synchronous (the adapter is synchronous). Shim matchers used:
  * toBe / toEqual / toThrow (function form) (+.not) only.
  *
- * SELF-CLEANLINESS: this file is inside the P4-T6 whole-tree scanner's
+ * SELF-CLEANLINESS: this file is inside the census whole-tree scanner's
  * scope (`packages/**`), so no legacy Team SessionEvent denylist token
  * may appear in this source — none does.
  *

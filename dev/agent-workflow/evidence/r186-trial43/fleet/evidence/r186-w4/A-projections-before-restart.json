@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"r186-session/projections-84355776","result":{"ok":false,"error":{"code":"gateway/arguments-invalid","message":"typert gateway: session/projections: args fields do not match the descriptor: missing \"request\"; unexpected \"address\"","details":{"endpoint":"session/projections"}}}}

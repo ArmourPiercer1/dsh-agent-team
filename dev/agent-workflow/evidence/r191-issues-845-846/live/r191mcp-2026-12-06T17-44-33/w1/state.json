@@ -1,0 +1,260 @@
+{
+  "boot": 1,
+  "phase": "create",
+  "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-44-33",
+  "teamSession": {
+    "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-44-33",
+    "blueprintId": "team.r191-w1-face",
+    "revision": "1",
+    "contentHash": "sha256:d163917a516d097059f62a3065e24d53186ab29f8fffdd36091a00757a6cfc14",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace",
+    "createdAt": "2026-12-06T17:44:52.202Z",
+    "generation": 11
+  },
+  "members": [
+    {
+      "instanceId": "inst-1tfs3ht001cy",
+      "templateId": "worker",
+      "label": "r191-w1-worker",
+      "childSessionId": "session-team-child-c4124c046c1970ab5c90547252acf982",
+      "lifecycle": "SETTLED",
+      "activityVersion": 3
+    },
+    {
+      "instanceId": "inst-leader",
+      "templateId": "leader",
+      "label": "leader",
+      "childSessionId": "undefined",
+      "lifecycle": "undefined",
+      "activityVersion": 1
+    }
+  ],
+  "control": {
+    "requests": [
+      {
+        "requestId": "ctrl-1d0ctep1s0gusc1gxyh8b171",
+        "kind": "leader-approval",
+        "targetInstanceId": "inst-1tfs3ht001cy",
+        "actionName": "admission-ask",
+        "toolName": "bash",
+        "correlation": "admission:call-r191-bh8wv67d",
+        "status": "decided",
+        "createdAt": "2026-12-06T17:45:14.420Z",
+        "subject": {
+          "kind": "instance",
+          "instanceId": "inst-1tfs3ht001cy"
+        },
+        "executionCoupling": "inline",
+        "requestSequence": 6,
+        "summary": "admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:d478bcc0183ba626047fba9acaea578a (executionBoundary=\"confined-subprocess\"))"
+      }
+    ],
+    "decisions": [
+      {
+        "requestId": "ctrl-1d0ctep1s0gusc1gxyh8b171",
+        "decision": "deny",
+        "note": "r191 kit: deny the governed ask so the member turn settles",
+        "decisionSequence": 7,
+        "requestSequence": 6,
+        "createdAt": "2026-12-06T17:45:14.614Z"
+      }
+    ],
+    "consumptions": [],
+    "abandonments": []
+  },
+  "activity": [
+    {
+      "globalSequence": 5,
+      "factType": "activity-interval-opened",
+      "instanceId": "inst-1tfs3ht001cy",
+      "subject": "work-unit",
+      "sequence": 1,
+      "op": "interval-open",
+      "progress": "in-progress",
+      "correlation": "r191-w1-delegate-1-r191mcp-2026-12-06T17-44-33",
+      "requestToken": "r191-w1-delegate-1-r191mcp-2026-12-06T17-44-33"
+    },
+    {
+      "globalSequence": 8,
+      "factType": "activity-interval-closed",
+      "instanceId": "inst-1tfs3ht001cy",
+      "subject": "work-unit",
+      "sequence": 2,
+      "op": "interval-close",
+      "progress": "completed",
+      "correlation": "r191-w1-delegate-1-r191mcp-2026-12-06T17-44-33",
+      "requestToken": "r191-w1-delegate-1-r191mcp-2026-12-06T17-44-33"
+    }
+  ],
+  "pendingDeliveries": {
+    "recovered": [],
+    "skipped": []
+  },
+  "governance": {
+    "overrides": [],
+    "sessions": {
+      "session-r191-w1-team-r191mcp-2026-12-06T17-44-33": {
+        "instanceId": "inst-leader",
+        "model": {
+          "current": {
+            "provider": "deepseek-official",
+            "model": "r191-w1-mock"
+          },
+          "assembled": {
+            "provider": "deepseek-official",
+            "model": "r191-w1-mock"
+          },
+          "selection": {
+            "provider": "deepseek-official",
+            "model": "r191-w1-mock"
+          },
+          "source": {
+            "layer": "unspecified",
+            "origin": "static",
+            "recordId": null
+          },
+          "suppressed": [],
+          "unavailable": false,
+          "deniedBy": {
+            "by": "team",
+            "reason": "unspecifiedFailClosed"
+          },
+          "pendingNextBoundary": [],
+          "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+        },
+        "mcp": {
+          "servers": {
+            "r191_row_srv": {
+              "mounted": false,
+              "allowed": false,
+              "source": {
+                "layer": "template",
+                "origin": "static",
+                "recordId": null
+              },
+              "materialization": "pending",
+              "unavailable": false,
+              "deniedBy": {
+                "by": "team",
+                "reason": "teamDeny",
+                "layer": "template",
+                "origin": "static",
+                "recordId": null
+              },
+              "pendingNextBoundary": [],
+              "explanation": "mcp: effective deny; team template(origin=static) deny; external exists=yes, hard=unspecified"
+            }
+          }
+        }
+      },
+      "session-team-child-c4124c046c1970ab5c90547252acf982": {
+        "instanceId": "inst-1tfs3ht001cy",
+        "model": {
+          "current": {
+            "provider": "deepseek-official",
+            "model": "r191-w1-mock"
+          },
+          "assembled": {
+            "provider": "deepseek-official",
+            "model": "r191-w1-mock"
+          },
+          "selection": {
+            "provider": "deepseek-official",
+            "model": "r191-w1-mock"
+          },
+          "source": {
+            "layer": "unspecified",
+            "origin": "static",
+            "recordId": null
+          },
+          "suppressed": [],
+          "unavailable": false,
+          "deniedBy": {
+            "by": "team",
+            "reason": "unspecifiedFailClosed"
+          },
+          "pendingNextBoundary": [],
+          "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+        },
+        "mcp": {
+          "servers": {
+            "r191_row_srv": {
+              "mounted": true,
+              "allowed": true,
+              "source": {
+                "layer": "template",
+                "origin": "static",
+                "recordId": null
+              },
+              "materialization": "mounted",
+              "mcpAttempts": 1,
+              "unavailable": false,
+              "pendingNextBoundary": [],
+              "explanation": "mcp: effective allow[r191_row_srv]; team template(origin=static) allow[r191_row_srv]; external exists=yes, hard=unspecified"
+            }
+          }
+        }
+      },
+      "session-w1-boot-r191mcp-2026-12-06T17-44-33": {
+        "instanceId": "inst-leader",
+        "model": {
+          "current": {
+            "provider": "deepseek-official",
+            "model": "r191-w1-mock"
+          },
+          "selection": {
+            "provider": "deepseek-official",
+            "model": "r191-w1-mock"
+          },
+          "source": {
+            "layer": "unspecified",
+            "origin": "static",
+            "recordId": null
+          },
+          "suppressed": [],
+          "unavailable": false,
+          "deniedBy": {
+            "by": "team",
+            "reason": "unspecifiedFailClosed"
+          },
+          "pendingNextBoundary": [],
+          "explanation": "model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+        },
+        "mcp": {
+          "servers": {
+            "r191_row_srv": {
+              "mounted": false,
+              "allowed": false,
+              "source": {
+                "layer": "unspecified",
+                "origin": "static",
+                "recordId": null
+              },
+              "materialization": "pending",
+              "unavailable": false,
+              "deniedBy": {
+                "by": "team",
+                "reason": "unspecifiedFailClosed"
+              },
+              "pendingNextBoundary": [],
+              "explanation": "mcp: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"
+            }
+          }
+        }
+      }
+    }
+  },
+  "observations": [
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5sf: governed native default mount on 'session-team-child-c4124c046c1970ab5c90547252acf982' (@deepseek-ai/dsh-tool-bash-persistent, @deepseek-ai/dsh-tool-fs, @deepseek-ai/dsh-tool-fs-search)",
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5m1-authority-refresh: session-team-child-c4124c046c1970ab5c90547252acf982 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)",
+    "a5m1-authority-refresh: session-r191-w1-team-r191mcp-2026-12-06T17-44-33 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)"
+  ]
+}

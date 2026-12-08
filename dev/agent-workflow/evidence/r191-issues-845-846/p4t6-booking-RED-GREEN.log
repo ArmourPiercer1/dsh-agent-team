@@ -1,0 +1,11 @@
+# Round 191 p4t6 unbooked RED (measured before the booking, tree with mcp-face-lane.mjs + .d.mts on disk)
+# scanner: 1363 files; ledger derived 1361
+# p4t6-session-event-scan.test.ts: expected [ { kind: 'total' } ] to deeply equal []
+# expected 1361 to be 1363
+
+Test Files  1 failed (1)
+      Tests  5 failed | 15 passed (20)
+
+# after round191issues845846.json booking (1361 -> 1363):
+Test Files  1 passed (1)
+      Tests  20 passed (20)

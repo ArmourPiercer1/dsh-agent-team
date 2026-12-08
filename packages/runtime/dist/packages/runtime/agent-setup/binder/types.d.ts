@@ -22,7 +22,7 @@
  *
  * What the binder does NOT define here (and must never grow):
  *
- * - no Team SessionEvent vocabulary of any kind (vNext has no Team
+ * - no Team SessionEvent vocabulary of any kind (Team mode has no Team
  *   SessionEvents; the recorded events are the public Agent
  *   setup/session events, `agent-setup/*`, see
  *   {@link AGENT_SETUP_EVENT_NAMES});
@@ -50,7 +50,7 @@ export type OverlaySlotName = 'persona' | 'model' | 'capability';
  */
 export declare const OVERLAY_SLOT_ORDER: readonly OverlaySlotName[];
 /**
- * The closed vNext event vocabulary the binder records through the
+ * The closed Team-mode event vocabulary the binder records through the
  * surface (allowed dependency: "public Agent setup/session events" —
  * TaskDoc §11.5 P5-T1). These are public agent-setup events, NOT Team
  * SessionEvents: the names deliberately live in the `agent-setup/*`

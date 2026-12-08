@@ -95,6 +95,12 @@ export declare function isNewWorkAdmission(spec: ActionSpec): boolean;
  * TEMPLATE_NOT_FOUND / INVALID_LABEL_FIELD / INVALID_GROUP_ID_FIELD /
  * INVALID_WORKSPACE_FIELD -> REQUEST_MALFORMED (request-shape faults of
  * the provider protocol); COMPATIBILITY_BLOCKED_* -> COMPATIBILITY_BLOCKED;
+ * CHILD_SESSION_CREATION_FAILED is split by CAUSE (round 187): an UNTYPED
+ * factory fault stays a durable-write failure, while a TYPED cause
+ * (`details.causeCode` — the governed-realm install refusal compiled at
+ * step 13) maps to POLICY_RESOLUTION_FAILED with the cause code preserved;
+ * OPERATION_FAILED (1:1 — a terminal journal replay or a non-converged
+ * recovery, NOT a storage fault);
  * everything else (durable/protocol faults) -> DURABLE_WRITE_FAILED.
  */
 export declare function mapActivationError(error: ActivationError): TeamRuntimeError;

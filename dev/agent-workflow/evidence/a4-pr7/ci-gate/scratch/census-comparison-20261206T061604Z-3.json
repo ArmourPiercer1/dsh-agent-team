@@ -1,0 +1,49 @@
+{
+  "head": "2a53b63292270b79361386072f27af5ad6ecc320",
+  "baseline": "dev/agent-workflow/evidence/a4-pr7/population-baseline/nine-root-u7-1-old-reds.md",
+  "baselineIds": [],
+  "reports": [
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261206T061604Z-3-1.json",
+      "files": 618,
+      "legs": 7598,
+      "ids": [
+        "TEST packages/runtime/test/a4p7-v3-cutover-acceptance.test.ts::D5 — the start ports refuse before the glue is reached the wire carries it in its OWN closed vocabulary, not the document code"
+      ]
+    },
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261206T061604Z-3-2.json",
+      "files": 618,
+      "legs": 7598,
+      "ids": [
+        "TEST packages/runtime/test/a4p7-v3-cutover-acceptance.test.ts::D5 — the start ports refuse before the glue is reached the wire carries it in its OWN closed vocabulary, not the document code"
+      ]
+    }
+  ],
+  "comparison": {
+    "verdict": "fail",
+    "setIdentical": false,
+    "countsMoved": true,
+    "added": [
+      "TEST packages/runtime/test/a4p7-v3-cutover-acceptance.test.ts::D5 — the start ports refuse before the glue is reached the wire carries it in its OWN closed vocabulary, not the document code"
+    ],
+    "newReds": [
+      "TEST packages/runtime/test/a4p7-v3-cutover-acceptance.test.ts::D5 — the start ports refuse before the glue is reached the wire carries it in its OWN closed vocabulary, not the document code"
+    ],
+    "newCollections": [],
+    "escalations": [],
+    "resolved": [],
+    "totals": {
+      "files": 618,
+      "legs": 7598,
+      "declared": {
+        "files": 626,
+        "legs": 7936
+      },
+      "moved": true,
+      "capturesAgree": "2 captures, identical identity sets",
+      "captured": "618f/7598l, 618f/7598l",
+      "totalsNote": "captured 618f/7598l, 618f/7598l vs baseline-declared 626 / 7936"
+    }
+  }
+}

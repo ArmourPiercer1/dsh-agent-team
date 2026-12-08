@@ -1,0 +1,69 @@
+# build chain after #851/#854/#856 edits @ 2026-12-07T03:41:38+08:00
+$ pnpm -r run build
+Scope: 9 of 10 workspace projects
+packages/contracts build$ tsc -p tsconfig.build.json
+packages/domain build$ tsc -p tsconfig.build.json
+packages/legacy build$ tsc -p tsconfig.build.json
+packages/remote build$ tsc -p tsconfig.build.json
+packages/domain build: Done
+packages/runtime build$ tsc -p tsconfig.build.json
+packages/legacy build: Done
+packages/storage build$ tsc -p tsconfig.build.json
+packages/contracts build: Done
+packages/testkit build$ tsc -p tsconfig.build.json
+packages/storage build: Done
+packages/tools build$ tsc -p tsconfig.build.json
+packages/remote build: Done
+packages/testkit build: Done
+packages/tools build: Done
+packages/runtime build: Done
+packages/client build$ tsc -p tsconfig.build.json
+packages/client build: Done
+place-dist-glue: packages/runtime/src/plugin/vnext/agent-bindings.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/agent-bindings.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/jobs-gateway-assembly.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/jobs-gateway-assembly.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/ptc-escalation-row.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/ptc-escalation-row.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/jobs-family-bridge.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/jobs-family-bridge.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/jobs-background-producer.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/jobs-background-producer.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/upstream-resolver.mjs -> packages/runtime/dist/packages/runtime/src/plugin/upstream-resolver.mjs (byte-identical)
+place-dist-glue: packages/runtime/root-binding/harness/seam.mjs -> packages/runtime/dist/packages/runtime/root-binding/harness/seam.mjs (byte-identical)
+place-dist-glue: packages/runtime/sandbox-provider/launcher/landlock-prelauncher.py -> packages/runtime/dist/packages/runtime/sandbox-provider/launcher/landlock-prelauncher.py (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/approval-entry-binder.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/approval-entry-binder.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/a5sf-realm-row.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/a5sf-realm-row.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/a5sf-governed-realm.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/a5sf-governed-realm.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/closed-tool-arguments.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/closed-tool-arguments.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/a5sf-skill-provider.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/a5sf-skill-provider.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/a5sf-web-transport.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/a5sf-web-transport.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/live/input-provenance.mjs -> packages/runtime/dist/packages/runtime/src/plugin/live/input-provenance.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/realm-lane.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/realm-lane.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/admission-port.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/admission-port.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/execution-facts.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/execution-facts.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/pre-dispatch-abort.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/pre-dispatch-abort.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/fact-ledger.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/fact-ledger.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/settlement-port.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/settlement-port.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/centre-install.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/centre-install.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/work-turn-reader.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/work-turn-reader.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/member-execution.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/member-execution.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/session-identity.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/session-identity.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/template-binding.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/template-binding.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/bind-path.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/bind-path.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/overlay-decision.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/overlay-decision.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/host-surface-refusal.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/host-surface-refusal.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/review-wake-delivery.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/review-wake-delivery.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/governed-preset-modules.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/governed-preset-modules.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/mcp-witness-lane.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/mcp-witness-lane.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/root-delivery.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/root-delivery.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/stop-drain-lane.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/stop-drain-lane.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/alpha6-ask-case.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/alpha6-ask-case.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/tool-executor-mount.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/tool-executor-mount.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/context-root.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/context-root.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/tool-surface.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/tool-surface.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/tool-deny-admission.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/tool-deny-admission.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/tool-deny-surface.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/tool-deny-surface.mjs (byte-identical)
+place-dist-glue: packages/runtime/src/plugin/vnext/mcp-face-lane.mjs -> packages/runtime/dist/packages/runtime/src/plugin/vnext/mcp-face-lane.mjs (byte-identical)
+place-dist-glue: done (41 placement(s))
+build-client-composition: 97 modules, 12 css files
+build-client-composition: entry=plugin/client.js
+build-client-composition: externals=[react, react/jsx-runtime, @deepseek-ai/dsh-client-store, @deepseek-ai/dsh-client-ui-primitives]
+build-client-composition: wrote /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/client/composition-shim/client-bundle.js (1386970 B)
+build-client-composition: wrote /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/client/composition-shim/index.js (node half)
+build-client-composition: wrote /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/packages/client/composition-shim/package.json

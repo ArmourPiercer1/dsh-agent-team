@@ -1,0 +1,80 @@
+{
+  "type": "server-response",
+  "rpcId": "w1-create-0g30b7e69v",
+  "result": {
+    "ok": true,
+    "value": {
+      "data": {
+        "path": "fresh-root",
+        "durable": {
+          "teamSession": {
+            "schemaVersion": 1,
+            "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-34-03",
+            "blueprint": {
+              "blueprintId": "team.r191-w1-face",
+              "revision": "1",
+              "contentHash": "sha256:470c9a94c1a3f89245396a723440dcb7cc390dfe271036bf1d2e1daad4657974"
+            },
+            "createdAt": "2026-12-06T17:34:22.933Z",
+            "generation": 1,
+            "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace"
+          },
+          "binding": {
+            "schemaVersion": 1,
+            "kind": "team-root",
+            "sessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-34-03"
+          },
+          "wrote": true,
+          "leaderRow": {
+            "schemaVersion": 2,
+            "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-34-03",
+            "instanceId": "inst-leader",
+            "templateId": "leader",
+            "label": "leader",
+            "createdAt": "2026-12-06T17:34:22.949Z",
+            "activityVersion": 1
+          }
+        },
+        "bind": {
+          "requested": "fresh-root",
+          "bound": true,
+          "installed": true,
+          "identity": {
+            "kind": "root",
+            "sessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-34-03",
+            "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-34-03"
+          },
+          "admitted": true,
+          "admissionCode": "ADMISSION_OPEN",
+          "emittedEvents": [
+            {
+              "name": "agent-setup/overlay-installed",
+              "detail": "persona"
+            },
+            {
+              "name": "agent-setup/overlay-installed",
+              "detail": "model"
+            },
+            {
+              "name": "agent-setup/overlay-installed",
+              "detail": "capability"
+            },
+            {
+              "name": "agent-setup/admission-decided",
+              "detail": "ADMISSION_OPEN"
+            }
+          ]
+        }
+      },
+      "provenance": {
+        "origin": "team-remote",
+        "method": "team.create",
+        "endpoint": "team.create",
+        "contractVersion": 1,
+        "requestToken": null,
+        "projectionGeneration": null,
+        "effectSequence": null
+      }
+    }
+  }
+}

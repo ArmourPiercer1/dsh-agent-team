@@ -1,0 +1,14 @@
+{
+  "compatibility": {
+    "team-root": "{\"acknowledgements\":[],\"computedAt\":\"2026-12-04T04:52:26.030Z\",\"fingerprint\":\"fp-v1:ae11d8f689bbb7b0\",\"generation\":1,\"outcomes\":{\"bootWarnings\":[{\"blueprintRevision\":\"1\",\"code\":\"TOOL_DENY_UNKNOWN_NAME\",\"detail\":\"TOOL_DENY_UNKNOWN_NAME: 'interrupt_agent' is not in the denyable tool surface of this profile \u2014 not loaded in this profile\",\"name\":\"interrupt_agent\",\"reason\":\"not loaded in this profile\",\"sessionId\":\"team-root\",\"templateId\":\"\"},{\"blueprintRevision\":\"1\",\"code\":\"TOOL_DENY_UNKNOWN_NAME\",\"detail\":\"TOOL_DENY_UNKNOWN_NAME: 'lsp' is not in the denyable tool surface of this profile \u2014 not loaded in this profile\",\"name\":\"lsp\",\"reason\":\"not loaded in this profile\",\"sessionId\":\"team-root\",\"templateId\":\"\"},{\"blueprintRevision\":\"1\",\"code\":\"TOOL_DENY_UNKNOWN_NAME\",\"detail\":\"TOOL_DENY_UNKNOWN_NAME: 'pwsh' is not in the denyable tool surface of this profile \u2014 not loaded in this profile\",\"name\":\"pwsh\",\"reason\":\"not loaded in this profile\",\"sessionId\":\"team-root\",\"templateId\":\"\"}],\"counts\":{\"fatal\":0,\"pass\":0,\"staleAcknowledgement\":0,\"unackedWarning\":0,\"warning\":0},\"requirements\":[]},\"rootSessionId\":\"team-root\",\"schemaVersion\":2,\"status\":\"OPEN\"}"
+  },
+  "member_instances": {
+    "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"team-root\"}": "{\"activityVersion\":1,\"createdAt\":\"2026-12-04T04:48:43.042Z\",\"instanceId\":\"inst-leader\",\"label\":\"leader\",\"rootSessionId\":\"team-root\",\"schemaVersion\":2,\"templateId\":\"leader\"}"
+  },
+  "session_bindings": {
+    "team-root": "{\"kind\":\"team-root\",\"schemaVersion\":1,\"sessionId\":\"team-root\"}"
+  },
+  "team_sessions": {
+    "team-root": "{\"blueprint\":{\"blueprintId\":\"trial-team\",\"contentHash\":\"sha256:62c4fbab8d5f7c677d69346fc96b5def6e3b71fb244b75d90e61e7e00af9134d\",\"revision\":\"2\"},\"createdAt\":\"2026-12-04T04:48:43.026Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/home-prefix823/trial-workspace\",\"generation\":2,\"rootSessionId\":\"team-root\",\"schemaVersion\":1}"
+  }
+}

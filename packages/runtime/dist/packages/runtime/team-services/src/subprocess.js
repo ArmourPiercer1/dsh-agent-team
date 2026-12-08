@@ -21,7 +21,10 @@
  *     `ceiling ∩ restriction`). A target outside that lane is refused with the
  *     existing typed `TeamIoDenial` (`IO_READ_DENIED`), one guard-consult fact
  *     on the Member's realm, and NO process: the refusal is decided before the
- *     bytes are ever reachable, so it cannot be a filter over results.
+ *     bytes are ever reachable, so it cannot be a filter over results. The
+ *     `cwd` case is also SUPPLIED to the process ({@link
+ *     defaultedSearchRootArgv}), so an operand-less search reads the workspace
+ *     the admission just vetted instead of its own stdin.
  *
  *  2. CONTAINMENT (the OS): the child runs under
  *     {@link compileExecutionProfile}'s Landlock profile for the same policy —
@@ -134,6 +137,7 @@ import { existsSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve as resolvePath } from 'node:path';
 import { constants as osConstants } from 'node:os';
 import { NODE_PATH_IDENTITY_RESOLVER, evaluateLocatorAccess, } from '../../member-io-policy/src/provider-capabilities.js';
+import { authorizeProcessAskWithReceipt } from '../../member-io-policy/src/approved-ask-receipt.js';
 import { compileExecutionProfile } from '../../team-sandbox/src/profile.js';
 import { observeGuard } from './guard-observability.js';
 import { TeamIoDenial } from './types.js';
@@ -556,6 +560,66 @@ export const SEARCH_IGNORE_DISCOVERY_NOTES = Object.freeze([
     'search-ignore-discovery=disabled: rg ran with --no-ignore-parent --no-ignore-vcs because an ancestor of the search root is outside the effective read lane, so ancestor/VCS ignore discovery would leave the lane and the kernel would deny it',
     'search-ignore-semantics: .gitignore and .git/info/exclude are NOT applied (rg --no-ignore-vcs) and parent ignore files are NOT read (--no-ignore-parent); files they would ignore under this search root ARE searched. .git was not read',
 ]);
+/**
+ * THE MISSING-`path` DEFAULT (owner ruling 2026-12-08; measured defect
+ * `SR-G2-no-path-stdin` in `tests/ute-g1-search`).
+ *
+ * The shipped `grep`/`glob` definitions DOCUMENT that `path` defaults to the
+ * session workspace, but the tool BODY only forwards the root when the caller
+ * supplies one. On this face that omission was load-bearing in a way nobody
+ * declared: with no root operand, `rg` searches its STDIN — and the confined
+ * child's stdin is the caller's pipe (or `/dev/null`), never the workspace — so
+ * a path-less `grep` answered ZERO matches while the file it was asked about sat
+ * inside the read lane. `readIntentsOf` already treated that same invocation as
+ * "the walk root IS cwd" for ADMISSION, so the lane and the executed command
+ * disagreed about the search root: the guard admitted a cwd search the process
+ * never performed.
+ *
+ * The repair is at the SEAM, not in the host package (CORE PATCH BUDGET = 0):
+ * when an admitted `rg` invocation names no root operand, the face appends the
+ * session workspace (`spec.cwd`, resolved) behind `--`, exactly the operand the
+ * retired governed row always passed. The call then searches what the definition
+ * promises, and the allow fact carries {@link SEARCH_ROOT_DEFAULT_NOTES} so the
+ * substitution is observed rather than inferred.
+ *
+ * A root the CALLER named is never touched — a missing operand is the only
+ * trigger, and an empty operand list after `--` is the same omission.
+ */
+export const SEARCH_ROOT_DEFAULT_NOTES = Object.freeze([
+    'search-root-default: the invocation named no search root (the caller omitted `path`), so the face supplied the session workspace as the root — the default the shipped grep/glob description documents. Without the operand ripgrep would read the child\'s stdin and answer zero matches',
+]);
+/**
+ * Supply the documented `path` default for an `rg` invocation that names no
+ * search root. Pure: reads `spec.argv`/`spec.cwd` only, launches nothing, and
+ * never consults the filesystem.
+ *
+ * The caller must run this ONLY for an argv {@link programAttributionRefusal}
+ * already admitted (it re-checks the `rg` basename): the appended operand lives
+ * AFTER `--`, so it cannot widen the admitted flag shape, and the root it names
+ * is the SAME `cwd` {@link readIntentsOf} already admits for that invocation.
+ */
+export function defaultedSearchRootArgv(spec) {
+    const unchanged = Object.freeze({
+        argv: Object.freeze([...spec.argv]),
+        defaultedRoot: undefined,
+        notes: Object.freeze([]),
+    });
+    const program = spec.argv[0];
+    if (typeof program !== 'string' || basename(program).toLowerCase() !== 'rg')
+        return unchanged;
+    const separator = spec.argv.indexOf('--');
+    // The caller named at least one operand: it chose the root, so nothing is
+    // supplied (a file operand, a glob of roots, an out-of-lane root — all of
+    // them are the caller's declaration and are admitted/refused as such).
+    if (separator !== -1 && separator < spec.argv.length - 1)
+        return unchanged;
+    const root = resolvePath(spec.cwd);
+    return Object.freeze({
+        argv: Object.freeze([...spec.argv, ...(separator === -1 ? ['--'] : []), root]),
+        defaultedRoot: root,
+        notes: SEARCH_ROOT_DEFAULT_NOTES,
+    });
+}
 const unchangedSearchArgv = (argv) => Object.freeze({
     argv: Object.freeze([...argv]),
     addedFlags: Object.freeze([]),
@@ -901,6 +965,10 @@ export const CONFINED_SUBPROCESS_REFUSAL_CODES = [
     'SUBPROCESS_PROVIDER_REFUSED',
     'SUBPROCESS_TERMINAL_UNSUPPORTED',
     'SUBPROCESS_EXIT_UNRECORDABLE',
+    /** ROUND 99: the compiled process authorization for the shell is `deny`; no receipt is read. */
+    'SUBPROCESS_PROCESS_DENIED',
+    /** ROUND 99: a shell-class `ask` had no valid receipt covering THIS execution. */
+    'SUBPROCESS_PROCESS_RECEIPT_REFUSED',
     /**
      * BL-17 — the lane requests `network: deny` and the backend's own capability
      * probe does NOT report `network-destination: enforced`. The existing
@@ -1099,6 +1167,42 @@ export function createConfinedSubprocessClass(Base, options) {
                     }
                     throw new ConfinedSubprocessRefusal(shellRefusal.code, shellRefusal.detail);
                 }
+                // ROUND 99 — THE PROCESS-EXECUTION ADMISSION, at the governed spawn point and before any
+                // provider call. It applies to a DECLARED SHELL-CLASS spawn only (a `grep`/`glob` spawn is a
+                // process too, but it is not this face's authored shell tool and is not gated by the shell
+                // tool's authorization). `deny` wins here, before any receipt; `ask` requires an
+                // approved-ask receipt covering THIS execution; `allow` is the pre-round behaviour.
+                //
+                // THE RECEIPT ADDS NO CAPABILITY: it returns no policy, and the request below is built from
+                // `searchArgv`/`profile`/`allowPaths` exactly as before. It cannot widen a writable,
+                // executable or kernel bit.
+                if (shellInvocation !== undefined && options.processAuthority !== undefined) {
+                    if (options.processAuthority.authorization === 'deny') {
+                        throw new ConfinedSubprocessRefusal('SUBPROCESS_PROCESS_DENIED', 'the compiled process authorization for this shell is \'deny\'; no approval can turn a deny into a spawn');
+                    }
+                    if (options.processAuthority.authorization === 'ask') {
+                        const dashC = spec.argv.indexOf('-c');
+                        const command = dashC >= 0 ? spec.argv[dashC + 1] : undefined;
+                        const verified = authorizeProcessAskWithReceipt({
+                            memberIdentity: effective.memberIdentity,
+                            policyRevision: effective.policyRevision,
+                            ...(options.toolBindingIdentity === undefined || options.toolBindingIdentity === null
+                                ? {}
+                                : { toolBindingIdentity: options.toolBindingIdentity }),
+                            toolName: 'bash',
+                            executionBoundary: options.processAuthority.executionBoundary,
+                            processClass: {
+                                program: typeof spec.argv[0] === 'string' ? spec.argv[0] : '',
+                                programs: options.shellClass?.programs ?? [],
+                            },
+                            ...(command === undefined ? {} : { command }),
+                            ...(options.approvedAskAuthority === undefined ? {} : { authority: options.approvedAskAuthority }),
+                        });
+                        if (!verified.ok) {
+                            throw new ConfinedSubprocessRefusal('SUBPROCESS_PROCESS_RECEIPT_REFUSED', `${verified.code}: ${verified.detail}`);
+                        }
+                    }
+                }
                 // B3 (review round 3): the name allow-list cannot tell a shipped `rg`
                 // from a Member-writable script that happens to be named `rg`. A
                 // program whose realpath is inside the effective WRITE lane is refused
@@ -1139,13 +1243,21 @@ export function createConfinedSubprocessClass(Base, options) {
                 // NOT widened: the INVOCATION is made self-contained (or, for a root
                 // whose discovery already stays in the lane, left exactly as shipped).
                 // The rewrite is disclosed on the allow fact, never as an extra fact.
+                // THE MISSING-`path` DEFAULT (owner ruling 2026-12-08) runs BEFORE the
+                // ignore discovery, so the lane-safety decision sees the SAME root the
+                // process will actually search. Admission already treated that
+                // invocation as a `cwd` search (`readIntentsOf`), so this supplies the
+                // operand the lane had been admitting but the process never received.
+                const searchRoot = attribution === undefined && shellInvocation === undefined
+                    ? defaultedSearchRootArgv(spec)
+                    : { argv: Object.freeze([...spec.argv]), defaultedRoot: undefined, notes: Object.freeze([]) };
                 const searchArgv = attribution === undefined && shellInvocation === undefined
-                    ? await laneSafeSearchArgv(spec, effective.read)
+                    ? await laneSafeSearchArgv({ argv: searchRoot.argv, cwd: spec.cwd }, effective.read)
                     : unchangedSearchArgv(spec.argv);
                 for (const intent of intents) {
-                    const annotations = searchArgv.annotatedRoots.includes(intent) && searchArgv.annotations.length > 0
-                        ? searchArgv.annotations
-                        : undefined;
+                    const supplied = searchRoot.defaultedRoot === intent ? searchRoot.notes : [];
+                    const ignore = searchArgv.annotatedRoots.includes(intent) ? searchArgv.annotations : [];
+                    const annotations = supplied.length + ignore.length === 0 ? undefined : Object.freeze([...supplied, ...ignore]);
                     await guard(SUBPROCESS_GUARD_METHOD, intent, annotations);
                 }
                 // BL-17: every DECLARED shell root is consulted before the provider is
@@ -1176,6 +1288,12 @@ export function createConfinedSubprocessClass(Base, options) {
                     // exactly as before — the face never claims a dimension it did not
                     // probe.
                     ...(networkDenied ? { networkProfile: 'deny' } : {}),
+                    // THE CALLER'S STDIN DISPOSITION, honoured rather than simulated
+                    // (trial R141). `'ignore'` must be `/dev/null`; handing the payload
+                    // the launcher's pipe instead made ripgrep treat an operand-less
+                    // `grep` as a stdin search and report a false "No matches found".
+                    // `'pipe'` and `{ data }` both keep the pipe they always had.
+                    ...(spec.stdio.stdin === 'ignore' ? { stdin: 'ignore' } : {}),
                     // The payload's OWN completion state MUST reach the handle: `grep`
                     // distinguishes exit 0 (matches) from 1 (no matches) and treats 2+
                     // as a search failure. The B2 passthrough is this lane's only user

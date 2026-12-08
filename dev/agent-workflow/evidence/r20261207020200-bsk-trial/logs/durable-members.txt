@@ -1,0 +1,37 @@
+team_sessions: [
+  {
+    root: 'team-root',
+    bp: 'my-team-bp-1',
+    created: '2026-12-06T18:05:45.219Z',
+    gen: 2
+  },
+  {
+    root: 'session-7367e810-ff04-4f78-936d-e1d0cc83a561',
+    bp: 'my-team-bp-1',
+    created: '2026-12-06T18:09:23.185Z',
+    gen: 11
+  }
+]
+members: [
+  {
+    id: 'inst-leader',
+    tpl: 'leader',
+    label: 'leader',
+    status: undefined,
+    team: 'team-root'
+  },
+  {
+    id: 'inst-leader',
+    tpl: 'leader',
+    label: 'leader',
+    status: undefined,
+    team: 'session-7367e810-ff04-4f78-936d-e1d0cc83a561'
+  },
+  {
+    id: 'inst-1uxawd20u0wh',
+    tpl: 'worker',
+    label: 'md-counter',
+    status: 'SETTLED',
+    team: 'session-7367e810-ff04-4f78-936d-e1d0cc83a561'
+  }
+]

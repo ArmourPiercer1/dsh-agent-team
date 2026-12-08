@@ -1,0 +1,12 @@
+VERBATIM details.cause.details from saved response bodies (compact JSON; ABSENT = null/absent)
+C (C-create-missing.json): {"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+D (D-get-missing.json): {"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+E (E-get-rev99.json): {"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+F (F-get-broken.json): {"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+F2 (F2-get-frozen.json): {"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-deny-officer@1"}
+H1 (H1-get-eacces.json): {"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}
+H3 (H3-list-dir.json): {"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints","reason":"dir-unreadable","code":"EACCES"}
+I (I-get-v99.json): {"blueprintId":"r182-v99","reason":"blueprint-not-found"}
+I2 (I2-get-frozen-v2.json): {"blueprintId":"r169-legacy-plain","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}
+I (saved r182-v2 arm, I-get-v2.json): {"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"}
+J (J-get-space.json): null (param-parser refusal, no plugin cause — not in the C0 law set)

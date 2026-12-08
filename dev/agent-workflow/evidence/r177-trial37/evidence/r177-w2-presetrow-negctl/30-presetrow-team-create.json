@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176-team-create-mxb5jk0k-i8oy",
+    "result": {
+      "ok": false,
+      "error": {
+        "code": "internal-error",
+        "message": "boot failed: agent-preset/not-found Unknown agent preset: r177-no-such-preset — remote method 'team.create' is unavailable while the team runtime is not ready (state: failed)",
+        "details": {
+          "method": "team.create",
+          "endpoint": "team.create",
+          "contractVersion": 1,
+          "requestToken": null,
+          "reason": "runtime-not-ready"
+        }
+      }
+    }
+  },
+  "elapsedMs": 77
+}

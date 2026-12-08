@@ -1,0 +1,15 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w1/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13501/?token=XvyNnJyl8LX2C98hpBQVtbatc0f5GOPJn7hQhJmu66Q
+UTE2-WRITER-LOCK reclaimed previousPid=2 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=154717950 at=2026-12-06T11:23:00.435Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] bootstrap FAILED: Error: agent "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76" setup aborted: owner disposed during setup
+    at <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/src/index.ts:776:26)
+    at runDisposable (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/fiber.ts:115:18)
+    at dispose (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/fiber.ts:441:26)
+    at <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/fiber.ts:518:44)
+    at finalizeDisposal (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/fiber.ts:494:18)
+    at <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/fiber.ts:516:14)
+    at runDisposable (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/fiber.ts:115:18)
+    at <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/fiber.ts:725:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/src/fiber.ts:722:9)

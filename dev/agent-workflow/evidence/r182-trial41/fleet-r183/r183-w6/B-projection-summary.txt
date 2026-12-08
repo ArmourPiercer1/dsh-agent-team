@@ -1,0 +1,2 @@
+deny-officer {"ok":true,"members":[{"templateId":"officer"},{"templateId":"leader"}]}
+legacy-plain {"ok":true,"members":[{"templateId":"leader"}]}

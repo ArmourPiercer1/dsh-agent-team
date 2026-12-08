@@ -459,7 +459,17 @@ describe('A4-PR0a: every fact type production can write is registered in the led
     // (investigate). Registered-but-never-derived is not a hazard; the hazard
     // this test exists for is derived-but-unregistered, policed by C2.
     const outside = [...HOST.keys()].filter((key) => !DERIVED.values.has(key)).sort()
-    expect(outside.join(',')).toBe('provision-member-instance')
+    // ROUND 138 (issue #830): the Alpha.6 routed-review wake pair joins this
+    // residual for a MEASURED reason, not a convenience one. Its writer is
+    // `src/plugin/vnext/agent-bindings.mjs` (through the review-wake delivery
+    // port), i.e. the `.mjs` half of the runtime that this file's `.ts`-only
+    // writer derivation cannot see — the same blind spot that let the two types
+    // live unregistered until a live run threw
+    // `TEAM_PROJECTION_SOURCE_LEDGER_CATEGORY_UNKNOWN` on the FIRST routed ask.
+    // Pinned here so the residual stays exact and any future drift is red.
+    expect(outside.join(',')).toBe(
+      'provision-member-instance,team-review-wake-delivered,team-review-wake-routed',
+    )
   })
 
   it('C1c: every closed-registry member resolved to a fact type', () => {

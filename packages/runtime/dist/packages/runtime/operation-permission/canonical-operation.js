@@ -156,24 +156,6 @@
  */
 import { canonicalJsonStringify, toRemoteSafeDetail } from '../../contracts/src/index.js';
 import { sha256Hex } from '../../domain/blueprint/src/index.js';
-// U6 PR2 (center-interface change, disclosed in the PR body): the `read`
-// projection is the FS family's PURE normalizer. The edge is CENTER →
-// family-pure-module (`read-normalizer.ts` has zero imports — no cycle is
-// expressable); the lane's TypeScript face rides the runtime build include,
-// so the relative `.js` specifier resolves identically in `src` and in the
-// committed dist mirror.
-import { normalizeReadProjection } from '../../tools/fs-family/src/read-normalizer.js';
-// U6 PR3 (center-interface change, disclosed in the PR body): the
-// shell-class (`bash` / `pwsh`) projection is the PROCESS family's PURE
-// normalizer (`packages/tools/process-family/src/bash-normalizer.ts` — the
-// moved `extractShellCommand` + `extractShellEffects` law verbatim, closed
-// reasons and detail shapes included); the authority computes the
-// fingerprint from the returned fields exactly as before, and the workdir
-// path authority stays with the injected resolver seam below. The
-// golden-vector gate (`u6-pr3-shell-golden-vectors.test.ts`) pins the whole
-// corpus byte-identical against master's output recorded BEFORE the move —
-// durable grants/rules keyed by this fingerprint survive.
-import { normalizeShellProjection } from '../../tools/process-family/src/bash-normalizer.js';
 import { canonicalizationFailed } from './errors.js';
 import { FILE_PERMISSION_TOOL_VALUES, PERMISSION_TOOL_VALUES, SHELL_PERMISSION_TOOL_VALUES, } from './types.js';
 /**
@@ -581,6 +563,198 @@ export async function canonicalizeShellOperation(tool, arguments_, resolveTarget
         workdirDisplay: workdirTarget.display,
     };
 }
+// ---------------------------------------------------------------------------
+// R847 — the HUMAN-READABLE INTENT projection (display only)
+// ---------------------------------------------------------------------------
+/**
+ * Issue #847 — the honest counterpart of the SECURITY projection.
+ *
+ * The fingerprint deliberately stores `commandHash` (and content hashes)
+ * instead of the command/content, so a durable approval row carried
+ * nothing a human reviewer could actually check: the approving Leader or
+ * Officer was asked to allow a `sha256:…` it could not read. This
+ * function projects the SAME canonicalized call into a BOUNDED,
+ * lossless-JSON, human-readable `intent` object that rides the durable
+ * row's `reviewPayload` (as `reviewPayload.intent`) purely for display.
+ *
+ * NON-AUTHORITATIVE BY CONSTRUCTION: nothing here is read by the
+ * canonicalizer, the fingerprint, the authority scope, the router or the
+ * consumption-point re-check. The durable row remains the authority and
+ * authorization still matches on the fingerprint/scope; deleting,
+ * truncating or rewriting the `intent` changes no decision. It is an aid
+ * for the reviewer ("which command, which file, how big"), never an
+ * input to policy.
+ *
+ * SHAPE (the fields the canonical operation/argument record actually
+ * carries — the canonical operation itself does NOT retain the command or
+ * content, so this reads the SAME parsed arguments the canonicalizer
+ * validated):
+ * - shell class (`bash` / `pwsh`): `{ operationClass: <tool>, command,
+ *   workdir?, runInBackground?, timeoutMs?, sandboxPermissions? }` — the
+ *   REAL command text is the point of the fix; absent effects are
+ *   OMITTED, never defaulted;
+ * - file class (`read`, `read_image`, `write`, `edit`, `lsp`):
+ *   `{ operationClass: 'file', tool, resourceKey?, contentHash?,
+ *   byteLength?, oldStringHash?, newStringHash? }` — whole file contents
+ *   are NEVER copied; a content hash + byte length + resource key is what
+ *   a reviewer needs to say "which file, how big".
+ *
+ * BOUNDS: each string is capped at {@link HUMAN_INTENT_LIMITS.stringCap}
+ * (4 KiB) and the whole serialization at
+ * {@link HUMAN_INTENT_LIMITS.totalCap} (16 KiB); overflow is replaced by
+ * an explicit `truncated: true` plus a prefix. The function is TOTAL —
+ * a malformed argument record, an unsupported tool or any internal fault
+ * answers `undefined`, because a bad display projection must never fail
+ * an approval.
+ */
+export const HUMAN_INTENT_LIMITS = Object.freeze({
+    /** Per-string cap (UTF-16 code units). */
+    stringCap: 4096,
+    /** Whole-intent serialization cap (UTF-8 bytes). */
+    totalCap: 16 * 1024,
+    /** Prefix kept when the whole intent must be shrunk. */
+    overflowPreview: 1024,
+});
+/** A plain argument record, or an empty one (never throws). */
+function humanIntentArguments(raw) {
+    return typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+        ? raw
+        : {};
+}
+/** UTF-8 byte length of a string (no Buffer dependency — the module stays pure). */
+function utf8ByteLength(value) {
+    return new TextEncoder().encode(value).length;
+}
+/** UTF-8 byte length of the canonical JSON serialization of one value. */
+function intentBytes(value) {
+    return utf8ByteLength(canonicalJsonStringify(value));
+}
+/** Shell-class intent: the REAL command plus the explicit effects only. */
+function shellHumanIntent(tool, args, workdirHint) {
+    const intent = { operationClass: tool };
+    const command = args['command'];
+    if (typeof command === 'string')
+        intent['command'] = command;
+    const hint = typeof workdirHint === 'string' && workdirHint !== '' ? workdirHint : undefined;
+    const rawWorkdir = typeof args['workdir'] === 'string' && args['workdir'].trim() !== '' ? args['workdir'] : undefined;
+    const workdir = hint ?? rawWorkdir;
+    if (workdir !== undefined)
+        intent['workdir'] = workdir;
+    const runInBackground = args['run_in_background'];
+    if (typeof runInBackground === 'boolean')
+        intent['runInBackground'] = runInBackground;
+    const timeoutMs = args['timeoutMs'];
+    if (typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0)
+        intent['timeoutMs'] = timeoutMs;
+    const sandboxPermissions = args['sandbox_permissions'];
+    if (typeof sandboxPermissions === 'string')
+        intent['sandboxPermissions'] = sandboxPermissions;
+    return intent;
+}
+/** File-class intent: the resource identity + content HASHES, never contents. */
+function fileHumanIntent(tool, args, resourceKeyHint) {
+    const intent = { operationClass: 'file', tool };
+    const hint = typeof resourceKeyHint === 'string' && resourceKeyHint !== '' ? resourceKeyHint : undefined;
+    const rawPath = typeof args['file_path'] === 'string' && args['file_path'] !== '' ? args['file_path'] : undefined;
+    const resourceKey = hint ?? rawPath;
+    if (resourceKey !== undefined)
+        intent['resourceKey'] = resourceKey;
+    if (tool === 'write') {
+        const content = args['content'];
+        if (typeof content === 'string') {
+            intent['contentHash'] = `sha256:${sha256Hex(content)}`;
+            intent['byteLength'] = utf8ByteLength(content);
+        }
+    }
+    if (tool === 'edit') {
+        const oldString = args['old_string'];
+        if (typeof oldString === 'string')
+            intent['oldStringHash'] = `sha256:${sha256Hex(oldString)}`;
+        const newString = args['new_string'];
+        if (typeof newString === 'string')
+            intent['newStringHash'] = `sha256:${sha256Hex(newString)}`;
+    }
+    return intent;
+}
+/**
+ * Bound one raw intent to the display limits: per-string cap first, then
+ * the whole-serialization cap (shrinking every string, then keeping only
+ * the class + one bounded prefix). Every overflow sets `truncated: true`.
+ */
+function boundHumanIntent(raw) {
+    let truncated = false;
+    const capped = {};
+    for (const [key, value] of Object.entries(raw)) {
+        if (typeof value === 'string' && value.length > HUMAN_INTENT_LIMITS.stringCap) {
+            capped[key] = value.slice(0, HUMAN_INTENT_LIMITS.stringCap);
+            truncated = true;
+        }
+        else {
+            capped[key] = value;
+        }
+    }
+    if (truncated)
+        capped['truncated'] = true;
+    if (intentBytes(capped) <= HUMAN_INTENT_LIMITS.totalCap)
+        return capped;
+    const shrunk = {};
+    for (const [key, value] of Object.entries(capped)) {
+        shrunk[key] = typeof value === 'string'
+            ? value.slice(0, HUMAN_INTENT_LIMITS.overflowPreview)
+            : value;
+    }
+    shrunk['truncated'] = true;
+    if (intentBytes(shrunk) <= HUMAN_INTENT_LIMITS.totalCap)
+        return shrunk;
+    // The pathological case (many near-cap strings whose JSON escaping grows
+    // them past the whole-intent budget): keep the class and ONE bounded
+    // prefix of the longest string. Still lossless JSON, still explicit.
+    let longestKey;
+    let longestLength = -1;
+    for (const [key, value] of Object.entries(capped)) {
+        if (typeof value === 'string' && value.length > longestLength) {
+            longestKey = key;
+            longestLength = value.length;
+        }
+    }
+    const fallback = { truncated: true };
+    const operationClass = capped['operationClass'];
+    if (operationClass !== undefined)
+        fallback['operationClass'] = operationClass;
+    if (longestKey !== undefined) {
+        fallback[longestKey] = capped[longestKey].slice(0, HUMAN_INTENT_LIMITS.overflowPreview);
+    }
+    return fallback;
+}
+/**
+ * Project ONE call into the bounded, human-readable `intent` object
+ * (display only — see {@link HUMAN_INTENT_LIMITS} and the R847 doc above).
+ *
+ * TOTAL: never throws. An unsupported tool (a centre/host/MCP tool with
+ * no canonical operation identity) or any internal fault answers
+ * `undefined`, which callers must treat as "no display copy", never as a
+ * reason to fail the approval.
+ *
+ * @param input - the tool name, its parsed arguments, and (optionally) the
+ *   canonical resource key / workdir display the caller already holds.
+ * @returns the bounded lossless-JSON intent, or `undefined`.
+ */
+export function buildHumanIntent(input) {
+    try {
+        const name = typeof input?.toolName === 'string' ? input.toolName : '';
+        const classified = classifyPermissionTool(name);
+        if (classified.kind === 'unsupported')
+            return undefined;
+        const args = humanIntentArguments(input.arguments);
+        const raw = classified.kind === 'tool-level'
+            ? shellHumanIntent(classified.tool, args, input.workdir)
+            : fileHumanIntent(classified.tool, args, input.resourceKey);
+        return boundHumanIntent(raw);
+    }
+    catch {
+        return undefined;
+    }
+}
 /**
  * Resolve the primary file resource through the injected seam, failing
  * closed on every seam violation (plan §7.5): a rejection, a non-plain
@@ -621,6 +795,117 @@ function operation(tool, target, fingerprint) {
         tool,
         resource: { kind: 'file', key: target.key, display: target.display },
         fingerprint,
+    };
+}
+/** Positive-integer check — verbatim mirror of the authority's (the upstream
+ *  tools' `oneBased`/`parsePositiveInteger`). */
+function readProjectionPositiveInteger(value) {
+    return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value) && value >= 1;
+}
+/**
+ * Project one `read` call's window arguments into the security projection.
+ * `resourceKey` is left EMPTY: the authority fills it from the injected
+ * resolver seam (path semantics are never the Family's), exactly as master's
+ * `case 'read'` did (`projection['resourceKey'] = target.key` after the
+ * switch).
+ *
+ * @param tool - the exact tool name (carried into the projection verbatim;
+ *   the type pins this normalizer to 'read' — every other tool's projection
+ *   law stays the authority's own).
+ * @param args - the losslessly-parsed arguments record.
+ * @returns the projection, or the closed failure (reason + raw value).
+ */
+function normalizeReadProjection(tool, args) {
+    const offset = args['offset'];
+    const limit = args['limit'];
+    if (offset !== undefined && !readProjectionPositiveInteger(offset)) {
+        return { ok: false, reason: 'read-offset-invalid', value: offset };
+    }
+    if (limit !== undefined && !readProjectionPositiveInteger(limit)) {
+        return { ok: false, reason: 'read-limit-invalid', value: limit };
+    }
+    return {
+        ok: true,
+        projection: {
+            tool,
+            resourceKey: '',
+            offset: offset ?? READ_OFFSET_DEFAULT,
+            // A2C-5: the omission is an IDENTITY — null, never a deployment constant.
+            limit: limit ?? null,
+        },
+    };
+}
+/**
+ * Project one shell-class argument record into its security fields.
+ * Mirrors master's extraction ORDER exactly (command, then the effect fields
+ * in workdir / run_in_background / timeoutMs / sandbox_permissions order —
+ * a call with two malformed fields refuses on the FIRST one, and the golden
+ * corpus pins which reason wins where).
+ *
+ * @param tool - the exact shell-class tool name (`'bash'` | `'pwsh'`); the
+ *   closed reason strings carry it verbatim (A2C-1: ONE canonicalizer for
+ *   the class, the tool name the only separator).
+ * @param args - the losslessly-parsed arguments record (the authority has
+ *   already established it is a plain object).
+ */
+function normalizeShellProjection(tool, args) {
+    // ── command (the class's security-relevant field) ───────────────────────
+    const command = args['command'];
+    if (command === undefined) {
+        return { ok: false, reason: `${tool}-command-missing` };
+    }
+    if (typeof command !== 'string') {
+        return { ok: false, reason: `${tool}-command-not-a-string`, details: { key: 'valueType', raw: typeof command } };
+    }
+    if (command.trim().length === 0) {
+        return { ok: false, reason: `${tool}-command-empty` };
+    }
+    // ── workdir — the input normalization (the tool's own defaulting); a
+    //    non-string fails closed BEFORE the resolver call. ───────────────────
+    const workdir = args['workdir'];
+    let workdirInput;
+    if (workdir === undefined) {
+        workdirInput = '.';
+    }
+    else if (typeof workdir === 'string') {
+        workdirInput = workdir.trim().length === 0 ? '.' : workdir;
+    }
+    else {
+        return { ok: false, reason: `${tool}-workdir-not-a-string`, details: { key: 'valueType', raw: typeof workdir } };
+    }
+    // ── run_in_background — omitted ⇒ false (foreground: the tool's own
+    //    background gate is `args.run_in_background === true`); present but
+    //    not a boolean ⇒ fail closed (the tool would reject it). ─────────────
+    const runInBackground = args['run_in_background'];
+    if (runInBackground !== undefined && typeof runInBackground !== 'boolean') {
+        return { ok: false, reason: `${tool}-run-in-background-not-boolean`, details: { key: 'value', raw: runInBackground } };
+    }
+    // ── timeoutMs — the EXPLICIT value only (plan §4.4: never a deployment
+    //    default or the executor cap is substituted into the fingerprint);
+    //    present ⇒ finite number > 0 (mirrors the upstream `validateBashArgs`
+    //    L61–63 @ a66e470204). ───────────────────────────────────────────────
+    const timeoutMs = args['timeoutMs'];
+    if (timeoutMs !== undefined &&
+        !(typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0)) {
+        return { ok: false, reason: `${tool}-timeout-ms-invalid`, details: { key: 'value', raw: timeoutMs } };
+    }
+    // ── sandbox_permissions — the requested mode string only; any string
+    //    (including '') is its own value — mode legality is the upstream
+    //    authority at execution (the Team layer does not mint authority for
+    //    anything that will never execute). ─────────────────────────────────
+    const sandboxPermissions = args['sandbox_permissions'];
+    if (sandboxPermissions !== undefined && typeof sandboxPermissions !== 'string') {
+        return { ok: false, reason: `${tool}-sandbox-permissions-not-a-string`, details: { key: 'valueType', raw: typeof sandboxPermissions } };
+    }
+    return {
+        ok: true,
+        fields: {
+            command,
+            workdirInput,
+            runInBackground: runInBackground ?? false,
+            timeoutMs: timeoutMs ?? null,
+            sandboxPermissions: sandboxPermissions ?? null,
+        },
     };
 }
 //# sourceMappingURL=canonical-operation.js.map

@@ -1,0 +1,6 @@
+[
+ [
+  "op-0mlcvtz0w55tsq0iq0egh0jl",
+  "{\"generation\":1,\"idempotencyKey\":\"provision:session-590a0d9e-724a-4e08-a4a2-c854993a1522:inst-0zsayh70bf17:r186-c-member-849f1988-232e-49eb-9b3b-36f628cd60d7\",\"intent\":{\"payload\":{\"instanceId\":\"inst-0zsayh70bf17\",\"label\":\"c-worker\",\"rootSessionId\":\"session-590a0d9e-724a-4e08-a4a2-c854993a1522\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r186-w4/trial-workspace\"},\"type\":\"provision-member-instance\"},\"operationId\":\"op-0mlcvtz0w55tsq0iq0egh0jl\",\"phase\":\"PREPARED\",\"schemaVersion\":2,\"updatedAt\":\"2026-12-06T10:30:12.313Z\"}"
+ ]
+]

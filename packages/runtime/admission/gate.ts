@@ -158,6 +158,12 @@ export function isNewWorkAdmission(spec: ActionSpec): boolean {
  * TEMPLATE_NOT_FOUND / INVALID_LABEL_FIELD / INVALID_GROUP_ID_FIELD /
  * INVALID_WORKSPACE_FIELD -> REQUEST_MALFORMED (request-shape faults of
  * the provider protocol); COMPATIBILITY_BLOCKED_* -> COMPATIBILITY_BLOCKED;
+ * CHILD_SESSION_CREATION_FAILED is split by CAUSE (round 187): an UNTYPED
+ * factory fault stays a durable-write failure, while a TYPED cause
+ * (`details.causeCode` — the governed-realm install refusal compiled at
+ * step 13) maps to POLICY_RESOLUTION_FAILED with the cause code preserved;
+ * OPERATION_FAILED (1:1 — a terminal journal replay or a non-converged
+ * recovery, NOT a storage fault);
  * everything else (durable/protocol faults) -> DURABLE_WRITE_FAILED.
  */
 export function mapActivationError(error: ActivationError): TeamRuntimeError {
@@ -199,6 +205,30 @@ export function mapActivationError(error: ActivationError): TeamRuntimeError {
         error.message,
         { ...base, ...error.details },
       )
+    case ACTIVATION_ERROR_CODES.CHILD_SESSION_CREATION_FAILED: {
+      // Round 187: the governed realm plan is compiled at member creation
+      // (step 13 of the activation order), so the install REFUSALS of
+      // `team-services` (a member whose ask the realm cannot enforce, an
+      // unmountable service product, …) surface through this activation
+      // code. They are refusals with a nameable cause, not a durable-store
+      // fault — reporting them as DURABLE_WRITE_FAILED (as measured on
+      // v0.3.0-trial.43) blames storage for a governance decision and hides
+      // the closed install code. A cause-less error is a genuine factory
+      // fault and keeps the durable-write identity.
+      const causeCode = error.details?.causeCode
+      if (typeof causeCode !== 'string' || causeCode.length === 0) {
+        return new TeamRuntimeError(
+          TEAM_RUNTIME_ERROR_CODES.DURABLE_WRITE_FAILED,
+          error.message,
+          { ...base, ...error.details },
+        )
+      }
+      return new TeamRuntimeError(
+        TEAM_RUNTIME_ERROR_CODES.POLICY_RESOLUTION_FAILED,
+        error.message,
+        { ...base, ...error.details },
+      )
+    }
     case ACTIVATION_ERROR_CODES.POLICY_RESOLUTION_FAILED:
       return new TeamRuntimeError(
         TEAM_RUNTIME_ERROR_CODES.POLICY_RESOLUTION_FAILED,
@@ -236,6 +266,18 @@ export function mapActivationError(error: ActivationError): TeamRuntimeError {
         TEAM_RUNTIME_ERROR_CODES.COMPATIBILITY_BLOCKED,
         error.message,
         { ...base, ...error.details, status: 'ABORTED_PRE_RESERVATION' },
+      )
+    case ACTIVATION_ERROR_CODES.OPERATION_FAILED:
+      // Round 190 (measured on v0.3.0-trial.45, six worlds / two hosts): the
+      // provider raises this code at TWO sites — a same-token replay of a
+      // terminally FAILED journal row (a read-only pre-check, zero durable
+      // writes) and a recovery that did not converge (writes may have been
+      // attempted). Neither is a storage/seam fault, so both must reach the
+      // caller as OPERATION_FAILED, NOT as the `default:` DURABLE_WRITE_FAILED.
+      return new TeamRuntimeError(
+        TEAM_RUNTIME_ERROR_CODES.OPERATION_FAILED,
+        error.message,
+        { ...base, ...error.details },
       )
     default:
       return new TeamRuntimeError(

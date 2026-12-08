@@ -44,7 +44,7 @@ import {
 } from '../../../scripts/blueprint-authoring.mjs'
 
 /**
- * The scratch root (the WORKTREE ROOT, outside packages/** — the p4t6
+ * The scratch root (the WORKTREE ROOT, outside packages/** — the census
  * session-event scan must never see it; removed at the top of the suite
  * and in the teardown it below — the .tmp-fault residue discipline).
  */

@@ -1,0 +1,140 @@
+{
+  "world": "r189-w4",
+  "host": "rc.2",
+  "tag": "v0.3.0-trial.45 (dsh-agent-team@0.3.0-trial.45)",
+  "port": 3297,
+  "home": "tests/homes/r189-w4",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "rootSessionId": "session-e9e1f280-bf45-4787-ae19-5d9e1e3ca931",
+      "immediateWorkspaceRegistration": true,
+      "listRootsAfterCreate": {"live": true, "memberCount": 1, "defaultWorkspace": "<world>/trial-workspace"},
+      "restartAt": "2026-12-06T12:38:22Z",
+      "afterRestart": {"workspaceSessionIdsContainsRoot": true, "listRootsLive": true, "revivedLogLine": "ISSUE #826: revived durable Team root 'session-e9e1f280…' in-process"},
+      "sessionPage": {"ok": true, "records": 0, "note": "root 从未收到 session/prompt，事件流为空；端点正常"},
+      "evidence": ["A-create.json", "A-workspace-after-create.json", "A-workspace-after-restart.json", "A-listroots-after-create.json", "A-listroots-after-restart.json", "A-page-after-create.json", "A-page-after-restart.json"]
+    },
+    "B": {
+      "verdict": "PASS",
+      "workerInstanceId": "inst-0c53zpo1aaq3",
+      "childSessionId": "session-team-child-9eadbfcb180920e92852b63347ea36b3",
+      "stateAtChangedTrue": {"sessionListRunning": true, "projectionLifecycle": "CREATED"},
+      "notice": {"seq": 26, "type": "user/message", "text": "[team-perm-changed team=session-e9e1f280… instance=inst-0c53zpo1aaq3 generation=1]", "inboxSplicedSeq": 19, "inboxSplicedTarget": "next-step"},
+      "evidence": ["B-member-create.json", "B-mutate-attempt2.json", "B-running-projection.json", "B-sessionlist-after-changed.json", "B-child-page-final.json", "B-notice.txt"]
+    },
+    "C": {
+      "verdict": "FAIL",
+      "subVerdicts": {
+        "C1_catalog_load": "PASS",
+        "C2_team_create": "PASS",
+        "C3_refusal_identity": "PASS",
+        "C4_outer_code": "PASS (TEAM_RUNTIME_POLICY_RESOLUTION_FAILED)",
+        "C5_ledger_terminal": "PASS (FAILED, generation 2, childSessionId null, diagnostic step 13 / MEMBER_ASK_UNENFORCEABLE / never created)",
+        "C6_same_token_replay": "FAIL",
+        "C7_new_token": "PASS"
+      },
+      "requestTokens": ["TK-C-3e56275e-f71d-42ff-85f8-6ede80aa9507", "TK-C2-d6564220-eefa-4c0f-a827-074da25da7d5"],
+      "teamRoot": "session-6d1aa1c4-62f3-4398-b57a-5279f5ca6004",
+      "failedOperations": [
+        {"operationId": "op-12gq5v41n4yrnd148zt621n2", "phase": "FAILED", "generation": 2, "childSessionId": null},
+        {"operationId": "op-1x57rhd1uqav9o018ggwj033", "phase": "FAILED", "generation": 2}
+      ],
+      "replayObserved": {
+        "code": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+        "contractExpected": "TEAM_RUNTIME_OPERATION_FAILED",
+        "providerCodeNested": "ACTIVATION_OPERATION_FAILED",
+        "failureDiagnosticAt": "details.cause.details.failureDiagnostic (brief expected details.failureDiagnostic)",
+        "extraOperationRow": false,
+        "secondInstallAttempt": false,
+        "secondChildSession": false
+      },
+      "sideEffects": {"members": ["leader"], "interventions": 0, "memberInstanceCreated": false, "reportMdExists": false},
+      "defect": "同 token 重放的错误码仍是 TEAM_RUNTIME_DURABLE_WRITE_FAILED（契约要求 TEAM_RUNTIME_OPERATION_FAILED），diagnostic 层级也低一层",
+      "evidence": ["C-catalog-get.json", "C-create.json", "C-member-create.json", "C-member-create-replay.json", "C-member-create2.json", "C-failureDiagnostic.txt", "C2-failureDiagnostic.txt", "C-projection.json", "C-interventions.json", "F-operations-all.json"]
+    },
+    "D": {
+      "verdict": "PASS",
+      "catalogGet": {"ok": false, "code": "TEAM_BLUEPRINT_SOURCE_INVALID", "causeCode": "MEMBER_ASK_WITHOUT_CONTROL", "messageNamesRequestControl": true},
+      "teamCreate": {"ok": false, "code": "TEAM_BLUEPRINT_SOURCE_INVALID", "causeCode": "MEMBER_ASK_WITHOUT_CONTROL"},
+      "sideEffects": {"teamSessions": 3, "operations": 5, "memberInstances": 6, "permissionOverlays": 1, "unchanged": true, "sessionsDirDiff": "empty", "reportMdExists": false},
+      "evidence": ["D-catalog-list.json", "D-catalog-get.json", "D-create.json", "D-baseline-counts.json", "D-after-counts.json", "D-sessions-diff.txt", "D-report-md.txt"]
+    },
+    "E": {
+      "verdict": "PASS",
+      "E1": {
+        "verdict": "PASS",
+        "teamRoot": "session-33675f7a-3164-4393-ba17-1434641a86db",
+        "orderedFacts": [
+          "seq51 team-work-admitted",
+          "seq52 activity-interval-opened",
+          "seq53 control-request-recorded ctrl-0yb79391r8zsjg06fi0jj06x",
+          "seq54 team-review-wake-routed",
+          "seq55 team-review-wake-delivered",
+          "seq56 control-decision-recorded allow",
+          "seq57 activity-interval-closed",
+          "seq58 member-lifecycle-changed"
+        ],
+        "workerBash": {"seq": 20, "call": "bash {\"command\":\"echo hello\"}", "resultSeq": 21, "result": "hello / exit code 0"},
+        "officerResolve": {"listPendingSeq": 16, "resolveSeq": 22, "status": "control-resolved", "decision": "allow"},
+        "decisionBeforeExecutionResult": true,
+        "finalLifecycles": {"worker": "SETTLED", "officer": "SETTLED"},
+        "preparedResidue": 0,
+        "evidence": ["E-create.json", "E-prompt.json", "E-ledger-final.json", "E-ledger-facts.tsv", "E-worker-page-final.json", "E-officer-page-final.json", "E-projection-final.json", "E-child-facts.txt"]
+      },
+      "E2": {
+        "verdict": "PASS",
+        "presets": {"team-standard": {"chars": 5489, "lines": 100}, "team-cordis": {"chars": 5376, "lines": 97}, "a5sf-governed-member": {"chars": 4419, "lines": 79}},
+        "readParamName": "agentPreset",
+        "evidence": ["E-presets-list.json", "E-preset-team-standard.json", "E-preset-team-cordis.json", "E-preset-a5sf-governed-member.json"]
+      }
+    },
+    "F": {
+      "verdict": "PASS (自检按要求完成)",
+      "preparedOperations": 0,
+      "operationTotals": {"total": 7, "committed": 5, "failed": 2, "prepared": 0},
+      "evidence": ["F-operations-all.json"]
+    },
+    "G": {
+      "verdict": "FAIL",
+      "samples": 6,
+      "teamRoot": "session-33675f7a-3164-4393-ba17-1434641a86db",
+      "leaderLifecycle": "RUNNING in 6/6 samples",
+      "workerOfficerLifecycle": "SETTLED in 6/6 samples",
+      "runningTeamChildSessions": 0,
+      "runningSessionsAnywhere": 0,
+      "pendingControlCount": 0,
+      "liveActivityLastActivityAt": "equals sampling instant on every sample, including SETTLED members (known read-face behavior)",
+      "caveat": "只测数据源；GUI 徽标实际读取字段未知；重采起点在任务确认完成约 3.5 分钟后",
+      "evidence": ["G-samples.jsonl", "G-proj-1..6.json", "G-sessionlist-1..6.json", "G-roots-1..6.json", "G-run.log"]
+    },
+    "H": {
+      "verdict": "KNOWN BOUNDARY (rc.2)",
+      "emptyOrphanChildSessionsThisRound": 0,
+      "childSessionsOnDisk": 5,
+      "allChildSessionsReferencedByCommittedOperation": true,
+      "preExistingChildSession": {"id": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76", "journalBytes": 441, "journalRecords": 5, "shape": "team-root Officer child (COMMITTED op)"},
+      "projcacheRows": "empty object for all 5 child sessions (no rows; not seq:-1 rows)",
+      "inWorkspaceSessionIds": false,
+      "guiOpened": false,
+      "evidence": ["H-child-sessions.json"]
+    }
+  },
+  "unknowns": [
+    "GUI 从未打开（本机无 bsk）：徽标/会话归属/刷新只能以 RPC 与落盘 JSON 代理，无法验证渲染层",
+    "宿主日志里 0 条 TeamServiceInstallError（连第一次也没有），C6 的『日志里没有第二次安装』只能用 operation 行数未增 + 无第二个子会话代理",
+    "G 的失败点应归属哪个字段未知：member.lifecycle=RUNNING 与 session.running=false 并存，不知道 GUI 徽标读哪个",
+    "G 采样起点在任务确认完成约 3.5 分钟后（首次采样脚本 session/list 参数传递错误，已重采）",
+    "世界交接时就存在的 team-root 团队（一名 Officer）非本轮创建，未纳入 A–H 判定"
+  ],
+  "portAfter": {"code": "000", "ss": "EMPTY", "capturedAt": "2026-12-06T12:55:42Z"},
+  "notes": [
+    "brief 写的夹具目录 .artifacts/r189/fixtures/ 不存在；实际使用 .artifacts/r188/fixtures/（r189 README-infra 已说明），sha256 一致",
+    "catalog.get 字段名是 blueprintRevision（不是 revision）；agentPresets/read 参数名是 agentPreset（不是 id）",
+    "本世界 rc.2：被拒的 member.create 未留空孤儿子会话（与 rc.5 已知边界不同）",
+    "团队 root 在重启后由 ISSUE #826 复活（live Leader + team tool surface）",
+    "未修改任何 tracked 文件、未做 git 操作；worktree 里 packages/remote、packages/runtime 及 dist 的改动是开发 lane 的既有/并发改动，非本次测试产生",
+    "官方 teardown 脚本会杀掉自身进程组（exit 143，无输出）；端口已由收尾命令独立验证为 000/EMPTY",
+    "全程每命令 unset 七个代理变量；boot 用 setsid + 受管后台作业"
+  ]
+}

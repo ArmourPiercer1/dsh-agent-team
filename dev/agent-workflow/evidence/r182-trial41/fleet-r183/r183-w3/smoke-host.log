@@ -1,0 +1,14 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13203/?token=<redacted>
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] bootstrap FAILED: TeamDomainError: store 'session_bindings' operation 'get' was rejected: the TeamDomain is closed
+    at normalizeSeamError (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/storage/schema/errors.ts:164:12)
+    at SessionBindingsRepository.readRow (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/storage/repositories/base.ts:81:13)
+    at SessionBindingsRepository.readRecord (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/storage/repositories/base.ts:132:22)
+    at SessionBindingsRepository.get (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/storage/repositories/session-bindings.ts:111:17)
+    at Object.getSessionBinding (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/runtime/agent-setup/binder/read-handle.ts:57:43)
+    at bindFreshTeamRoot (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/runtime/root-binding/fresh-root.ts:136:36)
+    at <anonymous> (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/vnext/root.ts:2635:21)
+    at async createAndStartTeam (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/vnext/root.ts:4363:20)
+    at async bootOnce (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/runtime/src/plugin/vnext/root.ts:6077:9)
+    at async bootAttempt (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/host.js:2815:17)

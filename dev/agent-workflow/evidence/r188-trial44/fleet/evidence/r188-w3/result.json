@@ -1,0 +1,116 @@
+{
+  "world": "r188-w3",
+  "host": "rc.5",
+  "tag": "v0.3.0-trial.44",
+  "port": 13503,
+  "worktree": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut",
+  "dsh_home": "tests/homes/r188-w3",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "rootSessionId": "session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b",
+      "checks": {
+        "workspaceSessionIdsImmediatelyAfterCreate": true,
+        "listRootsDefaultWorkspaceMatches": true,
+        "sessionPageReadable": true,
+        "survivesColdRestart": true
+      },
+      "evidence": ["A-create.json", "A-workspace-before.json", "A-workspace-after-create.json", "A-listroots-after-create.json", "A-sessionpage-after-create.json", "A-workspace-after-restart.json", "A-listroots-after-restart.json", "A-sessionpage-after-restart.json"]
+    },
+    "B": {
+      "verdict": "PASS",
+      "memberInstanceId": "inst-1216cpm1inka",
+      "mutationId": "2035d0bd-b31b-41e8-84bf-db93aab4198b",
+      "changed": true,
+      "stateAtChanged": { "lifecycle": "RUNNING", "residency": "resident" },
+      "notification": {
+        "seq": 36,
+        "type": "agent/inbox/spliced",
+        "target": "next-step",
+        "text": "[team-perm-changed team=session-85bc5316-0579-4ca8-8f4c-760fc2ea7c6b instance=inst-1216cpm1inka generation=1]",
+        "file": "B-perm-changed-text.txt"
+      },
+      "twoStep": { "first": "changed:false reason=mutation-proposal-pending", "interventionId": "int-case-0ldlxhj0rllo9q1o7xajl0ok", "act": "allow -> outcome decided", "resend": "changed:true" },
+      "evidence": ["B-prompt-long.json", "B-mutate-1.json", "B-interventions-1.json", "B-act-1.json", "B-mutate-2.json", "B-projection-changed.json", "B-worker-page-changed.json", "B-perm-changed-text.txt"]
+    },
+    "C": {
+      "verdict": "FAIL",
+      "why": "brief-literal: team.create (v2) silently succeeds twice for r186.ask.unenforceable rev1; no typed rejection at team.create",
+      "teamCreate": {
+        "first": { "ok": true, "path": "fresh-root", "rootSessionId": "session-ee32468d-2e79-482b-9e66-9d6bee3d5a01", "wrote": true },
+        "second": { "ok": true, "path": "fresh-root", "rootSessionId": "session-3805d6c4-77d1-4741-9c20-613c2bc9ccb3", "wrote": true }
+      },
+      "typedShapeAtActivation": {
+        "method": "member.create v9",
+        "code": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+        "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+        "causeName": "TeamServiceInstallError",
+        "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+        "notDurableWriteFailed": true
+      },
+      "sideEffects": {
+        "members": ["inst-leader"],
+        "workerMember": false,
+        "childSession": false,
+        "workReportMd": "absent",
+        "pendingInterventions": 0
+      },
+      "knownIssuePreparedOperations": [
+        { "operationId": "op-0x9v77b10nq4na13cm5ct0de", "phase": "PREPARED", "label": "w-ask", "updatedAt": "2026-12-06T11:11:16.249Z", "idempotencyKey": "provision:session-ee32468d-2e79-482b-9e66-9d6bee3d5a01:inst-0wcj0cl1x0c2:15063aef-115f-44c2-9e5f-a1ba6e1bc101" },
+        { "operationId": "op-0xobybm036ymlf1h84fi8163", "phase": "PREPARED", "label": "w-ask-2", "updatedAt": "2026-12-06T11:12:19.618Z", "idempotencyKey": "provision:session-ee32468d-2e79-482b-9e66-9d6bee3d5a01:inst-055q1fk0fqxb:ab865dea-5614-4774-a6d2-0c6993a1798b" }
+      ],
+      "evidence": ["C-fixture-sha256.txt", "C-catalog-list.json", "C-catalog-get.json", "C-create.json", "C-create-second.json", "C-member-create.json", "C-member-create2.json", "C-member-create-3.json", "C-projection-first-root.json", "C-projection-second-root.json", "C-interventions-first-root.json", "C-interventions-second.json", "C-operations-after.json"]
+    },
+    "D": {
+      "verdict": "PASS",
+      "catalogGet": { "ok": false, "code": "TEAM_BLUEPRINT_SOURCE_INVALID", "causeCode": "MEMBER_ASK_WITHOUT_CONTROL" },
+      "teamCreate": { "ok": false, "code": "TEAM_BLUEPRINT_SOURCE_INVALID", "causeCode": "MEMBER_ASK_WITHOUT_CONTROL" },
+      "evidence": ["D-fixture-sha256.txt", "D-catalog-list.json", "D-catalog-get.json", "D-create.json"]
+    },
+    "E": {
+      "verdict": "PASS",
+      "E1": {
+        "chain": [6, 7, 8, 9, 10, 11],
+        "facts": ["control-request-recorded leader-approval ctrl-097gfls1mzjii30v1n6fm1km", "team-review-wake-routed", "team-review-wake-delivered", "control-decision-recorded allow", "activity-interval-closed", "member-lifecycle-changed delegate"],
+        "workerStdout": "hello\n[Command finished with exit code 0]",
+        "collect": { "status": "succeeded", "settledSequence": 11 },
+        "preparedOperationsForTeam": 0
+      },
+      "E2": {
+        "presets": ["standard", "ptc", "minimal", "cordis", "a5sf-governed-member", "team-standard", "team-cordis"],
+        "teamStandardChars": 5489,
+        "teamCordisChars": 5381
+      },
+      "evidence": ["E-prompt-1.json", "E-ledger.json", "E-worker-page-1b.json", "E-projection-2.json", "E-presets-list.json", "E-preset-team-standard.json", "E-preset-team-cordis.json", "E-operations-all.json"]
+    },
+    "G": {
+      "verdict": "PASS",
+      "scope": "data source only; real browser GUI not opened",
+      "samples": 6,
+      "intervalSeconds": 10,
+      "identicalAcrossSamples": true,
+      "afterCompletion": {
+        "worker": "SETTLED",
+        "officer": "SETTLED",
+        "leader": "RUNNING (structural derivation, excluded from the R158-D1 dock count)",
+        "sessionListRunning": [],
+        "operations": []
+      },
+      "clientModelRef": "packages/client/src/model/team-dock-model.ts (deriveTeamDockCounts, R158-D1: leader row excluded)",
+      "evidence": ["run-g.sh", "G-samples.json", "G-samples.txt", "G-worker-page-done.json", "G-leader-state.json"]
+    }
+  },
+  "unknowns": [
+    "real browser GUI never opened: whether the dock actually renders '0 运行中' after completion is unverified; only the data source was measured",
+    "whether the browser bundle served to this world includes the R158-D1 client change (present in worktree source; runtime bundle identity not checked)",
+    "whether team.create's silent success on the C blueprint is intended lazy provisioning or a gap; brief expected a rejection at team.create and none occurred"
+  ],
+  "portAfter": "000 (no listener on 13503; ss empty)",
+  "notes": [
+    "Host cold-restarted once for probe A (boot 1 -> boot 2); all later probes ran on boot 2.",
+    "C deviation disclosed: judged error codes correct at member.create (activation), but team.create succeeded silently twice -> brief's 'silent success = FAIL' applied.",
+    "Two PREPARED operation rows remain from the failed C activations (known open issue, recorded verbatim, not repaired).",
+    "Fixtures copied byte-identically from the main checkout .artifacts/r186/fixtures; originals untouched.",
+    "No tracked file changed, no git commit/push, :3080 and other worlds untouched; tokens/keys never printed or persisted."
+  ]
+}

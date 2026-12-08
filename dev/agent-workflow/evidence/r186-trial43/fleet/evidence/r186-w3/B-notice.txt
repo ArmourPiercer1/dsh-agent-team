@@ -1,0 +1,411 @@
+seq=30 type=agent/inbox/spliced time=1796552975298 data.target=next-step
+{
+ "target": "next-step",
+ "start": 0,
+ "inserted": [
+  {
+   "content": [
+    {
+     "type": "text",
+     "text": "[team-perm-changed team=session-391d0ed4-c9fe-4677-8aaf-7cf3c7832758 instance=inst-05q658u02dvw generation=1]\n\nA dynamic permission overlay mutation was committed for this MemberInstance.\nsnapshotId: session-391d0ed4-c9fe-4677-8aaf-7cf3c7832758#inst-05q658u02dvw#1\ngeneration: 1\npreviousSnapshotId: null\nmutationId: fdb585fe-12e9-4a5a-ba74-5cd2ab91981e\nactor: human\nchangedAt: 2026-12-06T10:29:35.288Z\nruleCount: 1\nreason: probe B\n\nThis notification is AWARENESS ONLY — it is never authorization evidence.\nThe durable PermissionOverlaySnapshot is the authority: read current permissions and history through the permission read projection."
+    }
+   ],
+   "source": {
+    "kind": "plugin:dsh-agent-team"
+   },
+   "role": "user",
+   "id": "14bdd5d6-8c69-4f34-9523-380deccac6f7"
+  }
+ ]
+}
+seq=35 type=user/message time=1796553045940 data.target=None
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "[team-perm-changed team=session-391d0ed4-c9fe-4677-8aaf-7cf3c7832758 instance=inst-05q658u02dvw generation=1]\n\nA dynamic permission overlay mutation was committed for this MemberInstance.\nsnapshotId: session-391d0ed4-c9fe-4677-8aaf-7cf3c7832758#inst-05q658u02dvw#1\ngeneration: 1\npreviousSnapshotId: null\nmutationId: fdb585fe-12e9-4a5a-ba74-5cd2ab91981e\nactor: human\nchangedAt: 2026-12-06T10:29:35.288Z\nruleCount: 1\nreason: probe B\n\nThis notification is AWARENESS ONLY — it is never authorization evidence.\nThe durable PermissionOverlaySnapshot is the authority: read current permissions and history through the permission read projection."
+  }
+ ],
+ "source": {
+  "kind": "plugin:dsh-agent-team"
+ },
+ "role": "user",
+ "id": "14bdd5d6-8c69-4f34-9523-380deccac6f7"
+}
+seq=37 type=assistant/message time=1796553047020 data.target=None
+{
+ "turn": 2,
+ "step": 2,
+ "message": {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "reasoning",
+    "text": "The command finished with exit code 0. I report that. Also note the permission change is awareness only. The task said run exactly that and report exit code, no other tool. So just report."
+   },
+   {
+    "type": "text",
+    "text": "`sleep 90` finished with **exit code 0**.\n\n(For awareness: I also received a team-perm-changed notice — snapshot `…/inst-05q658u02dvw#1`, generation 1, 1 rule, reason \"probe B\", actor human. It is awareness only, not authorization evidence; no action taken.)"
+   }
+  ],
+  "source": {
+   "kind": "model",
+   "provider": "deepseek-official",
+   "model": "deepseek-flash",
+   "replayState": {
+    "response": {
+     "kind": "deepseek-messages",
+     "version": 1,
+     "model": "deepseek-flash"
+    },
+    "blocks": [
+     {
+      "type": "reasoning",
+      "signature": "afdc066a-cc28-4639-b6cd-b3d27323dcf8"
+     },
+     {
+      "type": "text"
+     }
+    ]
+   }
+  },
+  "id": "7520cde9-e7e3-4ca6-96bf-2dbbedb3cca4"
+ },
+ "usage": {
+  "inputTokens": 242,
+  "outputTokens": 116,
+  "cacheReadTokens": 16512,
+  "cacheWriteTokens": 0,
+  "totalTokens": 16870
+ },
+ "stream": [
+  {
+   "type": "chunk",
+   "time": 1796553046186,
+   "chunk": {
+    "type": "block-start",
+    "index": 0,
+    "blockType": "reasoning"
+   }
+  },
+  {
+   "type": "reasoning-chunks",
+   "time0": 1796553046515,
+   "index": 0,
+   "dt": [
+    51,
+    12,
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    11,
+    0,
+    0,
+    12,
+    0,
+    0,
+    13,
+    0,
+    0,
+    11,
+    12,
+    0,
+    0,
+    0,
+    12,
+    1,
+    0,
+    11,
+    1,
+    0,
+    11,
+    0,
+    12,
+    0,
+    0,
+    0,
+    17,
+    0,
+    0,
+    8,
+    0,
+    0
+   ],
+   "texts": [
+    "The",
+    " command",
+    " finished",
+    " with",
+    " exit",
+    " code",
+    " ",
+    "0",
+    ".",
+    " I",
+    " report",
+    " that",
+    ".",
+    " Also",
+    " note",
+    " the",
+    " permission",
+    " change",
+    " is",
+    " awareness",
+    " only",
+    ".",
+    " The",
+    " task",
+    " said",
+    " run",
+    " exactly",
+    " that",
+    " and",
+    " report",
+    " exit",
+    " code",
+    ",",
+    " no",
+    " other",
+    " tool",
+    ".",
+    " So",
+    " just",
+    " report",
+    "."
+   ]
+  },
+  {
+   "type": "chunk",
+   "time": 1796553046734,
+   "chunk": {
+    "type": "block-end",
+    "index": 0,
+    "block": {
+     "type": "reasoning",
+     "text": "The command finished with exit code 0. I report that. Also note the permission change is awareness only. The task said run exactly that and report exit code, no other tool. So just report."
+    }
+   }
+  },
+  {
+   "type": "chunk",
+   "time": 1796553046734,
+   "chunk": {
+    "type": "block-start",
+    "index": 1,
+    "blockType": "text"
+   }
+  },
+  {
+   "type": "text-chunks",
+   "time0": 1796553046734,
+   "index": 1,
+   "dt": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    11,
+    0,
+    13,
+    0,
+    12,
+    0,
+    0,
+    12,
+    0,
+    11,
+    13,
+    0,
+    0,
+    0,
+    11,
+    12,
+    0,
+    12,
+    13,
+    0,
+    0,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8,
+    0,
+    0,
+    0,
+    11,
+    0,
+    0,
+    0,
+    12,
+    0,
+    0,
+    0,
+    0,
+    17,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8,
+    1,
+    0,
+    11,
+    0,
+    0,
+    0,
+    16,
+    0,
+    12,
+    0,
+    7,
+    0,
+    14
+   ],
+   "texts": [
+    "`",
+    "sleep",
+    " ",
+    "90",
+    "`",
+    " finished",
+    " with",
+    " **",
+    "exit",
+    " code",
+    " ",
+    "0",
+    "**.\n\n",
+    "(",
+    "For",
+    " awareness",
+    ":",
+    " I",
+    " also",
+    " received",
+    " a",
+    " team",
+    "-per",
+    "m",
+    "-ch",
+    "anged",
+    " notice",
+    " —",
+    " snapshot",
+    " `",
+    "…",
+    "/",
+    "inst",
+    "-",
+    "05",
+    "q",
+    "658",
+    "u",
+    "02",
+    "d",
+    "vw",
+    "#",
+    "1",
+    "`,",
+    " generation",
+    " ",
+    "1",
+    ",",
+    " ",
+    "1",
+    " rule",
+    ",",
+    " reason",
+    " \"",
+    "pro",
+    "be",
+    " B",
+    "\",",
+    " actor",
+    " human",
+    ".",
+    " It",
+    " is",
+    " awareness",
+    " only",
+    ",",
+    " not",
+    " authorization",
+    " evidence",
+    ";",
+    " no",
+    " action",
+    " taken",
+    ".)"
+   ]
+  },
+  {
+   "type": "chunk",
+   "time": 1796553047019,
+   "chunk": {
+    "type": "block-end",
+    "index": 1,
+    "block": {
+     "type": "text",
+     "text": "`sleep 90` finished with **exit code 0**.\n\n(For awareness: I also received a team-perm-changed notice — snapshot `…/inst-05q658u02dvw#1`, generation 1, 1 rule, reason \"probe B\", actor human. It is awareness only, not authorization evidence; no action taken.)"
+    }
+   }
+  },
+  {
+   "type": "chunk",
+   "time": 1796553047019,
+   "chunk": {
+    "type": "usage",
+    "usage": {
+     "inputTokens": 242,
+     "outputTokens": 116,
+     "cacheReadTokens": 16512,
+     "cacheWriteTokens": 0,
+     "totalTokens": 16870
+    }
+   }
+  },
+  {
+   "type": "chunk",
+   "time": 1796553047019,
+   "chunk": {
+    "type": "finish",
+    "reason": {
+     "kind": "stop"
+    },
+    "replayState": {
+     "response": {
+      "kind": "deepseek-messages",
+      "version": 1,
+      "model": "deepseek-flash"
+     },
+     "blocks": [
+      {
+       "type": "reasoning",
+       "signature": "afdc066a-cc28-4639-b6cd-b3d27323dcf8"
+      },
+      {
+       "type": "text"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -20,12 +20,13 @@ export {
   intersectPathRuleSets,
   laneWithinLane,
   locatorWithinRuleSet,
+  matchLocator,
   toLocatorKey,
   toPathRuleSet,
   checkWriteRequiresRead,
   WRITE_REQUIRES_READ_REFUSAL_CODES,
 } from './path-rules.js'
-export type { LocatorKey, WriteRequiresReadResult } from './path-rules.js'
+export type { LaneLocatorDisposition, LocatorKey, WriteRequiresReadResult } from './path-rules.js'
 export {
   MANAGED_FS_METHODS,
   NODE_PATH_IDENTITY_RESOLVER,

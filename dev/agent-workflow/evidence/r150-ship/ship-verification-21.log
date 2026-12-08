@@ -1,0 +1,148 @@
+# v0.3.0-trial.21 — from-zero install + boot, world tests/homes/r150-ship (port 3191)
+# transcript 2026-12-05T09:31:30+08:00
+## install command (exactly this)
+  export PATH=$PWD/.artifacts/pnpm-117/bin:$PATH DSH_HOME=$PWD/tests/homes/r150-ship XDG_DATA_HOME=$PWD/.artifacts/xdg-data
+  rm -rf $DSH_HOME && mkdir -p $DSH_HOME
+  pnpm dsh plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.21'
+  bash docs/trial/install-trial-profile.sh
+== install 2026-12-05T09:31:30+08:00
+dsh: initialized profile web at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/profiles/web
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/xdg-data/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 0, reused 0, downloaded 1, added 0
+Progress: resolved 3, reused 0, downloaded 1, added 0
+Progress: resolved 6, reused 0, downloaded 1, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+
+dependencies:
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.21
+
+Packages: +7
++++++++
+Progress: resolved 7, reused 6, downloaded 1, added 7, done
+Done in 28.1s using pnpm v11.7.0
+== install-trial-profile.sh 2026-12-05T09:32:01+08:00
+TRIAL-PROFILE-PREFLIGHT: PASS (41 row/service pairs, presets: a5sf-governed-member)
+ALPHA6: opted in — wake-intent directory /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/centre/wake-intents
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"PASS","profile":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/profiles/web/.cordis.patch.yml.trial-tmp","bundle":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/profiles/web/node_modules/dsh-agent-team/cordis.patch.yml","hostRoot":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut","presets":["a5sf-governed-member"],"alpha6":{"optedIn":true,"wakeIntentPath":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/centre/wake-intents"},"checkedRows":41,"services":["agents","commands","compaction","fs","goals","jobs","llm","sessionProjections","sessions","shell","shellEnv","skills","subprocess","systemPrompt","terminals","tokenMeter","tools"],"missing":[],"warnings":[]}
+TRIAL-PROFILE-WRITTEN
+  terminal        = root @deepseek-ai/dsh-terminal (ancestor scope, issue #827)
+  dsh_home        = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship
+  profile_layer   = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/profiles/web/cordis.patch.yml
+  blueprint       = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/blueprints/trial-team.yaml
+  workspace       = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/trial-workspace
+  centre_state    = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/centre
+  model           = deepseek-official / deepseek-flash
+ALPHA6-OPT-IN: present — Officer review routing is ENABLED in this generated layer.
+  alpha6ReviewRouting = true; alpha6WakeIntentPath = /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/centre/wake-intents
+  The blueprint's reviewRouting is authored (enabled/officer/hold), so a Worker 'ask'
+  becomes a durable case and a routed [team-review-wake] to the Officer.
+  See docs/TRIAL-GUIDE.md §5 (issues #825/#829/#830).
+next: start the host on a non-3080 port, e.g.
+  pnpm dsh web --port 3180 --host 127.0.0.1 --no-open
+
+== on-disk facts measured now (2026-12-05T09:32:06+08:00)
+0.3.0-trial.21
+tar.gz/e2a2bcb3cd891a5d8a13a8329b6fa79c02c3e37f
+tar.gz/e2a2bcb3cd891a5d8a13a8329b6fa79c02c3e37f
+e2a2bcb3cd891a5d8a13a8329b6fa79c02c3e37f
+RUNTIME-DIST-IDENTICAL
+COMPOSITION-IDENTICAL
+SKILLS-IDENTICAL
+dep: github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.21
+bundles: ["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-agent-team"]
+
+== boot probe (keyless, port 3191) 2026-12-05T09:32:27+08:00
+GET / -> 401
+GET /?token -> 303
+error/fail matches: 0
+-- durable seeded before any user act:
+files: 
+tests/homes/r150-ship/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r150-ship-trial-workspace--/team-root
+tests/homes/r150-ship/storages/team_domain.json
+
+-- first-boot durable (before any user act) 2026-12-05T09:32:32+08:00
+node:internal/modules/cjs/loader:1568
+  throw err;
+  ^
+
+Error: Cannot find module 'tests/homes/r150-ship/storages/team_domain.json'
+Require stack:
+- /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/[eval]
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at [eval]:2:9
+    at runScriptInThisContext (node:internal/vm:219:10) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/[eval]'
+  ]
+}
+
+Node.js v24.21.0
+
+-- first-boot durable, corrected read (the require() attempt above lacked a ./ prefix)
+tables.team_sessions keys: team-root
+team_session team-root -> undefined blueprint undefined rev undefined
+member_instance {"instanceId":"inst-leader","rootSessionId":"team-root"} templateId undefined lifecycle undefined child undefined
+member_instance {"instanceId":"inst-0se2hmp1dfk5","rootSessionId":"team-root"} templateId undefined lifecycle undefined child undefined
+
+-- first-boot durable, raw rows (third read; the schema nests the fields)
+team_session team-root "{\"blueprint\":{\"blueprintId\":\"trial-team\",\"contentHash\":\"sha256:eb619c49caa6f0e19ff444621db579f2164593f766c45e7877896364b9b115a2\",\"revision\":\"3\"},\"createdAt\":\"2026-12-05T01:32:12.062Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r150-ship/trial-workspace\",\"generation\":3,\"rootSessionId\":\"team-root\",\"schemaVersion\"
+member_instance {"instanceId":"inst-leader","rootSessionId":"team-root"} "{\"activityVersion\":1,\"createdAt\":\"2026-12-05T01:32:12.078Z\",\"instanceId\":\"inst-leader\",\"label\":\"leader\",\"rootSessionId\":\"team-root\",\"schemaVersion\":2,\"templateId\":\"leader\"}"
+member_instance {"instanceId":"inst-0se2hmp1dfk5","rootSessionId":"team-root"} "{\"activityVersion\":1,\"childSessionId\":\"session-team-child-e899c4025fb8a19be3ff6cfbb626cc76\",\"createdAt\":\"2026-12-05T01:32:12.290Z\",\"instanceId\":\"inst-0se2hmp1dfk5\",\"label\":\"Officer\",\"lifecycle\":\"CREATED\",\"rootSessionId\":\"team-root\",\"schemaVersion\":1,\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/home
+
+-- installed artifact functional check (render the new transfer notice from the INSTALLED dist) 2026-12-05T09:32:51+08:00
+[team-control-transferred requestId=undefined]
+The review of this Team member operation was handed back to you. It is now YOURS to decide.
+
+requestId: undefined
+requester: human:undefined
+subject: undefined
+approvalCase: undefined
+leg: undefined
+reviewAuthority: leader
+handedOffBy: officer undefined
+cause: officer-handoff
+reason: Insufficient detail to judge
+transferredAt: 2026-12-05T01:00:00.000Z
+
+This leg is no longer with the previous reviewer: that reviewer has no act left on it and cannot decide it.
+Decide with `team_resolve_control` using this EXACT requestId and a `decision` of `allow` or `deny`.
+Recover or inspect pending requests with `team_list_pending_control`.
+TOKEN-OK false
+
+-- installed artifact functional check, corrected field names (first attempt used the wrong payload shape; the renderer is unchanged) 2026-12-05T09:33:00+08:00
+[team-control-transferred requestId=ctrl-demo000000000000000000]
+The review of this Team member operation was handed back to you. It is now YOURS to decide.
+
+requestId: ctrl-demo000000000000000000
+requester: inst-worker
+subject: template worker
+target: inst-worker
+tool: bash
+summary: run: echo R149-INSTALLED
+approvalCase: case-demo000000000000000000
+leg: 1
+reviewAuthority: leader
+handedOffBy: officer inst-officer
+cause: officer-handoff
+reason: Insufficient detail to judge
+transferredAt: 2026-12-05T01:00:00.000Z
+
+This leg is no longer with the previous reviewer: that reviewer has no act left on it and cannot decide it.
+Decide with `team_resolve_control` using this EXACT requestId and a `decision` of `allow` or `deny`.
+Recover or inspect pending requests with `team_list_pending_control`.
+TOKEN-OK true
+HANDED-OFF-BY-OK true
+YOURS-OK true
+
+== shutdown 2026-12-05T09:33:13+08:00
+managed job bash-2aee908cbd284b63 cancelled -> curl http://127.0.0.1:3191/ refused/closed (see line above)

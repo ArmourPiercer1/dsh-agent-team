@@ -1,0 +1,4 @@
+team_sessions before=5 after=5 delta=0
+member_instances before=8 after=8 delta=0
+operations before=3 after=3 delta=0
+PREPARED after=0

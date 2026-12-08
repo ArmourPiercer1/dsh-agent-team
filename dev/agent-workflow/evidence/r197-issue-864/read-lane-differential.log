@@ -1,0 +1,14 @@
+READ_LANE_A read.allow=["/work/teams/T1/members/A/lane-a"]
+   -> policy={"mode":"workspace-write","workspaceRoot":"/work/teams/T1/members/A"} writeRoot="/work/teams/T1/members/A" reason=ceiling-root
+READ_LANE_B read.allow=["/work/teams/T1/members/A/lane-b"]
+   -> policy={"mode":"workspace-write","workspaceRoot":"/work/teams/T1/members/A"} writeRoot="/work/teams/T1/members/A" reason=ceiling-root
+READ_LANE_DENY_ALL read.allow=[]
+   -> policy={"mode":"workspace-write","workspaceRoot":"/work/teams/T1/members/A"} writeRoot="/work/teams/T1/members/A" reason=ceiling-root
+
+DIFFERENTIAL: laneA==laneB ? true ; laneA==denyAll ? true
+POLICY KEYS: ["mode","workspaceRoot"] ; has-read-dimension=false
+
+--- CONTRAST: the confined-subprocess compiler, same write lane, same read lanes ---
+READ_LANE_A -> readPaths=["/work/teams/T1/members/A/lane-a"] writeOnlyPaths=["/work/teams/T1/members/A"]
+READ_LANE_B -> readPaths=["/work/teams/T1/members/A/lane-b"] writeOnlyPaths=["/work/teams/T1/members/A"]
+READ_LANE_DENY_ALL -> readPaths=[] writeOnlyPaths=["/work/teams/T1/members/A"]

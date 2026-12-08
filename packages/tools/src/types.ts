@@ -29,6 +29,7 @@ import type {
 } from '../../runtime/control/index.js'
 import type { MessagingCoordinator } from '../../runtime/messaging/index.js'
 import type { ActivityFactRow, ActivityLedger } from '../../runtime/activity/index.js'
+import type { RemoteSafeJsonValue } from '../../contracts/src/index.js'
 
 /**
  * The JSON-schema object the DSH tool registry accepts for tool parameters
@@ -81,6 +82,21 @@ export interface TeamToolDefinition {
     args: unknown,
     exec: TeamToolExecContext,
   ): Promise<TeamToolsResult>
+}
+
+/**
+ * R847 (issue #847) — one row of the `team_list_pending_control` projection:
+ * the durable `ControlRequestRecord` VERBATIM plus the flattened
+ * `reviewPayload.intent` display copy (when the durable row carries one).
+ *
+ * ADDITIVE ONLY: every field of the underlying record is untouched and
+ * `intent` is absent exactly when the row stored no intent. The intent is
+ * NON-AUTHORITATIVE — authorisation still matches on the durable
+ * fingerprint/authority scope — it exists so a reviewer can read the real
+ * command / file size instead of only a `sha256:…`.
+ */
+export interface PendingControlRecord extends ControlRequestRecord {
+  readonly intent?: RemoteSafeJsonValue
 }
 
 /**
@@ -141,6 +157,16 @@ export type TeamToolsResult =
       readonly factSequence: number
       readonly deliveredSequence: number
       readonly requestToken: string
+      /** issue #871 (additive): the inbox queue the input joined ('next-turn'). */
+      readonly landingTarget?: 'next-turn' | 'next-step'
+      /** issue #871 (additive): the recipient status at the acceptance instant. */
+      readonly recipientStatusAtAcceptance?: 'idle' | 'running' | 'unknown'
+      /**
+       * issue #871 (additive): `true` when the input was accepted while the
+       * recipient's turn was already OPEN — i.e. it waits behind that turn,
+       * which may never end. Absent = the port cannot tell.
+       */
+      readonly queuedBehindOpenTurn?: boolean
     }
   | {
       readonly status: 'progress-recorded'
@@ -175,9 +201,27 @@ export type TeamToolsResult =
   | {
       readonly status: 'pending-control-listed'
       readonly rootSessionId: string
-      readonly pending: readonly ControlRequestRecord[]
+      readonly pending: readonly PendingControlRecord[]
       readonly count: number
       readonly truncated: boolean
+      /**
+       * R153 (R149-D2, additive READ only): the LEADER's own recent decision
+       * history — the last `decisionHistoryLimit` durable decisions with their
+       * decider — so that a Leader asked "who signed this leg" can cite the
+       * fact instead of inferring it. A consumed leg leaves the `pending`
+       * projection by design, which is exactly why this history exists.
+       *
+       * ABSENT on the assigned-Officer view: A6-PR5 scopes an Officer to its
+       * own pending legs, and another case's decisions are not its to read.
+       *
+       * History only: it grants no authority, consumes nothing, and changes no
+       * `pending` row.
+       */
+      readonly recentDecisions?: readonly PendingControlDecisionRow[]
+      /** The `recentDecisions` window size when the field is present. */
+      readonly decisionHistoryLimit?: number
+      /** True when older decisions exist beyond the window. */
+      readonly decisionHistoryTruncated?: boolean
     }
   | {
       readonly status: 'blocked'
@@ -193,6 +237,30 @@ export type TeamToolsResult =
       readonly message: string
       readonly details?: Record<string, unknown>
     }
+
+/**
+ * R153 (R149-D2): one row of the Leader's recent-decision history, projected
+ * from the durable `control-decision-recorded` facts the control snapshot
+ * already reports. The request identity (and, when the row is an Alpha.4 leg,
+ * its case + ordinal) is joined from the durable request rows so the Leader can
+ * tie a decision back to the case it closed.
+ */
+export interface PendingControlDecisionRow {
+  readonly requestId: string
+  /** Present when the decided row is an Alpha.4 leg row. */
+  readonly approvalCaseId?: string
+  /** Present when the decided row is an Alpha.4 leg row. */
+  readonly legOrdinal?: number
+  readonly decision: ControlDecisionRecord['decision']
+  readonly decider: ControlDecisionRecord['decider']
+  /** The durable decision fact's creation time (ISO-8601). */
+  readonly decidedAt: string
+  readonly decisionSequence: number
+  /** The closed special-outcome reason, when the row carries one. */
+  readonly reason?: ControlDecisionRecord['reason']
+  /** The decider's free-form note (evidence text, never authority data). */
+  readonly note?: string
+}
 
 /**
  * P0 (caller-root binding): the resolved tool caller — the caller

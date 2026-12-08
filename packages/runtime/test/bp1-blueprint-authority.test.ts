@@ -53,6 +53,7 @@ import { revisionSource, NEG_INVALID_YAML, NEG_MISSING_LEADER } from '../../doma
 import { TeamContractError } from '../../contracts/src/index.js'
 
 import { createBlueprintSourceIndex } from '../src/plugin/blueprint-source-index.js'
+import type { BlueprintSourceIndex } from '../src/plugin/blueprint-source-index.js'
 import { createBlueprintAuthority } from '../src/plugin/blueprint-authority.js'
 import type { BlueprintRegistryPort, BlueprintRegistryRecordView } from '../src/plugin/blueprint-authority.js'
 import { createLiveBlueprintCatalog } from '../src/plugin/blueprint-live-catalog.js'
@@ -240,14 +241,16 @@ describe('bp1 authority: the live identity union (plan §8)', () => {
     expect(err instanceof TeamContractError && err.code).toBe('INVALID_BLUEPRINT_ID')
   })
 
-  it('a missing identity fails with the static catalog closed wording', () => {
+  it('a missing identity fails TEAM_BLUEPRINT_NOT_FOUND — well-formed request, absent identity (issue #839)', () => {
     const err = capture(() => w1Authority.resolve('bp1.ghost', '1'))
-    expect(err instanceof TeamContractError && err.code).toBe('MALFORMED_DTO')
-    const details = (err as TeamContractError).details as { reason?: string; blueprintId?: string } | undefined
-    expect(details?.reason).toBe('blueprint-not-found')
-    expect(details?.blueprintId).toBe('bp1.ghost')
+    expect(isTeamPluginError(err) && err.code).toBe('TEAM_BLUEPRINT_NOT_FOUND')
+    const detail = (err as { detail?: Record<string, unknown> }).detail
+    expect(detail?.reason).toBe('blueprint-not-found')
+    expect(detail?.blueprintId).toBe('bp1.ghost')
+    // The static catalog's message text is preserved verbatim.
+    expect((err as Error).message).toContain('blueprint not found in catalog')
     const latestErr = capture(() => w1Authority.resolve('bp1.ghost'))
-    expect(latestErr instanceof TeamContractError && latestErr.code).toBe('MALFORMED_DTO')
+    expect(isTeamPluginError(latestErr) && latestErr.code).toBe('TEAM_BLUEPRINT_NOT_FOUND')
   })
 })
 
@@ -265,7 +268,7 @@ describe('bp1 authority: revision order (the domain catalog order, shared export
   it('latest = digit revisions numerically first, then non-digit lexicographic', () => {
     expect(w1b.resolve('bp1.num').revision).toBe('beta')
     const err = capture(() => w1b.resolve('bp1.num', '99'))
-    expect(err instanceof TeamContractError && err.code).toBe('MALFORMED_DTO')
+    expect(isTeamPluginError(err) && err.code).toBe('TEAM_BLUEPRINT_NOT_FOUND')
   })
 })
 
@@ -446,11 +449,17 @@ describe('bp1 authority: no whole-catalog strong parse (plan §7.4)', () => {
     expect(ids.length).toBe(3) // bootstrap + bp1.ok + team.min(broken)
   })
 
-  it('resolving the logically broken source fails with the annotated strong parse error', () => {
+  it('resolving the logically broken source fails TEAM_BLUEPRINT_SOURCE_INVALID (content, not request) and preserves the domain code', () => {
     const err = capture(() => w4Authority.resolve('team.min', '1'))
-    expect(err instanceof TeamContractError).toBe(true)
-    const details = (err as TeamContractError).details as { sourceName?: string } | undefined
-    expect(details?.sourceName).toBe('broken.yaml')
+    expect(isTeamPluginError(err) && err.code).toBe('TEAM_BLUEPRINT_SOURCE_INVALID')
+    const detail = (err as { detail?: Record<string, unknown> }).detail
+    expect(detail?.sourceName).toBe('broken.yaml')
+    // No diagnostic loss: the original parser code + its own details ride along.
+    expect(detail?.domainCode).toBe('MALFORMED_DTO')
+    expect(detail?.path).toBe('$.leader')
+    // The message still names the source and stays path-free.
+    expect((err as Error).message).toContain('broken.yaml')
+    expect((err as Error).message).not.toContain(scratchRoot)
     // the OTHER sources stay resolvable (the catalog is not taken down)
     expect(w4Authority.resolve('bp1.ok', '1').contentHash).not.toBe(undefined)
   })
@@ -477,11 +486,13 @@ describe('bp1 live catalog facade: the domain interface over live state (plan §
     expect(w5Catalog.hasBlueprint('bp1.ghost')).toBe(false)
   })
 
-  it('listRevisions under the shared domain order; a missing id fails with the closed wording', () => {
+  it('listRevisions under the shared domain order; a missing id fails TEAM_BLUEPRINT_NOT_FOUND (translated at the facade)', () => {
     expect(w5Catalog.listRevisions('bp1.five')).toEqual(['1', '2', '10'])
     const err = capture(() => w5Catalog.listRevisions('bp1.ghost'))
-    expect(err instanceof TeamContractError && err.code).toBe('MALFORMED_DTO')
-    expect(((err as TeamContractError).details as { reason?: string })?.reason).toBe('blueprint-not-found')
+    expect(isTeamPluginError(err) && err.code).toBe('TEAM_BLUEPRINT_NOT_FOUND')
+    const detail = (err as { detail?: Record<string, unknown> }).detail
+    expect(detail?.reason).toBe('blueprint-not-found')
+    expect(detail?.blueprintId).toBe('bp1.ghost')
   })
 
   it('resolve / resolveLatest / snapshotOf delegate to the live state', () => {
@@ -507,6 +518,83 @@ describe('bp1 live catalog facade: the domain interface over live state (plan §
     expect(typeof w5Catalog.resolve).toBe('function')
     expect(typeof w5Catalog.resolveLatest).toBe('function')
     expect(typeof w5Catalog.snapshotOf).toBe('function')
+  })
+})
+
+// --- W6: the issue #839 bright line — content vs I/O on the same surface --------
+//
+// Three refusals that used to share one outer code now have three names:
+//   - TEAM_BLUEPRINT_NOT_FOUND          the identity is absent (request side);
+//   - TEAM_BLUEPRINT_SOURCE_INVALID     the source was FOUND and READ, the bytes
+//                                       do not strong-parse (document side);
+//   - TEAM_BLUEPRINT_FILE_UNREADABLE    the bytes could not be READ at all (I/O).
+// The third is the bright line: the content code must never absorb it.
+
+const W6 = makeDir('w6')
+const W6_FROZEN_SOURCE = NEG_MISSING_LEADER.source // identity readable, semantics broken
+const w6Registry = new MemRegistry()
+w6Registry.rows.set('team.min@1', {
+  blueprintId: 'team.min',
+  revision: '1',
+  // Deliberately arbitrary: the strong parse fails BEFORE the row hash check,
+  // which is exactly the ordering that keeps a broken document from being
+  // reported as a corrupt registry (the version gate / parse happen first).
+  contentHash: 'sha-w6-row-never-compared',
+  source: W6_FROZEN_SOURCE,
+  frozenAt: W1_NOW,
+})
+const w6Authority = createBlueprintAuthority({
+  bootstrapSource: W1_BOOTSTRAP,
+  sourceIndex: createBlueprintSourceIndex({ blueprintDir: W6 }),
+  registry: w6Registry,
+  now: () => W1_NOW,
+})
+
+const W7 = makeDir('w7')
+writeSource(W7, 'gone.yaml', revisionSource('bp1.gone', '1', 'Gone lead.'))
+const w7RealIndex = createBlueprintSourceIndex({ blueprintDir: W7 })
+/**
+ * A real saved-source index whose file vanishes between the listing scan and
+ * the resolve read — the EXACT race `TEAM_BLUEPRINT_FILE_UNREADABLE` exists
+ * for. The identity is listed from the real index; the read is denied at I/O
+ * level, so the authority must keep the I/O code rather than report a content
+ * failure it never judged.
+ */
+const w7VanishingIndex: BlueprintSourceIndex = {
+  dir: w7RealIndex.dir,
+  listSourceFiles: () => w7RealIndex.listSourceFiles(),
+  readSource: (name) => {
+    rmSync(W7 + sep + name, { recursive: false, force: true })
+    return w7RealIndex.readSource(name)
+  },
+  inspectSource: (name) => w7RealIndex.inspectSource(name),
+}
+const w7Authority = createBlueprintAuthority({
+  bootstrapSource: W1_BOOTSTRAP,
+  sourceIndex: w7VanishingIndex,
+  registry: new MemRegistry(),
+  now: () => W1_NOW,
+})
+
+describe('bp1 authority: #839 content failure vs I/O failure (the bright line)', () => {
+  it('a readable-but-invalid FROZEN registry row fails TEAM_BLUEPRINT_SOURCE_INVALID, domain code preserved', () => {
+    const err = capture(() => w6Authority.resolve('team.min', '1'))
+    expect(isTeamPluginError(err) && err.code).toBe('TEAM_BLUEPRINT_SOURCE_INVALID')
+    const detail = (err as { detail?: Record<string, unknown> }).detail
+    expect(detail?.sourceName).toBe('blueprint_registry:team.min@1')
+    expect(detail?.domainCode).toBe('MALFORMED_DTO')
+    expect(detail?.path).toBe('$.leader')
+    // NOT the registry-integrity refusal: the row's bytes were never compared.
+    expect(isTeamPluginError(err) && err.code).not.toBe('TEAM_BLUEPRINT_SNAPSHOT_MISMATCH')
+  })
+
+  it('a genuinely missing file still reports TEAM_BLUEPRINT_FILE_UNREADABLE (never widened by the content code)', () => {
+    const err = capture(() => w7Authority.resolve('bp1.gone', '1'))
+    expect(isTeamPluginError(err) && err.code).toBe('TEAM_BLUEPRINT_FILE_UNREADABLE')
+    // The I/O diagnostic keeps its own shape (no domain parser fields).
+    const detail = (err as { detail?: Record<string, unknown> }).detail
+    expect(detail?.reason).not.toBe('blueprint-not-found')
+    expect(detail?.domainCode).toBe(undefined)
   })
 })
 

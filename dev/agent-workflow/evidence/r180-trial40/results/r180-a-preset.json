@@ -1,0 +1,29 @@
+{
+  "mode": "preset",
+  "port": 3223,
+  "home": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r180-a",
+  "checks": [
+    {
+      "name": "the host RESOLVES preset team-standard (session/create ok, echoed back)",
+      "pass": true,
+      "detail": "ok=true code=<none> echo=team-standard"
+    },
+    {
+      "name": "the host RESOLVES preset team-cordis (session/create ok, echoed back)",
+      "pass": true,
+      "detail": "ok=true code=<none> echo=team-cordis"
+    },
+    {
+      "name": "the host RESOLVES preset <default> (session/create ok, echoed back)",
+      "pass": true,
+      "detail": "ok=true code=<none> echo=standard"
+    },
+    {
+      "name": "an UNKNOWN preset is refused with a typed agent-preset code (the resolution above is real)",
+      "pass": true,
+      "detail": "code=agent-preset/not-found"
+    }
+  ],
+  "verdict": "PASS",
+  "failed": []
+}

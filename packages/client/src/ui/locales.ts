@@ -63,6 +63,8 @@ export type TeamKey =
   | 'view.roots.note'
   | 'view.roots.members'
   | 'view.roots.noWorkspace'
+  | 'view.roots.cold'
+  | 'view.roots.notLive'
   | 'view.timeline.title'
   | 'view.timeline.empty'
   | 'view.timeline.aria'
@@ -128,6 +130,7 @@ export type TeamKey =
   | 'interventions.empty'
   | 'interventions.error'
   | 'interventions.terminal'
+  | 'interventions.intent'
   | 'interventions.action.allow'
   | 'interventions.action.deny'
   | 'interventions.action.escalate'
@@ -135,6 +138,26 @@ export type TeamKey =
   | 'interventions.administration'
   | 'interventions.blueprintDefault'
   | 'interventions.noRules'
+  // #873 — display-only labels for the raw machine values the intervention
+  // panel used to render verbatim (kind/status/responseBehavior, authority
+  // rungs, block-scope identity field names). Raw values stay reachable via
+  // `title`; unknown/future values still fall open to the raw wire string.
+  | 'interventions.kind.approval'
+  | 'interventions.kind.warning'
+  | 'interventions.kind.error'
+  | 'interventions.status.open'
+  | 'interventions.status.acknowledged'
+  | 'interventions.status.resolved'
+  | 'interventions.status.authorityUnavailable'
+  | 'interventions.status.stale'
+  | 'interventions.response.informational'
+  | 'interventions.response.waitForResponse'
+  | 'interventions.authority.member'
+  | 'interventions.authority.leader'
+  | 'interventions.authority.humanUser'
+  | 'interventions.authority.humanAdmin'
+  | 'interventions.scope.kind'
+  | 'interventions.scope.operationFingerprint'
   | 'view.ledger.decision.allow'
   | 'view.ledger.decision.deny'
   | 'view.ledger.decision.stale_denied'
@@ -175,12 +198,19 @@ export type TeamKey =
   | 'intent.revision'
   | 'intent.workspace'
   | 'intent.workspace.placeholder'
+  | 'intent.workspace.unsetHint'
+  | 'intent.workspace.emptyHint'
   | 'intent.preset'
+  | 'intent.preset.placeholder'
   | 'intent.preset.hint'
+  | 'intent.preset.brokenOption'
+  | 'intent.preset.broken'
   | 'intent.initialWork'
   | 'intent.initialWork.placeholder'
   | 'intent.compatibility'
   | 'intent.compatibility.checking'
+  | 'intent.compatibility.needBlueprint'
+  | 'intent.createdNotice'
   | 'intent.compatibility.ready'
   | 'intent.compatibility.degraded'
   | 'intent.compatibility.fatal'
@@ -260,6 +290,7 @@ export type TeamKey =
   | 'dock.running'
   | 'dock.pending'
   | 'dock.jump'
+  | 'dock.jumpHint'
   | 'dock.expand'
   | 'dock.collapse'
   | 'dock.members.empty'
@@ -374,14 +405,16 @@ export const zh: Record<TeamKey, string> = {
   'view.roots.note': '读取持久化团队失败：{message}',
   'view.roots.members': '{count} 名成员',
   'view.roots.noWorkspace': '（无默认工作区）',
+  'view.roots.cold': '该 Team 根未能复活（COLD）：{code}（{cause}）— {message}；不会被静默降级为普通 Agent，Leader 工具面不会挂载',
+  'view.roots.notLive': '未激活（当前无活的 Leader Agent）',
   'view.timeline.title': '时间线',
   'view.timeline.empty': '暂无委派记录',
   'view.timeline.aria': '团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位',
   'view.timeline.running': '进行中',
   'view.members.title': '成员组',
-  'view.members.active': '{count} 活跃',
+  'view.members.active': '{count} 已激活',
   'view.members.created': '已创建',
-  'view.members.running': '运行中',
+  'view.members.running': '已激活',
   'view.members.settled': '已结算',
   'view.members.archived': '已归档',
   'view.members.disposed': '已处置',
@@ -439,6 +472,7 @@ export const zh: Record<TeamKey, string> = {
   'interventions.empty': '当前没有介入项。',
   'interventions.error': '错误：{message}',
   'interventions.terminal': '终态：{evidence}',
+  'interventions.intent': '意图（非权威展示，身份以指纹为准）',
   'interventions.action.allow': '允许',
   'interventions.action.deny': '拒绝',
   'interventions.action.escalate': '升级',
@@ -446,6 +480,23 @@ export const zh: Record<TeamKey, string> = {
   'interventions.administration': '权限管理',
   'interventions.blueprintDefault': '蓝图默认',
   'interventions.noRules': '无生效规则。',
+  // #873: display-only labels (raw wire values remain in `title`).
+  'interventions.kind.approval': '审批',
+  'interventions.kind.warning': '告警',
+  'interventions.kind.error': '错误',
+  'interventions.status.open': '待处理',
+  'interventions.status.acknowledged': '已确认',
+  'interventions.status.resolved': '已解决',
+  'interventions.status.authorityUnavailable': '无可用审批人',
+  'interventions.status.stale': '已过期',
+  'interventions.response.informational': '仅供参考',
+  'interventions.response.waitForResponse': '等待回应',
+  'interventions.authority.member': '成员',
+  'interventions.authority.leader': 'Leader',
+  'interventions.authority.humanUser': '人类用户',
+  'interventions.authority.humanAdmin': '人类管理员',
+  'interventions.scope.kind': '类型',
+  'interventions.scope.operationFingerprint': '操作指纹',
   'view.ledger.decision.allow': '允许',
   'view.ledger.decision.deny': '拒绝',
   'view.ledger.decision.stale_denied': '过期拒绝',
@@ -480,12 +531,23 @@ export const zh: Record<TeamKey, string> = {
   'intent.revision': '修订',
   'intent.workspace': '默认工作区',
   'intent.workspace.placeholder': '(未选择)',
+  // Issue #854: the create path registers the runtime default directory as a
+  // Workspace and attaches the root to it (team-mount-core's
+  // attachCreatedRootToWorkspace), so these hints must NOT claim the team is
+  // ungrouped or unrecoverable — that contradicted the live behavior.
+  'intent.workspace.unsetHint': '未选择工作区：创建时会自动登记运行时默认目录为工作区，团队归入该工作区（侧边栏可分组，刷新/重启后仍可恢复）。想放进指定目录，请在上方选择。',
+  'intent.workspace.emptyHint': '当前没有登记任何工作区：创建时会自动登记运行时默认目录为工作区，团队归入该工作区（刷新/重启后仍可恢复）。也可以先关闭本窗口，在侧边栏「添加工作区」登记别的目录后再创建。',
   'intent.preset': '运行时预设',
+  'intent.preset.placeholder': '选择运行时预设…',
   'intent.preset.hint': '选择团队运行的 Agent 预设；切换会重新运行兼容性检查。',
+  'intent.preset.brokenOption': '{preset}（不可用：{reason}）',
+  'intent.preset.broken': '运行时预设 {preset} 无法在当前宿主挂载：{reason}。请选择其他运行时预设后再创建团队。',
   'intent.initialWork': '初始任务（可选）',
   'intent.initialWork.placeholder': '交给 Leader 的初始任务…',
   'intent.compatibility': '兼容性',
   'intent.compatibility.checking': '正在检查兼容性…',
+  'intent.compatibility.needBlueprint': '先选择一个团队蓝图：选定后会自动运行兼容性检查，创建按钮才会启用。',
+  'intent.createdNotice': '团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。',
   'intent.compatibility.ready': '✓ 就绪',
   'intent.compatibility.degraded': '已按确认降级运行',
   'intent.compatibility.fatal': '✕ 团队无法创建',
@@ -500,7 +562,7 @@ export const zh: Record<TeamKey, string> = {
   'intent.error': '创建失败：{message}',
   'intent.retry': '重试',
   'intent.cancel': '取消',
-  'intent.rootKept': 'Root 会话 ID 已保留；团队创建失败，可重试（重试复用同一 ID）。',
+  'intent.rootKept': 'Root 会话 ID 已保留；团队创建失败，可重试（本面板内重试复用同一 ID；关闭面板后重试会新铸 ID）。',
   'intent.workError': '初始任务发送失败：{message}',
   'intent.workKept': '团队已创建且 Root 已打开；初始任务未投递，可重试（重试复用同一任务令牌，Root 保持打开）。',
   'intent.fatal.preset': '该运行时预设拥有完整的系统人格，无法承载此团队蓝图的 Leader/Member 身份（不改变 DSH 核心语义）。',
@@ -561,9 +623,10 @@ export const zh: Record<TeamKey, string> = {
   'member.dispose.confirm': '处置',
   'member.dispose.cancel': '取消',
   'dock.title': '团队',
-  'dock.running': '{count} 运行中',
+  'dock.running': '{count} 已激活',
   'dock.pending': '{count} 待裁决',
   'dock.jump': '打开团队标签页',
+  'dock.jumpHint': '团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可。新团队还没有发出第一条指令时，标题栏不显示标签，先在下面输入框发一条消息，标签栏出现后点「团队」。这里只显示摘要。',
   'dock.expand': '展开团队概览',
   'dock.collapse': '收起团队概览',
   'dock.members.empty': '暂无成员状态',
@@ -675,14 +738,16 @@ export const en: Record<TeamKey, string> = {
   'view.roots.note': 'Failed to read the persisted teams: {message}',
   'view.roots.members': '{count} member(s)',
   'view.roots.noWorkspace': '(no default workspace)',
+  'view.roots.cold': 'This Team root could not be revived (COLD): {code} ({cause}) — {message}; it is never silently demoted to a plain Agent, so the Leader tool surface stays unmounted',
+  'view.roots.notLive': 'Not live (no live Leader agent)',
   'view.timeline.title': 'Timeline',
   'view.timeline.empty': 'No delegations yet',
   'view.timeline.aria': 'Team delegation timeline: wheel to zoom, drag to pan, arrow keys to pan, press 0 to reset',
   'view.timeline.running': 'In progress',
   'view.members.title': 'Members',
-  'view.members.active': '{count} active',
+  'view.members.active': '{count} activated',
   'view.members.created': 'Created',
-  'view.members.running': 'Running',
+  'view.members.running': 'Activated',
   'view.members.settled': 'Settled',
   'view.members.archived': 'Archived',
   'view.members.disposed': 'Disposed',
@@ -740,6 +805,7 @@ export const en: Record<TeamKey, string> = {
   'interventions.empty': 'No interventions are currently projected.',
   'interventions.error': 'Error: {message}',
   'interventions.terminal': 'Terminal: {evidence}',
+  'interventions.intent': 'intent (non-authoritative display; the fingerprint is the identity)',
   'interventions.action.allow': 'Allow',
   'interventions.action.deny': 'Deny',
   'interventions.action.escalate': 'Escalate',
@@ -747,6 +813,24 @@ export const en: Record<TeamKey, string> = {
   'interventions.administration': 'Permission administration',
   'interventions.blueprintDefault': 'blueprint default',
   'interventions.noRules': 'No effective rules.',
+  // #873: byte-identical to the raw wire values, so the English UI renders
+  // exactly as before while zh gains translations.
+  'interventions.kind.approval': 'approval',
+  'interventions.kind.warning': 'warning',
+  'interventions.kind.error': 'error',
+  'interventions.status.open': 'open',
+  'interventions.status.acknowledged': 'acknowledged',
+  'interventions.status.resolved': 'resolved',
+  'interventions.status.authorityUnavailable': 'authority-unavailable',
+  'interventions.status.stale': 'stale',
+  'interventions.response.informational': 'informational',
+  'interventions.response.waitForResponse': 'wait-for-response',
+  'interventions.authority.member': 'member',
+  'interventions.authority.leader': 'leader',
+  'interventions.authority.humanUser': 'human-user',
+  'interventions.authority.humanAdmin': 'human-admin',
+  'interventions.scope.kind': 'kind',
+  'interventions.scope.operationFingerprint': 'operationFingerprint',
   'view.ledger.decision.allow': 'Allowed',
   'view.ledger.decision.deny': 'Denied',
   'view.ledger.decision.stale_denied': 'Stale denied',
@@ -781,12 +865,19 @@ export const en: Record<TeamKey, string> = {
   'intent.revision': 'Revision',
   'intent.workspace': 'Default workspace',
   'intent.workspace.placeholder': '(none)',
+  'intent.workspace.unsetHint': 'No workspace selected: on create the runtime default directory is registered as a workspace automatically and the team belongs to it (grouped in the sidebar; it still restores after a reload or restart). Pick one above to use a different directory.',
+  'intent.workspace.emptyHint': 'No workspace is registered yet: on create the runtime default directory is registered as a workspace automatically and the team belongs to it (it still restores after a reload or restart). You can also close this panel, register a different directory from the sidebar (Add workspace), then create.',
   'intent.preset': 'Runtime preset',
+  'intent.preset.placeholder': 'Select a runtime preset…',
   'intent.preset.hint': 'Choose the AgentPreset the team runs with; switching re-runs compatibility.',
+  'intent.preset.brokenOption': '{preset} (unavailable: {reason})',
+  'intent.preset.broken': 'Runtime preset {preset} cannot mount in this host: {reason}. Choose another runtime preset before creating the team.',
   'intent.initialWork': 'Initial work (optional)',
   'intent.initialWork.placeholder': 'The initial work for the leader…',
   'intent.compatibility': 'Compatibility',
   'intent.compatibility.checking': 'Checking compatibility…',
+  'intent.compatibility.needBlueprint': 'Choose a team blueprint first: the compatibility check runs as soon as one is selected, and only then the create button enables.',
+  'intent.createdNotice': 'Team created: this conversation is the team root session, so you can direct it right here; members, approvals and governance live in the Team tab in the header.',
   'intent.compatibility.ready': '✓ Ready',
   'intent.compatibility.degraded': 'Running degraded per acknowledgements',
   'intent.compatibility.fatal': '✕ Team cannot be created',
@@ -801,7 +892,7 @@ export const en: Record<TeamKey, string> = {
   'intent.error': 'Creation failed: {message}',
   'intent.retry': 'Retry',
   'intent.cancel': 'Cancel',
-  'intent.rootKept': 'The Root session id is retained; team creation failed — retry it (the retry reuses the same id).',
+  'intent.rootKept': 'The Root session id is retained; team creation failed — retry it (a retry in this panel reuses the same id; reopening the panel mints a new one).',
   'intent.workError': 'Initial work failed: {message}',
   'intent.workKept': 'The team is created and the Root is open; the initial work was not delivered — retry it (the retry reuses the same work token and the Root stays open).',
   'intent.fatal.preset': "This runtime preset owns a complete system persona and cannot host this Team Blueprint's Leader/Member identity without changing DSH core semantics.",
@@ -862,9 +953,10 @@ export const en: Record<TeamKey, string> = {
   'member.dispose.confirm': 'Dispose',
   'member.dispose.cancel': 'Cancel',
   'dock.title': 'Team',
-  'dock.running': '{count} running',
+  'dock.running': '{count} activated',
   'dock.pending': '{count} pending',
   'dock.jump': 'Open the Team tab',
+  'dock.jumpHint': 'The Team page lives in the tab strip under the session title (Chat / Trajectory / Team) — pick “Team” there. Until the team has its first message that strip is hidden: send one from the composer below and the tabs appear. This strip is a summary only.',
   'dock.expand': 'Expand the team overview',
   'dock.collapse': 'Collapse the team overview',
   'dock.members.empty': 'No member status yet',

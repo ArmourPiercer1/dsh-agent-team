@@ -102,11 +102,45 @@ authority). **No Remote v5** was added to let a CLI query frozen state
 Documentation sync for `fix/post-alpha4-20261016` (audit items TM-8, PRS-1,
 PRS-2, NRM-2, G4/G4-R in `docs/plans/memo/post-alpha4-debt-register.md`).
 These are fail-closed tightenings of the strong parser/validator only —
-the stage/validate-save loop above is unchanged (`validate-save` still runs
-just the format inspector; a tighten-rejected document is written anyway
-and fails at resolution with the typed diagnosis). Blueprints that
-previously resolved may now be **refused at resolution**; the authoring fix
-is to correct the document, never a runtime relaxation.
+the stage/validate-save loop above is unchanged except for the deny-surface
+gate below (`validate-save` still runs the format inspector; a
+tighten-rejected document is written anyway and fails at resolution with
+the typed diagnosis). Blueprints that previously resolved may now be
+**refused at resolution**; the authoring fix is to correct the document,
+never a runtime relaxation.
+
+- **`capabilities.builtinToolDeny` must name a tool THIS PROFILE can
+  actually restrict (issue #823, round 132).** The grammar alone was not
+  enough: `tools.restrict({deny})` accepts only the names in the live
+  `globals ∪ the agent scope's inherited (preset) names` surface. A name
+  outside it (a tool not loaded in this profile, or one registered in the
+  agent's OWN scope — `subagent`, `send_message`, …) used to pass the
+  parser and then kill the whole row's live boot. The name is now validated
+  against the REAL surface at every admission point:
+  1. **`intent.probe`** (the GUI pre-create path) returns a `BLOCKED_FATAL`
+     compatibility result with a `builtinToolDeny:<templateId>:<name>`
+     requirement whose detail carries `TOOL_DENY_UNKNOWN_NAME` and the
+     reason (`preset/agent-scope tool: not denyable here` or `not loaded in
+     this profile`).
+  2. **`validate-save`** applies the same check when the draft strong-parses.
+     Pass `--tool-surface <name,name,...>` (the names the target profile
+     really loads) or call `validateAndSave({ toolSurface })`; without an
+     observable surface a non-empty deny list is refused with
+     `TOOL_DENY_SURFACE_UNAVAILABLE` — never accepted unchecked.
+  3. **The live boot** no longer dies: a name that is not denyable at
+     application time is DROPPED, the rest of the deny list is applied, and
+     the durable compatibility row gains a `bootWarnings` entry naming every
+     dropped name, reason and the BOUND REVISION. The row boots (not
+     `BLOCKED_WARNING`: a degraded deny must not block new work) and the
+     warning is visible. On the next open, a still-bound revision that
+     carries such a warning (or a durable boot-failure marker) is
+     recognised as known-bad: if the anchor document has CHANGED to a new
+     revision of the same blueprint, the TeamSession is re-bound to the
+     frozen new snapshot; an unchanged document is never re-bound.
+  There is **no hardcoded allowlist** and no way to opt out: an empty
+  `builtinToolDeny` needs no surface; a non-empty one always needs an
+  observed one. Repair is always `builtinToolDeny: []` or a name the target
+  profile actually loads.
 
 - **`capabilities.builtinToolDeny` exact-tool-name grammar (TM-8).** Each
   entry must be an exact built-in tool name: no trimming and no case
@@ -142,6 +176,16 @@ is to correct the document, never a runtime relaxation.
 
 ## The `{3, 4}` dual-parsing window (v4 flip round, 2026-10-18)
 
+> **Round 131 update (2026-12-03) — this section is the v4-flip HISTORY, not a statement of
+> the current run set.** The current run set is `[3, 4, 5]`
+> (`packages/domain/blueprint/src/schema.ts:95`); **the recommended version for new
+> documents is `5`**, and `3`/`4` are accepted legacy. One document declares exactly one
+> `schemaVersion`; the grammars are nested supersets (v5 ⊃ v4 ⊃ v3), never coexisting
+> versions. The ONE authoritative version table (what each version adds, who accepts it,
+> runtime consequences, example files) is
+> [`BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md). Everything below describes the
+> 2026-10-18 v4 flip and is retained as history.
+
 Author-facing facts since the v4 flip (formal Schema ADR:
 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md`;
 every claim below is machine-pinned by `packages/domain/test/a5fl1-blueprint-v4-flip.test.ts`):
@@ -168,19 +212,22 @@ every claim below is machine-pinned by `packages/domain/test/a5fl1-blueprint-v4-
 > (`ee49c4c0` commit body; live-host leg 14/14 under
 > `dev/agent-workflow/evidence/alpha5/v4-flip/`).
 
-- **Two versions RUN.** `schemaVersion: 3` keeps its frozen branch with zero
+- **Two versions ran in that window.** `schemaVersion: 3` keeps its frozen branch with zero
   load-time deformation (the same document hashes exactly what it hashed
   before the flip). `schemaVersion: 4` now parses and hashes through the
   production entry too — its core face is validated by the SAME frozen v3
   validator (the fourth parser delegates; it forks nothing).
-- **What v4 adds.** Exactly one optional top-level field: the `toolBindings`
+- **What v4 added.** Two optional top-level families: the `toolBindings`
   effect-governance family (closed entry grammar: owner / name / authorization /
   io read-write-network lanes / execution facts — all values explicit, no
   implicit defaults, unknown keys refused at their full path, removed proposal
-  fields refused BY NAME). A v4 document that declares no family declares
-  nothing new. `toolBindings` is an UNKNOWN FIELD at v3 — refused there, as before.
-- **The family moves the content hash.** Two v4 documents differing only in
-  `toolBindings` are different blueprints; identity binds the family.
+  fields refused BY NAME) and `memberIoCeilings` (the per-Member read/write/
+  network ceiling; `blueprint-v4.ts:87`). A v4 document that declares no family
+  declares nothing new. Both are UNKNOWN FIELDS at v3 — refused there, as before —
+  and both are inherited unchanged by v5 (`BLUEPRINT-VERSIONS.md`).
+- **The families move the content hash.** Two v4 documents differing only in
+  `toolBindings` (or only in `memberIoCeilings`) are different blueprints;
+  identity binds the families.
 - **翻档 ≠ 退役 — the flip is not a retirement.** The window's DURATION and
   EXIT are the T-1 pending ruling; this round does not pre-set them, declares
   no v3 retirement, and demotes nothing (the retired set stays derived at

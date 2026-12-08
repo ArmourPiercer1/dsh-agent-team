@@ -1,0 +1,1 @@
+{"teamSessionId":"session-1a949df6-2ad9-409d-8b4d-962688448875","memberInstanceId":"inst-0sip42o1nbbo","kind":"grant_instance","mutationId":"bdb181bc-7936-4f8c-b078-2f79e89dd926","reason":"probe B: grant echo probe while running","actor":{"kind":"human"},"rules":[{"operationClass":"bash","matcher":{"kind":"exec","intent":{"tool":"bash","command":"echo probe"}},"effect":"allow"}]}

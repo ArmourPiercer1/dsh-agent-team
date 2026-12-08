@@ -174,6 +174,8 @@ export const TEAM_DOMAIN_READ_PORT_ERROR_CODES = {
 // the read fails closed with LEDGER_CATEGORY_UNKNOWN.
 const FACT_TEAM_WORK_ADMITTED = 'team-work-admitted';
 const FACT_TEAM_ROOT_WORK_DELIVERED = 'team-root-work-delivered';
+/** R139 / ISSUE #824 — accepted handover whose root turn never ran. */
+const FACT_ROOT_WORK_DELIVERY_FAULT = 'team-root-work-delivery-fault';
 const FACT_PROVISION_MEMBER_INSTANCE = 'provision-member-instance';
 const FACT_MEMBER_LIFECYCLE_CHANGED = 'member-lifecycle-changed';
 const FACT_TEAM_MESSAGE_DELIVERED = 'team-message-delivered';
@@ -207,6 +209,29 @@ const FACT_CONTROL_ESCALATION_RECORDED = 'control-escalation-recorded';
 // takeover) closes the former reviewer's leg; it belongs beside the other
 // control-leg rows in the frozen `control` category.
 const FACT_CONTROL_CURRENT_LEG_TRANSFERRED = 'control-current-leg-transferred';
+// ISSUE #825 (round 136): the durable REVIEW-HOLD row. Routing refused to name
+// a reviewer for an ordinary ask (not-admitted / ambiguous /
+// availability-unconfirmed / invalid config / leader-unavailable) and the ask
+// was HELD. It closes nothing and decides nothing, but it is the durable
+// `control` fact beside the request it explains — the same home as the
+// abandonment mark above. The stock-trial first-ask silence was this row's
+// absence: the request lived in the ledger and the hold existed only in a
+// thrown error the notification seam swallows.
+const FACT_CONTROL_REVIEW_HELD = 'review-held';
+// ISSUE #830 (round 138): the Alpha.6 review-wake pair. `routed` is the
+// delivery INTENT (who, which request, which Officer session) and `delivered`
+// is the CONFIRMATION that the Officer session accepted it. Neither decides
+// nor closes anything; both are control-lifecycle facts beside the request
+// they notify — the same home `review-held` chose above. Their absence from
+// this map was the second half of #825's silence: the FIRST routed ordinary
+// ask made `team.getProjection` throw `…_LEDGER_CATEGORY_UNKNOWN` for that
+// Team permanently (the ledger is append-only), which is exactly the class of
+// breakage this table exists to prevent. The writers live in
+// `vnext/review-wake-delivery.mjs` — `.mjs`, so the `.ts`-only
+// `a4pr0a-fact-type-closed-set` guard cannot see them; the composition test
+// `r138-review-wake-projection.test.ts` is their guard instead.
+const FACT_CONTROL_REVIEW_WAKE_ROUTED = 'team-review-wake-routed';
+const FACT_CONTROL_REVIEW_WAKE_DELIVERED = 'team-review-wake-delivered';
 const FACT_ACTIVITY_PROGRESS_RECORDED = 'activity-progress-recorded';
 const FACT_ACTIVITY_INTERVAL_OPENED = 'activity-interval-opened';
 const FACT_ACTIVITY_INTERVAL_CLOSED = 'activity-interval-closed';
@@ -248,6 +273,10 @@ const FACT_RECOVERY_INCIDENT_CLOSED = 'recovery-incident-closed';
 const FACT_TYPE_CATEGORY = new Map([
     [FACT_TEAM_WORK_ADMITTED, 'team'],
     [FACT_TEAM_ROOT_WORK_DELIVERED, 'team'],
+    // R139 / ISSUE #824: a handover accepted at the inbox boundary whose root
+    // turn never ran (drained at close / abandoned settle). A `team` fact, not
+    // a ninth category: it explains a delivery that is accepted-but-not-settled.
+    [FACT_ROOT_WORK_DELIVERY_FAULT, 'team'],
     [FACT_PROVISION_MEMBER_INSTANCE, 'member'],
     [FACT_MEMBER_LIFECYCLE_CHANGED, 'lifecycle'],
     [FACT_TEAM_MESSAGE_DELIVERED, 'message'],
@@ -263,6 +292,13 @@ const FACT_TYPE_CATEGORY = new Map([
     // chose for a non-ControlRequest control fact). The eight categories are frozen:
     // no ninth category, and `totalEntries == sum(byCategory)` stays intact.
     [FACT_CONTROL_REQUEST_ABANDONED, 'control'],
+    // ISSUE #825: the hold row is a control-lifecycle fact (it explains why the
+    // request is still pending), never a decision row.
+    [FACT_CONTROL_REVIEW_HELD, 'control'],
+    // ISSUE #830: the Alpha.6 wake pair — delivery intent + delivery
+    // confirmation, control-lifecycle facts beside the request they notify.
+    [FACT_CONTROL_REVIEW_WAKE_ROUTED, 'control'],
+    [FACT_CONTROL_REVIEW_WAKE_DELIVERED, 'control'],
     // Durable authorization grant; not a ControlRequest/ControlDecision.
     [ARTIFACT_READ_GRANTED_FACT_TYPE, 'control'],
     [FACT_ACTIVITY_PROGRESS_RECORDED, 'progress'],

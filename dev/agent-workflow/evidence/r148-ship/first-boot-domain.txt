@@ -1,0 +1,8 @@
+# .19 from-zero home first-boot durable state (tests/homes/r148-ship, port 3189)
+# captured 2026-12-05T07:4x+08 / 2026-12-04T23:4xZ before any user action
+# issue #835 re-check: a fresh home already carries team-root + one Officer
+tables.team_sessions keys: team-root
+team_session team-root -> "{\"blueprint\":{\"blueprintId\":\"trial-team\",\"contentHash\":\"sha256:b7856b14398380c137192012a6b2802eed730feb3e4a313aa485d3d2fb530dfb\",\"revision\":\"2\"},\"createdAt\":\"2026-12-04T23:41:47.029Z\",\"defaultWorkspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/
+member_instance {"instanceId":"inst-leader","rootSessionId":"team-root"} -> "{\"activityVersion\":1,\"createdAt\":\"2026-12-04T23:41:47.044Z\",\"instanceId\":\"inst-leader\",\"label\":\"leader\",\"rootSessionId\":\"team-root\",\"schemaVersion\":2,\"templateId\":\"leader\"}"
+member_instance {"instanceId":"inst-0se2hmp1dfk5","rootSessionId":"team-root"} -> "{\"activityVersion\":1,\"childSessionId\":\"session-team-child-e899c4025fb8a19be3ff6cfbb626cc76\",\"createdAt\":\"2026-12-04T23:41:47.247Z\",\"instanceId\":\"inst-0se2hmp1dfk5\",\"label\":\"Officer\",\"lifecycle\":\"CREATED\",\"rootSessionId\":\"team-root\",\"schemaVersion\":1,\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/home
+ledger container type: object keys=1,__ledger_sequence_counter

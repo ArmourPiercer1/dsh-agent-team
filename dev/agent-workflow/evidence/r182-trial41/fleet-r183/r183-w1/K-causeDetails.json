@@ -1,0 +1,113 @@
+{
+  "C": {
+    "team.create": {
+      "blueprintId": "does-not-exist-xxx",
+      "reason": "blueprint-not-found"
+    }
+  },
+  "D": {
+    "catalog.get": {
+      "blueprintId": "does-not-exist-xxx",
+      "reason": "blueprint-not-found"
+    }
+  },
+  "E": {
+    "catalog.get rev99": {
+      "blueprintId": "r169-deny-officer",
+      "reason": "blueprint-not-found"
+    },
+    "team.create rev99": {
+      "blueprintId": "r169-deny-officer",
+      "reason": "blueprint-not-found"
+    }
+  },
+  "F": {
+    "catalog.get": {
+      "path": "$.members[0].capabilities.permissions.allow[0].resource.kind",
+      "domainCode": "MALFORMED_DTO",
+      "sourceName": "r182-broken.yaml"
+    },
+    "team.create": {
+      "path": "$.members[0].capabilities.permissions.allow[0].resource.kind",
+      "domainCode": "MALFORMED_DTO",
+      "sourceName": "r182-broken.yaml"
+    }
+  },
+  "F2": {
+    "catalog.get frozen": {
+      "unknownFields": [
+        "bogusTopLevelField"
+      ],
+      "domainCode": "MALFORMED_DTO",
+      "sourceName": "blueprint_registry:r169-legacy-plain@1"
+    }
+  },
+  "H1": {
+    "catalog.get EACCES": {
+      "name": "r182-io.yaml",
+      "reason": "file-unreadable",
+      "code": "EACCES"
+    },
+    "catalog.list EACCES": {
+      "name": "r182-io.yaml",
+      "reason": "file-unreadable",
+      "code": "EACCES"
+    }
+  },
+  "H2": {
+    "catalog.get dirname": {
+      "blueprintId": "r182-io",
+      "reason": "blueprint-not-found"
+    }
+  },
+  "H3": {
+    "catalog.list dirEACCES": {
+      "dir": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints",
+      "reason": "dir-unreadable",
+      "code": "EACCES"
+    }
+  },
+  "I": {
+    "catalog.get v99": {
+      "blueprintId": "r182-v99",
+      "reason": "blueprint-not-found"
+    },
+    "catalog.get v2file": {
+      "blueprintId": "r182-v2",
+      "revision": "1",
+      "schemaVersion": 2,
+      "origin": "saved",
+      "migrationState": "migration-required",
+      "supportedVersions": [
+        3,
+        4,
+        5
+      ],
+      "sourceFile": "r182-v2.yaml"
+    }
+  },
+  "I2": {
+    "catalog.get frozen v2": {
+      "blueprintId": "r169-deny-officer",
+      "revision": "1",
+      "schemaVersion": 2,
+      "origin": "frozen",
+      "migrationState": "migration-required",
+      "supportedVersions": [
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  "J": {
+    "catalog.get space": null,
+    "catalog.get empty": null,
+    "catalog.get at": {
+      "field": "blueprintId"
+    },
+    "team.create at": {
+      "field": "blueprintId"
+    }
+  }
+}

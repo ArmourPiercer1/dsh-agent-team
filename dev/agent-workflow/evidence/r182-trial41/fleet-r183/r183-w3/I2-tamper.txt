@@ -1,0 +1,10 @@
+VERSION-FLIPPED r169-deny-officer@1 changed=true
+--- stored source header ---
+---
+schemaVersion: 2
+blueprintId: r169-deny-officer
+revision: "1"
+displayName: "R169 Deny Officer (write/edit/read_image denied on worker+officer)"
+description: "Round-169 adversarial world: a governed Member that denies write/edit/read_image and holds the shell for review."
+leader:
+  templateId: leader

@@ -46,7 +46,7 @@
  *
  * The fold is read through the PRODUCTION read port (the same channel
  * `team.getProjection` uses); the service verdicts come from the REAL
- * `listControlState`. SELF-CLEANLINESS: inside the P4-T6 whole-tree
+ * `listControlState`. SELF-CLEANLINESS: inside the census whole-tree
  * scanner's scope; no legacy Team SessionEvent denylist token appears.
  *
  * @module @dsh-agent-team/runtime/test/a4w6-corrupt-not-pending

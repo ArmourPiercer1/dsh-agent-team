@@ -1,0 +1,26 @@
+2026-12-06T12:33:13.819Z A start
+2026-12-06T12:33:13.125Z workspace id=8ebfbb74-683f-44b6-8072-40536aa030c0 path=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace
+2026-12-06T12:33:13.150Z minted root=session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5 (no session/create)
+2026-12-06T12:33:15.325Z boot1 ok
+http=200 out=A-create.json
+2026-12-06T12:33:15.756Z team.create http=200 out=A-create.json
+2026-12-06T12:33:15.780Z create result: {"ok":true,"value":{"data":{"path":"fresh-root","durable":{"teamSession":{"schemaVersion":1,"rootSessionId":"session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5","blueprint":{"blueprintId":"trial-team","revision":"4","contentHash":"sha256:f9ad0869e353d930977754aec400795f16dd56ed7786d93dabf081636ddb8886"},"createdAt":"2026-12-06T12:33:15.487Z","generation":1,"defaultWorkspace":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace"},"binding":{"schemaVersion":1,"kind":"team-root","sessionId":"session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5"},"wrote":true,"leaderRow":{"schemaVersion":2,"rootSessionId":"session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5","instanceId":"inst-leader","templateId":"leader","label":"leader","createdAt":"2026-12-06T12:33:15.510Z","activityVersion":1}},"bind":{"requested":"fresh-root","bound":true,"installed":true,"identity":{"kind":"root","sessionId":"session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5","rootSessionId":"session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5"},"admitted":true,"admissionCode":"ADMISSION_OPEN","emittedEvents":[{"name":"agent-setup/overlay-installed","detail":"persona"},{"name":"agent-setup/overlay-installed","detail":"model"},{"name":"agent-setup/overlay-installed","detail":"capability"},{"name":"agent-setup/admission-decided","detail":"ADMISSION_OPEN"}]}},"provenance":{"origin":"team-remote","method":"team.create","endpoint":"team.create","contractVersion":2,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}
+2026-12-06T12:33:15.804Z workspace after-create sessionIds=["session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5"]
+http=200 out=A-listroots-after.json
+2026-12-06T12:33:15.824Z listRoots http=200 out=A-listroots-after.json
+2026-12-06T12:33:15.846Z listRoots hit: {"rootSessionId":"session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5","blueprintId":"trial-team","revision":"4","defaultWorkspace":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace","createdAt":"2026-12-06T12:33:15.487Z","generation":3,"memberCount":1,"live":true}
+http=404 out=A-events-before-restart.json
+2026-12-06T12:33:15.863Z session/events(404 expected on rc.2) http=404 out=A-events-before-restart.json
+http=200 out=A-page-before-restart.json
+2026-12-06T12:33:15.882Z session/page http=200 out=A-page-before-restart.json
+2026-12-06T12:33:15.904Z page-before records=3
+2026-12-06T12:33:15.907Z A restart now
+2026-12-06T12:33:19.604Z boot2 (restart) ok
+2026-12-06T12:33:19.631Z workspace after-restart sessionIds=["session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5"]
+http=200 out=A-listroots-after-restart.json
+2026-12-06T12:33:19.650Z listRoots2 http=200 out=A-listroots-after-restart.json
+2026-12-06T12:33:19.674Z listRoots2 hit: {"rootSessionId":"session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5","blueprintId":"trial-team","revision":"4","defaultWorkspace":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace","createdAt":"2026-12-06T12:33:15.487Z","generation":3,"memberCount":1,"live":true}
+http=200 out=A-page-after-restart.json
+2026-12-06T12:33:19.695Z session/page2 http=200 out=A-page-after-restart.json
+2026-12-06T12:33:19.720Z page-after records=3
+2026-12-06T12:33:19.723Z A done (host left running for later probes)

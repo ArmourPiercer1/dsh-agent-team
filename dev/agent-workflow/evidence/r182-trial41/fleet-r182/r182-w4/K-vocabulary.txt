@@ -1,0 +1,15 @@
+probe	call	top-level	details.reason	cause.code	internal-error	stability
+C	C-create-missing.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	stability=identical
+D	D-get-missing.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	stability=identical
+E-get	E-get-rev99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	stability=identical
+E-create	E-create-rev99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	stability=identical
+F-get	F-get-broken.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no	stability=identical
+F-create	F-create-broken.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no	stability=identical
+H1	H1-get-eacces.json	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	no	stability=identical
+H3	H3-list-dir.json	TEAM_BLUEPRINT_DIR_UNREADABLE	domain-error	TEAM_BLUEPRINT_DIR_UNREADABLE	no	stability=identical
+I-v99	I-get-v99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	stability=identical
+I-v2	I-get-v2.json	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	no	stability=identical
+J-space	J-get-space.json	INVALID_BLUEPRINT_ID	—	—	no	stability=identical
+J-empty	J-get-empty.json	INVALID_BLUEPRINT_ID	—	—	no	stability=identical
+J-at-get	J-get-at.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no	stability=identical
+J-at-create	J-create-at.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no	stability=identical

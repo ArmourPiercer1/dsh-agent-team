@@ -139,7 +139,7 @@
  */
 import type { MemberInstanceRecordDto } from '../../contracts/src/index.js';
 import type { TeamDomainRepositories } from '../../storage/repositories/index.js';
-import type { LifecycleCommitPort, WorkActivityPort, WorkDeliveryPort, WorkDeliveryResult, WorkStatusEntry } from '../admission/types.js';
+import type { LifecycleCommitPort, WorkActivityPort, WorkDeliveryPort, WorkDeliveryResult, WorkLivenessPort, WorkStatusEntry } from '../admission/types.js';
 import type { ResolvedCaller } from '../admission/resolve.js';
 /** The fixed activity lane of admitted work units (one interval per
  *  requestToken correlation on this subject). */
@@ -215,13 +215,19 @@ export interface WorkChainDeps {
 }
 /** The durable work-unit facts found by the dedup scan (min sequence each). */
 export interface WorkUnitFacts {
+    /** `createdAt` is the durable fact row's own timestamp (issue #871): the
+     *  work-status read carries it so a Leader can tell "just admitted" from
+     *  "admitted 40 minutes ago and silent". It is the RECORDED time, never a
+     *  clock read at projection time. */
     readonly admitted?: {
         readonly sequence: number;
         readonly payload: Record<string, unknown>;
+        readonly createdAt: string;
     };
     readonly settled?: {
         readonly sequence: number;
         readonly payload: Record<string, unknown>;
+        readonly createdAt: string;
     };
 }
 /** The chain outcome (lossless JSON; mapped to the action effect). */
@@ -439,5 +445,12 @@ export declare const WORK_STATUS_CODES: {
  * settlement fact — `settled: true` alone is never mapped to a business
  * status (the v2 D2/C1 rule, unchanged).
  */
-export declare function scanWorkStatus(repositories: TeamDomainRepositories, rootSessionId: string, requestTokens: readonly string[]): WorkStatusEntry[];
+export declare function scanWorkStatus(repositories: TeamDomainRepositories, rootSessionId: string, requestTokens: readonly string[], options?: {
+    /** issue #871: the LIVE liveness peek (absent in factory/unit worlds —
+     *  the read then reports no liveness rather than a fabricated one). */
+    readonly liveness?: WorkLivenessPort;
+    /** The read's own clock (ISO-8601) for `stalledForMs`; absent = the
+     *  projection does not compute staleness. */
+    readonly now?: () => string;
+}): WorkStatusEntry[];
 //# sourceMappingURL=work-execution.d.ts.map

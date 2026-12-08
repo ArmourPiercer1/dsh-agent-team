@@ -731,7 +731,7 @@ describe('a4p7 7.1 C2: a frozen row is classified by the version its document de
 // was never parsed.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { createTeamProductionRoot } from '../src/plugin/root.js'
+import { createTeamProductionRoot } from '../src/plugin/vnext/root.js'
 import type { TeamAgentBindings, TeamPluginConfig, TeamProductionRoot } from '../src/plugin/types.js'
 import type { GovernanceStartOutcome, GovernanceWarningService } from '../governance-warning/index.js'
 import { createTeamDomain, openTeamDomain } from '../../storage/repositories/index.js'
@@ -1228,17 +1228,22 @@ describe('D5 — the start ports refuse before the glue is reached', () => {
     expect(dResumeRefused.stub.__t1.bootCount).toBe(0)
   })
   it('the wire carries it in its OWN closed vocabulary, not the document code', () => {
-    // Disclosed, not hidden: the S6 dispatcher maps anything outside its frozen
-    // code set to `internal-error` with reason `untyped-error` (no new wire code
-    // without a contract change). The NAMED wire arm for this condition is the
-    // closed fourth governance arm `TEAM_START_MIGRATION_REQUIRED`, produced by
-    // the governance leg when the v1/v2 bridge flips (Task 7.3) — see the next
-    // test. What THIS entrance's gate guarantees is the part the wire cannot
-    // express: no agent is ever created, whatever the envelope says.
+    // Round 182 (#839): the version-refusal codes are now members of the
+    // dispatcher's backing vocabulary, so the envelope NAMES the refusal instead
+    // of degrading to `internal-error` / `untyped-error`. The plugin-level code
+    // travels verbatim; the document-level `MALFORMED_DTO` never does. The
+    // NAMED governance wire arm for this condition (`TEAM_START_MIGRATION_
+    // REQUIRED`, produced by the governance leg when the v1/v2 bridge flips) is
+    // a different entrance and is asserted by the next test.
     const error = dResumeRefusedEnsure['error']
     if (error === undefined || error === null) return
-    expect(String((error as { code?: unknown }).code)).toBe('internal-error')
-    expect(String(JSON.stringify(error))).toContain('untyped-error')
+    expect(String((error as { code?: unknown }).code)).toBe(
+      BLUEPRINT_VERSION_REFUSAL_CODES.MIGRATION_REQUIRED,
+    )
+    const serialised = String(JSON.stringify(error))
+    expect(serialised).not.toContain('untyped-error')
+    expect(serialised).not.toContain('MALFORMED_DTO')
+    expect(serialised).toContain('domain-error')
   })
   it('the SAME entrance on the governance fourth arm answers with the typed wire name', () => {
     // PR6 reserved `TEAM_START_MIGRATION_REQUIRED` and said PR7 reaches it. Here

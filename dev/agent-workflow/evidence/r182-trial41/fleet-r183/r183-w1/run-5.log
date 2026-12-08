@@ -1,0 +1,21 @@
+tamper_exit=0
+TAMPERED r169-legacy-plain@1 changed=true
+--- stored source head ---
+---
+schemaVersion: 3
+blueprintId: r169-legacy-plain
+revision: "1"
+displayName: "R169 Legacy Plain (no capabilities; preset check)"
+description: "Round-169 world: a legacy-mode team used to check that a shipped runtime preset actually mounts."
+leader:
+  templateId: leaderboot_pid=20
+token_present=yes
+login=303
+ready=200
+F2_get_http=200
+F2_get_rep2_http=200
+F2_list_http=200
+F2_broken_check_http=200
+port_after=000
+ss_clean
+done

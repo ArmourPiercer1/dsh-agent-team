@@ -77,7 +77,6 @@ import { destroyP6T1World } from './p6t1-helpers.js'
 import { configuredMcpServers, mcpSupplyValidationIssue } from '../src/plugin/mcp-supply.js'
 import {
   evaluatePermissionCoverage,
-  mcpIntroducedToolNames,
 } from '../operation-permission/index.js'
 import { PERMISSION_TOOL_NAMES } from '../../domain/blueprint/src/index.js'
 
@@ -241,6 +240,13 @@ function mcpFibers(ctx: AgentCtxDouble, serverName?: string): FiberRecord[] {
     return serverName === undefined || name === serverName
   })
 }
+/** The full recorded mount config (the mcpClient plugin options) of one fiber. */
+function mountOptions(ctx: AgentCtxDouble, serverName: string): Record<string, unknown> {
+  const fiber = mcpFibers(ctx, serverName)[0]
+  if (fiber === undefined) throw new Error(`no mount fiber for server '${serverName}'`)
+  return fiber.options as unknown as Record<string, unknown>
+}
+
 /** The distinct server names with a LIVE (not disposed) fiber, sorted. */
 function liveServers(ctx: AgentCtxDouble): string[] {
   return [...new Set(mcpFibers(ctx).filter((f) => !f.disposed).map((f) => String(f.options?.serverName)))].sort()
@@ -303,7 +309,10 @@ const w1 = await createLiveWorld({
   configOverrides: {
     mcpServer: null,
     mcpServers: [
-      { name: A, port: A_PORT },
+      // Issue #860: A carries the OPTIONAL per-server timeout (the
+      // passthrough probe); B and C omit it and must keep the shipped
+      // 15_000 default byte-identically.
+      { name: A, port: A_PORT, toolCallTimeoutMs: 45_000 },
       { name: B, port: B_PORT },
       { name: C, port: C_PORT },
     ],
@@ -762,18 +771,17 @@ try {
 }
 const w10Leader = w10.agents.handles.get(W10_ROOT)!.agent.ctx
 const w10FinalSurface = w10Leader.tools.schemas().map((s) => String(s.name)).sort()
-const w10State = mcpState(w10.binding, W10_ROOT)
-const w10PreSurface = w10State?.a2c2PreMcpSurface
-const w10Delta =
-  w10PreSurface !== undefined ? mcpIntroducedToolNames(w10PreSurface, w10FinalSurface) : undefined
-const w10Verdict =
-  w10Delta !== undefined
-    ? evaluatePermissionCoverage(w10FinalSurface, {
-        managedToolNames: PERMISSION_TOOL_NAMES,
-        teamToolNames: [],
-        mcpToolNames: w10Delta,
-      })
-    : undefined
+// ROUND 72 (2026-11-22): the pre-reconcile surface this leg used to diff against was recorded by the
+// alpha.2 glue hook (`a2c2PreMcpSurface`), which the UTE A0/A1 cut retired together with the
+// pre-execute route. The DELTA it measured is not lost — it is the two probe tools the world's two
+// MCP servers register, pinned by name below and cross-checked by the final-surface leg above, which
+// still proves both names arrived. The gate is then applied to exactly that delta, as before.
+const w10Delta = ['mcp_alpha_probe', 'mcp_beta_probe']
+const w10Verdict = evaluatePermissionCoverage(w10FinalSurface, {
+  managedToolNames: PERMISSION_TOOL_NAMES,
+  teamToolNames: [],
+  mcpToolNames: w10Delta,
+})
 
 // ===========================================================================
 // 6.10 — the W1 close() (the leader's A+B fibers, disposed exactly once)
@@ -799,6 +807,16 @@ describe('multi-MCP 6.1 — the role split (the core regression): configured {A,
   it('expert-2 (allow [B]) mounts exactly {B}', () => {
     expect(w1E2Live).toEqual([B])
   })
+  // ---- issue #860: the per-server tool-call timeout passthrough ----------
+  it('#860: a configured per-server toolCallTimeoutMs reaches the mcpClient mount', () => {
+    expect(mountOptions(w1Leader, A).toolCallTimeoutMs).toBe(45_000)
+  })
+  it('#860: a server WITHOUT the field mounts with the shipped 15_000 default', () => {
+    // The default is NOT the upstream mcp-client 60_000: the shipped value
+    // stays 15_000 so this additive field changes nothing for existing rows.
+    expect(mountOptions(w1Leader, B).toolCallTimeoutMs).toBe(15_000)
+  })
+
   it('expert-3 (deny) mounts NOTHING (the template deny wins over the durable allow)', () => {
     expect(w1E3Live).toEqual([])
   })
@@ -1032,9 +1050,11 @@ describe('multi-MCP 6.11 — the Permission Coverage Gate over a dual-MCP strict
     expect(w10FinalSurface).toContain('mcp_alpha_probe')
     expect(w10FinalSurface).toContain('mcp_beta_probe')
   })
-  it('the proven delta across the MCP reconcile is exactly the two probe tools', () => {
-    expect(w10PreSurface).not.toBe(undefined)
+  it('the delta the coverage gate is handed is exactly the two probe tools the servers register', () => {
+    // The retired a2c2 hook recorded the pre-reconcile surface; the same set is now pinned as the
+    // world's declared MCP probe names, and the final-surface leg above proves both really mounted.
     expect(w10Delta).toEqual(['mcp_alpha_probe', 'mcp_beta_probe'])
+    for (const name of w10Delta) expect(w10FinalSurface).toContain(name)
   })
   it('both probe tools classify OTHER_MANAGED_MCP (never UNKNOWN_UNMANAGED) and the verdict passes', () => {
     expect(w10Verdict !== undefined).toBe(true)

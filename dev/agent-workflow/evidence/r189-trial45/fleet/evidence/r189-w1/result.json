@@ -1,0 +1,186 @@
+{
+  "world": "r189-w1",
+  "host": "0.2.2-rc.5 (tests/deepseek-harness-next @ 9c2670d3)",
+  "tag": "v0.3.0-trial.45",
+  "pluginVersion": "0.3.0-trial.45",
+  "port": 13505,
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "rootSessionId": "session-af1b9992-0fbd-4541-abf3-21ec5eaed7b2",
+      "workspaceId": "1134e4fb-8208-496e-89da-7086994294a0",
+      "preRestart": {
+        "workspaceSessionIdsContainsRoot": true,
+        "workspaceUpdatedAt": "2026-12-06T12:33:54.449Z",
+        "listRootsHasRoot": true,
+        "defaultWorkspaceMatches": true,
+        "sessionPageOk": true
+      },
+      "postRestart": {
+        "restartAt": "2026-12-06T12:34:32Z",
+        "newTokenUsed": true,
+        "workspaceSessionIdsContainsRoot": true,
+        "listRootsHasRoot": true,
+        "sessionPageOk": true,
+        "sessionPageCursor": 3
+      },
+      "evidence": ["A00-workspace-before.json", "A01-team-create.json", "A02-workspace-after-create.json", "A03-listroots-before-restart.json", "A04-session-page-before-restart.json", "A06-workspace-after-restart.json", "A07-listroots-after-restart.json", "A08-session-page-after-restart.json"]
+    },
+    "B": {
+      "verdict": "PASS",
+      "teamSessionId": "session-af1b9992-0fbd-4541-abf3-21ec5eaed7b2",
+      "memberInstanceId": "inst-1vz38ol1hcmx",
+      "childSessionId": "session-team-child-16ef7d477f88a92b4bfa63bc48656fb9",
+      "mutationId": "b78c0578-e076-4235-8cbf-07e7f4335cc0",
+      "changedTrue": true,
+      "runningAtChangedTrue": true,
+      "notificationSeq": 21,
+      "notificationTarget": "next-step",
+      "notificationTextPrefix": "[team-perm-changed team=session-af1b9992-0fbd-4541-abf3-21ec5eaed7b2 instance=inst-1vz38ol1hcmx generation=1]",
+      "evidence": ["B00-member-create-worker.json", "B01-member-send.json", "B02-state-running.json", "B03-mutate-1.json", "B04-state-at-mutate.json", "B05-interventions.json", "B06-intervention-act.json", "B07-mutate-2.json", "B08-state-at-changed.json", "B09-worker-page-after-mutation.json"]
+    },
+    "C": {
+      "verdict": "FAIL",
+      "reason": "C6 same-token replay returns TEAM_RUNTIME_DURABLE_WRITE_FAILED instead of TEAM_RUNTIME_OPERATION_FAILED and details.failureDiagnostic is null (diagnostic nested under details.cause.details)",
+      "teamSessionId": "session-9535a0dd-c9f0-4163-8155-44083d9f7470",
+      "requestTokenTK_C": "fcf2b8d6-5e41-4a17-a086-2b6e2d1a3c9b",
+      "requestTokenTK_C2": "0461db14-d1da-49f6-8495-a12ecfb2df1b",
+      "sub": {
+        "C1-C3_load": "PASS",
+        "C4_refusalIdentity": "PASS",
+        "C4_zeroSideEffects": "PASS",
+        "C5_ledgerCloseout": "PASS",
+        "C6_sameTokenReplay": "FAIL",
+        "C7_newTokenRetry": "PASS"
+      },
+      "refusal": {
+        "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+        "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+        "causeName": "TeamServiceInstallError",
+        "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED"
+      },
+      "operation": {
+        "operationId": "op-00tivki0eyj62v1n4huvc0ug",
+        "phase": "FAILED",
+        "generation": 2,
+        "childSessionId": null,
+        "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-0r1imfk1lryo' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+      },
+      "replay": {
+        "outerCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+        "topLevelFailureDiagnostic": null,
+        "nestedFailureDiagnosticPresent": true,
+        "providerCode": "ACTIVATION_OPERATION_FAILED",
+        "newOperationRowAdded": false,
+        "newInstallEffectDetected": false
+      },
+      "newTokenRetry": {
+        "outerCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+        "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+        "secondFailedRow": "op-0fe6jar0a91ubu06gsj7x1y1"
+      },
+      "evidence": ["C00-catalog-list.json", "C01-catalog-get.json", "C02-team-create.json", "C03-member-create.json", "C04-domain-immediately-after.json", "C05-projection-after-reject.json", "C06-interventions.json", "C07-file-absence.txt", "C11-replay-same-token.json", "C12-domain-after-replay.json", "C13-new-token.json", "C14-domain-after-new-token.json", "C15-side-effects.json", "C16-replay-verdict.json"]
+    },
+    "D": {
+      "verdict": "PASS",
+      "catalogGet": {
+        "ok": false,
+        "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+        "detailsCauseCode": "MEMBER_ASK_WITHOUT_CONTROL"
+      },
+      "teamCreate": {
+        "ok": false,
+        "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+        "detailsCauseCode": "MEMBER_ASK_WITHOUT_CONTROL",
+        "internalError": false
+      },
+      "evidence": ["D01-catalog-get.json", "D02-catalog-list.json", "D03-team-create.json"]
+    },
+    "E": {
+      "verdict": "PASS",
+      "teamSessionId": "session-dee7d7d7-15b4-40da-bcf7-bc6bce828526",
+      "E1": {
+        "verdict": "PASS",
+        "chain": ["delegate seq15", "control-request seq17", "wake seq18/19", "decision allow seq20", "tool/result hello seq21", "progress/interval-close seq21/23", "worker SETTLED seq24"],
+        "workerChildSessionId": "session-team-child-26e20676107df7b3ebf0ecaa3564ff18",
+        "officerChildSessionId": "session-team-child-5e9bfde123115f0e2ec542b24846511e",
+        "preparedResidual": false
+      },
+      "E2": {
+        "verdict": "PASS",
+        "presets": ["standard", "ptc", "minimal", "cordis", "a5sf-governed-member", "team-standard", "team-cordis"],
+        "teamStandardContentChars": 5489,
+        "teamCordisContentChars": 5376
+      },
+      "evidence": ["E00-team-create.json", "E01-prompt-leader.json", "E06-ledger.json", "E05-worker-page.json", "E08-officer-page.json", "E09-projection-final.json", "E10-presets-list.json", "E11-preset-team-standard.json", "E11-preset-team-cordis.json"]
+    },
+    "G": {
+      "verdict": "UNKNOWN",
+      "reason": "badge consumer semantics not observable: worker-1/Officer SETTLED, all sessions running:false, operations COMMITTED in all 6 samples, but leader.lifecycle stays RUNNING (persistent leader) with root session running:false; GUI never opened",
+      "samples": 6,
+      "intervalSeconds": 10,
+      "windowUtc": ["2026-12-06T12:39:49Z", "2026-12-06T12:40:39Z"],
+      "stableAcrossSamples": true,
+      "evidence": ["run-g.sh", "G-samples.jsonl", "G-proj-1.json", "G-sessions-1.json", "G-roots-1.json", "E11b-leader-state.json"]
+    },
+    "F": {
+      "verdict": "PASS",
+      "prepared": "none",
+      "operationPhases": {"COMMITTED": 5, "FAILED": 2},
+      "evidence": ["F-final-team-domain.json", "F-final-workspace.json", "F-host-boot-redacted.log"]
+    },
+    "H": {
+      "verdict": "KNOWN_BOUNDARY_RECORDED",
+      "orphans": [
+        {
+          "id": "session-team-child-b5a0ef4d9383f473805c41e1b50ed826",
+          "bytes": 214,
+          "isSeeded": false,
+          "allSeqMinus1": true,
+          "inWorkspaceSessionIds": false,
+          "createdAtMs": 1796560591002
+        },
+        {
+          "id": "session-team-child-4e8db80373a9e644bc814b36cd49f7f5",
+          "bytes": 214,
+          "isSeeded": false,
+          "allSeqMinus1": true,
+          "inWorkspaceSessionIds": false,
+          "createdAtMs": 1796560638088
+        }
+      ],
+      "evidence": ["H-orphans.json"]
+    }
+  },
+  "unknowns": [
+    "G: which field the GUI badge consumes (member.lifecycle vs session.running); permanent leader RUNNING makes PASS/FAIL undecidable without the GUI",
+    "The real browser GUI was never opened (no bsk), so no GUI claim is made",
+    "C5: the intermediate PREPARED generation was not captured; only the final FAILED generation 2 is asserted",
+    "Whether the boot-seeded team-root being absent from workspace.json#sessionIds is intended",
+    "Whether the empty orphan child sessions are visible in any user-facing surface"
+  ],
+  "productDefects": [
+    {
+      "id": "C6-replay-error-identity",
+      "summary": "Same-token replay of a terminally FAILED member.create returns TEAM_RUNTIME_DURABLE_WRITE_FAILED (expected TEAM_RUNTIME_OPERATION_FAILED) and details.failureDiagnostic is null; the diagnostic is nested at details.cause.details.failureDiagnostic",
+      "evidence": ["C11-replay-same-token.json", "C16-replay-verdict.json", "C04-domain-immediately-after.json"]
+    },
+    {
+      "id": "H-rc5-empty-orphan-sessions",
+      "summary": "Known rc.5 boundary (not a .45 regression): two empty orphan child sessions (214 bytes, isSeeded false, all seq:-1) left by the two policy refusals",
+      "evidence": ["H-orphans.json"]
+    }
+  ],
+  "portAfter": {
+    "code": "000",
+    "ss": "EMPTY",
+    "output": "teardown r189-w1: portAfter=000 ss=EMPTY",
+    "file": "port-after.txt"
+  },
+  "notes": [
+    "Host was down (port 000) when the session began despite the 12:27:45Z provision boot; rebooted with the shipped boot script before A.",
+    "A restart used a kill of the managed host job followed by the shipped boot script; A used a fresh token and cookie.",
+    "Brief's .artifacts/r189/fixtures/ is absent; C/D fixtures were copied byte-identically from .artifacts/r188/fixtures/ (sha256 verified).",
+    "No tracked file was modified; no git operation was run; no token/API key was written to this directory."
+  ]
+}

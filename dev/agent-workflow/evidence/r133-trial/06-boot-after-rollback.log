@@ -1,0 +1,4 @@
+== boot after rollback (plugin removed, same DSH_HOME, port 3185)
+started pid=8
+dsh web: http://127.0.0.1:3185/?token=<redacted>
+http / => 401; sigterm_exit=0; port 3185 free after SIGTERM

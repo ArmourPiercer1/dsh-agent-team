@@ -41,10 +41,12 @@
  *     `cause.details`). The anchor's states are NOT advertised and NOT
  *     admitted for B'; NO transition commits (B''s durable lane stays
  *     empty).
- *   - S-unresolvable: get(C) / set(C) fail typed MALFORMED_DTO
- *     (blueprint-not-found — the authority's closed contract wording,
- *     invariant 4b pass-through carrying its own details); no anchor
- *     fallback; no commit.
+ *   - S-unresolvable: get(C) / set(C) fail typed TEAM_BLUEPRINT_NOT_FOUND
+ *     (issue #839: the authority translates the domain catalog's frozen
+ *     `blueprint-not-found` wording into the plugin vocabulary, so a
+ *     well-formed request naming an absent identity is no longer reported as
+ *     MALFORMED_DTO; invariant 4b pass-through); no anchor fallback; no
+ *     commit.
  *   - S-legacy-no-ref (pins the documented legacy binding): get(D)
  *     advertises the ANCHOR's closed set (default + 'active') — the row
  *     anchor IS the team's bound blueprint by definition (case 2 of
@@ -59,7 +61,10 @@
  *     the authority (resolvable → the anchor; mutated hash → the raw
  *     TEAM_BLUEPRINT_SNAPSHOT_MISMATCH with reason
  *     'snapshot-content-mismatch'; unknown identity → the raw
- *     MALFORMED_DTO blueprint-not-found).
+ *     TEAM_BLUEPRINT_NOT_FOUND — the authority's plugin-vocabulary
+ *     translation of the domain catalog's `blueprint-not-found` wording,
+ *     issue #839; the detail bag rides under the SINGULAR `detail` key of a
+ *     `TeamPluginError`, which invariant 4b does not surface).
  *
  *  Reverse verification (review round 2 — run against SCRATCH
  *  uncommitted corruptions of the factory, then restored): (i) a
@@ -496,10 +501,13 @@ describe('pre-alpha3 W1 F11 review round 2 — the PRODUCTION wiring of the boun
     expect(details['reason']).toBe('domain-error')
     const cause = details['cause'] as Record<string, unknown>
     expect(cause['code']).toBe('TEAM_REMOTE_TEAM_CREATE_BLUEPRINT_MISMATCH')
-    // The source TeamPluginError carries its machine details under the
-    // SINGULAR `detail` key, which invariant 4b does not surface:
-    // cause.details stays absent (no untyped leak, no anchor fallback).
-    expect(cause['details']).toBeUndefined()
+    // ROUND 183 (#839 trial, six worlds): the source TeamPluginError carries
+    // its machine details under the SINGULAR `detail` key, and the dispatcher
+    // used to surface only the plural spelling — so this bag stayed absent and
+    // the operator lost the reason. Both spellings now cross as
+    // `cause.details`; the mismatch reason is what the caller needs.
+    const causeDetails = cause['details'] as Record<string, unknown> | undefined
+    expect(causeDetails?.['reason']).toBe('blueprint-hash-mismatch')
   })
 
   it('S-mismatch set: the ANCHOR-declared state is NOT admitted for a mismatched ref — the raw authority mismatch is mapped to the typed POLICY_STATE_SNAPSHOT_MISMATCH (reason snapshot-mismatch, zero write)', () => {
@@ -529,22 +537,23 @@ describe('pre-alpha3 W1 F11 review round 2 — the PRODUCTION wiring of the boun
 
   // -- S-unresolvable --------------------------------------------------------
 
-  it('S-unresolvable get: a ref the authority cannot resolve fails typed MALFORMED_DTO (blueprint-not-found) — invariant 4b pass-through with the authority\u2019s own details', () => {
+  it('S-unresolvable get: a ref the authority cannot resolve fails typed TEAM_BLUEPRINT_NOT_FOUND — invariant 4b pass-through (issue #839)', () => {
     const error = errorOf(S.guGet)
-    expect(error['code']).toBe('MALFORMED_DTO')
+    expect(error['code']).toBe('TEAM_BLUEPRINT_NOT_FOUND')
     const details = error['details'] as Record<string, unknown>
     expect(details['reason']).toBe('domain-error')
     const cause = details['cause'] as Record<string, unknown>
-    expect(cause['code']).toBe('MALFORMED_DTO')
-    expect(cause['details']).toEqual({ blueprintId: 'team.ghost', reason: 'blueprint-not-found' })
+    expect(cause['code']).toBe('TEAM_BLUEPRINT_NOT_FOUND')
+    // The authority's closed wording survives into the wire message.
+    expect(cause['message']).toContain('blueprint not found in catalog')
   })
 
   it('S-unresolvable set: the same typed failure (the service re-throws the authority\u2019s closed code unchanged — it is already a wire code), no anchor fallback, zero write', () => {
     const error = errorOf(S.guSet)
-    expect(error['code']).toBe('MALFORMED_DTO')
+    expect(error['code']).toBe('TEAM_BLUEPRINT_NOT_FOUND')
     const cause = (error['details'] as Record<string, unknown>)['cause'] as Record<string, unknown>
-    expect(cause['code']).toBe('MALFORMED_DTO')
-    expect(cause['details']).toEqual({ blueprintId: 'team.ghost', reason: 'blueprint-not-found' })
+    expect(cause['code']).toBe('TEAM_BLUEPRINT_NOT_FOUND')
+    expect(cause['message']).toContain('blueprint not found in catalog')
     expect(S.guLaneAfterSet).toBe(0)
   })
 
@@ -615,13 +624,13 @@ describe('pre-alpha3 W1 F11 review round 2 — the PRODUCTION wiring of the boun
     expect(detail?.['foundContentHash']).toBe(anchor.contentHash)
   })
 
-  it('factory case 3c: an unknown-identity bound ref fails with the raw MALFORMED_DTO (blueprint-not-found — the authority\u2019s closed contract wording)', () => {
+  it('factory case 3c: an unknown-identity bound ref fails with the raw TEAM_BLUEPRINT_NOT_FOUND (issue #839 — the authority\u2019s plugin-vocabulary translation)', () => {
     expect(S.fcGhost.ok).toBe(false)
     const error = S.fcGhost.ok === false ? S.fcGhost.error : undefined
     expect(error).toBeInstanceOf(Error)
-    expect((error as { code?: unknown }).code).toBe('MALFORMED_DTO')
-    const details = (error as { details?: Record<string, unknown> }).details
-    expect(details?.['reason']).toBe('blueprint-not-found')
-    expect(details?.['blueprintId']).toBe('team.ghost')
+    expect((error as { code?: unknown }).code).toBe('TEAM_BLUEPRINT_NOT_FOUND')
+    const detail = (error as { detail?: Record<string, unknown> }).detail
+    expect(detail?.['reason']).toBe('blueprint-not-found')
+    expect(detail?.['blueprintId']).toBe('team.ghost')
   })
 })

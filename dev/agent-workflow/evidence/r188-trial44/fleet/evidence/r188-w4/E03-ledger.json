@@ -1,0 +1,298 @@
+[
+ {
+  "createdAt": "2026-12-06T11:15:13.085Z",
+  "factType": "provision-member-instance",
+  "operationId": "op-1sievyh17zgso40tf4ugn0ve",
+  "payload": {
+   "instanceId": "inst-0pzadmz1gzwq",
+   "label": "Officer",
+   "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+   "templateId": "officer",
+   "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w4/trial-workspace"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 9
+ },
+ {
+  "createdAt": "2026-12-06T11:15:18.815Z",
+  "factType": "team-coordination-recorded",
+  "payload": {
+   "action": "send-message",
+   "at": "2026-12-06T11:15:18.809Z",
+   "body": "Do two things, minimally, with the team tools:\n1) Create exactly one worker member with label 'e-worker' (delegationTemplateId 'worker').\n2) Delegate to that worker exactly this bash task: echo hello\nUse team_delegate with the bash tool and command 'echo hello'. Do not do the bash work yourself. Then report the worker instance id and the tool result.",
+   "caller": {
+    "humanId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+    "kind": "human"
+   },
+   "recipientInstanceId": "inst-leader",
+   "requestToken": "e-leader-205c80d2-e6b7-4d2d-9ae4-63da5faddf52",
+   "subject": "probe-e",
+   "targetInstanceId": "inst-leader"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 10
+ },
+ {
+  "createdAt": "2026-12-06T11:15:18.847Z",
+  "factType": "team-message-delivered",
+  "payload": {
+   "action": "send-message",
+   "at": "2026-12-06T11:15:18.847Z",
+   "deliveredToInstanceId": "inst-leader",
+   "deliveredToSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+   "deliveryMode": "direct",
+   "factSequence": 10,
+   "fromHumanId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+   "recipientInstanceId": "inst-leader",
+   "requestToken": "e-leader-205c80d2-e6b7-4d2d-9ae4-63da5faddf52"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 11
+ },
+ {
+  "createdAt": "2026-12-06T11:15:23.408Z",
+  "factType": "provision-member-instance",
+  "operationId": "op-03c31we1k6nucb1560xs41oz",
+  "payload": {
+   "instanceId": "inst-05bcz050g8ts",
+   "label": "e-worker",
+   "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+   "templateId": "worker",
+   "workspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r188-w4/trial-workspace"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 12
+ },
+ {
+  "createdAt": "2026-12-06T11:15:25.474Z",
+  "factType": "team-work-admitted",
+  "payload": {
+   "action": "delegate",
+   "at": "2026-12-06T11:15:25.451Z",
+   "caller": {
+    "instanceId": "inst-leader",
+    "kind": "instance",
+    "role": "leader"
+   },
+   "childSessionId": "session-team-child-74383d0d8d4b40f041ac87e839edb3d7",
+   "fromLifecycle": "CREATED",
+   "lifecycleCommitted": true,
+   "prompt": "Use your bash tool to run exactly this command and nothing else:\n\necho hello\n\nReport the command's stdout and exit code back to me verbatim. Do not modify any files, do not run any other command.",
+   "requestToken": "probe-e-delegate-1",
+   "targetInstanceId": "inst-05bcz050g8ts",
+   "taskSummary": "run bash echo hello"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 13
+ },
+ {
+  "createdAt": "2026-12-06T11:15:25.485Z",
+  "factType": "activity-interval-opened",
+  "payload": {
+   "correlation": "probe-e-delegate-1",
+   "instanceId": "inst-05bcz050g8ts",
+   "note": "work-unit full (token probe-e-delegate-1)",
+   "op": "interval-open",
+   "progress": "in-progress",
+   "reportedByInstanceId": "team-runtime",
+   "requestToken": "probe-e-delegate-1",
+   "sequence": 1,
+   "subject": "work-unit"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 14
+ },
+ {
+  "createdAt": "2026-12-06T11:15:27.728Z",
+  "factType": "control-request-recorded",
+  "payload": {
+   "actionName": "admission-ask",
+   "approvalCaseId": "case-173nhlc169u3az0tidyua1p5",
+   "authorityGeneration": 0,
+   "authorityScope": {
+    "matcher": {
+     "kind": "fingerprint",
+     "resource": "sha256:a3cdcc2d741efdb5ffe987ea75ab8e2d7a8f45f3d2229308125e463da15fd6dc"
+    },
+    "operationClass": "bash"
+   },
+   "beneficiaryAuthority": "member",
+   "blueprintContentHash": "sha256:36ca5626a2bbee0173633421fc080be04411feade3ffa29ef5294653315e2dfb",
+   "blueprintRevision": "4",
+   "correlation": "admission:call_00_aSjw9u7zsdhFfLS5swRK7834",
+   "executionCoupling": "inline",
+   "kind": "leader-approval",
+   "legOrdinal": 1,
+   "operationFingerprint": "sha256:a3cdcc2d741efdb5ffe987ea75ab8e2d7a8f45f3d2229308125e463da15fd6dc",
+   "operationOwnerTemplateId": "worker",
+   "operationToolDefinitionIdentity": "dsh.subprocess/bash",
+   "operationToolName": "bash",
+   "operationToolOwner": "dsh.subprocess",
+   "ownerRootSessionId": "team-root",
+   "perEffectRequiredAuthorities": [
+    "leader"
+   ],
+   "requestId": "ctrl-0p68upj07jrmvs1dcelad0hp",
+   "requestedEffect": "allow",
+   "requester": {
+    "instanceId": "inst-05bcz050g8ts",
+    "kind": "instance",
+    "role": "member"
+   },
+   "requiredAuthorityAtCreation": "leader",
+   "reviewAuthority": "leader",
+   "reviewPayload": {
+    "authorityScope": {
+     "matcher": {
+      "kind": "fingerprint",
+      "resource": "sha256:a3cdcc2d741efdb5ffe987ea75ab8e2d7a8f45f3d2229308125e463da15fd6dc"
+     },
+     "operationClass": "bash"
+    }
+   },
+   "subject": {
+    "instanceId": "inst-05bcz050g8ts",
+    "kind": "instance"
+   },
+   "summary": "admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:a577aef6f5201c96eb5022a7f3341ff1 (executionBoundary=\"confined-subprocess\"))",
+   "targetInstanceId": "inst-05bcz050g8ts",
+   "toolName": "bash"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 15
+ },
+ {
+  "createdAt": "2026-12-06T11:15:27.746Z",
+  "factType": "team-review-wake-routed",
+  "payload": {
+   "action": "review-wake",
+   "at": "2026-12-06T11:15:27.746Z",
+   "deliveredToSessionId": "session-team-child-24a67b11f1d7878085cd3393e068784b",
+   "recipientInstanceId": "inst-0pzadmz1gzwq",
+   "requestId": "ctrl-0p68upj07jrmvs1dcelad0hp",
+   "requestToken": "review-wake:session-366581b4-df68-48a9-b30a-4aee09c5cd53:inst-0pzadmz1gzwq:1:a6wake%3Av1%3A1%3A35591e0d",
+   "routeRole": "officer"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 16
+ },
+ {
+  "createdAt": "2026-12-06T11:15:27.765Z",
+  "factType": "team-review-wake-delivered",
+  "payload": {
+   "action": "review-wake",
+   "at": "2026-12-06T11:15:27.765Z",
+   "deliveredToInstanceId": "inst-0pzadmz1gzwq",
+   "deliveredToSessionId": "session-team-child-24a67b11f1d7878085cd3393e068784b",
+   "factSequence": 16,
+   "recipientInstanceId": "inst-0pzadmz1gzwq",
+   "requestToken": "review-wake:session-366581b4-df68-48a9-b30a-4aee09c5cd53:inst-0pzadmz1gzwq:1:a6wake%3Av1%3A1%3A35591e0d"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 17
+ },
+ {
+  "createdAt": "2026-12-06T11:15:38.391Z",
+  "factType": "control-decision-recorded",
+  "payload": {
+   "decider": {
+    "instanceId": "inst-0pzadmz1gzwq",
+    "kind": "instance",
+    "role": "member"
+   },
+   "decision": "allow",
+   "note": "Routine confined-subprocess bash admission bound to an exact command fingerprint, inline and one-shot for worker inst-05bcz050g8ts; scope-limited, no widening requested.",
+   "requestId": "ctrl-0p68upj07jrmvs1dcelad0hp",
+   "requestSequence": 15,
+   "reviewCapability": {
+    "approvalCaseId": "case-173nhlc169u3az0tidyua1p5",
+    "authorityGeneration": 0,
+    "blueprintContentHash": "sha256:36ca5626a2bbee0173633421fc080be04411feade3ffa29ef5294653315e2dfb",
+    "blueprintRevision": "4",
+    "currentLegRequestId": "ctrl-0p68upj07jrmvs1dcelad0hp",
+    "effectiveReviewAuthority": "leader",
+    "entry": "allow",
+    "legOrdinal": 1,
+    "operationOwnerInstanceId": "inst-05bcz050g8ts",
+    "operationOwnerTemplateId": "worker",
+    "operationToolDefinitionIdentity": "dsh.subprocess/bash",
+    "scopeFingerprint": "session-366581b4-df68-48a9-b30a-4aee09c5cd53\u0000instance:inst-05bcz050g8ts\u0000admission-ask\u0000bash\u0000admission:call_00_aSjw9u7zsdhFfLS5swRK7834\u0000sha256:a3cdcc2d741efdb5ffe987ea75ab8e2d7a8f45f3d2229308125e463da15fd6dc",
+    "source": "blueprint-officer"
+   },
+   "scope": {
+    "actionName": "admission-ask",
+    "authorityScope": {
+     "matcher": {
+      "kind": "fingerprint",
+      "resource": "sha256:a3cdcc2d741efdb5ffe987ea75ab8e2d7a8f45f3d2229308125e463da15fd6dc"
+     },
+     "operationClass": "bash"
+    },
+    "correlation": "admission:call_00_aSjw9u7zsdhFfLS5swRK7834",
+    "operationFingerprint": "sha256:a3cdcc2d741efdb5ffe987ea75ab8e2d7a8f45f3d2229308125e463da15fd6dc",
+    "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+    "subject": {
+     "instanceId": "inst-05bcz050g8ts",
+     "kind": "instance"
+    },
+    "targetInstanceId": "inst-05bcz050g8ts",
+    "toolName": "bash"
+   }
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 18
+ },
+ {
+  "createdAt": "2026-12-06T11:15:40.207Z",
+  "factType": "activity-interval-closed",
+  "payload": {
+   "correlation": "probe-e-delegate-1",
+   "instanceId": "inst-05bcz050g8ts",
+   "op": "interval-close",
+   "progress": "completed",
+   "reportedByInstanceId": "team-runtime",
+   "requestToken": "probe-e-delegate-1",
+   "sequence": 2,
+   "subject": "work-unit"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 19
+ },
+ {
+  "createdAt": "2026-12-06T11:15:40.239Z",
+  "factType": "member-lifecycle-changed",
+  "payload": {
+   "action": "delegate",
+   "at": "2026-12-06T11:15:40.234Z",
+   "caller": {
+    "instanceId": "inst-leader",
+    "kind": "instance",
+    "role": "leader"
+   },
+   "from": "RUNNING",
+   "instanceId": "inst-05bcz050g8ts",
+   "memberResult": {
+    "body": "Command executed as requested — exactly one command, no files touched.\n\n**stdout:**\n```\nhello\n```\n\n**exit code:** `0`",
+    "requestToken": "probe-e-delegate-1",
+    "status": "succeeded"
+   },
+   "requestToken": "probe-e-delegate-1",
+   "to": "SETTLED",
+   "workOutcome": "settled"
+  },
+  "rootSessionId": "session-366581b4-df68-48a9-b30a-4aee09c5cd53",
+  "schemaVersion": 2,
+  "sequence": 20
+ }
+]

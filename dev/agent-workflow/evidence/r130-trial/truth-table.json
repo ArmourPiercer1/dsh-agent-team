@@ -1,0 +1,54 @@
+{
+  "manifestVersion": "0.3.0-trial.3",
+  "declared": "0.2.0-rc.2 || 0.2.2-rc.5",
+  "surfaceEquality": true,
+  "versions": [
+    "0.2.0-rc.2",
+    "0.2.1",
+    "0.2.2-rc.5",
+    "0.2.2",
+    "0.2.3-alpha.3",
+    "0.2.3-alpha.4"
+  ],
+  "rows": [
+    {
+      "label": "rc.2 (legacy, build/test pin)",
+      "self": "0.2.0-rc.2",
+      "selfVerdict": "ADMITTED",
+      "cells": {
+        "0.2.0-rc.2": "ADMITTED",
+        "0.2.1": "REFUSED",
+        "0.2.2-rc.5": "ADMITTED",
+        "0.2.2": "REFUSED",
+        "0.2.3-alpha.3": "REFUSED",
+        "0.2.3-alpha.4": "REFUSED"
+      }
+    },
+    {
+      "label": "rc.5 (next, owner trial target)",
+      "self": "0.2.2-rc.5",
+      "selfVerdict": "ADMITTED",
+      "cells": {
+        "0.2.0-rc.2": "ADMITTED",
+        "0.2.1": "REFUSED",
+        "0.2.2-rc.5": "ADMITTED",
+        "0.2.2": "REFUSED",
+        "0.2.3-alpha.3": "REFUSED",
+        "0.2.3-alpha.4": "REFUSED"
+      }
+    },
+    {
+      "label": "alpha.3 (MEASURED ONLY since round 130)",
+      "self": "0.2.3-alpha.3",
+      "selfVerdict": "REFUSED",
+      "cells": {
+        "0.2.0-rc.2": "ADMITTED",
+        "0.2.1": "REFUSED",
+        "0.2.2-rc.5": "ADMITTED",
+        "0.2.2": "REFUSED",
+        "0.2.3-alpha.3": "REFUSED",
+        "0.2.3-alpha.4": "REFUSED"
+      }
+    }
+  ]
+}

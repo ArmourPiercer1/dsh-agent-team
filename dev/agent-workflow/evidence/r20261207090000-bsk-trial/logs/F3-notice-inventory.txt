@@ -1,0 +1,15 @@
+visible user/message notices: 6
+{"seq":166,"time":"2026-12-07T01:08:54.770Z","kind":"team-review-hold","rid":"ctrl-0crcuxi1tymsf90wpsar40vg","decidesNothing":false,"src":"plugin:dsh-agent-team"}
+{"seq":182,"time":"2026-12-07T01:09:03.135Z","kind":"team-review-hold-resolved","rid":"ctrl-0crcuxi1tymsf90wpsar40vg","dec":"allow","decider":"human:session-1f38c979-914c-416e-acab-5e3d41ada927","seqNo":"23","at":"2026-12-07T01:06:50.896Z","decidesNothing":true,"src":"plugin:dsh-agent-team"}
+{"seq":196,"time":"2026-12-07T01:09:07.498Z","kind":"team-review-hold","rid":"ctrl-1p97l5k1chnkx51yetnvm0i8","decidesNothing":false,"src":"plugin:dsh-agent-team"}
+{"seq":212,"time":"2026-12-07T01:09:16.486Z","kind":"team-review-hold-resolved","rid":"ctrl-1p97l5k1chnkx51yetnvm0i8","dec":"allow","decider":"instance:inst-leader","seqNo":"26","at":"2026-12-07T01:08:29.611Z","decidesNothing":true,"src":"plugin:dsh-agent-team"}
+{"seq":344,"time":"2026-12-07T01:20:02.556Z","kind":"team-review-hold","rid":"ctrl-1dwt5kj1cqhawc04sddbt0lr","decidesNothing":false,"src":"plugin:dsh-agent-team"}
+{"seq":358,"time":"2026-12-07T01:20:06.269Z","kind":"team-review-hold-resolved","rid":"ctrl-1dwt5kj1cqhawc04sddbt0lr","dec":"deny","decider":"human:session-1f38c979-914c-416e-acab-5e3d41ada927","seqNo":"33","at":"2026-12-07T01:19:20.563Z","decidesNothing":true,"src":"plugin:dsh-agent-team"}
+
+counts per notice key:
+  1 team-review-hold ctrl-0crcuxi1tymsf90wpsar40vg
+  1 team-review-hold ctrl-1dwt5kj1cqhawc04sddbt0lr
+  1 team-review-hold ctrl-1p97l5k1chnkx51yetnvm0i8
+  1 team-review-hold-resolved ctrl-0crcuxi1tymsf90wpsar40vg
+  1 team-review-hold-resolved ctrl-1dwt5kj1cqhawc04sddbt0lr
+  1 team-review-hold-resolved ctrl-1p97l5k1chnkx51yetnvm0i8

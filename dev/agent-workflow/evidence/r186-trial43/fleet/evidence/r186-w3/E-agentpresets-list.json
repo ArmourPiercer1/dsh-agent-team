@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"rpc-1796553081970258996","result":{"ok":false,"error":{"code":"gateway/arguments-invalid","message":"typert gateway: agentPresets/list: args fields do not match the descriptor: unexpected \"request\"","details":{"endpoint":"agentPresets/list"}}}}

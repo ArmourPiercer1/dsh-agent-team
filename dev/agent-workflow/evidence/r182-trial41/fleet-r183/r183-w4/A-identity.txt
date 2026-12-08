@@ -1,0 +1,13 @@
+version=0.3.0-trial.42
+-- install.log ref --
+18:+ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.42
+grep_source_invalid_authority=3
+grep_not_found_authority=3
+grep_source_invalid_dispatch=3
+pkg_realpath=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/profiles/web/node_modules/dsh-agent-team
+-- boot mount/skill lines --
+1:[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+3:[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+-- boot failure scan --
+none
+A catalog.list http=200

@@ -1,0 +1,13 @@
+[provision r182-w3] tag worktree: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r169/tag-v0.3.0-trial.41 (1b74a8bb9)
+[provision r182-w3] installing github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.41 into /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3
+Progress: resolved 7, reused 0, downloaded 1, added 0
+Progress: resolved 7, reused 0, downloaded 7, added 7, done
+Done in 24.6s using pnpm v11.7.0
+[provision r182-w3] writing trial profile from the tag (preflight host root: rc5)
+[provision r182-w3] generating adversarial blueprints
+[provision r182-w3] READY world=r182-w3 host=rc5 port=13103 tag=v0.3.0-trial.41
+[provision r182-w3]   home       : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3
+[provision r182-w3]   boot       : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r169/boot-r182-w3.sh   (log it: > /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r169/r182-w3/host.log 2>&1 &)
+[provision r182-w3]   blueprints : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3/blueprints
+[provision r182-w3]   workspace  : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w3/trial-workspace
+[provision r182-w3]   logs       : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r169/r182-w3

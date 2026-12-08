@@ -1,0 +1,69 @@
+[state session=ozgj tab=330536665 ctx=c1 unchanged=true url="" title=""]
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "[team-root-work requestToken=team-work-4 — DeepSeek Harness"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "[team-root-work requestToken=team-work-4"
+      navigation "会话层级"
+        StaticText "[team-root-work requestToken=team-work-4"
+      @e27 button "1 个后台任务运行中"
+      @e8 button "用 VS Code 打开"
+      @e9 button "更多操作" [has-submenu]
+      @e10 button "打开右侧边栏"
+      @e11 tab "对话" [selected]
+      @e12 tab "轨迹" [unselected]
+      @e13 tab "团队" [unselected]
+    StaticText "[team-root-work requestToken=team-work-4e2d1725-dc71-4db1-a6fe-d20a43ca9058] 给团队的第一条任务：先向 Officer 报到，然后等待指令。"
+    @e14 button "复制" [ctx: [team-root-work requestToken=team-work-4e2d1725-dc71-4db1-a6fe-d20a43ca9058] 给团队的第一条任务：先向 Officer 报到，然后等待指令。 06:13]
+    StaticText "06:13"
+    status "处理失败"
+    @e15 button "处理失败" [disabled]
+    status "本轮运行失败 llm-deepseek: no API key for provider route \"deepseek-official\"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_API_KEY in the launching environment MISSING_CREDENTIAL"
+      StaticText "本轮运行失败"
+      StaticText "llm-deepseek: no API key for provider route \"deepseek-official\"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_API_KEY in the launching environment"
+      code "MISSING_CREDENTIAL"
+    StaticText "请用 team_list_members 看一下现有成员，然后创建一个 worker 成员（模板用默认的），用 team_delegate 让它执行这条任务：列出 tests/homes 下一共有多少个目录。拿到结果后用 team_collect 取回并汇总成一句话给我。不要修改任何文件。"
+    StaticText "06:16"
+    @e28 button "复制" [ctx: 06:16]
+    @e29 button "思考 The user asks: use team_list_members to see existing members, then create a worker member (default template), delegate a task: list how many directories under tests/homes. Get result with team_collect and summarize in one sentence. Don't modify any files."
+    @e30 button "加载技能 team-leader-operations"
+    @e31 button "工具调用 team_list_members · session-af858593-f210-429f-8514-a39b109aaf70"
+    @e32 button "工具调用 team_list_templates · session-af858593-f210-429f-8514-a39b109aaf70"
+    @e33 button "思考 Now create a worker member via team_delegate with delegationTemplateId \"worker\" (default template). The task: list how many directories under tests/homes. Delegate async, then collect."
+    @e34 button "工具调用 team_delegate · session-af858593-f210-429f-8514-a39b109aaf70"
+    @e35 button "思考 Now collect. It may be running. Let me poll via team_collect."
+    @e36 button "工具调用 team_collect · req-collect-worker-1"
+    @e37 button "思考 Wait a bit then collect again. Use bash sleep."
+    @e38 button "运行中 运行命令 Wait for worker to settle"
+      @e39 button "运行中"
+    status "深度求索中"
+    StaticText "深度求索中，用时 14秒 ···"
+    region "团队"
+      @e21 button "团队 1 运行中"
+      @e22 button "展开团队概览"
+    list "[team-control requestId=ctrl-0a5r3u318jwce80yw6bqt1uq] A Team member operation is waiting for Leader approval. requestId: ctrl-0a5r3u318jwce80yw6bqt1uq requester: inst-1pbg9rx06jl9 subject: instance i…"
+      listitem "[team-control requestId=ctrl-0a5r3u318jwce80yw6bqt1uq] A Team member operation is waiting for Leader approval. requestId: ctrl-0a5r3u318jwce80yw6bqt1uq requester: inst-1pbg9rx06jl9 subject: instance i…"
+        StaticText "[team-control requestId=ctrl-0a5r3u318jwce80yw6bqt1uq] A Team member operation is waiting for Leader approval. requestId: ctrl-0a5r3u318jwce80yw6bqt1uq requester: inst-1pbg9rx06jl9 subject: instance i…"
+        @e40 button "编辑排队消息"
+        @e41 button "删除排队消息"
+        @e42 button "插话发送"
+    @e16 textbox "Cmd/Ctrl+Enter 插话发送全部排队消息" [empty]
+    @e17 button "添加文件或调用指令" [has-submenu]
+    @e18 button "访问模式，当前：工作区内修改"
+    @e19 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e20 button "停止生成"
+    group
+      @e43 button "2 轮 4 步 · 336 tok/s" [has-submenu]
+      @e44 button "91.6K tok · 缓存命中 74%" [has-submenu]
+    @e45 button "上下文已用 2%" [has-submenu]
+    @e23 generic [drag-handle]
+    @e24 generic [drag-handle]

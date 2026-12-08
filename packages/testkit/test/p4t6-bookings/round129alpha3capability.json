@@ -1,0 +1,16 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND129ALPHA3CAPABILITY",
+  "paths": [
+    "packages/runtime/src/plugin/vnext/context-root.mjs",
+    "packages/runtime/src/plugin/vnext/context-root.d.mts",
+    "packages/runtime/src/plugin/vnext/tool-surface.mjs",
+    "packages/runtime/src/plugin/vnext/tool-surface.d.mts"
+  ],
+  "expectedDelta": {
+    "from": 1325,
+    "to": 1329
+  },
+  "reason": "Round 129 (DSH 0.2.3-alpha.3 third pinned host) adds FOUR scannable production modules under the runtime plugin seam, each paired with its hand-written declaration: context-root.mjs/.d.mts (the Cordis root-context capability: plain ctx.root is gone on alpha.3, so the owning context is read through Symbol.for('cordis.root')) and tool-surface.mjs/.d.mts (the tool-name projection: tools.schemas is gone on alpha.3, so the projection reads getAll(scope) and refuses typed when neither surface exists). Public capability probes only, no version table, no removed-API emulation; the denylist hit set is measured unchanged.",
+  "tieNote": "MEASURED on this tree with the four files on disk and no booking: the scan arithmetic was 1325 + 4 = 1329 (base 0 + sum of booked lanes) and the coverage leg reported `scanner counts 1329, ledger derives 0 + 1325 = 1325`. Same law, no tolerance; the round-94 lane (1319 -> 1320) and every earlier lane untouched and still counted."
+}

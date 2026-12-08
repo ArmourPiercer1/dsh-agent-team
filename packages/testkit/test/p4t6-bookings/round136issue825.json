@@ -1,0 +1,14 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND136ISSUE825",
+  "paths": [
+    "packages/runtime/src/plugin/vnext/compatibility-notices.ts",
+    "packages/runtime/test/r136-issue825-officer.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1338,
+    "to": 1340
+  },
+  "reason": "Round 136 (issue #825) adds TWO scannable files. Production: packages/runtime/src/plugin/vnext/compatibility-notices.ts, the pure projection of durable bootWarnings into remote-safe compatibility notices (code + string fields only, malformed entries dropped) that makes the alpha6-opt-in-absent fact queryable through compatibility.get instead of being visible only in a host log. Test: packages/runtime/test/r136-issue825-officer.test.ts, the boot-create + handoff-create officer-provisioning suite over the production root (stub glue + FakeChildSessionFactory), the typed structural-refusal rollback leg, the admission-failure rollback leg, and the three compatibilityNoticesOf arms. Every other file this round touched is an EDIT to an already-counted path (root.ts, types.ts, s6-remote.ts, projection-source.ts, alpha6/notifier.ts, alpha6/root-router.ts, the client ledger maps, SKILL.md, TRIAL-GUIDE.md) or lives outside packages/** (dist mirrors, dev/agent-workflow/evidence/**); no denylist vocabulary added.",
+  "tieNote": "MEASURED on this tree with the two files on disk and no booking: the coverage leg reported `scanner counts 1340, ledger derives 0 + 1338 = 1338`. Same exact law, no tolerance; the round-133 lane (1337 -> 1338) and every earlier lane stay untouched."
+}

@@ -1,0 +1,2 @@
+no live pid for r189-w5 (already down?)
+teardown r189-w5: portAfter=000 ss=EMPTY

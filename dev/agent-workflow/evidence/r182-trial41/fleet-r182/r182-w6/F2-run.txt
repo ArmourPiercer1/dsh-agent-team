@@ -1,0 +1,10 @@
+== pre-check port ==
+pre_boot_http=000
+== tamper frozen row r169-deny-officer@1 ==
+TAMPERED r169-deny-officer@1 true unknownTopLevelFieldInserted=true
+login=303
+ready_http=200
+boot_fail_scan=none
+F2-get-frozen=200
+F2-get-frozen-2=200
+F2-list=200

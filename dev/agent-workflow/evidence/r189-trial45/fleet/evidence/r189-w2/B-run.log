@@ -1,0 +1,23 @@
+2026-12-06T12:40:17.125Z host up
+http=200 out=B-create.json
+2026-12-06T12:40:17.726Z B team.create http=200 out=B-create.json
+2026-12-06T12:40:17.753Z B create ok=true
+http=200 out=B-member-create.json
+2026-12-06T12:40:17.914Z B member.create http=200 out=B-member-create.json
+2026-12-06T12:40:17.939Z B member.create ok=true body={"type":"server-response","rpcId":"rpc-1796560817759420414-3","result":{"ok":true,"value":{"data":{"outcome":{"status":"executed","action":"create-member","rootSessionId":"session-1a949df6-2ad9-409d-8b4d-962688448875","callerRole":"human","effect":{"kind":"member-activated","instanceId":"inst-0sip42o1nbbo","templateId":"worker","childSessionId":"session-team-child-fb864e7ca8c00d92dfbaad21728394e0","operationId":"op-0mfrwrw04trsn50jzeh2u0i2","replayed":false,"ledgerSequence":6,"admissionCode":"AD
+2026-12-06T12:40:18.120Z B worker instance=inst-0sip42o1nbbo
+http=200 out=B-send.json
+2026-12-06T12:40:18.141Z B member.send http=200 out=B-send.json
+2026-12-06T12:40:18.146Z B send body={"type":"server-response","rpcId":"rpc-1796560818033485355-3","result":{"ok":true,"value":{"data":{"outcome":{"status":"delivered","rootSessionId":"session-1a949df6-2ad9-409d-8b4d-962688448875","action":"send-message","callerRole":"human","recipientInstanceId":"inst-0sip42o1nbbo","deliveryMode":"direct","deliveredToInstanceId":"inst-0sip42o1nbbo","deliveredToSessionId":"session-team-child-fb864e7ca8c00d92dfbaad21728394e0","factSequence":7,"deliveredSequence":8,"requestToken":"probe-b-send-1"}},"provenance":{"origin":"team-remote","method":"member.send","endpoint":"member.send","contractVersion
+2026-12-06T12:40:18.278Z i=1 lifecycle=CREATED running=true child=session-team-child-fb864e7ca8c00d92dfbaad21728394e0
+2026-12-06T12:40:18.283Z RUNNING detected i=1 lifecycle=CREATED running=true child=session-team-child-fb864e7ca8c00d92dfbaad21728394e0
+2026-12-06T12:40:18.316Z mutation id=bdb181bc-7936-4f8c-b078-2f79e89dd926 at=2026-12-06T12:40:18.313Z
+2026-12-06T12:40:18.553Z mutate attempt=1 changed=0 body={"type":"server-response","rpcId":"rpc-1796560818321782745-3","result":{"ok":true,"value":{"data":{"changed":false,"reason":"mutation-proposal-pending"},"provenance":{"origin":"team-remote","method":"override.mutatePermission","endpoint":"override.mutatePermission","contractVersion":7,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
+2026-12-06T12:40:18.652Z intervention id=int-case-1ijgd3m1xgw4if0zgy55g18o
+2026-12-06T12:40:19.539Z mutate attempt=2 changed=1 body={"type":"server-response","rpcId":"rpc-1796560819206880818-3","result":{"ok":true,"value":{"data":{"changed":true},"provenance":{"origin":"team-remote","method":"override.mutatePermission","endpoint":"override.mutatePermission","contractVersion":7,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}
+2026-12-06T12:40:19.542Z changed=1
+2026-12-06T12:40:19.631Z after-changed running=true lifecycle=CREATED
+2026-12-06T12:40:19.669Z child cursor attempt=1 -> 19
+2026-12-06T12:40:19.711Z child pages records/hits: records=20 permChangedHits=1 hits=1
+2026-12-06T12:40:19.733Z B capture state at notice: {"instanceId":"inst-0sip42o1nbbo","templateId":"worker","label":"worker-b","workspace":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace","createdAt":"2026-12-06T12:40:17.877Z","lifecycle":"CREATED","contextPolicy":"persistent","effectiveConfig":{"model":{"value":"deepseek-official/deepseek-flash","source":"capability","state":"inherited"},"workspace":{"value":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace","source":"instance-creation","state":"inherited"},"permissions":{},"autonomy":{"value":null,"source":"autonomy-overlay","state":"inherited"}},"liveActivity":{"residency":"resident","lastActivityAt":"2026-12-06T12:40:19.566Z"},"childSessionId":"session-team-child-fb864e7ca8c00d92dfbaad21728394e0","modelState":{"current":{"value":"deepseek-official/deepseek-flash","source":"capability","state":"inherited"},"provenance":{"layer":"unspecified","origin":"static","recordId":null,"explanation":"model: effective deny; team none(origin=static) deny (fail-closed: no team layer grants this cell); external exists=yes, hard=unspecified"},"availability":"available"}}
+2026-12-06T12:40:21.275Z B done

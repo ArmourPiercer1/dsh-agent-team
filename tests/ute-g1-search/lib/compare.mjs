@@ -102,6 +102,12 @@ export function matchMode(record, entry) {
 /**
  * Check one captured record against the corpus's DESIGN CLAIM. A claim the old
  * path does not satisfy is a CORPUS BUG, reported RED — not a green.
+ *
+ * The claim describes the CURRENT product behaviour. For the SEARCH family the
+ * frozen golden is the PRE-FIX measurement on exactly one row (`SR-G2`, the
+ * path-less default root, declared divergence `SD-SEARCH-1`), and the old-path
+ * capture this check served is retired by A0, so the claim is not re-graded
+ * against that frozen row.
  * @returns {string[]} problems (empty means the claim holds).
  */
 export function checkDesignClaim(vector, record) {

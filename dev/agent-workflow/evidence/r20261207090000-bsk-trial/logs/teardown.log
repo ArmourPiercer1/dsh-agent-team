@@ -1,0 +1,25 @@
+== port probe 2026-12-07T09:23:17+08:00
+3185 http=000
+no-listener
+3186 http=000
+no-listener
+3187 http=000
+no-listener
+3188 http=000
+no-listener
+3190 http=000
+no-listener
+3195 http=000
+no-listener
+3199 http=000
+no-listener
+== listeners 3185-3199:
+none
+== bsk sessions:
+(no active sessions)
+== bsk close:
+error: no active session is bound to the current caller scope
+hint: run `bsk open <url>` first to start a session and synchronize, or pass `--session <id>`
+details: no active session in scope 'agent:dsh:session-d06d4d90-ab0e-492e-8a33-f4e503700a31'; run 'bsk open <url>' first (or pass --session <id>)
+== leftover bsk/host procs:
+19 /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/bin/bsk daemon start

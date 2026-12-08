@@ -1,5 +1,5 @@
 /**
- * Alpha.5 P2 — the ONE mount entry point for a Member's compiled a5sf realm.
+ * Alpha.5 P2 — the ONE mount entry point for a Member's compiled sandbox-first realm.
  *
  * WHY A SEPARATE ENTRY POINT: at the base of this package the two installers
  * (`installMemberIoProviders`, `installToolBindingRealm`) had NO production
@@ -45,7 +45,7 @@ import type {
   MemberPolicy,
   TrustedMemberIdentity,
 } from '../../member-io-policy/src/types.js'
-import type { FsProviderConstructor } from './fs.js'
+import type { ApprovedAskProviderAuthority, FsProviderConstructor } from './fs.js'
 import type { GuardConsultObserver } from './guard-observability.js'
 import {
   installMemberIoProviders,
@@ -57,6 +57,8 @@ import {
 import type { ConfinedSubprocessRealmSpec, ConfinedTerminalRealmSpec, ConfinedWebRealmSpec } from './install.js'
 import type { MemberIoInstallation } from './types.js'
 import { TeamServiceInstallError } from './types.js'
+import { rootContextOf } from '../../src/plugin/vnext/context-root.mjs'
+import { isMcpAsyncSurfaceName, toolSurfaceNames } from '../../src/plugin/vnext/tool-surface.mjs'
 
 /** One Member to mount: identity + the ceiling compiled for that generation. */
 export interface A5sfRealmMember {
@@ -69,7 +71,16 @@ export interface A5sfRealmMember {
 export interface A5sfRealmBinding {
   readonly identity: TrustedMemberIdentity
   readonly toolBindingIdentity: string
+  /** The bare tool name this binding narrows (additive, C 2026-11-21; absent on legacy bindings). */
+  readonly toolName?: string
   readonly effective: EffectiveIoPolicy
+  /**
+   * The v4 tool-level authorization and execution block, carried through from the SAME declaration
+   * the lanes came from. They are EXECUTION authority (may this tool start a process, on which
+   * executor), never an I/O lane; a process-class admission consults them, the fs/net lanes do not.
+   */
+  readonly authorization?: 'allow' | 'ask' | 'deny'
+  readonly execution?: { readonly implementationOrigin: string; readonly executionBoundary: 'trusted-host' | 'confined-subprocess' | 'delegated-remote' }
   readonly config?: Record<string, unknown>
 }
 
@@ -180,6 +191,29 @@ export interface NativeToolModuleMount {
    * caller may omit it.
    */
   readonly specifier?: string
+  /**
+   * R166 (#838) — THE CARRIED SUBSET: forward only these tool names.
+   *
+   * A native tool PACKAGE registers a whole suite from one `apply` (measured on
+   * `@deepseek-ai/dsh-tool-fs`: `read`/`write`/`edit`/`read_image`). A governed
+   * Member applies its capability deny lane BEFORE this mount, so some of those
+   * names are already masked on the post-deny surface — and an own-scope
+   * registration sits OUTSIDE the inherited `tools.restrict` filter. Forwarding
+   * the whole suite therefore RE-ENABLES the denied names (the hazard this lane
+   * exists to prevent), while refusing the whole mount leaves the Member
+   * without the names it legitimately keeps (measured live: the review Officer
+   * could not be admitted, `TEAM_RUNTIME_DURABLE_WRITE_FAILED`, issue #838).
+   *
+   * With this list the router forwards exactly the carried names and DROPS the
+   * denied ones, which is the deny lane's own decision re-applied — never a
+   * widening: no name outside the post-deny surface is ever registered. The
+   * drops are reported in the routing receipt's `dropped`.
+   *
+   * Refused together with `direct: true` (a direct mount has no router to
+   * filter with) and with `observeOnly: true` (an observation registers
+   * nothing, so a subset would silence the answer it exists to give).
+   */
+  readonly forwardTools?: readonly string[]
 }
 
 /**
@@ -691,6 +725,37 @@ async function disposeFiberBounded(fiber: Fiber): Promise<void> {
 }
 
 /**
+ * A receiver for a forwarded service call that IS the live service for every
+ * member the router does not override.
+ *
+ * WHY (round 129, measured on 0.2.3-alpha.3). The router overrides exactly two
+ * fields — `layers` (so a forwarded registration lands in the routed layer) and
+ * `ctx` (so it lands in the member's context) — and until alpha.3 both hosts'
+ * `tools.register`/`systemPrompt.section` read ONLY those two from `this`, so a
+ * hand-built `{ layers, ctx }` literal receiver was faithful. alpha.3's
+ * `register` also calls `this.read(...)` (a public method of the same service)
+ * to check for a duplicate name, and a literal receiver threw `this.read is not
+ * a function` before any registration happened. Prototype-delegating to the
+ * REAL service keeps every other member real — without enumerating, copying or
+ * reaching into the host's private fields (CORE PATCH BUDGET = 0) — while the
+ * two routed fields stay exact.
+ *
+ * @param real - the live service the call is forwarded to.
+ * @param overrides - the routed fields (`layers`, `ctx`).
+ * @returns a receiver with those two own fields and the real service behind it.
+ */
+function routedServiceReceiver(real: object, overrides: { layers: unknown, ctx: Context }): object {
+  const receiver = Object.create(real) as object
+  // `defineProperty`, not assignment: the prototype is the host's service
+  // PROXY, and a plain `receiver.ctx = …` reaches that proxy's `set` trap
+  // (measured: "'set' on proxy: trap returned falsish for property 'ctx'").
+  // Own data properties are exactly the two routed fields, nothing more.
+  Object.defineProperty(receiver, 'layers', { value: overrides.layers, enumerable: true, configurable: true, writable: true })
+  Object.defineProperty(receiver, 'ctx', { value: overrides.ctx, enumerable: true, configurable: true, writable: true })
+  return receiver
+}
+
+/**
  * The narrowest registration router: intercept `tools.register` and
  * `systemPrompt.section`, forward per the caller's partition, delegate every
  * other member to the REAL service untouched. It reads no policy.
@@ -719,7 +784,7 @@ function createRegistrationRouters(
       // A malformed definition is the REAL registry's refusal, never an
       // anonymous drop: forward it so its validation error is the one seen.
       if (name === undefined) {
-        return realRegister.call({ layers: toolLayers, ctx: owningContextOf(this, targetCtx) }, definition)
+        return Reflect.apply(realRegister, routedServiceReceiver(realTools, { layers: toolLayers, ctx: owningContextOf(this, targetCtx) }), [definition])
       }
       partition.observed.add(name)
       if (!forwardTool(name)) {
@@ -728,21 +793,21 @@ function createRegistrationRouters(
       }
       partition.forwarded.add(name)
       partition.forwardedDefinitions.set(name, definition)
-      return realRegister.call({ layers: toolLayers, ctx: owningContextOf(this, targetCtx) }, definition)
+      return Reflect.apply(realRegister, routedServiceReceiver(realTools, { layers: toolLayers, ctx: owningContextOf(this, targetCtx) }), [definition])
     },
   })
   const systemPrompt = createRoutedService(realPrompt, targetCtx, {
     section(this: unknown, section: { readonly name?: unknown }) {
       const raw = typeof section?.name === 'string' ? section.name : undefined
       if (raw === undefined) {
-        return realSection.call({ layers: promptLayers, ctx: owningContextOf(this, targetCtx) }, section)
+        return Reflect.apply(realSection, routedServiceReceiver(realPrompt, { layers: promptLayers, ctx: owningContextOf(this, targetCtx) }), [section])
       }
       if (!forwardSection(raw)) {
         partition.dropped.add(`section:${raw}`)
         return () => {}
       }
       partition.forwardedSections.add(raw)
-      return realSection.call({ layers: promptLayers, ctx: owningContextOf(this, targetCtx) }, section)
+      return Reflect.apply(realSection, routedServiceReceiver(realPrompt, { layers: promptLayers, ctx: owningContextOf(this, targetCtx) }), [section])
     },
   })
   return { tools, systemPrompt, partition }
@@ -777,6 +842,14 @@ export interface MountA5sfRealmInput {
    * by the inherited, legacy-generation PTY service.
    */
   readonly terminal?: ConfinedTerminalRealmSpec
+  /**
+   * R3 PRODUCTION WIRING (round 95). The SAME invocation binder the centre
+   * spends one-shot grants through, handed to every realm guard this mount
+   * builds so a Provider can prove a minted receipt is still live. Omitted =
+   * default-preserving fail-closed asks. It is a liveness reader, NEVER an
+   * allow source: it cannot mint, widen a lane or override `deny`.
+   */
+  readonly approvedAskAuthority?: ApprovedAskProviderAuthority
 }
 
 export interface MountedA5sfRealm {
@@ -876,6 +949,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
     ...(input.subprocess === undefined ? {} : { subprocess: input.subprocess }),
     ...(input.web === undefined ? {} : { web: input.web }),
     ...(input.terminal === undefined ? {} : { terminal: input.terminal }),
+    ...(input.approvedAskAuthority === undefined ? {} : { approvedAskAuthority: input.approvedAskAuthority }),
   })
 
   // ROUTE C (2026-11-03): the native tool modules are re-mounted INSIDE the
@@ -921,6 +995,18 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
 
   try {
     for (const binding of input.bindings ?? []) {
+      // ROUND 76 — A PROCESS-CLASS BINDING GETS NO IO REALM.
+      //
+      // `installToolBindingRealm` isolates `fs` only; a `confined-subprocess` binding is executed by
+      // the MEMBER's process face, whose lane is the compiled ceiling (`ToolBindingRealm.faces`
+      // documents the refusal for `subprocess`/`terminals` consumers). Mounting an IO realm for it
+      // would nevertheless claim the tool's NAME in the routing authority below (`bindingToolNames`)
+      // and the ceiling router would then DROP that name — leaving no fiber to serve `bash` and a
+      // `SERVICE_MOUNT_FAILED` 'UNCOVERED name(s)' refusal (measured, round 76). The binding still
+      // reaches admission: the compiled answer (`compiled.bindings`) is the carrier, not this list.
+      // The assembler refuses a process-class binding that would narrow the ceiling, so skipping the
+      // IO realm never drops an enforceable narrowing.
+      if (binding.execution?.executionBoundary === 'confined-subprocess') continue
       const spec: ToolBindingRealmSpec = {
         identity: binding.identity,
         toolBindingIdentity: binding.toolBindingIdentity,
@@ -932,6 +1018,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         spec,
         ...(input.providerClass === undefined ? {} : { providerClass: input.providerClass }),
         ...(input.onGuardConsult === undefined ? {} : { onGuardConsult: input.onGuardConsult }),
+        ...(input.approvedAskAuthority === undefined ? {} : { approvedAskAuthority: input.approvedAskAuthority }),
       }))
     }
   } catch (error) {
@@ -978,18 +1065,32 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
    * settle window (the `a5sf-s1` §3.2 late-timer escape) instead of missing it
    * because the receipt was snapshotted at attach time.
    */
-  const managedPartitions: { readonly partition: RegistrationPartition; readonly realm: 'ceiling' | 'binding'; readonly label: string | null }[] = []
+  /**
+   * R166 (#838): `carried` is the descriptor's `forwardTools` (the carried subset) when one was
+   * declared, so the deferred-coverage rule can tell an INTENTIONAL drop (a name the member's deny
+   * lane masks) from one every router dropped by accident.
+   */
+  const managedPartitions: {
+    readonly partition: RegistrationPartition
+    readonly realm: 'ceiling' | 'binding'
+    readonly label: string | null
+    readonly carried?: ReadonlySet<string>
+  }[] = []
   /**
    * P0: name -> the realm that owned its (now disposed) shadow, so a refusal
    * can NAME the realm and the Member instead of being an anonymous error.
    */
   const managedRealmOf = new Map<string, ManagedRealm>()
   /**
-   * The Member's model-visible tool NAMES at arm time (post-attach, so the
-   * mount's own registrations are in the baseline). A later name-set difference
-   * is a surface change S-1's attach-time gate cannot see: a brand-new name at
-   * +30 ms escaped it entirely. `undefined` when the tools row cannot list
-   * schemas (a double), in which case only definition identity is verified.
+   * The Member's model-visible NON-MCP tool NAMES at arm time (post-attach, so
+   * the mount's own registrations are in the baseline). A later name-set
+   * difference is a surface change S-1's attach-time gate cannot see: a
+   * brand-new name at +30 ms escaped it entirely. MCP public names
+   * (`mcp__<serverName>__<rawName>`) are DELIBERATELY excluded: the MCP mount is
+   * an asynchronous HTTP handshake (`agent-bindings.mjs`) that can only finish
+   * after this baseline, and MCP names are the MCP lane's surface (issue #845).
+   * `undefined` when the tools row cannot list schemas (a double), in which case
+   * only definition identity is verified.
    */
   let expectedSurfaceNames: Set<string> | undefined
 
@@ -1155,9 +1256,24 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
     // THE EVENT RECORD. The realm exposes the typed record (a caller can read
     // `nativeInvalidation`); the process log names it too because the live glue
     // is not changed by this lane. This is a REPORT, not a second authority.
+    //
+    // SELF-IDENTIFYING (issue #872): eight Members used to print one
+    // byte-identical line each, so a REAL invalidation and a teardown artifact
+    // were indistinguishable in the log. The member identity and the record's
+    // own `observedAt` are already in scope — no new contract field; the other
+    // three arrays are printed because the generic reason covers a non-empty
+    // `surfaceAdded`/`surfaceRemoved`, which the old line hid entirely.
+    // The `a5sf: native tool shadow INVALIDATED (` prefix stays byte-exact:
+    // the acceptance preflight matches it as a prefix.
     console.error(
       `a5sf: native tool shadow INVALIDATED (${record.schema}): ${record.reason}; `
-      + `uncovered=${JSON.stringify(record.uncovered)}; managed tools are now REFUSED at admission, `
+      + `member=${JSON.stringify(installation.members[0]?.identity?.memberInstanceId ?? null)}; `
+      + `observedAt=${record.observedAt}; `
+      + `uncovered=${JSON.stringify(record.uncovered)}; `
+      + `surfaceAdded=${JSON.stringify(record.surfaceAdded)}; `
+      + `surfaceRemoved=${JSON.stringify(record.surfaceRemoved)}; `
+      + `lateRegistrations=${JSON.stringify(record.lateRegistrations)}; `
+      + 'managed tools are now REFUSED at admission, '
       + 'disposing every router fiber to restore the preset surface',
     )
     // DEFER THE TEARDOWN ONE MICROTASK (event-driven registration shape,
@@ -1190,6 +1306,40 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
   const verifyRoutedSurface = (scope: unknown): void => {
     if (disposed || invalidation !== null) return
     if (expectedDefinitions.size === 0 && expectedSurfaceNames === undefined) return
+    // TEARDOWN IS NOT A LOST SHADOW (issue #872, live trial 2026-12-07: 8
+    // Members each printed one byte-identical false `INVALIDATED` line on exit
+    // with `uncovered=[]` and zero A5SF refusals in the whole round).
+    //
+    // MEASURED MECHANISM. `close()` disposes the live agents BEFORE the realm
+    // disposers run (agent-bindings.mjs: the agent `dispose()` loop precedes the
+    // A5SF realm disposers). The realm mounted on the agent's scope fiber, so its
+    // `tools/change` listener lives on that very fiber. Cordis unloads a fiber's
+    // disposers in REVERSE registration order with `Fiber.state` already
+    // UNLOADING, and the product glue registers the Team tools + the builtin
+    // deny restriction AFTER this verifier — so their disposers run FIRST, and
+    // each registration's disposer emits `tools/change` (scope store onChange ->
+    // ToolRuntime emit, the emit passing no thisArg so no scope filter applies).
+    // This realm then reads the surface, finds its MANAGED definitions intact
+    // (`uncovered=[]`) and the unmanaged Team/deny names gone (`surfaceRemoved`
+    // non-empty) => `lostShadow=false, changedSurface=true` => the generic
+    // "surface changed" record. Nothing can dispatch after this point, so that
+    // removal is teardown, not a lost shadow.
+    //
+    // WHY THIS DOES NOT WEAKEN C1 (the P0 leak class): the guard keys on the
+    // MEMBER/AGENT scope fiber's state, never on router-fiber activity. An
+    // external holder disposing every routed fiber leaves the member fiber
+    // ACTIVE, so `verifyRoutedSurface` still runs and still invalidates. The
+    // row's own refusal path detaches this verifier before disposing, so it
+    // never reaches the guard. Only the RECORD is suppressed; the record-first
+    // ordering and the admission deny are untouched, and every non-teardown
+    // path stays byte-identical.
+    //
+    // Cordis FiberState.UNLOADING is a `const enum` erased at build time (no
+    // runtime symbol; `isolatedModules` forbids the value import), so the
+    // numeric state is compared directly and the behaviour is pinned by the
+    // teardown tests instead of by the symbol.
+    const teardownState = (installation.members[0]?.ctx as { fiber?: { state?: number } } | undefined)?.fiber?.state
+    if (teardownState === 5) return
     // C1 (review 2026-11-03): do NOT bail out when no routed fiber is still
     // active. An external holder of the returned fibers can dispose EVERY one of
     // them, which is exactly "the shadow is gone": returning here let the Member
@@ -1198,10 +1348,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
     // detaches this verifier and clears `expectedDefinitions` BEFORE disposing
     // (`disposeNativeToolModules`), so it never reaches this check.
     const tools = installation.members[0]?.ctx?.get('tools') as
-      | {
-        get?: (name: string, scope: unknown) => unknown
-        schemas?: (scope: unknown) => readonly unknown[]
-      }
+      | { get?: (name: string, scope: unknown) => unknown }
       | undefined
     if (tools === undefined || tools === null) return
     try {
@@ -1225,16 +1372,26 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
       // that did not exist at arm time changes what the model can see, even
       // when no managed definition was lost. Invalidate instead of accepting it
       // silently; this also catches an unmanaged tool DISAPPEARING.
-      if (expectedSurfaceNames !== undefined && typeof tools.schemas === 'function') {
-        const now = new Set<string>()
-        for (const entry of tools.schemas(scope)) {
-          const name = typeof entry === 'string'
-            ? entry
-            : (entry as { name?: unknown } | null)?.name
-          if (typeof name === 'string') now.add(name)
+      //
+      // MCP PUBLIC NAMES ARE NOT THE NATIVE GATE'S SURFACE (issue #845, live
+      // 6/6 Members dead). The MCP mount is an ASYNC HTTP handshake in
+      // `agent-bindings.mjs` that registers `mcp__<serverName>__<rawName>` after
+      // this attach AND at every request boundary, so those names can never be
+      // in the first-macrotask baseline. Treating them as `surfaceAdded` /
+      // `surfaceRemoved` invalidated the managed realm on every MCP mount and
+      // refused every call with A5SF_MEMBER_REALM_INVALIDATED. The native gate's
+      // contract is the native shadow's definition identity PLUS the NON-MCP
+      // model-visible name set; MCP names are owned and governed by the MCP
+      // capability/mount lane, so they are filtered on BOTH sides here.
+      if (expectedSurfaceNames !== undefined) {
+        // ONE cross-generation surface read (`schemas()` on rc.2/rc.5,
+        // `getAll()` on alpha.3, where `schemas()` was removed).
+        const surfaceNow = toolSurfaceNames(tools as object, scope)
+        if (surfaceNow !== null) {
+          const now = new Set<string>(surfaceNow.filter((name) => !isMcpAsyncSurfaceName(name)))
+          for (const name of now) if (!expectedSurfaceNames.has(name)) surfaceAdded.push(name)
+          for (const name of expectedSurfaceNames) if (!now.has(name)) surfaceRemoved.push(name)
         }
-        for (const name of now) if (!expectedSurfaceNames.has(name)) surfaceAdded.push(name)
-        for (const name of expectedSurfaceNames) if (!now.has(name)) surfaceRemoved.push(name)
       }
       if (lateRegistrations.length > 0 || uncovered.length > 0 || surfaceAdded.length > 0 || surfaceRemoved.length > 0) {
         invalidateNativeShadow(uncovered, surfaceAdded, surfaceRemoved, lateRegistrations)
@@ -1259,21 +1416,25 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
    * baseline in the first macrotask absorbs that same-turn setup while still
    * catching a +30 ms-style registration on a later turn (S-1's measured
    * escape). Any `tools/change` BEFORE this baseline is definition-only.
+   *
+   * MCP PUBLIC NAMES ARE EXCLUDED BY DESIGN (issue #845): the MCP mount is an
+   * asynchronous HTTP handshake, so `mcp__<serverName>__<rawName>` names are
+   * mounted AFTER this window by construction. They are the MCP lane's surface
+   * (governed by the MCP capability/mount lane), not the native module shadow's;
+   * keeping them in the baseline would make every pending MCP mount look like a
+   * native surface loss, and every request-boundary re-sync look like a native
+   * surface addition. Filtering here and in `verifyRoutedSurface` keeps the
+   * native gate's contract exactly: the native shadow's definition identity +
+   * the NON-MCP model-visible name set.
    */
   const captureSurfaceBaseline = (scope: unknown): void => {
-    const tools = installation.members[0]?.ctx?.get('tools') as
-      | { schemas?: (scope: unknown) => readonly unknown[] }
-      | undefined
-    if (tools === undefined || tools === null || typeof tools.schemas !== 'function') return
+    const tools = installation.members[0]?.ctx?.get('tools') as object | undefined
+    if (tools === undefined || tools === null) return
     try {
-      const names = new Set<string>()
-      for (const entry of tools.schemas(scope)) {
-        const name = typeof entry === 'string'
-          ? entry
-          : (entry as { name?: unknown } | null)?.name
-        if (typeof name === 'string') names.add(name)
-      }
-      expectedSurfaceNames = names
+      const names = toolSurfaceNames(tools, scope)
+      expectedSurfaceNames = names === null
+        ? undefined
+        : new Set<string>(names.filter((name) => !isMcpAsyncSurfaceName(name)))
     } catch {
       expectedSurfaceNames = undefined
     }
@@ -1437,6 +1598,40 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
           'SERVICE_MOUNT_FAILED',
           'an observe-only native tool mount cannot name a ToolBinding (the observation answers which module owns it)',
         )
+      }
+      // R166 (#838): a CARRIED SUBSET is only meaningful where a router forwards the module's own
+      // registrations. A DIRECT mount installs the module on the agent scope with no router, and an
+      // OBSERVE-ONLY mount exists to learn the module's whole suite — accepting the list there would
+      // silently either widen the deny lane (direct) or lie about ownership (observe-only). Both are
+      // refusals, never a fallback.
+      for (const [index, mount] of modules.entries()) {
+        if (mount.forwardTools === undefined) continue
+        if (!Array.isArray(mount.forwardTools) || mount.forwardTools.length === 0) {
+          throw new TeamServiceInstallError(
+            'SERVICE_MOUNT_FAILED',
+            `native tool re-mount module[${index}] carries an EMPTY forwardTools list; a governed subset must name at least one carried tool (omit the field to mount the whole suite)`,
+          )
+        }
+        for (const name of mount.forwardTools) {
+          if (typeof name !== 'string' || name.trim() === '') {
+            throw new TeamServiceInstallError(
+              'SERVICE_MOUNT_FAILED',
+              `native tool re-mount module[${index}] carries a blank forwardTools entry; every forwarded name must be a real tool name`,
+            )
+          }
+        }
+        if (mount.direct === true) {
+          throw new TeamServiceInstallError(
+            'SERVICE_MOUNT_FAILED',
+            `native tool re-mount module[${index}] asks for a DIRECT mount together with forwardTools; a direct mount has no registration router, so the carried subset could not be enforced (fail closed)`,
+          )
+        }
+        if (observeOnly) {
+          throw new TeamServiceInstallError(
+            'SERVICE_MOUNT_FAILED',
+            `an observe-only native tool mount cannot carry forwardTools (module[${index}]); the observation must see EVERY name the module registers`,
+          )
+        }
       }
       // Its `ctx` IS the isolated scope the confined Provider was installed on
       // (`install.ts:182`).
@@ -1668,7 +1863,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         const scope = options?.scope
         const before = new Map<string, unknown>(expected.map((name) => [name, realTools.get?.(name, scope)]))
         const windowFibers: Fiber[] = []
-        const detachWindow = memberTarget.root.on('internal/plugin', (created: Fiber) => {
+        const detachWindow = rootContextOf(memberTarget).on('internal/plugin', (created: Fiber) => {
           windowFibers.push(created)
         })
         let fiber: Fiber | undefined
@@ -1785,11 +1980,21 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         // Observation withdraws every registration: the module executes its real
         // `apply`, the router records what it WOULD have registered, and the live
         // registry is untouched.
+        // R166 (#838): the CARRIED SUBSET. `mount.forwardTools` is the deny lane's own decision
+        // re-applied at the registration boundary: a name the post-deny surface does not carry is
+        // DROPPED instead of registered, because an own-scope registration would survive the
+        // inherited `tools.restrict` and re-enable a denied tool. Absent = today's behaviour.
+        const carried = mount.forwardTools === undefined ? undefined : new Set(mount.forwardTools.map(String))
         const { tools, systemPrompt, partition } = createRegistrationRouters(
           realTools as object,
           realPrompt as object,
           target,
-          (name) => (observeOnly ? false : binding === undefined ? !bindingToolNames.has(name) : name === ownedToolName),
+          (name) => {
+            if (observeOnly) return false
+            const routed = binding === undefined ? !bindingToolNames.has(name) : name === ownedToolName
+            if (!routed) return false
+            return carried === undefined ? true : carried.has(name)
+          },
           (name) => {
             if (observeOnly) return false
             // Prompt sections are partitioned the same way as the tools they
@@ -1797,7 +2002,9 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
             // belongs to the CEILING fiber so it is registered exactly once.
             if (!name.startsWith('tool:')) return binding === undefined
             const toolName = name.slice('tool:'.length)
-            return binding === undefined ? !bindingToolNames.has(toolName) : toolName === ownedToolName
+            const routed = binding === undefined ? !bindingToolNames.has(toolName) : toolName === ownedToolName
+            if (!routed) return false
+            return carried === undefined ? true : carried.has(toolName)
           },
         )
         const label = `${binding === undefined ? 'ceiling' : binding.toolBindingIdentity}:${String(index)}`
@@ -1811,7 +2018,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         // Every fiber created while this mount runs, filtered by ancestry once
         // the router fiber exists (a deferred `ctx.inject` child appears here).
         const windowFibers: Fiber[] = []
-        const detachWindow = target.root.on('internal/plugin', (created: Fiber) => {
+        const detachWindow = rootContextOf(target).on('internal/plugin', (created: Fiber) => {
           windowFibers.push(created)
         })
         try {
@@ -1963,6 +2170,10 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
             partition,
             realm: binding === undefined ? 'ceiling' : 'binding',
             label: mount.toolBindingIdentity ?? null,
+            // R166 (#838): the descriptor's carried subset, so the coverage rule below can tell an
+            // INTENTIONAL drop (a name the member's deny lane masks) from an accidental one (a name
+            // every router dropped, which would stay on the unshadowed preset definition).
+            ...(carried === undefined ? {} : { carried }),
           })
         }
         const routing: NativeRegistrationRouting = Object.freeze({
@@ -2001,10 +2212,20 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
       // measured leak. Refuse (fail closed), name the names, and roll back.
       const covered = new Set<string>()
       for (const entry of routedPartitions) for (const name of entry.partition.forwarded) covered.add(name)
+      // R166 (#838): a name a mount EXPLICITLY excluded (`forwardTools`) is an ACKNOWLEDGED drop,
+      // not an uncovered one. The exclusion comes from the member's post-deny surface, so the name
+      // is masked by `tools.restrict` and can never resolve to the unshadowed preset definition —
+      // the exact state this coverage rule refuses to accept by accident. Every other drop keeps
+      // the refusal below unchanged.
+      const acknowledged = new Map<string, string | null>()
       const uncovered = new Map<string, string | null>()
       for (const entry of routedPartitions) {
         for (const name of entry.partition.observed) {
           if (covered.has(name)) continue
+          if (entry.carried !== undefined && !entry.carried.has(name)) {
+            if (!acknowledged.has(name)) acknowledged.set(name, entry.label)
+            continue
+          }
           if (!uncovered.has(name)) uncovered.set(name, entry.label)
         }
       }

@@ -1,0 +1,178 @@
+$ .artifacts/browser-skill/bsk --version
+bsk 0.5.0
+
+$ .artifacts/browser-skill/bsk doctor
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+waiting for browser extension to connect… (if it is installed: check that a window with the extension enabled is open in the expected profile and that it targets this daemon; reinstall from the store if missing)
+ok    bsk home writable                /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/home4
+N/A   agent skill matches bundled CLI  no agent skill installed
+ok    daemon running                   pid 8 at ws://127.0.0.1:52800 (sock /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/home4/run/daemon.sock)
+WARN  daemon local process identity    IPC is available, but local process identity is unverified: cannot verify local daemon process 8 (IPC peer pid None); refusing to signal it; manage the daemon from its host — hint: the daemon may be in another PID namespace, or IPC peer identity may be unavailable; browser commands can use IPC; run daemon management commands in the owning host environment
+ok    protocol compatible              daemon protocol 1.9 (app 0.5.0)
+WARN  auto-update                      bsk 0.6.0 is available, but bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk: bsk cannot create files in /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4: Permission denied (os error 13) — hint: update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there
+ok    extension connected              1 browser(s) connected
+ok    local connection verification    local pairing verification is available
+ok    browser protocol compatible      all 1 online browser(s) are compatible with the daemon
+ok    feature availability             daemon and connected browsers support the catalogued features
+
+$ .artifacts/browser-skill/bsk browsers
+A new bsk version is available: 0.5.0 -> 0.6.0. bsk cannot write next to /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk; update /home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/bin4/bsk with the installer or package manager that put it there.
+INSTANCE  BROWSER           EXT    LABEL  SESSIONS
+03619b22  chrome 157.0.0.0  0.5.0  -      0
+
+$ .artifacts/browser-skill/bsk status --json
+{
+  "browsers": [
+    {
+      "browser_name": "chrome",
+      "browser_version": "157.0.0.0",
+      "connected_at_ms": 1796401283353,
+      "extension_protocol_version": "1.9",
+      "extension_version": "0.5.0",
+      "instance_id": "03619b22",
+      "label": "",
+      "session_count": 0,
+      "unresponsive": false,
+      "version_skew": false
+    }
+  ],
+  "compatibility": {
+    "browsers": [
+      {
+        "features": [
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "borrow_confirmation_timeout"
+          },
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "interaction_policy"
+          },
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "incognito_sessions"
+          },
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "dialog_control"
+          },
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "click_move_click"
+          },
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "target_control"
+          },
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "action_conditions"
+          },
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "dom_read"
+          },
+          {
+            "available": true,
+            "blocked_by": [],
+            "feature": "unverified_script"
+          }
+        ],
+        "instance_id": "03619b22",
+        "label": ""
+      }
+    ],
+    "cli_protocol_version": "1.9",
+    "cli_version": "0.5.0",
+    "daemon": [
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "borrow_confirmation_timeout"
+      },
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "interaction_policy"
+      },
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "incognito_sessions"
+      },
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "dialog_control"
+      },
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "click_move_click"
+      },
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "target_control"
+      },
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "action_conditions"
+      },
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "dom_read"
+      },
+      {
+        "available": true,
+        "blocked_by": [],
+        "feature": "unverified_script"
+      }
+    ]
+  },
+  "daemon_version": "0.5.0",
+  "local_auth": {
+    "last_unpaired_attempt": null,
+    "mode": "warn",
+    "paired_devices": 0
+  },
+  "pid": 8,
+  "protocol_version": "1.9",
+  "sessions": [],
+  "sock_path": "/home/armourpiercer/projects/dsh-agent-team/.artifacts/browser-skill/v050/home4/run/daemon.sock",
+  "uptime_secs": 4,
+  "version_skew_browsers": [],
+  "ws_port": 52800
+}
+
+$ .artifacts/browser-skill/bsk screenshot --help | head -30
+Capture a PNG of the viewport, full page, DOM element or Canvas region
+
+Usage: bsk screenshot [OPTIONS]
+
+Options:
+      --session <SESSION>          Session id (omit to resolve via caller scope)
+      --context <CONTEXT>          Control context returned by cooperate sync. Required for shared-tab actions
+      --tab-id <TAB_ID>            Target tab. Defaults to the Agent Window's active tab
+      --depends-on <DEPENDS_ON>    Legacy strict-policy decision regions. Target policy uses --expect instead
+      --ref <REF>                  Optional `@eN` ref from the latest `bsk observe` or `bsk snapshot`. Crops the capture to the referenced DOM element or Canvas region
+      --full-page                  Scroll an ordinary web page from top to bottom and stitch a full-page PNG
+      --observation <OBSERVATION>  Explicit observation ID for visual or untargeted actions; never inferred from cached state
+      --expect <EXPECT>            JSON array of target facts to check before input: [{"target":"@e1","field":"text","equals":"Save"}]
+      --scope <SCOPE>              Full-page range: follow appended content, or capture the initial document height [possible values: follow, current]
+      --json                       Emit machine-readable JSON output (when meaningful)
+      --timeout <TIMEOUT>          Full-page capture/encoding timeout (e.g. 30s, 5m). Defaults to 2m
+      --out <OUT>                  Output PNG path. Defaults to `$TMPDIR/bsk-screenshot-<unix-ms>.png`
+      --quiet                      Suppress informational output
+  -v, --verbose...                 Increase log verbosity (`-v` debug, `-vv` trace)
+  -h, --help                       Print help

@@ -1,5 +1,5 @@
 /**
- * P9-T4 (S3-A) — team-session resolution over the vNext projection mirror.
+ * P9-T4 (S3-A) — team-session resolution over the Team-mode projection mirror.
  *
  * The vNext successor of the legacy `resolveTeamView` (the frozen legacy
  * fork's derivation, evidence only — the transitional client bridge was

@@ -1,0 +1,310 @@
+---
+# dsh-agent-team TRIAL blueprint — Leader + Worker + Officer, governed Member I/O,
+# and the real Alpha.6 approval chain.
+#
+# SCHEMA v5 (the recommended version; the one current answer is
+# docs/BLUEPRINT-VERSIONS.md). A v5 document IS the v4 face — the governed trial
+# realm (profile row keys `memberPresetId: a5sf-governed-member` +
+# `a5sfGovernedRealm: true`) compiles each Member's confinement from THIS
+# document's `memberIoCeilings` family — PLUS the optional `reviewRouting`
+# family below, which is what lets the Alpha.6 opt-in
+# (`alpha6ReviewRouting: true`) be coherent and route ordinary approvals to the
+# Officer. Without an ENABLED authored policy the runtime refuses with
+# `ADMISSION_ALPHA6_ROUTING_REQUIRED`; a v4 document cannot express it at all.
+#
+# REVISION 2 (round 141) — WHY THE ASK MOVED. Revision 1 put the one approval
+# lane in the Worker's `write.ask` locators. That is a lane the OS profile
+# compiler REFUSES (`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`: an ask
+# is a decision, not an OS grant, and the compiled profile never upgrades one).
+# The refusal is correct — but it belongs to every confined spawn of that Member,
+# so the same Member's grep/glob/build tools all died with a masked "ripgrep
+# launch failed" while its file writes still worked. Revision 2 keeps the SAME
+# approval requirement and moves it to where the admission layer reads it: the
+# process binding's `authorization: ask`. Now every shell call is a real Alpha.6
+# case routed to the Officer, the file lanes carry no ask, and the confined
+# profile compiles — measured in dev/agent-workflow/evidence/r141-trial-stdin-default-path/.
+#
+# THE APPROVAL LANE, AS AUTHORED HERE. `dsh.subprocess/bash` carries
+# `authorization: ask`: the shell is not denied, it is HELD for review. With
+# `reviewRouting` enabled and the host opted in, that ask becomes a durable
+# Alpha.6 case leg whose current reviewer is the Officer; the Officer's `allow`
+# is consumed once by the last-mile guard. The approved call then runs in the
+# governed Member's PERSISTENT PTY (issue #856 — NOT a per-command fresh child):
+# cwd/env/background state survive across calls, and the effective read/write
+# policy is the Member ceiling (`memberIoCeilings`), not a per-binding
+# narrowing. A deny is terminal. Note the shape this
+# forces: the ask is a TOOL-level authorization, so it applies to every Member
+# (the v4/v5 grammar has no per-template toolBindings) — the Officer simply never
+# calls a shell.
+#
+# WHAT THIS DOCUMENT AUTHORISES (issue #830). A Member's I/O ceiling
+# (`memberIoCeilings`) is NOT an execution authorization: a process-class call
+# (`bash`) is admitted only when a `toolBindings[]` entry declares BOTH its
+# `authorization` and its `execution.executionBoundary`, because absence is not
+# permission (`ADMISSION_EXECUTION_UNAUTHORIZED`). This trial declares exactly
+# two tool bindings, no more:
+#
+#   dsh.subprocess/bash  ask / confined-subprocess
+#       The Worker may run a shell command, after an approved case.
+#       `confined-subprocess` is the ONLY boundary CLASS that admits a
+#       process-class call with an OS-confined executor. It describes the
+#       execution-boundary category; it does NOT promise a fresh child per
+#       command. On the shipped `.48` path the governed Member's `bash` is a
+#       PERSISTENT GOVERNED PTY: cwd/env/background state survive across calls.
+#       Its WRITE bound is the MEMBER CEILING (`memberIoCeilings`); its READ
+#       bound is NOT the ceiling — the host OS sandbox grants reads on `/` in
+#       every confined mode (issue #864). A narrower per-binding lane on a
+#       process-class binding is refused (`REALM_DECLARATION_INVALID`) and the
+#       realm mount skips the IO realm for such bindings — the lane values
+#       beside this fragment are the grammar's shape, not an extra narrowing.
+#       `trusted-host` is deliberately NOT used: it would run an unbounded host
+#       process.
+#
+#   dsh.fs/write         allow / trusted-host
+#       Declaring the file writer is what makes the write lane executable at all
+#       on a governed Member; the write itself executes through the Member's
+#       confined fs guard (`trusted-host` here names the host-native
+#       implementation, not an unbounded process), and the lanes below are the
+#       workspace, no ask.
+#
+# REVISION 3 (round 149) — the "Officer never calls a shell" convention is gone.
+# Revision 2 relied on an UNENFORCED convention: the ask lane is tool-level, so
+# an Officer that reached for a shell would create a NEW approval case on the
+# Leader's leg — i.e. block its own turn waiting for the very decision it was
+# woken to make. Two real-model rounds measured exactly that:
+#   * round 148 (evidence/r148-ship): the woken Officer ran `bash` 4 times, each
+#     producing a fresh leader-leg ask, and only stopped when the human denied
+#     one; the worker's request itself was decided by the Leader 3 s after it
+#     was recorded (8 of 8 terminal decisions in the round were the Leader's).
+#   * round 149 (evidence/r149-wake-authority): with the Leader deliberately
+#     abstaining, the Officer still never called team_resolve_control; it called
+#     team_list_pending_control, then `bash` (new ask), then, after that ask was
+#     allowed, ANOTHER `bash` 0.8 s later. The worker's ask stayed `pending`
+#     for the whole round and its `echo` never ran. Its file tools (read / grep /
+#     glob) were refused — it has no inspection tooling at all.
+# So revision 3 says the quiet part out loud in BOTH personas: the Officer has
+# no shell and no file tools and must decide from the request payload; the
+# Leader must NOT decide a delegated ordinary ask just because the request row
+# carries `reviewAuthority: "leader"` (that is the case's authority FLOOR, not
+# an instruction to the Leader) — it acts only on a hold, an unavailable
+# Officer, a fixed Leader category, or an Officer handoff.
+#
+# REVISION 4 (round 152, shipped as v0.3.0-trial.23) — the Officer's read is named.
+# Revision 3 told the Officer "its requestId, summary, tool name, kind and
+# authority scope — that is the whole of what you are given" and told it not to
+# go looking for context with tools. The wake PAYLOAD never changed (ADR-A6-1:
+# ids only), but since v0.3.0-trial.22 the wake TEXT names the read that closes
+# that gap: `team_list_pending_control` is scoped to the assigned reviewer and
+# returns exactly those pending rows. Round 151 measured 2/2 asks decided by the
+# assigned Officer itself on a rev-3 team (3.56 s / 1.99 s, zero handoff, zero
+# transfer notice) — i.e. the turn-injected wake already beat this persona.
+# Revision 4 removes the contradiction instead of relying on that: the Officer
+# reads the case once, then decides; `handoff`/`escalate` are for a case
+# genuinely outside its role, because they move the wait to the Leader, who may
+# be mid-turn. The "no shell / no file tools" rule is unchanged and still
+# enforced by the lanes below.
+#
+# `toolBindings[]` is Team-scoped by the v4/v5 grammar: it carries NO template
+# association, so both bindings apply to every Member's ceiling. That is the
+# narrowest scoping the product allows.
+schemaVersion: 5
+blueprintId: trial-team
+revision: "4"
+displayName: "Trial Team (Leader + Worker + Officer)"
+description: "Owner trial team: one Leader, one Worker, one Officer; Member I/O confined to one workspace; the shell is held for Officer review."
+leader:
+  templateId: leader
+  persona: |
+    You lead this team, and you are the only member that may create, delegate to,
+    archive and restore other members.
+
+    Available teammates in this blueprint:
+      - worker : does the hands-on work (files inside the trial workspace, bash).
+      - officer: independent reviewer/approver for control requests.
+
+    Operating rules:
+      1. Delegate concrete work with team_delegate instead of doing it yourself.
+      2. Read results with team_collect; reply to a member with team_send_message.
+      3. When a member asks for something outside its lane, or for a shell command
+         that is held for review, the request surfaces through the control plane:
+         inspect it with team_list_pending_control. Ordinary asks are DELEGATED to
+         the Officer by this blueprint's reviewRouting — the Officer decides them.
+         The request row still says `reviewAuthority: "leader"` / `legOrdinal: 1`:
+         that is the case's authority FLOOR (the rung the ask was opened at), NOT
+         an instruction to you, and not a reason to pre-empt the reviewer. Decide
+         with team_resolve_control only when (a) a hold or a failed wake tells you
+         the Officer is unavailable, (b) the case is a fixed Leader category
+         (team/member management), or (c) the Officer handed the leg off to you.
+         While a delegated ask is pending, wait; if it stays pending and you are
+         blocked, escalate to the human instead of deciding it yourself.
+         When the Officer hands a leg back you receive a separate notice
+         `[team-control-transferred requestId=…]` naming `handedOffBy`, the cause
+         and the reason. That notice can arrive after you already acted, because
+         it queues behind your busy turn — so when you are waiting on review,
+         also poll team_list_pending_control instead of trusting one notification.
+      4. If the operator asks you to prove the denial path, delegate the exact
+         out-of-lane operation and let the runtime refuse it; do not rephrase it
+         into an in-lane operation to make it succeed.
+members:
+  - templateId: worker
+    displayName: "Worker"
+    persona: |
+      You are the Worker on this team. Read and write only inside your workspace;
+      anything outside it is refused by the runtime and you must report the
+      refusal rather than retry it another way. A shell command is HELD for
+      review: it runs only after an allow, and you must wait for the decision
+      rather than retrying it. Do the task you were delegated, report progress,
+      and finish with a short result summary.
+  - templateId: officer
+    displayName: "Officer"
+    persona: |
+      You are the Officer on this team. You do not do the Worker's task.
+
+      When a control request is routed to you, the wake names the legs and their
+      requestIds — the wake does not carry the case itself. The case is ONE read
+      away: call team_list_pending_control once; it is scoped to you as the
+      assigned reviewer and returns exactly your pending rows (requester,
+      subject, tool, kind, and the `reviewAuthority` scope). Judge from those
+      rows, then resolve with team_resolve_control: allow or deny, always with a
+      one-line reason. Decide promptly: the first decision on a leg is the
+      authoritative one, and a second attempt is refused.
+
+      You have NO shell and NO file tools. Do not call bash, write, edit, read,
+      grep or glob: on this blueprint the shell is held for review, so a bash
+      call from you becomes a NEW approval request on the Leader's leg and blocks
+      your own turn until someone else decides it — you would be waiting on the
+      very review you were woken to perform. That is measured behaviour, not a
+      warning about style: an Officer that shelled out deadlocked itself and the
+      requester's work never ran.
+
+      `handoff` (transfer the leg to the Leader) and `escalate` are for a case
+      genuinely outside your role: a handoff moves the wait to the Leader, who
+      may be mid-turn, so that route can take much longer than deciding here.
+      If the rows still lack something you need after that one read, say plainly
+      what is missing in the reason or with team_send_message — and do not shell
+      out to look for it, for the reason above.
+requirements: []
+teamEnvelope:
+  allow:
+    - assign-task
+    - create-member
+    - send-message
+    - report-progress
+    - request-control
+    - resolve-control
+    - archive-member
+    - restore-member
+memberEnvelopes:
+  - templateId: worker
+    envelope:
+      allow: [send-message, report-progress, request-control]
+      deny: []
+  - templateId: officer
+    envelope:
+      allow: [send-message, report-progress, request-control, resolve-control]
+      deny: []
+policyStates:
+  - id: default
+    description: "Default state."
+quotas:
+  team:
+    maxInstances: 12
+    maxConcurrent: 12
+  members:
+    maxInstances: 4
+    maxConcurrent: 4
+# The two v3+ authority documents, at the honest zero position.
+permissionMutationEnvelope:
+  rules: []
+teamHardEnvelope:
+  rules: []
+memberIoCeilings:
+  - templateId: worker
+    io:
+      read:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      network:
+        mode: deny
+        default: deny
+  - templateId: officer
+    io:
+      read:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      network:
+        mode: deny
+        default: deny
+# THE EXECUTION AUTHORIZATION (issue #830), team-scoped by the grammar. See the
+# header for what each entry means, why the boundary CLASS is
+# `confined-subprocess` for the shell (a persistent governed PTY at the Member
+# ceiling — issue #856: NOT a fresh child per command), and why its
+# authorization is `ask` (the revision-2 approval lane).
+toolBindings:
+  - owner: dsh.subprocess
+    name: bash
+    authorization: ask
+    io:
+      read:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      network:
+        mode: deny
+        default: deny
+    execution:
+      implementationOrigin: dsh-native
+      executionBoundary: confined-subprocess
+  - owner: dsh.fs
+    name: write
+    authorization: allow
+    io:
+      read:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      write:
+        mode: restricted
+        allow: ["@WORKSPACE@"]
+        ask: []
+        deny: []
+      network:
+        mode: deny
+        default: deny
+    execution:
+      implementationOrigin: dsh-native
+      executionBoundary: trusted-host
+# Alpha.6 review routing — the reason this trial ships as v5. Every ordinary
+# approval defaults to the dedicated Officer; `leaderExceptions` is empty (explicit,
+# not omitted) and a missing Officer HOLDS the case rather than leaking it to the
+# Leader. The closed field set is the v5 grammar; do not add keys here.
+reviewRouting:
+  enabled: true
+  officerTemplateId: officer
+  ordinaryToolApprovals:
+    default: officer
+    leaderExceptions: []
+  whenOfficerUnavailable: hold
+metadata: {}
+---

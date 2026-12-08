@@ -136,6 +136,52 @@ export interface AttributedSessionInput {
     readonly text: string;
     /** The relay attribution (the correlation context). */
     readonly attribution: TeamRelayAttribution;
+    /**
+     * issue #871 (additive): the delivery mode the coordinator EXECUTED, so a
+     * port that keeps a discard receipt can name it without re-deriving it from
+     * the rendered text. Absent for ports/callers that do not care.
+     */
+    readonly deliveryMode?: DeliveryMode;
+}
+/**
+ * WHAT THE PORT LEARNED AT ACCEPTANCE (issue #871, additive).
+ *
+ * The receipt used to say only `deliveryMode: direct|mediated`, which every
+ * caller reads as "the recipient has it". It does NOT say WHERE the input
+ * landed: the production port always splices into the recipient's NEXT-TURN
+ * inbox (upstream `followup` = `send(input, 'next-turn')`), so an input
+ * accepted while the recipient's turn is OPEN is queued BEHIND a turn that may
+ * never end — exactly the live trial case where `team_send_message` kept
+ * answering `delivered` while the member was wedged in a dead LLM stream.
+ *
+ * These fields are a SNAPSHOT of the acceptance instant, never a promise about
+ * later processing: `queuedBehindOpenTurn: true` can end a millisecond later
+ * (benign), and it is never retroactively "corrected".
+ */
+export interface SessionInputLanding {
+    /** The inbox queue the input joined (the production port: always `next-turn`). */
+    readonly inboxTarget?: 'next-turn' | 'next-step';
+    /** The recipient agent's status AT the acceptance instant. */
+    readonly recipientStatusAtAcceptance?: 'idle' | 'running' | 'unknown';
+    /** `true` when the input was accepted while a turn was already OPEN, i.e. it
+     *  waits for that turn to end before the recipient can see it. */
+    readonly queuedBehindOpenTurn?: boolean;
+    /**
+     * issue #871 (additive): the input's index in the recipient's `next-turn`
+     * queue AT the acceptance instant (`0` = it is next; `n` = `n` earlier
+     * inputs are ahead of it). Only meaningful together with
+     * `queuedBehindOpenTurn: true`; absent when the port cannot see the queue.
+     * A snapshot, never a promise: the queue drains.
+     */
+    readonly queuedAtIndex?: number;
+    /**
+     * issue #871 (additive): `true` when the recipient's MODEL cannot see this
+     * input until the current turn ends (the direct counterpart of
+     * `queuedBehindOpenTurn`, stated as the consequence rather than the cause).
+     * This is the sentence the live trial was missing: "delivered, but not
+     * visible to the recipient yet". Absent = cannot tell.
+     */
+    readonly visibleAfterTurnEnd?: boolean;
 }
 /**
  * The injected port that delivers attributed input to target sessions.
@@ -169,10 +215,15 @@ export interface SessionInputPort {
      * Resolves when the session has ACCEPTED the input (the delivery
      * success boundary); the recipient's model processing of the input is
      * NOT awaited.
+     *
+     * It MAY resolve with a {@link SessionInputLanding} describing the
+     * acceptance instant (issue #871). Returning `void` stays valid and means
+     * "this port cannot tell" — the receipt then carries no landing fields
+     * instead of a fabricated one.
      * @param input - the relay delivery (lossless JSON shape).
      * @throws when the input could not be delivered.
      */
-    submitAttributedInput(input: AttributedSessionInput): Promise<void>;
+    submitAttributedInput(input: AttributedSessionInput): Promise<void | SessionInputLanding>;
 }
 /** The successful outcome of one send (lossless JSON). */
 export interface SendTeamMessageOutcome {
@@ -199,6 +250,25 @@ export interface SendTeamMessageOutcome {
     readonly deliveredSequence: number;
     /** The request token echoed (audit / correlation identity). */
     readonly requestToken: string;
+    /**
+     * issue #871 (additive): the inbox queue the input joined, when the port
+     * reported it. Absent = the port cannot tell (honest unknown).
+     */
+    readonly landingTarget?: 'next-turn' | 'next-step';
+    /** issue #871 (additive): the recipient status at acceptance. */
+    readonly recipientStatusAtAcceptance?: 'idle' | 'running' | 'unknown';
+    /**
+     * issue #871 (additive): `true` when the input was accepted while a turn was
+     * already OPEN — it waits behind that turn. This is the dimension the live
+     * trial asked for: `status: delivered` no longer stays silent about a relay
+     * that is queued behind a turn which may never end.
+     */
+    readonly queuedBehindOpenTurn?: boolean;
+    /** issue #871 (additive): the input's `next-turn` queue index at acceptance. */
+    readonly queuedAtIndex?: number;
+    /** issue #871 (additive): `true` when the recipient's model cannot see the
+     *  input until the open turn ends (see {@link SessionInputLanding}). */
+    readonly visibleAfterTurnEnd?: boolean;
 }
 /** One recovered pending delivery (lossless JSON). */
 export interface RecoveredDelivery {

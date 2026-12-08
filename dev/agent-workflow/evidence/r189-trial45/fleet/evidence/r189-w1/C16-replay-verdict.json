@@ -1,0 +1,10 @@
+{
+ "sameTokenOuterCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+ "topLevelFailureDiagnostic": null,
+ "nestedFailureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-0r1imfk1lryo' with cause 'MEMBER_ASK_UNENFORCEABLE' \u2014 the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)",
+ "providerCode": "ACTIVATION_OPERATION_FAILED",
+ "expectedByBrief": {
+  "outerCode": "TEAM_RUNTIME_OPERATION_FAILED",
+  "details.failureDiagnostic": "non-empty"
+ }
+}

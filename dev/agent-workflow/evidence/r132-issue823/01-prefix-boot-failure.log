@@ -1,0 +1,14 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/home-prefix823/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3187/?token=t-szJp2cVl2Cy4y3AiilBtllx9MvsG1PEu-Rv2lR3o4
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] bootstrap FAILED: Error: tools.restrict() names unknown global tools "interrupt_agent", "lsp", "pwsh"; known global tools: ask_user_question, bash, create_goal, edit, exit_plan_mode, get_goal, glob, grep, job_kill, job_list, job_output, list_agents, list_subagent_models, office_convert, office_recalculate, office_render, plugin_manager, present, read, read_image, schedule_create, schedule_edit, schedule_list, schedule_view, send_message, skill, subagent, subagent_fork, team_task_create, team_task_get, team_task_list, team_task_update, todo_write, update_goal, wait_agent, web_fetch, web_search, workflow, working_directory, write
+    at Proxy.restrict (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/tools/lib/index.js:466:33)
+    at Object.apply (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/vendor/cordis/lib/index.js:122:36)
+    at applyBuiltInToolDeny (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/home-prefix823/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/tools/src/builtin-deny.js:40:33)
+    at file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/home-prefix823/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/vnext/agent-bindings.mjs:2003:28
+    at async file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/home-prefix823/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/src/plugin/vnext/agent-bindings.mjs:947:18
+    at async raceAbort (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/lib/index.js:1247:10)
+    at async file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/lib/index.js:1591:26
+    at async file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/lib/index.js:611:12
+    at async Proxy.initializeAgent (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/lib/index.js:1582:11)
+    at async file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-next/packages/core/agent-loop/lib/index.js:1703:12

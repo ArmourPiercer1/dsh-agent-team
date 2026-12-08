@@ -1,0 +1,13 @@
+[provision r177-w3] tag worktree: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r169/tag-v0.3.0-trial.37 (07fda2eed)
+[provision r177-w3] installing github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.37 into /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3
++++++++
+Progress: resolved 7, reused 0, downloaded 7, added 7, done
+Done in 24.7s using pnpm v11.7.0
+[provision r177-w3] writing trial profile from the tag (preflight host root: rc5)
+[provision r177-w3] generating adversarial blueprints
+[provision r177-w3] READY world=r177-w3 host=rc5 port=13066 tag=v0.3.0-trial.37
+[provision r177-w3]   home       : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3
+[provision r177-w3]   boot       : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r169/boot-r177-w3.sh   (log it: > /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r169/r177-w3/host.log 2>&1 &)
+[provision r177-w3]   blueprints : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/blueprints
+[provision r177-w3]   workspace  : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/trial-workspace
+[provision r177-w3]   logs       : /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r169/r177-w3

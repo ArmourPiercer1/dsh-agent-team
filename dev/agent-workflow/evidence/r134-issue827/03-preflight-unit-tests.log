@@ -1,0 +1,12 @@
+✔ PASS when the generated layer composes the ancestor terminal provider (26.116221ms)
+✔ NEGATIVE CONTROL: without the ancestor terminal row the install fails loudly, naming terminals (1.526831ms)
+✔ no selected preset is a FAIL, never a silent pass (1.363361ms)
+✔ closed service tables cover every inject of the shipped governed preset (61.853251ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 171.706705

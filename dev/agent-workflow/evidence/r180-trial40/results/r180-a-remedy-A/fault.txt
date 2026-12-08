@@ -1,0 +1,2 @@
+variant=A kept stamps: schema_meta,team_sessions
+removed: member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays

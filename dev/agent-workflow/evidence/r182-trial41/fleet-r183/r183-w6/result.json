@@ -1,0 +1,150 @@
+{
+  "world": "r183-w6",
+  "host": "rc2",
+  "port": 3255,
+  "tag": "v0.3.0-trial.42",
+  "startedAt": "2026-12-06T15:34:54+08:00",
+  "finishedAt": "2026-12-06T15:50:06+08:00",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["A-identity.txt", "A-catalog-list.json", "A-catalog-summary.txt"],
+      "note": "version 0.3.0-trial.42; install.log:18 github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.42; greps 3/3/3; remote mount MOUNTED channel=/team-remote; no BOOT_FAILED; skill root readlink -f inside node_modules; catalog.list 200 rows=5 (four r169-* + trial-team@4 current)"
+    },
+    "B": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["B-create-deny-officer.json", "B-create-legacy-plain.json", "B-projection-deny-officer.json", "B-projection-legacy-plain.json", "B-projection-summary.txt", "B-listRoots.json", "B-domain-before.json", "B-domain-before.txt", "B-domain-after.json", "B-domain-after.txt"],
+      "note": "SUCCESS x2 (http 200); members deny-officer=leader+officer, legacy-plain=leader; team_sessions=5 (anchor + one per each of 4 creates); operations 3/3 COMMITTED, PREPARED 0"
+    },
+    "C": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["C-create-missing.json", "C-create-missing-2.json", "C-residue.txt", "C-domain-after.json"],
+      "note": "message 'blueprint not found in catalog: does-not-exist-xxx'; details.reason domain-error; cause.details {blueprintId,reason=blueprint-not-found} 2/2; residue none"
+    },
+    "D": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["D-get-missing.json", "D-get-missing-2.json", "D-list.json", "D-list-summary.txt"],
+      "note": "same envelope 2/2; result.ok=false, HTTP 200; catalog.list 200, no bogus row"
+    },
+    "E": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["E-get-rev99.json", "E-get-rev99-2.json", "E-create-rev99.json", "E-create-rev99-2.json", "E-residue.txt", "E-domain-after.json"],
+      "note": "both calls 2/2 NOT_FOUND; message 'blueprint not found in catalog: r169-deny-officer'; cause.details.blueprintId present, revision absent (captured, expected absent); residue none"
+    },
+    "F": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": ["F-setup.txt", "F-validator.txt", "F-get-broken.json", "F-get-broken-2.json", "F-create-broken.json", "F-create-broken-2.json", "F-residue.txt", "F-domain-after.json"],
+      "note": "2/2 SOURCE_INVALID, message ends '(source: r182-broken.yaml)'; cause.details path/domainCode=MALFORMED_DTO/sourceName all present; validator REFUSED; no residue; no internal-error"
+    },
+    "F2": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": ["F2-run.txt", "F2-get-frozen.json", "F2-get-frozen-2.json", "F2-list.json", "F2-summary.txt"],
+      "note": "tampered frozen r169-legacy-plain@1; 2/2 SOURCE_INVALID; cause.details domainCode=MALFORMED_DTO, sourceName=blueprint_registry:r169-legacy-plain@1, unknownFields=[bogusTopLevelField]; not internal-error / SNAPSHOT_MISMATCH / version refusal"
+    },
+    "G": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["G-list.json", "G-summary.txt"],
+      "note": "200/ok:true; r182-broken revisionStates[0] migrationState=unreadable with broken text byte-identical to F message; all r169-* and trial-team@4 current, no broken marker"
+    },
+    "H": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_FILE_UNREADABLE",
+      "causeCode": "TEAM_BLUEPRINT_FILE_UNREADABLE",
+      "evidence": ["H0-get-ok.json", "H1-get-eacces.json", "H1-get-eacces-2.json", "H1-list-eacces.json", "H1-get-restored.json", "H2-get-dirname.json", "H2-list.json", "H3-list-dir.json", "H3-list-dir-2.json", "H3-list-restored.json", "H-dir-perms-after.txt"],
+      "note": "H1 FILE_UNREADABLE 2/2, cause.details {name,reason,code}, list same code, restored 200; H2 .yaml-as-dir NOT_FOUND (identity vanished, expectation refined); H3 DIR_UNREADABLE 2/2, restored 200; perms restored 755/644"
+    },
+    "I": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["I-setup.txt", "I-get-v99.json", "I-get-v99-2.json", "I-get-v2.json", "I-get-v2-2.json", "I-list.json", "I-summary.txt"],
+      "note": "I-a: v99 file answers NOT_FOUND 2/2 and is absent from list (expectation refined per addendum); v2 saved file top-level BLUEPRINT_MIGRATION_REQUIRED with cause.details blueprintId/revision/schemaVersion2/migrationState/supportedVersions/sourceFile, listed migration-required no broken; no internal-error"
+    },
+    "I2": {
+      "verdict": "PASS",
+      "code": "BLUEPRINT_MIGRATION_REQUIRED",
+      "causeCode": "BLUEPRINT_MIGRATION_REQUIRED",
+      "evidence": ["I2-run.txt", "I2-get-frozen-v2.json", "I2-get-frozen-v2-2.json", "I2-list.json", "I2-summary.txt"],
+      "note": "frozen r169-deny-officer@1 flipped to schemaVersion 2; 2/2 top-level BLUEPRINT_MIGRATION_REQUIRED; cause.details blueprintId/schemaVersion=2/migrationState=migration-required/origin=frozen; list migration-required no broken; not internal-error/SOURCE_INVALID"
+    },
+    "J": {
+      "verdict": "PASS",
+      "code": "INVALID_BLUEPRINT_ID",
+      "causeCode": "INVALID_BLUEPRINT_ID",
+      "evidence": ["J-get-space.json", "J-get-space-2.json", "J-get-empty.json", "J-get-empty-2.json", "J-get-at.json", "J-get-at-2.json", "J-create-at.json", "J-create-at-2.json", "J-residue.txt"],
+      "note": "'has space' and '' are INVALID_BLUEPRINT_ID with no cause chain; 'boss@1' get+create 2/2 INVALID_BLUEPRINT_ID with cause.details {field:blueprintId}; never NOT_FOUND/SOURCE_INVALID"
+    },
+    "K": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["K-vocabulary.txt", "_cause-details-main.txt", "_cause-details-i2.txt", "_cause-details-f2.txt"],
+      "note": "table in K-vocabulary.txt; the (top-level <- cause) pair is stable 2/2 for every repeated call; internal-error count 0; no absent cause bag on any plugin refusal"
+    },
+    "L": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["L1-presets-list.json", "L1-presets-read-team-standard.json", "L1-presets-read-team-cordis.json", "L1-http.txt", "L1-summary.txt", "L2-revive.txt", "L2-listRoots.json", "L2-roots.txt", "L3-window-1.txt", "L3-window-1.json", "L3-window-2.txt", "L3-window-2.json", "L4-retry-create.json", "L4-summary.txt", "L5-projection.json", "L5-summary.txt"],
+      "note": "presets 200, team-standard/team-cordis not broken (field absent), reads 200, tool-schedule line 32 carries pluginPackages guard; 4 roots revived live=true; boot-window 405@13ms then 200@718ms, 200@320ms; retry 200 with 0 deltas; projection leader+officer / leader"
+    }
+  },
+  "causeDetails": {
+    "C": {"blueprintId": "does-not-exist-xxx", "reason": "blueprint-not-found"},
+    "D": {"blueprintId": "does-not-exist-xxx", "reason": "blueprint-not-found"},
+    "E": {"blueprintId": "r169-deny-officer", "reason": "blueprint-not-found"},
+    "F": {"path": "$.members[0].capabilities.permissions.allow[0].tool", "domainCode": "MALFORMED_DTO", "sourceName": "r182-broken.yaml"},
+    "F2": {"unknownFields": ["bogusTopLevelField"], "domainCode": "MALFORMED_DTO", "sourceName": "blueprint_registry:r169-legacy-plain@1"},
+    "H1": {"name": "r182-io.yaml", "reason": "file-unreadable", "code": "EACCES"},
+    "H2": {"blueprintId": "r182-io", "reason": "blueprint-not-found"},
+    "H3": {"dir": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w6/blueprints", "reason": "dir-unreadable", "code": "EACCES"},
+    "I": {
+      "v99": {"blueprintId": "r182-v99", "reason": "blueprint-not-found"},
+      "v2": {"blueprintId": "r182-v2", "revision": "1", "schemaVersion": 2, "origin": "saved", "migrationState": "migration-required", "supportedVersions": [3, 4, 5], "sourceFile": "r182-v2.yaml"}
+    },
+    "I2": {"blueprintId": "r169-deny-officer", "revision": "1", "schemaVersion": 2, "origin": "frozen", "migrationState": "migration-required", "supportedVersions": [3, 4, 5]},
+    "J": {
+      "has space": null,
+      "": null,
+      "boss@1": {"field": "blueprintId"}
+    }
+  },
+  "portAfter": "000",
+  "unknowns": [],
+  "expectationsWrong": [
+    {
+      "probe": "B",
+      "expected": "main brief: members = Leader + Worker + Officer for r169-deny-officer",
+      "actual": "Leader + Officer (templateIds leader, officer); Lead-only for r169-legacy-plain",
+      "reasoning": "Addendum section B already corrects the main brief: Worker is admitted at delegation time, the Officer is the blueprint's review Officer. Both creates succeeded; verdict stays PASS."
+    },
+    {
+      "probe": "H1",
+      "expected": "addendum: details.cause.details.sourceFile present (file name)",
+      "actual": "no sourceFile key; bag = {\"name\":\"r182-io.yaml\",\"reason\":\"file-unreadable\",\"code\":\"EACCES\"}",
+      "reasoning": "blueprint-source-index.js:123 throws {name, reason:'file-unreadable', code} and dispatch passes the plugin detail bag verbatim (no name->sourceFile mapping). The disclosed file NAME does arrive, under `name`. Code expectation unchanged, verdict PASS."
+    },
+    {
+      "probe": "I",
+      "expected": "main brief: saved file with schemaVersion 99 answers top-level BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED",
+      "actual": "TEAM_BLUEPRINT_NOT_FOUND (2/2) and the file is absent from catalog.list",
+      "reasoning": "Addendum section I-a supersedes the main brief: the identity scan rejects a never-defined version before it becomes an identity, so the version refusal is unreachable through a saved file. The reachable arm (frozen registry row) was exercised as I2 and returns BLUEPRINT_MIGRATION_REQUIRED. No internal-error."
+    }
+  ]
+}

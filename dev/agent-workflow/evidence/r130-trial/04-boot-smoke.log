@@ -1,0 +1,8 @@
+== boot smoke (rc.5 CLI, isolated DSH_HOME, port 3185)
+child=5
+http / => 401
+sigterm_exit=0
+port 3185 free after SIGTERM
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/trial130-home/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3185/?token=W18K0FgqpRrR9fiZApa_nl0aruj6ZBf4wOkt4-o7ogo
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote (late, after 217ms — the connection service appeared after the mount step)

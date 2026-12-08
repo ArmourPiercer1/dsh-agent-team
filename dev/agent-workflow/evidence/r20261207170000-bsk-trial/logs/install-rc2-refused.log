@@ -1,0 +1,12 @@
+# trial profile install attempt against rc.2 host — REFUSED BY DESIGN (2026-12-07T17:03:28+08:00)
+# cmd: TRIAL_PREFLIGHT_HOST_ROOT=/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use DSH_HOME=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207170000-bsk/w1 bash docs/trial/install-trial-profile.sh
+
+TRIAL-PROFILE-PREFLIGHT: FAIL — unsupported trial host; the profile layer was NOT written
+TRIAL-HOST-UNSUPPORTED version=0.2.0-rc.2 supported=0.2.2-rc.5 -> 请用 0.2.2-rc.5（`dsh-v0.2.2-rc.5`）安装试用宿主
+  install: node scripts/provision-next-host.mjs --materialize   # pinned 0.2.2-rc.5 @ 9c2670d3bc -> tests/deepseek-harness-next
+DSH-TRIAL-PREFLIGHT {"schema":"trial-profile-preflight/1","verdict":"FAIL","code":"TRIAL-HOST-UNSUPPORTED","hostVersion":"0.2.0-rc.2","supportedHost":"0.2.2-rc.5"}
+
+## 说明
+- rc.2 宿主本身可以正常启动：`dsh web: http://127.0.0.1:3187/?token=...`，GET / 返回 401（正常未授权），不是 #857 那种起不来。
+- 但 2026-12-07 的试用宿主裁决把 trial profile 的支持窗口钉在 0.2.2-rc.5，rc.2 被 pre-flight 明确拒绝（guard 正常工作，给出可执行指引）。
+- 因此本轮改用 tests/deepseek-harness-next (0.2.2-rc.5 @ 9c2670d3) 继续，新 home = tests/homes/r20261207170000-bsk/w2。

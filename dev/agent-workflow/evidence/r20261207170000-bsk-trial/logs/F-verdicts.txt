@@ -1,0 +1,38 @@
+F — 四个强制检查项（trial v0.3.0-trial.49，peel bb1addc8a）
+
+F1 #862(B) 徽章词表：只出现「已激活」/「{n} 已激活」
+- 团队面板（VOM: C4-governance-before）读到：
+  `leader · 1 已激活`、`Officer · 0 已激活`、`Worker · 1 已激活`、`已激活 暂无动作 1 项待裁决`
+  dock：`团队 1 已激活 · 1 待裁决`
+- 计数校验：C4 VOM 中 `运行中`=0、`活跃`=0、`"Active"`=0、`已激活`=8；
+  D5 VOM 中 `运行中`=0、`活跃`=0、`"Active"`=0、`已激活`=10。
+- 未观察到「运行中」「活跃」或任何英文 Active/Running 徽章。
+- 判定：PASS。
+
+F2 #861(a) hold 通知措辞
+- 本轮 3 次 hold 的通知原文（logs/F-notices.txt）一致给出：
+  `[team-review-hold requestId=…] A Team review is ON HOLD — this is a NOTICE, not an approval request.`
+  `No reviewer was chosen (no Officer wake, no Leader fallback); this notice grants and refuses nothing by itself.`
+  并附 `hold:` / `reason:` / `approvalCase:` / `tool:` 以及 "The hold is durable; it clears when routing names a reviewer,
+  or when a human decides the durable request itself (`team_resolve_control`, recorded with decider.kind=human)"。
+- 用户读到的语义是"这是通知不是审批请求、它本身不授予也不拒绝任何东西" → 与 #861(a) 要求一致。
+- 判定：PASS。
+
+F3 #861(b) 每次 hold 在人工裁决后恰好一条终态通知
+- 通知计数（logs/F-notices.txt）：`[team-review-hold` = 3，`[team-review-hold-resolved` = 3，
+  一一对应：
+  - ctrl-1i11r7s0mcoarh1hlvfyy1yx → resolved decision=allow decisionSequence=19 decidedAt 09:21:12.896Z
+  - ctrl-1u1icyq0i9oo4v0rcvhss0ch → resolved decision=deny
+  - ctrl-03q4fsl1wmvaxi1oev8s31i9 → resolved decision=allow decisionSequence=33 decidedAt 09:30:01.583Z
+  每次 hold 恰好一条 resolved，无重复、无缺漏。
+- 附带观察（与 F3 无关，归 #876）：`[team-work-settled` 只有 3 条
+  （lead-delegate-pwd-t4 / lead-followup-ls / lead-followup-pwd-2），
+  挂起的 `lead-followup-ls-2` 至今没有 settled 通知 —— 通知层是对的，缺的是执行层恢复。
+- 判定：PASS。
+
+F4 #860 MCP 超时
+- 未观察到。
+- 本轮 team 使用 `trial-team` 蓝图 rev 4 + preset `a5sf-governed-member`，Leader/Officer/Worker 均未配置 MCP server
+  （成员描述符 mcp facet 为空），全程没有 MCP 调用，因此没有 15s 超时路径可观察；
+  未对 .48 与 .49 的 MCP 默认行为做任何推断，也未编造 15s。
+- 判定：未观察到。

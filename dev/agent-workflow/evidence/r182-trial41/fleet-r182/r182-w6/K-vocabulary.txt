@@ -1,0 +1,19 @@
+| probe | call | top-level code | details.reason | details.cause.code | internal-error? | stability |
+|---|---|---|---|---|---|---|
+| C | team.create | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | 2/2 identical |
+| D | catalog.get | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | 2/2 identical |
+| E | catalog.get rev99 | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | 2/2 identical |
+| E | team.create rev99 | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | 2/2 identical |
+| F | catalog.get | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no | 2/2 identical |
+| F | team.create | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no | 2/2 identical |
+| F2 | catalog.get frozen | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no | 2/2 identical |
+| H1 | catalog.get EACCES | TEAM_BLUEPRINT_FILE_UNREADABLE | domain-error | TEAM_BLUEPRINT_FILE_UNREADABLE | no | 2/2 identical |
+| H1 | catalog.list EACCES | TEAM_BLUEPRINT_FILE_UNREADABLE | domain-error | TEAM_BLUEPRINT_FILE_UNREADABLE | no | single |
+| H3 | catalog.list dir 000 | TEAM_BLUEPRINT_DIR_UNREADABLE | domain-error | TEAM_BLUEPRINT_DIR_UNREADABLE | no | 2/2 identical |
+| J | catalog.get "has space" | INVALID_BLUEPRINT_ID | — | — | no | single |
+| J | catalog.get "" | INVALID_BLUEPRINT_ID | — | — | no | single |
+| J | catalog.get "boss@1" | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no | 2/2 identical |
+| J | team.create "boss@1" | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no | 2/2 identical |
+| I | catalog.get v2 | BLUEPRINT_MIGRATION_REQUIRED | domain-error | BLUEPRINT_MIGRATION_REQUIRED | no | 2/2 identical |
+| I | catalog.get v99 | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | 2/2 identical |
+| H2 | catalog.get dirname | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | single |

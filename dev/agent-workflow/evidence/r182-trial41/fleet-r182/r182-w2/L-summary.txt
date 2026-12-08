@@ -1,0 +1,18 @@
+L — regression bundle (pass 2, after restart; boot log host-restart.log)
+L1 presets: /api/agentPresets/list 200; team-standard order=60, team-cordis order=61,
+   broken field ABSENT on both (rc2). /api/agentPresets/read both 200;
+   content has `- id: tool-schedule` / `name: '@deepseek-ai/dsh-tool-schedule'`
+   (pluginPackages guard line present).
+L2 revive: 2 pre-existing durable roots revived in-process (ISSUE #826):
+   2b607565-dcc6-4ecb-b260-3759df24432e (deny-officer) and
+   3720a9c5-0313-43c5-add2-09c066bbe047 (legacy-plain); live=true in listRoots.
+L3 boot-window: two team.create calls issued immediately after login/readiness,
+   both HTTP 200: root 04ce14d8-61f3-43bc-b8a0-8ba6a28117f9 wall_ms=560,
+   root 70d56905-4e93-4541-b771-7ebab1d74ec9 wall_ms=194; first /team-remote
+   route probe answered 200 at ms=490. Both roots reappear as revived durable
+   roots in the next boot (host-f2.log lines 9-10) — they persisted.
+L4 retry idempotence: replay of B1 create payload returned ok:true; durable
+   sessions 3 -> 3, members 5 -> 5, operations 2 -> 2 (both COMMITTED), prepared 0,
+   exactly one team_sessions row for root 2b607565.
+L5 members: deny-officer projection = Leader + Officer; legacy-plain = Leader;
+   L3a/L3b = Leader only.

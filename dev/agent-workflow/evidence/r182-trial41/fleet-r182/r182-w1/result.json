@@ -1,0 +1,117 @@
+{
+  "world": "r182-w1",
+  "host": "rc5",
+  "port": 13101,
+  "tag": "v0.3.0-trial.41",
+  "startedAt": "2026-12-06T06:39:32Z",
+  "finishedAt": "2026-12-06T06:49:32Z",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["A-identity.txt", "A-catalog-list.json", "host.log"],
+      "note": "version 0.3.0-trial.41; greps 3/3/3; \"[dsh-agent-team] remote mount: MOUNTED channel=/team-remote\"; 2 skills from home profiles/web/node_modules, readlink -f inside home; BOOT_FAILED/bootstrap FAILED = 0; catalog.list http 200, 5 identities"
+    },
+    "B": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["B-create-deny-officer.json", "B-create-legacy-plain.json", "B-projection-deny-officer.json", "B-projection-legacy-plain.json", "run1-durable-summary.json", "B-listRoots-v3.json"],
+      "note": "both creates SUCCESS; deny-officer members [officer, leader] (2), legacy-plain members [leader] (1); operations all COMMITTED; team_sessions 1->3; PREPARED=0; 2 new workspace sessionIds, no residue from failed creates"
+    },
+    "C": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["C-create-missing.json", "run1-durable-summary.json"],
+      "note": "ok=false; details.reason=\"domain-error\"; message \"blueprint not found in catalog: does-not-exist-xxx\"; details.cause.details absent (brief expected reason=\"blueprint-not-found\"); no residue row/sessionId/PREPARED"
+    },
+    "D": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["D-get-missing.json", "A-catalog-list.json"],
+      "note": "catalog.get ok=false, nonJsonBody absent; list http 200 with no row for does-not-exist-xxx"
+    },
+    "E": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["E-get-rev99.json", "E-create-rev99.json"],
+      "note": "get and create both NOT_FOUND, message \"blueprint not found in catalog: r169-deny-officer\"; details.cause.details absent entirely so revision absent (matches) but blueprintId also absent (expected present)"
+    },
+    "F": {
+      "verdict": "FAIL",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": ["F-get-broken.json", "F-create-broken.json", "F-setup.txt"],
+      "note": "code/message as expected (permission resource ... resource.kind must be one of exact | subtree | any, got \"value\" (source: r182-broken.yaml)), but details.cause.details ABSENT: domainCode/sourceName/path missing; plugin .detail is never surfaced as .details; no internal-error; no residue from failed creates"
+    },
+    "F2": {
+      "verdict": "FAIL",
+      "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "causeCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+      "evidence": ["F2-get-frozen.json", "F2-tamper.txt", "host4.log"],
+      "note": "message \"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-legacy-plain@1)\"; sourceName only inside message text; details.cause.details absent; not SNAPSHOT_MISMATCH/version refusal/internal-error"
+    },
+    "G": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["G-list.json"],
+      "note": "r182-broken revisionStates[0].migrationState=\"unreadable\" with broken sentence identical to F; r169-* and trial-team \"current\"; r182-v2 \"migration-required\""
+    },
+    "H": {
+      "verdict": "PASS",
+      "code": "TEAM_BLUEPRINT_FILE_UNREADABLE",
+      "causeCode": "TEAM_BLUEPRINT_FILE_UNREADABLE",
+      "evidence": ["H1-get-eacces.json", "H1-list-eacces.json", "H2-get-dirname.json", "H3-list-dir.json", "host3.log"],
+      "note": "H1 FILE_UNREADABLE on get+list (2x); H2 identity vanishes -> NOT_FOUND (brief's own refinement, bytes quoted); H3 DIR_UNREADABLE (2x); all restored to 200 afterwards"
+    },
+    "I": {
+      "verdict": "FAIL",
+      "code": "TEAM_BLUEPRINT_NOT_FOUND",
+      "causeCode": "TEAM_BLUEPRINT_NOT_FOUND",
+      "evidence": ["I-get-v99.json", "I-get-v2.json", "I-list.json", "host4.log"],
+      "note": "v2 correct (BLUEPRINT_MIGRATION_REQUIRED; cause.details absent so no migrationState field); v99 answered TEAM_BLUEPRINT_NOT_FOUND instead of BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED and r182-v99 absent from list (saved never-defined schemaVersion dropped as identity-less); no internal-error"
+    },
+    "J": {
+      "verdict": "PASS",
+      "code": "INVALID_BLUEPRINT_ID",
+      "causeCode": "INVALID_BLUEPRINT_ID",
+      "evidence": ["J-create-space.json", "J-create-empty.json", "J-get-at.json", "J-create-at.json"],
+      "note": "\"has space\"/\"\" -> INVALID_BLUEPRINT_ID (must not contain whitespace / must not be empty); \"boss@1\" catalog.get cause INVALID_BLUEPRINT_ID with details.field=blueprintId, team.create only field; never NOT_FOUND/SOURCE_INVALID"
+    },
+    "K": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["K-table.tsv"],
+      "note": "17 rows; every failing call repeated 2x with identical pairs; internal-error none; top<-cause consistent (NOT_FOUND<-NOT_FOUND, SOURCE_INVALID<-SOURCE_INVALID, FILE_UNREADABLE<-FILE_UNREADABLE, DIR_UNREADABLE<-DIR_UNREADABLE, MIGRATION_REQUIRED<-MIGRATION_REQUIRED, INVALID_BLUEPRINT_ID<-INVALID_BLUEPRINT_ID, catalog.get space/empty no cause); cause.details absent for every TeamPluginError"
+    },
+    "L": {
+      "verdict": "PASS",
+      "code": null,
+      "causeCode": null,
+      "evidence": ["L1-presets-list.json", "L1-preset-team-standard.json", "L1-preset-team-cordis.json", "L2-revive.txt", "L2-listRoots.json", "L3-bootwindow.txt", "L3-bootwin-1.json", "L3-bootwin-2.json", "L4-retry-deny-officer.json", "L4-durable-after-retry.json"],
+      "note": "presets list 200, no `broken` field, tool-schedule guard at line 34 both; revive 2 roots (2eb5bdfd..., ba5b360f...) with \"ISSUE #826: revived durable Team root\", listRoots all 5 live:true; boot-window create 200/ok x2 at 1021 ms and 384 ms, 1 attempt, no 405/internal-error; retry idempotent (wrote=false, 3 sessions/5 members/2 ops unchanged, PREPARED=0)"
+    }
+  },
+  "portAfter": "000",
+  "unknowns": [],
+  "expectationsWrong": [
+    {
+      "probe": "B",
+      "expected": "deny-officer team projects Leader+Worker+Officer",
+      "actual": "members [officer, leader] only",
+      "reasoning": "Worker is a member template, not eagerly instantiated; only the declared review Officer is admitted at create time (root.js ensureReviewOfficer). Bytes: B-projection-deny-officer.json roles [\"officer\",\"leader\"]."
+    },
+    {
+      "probe": "I",
+      "expected": "BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED for a saved source declaring schemaVersion 99",
+      "actual": "TEAM_BLUEPRINT_NOT_FOUND; r182-v99 absent from catalog.list",
+      "reasoning": "A saved source whose never-defined schemaVersion cannot be read has no readable identity, so authority keeps it out of the list and answers as not-found (host4.log: \"schemaVersion-unsupported ... identity cannot be read ... kept out of the list\"). Verdict stays FAIL because the expected code never appeared; record kept so the consolidator can decide whether the brief or the product should change."
+    }
+  ]
+}

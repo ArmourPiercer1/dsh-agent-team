@@ -1,0 +1,22 @@
+checked_at=2026-12-06T10:36:46Z
+--- /work/report.md
+ls: cannot access '/work/report.md': No such file or directory
+--- trial-workspace listing
+total 64
+drwxr-xr-x 2 armourpiercer armourpiercer 4096 Dec  6 18:28 .
+drwxr-xr-x 9 armourpiercer armourpiercer 4096 Dec  6 18:24 ..
+-rw------- 1 armourpiercer armourpiercer 4392 Dec  6 18:26 probe-b-running.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-01.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-02.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-03.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-04.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-05.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-06.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-07.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-08.txt
+-rw------- 1 armourpiercer armourpiercer 1492 Dec  6 18:28 probe-b-step-09.txt
+-rw------- 1 armourpiercer armourpiercer 1592 Dec  6 18:28 probe-b-step-10.txt
+-rw------- 1 armourpiercer armourpiercer 1592 Dec  6 18:28 probe-b-step-11.txt
+-rw------- 1 armourpiercer armourpiercer 1592 Dec  6 18:28 probe-b-step-12.txt
+--- C03 projection members (templateId list)
+inst-leader/leader

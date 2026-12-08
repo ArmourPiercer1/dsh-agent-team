@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"rpc-1796555433877996246-2","result":{"ok":false,"error":{"code":"gateway/bad-request","message":"session page through seq 99000000 is past cursor 21","details":{}}}}

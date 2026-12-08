@@ -1,0 +1,344 @@
+[
+ {
+  "sample": 1,
+  "ts": "2026-12-06T12:42:01.959Z",
+  "members": [
+   {
+    "instanceId": "inst-0bko4hx1wtxk",
+    "label": "Officer",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:38:30.766Z"
+   },
+   {
+    "instanceId": "inst-10kf9n30g2sz",
+    "label": "w-1",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:38:30.766Z"
+   },
+   {
+    "instanceId": "inst-leader",
+    "label": "leader",
+    "lifecycle": "RUNNING",
+    "lastActivityAt": "2026-12-06T12:38:30.766Z"
+   }
+  ],
+  "runningSessions": [],
+  "roots": [
+   {
+    "rootSessionId": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:32:41.914Z",
+    "generation": 24,
+    "memberCount": 2,
+    "live": true
+   },
+   {
+    "rootSessionId": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+    "blueprintId": "r186.ask.unenforceable",
+    "revision": "1",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:33:25.503Z",
+    "generation": 2,
+    "memberCount": 0,
+    "live": true
+   },
+   {
+    "rootSessionId": "team-root",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:27:51.314Z",
+    "generation": 3,
+    "memberCount": 1,
+    "live": true
+   }
+  ]
+ },
+ {
+  "sample": 2,
+  "ts": "2026-12-06T12:42:01.960Z",
+  "members": [
+   {
+    "instanceId": "inst-0bko4hx1wtxk",
+    "label": "Officer",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:38:40.854Z"
+   },
+   {
+    "instanceId": "inst-10kf9n30g2sz",
+    "label": "w-1",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:38:40.854Z"
+   },
+   {
+    "instanceId": "inst-leader",
+    "label": "leader",
+    "lifecycle": "RUNNING",
+    "lastActivityAt": "2026-12-06T12:38:40.854Z"
+   }
+  ],
+  "runningSessions": [],
+  "roots": [
+   {
+    "rootSessionId": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:32:41.914Z",
+    "generation": 24,
+    "memberCount": 2,
+    "live": true
+   },
+   {
+    "rootSessionId": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+    "blueprintId": "r186.ask.unenforceable",
+    "revision": "1",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:33:25.503Z",
+    "generation": 2,
+    "memberCount": 0,
+    "live": true
+   },
+   {
+    "rootSessionId": "team-root",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:27:51.314Z",
+    "generation": 3,
+    "memberCount": 1,
+    "live": true
+   }
+  ]
+ },
+ {
+  "sample": 3,
+  "ts": "2026-12-06T12:42:01.960Z",
+  "members": [
+   {
+    "instanceId": "inst-0bko4hx1wtxk",
+    "label": "Officer",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:38:50.936Z"
+   },
+   {
+    "instanceId": "inst-10kf9n30g2sz",
+    "label": "w-1",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:38:50.936Z"
+   },
+   {
+    "instanceId": "inst-leader",
+    "label": "leader",
+    "lifecycle": "RUNNING",
+    "lastActivityAt": "2026-12-06T12:38:50.936Z"
+   }
+  ],
+  "runningSessions": [],
+  "roots": [
+   {
+    "rootSessionId": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:32:41.914Z",
+    "generation": 24,
+    "memberCount": 2,
+    "live": true
+   },
+   {
+    "rootSessionId": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+    "blueprintId": "r186.ask.unenforceable",
+    "revision": "1",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:33:25.503Z",
+    "generation": 2,
+    "memberCount": 0,
+    "live": true
+   },
+   {
+    "rootSessionId": "team-root",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:27:51.314Z",
+    "generation": 3,
+    "memberCount": 1,
+    "live": true
+   }
+  ]
+ },
+ {
+  "sample": 4,
+  "ts": "2026-12-06T12:42:01.961Z",
+  "members": [
+   {
+    "instanceId": "inst-0bko4hx1wtxk",
+    "label": "Officer",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:39:01.013Z"
+   },
+   {
+    "instanceId": "inst-10kf9n30g2sz",
+    "label": "w-1",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:39:01.013Z"
+   },
+   {
+    "instanceId": "inst-leader",
+    "label": "leader",
+    "lifecycle": "RUNNING",
+    "lastActivityAt": "2026-12-06T12:39:01.013Z"
+   }
+  ],
+  "runningSessions": [],
+  "roots": [
+   {
+    "rootSessionId": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:32:41.914Z",
+    "generation": 24,
+    "memberCount": 2,
+    "live": true
+   },
+   {
+    "rootSessionId": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+    "blueprintId": "r186.ask.unenforceable",
+    "revision": "1",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:33:25.503Z",
+    "generation": 2,
+    "memberCount": 0,
+    "live": true
+   },
+   {
+    "rootSessionId": "team-root",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:27:51.314Z",
+    "generation": 3,
+    "memberCount": 1,
+    "live": true
+   }
+  ]
+ },
+ {
+  "sample": 5,
+  "ts": "2026-12-06T12:42:01.961Z",
+  "members": [
+   {
+    "instanceId": "inst-0bko4hx1wtxk",
+    "label": "Officer",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:39:11.089Z"
+   },
+   {
+    "instanceId": "inst-10kf9n30g2sz",
+    "label": "w-1",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:39:11.089Z"
+   },
+   {
+    "instanceId": "inst-leader",
+    "label": "leader",
+    "lifecycle": "RUNNING",
+    "lastActivityAt": "2026-12-06T12:39:11.089Z"
+   }
+  ],
+  "runningSessions": [],
+  "roots": [
+   {
+    "rootSessionId": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:32:41.914Z",
+    "generation": 24,
+    "memberCount": 2,
+    "live": true
+   },
+   {
+    "rootSessionId": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+    "blueprintId": "r186.ask.unenforceable",
+    "revision": "1",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:33:25.503Z",
+    "generation": 2,
+    "memberCount": 0,
+    "live": true
+   },
+   {
+    "rootSessionId": "team-root",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:27:51.314Z",
+    "generation": 3,
+    "memberCount": 1,
+    "live": true
+   }
+  ]
+ },
+ {
+  "sample": 6,
+  "ts": "2026-12-06T12:42:01.962Z",
+  "members": [
+   {
+    "instanceId": "inst-0bko4hx1wtxk",
+    "label": "Officer",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:39:21.167Z"
+   },
+   {
+    "instanceId": "inst-10kf9n30g2sz",
+    "label": "w-1",
+    "lifecycle": "SETTLED",
+    "lastActivityAt": "2026-12-06T12:39:21.167Z"
+   },
+   {
+    "instanceId": "inst-leader",
+    "label": "leader",
+    "lifecycle": "RUNNING",
+    "lastActivityAt": "2026-12-06T12:39:21.167Z"
+   }
+  ],
+  "runningSessions": [],
+  "roots": [
+   {
+    "rootSessionId": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:32:41.914Z",
+    "generation": 24,
+    "memberCount": 2,
+    "live": true
+   },
+   {
+    "rootSessionId": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+    "blueprintId": "r186.ask.unenforceable",
+    "revision": "1",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:33:25.503Z",
+    "generation": 2,
+    "memberCount": 0,
+    "live": true
+   },
+   {
+    "rootSessionId": "team-root",
+    "blueprintId": "trial-team",
+    "revision": "4",
+    "defaultWorkspace": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w3/trial-workspace",
+    "createdAt": "2026-12-06T12:27:51.314Z",
+    "generation": 3,
+    "memberCount": 1,
+    "live": true
+   }
+  ]
+ }
+]

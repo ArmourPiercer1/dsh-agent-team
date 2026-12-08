@@ -1,0 +1,7 @@
+list_ok=true presets=[{"id":"standard","order":1,"isDefault":true},{"id":"ptc","order":2,"isDefault":false},{"id":"minimal","order":3,"isDefault":false},{"id":"cordis","order":4,"isDefault":false},{"id":"a5sf-governed-member","order":50,"isDefault":false},{"id":"team-standard","order":60,"isDefault":false},{"id":"team-cordis","order":61,"isDefault":false}]
+--- team-standard read_ok=true lines=100
+team-standard list_entry={"id":"team-standard","order":60,"isDefault":false} broken_field_present=false
+team-standard tool-schedule=[[32,"- id: tool-schedule"],[33,"  name: '@deepseek-ai/dsh-tool-schedule'"],[34,"  disabled: !!js ctx.get('pluginPackages')?.packageOf(\"@deepseek-ai/dsh-tool-schedule\", baseUrl) === undefined"]] tool-office=[[97,"- id: tool-office"],[98,"  name: '@deepseek-ai/dsh-tool-office'"],[99,"  disabled: !!js ctx.get('pluginPackages')?.packageOf(\"@deepseek-ai/dsh-tool-office\", baseUrl) === undefined"]]
+--- team-cordis read_ok=true lines=97
+team-cordis list_entry={"id":"team-cordis","order":61,"isDefault":false} broken_field_present=false
+team-cordis tool-schedule=[[32,"- id: tool-schedule"],[33,"  name: '@deepseek-ai/dsh-tool-schedule'"],[34,"  disabled: !!js ctx.get('pluginPackages')?.packageOf(\"@deepseek-ai/dsh-tool-schedule\", baseUrl) === undefined"]] tool-office=[]

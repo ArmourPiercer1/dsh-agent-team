@@ -1,0 +1,71 @@
+{
+ "operations": {
+  "op-0a90hps0sqeuf30i98vsa1nm": {
+   "phase": "COMMITTED",
+   "rootSessionId": "team-root",
+   "instanceId": "inst-0se2hmp1dfk5",
+   "label": "Officer",
+   "updatedAt": "2026-12-06T10:20:13.493Z"
+  },
+  "op-00gv0241jl98rx0tx3pji0d1": {
+   "phase": "COMMITTED",
+   "rootSessionId": "session-924351e0-a737-4376-a728-c4fa890a183c",
+   "instanceId": "inst-0dsffgz12cg2",
+   "label": "Officer",
+   "updatedAt": "2026-12-06T10:22:07.904Z"
+  },
+  "op-1x4kors0ieq99j05kej92128": {
+   "phase": "COMMITTED",
+   "rootSessionId": "team-root",
+   "instanceId": "inst-0rw2bzi15up9",
+   "label": "worker-b",
+   "updatedAt": "2026-12-06T10:24:57.658Z"
+  },
+  "op-112kuel11hglh80ixvneb19a": {
+   "phase": "PREPARED",
+   "rootSessionId": "session-4f03673d-52a1-4a8f-9aae-783594729e13",
+   "instanceId": "inst-13ow9lc11ru7",
+   "label": "c03-bash",
+   "updatedAt": "2026-12-06T10:31:25.945Z"
+  },
+  "op-18b26e40313jh11ktdumy0nt": {
+   "phase": "PREPARED",
+   "rootSessionId": "session-4f03673d-52a1-4a8f-9aae-783594729e13",
+   "instanceId": "inst-1qal8fk0a7cx",
+   "label": "c03-replay",
+   "updatedAt": "2026-12-06T10:32:30.791Z"
+  }
+ },
+ "member_instances": {
+  "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"team-root\"}": {
+   "rootSessionId": "team-root",
+   "templateId": "leader",
+   "lifecycle": null
+  },
+  "{\"instanceId\":\"inst-0se2hmp1dfk5\",\"rootSessionId\":\"team-root\"}": {
+   "rootSessionId": "team-root",
+   "templateId": "officer",
+   "lifecycle": "SETTLED"
+  },
+  "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"session-4f03673d-52a1-4a8f-9aae-783594729e13\"}": {
+   "rootSessionId": "session-4f03673d-52a1-4a8f-9aae-783594729e13",
+   "templateId": "leader",
+   "lifecycle": null
+  },
+  "{\"instanceId\":\"inst-leader\",\"rootSessionId\":\"session-924351e0-a737-4376-a728-c4fa890a183c\"}": {
+   "rootSessionId": "session-924351e0-a737-4376-a728-c4fa890a183c",
+   "templateId": "leader",
+   "lifecycle": null
+  },
+  "{\"instanceId\":\"inst-0dsffgz12cg2\",\"rootSessionId\":\"session-924351e0-a737-4376-a728-c4fa890a183c\"}": {
+   "rootSessionId": "session-924351e0-a737-4376-a728-c4fa890a183c",
+   "templateId": "officer",
+   "lifecycle": "CREATED"
+  },
+  "{\"instanceId\":\"inst-0rw2bzi15up9\",\"rootSessionId\":\"team-root\"}": {
+   "rootSessionId": "team-root",
+   "templateId": "worker",
+   "lifecycle": "SETTLED"
+  }
+ }
+}

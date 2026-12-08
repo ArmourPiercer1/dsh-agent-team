@@ -1,0 +1,158 @@
+{
+  "world": "r188-w2",
+  "host": "DSH 0.2.0-rc.2",
+  "tag": "v0.3.0-trial.44",
+  "plugin": "dsh-agent-team@0.3.0-trial.44",
+  "port": 3291,
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "rootSessionId": "session-3be82910-1757-40c8-8b19-871ebf937e6e",
+      "mintedByClient": true,
+      "noSessionCreate": true,
+      "teamCreate": {"ok": true, "wrote": true, "admissionCode": "ADMISSION_OPEN", "contentHash": "sha256:8bc6531b…b25fb"},
+      "workspaceSessionIdsImmediatelyContainsRoot": true,
+      "listRootsHasRoot": true,
+      "listRootsDefaultWorkspace": "<WT>/tests/homes/r188-w2/trial-workspace",
+      "sessionEvents": {"http": 404, "body": "not found", "note": "rc.2 无 session/events；按已知差异改用 session/page"},
+      "sessionPageBeforeRestart": {"count": 3, "kinds": ["permission/preset", "sandbox/mode", "approval/policy"]},
+      "sessionPageAfterRestart": {"count": 3, "kinds": ["permission/preset", "sandbox/mode", "approval/policy"]},
+      "workspaceRootsSurviveRestart": true
+    },
+    "B": {
+      "verdict": "PASS",
+      "teamSessionId": "session-5654c9a9-5b8d-484f-82cf-cb4142c9dce3",
+      "instanceId": "inst-1f0i8cv1ep8b",
+      "childSessionId": "session-team-child-0aa2da0fb59d0f15820981bd0081e30b",
+      "runningObservedBeforeMutation": true,
+      "mutationId": "c196feb5-254d-4c7a-9d22-e6fc6b46830a",
+      "mutationAttempt1": {"changed": false, "reason": "mutation-proposal-pending"},
+      "interventionId": "int-case-0y59ib11p1fc3o08oc55r0sb",
+      "interventionAct": "allow",
+      "mutationAttempt2": {"changed": true, "changedAt": "2026-12-06T11:10:33.654Z"},
+      "runningAtChange": true,
+      "notice": {
+        "seq": 21,
+        "type": "agent/inbox/spliced",
+        "target": "next-step",
+        "header": "[team-perm-changed team=session-5654c9a9… instance=inst-1f0i8cv1ep8b generation=1]",
+        "records": 22,
+        "permChangedHits": 1
+      }
+    },
+    "C": {
+      "verdict": "PASS",
+      "verdictCaveat": "拒绝发生在 member.create 而非 brief 指定的 team.create；team.create 本身成功并创建 leader 行。码值逐条满足本轮判定重点。",
+      "fixture": "C-ask-unenforceable.yaml",
+      "fixtureSha256": "24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc",
+      "catalogLoad": "OK (current)",
+      "teamCreate": {"ok": true, "rootSessionId": "session-e24b1fcf-f593-4948-bd1b-be9c53eb50d7", "unexpected": "brief 预期此处拒绝，实际成功"},
+      "rejectionRpc": "team-remote member.create v9",
+      "rejection": {
+        "http": 200,
+        "ok": false,
+        "errorCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+        "causeCode": "TEAM_RUNTIME_POLICY_RESOLUTION_FAILED",
+        "detailsCauseCode": "MEMBER_ASK_UNENFORCEABLE",
+        "causeName": "TeamServiceInstallError",
+        "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+        "source": "activation-provider",
+        "instanceId": "inst-1m081an14o2w",
+        "notCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+        "messageNamesTemplate": "worker",
+        "messageNamesTool": "write",
+        "messageNamesPath": "/work/report.md",
+        "messageNamesCeiling": "memberIoCeilings[0].io.write (mode 'restricted', allow [\"/work\"])",
+        "messageNamesAuthoringFix": true
+      },
+      "projectionMembers": ["inst-leader:leader:RUNNING"],
+      "workerMemberPresent": false,
+      "interventions": [],
+      "fileAbsent": ["/work/report.md", "trial-workspace/report.md", "trial-workspace/work/report.md"],
+      "childSessionBindingForRejectedInstance": false,
+      "residue": {"operationId": "op-1k35hrs0ajondd0bxy0oe0cy", "phase": "PREPARED", "intent": "provision-member-instance"}
+    },
+    "D": {
+      "verdict": "PASS",
+      "fixture": "D-ask-without-control.yaml",
+      "fixtureSha256": "c269fb2e8a3a7348357eed7c66d17e3d8232b2f554d3cdd22f0daa7c9b667d10",
+      "catalogList": {"present": true, "migrationState": "unreadable", "brokenMentionsRequestControl": true},
+      "catalogGet": {
+        "ok": false,
+        "errorCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+        "detailsCauseCode": "MEMBER_ASK_WITHOUT_CONTROL",
+        "path": "$.memberEnvelopes[0].envelope.allow",
+        "askTools": ["write"],
+        "sourceName": "D-ask-without-control.yaml"
+      },
+      "teamCreateSameRejection": true,
+      "rootCreated": false
+    },
+    "E": {"verdict": "PASS"},
+    "E1": {
+      "verdict": "PASS",
+      "teamSessionId": "session-02d1f086-cc0f-45c2-a941-2056e9721e95",
+      "singlePrompt": {"accepted": true},
+      "leaderCreatedWorker": "inst-1w8alxt1teqa",
+      "leaderCreatedOfficer": "inst-1l8tgi31h0sf",
+      "ledger": [
+        {"seq": 18, "type": "control-request-recorded", "requestId": "ctrl-0ycanx81g8fgpb0rmkh0a00k", "case": "case-02yxk530jeisew0j23hy108r"},
+        {"seq": 19, "type": "team-review-wake-routed"},
+        {"seq": 20, "type": "team-review-wake-delivered"},
+        {"seq": 21, "type": "control-decision-recorded", "decision": "allow"},
+        {"seq": 22, "type": "activity-interval-closed", "progress": "completed"},
+        {"seq": 23, "type": "member-lifecycle-changed", "from": "RUNNING", "to": "SETTLED", "body": "stdout:\n\n```\nhello\n```\n\nexit code: 0"}
+      ],
+      "officerResolveAt": "2026-12-06T11:12:13.377Z",
+      "workerBashResultAt": "2026-12-06T11:12:13.780Z",
+      "workerBashResultText": "hello\nEXIT_CODE=0\n[Command finished with exit code 0]",
+      "operations": {"count": 2, "phases": ["COMMITTED", "COMMITTED"], "prepared": 0},
+      "interventions": []
+    },
+    "E2": {
+      "verdict": "PASS",
+      "list": [{"id": "team-standard", "order": 60}, {"id": "team-cordis", "order": 61}],
+      "read": {
+        "team-standard": {"http": 200, "chars": 5489, "lines": 100},
+        "team-cordis": {"http": 200, "chars": 5376, "lines": 97}
+      },
+      "bothStartWithPersonaYaml": true,
+      "notEmptyShells": true
+    },
+    "G": {
+      "verdict": "FAIL",
+      "samples": 6,
+      "intervalSeconds": 10,
+      "window": {"first": "2026-12-06T11:12:19.318Z", "last": "2026-12-06T11:13:09.863Z"},
+      "officer": "SETTLED (6/6)",
+      "worker": "SETTLED (6/6)",
+      "leader": {"lifecycle": "RUNNING (6/6)", "childSessionId": null, "sessionRunning": "true in samples 1-2, absent in 3-6"},
+      "sessionListRunningRoot": "session-02d1f086-cc0f-45c2-a941-2056e9721e95 in samples 1-2 only; none in 3-6",
+      "pendingControlCount": 0,
+      "operationsAllCommitted": true,
+      "gLiteralCriterion": "FAIL: 一个成员行（leader）在任务完成后持续显示 RUNNING 且无对应活 turn",
+      "guiClaim": "UNKNOWN — 不声称 GUI 徽标已修好或已坏；只观测到投影数据源如此"
+    },
+    "F": {
+      "verdict": "PASS",
+      "realBrowserGuiOpened": false,
+      "noScreenshots": true,
+      "basis": ["HTTP 响应字节", "宿主 console 文本", "落盘 JSON", "port/ss"]
+    }
+  },
+  "unknowns": [
+    {"id": "a", "probe": "A", "item": "rc.2 上 session/events|state|wait 均为 404（本世界实测 session/events 404），只能用 session/page 取证；brief 原定的 events 刷新校验无法按原样执行。"},
+    {"id": "b", "probe": "C", "item": "brief 预期拒绝出现在 team.create；实际 team.create 成功（创建 leader 行），拒绝出现在 member.create v9。按产品当前契约记为偏差，不据此改判码值；同时 team_domain 留下 op-1k35hrs0ajondd0bxy0oe0cy/PREPARED 残留，已如实记录。"},
+    {"id": "c", "probe": "G", "item": "未打开真实浏览器 GUI，无法确定徽标实际读取哪个字段（member.lifecycle / session.running / 其他），因此 G 只断言投影数据源；GUI 是否显示为运行中属未知。"},
+    {"id": "d", "probe": "A/B/E", "item": "世界在交接时已存在 team-root（成员 inst-0se2hmp1dfk5），非本轮创建；A 期间还产生第一次尝试的 root session-03fa9c4d-…（throughSeq 参数错误后重试），均已保留不删。"},
+    {"id": "e", "probe": "B", "item": "caller.humanId 必须等于 root 会话；brief 中的 caller 写法会被拒。本轮与 r186 同法以 root humanId 提交，语义等价但不完全按 brief 字面执行。"},
+    {"id": "f", "probe": "E1", "item": "worker 的 bash 结果与 Officer 决策时间戳来自两个不同会话页；顺序由时间戳与 ledger fact 序共同支撑，无跨会话强一致快照。"}
+  ],
+  "portAfter": {"port": 3291, "value": "000", "ss": "EMPTY", "at": "2026-12-06T11:15:05Z"},
+  "notes": [
+    "8 次 boot，每次 setsid 起、kill 整组；最终端口释放。",
+    "证据目录无原始 token：grep -rlE 'token=[A-Za-z0-9._-]{12,}' 结果为 NO_RAW_TOKEN；host-*.log 落盘前已 REDACTED。",
+    "未修改任何 tracked 文件，未执行 git 操作，未触碰 :3080 / ~/.dsh / ~/.bsk / 其他 world。",
+    "C 的判定重点是外层 TEAM_RUNTIME_POLICY_RESOLUTION_FAILED + MEMBER_ASK_UNENFORCEABLE，而未出现 DURABLE_WRITE_FAILED —— 已满足。"
+  ]
+}

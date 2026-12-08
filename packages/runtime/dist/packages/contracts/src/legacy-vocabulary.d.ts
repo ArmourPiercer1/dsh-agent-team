@@ -6,7 +6,7 @@
  * and expressed Team coordination facts as Team-specific DSH SessionEvents
  * (`team/member-bound`, `team/progress`, `team/control-request`,
  * `team/control-decision`, `team/message`) written into the upstream
- * session log. Both are exactly what vNext must not do:
+ * session log. Both are exactly what Team mode must not do:
  *
  * - the legacy `memberId` authority is the acceptance-criterion anti-pattern
  *   of P3-T1 (contracts must not carry legacy MemberId authority);
@@ -16,14 +16,14 @@
  *
  * What this module provides:
  *
- * - `LEGACY_FORBIDDEN_FIELDS` — field names that no vNext DTO may carry
+ * - `LEGACY_FORBIDDEN_FIELDS` — field names that no Team-mode DTO may carry
  *   (`memberId`). DTO parsers reject them with `LEGACY_MEMBER_ID_REJECTED`.
  * - `LEGACY_TEAM_SESSION_EVENT_NAMES` — the legacy event vocabulary,
  *   frozen as DETECTION vocabulary only: it exists so the read-only legacy
  *   import path (invariant 65: existing legacy Team Sessions are read-only,
  *   never auto-migrated) can recognize legacy records, and so any attempt
- *   to emit a name from this list through a vNext surface fails with
- *   `LEGACY_TEAM_SESSION_EVENT_REJECTED`. vNext itself defines NO team
+ *   to emit a name from this list through a Team-mode surface fails with
+ *   `LEGACY_TEAM_SESSION_EVENT_REJECTED`. Team mode itself defines NO team
  *   session event names in this contract.
  *
  * Pure module: no I/O, no live Agent, no runtime environment assumptions.
@@ -31,15 +31,15 @@
  */
 import type { RemoteSafeRecord } from './remote-safe.js';
 /**
- * Field names that no vNext DTO or record may carry. Their presence means
+ * Field names that no Team-mode DTO or record may carry. Their presence means
  * the value carries the legacy `memberId` identity authority.
  */
 export declare const LEGACY_FORBIDDEN_FIELDS: readonly string[];
 /**
  * The legacy Team SessionEvent vocabulary (frozen fork `packages/team`).
  *
- * DETECTION ONLY. vNext has no Team SessionEvents (invariant 42); these
- * names appear in vNext code solely to recognize and reject legacy values
+ * DETECTION ONLY. Team mode has no Team SessionEvents (invariant 42); these
+ * names appear in Team-mode code solely to recognize and reject legacy values
  * on the read-only import path.
  */
 export declare const LEGACY_TEAM_SESSION_EVENT_NAMES: readonly string[];
@@ -53,7 +53,7 @@ export declare function isLegacyTeamSessionEventName(name: unknown): boolean;
  * Assert that `name` is not a legacy Team SessionEvent name.
  * @param name - the event name to check.
  * @throws `LEGACY_TEAM_SESSION_EVENT_REJECTED` when the name is a legacy
- *   Team SessionEvent name (vNext has no such vocabulary, invariant 42).
+ *   Team SessionEvent name (Team mode has no such vocabulary, invariant 42).
  */
 export declare function assertNotLegacyTeamSessionEvent(name: unknown): void;
 /**

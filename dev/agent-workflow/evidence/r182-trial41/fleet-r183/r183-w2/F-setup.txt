@@ -1,0 +1,10 @@
+sed_resource_kind_substitutions=0 (0 means sed matched nothing)
+hand_edit_used=yes
+== header intact ==
+2:schemaVersion: 5
+3:blueprintId: r182-broken
+4:revision: "1"
+== validator after sed ==
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=r182-broken revision=1 schemaVersion=5 contentHash=sha256:3ff51b1399fc9986f259dc0c863f21ab651607f39ac474ac92a67bac8d8bb01d file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/blueprints/r182-broken.yaml
+== validator final ==
+BLUEPRINT-VALIDATE REFUSED code=MALFORMED_DTO file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/blueprints/r182-broken.yaml message=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "value"

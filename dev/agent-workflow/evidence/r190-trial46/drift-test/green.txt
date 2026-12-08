@@ -1,0 +1,13 @@
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/runtime/test/p6t1-recovery.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+ ✓ packages/runtime/test/p6t1-recovery.test.ts (38 tests) 8ms
+
+ Test Files  1 passed (1)
+      Tests  38 passed (38)
+   Start at  21:30:03
+   Duration  1.14s (transform 760ms, setup 78ms, import 972ms, tests 8ms, environment 0ms)
+

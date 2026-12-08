@@ -106,6 +106,38 @@ export const TEAM_PLUGIN_ERROR_CODES = {
      */
     TEAM_BLUEPRINT_FILE_UNREADABLE: 'TEAM_BLUEPRINT_FILE_UNREADABLE',
     /**
+     * ISSUE #839 (issue #2 blueprint-loading, plan BP4) — the requested
+     * `(blueprintId[, revision])` names no identity in the LIVE catalog (the
+     * frozen rows ∪ the saved sources ∪ the bootstrap anchor). The request is
+     * WELL-FORMED and the thing it names does not (or no longer) exist: the
+     * operator's next action is to pick another id / refresh the list, not to
+     * look for a broken request. Distinct from the domain catalog's shared
+     * `MALFORMED_DTO` `blueprint-not-found` wording, which the runtime
+     * authority translates here so the wire carries the distinction. NOT an
+     * I/O code and NOT a parse code: no file was read and no document was
+     * judged (the bright line vs `TEAM_BLUEPRINT_SOURCE_INVALID`).
+     */
+    TEAM_BLUEPRINT_NOT_FOUND: 'TEAM_BLUEPRINT_NOT_FOUND',
+    /**
+     * ISSUE #839 (issue #2 blueprint-loading, plan BP4) — the authority FOUND
+     * the source (a readable saved file on disk, or a frozen
+     * `blueprint_registry` row) and could READ it, but its bytes do not
+     * strong-parse into a `TeamBlueprint` (YAML syntax error, schema
+     * violation, unknown field). The operator's next action is to REPAIR THE
+     * DOCUMENT, which is why this must not surface as a malformed request.
+     * `details` preserves the original domain `TeamContractError` code
+     * (`domainCode`) and `details`, plus `sourceName`, so no diagnostic
+     * information is lost in the translation.
+     *
+     * THE BRIGHT LINE: strictly a CONTENT failure. A file that cannot be read
+     * at all keeps `TEAM_BLUEPRINT_FILE_UNREADABLE`, a directory scan failure
+     * keeps `TEAM_BLUEPRINT_DIR_UNREADABLE`; neither is widened by this code.
+     * It deliberately replaces the old `MALFORMED_DTO` for stored-document
+     * parse failures, so the wire no longer blames the request for a broken
+     * file.
+     */
+    TEAM_BLUEPRINT_SOURCE_INVALID: 'TEAM_BLUEPRINT_SOURCE_INVALID',
+    /**
      * BP3 — two SAVED sources (two files in the blueprintDir) declare the
      * same `(blueprintId, revision)` pair (plan §7.3: fail loud duplicate).
      * SHADOW, not duplicate: a frozen registry row or the pinned bootstrap
@@ -129,6 +161,59 @@ export const TEAM_PLUGIN_ERROR_CODES = {
      * revision instead (plan §6.2 crash rule — the stored row stays).
      */
     TEAM_BLUEPRINT_REVISION_FROZEN: 'TEAM_BLUEPRINT_REVISION_FROZEN',
+    /**
+     * ISSUE #823 (round 132) — a `capabilities.builtinToolDeny` name is not in
+     * the profile's REAL denyable surface (the global tools ∪ the agent's
+     * inherited preset tools). Authoring-time refusal (intent.probe /
+     * validate-save) and the boot-time drop record both carry this code, with
+     * the name and its reason (`preset/agent-scope tool: not denyable here` or
+     * `not loaded in this profile`). No hardcoded allowlist: the surface is read
+     * from the live tool service.
+     */
+    TEAM_PLUGIN_TOOL_DENY_UNKNOWN_NAME: 'TOOL_DENY_UNKNOWN_NAME',
+    /**
+     * ISSUE #823 (round 132) — no readable denyable tool surface was available,
+     * so a non-empty `builtinToolDeny` could not be validated. Refused, never
+     * passed.
+     */
+    TEAM_PLUGIN_TOOL_DENY_SURFACE_UNAVAILABLE: 'TOOL_DENY_SURFACE_UNAVAILABLE',
+    /**
+     * ISSUE #825 (round 136) — a v5 Blueprint with `reviewRouting.enabled:
+     * true` declares a dedicated Officer, but the RUNTIME cannot admit that
+     * Officer for this Team. Creation fails LOUDLY BEFORE any durable write
+     * (the fresh-mint preflight): a Team whose authored review routing can
+     * never have a reviewer must not be silently created and then drop its
+     * first ordinary ask. `details.reason` is the typed refusal
+     * (`officer-quota-team-max-instances`, `officer-quota-team-max-concurrent`,
+     * `officer-quota-member-max-instances`, `officer-quota-member-max-concurrent`,
+     * `officer-template-missing`, `officer-template-unknown`,
+     * `officer-template-is-leader`, `activation-provider-absent`).
+     */
+    TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE: 'TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE',
+    /**
+     * ISSUE #825 (round 136) — the Officer admission itself failed after the
+     * durable Team bind (activation/compatibility/quota/provider fault). The
+     * Team is NOT left silently Officer-less: the error is typed, boot's
+     * fresh-first-boot rollback removes the rows it minted, and a wire
+     * create keeps the documented refused-create residue (the same contract
+     * as a refused `team.create` start). `details.reason` carries the
+     * activation/domain code.
+     */
+    TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED: 'TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED',
+    /**
+     * TRIAL ROUND 141 — a `create-member` asked to mint a SECOND live instance
+     * of the Blueprint's declared Officer template. The Alpha.6 routing law
+     * requires EXACTLY ONE live Officer (zero or multiple is a refusal, never a
+     * choice: `officer-ambiguous`), so a second Officer poisons every approval
+     * route for the rest of the Team's life — and it cannot even be cleaned up
+     * through the product, because a CREATED member has no ARCHIVED edge (the
+     * frozen §29 FSM). The request is therefore refused BEFORE any activation:
+     * the Leader must archive the incumbent Officer first, then create the
+     * replacement (that is the documented replacement procedure). `details`
+     * carries `reason: 'review-officer-already-live'`, the template id, the
+     * incumbent instance id and the count of live instances.
+     */
+    TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE: 'TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE',
 };
 /** The plugin-level error carrier (stable `code` + message + detail). */
 export class TeamPluginError extends Error {

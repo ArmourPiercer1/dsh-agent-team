@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176-team-create-mxb5ceni-cmpu",
+    "result": {
+      "ok": false,
+      "error": {
+        "code": "TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED",
+        "message": "team.create: starting the root (leader) agent for 'session-7cd3094d-c87f-47b7-8f30-943b5a6d507e' failed: session \"session-7cd3094d-c87f-47b7-8f30-943b5a6d507e\" is already owned by an active write handle",
+        "details": {
+          "method": "team.create",
+          "endpoint": "team.create",
+          "contractVersion": 2,
+          "requestToken": null,
+          "reason": "domain-error",
+          "cause": {
+            "code": "TEAM_REMOTE_TEAM_CREATE_ROOT_START_FAILED",
+            "message": "team.create: starting the root (leader) agent for 'session-7cd3094d-c87f-47b7-8f30-943b5a6d507e' failed: session \"session-7cd3094d-c87f-47b7-8f30-943b5a6d507e\" is already owned by an active write handle"
+          }
+        }
+      }
+    }
+  },
+  "elapsedMs": 154
+}

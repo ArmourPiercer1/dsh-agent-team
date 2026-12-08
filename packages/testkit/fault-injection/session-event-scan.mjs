@@ -1,8 +1,8 @@
 /**
  * session-event-scan — the committed ZERO Team SessionEvent scanner
- * (P4-T6, ruling R24; G4 criterion 2: "no Team SessionEvent persistence").
+ * (census, ruling R24; G4 criterion 2: "no Team SessionEvent persistence").
  *
- * Purpose: prove, as a deterministic re-runnable scan over ALL vNext
+ * Purpose: prove, as a deterministic re-runnable scan over ALL Team-mode
  * sources, that no Team SessionEvent vocabulary is defined, merged, or
  * emitted anywhere in the 9-package tree. A gate reviewer re-runs it via
  * the canonical chain: `node scripts/run-tests.mjs` executes the committed
@@ -12,7 +12,7 @@
  *
  * Denylist (FROZEN, verbatim from the legacy reference
  * `references/deepseek-harness/packages/team/team/src/events.ts` — the
- * denylist source of record named by TaskDoc §11.5 P4-T6; confirmed at
+ * denylist source of record named by TaskDoc §11.5 census; confirmed at
  * audit time by reading that file):
  *
  * 1. The five legacy Team SessionEvent type strings:

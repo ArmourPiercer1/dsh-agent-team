@@ -31,6 +31,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { register } from 'node:module'
 
+import { hostToolExecutorSpecifier } from '../../next-host/host-executor.mjs'
 import { loadNextHostSurface } from './host.mjs'
 import { createNativeFsBindingScope } from '../../../packages/tools/src/native-fs-binding.ts'
 
@@ -137,6 +138,14 @@ export async function makeAssembledMemberWorld({
 
     const evidencePath = join(dir, 'guard-consult.jsonl')
     realm = await row.mountMemberA5sfRealm({
+      // ROUND 121: this is a bare `ToolRuntime` assembly on the pinned host (no
+      // deployment bundle), so the composition names the host's own dispatch
+      // module; neither rc.5 nor alpha.3 has built-in dispatch to fall back on.
+      // The suite assembles on the PINNED rc.5 host by construction (its header names that tree),
+      // so the dispatch module is rc.5's `…-tool-executor-native` even when the RUNNER's default
+      // generation is legacy. ROUND 129: the alpha arm of this seam is exercised by the worlds
+      // that actually select alpha, not by this fixed-generation suite.
+      hostToolExecutorSpecifier: hostToolExecutorSpecifier(process.cwd(), 'next'),
       root: agent.ctx,
       a5sfConfig: row.a5sfRealmConfigOf({ a5sfEvidencePath: evidencePath }),
       provider: () => ({

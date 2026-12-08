@@ -88,7 +88,7 @@ export interface MemberIdentity {
 /** Reserved instance id of the LeaderInstance of a TeamSession. */
 export const LEADER_INSTANCE_ID: InstanceId = 'inst-leader'
 
-/** Maximum structural length of any DSH session id in vNext contracts. */
+/** Maximum structural length of any DSH session id in Team-mode contracts. */
 export const SESSION_ID_MAX_LENGTH = 255
 
 /** The single strict format of an instance id. */
@@ -142,7 +142,7 @@ function assertStringRules(value: string, field: string, maxLength: number): voi
 /**
  * Parse and validate a root session id.
  *
- * vNext boundary rule (contracts v1 `ids/session-id.ts`): the upstream DSH
+ * Team-mode boundary rule (contracts v1 `ids/session-id.ts`): the upstream DSH
  * session id is an opaque branded string minted as `session-<n>` by the
  * session store, so only structurally unusable values are rejected:
  * non-empty, ≤ 255 chars, no control characters, no whitespace.

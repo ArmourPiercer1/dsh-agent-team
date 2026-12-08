@@ -1,0 +1,10 @@
+[2026-12-06T01:12:07.622Z] booted http://127.0.0.1:3213 mode=regression
+[2026-12-06T01:12:07.991Z] surface mounted after poll: catalog.list status=200
+[2026-12-06T01:12:07.991Z] catalog.list status=200 rows=5
+[2026-12-06T01:12:07.992Z] workspace rows before: 1 (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w1/trial-workspace [1])
+[2026-12-06T01:12:08.656Z] team.create deny-officer + explicit workspace status=200 ok=true code=<none>
+[2026-12-06T01:12:08.657Z] CHECK PASS deny-officer blueprint still creates a team :: code=<none>
+[2026-12-06T01:12:08.657Z] CHECK PASS an EXPLICIT workspace request still attaches without any client completion (the old path) :: holders=1
+[2026-12-06T01:12:08.657Z] CHECK PASS no `internal-error` in the boot log :: count=0
+[2026-12-06T01:12:08.657Z] CHECK PASS catalog.list is still ok on these bytes :: ok=true
+[2026-12-06T01:12:08.657Z] VERDICT PASS (4/4)

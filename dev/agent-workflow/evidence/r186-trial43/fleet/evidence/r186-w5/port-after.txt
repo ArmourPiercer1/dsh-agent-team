@@ -1,0 +1,9 @@
+# r186-w5 port-after (host on :13305, job bash-0f76fd2aef3049b4 killed)
+checked_at=2026-12-06T18:37:52+08:00
+cmd: curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:13305/
+output: 000
+cmd: ss -ltnp | grep 13305
+output: <empty>
+portAfter=000
+ss=EMPTY
+# note: this shell runs inside bwrap --unshare-pid, so host PIDs are not visible here; the listener disappearing + curl 000 is the operative check.

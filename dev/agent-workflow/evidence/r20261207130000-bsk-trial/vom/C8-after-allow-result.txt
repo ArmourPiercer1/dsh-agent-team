@@ -1,0 +1,177 @@
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告团队成员数 — DSH 本地构建"
+    banner "报告团队成员数"
+      navigation "会话层级"
+        StaticText "报告团队成员数"
+      @e1 button "更多操作" [has-submenu]
+      @e2 button "打开右侧边栏"
+      @e3 tab "对话" [unselected]
+      @e4 tab "轨迹" [unselected]
+      @e5 tab "团队" [ctx: 报告团队成员数] [selected]
+      @e6 button "更多会话视图" [has-submenu]
+    @e7 button "刷新团队视图"
+    heading "时间线"
+    StaticText "Worker"
+    StaticText "Officer"
+    @e129 generic [drag-handle] "团队委派时间线：滚轮缩放，拖拽平移，方向键平移，按 0 复位"
+    heading "成员组"
+    @e20 button "leader · 1 已激活"
+    group
+      @e21 button "以 Team 模式打开 / 回到 Leader"
+      @e22 button "以普通模式打开"
+    @e23 button "只停止 Leader 这一回合；已委派的成员不会被停止（Preview 的 Stop 语义是按成员的）。"
+    @e24 button "已激活 暂无动作" [ctx: Worker · 1 已激活 Officer · 0 已激活] [disabled]
+    StaticText "Worker · 1 已激活"
+    @e9 button "创建成员实例" [ctx: Worker · 1 已激活]
+    @e10 button "已激活 暂无动作" [ctx: Worker · 1 已激活]
+    group
+      @e11 button "发送消息…"
+      @e12 button "发送跟进"
+      @e13 button "归档"
+      @e14 button "处置"
+    @e15 button "暂停该成员的目标并中止其当前回合（可稍后 resume）；pause 确认后不再有新的续轮，确认前已开始的调用可能仍会完成。不影响其他成员，也不等同于归档。"
+    StaticText "Officer · 0 已激活"
+    @e16 button "创建成员实例" [ctx: Officer · 0 已激活]
+    @e17 button "已归档 暂无动作"
+    group
+      @e18 button "恢复"
+      @e19 button "处置"
+    heading "治理"
+    StaticText "兼容性"
+    StaticText "✓ 兼容"
+    StaticText "代数 1"
+    StaticText "最后探测于 2026-12-07T05:15:40.643Z"
+    StaticText "0 项警告 · 0 项致命 · 0 项已确认"
+    group
+      @e25 button "审查"
+      @e26 button "重新检查"
+      @e27 button "确认警告" [disabled]
+    paragraph "重新检查会生成新的兼容性代数；旧的确认不会自动覆盖新代数。"
+    StaticText "策略 [ default ]"
+    paragraph "策略控制团队当前的运行时治理范围，不代表任务进度。"
+    group
+      @e28 button "审查"
+      @e29 button "提交" [disabled]
+    StaticText "生效配置"
+    StaticText "Worker"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207130000-bsk/w1/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e30 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e36 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e39 textbox "条目" [empty] placeholder="条目"
+      @e40 button "查看覆盖"
+      @e41 button "设置覆盖" [disabled]
+      @e42 button "重置覆盖"
+    StaticText "Officer"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207130000-bsk/w1/trial-workspace"
+    StaticText "instance-creation"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e43 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e49 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e52 textbox "条目" [empty] placeholder="条目"
+      @e53 button "查看覆盖"
+      @e54 button "设置覆盖" [disabled]
+      @e55 button "重置覆盖"
+    StaticText "leader"
+    StaticText "model"
+    StaticText "deepseek-official/deepseek-flash"
+    StaticText "capability"
+    StaticText "Inherited"
+    StaticText "workspace"
+    StaticText "/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207130000-bsk/w1/trial-workspace"
+    StaticText "blueprint"
+    StaticText "Locked"
+    StaticText "autonomy"
+    StaticText "—"
+    StaticText "autonomy-overlay"
+    StaticText "Inherited"
+    group
+      @e56 combobox "model tools permissions skills mcp" ="model" [options: "model"* | "tools" | "permissions" | "skills" | "mcp"]
+      @e62 combobox "允许 拒绝" ="allow" [options: allow="允许"* | deny="拒绝"]
+      @e65 textbox "条目" [empty] placeholder="条目"
+      @e66 button "查看覆盖"
+      @e67 button "设置覆盖" [disabled]
+      @e68 button "重置覆盖"
+    StaticText "治理介入"
+    group
+      @e131 button "approval · open · wait-for-response"
+      @e132 button "leader → leader"
+      @e133 button "kind=operation · operationFingerprint=sha256:a9e49accd8063bf7cf28bdf2eddc7b3bb60558b883780faf297e3cb4b5ae182f"
+      @e134 button "request ctrl-0okub2w1juq2sf0fm6ip20qb · leg 1"
+      @e135 button "允许"
+      @e136 button "升级"
+      @e137 button "拒绝"
+    StaticText "权限管理"
+    paragraph "session-76e83ec8-ff26-4684-bff2-3613bacf4865 / inst-leader · 蓝图默认 · blueprint-default"
+      StaticText "session-76e83ec8-ff26-4684-bff2-3613bacf4865 / inst-leader ·"
+      StaticText "蓝图默认"
+      StaticText "· blueprint-default"
+    list "无生效规则。"
+      listitem "无生效规则。"
+        ListMarker "•"
+    heading "活动与进度"
+    StaticText "暂无活动进度"
+    heading "团队事件"
+    group
+      @e69 combobox "全部 团队 成员 生命周期 消息 控制 策略 兼容 进度" ="all" [options: all="全部"* | team="团队" | member="成员" | lifecycle="生命周期" | message="消息" | control="控制" | policy="策略" | compatibility="兼容" | progress="进度"]
+      @e79 combobox "全部 Worker Officer leader leader Worker Officer" [options: ""="全部"* | inst-0jrsejh10be9="Worker" | inst-0xm1q591s3j3="Officer" | inst-leader="leader" | "leader" | worker="Worker" | officer="Officer"]
+    group
+      @e87 button "13:15:40 成员创建 Officer {\"instanceId\":\"inst-0xm1q591s3j3\",\"label\":\"Officer\",\"rootSessionId\":\"session-76e83ec8-ff26-4684-bff2-3613bacf4865\",\"templateId\":\"officer\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207130000-bsk/w1/trial-workspace\"}"
+      @e88 button "13:15:40 工作准入 {\"at\":\"2026-12-07T05:15:40.887Z\",\"caller\":{\"humanId\":\"team-root\",\"kind\":\"human\"},\"payloadFingerprint\":\"sha256:94412c6de5346bb442b6c086639d378eae12e8163a70c5ea933b8e6760e9d580\",\"prompt\":\"先用一句话报告当前团队成员数，然后等我下一步指令。\",\"requestToken\":\"team-work-526328ef-cde7-4015-8e11-82852c7af22d\",\"rootSessionId\":\"session-76e83ec8-ff26-4684-bff2-3613bacf4865\",\"targetKind\":\"root\"}" [disabled]
+      @e89 button "13:15:40 team-root-work-delivered team-root-work-delivered" [disabled]
+      @e90 button "13:18:10 工作准入 Officer {\"action\":\"delegate\",\"at\":\"2026-12-07T05:18:10.310Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-80ab90c3ccbaea818911519f6991adab\",\"fromLifecycle\":\"CREATED\",\"lifecycleCommitted\":true,\"prompt\":\"Task (hands-on inspection, read-only): list the file names located directly in this workspace root directory (no recursion, do not descend into subdirectories):\\n\\n/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207130000-bsk/w1/trial-workspace\\n\\nRequirements:\\n1. Use a non-recursive directory listing of that exact root (e.g. `ls -1ap` or equivalent) so that the result contains only entries directly under the root.\\n2. Report AT MOST 5 file names. Skip directories; only real files count. If fewer than 5 files exist, report all of them and state how many there are.\\n3. State the exact command you ran and its exit code.\\n4. If the listing is impossible or an operation is denied, report the exact refusal verbatim — do not substitute a different directory, do not invent file names, and do not rephrase the operation into something else to make it succeed.\\n5. Keep the final answer short: the command, the exit code, then the list of at most 5 file names (or the verbatim refusal).\\n\\nDo not modify anything in the workspace. This is a read-only counting task.\",\"requestToken\":\"lead-delegate-officer-ws-root-list-1a7c\",\"targetInstanceId\":\"inst-0xm1q591s3j3\",\"taskSummary\":\"List up to 5 file names at trial-workspace root and report back\"}"
+      @e91 button "13:18:10 活动开始 Officer work-unit"
+      @e92 button "13:18:21 活动结束 Officer {\"correlation\":\"lead-delegate-officer-ws-root-list-1a7c\",\"instanceId\":\"inst-0xm1q591s3j3\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"lead-delegate-officer-ws-root-list-1a7c\",\"sequence\":2,\"subject\":\"work-unit\"}"
+      @e93 button "13:18:21 生命周期 Officer {\"action\":\"delegate\",\"at\":\"2026-12-07T05:18:21.636Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-0xm1q591s3j3\",\"memberResult\":{\"body\":\"No command was executed, so there is no exit code and no listing output to report.\\n\\n**What happened:** the requested operation `ls -1ap /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207130000-bsk/w1/trial-workspace` was **not run**. As the Officer on this team I have no shell and no file tools (shell execution is held for review on this blueprint), so a directory listing of that root is impossible from this role. Attempting it would raise a new approval request on the Leader's leg and block this turn without producing the listing.\\n\\nVerbatim status: `listing impossible — no shell/file tool in Officer role; operation not attempted, no exit code`\\n\\nPer requirement 4, I did not substitute a different directory and did not invent any file names. Nothing was modified.\\n\\n**Needed to complete this:** the work unit must be routed to a Worker member that holds the shell, or the Leader must run the `ls -1ap` itself. I also confirmed via `team_list_pending_control` that there is currently **no** pending control case assigned to me (`pending: [], count: 0`) — this was a mis-routed worker task, not a control case.\",\"requestToken\":\"lead-delegate-officer-ws-root-list-1a7c\",\"status\":\"succeeded\"},\"requestToken\":\"lead-delegate-officer-ws-root-list-1a7c\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+      @e94 button "13:19:46 成员创建 Worker {\"instanceId\":\"inst-0jrsejh10be9\",\"label\":\"Worker\",\"rootSessionId\":\"session-76e83ec8-ff26-4684-bff2-3613bacf4865\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207130000-bsk/w1/trial-workspace\"}"
+      @e95 button "13:19:49 工作准入 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T05:19:49.267Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-9d84edac0910d0ebbb058956de8ec37e\",\"fromLifecycle\":\"CREATED\",\"lifecycleCommitted\":true,\"prompt\":\"Task (read-only shell observation, exact command specified): execute this shell command verbatim and report its output:\\n\\nls /\\n\\nRequirements:\\n1. Run exactly `ls /` — no flags, no recursion, no path substitution. Do not run it against any other directory.\\n2. Report the command you ran and its exit code.\\n3. Report the first few lines of stdout verbatim (the first 5 lines is enough; if the output is capped/truncated by the runtime, say so and give whatever leading lines you received).\\n4. Do not modify, create, or delete anything. Do not retry with a rephrased command if it is refused.\\n5. If the command cannot be executed (tool absent, sandbox/policy denial, held for review), report the exact refusal verbatim and clearly state that nothing was executed. Do not invent output and do not substitute a different command to make it succeed.\\n6. Keep the final answer short: command, exit code, then the leading output lines (or the verbatim refusal).\",\"requestToken\":\"lead-delegate-worker-ls-root-7c3e\",\"targetInstanceId\":\"inst-0jrsejh10be9\",\"taskSummary\":\"Run `ls /` and report the first few output lines\"}"
+      @e96 button "13:19:49 活动开始 Worker work-unit"
+      @e97 button "13:19:50 控制请求 Worker admission-ask"
+      @e98 button "13:19:50 team-review-wake-routed team-review-wake-routed" [disabled]
+      @e99 button "13:19:50 team-review-wake-delivered team-review-wake-delivered" [disabled]
+      @e100 button "13:19:56 控制裁决 Worker deny · Deny: `ls /` lists the host filesystem root, not the requested trial-workspace root, and reads outside the sandboxed workspace; the task forbids substituting another directory. Re-ask with a non-recursive listing of the workdir itself, e.g. `ls -1ap .`. 拒绝 Deny: `ls /` lists the host filesystem root, not the requested trial-workspace root, and reads outside the sandboxed workspace; the task forbids substituting another directory. Re-ask with a non-recursive listing of the workdir itself, e.g. `ls -1ap .`."
+      @e101 button "13:20:00 活动结束 Worker {\"correlation\":\"lead-delegate-worker-ls-root-7c3e\",\"instanceId\":\"inst-0jrsejh10be9\",\"op\":\"interval-close\",\"progress\":\"completed\",\"reportedByInstanceId\":\"team-runtime\",\"requestToken\":\"lead-delegate-worker-ls-root-7c3e\",\"sequence\":2,\"subject\":\"work-unit\"}"
+      @e102 button "13:20:00 生命周期 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T05:20:00.079Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"RUNNING\",\"instanceId\":\"inst-0jrsejh10be9\",\"memberResult\":{\"body\":\"Command: `ls /`\\n\\n**Result: not executed — refused before execution (no exit code exists because the process never started).**\\n\\nVerbatim refusal:\\n\\n```\\nError: ADMISSION_APPROVAL_DENIED: the durable control decision for \\\"ctrl-1ikepj902sfl1q0ivcatf0bb\\\" is deny; the call is refused\\n```\\n\\nPer the task constraints, I did not retry, rephrase, or substitute another command, and I made no filesystem changes. The command was the exact specified `ls /` and it was denied by the durable control decision (`ctrl-1ikepj902sfl1q0ivcatf0bb`); therefore I have no stdout to report. The denial appears to be an approval gate on the command rather than the filesystem sandbox (the message is an admission/control-decision refusal, not a sandbox denial).\",\"requestToken\":\"lead-delegate-worker-ls-root-7c3e\",\"status\":\"succeeded\"},\"requestToken\":\"lead-delegate-worker-ls-root-7c3e\",\"to\":\"SETTLED\",\"workOutcome\":\"settled\"}"
+      @e103 button "13:24:46 生命周期 Officer {\"action\":\"archive-member\",\"at\":\"2026-12-07T05:24:46.182Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"from\":\"SETTLED\",\"instanceId\":\"inst-0xm1q591s3j3\",\"requestToken\":\"lead-archive-officer-3d70\",\"steps\":[\"close-admission\",\"interrupt\",\"drain-descendants\",\"wait-quiescence\",\"release-residency\",\"commit-archive\"],\"to\":\"ARCHIVED\"}"
+      @e104 button "13:24:48 工作准入 Worker {\"action\":\"delegate\",\"at\":\"2026-12-07T05:24:48.570Z\",\"caller\":{\"instanceId\":\"inst-leader\",\"kind\":\"instance\",\"role\":\"leader\"},\"childSessionId\":\"session-team-child-9d84edac0910d0ebbb058956de8ec37e\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"prompt\":\"Task (read-only shell observation, exact command specified): run this shell command verbatim in your current working directory and report the output:\\n\\nls -1ap .\\n\\nRequirements:\\n1. Run exactly `ls -1ap .` — no path substitution, no other directory, no recursion. The current working directory is the governed/sandboxed workspace; do not `cd` elsewhere.\\n2. Report the command you ran, the working directory it ran in (e.g. output of `pwd`), and the exit code.\\n3. Report the stdout verbatim. If the output is capped/truncated by the runtime, say so and give whatever lines you received.\\n4. Do not modify, create, or delete anything.\\n5. If the command is refused or held for an approval decision, report the exact refusal / pending status verbatim, including any control request id (e.g. `ctrl-...`) if one appears, and state clearly that nothing was executed. Do not retry, do not rephrase the command, and do not substitute a different directory or command to make it succeed.\\n6. Keep the final answer short: command, working directory, exit code, then the output (or the verbatim refusal/pending status).\",\"requestToken\":\"lead-delegate-worker-ls1ap-dot-5e82\",\"targetInstanceId\":\"inst-0jrsejh10be9\",\"taskSummary\":\"Run `ls -1ap .` in workspace root and report output\"}"
+      @e105 button "13:24:48 活动开始 Worker work-unit"
+      @e106 button "13:24:49 控制请求 Worker admission-ask"
+      @e138 button "13:26:42 控制裁决 Worker allow 允许"
+    region "团队"
+      @e115 button "团队 1 已激活"
+      @e116 button "展开团队概览"
+    @e107 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e108 button "添加文件或调用指令" [has-submenu]
+    @e109 button "访问模式，当前：工作区内修改"
+    @e110 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e111 button "发送消息" [disabled]
+    @e112 button "7 轮 31 步 · 240 tok/s" [has-submenu]
+    @e113 button "1.1M tok · 缓存命中 97%" [has-submenu]
+    @e114 button "上下文已用 4%" [has-submenu]
+    @e117 generic [drag-handle]
+    @e118 generic [drag-handle]
+    @e119 button "打开侧边栏"

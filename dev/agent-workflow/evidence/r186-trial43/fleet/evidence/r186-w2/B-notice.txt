@@ -1,0 +1,26 @@
+SPLICE seq=47 time=2026-12-06T10:27:57.389Z target=next-step
+[
+ {
+  "content": [
+   {
+    "type": "text",
+    "text": "[team-perm-changed team=session-94b81fc9-7595-40d5-a170-4bb1d396a196 instance=inst-0kxao440pj1e generation=1]\n\nA dynamic permission overlay mutation was committed for this MemberInstance.\nsnapshotId: session-94b81fc9-7595-40d5-a170-4bb1d396a196#inst-0kxao440pj1e#1\ngeneration: 1\npreviousSnapshotId: null\nmutationId: 97d37c8d-d789-4ed1-b9c2-1a9199698c41\nactor: human\nchangedAt: 2026-12-06T10:27:57.380Z\nruleCount: 1\nreason: probe B: grant echo probe while running\n\nThis notification is AWARENESS ONLY — it is never authorization evidence.\nThe durable PermissionOverlaySnapshot is the authority: read current permissions and history through the permission read projection."
+   }
+  ],
+  "source": {
+   "kind": "plugin:dsh-agent-team"
+  },
+  "role": "user",
+  "id": "057df8bf-2ef2-46a3-86c1-676b9082e452"
+ }
+]
+
+----
+
+USER-MESSAGE seq=54 time=2026-12-06T10:28:00.251Z
+[
+ {
+  "type": "text",
+  "text": "[team-perm-changed team=session-94b81fc9-7595-40d5-a170-4bb1d396a196 instance=inst-0kxao440pj1e generation=1]\n\nA dynamic permission overlay mutation was committed for this MemberInstance.\nsnapshotId: session-94b81fc9-7595-40d5-a170-4bb1d396a196#inst-0kxao440pj1e#1\ngeneration: 1\npreviousSnapshotId: null\nmutationId: 97d37c8d-d789-4ed1-b9c2-1a9199698c41\nactor: human\nchangedAt: 2026-12-06T10:27:57.380Z\nruleCount: 1\nreason: probe B: grant echo probe while running\n\nThis notification is AWARENESS ONLY — it is never authorization evidence.\nThe durable PermissionOverlaySnapshot is the authority: read current permissions and history through the permission read projection."
+ }
+]

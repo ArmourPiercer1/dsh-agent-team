@@ -1,0 +1,248 @@
+{
+  "world": "r189-w2",
+  "port": 3295,
+  "host": "dsh 0.2.0-rc.2",
+  "tag": "v0.3.0-trial.45",
+  "plugin": "dsh-agent-team@0.3.0-trial.45",
+  "dsHome": "tests/homes/r189-w2",
+  "guiOpened": false,
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "item": "new-team ownership + visibility after host restart",
+      "rootSessionId": "session-ce697e6e-1cb7-4422-a0c8-f653914f9ed5",
+      "workspaceId": "8ebfbb74-683f-44b6-8072-40536aa030c0",
+      "evidence": [
+        "A-workspace-before.json",
+        "A-workspace-after-create.json",
+        "A-workspace-after-restart.json",
+        "A-create.json",
+        "A-listroots-after.json",
+        "A-listroots-after-restart.json",
+        "A-session-page-after.json",
+        "run-A.sh"
+      ],
+      "notes": "sessionIds empty before create, contains root immediately after create and after restart; listRoots defaultWorkspace = trial-workspace; session/page returned 3 records (permission/preset, sandbox/mode, approval/policy). session/events 404 on rc.2 by design."
+    },
+    "B": {
+      "verdict": "PASS",
+      "item": "running member observes permission approval change",
+      "rootSessionId": "session-1a949df6-2ad9-409d-8b4d-962688448875",
+      "workerInstanceId": "inst-0sip42o1nbbo",
+      "workerChildSessionId": "session-team-child-fb864e7ca8c00d92dfbaad21728394e0",
+      "mutationId": "bdb181bc-7936-4f8c-b078-2f79e89dd926",
+      "evidence": [
+        "B-create.json",
+        "B-member-create.json",
+        "B-delegate.json",
+        "B-grant.json",
+        "B-grant-result.json",
+        "B-notice.txt",
+        "B-worker-page.json",
+        "B-projection.json",
+        "run-B.sh"
+      ],
+      "notes": "permission mutation changed:true at 12:40:19.449Z while worker running:true; worker page seq=19 carries [team-perm-changed ...] with target=next-step (agent/inbox/spliced)."
+    },
+    "C": {
+      "verdict": "FAIL",
+      "item": "permanent member.create refusal: refusal identity, durable FAILED row, same-token replay contract",
+      "failedSubItem": "C6",
+      "rootSessionId": "session-90cc6efa-7b44-4685-8176-7c92ba164fba",
+      "requestToken": "4985690f-c362-4d98-88e4-583b94048aef",
+      "instanceId": "inst-06jf0ud056ih",
+      "operationId": "op-0fsqhzt14b2fnw15twvzz1jd",
+      "evidence": [
+        "C-fixture-sha256-before.txt",
+        "C-fixture-sha256-after.txt",
+        "C-catalog-list.json",
+        "C-catalog-get.json",
+        "C-create.json",
+        "C-member-create.json",
+        "C-ledger.json",
+        "C-replay.json",
+        "C-side-effects-after.json",
+        "C-newtoken.json",
+        "C-newtoken-ledger.json",
+        "run-CD.sh"
+      ],
+      "notes": "create refused with TEAM_RUNTIME_POLICY_RESOLUTION_FAILED / causeCode MEMBER_ASK_UNENFORCEABLE / causeName TeamServiceInstallError / providerCode ACTIVATION_CHILD_SESSION_CREATION_FAILED; ledger op phase FAILED, generation 2, childSessionId null. C6 same-token replay returned TEAM_RUNTIME_DURABLE_WRITE_FAILED with failureDiagnostic nested at details.cause.details instead of the contract's TEAM_RUNTIME_OPERATION_FAILED + details.failureDiagnostic.",
+      "subItems": {
+        "C1": {
+          "verdict": "PASS",
+          "item": "fixture copy + load",
+          "notes": "sha256 unchanged by copy; catalog rev 1 current"
+        },
+        "C2": {
+          "verdict": "PASS",
+          "item": "catalog list/get",
+          "notes": "identity present, real source, migrationState current"
+        },
+        "C3": {
+          "verdict": "PASS",
+          "item": "team.create",
+          "notes": "ok:true, new root created"
+        },
+        "C4": {
+          "verdict": "PASS",
+          "item": "member.create refusal identity + zero side effects",
+          "notes": "all four error fields match; no member/binding/file/intervention"
+        },
+        "C5": {
+          "verdict": "PASS",
+          "item": "ledger wrap-up",
+          "notes": "phase FAILED, generation 2, childSessionId null, full failureDiagnostic"
+        },
+        "C6": {
+          "verdict": "FAIL",
+          "item": "same-token replay contract",
+          "notes": "outer code TEAM_RUNTIME_DURABLE_WRITE_FAILED; details.failureDiagnostic absent; no TEAM_RUNTIME_OPERATION_FAILED identifier exists in installed plugin (grep 0 hits); operation count unchanged at 1 before/after"
+        },
+        "C7": {
+          "verdict": "PASS",
+          "item": "new-token retry",
+          "notes": "POLICY_RESOLUTION_FAILED + same causeCode; second FAILED row (worker-c-2, generation 2, childSessionId null), phases [FAILED, FAILED], no PREPARED"
+        }
+      }
+    },
+    "D": {
+      "verdict": "PASS",
+      "item": "ask lane without request-control is refused at source validation",
+      "evidence": [
+        "D-catalog-get.json",
+        "D-create.json",
+        "D-domain-scan.json",
+        "D-fixture-sha256.txt"
+      ],
+      "notes": "TEAM_BLUEPRINT_SOURCE_INVALID / MEMBER_ASK_WITHOUT_CONTROL at $.memberEnvelopes[0].envelope.allow; askTools [write]; no root written (occurrences 0)."
+    },
+    "E": {
+      "verdict": "PASS",
+      "item": "real delegation chain end-to-end",
+      "rootSessionId": "session-420ae63b-e4e0-4400-9b24-91daf0c87b43",
+      "controlId": "ctrl-12xi8vr0lbwxm41lnvim11mt",
+      "caseId": "case-02zum3b1bbdgpw1n443c90ke",
+      "evidence": [
+        "E-create.json",
+        "E-officer-member.json",
+        "E-worker-member.json",
+        "E-delegate.json",
+        "E-control-request.json",
+        "E-control-decision.json",
+        "E-worker-page.json",
+        "E-officer-page.json",
+        "E-projection.json",
+        "E-ledger.json",
+        "run-EG.sh"
+      ],
+      "notes": "ledger seq 12-21 ordered provision -> delegate admitted -> interval open -> control request -> review wake -> decision allow -> interval close -> worker SETTLED; worker body contains real stdout hello; worker page seq20 bash -> seq21 result -> seq27 turn/end."
+    },
+    "E2": {
+      "verdict": "PASS",
+      "item": "both team presets readable",
+      "evidence": [
+        "E2-presets-list.json",
+        "E2-preset-team-standard.json",
+        "E2-preset-team-cordis.json"
+      ],
+      "notes": "team-standard (order 60) and team-cordis (61) both listed; agentPresets/read ok:true with real non-empty different YAML (~5480/5479 chars). Presets were read, not executed in a member session."
+    },
+    "G": {
+      "verdict": "FAIL",
+      "item": "badge data source freshness after turn end",
+      "evidence": [
+        "G-samples.jsonl",
+        "G-sample-1.json",
+        "G-sample-6.json",
+        "G-projection-last.json"
+      ],
+      "notes": "6 samples 10s apart: worker/officer SETTLED, leader members[leader].lifecycle stays RUNNING 6/6 while session/list.running is false for samples 3-6 and lastActivityAt always equals each sample's now."
+    },
+    "F": {
+      "verdict": "PASS",
+      "item": "honesty self-check",
+      "evidence": [
+        "F-prepared-scan.json",
+        "F-landed-tree.txt",
+        "port-after.txt"
+      ],
+      "notes": "PREPARED=none; 10 operation rows = 8 COMMITTED + 2 FAILED (the C refusals); report contains seen/inferred/UNKNOWN split and states no GUI was opened."
+    },
+    "H": {
+      "verdict": "RECORDED",
+      "item": "known boundary: orphan child from rejected member.create",
+      "evidence": [
+        "H-orphan-scan-detailed.json",
+        "H-orphan-scan.json"
+      ],
+      "notes": "rc.2: no orphan created; all 8 child sessions bound to members, all op=COMMITTED, seqs not -1; workspace.json#sessionIds holds roots only. rc.5-only boundary not reproducible here."
+    }
+  },
+  "productDefects": [
+    {
+      "id": "P1",
+      "severity": "contract",
+      "summary": "Same-token replay of a permanently refused member.create returns TEAM_RUNTIME_DURABLE_WRITE_FAILED (failureDiagnostic at details.cause.details), not the contracted TEAM_RUNTIME_OPERATION_FAILED with details.failureDiagnostic.",
+      "evidence": [
+        "C-replay.json",
+        "C-ledger.json"
+      ],
+      "note": "The identifier TEAM_RUNTIME_OPERATION_FAILED does not exist anywhere in the installed plugin bundle (grep 0 hits), so the contract's replay code is unimplemented on this build."
+    },
+    {
+      "id": "P2",
+      "severity": "data-face",
+      "summary": "team.getProjection keeps members[leader].lifecycle=RUNNING after the leader turn ended and no session reports running, and lastActivityAt is always refreshed to now.",
+      "evidence": [
+        "G-samples.jsonl"
+      ],
+      "note": "Data source only; GUI badge field mapping not verified."
+    },
+    {
+      "id": "P3",
+      "severity": "infra",
+      "summary": "The brief's fixture directory .artifacts/r189/fixtures/ does not exist; C/D used the byte-identical r188 fixtures (README-infra.md records the roll-over).",
+      "evidence": [
+        "C-fixture-sha256-before.txt",
+        "README-infra.md"
+      ],
+      "note": "Not a product defect; recorded for provenance."
+    }
+  ],
+  "unknowns": [
+    {
+      "id": "U1",
+      "item": "GUI badge rendering",
+      "reason": "No browser GUI was opened (no bsk available); only HTTP/data-source facts observed. Which projection field feeds the badge is unknown."
+    },
+    {
+      "id": "U2",
+      "item": "intermediate PREPARED operation row",
+      "reason": "Ledger sampled only after the FAILED update; no snapshot exists between create attempt and wrap-up, so whether a PREPARED row with generation 1 existed is unknown."
+    },
+    {
+      "id": "U3",
+      "item": "rc.5 orphan-child boundary",
+      "reason": "This world runs rc.2, where the brief itself says the boundary is not reproducible."
+    },
+    {
+      "id": "U4",
+      "item": "team preset execution",
+      "reason": "E2 only listed/read team-standard and team-cordis; not used to create and run a member session."
+    },
+    {
+      "id": "U5",
+      "item": "session/events|state|wait",
+      "reason": "rc.2 returns 404 for these routes by design; session/page used instead, so no event-stream semantics were tested."
+    },
+    {
+      "id": "U6",
+      "item": "no-second-install check for C",
+      "reason": "Host log contained no install lines; conclusion inferred from unchanged operation id/count, not from an install-attempt counter."
+    }
+  ],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "teardownOutput": "no live pid for r189-w2 (already down?) / teardown r189-w2: portAfter=000 ss=EMPTY",
+  "notes": "Token read only from .artifacts/r189/logs/boot-r189-w2.log and never printed or persisted. All probes ran with proxy env unset. Each probe booted the host inside its own shell call; final teardown leaves port 3295 free. Full narrative in REPORT.md. Tracked-tree modifications exist in this worktree (packages/remote, packages/runtime, packages/runtime/test, mtimes 2026-12-06 12:46 UTC) but were not made by this probe; all probe writes stayed under gitignored .artifacts/r189/."
+}

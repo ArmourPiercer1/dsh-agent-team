@@ -1,4 +1,29 @@
 /**
+ * Upper bound of a per-server `toolCallTimeoutMs` (issue #860): the value
+ * is handed to a `setTimeout`-shaped host timer, and 2^31-1 ms is the
+ * largest delay every supported timer accepts. Out-of-range values fail
+ * closed instead of being silently clamped to 1 ms by the platform.
+ */
+const MCP_TOOL_CALL_TIMEOUT_MAX_MS = 2_147_483_647;
+/**
+ * The optional per-server tool-call timeout check (issue #860). `undefined`
+ * (the key absent) is legal and means "the plugin default"; any present
+ * value must be an integer in `1..MCP_TOOL_CALL_TIMEOUT_MAX_MS`. `hint`
+ * names the offending spelling (`mcpServers` entry vs the legacy single
+ * `mcpServer`) so the detail stays actionable.
+ */
+function mcpToolCallTimeoutIssue(value, hint) {
+    if (value === undefined)
+        return null;
+    if (typeof value !== 'number' ||
+        !Number.isInteger(value) ||
+        value < 1 ||
+        value > MCP_TOOL_CALL_TIMEOUT_MAX_MS) {
+        return `${hint} toolCallTimeoutMs must be an integer in 1..${MCP_TOOL_CALL_TIMEOUT_MAX_MS}`;
+    }
+    return null;
+}
+/**
  * 唯一 canonical 读取路径（C1/C7）。语义：
  *  - `mcpServers` present（!== undefined）→ 原样返回（调用方已验证）；
  *  - 否则 `mcpServer` 非 null/undefined → `[mcpServer]`；
@@ -64,6 +89,12 @@ export function mcpSupplyValidationIssue(config) {
                 (entry.port !== null && typeof entry.port !== 'number')) {
                 return 'mcpServers must be an array of { name: non-empty string, port: number|null }';
             }
+            // 2b. The optional per-server timeout (#860): the name/port detail
+            //     above stays byte-identical (the supply test pins it verbatim),
+            //     so a malformed timeout gets its OWN detail after that check.
+            const timeoutIssue = mcpToolCallTimeoutIssue(entry.toolCallTimeoutMs, 'mcpServers entry');
+            if (timeoutIssue !== null)
+                return timeoutIssue;
         }
         // 3. 重名 (server name is the identity — C2; a duplicate makes the
         //    policy/tool-namespace target undecidable, plan §6.4).
@@ -93,6 +124,13 @@ export function mcpSupplyValidationIssue(config) {
             (mcpServer.port !== null && typeof mcpServer.port !== 'number'))) {
         return 'mcpServer must be { name, port: number|null } or null';
     }
-    return null;
+    // 5b. The same optional timeout on the legacy single value (#860) —
+    //     checked only once the legacy shape itself is well formed, so the
+    //     legacy detail above keeps its byte-identical behavior (C7).
+    // At this point the legacy value is a well-formed object (a `null`
+    // legacy value is legal and means "no MCP at all").
+    return mcpServer === null || mcpServer === undefined
+        ? null
+        : mcpToolCallTimeoutIssue(mcpServer.toolCallTimeoutMs, 'mcpServer');
 }
 //# sourceMappingURL=mcp-supply.js.map

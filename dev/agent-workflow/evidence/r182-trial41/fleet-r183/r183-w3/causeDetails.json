@@ -1,0 +1,83 @@
+{
+  "C": {
+    "blueprintId": "does-not-exist-xxx",
+    "reason": "blueprint-not-found"
+  },
+  "D": {
+    "blueprintId": "does-not-exist-xxx",
+    "reason": "blueprint-not-found"
+  },
+  "E": {
+    "blueprintId": "r169-deny-officer",
+    "reason": "blueprint-not-found"
+  },
+  "F": {
+    "path": "$.members[0].capabilities.permissions.allow[0].resource.kind",
+    "domainCode": "MALFORMED_DTO",
+    "sourceName": "r182-broken.yaml"
+  },
+  "F2": {
+    "unknownFields": [
+      "bogusTopLevelField"
+    ],
+    "domainCode": "MALFORMED_DTO",
+    "sourceName": "blueprint_registry:r169-legacy-plain@1"
+  },
+  "H": {
+    "H1": {
+      "name": "r182-io.yaml",
+      "reason": "file-unreadable",
+      "code": "EACCES"
+    },
+    "H2": {
+      "blueprintId": "r182-io",
+      "reason": "blueprint-not-found"
+    },
+    "H3": {
+      "dir": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w3/blueprints",
+      "reason": "dir-unreadable",
+      "code": "EACCES"
+    }
+  },
+  "I": {
+    "v99": {
+      "blueprintId": "r182-v99",
+      "reason": "blueprint-not-found"
+    },
+    "v2": {
+      "blueprintId": "r182-v2",
+      "revision": "1",
+      "schemaVersion": 2,
+      "origin": "saved",
+      "migrationState": "migration-required",
+      "supportedVersions": [
+        3,
+        4,
+        5
+      ],
+      "sourceFile": "r182-v2.yaml"
+    }
+  },
+  "I2": {
+    "blueprintId": "r169-deny-officer",
+    "revision": "1",
+    "schemaVersion": 2,
+    "origin": "frozen",
+    "migrationState": "migration-required",
+    "supportedVersions": [
+      3,
+      4,
+      5
+    ]
+  },
+  "J": {
+    "has space": null,
+    "": null,
+    "boss@1": {
+      "field": "blueprintId"
+    },
+    "boss@1@team.create": {
+      "field": "blueprintId"
+    }
+  }
+}

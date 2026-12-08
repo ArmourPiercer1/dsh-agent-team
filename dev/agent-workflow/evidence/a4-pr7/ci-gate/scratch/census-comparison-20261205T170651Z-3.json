@@ -1,0 +1,50 @@
+{
+  "head": "6bd11edb9a21a0a82c30ab6ae35cde76081751fb",
+  "baseline": "dev/agent-workflow/evidence/a4-pr7/population-baseline/nine-root-u7-1-old-reds.md",
+  "baselineIds": [],
+  "reports": [
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261205T170651Z-3-1.json",
+      "files": 611,
+      "legs": 7535,
+      "ids": []
+    },
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261205T170651Z-3-2.json",
+      "files": 611,
+      "legs": 7536,
+      "ids": [
+        "TEST packages/runtime/test/t12h4-s6-fail-closed.test.ts::T12-H4: the S6 production dispatcher fails closed on out-of-vocabulary codes ISSUE #838/#839: an officer-admission refusal (TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED) passes through with its code, message and details.detail",
+        "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the client lane (the root suite cannot see it, and this gate says why) the client lane runs, and no failure appears outside the disclosed baseline"
+      ]
+    }
+  ],
+  "comparison": {
+    "verdict": "fail",
+    "setIdentical": false,
+    "countsMoved": true,
+    "added": [
+      "TEST packages/runtime/test/t12h4-s6-fail-closed.test.ts::T12-H4: the S6 production dispatcher fails closed on out-of-vocabulary codes ISSUE #838/#839: an officer-admission refusal (TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED) passes through with its code, message and details.detail",
+      "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the client lane (the root suite cannot see it, and this gate says why) the client lane runs, and no failure appears outside the disclosed baseline"
+    ],
+    "newReds": [
+      "TEST packages/runtime/test/t12h4-s6-fail-closed.test.ts::T12-H4: the S6 production dispatcher fails closed on out-of-vocabulary codes ISSUE #838/#839: an officer-admission refusal (TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED) passes through with its code, message and details.detail",
+      "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the client lane (the root suite cannot see it, and this gate says why) the client lane runs, and no failure appears outside the disclosed baseline"
+    ],
+    "newCollections": [],
+    "escalations": [],
+    "resolved": [],
+    "totals": {
+      "files": 611,
+      "legs": 7535,
+      "declared": {
+        "files": 626,
+        "legs": 7936
+      },
+      "moved": true,
+      "capturesAgree": "2 captures, identity sets DIFFER — graded as the union, so a red seen once is a red",
+      "captured": "611f/7535l, 611f/7536l",
+      "totalsNote": "captured 611f/7535l, 611f/7536l vs baseline-declared 626 / 7936"
+    }
+  }
+}

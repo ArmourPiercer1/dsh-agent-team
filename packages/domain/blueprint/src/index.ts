@@ -1,5 +1,5 @@
 /**
- * The vNext domain package's blueprint module: parsing, strong validation,
+ * The Team-mode domain package's blueprint module: parsing, strong validation,
  * derived content hashing, snapshot refs, and the read-only catalog.
  *
  * Everything here is pure domain code: no I/O, no `node:` builtins, no
@@ -14,6 +14,8 @@
 export {
   BLUEPRINT_AUTHORITY_ENVELOPE_EXEC_MATCHER_FIELDS,
   BLUEPRINT_AUTHORITY_ENVELOPE_FIELDS,
+  BLUEPRINT_COMPOSITION_REFUSAL_CODES,
+  BLUEPRINT_COMPOSITION_REFUSAL_CODE_VALUES,
   BLUEPRINT_AUTHORITY_ENVELOPE_FILE_MATCHER_FIELDS,
   BLUEPRINT_AUTHORITY_ENVELOPE_MATCHER_KINDS,
   BLUEPRINT_AUTHORITY_ENVELOPE_MAX_EFFECTS,
@@ -74,7 +76,7 @@ export {
 
 // The refusal-code type travels with its values (both live in `schema.js`,
 // beside the version sets they classify).
-export type { BlueprintVersionRefusalCode } from './schema.js'
+export type { BlueprintVersionRefusalCode, BlueprintCompositionRefusalCode } from './schema.js'
 
 export type {
   BlueprintAuthorityEnvelope,

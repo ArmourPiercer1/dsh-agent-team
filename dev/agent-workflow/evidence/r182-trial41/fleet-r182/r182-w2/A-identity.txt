@@ -1,0 +1,18 @@
+== package version ==
+0.3.0-trial.41
+== install.log pin ==
+18:+ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.41
+== .41 source greps (expect >=1 each) ==
+runtime/src/plugin/blueprint-authority.js TEAM_BLUEPRINT_SOURCE_INVALID=3
+runtime/src/plugin/blueprint-authority.js TEAM_BLUEPRINT_NOT_FOUND=3
+remote/src/handlers/dispatch.js TEAM_BLUEPRINT_SOURCE_INVALID=3
+== boot identity lines (raw, redacted) ==
+1:[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+== skill path resolution ==
+skillline: 1:[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+skillpath: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills
+readlink_f: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills
+installed_root_readlink_f: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/profiles/web/node_modules/dsh-agent-team
+== boot failure markers ==
+BOOT_FAILED_or_bootstrap_FAILED_count=0
+catalog_list_http=405

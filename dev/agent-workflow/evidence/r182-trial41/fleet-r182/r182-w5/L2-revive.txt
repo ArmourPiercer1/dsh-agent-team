@@ -1,0 +1,8 @@
+== revive lines ==
+6:[dsh-agent-team] ISSUE #826: revived durable Team root 'ed35530e-de92-47ec-ba74-a30ad887448b' in-process (live Leader + team tool surface)
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '08f29f36-fc75-4c4f-9ba8-a189961fea56' in-process (live Leader + team tool surface)
+== roots file ==
+B1 r169-deny-officer ed35530e-de92-47ec-ba74-a30ad887448b
+B2 r169-legacy-plain 08f29f36-fc75-4c4f-9ba8-a189961fea56
+L3-1 76f1104f-b36c-4698-b76b-cc8f3c01ba9f
+L3-2 e3a3f455-14f2-48cc-88b9-8d2452568758

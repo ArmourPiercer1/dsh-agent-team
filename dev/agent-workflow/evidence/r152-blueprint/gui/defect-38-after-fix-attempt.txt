@@ -1,0 +1,69 @@
+[state session=isxb tab=330537579 ctx=c1 url="" title=""]
+@vom 1
+@view 538x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Delegate echo command to worker — DeepSeek Harness"
+    group
+      @e18 button "新建会话"
+      @e1 button "收起侧边栏"
+    @e2 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e3 button "插件"
+    StaticText "工作区"
+    group
+      @e19 button "搜索会话"
+      @e20 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e21 button "视图选项"
+      @e4 button "添加工作区"
+    tree "会话"
+      @e22 treeitem [draggable] "trial-workspace"
+        StaticText "trial-workspace"
+      @e23 treeitem [draggable] "Delegate echo command to worker 19分钟" [selected]
+        StaticText "Delegate echo command to worker"
+        StaticText "19分钟"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "Delegate echo command to worker"
+      navigation "会话层级"
+        StaticText "Delegate echo command to worker"
+      @e30 button "用 VS Code 打开"
+      @e31 button "更多操作" [has-submenu]
+      @e32 button "打开右侧边栏"
+      @e33 tab "对话" [unselected]
+      @e34 tab "轨迹" [unselected]
+      @e35 tab "团队" [selected]
+    paragraph "已确认当前会话未加入团队"
+    @e36 button "刷新团队视图"
+    heading "已持久化的团队"
+    list "session-d424f68c-fc92-4b81-8d9c-41616d436042 trial-team@4 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:14:57.876Z 以 Team 模式打开失败：ADMISSION_REMOTE_UNAVAILABLE: S"
+      listitem "session-d424f68c-fc92-4b81-8d9c-41616d436042 trial-team@4 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:14:57.876Z 以 Team 模式打开失败：ADMISSION_REMOTE_UNAVAILABLE: S"
+        StaticText "session-d424f68c-fc92-4b81-8d9c-41616d436042"
+        StaticText "trial-team@4"
+        StaticText "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace"
+        StaticText "1 名成员"
+        StaticText "2026-12-05T02:14:57.876Z"
+        @e37 button "以普通模式打开" [ctx: session-d424f68c-fc92-4b81-8d9c-41616d436042 trial-team@4 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:14:57.876Z 以 Team 模式打开失败：ADMISSION_REMOTE_UNAVAILABLE: S]
+        StaticText "以 Team 模式打开失败：ADMISSION_REMOTE_UNAVAILABLE: S6 remote command is explicitly unavailable in the A1 cut: a command that executes a tool/shell, starts an executor with no delivery to acknowledge, or awaits another agent's turn (round 83: only `team.admitInitialWork`/`team.ensureRootLive`) has no member Binding for UTE to admit, so serving it would be a second execution authority; DELIVERY is served as a handover into the Member's own governed path (team.ensureRootLive is agent-execution not work-delivery)"
+      listitem "team-root trial-team@3 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:12:25.614Z"
+        StaticText "team-root"
+        StaticText "trial-team@3"
+        StaticText "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace"
+        StaticText "1 名成员"
+        StaticText "2026-12-05T02:12:25.614Z"
+        @e38 button "以 Team 模式打开 / 回到 Leader"
+        @e39 button "以普通模式打开" [ctx: team-root trial-team@3 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r152-ship/trial-workspace 1 名成员 2026-12-05T02:12:25.614Z]
+    @e40 button "从此处开始团队"
+    @e41 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e42 button "添加文件或调用指令" [has-submenu]
+    @e43 button "访问模式，当前：工作区内修改"
+    @e44 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e45 button "发送消息" [disabled]
+    group
+      @e46 button "1 轮 3 步 · 233 tok/s" [has-submenu]
+      @e47 button "49.5K tok · 缓存命中 65%" [has-submenu]
+    @e48 button "上下文已用 2%" [has-submenu]
+    @e49 generic [drag-handle]
+    @e50 generic [drag-handle]
+    @e26 generic [drag-handle]

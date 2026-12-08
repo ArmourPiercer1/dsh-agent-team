@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"1796555984.354884","result":{"ok":false,"error":{"code":"gateway/input-invalid","message":"typert gateway: session/state: wire field \"request\" failed boundary validation","details":{"endpoint":"session/state","field":"request"}}}}

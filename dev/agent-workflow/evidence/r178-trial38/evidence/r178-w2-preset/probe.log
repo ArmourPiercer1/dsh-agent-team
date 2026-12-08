@@ -1,0 +1,13 @@
+[2026-12-06T02:12:04.072Z] booted http://127.0.0.1:13067 mode=preset
+[2026-12-06T02:12:04.372Z] surface mounted after poll: catalog.list status=200
+[2026-12-06T02:12:04.372Z] catalog.list status=200 rows=5
+[2026-12-06T02:12:04.373Z] workspace rows before: 1 (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r178-w2/trial-workspace [1])
+[2026-12-06T02:12:04.404Z] session/create preset=team-standard status=200 ok=true code=<none> echo=team-standard
+[2026-12-06T02:12:04.404Z] CHECK PASS the host RESOLVES preset team-standard (session/create ok, echoed back) :: ok=true code=<none> echo=team-standard
+[2026-12-06T02:12:04.435Z] session/create preset=team-cordis status=200 ok=true code=<none> echo=team-cordis
+[2026-12-06T02:12:04.435Z] CHECK PASS the host RESOLVES preset team-cordis (session/create ok, echoed back) :: ok=true code=<none> echo=team-cordis
+[2026-12-06T02:12:04.579Z] session/create preset=<default> status=200 ok=true code=<none> echo=standard
+[2026-12-06T02:12:04.579Z] CHECK PASS the host RESOLVES preset <default> (session/create ok, echoed back) :: ok=true code=<none> echo=standard
+[2026-12-06T02:12:04.584Z] session/create preset=r177-no-such-preset status=200 ok=false code=agent-preset/not-found
+[2026-12-06T02:12:04.585Z] CHECK PASS an UNKNOWN preset is refused with a typed agent-preset code (the resolution above is real) :: code=agent-preset/not-found
+[2026-12-06T02:12:04.585Z] VERDICT PASS (4/4)

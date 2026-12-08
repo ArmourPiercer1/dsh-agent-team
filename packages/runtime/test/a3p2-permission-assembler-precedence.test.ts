@@ -29,7 +29,7 @@
  * no network. Canonical rules are opaque-key literals (canonicalization is
  * A5's, per the A3 input contract).
  *
- * SELF-CLEANLINESS: inside the P4-T6 whole-tree scanner's scope; carries zero
+ * SELF-CLEANLINESS: inside the census whole-tree scanner's scope; carries zero
  * denylist vocabulary.
  *
  * @module @dsh-agent-team/runtime/test/a3p2-permission-assembler-precedence

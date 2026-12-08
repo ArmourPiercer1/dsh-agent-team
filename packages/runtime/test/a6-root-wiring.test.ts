@@ -177,7 +177,7 @@ describe('A6 root wiring — production entry opt-in', () => {
     const { FileStorageSeam, scratchDir, destroyDir } = await import('../../testkit/fault-injection/file-seam.mjs')
     const { parseChildSessionId, parseInstanceId, parseRootSessionId, parseTemplateId } = await import('../../contracts/src/index.js')
     const { createAgentBindings: createStubBindings } = await import('./p8s5a-stub-glue.mjs')
-    const { createTeamProductionRoot } = await import('../src/plugin/root.js')
+    const { createTeamProductionRoot } = await import('../src/plugin/vnext/root.js')
 
     const base = scratchDir(`a6rootwire-${Math.random().toString(36).slice(2, 8)}`)
     const seam = new FileStorageSeam(base)
@@ -198,6 +198,9 @@ describe('A6 root wiring — production entry opt-in', () => {
       rootSessionId: ROOT,
       generation: 1,
       defaultWorkspace: `${base}/workspace`,
+      // ROUND 84: a coherent Alpha.6 row needs the durable centre; the rule names it (and the root gate
+      // records a refusal through it), so the fixture states it explicitly.
+      centreStatePath: `${base}/centre`,
       seedMembers: [],
       staticModel: { provider: 'a6-root', model: 'a6-root-model' },
       deniedSelection: null,
@@ -253,7 +256,7 @@ describe('A6 root wiring — production entry opt-in', () => {
     const { FileStorageSeam, scratchDir, destroyDir } = await import('../../testkit/fault-injection/file-seam.mjs')
     const { parseChildSessionId, parseInstanceId, parseRootSessionId, parseTemplateId } = await import('../../contracts/src/index.js')
     const { createAgentBindings: createStubBindings } = await import('./p8s5a-stub-glue.mjs')
-    const { createTeamProductionRoot } = await import('../src/plugin/root.js')
+    const { createTeamProductionRoot } = await import('../src/plugin/vnext/root.js')
 
     const base = scratchDir(`a6rootwake-${Math.random().toString(36).slice(2, 8)}`)
     const seam = new FileStorageSeam(base)
@@ -278,6 +281,9 @@ describe('A6 root wiring — production entry opt-in', () => {
       rootSessionId: ROOT,
       generation: 1,
       defaultWorkspace: `${base}/workspace`,
+      // ROUND 84: a coherent Alpha.6 row needs the durable centre; the rule names it (and the root gate
+      // records a refusal through it), so the fixture states it explicitly.
+      centreStatePath: `${base}/centre`,
       seedMembers: [],
       staticModel: { provider: 'a6-root', model: 'a6-root-model' },
       deniedSelection: null,
@@ -395,6 +401,182 @@ describe('A6 root wiring — production entry opt-in', () => {
     expect(wakes.length).toBe(2)
     await root.alpha6TurnLatchEnd?.('session-a6wake-officer')
     await until(() => wakes.length === 3)
+    destroyDir(base)
+  })
+
+  // ISSUE #861 (round 200) — the TERMINAL side of the hold notice, on a REAL
+  // booted root. The hold notice is a one-shot transcript message; before this
+  // leg the human decision that settled the request left the Leader reading
+  // "ON HOLD" with no counterpart. Pinned here end-to-end:
+  //   1. an ask that routes to `hold` (the only live Officer is retired) still
+  //      delivers the durable hold NOTICE to the root session;
+  //   2. the human resolve of that same durable request delivers EXACTLY ONE
+  //      terminal notice naming the decision row;
+  //   3. no other root notification is emitted by the decision path.
+  it('delivers a TERMINAL notice when a HELD request is decided by a human', async () => {
+    const { createTeamDomain } = await import('../../storage/repositories/index.js')
+    const { FileStorageSeam, scratchDir, destroyDir } = await import('../../testkit/fault-injection/file-seam.mjs')
+    const { parseChildSessionId, parseInstanceId, parseRootSessionId, parseTemplateId } = await import('../../contracts/src/index.js')
+    const { createAgentBindings: createStubBindings } = await import('./p8s5a-stub-glue.mjs')
+    const { createTeamProductionRoot } = await import('../src/plugin/vnext/root.js')
+
+    const base = scratchDir(`a6roothold-${Math.random().toString(36).slice(2, 8)}`)
+    const seam = new FileStorageSeam(base)
+    const domain = await createTeamDomain(seam)
+    const row = (instanceId: string, templateId: string, child: string) => ({
+      rootSessionId: parseRootSessionId(ROOT),
+      instanceId: parseInstanceId(instanceId),
+      templateId: parseTemplateId(templateId),
+      label: instanceId,
+      childSessionId: parseChildSessionId(child),
+      lifecycle: 'RUNNING' as never,
+      createdAt: '2026-11-04T12:00:00.000Z',
+      activityVersion: 1,
+    })
+    await domain.repositories.memberInstances.put(row('inst-a6holdofficer', 'officer', 'session-a6hold-officer'))
+    await domain.repositories.memberInstances.put(row('inst-a6holdworker', 'worker', 'session-a6hold-worker'))
+
+    const notices: Array<{ rootSessionId: string; requestId: string; text: string }> = []
+    const notificationFailures: unknown[] = []
+    const config = {
+      bootPhase: 'create' as const,
+      rootSessionId: ROOT,
+      generation: 1,
+      defaultWorkspace: `${base}/workspace`,
+      centreStatePath: `${base}/centre`,
+      seedMembers: [],
+      staticModel: { provider: 'a6-root', model: 'a6-root-model' },
+      deniedSelection: null,
+      mcpServer: null,
+      environmentFacts: [],
+      externalPolicyFacts: { hard: {}, capabilityExists: {} },
+      blueprintSource: v5Source('12'),
+      alpha6ReviewRouting: true,
+      alpha6WakeIntentPath: `${base}/wake-intents`,
+    }
+    const teamToolsRef = { current: undefined }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the P8-S5A stub glue double
+    const live: any = createStubBindings({ config, teamToolsRef, domain })
+    live.deliverReviewWake = async (): Promise<void> => undefined
+    live.reviewWakeInbox = (): { has: () => boolean } => ({ has: () => true })
+    live.deliverRootControlNotification = async (input: {
+      rootSessionId: string
+      requestId: string
+      text: string
+    }): Promise<void> => {
+      notices.push({ rootSessionId: input.rootSessionId, requestId: input.requestId, text: input.text })
+    }
+    const root = createTeamProductionRoot({
+      config,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the real TeamDomain satisfies the structural port
+      domain: domain as any,
+      storageSeam: seam,
+      live,
+      now: () => '2026-11-04T12:00:00.000Z',
+      teamToolsRef,
+      controlServiceRef: { current: undefined },
+      legacyInspect: (() => { throw new Error('legacy inspect unused') }) as never,
+      fsContainsKeys: () => true,
+      permissionPlaneRef: { current: undefined },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- latest-only overlay double
+      permissionOverlay: { latest: async () => ({ metadata: { generation: 1 } }) } as any,
+      onNotificationFailure: (failure) => {
+        notificationFailures.push(failure.error)
+      },
+    })
+    await root.boot()
+    // The route becomes `hold` on the NEXT ask: the retired Officer is still
+    // admitted history, and `whenOfficerUnavailable: hold` wins over any
+    // Leader fallback. (The durable CAS is the product's own transition seam.)
+    await domain.repositories.memberInstances.commitTransition({
+      rootSessionId: ROOT,
+      instanceId: 'inst-a6holdofficer',
+      expectedActivityVersion: 1,
+      from: 'RUNNING' as never,
+      operation: 'archive',
+      to: 'ARCHIVED' as never,
+    })
+    const leaderRow = (await domain.repositories.memberInstances.list(parseRootSessionId(ROOT))).find(
+      (member) => member.templateId === 'leader',
+    )
+    if (leaderRow === undefined) throw new Error('the booted root has no Leader row')
+    const leaderCaller = { kind: 'instance' as const, instanceId: leaderRow.instanceId }
+    const { parseBlueprintV5 } = await import('../../domain/blueprint/src/index.js')
+    const parsedBlueprint = parseBlueprintV5(v5Source('12'))
+    const request = await root.control.requestApprovalLeg({
+      rootSessionId: ROOT,
+      caller: leaderCaller,
+      kind: 'leader-approval',
+      reviewAuthority: 'leader',
+      requiredAuthorityAtCreation: 'leader',
+      identity: {
+        subject: { kind: 'instance', instanceId: 'inst-a6holdworker' },
+        beneficiaryAuthority: 'member',
+        requestedEffect: 'ask',
+        operationFingerprint: 'fp-a6hold-1',
+        authorityScope: {
+          operationClass: 'tool-invoke',
+          matcher: { kind: 'exact', resource: 'tool:team_bash' },
+        },
+        correlation: 'corr-a6hold-1',
+      },
+      actionName: 'team_bash',
+      toolName: 'team_bash',
+      reviewPayload: {
+        authorityScope: {
+          operationClass: 'tool-invoke',
+          matcher: { kind: 'exact', resource: 'tool:team_bash' },
+        },
+      },
+      operationOwnerTemplateId: 'worker',
+      operationToolDefinitionIdentity: 'tooldef-a6hold',
+      operationToolOwner: 'a6-root',
+      operationToolName: 'team_bash',
+      perEffectRequiredAuthorities: ['leader'],
+      authorityGeneration: 1,
+      blueprintContentHash: parsedBlueprint.contentHash,
+      blueprintRevision: parsedBlueprint.revision,
+    })
+    const until = async (predicate: () => boolean): Promise<void> => {
+      const deadline = Date.now() + 5_000
+      while (!predicate()) {
+        if (Date.now() > deadline) {
+          throw new Error(
+            `notice never arrived (count=${String(notices.length)} failures=${notificationFailures.map((error) => (error instanceof Error ? error.message : String(error))).join(' | ')})`,
+          )
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      }
+    }
+    expect(request.kind).toBe('leg')
+    const requestId = request.kind === 'leg' ? request.leg.requestId : ''
+    expect(requestId).not.toBe('')
+    await until(() => notices.length >= 1)
+    // 1. the HOLD notice is still the hold notice (the #825 contract is intact).
+    expect(notices[0]!.requestId).toBe(requestId)
+    expect(notices[0]!.text).toContain(`[team-review-hold requestId=${requestId}]`)
+
+    // 2. a HUMAN resolves the durable request (the hold lane's only decision).
+    const decision = await root.control.resolveControl({
+      rootSessionId: ROOT,
+      caller: { kind: 'human', humanId: 'owner-a6hold' },
+      requestId,
+      decision: 'allow',
+      note: 'the human settles the held request',
+    })
+    await until(() => notices.length >= 2)
+    const terminal = notices[1]!
+    expect(terminal.requestId).toBe(requestId)
+    expect(terminal.text).toContain(`[team-review-hold-resolved requestId=${requestId}]`)
+    expect(terminal.text).toContain('The review hold on this request is OVER')
+    expect(terminal.text).toContain(`decision: ${decision.decision}`)
+    expect(terminal.text).toContain('decider: human:owner-a6hold')
+    expect(terminal.text).toContain(`decisionSequence: ${String(decision.decisionSequence)}`)
+    expect(terminal.text).toContain('note: the human settles the held request')
+    // 3. exactly ONE terminal notice for that request; the decision path did
+    // not fan out any other root notification.
+    expect(notices.filter((n) => n.text.startsWith('[team-review-hold-resolved'))).toHaveLength(1)
+    expect(notices).toHaveLength(2)
     destroyDir(base)
   })
 })

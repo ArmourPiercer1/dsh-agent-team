@@ -1,0 +1,9 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3251/?token=<redacted>
+UTE2-WRITER-LOCK reclaimed previousPid=78 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=153421200 at=2026-12-06T07:36:15.064Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] blueprint source 'r182-v99.yaml' is NOT listed in the catalog: its identity cannot be read (schemaVersion-unsupported: unsupported blueprint schema version 99; this build supports [3, 4, 5]) — plan §7.4 keeps identity-less sources out of the list; fix or delete the file. This warning is printed once per file and reason.
+UTE2-WRITER-LOCK reclaimed previousPid=78 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=153421200 at=2026-12-06T07:36:15.482Z
+[dsh-agent-team] ISSUE #826: durable Team root '995d98ce-dff5-4410-8eb9-12de146f9a42' is COLD (BLUEPRINT_MIGRATION_REQUIRED: Blueprint r169-deny-officer@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+[dsh-agent-team] ISSUE #826: revived durable Team root '42219a83-5eab-4e8c-8394-b8dbdb0bf588' in-process (live Leader + team tool surface)
+[dsh-agent-team] ISSUE #826: revived durable Team root '623ad946-30b7-46c4-8db8-ff9d1079906e' in-process (live Leader + team tool surface)

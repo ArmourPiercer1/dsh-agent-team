@@ -1,0 +1,124 @@
+# RED — HEAD glue (no issue-846 fix), working tests. Tree: 346a1a2e9 + uncommitted test files
+# command: vitest run d3-member-identity-context.test.ts mcp-blueprint-initial-grant.test.ts
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/runtime/test/d3-member-identity-context.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+stdout | packages/runtime/test/mcp-blueprint-initial-grant.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+ ❯ packages/runtime/test/d3-member-identity-context.test.ts (7 tests | 1 failed) 9ms
+     ✓ D3-1 FRESH member create: the scoped persona carries the identity block (owning root + own instanceId + role=member) on the verbatim template persona 1ms
+     ✓ D3-2 COLD RESUME: the resumed member's scoped persona is byte-identical to the create-time one (shared install seam) 0ms
+     ✓ D3-3 CROSS-ROOT: the N member gets the owning root N — never the boot root — on fresh create AND cold resume; the N root keeps only the root block 0ms
+     ✓ D3-4 FAIL CLOSED: wrong/missing rootSessionId stays rejected at the closed tool layer (never status executed) 0ms
+     ✓ D3-4b FAIL CLOSED (the setup-level half of D3-4, split out to execute): a committed member bound under a FOREIGN root rejects with the typed capability-template-unresolved error and installs no block, registers no tool 1ms
+     ✓ D3-5 repeated setup converges: exactly ONE scoped deployment:persona section, unchanged text 0ms
+     × D3-6 (issue #846 (1)): a governed MEMBER shadows the harness-global "You are the root agent. Your name is "lead"." context with its own team identity — and the Leader keeps the harness-global one 5ms
+ ❯ packages/runtime/test/mcp-blueprint-initial-grant.test.ts (36 tests | 3 failed) 14ms
+   ✓ G3V — cold resume with VERSIONED generation roots (session.v3.jsonl.zstd): the initial grant is re-derived exactly as with the v0 root 1ms
+     ✓ the leader mounts exactly its template allow set {A,B} 0ms
+     ✓ worker-1 mounts exactly {A} (its own template, no cross-role leak) 0ms
+     ✓ worker-2 mounts exactly {B} (its own template, no cross-role leak) 0ms
+     ✓ worker-3 (template mcp deny) mounts nothing 0ms
+     ✓ the leader facet provenance is the STATIC template layer (no durable record) 0ms
+     ✓ worker-3 facet: a template mcp DENY contributes no initial grant (unspecified cell; the static template gate blocks the mount) 0ms
+     ✓ the leader still mounts {A,B} after its next boundary 0ms
+     ✓ worker-1 still mounts exactly {A} after its next boundary 0ms
+     ✓ the leader unmounts everything after the deny + boundary 0ms
+     ✓ the post-deny facet view is denied by the humanOverride record 0ms
+     ✓ Team-X leader mounts exactly {A} (its bound allow) 0ms
+     ✓ Team-Y leader mounts exactly {B} (its bound allow — never the row anchor / Team-X snapshot) 0ms
+     ✓ create phase: leader {A,B}, worker {A} (initial grant) 0ms
+     ✓ resume phase: the SAME sets survive the host restart (no override to lean on) 0ms
+     ✓ nothing is mounted and the facet is the unchanged unspecified baseline 0ms
+     ✓ nothing mounts at setup and the facet stays the unspecified baseline (no malformed-input crash) 0ms
+     ✓ the next boundary re-resolution does not break either 0ms
+     ✓ the created root Y resolves under its OWN root: the template allow [B] is the effective grant 0ms
+     ✓ the boot root X still resolves under its own root on the SAME rootless path 0ms
+     ✓ the consumption state persists the owning root (teamRootSessionId) 0ms
+     ✓ no capability-template-unresolved observation leaked (the P1-A swallowed-error channel is closed) 0ms
+     ✓ a durable mcp deny on the CREATED root is seen by the rootless re-resolution (overrides read under the owning root) 0ms
+     ✓ the deny does NOT leak across roots: boot root X keeps its grant 0ms
+     ✓ the created root setup rejects with the typed capability-template-unresolved error (no half-state) 0ms
+     ✓ the rootless re-resolution rejects with the SAME typed error (never a swallowed unspecified view) 0ms
+     ✓ the boot root is unaffected (its own bound snapshot is resolvable) 0ms
+     ✓ both agents mount the SAME serverName (no cross-agent duplicate collision) 0ms
+     ✓ each mount is registered under its OWN per-agent scope context (never a shared scope) 0ms
+     ✓ the per-agent scope is tagged with the canonical runtime Agent (the owner the co-located mcp-client registry reads) 0ms
+     ✓ both agents expose the SAME stable model-visible tool name (no root suffix, no rename) 0ms
+     ✓ no bridge scope is minted (mcpMountCtx IS the agent ctx itself) 0ms
+     ✓ the preset-bundled names really were on the model-visible surface before the boundary (the defect precondition) 0ms
+     × a template `mcp: deny` leader can no longer SEE the preset-bundled server tool 4ms
+     × a `mcp: allow [A]` worker keeps its OWN mounted server and only the unnamed preset server is hidden 1ms
+     × the deny is scoped to the MCP namespace: the agent's non-MCP tools survive the mask 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  packages/runtime/test/d3-member-identity-context.test.ts > D3 the member identity context block (Team D1-D6 repair v2, B2) > D3-6 (issue #846 (1)): a governed MEMBER shadows the harness-global "You are the root agent. Your name is "lead"." context with its own team identity — and the Leader keeps the harness-global one
+AssertionError: expected 'global' to be 'scoped' // Object.is equality
+
+Expected: "scoped"
+Received: "global"
+
+ ❯ packages/runtime/test/d3-member-identity-context.test.ts:617:34
+    615|     expect(workerIdentityBefore.length).toBe(1)
+    616|     const workerIdentity = workerIdentityBefore[0]!
+    617|     expect(workerIdentity.scope).toBe('scoped')
+       |                                  ^
+    618|     expect(workerIdentity.order).toBe(120) // SUBAGENT_DELEGATION
+    619|     expect(workerIdentity.required).toBe(true)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  packages/runtime/test/mcp-blueprint-initial-grant.test.ts > F6 — issue #846 (2): the static mcp cell governs the MCP FACE (preset-bundled servers) > a template `mcp: deny` leader can no longer SEE the preset-bundled server tool
+AssertionError: expected [ 'local_probe', …(1) ] to not include 'mcp__paper_fetch__get'
+ ❯ packages/runtime/test/mcp-blueprint-initial-grant.test.ts:985:31
+    983|   })
+    984|   it('a template `mcp: deny` leader can no longer SEE the preset-bundl…
+    985|     expect(f6LeaderAfter).not.toContain('mcp__paper_fetch__get')
+       |                               ^
+    986|     // …and the apply was recorded, not silently assumed.
+    987|     expect(f6LeaderObservations).toContain('issue846: mcp capability m…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  packages/runtime/test/mcp-blueprint-initial-grant.test.ts > F6 — issue #846 (2): the static mcp cell governs the MCP FACE (preset-bundled servers) > a `mcp: allow [A]` worker keeps its OWN mounted server and only the unnamed preset server is hidden
+AssertionError: expected [ 'local_probe', …(2) ] to not include 'mcp__paper_fetch__get'
+ ❯ packages/runtime/test/mcp-blueprint-initial-grant.test.ts:995:27
+    993|     expect(f6W1Before).toContain(`mcp__${A}__allowed_probe`)
+    994|     expect(f6W1After).toContain(`mcp__${A}__allowed_probe`)
+    995|     expect(f6W1After).not.toContain('mcp__paper_fetch__get')
+       |                           ^
+    996|     expect(f6W1Observations).toContain('issue846: mcp capability mask')
+    997|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  packages/runtime/test/mcp-blueprint-initial-grant.test.ts > F6 — issue #846 (2): the static mcp cell governs the MCP FACE (preset-bundled servers) > the deny is scoped to the MCP namespace: the agent's non-MCP tools survive the mask
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ packages/runtime/test/mcp-blueprint-initial-grant.test.ts:1003:72
+    1001|     expect(f6LeaderAfter).toContain('local_probe')
+    1002|     expect(f6W1After).toContain('local_probe')
+    1003|     for (const name of f6LeaderAfter) expect(name.startsWith('mcp__'))…
+       |                                                                        ^
+    1004|   })
+    1005| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 39 passed (43)
+   Start at  23:17:13
+   Duration  1.78s (transform 2.35s, setup 151ms, import 3.16s, tests 23ms, environment 0ms)
+

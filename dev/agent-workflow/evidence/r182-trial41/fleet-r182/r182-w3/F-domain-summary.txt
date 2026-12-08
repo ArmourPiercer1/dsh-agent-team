@@ -1,0 +1,14 @@
+domain_dump=after-F
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+team_sessions: 3 rows
+  session team-root bp=None rev=None members=0
+  session fa769fa6-5d94-44a1-89b6-c4f65429c076 bp=None rev=None members=0
+  session d85d1be3-52f8-4d4f-9ff3-090c89ec2df8 bp=None rev=None members=0
+member_instances: 5 rows
+operations: 2 rows
+  op op-0a90hps0sqeuf30i98vsa1nm phase=COMMITTED team=None
+  op op-02sdayc0pdqgll0lippve0pw phase=COMMITTED team=None
+blueprint_registry: 3 rows
+  registry_keys=trial-team@4,r169-deny-officer@1,r169-legacy-plain@1
+session_bindings: 5 rows
+ledger: 3 rows

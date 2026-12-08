@@ -1,0 +1,22 @@
+== resolution check on rc.2 (0.2.0-rc.2 CLI), retry
+0.2.0-rc.2
+dsh: initialized profile web at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/trial130-home-rc2/profiles/web
+Progress: resolved 0, reused 1, downloaded 0, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+
+dependencies:
++ dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.3
+
+Packages: +7
++++++++
+Progress: resolved 7, reused 7, downloaded 0, added 7, done
+Done in 7.3s using pnpm v11.7.0
+install_exit=0
+-- installed identity (rc.2 profile)
+version 0.3.0-trial.3
+engines.dsh 0.2.0-rc.2 || 0.2.2-rc.5
+dsh peers 18 | distinct ["0.2.0-rc.2 || 0.2.2-rc.5"]
+engines equals peer true
+-- lock resolution
+13:        version: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d
+33:  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/4616b64c96ebec42cfe1029139cd4ae15a2f863d:

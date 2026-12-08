@@ -77,7 +77,10 @@ export type {
   ResolvedCreationFields,
 } from './checks.js'
 
-export { createActivationChildAdapter } from './adapter.js'
+export {
+  PERMANENT_ACTIVATION_CAUSE_CODES,
+  createActivationChildAdapter,
+} from './adapter.js'
 
 export {
   LEADER_INSTANCE_ID,

@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"fc00e94b-58c7-48f3-8151-411d4a073883","result":{"ok":true,"value":{"data":{"changed":false,"reason":"mutation-proposal-pending"},"provenance":{"origin":"team-remote","method":"override.mutatePermission","endpoint":"override.mutatePermission","contractVersion":7,"requestToken":null,"projectionGeneration":null,"effectSequence":null}}}}

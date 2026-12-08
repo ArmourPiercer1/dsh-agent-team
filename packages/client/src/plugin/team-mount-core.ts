@@ -81,6 +81,7 @@ import { resolveTeamReadState } from '../state/team-read-state.js'
 import type { TeamReadStateOutcome } from '../state/team-read-state.js'
 import { resolveTeamProjection } from '../state/team-session-resolution.js'
 import type { TeamProjectionMirror } from '../state/team-session-resolution.js'
+import { resolveDockEntryAction } from '../model/team-dock-model.js'
 import { createTeamRemoteClient } from '../transport/team-remote-client.js'
 import type { TeamRemoteClient } from '../transport/team-remote-client.js'
 import type { TeamRpcCarrier } from '../transport/host-seams.js'
@@ -197,6 +198,13 @@ export interface TeamConnection {
 export interface TeamSessionSummary {
   readonly id: string
   readonly retainedBy: Readonly<Record<string, number | undefined>>
+  /**
+   * The session working directory as the host list reports it (the
+   * upstream `SessionSummary.cwd`, present whenever the session header
+   * carries one). Issue #832: the created-root workspace attach uses it
+   * as the fallback workspace path when the create request named none.
+   */
+  readonly cwd?: string
 }
 
 /**
@@ -250,6 +258,39 @@ export interface TeamSessions {
    * and may lag the RPC).
    */
   refresh(): Promise<void>
+  /**
+   * Borrow one already-retained Session binding without extending its
+   * lifetime (the public `ISessions.binding`). Absent on a harness that has
+   * not materialized the session yet; the dock jump-hint path then degrades
+   * to the silent no-op it replaced (issue #832 / R145).
+   */
+  binding?(sessionId: string): { readonly ctx: TeamAgentScope } | undefined
+  /**
+   * Borrow one already-retained Agent-scoped Context (the public
+   * `ISessions.scope`, no lifetime extension) — the `binding()` fallback.
+   */
+  scope?(sessionId: string): TeamAgentScope | undefined
+}
+
+/**
+ * The slice of one Agent-scoped client Context the dock notice path needs
+ * (structural mirror: the core keeps zero DSH context type imports).
+ */
+export interface TeamAgentScope {
+  /** Resolve one service by its cordis identity. */
+  get(id: string): unknown
+}
+
+/**
+ * The host's per-session composer notice seam (upstream
+ * `SessionInputResolver`, `contract/input.ts`): the DOCUMENTED channel for
+ * business notifications that arrive outside the input machine's own effect
+ * stream, routed to the addressed session's composer.
+ */
+export interface TeamConversationNotice {
+  readonly input?: {
+    for(scope: TeamAgentScope): { notify(level: 'info' | 'error', text: string): void }
+  }
 }
 
 /**
@@ -263,6 +304,44 @@ export interface TeamSessions {
  */
 export interface TeamUiWorkspace {
   openSession(sessionId: string): void
+}
+
+/**
+ * One client Workspace row as the mount reads it (the upstream
+ * `WorkspaceView`, narrowed to the identity + membership cells; Issue
+ * #832 reads `sessionIds` for the already-attached check and `path` for
+ * the existing-row match).
+ */
+export interface TeamWorkspaceRow {
+  readonly workspaceId: string
+  readonly path: string
+  /** The Session ids the host currently attributes to this Workspace. */
+  readonly sessionIds: readonly string[]
+}
+
+/** One Workspace-list snapshot (the upstream `WorkspaceSnapshot` read face). */
+export interface TeamWorkspaceListSnapshot {
+  readonly items: readonly TeamWorkspaceRow[]
+}
+
+/**
+ * The public Workspace client service face (`ctx.workspaces`, the SAME
+ * service the UI-workspace renderer reads). Issue #832: the creation
+ * flow uses it to register an existing directory as a Workspace when a
+ * created root session belongs to none — `create` is idempotent upstream
+ * (an already-registered path resolves to its existing row).
+ */
+export interface TeamWorkspaces {
+  /** The identity-stable Workspace-list read face. */
+  readonly list: {
+    getSnapshot(): TeamWorkspaceListSnapshot
+  }
+  /**
+   * Register an existing path as a Workspace.
+   * @param input - the host create payload.
+   * @returns the created or idempotently resolved Workspace row.
+   */
+  create(input: { readonly path: string }): Promise<TeamWorkspaceRow>
 }
 
 /**
@@ -281,7 +360,12 @@ export interface TeamAgentPresetRow {
   readonly description?: string
   /** True for the provider-flagged default row. */
   readonly isDefault: boolean
-  /** The activation diagnostic on rows that cannot compose (filtered at the mount). */
+  /**
+   * The activation diagnostic on rows that cannot compose. R168
+   * (operator-measured): the row stays in the roster with this string so the
+   * New Team dialog can render it disabled with the reason; filtering it here
+   * made a broken shipped preset read as "the presets are missing".
+   */
   readonly broken?: string
 }
 
@@ -327,7 +411,7 @@ export interface TeamRemote {
      *
      * The upstream public contract answers the RemoteResult envelope (the
      * roster in `value`), not the row array — the seam-6 mapping that
-     * follows unwraps it before the `broken` filter.
+     * follows unwraps it and carries each row's `broken` diagnostic through.
      */
     list(): Promise<TeamAgentPresetsListResult>
   }
@@ -367,6 +451,46 @@ export interface TeamSlots {
 }
 
 /**
+ * The `text` node of the host's UserText display seam (structural mirror;
+ * issue #851). `data.display` is display-only: an empty string hides the
+ * drawn range while the stored text, copy actions and the model input keep
+ * the original characters.
+ */
+export interface TeamUserTextNode {
+  readonly id: 'text'
+  readonly start: number
+  readonly end: number
+  readonly data: { readonly text: string; readonly display?: string }
+}
+
+/**
+ * One registered UserText rule (structural mirror of the host's forward
+ * matcher contract). Only the parts the team envelope rule uses are named.
+ */
+export interface TeamUserTextRule {
+  readonly id: string
+  readonly order: number
+  match(text: string, from: number): TeamUserTextNode | undefined
+}
+
+/** The UserText rule registry face (`register` returns its disposer). */
+export interface TeamUserTextRegistry {
+  register(rule: TeamUserTextRule): () => void
+}
+
+/**
+ * The public UiConversation service face the mount reads. `userText` is the
+ * ONLY field used — and it exists only on hosts that ship the UserText
+ * display seam (0.2.2-rc.5+); on the pinned 0.2.0-rc.2 tree the service has
+ * no registry, so the field stays optional and the mount skips registration
+ * (the envelope then renders as before — a display downgrade, never a
+ * failure).
+ */
+export interface TeamUiConversation {
+  readonly userText?: TeamUserTextRegistry | undefined
+}
+
+/**
  * The minimal Cordis client plugin context the mount consumes (structural
  * mirror of the five public seams + the fiber effect; no DSH context type
  * import).
@@ -376,8 +500,23 @@ export interface TeamPluginClientContext {
   readonly slots: TeamSlots
   /** The locale runtime (register the dictionaries, bind one translator). */
   readonly locale: Pick<LocaleRuntime, 'register' | 'bind'>
+  /**
+   * The public UiConversation service (issue #851: the UserText display
+   * seam that hides the `[team-root-work requestToken=…]` transport
+   * envelope from the DRAWN user bubble). Optional in the mirror so a
+   * composition without the seam still mounts.
+   */
+  readonly uiConversation?: TeamUiConversation | undefined
   /** The public sessions seam (Seam 3; 0.1.7: no `open` — see TeamUiWorkspace). */
   readonly sessions: TeamSessions
+  /**
+   * The public Workspace client service (Issue #832: the created-root
+   * workspace attach registers the root's cwd through it). Absent on a
+   * composition that does not serve the workspace-controller client —
+   * the attach then records the typed `workspaces-unavailable` outcome
+   * instead of failing the team creation.
+   */
+  readonly workspaces?: TeamWorkspaces | undefined
   /** The public workspace-navigation seam (0.1.7 `UiWorkspace`; the main-view open). */
   readonly uiWorkspace: TeamUiWorkspace
   /** The public connection seam (Seam 5). */
@@ -408,20 +547,83 @@ export interface TeamMountComponents {
 }
 
 /**
- * The injected services (only the seams the mount actually reads — the
- * legacy precedent's `uiConversation` edge is dropped: vNext registers no
- * conversation chat node, so the marker event face is never consumed).
+ * The injected services (only the seams the mount actually reads — Team-mode
+ * registers NO conversation chat node, so the legacy marker event face is
+ * never consumed; `uiConversation` is injected for its UserText DISPLAY
+ * registry only, see issue #851 below).
  * `remote.agentPresets` is the dotted traced-namespace service itself: a
  * `ctx.remote.<ns>` read is authorized by the context proxy under that
  * dotted key, so the bare `remote` service alone does not open the
  * namespace. PD-34 adds `remote.goals` / `remote.session` for the SAME
  * reason: the per-Member Stop must ride the public `/api/goals/*` and
  * `/api/session/cancel` commands, never a client-side imitation.
+ * Issue #832 adds `workspaces`: the created-root workspace attach reads the
+ * public Workspace client service (the SAME one the UI-workspace renderer
+ * injects) — no private store reach.
+ * Issue #851 adds `uiConversation`: the created Root's initial work is
+ * delivered as `[team-root-work requestToken=…] <body>` (the model-side
+ * dedupe identity, frozen by the runtime contract). The bubble must not show
+ * that transport envelope, so the mount registers ONE UserText display rule
+ * through the public seam — a display transform, not a conversation chat
+ * node. `userText` itself is host-version-dependent (absent on the pinned
+ * 0.2.0-rc.2 tree), hence the optional read below.
  */
-export const inject = ['slots', 'locale', 'sessions', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'] as const
+export const inject = ['slots', 'locale', 'uiConversation', 'sessions', 'workspaces', 'uiWorkspace', 'connection', 'remote', 'remote.agentPresets', 'remote.goals', 'remote.session'] as const
 
 /** Stable Cordis plugin name of the dsh-agent-team client half. */
 export const name = 'dsh-agent-team-client'
+
+/**
+ * Issue #851 — the transport envelope the runtime prepends to a Root's
+ * initial work: `[team-root-work requestToken=…] <body>`
+ * (`root-delivery.mjs`'s `rootWorkText`). It is the MODEL-SIDE dedupe
+ * identity (the model must keep receiving it), not something the user
+ * typed, so only the DRAWN text hides it.
+ */
+const ROOT_WORK_ENVELOPE = /^\[team-root-work requestToken=[^\]\s]+\]/
+
+/** The registered UserText rule ID (stable across reloads; duplicates throw). */
+export const TEAM_ENVELOPE_RULE_ID = 'team-root-work-envelope'
+
+/**
+ * Create the UserText rule that hides a LEADING `[team-root-work
+ * requestToken=…]` envelope from the drawn user bubble (issue #851).
+ *
+ * It returns a `text` node with `data.display: ''` over the envelope plus
+ * its single trailing space, so the bubble starts at the user's own words.
+ * The node's `data.text` is the exact source substring (the host contract
+ * keeps source coordinates intact), and the message text, copy actions and
+ * the model input are untouched — only rendering changes.
+ *
+ * Only an envelope at the START of a line is matched: a `[team-root-work …]`
+ * quoted inside ordinary prose stays visible.
+ * @returns the rule (order 100: after the credential matcher, before the
+ *   plain-text fallback).
+ */
+export function createTeamEnvelopeTextRule(): TeamUserTextRule {
+  return {
+    id: TEAM_ENVELOPE_RULE_ID,
+    order: 100,
+    match: (text, from) => {
+      let start = text.indexOf('[team-root-work ', from)
+      while (start !== -1) {
+        const atLineStart = start === 0 || text[start - 1] === '\n'
+        const match = atLineStart ? ROOT_WORK_ENVELOPE.exec(text.slice(start)) : null
+        if (match !== null) {
+          const covered = start + match[0].length + (text[start + match[0].length] === ' ' ? 1 : 0)
+          return {
+            id: 'text',
+            start,
+            end: covered,
+            data: { text: text.slice(start, covered), display: '' },
+          }
+        }
+        start = text.indexOf('[team-root-work ', start + 1)
+      }
+      return undefined
+    },
+  }
+}
 
 /**
  * D2 (Team D1-D6 repair v2, D6) — the settled outcome of the explicit
@@ -438,6 +640,80 @@ export const name = 'dsh-agent-team-client'
 export type TeamOpenModeOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly code: string; readonly message: string }
+
+/**
+ * Issue #832 — the settled outcome of "attach the created root session to
+ * a Workspace" (the client-side completion of the team-creation flow the
+ * host does NOT do when the create request named no workspace: the root
+ * then belongs to no Workspace, so the host composer stays inert at
+ * 「选择一个工作区开始」).
+ *
+ * Recorded per root session at the mount and exposed through
+ * {@link TeamMountHandle.rootWorkspaceAttachOutcome} — a TYPED, inspectable
+ * fact (never a console line): a failure here NEVER fails the team
+ * creation (the create + open already succeeded; the root stays usable).
+ */
+export type TeamRootWorkspaceAttachOutcome =
+  /** The root already belonged to a Workspace (no row added, no re-attach). */
+  | {
+      readonly ok: true
+      readonly state: 'already-attached'
+      readonly sessionId: string
+      readonly workspaceId: string
+      readonly path: string
+    }
+  /** The root was registered/attached into the named Workspace. */
+  | {
+      readonly ok: true
+      readonly state: 'attached'
+      readonly sessionId: string
+      readonly workspaceId: string
+      readonly path: string
+    }
+  /**
+   * The attach could not even be attempted (no path to register, or the
+   * composition serves no `workspaces` service): the root stayed
+   * workspace-less, the team creation still succeeded.
+   */
+  | {
+      readonly ok: false
+      readonly state:
+        | 'path-unresolved'
+        | 'workspaces-unavailable'
+        | 'create-unavailable'
+        | 'plan-unavailable'
+      readonly sessionId: string
+      readonly code: string
+      readonly message: string
+      readonly path?: string
+      readonly workspaceId?: string
+    }
+  /**
+   * The Workspace registration or the attach command failed, typed — or the
+   * host answered but the membership is not observable (`attach-unconfirmed`:
+   * never reported as a success; round 176).
+   */
+  | {
+      readonly ok: false
+      readonly state: 'workspace-create-failed' | 'attach-failed' | 'attach-unconfirmed'
+      readonly sessionId: string
+      readonly code: string
+      readonly message: string
+      readonly path?: string
+      readonly workspaceId?: string
+    }
+
+/**
+ * The handle {@link applyTeamMount} returns: the mount's client-local,
+ * inspectable records. Currently the per-root created-root workspace
+ * attach outcome (Issue #832) — `undefined` when this mount never
+ * attempted an attach for that root (a session it did not create, or the
+ * attach is still in flight).
+ */
+export interface TeamMountHandle {
+  /** The recorded attach outcome for one created root session. */
+  rootWorkspaceAttachOutcome(rootSessionId: string): TeamRootWorkspaceAttachOutcome | undefined
+}
 
 /**
  * The 0.1.7 "current main-view session" read in FIRST-PARTY ORDER (the
@@ -475,6 +751,8 @@ function resolveCurrentMainSessionId(
  * @param ctx - the Cordis client plugin context (the six public seams + effect).
  * @param opts - the plugin row config (the `dshHome` bind) and the three
  *   concrete components (the `.tsx` entries).
+ * @returns the mount's client-local inspectable records (the Issue #832
+ *   created-root workspace attach outcomes).
  */
 export function applyTeamMount(
   ctx: TeamPluginClientContext,
@@ -482,12 +760,22 @@ export function applyTeamMount(
     readonly config?: TeamPluginClientConfig
     readonly components: TeamMountComponents
   },
-): void {
+): TeamMountHandle {
   const { config, components } = opts
 
   // (1) The team locale dictionaries (the renderer rebinds on locale change).
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-agent-team: dictionaries')
   const t = ctx.locale.bind(NS)
+
+  // (1b) Issue #851 — hide the initial-work TRANSPORT envelope from the drawn
+  // user bubble. The stored message text and the model input keep it (the
+  // host contract makes `display` display-only), and a host without the
+  // UserText registry (pinned 0.2.0-rc.2) simply keeps the old rendering.
+  ctx.effect(() => {
+    const userText = ctx.uiConversation?.userText
+    if (userText === undefined) return () => {}
+    return userText.register(createTeamEnvelopeTextRule())
+  }, 'dsh-agent-team: user-text envelope')
 
   // (2) The frozen Remote client on the one seam channel.
   const teamRemote: TeamRemoteClient = createTeamRemoteClient(ctx.connection.rpc)
@@ -739,14 +1027,30 @@ export function applyTeamMount(
   // refresh — the typed error lane stays loud, nothing is swallowed).
   // No new global store, no private store reach: the public `sessions`
   // seam only (CORE PATCH BUDGET = 0).
-  const openTeamMode = async (rootSessionId: string): Promise<TeamOpenModeOutcome> => {
-    const result = await teamRemote.ensureRootLive(rootSessionId)
-    if (result.ok === false) {
-      // The ensure failed typed: never open, never mark, never refresh
-      // (a stale mark from a prior attempt of the same root is cleared
-      // too; the typed failure rides the UI's explicit error lane).
-      openModeByRoot.delete(rootSessionId)
-      return { ok: false, code: result.error.code, message: result.error.message }
+  const openTeamMode = async (
+    rootSessionId: string,
+    liveness?: { readonly live: boolean },
+  ): Promise<TeamOpenModeOutcome> => {
+    // R152 (governed-row reachability) — the ensure GUARANTEE is needed only
+    // when liveness is genuinely unknown. When the host's own roots read
+    // already reports the root LIVE (`row.live === true`, ISSUE #826
+    // accounting), the ensure step is skipped and the native open proceeds
+    // directly. This is the documented discipline of the round-83 table
+    // (`team.ensureRootLive` is `agent-execution`, refused on a governed
+    // row: "the client only calls it when liveness is genuinely unknown"),
+    // which the previous unconditional call contradicted: every governed
+    // row answered `ADMISSION_REMOTE_UNAVAILABLE` and the GUI had no way
+    // back into a live team. A root with `live !== true` keeps the
+    // original sequence verbatim (typed failure, no open, no mark).
+    if (liveness?.live !== true) {
+      const result = await teamRemote.ensureRootLive(rootSessionId)
+      if (result.ok === false) {
+        // The ensure failed typed: never open, never mark, never refresh
+        // (a stale mark from a prior attempt of the same root is cleared
+        // too; the typed failure rides the UI's explicit error lane).
+        openModeByRoot.delete(rootSessionId)
+        return { ok: false, code: result.error.code, message: result.error.message }
+      }
     }
     // (b) only AFTER the guarantee settled: the native switch.
     ctx.uiWorkspace.openSession(rootSessionId)
@@ -865,23 +1169,384 @@ export function applyTeamMount(
   // `UiWorkspace.openSession`). Try the plain open; on failure re-pull the
   // host-authoritative list once, then retry. A failure that survives the
   // retry rethrows (the panel's typed error lane keeps it loud).
-  const openCreatedSession = (sessionId: string): Promise<void> => {
-    try {
-      ctx.uiWorkspace.openSession(sessionId)
-      return Promise.resolve()
-    } catch {
-      return ctx.sessions.refresh().then(() => {
-        ctx.uiWorkspace.openSession(sessionId)
+  //
+  // (9.2) Issue #832 — the created-root WORKSPACE COMPLETION. The host
+  // attaches a root to a Workspace only when the create request named one
+  // (`s6-remote.ts`: `if (requestedWorkspace !== undefined)`). With no
+  // workspace selected the root belongs to NO Workspace, so the host
+  // composer stays inert on it (「选择一个工作区开始」) and the fresh team
+  // is a dead end. The completion runs AFTER a successful open, only for
+  // roots THIS mount created through `teamCreate` (the recorded intent):
+  // already-attached → no-op; otherwise register the path as a Workspace
+  // (the selected path, else the durable `defaultWorkspace` the create
+  // response carried, else the root session's host-reported cwd) and
+  // attach the root through the DOCUMENTED COLD RETRY of the v2 create
+  // (`team.create` with `workspace` on an already-bound root: the host
+  // re-drives its own `Workspace.attachSession`).
+  //
+  // ROUND 176 — WHY NOT `session/create {workspaceId, sessionId}` (the
+  // shipped .36 route): on 0.2.2-rc.5 that command reuses a session ONLY
+  // when it is ALREADY a member of the named workspace
+  // (`session-controller/src/commands.ts`, the `reusable` predicate), so
+  // for a root that is in no workspace it mints a NEW session, attaches
+  // THAT one, and answers `ok:true` with a different `sessionId` — a false
+  // success (measured on r176-w2: holders=0, one junk session per call).
+  // rc.5 serves no remote command that attaches an EXISTING session, so the
+  // completion runs through a seam BOTH host versions serve. The outcome is
+  // never reported from the envelope alone: `attached` requires the live
+  // snapshot to show the membership (`attach-unconfirmed` otherwise), so
+  // that false success cannot recur.
+  //
+  // Idempotent by construction: the membership check runs on the live
+  // workspace snapshot every attempt, `workspaces.create` is idempotent by
+  // path upstream, the host `attachSession` is idempotent, and a repeated
+  // cold retry re-drives the same durable snapshot. A failure never fails
+  // the creation: it is recorded typed (the handle) and the open resolves.
+  const createdRootWorkspaceIntent = new Map<
+    string,
+    {
+      readonly selectedPath?: string | undefined
+      readonly blueprintId: string
+      readonly blueprintRevision?: number | undefined
+      defaultWorkspace?: string | undefined
+    }
+  >()
+  const rootWorkspaceAttachOutcomes = new Map<string, TeamRootWorkspaceAttachOutcome>()
+  const messageOf = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error)
+
+  // The durable `defaultWorkspace` path of a `team.create` success value:
+  // the path the host bound as the TeamSession's Workspace (a create that
+  // named no `workspace` inherits the host default). Structural read on
+  // purpose — the envelope is lossless JSON, and a host that does not carry
+  // the field simply yields `undefined`.
+  const durableDefaultWorkspaceOf = (response: RemoteResponse): string | undefined => {
+    if (response.ok !== true) return undefined
+    const data: unknown = response.value.data
+    if (data === null || typeof data !== 'object') return undefined
+    const durable = (data as { readonly durable?: unknown }).durable
+    if (durable === null || typeof durable !== 'object') return undefined
+    const teamSession = (durable as { readonly teamSession?: unknown }).teamSession
+    if (teamSession === null || typeof teamSession !== 'object') return undefined
+    const path = (teamSession as { readonly defaultWorkspace?: unknown }).defaultWorkspace
+    return typeof path === 'string' && path.length > 0 ? path : undefined
+  }
+
+  /**
+   * The attach is REPORTED from the live Workspace snapshot, never from the
+   * command envelope: the write is durable before the RPC answers, but the
+   * client feed may lag one increment, so up to ~1 s of reads is polled.
+   * @param sessionId - the root whose membership to observe.
+   * @returns the holding row, or `undefined` when no row lists the session.
+   */
+  const confirmRootMembership = async (
+    sessionId: string,
+  ): Promise<TeamWorkspaceRow | undefined> => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const row = ctx.workspaces?.list
+        .getSnapshot()
+        .items.find((candidate) => candidate.sessionIds.includes(sessionId))
+      if (row !== undefined) return row
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 100)
       })
+    }
+    return undefined
+  }
+
+  const attachCreatedRootToWorkspace = async (
+    sessionId: string,
+  ): Promise<TeamRootWorkspaceAttachOutcome> => {
+    const workspaces = ctx.workspaces
+    if (workspaces === undefined || workspaces.list === undefined) {
+      return {
+        ok: false,
+        state: 'workspaces-unavailable',
+        sessionId,
+        code: 'ROOT_WORKSPACE_SERVICE_UNAVAILABLE',
+        message: 'the composition serves no public workspaces client service',
+      }
+    }
+    // Already a member of ANY workspace → nothing to register, nothing to
+    // re-attach (the host may have attached it for a with-workspace create,
+    // or a previous attempt of this same client already did).
+    const snapshot = workspaces.list.getSnapshot()
+    const member = snapshot.items.find((row) => row.sessionIds.includes(sessionId))
+    if (member !== undefined) {
+      return {
+        ok: true,
+        state: 'already-attached',
+        sessionId,
+        workspaceId: member.workspaceId,
+        path: member.path,
+      }
+    }
+    // The path to register, in the host's own order of authority: the
+    // durable `defaultWorkspace` the create response carried (the CANONICAL
+    // path the host actually bound — and the exact string its cold-retry
+    // comparison restates), else the path the create request selected (the
+    // host would have attached that one, so this is the self-heal lane),
+    // else the root session's host-reported cwd (the cwd the host minted it
+    // with). R178 (issue #832): the durable key comes FIRST because the
+    // picker's spelling of a path is not authoritative — the host compares
+    // canonically (`TEAM_CREATE_WORKSPACE_MISMATCH`), so a non-canonical
+    // `selectedPath` would fail the retry and leave the root unattached.
+    const intent = createdRootWorkspaceIntent.get(sessionId)
+    const sessionCwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
+    const path = intent?.defaultWorkspace ?? intent?.selectedPath ?? sessionCwd
+    if (path === undefined || path.length === 0) {
+      return {
+        ok: false,
+        state: 'path-unresolved',
+        sessionId,
+        code: 'ROOT_WORKSPACE_PATH_UNRESOLVED',
+        message: `no selected workspace path, no durable defaultWorkspace and no host-reported cwd for root "${sessionId}"`,
+      }
+    }
+    // The cold retry must restate the SAME blueprint identity the create
+    // bound (the host refuses a foreign snapshot, `TEAM_CREATE_BLUEPRINT_MISMATCH`).
+    const blueprintId = intent?.blueprintId
+    if (blueprintId === undefined || blueprintId.length === 0) {
+      return {
+        ok: false,
+        state: 'plan-unavailable',
+        sessionId,
+        path,
+        code: 'ROOT_WORKSPACE_PLAN_UNAVAILABLE',
+        message: `no recorded create plan (blueprint identity) for root "${sessionId}"`,
+      }
+    }
+    // A Workspace row for the same path may already exist (registered but
+    // not yet holding this session): reuse it — never a second row.
+    const existing = snapshot.items.find((row) => row.path === path)
+    let workspaceId: string
+    if (existing !== undefined) {
+      workspaceId = existing.workspaceId
+    } else {
+      try {
+        const created = await workspaces.create({ path })
+        workspaceId = created.workspaceId
+      } catch (error) {
+        return {
+          ok: false,
+          state: 'workspace-create-failed',
+          sessionId,
+          path,
+          code: 'ROOT_WORKSPACE_CREATE_FAILED',
+          message: messageOf(error),
+        }
+      }
+    }
+    // THE ATTACH — the documented cold retry of the v2 create: an
+    // already-bound root re-drives the host's own `Workspace.attachSession`
+    // (idempotent upstream). Works on every supported host version; there
+    // is no remote command that attaches an EXISTING session elsewhere
+    // (round 176: `session/create` reuses only a session already in the
+    // named workspace and otherwise mints a different one).
+    let response: RemoteResponse
+    try {
+      response = await teamRemote.teamCreate({
+        rootSessionId: sessionId,
+        blueprintId,
+        ...(intent?.blueprintRevision === undefined
+          ? {}
+          : { blueprintRevision: intent.blueprintRevision }),
+        workspace: path,
+      })
+    } catch (error) {
+      return {
+        ok: false,
+        state: 'attach-failed',
+        sessionId,
+        workspaceId,
+        path,
+        code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+        message: messageOf(error),
+      }
+    }
+    if (response.ok !== true) {
+      return {
+        ok: false,
+        state: 'attach-failed',
+        sessionId,
+        workspaceId,
+        path,
+        code: response.error.code,
+        message: response.error.message,
+      }
+    }
+    // TRUTHFUL CONFIRMATION — the host answered ok, but the outcome is
+    // `attached` ONLY when the live snapshot shows the membership. This is
+    // the belt for the round-176 false success (`ok:true` for a DIFFERENT
+    // session id leaves `holders=0` and the user still sees 「未分组」).
+    const holder = await confirmRootMembership(sessionId)
+    if (holder === undefined) {
+      return {
+        ok: false,
+        state: 'attach-unconfirmed',
+        sessionId,
+        workspaceId,
+        path,
+        code: 'ROOT_WORKSPACE_ATTACH_UNCONFIRMED',
+        message: `the host accepted the workspace attach for root "${sessionId}" but no Workspace row lists it`,
+      }
+    }
+    return {
+      ok: true,
+      state: 'attached',
+      sessionId,
+      workspaceId: holder.workspaceId,
+      path: holder.path,
     }
   }
 
-  // (10) D-T9-4 degraded no-op: Seam 4 (cross-entry view activation) is
-  // ABSENT in the served web app, and the seam map forbids private store
-  // reach, DOM hacks (the legacy tab click), or a new framework extension.
-  // The dock's jump button is its title button; clicking it activates the
-  // dock entry's own session context through the ordinary renderer path.
-  const openTeamTab = (): void => {}
+  const openCreatedSession = async (sessionId: string): Promise<void> => {
+    // Issue #832: only roots created by THIS mount's `team.create` are
+    // eligible; the intent is consumed by the attempt (a replayed
+    // create/open re-records it, so the membership check decides again).
+    //
+    // R178 (issue #832, round 178): the completion runs BEFORE the main view
+    // is opened, not after it. The host composer's `inert` predicate
+    // (`ConversationContent`: `hero && chipTitle === undefined`) is fed by
+    // the CLIENT Workspace mirror's `sessionIds` membership; a blank root
+    // paints in hero posture, so opening first showed 「选择一个工作区开始」
+    // with a dead composer until (or unless) a workspace follow frame
+    // arrived. `attachCreatedRootToWorkspace` waits for that mirror to list
+    // the root (`confirmRootMembership`), so completing first means the
+    // first paint already has a Workspace row and the composer is live.
+    if (createdRootWorkspaceIntent.has(sessionId)) {
+      // The completion's last-resort path is the root's host-reported cwd, read
+      // from this list. The host-created root may not be in it yet (the open's
+      // own refresh used to cover that) — pull once, never fatally.
+      if (ctx.sessions.list.getSnapshot().byId[sessionId] === undefined) {
+        try {
+          await ctx.sessions.refresh()
+        } catch {
+          // degrade: the completion reports `path-unresolved` instead
+        }
+      }
+      try {
+        rootWorkspaceAttachOutcomes.set(sessionId, await attachCreatedRootToWorkspace(sessionId))
+      } catch (error) {
+        rootWorkspaceAttachOutcomes.set(sessionId, {
+          ok: false,
+          state: 'attach-failed',
+          sessionId,
+          code: 'ROOT_WORKSPACE_ATTACH_FAILED',
+          message: messageOf(error),
+        })
+      } finally {
+        createdRootWorkspaceIntent.delete(sessionId)
+      }
+    }
+    try {
+      ctx.uiWorkspace.openSession(sessionId)
+    } catch {
+      await ctx.sessions.refresh()
+      ctx.uiWorkspace.openSession(sessionId)
+    }
+  }
+
+  // (10) D-T9-4 degraded no-op — RE-VERIFIED and now self-explaining (R145,
+  // issue #832). Seam 4 (cross-entry view activation) is ABSENT in the served
+  // web app, and the seam map forbids private store reach, DOM hacks (the
+  // legacy tab click), or a new framework extension. This round pinned the
+  // absence to exact lines of the pinned 0.2.0-rc.2 source: the visible tab is
+  // the per-session Conversation store cell `useStore(s => s.view)`
+  // (`skeleton/ConversationSession.tsx` L63-64), written ONLY by the
+  // header/view entries' injected `selectView` / `openView`
+  // (`contract/slots.ts` L320-345; `apply.ts` L413-416) — while
+  // `ctx.get('uiConversation')` offers just `binding(s).activate(target)`,
+  // which fills the monotonic DATA-target set and never writes that cell
+  // (`conversation/assembly.ts` L237-262; `apply.ts` L193-199), and the dock's
+  // `conversation.input.dock` owner props are `InputZone` (session + input)
+  // with no view-selection callback. The seam we need is a service-level
+  // `selectView` (or the store handle on `InputZone`); a core patch is out of
+  // budget (CORE PATCH BUDGET = 0) and localStorage/DOM reach is forbidden.
+  //
+  // So the click stays a no-op that no longer leaves the user guessing: it
+  // surfaces the actionable hint through the host's DOCUMENTED business-
+  // notification seam (`conversation.input.for(actx).notify`, upstream
+  // `contract/input.ts` L~190: "business notifications render through here"),
+  // routed to the clicked session's composer.
+  const hintTeamTab = (sessionId: string): void => {
+    try {
+      const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId)
+      if (actx === undefined) return
+      const conversation = actx.get('conversation') as TeamConversationNotice | undefined
+      conversation?.input?.for(actx).notify('info', t('dock.jumpHint'))
+    } catch {
+      // Best-effort by contract: a scope torn down mid-click (or a host
+      // without the notice seam) must not turn a dock click into an error.
+    }
+  }
+
+  // R160/R161 (issue #832) — the click is no longer ALWAYS the hint, and the
+  // hint is no longer a lie. Live measurement of the reported dead end on the
+  // installed `.29` bytes showed what the hero actually is: the browser
+  // restores the Team root session, and that session is still BLANK, so the
+  // host hides the whole header chrome (`conversation.session.header` gets
+  // `hideChrome: true` while `session.blank`, so no 对话/轨迹/团队 tabs exist
+  // yet — upstream `skeleton/ConversationHeader.tsx` L24 +
+  // `ConversationSession.tsx` L66). The team page was therefore unreachable
+  // for a real reason, not for lack of a session to open: the tab strip only
+  // appears with the first message. R161 fixed the COPY for that state (the
+  // old notice pointed at a tab strip that is not on screen); the structural
+  // half stays the documented `CORE_SEAM_BLOCKER` (no service-level
+  // `selectView`, and blank chrome is a host rule).
+  //
+  // When the dock's session resolves to a team and is NOT the page's current
+  // main-view session, a plain native open IS available (the same robust open
+  // the creation path uses — no `ensureRootLive`, so a governed row never
+  // meets the `agent-execution` refusal). Only when the user already sits on
+  // that session does the view-tab notice apply. A failed open degrades to the
+  // notice: the click is a navigation convenience, never an error surface.
+  const openTeamTab = (sessionId: string): void => {
+    const resolution = resolveTeamProjection(mirrorStore.getSnapshot(), sessionId)
+    const currentSessionId = resolveCurrentMainSessionId(watchedMainId, ctx.sessions)
+    const action = resolveDockEntryAction({
+      sessionId,
+      currentSessionId,
+      teamResolved: resolution !== undefined,
+    })
+    if (action === 'hint') {
+      hintTeamTab(sessionId)
+      return
+    }
+    void openCreatedSession(sessionId).catch(() => { hintTeamTab(sessionId) })
+  }
+
+  // ISSUE #834 (round 147) — the durable creation-progress notice. The
+  // panel's terminal success is otherwise only visible while the
+  // modal/overlay is open; here the same DOCUMENTED business-notification
+  // seam used by the dock hint (`conversation.input.for(actx).notify`) puts
+  // a line into the NEW root session's own conversation, which outlives the
+  // panel. The just-created root may not be in the client list store yet
+  // (the list increment rides the stream and lags the RPC), so a missing
+  // scope gets ONE host-list re-pull + retry — the same robust-open
+  // rationale as (9). Best-effort by contract: a torn-down scope or a host
+  // without the notice seam must not turn a successful creation into an
+  // error.
+  const announceCreatedTeam = (sessionId: string): void => {
+    const notify = (): boolean => {
+      try {
+        const actx = ctx.sessions.binding?.(sessionId)?.ctx ?? ctx.sessions.scope?.(sessionId)
+        if (actx === undefined) return false
+        const conversation = actx.get('conversation') as TeamConversationNotice | undefined
+        conversation?.input?.for(actx).notify('info', t('intent.createdNotice'))
+        return true
+      } catch {
+        return true
+      }
+    }
+    if (notify()) return
+    void ctx.sessions.refresh().then(() => {
+      notify()
+    }).catch(() => {
+      // A failed re-pull leaves the notice unsent; creation itself already
+      // succeeded and must not be reported as failed.
+    })
+  }
 
   // (11b) team-view-sync-complete (frozen decisions 2 + 5; PR #35
   // follow-up — the READ-STATE-DRIVEN round, frozen §1.2): the
@@ -983,9 +1648,11 @@ export function applyTeamMount(
     })
 
   // (12) The S5-A New Team creation face (frozen Remote wrappers + the
-  // native seam members; the seam-6 preset mapping filters the `broken`
-  // rows before the UI sees them — 0.1.7: no `trust` field to drop, the
-  // 0.1.5 lane was removed from the upstream roster row).
+  // native seam members; the seam-6 preset mapping carries the `broken`
+  // rows through with their host diagnostic — R168, operator-measured: the
+  // shipped `team-standard`/`team-cordis` presets were broken on a supported
+  // host and the dialog showed neither them nor the reason. 0.1.7: no
+  // `trust` field to drop, that lane was removed from the upstream row).
   const creation: TeamViewCreationFace = {
     listCatalog: () => teamRemote.catalogList(),
     getCatalog: (params) => teamRemote.catalogGet(params),
@@ -994,9 +1661,32 @@ export function applyTeamMount(
     // v2 wrappers (contract version 2): the workspace-aware CREATE-ONLY
     // `team.create` and the v2-only `team.admitInitialWork`. Every
     // non-create wrapper on `teamRemote` stays on the frozen v1 default.
-    teamCreate: (params) => teamRemote.teamCreate(params),
+    teamCreate: async (params) => {
+      // Issue #832: record the create intent BEFORE the RPC — the open that
+      // follows it is the only place the created root can be completed into
+      // a Workspace. The selected workspace PATH (when the request names
+      // one) is the preferred registration path; the blueprint identity is
+      // what the completion's cold retry must restate.
+      createdRootWorkspaceIntent.set(params.rootSessionId, {
+        ...(params.workspace === undefined ? {} : { selectedPath: params.workspace }),
+        blueprintId: params.blueprintId,
+        ...(params.blueprintRevision === undefined
+          ? {}
+          : { blueprintRevision: params.blueprintRevision }),
+      })
+      const response = await teamRemote.teamCreate(params)
+      // The durable defaultWorkspace the host bound (the request may have
+      // named none) — the completion's preferred registration path.
+      const defaultWorkspace = durableDefaultWorkspaceOf(response)
+      const intent = createdRootWorkspaceIntent.get(params.rootSessionId)
+      if (intent !== undefined && defaultWorkspace !== undefined) {
+        createdRootWorkspaceIntent.set(params.rootSessionId, { ...intent, defaultWorkspace })
+      }
+      return response
+    },
     teamAdmitInitialWork: (params) => teamRemote.teamAdmitInitialWork(params),
     openCreatedSession,
+    announceCreatedTeam,
     listAgentPresets: async () => {
       // The frozen public seam answers the RemoteResult envelope (the roster
       // rides in `value` — the gateway facade never unwraps), so unwrap
@@ -1027,21 +1717,28 @@ export function applyTeamMount(
       // every real host was rendered as "chooser closed" and the runtime
       // preset control showed the one default row — the state an operator
       // reads as "the plugin cannot see the presets". Absence therefore
-      // behaves exactly like `true`: the full usable roster.
+      // behaves exactly like `true`: the full roster.
+      //
+      // R168 (operator-measured): broken rows are NOT filtered here. The
+      // panel renders them as disabled options and names their reason; the
+      // seam only carries the host's own `broken` string through. The
+      // chooser-closed policy still trims to the provider-flagged default
+      // row, and a broken DEFAULT row is kept for the same reason (the
+      // panel must be able to say why it is unusable rather than showing an
+      // empty roster); fail-visible now means "no default row at all".
       const result = await ctx.remote.agentPresets.list()
       if (result.ok === false) {
         throw new Error(`agentPresets/list: ${result.error.code} ${result.error.message}`)
       }
       const { presets, modeSelectionEnabled } = result.value
-      const usable = presets.filter((row) => row.broken === undefined)
       const chooserClosed = modeSelectionEnabled === false
       const visible = chooserClosed
-        ? usable.filter((row) => row.isDefault === true)
-        : usable
+        ? presets.filter((row) => row.isDefault === true)
+        : presets
       if (chooserClosed && visible.length === 0) {
         throw new Error(
           'agentPresets/list: mode selection is disabled (modeSelectionEnabled=false) ' +
-            'but the host roster declares no usable default preset',
+            'but the host roster declares no default preset',
         )
       }
       return visible.map((row) => ({
@@ -1049,6 +1746,7 @@ export function applyTeamMount(
         name: row.name,
         description: row.description,
         isDefault: row.isDefault,
+        broken: row.broken,
       }))
     },
   }
@@ -1326,6 +2024,9 @@ export function applyTeamMount(
           teamCreate: creation.teamCreate,
           teamAdmitInitialWork: creation.teamAdmitInitialWork,
           openCreatedSession: creation.openCreatedSession,
+          // ISSUE #834: the post-create progress notice (lands in the NEW
+          // root session's conversation, outliving the overlay).
+          announceCreatedTeam: creation.announceCreatedTeam,
           // D4-A1: the overlay create-success refresh (the same
           // generation-safe pull; targets the NEW team's id).
           pullProjection,
@@ -1340,6 +2041,14 @@ export function applyTeamMount(
       components.newTeamEntry,
     ),
   )
+
+  // (20) The mount handle (Issue #832): the client-local, typed record of
+  // the created-root workspace completion — inspectable without a UI edit
+  // and without a console line.
+  return {
+    rootWorkspaceAttachOutcome: (rootSessionId) =>
+      rootWorkspaceAttachOutcomes.get(rootSessionId),
+  }
 }
 
 /** The locale namespace owned by this plugin (literal type preserved). */

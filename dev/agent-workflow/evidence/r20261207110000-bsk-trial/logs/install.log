@@ -1,0 +1,26 @@
+dsh: initialized profile web at /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207110000-bsk/w1/profiles/web
+Update available! 11.28.5 → 12.26.0.
+Changelog: https://pnpm.io/v/12.26.0
+To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207110000-bsk/xdg/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 0, reused 0, downloaded 1, added 0
+Progress: resolved 6, reused 0, downloaded 1, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+Packages: +7
++++++++
+Progress: resolved 7, reused 0, downloaded 2, added 2
+Progress: resolved 7, reused 0, downloaded 7, added 7, done
+
+dependencies:
++ dsh-agent-team 0.3.0-trial.49
+
+Done in 27.9s using pnpm v11.28.5
+
+== lockfile/tag cross-check 2026-12-07T12:24:38+08:00
+git rev-parse v0.3.0-trial.49^{commit} = bb1addc8a9dee5d22d32331d2483c59f475aa7d4
+pnpm-lock.yaml recorded 40-hex        = bb1addc8a9dee5d22d32331d2483c59f475aa7d4
+bb1addc8… occurrences in lock          = 4
+MATCH: lockfile commit == tag commit
+installed package version             = 0.3.0-trial.49

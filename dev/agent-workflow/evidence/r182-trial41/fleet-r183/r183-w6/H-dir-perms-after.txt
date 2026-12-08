@@ -1,0 +1,10 @@
+total 64
+drwxr-xr-x 2 armourpiercer armourpiercer  4096 Dec  6 15:34 .
+drwxr-xr-x 9 armourpiercer armourpiercer  4096 Dec  6 15:34 ..
+-rw-r--r-- 1 armourpiercer armourpiercer  7148 Dec  6 15:26 r169-complex-perm.yaml
+-rw-r--r-- 1 armourpiercer armourpiercer  5662 Dec  6 15:26 r169-deny-broad.yaml
+-rw-r--r-- 1 armourpiercer armourpiercer  5133 Dec  6 15:26 r169-deny-officer.yaml
+-rw-r--r-- 1 armourpiercer armourpiercer  1099 Dec  6 15:26 r169-legacy-plain.yaml
+-rw-r--r-- 1 armourpiercer armourpiercer  5139 Dec  6 15:34 r182-broken.yaml
+-rw-r--r-- 1 armourpiercer armourpiercer  1089 Dec  6 15:34 r182-io.yaml
+-rw-r--r-- 1 armourpiercer armourpiercer 14880 Dec  6 15:26 trial-team.yaml

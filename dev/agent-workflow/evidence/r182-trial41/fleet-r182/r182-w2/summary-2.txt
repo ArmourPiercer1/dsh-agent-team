@@ -1,0 +1,24 @@
+===== PASS 2 START 2026-12-06T14:54:08+08:00 =====
+URL_DETECTED=http://127.0.0.1:3241 (token redacted) login=303
+L3 route_gate_ok=1 at_ms=490
+root=04ce14d8-61f3-43bc-b8a0-8ba6a28117f9 http=200 wall_ms=560 body={"ok":true,"code":null,"message":null,"reason":null}
+root=70d56905-4e93-4541-b771-7ebab1d74ec9 http=200 wall_ms=194 body={"ok":true,"code":null,"message":null,"reason":null}
+L3 second_create_at_ms=1304
+ready_agentPresets_http=200
+A catalog.list retry http=200 ok=true
+== revive lines (#826) ==
+7:[dsh-agent-team] ISSUE #826: revived durable Team root '2b607565-dcc6-4ecb-b260-3759df24432e' in-process (live Leader + team tool surface)
+8:[dsh-agent-team] ISSUE #826: revived durable Team root '3720a9c5-0313-43c5-add2-09c066bbe047' in-process (live Leader + team tool surface)
+== boot failure markers ==
+BOOT_FAILED_or_bootstrap_FAILED_count=0
+L listRoots http=200
+  root=04ce14d8-61f3-43bc-b8a0-8ba6a28117f9 blueprint=r169-legacy-plain live=true members=0
+  root=2b607565-dcc6-4ecb-b260-3759df24432e blueprint=r169-deny-officer live=true members=1
+  root=3720a9c5-0313-43c5-add2-09c066bbe047 blueprint=r169-legacy-plain live=true members=0
+  root=70d56905-4e93-4541-b771-7ebab1d74ec9 blueprint=r169-legacy-plain live=true members=0
+  root=team-root blueprint=trial-team live=true members=1
+{"label":"deny-officer","root":"2b607565-dcc6-4ecb-b260-3759df24432e","ok":true,"members":[{"instanceId":"inst-0fia0tb0yw9d","templateId":"officer","label":"Officer","lifecycle":"CREATED","state":null},{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING","state":null}]}
+{"label":"legacy-plain","root":"3720a9c5-0313-43c5-add2-09c066bbe047","ok":true,"members":[{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING","state":null}]}
+{"label":"L3a","root":"04ce14d8-61f3-43bc-b8a0-8ba6a28117f9","ok":true,"members":[{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING","state":null}]}
+{"label":"L3b","root":"70d56905-4e93-4541-b771-7ebab1d74ec9","ok":true,"members":[{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING","state":null}]}
+===== PASS 2 DONE 2026-12-06T14:54:12+08:00 =====

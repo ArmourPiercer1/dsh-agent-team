@@ -15,7 +15,7 @@
  *   2. the tool layer never creates agents of its own: no `agents.create`
  *      call text may appear anywhere in the source text;
  *   3. the tool layer never uses the legacy Team SessionEvent vocabulary —
- *      the P4-T6 frozen denylist (source of record: `references/deepseek-
+ *      the census frozen denylist (source of record: `references/deepseek-
  *      harness/packages/team/team/src/events.ts`), matched with the SAME
  *      precision as the whole-tree scanner
  *      `packages/testkit/fault-injection/session-event-scan.mjs`:
@@ -32,9 +32,9 @@
  *        - the quoted session-types module specifier, exact quoted
  *          literal.
  *
- * SELF-CLEANLINESS CONTRACT: this file is INSIDE the P4-T6 whole-tree
+ * SELF-CLEANLINESS CONTRACT: this file is INSIDE the census whole-tree
  * scanner's scope (`packages/**`; only two files are self-excluded —
- * that scanner itself and the P4-T6 committed test). It therefore must
+ * that scanner itself and the census committed test). It therefore must
  * carry ZERO denylist tokens in its committed source. Every token below
  * is ASSEMBLED AT RUNTIME from fragments (the `team/` event prefix, the
  * `Team`/`Data` symbol edges, the `SessionEvent`/`Map` identifier edge).
@@ -50,7 +50,7 @@
  * (file, line, column, rule, detail).
  *
  * The `.d.mts` beside this file carries the tsc type surface (same
- * `.mjs` + adjacent `.d.mts` pattern as the P4-T6 scanner and the P4-T5
+ * `.mjs` + adjacent `.d.mts` pattern as the census scanner and the P4-T5
  * file-seam harness): only `.mjs` files may import `node:` builtins.
  */
 
@@ -62,7 +62,7 @@ import { fileURLToPath } from 'node:url'
 
 const TEAM_EVENT_PREFIX = 'team/'
 
-/** The five legacy Team SessionEvent type strings (P4-T6 frozen). */
+/** The five legacy Team SessionEvent type strings (census frozen). */
 export const LEGACY_TEAM_EVENT_STRINGS = [
   TEAM_EVENT_PREFIX + 'member-bound',
   TEAM_EVENT_PREFIX + 'progress',
@@ -71,7 +71,7 @@ export const LEGACY_TEAM_EVENT_STRINGS = [
   TEAM_EVENT_PREFIX + 'message',
 ]
 
-/** The five legacy payload symbol names (P4-T6 frozen). */
+/** The five legacy payload symbol names (census frozen). */
 export const LEGACY_PAYLOAD_SYMBOLS = [
   'Team' + 'MemberBound' + 'Data',
   'Team' + 'Progress' + 'Data',
@@ -80,10 +80,10 @@ export const LEGACY_PAYLOAD_SYMBOLS = [
   'Team' + 'Message' + 'Data',
 ]
 
-/** The legacy declaration-merging identifier (P4-T6 frozen). */
+/** The legacy declaration-merging identifier (census frozen). */
 export const SESSION_EVENT_MAP_IDENTIFIER = 'SessionEvent' + 'Map'
 
-/** The legacy session-types module specifier (P4-T6 frozen; inert on its own). */
+/** The legacy session-types module specifier (census frozen; inert on its own). */
 export const SESSION_TYPES_SPECIFIER = '@deepseek-ai/dsh-session/types'
 
 // --- rule ids -----------------------------------------------------------
@@ -161,7 +161,7 @@ export function matchBypassRulesInText(text, file = '<text>') {
   const hits = []
   const lines = text.split(/\r?\n/)
 
-  // Per-line denylist rules (same precision as the P4-T6 whole-tree
+  // Per-line denylist rules (same precision as the census whole-tree
   // scanner, plus the stronger local SessionEventMap rule).
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i] ?? ''

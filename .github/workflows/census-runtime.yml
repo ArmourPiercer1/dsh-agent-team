@@ -350,7 +350,8 @@ jobs:
       # does not cost the census first.
       # ARGV DISCIPLINE: each `run:` line is EXACTLY one manifest leg of `ci-census`
       # in dev/ci/eb3-ci-manifest.json (`next host materialize`, `next host assets`,
-      # `next host lane`); the whole trailing argv law applies to all three.
+      # `alpha host materialize`, `next host lane`); the whole trailing argv law applies
+      # to all four.
       - name: Next host — materialize the pinned rc.5 tree (tag → commit → version → build)
         shell: bash
         timeout-minutes: 30
@@ -360,6 +361,27 @@ jobs:
         shell: bash
         timeout-minutes: 10
         run: node scripts/provision-next-host.mjs --assets
+
+      # THIRD PIN, MEASUREMENT-ONLY (2026-12-09). `tests/next-host/host-resolution-consistency.test.mjs`
+      # joined a required leg in round 118 with two selectors (legacy, next); round 129 added `alpha`
+      # to its MODES and to `every selector pins its OWN host generation and tree`, so from that commit
+      # the leg needs a THIRD tree — and no job provisioned one. Measured on run 48101142171 (census-
+      # runtime, head 8d633f3cb): 7 arms RED with `NextHostMissingError ... tests/deepseek-harness-alpha`,
+      # which is the leg being right and the job being incomplete, not a suite defect.
+      # WHY PROVISION RATHER THAN SKIP: the arms compare our Node adapter and the shared Vite adapter
+      # per selector, and the only honest way to keep `no matrix is green by one host` is to have the
+      # tree. A declared NOT_RUN here would leave the alpha.3 pin unmeasured in CI while the claim
+      # stayed printed. Round 130 (owner ruling 2026-11-29) makes alpha.3 a MEASUREMENT-ONLY pin — the
+      # declared surface is the RC line — so this step measures it and no product claim rests on it.
+      # COST: the same chain as the rc.5 step above, measured at 3 min hosted (16:07:41 → 16:10:45 on
+      # run 48101142171 for rc.5; the alpha build is the same shape, measured 12 min on the authoring
+      # box where local I/O is the slow half). No `--assets` step: the resolution arms load package
+      # entries, not the native sandbox payload, and an assets step that nothing reads would be a
+      # claim without a reader. A missing/drifted/unbuildable alpha tree is RED by name, like rc.5.
+      - name: Alpha host — materialize the pinned alpha.3 tree (measurement-only pin, tag → commit → version → build)
+        shell: bash
+        timeout-minutes: 30
+        run: node scripts/provision-next-host.mjs --host alpha --materialize
 
       - name: Next host — the rc.5 lane (real boot, native API A1–A6, provisioning negative controls)
         shell: bash
@@ -632,6 +654,35 @@ jobs:
         env:
           A5SF_REQUIRE_PINNED_HOST: '1'
         run: node --test --test-force-exit --test-timeout=300000 --test-reporter=spec tests/world-factory/a5sf-web-contract.test.mjs tests/world-factory/a5sf-web-row.test.mjs tests/world-factory/a5sf-pd31-read-image.test.mjs
+
+      # UTE vNext A1 (2026-11-21): the cut deleted 148 sources + 151 dist mirrors and replaced the
+      # assembly, so the two facts that decide whether the new centre can exist must run here, not
+      # only in a worktree. (1) A native tool body resolves its provider from the ctx captured at
+      # apply() time, so per-agent confinement can ONLY come from mounting the HOST module inside
+      # the member's isolated provider realm: vnext-fs-slice pins the four measured facts (the
+      # member resolves a DIFFERENT definition object while `execute` is the SAME function source;
+      # an in-ceiling read succeeds through the member provider; an out-of-ceiling read is refused
+      # by the member's own lane with ZERO filesystem calls; and the same world WITHOUT the mount
+      # reads the outside file, so the arms are falsifiable). (2) The mount lane refuses a
+      # Team-authored file:// body (MODULE_NOT_HOST) and a mount that leaves the agent resolving the
+      # inherited definition (DEFINITION_UNCHANGED) - the silent half-mount that ran the base
+      # provider with no confinement consulted. (3) The admission point refuses with no binding, no
+      # axis, or no locator rather than forwarding to the composition provider.
+      # HOST-REQUIRED: all three load the pinned baseline's BUILT lib/ entries through
+      # tests/world-factory/lib/a5sf-fs-contract-world.mjs, so A5SF_REQUIRE_PINNED_HOST=1 makes an
+      # absent host RED here rather than a declared refusal. Host-free otherwise: an in-process
+      # Cordis unit root and mkdtemp fixtures - no boot, no port, no DSH_HOME.
+      # Population is declared ONCE in dev/ci/eb3-ci-manifest.json (suites[]); this step names only
+      # the leg, and that leg's argv is distinct from the shared `node --test ...` prefix of the
+      # B4 steps on purpose (a shared prefix makes the whole-trailing-argv reader attribute one
+      # leg's tokens to another, which is CI_LAYER_LEG_EXTRA_ARGUMENT). Deleting the step is
+      # CI_LAYER_LEG_MISSING; dropping --run is CI_LAYER_LEG_WEAKENED.
+      - name: UTE vNext A1 — realm mount + real FS slice + admission (pinned host, absence is RED)
+        shell: bash
+        timeout-minutes: 15
+        env:
+          A5SF_REQUIRE_PINNED_HOST: '1'
+        run: node scripts/dispatch-tests.mjs --run --leg ute-vnext-a1
 
       # M7-B1 (2026-11-16): the World Factory OWNS the filesystem observation window
       # (identity + declared scope + pre/post window + witness provenance) and three

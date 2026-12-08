@@ -1,0 +1,86 @@
+{
+  "shellAsk": {
+    "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'",
+    "marker": "R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33"
+  },
+  "fileAsk": {
+    "path": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace/r847-ask-r191mcp-2026-12-06T17-44-33.txt",
+    "content": "r847 file-ask content r191mcp-2026-12-06T17-44-33\n"
+  },
+  "asks": [
+    {
+      "n": 1,
+      "pending": [
+        {
+          "requestId": "ctrl-1d0ctep1s0gusc1gxyh8b171",
+          "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-44-33",
+          "kind": "leader-approval",
+          "requester": {
+            "kind": "instance",
+            "instanceId": "inst-1tfs3ht001cy",
+            "role": "member"
+          },
+          "subject": {
+            "kind": "instance",
+            "instanceId": "inst-1tfs3ht001cy"
+          },
+          "targetInstanceId": "inst-1tfs3ht001cy",
+          "actionName": "admission-ask",
+          "correlation": "admission:call-r191-bh8wv67d",
+          "status": "pending",
+          "createdAt": "2026-12-06T17:45:14.420Z",
+          "requestSequence": 6,
+          "toolName": "bash",
+          "summary": "admission ask: bash (process.exec on \"bash\" requires approval under policy generation a5sf1:d478bcc0183ba626047fba9acaea578a (executionBoundary=\"confined-subprocess\"))",
+          "reviewPayload": {
+            "intent": {
+              "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'",
+              "operationClass": "bash",
+              "timeoutMs": 30000
+            }
+          },
+          "executionCoupling": "inline",
+          "intent": {
+            "command": "printf '%s' 'R191_W1_847_ASK_r191mcp-2026-12-06T17-44-33'",
+            "operationClass": "bash",
+            "timeoutMs": 30000
+          }
+        }
+      ],
+      "resolved": {
+        "status": "control-resolved",
+        "decision": {
+          "requestId": "ctrl-1d0ctep1s0gusc1gxyh8b171",
+          "decision": "deny",
+          "decider": {
+            "kind": "instance",
+            "instanceId": "inst-leader",
+            "role": "leader"
+          },
+          "scope": {
+            "rootSessionId": "session-r191-w1-team-r191mcp-2026-12-06T17-44-33",
+            "subject": {
+              "kind": "instance",
+              "instanceId": "inst-1tfs3ht001cy"
+            },
+            "targetInstanceId": "inst-1tfs3ht001cy",
+            "actionName": "admission-ask",
+            "correlation": "admission:call-r191-bh8wv67d",
+            "toolName": "bash"
+          },
+          "requestSequence": 6,
+          "decisionSequence": 7,
+          "createdAt": "2026-12-06T17:45:14.627Z",
+          "note": "r191 kit: deny the governed ask so the member turn settles"
+        }
+      }
+    }
+  ],
+  "memberToolResults": [
+    "pong:s:w1-mcp",
+    "Error: ADMISSION_APPROVAL_DENIED: the durable control decision for \"ctrl-1d0ctep1s0gusc1gxyh8b171\" is deny; the call is refused",
+    "<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r191-mcp-face-live/w1/workspace/r847-ask-r191mcp-2026-12-06T17-44-33.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"
+  ],
+  "bashDenied": true,
+  "shellExecuted": false
+}

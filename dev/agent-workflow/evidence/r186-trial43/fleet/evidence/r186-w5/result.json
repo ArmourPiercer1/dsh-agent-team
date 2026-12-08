@@ -1,0 +1,193 @@
+{
+  "world": "r186-w5",
+  "host": "DSH 0.2.2-rc.5 (web)",
+  "port": 13305,
+  "tag": "v0.3.0-trial.43",
+  "plugin": "dsh-agent-team@0.3.0-trial.43",
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "question": "新建团队的归属与重启后可见性",
+      "rootSessionId": "session-924351e0-a737-4376-a728-c4fa890a183c",
+      "workspaceId": "fed8ee65-cc7b-4c26-b919-ebedd99860bd",
+      "workspacePath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r186-w5/trial-workspace",
+      "immediate": {
+        "workspace_sessionIds_contains_new_root": true,
+        "listRoots_defaultWorkspace_matches": true,
+        "session_events_readable": true,
+        "events_cursor": 0,
+        "first_event": "permission/preset seq=0"
+      },
+      "after_kill_and_reboot_with_new_cookie": {
+        "workspace_sessionIds_contains_new_root": true,
+        "listRoots_contains_new_root": true,
+        "listRoots_defaultWorkspace_matches": true,
+        "session_events_readable": true,
+        "host_log": "ISSUE #826: revived durable Team root"
+      },
+      "evidence": [
+        "A-create.json",
+        "A-workspace-before.json",
+        "A-workspace-immediate.json",
+        "A-listroots-immediate.json",
+        "A-events-immediate.json",
+        "A-workspace-after-restart.json",
+        "A-listroots-after-restart.json",
+        "A-events-after-restart.json"
+      ]
+    },
+    "B": {
+      "verdict": "PASS",
+      "question": "运行中的成员是否看见 [team-perm-changed]",
+      "teamSessionId": "team-root",
+      "memberInstanceId": "inst-0rw2bzi15up9",
+      "childSessionId": "session-team-child-eac7eb4cc77e6b34487af13957e076bd",
+      "mutation": {
+        "first_call": {"changed": false, "reason": "mutation-proposal-pending"},
+        "intervention": "approval case listed; intervention.act allow",
+        "resend": {"changed": true}
+      },
+      "running_at_mutation": true,
+      "notice": {
+        "event": "agent/inbox/spliced",
+        "seq": 27,
+        "target": "next-step",
+        "text_prefix": "[team-perm-changed team=team-root instance=inst-0rw2bzi15up9 generation=2]",
+        "mutationId": "mut-30bfe7e2-c6aa-4f08-a208-06d110524016",
+        "time": "2026-12-06T10:27:57.549+08:00",
+        "source": "plugin:dsh-agent-team"
+      },
+      "note": "Idle-time mutation produced no notice (notice only inserted at a next-step boundary). A later state read after the turn ended showed running:false; that is not the changed-moment value.",
+      "evidence": [
+        "B-member-create.json",
+        "B-followup.json",
+        "B-state-at-mutate.json",
+        "B-mutate-1.json",
+        "B-intervention-list.json",
+        "B-intervention-act.json",
+        "B-mutate-2.json",
+        "B-worker-events-final.json",
+        "B-state-at-changed.json",
+        "B-projection-after-member.json"
+      ]
+    },
+    "C": {
+      "verdict": "PASS",
+      "question": "ask 车道被 ceiling 同操作 allow 覆盖（Fix A）",
+      "fixture": "C-ask-unenforceable.yaml (copied to $DSH_HOME/blueprints)",
+      "teamSessionId": "session-4f03673d-52a1-4a8f-9aae-783594729e13",
+      "catalog_get": {"http": 200, "returned_content": true, "note": "expected: fixture is loadable by design"},
+      "team_create": {"ok": true, "path": "fresh-root", "admission": "OPEN", "members": ["inst-leader"], "note": "expected half: realm plan compiles at member activation, not team.create"},
+      "member_create": {
+        "attempts": 2,
+        "ok": false,
+        "outer_code": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+        "rejected_readable": true,
+        "install_code_in_message": "MEMBER_ASK_UNENFORCEABLE",
+        "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+        "message_names": ["template 'worker'", "tool 'write'", "'/work/report.md'", "memberIoCeilings[0].io.write allow ['/work']", "fail-open", "authoring fix (add to io.write.ask, or remove ask rule)"],
+        "member_rows_created": 0,
+        "child_session_created": false,
+        "report_md_written": false,
+        "pending_interventions": 0
+      },
+      "step_2": "not applicable: member never activated, so there was no worker to drive /work/report.md; the silent-write path is unreachable on this fixture (no file appeared).",
+      "residue": {
+        "kind": "durable PREPARED operations left by failed member.create",
+        "operations": [
+          {"operationId": "op-112kuel11hglh80ixvneb19a", "phase": "PREPARED", "instanceId": "inst-13ow9lc11ru7", "label": "c03-bash"},
+          {"operationId": "op-18b26e40313jh11ktdumy0nt", "phase": "PREPARED", "instanceId": "inst-1qal8fk0a7cx", "label": "c03-replay"}
+        ],
+        "durableGeneration": 2,
+        "ledger_delta": 0,
+        "impact": "inferred, not stress-tested"
+      },
+      "caveats": [
+        "outer error code is TEAM_RUNTIME_DURABLE_WRITE_FAILED, not TEAM_RUNTIME_COMPATIBILITY_BLOCKED; it points the user at storage rather than the ask/ceiling conflict, though the message itself is readable and names the install code",
+        "failed activations leak PREPARED operation rows in team_domain.json"
+      ],
+      "evidence": [
+        "C-catalog-list.json",
+        "C-catalog-get.json",
+        "C-team-create.json",
+        "C-projection.json",
+        "C-intervention-list.json",
+        "C03-member-create.json",
+        "C03-member-create-second.json",
+        "C03-projection-after.json",
+        "C03-intervention-list.json",
+        "C03-list-roots.json",
+        "C03-durable-after.json"
+      ]
+    },
+    "D": {
+      "verdict": "PASS",
+      "question": "ask 车道但 envelope 无 request-control（Fix B）",
+      "fixture": "D-ask-without-control.yaml (copied to $DSH_HOME/blueprints)",
+      "catalog_get": {
+        "ok": false,
+        "outer_code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+        "details_cause_code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+        "details_cause_details_code": "MEMBER_ASK_WITHOUT_CONTROL",
+        "path": "$.memberEnvelopes[0].envelope.allow",
+        "message_names_request_control": true
+      },
+      "team_create": {
+        "ok": false,
+        "code": "TEAM_BLUEPRINT_SOURCE_INVALID",
+        "details_cause_details_code": "MEMBER_ASK_WITHOUT_CONTROL",
+        "internal_error": false
+      },
+      "root_added": false,
+      "note": "catalog.list still lists it with migrationState 'unreadable' and the raw broken message",
+      "evidence": ["D-catalog-get.json", "D-team-create.json"]
+    },
+    "E": {
+      "verdict": "PASS",
+      "question": "既有真实流程回归（控制链 + presets）",
+      "E1": {
+        "verdict": "PASS",
+        "chain": [
+          {"step": "work injected", "seq": 38, "type": "agent/inbox/spliced", "target": "next-turn"},
+          {"step": "bash call", "seq": 45, "type": "tool/call", "command": "echo hello"},
+          {"step": "control pending", "projection": "E-projection-2.json", "pendingControlCount": 1},
+          {"step": "officer woken", "seq": 4, "file": "E-officer-events.json", "type": "agent/inbox/spliced"},
+          {"step": "pending listed", "seq": 18, "requestId": "ctrl-18ma29y0dzi7ij1g6p8p81wx"},
+          {"step": "resolved", "seq": 24, "decision": "allow", "decider": {"kind": "instance", "instanceId": "inst-0se2hmp1dfk5", "role": "member"}},
+          {"step": "executed", "seq": 46, "tool_result": "hello\n[Command finished with exit code 0]", "isError": false},
+          {"step": "reported", "seq": 50, "assistant": "Exact output: hello"},
+          {"step": "control cleared", "projection": "E-projection-3.json", "pendingControlCount": 0}
+        ],
+        "prepared_operations_left": 0,
+        "evidence": ["E-followup-bash.json", "E-worker-events.json", "E-officer-events.json", "E-projection-1.json", "E-projection-2.json", "E-projection-3.json", "E-projection-4.json", "E-intervention-1.json", "E-intervention-2.json", "E-intervention-3.json", "E-intervention-4.json"]
+      },
+      "E2": {
+        "verdict": "PASS",
+        "presets_contains": {"team-standard": 60, "team-cordis": 61},
+        "reads": {"team-standard": "real YAML content", "team-cordis": "real YAML content"},
+        "evidence": ["E-presets-list.json", "E-preset-read-team-standard.json", "E-preset-read-team-cordis.json"]
+      }
+    },
+    "F": {
+      "verdict": "PASS",
+      "question": "诚实性自检",
+      "gui_opened": false,
+      "sections": ["saw", "inferred", "unknown"],
+      "evidence": ["REPORT.md#F"]
+    }
+  },
+  "unknowns": [
+    "real browser GUI refresh behavior (no GUI opened; A validated over HTTP + disk only)",
+    "whether repeated failed member.create attempts eventually block replay of the same requestToken (PREPARED residue not stress-tested)",
+    "whether the 2 leaked PREPARED operations ever get garbage-collected"
+  ],
+  "portAfter": "000",
+  "ss": "EMPTY",
+  "notes": [
+    "World seed (profiles/web/cordis.patch.yml) creates team-root + leader + officer at boot; connection's bound root is team-root, so human RPC principal must be team-root (a different humanId is rejected TEAM_REMOTE_PRINCIPAL_INVALID).",
+    "First boot attempt was reaped when its spawning bash call ended, leaving a partial team_domain; the next boot refused it with 'schema_meta stamp for store overrides is missing' and silently did not mount /team-remote (405 static fallback, no mount reason logged; only a console REMEDY tells the user to delete the unit). Recovered by moving storages/team_domain.json aside and rebooting; evidence: BOOT-partial-boot.log, partial-team-domain/.",
+    "team-remote values live at result.value.data.*; session events need {request:{address,throughSeq}} wrapper; agentPresets/read needs field agentPreset.",
+    "Host log copies in evidence are redacted (token=<REDACTED>); no token or API key printed or written.",
+    "World was killed with job_kill bash-0f76fd2aef3049b4; port 13305 returns 000 and ss shows no listener (port-after.txt)."
+  ]
+}

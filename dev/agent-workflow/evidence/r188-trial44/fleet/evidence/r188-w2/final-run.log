@@ -1,0 +1,7 @@
+2026-12-06T11:15:03.370Z boot8 ok
+http=200 out=final-sessionlist.json
+2026-12-06T11:15:03.749Z session/list http=200 out=final-sessionlist.json
+sessions=13 running=0
+2026-12-06T11:15:03.792Z C projection members=inst-leader:leader:RUNNING
+C bindings: [{"kind":"team-root","schemaVersion":1,"sessionId":"session-e24b1fcf-f593-4948-bd1b-be9c53eb50d7"}]
+2026-12-06T11:15:05.389Z FINAL portAfter=000 ss=EMPTY

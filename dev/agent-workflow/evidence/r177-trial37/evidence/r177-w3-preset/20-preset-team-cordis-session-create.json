@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176h-mxb5c50h-75rv",
+    "result": {
+      "ok": true,
+      "value": {
+        "sessionId": "session-1d220e70-536a-436c-b575-e93f5783aa9a",
+        "agentPreset": "team-cordis"
+      }
+    }
+  },
+  "elapsedMs": 10
+}

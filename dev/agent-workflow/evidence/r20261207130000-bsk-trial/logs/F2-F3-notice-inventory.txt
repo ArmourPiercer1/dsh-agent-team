@@ -1,0 +1,79 @@
+total plugin-attributed records: agent/inbox/spliced=5, user/message=5
+unique notices by kind: team-work-settled=2, team-review-hold=2, team-review-hold-resolved=1
+
+=== user/message id=d684f2fb-2e45-47f8-8805-873e01bd619d
+[team-work-settled requestToken=lead-delegate-officer-ws-root-list-1a7c]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-0xm1q591s3j3
+taskSummary: List up to 5 file names at trial-workspace root and report back
+requestToken: lead-delegate-officer-ws-root-list-1a7c
+
+Use team_collect with this requestToken to read the durable result.
+
+=== user/message id=d748ca76-22df-4f9a-9067-36370d243511
+[team-work-settled requestToken=lead-delegate-worker-ls-root-7c3e]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-0jrsejh10be9
+taskSummary: Run `ls /` and report the first few output lines
+requestToken: lead-delegate-worker-ls-root-7c3e
+
+Use team_collect with this requestToken to read the durable result.
+
+=== user/message id=e3744f19-1c88-40a3-94cd-de9cd9fb267f
+[team-review-hold requestId=ctrl-0yyo74z18hc69816shzsl0jx]
+A Team review is ON HOLD — this is a NOTICE, not an approval request.
+No reviewer was chosen (no Officer wake, no Leader fallback); this notice
+grants and refuses nothing by itself.
+
+requestId: ctrl-0yyo74z18hc69816shzsl0jx
+hold: officer-availability-unconfirmed
+reason: the admitted Officer row is missing
+leg: ctrl-0yyo74z18hc69816shzsl0jx
+approvalCase: case-1k9v39k0psm6xv003mmfq0p9
+legOrdinal: 1
+tool: bash
+
+Inspect the durable request with `team_list_pending_control`.
+The hold is durable; it clears when routing names a reviewer, or when a human
+decides the durable request itself (`team_resolve_control`, recorded with
+decider.kind=human).
+
+=== user/message id=d9b513dc-fbcc-43c7-8351-fba5ddc99bbb
+[team-review-hold-resolved requestId=ctrl-0yyo74z18hc69816shzsl0jx]
+The review hold on this request is OVER — a durable decision now closes it.
+This notice decides nothing: the decision row it names is the authority.
+
+requestId: ctrl-0yyo74z18hc69816shzsl0jx
+decision: allow
+decider: human:session-76e83ec8-ff26-4684-bff2-3613bacf4865
+decisionSequence: 23
+decidedAt: 2026-12-07T05:26:42.035Z
+approvalCase: case-1k9v39k0psm6xv003mmfq0p9
+kind: leader-approval
+tool: bash
+
+The hold was a routing outcome, not a state of the request: this decision
+was recorded on the durable request itself. Cross-check it against
+`team_list_pending_control` (the request is no longer pending) or the
+`control-decision-recorded` ledger row named above.
+
+=== user/message id=9611d0b8-0495-4ad8-926f-25136560039b
+[team-review-hold requestId=ctrl-0okub2w1juq2sf0fm6ip20qb]
+A Team review is ON HOLD — this is a NOTICE, not an approval request.
+No reviewer was chosen (no Officer wake, no Leader fallback); this notice
+grants and refuses nothing by itself.
+
+requestId: ctrl-0okub2w1juq2sf0fm6ip20qb
+hold: officer-availability-unconfirmed
+reason: the admitted Officer row is missing
+leg: ctrl-0okub2w1juq2sf0fm6ip20qb
+approvalCase: case-1wmxnnc1jakr0j1le7tre0q0
+legOrdinal: 1
+tool: bash
+
+Inspect the durable request with `team_list_pending_control`.
+The hold is durable; it clears when routing names a reviewer, or when a human
+decides the durable request itself (`team_resolve_control`, recorded with
+decider.kind=human).

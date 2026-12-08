@@ -94,6 +94,7 @@ import type {
   RuntimeActionEffect,
   TeamRuntimeActionRequest,
   WorkActivityPort,
+  WorkLivenessPort,
   WorkDeliveryPort,
 } from '../admission/types.js'
 import type { LifecyclePorts } from '../lifecycle/types.js'
@@ -163,6 +164,9 @@ export interface EffectContext {
   /** The in-facade activity interval writer (P8-S3 work chain; absent in
    *  the P6-T2 default wiring). */
   readonly workActivity?: WorkActivityPort
+  /** issue #871: the LIVE work-unit liveness peek (read-only; absent in
+   *  factory/unit worlds without a live handle registry). */
+  readonly workLiveness?: WorkLivenessPort
   /** The P7-T3 lifecycle step ports (P8-S3 R7/CR-9): router lifecycle
    *  actions run the P7-T3 step ordering through these ports. */
   readonly lifecyclePorts?: LifecyclePorts
@@ -508,7 +512,17 @@ async function runEffect(ctx: EffectContext): Promise<RuntimeActionEffect | Work
       if (!Array.isArray(tokens)) {
         internalInvariant('work-status requires the validated requestTokens string array')
       }
-      return { kind: 'work-status', entries: scanWorkStatus(ctx.repositories, ctx.rootSessionId, tokens) }
+      // issue #871: the durable ledger read PLUS the live liveness peek —
+      // still read-only and lock-free (the peek never creates/resumes/delivers),
+      // so a running unit carries its last observed activity time and its
+      // latest LLM failure code instead of a bare `running`.
+      return {
+        kind: 'work-status',
+        entries: scanWorkStatus(ctx.repositories, ctx.rootSessionId, tokens, {
+          ...(ctx.workLiveness !== undefined ? { liveness: ctx.workLiveness } : {}),
+          now: ctx.now,
+        }),
+      }
     }
     case ACTION_NAMES.FOLLOW_UP:
       return runWorkAdmission(ctx, 'follow-up')

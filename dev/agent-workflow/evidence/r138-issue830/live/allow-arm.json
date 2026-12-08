@@ -1,0 +1,73 @@
+{
+  "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+  "decision": {
+    "decider": {
+      "instanceId": "inst-1o0yg0b0lhng",
+      "kind": "instance",
+      "role": "member"
+    },
+    "decision": "allow",
+    "note": "round-138 live check: the workspace approval write is in lane",
+    "requestId": "ctrl-1usspca16mjzqd132rujo0hf",
+    "requestSequence": 6,
+    "reviewCapability": {
+      "approvalCaseId": "case-1avwzef0rbvkig0xid81t1fj",
+      "authorityGeneration": 0,
+      "blueprintContentHash": "sha256:d572c5767b5e2920bc821761ae487e8692ee402df61b5a2ad65735f05310d07e",
+      "blueprintRevision": "1",
+      "currentLegRequestId": "ctrl-1usspca16mjzqd132rujo0hf",
+      "effectiveReviewAuthority": "leader",
+      "entry": "allow",
+      "legOrdinal": 1,
+      "operationOwnerInstanceId": "inst-0i1vgby1vb7f",
+      "operationOwnerTemplateId": "worker",
+      "operationToolDefinitionIdentity": "dsh.fs/write",
+      "scopeFingerprint": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a\u0000instance:inst-0i1vgby1vb7f\u0000admission-ask\u0000write\u0000admission:r138-write-ack-mx936as1b7654e\u0000sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+      "source": "blueprint-officer"
+    },
+    "scope": {
+      "actionName": "admission-ask",
+      "authorityScope": {
+        "matcher": {
+          "kind": "exact",
+          "resource": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt"
+        },
+        "operationClass": "write"
+      },
+      "correlation": "admission:r138-write-ack-mx936as1b7654e",
+      "operationFingerprint": "sha256:5c67f2b960dd642d07a4f107f68b69fc21ff01deb36554caa41d1c0db13501b0",
+      "rootSessionId": "session-handoff-b535c3ede7a803c3b31d5a923f8f8d1b4d25b84a",
+      "subject": {
+        "instanceId": "inst-0i1vgby1vb7f",
+        "kind": "instance"
+      },
+      "targetInstanceId": "inst-0i1vgby1vb7f",
+      "toolName": "write"
+    }
+  },
+  "toolResult": {
+    "turn": 1,
+    "step": 2,
+    "message": {
+      "role": "tool",
+      "source": {
+        "kind": "tool",
+        "callId": "r138-write-ack-mx936as1b7654e"
+      },
+      "toolCallId": "r138-write-ack-mx936as1b7654e",
+      "content": [
+        {
+          "type": "text",
+          "text": "<path>/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r138-live/home/trial-workspace/approvals/ack.txt</path>\n<type>file</type>\n<content>\nCreated file\n</content>"
+        }
+      ],
+      "isError": false,
+      "id": "7bc08804-7729-49bd-bd21-007d6324ffba"
+    },
+    "meta": {
+      "operation": "create",
+      "diffs": []
+    }
+  },
+  "ackOnDisk": "R138-ACK-mx936as1b7654e"
+}

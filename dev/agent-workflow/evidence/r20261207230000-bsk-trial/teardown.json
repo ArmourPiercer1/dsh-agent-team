@@ -1,0 +1,49 @@
+{
+  "round": "r20261207230000",
+  "ended_at": "2026-12-07T23:41:00+08:00",
+  "plugin": {
+    "name": "dsh-agent-team",
+    "version_installed": "0.3.0-trial.49",
+    "tag": "v0.3.0-trial.49",
+    "tag_peel": "bb1addc8a9dee5d22d32331d2483c59f475aa7d4",
+    "tag_parent": "f54d7ad27",
+    "source": "github codeload tarball (real remote install)",
+    "tag_never_installed": "v0.3.0-trial.48"
+  },
+  "host": {
+    "tree": "tests/deepseek-harness-next",
+    "version": "0.2.2-rc.5",
+    "commit": "9c2670d3",
+    "port": 3190,
+    "dsh_home": "tests/homes/r20261207230000-bsk/w1"
+  },
+  "processes": {
+    "host_job": "bash-5b234c4817bd45b9 (killed)",
+    "previous_host_job": "bash-2db0108a432943c5 (killed for restart test)",
+    "bsk_daemon": "stopped",
+    "bsk_scope_close": "r20261207230000 (no active session at close time)"
+  },
+  "port_probes_after_teardown": {
+    "3185": "000", "3186": "000", "3187": "000", "3188": "000",
+    "3189": "000", "3190": "000", "3191": "000", "3192": "000",
+    "3193": "000", "3194": "000", "3195": "000", "3196": "000",
+    "3197": "000", "3198": "000", "3199": "000"
+  },
+  "listeners_in_range": 0,
+  "not_touched": {
+    ":3080": "still answering (401 unauthenticated)",
+    "~/.dsh": "untouched",
+    "~/.bsk": "untouched"
+  },
+  "git": {
+    "branch": "vnext/a1-cut",
+    "push": false,
+    "evidence_only_commit": true
+  },
+  "pr_822": "DRAFT (unchanged)",
+  "product_source_edits": 0,
+  "core_patch_budget": 0,
+  "new_issues": 0,
+  "issues_commented": ["876"],
+  "f_verdicts": {"F1": "PASS", "F2": "PASS", "F3": "PASS", "F4": "not observed"}
+}

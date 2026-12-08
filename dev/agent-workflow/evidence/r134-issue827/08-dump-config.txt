@@ -1,0 +1,22 @@
+$ DSH_HOME=<isolated> node_modules/.bin/dsh --profile web --dump-config  (exit 0, stderr empty, 1933 lines)
+
+--- the merged team row (bundle row replaced id-wise by the generated profile layer) ---
+- id: dsh-agent-team
+  name: dsh-agent-team/host
+  config:
+...
+1294:      # realm (profile row keys `memberPresetId: a5sf-governed-member` +
+1296:      # `a5sfGovernedRealm: true`) compiles each Member's confinement from THIS
+1489:    defaultWorkspace: >-
+1491:    memberPresetId: a5sf-governed-member
+1492:    a5sfGovernedRealm: true
+1493:    centreStatePath: >-
+
+--- the root-scope ancestor provider appended by the profile layer (the #827 fix) ---
+# == /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r134-impl/home/profiles/web/cordis.patch.yml
+- id: terminal
+  name: '@deepseek-ai/dsh-terminal'
+
+--- contrast: the stock base composes `terminals` only inside preset groups ---
+1013:            name: '@deepseek-ai/dsh-terminal'
+1933:  name: '@deepseek-ai/dsh-terminal'

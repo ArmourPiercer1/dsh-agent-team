@@ -11,7 +11,9 @@
  * `team_list_pending_control`, `team_archive_member`, `team_grant_permission`,
  * `team_revoke_permission` — (a) can the mask lane reach them at all, (b) does
  * the allow lane decide their reachability, (c) what refuses a member who calls
- * one, and (d) does that refusal happen before any durable effect.
+ * one (and, for the pending read, that an unassigned member instance gets the
+ * normal EMPTY listing instead of a refusal), and (d) does that refusal happen
+ * before any durable effect.
  *
  * THE TWO LANES (glue `packages/runtime/src/plugin/live/agent-bindings.mjs:2166-2205`,
  * frozen order: model → presets.mount → builtinToolDeny → Team tools):
@@ -42,7 +44,7 @@
  * IIFE (the `archive-member-tool.test.ts` pattern); matchers limited to
  * toBe / toEqual / toBeGreaterThan / toThrow (+ `.not`).
  *
- * SELF-CLEANLINESS: inside the P4-T6 whole-tree scanner's scope; no legacy Team
+ * SELF-CLEANLINESS: inside the census whole-tree scanner's scope; no legacy Team
  * SessionEvent denylist token appears in this source.
  *
  * @module @dsh-agent-team/tools/test/rc2-team-deny-least-privilege
@@ -89,11 +91,18 @@ const allow = (items: readonly string[]): PolicyEntry => ({ kind: 'allow', items
 const DENY_ALL: PolicyEntry = { kind: 'deny' }
 
 const CODES = {
+  // The old unassigned-member refusal. It is kept as the NEGATIVE expectation:
+  // an instance with no assigned review leg now gets the normal empty listing,
+  // so this code must NOT appear on that arm (it still belongs to the
+  // non-instance caller branch).
   pending: 'TEAM_TOOL_PENDING_LIST_NOT_LEADER',
   archive: 'TEAM_TOOL_ARCHIVE_NOT_LEADER',
   permission: 'TEAM_TOOL_PERMISSION_NOT_LEADER',
   unwired: 'TEAM_TOOL_PERMISSION_UNWIRED',
 } as const
+
+/** The three tools that really are Leader-only mutations in this file. */
+const THREE_MUTATIONS = ['team_archive_member', 'team_grant_permission', 'team_revoke_permission'] as const
 
 const LEADER_SESSION = String(P6T2_ROOT)
 const MEMBER_SESSION = String(P6T2_SEEDS.worker.childSessionId)
@@ -104,6 +113,10 @@ interface Outcome {
   readonly code: string | null
   readonly resultStatus: string
   readonly message: string
+  /** The pending-list projection (null on every other arm). */
+  readonly pending: readonly unknown[] | null
+  readonly count: number | null
+  readonly truncated: boolean | null
 }
 
 /** Index-safe read of a prepared outcome map. */
@@ -114,12 +127,21 @@ function pick(rec: Record<string, Outcome>, key: string): Outcome {
 }
 
 function summarize(result: unknown): Outcome {
-  const r = (result ?? {}) as { status?: string; code?: string }
+  const r = (result ?? {}) as {
+    status?: string
+    code?: string
+    pending?: unknown
+    count?: unknown
+    truncated?: unknown
+  }
   return {
     status: String(r.status ?? ''),
     code: r.code !== undefined ? String(r.code) : null,
     resultStatus: String(r.status ?? ''),
     message: String((r as { message?: unknown }).message ?? ''),
+    pending: Array.isArray(r.pending) ? r.pending : null,
+    count: typeof r.count === 'number' ? r.count : null,
+    truncated: typeof r.truncated === 'boolean' ? r.truncated : null,
   }
 }
 
@@ -257,7 +279,7 @@ const PREP = await (async (): Promise<Prepared | null> => {
     if (call === undefined) throw new Error(`no fixture args for ${name}`)
     memberOut[name] = summarize(await runTool(env, name, call, MEMBER_SESSION))
   }
-  // The window closes HERE: A8/A8b are about the four MEMBER refusals, so the
+  // The window closes HERE: A8/A8b are about the MEMBER-side calls, so the
   // leader round must not sit inside them (an earlier revision bracketed both,
   // which would have attributed any leader-side movement to the refusals).
   const effectsAfterRefusals = readState()
@@ -419,10 +441,20 @@ describe('rc2 least privilege — the real catalog and the two capability lanes'
     expect(FOUR.filter((n) => HOST_GLOBALS.includes(n)).length).toBe(0)
   })
 
-  it('A6 a member caller of any of the four tools is refused before any effect', () => {
+  it('A6 a member caller: the three mutation tools are refused before any effect, while the pending list is a normal EMPTY reading', () => {
     if (PREP === null) throw new Error('world unavailable')
-    expect(pick(PREP.member, 'team_list_pending_control').status).toBe('rejected')
-    expect(pick(PREP.member, 'team_list_pending_control').code).toBe(CODES.pending)
+    // The unassigned-instance arm is NOT a denial of identity: it reads its
+    // own (empty) assigned-work projection. The old `rejected` +
+    // TEAM_TOOL_PENDING_LIST_NOT_LEADER answer was wrong here.
+    const pending = pick(PREP.member, 'team_list_pending_control')
+    expect(pending.status).toBe('pending-control-listed')
+    expect(pending.code).toBe(null)
+    expect(pending.code).not.toBe(CODES.pending)
+    expect(pending.pending).toEqual([])
+    expect(pending.count).toBe(0)
+    expect(pending.truncated).toBe(false)
+    // The three real mutations keep their caller-scoped refusals.
+    expect(pick(PREP.member, 'team_archive_member').status).toBe('rejected')
     expect(pick(PREP.member, 'team_archive_member').code).toBe(CODES.archive)
     expect(pick(PREP.member, 'team_grant_permission').code).toBe(CODES.permission)
     expect(pick(PREP.member, 'team_revoke_permission').code).toBe(CODES.permission)
@@ -464,7 +496,7 @@ describe('rc2 least privilege — the real catalog and the two capability lanes'
      */
   })
 
-  it('A8b the four refusals move no durable governance state - read through the control service and the repositories', () => {
+  it('A8b the member-side calls move no durable governance state - read through the control service and the repositories', () => {
     if (PREP === null) throw new Error('world unavailable')
     // Not a member-instance read wearing a governance label: `controlRequests`
     // comes from ControlService.listControlState (the very state
@@ -521,22 +553,29 @@ describe('rc2 least privilege — the real catalog and the two capability lanes'
     expect(JSON.stringify(stored[0]?.state.rules)).toContain('deny')
   })
 
-  it('A8e with a live write path, the four member refusals still move NO durable governance state', () => {
+  it('A8e with a live write path, the three member mutation refusals still move NO durable governance state (the pending list is only a read)', () => {
     if (PREP2 === null) throw new Error('writable world unavailable')
     // This is the falsifiable version of A8b: the window now sits on a store
     // that demonstrably accepts writes (A8d), so "nothing moved" could have
     // failed and did not.
     expect(PREP2.afterGrant.overlaySnapshots.length).toBeGreaterThan(0)
-    for (const name of FOUR) {
+    for (const name of THREE_MUTATIONS) {
       expect(PREP2.refusals[name]?.status).toBe('rejected')
     }
+    // The unassigned member instance gets the empty listing (not the old
+    // Leader-only refusal), and that read moves nothing durable.
+    const pending = pick(PREP2.refusals, 'team_list_pending_control')
+    expect(pending.status).toBe('pending-control-listed')
+    expect(pending.code).not.toBe(CODES.pending)
+    expect(pending.pending).toEqual([])
+    expect(pending.count).toBe(0)
+    expect(pending.truncated).toBe(false)
     // The refusal REASON is pinned per tool, mirroring A6, because a bare
     // `rejected` would also be satisfied by a refusal that merely looks like a
     // caller denial: a malformed rule, a lifecycle guard, or — the case this
     // world exists to exclude — the seam silently falling back to the unwired
     // state (`TEAM_TOOL_PERMISSION_UNWIRED`), which would mean no governance port
     // was mounted at all while the stasis comparison still passed.
-    expect(pick(PREP2.refusals, 'team_list_pending_control').code).toBe(CODES.pending)
     expect(pick(PREP2.refusals, 'team_archive_member').code).toBe(CODES.archive)
     expect(pick(PREP2.refusals, 'team_grant_permission').code).toBe(CODES.permission)
     expect(pick(PREP2.refusals, 'team_revoke_permission').code).toBe(CODES.permission)

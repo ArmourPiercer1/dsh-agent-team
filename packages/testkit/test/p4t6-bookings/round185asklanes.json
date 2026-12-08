@@ -1,0 +1,15 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND185ASKLANES",
+  "paths": [
+    "packages/domain/test/a1-member-ask-control.test.ts",
+    "packages/runtime/test/a5sf-member-ask-unenforceable.test.ts",
+    "packages/runtime/test/r185-member-ask-wire.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1358,
+    "to": 1361
+  },
+  "reason": "Round 185 (the two ask-lane governance fixes, worktree vnext-a1-cut) adds THREE scannable test files and zero production files to packages/**; no legacy SessionEvent vocabulary in any of them. packages/domain/test/a1-member-ask-control.test.ts is the load-time cross-field invariant for Fix B: a MEMBER template declaring at least one capabilities.permissions.ask rule must carry a memberEnvelopes entry whose envelope allows 'request-control' (the approval case is itself a mutation-envelope operation in the caller's envelope), with the five-space parse matrix pinned as six cases (reject no-envelope / envelope-without-request-control; accept with-request-control / Leader-without-envelope / default-ask-only / no-ask-lane) asserting the typed MALFORMED_DTO carrier and the stable subcode in details.code. packages/runtime/test/a5sf-member-ask-unenforceable.test.ts is Fix A: an ask the governed composition CANNOT enforce (a member fs ask whose derived memberIoCeilings lane ALLOWS the same operation, the measured fail-OPEN hole) is REFUSED at realm-plan compile time with the typed install code MEMBER_ASK_UNENFORCEABLE and a message naming the template, tool, operation, lane path and authoring fix, plus the two non-refusing controls (ceiling already asks / ceiling denies) and the shipped trial blueprint as the negative control (docs/trial/trial-team.v5.yaml still compiles — its ask is the process class carried by toolBindings[].authorization). packages/runtime/test/r185-member-ask-wire.test.ts is the Fix B WIRE reachability proof over the REAL source index + REAL blueprint authority: TEAM_BLUEPRINT_SOURCE_INVALID carries details.domainCode MALFORMED_DTO + details.code MEMBER_ASK_WITHOUT_CONTROL (never internal-error), the code is a member of the closed REMOTE_BACKING_ERROR_CODE_SET, and a healthy sibling on the same host still resolves. Every other edit this round is an EDIT to an already-counted path (packages/domain/blueprint/src/validate.ts, schema.ts, index.ts, packages/runtime/team-services/src/product-assembly.ts + types.ts, packages/runtime/member-io-policy/src/index.ts, the two pre-existing domain fixtures that now declare request-control) or lives outside packages/** (docs/**, .artifacts/**).",
+  "tieNote": "MEASURED on this tree with the three files on disk and no booking: the scanner reports 1361 files while the ledger derived 1358 (base 0 + the sum of the booked lanes = 1358), i.e. `expected 1358 to be 1361` at p4t6-session-event-scan.test.ts — RED-first, then this booking makes it exact. Arithmetic: 1358 + 3 = 1361. Same law, no tolerance; the round-179 lane (1356 -> 1358) is untouched and still counted. The denylist hit set is measured unchanged (the three files carry no Team SessionEvent vocabulary)."
+}

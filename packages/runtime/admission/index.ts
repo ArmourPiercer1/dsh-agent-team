@@ -76,6 +76,8 @@ export type {
   WorkDeliveryResult,
   WorkDeliveryStatus,
   WorkExecutionMode,
+  WorkLivenessPort,
+  WorkLivenessSnapshot,
   WorkStatusEntry,
   ConfigInspectedPolicyStateView,
   ConfigInspectedRequirementView,

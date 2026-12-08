@@ -1,0 +1,36 @@
+{
+  "operationId": "op-0a90hps0sqeuf30i98vsa1nm",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-e899c4025fb8a19be3ff6cfbb626cc76",
+  "updatedAt": "2026-12-06T12:27:51.718Z",
+  "label": "Officer",
+  "instanceId": "inst-0se2hmp1dfk5",
+  "root": "team-root",
+  "token": "provision:team-root:inst-0se2hmp1dfk5:issue-825-officer:team-root",
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-1bkeo2p1ah73j01k12i570t4",
+  "phase": "COMMITTED",
+  "generation": 3,
+  "childSessionId": "session-team-child-31067970d64077cc6692427842ae9d9e",
+  "updatedAt": "2026-12-06T12:32:42.187Z",
+  "label": "Officer",
+  "instanceId": "inst-0bko4hx1wtxk",
+  "root": "session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+  "token": "provision:session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e:inst-0bko4hx1wtxk:issue-825-officer:session-e8b5627c-fe68-4c8d-9cd2-2cb27fb1d78e",
+  "failureDiagnostic": null
+}
+{
+  "operationId": "op-1jy52y6170j55j0m6r65g1hu",
+  "phase": "FAILED",
+  "generation": 2,
+  "childSessionId": null,
+  "updatedAt": "2026-12-06T12:33:25.717Z",
+  "label": "w-ask",
+  "instanceId": "inst-1ro2x2k1i6p1",
+  "root": "session-f76c4502-ab54-415d-a7d0-5a91f5437537",
+  "token": "provision:session-f76c4502-ab54-415d-a7d0-5a91f5437537:inst-1ro2x2k1i6p1:c1890000-0000-4000-8000-0000000000c1",
+  "failureDiagnostic": "activation: step 13 (child-session creation) was permanently refused for member 'inst-1ro2x2k1i6p1' with cause 'MEMBER_ASK_UNENFORCEABLE' — the member was never created, and retrying under the same logical operation cannot succeed; fix the blueprint/template and start a new logical operation (a new requestToken)"
+}

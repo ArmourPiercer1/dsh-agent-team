@@ -15,7 +15,11 @@
  *
  * A difference is declared `blocking: true` with `approval: null` — no owner
  * approval exists, and inventing one would turn "unresolved" into "resolved"
- * by paperwork.
+ * by paperwork. `SD-SEARCH-1` is the ONE difference the owner DID rule on
+ * (2026-12-08): the ruling fixes the product seam, not the ledger, so it is
+ * recorded as `resolution` with `blocking: false` and the approval channel
+ * still carries no fabricated record. `SD-SEARCH-2`/`SD-SEARCH-3` stay
+ * blocking and unapproved.
  *
  * @module tests/ute-g1-search/lib/semantic-differences
  */
@@ -127,10 +131,15 @@ export const SEMANTIC_DIFFERENCES = Object.freeze([
   {
     id: 'SD-SEARCH-1-grep-path-default',
     klass: 'argument-default',
-    blocking: true,
+    blocking: false,
     approval: null,
-    summary: 'a `grep` call WITHOUT `path` returns ZERO matches on the product route: the host module omits the path operand from argv and the confined child\'s fd 0 is a readable socket, so ripgrep searches stdin instead of the session workspace (the tool description says it defaults to the workspace). The governed row always appends `.`, so the same call searches the anchored root.',
-    evidence: 'tests/ute-g1-search/golden/old-path.tsv row SR-G2-no-path-stdin (observed: allow, 0 matches) + `node tests/ute-g1-search/probe-semantic-differences.mjs` (`SD pathless`)',
+    summary: 'RESOLVED 2026-12-08 by owner ruling: a `grep` call WITHOUT `path` now searches the session workspace. The shipped description documents that default, but the host body forwards no root operand; the product seam now appends the resolved cwd behind `--` (and discloses it on the allow fact) instead of leaving ripgrep to read the confined child\'s stdin. The frozen golden row records the PRE-FIX measurement (0 matches); the repaired path returns the in-lane match (1, path a.txt), which is the single declared divergence `SD-SEARCH-1` in `lib/new-path-compare.mjs`.',
+    evidence: 'tests/ute-g1-search/golden/old-path.tsv row SR-G2-no-path-stdin (frozen PRE-FIX measurement: allow, 0 matches) + dev/agent-workflow/evidence/ute3-search-b1-20261120/semantic-differences.txt (`SD-PATHLESS` before the fix: route-c 0 matches, argv with no path operand) + dev/agent-workflow/evidence/ute3-search-b2-20261120/new-path-run.txt (post-fix `NEW-PATH-DIVERGENCE` line: 1 match, keys=a.txt) + tests/ute-g1-search/lib/new-path-compare.mjs (DECLARED_DIVERGENCES, the same cell) + packages/runtime/team-services/src/subprocess.ts (`defaultedSearchRootArgv` / `SEARCH_ROOT_DEFAULT_NOTES`)',
+    resolution: {
+      on: '2026-12-08',
+      ruling: '按语义修正：我们的 seam 在调用方省略 path 时补默认工作区（推荐）',
+      evidence: 'tests/ute-g1-search/lib/new-path-compare.mjs (DECLARED_DIVERGENCES, SR-G2-no-path-stdin effects cell) + tests/ute-g1-search/golden/old-path.tsv row SR-G2-no-path-stdin + packages/runtime/team-services/src/subprocess.ts + packages/runtime/test/a5sf-confined-subprocess.test.ts (search root default arms)',
+    },
   },
   {
     id: 'SD-SEARCH-2-grep-vcs-ignore',
@@ -138,7 +147,7 @@ export const SEMANTIC_DIFFERENCES = Object.freeze([
     blocking: true,
     approval: null,
     summary: 'the two implementations select DIFFERENT file sets for the same pattern: the route-C confined face runs ripgrep with `--no-ignore-parent --no-ignore-vcs` (a VCS-ignored file IS searched and the allow fact discloses it), while the governed row adds `--no-ignore-parent --no-ignore-global` only (VCS ignore stays in force, so the same file is NOT searched).',
-    evidence: '`node tests/ute-g1-search/probe-semantic-differences.mjs` (`SD argv`): the observed route-C argv vs `searchArgv()` from packages/tools/search-family/src/search-backend.mjs, both run on one fixture',
+    evidence: 'dev/agent-workflow/evidence/ute3-search-b1-20261120/semantic-differences.txt (`SD argv`): the observed route-C argv vs the governed `searchArgv()` (packages/tools/search-family/src/search-backend.mjs, since deleted by the A1 cut — the transcript is the measurement of record), both run on one fixture',
   },
   {
     id: 'SD-SEARCH-3-refusal-surface',
@@ -151,14 +160,18 @@ export const SEMANTIC_DIFFERENCES = Object.freeze([
 ])
 
 /** Printable lines, FS style (`semantic-differences.mjs` precedent). */
-export const SEMANTIC_DIFF_LINE_RE = /^SEMANTIC-DIFF SD-SEARCH-[0-9]+-[a-z0-9-]+ blocking=(?:YES|NO) approval=(?:PENDING|none|by:[^ ]+) — .+$/u
+export const SEMANTIC_DIFF_LINE_RE = /^SEMANTIC-DIFF SD-SEARCH-[0-9]+-[a-z0-9-]+ blocking=(?:YES|NO) approval=(?:PENDING|none|by:[^ ]+)(?: resolved=\d{4}-\d{2}-\d{2})? — .+$/u
 
 /**
- * @returns {string[]} one line per declared difference.
+ * @returns {string[]} one line per declared difference. A difference with a
+ *   `resolution` still prints exactly one line and carries its ruling date; it
+ *   remains `approval=PENDING` because the approval channel never fabricates a
+ *   record.
  */
 export function semanticDifferenceLines() {
   return SEMANTIC_DIFFERENCES.map((difference) => {
     const approval = difference.approval === null ? 'PENDING' : `by:${difference.approval.by}`
-    return `SEMANTIC-DIFF ${difference.id} blocking=${difference.blocking ? 'YES' : 'NO'} approval=${approval} — ${difference.summary}`
+    const resolved = difference.resolution === undefined ? '' : ` resolved=${difference.resolution.on}`
+    return `SEMANTIC-DIFF ${difference.id} blocking=${difference.blocking ? 'YES' : 'NO'} approval=${approval}${resolved} — ${difference.summary}`
   })
 }

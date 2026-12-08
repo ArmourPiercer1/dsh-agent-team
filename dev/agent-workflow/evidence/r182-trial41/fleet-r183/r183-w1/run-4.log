@@ -1,0 +1,21 @@
+tamper_exit=0
+VERSION-FLIPPED r169-deny-officer@1 changed=true
+--- stored source head ---
+---
+schemaVersion: 2
+blueprintId: r169-deny-officer
+revision: "1"
+displayName: "R169 Deny Officer (write/edit/read_image denied on worker+officer)"
+description: "Round-169 adversarial world: a governed Member that denies write/edit/read_image and holds the shell for review."
+leader:
+  templateId: leaderboot_pid=20
+token_present=yes
+login=303
+ready=200
+I2_get_http=200
+I2_get_rep2_http=200
+I2_list_http=200
+I2_broken_check_http=200
+port_after=000
+ss_clean
+done

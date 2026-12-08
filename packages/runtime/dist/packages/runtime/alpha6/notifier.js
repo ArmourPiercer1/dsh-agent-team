@@ -64,6 +64,122 @@ export function createComposedControlNotifier(ports) {
  * (the service's notification is fire-and-forget/liveness, so throwing cannot
  * change the durable outcome, but it must be visible).
  */
+/**
+ * ISSUE #825 (round 136) — the Leader-visible HOLD notice. A held review is a
+ * NOTICE, never an approval request: the router refused to pick a reviewer, so
+ * the notice itself decides nothing and `team_resolve_control` is not the way to
+ * answer it. The text names the typed reason, the durable request and the
+ * contributed case so an operator can distinguish "the Team has no Officer" from
+ * "the Officer refused".
+ *
+ * ISSUE #861 (round 194) — the copy used to over-claim. It said "nothing may be
+ * approved or denied from this notice" and "clears only when routing can name a
+ * reviewer", which reads as "this request is undecidable" — yet the hold the
+ * router returns is an outcome of ROUTING, not a state of the durable request:
+ * the request stays open, `治理介入` / `team_resolve_control` keep it decidable by
+ * a human, and the release contract names that human resolve as the ONLY
+ * decision for the hold lane (RELEASE-NOTES-0.1.6.md §15: "hold holds … the only
+ * decision is an explicit human resolve"). The notice must therefore say what it
+ * does not do without claiming nothing can be done.
+ *
+ * ISSUE #868 (2026-12-07) — the Host renders this text as a COLLAPSED
+ * `turn-trigger` card whose title comes from the host's own
+ * `message.trigger.request` locale key (our `plugin:dsh-agent-team` source kind
+ * is not in the host's `node.source.kind` switch, so the title is the generic
+ * request one) and whose short body scrolls. Only the first lines are visible
+ * without expanding + scrolling, so the one-line `key=value` summary directly
+ * under the provenance envelope keeps the decisive hold facts above the fold.
+ * The envelope stays the exact first characters (dedupe + provenance depend on
+ * it); title/height remain host rendering and are NOT changed here.
+ */
+export function renderLeaderReviewHoldNotice(input) {
+    const request = input.request;
+    // ISSUE #868 — one greppable, language-neutral line: everything decisive, no
+    // multi-line values, and the same values the detailed lines below render.
+    const summary = [
+        `hold=${input.holdReason}`,
+        `request=${request.requestId}`,
+        ...(request.toolName !== undefined ? [`tool=${request.toolName}`] : []),
+    ].join(' · ');
+    return [
+        `[team-review-hold requestId=${request.requestId}]`,
+        summary,
+        'A Team review is ON HOLD — this is a NOTICE, not an approval request.',
+        'No reviewer was chosen (no Officer wake, no Leader fallback); this notice',
+        'grants and refuses nothing by itself.',
+        '',
+        `requestId: ${request.requestId}`,
+        `hold: ${input.holdReason}`,
+        `reason: ${input.reason}`,
+        ...(input.currentLegId !== undefined ? [`leg: ${input.currentLegId}`] : []),
+        ...(request.approvalCaseId !== undefined ? [`approvalCase: ${request.approvalCaseId}`] : []),
+        ...(request.legOrdinal !== undefined ? [`legOrdinal: ${String(request.legOrdinal)}`] : []),
+        ...(request.toolName !== undefined ? [`tool: ${request.toolName}`] : []),
+        '',
+        'Inspect the durable request with `team_list_pending_control`.',
+        'The hold is durable; it clears when routing names a reviewer, or when a human',
+        'decides the durable request itself (`team_resolve_control`, recorded with',
+        'decider.kind=human).',
+    ].join('\n');
+}
+/**
+ * ISSUE #861 (round 200) — the TERMINAL counterpart of
+ * `renderLeaderReviewHoldNotice`. A hold notice is a one-shot transcript
+ * message (`recordReviewHold`); the human decision that later settles the
+ * durable request wrote only the ledger row, so the Leader's transcript kept
+ * the "ON HOLD" text forever with nothing saying it had been decided. This
+ * rendering is the notice that closes that loop.
+ *
+ * It is a NOTICE like its predecessor: the authority is the durable
+ * `control-decision-recorded` row named here (its sequence and decider), and
+ * this text grants, refuses and consumes nothing.
+ *
+ * ISSUE #868 (2026-12-07) — same Host constraint as the hold notice: a collapsed
+ * `turn-trigger` card titled by the host's `message.trigger.request` key (our
+ * `plugin:dsh-agent-team` source kind is not in the host's switch), with the
+ * decisive fields below the fold inside a short scrolling body. The one-line
+ * `key=value` summary directly under the provenance envelope keeps
+ * decision / decider / decisionSequence / decidedAt above the fold. Host title
+ * and height are NOT changed here (that would need a forbidden upstream patch).
+ */
+export function renderLeaderReviewHoldResolvedNotice(input) {
+    const request = input.request;
+    const decision = input.decision;
+    const decider = decision.decider.kind === 'human'
+        ? `human:${decision.decider.humanId}`
+        : `instance:${decision.decider.instanceId}`;
+    // ISSUE #868 — the decisive four fields on ONE line, values identical to the
+    // detailed lines below (no truncation, no timestamp reformatting).
+    const summary = [
+        `decision=${decision.decision}`,
+        `decider=${decider}`,
+        `decisionSequence=${String(decision.decisionSequence)}`,
+        `decidedAt=${decision.createdAt}`,
+    ].join(' · ');
+    return [
+        `[team-review-hold-resolved requestId=${decision.requestId}]`,
+        summary,
+        'The review hold on this request is OVER — a durable decision now closes it.',
+        'This notice decides nothing: the decision row it names is the authority.',
+        '',
+        `requestId: ${decision.requestId}`,
+        `decision: ${decision.decision}`,
+        `decider: ${decider}`,
+        `decisionSequence: ${String(decision.decisionSequence)}`,
+        `decidedAt: ${decision.createdAt}`,
+        ...(decision.reason !== undefined ? [`reason: ${decision.reason}`] : []),
+        ...(decision.terminalReason !== undefined ? [`terminalReason: ${decision.terminalReason}`] : []),
+        ...(decision.note !== undefined ? [`note: ${decision.note}`] : []),
+        ...(request.approvalCaseId !== undefined ? [`approvalCase: ${request.approvalCaseId}`] : []),
+        ...(request.kind !== undefined ? [`kind: ${request.kind}`] : []),
+        ...(request.toolName !== undefined ? [`tool: ${request.toolName}`] : []),
+        '',
+        'The hold was a routing outcome, not a state of the request: this decision',
+        'was recorded on the durable request itself. Cross-check it against',
+        '`team_list_pending_control` (the request is no longer pending) or the',
+        '`control-decision-recorded` ledger row named above.',
+    ].join('\n');
+}
 export function createAlpha6RootControlNotifier(ports) {
     const notifier = {
         async notifyLeaderRequest(request) {
@@ -110,7 +226,15 @@ export function createAlpha6RootControlNotifier(ports) {
                         await ports.notifyLeader(request);
                         return;
                     }
-                    throw new Error(`Alpha.6 review wake refused: request '${request.requestId}' is ${route.kind} (${route.reason}); no Officer wake and no Leader fallback`);
+                    if (route.kind === 'hold' && ports.onHold !== undefined) {
+                        await ports.onHold({
+                            request,
+                            holdReason: route.holdReason,
+                            reason: route.reason,
+                            ...(route.currentLegId !== undefined ? { currentLegId: route.currentLegId } : {}),
+                        });
+                    }
+                    throw new Error(`Alpha.6 review wake refused: request '${request.requestId}' is ${route.kind} (${route.kind === 'hold' ? `${route.holdReason}: ${route.reason}` : route.reason}); no Officer wake and no Leader fallback`);
                 }
                 if (route.target.kind === 'native-human')
                     return;
@@ -172,6 +296,10 @@ export function createAlpha6RootControlNotifier(ports) {
                 targetSessionId,
                 wakeId: `review:${request.requestId}`,
                 text: renderOfficerReviewWake(request),
+                // ROUND 84: the routed reviewer + the durable leg ride the delivery, so the governed
+                // delivery fact names exactly who was woken for which request.
+                recipientInstanceId: reviewer.instanceId,
+                requestId: request.requestId,
             });
             return;
         }
@@ -179,6 +307,8 @@ export function createAlpha6RootControlNotifier(ports) {
             targetSessionId,
             wakeId: `review:${mergedIds.join(',')}`,
             text: renderMergedOfficerReviewWake(merged),
+            recipientInstanceId: reviewer.instanceId,
+            requestId: request.requestId,
         });
     }
 }

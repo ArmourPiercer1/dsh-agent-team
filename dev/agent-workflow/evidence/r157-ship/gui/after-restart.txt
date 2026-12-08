@@ -1,0 +1,44 @@
+[state session=fjca tab=330538239 ctx=c1 unchanged=true url="" title=""]
+@vom 1
+@view 538x390
+@layers 1 focus=L1
+L1 page
+  RootWebArea "一句话说明当前能力 — DeepSeek Harness"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置" [has-submenu]
+    banner "一句话说明当前能力"
+      navigation "会话层级"
+        StaticText "一句话说明当前能力"
+      @e8 button "用 VS Code 打开"
+      @e9 button "更多操作" [has-submenu]
+      @e10 button "打开右侧边栏"
+      @e11 tab "对话" [selected]
+      @e12 tab "轨迹" [unselected]
+      @e13 tab "团队" [unselected]
+    StaticText "[team-root-work requestToken=team-work-13cfd088-2ff2-420a-bc58-0f25b670a7e4] 用一句话说明你现在可以做什么，不要调用任何工具。"
+    StaticText "00:34"
+    @e14 button "复制"
+    status "已完成"
+    @e15 button "已完成，用时 1秒"
+    paragraph "我可以作为团队 Leader，协调 worker 完成工作区内的具体任务（读写文件、执行命令），并让 officer 独立审查控制请求，通过委派、收集结果、消息与审批流程推进工作，全程不亲自做落地执行。"
+    StaticText "00:34"
+    region "团队"
+      @e29 button "团队 1 运行中"
+      @e30 button "展开团队概览"
+    @e21 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e22 button "添加文件或调用指令" [has-submenu]
+    @e23 button "访问模式，当前：工作区内修改"
+    @e24 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High" [has-submenu]
+    @e25 button "发送消息" [disabled]
+    group
+      @e26 button "1 轮 1 步 · 169 tok/s" [has-submenu]
+      @e27 button "18.4K tok · 缓存命中 1%" [has-submenu]
+    @e28 button "上下文已用 2%" [has-submenu]
+    @e31 generic [drag-handle]
+    @e32 generic [drag-handle]

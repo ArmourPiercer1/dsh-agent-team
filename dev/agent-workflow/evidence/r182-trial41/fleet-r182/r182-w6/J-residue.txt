@@ -1,0 +1,34 @@
+tables=schema_meta,team_sessions,member_instances,session_bindings,overrides,compatibility,operations,ledger,blueprint_registry,permission_overlays
+blueprint_registry: 3 keys
+compatibility: 3 keys
+ledger: 4 keys
+member_instances: 8 keys
+operations: 3 keys
+overrides: 0 keys
+permission_overlays: 0 keys
+schema_meta: 10 keys
+session_bindings: 8 keys
+team_sessions: 5 keys
+operations_phases={"COMMITTED":3} prepared=0 prepared_keys=[]
+--- team_sessions
+team-root blueprint=trial-team@4 generation=3 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/trial-workspace
+6381de38-06ea-47c4-a659-9e59c0cc5536 blueprint=r169-legacy-plain@1 generation=1 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/trial-workspace
+61518e90-f721-4bf4-a939-14eada6e1212 blueprint=r169-deny-officer@1 generation=3 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/trial-workspace
+f282f97c-741b-4ec2-8d14-f110d6f077ba blueprint=r169-deny-officer@1 generation=3 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/trial-workspace
+922b4abe-8ec1-463d-9c59-52d71babcf13 blueprint=r169-legacy-plain@1 generation=1 workspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/trial-workspace
+--- member_instances_by_root
+team-root members=2 templates=["leader","officer"]
+6381de38-06ea-47c4-a659-9e59c0cc5536 members=1 templates=["leader"]
+61518e90-f721-4bf4-a939-14eada6e1212 members=2 templates=["leader","officer"]
+f282f97c-741b-4ec2-8d14-f110d6f077ba members=2 templates=["leader","officer"]
+922b4abe-8ec1-463d-9c59-52d71babcf13 members=1 templates=["leader"]
+--- blueprint_registry 3 keys: ["trial-team@4","r169-legacy-plain@1","r169-deny-officer@1"]
+--- failed_root_residue_check
+403d4004-688c-4552-bf3f-3f525bb9dcf0 team_sessions=false member_rows=0 operation_rows=0
+1e67bcac-7192-40dd-ad81-8a7568a5176f team_sessions=false member_rows=0 operation_rows=0
+e19a2e26-1261-46e2-aabc-aab919272e59 team_sessions=false member_rows=0 operation_rows=0
+66726663-6a61-4b24-b0a5-ac8b53d85822 team_sessions=false member_rows=0 operation_rows=0
+dcd5f886-fd31-487b-b20c-48f40ce4c5bd team_sessions=false member_rows=0 operation_rows=0
+04033d86-da6a-494a-95d0-36c6218ccb13 team_sessions=false member_rows=0 operation_rows=0
+665303c8-96fc-4055-bd89-c0a37d8a72ac team_sessions=false member_rows=0 operation_rows=0
+2909861b-07d6-4f2f-b248-3406fa030ee0 team_sessions=false member_rows=0 operation_rows=0

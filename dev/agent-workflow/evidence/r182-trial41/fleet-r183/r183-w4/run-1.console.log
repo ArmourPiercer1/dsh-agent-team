@@ -1,0 +1,159 @@
+=== BOOT1
+token_after_polls=17
+login=303
+=== L3 boot-window create x2 (immediately after token, no ready wait)
+L3-1 http=200 ms=623 {"ok":true,"code":null,"message":null,"reason":null,"cause":null}
+L3-2 http=200 ms=297 {"ok":true,"code":null,"message":null,"reason":null,"cause":null}
+=== READY
+ready_http=200 attempts=1
+team-remote probe: 401
+=== A identity
+A catalog.list http=200
+=== B baseline create
+B list http=200
+jq: error (at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/storages/team_domain.json:64): Cannot index string with string "phase"
+counts_before=
+B create deny-officer root=ab12629c-5c43-4adb-8ac1-581471771763 http=200 {"ok":true,"code":null,"message":null,"reason":null,"cause":null}
+B create legacy-plain root=284e9f60-6eff-4438-930a-397648ccef69 http=200 {"ok":true,"code":null,"message":null,"reason":null,"cause":null}
+jq: error (at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/storages/team_domain.json:76): Cannot index string with string "phase"
+counts_after=
+=== C unknown id via team.create
+C http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: does-not-exist-xxx","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+C code=TEAM_BLUEPRINT_NOT_FOUND msg=blueprint not found in catalog: does-not-exist-xxx
+C causeDetails={"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+jq: error (at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/storages/team_domain.json:76): Cannot index string with string "phase"
+=== D unknown id via catalog.get
+D get http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: does-not-exist-xxx","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+D code=TEAM_BLUEPRINT_NOT_FOUND msg=blueprint not found in catalog: does-not-exist-xxx
+D causeDetails={"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+D list http=200
+=== E unknown revision
+E get http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r169-deny-officer","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+E-get code=TEAM_BLUEPRINT_NOT_FOUND msg=blueprint not found in catalog: r169-deny-officer
+E-get causeDetails={"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+E create http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r169-deny-officer","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+E-create code=TEAM_BLUEPRINT_NOT_FOUND msg=blueprint not found in catalog: r169-deny-officer
+E-create causeDetails={"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+jq: error (at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/storages/team_domain.json:76): Cannot index string with string "phase"
+=== F broken saved source
+hand-edit: first member permissions.allow got resource.kind=not-a-kind
+F validator: BLUEPRINT-VALIDATE REFUSED code=MALFORMED_DTO file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-broken.yaml message=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "not-a-kind"
+F get http=200 {"ok":false,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"not-a-kind\" (source: r182-broken.yaml)","reason":"domain-error","cause":"TEAM_BLUEPRINT_SOURCE_INVALID"}
+F-get code=TEAM_BLUEPRINT_SOURCE_INVALID msg=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "not-a-kind" (source: r182-broken.yaml)
+F-get causeDetails={"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+F create http=200 {"ok":false,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"not-a-kind\" (source: r182-broken.yaml)","reason":"domain-error","cause":"TEAM_BLUEPRINT_SOURCE_INVALID"}
+F-create code=TEAM_BLUEPRINT_SOURCE_INVALID msg=permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got "not-a-kind" (source: r182-broken.yaml)
+F-create causeDetails={"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+jq: error (at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/storages/team_domain.json:76): Cannot index string with string "phase"
+=== G listing survives broken file
+G list http=200
+=== H I/O bright line
+H0 http=200 {"ok":true,"code":null,"message":null,"reason":null,"cause":null}
+H1 get http=200 {"ok":false,"code":"TEAM_BLUEPRINT_FILE_UNREADABLE","message":"cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-io.yaml'","reason":"domain-error","cause":"TEAM_BLUEPRINT_FILE_UNREADABLE"}
+H1-get code=TEAM_BLUEPRINT_FILE_UNREADABLE msg=cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-io.yaml'
+H1-get causeDetails={"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}
+H1 list http=200 {"ok":false,"code":"TEAM_BLUEPRINT_FILE_UNREADABLE","message":"cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-io.yaml'","reason":"domain-error","cause":"TEAM_BLUEPRINT_FILE_UNREADABLE"}
+H1-list code=TEAM_BLUEPRINT_FILE_UNREADABLE msg=cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-io.yaml'
+H1-list causeDetails={"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}
+H1 restored http=200 {"ok":true,"code":null,"message":null,"reason":null,"cause":null}
+H2 get http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r182-io","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+H2-get code=TEAM_BLUEPRINT_NOT_FOUND msg=blueprint not found in catalog: r182-io
+H2-get causeDetails={"blueprintId":"r182-io","reason":"blueprint-not-found"}
+H2 list http=200
+H3 list http=200 {"ok":false,"code":"TEAM_BLUEPRINT_DIR_UNREADABLE","message":"blueprintDir scan failed: EACCES: permission denied, scandir '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints'","reason":"domain-error","cause":"TEAM_BLUEPRINT_DIR_UNREADABLE"}
+H3 code=TEAM_BLUEPRINT_DIR_UNREADABLE msg=blueprintDir scan failed: EACCES: permission denied, scandir '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints'
+H3 causeDetails={"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints","reason":"dir-unreadable","code":"EACCES"}
+H3 restored http=200 {"ok":true,"code":null,"message":null,"reason":null,"cause":null}
+=== I version gate ordering (I-a saved file)
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-v99.yaml:2:schemaVersion: 99
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-v99.yaml:3:blueprintId: r182-v99
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-v99.yaml:187:bogusTopLevelField: 1
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-v2.yaml:2:schemaVersion: 2
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-v2.yaml:3:blueprintId: r182-v2
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-v2.yaml:187:bogusTopLevelField: 1
+I v99 http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r182-v99","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+I-v99 code=TEAM_BLUEPRINT_NOT_FOUND msg=blueprint not found in catalog: r182-v99
+I-v99 causeDetails={"blueprintId":"r182-v99","reason":"blueprint-not-found"}
+I v2 http=200 {"ok":false,"code":"BLUEPRINT_MIGRATION_REQUIRED","message":"Blueprint r182-v2@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start","reason":"domain-error","cause":"BLUEPRINT_MIGRATION_REQUIRED"}
+I-v2 code=BLUEPRINT_MIGRATION_REQUIRED msg=Blueprint r182-v2@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start
+I-v2 causeDetails={"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"}
+I list http=200
+=== J grammar
+J space http=200 {"ok":false,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain whitespace","reason":null,"cause":null}
+J empty http=200 {"ok":false,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not be empty","reason":null,"cause":null}
+J at http=200 {"ok":false,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain '@' (reserved for the blueprintId@revision form), got \"boss@1\"","reason":"domain-error","cause":"INVALID_BLUEPRINT_ID"}
+J create-at http=200 {"ok":false,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain '@' (reserved for the blueprintId@revision form), got \"boss@1\"","reason":"domain-error","cause":"INVALID_BLUEPRINT_ID"}
+jq: error (at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/storages/team_domain.json:76): Cannot index string with string "phase"
+=== K stability repeats
+C rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: does-not-exist-xxx","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+D rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: does-not-exist-xxx","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+E get rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r169-deny-officer","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+E create rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r169-deny-officer","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+F get rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"not-a-kind\" (source: r182-broken.yaml)","reason":"domain-error","cause":"TEAM_BLUEPRINT_SOURCE_INVALID"}
+F create rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"permission resource $.members[0].capabilities.permissions.allow[0].resource.kind must be one of exact | subtree | any, got \"not-a-kind\" (source: r182-broken.yaml)","reason":"domain-error","cause":"TEAM_BLUEPRINT_SOURCE_INVALID"}
+H1 rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_FILE_UNREADABLE","message":"cannot read saved source 'r182-io.yaml': EACCES: permission denied, open '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints/r182-io.yaml'","reason":"domain-error","cause":"TEAM_BLUEPRINT_FILE_UNREADABLE"}
+H3 rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_DIR_UNREADABLE","message":"blueprintDir scan failed: EACCES: permission denied, scandir '/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/blueprints'","reason":"domain-error","cause":"TEAM_BLUEPRINT_DIR_UNREADABLE"}
+I v99 rep http=200 {"ok":false,"code":"TEAM_BLUEPRINT_NOT_FOUND","message":"blueprint not found in catalog: r182-v99","reason":"domain-error","cause":"TEAM_BLUEPRINT_NOT_FOUND"}
+I v2 rep http=200 {"ok":false,"code":"BLUEPRINT_MIGRATION_REQUIRED","message":"Blueprint r182-v2@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start","reason":"domain-error","cause":"BLUEPRINT_MIGRATION_REQUIRED"}
+J space rep http=200 {"ok":false,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain whitespace","reason":null,"cause":null}
+J empty rep http=200 {"ok":false,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not be empty","reason":null,"cause":null}
+J at rep http=200 {"ok":false,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain '@' (reserved for the blueprintId@revision form), got \"boss@1\"","reason":"domain-error","cause":"INVALID_BLUEPRINT_ID"}
+J create rep http=200 {"ok":false,"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain '@' (reserved for the blueprintId@revision form), got \"boss@1\"","reason":"domain-error","cause":"INVALID_BLUEPRINT_ID"}
+=== L1 presets
+L1 list http=200
+L1 read standard http=200
+L1 read cordis http=200
+list_result_ok= True
+list_value_keys= ['presets']
+team_entries= 2
+team-standard broken_field= False broken= '<absent>'
+team-cordis broken_field= False broken= '<absent>'
+team-standard ok= True code= None
+team-standard value_keys= ['agentPreset', 'content'] line_count= 99
+  team-standard L32: - id: tool-schedule
+  team-standard L33: name: '@deepseek-ai/dsh-tool-schedule'
+  team-standard L34: disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-tool-schedule", baseUrl) === undefined
+team-cordis ok= True code= None
+team-cordis value_keys= ['agentPreset', 'content'] line_count= 96
+  team-cordis L32: - id: tool-schedule
+  team-cordis L33: name: '@deepseek-ai/dsh-tool-schedule'
+  team-cordis L34: disabled: !!js ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-tool-schedule", baseUrl) === undefined
+=== L4 retry idempotence
+jq: error (at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/storages/team_domain.json:76): Cannot index string with string "phase"
+counts_before_retry=
+L4 retry http=200 {"ok":true,"code":null,"message":null,"reason":null,"cause":null}
+jq: error (at /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w4/storages/team_domain.json:76): Cannot index string with string "phase"
+counts_after_retry=
+=== L5 member smoke
+L5 roots http=200
+[{"instanceId":"inst-0kme5bx1jgfu","templateId":"officer","label":"Officer"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]
+B1=ab12629c-5c43-4adb-8ac1-581471771763
+B2=284e9f60-6eff-4438-930a-397648ccef69
+L3_1=9c020b3b-ac46-4377-a987-3cd75196b8dc
+L3_2=6d9bb162-a9b0-4d75-b661-4191fdafa351
+C=214a4969-5025-426a-8a98-799a5ed8a44c
+E=a1df5dea-9985-4e7b-8976-6f08ec025e7c
+F=c4dd66ca-d941-4d5f-8e79-c110848c43dd
+J=74cb0324-2be5-44c8-aa00-9a6bf77ddb67
+=== STOP HOST1
+port_after_stop=000
+ss_clean
+=== BOOT2 revive (L2)
+token_after_polls=16
+login=303
+ready_http=200 attempts=1
+revive_lines=0
+L2 listRoots http=200
+{"rootSessionId":"284e9f60-6eff-4438-930a-397648ccef69","blueprintId":"r169-legacy-plain","live":true,"memberCount":0}
+{"rootSessionId":"6d9bb162-a9b0-4d75-b661-4191fdafa351","blueprintId":"r169-deny-officer","live":true,"memberCount":1}
+{"rootSessionId":"9c020b3b-ac46-4377-a987-3cd75196b8dc","blueprintId":"r169-deny-officer","live":true,"memberCount":1}
+{"rootSessionId":"ab12629c-5c43-4adb-8ac1-581471771763","blueprintId":"r169-deny-officer","live":true,"memberCount":1}
+{"rootSessionId":"team-root","blueprintId":"trial-team","live":true,"memberCount":1}
+ab12629c-5c43-4adb-8ac1-581471771763 revived_line=0
+284e9f60-6eff-4438-930a-397648ccef69 revived_line=0
+9c020b3b-ac46-4377-a987-3cd75196b8dc revived_line=0
+6d9bb162-a9b0-4d75-b661-4191fdafa351 revived_line=0
+=== STOP HOST2
+port_after_stop=000
+ss_clean
+=== REDACT + CLEANUP

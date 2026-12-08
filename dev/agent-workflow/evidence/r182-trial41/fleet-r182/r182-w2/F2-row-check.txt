@@ -1,0 +1,2 @@
+row.source tail: "ls:\n    default: officer\n    leaderExceptions: []\n  whenOfficerUnavailable: hold\nmetadata: {}\nbogusTopLevelField: 1\n---\n"
+header intact: true

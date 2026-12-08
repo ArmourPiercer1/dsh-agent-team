@@ -1,0 +1,10 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w6/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3245/?token=<redacted>
+UTE2-WRITER-LOCK reclaimed previousPid=73 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=153118737 at=2026-12-06T06:47:45.505Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] blueprint source 'r182-v99.yaml' is NOT listed in the catalog: its identity cannot be read (schemaVersion-unsupported: unsupported blueprint schema version 99; this build supports [3, 4, 5]) — plan §7.4 keeps identity-less sources out of the list; fix or delete the file. This warning is printed once per file and reason.
+UTE2-WRITER-LOCK reclaimed previousPid=73 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=153118737 at=2026-12-06T06:47:45.733Z
+[dsh-agent-team] ISSUE #826: revived durable Team root '6381de38-06ea-47c4-a659-9e59c0cc5536' in-process (live Leader + team tool surface)
+[dsh-agent-team] ISSUE #826: revived durable Team root '61518e90-f721-4bf4-a939-14eada6e1212' in-process (live Leader + team tool surface)
+[dsh-agent-team] ISSUE #826: revived durable Team root 'f282f97c-741b-4ec2-8d14-f110d6f077ba' in-process (live Leader + team tool surface)
+[dsh-agent-team] ISSUE #826: revived durable Team root '922b4abe-8ec1-463d-9c59-52d71babcf13' in-process (live Leader + team tool surface)

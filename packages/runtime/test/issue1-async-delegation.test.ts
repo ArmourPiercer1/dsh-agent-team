@@ -882,6 +882,14 @@ describe('issue #1 GREEN A: two different members admitted async overlap (the co
     expect(bRunning.status).toBe('running')
     expect(aRunning.resumePossible).toBe(true)
     expect(aRunning.instanceId).toBe(WORKER1)
+    // issue #871 (observability): a RUNNING entry carries the durable admission
+    // fact's own recorded time, so a Leader can compute staleness instead of
+    // re-pinging a wedged member. The value is the FACT's createdAt, never a
+    // clock read at projection time.
+    expect(typeof aRunning.admittedAt).toBe('string')
+    expect(Number.isNaN(Date.parse(String(aRunning.admittedAt)))).toBe(false)
+    expect(aRunning.settledAt).toBeUndefined()
+    expect(aRunning.settledSequence).toBeUndefined()
     expect(terminal.length).toBe(3)
     const aTerminal = entryFor(terminal, 'issue1-a')
     const bTerminal = entryFor(terminal, 'issue1-b')
@@ -892,6 +900,10 @@ describe('issue #1 GREEN A: two different members admitted async overlap (the co
     expect(bTerminal.memberResult?.body).toBe('RESULT-B')
     expect(unknown.status).toBe('unavailable')
     expect(unknown.error?.code).toBe(WORK_STATUS_CODES.TOKEN_UNKNOWN)
+    // issue #871: a settled entry carries BOTH recorded times, in order.
+    expect(typeof aTerminal.admittedAt).toBe('string')
+    expect(typeof aTerminal.settledAt).toBe('string')
+    expect(Date.parse(String(aTerminal.settledAt)) >= Date.parse(String(aTerminal.admittedAt))).toBe(true)
   })
 
   it('A-durable (CCR-5): the settlement fact persists the memberResult verbatim', () => {

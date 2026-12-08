@@ -1,0 +1,40 @@
+host log: .artifacts/r190/logs/boot-r190-w2.log (redacted)
+total lines: 36
+TeamServiceInstallError occurrences (whole file): 0
+---
+     1	=== boot r190-w2 (rc2) port=3301 at 2026-12-06T13:28:44Z ===
+     2	[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+     3	dsh web: http://127.0.0.1:3301/?token=REDACTED
+     4	UTE2-WRITER-LOCK reclaimed previousPid=42 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155529682 at=2026-12-06T13:28:46.556Z
+     5	[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+     6	UTE2-WRITER-LOCK reclaimed previousPid=42 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155529682 at=2026-12-06T13:28:46.725Z
+     7	=== boot r190-w2 (rc2) port=3301 at 2026-12-06T13:30:06Z ===
+     8	[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+     9	dsh web: http://127.0.0.1:3301/?token=REDACTED
+    10	UTE2-WRITER-LOCK reclaimed previousPid=24 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155540522 at=2026-12-06T13:30:08.080Z
+    11	[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+    12	UTE2-WRITER-LOCK reclaimed previousPid=24 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155540522 at=2026-12-06T13:30:08.247Z
+    13	=== boot r190-w2 (rc2) port=3301 at 2026-12-06T13:30:39Z ===
+    14	[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+    15	dsh web: http://127.0.0.1:3301/?token=REDACTED
+    16	UTE2-WRITER-LOCK reclaimed previousPid=32 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155548670 at=2026-12-06T13:30:41.657Z
+    17	[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+    18	UTE2-WRITER-LOCK reclaimed previousPid=32 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155548670 at=2026-12-06T13:30:41.841Z
+    19	=== boot r190-w2 (rc2) port=3301 at 2026-12-06T13:31:25Z ===
+    20	[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+    21	dsh web: http://127.0.0.1:3301/?token=REDACTED
+    22	UTE2-WRITER-LOCK reclaimed previousPid=43 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155552021 at=2026-12-06T13:31:27.480Z
+    23	[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+    24	UTE2-WRITER-LOCK reclaimed previousPid=43 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155552021 at=2026-12-06T13:31:27.653Z
+    25	[dsh-agent-team] ISSUE #826: revived durable Team root 'session-0fb809e6-0777-48d2-9555-f9a0578865ed' in-process (live Leader + team tool surface)
+    26	[dsh-agent-team] ISSUE #826: revived durable Team root 'session-acb76bf4-d80d-4952-84e5-448b214cb147' in-process (live Leader + team tool surface)
+    27	[dsh-agent-team] ISSUE #826: revived durable Team root 'session-a48ca0e8-85e3-481f-aa07-1a579660575c' in-process (live Leader + team tool surface)
+    28	=== boot r190-w2 (rc2) port=3301 at 2026-12-06T13:32:02Z ===
+    29	[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r190-w2/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+    30	dsh web: http://127.0.0.1:3301/?token=REDACTED
+    31	UTE2-WRITER-LOCK reclaimed previousPid=106 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155556612 at=2026-12-06T13:32:04.190Z
+    32	[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+    33	UTE2-WRITER-LOCK reclaimed previousPid=106 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=155556612 at=2026-12-06T13:32:04.364Z
+    34	[dsh-agent-team] ISSUE #826: revived durable Team root 'session-0fb809e6-0777-48d2-9555-f9a0578865ed' in-process (live Leader + team tool surface)
+    35	[dsh-agent-team] ISSUE #826: revived durable Team root 'session-acb76bf4-d80d-4952-84e5-448b214cb147' in-process (live Leader + team tool surface)
+    36	[dsh-agent-team] ISSUE #826: revived durable Team root 'session-a48ca0e8-85e3-481f-aa07-1a579660575c' in-process (live Leader + team tool surface)

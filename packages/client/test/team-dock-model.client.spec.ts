@@ -14,7 +14,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { TeamUiSnapshot } from '../src/model/team-ui-snapshot.js'
-import { deriveTeamDockContent, deriveTeamDockCounts } from '../src/model/team-dock-model.js'
+import {
+  deriveTeamDockContent, deriveTeamDockCounts, resolveDockEntryAction,
+} from '../src/model/team-dock-model.js'
 
 const LEADER = 'leader-s'
 const SA = 'sa'
@@ -67,7 +69,7 @@ function snapshot(overrides: Partial<TeamUiSnapshot> = {}): TeamUiSnapshot {
 }
 
 describe('deriveTeamDockCounts', () => {
-  it('reads N as the running instances, the leader instance included, and M from the ledger summary', () => {
+  it('reads N as the running NON-leader instances (R158-D1) and M from the ledger summary', () => {
     const team = snapshot({
       members: [
         {
@@ -90,7 +92,49 @@ describe('deriveTeamDockCounts', () => {
         latestSequence: 0, totalEntries: 0, byCategory: { ...ZERO_CATEGORIES }, pendingControlCount: 2,
       },
     })
-    expect(deriveTeamDockCounts(team)).toEqual({ runningSessions: 2, pendingControls: 2 })
+    expect(deriveTeamDockCounts(team)).toEqual({ runningSessions: 1, pendingControls: 2 })
+  })
+
+  it('reads zero from an idle durable team whose Leader row carries the structurally-derived RUNNING lifecycle (R158-D1)', () => {
+    // The shape a real durable root produces (round 157 world): the Leader
+    // row has NO stored lifecycle and NO childSessionId, so the read port
+    // derives RUNNING on every frame; the only other instance is idle.
+    const team = snapshot({
+      members: [
+        {
+          instanceId: 'inst-leader', templateId: 'tpl-lead', label: 'leader', childSessionId: null,
+          lifecycle: 'RUNNING', displayStatus: 'running', liveActivity: null,
+          pendingControlCount: null, fromHistory: false, createdAt: iso(1_700_000_000_000),
+        },
+        {
+          instanceId: 'inst-officer', templateId: 'tpl-a', label: 'Officer', childSessionId: SA,
+          lifecycle: 'CREATED', displayStatus: 'created', liveActivity: null,
+          pendingControlCount: null, fromHistory: false, createdAt: iso(1_700_000_000_000),
+        },
+      ],
+      ledgerSummary: {
+        latestSequence: 0, totalEntries: 0, byCategory: { ...ZERO_CATEGORIES }, pendingControlCount: 0,
+      },
+    })
+    expect(deriveTeamDockCounts(team)).toEqual({ runningSessions: 0, pendingControls: 0 })
+  })
+
+  it('excludes the Leader structurally (absent childSessionId) even when its template is not declared leader', () => {
+    const team = snapshot({
+      members: [
+        {
+          instanceId: 'inst-x', templateId: 'tpl-unknown', label: 'Coordinator', childSessionId: null,
+          lifecycle: 'RUNNING', displayStatus: 'running', liveActivity: null,
+          pendingControlCount: null, fromHistory: false, createdAt: iso(1_700_000_000_000),
+        },
+        {
+          instanceId: 'inst-y', templateId: 'tpl-unknown-2', label: 'Worker', childSessionId: SB,
+          lifecycle: 'RUNNING', displayStatus: 'running', liveActivity: null,
+          pendingControlCount: null, fromHistory: false, createdAt: iso(1_700_000_000_000),
+        },
+      ],
+    })
+    expect(deriveTeamDockCounts(team).runningSessions).toBe(1)
   })
 
   it('counts a multi-instance member once per running instance', () => {
@@ -268,5 +312,28 @@ describe('deriveTeamDockContent', () => {
     expect(deriveTeamDockContent(team).members).toEqual([
       { key: 'a', instanceId: 'a', name: 'Alpha', status: 'created' },
     ])
+  })
+})
+
+describe('resolveDockEntryAction (R160, issue #832)', () => {
+  it('opens the team when the page sits elsewhere (the hero after a reload)', () => {
+    expect(resolveDockEntryAction({
+      sessionId: 'root-1', currentSessionId: null, teamResolved: true,
+    })).toBe('open')
+    expect(resolveDockEntryAction({
+      sessionId: 'root-1', currentSessionId: 'other-session', teamResolved: true,
+    })).toBe('open')
+  })
+
+  it('keeps the view-tab notice when the page already sits on that team', () => {
+    expect(resolveDockEntryAction({
+      sessionId: 'root-1', currentSessionId: 'root-1', teamResolved: true,
+    })).toBe('hint')
+  })
+
+  it('never opens a session that does not resolve to a team (the old silent path)', () => {
+    expect(resolveDockEntryAction({
+      sessionId: 'not-a-team', currentSessionId: null, teamResolved: false,
+    })).toBe('hint')
   })
 })

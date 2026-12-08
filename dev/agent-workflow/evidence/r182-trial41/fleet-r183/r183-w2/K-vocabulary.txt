@@ -1,0 +1,33 @@
+| probe | call | top-level code | details.reason | details.cause.code | internal-error? | cause.details (verbatim) |
+|---|---|---|---|---|---|---|
+| C | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | {"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"} |
+| D | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | {"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"} |
+| E-get | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | {"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"} |
+| E-create | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | {"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"} |
+| F-get | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no | {"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"} |
+| F-create | TEAM_BLUEPRINT_SOURCE_INVALID | domain-error | TEAM_BLUEPRINT_SOURCE_INVALID | no | {"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"} |
+| H1-get | TEAM_BLUEPRINT_FILE_UNREADABLE | domain-error | TEAM_BLUEPRINT_FILE_UNREADABLE | no | {"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"} |
+| H1-list | TEAM_BLUEPRINT_FILE_UNREADABLE | domain-error | TEAM_BLUEPRINT_FILE_UNREADABLE | no | {"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"} |
+| H3-list | TEAM_BLUEPRINT_DIR_UNREADABLE | domain-error | TEAM_BLUEPRINT_DIR_UNREADABLE | no | {"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w2/blueprints","reason":"dir-unreadable","code":"EACCES"} |
+| I-get-v99 | TEAM_BLUEPRINT_NOT_FOUND | domain-error | TEAM_BLUEPRINT_NOT_FOUND | no | {"blueprintId":"r182-v99","reason":"blueprint-not-found"} |
+| I-get-v2 | BLUEPRINT_MIGRATION_REQUIRED | domain-error | BLUEPRINT_MIGRATION_REQUIRED | no | {"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"} |
+| J-space | INVALID_BLUEPRINT_ID | — | — | no | null |
+| J-empty | INVALID_BLUEPRINT_ID | — | — | no | null |
+| J-at | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no | {"field":"blueprintId"} |
+| J-create-at | INVALID_BLUEPRINT_ID | domain-error | INVALID_BLUEPRINT_ID | no | {"field":"blueprintId"} |
+
+stability (rep1 vs rep2):
+C stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+D stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+E-get stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+E-create stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+F-get stable=yes (TEAM_BLUEPRINT_SOURCE_INVALID)
+F-create stable=yes (TEAM_BLUEPRINT_SOURCE_INVALID)
+H1 stable=yes (TEAM_BLUEPRINT_FILE_UNREADABLE)
+H3 stable=yes (TEAM_BLUEPRINT_DIR_UNREADABLE)
+I-v99 stable=yes (TEAM_BLUEPRINT_NOT_FOUND)
+I-v2 stable=yes (BLUEPRINT_MIGRATION_REQUIRED)
+J-space stable=yes (INVALID_BLUEPRINT_ID)
+J-empty stable=yes (INVALID_BLUEPRINT_ID)
+J-at stable=yes (INVALID_BLUEPRINT_ID)
+J-create-at stable=yes (INVALID_BLUEPRINT_ID)

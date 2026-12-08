@@ -1,0 +1,180 @@
+{
+  "world": "r186-w3",
+  "role": "sole tester (subagent r186-t3)",
+  "plugin": "dsh-agent-team@0.3.0-trial.43",
+  "tag": "v0.3.0-trial.43",
+  "host": "rc.5 (DSH 0.2.2-rc.5)",
+  "port": 13303,
+  "guiOpened": false,
+  "probes": {
+    "A": {
+      "verdict": "PASS",
+      "oneLine": "team.create attributes the root session and its workspace durably, and both survive a full host restart (live:true, 4 session events, revived from the durable Team root).",
+      "evidence": [
+        "A-catalog-list.json",
+        "A-catalog-list-after-copy.json",
+        "A-create.json",
+        "A-workspace-before.json",
+        "A-workspace-after-create.json",
+        "A-workspace-before-restart.json",
+        "A-workspace-after-restart.json",
+        "A-listroots-before-restart.json",
+        "A-listroots-after-restart.json",
+        "A-events-before-restart.json",
+        "A-events-after-restart.json",
+        "host-2.log"
+      ],
+      "facts": {
+        "rootSessionId": "session-391d0ed4-c9fe-4677-8aaf-7cf3c7832758",
+        "workspaceId": "8d5ae6b1-dc2c-4fda-817f-15a6334952a1",
+        "workspacePath": "tests/homes/r186-w3/trial-workspace",
+        "afterRestartLive": true,
+        "afterRestartEventCount": 4,
+        "revivalLogMarker": "ISSUE #826: revived durable Team root 'session-391d0ed4-c9fe-4677-8aaf-7cf3c7832758'"
+      }
+    },
+    "B": {
+      "verdict": "PASS",
+      "oneLine": "A RUNNING member receives [team-perm-changed] after override.mutatePermission grant_instance is approved, with the worker still running:true at the change instant.",
+      "evidence": [
+        "B-member-create.json",
+        "B-mutate-idle.json",
+        "B-mutate-1.json",
+        "B-intervention-list.json",
+        "B-intervention-list-2.json",
+        "B-intervention-act.json",
+        "B-mutate-2.json",
+        "B-session-list.json",
+        "B-session-list-running.json",
+        "B-session-list-at-change.json",
+        "B-projection-1.json",
+        "B-projection-6.json",
+        "B-child-events.json",
+        "B-events-worker-after-change.json",
+        "B-events-worker-final.json",
+        "B-events-subagent-address.json",
+        "B-notice.txt"
+      ],
+      "facts": {
+        "workerInstanceId": "inst-05q658u02dvw",
+        "childSessionId": "session-team-child-d4f033cdf3f116b8432038bbf9760294",
+        "changedAt": "2026-12-06T10:29:35.288Z",
+        "changedTrue": true,
+        "memberRunningAtChange": true,
+        "mutationId": "fdb585fe-12e9-4a5a-ba74-5cd2ab91981e",
+        "noticeDelivery": "seq=30 agent/inbox/spliced target=next-step, seq=35 user/message, body contains [team-perm-changed]"
+      }
+    },
+    "C": {
+      "verdict": "PASS",
+      "oneLine": "An ask lane that the ceiling also allows is rejected readably at member.create with MEMBER_ASK_UNENFORCEABLE (template, tool, path, grant and fix named), not silently granted; no /work/report.md was written.",
+      "evidence": [
+        "C-catalog-get.json",
+        "C-create.json",
+        "C03-member-create.json",
+        "C-listroots.json",
+        "C-intervention-list.json",
+        "C-projection.json",
+        "C-work-report-exists.txt"
+      ],
+      "facts": {
+        "blueprintId": "r186.ask.unenforceable",
+        "blueprintRevision": 1,
+        "catalogGet": "200 with content (load itself succeeds)",
+        "teamCreate": "ok:true, wrote:true (the expected half only; realm compiles at member create)",
+        "memberCreate": "rejected",
+        "outerErrorCode": "TEAM_RUNTIME_DURABLE_WRITE_FAILED",
+        "causeCode": "MEMBER_ASK_UNENFORCEABLE",
+        "providerCode": "ACTIVATION_CHILD_SESSION_CREATION_FAILED",
+        "messageNames": ["template 'worker'", "tool 'write'", "locator '/work/report.md'", "memberIoCeilings[0].io.write allow [\"/work\"]", "authoring fix"],
+        "interventionsOpened": 0,
+        "workReport": "ABSENT"
+      },
+      "notes": "Outer envelope code is TEAM_RUNTIME_DURABLE_WRITE_FAILED rather than the anticipated TEAM_RUNTIME_COMPATIBILITY_BLOCKED; the typed install code and a complete, actionable message are present, so the anti-silent-grant behaviour under test holds. Label is semantically misleading for an authoring error."
+    },
+    "D": {
+      "verdict": "PASS",
+      "oneLine": "An ask lane whose envelope omits request-control is rejected at catalog.get and identically at team.create with TEAM_BLUEPRINT_SOURCE_INVALID / MEMBER_ASK_WITHOUT_CONTROL and the fix named.",
+      "evidence": [
+        "D-catalog-list.json",
+        "D-catalog-get.json",
+        "D-team-create.json"
+      ],
+      "facts": {
+        "blueprintId": "r186.ask.without.control",
+        "blueprintRevision": 1,
+        "errorCode": "TEAM_BLUEPRINT_SOURCE_INVALID",
+        "causeCode": "MEMBER_ASK_WITHOUT_CONTROL",
+        "askTools": ["write"],
+        "sourceName": "D-ask-without-control.yaml",
+        "teamCreateSameRejection": true
+      }
+    },
+    "E": {
+      "verdict": "PASS",
+      "oneLine": "Shipped trial-team rev 4 regression holds: create -> worker -> delegated bash is held by the control plane, Officer allows it, hello comes back after the allow decision, collect settles succeeded, zero pending controls and no PREPARED residue; both agent presets read real content.",
+      "evidence": [
+        "E-team-create.json",
+        "E-projection-initial.json",
+        "E-leader-send.json",
+        "E-projection-final.json",
+        "E-session-list.json",
+        "E-events-root.json",
+        "E-events-session-team-child-834c829d44640312ad87e8998268c708.json",
+        "E-events-session-team-child-e8b4e79e5b22d38f0ff3fd058df88156.json",
+        "E-agentpresets-list.json",
+        "E-agentpresets-read-team-standard.json",
+        "E-agentpresets-read-team-cordis.json"
+      ],
+      "facts": {
+        "rootSessionId": "session-6d09369b-2b8d-4294-8e24-f0c43b39b30c",
+        "workerInstanceId": "inst-0t8bs1t1b8aw",
+        "officerInstanceId": "inst-059r0m513b45",
+        "controlRequestId": "ctrl-07iuq4v0v9roek0dws5w91vu",
+        "timelineUtc": {
+          "bashCall": "2026-12-06T10:31:53.815Z",
+          "officerWake": "2026-12-06T10:31:53.955Z",
+          "allowDecision": "2026-12-06T10:31:58.410Z",
+          "bashResultHello": "2026-12-06T10:31:58.749Z",
+          "leaderCollectSucceeded": "2026-12-06T10:32:00.923Z"
+        },
+        "decisionSequence": 25,
+        "settledSequence": 27,
+        "pendingControlCount": 0,
+        "pendingControlList": "pending:[] count:0 (root events seq 61)",
+        "ledgerControlCount": 4,
+        "preparedResidue": "none in projection",
+        "presets": {
+          "team-standard": {"bytes": 5489, "lines": 100},
+          "team-cordis": {"bytes": 5376, "lines": 97}
+        }
+      }
+    },
+    "F": {
+      "verdict": "N/A (honesty self-check section, no product verdict)",
+      "oneLine": "Browser GUI was never opened for this world; interactions were HTTP RPC + boot logs only, and one UUID-less first create is disclosed rather than hidden.",
+      "evidence": ["REPORT.md#f-honesty-self-check"]
+    }
+  },
+  "unknowns": [],
+  "limitations": [
+    "GUI never opened: no browser-level observations exist for this world.",
+    "session/state argument shape was not resolved; session/list was used for liveness instead.",
+    "C outer error code mismatch (DURABLE_WRITE_FAILED vs COMPATIBILITY_BLOCKED) noted, not treated as failure.",
+    "The pre-existing team-root workspace's provenance was inferred, not created by this run."
+  ],
+  "portAfter": "000",
+  "portAfterDetail": {
+    "ss": "EMPTY",
+    "curlExit": 28,
+    "checkedAt": "2026-12-06T10:38:18Z",
+    "file": "port-after.txt"
+  },
+  "teardown": {
+    "hostProcesses": "none listening on 13303",
+    "touchedPorts": [13303],
+    "untouched": ["127.0.0.1:3080", "~/.dsh", "~/.bsk", "other worlds", "git", "tracked files"]
+  },
+  "notes": "All six probes ran against the plugin installed from tag v0.3.0-trial.43's own bytes (dsh-agent-team@0.3.0-trial.43) on host rc.5. Raw responses are kept verbatim in this directory; auth tokens and cookies were redacted from logs and scratch state was removed after sanitising. Run scripts run-a-probe.sh .. run-e-probe.sh reproduce each probe's call sequence against a live host on port 13303.",
+  "generatedAt": "2026-12-06T10:43:01Z"
+}

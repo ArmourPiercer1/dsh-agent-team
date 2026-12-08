@@ -1,0 +1,28 @@
+[state session=djkn tab=330538697 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 2 focus=L1
+L1 modal cover=100%
+  dialog "新建团队"
+    heading "新建团队"
+    LabelText "团队蓝图"
+      StaticText "团队蓝图"
+      @e13 combobox "团队蓝图" ="my-team-bp-1" [options: my-team-bp-1="my-team-bp-1 (rev 1)"*]
+    @e14 button "刷新蓝图目录"
+    LabelText "修订"
+      StaticText "修订"
+      @e19 combobox "修订" ="1" [options: "1"*]
+    paragraph "当前没有登记任何工作区：团队会运行在运行时默认目录，且不会归入工作区（侧边栏显示为「未分组」，刷新后可能无法恢复对话）。建议先关闭本窗口，在侧边栏「添加工作区」登记该目录后再创建。"
+    LabelText "运行时预设"
+      StaticText "运行时预设"
+      @e15 combobox "运行时预设" ="standard" [options: "standard"* | "ptc" | "minimal" | "cordis" | a5sf-governed-member="a5sf-governed-member（不可用：tool-web (dsh-agent-tea…"]
+    paragraph "选择团队运行的 Agent 预设；切换会重新运行兼容性检查。"
+    LabelText "初始任务（可选）"
+      StaticText "初始任务（可选）"
+      @e16 textbox "初始任务（可选）" [empty] placeholder="交给 Leader 的初始任务…"
+    status "兼容性 ✓ 就绪"
+      StaticText "兼容性"
+      paragraph "✓ 就绪"
+    @e17 button "创建团队"
+    @e18 button "取消"
+L2 page … occluded by L1 (~19 nodes, not actionable)

@@ -168,8 +168,10 @@ const LEG_ORDER = [
   'graph-parse',
   'kit-home-guard',
   'state-freshness',
+  'temporary-markers',
   'append-only-log',
   'install',
+  'eb3-governance',
   'blueprint-fence',
   'typecheck',
   'lint-identities',
@@ -762,6 +764,57 @@ export const ECHO_LINE_CAP = 300
 export const ECHO_BYTE_CAP = 24_000
 
 /**
+ * The on-disk name for one captured command. A leg label may name the script it ran
+ * (`eb3-governance:scripts/eb3-ci-required.mjs`); that is a good CONSOLE label and a fatal FILE
+ * name — the colon-plus-slash made the whole leg throw `ENOENT` the first time it ran under CI,
+ * because `--transcript-dir` is passed by CI and by nothing else, so the writer had never run.
+ * The pointer printed by `failureEchoLines` and the writer in `capture` both use THIS function:
+ * a transcript that names a file nobody wrote is the same class of defect one layer down.
+ */
+export function transcriptFileName(label) {
+  return String(label).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 60)
+}
+
+/** Where one capture's transcript goes. THE writer's path, exported so the control can call it. */
+export function transcriptPath(dir, label) {
+  return join(dir, `${transcriptFileName(label)}.txt`)
+}
+
+/**
+ * Capture one finished command: its console line, the bounded failure lines when it failed, and —
+ * only when a transcript directory was asked for — the full text at `transcriptPath(dir, label)`.
+ * Returns the path written, or null.
+ *
+ * Exported for ONE reason: `--self-test` must be able to drive the WRITER with a label that carries
+ * a path separator against a real directory. The first hosted run of the `eb3-governance` leg died
+ * with `ENOENT` on a file named after its label, and no local run could see it because
+ * `--transcript-dir` is passed by CI and by nothing else — an arm that only inspects the helper
+ * would have stayed green through that. `echo` is injectable so the arm stays silent.
+ */
+export function captureCommand(label, r, options = {}) {
+  const { transcriptDir = null, echo = writeEchoLine, out = process.stdout } = options
+  const text = [
+    `$ ${r.command} ${r.args.join(' ')}`,
+    `# exit=${String(r.code)} signal=${String(r.signal)} error=${String(r.error ?? 'none')} seconds=${String(r.seconds)}`,
+    '--- stdout ---',
+    r.stdout,
+    '--- stderr ---',
+    r.stderr,
+  ].join('\n')
+  out.write(`  [${label}] exit=${String(r.code)} ${tail(r.stdout + r.stderr, 3)}\n`)
+  // A FAILED command contributes its bounded key lines to this transcript (see
+  // failureEchoLines for the whole reasoning: the unbounded version of this
+  // block is what destroyed the 2d3e9c76 census). Green commands write nothing.
+  for (const line of failureEchoLines(label, r, transcriptDir !== null)) {
+    if (!echo(line)) break
+  }
+  if (transcriptDir === null) return null
+  const written = transcriptPath(transcriptDir, label)
+  writeFileSync(written, `${text}\n`)
+  return written
+}
+
+/**
  * The lines a failed capture contributes to the gate's own transcript. PURE on
  * purpose — no I/O — so the bounds above are provable by `--self-test` without
  * a pipe to flood. Returns [] for anything that did not fail.
@@ -769,9 +822,8 @@ export const ECHO_BYTE_CAP = 24_000
 export function failureEchoLines(label, r, transcriptsEnabled) {
   const failed = r.code !== 0 || (r.error !== null && r.error !== undefined)
   if (!failed) return []
-  const safeLabel = String(label).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 60)
   const pointer = transcriptsEnabled
-    ? `${ECHO_MARK}full capture: census-transcripts/${safeLabel}.txt (artifact census-runtime-transcripts-<run>)`
+    ? `${ECHO_MARK}full capture: census-transcripts/${transcriptFileName(label)}.txt (artifact census-runtime-transcripts-<run>)`
     : `${ECHO_MARK}full capture: transcripts not enabled; rerun with --transcript-dir for the complete capture`
   const note = (dropped) => `${ECHO_MARK}echo capped: ${String(dropped)} matched line(s) not echoed (line/byte caps)`
   const all = `${String(r.stdout)}\n${String(r.stderr)}`.split('\n').filter((l) => ECHO_PATTERN.test(l))
@@ -1821,6 +1873,493 @@ export function censusPlanLeg(ctx) {
   }
 }
 
+// ──────────────────────────────────────────────────────────────────── marker census grading ──
+
+/**
+ * Grade the temporary-marker census's own token. One job: the leg may not be lazier than the
+ * instrument. `verdict=pass` is necessary and NOT sufficient — a token that says pass while
+ * carrying `new=3` is a token contradicting itself, and the third state (`stale`) is the one a
+ * reader is most likely to wave through: a vanished occurrence means the committed baseline no
+ * longer describes the tree, so the census has stopped measuring.
+ *
+ * Pure, so `--self-test` can pin every arm without a checkout. The exit code must agree with the
+ * token in both directions; a run that printed a green token and exited non-zero compared
+ * nothing this gate can stand behind.
+ */
+export function classifyMarkerCensusRun({ stdout = '', stderr = '', code = 0 } = {}) {
+  const out = `${String(stdout)}\n${String(stderr)}`
+  const line = out.split('\n').find((l) => l.includes('DSH-MARKERS-VERDICT'))
+  if (line === undefined) {
+    return { verdict: 'fail', reason: `no DSH-MARKERS-VERDICT line (exit ${String(code)}); a census that states no token measured nothing` }
+  }
+  const field = (k) => new RegExp(`\\b${k}=(\\S+)`).exec(line)?.[1] ?? null
+  const seen = {
+    line: line.trim(),
+    verdict: field('verdict'),
+    markers: field('markers'),
+    files: field('files'),
+    occurrences: field('occurrences'),
+    new: field('new'),
+    stale: field('stale'),
+    violations: field('violations'),
+    waiver: field('growth_waivers'),
+  }
+  if (seen.verdict !== 'pass') {
+    const growth = /BASELINE_GROWTH/.test(out)
+      ? ' — the baseline refuses growth: remove the new occurrence, or justify the exception in the committing turn with --allow-growth="<reason>"'
+      : ''
+    return { ...seen, verdict: 'fail', reason: `marker verdict=${String(seen.verdict)} new=${String(seen.new)} stale=${String(seen.stale)} violations=${String(seen.violations)}${growth}` }
+  }
+  // Every graded count must be PRESENT. A `verdict=pass` that omits `new`/`stale`/`violations`
+  // (or the totals) is a claim with no measurement behind it, and skipping an absent field is how
+  // a token with no counts at all passes a check written for the counts.
+  const absent = ['markers', 'files', 'occurrences', 'new', 'stale', 'violations'].filter((k) => seen[k] === null)
+  if (absent.length > 0) {
+    return { ...seen, verdict: 'fail', reason: `verdict=pass but the token omits ${absent.join(', ')} — a verdict with no measurement behind it cannot be graded` }
+  }
+  for (const k of ['new', 'stale', 'violations']) {
+    if (seen[k] !== '0') {
+      return { ...seen, verdict: 'fail', reason: `verdict=pass but ${k}=${seen[k]} — the token contradicts itself, so neither half can be trusted` }
+    }
+  }
+  // `code` may be a number, a numeric string, or null for a child that was killed before it could
+  // exit. `Number(null) === 0`, so the null case needs naming: a signal-killed census produced no
+  // verdict, whatever its truncated stdout ended with.
+  if (code === null || code === undefined || Number(code) !== 0) {
+    return { ...seen, verdict: 'fail', reason: `verdict=pass but the instrument exited ${code === null || code === undefined ? 'without a status (killed by a signal)' : String(code)}; the token and the code disagree` }
+  }
+  return {
+    ...seen,
+    verdict: 'pass',
+    reason: `committed census: ${String(seen.occurrences)} occurrence(s) over ${String(seen.files)} file(s), ${String(seen.markers)} families, 0 new, 0 stale`,
+  }
+}
+
+/**
+ * THE CI-INTEGRATION GOVERNANCE POPULATION, declared here so the local gate can run it, and
+ * graded against the layer's own workflow so the declaration cannot drift.
+ *
+ * WHY THIS EXISTS (measured 2026-12-07): `.github/workflows/ci-integration.yml` is the layer that
+ * decides whether the tree obeys its own laws, and the local gate ran NONE of it. Three required
+ * reds sat on a pushed branch for days — 8 unbooked fixture MCP names, an unlisted host-tree
+ * switch, and an A0 attestation that had gone stale — while `node scripts/ci-pr-gate.mjs --full`
+ * was green. The lesson is not "read CI logs more carefully"; it is that a local gate whose
+ * population is a strict subset of the remote one cannot be trusted as a pre-push test, and the
+ * gap must be a named, checked thing rather than a hope.
+ *
+ * `covered` are the scripts this leg runs, each with the verdict token the instrument owns; a
+ * script that exits 0 while printing no token is a FAIL, because "it did not crash" is not a
+ * verdict. `excluded` are the scripts that cannot be graded honestly outside CI, each with the
+ * reason a reviewer can check.
+ */
+export const CI_INTEGRATION_GOVERNANCE = Object.freeze({
+  workflow: '.github/workflows/ci-integration.yml',
+  covered: Object.freeze([
+    { script: 'scripts/eb3-ci-required.mjs', args: [], token: 'EB3-CI-REQUIRED' },
+    { script: 'scripts/eb3-trusted-sources.mjs', args: [], token: 'EB3-TRUSTED-SOURCES' },
+    { script: 'scripts/eb3-family-definitions.mjs', args: [], token: 'EB3-FAMILY-DEFINITIONS' },
+    { script: 'scripts/eb3-family-boundaries.mjs', args: [], token: 'EB3-FAMILY-BOUNDARIES' },
+    // This instrument states its counts, not the word `pass`: `met=6 unmet=0 findings=0` IS the
+    // verdict, so the predicate is the fields that would have to lie for it to be green. The floor
+    // is the vacuity guard: `contracts=0 met=0 unmet=0 findings=0` satisfies the predicate while
+    // grading nothing, so a zero-sized population is a fail in its own right.
+    { script: 'scripts/contract-tiers.mjs', args: ['--check'], token: 'DSH-CONTRACT-TIERS', passRe: ' unmet=0 findings=0', floorRe: ' contracts=[1-9]' },
+    { script: 'scripts/ute-cut-closure.mjs', args: ['--check'], token: 'UTE-CUT-CLOSURE' },
+    { script: 'scripts/ute-p0-assets.mjs', args: ['--check'], token: 'UTE-P0-ASSETS' },
+    { script: 'scripts/eb3-tool-acceptance.mjs', args: [], token: 'EB3-TOOL-ACCEPTANCE' },
+    // `refused=N findings=N` is the verdict here (the script exits 2 on a refusal, and this leg
+    // never trusts the exit code alone). `--max-uncollected` / `--max-excluded` are RATCHETS: the
+    // arg-equality clause in ciIntegrationCoverage refuses a declaration that lags a tightened one.
+    { script: 'scripts/test-catalog.mjs', args: ['--max-uncollected', '41', '--max-excluded', '7'], token: 'DSH-TEST-CATALOG', passRe: ' refused=0 findings=0', floorRe: ' tests=[1-9]' },
+    // No token of its own: it prints `N/N control(s) behaved as required`, and this leg grades the
+    // quotient AND a floor on N (see MIN_NEGATIVE_CONTROLS) — otherwise a deletion keeps 37/37 green.
+    { script: 'scripts/eb3-ci-negative-controls.mjs', args: [], token: null },
+  ]),
+  excluded: Object.freeze([
+    {
+      script: 'scripts/eb3-run-manifest.mjs',
+      why: 'PR-relative: grades records CHANGED since a base, so its answer is a function of the base the lane picks (ci-integration passes the synthetic merge\'s first parent). It has no default base — the script grades the record history unless told otherwise — so a local run either cannot pick the lane\'s base or picks one that answers a different question with the same green face.',
+    },
+    {
+      script: 'scripts/eb3-evidence-guard.mjs',
+      why: 'PR-relative for the same reason: it grades files ADDED since a base. Locally there is no PR base, and on a long-lived integration branch the "PR" is the whole branch — so a local green would mean "the branch history never added a raw transcript", which is not what the layer asks.',
+    },
+    {
+      script: 'scripts/eb3-merge-tree.mjs',
+      why: 'needs the SYNTHETIC MERGE TREE the CI job builds from the PR base and head (`--assert-tree "${{ inputs.merge_tree }}"`). A pre-push run on one working tree has no such object; the closest local analogue is a different artifact with the same token, so claiming it here would grade nothing.',
+    },
+    {
+      script: 'scripts/eb3-security-run.mjs',
+      why: 'it EXECUTES the test population (the 15 vitest capability suites listed in tests/checks/eb3-ute-migrated-suites.txt) — the test axis, not a governance law. Those suites are collected by their own declared leg and executed by the census/test tiers; running them inside the gate would make every pre-push run pay the suite cost.',
+    },
+    {
+      script: 'scripts/ci-pr-gate.mjs',
+      why: 'SELF-RECURSION: ci-integration runs `ci-pr-gate.mjs --only graph-parse --only state-freshness`, a cheap pre-flight ahead of the layers that PR-relative guards need. Those two laws ARE run locally — by this gate, as its own `graph-parse` and `state-freshness` legs — so the population it executes here strictly contains the CI pre-flight. Invoking the gate from inside the gate would answer the same question a second time and nest a verdict inside a verdict.',
+    },
+    {
+      script: 'scripts/dispatch-tests.mjs',
+      why: 'the test axis, not a governance law: each `--leg` population is collected by its own declared leg (dev/ci/eb3-ci-manifest.json suites[]/areas[]) and run by the census/test tiers.',
+    },
+  ]),
+})
+
+/**
+ * The `run:` payloads a workflow executes, with the scalar style of each, so a reader can treat a
+ * `|` block as one command per line and a `>` block as one folded command.
+ *
+ * Handles the shapes GitHub accepts for `run:` — inline, fully quoted inline, `|`, `|-`, `|+`, `>`,
+ * `>-`, `>+`, the explicit-indent variants, a bare `run:` with the command on the following lines,
+ * and `run :` with a space before the colon — because the first version of the parser recognized
+ * only `|` and read one physical line at a time. That was a fail-OPEN shape: `run: >-` and `run: |+`
+ * invoke in CI while contributing nothing to the coverage population, so the law "the local
+ * population cannot silently fall behind" held only for the spelling it was written against.
+ *
+ * A `run` key outside a `steps:` item is data (`env.run`, `matrix.include[].run`), not a command, and
+ * reading it as one both invents an invocation and can hide a STALE for the script it merely
+ * mentions. Every payload this function returns is graded: one it cannot attribute is UNPARSED_RUN,
+ * never a silent skip. The reserve is a `run:` spelling outside the enumeration above, which is why
+ * the enumeration is pinned by self-test rather than asserted in this comment.
+ *
+ * @returns {{line: number, style: 'inline'|'|'|'>', text: string}[]} `line` is 1-based in the YAML.
+ */
+export function workflowRunPayloads(text) {
+  const lines = String(text ?? '').split('\n')
+  const payloads = []
+  let block = null
+  // Indentation of the enclosing `steps:` key, or -1 when we are not inside a step list.
+  let stepsIndent = -1
+  const flush = () => {
+    if (block === null) return
+    const text = block.lines.join(block.style === '>' ? ' ' : '\n').trim()
+    if (text !== '') payloads.push({ line: block.line, style: block.style, text })
+    block = null
+  }
+  for (let n = 0; n < lines.length; n += 1) {
+    const line = lines[n]
+    const indent = line.length - line.trimStart().length
+    if (block !== null) {
+      if (line.trim() === '') { block.lines.push(''); continue }
+      if (indent > block.indent) { block.lines.push(line.slice(block.indent).trim()); continue }
+      flush()
+    }
+    // Only a `steps:` at or above the currently-open list may (re)open it: a nested key that merely
+    // happens to be called `steps` (`with.steps`) would otherwise widen the range and blind every
+    // step after it — and it would do so silently, because the declaration would just read STALE.
+    const stepsKey = /^(\s*)steps\s*:/.exec(line)
+    if (stepsKey !== null && (stepsIndent < 0 || stepsKey[1].length <= stepsIndent)) { stepsIndent = stepsKey[1].length; continue }
+    // A blank line or a comment carries no indentation of its own, so it neither opens nor closes
+    // the step list — resetting on one would hide every step after the first comment in the file.
+    if (line.trim() === '' || line.trimStart().startsWith('#')) continue
+    // A sequence item may sit at its parent key's own indentation (`steps:` then `- run:` at the
+    // same column), which is legal YAML and common; only a NON-dash line at that column closes it.
+    if (stepsIndent >= 0 && (indent < stepsIndent || (indent === stepsIndent && !line.trimStart().startsWith('-')))) stepsIndent = -1
+    if (stepsIndent < 0) continue
+    // `run :` (space before the colon) is valid YAML, and a bare `run:` is valid GitHub: the
+    // command sits on the following, deeper-indented lines. Both were silently dropped before.
+    const single = /^(\s*)(?:-\s*)?run\s*:\s*(.*)$/.exec(line)
+    if (single === null) continue
+    // A block scalar's body is indented past the KEY, not past the `- ` of a sequence item: using
+    // the line's indent would pull the step's own later keys (`name:`, `env:`) into the payload.
+    const keyIndent = line.indexOf('run', single[1].length)
+    const value = single[2].trim()
+    // The header is an indicator, an optional chomping/indent pair in EITHER order, then an
+    // optional comment: `|`, `|-`, `|+2`, `|2-`, `> # setup`. A shape outside this set would be
+    // stored as a one-line payload whose body is never read — a silent skip, so the set is wide.
+    const scalar = /^([|>])([-+]?\d*|\d*[-+]?)(?:\s+#.*)?$/.exec(value)
+    if (scalar !== null) { block = { line: n + 1, indent: keyIndent, style: scalar[1], lines: [] }; continue }
+    if (value === '') { block = { line: n + 1, indent: keyIndent, style: '|', lines: [] }; continue }
+    // A fully quoted inline scalar is ONE shell word only because of the quotes YAML added.
+    const unquoted = /^(['"])([\s\S]*)\1$/.exec(value)
+    payloads.push({ line: n + 1, style: 'inline', text: unquoted === null ? value : unquoted[2] })
+  }
+  flush()
+  return payloads
+}
+
+const SHELL_KEYWORDS = new Set(['if', 'elif', 'then', 'else', 'do', 'done', 'exec', 'command', 'time', '!', '{', '(', '}'])
+/** Commands that only DISPLAY or SEARCH their arguments, so a `scripts/` word in them is prose. */
+const PRINTER_COMMANDS = new Set(['echo', 'printf', 'cat', 'grep', 'rg', 'test', '[', 'true', 'false', ':'])
+/** `node` flags that consume the NEXT word, so the script path is not mistaken for a flag's value. */
+const NODE_VALUE_FLAGS = new Set([
+  '-r', '--require', '--import', '--loader', '--experimental-loader', '--conditions', '-C', '--input-type',
+  '--title', '--env-file', '--icu-data-dir', '--openssl-config', '--diagnostic-dir', '--report-dir',
+  '--report-filename', '--report-signal', '--stack-trace-limit', '--heapsnapshot-signal', '--inspect-port',
+  '--debug-port', '--watch-path', '--disable-warning', '--experimental-default-type', '--test-name-pattern',
+  '--test-concurrency', '--max-old-space-size',
+])
+/** A `scripts/…mjs` path, optionally written with a leading `./` or an absolute prefix. */
+const SCRIPT_TOKEN = /(?:^|\/)scripts\/[\w./-]+\.mjs$/
+
+/** Drop a trailing shell comment (` # …`, unquoted), which is prose even inside a `run: |` block. */
+function stripShellComment(command) {
+  let quote = null
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i]
+    if (quote !== null) {
+      if (ch === quote && command[i - 1] !== '\\') quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue }
+    if (ch === '#' && (i === 0 || /\s/.test(command[i - 1]))) return command.slice(0, i)
+  }
+  return command
+}
+
+/** Split a payload into simple commands at newlines and at `&&`, `||`, `;`, `|`, `&` (quotes respected). */
+function splitSimpleCommands(text) {
+  const out = []
+  let current = ''
+  let quote = null
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]
+    if (quote !== null) {
+      current += ch
+      if (ch === quote && text[i - 1] !== '\\') quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'") { quote = ch; current += ch; continue }
+    if ((ch === '&' || ch === '|') && (text[i + 1] === ch || ch === '|')) {
+      out.push(current)
+      current = ''
+      if (text[i + 1] === ch && ch === '&') i += 1
+      continue
+    }
+    if (ch === ';' || ch === '&' || ch === '\n') { out.push(current); current = ''; continue }
+    current += ch
+  }
+  out.push(current)
+  return out
+    .map((c) => stripShellComment(c).replace(/\\+$/, '').trim())
+    .filter((c) => c !== '')
+}
+
+/** Join backslash continuations so a wrapped command is one command, not a command plus a stray `\`. */
+function joinContinuations(text) {
+  return String(text ?? '').replace(/\\\r?\n[ \t]*/g, ' ')
+}
+
+/** Shell-ish word split: quotes are removed and the whitespace they protected is kept. */
+function shellWords(command) {
+  const words = []
+  let current = ''
+  let quote = null
+  let have = false
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i]
+    if (quote !== null) {
+      if (ch === quote) { quote = null; continue }
+      current += ch
+      continue
+    }
+    if (ch === '"' || ch === "'") { quote = ch; have = true; continue }
+    if (/\s/.test(ch)) {
+      if (have) { words.push(current); current = ''; have = false }
+      continue
+    }
+    current += ch
+    have = true
+  }
+  if (have) words.push(current)
+  return words
+}
+
+/**
+ * Classify one simple command.
+ *
+ * `invocation` = a `node` command word (behind `exec`/`env`/keywords/assignments) naming a
+ * `scripts/*.mjs`; `prose` = a printer; `unparsed` = a command that MENTIONS such a script but
+ * whose shape this parser does not understand. `unparsed` is returned deliberately instead of
+ * being dropped: a wrapper nobody modelled (`bash -c 'node scripts/x.mjs'`, `npx …`) must be a red
+ * someone looks at, never a silent hole in the population.
+ */
+function interpretSimpleCommand(words) {
+  let i = 0
+  for (;;) {
+    while (i < words.length && (SHELL_KEYWORDS.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))) i += 1
+    if (['env', 'exec', 'command', 'time', 'sudo', 'nohup'].includes(words[i])) { i += 1; continue }
+    break
+  }
+  // A quoted wrapper (`bash -c 'node scripts/x.mjs'`) keeps the whole line in one word, so the
+  // mention test looks at the joined text as well: a script it cannot attribute is UNPARSED.
+  const mentionsScript = /scripts\/[\w./-]+\.mjs/.test(words.slice(i).join(' '))
+  const head = (words[i] ?? '').replace(/^[({]+/, '')
+  if (head === 'node' || head === 'nodejs' || /\/node$/.test(head)) {
+    // Walk PAST `node`'s own flags to the script word, so a value-taking flag cannot have its
+    // value mistaken for the script (`node -r scripts/preload.mjs scripts/real.mjs`).
+    let j = i + 1
+    let scriptAt = -1
+    while (j < words.length) {
+      const word = words[j]
+      if (word === '--') { j += 1; continue }
+      if (word.startsWith('-')) { j += NODE_VALUE_FLAGS.has(word) ? 2 : 1; continue }
+      if (SCRIPT_TOKEN.test(word)) scriptAt = j
+      break
+    }
+    // A `node` command that MENTIONS a script but names none is not a silence either: `node -e
+    // "import('./scripts/x.mjs')"` runs the law in a form this parser cannot read, so it is graded.
+    if (scriptAt === -1) return mentionsScript ? { kind: 'unparsed', text: words.join(' ') } : { kind: 'other' }
+    // `./scripts/x.mjs` and `/abs/scripts/x.mjs` are the same script as `scripts/x.mjs`; comparing
+    // the written word would turn a legitimate spelling into a permanent UNGRADED + STALE pair.
+    const normalized = words[scriptAt].slice(words[scriptAt].indexOf('scripts/')).replace(/\/\.\//g, '/')
+    return { kind: 'invocation', script: normalized, argv: words.slice(scriptAt + 1) }
+  }
+  if (PRINTER_COMMANDS.has(head)) return { kind: 'prose' }
+  if (mentionsScript) return { kind: 'unparsed', text: words.join(' ') }
+  return { kind: 'other' }
+}
+
+/**
+ * Every `node scripts/*.mjs` a workflow RUNS, read out of `run:` payloads only.
+ *
+ * The two narrowings from the first version stand, and both are about not grading prose:
+ *   - only a `run:` payload counts. A comment or a step `name:` that mentions a script is prose,
+ *     and treating prose as an invocation makes the drift check fire on documentation edits.
+ *   - the command word must be `node`. `run: echo node scripts/x.mjs` prints the text, it does not
+ *     run the script, so a step that merely echoes a command would otherwise be graded as coverage
+ *     of it.
+ *
+ * What changed after review: `node`'s own flags are skipped (`node --enable-source-maps x.mjs`),
+ * several commands in one payload are split (`a && node x.mjs`), and every block-scalar style is
+ * read. Each of those spellings invoked a script the first parser could not see — which is the
+ * coverage law failing open for exactly the edit it exists to catch.
+ */
+export function commandLinesInvokedByWorkflow(text) {
+  const commands = []
+  for (const payload of workflowRunPayloads(text)) {
+    for (const simple of splitSimpleCommands(joinContinuations(payload.text))) {
+      const r = interpretSimpleCommand(shellWords(simple))
+      if (r.kind === 'invocation') commands.push({ script: r.script, argv: r.argv, line: payload.line })
+    }
+  }
+  return commands
+}
+
+/** Script mentions this parser refused to interpret — graded as a red, never skipped. */
+export function unparsedScriptMentionsByWorkflow(text) {
+  const out = []
+  for (const payload of workflowRunPayloads(text)) {
+    for (const simple of splitSimpleCommands(joinContinuations(payload.text))) {
+      const r = interpretSimpleCommand(shellWords(simple))
+      if (r.kind === 'unparsed') out.push({ text: r.text, line: payload.line })
+    }
+  }
+  return out
+}
+
+/** Just the script paths, sorted and de-duplicated. */
+export function scriptsInvokedByWorkflow(text) {
+  return [...new Set(commandLinesInvokedByWorkflow(text).map((c) => c.script))].sort()
+}
+
+/**
+ * Positional argv equality, with a `$`-bearing argument as a WILDCARD — not as a licence to skip
+ * the whole comparison.
+ *
+ * The first version abandoned the comparison for every argument when any one of them carried a
+ * `$`: `--max-uncollected 36 $EXTRA` against a declared ceiling of 41 was green, so one unrelated
+ * variable argument switched off the ratchet check. A wildcard is the same idea applied where it
+ * is actually true: that position cannot be compared, its neighbours still can, and an extra
+ * argument the declaration does not know is only tolerated when it is itself a `$` reference.
+ */
+function argvMatches(declared, seen) {
+  for (let i = 0; i < declared.length; i += 1) {
+    const s = seen[i]
+    if (s === undefined) return false
+    if (/\$/.test(s)) continue
+    if (s !== declared[i]) return false
+  }
+  for (let i = declared.length; i < seen.length; i += 1) {
+    if (!/\$/.test(seen[i])) return false
+  }
+  return true
+}
+
+/**
+ * The control count `scripts/eb3-ci-negative-controls.mjs` must still reach. The script prints its
+ * own quotient, so `37/37` is green after a control is deleted; pinning the denominator is what
+ * makes "the control set shrank" a red. Raise this DELIBERATELY, in the commit that adds controls.
+ */
+export const MIN_NEGATIVE_CONTROLS = 38
+
+/**
+ * Grade one instrument's verdict line against its declaration. Returns `null` when the line is a
+ * verdict this leg accepts, else the reason. Pure and exported so `--self-test` can pin the
+ * vacuity arm (`tests=0 refused=0 findings=0` satisfies a "no findings" predicate while grading
+ * nothing) without spawning anything.
+ */
+export function gradeInstrumentLine(step, line) {
+  if (line === undefined) return `no "${step.token} " line`
+  if (step.floorRe !== undefined && !new RegExp(step.floorRe).test(line)) {
+    return `the population is empty (${line.trim()}), and an empty population satisfies every "no findings" predicate while grading nothing`
+  }
+  const predicate = step.passRe ?? ' pass '
+  if (!line.includes(predicate)) return `no "${step.token}${predicate.trimEnd()}" line`
+  return null
+}
+
+/** Grade the negative-control quotient, denominator included. See MIN_NEGATIVE_CONTROLS. */
+export function gradeControlQuotient(text) {
+  const m = /(\d+)\/(\d+) control\(s\) behaved as required/.exec(String(text ?? ''))
+  if (m === null || m[1] !== m[2] || Number(m[1]) === 0) return 'no controls verdict; a control set that reports nothing has proven nothing'
+  if (Number(m[2]) < MIN_NEGATIVE_CONTROLS) {
+    return `${m[1]}/${m[2]} controls but the gate requires at least ${String(MIN_NEGATIVE_CONTROLS)} — a shrunken control set keeps a perfect quotient, so the denominator is graded too`
+  }
+  return null
+}
+
+/**
+ * The coverage law: every governance script ci-integration invokes is either run by this leg
+ * (`covered`) or named as impossible-to-grade-locally (`excluded`); every claim in this leg's own
+ * declaration still appears in the workflow; no `scripts/` mention is silently skipped; and where a
+ * covered script is invoked with literal arguments, the arguments must MATCH.
+ *
+ * The argument clause is the one that keeps the gate as strict as the layer. A ratchet argument
+ * (`test-catalog --max-uncollected 41`) is a ceiling, so a declaration that lags a lowered ceiling
+ * would let the pre-push gate pass something CI refuses — the same asymmetry, in miniature, that
+ * this whole leg exists to remove. Comparison is positional; only a `$`-bearing POSITION is a
+ * wildcard (see argvMatches).
+ */
+export function ciIntegrationCoverage ({ workflowText, declaration = CI_INTEGRATION_GOVERNANCE } = {}) {
+  const findings = []
+  const commands = commandLinesInvokedByWorkflow(workflowText)
+  const invoked = [...new Set(commands.map((c) => c.script))].sort()
+  const covered = new Map(declaration.covered.map((c) => [c.script, c]))
+  const excluded = new Map(declaration.excluded.map((e) => [e.script, e]))
+  for (const mention of unparsedScriptMentionsByWorkflow(workflowText)) {
+    findings.push({
+      code: 'CI_LAYER_COVERAGE_UNPARSED_RUN',
+      detail: `${declaration.workflow}:${String(mention.line)} mentions a scripts/*.mjs inside \`${mention.text}\`, which this leg cannot read as an invocation — an unreadable payload is graded, never skipped, because a silent skip is how a population falls behind`,
+    })
+  }
+  for (const script of invoked) {
+    if (!covered.has(script) && !excluded.has(script)) {
+      findings.push({
+        code: 'CI_LAYER_COVERAGE_UNGRADED',
+        detail: `${script} runs in ${declaration.workflow} but this leg neither runs it nor records why it cannot — a governance law that only CI sees is a law the pre-push gate walks around`,
+      })
+    }
+  }
+  for (const script of [...covered.keys(), ...excluded.keys()]) {
+    if (!invoked.includes(script)) {
+      findings.push({
+        code: 'CI_LAYER_COVERAGE_STALE',
+        detail: `${script} is declared here but ${declaration.workflow} no longer invokes it — a coverage claim for a step that is gone reads as covered while nothing runs it`,
+      })
+    }
+  }
+  for (const decl of declaration.covered) {
+    const seen = commands.filter((c) => c.script === decl.script)
+    if (seen.length === 0) continue
+    const drifted = seen.filter((c) => !argvMatches(decl.args ?? [], c.argv))
+    if (drifted.length === 0) continue
+    findings.push({
+      code: 'CI_LAYER_COVERAGE_ARGS_DRIFT',
+      detail: `${decl.script} is invoked by ${declaration.workflow} as \`${drifted[0].argv.join(' ')}\` but this leg runs \`${(decl.args ?? []).join(' ')}\` — a ceiling the layer tightened and the local gate still honours loosely is a green here and a red there`,
+    })
+  }
+  return { findings, invoked, covered: [...covered.keys()], excluded: [...excluded.keys()] }
+}
+
 export const LEGS = {
   // Takes no ctx: this leg runs one parser over one file, and writing `ctx` to satisfy the
   // harness signature would imply it uses the run context when it does not.
@@ -1958,6 +2497,24 @@ export const LEGS = {
     }
   },
 
+  /**
+   * The temporary-marker census (docs/CONVENTIONS.md §1). It is a merge-gate leg and not merely a
+   * local convenience because the first thing the rule caught was the lead's own prose: a law that
+   * only `pnpm ci:local` enforces is a law the merge path walks around. The instrument owns the
+   * judgement; this leg only refuses to read a missing or self-contradicting token as a pass —
+   * `MARKER_STALE_BASELINE` counts, `new=`/`stale=`/`violations=` must all be zero, and the exit
+   * code must agree with the token. Growth is a design defect (`BASELINE_GROWTH`), never a number
+   * to tolerate.
+   */
+  'temporary-markers'(ctx) {
+    const r = runCommand(process.execPath, ['scripts/check-temporary-markers.mjs'])
+    ctx.capture('temporary-markers', r)
+    if (r.error !== null) return { verdict: 'fail', detail: `check-temporary-markers could not be spawned: ${r.error}` }
+    const graded = classifyMarkerCensusRun({ stdout: r.stdout, stderr: r.stderr, code: r.code })
+    if (graded.verdict !== 'pass') return { verdict: 'fail', detail: `${graded.reason}: ${tail(`${String(r.stdout ?? '')}\n${String(r.stderr ?? '')}`, 8)}` }
+    return { verdict: 'pass', detail: `${graded.line} (${graded.reason})` }
+  },
+
   install(ctx) {
     const args = ['install', '--frozen-lockfile']
     if (ctx.storeDir !== null) args.push(`--store-dir=${ctx.storeDir}`)
@@ -1967,6 +2524,64 @@ export const LEGS = {
       return { verdict: 'fail', detail: `\`pnpm ${args.join(' ')}\` exited ${String(r.code)}${r.signal === null ? '' : ` on signal ${String(r.signal)}`}: ${tail(r.stdout + r.stderr)}` }
     }
     return { verdict: 'pass', detail: `pnpm ${args.join(' ')} ok${ctx.storeDir !== null ? ' (store-dir workaround in force)' : ''}` }
+  },
+
+  /**
+   * THE CI-INTEGRATION GOVERNANCE SCRIPTS, RUN LOCALLY. See CI_INTEGRATION_GOVERNANCE for why this
+   * leg exists (the local gate ran none of this layer, and three required reds hid behind that).
+   * It gates twice, in this order: the POPULATION first (a deletion from this leg's own list or an
+   * unrecorded addition in ci-integration is a red before any script runs), then the SCRIPTS, each
+   * against its own verdict token — an exit 0 with no token is a fail, because not crashing is not
+   * a verdict.
+   *
+   * Placement is after `install`: eb3-family-definitions parses with acorn and the negative
+   * controls spawn the checkers, so both need the installed tree.
+   */
+  'eb3-governance'(ctx) {
+    const wfAbs = resolve(REPO_ROOT, CI_INTEGRATION_GOVERNANCE.workflow)
+    if (!existsSync(wfAbs)) {
+      return { verdict: 'fail', detail: `${CI_INTEGRATION_GOVERNANCE.workflow} is absent; the coverage law cannot be graded, and a missing population is never a pass` }
+    }
+    let wfText
+    try {
+      wfText = readFileSync(wfAbs, 'utf8')
+    } catch (error) {
+      return { verdict: 'fail', detail: `${CI_INTEGRATION_GOVERNANCE.workflow} exists but could not be read (${String(error?.code ?? error)}) — an unreadable population is never a pass` }
+    }
+    const coverage = ciIntegrationCoverage({ workflowText: wfText })
+    if (coverage.findings.length > 0) {
+      return { verdict: 'fail', detail: coverage.findings.map((f) => `${f.code} ${f.detail}`).join(' ; ') }
+    }
+    const seen = []
+    for (const step of CI_INTEGRATION_GOVERNANCE.covered) {
+      const r = runCommand(process.execPath, [step.script, ...step.args])
+      ctx.capture(`eb3-governance:${step.script}`, r)
+      if (r.error !== null) return { verdict: 'fail', detail: `${step.script} could not be spawned: ${r.error}` }
+      if (r.code !== 0) {
+        return { verdict: 'fail', detail: `${step.script}${step.args.length > 0 ? ` ${step.args.join(' ')}` : ''} exited ${String(r.code)}: ${tail(`${String(r.stdout ?? '')}\n${String(r.stderr ?? '')}`, 8)}` }
+      }
+      if (step.token === null) {
+        const controls = gradeControlQuotient(r.stdout)
+        if (controls !== null) return { verdict: 'fail', detail: `${step.script} exited 0: ${controls} (tail: ${tail(String(r.stdout ?? ''), 3)})` }
+        seen.push(`controls ${/(\d+)\/(\d+) control/.exec(String(r.stdout ?? ''))?.slice(1).join('/') ?? '?'}`)
+        continue
+      }
+      const line = String(r.stdout ?? '').split('\n').find((l) => l.startsWith(`${step.token} `))
+      // An instrument states its verdict in its own vocabulary. `pass` is the common one; the two
+      // that report a refusal count instead declare their own predicate (`passRe`), because
+      // "no word pass and exit 0" is exactly the shape this leg exists to refuse.
+      const ungraded = gradeInstrumentLine(step, line)
+      if (ungraded !== null) {
+        return { verdict: 'fail', detail: `${step.script} exited 0 without a gradable verdict: ${ungraded} (tail: ${tail(String(r.stdout ?? ''), 3)})` }
+      }
+      // The full line stays in the capture; the leg's own detail names the token that passed.
+      seen.push(`${step.token} ok`)
+    }
+    return {
+      verdict: 'pass',
+      detail: `${String(coverage.invoked.length)} script(s) invoked by ${CI_INTEGRATION_GOVERNANCE.workflow} are all accounted for ` +
+        `(${String(coverage.covered.length)} run here, ${String(coverage.excluded.length)} named with the reason they are not); ` + seen.join('; '),
+    }
   },
 
   'blueprint-fence'(ctx) {
@@ -2511,23 +3126,7 @@ function main(argv) {
     resample: opts.resample,
     scratchDir,
     capture(label, r) {
-      const text = [
-        `$ ${r.command} ${r.args.join(' ')}`,
-        `# exit=${String(r.code)} signal=${String(r.signal)} error=${String(r.error ?? 'none')} seconds=${String(r.seconds)}`,
-        '--- stdout ---',
-        r.stdout,
-        '--- stderr ---',
-        r.stderr,
-      ].join('\n')
-      process.stdout.write(`  [${label}] exit=${String(r.code)} ${tail(r.stdout + r.stderr, 3)}\n`)
-      // A FAILED command contributes its bounded key lines to this transcript (see
-      // failureEchoLines for the whole reasoning: the unbounded version of this
-      // block is what destroyed the 2d3e9c76 census). Green commands write nothing.
-      for (const line of failureEchoLines(label, r, transcriptDir !== null)) {
-        if (!writeEchoLine(line)) break
-      }
-      if (transcriptDir === null) return
-      writeFileSync(join(transcriptDir, `${label}.txt`), `${text}\n`)
+      captureCommand(label, r, { transcriptDir })
     },
     /** Structured evidence for a leg whose verdict is a SET, not a boolean. */
     writeJson(name, obj) {
@@ -3087,6 +3686,189 @@ function selfTest() {
     'one combined record node covering two rounds fills both — the real s7_round19_20_records node, which the first version of this leg wrongly called a gap',
   )
 
+  // 5d. the ci-integration coverage law (2026-12-08). The local gate ran none of that layer and
+  // three required reds hid behind it, so the population is now a CHECKED declaration: every
+  // governance script the workflow invokes is either run here or named as PR-relative, and a
+  // claim for a step that disappeared is red too. These arms pin both halves and the parser's
+  // refusal to mistake a comment for an invocation.
+  const WF = '.github/workflows/ci-integration.yml'
+  const wfText = readFileSync(resolve(REPO_ROOT, WF), 'utf8')
+  const liveCoverage = ciIntegrationCoverage({ workflowText: wfText })
+  ok(liveCoverage.findings.length === 0,
+    `the committed ci-integration steps are all accounted for by this leg's declaration (invoked ${String(liveCoverage.invoked.length)})`)
+  ok(liveCoverage.covered.length === 10 && liveCoverage.excluded.length === 6,
+    'the declaration runs ten of the layer\'s sixteen governance scripts and names exactly six exclusions, each for a reason a reviewer can check')
+  ok(liveCoverage.invoked.includes('scripts/eb3-evidence-guard.mjs') && !liveCoverage.covered.includes('scripts/eb3-evidence-guard.mjs'),
+    'the PR-relative evidence guard is invoked by the layer and explicitly NOT claimed as run here')
+  ok(scriptsInvokedByWorkflow([
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '      - name: x',
+    '        run: node scripts/one.mjs --flag',
+    '        # a comment mentioning node scripts/commented-out.mjs is not an invocation',
+    '      - name: y',
+    '        run: |',
+    '          set -euo pipefail',
+    '          node scripts/two.mjs --new-since "$BASE"',
+    '      - name: z',
+    '        run: echo node scripts/three.mjs',
+  ].join('\n')).join(',') === 'scripts/one.mjs,scripts/two.mjs',
+    'only `run:` payloads count, a `run: |` block is read to its dedent, and an `echo node …` payload is not an invocation')
+  ok(ciIntegrationCoverage({ workflowText: 'jobs:\n  a:\n    steps:\n      - run: node scripts/brand-new-law.mjs\n' }).findings[0]?.code === 'CI_LAYER_COVERAGE_UNGRADED',
+    'a governance script in ci-integration that this leg neither runs nor names is UNGRADED, so the local population cannot silently fall behind again')
+  const stale = ciIntegrationCoverage({
+    workflowText: 'jobs:\n  a:\n    steps:\n      - run: node scripts/eb3-ci-required.mjs\n',
+  }).findings.filter((f) => f.code === 'CI_LAYER_COVERAGE_STALE')
+  ok(stale.length === CI_INTEGRATION_GOVERNANCE.covered.length + CI_INTEGRATION_GOVERNANCE.excluded.length - 1,
+    'every declaration for a step the workflow no longer invokes is STALE, so coverage cannot be claimed for a deleted step')
+  const drifted = ciIntegrationCoverage({
+    workflowText: 'jobs:\n  a:\n    steps:\n      - run: node scripts/test-catalog.mjs --max-uncollected 40 --max-excluded 7\n',
+    declaration: {
+      workflow: 'W',
+      covered: [{ script: 'scripts/test-catalog.mjs', args: ['--max-uncollected', '41', '--max-excluded', '7'], token: 'DSH-TEST-CATALOG' }],
+      excluded: [],
+    },
+  }).findings
+  ok(drifted.length === 1 && drifted[0].code === 'CI_LAYER_COVERAGE_ARGS_DRIFT',
+    'a ratchet the layer tightened past this leg\'s copy is ARGS_DRIFT: the gate may not honour a looser ceiling than the one CI enforces')
+
+  // 5d-ii. The parser arms below exist because the FIRST version of this leg was fail-open at one
+  // syntax level down: it anchored on a leading `node` and read one physical line, so a flag, a
+  // `&&` chain, or a `>`/`|-` block scalar invoked a script it never saw. Each spelling is pinned
+  // here, and an unattributable payload is pinned to be a RED rather than nothing.
+  ok(scriptsInvokedByWorkflow([
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '      - run: node --enable-source-maps scripts/flags.mjs --a',
+    '      - run: node scripts/chain-a.mjs && node scripts/chain-b.mjs',
+    '      - run: >-',
+    '          node scripts/folded.mjs',
+    '          --b 2',
+    '      - run: |',
+    '          node scripts/block.mjs --c 3  # trailing shell comment',
+  ].join('\n')).join(',') === 'scripts/block.mjs,scripts/chain-a.mjs,scripts/chain-b.mjs,scripts/flags.mjs,scripts/folded.mjs',
+    'node flags, `&&` chains, folded (`>`) and literal (`|`) block scalars, and a trailing shell comment are all read as invocations — every one of them was invisible to the first parser')
+  ok(
+    ciIntegrationCoverage({ workflowText: 'jobs:\n  a:\n    steps:\n      - run: bash -c \'node scripts/wrapped.mjs\'\n' })
+      .findings.some((f) => f.code === 'CI_LAYER_COVERAGE_UNPARSED_RUN'),
+    'a payload this parser cannot attribute is UNPARSED_RUN, not silence: an unknown wrapper is a red someone looks at, never a hole in the population',
+  )
+  ok(scriptsInvokedByWorkflow('jobs:\n  a:\n    steps:\n      - run: node -r scripts/preload.mjs scripts/real.mjs --z\n').join(',') === 'scripts/real.mjs',
+    "a value-taking flag's argument is not mistaken for the script — `-r scripts/preload.mjs` preloads, it does not grade")
+  const wildcardCodes = (argText) => ciIntegrationCoverage({
+    workflowText: `jobs:\n  a:\n    steps:\n      - run: node scripts/test-catalog.mjs ${argText}\n`,
+    declaration: { workflow: 'W', covered: [{ script: 'scripts/test-catalog.mjs', args: ['--max-uncollected', '41', '--max-excluded', '7'], token: 'T' }], excluded: [] },
+  }).findings.map((f) => f.code)
+  ok(wildcardCodes('--max-uncollected 36 --max-excluded 7 $EXTRA').includes('CI_LAYER_COVERAGE_ARGS_DRIFT'),
+    'one $-bearing argument does not switch the ratchet comparison off: the literal ceiling beside it is still graded')
+  ok(wildcardCodes('--max-uncollected $N --max-excluded 7').length === 0,
+    'a $-bearing POSITION is the wildcard, and only that position — the comparison is not abandoned for the whole invocation')
+  ok(gradeInstrumentLine({ token: 'DSH-TEST-CATALOG', passRe: ' refused=0 findings=0', floorRe: ' tests=[1-9]' }, 'DSH-TEST-CATALOG tests=0 refused=0 findings=0') !== null,
+    'an empty population is refused even though it satisfies the "no findings" predicate — a floor is what separates "graded everything" from "graded nothing"')
+  ok(gradeInstrumentLine({ token: 'DSH-TEST-CATALOG', passRe: ' refused=0 findings=0', floorRe: ' tests=[1-9]' }, 'DSH-TEST-CATALOG tests=817 refused=0 findings=0') === null,
+    'the floor passes on the real shape of the line, so the guard is not permanently red')
+  ok(gradeControlQuotient('37/37 control(s) behaved as required') !== null && gradeControlQuotient('38/38 control(s) behaved as required') === null,
+    'the negative-control DENOMINATOR is graded: a deleted control keeps a perfect quotient, so 37/37 must not read as green')
+  // 5d-iv. The first hosted run of this leg died with ENOENT on
+  // `gate-transcripts/eb3-governance:scripts/eb3-ci-required.mjs.txt`: the console label, which
+  // carries the script name, was used as a FILE name, and only CI passes `--transcript-dir`, so
+  // every local run of this leg was green. The label is not the defect — using it as a path is.
+  // The arm grades the WRITER's path function, not the helper: a revert to the raw label at the
+  // call site would leave the helper intact, and an arm that only probes the helper would stay green
+  // while the next hosted run died with the same ENOENT.
+  const printedLabels = [
+    'eb3-governance', 'census-capture-1', 'census-resample-a_b-1',
+    ...LEG_ORDER,
+    ...CI_INTEGRATION_GOVERNANCE.covered.map((c) => `eb3-governance:${c.script}`),
+  ]
+  const unsafePath = (l) => {
+    const written = transcriptPath('/transcripts', l)
+    return !written.startsWith('/transcripts/') || /[/\\:]/.test(written.slice('/transcripts/'.length))
+  }
+  // …and then the WRITER itself, into a real directory, because a helper can be perfect while its
+  // only caller passes something else. This is the assertion that fails if `captureCommand` goes
+  // back to writing `${label}.txt`.
+  const captureDir = mkdtempSync(join(tmpdir(), 'dsh-capture-'))
+  const quiet = { transcriptDir: captureDir, echo: () => true, out: { write: () => {} } }
+  const okCommand = { command: 'node', args: ['scripts/x.mjs'], code: 0, signal: null, error: null, seconds: 0.1, stdout: 'measured', stderr: '' }
+  const written = captureCommand('eb3-governance:scripts/eb3-ci-required.mjs', okCommand, quiet)
+  const capturedNames = readdirSync(captureDir)
+  ok(transcriptPath('/transcripts', 'eb3-governance:scripts/eb3-ci-required.mjs') === '/transcripts/eb3-governance_scripts_eb3-ci-required.mjs.txt'
+    && printedLabels.every((l) => !unsafePath(l))
+    && !unsafePath('a/b:c\\d'.repeat(20))
+    && written === join(captureDir, 'eb3-governance_scripts_eb3-ci-required.mjs.txt')
+    && existsSync(written) && capturedNames.length === 1 && readFileSync(written, 'utf8').includes('--- stdout ---'),
+    'the command capture this gate actually writes keeps its file inside the transcript directory whatever the label says, and writes it — the hosted run lost a whole leg to exactly that, because no local run ever passes a transcript directory')
+  // 5d-iii. The reviewer's second pass found the same silent-skip class in two more YAML/shell
+  // shapes. They are pinned rather than documented, because the comment that claimed completeness
+  // is exactly what made the hole a blocker.
+  ok(scriptsInvokedByWorkflow([
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '      - run : node scripts/space-colon.mjs',
+    '      - run:',
+    '          node scripts/bare-key.mjs --check',
+    '      - run: "node scripts/quoted-scalar.mjs --q"',
+  ].join('\n')).join(',') === 'scripts/bare-key.mjs,scripts/quoted-scalar.mjs,scripts/space-colon.mjs',
+    '`run :`, a bare `run:` whose command is on the next lines, and a fully quoted inline scalar are all invocations — each was silently dropped before')
+  ok(scriptsInvokedByWorkflow('jobs:\n  a:\n    steps:\n      - run: node ./scripts/./prefixed.mjs --x\n').join(',') === 'scripts/prefixed.mjs',
+    'a `./scripts/…`, `./scripts/./…` or absolute spelling is canonicalized to `scripts/…`, so a legitimate prefix cannot read as UNGRADED plus STALE')
+  ok(commandLinesInvokedByWorkflow('jobs:\n  a:\n    steps:\n      - run: |\n          node scripts/wrapped.mjs \\\n            --h 1\n')[0]?.argv.join(' ') === '--h 1',
+    'a backslash continuation is joined, so a wrapped command does not become a command whose argv ends in a stray backslash')
+  ok(unparsedScriptMentionsByWorkflow('jobs:\n  a:\n    steps:\n      - run: node -e "import(\'./scripts/inline.mjs\')"\n').length === 1,
+    '`node -e "import(…)"` mentions a script and names none, so it is UNPARSED_RUN instead of a dropped command')
+  ok(scriptsInvokedByWorkflow([
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '      - run:',
+    '          node scripts/key-after.mjs --check',
+    '        name: pretty',
+    '        env:',
+    '          LAW: value',
+  ].join('\n')).join(',') === 'scripts/key-after.mjs',
+    "a step's own `name:`/`env:` keys after a bare `run:` body are not payload text — the body ends at the KEY column, not at the `- ` of the sequence item")
+  ok(scriptsInvokedByWorkflow([
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '      - run: | # setup',
+    '          node scripts/commented-header.mjs --d',
+    '      - run: |2-',
+    '          node scripts/indent-chomp.mjs --e',
+  ].join('\n')).join(',') === 'scripts/commented-header.mjs,scripts/indent-chomp.mjs',
+    'a block header with a trailing comment or the reversed chomping/indent order (`|2-`) still reads its body — each was a silent skip one plausible hand edit away')
+  ok(scriptsInvokedByWorkflow([
+    'jobs:',
+    '  a:',
+    '    env:',
+    '      run: node scripts/env-value.mjs',
+    '    steps:',
+    '      - run: node scripts/real-step.mjs',
+  ].join('\n')).join(',') === 'scripts/real-step.mjs',
+    'a mapping key merely NAMED `run` outside a `steps:` item is DATA, not an invocation: reading it invents a command and can hide a STALE for the script it only mentions')
+  ok(scriptsInvokedByWorkflow([
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '    - run: node scripts/parent-indent-a.mjs',
+    '    - run: node scripts/parent-indent-b.mjs',
+  ].join('\n')).join(',') === 'scripts/parent-indent-a.mjs,scripts/parent-indent-b.mjs',
+    'a step list written at its parent key\'s indentation (`steps:` then `- run:` at the same column) is legal YAML and common, so it must read — the dash at that column keeps the list open')
+  ok(scriptsInvokedByWorkflow([
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '      - uses: x/y@v1',
+    '        with:',
+    '          steps: 3',
+    '      - run: node scripts/after-nested-key.mjs',
+  ].join('\n')).join(',') === 'scripts/after-nested-key.mjs',
+    'a nested key that merely happens to be called `steps` cannot widen the open list: the step after it is still read, instead of the whole population collapsing into a misleading STALE')
+
   // 6. the exit-code and broken-reader contract, exercised with REAL spawns.
   //
   // Why this exists: the 2d3e9c76 census lost its verdict because an unbounded
@@ -3178,6 +3960,37 @@ function selfTest() {
     'and a transcript cut short before its token — the exact CI 330 shape, faithful head and all — never passes: it grades missing-token')
   for (const f of readdirSync(scratch)) if (!before.has(f)) rmSync(join(scratch, f), { force: true })
   rmSync(tmp, { recursive: true, force: true })
+
+  // (d) the marker-census leg's token grading, pinned on the text the instrument prints. The
+  // census leg above grades identity sets; this one grades a COUNT-based census, so its failure
+  // modes are different and each arm below is one that would otherwise be waved through.
+  const markerToken = (fields) => `DSH-MARKERS-VERDICT ${fields}`
+  const greenMarkers = markerToken('verdict=pass markers=8 files=903 occurrences=17005 baseline_files=903 new=0 stale=0 violations=0 wall=1.2s')
+  ok(classifyMarkerCensusRun({ stdout: greenMarkers, code: 0 }).verdict === 'pass',
+    'the committed census token passes, and the leg reads its counts from the token rather than from a sentence about it')
+  ok(classifyMarkerCensusRun({ stdout: '', stderr: 'OK: every temporary-marker occurrence is accounted for by the committed baseline.', code: 0 }).verdict === 'fail',
+    'NEGATIVE CONTROL: the instrument\'s prose line without its token is not a pass — the same wrong-stream/wrong-channel lesson as the artifact legs')
+  ok(classifyMarkerCensusRun({ stdout: markerToken('verdict=pass markers=8 files=903 occurrences=17005 baseline_files=903 new=3 stale=0 violations=0 wall=1.2s'), code: 0 }).verdict === 'fail',
+    'verdict=pass with new=3 is a token contradicting itself and is graded fail, never "pass with a note"')
+  ok(classifyMarkerCensusRun({ stdout: markerToken('verdict=pass markers=8 files=903 occurrences=17005 baseline_files=903 new=0 stale=23 violations=0 wall=1.2s'), code: 0 }).verdict === 'fail',
+    'and stale>0 fails too: a vanished occurrence means the committed baseline stopped describing the tree, so the census is no longer measuring')
+  ok(classifyMarkerCensusRun({ stdout: markerToken('verdict=pass markers=8 files=1 occurrences=1 baseline_files=1 new=0 stale=0 violations=0 wall=0.1s'), code: 1 }).verdict === 'fail',
+    'a green token on a non-zero exit disagrees with itself in the other direction; neither half is believed')
+  ok(classifyMarkerCensusRun({ stdout: markerToken('verdict=pass'), code: 0 }).verdict === 'fail',
+    'a verdict=pass with NO counts fails: skipping an absent field is how a token that measured nothing passes a check written for the measurements')
+  ok(classifyMarkerCensusRun({ stdout: greenMarkers, code: null }).verdict === 'fail',
+    'a green token from a child that never exited (killed by a signal) fails — `Number(null) === 0` would otherwise read a dead process as a clean exit')
+  const growthRun = classifyMarkerCensusRun({ stdout: markerToken('verdict=fail markers=8 files=903 occurrences=17009 baseline_files=903 new=4 stale=0 violations=4 wall=1.2s'), stderr: 'BASELINE_GROWTH: refusing to write a baseline that grew (4 new occurrence(s))', code: 1 })
+  ok(growthRun.verdict === 'fail' && /allow-growth=/.test(growthRun.reason),
+    'the growth refusal is quoted with the only legal escape (a dated --allow-growth reason), so the red run tells its reader what to do')
+  // The LIVE reference: the committed baseline must still parse to a token this leg would pass,
+  // and the assertion below re-derives it from the real instrument rather than trusting a constant.
+  {
+    const live = spawnSync(process.execPath, ['scripts/check-temporary-markers.mjs'], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 60_000 })
+    const liveOut = `${live.stdout ?? ''}${live.stderr ?? ''}`
+    ok(liveOut.includes('DSH-MARKERS-VERDICT') && classifyMarkerCensusRun({ stdout: liveOut, code: live.status }).verdict === 'pass',
+      'the committed marker baseline still passes its own census when re-run here (the gate leg and the instrument cannot disagree about a tree that is green)')
+  }
 
   for (const f of fails) process.stdout.write(`SELFTEST FAIL: ${f}\n`)
   process.stdout.write(

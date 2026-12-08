@@ -1,0 +1,22 @@
+✓ Lockfile passes supply-chain policies (verified 8s ago)
+
+dependencies:
+- dsh-agent-team github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.2
+
+Already up to date
+Done in 332ms using pnpm v11.7.0
+remove_exit=0
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app"
+      ]
+    }
+  }
+}
+== bundle rows after remove
+0

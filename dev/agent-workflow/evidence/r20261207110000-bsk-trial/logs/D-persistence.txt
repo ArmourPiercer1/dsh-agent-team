@@ -1,0 +1,22 @@
+D — persistence after page reload and host restart (v0.3.0-trial.49)
+
+Host restart recipe (observed):
+  1. killed the running `dsh web --port 3190` job (probe: http=401 before, http=000 after, `no listener on 3190`)
+  2. relaunched the same command, same DSH_HOME, same port, new token:
+     dsh web: http://127.0.0.1:3190/?token=<redacted>   (logs/host-restart.log)
+  3. `[dsh-agent-team] remote mount: MOUNTED channel=/team-remote` again
+
+Observed after restart (vom/D2-after-restart-home.txt, vom/D3-after-restart-team.txt):
+  - conversation history intact (all earlier turns, 12 轮 42 步 counter continues)
+  - team panel intact: `leader · 1 已激活`, `Officer · 0 已激活` (ARCHIVED), `Worker · 1 已激活`
+  - member row: `已激活 暂无动作 1 项待裁决`
+  - dock badge: `团队 1 已激活 · 1 待裁决`
+  - 治理介入 shows the still-pending durable request:
+      `request ctrl-1jeqd3x1wgjwpc101g77z1lo · leg 1` + `允许` / `升级` / `拒绝`
+  => pending control survives host restart (the #862 "restart loses pending question" symptom was NOT observed
+     for the durable control this round).
+
+Not restored / observed difference:
+  - the Leader's ask card from before the restart is rendered as `已跳过` (vom/D2-after-restart-home.txt:164-168);
+    the durable control is alive but the ask card itself is not resumed. Treated as the known residual of #862,
+    not a new defect.

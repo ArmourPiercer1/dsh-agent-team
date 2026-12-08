@@ -1,0 +1,11 @@
+target_key=r169-deny-officer@1
+TAMPERED r169-deny-officer@1 marker= true changed= true
+== registry row header after tamper ==
+---
+schemaVersion: 5
+blueprintId: r169-deny-officer
+revision: "1"
+displayName: "R169 Deny Officer (write/edit/read_image denied on worker+officer)"
+...
+metadata: {}
+bogusTopLevelField: 1

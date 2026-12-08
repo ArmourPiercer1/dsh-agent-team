@@ -1,0 +1,41 @@
+@vom 1
+@view 539x340
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告当前团队成员数 — DSH 本地构建"
+    banner "报告当前团队成员数"
+      navigation "会话层级"
+        StaticText "报告当前团队成员数"
+      @e33 button "更多操作" [has-submenu]
+      @e34 button "打开右侧边栏"
+      @e35 tab "对话" [selected]
+      @e36 tab "轨迹" [unselected]
+      @e37 tab "团队" [ctx: 报告当前团队成员数] [unselected]
+      @e38 button "更多会话视图" [has-submenu]
+    StaticText "先用一句话报告当前团队成员数，然后等我下一步指令。"
+    StaticText "17:07"
+    @e39 button "复制" [ctx: 17:07]
+    status "已完成"
+    @e40 button "已完成，用时 3秒"
+    paragraph "当前团队成员共 2 个：Leader（inst-leader，即我本人）与 Officer（inst-18azgw51u3tq，模板 officer，生命周期 CREATED）。已就位，等待你的下一步指令。"
+    @e41 button "复制" [ctx: 17:07]
+    @e42 button "好的回答"
+    @e43 button "有问题的回答"
+    @e44 button "在新对话中分支"
+    @e45 button "用量 50.5K tok" [has-submenu]
+    StaticText "17:07"
+    region "团队"
+      @e46 button "团队"
+      @e47 button "展开团队概览"
+    status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"
+    @e48 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e49 button "添加文件或调用指令" [has-submenu]
+    @e50 button "访问模式，当前：工作区内修改"
+    @e51 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e52 button "发送消息" [disabled]
+    @e53 button "1 轮 2 步 · 229 tok/s" [has-submenu]
+    @e54 button "50.5K tok · 缓存命中 43%" [has-submenu]
+    @e55 button "上下文已用 3%" [has-submenu]
+    @e56 generic [drag-handle]
+    @e57 generic [drag-handle]
+    @e9 button "打开侧边栏"

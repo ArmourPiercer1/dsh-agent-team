@@ -1,6 +1,6 @@
 # dsh-agent-team
 
-Authoritative repository of the **DSH Agent Team vNext** plugin set.
+Authoritative repository of the **DSH Agent Team** plugin set.
 
 **Positioning.** This repo implements DSH Team-mode as an external plugin over the
 *public* DSH surface only. **CORE PATCH BUDGET = 0**: no upstream source modification,
@@ -11,6 +11,18 @@ tree. Team control-plane facts are never carried as DSH SessionEvents.
 The legacy fork (frozen at tag `legacy-agent-team-pre-vnext`) is a *read-only
 reference* for behavior and provenance — see `docs/migration/` — and is **not a
 dependency** of any package in this repo.
+
+## Design documentation
+
+Why the product behaves the way it does lives in [`docs/design/`](docs/design/README.md) — 19 篇正文
+plus an index and a writing contract (`CANON.md`). It covers the authority order and the design
+generations, the constraints as written (including the ones no checker can grade), the product
+behaviours (blueprint language and its two envelope families, the L0–L4 permission layers,
+blueprint-time permission computation, the single-call admission point, lifecycle and control, the
+execution plane, persistence and authority, remote/UI, the host seams), and a status cross-check of
+every design claim against this tree. Reading order and the evidence discipline are in the index. It
+is a **reading entry, not a new authority layer**: conflicts are still adjudicated by the order in
+`AGENTS.md`.
 
 ## 9-package layout (frozen)
 
@@ -26,34 +38,31 @@ must not be created without a separate architecture decision.
 | `packages/tools` | Model-callable team tools (roster, progress, messaging) redesigned against the contracts; state flows through TeamDomain, never SessionEvent writes. |
 | `packages/remote` | Team remote: durable, replayable projection feeds for external consumers and the Web UI. |
 | `packages/client` | Browser half: dsh-agent-team Cordis client plugin and Team UI, on the public client surface only. |
-| `packages/legacy` | Frozen legacy session inspection: the read-only `session-reader` (legacy Team session files → inspection facts), built separately into the runtime dist mirror (`tsconfig.build.json`, noCheck) and loaded unconditionally by the host at plugin apply (fail-closed `TEAM_PLUGIN_GLUE_UNAVAILABLE`). No other legacy code lives here; vNext never depends on legacy team logic (see `docs/migration`). |
+| `packages/legacy` | Frozen legacy session inspection: the read-only `session-reader` (legacy Team session files → inspection facts), built separately into the runtime dist mirror (`tsconfig.build.json`, noCheck) and loaded unconditionally by the host at plugin apply (fail-closed `TEAM_PLUGIN_GLUE_UNAVAILABLE`). No other legacy code lives here; Team mode never depends on legacy team logic (see `docs/migration`). |
 | `packages/testkit` | Test infrastructure: fault-injection / restart fixtures, golden fixtures, shared assertions — never imported by production packages. |
 
-## vNext object model (summary)
+## Object model (summary)
 
 Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`, tracked) — this section is a pointer summary, not the authority:
 
 - A **TeamBlueprint** must contain **exactly one complete LeaderTemplate** (plus member
   templates / policy / quota definitions); a blueprint that only defines teammates is
   structurally invalid.
-- A **TeamBlueprint** document is versioned and closed-world. Since the v4 flip
-  (**merged at `ee49c4c0`, PR #324**) the run set is the dual-parsing window
-  **`{3, 4}`** (`packages/domain/blueprint/src/schema.ts:87`; before it the set
-  was `[3]` with the v4 grammar shipped dormant at `382e5fb6`): v3 parses
-  through its frozen branch with zero load-time deformation (canary hash pinned
-  in the formal Schema ADR:
-  `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md`);
-  v4 adds only the optional `toolBindings` effect-governance family over the
-  same frozen core face. **DOCUMENT FACE, NOT EFFECT FACE**: a v4 document
-  parses, freezes, hash-binds and runs as a document (live-host leg 14/14,
-  `dev/agent-workflow/evidence/alpha5/v4-flip/`), while its lanes are not
-  executed — dispatch fail-closes at the Tool Binding verification gate, the
-  same-stroke M-3 envelope Scope tables are GRAMMAR-not-ACCEPTANCE (zero new
-  rung), and the verified-effect feed is a later route.
-  **翻档 ≠ 退役 — the flip is not a retirement**: the window's DURATION and EXIT are
-  the T-1 pending ruling and this round does NOT pre-set them; v1/v2 stay
-  defined-but-retired (discoverable with identity, refused as operator-owns-the-migration),
-  and nothing in the run set implies a v3 retirement.
+- A **TeamBlueprint** document is versioned and closed-world. **One document declares
+  exactly one `schemaVersion`; the grammars are nested supersets — v5 ⊃ v4 ⊃ v3 — never
+  coexisting versions.** The parser run set is **`[3, 4, 5]`**
+  (`packages/domain/blueprint/src/schema.ts:95`), the **recommended version for new
+  documents is `5`**, and `3`/`4` are accepted legacy. The ONE authoritative table (what
+  each version adds, who accepts it, runtime consequences, example files) is
+  [`docs/BLUEPRINT-VERSIONS.md`](docs/BLUEPRINT-VERSIONS.md) — this bullet is a pointer,
+  not a second table. **DOCUMENT FACE, NOT EFFECT FACE**: a v4/v5 document parses,
+  freezes, hash-binds and runs as a document (live-host leg 14/14,
+  `dev/agent-workflow/evidence/alpha5/v4-flip/`), while the v4-introduced
+  `toolBindings` lanes are not executed — dispatch fail-closes at the Tool Binding
+  verification gate, the same-stroke M-3 envelope Scope tables are
+  GRAMMAR-not-ACCEPTANCE (zero new rung), and the verified-effect feed is a later route.
+  v1/v2 stay defined-but-retired (discoverable with identity, refused as
+  operator-owns-the-migration).
 - A blueprint revision instantiates a **TeamSession** with `id = RootSessionId` (no
   separate Team UUID; 0-or-1 TeamSession per root session) bound to an immutable
   blueprint snapshot.
@@ -70,8 +79,27 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
 
 ## Release status
 
-- **Current RC baseline:** `0.1.0-rc.1` (`origin/stable` @ `b0e5aeb4`, unchanged). This release freezes the manually tested and Playwright-validated Team vNext product as the baseline for future work.
-- **Current master (alpha):** `0.1.1-alpha.2` (all 9 packages) at master @
+- **CURRENT (2026-12-09, owner merge ruling): the trial line is promoted onto `master`, which is
+  now the base for all later development.** `master` had been **599 commits behind** `vnext/a1-cut`
+  and **0 ahead** (its tip *was* the merge base), so the promoted **content** is exactly a
+  fast-forward of the trial line. `master` is protected — required `pr-gate` / `ci-required` /
+  `pr-settlement-gate`, `enforce_admins` — so the landing goes through **PR #888** instead of a
+  direct push, and it is recorded as a **merge commit**: that merge commit's tree is byte-identical
+  to the fast-forward it stands for, **no commit was rewritten**, and nothing was force-pushed. The
+  promoted tree carries every commit `v0.3.0-trial.50` (annotated tag object
+  `4b313cb34`, peel `a262adee0`) contains, plus what landed after it on the same line and nothing
+  else — the 21-file `docs/design/` set, the 12-leg merge gate (new `eb3-governance` leg), the
+  temporary-marker census gate with its vocabulary doctrine, comment normalisation across
+  `packages/**`, and the rebuilt install-surface mirrors that normalisation forced. **The promotion
+  itself changes no product behaviour.** `vnext/a1-cut` stays the integration branch that receives
+  gated work; `stable` is untouched. `.50` did **not** move: it is still the trial a user installs,
+  and this made no tag and no release. Review happened on **PR #888**; PR #822 — the earlier draft
+  bridge of the same head to the same base — was **closed as superseded** (a second open PR on the
+  same head makes the required check contexts ambiguous in the merge gate); it is reopenable and
+  nothing was deleted.
+- **Current RC baseline:** `0.1.0-rc.1` (`origin/stable` @ `b0e5aeb4`, unchanged) — still the latest RC baseline; no RC tag newer than it exists (the `v0.1.6` tag is explicitly an **internal trial build**, not an RC). This baseline freezes the manually tested and Playwright-validated Team-mode product as the baseline for future work. **Current trial candidate:** `v0.3.0-trial.50` (round 219) — a trial, not a release.
+- **Superseded (2026-12-08 by the CURRENT bullet above) — master before the trial-line promotion:**
+  `0.1.1-alpha.2` (all 9 packages) at master @
   `2b86ee42` (2026-10-07 verified = origin/master; = Alpha.3 permission series
   PR #57–#61 + DSH 0.2.0-rc.2 host-upgrade PR #62, both fully merged) — the pre-Alpha.3 refactor
   series (PR-0 #37 + A #38 + B #39 + C #40 + D #41 + E #42 + w1a #43 + F15 #44 +
@@ -124,7 +152,7 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
   `dev/agent-workflow/evidence/pre-alpha3-refactor/closure/final-series-report.md` and
   `…/realhost-battery-post-merge/` (battery logs + namespace-sandbox-diagnostics §1-9).
 - **Pre-1.0 branch policy:** `master` carries ongoing alpha development; `stable` tracks only release-candidate baselines and RC-qualified fixes. Do not merge unqualified alpha work from `master` directly into `stable`.
-- **Product foundation:** the full vNext product (P0–P9 + T12 vertical +
+- **Product foundation:** the full product (P0–P9 + T12 vertical +
   upstream-0.1.2-rc.1 compat + fresh-machine install chain, 1284 files / +85,679)
   landed on master. Before this merge, master carried the docs/evidence lineage
   while the product lived on the int/task branches; the gate for the closure
@@ -165,6 +193,17 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
   `docs/INSTALL.md` §2), so
   `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team`
   installs and registers in ONE command with **no `allowBuilds` whitelist**.
+  **Trial candidate (2026-12-07, round 219):** the owner trial tag installs with
+  `pnpm dsh plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.50`;
+  it is a TRIAL, not a release — the step-by-step trial (isolated `DSH_HOME`, governed
+  Leader+Worker+Officer blueprint, durable artifacts, rollback, the `:3080` safety rule) is
+  `docs/TRIAL-GUIDE.md`, and the measured results (including the UI gap that is still open)
+  are in `docs/trial/TRIAL-REPORT.md`.
+- **Shipped Team presets**: the bundle also ships `team-standard` / `team-cordis` — the host
+  `standard` / `cordis` capability set with the delegation, workflow, plugin-manager and host-inspection
+  rows **removed**, so a governed Member has no ungoverned side channel. These are removals, not a
+  `builtinToolDeny` policy; the rule, the pinned host bases, the derivation and the drift check are
+  documented in **`docs/TEAM-PRESETS.md`**.
   Two disclosed windows in this claim's history, each closed at a named commit:
   commits ≤ `e832d73` need the one-time `allowBuilds` key (INSTALL.md §6
   troubleshooting); and the **RED-A window** above — inside it the *runtime

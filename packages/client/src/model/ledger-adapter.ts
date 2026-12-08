@@ -75,7 +75,7 @@ import type {
  * vocabulary. PROVENANCE (the client may not import the host package —
  * `packages/runtime` is host-side authority):
  * `packages/runtime/src/plugin/projection-source.ts` `FACT_TYPE_CATEGORY`
- * (the 19-fact vNext vocabulary — 12 + the TCM-M3 `team-root-work-delivered`
+ * (the 19-fact Team-mode vocabulary — 12 + the TCM-M3 `team-root-work-delivered`
  * terminal record + the strict-read `artifact-read-granted` durable
  * authorization grant + the pre-alpha3 PR-C `capability-runtime-event`
  * compatibility telemetry + the four pre-alpha3 PR-E requirement / recovery
@@ -93,6 +93,10 @@ const FACT_TYPE_CATEGORY: Readonly<Record<string, LedgerCategoryValue>> = {
   // discriminator distinguishes the Root entries) → the existing `team`
   // category (no new category — plan §15.7).
   'team-root-work-delivered': 'team',
+  // R139 / ISSUE #824: the ACCEPTED handover whose root turn never ran
+  // (drained at close / abandoned settle). Mirrors the host's category map —
+  // a `team` fact, no new category.
+  'team-root-work-delivery-fault': 'team',
   'provision-member-instance': 'member',
   'member-lifecycle-changed': 'lifecycle',
   'team-message-delivered': 'message',
@@ -121,6 +125,24 @@ const FACT_TYPE_CATEGORY: Readonly<Record<string, LedgerCategoryValue>> = {
   // is an ordinary request row — so no pending count can double-count a case.
   'control-escalation-recorded': 'control',
   'control-current-leg-transferred': 'control',
+  // ISSUE #825 (round 136): the durable HOLD fact (NOTICE, never a decision).
+  // It classifies exactly as the host's `projection-source.ts` maps it —
+  // `control` — and it never enters the pairing switch below: a hold opens no
+  // decision, increments no pending count, and offers no Allow/Deny. The
+  // surface is the Leader notice / `team_list_pending_control` disclosure.
+  'review-held': 'control',
+  // ROUND 138 (issue #830): the durable Alpha.6 routed-review WAKE pair —
+  // `team-review-wake-routed` (the case leg was routed to the officer) and
+  // `team-review-wake-delivered` (the recipient session actually received it).
+  // They classify exactly as the host's `projection-source.ts` maps them —
+  // `control`, no ninth category — and, exactly like `review-held`, they never
+  // enter the pairing switch below: a wake opens no decision, increments no
+  // pending count, and offers no Allow/Deny. The host had NO row for these two
+  // types until round 138, so the FIRST routed ask permanently broke
+  // `team.getProjection` (append-only ledger, fold throws on an unmapped type);
+  // `a4pr0a-fact-type-closed-set.test.ts` C3 is what keeps this mirror honest.
+  'team-review-wake-routed': 'control',
+  'team-review-wake-delivered': 'control',
   // Strict-read durable authorization grant: a control-and-persistence
   // fact, NOT a control request/decision (it never enters the pairing
   // switch below, never increments a pending count, and is hidden from

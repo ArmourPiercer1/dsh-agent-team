@@ -1,0 +1,32 @@
+=== F2 tamper frozen row r169-deny-officer@1 (unknown top-level field, header intact)
+port free
+TAMPERED r169-deny-officer@1 true
+---
+schemaVersion: 5
+blueprintId: r169-deny-officer
+revision: "1"
+displayName: "R169 Deny Officer (write/edit/read_image denied on worker+officer)"
+description:
+---
+icer
+  ordinaryToolApprovals:
+    default: officer
+    leaderExceptions: []
+  whenOfficerUnavailable: hold
+metadata: {}
+bogusTopLevelField: 1
+---
+
+=== BOOT4
+token_after_polls=19
+login=303
+ready_http=200 attempts=1
+F2 get http=200
+{"ok":false,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","message":"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID"}
+F2 causeDetails={"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-deny-officer@1"}
+F2 list http=200
+[{"blueprintId":"r169-deny-officer","revisions":[1],"revisionStates":[{"revision":1,"schemaVersion":5,"broken":"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)","migrationState":"unreadable"}]}]
+=== STOP HOST4
+port_after_stop=000
+ss_clean
+=== REDACT

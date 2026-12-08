@@ -1,0 +1,1 @@
+EDITED first leader permissions.allow[] -> invalid resource.kind=value

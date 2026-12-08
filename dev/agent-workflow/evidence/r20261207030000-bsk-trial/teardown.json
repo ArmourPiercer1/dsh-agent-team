@@ -1,0 +1,41 @@
+{
+  "round": "r20261207030000-bsk-trial",
+  "trialTag": "v0.3.0-trial.48",
+  "trialTagCommit": "3f7fa25eb",
+  "startedAt": "2026-12-07T02:03:00+08:00",
+  "endedAt": "2026-12-07T03:40:00+08:00",
+  "hosts": [
+    { "home": "tests/homes/r20261207030000-bsk/w1", "host": "tests/deepseek-harness-test-use (0.2.0-rc.2)", "port": 3185, "governed": true, "outcome": "bootstrap FAILED (NETWORK_UNCONFINED_REALM) then SessionAlreadyExistsError on every reboot", "jobId": "bash-0704514e07784f5e", "killed": true },
+    { "home": "tests/homes/r20261207030000-bsk/w2", "host": "tests/deepseek-harness-test-use (0.2.0-rc.2)", "port": 3186, "governed": false, "outcome": "GUI B/C/D/E path exercised (standard preset)", "jobId": "bash-5dbeb6f92ab04da6", "killed": true },
+    { "home": "tests/homes/r20261207030000-bsk/w3", "host": "tests/deepseek-harness-next (0.2.2-rc.5)", "port": 3187, "governed": true, "outcome": "boots, Leader+Officer admitted, operation COMMITTED", "jobId": "bash-a7a32cfef24642b6", "killed": true },
+    { "home": "tests/homes/r20261207030000-bsk/w4", "host": "tests/deepseek-harness-test-use (0.2.0-rc.2)", "port": 3188, "governed": true, "outcome": "second independent rc.2 reproduction of the governed boot failure", "jobId": "bash-4ab1f57bf1a149a8", "killed": true }
+  ],
+  "ports": {
+    "before": { "3185": "listening", "3186": "listening", "3187": "listening", "3188": "free" },
+    "after": { "3185": 0, "3186": 0, "3187": 0, "3188": 0 },
+    "verifiedFree": true,
+    "stableInstance3080": "listening before and after; never touched"
+  },
+  "bsk": {
+    "home": ".artifacts/bsk/home (workspace-local, ~/.bsk untouched)",
+    "version": "0.6.0",
+    "session": "r20261207030000",
+    "closed": true,
+    "closeOutput": "[closed session=none] (session list already empty at close time)",
+    "chromeProcessesAfter": 0,
+    "daemonAfter": "absent"
+  },
+  "writes": {
+    "productSourceModified": false,
+    "dshHomeIsolation": "all DSH_HOME under tests/homes/r20261207030000-bsk/",
+    "evidenceOnly": true,
+    "pushed": false,
+    "note": "evidence committed to branch vnext/a1-cut with an explicit pathspec; uncommitted changes present in that worktree belong to a concurrent writer (see REPORT.md 偏差披露)"
+  },
+  "secrets": {
+    "apiKeySource": "repo-root .env, sourced into env only",
+    "apiKeyInArgvOrFiles": false,
+    "tokensInEvidence": "redacted as token=<redacted>",
+    "redactionCheck": "grep for token=/sk- over evidence dir returned no hits"
+  }
+}

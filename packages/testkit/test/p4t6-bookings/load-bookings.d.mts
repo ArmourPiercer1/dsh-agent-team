@@ -1,5 +1,5 @@
 /**
- * Type surface for `load-bookings.mjs` (the p4t6 per-lane booking ledger) —
+ * Type surface for `load-bookings.mjs` (the census per-lane booking ledger) —
  * the sidecar declaration convention of this repo's plain-.mjs testkit
  * modules (session-event-scan.d.mts, arc-a-fitness/scan.d.mts).
  */

@@ -1,0 +1,19 @@
+2026-12-06T12:43:09Z fixture installed 24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/r188/fixtures/C-ask-unenforceable.yaml 24916254e2d25f9b69f84f6102b318f1975d4de871b1e3f7658623266acf7adc  /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w4/blueprints/C-ask-unenforceable.yaml 
+HTTP 200 ok=True keys=['data', 'provenance'] out=C-catalog-list.json
+{"blueprintId":"r186.ask.unenforceable","revisions":[1],"revisionStates":[{"revision":1,"schemaVersion":5,"migrationState":"current"}]}
+HTTP 200 ok=false code=malformed-params out=C-catalog-get.json
+{"ok":false,"code":"malformed-params","nested":null,"rev":null}
+HTTP 200 ok=True keys=['data', 'provenance'] out=C-create.json
+{"ok":true,"code":null,"root":"session-6d1aa1c4-62f3-4398-b57a-5279f5ca6004"}
+2026-12-06T12:43:09Z operations before: 3
+HTTP 200 ok=false code=TEAM_RUNTIME_POLICY_RESOLUTION_FAILED out=C-member-create.json
+{"members":[{"instanceId":"inst-leader","templateId":"leader","label":"leader","lifecycle":"RUNNING","childSessionId":null}],"memberCount":1}
+{"items":0,"cases":0}
+ABSENT /work/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w4/trial-workspace/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w4/trial-workspace/work/report.md
+HTTP 200 ok=false code=TEAM_RUNTIME_DURABLE_WRITE_FAILED out=C-member-create-replay.json
+installErrorsBefore=0 after=0
+operations after replay: 24
+HTTP 200 ok=false code=TEAM_RUNTIME_POLICY_RESOLUTION_FAILED out=C-member-create2.json
+operations final: 30

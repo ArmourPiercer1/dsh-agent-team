@@ -38,7 +38,9 @@ import { compileExecutionProfile } from '../team-sandbox/src/profile.js'
 import {
   SEARCH_IGNORE_DISCOVERY_FLAGS,
   SEARCH_IGNORE_DISCOVERY_NOTES,
+  SEARCH_ROOT_DEFAULT_NOTES,
   confinedSpawnAllowPaths,
+  defaultedSearchRootArgv,
   createConfinedSubprocessClass,
   createMemberSubprocessGuard,
   laneSafeSearchArgv,
@@ -576,6 +578,63 @@ describe('BL-16 live row-1 repair (real launcher, real packaged rg, host-free)',
     expect(existsSync(join(worktree, '.git'))).toBe(true)
   }, 60_000)
 
+  // TRIAL R141 (2026-12-05): the caller's STDIN DISPOSITION is a policy byte,
+  // not a suggestion. The pinned `grep`/`glob` module declares
+  // `stdio.stdin: 'ignore'`; when the face reused the launcher's streaming pipe
+  // for that declaration, ripgrep read fd 0, saw a readable non-tty
+  // NON-REGULAR stream, and searched the EMPTY PIPE instead of the workdir —
+  // an operand-less `grep` answered "No matches found" for a directory that
+  // contains the match. The arm asserts the mechanism directly (fd 0 identity
+  // as the payload itself reports it), so it cannot pass by accident of which
+  // binary was packaged.
+  it('(ii-STDIN) a declared `ignore` is /dev/null at fd 0, and an undeclared stdin stays the pipe', async (ctx) => {
+    const { createConfinedProcessProvider } = await import('../sandbox-provider/provider.js')
+    const policy = effective(lane([worktreeInside]), lane([worktreeInside]), lane([worktreeInside]))
+    const osProvider = createConfinedProcessProvider({ realmId: 'realm-bl16-stdin', trustRoot: 'git:a5sf:bl16-stdin', scratchRoot: world })
+    const probe = await osProvider.probe()
+    const enforced = probe.ok && probe.value.some((row) => row.dimension === 'content-read' && row.level === 'enforced')
+    if (!enforced) {
+      ctx.skip('Landlock content-read is not enforced on this host')
+      return
+    }
+    const profile = compileExecutionProfile(policy)
+    expect(profile.ok).toBe(true)
+    if (!profile.ok) return
+    const argv = ['/bin/sh', '-c', 'readlink /proc/self/fd/0; read -r l || l=EOF; echo "READ:$l"']
+    const base = {
+      realmId: 'realm-bl16-stdin',
+      bindingId: 'dsh.search/grep',
+      memberScope: IDENTITY.memberInstanceId,
+      argv,
+      cwd: worktreeInside,
+      env: [],
+      allowPaths: confinedSpawnAllowPaths(profile.value.allowPaths, '/bin/sh'),
+      exitPassthrough: true,
+    } as const
+
+    const ignored = await osProvider.spawnStreaming({ ...base, grantFingerprint: 'bl16-stdin-ignore', stdin: 'ignore' }, { graceMs: 10_000 })
+    expect(ignored.ok).toBe(true)
+    if (!ignored.ok) return
+    const ignoredText = await drainConfined(ignored.value)
+    expect(ignoredText).toContain('/dev/null')
+    expect(ignoredText).toContain('READ:EOF')
+
+    // NEGATIVE CONTROL: without the declaration the fd is the streaming pipe,
+    // and bytes written to it still reach the payload — the fix narrowed
+    // nothing that the pipe face promises.
+    const piped = await osProvider.spawnStreaming({ ...base, grantFingerprint: 'bl16-stdin-pipe' }, { graceMs: 10_000 })
+    expect(piped.ok).toBe(true)
+    if (!piped.ok) return
+    piped.value.stdin.write('hello\n')
+    piped.value.stdin.end()
+    const pipedText = await drainConfined(piped.value)
+    // (libuv backs a Node stdio 'pipe' with a socketpair, so the payload sees
+    // `socket:[…]` rather than `pipe:[…]` — either way it is a live stream the
+    // payload can read, which is exactly what `/dev/null` is not.)
+    expect(pipedText).not.toContain('/dev/null')
+    expect(pipedText).toContain('READ:hello')
+  }, 60_000)
+
   it('(iii) a lane that INCLUDES the worktree root keeps ordinary .gitignore semantics', async (ctx) => {
     const face = await realFace(effective(lane([worktree]), lane([worktree]), lane([worktree])))
     if (face === null) {
@@ -635,6 +694,117 @@ describe('BL-16 live row-1 repair (real launcher, real packaged rg, host-free)',
     expect(face.facts).toHaveLength(1)
     expect(face.facts[0]?.decision).toBe('allow')
     expect(face.counts.spawns).toBe(1)
+  }, 60_000)
+})
+
+// ---------------------------------------------------------------------------
+// THE MISSING-`path` DEFAULT (owner ruling 2026-12-08; measured defect
+// `SR-G2-no-path-stdin` in `tests/ute-g1-search`). The shipped definitions
+// document "a missing `path` defaults to the session workspace", but the body
+// forwards no root operand, so `rg` read its STDIN and answered zero matches.
+// These arms pin the seam repair and prove it is load-bearing.
+// ---------------------------------------------------------------------------
+
+describe('search root default (pure: no process)', () => {
+  const grepNoRoot = ['/usr/bin/rg', '--no-config', '--json', '--regexp=NEEDLE']
+
+  it('supplies the session workspace as `-- <cwd>` when the invocation names no root', () => {
+    const supplied = defaultedSearchRootArgv({ argv: grepNoRoot, cwd: inside })
+    expect(supplied.defaultedRoot).toBe(inside)
+    expect(supplied.argv).toEqual([...grepNoRoot, '--', inside])
+    expect(supplied.notes).toEqual([...SEARCH_ROOT_DEFAULT_NOTES])
+    // the same omission on the glob shape (`--files`, no root)
+    const globArgv = ['/usr/bin/rg', '--no-config', '--files', '--glob=*.txt', '--sort=modified', '--no-ignore', '--hidden']
+    expect(defaultedSearchRootArgv({ argv: globArgv, cwd: inside }).argv.slice(-2)).toEqual(['--', inside])
+    // `--` with nothing behind it is the SAME omission, so no second `--`
+    expect(defaultedSearchRootArgv({ argv: [...grepNoRoot, '--'], cwd: inside }).argv).toEqual([...grepNoRoot, '--', inside])
+  })
+
+  it('never overrides a root the caller named', () => {
+    const supplied = defaultedSearchRootArgv({ argv: [...grepNoRoot, '--', outside], cwd: inside })
+    expect(supplied.defaultedRoot).toBeUndefined()
+    expect(supplied.argv).toEqual([...grepNoRoot, '--', outside])
+    expect(supplied.notes).toEqual([])
+  })
+
+  it('is inert for every non-rg invocation', () => {
+    const supplied = defaultedSearchRootArgv({ argv: ['/bin/sh', '-c', 'ls'], cwd: inside })
+    expect(supplied.defaultedRoot).toBeUndefined()
+    expect(supplied.argv).toEqual(['/bin/sh', '-c', 'ls'])
+  })
+})
+
+describe('search root default (real launcher, real packaged rg)', () => {
+  const pathless = ['--no-config', '--json', '--regexp=INSIDE-NEEDLE']
+
+  async function runFace(
+    face: RealFace,
+    argvTail: readonly string[],
+    cwd: string,
+    stdin: 'ignore' | { readonly data: string } = 'ignore',
+  ) {
+    const handle = new face.Confined({}).spawn({
+      argv: [rgPath, ...argvTail],
+      cwd,
+      stdio: { stdin, stdout: { maxBytes: 1 << 20 }, stderr: { maxBytes: 1 << 20 } },
+      graceMs: 10_000,
+    })
+    let exit: { exitCode: number | null; signal: string | null } | null = null
+    let doneError: string | null = null
+    try {
+      exit = await handle.done
+    } catch (error) {
+      doneError = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    }
+    return { exit, doneError, stdout: String(handle.collected.stdout?.readFrom(0).text ?? ''), stderr: String(handle.collected.stderr?.readFrom(0).text ?? '') }
+  }
+
+  it('(i) an operand-less grep searches the session workspace and returns the match', async (ctx) => {
+    const face = await realFace(effective(lane([inside]), lane([inside]), lane([inside])))
+    if (face === null) {
+      ctx.skip('Landlock content-read is not enforced on this host')
+      return
+    }
+    // A READABLE, NON-REGULAR fd 0 is the shape in which the omission is
+    // observable (measured, trial R141): `/dev/null` makes ripgrep fall back to
+    // the cwd by itself, so a `'ignore'` arm would pass whether or not the seam
+    // supplied a root. This arm therefore runs the same ended-empty-pipe stdin
+    // its mutation twin runs — the ONLY difference between them is the operand.
+    const result = await runFace(face, pathless, inside, { data: '' })
+    expect(result.doneError).toBeNull()
+    expect(result.exit).toEqual({ exitCode: 0, signal: null })
+    expect(result.stdout).toContain('INSIDE-NEEDLE')
+    // The operand the process actually received, and ONE allow fact that
+    // discloses the substitution on the SAME decision.
+    expect(face.counts.argv.slice(-2)).toEqual(['--', inside])
+    expect(face.facts).toHaveLength(1)
+    expect(face.facts[0]?.decision).toBe('allow')
+    expect(face.facts[0]?.annotations).toContain(SEARCH_ROOT_DEFAULT_NOTES[0])
+  }, 60_000)
+
+  it('(i-MUTATION) strip the supplied operand at the provider boundary: zero matches again', async (ctx) => {
+    // The negative control for the whole repair. It runs on the stdin shape in
+    // which the omission is OBSERVABLE: a readable, non-regular fd 0 (the ended
+    // pipe the shipped module's `'ignore'` used to become before trial R141;
+    // `'ignore'` is `/dev/null` now, and ripgrep treats the null device as "no
+    // stdin" and falls back to the cwd — so a `/dev/null` mutation would pass
+    // for the WRONG reason). With this stdin, dropping the face-supplied root
+    // makes ripgrep search fd 0, find nothing and exit 1.
+    const face = await realFace(
+      effective(lane([inside]), lane([inside]), lane([inside])),
+      (argv) => {
+        const at = argv.indexOf('--')
+        return at === -1 ? argv : argv.slice(0, at)
+      },
+    )
+    if (face === null) {
+      ctx.skip('Landlock content-read is not enforced on this host')
+      return
+    }
+    const result = await runFace(face, pathless, inside, { data: '' })
+    expect(result.exit).toEqual({ exitCode: 1, signal: null })
+    expect(result.stdout).not.toContain('INSIDE-NEEDLE')
+    expect(face.counts.argv).not.toContain(inside)
   }, 60_000)
 })
 

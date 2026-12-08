@@ -46,7 +46,7 @@ export declare const TeamContractErrorCode: {
     readonly MEMBER_NOT_FOUND: "MEMBER_NOT_FOUND";
     /** A value carries the legacy `memberId` field, the forbidden legacy identity authority. */
     readonly LEGACY_MEMBER_ID_REJECTED: "LEGACY_MEMBER_ID_REJECTED";
-    /** A value uses a legacy Team SessionEvent name (vNext has no Team SessionEvents, invariant 42). */
+    /** A value uses a legacy Team SessionEvent name (Team mode has no Team SessionEvents, invariant 42). */
     readonly LEGACY_TEAM_SESSION_EVENT_REJECTED: "LEGACY_TEAM_SESSION_EVENT_REJECTED";
     /** A record carries a schema version different from the version the consumer expects. */
     readonly SCHEMA_VERSION_MISMATCH: "SCHEMA_VERSION_MISMATCH";

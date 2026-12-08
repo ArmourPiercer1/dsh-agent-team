@@ -201,7 +201,22 @@ export interface TeamCreationPanelProps {
    * TeamView cold-pull is the only refresh).
    */
   readonly pullProjection?: (teamSessionId: string) => Promise<ProjectionSyncAssessment>
-  /** The runtime preset rows (the S0 seam-6 mapping; broken rows filtered). */
+  /**
+   * ISSUE #834 (round 147) — the post-creation progress notice: called
+   * EXACTLY ONCE per terminal create success, right after the Root opens
+   * (and, for the two-stage flow, after the deferred work is admitted),
+   * with the NEW team's id. The host routes it into the created session's
+   * own conversation through the documented business-notification seam, so
+   * the "team was created" feedback survives the panel/overlay closing.
+   * Best-effort by contract (the mount core never throws here); absent →
+   * no notice (the pre-round-147 behavior).
+   */
+  readonly announceCreatedTeam?: (teamSessionId: string) => void
+  /**
+   * The runtime preset rows (the S0 seam-6 mapping; R168: broken rows stay in
+   * the roster carrying the host's reason so they render disabled, never
+   * disappear).
+   */
   readonly listAgentPresets: () => Promise<readonly TeamPresetRow[]>
   /**
    * P9-T8 (S5-D): the handoff source (UI §32.2). Absent (or the face
@@ -257,6 +272,7 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
     handoffSource, handoffFace,
     draft, onDraftChange, onCancel, t, onCreated,
     pullProjection,
+    announceCreatedTeam,
   } = props
 
   // -- catalog + per-row details (the §6 picker display names) -------------
@@ -628,6 +644,10 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         // UI-initiated mutation updates without F5. Fire-and-forget: the
         // store settles failures into its own state, never rejects.
         void pullProjection?.(snap.rootSessionId)
+        // ISSUE #834: the durable "created" feedback lands in the NEW root
+        // session's conversation BEFORE the owning surface closes, so it is
+        // still there after the modal/overlay is gone.
+        announceCreatedTeam?.(snap.rootSessionId)
         // Terminal success: the owning surface may close (the entry
         // overlay closes only AFTER the deferred initial work settles —
         // plan §7 minimum UI constraint).
@@ -699,6 +719,8 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
           // updates without F5. Non-terminal states (awaiting-decision /
           // creation-failed / canceled) never reach this line.
           void pullProjection?.(state.rootSessionId)
+          // ISSUE #834: same post-create notice on the handoff path.
+          announceCreatedTeam?.(state.rootSessionId)
         }
       })
       .catch(error => {
@@ -773,6 +795,11 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
 
   const status = panelCompatStatus(draft.blueprintId, checking, compat)
   const selectedRow = rows.find(row => row.blueprintId === draft.blueprintId)
+  // R168 (operator-measured): the host marks an unmountable preset with a
+  // one-line `broken` diagnostic. The row stays visible (disabled) and a
+  // draft already pointing at it gets the verbatim reason plus the remedy —
+  // it is never silently replaced by another preset.
+  const selectedPresetRow = presets.find(row => row.id === draft.presetId)
 
   return (
     <div className={styles.panel} data-team-creation-panel>
@@ -878,7 +905,7 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         </label>
       )}
 
-      {workspaces.length > 0 && (
+      {workspaces.length > 0 ? (
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{t('intent.workspace')}</span>
           <select
@@ -887,12 +914,29 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
             value={draft.workspaceId ?? ''}
             onChange={event => setWorkspace(event.target.value)}
           >
-            <option value="">{t('intent.workspace')}</option>
+            <option value="">{t('intent.workspace.placeholder')}</option>
             {workspaces.map(option => (
               <option key={option.id} value={option.id}>{option.title}</option>
             ))}
           </select>
+          {draft.workspaceId === null && (
+            <p className={styles.hint} data-intent-workspace-unset>
+              {t('intent.workspace.unsetHint')}
+            </p>
+          )}
         </label>
+      ) : (
+        // R157 (live-trial finding, R152-B; corrected for issue #854): the
+        // picker renders only when the native feed has rows (UI §8), and the
+        // zero-row case used to stay silent. The consequence claimed here used
+        // to be "bound to the default directory and NO registry entry
+        // (未分组, reload cannot restore)" — that is no longer true: the create
+        // completion registers that directory as a Workspace and attaches the
+        // root to it, so the team is grouped and restores. The hint now states
+        // that behavior (and offers the explicit alternative).
+        <p className={styles.hint} data-intent-workspace-empty>
+          {t('intent.workspace.emptyHint')}
+        </p>
       )}
 
       {handoffActive && handoffSource !== undefined && (
@@ -1026,14 +1070,35 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         >
           {!presetsReady && <option value="">{t('intent.blueprint.loading')}</option>}
           {presetsReady && presets.length === 0 && <option value="">{t('intent.blueprint.empty')}</option>}
-          {presets.map(row => (
-            <option key={row.id} value={row.id}>
-              {row.name !== undefined ? row.name : row.id}
-            </option>
-          ))}
+          {/* R168: a NULL preset id on a non-empty roster would otherwise
+              display the first (possibly broken) row as if selected while
+              the draft still points at nothing. The explicit placeholder
+              keeps the unselected state loud and is disabled once a row is
+              chosen. */}
+          {presetsReady && presets.length > 0 && draft.presetId === null && (
+            <option value="" disabled>{t('intent.preset.placeholder')}</option>
+          )}
+          {presets.map(row => {
+            const label = row.name !== undefined ? row.name : row.id
+            return (
+              <option key={row.id} value={row.id} disabled={row.broken !== undefined}>
+                {row.broken !== undefined
+                  ? t('intent.preset.brokenOption', { preset: label, reason: row.broken })
+                  : label}
+              </option>
+            )
+          })}
         </select>
       </label>
       <p className={styles.hint}>{t('intent.preset.hint')}</p>
+      {selectedPresetRow?.broken !== undefined && (
+        <p className={styles.presetBroken} data-intent-preset-broken role="status">
+          {t('intent.preset.broken', {
+            preset: selectedPresetRow.name !== undefined ? selectedPresetRow.name : selectedPresetRow.id,
+            reason: selectedPresetRow.broken,
+          })}
+        </p>
+      )}
 
       <label className={styles.field}>
         <span className={styles.fieldLabel}>{t('intent.initialWork')}</span>
@@ -1053,6 +1118,16 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
         role="status"
       >
         <span className={styles.compatTitle}>{t('intent.compatibility')}</span>
+        {/* R145 (issue #833): the pre-blueprint state used to render an EMPTY
+            status line under 兼容性 next to a grey 创建团队 button — the one
+            visible precondition (a picked blueprint) was never stated. The
+            note makes the empty state say what to do, and the create button
+            below carries the same reason as its `title`. */}
+        {status === 'none' && (
+          <p className={styles.compatNote} data-intent-need-blueprint>
+            {t('intent.compatibility.needBlueprint')}
+          </p>
+        )}
         {status === 'checking' && (
           <p className={styles.compatNote}>{t('intent.compatibility.checking')}</p>
         )}
@@ -1139,11 +1214,17 @@ export function TeamCreationPanel(props: TeamCreationPanelProps): React.JSX.Elem
       )}
 
       <div className={styles.actions}>
+        {/* R145 (issue #833): a disabled primary button must be able to say
+            WHY (hover / assistive tech); only the pre-blueprint state needs
+            the explicit reason — later gates render their own status text. */}
         <button
           type="button"
           className={styles.primary}
           data-intent-create
           disabled={!gate.enabled || creating || handoffCreateBusy}
+          title={gate.enabled || draft.blueprintId !== null
+            ? undefined
+            : t('intent.compatibility.needBlueprint')}
           onClick={handleCreateClick}
         >
           {creating ? t('intent.creating') : t(CREATE_LABEL_KEYS[gate.label])}

@@ -9,9 +9,9 @@
     "note": "Names used by test suites and harnesses as fixture MCP servers. Booked per name with where it lives, so a NEW fixture name is a visible addition rather than a silent one.",
     "tools": [
       {
-        "name": "mcp__a5probe__echo",
+        "name": "mcp__A__allowed_probe",
         "where": [
-          "packages/runtime/test/a5mcp-native-trust-filter.test.ts"
+          "packages/runtime/test/mcp-blueprint-initial-grant.test.ts"
         ]
       },
       {
@@ -37,16 +37,21 @@
         ]
       },
       {
-        "name": "mcp__governed__t",
+        "name": "mcp__ghost-srv__ping",
         "where": [
-          "packages/runtime/test/u6-pr6-arc-d-adversarial.test.ts"
+          "packages/runtime/test/vnext-admission.test.mjs"
         ]
       },
       {
-        "name": "mcp__host__read",
+        "name": "mcp__github__search",
         "where": [
-          "packages/runtime/test/a5-pindir-reserved-native.test.ts",
-          "packages/runtime/test/a5natexe-native-takeover.test.ts"
+          "packages/runtime/test/vnext-admission.test.mjs"
+        ]
+      },
+      {
+        "name": "mcp__github__search_code",
+        "where": [
+          "packages/runtime/test/vnext-admission.test.mjs"
         ]
       },
       {
@@ -80,16 +85,22 @@
         ]
       },
       {
-        "name": "mcp__other__tool",
-        "where": [
-          "packages/runtime/test/a5mcp-native-trust-filter.test.ts"
-        ]
-      },
-      {
         "name": "mcp__p2t4mini__ping",
         "where": [
           "tests/characterization/probes/capabilities/index.mjs",
           "tests/characterization/probes/capabilities/plugins/capability-scenario.js"
+        ]
+      },
+      {
+        "name": "mcp__p5t5mini__alpha",
+        "where": [
+          "packages/runtime/test/vnext-admission.test.mjs"
+        ]
+      },
+      {
+        "name": "mcp__p5t5mini__beta",
+        "where": [
+          "packages/runtime/test/vnext-admission.test.mjs"
         ]
       },
       {
@@ -98,6 +109,20 @@
           "packages/runtime/member-residency/harness/slots-t6.mjs",
           "packages/runtime/root-binding/harness/mini-mcp.mjs",
           "packages/runtime/root-binding/harness/plugin.mjs"
+        ]
+      },
+      {
+        "name": "mcp__paper_fetch__get",
+        "where": [
+          "packages/runtime/test/issue823-tool-deny.test.ts",
+          "packages/runtime/test/mcp-blueprint-initial-grant.test.ts",
+          "packages/runtime/test/u6-pr2-review-r1.test.ts"
+        ]
+      },
+      {
+        "name": "mcp__paper_fetch__search",
+        "where": [
+          "packages/runtime/test/issue823-tool-deny.test.ts"
         ]
       },
       {
@@ -119,10 +144,9 @@
         ]
       },
       {
-        "name": "mcp__srv__tool",
+        "name": "mcp__scansci_pdf__read",
         "where": [
-          "packages/runtime/test/a5mcp-native-trust-filter.test.ts",
-          "packages/runtime/test/u6-pr6-arc-d-adversarial.test.ts"
+          "packages/runtime/test/issue823-tool-deny.test.ts"
         ]
       },
       {
@@ -141,6 +165,18 @@
         "name": "mcp__u6plain__ping",
         "where": [
           "packages/runtime/test/u6-mcp-017-regression.test.ts"
+        ]
+      },
+      {
+        "name": "mcp__uedsim-probe__run_sim",
+        "where": [
+          "tests/world-factory/a5sf-assembly.test.mjs"
+        ]
+      },
+      {
+        "name": "mcp__uedsim-sim__score",
+        "where": [
+          "tests/world-factory/a5sf-assembly.test.mjs"
         ]
       },
       {

@@ -1,0 +1,4 @@
+generation=12 ledger=33 pendingControl=0
+  member inst-0ip0d6u1u6vt worker worker-e SETTLED session-team-child-b5d9b10a7e01a50945de5c42268f244a
+  member inst-1gxfov91gk5m officer Officer SETTLED session-team-child-6f90313591ef44660810dc047e420a01
+  member inst-leader leader leader RUNNING 

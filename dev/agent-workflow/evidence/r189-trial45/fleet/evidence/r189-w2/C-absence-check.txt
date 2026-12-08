@@ -1,0 +1,9 @@
+checked at 2026-12-06T12:34:11.175Z
+C rootSessionId=session-90cc6efa-7b44-4685-8176-7c92ba164fba
+ABSENT /work/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace/report.md
+ABSENT /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/trial-workspace/work/report.md
+bindings for root: [{"kind":"team-root","schemaVersion":1,"sessionId":"session-90cc6efa-7b44-4685-8176-7c92ba164fba"}]
+orphan-child dirs (session-team-child-*):
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-e899c4025fb8a19be3ff6cfbb626cc76
+/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r189-w2/sessions/--home-armourpiercer-projects-dsh-agent-team-.worktrees-vnext-a1-cut-tests-homes-r189-w2-trial-workspace--/session-team-child-af41b4178cb99c4dd1634ea5b0a4440d

@@ -697,6 +697,7 @@ export function createTeamRuntime(options) {
             lifecycleCommit: options.lifecycleCommit,
             workDelivery: options.workDelivery,
             workActivity: options.workActivity,
+            ...(options.workLiveness !== undefined ? { workLiveness: options.workLiveness } : {}),
             lifecyclePorts: options.lifecyclePorts,
             teamLocks,
             controlServiceRef: options.controlServiceRef,

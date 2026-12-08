@@ -1,0 +1,64 @@
+{
+  "tables": {
+    "schema_meta": {
+      "rows": 10
+    },
+    "team_sessions": {
+      "rows": 0
+    },
+    "member_instances": {
+      "rows": 0
+    },
+    "session_bindings": {
+      "rows": 0
+    },
+    "overrides": {
+      "rows": 0
+    },
+    "compatibility": {
+      "rows": 0
+    },
+    "operations": {
+      "rows": 0
+    },
+    "ledger": {
+      "rows": 0
+    },
+    "blueprint_registry": {
+      "rows": 0
+    },
+    "permission_overlays": {
+      "rows": 0
+    }
+  },
+  "raw": {
+    "unit": {
+      "name": "team_domain",
+      "version": 2
+    },
+    "global": null,
+    "tables": {
+      "schema_meta": {
+        "schema_meta": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.614Z\",\"store\":\"schema_meta\",\"version\":2}",
+        "team_sessions": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.656Z\",\"store\":\"team_sessions\",\"version\":2}",
+        "member_instances": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.661Z\",\"store\":\"member_instances\",\"version\":2}",
+        "session_bindings": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.666Z\",\"store\":\"session_bindings\",\"version\":2}",
+        "overrides": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.671Z\",\"store\":\"overrides\",\"version\":2}",
+        "compatibility": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.675Z\",\"store\":\"compatibility\",\"version\":2}",
+        "operations": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.680Z\",\"store\":\"operations\",\"version\":2}",
+        "ledger": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.685Z\",\"store\":\"ledger\",\"version\":2}",
+        "blueprint_registry": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.689Z\",\"store\":\"blueprint_registry\",\"version\":2}",
+        "permission_overlays": "{\"schemaVersion\":2,\"stampedAt\":\"2026-12-04T11:40:31.694Z\",\"store\":\"permission_overlays\",\"version\":2}"
+      },
+      "team_sessions": {},
+      "member_instances": {},
+      "session_bindings": {},
+      "overrides": {},
+      "compatibility": {},
+      "operations": {},
+      "ledger": {},
+      "blueprint_registry": {},
+      "permission_overlays": {}
+    }
+  }
+}

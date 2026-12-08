@@ -1,0 +1,53 @@
+{
+  "head": "3a1d7365ca063e69837555c69c3944c198fd834f",
+  "baseline": "dev/agent-workflow/evidence/a4-pr7/population-baseline/nine-root-u7-1-old-reds.md",
+  "baselineIds": [],
+  "reports": [
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261204T114914Z-3-1.json",
+      "files": 605,
+      "legs": 7478,
+      "ids": [
+        "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) the dirty set is EXACTLY the recorded Task 7.4 deferral set (no new path)",
+        "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs the commit carries its own build, judged in a scratch worktree — the question the working tree cannot ask"
+      ]
+    },
+    {
+      "jsonPath": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/.artifacts/census/census-20261204T114914Z-3-2.json",
+      "files": 605,
+      "legs": 7478,
+      "ids": [
+        "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) the dirty set is EXACTLY the recorded Task 7.4 deferral set (no new path)",
+        "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs the commit carries its own build, judged in a scratch worktree — the question the working tree cannot ask"
+      ]
+    }
+  ],
+  "comparison": {
+    "verdict": "fail",
+    "setIdentical": false,
+    "countsMoved": true,
+    "added": [
+      "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) the dirty set is EXACTLY the recorded Task 7.4 deferral set (no new path)",
+      "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs the commit carries its own build, judged in a scratch worktree — the question the working tree cannot ask"
+    ],
+    "newReds": [
+      "TEST packages/testkit/test/a4p7-blueprint-version-clean.test.ts::a4p7 blueprint document-version fence (Task 7.5 + 7.4-scope) the dirty set is EXACTLY the recorded Task 7.4 deferral set (no new path)",
+      "TEST packages/testkit/test/a4p7-merge-gate.test.ts::A4-PR7 §7.6 — the code merge gate, driven by real commands the static legs the commit carries its own build, judged in a scratch worktree — the question the working tree cannot ask"
+    ],
+    "newCollections": [],
+    "escalations": [],
+    "resolved": [],
+    "totals": {
+      "files": 605,
+      "legs": 7478,
+      "declared": {
+        "files": 626,
+        "legs": 7936
+      },
+      "moved": true,
+      "capturesAgree": "2 captures, identical identity sets",
+      "captured": "605f/7478l, 605f/7478l",
+      "totalsNote": "captured 605f/7478l, 605f/7478l vs baseline-declared 626 / 7936"
+    }
+  }
+}

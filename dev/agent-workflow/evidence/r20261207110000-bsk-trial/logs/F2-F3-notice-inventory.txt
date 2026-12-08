@@ -1,0 +1,61 @@
+SCOPE: user/message records with source.kind=plugin:dsh-agent-team (each unique id once)
+NOTE: agent/inbox/spliced duplicates of the same id are delivery copies to the in-flight turn; not counted.
+total unique user/message notices: 4
+
+===== #1 id=08eed6b0-f16c-4f60-8388-d9a8c6c8cf02
+[team-work-settled requestToken=delegate-echo-round2-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-1kqg27d1r5u9
+taskSummary: Run `echo round2-hello` via bash and report raw stdout + exit code
+requestToken: delegate-echo-round2-1
+
+Use team_collect with this requestToken to read the durable result.
+
+===== #2 id=a9e31799-64ad-42ca-9507-ee680513204e
+[team-work-settled requestToken=followup-echo-hold-round3-1]
+
+An asynchronous Team work unit has settled.
+instanceId: inst-1kqg27d1r5u9
+taskSummary: Run `echo hold-round3` via bash and report raw stdout + exit code
+requestToken: followup-echo-hold-round3-1
+
+Use team_collect with this requestToken to read the durable result.
+
+===== #3 id=c11d56e0-3728-4446-b25c-48680cb782b1
+[team-review-hold requestId=ctrl-19igunm16hr7z51nn8rl40tn]
+A Team review is ON HOLD — this is a NOTICE, not an approval request.
+No reviewer was chosen (no Officer wake, no Leader fallback); this notice
+grants and refuses nothing by itself.
+
+requestId: ctrl-19igunm16hr7z51nn8rl40tn
+hold: officer-availability-unconfirmed
+reason: the admitted Officer row is missing
+leg: ctrl-19igunm16hr7z51nn8rl40tn
+approvalCase: case-0kjmc8x1dn8qcq0ihyipb0j4
+legOrdinal: 1
+tool: bash
+
+Inspect the durable request with `team_list_pending_control`.
+The hold is durable; it clears when routing names a reviewer, or when a human
+decides the durable request itself (`team_resolve_control`, recorded with
+decider.kind=human).
+
+===== #4 id=fc8be230-6dca-4a49-b317-666c6b0517cf
+[team-review-hold-resolved requestId=ctrl-19igunm16hr7z51nn8rl40tn]
+The review hold on this request is OVER — a durable decision now closes it.
+This notice decides nothing: the decision row it names is the authority.
+
+requestId: ctrl-19igunm16hr7z51nn8rl40tn
+decision: allow
+decider: human:session-a6847535-4c29-4b71-912d-b98fe2edf037
+decisionSequence: 19
+decidedAt: 2026-12-07T03:46:10.155Z
+approvalCase: case-0kjmc8x1dn8qcq0ihyipb0j4
+kind: leader-approval
+tool: bash
+
+The hold was a routing outcome, not a state of the request: this decision
+was recorded on the durable request itself. Cross-check it against
+`team_list_pending_control` (the request is no longer pending) or the
+`control-decision-recorded` ledger row named above.

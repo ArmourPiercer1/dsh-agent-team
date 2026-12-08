@@ -624,12 +624,15 @@ export const MUTANTS = [
     scenario: 'writer-lock-reclaim',
     description: 'refuse to reclaim a lock whose owner is demonstrably dead',
     apply(source) {
+      // #836 moved the liveness decision into `writerLockHolderIsLive` (it also has to
+      // compare process start ticks, not only the pid number), so the anchor follows the
+      // function instead of the call site: the mutation makes the holder live no matter what.
       return source.replace(
-        'const alive = previous.bootId === selfBoot && isProcessAlive(previous.pid)',
-        'const alive = true',
+        'function writerLockHolderIsLive(previous: WriterLockFile, selfBoot: string): boolean {\n  if (previous.bootId !== selfBoot) return false',
+        'function writerLockHolderIsLive(previous: WriterLockFile, selfBoot: string): boolean {\n  if (previous.pid > 0) return true\n  if (previous.bootId !== selfBoot) return false',
       )
     },
-    expect: 'const alive = previous.bootId === selfBoot && isProcessAlive(previous.pid)',
+    expect: 'function writerLockHolderIsLive(previous: WriterLockFile, selfBoot: string): boolean {\n  if (previous.bootId !== selfBoot) return false',
   },
   {
     id: 'skip-directory-fsync',

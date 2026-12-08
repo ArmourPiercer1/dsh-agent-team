@@ -67,7 +67,7 @@
  * and captures its results; the `it` bodies are pure synchronous
  * assertions. Shim matchers used: toBe / toEqual (+.not) only.
  *
- * SELF-CLEANLINESS: this file is inside the P4-T6 whole-tree scanner's
+ * SELF-CLEANLINESS: this file is inside the census whole-tree scanner's
  * scope (`packages/**`); it carries ZERO legacy Team SessionEvent
  * denylist vocabulary (the scanner delta for this task is +1 file only).
  */
@@ -213,6 +213,10 @@ export const A2C3_BLUEPRINT_SOURCE = [
   '  - templateId: worker',
   '    envelope:',
   '      allow:',
+  // Round 185: the worker holds asks (edit subtree / read_image any), so its
+  // envelope must carry the closed mutation op that can open and resolve the
+  // held call's case without depending on host-side routing qualification.
+  '        - request-control',
   '        - send-message',
   '        - report-progress',
   '      deny: []',

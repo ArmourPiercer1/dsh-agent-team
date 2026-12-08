@@ -11,7 +11,7 @@
  *   2. the tool layer never creates agents of its own (no
  *      `agents.create` call text);
  *   3. the tool layer never uses the legacy Team SessionEvent vocabulary
- *      (the P4-T6 frozen denylist, matched with the same precision as
+ *      (the census frozen denylist, matched with the same precision as
  *      the whole-tree scanner).
  *
  * On top of the source scan, the model-facing surface is pinned at
@@ -24,7 +24,7 @@
  * synthetic samples, so a rule that silently stopped matching could not
  * turn the scan green.
  *
- * SELF-CLEANLINESS: this file is inside the P4-T6 whole-tree scanner's
+ * SELF-CLEANLINESS: this file is inside the census whole-tree scanner's
  * scope (`packages/**`; only two files are self-excluded there), so no
  * denylist token may appear in this source as an exact quoted literal or
  * a word-bounded symbol. All tokens are IMPORTED from the scanner module

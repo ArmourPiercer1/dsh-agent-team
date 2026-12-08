@@ -1,0 +1,1 @@
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=r182-broken revision=1 schemaVersion=5 contentHash=sha256:1a16e71cfb818561d32b0a9f7b60456f26b702ae2b7f692e86121c77c6505eb2 file=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r182-w2/blueprints/r182-broken.yaml

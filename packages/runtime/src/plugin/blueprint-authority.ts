@@ -61,10 +61,14 @@
  * anchor is NOT a duplicate); only two plain SAVED sources with the same
  * `(blueprintId, revision)` fail loud `TEAM_BLUEPRINT_REVISION_DUPLICATE`.
  *
- * Strong-parse failures propagate as the domain's `TeamContractError`
- * (annotated with the source name, the static catalog's established
- * convention); I/O, duplicate, integrity and fence failures are
- * `TeamPluginError` with the closed `TEAM_BLUEPRINT_*` codes.
+ * Strong-parse failures are translated into the plugin vocabulary
+ * `TEAM_BLUEPRINT_SOURCE_INVALID` (issue #839): the source was FOUND and READ,
+ * its DOCUMENT is broken — the operator repairs the file, not the request. The
+ * original domain code and details ride under `detail` (`domainCode`, plus the
+ * parser's own keys and `sourceName`). A requested identity the catalog does
+ * not carry is `TEAM_BLUEPRINT_NOT_FOUND`; a genuinely unreadable file keeps
+ * `TEAM_BLUEPRINT_FILE_UNREADABLE`. I/O, duplicate, integrity and fence
+ * failures are `TeamPluginError` with the closed `TEAM_BLUEPRINT_*` codes.
  *
  * @module @dsh-agent-team/runtime/src/plugin/blueprint-authority
  */
@@ -83,7 +87,6 @@ import type { TeamBlueprint } from '../../../domain/blueprint/src/index.js'
 import {
   parseBlueprintId,
   parseBlueprintRevision,
-  teamContractError,
   TeamContractError,
 } from '../../../contracts/src/index.js'
 import type { BlueprintSnapshotRef } from '../../../contracts/src/index.js'
@@ -207,11 +210,13 @@ export interface BlueprintAuthority {
    * @param blueprintId - the id (grammar-validated).
    * @param revision - the revision; OMIT for the latest under the catalog
    *   order (the live `resolveLatest`).
-   * @throws `MALFORMED_DTO` `blueprint-not-found` (the static catalog's
-   *   closed wording); the strong parse's `TeamContractError` (annotated
-   *   with the source name) for a broken saved source;
-   *   `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH` for a registry-row integrity
-   *   break; `TEAM_BLUEPRINT_FILE_UNREADABLE` for a vanished file.
+   * @throws `TEAM_BLUEPRINT_NOT_FOUND` when the catalog carries no such
+   *   identity (issue #839 — a well-formed request naming a thing that does
+   *   not exist); `TEAM_BLUEPRINT_SOURCE_INVALID` for a found-and-readable
+   *   source whose document does not strong-parse (the original domain code
+   *   and details under `detail`); `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH` for a
+   *   registry-row integrity break; `TEAM_BLUEPRINT_FILE_UNREADABLE` for a
+   *   vanished file (I/O, never widened by the content code).
    */
   resolve(blueprintId: string, revision?: string): TeamBlueprint
   /**
@@ -251,16 +256,36 @@ export interface CreateBlueprintAuthorityOptions {
 
 const identityKey = (blueprintId: string, revision: string): string => `${blueprintId}@${revision}`
 
-/** Strong-parse with the static catalog's source-name annotation. */
+/**
+ * Strong-parse with the static catalog's source-name annotation, translated
+ * into the PLUGIN vocabulary (issue #839).
+ *
+ * The authority FOUND and READ this source (a saved file, a frozen registry
+ * row, or the anchored bootstrap text); only its CONTENT failed to become a
+ * `TeamBlueprint`. That is a different operator action from "your request
+ * named a blueprint that does not exist", so the domain parser's
+ * `MALFORMED_DTO` must not be the wire answer: the failure becomes
+ * `TEAM_BLUEPRINT_SOURCE_INVALID`, which is a closed, path-free plugin code.
+ * The original domain code and its details are preserved under `domainCode`
+ * and the same detail keys, so nothing diagnostic is lost.
+ *
+ * ONLY a `TeamContractError` from `parseBlueprint` is translated; any other
+ * throw (a programming error, a non-Error) propagates untouched.
+ */
 function parseNamedSource(text: string, name: string): TeamBlueprint {
   try {
     return parseBlueprint(text)
   } catch (error) {
     if (error instanceof TeamContractError) {
-      throw teamContractError(error.code, `${error.message} (source: ${name})`, {
-        ...(error.details ?? {}),
-        sourceName: name,
-      })
+      throw new TeamPluginError(
+        'TEAM_BLUEPRINT_SOURCE_INVALID',
+        `${error.message} (source: ${name})`,
+        {
+          ...(error.details ?? {}),
+          domainCode: error.code,
+          sourceName: name,
+        },
+      )
     }
     throw error
   }
@@ -544,6 +569,39 @@ export function createBlueprintAuthority(options: CreateBlueprintAuthorityOption
     bootstrap === undefined ? undefined : toBlueprintSnapshotRef(bootstrap)
 
   /**
+   * R175 (issue #841 residual) — the saved sources whose IDENTITY could not be
+   * read at all, reported at most once per (file name, closed reason).
+   *
+   * Plan §7.4 keeps these out of the catalog: no identity means there is
+   * nothing to list, and that boundary is deliberate (it is why `{{{` is not a
+   * row). But the boundary was SILENT: the inspector's own diagnostics were
+   * computed and then thrown away, so an operator whose file vanished from the
+   * catalog had no surface anywhere — not the list, not a log line, not the
+   * boot output — to learn that the file was skipped rather than accepted.
+   * A warning is not a listing (the catalog result shape and its protocol
+   * version are untouched); it is the ONE place the skipped file can name
+   * itself, and the key is content-independent by design: the same broken file
+   * read on every `catalog.list` must not flood the log.
+   */
+  const reportedUnidentifiableSources = new Set<string>()
+  const reportUnidentifiableSource = (
+    name: string,
+    diagnostics: readonly { readonly reason: string; readonly message: string }[],
+  ): void => {
+    const first = diagnostics[0]
+    const reason = first?.reason ?? 'unidentified'
+    const key = `${name}\u0000${reason}`
+    if (reportedUnidentifiableSources.has(key)) return
+    reportedUnidentifiableSources.add(key)
+    console.warn(
+      `[dsh-agent-team] blueprint source '${name}' is NOT listed in the catalog: ` +
+        `its identity cannot be read (${reason}: ${first?.message ?? 'no diagnostic'}) — ` +
+        'plan §7.4 keeps identity-less sources out of the list; fix or delete the file. ' +
+        'This warning is printed once per file and reason.',
+    )
+  }
+
+  /**
    * The current identity union (fresh scan). Frozen rows first (they win
    * over any disk file of the same identity), then the bootstrap anchor,
    * then the saved files in the index's stable name order.
@@ -612,7 +670,16 @@ export function createBlueprintAuthority(options: CreateBlueprintAuthorityOption
       // operator still has to migrate disappeared from `listIdentities` and from
       // the v8 catalog — the removal made the cutover look finished and left the
       // affected Team with no discoverable cause.
-      if (inspection.status === 'rejected') continue
+      //
+      // R175 (issue #841 residual): the drop stays, but it is no longer SILENT —
+      // the inspector's own closed diagnostics name the file and the reason in
+      // the host log, once per (file, reason). A silently skipped file is the
+      // user-visible half of "the catalog does not show my blueprint", and plan
+      // §7.4 governs LISTING, not whether the operator may learn why.
+      if (inspection.status === 'rejected') {
+        reportUnidentifiableSource(name, inspection.diagnostics)
+        continue
+      }
       const { blueprintId, revision, schemaVersion } = inspection.identity
       const key = identityKey(blueprintId, revision)
       const existing = map.get(key)
@@ -674,8 +741,13 @@ export function createBlueprintAuthority(options: CreateBlueprintAuthorityOption
     const key = identityKey(blueprintId, revision)
     const identity = scanIdentities().get(key)
     if (identity === undefined) {
-      throw teamContractError(
-        'MALFORMED_DTO',
+      // Issue #839: the request is well-formed (both parts already passed the
+      // grammar fences) and the catalog simply has no such identity. The
+      // plugin vocabulary names that condition, so the wire no longer reports
+      // it as a malformed DTO. Message text is the static catalog's established
+      // wording, preserved verbatim for callers that assert on it.
+      throw new TeamPluginError(
+        'TEAM_BLUEPRINT_NOT_FOUND',
         `blueprint not found in catalog: ${blueprintId}`,
         { blueprintId, reason: 'blueprint-not-found' },
       )
@@ -782,8 +854,11 @@ export function createBlueprintAuthority(options: CreateBlueprintAuthorityOption
       if (rawRevision === undefined) {
         const latest = latestRevisionOf(blueprintId)
         if (latest === undefined) {
-          throw teamContractError(
-            'MALFORMED_DTO',
+          // Same translation as `resolveExact` (issue #839): a well-formed id
+          // with no revisions at all is a NOT-FOUND identity, not a malformed
+          // DTO.
+          throw new TeamPluginError(
+            'TEAM_BLUEPRINT_NOT_FOUND',
             `blueprint not found in catalog: ${blueprintId}`,
             { blueprintId, reason: 'blueprint-not-found' },
           )

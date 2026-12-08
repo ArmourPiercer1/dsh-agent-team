@@ -1,0 +1,94 @@
+# End-to-end #836 proof: the world that could not boot at all now boots, by itself
+# World: tests/homes/r143-ship — created empty in round 143, installed `v0.3.0-trial.15` from
+#        the published tag, verified, then HARD-KILLED (that is what left the stale locks).
+#        Round 144 re-installs the fixed build into the SAME world and boots it, keeping the
+#        stale locks untouched: they are the evidence, not dirt to clean up.
+# :3080 / ~/.dsh / ~/.bsk untouched. Port 3186 (r143 used 3185; nothing else listens here).
+# Captured 2026-12-04T21:54Z..21:56Z.
+#
+# Everything below is verbatim command output unless a line starts with `#`.
+
+## 0. the world as the fix found it — the locks written by `.15`, byte-untouched
+$ cd <repo>/.worktrees/vnext-a1-cut
+$ export DSH_HOME=$PWD/tests/homes/r143-ship
+$ find "$DSH_HOME/centre" -name '.settlement-writer.lock' -exec sha256sum {} \; -exec cat {} \;
+173fd006a35dd5022b96536720b2d74da05ccbfad41b762c8ebb3779d5a821d0  .../centre/settlement/host-surface/remote/.settlement-writer.lock
+{"acquiredAt":"2026-12-04T21:33:55.309Z","bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","pid":20}
+db4724dd5ffd964ca4577be41d99a94ba7bf87e703e1f40726fae717d177bc1d  .../centre/settlement/inst-0se2hmp1dfk5/.settlement-writer.lock
+{"acquiredAt":"2026-12-04T21:33:55.522Z","bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","pid":20}
+
+# These are the LEGACY shape: no `processStart`. And on the host outside the boot's PID
+# namespace pid 20 does not exist (`kill -0 20` -> ESRCH; see world-lock-state.txt), which is
+# exactly why `.15` refused every boot with SETTLEMENT_WRITER_CONFLICT ... (pid 20).
+
+## 1. install the fixed build into the same world (no clean-up, no new home)
+$ export PATH=$PWD/.artifacts/pnpm-117/bin:$PATH
+$ export XDG_DATA_HOME=$PWD/.artifacts/xdg-data
+$ pnpm dsh plugin --profile web add "git+file://$PWD#98b25d9e9f136a1717f9f5a7071b0c2cc1aa1021"
+...+1
+Progress: resolved 8, reused 1, downloaded 1, added 1, done
+Done in 14.4s using pnpm v11.7.0
+$ node -e 'console.log(require("<home>/profiles/web/node_modules/dsh-agent-team/package.json").version)'
+0.3.0-trial.16
+$ grep -n '"dsh-agent-team"' <home>/profiles/web/package.json
+    "dsh-agent-team": "git+file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut#98b25d9e9f136a1717f9f5a7071b0c2cc1aa1021",
+# `git+file://` puts no tarball URL in pnpm-lock.yaml (it is a local git dep), so there is no
+# `tar.gz/<40-hex>` line to quote here — the package.json spec above pins the exact commit.
+
+## 2. BOOT #1 — the two legacy locks are reclaimed, with no `previousStart` (legacy path)
+$ pnpm dsh web --port 3186 --host 127.0.0.1 --no-open > .artifacts/r144-boot.log 2>&1 &
+$ sleep 35; cat .artifacts/r144-boot.log
+[dsh-agent-team] registered 2 bundled team skill(s) from <home>/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+UTE2-WRITER-LOCK reclaimed previousPid=20 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f at=2026-12-04T21:54:14.399Z
+dsh web: http://127.0.0.1:3186/?token=<redacted>
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote (late, after 113ms — the connection service appeared after the mount step)
+UTE2-WRITER-LOCK reclaimed previousPid=20 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f at=2026-12-04T21:54:14.573Z
+
+$ grep -ciE 'error|fail|warn' .artifacts/r144-boot.log
+0
+$ curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3186/
+401
+# 401 on `/` without a token, as in round 143's world (there the bare `/` answered 303 because
+# curl was run against `/?token=...`; the redirect is the token handshake, see §3).
+#
+# No `previousStart=` here is not a missing detail: these two locks predate the field, so the
+# legacy birth-time proof carried them. The pid numbers say 20 and the boot's pid namespace has
+# long been gone; the same-tick identity test now asks the right question.
+
+## 3. BOOT #2 — locks written by a boot that has died are reclaimed by start-tick mismatch
+$ pnpm dsh web --port 3186 --host 127.0.0.1 --no-open > .artifacts/r144-boot2.log 2>&1 &
+$ sleep 30; cat .artifacts/r144-boot2.log
+[dsh-agent-team] registered 2 bundled team skill(s) from <home>/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+UTE2-WRITER-LOCK reclaimed previousPid=17 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=141298756 at=2026-12-04T21:55:52.511Z
+dsh web: http://127.0.0.1:3186/?token=<redacted>
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote (late, after 100ms — the connection service appeared after the mount step)
+UTE2-WRITER-LOCK reclaimed previousPid=17 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=141298756 at=2026-12-04T21:55:52.665Z
+
+$ curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3186/
+401
+$ curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3186/?token=<token from the log>"
+303
+# 303 = the normal token handshake (302/303 to the session URL), i.e. the server is serving.
+
+# Disclosed: between boot #1 and boot #2 one extra boot ran while I was misquoting the
+# background-redirect in a shell one-liner, and its log was lost to an `rm -f`. Its only effect
+# on the record is the lock it left behind — `pid 17`, `processStart 141298756` — which is the
+# value boot #2 reclaimed and printed above. Nothing is inferred from it, and no other capture
+# in this file depends on it.
+
+## 4. the locks now record a process identity, not just a number
+$ find "$DSH_HOME/centre" -name '.settlement-writer.lock' -exec sh -c 'printf "%s " "$(basename "$(dirname "$1")")"; cat "$1"; echo' _ {} \;
+inst-0se2hmp1dfk5 {"acquiredAt":"2026-12-04T21:55:52.665Z","bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","pid":17,"processStart":"141303115"}
+remote {"acquiredAt":"2026-12-04T21:55:52.511Z","bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","pid":17,"processStart":"141303115"}
+# `processStart` = /proc/<pid>/stat field 22 (start ticks since boot, USER_HZ=100). A future boot
+# that finds `pid 17` alive in the same boot yet carrying different ticks reclaims it instead of
+# refusing forever — that is the whole fix, seen from the file itself.
+
+## 5. what this does and does not prove
+# - proves: the exact world that `.15` left un-bootable (two legacy locks, pid 20, ESRCH on the
+#   host) boots on `.16` with zero manual intervention and zero log errors;
+# - proves: the new-format lock is self-healing too (boot #2);
+# - does NOT prove a LIVE writer is still refused — that is the positive control in
+#   writer-lock-reuse-repro.mjs case C and in ADM-184 (unit), both of which must keep refusing.
+# - the world is left with locks owned by a killed boot, i.e. ready for the next reclaim; the
+#   stale locks were never deleted by hand at any point in this round.

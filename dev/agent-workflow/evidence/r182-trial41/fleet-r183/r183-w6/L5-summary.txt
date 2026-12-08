@@ -1,0 +1,1 @@
+members=[{"instanceId":"inst-13fiyu31306g","templateId":"officer"},{"instanceId":"inst-leader","templateId":"leader"}]

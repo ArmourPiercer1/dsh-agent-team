@@ -1,0 +1,30 @@
+[
+ {
+  "key": "op-1y3qbzj18pqtzu1vkg9ft1au",
+  "phase": "COMMITTED",
+  "keys": [
+   "childSessionId",
+   "generation",
+   "idempotencyKey",
+   "intent",
+   "operationId",
+   "phase",
+   "schemaVersion",
+   "updatedAt"
+  ]
+ },
+ {
+  "key": "op-0vgypls1hlkjp107ve74m0p4",
+  "phase": "COMMITTED",
+  "keys": [
+   "childSessionId",
+   "generation",
+   "idempotencyKey",
+   "intent",
+   "operationId",
+   "phase",
+   "schemaVersion",
+   "updatedAt"
+  ]
+ }
+]

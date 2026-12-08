@@ -1,0 +1,53 @@
+{
+  "trial": "r20261207020200-bsk-trial",
+  "plugin": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.48",
+  "tag_peel": "3f7fa25ebf412e73937476a80fc9f70b8ce55b28",
+  "host": "tests/deepseek-harness-test-use",
+  "host_version": "0.2.0-rc.2+639ed015",
+  "port": 3191,
+  "dsh_home": "tests/homes/r20261207020200-bsk/w1",
+  "bsk_session": "pnqw",
+  "actions": [
+    {
+      "step": "close bsk session",
+      "command": "$BSK close --session pnqw",
+      "result": "closed session=pnqw"
+    },
+    {
+      "step": "kill bsk holder background job",
+      "job_id": "bash-d9e491af7f114bcd",
+      "result": "cancellation requested; job terminated"
+    },
+    {
+      "step": "kill host background jobs",
+      "job_ids": [
+        "bash-039a773ee0754df5",
+        "bash-b13d8dd9c1194981"
+      ],
+      "result": "bash-039a773ee0754df5 cancellation requested and port released; bash-b13d8dd9c1194981 already killed earlier"
+    }
+  ],
+  "verification": {
+    "ss_ltn_3191": "no listener (port 3191 free)",
+    "pgrep_bin_js_web_3191": "no matching host process",
+    "ss_ltn_3080": "listener present, untouched (stable dev instance not affected)",
+    "browser": "bsk session closed; no browser processes owned by this trial remain",
+    "product_source": "unmodified (no source edits, no source commits)"
+  },
+  "untouched": [
+    "127.0.0.1:3080 stable DSH instance",
+    "~/.dsh",
+    "~/.bsk",
+    "browser extension (not installed/changed by this trial)"
+  ],
+  "deviations": [
+    "initial-work field on the first created team was left empty because of a bsk CLI misuse (fill without --value); the second team creation exercised the initial-work path correctly",
+    "GitHub was reachable; installed directly from GitHub, no local mirror used",
+    "most screenshots taken at bsk default viewport 538x340 CSS (physical 1184x748, DPR ~2.2); D9 comparison at 1280x900"
+  ],
+  "secrets": {
+    "host_url_tokens": "redacted in logs as token=<redacted>",
+    "cookies_passwords": "not read or recorded"
+  },
+  "finished_at": "2026-12-07T02:40:00+08:00"
+}

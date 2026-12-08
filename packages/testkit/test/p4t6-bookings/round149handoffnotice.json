@@ -1,0 +1,14 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND149HANDOFFNOTICE",
+  "paths": [
+    "packages/runtime/control/leader-transfer-notification.ts",
+    "packages/runtime/test/a6-pr2c-transfer-notice.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1347,
+    "to": 1349
+  },
+  "reason": "Round 149 (real-model trial, R149-D1 fix): TWO new scannable files under packages/**. One production module — packages/runtime/control/leader-transfer-notification.ts (renderLeaderTransferNotification, the Leader-facing notice for a control request the assigned reviewer handed off; closed field set requestId/requester/subject/target/tool/summary/approvalCase/leg/reviewAuthority/handedOffBy/cause/reason/transferredAt, FIELD_DISPLAY_MAX = 256 truncation, token [team-control-transferred requestId=…]) — and its spec packages/runtime/test/a6-pr2c-transfer-notice.test.ts (five tests: distinct token from the creation notice, not byte-identical to it, names actor/cause/reason/timestamp, trusted-runtime + no-reason form, deterministic bounded reason). Every other file this round touched is an EDIT to an already-counted path (packages/runtime/control/types.ts adds an optional reason to CurrentLegTransferRecord, control/index.ts barrel-exports the renderer and type, packages/runtime/src/plugin/vnext/root.ts swaps the transfer branch's Leader text) or lives outside packages/** (dist mirrors, docs/**, .agents/skills/**, dev/agent-workflow/evidence/**). Zero new denylist vocabulary; the quarantine hit set is measured unchanged at fifteen.",
+  "tieNote": "MEASURED on this tree with both files on disk and no booking: the p4t6 coverage leg was RED with checkLedger violations `[{kind:'total', detail:'scanner counts 1349, ledger derives 0 + 1347 = 1347'}]` — exactly these two unbooked paths, 1347 -> 1349. AssertionError line: expected [ { kind: 'total', …(1) } ] to deeply equal []. No tolerance; the round-141 lane (1343 -> 1347) is untouched and still counted."
+}

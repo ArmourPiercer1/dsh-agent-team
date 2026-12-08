@@ -1,0 +1,38 @@
+F — 四个强制检查项（trial v0.3.0-trial.49，peel bb1addc8a）
+
+F1 #862(B) 徽章词表：只出现「已激活」/「{n} 已激活」
+- 团队面板 / dock 实测原文：
+  - C3-hold-notice：`已激活 暂无动作 1 项待裁决`，dock `团队 1 已激活 · 1 待裁决`
+  - C4-governance-before：`已激活`=7、`运行中`=0、`活跃`=0、`"Active"`=0
+  - D5-after-allow-still-running：`Worker · 1 已激活`、`Officer · 0 已激活`、`已激活 暂无动作`、
+    dock `团队 1 已激活`；`运行中`=0、`活跃`=0、`"Active"`=0
+- 未观察到「运行中」「活跃」或英文 Active/Activated 徽章。
+- 判定：PASS。
+
+F2 #861(a) hold 通知措辞
+- 本轮 2 次 hold 的通知原文（logs/F-notices.txt）：
+  `[team-review-hold requestId=ctrl-18bz9h90ctl6qy0is4gar1io] A Team review is ON HOLD — this is a NOTICE, not an approval request.`
+  `No reviewer was chosen (no Officer wake, no Leader fallback); this notice grants and refuses nothing by itself.`
+  `hold: officer-availability-unconfirmed` / `reason: the admitted Officer row is missing`
+  `The hold is durable; it clears when routing names a reviewer, or when a human decides the durable request itself
+   (team_resolve_control, recorded with decider.kind=human).`
+  第二条 hold（`ctrl-1rzsvgy0fnpgpj03lofx00oi`）同文。
+- 未出现"不可允许/不可拒绝"或等价说法；明确说明本身不授予也不拒绝，并点名 human 的 `team_resolve_control` 是合法终态。
+- 判定：PASS。
+
+F3 #861(b) 每次 hold 在人工裁决后恰好一条终态通知
+- 通知计数（logs/F-notices.txt）：`[team-review-hold`=2，`[team-review-hold-resolved`=2，一一对应：
+  - ctrl-18bz9h90ctl6qy0is4gar1io → resolved（human allow，decisionSequence 19，decidedAt 2026-12-07T11:14:46.772Z）
+  - ctrl-1rzsvgy0fnpgpj03lofx00oi → resolved（human allow，decidedAt 2026-12-07T11:22:03Z 前后）
+  每次恰好一条 resolved，无重复。
+- 附带观察 1（归 #876）：`[team-work-settled` 只有 2 条（tok-delegate-pwd-1 / tok-followup-ls-1），
+  重启后放行的 `tok-followup-pwd-2` 至今没有 settled —— 通知层一对一，缺的是执行层恢复。
+- 附带观察 2（本轮新开 issue）：`ctrl-18bz9h…` 的 hold 通知在 **11:14:54.964Z** 才送达 Leader，
+  而人类 allow 已发生在 **11:14:46.772Z**（早 8 秒），Leader 随后花一整轮向用户解释"这条 hold 对应的是一个
+  已被人类裁决、且已消费执行的请求"。
+- 判定：PASS（终态通知条数正确）；延迟送达的 hold 通知单独成 issue。
+
+F4 #860 MCP 超时
+- 未观察到。本轮 Leader/Officer/Worker 均未配置 MCP server，全程没有 MCP 调用，
+  没有 15s/60s 超时路径可观察；未对 .48 与 .49 的 MCP 默认行为做任何推断，也未编造 15s。
+- 判定：未观察到。

@@ -1,0 +1,21 @@
+[2026-12-06T01:11:56.541Z] booted http://127.0.0.1:13065 mode=coldretry
+[2026-12-06T01:11:56.917Z] surface mounted after poll: catalog.list status=200
+[2026-12-06T01:11:56.917Z] catalog.list status=200 rows=5
+[2026-12-06T01:11:56.918Z] workspace rows before: 1 (/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/trial-workspace [0])
+[2026-12-06T01:11:57.444Z] v2 team.create (no workspace) status=200 ok=true root=r176-coldretry-root-mxb5c2ye defaultWorkspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/trial-workspace
+[2026-12-06T01:11:57.444Z] CHECK PASS v2 team.create without workspace succeeds :: code=<none>
+[2026-12-06T01:11:57.445Z] CHECK PASS the durable row carries defaultWorkspace (the client needs that path) :: defaultWorkspace=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/trial-workspace
+[2026-12-06T01:11:57.455Z] session/list before: 3 sessions
+[2026-12-06T01:11:57.456Z] CHECK PASS the root is in NO workspace before the cold retry (the #832 shape) :: holders=0
+[2026-12-06T01:11:57.460Z] workspace/create path=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/trial-workspace status=200 ok=true workspaceId=46209b66-ced7-4208-86d5-4f094589ac7b created=false
+[2026-12-06T01:11:57.460Z] CHECK PASS workspace/create accepts the defaultWorkspace path :: code=<none>
+[2026-12-06T01:11:57.538Z] v2 team.create WITH workspace (cold retry) status=200 ok=true code=<none> message=<none>
+[2026-12-06T01:11:57.538Z] CHECK PASS the cold retry is SERVED (no refusal) and returns ok :: code=<none>
+[2026-12-06T01:11:57.539Z] holders after cold retry: /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/trial-workspace
+[2026-12-06T01:11:57.539Z] CHECK PASS the cold retry ATTACHES the existing root (exactly one workspace row) :: holders=1
+[2026-12-06T01:11:57.539Z] CHECK PASS the holding row is the defaultWorkspace path :: rowPath=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w2/trial-workspace
+[2026-12-06T01:11:57.548Z] session/list after: 3 sessions, minted=[]
+[2026-12-06T01:11:57.549Z] CHECK PASS NO session was minted (the rc5 junk-session defect does not occur on this path) :: minted=[]
+[2026-12-06T01:11:57.626Z] cold retry SECOND time status=200 ok=true code=<none>
+[2026-12-06T01:11:57.626Z] CHECK PASS a repeated cold retry is idempotent (still exactly one row, no mint) :: holders=1
+[2026-12-06T01:11:57.627Z] VERDICT PASS (9/9)

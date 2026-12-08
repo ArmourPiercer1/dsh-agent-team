@@ -1,0 +1,22 @@
+[state session=risv tab=330539075 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DSH 本地构建"
+    banner
+      @e152 button "打开右侧边栏"
+    StaticText "探索未至之境"
+    StaticText "预览版"
+    @e153 button "选择工作区" [has-submenu]
+    region "团队"
+      @e154 button "团队"
+      @e155 button "展开团队概览"
+    status "团队已创建：当前对话就是团队根会话，可直接在这里下达指令；成员、审批与治理在标题栏的「团队」页。"
+    @e156 textbox "描述你想要构建的内容, / 调用指令, @ 文件或对话" [empty]
+    @e157 button "添加文件或调用指令" [has-submenu]
+    @e158 button "访问模式，当前：工作区内修改"
+    @e159 button "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High" [has-submenu]
+    @e160 button "发送消息" [disabled]
+    @e126 button "打开侧边栏"
+@warning visual discovery incomplete (1 issues); some Canvas regions could not be verified.

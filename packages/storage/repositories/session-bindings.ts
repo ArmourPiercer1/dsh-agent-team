@@ -5,7 +5,7 @@
  * Three frozen kinds (contracts v1): `ordinary` (a plain session),
  * `team-root` (a session that is the root of a team), and `team-member`
  * (a member child session bound to a team, carrying root session id +
- * instance id). The vNext session model has no Team SessionEvents — the
+ * instance id). The Team-mode session model has no Team SessionEvents — the
  * binding row is the durable record that a member child session belongs
  * to a team, independent of any SessionEvent storage (the AC this task
  * must prove).

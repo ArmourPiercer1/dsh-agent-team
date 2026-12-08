@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "body": {
+    "type": "server-response",
+    "rpcId": "r176h-mxb5c4o8-ny84",
+    "result": {
+      "ok": true,
+      "value": {
+        "sessionId": "session-945fe6d3-5f39-43c2-9819-121a65a26586",
+        "agentPreset": "team-standard"
+      }
+    }
+  },
+  "elapsedMs": 22
+}

@@ -1,0 +1,29 @@
+manifest: version=0.3.0-trial.3
+declared: engines.dsh="0.2.0-rc.2 || 0.2.2-rc.5"
+declared: peers="0.2.0-rc.2 || 0.2.2-rc.5"
+surface equality (engines.dsh === @deepseek-ai/dsh peer): true
+
+rc.2 (legacy, build/test pin)
+  self-reported runtime: 0.2.0-rc.2 -> ADMITTED
+    0.2.0-rc.2     ADMITTED
+    0.2.1          REFUSED
+    0.2.2-rc.5     ADMITTED
+    0.2.2          REFUSED
+    0.2.3-alpha.3  REFUSED
+    0.2.3-alpha.4  REFUSED
+rc.5 (next, owner trial target)
+  self-reported runtime: 0.2.2-rc.5 -> ADMITTED
+    0.2.0-rc.2     ADMITTED
+    0.2.1          REFUSED
+    0.2.2-rc.5     ADMITTED
+    0.2.2          REFUSED
+    0.2.3-alpha.3  REFUSED
+    0.2.3-alpha.4  REFUSED
+alpha.3 (MEASURED ONLY since round 130)
+  self-reported runtime: 0.2.3-alpha.3 -> REFUSED
+    0.2.0-rc.2     ADMITTED
+    0.2.1          REFUSED
+    0.2.2-rc.5     ADMITTED
+    0.2.2          REFUSED
+    0.2.3-alpha.3  REFUSED
+    0.2.3-alpha.4  REFUSED

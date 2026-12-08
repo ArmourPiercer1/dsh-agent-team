@@ -1,0 +1,24 @@
+{
+  "command": null,
+  "toolResult": {
+    "turn": 1,
+    "step": 1,
+    "message": {
+      "role": "tool",
+      "source": {
+        "kind": "tool",
+        "callId": "r138-bash-mx936as1b7654e"
+      },
+      "toolCallId": "r138-bash-mx936as1b7654e",
+      "content": [
+        {
+          "type": "text",
+          "text": "R138-BASH-mx936as1b7654e\n[Command finished with exit code 0]"
+        }
+      ],
+      "isError": false,
+      "id": "3277fec1-53ce-4128-b477-20ee4ac9632b"
+    }
+  },
+  "sentinelOnDisk": "R138-BASH-mx936as1b7654e"
+}

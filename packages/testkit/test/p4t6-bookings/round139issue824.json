@@ -1,0 +1,13 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND139ISSUE824",
+  "paths": [
+    "packages/runtime/test/r139-824-initial-work-acceptance.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1342,
+    "to": 1343
+  },
+  "reason": "Round 139 (issue #824): ONE new scannable spec, packages/runtime/test/r139-824-initial-work-acceptance.test.ts — the acceptance-boundary suite for `team.admitInitialWork` on a governed row: the command returns at inbox ACCEPTANCE (reconciliation + requirement-aware final-input verdict + human-attributed user message + machineInputs note + idle ? followup : steer), the turn-wait + ensureMaterialized continue in a detached tail the row owns (drained at close, never an orphaned promise), and `team-root-work-delivery-fault` is the durable fact when accepted work never runs; the RED-first arms pin the governed-plane classification (never an executor turn observed) and the fault fact. The production edits ride ALREADY-COUNTED files (packages/runtime/src/plugin/vnext/root-delivery.mjs, root.ts, s6-remote.ts, s6-command-classification.ts, projection-source.ts, types.ts, the agent-bindings glue) and the other touched test files are already-counted paths; dist mirrors and dev/** evidence are outside the scan. Zero new denylist vocabulary; the denylist hit set is measured unchanged.",
+  "tieNote": "MEASURED on this tree with the file on disk and no booking: the p4t6 coverage leg was RED with `checkLedger` violations `[{kind:'total', …}]` and the unbooked-path control read `expected 1342 to be 1343` (ledger 0 + 1342 booked paths vs scanner filesScanned 1343) — this booking is exactly that one unbooked path, 1342 -> 1343. No tolerance; the round-138 lane (1341 -> 1342) is untouched and still counted."
+}

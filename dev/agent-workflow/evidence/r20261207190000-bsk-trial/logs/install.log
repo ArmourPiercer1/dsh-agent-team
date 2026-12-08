@@ -1,0 +1,75 @@
+# install (in use) — rc.5 host tests/deepseek-harness-next 0.2.2-rc.5 @ 9c2670d3, 2026-12-07T19:00:54+08:00
+# cmd: DSH_HOME=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1 node apps/cli/lib/bin.js plugin --profile web add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'
+
+dsh: initialized profile web at /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/profiles/web
+[ERR_SQLITE_ERROR] unable to open database file
+
+pnpm: unable to open database file
+    at file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143396:19
+    at sqliteRetry (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143265:14)
+    at StoreIndex.configureDatabase (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143395:9)
+    at StoreIndex.openDatabase (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143380:16)
+    at new StoreIndex (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143363:14)
+    at createNewStoreController (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:197020:84)
+    at async installDeps (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:244144:17)
+    at async Object.handler4 [as add] (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:244452:5)
+    at async runCommand (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:369512:17)
+    at async runCommandWithConfig (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:369427:32)
+Command failed with exit code 1: pnpm add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'dsh: plugin command failed; diagnostics: /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/profiles/web/.plugin-manager/logs/operation-7Wmgha/pnpm.log
+dsh: git-hosted plugins build on install via their prepare script, which pnpm blocks until allowed — add the exact key pnpm printed above under allowBuilds in /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/profiles/web/pnpm-workspace.yaml, then re-run
+
+# retry: npm_config_store_dir=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/.pnpm-store (sandbox put ~/.local/share/pnpm on a read-only fs; pnpm store SQLite could not open → dsh printed an allowBuilds hint instead)
+[ERR_SQLITE_ERROR] unable to open database file
+
+pnpm: unable to open database file
+    at file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143396:19
+    at sqliteRetry (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143265:14)
+    at StoreIndex.configureDatabase (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143395:9)
+    at StoreIndex.openDatabase (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143380:16)
+    at new StoreIndex (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:143363:14)
+    at createNewStoreController (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:197020:84)
+    at async installDeps (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:244144:17)
+    at async Object.handler4 [as add] (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:244452:5)
+    at async runCommand (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:369512:17)
+    at async runCommandWithConfig (file:///home/armourpiercer/deepseek-harness/node_modules/.pnpm/pnpm@11.28.5/node_modules/pnpm/dist/pnpm.mjs:369427:32)
+Command failed with exit code 1: pnpm add 'github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49'dsh: plugin command failed; diagnostics: /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/profiles/web/.plugin-manager/logs/operation-atgY0h/pnpm.log
+dsh: git-hosted plugins build on install via their prepare script, which pnpm blocks until allowed — add the exact key pnpm printed above under allowBuilds in /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/profiles/web/pnpm-workspace.yaml, then re-run
+
+# retry2: pnpm_config_store_dir=/home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/.pnpm-store (pnpm 11 honors the pnpm_-prefixed var; npm_config_store_dir is ignored)
+Update available! 11.28.5 → 12.26.0.
+Changelog: https://pnpm.io/v/12.26.0
+To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/armourpiercer/projects/dsh-agent-team/tests/homes/r20261207190000-bsk/w1/.pnpm-store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 0, reused 0, downloaded 1, added 0
+Progress: resolved 5, reused 0, downloaded 1, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+Packages: +7
++++++++
+Progress: resolved 7, reused 0, downloaded 2, added 2
+Progress: resolved 7, reused 0, downloaded 6, added 6
+Progress: resolved 7, reused 0, downloaded 7, added 7, done
+
+dependencies:
++ dsh-agent-team 0.3.0-trial.49
+
+Done in 33.1s using pnpm v11.28.5
+
+## lockfile check
+dsh-agent-team entry:
+11:      dsh-agent-team:
+12:        specifier: github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49
+13:        version: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/bb1addc8a9dee5d22d32331d2483c59f475aa7d4
+14-
+15-packages:
+16-
+--
+33:  dsh-agent-team@https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/bb1addc8a9dee5d22d32331d2483c59f475aa7d4:
+34:    resolution: {gitHosted: true, integrity: sha512-vGcyDfLaW7g8iO99Jq74zULm7nyiKeaV6y+LvfFYSJOvMuEYbM5ZV98bUjZTQ2XkljsUlvEL/g8UJbgcivfOpg==, tarball: https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/bb1addc8a9dee5d22d32331d2483c59f475aa7d4}
+35-    version: 0.3.0-trial.49
+36-    engines: {dsh: 0.2.0-rc.2 || 0.2.2-rc.5, node: ^22.19.0 || >=24.0.0}
+37-    peerDependencies:
+
+40-hex in lock: bb1addc8a9dee5d22d32331d2483c59f475aa7d4
+tag peel: bb1addc8a9dee5d22d32331d2483c59f475aa7d4

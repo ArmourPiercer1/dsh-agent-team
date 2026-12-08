@@ -1,7 +1,7 @@
 /**
  * Team conversation view entry: the "团队" tab (P9-T6 collapse). Every
  * section — zero state, timeline, members, activity, and the durable
- * ledger Events surface — resolves the current session through the vNext
+ * ledger Events surface — resolves the current session through the Team-mode
  * projection path (the per-session projection mirror plus the per-team
  * ledger store), cold-pulled once when the mirror lacks the session (the
  * frames win), and renders the one-line zero state for every non-team
@@ -108,6 +108,12 @@ export interface TeamViewCreationFace {
    * error lane).
    */
   readonly openCreatedSession: (sessionId: string) => Promise<void>
+  /**
+   * ISSUE #834: the durable post-creation progress notice (lands in the
+   * created root session's conversation via the host's documented
+   * business-notification seam). Best-effort; absent → no notice.
+   */
+  readonly announceCreatedTeam?: (teamSessionId: string) => void
   /** The runtime preset rows (the S0 seam-6 mapping; broken rows filtered). */
   readonly listAgentPresets: () => Promise<readonly TeamPresetRow[]>
 }
@@ -129,6 +135,23 @@ export interface TeamRootRowWire {
   readonly createdAt: string
   readonly generation: number
   readonly memberCount: number
+  /**
+   * ISSUE #826 (round 137) — the host's PROCESS-LOCAL liveness accounting
+   * for this durable root (additive + optional; absent on hosts that do
+   * not compute it, where the pre-#826 surface is unchanged). `live` is
+   * the glue's own answer (a live Team agent exists); `cold` is the typed
+   * boot revive failure — a COLD root MUST NOT be opened as a plain
+   * Session Agent (the ordinary-open path refuses it typed).
+   */
+  readonly live?: boolean
+  readonly cold?: TeamRootRowCold
+}
+
+/** ISSUE #826 — the typed COLD record carried on a `team.listRoots` row. */
+export interface TeamRootRowCold {
+  readonly code: string
+  readonly cause: string
+  readonly message: string
 }
 
 /**
@@ -209,10 +232,20 @@ export function parseTeamRootsList(data: unknown): readonly TeamRootRowWire[] | 
       typeof row['createdAt'] !== 'string' ||
       typeof row['generation'] !== 'number' ||
       typeof row['memberCount'] !== 'number' ||
-      (row['defaultWorkspace'] !== undefined && typeof row['defaultWorkspace'] !== 'string')
+      (row['defaultWorkspace'] !== undefined && typeof row['defaultWorkspace'] !== 'string') ||
+      // ISSUE #826 — the additive liveness accounting is validated when
+      // PRESENT (absent on hosts that do not compute it: unchanged v3 row).
+      (row['live'] !== undefined && typeof row['live'] !== 'boolean') ||
+      (row['cold'] !== undefined &&
+        (typeof row['cold'] !== 'object' ||
+          row['cold'] === null ||
+          typeof (row['cold'] as Record<string, unknown>)['code'] !== 'string' ||
+          typeof (row['cold'] as Record<string, unknown>)['cause'] !== 'string' ||
+          typeof (row['cold'] as Record<string, unknown>)['message'] !== 'string'))
     ) {
       return null
     }
+    const cold = row['cold'] as Record<string, unknown> | undefined
     rows.push({
       rootSessionId: row['rootSessionId'],
       blueprintId: row['blueprintId'],
@@ -221,6 +254,16 @@ export function parseTeamRootsList(data: unknown): readonly TeamRootRowWire[] | 
       createdAt: row['createdAt'],
       generation: row['generation'],
       memberCount: row['memberCount'],
+      ...(row['live'] === undefined ? {} : { live: row['live'] as boolean }),
+      ...(cold === undefined
+        ? {}
+        : {
+            cold: {
+              code: cold['code'] as string,
+              cause: cold['cause'] as string,
+              message: cold['message'] as string,
+            },
+          }),
     })
   }
   return rows
@@ -332,8 +375,22 @@ export interface TeamViewInjected {
    * ensure failure returns `{ ok: false, code, message }` WITHOUT opening
    * the session (never a silent open / adoption). Absent → the D1 surface
    * (no entry on the picker rows, no entry/badge on the leader row).
+   *
+   * R152 (governed-row reachability): the picker row passes the host's own
+   * liveness accounting (`row.live`, ISSUE #826) as the second argument.
+   * `live === true` means the host already reports a live root agent, so
+   * the ensure step is SKIPPED (the mount's documented discipline: "the
+   * client only calls it when liveness is genuinely unknown"). The command
+   * itself is classified `agent-execution` in
+   * `s6-command-classification.ts` and is therefore REFUSED on a governed
+   * (centre-configured) row — the pre-R152 entry called it unconditionally
+   * and every such row answered `ADMISSION_REMOTE_UNAVAILABLE`, which made
+   * the product's only re-entry to a live team unreachable from the GUI.
    */
-  openTeamMode?: (rootSessionId: string) => Promise<TeamOpenModeOutcome>
+  openTeamMode?: (
+    rootSessionId: string,
+    liveness?: { readonly live: boolean },
+  ) => Promise<TeamOpenModeOutcome>
   /**
    * D3 (Team D1-D6 repair v2, D6) — C1 rewire (guide §10.2): the
    * EXPLICIT ordinary-mode fallback entry ("以普通模式打开", v2 plan
@@ -931,16 +988,20 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
   /** Run the row's explicit open-in-Team-mode entry through the face (the two-phase
    *  sequence lives in the mount; the row only triggers it and renders the
    *  settled typed failure when it comes back). */
-  const runPickerOpenTeamMode = (rootSessionId: string): void => {
+  const runPickerOpenTeamMode = (row: TeamRootRowWire): void => {
     const face = openTeamMode
     if (face === undefined) return
+    const rootSessionId = row.rootSessionId
+    // R152 — the host's liveness accounting rides the picker row (ISSUE
+    // #826): a root the host already reports LIVE needs no ensure step.
+    const liveness = { live: row.live === true }
     setRootOpenTeamPending(prev => ({ ...prev, [rootSessionId]: true }))
     setRootOpenTeamErrors(prev => {
       const next = { ...prev }
       delete next[rootSessionId]
       return next
     })
-    void face(rootSessionId).then(outcome => {
+    void face(rootSessionId, liveness).then(outcome => {
       if (!outcome.ok) {
         setRootOpenTeamErrors(prev => ({
           ...prev,
@@ -1128,6 +1189,34 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
                     {t('view.roots.members', { count: String(row.memberCount) })}
                   </span>
                   <span data-root-created title={row.createdAt}>{row.createdAt}</span>
+                  {/* ISSUE #826 (round 137) — the host's boot liveness
+                      accounting, made VISIBLE on the Team surface: a COLD
+                      durable Team root carries its typed revive failure
+                      (never a healthy-looking row over a demoted root),
+                      and a durable root with no live Leader agent says so.
+                      Absent accounting (a host that does not compute it)
+                      renders nothing — the pre-#826 surface unchanged. */}
+                  {row.cold !== undefined
+                    ? (
+                      <div
+                        className={styles.legacyNote}
+                        data-team-root-cold
+                        data-team-root-cold-cause={row.cold.cause}
+                      >
+                        {t('view.roots.cold', {
+                          code: row.cold.code,
+                          cause: row.cold.cause,
+                          message: row.cold.message,
+                        })}
+                      </div>
+                    )
+                    : row.live === false
+                      ? (
+                        <span className={styles.legacyNote} data-team-root-not-live>
+                          {t('view.roots.notLive')}
+                        </span>
+                      )
+                      : null}
                   {/* D2 (D6): the dedicated open-in-Team-mode entry — the
                       face-only trigger (the AWAITED two-phase sequence lives
                       in the mount); ABSENT without the face (the D1 surface
@@ -1139,7 +1228,7 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
                         className={styles.rootRowOpen}
                         data-team-mode-open-root={row.rootSessionId}
                         disabled={rootOpenTeamPending[row.rootSessionId] === true || undefined}
-                        onClick={() => { runPickerOpenTeamMode(row.rootSessionId) }}
+                        onClick={() => { runPickerOpenTeamMode(row) }}
                       >
                         {t('view.members.openTeamMode')}
                       </button>
@@ -1384,6 +1473,7 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
                 teamCreate={creation.teamCreate}
                 teamAdmitInitialWork={creation.teamAdmitInitialWork}
                 openCreatedSession={creation.openCreatedSession}
+                announceCreatedTeam={creation.announceCreatedTeam}
                 onCreated={() => setCreationOpen(false)}
                 pullProjection={pullProjection}
                 listAgentPresets={creation.listAgentPresets}
@@ -1400,7 +1490,16 @@ export function TeamView(props: TeamViewProps): React.JSX.Element {
                 type="button"
                 className={styles.zeroStart}
                 data-intent-start-here
-                onClick={() => setCreationOpen(true)}
+                onClick={() => {
+                  // R157 (R152-B): same rule as the sidebar entry — with exactly
+                  // one registered Workspace, start the draft on it instead of
+                  // creating a team that belongs to no workspace.
+                  if (workspaceViews?.length === 1) {
+                    const only = workspaceViews[0]?.workspaceId
+                    if (only !== undefined) setIntentDraft(draft => draft.workspaceId === null ? { ...draft, workspaceId: only } : draft)
+                  }
+                  setCreationOpen(true)
+                }}
               >
                 {t('intent.startHere')}
               </button>

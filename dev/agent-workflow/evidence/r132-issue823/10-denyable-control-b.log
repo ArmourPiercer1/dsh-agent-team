@@ -1,0 +1,37 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+ RUN  v4.1.11 /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut
+
+stdout | packages/tools/test/issue2-builtin-deny-focused.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+stdout | packages/tools/test/rc2-team-deny-least-privilege.test.ts
+HOST-VERSION-GUARD ok host=legacy resolved=0.2.0-rc.2 pin=0.2.0-rc.2 tree=/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/deepseek-harness-test-use
+
+ ✓ packages/tools/test/issue2-builtin-deny-focused.test.ts > I2-P2 builtin-deny adapter contract (plan §11) > 1: an EMPTY deny list is a no-op — zero calls to restrict(), and the returned disposer is safe to call 1ms
+ ✓ packages/tools/test/issue2-builtin-deny-focused.test.ts > I2-P2 builtin-deny adapter contract (plan §11) > 2: duplicates are deduplicated BEFORE the call, first-seen order kept, with EXACTLY ONE restrict() call (one mask, never stacked) 1ms
+ ✓ packages/tools/test/issue2-builtin-deny-focused.test.ts > I2-P2 builtin-deny adapter contract (plan §11) > 3: dispose() invokes the EXACT lift the seam returned for this restriction (captured by identity) 0ms
+ ✓ packages/tools/test/issue2-builtin-deny-focused.test.ts > I2-P2 builtin-deny adapter contract (plan §11) > 4: dispose() is idempotent — a double dispose invokes the lift exactly once 0ms
+ ✓ packages/tools/test/issue2-builtin-deny-focused.test.ts > I2-P2 builtin-deny adapter contract (plan §11) > 5: an unrestrictable deny list FAILS CLOSED — the seam rejection propagates as a typed throw (the B2 production error shape) 1ms
+ ✓ packages/tools/test/issue2-builtin-deny-focused.test.ts > I2-P2 builtin-deny adapter contract (plan §11) > 6: the throw carries the seam's message intact (diagnostics survive the adapter — no re-wrapping, no swallowing) 0ms
+ ✓ packages/tools/test/issue2-builtin-deny-focused.test.ts > I2-P2 builtin-deny adapter contract (plan §11) > 7: no silent continuation — after a seam rejection the adapter returns NOTHING (a caller holding a disposer would be lying) 0ms
+ ✓ packages/tools/test/issue2-builtin-deny-focused.test.ts > I2-P2 builtin-deny adapter contract (plan §11) > 8: an empty-after-dedupe list is impossible (dedupe never removes ALL entries) — a non-empty input always masks exactly once 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A1 the registered catalog is the 15 names the kit fixture must cover 1ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A2 the allow lane selects exactly the allow list, in catalog order 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A3 the four tools become reachable ONLY through the allow lane 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A4 the mask lane forwards the deny list verbatim and does nothing when empty 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A5 the mask lane CANNOT mask a team tool — it refuses the name (same in both host generations) 1ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A6 a member caller of any of the four tools is refused before any effect 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A7 the gate is caller-scoped: the leader is not refused by the member gate 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A8 the member refusals leave the target durable member record unmoved 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A8b the four refusals move no durable governance state - read through the control service and the repositories 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A8c WHY A8b cannot be falsified in this fixture: the governance port is absent, measured verbatim 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A8d the legitimate Leader grant WRITES the real permission_overlay store (the control A8b lacked) 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A8e with a live write path, the four member refusals still move NO durable governance state 0ms
+ ✓ packages/tools/test/rc2-team-deny-least-privilege.test.ts > rc2 least privilege — the real catalog and the two capability lanes > A9 the deny disposer unwinds the mask exactly once (no standing mask) 0ms
+
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
+   Start at  12:55:29
+   Duration  1.32s (transform 1.03s, setup 141ms, import 1.15s, tests 10ms, environment 0ms)
+

@@ -1,0 +1,79 @@
+probe|call|http|top-level code|details.reason|details.cause.code|internal-error?|cause.details present?
+C|team.create does-not-exist-xxx|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+C|team.create does-not-exist-xxx rep2|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+D|catalog.get does-not-exist-xxx|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+D|catalog.get does-not-exist-xxx rep2|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+E|catalog.get r169-deny-officer rev99|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+E|catalog.get r169-deny-officer rev99 rep2|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+E|team.create r169-deny-officer rev99|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+E|team.create r169-deny-officer rev99 rep2|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+F|catalog.get r182-broken|200|TEAM_BLUEPRINT_SOURCE_INVALID|domain-error|TEAM_BLUEPRINT_SOURCE_INVALID|no|yes
+F|catalog.get r182-broken rep2|200|TEAM_BLUEPRINT_SOURCE_INVALID|domain-error|TEAM_BLUEPRINT_SOURCE_INVALID|no|yes
+F|team.create r182-broken|200|TEAM_BLUEPRINT_SOURCE_INVALID|domain-error|TEAM_BLUEPRINT_SOURCE_INVALID|no|yes
+F|team.create r182-broken rep2|200|TEAM_BLUEPRINT_SOURCE_INVALID|domain-error|TEAM_BLUEPRINT_SOURCE_INVALID|no|yes
+H|catalog.get r182-io EACCES|200|TEAM_BLUEPRINT_FILE_UNREADABLE|domain-error|TEAM_BLUEPRINT_FILE_UNREADABLE|no|yes
+H|catalog.get r182-io EACCES rep2|200|TEAM_BLUEPRINT_FILE_UNREADABLE|domain-error|TEAM_BLUEPRINT_FILE_UNREADABLE|no|yes
+H|catalog.list EACCES file|200|TEAM_BLUEPRINT_FILE_UNREADABLE|domain-error|TEAM_BLUEPRINT_FILE_UNREADABLE|no|yes
+H|catalog.get r182-io dir-name|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+H|catalog.list EACCES dir|200|TEAM_BLUEPRINT_DIR_UNREADABLE|domain-error|TEAM_BLUEPRINT_DIR_UNREADABLE|no|yes
+H|catalog.list EACCES dir rep2|200|TEAM_BLUEPRINT_DIR_UNREADABLE|domain-error|TEAM_BLUEPRINT_DIR_UNREADABLE|no|yes
+I|catalog.get r182-v99|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+I|catalog.get r182-v99 rep2|200|TEAM_BLUEPRINT_NOT_FOUND|domain-error|TEAM_BLUEPRINT_NOT_FOUND|no|yes
+I|catalog.get r182-v2|200|BLUEPRINT_MIGRATION_REQUIRED|domain-error|BLUEPRINT_MIGRATION_REQUIRED|no|yes
+I|catalog.get r182-v2 rep2|200|BLUEPRINT_MIGRATION_REQUIRED|domain-error|BLUEPRINT_MIGRATION_REQUIRED|no|yes
+J|catalog.get "has space"|200|INVALID_BLUEPRINT_ID|—|—|no|ABSENT
+J|catalog.get "has space" rep2|200|INVALID_BLUEPRINT_ID|—|—|no|ABSENT
+J|catalog.get ""|200|INVALID_BLUEPRINT_ID|—|—|no|ABSENT
+J|catalog.get "" rep2|200|INVALID_BLUEPRINT_ID|—|—|no|ABSENT
+J|catalog.get boss@1|200|INVALID_BLUEPRINT_ID|domain-error|INVALID_BLUEPRINT_ID|no|yes
+J|catalog.get boss@1 rep2|200|INVALID_BLUEPRINT_ID|domain-error|INVALID_BLUEPRINT_ID|no|yes
+J|team.create boss@1|200|INVALID_BLUEPRINT_ID|domain-error|INVALID_BLUEPRINT_ID|no|yes
+J|team.create boss@1 rep2|200|INVALID_BLUEPRINT_ID|domain-error|INVALID_BLUEPRINT_ID|no|yes
+
+== cause.details verbatim ==
+C-create-missing.json: {"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+C-create-missing-rep2.json: {"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+D-get-missing.json: {"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+D-get-missing-rep2.json: {"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}
+E-get-rev99.json: {"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+E-get-rev99-rep2.json: {"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+E-create-rev99.json: {"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+E-create-rev99-rep2.json: {"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}
+F-get-broken.json: {"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+F-get-broken-rep2.json: {"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+F-create-broken.json: {"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+F-create-broken-rep2.json: {"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}
+H1-get-eacces.json: {"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}
+H1-get-eacces-rep2.json: {"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}
+H1-list-eacces.json: {"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}
+H2-get-dirname.json: {"blueprintId":"r182-io","reason":"blueprint-not-found"}
+H3-list-dir.json: {"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w5/blueprints","reason":"dir-unreadable","code":"EACCES"}
+H3-list-dir-rep2.json: {"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w5/blueprints","reason":"dir-unreadable","code":"EACCES"}
+I-get-v99.json: {"blueprintId":"r182-v99","reason":"blueprint-not-found"}
+I-get-v99-rep2.json: {"blueprintId":"r182-v99","reason":"blueprint-not-found"}
+I-get-v2.json: {"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"}
+I-get-v2-rep2.json: {"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"}
+J-get-space.json: ABSENT
+J-get-space-rep2.json: ABSENT
+J-get-empty.json: ABSENT
+J-get-empty-rep2.json: ABSENT
+J-get-at.json: {"field":"blueprintId"}
+J-get-at-rep2.json: {"field":"blueprintId"}
+J-create-at.json: {"field":"blueprintId"}
+J-create-at-rep2.json: {"field":"blueprintId"}
+
+== stability (rep1 vs rep2) ==
+C STABLE ["TEAM_BLUEPRINT_NOT_FOUND","TEAM_BLUEPRINT_NOT_FOUND",{"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}]
+D STABLE ["TEAM_BLUEPRINT_NOT_FOUND","TEAM_BLUEPRINT_NOT_FOUND",{"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}]
+E-get STABLE ["TEAM_BLUEPRINT_NOT_FOUND","TEAM_BLUEPRINT_NOT_FOUND",{"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}]
+E-create STABLE ["TEAM_BLUEPRINT_NOT_FOUND","TEAM_BLUEPRINT_NOT_FOUND",{"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}]
+F-get STABLE ["TEAM_BLUEPRINT_SOURCE_INVALID","TEAM_BLUEPRINT_SOURCE_INVALID",{"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}]
+F-create STABLE ["TEAM_BLUEPRINT_SOURCE_INVALID","TEAM_BLUEPRINT_SOURCE_INVALID",{"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}]
+H1-get STABLE ["TEAM_BLUEPRINT_FILE_UNREADABLE","TEAM_BLUEPRINT_FILE_UNREADABLE",{"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}]
+H3-list STABLE ["TEAM_BLUEPRINT_DIR_UNREADABLE","TEAM_BLUEPRINT_DIR_UNREADABLE",{"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w5/blueprints","reason":"dir-unreadable","code":"EACCES"}]
+I-v99 STABLE ["TEAM_BLUEPRINT_NOT_FOUND","TEAM_BLUEPRINT_NOT_FOUND",{"blueprintId":"r182-v99","reason":"blueprint-not-found"}]
+I-v2 STABLE ["BLUEPRINT_MIGRATION_REQUIRED","BLUEPRINT_MIGRATION_REQUIRED",{"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"}]
+J-space STABLE ["INVALID_BLUEPRINT_ID",null,null]
+J-empty STABLE ["INVALID_BLUEPRINT_ID",null,null]
+J-at STABLE ["INVALID_BLUEPRINT_ID","INVALID_BLUEPRINT_ID",{"field":"blueprintId"}]
+J-create-at STABLE ["INVALID_BLUEPRINT_ID","INVALID_BLUEPRINT_ID",{"field":"blueprintId"}]

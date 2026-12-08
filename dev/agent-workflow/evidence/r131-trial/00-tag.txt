@@ -1,0 +1,25 @@
+== tag shape (round 131)
+tag object: b99263b0f7c1fc40e66ce74f1b64041bc8131ba8
+type: tag
+peel: ab66bd24f0ad0fe53c6141b1fa54a62a6763b641
+HEAD at tagging: ab66bd24f0ad0fe53c6141b1fa54a62a6763b641
+
+-- remote (ls-remote, tag + peel)
+51da2a892428de1cef823a20d8b67416fadef449	refs/tags/v0.3.0-trial.1
+c11ac09a3c74a8e9452ca6a9adf817511c5d07e9	refs/tags/v0.3.0-trial.1^{}
+cbf9022543ffe9a3c51834369d1f79412baa2a82	refs/tags/v0.3.0-trial.2
+173cce43dc576a8f53213785f906f8adfb66b0cf	refs/tags/v0.3.0-trial.2^{}
+85e90dd106b7669225dab722b20a11f6d3f1db0d	refs/tags/v0.3.0-trial.3
+4616b64c96ebec42cfe1029139cd4ae15a2f863d	refs/tags/v0.3.0-trial.3^{}
+b99263b0f7c1fc40e66ce74f1b64041bc8131ba8	refs/tags/v0.3.0-trial.4
+ab66bd24f0ad0fe53c6141b1fa54a62a6763b641	refs/tags/v0.3.0-trial.4^{}
+
+-- previous tags must be unchanged (round-130 values)
+v0.3.0-trial.1 object=51da2a892428de1cef823a20d8b67416fadef449 peel=c11ac09a3c74a8e9452ca6a9adf817511c5d07e9
+v0.3.0-trial.2 object=cbf9022543ffe9a3c51834369d1f79412baa2a82 peel=173cce43dc576a8f53213785f906f8adfb66b0cf
+v0.3.0-trial.3 object=85e90dd106b7669225dab722b20a11f6d3f1db0d peel=4616b64c96ebec42cfe1029139cd4ae15a2f863d
+
+expected round-130: .1 object 51da2a89 peel c11ac09a | .2 object cbf90225 peel 173cce43 | .3 object 85e90dd1 peel 4616b64c
+
+annotation:
+v0.3.0-trial.4  v0.3.0-trial.4 — round 131: one blueprint-version answer (docs/BLUEPRINT-VERSIONS.md), and a v5 trial blueprint with an enabled Alpha.6 reviewRouting block (Officer = officer, hold when unavailable). Not a release.

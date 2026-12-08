@@ -1,7 +1,7 @@
 /**
  * Low-level string rules shared by the identity modules.
  *
- * These are the vNext boundary rules for values that originate outside the
+ * These are the Team-mode boundary rules for values that originate outside the
  * Team contract (upstream DSH session ids, blueprint identifiers, labels,
  * workspace paths). They reject structurally unusable strings (empty,
  * control characters, over-length) without inventing an upstream format:

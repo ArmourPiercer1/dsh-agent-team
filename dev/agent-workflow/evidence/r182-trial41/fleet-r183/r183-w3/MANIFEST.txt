@@ -1,0 +1,78 @@
+# MANIFEST — world r183-w3 (host rc5, DSH 0.2.2-rc.5, tag v0.3.0-trial.42, port 13203)
+
+Produced by w183-3, 2026-12-06 15:36-15:40 +0800. Complete list: 118 files, all in this directory.
+
+## Deliverables
+  REPORT.md                      19 lines — fixed-shape report, 14 probes A..L
+  result.json                    295 lines — verdicts, top-level causeDetails, portAfter, unknowns, expectationsWrong
+  causeDetails.json              83 lines — raw cause.details bags per probe
+  MANIFEST.txt                   this file
+  observations.txt               66 lines — cross-cutting notes
+
+## Runners and run logs (each run = one bash call: boot -> probe -> shutdown)
+  run-0-smoke.sh                 45 lines
+  run-0.log                      8 lines
+  run-1.sh                       140 lines
+  run-1.log                      26 lines
+  run-2.sh                       162 lines
+  run-2.log                      41 lines
+  run-3.sh                       87 lines
+  run-3.log                      14 lines
+  run-4.sh                       68 lines
+  run-4.log                      21 lines
+  run-5.sh                       68 lines
+  run-5.log                      15 lines
+
+## Host logs, one per boot
+  smoke-host.log                 14 lines
+  host.log                       4 lines
+  host2.log                      8 lines
+  host3.log                      8 lines
+  host4.log                      10 lines
+  host5.log                      10 lines
+
+## Probe artefacts (A-L), by probe
+  A:  A-boot-tail.txt A-bootfail-count.txt A-catalog-list.json A-identity.txt 
+  B:  B-create-deny-officer.json B-create-legacy-plain.json B-durable-after.json B-durable-summary.json B-listRoots-v3.json B-projection-deny-officer.json B-projection-legacy-plain.json 
+  C:  C-create-missing.json C-list-after.json 
+  D:  D-get-missing.json D-list.json 
+  E:  E-create-rev99.json E-get-rev99.json 
+  F:  F-create-broken-rep2.json F-create-broken.json F-durable-after-summary.json F-durable-after.json F-get-broken-rep2.json F-get-broken.json F-setup.txt 
+  F2: F2-get-frozen-rep2.json F2-get-frozen.json F2-list.json F2-tamper.txt 
+  G:  G-list.json 
+  H:  H0-get-ok.json H1-get-eacces-rep2.json H1-get-eacces.json H1-get-restored-rep2.json H1-get-restored.json H1-list-eacces-rep2.json H1-list-eacces.json H2-get-dirname.json H2-list.json H3-list-dir-rep2.json H3-list-dir.json H3-list-restored-rep2.json H3-list-restored.json 
+  I:  I-get-v2-rep2.json I-get-v2.json I-get-v99-rep2.json I-get-v99.json I-list.json 
+  I2: I2-get-frozen-v2-rep2.json I2-get-frozen-v2.json I2-list.json I2-tamper.txt 
+  J:  J-create-at-rep2.json J-create-at.json J-get-at-rep2.json J-get-at.json J-get-empty-rep2.json J-get-empty.json J-get-space-rep2.json J-get-space.json 
+  K:  K-C-create-rep.json K-D-get-rep.json K-E-create-rep.json K-E-get-rep.json K-table.tsv 
+  L:  L1-preset-team-cordis.json L1-preset-team-standard.json L1-presets-list.json L2-listRoots.json L2-revive.txt L3-bootwin-1.json L3-bootwin-2.json L3-bootwindow.txt L3-projection-bootwin1.json L4-durable-after-retry.json L4-durable-summary.json L4-retry-deny-officer.json 
+
+## Auxiliary dumps and setup/tamper records
+  root-C.txt                       1 lines
+  root-E.txt                       1 lines
+  root-F1.txt                      1 lines
+  root-F2create.txt                1 lines
+  root-J.txt                       1 lines
+  root-bootwin-1.txt               1 lines
+  root-bootwin-2.txt               1 lines
+  root-deny-officer.txt            1 lines
+  root-legacy-plain.txt            1 lines
+  F-setup.txt                      12 lines
+  F2-tamper.txt                    16 lines
+  I2-tamper.txt                    10 lines
+  run1-durable-final.json          60 lines
+  run1-durable-summary.json        43 lines
+  run2-durable-final.json          60 lines
+  run2-durable-final-summary.json  42 lines
+  run3-durable-final.json          76 lines
+  run2-error-summary.tsv           31 lines
+  run2-gate-list.json              0 lines
+  K-table.tsv                      35 lines
+  smoke-list.json                  0 lines
+  smoke-presets-list.json          0 lines
+  smoke-presets-list.pretty.json   1 lines
+
+## Redaction and safety
+  No bearer token, cookie jar, or unredacted token URL is retained: grep for 'token=[A-Za-z0-9._~-]{8,}' and 'Bearer ...' finds nothing outside the <redacted> placeholder.
+  All five boots ended port_after=000, ss_clean; final check also 000 (ss empty, curl connection refused).
+  :3080, ~/.dsh and ~/.bsk untouched; no repo source edits; no git mutating commands.

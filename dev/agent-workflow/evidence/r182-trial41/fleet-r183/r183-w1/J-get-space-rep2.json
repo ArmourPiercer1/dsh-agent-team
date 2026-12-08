@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"r183-1796542606824331196","result":{"ok":false,"error":{"code":"INVALID_BLUEPRINT_ID","message":"blueprintId must not contain whitespace","details":{"method":"catalog.get","endpoint":"catalog.get","contractVersion":1,"requestToken":null,"field":"blueprintId"}}}}

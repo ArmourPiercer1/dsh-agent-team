@@ -1,0 +1,6 @@
+URL_DETECTED tag=boot1 http://127.0.0.1:3255/
+login=303
+ready tag=boot1 http=200 tries=1
+URL_DETECTED tag=boot2 http://127.0.0.1:3255/
+login=303
+ready tag=boot2 http=200 tries=1

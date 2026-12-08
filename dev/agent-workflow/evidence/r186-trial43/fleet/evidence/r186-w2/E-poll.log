@@ -1,0 +1,5 @@
+2026-12-06T10:32:04.277Z start root=session-7a4f686b-807a-48c8-9414-0407e55cf8b5
+2026-12-06T10:32:04.418Z i=1 officer generation=12 ledger=33 pendingControl=0 interventions=0
+workerEvents=28 call@20 result@21 err=no turnEnd@27
+2026-12-06T10:32:04.525Z saw hello+turnEnd, continuing one more poll
+2026-12-06T10:32:04.528Z end

@@ -1,0 +1,18 @@
+probe	call	top-level code	details.reason	details.cause.code	internal-error?	reps	stable
+C	team.create missing id	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	2	yes
+D	catalog.get missing id	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	2	yes
+E	catalog.get rev99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	2	yes
+E	team.create rev99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	2	yes
+F	catalog.get broken file	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no	2	yes
+F	team.create broken file	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no	2	yes
+H1	catalog.get EACCES file	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	no	2	yes
+H1	catalog.list EACCES file	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	no	2	yes
+H2	catalog.get dirname	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	2	yes
+H3	catalog.list EACCES dir	TEAM_BLUEPRINT_DIR_UNREADABLE	domain-error	TEAM_BLUEPRINT_DIR_UNREADABLE	no	2	yes
+I	catalog.get v99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no	2	yes
+I	catalog.get v2	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	no	2	yes
+J	catalog.get "has space"	INVALID_BLUEPRINT_ID	—	—	no	2	yes
+J	catalog.get ""	INVALID_BLUEPRINT_ID	—	—	no	2	yes
+J	catalog.get "boss@1"	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no	2	yes
+J	team.create "boss@1"	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no	2	yes
+F2	catalog.get frozen row	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no	2	yes

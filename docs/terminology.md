@@ -21,7 +21,7 @@ itself exempt from the scan.
 | vNext object model | 成员实例 id | `MemberInstance` id | memberId | Rejected field name at any depth in the frozen blueprint grammar. |
 | C-EB-0013 non-pass | 未验证 / 拒绝 / 环境阻断 / 跳过 | `NOT_VERIFIED` / `REFUSED` / `ENV_BLOCK` / `SKIP` | | None of these may be reported as green; use the named verdict. |
 | C-EB-0008 runtime approval vs code review | 运行时审批 / 代码评审 | runtime approval / code review | | Context-dependent: 审批 for a diff, or 评审 for a runtime gate, are both wrong — but the token alone cannot prove which is meant, so this row is prose-only and unenforced. |
-| legacy vocabulary | 团队会话事件 | TeamDomain durable fact | | Legacy Team SessionEvent wording must not be presented as vNext law; naming it correctly in a red line is legitimate, so this row is prose-only and unenforced. |
+| legacy vocabulary | 团队会话事件 | TeamDomain durable fact | | Legacy Team SessionEvent wording must not be presented as Team-mode law; naming it correctly in a red line is legitimate, so this row is prose-only and unenforced. |
 
 ## Rules
 

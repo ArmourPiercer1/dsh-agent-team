@@ -1,0 +1,27 @@
+probe|call|top-level code|details.reason|details.cause.code|internal-error?
+C-create-missing	C-create-missing.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+C-create-missing-rep2	C-create-missing-rep2.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+D-get-missing	D-get-missing.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+D-get-missing-rep2	D-get-missing-rep2.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+E-get-rev99	E-get-rev99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+E-get-rev99-rep2	E-get-rev99-rep2.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+E-create-rev99	E-create-rev99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+E-create-rev99-rep2	E-create-rev99-rep2.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+F-get-broken	F-get-broken.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no
+F-get-broken-rep2	F-get-broken-rep2.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no
+F-create-broken	F-create-broken.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no
+F-create-broken-rep2	F-create-broken-rep2.json	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	no
+H1-get-eacces	H1-get-eacces.json	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	no
+H3-list-dir	H3-list-dir.json	TEAM_BLUEPRINT_DIR_UNREADABLE	domain-error	TEAM_BLUEPRINT_DIR_UNREADABLE	no
+J-get-space	J-get-space.json	INVALID_BLUEPRINT_ID	—	—	no
+J-get-space-rep2	J-get-space-rep2.json	INVALID_BLUEPRINT_ID	—	—	no
+J-get-empty	J-get-empty.json	INVALID_BLUEPRINT_ID	—	—	no
+J-get-empty-rep2	J-get-empty-rep2.json	INVALID_BLUEPRINT_ID	—	—	no
+J-get-at	J-get-at.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no
+J-get-at-rep2	J-get-at-rep2.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no
+J-create-at	J-create-at.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no
+J-create-at-rep2	J-create-at-rep2.json	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	no
+I-get-v99	I-get-v99.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+I-get-v99-rep2	I-get-v99-rep2.json	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	no
+I-get-v2	I-get-v2.json	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	no
+I-get-v2-rep2	I-get-v2-rep2.json	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	no

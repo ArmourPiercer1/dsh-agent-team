@@ -1,0 +1,10 @@
+list http=200 ok=true
+preset id=standard order=1 isDefault=true broken=field absent
+preset id=ptc order=2 isDefault=false broken=field absent
+preset id=minimal order=3 isDefault=false broken=field absent
+preset id=cordis order=4 isDefault=false broken=field absent
+preset id=a5sf-governed-member order=50 isDefault=false broken=field absent
+preset id=team-standard order=60 isDefault=false broken=field absent
+preset id=team-cordis order=61 isDefault=false broken=field absent
+read team-standard ok=true presetKeys=0,1,2,3,4,5,6,7,8,9,10,11,12 contentLines=100 tool-schedule-line=32 pluginPackages-guard="disabled: !!js ctx.get('pluginPackages')?.packageOf(\"@deepseek-ai/dsh-tool-schedule\", baseUrl) === undefined"
+read team-cordis ok=true presetKeys=0,1,2,3,4,5,6,7,8,9,10 contentLines=97 tool-schedule-line=32 pluginPackages-guard="disabled: !!js ctx.get('pluginPackages')?.packageOf(\"@deepseek-ai/dsh-tool-schedule\", baseUrl) === undefined"

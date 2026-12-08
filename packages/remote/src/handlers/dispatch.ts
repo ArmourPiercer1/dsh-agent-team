@@ -211,6 +211,12 @@ export const REMOTE_BACKING_ERROR_CODES = [
   'TEAM_RUNTIME_LIFECYCLE_LIVE_EFFECT_FAILED',
   'TEAM_RUNTIME_POLICY_RESOLUTION_FAILED',
   'TEAM_RUNTIME_DURABLE_WRITE_FAILED',
+  // Round 190 (measured on v0.3.0-trial.45): a same-token replay of a
+  // terminally FAILED activation operation degraded to DURABLE_WRITE_FAILED
+  // even though no durable write is attempted. The runtime now emits this
+  // closed code for the terminal journal replay, and the remote boundary
+  // must pass it through with its details intact.
+  'TEAM_RUNTIME_OPERATION_FAILED',
   'TEAM_RUNTIME_WORK_DELIVERY_FAILED',
   // runtime/compatibility — COMPATIBILITY_* (P7-T1)
   'COMPATIBILITY_NEW_WORK_BLOCKED',
@@ -329,6 +335,15 @@ export const REMOTE_BACKING_ERROR_CODES = [
   // s6-principal — S6_PRINCIPAL_ERROR_CODES (A32 spoof rejections)
   'TEAM_REMOTE_FOREIGN_TEAM',
   'TEAM_REMOTE_PRINCIPAL_INVALID',
+  // ROUND 74 (owner ruling `docs/reviews/20261122-1536.txt` §3) — the
+  // host-surface refusal vocabulary's REMOTE code. A governed (centre-configured)
+  // row serves the S6 plane as a CONTROL PLANE only; a command whose actual
+  // effect is agent execution (dispatch a native tool / shell / agent I/O) is
+  // refused with this EXISTING code (the product's own host-surface refusal
+  // vocabulary — no new policy code is invented). It reaches the wire because
+  // the production dispatcher raises it as a typed `TeamPluginError`, and
+  // invariant 4b only passes an enumerated backing code.
+  'ADMISSION_REMOTE_UNAVAILABLE',
   // s6-remote — S6_REMOTE_ERROR_CODES (A31 remote-facing codes)
   'TEAM_REMOTE_LEDGER_PAGE_REJECTED',
   'TEAM_REMOTE_COMPATIBILITY_STATE_ABSENT',
@@ -434,6 +449,14 @@ export const REMOTE_BACKING_ERROR_CODES = [
   // other reachable typed failure of the same port (a root outside the
   // caller's team — assertBoundRoot).
   'TEAM_REMOTE_TEAM_ORDINARY_OPEN_PORT_UNAVAILABLE',
+  // ISSUE #826 (round 137): the same v5 team.prepareOrdinaryOpen port
+  // additionally refuses a durable Team root the boot could NOT revive
+  // (typed COLD — the reviving host wires the process-local cold state).
+  // Arming the ordinary permit would demote the durable Team root to a
+  // plain Session Agent and silently remove the Leader tool surface, so
+  // the wire carries the boot's typed cause instead. Host-side
+  // vocabulary, same lane as the port-unavailable code above.
+  'TEAM_REMOTE_TEAM_ROOT_COLD_REVIVE_UNAVAILABLE',
   // team-view-sync-complete (remote contract v6): the v6 surface wire
   // vocabulary. The S6 ports emit TEAM_REMOTE_TEAM_READ_STATE_PORT_
   // UNAVAILABLE (the read-state closure is absent from the host wiring —
@@ -483,6 +506,139 @@ export const REMOTE_BACKING_ERROR_CODES = [
     'MESSAGING_TARGET_NOT_LIVE',
     'MESSAGING_DELIVERY_FAILED',
     'MESSAGING_LEDGER_WRITE_FAILED',
+    // ISSUE #838/#839 — the ACTIVATION / TEAM_PLUGIN / GOVERNED families were
+    // missing, so every refusal from the member-activation seam (including the
+    // Officer admission that `team.create` performs) degraded to
+    // `internal-error` / "internal error in remote handler": the operator saw a
+    // crash where the product had a typed reason. Each code below is a CLOSED
+    // code the activation provider or the plugin's own officer provisioning
+    // throws (packages/runtime/activation/errors.ts and the plugin's
+    // TEAM_PLUGIN_*/GOVERNED_* set); none of them is an internal-invariant
+    // violation, and none carries a host path. `ACTIVATION_OPERATION_FAILED` is
+    // the generic wrapper whose `details.detail` names the real cause, which is
+    // why the passthrough must keep details intact (invariant 4b already does).
+    'ACTIVATION_BARRIER_REJECTED',
+    'ACTIVATION_BINDER_FAILED',
+    'ACTIVATION_BLUEPRINT_HASH_MISMATCH',
+    'ACTIVATION_BLUEPRINT_UNRESOLVED',
+    'ACTIVATION_CALLER_AUTHORITY_DENIED',
+    'ACTIVATION_CHILD_SESSION_CONFLICT',
+    'ACTIVATION_CHILD_SESSION_CREATION_FAILED',
+    'ACTIVATION_COMPATIBILITY_BLOCKED_FATAL',
+    'ACTIVATION_COMPATIBILITY_BLOCKED_WARNING',
+    'ACTIVATION_DELEGATION_TARGET_UNRESOLVED',
+    'ACTIVATION_IDEMPOTENCY_CONFLICT',
+    'ACTIVATION_INSTANCE_ID_CONFLICT',
+    'ACTIVATION_INVALID_GROUP_ID_FIELD',
+    'ACTIVATION_INVALID_LABEL_FIELD',
+    'ACTIVATION_INVALID_WORKSPACE_FIELD',
+    'ACTIVATION_LEADER_INSTANCE_ID_RESERVED',
+    'ACTIVATION_OPERATION_FAILED',
+    'ACTIVATION_OVERLAY_BOUNDS_VIOLATION',
+    'ACTIVATION_POLICY_RESOLUTION_FAILED',
+    'ACTIVATION_QUOTA_MEMBER_MAX_CONCURRENT',
+    'ACTIVATION_QUOTA_MEMBER_MAX_INSTANCES',
+    'ACTIVATION_QUOTA_TEAM_MAX_CONCURRENT',
+    'ACTIVATION_QUOTA_TEAM_MAX_INSTANCES',
+    'ACTIVATION_REQUEST_ABORTED',
+    'ACTIVATION_REQUEST_MALFORMED',
+    'ACTIVATION_SOURCE_NOT_ADMITTED',
+    'ACTIVATION_TEAM_SESSION_NOT_FOUND',
+    'ACTIVATION_TEMPLATE_CONTEXT_POLICY_UNKNOWN',
+    'ACTIVATION_TEMPLATE_NOT_FOUND',
+    'GOVERNED_NATIVE_MODULE_AMBIGUOUS',
+    'GOVERNED_NATIVE_MODULE_EMPTY',
+    'GOVERNED_NATIVE_MODULE_INVALID',
+    'GOVERNED_NATIVE_MODULE_UNRESOLVED',
+    'GOVERNED_NATIVE_OBSERVATION_INVALID',
+    'GOVERNED_NATIVE_PRESET_UNAVAILABLE',
+    'GOVERNED_NATIVE_SURFACE_CHANGED',
+    'GOVERNED_NATIVE_SURFACE_CONFLICT',
+    // ISSUE #839 ROUND 173 — the rest of the closed `TEAM_PLUGIN_ERROR_CODES`
+    // vocabulary (packages/runtime/src/plugin/types.ts). The round-172 join
+    // above admitted only the `TEAM_PLUGIN_`-prefixed values, but dispatch
+    // matches by VALUE, not by key: the saved-source authority (thrown through
+    // `catalog.list`/`catalog.get`), the handoff target preflight, and the
+    // builtinToolDeny lane all throw values whose KEY carries the
+    // TEAM_PLUGIN_ prefix while the VALUE does not, so those refusals still
+    // degraded to `internal-error`. Each value below is enumerated from that
+    // one source constant; none is an internal-invariant violation.
+    //
+    // DISCLOSURE: the two saved-source READ refusals
+    // (`TEAM_BLUEPRINT_DIR_UNREADABLE` / `TEAM_BLUEPRINT_FILE_UNREADABLE`)
+    // are typed refusals whose message embeds the underlying fs error text,
+    // which can name the operator's configured `blueprintDir`. That is the
+    // authority's own deliberate diagnostic (its `details` carry the `name`/
+    // `code`, lossless-checked), not an internal invariant leak — but it does
+    // mean these two messages are not path-free. A wire that must stay
+    // path-free needs a message scrub at the authority, not a re-add of the
+    // omit that produced #839.
+    //
+    // ISSUE #839 follow-up — two DISTINCT blueprint-path refusals used to
+    // collapse into one outer `MALFORMED_DTO`. `TEAM_BLUEPRINT_NOT_FOUND` (a
+    // well-formed request names no identity in the live catalog) and
+    // `TEAM_BLUEPRINT_SOURCE_INVALID` (the authority FOUND and READ the source,
+    // but its bytes do not strong-parse) are closed, stable, path-free
+    // refusals that each name the operator's next action — pick another id /
+    // refresh the list vs repair the document — so both belong on the wire.
+    // `TEAM_BLUEPRINT_SOURCE_INVALID` deliberately REPLACES the old
+    // `MALFORMED_DTO` for stored-document parse failures, so the wire no
+    // longer blames the request for a broken file. Neither widens the strict
+    // I/O codes above (`TEAM_BLUEPRINT_FILE_UNREADABLE` /
+    // `TEAM_BLUEPRINT_DIR_UNREADABLE` keep their read-failure meaning).
+    //
+    // The ONE member of that constant deliberately NOT here:
+    // `TEAM_BLUEPRINT_SNAPSHOT_MISMATCH`. The governance service boundary maps
+    // it to `POLICY_STATE_SNAPSHOT_MISMATCH` (see the `mutations` note above),
+    // which is the wire code for that condition; admitting the raw authority
+    // code would put two wire codes on one condition. That decision is pinned
+    // by `packages/remote/test/r173-remote-plugin-activation-codes.test.ts`.
+    //
+    // ISSUE #839 FOLLOW-UP (round 182) — the VERSION refusals. The Blueprint
+    // authority refuses a document this build will not run with one of
+    // `BLUEPRINT_VERSION_REFUSAL_CODES` (packages/domain/blueprint/src/schema.ts:
+    // `BLUEPRINT_MIGRATION_REQUIRED` for a version this product DEFINED and
+    // retired, `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED` for one it never defined).
+    // Those are DOMAIN constants, not members of `TEAM_PLUGIN_ERROR_CODES`, which
+    // is precisely why two rounds of hand joins walked past them: `catalog.get`
+    // and `team.create` on a retired blueprint answered `internal-error` /
+    // "internal error in remote handler" with NO details at all — a total loss of
+    // the one sentence that names the operator's next action. The machine check
+    // in `r173-remote-plugin-activation-codes-drift.test.ts` now enumerates that
+    // domain constant too, so a third vocabulary cannot be missed the same way.
+    // Both messages are path-free (the headline names id@revision, the version and
+    // the supported set); `details.sourceFile`, when present, is a file NAME, the
+    // same disclosure class the two saved-source read refusals below already carry.
+    'BLUEPRINT_MIGRATION_REQUIRED',
+    'BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED',
+    'TEAM_BLUEPRINT_DIR_UNREADABLE',
+    'TEAM_BLUEPRINT_FILE_UNREADABLE',
+    'TEAM_BLUEPRINT_NOT_FOUND',
+    'TEAM_BLUEPRINT_REVISION_DUPLICATE',
+    'TEAM_BLUEPRINT_REVISION_FROZEN',
+    'TEAM_BLUEPRINT_SOURCE_INVALID',
+    'TEAM_HANDOFF_TEAM_CREATION_UNAVAILABLE',
+    'TEAM_PLUGIN_CONFIG_INVALID',
+    'TEAM_PLUGIN_CREATE_FAILED',
+    'TEAM_PLUGIN_GLUE_UNAVAILABLE',
+    'TEAM_PLUGIN_NOT_READY',
+    'TEAM_PLUGIN_PERMISSION_AUTHORITY_UNAVAILABLE',
+    'TEAM_PLUGIN_RESUME_STATE_MISSING',
+    'TEAM_PLUGIN_REVIEW_OFFICER_ALREADY_LIVE',
+    'TEAM_PLUGIN_REVIEW_OFFICER_NOT_ADMITTED',
+    'TEAM_PLUGIN_REVIEW_OFFICER_UNAVAILABLE',
+    'TEAM_PLUGIN_SEAM_ALREADY_INSTALLED',
+    'TEAM_PLUGIN_SEAM_UNKNOWN',
+    'TEAM_PLUGIN_SERVICE_MISSING',
+    'TEAM_PLUGIN_WORKSPACE_ATTACH_FAILED',
+    'TEAM_PLUGIN_WORKSPACE_NOT_FOUND',
+    // ISSUE #839 ROUND 173 — the builtinToolDeny lane (issue #823, plugin
+    // `TOOL_DENY_REFUSAL_CODES`): authoring (`intent.probe`) and boot record
+    // these as the refusal identity. They are closed stable values of the
+    // plugin vocabulary, so a throw that carries one as `code` must reach the
+    // caller as itself rather than as a crash.
+    'TOOL_DENY_SURFACE_UNAVAILABLE',
+    'TOOL_DENY_UNKNOWN_NAME',
 ] as const
 
 /** The closed set form of {@link REMOTE_BACKING_ERROR_CODES} (O(1) lookup). */
@@ -524,12 +680,28 @@ function toRemoteErrorResult(error: unknown, ctx: RemoteProvenanceContext): Remo
   // synthetic code, …) is NOT a typed domain error — invariant 5 below maps
   // it to internal-error with a generic message and no leak.
   if (error instanceof Error) {
-    const typed = error as Error & { readonly code?: unknown; readonly details?: unknown }
+    const typed = error as Error & {
+      readonly code?: unknown
+      readonly details?: unknown
+      readonly detail?: unknown
+    }
     if (isRemoteBackingErrorCode(typed.code)) {
+      // ISSUE #839 ROUND 182 (found by the .41 trial, six worlds, probes F/F2):
+      // the plugin's own carrier names this bag `detail` (singular —
+      // `TeamPluginError.detail`, `packages/runtime/src/plugin/types.ts`), while
+      // every other typed throw in the tree names it `details`. Reading only
+      // `details` therefore dropped the machine-readable half of EVERY plugin
+      // refusal on the wire: the operator got the right code and sentence but an
+      // empty `details.cause.details`, so `domainCode`, `sourceName`, the
+      // parser's JSON path and `sourceFile` never arrived. Both spellings are
+      // accepted here (the wire field stays `cause.details`): the carrier is a
+      // lossless JSON-safe bag either way, and pretending the two spellings are
+      // one vocabulary is what made the bag invisible.
+      const sourceDetails = typed.details !== undefined ? typed.details : typed.detail
       return buildRemoteError(typed.code, typed.message, ctx, {
         reason: 'domain-error',
         cause: { code: typed.code, message: typed.message },
-        sourceDetails: typed.details,
+        sourceDetails,
       })
     }
   }

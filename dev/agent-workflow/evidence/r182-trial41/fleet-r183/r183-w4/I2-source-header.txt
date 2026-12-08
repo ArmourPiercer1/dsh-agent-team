@@ -1,0 +1,6 @@
+---
+schemaVersion: 2
+blueprintId: r169-legacy-plain
+revision: "1"
+displayName: "R169 Legacy Plain (no capabilities; preset check)"
+description: "Round-169 world: a legacy-mode team used to check that a shipped runtime preset actually mounts."

@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "value": {
+    "status": "executed",
+    "action": "delegate",
+    "rootSessionId": "session-r191-w2-team-r191mcp-2026-12-06T17-44-33",
+    "callerRole": "leader",
+    "effect": {
+      "kind": "work-admitted",
+      "instanceId": "inst-1kavcoj14x1r",
+      "fromLifecycle": "CREATED",
+      "lifecycleCommitted": true,
+      "sequence": 4,
+      "settled": false,
+      "workStatus": "admitted"
+    },
+    "requestToken": "r191-w2-delegate-1-r191mcp-2026-12-06T17-44-33"
+  }
+}

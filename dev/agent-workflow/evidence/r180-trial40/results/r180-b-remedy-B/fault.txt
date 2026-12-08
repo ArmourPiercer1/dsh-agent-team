@@ -1,0 +1,1 @@
+variant=B removed stamp: member_instances; rows kept: team_sessions=2 member_instances=3

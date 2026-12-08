@@ -1,0 +1,24 @@
+[state session=tdfq tab=330536056 ctx=c1 history_complete=false url="http://127.0.0.1:3181/" title=""]
+@vom 1
+@view 534x390
+@layers 1 focus=L1
+L1 page
+  RootWebArea "DeepSeek Harness"
+    @e1 button "打开侧边栏"
+    @e2 button "新建会话"
+    navigation "全局面板"
+      @e3 button "插件"
+    @e4 button "添加工作区"
+    @e5 button "搜索会话"
+    @e6 button "新建团队"
+    @e7 button "设置 [has-submenu]"
+    banner
+      @e8 button "打开右侧边栏"
+    StaticText "探索未至之境"
+    StaticText "预览版"
+    @e9 button "选择工作区 [has-submenu]" [ctx: 探索未至之境 预览版 选择一个工作区开始]
+    @e10 textbox "选择工作区 [has-submenu]" [ctx: 选择一个工作区开始] [empty]
+    @e11 button "添加文件或调用指令 [has-submenu]" [disabled]
+    @e12 button "发送消息" [disabled]
+    @e13 button "访问模式，当前：工作区内修改" [disabled]
+    @e14 button "选择模型，当前 DeepSeek-V41-Flash，推理等级 High [has-submenu]" [disabled]

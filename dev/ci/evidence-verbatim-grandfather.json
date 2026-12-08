@@ -1,0 +1,311 @@
+{
+  "schema": "evidence-verbatim-grandfather/1",
+  "note": "具名认可清单，仅用于 scripts/eb3-evidence-guard.mjs 的 EVIDENCE_VERBATIM_ARTIFACT 规则；不是尺寸 allowlist，也不能豁免 EVIDENCE_RAW_CAPTURE。GRANDFATHER_BEFORE 的时间边界没有被移动：本清单之外的任何 verbatim artifact 仍按名称拒绝。条目需要 {path, bytes, reason}，缺 reason 或 bytes 非正整数即 EVIDENCE_GRANDFATHER_INVALID。每一行都是 2026-12-08「试用线提升为 master」这条裁决的具名后果：这些文件在规则开始于 CI 执行之前就已提交在集成分支上（ci-integration 在该分支上连续红了 100 次，而推送前门从不读这一层——#887），删除或改写已提交证据被 TEST_METHODS.md:101 的 doctrine 禁止，所以承认这 61 个文件、并且只承认它们。清单里的 `path` 是证据目录的机器清单，`rNNN-*` / `roundNNN` 这类轮次名是文件事实、不是本仓库的新标记；编辑本文件会选中所有 CI 层（dev/ci/** 在 eb3-impact-graph.json 中），所以新增条目必须随需要它的 PR 一起评审。",
+  "entries": [
+    {
+      "path": "dev/agent-workflow/evidence/r146-ship/facts-officer-final.jsonl",
+      "bytes": 16302,
+      "reason": "r146-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r146-ship/facts-officer-round1.jsonl",
+      "bytes": 15409,
+      "reason": "r146-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r146-ship/facts-officer-rounds12.jsonl",
+      "bytes": 16302,
+      "reason": "r146-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r146-ship/facts-worker-final.jsonl",
+      "bytes": 14297,
+      "reason": "r146-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r146-ship/facts-worker-round1.jsonl",
+      "bytes": 11260,
+      "reason": "r146-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r146-ship/facts-worker-rounds12.jsonl",
+      "bytes": 14297,
+      "reason": "r146-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r148-ship/facts-inst-08854u61mzif.jsonl",
+      "bytes": 1772,
+      "reason": "r148-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r148-ship/facts-inst-0j8nhg507zoa.jsonl",
+      "bytes": 7852,
+      "reason": "r148-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r148-ship/facts-inst-0qjzdvf0xwl0.jsonl",
+      "bytes": 12816,
+      "reason": "r148-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r148-ship/ledger-round1.jsonl",
+      "bytes": 26352,
+      "reason": "r148-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r148-ship/ledger-round2.jsonl",
+      "bytes": 37789,
+      "reason": "r148-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r149-fix-run1/facts-inst-06zx1zd03jfp.jsonl",
+      "bytes": 1796,
+      "reason": "r149-fix-run1：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r149-fix-run1/facts-inst-0ppehxr0bg7m.jsonl",
+      "bytes": 1780,
+      "reason": "r149-fix-run1：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r149-fix-run1/ledger-probe.jsonl",
+      "bytes": 11299,
+      "reason": "r149-fix-run1：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r149-fix-run1/ledger-round1.jsonl",
+      "bytes": 10922,
+      "reason": "r149-fix-run1：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r149-fix-run2/facts-inst-0ppehxr0bg7m.jsonl",
+      "bytes": 3570,
+      "reason": "r149-fix-run2：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r149-fix-run2/ledger-round1.jsonl",
+      "bytes": 24593,
+      "reason": "r149-fix-run2：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r149-rev3/ledger-round1.jsonl",
+      "bytes": 10093,
+      "reason": "r149-rev3：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r149-wake-authority/ledger-round1.jsonl",
+      "bytes": 18344,
+      "reason": "r149-wake-authority：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r151-wake-payload/facts-runA-inst-0sdukmv0u7ho.jsonl",
+      "bytes": 1802,
+      "reason": "r151-wake-payload：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r151-wake-payload/leader-transcript.jsonl",
+      "bytes": 240035,
+      "reason": "r151-wake-payload：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r151-wake-payload/ledger-runA.jsonl",
+      "bytes": 7956,
+      "reason": "r151-wake-payload：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r151-wake-payload/ledger-runAB.jsonl",
+      "bytes": 14879,
+      "reason": "r151-wake-payload：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r151-wake-payload/officer-transcript.jsonl",
+      "bytes": 115140,
+      "reason": "r151-wake-payload：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r152-blueprint/ledger-rev4.jsonl",
+      "bytes": 8483,
+      "reason": "r152-blueprint：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r152-blueprint/transcripts/leader-facts.jsonl",
+      "bytes": 4363,
+      "reason": "r152-blueprint：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r152-blueprint/transcripts/leader-transcript.jsonl",
+      "bytes": 94551,
+      "reason": "r152-blueprint：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r152-blueprint/transcripts/officer-transcript.jsonl",
+      "bytes": 102915,
+      "reason": "r152-blueprint：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r152-blueprint/transcripts/worker-facts.jsonl",
+      "bytes": 2497,
+      "reason": "r152-blueprint：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r152-blueprint/transcripts/worker-transcript.jsonl",
+      "bytes": 72431,
+      "reason": "r152-blueprint：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r153-ship/ledger-round.jsonl",
+      "bytes": 10514,
+      "reason": "r153-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r153-ship/model-facts.jsonl",
+      "bytes": 38723,
+      "reason": "r153-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r153-ship/transcripts/leader-root-session.jsonl",
+      "bytes": 173236,
+      "reason": "r153-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r153-ship/transcripts/worker-child-session.jsonl",
+      "bytes": 73848,
+      "reason": "r153-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r154-ship/ledger-round.jsonl",
+      "bytes": 9815,
+      "reason": "r154-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r154-ship/model-facts.jsonl",
+      "bytes": 27048,
+      "reason": "r154-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r154-ship/transcripts/leader-root-session.jsonl",
+      "bytes": 160372,
+      "reason": "r154-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r154-ship/transcripts/officer-child-session.jsonl",
+      "bytes": 91640,
+      "reason": "r154-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r154-ship/transcripts/worker-child-session.jsonl",
+      "bytes": 75784,
+      "reason": "r154-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r155-ship/ledger-round.jsonl",
+      "bytes": 11313,
+      "reason": "r155-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r155-ship/model-facts.jsonl",
+      "bytes": 2765,
+      "reason": "r155-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r155-ship/transcripts/session-02b9797f-d0fe-452e-bb4c-d837f1cfc01a.jsonl",
+      "bytes": 246680,
+      "reason": "r155-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r155-ship/transcripts/session-team-child-282cb51265ba1436c9b5e671298ebab9.jsonl",
+      "bytes": 73802,
+      "reason": "r155-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r155-ship/transcripts/session-team-child-8ec2e8e24e13109c2ccf289d948b25d2.jsonl",
+      "bytes": 91469,
+      "reason": "r155-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r155-ship/transcripts/session-team-child-e899c4025fb8a19be3ff6cfbb626cc76.jsonl",
+      "bytes": 528,
+      "reason": "r155-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r157-ship/ledger-round.jsonl",
+      "bytes": 2037,
+      "reason": "r157-ship：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r188-trial44/fleet/evidence/r188-w1/G-samples.jsonl",
+      "bytes": 8646,
+      "reason": "r188-trial44：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r188-trial44/fleet/evidence/r188-w2/G-samples.jsonl",
+      "bytes": 5558,
+      "reason": "r188-trial44：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r188-trial44/fleet/evidence/r188-w4/G-samples.jsonl",
+      "bytes": 9696,
+      "reason": "r188-trial44：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w1/G-samples.jsonl",
+      "bytes": 15023,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w2/G-samples.jsonl",
+      "bytes": 6350,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w4/G-samples.jsonl",
+      "bytes": 5820,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w5/C03-operations.jsonl",
+      "bytes": 967,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w5/C09-operations-all.jsonl",
+      "bytes": 1667,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w6/C3-operations.jsonl",
+      "bytes": 1632,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w6/C4-operations.jsonl",
+      "bytes": 1632,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w6/C5-operations.jsonl",
+      "bytes": 2620,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w6/C7-operations.jsonl",
+      "bytes": 5080,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w6/C9-pre-operations.jsonl",
+      "bytes": 5080,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w6/R1-operations.jsonl",
+      "bytes": 5080,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    },
+    {
+      "path": "dev/agent-workflow/evidence/r189-trial45/fleet/evidence/r189-w6/R2-operations.jsonl",
+      "bytes": 5080,
+      "reason": "r189-trial45：试用线上真实模型/真实运行轮次提交的证据文件，是该轮结论所读的 transcript。2026-12-08 所有者裁决把试用线提升为 master，这些已提交文件随历史一并进入 master——本条目是那一次提升的具名认可，不推广到任何其他文件，也不改变名称规则本身。"
+    }
+  ]
+}

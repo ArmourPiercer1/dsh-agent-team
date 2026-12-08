@@ -1,0 +1,1 @@
+RUN-SUMMARY run=a5sf-live-member-2026-12-03T03-51-55-458Z-b1 suite=a5sf-live-member overall=FAIL cases=4 FAIL:4 worlds=u5u5a5sfdev1-20261203T03-51-55Z-alpha partial=true abortedAt=composition recordClass=DEV-LIVE (not candidate evidence)

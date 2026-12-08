@@ -1,0 +1,34 @@
+{
+  "stamp": "r20261207210000",
+  "tag": "v0.3.0-trial.49",
+  "peel": "bb1addc8a9dee5d22d32331d2483c59f475aa7d4",
+  "tag_parent": "f54d7ad27",
+  "host": {
+    "root": "tests/deepseek-harness-next",
+    "version": "0.2.2-rc.5",
+    "commit": "9c2670d3"
+  },
+  "rejected_host": {
+    "root": "tests/deepseek-harness-test-use",
+    "reason": "TRIAL-HOST-UNSUPPORTED version=0.2.0-rc.2 supported=0.2.2-rc.5"
+  },
+  "dsh_home": "tests/homes/r20261207210000-bsk/w1",
+  "workspace_id": "23f02ac1-2331-4a07-a205-47bd9a836b39",
+  "install_source": "github:ArmourPiercer1/dsh-agent-team#v0.3.0-trial.49",
+  "install_route": "real-remote",
+  "port": 3189,
+  "teardown": {
+    "host_job": "bash-6c4b47c84c104278 (killed)",
+    "port_probe_range": "3185-3199",
+    "port_probe_result": "all 000 (no listener)",
+    "ss_listeners_left": 0,
+    "bsk_close": "no active session bound to scope r20261207210000 (session already ended with the host)",
+    "bsk_daemon_stop": "daemon stopped pid=6",
+    "finished_at": "2026-12-07T21:20:09+08:00"
+  },
+  "not_touched": ["127.0.0.1:3080", "~/.dsh", "~/.bsk"],
+  "product_source_changes": 0,
+  "core_patch_budget": 0,
+  "push": false,
+  "pr_822": "still DRAFT (untouched)"
+}

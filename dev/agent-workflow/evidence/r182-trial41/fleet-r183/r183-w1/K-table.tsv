@@ -1,0 +1,36 @@
+probe	call	top_level_code	details_reason	cause_code	cause_details	internal_error	file
+C	team.create	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}	no	C-create-missing.json
+C	team.create	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}	no	C-create-missing-rep2.json
+D	catalog.get	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}	no	D-get-missing.json
+D	catalog.get	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"does-not-exist-xxx","reason":"blueprint-not-found"}	no	D-get-missing-rep2.json
+E	catalog.get rev99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}	no	E-get-rev99.json
+E	catalog.get rev99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}	no	E-get-rev99-rep2.json
+E	team.create rev99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}	no	E-create-rev99.json
+E	team.create rev99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"r169-deny-officer","reason":"blueprint-not-found"}	no	E-create-rev99-rep2.json
+F	catalog.get	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	{"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}	no	F-get-broken.json
+F	catalog.get	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	{"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}	no	F-get-broken-rep2.json
+F	team.create	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	{"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}	no	F-create-broken.json
+F	team.create	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	{"path":"$.members[0].capabilities.permissions.allow[0].resource.kind","domainCode":"MALFORMED_DTO","sourceName":"r182-broken.yaml"}	no	F-create-broken-rep2.json
+F2	catalog.get frozen	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	{"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-legacy-plain@1"}	no	F2-get-frozen.json
+F2	catalog.get frozen	TEAM_BLUEPRINT_SOURCE_INVALID	domain-error	TEAM_BLUEPRINT_SOURCE_INVALID	{"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-legacy-plain@1"}	no	F2-get-frozen-rep2.json
+H1	catalog.get EACCES	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	{"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}	no	H1-get-eacces.json
+H1	catalog.get EACCES	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	{"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}	no	H1-get-eacces-rep2.json
+H1	catalog.list EACCES	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	{"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}	no	H1-list-eacces.json
+H1	catalog.list EACCES	TEAM_BLUEPRINT_FILE_UNREADABLE	domain-error	TEAM_BLUEPRINT_FILE_UNREADABLE	{"name":"r182-io.yaml","reason":"file-unreadable","code":"EACCES"}	no	H1-list-eacces-rep2.json
+H2	catalog.get dirname	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"r182-io","reason":"blueprint-not-found"}	no	H2-get-dirname.json
+H3	catalog.list dirEACCES	TEAM_BLUEPRINT_DIR_UNREADABLE	domain-error	TEAM_BLUEPRINT_DIR_UNREADABLE	{"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints","reason":"dir-unreadable","code":"EACCES"}	no	H3-list-dir.json
+H3	catalog.list dirEACCES	TEAM_BLUEPRINT_DIR_UNREADABLE	domain-error	TEAM_BLUEPRINT_DIR_UNREADABLE	{"dir":"/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r183-w1/blueprints","reason":"dir-unreadable","code":"EACCES"}	no	H3-list-dir-rep2.json
+I	catalog.get v99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"r182-v99","reason":"blueprint-not-found"}	no	I-get-v99.json
+I	catalog.get v99	TEAM_BLUEPRINT_NOT_FOUND	domain-error	TEAM_BLUEPRINT_NOT_FOUND	{"blueprintId":"r182-v99","reason":"blueprint-not-found"}	no	I-get-v99-rep2.json
+I	catalog.get v2file	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	{"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"}	no	I-get-v2.json
+I	catalog.get v2file	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	{"blueprintId":"r182-v2","revision":"1","schemaVersion":2,"origin":"saved","migrationState":"migration-required","supportedVersions":[3,4,5],"sourceFile":"r182-v2.yaml"}	no	I-get-v2-rep2.json
+I2	catalog.get frozen v2	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	{"blueprintId":"r169-deny-officer","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}	no	I2-get-frozen-v2.json
+I2	catalog.get frozen v2	BLUEPRINT_MIGRATION_REQUIRED	domain-error	BLUEPRINT_MIGRATION_REQUIRED	{"blueprintId":"r169-deny-officer","revision":"1","schemaVersion":2,"origin":"frozen","migrationState":"migration-required","supportedVersions":[3,4,5]}	no	I2-get-frozen-v2-rep2.json
+J	catalog.get space	INVALID_BLUEPRINT_ID	—	—	MISSING	no	J-get-space.json
+J	catalog.get space	INVALID_BLUEPRINT_ID	—	—	MISSING	no	J-get-space-rep2.json
+J	catalog.get empty	INVALID_BLUEPRINT_ID	—	—	MISSING	no	J-get-empty.json
+J	catalog.get empty	INVALID_BLUEPRINT_ID	—	—	MISSING	no	J-get-empty-rep2.json
+J	catalog.get at	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	{"field":"blueprintId"}	no	J-get-at.json
+J	catalog.get at	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	{"field":"blueprintId"}	no	J-get-at-rep2.json
+J	team.create at	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	{"field":"blueprintId"}	no	J-create-at.json
+J	team.create at	INVALID_BLUEPRINT_ID	domain-error	INVALID_BLUEPRINT_ID	{"field":"blueprintId"}	no	J-create-at-rep2.json

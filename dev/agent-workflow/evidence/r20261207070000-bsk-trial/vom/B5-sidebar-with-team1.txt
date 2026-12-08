@@ -1,0 +1,30 @@
+[state session=fsrg tab=330539015 ctx=c1 url="" title=""]
+@vom 1
+@view 656x805
+@layers 1 focus=L1
+L1 page
+  RootWebArea "报告当前团队成员数 — DSH 本地构建"
+    dialog "导航"
+      @e118 button "新建会话" [ctx: 导航]
+      @e119 button "收起侧边栏"
+      @e120 button "新建会话" [ctx: 导航]
+      navigation "全局面板"
+        @e121 button "插件"
+        @e122 button "自动化任务"
+        @e123 button "从侧边栏取消固定自动化任务"
+        @e124 button "更多" [has-submenu]
+      StaticText "工作区"
+      @e125 button "搜索会话"
+      @e126 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+      @e127 button "视图选项"
+      @e128 button "添加工作区"
+      tree "会话"
+        @e129 treeitem [draggable] "trial-workspace"
+          StaticText "trial-workspace"
+        @e130 treeitem [draggable] "报告当前团队成员数 1分钟" [selected]
+          StaticText "报告当前团队成员数"
+          StaticText "1分钟"
+        @e131 treeitem "未分组"
+          StaticText "未分组"
+      @e132 button "新建团队"
+      @e133 button "账号菜单" [has-submenu]

@@ -1,0 +1,34 @@
+[
+ {
+  "key": "1"
+ },
+ {
+  "key": "2"
+ },
+ {
+  "key": "3"
+ },
+ {
+  "key": "4"
+ },
+ {
+  "key": "5"
+ },
+ {
+  "key": "6"
+ },
+ {
+  "key": "7"
+ },
+ {
+  "key": "8"
+ },
+ {
+  "key": "9"
+ },
+ {
+  "key": "__ledger_sequence_counter",
+  "kind": "ledger-sequence-counter"
+ }
+]
+operations type: object {"op-0fgglyj1tfbjni0s6zcet0xw":"{\"childSessionId\":\"session-team-child-db17751c4a34f4d8f5403888405275ec\",\"generation\":3,\"idempotencyKey\":\"provision:session-7367e810-ff04-4f78-936d-e1d0cc83a561:inst-1uxawd20u0wh:delegate-count-md-001\",\"intent\":{\"payload\":{\"instanceId\":\"inst-1uxawd20u0wh\",\"label\":\"md-counter\",\"rootSessionId\":\"session-7367e810-ff04-4f78-936d-e1d0cc83a561\",\"templateId\":\"worker\",\"workspace\":\"/home/armourpiercer/projects/dsh-agent-team/tests/deepseek-harness-test-use\"},\"type\":\"provision-member-instance\"},\"operationId\":\"op-0fgglyj1tfbjni0s6zcet

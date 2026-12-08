@@ -28,22 +28,28 @@ UNMODIFIED vector and shows it still reproduces its golden row. A control whose
 mutant looks like the baseline goes RED; that is what makes the positive line
 load-bearing rather than decorative.
 
-Two further composition-level controls prove the routing itself is the
-authority:
+Two further composition-level controls guard the routing and the fixture:
 
-* `NC-SHADOW-LOAD-BEARING` — disposing the realm's own PD-16 search shadow makes
-  the refused out-of-lane `grep` succeed with the secret (the inherited
-  unconfined definition answers). Restored, it refuses again.
-* `NC-STDIN-LOAD-BEARING` — the same disposal on `SR-G2` turns the path-less
-  zero-match answer into real matches, proving that emptiness is the confined
-  child's stdin, not the fixture.
+* `NC-RETIRED-SHADOW-ABSENT` — a LIVE route-C mount must append no PD-16 search
+  shadow (the A1 cut's law is HOST-MODULES-ONLY), and the two deleted modules
+  must stay gone. The B1 arms that disposed that shadow are gone with the
+  mechanism they measured, not silently weakened.
+* `NC-GOLDEN-FROZEN` — the 15-row fixture was not re-recorded: `SR-G2` still
+  carries its PRE-FIX 0-match cell. That cell is the lane's ONE declared
+  divergence (`SD-SEARCH-1-grep-path-default`): on the pinned next host the
+  seam supplies the session workspace when the caller omits a root (owner
+  ruling 2026-12-08), so the same call measures one match. The golden is the
+  pre-fix measurement and stays frozen.
 
 Plus `NC-HARNESS-BITES` (a flipped golden digest must go RED) and
 `NC-CATEGORY-TOTAL` (an unexplained refusal must raise
-`REFUSAL_VOCABULARY_INCOMPLETE`; `unknown` unreachable).
+`REFUSAL_VOCABULARY_INCOMPLETE`; `unknown` unreachable). The new path's own
+declaration/provenance battery lives in `../new-path-controls.mjs` and is run by
+the lane suite too.
 
 Transcript: `dev/agent-workflow/evidence/ute3-search-b1-20261120/negative-controls.txt`
-(and the same lines are re-run by `lane-suite.test.mjs`).
+(the same lines are re-run by `lane-suite.test.mjs`, which requires the
+committed file to equal a fresh run).
 
 ## Refusal classes seen per member
 

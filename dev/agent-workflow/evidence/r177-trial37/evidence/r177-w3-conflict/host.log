@@ -1,0 +1,8 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r177-w3/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:13066/?token=<redacted>
+UTE2-WRITER-LOCK reclaimed previousPid=7 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=151119403 at=2026-12-06T01:12:13.260Z
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+UTE2-WRITER-LOCK reclaimed previousPid=7 previousBootId=213cb31f-60a1-4435-bcc1-8f3983b37a0f previousStart=151119403 at=2026-12-06T01:12:13.606Z
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-945fe6d3-5f39-43c2-9819-121a65a26586' in-process (live Leader + team tool surface)
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-1d220e70-536a-436c-b575-e93f5783aa9a' in-process (live Leader + team tool surface)
+[dsh-agent-team] ISSUE #826: revived durable Team root 'session-cdb0520e-7bbd-4e42-b7b8-f6064b62c2d8' in-process (live Leader + team tool surface)

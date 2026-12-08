@@ -1,0 +1,43 @@
+{
+  "operationPhases": [
+    "COMMITTED",
+    "COMMITTED"
+  ],
+  "prepared": 0,
+  "sessionCount": 3,
+  "sessionKeys": [
+    "team-root",
+    "60261a38-9093-409a-a555-c889915cdae7",
+    "b7e44560-2b6a-4370-a6ee-a275825aa79f"
+  ],
+  "memberCount": 5,
+  "members": [
+    {
+      "templateId": "leader",
+      "rootSessionId": "team-root"
+    },
+    {
+      "templateId": "officer",
+      "rootSessionId": "team-root",
+      "state": "CREATED"
+    },
+    {
+      "templateId": "leader",
+      "rootSessionId": "60261a38-9093-409a-a555-c889915cdae7"
+    },
+    {
+      "templateId": "officer",
+      "rootSessionId": "60261a38-9093-409a-a555-c889915cdae7",
+      "state": "CREATED"
+    },
+    {
+      "templateId": "leader",
+      "rootSessionId": "b7e44560-2b6a-4370-a6ee-a275825aa79f"
+    }
+  ],
+  "registryKeys": [
+    "trial-team@4",
+    "r169-deny-officer@1",
+    "r169-legacy-plain@1"
+  ]
+}

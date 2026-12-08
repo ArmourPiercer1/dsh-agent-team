@@ -1,0 +1,13 @@
+== F2 catalog.get http=200 ==
+{"ok":false,"code":"TEAM_BLUEPRINT_SOURCE_INVALID","msg":"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)","reason":"domain-error","causeCode":"TEAM_BLUEPRINT_SOURCE_INVALID","causeDetails":{"unknownFields":["bogusTopLevelField"],"domainCode":"MALFORMED_DTO","sourceName":"blueprint_registry:r169-deny-officer@1"}}
+== F2 listing marker for r169-deny-officer ==
+[{"id":"r169-deny-officer","states":[{"revision":1,"schemaVersion":5,"broken":"TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)","migrationState":"unreadable"}]}]
+== boot revive lines ==
+none
+== cold lines (if any) ==
+7:[dsh-agent-team] ISSUE #826: durable Team root '4a426f93-0e9e-44ef-b2f8-f252d8eb5ff2' is COLD (TEAM_BLUEPRINT_SOURCE_INVALID: TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+8:[dsh-agent-team] ISSUE #826: durable Team root '7f733698-5aa6-4148-9e2d-5a5c4e3155b9' is COLD (TEAM_BLUEPRINT_SOURCE_INVALID: TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+9:[dsh-agent-team] ISSUE #826: durable Team root '9c84f2e6-6d0f-4732-86da-9da21f6152a0' is COLD (BLUEPRINT_MIGRATION_REQUIRED: Blueprint r169-legacy-plain@1 is a schema v2 document; this build runs [3, 4, 5]. It is listed in the catalog with migrationState=migration-required — migrate it (the v3 document requires a teamHardEnvelope authority document) and it will start) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+10:[dsh-agent-team] ISSUE #826: durable Team root '2997f3fc-703f-4a7c-8228-043d8e05704e' is COLD (TEAM_BLUEPRINT_SOURCE_INVALID: TeamBlueprint has unknown fields: bogusTopLevelField (source: blueprint_registry:r169-deny-officer@1)) — the boot continues, the Leader tool surface is NOT mounted, and the ordinary-open path refuses this root
+== boot failure greps ==
+none

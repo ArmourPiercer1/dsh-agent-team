@@ -1,0 +1,13 @@
+{
+  "request": {
+    "requestId": "probe-e-1796553167",
+    "sessionId": "session-3cfcac76-a6d2-4608-b7a4-9656ca13923e",
+    "mode": "queue",
+    "content": [
+      {
+        "type": "text",
+        "text": "You are the Leader. Do exactly this, in order, using the team tools: (1) create a member from template \"officer\" with label \"officer\"; (2) create a member from template \"worker\" with label \"worker\"; (3) delegate to the worker instance, with team_delegate, a single work prompt that literally says: Run this exact bash command with the bash tool: echo hello - and report its exact stdout. Do not create any other members. Do not resolve any control case yourself; the Officer decides. When the worker has finished, report DONE."
+      }
+    ]
+  }
+}

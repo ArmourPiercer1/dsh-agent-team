@@ -1,0 +1,12 @@
+{
+  "needle": "native tool shadow INVALIDATED",
+  "filesScanned": 2,
+  "hitCount": 1,
+  "hits": [
+    {
+      "file": "/home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/dev/agent-workflow/evidence/r191-issues-845-846/live/r191mcp-2026-12-06T16-37-05/w1/instance/instance-port3187.log",
+      "line": 4,
+      "text": "a5sf: native tool shadow INVALIDATED (a5sf-native-invalidation/1): the Member tool surface changed after the native mount settled; uncovered=[]; managed tools are now REFUSED at admission, disposing every router fiber to restore the preset surface"
+    }
+  ]
+}

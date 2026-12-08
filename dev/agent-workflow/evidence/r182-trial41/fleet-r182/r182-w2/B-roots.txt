@@ -1,0 +1,2 @@
+B1 deny-officer root=2b607565-dcc6-4ecb-b260-3759df24432e
+B2 legacy-plain root=3720a9c5-0313-43c5-add2-09c066bbe047

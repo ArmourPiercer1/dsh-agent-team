@@ -1,0 +1,25 @@
+{
+  "world": "r181-w5",
+  "variant": "B",
+  "ok": false,
+  "checks": {
+    "boot1_produced_a_stamped_unit": true,
+    "boot2_bootstrap_failed": true,
+    "boot2_error_is_the_stamp_diagnosis": true,
+    "boot2_remedy_printed": true,
+    "remedy_names_the_team_domain_unit": true,
+    "remedy_names_the_real_world_path": true,
+    "remedy_never_names_a_logical_table_path": true,
+    "remedy_never_claims_the_unit_is_data_free": true,
+    "boot3_follows_the_remedy_and_recovers": true,
+    "boot3_has_no_bootstrap_failure": true,
+    "damaged_home_remedy_forbids_deleting_rows": true,
+    "boot3_restored_home_keeps_its_rows": false,
+    "delete_anyway_hits_the_anchor_conflict": true,
+    "anchor_conflict_remedy_printed": true,
+    "anchor_remedy_names_the_anchor_and_its_way_out": true
+  },
+  "remedy": "[dsh-agent-team] REMEDY: the Team data unit 'team_domain' is only partially initialized: the schema stamp for 'member_instances' is missing, so the host refuses to adopt it. If this home has never run a Team (the usual cause: an interrupted first start), delete /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r181-w5/storages/team_domain (and /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r181-w5/storages/team_domain.json, if it exists) and start the host again \u2014 the unit is created empty and stamped on the next start. If a Team DID run in this home before, the unit can hold real rows: do not delete it \u2014 move it aside, keep a co",
+  "anchor_remedy": "[dsh-agent-team] REMEDY: the Team data unit 'team_domain' for this home is missing or empty, but the anchor session 'team-root' still exists under /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r181-w5/sessions, so the host cannot recreate it. Restore the unit from your copy or backup, or start with a fresh empty DSH_HOME. Do not delete the session store to work around this \u2014 it holds every conversation in this home.",
+  "fault": "variant=B removed stamp: member_instances; rows kept: team_sessions=8 member_instances=13"
+}

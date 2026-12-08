@@ -24,7 +24,7 @@
  *   (invariant 41: TeamDomain is the Team control-plane durable authority).
  *
  * Durable fact rows (append-only ledger facts; kebab vocabulary — the
- * p4t6 scanner's legacy denylist is slash-prefixed Team SessionEvent
+ * census scanner's legacy denylist is slash-prefixed Team SessionEvent
  * names, so these are structurally disjoint):
  * - `control-request-recorded`  — one ControlRequest row;
  * - `control-decision-recorded` — one ControlDecision row per request

@@ -1,0 +1,30 @@
+{
+  "seq": 6,
+  "mcpTools": [
+    "mcp__r191_row_srv__ping"
+  ],
+  "toolNames": [
+    "bash",
+    "create_goal",
+    "edit",
+    "exit_plan_mode",
+    "get_goal",
+    "glob",
+    "grep",
+    "job_kill",
+    "job_list",
+    "job_output",
+    "list_mcp_resource_templates",
+    "list_mcp_resources",
+    "mcp__r191_row_srv__ping",
+    "present",
+    "read",
+    "read_image",
+    "read_mcp_resource",
+    "skill",
+    "team_list_pending_control",
+    "todo_write",
+    "update_goal",
+    "write"
+  ]
+}

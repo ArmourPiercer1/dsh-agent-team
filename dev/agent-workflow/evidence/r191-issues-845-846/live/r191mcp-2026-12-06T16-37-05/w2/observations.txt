@@ -1,0 +1,7 @@
+issue846: mcp capability mask on 'session-r191-w2-team-r191mcp-2026-12-06T16-37-05' denies 1 MCP tool name(s) (no allow-list)
+a5m1-authority-refresh: session-r191-w2-team-r191mcp-2026-12-06T16-37-05 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)
+a5m1-authority-refresh: session-r191-w2-team-r191mcp-2026-12-06T16-37-05 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)
+a5sf: governed native default mount on 'session-team-child-84432257ce3d23f3c47f1bab2c713b55' (@deepseek-ai/dsh-tool-bash-persistent, @deepseek-ai/dsh-tool-fs, @deepseek-ai/dsh-tool-fs-search)
+issue846: mcp capability mask on 'session-team-child-84432257ce3d23f3c47f1bab2c713b55' denies 1 MCP tool name(s) (allow-list [r191_row_srv])
+a5m1-authority-refresh: session-r191-w2-team-r191mcp-2026-12-06T16-37-05 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)
+a5m1-authority-refresh: session-team-child-84432257ce3d23f3c47f1bab2c713b55 generation 0 NOT published — no mount-resolution seam is wired (the authority-generation refresh cannot fire until the centre exposes live bindings)

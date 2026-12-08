@@ -22,7 +22,7 @@
  * addressing protocol (DevPlan §24.1 M1-M5) for the creation actions —
  * not a second action-addressing vocabulary.
  *
- * Durable fact families (kebab-case, no slashes — p4t6 scanner safe):
+ * Durable fact families (kebab-case, no slashes — census scanner safe):
  * - `team-work-admitted`        (follow-up / delegate-continue)
  * - `member-lifecycle-changed`  (archive / restore / dispose)
  * - `team-coordination-recorded`(send-message / report-progress /

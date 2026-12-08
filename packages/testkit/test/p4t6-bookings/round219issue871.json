@@ -1,0 +1,17 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "ROUND219ISSUE871",
+  "paths": [
+    "packages/runtime/src/plugin/vnext/work-liveness.mjs",
+    "packages/runtime/src/plugin/vnext/work-liveness.d.mts",
+    "packages/runtime/src/plugin/vnext/inbox-discard-receipt.mjs",
+    "packages/runtime/src/plugin/vnext/inbox-discard-receipt.d.mts",
+    "packages/runtime/test/i871-work-liveness.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1366,
+    "to": 1371
+  },
+  "reason": "Round 219 (issue #871, the three missing liveness signals on the collect/send/drop faces) adds FIVE scannable files: packages/runtime/src/plugin/vnext/work-liveness.mjs — the read-only derivation of a running unit's last observed activity, standing LLM failure and stalled window over the public Session seam's ownEvents(), with the reader that the admission WorkLivenessPort consumes — plus its .d.mts consumer-shaped type surface; packages/runtime/src/plugin/vnext/inbox-discard-receipt.mjs — the bounded relay-input registry and the one localized notice a residency drop emits for the inputs it discarded — plus its .d.mts surface; and packages/runtime/test/i871-work-liveness.test.ts — the lane spec (fresh/stalled/idle liveness rows, the discard receipt on both the resident and the ROUTE-facing drop, the queue-position half of the send receipt). The fix edits only already-counted files (agent-bindings.mjs, effects.ts, router.ts, root.ts, work-execution.ts, stop-drain-lane.mjs, admission/types.ts + index.ts, the three tool descriptions, the t12a live-bridge double, the client intervention panel) plus dist mirrors and the composition bundle, which sit outside the scan; zero new denylist vocabulary, the denylist hit set is measured unchanged.",
+  "tieNote": "MEASURED on this tree with the five files on disk and no booking: the scan reports 1371 files against the ledger's 1366, i.e. base 0 + sum of booked lanes moves 1366 -> 1371 (probe: checkLedger over the real bookings with scannedCount=1371 reports exactly one violation, kind=total, 'scanner counts 1371, ledger derives 0 + 1366 = 1366'). Same exact law, no tolerance; the round-216 lane (1364 -> 1366) and every earlier booking are untouched and still counted, and a booking that is too wide is caught by the tie lines rather than absorbed."
+}

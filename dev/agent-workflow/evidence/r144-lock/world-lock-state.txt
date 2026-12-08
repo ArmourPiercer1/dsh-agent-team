@@ -1,0 +1,37 @@
+# The real-world failure: v0.3.0-trial.15 world refuses to boot on a stale writer lock
+# World: tests/homes/r143-ship (installed from tag v0.3.0-trial.15, install evidence in ship-verification.txt)
+# Captured: 2026-12-05T05:37Z-ish (Asia/Shanghai 05:37)
+
+## boot attempt (the world had been hard-killed after the install verification)
+$ .artifacts/r143-ship-boot.sh   # DSH_HOME=.../tests/homes/r143-ship, port 3185
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r143-ship/profiles/web/node_modules/dsh-agent-team/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+[dsh-agent-team] bootstrap FAILED: ExecutionSettlementRefusal: execution-settlement: SETTLEMENT_WRITER_CONFLICT — the settlement root /home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r143-ship/centre/settlement/host-surface/remote already has a live writer (pid 20); one process per root is the premise of the monotonic log
+    at refusal (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r143-ship/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/settlement/execution-settlement.js:244:12)
+    at acquireWriterLock (file:///home/armourpiercer/projects/dsh-agent-team/.worktrees/vnext-a1-cut/tests/homes/r143-ship/profiles/web/node_modules/dsh-agent-team/packages/runtime/dist/packages/runtime/settlement/execution-settlement.js:860:19)
+
+## the two locks it names, and what the host says about that pid
+# tests/homes/r143-ship/centre/settlement/host-surface/remote/.settlement-writer.lock
+173fd006a35dd5022b96536720b2d74da05ccbfad41b762c8ebb3779d5a821d0
+{"acquiredAt":"2026-12-04T21:33:55.309Z","bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","pid":20}
+# tests/homes/r143-ship/centre/settlement/inst-0se2hmp1dfk5/.settlement-writer.lock
+db4724dd5ffd964ca4577be41d99a94ba7bf87e703e1f40726fae717d177bc1d
+{"acquiredAt":"2026-12-04T21:33:55.522Z","bootId":"213cb31f-60a1-4435-bcc1-8f3983b37a0f","host":"local","pid":20}
+
+## the retry: the SAME refusal, on a host where pid 20 does not exist outside that boot's namespace
+$ .artifacts/r143-ship-boot.sh        # second attempt, 2026-12-05T05:45Z
+[dsh-agent-team] bootstrap FAILED: ... SETTLEMENT_WRITER_CONFLICT — ... already has a live writer (pid 20) ...
+## (digest of the complete retry transcript, byte-identical in shape to the first attempt)
+$ sha256sum .artifacts/r143-reboot-try.log .artifacts/r143-ship-boot.nohup
+9bb4315aa4174abfca4ec5e7378957317cec9e00ea0d4f59248cd6ece43996b1  .artifacts/r143-reboot-try.log
+73b29ab2a638c1844785e2f17dddfc0adde8d378bdf4d949da836f8382820622  .artifacts/r143-ship-boot.nohup
+
+## is pid 20 a process HERE, from this shell?
+pid 20: kill(20,0) -> ESRCH
+ls: cannot access '/proc/20': No such file or directory
+
+## why it refuses: the two commands run in their OWN PID namespaces, where number 20 is taken by an
+## unrelated process that is alive for the duration of the boot; the lock's pid 20 was a process in
+## an earlier namespace. .15 asks only "does pid 20 exist (same boot)?" and answers yes, so the world
+## cannot start — and keeps failing, because every boot repeats the same collision.
+## Start ticks (/proc/<pid>/stat field 22) are what tells the two pid-20s apart; that is issue #836's
+## fix (see repro.txt for the fixed build reclaiming the same planted shape).
