@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "c2699ea84b65499ca79d08063b7ee2e30b4e39b4",
+  "generated_from": "5e218655de302824b2539320f48c68d5abc6369a",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 365,
         "path": 62,
-        "identifier": 960,
+        "identifier": 963,
         "prose": 419,
-        "occurrences": 1441
+        "occurrences": 1444
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -112,7 +112,7 @@
           "identifier": 4
         },
         "docs/STATUS.md": {
-          "identifier": 20,
+          "identifier": 23,
           "prose": 2
         },
         "docs/TEAM-PRESETS.md": {
@@ -2526,9 +2526,9 @@
       "totals": {
         "files": 112,
         "path": 35,
-        "identifier": 355,
+        "identifier": 356,
         "prose": 243,
-        "occurrences": 633
+        "occurrences": 634
       },
       "files": {
         "census-art/census-run.txt": {
@@ -2647,7 +2647,7 @@
           "prose": 1
         },
         "docs/STATUS.md": {
-          "identifier": 6,
+          "identifier": 7,
           "prose": 3
         },
         "docs/TRIAL-GUIDE.md": {
@@ -5264,9 +5264,9 @@
       "totals": {
         "files": 16,
         "path": 0,
-        "identifier": 309,
+        "identifier": 311,
         "prose": 0,
-        "occurrences": 309
+        "occurrences": 311
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -5282,7 +5282,7 @@
           "identifier": 2
         },
         "docs/STATUS.md": {
-          "identifier": 112
+          "identifier": 114
         },
         "docs/TRIAL-GUIDE.md": {
           "identifier": 106
@@ -5370,6 +5370,18 @@
       "entries": 1,
       "markers": [
         "RNNN"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-08",
+      "reason": "2026-12-08 daily summary: docs/STATUS.md gains a dated CURRENT block that must name the live integration branch vnext/a1-cut and the shipped trial tag (6 identifier occurrences: vNext x3, p4t6 x1, trial.n x2). Omitting the names would make the snapshot unlookupable, which is the opposite of what the snapshot is for.",
+      "occurrences": 6,
+      "entries": 3,
+      "markers": [
+        "p4t6",
+        "trial.n",
+        "vNext"
       ],
       "files": 1
     }
