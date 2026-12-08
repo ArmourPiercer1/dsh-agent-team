@@ -1,0 +1,152 @@
+# dev/engineering/forked-upstream-plugins.yaml — the R3 register.
+#
+# R3 (docs/design/10-constraints.md §2.1, AGENTS.md 红线): a forked upstream
+# plugin is replaced WHOLE and REGISTERED. This file is that register, and it is
+# graded, not merely written: `scripts/verify-zero-core.mjs --forks <this file>`
+# reads it together with the shipped assembly (`cordis.patch.yml`) and the runtime
+# install source (`packages/runtime/team-services/src/install.ts`) and reports
+#   FORK_REGISTER_MISSING     an upstream row the bundle closes, or a service the
+#                             runtime shadows on an isolated scope, with no row here
+#   FORK_REGISTER_UNUSED      a row here that answers nothing in the assembly or
+#                             the runtime (a stale row, or a phantom module path)
+#   FORK_REGISTER_INCOMPLETE  a mode-B row without a real exit condition, or a
+#                             field that is missing / out of vocabulary
+#   FORK_REGISTER_UNPARSEABLE the file or the assembly cannot be read as stated
+# Both directions are red, so the register cannot drift into decoration: a fork
+# that ships without a row fails, and a row that outlives its fork fails too.
+#
+# WHAT THIS FILE IS NOT. It is not the CORE_SEAM_BLOCKER ledger: a blocker is a
+# path that needs an upstream *source* patch, and it is filed with the seven-field
+# format of docs/design/10-constraints.md §2.4. A row here is the opposite kind of
+# fact — we did NOT patch upstream source; we replaced a whole plugin (or shadowed
+# a service on a Member scope) through a public seam, and we owe an exit condition.
+#
+# MODES
+#   A   public interface only — no replacement, no pin. (Not in use here.)
+#   A2  pinned public surface — the Team mounts its own implementation of an
+#       upstream *service* on a Member-isolated scope via the public Cordis seam
+#       (`root.isolate('<service>', label)` + service re-registration). No upstream
+#       file is copied. The pin is the reason this needs a row: the seam shape is
+#       public, but the service contract we implement is not yet a frozen API.
+#   B   wholesale replacement — the assembly closes an upstream row and inserts a
+#       Team row in its place. This is a fork and it is technical debt with an
+#       invoice: the exit condition is mandatory and must name the upstream change
+#       that lets the pair be deleted.
+#
+# fork_kind vocabulary: none | bundle-disable-insert | runtime-scope-shadow | source-copy.
+# `source-copy` is the only kind that would copy upstream source into this repo; as
+# of 2026-12-09 NO row uses it and no such copy exists (verified by the 2026-12-09
+# fork inventory: zero source-copy forks in packages/).
+#
+# ADDING A ROW: the ALPHA.5 ADR §D6 already allows minimal forks of `sandbox-local`,
+# `terminal-bash`, `bash-sandbox`, `fs-sandbox` and `subprocess-local`. That clause
+# is a permission, not an entry: nothing is registered until it is actually forked,
+# and a fork taken under §D6 lands here in the same PR that takes it.
+
+schema: dsh-seam-register/1
+updated: 2026-12-09
+
+rows:
+  - plugin: "@deepseek-ai/dsh-spill-local"
+    mode: B
+    fork_kind: bundle-disable-insert
+    bundle_row: spill-local
+    shadow_service: none
+    team_module: packages/runtime/src/plugin/team-spill-local.ts
+    assembly: >
+      cordis.patch.yml closes the upstream row `spill-local` and inserts
+      `team-spill-local` (`dsh-agent-team/spill-local`) in its place. The Team row
+      subclasses the PUBLIC `LocalSpillStore` export and provides the same
+      `spillStore` service, so the replacement is whole: nothing downstream of the
+      service contract can tell which store it is talking to.
+    upstream_pin: "0.2.0-rc.2 (639ed015397290b3745d163aafe02ffee4aa3f84)"
+    exit_condition: >
+      Retire the pair together when upstream `dsh-spill-local` exposes a policy
+      seam (through package.json#exports) that admits the Team spill contract —
+      temp-root placement and the 30-day cleanup sweep. Then delete the
+      `disabled: true` row AND the `team-spill-local` insert in the same commit,
+      and re-run `--forks` to prove the register no longer has an unanswered row.
+    evidence:
+      - "cordis.patch.yml:49-50 (disabled upstream row) + :730-731 (team row insert)"
+      - "packages/runtime/src/plugin/team-spill-local.ts (the replacement module)"
+      - "2026-12-09 fork inventory: the only bundle-level replacement in the tree"
+
+  - plugin: "@deepseek-ai/dsh-fs-sandbox"
+    mode: A2
+    fork_kind: none
+    bundle_row: none
+    shadow_service: fs
+    team_module: packages/runtime/team-services/src/fs.ts
+    assembly: >
+      No assembly row. The runtime isolates the `fs` service per Member
+      (`root.isolate('fs', label)`) and mounts the Team confined file-system class
+      on that scope; the upstream package stays installed and untouched, and the
+      parent scope keeps the unmodified service for unbound sessions.
+    upstream_pin: "0.2.0-rc.2 (639ed015397290b3745d163aafe02ffee4aa3f84)"
+    exit_condition: >
+      When upstream offers a first-class per-session policy mount for the `fs`
+      service (a public configuration entry rather than a service replacement),
+      delete the nested isolate and inherit the service; until then the shadow is
+      the only public way to bound a Member's file access.
+    evidence:
+      - "packages/runtime/team-services/src/install.ts:499 (root.isolate('fs', label))"
+      - "packages/runtime/team-services/src/fs.ts (the confined class)"
+
+  - plugin: "@deepseek-ai/dsh-subprocess-local"
+    mode: A2
+    fork_kind: none
+    bundle_row: none
+    shadow_service: subprocess
+    team_module: packages/runtime/team-services/src/subprocess.ts
+    assembly: >
+      No assembly row. `subprocess` is isolated on the SAME chain as the Member's
+      `fs` (Cordis isolates one service per call, so the calls nest); native
+      modules mounted on that ctx therefore resolve the confined subprocess face
+      and never the inherited one.
+    upstream_pin: "0.2.0-rc.2 (639ed015397290b3745d163aafe02ffee4aa3f84)"
+    exit_condition: >
+      Same shape as the `fs` row: retire when upstream can bound subprocess
+      spawning for a session through public configuration instead of instance
+      replacement.
+    evidence:
+      - "packages/runtime/team-services/src/install.ts:504-507 (nested isolate)"
+      - "packages/runtime/team-services/src/subprocess.ts (the confined class)"
+
+  - plugin: "@deepseek-ai/dsh-web"
+    mode: A2
+    fork_kind: none
+    bundle_row: none
+    shadow_service: web
+    team_module: packages/runtime/team-services/src/web.ts
+    assembly: >
+      No assembly row. The `web` face nests on the same isolated chain as `fs` and
+      `subprocess`, so a native module calling the public `web` service reaches the
+      confined transport assembled by the composition rather than the process-wide
+      one.
+    upstream_pin: "0.2.0-rc.2 (639ed015397290b3745d163aafe02ffee4aa3f84)"
+    exit_condition: >
+      Retire when the web transport can be selected per session through public
+      configuration; the row exists so that the current replacement is never
+      mistaken for an upstream feature.
+    evidence:
+      - "packages/runtime/team-services/src/install.ts:512-513 (nested isolate)"
+      - "packages/runtime/team-services/src/web.ts (the confined transport)"
+
+  - plugin: "@deepseek-ai/dsh-terminal"
+    mode: A2
+    fork_kind: none
+    bundle_row: none
+    shadow_service: terminals
+    team_module: packages/runtime/team-services/src/terminal.ts
+    assembly: >
+      No assembly row. The runtime nests `terminals` on the same isolated chain, so a
+      routed shell module mounted on that ctx resolves the confined `terminals`
+      service and never the inherited PTY service.
+    upstream_pin: "0.2.0-rc.2 (639ed015397290b3745d163aafe02ffee4aa3f84)"
+    exit_condition: >
+      Retire when upstream can route a session's terminal backends through public
+      configuration (a policy entry on the shared service) instead of a
+      Member-scoped replacement.
+    evidence:
+      - "packages/runtime/team-services/src/install.ts:517-519 (nested isolate)"
+      - "packages/runtime/team-services/src/terminal.ts (the confined routing)"

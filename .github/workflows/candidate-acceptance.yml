@@ -227,7 +227,7 @@ jobs:
       # `host-sandbox assets (pinned published package)`, dev/ci/eb3-ci-manifest.json): exact
       # package@version only, verified against the registry's published dist.integrity (sha512) AND
       # the committed tarball sha256, then per-file sha256/length/mode before install. It may replace
-      # the runner's build bytes; it never moves the sha256 pin (CORE PATCH BUDGET = 0, no local copy).
+      # the runner's build bytes; it never moves the sha256 pin (R1–R3: no upstream patch, no local copy).
       # Order: after the rc.2 build (the layout's entry module must exist) and before the gate.
       - name: Native sandbox assets for the rc.2 host (digest-verified published package)
         shell: bash

@@ -3,10 +3,13 @@
 Authoritative repository of the **DSH Agent Team** plugin set.
 
 **Positioning.** This repo implements DSH Team-mode as an external plugin over the
-*public* DSH surface only. **CORE PATCH BUDGET = 0**: no upstream source modification,
-no private/internal API imports, no `patch-package` / `pnpm patch` / postinstall
-rewrites, no vendored modified upstream copies, no Team patches applied to the host
-tree. Team control-plane facts are never carried as DSH SessionEvents.
+*public* DSH surface only. **R1–R3** (2026-12-09; the earlier slogan
+`CORE PATCH BUDGET = 0` is retired): the host tree is never written, no upstream
+source modification, no private/internal API imports, no `patch-package` /
+`pnpm patch` / postinstall rewrites, no vendored modified upstream copies, no Team
+patches applied to the host tree; every wholesale fork of an upstream plugin is
+registered in `dev/engineering/forked-upstream-plugins.yaml` with an exit
+condition. Team control-plane facts are never carried as DSH SessionEvents.
 
 The legacy fork (frozen at tag `legacy-agent-team-pre-vnext`) is a *read-only
 reference* for behavior and provenance — see `docs/migration/` — and is **not a

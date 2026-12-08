@@ -334,7 +334,7 @@ client 侧只通过动态 client module 接入（`packages/client/src/plugin/cli
 - **生命周期动作矩阵（§40）**：五态 × 七动作的可用性表（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2191-2211`）在代码里就是逐态的允许命令表（`packages/client/src/model/team-member-commands.ts:58-64`、`:70-73`），远程侧承载它的字段集是 `{teamSessionId, instanceId}`（`packages/remote/src/contracts/params.ts:395-399`）。
 - **外部硬策略的两句式文案**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1481-1490` 对 `packages/client/src/ui/TeamLedger.tsx:309-313`）。
 - **Dock 的团队级读数**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:787-840` 对 `packages/client/src/model/team-dock-model.ts:16`、`:122`）。
-- **CORE PATCH BUDGET = 0 与 seam 表**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2339-2373` 对 `packages/client/src/plugin/team-mount-core.ts:1966-2045` 的四个公开 slot）。
+- **宿主 seam 表**（冻结文档该节标题为「CORE PATCH BUDGET = 0 与 seam 表」，口号已于 2026-12-09 退役；`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2339-2373` 对 `packages/client/src/plugin/team-mount-core.ts:1966-2045` 的四个公开 slot）。
 - **状态来源表**：Team Header 是 Team 聚合投影，不读成员会话（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1989-2016` 对 `packages/client/src/model/team-ui-snapshot.ts:150-175`）。
 
 ### 4.2 已被后续阶段改写

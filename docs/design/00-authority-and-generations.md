@@ -10,7 +10,7 @@
 
 ### 1.1 第 1 级：upstream 公开契约
 
-第一级是 upstream DSH 的公开契约，不是本仓库的任何文件。根约束 `CORE PATCH BUDGET = 0` 写在 `AGENTS.md:6`：upstream 保持 clean，全部能力经外部插件与公开 seam 提供；任何需要 upstream source patch 的路径是阻塞（`CORE_SEAM_BLOCKER`），不是待办。红线段再次禁止修改 upstream 源码、import 私有 API、patch-package/postinstall 改写（`AGENTS.md:50`）。
+第一级是 upstream DSH 的公开契约，不是本仓库的任何文件。根约束写在 `AGENTS.md:6`，2026-12-09 起是三条可判红的规则：宿主树永不被写（R1）、只用公开面且每个发货包须有 C4 断言（R2）、mode-B fork 整体替换且登记（R3）；任何需要 upstream source patch 的路径仍是阻塞（`CORE_SEAM_BLOCKER`），不是待办。旧口号「`CORE PATCH BUDGET = 0`」已于同日退役，理由见 `10-constraints.md` §2.1。红线段再次禁止修改 upstream 源码、import 私有 API、patch-package/postinstall 改写（`AGENTS.md:50`）。
 
 这一级能决定：宿主公开类型、公开方法、生命周期 seam 的语义边界。它不能由本仓库的冻结文档、计划或 ADR 扩大——本仓库只能选择「用哪个 seam」和「拒绝哪条路径」。因此凡是「upstream 行为如何」的断言，依据只能是 upstream 公开契约或本仓库实测二选一（`CANON.md:42`）；本仓库的文档不能作为 upstream 行为的证据。
 
@@ -126,11 +126,11 @@
 4. **同属冻结包、但分属不同文件**→ 七级序内部细分；`docs/ROUTER_RULES.md:16` 的路径留痕声明「语义、冻结地位与冲突裁决顺序均不变」，即搬迁不改变这条内部顺序。
 5. **legacy 与现设计冲突**→ legacy 只作证据（`AGENTS.md:20`、`docs/ROUTER_RULES.md:18`），不得反向成为需求。
 
-一个容易读错的点：`docs/ROUTER_RULES.md:27` 的「计划优先于本文档」**不等于**「计划优先于冻结文档」。§0 的优先范围被限定在计划自带的执行协议（`:31`），而执行协议不是语义基线；语义冲突仍回第 1–2 级。协议自己也在 `:37` 声明红线与 `CORE PATCH BUDGET = 0` 不被取代。
+一个容易读错的点：`docs/ROUTER_RULES.md:27` 的「计划优先于本文档」**不等于**「计划优先于冻结文档」。§0 的优先范围被限定在计划自带的执行协议（`:31`），而执行协议不是语义基线；语义冲突仍回第 1–2 级。协议自己也在 `:37` 声明红线与 R1–R3 不被取代。
 
 ### 2.4 §0 的受限取代结构
 
-`docs/ROUTER_RULES.md:32-36` 逐条点名被取代的条款，并限定「仅在其与当期计划冲突的范围内失效；计划未覆盖处仍适用」。被点名的四类：模型路由、每任务 ≤3 次上限、每 Gate 三个互不可见审查子代理、「重审必须重做整个 Gate」。不被取代的清单在 `:37`：红线与 `CORE PATCH BUDGET = 0`、§5 阻塞语义、§6 风险台账、§7 只追加日志、§8.1 无人值守纪律、§8.3 git 纪律实质、§3.2 四裁决词表。
+`docs/ROUTER_RULES.md:32-36` 逐条点名被取代的条款，并限定「仅在其与当期计划冲突的范围内失效；计划未覆盖处仍适用」。被点名的四类：模型路由、每任务 ≤3 次上限、每 Gate 三个互不可见审查子代理、「重审必须重做整个 Gate」。不被取代的清单在 `:37`：红线与 R1–R3、§5 阻塞语义、§6 风险台账、§7 只追加日志、§8.1 无人值守纪律、§8.3 git 纪律实质、§3.2 四裁决词表。
 
 这种「逐条点名失效」而不是「整文档废止」的结构，是协议仍能对未覆盖事项生效的机制基础：一个条款只有被计划明确冲突时才失效，否则默认继续（`:39`）。
 
@@ -344,7 +344,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 ### 6.2 卷 1：约束与门禁（10–11）
 
-- `10-constraints.md`：104 条开发约束全量，按 A–I 分类，逐条给自动判定状态；单列 48 条无自动判定约束；完整表达 `CORE PATCH BUDGET = 0` 与 `CORE_SEAM_BLOCKER` 判据。
+- `10-constraints.md`：104 条开发约束全量，按 A–I 分类，逐条给自动判定状态；单列 48 条无自动判定约束；完整表达 R1–R3、退役口号的两处证伪与 `CORE_SEAM_BLOCKER` 判据。
 - `11-gate-and-verdict-law.md`：12 腿逐腿、verdict 语言、waiver、证据界、验收等级。
 
 这两篇接管**执行法**，其上位来源是 `docs/ROUTER_RULES.md`、`docs/TEST_METHODS.md`、`docs/CONVENTIONS.md` 与 CI 脚本，不是冻结语义。它们不生产产品行为；`10` 的单条约束正文与 `11` 的门禁机制细节互为禁越界项。
@@ -371,7 +371,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 - `27-execution-plane.md`：两条执行路径、sandbox/OS、assurance；不写权限层级。
 - `28-persistence-and-authority.md`：存储域/表/日志/世代/权威快照；不写对象语义。它与本文 §4 的分工是：本文写六字段指针机制与边界，28 写存储与世代本身。
 - `29-remote-and-ui.md`：remote 面、UI 面、身份呈现；不写执行面。
-- `30-host-seams.md`：upstream 公开 seam、`CORE PATCH BUDGET = 0` 的落地方式、阻塞判据；不写产品行为。
+- `30-host-seams.md`：upstream 公开 seam、R1–R3 的落地链路与 fork 登记表、阻塞判据；不写产品行为。
 
 这五篇把冻结语义里的「运行时、持久化、UI、宿主」拆成可核对的面，并各自与代码状态保持距离：它们描述设计面，代码状态集中在 40/41。
 

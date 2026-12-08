@@ -34,7 +34,7 @@
    - §2 每任务 ≤3 次执行上限：由计划的 **PR 级 review → fix → 复审循环**承担；仍禁止无上限自我重试——同一 PR 连续 3 轮 review 未收敛即按 §5 转阻塞。
    - §3.1 "每 Gate 3 个互不可见独立审查子代理"：由计划声明的审查组成取代（阶段计划 = lane 自检 → 集成协调者 → 独立 code-review 子代理 → 指定 PR 追加 security reviewer）。**独立性、审查者不得参与本 PR 实现、裁决必须基于代码与测试而非协调者摘要**这三条不变。
    - §3.3.3 "重审必须重做整个 Gate 且 brief 不得含上轮意见"：修正为——**同一轮评审内的修复**只需复审该轮 findings（须逐条给出关闭证据）；**新的高层交付（下一个 PR / 阶段验收）**仍须全新独立评审，其 brief 不得注入前轮意见。
-3. **不被取代、全局有效**：AGENTS.md 红线与 **CORE PATCH BUDGET = 0**；§5 阻塞语义与 blocker 类型（含 `CORE_SEAM_BLOCKER` 固定格式与"禁止在 Team 仓库内 patch upstream"）；§6 风险台账；§7 只追加执行日志；§8.1 无人值守纪律（不向用户发中间确认）；§8.3 的 git 纪律实质部分（一任务一分支一 worktree 一写者、gated 历史禁止 force-push、`master` = alpha 线 / `stable` = 已裁决 RC）；§3.2 四裁决词表仍是全仓默认（计划的 PASS / SUPPLEMENT / BLOCK 按 通过 / 补充内容 / 阻塞 映射，"投机通过"继续可用并继续触发 §6 台账）。
+3. **不被取代、全局有效**：AGENTS.md 红线与**主机 seam 三条可判定规则 R1–R3**（R1 宿主树永不被写 / R2 只用公开面且每个发货包必须有一条 C4 断言 / R3 mode-B fork 必须整体替换并在 `dev/engineering/forked-upstream-plugins.yaml` 登记退出条件；2026-12-09 起取代原 `CORE PATCH BUDGET = 0` 口号，理由与机器面见 `docs/design/10-constraints.md` §2）；§5 阻塞语义与 blocker 类型（含 `CORE_SEAM_BLOCKER` 固定格式与"禁止在 Team 仓库内 patch upstream"）；§6 风险台账；§7 只追加执行日志；§8.1 无人值守纪律（不向用户发中间确认）；§8.3 的 git 纪律实质部分（一任务一分支一 worktree 一写者、gated 历史禁止 force-push、`master` = alpha 线 / `stable` = 已裁决 RC）；§3.2 四裁决词表仍是全仓默认（计划的 PASS / SUPPLEMENT / BLOCK 按 通过 / 补充内容 / 阻塞 映射，"投机通过"继续可用并继续触发 §6 台账）。
 4. **push 与 merge 授权**：AGENTS.md 的"禁止 push（用户明确许可的一次性推送除外）"继续有效。用户按阶段/轮次给出的推送或合并授权（记录在执行日志中）即为该轮授权范围；主代理不得自行扩大到未授权的分支或历史。
 5. **落地要求**：当期计划若未规定某项执行细节（证据目录、分支/worktree 归属、复审轮次上限、失败重试），按本文档默认条款补齐；补齐事实写入执行日志。计划自身缺项被发现时，先补计划文档再执行，不得用口头约定替代。
 

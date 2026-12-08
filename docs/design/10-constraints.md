@@ -1,6 +1,6 @@
 # 10 · 开发约束：全量表达与边界读法
 
-本文覆盖 104 条开发约束的全量清单（A–I 九类）、`CORE PATCH BUDGET = 0` 的完整表达、"约束不可扩大也不可缩小"的边界读法，以及 48 条无自动判定约束各自靠什么保证。非范围：12 条门禁腿的逐腿机制、verdict 语言、waiver 与证据界机制归 `11-gate-and-verdict-law.md`；产品行为、权限分层与执行面归卷 2。约束的规范性正本是 `AGENTS.md`、`docs/ROUTER_RULES.md`、`docs/TEST_METHODS.md` 与当期计划，本文是索引与读法，不是正本。
+本文覆盖 104 条开发约束的全量清单（A–I 九类）、主机 seam 三条规则 R1–R3（`CORE PATCH BUDGET = 0` 的退役与替代形态，§2）、"约束不可扩大也不可缩小"的边界读法，以及 48 条无自动判定约束各自靠什么保证。非范围：12 条门禁腿的逐腿机制、verdict 语言、waiver 与证据界机制归 `11-gate-and-verdict-law.md`；产品行为、权限分层与执行面归卷 2。约束的规范性正本是 `AGENTS.md`、`docs/ROUTER_RULES.md`、`docs/TEST_METHODS.md` 与当期计划，本文是索引与读法，不是正本。
 
 ---
 
@@ -13,7 +13,7 @@
 | 档位 | 定义 | 例 |
 | --- | --- | --- |
 | 全自动 | 有门禁腿或脚本按该约束判红，人不必先做任何判断 | `state-freshness` 判 `TWO_CURRENT_AUTHORITY`（`scripts/ci-pr-gate.mjs`:2439） |
-| 部分 | 有脚本覆盖面，但只覆盖该约束的一个切面，或需人先抓取快照/身份等前提 | C5 的 porcelain 快照需操作方先抓（`scripts/verify-zero-core.mjs`:41-46） |
+| 部分 | 有脚本覆盖面，但只覆盖该约束的一个切面，或需人先抓取快照/身份等前提 | C5 的 porcelain 快照需操作方先抓（`scripts/verify-zero-core.mjs`:504） |
 | 无自动判定 | 只有散文规则；判定依赖 reviewer 对照原文、发布裁决、或计划自身的执行协议 | "是否需要 host 源码改动"是语义判断（`AGENTS.md`:6） |
 
 三档之分是**设计事实**，不是缺陷。一条约束没有自动判定，通常是因为它的对象是**人的行为**（等待、评审独立性、汇报纪律）或**语义判断**（是否构成"放宽"、是否真的需要 patch），而不是因为门禁遗漏了它。
@@ -22,7 +22,7 @@
 
 | 类别 | 条数 | 全自动 | 部分 | 无自动判定 |
 | --- | --- | --- | --- | --- |
-| A · `CORE PATCH BUDGET = 0` 与 upstream 边界 | 14 | 3 | 2 | 9 |
+| A · 主机 seam（R1–R3）与 upstream 边界 | 14 | 3 | 2 | 9 |
 | B · git / 分支 / worktree 纪律 | 12 | 2 | 1 | 9 |
 | C · 只追加与历史不可变 | 6 | 3 | 2 | 1 |
 | D · 文档约束 | 16 | 10 | 0 | 6 |
@@ -39,39 +39,55 @@
 
 ---
 
-## 2. 专章一：`CORE PATCH BUDGET = 0` 的完整表达
+## 2. 专章一：主机 seam —— `CORE PATCH BUDGET = 0` 的退役与 R1–R3
 
-### 2.1 它约束的是树，不是想法
+### 2.1 一句口号退成了三条可判定的规则
 
-原文只有一句：
+被引用了十个月的原文（2026-12-09 起退出生效表述，仅作历史保留）：
 
 > 本仓库是 DSH Team-mode 的 authoritative repository。**CORE PATCH BUDGET = 0**：upstream DSH 保持 clean，全部能力通过外部插件 + 公开 seam 提供；任何需要 upstream source patch 的路径都是阻塞（`CORE_SEAM_BLOCKER`），不是待办。
 
-锚点 `AGENTS.md`:6。三处独立表述互相印证：`AGENTS.md`:6 是总纲；`docs/ROUTER_RULES.md`:37 把它列为"不被当期计划取代、全局有效"的条款；当期计划的核心不变量第 5 条把它写进阶段约束（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:22-24，含"不 patch upstream、不把原生工具塞回 `FamilyAssembly`、不重新引入 `RequestedEffectSet`"）。
+它退役的原因不是措辞不够好，而是作为**字面断言已经为假**，且两处证伪都在仓库里：
 
-这条约束的**对象是 host 树的字节状态与依赖改写面**，不是"我们心里是否想改"。四种物理形态被禁止，全部落在可枚举的痕上：
+1. **发货的装配层关掉了上游一行。** `cordis.patch.yml`:49-50 是 `- id: spill-local` + `disabled: true`；同一份 assembly 在 `:730-731` 插入 `team-spill-local`（`dsh-agent-team/spill-local`）。宿主 checkout 的字节仍然干净（这正是 R1 保下来的东西），但"全部能力通过外部插件提供"从来不是无替换：spill 存储被整体换掉了。
+2. **设计正本自己允许 fork。** Alpha.5 ADR §D6 的标题就叫"基础设施有限 Fork，CORE_SEAM=0"（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md`:81），正文 `:83` 写"不变……`CORE PATCH BUDGET=0`"，`:85` 紧接着写"**允许**……可最小化 Fork DSH 执行基础设施插件"，并点名 `sandbox-local`、`terminal-bash`、`bash-sandbox`、`fs-sandbox`、`subprocess-local`。这两句不能同时按字面成立；退役的是口号，不是 D6 的许可。
 
-| 形态 | 可检的痕 | 判红处 |
+所以生效的不再是"预算为零"，而是三个**能判红、也不依赖人先取数**的规则（锚点 `AGENTS.md`:6）：
+
+| 规则 | 一句话 | 机器面 | 红码 |
+| --- | --- | --- | --- |
+| **R1** 宿主树永不被写 | clone / install / build / 诊断只读宿主；产物只落本仓、`DSH_HOME` profile 层与运行期组合 | C1a / C1b / C2 / C3 / C5 | `patch-package-lifecycle`、`writing-lifecycle-script`、`patch-own-source`、`patchedDependencies-own`、`dirty-git-*`、`git-snapshot-missing` |
+| **R2** 只用公开面 | 只经宿主 `package.json#exports` 进入；每个发货包必须有一条 C4 断言 | C4a–C4c + `--require-coverage` | `private-relative-escape`、`private-subpath`、`unresolved-upstream-scope`、`SEAM_C4_UNCOVERED` |
+| **R3** fork 整体替换且登记 | mode-B 替换必须一行一插件登记，含退出条件；登记了却已无人使用也是红 | `--forks` 对 `dev/engineering/forked-upstream-plugins.yaml` | `FORK_REGISTER_MISSING`、`FORK_REGISTER_UNUSED`、`FORK_REGISTER_INCOMPLETE`、`FORK_REGISTER_UNPARSEABLE` |
+
+三条规则的分工不是"三种合规姿势"，而是三个不同的问题：R1 问"宿主字节有没有被改"，R2 问"我们是从门里进还是翻墙进"，R3 问"翻墙进来的那次替换有没有留下回程票"。零 fork 之所以不能当规则，是因为它**无法被证伪**（没有机器能证明将来不会 fork），而且已经被证伪一次——可判的只能是形状。
+
+R1 的四种物理形态仍照旧被枚举（判定实现见 `scripts/verify-zero-core.mjs`:303 起，形态词汇见 `:137`）：
+
+| 形态 | 可检的痕 | 判红处（`scripts/verify-zero-core.mjs` 行号） |
 | --- | --- | --- |
-| lifecycle 脚本改写 | 项目 `package.json` 的 preinstall/install/postinstall/prepare 引用 `patch-package` | `C1a`（`scripts/verify-zero-core.mjs`:12-13） |
-| `patches/` 目录命中 host 自身包 | `*.patch` 文件名 `<name>@<version>` 的 `name` 属 host 工作区包 | `C1b`（`:14-18`） |
-| `pnpm.patchedDependencies` | 上述同一判据的声明式形态 | `C2`（`:20-24`） |
-| 写文件的 lifecycle 脚本 | 脚本串含 `pnpm patch` / `git apply` / `git am` / 原地 `sed`/`perl` / `patch` / 内联 fs 写 | `C3`（`:25-31`） |
+| lifecycle 脚本改写 | 项目 `package.json` 的 preinstall/install/postinstall/prepare 引用 `patch-package` | C1a（`verify-zero-core.mjs`:303） |
+| `patches/` 目录命中 host 自身包 | `*.patch` 文件名 `<name>@<version>` 的 `name` 属 host 工作区包 | C1b（`:289`） |
+| `pnpm.patchedDependencies` | 上述同一判据的声明式形态 | C2（`:289`） |
+| 写文件的 lifecycle 脚本 | 脚本串含 `pnpm patch` / `git apply` / `git am` / 原地 `sed`/`perl` / `patch` / 内联 fs 写 | C3（`:137`） |
 
-第五种形态走另一条腿：**import 面**。`C4a` 判相对 import 逃出插件根，`C4b` 判 bare import 走了 host 包 `exports` 之外的子路径，`C4c` 判无法解析的 `@deepseek-ai/*` scope（`scripts/verify-zero-core.mjs`:32-40）。C4 只在传 `--plugin <dir>` 时启用（`:52-56`）。
+第五种形态走 import 面：`C4a` 判相对 import 逃出插件根（与声明的 base），`C4b` 判 bare import 走了 host 包 `exports` 之外的子路径，`C4c` 判无法解析的 `@deepseek-ai/*` scope（`:425`）。C4 只在传 `--plugin <dir>` 时启用；`--require-coverage <dir>` 再把"有没有被扫"本身变成判据（`scripts/verify-zero-core.mjs`:532）。
 
-### 2.2 它允许什么：外部插件 + 公开 seam 是唯一允许路径
+### 2.2 允许什么：外部插件 + 公开 seam，以及三种已登记的例外形态
 
-"budget = 0"容易被读成"什么都不许碰"。实际允许面由同一条原文的第二半句给出：**外部插件 + 公开 seam**。可枚举的允许项：
+"budget = 0"容易被读成"什么都不许碰"。允许面由同一条原文的第二半句给出——**外部插件 + 公开 seam**——并按 R1–R3 展开成下列可枚举项：
 
-- **读** host 树。扫描器本身"reads the host tree strictly read-only and uses no upstream API at all"（`scripts/verify-zero-core.mjs`:47-49）。读、`git status`、`git log`、`git ls-remote` 都不产生痕。
+- **读** host 树。扫描器头部自述 "reads the host tree strictly read-only and uses no upstream API at all"（`scripts/verify-zero-core.mjs`:33-37）。读、`git status`、`git log`、`git ls-remote` 都不产生痕。
 - **写自己的仓库**。Team 侧的一切代码、测试、脚本、文档写在 Team 仓库内，不受此约束。
-- **通过 `exports` map 使用 host 公开面**。`exports` map 就是公开面白名单，扫描器在扫描前读遍 host 树每个非 `node_modules` 的 `package.json` 来构造它（`scripts/verify-zero-core.mjs`:35-37）。
-- **第三方依赖的 patch**。pristine upstream 自带 `patches/node-pty@…` 供 pnpm 使用，这是 upstream 自己的正当做法，扫描器报 INFO 而非 finding（`:16-18`）。
-- **不改源码的运行期组合**。组合层的东西写在 profile 侧而非 host 树内：`kit-home-guard` 腿守 kit 的 home 边界，`cordis.patch.yml` 是 last-write-wins 的配置补丁而非源码补丁。两者的机制细节属 11 篇与 30 篇。
-- **providing a seam from outside**。当期计划明写"通过公开 seam 提供 provider"（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:22-23），这是 zero budget 下**唯一**的扩展姿势。
+- **通过 `exports` map 使用 host 公开面**。`exports` map 就是公开面白名单；扫描器在扫描前读遍 host 树每个非 `node_modules` 的 `package.json` 来构造它（`scripts/verify-zero-core.mjs`:335）。这是 R2 的唯一入口。
+- **第三方依赖的 patch**。pristine upstream 自带 `patches/node-pty@…` 供 pnpm 使用，这是 upstream 自己的正当做法，扫描器对它们报 `INFO` 而非 finding（`:289`）。
+- **不改源码的运行期组合**。组合层写在 profile 侧而非 host 树内：`kit-home-guard` 腿守 kit 的 home 边界，`cordis.patch.yml` 是 last-write-wins 的配置补丁而非源码补丁。
+- **providing a seam from outside**。当期计划明写"通过公开 seam 提供 provider"（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:22-23）。
+- **整体替换 + 登记（R3 的 mode B）**。关掉一个上游行、插入一个 Team 行，只要在 `dev/engineering/forked-upstream-plugins.yaml` 有对应行且写明退出条件。当前树里这种行只有一条：`spill-local` → `team-spill-local`。
+- **在 Member 隔离域里 shadow 一个服务（R3 的 mode A2）**。`root.isolate('<service>', label)` 是公开 seam，隔离域内换实现不改宿主文件；`fs`/`subprocess`/`web`/`terminals` 四个面走这条路（`packages/runtime/team-services/src/install.ts`:499、`:507`、`:513`、`:519`），四条都在登记表里。
+- **由包的测试代码驱动 pristine 测试运行时**。这是 C4a 唯一被裁掉的形状，且要同时满足两条：import 方是 `test`/`tests`/`__tests__` 段或 `*.test.*` 文件，目标落在 `tests/deepseek-harness-test-use` 内（`scripts/verify-zero-core.mjs`:419、`:414）。它按 `INFO` 报出、不静默丢弃；同一条 import 出现在 `src/` 里照样红——当前唯一的实例是 `packages/client/test/s3-client-generation-spike.test.ts`（证据型 spike，非产品代码）。
 
-因此本约束的准确读法是：**host 树的字节不变，能力从树外接进去**。它不禁"扩展 host"，禁的是"改写 host"。
+因此本约束的准确读法是：**宿主树的字节不变，能力从树外接进去；接进去的替换要么走公开实例替换，要么整体替换并留下退出条件**。它不禁"扩展 host"，禁的是"改写 host"与"未经登记的整体替换"。
 
 ### 2.3 `CORE_SEAM_BLOCKER` 的判据
 
@@ -83,7 +99,9 @@
 4. **证明无既有 public composition path**；
 5. **分类受影响 feature** → 停掉该 feature。
 
-锚点 `docs/ROUTER_RULES.md`:190。第 4 步是这条判据的重心：它要求先证明"现有公开面确实拼不出来"，而不是"我没找到"。少了这一步，"我觉得得改 upstream"就变成了对 zero budget 的绕过。
+锚点 `docs/ROUTER_RULES.md`:190。第 4 步是这条判据的重心：它要求先证明"现有公开面确实拼不出来"，而不是"我没找到"。少了这一步，"我觉得得改 upstream"就变成了对 R1 的绕过。
+
+R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须改宿主源码才有救"，R3 说"这里不改宿主源码、用整体替换顶上，但替换是债，退出条件写清楚"。一个 fork 若写不出退出条件，它不是被批准的方案，而是一笔丢了发票的债。
 
 停掉 feature 之后仍有继续空间：不阻塞 Gate 出口判据的 `CORE_SEAM_BLOCKER` 不单独停下来等用户——按 §5.1 记录、停掉受影响 feature 后，继续其他不受影响的任务，并入下一次用户汇报（`docs/ROUTER_RULES.md`:237）。
 
@@ -111,20 +129,22 @@
 
 ### 2.5 什么不算违反
 
-这一节是本章的重点。以下场景**真实发生过或真实可发生**，且都不构成对 `CORE PATCH BUDGET = 0` 的违反：
+以下场景**真实发生过或真实可发生**，且都不构成对 R1–R3 的违反：
 
 | 场景 | 为什么不算 | 依据 |
 | --- | --- | --- |
-| 读 host 树任意文件（含源码、`dist`、`node_modules`） | 约束对象是写，不是读；扫描器自己就是纯读的 | `scripts/verify-zero-core.mjs`:47-49 |
-| 在 host 树里跑 `git status` / `git log` / `git ls-remote` | 不改变工作树字节 | 同上；C5 的判据是 porcelain/diff 前后为空（`:41-46`） |
-| 用 `node <脚本>.mjs` 形式包装 lifecycle 脚本 | C3 只认改写标记，包装器不带标记 | `scripts/verify-zero-core.mjs`:29-31 |
-| 第三方依赖的 `patches/` 条目 | upstream 自己的正当做法，报 INFO | `:16-18`、`:22-24` |
+| 读 host 树任意文件（含源码、`dist`、`node_modules`） | 约束对象是写，不是读；扫描器自己就是纯读的 | `scripts/verify-zero-core.mjs`:33-37 |
+| 在 host 树里跑 `git status` / `git log` / `git ls-remote` | 不改变工作树字节；C5 要比对的是 porcelain/diff 快照 | `:504` |
+| 用 `node <脚本>.mjs` 形式包装 lifecycle 脚本 | C3 只认改写标记，包装器不带标记 | `:137` |
+| 第三方依赖的 `patches/` 条目 | upstream 自己的正当做法，报 INFO | `:289` |
 | 在 Team 仓库里放一个 host 的 pristine clone | 那是测试运行时（`AGENTS.md`:44 的 `tests/` 行），不是被改写的 host | `docs/TEST_METHODS.md`:11 |
-| 用 `--exclude <name>` 跳过目录 basename | 是扫描范围参数，用于避免 fixture 树自匹配 | `scripts/verify-zero-core.mjs`:52-56 |
+| 用 `--exclude <name>` 跳过目录 basename | 扫描范围参数，用于避免 fixture 树自匹配 | `:164` 起 |
 | 组合层的 `cordis.patch.yml` | 配置补丁落在 profile 侧，不写 host 源码 | `AGENTS.md`:6 的"外部插件 + 公开 seam" |
 | 给 upstream 提 issue / 提 PR | 提案不是 patch；约束禁的是在本仓内 patch upstream | `docs/ROUTER_RULES.md`:37 |
+| 关掉一行上游、插入 Team 行并登记退出条件 | 这是 R3 的合规形态（mode B），不是 R1 违反 | `cordis.patch.yml`:49-50、`dev/engineering/forked-upstream-plugins.yaml` |
+| Member 隔离域里 shadow `fs`/`subprocess`/`web`/`terminals` | 公开 `isolate` seam，宿主文件未动，且已登记 | `packages/runtime/team-services/src/install.ts`:499 |
 
-反过来，三个容易被当成"不算"、实际算违反的场景：在 host 树里跑一次格式化（porcelain 变非空，C5 红）；把 host 的包复制进来再改（vendored 改版，`AGENTS.md`:50 明禁）；把 `patch-package` 挂到 Team 自己的 `package.json` 上去改 host（C1a 直接命中）。
+反过来，四个容易被当成"不算"、实际算违反的场景：在 host 树里跑一次格式化（porcelain 变非空，C5 红）；把 host 的包复制进来再改（vendored 改版，`AGENTS.md`:50 明禁）；把 `patch-package` 挂到 Team 自己的 `package.json` 上去改 host（C1a 直接命中）；在 Team 插件里从相对路径 import 宿主源码（C4a 直接命中，测试代码驱动 pristine 测试运行时是唯一例外）。
 
 ### 2.6 为什么是"阻塞"而不是"待办"
 
@@ -134,17 +154,20 @@
 2. **举证责任不同**。待办只需要一句描述；阻塞需要七项举证 + "不改宿主时最好的替代"（`OWNER-DECISIONS-20261207.md`:6）。
 3. **可解除性不同**。阻塞的解除需要用户介入或上游补齐 seam；待办只需自己动手。把它写成待办，等于把一个需要外部条件的判断伪装成内部工作量。
 
-若把 zero budget 读成"待办"，最常见的退化路径是：先 patch 一下让测试变绿，再承诺以后改。这条路径在物理上被 C1–C3 拦住，在叙述上被"禁止在 Team 仓库内 patch upstream"拦住（`docs/ROUTER_RULES.md`:37）。
+若把"不改宿主"读成"待办"，最常见的退化路径是：先 patch 一下让测试变绿，再承诺以后改。这条路径在物理上被 C1–C3 拦住，在叙述上被"禁止在 Team 仓库内 patch upstream"拦住（`docs/ROUTER_RULES.md`:37）。趁着阻塞叙事退化的第二条路径是"反正允许 fork"：R3 登记表就是为这条路径准备的——不登记的替换是红，登记了却没人用的也是红。
 
 ### 2.7 机器证明的边界
 
-`scripts/verify-zero-core.mjs` 是这条约束的机器证明（脚本头部自述 "the executable form of the AGENTS.md red lines" 并列出 C1–C5，`scripts/verify-zero-core.mjs`:2-10）。它的能力边界必须说清：
+`scripts/verify-zero-core.mjs` 是 R1–R3 的唯一机器面（脚本头部自述"the executable form of the host-seam rules"并逐条列出 R1/R2/R3 与红码，`scripts/verify-zero-core.mjs`:2-30）。它的能力边界必须说清：
 
-- 覆盖 **C1a / C1b / C2 / C3**（host 树单独扫）与 **C4a–C4c**（需 `--plugin`）；**C5** 只比对由操作方抓好的 status/diff 快照，脚本自己不取数（`:41-46`）。
-- 它**只读**、不 spawn 子进程、不依赖外部库，因此在 spawn 受限的沙箱里也能跑（`:47-50`）。
-- 它报 PASS 的语义是 "0 findings"，不是"证明完毕"：C4 不传 `--plugin` 时整个 import 面未被检查。
+- 覆盖 **C1a / C1b / C2 / C3**（host 树单独扫）、**C4a–C4c**（需 `--plugin`）、**R2 覆盖**（需 `--require-coverage`）、**R3 登记**（需 `--forks`）；**C5** 只比对由操作方抓好的 status/diff 快照，脚本自己不取数（`:504`）。
+- `--selftest` 是它对自己的负向控制：在 `mkdtemp()` 下造一棵合成树，逐条断言每个 finding 码都能开火，并断言两个精度负向控制（仓库内 sibling import、文档散文里的 `"@deepseek-ai/…"` 字面量）不开火。当前 21 个用例全绿（`:849`）。一条没人见过变红的检查，形状可能已经烂成安静通过——这是它存在的理由。
+- 它**只读**、不 spawn 子进程、不依赖外部库，因此在 spawn 受限的沙箱里也能跑；唯一的写操作是 `--selftest` 在系统临时目录里造 fixture 并删掉。
+- 它报 PASS 的语义是 "0 findings"，不是"证明完毕"：C4 不传 `--plugin` 时整个 import 面未被检查；`SEAM_C4_UNCOVERED` 的存在就是让"没被扫"与"扫过且干净"分开。反过来，C4a 的 `INFO C4a-exempt` 行是**已知例外**而非通过：读输出的人应当能看到它，而不是被吞掉。
+- R3 判的是**声明与装配的一致性**，不是替换的正确性：登记表能证明"关掉的行有人认领、shadow 的服务有人认领、退出条件非空"，不能证明那个替换在运行期行为正确（那是 §2 之外的产品验收面）。
+- 静态扫描看不到的东西：模板字符串里拼出来的 specifier、运行期动态 `import()`、通过 `require` 之外的反向依赖、以及"代码没变但宿主升级后语义变了"。这些仍是 reviewer 的判断面。
 
-这条脚本的门禁位置见 §5.3——它**不在**合并门的 12 条腿里。
+这条脚本的门禁位置见 §5.3——它**不在**合并门的 12 条腿里。完整的跑法是 `node scripts/devex.mjs run security`：`--selftest` → 9 个 `--plugin` + `--plugin-base .` + `--require-coverage packages` + `--forks …` 的全量判定（当前 0 findings / 6 条 C4a-exempt INFO）→ lint 身份 diff → 诊断自检。
 
 ---
 
@@ -160,7 +183,7 @@
 
 | 约束 | 算违反 | 不算违反 |
 | --- | --- | --- |
-| A-01 零预算 | 在 host 树内 `sed -i` 改一行；porcelain 非空 | 读该文件；对树跑 `git status` |
+| A-01 host 树只读（R1） | 在 host 树内 `sed -i` 改一行；porcelain 非空 | 读该文件；对树跑 `git status` |
 | A-04 lifecycle | postinstall 里含 `git apply` 或内联 `fs.writeFile` | `node <脚本>.mjs` 形式的包装 |
 | A-04 patch 目录 | `patches/` 里有命中 host 自身包的 `*.patch` | upstream 自带的第三方包 patch（INFO） |
 | A-05 公开面 | import host 包 `exports` 之外的子路径 | import `exports` 内声明的子路径 |
@@ -207,15 +230,15 @@
 
 以下九张表逐条列出编号、要点、来源锚点、自动判定状态与判定工具。"判定工具"列给的是**判红处**的名字；每条腿判什么、失败码全表、waiver 语义归 `11-gate-and-verdict-law.md`。锚点行号均已回读；标注"脚本注释"的条目，其规范正文不在本仓库。
 
-### 4.1 A · `CORE PATCH BUDGET = 0` 与 upstream 边界（14 条）
+### 4.1 A · 主机 seam（R1–R3）与 upstream 边界（14 条）
 
 | 编号 | 约束要点 | 来源锚点 | 自动判定 | 判定工具/依赖 |
 | --- | --- | --- | --- | --- |
-| A-01 | host 树保持 clean，能力经外部插件 + 公开 seam | `AGENTS.md`:6 | 全自动 | `scripts/verify-zero-core.mjs`（不在门禁腿内） |
+| A-01 | host 树保持 clean（R1），能力经外部插件 + 公开 seam | `AGENTS.md`:6 | 全自动 | `scripts/verify-zero-core.mjs` C1a–C5（不在门禁腿内） |
 | A-02 | 需 host 源码改动 = 阻塞，不是待办 | `AGENTS.md`:6 | 无自动判定 | 语义判断；物理痕迹由 A-01 覆盖 |
 | A-03 | `CORE_SEAM_BLOCKER` 七项固定格式 | `docs/ROUTER_RULES.md`:190 | 无自动判定 | 无解析器；reviewer 对照七项 |
-| A-04 | 五种 patch upstream 手段全禁 | `AGENTS.md`:50 | 全自动 | `verify-zero-core.mjs` C1a/C1b/C2/C3 |
-| A-05 | 禁 import/使用 upstream 私有/内部 API | `AGENTS.md`:50 | 全自动 | `verify-zero-core.mjs` C4a–C4c（需 `--plugin`） |
+| A-04 | 五种 patch upstream 手段全禁（R1） | `AGENTS.md`:50 | 全自动 | `verify-zero-core.mjs` C1a/C1b/C2/C3 |
+| A-05 | 禁 import/使用 upstream 私有/内部 API（R2），每个发货包须有 C4 断言 | `AGENTS.md`:50 | 全自动 | `verify-zero-core.mjs` C4a–C4c + `--require-coverage`（需 `--plugin`） |
 | A-06 | 禁 vendored 改版；禁 Team patch 进 host 树 | `AGENTS.md`:50 | 部分 | C5 需人工先抓 status/diff 快照 |
 | A-07 | 需改 host 时须给"不改 host 的最好替代" | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 | 无自动判定 | 散文规则 |
 | A-08 | 六条核心不变量（I/O 上界 ⊆ 天花板 ∩ 限制等） | `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:16-26 | 无自动判定 | host-free 臂逐条钉，无腿按名判 |
@@ -226,7 +249,7 @@
 | A-13 | CONDITIONAL 不得改写为 PASS | 同上 `:44-57` | 无自动判定 | 表格文本状态无解析器 |
 | A-14 | 明列的不在范围的放宽项不得放宽 | 同上 `:326-328` | 无自动判定 | "是否构成放宽"需人判 |
 
-A 类的结构值得注意：自动化率最低的一类，恰好是产品语义最重的一类。三条全自动（A-01/A-04/A-05）判的全是**host 树的物理痕迹**；九条无自动判定里，A-08 到 A-14 全部来自当期计划的核心不变量与阶段路线，判的是"这条工程断言是否仍然成立"。
+A 类的结构值得注意：自动化率最低的一类，恰好是产品语义最重的一类。三条全自动（A-01/A-04/A-05）判的全是**host 树的物理痕迹与 import 面**（R1 与 R2）；九条无自动判定里，A-08 到 A-14 全部来自当期计划的核心不变量与阶段路线，判的是"这条工程断言是否仍然成立"。R3 的登记面不新增条目：它判的是 A-01 的"整体替换"形态是否被认领，红码落在同一支脚本的 `FORK_REGISTER_*`。
 
 ### 4.2 B · git / 分支 / worktree 纪律（12 条）
 
@@ -447,7 +470,7 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 
 ### 5.3 一个硬事实
 
-`scripts/verify-zero-core.mjs` 证明零 patch 预算成立，但它不在 12 腿内，也不在 `dev/ci/eb3-ci-manifest.json` 里。它只在 `scripts/devex.mjs` 的 security profile 运行，因此 A-01 / A-04 / A-05 的"全自动"可运行但不在必过路径。
+`scripts/verify-zero-core.mjs` 是 R1–R3 的机器面，但它不在 12 腿内，也不在 `dev/ci/eb3-ci-manifest.json` 里。它只在 `scripts/devex.mjs` 的 security profile 运行（`--selftest` + 9 包全量判定 + 登记表），因此 A-01 / A-04 / A-05 的"全自动"可运行但不在必过路径。这个缺口是**已知且被写下来的**：把它变成门禁腿需要 CI 侧有一棵 pristine 宿主树，而 12 腿全部 host-free（见 §5.1 与 `11-gate-and-verdict-law.md`）。
 
 ---
 
@@ -465,3 +488,6 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 10. **标记基线数（5,529 行 / 17,439 次 / 922 文件）取自 CANON §2，未重跑 `npm run check:markers` 核实。** H 类的判定机制我回读了脚本，但数值本身是引用而非实测。
 11. **未核对 `packages/tools` 与产品侧的 15 个工具实现。** 本文不需要该数字；若读者需要工具面约束，见 `22-capabilities-and-tool-io.md`。
 12. **A-06 的"vendored 副本"无独立扫描面。** 五种 patch 手段中第五种（vendored 改版）在 `scripts/verify-zero-core.mjs` 里没有对应检查项；本文据此说它有机器面缺口，这一判断依据的是脚本头部列举的 C1–C5 不含该面，而非发现了某个被禁用的检查。
+13. **R3 登记表的"退出条件"是声明，不是验证。** `dev/engineering/forked-upstream-plugins.yaml` 的每条退出条件都由人写成散文，扫描器只判它非空且不是 `none`/`n/a`/`tbd`（`scripts/verify-zero-core.mjs`:737）；"这个退出条件是否真的可达"仍是 reviewer 的判断面，没有任何机器读得懂那句英文。
+14. **旧 token 只活在冻结层、历史条目与代码注释里，不在生效表述里。** 改写面 = 规范性/读者面：`AGENTS.md`:6、`docs/ROUTER_RULES.md`:37、`docs/design/**`、根 `README.md`、`docs/CONVENTIONS.md`:80、`docs/INSTALL.md`:19、`docs/RELEASE.md`、`docs/TEST_METHODS.md`:142、`docs/PREVIEW-STOP-SEMANTICS.md`:8、`docs/RECOVERY.md`:91、`docs/TRIAL-GUIDE.md`:291、7 个 `packages/*/README.md` 与根 `package.json:5` 的包描述；这些位置只把旧 token 用作「已退役」的引用。原样保留面 = `docs/plans/**`（含 ADR §D6 的 `:83`）、`docs/STATUS.md` 的 dated 条目、`dev/agent-workflow/**`、`docs/trial/**`、`docs/repairs/**`、`docs/contracts/**`、`docs/alpha2-capability-completion-code-review.md`，以及 `packages/**/src`、`tests/**`、`scripts/**` 里的注释。截至 2026-12-09 全仓仍有 1813 个文件带该 token（`dev/agent-workflow/**` 1624、`docs/**` 96、`tests/**` 68、`packages/**` 22、`scripts/**` 1，`.github/**` 0）。**没有做全仓替换**：其中绝大多数是证据与历史，删改等于改写记录；代码注释不构成放行依据（判红的是 `scripts/verify-zero-core.mjs` 与 `AGENTS.md`:50 的红线），逐条改写只会把教义变更混进实现改动里。
+15. **C4a 的测试运行时例外只核到当前唯一实例。** 例外判据（测试段 + 目标落在 `tests/deepseek-harness-test-use` 内）由 `scripts/verify-zero-core.mjs`:414-425 给出，当前树上命中 1 个文件 6 条 import；是否有别的分支或分支外工作树存在同类但不满足判据的形状，未核。

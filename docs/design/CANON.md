@@ -143,7 +143,7 @@
 | `27-execution-plane.md` | 两条执行路径、sandbox/OS、assurance | 权限层级 |
 | `28-persistence-and-authority.md` | 存储域/表/日志/世代/权威快照 | 对象语义 |
 | `29-remote-and-ui.md` | remote 面、UI 面、身份呈现 | 执行面 |
-| `30-host-seams.md` | upstream 公开 seam、CORE PATCH BUDGET = 0 的落地方式、阻塞判据 | 产品行为 |
+| `30-host-seams.md` | upstream 公开 seam、R1–R3 的落地链路、fork 登记、阻塞判据 | 产品行为 |
 | `40-implementation-status.md` | 逐条"设计声称 vs 代码实际"状态表 | 差异归因 |
 | `41-audit-findings.md` | 差异归类、最危险项、未接线清单 | 逐条表（那是 40） |
 

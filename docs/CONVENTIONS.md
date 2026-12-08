@@ -77,7 +77,7 @@ known. Open a ruling and record it; until then the name is frozen:
   `scripts/switch-authority.mjs` writes those).
 
 If a needed change falls outside these deliverables, **stop and report**; do not widen the
-batch. `CORE PATCH BUDGET = 0` and the [AGENTS.md](../AGENTS.md) red lines are unchanged.
+batch. R1–R3 and the [AGENTS.md](../AGENTS.md) red lines are unchanged.
 
 ## 5. Review checklist for a future change
 

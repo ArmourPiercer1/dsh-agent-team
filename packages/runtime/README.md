@@ -3,8 +3,9 @@
 Written by the EB-E0/E1 documentation line. A README is a **snapshot, not authority**: on
 conflict, `dev/agent-workflow/graph.yaml` and the newest `SESSION_ROUTER_LOG.md` entry win
 (`AGENTS.md`, "状态与恢复"). Capabilities here are delivered as an external plugin over public
-seams — `CORE PATCH BUDGET = 0`: nothing in this package may patch upstream DSH, use upstream
-private APIs, or carry a vendored modified upstream (`AGENTS.md`, 红线).
+seams — R1–R3: nothing in this package may patch upstream DSH, use upstream private APIs,
+or carry a vendored modified upstream; a wholesale fork must be registered in
+`dev/engineering/forked-upstream-plugins.yaml` (`AGENTS.md`, 红线).
 
 In the frozen 9-package structure (TaskDoc §11), this is the host-side assembly package.
 

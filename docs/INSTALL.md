@@ -16,7 +16,7 @@
 | Node | `^22.19.0 \|\| >=24.0.0`（repo `engines`） |
 | pnpm | `11.7.0`（repo `packageManager` pin） |
 | 模型 | 目标机器可用的真实 provider/model + DSH 凭据（真实功能测试必需；测试世界的假模型配置不可用于真测） |
-| 红线 | 安装只触 DSH_HOME profile 层（公开 seam）；**不改 DSH 源码**（CORE PATCH BUDGET = 0，零上游补丁） |
+| 红线 | 安装只触 DSH_HOME profile 层（公开 seam）；**不改 DSH 源码**（R1–R3：宿主树只读、只用公开面、fork 须整体替换并登记） |
 
 两条安装路径：**§2 快速安装**（`dsh plugin add github:`，一条命令、**无需任何
 allowBuilds 白名单**；推荐）与 **§3 手动安装**（clone + 构建 + 手工挂载，

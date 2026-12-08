@@ -5,7 +5,7 @@
 > 适用对象：Alpha.5 Preview 的 Team 视图使用者（人类操作者）与审阅者。
 > 状态：**Preview 语义**，不是最终 release 契约；随 PD-34 证据一同提交
 > （`dev/agent-workflow/evidence/a5sf-pd34-member-stop/`）。
-> `CORE PATCH BUDGET = 0`：本语义完全建立在 shipped 的公开 RPC 上，没有 upstream 补丁。
+> **R1–R3**（旧口号「`CORE PATCH BUDGET = 0`」2026-12-09 退役）：本语义完全建立在 shipped 的公开 RPC 上，不改宿主源码，没有 upstream 补丁。
 
 ## 1. 两个不同的问题，两个不同的入口
 

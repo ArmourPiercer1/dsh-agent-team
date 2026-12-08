@@ -3,7 +3,7 @@
 Written by the EB-E0/E1 documentation line. A README is a **snapshot, not authority**: on any
 conflict `dev/agent-workflow/graph.yaml` and the newest `SESSION_ROUTER_LOG.md` entry win
 (`AGENTS.md`, 状态与恢复). Capabilities reach the host only as an external plugin over public
-seams — `CORE PATCH BUDGET = 0` (`AGENTS.md`, 红线).
+seams — R1–R3 (`AGENTS.md`, 红线).
 
 In the frozen 9-package structure (TaskDoc §11): the closed domain layer.
 

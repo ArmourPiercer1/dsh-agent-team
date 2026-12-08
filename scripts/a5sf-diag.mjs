@@ -81,7 +81,7 @@
  * Exit: 0 no finding and no gap · 1 finding / disclosed gap / undecidable call ·
  *       2 REFUSED (usage, missing input, invalid JSON, no call rows, locator algebra unavailable).
  *
- * CORE PATCH BUDGET = 0: reads tracked repo sources and the input path only; no Host
+ * R1: reads tracked repo sources and the input path only; no Host
  * boot, no port, no DSH_HOME, no network, no writes.
  *
  * @module scripts/a5sf-diag

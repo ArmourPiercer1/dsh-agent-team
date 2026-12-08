@@ -67,7 +67,7 @@ legacy 把团队成员的生命周期摊在 Team SessionEvent 流里——成员
 
 **第三句：禁止新增 Team-specific DSH SessionEvent 词汇。**`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:60` 是一句禁令，不是建议。配套的 `:1028-1030` 解释了为什么控制面必须独立于 DSH SessionEvent：控制面的语义（approval、intervention、escalation）在宿主的 session 事件词汇里没有对应物，硬塞进去就等于把 Team 语义借宿主的词说，一旦宿主改词就全错。
 
-还有一条元规则，它后来成了整个仓库的宪法级约束：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:86`——「不得先打临时 core patch 再『以后清理』」。这句话在今天的机器表达是 `CORE PATCH BUDGET = 0` 与 `CORE_SEAM_BLOCKER` 这对词：任何需要改 upstream 源码才能落地的路径是**阻塞**，不是待办。
+还有一条元规则，它后来成了整个仓库的宪法级约束：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:86`——「不得先打临时 core patch 再『以后清理』」。这句话此后的形态是一组规则：2026-12-09 之前写作口号「`CORE PATCH BUDGET = 0`」加 `CORE_SEAM_BLOCKER`，之后写作 R1–R3 加 `CORE_SEAM_BLOCKER`（退役理由见 `10-constraints.md` §2.1）；两种写法下，任何需要改 upstream 源码才能落地的路径都是**阻塞**，不是待办。
 
 包结构也是这一天冻的。`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:741` 把 9 个包（`contracts / domain / storage / runtime / tools / remote / client / legacy / testkit`）与它们的归属一次钉死：policy / compatibility / Blueprint 归 `packages/domain/**`，TeamDomain 归 `packages/storage/**`，Binder / Activation / Projection 归 `packages/runtime/**`。这条规则的价值不在于"分了 9 个包"，而在于**它规定了什么东西该出现在哪个包里**，从而让后面每个阶段都能问一句"这个新概念归谁"。
 
@@ -88,7 +88,7 @@ legacy 把团队成员的生命周期摊在 Team SessionEvent 流里——成员
 
 1. **sidecar 耐久权威。**每一次权限治理的写入都落在 TeamDomain 里（Alpha.4 之后具体是 ledger 加 overlay），没有一次退回事件流。
 2. **两平面分离。**控制面独立于 DSH SessionEvent，这条在 Alpha.6 的 ReviewCapability 里被再次当作前提使用（`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:98` 那个 `ReviewCapability` 接口，仍然只认 Case/leg，不认 session 事件）。
-3. **`CORE PATCH BUDGET = 0`。**它从一句元规则变成了机器核验项（`docs/alpha2-capability-completion-code-review.md:203` 点名 `scripts/verify-zero-core.mjs`）。沙箱优先阶段要 fork 执行基础设施插件时，这条约束没有被取消，而是被重新划线：模型可见的 `ToolDefinition` 一律不许 fork，基础设施插件在具名缺口下允许有限 fork（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:85`）。
+3. **宿主 seam 的零改写。**它从一句元规则变成了机器核验项（`docs/alpha2-capability-completion-code-review.md:203` 点名 `scripts/verify-zero-core.mjs`）。这条约束的原名是「`CORE PATCH BUDGET = 0`」，于 2026-12-09 退役为 R1–R3（退役理由见 `10-constraints.md` §2.1；旧名在冻结层与本段按原样保留）。沙箱优先阶段要 fork 执行基础设施插件时，这条约束没有被取消，而是被重新划线：模型可见的 `ToolDefinition` 一律不许 fork，基础设施插件在具名缺口下允许有限 fork（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:85`），且这类 fork 自 Retire 日起必须整体替换并登记（`dev/engineering/forked-upstream-plugins.yaml`）。
 4. **9 包归属规则。**Alpha.4 让 `AuthorityEnvelope`、matcher AST、effective-ceiling 格都进 `packages/domain`，runtime 只做 adapter（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1090`）——这正是对 `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:741` 的一次具体执行，不是新规则。
 
 ### 2.5 补记：一个容易被漏掉的决定——冻结发生在 mint 时
