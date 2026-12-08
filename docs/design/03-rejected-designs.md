@@ -1,5 +1,6 @@
 # 03 被否决、撤回与被取代的设计
 
+> 承载的登记行：本卷逐条给出「某设计被否决」的证据与现行替代，对应 `04-decision-register.md` 同主题行的「被取代的历史版本」列（T1–T9）；本卷不承载任何行的「当前裁决」。
 本文覆盖：Team mode 设计史上被**否决**、**撤回**或**取代**的设计项，逐条给出主张、出处锚点、原文否决理由、
 否决者与现行替代指向。非范围：现行设计本身（见 `docs/design/` 各篇）、代码实现状态（见 `40-implementation-status.md`）、
 门禁与判词机制（见 `11-gate-and-verdict-law.md`）、现存设计文档清单（见 `02-design-inventory.md`）。
@@ -11,7 +12,7 @@
 ## 读法：三种强度、五栏、以及判定顺序
 
 **五栏**。每个条目固定五栏：**主张**（一句话）、**出处**（提出该设计的锚点）、**否决理由**（原文引用 + 锚点）、
-**否决者**（用户裁决 / ADR / 计划 / 冻结文档 / 机器强制）、**现行替代**（指向 `docs/design/` 哪一篇）。
+**否决者**（用户裁决 / ADR / 计划 / 历史基线 / 机器强制）、**现行替代**（指向 `docs/design/` 哪一篇）。
 五栏缺一栏即视为未完成条目。
 
 **三种强度**，不可混写：
@@ -25,11 +26,11 @@
 强度的判定顺序是**显式 precedence > 后修 > 代际**。Alpha.4 ADR 自带的全局优先级把这条写成硬规则：
 "**A5 > A4 > A3 > A2 > A1 > the amendment-free body**"（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:848`），
 并同时规定"撤销限制的读法一定是错的"（同文件 `:849`）。因此凡本文判"取代"，先看有没有这种次序条款；
-没有次序条款、只有两代文本并存时，按 CANON §4 的代际框架（语义层 → 阶段设计层 → 形状层）判断，
-并写明"哪一代的哪一层"（`docs/design/CANON.md:87-103`）。
+没有次序条款、只有两代文本并存时，按 last decision wins 判：取各自决策日期，晚者胜；日期不可判定时按载体级别兜底，
+仍判不了写"未裁决冲突"（`AGENTS.md:27`、`:33`）。
 
-**否决者与权威序不是同一件事**。冻结的 20260829 四份文档属语义层，`docs/plans/active/` 属执行计划层；
-一条设计被计划层否决、而语义层从未表态时，本文写"计划层否决"，不写成"语义层否决"。
+**否决者与权威序不是同一件事**。四份 20260829 文档是历史基线，`docs/plans/active/` 是执行计划；两者都不因所在层获得等级，只按裁决日期排序。
+一条设计被计划否决、而 20260829 基线从未表态时，本文写"计划裁决"，不写成"基线否决"。
 
 **一条纪律**：本文只写否决关系，不写现行设计内容。要让读者知道"现在是什么"，看第五节索引表的替代指向。
 
@@ -53,13 +54,13 @@ coordination facts as Team-specific DSH SessionEvents … written into the upstr
   live in the TeamDomain durable sidecar (TeamLedger / operation journal), never in session events."
   （`packages/contracts/src/legacy-vocabulary.ts:13-15`）
 - "Team mode itself defines NO team session event names in this contract."（`packages/contracts/src/legacy-vocabulary.ts:26-27`）
-- 冻结语义层把它写成不变量 #42："**禁止新增 Team-specific DSH SessionEvent vocabulary。**"
+- 20260829 基线把它写成不变量 #42："**禁止新增 Team-specific DSH SessionEvent vocabulary。**"
   （2026-12-08 复核 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2897`），并在 §14.2 的对象表里
   逐行对照："为 Team 新增 `team-session/*`、`team-instance/*` 等 DSH SessionEvent"对"**禁止新增 Team-specific
   DSH SessionEvent vocabulary**"（同文件 `:60`）。
 
-**否决者**：冻结 Architecture 不变量 #42（语义层）+ 仓库红线
-（`AGENTS.md:51`：不得把 legacy Team SessionEvent 词汇当 Team-mode 权威）+ 合同层机器强制。
+**否决者**：20260829 基线不变量 #42（历史裁决）+ 仓库红线
+（`AGENTS.md:76`：不得把 legacy Team SessionEvent 词汇当 Team-mode 权威）+ 合同层机器强制。
 
 **机器强制的形态**：这五个名字被降级为**探测词汇**，只用于只读 legacy import 路径识别历史记录，任何经 Team-mode
 表面发射同名事件的尝试都以 `LEGACY_TEAM_SESSION_EVENT_REJECTED` 失败（`packages/contracts/src/legacy-vocabulary.ts:21-27`
@@ -182,8 +183,8 @@ record; normalise its wording, never its fact."（`:18-19`）。
    `scripts/check-temporary-markers.mjs` 把观测到的 `(marker, file, kind)` 计数与
    `dev/engineering/vocabulary-baseline.json` 比对，增长即 `MARKER_NEW`，消失即 `MARKER_STALE_BASELINE`，
    "There is no percentage threshold"，`--write-baseline` 拒绝增长，必须 `--allow-growth="<reason>"` 并把理由与
-   ISO 日期写进 `growth_waivers`（`docs/CONVENTIONS.md:21-27`）。基线规模是 5,529 行 / 17,439 次 / 922 文件
-   （`dev/engineering/vocabulary-baseline.json`，数字复述见 `docs/design/CANON.md:56`）。
+   ISO 日期写进 `growth_waivers`（`docs/CONVENTIONS.md:21-27`）。基线规模是 926 文件 / 17,715 次 / 14 条
+   `growth_waivers`（`dev/engineering/vocabulary-baseline.json`，数字复述见 `docs/design/CANON.md:60`）。
 2. **"把既有标记名改掉"这一半未裁**，属不可逆改名，须 owner 逐项放行（`docs/CONVENTIONS.md:66-69`）。
 
 **为什么改名这一半要单独裁**：preset id 与蓝图字段键被身份哈希绑定——"`contentHash` and durable
@@ -223,7 +224,7 @@ algebra supporting broad grants with narrower restrictions"（`:44-46`）。也�
 
 **边界提醒**：这是仓库里两处**真实改名**之一；另一处是执行面三键→两轴（2.2）。除此之外
 `teamEnvelope` / `memberEnvelopes` / `permissionMutationEnvelope` / `teamHardEnvelope` / `memberIoCeilings`
-之间**没有**改名关系（`docs/design/CANON.md:78-79`，见 5.2）。
+之间**没有**改名关系（`docs/design/CANON.md:82-83`，见 5.2）。
 
 **现行替代**：`docs/design/23-permission-layers.md`（L0 的承载者与可表达性）与
 `docs/design/24-blueprint-permission-computation.md`（`teamHardEnvelope` 如何裁剪有效天花板）。
@@ -253,7 +254,7 @@ algebra supporting broad grants with narrower restrictions"（`:44-46`）。也�
 **"三键 → 两轴"的准确形状**：现行作者面闭合表是**两个**键
 `['implementationOrigin', 'executionBoundary']`（`packages/domain/blueprint/src/blueprint-v4.ts:123`），
 枚举各自封闭为四值与三值（同文件 `:124-125`）。三键被删、两轴落地，这是 CANON 认定的第二处真实改名
-（`docs/design/CANON.md:79`）。注意 D-05 文本写的是**三个**轴，第三个 `assurance` 并未进入闭合表——
+（`docs/design/CANON.md:83`）。注意 D-05 文本写的是**三个**轴，第三个 `assurance` 并未进入闭合表——
 那一处不是否决而是未裁决，见第三节。
 
 **现行替代**：`docs/design/21-blueprint-language.md`（`toolBindings[].execution` 的闭合表与"按名拒绝"文案）与
@@ -291,7 +292,7 @@ one common authority model"（`docs/plans/active/alpha4-permission-governance/AD
 结算（settlement）是三个独立耐久事实，任一不可充当其他的证明（`docs/glossary.md:14-15`）；
 授权的合法性由 `mayReview(...) AND desiredEffect <= grantCeiling(...)` 两个函数给出，而不是一次 `min()`
 （`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1070`）；
-耐久覆写是 deny-only（`docs/design/CANON.md:111-113`）。
+耐久覆写是 deny-only（`docs/design/CANON.md:128-129`）。
 
 **现行替代**：`docs/design/25-single-call-permission.md`（单次判定与一次性放行的落点）、
 `docs/design/26-lifecycle-and-control.md`（决策/消费/结算三事实的状态机）、
@@ -341,7 +342,7 @@ order does."（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-g
 **主张**：PolicyState 可以每个 `MemberInstance` 各持一个，并可以用任务阶段（`coding` / `review` / `testing`）
 直接命名。
 
-**出处**：冻结 Architecture 的 §20.1/§20.2 是对这两个读法的正面否定（逐句见下），说明它们在起草期被考虑过：
+**出处**：20260829 基线 Architecture 的 §20.1/§20.2 是对这两个读法的正面否定（逐句见下），说明它们在起草期被考虑过：
 "不应把：`coding` `review` `testing` 仅因为它们是任务阶段就包装成 PolicyState。"
 （2026-12-08 复核 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1544-1552`）。
 
@@ -355,7 +356,7 @@ order does."（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-g
 - 不变量把它写成两条独立约束："38. **PolicyState 属于 TeamSession。**"、"39. **PolicyState 只治理 runtime
   mutation，不表示 workflow progress。**"（同文件 `:2893-2894`）。
 
-**否决者**：冻结语义层（Architecture §20.1/§20.2 与不变量 #38/#39，语义唯一权威，`docs/design/CANON.md:91-92`）。
+**否决者**：20260829 基线不变量 #38/#39（历史裁决，出处 Architecture §20.1/§20.2）。
 
 **落地形态**：蓝图层只保留一个**可选**顶层族 `policyStates`（`packages/domain/blueprint/src/schema.ts:253` 出现在
 顶层封闭字段表里，`:18` 的注释写"`policyStates` (PolicyState definitions, optional)"），
@@ -376,7 +377,7 @@ order does."（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-g
 **主张**：Team 的权限能力应放在一个 `packages/permission/**` 包里（`permission/permission`、
 `permission-engine`、`tool-permission-guard` 三个子系统），作为 Team 的必备基座。
 
-**出处**：冻结开发计划 §4.14 的标题与正文——"# 4.14 `packages/permission/**`：必须 SPLIT，不得误当 Team"
+**出处**：20260829 基线开发计划 §4.14 的标题与正文——"# 4.14 `packages/permission/**`：必须 SPLIT，不得误当 Team"
 （2026-12-08 复核 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`）；fork integration branch
 里确实存在这三个子系统（同文件 `:1064-1069`），而 upstream 侧的原话是"has no packages/permission directory"
 （同文件 `:1061`）。
@@ -386,7 +387,7 @@ order does."（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-g
 P1-T2 任务目标）；同一计划的分类表把该路径的处置写作 `SPLIT`，即"不进本 repo"
 （2026-12-08 复核 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1180`）。
 
-**否决者**：冻结开发计划 §4.14 + TaskDecomposition 的 P1-T2（计划层；语义层的四份文档从未把该包列为 Team 基座）。
+**否决者**：20260829 基线开发计划 §4.14 + TaskDecomposition 的 P1-T2（两次有日期的否决）。原句"语义层的四份文档从未把该包列为 Team 基座"是以沉默作否定，按 last decision 规则不再作为理由。
 
 **本仓库的现行事实**：`git ls-files 'packages/permission*'` 命中 0 条（`git ls-files 'packages/permission*' | wc -l` 输出 0），本仓库没有该目录；
 Team 侧权限实现落在 `packages/{domain,runtime,tools}` 三处：`packages/runtime/permission-governance`、`packages/runtime/permission-lifecycle`、
@@ -549,7 +550,7 @@ ADR 只定义两个平面：审批平面与扩张平面（A1-4 整句，`docs/pl
 `teamHardEnvelope` sits beside the pre-existing, unrelated token envelopes `teamEnvelope` / `memberEnvelopes` —
 no abbreviation in docs or code."（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:839`）。
 三个信封族的归属与"NEVER read each other"的落点在 `packages/domain/blueprint/src/schema.ts:260-270`
-（`docs/design/CANON.md:70-79`）。把它们写成"同族改名"会让 L0 与操作令牌面互相污染。
+（`docs/design/CANON.md:74-83`）。把它们写成"同族改名"会让 L0 与操作令牌面互相污染。
 
 ### 5.3 `[3]` 与 `[3, 4, 5]` 是同一常量在两个时点的值
 
@@ -557,7 +558,7 @@ Alpha.4 spec 的"Alpha.4 supports Blueprint schema v3 only."与 `SUPPORTED_BLUEP
 （`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:54-58`）不是被"否决"的条文，
 而是写作时点的真值；今天的真值是 `[3, 4, 5]`（`packages/domain/blueprint/src/schema.ts:95`）。
 CANON 把这件事写成代际框架的关键事实："alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；
-今天支持 3/4/5"（`docs/design/CANON.md:101`）。因此不要把一个常量编辑读成"设计被推翻"。
+今天支持 3/4/5"（`docs/design/CANON.md:115`）。因此不要把一个常量编辑读成"设计被推翻"。
 
 ### 5.4 `schemaVersion` 有三种互不相同的用法
 
@@ -572,7 +573,7 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 
 | 条目 | 强度 | 否决者 | 现行替代 |
 | --- | --- | --- | --- |
-| legacy Team SessionEvent 词汇 | 否决 | 冻结 Architecture 不变量 #42 + 仓库红线 | `20-object-model.md`、`28-persistence-and-authority.md` |
+| legacy Team SessionEvent 词汇 | 否决 | 20260829 基线不变量 #42 + 仓库红线 | `20-object-model.md`、`28-persistence-and-authority.md` |
 | `memberId` 字段名 | 否决 | terminology 机器读列 + 合同常量 | `20-object-model.md` |
 | `permissions.default='allow'` | 否决 | Alpha.2 计划 §6.3 约束组 | `21-blueprint-language.md`、`24-blueprint-permission-computation.md` |
 | 文档版本 `1` / `2` 可运行 | 否决 | Alpha.4 迁移裁决（A1-21 / A3-11） | `21-blueprint-language.md` |
@@ -581,8 +582,8 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 | 执行面三键 `kind`/`adapterId`/`runnerId` | 否决 | CAND D-05（正式 v4 ADR 采纳） | `21-blueprint-language.md`、`27-execution-plane.md` |
 | 运行时 grant 即权限 | 否决 | ADR A1-14 + C-EB-0003/0005 | `25-single-call-permission.md`、`26-lifecycle-and-control.md` |
 | `undetermined` 作格元素（5×5 表） | 取代 | ADR A5-2（A5 > A1） | `23-permission-layers.md`、`24-blueprint-permission-computation.md` |
-| `policyStates` 早期形态 | 否决 | 冻结 Architecture §20 + #38/#39 | `23-permission-layers.md`、`21-blueprint-language.md` |
-| `packages/permission/**` 单包 | 否决 | 冻结开发计划 §4.14 + P1-T2 | `23-permission-layers.md` |
+| `policyStates` 早期形态 | 否决 | 20260829 基线 Architecture §20 + #38/#39 | `23-permission-layers.md`、`21-blueprint-language.md` |
+| `packages/permission/**` 单包 | 否决 | 20260829 基线开发计划 §4.14 + P1-T2 | `23-permission-layers.md` |
 | `assurance` 第三执行轴 | **未裁决冲突** | 无（未裁决；两侧均现行） | `21-blueprint-language.md`、`27-execution-plane.md`（并列登记） |
 
 表内每一格的锚点在上文对应小节给出，本表不重复。
@@ -591,6 +592,18 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 2.1 与 2.2 是同一份 ADR 的两处改名，5.1–5.4 四项不计入否决。
 
 ---
+
+## 七、被 last-decision 规则翻案的条目
+
+2026-12-09 的 owner 裁决推翻了本文"否决强度"判定所依赖的载体等级：读法里"显式 precedence > 后修 > 代际"的"代际"一项曾把"语义层 → 阶段设计层 → 形状层"当作裁决先后，该读法已废止。last decision wins 只看决策日期，自称冻结不构成例外（`AGENTS.md:27`、`:43`）。
+
+被翻案的是**推理方式**，不是每一条结论。逐条核对后：
+
+- **2.5 `policyStates` 早期形态**：原"否决者"栏把"冻结语义层"当作权威来源；按新规则，该结论的效力来自 20260829 Architecture §20.1/§20.2 与不变量 #38/#39 这一次**有日期的裁决**，而非它自称冻结。未发现更晚的显式取代，结论保留。
+- **2.6 单一 `packages/permission/**` 包**：原论证含"语义层的四份文档从未把该包列为 Team 基座"——这是以沉默作否定，新规则明确沉默不是废止（`AGENTS.md:32`）。结论改由 20260829 开发计划 §4.14 与 TaskDecomposition P1-T2 的有日期否决支撑；"从未列为基座"不再作为理由。
+- **1.1 legacy Team SessionEvent 词汇**：原"否决者"栏把"冻结 Architecture 不变量 #42（语义层）"与仓库红线、合同层机器强制并列。前者的层位标签已降为历史基线；结论仍由仓库红线与 `LEGACY_TEAM_SESSION_EVENT_REJECTED` 机器强制独立支撑，不依赖层位。
+
+其余条目（1.2–1.5、2.1–2.4、3.x、4.x、5.x）的否决依据均为 owner 裁决、带日期的 ADR 条款、合同常量或机器强制，未发现需要改判的条目。本文没有对未列出者逐条重判；若后续发现依赖载体等级的论证，按同一口径就地改正。
 
 ## 证据边界
 
@@ -604,17 +617,17 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 2. **`{rules: []}` 在受治 realm 的真实运行行为未实测**。本文只引 ADR 与 spec 的条款（A1-4、§7.4.1），
    没有运行受治 realm 去观察"空信封下审批仍沿阶梯上行"。复核去处：`packages/runtime/test/a4p2-ceiling-reachability.test.ts`
    系列与 `packages/runtime` 的审批链测试。
-3. **`packages/permission/**` 的 SPLIT 判定只有两侧证据**：冻结计划文本（`:1055`、`:1061`、`:1180`）与
+3. **`packages/permission/**` 的 SPLIT 判定只有两侧证据**：20260829 开发计划文本（`:1055`、`:1061`、`:1180`）与
    `git ls-files` 命中 0。本文没有追溯 fork integration branch 上那三个子系统的实际内容，也没有核它们是否被
-   legacy import 路径引用。复核去处：冻结计划 §4.14 全文（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055-1069`）与 SPLIT 判决表行（同文件 `:1180`）。
+   legacy import 路径引用。复核去处：20260829 开发计划 §4.14 全文（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055-1069`）与 SPLIT 判决表行（同文件 `:1180`）。
 4. **`policyStates` 白名单"冻结在 v1 视角"是推断不是观察**。可观察的事实是白名单不含 `teamRequirements` 与
    v2+ 新族（`packages/domain/blueprint/src/schema.ts:445-457`）；"是否有意如此"没有任何文档表态
     （本文件按推断记，无文档表态可引）。复核去处：Architecture §5.5 原文与
    `packages/domain/policy/` 的运行时视图。
-5. **标记基线的三个数（5,529 行 / 17,439 次 / 922 文件）本文未自行重算**，直接引用 CANON §2 的已核实基线与
+5. **标记基线的三个数（926 文件 / 17,715 次 / 14 条 `growth_waivers`）本文未自行重算**，直接引用 CANON §2 的已核实基线与
    `dev/engineering/vocabulary-baseline.json`。复核去处：`pnpm check:markers` 的 verdict 行与基线文件本体。
 6. **本文的"现行替代"指向同目录篇目**。篇名一律写成纯文本、不加 markdown 链接（链接只在目标确实存在时写，
-   见 `docs/design/CANON.md:43-44`）；被取代的条目指向的是本篇之外的正文，指向本身不构成复核。
+   见 `docs/design/CANON.md:47-48`）；被取代的条目指向的是本篇之外的正文，指向本身不构成复核。
 7. **本文没有覆盖的否决项**：`alpha5-sandbox-first` 阶段的工具采用矩阵里被排除的候选工具
    （`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md`）属"工具选型被排除"，不是设计被否决，
    按 CANON §6 的边界留给 `22-capabilities-and-tool-io.md`；同一规则在不同代文档里的重复表述（陈旧副本）也不是设计被

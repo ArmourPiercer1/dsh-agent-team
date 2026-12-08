@@ -1,18 +1,11 @@
 # CANON — 中心设计文档集契约（引用格式、术语正名、验收标准）
 
-<!-- authority-superseded: 2026-12-09 -->
+<!-- authority-basis: 2026-12-09 单一时间规则（last decision wins；owner 裁决，规则本身见 `AGENTS.md` §文档权威序） -->
 
-> **⚠ 2026-12-09 owner 裁决：本文下的"权威序"段落已作废，勿据此裁决。**
->
-> 本集原先按「upstream 契约 → 四份 20260829 冻结文档（自称语义唯一权威）→ `active/` → …」的**载体等级**排序，并把 `docs/design/` 定位为"不是权威层"。该排序**已被 owner 2026-12-09 裁决废止**，替换为唯一规则：
->
-> **同一主题以最晚出现的那一次决策为准（last decision wins）。** 文档自称「冻结 / final / 语义唯一权威 / 只读」不构成例外；后出现的决策覆盖先出现的决策。沉默不是废止（只有显式「取代 / 否决 / 停用」才是废止，且须写清替代出处）；同日或日期不可判定时按载体级别兜底（owner 当轮裁决 > 已合并计划/ADR/决策登记 > memo > 一次性分析），仍判不了 = OPEN 升级 owner。完整程序见 `AGENTS.md` §文档权威序。
->
-> 由此：**`docs/design/` 就是本仓唯一的权威设计集**（后续开发的设计权威在此，不在任何 `docs/plans/**`）；四份 20260829 文档降级为**历史基线 + 证据**。本文余下描述该旧排序与旧代际框架的文字**保留为历史记录**（只追加标注、不改写正文），正在按"每主题 = 当前裁决 + 出处 + 被取代历史版本"三件套重写。
-
+> **本契约已于 2026-12-09 按 owner 裁决改写。** 旧文本按「载体等级」排序（四份 20260829 文档 = 语义唯一权威、`docs/design/` 不属于权威层），该排序已废止。现行规则只有一条：**同一主题以最晚出现的那一次决策为准**；`docs/design/` 是本仓唯一的权威设计集。旧序原文与"它错在哪"见 `00-authority-and-generations.md` §1.6。
 
 本文件是 `docs/design/` 全集成文的共同契约，也是核对这批文档的判据。它固定：语言与禁止项、引用格式、
-已核实数字基线、术语正名、代际框架、权限分层骨架、文档边界矩阵、验收标准。
+已核实数字基线、术语正名、代际与三层定位、权限分层骨架、文档边界矩阵、验收标准。
 
 锚点一律相对仓库根（`packages/runtime/...`、`docs/plans/finished/...`），行号取本契约成文时的仓库快照
 `d3f5e9a47`；其它分支上文件会移动，核对时用 `git show d3f5e9a47:<path>` 取同一份内容。文件被设计文档
@@ -64,7 +57,7 @@
 | Team 工具总数 | 15（13 字面 + 2 生成） | `packages/tools/src/tools.ts:532-1341`、`:1516`、`:1526` |
 | 蓝图文档版本 | 支持 3/4/5，退役 1/2 | `packages/domain/blueprint/src/schema.ts:95`、`:148-150` |
 | 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:30-41`、`scripts/check-temporary-markers.mjs:665-742` |
-| 标记基线 | 5,529 行 / 17,439 次 / 922 文件 / 9 条 waiver | `dev/engineering/vocabulary-baseline.json`（本卷入库后重算） |
+| 标记基线 | 926 文件 / 17,715 次 / 14 条 `growth_waivers` | `dev/engineering/vocabulary-baseline.json`；数值 = 2026-12-09 本卷入库时 `node scripts/check-temporary-markers.mjs` 的 verdict 行（`files=` / `occurrences=`），重算即以此行为准 |
 | 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
 | 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
 | 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:23-34`（逐条锚点自同文件 `:206` 起） |
@@ -95,23 +88,35 @@
 - 测试口语 C1/C2/C3 定义在 `docs/glossary.md:19`（`C-EB-0009`），写法定名在 `docs/terminology.md:17`；
   `docs/TEST_METHODS.md` 里**没有**这三个词。
 
-## §4 代际框架（权限与执行相关文档必须显式声明代际）
+## §4 代际与三层定位（描述性分组，不是权威等级）
 
-权限设计是三层，任何一句权限断言都必须能回答"哪一代的哪一层"：
+设计文档按**时间**分组，不按权威等级分组。三层只回答"这份文件回答哪一类问题"，不产生优先级；优先级只有 §4.1 那一条。
 
-1. **语义层（冻结）**：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md` 起四份
-   20260829 冻结文档。只读、语义唯一权威。
-2. **阶段设计层**（按代累积，后一代不自动推翻前一代的未涉及条款）：
-   pre-alpha3 / alpha2 能力补完 / alpha4 硬治理（spec + ADR + implementation plan）/ alpha5 沙箱优先
-   （`docs/plans/memo/alpha5-sandbox-first-20261101/` 五份设计正本 + `docs/plans/active/alpha5-sandbox-first/`
-   18 份执行文件）/ alpha6。
+1. **历史基线层（20260829）**：`docs/plans/finished/` 的四份 20260829 文档（Architecture / UI / Development Plan /
+   Task Decomposition）。价值是记录当时的完整方案与被排除的选项；在它们各自被覆盖的论题上已由更晚的决策取代
+   （`AGENTS.md:43`）。引用时必须标 superseded 并指向 `04-decision-register.md` 的对应行；**不得**再写成"语义唯一
+   权威"或"冻结层在上"。
+2. **阶段设计层**（按代累积，后一代不自动推翻前一代的未涉及条款）：pre-alpha3 / alpha2 能力补完 / alpha4 硬治理（spec +
+   ADR + implementation plan）/ alpha5 沙箱优先（`docs/plans/memo/alpha5-sandbox-first-20261101/` 五份设计正本 +
+   `docs/plans/active/alpha5-sandbox-first/` 18 份执行文件）/ alpha6。这一层是裁决最密集的来源：本集 20–30 的语义多数
+   由它产生，再逐条登记进 `04-decision-register.md`。
 3. **形状层**（字段与文件形状的现行说明）：`docs/BLUEPRINT-VERSIONS.md`、
    `.agents/skills/team-blueprint-authoring/SKILL.md`、`docs/trial/trial-team.v5.yaml`、
    `docs/blueprint-authoring.md`。
 
-关键事实：alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天支持 3/4/5。
+### §4.1 跨层冲突怎么判
+
+只有一条规则：**同一主题以最晚出现的那一次决策为准**（`AGENTS.md:27`）。层只用来判断"该到哪里找"，不用来判断"谁赢"；
+同日或日期不可判定时按 `AGENTS.md:33` 的载体兜底，仍判不了 = OPEN（`04-decision-register.md` §3）。完整程序见
+`00-authority-and-generations.md` §2。
+
+### §4.2 每个引用必须同时带"哪一代"与"哪一天"
+
+alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天支持 3/4/5。
 **因此不存在任何一份旧文档同时覆盖"字段"与"语义"**——把两者放进同一篇，是本卷（`docs/design/`）成文的起点。
 形状嵌套关系 v5 ⊃ v4 ⊃ v3 成立，但**每一代的表是各自闭合的**：v5 的字段集不等于 v4 的超集语义。
+
+引用一层里的结论时，只答"哪一代"或只答"哪一天"都不是可核对的引用。
 
 ## §5 权限分层骨架（23/24/25 三篇必须共用这套层名，不得自创）
 
@@ -138,12 +143,14 @@
 | 文件 | 唯一职责 | 不要写 |
 | --- | --- | --- |
 | `README.md` | 读法、目录、权威序指针、每篇一句话 | 任何设计内容 |
-| `00-authority-and-generations.md` | 八级权威序、代际三层、六字段指针机制、文档谱系 | 逐篇摘要（那是 02） |
+| `00-authority-and-generations.md` | 单一时间规则与五条判定细节、冲突处理程序、代际三层、六字段指针机制、只追加边界、各篇职责 | 逐主题裁决（那是 04）、逐篇摘要（那是 02） |
 | `01-design-history.md` | 设计主线四阶段与每次转折的原因 | 代码状态 |
 | `02-design-inventory.md` | 现存设计文档总目录：逐文件登记职责/状态/被谁取代 | 历史叙述 |
 | `03-rejected-designs.md` | 否决/撤回/取代清单及否决理由 | 现行设计 |
+| `04-decision-register.md` | 逐主题（T1–T12）台账：当前裁决 + 出处 + 被取代历史版本；OPEN 清单；覆盖缺口 | 机制说明（那是 00）、实现状态（那是 40/41） |
 | `10-constraints.md` | 104 条约束全量 + 无自动判定的 48 条清单 | 门禁机制细节（那是 11） |
 | `11-gate-and-verdict-law.md` | 12 腿、verdict 语言、waiver、证据界、验收等级 | 单条产品约束正文 |
+| `12-delivery-and-release.md` | 交付与发布：分支与 tag 纪律、候选冻结、trial/release 两线、支持宿主声明面、提升环 | 门禁腿（那是 11）、宿主 seam（那是 30） |
 | `20-object-model.md` | 四个概念（TeamBlueprint/TeamSession/TeamDomain/MemberInstance）与不变量 | 蓝图字段表 |
 | `21-blueprint-language.md` | v3/v4/v5 全部字段、闭合表、解析分派、禁则 | 权限语义（引 23-25） |
 | `22-capabilities-and-tool-io.md` | capabilities、15 个工具、工具 IO 上界与 spill | 调用判定 |
@@ -169,13 +176,14 @@
 7. 没有 markdown 链接指向未确认存在的文件。
 8. 没有裸标记词出现在标题、路径、标识符位置（标记家族清单与豁免规则见 `docs/CONVENTIONS.md:30-41`）；
    若必须提到族名，同一行带 ISO 日期（如 `2026-12-08: …`）。
+9. 每篇篇首标明自己承载哪些登记行（`04-decision-register.md` 的 `T<n> #<m>` 形式）；不承载任何登记行的篇必须写明原因。
 
 ## §8 文档集形态
 
-- 编号 00–41 共 19 篇正文；加 `README.md` 与本契约（`CANON.md`，不自计为篇）共 21 个文件。逐篇职责见 §6 的边界矩阵，`README.md` 是索引与读法，不含设计内容。
-- 19 篇正文与 `README.md` 都以"范围/非范围"开头、以 `## 证据边界` 收尾；本契约是判据而非正文，以 §7 自检清单与 §8 形态条款自约束，不设 `## 证据边界`。`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
+- 编号 00–41 共 21 篇正文（00–04 / 10–12 / 20–30 / 40–41）；加 `README.md` 与本契约（`CANON.md`，不自计为篇）共 23 个文件。逐篇职责见 §6 的边界矩阵，`README.md` 是索引与读法，不含设计内容。
+- 21 篇正文与 `README.md` 都以"范围/非范围"开头、以 `## 证据边界` 收尾；本契约是判据而非正文，以 §7 自检清单与 §8 形态条款自约束，不设 `## 证据边界`。`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
 - 锚点只写仓库根相对路径加行号；不写绝对路径，不写指向未确认存在目标的 markdown 链接。
-- 行号以本卷当前所在提交为准；代码与脚本面在该提交上与 `d3f5e9a47` 内容相同，跨分支复核仍用 `git show d3f5e9a47:<path>`。`AGENTS.md` 的行号按入库后的树计（新增 `docs/design/` 目录行使其后各行 +1）。
-- 与 `AGENTS.md` 的文档权威序冲突时以权威序为准；本契约不构成新的权威层。
+- 行号以本卷当前所在提交为准；代码与脚本面在该提交上与 `d3f5e9a47` 内容相同，跨分支复核仍用 `git show d3f5e9a47:<path>`。`AGENTS.md` 的行号按 PR #892（权威序改写）之后的树计：权威序段位于 `:25-47`。
+- 本契约不生产设计裁决，只规定各篇怎么写、怎么核；权威规则本身在 `AGENTS.md` §文档权威序，本契约只镜像它并指向它。
 - 数字只认 §2；历史轮次、试验标记等考古陈述必须同句带 ISO 日期（如 `2026-12-08: …`）。
 - 勘测底稿不随集交付。

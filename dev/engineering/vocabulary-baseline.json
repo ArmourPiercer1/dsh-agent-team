@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "1a4149ecc8ce509658e0be5cb4bdafb0afd6cbd3",
+  "generated_from": "afc48fdfa21f0c9c4d36ccae38e5444bca218c9d",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 386,
+        "files": 388,
         "path": 62,
-        "identifier": 1292,
-        "prose": 421,
-        "occurrences": 1775
+        "identifier": 1344,
+        "prose": 423,
+        "occurrences": 1829
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -132,7 +132,7 @@
           "identifier": 2
         },
         "docs/design/00-authority-and-generations.md": {
-          "identifier": 14
+          "identifier": 10
         },
         "docs/design/01-design-history.md": {
           "identifier": 17
@@ -143,8 +143,15 @@
         "docs/design/03-rejected-designs.md": {
           "identifier": 24
         },
+        "docs/design/04-decision-register.md": {
+          "identifier": 53,
+          "prose": 2
+        },
         "docs/design/11-gate-and-verdict-law.md": {
           "identifier": 1
+        },
+        "docs/design/12-delivery-and-release.md": {
+          "identifier": 4
         },
         "docs/design/20-object-model.md": {
           "identifier": 23
@@ -186,7 +193,7 @@
           "identifier": 38
         },
         "docs/design/CANON.md": {
-          "identifier": 5,
+          "identifier": 4,
           "prose": 2
         },
         "docs/migration/legacy-behavior-inventory.md": {
@@ -1268,11 +1275,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 379,
+        "files": 381,
         "path": 151,
-        "identifier": 7228,
+        "identifier": 7236,
         "prose": 192,
-        "occurrences": 7571
+        "occurrences": 7579
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1392,8 +1399,14 @@
         "docs/design/03-rejected-designs.md": {
           "identifier": 5
         },
+        "docs/design/04-decision-register.md": {
+          "identifier": 6
+        },
         "docs/design/11-gate-and-verdict-law.md": {
           "identifier": 1
+        },
+        "docs/design/12-delivery-and-release.md": {
+          "identifier": 2
         },
         "docs/design/22-capabilities-and-tool-io.md": {
           "identifier": 1
@@ -2619,11 +2632,11 @@
     },
     "p4t6": {
       "totals": {
-        "files": 115,
+        "files": 116,
         "path": 35,
-        "identifier": 360,
+        "identifier": 363,
         "prose": 243,
-        "occurrences": 638
+        "occurrences": 641
       },
       "files": {
         "census-art/census-run.txt": {
@@ -2757,6 +2770,9 @@
         },
         "docs/design/03-rejected-designs.md": {
           "identifier": 2
+        },
+        "docs/design/04-decision-register.md": {
+          "identifier": 3
         },
         "docs/design/11-gate-and-verdict-law.md": {
           "identifier": 1
@@ -3048,11 +3064,11 @@
     },
     "ute": {
       "totals": {
-        "files": 231,
+        "files": 232,
         "path": 140,
-        "identifier": 1710,
+        "identifier": 1715,
         "prose": 0,
-        "occurrences": 1850
+        "occurrences": 1855
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3128,6 +3144,9 @@
         },
         "docs/design/03-rejected-designs.md": {
           "identifier": 2
+        },
+        "docs/design/04-decision-register.md": {
+          "identifier": 5
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 3
@@ -5399,11 +5418,11 @@
     },
     "trial.n": {
       "totals": {
-        "files": 16,
+        "files": 18,
         "path": 0,
-        "identifier": 314,
+        "identifier": 317,
         "prose": 0,
-        "occurrences": 314
+        "occurrences": 317
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -5423,6 +5442,12 @@
         },
         "docs/TRIAL-GUIDE.md": {
           "identifier": 106
+        },
+        "docs/design/04-decision-register.md": {
+          "identifier": 1
+        },
+        "docs/design/12-delivery-and-release.md": {
+          "identifier": 2
         },
         "docs/trial/TRIAL-REPORT.md": {
           "identifier": 32
@@ -5601,6 +5626,20 @@
         "ute"
       ],
       "files": 6
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "docs/design/04 and 12 quote historical plan filenames, blueprint key names and the .50 trial tag verbatim as evidence of past rulings; the tokens are citations, not new usage",
+      "occurrences": 78,
+      "entries": 9,
+      "markers": [
+        "a5sf",
+        "p4t6",
+        "trial.n",
+        "ute",
+        "vNext"
+      ],
+      "files": 2
     }
   ]
 }
