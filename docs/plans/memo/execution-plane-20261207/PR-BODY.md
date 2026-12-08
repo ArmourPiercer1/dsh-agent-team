@@ -11,7 +11,22 @@
 > 11 个主问题已全部裁决（04），另新增 S1–S13 十三个细化裁决点（04 补充节）；
 > 三份核查文档落地（`07` 权限层级代码事实 / `08` 两类 ask 机制 / `09` PoC S-1 可行性）。
 
-- 设计基线：`origin/vnext/a1-cut` @ `6bd11edb9`（R158）
+
+### 0. 开发用的中心文档集（唯一开发依据）
+
+实施阶段只读 [`central/`](./docs/plans/memo/execution-plane-20261207/central/)，它只写“要做什么”和“最容易犯的严重错误”，不含设计过程：
+
+| # | 文档 | 回答什么 |
+| --- | --- | --- |
+| 1 | [`01-BLUEPRINT-V6.md`](./docs/plans/memo/execution-plane-20261207/central/01-BLUEPRINT-V6.md) | 蓝图每个字段是什么、哪些值合法、写错报哪个码（**语法唯一权威**） |
+| 2 | [`02-EXECUTION-PLANE.md`](./docs/plans/memo/execution-plane-20261207/central/02-EXECUTION-PLANE.md) | 一次工具调用在哪个进程 / 沙箱 / 机制里执行，计划从哪来 |
+| 3 | [`03-POLICY-AND-PERMISSION.md`](./docs/plans/memo/execution-plane-20261207/central/03-POLICY-AND-PERMISSION.md) | 允许/询问/禁止由哪一层决定，运行时改权限改的是什么 |
+| 4 | [`04-ASK-AND-APPROVAL.md`](./docs/plans/memo/execution-plane-20261207/central/04-ASK-AND-APPROVAL.md) | 什么时候弹一次人审、带什么、批准后谁执行、执行几次 |
+| 5 | [`05-DELIVERY-AND-ACCEPTANCE.md`](./docs/plans/memo/execution-plane-20261207/central/05-DELIVERY-AND-ACCEPTANCE.md) | P0–P6 每步改哪些文件、每步的验收门、何时停下（**验收编号 A1–A48 唯一权威**） |
+
+- 权威序：中心文档集 > 过程档案（`01`–`11`）；集内冲突按编号小者（`01` > `02` > …）。
+- 独立审查记录（过程证据，不进开发依据）：[`reviews-central/`](./docs/plans/memo/execution-plane-20261207/reviews-central/)。
+
 - 文档入口：[`docs/plans/memo/execution-plane-20261207/README.md`](./docs/plans/memo/execution-plane-20261207/README.md)
 
 ---
