@@ -15,10 +15,10 @@
 | id | 当前裁决（压缩成一句陈述句，≤45 字，不得改写语义） | 建议归属卷 | 落点 | 置信度 | 判断依据 / 判不了的理由 |
 | --- | --- | --- | --- | --- | --- |
 | T1 #6 | 不得 import 旧 `@deepseek-ai/dsh-team*` 包，也不得复制 legacy `packages/team` 源码 | 02-design-inventory.md | §12 已不存在或已退役的路径（:292，`legacy packages/team` 行 :305） | 高 | 该卷 §12 已有一行专记该禁令，:305 原文引 `AGENTS.md:71`「禁止把它的源码复制进来」，只需补 import 一句。 |
-| T1 #7 | legacy 的 7 条全局假设 G1–G7 不得带入 vNext | 20-object-model.md | §6 与 legacy 词汇的边界（:321） | 中 | 20 §6 只覆盖其中 G3 一句（成员≠continuable subagent），「G1–G7」清单在 20–30 全卷零命中，需在该节补一句。 |
+| T1 #7 | legacy 的 7 条全局假设 G1–G7 不得带入 v-next 世代 | 20-object-model.md | §6 与 legacy 词汇的边界（:321） | 中 | 20 §6 只覆盖其中 G3 一句（成员≠continuable subagent），「G1–G7」清单在 20–30 全卷零命中，需在该节补一句。 |
 | T1 #8 | 进程内 registry/activation/pending/progress Map 只能作 cache，且必须声明 cold-safe 重建 | 28-persistence-and-authority.md | 需新增节：§5.6 进程内缓存与 cold-safe 重建 | 中 | 28 §5 只讲 §5.4 一处缓存（:383-391，权限 overlay 按代失效），`cold` 全卷零命中，现有的节无一装得下「进程内 Map 只是缓存」。 |
-| T1 #9 | B 级（REWRITE）复用必须先写 vNext 目标类型再落地，绝不反向 | 20-object-model.md | §6 与 legacy 词汇的边界（:321） | 中 | 20 §6 开篇即「语义取代＋机器拒收的双线，不是命名迁移」，复用顺序属同一边界；但「B 级 REWRITE」字样在 20–30 零命中，需在该节加一段。 |
-| T1 #10 | legacy `TeamTasks` 看板不是任务 DAG 权威，vNext 命名为 Activity | 20-object-model.md | §6 与 legacy 词汇的边界（:321） | 中 | 20 §6 是 legacy→现行词汇对照的唯一一节；`TeamTasks` 在 20–30 全卷零命中，落点需在该节补一行对照。 |
+| T1 #9 | B 级（REWRITE）复用必须先写 v-next 目标类型再落地，绝不反向 | 20-object-model.md | §6 与 legacy 词汇的边界（:321） | 中 | 20 §6 开篇即「语义取代＋机器拒收的双线，不是命名迁移」，复用顺序属同一边界；但「B 级 REWRITE」字样在 20–30 零命中，需在该节加一段。 |
+| T1 #10 | legacy `TeamTasks` 看板不是任务 DAG 权威，v-next 命名为 Activity | 20-object-model.md | §6 与 legacy 词汇的边界（:321） | 中 | 20 §6 是 legacy→现行词汇对照的唯一一节；`TeamTasks` 在 20–30 全卷零命中，落点需在该节补一行对照。 |
 | T1 #11 | 既有 legacy Team Session 只读，可读原生 Chat/Trajectory，禁止自动就地迁移 | 20-object-model.md | §6 与 legacy 词汇的边界（:321） | 中 | 20 §6 已裁 legacy SessionEvent 不是权威（:321 起），「历史 Session 只读」是同一边界的延伸；该句本身在 20–30 零命中。 |
 | T1 #13 | `context` 默认 persistent，同一 instance 继续同一 child Session；`fresh_per_delegation` 是实例创建策略 | 26-lifecycle-and-control.md | §3 同步与异步委派（:101） | 中 | 26 §3 专讲委派的会话归属；`fresh_per_delegation` 在 20–30 全卷零命中，需在该节把「实例创建策略」与「上下文切换」分开写。 |
 | T1 #14 | contracts v1 语义已冻结，变更须走 v2＋新 `schemaVersion`＋显式授权＋主代理批准 | 00-authority-and-generations.md | 需新增节：§5.6 contracts v1 冻结与 v2 变更程序 | 中 | 00 §5 的唯一职责就是「冻结与只追加边界」（:271，CANON §6 00 行），但 §5.1–§5.5（:275/:281/:289/:295/:303）逐条只覆盖五个文档目录，`contracts` 在 00 全卷零命中，v2 变更程序无处可挂。 |
@@ -42,7 +42,7 @@
 | T6 #9 | `dsh headless --session-id <team-root>` 仍是 `CORE_SEAM_BLOCKER`，未修、不得称已修 | 30-host-seams.md | §4.5 历史案例（:365） | 中 | 30 §4.5 是 blocker 案例表（现仅 PD-23/24/30），headless 属同类案例；`headless` 在 20–30 全卷零命中。 |
 | T6 #11 | 窗口裁决 W1–W6：W1/W2 按设计关闭并留 `freshCreate` 例外，W3–W6 全部 fail-closed | 26-lifecycle-and-control.md | §9 并发与竞争（:367） | 低 | 26 §9 是并发与竞争的唯一节，但六个窗口各属哪个对象（建团、注册、恢复中的哪一步）在设计集无任何记载，判不了落点。 |
 | T6 #17 | #869 根因 `MIXED`：上限修改属上游 transport = `CORE_SEAM_BLOCKER`，插件侧只结构化裸异常 | 30-host-seams.md | §4.5 历史案例（:365） | 中 | 同 T6 #9：这是 blocker 案例，30 §4.5 是唯一案例表；`512` 在 20–30 无该断言（仅 :226 等无关行号命中）。 |
-| T6 #19 | 把 fork 中旧 Team 实现冻结为只读参考 `legacy-agent-team-pre-vnext`，禁止在该分支继续开发 | 10-constraints.md | §4.2 B · git / 分支 / worktree 纪律（:256；B-05 :264） | 高 | 10 §4.2 的 B-05 已逐字写「冻结分支与冻结锚点不得移动」，本条是同一约束的另一面。 |
+| T6 #19 | 把 fork 中旧 Team 实现冻结为只读参考分支与锚点，禁止在该冻结面上继续开发 | 10-constraints.md | §4.2 B · git / 分支 / worktree 纪律（:256；B-05 :264） | 高 | 10 §4.2 的 B-05 已逐字写「冻结分支与冻结锚点不得移动」，本条是同一约束的另一面。 |
 | T7 #13 | 旧执行体系退役改为「退役先于开发」，不再证明逐族等价 | 01-design-history.md | §5.3 为什么被后段改写（:318） | 中 | 01 §5.3 记的正是阶段四（Alpha.5/6）被判据改写的几处，本条是同一阶段的一次改写；但该节现有三处改写不含本条。 |
 | T7 #14 | 计划冻结为 A0→A1→B→C→D，删除边界 146 文件 / 36,522 行 | 不进任何卷 | — | 高 | 阶段编排与删除边界是执行计划，正本在 `docs/plans/active/` 与 memo；00/T12 #15 已定计划不承载设计裁决（正主见第 3 节）。 |
 | T9 #9 | Preview 的 Stop 是 Preview 语义、不是 release 契约；会话级与成员级两个入口不得混为一谈 | 26-lifecycle-and-control.md | §6.4 超时与取消边界（:257） | 中 | 26 §6.4 是取消边界的唯一节，两个 Stop 入口属取消语义；02 §13 只有该指南的指针行（:333），不含裁决。 |
@@ -60,8 +60,8 @@
 | T11 #16 | 矩阵等级是封闭枚举，`V@B` 与等级正交，Q7 只校验等级由证据源生成 | 11-gate-and-verdict-law.md | §11.7 验收等级与四值判定（:330） | 中 | 11 §11.7 是验收等级的唯一节，等级与 `V@B` 正交属同一节的判词语义；该枚举（`LIVE-CONFIRMED` 等）全书零命中。 |
 | T11 #17 | green preflight 只表示「计划诚实且完整」，不得作为行为证据 | 11-gate-and-verdict-law.md | §11.7 验收等级与四值判定（:330） | 中 | 11 §11.7 讲「一个 PASS 表示什么」，preflight PASS 不构成行为证据属同一节；该措辞全卷零命中。 |
 | T11 #18 | 矩阵与 backlog 的文本是生成器的输入而非产物（三步仪式） | 不进任何卷 | — | 中 | 生成器仪式是矩阵文档的工程治理（EF-05），设计集无生成器节；正主为 `docs/plans/active/` 计划与 memo（第 3 节）。 |
-| T11 #19 | 冻结合同每条断言须带四类标记之一（`[OWNER-DECIDED]` 等），F1–F6 为冻结项 | 不进任何卷 | — | 中 | 四类标记是冻结实施合同的写作纪律，正本在 `ute-g1` memo §0；设计集的标记纪律是 10 §4.8 的另一套（8 个 marker family）。 |
-| T11 #20 | `packages/**` 新增文件必须在 booking 中登记文件数，否则扫描门禁红 | 不进任何卷 | — | 高 | booking 是 p4t6 扫描门禁的登记要求，正本在 `tinf-m2`/`tinf-m3` memo；设计集无该门禁。 |
+| T11 #19 | 冻结合同每条断言须带四类标记之一（`[OWNER-DECIDED]` 等），F1–F6 为冻结项 | 不进任何卷 | — | 中 | 四类标记是冻结实施合同的写作纪律，正本见 `04` §2 `T11 #19` 行出处（2026-11-20 的标记纪律 memo §0）；设计集的标记纪律是 10 §4.8 的另一套（8 个 marker family）。 |
+| T11 #20 | `packages/**` 新增文件必须在 booking 中登记文件数，否则扫描门禁红 | 不进任何卷 | — | 高 | booking 是扫描门禁的登记要求，正本见 `04` §2 `T11 #20` 行出处（两份测试基础设施 memo）；设计集无该门禁。 |
 | T11 #22 | 修复必须明示三条边界；`inferred` 与 `observed` 分开写，无证据处写 UNKNOWN | 40-implementation-status.md | §0.2 两个证据强度值（:23） | 中 | 40 §0.2 的两个强度值是同一区分（40 写「实测/静态阅读」）；三条边界不是设计事实，只有强度标注这半句有落点。 |
 | T11 #26 | `docs/design/` 21 篇里 19 篇是旧快照、2 篇新写；本轮没有为它建自动漂移门 | 02-design-inventory.md | §0 登记口径（:8） | 中 | 02 §0 已声明「行号按 2026-12-08 回读的仓库现状」（:8），快照时点与无漂移门的披露属同一节。 |
 | T11 #27 | 2026-12-09 提升头上所有门禁绿；dual check-suite 失败随关闭 #822 解决 | 不进任何卷 | — | 高 | dated 状态事实，正本是 `docs/STATUS.md` 2026-12-09 段与执行日志；设计集不承载状态快照（第 3 节）。 |
@@ -113,11 +113,11 @@
 3. **T7 #14**（A0→A1→B→C→D 计划冻结、146 文件 / 36,522 行删除边界）。正主：`docs/plans/active/alpha5-sandbox-first/` 与 memo 的 TRANSITION-PLAN。越界后果：计划冻结与删除边界属执行编排（`00` §2.6、T12 #15），写进设计集等于把一次性编排固化成设计承诺。
 4. **T11 #1**（9 个 production package 结构冻结）。正主：`AGENTS.md` §目录约定（已逐字写全 `contracts/domain/storage/runtime/tools/remote/client/legacy/testkit`）+ TaskDoc §11。越界后果：`10` 的 A 类只裁 upstream 边界与 R1–R3，包内分解属仓库布局，写进 10 会与「A 类 = 主机 seam 与 upstream 边界」的类目定义冲突。
 5. **T11 #8**（同一原因连续失败 3 次必须升级）。正主：`docs/TEST_METHODS.md` §10.4。越界后果：`10` 是 104 条全量与按类别分的九张表（CANON §2 数字基线），新增一条即改基线；本条与已有的 G-05（3 轮 review 未收敛）是不同计数对象，不能顶替。
-6. **T11 #10**（S0/S1/S2 审计严重度三分）。正主：`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:251-307`。越界后果：`41` 的分组名取自 `40` 的七个状态值，且 §7.1 明写「这不是严重性排序」；再引入一套严重度枚举会让 `41` 出现两套并行排序。
-7. **T11 #11**（G8-S 四层 DoD）。正主：`docs/plans/finished/DSH_Agent_Team_vNext_P8-S_Backend_Closure_Plan_20260831.md:340-416`。越界后果：G0–G10 门禁已被 12 腿 CI 取代（T11 #14），把退役门禁的 DoD 写进 `11` 会让判定法里出现一条无对应腿的历史条款。
+6. **T11 #10**（S0/S1/S2 审计严重度三分）。正主：`04` §2 `T11 #10` 行出处（G8 重大缺陷审计报告 `:251-307`）。越界后果：`41` 的分组名取自 `40` 的七个状态值，且 §7.1 明写「这不是严重性排序」；再引入一套严重度枚举会让 `41` 出现两套并行排序。
+7. **T11 #11**（G8-S 四层 DoD）。正主：`04` §2 `T11 #11` 行出处（P8-S 后端收束计划 `:340-416`）。越界后果：G0–G10 门禁已被 12 腿 CI 取代（T11 #14），把退役门禁的 DoD 写进 `11` 会让判定法里出现一条无对应腿的历史条款。
 8. **T11 #18**（矩阵与 backlog 文本是生成器输入）。正主：`docs/plans/active/alpha5-tool-io-governance/ALPHA5-EFFECTIVE-BACKLOG.md:60`（EF-05）+ 计划。越界后果：生成器仪式是矩阵文档的工程治理，`11` 只裁门禁与判词，写进去会与「不要写单条产品约束正文」相反——变成写工具链内部的写作流程。
-9. **T11 #19**（`[OWNER-DECIDED]` 等四类标记）。正主：`docs/plans/memo/ute-g1-20261120/README.md` §0。越界后果：`10` §4.8 已有一套 8 个 marker family 的机器面，两套标记纪律同名不同物，合并即制造「同一个词两种计数」。
-10. **T11 #20**（booking 登记文件数）。正主：`docs/plans/memo/tinf-m2-oracle-20261114/README.md`、`tinf-m3-timing-hostcache-20261114/README.md:146` + p4t6 扫描门禁。越界后果：设计集不含该门禁的腿，写进去会出现一条没有任何判定工具的「约束」，与 10 §5 的「48 条无自动判定」清单口径冲突。
+9. **T11 #19**（`[OWNER-DECIDED]` 等四类标记）。正主：`04` §2 `T11 #19` 行出处（2026-11-20 的标记纪律 memo §0）。越界后果：`10` §4.8 已有一套 8 个 marker family 的机器面，两套标记纪律同名不同物，合并即制造「同一个词两种计数」。
+10. **T11 #20**（booking 登记文件数）。正主：`04` §2 `T11 #20` 行出处（两份测试基础设施 memo，其一提 `:146`）+ booking 扫描门禁。越界后果：设计集不含该门禁的腿，写进去会出现一条没有任何判定工具的「约束」，与 10 §5 的「48 条无自动判定」清单口径冲突。
 11. **T11 #27**（2026-12-09 提升头门禁全绿）。正主：`docs/STATUS.md` 2026-12-09 (3) 段 + `SESSION_ROUTER_LOG.md`。越界后果：这是 dated 状态事实；`02` §9 已把 `STATUS.md` 定为「记录，非权威源」，搬进设计集会把它升格成裁决。
 12. **T11 #29**（本轮实际改动文档清单）。正主：`docs/STATUS.md` 2026-12-09 (5) 段。越界后果：同第 11 条；「本轮」是一次性时间限定，设计集不承载时点记录（`02` §0 的状态三值也不含「本轮」）。
 13. **T12 #11**（新仓库自己拥有哪几类文档）。正主：`AGENTS.md` §目录约定 + `docs/design/02-design-inventory.md` §6–§9 的逐文件登记。越界后果：文档所有权是仓库分工，`02` 的职责是「逐文件登记职责/状态/被谁取代」（CANON §6），写所有权会滑向历史叙述与分工裁决。
