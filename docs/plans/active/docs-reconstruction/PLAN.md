@@ -25,7 +25,7 @@
 | `docs/subsystems/`（一子系统一页 reference） | 目标位置相同；当前等价物是 `docs/design/20–30` 与包 README | 未迁移，占位在步骤 2 |
 | 决策记录 `.agents/notes/{proposed,implemented,rejected,archived}` | 同名同构，已有 6 份记录 + 前置元数据机检 | 已合规 |
 | `docs/defensive-patterns/` | 待建；当前等价物是审查结论与 `.agents/skills/` 内的判断标准 | 未迁移，步骤 3 |
-| `docs/postmortem/` | 待建；当前等价物是 `docs/plans/issue-fix/**` 的复盘 | 未迁移，步骤 4 |
+| `docs/postmortem/` | 已建：README（收口范围与结构）+ 事故首篇 2026-09-27 投影读取侧 | 首篇已迁移，其余等价物（`docs/plans/issue-fix/**` 的复盘）按步骤 4 继续 |
 | `docs/cookbook/` | 待建；当前等价物是 `docs/INSTALL*.md`、`TRIAL-GUIDE.md` 的操作段 | 未迁移，步骤 5 |
 | `docs/persistence-changes/` | 待建；当前等价物是 `docs/migration/**` 与 `docs/design/28` | 未迁移，步骤 6 |
 | `docs/upgrade-guide/` | 待建；当前等价物是 `docs/RELEASE.md`、宿主升级轮的升级计划 | 未迁移，步骤 6 |

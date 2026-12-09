@@ -5,6 +5,8 @@
 > 阶段 2（自动失效、权威 session-ownership、v6 `getReadState`、刷新协调器、
 > durable/live 拆分）在独立分支/PR 跟进，本分支不包含。
 
+> 事故复盘（跨模块因果归并，不是一手证据）：`docs/postmortem/2026-09-27-team-projection-recovery.md`。本文件保持原样，仍是这次修复过程的一手记录。
+
 ## 1. 事故形态（已脱敏）
 
 两个持久团队（A：gen 169 / 167 entries / 5 grants；B：gen 118）在晚间出现：
