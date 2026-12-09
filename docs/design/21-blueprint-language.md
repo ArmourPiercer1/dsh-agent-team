@@ -140,7 +140,7 @@
 
 ### 2.9 `toolBindings`（v4 第一族）
 
-条目闭合为 `{owner, name, authorization, io, execution}`（`blueprint-v4.ts:99-100`）。`authorization` 闭合为 `allow|ask|deny`（`blueprint-v4.ts:103`）。`io` 有三个车道 `read / write / network`（`blueprint-v4.ts:105`），其中 rw 车道的模式是 `all|restricted`，且两种模式的**允许键集不同**：`all` 只允许 `{mode, deny}`，`restricted` 允许 `{mode, allow, ask, deny}`（`blueprint-v4.ts:107-112`），注释点名这是 D-03 的"无默认值"；network 车道模式是 `allow|restricted|deny`，`default` 只允许 `ask|deny`，三种模式各自的键集也分别闭合（`blueprint-v4.ts:114-120`）。
+条目闭合为 `{owner, name, authorization, io, execution}`（`blueprint-v4.ts:99-100`）。`authorization` 闭合为 `allow|ask|deny`（`blueprint-v4.ts:103`）。`io` 有三个车道 `read / write / network`（`blueprint-v4.ts:105`），其中 rw 车道的模式是 `all|restricted`，且两种模式的**允许键集不同**：`all` 只允许 `{mode, deny}`，`restricted` 允许 `{mode, allow, ask, deny}`（`blueprint-v4.ts:107-112`），注释点名这是 D-03 的"无默认值"；network 车道模式是 `allow|restricted|deny`，`default` 只允许 `ask|deny`，三种模式各自的键集也分别闭合（`blueprint-v4.ts:114-120`）。network 车道另有一条未来兼容裁决：连接目标（DNS / IP / 域名 / URL / 端口）**只预留版本化的策略扩展接口，本轮不解析、也不承诺任何目的地白名单**；已写在文档里的 `restricted` 必须继续如实解析，不得把它当 `allow`，也不得以「反正没实现」为由静默放宽（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:37`、`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:17`）。
 
 `execution` 块的闭合集是 `{implementationOrigin, executionBoundary}`（`blueprint-v4.ts:122-123`）；`implementationOrigin` 闭合为四值 `dsh-native|team-trusted-extension|standalone-runner|remote-provider`（`blueprint-v4.ts:124`），`executionBoundary` 闭合为三值 `trusted-host|confined-subprocess|delegated-remote`（`blueprint-v4.ts:125`）。被**按名拒绝**的 v2 提案字段是 `shadowExecute`（entry）与 `kind/adapterId/runnerId`（execution）（`blueprint-v4.ts:127-131`）。
 
