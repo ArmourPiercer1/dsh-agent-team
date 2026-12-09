@@ -18,7 +18,7 @@
 
 两条路径各自对应一种无法用另一条路径补救的失败模式。进程内一侧，强制的唯一位置在工具体之外：设计把这条写成 `A5-BOUNDARY-01`——由 Team 的可信受限 Service Provider 或真实 OS 受限执行边界管理读/写/网络，不得依赖 LLM 或原生工具自行诚实声明；并明确 `service-mediated` 本质上是**部署者信任工具代码**，不隔离同进程直接 `node:fs` / `node:net` 的恶意调用（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:49`）。进程一侧，约束只能来自真实的 OS 边界：`os-confined` 仅约束真正进入受限进程及其后代的效果（同处）。过渡计划把这条限制作为已知冲突写进表里，措辞是"仅在已测条件下未观察到越界；受信 JS 不抗恶意旁路"（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:11-18`）。
 
-两条路径也不改变工具本身。`A5-NATIVE-01` 禁止修改、Fork、复制、vendor 改造或重新实现任何 DSH 模型可见原生工具 `ToolDefinition` 的业务逻辑，允许的只是通过配置、上下文服务和通用代理引用原生工具定义（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:45`）；`A5-NATIVE-02` 要求接入新执行环境时参数、返回类型、输出呈现、流、取消、错误分类、后台/终端生命周期与同版上游正向行为对照，若通用接入使个别工具不兼容，记录 UNSUPPORTED 或明确条件降级，而不是复刻工具（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:47`）。因此执行面替换的是**环境**：同一个工具体，换一个受控的 `ctx.fs`，或者换一次受限 spawn。
+两条路径也不改变工具本身。`A5-NATIVE-01` 禁止修改、Fork、复制、vendor 改造或重新实现任何 DSH 模型可见原生工具 `ToolDefinition` 的业务逻辑，允许的只是通过配置、上下文服务和通用代理引用原生工具定义（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:45`）；`A5-NATIVE-02` 要求接入新执行环境时参数、返回类型、输出呈现、流、取消、错误分类、后台/终端生命周期与同版上游正向行为对照，若通用接入使个别工具不兼容，记录 UNSUPPORTED 或明确条件降级，而不是复刻工具（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:47`）。因此执行面替换的是**环境**：同一个工具体，换一个受控的 `ctx.fs`，或者换一次受限 spawn。`leaf-process` 与 `whole-tool` 不是第三、第四种模式，而是 `os-confined` 的两种**内部形态**——前者就在受限子进程里做 I/O，后者必要时才在独立进程加载完整工具运行时（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:58`）；据此 `whole-tool` 的全功能隔离**不是本轮交付承诺**，过渡计划把它写进禁止项：不得做成本轮强制交付，也不得因原有开发投入与历史任务数而扩大需求（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:85`）。对既不能表达为 Provider 方法、也不能进入受限进程的未知同进程 JS 工具，结论是 `UNSUPPORTED` 或明确条件降级（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:47`），不是「待接线」，也不是为它复刻一份业务实现。
 
 前三条边界之外还有一条失败关闭不变式：
 
@@ -203,7 +203,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **工作区文件读取。** 两条路径都治理。Service 侧在规范化宿主路径上判 lane（`packages/tools/src/native-fs-binding.ts:478-480`、`:486-493`），OS 侧用 Landlock 读位限制子进程能打开什么（`packages/runtime/team-sandbox/src/profile.ts:79-133`）。
 
-**工作区文件写入。** 两条路径都治理，且都保持读写不互相蕴含：编译期定律见 `packages/runtime/member-io-policy/src/compile.ts:1-24`，运行期拒绝码 `IO_WRITE_REQUIRES_READ` 见 `packages/runtime/team-services/src/types.ts:27-118`，OS 侧对应独立的写位（`packages/runtime/team-sandbox/src/profile.ts:79-133`）。
+**工作区文件写入。** 两条路径都治理。裁决是读写相互独立、双向都不自动赠送：写只能经过该 Member 与该工具的最终授权路径或子树，读不因写授权而赠送，写也不以读授权为前提（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:36`，D1 第 2 条）；编译期定律见 `packages/runtime/member-io-policy/src/compile.ts:1-24`，OS 侧对应独立的写位（`packages/runtime/team-sandbox/src/profile.ts:79-133`）。运行期另有一个拒绝码 `IO_WRITE_REQUIRES_READ`（`packages/runtime/team-services/src/types.ts:27-118`）：它要求先有读授权才放行写，方向与本裁决相反，因此它是**现状偏差**、不是设计口径也不构成证据；处置登记为 `BL-38` 的 owner-owned DEFERRED（见本节下文「Team 代数不加 `write⇒read` 耦合」一段），裁决前不得据此反推读写互相蕴含。
 
 **运行时目录的读取（`/usr`、`/etc`、`/proc` 一类）。** 由 OS 侧治理，而且是**允许**方向。`packages/runtime/team-services/src/subprocess.ts` 用一个整节披露第二层的实测边界：允许 `/bin /usr /lib /lib64`、程序目录与 `runtime_base` 的 `/usr /etc /proc`，因此内核**确实会**在这个 allowance 内服务 `cat /etc/passwd`，只拒绝 lane 之外的路径（`packages/runtime/team-services/src/subprocess.ts:31-50`）。同一文件的运行时 allowance 与受管 `search-background` 行已交付的 allowance 同源（`SYSTEM_RX(...)`；见 `packages/runtime/team-services/src/subprocess.ts:124-127`）。这个 allowance 还解释了两层为何必须并存：一个**已声明**的 `/etc`、`/usr` 或 `/proc` 根会被第一层拒绝，尽管第二层本来会允许它（`packages/runtime/team-services/src/subprocess.ts:45-47`）；而 lane 内的 symlink 指向 `/etc/passwd`、或 lane 内既有 hardlink 指向外部 inode，则会被内核服务，因为 hardlink 的解析是 inode 基准的、而路径落在 lane 内（`packages/runtime/team-services/src/subprocess.ts:37-40`）。
 
@@ -282,7 +282,7 @@ CAND 决定 D-08 进一步规定：未知枚举值是**带类型拒绝** `SCHEMA
 
 现行 v4 的执行块只有**两个**字段：`BLUEPRINT_V4_EXECUTION_FIELDS = ['implementationOrigin','executionBoundary']`（`packages/domain/blueprint/src/blueprint-v4.ts:123`），取值词表见 `packages/domain/blueprint/src/blueprint-v4.ts:124-125`。同一文件的校验器只校验这两个字段（`packages/domain/blueprint/src/blueprint-v4.ts:361-382`），其余任何键走 `unknown-field` 拒绝，措辞是"field '`${key}`' is outside the closed execution block"（`packages/domain/blueprint/src/blueprint-v4.ts:384-387`）——也就是说，今天在 YAML 里写 `assurance` 会被 schema 判为未知字段。
 
-同一文件里还存在一段**文本与闭合表不一致**的内容：某处的提示语称该块"必须是一个声明三轴 axis 的记录"（`packages/domain/blueprint/src/blueprint-v4.ts:349`），详细说明文本更是直接写出"three axes (implementationOrigin / executionBoundary / assurance)"（`packages/domain/blueprint/src/blueprint-v4.ts:354`），而实际字段表与校验器只有两轴（`packages/domain/blueprint/src/blueprint-v4.ts:123`、`:361-382`、`:384-387`）。这是同一文件内的文本—代码不一致，其定性归蓝图语言卷：设计要求存在、代码闭合表不接受，标记为 `【实现空白】`（`docs/design/21-blueprint-language.md:399`）。
+同一文件里还存在一段**文本与闭合表不一致**的内容：某处的提示语称该块"必须是一个声明三轴 axis 的记录"（`packages/domain/blueprint/src/blueprint-v4.ts:349`），详细说明文本更是直接写出"three axes (implementationOrigin / executionBoundary / assurance)"（`packages/domain/blueprint/src/blueprint-v4.ts:354`），而实际字段表与校验器只有两轴（`packages/domain/blueprint/src/blueprint-v4.ts:123`、`:361-382`、`:384-387`）。这是同一文件内的文本—代码不一致，其定性归蓝图语言卷：设计要求存在、代码闭合表不接受，标记为 `【实现空白】`（`docs/design/21-blueprint-language.md:401`）。
 
 现行 `execution` 块的闭合形态与 21-blueprint-language.md 的字段表同源，写法与代数演进那里已给出，此处只留与本节并置有关的两点：
 
@@ -291,7 +291,7 @@ CAND 决定 D-08 进一步规定：未知枚举值是**带类型拒绝** `SCHEMA
 
 ### 5.3 并置与指引
 
-设计要求（三轴，含逐能力 assurance 与五个取值）与现行闭合表（两轴，`assurance` 为 unknown-field）是两个不同层面的现状，不是两种可选口径：设计要求是设计侧已给出的形状，现行闭合表是代码侧当前的接受集，差距本身已由蓝图语言卷判为 `【实现空白】`（`docs/design/21-blueprint-language.md:399`）。因此在字段面只有一条当期事实可写——作者今天写 `assurance` 会得到 `unknown-field`；设计要求不会因此消失，也不会被当作已可用的字段。相关的写法约定与字段表归属见 21-blueprint-language.md；本卷 40 已把"`assurance` 第三轴（CAND D-05/D-08 vs `blueprint-v4.ts:123`）"登记为已知差异之一。
+设计要求（三轴，含逐能力 assurance 与五个取值）与现行闭合表（两轴，`assurance` 为 unknown-field）是两个不同层面的现状，不是两种可选口径：设计要求是设计侧已给出的形状，现行闭合表是代码侧当前的接受集，差距本身已由蓝图语言卷判为 `【实现空白】`（`docs/design/21-blueprint-language.md:401`）。因此在字段面只有一条当期事实可写——作者今天写 `assurance` 会得到 `unknown-field`；设计要求不会因此消失，也不会被当作已可用的字段。相关的写法约定与字段表归属见 21-blueprint-language.md；本卷 40 已把"`assurance` 第三轴（CAND D-05/D-08 vs `blueprint-v4.ts:123`）"登记为已知差异之一。
 
 需要在执行面语境里说清的只有一点：无论 assurance 最终是否获得作者面字段，它都不得反过来削弱强制。实践中的 assurance 标签集合是 `TESTED_NO_BYPASS_OBSERVED` / `TRUSTED_ONLY` / `NOT_TESTED` / `UNSUPPORTED`，且 `ENV_BLOCK` 不是 PASS（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:65`）；证据边界被定义为"在注明 Host SHA、操作系统/后端、工具来源、成员策略、正反测试的实验范围内，未观察到越界案例"，不代表普遍证明（同处）。工具采纳矩阵把 assurance label 作为验收表的固定列之一（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:46`）。
 
@@ -397,7 +397,7 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 - **持久 PTY 与 `NO PERSISTENT SHELL`**：已结案，当期产品行为 = 持久受治理 PTY（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:211`）；`NO PERSISTENT SHELL` 与 `nativeBashPty = false` 是模块单独使用时的默认形态，进入被取代记录（见 3.3）。
 - **`grep` 的执行形态**：不是矛盾，按层回答 —— 读授权走 Service 侧 `fs.read`（`packages/runtime/src/plugin/vnext/admission.ts:1-52`、`:77-92`），受限执行走 OS 侧 leaf（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:11-31`），见第 4 节。
 - **Landlock `ENV_BLOCK` 与未复现**：已结案 —— 本内核可用（ABI v7），`ENV_BLOCK` 只对被测环境成立；他内核必须重测，不得继承结论（见 7.1）。
-- **`assurance` 三轴文案与两键闭合表**：属设计侧要求存在、代码侧不接受，正本归蓝图语言卷的 `【实现空白】` 判定（`docs/design/21-blueprint-language.md:351`、`:399`），不在本篇重复裁定。
+- **`assurance` 三轴文案与两键闭合表**：属设计侧要求存在、代码侧不接受，正本归蓝图语言卷的 `【实现空白】` 判定（`docs/design/21-blueprint-language.md:353`、`:399`），不在本篇重复裁定。
 
 ## 证据边界
 

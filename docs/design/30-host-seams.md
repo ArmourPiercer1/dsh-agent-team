@@ -241,6 +241,8 @@ A 档的清单就是 `host.ts:1219` 的五个服务，加上 §1.3 的四个事�
 
 Q3 的"需要"必须是最小复现证明的，不是推测：`docs/ROUTER_RULES.md:206` 要求"最小复现 → 记录 upstream SHA → 定位精确缺失的 public behavior → 证明无既有 public composition path → 分类受影响 feature → 停掉该 feature"。
 
+Q3 已有一个具名实例，用来固定"不要为了省事改宿主 fork"这条线：Root Team fork 不得 patch `session.fork`，识别与对账只依赖公开的 Session lineage/parent 信息加 TeamDomain binding，做幂等 sidecar；若必要的 lineage 对外不可观察、以致该冻结行为无法实现，结论固定写成 `CORE_SEAM_BLOCKER: FORK_LINEAGE_VISIBILITY`，而不是修改 upstream fork core（20260829 Architecture `:2332-2344`，§35.2）。对象模型侧的对应陈述在 `20-object-model.md` §3.8。
+
 Q4 是 R3 之后新增的一问，它回答的是另一类事实：**没有改宿主源码，但也没有原样使用宿主**。当前树上这类替换有五种：一条 mode B（`spill-local` → `team-spill-local`）与四条 mode A2（Member 隔离域内的 `fs`、`subprocess`、`web`、`terminals`）。全部登记在 `dev/engineering/forked-upstream-plugins.yaml`。
 
 ### 3.3 允许的做法（逐一锚定）

@@ -52,7 +52,9 @@ MemberInstance（durable Team 身份 + 一个 child Session + 0..1 个活 Agent�
 - **额外的 TeamSession UUID**。`TeamSessionId = RootSessionId`，不建立第二个 id（`:597-601`）；代码侧 `team-root` 绑定的 `sessionId` 就是 TeamSession id，「no second field」（`packages/contracts/src/dto/session-binding.ts:5-17`）。
 - **可替换的蓝图绑定**。已正式绑定的 `blueprintId@revision` 不能原地换成另一个蓝图；要换就换 TeamIntent / Root Session（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:628-643`）。
 
-还有一条与对象身份直接相关的正交关系：`AgentPreset` 与 TeamSession 正交（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:216`），但 AgentPreset 不能在运行历史任意阶段变化。允许切换的窗口是 `PresetSwitchAllowed = RootHasNoTurn AND NoMemberProvisioningEverStarted`，一旦首个 Root turn 或首个成员 provisioning 发生，AgentPreset 对该 TeamSession 锁定（`:644-660`、`:660-671`）。因此 preset 的锁定是**绑定窗口事实**，不是成员身份的一部分：成员身份仍是 `(rootSessionId, instanceId)`，与用哪个 preset 装配无关。
+还有一条与对象身份直接相关的正交关系：`AgentPreset` 与 TeamSession 正交（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:216`），但 AgentPreset 不能在运行历史任意阶段变化。允许切换的窗口是 `PresetSwitchAllowed = RootHasNoTurn AND NoMemberProvisioningEverStarted`，一旦首个 Root turn 或首个成员 provisioning 发生，AgentPreset 对该 TeamSession 锁定（`:644-660`、`:660-671`）；而在该窗口内切换 AgentPreset 时必须重新执行 compatibility probe（`:658`）。因此 preset 的锁定是**绑定窗口事实**，不是成员身份的一部分：成员身份仍是 `(rootSessionId, instanceId)`，与用哪个 preset 装配无关。
+
+同一处正交关系还有一条所有权切法：**persona 的 text 与 semantics 分属两侧**。Blueprint 只拥有 `LeaderTemplate.persona text` 与 `MemberTemplate.persona text`；persona 的 assembly semantics、`complete` semantics、runtime-context assembly behavior 都属 AgentPreset / persona subsystem（20260829 Architecture `:958-974`，§13.3）。两侧组合成最终 Team identity，前提是该 preset 能被 scoped persona shadow / Team identity 正常组合（`:976-986`，§13.4）。当 AgentPreset 的 effective persona 为 `complete=true` 时，该 section 是唯一 system prompt，且完整 section 在 assemble waterfall 后仍被恢复，外部 middleware 不能可靠地只替换 text；0-core 下 Team 不实现通用 persona-text override core seam，于是结论固定为 `TEAM_PERSONA_COMPLETE_PRESET_CONFLICT` + Structural FATAL，用户不能 Continue Anyway（`:988-1004`，§13.5）。普通非 Team Session 继续正常使用该 preset（`:1004`）。五条绕法被逐条禁止：Team 强制把 `complete:true` 改成 false、Team 忽略 Blueprint persona、Team 解析并复制 `dsh-persona` 私有语义、patch upstream persona package、post-first-prompt 再补 Team identity（`:1006-1014`，§13.6）。
 
 ### 1.3 TeamDomain / Team control-plane 的 durable sidecar 权威
 
@@ -62,7 +64,7 @@ MemberInstance（durable Team 身份 + 一个 child Session + 0..1 个活 Agent�
 
 ### 1.4 MemberInstance / 团队里可长期运行的执行实体
 
-冻结 Architecture 的定义是一句能力句：「团队中真正可以长期运行、继续对话、被寻址和被治理的执行实体」，一个 `MemberTemplate` 可以产生 `0..N` 个实例（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:731-740`）。结构式定义更硬：`MemberInstance` 不等于 DSH 的 continuable subagent activation，而是「durable Team identity in TeamDomain + one durable DSH child Session + zero or one currently resident live Agent handle」三层（`:789-808`）。普通 subagent 只是它的后代能力，不是成员（`:809-829`）。
+冻结 Architecture 的定义是一句能力句：「团队中真正可以长期运行、继续对话、被寻址和被治理的执行实体」，一个 `MemberTemplate` 可以产生 `0..N` 个实例（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:731-740`）。结构式定义更硬：`MemberInstance` 不等于 DSH 的 continuable subagent activation，而是「durable Team identity in TeamDomain + one durable DSH child Session + zero or one currently resident live Agent handle」三层（`:789-808`）。普通 DSH subagent 与成员并存，且不因并存而变成成员：它们不进入 Team membership、没有 `MemberInstance` identity、不继承独立 `MemberTemplate`、仍由 DSH ordinary subagent 语义管理（`:809-826`，§10.5）。
 
 代码侧的 durable 形状是 `MemberInstanceRecordDto` 的闭合字段集：`schemaVersion`、`rootSessionId`、`instanceId`、`templateId`、`label`、`groupId?`、`childSessionId`、`workspace?`、`lifecycle`、`createdAt`、`activityVersion`（`packages/contracts/src/dto/member-instance-record.ts:102-114`、`:160-178`）。概念属性清单（含 creation-time effective configuration、contextPolicy、runtime/autonomy overlay、explicit user instance override、current compatibility/admission impact）见冻结 Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:769-787`；注意那是**概念**清单，不是列清单。
 
@@ -259,6 +261,8 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 
 这条回滚不是「销毁 Team」，而是「不留下半成品」：它只删本次尝试新建的行，且明确注释「no dirty durable write on a failed first boot」（`root.ts:6339-6341`）。除此之外，成员从 `ARCHIVED` 到 `DISPOSED` 的路径在工具面上没有入口（§7）。
 
+成员被 Archive/Dispose 时，仍 resident 的 generic subagent 必须参与 descendant drain（`:826`）；它们不是成员，却受成员的销毁边界管辖——这是并存关系的唯一跨界后果。
+
 回滚的删除顺序同样体现归属链：本次新建的成员行先删，然后是 `sessionBindings`、`compatibility`，最后才是 TeamSession 行（`packages/runtime/src/plugin/vnext/root.ts:6349-6356`）。清理从子对象走向父对象，与创建时「成员记录必须早于 binding」的方向相反。
 
 ### 3.6 TeamSession 的 admission state 与成员的 FSM 不是一套状态
@@ -285,6 +289,7 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 - **Root Team fork** = 同一份 Blueprint 快照 + 零 MemberInstance（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2916`，不变量 #61）。fork 出来的不是一个「原 Team 的运行态副本」，而是同一份蓝图的新 TeamSession。
 - **Member child fork** = 普通独立 AgentSession（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2917`，不变量 #62）。它不因为是 fork 产物而获得 Team 内的特殊身份，也不因此获得对原成员会话的读取权。
 - **`.dsh/teammates`** 只能作为 snapshot-on-create 的 legacy Blueprint 输入（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2918`，不变量 #63）：它在建团那一刻被读一次，之后不是活配置，也不能被当作现行 authoritative 载体。
+- **Root fork 不改宿主 fork 语义**：Team 侧不得 patch `session.fork`；识别与对账只依据公开的 Session lineage/parent 信息加 TeamDomain binding，做幂等的 sidecar 识别（20260829 Architecture `:2332-2344`，§35.2）。若必要的 lineage 对外不可观察、以致该冻结行为无法实现，结论是 `CORE_SEAM_BLOCKER: FORK_LINEAGE_VISIBILITY`，而不是修改 upstream fork core（同处）。判据（Q3「需要改宿主源码吗」）与 blocker 固定格式见 `30-host-seams.md` §3.2 / §4.2。
 
 被取代：无（同上）。与 legacy 词汇的边界见 §6，与 legacy Team Session 只读的边界见 §6 末条。
 

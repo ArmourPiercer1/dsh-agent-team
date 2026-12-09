@@ -1,6 +1,6 @@
 # 26 生命周期与控制面
 
-> 本篇承载 `04-decision-register.md` 的 26 条当前裁决：T3 #4–#6 / #9 / #17–#18 / #20、T7 #1–#12 / #15–#17、T9 #8；第 230 轮补入 3 条：T1 #13、T6 #11、T9 #9。T3 #21 是未合并的 PoC，按 `04` §0.2 判定细节 1 不构成裁决，只在 §6.6 作候选实现登记。按生命周期与控制面重排；逐主题台账是 04 的对应 T 行。`T6 #7`（受治 Member 预设的默认面）不归本篇，正主是 `12-delivery-and-release.md:119`。
+> 本篇承载 `04-decision-register.md` 的 26 条当前裁决：T3 #4–#6 / #9 / #17–#18 / #20、T7 #1–#12 / #15–#17、T9 #8；第 230 轮补入 3 条：T1 #13、T6 #11、T9 #9。T3 #21 是未合并的 PoC，按 `04` §0.2 判定细节 1 不构成裁决，只在 §6.6 作候选实现登记。按生命周期与控制面重排；逐主题台账是 04 的对应 T 行。`T6 #7`（受治 Member 预设的默认面）不归本篇，正主是 `12-delivery-and-release.md:121`。
 
 本文件覆盖：`MemberInstance` 五态生命周期、工作单元生命周期与"结算"的确切含义、同步与异步委派差异、请求令牌纪律、控制请求状态机、审批面（治理干预）设计要求、失败与恢复分类，以及"动作 × 前置状态 × 后置状态 × 谁有权"总表。
 不覆盖：权限判定公式（见 `25-single-call-permission.md`）、L0–L4 层级模型（见 `23-permission-layers.md`）、蓝图字段与权限表达式、成员驻留（residency）实现、UI 呈现。
@@ -46,13 +46,13 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 归档保留 instanceId、成员史、child Session / transcript、上下文与恢复能力，默认 UI 可折叠但不可删除（Architecture `:2073-2085`）。归档过程在关闭准入之后、提交之前持有进程内准入关闭标记；该标记不是耐久状态，进程重启即失效（`packages/runtime/lifecycle/admission-state.ts:33-37`、`:107-121`）。
 
-退出条件：RESTORE 只恢复耐久可用性，回到 SETTLED，绝不直接回 RUNNING，也不调用模型、不发 prompt、不起 turn（Architecture §30.2 `:2132-2150`；`operations.ts:96`）。
+退出条件：RESTORE 只恢复耐久可用性，回到 SETTLED，绝不直接回 RUNNING，也不调用模型、不发 prompt、不起 turn（Architecture §30.2 `:2132-2150`；`operations.ts:96`）。这条禁令有一个具名对象：**Restore 绝不复用宿主 `agents.resume`**（任务分包:1620 的实现要点原文「Restore 绝不 agents.resume」）——恢复是 Team 自己的耐久生命周期边，不是宿主 agent 生命周期的借用；走宿主 resume 会同时带回未经 Team 再准入的运行时实体与旧 turn 上下文，那正是「回到 RUNNING」的另一种写法。
 
 失败态：归档期间的崩溃窗口不会产生中间态——若进程在 SETTLE 提交与 ARCHIVE 提交之间死亡，成员耐久停在 SETTLED，重试重新规划后只提交 ARCHIVE（`archive.ts:35-39`）。准入关闭期间的委派以 `LIFECYCLE_ADMISSION_CLOSED` 拒绝，错误消息点名关闭原因而非把故障说成策略拒绝（`admission-state.ts:62-82`）。
 
 ### 1.5 DISPOSED
 
-进入条件：DISPOSE 可从 CREATED / RUNNING / SETTLED / ARCHIVED 任一非终态进入（`operations.ts:97`）。DISPOSED 是终态：不可恢复、不可接收新工作、不再被当作可恢复运行时实体，但历史 Session / Trajectory 与 Team 台账仍可读（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2087-2097`）。
+进入条件：DISPOSE 可从 CREATED / RUNNING / SETTLED / ARCHIVED 任一非终态进入（`operations.ts:97`）。DISPOSED 是终态：不可恢复、不可接收新工作、不再被当作可恢复运行时实体，但历史 Session / Trajectory 与 Team 台账仍可读（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2087-2097`）。它的两半必须一起读：**运行时实体被释放**（不再可恢复、不再接工作）与**历史仍可读**（Session / Trajectory / Team 台账）是同一动作的两个结果，不是取舍（任务分包:1620「Dispose 保历史」）。
 
 可执行操作：无。任何从 DISPOSED 出发的转换在规则层就被拒（`transitions.ts:54-56`、`:103-107`）。失败态：对 DISPOSED 成员发起委派或归档都会被 `TERMINAL_STATE` 拒绝，这是设计内的终态语义，不是故障。
 
@@ -389,6 +389,12 @@ Officer 的可委托范围是封闭的：Human 专属要求、Team 调度/管理
 
 两处"无工具入口"与操作者未规定是同一件事的两面：能力在服务层存在（`packages/runtime/lifecycle/types.ts:370-377`），暴露面只到归档（`tools.ts:1343`），操作者身份在冻结设计里缺失（§1.6）。
 
+### 8.1 准入闸与 compatibility acknowledgement
+
+闸的作用域先写死：它只阻止**新的** Team work admission——Root 新 prompt、Leader 新 delegate/create、新成员激活、既有成员的新 follow-up、SETTLED 成员的新工作、需要当前 compatibility 的 Team-sensitive mutation（Architecture `:1995-2006`，§28.1）。三条边界同样是裁决：在 warning 被发现前已经 admitted 的工作**不回滚**，允许它 settle，compatibility drift 不自动取消正在执行的 model/tool 操作（`:2008-2016`，§28.2）；即使上层入口漏检，真正进入下一 Agent step 或关键 Team mutation 前仍须经公开 guard seam 做最终检查——这是 architecture safety property，不要求修改 AgentLoop（`:2018-2022`，§28.3）。
+
+acknowledgement 不是「永久忽略所有 warning」的 flag：它必须对应**具体**的 mismatch / environment generation，概念上与 requirement fingerprint 加 capability/environment fingerprint 绑定；环境或所选 AgentPreset 变化产生新 mismatch 时，旧 acknowledgement **不自动覆盖**新问题（`:1961-1974`，§27.3）。两侧的严重度分工也固定：WARNING 是 ordinary capability mismatch（如预期的 tool / MCP / model route 当前不可用），用户可 Continue Anyway，之后 Team 进入 **acknowledged degraded** 状态；FATAL 是结构性 Team contract 无法成立，五个例子是 Team durable persistence unavailable、Agent lifecycle public seam unavailable、intrinsic Leader/Member Team surface 无法建立、persona identity 无法安全安装、AgentPreset `complete:true` persona conflict，**不允许** Continue Anyway（`:1935-1959`，§27.2 末）。四态与成员生命周期分离、enum 名可在实现设计中调整而语义固定，见附录 T7 #2 的裁决句（`:1978-1993`）。
+
 ## 9. 并发与竞争
 
 本节把"并发"限定为两个已通过前置检查的意图在同一成员或同一 `TeamDomain` 上重叠执行，且其中至少一个的耐久事实在另一个开始之后才写下。不讨论调度与吞吐（`docs/design/27-execution-plane.md`），不重复存储形状（`docs/design/28-persistence-and-authority.md`）。
@@ -439,7 +445,7 @@ Officer 的可委托范围是封闭的：Human 专属要求、Team 调度/管理
 
 **冻结语义。** `maxConcurrent` 是"同时处于活动运行 / 占用定义范围内的实例上限"，`maxTotal` 是该 TeamSession 生命周期内从该 template 成功创建的总预算，team 级对所有 template 聚合；配额属于 Team autonomy boundary，human override 不能越过宿主真实资源 / hard limit；并发创建必须以 durable / idempotent 方式避免超额（`Architecture :2219-2235`）。冻结层回答了"两个上界各量什么"，没回答"在什么时刻、对哪些状态计数"。
 
-**第一处并列。** 冻结 §32 要求蓝图至少能表达 per-template `maxTotal`（`Architecture :2219-2220`），当前闭合字段集只有 `maxInstances` 与 `maxConcurrent`（`schema.ts:437`），而 TeamSession 概念上拥有 "quota counters / consumed creation budget"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:623`）。冻结句与当前语言面分属不同层：前者是能力要求，后者是已冻结的文档形态；但 `maxInstances`（实例数）与 `maxTotal`（生命周期成功创建总预算）是否同一上界，设计没有裁定 → 【设计空白】（语言形态 ↔ 冻结语义）。后果：生命周期创建预算在当前语言面没有承载字段；不得因 `maxInstances` 存在就推出它就是 `maxTotal`。
+**第一处并列。** 冻结 §32 要求蓝图至少能表达 per-template `maxTotal`（`Architecture :2219-2220`），当前闭合字段集只有 `maxInstances` 与 `maxConcurrent`（`schema.ts:437`），而 TeamSession 概念上拥有 "quota counters / consumed creation budget"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:623`）。冻结句与当前语言面分属不同层：前者是能力要求，后者是已冻结的文档形态；裁决是两者不是同一上界：`maxInstances` 量实例数，`maxTotal` 量该 TeamSession 生命周期内成功创建的总预算，前者存在不推出后者被满足、也不得顶替后者（`21-blueprint-language.md` §2.7）。生命周期创建预算在当前语言面仍没有承载字段——这是**语言面缺口**，不是「按 `maxInstances` 近似执行」的许可。
 
 **两级与拒绝面。** 配额分 team 与 members 两级，两级各自独立校验（`validate.ts:1657-1668`），因此两级都给出上界时，一次创建要同时落在两个上界内；冻结层把越界定性为创建被拒，而不是运行期降级（`.agents/skills/team-blueprint-authoring/SKILL.md:233-234`）。这定义了"何时拒绝一次创建"，没有定义"两个创建同时到达时哪一次被拒"；拒绝面存在不等于竞争结果被规定，冻结层对此仍只有结果要求（避免 race 超额，`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2235`）。
 

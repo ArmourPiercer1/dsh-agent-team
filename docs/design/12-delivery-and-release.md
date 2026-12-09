@@ -39,9 +39,11 @@
 
 两条各有成因：#257 以 `DO NOT MERGE` 标题被 squash 合并且标题留到合并之后，纯 API 视角构成「被阻塞状态下合并」的误读（`:24`）；授权链有两个载体（GitHub 事件与 squash message），中间裁决段不标注会让 `grep BLOCKED` 命中过期结论（`:25`）。
 
+**从旧仓取码的 PR 另有一条独立门槛。** 任何从旧 repo 拿代码的 PR 必须逐条回答十一问：① 源路径 + legacy SHA；② 为何可复用；③ 是否编码了 `memberId` 运行时身份；④ 是否读写 Team SessionEvents；⑤ 是否把 `SubagentRuntime` 当作 Member 原语；⑥ 是否把 cwd roster 当权威；⑦ 是否 import `SessionController` 的 Team 镜像；⑧ 是否依赖 fork-only 权限包；⑨ 实现了哪个新目标契约；⑩ 适配了哪些 legacy 测试；⑪ 刻意删除了哪些架构假设（开发计划:3369-3385 清单原文）。**缺一项就不应标记为 `migration`，应重新审查**（开发计划:3385）。这条与 `04-decision-register.md:69` 的「不复制 legacy `packages/team` 源码」是两条不同约束：后者禁复制，前者管移植时是否把假设交代清楚。
+
 ### 1.4 版本行与 tag 的分发形态
 
-**Alpha.5 / Alpha.6 是工程阶段名，不是产品版本：二者不出现在包版本、tag 或分发名里；版本行是 `0.1.6`，分发 = annotated Git tag + GitHub Release + `pnpm pack` 产物**（T10 #9；出处 `docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:3-7`、`:15-16`）。
+**Alpha.5 / Alpha.6 是工程阶段名，不是产品版本：二者不出现在包版本、tag 或分发名里；版本行是 `0.1.6`，分发 = annotated Git tag + GitHub Release + `pnpm pack` 产物**（T10 #9；出处 `docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:3-7`、`:15-16`）。版本行的**语义**另有独立裁决，未被任何更晚决策废止：Team 使用自己的 semver 与 release cadence，**不要求 Team version == DSH version**，与宿主的关系只由显式的 peer/support matrix 表达（开发计划:3219-3229）。本仓的实例就是那张 matrix——`engines.dsh` 与 18 个 peer 同串（§6.5）；当前 trial 版本行对宿主 `0.2.0-rc.2` 正是解耦后的正常形态，不是不一致（版本行取值见 `package.json:3`）。因此「版本号必须与宿主同号」从来不是约束：约束落在受支持宿主的声明面上，不落在 Team 自己的版本号上。
 
 同一段把三条边界写死：tag 只由发布裁决切，说明本身不切 tag（`:4`）；不做 npm publish，root package 保持 `private: true`（`:6-7`）；两个工程平面装进同一个 artifact，Alpha.6 不因在场而成为默认（`:18-20`）。
 

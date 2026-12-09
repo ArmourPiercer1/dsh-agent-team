@@ -407,7 +407,7 @@ Team 侧权限实现落在 `packages/{domain,runtime,tools}` 三处：`packages/
 
 **当前裁决：** 执行块只有两个作者字段——`implementationOrigin`（`dsh-native` / `team-trusted-extension` / `standalone-runner` / `remote-provider`）与 `executionBoundary`（`trusted-host` / `confined-subprocess` / `delegated-remote`）；v2 提案的 `kind` / `adapterId` / `runnerId` 被**按名拒绝**（`removed-field`），不是忽略（`04-decision-register.md:183`，2026-10-22 owner / v4 schema ADR；代码面 `packages/domain/blueprint/src/blueprint-v4.ts:122-123` 的 `BLUEPRINT_V4_EXECUTION_FIELDS`）。`assurance` 不在这个字段集里，写入会落进 `unknown-field`。
 
-**分类：【实现空白】，不是【设计空白】。** 设计侧确实给出了 `assurance` 的形状与语义（下节 §3.2 的 D-05/D-08 与采纳链），代码侧的作者面闭合表尚未容纳它、运行时模块也未接线（§3.3），因此按 `docs/design/21-blueprint-language.md:399` 的判定它是「设计要求存在、代码不接受」。**被取代的写法**是本卷此前把本节标成「未裁决冲突 / 【设计空白】 / 三篇都只能登记冲突不能替任何一侧下结论」——它与 `21` 的【实现空白】判定直接矛盾，作废；裁决权在本设计集，不在"文档权限外"。
+**分类：【实现空白】，不是【设计空白】。** 设计侧确实给出了 `assurance` 的形状与语义（下节 §3.2 的 D-05/D-08 与采纳链），代码侧的作者面闭合表尚未容纳它、运行时模块也未接线（§3.3），因此按 `docs/design/21-blueprint-language.md:401` 的判定它是「设计要求存在、代码不接受」。**被取代的写法**是本卷此前把本节标成「未裁决冲突 / 【设计空白】 / 三篇都只能登记冲突不能替任何一侧下结论」——它与 `21` 的【实现空白】判定直接矛盾，作废；裁决权在本设计集，不在"文档权限外"。
 
 ### 3.1 冲突的形状
 
@@ -575,7 +575,7 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 | `undetermined` 作格元素（5×5 表） | 取代 | ADR A5-2（A5 > A1） | `23-permission-layers.md`、`24-blueprint-permission-computation.md` |
 | `policyStates` 早期形态 | 否决 | 20260829 基线 Architecture §20 + #38/#39 | `23-permission-layers.md`、`21-blueprint-language.md` |
 | `packages/permission/**` 单包 | 否决 | 20260829 基线开发计划 §4.14 + P1-T2 | `23-permission-layers.md` |
-| `assurance` 第三执行轴 | 实现空白（非否决） | 作者面两字段裁决 = `04-decision-register.md:183`；缺口标记 = `21-blueprint-language.md:399` | `21-blueprint-language.md`、`27-execution-plane.md` |
+| `assurance` 第三执行轴 | 实现空白（非否决） | 作者面两字段裁决 = `04-decision-register.md:183`；缺口标记 = `21-blueprint-language.md:401` | `21-blueprint-language.md`、`27-execution-plane.md` |
 
 表内每一格的锚点在上文对应小节给出，本表不重复。
 

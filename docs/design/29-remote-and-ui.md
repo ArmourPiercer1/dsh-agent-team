@@ -364,6 +364,8 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 
 重连走冻结的退避辅助函数，不由 UI 层自己计时（`packages/client/src/state/team-projection-store.ts:1-58`）。
 
+**投影的规模边界（当前裁决）。** 第一版不追求 benchmark 极致，但**不得存在明显的 `O(all logs)` 设计**；`TeamProjection` 不得每次 UI 刷新都扫描所有 Agent Session 的完整历史（开发计划:3006、:3020）。验收基线是四组容量——10 实例、50 实例、100+ 账本事件、1000+ 账本事件——外加冷投影、重复打开 Team Tab、高频 activity 更新三个场景（开发计划:3010-3018）。这条约束规定的是「必须能在这个规模上工作」，不规定实现细节，也不是对当前实现性能的宣称：本设计集不含 benchmark 数据，任何「已达标」的说法都必须另给证据。
+
 ## 4. 设计条款的有效性
 
 ### 4.1 仍然有效
@@ -418,6 +420,31 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 #### 4.2.5 §49 遗留两项
 
 §49 第 3、5 项（代际/重连、事件游标）在冻结侧是遗留项（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2503-2516`），已由 v6 的新鲜度对与 D-5 前向游标**补齐形状**（`packages/remote/src/contracts/types.ts:100-123`）；这是补齐，不是改写。第 5 项的游标形状还落在 `packages/client/src/state/team-ledger-store.ts:1-42`；第 3 项的代际与重连退避落在 `packages/client/src/state/team-projection-store.ts:1-58`。
+
+### 4.3 其余仍然 binding 的逐项条款
+
+§4.1 列的是本篇正文已展开的条款；下列各条在设计侧有明确要求、此前没有在正文里落成裁决句，因此按「沉默不是废止」逐条补齐（裁决日期与决策者均为 **2026-08-29 / owner**，载体是冻结 UI 设计；没有更晚的显式废止）。**代码状态一列只写已核过的落点**：未核对者标 `证据不足`，不据此声称缺失（判据见 `40-implementation-status.md` §0.1）。
+
+| 条款 | 当前裁决（binding） | 依据（冻结侧） | 代码状态 |
+| --- | --- | --- | --- |
+| 有效配置的词表 | 有效配置用 §18.3 的八个状态词——`Inherited` / `Overridden` / `Suppressed` / `Unavailable` / `Denied` / `Locked` / `Pending next boundary` / `Degraded`，**不得统一显示为 `Disabled`**；它与 §38 的七词是两套词表（八词是字段生效状态，七词是跨面的原因词汇），不得互相顶替 | 冻结 UI 设计 §18.3 `:1083-1096`；§38 `:2017-2063` | 八词落在 `packages/client/src/model/team-governance.ts:529-539` |
+| Instance Detail 的第一屏 | 默认第一屏是 **Effective Configuration** 而不是 editor，每个字段显示 value / effective state / source 或 provenance / suppressed / unavailable / deniedBy / when change takes effect | 冻结 UI 设计 §18.1 `:1033-1051`，示例 §18.2 `:1053-1081` | 未接视图，见 §5 |
+| override 编辑只写显式人工覆盖 | editor 的主语义是「用户明确设置当前 TeamSession / MemberInstance 的 durable override」；Autonomy Overlay 可查看但不得伪装成「用户刚刚设置的值」；`Reset override` 只移除显式覆盖并从下层重算，**不回写 Blueprint** | 冻结 UI 设计 §19.2 `:1110-1116`、§19.4 `:1128-1143` | 未接视图，见 §5 |
+| TeamIntent 是创建期暂态 | Creation Panel 打开时 TeamIntent 存在而 Root Session 与 TeamSession 都不存在：Sidebar 不增加 Session row、不切 Chat/Trajectory、不伪造 SessionId、关闭面板不需要 archive/delete；七态 `EDITING` / `CHECKING_COMPATIBILITY` / `READY` / `WARNING_REQUIRES_ACK` / `FATAL` / `CREATING` / `CREATION_FAILED` 是 creation UI 状态，不是 TeamSession lifecycle | 冻结 UI 设计 §5.1 `:310-325`、§5.2 `:327-341`、§5.3 `:343-350` | 证据不足 |
+| WARNING 逐条四要素 | 每条 warning 必须显示 requirement owner / capability 或 route id / actual observed state / what will be degraded；Acknowledge 必须是明确动作、不得默认勾选；FATAL 不提供 acknowledgement；acknowledgement 是否仍匹配当前 environment generation 由 Host / Team runtime 判断，UI 不暴露 fingerprint hash | 冻结 UI 设计 §9.2 `:548-591`、§9.3 `:593-604` | ack 逐条 id 的读面未提供，见 §5 |
+| §38 七词各自有定义 | `Unavailable` = 能力 / 路由当前不存在；`Denied` = 能力存在但有效策略禁止；`Suppressed` = overlay 已存但被更高当前治理层压制而不能生效；`Locked` = 字段在该生命周期边界后不可变；`Degraded` = 当前 generation 有已显式 ack 的兼容性警告；`Action required` = 新警告阻断新 Team work 准入；`Structural error` = 契约在当前基底下无法安全运行；并且禁止把上述任一情况变成没有 reason 的灰按钮 | 冻结 UI 设计 §38 `:2017-2063` | 七词的 UI 落点见 §4.1 |
+| Dock 的边界 | Dock 只做 status + alert + navigation，不是第二套 Team control plane；展开态**最多**提供 perspective、running/settled counts、pending control count、compatibility alert、`Open Team`、`Review pending decisions`；禁止放完整 Timeline、event list、Blueprint picker、完整 override matrix、复杂 lifecycle editor | 冻结 UI 设计 §14.1 `:789-799`、§14.3 `:821-838` | 折叠态读数见 §4.1，展开态未接 |
+| 创建面板的信息优先级 | 视觉优先级固定为 Blueprint identity > Workspace > Compatibility / blocking state > Initial work / handoff > AgentPreset 与 advanced runtime substrate；AgentPreset **不得**与 Blueprint 做成两个同等级的「团队选择器」；显示名用 `Runtime preset` 而非 `Team preset`，详细选择放 `Advanced`，`team` 只是推荐默认、不是 Team Mode 开关 | 冻结 UI 设计 §4.2 `:253-265`、§7.1 `:436-452`、§7.2 `:454-462`、§7.3 `:464-468` | 证据不足 |
+| Template 的 Session defaults | `Session defaults` 的语义是「本 TeamSession 中从该 MemberTemplate **未来创建**的新实例默认使用的 session-local override」，必须显示 `Applies to future instances only.` 与 `Existing instances are not changed.`；现存实例只能经各自 Instance Detail 修改 | 冻结 UI 设计 §20 `:1159-1181` | 证据不足 |
+| Template row | 至少显示 display name / role、active / total count、quota summary、create `+`、template menu、可选 description；**模板行本身没有 runtime status** | 冻结 UI 设计 §16.2 `:945-956` | 分组与实例行见 §2.2；quota summary 与 template menu 证据不足 |
+| 控制面读不到时的呈现 | 显示 `Team data unavailable` 加 Retry / Diagnostics，Team mutation fail closed，原生 Chat / Trajectory 仍可读，**不伪造空 Team**、**不静默把 Team Session 转成普通 Session**；binding 不一致时显示 `Team integrity error`，且不得自动猜测 `childSessionId` / `instanceId` 映射 | 冻结 UI 设计 §36.1 `:1938-1957`、§36.2 `:1959-1969` | 通用失败呈现见 §2.5；本节两条专门文案未接 |
+| Sidebar 与 Session title | 只有真实 Root Session 创建后才作为正常 first-class Session 出现在 Sidebar，并继续使用原生 Session title 机制；UI **MAY** 在 row 上加小型 Team badge，但 Blueprint name 不得强行永久覆盖 Session title；Member child Session 不要求平铺进主列表，Team plugin 不得建立第二套冲突的 Sidebar hierarchy；TeamIntent 不出现在 Sidebar | 冻结 UI 设计 §35.1 `:1904-1916`、§35.2 `:1918-1928`、§35.3 `:1930-1932` | badge 与标题优先级证据不足 |
+| 账本的分页与过滤 | 过滤至少覆盖 `All` / `Members` / `Lifecycle` / `Messages` / `Controls` / `Policy / Overrides` / `Compatibility` / `Progress` 八类，并可按 instance / template 过滤；大量历史必须支持 historical pagination / load earlier；实时新事件到达**不得**让用户当前查看的旧历史窗口突然丢失或跳回顶部 | 冻结 UI 设计 §27.4 `:1551-1566`、§27.5 `:1568-1572` | 分类过滤与裁决入口见 §2.2；分页口径证据不足 |
+| legacy Team Session 只读 | 检测到既有 legacy Team Session 时顶部 persistent banner 显示 `Legacy Team Session · Read only` 与三句固定文案；允许 Open Chat、Open Trajectory、legacy summary、history nav、显式 export/import；**禁止**显示可执行的 `Resume Team` / `Restore Member` / `Create Member` / `Change PolicyState` / `Edit Team override` / `Continue legacy Team mutation` / `Upgrade in place`；迁移只能是显式的 data import/export 工作流，不得做成「Continue」按钮 | 冻结 UI 设计 §34.1 `:1860-1874`、§34.2 `:1876-1882`、§34.3 `:1884-1898` | 证据不足 |
+| lifecycle 与 residency 两轴 | 用户主界面只显示 Member lifecycle 五态 `CREATED` / `RUNNING` / `SETTLED` / `ARCHIVED` / `DISPOSED`；Agent residency（`resident` / `cold` / `resuming`）属次级 runtime diagnostic，只在 Instance Detail / Advanced runtime status 显示；默认 Members row **不得**把 `cold` 当成 lifecycle | 冻结 UI 设计 §24 `:1372-1398` | 五态与等待徽标见 §2.2；分轴呈现证据不足 |
+| PolicyState 选择器所在的面 | 冻结侧把选择器放在 Team Header（`PolicyState` 段），并规定 impact preview 与「Policy controls the runtime governance envelope, does not represent task progress」的文案、禁止画成 stage 进度图；当前代码把选择器放进治理卡。**这不构成取代**：没有带日期、带决策者的更晚裁决说「选择器搬进治理卡」，按 §4.2 的判据这属于实现偏差而不是设计改写，冻结侧的文案与禁止项继续 binding | 冻结 UI 设计 §21.1 `:1185-1222`、§21.2、§21.3 | 治理卡落点见 §2.2 |
+
+表格三列的分工：第一列是**主题**，第二列是唯一可执行的裁决句，第三列只指路。任何一行要改判，必须按 §4.2 的判据拿出更晚的、带日期的裁决；「代码现在是另一种做法」不是判据（`CANON.md` §0）。
 
 ## 5. 实现空白
 

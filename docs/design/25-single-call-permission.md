@@ -235,7 +235,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 ### 5.1 设计要求
 
-设计对一次调用携带多个 Effect 时的要求，原文分四处，逐条引用其锚点（不转述为规范）：
+设计对一次调用携带多个 Effect 时的要求，原文分四处，逐条引用其锚点（不转述为规范）。**当前裁决**：逐 `EffectSet` 的审批系统是**明确非目标**、不得复活——ADR 把它列入 D1 的九项非目标（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:41`），过渡计划把「逐 EffectSet 系统」写进禁止项、把既有 `EffectSet` 实现归入只继承测试与证据经验的 C 类、并禁止「为复用旧模型而重新引入 `EffectSet`」（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:85`、`:96`、`:98`）；当期的有效交付范围是唯一的 read/write/network 三轴交集（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:17`）。因此下面四条与 §5.2 是**历史设计要求与其实现形状**，不是待接线的当期需求；被取代的版本是 `alpha5-tool-io-governance` 阶段把 `EffectSet` 当作交付范围的旧口径（`docs/plans/memo/alpha5-tool-io-governance/alpha5-s0-pr0-pr8-implementation-plan.md:85-95`）。
 
 - 从工具调用、文件读写/目录/metadata、网络目的地与 domain reference 建立不可变 `RequestedEffectSet`；一次调用多个 Team Ask 使用**同一逻辑 Alpha.4 ApprovalCase**，每个 Effect 独立检验 reviewer 的审批位置和 Envelope 覆盖，"不用简单取最大 rank 代替合法性"（`docs/plans/memo/alpha5-tool-io-governance/alpha5-s0-pr0-pr8-implementation-plan.md:85`）。
 - 禁止批准包含确定 deny/undetermined Effect 的请求（同文件 `:87`）。
@@ -257,7 +257,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 ### 5.3 接线状态
 
-【实现空白】上述实现整包未接线：桶文件自述 `DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet`（`packages/runtime/tool-admission/index.ts:30-32`），导出的 `evaluateEffectSetExpansion` / `planEffectSetApproval` / `verifyEffectSetApproval` 因此在活路径上无人调用（`index.ts:49-57`）。活路径消费的是 `admit()` 的**单 Effect** 判定：一次调用一个 locator、一个 kind，没有"效果集"这个概念（`admission.ts:436-440`、`:541-582`）。
+【实现空白】上述实现整包未接线，而且按 §5.1 的当前裁决它**不应被接线**：桶文件自述 `DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet`（`packages/runtime/tool-admission/index.ts:30-32`），导出的 `evaluateEffectSetExpansion` / `planEffectSetApproval` / `verifyEffectSetApproval` 因此在活路径上无人调用（`index.ts:49-57`）。活路径消费的是 `admit()` 的**单 Effect** 判定：一次调用一个 locator、一个 kind，没有「效果集」这个概念（`admission.ts:436-440`、`:541-582`）——这是裁决后的实现形态，不是缺口；把该桶接进活路径等于复活被禁止的系统，属回归。
 
 逐条状态见 `40-implementation-status.md:163`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:174-176` 的三条共用检索说明；整包休眠另记在 `:160`（`IS-36`），分布表在 `:241-252`。归类清单见 `41-audit-findings.md:507`。
 

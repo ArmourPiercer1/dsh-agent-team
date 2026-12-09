@@ -217,7 +217,7 @@ L3 的读入口就是这两个函数本身——它们是下层产物的**唯一
 
 L3 给判词，L4 执行。边界处的规则只有一条：**L4 只能复读 L3，不能改写 L3**。`open-at-exec.ts:5-13` 把这个复读写成两条独立法则：policy re-read（把 check 时刻的判词在 exec 时刻再确认一次）与 object re-read（把打开的 fd 与 check 时刻的快照比对）。
 
-**越界后果 A：把 L3 的判词当成 L4 的保证**。check 与 use 之间存在时间窗，文件身份可能在窗内变化。`open-at-exec.ts:16-30` 用 `readlink /proc/self/fd`、`fstat` 的 `(dev, ino)` 相等、`nlink === 1` 三条检查把这个窗堵窄；读错成"L3 已经判过了所以 L4 不用再看"，就是放弃这三条检查。
+**越界后果 A：把 L3 的判词当成 L4 的保证**。check 与 use 之间存在时间窗，文件身份可能在窗内变化。`open-at-exec.ts:16-30` 用 `readlink /proc/self/fd`、`fstat` 的 `(dev, ino)` 相等、`nlink === 1` 三条检查把这个窗堵窄；读错成"L3 已经判过了所以 L4 不用再看"，就是放弃这三条检查。这三条检查的适用范围必须分开读：`nlink === 1` 的**拒绝**语义只对 Team 自身的权威指针、审批账本、资产 provenance 与 Evidence 的完整性/原子性保护成立（实例见 `00-authority-and-generations.md:253` 的指针原子写），对 **Member 工作区文件 I/O 已按 ADR D5 退役**，改为路径基准、硬链接别名只披露不判红（`27-execution-plane.md:214`、`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:73-79`）；退役不可外推成"L4 不再做 object re-read"——`readlink /proc/self/fd` 与 `(dev, ino)` 两条在两侧都仍然承重。
 
 **越界后果 B：在 L3 里下推 L4 的能力判断**。L3 无法知道某个 provider 是否支持 `subtree`、是否支持网络轴的 `restricted`。这类"能力不支持"的判定归 L4/provider 层，L3 只表达判词。把 provider 能力写进 L3 的判定式，会让同一份策略在不同 provider 上给出不同判词——那是 L4 的差异，不该泄漏成 L3 的语义。
 

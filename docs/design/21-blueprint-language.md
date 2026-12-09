@@ -128,6 +128,8 @@
 
 `quotas` 是 `{team?, members?}`（`schema.ts:434`），每个配额是 `{maxInstances, maxConcurrent}`（`schema.ts:437`）。两级各自独立校验，整体用 `stripUndefined` 组装（`validate.ts:1657-1668`）。这一点与 `members` 等"缺省即空数组"不同：`quotas` 缺省就是 `undefined`，键不会进入 core。
 
+**字段面不承载生命周期预算。** 冻结层要求蓝图至少能表达 per-template `maxConcurrent`、per-template `maxTotal`、team `maxConcurrent` 与「possibly unlimited」四种量，并逐条给语义：`maxConcurrent` 是同时处于活动运行 / 占用定义范围内的实例上限，`maxTotal` 是该 TeamSession 生命周期内从该 template 成功创建的 `MemberInstance` 总预算，team 级配额对所有 template 聚合（20260829 Architecture `:2212-2223`，§32）；配额属 Team autonomy boundary，human override 不得越过宿主真实资源 / hard limit，并发 create 必须以 durable / idempotent 方式避免 race 超额（`:2231-2235`）。当前语言面每个配额只有 `{maxInstances, maxConcurrent}`，没有 `maxTotal` 的承载字段。**裁决**：`maxInstances` 只量实例数，不得被读成、也不得顶替 `maxTotal`；语言面缺该字段是缺口，不是替代授权。是否新增 `maxTotal` 字段属于语言面扩张，本篇不裁；语义侧的对照与计数窗口的空白见 `26-lifecycle-and-control.md` §9.4。
+
 ### 2.8 `capabilityPolicy` 与 `metadata`
 
 `capabilityPolicy` 是域到决策的映射，键必须是小写 slug 且不超过长度上限（`validate.ts:1676-1685`），值闭合为 `allow|deny`（`schema.ts:460`、`validate.ts:1686-1693`）。它没有条目对象，因此"闭合表"退化为"值域 + 键模式"。

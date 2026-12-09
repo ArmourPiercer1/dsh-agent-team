@@ -33,7 +33,7 @@ seam 层的封闭集合。
 门面把同一个 handle 分发给各 repository，跨表操作共享串行化，而不存在跨表事务
 （`packages/storage/repositories/team-domain.ts:166-170`）。这一层边界的直接后果是：多记录
 写入在任意两个耐久边界之间都可能被崩溃截断，恢复只能靠重放把状态推到目标，而不是回滚
-（`packages/storage/operations/journal.ts:8-18`）。
+（`packages/storage/operations/journal.ts:8-18`）。这个形状对测试有直接要求：TeamDomain operation journal 必须拥有**确定性故障点**，验收**不得只用随机 kill 进程**（开发计划:3108-3110）；`packages/testkit` 的必供清单里也把 `fault injection` 列为一件（开发计划:1536-1547）。随机 kill 只覆盖「任意时刻断电」的一个样本，无法证明某条重放路径在具体耐久边界上的正确性；确定性故障点把「第 N 条 journal 写入之后崩」变成可复现用例，因此它是崩溃恢复的**验收手段**，不是测试工具的偏好项。
 
 ### 1.2 三层版本
 

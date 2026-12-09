@@ -89,7 +89,7 @@ R1 的四种物理形态仍照旧被枚举（判定实现见 `scripts/verify-zer
 - **在 Member 隔离域里 shadow 一个服务（R3 的 mode A2）**。`root.isolate('<service>', label)` 是公开 seam，隔离域内换实现不改宿主文件；`fs`/`subprocess`/`web`/`terminals` 四个面走这条路（`packages/runtime/team-services/src/install.ts`:499、`:507`、`:513`、`:519`），四条都在登记表里。
 - **由包的测试代码驱动 pristine 测试运行时**。这是 C4a 唯一被裁掉的形状，且要同时满足两条：import 方是 `test`/`tests`/`__tests__` 段或 `*.test.*` 文件，目标落在 `tests/deepseek-harness-test-use` 内（`scripts/verify-zero-core.mjs`:419、`:414）。它按 `INFO` 报出、不静默丢弃；同一条 import 出现在 `src/` 里照样红——当前唯一的实例是 `packages/client/test/s3-client-generation-spike.test.ts`（证据型 spike，非产品代码）。
 
-因此本约束的准确读法是：**宿主树的字节不变，能力从树外接进去；接进去的替换要么走公开实例替换，要么整体替换并留下退出条件**。它不禁"扩展 host"，禁的是"改写 host"与"未经登记的整体替换"。
+因此本约束的准确读法是：**宿主树的字节不变，能力从树外接进去；接进去的替换要么走公开实例替换，要么整体替换并留下退出条件**。它不禁"扩展 host"，禁的是"改写 host"与"未经登记的整体替换"。公开面还规定了**依赖的形状**：production 依赖只能经宿主已发布的 `package.json#exports` 入口进入；不得用相对路径直捅源码（`../../deepseek-harness/packages/...`）或宿主私有子路径，不得把 upstream 源码以 `git submodule` 拉进本仓，运行期也不许用 monkey patch 或原型改写冒充接口（开发计划:3395-3406，该节把允许面写成 `Cordis public package API` + `standard npm dependencies`，禁止面写成五种手段）。这三条禁令与 A-04 的"不得修改 upstream 源码"并列相加，不是同一条的复述：前者管**依赖与运行期改写的形状**，后者管**宿主树字节**，因此"五种手段齐了"不能读成穷举，也不是对 A-04 的收窄。
 
 ### 2.3 `CORE_SEAM_BLOCKER` 的判据
 

@@ -108,7 +108,7 @@ official private experimental Agent Teams runtime dependency
 
 **当前裁决（T13 #8）**：产品对用户承诺四件事，缺任一件都算产品缺陷而不是体验瑕疵：**正交**（装不装这层，普通 Agent 的核心交互不变）、**耐久身份**（团队与成员的身份不依赖进程内 registry，重启后仍指同一实体）、**可解释的拒绝**（任何被拒的调用都能说清是哪一层、哪条规则、哪个轴）、**无静默回退**（不可用 / 被拒 / 被抑制 / 已降级 / 结构错误必须分开说，绝不合并成一句失败）。
 
-- 依据：20260829 UI `:102-109`（八条原则）；20260829 Architecture `:120-123`（耐久身份不依赖进程内 registry）；`docs/design/29-remote-and-ui.md:373`（Unavailable / Denied / Suppressed / Locked / Degraded / Action required / Structural error 七个不互替的说法，`DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）；拒绝必须点名轴与规则见 T5 #2。
+- 依据：20260829 UI `:102-109`（八条原则）；20260829 Architecture `:120-123`（耐久身份不依赖进程内 registry）；`docs/design/29-remote-and-ui.md:377`（Unavailable / Denied / Suppressed / Locked / Degraded / Action required / Structural error 七个不互替的说法，`DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）；拒绝必须点名轴与规则见 T5 #2。
 - 决策日期与决策者：2026-08-29（正交、耐久、无静默回退），2026-11-02 起补「拒绝必须点名轴与规则」（T5 #2，owner）。
 - 被取代：把「降级」与「拒绝」合并成一条错误提示的早期写法作废（同 `:2017-2063` 的七词判据）；「静默回退到不受治路径」在任何版本里都没有被允许过。
 
