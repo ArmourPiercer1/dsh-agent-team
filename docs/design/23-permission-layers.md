@@ -1,6 +1,6 @@
 # 23 权限层级模型
 
-> 本篇承载 `04-decision-register.md` 的 11 条当前裁决：T2 #9 / #16、T3 #1–#3 / #7、T4 #2 / #4–#5、T5 #2 / #4，按 L0–L4 层重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T2 #9 / #16、T3 #1–#3 / #7 / #10、T4 #2 / #4–#5、T5 #2 / #4、T8 #3，按 L0–L4 层重排；逐主题台账是 04 的对应 T 行。
 
 本文定义 Team mode 的权限层级模型：L0–L4 五层各由什么对象承载、能表达与不能表达哪些判词、谁写谁读、与相邻层的边界，以及越界后落到代码里的具体后果。三个信封概念族、两个平面、`policyStates` 的三份存在、`requiredAuthority` 的语义各自成章。本文不推导算式：加载期有效天花板的计算见 `24-blueprint-permission-computation.md`，单次调用判定式见 `25-single-call-permission.md`，两条真实执行路径见 `27-execution-plane.md`，表与快照的存储细节见 `28-persistence-and-authority.md`。
 
@@ -12,13 +12,13 @@
 
 **「越界」的两种形态**。其一，**表达越界**：某一层试图表达只有另一层才能表达的判词（例如让 L4 表达 `ask`）。其二，**入口越界**：绕过某层的唯一写入口直接改其载体（例如绕过 L2 的治理变更入口直接写 `permission_overlays` 表）。两种越界在代码里都有对应的事实结构，下文逐层给出。
 
-**上界方向的验证点**。`BoundAuthorityDocuments` 表把"哪个 authority 位置被哪份文档绑住"写死为闭合表（`packages/runtime/governance/authority-ceiling.ts:291-309`）：Leader 同时被 `teamHardEnvelope` 与 `permissionMutationEnvelope` 绑住，Human User 只被 `teamHardEnvelope` 绑住，Human Admin 不被任何文档绑住。这张表就是"层是上界链"的最小证据——同一份文档对不同位置的上界不同，因为它绑的是**位置的上界**，不是**调用的一步**。
+**上界方向的验证点**。`BOUND_AUTHORITY_DOCUMENTS` 表把"哪个 authority 位置被哪份文档绑住"写死为闭合表（`packages/runtime/governance/authority-ceiling.ts:291-309`）：Leader 同时被 `teamHardEnvelope` 与 `permissionMutationEnvelope` 绑住，Human User 只被 `teamHardEnvelope` 绑住，Human Admin 不被任何文档绑住。这张表就是"层是上界链"的最小证据——同一份文档对不同位置的上界不同，因为它绑的是**位置的上界**，不是**调用的一步**。
 
 ## 2 L0 租户硬界
 
 ### 2.1 承载者
 
-L0 的载体是蓝图文档的顶层字段 `teamHardEnvelope`，v3 起为必填字段（`packages/domain/blueprint/src/schema.ts:411-414`）。写进文档时走 authoring 校验名 `BlueprintAuthorityEnvelope`（`packages/domain/blueprint/src/types.ts:352`），进入运行时后换成视图名 `AuthorityEnvelope`（`packages/domain/authority-envelope/src/authority-envelope.ts:253`）。三个名字指同一套语法：字段集 `{rules}`（`schema.ts:272`）、规则集 `{operationClass, matcher, maximumEffect}`（`schema.ts:275-279`）、matcher 种类 `exact | subtree | fingerprint`（`schema.ts:303-307`）、效果阶梯 `allow | ask | deny`（`schema.ts:310-314`）。
+L0 的载体是蓝图文档的顶层字段 `teamHardEnvelope`，它从来不是可选字段（`packages/domain/blueprint/src/schema.ts:405-408`）；v3 的要求性变化落在 `permissionMutationEnvelope` 上，要求性本身在 `packages/domain/blueprint/src/validate.ts:1574-1577` 检查。写进文档时走 authoring 校验名 `BlueprintAuthorityEnvelope`（`packages/domain/blueprint/src/types.ts:352`），进入运行时后换成视图名 `AuthorityEnvelope`（`packages/domain/authority-envelope/src/authority-envelope.ts:253`）。三个名字指同一套语法：字段集 `{rules}`（`schema.ts:272`）、规则集 `{operationClass, matcher, maximumEffect}`（`schema.ts:275-279`）、matcher 种类 `exact | subtree | fingerprint`（`schema.ts:303-307`）、效果阶梯 `allow | ask | deny`（`schema.ts:310-314`）。两份 envelope 一经装入即在 `TeamSession` 生命周期内不可变，且对每次 one-shot 调用始终收窄（T8 #3，`docs/design/04-decision-register.md`:245）。
 
 v3 的必填性是**要求**而非**形状**：`schema.ts:400-409` 明写 v3 = v2 加恰好一个键，`permissionMutationEnvelope` 停止可选、`teamHardEnvelope` 从来不空；要求性在 `packages/domain/blueprint/src/validate.ts:1574-1577` 检查——`schemaVersion === 3` 时两个字段都用 `requireField` 取，缺失即类型化拒绝，绝不使用默认值。这一点是 L0 与 L1 最根本的分界：L1 的 `permissions` 可以不写（有 `default` 兜底），L0 在 v3 上不可不写。
 
@@ -48,13 +48,13 @@ L0 只能表达一件事：**对某个 `(operationClass, matcher)` 组合，权�
 
 ### 2.4 唯一写入口
 
-L0 的写入口**只有一个**：把 `teamHardEnvelope` 写进一份蓝图文档并通过 authoring 校验。运行时没有任何工具能改写它——`packages/tools/src/tools.ts:534-1343` 的十五个团队工具里没有"改硬界"这一项，L2 的 `team_grant_permission` 描述里也明写"Does NOT change the Leader's own permissions"（`tools.ts:1531`）。
+L0 的写入口**只有一个**：把 `teamHardEnvelope` 写进一份蓝图文档并通过 authoring 校验。运行时没有任何工具能改写它——十五个团队工具的闭集是 `CENTRE_TOOL_NAMES`（`packages/runtime/src/plugin/vnext/admission.ts:105-121`），其中 13 个定义在 `packages/tools/src/tools.ts:534-1343`、授权与撤回两个由该文件 `:1526` 的 `toolName` 生成，里面没有"改硬界"这一项，L2 的 `team_grant_permission` 描述里也明写"Does NOT change the Leader's own permissions"（`tools.ts:1531`）。
 
 文档一旦被接受即成为 hash-bound 快照：content hash 由 `deriveContentHash` 对规范化后的文档算出（`packages/domain/blueprint/src/blueprint-v4.ts:655`），运行时读数带着 `blueprintContentHash`（`packages/runtime/src/plugin/permission-plane.ts:1004`）。因此"改 L0"在运行时的正确形态不是"写一个字段"，而是"装入另一份蓝图"——那是生命周期操作，不是权限变更操作。
 
 ### 2.5 唯一读入口
 
-L0 的读取有且只有一条链：authoring 文档 → `buildAuthorityEnvelope` 做**唯一一次** AST→runtime 规范化 → 交给 ceiling 读函数。`buildAuthorityEnvelope` 在 `packages/runtime/src/plugin/permission-plane.ts:557-597`，其文档注释在 `:533-556`，明写两份 v3 文档都过这一个函数、"identical mapping, identical provider discipline, one place for a reviewer to audit"。规范化之后，domain 侧的 `effectiveAuthorityCeiling` 与 `narrowingForApproval` 只接受 runtime 形状（`authority-envelope.ts:494`、`:524`），不再接触声明形状。
+L0 的读取有且只有一条链：authoring 文档 → `buildAuthorityEnvelope` 做**唯一一次** AST→runtime 规范化 → 交给 ceiling 读函数。`buildAuthorityEnvelope` 在 `packages/runtime/src/plugin/permission-plane.ts:557-588`，其文档注释在 `:533-556`，明写两份 v3 文档都过这一个函数、"identical mapping, identical provider discipline, one place for a reviewer to audit"。规范化之后，domain 侧的 `effectiveAuthorityCeiling` 与 `narrowingForApproval` 只接受 runtime 形状（`authority-envelope.ts:494`、`:524`），不再接触声明形状。
 
 装载进运行时的唯一注入点是 `createAuthorityCeilingReader`（`permission-plane.ts:1003-1010`），它的入参 `facts` 被 `Pick` 成四个字段：`teamHardEnvelope`、`permissionEnvelope`、`blueprintSchemaVersion`、`blueprintContentHash`。这四字段的选取本身就是一条边界声明：`facts` 只暴露两份文档、schema 版本与 content hash 四个读取器，不暴露策略编译产物、不暴露路径解析、不暴露成员角色。成员实例 id 不是被暴露的 facts——它是返回的读取函数的**入参**（`permission-plane.ts:1005-1009`），只用来定位该成员绑定的文档。
 
@@ -147,7 +147,7 @@ L2 的载体是 `team_domain` 存储域里的第十张表 `permission_overlays`�
 - 一侧是 **Alpha.4 起的当前语义裁决：overlay 在语义上是 deny-only**（`docs/design/CANON.md:129`、`docs/design/01-design-history.md:155`）。Alpha.3 的 `PermissionOverlaySnapshot` 原本是权限的**来源**；Alpha.4 之后它只能是**覆写**，且只允许往紧的方向覆写，放宽必须走 L0 的扩张审批。另一侧不是"现行代码"，而是**存储形状与写入工具语法仍接受三值**这一语法事实——语义与存储形状是两件事，两句话都要留。
 - 另一侧是 **现行代码结构：overlay 行的 effect 词汇是三值，写入工具的规则也接受三值**（`permission-overlay.ts:127`、`tools.ts:1540`），而"放宽"这件事由 L0 的扩张平面在**写入路径上**拦截，不是由存储形状禁止。
 
-两侧为何能同时成立：设计口径约束的是**语义**（没有 L0 覆盖就不许写扩张），代码结构承载的是**语法**（这一列能存三值）。把语法当语义会得出"overlay 能放宽"的错误结论；把语义当语法会得出"存了 allow 的行不可能存在"的错误结论，而 `permission-overlay.ts:52-57` 明写存储校验**故意不做**语义判断：一份结构合法但语义禁止的快照要能存下，拒绝必须发生在治理权威层，否则拒绝不可审计。
+两侧为何能同时成立：设计口径约束的是**语义**（没有 L0 覆盖就不许写扩张），代码结构承载的是**语法**（这一列能存三值）。把语法当语义会得出"overlay 能放宽"的错误结论；把语义当语法会得出"存了 allow 的行不可能存在"的错误结论，而 `permission-overlay.ts:52-57` 明写存储校验**故意不做**语义判断：一份结构合法但语义禁止的快照要能存下，拒绝必须发生在治理权威层，否则拒绝不可审计。autonomy overlay 的读法受同一条约束：PolicyState 变严时，已记录的 overlay 只能「stored but suppressed」、不得 destructive delete，放宽后重新成为 effective（T3 #10，`docs/design/04-decision-register.md`:121）。
 
 ### 4.4 唯一写入口
 
@@ -167,7 +167,7 @@ L2 的耐久读入口是 `latest()`（`packages/storage/repositories/permission-
 
 ### 4.6 与 L3 的边界，与越界后果
 
-L2 写的是"该成员的可做范围"，L3 读它并把 L1 的编译结果、L2 的 overlay、L0 的上界算成一个判词——这是**设计口径**，格运算里 L2 的耐久 deny 优先于 lane 的 ask。现行代码在 `ask` 车道上的实际求值顺序与此不同：`25-single-call-permission.md` §4.4 的结论是"一条 lane 判 ask 的调用，从判定到执行都不会评估 L2 的耐久 deny"，同篇 §6.4 的分支树（`25:364-372`）把每个落点逐条排除，并把该组合记为不可达组合。两侧并列、不作统一：设计上 L2 参与判词，现行实现里 ask 分支不评估 L2。分界点在"谁证明这次变更是合法的"：L2 的写入合法性由 `judgeCeilingPoint`（`service.ts:1405`）在**写入时**证明；L3 的调用合法性由 resolver/admission 在**调用时**证明。两处都要证明，不能互相代劳。
+L2 写的是"该成员的可做范围"，L3 读它并把 L1 的编译结果、L2 的 overlay、L0 的上界算成一个判词——这是**设计口径**，格运算里 L2 的耐久 deny 优先于 lane 的 ask。现行代码在 `ask` 车道上的实际求值顺序与此不同：`25-single-call-permission.md` §4.4 的结论是"一条 lane 判 ask 的调用，从判定到执行都不会评估 L2 的耐久 deny"，同篇 §6.4 的分支树（`25:374-380`）把每个落点逐条排除，并把该组合记为不可达组合。两侧并列、不作统一：设计上 L2 参与判词，现行实现里 ask 分支不评估 L2。分界点在"谁证明这次变更是合法的"：L2 的写入合法性由 `judgeCeilingPoint`（`service.ts:1405`）在**写入时**证明；L3 的调用合法性由 resolver/admission 在**调用时**证明。两处都要证明，不能互相代劳。
 
 **越界后果**：直接写 `permission_overlays` 表绕过 `mutatePermission`，会让一份扩张不经过任何信封覆盖检查就落地。存储层不会拦（§4.4），所以这条路径在代码里是**静默的**：下一次调用读到的就是新快照，L0 的上界从未参与。这正是 `permission-overlay.ts:38-48` 把"拒绝必须发生在权威层"写成设计理由的原因——不是"存储不该管"，而是"存储管了就没有可审计的拒绝"。
 
@@ -433,7 +433,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 
 `requiredAuthority` 约束的是**L2 的写入操作**，不是 L1 的声明，也不是 L3 的调用。
 
-证据链：`requiredAuthority` 的消费点是提案与审批（`packages/runtime/governance/service.ts:602` 的 `mutatePermission` 流水线，以及 `packages/runtime/tool-admission/approval-case.ts:216` 的 `ApprovalCase` 形状）。它决定"这次权限变更要不要走审批、走到哪一级"，因此它坐在 **L2 写入口之前**。它不约束 L3：一次普通工具调用没有 `requiredAuthority` 字段，它的判词由 resolver/admission 给出。
+证据链：`requiredAuthority` 的消费点是提案与审批（`packages/runtime/governance/service.ts:602` 的 `mutatePermission` 流水线，以及 `packages/runtime/tool-admission/approval-case.ts:214-216` 的 `EffectSetApprovalPlan` 形状）。它决定"这次权限变更要不要走审批、走到哪一级"，因此它坐在 **L2 写入口之前**。它不约束 L3：一次普通工具调用没有 `requiredAuthority` 字段，它的判词由 resolver/admission 给出。
 
 这一点在 `service.ts:591-596` 的流水线注释里被写成分步：第 4 步"对每个 Leader 扩张要求信封覆盖"才是 ceiling 的用武之地；`requiredAuthority` 是"当这次扩张超出发起者自己能批准的档位时，交给谁"的答案，不是"这次扩张是否合法"的答案。
 

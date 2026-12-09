@@ -128,7 +128,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 
 ### 2.4 字段可变性按 mutation mode 记，不写成统一二分
 
-本篇承载的裁决（`docs/design/04-decision-register.md:119`，T3 #8，2026-08-29 owner）是：字段可变性按 7 种模式区分，**不得用统一的「可变 / 不可变」二分**。冻结 Architecture §21.1（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1585-1600`）给出八个模式名——`immutable` / `creation-mutable` / `immutable-after-start` / `turn-step-mutable` / `runtime-mutable-for-future-operations` / `bounded` / `tighten-only` / `inherit`——并写明「这些语义差异必须保留」。本篇的四个对象只用到其中四档，逐字段登记如下；其余四档描述蓝图字段本身的语义，归 21。
+本篇承载的裁决（`docs/design/04-decision-register.md:119`，T3 #8，2026-08-29 owner）是：字段可变性按 7 种模式区分，**不得用统一的「可变 / 不可变」二分**。冻结 Architecture §21.1（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1585-1600`）给出八个模式名——`immutable` / `creation-mutable` / `immutable-after-start` / `turn-step-mutable` / `runtime-mutable-for-future-operations` / `bounded` / `tighten-only` / `inherit`——并写明「这些语义差异必须保留」。本篇的四个对象用到其中五档（`immutable` / `tighten-only` / `immutable-after-start` / `creation-mutable` / `runtime-mutable-for-future-operations`），逐字段登记如下；其余三档（`turn-step-mutable` / `bounded` / `inherit`）描述蓝图字段本身的语义，归 21。
 
 | 对象 | 字段 / 内容 | 模式 | 锚点 |
 | --- | --- | --- | --- |
@@ -216,7 +216,7 @@ idempotencyKey = provisioningIdempotencyKey(rootSessionId, instanceId, requestTo
 
 ### 3.2 谁创建 MemberInstance：激活提供者，工具只是入口
 
-成员创建有两条入口、一条收敛路径：工具/远程入口 `team_create_member`（`packages/tools/src/tools.ts:608`）与 v5 的评审官入口，都收敛到 `performAction({action:'create-member'})`，再由 `runCreateMember()` 组装 `MemberActivationRequest` 并调用注入的 ActivationProvider（`packages/runtime/action-router/effects.ts:590`、`:1132-1143`）。provider 的步骤 12–15 才是写入：child Session、binding、成员行（`packages/runtime/activation/provider.ts:1300-1340`），真正的行写入落在 `coordinator.ts:534`。
+成员创建有两条入口、一条收敛路径：工具/远程入口 `team_create_member`（`packages/tools/src/tools.ts:608`）与 v5 的评审官入口，都收敛到 `performAction({action:'create-member'})`，再由 `runCreateMember()` 组装 `MemberActivationRequest` 并调用注入的 ActivationProvider（`packages/runtime/action-router/effects.ts:590`、`:1132-1143`）。provider 的步骤 12 只是 journal 预留（步骤 13 之前的第一笔耐久写，`packages/runtime/activation/provider.ts:1261-1269`），步骤 13–15 才是成员事实的三次写入：child Session、binding、成员行（`packages/runtime/activation/provider.ts:1306`、`:1326`、`:1329`），真正的行写入落在 `coordinator.ts:534`。
 
 调用者权威在激活期第 4 步校验：`leader-explicit` / `leader-delegate` 两个 source 要求调用者就是 `LEADER_INSTANCE_ID`，否则 `ACTIVATION_CALLER_AUTHORITY_DENIED`（`packages/runtime/activation/checks.ts:226-240`）。这解释了为什么「成员创建」在对象模型上只由两类主体发起：人类（`human-ui`，无 agent 权威要求）或 Leader。
 
@@ -242,7 +242,7 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 
 - **工作单元落在成员行上，不新建行**。准入是 `applyLifecycleOperation(fresh, ADMIT_WORK)` 的 CAS（`work-execution.ts:515-537`），结算走 `settleWorkLocked()`（`:650`）；成员行是唯一载体。
 - **同一成员可以重叠两个工作单元**。Phase B 不持链，第二个工作单元可在第一个投递期间被准入，两者各自带 admission fact 与 interval，结算时通过 fresh-read 收敛（`work-execution.ts:60-79`；`packages/runtime/coordination/index.ts:38-52` 从锁拓扑角度记同一事实）。
-- **活动区间用 `requestToken` 做 correlation**，而不是用成员 id：同一成员的两次准入在区间账本上是两条独立区间（`work-execution.ts:17-18`、`:74-77`）。
+- **活动区间用 `requestToken` 做 correlation**，而不是用成员 id：同一成员的两次准入在区间账本上是两条独立区间（`work-execution.ts:8`、`:64-66`）。
 
 所以「成员 ↔ 工作单元」是 1:N 的**时间关系**，不是持有关系：成员持有身份、child Session 与生命周期；工作单元只是一次准入 + 一次结算，两次提交之间没有独立对象；依据是准入与结算都只 CAS 成员行（`packages/runtime/action-router/work-execution.ts:515-537`、`:650`）。
 
@@ -385,7 +385,7 @@ legacy 的七条全局假设 G1–G7 整体不得带入现行世代：`memberId`
 - **成员行的物理 schema 未读**。本文只核对了 DTO 闭合字段集与仓库签名（`member-instance-record.ts:102-178`、`member-instances.ts:46-57`），没有读具体的 storage 序列化/建表实现；因此「DTO 字段集 = 物理列集」这一句本文没有断言。核法：`packages/storage/schema/` 与 `packages/storage/repositories/member-instances.ts` 的序列化路径，归 28。
 - **`TeamDomain` A–G 与十表的逐条映射未核实**。冻结 Architecture 不给 table 名（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1052`），本文只写了两侧的清单与「不是一一映射」的判断；逐条映射需读 `packages/storage/repositories/` 下每个仓库的 store 常量。
 - **`LeaderInstance` 历史行的 v1→v2 迁移未核实**。本文只读了当前 v2 字段集（`member-instance-record.ts:117-144`）与 honest mint（`fresh-root.ts:240-248`），没有验证已存在的 v1 行如何被读出或迁移；相关代码路径未读。
-- **工作单元的重试/去重全语义未审**。本文只读了 `work-execution.ts:1-100` 的模块注释与三个 phase 函数签名（`:450`、`:620`、`:650`、`:749`），没有审计 dedup scan、失败闭合与 fact 收敛的全部实现；细节归 26。
+- **工作单元的重试/去重全语义未审**。本文只读了 `work-execution.ts:1-100` 的模块注释与三个 phase 函数签名（`:450`、`:620`、`:650`），加总编排 `executeWorkChain`（`:749`），没有审计 dedup scan、失败闭合与 fact 收敛的全部实现；细节归 26。
 - **数字来源**。本文出现的「1 域 / 10 表 / schema v2」「15 个工具」「支持 3/4/5、退役 1/2」全部取自 CANON §2 的已核实基线；除 `operations.ts:105` 注释原文「9 legal edges of 25 possible pairs」外，本文没有引入其他计数。CANON §2 把存储锚点写作 `packages/storage/src/schema/stores.ts`，本仓实际路径是 `packages/storage/schema/stores.ts`（无 `src/`），本文所有存储锚点用实际路径并已回读。
 - **团队工具闭集的「文档侧」没有单一常量**。本文引用的 15 个名字来自运行期常量 `CENTRE_TOOL_NAMES`（`admission.ts:105-121`）与工具 spec；`packages/contracts/src` 不导出该闭集，原因本文不裁决。
 - **没有做历史行号考古**。本文只保证代码与 `docs/` 历史文档的行号在 `d3f5e9a47` 的工作树内成立（`docs/design/` 互引按本卷当前树）；没有用 `git log -L` 追溯这些行在各历史 revision 下的位置，因此某条注释是何时引入的、是否曾经移动过，本文没有判断。

@@ -1,6 +1,6 @@
 # 26 生命周期与控制面
 
-> 本篇承载 `04-decision-register.md` 的 27 条当前裁决：T3 #4–#6 / #9 / #17–#18 / #20、T7 #1–#12 / #15–#17、T9 #8；第 230 轮补入 4 条：T1 #13、T3 #21、T6 #11、T9 #9。按生命周期与控制面重排；逐主题台账是 04 的对应 T 行。`T6 #7`（受治 Member 预设的默认面）不归本篇，正主是 `12-delivery-and-release.md:96`。
+> 本篇承载 `04-decision-register.md` 的 26 条当前裁决：T3 #4–#6 / #9 / #17–#18 / #20、T7 #1–#12 / #15–#17、T9 #8；第 230 轮补入 3 条：T1 #13、T6 #11、T9 #9。T3 #21 是未合并的 PoC，按 `04` §0.2 判定细节 1 不构成裁决，只在 §6.6 作候选实现登记。按生命周期与控制面重排；逐主题台账是 04 的对应 T 行。`T6 #7`（受治 Member 预设的默认面）不归本篇，正主是 `12-delivery-and-release.md:96`。
 
 本文件覆盖：`MemberInstance` 五态生命周期、工作单元生命周期与"结算"的确切含义、同步与异步委派差异、请求令牌纪律、控制请求状态机、审批面（治理干预）设计要求、失败与恢复分类，以及"动作 × 前置状态 × 后置状态 × 谁有权"总表。
 不覆盖：权限判定公式（见 `25-single-call-permission.md`）、L0–L4 层级模型（见 `23-permission-layers.md`）、蓝图字段与权限表达式、成员驻留（residency）实现、UI 呈现。
@@ -86,13 +86,13 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 另有一个同名不同义的模块必须排除：`packages/runtime/settlement/index.ts` 处理的是派发结算（dispatch settlement），文件头直接写明"未接入任何生产路径，今天没有任何模块 import 它"（`packages/runtime/settlement/index.ts:1-10`）。本文件所说的"结算"不含该模块。
 
-### 2.3 采样工作时序时的三种读态
+### 2.3 采样工作时序时的两种读态与一组诊断码
 
-`team_collect` 的描述把读数结果定义为三种（`packages/tools/src/tools.ts:809-810`），参数是 1..64 个 requestTokens（`tools.ts:819-838`），实现为 `WORK_STATUS` 动作（`tools.ts:839-846`）：
+`team_collect` 的描述只区分两种读数：`running` 与终态 `memberResult`（`packages/tools/src/tools.ts:809-810`），参数是 1..64 个 requestTokens（`tools.ts:819-838`），实现为 `WORK_STATUS` 动作（`tools.ts:839-846`）：
 
 1. **进行中**：`running`。工作仍在内，或执行链在结算前崩溃——后者用同一 token 重新委派会 RESUME 而不是重做（`.agents/skills/team-leader-operations/SKILL.md:81-84`）。
 2. **业务终态**：`succeeded | failed | unavailable`，只从结算事实的持久化 `memberResult` 读出（`work-execution.ts:945-972`）。
-3. **不可判定**：`unavailable` 加封闭诊断码 `WORK_TOKEN_UNKNOWN` / `WORK_RESULT_NOT_PERSISTED` / `WORK_DELIVERY_FAILED`（`work-execution.ts:939-942`）。第三个码表示交付失败导致的 fail-closed 结算，是交付故障而不是业务结果。
+3. **诊断码而不是第三种读态**：终态取值 `unavailable` 的伴随码有封闭三个 `WORK_TOKEN_UNKNOWN` / `WORK_RESULT_NOT_PERSISTED` / `WORK_DELIVERY_FAILED`（`work-execution.ts:939-943`）；第三个码表示交付失败导致的 fail-closed 结算（`workOutcome: 'delivery-failed'`），是交付故障而不是业务结果。
 
 `scanWorkStatus` 是纯读：不写、不投递、不碰活对象（`work-execution.ts:945-972`）。issue #871 之后它额外接受一个可选的存活探针，探针缺省时报"无存活信息"而不是编造一个（`work-execution.ts:958-969`）。
 
@@ -115,7 +115,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 ### 3.3 异步语义
 
-异步在耐久准入成功之后立即返回收据，把 Phase B / C 脱离调用者 turn（CCR-2 `:204-235`）。收据至少包含 `requestToken`、目标成员身份、`workStatus: 'admitted'`、`settled: false`；不得虚构尚未发生的完成 / 结果字段（同处；工具侧形态见 `tools.ts:718-730`，会话层描述见 `.agents/skills/team-leader-operations/SKILL.md:72-86`）。
+异步在耐久准入成功之后立即返回收据，把 Phase B / C 脱离调用者 turn（CCR-2 `:204-235`）。收据至少包含 `requestToken`、目标成员身份、`workStatus: 'admitted'`、`settled: false`；不得虚构尚未发生的完成 / 结果字段（同处；收据形状以工具描述为准，见 `packages/tools/src/tools.ts:744-748`、`:806-810`，会话层描述见 `.agents/skills/team-leader-operations/SKILL.md:72-86`）。
 
 所有权在收据返回后转移给 Team runtime：调用者 turn 的 abort 不得取消后台成员工作（CCR-4 `:249-267`）。路由层按此分流——异步分支以 `staged.complete(undefined)` 结束调用、把任务登记进在场集合、在 fulfill 与 reject 两条路径上都注销并触发终态通知，通知本身从不进入在场集合，通知故障被吞掉（`packages/runtime/action-router/router.ts:1266-1344`）；同步分支把调用者信号接进 Phase B（`router.ts:1339-1341`）。
 
@@ -427,9 +427,9 @@ Officer 的可委托范围是封闭的：Human 专属要求、Team 调度/管理
 
 并发正确性被压在"一个域一条写链"上：单 record write 在 resolve 前 durable、域内写串行化、没有跨表事务；多记录写可在任意两个耐久边界之间被崩溃截断，恢复靠重放而不是回滚（`docs/design/28-persistence-and-authority.md:33-36`；`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1169-1182`）。这决定了并发问题的形状：不存在"要么全做要么全不做"的原子操作，只有一串各自耐久的记录。
 
-成员层的条件是代次：`commitTransition` 比较 `expectedActivityVersion` 与 `from`，不匹配报 `RECORD_DUPLICATE` / `cas-mismatch`（`28-persistence-and-authority.md:372-373`）。冷创建是这条链上已披露的残余：seam 没有条件创建原语，冷创建在并发下可能被另一个创建者占位，该残余以 `CORE_SEAM_BLOCKER` 记录且未被 enact（`:160-161`）。"状态先耐久、戳后推进"把 generation 定义成可滞后一格的容错戳而不是写次数（`:357-361`），因此 CAS 失败只说明"调用方基于的耐久状态已过时"，不说明操作非法（`:366-373`）。
+成员层的条件是代次：`commitTransition` 比较 `expectedActivityVersion` 与 `from`，不匹配报 `RECORD_DUPLICATE` / `cas-mismatch`（`docs/design/28-persistence-and-authority.md:375-376`）。冷创建是这条链上已披露的残余：seam 没有条件创建原语，冷创建在并发下可能被另一个创建者占位，该残余以 `CORE_SEAM_BLOCKER` 记录且未被 enact（`:160-161`）。"状态先耐久、戳后推进"把 generation 定义成可滞后一格的容错戳而不是写次数（`:357-361`），因此 CAS 失败只说明"调用方基于的耐久状态已过时"，不说明操作非法（`:366-373`）。源码：`packages/storage/repositories/member-instances.ts:224-237`。
 
-**CAS 不是线性化点。** generation 允许在已文档化的崩溃窗口里落后一格，由下一条事实补齐（`28-persistence-and-authority.md:357-361`），域写串行化保证的是写不交错，不保证读者看到最新一代。于是并发写者的比较基准可能同源同代：一个提交、另一个拿到 `cas-mismatch` 并被迫重读（`:372-373`）。这条路径是"检测并让调用方重来"，不是"排队并让先到者生效"；把重读后成功当成"它赢得竞争"，同样是把机制当语义。
+**CAS 不是线性化点。** generation 允许在已文档化的崩溃窗口里落后一格，由下一条事实补齐（`28-persistence-and-authority.md:357-361`），域写串行化保证的是写不交错，不保证读者看到最新一代。于是并发写者的比较基准可能同源同代：一个提交、另一个拿到 `cas-mismatch` 并被迫重读（`:375-376`）。这条路径是"检测并让调用方重来"，不是"排队并让先到者生效"；把重读后成功当成"它赢得竞争"，同样是把机制当语义。
 
 与 §9.1 的分工必须说清：持久层在四种操作上都在场，但它只产出"之一提交成功、其余响亮失败"，不产出设计语义上的胜者。把 CAS 成功反推成"该操作本应赢"是禁止的推理（`docs/design/CANON.md:26`），§9.1 的空白不能由 §9.3 填补。审计还记了一条实现面陈述：Activation / Runtime / Lifecycle / Compatibility / Mutation 各自持有独立 per-team lock，跨模块竞争可能穿透（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:295`）；这是审计对实现的记录，不是设计裁决。按层记结论：§9.1 的对象级顺序与 §9.4 的计数窗口缺在冻结语义层；持久层缺的不是新语义，而是条件创建原语这一 seam 能力（冷创建残余已按 `CORE_SEAM_BLOCKER` 登记，`28-persistence-and-authority.md:160-161`）。
 

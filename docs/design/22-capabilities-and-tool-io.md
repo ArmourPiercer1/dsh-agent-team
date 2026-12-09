@@ -263,9 +263,9 @@ for (const capabilityName of CAPABILITY_NAME_VALUES) {
 
 ### 6.8 Leader-only 的三个工具
 
-`team_archive_member`、`team_grant_permission`、`team_revoke_permission` 在任何效果之前先检查调用者是不是 Leader，不是就返回 `rejected`——归档这一道更在守卫咨询之前（`tools.ts:1353-1365`），权限工具的工厂体内没有守卫，这道检查就是它的第一道闸（`tools.ts:1546-1556`）。三个拒绝各有自己的码（`tokens.ts:45-59`）。注释点明了为何这道检查必须在最前：一个把该工具授予成员的蓝图，不能因此物化出一个成员侧的归档或权限变更（`tools.ts:1353-1356`）。
+`team_archive_member`、`team_grant_permission`、`team_revoke_permission` 在任何效果之前先检查调用者是不是 Leader，不是就返回 `rejected`——归档这一道更在守卫咨询之前（`tools.ts:1353-1365`），权限工具的工厂体内没有守卫，这道检查就是它的第一道闸（`tools.ts:1546-1556`）。三个拒绝只有两个码：归档是 `TEAM_TOOL_ARCHIVE_NOT_LEADER`（`tokens.ts:43`），授权与撤回共用 `TEAM_TOOL_PERMISSION_NOT_LEADER`（`tokens.ts:48`）。注释点明了为何这道检查必须在最前：一个把该工具授予成员的蓝图，不能因此物化出一个成员侧的归档或权限变更（`tools.ts:1353-1356`）。
 
-`team_grant_permission` / `team_revoke_permission` 还有第二个前置：宿主没有注入治理端口时返回 `TEAM_TOOL_PERMISSION_UNWIRED`，零写入（`tools.ts:1557-1564`、`tokens.ts:54-56`）。规则语法是闭合的：`operationClass` 取七个工具名（不是 `fs.read` 这类 lane 拼写），`matcher` 取 `exact` / `subtree` / `exec`，单次最多 32 条（`tools.ts:1394-1397`、`:1520-1524`）。
+`team_grant_permission` / `team_revoke_permission` 还有第二个前置：宿主没有注入治理端口时返回 `TEAM_TOOL_PERMISSION_UNWIRED`，零写入（`tools.ts:1557-1564`、`tokens.ts:50-52`）。规则语法是闭合的：`operationClass` 取七个工具名（不是 `fs.read` 这类 lane 拼写），`matcher` 取 `exact` / `subtree` / `exec`，单次最多 32 条（`tools.ts:1394-1397`、`:1520-1524`）。
 
 ## 7 工具 IO 上界
 

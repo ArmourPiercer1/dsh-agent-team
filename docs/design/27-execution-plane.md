@@ -1,6 +1,6 @@
 # 27 执行面（Execution Plane）
 
-> 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8；第 230 轮补入 5 条：T4 #7、T5 #9、T5 #10、T5 #15、T5 #17。按两条执行路径重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8 / #20；第 230 轮补入 5 条：T4 #7、T5 #9、T5 #10、T5 #15、T5 #17。按两条执行路径重排；逐主题台账是 04 的对应 T 行。
 
 **范围**：一次调用被判"可用"之后如何变成真实副作用——两条真实执行路径（Service 侧受控 Provider、OS 侧受限子进程）、两轴上界如何编译进这两条路径、assurance 轴的设计与现行闭合表、执行面与权限判定的先后、证据状态。**非范围**：权限层级模型见[第 23 篇](23-permission-layers.md)，加载期有效天花板算式见[第 24 篇](24-blueprint-permission-computation.md)，单次调用判定见[第 25 篇](25-single-call-permission.md)；Blueprint 字段表与代数演进见[第 21 篇](21-blueprint-language.md)；upstream seam 与 `CORE_SEAM_BLOCKER` 判据见[第 30 篇](30-host-seams.md)。
 
@@ -153,7 +153,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 受管 realm 里的受限终端只注册 `command / description / workdir` 三个参数，模块文档把这条与另外两条并列披露：`NO PERSISTENT SHELL`（每条命令都是一个全新的受限子进程）、`NO BACKGROUND JOBS / TIMEOUT / ESCALATION`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`）。这三条里只有后两条是当期产品行为；`NO PERSISTENT SHELL` 描述该模块默认关闭时的形态，产品组合置 `nativeBashPty: true` 后不适用，理由与取代记录见下一段。实测侧的断言臂与参数面一致：`no-sandbox_permissions`、`no-timeoutMs`、`no-run_in_background`、`params-command-description-workdir`（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）；持久性不在参数面断言之列，它由组装决定。
 
-这里的当期裁决由产品组合决定，不由 realm 模块的默认值决定：受治 Member 的 `bash` 是**持久受治理 PTY**。产品组合在 `packages/runtime/src/plugin/host.ts:2481` 传 `nativeBashPty: true`，realm 据此注册 `{ mode: 'pty' }`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:486-494`），因此「每条命令都是一个全新的受限子进程」不是当期产品行为（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:210`；`docs/design/04-decision-register.md:419` 为结案条目）。
+这里的当期裁决由产品组合决定，不由 realm 模块的默认值决定：受治 Member 的 `bash` 是**持久受治理 PTY**。产品组合在 `packages/runtime/src/plugin/host.ts:2481` 传 `nativeBashPty: true`，realm 据此注册 `{ mode: 'pty' }`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:486-494`），因此「每条命令都是一个全新的受限子进程」不是当期产品行为（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:211`；`docs/design/04-decision-register.md:420` 为结案条目）。
 被取代的历史版本有两层，取代它的是 2026-12-08 的那条裁决：一是 2026-11-11 授权文本里的「fresh confined child、无持久 shell 状态」，发货实况与之相反（`dev/agent-workflow/SESSION_ROUTER_LOG.md:8252-8253`）；二是同一模块的 `NO PERSISTENT SHELL` 自述与 `nativeBashPty = false` 默认值（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），它描述的是该模块**单独使用时**的默认形态，产品组合显式置真后不再适用。
 
 受管 realm 的其余事实来源值得单列，因为它决定了上文的披露是否可信。provider 的每一个事实都取自真实 Team 事实：解析绑定的 Blueprint、读取耐久权威代际，再经 `deriveProductRealmPlanFromBlueprint` → `parseProductRealmDeclaration` → `compileMemberPolicy`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:15-34`）。它的 realm id 是固定串 `a5sf-governed-member`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:76`），shell 绑定名是 `dsh.subprocess/exec`（`:79`），web 绑定名是 `dsh.web/egress`（`:88`）。
@@ -223,7 +223,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **`ask` 与审批。** 只由 Service 侧治理，且治理方式是把 ask 变成拒绝（`packages/runtime/team-services/src/fs.ts:36`、`packages/runtime/team-services/src/guard-observability.ts:69` 的 ask 事实定律）。OS 侧没有这个概念（`packages/runtime/team-sandbox/src/profile.ts:88-89`）。
 
-**持久 shell / 后台任务 / 超时。** 持久 shell 已交付：产品组合置 `nativeBashPty: true` 后终端以 `{ mode: 'pty' }` 注册（见 3.3 与 `docs/design/04-decision-register.md:210`）；后台任务与 `timeoutMs` 仍不在终端面注册，模型可见参数只有 `command` / `description` / `workdir` 三个（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），实测臂逐项断言 `no-timeoutMs`、`no-run_in_background` 缺席（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）。
+**持久 shell / 后台任务 / 超时。** 持久 shell 已交付：产品组合置 `nativeBashPty: true` 后终端以 `{ mode: 'pty' }` 注册（见 3.3 与 `docs/design/04-decision-register.md:211`）；后台任务与 `timeoutMs` 仍不在终端面注册，模型可见参数只有 `command` / `description` / `workdir` 三个（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），实测臂逐项断言 `no-timeoutMs`、`no-run_in_background` 缺席（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）。
 
 **scratch / 临时区归属。** 未接线。受管 realm 自述不把 scratch 归到 Team 作用域，标注 `NOT_WIRED`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:58-59`）。
 
@@ -233,7 +233,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **只读系统面与可写面的区分。** 只由 OS 侧治理，而且是分权限位而不是分目录：allowance 以读位进入，写根单独给出（`packages/runtime/team-services/src/subprocess.ts:31-50`、`packages/runtime/team-sandbox/src/profile.ts:79-133`）。Service 侧不表达"系统目录只读"，因为那属于后端能力而非成员上界。
 
-**终端 / PTY 面。** 由 OS 侧治理，且持久性由产品组装决定而不是由模块默认值决定：受管 realm 的终端面登记程序为 `/bin/bash`、`shellClass` 为 `['bash']`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:96-101`），模型可见的终端接 `command` / `description` / `workdir` 三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），而进程形态是持久 PTY（`docs/design/04-decision-register.md:210`）。被取代：模块单独使用时的「按命令受限、无持久 shell」（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），见 3.3。
+**终端 / PTY 面。** 由 OS 侧治理，且持久性由产品组装决定而不是由模块默认值决定：受管 realm 的终端面登记程序为 `/bin/bash`、`shellClass` 为 `['bash']`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:96-101`），模型可见的终端接 `command` / `description` / `workdir` 三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），而进程形态是持久 PTY（`docs/design/04-decision-register.md:211`）。被取代：模块单独使用时的「按命令受限、无持久 shell」（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），见 3.3。
 
 **PTC / `run_code` 一类代码执行。** 由 OS 侧治理，但当前装配不对它作承诺。`run_code` 在准入里走独立分支（`packages/runtime/src/plugin/vnext/admission.ts:496`），其进程类授权的拒绝与 `bash`/`pwsh` 共用 `ADMISSION_EXECUTION_UNAUTHORIZED`（`packages/runtime/src/plugin/vnext/admission.ts:499-530`）；产品裁定把它标为不受支持，理由是 worker 的 OS profile 取的是 HOST 会话的 `{mode, workspaceRoot}`，`danger-full-access` 会跳过收容（`packages/runtime/src/plugin/vnext/admission.ts:1-52`）。
 
@@ -394,7 +394,7 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 
 原先并列记录的四组，现在各有确定归属，没有一组留作「两种口径」。
 
-- **持久 PTY 与 `NO PERSISTENT SHELL`**：已结案，当期产品行为 = 持久受治理 PTY（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:210`）；`NO PERSISTENT SHELL` 与 `nativeBashPty = false` 是模块单独使用时的默认形态，进入被取代记录（见 3.3）。
+- **持久 PTY 与 `NO PERSISTENT SHELL`**：已结案，当期产品行为 = 持久受治理 PTY（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:211`）；`NO PERSISTENT SHELL` 与 `nativeBashPty = false` 是模块单独使用时的默认形态，进入被取代记录（见 3.3）。
 - **`grep` 的执行形态**：不是矛盾，按层回答 —— 读授权走 Service 侧 `fs.read`（`packages/runtime/src/plugin/vnext/admission.ts:1-52`、`:77-92`），受限执行走 OS 侧 leaf（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:11-31`），见第 4 节。
 - **Landlock `ENV_BLOCK` 与未复现**：已结案 —— 本内核可用（ABI v7），`ENV_BLOCK` 只对被测环境成立；他内核必须重测，不得继承结论（见 7.1）。
 - **`assurance` 三轴文案与两键闭合表**：属设计侧要求存在、代码侧不接受，正本归蓝图语言卷的 `【实现空白】` 判定（`docs/design/21-blueprint-language.md:351`、`:399`），不在本篇重复裁定。

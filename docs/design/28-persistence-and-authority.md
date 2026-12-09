@@ -1,6 +1,6 @@
 # 28 持久化与权威
 
-> 本篇承载 `04-decision-register.md` 的 10 条当前裁决：T2 #12、T3 #10、T4 #8、T8 #1–#3 / #6–#8；第 230 轮补入 1 条：T1 #8。按存储域与世代重排；逐主题台账是 04 的对应 T 行。T8 #4–#5 的正本在 `00-authority-and-generations.md` §4，本篇只写存储机制侧面。
+> 本篇承载 `04-decision-register.md` 的 7 条当前裁决：T2 #12、T4 #8、T8 #1–#2 / #6–#8；第 230 轮补入 1 条：T1 #8（合计 8 条）。T3 #10 与 T8 #3 的语义面在 `23-permission-layers.md` §2/§4，本篇不重复裁决句。按存储域与世代重排；逐主题台账是 04 的对应 T 行。T8 #4–#5 的正本在 `00-authority-and-generations.md` §4，本篇只写存储机制侧面。
 
 本文只写 Team mode 的落盘结构与写入机制：单一存储域、十张逻辑表、操作日志、generation 与
 compare-and-set、权威文件在磁盘上的形态，以及成员记录的真实写入路径。权威文件的排序与代际叙事归
@@ -75,7 +75,7 @@ v1 介质在 v2 下打开是设计好的响亮失败 `SCHEMA_VERSION_MISMATCH`�
 
 存的是域级与表级版本戳。它是基线九张表中的第一张（`packages/storage/schema/stores.ts:72-82`）。
 
-写入口只有两个：创建域时一次性给十张表盖章（`packages/storage/repositories/team-domain.ts:1-13`），
+写入口只有两个：创建域时给十张表逐张盖章——十次单写耐久写，中途崩溃只留下可由 `openTeamDomain` 精确诊断的部分域（`packages/storage/repositories/team-domain.ts:5-7`、`:272-290`），
 以及打开旧介质时给追加表补一行戳（`packages/storage/repositories/team-domain.ts:220-255`）。
 
 读入口是打开域的 `verifyStamps`：先核对基线九张表，再处理追加表，任何异常都在写入前失败
