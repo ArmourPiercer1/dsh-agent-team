@@ -1,7 +1,7 @@
 # 12 — 交付与发布
 
 > 观察点：`13d6d2bd1`（2026-12-09 的仓库树）。
-> 本篇承载 `04-decision-register.md` 的 22 条当前裁决（T10 #1–#22，即该主题全部登记行），按机制重排；逐主题台账是 `04` 的 T10 段。
+> 本篇承载 `04-decision-register.md` 的 23 条当前裁决（T10 #1–#22 与 T6 #7——前者是该主题全部登记行，后者是受治 Member 预设的默认面，写在 §2.5），按机制重排；逐主题台账是 `04` 的 T10 段。
 
 范围：分支策略、tag 纪律、release candidate 的定义与保护、`release BLOCKED` 的含义、trial 线与 release 线的边界、支持宿主声明面、`verifiedFor` 两轨申报、提升环（promotion ring）。非范围：门禁腿与判词语言归 `11-gate-and-verdict-law.md`，宿主 seam 与 fork 登记归 `30-host-seams.md`，逐条实现状态归 `40-implementation-status.md` 与 `41-audit-findings.md`。本篇只转录已裁决的结论，不新增裁决。
 
@@ -96,6 +96,8 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 **G3–G5 的验收范围 = opt-in 受治预设（`a5sf-governed-member` + `a5sfGovernedRealm`），不承诺默认 `standard` 路径的同等行为**（T10 #12；出处 `docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:14-21`）。
 
 同一裁决附带一条撤回记录：初稿写「默认路径 I/O 上界照常生效」是错的，已由 2026-11-09 勘误撤回——confined realm 只在显式受治装配下存在（`:18-21`）。
+
+**受治预设还有第二条裁决（T6 #7）。** 它是**在默认之外增加**的：`standard` 仍是默认，shipped layer 不选预设、也不写 `rootPresetId` / `memberPresetId`，预设本身只声明 `network: allow`、不宣称 network deny（`dev/agent-workflow/SESSION_ROUTER_LOG.md:8251`、`:8258`、`:8260`、`:8266`）。同一轮授权里对受治 `bash` 形状的表述（每条命令一个 fresh confined child、具名读按编译出的读 lane 准入、无持久 shell 状态、无后台作业，`:8252-8253`）**已被发货实况取代**：当期产品行为是持久受治理 PTY（T6 #20，`docs/design/04-decision-register.md:211`；`27-execution-plane.md:156`）。两句同时成立——「预设是 opt-in」说的是准入面，「受治 bash 是 PTY」说的是执行面，不得用前者推出后者不是 PTY。
 
 ---
 
