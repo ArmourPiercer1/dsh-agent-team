@@ -47,7 +47,7 @@ usage) or `pending-owner-ruling` (do not rename in a cleanup batch).
 | Concept / term | Meaning | status |
 | --- | --- | --- |
 | Team mode / Team-mode | the shipped product; drop `vNext` | canonical |
-| TeamBlueprint → TeamSession + TeamDomain → MemberInstance | the object model ([glossary.md](glossary.md), frozen Architecture) | canonical |
+| TeamBlueprint → TeamSession + TeamDomain → MemberInstance | the object model ([glossary.md](glossary.md); current ruling = the object-model chapters of `docs/design/`, historical baseline = the 20260829 Architecture doc, which is no longer the semantic authority since 2026-12-09) | canonical |
 | blueprint, preset, member template | authoring surface; new preset ids use `team-*` | canonical |
 | `TEAM_*` | new constants and env keys | canonical |
 | `PD-NN` | debt-register citation id (comments/register only) | canonical |

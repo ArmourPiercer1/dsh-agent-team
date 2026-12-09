@@ -4,7 +4,7 @@
   "source_registry": "dev/engineering/registry.yaml",
   "source_registry_sha": "3c32d59b72746eb48b59db2bbe585e6a2e97765f",
   "source_catalog": "docs/contracts/engineering-baseline/ids.yaml",
-  "source_catalog_sha": "23bc9c596e43a5e060cd8326c0e1d553d5bbeb16",
+  "source_catalog_sha": "1068c301827f7c491e5b7b07f5a1b98c5fb9b89a",
   "axes_legend": {
     "decision_status": [
       "proposed",

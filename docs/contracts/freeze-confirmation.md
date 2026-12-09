@@ -20,6 +20,15 @@ contracts v1 surface is intact and is the basis of all t6 evidence.
 - General rule (lines 3–4): *"After a version is frozen, its semantics are
   immutable; changes go through a **new** version."*
 
+> **2026-12-09 note on the quoted authority clause.** The 「frozen Architecture /
+> Development Plan」 that the CHANGELOG freeze rule names are the 20260829 documents;
+> the owner's 2026-12-09 ruling demoted them to historical baseline and moved the
+> design authority to `docs/design/` (`AGENTS.md` §文档权威序). The quote above stays
+> verbatim because it is the contract's own text, not this record's claim: re-pointing
+> that clause is a contracts-v2 change (new version + new `schemaVersion`), and no such
+> change exists. Read the clause as "a change to whatever the current design authority
+> says", not as "the 20260829 documents still rule".
+
 **P3-T6 made zero modifications under `packages/contracts/**`** (git status
 in the worktree confirms the path is untouched); every t6 test imports the
 frozen surface and no contract gap was found — all expectation mismatches

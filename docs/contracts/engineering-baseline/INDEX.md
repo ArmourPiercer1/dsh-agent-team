@@ -148,8 +148,8 @@ Listing an id here grants it nothing: every entry stays
 
 - normative_status: proposed-not-ratified
 - owners: Tooling Owner
-- source_anchor: dev/agent-workflow/graph.yaml
-- statement: Current engineering state is a derived read-only view assembled from the registry, Git and CI evidence; the generated view is never a second writable authority, and the legacy graph.yaml current_contract stays the execution authority until an approved migration.
+- source_anchor: dev/engineering/current-authority.json
+- statement: Current engineering state is a derived read-only view assembled from the registry, Git and CI evidence; the generated view is never a second writable authority, and the execution authority is the dev/engineering/current-authority.json pointer into an immutable snapshot, the legacy graph.yaml current_contract having been retired by the 2026-10-25 G2 switchover.
 
 ### REQ-EB-0004
 
