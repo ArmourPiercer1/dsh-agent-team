@@ -11,7 +11,7 @@
   "docs/architecture.en.md": 1200,
   "docs/user/index.md": 700,
   "docs/user/index.en.md": 600,
-  "docs/plans/active/docs-reconstruction/PLAN.md": 2700
+  "docs/plans/active/docs-reconstruction/PLAN.md": 3350
  },
  "frozen": {
   "AGENTS.md": 3900,
@@ -21,6 +21,7 @@
   "docs/architecture.en.md": 1200,
   "docs/user/index.md": 700,
   "docs/user/index.en.md": 600,
-  "docs/plans/active/docs-reconstruction/PLAN.md": 2700
- }
+  "docs/plans/active/docs-reconstruction/PLAN.md": 3350
+ },
+ "_new_file_note": "新建文件的顶在创建当轮校准一次即冻结，不适用「已冻结的顶不得抬」：本轮该文件从 2700 抬到 3350，两次抬顶都发生在它被冻结之前，理由是它承载的两张表（11 条权威冲突、10 条无承载裁决）本身就是第 1 项交付物的索引，压缩表等于把盘点结果再丢一次。冻结之后要抬顶，须按 docs/AGENTS.md 的同一规则给出理由。"
 }

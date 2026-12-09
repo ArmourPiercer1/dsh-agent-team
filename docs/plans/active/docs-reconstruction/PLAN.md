@@ -53,24 +53,30 @@
 
 **已发现的权威冲突（每条都要在 `docs/design/` 有落点，未裁定的登记 OPEN）：**
 
+表里的编号就是证据文件的编号（`.artifacts/doc-standard/inventory/rest.md` §(c)），不另立一套——**引用冲突时必须用同一个号，否则两处说法谁也追不回去**。
+
 | # | 主题 | 冲突双方 | 处理 |
 | --- | --- | --- | --- |
-| C1 | 蓝图版本表归属 | `docs/BLUEPRINT-VERSIONS.md`（2026-12-03 自称 single source of truth）与 `docs/TRIAL-GUIDE.md`（2026-12-09 仍称唯一权威 = 该文件）vs `docs/design/21` 篇首＋`design/02` §6（2026-12-09 版本治理归 `02`） | 三方均无取代声明 ⇒ 按日期判 `design/02` 更晚者胜，但需补一条显式取代记录并把旧处标 superseded；登记 OPEN 直到写入 `04` |
-| C2 | `ROUTER_RULES.md` 自我否证 | 同文件 2026-12-09 改写句（权威设计集 = `docs/design/`）vs 同文件 `:154`/`:181` 仍要求审查 brief 附"四份冻结文档"且冲突时不得执行 | 与 `AGENTS.md:43` 直接相反 ⇒ 改 `ROUTER_RULES.md` 两处（执行协议层，属 owner 裁决面，本轮只登记不擅改） |
-| C3 | 「编排状态唯一来源」 | `docs/STATUS.md` 与 `AGENTS.md:89` 说 `graph.yaml`；`AGENTS.md:67` 说合同六字段唯一权威 = `current-authority.json`；`design/00` §4.7 记 `current_contract` 已退役 | 主题不同（编排状态 vs 合同六字段）⇒ 在 `design/00` 写清两句话各自的域，避免"同一事实两个唯一权威" |
-| C4 | 分支／发布纪律 | `docs/BRANCHING.md`（2026-10-19，基线停在 `0.1.0-rc.1`）vs `design/12` §1（2026-12-09） | `design/12` 未点名 BRANCHING ⇒ 补取代记录（`design/12` 的章节 + `BRANCHING.md` 头部 superseded 注） |
-| C5 | 术语正名 | `docs/glossary.md` + `docs/terminology.md`（2026-12-09，第 4 列由 `scripts/doc-checks.mjs` 机读）vs `docs/design/CANON.md` §3（同日） | 同日打平 ⇒ 按 `AGENTS.md:33` 载体兜底仍打平 ⇒ **OPEN**，`04` §3 未登记，需补 |
-| C6 | 版本常量 `[3,4]` vs `[3,4,5]` | `docs/blueprint-authoring.md:195` vs 运行时 | `04` §3 #3 已自认判不了 ⇒ OPEN 保持 |
-| C7 | 试跑版本 `.50` vs `.48` | `docs/TRIAL-GUIDE.md` vs `docs/TRIAL-REPORT.md` | 非同一主题（指南 vs 报告快照）⇒ 在 `design/12` 写明"测过的版本"唯一来源 |
-| C8 | `CORE PATCH BUDGET = 0` 仍活 | `AGENTS.md` 顶部已按 2026-12-09 裁决改写为 R1–R3，但 `docs/plans/finished/g3-report*`、`docs/repairs/**` 仍以口号为断言 | 历史层只追加 ⇒ 不改正文，在 `design/10` §2 里作为被取代版本登记 |
+| C1 | 蓝图版本表归属 | `docs/BLUEPRINT-VERSIONS.md:3`（2026-12-03 自称 single source of truth）与 `docs/TRIAL-GUIDE.md:657`／`:995`（2026-12-09 仍称唯一权威 = 该文件）vs `docs/design/21` 篇首＋`design/02` §6（2026-12-09 版本治理归 `02`） | 两处都自称权威、且 `BLUEPRINT-VERSIONS` 从未被显式取代 ⇒ 同日不可判定，载体兜底仍打平 ⇒ **OPEN**，`04` §3 需补一行。清理时按「保留为唯一版本表 + 两侧加指针」处置，不选边 |
+| C2 | `ROUTER_RULES.md` 自我否证 | 同文件 `:9`（2026-12-09：权威设计集 = `docs/design/`）vs 同文件 `:154`／`:167`／`:181`（仍要求审查 brief 附"四份冻结文档"、冲突时不得执行）；与 `AGENTS.md:43` 直接相反 | 同一份文件内部未改完 ⇒ 改 `ROUTER_RULES.md` 三处（执行协议层，属 owner 裁决面，本轮只登记不擅改） |
+| C3 | 「编排状态唯一来源」 | `docs/STATUS.md:569-570` 与 `AGENTS.md:89` 说 `graph.yaml`；`AGENTS.md:67` 说合同六字段唯一权威 = `current-authority.json`；`design/00` §4.7 记 `current_contract` 已于 2026-10-25 退役 | 主题不同（编排状态 vs 合同六字段）⇒ 在 `design/00` 写清两句话各自的域，避免"同一事实两个唯一权威" |
+| C4 | 分支／发布纪律 | `docs/BRANCHING.md:3-8`（2026-10-19，基线停在 `0.1.0-rc.1`／`0.1.1-alpha.2`）vs `design/12` §1（2026-12-09，接管分支纪律但未点名 BRANCHING） | `BRANCHING.md` 未标 superseded ⇒ 补取代记录并归档；这是清理时的头号候选 |
+| C5 | 蓝图版本常量 | `docs/blueprint-authoring.md:195`（`SUPPORTED = [3,4]`）vs `docs/design/21`（运行时已 `[3,4,5]`） | `04` §3 #3 已自认判不了 ⇒ **OPEN 保持**，禁止自行选边 |
+| C6 | 术语正名 | `docs/glossary.md:3` + `docs/terminology.md:6`（2026-12-09，第 4 列由 `scripts/doc-checks.mjs` 机读）vs `docs/design/CANON.md` §3（同日，「写错即缺陷」） | 同日、同题、互不引用，兜底仍打平 ⇒ **OPEN**，`04` §3 未登记需补；且机器面只执行 `terminology.md` 第 4 列，`CANON` §3 无执行器 ⇒ 效力不对称需写明 |
+| C7 | contracts v1 冻结 | `docs/contracts/freeze-confirmation.md:3-4`（P3-T6 一次性冻结确认）vs `design/00` §5.6（第 230 轮新建的冻结/变更程序正本） | 程序已归 `00`，确认书降为证据但无 superseded 标注 ⇒ 加标注后归档 |
+| C8 | 试跑版本 `.50` vs `.48` | `docs/TRIAL-GUIDE.md:1`（2026-12-09，标题里的候选版本号末位为 `.50`）vs `docs/trial/TRIAL-REPORT.md:1`（2026-12-08，末位为 `.48`） | 非同一主题（指南 vs 报告快照），但「当前候选测过什么」无单一口径 ⇒ 在 `design/12` 写明"测过的版本"唯一来源，报告补一句"不覆盖 .49/.50" |
+| C9 | `CORE PATCH BUDGET = 0` 仍活 | `README.md`／`AGENTS.md` 已按 2026-12-09 裁决改写为 R1–R3 并自述该口号不成立，但 `docs/contracts/g3-report.md:238`、`docs/repairs/team-projection-recovery-20260927.md:4` 仍以口号为断言 | 历史层只追加 ⇒ 不改正文，在 `design/10` §2 里作为被取代版本登记；两处补 dated superseded 注 |
+| C10 | `AGENTS.md` 自身滞后 | `AGENTS.md:3` 的 `phase-identity: alpha5-sandbox-first` 与同文 §当前阶段的自述「指针仍指向 alpha5、事实开发线已到 trial 线」并存 | 不是两处冲突而是自我披露；但任何自动读者把它当事实就会读错阶段 ⇒ 在指针切换那一步一并修，或在注记里写明不可机读 |
+| C11 | 模块级删除豁免族级谓词（未决） | 同日 2026-11-21：UTE 阶段的 `RETIREMENT.md` 与 `RELEASE-REQUEST` 判「8 族 0/8 满足 `RetireAllowed`、31 处 blocking semantic 未签」vs `03-RETIRE-KEEP.md` 冻结删除 146 文件 / 36,522 行 | 同日打平 ⇒ **OPEN**，必须 owner 裁定「模块级删除是否豁免族级谓词」；重建时**不得替 owner 选边**，只能把两侧原文并列 |
 
 **从 docs 无法复原的主题（= 第 3 步的硬骨头，必须先补正文再谈重建完成）：**
 
-- **model-routing**：只有"钉死路由已废止（2026-10-07）+ harness 指派"的否定式，没有一条陈述句说现在按什么办；`04` T12 #19 只有一行。
+- **model-routing**：只有"钉死路由已废止（2026-10-07）+ harness 指派"的否定式，没有一条陈述句说现在按什么办；`04` T12 #19 只有一行。它是 `docs/plans/**` 里**最小的决策簇（7 条）**且**无设计卷承载**。
 - **build-tooling**：`docs/design/` 零承载；工具链事实只在 `INSTALL*`／`RELEASE`／`CONVENTIONS`，且 `STATUS` 自述环境侧仍红。
-- **blueprint-language 的版本常量**：见 C6。
-- **delivery-release 的"当前 trial 测过哪一版"**：见 C7。
-- **`04` §4 自认有一批裁决只在 PR 与执行日志里，docs 无正文承载**（条数未在篇首给出，需逐条复算）。
+- **blueprint-language 的版本常量**：见 C5。
+- **delivery-release 的"当前 trial 测过哪一版"**：见 C8。
+- **`docs/plans/**` 里 10 条「无承载裁决」**：`plans.md` §4 逐条给了 path＋日期＋一句话，其中 6 条在设计集里关键词零命中（`RetireAllowed`／blocking semantic／`ToolsService`／Agent State／Home 命名空间／模型路由评审），2 条部分承载但否决理由只存在于 memo，2 条是"载体存在、裁决不存在"。
+- **取代关系本身不闭合**：`plans.md` 数出 12 条取代链（≥2 节点）、**3 条未闭合**，其中 1 条是"实质取代但无逐字语句"（U6 中心装配架构 → 同一阶段的 `05` 号决策 memo）——**这一条正是「沉默不是废止」的活样本**：它按事实被取代了，但没有任何一句显式取代声明，所以按现行规则只能记 `historical-evidence`，不能记 `superseded`。
 
 ## 4. 迁移台账（清理 `docs/` 的七个步骤）
 
@@ -105,9 +111,10 @@
 对每个主题（如"审批 ask 的语义"、"成员工具集"、"蓝图版本治理"）执行四步，产物直接写进 `docs/design/` 对应卷的对应小节：
 
 1. **取全部候选证据**：从盘点里筛出所有做过该主题决定的行（`decisions` 命中 + `topics` 命中），含计划、memo、issue-fix、执行日志、ADR、PR。
-2. **排序**：按决策日期；同日按 `AGENTS.md` §文档权威序 的载体兜底；判不了的登记 OPEN 并升级 owner，**禁止按实现便利选一份**。
-3. **落三件套**：当前裁决（一条陈述句，无"可能／建议／待定"）／出处（`path:line` 或轮次・PR）／被取代的历史版本（此前各版本 + 当时结论 + 被否掉的理由 + 取代它的那条更晚决策）。
-4. **闭环**：在 `04-decision-register.md` 登记行；旧处加 superseded 标注并指向新裁决；跑 `pnpm docs:check`。
+2. **排序前先验日期来源**：`docs/plans/finished/**` 58 份与 `docs/plans/paused/**` 4 份的 `last_commit_date` **全是 2026-10-07 归档移动日，不是撰写日**——拿它排序会得出错误的先后。定序必须用「文件内 dated banner / 执行日志的裁决日期 / 显式 `superseded_by` 边」三者最早可判定者；已知 1 例日期倒挂（`active/unified-baseline-alpha5/current-implementation-plan.md` 的文件日期晚于取代它的 `execution-plan.md`，依据是执行日志裁决而非文件日期）。
+3. **排序**：按决策日期；同日按 `AGENTS.md` §文档权威序 的载体兜底；判不了的登记 OPEN 并升级 owner，**禁止按实现便利选一份**。
+4. **落三件套**：当前裁决（一条陈述句，无"可能／建议／待定"）／出处（`path:line` 或轮次・PR）／被取代的历史版本（此前各版本 + 当时结论 + 被否掉的理由 + 取代它的那条更晚决策）。
+5. **闭环**：在 `04-decision-register.md` 登记行；旧处加 superseded 标注并指向新裁决；跑 `pnpm docs:check`。
 
 主题清单先取 §3 的 C1–C8 与"无法复原的四个主题"，再按 `docs/design/20–30` 的卷序补完 `04` §4 自认只在 PR／日志里的那批裁决。
 
