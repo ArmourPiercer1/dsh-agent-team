@@ -1,7 +1,7 @@
 # 12 — 交付与发布
 
 > 观察点：`13d6d2bd1`（2026-12-09 的仓库树）。
-> 本篇承载 T10「交付与发布」的 22 条当前裁决，按机制重排；逐主题台账是 `04-decision-register.md` 的 T10 行。
+> 本篇承载 `04-decision-register.md` 的 22 条当前裁决（T10 #1–#22，即该主题全部登记行），按机制重排；逐主题台账是 `04` 的 T10 段。
 
 范围：分支策略、tag 纪律、release candidate 的定义与保护、`release BLOCKED` 的含义、trial 线与 release 线的边界、支持宿主声明面、`verifiedFor` 两轨申报、提升环（promotion ring）。非范围：门禁腿与判词语言归 `11-gate-and-verdict-law.md`，宿主 seam 与 fork 登记归 `30-host-seams.md`，逐条实现状态归 `40-implementation-status.md` 与 `41-audit-findings.md`。本篇只转录已裁决的结论，不新增裁决。
 

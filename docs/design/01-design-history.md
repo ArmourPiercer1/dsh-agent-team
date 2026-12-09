@@ -1,6 +1,6 @@
 # 01 设计主线史
 
-> 承载的登记行：本卷是 T1–T9 各主题的**时序叙述**，不承载任何 `T<n> #<m>` 的「当前裁决」列（那些行在 `04-decision-register.md`）；本卷承担的是这些主题「被取代的历史版本」列的叙述面。T10 交付归 `12-delivery-and-release.md`，T11 测试纪律归 `docs/TEST_METHODS.md`，T12 权威治理归 `00-authority-and-generations.md` 与 `04`。
+> 本篇不承载 `04-decision-register.md` 的任何「当前裁决」列：本卷是 T1–T9 各主题的**时序叙述**，承担的是那些行「被取代的历史版本」列的叙述面（当前裁决本身在 `04` 的对应 T 段）。T10 交付归 `12-delivery-and-release.md`，T11 测试纪律归 `docs/TEST_METHODS.md`，T12 权威治理归 `00-authority-and-generations.md` 与 `04`。
 本卷回答一个问题：**Team mode 的设计主线是怎么一步步长成今天这个形状的，每一步当年在回答什么问题，又是因为什么被后一步改写。**它按四个阶段展开（对象模型定型、权限面、硬治理、沙箱优先），并在末尾单独拆出三个转折点，因为那三处不是"又加了一层"，而是**同一个概念的定义被换掉了**。
 
 本卷只写设计与理由，不写代码现状。某条设计今天是否真的在跑、跑到哪一步、还有哪些红灯，属于 `40-implementation-status.md` 与 `41-audit-findings.md` 的地盘。本卷也不打算枚举全部设计文档（那是 `02-design-inventory.md`），也不裁决被否掉的设计（那是 `03-rejected-designs.md`）。
