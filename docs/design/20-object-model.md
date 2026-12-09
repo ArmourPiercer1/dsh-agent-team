@@ -284,6 +284,17 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 
 被取代：无。三条自 2026-08-29 建立以来没有被任何更晚决策显式废止，按「沉默不是废止」仍然 binding。信息流的机制面（谁在哪一层被拒）见 `25-single-call-permission.md`。
 
+### 3.7.1 成员之间发消息走哪条路
+
+上面三条不变量说的是「能不能看见」，成员之间**发消息**是另一层：它不改可见性，只决定投递路径。当前裁决是四句，缺任一句都会退化成"谁都能直连"或"一律卡 Leader"。
+
+- **按实例寻址，不按名字**：收件人永远是 `MemberInstance` id（Leader 用保留的 LeaderInstance identity，人类用 `human:<id>`）；label 只出现在给人看的渲染里（`<instanceId> (label: <label>)`），**不进入** transport 或审计的收件人字段（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1788-1797` 的 §24.1 寻址规则、`dev/agent-workflow/evidence/P6-T3/findings.md:41-48` 的归属字段）。
+- **投递路径的四条判定**（`dev/agent-workflow/evidence/P6-T3/findings.md:52-77`，落定于 R41 / P6-T3 轮，2026-08-31，`dev/agent-workflow/SESSION_ROUTER_LOG.md:610-612`）：人类 → 直投（人类无界，invariant 34）；Leader → 直投（role `leader` 或伪 instanceId）；成员 → Leader → **直投**（上行协调从不中介，invariant 14/18）；成员 → 另一成员，**只有**当**发送者本人**最高 generation 的实例级 autonomy overlay **严格**携带 `values.messagingPeerDirect === true`（键名 `messagingPeerDirect`）时才直投，否则**经 Leader 中介**（`deliveredToInstanceId = LEADER_INSTANCE_ID`，原因码 `member-to-member-default-mediation`）。**默认是中介，直投是例外**——这与 §3.7 的"默认隔离"同源：可见性默认关，投递也默认绕路。
+- **授予按发送者算，且只认最高代**：收件人的 overlay 状态与路径无关；被取代的低代授予**不算**；更高代没带这个键即视为**撤销**（latest generation wins）；缺失或畸形一律 fail closed（按中介处理）。同一份 overlay 里既有这个授予又有对该动作的 `envelope.deny` 时，结果仍然是**拒绝**——**权威永远压过中介**：信封 / 配额 / 权限的拒绝发生在投递计划**之前**，零写入（`dev/agent-workflow/evidence/P6-T3/findings.md:64-77`、`:78-83`）。
+- **中介只改路径，不改意图**：协调事实（A1）记录的永远是**意图收件人**，中介**不改写**它；确认事实（A2）记录实际走的路径，两笔分开（`dev/agent-workflow/evidence/P6-T3/findings.md:44-50`、`:62-74`）。收到 relay **不**授予对来源会话的 live 读/搜能力（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1815-1825` 的 §24.3）。
+
+被取代：无。`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1799-1813` 的 §24.2 只给「校验 → 记录意图 → 带归属转达 → 对账」四步，**没有**区分直投与中介；直投 / 中介的判定由 P6-T3 轮首次落定，此前不存在相反裁决，之后也没有更晚文档显式改写它。实现侧的再推导规则（R1：投递时对耐久意图重算计划；R2：意图已落而确认缺失 = pending delivery）见 `dev/agent-workflow/evidence/P6-T3/findings.md:87-99`，属机制面，不改本节语义。
+
 ### 3.8 分叉（fork）在三层上各是什么
 
 - **Root Team fork** = 同一份 Blueprint 快照 + 零 MemberInstance（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2916`，不变量 #61）。fork 出来的不是一个「原 Team 的运行态副本」，而是同一份蓝图的新 TeamSession。
