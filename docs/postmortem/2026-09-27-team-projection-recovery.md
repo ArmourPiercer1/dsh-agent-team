@@ -109,7 +109,7 @@ TeamView 之前只消费**应用后的帧**，store 的失败／重连状态根�
 - **不变量必须有断言。** 文档里的等式在测试里不存在，就等于不存在 —— 这条在本次事故里是唯一一条能同时解释"计数错"与"两边算得不一样"的原因。
 - **同一事实不要有两个计算点。** 两个 owner 各算一次，分歧只能靠症状暴露；要么合并，要么加 cross-check。
 
-这五条若被提炼成评审强制规则，规则应进 `docs/defensive-patterns/`（本目录尚无该层），事故故事留在这里。
+这五条的评审形态已提炼成强制规则，见 [closed-sets-and-guards.md](../defensive-patterns/closed-sets-and-guards.md) 与 [ledger-and-projection.md](../defensive-patterns/ledger-and-projection.md)；事故故事留在这里，规则不在这里重述。
 
 ## 8. 证据边界
 
