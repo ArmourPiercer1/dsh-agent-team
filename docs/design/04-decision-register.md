@@ -333,7 +333,7 @@
 | 25 | 12 腿合并门全部 host-free（C1–C3 需要 pristine 宿主，不在门内）；`verify-zero-core` 扫描器不在 12 腿里，靠 `scripts/devex.mjs run security` 强制。 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14170`；`docs/design/10-constraints.md` §2.7 与 §6 第 12 项 | 2026-12-09 | lead（如实披露） | — |
 | 26 | `docs/design/` 的 22 篇里 19 篇是 `d3f5e9a47` 上的快照、`04` / `05` / `12` 三卷是 2026-12-08/09 新写（读的是当时的树），本轮没有为它建自动漂移门，漂移只能靠下一次人工回读。 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14142` | 2026-12-08 | lead（自查披露） | 本行原文记「19 篇是快照」；2026-12-09 三卷入库后计数为 22，结论（无自动漂移门）不变 |
 | 27 | 2026-12-09 提升头上所有门禁绿（`1a4149ecc8ce509658e0be5cb4bdafb0afd6cbd3`）；dual check-suite 失败已通过关闭 #822 解决。 | `docs/STATUS.md`（2026-12-09 (3)） | 2026-12-09 | owner / CI | — |
-| 28 | 提升后仍不成立、也未修（不得读成「已修」）：`docs/design/` 只是设计陈述加现状对照，不改任何实现状态（`40`/`41` 一字未动：35 符合 / 6 不符 / 6 未接线 / 8 未设计 / 2 部分符合）。 | `docs/STATUS.md:8`（2026-12-09 (6)） | 2026-12-09 | owner / 主代理（事实陈述） | — |
+| 28 | 提升后仍不成立、也未修（不得读成「已修」）：`docs/design/` 只是设计陈述加现状对照，不改任何实现状态（`40`/`41` 一字未动；此时点计数 = 35 符合 / 6 不符 / 6 未接线 / 8 未设计 / 2 部分符合，该枚举只列五类、另有两类未列，合计 57 而非 62；IS-03 后按 T13 #12 翻正，当前基数 = 36 / 5 / 6 / 8 / 2 / 2 / 3，见 `docs/design/40-implementation-status.md:245-252`）。 | `docs/STATUS.md:8`（2026-12-09 (6)） | 2026-12-09 | owner / 主代理（事实陈述） | — |
 | 29 | 本轮实际改动的文档 = `README.md` 的 Release status 段、新增 `## Design documentation` 入口、旧「Current master (alpha)」标 superseded；其余未改。 | `docs/STATUS.md:6`（2026-12-09 (5)） | 2026-12-09 | 主代理（按 owner 裁决执行） | — |
 
 本主题 OPEN 0 条：原 1 条（「四裁决词」表归属）已结案——三套词分属审查裁决、任务状态机、机器门禁三个域，互不竞争；「四裁决」的正本在 `docs/ROUTER_RULES.md` §3.2，不在 20260829 任务分包名下。结论见 §3.1 第 24 项。

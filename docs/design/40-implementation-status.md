@@ -1,6 +1,6 @@
 # 40 — 实现状态：设计断言 × 代码实际（逐条）
 
-> 本篇承载 `04-decision-register.md` 的 3 条当前裁决：T11 #28；第 230 轮补入 2 条：T9 #15、T11 #22。本篇是状态卷，不裁决设计——它引用 20–30 的条目作为「声称」，逐主题台账是 04 的 T11 行。
+> 本篇承载 `04-decision-register.md` 的 3 条当前裁决：T11 #28；第 230 轮补入 2 条：T9 #15、T11 #22。本篇是状态卷，不裁决设计——它引用 20–30 的条目作为「声称」，逐主题台账是 04 的 T11 行；T11 #28 括号里的「35 符合 / 6 不符」是 IS-03 翻正前的快照（该枚举还缺 `证据不足` 2 与 `文档滞后` 3，35+6+6+8+2=57≠62），当前基数见 §7.1 = 36 / 5 / 6 / 8 / 2 / 2 / 3。
 
 本文把"设计文档断言了什么"与"这棵树里的代码实际是什么"放在同一行上核对。每行一条断言，共 62 条，编号 `IS-01`–`IS-62`。编号一经写出即冻结：后续文件引用该编号时，其含义与本节表格中的行保持不变。
 
@@ -106,7 +106,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 | 编号 | 设计断言（设计锚点） | 代码实际（代码锚点） | 状态 | 证据强度 |
 | --- | --- | --- | --- | --- |
 | IS-15 | 设计未规定 `memberIoCeilings` 条目的**闭合字段**：族名与语义有裁决（`docs/BLUEPRINT-VERSIONS.md:38` 的 "per-Member read/write/network ceiling, closed `templateId` reference"），`io` 子形状没有（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:61-69` 只写"加最小作者字段"） | `blueprint-v4.ts:87` 定义族名、`:90` 定义闭合条目 `['templateId', 'io']` | 未设计 | 静态阅读 |
-| IS-16 | 同上，无条目形状裁决 | `blueprint-v4.ts:90` 两键 + `:184-188` 接口 | 未设计 | 静态阅读 |
+| IS-16 | 同上，无条目形状裁决 | `blueprint-v4.ts:90` 两键 + `:184-191` 接口 | 未设计 | 静态阅读 |
 | IS-17 | v2 只裁决三级 requirements 语义，不出现键名（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:725-757`） | `schema.ts:394-397` 接受；`validate.ts:1435-1440` 校验 | 未设计 | 静态阅读 |
 | IS-18 | 架构只给"不引用不存在的字段"，无条目形状（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:385`） | `validate.ts:1590-1591` 只 `takeArray`；闭合字段集在 `:1596` `assertNoUnknownFields`，`id` 必填在 `:1597` `requireField` | 未设计 | 静态阅读 |
 | IS-19 | 设计文档未规定 `policyStates.fields` 引用白名单是否随代际扩展（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52` 的 v4 增量清单只列 `toolBindings` 一族；`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:385` 对 PolicyState 只要求"不引用不存在的字段"） | `schema.ts:445-457` 白名单冻结在 v1 视角 | 未设计 | 静态阅读 |
@@ -118,7 +118,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 ### 2.1 逐条说明
 
 - **IS-15**：判"未设计"只需证明"语义裁决 → 键名裁决 → 形状裁决"这条链缺一环。此处的族名与语义都有设计侧裁决（`docs/BLUEPRINT-VERSIONS.md:38`），缺的是条目闭合字段与 `io` 子形状两层；代码侧 `blueprint-v4.ts:90` 的 `['templateId', 'io']` 是这两层的唯一来源。
-- **IS-16**：条目闭合为两键（`blueprint-v4.ts:90`），接口在 `:184-188`。注释 `:74-81` 自述"REUSE, NOT A SECOND LANGUAGE"，即复用 `toolBindings[].io` 的词汇——这说明形状是从相邻族借来的，不是新裁决的。
+- **IS-16**：条目闭合为两键（`blueprint-v4.ts:90`），接口在 `:184-191`。注释 `:74-81` 自述"REUSE, NOT A SECOND LANGUAGE"，即复用 `toolBindings[].io` 的词汇——这说明形状是从相邻族借来的，不是新裁决的。
 - **IS-17**：设计侧给的是"Team/Leader/MemberTemplate 三级 requirements"的语义与"v1 reader 不变"的裁决，键名不在其中。代码侧 `schema.ts:394-397` 接受该键，`validate.ts:1435-1440` 仅在 `schemaVersion >= 2` 时取数组。
 - **IS-18**：架构只给一句"PolicyState 不引用不存在的字段"，条目形状（`id` / `description` / `fields`）与 `id` 唯一性规则都不在其中。代码侧三件事分三处：`:1590-1591` 只取数组，闭合字段集由 `:1596` 的 `assertNoUnknownFields` 施加，`id` 必填由 `:1597` 的 `requireField` 施加。
 - **IS-19**：`:445-457` 的白名单不含 `teamRequirements`，也不含任何 v3/v4/v5 新族。因此后加字段无法被 policy state 引用——这是白名单未随代际扩展的直接后果。设计侧没有任何规定这条白名单是否随代际扩展：v4 ADR 的增量清单只写 `toolBindings` 一族，Architecture 的强校验清单对 PolicyState 只有"不引用不存在的字段"一句。故记"未设计"，不记"不符"——不存在可指认的相反裁决。
@@ -279,7 +279,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 | 文件 | 行 | 编号 |
 | --- | --- | --- |
 | `packages/domain/blueprint/src/schema.ts` | 58-62、64-73、95、121、148-151、241-257、251、260-270、316-336、350、394-397、411-414、422、445-457 | IS-01、02、09、10、11、12、13、17、19、24、25、29 |
-| `packages/domain/blueprint/src/blueprint-v4.ts` | 62-72、87、90、93-97、100、122-131、184-188、352-355 | IS-03、06、07、08、15、16、22 |
+| `packages/domain/blueprint/src/blueprint-v4.ts` | 62-72、87、90、93-97、100、122-131、184-191、352-355 | IS-03、06、07、08、15、16、22 |
 | `packages/domain/blueprint/src/blueprint-v5.ts` | 4-10、47-51、53-58、170-247、175-247 | IS-04、05、14、21 |
 | `packages/domain/blueprint/src/validate.ts` | 137-146、696-702、1310、1374、1375、1435-1440、1502-1556、1574-1576、1583-1587、1590-1597、1671-1683 | IS-01、09、17、18、20、23、26、27、28 |
 | `packages/domain/member/src/roster.ts` | 140 | IS-46 |
