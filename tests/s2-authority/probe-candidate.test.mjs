@@ -5,7 +5,12 @@
 // configuration is refused with named blocking and NEVER silently falls back to the
 // legacy reader. Default mode must match the fixed parent 09fd39464 byte-for-byte.
 // Re-anchor 2026-10-26 (FIX-D D4): default mode additionally runs the cited-paths rule;
-// P4 now pins the parent bytes modulo exactly that one added selected_rules entry.
+// P4 pins the parent bytes modulo exactly that one added selected_rules entry.
+// Re-anchor 2026-12-09 (round 231): default mode additionally runs the design-banners rule
+// (CANON §7 item 9, enforced by machine). Same shape of claim, not a looser one: the parent
+// report must still come back byte-identical once the sanctioned entries are removed, and
+// the sanctioned list is a closed literal, so a third default rule added later cannot slip
+// in silently -- it fails this control until somebody writes it down here on purpose.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -94,7 +99,7 @@ t('P3 corrupt candidate: named DUAL_READ/CANDIDATE blocking, no fallback view fr
   rmSync(root, { recursive: true, force: true });
 });
 
-t('P4 default mode CLI equals fixed parent 09fd39464 closure, bounded re-anchor 2026-10-26: cited-paths rule added (FIX-D D4)', () => {
+t('P4 default mode CLI equals fixed parent 09fd39464 closure, bounded re-anchor 2026-12-09: cited-paths (FIX-D D4) + design-banners (CANON §7 item 9)', () => {
   const { root } = mkFixture();
   const tmp = mkdtempSync(join(REPO, '.tmp-s2-pcp-'));
   for (const m of CLOSURE) writeFileSync(join(tmp, `${m}.mjs`), gitShow(`scripts/${m}.mjs`));
@@ -103,15 +108,22 @@ t('P4 default mode CLI equals fixed parent 09fd39464 closure, bounded re-anchor 
   assert(a.code === b.code, `exit ${a.code} vs ${b.code}`);
   // RE-ANCHOR (2026-10-26, FIX-D): the cited-paths rule (external-audit D4) was added to
   // default mode on purpose — a code-cited design document that resolves nowhere must stop
-  // the fast gate, and that promise requires the rule to run by default. The byte-identity
-  // claim survives for everything else: removing exactly the added selected_rules entry
-  // `"cited-paths"` must restore the parent bytes, and the entry must be the ONLY delta.
-  assert(b.out.includes('"cited-paths"') && !a.out.includes('"cited-paths"'),
-    'the only sanctioned delta is the cited-paths rule name entering selected_rules');
-  // Compare the parsed reports with the one sanctioned entry removed: line-splicing the
+  // the fast gate, and that promise requires the rule to run by default.
+  // RE-ANCHOR (2026-12-09, round 231): design-banners joined for the same class of reason --
+  // docs/design/ sits outside every changed-document bucket, so a scope filter would skip the
+  // banner rule exactly when a chapter is added, split or renumbered.
+  // The byte-identity claim survives for everything else: removing exactly the sanctioned
+  // entries must restore the parent bytes, and no OTHER entry may appear.
+  const SANCTIONED = ['cited-paths', 'design-banners'];
+  for (const r of SANCTIONED) {
+    assert(b.out.includes(`"${r}"`) && !a.out.includes(`"${r}"`), `sanctioned delta missing: ${r} must run by default and must not exist in the parent`);
+  }
+  // Compare the parsed reports with the sanctioned entries removed: line-splicing the
   // JSON would false-diff on the trailing comma of what used to be the array's last item.
   const ja = JSON.parse(a.out), jb = JSON.parse(b.out);
-  jb.selected_rules = jb.selected_rules.filter((r) => r !== 'cited-paths');
+  assert(jb.selected_rules.filter((r) => !SANCTIONED.includes(r)).join(',') === ja.selected_rules.join(','),
+    `an unsanctioned default rule entered selected_rules: parent=[${ja.selected_rules}] current=[${jb.selected_rules}]`);
+  jb.selected_rules = jb.selected_rules.filter((r) => !SANCTIONED.includes(r));
   assert(JSON.stringify(jb) === JSON.stringify(ja),
     `beyond the cited-paths entry the report must equal the parent's exactly:\n--parent--\n${JSON.stringify(ja).slice(0, 400)}\n--current--\n${JSON.stringify(jb).slice(0, 400)}`);
   rmSync(root, { recursive: true, force: true }); rmSync(tmp, { recursive: true, force: true });
