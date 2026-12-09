@@ -1,6 +1,6 @@
 # 21 蓝图语言：v3 / v4 / v5 的字段、闭合表与解析分派
 
-> 本篇承载 `04-decision-register.md` 的 11 条当前裁决：T2 #1–#2 / #5–#6 / #14、T3 #26、T5 #18、T6 #12；第 230 轮补入 3 条：T2 #7、T2 #11、T2 #13。按字段面与解析分派重排；逐主题台账是 04 的对应 T 行。本篇只给字段面，版本治理归 `02-design-inventory.md`。
+> 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T2 #1–#2 / #5–#6 / #12 / #14、T3 #26、T5 #18、T6 #12；第 230 轮补入 3 条：T2 #7、T2 #11、T2 #13。按字段面与解析分派重排；逐主题台账是 04 的对应 T 行。本篇只给字段面，版本治理归 `02-design-inventory.md`。
 > 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点都在当前树上亲自回读的行号，`docs/design/` 内的互引按本卷当前树复核（该集入库于其后的 `aaff8cc49`）；跨代引用一律写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写"语言的形状"——字段、闭合表、必填性、解析分派、禁则与哈希绑定。权限的**计算语义**（L0–L4 分层、加载期有效天花板、单次调用判定）不在此展开，按 `CANON.md:137-139` 的分工引 23/24/25 三篇。
@@ -148,7 +148,7 @@
 
 在运行侧，`memberIoCeilings` 不是纯文档面：受治理的 realm 会编译每个成员的天花板，而受治理行里的 v3 文档会被类型化拒绝（`docs/BLUEPRINT-VERSIONS.md:38`、`:39`）。
 
-**`【设计空白】`**：键名与条目形状没有设计文档。Alpha.5 设计正本只有一句"只有在缺少 Member ceiling 表达时，增加**最少作者字段和映射**"（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`），全文不出现 `memberIoCeilings` 这个名字；键名与闭合条目形状由 `packages/domain/blueprint/src/blueprint-v4.ts:62-97` 定义，作者文档（`.agents/skills/team-blueprint-authoring/SKILL.md:90`）只是追认。这条链是"计划层一句最小字段 → 代码定义键名与形状 → 作者文档追认"。本文同意只登记这一事实，不把作者文档升级为设计裁决。
+**`【设计空白】`**：键名与条目形状没有设计文档。Alpha.5 设计正本只有一句"只有在缺少 Member ceiling 表达时，增加**最少作者字段和映射**，重用 v4 三轴词汇/路径匹配/工具绑定；若封闭 Schema 需要新版本，只做加法式版本与显式迁移，不构建完整第二套语言"（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`），全文不出现 `memberIoCeilings` 这个名字；键名与闭合条目形状由 `packages/domain/blueprint/src/blueprint-v4.ts:62-97` 定义，作者文档（`.agents/skills/team-blueprint-authoring/SKILL.md:90`）只是追认。这条链是"计划层一句最小字段 → 代码定义键名与形状 → 作者文档追认"。本文同意只登记这一事实，不把作者文档升级为设计裁决。
 
 ### 2.11 `reviewRouting`（v5 唯一新增族）
 

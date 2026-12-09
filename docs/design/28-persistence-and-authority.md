@@ -1,6 +1,6 @@
 # 28 持久化与权威
 
-> 本篇承载 `04-decision-register.md` 的 8 条当前裁决：T2 #12、T4 #8、T8 #1–#2 / #6–#8；第 230 轮补入 1 条：T1 #8（合计 8 条）。T3 #10 与 T8 #3 的语义面在 `23-permission-layers.md` §2/§4，本篇不重复裁决句。按存储域与世代重排；逐主题台账是 04 的对应 T 行。T8 #4–#5 的正本在 `00-authority-and-generations.md` §4，本篇只写存储机制侧面。
+> 本篇承载 `04-decision-register.md` 的 7 条当前裁决：T4 #8、T8 #1–#2 / #6–#8；第 230 轮补入 1 条：T1 #8（合计 7 条）。T3 #10 与 T8 #3 的语义面在 `23-permission-layers.md` §2/§4，本篇不重复裁决句。按存储域与世代重排；逐主题台账是 04 的对应 T 行。T8 #4–#5 的正本在 `00-authority-and-generations.md` §4，本篇只写存储机制侧面。
 
 本文只写 Team mode 的落盘结构与写入机制：单一存储域、十张逻辑表、操作日志、generation 与
 compare-and-set、权威文件在磁盘上的形态，以及成员记录的真实写入路径。权威文件的排序与代际叙事归
@@ -177,7 +177,7 @@ seam 层没有条件创建原语，所以"冷创建"在并发下可能被另一�
 ### 2.8 `ledger`
 
 存只追加的事实账本，键是序号的字符串形式，没有删除
-（`packages/storage/repositories/ledger.ts:1-9`）。
+（`packages/storage/repositories/ledger.ts:1-9`）。事实类型必须闭合登记进 `FACT_TYPE_CATEGORY`（`packages/runtime/src/plugin/projection-source.ts:323` 起的映射表；未登记即 fail-closed，`:887-893` 在投影折叠上抛 `LEDGER_CATEGORY_UNKNOWN`）：冻结类别是八类固定顺序 team / member / lifecycle / message / control / policy / compatibility / progress，`control-request-abandoned` 归入第 5 位 `control`（`packages/contracts/src/projection/states.ts:224-240`，`:234` = `control`；运行时映射 `packages/runtime/src/plugin/projection-source.ts:344`），不是第九类。宿主侧与客户端映射表必须同批登记（`packages/client/src/model/ledger-adapter.ts:89-127`，`:111` = `control`）。
 
 写入口是 `allocateSequence`（`:89`）、`put`（`:139`）与 `putPreTeam`（`:162`）。
 `put` 与 `putPreTeam` 都落到私有的 `putEntry`（`:167`）。序号分配用 seam 的原子 `update`，计数器行不

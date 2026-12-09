@@ -85,7 +85,7 @@ official private experimental Agent Teams runtime dependency
 
 **当前裁决（T13 #7）**：产品对**普通用户**的门槛是「不需要理解任何 policy layer 就能开始工作」；高级控制（信封、上限、审批策略）是**次要层**，默认路径不要求先配它。
 
-- 依据：20260829 UI `:109`（「Advanced controls are secondary：常见用户无需理解所有 policy layer 才能开始工作」）、`:102-109`（八条产品 UI 原则：provenance visible / no silent fallback / first-person stays first-person / control plane stays aggregate / ordinary DSH remains ordinary）。
+- 依据：20260829 UI `:109`（「Advanced controls are secondary：常见用户无需理解所有 policy layer 才能开始工作」）、`:102-109`（八条产品 UI 原则：Identity first / Read-effective-first / Provenance visible / No silent fallback / First-person stays first-person / Control plane stays aggregate / Ordinary DSH remains ordinary / Advanced controls are secondary）。
 - 决策日期与决策者：2026-08-29，owner。
 - 被取代：无。与 §2 的「不做 workflow engine」同向：产品不为完备性牺牲首用路径。
 

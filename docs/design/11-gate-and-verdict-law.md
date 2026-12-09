@@ -305,9 +305,9 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 `scripts/eb3-evidence-guard.mjs` 是这条边界的机械执行者，常量与判据集中在文件头：
 
-- `BOUND_BYTES = 1024 * 1024`（`scripts/eb3-evidence-guard.mjs:82`）——单文件判据是 1 MiB，注释 `:33-38` 记录实测：超限的 blob 恰好**一个**（`RELOCATED-MANIFEST.tsv`，4.2 MB），次大的都在 1 MiB 以下。
-- `GRANDFATHER_BEFORE = '2026-11-27T00:00:00Z'`（`:85`）——在该时刻之前提交的一切证据被视为祖父集；实现为 `git rev-list -1 --before=<instant> HEAD`（`:114`），实测 cutoff commit 与 A1 cut 的 10,253 个新增证据文件继续保留（`:52-54`）。
-- `RAW_CAPTURE = /^census-\d{8}T\d{6}Z-\d+-\d+\.json$/`（`:87`）——原始捕获的 basename 语法：`census-<YYYYMMDD>T<HHMMSS>Z-<pid>-<n>.json`，与 `censusCapturePath` 生成的形状一一对应（`scripts/ci-pr-gate.mjs:1295-1297`）。重采样文件另有一式 `resample-*.json`（`:88`）。
+- `BOUND_BYTES = 1024 * 1024`（`scripts/eb3-evidence-guard.mjs:95`）——单文件判据是 1 MiB，注释 `:33-38` 记录实测：超限的 blob 恰好**一个**（`RELOCATED-MANIFEST.tsv`，4.2 MB），次大的都在 1 MiB 以下。
+- `GRANDFATHER_BEFORE = '2026-11-27T00:00:00Z'`（`:100`）——在该时刻之前提交的一切证据被视为祖父集；实现为 `git rev-list -1 --before=<instant> HEAD`（`:129`），实测 cutoff commit 与 A1 cut 的 10,253 个新增证据文件继续保留（`:52-54`）。
+- `RAW_CAPTURE = /^census-\d{8}T\d{6}Z-\d+-\d+\.json$/`（`:102`）——原始捕获的 basename 语法：`census-<YYYYMMDD>T<HHMMSS>Z-<pid>-<n>.json`，与 `censusCapturePath` 生成的形状一一对应（`scripts/ci-pr-gate.mjs:1295-1297`）。重采样文件另有一式 `resample-*.json`（`:88`）。
 
 三条规则对应四个发现码：`EVIDENCE_RAW_CAPTURE`（大于 1 MiB 判定之外的名称拒绝，`scripts/eb3-evidence-guard.mjs:231`）、`EVIDENCE_VERBATIM_ARTIFACT`（`.jsonl` / `.ndjson` / `model-calls*.json` / `.vitest.json` / `vitest-*.json` 等批量机器输出，`:241`，注释 `:49` 明写这不是体积豁免、allowlist 不能洗白它）、`EVIDENCE_OVERSIZED`（`> BOUND_BYTES` 且未在 `dev/ci/evidence-large-allowlist.json` 具名带理由，`scripts/eb3-evidence-guard.mjs:244-245`）、`EVIDENCE_ALLOWLIST_INVALID`（allowlist 不可解析、schema 不对、条目缺 path 或 reason，`:142`/`:145`/`:150`）。退出码三档：`0` 无发现、`1` 有发现、`2` 仪器错误（`:272`、`:283`）。
 
@@ -401,7 +401,7 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 
 写基线的动作自带闸门：`--write-baseline` 会拒绝任何计数**增加**，退出 1 并打印 `BASELINE_GROWTH`（`scripts/check-temporary-markers.mjs:424`、`:497`、`:506`）；要承认增长必须用 `--allow-growth="<why>"`，此时理由与 ISO 日期被写入基线的 `growth_waivers`（`:425-426`、`:518-519`、`:307`）。缩水永不需要这个 flag（`:426`）。提示语把这件事说成一句可执行的话：`re-run with --allow-growth="<why this growth is legitimate>" so the reason and <today> are recorded in dev/engineering/vocabulary-baseline.json (growth_waivers) and in the verdict`（`:501-502`）。
 
-当前 `growth_waivers` 有 **6** 条，日期均为 `2026-12-08`，各条都写明"这是真实路径/外部开关名，不是新临时词汇"；其中第一条明确是**控件自身**的产物：`NEG-5/POS-5 growth controls add a5sf fixture literals that exist only inside throwaway mkdtemp fixtures`。这条记录本身是判据的一部分：一个测试负控引入的字面量如果不在基线里，标记门会红；把它记成 waiver 并说明来源，是让"控件必须能失败"与"树里不许有新标记"两条定律共存的唯一办法。
+当前 `growth_waivers` 的条数与日期以 `dev/engineering/vocabulary-baseline.json` 现值为准（本卷不复写，见上段；取样的 2026-12-08 基线是 6 条），各条都写明"这是真实路径/外部开关名，不是新临时词汇"；其中第一条明确是**控件自身**的产物：`NEG-5/POS-5 growth controls add a5sf fixture literals that exist only inside throwaway mkdtemp fixtures`。这条记录本身是判据的一部分：一个测试负控引入的字面量如果不在基线里，标记门会红；把它记成 waiver 并说明来源，是让"控件必须能失败"与"树里不许有新标记"两条定律共存的唯一办法。
 
 门侧对这行判词的二次判读是 `classifyMarkerCensusRun`（`scripts/ci-pr-gate.mjs:1889-1936`）：六个计数字段必须全在（`:1916`）、`new`/`stale`/`violations` 必须为 0（`:1920-1924`）、退出码必须与 token 一致（`:1928-1930`，注释 `:1925-1927` 特别处理 `code === null` 的被信号杀死场景，因为 `Number(null) === 0`）。
 
@@ -451,10 +451,10 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 - `scripts/check-temporary-markers.mjs`（808 行）：家族表、`KINDS`、`PROSE_GATED`、比较器、基线写入门、`growth_waivers`、10 个控件。
 - `scripts/eb3-evidence-guard.mjs`（284 行）：`BOUND_BYTES`、`GRANDFATHER_BEFORE`、`RAW_CAPTURE`、`VERBATIM_ARTIFACT`、四个发现码与三档退出码。
 - `scripts/check-append-only-log.mjs`（96 行）：前缀判据、两条 refusal、退出码 3。
-- `scripts/doc-checks.mjs`（572 行）：`PROPOSAL_PREFIXES`、`HISTORICAL_PREFIXES`、`isHistorical`、`RELOCATED_MANIFEST_REL`、`CITED_PATH_MISSING`。
-- `dev/ci/eb3-ci-manifest.json`（992 行）：`ci-product` 层（`productLegs` 11 条）、`ci-census` 层。
+- `scripts/doc-checks.mjs`（732 行）：`PROPOSAL_PREFIXES`、`HISTORICAL_PREFIXES`、`isHistorical`、`RELOCATED_MANIFEST_REL`、`CITED_PATH_MISSING`。
+- `dev/ci/eb3-ci-manifest.json`（1018 行）：`ci-product` 层（`productLegs` 11 条）、`ci-census` 层。
 - `.github/workflows/ci-product.yml`（153 行）与 `.github/workflows/pr-gate.yml`：`--only` 字面量、transcript 三步、`--full`。
-- `docs/glossary.md`（30 行）与 `docs/terminology.md`（34 行）：C-EB-0009 / C-EB-0013 与写法修正。
+- `docs/glossary.md`（30 行）与 `docs/terminology.md`（35 行）：C-EB-0009 / C-EB-0013 与写法修正。
 - `docs/TEST_METHODS.md`（445 行）：证据体积政策 `:100`、`C1`/`C2`/`C3` 出现次数（2 / 4 / 0）与两处借形 `:134`、`:199-206`。
 - `dev/engineering/vocabulary-baseline.json`：8 家族与逐文件计数的 JSON（文件数 / 出现次数 / `growth_waivers` 条数以 `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行为准，见 `docs/design/CANON.md:60`）。
 

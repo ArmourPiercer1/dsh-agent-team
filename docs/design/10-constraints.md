@@ -376,7 +376,7 @@ pristine 运行时落在 `tests/deepseek-harness-test-use`；另有两条同时�
 稳定开发实例 `:3080` 及其 `DSH_HOME` 严禁影响，这一条没有例外窗口。
 （`docs/TEST_METHODS.md:3`）
 
-端口族 = `3180-3199`、`3491-3500`、`13000-13099`（唯一来源是 `tests/paths.mjs` 的 `TEST_PORT_RANGES`）；`3080` 禁用。
+端口族 = `3180-3199`、`3491-3500`、`13000-13099`、`13100-13199`（唯一来源是 `tests/paths.mjs` 的 `TEST_PORT_RANGES`；第四段 `13100-13199` 由 2026-12-03 round 129 的三代端口分区补入，alpha host 租 `13100-13149`，见 `tests/paths.mjs:106-127`）；`3080` 禁用。
 `3180` 永不租给 World，留给手动启动与 kit；`DSH_HOME` 必须在工作区内，这是 workspace-write 的硬约束。
 （`docs/TEST_METHODS.md:14`、`:13`）
 
@@ -514,7 +514,7 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 7. **`ci-census` 层未逐条读。** 本文只读了 manifest 的 `ci-product` 层（`dev/ci/eb3-ci-manifest.json`:570-595）并对全库检索了 `verify-zero-core`；`ci-census` 的 13 条 leg 未逐条核对，故"不在 manifest 任何 layer"这一断言的依据是检索而非逐层阅读。
 8. **12 腿逐腿细节属 11 篇。** 本文只到"哪条腿、哪个红码"的粒度，未展开每腿的失败码全表、waiver 合法性与 transcript 重判器的全部规则。
 9. **15 个 host 公开服务与 seam 清单引自 v5 报告，未回读 upstream 源码。** 本文提到"公开 seam"时依据的是本仓库的约束文本与扫描器实现；upstream 侧的公开面细节以 upstream 公开契约为准，属外部事实。
-10. **标记基线数（926 文件 / 17,715 次 / 14 条 `growth_waivers`）取自 CANON §2，本轮未重跑 `npm run check:markers` 复核。** H 类的判定机制我回读了脚本，但数值本身是引用而非实测。
+10. **标记基线数（文件数 / 出现次数 / `growth_waivers` 条数）不写死，唯一取值 = `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行（与 `CANON.md:60` 同款口径），本轮未重跑复核。** H 类的判定机制我回读了脚本，数值本身不回填。
 11. **未核对 `packages/tools` 与产品侧的 15 个工具实现。** 本文不需要该数字；若读者需要工具面约束，见 `22-capabilities-and-tool-io.md`。
 12. **A-06 的"vendored 副本"无独立扫描面。** 五种 patch 手段中第五种（vendored 改版）在 `scripts/verify-zero-core.mjs` 里没有对应检查项；本文据此说它有机器面缺口，这一判断依据的是脚本头部列举的 C1–C5 不含该面，而非发现了某个被禁用的检查。
 13. **R3 登记表的"退出条件"是声明，不是验证。** `dev/engineering/forked-upstream-plugins.yaml` 的每条退出条件都由人写成散文，扫描器只判它非空且不是 `none`/`n/a`/`tbd`（`scripts/verify-zero-core.mjs`:737）；"这个退出条件是否真的可达"仍是 reviewer 的判断面，没有任何机器读得懂那句英文。

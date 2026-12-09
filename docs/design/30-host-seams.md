@@ -350,7 +350,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 缺必需 public seam 时的输出形态已定：结构化 `CORE_SEAM_BLOCKER:<SEAM>` 并阻塞该行为，不得降级成「执行后拒绝」。
 **字段清单的裁决**：必填字段 = 冻结任务分包的八项（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`；精确字段名与四步处置动作见本节上方）。`docs/ROUTER_RULES.md:206` 的七项是开发计划 §32 的另一张模板（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3461-3469`），两表并列都必填：`seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 属定位与提案辅助项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项七项里没有对应，只照七项提交即缺四项不合格。
-- 依据：`04-decision-register.md:423`（`T6 #26` 裁决句与理由：两表并列、非派生）。
+- 依据：`04-decision-register.md:423`（`04` §3.1 第 26 项，T6 主题结案行：两表并列、非派生）。
 - 被取代：本节此前「字段清单本身不裁 … 两套格式并存」「本卷不裁该取舍」两句作废，以及"七项是八项的摘要"这一读法作废（两表只有四类重叠，`ROUTER_RULES.md:206` 末句只作委派指向）。
 
 ### 4.3 写在哪
@@ -405,7 +405,7 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 
 `tests/paths.mjs:70-72`。文件头 `:2` 声明自己是测试基础设施路径的单一来源；`:52-56` 把宿主版本与基线 pin 也指到本文件（版本串与两个 SHA 常量）。`AGENTS.md:21` 在会话必读摘要里写明"版本/路径唯一来源 = `tests/paths.mjs`"，并把这三个名字再点一次。第三个常量是**构建期**注入的短 SHA：`DSH_CLIENT_COMMIT_HASH` 环境变量让构建跳过一次 git spawn（`tests/paths.mjs:54-57`）。
 
-三元组不是"版本 + 校验"，是三个不同层的身份：版本字符串给 manifest 与 peer 比对，全 SHA 给 checkout，短 SHA 给构建产物标记。三者的消费面也不同：版本串被 `package.json` 的 `engines.dsh` 与 peer 枚举读取（`package.json:10`、`:59-60` 起），全 SHA 是 `boot-preflight` 的 `declared` 输入（`tests/kits/_shared/boot-preflight.mjs:278-298`），短 SHA 只作为 `DSH_CLIENT_COMMIT_HASH` 注入构建（`docs/TEST_METHODS.md:27`、`tests/paths.mjs:54-57`）。任何一处漂移，`boot-preflight.mjs:278-298` 的 `host.pin` 臂就会给出 `FAIL` / `ENV_BLOCK` / `PASS` 三出口之一：checkout 与声明不一致报 `HOST_PIN_MISMATCH`（`:292`），工作树脏报 "porcelain not empty"（`:295-296`），读不出声明或 checkout 缺失则进 `ENV_BLOCK`（`:280-288`）。
+三元组不是"版本 + 校验"，是三个不同层的身份：版本字符串给 manifest 与 peer 比对，全 SHA 给 checkout，短 SHA 给构建产物标记。三者的消费面也不同：版本串被 `package.json` 的 `engines.dsh` 与 peer 枚举读取（`package.json:10`、`:65-66` 起），全 SHA 是 `boot-preflight` 的 `declared` 输入（`tests/kits/_shared/boot-preflight.mjs:278-298`），短 SHA 只作为 `DSH_CLIENT_COMMIT_HASH` 注入构建（`docs/TEST_METHODS.md:27`、`tests/paths.mjs:54-57`）。任何一处漂移，`boot-preflight.mjs:278-298` 的 `host.pin` 臂就会给出 `FAIL` / `ENV_BLOCK` / `PASS` 三出口之一：checkout 与声明不一致报 `HOST_PIN_MISMATCH`（`:292`），工作树脏报 "porcelain not empty"（`:295-296`），读不出声明或 checkout 缺失则进 `ENV_BLOCK`（`:280-288`）。
 
 ### 5.2 三代并存
 
@@ -453,7 +453,7 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 
 一次升级只动被升级的那一代，其余两代的 pin 与树保持字节不动——这是三个 block 的明文约束（`tests/paths.mjs:203-215`、`:261-264`）。下面按代次写清"谁改、改哪里、旧代为何不动"。
 
-**legacy（0.2.0-rc.2）。** 改的是 `tests/paths.mjs:70-72` 的三个裸常量与 `TEST_USE_REL`（`:38`）；树上的构建按 `docs/TEST_METHODS.md:21-31` 注入 `DSH_CLIENT_COMMIT_HASH`；声明面同步 `engines.dsh`（`package.json:10`）、peer 集合（`:59-60` 起）与 `devDependencies`（`:136`）；预设基座的 `hosts.a` 摘要要重取（`team-preset-bases.json:7-19`）。旧代为何不动：文件里没有"更旧的一代"，但 `NEXT_HOST` 与 `ALPHA_HOST` 两个 block 各钉自己的一代，明文写着不随本代改变（`tests/paths.mjs:203-206`、`:261-264`）。
+**legacy（0.2.0-rc.2）。** 改的是 `tests/paths.mjs:70-72` 的三个裸常量与 `TEST_USE_REL`（`:38`）；树上的构建按 `docs/TEST_METHODS.md:21-31` 注入 `DSH_CLIENT_COMMIT_HASH`；声明面同步 `engines.dsh`（`package.json:10`）、peer 集合（`:65-66` 起）与 `devDependencies`（`:141-142`）；预设基座的 `hosts.a` 摘要要重取（`team-preset-bases.json:7-19`）。旧代为何不动：文件里没有"更旧的一代"，但 `NEXT_HOST` 与 `ALPHA_HOST` 两个 block 各钉自己的一代，明文写着不随本代改变（`tests/paths.mjs:203-206`、`:261-264`）。
 
 **next（0.2.2-rc.5）。** 改的是 `NEXT_HOST` 整个对象（`tests/paths.mjs:224-248`）：版本、tag、SHA、短 SHA、树、manifest key、原生资产版本、home 后缀 `-next`、端口段 13000-13049；物化与验收走 `scripts/provision-next-host.mjs --materialize/--verify` 及 `docs/TEST_METHODS.md:264-285` 的手工等价链，原生资产按已发布 0.1.2 包取（`:292-301`）；选择器在 `tests/next-host/host-select.mjs:4-15`。旧代为何不动：legacy 三常量与 `TEST_USE_REL` 被明文排除（`tests/paths.mjs:203-206`），这样 next 升级不可能反向重指 legacy 套件。
 
