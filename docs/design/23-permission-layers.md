@@ -147,7 +147,7 @@ L2 的载体是 `team_domain` 存储域里的第十张表 `permission_overlays`�
 - 一侧是 **Alpha.4 起的当前语义裁决：overlay 在语义上是 deny-only**（`docs/design/CANON.md:129`、`docs/design/01-design-history.md:155`）。Alpha.3 的 `PermissionOverlaySnapshot` 原本是权限的**来源**；Alpha.4 之后它只能是**覆写**，且只允许往紧的方向覆写，放宽必须走 L0 的扩张审批。另一侧不是"现行代码"，而是**存储形状与写入工具语法仍接受三值**这一语法事实——语义与存储形状是两件事，两句话都要留。
 - 另一侧是 **现行代码结构：overlay 行的 effect 词汇是三值，写入工具的规则也接受三值**（`permission-overlay.ts:127`、`tools.ts:1540`），而"放宽"这件事由 L0 的扩张平面在**写入路径上**拦截，不是由存储形状禁止。
 
-两侧为何能同时成立：设计口径约束的是**语义**（没有 L0 覆盖就不许写扩张），代码结构承载的是**语法**（这一列能存三值）。把语法当语义会得出"overlay 能放宽"的错误结论；把语义当语法会得出"存了 allow 的行不可能存在"的错误结论，而 `permission-overlay.ts:52-57` 明写存储校验**故意不做**语义判断：一份结构合法但语义禁止的快照要能存下，拒绝必须发生在治理权威层，否则拒绝不可审计。autonomy overlay 的读法受同一条约束：PolicyState 变严时，已记录的 overlay 只能「stored but suppressed」、不得 destructive delete，放宽后重新成为 effective（T3 #10，`docs/design/04-decision-register.md`:121）。
+两侧为何能同时成立：设计口径约束的是**语义**（没有 L0 覆盖就不许写扩张），代码结构承载的是**语法**（这一列能存三值）。把语法当语义会得出"overlay 能放宽"的错误结论；把语义当语法会得出"存了 allow 的行不可能存在"的错误结论，而 `permission-overlay.ts:52-57` 明写存储校验**故意不做**语义判断：一份结构合法但语义禁止的快照要能存下，拒绝必须发生在治理权威层，否则拒绝不可审计。autonomy overlay 的读法受同一条约束：PolicyState 变严时，已记录的 overlay 只能「stored but suppressed」、不得 destructive delete，放宽后重新成为 effective（T3 #10，`docs/design/04-decision-register.md`:121）。**抑制只对自治 overlay 成立，对显式人工覆盖不成立**：Explicit Human Override 与 Autonomy Overlay 必须可区分（两个独立的不变量，冻结 UI 设计 `:2410`、`:2415`），前者**不被 PolicyState suppress**——PolicyState 决定的是自治面能做什么，不是用户显式设定的耐久覆盖是否作废；被抑制的 overlay 必须可见，不得假装已被删除（`:2411`）。
 
 ### 4.4 唯一写入口
 

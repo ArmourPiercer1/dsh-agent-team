@@ -145,7 +145,7 @@ official private experimental Agent Teams runtime dependency
 这一节把 20260829 两份历史正本的逐节结论抬到产品高度：每一小节给一条可依赖的行为承诺、它的原始出处、以及它是否被更晚的决策取代。机制怎么实现不在本节（对象 `20`、蓝图 `21`、能力 `22`、权限 `23`–`25`、生命周期与控制 `26`、执行面 `27`、存储 `28`、界面与 remote `29`、宿主 seam `30`）。主锚点是 20260829 Architecture 的 §42 不变量清单（Architecture `:2852-2922`，下称「不变量」），该清单在原文里的定位是「后续 UI、API、开发计划、测试与 code review 的硬约束」（`:2854`）。
 
 **10.1 一个团队的形态：恰好一个 Leader、零到多个成员、一个耐久域。**
-**当前裁决**：一个 TeamSession 等于一个 Root Session（同 id），恰好绑定一份不可变蓝图快照，恰好一个 LeaderInstance，零到多个持久 MemberInstance，并恰好一个 TeamDomain 承载团队侧耐久权威。绑定之后不能原地换蓝图；Leader 不能独立归档或处置；空团队不是一个可交付形态（成员数为零只是「刚建好」的瞬态）。
+**当前裁决**：一个 TeamSession 等于一个 Root Session（同 id），恰好绑定一份不可变蓝图快照，恰好一个 LeaderInstance，零到多个持久 MemberInstance，并恰好一个 TeamDomain 承载团队侧耐久权威。绑定之后不能原地换蓝图；Leader 不能独立归档或处置。成员数为零是合法瞬态（刚建好、只有 Leader），但**历史没有对「零成员团队是否可交付」给过裁决** ⇒【设计空白】：不得把实现里某一侧的做法写成设计结论。
 - 依据：Architecture 不变量 `:2863-2866`（8–11：一个 Root Session 最多一个 TeamSession、`TeamSessionId = RootSessionId`、恰好一份不可变快照、绑定后不可原地换）、`:2868-2870`（13–15：蓝图必须含恰好一个完整 LeaderTemplate、Leader 是 Root 且是唯一特殊成员、不可独立 archive/dispose）；对象模型三层分离 `:243-292`；Leader 的固定约束原文 `:693-710`。
 - 决策日期与决策者：2026-08-29，owner（架构正本）。此后无替代。
 - 被取代：—。

@@ -311,7 +311,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 三条规则对应四个发现码：`EVIDENCE_RAW_CAPTURE`（大于 1 MiB 判定之外的名称拒绝，`scripts/eb3-evidence-guard.mjs:231`）、`EVIDENCE_VERBATIM_ARTIFACT`（`.jsonl` / `.ndjson` / `model-calls*.json` / `.vitest.json` / `vitest-*.json` 等批量机器输出，`:241`，注释 `:49` 明写这不是体积豁免、allowlist 不能洗白它）、`EVIDENCE_OVERSIZED`（`> BOUND_BYTES` 且未在 `dev/ci/evidence-large-allowlist.json` 具名带理由，`scripts/eb3-evidence-guard.mjs:244-245`）、`EVIDENCE_ALLOWLIST_INVALID`（allowlist 不可解析、schema 不对、条目缺 path 或 reason，`:142`/`:145`/`:150`）。退出码三档：`0` 无发现、`1` 有发现、`2` 仪器错误（`:272`、`:283`）。
 
-规则的时间边界是**只作用于 cutoff 之后新增的文件**：`git diff --diff-filter=A` 取新增（`:150`），fresh 仓库无 cutoff commit 时所有新增都被覆盖——fail-closed，而不是 fail-open（`:165-169`）。
+规则的时间边界是**只作用于 cutoff 之后新增的文件**：`git diff --diff-filter=A` 取新增（`:150`），fresh 仓库无 cutoff commit 时所有新增都被覆盖——fail-closed，而不是 fail-open（`:165-169`）。同属判定法还有一条不写在脚本里：**只凭摘要或截图不能判 PASS**——摘要是证据的索引，不是证据本体；摘要/截图与被测面之间出现差异点时，差异点必须转成最小补测列表逐条补测，而不是用「看起来一致」结案（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:42`）。
 
 ### `RELOCATED-MANIFEST.tsv` 的角色
 

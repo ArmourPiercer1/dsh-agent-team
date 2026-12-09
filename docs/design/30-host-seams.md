@@ -259,7 +259,7 @@ Q4 是 R3 之后新增的一问，它回答的是另一类事实：**没有改�
 
 `AGENTS.md`:79 一条列出五种：改 upstream 源码、用私有/内部 API、`patch-package` / `pnpm patch` / `postinstall` 改写、`git apply` Team patch 到宿主树、vendored 修改副本。
 
-这些不是口头约束。`scripts/verify-zero-core.mjs` 自称"the executable form of the host-seam rules"，把五种拆成 C1–C5 并各给红码（脚本头部 `:1-77`）：
+这些不是口头约束。`scripts/verify-zero-core.mjs` 自称"the executable form of the host-seam rules"，把五种拆成 C1–C5 并各给红码（脚本头部 `:1-77`）：脚本这五个码与开发计划 §33 的发布门 C1–C7 是两套编号，不可互换：脚本 C1–C5 是「宿主树零写」的静态与快照检查面；发布门 C1–C7 是发布合规清单，其中 C1 pristine Host、C2 no private import、C3 no patch mechanism、C4 no fork-only hard dependency 与脚本侧重叠，而 C5 no Team SessionEvent、C6 dormant invariance、C7 frozen semantic assertions 三项在脚本里没有对应检查，由语义不变量门承担（开发计划 §33 `:3485-3552`）。
 
 | 面 | 检查 | 红码 | 实现锚点（均在 `scripts/verify-zero-core.mjs`） |
 | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 两处措辞差异不是纯命名：`Affected invariant` 在 ROUTER 侧指任意不变量，冻结侧限定为 `frozen` 的那一类；`Required behavior` 在 ROUTER 侧是"目标行为"，冻结侧是"期望的公开行为"——前者允许目标本身不是公开面。
 
-缺必需 public seam 时的输出形态已定：结构化 `CORE_SEAM_BLOCKER:<SEAM>` 并阻塞该行为，不得降级成「执行后拒绝」。
+缺必需 public seam 时的输出形态已定：结构化 `CORE_SEAM_BLOCKER:<SEAM>` 并阻塞该行为，不得降级成「执行后拒绝」。**每个 seam 的证明义务是逐项特征化，不是一次跑通**：先写探针、再按失败码登记，矩阵是 19 行——18 个阻塞码 `AGENT_CREATE_SETUP`、`AGENT_RESUME_SETUP`、`ROOT_COLD_BINDING`、`ADMISSION_PRESTEP`、`MODEL_SELECTION`、`PERSONA_SCOPE`、`PRESET_COMPOSITION`、`TOOLS_SCOPE`、`TOOL_GUARD`、`SKILL_SCOPE`、`MCP_SCOPE`、`STORAGE_DOMAIN`、`FORK_LINEAGE_VISIBILITY`、`DESCENDANT_DRAIN`、`TEAM_REMOTE`、`CLIENT_MODULE`、`TEAM_VIEW_SLOT`、`NEW_TEAM_ENTRY`，加 input dock 一行非关键 UI 回退项（有等价公开席位即不阻塞）；顺序是探针先行、矩阵在后，「先写产品代码再补证据」不接受（开发计划 §14.1 `:1995-2004` 与 §15 `:2010-2030`）。
 **字段清单的裁决**：必填字段 = 冻结任务分包的八项（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`；精确字段名与四步处置动作见本节上方）。`docs/ROUTER_RULES.md:206` 的七项是开发计划 §32 的另一张模板（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3461-3469`），两表并列都必填：`seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 属定位与提案辅助项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项七项里没有对应，只照七项提交即缺四项不合格。
 - 依据：`04-decision-register.md:423`（`04` §3.1 第 26 项，T6 主题结案行：两表并列、非派生）。
 - 被取代：本节此前「字段清单本身不裁 … 两套格式并存」「本卷不裁该取舍」两句作废，以及"七项是八项的摘要"这一读法作废（两表只有四类重叠，`ROUTER_RULES.md:206` 末句只作委派指向）。

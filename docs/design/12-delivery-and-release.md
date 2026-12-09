@@ -39,7 +39,7 @@
 
 两条各有成因：#257 以 `DO NOT MERGE` 标题被 squash 合并且标题留到合并之后，纯 API 视角构成「被阻塞状态下合并」的误读（`:24`）；授权链有两个载体（GitHub 事件与 squash message），中间裁决段不标注会让 `grep BLOCKED` 命中过期结论（`:25`）。
 
-**从旧仓取码的 PR 另有一条独立门槛。** 任何从旧 repo 拿代码的 PR 必须逐条回答十一问：① 源路径 + legacy SHA；② 为何可复用；③ 是否编码了 `memberId` 运行时身份；④ 是否读写 Team SessionEvents；⑤ 是否把 `SubagentRuntime` 当作 Member 原语；⑥ 是否把 cwd roster 当权威；⑦ 是否 import `SessionController` 的 Team 镜像；⑧ 是否依赖 fork-only 权限包；⑨ 实现了哪个新目标契约；⑩ 适配了哪些 legacy 测试；⑪ 刻意删除了哪些架构假设（开发计划:3369-3385 清单原文）。**缺一项就不应标记为 `migration`，应重新审查**（开发计划:3385）。这条与 `04-decision-register.md:69` 的「不复制 legacy `packages/team` 源码」是两条不同约束：后者禁复制，前者管移植时是否把假设交代清楚。
+**从旧仓取码的 PR 另有一条独立门槛。** 任何从旧 repo 拿代码的 PR 必须逐条回答十一问：① 源路径 + legacy SHA；② 为何可复用；③ 是否编码了 `memberId` 运行时身份；④ 是否读写 Team SessionEvents；⑤ 是否把 `SubagentRuntime` 当作 Member 原语；⑥ 是否把 cwd roster 当权威；⑦ 是否 import `SessionController` 的 Team 镜像；⑧ 是否依赖 fork-only 权限包；⑨ 实现了哪个新目标契约；⑩ 适配了哪些 legacy 测试；⑪ 刻意删除了哪些架构假设（开发计划:3369-3385 清单原文）。**缺一项就不应标记为 `migration`，应重新审查**（开发计划:3385）。这条与 `04-decision-register.md:69` 的「不复制 legacy `packages/team` 源码」是两条不同约束：后者禁复制，前者管移植时是否把假设交代清楚。另有四类取码形态直接禁止，与十一问并列而非其子集：不得在 fork 的 fork 上继续开发、不得把 legacy `packages/team` 子树整块复制进本仓、不得把多轮改动压成一个提交再声称「一次移植」、不得只在本 fork 里给宿主打补丁（开发计划 `:128-140`）。**实现授权与生产权威切换是两个正交决定**：Feature-Flag 打开某条 Team 路径只表示该路径可以被启用，不等于生产 Authority 指针已切换，两者各需独立裁决与独立证据，一条通过不能代替另一条（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:62`）。
 
 ### 1.4 版本行与 tag 的分发形态
 

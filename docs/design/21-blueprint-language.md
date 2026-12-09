@@ -102,7 +102,7 @@
 
 ### 2.4 `requirements` 与 `teamRequirements`
 
-旧机制 `requirements` 是 `{domain, name, optional}` 的数组，字段集闭合在 `schema.ts:370`，重复项按 `domain/name` 二元组拒绝（`validate.ts:1414-1429`）。
+旧机制 `requirements` 是 `{domain, name, optional}` 的数组，字段集闭合在 `schema.ts:370`，重复项按 `domain/name` 二元组拒绝（`validate.ts:1414-1429`）。语义边界与形状分开：requirement 只表达「环境必须满足什么」，**不表示「请 Team plugin 自动安装这个 capability」**（冻结 Architecture `:1425-1427`）。
 
 新机制 `teamRequirements` 只有 v2 起才被接受，取值用 `schemaVersion >= 2` 门控（`validate.ts:1435-1436`），条目闭合集是 `{requirementId, type, subjects, complete}`（`schema.ts:379-384`），并且 `complete` 缺省为 `false`（`schema.ts:377`）。这一点让 v1 文档不可能"顺带"带上 v2 字段：v1 的闭合表里没有这个键，出现即未知字段拒绝，而 v1 校验器不会因为 v2 出现而被收紧（`schema.ts:386-393`）。
 

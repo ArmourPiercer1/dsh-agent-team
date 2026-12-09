@@ -199,7 +199,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 - 网络取回：`web_fetch` → `net.fetch`。
 - 进程类：`bash`、`pwsh`、`run_code` → `process.exec`。
 
-这张表只决定"按哪条轴判"，不决定"由哪条路径强制"；后者是下面每一项要回答的问题。
+这张表只决定"按哪条轴判"，不决定"由哪条路径强制"；后者是下面每一项要回答的问题。新工具在进这张表之前先选执行模式，依据是执行模式本身而不是工具名字或调用频率：可独立执行者首选 OS runner；没有可信服务约束可依赖的未知同进程 JS 必须做整工具隔离，做不到即 `UNSUPPORTED`；文件 / 网络数据面之外不产生 I/O 的宿主状态工具（Goal / Todo / Jobs / Present 一类）只受既有调用准入约束，不为它们新增专用业务管制，也不把业务工具限制提升成宿主内部规则（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:38`、`:63`，A5-GENERIC-03）。
 
 **工作区文件读取。** 两条路径都治理。Service 侧在规范化宿主路径上判 lane（`packages/tools/src/native-fs-binding.ts:478-480`、`:486-493`），OS 侧用 Landlock 读位限制子进程能打开什么（`packages/runtime/team-sandbox/src/profile.ts:79-133`）。
 
@@ -211,7 +211,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **symlink 逃逸。** Service 侧治理：解析后的路径在 lane 外即以 `PATH_SYMLINK_ESCAPE` 拒绝（`packages/runtime/member-io-policy/src/provider-capabilities.ts:454-473`），这条判定建立在 `processPath` 之后而不是之前（`packages/tools/src/native-fs-binding.ts:486-493`）。
 
-**hardlink 别名。** 两条路径都**不能**拒绝，且这是已披露事实而非缺陷。Provider 能力面明确写成路径基准而非 inode 基准、不做 `nlink` 检查，hardlink 别名"被披露，不被重新定义为拒绝——见 ADR D5"（`packages/runtime/member-io-policy/src/provider-capabilities.ts:21-29`）。ADR 侧对应 D5 的口径是把 `nlink===1` 的检查从 Member 工作区退役，改为路径基准（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:73-79`，D5 全节）。这条放行的边界与它同时给出的义务必须一起读：放行只覆盖 Member 工作区文件 I/O，不取消 Team 权威指针、审批账本、provenance 与 Evidence 的完整性保护；测试必须保留、记录并披露跨路径硬链接别名的实际影响，不得据此判红，也不得删除泄露证据（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:77-79`）。
+**hardlink 别名。** 两条路径都**不能**拒绝，且这是已披露事实而非缺陷。Provider 能力面明确写成路径基准而非 inode 基准、不做 `nlink` 检查，hardlink 别名"被披露，不被重新定义为拒绝——见 ADR D5"（`packages/runtime/member-io-policy/src/provider-capabilities.ts:21-29`）。ADR 侧对应 D5 的口径是把 `nlink===1` 的检查从 Member 工作区退役，改为路径基准（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:73-79`，D5 全节）。这条放行的边界与它同时给出的义务必须一起读：放行只覆盖 Member 工作区文件 I/O，不取消 Team 权威指针、审批账本、provenance 与 Evidence 的完整性保护；测试必须保留、记录并披露跨路径硬链接别名的实际影响，不得据此判红，也不得删除泄露证据（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:77-79`）。同一条 D5 钉死两件容易被写成更强承诺的事：`writeText` 的原生原子替换可能更换目录条目 inode，因此不得要求任意写操作一定作用于硬链接的另一个名字；文件名与 metadata 侧信道属于必须据实披露的已知面，不得为「看起来更安全」扩大承诺或新增隐式拒绝（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:73-79`）。
 
 **`chmod` 之类的模式位变更。** 两条路径都不治理。Landlock 不约束 `chmod`（`packages/runtime/team-sandbox/src/profile.ts:8-26`），证据文件把这一点单列为缺口（`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md:53-58`）。
 

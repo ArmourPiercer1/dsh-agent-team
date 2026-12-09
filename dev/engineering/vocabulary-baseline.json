@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "14124e60bc8e1936b5dd662705b3c08f867b3c5f",
+  "generated_from": "58a794965619029e683bf0e01f8a495f7db6b068",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 391,
         "path": 62,
-        "identifier": 1435,
+        "identifier": 1433,
         "prose": 426,
-        "occurrences": 1923
+        "occurrences": 1921
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -188,7 +188,7 @@
           "identifier": 8
         },
         "docs/design/29-remote-and-ui.md": {
-          "identifier": 73,
+          "identifier": 71,
           "prose": 2
         },
         "docs/design/30-host-seams.md": {
