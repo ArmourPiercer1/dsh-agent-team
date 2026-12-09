@@ -2,7 +2,7 @@
 /**
  * c1-leader-approval-smoke.mjs — C1 (leader-approval REACHABILITY) real-host
  * smoke on a pristine DSH 0.1.5-rc.2 checkout. Plan:
- * docs/plans/active/dsh-agent-team-c1-leader-approval-repair-plan.md §9.6
+ * docs/plans/finished/dsh-agent-team-c1-leader-approval-repair-plan.md §9.6
  * (S1–S6).
  *
  * WHAT IT PROVES (the C1 acceptance arc on a real host):

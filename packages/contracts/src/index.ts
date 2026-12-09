@@ -11,7 +11,7 @@
  * modify contracts v1 semantics; changes go through a new version per the
  * rule in CHANGELOG.md.
  *
- * Authority: `docs/plans/active/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`
+ * Authority: `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`
  * (Architecture Frozen), in particular:
  *
  * - object model TeamBlueprint -> TeamSession + TeamDomain -> MemberInstance;

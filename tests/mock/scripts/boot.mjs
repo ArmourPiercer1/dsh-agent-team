@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * boot.mjs — tests/mock team full-feature test deployment host
- * (docs/plans/active/TEAM_DTEST_WORKSPACE_PLAN.md, user-approved location
+ * (docs/plans/finished/TEAM_DTEST_WORKSPACE_PLAN.md, user-approved location
  * change 2026-09-07: D:\test -> <repo>/tests/mock).
  *
  * Same boot chain as the v2 Playwright acceptance (pw-boot.mjs):

@@ -1,7 +1,7 @@
 /**
  * F15 — MCP live-loss zero-core upgrade: the §9 unit matrix (GREEN).
  *
- * Plan: docs/plans/active/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md
+ * Plan: docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md
  * (§5 witness/retirement, §6 probe wiring, §7 V1 authority, §9 test plan,
  * §11 telemetry semantics). Companion to
  * `f15-mcp-live-loss-characterization.test.ts` (commit 1 — the RED gap

@@ -2,7 +2,7 @@
 /**
  * send-message-liveness-smoke.mjs — the team_send_message ACCEPTANCE
  * BOUNDARY real-host smoke on a pristine DSH 0.1.5-rc.2 checkout. Plan:
- * docs/plans/active/team_send_message_liveness_fix_guide.md §13
+ * docs/plans/finished/team_send_message_liveness_fix_guide.md §13
  * (scenarios A/B/C).
  *
  * WHAT IT PROVES (the liveness fix on a real host):

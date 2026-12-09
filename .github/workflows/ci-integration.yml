@@ -193,6 +193,15 @@ jobs:
         # suites join this step AND the manifest leg.
         run: node scripts/dispatch-tests.mjs --run --leg tests-checks
 
+      - name: "docs standard gate suites (md wrap/links/refs/budgets + translation pairing — node:test, host-free)"
+        # Round 232 (2026-12-09): the documentation standard is enforced by five gate scripts, and the
+        # suites that pin those gates must be collected or the gates themselves rot unverified — the
+        # LINK_LOCALE line-attribution defect the pairing suite now pins shipped in the gate's first
+        # version and was caught by hand. The leg's population is declared ONCE in
+        # dev/ci/eb3-ci-manifest.json (`areas[]` for a whole directory) and this step names only the
+        # leg; deleting the step is CI_LAYER_LEG_MISSING, dropping `--run` is CI_LAYER_LEG_WEAKENED.
+        run: node scripts/dispatch-tests.mjs --run --leg doc-standard-gates
+
       - name: "scripts node:test suite (eb3-tool-acceptance law fixtures — host-free)"
         # a5w-law1 (2026-10-31): the #529 review seat proved no CI leg collected
         # scripts/eb3-tool-acceptance.test.mjs — weakening containsVerbatim to always-true

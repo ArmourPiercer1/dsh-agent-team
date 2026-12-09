@@ -1,7 +1,7 @@
 /**
  * F15 — MCP live-loss zero-core upgrade: the CHARACTERIZATION (RED) suite.
  *
- * Plan: docs/plans/active/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md
+ * Plan: docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md
  * (§0 verdict, §2 upstream public behaviors, §5 witness/retirement, §7 V1
  * authority, §9 test matrix).
  *

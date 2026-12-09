@@ -1,0 +1,43 @@
+{
+  "_note": "Bilingual pairing scope for this repository: every document under the include globs must merge as a complete pair (Chinese foo.md + English foo.en.md + record foo.i18n.yaml), and every listed excluded path must carry no .en.md and no .i18n.yaml. Include is directory/glob based; there is no per-file rollout list. See docs/i18n/README.md.",
+  "include": [
+    "docs/user/**",
+    "docs/cookbook/**",
+    "docs/subsystems/**",
+    "docs/architecture.md"
+  ],
+  "excluded": [
+    {
+      "path": "README.md",
+      "reason": "root README is English-primary today; the root split (migration step 1) rewrites it as a Chinese primary plus README.en.md, so its pair lands with that rewrite instead of leaving a stale English source behind a fresh record"
+    },
+    {
+      "path": "docs/AGENTS.md",
+      "reason": "agent instruction, Chinese only"
+    },
+    {
+      "path": "docs/design/**",
+      "reason": "internal product-design authority, Chinese-first"
+    },
+    {
+      "path": "docs/plans/**",
+      "reason": "sealed execution history"
+    },
+    {
+      "path": ".agents/notes/**",
+      "reason": "decision records, Chinese-first"
+    },
+    {
+      "path": "docs/ROUTER_RULES.md",
+      "reason": "execution protocol, Chinese-only"
+    },
+    {
+      "path": "docs/TEST_METHODS.md",
+      "reason": "test contract, Chinese-only"
+    },
+    {
+      "path": "docs/i18n/terminology.md",
+      "reason": "bilingual by construction"
+    }
+  ]
+}

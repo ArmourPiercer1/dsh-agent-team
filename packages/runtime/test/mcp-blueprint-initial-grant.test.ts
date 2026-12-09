@@ -2,7 +2,7 @@
  * mcp-blueprint-initial-grant.test.ts — the MCP INITIAL STATIC GRANT
  * regression over the REAL live glue (agent-bindings.mjs via the
  * t12a-live-bridge doubles). Plan:
- * docs/plans/active/MCP_BLUEPRINT_INITIAL_GRANT_FIX_PLAN.md §6 Gate B + C
+ * docs/plans/finished/MCP_BLUEPRINT_INITIAL_GRANT_FIX_PLAN.md §6 Gate B + C
  * (the glue-level half of the matrix; Gate D — the real-host
  * `team.create v2 -> open Root -> admitInitialWork` arc — lives in
  * tests/kits/mcp-initial-grant-smoke/).

@@ -1,0 +1,36 @@
+{
+ "$comment": "Machine scope for the documentation standard. Paths are repo-relative POSIX paths or globs; `include` is the exact corpus the standard's gates own today, `exclude` prunes non-document trees from include expansion, and `legacy` names the corpus still outside the standard. A glob matches files only; a pattern with no wildcard matches that exact file.",
+ "include": [
+  "docs/AGENTS.md",
+  "docs/architecture.md",
+  "docs/architecture.en.md",
+  "docs/i18n/**",
+  "docs/user/**",
+  "docs/cookbook/**",
+  "docs/subsystems/**",
+  "docs/defensive-patterns/**",
+  "docs/postmortem/**",
+  "docs/persistence-changes/**",
+  "docs/upgrade-guide/**",
+  "README.md",
+  "docs/plans/active/docs-reconstruction/**"
+ ],
+ "exclude": [
+  "**/node_modules/**",
+  ".git/**",
+  ".artifacts/**",
+  ".worktrees/**"
+ ],
+ "legacy": [
+  "docs/*.md",
+  "docs/design/**",
+  "docs/plans/**",
+  "dev/**",
+  ".agents/**"
+ ],
+ "legacy_reason": "pending migration into the tier layout",
+ "legacy_notes": {
+  "docs/*.md": "existing root docs except the included ones",
+  "docs/plans/**": "historical and execution-plan layer; only the active reconstruction program is inside the standard so far"
+ }
+}

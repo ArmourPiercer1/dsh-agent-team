@@ -2,7 +2,7 @@
 /**
  * work-completion-wakeup-smoke.mjs — async work-completion (wake-up)
  * real-host smoke on a pristine DSH 0.1.7-rc.1 checkout. Plan:
- * docs/plans/active/dsh-agent-team-work-completion-wakeup-implementation-plan.md
+ * docs/plans/finished/dsh-agent-team-work-completion-wakeup-implementation-plan.md
  * §25 (L1–L4).
  *
  * WHAT IT PROVES (the wake-up acceptance arc on a real host):
