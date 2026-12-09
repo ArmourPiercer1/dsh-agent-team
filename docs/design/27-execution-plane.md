@@ -28,7 +28,7 @@
 
 ### 1.2 Service 侧：受信进程内的 `ctx.fs` 受控面
 
-Service 侧所在的层是**进程内的 Provider 替换**，不是网络服务，也不是独立进程。装配入口在 `install.ts` 里以一次 isolate 调用开始：`root.isolate('fs', label)`（`packages/runtime/team-services/src/install.ts:5`），随后沿 fs → subprocess → web → terminals 的顺序逐面装配，一次 isolate 调用只装一个 service（`packages/runtime/team-services/src/install.ts:499-527`）。fs 面在装配时构造两件东西：守卫对象 `createMemberFsGuard(policy, undefined, input.approvedAskAuthority)`（`packages/runtime/team-services/src/install.ts:520`），以及一个可选的观察守卫加受控 Provider 类 `createConfinedFileSystemClass(...)`（`packages/runtime/team-services/src/install.ts:530`）。
+Service 侧所在的层是**进程内的 Provider 替换**，不是网络服务，也不是独立进程。装配入口在 `install.ts` 里以一次 isolate 调用开始：`root.isolate('fs', label)`（`packages/runtime/team-services/src/install.ts:5`），随后沿 fs → subprocess → web → terminals 的顺序逐面装配，一次 isolate 调用只装一个 service（`packages/runtime/team-services/src/install.ts:499-527`）。fs 面在装配时构造两件东西：守卫对象 `createMemberFsGuard(policy, undefined, input.approvedAskAuthority)`（`packages/runtime/team-services/src/install.ts:520`），以及一个可选的观察守卫加受控 Provider 类 `createConfinedFileSystemClass(...)`（`packages/runtime/team-services/src/install.ts:530`）。这条 isolate 的语义边界不能读宽：`ctx.isolate()` 隔离的是 Cordis 服务作用域，**不**隔离同进程内任意 Node I/O——同一 realm 里的其他代码仍能直接碰文件与网络，因此产品保证只能来自受控 Provider 本身，不能来自「已经 isolate 过」（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:62`）。
 
 这一层验证的是**"这个 member 用这个工具碰这个定位符是否被允许"**，也就是数据面对象上的授权，而不是"这个路径在真实文件系统里能被打开"。受控类的实现方式被明确约束为不得重写宿主 Provider：每个被守卫的方法先向 scope 询问准入，再调用 `super.<method>`；准入在 `this.processPath(target)` 上求值，即 Provider 解析出的规范宿主路径，因此一个位于 lane 内、指向 lane 外的 symlink 会在解析后的路径上被拒绝（`packages/tools/src/native-fs-binding.ts:486-493`）。准入谓词本身是一个公开的纯函数 `laneAdmits(roots, hostPath)`，委托给 `withinAny`（`packages/tools/src/native-fs-binding.ts:478-480`）。
 
@@ -91,7 +91,7 @@ Service 侧决定"这个 member 用这个工具是否被允许碰这个定位符
 
 交集这个形式有两个容易被忽略的性质。其一，它是单调的：任何一侧收紧都会使结果收紧，任何一侧放宽都不会使结果放宽到超出另一侧——这正是"工具级限制可以进一步收窄，不能反向扩权"的算术含义（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:33`）。其二，它是逐轴的：读、写、网络各自求交，不存在"整体取最严"的合并，`A5-GENERIC-02` 的表述是"read / write / network 每轴独立求交，所有 FS/Web/Subprocess/PTY/OS runner 遵守同一硬上界"（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`）。
 
-同一段文字还规定了两个"不做"：不新建第二个 GrantStore，以及单次批准只在硬上界**内部**对这次调用生效（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:33`、`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`）。两条合起来排除了"把审批当成策略来源"的整类设计，也就解释了为什么执行面从不向审批系统要一个更宽的答案（见第 6 节）。
+同一段文字还规定了两个"不做"：不新建第二个 GrantStore，以及单次批准只在硬上界**内部**对这次调用生效（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:33`、`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`）。两条合起来排除了"把审批当成策略来源"的整类设计，也就解释了为什么执行面从不向审批系统要一个更宽的答案（见第 6 节）。同处还钉死调用身份的来源：`InvocationAuthority` 必须按这次调用的可信上下文绑定，`memberId`、工具定义身份、`callId`、`policyRevision` 在准入到 Service / OS 后端之间一路一致；**不得**用 argv、cwd、环境变量或全局可变 `currentMember` 充当唯一身份，否则同一进程内两次调用可以互相借用授权（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:33`、`:100`）。
 
 ### 2.2 `memberIoCeilings` 在 Blueprint 里的位置
 
@@ -209,7 +209,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **目录元数据与枚举语义。** OS 侧 `UNSUPPORTED`，Service 侧可表达。探针实测把 `directory-metadata` 与 `alias` 归为不支持（`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md:7-20`），而 Service 侧的方法集里包含 `contains`、`streamText`、`readByteRange` 一类的受管方法（`packages/runtime/member-io-policy/src/provider-capabilities.ts:51-65`）。
 
-**symlink 逃逸。** Service 侧治理：解析后的路径在 lane 外即以 `PATH_SYMLINK_ESCAPE` 拒绝（`packages/runtime/member-io-policy/src/provider-capabilities.ts:454-473`），这条判定建立在 `processPath` 之后而不是之前（`packages/tools/src/native-fs-binding.ts:486-493`）。
+**symlink 逃逸。** Service 侧治理：解析后的路径在 lane 外即以 `PATH_SYMLINK_ESCAPE` 拒绝（`packages/runtime/member-io-policy/src/provider-capabilities.ts:454-473`），这条判定建立在 `processPath` 之后而不是之前（`packages/tools/src/native-fs-binding.ts:486-493`）。另一条同源义务覆盖替换语义：原生 atomic-write 的 `rename` 必须保留——替换的是目录条目而非就地覆写，因此任何按「文件被原地修改」实现的检查都会读错这一面（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:36`）。
 
 **hardlink 别名。** 两条路径都**不能**拒绝，且这是已披露事实而非缺陷。Provider 能力面明确写成路径基准而非 inode 基准、不做 `nlink` 检查，hardlink 别名"被披露，不被重新定义为拒绝——见 ADR D5"（`packages/runtime/member-io-policy/src/provider-capabilities.ts:21-29`）。ADR 侧对应 D5 的口径是把 `nlink===1` 的检查从 Member 工作区退役，改为路径基准（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:73-79`，D5 全节）。这条放行的边界与它同时给出的义务必须一起读：放行只覆盖 Member 工作区文件 I/O，不取消 Team 权威指针、审批账本、provenance 与 Evidence 的完整性保护；测试必须保留、记录并披露跨路径硬链接别名的实际影响，不得据此判红，也不得删除泄露证据（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:77-79`）。同一条 D5 钉死两件容易被写成更强承诺的事：`writeText` 的原生原子替换可能更换目录条目 inode，因此不得要求任意写操作一定作用于硬链接的另一个名字；文件名与 metadata 侧信道属于必须据实披露的已知面，不得为「看起来更安全」扩大承诺或新增隐式拒绝（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:73-79`）。
 
@@ -217,7 +217,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **进程创建与 argv。** 只由 OS 侧治理。`admission.ts` 的模块文档把"进程执行不是一个 I/O 轴"写成裁定（owner ruling 20261122-1536 §1），并明确没有 `io.process` lane（`packages/runtime/src/plugin/vnext/admission.ts:1-52`）；`bash`/`pwsh`/`run_code` 在工具轴表里映射到 `process.exec`（`packages/runtime/src/plugin/vnext/admission.ts:77-92`），进程类授权的拒绝走 `ADMISSION_EXECUTION_UNAUTHORIZED`（`packages/runtime/src/plugin/vnext/admission.ts:499-530`）。真正的 argv/程序约束由 OS 侧的四步计划与 profile 完成（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。
 
-**子进程内的网络。** 两条路径都**不承诺**拒绝。已交付 realm 的受限子进程跑在 HOST 网络命名空间（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:47`）；产品路径对收窄网络 lane 以 `NETWORK_UNCONFINED_REALM` 拒绝（`packages/runtime/team-services/src/types.ts:27-118`）；OS 侧只有 `deny` 才产出网络 profile（`packages/runtime/team-sandbox/src/profile.ts:128`）。设计正本对此的表述是"本地进程沙箱对远端副作用没有任何力量"，远端必须由真正的 Provider 检查（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。
+**子进程内的网络。** 两条路径都**不承诺**拒绝。已交付 realm 的受限子进程跑在 HOST 网络命名空间（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:47`）；产品路径对收窄网络 lane 以 `NETWORK_UNCONFINED_REALM` 拒绝（`packages/runtime/team-services/src/types.ts:27-118`）；OS 侧只有 `deny` 才产出网络 profile（`packages/runtime/team-sandbox/src/profile.ts:128`）。设计正本对此的表述是"本地进程沙箱对远端副作用没有任何力量"，远端必须由真正的 Provider 检查（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。网络面另有三条必须写进设计口径的边界：禁网是 Member 工具的**数据面**，不得连带关掉主 Host 的模型网络；Unix socket、host bridge、预打开 FD 与 remote-MCP 的执行边界必须真实披露，不能靠「进程里没看到 socket」反推；已承诺类别的 OS 禁网必须包含 TCP/UDP/DNS/IPv4/IPv6 的负控，后端给不出就 `UNSUPPORTED`，不得用更弱的后端冒充（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:35`）。
 
 **远端 HTTP / MCP 等 Web 面。** 只由真正的 Provider 治理。Service 侧只保留拒绝码 `WEB_DESTINATION_FORBIDDEN`、`WEB_REQUEST_MALFORMED`、`WEB_PROVIDER_UNAVAILABLE` 与 `NETWORK_PROOF_FACE_MISMATCH`（`packages/runtime/team-services/src/types.ts:27-118`），即它对"证明面"负责而不是对远端实际行为负责。受管 realm 的 web 绑定名是 `dsh.web/egress`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:88`）。
 
