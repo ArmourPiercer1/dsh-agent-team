@@ -62,11 +62,11 @@
 
 **提供什么。** Cordis 的命名导出协议：`name`（行 id）、`inject`（硬服务依赖数组）、`apply(ctx, config)`。`ctx` 不是 upstream 的 `Context` 类型，而是本入口刻意保留的**结构投影**，只有 `get` / `provide` / `effect` / `on` 四个成员（`packages/runtime/src/plugin/host.ts:227-230`、`:259`）。投影的理由写在同处：入口保持对 upstream 包的类型独立（`host.ts:233-241`）。
 
-**Team mode 如何使用。** 行 id 声明为 `'dsh-agent-team'`（`host.ts:1195-1199`）。硬依赖是五个服务：`agents`、`storageDomain`、`sessions`、`sessionPersistence`、`workspaceRegistry`（`host.ts:1219`）。Loader 在依赖齐备之前**不让这行激活**，齐备后才 `apply` 一次（`host.ts:1200-1218`）。这里有一个已知的注释残留：注释写的是 "until all four exist"，而 `inject` 实际列了五个——M2 把 `workspaceRegistry` 加进硬依赖时没有回改这半句（`host.ts:1203` 与 `:1219` 对读）。`apply` 的第一件事不是打开存储，而是装上 activation fence——因为 fence 必须早于 bootstrap 的第一个 `await`（`host.ts:1256-1264`）。收尾由 `ctx.effect` 承担，label 是 `'dsh-agent-team production cleanup'`，先释放 `/team-remote` 通道所有权，再关域（`host.ts:4037-4088`）。
+**Team mode 如何使用。** 行 id 声明为 `'dsh-agent-team'`（`host.ts:1195-1199`）。硬依赖是五个服务：`agents`、`storageDomain`、`sessions`、`sessionPersistence`、`workspaceRegistry`（`host.ts:1219`）。Loader 在依赖齐备之前**不让这行激活**，齐备后才 `apply` 一次（`host.ts:1201-1218`）。这里有一个已知的注释残留：注释写的是 "until all four exist"，而 `inject` 实际列了五个——M2 把 `workspaceRegistry` 加进硬依赖时没有回改这半句（`host.ts:1203` 与 `:1219` 对读）。`apply` 的第一件事不是打开存储，而是装上 activation fence——因为 fence 必须早于 bootstrap 的第一个 `await`（`host.ts:1256-1264`）。收尾由 `ctx.effect` 承担，label 是 `'dsh-agent-team production cleanup'`，先释放 `/team-remote` 通道所有权，再关域（`host.ts:4037-4088`）。
 
 **稳定性依据。** `inject` 是 Loader 层的硬契约：少一个服务只是"停车"，不会半挂载（`host.ts:1211-1213`）。`effect` 的所有权语义是"listener/effect 随本行 fiber 一起释放"，这条在 `on` 的注解里被显式写出（`host.ts:231-241`）。强度：**A**。
 
-**代码锚点。** `packages/runtime/src/plugin/host.ts:227-230`、`:259`、`:1194-1199`、`:1219`、`:1255`、`:4037-4088`。
+**代码锚点。** `packages/runtime/src/plugin/host.ts:227-230`、`:259`、`:1195-1199`、`:1219`、`:1255`、`:4037-4088`。
 
 ### 1.2 工具面
 
@@ -117,9 +117,9 @@
 
 **Team mode 如何使用。** 存储 seam 先尝试注入的服务，否则用 `storageDomain` 构真实的 seam：`ctx.get('storageDomain')`，缺失时抛带稳定码的错误并点名它由 `seamUrl` 构建（`host.ts:2029-2054`）。会话物化包装是**惰性**的：按调用 `ctx.get('sessions')`（`host.ts:1422`），`ensureMaterialized` 的替代是 `sessions.flush(session)`（`host.ts:1398-1403`），`exists` 由 `stat(id) !== undefined` 合成（`host.ts:1405-1419`）。工作区 attach 交给 upstream 契约，不重实现：`createWorkspaceAttach(assertWorkspaceRegistryLike(ctx.get('workspaceRegistry')))`（`host.ts:2017-2027`），注释写明 attach 幂等由 `Workspace.attachSession` 承担（`host.ts:2018-2021`）。
 
-**稳定性依据。** 有一个真实的历史断裂点被记录下来：rc.1 移除了 `sessionPersistence.ensureMaterialized`，而 `sessions.flush` 在两代宿主都存在，所以"等 `sessions`"只会延迟、不会死锁（`host.ts:1200-1213`、`:1398-1403`）。这说明该 seam 的稳定性不是靠单一方法名，而是靠"两代同形"的替代面。强度：**A**（storage/workspace）；`sessionPersistence` 的包装层是 Team 自己的，不是宿主契约，不占 §2 的档位。
+**稳定性依据。** 有一个真实的历史断裂点被记录下来：rc.1 移除了 `sessionPersistence.ensureMaterialized`，而 `sessions.flush` 在两代宿主都存在，所以"等 `sessions`"只会延迟、不会死锁（`host.ts:1201-1213`、`:1398-1403`）。这说明该 seam 的稳定性不是靠单一方法名，而是靠"两代同形"的替代面。强度：**A**（storage/workspace）；`sessionPersistence` 的包装层是 Team 自己的，不是宿主契约，不占 §2 的档位。
 
-**代码锚点。** `host.ts:1200-1213`、`:1398-1422`、`:2017-2054`。
+**代码锚点。** `host.ts:1201-1213`、`:1398-1422`、`:2017-2054`。
 
 ### 1.5 审批通道
 
@@ -185,7 +185,7 @@ A 档的清单就是 `host.ts:1219` 的五个服务，加上 §1.3 的四个事�
 
 把 A 档当成同质的一层会低估第一种断法的代价。同样是"宿主没提供"，代码的反应分三类：
 
-1. **行不激活。** 硬 `inject` 缺一项，Loader 让整行停车（`host.ts:1200-1218`、`:1219`）。这是唯一"什么都不发生"的断法：没有错误码，没有半挂载，产品面直接不存在。
+1. **行不激活。** 硬 `inject` 缺一项，Loader 让整行停车（`host.ts:1201-1218`、`:1219`）。这是唯一"什么都不发生"的断法：没有错误码，没有半挂载，产品面直接不存在。
 2. **`apply` 内 fail-closed。** 服务存在但形状不对时，入口自己抛稳定码，例如 `agents` 缺席抛 `TEAM_PLUGIN_SERVICE_MISSING`（`host.ts:2006-2011`），guard 没有 disposer 抛 `DISPOSER_MISSING`（`admission-port.mjs:1336`）。这是"起不来但说得清"。
 3. **awaited 否决。** `agent/created` 的 listener 拒绝（`host.ts:1268-1274`）。这是唯一"已经走到一半再回滚"的断法，代价最高，所以它只用在成员激活这一个点上。
 
@@ -255,7 +255,7 @@ Q4 是 R3 之后新增的一问，它回答的是另一类事实：**没有改�
 
 ### 3.4 禁止的做法与机器检查
 
-`AGENTS.md`:50 一条列出五种：改 upstream 源码、用私有/内部 API、`patch-package` / `pnpm patch` / `postinstall` 改写、`git apply` Team patch 到宿主树、vendored 修改副本。
+`AGENTS.md`:51 一条列出五种：改 upstream 源码、用私有/内部 API、`patch-package` / `pnpm patch` / `postinstall` 改写、`git apply` Team patch 到宿主树、vendored 修改副本。
 
 这些不是口头约束。`scripts/verify-zero-core.mjs` 自称"the executable form of the host-seam rules"，把五种拆成 C1–C5 并各给红码（脚本头部 `:1-77`）：
 
@@ -326,7 +326,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 冻结的任务分包给的是另一份字段清单，两份不是同一组名字。它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段）：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
 
-这份取舍本卷不裁：它已作为 OPEN 登记在 `04-decision-register.md` §3 第 26 项（同日不可判——七项是 `ROUTER_RULES` 当轮括号枚举，八项是 2026-08-29 owner 冻结）。本节只把两份清单并排摆出来。
+这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为字段表**、`ROUTER_RULES.md:206` 的七项为**摘要**——那句摘要自己写明「按开发计划 §32 / 任务分包 §26 处理」，摘要漏掉的项不构成对正文的修改。因此下面的并排表只用来读差集，不是两张等价的表；被取代的读法是"七项构成第二张字段表"（`04-decision-register.md:423` 记了逐条理由）。
 
 对照两份清单：ROUTER_RULES 七项里的 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 在冻结块里没有同名字段；冻结块的 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项在 ROUTER_RULES 的括号枚举里也没有。两边共有的只有"观察到的行为 / 期望行为 / 最小复现 / 受影响不变量"这四类。仓内没有一份文档说明两者的映射或取舍。
 
@@ -349,9 +349,9 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 两处措辞差异不是纯命名：`Affected invariant` 在 ROUTER 侧指任意不变量，冻结侧限定为 `frozen` 的那一类；`Required behavior` 在 ROUTER 侧是"目标行为"，冻结侧是"期望的公开行为"——前者允许目标本身不是公开面。
 
 缺必需 public seam 时的输出形态已定：结构化 `CORE_SEAM_BLOCKER:<SEAM>` 并阻塞该行为，不得降级成「执行后拒绝」。
-字段清单本身不裁：七项在 `docs/ROUTER_RULES.md:206`、八项在冻结任务分包 `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`，两套格式并存。
-本卷不裁该取舍，取舍见 `04` §3 第 26 项。
-（八项格式见 `04` §2 `T6 #3` 行出处，`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`）
+**字段清单的裁决**：必填字段 = 冻结任务分包的八项（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`；精确字段名与四步处置动作见本节上方）。`docs/ROUTER_RULES.md:206` 的七项是同一张表的摘要：其中 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 属定位与提案辅助项，写了不违反八项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项照摘要省略就是不合格。
+- 依据：`04-decision-register.md:423`（`T6 #26` 裁决句与理由：摘要不是新裁决）。
+- 被取代：本节此前「字段清单本身不裁 … 两套格式并存」「本卷不裁该取舍」两句作废，作废理由正是它们把摘要读成了第二张字段表。
 
 ### 4.3 写在哪
 

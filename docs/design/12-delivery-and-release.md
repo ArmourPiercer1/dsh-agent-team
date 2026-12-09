@@ -73,7 +73,7 @@
 
 **发布线是「被描述、未被执行」：Alpha.5 release = `BLOCKED`；E5 PASS 从不等于 release，发布需要显式用户裁决**（T10 #5；出处 `docs/RELEASE.md:3-9`；`docs/STATUS.md:1-7`）。
 
-`BLOCKED` 不是「还没写」：发布页把每个提升步骤都写成 `UNRUN` 且 approval-gated（`docs/RELEASE.md:5-6`），而 RC tag 与移动 `stable` 的前置都是记录在案的发布裁决（`:94-101`）。2026-12-09 的当期快照把这条边界重申为「`.50` 没有移动、本轮不产生新 tag、不产生 release、`release BLOCKED` 不变」（`docs/STATUS.md:7`）。
+`BLOCKED` 不是「还没写」：发布页把每个提升步骤都写成 `UNRUN` 且 approval-gated（`docs/RELEASE.md:5-6`），而 RC tag 与移动 `stable` 的前置都是记录在案的发布裁决（`:94-101`）。2026-12-09 的当期快照把这条边界重申为「`.50` 没有移动、本轮不产生新 tag、不产生 release、`release BLOCKED` 不变」（`docs/STATUS.md:8`）。
 
 ### 2.3 已释放与未释放的边界
 
@@ -195,7 +195,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 | 内容搬运 | fast-forward（零新提交） | 受保护分支下用 merge commit | `docs/STATUS.md:1`；`SESSION_ROUTER_LOG.md:14155` |
 | 历史形状 | 真实 ancestry 保留 | 无（squash / rebase 都不用） | `PR #888 body:29-30`；`current-implementation-plan.md:145-150` |
 | `stable` | 不动 | 无（只由 RC 裁决前进） | `docs/STATUS.md:1`；`docs/BRANCHING.md:16` |
-| tag / release | 本轮都不产生 | 无 | `docs/STATUS.md:7`；`SESSION_ROUTER_LOG.md:14161` |
+| tag / release | 本轮都不产生 | 无 | `docs/STATUS.md:8`；`SESSION_ROUTER_LOG.md:14161` |
 
 ### 5.2 一次性具名认可（grandfather）
 
@@ -209,14 +209,14 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 **本轮不产生 tag、不产生 release；`release BLOCKED` 不变；`stable` 未动**（T10 #22；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`、`:14170`；`docs/STATUS.md` 的 2026-12-09 快照 `:1-7`）。
 
-这条与 §3.6 不矛盾：trial tag 不是 release，二者构成「trial 线自由、release 线封闭」的双轨（同源 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`）。本轮的实际形状是：`master` 已是 trial 线的字节（§5.1），`stable` 仍在 `b0e5aeb4`，`release BLOCKED` 未变（`docs/STATUS.md:7`；`SESSION_ROUTER_LOG.md:14170`）。
+这条与 §3.6 不矛盾：trial tag 不是 release，二者构成「trial 线自由、release 线封闭」的双轨（同源 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`）。本轮的实际形状是：`master` 已是 trial 线的字节（§5.1），`stable` 仍在 `b0e5aeb4`，`release BLOCKED` 未变（`docs/STATUS.md:8`；`SESSION_ROUTER_LOG.md:14170`）。
 
 | 交付面 | 2026-12-09 的状态 | 锚点 |
 | --- | --- | --- |
 | `master` | trial 线经 PR #888 的 merge commit 提升，产品字节 = `v0.3.0-trial.50` | `docs/STATUS.md:1` |
-| `stable` | 未动，仍 `b0e5aeb4`（0.1.0-rc.1 冻结） | `docs/STATUS.md:1`、`:7` |
+| `stable` | 未动，仍 `b0e5aeb4`（0.1.0-rc.1 冻结） | `docs/STATUS.md:1`、`:8` |
 | release | `BLOCKED`，本轮不产生 release | `docs/RELEASE.md:3-4`；`SESSION_ROUTER_LOG.md:14170` |
-| tag | 本轮不产生新 tag；`.50` 未移动 | `docs/STATUS.md:7` |
+| tag | 本轮不产生新 tag；`.50` 未移动 | `docs/STATUS.md:8` |
 | 候选轨 | 冻结候选与 manifest 机制在场，`verifiedFor` 解析器不在 gate 里 | `current-implementation-plan.md:106-140`、`:176-178` |
 
 本篇不做三件事：不重述 12 条门禁腿的判据（归 `11-gate-and-verdict-law.md`），不重述宿主 seam 的 R1–R3 与 fork 登记（归 `30-host-seams.md`），不对任何条目做实现状态判定（归 `40-implementation-status.md` 与 `41-audit-findings.md`）。
@@ -225,7 +225,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 ## 证据边界
 
-- **逐行回读过的锚点**：`docs/BRANCHING.md`（全文 33 行）、`docs/RELEASE.md:3-116`、`docs/STATUS.md:1-7`、`docs/INSTALL.md:1-14`、`docs/TRIAL-GUIDE.md:655-692`、`docs/trial/TRIAL-REPORT.md:1-12`、`docs/TEST_METHODS.md:144-160`、`:192-198`、`:243-259`、`:313-320`、`:344-352`、`:380-395`、`docs/ROUTER_RULES.md:75-92`、`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:1-20`、`:38-40`、`:64-72`、`docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:14-22`、`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:106-205`、`docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md:24-34`、`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:108-120`、`:326-382`、`:1685-1695`、`:3645-3670`、`:3755-3790`、`docs/plans/memo/unified-baseline-alpha5-20261025/gates/USER-RULING-20261029.md:1-24`、`dev/agent-workflow/SESSION_ROUTER_LOG.md:7945-7965`、`:13852-13856`、`:14065-14071`、`:14104`、`:14145-14170`、`dev/ci/evidence-verbatim-grandfather.json:1-3`、`tests/s2-authority/candidate-track-negative-control.test.mjs:1-8`。
+- **逐行回读过的锚点**：`docs/BRANCHING.md`（全文 33 行）、`docs/RELEASE.md:3-116`、`docs/STATUS.md:1-7`、`docs/INSTALL.md:1-14`、`docs/TRIAL-GUIDE.md:656-692`、`docs/trial/TRIAL-REPORT.md:1-12`、`docs/TEST_METHODS.md:144-160`、`:192-198`、`:243-259`、`:313-320`、`:344-352`、`:380-395`、`docs/ROUTER_RULES.md:76-92`、`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:1-20`、`:38-40`、`:64-72`、`docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:14-22`、`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:106-205`、`docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md:24-34`、`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:108-120`、`:326-382`、`:1685-1695`、`:3645-3670`、`:3755-3790`、`docs/plans/memo/unified-baseline-alpha5-20261025/gates/USER-RULING-20261029.md:1-24`、`dev/agent-workflow/SESSION_ROUTER_LOG.md:7946-7965`、`:13852-13856`、`:14065-14071`、`:14104`、`:14145-14170`、`dev/ci/evidence-verbatim-grandfather.json:1-3`、`tests/s2-authority/candidate-track-negative-control.test.mjs:1-8`。
 - **PR 描述不是仓内文件**：T10 第 7 行的 `PR #611 body:5`、`body:10`、`body:12`，T10 第 8 行的 `PR #631 body:5-7`、`body:9-15`，T10 第 19/20 行的 `PR #888 body:3-30` 均无法在本仓库内逐行核对。本篇对这些条目的正文只依据仓内落账（`SESSION_ROUTER_LOG.md` 与 `docs/STATUS.md`）复核；PR 描述的行级说法沿用登记表，未逐字比对。因此 §5.1「GitHub 不接受时用 merge commit、squash 与 rebase 都不用」这半句的原文载体不在仓内，只有落地形态（`docs/STATUS.md:1`）可复核。
 - **三处登记表与来源不一致，本篇按来源写**：① T10 第 1 行的第二个锚点 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3219-3231` 讲的是 Pinned/Supported 与 versioning，不承载「四工作区拓扑」——已改为同文 `:326-331`。② T10 第 6 行的第二出处 `docs/plans/memo/unified-baseline-alpha5-20261025/gates/USER-RULING-20261029B.md` item 3 是 Alpha.5 产品范围（read_image / pwsh / workflow），不承载 G4/G5 的释放结论——本篇只引 `USER-RULING-20261029.md:10-14`。③ T10 第 18 行被取代列里的 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14115` 是「未落地 / 未做」清单，不含「no merge / no release / no new tag」——已改为同一轮的 `:14104`（`PR #822` 仍 DRAFT、`mergeStateStatus=BLOCKED`）。
 - **`verifiedFor` 是设计面在场、代码面不在场**：解析点与 provider 只在 `current-implementation-plan.md:176-201` 里声明，`scripts/ci-pr-gate.mjs` 中没有该实现（按 grep 结果，不在本篇给出否定锚点）；负控测试 `tests/s2-authority/candidate-track-negative-control.test.mjs:2-10` 在场，并明写它按当前 gate 运行、不改 gate 语义。这一差额按 `【实现空白】` 记，不按缺陷或建议改写。

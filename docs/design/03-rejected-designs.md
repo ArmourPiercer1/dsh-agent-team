@@ -157,7 +157,7 @@ with `BLUEPRINT_MIGRATION_REQUIRED` at the resolve/start boundary — never sile
 原文"keep `inspect.ts` able to **list** v1/v2 sources"）。
 
 **时间位移提醒**：Alpha.4 spec 写于 run set 只有 v3 的时刻，原文"Alpha.4 supports Blueprint schema v3 only."
-与 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:54-58`）；
+与 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:55-58`）；
 今天的常量是 `[3, 4, 5]`（`packages/domain/blueprint/src/schema.ts:95`）。这是同一常量在两个时点的值，
 不是两套版本法（见 5.3）。
 
@@ -191,7 +191,7 @@ record; normalise its wording, never its fact."（`:18-19`）。
 `{blueprintId, revision, contentHash}` refs bind to them"（`docs/CONVENTIONS.md:72-73`）；分支名、worktree 路径、
 PR base 需要"delete+recreate"（`:71`）；published tags 与 package `exports` 同理（`:74`）；`packages/**/dist/**`
 是生成物（`:75`），`phase-identity` / `phase-baseline-ref` 只允许 `scripts/switch-authority.mjs` 写（`:76-77`）。
-因此清理批次"does not perform any of the following, even when every occurrence is known"（`:67-69`）。
+因此清理批次"does not perform any of the following, even when every occurrence is known"（`:68-69`）。
 
 **现行替代**：`docs/design/11-gate-and-verdict-law.md`（标记门禁作为一条 CI 腿、`growth_waivers` 的披露义务）与
 `docs/design/10-constraints.md`（命名禁令落入约束层）。改名本身的替代是**冻结现状**，逐项登记在
@@ -218,7 +218,7 @@ semantic role is a governance ceiling."（`docs/plans/active/alpha4-permission-g
 `docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:3`）。
 
 **改名的落点**：ADR 规定它"uses the same conceptual grammar as Alpha.3's `permissionMutationEnvelope`"，
-形如 `{ operationClass, matcher, maximumEffect }`（同文件 `:35-43`），并把两者一起升级为"an effective-ceiling
+形如 `{ operationClass, matcher, maximumEffect }`（同文件 `:36-43`），并把两者一起升级为"an effective-ceiling
 algebra supporting broad grants with narrower restrictions"（`:44-46`）。也就是说改名同时是一次**语义归位**：
 从"车道"归到"上界代数"。
 
@@ -555,7 +555,7 @@ no abbreviation in docs or code."（`docs/plans/active/alpha4-permission-governa
 ### 5.3 `[3]` 与 `[3, 4, 5]` 是同一常量在两个时点的值
 
 Alpha.4 spec 的"Alpha.4 supports Blueprint schema v3 only."与 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`
-（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:54-58`）不是被"否决"的条文，
+（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:55-58`）不是被"否决"的条文，
 而是写作时点的真值；今天的真值是 `[3, 4, 5]`（`packages/domain/blueprint/src/schema.ts:95`）。
 CANON 把这件事写成代际框架的关键事实："alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；
 今天支持 3/4/5"（`docs/design/CANON.md:115`）。因此不要把一个常量编辑读成"设计被推翻"。

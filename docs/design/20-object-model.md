@@ -29,7 +29,7 @@ MemberInstance（durable Team 身份 + 一个 child Session + 0..1 个活 Agent�
 
 代码里的 `TeamBlueprint` 是一个已验证、规范化、深冻结的纯数据接口（`packages/domain/blueprint/src/types.ts:402-409`）。它的身份三字段是 `blueprintId`、`revision`、`contentHash`（`types.ts:435-439`），文件顶部注释把「TeamSession 把它冻结为不可变快照」写成该对象的用途（`types.ts:404-408`）。语义面其余字段是 `leader`、`members`、`requirements`、`teamRequirements?`、`teamEnvelope?`、`memberEnvelopes`、`permissionMutationEnvelope?`、`teamHardEnvelope?`、`policyStates`、`quotas?`、`capabilityPolicy?`、`metadata`、`toolBindings?`（`types.ts:441-515`）。`schemaVersion` 的现行联合类型是 `3 | 4 | 5`（`types.ts:433`），支持集与退役集见 `packages/domain/blueprint/src/schema.ts:95`、`:148-150`。
 
-蓝图在作者侧是**可保存的源文档**，不是内存对象：作者写 YAML、本地校验、再交给 host 作为 blueprint authority，落点是「文档文本 → 解析 → 规范化 → hash → 快照 ref」（解析流水线见 `packages/domain/blueprint/src/validate.ts:1768-1804`，哈希与快照引用见 `packages/domain/blueprint/src/hash.ts:166-181`、`packages/domain/blueprint/src/snapshot.ts:27-39`）。这解释了为什么同一个「蓝图」在不同层有不同形态：磁盘上是文本，解析后是深冻结对象，绑定时是三元组引用（§2.7）。
+蓝图在作者侧是**可保存的源文档**，不是内存对象：作者写 YAML、本地校验、再交给 host 作为 blueprint authority，落点是「文档文本 → 解析 → 规范化 → hash → 快照 ref」（解析流水线见 `packages/domain/blueprint/src/validate.ts:1768-1804`，哈希与快照引用见 `packages/domain/blueprint/src/hash.ts:167-181`、`packages/domain/blueprint/src/snapshot.ts:27-39`）。这解释了为什么同一个「蓝图」在不同层有不同形态：磁盘上是文本，解析后是深冻结对象，绑定时是三元组引用（§2.7）。
 
 版本法对身份有直接影响：一份文档只声明一个 `schemaVersion`，不存在两版共存，也不存在原地升级，要改就写新 revision（`docs/BLUEPRINT-VERSIONS.md:18`、`:28-31`）；现行推荐 `5`，`3`、`4` 为 accepted legacy，`1`、`2` 为 defined-but-retired 且被拒为 `BLUEPRINT_MIGRATION_REQUIRED`（`docs/BLUEPRINT-VERSIONS.md:10-16`）。对对象模型而言这意味着：**版本是内容身份的一部分，不是解析器的偏好**（§2.5）。
 
@@ -89,7 +89,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 `contentHash` 的语义是**派生**，不是源字段：
 
 - `TeamBlueprintCore` 被定义成 `Omit<TeamBlueprint, 'contentHash'>`（`packages/domain/blueprint/src/types.ts:522`），即哈希前对象不含哈希本身。
-- `deriveContentHash()` 对「可哈希投影」做规范化 JSON 再取 SHA-256，注释写明投影排除派生字段，所以身份不依赖自身（`packages/domain/blueprint/src/hash.ts:166-181`）。
+- `deriveContentHash()` 对「可哈希投影」做规范化 JSON 再取 SHA-256，注释写明投影排除派生字段，所以身份不依赖自身（`packages/domain/blueprint/src/hash.ts:167-181`）。
 - `parseBlueprint()` 先校验出 core，再**按版本分派**选择投影（v5 走 v5 投影、v4 走 v4 投影、其余走冻结投影），最后 `deepFreeze({ ...core, contentHash })`（`packages/domain/blueprint/src/validate.ts:1790-1804`）。分派的理由写在同段注释里：若 v4 文档用 v3 投影算哈希，只差 `toolBindings` 的两份文档会得到同一个哈希，内容身份就被洗掉（`validate.ts:1791-1799`）。
 
 三处代码把「哈希相等」当作硬边界，而不是提示：
@@ -114,7 +114,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 
 ### 2.3 成员身份是组合键，Leader 有一个保留 id
 
-运行时身份使用系统生成的稳定 `instanceId`，概念身份是 `(rootSessionId, instanceId)`；`instanceId` 在一个 TeamSession 内唯一，组合键保证跨 TeamSession 不混淆（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:741-751`）。`templateId`、`label`、`groupId` 都不是运行时身份，同一个模板同一个 label 的两个实例仍是完全不同的 persistent 成员（`:752-761`）。
+运行时身份使用系统生成的稳定 `instanceId`，概念身份是 `(rootSessionId, instanceId)`；`instanceId` 在一个 TeamSession 内唯一，组合键保证跨 TeamSession 不混淆（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:741-751`）。`templateId`、`label`、`groupId` 都不是运行时身份，同一个模板同一个 label 的两个实例仍是完全不同的 persistent 成员（`:753-761`）。
 
 代码把它做成一个冻结值对象与一个序列化键：`MemberIdentity { rootSessionId, instanceId }`（`packages/contracts/src/identity.ts:38-43`）、身份键构造函数用规范化 JSON 拼键且注释写明「a different rootSessionId always changes the key」（注释 `:51-53`，函数 `:57-63`）、`createMemberIdentity()` 返回深冻结值（`:126-132`）。Leader 的身份不是特例类型，而是同一构造器加一个保留 `instanceId`：`LEADER_INSTANCE_ID = 'inst-leader'`（`:45-46`），`leaderMemberIdentityOf()` 直接复用它（`:138-140`）。
 
@@ -153,7 +153,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 | 同 `(id, revision)` 改内容 | 冻结/激活两侧都拒绝（哈希不等） | 不受影响 | 否，但要新 revision |
 | 发布新 revision | 仍绑旧 revision（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:423-433`） | 不受影响 | 否；新 Team 才可用新 revision |
 | 删除源文件 | registry 仍可解析 | 不受影响 | 否（`packages/runtime/src/plugin/blueprint-authority.ts:47-49`） |
-| 改成员 label/groupId | 不受影响 | 无写路径；身份不变 | 否（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:752-761`） |
+| 改成员 label/groupId | 不受影响 | 无写路径；身份不变 | 否（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:753-761`） |
 | archive / restore 成员 | 不受影响 | `lifecycle` 变，绑定的 child 不变 | 否（`operations.ts:47-55`） |
 
 矩阵的读法：前三行是**蓝图身份**的失效规则，后两行是**成员身份**的失效规则；两组之间没有传递性——蓝图换 revision 不会让成员行失效，成员 archive 也不会让 TeamSession 的绑定失效。
@@ -198,7 +198,7 @@ idempotencyKey = provisioningIdempotencyKey(rootSessionId, instanceId, requestTo
 
 ### 2.8 身份只能朝一个方向反查
 
-绑定表把任意相关 DSH Session 解析成三类：`ordinary`（无 Team 绑定）、`team-root`（`sessionId` 即 TeamSession id）、`team-member`（带 `rootSessionId` 与 `instanceId`）（`packages/contracts/src/dto/session-binding.ts:53-72`、`:100-104`）。member 绑定的方向是固定的：**从 child Session 一定能回到 `(rootSessionId, instanceId)`**——这是 cold resume、成员导航、fork 判别与完整性检查的基础（冻结 Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1089-1103`）。
+绑定表把任意相关 DSH Session 解析成三类：`ordinary`（无 Team 绑定）、`team-root`（`sessionId` 即 TeamSession id）、`team-member`（带 `rootSessionId` 与 `instanceId`）（`packages/contracts/src/dto/session-binding.ts:54-72`、`:100-104`）。member 绑定的方向是固定的：**从 child Session 一定能回到 `(rootSessionId, instanceId)`**——这是 cold resume、成员导航、fork 判别与完整性检查的基础（冻结 Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1089-1103`）。
 
 反方向不成立：给定 `instanceId` 不能直接得到 child Session，必须先读成员行；给定 `rootSessionId` 也只能得到「这个 Team 有哪些成员行」，不能得到某个成员的 child。这就是为什么 `childSessionId` 必须写在成员行上，而 binding 只存反查方向所需的三字段。两侧的一致性由不变量共同保证：成员行必须携带 child（`coordinator.ts:518-521`）、一个 child 只能绑一个成员（`packages/contracts/src/dto/session-binding.ts:18-22`）。
 
@@ -268,6 +268,24 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 
 这个二分在运行期的可观察后果是：archive 一个成员时，归档流程会「在该请求处关闭新 work 准入」，让成员的下一个工具边界以 `LIFECYCLE_ADMISSION_CLOSED` 被拒，从而保证请求之后不再有新命令、spawn、搜索或写文件开始（`packages/tools/src/tools.ts:1345` 的描述）；但这条关闭是**成员级准入关闭**，不是 TeamSession 的 admission state 变成 `ARCHIVED`。读「一个成员为什么不能接活」时必须同时看两处：成员行的 `lifecycle` 值，以及是否存在针对它的 admission 关闭事实；只看其中一处会得出错误结论。
 
+### 3.7 上下文与信息流：默认隔离，共享必须显式
+
+三条不变量共同定义「一个成员能看见什么」。它们不在任何一行的字段里，而在信息流上，所以只能写成裁决句：
+
+- **默认 context 是隔离的**：成员启动时**不继承** Leader 的完整 transcript，也**不继承**同 team 其它成员（sibling）的 transcript（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2913`，不变量 #58）。默认起点只有它自己的第一人称执行历史，加上显式传给它的材料。
+- **跨成员共享只有一条通道**：显式 relay / context transfer（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2914`，不变量 #59）。不存在「读一下隔壁的日志」这种隐式通道；Team ledger 提供的是顺序权威（§3.4），不是内容可见性。
+- **`Start Team from Here` 是一次性冻结 handoff**：它把 source Session 的当下状态冻成新 Team 的起点，**不授予**新 Team 对 source Session 的 live retrieval（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2915`，不变量 #60）。handoff 之后 source 继续演进，那些变化不会流进新 Team。
+
+被取代：无。三条自 2026-08-29 建立以来没有被任何更晚决策显式废止，按「沉默不是废止」仍然 binding。信息流的机制面（谁在哪一层被拒）见 `25-single-call-permission.md`。
+
+### 3.8 分叉（fork）在三层上各是什么
+
+- **Root Team fork** = 同一份 Blueprint 快照 + 零 MemberInstance（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2916`，不变量 #61）。fork 出来的不是一个「原 Team 的运行态副本」，而是同一份蓝图的新 TeamSession。
+- **Member child fork** = 普通独立 AgentSession（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2917`，不变量 #62）。它不因为是 fork 产物而获得 Team 内的特殊身份，也不因此获得对原成员会话的读取权。
+- **`.dsh/teammates`** 只能作为 snapshot-on-create 的 legacy Blueprint 输入（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2918`，不变量 #63）：它在建团那一刻被读一次，之后不是活配置，也不能被当作现行 authoritative 载体。
+
+被取代：无（同上）。与 legacy 词汇的边界见 §6，与 legacy Team Session 只读的边界见 §6 末条。
+
 ## 4 字段命名：`MemberInstance.id` 是对象模型的唯一字段名
 
 ### 4.1 一个字段名，三层名字
@@ -284,7 +302,7 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 
 ### 4.2 `templateId` 是定义，`instanceId` 是身份
 
-第二条命名法则是 `templateId` 与 `instanceId` 的分工：前者是静态定义，后者是运行时身份，冻结 Architecture 把两者混用列为被取代的旧语义（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:52-70` 中 `:62` 那行），架构正文再用一组同模板同 label 不同 instanceId 的例子把它钉死（`:752-761`）。所以正确写法是「`MemberTemplate.templateId` 产生 0..N 个 `MemberInstance.instanceId`」，而不是「一个 template 一个 id」。
+第二条命名法则是 `templateId` 与 `instanceId` 的分工：前者是静态定义，后者是运行时身份，冻结 Architecture 把两者混用列为被取代的旧语义（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:52-70` 中 `:62` 那行），架构正文再用一组同模板同 label 不同 instanceId 的例子把它钉死（`:753-761`）。所以正确写法是「`MemberTemplate.templateId` 产生 0..N 个 `MemberInstance.instanceId`」，而不是「一个 template 一个 id」。
 
 ### 4.3 同一个值在不同表里可以有不同的列名
 
@@ -328,9 +346,9 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 
 语义侧：冻结 Architecture §0.3 是一张「旧语义 → 现行语义」的对照表，与对象模型直接相关的四行是——Root Session log 不保存 Team control-plane state（`:58`）、child Team event 不保存 Member self-binding（`:59`）、禁止新增 Team-specific DSH SessionEvent 词汇（`:60`）、成员不等于 continuable subagent activation（`:61`）（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:52-70`）。这四行合起来就是「TeamDomain 是 control-plane 权威、child Session 只保存第一人称执行史」的分工。
 
-机器侧：契约包把 legacy 事件名冻结成只读常量，并注明「DETECTION ONLY. Team mode has no Team SessionEvents」，这些名字（`team/member-bound`、`team/progress` 等五个）只用于在只读导入路径上识别并拒绝旧值（`packages/contracts/src/legacy-vocabulary.ts:36-49`）。旧单 id 词同样被冻结为 `LEGACY_FORBIDDEN_FIELDS`（`:33-34`），并由 `assertNoLegacyFields()` 在 DTO 校验入口拒收（`:90-100`）。术语表把「legacy vocabulary」行单列为 prose-only、不机器强制，理由是「naming it correctly in a red line is legitimate」（`docs/terminology.md:24`）——意思是这条边界允许在讲禁令时提到旧词汇，但不允许把旧词汇当作现行对象的名字。
+机器侧：契约包把 legacy 事件名冻结成只读常量，并注明「DETECTION ONLY. Team mode has no Team SessionEvents」，这些名字（`team/member-bound`、`team/progress` 等五个）只用于在只读导入路径上识别并拒绝旧值（`packages/contracts/src/legacy-vocabulary.ts:37-49`）。旧单 id 词同样被冻结为 `LEGACY_FORBIDDEN_FIELDS`（`:33-34`），并由 `assertNoLegacyFields()` 在 DTO 校验入口拒收（`:90-100`）。术语表把「legacy vocabulary」行单列为 prose-only、不机器强制，理由是「naming it correctly in a red line is legitimate」（`docs/terminology.md:24`）——意思是这条边界允许在讲禁令时提到旧词汇，但不允许把旧词汇当作现行对象的名字。
 
-因此对象模型对 legacy 的态度可以精确表述为：**legacy 的 Team SessionEvent 从来不是权威，也不是现行对象的另一个名字**；它是只读导入路径上的被识别物，命中就拒绝或隔离，不参与任何现行语义（冻结 Architecture `:58-60`；`legacy-vocabulary.ts:36-49`）。
+因此对象模型对 legacy 的态度可以精确表述为：**legacy 的 Team SessionEvent 从来不是权威，也不是现行对象的另一个名字**；它是只读导入路径上的被识别物，命中就拒绝或隔离，不参与任何现行语义（冻结 Architecture `:58-60`；`legacy-vocabulary.ts:37-49`）。
 
 还有一条直接约束对象模型的取代关系：跨 Session 的 mutable current-team authority 被禁止，`ctx.team` 作为可变 current roster 的旧语义被取代（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:52-70`）。所以「团队当前成员列表」不是某个对象的字段，而是按 TeamDomain 的成员行计算出的投影；任何缓存成员列表并把它当作权威的读法都违反这条取代关系。
 
@@ -344,7 +362,7 @@ Activity 与 Progress 只作遥测，读看板得到的是显示序，不是依�
 
 legacy 的七条全局假设 G1–G7 整体不得带入现行世代：`memberId` 作身份、`SessionEvent` 作权威、continuable subagent、cwd/roster 目录逐条排除。
 本节各条取代关系是这七条的反面；清单只作历史证据，不是现行默认值。
-（`docs/migration/legacy-behavior-inventory.md:11-13`、`docs/migration/reuse-map.md:156-162`）
+（`docs/migration/legacy-behavior-inventory.md:12-13`、`docs/migration/reuse-map.md:156-162`）
 
 复用分级里只有 B 级（REWRITE）有顺序要求：先写下现行目标类型，再把算法落进去。
 反向顺序——先照抄 legacy 形状再换类型——会先把旧假设固化成类型，此后每次改动都在替旧形状做兼容。

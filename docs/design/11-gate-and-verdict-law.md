@@ -289,7 +289,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 ### 负载族：重采样、公布速率
 
-若新增红点全部落在基线**披露**的负载族里，走重采样：`--resample N`，N ≥ 3（`:2899` 默认 3，`:2975` 强制 ≥3，理由写"the published baseline rule"），每个贡献过红点的文件都被重采样——不是脚本挑一个（`:2795-2796` 的注释）。任一文件有一次非绿，红点保留（`:2811`）。全部绿也只是"样本不是属性"：detail 明写 `even 3/3 green is a sample and not a property: the family stays disclosed debt, never a known-green one`（`:2816-2817`）。族内与族外同时有新增时，族外的照旧失败：`NO TOLERANCE FOR THE OTHERS`（`:2789-2792`）。
+若新增红点全部落在基线**披露**的负载族里，走重采样：`--resample N`，N ≥ 3（`scripts/ci-pr-gate.mjs:2899` 默认 3，`:2975` 强制 ≥3，理由写"the published baseline rule"），每个贡献过红点的文件都被重采样——不是脚本挑一个（`:2795-2796` 的注释）。任一文件有一次非绿，红点保留（`:2811`）。全部绿也只是"样本不是属性"：detail 明写 `even 3/3 green is a sample and not a property: the family stays disclosed debt, never a known-green one`（`:2816-2817`）。族内与族外同时有新增时，族外的照旧失败：`NO TOLERANCE FOR THE OTHERS`（`:2789-2792`）。
 
 ### 基线与侧车
 
@@ -426,7 +426,7 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 
 ### 5 类豁免 + 1 条日期通道
 
-豁免是**数据**，写在文件头 `:21-29`，实现分散但可定位：
+豁免是**数据**，写在 `scripts/check-temporary-markers.mjs` 文件头 `:21-29`，实现分散但可定位：
 
 | 类 | 豁免面 | 实现 |
 | --- | --- | --- |
@@ -465,4 +465,4 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 3. **12 / 11 的相等是按源码字面量核对的**，核对方法是逐项比对三处声明（`LEG_ORDER` 12 条、manifest `productLegs` 11 条、`.github/workflows/ci-product.yml:121` 的 `--only` 串），没有通过运行 `scripts/eb3-ci-required.mjs` 来确认它当次为绿。
 4. **C1/C2/C3 的 `proposed-not-ratified` 状态照录 `docs/glossary.md:29-30`**，本文件不裁决该状态是否应当改变。
 5. **`RELOCATED-MANIFEST.tsv` 未被逐行读取**。本文件只断言它在文档检查器里是路径引用的第二解析面（`scripts/doc-checks.mjs:153`、`:178`、`:217`），以及在证据守卫里是唯一超过 1 MiB 的既有 blob（`scripts/eb3-evidence-guard.mjs:33-38`）；清单条目内容不在本文档的引用范围内。
-6. **`census` 的 9 根、~100 s 墙钟、57 条假红等数字**分别来自源码注释（`scripts/ci-pr-gate.mjs:2676-2683`、`:181-188`），是原作者记录的实测值，不是本次复测值。
+6. **`census` 的 9 根、~100 s 墙钟、57 条假红等数字**分别来自源码注释（`scripts/ci-pr-gate.mjs:2676-2683`、`:182-188`），是原作者记录的实测值，不是本次复测值。

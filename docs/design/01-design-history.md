@@ -103,7 +103,7 @@ legacy 把团队成员的生命周期摊在 Team SessionEvent 流里——成员
 
 > 「**Frozen means the runtime AUTHORITY no longer changes — it is NOT an OS file read-only bit that guarantees the user cannot edit the file.**」
 
-紧接着三条后果（`docs/blueprint-authoring.md:57-71`）：外部编辑一个已冻结的文件**不改变任何 Team 或运行时权威**，registry 的冻结副本继续服务所有已绑定 Team；同一 revision 的重复保存**永远不能改变**已绑定 Team 的快照，因为 `(blueprintId, revision)` 这个身份的那一行已经存在且是权威；要改一个活着的 Team 的蓝图，只能写一个**新 revision**（新身份）并绑到新的 TeamSession，老 Team 保留它自己的冻结快照。
+紧接着三条后果（`docs/blueprint-authoring.md:58-71`）：外部编辑一个已冻结的文件**不改变任何 Team 或运行时权威**，registry 的冻结副本继续服务所有已绑定 Team；同一 revision 的重复保存**永远不能改变**已绑定 Team 的快照，因为 `(blueprintId, revision)` 这个身份的那一行已经存在且是权威；要改一个活着的 Team 的蓝图，只能写一个**新 revision**（新身份）并绑到新的 TeamSession，老 Team 保留它自己的冻结快照。
 
 这条设计在阶段一的语境里只是"把绑定做实"，但它在后面三个阶段的每一次改写中都充当了地基：阶段三讨论"哪一版文档的语义适用"时，前提是"绑定的那一行不会变"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1080` 里"冷恢复解析绑定的 Blueprint"就是这个 registry 行）；阶段四讨论"`memberIoCeilings` 什么时候生效"时，前提同样如此（`docs/BLUEPRINT-VERSIONS.md:38` 说受治理的 realm 从 `memberIoCeilings` 编译每个 Member 的 ceiling）。**如果冻结是"文件只读位"，那么每一次外部编辑都会静默改写一个正在运行的团队的上界；把冻结做成身份，才让后面所有"编译期"的说法有意义。**
 
@@ -186,7 +186,7 @@ legacy 把团队成员的生命周期摊在 Team SessionEvent 流里——成员
 
 答案是一整套，可以拆成八件，每件都有原文：
 
-**第一件：版本窗口一次收紧到 v3 一档。**`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:58` 就一行：`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`。同节的 `:60-70` 立刻补上三态语义，防止读者把"不支持"读成"拒绝一切"：不支持但身份可解析 = `migration-required`，完全解析不了 = `rejected`。
+**第一件：版本窗口一次收紧到 v3 一档。**`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:58` 就一行：`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`。同节的 `:61-70` 立刻补上三态语义，防止读者把"不支持"读成"拒绝一切"：不支持但身份可解析 = `migration-required`，完全解析不了 = `rejected`。
 
 同节还把三个平面并列钉死，并给了一句判据：「**Three planes, and they never merge into one sentence.** Any wording that lets a reader re-merge them is a defect in this document, not an ambiguity to resolve」——宿主/插件启动（降级启动）、某个 Team 的启动或冷恢复（零 agent 创建地拒绝）、catalog 与迁移面（仍然列出）。三个平面的分离不是措辞洁癖，是因为合并之后会出现"因为宿主能启，所以老 Team 也能启"这种把两种后果搅成一团的推理。
 
@@ -325,7 +325,7 @@ approvedWithinCeiling: unknown; // existing Alpha.4 call-scoped grant, never a c
 
 **来源二：Alpha.6 的假设被证伪。**`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:12` 的标题就叫「背景：被证伪的假设」。原文把被证伪的东西写得很具体：首轮 P-AUTH 只验证了 Control 角色闭集接缝，于是以为"一个 case-scoped 谓词即可走完同一账本与 guard"；2026-11-02 的完整 PA 链实验推翻了这个想法。`:45` 给根因下判断：「根因不是"少一个 if"，而是模型把"Principal 的真实身份"与"该 Principal 在当前作用域内的有效能力"混为一谈。」
 
-于是答案改成两个概念分离：**Principal** 是真实调用者（Officer 在一切 durable decision、事件与日志里仍是 `{kind:'instance', instanceId, role:'member'}`，不许伪造 Leader 身份），**ReviewCapability** 是在当前 Case/leg/准确操作作用域内真实 Principal 可行使的有效审批能力，可以源于原生身份，也可以源于冻结 Blueprint 的静态委托（`:52-55`）。`:59-61` 要求判定收敛为唯一静态策略来源——绑定的 Blueprint 的 `reviewRouting`，并禁止 RoutingStrategy 与 Evaluator 各写一份匹配逻辑：「RoutingStrategy 只选择接收者，Evaluator 负责授权，两者可以共用判定但不得互相冒充权威」。
+于是答案改成两个概念分离：**Principal** 是真实调用者（Officer 在一切 durable decision、事件与日志里仍是 `{kind:'instance', instanceId, role:'member'}`，不许伪造 Leader 身份），**ReviewCapability** 是在当前 Case/leg/准确操作作用域内真实 Principal 可行使的有效审批能力，可以源于原生身份，也可以源于冻结 Blueprint 的静态委托（`:53-55`）。`:59-61` 要求判定收敛为唯一静态策略来源——绑定的 Blueprint 的 `reviewRouting`，并禁止 RoutingStrategy 与 Evaluator 各写一份匹配逻辑：「RoutingStrategy 只选择接收者，Evaluator 负责授权，两者可以共用判定但不得互相冒充权威」。
 
 **第三处改写更值得记：改写的改写。**`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:34` 有一条 2026-11-13 的后继注记（issue #756），标题自称「只退役表述、不改机制」。它退掉的是 Alpha.6 落地前那张源码事实表里的一句绝对化表述——"Member 永远不是 resolver"。退役的理由不是它当时写错了，而是它是**实现简写**，不是冻结语义的原文：`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:36-38` 给出后继规则——裁决权威按 scope 归属，被禁止的是执行者裁决自己的操作，leg 转交 Leader 后原 Officer 不再可裁决。
 
@@ -344,7 +344,7 @@ Alpha.6 的新模型里有一处区分值得单独抄下来，因为它是这套
 1. **两轴公式本身。**`EffectiveIo(member,tool,call) ⊆ MemberCeiling(member) ∩ ToolRestriction(member,tool)` 出现在三个不同层级的文档里（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:27-28`、`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:11-37`、`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:5`），这本身是它稳定下来的证据。
 2. **两平面并列。**Service 与 OS 两条路径永不合并成一句，这条比任何单条规则都长寿。
 3. **fail-closed 与 ENV_BLOCK≠PASS。**`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:51`（A5-FALLBACK-01）规定 Member、调用、策略代际、Trusted Binding 或所需 provider 不可验证、OS 后端不可用或单次扩权无法隔离时，对**声称受限**的路径 fail closed；不得改用未受限上游 provider、不得先执行后拒绝、不得把一次性权限留给下一次调用、不得自动重放可能已产生副作用的操作。
-4. **五阶段实施骨架。**`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:1` 是"五阶段可执行开发计划"，P1 基础体系与可装配后端（`:55`）、P2 每路径代表工具（`:180`）、P3 原生工具逐项接入（`:204`）……`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:147` 的收口语句把它定死：「架构 PoC 到此结束；未覆盖项直接归入实施 Gate，除非发现足以推翻通用执行接缝的新事实，否则不得另立广域 PoC。」
+4. **五阶段实施骨架。**`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:1` 是"五阶段可执行开发计划"，P1 基础体系与可装配后端（`:56`）、P2 每路径代表工具（`:180`）、P3 原生工具逐项接入（`:204`）……`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:147` 的收口语句把它定死：「架构 PoC 到此结束；未覆盖项直接归入实施 Gate，除非发现足以推翻通用执行接缝的新事实，否则不得另立广域 PoC。」
 5. **不新建第二套治理。**`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:33` 的"不建立第二个 GrantStore"与 `docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:98` 的禁令是同一件事的两个方向：为复用旧资产而重新引入 `EffectSet`、`FamilyAssembly` 默认接入、第二策略编译器或第二权威指针，「一律禁止——那正是"为了复用旧资产而破坏新架构"的第二次失败」。
 
 ### 5.5 形状层为什么在这一阶段才出现
@@ -387,7 +387,7 @@ Alpha.6 的新模型里有一处区分值得单独抄下来，因为它是这套
 
 这张表的设计价值在于它把"两种机制"从口号变成了五个有归属的模块，并且每个模块都能对回包归属规则：编译与绑定归 runtime，身份登记归工具侧，两条执行路径各有一个模块——这与 `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:741` 冻结的归属规则同构。
 
-门禁侧也同样成形。`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:84`（§5）是 fork 的维护契约，`:105`（§7）是验收与测试层级，`:116`（§8）是严格上线范围。收口边界写在 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:147`：架构 PoC 到此结束，未覆盖项直接归入实施 Gate，除非出现足以推翻通用执行接缝的新事实，否则不得另立广域 PoC。
+门禁侧也同样成形。`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:84`（§5）是 fork 的维护契约，`:106`（§7）是验收与测试层级，`:116`（§8）是严格上线范围。收口边界写在 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:147`：架构 PoC 到此结束，未覆盖项直接归入实施 Gate，除非出现足以推翻通用执行接缝的新事实，否则不得另立广域 PoC。
 
 ## §6 三个转折点
 

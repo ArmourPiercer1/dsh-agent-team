@@ -263,9 +263,9 @@ for (const capabilityName of CAPABILITY_NAME_VALUES) {
 
 ### 6.8 Leader-only 的三个工具
 
-`team_archive_member`、`team_grant_permission`、`team_revoke_permission` 在任何效果之前先检查调用者是不是 Leader，不是就返回 `rejected`——归档这一道更在守卫咨询之前（`tools.ts:1353-1365`），权限工具的工厂体内没有守卫，这道检查就是它的第一道闸（`tools.ts:1546-1556`）。三个拒绝各有自己的码（`tokens.ts:44-59`）。注释点明了为何这道检查必须在最前：一个把该工具授予成员的蓝图，不能因此物化出一个成员侧的归档或权限变更（`tools.ts:1353-1356`）。
+`team_archive_member`、`team_grant_permission`、`team_revoke_permission` 在任何效果之前先检查调用者是不是 Leader，不是就返回 `rejected`——归档这一道更在守卫咨询之前（`tools.ts:1353-1365`），权限工具的工厂体内没有守卫，这道检查就是它的第一道闸（`tools.ts:1546-1556`）。三个拒绝各有自己的码（`tokens.ts:45-59`）。注释点明了为何这道检查必须在最前：一个把该工具授予成员的蓝图，不能因此物化出一个成员侧的归档或权限变更（`tools.ts:1353-1356`）。
 
-`team_grant_permission` / `team_revoke_permission` 还有第二个前置：宿主没有注入治理端口时返回 `TEAM_TOOL_PERMISSION_UNWIRED`，零写入（`tools.ts:1557-1564`、`tokens.ts:53-56`）。规则语法是闭合的：`operationClass` 取七个工具名（不是 `fs.read` 这类 lane 拼写），`matcher` 取 `exact` / `subtree` / `exec`，单次最多 32 条（`tools.ts:1394-1397`、`:1520-1524`）。
+`team_grant_permission` / `team_revoke_permission` 还有第二个前置：宿主没有注入治理端口时返回 `TEAM_TOOL_PERMISSION_UNWIRED`，零写入（`tools.ts:1557-1564`、`tokens.ts:54-56`）。规则语法是闭合的：`operationClass` 取七个工具名（不是 `fs.read` 这类 lane 拼写），`matcher` 取 `exact` / `subtree` / `exec`，单次最多 32 条（`tools.ts:1394-1397`、`:1520-1524`）。
 
 ## 7 工具 IO 上界
 
@@ -274,6 +274,8 @@ for (const capabilityName of CAPABILITY_NAME_VALUES) {
 Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调用遵守 `EffectiveIo(member,tool,call) ⊆ MemberCeiling(member) ∩ ToolRestriction(member,tool)`（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:5`）。工具级 `allow all` 不是成员天花板的提升，未声明的工具限制也不能超过成员天花板（同处）。
 
 `memberIoCeilings` 就是这条关系里的**左乘数**。它的存在理由被写在字段定义里：`toolBindings[].io` 是逐工具的，`toolBindings[].owner` 是工具的作者来源而不是成员身份，a4 的 `memberEnvelopes` 携带的是变更操作令牌而不是文件/网络 IO，所以这条关系需要一个"逐成员"的作者载体，而它此前不存在（`packages/domain/blueprint/src/blueprint-v4.ts:62-80`）。
+
+右乘数没有「逐成员 × 逐工具」的作者格，这一点必须与公式一起读：`toolBindings[]` 不携带任何模板关联，它是**Team 级**工具限制，推导时被原样挂到每个派生成员上（`packages/runtime/team-services/src/product-assembly.ts:798-804` 的模块注释逐字写明「TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER」）。因此 `ToolRestriction(member,tool)` 对同一工具在团队内每个成员上是同一个值，逐调用的差异只来自左乘数与该次调用本身；把这条关系读成「每个成员每个工具各有一格」会去找一个不存在的数据结构（`docs/design/04-decision-register.md:183`）。
 
 ### 7.2 它治理什么：三条 lane，一套共享语法
 
@@ -287,7 +289,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 ### 7.3 缺席 = 没有天花板，不合成
 
-`memberIoCeilings` 是可选的，且只在存在时进哈希；注释明确：**一个没有条目的成员没有天花板**，绝不会被合成成 `read: all`（`blueprint-v4.ts:83-85`、`:200-210`）。同一条纪律也写在 `toolBindings` 上（`blueprint-v4.ts:83-85`）。
+`memberIoCeilings` 是可选的，且只在存在时进哈希；注释明确：**一个没有条目的成员没有天花板**，绝不会被合成成 `read: all`（`blueprint-v4.ts:83-85`、`:201-210`）。同一条纪律也写在 `toolBindings` 上（`blueprint-v4.ts:83-85`）。
 
 ### 7.4 从作者载体到真实执行面
 
@@ -297,7 +299,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 拒绝面比上面三个码更细：收窄网络的 `network: restricted` 被编译器以 `IO_POLICY_UNSUPPORTED` 拒、以 `MEMBER_POLICY_UNAVAILABLE` 上浮（`product-assembly.ts:43-47`）；形状不合法或 `authorization: deny` 无法兑现则以 `REALM_DECLARATION_INVALID` 拒绝（`:48-52`）。模块把总则写成一句：**无法表达的声明一律拒绝，绝不被静默挂载成一个更窄的答案**（`:56-57`）。这条与 §7.3 的"不合成"是同一条纪律的两个面：一个拒绝写，一个拒绝补。
 
-`a5sfMemberPolicies` 这条声明面在产品配置里存在，但仓库内没有任何 shipped 组合/预置声明它（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md` 第 55 行那一格的末段，2026-12-08 复核）。这是"机制在、产品未启用"的状态，与 §8 的实现空白是两件事。
+`a5sfMemberPolicies` 这条声明面在产品配置里存在，但仓库内没有任何 shipped 组合/预置声明它（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:55` 该格的末段，2026-12-08 复核）。这是"机制在、产品未启用"的状态，与 §8 的实现空白是两件事；而「标签在、机制不在」这一类已由 `REALM_DECLARATION_INVALID` 闭合，横切口径见 `docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:628` 与 `docs/design/04-decision-register.md:200`。
 
 ### 7.5 天花板与审批不是一回事
 
@@ -307,7 +309,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 ### 8.1 问题不是"结果太大"，是两套边界不一致
 
-DSH 把 workspace-write 当作**写入**边界而不是读取边界，并且会把超限的工具结果、grep/glob 完整结果、session-reference 内容、shell 输出 spill 到工作区之外的临时位置。Team 的 strict-read 则限制 agent 读取工作区外文件。两者的交点被写成一段失败序列：DSH 产生合法 spill → 模型拿到 locator → Team strict-read 认为它是工作区外普通文件 → `read` 被拒（`docs/plans/finished/ADR-strict-read-core-spill-plugin-layer.md:11-25`）。
+DSH 把 workspace-write 当作**写入**边界而不是读取边界，并且会把超限的工具结果、grep/glob 完整结果、session-reference 内容、shell 输出 spill 到工作区之外的临时位置。Team 的 strict-read 则限制 agent 读取工作区外文件。两者的交点被写成一段失败序列：DSH 产生合法 spill → 模型拿到 locator → Team strict-read 认为它是工作区外普通文件 → `read` 被拒（`docs/plans/finished/ADR-strict-read-core-spill-plugin-layer.md:12-25`）。
 
 设计约束因此是七条并列的硬条件，其中与本篇直接相关的三条是：工作区外普通文件仍不可读；**知道 locator 不等于获得权限**；不信任 `/tmp`、spill root、`dsh-spill-*`、文本 notice 等路径启发式（同文件 `:27-36`）。
 

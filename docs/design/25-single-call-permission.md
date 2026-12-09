@@ -253,7 +253,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 【实现空白】上述实现整包未接线：桶文件自述 `DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet`（`packages/runtime/tool-admission/index.ts:30-32`），导出的 `evaluateEffectSetExpansion` / `planEffectSetApproval` / `verifyEffectSetApproval` 因此在活路径上无人调用（`index.ts:49-57`）。活路径消费的是 `admit()` 的**单 Effect** 判定：一次调用一个 locator、一个 kind，没有"效果集"这个概念（`admission.ts:436-440`、`:541-582`）。
 
-逐条状态见 `40-implementation-status.md:163`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:173` 的三条共用检索说明；整包休眠另记在 `:152`（`IS-36`），分布表在 `:237-244`。归类清单见 `41-audit-findings.md:510`。
+逐条状态见 `40-implementation-status.md:163`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:174` 的三条共用检索说明；整包休眠另记在 `:153`（`IS-36`），分布表在 `:237-244`。归类清单见 `41-audit-findings.md:510`。
 
 ### 5.4 活路径上"合法性"由谁负责
 
@@ -404,7 +404,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 
 一个 reviewer 的权限文档是空规则集时：扩张平面给出零扩张授权，审批平面给出零收窄。映射到一次调用上，这两句话的后果相反且同时成立：
 
-- 他不能凭这份文档把任何操作"扩张"到超出其阶梯位置；扩张侧没有任何一条规则可以支持这次授予（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:110-118`、`:195`）。
+- 他不能凭这份文档把任何操作"扩张"到超出其阶梯位置；扩张侧没有任何一条规则可以支持这次授予（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:111-118`、`:195`）。
 - 他也不能因为"文档里没有这条规则"而拒绝这次审批 —— 缺席不是收窄（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:313`）。
 
 设计对这两个结果的合并表述是：`bindingDocs` 是位置性的（Leader 两份文档、Human User 只有硬天花板、Human Admin 都没有），无匹配规则不贡献收窄，而扩张权威对匹配规则取 `min`、无匹配 = 无（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1070`）。
@@ -419,7 +419,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 
 ## 证据边界
 
-- **40/41 只引已回读的行**：`40-implementation-status.md`（463 行）与 `41-audit-findings.md`（451 行）均已成文，本章只引自己回读过的条目行与汇总行 —— 40 的 `:138`、`:141`、`:144`、`:150`、`:162`、`:237-238`，41 的 `:199-201`、`:244`、`:248`、`:323-350`。两篇的其余结论段（如 41 的九条归类成因）未通读，故不引。
+- **40/41 只引已回读的行**：`40-implementation-status.md`（463 行）与 `41-audit-findings.md`（451 行）均已成文，本章只引自己回读过的条目行与汇总行 —— 40 的 `:138`、`:142`、`:144`、`:151`、`:163`、`:237-238`，41 的 `:199-201`、`:244`、`:248`、`:323-350`。两篇的其余结论段（如 41 的九条归类成因）未通读，故不引。
 - **alpha4 设计原文已直接回读**：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:195`、`:313`、`:926`、`:1070`、`:1104` 与同目录 `alpha4-implementation-plan.md:23`、`:140-141` 的字面均已逐条核对。
 - **未实测**：本章没有运行任何测试、没有启动宿主、没有构造真实调用。所有代码断言来自静态阅读；"谁来消费/谁不消费"的结论基于全仓 grep（`permissionOverlay.latest` 的读者只有 boot 探针 `packages/runtime/src/plugin/host.ts:2364`、realm 编译取世代 `:2427`、`agent-bindings.mjs:700-701`、`overlay-decision.mjs:247`、`root.ts:4863/4893/5841`），未做运行时插桩确认。
 - **host 如何呈现 deny 文案未核实**：本章只说 reason 作为工具结果错误文本被模型看到，依据是 `admission-port.mjs:694-697` 的注释与 `:696-697` 的返回值形状；宿主渲染层（`tools/pre-execute` 返回 deny 后的展示）未读，读者应查宿主 pin `0.2.0-rc.2` @ `639ed01539` 的 pipeline 实现。

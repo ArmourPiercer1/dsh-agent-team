@@ -74,7 +74,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 **(a) 耐久成员状态 SETTLE。** 即 `RUNNING → SETTLED` 这一次状态写入，附带 `member-lifecycle-changed` 事实且 `to: 'SETTLED'`。生产路径上只有一个写者：`settleAdmittedWork`，它在活动区间关闭之后执行 CAS 转换（`work-execution.ts:6-13`）。它是"成员当前没有在办工作"的耐久陈述。
 
-**(b) 结算事实（settlement fact）。** 与状态写入配套的耐久事实，可携带已持久化的 `memberResult`（`work-execution.ts:108-119`）。业务终态 `succeeded | failed | unavailable` 只能从这份持久化结果读出，`settled: true` 单独从不映射为业务状态（`work-execution.ts:944-972`）。控制面的 settled 与业务的成功是两件事，代码注释明确写"settled 从不蕴含 succeeded"（`work-execution.ts:105-106`）。
+**(b) 结算事实（settlement fact）。** 与状态写入配套的耐久事实，可携带已持久化的 `memberResult`（`work-execution.ts:108-119`）。业务终态 `succeeded | failed | unavailable` 只能从这份持久化结果读出，`settled: true` 单独从不映射为业务状态（`work-execution.ts:945-972`）。控制面的 settled 与业务的成功是两件事，代码注释明确写"settled 从不蕴含 succeeded"（`work-execution.ts:105-106`）。
 
 **(c) 完成通知。** `[team-work-settled requestToken=<token>]` 是唤醒提示，不是结算事实、不是账本、不承载结果：渲染器是纯函数、无裁决权、不写状态、不留台账（`packages/runtime/work-completion-notification/notification.ts:1-21`），正文只指向 `team_collect` 与目标成员（`notification.ts:56-76`），摘要上界 512（`notification.ts:32`）。
 
@@ -91,10 +91,10 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 `team_collect` 的描述把读数结果定义为三种（`packages/tools/src/tools.ts:809-810`），参数是 1..64 个 requestTokens（`tools.ts:819-838`），实现为 `WORK_STATUS` 动作（`tools.ts:839-846`）：
 
 1. **进行中**：`running`。工作仍在内，或执行链在结算前崩溃——后者用同一 token 重新委派会 RESUME 而不是重做（`.agents/skills/team-leader-operations/SKILL.md:81-84`）。
-2. **业务终态**：`succeeded | failed | unavailable`，只从结算事实的持久化 `memberResult` 读出（`work-execution.ts:944-972`）。
+2. **业务终态**：`succeeded | failed | unavailable`，只从结算事实的持久化 `memberResult` 读出（`work-execution.ts:945-972`）。
 3. **不可判定**：`unavailable` 加封闭诊断码 `WORK_TOKEN_UNKNOWN` / `WORK_RESULT_NOT_PERSISTED` / `WORK_DELIVERY_FAILED`（`work-execution.ts:939-942`）。第三个码表示交付失败导致的 fail-closed 结算，是交付故障而不是业务结果。
 
-`scanWorkStatus` 是纯读：不写、不投递、不碰活对象（`work-execution.ts:944-972`）。issue #871 之后它额外接受一个可选的存活探针，探针缺省时报"无存活信息"而不是编造一个（`work-execution.ts:958-969`）。
+`scanWorkStatus` 是纯读：不写、不投递、不碰活对象（`work-execution.ts:945-972`）。issue #871 之后它额外接受一个可选的存活探针，探针缺省时报"无存活信息"而不是编造一个（`work-execution.ts:958-969`）。
 
 读不到不等于没发生，有三种读不到必须区分：令牌从未被准入、结算事实早于结果持久化、以及 Root 的初始工作事实被扫描器有意跳过（`work-execution.ts:928-936` 的 TCM-M3 说明）。第三种是设计选择而不是缺失——Root 的初始工作不混入成员工作 collect 的范畴（`docs/plans/issue-fix/issue#1/dsh-agent-team-issue-1-async-delegation-repair-plan.md:848-867`）。把这三者都读成"没有结果"就会把一次设计内的排除当成故障。
 
@@ -145,7 +145,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 2. **重试 = 原令牌。** 瞬时失败的同一操作沿用原令牌，才能命中"零写入重放"或"断点续接"分支（`work-execution.ts:77-89`）。
 3. **控制请求的令牌是关联，不是裁决。** 控制请求以作用域身份幂等，令牌用于把请求、通知与后续读取关联起来（`packages/tools/src/tools.ts:997-998`、`:1034-1045`），它不投票、不授权、不预占结果。
 
-读取侧一次最多 64 个令牌（`tools.ts:819-838`）。集合很小，因此实现按每 root 一遍台账扫描（`work-execution.ts:944-972`），这不是性能契约，只是当前实现事实。
+读取侧一次最多 64 个令牌（`tools.ts:819-838`）。集合很小，因此实现按每 root 一遍台账扫描（`work-execution.ts:945-972`），这不是性能契约，只是当前实现事实。
 
 令牌不承载身份、不承载权限：调用者由请求里的 caller 字段单独给出，令牌只解决"这是哪一件工作 / 哪一次请求"（`tools.ts:718-730` 的请求形状里 `requestToken` 与 `caller` 是两个独立字段）。因此伪造或复用令牌不会提升任何权限——最坏结果是撞上别人的工作单元并被重放保护挡回（`work-execution.ts:77-89`），而权限判定在准入与守卫两处各看自己的依据（`tools.ts:997-998` 的执行者不得自裁一条，层定义见 `23-permission-layers.md`）。
 
@@ -254,7 +254,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 通知通道本身被刻意做成无状态：投递端口是一次尽力唤醒，没有重投、没有确认、没有重试（`packages/runtime/work-completion-notification/types.ts:53-68`）；通知只带最小元数据，耐久结果留在 collect（`types.ts:10-12`）；目标联合当前只有 Leader 一项（`types.ts:20-33`）。幂等来自"重复通知指同一个请求"，不来自账本（`SKILL.md:157-159`）。
 
-唤醒的来源契约是既有信封族，不是新总线：`[team-work-settled requestToken=…]` 属于已存在的引导信封之一，文档明令不要新增通用通知总线（`PR21_work_completion_wakeup_final_fix_guide.md:55-83`）。
+唤醒的来源契约是既有信封族，不是新总线：`[team-work-settled requestToken=…]` 属于已存在的引导信封之一，文档明令不要新增通用通知总线（`PR21_work_completion_wakeup_final_fix_guide.md:56-83`）。
 
 【设计空白】没有任何设计文档定义"通知账本"应记录什么、保留多久、由谁裁剪。上面三点是现存实现承担该职责的方式，不是设计规定的账本语义。
 
@@ -262,7 +262,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 **超时。** 设计给的是一条有限正数配置，缺省 600000 毫秒，并且"超时只停止等待，永不裁决、永不消费"（`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:177-178`）。本仓的代码面只有校验：配置项 `alpha6WaitTimeoutMs` 被检查为有限正数，非法时报 `TEAM_PLUGIN_CONFIG_INVALID` / `alpha6-wait-timeout-invalid`（`packages/runtime/src/plugin/vnext/root.ts:3295-3302`，2026-12-08 复核），字段在配置类型里声明（`packages/runtime/src/plugin/types.ts:251`）；本仓 源码内没有该值的消费点。
 
-**源对源冲突。** `dev/agent-workflow/evidence/a6-acceptance-20261105/timeout-and-queue.md:6-22` 记录该值已有消费点：`PaControlBridgeDeps.waitTimeoutMs` 由 `pa-control-bridge.ts:539` 承担，并有真机 `A6-19` / `A6-20` 证据（有界等待后请求仍 pending、零消费、迟到 allow 被 fail-closed 为 deny）。该证据文件自标 HEAD `1e50d55fc`，与本仓不同，且本仓内不存在 `pa-control-bridge.ts`。两份源就此并列：本仓代码无消费点，证据树有消费点；哪一份代表产品当前态不在本文裁定范围。
+**源对源冲突。** `dev/agent-workflow/evidence/a6-acceptance-20261105/timeout-and-queue.md:6-22` 记录该值已有消费点：`PaControlBridgeDeps.waitTimeoutMs` 由宿主插件里的 `pa-control-bridge.ts` 第 539 行承担，并有真机 `A6-19` / `A6-20` 证据（有界等待后请求仍 pending、零消费、迟到 allow 被 fail-closed 为 deny）。该证据文件自标 HEAD `1e50d55fc`，与本仓不同，且本仓内不存在 `pa-control-bridge.ts`。两份源就此并列：本仓代码无消费点，证据树有消费点；哪一份代表产品当前态不在本文裁定范围。
 
 【实现空白】设计规定了超时语义；在本仓的代码面，受控等待没有超时生效点。实现进度与缺陷状态见 `40-implementation-status.md`、`41-audit-findings.md`，此处不展开。
 
@@ -291,9 +291,15 @@ Stop 的表示要先说清属地：它是 Preview 语义，不是最终 release 
 
 第 5 条与第 10 条容易被当作"体验问题"降级，其实都是安全条件：一个永远等不到答案的待决项会让调用者永久挂起，而一个可从投影反推的裁决路径会让读模型变成权威。
 
-复核能力不是可自建的字段：被委派 Officer 的复核能力必须由唯一纯函数 `evaluateReviewCapability()` 铸出。
-禁止 `assignedOfficerCapability()` 一类并列入口另造候选；伪造 `scopeFingerprint` 的路径已作废。
-（`docs/plans/issue-fix/alpha6-pr5-assigned-officer-evaluator-migration.md:1-281`）
+### 6.6 复核能力：四个概念、归属规则与候选实现
+
+评审授权拆成四个概念，禁止合并成一个「决策者字段」：Principal、ReviewRoutingDecision、ReviewCapability、DecisionCapabilityEvidence；单一静态策略源是 `reviewRouting`（`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md` §2 D1/D2，2026-11-03 owner）。
+
+审批权威按 scope 归属，不由「审阅者是谁」的角色标签推断；reviewer 与 reviewed 必须是不同实例，leg 转移后原 Officer 失去权威（同卷 `:34-44`，2026-11-13 后继注记）。被取代的是「member 永不是 resolver」这一绝对表述：禁止的是执行者自裁，裁决权按 case/leg 归属（`docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md:42-58`@2026-11-13）。
+
+Officer 的可委托范围是封闭的：Human 专属要求、Team 调度/管理/权限治理、持久权限变更、Officer 自身 ask、显式 Leader 例外都不在可委托范围内；一次性 Grant/Guard 与 Member/Tool I/O 硬上界始终单独生效，审批不扩张权限（同卷 `:57`，2026-11-03 owner）。
+
+【非裁决 · 候选实现】`evaluateReviewCapability()` 这个「由唯一纯函数铸出复核能力」的形状来自未合并的 PoC（`docs/plans/issue-fix/alpha6-pr5-assigned-officer-evaluator-migration.md:1-281`，该文件 `:3-4` 自述 "design + proof-of-concept … Not merged, not pushed, not a gate claim"）。因此它不是当期裁决，登记表按「未合并 PoC 不构成裁决」记账（`docs/design/04-decision-register.md:132`）；本卷只写设计要求（四概念 + 按 scope 归属），不把该函数名写成产品面义务，也不禁止未来用别的形状实现同一能力。
 
 ## 7. 失败与恢复分类
 
@@ -440,13 +446,37 @@ Stop 的表示要先说清属地：它是 Preview 语义，不是最终 release 
 崩溃恢复（crash-resume）的顺序问题仍是明知开放，不因 W1–W6 关闭而消失。
 （`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:656-668`）
 
+## 10. 重启与运营面：一条裁决与四条待裁
+
+### 10.1 重启之后：人工重发，不是等唤醒
+
+重启后的待决恢复是**人工重发**，不是等一次唤醒自己到达。冷启动后复审唤醒不会自动重投，机器承诺的只有「权威不失」：耐久请求、案与 leg 仍在，丢的是唤醒本身（`docs/runbooks/REVIEW-WAKE-ACCEPTED-NOT-CLAIMED.md:184-190`，2026-11-13 owner 裁决，披露为实验性限制并延后至 PD-44）。同日 NUDGE 更正逐字写着 **"Never wait for a wake after a restart"**，并把操作顺序改为先人工四步、`team_list_pending_control` + `team_resolve_control` 是兜底而不是第一步（同文件 `:192-222`）。
+
+这条与 §6.3 的无状态投递端口必须一起读，否则会读出相反结论：端口没有重投、确认、重试，是因为恢复路径被裁决为人工，不是因为它会在重启后自行补投。被取代的是「重启后唤醒会自动续上」这一默认预期（同文件 `:184-190` 的 PD-44 记录）；两条更窄的 re-arm 补丁已被实测证伪，不要再期待一行修复（同处）。
+
+### 10.2 重启后 pending 问题卡重建（【未裁决】）
+
+现象是待回答的问题卡只活在进程内，宿主重启即消失，对话侧显示"任务已停止"（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:30`）。同族 #862(B)（成员徽标不再自称运行中）已落地并发货，但 (B) 的落地不构成 (A) 的裁决；重建还要求插件先把 pending 落盘并需要宿主配合一半，因此该主题仍无裁决（`docs/design/04-decision-register.md:444`，§3 第 19 项）。本卷不选边，只登记「卡片会丢」这一运营事实。
+
+### 10.3 `wait_agent` 在工具面变化时被卸载（【未裁决】）
+
+现象是工具面一变就拆 fiber，正好拔掉 Leader 的等待；headless 里没有人能对 Leader 说话，是同一族缺陷的另一半（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:33`）。是否给 `wait_agent` 卸载豁免、headless 是否单独立项，均无裁决（`docs/design/04-decision-register.md:445`，§3 第 20 项）。设计集此前没有该主题的条目，本节登记的是缺口本身，不是解法。
+
+### 10.4 工作区改动归因（【未裁决】）
+
+宿主在每个顶层 turn 对整个 git 工作树拍快照，不区分谁写的，因此外部进程写的文件会被列成 Leader 的改动（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:31`）。收窄已判为 `CORE_SEAM_BLOCKER`（要动宿主快照逻辑），不动宿主的路只剩「披露 + 换 cwd」这一条，而是否接受「披露而非修正」仍无裁决（`docs/design/04-decision-register.md:442`，§3 第 16 项）。
+
+### 10.5 MCP 调用超时：默认值与调整法
+
+已发货事实是 MCP 调用默认 15 秒，且可按服务器配置覆盖：`toolCallTimeoutMs` 与 `server.toolCallTimeoutMs ?? 15_000`（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:36`），单服务器超时透传已随 `.49` 发货。比上游 60 秒更严是当前状态，不是设计缺省值的裁决：是否抬到 60 秒仍未回答，落地不等于裁决（`docs/design/04-decision-register.md:439`，§3 第 13 项）。因此本卷只写两件事——默认 15 秒、可配；以及「更严是否合适」属未裁项。
+
 ## 证据边界
 
 锚点约定：同一文件首次出现给完整仓库相对路径，之后用文件名短锚（如 `operations.ts:93`）；`Architecture :NNNN` 指 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`；`规范 :NNNN` 指 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md`；`types.ts` 在 §2.3、§6.3 指 `packages/runtime/work-completion-notification/types.ts`，在 §6.2 指 `packages/runtime/intervention/types.ts`，其余（§5–§7）指 `packages/runtime/control/types.ts`。
 
 本文件的锚点全部来自本人逐行读取的以下内容：
 
-- 冻结设计：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md` §14.4、§23–§33；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md` 的 P3-T3、P5、P6-T4、P6-T5、P7-T3 段；`docs/plans/finished/PR21_work_completion_wakeup_final_fix_guide.md:55-83`、`:697-698`。
+- 冻结设计：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md` §14.4、§23–§33；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md` 的 P3-T3、P5、P6-T4、P6-T5、P7-T3 段；`docs/plans/finished/PR21_work_completion_wakeup_final_fix_guide.md:56-83`、`:697-698`。
 - 治理规范：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md` §9–§13、§24.4–§24.6；`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md` A1-14；`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:166-180`。
 - 缺陷计划：`docs/plans/issue-fix/issue#1/dsh-agent-team-issue-1-async-delegation-repair-plan.md` §4、§11–§13、§17；`dev/agent-workflow/evidence/a6-acceptance-20261105/timeout-and-queue.md:6-22`（源对源冲突的另一份源，见 §6.4）。
 - 运行时与域代码：`packages/domain/lifecycle/src/operations.ts`、`transitions.ts`；`packages/contracts/src/dto/member-instance-record.ts`；`packages/runtime/lifecycle/{types,archive,admission-state}.ts`；`packages/runtime/action-router/{work-execution,effects,router}.ts`；`packages/runtime/control/{types,errors,service}.ts`；`packages/runtime/intervention/types.ts`；`packages/runtime/work-completion-notification/{types,notification}.ts`；`packages/runtime/settlement/index.ts`；`packages/runtime/coordination/index.ts`；`packages/tools/src/tools.ts`；插件装配入口与配置类型（锚点见 §6.4）；`packages/runtime/activation/checks.ts` 的配额段（§9.4，只作实现证据）。

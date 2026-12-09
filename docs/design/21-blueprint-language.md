@@ -384,7 +384,7 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 
 候选设计 D-05 把 schema 的执行事实定义为**三个独立字段**：`implementationOrigin`（四值枚举）、`executionBoundary`（三值枚举）、以及 `assurance`——后者"逐能力记录机制/作用 Realm/可信根/证据，取值 `enforced | author-trusted | partial | unsupported | untested`"（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:54`）。同一份候选的 D-08 要求全部枚举严格成员检查，并**点名** `assurance.level`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:79`）。
 
-设计侧还给了 `assurance` 的授权语义：schema 允许作者**声明** assurance 期望与 provider 绑定，但求值路径上 assurance "只能由运行时探测 + 证据推导"，schema 声明本身零授权力（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:95`）。CANON 的分层骨架也把 assurance 轴放在 L4 执行面，与 `memberIoCeilings` 并列（`CANON.md:118`）。
+设计侧还给了 `assurance` 的授权语义：schema 允许作者**声明** assurance 期望与 provider 绑定，但求值路径上 assurance "只能由运行时探测 + 证据推导"，schema 声明本身零授权力（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:95`）。CANON 的分层骨架也把 assurance 轴放在 L4 执行面，与 `memberIoCeilings` 并列（`CANON.md:119`）。
 
 ### 7.2 代码侧：闭合表只有两个轴，文案却说三个
 

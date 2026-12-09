@@ -56,11 +56,11 @@
 | 产品腿（manifest 11 条 host-free） | 11 | `dev/ci/eb3-ci-manifest.json:580` |
 | Team 工具总数 | 15（13 字面 + 2 生成） | `packages/tools/src/tools.ts:532-1341`、`:1516`、`:1526` |
 | 蓝图文档版本 | 支持 3/4/5，退役 1/2 | `packages/domain/blueprint/src/schema.ts:95`、`:148-150` |
-| 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:30-41`、`scripts/check-temporary-markers.mjs:665-742` |
+| 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:31-41`、`scripts/check-temporary-markers.mjs:665-742` |
 | 标记基线 | 926 文件 / 17,715 次 / 14 条 `growth_waivers` | `dev/engineering/vocabulary-baseline.json`；数值 = 2026-12-09 本卷入库时 `node scripts/check-temporary-markers.mjs` 的 verdict 行（`files=` / `occurrences=`），重算即以此行为准 |
 | 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
 | 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
-| 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:25-36`（逐条锚点自同文件 `:208` 起） |
+| 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:25-36`（逐条锚点自同文件 `:209` 起） |
 | 历史文档前缀 | 11（历史文档不参与链接检查） | `scripts/doc-checks.mjs:57-70`、`:73-75` |
 | `packages/permission/**` | 不存在；必须 SPLIT，不得误当 Team 底座 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、`:1061` |
 | 存储表 | 1 个 StorageDomain `team_domain`，10 张表，schema v2 | `packages/storage/schema/stores.ts:42`、`:61`、`:92` |
@@ -175,7 +175,7 @@ alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天�
 5. `## 证据边界` 存在且具体（不是"可能存在偏差"）。
 6. 篇幅与密度：每篇正文 350 行以上且没有注水段落；每 100 行至少覆盖 3 个不同源文件的锚点。
 7. 没有 markdown 链接指向未确认存在的文件。
-8. 没有裸标记词出现在标题、路径、标识符位置（标记家族清单与豁免规则见 `docs/CONVENTIONS.md:30-41`）；
+8. 没有裸标记词出现在标题、路径、标识符位置（标记家族清单与豁免规则见 `docs/CONVENTIONS.md:31-41`）；
    若必须提到族名，同一行带 ISO 日期（如 `2026-12-08: …`）。
 9. 每篇篇首标明自己承载哪些登记行（`04-decision-register.md` 的 `T<n> #<m>` 形式）；不承载任何登记行的篇必须写明原因。
    2026-12-09（第 228–229 轮）起 21 篇正文全部落地：第 229 轮 16 篇逐主题列出 id（合计 168 格 = 146 格 + `12-delivery-and-release.md` 的 T10 全 22 条；其中 146 格 = 144 条不同 id + 2 条双承载），`01`/`02`/`03`/`41` 四篇写成显式否定式并给原因；第 230 轮把 50 条原本「无承载篇」的裁决行写进 14 篇正文后，清单同步为 **18 篇列 id 合计 218 格**（`01` 转为承载 T7 #13 一条，`02` 承载 13 条），只剩 `03`/`41` 两篇是否定式，本卷（`04`）自述为登记行本体；句式固定两种——`> 本篇承载 …` 与 `> 本篇不承载 …（原因）`；新增或改写登记行时必须同步改篇首清单（见 `04-decision-register.md` §7 规则 4）。**2026-12-09（第 231 轮）起该条由机器判定，不再靠肉眼**：`node scripts/docs-probe.mjs` 的 `design-banners` 规则（实现 `scripts/doc-checks.mjs` 的 `checkDesignBanners()`）按 `04-decision-register.md` 的登记行逐篇核对篇首清单，八条判据全部 blocking（`BANNER_` 前缀已进 `BLOCKING_PREFIXES`）——篇首没有清单 `BANNER_MISSING`；句式不属上述两种 `BANNER_FORM`；`不承载` 未给原因 `BANNER_REASON_MISSING`；`04` 自称承载 `BANNER_SELF_CARRIER`；只写篇名没有任何 id `BANNER_NO_IDS`；没有 `的 N 条当前裁决` 计数 `BANNER_NO_COUNT`；计数与实际 id 不符 `BANNER_COUNT_MISMATCH`；引用不存在的登记行 `BANNER_UNKNOWN_ROW`。登记行**没有任何篇承载**只出 advisory `BANNER_UNCOVERED` 逐个列出，不上红：「某行暂时没篇写」是编辑缺口，「篇首写错」是关于权威的假陈述，两者不得混为一谈。2026-12-09 第 233 轮（`05-product-definition.md` 落地 `T13` 全 12 条后）：**22 篇 / 248 行 / 已被篇首承载 228 行 / 未承载 20 行 / 篇首缺陷 0**（第 231 轮的同口径读数是 21 篇 / 232 行 / 216 / 16，差异来自新增一篇与新增登记行）。

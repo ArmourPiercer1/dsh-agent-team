@@ -77,11 +77,11 @@ official private experimental Agent Teams runtime dependency
 - 决策日期与决策者：2026-08-29，owner（UI 正本）。
 - 被取代：`:77` 左列的「一级切换」方案 → 被同页右列取代（同一天、同一文档内两方案并列，取文档明确采纳的一侧；理由：`Ordinary DSH remains ordinary`，见下条）。
 
-**当前裁决（T13 #6）**：`Team Tab` 是 Team 的 **aggregate control plane**，固定保留五个区：**Header / Timeline / Members / Activity / Events**；Team 级协调一律在 Team Tab 里看，不在第一人称对话流里注入。
+**当前裁决（T13 #6）**：`Team Tab` 是 Team 的 **aggregate control plane**，**段序固定、五个区的具体成员以现行实现为准**：timeline / members / governance（条件出现）/ activity / ledger；Team 级协调一律在 Team Tab 里看，不在第一人称对话流里注入。
 
-- 依据：20260829 UI `:2399`（「Team Tab 固定保留 Header / Timeline / Members / Activity / Events」）、`:2392`（「Team Tab 是 Team aggregate control plane」）、`:107`（「Control plane stays aggregate」）、`:697-760`（§12 Team Tab 总体结构）、`docs/design/29-remote-and-ui.md` 的呈现范围。
-- 决策日期与决策者：2026-08-29，owner；后续实现轮（P9 GO 2026-09-04、R118 全局入口覆盖缺口修复）只动实现，不动这条骨架。
-- 被取代：无。
+- 依据：20260829 UI `:2392`（「Team Tab 是 Team aggregate control plane」）、`:107`（「Control plane stays aggregate」）、`:698-760`（§12 总体段序）；现行五段成员与其代码落点见 `docs/design/29-remote-and-ui.md` §4.1 首条与 §4.2 的 §17 行。
+- 决策日期与决策者：control-plane 定位 = 2026-08-29 owner（P9 GO 2026-09-04、R118 全局入口覆盖缺口修复两次实现轮都只动实现）；五段成员的改写来自实现轮，登记在 `docs/design/29-remote-and-ui.md` §4.2。
+- 被取代：2026-08-29 的五区成员原文「Header / Timeline / Members / Activity / Events」→ 被实现轮改写为上述五段；三条改写理由分别是：§13 的独立 Team Header 没有落地（状态与身份并入 Tab 内的状态行与根行）、Events 更名为 ledger、新增条件性的 governance 段。段序这一半没有被改写，仍按原文 binding。
 
 **当前裁决（T13 #7）**：产品对**普通用户**的门槛是「不需要理解任何 policy layer 就能开始工作」；高级控制（信封、上限、审批策略）是**次要层**，默认路径不要求先配它。
 

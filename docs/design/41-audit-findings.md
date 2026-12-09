@@ -72,7 +72,7 @@
 ### 1.2 逐条
 
 - **IS-15**（`40-implementation-status.md:108`）：族名无裁决。阶段计划只要求"增加**最少作者字段和映射**"（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`），v4 的正式 Schema ADR 的增量清单只列 `toolBindings` 一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50`）；族名 `memberIoCeilings` 的唯一来源是代码 `blueprint/src/blueprint-v4.ts:87`。
-- **IS-16**（`40-implementation-status.md:109`）：条目形状无裁决。代码闭合为两键 `templateId` / `io`（`blueprint/src/blueprint-v4.ts:90`），接口在 `:192-196`；`:82-89` 的注释自述 "REUSE, NOT A SECOND LANGUAGE"，即形状从 `toolBindings[].io` 的词汇借来。借来的形状不是裁决。
+- **IS-16**（`40-implementation-status.md:109`）：条目形状无裁决。代码闭合为两键 `templateId` / `io`（`blueprint/src/blueprint-v4.ts:90`），接口在 `:193-196`；`:82-89` 的注释自述 "REUSE, NOT A SECOND LANGUAGE"，即形状从 `toolBindings[].io` 的词汇借来。借来的形状不是裁决。
 - **IS-17**（`40-implementation-status.md:110`）：键名无裁决。设计只裁决三级 requirements 的语义与"v1 reader 不变"（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:738-746`），顶层键名 `teamRequirements` 不在其中；代码侧 `blueprint/src/schema.ts:394-397` 接受该键，`blueprint/src/validate.ts:1435-1440` 仅在 `schemaVersion >= 2` 时取数组。
 - **IS-18**（`40-implementation-status.md:111`）：条目形状与 `id` 唯一性无裁决。设计只有一句"PolicyState 不引用不存在的字段"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:385`）与语义项 "PolicyState definitions (optional)"（`:356`）；代码把三件事分落三处——`blueprint/src/validate.ts:1590-1591` 取数组、`:1596` 的 `assertNoUnknownFields` 施加闭合、`:1597` 的 `requireField` 施加必填。
 - **IS-19**（`40-implementation-status.md:112`）：引用白名单的扩展规则无裁决。代码把 `policyStates[].fields` 限制在白名单内（`blueprint/src/schema.ts:445-457`），白名单冻结在 v1 视角；设计侧只有"不引用不存在的字段"这一句（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:385`），v4 增量清单也只列一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52`）。40 因此把它记为 `未设计`：没有"应当随代际扩展"的断言，就没有"相反"，只有"缺"（`40-implementation-status.md:124`）。
@@ -95,7 +95,7 @@
 | 条目 | 缺的层 | 代码里的唯一来源 | 40 行 |
 | --- | --- | --- | --- |
 | IS-15 | `memberIoCeilings` 的族名 | `blueprint/src/blueprint-v4.ts:87` | `40-implementation-status.md:108` |
-| IS-16 | 该族的条目形状 | `blueprint/src/blueprint-v4.ts:90`、`:192-196` | `40-implementation-status.md:109` |
+| IS-16 | 该族的条目形状 | `blueprint/src/blueprint-v4.ts:90`、`:193-196` | `40-implementation-status.md:109` |
 | IS-17 | `teamRequirements` 的键名 | `blueprint/src/schema.ts:394-397` | `40-implementation-status.md:110` |
 | IS-18 | `policyStates` 条目形状与 `id` 唯一性 | `blueprint/src/validate.ts:1590-1597` | `40-implementation-status.md:111` |
 | IS-19 | 引用白名单的扩展规则 | `blueprint/src/schema.ts:445-457` | `40-implementation-status.md:112` |
@@ -207,7 +207,7 @@ IS-37 是这条分界的反例：它的可达性取决于注入的 glue，因此
 - **IS-07**：同一文件内两句互斥——`blueprint/src/blueprint-v4.ts:349` 的拒绝文案写 "must be a record declaring the three-axis axes"，`:354` 的 `removed-field` 文案把 `assurance` 与两个现存轴并列为合法三轴，而 `:123` 的闭合数组只有两项。差异落在**拒绝文案与闭合表互斥**，是文本层的相反事实；40 判 `不符`，本篇不改这个状态，只在 §3.4 说明它为何不落进 §4。
 - **IS-22**：作者面绑定键在代码里是五键 `['owner', 'name', 'authorization', 'io', 'execution']`（`blueprint/src/blueprint-v4.ts:100`），设计把作者绑定身份写成概念四元组 `(realmId, memberScopeKey, owner, toolName)`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:45`）。差异落在**作者面键名的层错位**：代码注释明确否认 `owner` 承担成员身份（`blueprint/src/blueprint-v4.ts:66-68`），两侧对"作者该怎么写"给出不同答案。40 的对读见 `40-implementation-status.md:343-348`。
 - **IS-34**：`packages/runtime/src/plugin/vnext/root.ts:927-932` 的注释断言 "The live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"，而同一检索否证它——`.decisions.decide` 的命中全在测试文件（`40-implementation-status.md:158`）。差异落在**注释断言了不存在的接线**：本树里唯一声称"活路径会读它"的文字与代码互斥。40 的对读见 `:350-354`。
-- **IS-45**：设计把持久规则的权威时点写在提交成功之后——"PermissionOverlay authority appears only after successful commit"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1007`），提交路径是"读最新快照并 CAS → 构建计划全量快照 → 追加"（`:348-357`），快照规则可带三种 effect；代码侧活路径叠层只表达 deny，原文 "A durable ALLOW can never widen the compiled lane"（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:31-37`，视图默认 `allow` 在 `:60`、空视图的空 `deny` 在 `:63`）。差异落在**持久规则的权威时点**：设计说提交即有权威，叠层说提交只增加一条限制。40 把它记为 `不符` 并注明"模型差异，非缺接线"（`40-implementation-status.md:169`、`:186`）。
+- **IS-45**：设计把持久规则的权威时点写在提交成功之后——"PermissionOverlay authority appears only after successful commit"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1007`），提交路径是"读最新快照并 CAS → 构建计划全量快照 → 追加"（`:348-357`），快照规则可带三种 effect；代码侧活路径叠层只表达 deny，原文 "A durable ALLOW can never widen the compiled lane"（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:31-37`，视图默认 `allow` 在 `:61`、空视图的空 `deny` 在 `:63`）。差异落在**持久规则的权威时点**：设计说提交即有权威，叠层说提交只增加一条限制。40 把它记为 `不符` 并注明"模型差异，非缺接线"（`40-implementation-status.md:169`、`:186`）。
 
 ### 3.4 IS-07 为什么仍记 `不符`
 
@@ -295,7 +295,7 @@ IS-07 的相反事实由同一份文件的两处文本给出：闭合表在 `:13
 
 ### 5.2 部分（IS-29、IS-37）
 
-- **IS-29**（`40-implementation-status.md:139`）：断言有两个要件——"判定读最新文档"与"交叠是逻辑的、活的"（设计侧原文 "Envelope intersection is logical and live; never enumerate descendants into a frozen allow-list"，`docs/plans/active/alpha4-permission-governance/alpha4-implementation-plan.md:24`）。代码侧 `packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-10` 的模块头自述只补 deny 一侧：旧适配器随执行路线退役后，持久 deny 在决策侧失效，本模块只补 deny；`OVERLAY_POLICY` 的默认值在 `:60`、空视图的空 `deny` 在 `:63`。因此"读最新文档"成立，"交叠是逻辑的、活的"只对持久 deny 成立（`40-implementation-status.md:148`）。
+- **IS-29**（`40-implementation-status.md:139`）：断言有两个要件——"判定读最新文档"与"交叠是逻辑的、活的"（设计侧原文 "Envelope intersection is logical and live; never enumerate descendants into a frozen allow-list"，`docs/plans/active/alpha4-permission-governance/alpha4-implementation-plan.md:24`）。代码侧 `packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-10` 的模块头自述只补 deny 一侧：旧适配器随执行路线退役后，持久 deny 在决策侧失效，本模块只补 deny；`OVERLAY_POLICY` 的默认值在 `:61`、空视图的空 `deny` 在 `:63`。因此"读最新文档"成立，"交叠是逻辑的、活的"只对持久 deny 成立（`40-implementation-status.md:148`）。
 - **IS-37**（`40-implementation-status.md:161`）：`grant-mint.ts` 被包外按文件直接导入——`packages/runtime/src/plugin/live/ptc-escalation-row.mjs:85` 导入 `mintOperationGrant`，再经 `packages/runtime/src/plugin/host.ts:2749-2750` 可选装配，`packages/runtime/src/plugin/vnext/agent-bindings.mjs:440` 转出该工厂。barrel 零导入、其余五个模块无生产导入方；可达性取决于注入的 glue，因此记 `部分` 而不是 `未接线`（`40-implementation-status.md:179-180`）。
 
 ### 5.3 证据不足（IS-43、IS-55）
@@ -527,8 +527,8 @@ IS-45 记 `不符`、IS-29 记 `部分`，这两个值是 40 的裁决，也是�
 读表四点：
 
 1. 全表 27 行，按状态列数回去：`未设计` 8、`未接线` 6、`不符` 6、`文档滞后` 3、`部分` 2、`证据不足` 2，与 §0.2 两列相等，与 §9 的逐节条数相等。
-2. 磁盘上的 40 在 §2 表 `:102` 与 §7.1 `:238` 都把 IS-19 记为 `未设计`，两处一致；40 §7.3 `:258` 的"共 **8** 条"正是这八条。因此 `【设计空白】` = 8、`【实现空白】` = 6、8 + 6 = 14，本文与磁盘 40 没有差一格。
-3. 40 §7.3 `:263` 把 `不符`、`部分`、`证据不足` 排除在两个 marker 集合之外。本文的分组正是沿这条排除边界展开：§1、§2 是集合内，§3、§4、§5 是集合外，所以"14"与"27"是两个互相可对读而不互相替代的数。
+2. 磁盘上的 40 在 §2 表 `:102` 与 §7.1 `:239` 都把 IS-19 记为 `未设计`，两处一致；40 §7.3 `:258` 的"共 **8** 条"正是这八条。因此 `【设计空白】` = 8、`【实现空白】` = 6、8 + 6 = 14，本文与磁盘 40 没有差一格。
+3. 40 §7.3 `:264` 把 `不符`、`部分`、`证据不足` 排除在两个 marker 集合之外。本文的分组正是沿这条排除边界展开：§1、§2 是集合内，§3、§4、§5 是集合外，所以"14"与"27"是两个互相可对读而不互相替代的数。
 4. IS-45 与 IS-29 在 §7、§8 再次被讨论，归属仍为 §3 与 §5；合读不改变行号，也不改变状态。
 
 ## 证据边界
@@ -536,8 +536,8 @@ IS-45 记 `不符`、IS-29 记 `部分`，这两个值是 40 的裁决，也是�
 ### A. 本轮读过的
 
 - 全文通读：`40-implementation-status.md`（467 行）。
-- 设计侧按行窗口读：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:348-362`、`:383-388`、`:1806-1814`；`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:45-55`；`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:43-55`、`:77-79`；`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:58-70`；`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:722-758`；`docs/plans/memo/alpha6-review-separation/alpha6-blueprint-router-wake-rebase-20261103.md:165-182`；`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:336-352`、`:1003-1010`；同目录 `alpha4-implementation-plan.md:20-28`；`docs/plans/memo/post-alpha4-debt-register.md:92-96`。
-- 代码按行窗口读：`blueprint/src/blueprint-v4.ts:58-68`、`:85-101`、`:120-132`、`:182-190`、`:345-356`；`blueprint/src/schema.ts:390-398`、`:443-459`；`blueprint/src/blueprint-v5.ts:45-60`；`packages/domain/member/src/roster.ts:136-144`；`packages/runtime/src/plugin/permission-plane.ts:145-158`、`:280-292`；`packages/runtime/tool-admission/index.ts:26-36`；`packages/runtime/src/plugin/vnext/root.ts:925-935`、`:3738-3750`；`packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-60`；`packages/runtime/src/plugin/live/ptc-escalation-row.mjs:85`；`packages/runtime/src/plugin/host.ts:2749-2750`；`packages/runtime/src/plugin/vnext/agent-bindings.mjs:3780-3800`、`:3848-3864`；`packages/runtime/messaging/coordinator.ts:490-515`、`:560-580`、`:708-725`；`packages/runtime/admission/envelope.ts:96-114`；`packages/runtime/activation/checks.ts:570-580`；`packages/runtime/member-io-policy/src/compile.ts:110-122`；`packages/runtime/governance/service.ts:985-998`、`:1150-1165`、`:1332-1344`；`packages/runtime/governance/permission-mutation.ts:80-95`；`packages/runtime/control/service.ts:3226-3242`、`:4690-4706`、`:4828-4850`；`packages/tools/src/tools.ts:1526-1536`、`:1640-1662`。
+- 设计侧按行窗口读：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:348-362`、`:383-388`、`:1806-1814`；`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:45-55`；`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:43-55`、`:77-79`；`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:59-70`；`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:722-758`；`docs/plans/memo/alpha6-review-separation/alpha6-blueprint-router-wake-rebase-20261103.md:165-182`；`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:337-352`、`:1003-1010`；同目录 `alpha4-implementation-plan.md:20-28`；`docs/plans/memo/post-alpha4-debt-register.md:92-96`。
+- 代码按行窗口读：`blueprint/src/blueprint-v4.ts:59-68`、`:85-101`、`:120-132`、`:182-190`、`:345-356`；`blueprint/src/schema.ts:390-398`、`:443-459`；`blueprint/src/blueprint-v5.ts:46-60`；`packages/domain/member/src/roster.ts:136-144`；`packages/runtime/src/plugin/permission-plane.ts:146-158`、`:280-292`；`packages/runtime/tool-admission/index.ts:26-36`；`packages/runtime/src/plugin/vnext/root.ts:925-935`、`:3738-3750`；`packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-60`；`packages/runtime/src/plugin/live/ptc-escalation-row.mjs:85`；`packages/runtime/src/plugin/host.ts:2749-2750`；`packages/runtime/src/plugin/vnext/agent-bindings.mjs:3780-3800`、`:3848-3864`；`packages/runtime/messaging/coordinator.ts:490-515`、`:560-580`、`:708-725`；`packages/runtime/admission/envelope.ts:96-114`；`packages/runtime/activation/checks.ts:570-580`；`packages/runtime/member-io-policy/src/compile.ts:110-122`；`packages/runtime/governance/service.ts:985-998`、`:1150-1165`、`:1332-1344`；`packages/runtime/governance/permission-mutation.ts:80-95`；`packages/runtime/control/service.ts:3226-3242`、`:4690-4706`、`:4828-4850`；`packages/tools/src/tools.ts:1526-1536`、`:1640-1662`。
 - 记录与仓库文档按行窗口读：`docs/STATUS.md:1-10`、`:334-343`；`docs/TRIAL-GUIDE.md:40-47`；`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:104-112`；`docs/plans/active/alpha5-sandbox-first/V016-RC1-GO-NO-GO.md:106-114`。
 
 ### B. 行号的回读方式

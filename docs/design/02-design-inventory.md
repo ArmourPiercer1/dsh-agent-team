@@ -48,7 +48,7 @@
 
 最容易误判的一点：它们住在 `finished/` 里，按 2026-12-09 裁决**是历史基线，不是现行权威**，但"历史"不等于"无价值"。归档发生在 2026-10-07（`AGENTS.md:61` 的路径留痕；2026-09-02 active→paused，2026-10-07 随 G8 与 P8-S 一并移入 finished，@ `b5c8d1dab`），是行政整理。它们的对象模型仍是后代文档的出发点与证据；把"历史基线"读成"整份作废"会丢掉追溯依据，把"归档"读成"仍现行"则会绕过更晚的裁决。
 
-G8 与 P8-S 是唯一的两个例外：它们确实是历史，因为它们的产物（CR-1..CR-14 修复项与 P8-S7 freeze）已经出表，报告本身不自带义务（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:3` 明写"该报告本身不代表所有问题均已修复"；`docs/plans/finished/DSH_Agent_Team_vNext_P8-S_Backend_Closure_Plan_20260831.md:5` 明写"后续 P8-S8/G8-S 按用户裁决未继续派发"）。
+G8 与 P8-S 是唯一的两个例外：它们确实是历史，因为它们的产物（CR-1..CR-14 修复项与 P8-S7 freeze）已经出表，报告本身不自带义务（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:4` 明写"该报告本身不代表所有问题均已修复"；`docs/plans/finished/DSH_Agent_Team_vNext_P8-S_Backend_Closure_Plan_20260831.md:3` 明写"后续 P8-S8/G8-S 按用户裁决未继续派发"）。
 
 **"历史基线"与"已实现"是两个轴，别合并。** 四份文档的状态行自己就标出了差额：Architecture 写"语义基线已完成冻结；实现已推进至 P9/T12，未执行 P10"（`:3`）；UI 写"核心 UI 语义已冻结；P9 已实现主要 UI，部分冻结入口仍记录为后续缺口"（`:3`）；Development Plan 写"P0–P9 主线完成；T12/安装面补充已完成；P10 未启动"（`:3`）。所以引用它们时只能说"这是 20260829 的历史记录"并标 superseded，不可以说"这是已交付的实现"；实现状态问 §4 的矩阵与 `docs/STATUS.md`，不问这四份。
 
@@ -77,7 +77,7 @@ G8 与 P8-S 是唯一的两个例外：它们确实是历史，因为它们的�
 
 **2.3 D1–D6 与 DTEST 专项（4 份）**：`TEAM_D1-D6_REPAIR_PLAN.md`、`TEAM_D1-D6_REPAIR_PLAN_V2.md`、`TEAM_DTEST_WORKSPACE_PLAN.md`、`TEAM_DTEST_WORKSPACE_PLAN_V2.md`。两组各有一份 `_V2`；按命名，带 `_V2` 的是后写版本。
 
-**2.4 Alpha.2 能力与权限（4 份）**：`dsh-agent-team-alpha2-capability-completion-plan.md`、`dsh-agent-team-alpha2-hardening-followup-repair-plan.md`、`dsh-agent-team-alpha2-permission-boundary-hardening.md`、`dsh-agent-team-model-preference-routing-fix-guide.md`。Alpha.2 权限面的直接前身，被 Alpha.4 权限治理取代。
+**2.4 Alpha.2 能力与权限（4 份）**：`dsh-agent-team-alpha2-capability-completion-plan.md`、`dsh-agent-team-alpha2-hardening-followup-repair-plan.md`、`dsh-agent-team-alpha2-permission-boundary-hardening.md`、`dsh-agent-team-model-preference-routing-fix-guide.md`。前三份是 Alpha.2 权限面的直接前身，被 Alpha.4 权限治理取代；`dsh-agent-team-model-preference-routing-fix-guide.md` 不属权限面，它是 Blueprint `modelPreference` 接入真实模型选择的修复指南（`docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:3`），结论并入「模型不由 Team 提供，Team 只声明用宿主的哪个路由与 effort」这条当前裁决（`05-product-definition.md:123`），不是被 Alpha.4 取代。
 
 **2.5 strict-read / core-spill 插件层（3 份）**：`ADR-strict-read-core-spill-plugin-layer.md`、`architecture-strict-read-core-spill.md`、`implementation-guide-strict-read-core-spill.md`。ADR 决策 → 架构 → 实施指南的三段式，仍可作为"插件层只读与溢出"这一机制的追溯材料。
 
@@ -210,7 +210,7 @@ memo 对产品 id、插件目录名、booking 目录名等问题没有裁决，�
 
 术语扫描的范围只有当前态文档；已完成计划、日志、快照等历史文本必须保留原样，不得「清洗」。
 新增禁用 token 必须带 concept id，否则扫描器无法把词与概念对上。
-（`docs/terminology.md:28-34`）
+（`docs/terminology.md:29-34`）
 
 `docs/glossary.md` 的多数行不是已生效法条：C-EB-0001…0008 是 Alpha.5 契约的重述，C-EB-0009…0013 标 `proposed-not-ratified`。
 引用 glossary 必须带段状态，不得把重述读成新裁决。

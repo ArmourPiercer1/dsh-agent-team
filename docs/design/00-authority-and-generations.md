@@ -120,7 +120,7 @@
 
 ### 2.5 没有执行器
 
-语义先后没有机器判据。`scripts/doc-checks.mjs` 的检查清单是链接（`:111`）、被引路径（`:189`）、废弃词（`:252`）、契约形状（`:300`）、claim-evidence（`:333`）、id 唯一性（`:363`）、契约锚点（`:390`）、`eb-plan` 引用块（`:429`）与 ratification（`:469`）；`:407` 只决定全量检查的文档集合，`:514` 只按源路径选归属文档。没有一项判"谁更晚"；`checkPlanCitationBlocks` 只判 `eb-plan` 块引用的路径存在性、baseline commit 是否为仓库对象、`phase_id` 是否与镜像冲突（`:429-464`）。
+语义先后没有机器判据。`scripts/doc-checks.mjs` 的检查清单按函数定义行逐条列为：链接 `checkLinks`（`:111`）、被引路径 `checkCitedPaths`（`:189`）、废弃词 `checkDeprecatedTerms`（`:252`）、契约形状 `contractShapeFindings`（`:302`）、claim-evidence `checkClaimsHaveEvidence`（`:335`）、id 唯一性 `checkIdUniqueness`（`:365`）、契约锚点 `checkContractAnchors`（`:392`）、`eb-plan` 引用块 `checkPlanCitationBlocks`（`:431`）与 ratification `checkRatification`（`:471`）；`allDocsForFullCheck`（`:409`）只决定全量检查的文档集合，`selectOwningDocs`（`:674`）只按源路径选归属文档。没有一项判"谁更晚"；`checkPlanCitationBlocks` 只判 `eb-plan` 块引用的路径存在性、baseline commit 是否为仓库对象、`phase_id` 是否与镜像冲突（`:431-467`）。
 
 因此裁决的可靠性来自评审与台账，不来自门禁。台账能查的是"每行有没有出处"，查不了"这行是不是最晚"——后者只能靠人把日期写进行里。
 
@@ -137,6 +137,8 @@
 执行协议文档的边界要说全：TaskDoc 只细化谁做、何时做、如何隔离、如何审查、何时可合并，不重新定义产品语义。
 其冻结执行纪律（9 包边界、shadow 审查独立性、一轮 WIP、`LOCKED_SURFACE`、一任务一分支一 worktree 一写者、Gate 后禁 rewrite history）属协议层内容。
 （`04` §2 `T12 #10` 行出处：冻结任务分包 `:14`、`:335-361`）
+
+TaskDoc 里有一批内容本设计集**有意不接管**，理由是它们规定"一次任务怎么走"而不是"产品是什么"，写进设计集会随执行协议变动而变成产品语义：`TaskPacket` 标准与 `TaskResult` / `ReviewResult` 形状（冻结任务分包 §4，`:362-449`）、R0–R5 审查层级（§7，`:539-600`）、「Reviewer 不修代码」（§14.1，`:2223-2232`）、主 Agent 的 merge policy（§20，`:2425-2468`）、测试证据规范（§21，`:2469-2497`）。本集只保留它们**约束产物**的那一面并已落成裁决：reviewer 与被审对象必须是不同实例（`26-lifecycle-and-control.md` §6.6），合并纪律里的「Gate 后禁 rewrite history」归协议层（`AGENTS.md` git 纪律）。要执行一次任务时，机械规程按 `docs/ROUTER_RULES.md` §0 的「当期计划优先」取用，不回来这里找。
 
 ## 3. 代际三层
 
@@ -195,7 +197,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 由此得到本文要立的关键事实：**不存在任何一份文档同时覆盖「字段」与「语义」。**
 
 - 历史基线层只有**类别**：`Architecture:13-14` 规定语义范围，但不给键名；`Architecture:350-360` 的蓝图层清单逐行是类别（`PolicyState definitions (optional)`、`Team-owned ordinary capability policy`），不是键名表。
-- 阶段设计层只有**增量裁决**：alpha4 spec/ADR 覆盖两份权威文档（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:71-118`、`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:11-30`），v4 与 v5 的 ADR 只覆盖新增族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`、`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:61`）。
+- 阶段设计层只有**增量裁决**：alpha4 spec/ADR 覆盖两份权威文档（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:71-118`、`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:12-30`），v4 与 v5 的 ADR 只覆盖新增族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`、`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:61`）。
 - 形状层只有**现行合法形状**：`BLUEPRINT-VERSIONS.md` 给版本选择，`SKILL.md` 给闭合字段与示例，二者都不回答语义「为什么」。
 
 完整描述设计中的产品行为，最小引用集是「三层五份」：历史基线层（`Architecture:350-360`）、阶段设计层按族分工（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:71-118`、`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`、`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:61`）、形状层（`docs/BLUEPRINT-VERSIONS.md:37-39`、`.agents/skills/team-blueprint-authoring/SKILL.md:80-91`）；且 `memberIoCeilings`、`teamRequirements`、`policyStates`、`capabilityPolicy`、`assurance` 这五项的三条腿分散在不同文件——`memberIoCeilings` 的设计句在 `docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`、键名与闭合表在 `packages/domain/blueprint/src/blueprint-v4.ts:87-97`；`assurance` 的设计要求在 `docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:52-54`、代码只收两键（`packages/domain/blueprint/src/blueprint-v4.ts:123`）；`teamRequirements` 的语义在 `docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:725-757`、键名在 `packages/domain/blueprint/src/schema.ts:394-397`；`policyStates` 与 `capabilityPolicy` 在冻结架构里只有类别（`Architecture:350-360`），条目形状分别在 `packages/domain/blueprint/src/schema.ts:431` 与 `packages/domain/blueprint/src/validate.ts:1671-1696`（决策值闭合于 `schema.ts:460`）。没有一份文档能一次给出「设计裁决 + 精确形状 + 示例」三件套。`memberIoCeilings` 就是其中一例：族名与条目闭合表只定义在 `packages/domain/blueprint/src/blueprint-v4.ts:87-97`，正式 v4 Schema ADR 只承认 `toolBindings` 一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`，全文不出现 `memberIoCeilings`）。
@@ -288,7 +290,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 性质：已完成/已关闭计划与指南归档，只追加历史，不再作为当期需求来源；20260829 四份、G8 审计报告、P8-S 收束计划现居此目录，四份自 2026-12-09 起是**历史基线 + 证据**（`AGENTS.md:43`），不再是语义权威。它们的正文只追加、不改写（`AGENTS.md:45`）。
 
-理由：历史证据必须稳定，否则任何后续计划都能通过「归档时顺手改写」改写历史。`docs/ROUTER_RULES.md:27` 记录四份文档三次搬迁并保留当时的路径留痕，即**目录位置可变、字节不可变**（该行原句「语义、冻结地位与冲突裁决顺序均不变」中的「冻结地位 / 裁决顺序」已按 2026-12-09 裁决失效）。`dev/engineering/README.md:64-76` 还记录了一次冷读缺陷：早前一条「四份文档不在提交历史里」的断言是错的，错因是搜索了搬移前的 `paused/` 路径；该段同时给出纠错原则「a claim of absence must name the paths actually searched」。这说明 finished 的边界同时承担「路径解析正确性」的证据责任。
+理由：历史证据必须稳定，否则任何后续计划都能通过「归档时顺手改写」改写历史。`docs/ROUTER_RULES.md:27` 记录四份文档三次搬迁并保留当时的路径留痕，即**目录位置可变、字节不可变**（该行原句「语义、冻结地位与冲突裁决顺序均不变」中的「冻结地位 / 裁决顺序」已按 2026-12-09 裁决失效）。`dev/engineering/README.md:65-76` 还记录了一次冷读缺陷：早前一条「四份文档不在提交历史里」的断言是错的，错因是搜索了搬移前的 `paused/` 路径；该段同时给出纠错原则「a claim of absence must name the paths actually searched」。这说明 finished 的边界同时承担「路径解析正确性」的证据责任。
 
 ### 5.2 `docs/plans/memo/**`
 
@@ -413,7 +415,7 @@ memo 在旧序里没有级位，这也是 2026-12-09 改写要解决的问题之
 
 本文的断言分四类，核实程度不同：
 
-1. **逐行读过的条文与代码**：`AGENTS.md`、`docs/ROUTER_RULES.md`（文首、§0、§7）、`docs/CONVENTIONS.md`、`docs/TEST_METHODS.md:57/97/100`、`docs/BLUEPRINT-VERSIONS.md`、`docs/blueprint-authoring.md`、`.agents/skills/team-blueprint-authoring/SKILL.md`、`docs/trial/trial-team.v5.yaml`、`dev/engineering/README.md`、六份快照中的两份、`scripts/current-authority.mjs`、`scripts/switch-authority.mjs`、`scripts/publish-authority.mjs` 头部、`scripts/ci-pr-gate.mjs:495-525/2439-2455`、`scripts/check-append-only-log.mjs:5-22`、`dev/agent-workflow/graph.yaml:82-105`、`packages/domain/blueprint/src/schema.ts:90-151`、alpha4 spec 的 `:55-59`、四份冻结文档的头部与 Architecture 的 `:12-18`/`:52-70`、alpha5 memo ADR 的 `:1-18` 与当前计划 `:1-22`、pre-alpha3/alpha2/alpha4 ADR/alpha4 实施计划/alpha6 ADR 的头部。行号在 HEAD `d3f5e9a47` 上成立。
+1. **逐行读过的条文与代码**：`AGENTS.md`、`docs/ROUTER_RULES.md`（文首、§0、§7）、`docs/CONVENTIONS.md`、`docs/TEST_METHODS.md:57/97/100`、`docs/BLUEPRINT-VERSIONS.md`、`docs/blueprint-authoring.md`、`.agents/skills/team-blueprint-authoring/SKILL.md`、`docs/trial/trial-team.v5.yaml`、`dev/engineering/README.md`、六份快照中的两份、`scripts/current-authority.mjs`、`scripts/switch-authority.mjs`、`scripts/publish-authority.mjs` 头部、`scripts/ci-pr-gate.mjs:495-525/2439-2455`、`scripts/check-append-only-log.mjs:5-22`、`dev/agent-workflow/graph.yaml:82-105`、`packages/domain/blueprint/src/schema.ts:90-151`、alpha4 spec 的 `:55-59`、四份冻结文档的头部与 Architecture 的 `:13-18`/`:52-70`、alpha5 memo ADR 的 `:1-18` 与当前计划 `:1-22`、pre-alpha3/alpha2/alpha4 ADR/alpha4 实施计划/alpha6 ADR 的头部。行号在 HEAD `d3f5e9a47` 上成立。
 
 2. **只读了头部或章节图、未逐行通读的文档**：`docs/plans/active/alpha5-sandbox-first/` 的 18 份（只核了入口计划与目录清单）、`docs/plans/memo/alpha5-sandbox-first-20261101/` 的另外四份正本与三份历史件、`docs/plans/memo/alpha6-review-separation/` 的其余四份、`docs/STATUS.md`（只核了 `:594` 与 `:768` 两处时间锚，未把它当状态来源）。因此关于「memo 五件套分工」与「alpha6 关联正本」的细节仍是 UNRESOLVED，本文不把它们写成断言。
 

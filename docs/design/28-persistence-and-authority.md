@@ -302,7 +302,7 @@ generation 为 1；已存在则原样返回，不写、不增代（`packages/sto
 
 判定入口是日志行的 `phase`，不是外部状态。`execute` 先读行：存在就校验 CAS、校验请求身份、校验事实
 是否属于本 team，然后按 phase 走——终态直接返回耐久结果，非终态进入 `applyPhase`
-（`packages/storage/operations/journal.ts:395-421`）。`drive` 只接受已存在的行，不存在就报
+（`packages/storage/operations/journal.ts:396-421`）。`drive` 只接受已存在的行，不存在就报
 `operation-not-found`（`packages/storage/operations/journal.ts:425-431`）。
 
 `applyPhase` 自身是幂等的：每个效果的 `apply` 返回 `applied` 或 `skipped`；事实先查后写；行写入用

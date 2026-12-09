@@ -95,7 +95,7 @@ Service 侧决定"这个 member 用这个工具是否被允许碰这个定位符
 
 ### 2.2 `memberIoCeilings` 在 Blueprint 里的位置
 
-`memberIoCeilings` 是 v4 顶层的一个**家族名**，不是工具字段：常量 `BLUEPRINT_V4_MEMBER_CEILING_FAMILY = 'memberIoCeilings'`（`packages/domain/blueprint/src/blueprint-v4.ts:87`），作为可选字段挂在 `TeamBlueprintV4Core` 上（`packages/domain/blueprint/src/blueprint-v4.ts:206`），v4 顶层形状 = v3 加两个 v4 家族（`packages/domain/blueprint/src/blueprint-v4.ts:91-97`）。它的每个条目是闭合的 `['templateId','io']`（`packages/domain/blueprint/src/blueprint-v4.ts:89`），即"某成员模板 → 一条 I/O 上界"，因此它是**按成员模板**声明的文档，而不是按工具。另一条轴在工具绑定里：`BLUEPRINT_V4_TOOL_BINDING_FIELDS`（`packages/domain/blueprint/src/blueprint-v4.ts:100`）与 `BLUEPRINT_V4_IO_FIELDS = ['read','write','network']`（`packages/domain/blueprint/src/blueprint-v4.ts:105`），读写模式只有 `['all','restricted']` 两个，各有必填键与允许键集、闭集之外即拒绝（`packages/domain/blueprint/src/blueprint-v4.ts:108-113`），网络模式是 `allow | restricted | deny`（`packages/domain/blueprint/src/blueprint-v4.ts:115-121`）。两个家族共用同一个 `validateIoBlock`（`packages/domain/blueprint/src/blueprint-v4.ts:392-419`），这就是"同一套 I/O 语法、两个声明面"的机制来源。
+`memberIoCeilings` 是 v4 顶层的一个**家族名**，不是工具字段：常量 `BLUEPRINT_V4_MEMBER_CEILING_FAMILY = 'memberIoCeilings'`（`packages/domain/blueprint/src/blueprint-v4.ts:87`），作为可选字段挂在 `TeamBlueprintV4Core` 上（`packages/domain/blueprint/src/blueprint-v4.ts:206`），v4 顶层形状 = v3 加两个 v4 家族（`packages/domain/blueprint/src/blueprint-v4.ts:92-97`）。它的每个条目是闭合的 `['templateId','io']`（`packages/domain/blueprint/src/blueprint-v4.ts:89`），即"某成员模板 → 一条 I/O 上界"，因此它是**按成员模板**声明的文档，而不是按工具。另一条轴在工具绑定里：`BLUEPRINT_V4_TOOL_BINDING_FIELDS`（`packages/domain/blueprint/src/blueprint-v4.ts:100`）与 `BLUEPRINT_V4_IO_FIELDS = ['read','write','network']`（`packages/domain/blueprint/src/blueprint-v4.ts:105`），读写模式只有 `['all','restricted']` 两个，各有必填键与允许键集、闭集之外即拒绝（`packages/domain/blueprint/src/blueprint-v4.ts:108-113`），网络模式是 `allow | restricted | deny`（`packages/domain/blueprint/src/blueprint-v4.ts:115-121`）。两个家族共用同一个 `validateIoBlock`（`packages/domain/blueprint/src/blueprint-v4.ts:392-419`），这就是"同一套 I/O 语法、两个声明面"的机制来源。
 
 `memberIoCeilings` 的校验把 `templateId` 闭合到该 Blueprint 自己的模板集合（含 leader），重复条目被拒绝（`packages/domain/blueprint/src/blueprint-v4.ts:479-530`，问题码 `duplicate-member-ceiling` 见 `packages/domain/blueprint/src/blueprint-v4.ts:143-150`）。有一条关于"缺省"的规则必须与上界一起读：该家族是可选的、只在其存在时进入哈希，缺省表示没有 ceiling，绝不会被综合成 `read: all`（`packages/domain/blueprint/src/blueprint-v4.ts:63-86`）。
 
@@ -151,16 +151,17 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 ### 3.3 成员调用面没有这条通道
 
-受管 realm 里的受限终端只注册 `command / description / workdir` 三个参数，模块文档把这条与另外两条并列披露：`NO PERSISTENT SHELL`（每条命令都是一个全新的受限子进程）、`NO BACKGROUND JOBS / TIMEOUT / ESCALATION`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`）。实测侧的断言臂与之一致：`no-sandbox_permissions`、`no-timeoutMs`、`no-run_in_background`、`params-command-description-workdir`（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）。
+受管 realm 里的受限终端只注册 `command / description / workdir` 三个参数，模块文档把这条与另外两条并列披露：`NO PERSISTENT SHELL`（每条命令都是一个全新的受限子进程）、`NO BACKGROUND JOBS / TIMEOUT / ESCALATION`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`）。这三条里只有后两条是当期产品行为；`NO PERSISTENT SHELL` 描述该模块默认关闭时的形态，产品组合置 `nativeBashPty: true` 后不适用，理由与取代记录见下一段。实测侧的断言臂与参数面一致：`no-sandbox_permissions`、`no-timeoutMs`、`no-run_in_background`、`params-command-description-workdir`（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）；持久性不在参数面断言之列，它由组装决定。
 
-这里有一处需要按"源对源不一致、并列记录"处理的事实：宿主侧另有一条 NATIVE-BASH-PRESERVATION 决定（2026-11-11），称已交付的受管 realm 携带一个持久 PTY、模型可见的 `bash` 是钉住的宿主定义、按命令受限的终端面已退役，并置 `nativeBashPty: true`（`packages/runtime/src/plugin/host.ts:2470-2481`）；而 `packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52` 同日期写的是 `NO PERSISTENT SHELL`，其 `nativeBashPty = false` 默认（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:214`），仅在置真时才注册 `{mode:'pty', …}`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:486-494`）。两段文字同日并存，本文只记录，不裁定哪一段是当期真相。
+这里的当期裁决由产品组合决定，不由 realm 模块的默认值决定：受治 Member 的 `bash` 是**持久受治理 PTY**。产品组合在 `packages/runtime/src/plugin/host.ts:2481` 传 `nativeBashPty: true`，realm 据此注册 `{ mode: 'pty' }`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:486-494`），因此「每条命令都是一个全新的受限子进程」不是当期产品行为（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:210`；`docs/design/04-decision-register.md:419` 为结案条目）。
+被取代的历史版本有两层，取代它的是 2026-12-08 的那条裁决：一是 2026-11-11 授权文本里的「fresh confined child、无持久 shell 状态」，发货实况与之相反（`dev/agent-workflow/SESSION_ROUTER_LOG.md:8252-8253`）；二是同一模块的 `NO PERSISTENT SHELL` 自述与 `nativeBashPty = false` 默认值（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），它描述的是该模块**单独使用时**的默认形态，产品组合显式置真后不再适用。
 
 受管 realm 的其余事实来源值得单列，因为它决定了上文的披露是否可信。provider 的每一个事实都取自真实 Team 事实：解析绑定的 Blueprint、读取耐久权威代际，再经 `deriveProductRealmPlanFromBlueprint` → `parseProductRealmDeclaration` → `compileMemberPolicy`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:15-34`）。它的 realm id 是固定串 `a5sf-governed-member`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:76`），shell 绑定名是 `dsh.subprocess/exec`（`:79`），web 绑定名是 `dsh.web/egress`（`:88`）。
 
 该 realm 把"不交付什么"单列成一段（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:45-46`），可以逐条列出：
 
 - 网络：受限子进程跑在 HOST 网络命名空间；声明路径对收窄的网络 lane 在任何 realm 出现之前就以 `NETWORK_UNCONFINED_REALM` 拒绝，因此该 provider 从不申请 netns，也不声称 BL-42 的证明（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:47-51`）。
-- 持久 shell：不提供，每条命令都是全新的受限子进程，`cd`/`export` 不跨调用存活，没有交互式 stdin（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-53`）。
+- 持久 shell：模块默认形态不提供（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-53`），但产品组合置 `nativeBashPty: true` 后走持久 PTY，该条已进入被取代记录（见 3.3）。
 - 后台任务 / 超时 / 升级：不提供，受限终端只注册 `command`/`description`/`workdir` 三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:54-55`）。
 - 动态读取：`$(...)`、反引号、`$VAR` 拼出的路径不能在词法上归因，也**不在准入处拒绝**（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:56-57`）。
 - workspace / scratch：不按 Team 作用域隔离（`NOT_WIRED`），scratch 根是一个部署级目录而不是每个 Team 的子树（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:58-59`）。
@@ -210,7 +211,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **symlink 逃逸。** Service 侧治理：解析后的路径在 lane 外即以 `PATH_SYMLINK_ESCAPE` 拒绝（`packages/runtime/member-io-policy/src/provider-capabilities.ts:454-473`），这条判定建立在 `processPath` 之后而不是之前（`packages/tools/src/native-fs-binding.ts:486-493`）。
 
-**hardlink 别名。** 两条路径都**不能**拒绝，且这是已披露事实而非缺陷。Provider 能力面明确写成路径基准而非 inode 基准、不做 `nlink` 检查，hardlink 别名"被披露，不被重新定义为拒绝——见 ADR D5"（`packages/runtime/member-io-policy/src/provider-capabilities.ts:21-29`）。ADR 侧对应 D5 的口径是把 `nlink===1` 的检查从 Member 工作区退役，改为路径基准（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md` 的 D5）。
+**hardlink 别名。** 两条路径都**不能**拒绝，且这是已披露事实而非缺陷。Provider 能力面明确写成路径基准而非 inode 基准、不做 `nlink` 检查，hardlink 别名"被披露，不被重新定义为拒绝——见 ADR D5"（`packages/runtime/member-io-policy/src/provider-capabilities.ts:21-29`）。ADR 侧对应 D5 的口径是把 `nlink===1` 的检查从 Member 工作区退役，改为路径基准（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:73-79`，D5 全节）。这条放行的边界与它同时给出的义务必须一起读：放行只覆盖 Member 工作区文件 I/O，不取消 Team 权威指针、审批账本、provenance 与 Evidence 的完整性保护；测试必须保留、记录并披露跨路径硬链接别名的实际影响，不得据此判红，也不得删除泄露证据（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:77-79`）。
 
 **`chmod` 之类的模式位变更。** 两条路径都不治理。Landlock 不约束 `chmod`（`packages/runtime/team-sandbox/src/profile.ts:8-26`），证据文件把这一点单列为缺口（`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md:53-58`）。
 
@@ -222,7 +223,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **`ask` 与审批。** 只由 Service 侧治理，且治理方式是把 ask 变成拒绝（`packages/runtime/team-services/src/fs.ts:36`、`packages/runtime/team-services/src/guard-observability.ts:69` 的 ask 事实定律）。OS 侧没有这个概念（`packages/runtime/team-sandbox/src/profile.ts:88-89`）。
 
-**持久 shell / 后台任务 / 超时。** 不在当前终端面注册。注册参数只有三个（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），实测臂逐项断言其缺席（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）。此处的源对源不一致见 3.3。
+**持久 shell / 后台任务 / 超时。** 持久 shell 已交付：产品组合置 `nativeBashPty: true` 后终端以 `{ mode: 'pty' }` 注册（见 3.3 与 `docs/design/04-decision-register.md:210`）；后台任务与 `timeoutMs` 仍不在终端面注册，模型可见参数只有 `command` / `description` / `workdir` 三个（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），实测臂逐项断言 `no-timeoutMs`、`no-run_in_background` 缺席（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）。
 
 **scratch / 临时区归属。** 未接线。受管 realm 自述不把 scratch 归到 Team 作用域，标注 `NOT_WIRED`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:58-59`）。
 
@@ -232,13 +233,13 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **只读系统面与可写面的区分。** 只由 OS 侧治理，而且是分权限位而不是分目录：allowance 以读位进入，写根单独给出（`packages/runtime/team-services/src/subprocess.ts:31-50`、`packages/runtime/team-sandbox/src/profile.ts:79-133`）。Service 侧不表达"系统目录只读"，因为那属于后端能力而非成员上界。
 
-**终端 / PTY 面。** 由 OS 侧治理，且当前装配不承诺持久性。受管 realm 的终端面登记程序为 `/bin/bash`、`shellClass` 为 `['bash']`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:96-101`），模型可见的终端只接三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`）。此处与宿主侧的持久 PTY 决定不一致，已在 3.3 记录。
+**终端 / PTY 面。** 由 OS 侧治理，且持久性由产品组装决定而不是由模块默认值决定：受管 realm 的终端面登记程序为 `/bin/bash`、`shellClass` 为 `['bash']`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:96-101`），模型可见的终端接 `command` / `description` / `workdir` 三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），而进程形态是持久 PTY（`docs/design/04-decision-register.md:210`）。被取代：模块单独使用时的「按命令受限、无持久 shell」（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），见 3.3。
 
 **PTC / `run_code` 一类代码执行。** 由 OS 侧治理，但当前装配不对它作承诺。`run_code` 在准入里走独立分支（`packages/runtime/src/plugin/vnext/admission.ts:496`），其进程类授权的拒绝与 `bash`/`pwsh` 共用 `ADMISSION_EXECUTION_UNAUTHORIZED`（`packages/runtime/src/plugin/vnext/admission.ts:499-530`）；产品裁定把它标为不受支持，理由是 worker 的 OS profile 取的是 HOST 会话的 `{mode, workspaceRoot}`，`danger-full-access` 会跳过收容（`packages/runtime/src/plugin/vnext/admission.ts:1-52`）。
 
 **图像与二进制范围读取。** 当前为延迟项。逐工具状态表把 `read_image` 标为 `BOUNDED-DEFER`（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:30-38`），而 Service 侧的方法集里已有 `readByteRange` 一类的受管方法（`packages/runtime/member-io-policy/src/provider-capabilities.ts:51-65`）。两者不在同一状态上：一个是未验收，一个是已可表达。
 
-**`grep` 归到哪一侧。** 这是唯一一处两份设计文本彼此不同的地方，并列记录。工具采纳矩阵给 `grep` 的形态是 `service-mediated:subprocess` 加 `os-confined:leaf`（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:11-31`）；而调用准入的模块文档坚持"`grep` 不是进程工具"，按 `fs.read` 判（`packages/runtime/src/plugin/vnext/admission.ts:1-52`），工具轴表也把它列为 `fs.read`（`packages/runtime/src/plugin/vnext/admission.ts:77-92`）。两者不互相否证——一个说的是执行形态，一个说的是准入轴——但"`grep` 由哪条路径治理"的答案随语境变化，这里不合并。
+**`grep` 归到哪一侧。** 这是本文原先并列记录的四组之一；两侧陈述分属不同层次、不互相否证，答案按层给出。工具采纳矩阵给 `grep` 的形态是 `service-mediated:subprocess` 加 `os-confined:leaf`（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:11-31`）；而调用准入的模块文档坚持"`grep` 不是进程工具"，按 `fs.read` 判（`packages/runtime/src/plugin/vnext/admission.ts:1-52`），工具轴表也把它列为 `fs.read`（`packages/runtime/src/plugin/vnext/admission.ts:77-92`）。两者不互相否证——一个说的是执行形态，一个说的是准入轴——因此「`grep` 由哪条路径治理」分两层回答：读授权与 lane 判定走 Service 侧的 `fs.read`，程序的受限执行走 OS 侧的 leaf；两层同时生效，不存在需要择一的当期裁量。
 
 新执行路径保留宿主原生的结构化 `FsError` 码（`FS_PERMISSION_DENIED` / `FS_NOT_OBSERVED` / `FS_STALE_VERSION` / `FS_SANDBOX_DENIED` 等）。
 这些码不改名进 legacy `IO_*` 词汇；保留原名不等于 `SemanticDifferencesResolved`，语义差异仍各自登记。
@@ -261,7 +262,7 @@ Team 代数不加 `write⇒read` 耦合；只写不读、读被拒权限下的�
 拒绝发生在任何 provider 调用之前，因此不计为 provider 侧失败。
 （`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:1235`）
 
-## 5 assurance 轴：设计要求与现行闭合表并列
+## 5 assurance 轴：设计要求与现行闭合表的差距
 
 ### 5.1 设计要求一侧
 
@@ -281,7 +282,7 @@ CAND 决定 D-08 进一步规定：未知枚举值是**带类型拒绝** `SCHEMA
 
 现行 v4 的执行块只有**两个**字段：`BLUEPRINT_V4_EXECUTION_FIELDS = ['implementationOrigin','executionBoundary']`（`packages/domain/blueprint/src/blueprint-v4.ts:123`），取值词表见 `packages/domain/blueprint/src/blueprint-v4.ts:124-125`。同一文件的校验器只校验这两个字段（`packages/domain/blueprint/src/blueprint-v4.ts:361-382`），其余任何键走 `unknown-field` 拒绝，措辞是"field '`${key}`' is outside the closed execution block"（`packages/domain/blueprint/src/blueprint-v4.ts:384-387`）——也就是说，今天在 YAML 里写 `assurance` 会被 schema 判为未知字段。
 
-同一文件里还存在一段**文本与闭合表不一致**的内容：某处的提示语称该块"必须是一个声明三轴 axis 的记录"（`packages/domain/blueprint/src/blueprint-v4.ts:349`），详细说明文本更是直接写出"three axes (implementationOrigin / executionBoundary / assurance)"（`packages/domain/blueprint/src/blueprint-v4.ts:354`），而实际字段表与校验器只有两轴（`packages/domain/blueprint/src/blueprint-v4.ts:123`、`:361-382`、`:384-387`）。这是同一文件内的文本—代码不一致，本文按并列记录处理。
+同一文件里还存在一段**文本与闭合表不一致**的内容：某处的提示语称该块"必须是一个声明三轴 axis 的记录"（`packages/domain/blueprint/src/blueprint-v4.ts:349`），详细说明文本更是直接写出"three axes (implementationOrigin / executionBoundary / assurance)"（`packages/domain/blueprint/src/blueprint-v4.ts:354`），而实际字段表与校验器只有两轴（`packages/domain/blueprint/src/blueprint-v4.ts:123`、`:361-382`、`:384-387`）。这是同一文件内的文本—代码不一致，其定性归蓝图语言卷：设计要求存在、代码闭合表不接受，标记为 `【实现空白】`（`docs/design/21-blueprint-language.md:399`）。
 
 现行 `execution` 块的闭合形态与 21-blueprint-language.md 的字段表同源，写法与代数演进那里已给出，此处只留与本节并置有关的两点：
 
@@ -290,13 +291,13 @@ CAND 决定 D-08 进一步规定：未知枚举值是**带类型拒绝** `SCHEMA
 
 ### 5.3 并置与指引
 
-设计要求（三轴，含逐能力 assurance 与五个取值）与现行闭合表（两轴，`assurance` 为 unknown-field）**同时成立地写在文档系统里**，本文不做裁决，也不推断哪一侧"应该"赢。相关的写法约定与字段表归属见 21-blueprint-language.md；本卷 40 已把"`assurance` 第三轴（CAND D-05/D-08 vs `blueprint-v4.ts:123`）"登记为已知差异之一。
+设计要求（三轴，含逐能力 assurance 与五个取值）与现行闭合表（两轴，`assurance` 为 unknown-field）是两个不同层面的现状，不是两种可选口径：设计要求是设计侧已给出的形状，现行闭合表是代码侧当前的接受集，差距本身已由蓝图语言卷判为 `【实现空白】`（`docs/design/21-blueprint-language.md:399`）。因此在字段面只有一条当期事实可写——作者今天写 `assurance` 会得到 `unknown-field`；设计要求不会因此消失，也不会被当作已可用的字段。相关的写法约定与字段表归属见 21-blueprint-language.md；本卷 40 已把"`assurance` 第三轴（CAND D-05/D-08 vs `blueprint-v4.ts:123`）"登记为已知差异之一。
 
 需要在执行面语境里说清的只有一点：无论 assurance 最终是否获得作者面字段，它都不得反过来削弱强制。实践中的 assurance 标签集合是 `TESTED_NO_BYPASS_OBSERVED` / `TRUSTED_ONLY` / `NOT_TESTED` / `UNSUPPORTED`，且 `ENV_BLOCK` 不是 PASS（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:65`）；证据边界被定义为"在注明 Host SHA、操作系统/后端、工具来源、成员策略、正反测试的实验范围内，未观察到越界案例"，不代表普遍证明（同处）。工具采纳矩阵把 assurance label 作为验收表的固定列之一（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:46`）。
 
 设计要求一侧还有一条与执行面直接相关的承载规则：新操作类型（fs read/write/metadata、network destination、Domain reference）通过**扩展 Alpha.4 两份 authority envelope 的 Scope 语法**获得表达能力，不引入第三 envelope、不引入 super-envelope、不改 Role Ladder、不改已绑定 Blueprint 的生命周期（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:60` 的 D-06 段）。这条把"I/O 事实的表达"与"权力的层级"分开：执行面需要描述更多资源形状，但不需要更多审批层级。
 
-实践中的标签集合与 CAND 的枚举并不完全同形：现行证据用 `TESTED_NO_BYPASS_OBSERVED` / `TRUSTED_ONLY` / `NOT_TESTED` / `UNSUPPORTED`（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:65`），CAND 的 `assurance` 取值是 `enforced | author-trusted | partial | unsupported | untested`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:54`）。两套词表都表达证据强度，词项并不一一对应；本文并列记录，不做映射，也不据此推断 CAND 是否会被采纳。
+实践中的标签集合与 CAND 的枚举并不完全同形：现行证据用 `TESTED_NO_BYPASS_OBSERVED` / `TRUSTED_ONLY` / `NOT_TESTED` / `UNSUPPORTED`（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:65`），CAND 的 `assurance` 取值是 `enforced | author-trusted | partial | unsupported | untested`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:54`）。两套词表都表达证据强度、词项并不一一对应；当期被引用的是前者——验收表以现行证据标签为取值（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:46`），后者是尚未被 schema 容纳的候选词表（同 §5.2 的 `【实现空白】`），本文不做映射。
 
 【设计空白】`assurance` 是否成为作者面契约字段，目前只存在于 CAND 决定（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:52-54`），尚无已接受设计文本把它定稿；同时，v4 提示语声称三轴（`packages/domain/blueprint/src/blueprint-v4.ts:354`）与实际关闭表（`:123`）之间的差异没有一份设计文本给出裁决。本文不填补这两处。
 
@@ -352,9 +353,9 @@ CAND 决定 D-08 进一步规定：未知枚举值是**带类型拒绝** `SCHEMA
 
 ### 7.1 有实测证据的项
 
-OS 侧机制有实测。P1-07 的探针表逐维度给出结果：`content-read` 与 `write` 为 enforced，`directory-metadata`、`alias`、`network-destination` 为 unsupported，`inherit-cancel` 为 author-trusted（`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md:7-20`）；同文件的定律表把真实 OS 腿单列（`:24-40`），复核跟进记录了两件事：嵌套 deny 的 BLOCKER 已修，真实 OS 测试在不强制的内核上是 SKIP 而不是 pass（`:44-52`）。
+OS 侧机制有实测。P1-07 的探针表逐维度给出结果：`content-read` 与 `write` 为 enforced，`directory-metadata`、`alias`、`network-destination` 为 unsupported，`inherit-cancel` 为 author-trusted（`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md:7-20`）；同文件的定律表把真实 OS 腿单列（`:24-40`），复核跟进记录了两件事：嵌套 deny 的 BLOCKER 已修，真实 OS 测试在不强制的内核上是 SKIP 而不是 pass（`:45-52`）。
 
-环境事实是实测的：WSL2 内核 `6.18.33.2-microsoft-standard-WSL2`、Landlock ABI v7、PoC 的 `EBADF` 未复现（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:40-42`）。这里与设计 memo 存在一处源对源不一致：ADR 曾记录 `landlock_add_rule` 在同一 WSL2 环境返回 `EBADF` 并标记 `ENV_BLOCK`（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:139`），当期计划则称该 `EBADF` 未复现。两者并列，不裁定。
+环境事实是实测的：WSL2 内核 `6.18.33.2-microsoft-standard-WSL2`、Landlock ABI v7、PoC 的 `EBADF` 未复现（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:40-42`，2026-11-06 观测）。这里的当期结论按最晚决策取「本内核可用、他内核重测」：ADR 记录的 `landlock_add_rule` 返回 `EBADF` 并标记 `ENV_BLOCK` 是**被测环境专属事实**，在本内核已被推翻（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:139` 为被取代的一方）；反过来，「任何其它内核同样可用」也不成立，P1 的 OS 证据只覆盖本机这一内核，换内核必须重跑能力探测而不是继承本条（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:41-42`）。
 
 工具级实测以臂计数呈现：IOAXIS 19/19 加 12/12，WRITEONLY 15/15 加 13/13；B2R2 在矩阵里不记臂计数，它验证的是真实 session-mode 钳制与失效旧 PTY 风险。矩阵同时明写"不能据此标记完整权限 READY"（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:33-35`）。第二层边界的正反两半由 BL-16 的 grep 证据固定（`dev/agent-workflow/evidence/a5sf-bl16-grep/README.md`），与 `packages/runtime/team-services/src/subprocess.ts:31-50` 的自述一致。
 
@@ -364,7 +365,7 @@ OS 侧机制有实测。P1-07 的探针表逐维度给出结果：`content-read`
 
 - 机制探针（逐维度档位）：`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md:7-20`。
 - 定律与真实 OS 腿：同文件 `:24-40`。
-- 复核跟进（嵌套 deny 的 BLOCKER、SKIP 而非 pass）：同文件 `:44-52`。
+- 复核跟进（嵌套 deny 的 BLOCKER、SKIP 而非 pass）：同文件 `:45-52`。
 - 第二层边界的正反两半：`dev/agent-workflow/evidence/a5sf-bl16-grep/README.md`。
 - 调用面六臂与事实：`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-680`。
 - 工具级臂计数：`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:33-35`。
@@ -389,9 +390,14 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 
 【实现空白】逐工具验收 G2–G5 尚未开始（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:46-52`），因此本文第 4 节的能力差别清单是**设计—实现对照**，不是逐工具验收结论；除 7.1 列出的实测项外，其余条目都只有静态阅读或披露文本支撑。
 
-### 7.4 源对源不一致（记录，不裁定）
+### 7.4 四组源对源不一致的结案与归属
 
-四处，均已在正文出现：`grep` 的执行形态（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:11-31` 对 `packages/runtime/src/plugin/vnext/admission.ts:1-52`）；持久 PTY 与 `NO PERSISTENT SHELL`（`packages/runtime/src/plugin/host.ts:2470-2481` 对 `packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`）；Landlock `ENV_BLOCK` 与未复现（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:139` 对 `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:40-42`）；`assurance` 三轴文本与两字段关闭表（`packages/domain/blueprint/src/blueprint-v4.ts:354` 对 `:123`）。
+原先并列记录的四组，现在各有确定归属，没有一组留作「两种口径」。
+
+- **持久 PTY 与 `NO PERSISTENT SHELL`**：已结案，当期产品行为 = 持久受治理 PTY（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:210`）；`NO PERSISTENT SHELL` 与 `nativeBashPty = false` 是模块单独使用时的默认形态，进入被取代记录（见 3.3）。
+- **`grep` 的执行形态**：不是矛盾，按层回答 —— 读授权走 Service 侧 `fs.read`（`packages/runtime/src/plugin/vnext/admission.ts:1-52`、`:77-92`），受限执行走 OS 侧 leaf（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:11-31`），见第 4 节。
+- **Landlock `ENV_BLOCK` 与未复现**：已结案 —— 本内核可用（ABI v7），`ENV_BLOCK` 只对被测环境成立；他内核必须重测，不得继承结论（见 7.1）。
+- **`assurance` 三轴文案与两键闭合表**：属设计侧要求存在、代码侧不接受，正本归蓝图语言卷的 `【实现空白】` 判定（`docs/design/21-blueprint-language.md:351`、`:399`），不在本篇重复裁定。
 
 ## 证据边界
 
@@ -407,6 +413,6 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 
 **关于数字**：本文没有引入任何未在某处读到的计数。文中出现的 12 条合并门、11 条产品门、15 个 Team 工具等基线数字若被引用，均来自本卷合同的既定基线；本文正文实际只用到不需要计数的定性事实（拒绝码集合、模式词表、臂名称），因此不构成对基线的再陈述。
 
-**关于状态措辞**：本文不含对未完成项的完成性断言。凡涉及状态的句子，均直接引用当期计划或证据文件的原文判断（`BLOCKED`、`NOT_WIRED`、`CONDITIONAL`、`NEEDS_REVALIDATION`、`ENFORCE-PARTIAL`、`BOUNDED-DEFER`、`UNSUPPORTED`），并在第 7 节标注其证据强度。四组源对源不一致按并列记录处理，本文不裁定，也不把其中任一侧当作修正另一侧的依据。
+**关于状态措辞**：本文不含对未完成项的完成性断言。凡涉及状态的句子，均直接引用当期计划或证据文件的原文判断（`BLOCKED`、`NOT_WIRED`、`CONDITIONAL`、`NEEDS_REVALIDATION`、`ENFORCE-PARTIAL`、`BOUNDED-DEFER`、`UNSUPPORTED`），并在第 7 节标注其证据强度。第 7.4 节列出的四组源对源不一致中，三组已按最晚决策结案、一组归蓝图语言卷，本文不给「两说并存」的引述，也不把其中任一侧当作修正另一侧的依据。
 
 **关于一处未能解析的注释路径**：`packages/runtime/team-services/src/subprocess.ts:124-127` 的注释把 `SYSTEM_RX(...)` 的位置写成 `packages/tools/search-family/src/glob-backend.mjs`；该路径在当前树上未解析到文件（`find` 在非 `node_modules` 范围内只命中 `dev/agent-workflow/evidence/alpha5/glob-backend`）。本文因此只引用注释本身，不把该路径当作可打开的来源。

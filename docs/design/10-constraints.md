@@ -139,14 +139,14 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 | 在 host 树里跑 `git status` / `git log` / `git ls-remote` | 不改变工作树字节；C5 要比对的是 porcelain/diff 快照 | `:504` |
 | 用 `node <脚本>.mjs` 形式包装 lifecycle 脚本 | C3 只认改写标记，包装器不带标记 | `:137` |
 | 第三方依赖的 `patches/` 条目 | upstream 自己的正当做法，报 INFO | `:289` |
-| 在 Team 仓库里放一个 host 的 pristine clone | 那是测试运行时（`AGENTS.md`:44 的 `tests/` 行），不是被改写的 host | `docs/TEST_METHODS.md`:11 |
+| 在 Team 仓库里放一个 host 的 pristine clone | 那是测试运行时（`AGENTS.md`:45 的 `tests/` 行），不是被改写的 host | `docs/TEST_METHODS.md`:11 |
 | 用 `--exclude <name>` 跳过目录 basename | 扫描范围参数，用于避免 fixture 树自匹配 | `:164` 起 |
 | 组合层的 `cordis.patch.yml` | 配置补丁落在 profile 侧，不写 host 源码 | `AGENTS.md`:6 的"外部插件 + 公开 seam" |
 | 给 upstream 提 issue / 提 PR | 提案不是 patch；约束禁的是在本仓内 patch upstream | `docs/ROUTER_RULES.md`:206 |
 | 关掉一行上游、插入 Team 行并登记退出条件 | 这是 R3 的合规形态（mode B），不是 R1 违反 | `cordis.patch.yml`:49-50、`dev/engineering/forked-upstream-plugins.yaml` |
 | Member 隔离域里 shadow `fs`/`subprocess`/`web`/`terminals` | 公开 `isolate` seam，宿主文件未动，且已登记 | `packages/runtime/team-services/src/install.ts`:499 |
 
-反过来，四个容易被当成"不算"、实际算违反的场景：在 host 树里跑一次格式化（porcelain 变非空，C5 红）；把 host 的包复制进来再改（vendored 改版，`AGENTS.md`:50 明禁）；把 `patch-package` 挂到 Team 自己的 `package.json` 上去改 host（C1a 直接命中）；在 Team 插件里从相对路径 import 宿主源码（C4a 直接命中，测试代码驱动 pristine 测试运行时是唯一例外）。
+反过来，四个容易被当成"不算"、实际算违反的场景：在 host 树里跑一次格式化（porcelain 变非空，C5 红）；把 host 的包复制进来再改（vendored 改版，`AGENTS.md`:51 明禁）；把 `patch-package` 挂到 Team 自己的 `package.json` 上去改 host（C1a 直接命中）；在 Team 插件里从相对路径 import 宿主源码（C4a 直接命中，测试代码驱动 pristine 测试运行时是唯一例外）。
 
 ### 2.6 为什么是"阻塞"而不是"待办"
 
@@ -194,7 +194,7 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 | A-01 `--exclude` | 用它把 host 自身包排除出扫描 | 用它跳过 fixture 树避免自匹配 |
 | B-02 push | `git push` 到任意远端（无一次性许可） | 本地 commit / 建分支（不出仓） |
 | B-04 force-push | 对 gated 分支 `--force` | 在自己 task 分支上改写后 force |
-| B-05 冻结锚点 | 移动 `AGENTS.md`:52 点名的那条冻结分支 | `git ls-remote` 读取该 ref |
+| B-05 冻结锚点 | 移动 `AGENTS.md`:53 点名的那条冻结分支 | `git ls-remote` 读取该 ref |
 | C-01 只追加 | 改写或删除既有日志行 | 在日志末尾追加新条目 |
 | C-03 冻结文档 | 编辑四份 20260829 冻结文档正文 | 引用、摘录其片段 |
 | C-05 dist | 手改 `packages/**/dist/**` | 重新构建生成 dist |
@@ -220,11 +220,22 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 
 > 不得修改 upstream 源码；不得 import/使用 upstream 私有/内部 API；不得使用 patch-package / pnpm patch / postinstall 改写 upstream；不得 git apply Team patch 到 upstream/host 树；不得 vendored 修改过的 upstream 副本。
 
-锚点 `AGENTS.md`:50。五种手段各自对应扫描器的一段：手段 1 由 C5（porcelain 空）兜底，手段 2 由 C4 兜底，手段 3 由 C1a/C1b/C2/C3 兜底，手段 4 由 C3 的 `git apply`/`git am` 标记兜底，手段 5 无独立扫描面（vendored 副本的"是否被改过"需要与 upstream 逐字节比对，仓库内没有这条腿）。
+锚点 `AGENTS.md`:51。五种手段各自对应扫描器的一段：手段 1 由 C5（porcelain 空）兜底，手段 2 由 C4 兜底，手段 3 由 C1a/C1b/C2/C3 兜底，手段 4 由 C3 的 `git apply`/`git am` 标记兜底，手段 5 无独立扫描面（vendored 副本的"是否被改过"需要与 upstream 逐字节比对，仓库内没有这条腿）。
 
 因此正确读法是"五种都要禁，其中四种有机器面、一种只有人面"，而不是"有机器面的才算禁"。把没有机器面的第五种读掉，就是缩小。
 
-第五种手段的机器面缺口是【实现空白】：约束文本禁 vendored 改版（`AGENTS.md`:50），而 `scripts/verify-zero-core.mjs`:2-45 列举的 C1–C5 里没有"与 upstream 逐字节比对"这一项。缺口本身不改变约束的效力，只改变它的判定方式。
+第五种手段的机器面缺口是【实现空白】：约束文本禁 vendored 改版（`AGENTS.md`:51），而 `scripts/verify-zero-core.mjs`:2-45 列举的 C1–C5 里没有"与 upstream 逐字节比对"这一项。缺口本身不改变约束的效力，只改变它的判定方式。
+
+### 3.5 明确非目标：不承诺不是缺口
+
+**当前裁决**：本产品对受管执行边界的承诺范围是「受信同进程工具在受限 Service 或真实 OS 边界下的常规使用方法」。ADR 在 D1 末尾把这条承诺的边界逐字写成十项**明确非目标**（新工具算法、重写 `ToolDefinition`、逐工具 `EffectSet` / 完整效果类型系统、跨平台完全等价、远端云服务内部 I/O 沙箱化、事务回滚、形式化安全证明、消除文件 hardlink 全局别名、所有未知 JS 插件即插即强隔离），其中四项最常在评审里被当成缺口报上来：**工具调用频率不进入架构或信任边界决策**、**无事务回滚**、**无形式化安全证明**、**无跨平台完全等价**。
+
+- 依据：`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:41`（D1 「明确非目标」整句，含末句「工具调用频率不进入架构或信任边界决策」）。
+- 被取代：无。此前各阶段没有把这几项写成产品目标，D1 是第一次把它们显式写成非目标；本条不改写任何早期文档正文。
+
+读法有三条，缺一条就会把非目标读回成待办。第一，**非目标不是"做不到"的自认**，而是范围裁决：以「没实现跨平台完全等价」「没有形式化证明」为由提出的 finding 不成立，除非能指出某条现行裁决**隐含依赖**该项（例如把某条约束的效力建立在"回滚保证"上）。第二，**非目标不能被反向读成放宽**：它只说明不承诺到哪一层，不说明承诺层内可以少做——承诺层内的读 / 写 / 网络边界仍由 A5-NATIVE / A5-BOUNDARY / A5-FALLBACK 三条不变量强制（`ADR.md:45-51`）。第三，**频率这条要单独看**：不受治理的只有「调用得多快」，不是「调用得对不对」；单次调用的准入与 I/O 上界仍在治理面内（`25-single-call-permission.md`、`22-capabilities-and-tool-io.md`），把频率非目标扩张成"调用准入也不管"是缩小约束。
+
+这四项在本卷 §4 的 104 条里**没有对应条目**，不是因为漏收，而是因为它们不是约束：约束是"必须做到"，非目标是"不要求做到"。同理它们也不进 §5 的 48 条无自动判定清单——那一节的对象是"有约束但没有机器面"，不是"没有约束"。
 
 ---
 
@@ -259,10 +270,10 @@ A 类的结构值得注意：自动化率最低的一类，恰好是产品语义
 | --- | --- | --- | --- | --- |
 | B-01 | 1 task = 1 branch = 1 worktree = 1 writer | `AGENTS.md`:12 | 无自动判定 | 无三元组比对腿 |
 | B-02 | 禁 push（用户一次性许可除外） | `AGENTS.md`:53 | 无自动判定 | 远端无脚本判"谁推的" |
-| B-03 | `master` = alpha 线；`stable` = 已裁决 RC | `AGENTS.md`:54 | 无自动判定 | 分支语义不在脚本内 |
+| B-03 | `master` = alpha 线；`stable` = 已裁决 RC | `AGENTS.md`:55 | 无自动判定 | 分支语义不在脚本内 |
 | B-04 | gated 历史禁 force-push | `AGENTS.md`:53 | 无自动判定 | 仓库无 pre-receive 钩子 |
 | B-05 | 冻结分支与冻结锚点不得移动 | `AGENTS.md`:43、`:51` | 无自动判定 | 每轮 `git ls-remote` 人工复核 |
-| B-06 | 不得重写 legacy 历史 | `AGENTS.md`:52 | 无自动判定 | `append-only-log` 不覆盖 legacy |
+| B-06 | 不得重写 legacy 历史 | `AGENTS.md`:53 | 无自动判定 | `append-only-log` 不覆盖 legacy |
 | B-07 | 落后 master 时在草稿态 update-branch（C2） | `docs/ROUTER_RULES.md`:295 | 无自动判定 | 草稿态不同步不会红 |
 | B-08 | Ready 后禁 push（head 冻结） | `docs/ROUTER_RULES.md`:296 | 全自动 | `pr-settlement-gate` 判 settlement 覆盖 head |
 | B-09 | 一次只做一个状态切换 | `docs/ROUTER_RULES.md`:297 | 无自动判定 | 判定丢失无因果脚本 |
@@ -297,20 +308,20 @@ C-01 的判法是"字节前缀等式"：旧内容必须是新内容的字节前�
 | D-02 | 当期计划优先（`ROUTER_RULES` §0） | `docs/ROUTER_RULES.md`:35-49 | 无自动判定 | 同上 |
 | D-03 | 当前合同 = 两键指针 + 不可变快照 | `AGENTS.md`:47、`:67` | 全自动 | `state-freshness` 腿 Q1–Q8 |
 | D-04 | 禁指针与 `graph.yaml#current_contract` 并存 | `scripts/current-authority.mjs`:63 | 全自动 | `state-freshness` 红码 `TWO_CURRENT_AUTHORITY` |
-| D-05 | 指针写唯一入口 `switch-authority` | `dev/engineering/README.md`:32-38 | 全自动 | `state-freshness` + `docs:probe` 判 `phase-*` |
+| D-05 | 指针写唯一入口 `switch-authority` | `dev/engineering/README.md`:33-38 | 全自动 | `state-freshness` + `docs:probe` 判 `phase-*` |
 | D-06 | 快照唯一写入 `publish-authority` | `dev/engineering/README.md`:36-38 | 全自动 | `state-freshness` 判 digest 与指针一致 |
 | D-07 | `registry.yaml` 只写不可推导决策；`current-state.json` 不得手改 | `dev/engineering/README.md`:5-8 | 全自动 | `state-freshness` + `docs:sync --check` |
 | D-08 | `verified_*` 必须有现存 `verification_artifacts` | `scripts/gen-current-state.mjs`:226 | 全自动 | `FAKE_VERIFICATION` → exit 1 |
 | D-09 | 六字段镜像只复制、不解析 | `dev/engineering/README.md`:46-52 | 全自动 | `LEGACY_MIRROR_VALUE` → exit 1 |
 | D-10 | 术语首用与状态词表 | `docs/CONVENTIONS.md`:44-60 | 无自动判定 | 首用无解析器；`docs:probe` 的 `TERMINOLOGY_DEPRECATED` 只读 `docs/terminology.md` 第 4 列（`scripts/doc-checks.mjs`:252-271），不读 `CONVENTIONS.md`:44-60 的 `status` 列 |
 | D-11 | 禁用词：Camel 形式的 member 标识 | `docs/CONVENTIONS.md`:62-64 | 全自动 | `docs:probe` + `docs:sync --check` |
-| D-12 | memo 顶部必须有 dated banner | `AGENTS.md`:56 | 无自动判定 | 无腿或脚本判；`scripts/check-temporary-markers.mjs`:22-28 的 memo 豁免 (b) 只跳过路径扫描，不要求 dated banner |
+| D-12 | memo 顶部必须有 dated banner | `AGENTS.md`:57 | 无自动判定 | 无腿或脚本判；`scripts/check-temporary-markers.mjs`:22-28 的 memo 豁免 (b) 只跳过路径扫描，不要求 dated banner |
 | D-13 | 标识唯一 + 引用可解析 | `docs/CONVENTIONS.md`:84-96 | 全自动 | `docs:probe` 判 `id-uniqueness`（`scripts/docs-probe.mjs`:223） |
 | D-14 | 计划缺项先补计划，禁口头约定替代 | `docs/ROUTER_RULES.md`:49 | 无自动判定 | 无解析器 |
 | D-15 | 文档是快照而非权威，冲突当轮修正 | `AGENTS.md`:91 | 无自动判定 | `docs:sync` 只判可推导视图一致 |
-| D-16 | `AGENTS.md` 不保留 SHA 副本 | `AGENTS.md`:1-2、`:22` | 全自动 | `state-freshness` Q6 判 `phase-baseline-ref`（`scripts/ci-pr-gate.mjs`:424-432） |
+| D-16 | `AGENTS.md` 不保留 SHA 副本 | `AGENTS.md`:1-2、`:23` | 全自动 | `state-freshness` Q6 判 `phase-baseline-ref`（`scripts/ci-pr-gate.mjs`:424-432） |
 
-D 类的 10 条全自动分落在三个判定面上：权威指针三脚本——`scripts/current-authority.mjs` 读、`scripts/switch-authority.mjs` 写指针、`scripts/publish-authority.mjs` 写快照（`dev/engineering/README.md`:32-38）；`docs:probe` 的 `id-uniqueness`（`scripts/docs-probe.mjs`:223）；`state-freshness` 的 Q6（`scripts/ci-pr-gate.mjs`:424-432）。唯一读入口 + 唯一写入口 + 不可变快照，使"指针指向谁"成为可判的字节事实，而不是可争议的约定。
+D 类的 10 条全自动分落在三个判定面上：权威指针三脚本——`scripts/current-authority.mjs` 读、`scripts/switch-authority.mjs` 写指针、`scripts/publish-authority.mjs` 写快照（`dev/engineering/README.md`:33-38）；`docs:probe` 的 `id-uniqueness`（`scripts/docs-probe.mjs`:223）；`state-freshness` 的 Q6（`scripts/ci-pr-gate.mjs`:424-432）。唯一读入口 + 唯一写入口 + 不可变快照，使"指针指向谁"成为可判的字节事实，而不是可争议的约定。
 
 ### 4.5 E · 门禁与证据（19 条）
 
@@ -324,7 +335,7 @@ D 类的 10 条全自动分落在三个判定面上：权威指针三脚本—�
 | E-06 | refused 双向校验（说了没拒 / 拒了没说） | `scripts/ci-pr-gate.mjs`:1412-1432 | 全自动 | `--check-transcript` |
 | E-07 | refused 合法仅当显式 `--allow-refused <leg>` | `scripts/ci-pr-gate.mjs`:692-699 | 全自动 | 策略表外的 leg 不能声明 |
 | E-08 | refused 在最终裁决里折算为 fail | `scripts/ci-pr-gate.mjs`:692-699 | 全自动 | 折算后计数核对 |
-| E-09 | 四裁决词表（通过/补充/阻塞/投机通过） | `docs/ROUTER_RULES.md`:160-167 | 无自动判定 | 评审结论无解析器；台账靠人记 |
+| E-09 | 四裁决词表（通过/补充/阻塞/投机通过） | `docs/ROUTER_RULES.md`:161-167 | 无自动判定 | 评审结论无解析器；台账靠人记 |
 | E-10 | census 默认可选、`--full` 下必需 | `scripts/ci-pr-gate.mjs`:189 | 全自动 | `OPTIONAL_BY_DEFAULT` |
 | E-11 | transcript 文件名的净化规则 | `scripts/ci-pr-gate.mjs`:774-786 | 全自动 | `--self-test` 自测不安全路径 |
 | E-12 | 证据单文件 1 MiB 上限 | `scripts/eb3-evidence-guard.mjs`:82 | 全自动 | `eb3-evidence-guard` exit 1 |
@@ -345,8 +356,8 @@ E-17 的约束原文引自脚本注释而非规范正文：`§8.5.1`–`§8.5.5`
 | 编号 | 约束要点 | 来源锚点 | 自动判定 | 判定工具/依赖 |
 | --- | --- | --- | --- | --- |
 | F-01 | 一切运行时验证用专用测试实例，绝不碰 :3080 | `docs/TEST_METHODS.md`:3-5、`:53` | 无自动判定 | 常量 + 拒答文案，无腿 |
-| F-02 | 只允许 pristine upstream 作测试运行时源码 | `AGENTS.md`:44 | 无自动判定 | 无腿校验被 boot 的树是否 pristine |
-| F-03 | 基线 pin 唯一来源 `tests/paths.mjs`，禁硬编码代次 | `AGENTS.md`:44 | 无自动判定 | 无 lint 规则禁字面量 SHA |
+| F-02 | 只允许 pristine upstream 作测试运行时源码 | `AGENTS.md`:45 | 无自动判定 | 无腿校验被 boot 的树是否 pristine |
+| F-03 | 基线 pin 唯一来源 `tests/paths.mjs`，禁硬编码代次 | `AGENTS.md`:45 | 无自动判定 | 无 lint 规则禁字面量 SHA |
 | F-04 | DSH_HOME 必须在会话工作区内 | `docs/TEST_METHODS.md`:13 | 无自动判定 | 沙箱拒绝 ≠ 门禁判定 |
 | F-05 | 端口族（3180-3199 / 3491-3500 / 13000-13099 / 13100-13199） | `tests/paths.mjs`:118-131 | 无自动判定 | 常量是数据；无腿校验实际绑定 |
 | F-06 | 3180 不租给 World | `tests/paths.mjs`:96-99 | 无自动判定 | 常量 + 注释表达规则 |
@@ -378,11 +389,11 @@ pristine 运行时落在 `tests/deepseek-harness-test-use`；另有两条同时�
 | G-03 | 醒后检查任务实际落点 | `AGENTS.md`:59 | 无自动判定 | 同上 |
 | G-04 | 禁"本轮无进展"式短轮次 | `AGENTS.md`:60 | 无自动判定 | 同上 |
 | G-05 | 同一 PR 连续 3 轮 review 未收敛 → 阻塞 | `docs/ROUTER_RULES.md`:44、`:129` | 无自动判定 | 无轮次计数脚本 |
-| G-06 | 评审独立性：审查者不得参与本 PR 实现 | `docs/ROUTER_RULES.md`:150-152 | 无自动判定 | settlement 只判覆盖，不判身份 |
+| G-06 | 评审独立性：审查者不得参与本 PR 实现 | `docs/ROUTER_RULES.md`:151-152 | 无自动判定 | settlement 只判覆盖，不判身份 |
 | G-07 | 不得自行关闭用户 issue | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:490 | 无自动判定 | GitHub 侧无检查 |
 | G-08 | 会话/子任务开始必读三份文档（含 workflow 代理） | `AGENTS.md`:16 | 无自动判定 | 无痕迹可检 |
 | G-09 | 文件所有权：每个任务只有一个 writer | `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:315-324 | 无自动判定 | 无 CODEOWNERS 式检查 |
-| G-10 | `docs/plans/active/` 禁 worker 改动 | `AGENTS.md`:30 | 无自动判定 | 计划所有权靠人守 |
+| G-10 | `docs/plans/active/` 禁 worker 改动 | `AGENTS.md`:31 | 无自动判定 | 计划所有权靠人守 |
 | G-11 | 分档执行，大改动先出计划 PR | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:486-489 | 无自动判定 | "是否夹带"需人判 diff |
 | G-12 | 裁决落地：写执行日志 + `STATUS.md` | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:485 | 部分 | `append-only-log` 判只追加，不判内容 |
 
@@ -494,7 +505,7 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 
 ## 6. 证据边界
 
-1. **v4 报告的锚点行号与本卷基线有系统性漂移，本文未复现 v4 的原始行号。** 例：`AGENTS.md` 红线首条 v4 引 `:52`，本卷引 `:50`；目录表的 `docs/plans/active/` 行 v4 引 `:34`，本卷引 `:30`；`docs/ROUTER_RULES.md` 的 PR 协议区 v4 引 `:281-284`，本卷引 `:292-300`。凡与 v4 不一致处，本卷一律按 `CANON.md` §8 声明的行号快照取，逐条回读过一次。
+1. **v4 报告的锚点行号与本卷基线有系统性漂移，本文未复现 v4 的原始行号。** 例：`AGENTS.md` 红线首条 v4 引 `:53`，本卷引 `:51`；目录表的 `docs/plans/active/` 行 v4 引 `:34`，本卷引 `:31`；`docs/ROUTER_RULES.md` 的 PR 协议区 v4 引 `:281-284`，本卷引 `:292-300`。凡与 v4 不一致处，本卷一律按 `CANON.md` §8 声明的行号快照取，逐条回读过一次。
 2. **A-07 的"最好的替代"只在两处读到。** `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 与当期计划 `:14-26`，未在第三处复核其完整措辞。
 3. **E-17 的约束原文引自脚本注释。** `§8.5.1`–`§8.5.5` 的规范正文不在本仓库，只在 `scripts/pr-settlement-gate.mjs`:194-197 以注释形式被引用；其正本位置未能定位。
 4. **D-11 的禁用词未逐字复写。** 逐字形式在 `docs/CONVENTIONS.md`:62-64，并由机器读表强制；本文只陈述到"Camel 形式的 member 标识"这一层。`docs/terminology.md` 的机器读表本身未打开核对。
@@ -507,5 +518,5 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 11. **未核对 `packages/tools` 与产品侧的 15 个工具实现。** 本文不需要该数字；若读者需要工具面约束，见 `22-capabilities-and-tool-io.md`。
 12. **A-06 的"vendored 副本"无独立扫描面。** 五种 patch 手段中第五种（vendored 改版）在 `scripts/verify-zero-core.mjs` 里没有对应检查项；本文据此说它有机器面缺口，这一判断依据的是脚本头部列举的 C1–C5 不含该面，而非发现了某个被禁用的检查。
 13. **R3 登记表的"退出条件"是声明，不是验证。** `dev/engineering/forked-upstream-plugins.yaml` 的每条退出条件都由人写成散文，扫描器只判它非空且不是 `none`/`n/a`/`tbd`（`scripts/verify-zero-core.mjs`:737）；"这个退出条件是否真的可达"仍是 reviewer 的判断面，没有任何机器读得懂那句英文。
-14. **旧 token 只活在冻结层、历史条目与代码注释里，不在生效表述里。** 改写面 = 规范性/读者面：`AGENTS.md`:6、`docs/ROUTER_RULES.md`:47、`docs/design/**`、根 `README.md`、`docs/CONVENTIONS.md`:80、`docs/INSTALL.md`:19、`docs/RELEASE.md`、`docs/TEST_METHODS.md`:142、`docs/PREVIEW-STOP-SEMANTICS.md`:8、`docs/RECOVERY.md`:91、`docs/TRIAL-GUIDE.md`:291、7 个 `packages/*/README.md` 与根 `package.json:5` 的包描述；这些位置只把旧 token 用作「已退役」的引用。原样保留面 = `docs/plans/**`（含 ADR §D6 的 `:83`）、`docs/STATUS.md` 的 dated 条目、`dev/agent-workflow/**`、`docs/trial/**`、`docs/repairs/**`、`docs/contracts/**`、`docs/alpha2-capability-completion-code-review.md`，以及 `packages/**/src`、`tests/**`、`scripts/**` 里的注释。截至 2026-12-09 全仓仍有 1813 个文件带该 token（`dev/agent-workflow/**` 1624、`docs/**` 96、`tests/**` 68、`packages/**` 22、`scripts/**` 1，`.github/**` 0）。**没有做全仓替换**：其中绝大多数是证据与历史，删改等于改写记录；代码注释不构成放行依据（判红的是 `scripts/verify-zero-core.mjs` 与 `AGENTS.md`:50 的红线），逐条改写只会把教义变更混进实现改动里。
+14. **旧 token 只活在冻结层、历史条目与代码注释里，不在生效表述里。** 改写面 = 规范性/读者面：`AGENTS.md`:6、`docs/ROUTER_RULES.md`:47、`docs/design/**`、根 `README.md`、`docs/CONVENTIONS.md`:80、`docs/INSTALL.md`:19、`docs/RELEASE.md`、`docs/TEST_METHODS.md`:142、`docs/PREVIEW-STOP-SEMANTICS.md`:8、`docs/RECOVERY.md`:91、`docs/TRIAL-GUIDE.md`:291、7 个 `packages/*/README.md` 与根 `package.json:5` 的包描述；这些位置只把旧 token 用作「已退役」的引用。原样保留面 = `docs/plans/**`（含 ADR §D6 的 `:83`）、`docs/STATUS.md` 的 dated 条目、`dev/agent-workflow/**`、`docs/trial/**`、`docs/repairs/**`、`docs/contracts/**`、`docs/alpha2-capability-completion-code-review.md`，以及 `packages/**/src`、`tests/**`、`scripts/**` 里的注释。截至 2026-12-09 全仓仍有 1813 个文件带该 token（`dev/agent-workflow/**` 1624、`docs/**` 96、`tests/**` 68、`packages/**` 22、`scripts/**` 1，`.github/**` 0）。**没有做全仓替换**：其中绝大多数是证据与历史，删改等于改写记录；代码注释不构成放行依据（判红的是 `scripts/verify-zero-core.mjs` 与 `AGENTS.md`:51 的红线），逐条改写只会把教义变更混进实现改动里。
 15. **C4a 的测试运行时例外只核到当前唯一实例。** 例外判据（测试段 + 目标落在 `tests/deepseek-harness-test-use` 内）由 `scripts/verify-zero-core.mjs`:414-425 给出，当前树上命中 1 个文件 6 条 import；是否有别的分支或分支外工作树存在同类但不满足判据的形状，未核。

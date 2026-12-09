@@ -117,8 +117,8 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 
 ### 2.1 逐条说明
 
-- **IS-15**：判"未设计"只需证明"语义裁决 → 键名裁决 → 形状裁决"这条链缺一环。此处缺的是键名与条目形状两层，代码侧 `:87` 的常量是这两个名字的唯一来源。
-- **IS-16**：条目闭合为两键（`:90`），接口在 `:184-188`。注释 `:74-81` 自述"REUSE, NOT A SECOND LANGUAGE"，即复用 `toolBindings[].io` 的词汇——这说明形状是从相邻族借来的，不是新裁决的。
+- **IS-15**：判"未设计"只需证明"语义裁决 → 键名裁决 → 形状裁决"这条链缺一环。此处缺的是键名与条目形状两层，代码侧 `blueprint-v4.ts:87` 的常量是这两个名字的唯一来源。
+- **IS-16**：条目闭合为两键（`blueprint-v4.ts:90`），接口在 `:184-188`。注释 `:74-81` 自述"REUSE, NOT A SECOND LANGUAGE"，即复用 `toolBindings[].io` 的词汇——这说明形状是从相邻族借来的，不是新裁决的。
 - **IS-17**：设计侧给的是"Team/Leader/MemberTemplate 三级 requirements"的语义与"v1 reader 不变"的裁决，键名不在其中。代码侧 `schema.ts:394-397` 接受该键，`validate.ts:1435-1440` 仅在 `schemaVersion >= 2` 时取数组。
 - **IS-18**：架构只给一句"PolicyState 不引用不存在的字段"，条目形状（`id` / `description` / `fields`）与 `id` 唯一性规则都不在其中。代码侧三件事分三处：`:1590-1591` 只取数组，闭合字段集由 `:1596` 的 `assertNoUnknownFields` 施加，`id` 必填由 `:1597` 的 `requireField` 施加。
 - **IS-19**：`:445-457` 的白名单不含 `teamRequirements`，也不含任何 v3/v4/v5 新族。因此后加字段无法被 policy state 引用——这是白名单未随代际扩展的直接后果。设计侧没有任何规定这条白名单是否随代际扩展：v4 ADR 的增量清单只写 `toolBindings` 一族，Architecture 的强校验清单对 PolicyState 只有"不引用不存在的字段"一句。故记"未设计"，不记"不符"——不存在可指认的相反裁决。
@@ -162,16 +162,16 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 | IS-38 | 统一 admission kernel 应被调用 | 全仓无生产 import（仅 `diag-call-chain.mjs` 的路径表与注释） | 未接线 | 实测 |
 | IS-39 | per-effect 合法性 + 批量全或无应生效 | `approval-case.ts` 存在且完整，无生产 import | 未接线 | 实测 |
 | IS-40 | assurance 等级须运行时先验 | `assurance-runtime.ts` 无生产 import | 未接线 | 实测 |
-| IS-41 | `packages/permission/**` 必须 SPLIT，不得当作 Team 必备基座（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055` 标题、`:1180` 分类表；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:870`） | `ls packages` 得九个顶层包，无 `permission`（`03-rejected-designs.md:391-395`） | 符合 | 实测 |
+| IS-41 | `packages/permission/**` 必须 SPLIT，不得当作 Team 必备基座（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055` 标题、`:1180` 分类表；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:870`） | `ls packages` 得九个顶层包，无 `permission`（`03-rejected-designs.md:392-395`） | 符合 | 实测 |
 | IS-42 | 权限实现按层分散在 `packages/{domain,runtime,tools}`，不集中到单一包（`03-rejected-designs.md:396-400`） | 权限文件分布在 `runtime/operation-permission/`、`permission-governance/`、`permission-lifecycle/`、`permission-notification/`、`src/plugin/permission-plane.ts`、`vnext/overlay-decision.mjs`、`effective-policy/`、`governance/`，管理面另有 `client/src/model/permission-administration.ts` | 符合 | 实测 |
 | IS-43 | 编译入口应只有一个（`product-assembly.ts:23` 模块头称其为 the ONE 编译入口） | 直接标识符检索只命中 `product-assembly.ts:109` 导入、`:1379` 调用 | 证据不足 | 实测 |
 | IS-44 | 持久规则只应 REMOVE，不应放大 | `overlay-decision.mjs:2-9`、`:52`、`:55` 三处一致 | 符合 | 静态阅读 |
-| IS-45 | 持久规则在提交成功后取得权威：设计把提交路径写成"读最新快照并 CAS → 构建计划全量快照 → 追加"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:340-349`），并写"PermissionOverlay authority appears only after successful commit"（`:1007`） | 活路径叠层只表达 deny：`overlay-decision.mjs:31-37` 写"A durable ALLOW can never widen the compiled lane"（模型差异，非缺接线） | 不符 | 静态阅读 |
+| IS-45 | 持久规则在提交成功后取得权威：设计把提交路径写成"读最新快照并 CAS → 构建计划全量快照 → 追加"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:341-349`），并写"PermissionOverlay authority appears only after successful commit"（`:1007`） | 活路径叠层只表达 deny：`overlay-decision.mjs:31-37` 写"A durable ALLOW can never widen the compiled lane"（模型差异，非缺接线） | 不符 | 静态阅读 |
 | IS-46 | 成员创建应有唯一铸造点 | `roster.ts:140` 无生产调用方（调用方仅 testkit 与测试） | 未接线 | 实测 |
 
 ### 4.1 逐条说明
 
-- **IS-31/IS-32**：接口把权限面拆成三部分——`currentCallFacts`（可选）、`mutation`（写）、`decisions`（读）。`decisions` 的实现由 `createPermissionDecisionLane` 在装配处注入，`:283` 是对象字面量里的键。接口与装配都齐，这是判"符合"的依据。
+- **IS-31/IS-32**：接口把权限面拆成三部分——`currentCallFacts`（可选）、`mutation`（写）、`decisions`（读）。`decisions` 的实现由 `createPermissionDecisionLane` 在装配处注入，`permission-plane.ts:283` 是对象字面量里的键。接口与装配都齐，这是判"符合"的依据。
 - **IS-33**：检索 `.decisions.decide` 共 32 处命中，全在 `packages/runtime/test/` 下三个文件：`a3p4-permission-lifecycle-e2e.test.ts`（21 处）、`a3p4-pr4-production-entry-regression.test.ts`（10 处）、`a4p7-live-descendant-authority.test.ts`（1 处）；`packages/` 生产目录为零。这是"已造好、未插上"的典型形态，故记未接线而非不符。
 - **IS-34**：`root.ts:931` 的注释原文断言"the live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"。这是本树里唯一声称"活路径会读它"的文字，而同一检索否证了这句话。两者只能有一个成立，故记不符。
 - **IS-35**：`find packages/runtime/tool-admission -name '*.ts'` 得六个模块：`admission-kernel.ts`、`approval-case.ts`、`assurance-runtime.ts`、`clock.ts`、`grant-mint.ts`、`index.ts`，另有 `README.md`。模块齐备这一事实本身为实测。
@@ -179,11 +179,11 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 - **IS-37**：判"部分"而非"未接线"的原因是区分了粒度：`grant-mint.ts` 被包外的 `live/ptc-escalation-row.mjs:85` **按文件**直接导入（不是按 barrel），而 `host.ts:2749-2750` 在 `glue.createPtcEscalationRouter` 存在时装配该行，`agent-bindings.mjs:440` 转出该工厂。可达性因此取决于注入的 glue，不以静态阅读定论。
 - **IS-37 的准确表述**：因此"整包零生产调用"是不准确的。准确的说法是：**barrel 零导入，`grant-mint` 一个模块经 PTC 升级行可达，其余五个模块无生产导入方**。
 - **IS-38/IS-39/IS-40**：三者的检索结果相同——除 `scripts/diag-call-chain.mjs` 的路径表（`:101-102`、`:115-116`）与注释外，`admission-kernel.ts` / `approval-case.ts` / `assurance-runtime.ts` 无生产导入方。`admission-kernel.ts:117-128` 内部导入 `clock.js`、`assurance-runtime.js`、`approval-case.js`、`grant-mint.js`，即内核是全包的汇合点，但汇合点本身也没有外部调用方。
-- **IS-41**：冻结计划把该路径的处置写成 `SPLIT`，并有一节专名标题"`packages/permission/**`：必须 SPLIT，不得误当 Team"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、分类表 `:1180`）；TaskDecomposition 的 P1-T2 目标是把该路径归为 downstream generic capability 而非 Team mandatory substrate（`:870`）。"单一 `packages/permission/**` 作为 Team 权限落点"已在 `03-rejected-designs.md:374-400` 记为被否决主张。本仓 `ls packages` 得九个顶层包（client/contracts/domain/legacy/remote/runtime/storage/testkit/tools），无 `permission`，即设计要求的 SPLIT 形态。
+- **IS-41**：冻结计划把该路径的处置写成 `SPLIT`，并有一节专名标题"`packages/permission/**`：必须 SPLIT，不得误当 Team"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、分类表 `:1180`）；TaskDecomposition 的 P1-T2 目标是把该路径归为 downstream generic capability 而非 Team mandatory substrate（`:870`）。"单一 `packages/permission/**` 作为 Team 权限落点"已在 `03-rejected-designs.md:375-400` 记为被否决主张。本仓 `ls packages` 得九个顶层包（client/contracts/domain/legacy/remote/runtime/storage/testkit/tools），无 `permission`，即设计要求的 SPLIT 形态。
 - **IS-42**：文件名检索（生产、非测试、非 `dist`）的分布就是设计要求的"按层分散"：`packages/runtime/` 下四个 permission 功能目录（`operation-permission/`、`permission-governance/`、`permission-lifecycle/`、`permission-notification/`）、`packages/runtime/src/plugin/`（`permission-plane.ts`、`s6-live-overlay.ts`、`vnext/overlay-decision.mjs`）、`packages/runtime/effective-policy/` 与 `governance/`，管理面另有 `packages/client/src/model/permission-administration.ts`。`03-rejected-designs.md:393-395` 的收束句正是"Team 侧权限实现落在 `packages/{domain,runtime,tools}` 三处"。本条只断言"分散"这一可测事实，不断言具体处数；client 侧那一件是管理界面模型，不计入三处。
 - **IS-43**：已查的是直接标识符检索——`packages/`、`scripts/`、`tests/` 下 `*.ts` / `*.mjs`（排除 `dist/` 与 `node_modules/`）中 `compileMemberPolicy` 的命中：`product-assembly.ts:109` 导入、`:1379` 调用，`member-io-policy/src/index.ts:16` 再导出，其余命中在测试文件；`live/a5sf-governed-realm.mjs:33` 与 `product-assembly.ts:23` 是注释提及。缺的是三层事实，缺任一层都不能断言"只有一个"：`packages/runtime/dist/` 的编译产物、经 barrel 再导出后的别名调用、运行期动态 import 拼出的模块图。故记证据不足，不作真假判定。
 - **IS-44**：`overlay-decision.mjs:2-9` 的模块头写"it can REMOVE authority, never grant it"，`:52` 的策略默认值是 `allow`，`:55` 的空视图是空 `deny` 列表。三处一致，故记符合。
-- **IS-45**：与 IS-44 不矛盾，两者是同一模块的两个方向——模块作者有意只做限制器（IS-44 符合），其后果是持久 allow 在决策侧没有效果（IS-45 不符）。`overlay-decision.mjs:31-37` 把这条后果写成契约："the admission port's contract is deny | no-opinion | undefined … A durable ALLOW can never widen the compiled lane"；设计侧的提交路径是"读最新快照并 CAS → 构建计划全量快照 → 追加"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:340-349`），并把"提交成功"写成持久规则取得权威的时点：`PermissionOverlay authority appears only after successful commit`（`:1007`）。因此这是设计断言与实现契约之间的相反事实，起因是编译期上界与运行时规则两种模型并存，不是构件缺接线；持久 allow 生效的路径是重新编译绑定，叠层不表达它。
+- **IS-45**：与 IS-44 不矛盾，两者是同一模块的两个方向——模块作者有意只做限制器（IS-44 符合），其后果是持久 allow 在决策侧没有效果（IS-45 不符）。`overlay-decision.mjs:31-37` 把这条后果写成契约："the admission port's contract is deny | no-opinion | undefined … A durable ALLOW can never widen the compiled lane"；设计侧的提交路径是"读最新快照并 CAS → 构建计划全量快照 → 追加"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:341-349`），并把"提交成功"写成持久规则取得权威的时点：`PermissionOverlay authority appears only after successful commit`（`:1007`）。因此这是设计断言与实现契约之间的相反事实，起因是编译期上界与运行时规则两种模型并存，不是构件缺接线；持久 allow 生效的路径是重新编译绑定，叠层不表达它。
 - **IS-46**：`roster.ts:140` 是领域层唯一铸造点，调用方只有 `packages/testkit/domain/src/scenario.ts:155`、`packages/testkit/test/**`（`t6-3-lifecycle-matrix.test.ts:69`、`t6-7-fresh-per-delegation.test.ts:214/243/265`、`t6-9-negative-matrix.test.ts:138/294/307`）与 `packages/domain/test/**`，全为测试、未接线。真实写路径在存储供给链（IS-47），两者都叫"创建成员"但承担不同不变量。
 
 ## 5. 生命周期与存储（IS-47–IS-55）
@@ -202,7 +202,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 
 ### 5.1 逐条说明
 
-- **IS-47**：`ensureMemberRecord` 定义在 `:522`，在 `:389`（既有 child 分支）与 `:404`（新 child 分支）各调一次。这是"记录必须先于绑定存在"的实现点。
+- **IS-47**：`ensureMemberRecord` 定义在 `coordinator.ts:522`，在 `:389`（既有 child 分支）与 `:404`（新 child 分支）各调一次。这是"记录必须先于绑定存在"的实现点。
 - **IS-48**：check-then-apply 排除的是"同一 (root, instance) 被重新指向另一个 child"，错误文案在 `:526-530` 写明"the durable child is never re-pointed"；同 child 直接 `return`（`:532`）表示"已应用一次，不再重写"。
 - **IS-49**：`repositories/member-instances.ts:61` 调 `createMemberInstanceRecord`，即仓储层用的是契约层 DTO 工厂，不是领域层铸造点。这是 IS-46 的对照事实。
 - **IS-50**：`TEAM_DOMAIN_NAME = 'team_domain'` 是域名字的唯一来源，存储以该名字开域。
@@ -356,7 +356,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 ### 10.5 IS-45：持久 allow 的决策侧效果
 
 - 代码契约（`overlay-decision.mjs:31-37`）逐字含：`` `ask` and `allow` overlay rules are not expressed here `` 与 `A durable ALLOW can never widen the compiled lane`。
-- 设计断言（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:340-349`）：§8.2 把持久规则提交写成"读最新快照 + CAS → 构建计划中的全量快照 → 追加"，并在 `:1007` 写 `PermissionOverlay authority appears only after successful commit`——提交成功即取得权威。
+- 设计断言（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:341-349`）：§8.2 把持久规则提交写成"读最新快照 + CAS → 构建计划中的全量快照 → 追加"，并在 `:1007` 写 `PermissionOverlay authority appears only after successful commit`——提交成功即取得权威。
 - 排斥点："持久 allow 即时生效"与"ALLOW 永不放大编译车道上界"互斥，相反事实成立，故记不符。但成因是两种模型混用而非构件缺接线，因此不记未接线。
 
 ## 11. 同名不同义的说明（不是改名表）
@@ -364,7 +364,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 本节说明本文用到的术语在设计侧与代码侧各自指什么，**不是旧名→新名的改名对照**：没有一条给出"设计侧的 A 换成代码侧的 B"这种替换关系，凡标"两侧不同义"的，正是要防止把两个东西当成同一个断言。
 
 - **声明面 / 编译 / 判定**：三词两侧同义。声明面是蓝图里作者写下的层（`schema.ts:241` 起的闭合表）；编译是把声明折成判定期可用的绑定（`compile.ts:87` 的 `compileMemberPolicy`、`:115` 取上界）；判定是单次调用得到 allow/ask/deny（`permission-plane.ts:283` 装配的 `decisions`，无生产调用方，见 IS-33）。
-- **持久规则**：两侧不同义，且这一点不能靠"术语不同"消解。设计侧是"追加式快照 + 代数"，快照规则可带 `allow`/`ask`/`deny` 三种 effect（提交路径 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:340-349`；effect 集合 `packages/storage/schema/permission-overlay.ts:127`）；代码侧活路径叠层只承载 deny（`overlay-decision.mjs:52`、`:55` 的 deny-only 视图），allow 与 ask 不在其中表达。两种含义的差就是 IS-45 的相反事实。
+- **持久规则**：两侧不同义，且这一点不能靠"术语不同"消解。设计侧是"追加式快照 + 代数"，快照规则可带 `allow`/`ask`/`deny` 三种 effect（提交路径 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:341-349`；effect 集合 `packages/storage/schema/permission-overlay.ts:127`）；代码侧活路径叠层只承载 deny（`overlay-decision.mjs:52`、`:55` 的 deny-only 视图），allow 与 ask 不在其中表达。两种含义的差就是 IS-45 的相反事实。
 - **权限上界**：两侧同义，载体是 `validate.ts:1574-1587` 对 `permissionMutationEnvelope` / `teamHardEnvelope` 两份 envelope 的校验。它指每规则上限 `{operationClass, matcher, maximumEffect}`，**不是** §3 的操作令牌族。
 - **操作令牌 envelope**：设计侧是 Team 自治边界与成员操作集合，代码侧是 `teamEnvelope` / `memberEnvelopes` 两族，读点落在 `admission/envelope.ts:100`、`:104`、`:111`、`:205`、`:207`、`:213` 与 `activation/checks.ts:573`、`:575`、`:578`（IS-24/25）。两者与"权限上界"同处一个 schema，但互不读、无变换（`schema.ts:260-270`）。
 - **I/O 上界**：两侧同义，族名在 `blueprint-v4.ts:87`，解析在 `compile.ts:115`。
