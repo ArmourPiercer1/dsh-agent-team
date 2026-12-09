@@ -249,7 +249,7 @@ Q4 是 R3 之后新增的一问，它回答的是另一类事实：**没有改�
 2. **公开 provide。** 本行对外只提供两个名字：`teamRoot`（`host.ts:4021`）与 `TEAM_ARTIFACT_AUTHORITY_SERVICE`（`host.ts:4031`）。两者都是本仓自己的服务名，不是对宿主命名空间的占用。
 3. **复用 upstream row。** 直接以包名挂载宿主自己的行，例如 `@deepseek-ai/dsh-tool-bash`（`cordis.patch.yml:365-367`）与持久定义 `@deepseek-ai/dsh-tool-bash-persistent`（`:378-380`）。复用不产生登记行：没有行被关闭，也没有实现被替换。
 4. **关闭 upstream row 并插入 Team 行。** `disabled: true`（`cordis.patch.yml`:49-50）是减法；同一 assembly 里的 `team-spill-local`（`:730-731`）是加法。两者成对时是 R3 的 mode B，必须有一条登记行与退出条件（`dev/engineering/forked-upstream-plugins.yaml`）。
-5. **在 Member 隔离域里换服务实现。** `root.isolate('<service>', label)` 是公开 seam：`fs`（`packages/runtime/team-services/src/install.ts`:499）、`subprocess`（`:507`）、`web`（`:513`）、`terminals`（`:519`）各在自己的隔离域内被替换，宿主文件不动。四条都是 R3 的 mode A2。
+5. **在 Member 隔离域里换服务实现。** `root.isolate('<service>', label)` 是公开 seam：`fs`（`packages/runtime/team-services/src/install.ts`:499）、`subprocess`（`:507`）、`web`（`:513`）、`terminals`（`:519`）各在自己的隔离域内被替换，宿主文件不动。同一个 isolate 面也是 A1 的工具装配 seam：中心在每 agent 的隔离 provider realm 内挂载宿主自己的原生工具模块（`ctx.isolate('fs')` → 重挂 `@deepseek-ai/dsh-tool-fs` 等），不写工具体、不接管 dispatch；中心因此只拥有两件东西——绑定装配器与原生 dispatch seam 处的准入点，既有权威（`member-io-policy` 的编译、调用与审批接管）不被复制（`docs/plans/memo/ute-p0-20261121/07-A1-SEAM-DECISION.md:42-66`、`docs/plans/memo/ute-p0-20261121/08-CENTRE-COMPOSITION.md:1-6`）。四条都是 R3 的 mode A2。
 6. **peer 声明。** 宿主版本以精确枚举出现在 `engines.dsh`（`package.json:10`）与各 `@deepseek-ai/*` peer（`package.json:65-66` 起）。
 7. **生成段。** 预设基座由脚本生成，文件头写明 "do not edit by hand"（`cordis.patch.yml:476-480`）。
 

@@ -471,6 +471,12 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 
 【实现空白】把脚本内容变成可审批的对象需要先有一个能表达"脚本文本"的资源形状，而 `L1` 的 `permissions` 语法只有资源匹配与 effect，没有正文谓词（本卷第 3 节）；这一层形状目前不存在，故本条不是"接线即可"的缺口。
 
+## 13 审批不扩张硬上界
+
+「审批」这一层能做的只有一件被明写的事：把某个 reviewer 的可批准集合**收窄**，而不是把任何上界抬高。`narrowingForApproval`（`packages/domain/authority-envelope/src/authority-envelope.ts:524-538`）的三种结果里没有「授予」这一档——`no-match` 返回 identity（`:533-534`），`matched` 返回 `decided(outcome.effect, ...)`，而那个 effect 只能是规则写下的收窄量；§9.1 的对照表把这条写成「审批平面只 LOWER，不 RAISE」。所以一次批准落地之后，实际生效的仍是 §6.5 那条包含式 `EffectiveIo ⊆ MemberCeiling(member) ∩ ToolRestriction(member, tool)`（`packages/runtime/member-io-policy/src/compile.ts:170-171`）：**审批不改写硬上界，硬上界也不因审批而重算**。这就是 T5 #2 的正文承载（台账 = `docs/design/04-decision-register.md:167`；出处 = `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:17-18`@2026-11-02，owner）——原文两句：审批只决定「是否允许执行」，不改写硬上界；批准后仍可能被 I/O 上界拒绝，且必须给出正确诊断。本卷的词汇里「正确诊断」有精确含义：拒绝必须是某个承载者的某个载体的判词（§11.4 的最后一条推论），不是一句「系统不让」。
+
+由此得到第二句，即 T5 #4 的正文承载（台账 = `docs/design/04-decision-register.md:169`；出处 = `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:38`、`:61` 与 `ARCHITECTURE.md:33`@2026-11-03）：**调用准入与 I/O 硬上界是两个平面**。Alpha.4 原有的工具 `allow/ask/deny`、ApprovalCase、权限范围变更与单次审批继续作调用准入的来源；批准一次工具调用不等于扩张 Member/Tool I/O 硬上界；合法的硬上界变更只能走明确授权的策略变更并生成新代际（在层模型里就是 L1 的蓝图声明或 L2 的耐久变更，见 §3/§4），不存在第三条「批着批着就长大了」的路径。两个平面在层模型上不重合：准入问「这次调用该不该发生」（L3），硬上界问「这次调用的字节与进程怎么落地」（L4，§6.6），所以「批准即授权」在这个模型里没有落点。被取代的读法：把审批通过与权限扩张读成同一件事——`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md` 的 `A1-4` 已点名否决（具体操作审批平面 = 只收窄；耐久变更/扩张平面 = 无匹配规则即无扩张权）。
+
 ## 证据边界
 
 以下是本文**没能**亲自核实、或核实后与常见引用路径不符的部分，逐条给出原因与复查位置。

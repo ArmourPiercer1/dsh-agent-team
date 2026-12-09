@@ -412,7 +412,7 @@ CAS 失败的含义是"调用方基于的耐久状态已经过时"，不是"操�
 
 ### 5.6 进程内缓存与 cold-safe 重建
 
-进程内的 registry / activation / pending / progress 四类 Map 只是缓存，不是权威：权威始终是 `TeamDomain` 的耐久行。
+进程内的 registry / activation / pending / progress 四类 Map 只是缓存，不是权威：权威始终是 `TeamDomain` 的耐久行。耐久权威只有一处，所以授权事实不另建账本：`consumeOnce()` 同步预留 Grant ID，PA↔Control 身份桥接只有一个权威，`requestToken` 不是耐久事实、跨重启按 `turn/step/callId` 关联（`docs/plans/memo/ute-p0-20261121/08-CENTRE-COMPOSITION.md:42-46`）；backend restart 之后，Team-managed Session 的写所有权不交给普通 `SessionController` 抢占，恢复只走 Team 自己的 `team.ensureRootLive` 路径（`docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:3-14`）。
 因此每类缓存都必须声明 cold-safe 重建：冷启动从耐久行重算，读不到即按 §5.5 失败关闭，不得沿用上一进程的内存快照。
 legacy member 原语不搬进现行世代，其缓存形态一并排除（`docs/migration/reuse-map.md:159-160`）。
 

@@ -275,7 +275,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 `memberIoCeilings` 就是这条关系里的**左乘数**。它的存在理由被写在字段定义里：`toolBindings[].io` 是逐工具的，`toolBindings[].owner` 是工具的作者来源而不是成员身份，a4 的 `memberEnvelopes` 携带的是变更操作令牌而不是文件/网络 IO，所以这条关系需要一个"逐成员"的作者载体，而它此前不存在（`packages/domain/blueprint/src/blueprint-v4.ts:62-80`）。
 
-右乘数没有「逐成员 × 逐工具」的作者格，这一点必须与公式一起读：`toolBindings[]` 不携带任何模板关联，它是**Team 级**工具限制，推导时被原样挂到每个派生成员上（`packages/runtime/team-services/src/product-assembly.ts:798-804` 的模块注释逐字写明「TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER」）。因此 `ToolRestriction(member,tool)` 对同一工具在团队内每个成员上是同一个值，逐调用的差异只来自左乘数与该次调用本身；把这条关系读成「每个成员每个工具各有一格」会去找一个不存在的数据结构（`docs/design/04-decision-register.md:184`）。
+右乘数没有「逐成员 × 逐工具」的作者格，这一点必须与公式一起读：`toolBindings[]` 不携带任何模板关联，它是**Team 级**工具限制，推导时被原样挂到每个派生成员上（`packages/runtime/team-services/src/product-assembly.ts:797-805` 的模块注释逐字写明「TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER」）。因此 `ToolRestriction(member,tool)` 对同一工具在团队内每个成员上是同一个值，逐调用的差异只来自左乘数与该次调用本身；把这条关系读成「每个成员每个工具各有一格」会去找一个不存在的数据结构（`docs/design/04-decision-register.md:184`）。
 
 ### 7.2 它治理什么：三条 lane，一套共享语法
 

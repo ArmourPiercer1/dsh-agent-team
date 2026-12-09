@@ -247,7 +247,7 @@
 | 5 | 指针与 `graph.yaml#current_contract` 并存 = `TWO_CURRENT_AUTHORITY`，各 gate 点名红；发布前 `current-authority.mjs status` 必须干净。 | `docs/RELEASE.md`（release candidate / gate 段） | 2026-10-26 | release 协议（U2/G2） | — |
 | 6 | 存储层 1/2/3 只表示存储版本层级（与权限分层 L0–L4 无关）；存储层 3 是记录级，每条记录自带 `schemaVersion`，读时逐条校验。 | `docs/design/28-persistence-and-authority.md:41`、`:52` | 2026-12-08 | lead（文档集编纂） | — |
 | 7 | 中心不得新建平行 grant 账本（`consumeOnce()` 同步预留 Grant ID；PA↔Control 身份桥接单一权威）；`requestToken` 不是耐久事实，跨重启须按 `turn/step/callId` 关联。 | `docs/plans/memo/ute-p0-20261121/08-CENTRE-COMPOSITION.md:42-46`（durable facts 表）；`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md`（D6） | 2026-11-21（D6 2026-11-03） | owner（alpha6 D6）/ lead | — |
-| 8 | backend restart 后 Team-managed Session 不得被普通 `SessionController` 抢占 write ownership；恢复必须走 Team 自己的 `team.ensureRunning` 路径。 | `docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:3-14` | undated | lead | — |
+| 8 | backend restart 后 Team-managed Session 不得被普通 `SessionController` 抢占 write ownership；恢复必须走 Team 自己的 `team.ensureRootLive` 路径。 | `docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:3-14` | undated | lead | — |
 
 本主题在权威侧还有一个载重空白：单写者模型与 relay（中继）的关系在任何载体里都没有裁定，见 §6。
 

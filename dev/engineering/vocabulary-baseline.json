@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "c992a7536c7a84f63cb7deeb13cc207344bffd57",
+  "generated_from": "30fddd6953a7a5f0fc3ec161cdbcf7bafa1601e8",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -3075,11 +3075,11 @@
     },
     "ute": {
       "totals": {
-        "files": 233,
+        "files": 235,
         "path": 140,
-        "identifier": 1716,
+        "identifier": 1719,
         "prose": 0,
-        "occurrences": 1856
+        "occurrences": 1859
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3164,6 +3164,12 @@
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 3
+        },
+        "docs/design/28-persistence-and-authority.md": {
+          "identifier": 1
+        },
+        "docs/design/30-host-seams.md": {
+          "identifier": 2
         },
         "docs/plans/memo/tinf-observer-20261119/README.md": {
           "identifier": 1
@@ -5682,6 +5688,16 @@
         "vNext"
       ],
       "files": 9
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "2026-12-09 docs/design 重建轮：28/30 两章补入的裁决正文必须点名其真实载体目录 docs/plans/memo/ute-p0-20261121/（04 台账第 205/206/249 行同款），共 3 处；无新增临时词汇，每一处都是已跟踪的真实路径",
+      "occurrences": 3,
+      "entries": 2,
+      "markers": [
+        "ute"
+      ],
+      "files": 2
     }
   ]
 }
