@@ -52,3 +52,17 @@ nothing. The read now uses an explicit 64 MiB bound (whole path set, never a
 truncated one), and a resolvable merge-base whose diff cannot be read is refused
 as `DIFF_UNREADABLE` rather than read as "no changes". The rule's meaning is
 unchanged: only a fully read change scope can be graded.
+
+## The design set's own banners are graded, not eyeballed (round 231, 2026-12-09)
+
+`scripts/docs-probe.mjs` now runs a `design-banners` rule unconditionally (same reasoning as
+`contracts-shape` and `cited-paths`: `docs/design/` sits outside every changed-document
+bucket, so a scope filter would skip the rule precisely when a chapter is added, split or
+renumbered). It reads the `T<n> #<m>` rows of `docs/design/04-decision-register.md` and checks
+each chapter's banner line against them — the rule text itself is
+`docs/design/CANON.md` §7 item 9, the implementation is `checkDesignBanners()` in
+`scripts/doc-checks.mjs`, and the positive/negative cases are `POS-17` / `NEG-81` in
+`tests/doc-consistency/README.md`. A register row no chapter claims is reported as an
+advisory (`BANNER_UNCOVERED`), not a defect: an unclaimed row is an editorial gap for the
+design-set owner, while a banner that names the wrong rows is a false statement about
+authority, and only the second one may block a merge.
