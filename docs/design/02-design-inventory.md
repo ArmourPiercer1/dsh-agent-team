@@ -1,6 +1,6 @@
 # 设计文档总目录
 
-> 本篇不承载 `04-decision-register.md` 的任何 `T<n> #<m>` 行：本卷是**文档登记簿**——把每份文档映射到「它回答哪个问题」，本身不裁决任何主题，因此不引用 `T<n> #<m>` 行；某份文件对应哪些登记行，读 `04-decision-register.md` 的 T 段与 `README.md` 的问答索引。
+> 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T1 #6、T2 #3 / #17、T9 #10、T11 #12 / #26、T12 #18 / #30–#35。本卷是**文档登记簿**——把每份文档映射到「它回答哪个问题」，只在「某份文件是否权威、某段是否仍是当期口径」这类问题上给裁决；某份文件对应哪些登记行，读 `04-decision-register.md` 的 T 段与 `README.md` 的问答索引。
 手上有一份设计文档、不确定它今天还算不算数时，查这里。每个文件登记四件事：它是什么性质的文档、唯一负责回答哪个问题、现在是现行还是历史、被谁取代或取代了谁。非范围：代码、脚本、`tests/` 与 `dev/agent-workflow/evidence/**` 的证据字节不登记（登记口径见 §0 末）；判断某条设计**内容**该去哪读，用 `README.md` 的问答索引，不用本目录。
 
 判据不是目录名，也不是载体等级。四份 20260829 文档物理上在 `docs/plans/finished/`，按 2026-12-09 裁决只是历史基线 + 证据，不再是语义权威；反过来，`docs/plans/active/` 下也有整目录已经是历史（`AGENTS.md:55` 记明 `alpha5-tool-io-governance/` 与 `unified-baseline-alpha5/` 留存为历史）。所以每行都给出该文件自述状态的行号，并指向 `docs/design/04-decision-register.md` 的主题裁决。
@@ -28,6 +28,10 @@
 **状态不按目录或载体等级判定**，只按决策日期：同一主题以最晚的显式裁决为准。`docs/plans/finished/` 只是"已归档"这一行政事实（`AGENTS.md:57`）：归档既不使文档自动作废，也不使它继续保有权威；`docs/plans/active/` 是"当期执行"这一行政事实，移出即失效（`AGENTS.md:55`）。
 
 **路径**一律相对仓库根、无反引号外的修饰；唯一例外是表头写作"路径（相对节标题所指目录）"的表格，列内只写文件名、目录见该节标题；行号按 2026-12-08 回读的仓库现状。**范围**只含设计与制度文档；`dev/agent-workflow/evidence/**` 的证据文件、代码、脚本、`tests/` 不属于本目录。
+
+登记口径还要披露漂移风险：`docs/design/` 的 21 篇里 19 篇是既有树上的回读快照，`04` / `12` 两卷是后写的。
+这套文档没有自动漂移门，漂移只能靠下一次人工回读发现。
+（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14142`）
 
 ## 1. 20260829 历史基线：`docs/plans/finished/` 的四份 20260829 与两份归档输入
 
@@ -167,6 +171,18 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 
 **两份文件不矛盾，别合并**：`docs/TEAM-PRESETS.md:3` 说两个 preset 以宿主 `0.2.2-rc.5` 的 base 为 body，`docs/TEST_METHODS.md:12` 说测试运行时基线是 `0.2.0-rc.2 @ 639ed01539`。两者是不同用途的两代：`docs/TRIAL-GUIDE.md:49` 记两套随包 preset 在**两个受支持宿主代**上都可用（此前按 rc.5 的行生成），`docs/TRIAL-GUIDE.md:677` 把这两代并列为"受支持的 DSH 宿主"与"本仓构建/测试代"。论断"哪一代受支持"时以 `docs/TRIAL-GUIDE.md:677` 的真值表为准，不要拿测试基线去否定 preset 的宿主声明。
 
+`docs/blueprint-authoring.md` 的「{3,4} 双解析窗口」段是历史记录，不是当期语法。
+该文件其余部分仍是编写环路正本；凡涉及版本集合，一律回到版本表判。
+（`docs/blueprint-authoring.md:177-187`）
+
+「唯一版本表」是排他规则，不只是指路：任何文档复述版本集合、或别处出现第二张版本表，即判缺陷。
+版本问题的单点出处只有 `docs/BLUEPRINT-VERSIONS.md`，其他文档一律只写链接。
+（`docs/BLUEPRINT-VERSIONS.md:3-6`）
+
+`team-standard` / `team-cordis` 是新增预设行、不替换宿主默认预设；仅 rc.5 可用的行必须由 Loader 级可用性守卫挡住。
+预设行的构成与删除理由登记在 `docs/TEAM-PRESETS.md`，本卷只作指针、不复述行内容。
+（`docs/TEAM-PRESETS.md:3`）
+
 ## 7. 词汇与写作规范族：含义、写法、标记
 
 | 路径 | 性质 | 唯一职责 | 状态 | 取代关系 |
@@ -183,6 +199,22 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 - 想知道"`current_contract` 与双 current"→ `docs/glossary.md:22`（`C-EB-0012`）给含义，`docs/terminology.md:19` 给写法（`current_contract` 一词不再指当期权威），机制详见 §10。
 
 `CONVENTIONS.md` 管的是另一层东西：**词是不是还活着**。它的第 2 节逐族判"死/活/待 Owner 裁决"（`docs/CONVENTIONS.md:31-40`，2026-12-08 回读）：`vnext` 作为产品名已死、`a5sf` 作为阶段标签已死、`p4t6` 作为任务标签已死、`ute` 作为项目已死，而 `PD-NN` 是活 id、`RNNN` 与 `round nnn` 是历史、`trial.n` 只许出现在 tag 与版本行。第 3 节把状态定义为 `canonical` / `historical` / `pending-owner-ruling` 三值（`docs/CONVENTIONS.md:42-45`）。所以"这个词还能不能写"问 CONVENTIONS，"这个词什么意思"问 glossary，"这个词怎么拼写"问 terminology。
+
+命名与术语的正名判据在 `docs/design/CANON.md`，不在 memo 树。
+memo 对产品 id、插件目录名、booking 目录名等问题没有裁决，不得据 memo 反推「历史上曾允许某名字作产品名」。
+（`docs/design/CANON.md:69`）
+
+不可逆重命名属 owner 决策，代理不得自行改：分支名、预设 id、已发布 tag、dist 目录名、`tests/homes/<world>` 都在此列。
+判据是「改完能否无痕回退」；不能无痕回退的就不是词汇微调，而是发布面变更。
+（`docs/CONVENTIONS.md:66-75`）
+
+术语扫描的范围只有当前态文档；已完成计划、日志、快照等历史文本必须保留原样，不得「清洗」。
+新增禁用 token 必须带 concept id，否则扫描器无法把词与概念对上。
+（`docs/terminology.md:28-34`）
+
+`docs/glossary.md` 的多数行不是已生效法条：C-EB-0001…0008 是 Alpha.5 契约的重述，C-EB-0009…0013 标 `proposed-not-ratified`。
+引用 glossary 必须带段状态，不得把重述读成新裁决。
+（`docs/glossary.md:27-30`）
 
 ## 8. 执行协议与制度族：执行、测试、评审、操作
 
@@ -209,6 +241,22 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 **contracts 目录整体是历史**：`freeze-confirmation.md` 与 `g3-report.md` 是 P3-T6 的结项记录（`AGENTS.md:63` 记该目录为"contracts v1 冻结确认记录"），它们证明"冻结发生过"，不规定"今天该做什么"。真正仍在服役的是 `engineering-baseline/` 子目录：它是稳定 id 的分配处，18 条 invariant/requirement/acceptance 均带 `proposed-not-ratified`，2 条 idea 带 `idea-no-execution-authority`（`docs/contracts/engineering-baseline/ids.yaml:3-6`）——"已登记"不等于"已批准"。
 
 **migration 是参考级**：`AGENTS.md` §文档权威序把历史证据与当期需求来源分开，`docs/migration/` 属前者，明写"参考"。它们回答"legacy 当时怎么表现、哪些可复用"，不回答"Team mode 应该怎样"。
+
+`docs/contracts/g3-report.md` 的身份要写清：它是 Gate G3 的 PASS 报告与证据，不是裁决。
+因此不能引它作为某条设计结论的出处；门禁结论随时间失效，证据仍留。
+（`docs/contracts/g3-report.md:1-20`）
+
+`docs/contracts/engineering-baseline/` 不是已批准的法律：所有 id 均为 `proposed-not-ratified`，直到 registry 审批 + Contract Owner review。
+它既不是 Alpha.5 权限契约，也不是冻结契约记录；「已登记」不等于「已批准」。
+（`docs/contracts/engineering-baseline/README.md:1-20`、`docs/contracts/engineering-baseline/INDEX.md:1-20`）
+
+概念晋升阶梯是 `Idea → Decision → REQ/INV → AC → TEST → RUN`；批准要求 `ratified_by` 指向一条存在的决策记录。
+违反形态各有码：`ID_RATIFIED_WITHOUT_DECISION` / `ID_RATIFIED_BY_UNKNOWN_NOTE` / `ID_STATUS_MISSING` / `ID_STATUS_UNKNOWN`。
+AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promotion-rules.md:1-44`）。
+
+`docs/contracts/engineering-baseline/plan-citation-interface.md` 的引用块是「offered, not adopted」：不取执行权威，块只描述。
+规则码为 `PLAN_CITATION_MISSING` / `_UNKNOWN_COMMIT` / `_CONFLICT` / `_INCOMPLETE`；历史计划永不回溯打标，采纳与否是 phase owner 的决定。
+（`docs/contracts/engineering-baseline/plan-citation-interface.md:3-12`）
 
 ## 9. 状态、试用与观测记录族
 
@@ -315,6 +363,10 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 第二类，文件仍在但身份退役：`alpha5-tool-io-governance/`、`unified-baseline-alpha5/`、`memo/unified-baseline-alpha5-20261025/`、T12 的 `OLD_DSH_PINNED` 计划、`reviews/` 转录。这些可读、可用于追溯，但不能当当期口径，也不能据其宿主 pin 断言代次。
 
 第三类，块被移除但名字仍被解释：`dev/agent-workflow/graph.yaml#current_contract`。这个名字仍出现在 `dev/engineering/registry.yaml:12-16` 与 `docs/glossary.md:22`，出现是为了说明它已退役；把该块加回 `graph.yaml` 会与指针并存并触发 `TWO_CURRENT_AUTHORITY`，正确回滚是 `git revert` switch commit set。
+
+`legacy` 的隔离面比「源码不复制」更宽一层：旧 `@deepseek-ai/dsh-team*` 包同样不得 import。
+复制与 import 都是 authority 回流；任一条被放宽，legacy Team 词汇就重新成为现行对象模型的输入。
+（`docs/migration/reuse-map.md:155`）
 
 ## 13. `docs/` 顶层其余操作指南（不在必覆盖清单内）
 

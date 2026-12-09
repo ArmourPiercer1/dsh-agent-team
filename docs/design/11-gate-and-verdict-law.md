@@ -1,6 +1,6 @@
 # 11 · 合并门与判定语言
 
-> 本篇承载 `04-decision-register.md` 的 11 条当前裁决：T11 #6–#7 / #9 / #14 / #21 / #23–#25、T12 #27–#29，按腿与判词重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 14 条当前裁决：T11 #6–#7 / #9 / #14 / #21 / #23–#25、T12 #27–#29；第 230 轮补入 3 条：T11 #16、T11 #17、T12 #36。按腿与判词重排；逐主题台账是 04 的对应 T 行。
 
 合并门只有一条命令：`scripts/ci-pr-gate.mjs`（4014 行，`scripts/ci-pr-gate.mjs:1`）。它跑一组有序的腿，把每条腿的结论写成一行机器可读的 token，最后写一行总结 token。判定不是"CI 绿了"，而是"这棵树在**这个**种群上被**这些**腿判过，且判词自洽"。
 
@@ -327,6 +327,10 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 ---
 
+证据边界还有第二条体积界：审查与差异读取上界 64 MiB，超界即 `DIFF_UNREADABLE`。
+该失败是 fail-loud：不截断后假装读完。它与本节的 1 MiB 证据界是同族两条，不互相替代。
+（`docs/contracts/engineering-baseline/README.md:45-54`）
+
 ## 11.7 验收等级与四值判定
 
 ### C1 / C2 / C3 的定义点
@@ -370,6 +374,14 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 3. **计数为零不等于 PASS**：`legs=0` 的 `pass` token 在 `--self-test` 里被当成失败样本（`:3529` 的"丢了腿行"用例），因为一条腿行都没有的通过无法回答"判了什么"。
 
 ---
+
+矩阵等级是封闭枚举（`DONE` / `LIVE-CONFIRMED` / `ENFORCE-PARTIAL` / `PROBE-GATED` / `WIRED` / `BOUNDED-DEFER` 等），不得自定义新值。
+`V@B` 与等级正交；Q7 source-drift 只校验「等级由证据源生成」，不校验等级高低。
+（`docs/plans/active/alpha5-tool-io-governance/TOOL-CAPABILITY-MATRIX-9b2.md:9-14`）
+
+green preflight 表示的是「计划诚实且完整」，不是「行为被验证」。
+矩阵任何等级不得引用 preflight PASS 作为行为证据；PASS 的效力只是「允许花一次启动」的许可。
+（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:321-335`）
 
 ## 11.8 标记门：8 家族 / 3 类 / 10 控件 / 基线机制 / 豁免
 

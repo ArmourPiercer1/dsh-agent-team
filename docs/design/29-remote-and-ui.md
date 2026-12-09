@@ -1,6 +1,6 @@
 # 29 · 远程面与 UI 面
 
-> 本篇承载 `04-decision-register.md` 的 9 条当前裁决：T9 #1–#7 / #13–#14，按远程面与 UI 面重排；逐主题台账是 04 的 T9 行。T9 #8 的调用者作用域裁决在 `26-lifecycle-and-control.md`，本篇只写呈现面。
+> 本篇承载 `04-decision-register.md` 的 10 条当前裁决：T9 #1–#7 / #13–#14；第 230 轮补入 1 条：T9 #12。按远程面与 UI 面重排；逐主题台账是 04 的 T9 行。T9 #8 的调用者作用域裁决在 `26-lifecycle-and-control.md`，本篇只写呈现面。
 > 观察点：`d3f5e9a47`。
 > 本篇只陈述仓内**已经存在**的契约与代码事实：远程面有哪些端点、UI 面有哪些视图与 slot、两者之间的每一跳长什么样、每一跳失败如何回到用户。不提出新契约，不给建议。
 > 语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md`——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T9 行为准。形状权威是当前 `packages/` 代码。两者冲突处，本篇同时给出两侧锚点并说明哪一侧已被后续阶段改写。
@@ -231,6 +231,10 @@ client 侧只通过动态 client module 接入（`packages/client/src/plugin/cli
 设置段（`packages/client/src/ui/TeamSettingsSection.tsx:1-11`）目前渲染的是 legacy markdown 文案，没有刷新——这不是远程面能解决的问题，属于该段自身的内容债务。
 
 零状态里的"已存在 Team 根清单"（`packages/client/src/ui/TeamView.tsx:1167-1215`）在冻结设计里没有对应条款：§31 只规定了一句归属文案与一个 `Start Team from Here` 入口（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1720-1733`），没有规定已存在的 Team 根如何列出（见第 6 节）。
+
+内部 `requestToken` 信封的隐藏走宿主 PUBLIC 的 `ctx.uiConversation.userText` display seam：`display: ''` 只影响绘制。
+存储、复制、持久化与模型输入字节都不变；rc.2 无 `userText` 时降级为旧渲染，而不是挂载失败。
+（`dev/agent-workflow/SESSION_ROUTER_LOG.md:13790`）
 
 ### 2.3 身份呈现
 

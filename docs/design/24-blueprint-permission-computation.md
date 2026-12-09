@@ -1,6 +1,6 @@
 # 24 蓝图权限的加载期算式：从 L1 声明到每成员有效天花板
 
-> 本篇承载 `04-decision-register.md` 的 2 条当前裁决：T4 #3、T4 #11，按加载期算式重排；逐主题台账是 04 的 T4 行。本篇是算式卷：L0–L4 的层模型在 `23-permission-layers.md`，单次调用判定在 `25-single-call-permission.md`。
+> 本篇承载 `04-decision-register.md` 的 3 条当前裁决：T4 #3、T4 #11；第 230 轮补入 1 条：T3 #11。按加载期算式重排；逐主题台账是 04 的 T4 行。本篇是算式卷：L0–L4 的层模型在 `23-permission-layers.md`，单次调用判定在 `25-single-call-permission.md`。
 > 锚点基线：`d3f5e9a47`。本文锚点写的是该提交下亲自回读的**行区间**：左端取论断所在注释或函数的首行，右端取论断结束处；一个区间圈住论断，不声称每个区间只服务一个命题。跨文件引用写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写**加载期**——一份蓝图文档从被解析到"每个成员此刻能拿到什么权限形状"的算式。单次工具调用的判定式（L3 判定 + L2 覆写 + 效果合法性）不在此展开，按 `CANON.md:136-140` 的边界矩阵留给 25；L0–L4 每层"能表达什么、谁写、谁读"留给 23；I/O 上界（`memberIoCeilings`、`toolBindings`）只在与权限面**区分**时出现，其编译属于 22/27。
@@ -244,6 +244,10 @@ L0 的两份文档共享一套语法：作者侧是 `{ operationClass, matcher, 
 表中第三行的段边界法在 I/O 族里有独立实现：`coversLocator` 要求"每个父段都是子段的前导段，且绝对/相对一致"，`/work/a` 覆盖 `/work/a` 与 `/work/a/f` 但不覆盖 `/work/ab`（`packages/runtime/member-io-policy/src/path-rules.ts:58-74`）。**权限面的 subtree 不走这个比较器**：它走 provider 的 `contains`（`permission-resolver.ts:303-321`）。两者结论通常一致，但权威不同——把 `keyCovers` 当成权限 subtree 的判据是把 I/O 族的法则误搬到权限族。另外 `..` 在比较键里从不折叠（`path-rules.ts:46-48`）。
 
 信封一侧（工件丁）的匹配多一条法则、少一条资源种类：`exact`/`subtree`/`fingerprint`，**没有 `any`**；`fingerprint` 只与 `fingerprint` 相等比较；`subtree` 先比根相等，再交给注入的 containment 谓词，谓词缺失时返回"不可判"而不是"不匹配"（`packages/domain/authority-envelope/src/authority-envelope.ts:298-316`）。
+
+`subtree` 是权限资源的正式种类、须端到端落地；containment 只有一个判定权威 `fs.contains`。
+matcher 保持纯函数：每次裁决重新规范化并把目标取出来，不缓存规范化结果、不在 matcher 里做 I/O。
+（`PR #12 body:1`、`body:8`、`body:18`）
 
 ### 3.3 外壳类为什么单独处理，规则形态是什么
 

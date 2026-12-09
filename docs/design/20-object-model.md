@@ -1,6 +1,6 @@
 # 20 对象模型：TeamBlueprint、TeamSession、TeamDomain、MemberInstance
 
-> 本篇承载 `04-decision-register.md` 的 8 条当前裁决：T1 #1–#5、T2 #4、T3 #8、T12 #12，按对象与不变量重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T1 #1–#5、T2 #4、T3 #8、T12 #12；第 230 轮补入 5 条：T1 #7、T1 #9、T1 #10、T1 #11、T2 #10。按对象与不变量重排；逐主题台账是 04 的对应 T 行。
 > 锚点基线：`d3f5e9a47`。本文所有 `path:line` 都是该提交下回读过的行。语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「20260829 Architecture」）——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T1–T4 行为准。形状权威是当前 `packages/` 代码。
 >
 > 责任边界：本文只写四个概念的**定义、身份、不变量、彼此的生命周期关系与命名法则**。蓝图逐字段闭合表归 21，权限的层级与算式归 23–25，成员/工作单元的状态机与控制请求归 26，存储域与日志归 28，remote/UI 的身份呈现归 29，「设计声称 vs 代码实际」的逐条表归 40/41（本文只在 §7 给指针，不展开）。
@@ -99,6 +99,10 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 - 读路径上 registry 行的 `contentHash` 与行内源文本的解析结果必须一致，否则视为行完整性破坏（`blueprint-authority.ts:785-801`）。
 
 因此「身份三元组」的实际法律是：`(blueprintId, revision)` 是**人可读的寻址键**，`contentHash` 是**内容同一性判据**；两者同时绑定，任何一侧变化都必须走新 revision，而不是原地修改。快照冻结的边界也被冻结 Architecture 限定过：它冻结的是 Blueprint 自己拥有的语义，不冻结外部环境（`:391-422`）。
+
+排他面同样明确：文件路径、workspace、cwd、`displayName` 都不是蓝图身份，改名或换目录不产生新身份。
+反过来，`revision` 或 `contentHash` 变化必然产生新身份。
+（`04` §2 `T2 #10` 行出处：冻结 Architecture `:308-331`）
 
 ### 2.2 TeamSession 身份就是 Root Session 身份
 
@@ -329,6 +333,22 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 因此对象模型对 legacy 的态度可以精确表述为：**legacy 的 Team SessionEvent 从来不是权威，也不是现行对象的另一个名字**；它是只读导入路径上的被识别物，命中就拒绝或隔离，不参与任何现行语义（冻结 Architecture `:58-60`；`legacy-vocabulary.ts:36-49`）。
 
 还有一条直接约束对象模型的取代关系：跨 Session 的 mutable current-team authority 被禁止，`ctx.team` 作为可变 current roster 的旧语义被取代（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:52-70`）。所以「团队当前成员列表」不是某个对象的字段，而是按 TeamDomain 的成员行计算出的投影；任何缓存成员列表并把它当作权威的读法都违反这条取代关系。
+
+legacy `TeamTasks` 看板既不是任务 DAG，也不是 workflow 权威；现行世代给可观察工作记录起的名字是 Activity。
+Activity 与 Progress 只作遥测，读看板得到的是显示序，不是依赖序。
+（`docs/migration/legacy-behavior-inventory.md:139`）
+
+既有 legacy Team Session 是只读历史：可打开读原生 Chat 与 Trajectory，但禁止自动就地迁移成现行 `TeamSession`。
+迁移只能由显式动作发起；把读路径当迁移入口的写法违反这一条。
+（`04` §2 `T1 #11` 行出处：冻结 Architecture `:2493-2565`、`:2536`）
+
+legacy 的七条全局假设 G1–G7 整体不得带入现行世代：`memberId` 作身份、`SessionEvent` 作权威、continuable subagent、cwd/roster 目录逐条排除。
+本节各条取代关系是这七条的反面；清单只作历史证据，不是现行默认值。
+（`docs/migration/legacy-behavior-inventory.md:11-13`、`docs/migration/reuse-map.md:156-162`）
+
+复用分级里只有 B 级（REWRITE）有顺序要求：先写下现行目标类型，再把算法落进去。
+反向顺序——先照抄 legacy 形状再换类型——会先把旧假设固化成类型，此后每次改动都在替旧形状做兼容。
+（`docs/migration/reuse-map.md:161-162`）
 
 ## 7 设计声称与代码实际的缺口
 

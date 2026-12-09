@@ -223,7 +223,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 `permissionPlane.decisions` 是完整的合并判定器：装配时用 `createPermissionDecisionLane`，注入 overlay 仓储、内核的载体语法解析器与内核自己的纯有效答案（`packages/runtime/src/plugin/permission-plane.ts:283-291`）。它**没有生产调用者**：`root.ts` 里唯一提到它的是构造期填引用的一段注释（`packages/runtime/src/plugin/vnext/root.ts:926-934`），而实际活路径用的是 `overlay-decision.mjs` 这个 deny-only 限制器（`agent-bindings.mjs:1859-1883`、`:1899-1900`）。`root.ts:931` 那句"the live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"描述的是过期状态。
 
-【实现空白】完整合并判定器已构造但无生产读者，单次调用因此只得到 deny-only 的覆写。逐条状态见 `40-implementation-status.md:149`（`IS-33`：全仓 `.decisions.decide` 只命中测试文件，生产目录为零）与同文件 `:237-244` 的分布表；差异落层的归类见 `41-audit-findings.md:209`（`IS-34`：`root.ts:931` 的注释断言与实际接线相反），该条的对读行在同文件 `:515`。
+【实现空白】完整合并判定器已构造但无生产读者，单次调用因此只得到 deny-only 的覆写。逐条状态见 `40-implementation-status.md:157`（`IS-33`：全仓 `.decisions.decide` 只命中测试文件，生产目录为零）与同文件 `:237-244` 的分布表；差异落层的归类见 `41-audit-findings.md:209`（`IS-34`：`root.ts:931` 的注释断言与实际接线相反），该条的对读行在同文件 `:515`。
 
 ## 5. 效果合法性与批量全或无：设计要求与接线状态
 
@@ -253,7 +253,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 【实现空白】上述实现整包未接线：桶文件自述 `DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet`（`packages/runtime/tool-admission/index.ts:30-32`），导出的 `evaluateEffectSetExpansion` / `planEffectSetApproval` / `verifyEffectSetApproval` 因此在活路径上无人调用（`index.ts:49-57`）。活路径消费的是 `admit()` 的**单 Effect** 判定：一次调用一个 locator、一个 kind，没有"效果集"这个概念（`admission.ts:436-440`、`:541-582`）。
 
-逐条状态见 `40-implementation-status.md:155`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:173` 的三条共用检索说明；整包休眠另记在 `:152`（`IS-36`），分布表在 `:237-244`。归类清单见 `41-audit-findings.md:510`。
+逐条状态见 `40-implementation-status.md:163`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:173` 的三条共用检索说明；整包休眠另记在 `:152`（`IS-36`），分布表在 `:237-244`。归类清单见 `41-audit-findings.md:510`。
 
 ### 5.4 活路径上"合法性"由谁负责
 
@@ -374,7 +374,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
     └─ 实际结局：去问审批人；批准后执行，且全过程无 L2 deny 评估
 ```
 
-这一格是"设计有、代码不可达"的组合：格运算与代码条件顺序在这里相反（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:927-929` 对 `packages/runtime/src/plugin/vnext/admission-port.mjs:771`）；40/41 的现有条目没有点名这一格：40 的 `IS-45`（`40-implementation-status.md:161`）记的是持久 allow 无决策侧效果，41 的 `7.3`（`41-audit-findings.md:388-400`）记的是治理介入审批后挂起的调用永不恢复 —— 两者都不涉及 ask 与耐久 deny 谁先被评估。本章未找到更具体的既有登记条目。
+这一格是"设计有、代码不可达"的组合：格运算与代码条件顺序在这里相反（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:927-929` 对 `packages/runtime/src/plugin/vnext/admission-port.mjs:771`）；40/41 的现有条目没有点名这一格：40 的 `IS-45`（`40-implementation-status.md:169`）记的是持久 allow 无决策侧效果，41 的 `7.3`（`41-audit-findings.md:388-400`）记的是治理介入审批后挂起的调用永不恢复 —— 两者都不涉及 ask 与耐久 deny 谁先被评估。本章未找到更具体的既有登记条目。
 
 ## 7. 两个平面在单次调用上的落点
 
