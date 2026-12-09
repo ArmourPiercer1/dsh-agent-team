@@ -493,3 +493,11 @@ Officer 一行需要单独说明：表 B 的 `deny（any）` 是**判定表**（
 - **六个层名仍在，但它们求解的是能力值，不是 Alpha.4 之后的权限规则**。**当前裁决**：`blueprint < policyState < template < templateOverlay < instanceOverlay < humanOverride` 这份六层升序数组仍是 Team 自有值层的求解顺序（`packages/domain/policy/src/types.ts:101-150`，见 `22-capabilities-and-tool-io.md:141`）；但**权限规则**的求解由运行期装配器的三层承担——查找顺序 `overlay > template > blueprint`，兜底取最低声明层的 `default`，一层都没有则故障关闭为 `deny`（本篇 `:294`；`permission-assembler.ts:156-161`、`:479-507`、`:537-601`）。装配器的层名**只有** `blueprint` / `template` / `overlay` 三个；`PolicyState` / `TemplateOverlay` / `InstanceOverlay` / `HumanOverride` 在**权限规则**面上不是层名，`HumanOverride` 作为人类覆盖经控制面与 L2 覆写生效，不由权限层梯求解。**出处/依据**：本篇 `:294`、`22-capabilities-and-tool-io.md:141`、`03-rejected-designs.md:264-298`（「运行时 grant 即权限」被否决）。**被取代版本**：alpha.1 的六层权限阶梯——「按层从高到低搜，第一个带匹配普通规则的层决定结果」（`docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:339-354`，同义 `docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:231-242`）。它被 Alpha.4 的「装配器三层 + 规则集 + 双平面」取代，但六层名作为值层顺序保留下来——两个面不得再混读。
 
 - **`permissionMutationEnvelope` 是 `mutationEnvelope` 的现行名**。**当前裁决**：alpha.1 的 `mutationEnvelope`（Leader 可对受治 Member 行使的耐久权限权威上界，含「`ask` 但超出信封则 Leader 只能 deny 或升级给 Human」）就是现行字段 `permissionMutationEnvelope`；改名关系已在 `CANON.md:83` 补记，检索 alpha.1 文档时必须按此映射读。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:170-180`、`docs/design/CANON.md:83`。**被取代版本**：`mutationEnvelope` 这个名字（alpha.1 用法）——概念未被否决，名字被后续代际改掉。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **提案指纹不得绑定子树的后代枚举**。**当前裁决**：变更提案的指纹**不得**把一棵子树的后代枚举纳入输入——否则同一请求会随子树成员增减而换身份，身份级抑制与审批链可达性同时被破坏。**出处/依据**：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:379`（变更提案身份一节）。**被取代版本**：无——`docs/design/24-blueprint-permission-computation.md:51` 只列 matcher 的四形态（精确 / 子树 / 指纹 / 任意），从没说过指纹能绑哪些输入。
+
+- **授权覆盖闸：模型可见最终工具面上的每一个工具都必须有明确的权威归属**。**当前裁决**：判据是「最终 model-facing 工具面上的每一个工具，是否有一个明确的 authority owner」；六类归属逐项判定，**不允许 warning-only**；严格模式仅在模板**声明了**权限块时才启用；取舍是**不做自动隐藏**（未归属仍出现在面上，只是判红）。**出处/依据**：`docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:701`、`:703`、`:825`。**被取代版本**：无——设计集此前零落点，`docs/design/40-implementation-status.md:426` 自己承认这条后果只有事后债务登记写过；本条把它提升为设计裁决，同时保留 `40` 的如实披露。

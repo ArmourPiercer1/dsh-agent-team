@@ -395,3 +395,9 @@ legacy 的七条全局假设 G1–G7 整体不得带入现行世代：`memberId`
 - **团队工具闭集的「文档侧」没有单一常量**。本文引用的 15 个名字来自运行期常量 `CENTRE_TOOL_NAMES`（`admission.ts:105-121`）与工具 spec；`packages/contracts/src` 不导出该闭集，原因本文不裁决。
 - **没有做历史行号考古**。本文只保证代码与 `docs/` 历史文档的行号在 2026-12-09 当前树内成立（`docs/design/` 互引按本卷当前树）；没有用 `git log -L` 追溯这些行在各历史 revision 下的位置，因此某条注释是何时引入的、是否曾经移动过，本文没有判断。
 - **`docs/glossary.md` 不含四个对象的条目**。该文件的 C-EB 条目集中在 tool scope、ToolBinding、control scope、C1/C2/C3 等概念（`docs/glossary.md:11-19`），没有 `TeamBlueprint`/`TeamSession`/`TeamDomain`/`MemberInstance` 的独立词条；本文因此不引它作实体定义来源，只引术语表的书写规则（`docs/terminology.md:21`）。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **`complete` 压过 `type`，且事后应答不得降级**。**当前裁决**：当 `complete:true` 与一条普通工具要求同时成立时，`complete` 胜出——未满足即 FATAL `COMPLETE_REQUIREMENT_NOT_MET`；绑定到 `complete:true` FATAL 的事后应答**不得**把它降级（没有 Continue Anyway 通道）。persona 面是同构的一个子情形：effective persona 为 `complete:true` 且与 Team identity 冲突时，结论固定为 `TEAM_PERSONA_COMPLETE_PRESET_CONFLICT` + Structural FATAL。**出处/依据**：`docs/contracts/g3-report.md:135-141`；persona 子情形见 `docs/design/20-object-model.md:57` 与 `docs/design/05-product-definition.md:225`。**被取代版本**：无——设计集此前只覆盖 persona 这一个子情形，没有「`complete` 与 `type` 谁胜出」与「应答不得降级」这两条通则，因此一个已判死的成员仍可能被事后应答写成完成。

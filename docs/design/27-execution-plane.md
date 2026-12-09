@@ -425,3 +425,15 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 - **没有可信的全局回合预算**。**当前裁决**：`maxGoalRounds` 由 Member 自己可编辑，**不存在** Team 侧可覆盖它的回合预算。因此产品不作「成本/失控有全局上界」的承诺；任何面向用户的预算承诺只能是「单 Member 自设且可被该 Member 放宽」。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:192-193`。**被取代版本**：无——此前 `04` 记过 Goal 工具裁决，但没有这条限制陈述。
 
 - **Goal 权威按投递路径归属，Team 不得接手**。**当前裁决**：work / root-work 保持 `kind:'user'`，机器路径保持 `plugin:dsh-agent-team`；新增 `packages/runtime/src/plugin/live/input-provenance.mjs` 承载冻结信封与有界账本，resume 仲裁**向产出者询问**、默认 fail-closed。**明确不做**：不打 upstream patch、不做 Team 自有的 Goal tool adapter、不在 wire 上加第二个 `source.kind` 类字段、不放松 review wake 的粘性停止规则。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:1048-1055`（合并在 `0f1106ae0`、#692）。**被取代版本**：「Team 接手上游 Goal 权威规则」与「Team 自有 Goal 工具适配器」两个形状——两者都被显式否决，不是被推迟。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **命令行白名单是固定原生工具的纵深防御，不是 CLI 类工具的接入范式**。**当前裁决**：那条 argv allow-list 只属于**一个固定原生工具**的纵深防御，**不是**任意 shell / Python / LSP / MCP 的通用安全模型；任何把它当成「CLI 类工具都能这样接」的读法都是错的——CLI 类工具的约束必须来自其**实际消费边界上的 OS 约束**。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md:323-325`。**被取代版本**：无——`docs/design/27-execution-plane.md:218` 只说进程创建与 argv 只由 OS 侧治理，`docs/design/22-capabilities-and-tool-io.md:298` 只列受 OS 约束的叶节点类型；两处都不含这条**禁止性定位**，于是后续 CLI/LSP/MCP 接入会自然复制白名单当成「已经约束过了」。
+
+- **「离线但可用」是可宣称的门槛，不是拒绝启动的同义词**。**当前裁决**：外壳与 CLI **只有**在真实 OS/进程边界的 deny 后端落地并通过验收后，才可以被声称「离线但可用」；该验收要求真实的外连/解析/连接尝试被拒绝（零连接）**且**放行路径仍然工作；**拒绝启动不算通过该特性的验收**。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md:38`（同族约束见 `:392` 的裁决约束第 5 条）。**被取代版本**：无——`docs/design/27-execution-plane.md:181` 只覆盖反方向（后端搁置期间判定不变、且不得把 deny 呈现为 OS 级隔离），缺的正是这条**正向宣称的门槛**；没有它，一个只会拒绝的执行面可以被写成「已隔离」。
+
+- **类型化网络拒绝的措辞必须命名能力，不得声称任何观测**。**当前裁决**：`deny` 场景的类型化拒绝**必须**命名能力（目的地约束 / 不支持 / 能力探测），**不得**声称任何观测——出现「观测到零连接」「无流量」「已记录系统调用」任一措辞即为该验收臂失败。理由是次序：拒绝发生在任何观测**之前**，所以「我们拒绝了」推不出「因此零连接」。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:201-203`。**被取代版本**：无——`docs/design/27-execution-plane.md:296` 只给了整体表述上限（「在注明的实验范围内未观察到越界案例」是最强表述、环境阻断不是通过），没有把这条纪律落到**类型化拒绝的措辞**这个具体位置。
+
+- **OS 档案不是全局只读白名单；读例外收窄与网络隔离是两件事**。**当前裁决**：把共享启动器允许读的路径逐项收窄（`/etc`、`/proc` 的读例外是独立的加固项，**不提供也不证明任何网络能力**，网络 deny 后端是另一项）；在该加固审计落地之前，OS 档案**不是**全局读白名单，矩阵与证据**不得**把「车道 ∪ 系统目录」表述成「全局只读白名单」或「内核把子进程限制在车道内」。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md:40`、`:339`。**被取代版本**：无——`docs/design/27-execution-plane.md:208` 只**披露**了允许项（含内核确实会服务的 `/etc/passwd`），`:234` 说服务侧不表达系统目录只读；两处都没有这条禁止性表述纪律。

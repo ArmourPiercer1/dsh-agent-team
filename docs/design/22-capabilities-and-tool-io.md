@@ -389,3 +389,17 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 - **preset 删行的理由是封闭词表，且只有那四类**。**当前裁决**：preset 每条的 `reason code` 是封闭词表（唯一实现 = `team-preset-tools.mjs` 的 `REASON_CODES`，四个码：`SIDE_CHANNEL` / `PTC_UNSUPPORTED` / `HOST_MUTATION` / `HOST_INSPECTION_SIDE_CHANNEL`），每行 `why` 同在该文件；**不允许**出现「我们不用它」这种理由；**没有别的删除**——若 reviewer 在表里看不出旁路或宿主写入，那这条就是错的，应改规则而不是留 row；宿主版本差异**不是**一种 reason code（某 row 只在某个受支持宿主上不存在 ≠ 它该被删）。删除也不是策略：删掉后只会回 `unknown tool "<name>"`。行内容本身仍登记在 `docs/TEAM-PRESETS.md`，本篇只裁判据。**出处/依据**：`docs/TEAM-PRESETS.md:21-22`、`:154-170`。**被取代版本**：无——此前本篇把预设行整体推给 flat 文档作指针，判据因此不在权威集内。
 
 - **`memberPresetId` 只对此后创建的 Member 生效**。**当前裁决**：一个 Team 行用 `memberPresetId`（root 用 `rootPresetId`）显式选 preset；该字段**只影响此后创建**的 Member，已创建 Member 绑定创建时那一版，不得追溯重绑。**出处/依据**：`docs/TEAM-PRESETS.md:10`、`:265-266`。**被取代版本**：无——此前设计集只在「shipped layer 不写它」处提到该字段，没有时点语义。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **抓取与搜索共用一条编译车道，「放抓取禁搜索」在结构上不可表达**。**当前裁决**：Web 面的抓取与检索**共用**一条编译车道与**同一个** guard 实例，因此「允许 fetch、拒绝 search」这种逐工具区分**不是实现缺口，而是产品结构上不可表达**；对外不得把它登记成待排期需求。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:204-206`（明写「产品陈述，非测试缺口」）。**被取代版本**：无——`docs/design/04-decision-register.md:171` 只登记网络访问是单一布尔、`docs/design/30-host-seams.md:164` 只说该车道加载两个 provider 包，两处都没有说二者被编译进同一条车道、因而无法逐工具区分。
+
+- **受治 Member 的原生影子失效后，「定义重新可见」不等于安全**。**当前裁决**：影子失效后必须先**拒绝该 Member 的受治工具执行准入**，再异步销毁执行纤维；「预设定义重新可见但零新事实」**不等于**安全（无陈旧影子 ≠ 无未受限执行）；执行资格只有在**完整重新装配并通过核验之后**才恢复。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md:27`（同族不变式 `A5-FALLBACK-01`）。**被取代版本**：`docs/design/27-execution-plane.md:25`、`:187` 已经把「声称受限的路径在不可验证时失败关闭」写成通则，但只枚举了 Member / 调用 / 策略代际 / 绑定 / Provider 不可验证与后端不可用这几种情形，**没有**这条失效窗口的顺序与恢复条件——本条是把它收窄到影子失效这一格，不是另立一条不变量。
+
+- **预设级 MCP 服务器的工具必须做按会话面遮罩**。**当前裁决**：预设级 MCP 服务器带来的工具在 Leader 面上必须被 per-session 遮罩挡住——遮罩**只收紧不放松**、按请求边界重算、行内配置的受管服务器豁免、未声明 `mode` 时不选名字；成员面保留行服务器。**出处/依据**：`docs/trial/TRIAL-REPORT.md:147`（该条另记真宿主观测：Leader 面零 `mcp__<预设>__*`、遮罩观测点名被拒的预设服务器）。**被取代版本**：无——`docs/design/22-capabilities-and-tool-io.md:91` 只给「模板条目允许它、且耐久策略视图允许它」的逐服务器求交挂载判据，`docs/design/30-host-seams.md:200` 记的是宿主的工具遮罩 seam，两者都不含「预设级泄漏到 Leader 面」这一格的判据。
+
+- **不存在冻结的工具白名单；工具基线按派生得出，未知工具必须以 `UNKNOWN` 入场并分类**。**当前裁决**：能力面**没有**一份冻结的「应有工具」名单；基线从权威源派生（已批准的宿主 pin、经审查的 Team 注册声明、可信 profile/配置、运行期实测清单），源变化就重新生成期望并产出 diff；**新发现的工具以 `UNKNOWN` 入场且必须被分类**，不得默认放行。理由是不变量式的：同名工具在不同作用域、或同名工具在新一代 Provider 后面，是**不同的执行体**，名单连身份都表达不了。**出处/依据**：`.agents/notes/rejected/EB-ADR-0002-no-frozen-tool-whitelist.md:27-32`（被否提案的裁决本体与其理由）。**被取代版本**：被否决的提案是「维护一份冻结的工具白名单作为安全基线」——否定理由是不变量与身份表达力，不是工作量；否决后保留的 93 条记录降为历史设计种子与到长期编号的导入映射。
+
+- **`team_inspect_config` 的 `operationPermissions` 是独立字段，不是 `effective.permissions` 的别名**。**当前裁决**：参数级权限在 inspect 读面上必须是**独立字段**（实现命名可按现有 contract 风格微调），**不得**让用户或模型把通用 `effective.permissions` 读成参数权威；无该数据时走显式的「缺席」分支，不以空对象冒充。**出处/依据**：`docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:1303`（字段形状与缺席分支见同文件 `:1277-1301`）。**被取代版本**：无——`docs/design/22-capabilities-and-tool-io.md:206` 该工具行只列目标实例、无 guard、同步、已执行，读面契约此前无落点。

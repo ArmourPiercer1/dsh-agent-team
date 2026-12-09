@@ -438,3 +438,11 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 - **相对定位符的唯一解析基准是 `binding.workspaceRoot`，判定与执行必须同一坐标空间**。**当前裁决**：受治 Member 的**相对**文件系统定位符先按 `binding.workspaceRoot` 用 `path.resolve` 解析，再据此判 lane；`..` 逃逸仍落在 lane 外、仍是 `LANE_DENY`；**绝对路径行为逐字节不变**；**没有** `workspaceRoot` 的相对调用仍按原样拒绝，**没有** `process.cwd()` 回退；同一个解析值既用于判定也用于记录，二者按构造一致。**出处/依据**：`docs/TRIAL-GUIDE.md:1032-1038`。**被取代版本**：修正前的形态——admission 拿**相对字符串**去比**绝对** lane 规则，而工具本体按 Member workspace 根解析，判定与执行分处两个坐标空间；那使合法相对调用被误判为 `LANE_DENY`，是这条裁决修掉的缺陷。
 
 - **外部硬界在 final dispatch 之前必须再复核一次**。**当前裁决**：外部硬事实可能在批准落库之后被收紧，因此即使 Leader/Human 的控制决定已写 `allow`，**final dispatch 之前仍要做一次 live 的外部硬检查**；**没有任何陈旧的 Team 侧批准可以穿透新收紧的外部天花板**。这条与 `23-permission-layers.md:460` 的「外部硬策略任何 Team actor 都不能越过」是一件事的两半：前者说层存在，本条说**在哪一刻检查**。本篇正文的 guard `recheck`（`:214-222`）只重跑 `admit()`、只读 lane 授权，**不构成**这次外部硬复核——两者不得互相替代。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:464-470`（不变量 13 见 `:593`）。**被取代版本**：无——此前设计集只有层级断言，没有「末次复核」这条时点裁决。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **模型可见的 MCP 工具名是稳定身份，不得被作用域后缀污染**。**当前裁决**：同一宿主进程里的多个活 Team **必须允许**使用同一个逻辑 MCP 服务器名；冲突**不得**通过给服务器名加 root / 会话后缀解决——逻辑 MCP 身份与模型可见名称必须保持稳定，形如 `mcp__<服务器名>__<工具名>`。**出处/依据**：`docs/plans/finished/PR23_MCP_INITIAL_GRANT_REVIEW_FIX_GUIDE.md:33`、`:38`。**被取代版本**：无——`docs/design/25-single-call-permission.md:78` 只描述这个名称形式，`docs/design/22-capabilities-and-tool-io.md:89-93` 只覆盖初始授予的产生条件，没有「名称是身份、不得加限定」这一条。
+
+- **外壳类操作指纹的构成是裁决的一部分**。**当前裁决**：外壳类操作的批准作用域由指纹界定，指纹必须绑定真实的执行效应——至少工作目录、是否后台运行、沙箱权限档、显式超时；**描述文字不进入指纹**（不同描述必须产生相同指纹，否则改一句说明就会让既有批准失效），而**有效工作目录不同就必须是不同的指纹**（否则改目录可以复用旧批准）。**出处/依据**：`docs/plans/finished/dsh-agent-team-alpha2-hardening-followup-repair-plan.md:14`、`:351`、`:412-413`。**被取代版本**：无——`docs/design/24-blueprint-permission-computation.md:264` 与 `:69` 只规定外壳类「只配指纹、逐字搬运、不做规范化」，讲的是**搬运**，从未讲**构成**；本节补的正是这个边界。

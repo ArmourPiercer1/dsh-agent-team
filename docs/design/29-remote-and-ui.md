@@ -166,7 +166,7 @@ dispatcher 有七条不变量，逐条对应一个可失败的关卡（`packages
 
 **额外的门**。效应边界（代码注释标 ROUND 74）不在七条之内：它同样在信封、参数与所有 handler 之前，按一张闭表把非控制面命令拒掉（`packages/runtime/src/plugin/s6-remote.ts:5117-5131`）。
 
-成功响应带 provenance（`packages/runtime/src/plugin/s6-remote.ts:5144-5149`），catch 分支只做一次归一化（`packages/runtime/src/plugin/s6-remote.ts:5150-5152`）。错误侧的词汇表是闭的：内部错误先按 `details` / `detail` 兜底，找不到映射才落到 `internal-error`（`packages/runtime/src/plugin/s6-remote.ts:4998-5052`，词表本体 `packages/remote/src/handlers/dispatch.ts:187`、集合形式 `:644-645`）。
+成功响应带 provenance（`packages/runtime/src/plugin/s6-remote.ts:5144-5149`），catch 分支只做一次归一化（`packages/runtime/src/plugin/s6-remote.ts:5150-5152`）。错误侧的词汇表是闭的，但它是**一张必须完整的白名单，不是「兜底也算过」**：激活族（29 个）、治理族（8 个）、插件族（15 个）共 52 个码必须在表内原样过网，且 `details.cause.code` / `message` / `details` 三层都保留；把这三族漏在表外、任由兜底改写成 `internal-error` 是**缺陷而不是设计**（`packages/runtime/src/plugin/s6-remote.ts:4998-5052`，词表本体 `packages/remote/src/handlers/dispatch.ts:187`、集合形式 `:644-645`；裁决与实测见 `docs/trial/TRIAL-REPORT.md:68`、`:125`——2026-12-10 修正：本行此前只描述兜底机制，未给出「哪些族不得被兜底吞掉」的裁决，读起来像在把该缺陷当成设计）。
 
 人类主体不是参数：dispatcher 在入口处要求 principal 上下文已存在，否则拒绝（`packages/runtime/src/plugin/s6-remote.ts:5099-5108`）。因此 v4 的 `team.resolveControl` 参数里没有 caller / role / principal 字段，人类主体由宿主从受信会话所有权推导（`packages/remote/src/contracts/params.ts:300-309`、`packages/remote/src/contracts/catalog.ts:193-202`）。member 系列的 `caller: RemoteCaller` 是另一回事，本篇只记录该字段存在，不解释其信任语义。
 
@@ -484,3 +484,15 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 本附录按「最近一次决策为准」补入 `catalog.list` 的一条已裁呈现规则。它属于列表侧最重要的误报防线：列表**不解析文档内容**（`docs/design/29-remote-and-ui.md:149`），正因如此，「解析不了」这件事必须由状态枚举说清，而不能让坏文档看起来和健康文档一样。
 
 - **不可解析的蓝图不得冒充 `migrationState: current`**。**当前裁决**：解析不了的蓝图不再在 `catalog.list` 里冒充 `migrationState: current`——降级为既有枚举 `unreadable`，并可选地带一个**只读** `broken`（一行原因，含文件名）；**健康条目逐字节不变**。列表仍然是身份级列举、不因解析失败而消失或改 id（`docs/design/29-remote-and-ui.md:147-149` 的契约不变）。**出处/依据**：`docs/TRIAL-GUIDE.md:62`。**被取代版本**：更早的形态让不可解析者在列表里保持 `current`，从而把「坏」显示成「健康」；该形态被这条裁决推翻。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **远程 DTO 的词表是封闭的 20 个码，消费方只按 `code` 分支**。**当前裁决**：contracts 层的错误词汇表**恰好 20 个**码，是一个封闭集合；消费方**只按 `code` 分支，永不按消息文本分支**。新增或改名一个码都是契约变更，不是实现细节。**出处/依据**：`docs/contracts/freeze-confirmation.md:44`（同页 `:43` 给出身份键与 `MALFORMED_DTO` 的对照）。**被取代版本**：无——设计集此前零落点，`docs/design/04-decision-register.md:436`（T4 第 9 项，仍 OPEN）只登记「该文件只冻结了『恰好 20 个错误码』这一数量」，`docs/design/04-decision-register.md:480` 自己承认「设计集尚缺错误码卷」；本条先把**词表的存在与消费规则**钉住，逐码清单仍属 OPEN。
+
+- **跨进程值必须过无损 JSON 检查，违规回类型化码并带路径**。**当前裁决**：远程边界上的值必须通过无损 JSON 检查，违规以 `REMOTE_VALUE_NOT_JSON` 拒绝并给出**带路径**的 `details`；规范化字符串化按**排序后的键**。这与本篇正文第 6 条的兜底不冲突，两者是不同平面：contracts 的校验器抛出的是**类型化码**（走带闭词表 `code` 的第 4 条原码直传），正文第 6 条管的是**未经类型化**的成功值。**出处/依据**：`docs/contracts/freeze-confirmation.md:50`。**被取代版本**：无——本篇此前只有第 6 条那一层，没有 DTO 级码与路径 details 的规则，无损性被破坏时会表现为静默截断或换用别的码。
+
+- **Dock 的「运行中」计数不得把 Leader 记进去**。**当前裁决**：运行中计数的分子只含**真实在跑的成员**；Leader 那一行必须被排除——Leader 的运行状态不是存下来的状态、而是每帧按耐久根推导出来的，把它计入会让空闲团队永远显示「1 运行中」。识别方式是模板种类加「无子会话」两个条件同时成立。**出处/依据**：`docs/trial/TRIAL-REPORT.md:66`（同页 `:49` 记了修复前后的 GUI 实测）。**被取代版本**：无——`docs/design/29-remote-and-ui.md:253` 只固定了**待裁决**计数的唯一来源（直接读耐久汇总、从不按行求和），`docs/design/29-remote-and-ui.md:215`、`docs/design/29-remote-and-ui.md:380` 只给文案模板；分子该含谁此前无陈述。
+
+- **建队面板：零工作区必须披露风险，单工作区必须预选**。**当前裁决**：工作区为零时，面板必须**说明**「团队将落在默认工作区且没有登记行」这一风险，**不得**静默省略该字段；只有一个工作区且未选会话时，必须**预选**它。**出处/依据**：`docs/trial/TRIAL-REPORT.md:63`（量化结果见同页 `:117-118`：`workspace.json` 从不存在变成一行、面板字段可见且已预选）。**被取代版本**：无——`docs/design/29-remote-and-ui.md:223` 只规定该字段显示名是 `Default workspace` 而不是 `Team location`，以及创建失败后必须保留真实 TeamSession；「零行规则藏字段」「单行预选」此前不可判定，只能靠试用报告当需求。

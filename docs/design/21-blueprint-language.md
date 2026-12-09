@@ -424,3 +424,9 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 - **递归 YAML anchor 是类型化拒绝，不是崩溃**。**当前裁决**：`metadata: &m { self: *m }` 这类文档解码出的是真正的循环对象；循环在**唯一解码点**被检测（堆有界的显式栈深搜），并以 typed `MALFORMED_DTO`（「recursive anchor — a YAML node contains itself」）拒绝。**共享但无环的 alias 复用仍然合法**。因此 `inspectBlueprintSource` 与 `parseBlueprint` 对同一个文件必须给同一个判词——「检查器说 OK、强读崩栈」是可判定的缺陷，不是可接受的差异。同族的解码失败保因（不把原因混成一句）见同一节的另一条。**出处/依据**：`docs/blueprint-authoring.md:158-166`、`:167-171`。**被取代版本**：无——此前本篇只有「其余语法问题一律 `MALFORMED_DTO`」的兜底句，没有循环检测与「两入口同判」这条不变量。
 
 - **蓝图坏掉的三种形态是三个码，不是一类**。**当前裁决**：**内容坏**（YAML 语法/结构错）= `TEAM_BLUEPRINT_SOURCE_INVALID`，`details.cause.details.sourceName` 给文件名、`details.cause.details.domainCode` 给 `MALFORMED_DTO`；**读不出来**（权限/IO）= `TEAM_BLUEPRINT_FILE_UNREADABLE`，细节是 `{name, reason:"file-unreadable", code:"EACCES"}` 一类；**文件消失** = `TEAM_BLUEPRINT_NOT_FOUND`——不是 `FILE_UNREADABLE`，因为扫描器只收真实存在的文件，**文件消失等于身份消失**。**出处/依据**：`docs/TRIAL-GUIDE.md:134-138`。**被取代版本**：更早的文档把「文件没了」写成读不出，该段自述「早期文档在这一点上写错过」，以六个世界的实测为准。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **`modelPreference`「在场但畸形」必须与「字段缺席」后果不同**。**当前裁决**：字段**缺席**时这一次调用跳过模型参数、保留会话当前模型；字段**在场但畸形**时必须真正失败（typed / runtime error，`INVALID_TEMPLATE_MODEL_PREFERENCE`），**绝不能**与缺席一样返回 `undefined` 后静默回落静态默认模型。**出处/依据**：`docs/plans/finished/PR30-model-preference-review-supplement-fix-guide.md:16`、`:106-109`、`:157`。**被取代版本**：无——`docs/design/21-blueprint-language.md:169` 只规定作者侧「`modelPreference` 若出现必须是合法模型令牌」，把畸形当成校验问题，没有规定运行期后果；本条把「无静默回退」这条产品承诺落到模型面上。
