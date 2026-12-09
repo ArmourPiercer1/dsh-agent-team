@@ -60,11 +60,21 @@ entries:
     refs: [EB-ADR-0001]
     verification_artifacts: []
 `,
+  // All six contract fields, not the three this fixture carried when the mirror contract
+  // landed: `readLegacyAuthority` mirrors every key in LEGACY_MIRROR_KEYS and reports a
+  // key the graph does not record as LEGACY_MIRROR_INCOMPLETE, so a three-field fixture
+  // made every `findings=0` assertion below fail on three WARNs that were about the
+  // FIXTURE, not about the rule under test. Eight positive controls were red on master
+  // for that reason alone (2026-12-09, round 231): the harness had stopped being able to
+  // say green, and nobody noticed because the failures looked like rule regressions.
   'dev/agent-workflow/graph.yaml': `current_phase: CTL-PHASE
 current_contract:
   phase_id: ctl-phase
   active_plan: docs/plans/active/ctl/plan.md
+  backlog: docs/plans/active/ctl/backlog.md
+  matrix: docs/plans/active/ctl/matrix.md
   baseline: 0000000000000000000000000000000000000000
+  baseline_collected: 2026-01-01T00:00:00Z
 `,
   'docs/glossary.md': `# Glossary
 
@@ -145,6 +155,13 @@ owners:
 `,
   'dev/engineering/registry.schema.json': JSON.stringify({
     schema_version: 1,
+    // The generated view mirrors the six contract fields; this annotation is the third
+    // copy of that list (emitter / this JSON / LEGACY_MIRROR_KEYS) and the check compares
+    // all three, so a fixture without it fails LEGACY_MIRROR_SCHEMA_MISMATCH forever.
+    'x-generated-view-mirror': {
+      emitted_into: 'current-state.json -> legacy_authority',
+      legacy_authority: ['phase_id', 'active_plan', 'backlog', 'matrix', 'baseline', 'baseline_collected'],
+    },
     properties: { entries: { type: 'array', minItems: 1, items: {
       required: ['id', 'kind', 'title', 'decision_status', 'implementation_status', 'verification_status', 'release_status', 'owners'],
       additionalProperties: false,
@@ -1167,6 +1184,107 @@ control('NEG-47 an entry field outside the closed set is refused', (d) => {
 control('NEG-45 duplicate top-level registry key is refused, not overwritten', (d) => {
   writeFile(d, 'dev/engineering/registry.yaml', `schema_version: 1\nschema_version: 2\nentries:\n` + read(d, 'dev/engineering/registry.yaml').split('\n').slice(1).join('\n'));
   return [expectRun('sync --check', run(SYNC, ['--check', '--root', d]), 1, 'registry-duplicate-key')];
+});
+
+// ---- design-set banners (CANON §7 item 9): a chapter must name the register rows it
+// ---- carries, and the claim must be arithmetically gradeable. The rule existed as prose
+// ---- for three rounds and was satisfied by hand; five of these legs are the ways prose
+// ---- "looks fine" while saying something false about authority.
+const DESIGN_REGISTER_FILE = 'docs/design/04-decision-register.md';
+// The register is a chapter too: it lives in docs/design/, so the rule grades its banner
+// like any other. In the real set that line is the `不承载` form -- the register IS the
+// rows, it cannot carry them. The fixture reproduces that shape instead of exempting the
+// file, because an exemption in the fixture is how the real exemption would get added.
+const designRegister = (banner = '> 本篇不承载自身的承载清单（本卷即登记行本体：样例）。') => `# 登记（样例）
+
+${banner}
+
+## §1 主题登记
+
+### T1 样例主题
+
+| # | 当前裁决 |
+| --- | --- |
+| 1 | 一条样例裁决 |
+| 2 | 二条样例裁决 |
+
+### T2 另一主题
+
+| # | 当前裁决 |
+| --- | --- |
+| 1 | 唯一一条样例裁决 |
+`;
+const designChapterBody = (banner) => `# 样例篇
+
+${banner}
+
+## 范围
+
+样例正文，不含任何交付断言。
+
+## 证据边界
+
+样例。
+`;
+function designFixture(d, banner, registerBanner) {
+  writeFile(d, DESIGN_REGISTER_FILE, designRegister(registerBanner));
+  writeFile(d, 'docs/design/20-example.md', designChapterBody(banner));
+}
+
+control('POS-17 a chapter banner that arithmetic agrees with the register is not a finding', (d) => {
+  designFixture(d, '> 本篇承载 T1 #1–#2 与 T2 #1 的 3 条当前裁决。');
+  const probe = run(PROBE, ['--worktree-only', '--root', d]);
+  // A rule that fires on a correct banner is worse than no rule, so the clean case is
+  // pinned first. It also pins the ADVISORY side: this chapter carries every row, so no
+  // `BANNER_UNCOVERED` line may appear either -- "not blocking" must not mean "not said".
+  return [
+    { ok: probe.code === 0, why: 'a well-formed banner must not block; probe exit=' + probe.code + (probe.code ? ' out=' + probe.out.split('\n').filter((l) => l.startsWith('FAIL')).join(' | ') : '') },
+    { ok: !/^FAIL BANNER_/m.test(probe.out), why: 'no BANNER_ finding on a banner that names exactly what it carries' },
+    { ok: !/^ADVISORY BANNER_UNCOVERED:/m.test(probe.out), why: 'nothing uncovered, so the advisory stays silent; observed: ' + (probe.out.match(/^ADVISORY BANNER_UNCOVERED.*/m) || ['absent'])[0].slice(0, 120) },
+  ];
+});
+
+control('NEG-81 a chapter banner that misstates what it carries is blocking', (d) => {
+  const legs = [];
+  const probe = () => run(PROBE, ['--worktree-only', '--root', d]);
+
+  // 1. No banner line at all.
+  designFixture(d, '样例篇首没有清单。');
+  legs.push(expectBlocking('no banner', probe(), 'BANNER_MISSING'));
+
+  // 2. A sentence that neither allowed form matches is "no banner", not "a banner with a
+  //    wording problem": the rule cannot grade a declaration it cannot find.
+  designFixture(d, '> 本篇负责 T1 #1 的 1 条当前裁决。');
+  legs.push(expectBlocking('neither allowed form', probe(), 'BANNER_MISSING'));
+
+  // 3. Two carrier lines: the chapter is declaring twice, so exactly one of them is stale
+  //    and the reader has no way to tell which. Refused for the same reason a second
+  //    `current_contract` block is.
+  designFixture(d, '> 本篇承载 T1 #1–#2 与 T2 #1 的 3 条当前裁决。\n> 本篇承载 T2 #1 的 1 条当前裁决。');
+  legs.push(expectBlocking('two banner lines', probe(), 'BANNER_FORM'));
+
+  // 3. Declared total disagrees with the ids on the same line.
+  designFixture(d, '> 本篇承载 T1 #1 的 3 条当前裁决。');
+  legs.push(expectBlocking('count mismatch', probe(), 'BANNER_COUNT_MISMATCH', { detailIncludes: 'declares 3' }));
+
+  // 4. A row the register does not define.
+  designFixture(d, '> 本篇承载 T1 #1 与 T9 #1 的 2 条当前裁决。');
+  legs.push(expectBlocking('unknown row', probe(), 'BANNER_UNKNOWN_ROW', { detailIncludes: 'T9 #1' }));
+
+  // 5. `不承载` with no reason: the declaration CANON forbids outright.
+  designFixture(d, '> 本篇不承载任何登记行。');
+  legs.push(expectBlocking('no reason', probe(), 'BANNER_REASON_MISSING'));
+
+  // 6. The register itself claiming to carry its own rows.
+  designFixture(d, '> 本篇承载 T1 #1–#2 与 T2 #1 的 3 条当前裁决。', '> 本篇承载 T1 #1 的 1 条当前裁决。');
+  legs.push(expectBlocking('register self-carrier', probe(), 'BANNER_SELF_CARRIER'));
+
+  // 7. A row nobody claims is an advisory, never a refusal: the run stays exit 0 and the id
+  //    is still named, so the gap cannot be mistaken for coverage.
+  designFixture(d, '> 本篇承载 T1 #1 的 1 条当前裁决。');
+  const partial = probe();
+  legs.push({ ok: partial.code === 0 && /^ADVISORY BANNER_UNCOVERED:/m.test(partial.out) && partial.out.includes('T1 #2'), why: 'an unclaimed row is advisory (exit=' + partial.code + ') and names the row; observed: ' + (partial.out.match(/^ADVISORY BANNER_UNCOVERED.*/m) || ['absent'])[0].slice(0, 160) });
+  return legs;
 });
 
 // ------------------------------ run ------------------------------

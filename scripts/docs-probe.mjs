@@ -34,6 +34,7 @@ import {
   BLOCKING_PREFIXES,
   contractShapeFindings,
   checkRatification,
+  checkDesignBanners,
 } from './doc-checks.mjs';
 import { run as runNotes } from './verify-agent-notes.mjs';
 import { build as buildStateView, renderView } from './gen-current-state.mjs';
@@ -209,6 +210,25 @@ export function probe(root, opts = {}) {
   // changes that break a citation. Bounded scope + plain existence: a few milliseconds.
   selectedRules.push('cited-paths');
   findings.push(...checkCitedPaths(root));
+
+  // CANON §7 item 9: every chapter of the authoritative design set must name, on its own
+  // banner line, the register rows it carries. Unconditional for the same reason as the two
+  // rules above -- docs/design/ is outside every changed-document bucket, so a scope filter
+  // would skip the check exactly when a chapter is added, split or renumbered. A row that no
+  // chapter carries is reported as an advisory, not a defect: an unclaimed register row is an
+  // editorial gap for the owner, while a wrong banner is a false statement about authority.
+  selectedRules.push('design-banners');
+  const banners = checkDesignBanners(root);
+  if (banners.applicable) {
+    findings.push(...banners.findings);
+    if (banners.uncovered.length) {
+      advisories.push({
+        code: 'BANNER_UNCOVERED',
+        detail: `${banners.uncovered.length} register row(s) of ${banners.rows} carry no banner claim from any chapter: ${banners.uncovered.join(', ')}; each is a deliberate "no chapter owns this yet" note, revisited by the design-set owner rather than silently reassigned`,
+        rows: banners.uncovered,
+      });
+    }
+  }
 
   // R6 terminology, R7 claims-without-evidence (current-state docs only)
   if (docTargets.length || buckets.contracts.length) {

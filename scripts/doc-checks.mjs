@@ -285,7 +285,9 @@ export const BLOCKING_PREFIXES = [
   // pointer+graph two-current); TWO_CURRENT_* is the shared two-current guard name. Both
   // join this same list — no second classification exists here either.
   // FIX-D (D4): CITED_PATH_* names the cited-design/evidence-path resolution rule below.
-  'CANDIDATE_', 'DUAL_READ_', 'POINTER_', 'TWO_CURRENT', 'CITED_PATH'];
+  'CANDIDATE_', 'DUAL_READ_', 'POINTER_', 'TWO_CURRENT', 'CITED_PATH',
+  // CANON §7 item 9: the design-set banners are graded against the register, not eyeballed.
+  'BANNER_'];
 /** Codes that name the *freshness of a derivative* rather than a defect in an input.
  *  Regenerating a derivative is precisely how these are repaired, so the write gates may
  *  act on them; every other blocking finding still refuses the write. The list is shared
@@ -507,6 +509,164 @@ export function checkRatification(root) {
   return findings;
 }
 
+
+/** CANON §7 item 9 (design-set banners): every chapter of `docs/design/` must declare,
+ *  in its first lines, exactly which rows of `04-decision-register.md` it carries, and the
+ *  declaration must be TRUE — the ids must exist, the count must match the list, and a
+ *  chapter that carries nothing must say why.
+ *
+ *  Why this is a machine rule and not a habit: the same sum was written three times by hand
+ *  (146 → 168 → 218 cells) and each time the prose number and the actual id lists disagreed
+ *  in one of the copies. A number typed by a human in two places is a number that will
+ *  disagree with itself; here the register is the single source and the banner is graded
+ *  against it. The two sentences CANON allows are `> 本篇承载 …` and `> 本篇不承载 …（原因）`;
+ *  anything else is refused by form, because the freedom to invent a third wording is how
+ *  the earlier "承载的登记行：…" form drifted out of the accepted set.
+ *
+ *  Coverage is deliberately NOT blocking: the register records rows that were judged NOT to
+ *  belong to the design set (test protocol, VCS plumbing, dated status facts). Their absence
+ *  from every chapter is a decision, not a defect — so it is reported as an advisory list,
+ *  which is visible without inventing a red for something already ruled on. */
+export const DESIGN_REGISTER = 'docs/design/04-decision-register.md';
+const DESIGN_BANNER_LINE = /^>\s*本篇(承载|不承载)/;
+const DESIGN_TOPIC = /^###\s*(T\d+)\b/;
+const DESIGN_ROW = /^\|\s*(\d+)\s*\|/;
+
+/** Row ids (`T<n> #<m>`) the register actually has, in document order. §2's topic tables
+ *  are the only ones whose rows are `<n> | ruling | …` under `### T<n>`; the level-2 reset
+ *  keeps §3's OPEN tables (whose first cell is also numeric) out of the set. */
+export function designRegisterRows(root) {
+  const abs = join(root, DESIGN_REGISTER);
+  if (!existsSync(abs)) return null;
+  const rows = [];
+  const seen = new Set();
+  let topic = null;
+  for (const line of readFileSync(abs, 'utf8').split(/\r?\n/)) {
+    if (/^##\s/.test(line)) { topic = null; continue; }
+    const t = line.match(DESIGN_TOPIC);
+    if (t) { topic = t[1]; continue; }
+    if (!topic) continue;
+    const r = line.match(DESIGN_ROW);
+    if (!r) continue;
+    const id = `${topic} #${r[1]}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    rows.push(id);
+  }
+  return rows;
+}
+
+/** Ids named by one banner line. Handles the range forms the chapters actually use
+ *  (`T1 #1–#5`, `T12 #1–#9 / #15–#17 / #22`) — a parser that only understood the flat
+ *  `T<n> #<m>` list would read 22 cells as 3 and bless exactly the drift this rule exists
+ *  to catch. Ranges are expanded, and the topic of a bare `#m` comes from the nearest
+ *  preceding `T<n>` in the same line. */
+export function parseBannerIds(text) {
+  const ids = [];
+  let topic = null;
+  const tokenRe = /T(\d+)|#(\d+)(?:\s*[–—-]\s*#?(\d+))?/g;
+  let m;
+  while ((m = tokenRe.exec(text))) {
+    if (m[1]) { topic = `T${m[1]}`; continue; }
+    if (!topic) continue;
+    const from = Number(m[2]);
+    const to = m[3] ? Number(m[3]) : from;
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) continue;
+    for (let n = from; n <= to; n += 1) ids.push(`${topic} #${n}`);
+  }
+  return ids;
+}
+
+export function checkDesignBanners(root) {
+  const rows = designRegisterRows(root);
+  // Absent register = a fixture or an exported subset: "not applicable", never a green.
+  if (!rows) return { applicable: false, findings: [], uncovered: [], chapters: 0 };
+  const known = new Set(rows);
+  const dir = join(root, 'docs/design');
+  const findings = [];
+  const carried = new Set();
+  let chapters = 0;
+  const files = existsSync(dir)
+    ? readdirSync(dir).filter((f) => f.endsWith('.md')).sort()
+    : [];
+  for (const name of files) {
+    if (name === 'README.md' || name === 'CANON.md') continue;
+    const rel = `docs/design/${name}`;
+    chapters += 1;
+    const lines = readFileSync(join(dir, name), 'utf8').split(/\r?\n/).slice(0, 15);
+    const bannerAt = lines.findIndex((l) => DESIGN_BANNER_LINE.test(l));
+    // A second carrier line AFTER the graded one. Searching the whole head for "any
+    // carrier line" matched the banner itself and the duplicate was invisible -- the leg
+    // that plants two `> 本篇承载 …` lines came back green, which is how this was found.
+    const secondCarrier = lines.findIndex((l, i) => i > bannerAt && /^>\s*本篇/.test(l) && /承载/.test(l));
+    if (bannerAt === -1) {
+      findings.push({
+        code: 'BANNER_MISSING',
+        detail: `${rel}: no \`> 本篇承载 …\` / \`> 本篇不承载 …（原因）\` line in the first 15 lines (CANON §7 item 9)`,
+      });
+      continue;
+    }
+    const line = lines[bannerAt];
+    if (secondCarrier !== -1) {
+      findings.push({ code: 'BANNER_FORM', detail: `${rel}: a second \`> 本篇…\` carrier line at line ${secondCarrier + 1}; exactly one banner per chapter` });
+    }
+    if (/本篇不承载/.test(line)) {
+      // CANON allows exactly one reason form: a parenthesised clause. A bare "does not
+      // carry" would be a declaration with no reason, which is the thing item 9 forbids.
+      const reason = (line.match(/[（(]([^）)]*)[）)]/) || [])[1];
+      if (!reason || reason.trim().length < 4) {
+        findings.push({ code: 'BANNER_REASON_MISSING', detail: `${rel}: \`本篇不承载\` without a parenthesised reason (CANON §7 item 9 requires one)` });
+      }
+      continue;
+    }
+    // `承载` form. Only the sentence that carries the declaration is graded: the ids it
+    // lists, then the count it claims. The prose after the first `。` may name other rows
+    // ("T8 #4–#5 的正本在 …"), and reading those as carried is how a correct banner gets
+    // reported as a defect — the cross-reference and the declaration are different acts.
+    const head = line.split('。')[0];
+    if (name.startsWith('04-')) {
+      findings.push({ code: 'BANNER_SELF_CARRIER', detail: `${rel}: is the register itself; it cannot declare that it carries its own rows` });
+    }
+    const ids = parseBannerIds(head);
+    if (!ids.length) {
+      findings.push({ code: 'BANNER_NO_IDS', detail: `${rel}: \`本篇承载\` lists no \`T<n> #<m>\` id` });
+      continue;
+    }
+    const declared = Number((head.match(/的\s*(\d+)\s*条当前裁决/) || [])[1] || NaN);
+    const unique = [...new Set(ids)];
+    for (const id of unique) {
+      if (!known.has(id)) {
+        findings.push({ code: 'BANNER_UNKNOWN_ROW', detail: `${rel}: carries ${id}, which ${DESIGN_REGISTER} does not define` });
+      }
+      carried.add(id);
+    }
+    if (!Number.isFinite(declared)) {
+      findings.push({ code: 'BANNER_NO_COUNT', detail: `${rel}: \`本篇承载\` does not state \`的 N 条当前裁决\`, so the declaration cannot be graded` });
+    } else if (declared !== unique.length) {
+      findings.push({
+        code: 'BANNER_COUNT_MISMATCH',
+        detail: `${rel}: declares ${declared} ruling(s) but lists ${unique.length} distinct id(s) (${unique.join(', ')})`,
+      });
+    }
+    // The "补入 N 条" clause of the chapters written in later rounds is a SUBSET claim, not
+    // a second total: it must name exactly N ids and every one of them must already be in
+    // the declared set. Treating it as additive is an easy way to make the sum say 218 while
+    // the banners say 25 + 4 for a chapter that carries 21.
+    const added = head.match(/补入\s*(\d+)\s*条[:：]([^；;。]*)/);
+    if (added) {
+      const addedIds = [...new Set(parseBannerIds(added[2]))];
+      const claim = Number(added[1]);
+      if (addedIds.length !== claim || addedIds.some((id) => !unique.includes(id))) {
+        findings.push({
+          code: 'BANNER_COUNT_MISMATCH',
+          detail: `${rel}: \`补入 ${claim} 条\` names ${addedIds.length} distinct id(s) not all present in the declared set (${addedIds.join(', ')})`,
+        });
+      }
+    }
+  }
+  const uncovered = rows.filter((r) => !carried.has(r));
+  return { applicable: true, findings, uncovered, chapters, rows: rows.length, carried: carried.size };
+}
 
 /** EB1-E support: source-to-owning-document map (dev/engineering/doc-ownership.yaml).
  *  A missing owner document is a finding; matching nothing is not — it is reported as
