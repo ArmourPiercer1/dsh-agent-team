@@ -63,7 +63,7 @@
 | `docs/plans/third-party/` | 第三方外部建议文档（tracked，2026-10-07 起；非需求来源，仅参考） |
 | `docs/plans/paused/` | 历史暂停计划目录（tracked；现仅存 alpha.1 时代四份文件。20260829 冻结四份 + G8 审计报告 + P8-S 收束计划已于 2026-10-07 归档移入 `docs/plans/finished/`，2026-12-09 起定位为历史基线，不是权威） |
 | `docs/ROUTER_RULES.md` / `docs/TEST_METHODS.md` | 执行协议 / 测试约束（用户裁决可改，改动需记录） |
-| `docs/STATUS.md` | 当前状态总览（living 快照，非权威源；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`） |
+| `docs/STATUS.md` | 当前状态总览（living 快照，非权威源；阶段与合同事实以 `dev/engineering/current-authority.json` 指针 + `graph.yaml` 编排状态 + `SESSION_ROUTER_LOG.md` 最新条目为准） |
 | `docs/contracts/` | contracts v1 冻结确认记录（P3-T6） |
 | `docs/migration/` | legacy 行为清单、reuse map |
 | `docs/design/` | **中心设计文档集，也是本仓唯一的权威设计集（2026-12-09 owner 裁决；2026-12-08 落库；2026-12-09 补 `04`/`12`）**：22 篇编号正文（00–05 权威规则、设计史与产品定义 / 10–12 约束、门禁与交付 / 20–30 产品行为 / 40–41 实现审计）+ `README.md` 入口 + `CANON.md`（引用格式、术语正名、文档集验收判据）。**设计裁决以它为准**，与 `docs/plans/**` 冲突时它在上、后者在下；每主题须给「当前裁决 + 出处 + 被取代历史版本」三件套，逐主题台账 = `04-decision-register.md`（唯一携带决策日期的一卷，T1–T13，与 20–30 冲突时以它为准），交付与发布 = `12-delivery-and-release.md` |
