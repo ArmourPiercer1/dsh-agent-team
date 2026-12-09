@@ -25,7 +25,7 @@
 
 - 依据：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:90-95`（「目标不是…而是重新建立身份、所有权、持久化和运行时边界」，并列四个基本目标：静态定义与动态实体分离 `:96-107`、与普通 Agent 基础设施正交 `:108-119`、耐久身份不依赖进程内 registry `:120-123`、运行时可变性必须有 authority 与生命周期 `:124-136`）。
 - 决策日期与决策者：2026-08-29，owner（架构正本）。此后无替代，本卷沿用。
-- 被取代：更早把 Team 读作「Team Mode 的一批额外工具」的写法（`docs/plans/paused/` 的 alpha.1 期文字）→ 已被本条取代；该读法今天只能当历史。
+- 被取代：—。本条不是对某条更早裁决的推翻，而是 20260829 正本自己的目标陈述；`docs/plans/paused/` 的四份 alpha.1 文件决策日是 2026-09-09（**晚于**本条），因此不可能是被本条取代的对象（`docs/design/04-decision-register.md` §3.1 第 25 项）。
 
 **推论（不是新裁决，是上面四条的算术）**：凡是「多一个工具、多一个界面、多一条自动流程」的提案，都要能回答它强化了四件事中的哪一件；答不出的不进入产品，只进入 backlog 的 ideas 区。
 
@@ -65,9 +65,9 @@ official private experimental Agent Teams runtime dependency
 
 **当前裁决（T13 #4）**：产品的用户面就三类角色，界面与文档不得发明第四类。**operator**（部署者：装插件、登记可信工具、选择受治预设、决定网络准入）、**Leader**（一个 Team 的执行负责人：建成员、委派、收集、请求控制、归档）、**Human Admin / reviewer**（审批面上的人：对越界请求给 allow / deny / 升级）。Member 不是用户角色，是被治理的执行体。
 
-- 依据：部署者信任界限 20260829 Architecture 的 D4 段落地读法见 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:69-73`；Leader 的十五个工具面见 `docs/design/22-capabilities-and-tool-io.md:181-196`；审批面的角色闭集见 `docs/design/26-lifecycle-and-control.md:170-172`（可决角色是闭集，`types.ts:194-198`）；执行者不得裁决自己的操作见 `docs/design/26-lifecycle-and-control.md:164-166`（`tools.ts:997-998`）。
+- 依据：部署者信任界限的当期读法 = `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:67-71`（D4 受信工具登记；20260829 Architecture 没有 D4 段，也没有部署者登记条款，故这一层不来自 2026-08-29 基线）；Leader 的十五个工具面见 `docs/design/22-capabilities-and-tool-io.md:181-196`；审批面的角色闭集与「执行者不得裁决自己的操作」同见 `docs/design/26-lifecycle-and-control.md:164`（可决角色是闭集 `types.ts:194-198`、`tools.ts:997-998`）。
 - 决策日期与决策者：2026-11-03（operator 登记制）与 2026-10-07（审批面角色）两次 owner 裁决；角色划分本身沿用 2026-08-29 基线。
-- 被取代：早期把「Member 也能审批」写成默认的读法作废（Leader 自审成员目标扩张 = 既定设计，但 Member 不因此获得裁决权；见 `04-decision-register.md` T3 #4 与 §3.1 第 23 项）。
+- 被取代：早期把「Member 也能审批」写成默认的读法作废（Leader 自审成员目标扩张 = 既定设计，见 `docs/design/04-decision-register.md` §3.1 第 7 项与 T3 #4）。但绝对化的反向表述同样已退役：「Member 永不是 resolver」不再成立——裁决权按 case/leg 归属决定，禁止的是执行者自裁，见 T3 #20。
 
 ## 5 入口与界面骨架
 
@@ -85,7 +85,7 @@ official private experimental Agent Teams runtime dependency
 
 **当前裁决（T13 #7）**：产品对**普通用户**的门槛是「不需要理解任何 policy layer 就能开始工作」；高级控制（信封、上限、审批策略）是**次要层**，默认路径不要求先配它。
 
-- 依据：20260829 UI `:108`（「Advanced controls are secondary：常见用户无需理解所有 policy layer 才能开始工作」）、`:100-106`（五条产品 UI 原则：provenance visible / no silent fallback / first-person stays first-person / control plane stays aggregate / ordinary DSH remains ordinary）。
+- 依据：20260829 UI `:109`（「Advanced controls are secondary：常见用户无需理解所有 policy layer 才能开始工作」）、`:102-109`（八条产品 UI 原则：provenance visible / no silent fallback / first-person stays first-person / control plane stays aggregate / ordinary DSH remains ordinary）。
 - 决策日期与决策者：2026-08-29，owner。
 - 被取代：无。与 §2 的「不做 workflow engine」同向：产品不为完备性牺牲首用路径。
 
@@ -108,8 +108,8 @@ official private experimental Agent Teams runtime dependency
 
 **当前裁决（T13 #8）**：产品对用户承诺四件事，缺任一件都算产品缺陷而不是体验瑕疵：**正交**（装不装这层，普通 Agent 的核心交互不变）、**耐久身份**（团队与成员的身份不依赖进程内 registry，重启后仍指同一实体）、**可解释的拒绝**（任何被拒的调用都能说清是哪一层、哪条规则、哪个轴）、**无静默回退**（不可用 / 被拒 / 被抑制 / 已降级 / 结构错误必须分开说，绝不合并成一句失败）。
 
-- 依据：20260829 UI `:100-106`（五条原则）；20260829 Architecture `:120-123`（耐久身份不依赖进程内 registry）；`docs/design/29-remote-and-ui.md:338`（Unavailable / Denied / Suppressed / Locked / Degraded / Action required / Structural error 七个不互替的说法，`DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）；拒绝必须点名轴与规则见 T5 #2。
-- 决策日期与决策者：2026-08-29（正交、耐久、无静默回退），2026-10-22 起补「拒绝必须点名轴与规则」（T5 #2，owner）。
+- 依据：20260829 UI `:102-109`（八条原则）；20260829 Architecture `:120-123`（耐久身份不依赖进程内 registry）；`docs/design/29-remote-and-ui.md:373`（Unavailable / Denied / Suppressed / Locked / Degraded / Action required / Structural error 七个不互替的说法，`DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）；拒绝必须点名轴与规则见 T5 #2。
+- 决策日期与决策者：2026-08-29（正交、耐久、无静默回退），2026-11-02 起补「拒绝必须点名轴与规则」（T5 #2，owner）。
 - 被取代：把「降级」与「拒绝」合并成一条错误提示的早期写法作废（同 `:2017-2063` 的七词判据）；「静默回退到不受治路径」在任何版本里都没有被允许过。
 
 ## 8 能力的对外形状
@@ -142,7 +142,7 @@ official private experimental Agent Teams runtime dependency
 
 ## 10 证据边界
 
-- 本篇的**产品骨架**（定位、不做清单、所有权、入口、Team Tab 五区、四承诺）全部落在 2026-08-29 的两份历史正本上，且此后无替代裁决；它们今天仍是当前裁决，因为它们**没有被任何更晚的决策显式废止**（`AGENTS.md` §文档权威序 判定细节 2：沉默不是废止）。
+- 本篇的**产品骨架**（定位、不做清单、所有权、入口、Team Tab 五区、四承诺）落在 2026-08-29 的两份历史正本上；其中被更晚决策改写的只有 Team Tab 的五区成员这一处（实现轮改写，见 §5 的 T13 #6 行），其余各条**没有被任何更晚的决策显式废止**，因此今天仍是当前裁决（`AGENTS.md` §文档权威序 判定细节 2：沉默不是废止）。
 - 本篇的**能力面与刷新模型**落在 2026-11 的实现轮与代码；这些是「设计已在代码里落地」的事实，不是新裁决，出处按 `path:line` 给出。
 - 未取证：`New Team` 与 Team Tab 五区的**运行期**形态（截图 / DOM / E2E）没有进本卷证据；本篇只声明设计与代码锚点。`docs/design/29-remote-and-ui.md` 有呈现范围的详细读数。
 - 已知滞后：`docs/STATUS.md` 的 dated 快照与 `dev/engineering/current-authority.json` 指针可能仍停在 alpha5 阶段文件，与本篇的「产品已到 trial 线」不一致；按 `AGENTS.md`，以指针解析结果 + 日志最新条目为准，本篇不复制阶段事实。

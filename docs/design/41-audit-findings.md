@@ -2,17 +2,17 @@
 
 > 本篇不承载 `04-decision-register.md` 的任何当前裁决行：它是差异归类与未接线清单（职责见 `00-authority-and-generations.md` §6 与 `CANON.md` §6 的边界矩阵），逐字声明「不裁决两侧应当改哪一处」。设计裁决在 10–30 与 `04`，本篇只引用它们作为「声称」。
 
-范围：把 `40-implementation-status.md`（下称 40）的 62 行状态表按其七个状态值分组，对 27 条非符合逐条给"差异落在哪一层"与成因，并按"会让调用方相信错误事实"排序。分组名与成员集合逐条沿用 40，不重判、不改名。
+范围：把 `40-implementation-status.md`（下称 40）的 62 行状态表按其七个状态值分组，对 26 条非符合逐条给"差异落在哪一层"与成因，并按"会让调用方相信错误事实"排序。分组名与成员集合逐条沿用 40，不重判、不改名。
 
 非范围：不复述 40 的逐条证据与原文对读（逐条证据归 40 §1–§6，原文对读归 §10）；不裁决两侧应当改哪一侧；不估修复成本、不排先后；不新增或改写 `IS` 编号。
 
-基线：内容快照 `d3f5e9a47`（本卷入库提交 `aaff8cc49` 上的 `docs/design/` 文本即交付文本）；40 为 467 行。代码与文档锚点均逐行回读，40 行号由 `grep -n '^| IS-'` 取得。
+基线：内容快照 `d3f5e9a47`（代码与 `docs/` 历史文档面在该快照上不变；`docs/design/` 自身入库于其后的 `aaff8cc49`，其互引行号按本卷当前树复核，首版交付文本即 `aaff8cc49` 上的 `docs/design/`）；40 为 477 行。代码与文档锚点均逐行回读，40 行号由 `grep -n '^| IS-'` 取得。
 
 ## 0. 读法与计数
 
 ### 0.1 分组名取自 40 的状态值
 
-40 的七个状态值互斥、每条只取一个（`40-implementation-status.md:9-21`）。去掉 `符合` 后剩六个，本篇的分组就是这六个，组名即状态值本身：`未设计` 8、`未接线` 6、`不符` 6、`文档滞后` 3、`部分` 2、`证据不足` 2。组内编号与 40 §7.1 的编号串逐条相等（`40-implementation-status.md:245-252`），因此"未接线"在两篇里指同一组六条，"文档滞后"指同一组三条。
+40 的七个状态值互斥、每条只取一个（`40-implementation-status.md:9-21`）。去掉 `符合` 后剩六个，本篇的分组就是这六个，组名即状态值本身：`未设计` 8、`未接线` 6、`不符` 5、`文档滞后` 3、`部分` 2、`证据不足` 2。组内编号与 40 §7.1 的编号串逐条相等（`40-implementation-status.md:245-252`），因此"未接线"在两篇里指同一组六条，"文档滞后"指同一组三条。
 
 分组数是六个，不是五个：40 的七个状态值减去 `符合` 正好六个。这样做的直接后果是同一个词只在两篇里指一组条目——不存在"组名与状态值同名、成员却是另一批"的情形。
 
@@ -20,8 +20,8 @@
 
 | 40 状态 | 条数 | 条目 | 40 锚点 |
 | --- | --- | --- | --- |
-| 符合 | 35 | IS-01、02、04、05、08、09、10、11、24、25、26、27、28、30、31、32、35、41、42、44、47、48、49、50、51、52、53、54、56、57、58、59、60、61、62 | `40-implementation-status.md:245` |
-| 不符 | 6 | IS-03、06、07、22、34、45 | `40-implementation-status.md:246` |
+| 符合 | 36 | IS-01、02、03、04、05、08、09、10、11、24、25、26、27、28、30、31、32、35、41、42、44、47、48、49、50、51、52、53、54、56、57、58、59、60、61、62 | `40-implementation-status.md:245` |
+| 不符 | 5 | IS-06、07、22、34、45 | `40-implementation-status.md:246` |
 | 未接线 | 6 | IS-33、36、38、39、40、46 | `40-implementation-status.md:247` |
 | 未设计 | 8 | IS-15、16、17、18、19、20、21、23 | `40-implementation-status.md:248` |
 | 部分 | 2 | IS-29、37 | `40-implementation-status.md:249` |
@@ -29,7 +29,7 @@
 | 文档滞后 | 3 | IS-12、13、14 | `40-implementation-status.md:251` |
 | 合计 | 62 | — | `40-implementation-status.md:252` |
 
-非符合合计 27 = 6 + 6 + 8 + 2 + 2 + 3；`62 − 35 = 27` 与逐行相加一致。`符合` 不在本篇分组内，理由见 §6。
+非符合合计 26 = 5 + 6 + 8 + 2 + 2 + 3；`62 − 36 = 26` 与逐行相加一致。`符合` 不在本篇分组内，理由见 §6。
 
 ### 0.3 两个 marker 集合怎么从这张表读出
 
@@ -72,7 +72,7 @@
 ### 1.2 逐条
 
 - **IS-15**（`40-implementation-status.md:108`）：族名无裁决。阶段计划只要求"增加**最少作者字段和映射**"（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`），v4 的正式 Schema ADR 的增量清单只列 `toolBindings` 一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50`）；族名 `memberIoCeilings` 的唯一来源是代码 `blueprint/src/blueprint-v4.ts:87`。
-- **IS-16**（`40-implementation-status.md:109`）：条目形状无裁决。代码闭合为两键 `templateId` / `io`（`blueprint/src/blueprint-v4.ts:90`），接口在 `:193-196`；`:82-89` 的注释自述 "REUSE, NOT A SECOND LANGUAGE"，即形状从 `toolBindings[].io` 的词汇借来。借来的形状不是裁决。
+- **IS-16**（`40-implementation-status.md:109`）：条目形状无裁决。代码闭合为两键 `templateId` / `io`（`blueprint/src/blueprint-v4.ts:90`），接口在 `:184-191`；`:82-89` 的注释自述 "REUSE, NOT A SECOND LANGUAGE"，即形状从 `toolBindings[].io` 的词汇借来。借来的形状不是裁决。
 - **IS-17**（`40-implementation-status.md:110`）：键名无裁决。设计只裁决三级 requirements 的语义与"v1 reader 不变"（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:738-746`），顶层键名 `teamRequirements` 不在其中；代码侧 `blueprint/src/schema.ts:394-397` 接受该键，`blueprint/src/validate.ts:1435-1440` 仅在 `schemaVersion >= 2` 时取数组。
 - **IS-18**（`40-implementation-status.md:111`）：条目形状与 `id` 唯一性无裁决。设计只有一句"PolicyState 不引用不存在的字段"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:385`）与语义项 "PolicyState definitions (optional)"（`:356`）；代码把三件事分落三处——`blueprint/src/validate.ts:1590-1591` 取数组、`:1596` 的 `assertNoUnknownFields` 施加闭合、`:1597` 的 `requireField` 施加必填。
 - **IS-19**（`40-implementation-status.md:112`）：引用白名单的扩展规则无裁决。代码把 `policyStates[].fields` 限制在白名单内（`blueprint/src/schema.ts:445-457`），白名单冻结在 v1 视角；设计侧只有"不引用不存在的字段"这一句（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:385`），v4 增量清单也只列一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52`）。40 因此把它记为 `未设计`：没有"应当随代际扩展"的断言，就没有"相反"，只有"缺"（`40-implementation-status.md:124`）。
@@ -95,7 +95,7 @@
 | 条目 | 缺的层 | 代码里的唯一来源 | 40 行 |
 | --- | --- | --- | --- |
 | IS-15 | `memberIoCeilings` 的族名 | `blueprint/src/blueprint-v4.ts:87` | `40-implementation-status.md:108` |
-| IS-16 | 该族的条目形状 | `blueprint/src/blueprint-v4.ts:90`、`:193-196` | `40-implementation-status.md:109` |
+| IS-16 | 该族的条目形状 | `blueprint/src/blueprint-v4.ts:90`、`:184-191` | `40-implementation-status.md:109` |
 | IS-17 | `teamRequirements` 的键名 | `blueprint/src/schema.ts:394-397` | `40-implementation-status.md:110` |
 | IS-18 | `policyStates` 条目形状与 `id` 唯一性 | `blueprint/src/validate.ts:1590-1597` | `40-implementation-status.md:111` |
 | IS-19 | 引用白名单的扩展规则 | `blueprint/src/schema.ts:445-457` | `40-implementation-status.md:112` |
@@ -141,7 +141,7 @@
 
 ### 2.2 逐条
 
-- **IS-33**（`40-implementation-status.md:157`）：权限面接口声明 `decisions` 字段（`packages/runtime/src/plugin/permission-plane.ts:147-157`），装配处把 `createPermissionDecisionLane` 的返回值挂上（`:291`）；而全仓 `.decisions.decide` 的 32 处命中全在 `packages/runtime/test/` 下三个测试文件，生产目录为零（`40-implementation-status.md:175`）。
+- **IS-33**（`40-implementation-status.md:157`）：权限面接口声明 `decisions` 字段（`packages/runtime/src/plugin/permission-plane.ts:147-157`），装配处把 `createPermissionDecisionLane` 的返回值挂上（`:283`）；而全仓 `.decisions.decide` 的 32 处命中全在 `packages/runtime/test/` 下三个测试文件，生产目录为零（`40-implementation-status.md:175`）。
 - **IS-36**（`40-implementation-status.md:160`）：`packages/runtime/tool-admission/` 六模块齐备，barrel 自述休眠——原文 "DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet"（`packages/runtime/tool-admission/index.ts:30-32`）。
 - **IS-38**（`40-implementation-status.md:162`）：统一 admission kernel 无生产 import，唯一命中是诊断脚本的路径表与注释（`packages/runtime/tool-admission/admission-kernel.ts:117-128` 是包内汇合点，汇合点自身无外部调用方，`40-implementation-status.md:181`）。
 - **IS-39**（`40-implementation-status.md:163`）：per-effect 合法性与批量全或无的实现在 `approval-case.ts` 内完整，无生产 import。
@@ -189,11 +189,10 @@ IS-37 是这条分界的反例：它的可达性取决于注入的 glue，因此
 
 代码里有对应结构，但其内容与断言相反，或断言涉及的两个要件在代码里互相矛盾（`40-implementation-status.md:14`）。判据是"存在可指认的相反事实"，不是"措辞不同"。两条模型混用导致的相反结论也记此态，但须写明"模型差异，非缺接线"。
 
-### 3.2 六条差异落在哪一层
+### 3.2 五条差异落在哪一层
 
 | IS | 差异落在哪一层 | 代码锚点 | 40 行 |
 | --- | --- | --- | --- |
-| IS-03 | 闭合表多一个族 | `blueprint/src/blueprint-v4.ts:93-97` | `40-implementation-status.md:72` |
 | IS-06 | 执行面轴数 | `blueprint/src/blueprint-v4.ts:123` | `40-implementation-status.md:75` |
 | IS-07 | 拒绝文案与闭合表互斥 | `blueprint/src/blueprint-v4.ts:349`、`:362` | `40-implementation-status.md:76` |
 | IS-22 | 作者面键名的层错位 | `blueprint/src/blueprint-v4.ts:100` | `40-implementation-status.md:115` |
@@ -202,26 +201,25 @@ IS-37 是这条分界的反例：它的可达性取决于注入的 glue，因此
 
 ### 3.3 逐条
 
-- **IS-03**：闭合表同时含 `toolBindings` 与 `memberIoCeilings`（`blueprint/src/blueprint-v4.ts:93-97`），注释自述 "the SECOND v4-only family"（`:62-64`）；设计侧的 v4 增量只列 `toolBindings` 一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50`）。差异落在**闭合表多一个族**：第二族在代码里有名字、有条目形状（`blueprint/src/blueprint-v4.ts:87`、`:90`），在设计里没有位置。40 的原文对读见 `40-implementation-status.md:328-333`。
+- **IS-03（已翻正，不计入本节五条）**：闭合表同时含 `toolBindings` 与 `memberIoCeilings`（`blueprint/src/blueprint-v4.ts:93-97`），注释自述 "the SECOND v4-only family"（`:62-64`）。原先据 v4 Schema ADR 的单族表述记为 `不符`（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50`）；T13 #12（2026-12-03）把 v4 定为 v3 + 可选 `toolBindings` + 可选 `memberIoCeilings`（`docs/design/04-decision-register.md:401`），该 ADR 的单族读法因此成为被取代版本，40 已改判 `符合`（`40-implementation-status.md:72`、`:328-333`）。本节按 40 当期状态分组，故 §3 只剩五条。
 - **IS-06**：闭合表把执行面定为两键 `implementationOrigin` / `executionBoundary`（`blueprint/src/blueprint-v4.ts:123`），而设计把执行面写成三个独立字段，第三项是 `assurance`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:54`），并要求 `assurance.level` 严格枚举（`:79`）。差异落在**执行面轴数**：轴的名字与语义都在，承载它的位置不在。40 的对读见 `40-implementation-status.md:335-341`。
 - **IS-07**：同一文件内两句互斥——`blueprint/src/blueprint-v4.ts:349` 的拒绝文案写 "must be a record declaring the three-axis axes"，`:354` 的 `removed-field` 文案把 `assurance` 与两个现存轴并列为合法三轴，而 `:123` 的闭合数组只有两项。差异落在**拒绝文案与闭合表互斥**，是文本层的相反事实；40 判 `不符`，本篇不改这个状态，只在 §3.4 说明它为何不落进 §4。
 - **IS-22**：作者面绑定键在代码里是五键 `['owner', 'name', 'authorization', 'io', 'execution']`（`blueprint/src/blueprint-v4.ts:100`），设计把作者绑定身份写成概念四元组 `(realmId, memberScopeKey, owner, toolName)`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:45`）。差异落在**作者面键名的层错位**：代码注释明确否认 `owner` 承担成员身份（`blueprint/src/blueprint-v4.ts:66-68`），两侧对"作者该怎么写"给出不同答案。40 的对读见 `40-implementation-status.md:343-348`。
 - **IS-34**：`packages/runtime/src/plugin/vnext/root.ts:927-932` 的注释断言 "The live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"，而同一检索否证它——`.decisions.decide` 的命中全在测试文件（`40-implementation-status.md:158`）。差异落在**注释断言了不存在的接线**：本树里唯一声称"活路径会读它"的文字与代码互斥。40 的对读见 `:350-354`。
-- **IS-45**：设计把持久规则的权威时点写在提交成功之后——"PermissionOverlay authority appears only after successful commit"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1007`），提交路径是"读最新快照并 CAS → 构建计划全量快照 → 追加"（`:348-357`），快照规则可带三种 effect；代码侧活路径叠层只表达 deny，原文 "A durable ALLOW can never widen the compiled lane"（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:31-37`，视图默认 `allow` 在 `:61`、空视图的空 `deny` 在 `:63`）。差异落在**持久规则的权威时点**：设计说提交即有权威，叠层说提交只增加一条限制。40 把它记为 `不符` 并注明"模型差异，非缺接线"（`40-implementation-status.md:169`、`:186`）。
+- **IS-45**：设计把持久规则的权威时点写在提交成功之后——"PermissionOverlay authority appears only after successful commit"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1007`），提交路径是"读最新快照并 CAS → 构建计划全量快照 → 追加"（`:341-349`），快照规则可带三种 effect；代码侧活路径叠层只表达 deny，原文 "A durable ALLOW can never widen the compiled lane"（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:31-37`，视图默认 `allow` 在 `:52`、空视图的空 `deny` 在 `:55`）。差异落在**持久规则的权威时点**：设计说提交即有权威，叠层说提交只增加一条限制。40 把它记为 `不符` 并注明"模型差异，非缺接线"（`40-implementation-status.md:169`、`:186`）。
 
 ### 3.4 IS-07 为什么仍记 `不符`
 
-IS-07 的相反事实由同一份文件的两处文本给出：闭合表在 `:131`，文案在 `:357` 与 `:362`（`blueprint/src/blueprint-v4.ts:123`、`:357`、`:362`）。它读起来像"文档滞后"，因为消解手段是改一句文案；但 40 的判据只问"是否存在可指认的相反事实"，而不问"改哪一侧更省事"，因此它记 `不符` 而不是 `文档滞后`（`40-implementation-status.md:14`）。
+IS-07 的相反事实由同一份文件的两处文本给出：闭合表在 `:123`，文案在 `:349` 与 `:354`（`blueprint/src/blueprint-v4.ts:123`、`:349`、`:354`）。它读起来像"文档滞后"，因为消解手段是改一句文案；但 40 的判据只问"是否存在可指认的相反事实"，而不问"改哪一侧更省事"，因此它记 `不符` 而不是 `文档滞后`（`40-implementation-status.md:14`）。
 
 本篇沿用这个判定，并额外标明它落在**文本层**：`assurance` 没有被写进闭合表，也没有被任何枚举接受，作者照 `:354` 的文案写 `assurance` 会得到 unknown-field 拒绝。这条的差异位置与 IS-06 相邻但不同层——IS-06 缺的是位置，IS-07 多的是一句错话；两者状态相同，处置面不同，但本篇不改它们的组。
 
-### 3.5 六条的共同结构
+### 3.5 五条的共同结构
 
-六条都能写成同一个句式：**设计写明了 A，代码在 A 的同一位置做出非 A**。差别只在"A 是什么"。
+五条都能写成同一个句式：**设计写明了 A，代码在 A 的同一位置做出非 A**。差别只在"A 是什么"。
 
 | 条目 | 设计写明的 A | 代码里的非 A |
 | --- | --- | --- |
-| IS-03 | v4 增量只加一族 | 闭合表加了两族 |
 | IS-06 | 执行面三轴 | 执行面两键 |
 | IS-07 | 三轴是合法写法 | 闭合表拒绝第三轴 |
 | IS-22 | 作者面四元组 | 五键绑定面 |
@@ -230,24 +228,23 @@ IS-07 的相反事实由同一份文件的两处文本给出：闭合表在 `:13
 
 这个句式说明了为什么它们不能并入 §1：§1 的八条写不出"A 是什么"，只能写"设计没写"。同一个位置、两种缺法，正是 `不符` 与 `未设计` 的分界。
 
-### 3.6 六条为什么都不是 `未接线` 或 `未设计`
+### 3.6 五条为什么都不是 `未接线` 或 `未设计`
 
-- 不是 `未接线`：调用方存在。IS-03/06/07/22 的消费者是校验器与作者（`blueprint/src/validate.ts:1596` 的 `assertNoUnknownFields` 就在活路径上）；IS-34/45 的消费者是执行链。缺的是"内容对不对"，不是"有没有人用"。
-- 不是 `未设计`：设计侧都有明文，六条的锚点在表中逐条给出（§3.2）。八条 `未设计` 的共同点是"找不到那句明文"，六条正好相反——明文在，代码反着做。
-- 不是 `文档滞后`：五条没有时点限定；唯一带时点语感的是 IS-07，但它的相反事实来自同一时刻的两处文本互斥（`blueprint/src/blueprint-v4.ts:349` 与 `:354`），不是"旧文本过期"。
+- 不是 `未接线`：调用方存在。IS-06/07/22 的消费者是校验器与作者（`blueprint/src/validate.ts:1596` 的 `assertNoUnknownFields` 就在活路径上）；IS-34/45 的消费者是执行链。缺的是"内容对不对"，不是"有没有人用"。
+- 不是 `未设计`：设计侧都有明文，五条的锚点在表中逐条给出（§3.2）。八条 `未设计` 的共同点是"找不到那句明文"，五条正好相反——明文在，代码反着做。
+- 不是 `文档滞后`：四条没有时点限定；唯一带时点语感的是 IS-07，但它的相反事实来自同一时刻的两处文本互斥（`blueprint/src/blueprint-v4.ts:349` 与 `:354`），不是"旧文本过期"。
 
-### 3.7 六条被误读的代价
+### 3.7 五条被误读的代价
 
 | 条目 | 最可能的误读 | 误读后果 |
 | --- | --- | --- |
-| IS-03 | "第二族是 v4 的既定内容" | 作者按设计写单族，代码却要求两族之一才闭合 |
 | IS-06 | "`assurance` 只是没写进 schema" | 作者照候选 ADR 写 `assurance`，被 unknown-field 拒绝 |
 | IS-07 | "改一句文案即可" | 文案改了、闭合表没改，拒绝依旧 |
 | IS-22 | "`owner` 就是成员" | 作者把成员身份写进 `owner`，落成自造名字 |
 | IS-34 | "活路径已经在读 `decisions`" | 不再追查调用方，缺口被注释封存 |
 | IS-45 | "`changed:true` 就是已生效" | 有效判定未变，调用方据此安排后续动作 |
 
-六条里前四条落在作者面（写 YAML 的人），后两条落在调用面（读返回值的人）。这个分布与 §7 的排序键一致：落在调用面的两条排得更前，因为它们的错误事实以成功形状返回。
+五条里前三条落在作者面（写 YAML 的人），后两条落在调用面（读返回值的人）。这个分布与 §7 的排序键一致：落在调用面的两条排得更前，因为它们的错误事实以成功形状返回。
 
 ## 4. 文档滞后（3 条）
 
@@ -257,7 +254,7 @@ IS-07 的相反事实由同一份文件的两处文本给出：闭合表在 `:13
 
 ### 4.2 逐条
 
-- **IS-12**（`40-implementation-status.md:81`）：`blueprint/src/schema.ts:55-93` 是按时间累积的 docblock，`:66-70` 那一节写 `[1,2,3]` 并自带限定 "for the temporary PR1-PR6 implementation bridge only"；此刻常量在 `:103` = `[3, 4, 5]`，同一 docblock 的后续段继续记录 `[3,4]` 与 `[3,4,5]` 两次翻档。按写作时点读无相反事实，按此刻读则文本已过期。
+- **IS-12**（`40-implementation-status.md:81`）：`blueprint/src/schema.ts:55-93` 是按时间累积的 docblock，`:58-62` 那一节写 `[1,2,3]` 并自带限定 "for the temporary PR1-PR6 implementation bridge only"；此刻常量在 `:103` = `[3, 4, 5]`，同一 docblock 的后续段继续记录 `[3,4]` 与 `[3,4,5]` 两次翻档。按写作时点读无相反事实，按此刻读则文本已过期。
 - **IS-13**（`40-implementation-status.md:82`）：`blueprint/src/schema.ts:64-67` 的时点限定是原文自给的——"which PR7 owns and which DOES NOT EXIST YET at PR1"，句尾的祈使只指向 PR1 那个时点；脚本 `scripts/verify-blueprint-version-clean.mjs` 已在树内（`40-implementation-status.md:82` 记 1,501 行）。限定描述的是过去状态，不是当前矛盾。
 - **IS-14**（`40-implementation-status.md:83`）：`blueprint/src/blueprint-v5.ts:4-10` 以过去时叙述激活——"this parser was DORMANT through PR1" 紧接 "adds `5` … and joins this parser at the two dispatch points in validate.ts"。这是对激活动作的记述，不是"自述休眠"的当前状态声明；对照 `blueprint/src/schema.ts:95` 已含 `5`、`blueprint/src/validate.ts:137-146` 已导入 v5 校验器，三处一致。
 
@@ -295,12 +292,12 @@ IS-07 的相反事实由同一份文件的两处文本给出：闭合表在 `:13
 
 ### 5.2 部分（IS-29、IS-37）
 
-- **IS-29**（`40-implementation-status.md:139`）：断言有两个要件——"判定读最新文档"与"交叠是逻辑的、活的"（设计侧原文 "Envelope intersection is logical and live; never enumerate descendants into a frozen allow-list"，`docs/plans/active/alpha4-permission-governance/alpha4-implementation-plan.md:24`）。代码侧 `packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-10` 的模块头自述只补 deny 一侧：旧适配器随执行路线退役后，持久 deny 在决策侧失效，本模块只补 deny；`OVERLAY_POLICY` 的默认值在 `:61`、空视图的空 `deny` 在 `:63`。因此"读最新文档"成立，"交叠是逻辑的、活的"只对持久 deny 成立（`40-implementation-status.md:148`）。
+- **IS-29**（`40-implementation-status.md:139`）：断言有两个要件——"判定读最新文档"与"交叠是逻辑的、活的"（设计侧原文 "Envelope intersection is logical and live; never enumerate descendants into a frozen allow-list"，`docs/plans/active/alpha4-permission-governance/alpha4-implementation-plan.md:24`）。代码侧 `packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-10` 的模块头自述只补 deny 一侧：旧适配器随执行路线退役后，持久 deny 在决策侧失效，本模块只补 deny；`OVERLAY_POLICY` 的默认值在 `:52`、空视图的空 `deny` 在 `:55`。因此"读最新文档"成立，"交叠是逻辑的、活的"只对持久 deny 成立（`40-implementation-status.md:148`）。
 - **IS-37**（`40-implementation-status.md:161`）：`grant-mint.ts` 被包外按文件直接导入——`packages/runtime/src/plugin/live/ptc-escalation-row.mjs:85` 导入 `mintOperationGrant`，再经 `packages/runtime/src/plugin/host.ts:2749-2750` 可选装配，`packages/runtime/src/plugin/vnext/agent-bindings.mjs:440` 转出该工厂。barrel 零导入、其余五个模块无生产导入方；可达性取决于注入的 glue，因此记 `部分` 而不是 `未接线`（`40-implementation-status.md:179-180`）。
 
 ### 5.3 证据不足（IS-43、IS-55）
 
-- **IS-43**（`40-implementation-status.md:167`）：`packages/runtime/team-services/src/product-assembly.ts:23` 的模块头称其为唯一编译入口；直接标识符检索只命中 `:117` 的导入与 `:1387` 的调用。缺的是三层事实——`packages/runtime/dist/` 的编译产物、经 barrel 再导出后的别名调用、运行期动态 import 拼出的模块图，缺任一层都不能断言"只有一个"（`40-implementation-status.md:184`）。
+- **IS-43**（`40-implementation-status.md:167`）：`packages/runtime/team-services/src/product-assembly.ts:23` 的模块头称其为唯一编译入口；直接标识符检索只命中 `:109` 的导入与 `:1379` 的调用。缺的是三层事实——`packages/runtime/dist/` 的编译产物、经 barrel 再导出后的别名调用、运行期动态 import 拼出的模块图，缺任一层都不能断言"只有一个"（`40-implementation-status.md:184`）。
 - **IS-55**（`40-implementation-status.md:201`）：`packages/storage/schema/stores.ts:84-91` 的注释给出三重要件（只对该表、只在表为空时、只 bootstrap 一条 L2 stamp 行），实装在 `packages/storage/repositories/team-domain.ts`；本轮只确认该文件存在、未逐行读。声明侧读了、实现侧没读，故不作真假判定（`40-implementation-status.md:213`）。
 
 两条的共同点是"缺的是检查覆盖"，不是"缺的是接线"或"缺的是规定"。这决定了它们在 §10 的对读表里没有下游结论，也决定了 §7 不给它们危险位次——危险排序只排已知事实。
@@ -328,9 +325,9 @@ IS-07 的相反事实由同一份文件的两处文本给出：闭合表在 `:13
 
 35 条 `符合` 的编号串见 `40-implementation-status.md:245`。它们不成章，原因有三，逐条都有可指认的对照。
 
-1. **分组是"差异的形态"的分组，而符合没有差异**。27 条非符合可以按"缺规定 / 缺调用方 / 相反事实 / 文本时点 / 一半成立 / 未查全"定位到不同的层；`符合` 只回答"这一句被代码兑现"，不提供层的信息。把它们单列一章，会让读者以为它也是一种"差异"。
+1. **分组是"差异的形态"的分组，而符合没有差异**。26 条非符合可以按"缺规定 / 缺调用方 / 相反事实 / 文本时点 / 一半成立 / 未查全"定位到不同的层；`符合` 只回答"这一句被代码兑现"，不提供层的信息。把它们单列一章，会让读者以为它也是一种"差异"。
 2. **符合不是"没问题"**。IS-44 判符合（叠层只 REMOVE，三处一致，`40-implementation-status.md:168`），而它的直接后果正是 IS-45 的 `不符`；IS-52/53/54 判符合（版本号与追加表，`:198-200`），而 IS-55 是 `证据不足`（`:201`）。同一条断言可以自身成立、同时把问题推到邻条，这正是它不能当"安全"读的原因。
-3. **口径会混**。40 的七个状态值已经是一次全划分；若再把 `符合` 立成一章，本篇就会出现"62 条全划分"的第二个计数口径，而 §0.3 的两个 marker 集合（8 + 6 = 14）与 §9 的 27 只对非符合成立，两个口径混用会让"8 + 6 = 14"失去可对读性。
+3. **口径会混**。40 的七个状态值已经是一次全划分；若再把 `符合` 立成一章，本篇就会出现"62 条全划分"的第二个计数口径，而 §0.3 的两个 marker 集合（8 + 6 = 14）与 §9 的 26 只对非符合成立，两个口径混用会让"8 + 6 = 14"失去可对读性。
 
 因此 35 条只在 §0.2 与 §10 被列出，不参与分组，也不进入危险排序。
 
@@ -357,7 +354,7 @@ IS-44 是最能说明问题的一条：它判 `符合`，却正是 IS-45 那个 
 
 ### 6.2 35 条在本文里的唯一用途
 
-35 条在本文只做两件事：一是让 §0.2 的合计 62 可复算（62 − 35 = 27）；二是让 §10 的对读表可以回答"某条编号为什么不在表里"——它在 `符合` 列，见 `40-implementation-status.md:245`。
+36 条在本文只做两件事：一是让 §0.2 的合计 62 可复算（62 − 36 = 26）；二是让 §10 的对读表可以回答"某条编号为什么不在表里"——它在 `符合` 列，见 `40-implementation-status.md:245`。
 
 除此之外，35 条不参与任何判断。把它们立成一章，会让读者把"被兑现"读成"无需关注"，而 §6.1 的 IS-44 与 IS-45 恰好证明这两件事不等价。
 
@@ -381,7 +378,7 @@ IS-44 是最能说明问题的一条：它判 `符合`，却正是 IS-45 那个 
 2. 工具层原样转出：`packages/tools/src/tools.ts:1646-1652` 返回 `status: 'permission-mutated'`、`changed: settled.value['changed'] === true`。工具描述自己写着 "a granted proposal still faces the compiled lane, which refuses the call"（`packages/tools/src/tools.ts:1531`）。
 3. 持久叠层只表达 deny：`packages/runtime/src/plugin/vnext/overlay-decision.mjs:31-37` 原文 "A durable ALLOW can never widen the compiled lane, and a durable ASK is not turned into a deny by this module"。
 4. revoke 也会被读成"收紧了"：`packages/runtime/governance/permission-mutation.ts:84-92` 写明，若 revoke 让更松的剩余规则作答（reveal），该变更在扩张轴上按 expansion 处理——即 `changed:true` 并不等于"更严"。
-5. 已记录的测量：`docs/STATUS.md:340` 记 grant 回 `{"status":"permission-mutated","verb":"grant","changed":true}`、overlay 落 gen 1，worker 重试 `read /etc/hostname` 仍是同一条 `LANE_DENY`、同一 policy generation；同段明写"这是设计法，不是回归"。编译车道的拒绝本身在 `docs/STATUS.md:338` 有两条 `LANE_DENY` 的记录。
+5. 已记录的测量：`docs/STATUS.md:400` 记 grant 回 `{"status":"permission-mutated","verb":"grant","changed":true}`、overlay 落 gen 1，worker 重试 `read /etc/hostname` 仍是同一条 `LANE_DENY`、同一 policy generation；同段明写"这是设计法，不是回归"。编译车道的拒绝本身在 `docs/STATUS.md:398` 有两条 `LANE_DENY` 的记录。
 
 为什么排第一：`changed:true` 是成功形状，而且往往是调用方唯一能读到的字段。错误事实是"权限已生效"，而有效判定没有变化。第 5 条同时限制了这条的读法——它不是回归、不是已确认缺陷，而是"返回值语义与有效权限不一致"这一事实本身。
 
@@ -402,13 +399,13 @@ IS-44 是最能说明问题的一条：它判 `符合`，却正是 IS-45 那个 
 2. 交付原语的成败边界是"会话接受输入"，不是"模型看到"：`packages/runtime/messaging/coordinator.ts:494-507` 写明 port 的 success boundary 是 acceptance，收件方的模型 turn 不被等待——"messaging is an input delivery primitive, not a work execution primitive"。
 3. `followup` 一律拼到下一 turn：`packages/runtime/src/plugin/vnext/agent-bindings.mjs:3785-3793` 原文 "ALWAYS splices into the recipient's NEXT-TURN inbox … the input is queued BEHIND it — possibly forever"；返回体在 `:3854-3861` 给 `inboxTarget: 'next-turn'`、`queuedBehindOpenTurn`、`visibleAfterTurnEnd`。
 4. 确认事实记的是"已投递"，不是"已读到"：`packages/runtime/messaging/coordinator.ts:564-576` 的 `confirmationPayload` 只有 `deliveredToInstanceId`、`deliveredToSessionId`、`at`；落点三字段在选择分支追加（`:712-721`），而它们自己的注释说 "This is a snapshot, not a liveness guarantee"（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:3792-3793`）。
-5. 已披露的测量：`docs/STATUS.md:6` 记 "**#878 未修**（成员→Leader 的 relay 一轮 24 条只到场 1 条）"；`docs/TRIAL-GUIDE.md:43` 记 `.50` 的披露 "**未声称**：#878（长 turn 下 `next-turn` 一次只 claim 1 条）**没有**修"。
+5. 已披露的测量：`docs/STATUS.md:66` 记 "**#878 未修**（成员→Leader 的 relay 一轮 24 条只到场 1 条）"；`docs/TRIAL-GUIDE.md:43` 记 `.50` 的披露 "**未声称**：#878（长 turn 下 `next-turn` 一次只 claim 1 条）**没有**修"。
 
 为什么危险：`delivered` 与 `queuedAtIndex` 是成功形状，而"入队了"与"模型看到了"是两件事。那里补的是"回执照说落点"，不是交付保证；`next-turn` 队列在长 turn 下的消费速率没有设计规定，也没有未交付回执。
 
 ### 7.5 第 4–7 位
 
-- **第四：闭合表少一个位置**（IS-03、IS-06）。调用方按设计写 YAML 会被闭合表拒绝，拒绝是明确形状，能立刻被察觉，故低于前三；但错误事实是"设计说可以这么写"。锚点：`blueprint/src/blueprint-v4.ts:93-97`、`:123`。
+- **第四：闭合表少一个位置**（IS-06；IS-03 已按 T13 #12 翻正，不再计入）。调用方按设计写 YAML 会被闭合表拒绝，拒绝是明确形状，能立刻被察觉，故低于前三；但错误事实是"设计说可以这么写"。锚点：`blueprint/src/blueprint-v4.ts:93-97`、`:123`。
 - **第五：实现空白**（IS-33、36、38、39、40、46）。缺调用方，读代码即可发现；没有成功形状在说谎，因为端口从来没有返回值。锚点：`packages/runtime/tool-admission/index.ts:30-32`。
 - **第六：文本层与文本时点**（IS-07、IS-34、IS-12、IS-13、IS-14）。注释与文案说谎，行为正确；代价是误导读者与下一轮实现者，不是误导调用方。锚点：`packages/runtime/src/plugin/vnext/root.ts:927-932`、`blueprint/src/blueprint-v4.ts:349`。
 - **第七：证据不足的两条**（IS-43、IS-55）。尚未判定，风险是"不知道"而不是"相信错"。锚点：`packages/storage/schema/stores.ts:84-91`。
@@ -419,7 +416,7 @@ IS-44 是最能说明问题的一条：它判 `符合`，却正是 IS-45 那个 
 
 | 项 | 看到的形状 | 缺的那一步 | 一句话核对 |
 | --- | --- | --- | --- |
-| 权限 | `changed:true`（`packages/runtime/governance/service.ts:993`） | 有效判定重算（`docs/STATUS.md:340` 记仍是 `LANE_DENY`） | 变更后拿同一请求再跑一次，看拒绝码是否变化 |
+| 权限 | `changed:true`（`packages/runtime/governance/service.ts:993`） | 有效判定重算（`docs/STATUS.md:400` 记仍是 `LANE_DENY`） | 变更后拿同一请求再跑一次，看拒绝码是否变化 |
 | 审批 | allow 落库（`packages/runtime/control/service.ts:4845-4848`） | 等待方恢复（`:4833-4844` 先判 abandon，`:3230-3240` 终态优先） | 查请求是否已进入 abandon 终态 |
 | 消息 | `deliveredToSessionId`（`packages/runtime/messaging/coordinator.ts:564-576`） | 模型读到（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:3785-3793` 的 NEXT-TURN 队列） | 查 `queuedBehindOpenTurn` 与 `visibleAfterTurnEnd` |
 
@@ -440,7 +437,7 @@ IS-44 是最能说明问题的一条：它判 `符合`，却正是 IS-45 那个 
 - **IS-45**（`40-implementation-status.md:169`）：设计把持久规则的权威时点写在提交成功之后（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1007`），快照可带 allow / ask / deny 三种 effect；代码侧叠层只表达 deny（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:31-37`）。
 - **IS-29**（`40-implementation-status.md:139`）：断言要求"判定读最新文档"与"交叠是逻辑的、活的"两个要件（`docs/plans/active/alpha4-permission-governance/alpha4-implementation-plan.md:24`）；代码侧前一个成立，后一个只对持久 deny 成立（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-10`、`:52`、`:55`）。
 
-两条合读才出现的命题是：**授权确实存在，有效判定确实没变**。`changed:true` 由 `packages/runtime/governance/service.ts:993` 给出，同一时刻的 `LANE_DENY` 由 `docs/STATUS.md:340` 记录；两个事实都不假，而"授权生效"这个结论只在前者成立。
+两条合读才出现的命题是：**授权确实存在，有效判定确实没变**。`changed:true` 由 `packages/runtime/governance/service.ts:993` 给出，同一时刻的 `LANE_DENY` 由 `docs/STATUS.md:400` 记录；两个事实都不假，而"授权生效"这个结论只在前者成立。
 
 ### 8.2 为什么不给它们新类名
 
@@ -453,7 +450,7 @@ IS-45 记 `不符`、IS-29 记 `部分`，这两个值是 40 的裁决，也是�
 排序键的三个因子在这里同时取到最高档。
 
 1. **成功形状**：`changed:true` 是返回值里唯一的结论字段（`packages/runtime/governance/service.ts:993`、`:1339`），调用方没有第二个字段可读。
-2. **难以察觉**：叠层侧的 deny-only 是模块头的设计声明（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-10`），不在工具结果里；察觉到它需要读源码或读到 `docs/STATUS.md:340` 那条测量。
+2. **难以察觉**：叠层侧的 deny-only 是模块头的设计声明（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-10`），不在工具结果里；察觉到它需要读源码或读到 `docs/STATUS.md:400` 那条测量。
 3. **落在权限与执行面**：错误事实直接改变"下一次调用会不会被允许"的判断，而不是改变一句话的措辞。
 
 与 §7 的前三项是同一族：第一项是 IS-45 的返回值面，第二项是审批面的终态，第三项是消息面的成功形状。三项里最靠前的这一项，正是 IS-45 与 IS-29 合读的那一面。
@@ -464,7 +461,7 @@ IS-45 记 `不符`、IS-29 记 `部分`，这两个值是 40 的裁决，也是�
 
 - `changed:true` 的返回值在调用侧被明确限定为"仅记一行、不代表生效"，且有类型或拒绝码强制这一读法；
 - 编译车道与持久叠层被合并为单一权威点，或两者之间出现一条声明过的合成规则（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1007` 的权威时点被改写为"两条权威并存"）；
-- `docs/STATUS.md:340` 的测量在后续轮次被推翻，即同一 `changed:true` 之后的有效判定确实改变。
+- `docs/STATUS.md:400` 的测量在后续轮次被推翻，即同一 `changed:true` 之后的有效判定确实改变。
 
 三条都不来自"谁更该改"的判断，只来自"错误事实是否还会以成功形状返回"。
 
@@ -480,19 +477,19 @@ IS-45 记 `不符`、IS-29 记 `部分`，这两个值是 40 的裁决，也是�
 | --- | --- | --- |
 | §1 条数 | 8 | 8（IS-15、16、17、18、19、20、21、23） |
 | §2 条数 | 6 | 6（IS-33、36、38、39、40、46） |
-| §3 条数 | 6 | 6（IS-03、06、07、22、34、45） |
+| §3 条数 | 5 | 5（IS-06、07、22、34、45） |
 | §4 条数 | 3 | 3（IS-12、13、14） |
 | §5 条数 | 2 + 2 | 2（IS-29、37）+ 2（IS-43、55） |
-| 27 = 6 + 6 + 8 + 2 + 2 + 3 | 27 | 27 |
-| 非符合 = 62 − 符合 | 27 | 62 − 35 = 27 |
+| 26 = 5 + 6 + 8 + 2 + 2 + 3 | 26 | 26 |
+| 非符合 = 62 − 符合 | 26 | 62 − 36 = 26 |
 | `【设计空白】` + `【实现空白】` | 8 + 6 = 14 | 14 |
-| 组名与 40 状态值 | 六个，逐条相等 | `未设计` 8、`未接线` 6、`不符` 6、`文档滞后` 3、`部分` 2、`证据不足` 2 |
+| 组名与 40 状态值 | 六个，逐条相等 | `未设计` 8、`未接线` 6、`不符` 5、`文档滞后` 3、`部分` 2、`证据不足` 2 |
 
-逐条点名可查：§1 八条、§2 六条、§3 六条、§4 三条、§5 四条，27 个编号互不重复，也没有落在组外的非符合条目（§0.2 表与 §10 表可互查）。`符合` 35 条按 §6 不参与。
+逐条点名可查：§1 八条、§2 六条、§3 五条、§4 三条、§5 四条，26 个编号互不重复，也没有落在组外的非符合条目（§0.2 表与 §10 表可互查）。`符合` 36 条按 §6 不参与。
 
 ## 10. 归类对读表
 
-27 条压成一张表：40 状态与 40 行号是裁决与位置，本篇所在节是归属。行号由 `grep -n '^| IS-'` 在本轮取得的 40 上逐行回读（40 共 467 行）。
+26 条压成一张表：40 状态与 40 行号是裁决与位置，本篇所在节是归属。行号由 `grep -n '^| IS-'` 在本轮取得的 40 上逐行回读（40 共 477 行）。
 
 | IS | 40 状态 | 本篇所在节 | 40 行号 |
 | --- | --- | --- | --- |
@@ -510,7 +507,7 @@ IS-45 记 `不符`、IS-29 记 `部分`，这两个值是 40 的裁决，也是�
 | IS-39 | 未接线 | §2 | `40-implementation-status.md:163` |
 | IS-40 | 未接线 | §2 | `40-implementation-status.md:164` |
 | IS-46 | 未接线 | §2 | `40-implementation-status.md:170` |
-| IS-03 | 不符 | §3 | `40-implementation-status.md:72` |
+| IS-03 | 符合 | §1 | `40-implementation-status.md:72` |
 | IS-06 | 不符 | §3 | `40-implementation-status.md:75` |
 | IS-07 | 不符 | §3 | `40-implementation-status.md:76` |
 | IS-22 | 不符 | §3 | `40-implementation-status.md:115` |
@@ -526,30 +523,30 @@ IS-45 记 `不符`、IS-29 记 `部分`，这两个值是 40 的裁决，也是�
 
 读表四点：
 
-1. 全表 27 行，按状态列数回去：`未设计` 8、`未接线` 6、`不符` 6、`文档滞后` 3、`部分` 2、`证据不足` 2，与 §0.2 两列相等，与 §9 的逐节条数相等。
-2. 磁盘上的 40 在 §2 表 `:102` 与 §7.1 `:239` 都把 IS-19 记为 `未设计`，两处一致；40 §7.3 `:258` 的"共 **8** 条"正是这八条。因此 `【设计空白】` = 8、`【实现空白】` = 6、8 + 6 = 14，本文与磁盘 40 没有差一格。
-3. 40 §7.3 `:264` 把 `不符`、`部分`、`证据不足` 排除在两个 marker 集合之外。本文的分组正是沿这条排除边界展开：§1、§2 是集合内，§3、§4、§5 是集合外，所以"14"与"27"是两个互相可对读而不互相替代的数。
+1. 全表 26 行，按状态列数回去：`未设计` 8、`未接线` 6、`不符` 5、`文档滞后` 3、`部分` 2、`证据不足` 2，与 §0.2 两列相等，与 §9 的逐节条数相等。
+2. 磁盘上的 40 在 §2 表 `:112` 与 §7.1 `:248` 都把 IS-19 记为 `未设计`，两处一致；40 §7.3 `:268` 的"共 **8** 条"正是这八条。因此 `【设计空白】` = 8、`【实现空白】` = 6、8 + 6 = 14，本文与磁盘 40 没有差一格。
+3. 40 §7.3 `:273` 把 `不符`、`部分`、`证据不足` 排除在两个 marker 集合之外。本文的分组正是沿这条排除边界展开：§1、§2 是集合内，§3、§4、§5 是集合外，所以"14"与"26"是两个互相可对读而不互相替代的数。
 4. IS-45 与 IS-29 在 §7、§8 再次被讨论，归属仍为 §3 与 §5；合读不改变行号，也不改变状态。
 
 ## 证据边界
 
 ### A. 本轮读过的
 
-- 全文通读：`40-implementation-status.md`（467 行）。
+- 全文通读：`40-implementation-status.md`（477 行）。
 - 设计侧按行窗口读：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:348-362`、`:383-388`、`:1806-1814`；`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:45-55`；`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:43-55`、`:77-79`；`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:59-70`；`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:722-758`；`docs/plans/memo/alpha6-review-separation/alpha6-blueprint-router-wake-rebase-20261103.md:165-182`；`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:337-352`、`:1003-1010`；同目录 `alpha4-implementation-plan.md:20-28`；`docs/plans/memo/post-alpha4-debt-register.md:92-96`。
 - 代码按行窗口读：`blueprint/src/blueprint-v4.ts:59-68`、`:85-101`、`:120-132`、`:182-190`、`:345-356`；`blueprint/src/schema.ts:390-398`、`:443-459`；`blueprint/src/blueprint-v5.ts:46-60`；`packages/domain/member/src/roster.ts:136-144`；`packages/runtime/src/plugin/permission-plane.ts:146-158`、`:280-292`；`packages/runtime/tool-admission/index.ts:26-36`；`packages/runtime/src/plugin/vnext/root.ts:925-935`、`:3738-3750`；`packages/runtime/src/plugin/vnext/overlay-decision.mjs:1-60`；`packages/runtime/src/plugin/live/ptc-escalation-row.mjs:85`；`packages/runtime/src/plugin/host.ts:2749-2750`；`packages/runtime/src/plugin/vnext/agent-bindings.mjs:3780-3800`、`:3848-3864`；`packages/runtime/messaging/coordinator.ts:490-515`、`:560-580`、`:708-725`；`packages/runtime/admission/envelope.ts:96-114`；`packages/runtime/activation/checks.ts:570-580`；`packages/runtime/member-io-policy/src/compile.ts:110-122`；`packages/runtime/governance/service.ts:985-998`、`:1150-1165`、`:1332-1344`；`packages/runtime/governance/permission-mutation.ts:80-95`；`packages/runtime/control/service.ts:3226-3242`、`:4690-4706`、`:4828-4850`；`packages/tools/src/tools.ts:1526-1536`、`:1640-1662`。
-- 记录与仓库文档按行窗口读：`docs/STATUS.md:1-10`、`:334-343`；`docs/TRIAL-GUIDE.md:40-47`；`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:104-112`；`docs/plans/active/alpha5-sandbox-first/V016-RC1-GO-NO-GO.md:106-114`。
+- 记录与仓库文档按行窗口读：`docs/STATUS.md:1-10`、`:396-402`；`docs/TRIAL-GUIDE.md:40-47`；`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:104-112`；`docs/plans/active/alpha5-sandbox-first/V016-RC1-GO-NO-GO.md:106-114`。
 
 ### B. 行号的回读方式
 
 - 40 的 `IS` 行号：`grep -n '^| IS-' 40-implementation-status.md`，逐行取得，未复用 40 内的任何自述行号。
 - 代码与文档锚点：`sed -n` 逐窗口回读；凡本文与 40 引用同一锚点，以本文回读到的行号为准。40 的条内证据（例如 `.decisions.decide` 的 32 处命中、`product-assembly.ts:109`/`:1379`、`stores.ts` 的实现侧）本轮未重跑，仍按 40 的记录引用，并在 C 节点名。
-- 只有 `docs/STATUS.md:340`、`:338`、`docs/STATUS.md:6`、`docs/TRIAL-GUIDE.md:43`、`PRODUCT-DEBT-REGISTER.md:107`、`V016-RC1-GO-NO-GO.md:110` 这六处是"已记录测量"的引用；其中前两处与第三处是别人的测量记录，不是本轮实测。
+- 只有 `docs/STATUS.md:400`、`:398`、`docs/STATUS.md:66`、`docs/TRIAL-GUIDE.md:43`、`PRODUCT-DEBT-REGISTER.md:107`、`V016-RC1-GO-NO-GO.md:110` 这六处是"已记录测量"的引用；其中前两处与第三处是别人的测量记录，不是本轮实测。
 
 ### C. 没读、因此不作判定的
 
 - `packages/storage/repositories/team-domain.ts` 只确认存在，未逐行读——IS-55 的 `证据不足` 不覆盖实现侧是否真的只在表为空时 bootstrap。
-- `packages/runtime/team-services/src/product-assembly.ts:109`、`:1387` 未亲自读，引用来自 40 的检索记录（`40-implementation-status.md:184`）；IS-43 因此保持 `证据不足`，不升级为"存在第二个编译入口"。
+- `packages/runtime/team-services/src/product-assembly.ts:109`、`:1379` 未亲自读，引用来自 40 的检索记录（`40-implementation-status.md:184`）；IS-43 因此保持 `证据不足`，不升级为"存在第二个编译入口"。
 - `packages/runtime/control/service.ts` 只读了 abandon、等待桥、boot settlement 三处，未读 `requestControl` 与 `recordExecutionResult` 的完整路径。
 - `packages/tools/src/tools.ts` 只读了工具描述与 grant/revoke 结果映射两段，未读其余工具的结果形状；§7.4 的"成功形状"结论只覆盖消息与权限两个面。
 - 运行时实测一律未做：本工作树未启动实例、未跑门禁、未跑任何 trial。

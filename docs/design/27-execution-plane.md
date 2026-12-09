@@ -401,7 +401,7 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 
 ## 证据边界
 
-本文所有 `path:line` 均在`d3f5e9a47` 上亲自读过并核对行号，引用时未使用仓库根目录的过期检出。
+本文的代码与 `docs/` 历史文档锚点均在 `d3f5e9a47` 上亲自读过并核对行号，`docs/design/` 内的互引按本卷当前树复核，引用时未使用仓库根目录的过期检出。
 
 **完整通读的来源**：`docs/design/CANON.md`；`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md`、`ADR.md`、`TRANSITION-PLAN.md`、`TOOL-ADOPTION-MATRIX.md`；`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`；`docs/TEST_METHODS.md` §2/§5；CAND 文件的 D-05/D-06/D-08/D-10 段。
 

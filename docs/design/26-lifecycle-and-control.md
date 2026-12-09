@@ -1,6 +1,6 @@
 # 26 生命周期与控制面
 
-> 本篇承载 `04-decision-register.md` 的 28 条当前裁决：T3 #4–#6 / #9 / #17–#18 / #20、T6 #7、T7 #1–#12 / #15–#17、T9 #8；第 230 轮补入 4 条：T1 #13、T3 #21、T6 #11、T9 #9。按生命周期与控制面重排；逐主题台账是 04 的对应 T 行。其中 T6 #7 与 T7 #7 是同一规则的两个账本行。
+> 本篇承载 `04-decision-register.md` 的 27 条当前裁决：T3 #4–#6 / #9 / #17–#18 / #20、T7 #1–#12 / #15–#17、T9 #8；第 230 轮补入 4 条：T1 #13、T3 #21、T6 #11、T9 #9。按生命周期与控制面重排；逐主题台账是 04 的对应 T 行。`T6 #7`（受治 Member 预设的默认面）不归本篇，正主是 `12-delivery-and-release.md:96`。
 
 本文件覆盖：`MemberInstance` 五态生命周期、工作单元生命周期与"结算"的确切含义、同步与异步委派差异、请求令牌纪律、控制请求状态机、审批面（治理干预）设计要求、失败与恢复分类，以及"动作 × 前置状态 × 后置状态 × 谁有权"总表。
 不覆盖：权限判定公式（见 `25-single-call-permission.md`）、L0–L4 层级模型（见 `23-permission-layers.md`）、蓝图字段与权限表达式、成员驻留（residency）实现、UI 呈现。
@@ -161,7 +161,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 ### 5.2 发起（request）
 
-发起者是"被拦下的那次调用"或"想申请 Team 内变更的一方"。执行者不得裁决自己的操作，工具描述把这一点写在首句（`tools.ts:997-998`）。请求种类是闭集（`types.ts:164-171`），可决角色也是闭集（`types.ts:194-198`）。
+发起者是"被拦下的那次调用"或"想申请 Team 内变更的一方"。执行者不得裁决自己的操作，工具描述把这一点写在结尾一句——"the executor never decides its own operation"（`tools.ts:997-998`）。请求种类是闭集（`types.ts:164-171`），可决角色也是闭集（`types.ts:194-198`）。
 
 概念上一条请求至少有这些字段：请求身份、根会话身份、请求者实例身份、种类、目标权威、被请求操作的摘要或载荷引用、创建时刻、状态、关联（Architecture §25.2 `:1835-1849`）。其中"目标权威"是这条 leg 的权限地板而不是裁决结果，它回答"最低由谁可签"，不回答"会不会被批准"（§5.3）。"被请求操作的摘要或载荷引用"意味着请求本身不是授权凭证：它携带的是描述与引用，真正的执行仍要在消费点重新过守卫（Architecture §25.3 `:1851-1862`）。
 
@@ -301,6 +301,13 @@ Officer 的可委托范围是封闭的：Human 专属要求、Team 调度/管理
 
 【非裁决 · 候选实现】`evaluateReviewCapability()` 这个「由唯一纯函数铸出复核能力」的形状来自未合并的 PoC（`docs/plans/issue-fix/alpha6-pr5-assigned-officer-evaluator-migration.md:1-281`，该文件 `:3-4` 自述 "design + proof-of-concept … Not merged, not pushed, not a gate claim"）。因此它不是当期裁决，登记表按「未合并 PoC 不构成裁决」记账（`docs/design/04-decision-register.md:132`）；本卷只写设计要求（四概念 + 按 scope 归属），不把该函数名写成产品面义务，也不禁止未来用别的形状实现同一能力。
 
+
+### 6.7 Stop 的保证边界与窄取消栅栏
+
+两条当期裁决必须一起读，否则会把 Stop 读成"点下即停"。一、A6-STOP-FENCE（owner 裁决 **A**，2026-11-09，`docs/design/04-decision-register.md:229`）：在**最后一次消费边界**设窄取消栅栏，并**披露**残余窗口；裁决 B（只披露、不设栅栏）与 C（逐调用耐久 Stop 状态）**明确不实现**——不得事后把 B/C 当作"更彻底的方案"重新提出。二、Stop 的保证是「durable `pause` 被确认之后不再有 continuation（无新 round、无新 model request）」，**不是**「点下按钮之后不再有执行」；两者之间有一个毫秒级窗口，窗口内可能已有一条工具调用开始，该窗口已实测并披露（2026-11-16 Preview 契约冻结，`docs/design/04-decision-register.md:230`、`docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:159-166`；栅栏实现与 9 条 host-free 用例见 `dev/agent-workflow/evidence/a6-stop-fence/README.md:5-16`）。
+
+作用域同样是裁决而不是实现细节：Stop **只停目标 Member**，不级联；停 Leader 的当前回合不会停已委派的异步工作；Stop ≠ Archive（`PREVIEW-CONTRACT-2026-11-16.md:168-174`）。结果收集不承诺补写未落盘的结果，中断的调用按 outcome unknown 呈现（`:176-180`）。
+
 ## 7. 失败与恢复分类
 
 三类，判据是"同一 token 再试一次会不会得到不同结果"。
@@ -428,15 +435,15 @@ Officer 的可委托范围是封闭的：Human 专属要求、Team 调度/管理
 
 ### 9.4 配额与并发
 
-**字段面。** `quotas` 是 `{team?, members?}`，每个配额闭合为 `{maxInstances, maxConcurrent}`（`packages/domain/blueprint/src/schema.ts:434`、`:449`），自 v1 起存在（`docs/design/21-blueprint-language.md:85`）；两级独立校验（`packages/domain/blueprint/src/validate.ts:1657-1668`），缺省为 `undefined`（`21-blueprint-language.md:129`）；形状约束只有正整数与 `maxConcurrent ≤ maxInstances`（`validate.ts:36`、`:893-905`）。
+**字段面。** `quotas` 是 `{team?, members?}`，每个配额闭合为 `{maxInstances, maxConcurrent}`（`packages/domain/blueprint/src/schema.ts:434`、`:437`），自 v1 起存在（`docs/design/21-blueprint-language.md:85`）；两级独立校验（`packages/domain/blueprint/src/validate.ts:1657-1668`），缺省为 `undefined`（`21-blueprint-language.md:129`）；形状约束只有正整数与 `maxConcurrent ≤ maxInstances`（`validate.ts:36`、`:893-905`）。
 
 **冻结语义。** `maxConcurrent` 是"同时处于活动运行 / 占用定义范围内的实例上限"，`maxTotal` 是该 TeamSession 生命周期内从该 template 成功创建的总预算，team 级对所有 template 聚合；配额属于 Team autonomy boundary，human override 不能越过宿主真实资源 / hard limit；并发创建必须以 durable / idempotent 方式避免超额（`Architecture :2219-2235`）。冻结层回答了"两个上界各量什么"，没回答"在什么时刻、对哪些状态计数"。
 
 **第一处并列。** 冻结 §32 要求蓝图至少能表达 per-template `maxTotal`（`Architecture :2219-2220`），当前闭合字段集只有 `maxInstances` 与 `maxConcurrent`（`schema.ts:437`），而 TeamSession 概念上拥有 "quota counters / consumed creation budget"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:623`）。冻结句与当前语言面分属不同层：前者是能力要求，后者是已冻结的文档形态；但 `maxInstances`（实例数）与 `maxTotal`（生命周期成功创建总预算）是否同一上界，设计没有裁定 → 【设计空白】（语言形态 ↔ 冻结语义）。后果：生命周期创建预算在当前语言面没有承载字段；不得因 `maxInstances` 存在就推出它就是 `maxTotal`。
 
-**两级与拒绝面。** 配额分 team 与 members 两级，两级各自独立校验（`validate.ts:1657-1668`），因此两级都给出上界时，一次创建要同时落在两个上界内；冻结层把越界定性为创建被拒，而不是运行期降级（`.agents/skills/team-blueprint-authoring/SKILL.md:227-228`）。这定义了"何时拒绝一次创建"，没有定义"两个创建同时到达时哪一次被拒"；拒绝面存在不等于竞争结果被规定，冻结层对此仍只有结果要求（避免 race 超额，`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2235`）。
+**两级与拒绝面。** 配额分 team 与 members 两级，两级各自独立校验（`validate.ts:1657-1668`），因此两级都给出上界时，一次创建要同时落在两个上界内；冻结层把越界定性为创建被拒，而不是运行期降级（`.agents/skills/team-blueprint-authoring/SKILL.md:233-234`）。这定义了"何时拒绝一次创建"，没有定义"两个创建同时到达时哪一次被拒"；拒绝面存在不等于竞争结果被规定，冻结层对此仍只有结果要求（避免 race 超额，`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2235`）。
 
-**第二处并列。** 操作手册把 `quotas` 整体描述为 creation-time ceilings，超出是创建拒绝而不是运行时降级（`.agents/skills/team-blueprint-authoring/SKILL.md:227-228`），冻结 §32 把 `maxConcurrent` 定义为运行期"活动 / 占用"上限。两者可以同时成立——准入发生在创建时，计数的对象是当时的活动占用——但"活动 / 占用"的计数窗口设计没有给 → 【设计空白】（冻结语义层）：CREATED / SETTLED / ARCHIVED 哪些算占用、在飞创建是否计入、两个并发创建同时读到同一计数时靠什么预留，都没有规定；冻结层只给了"必须 durable / idempotent"的要求（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2235`），没有给机制。后果：并发创建是否可能超额不能从设计推导。缺记录不等于"以 `maxInstances` 为唯一上界"，也不等于"超额可接受"。
+**第二处并列。** 操作手册把 `quotas` 整体描述为 creation-time ceilings，超出是创建拒绝而不是运行时降级（`.agents/skills/team-blueprint-authoring/SKILL.md:233-234`），冻结 §32 把 `maxConcurrent` 定义为运行期"活动 / 占用"上限。两者可以同时成立——准入发生在创建时，计数的对象是当时的活动占用——但"活动 / 占用"的计数窗口设计没有给 → 【设计空白】（冻结语义层）：CREATED / SETTLED / ARCHIVED 哪些算占用、在飞创建是否计入、两个并发创建同时读到同一计数时靠什么预留，都没有规定；冻结层只给了"必须 durable / idempotent"的要求（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2235`），没有给机制。后果：并发创建是否可能超额不能从设计推导。缺记录不等于"以 `maxInstances` 为唯一上界"，也不等于"超额可接受"。
 
 **代码证据的位置。** 代码面有一条自称 "documented ruling" 的注释，把 active 定义为 `CREATED|RUNNING` 并计入在飞预留（`packages/runtime/activation/checks.ts:458-462`、`:465-474`），四个拒绝码对应四种越界（`:497-522`）；`docs/` 下没有任何文档给出这条计数定义，因此它是实现证据而不是设计依据，不能填上面两处空白。冻结计划的验收只说 "quota race does not over-create"（`DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:2545`），那是结果不变量，不是计数规则。
 
@@ -456,19 +463,34 @@ Officer 的可委托范围是封闭的：Human 专属要求、Team 调度/管理
 
 ### 10.2 重启后 pending 问题卡重建（【未裁决】）
 
-现象是待回答的问题卡只活在进程内，宿主重启即消失，对话侧显示"任务已停止"（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:30`）。同族 #862(B)（成员徽标不再自称运行中）已落地并发货，但 (B) 的落地不构成 (A) 的裁决；重建还要求插件先把 pending 落盘并需要宿主配合一半，因此该主题仍无裁决（`docs/design/04-decision-register.md:444`，§3 第 19 项）。本卷不选边，只登记「卡片会丢」这一运营事实。
+现象是待回答的问题卡只活在进程内，宿主重启即消失，对话侧显示"任务已停止"（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:30`）。同族 #862(B)（成员徽标不再自称运行中）已落地并发货，但 (B) 的落地不构成 (A) 的裁决；重建还要求插件先把 pending 落盘并需要宿主配合一半，因此该主题仍无裁决（`docs/design/04-decision-register.md:445`，§3 第 19 项）。本卷不选边，只登记「卡片会丢」这一运营事实。
 
 ### 10.3 `wait_agent` 在工具面变化时被卸载（【未裁决】）
 
-现象是工具面一变就拆 fiber，正好拔掉 Leader 的等待；headless 里没有人能对 Leader 说话，是同一族缺陷的另一半（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:33`）。是否给 `wait_agent` 卸载豁免、headless 是否单独立项，均无裁决（`docs/design/04-decision-register.md:445`，§3 第 20 项）。设计集此前没有该主题的条目，本节登记的是缺口本身，不是解法。
+现象是工具面一变就拆 fiber，正好拔掉 Leader 的等待；headless 里没有人能对 Leader 说话，是同一族缺陷的另一半（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:33`）。是否给 `wait_agent` 卸载豁免、headless 是否单独立项，均无裁决（`docs/design/04-decision-register.md:446`，§3 第 20 项）。设计集此前没有该主题的条目，本节登记的是缺口本身，不是解法。
 
 ### 10.4 工作区改动归因（【未裁决】）
 
-宿主在每个顶层 turn 对整个 git 工作树拍快照，不区分谁写的，因此外部进程写的文件会被列成 Leader 的改动（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:31`）。收窄已判为 `CORE_SEAM_BLOCKER`（要动宿主快照逻辑），不动宿主的路只剩「披露 + 换 cwd」这一条，而是否接受「披露而非修正」仍无裁决（`docs/design/04-decision-register.md:442`，§3 第 16 项）。
+宿主在每个顶层 turn 对整个 git 工作树拍快照，不区分谁写的，因此外部进程写的文件会被列成 Leader 的改动（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:31`）。收窄已判为 `CORE_SEAM_BLOCKER`（要动宿主快照逻辑），不动宿主的路只剩「披露 + 换 cwd」这一条，而是否接受「披露而非修正」仍无裁决（`docs/design/04-decision-register.md:443`，§3 第 16 项）。
 
 ### 10.5 MCP 调用超时：默认值与调整法
 
-已发货事实是 MCP 调用默认 15 秒，且可按服务器配置覆盖：`toolCallTimeoutMs` 与 `server.toolCallTimeoutMs ?? 15_000`（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:36`），单服务器超时透传已随 `.49` 发货。比上游 60 秒更严是当前状态，不是设计缺省值的裁决：是否抬到 60 秒仍未回答，落地不等于裁决（`docs/design/04-decision-register.md:439`，§3 第 13 项）。因此本卷只写两件事——默认 15 秒、可配；以及「更严是否合适」属未裁项。
+已发货事实是 MCP 调用默认 15 秒，且可按服务器配置覆盖：`toolCallTimeoutMs` 与 `server.toolCallTimeoutMs ?? 15_000`（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:36`），单服务器超时透传已随 `.49` 发货。比上游 60 秒更严是当前状态，不是设计缺省值的裁决：是否抬到 60 秒仍未回答，落地不等于裁决（`docs/design/04-decision-register.md:440`，§3 第 13 项）。因此本卷只写两件事——默认 15 秒、可配；以及「更严是否合适」属未裁项。
+
+
+## 11. 中心自身的生命周期
+
+中心（装配层）有**一条**安全生命周期，与成员生命周期是两套不同的状态机，不得互相套用（T7 #9，2026-10-25 owner 采纳 PR #364，`docs/design/04-decision-register.md:227`）：
+
+```text
+REGISTERING → VERIFIED_BUT_UNPUBLISHED → ACTIVE
+ACTIVE ──policy / Binding / realm change──→ DRAINING
+DRAINING ──inflight settlement or bounded close──→ DISPOSED
+```
+
+一次调用随后沿 `ACTIVE → BIND / PLAN / EFFECTS → PA ADMIT / CONTROL →（deny / stale / revoke）REFUSED（body = 0）→ GRANT CONSUME / EXECUTE → TERMINAL` 推进，所有拒绝都发生在实际 Body 之前（`docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:117-139`、`:50`；该图由阶段 1 核对现有审批/消费的真顺序，本身不授权改写它）。
+
+同一裁决的第二、三条是**准入条件**而非风格要求：中心通用装配的产品源文件**零 diff**——新增一个此前不存在的普通 Family 只改该 Family 的实现、声明与测试以及可再生成的产物（CA-01，`:34`）；**特殊性止于边界**——真实特殊机制（PTC Transport、常驻 Realm、Jobs Lease 一类）只能经具名 Bridge 接入通用安全核心，新增差异不得让中心出现工具名特判或平行授权账本（CA-03，`:36`）。因此"只改中心一小处""各 Family 自己写一套审批"这两种做法是被裁决排除的反例，不是待议选项。
 
 ## 证据边界
 

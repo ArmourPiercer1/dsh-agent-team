@@ -4,7 +4,7 @@
 
 覆盖：一次工具调用在判定点上的完整走向 —— 谁在什么时机进 `admit()`、`admit()` 的输入与 lane 匹配、返回 `Admission` 之后每个分支的结局、L2 耐久覆写的叠加位置与语义、效果合法性与批量全或无的设计要求与接线状态、以及两个平面在这一次调用上的落点。非范围：lane 本身如何被加载期算出来（见 24）、层级模型与三个信封族（见 23）、执行面与 sandbox（见 27）、审批案件的生命周期与控制请求（见 26）。
 
-本文的权限分层名沿用 `CANON.md:105-122` 的 L0–L4 骨架：L3 是单次调用判定，L2 是 `permission_overlays` 表承载的耐久覆写。所有锚点相对仓库根，代码 HEAD 为 `d3f5e9a47`。
+本文的权限分层名沿用 `CANON.md:121-135` 的 L0–L4 骨架：L3 是单次调用判定，L2 是 `permission_overlays` 表承载的耐久覆写。所有锚点相对仓库根，代码锚点按 `d3f5e9a47` 回读，`docs/design/` 内的互引按本卷当前树复核。
 
 ## 1. 判定点：一次调用只有两个 `admit()` 调用点
 
@@ -51,6 +51,12 @@
 ### 1.5 两个调用点看到的 binding 可能不同
 
 调用点一在 `evaluate` 里通过 `resolveBinding(exec)` 取 binding 后立刻判定（`admission-port.mjs:744-745`）；调用点二在 guard 里重新 `resolveBinding(exec)`（`:1081-1082`）。`admission-port.mjs:1073-1078` 的注释把这件事写成规则：pre-execute 的判定是一个时刻而不是许可，ask 与工具体之间策略可能被重编译、成员可能被撤销、lane 可能被收窄，所以 guard 是工具体前最后一个位置，必须用**此刻**的 binding 重判。
+
+### 1.6 执行顺序固定，且一次 allow 永不可复用
+
+本章承载的另一条裁决（T11 #15，alpha4 治理阶段，`docs/design/04-decision-register.md:323`）是：单次操作的执行顺序固定为 **canonicalize → capability preflight → permission resolve → authority resolve → 若 ask 则走 approval chain**，而且**一次 allow 永不可复用**。顺序固定的理由是每一步的输入都是上一步的产物：资源必须先规范化，否则同一次调用的 deny 与 allow 会按两种写法各判一次；能力预检必须在权限判定之前，否则「没有这个能力」会被记成「没有这个权限」。不可复用是安全属性而不是优化——复用一次 allow 等于把一次审批扩成多次执行。
+
+活路径上的落点：`admit()` 是权限判定的那一步（`packages/runtime/src/plugin/vnext/admission-port.mjs:745`），耐久覆写只在 lane 已放行之后才被问（`:759-771` 的注释逐字写明「the overlay is asked only about calls the lane would otherwise ALLOW」），一次性 grant 在授权到位时才铸造（`:751-752`、`:838`），并在 guard 阶段被 `binder.consume` 消费后**立刻置空**（`:1102-1111`，`entry.capability = undefined`）——即「不可复用」在活路径上由 consume-once 承载，不靠缓存状态。
 
 ## 2. `admit()` 内部：早退面、lane 匹配与 ask 的产生点
 
@@ -190,7 +196,7 @@ guard 的签名决定了它只能返回拒绝理由或什么都不返回（`admi
 
 overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写：ask 与 allow 的 overlay 规则不在此表达，因为端口的契约是"限制，或显式弃权"；持久 allow 永远不能加宽编译车道，持久 ask 也不会被这个模块转成 deny（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:30-37`）。解码侧同样如此：`viewOf` 只收 `effect === 'deny'` 的规则，其余静默跳过（`:72-83`），但不合法资源的 deny 规则会抛错而不是丢弃 —— "dropping a durable deny rule would silently retire it"（`:61-65`、`:74-80`）。
 
-这与 CANON 对 L2 的定性一致：overlay 是 deny-only，能表达 allow/ask 的只有 L1 的编译结果（`CANON.md:111-113`）。设计侧则把最新快照当成完整规则集（allow/ask/deny 都可能出现），所以"持久 allow 在活路径上无决策侧效果、持久 ask 被忽略"是两种模型混用的结果（完整快照模型见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:345-346`）。
+这与 CANON 对 L2 的定性一致：overlay 是 deny-only，能表达 allow/ask 的只有 L1 的编译结果（`CANON.md:127-129`）。设计侧则把最新快照当成完整规则集（allow/ask/deny 都可能出现），所以"持久 allow 在活路径上无决策侧效果、持久 ask 被忽略"是两种模型混用的结果（完整快照模型见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:345-346`）。
 
 ### 4.3 按世代缓存规则视图，每次调用重读行
 
@@ -223,7 +229,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 `permissionPlane.decisions` 是完整的合并判定器：装配时用 `createPermissionDecisionLane`，注入 overlay 仓储、内核的载体语法解析器与内核自己的纯有效答案（`packages/runtime/src/plugin/permission-plane.ts:283-291`）。它**没有生产调用者**：`root.ts` 里唯一提到它的是构造期填引用的一段注释（`packages/runtime/src/plugin/vnext/root.ts:926-934`），而实际活路径用的是 `overlay-decision.mjs` 这个 deny-only 限制器（`agent-bindings.mjs:1859-1883`、`:1899-1900`）。`root.ts:931` 那句"the live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"描述的是过期状态。
 
-【实现空白】完整合并判定器已构造但无生产读者，单次调用因此只得到 deny-only 的覆写。逐条状态见 `40-implementation-status.md:157`（`IS-33`：全仓 `.decisions.decide` 只命中测试文件，生产目录为零）与同文件 `:237-244` 的分布表；差异落层的归类见 `41-audit-findings.md:209`（`IS-34`：`root.ts:931` 的注释断言与实际接线相反），该条的对读行在同文件 `:515`。
+【实现空白】完整合并判定器已构造但无生产读者，单次调用因此只得到 deny-only 的覆写。逐条状态见 `40-implementation-status.md:157`（`IS-33`：全仓 `.decisions.decide` 只命中测试文件，生产目录为零）与同文件 `:241-252` 的分布表（`:243` 表头、`:245-251` 数据行）；差异落层的归类见 `41-audit-findings.md:208`（`IS-34`：`root.ts:931` 的注释断言与实际接线相反），该条在 41 汇总表里的行是 `:514`（正文对读见 `40-implementation-status.md:350-354`）。
 
 ## 5. 效果合法性与批量全或无：设计要求与接线状态
 
@@ -253,7 +259,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 【实现空白】上述实现整包未接线：桶文件自述 `DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet`（`packages/runtime/tool-admission/index.ts:30-32`），导出的 `evaluateEffectSetExpansion` / `planEffectSetApproval` / `verifyEffectSetApproval` 因此在活路径上无人调用（`index.ts:49-57`）。活路径消费的是 `admit()` 的**单 Effect** 判定：一次调用一个 locator、一个 kind，没有"效果集"这个概念（`admission.ts:436-440`、`:541-582`）。
 
-逐条状态见 `40-implementation-status.md:163`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:174` 的三条共用检索说明；整包休眠另记在 `:153`（`IS-36`），分布表在 `:237-244`。归类清单见 `41-audit-findings.md:510`。
+逐条状态见 `40-implementation-status.md:163`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:174-176` 的三条共用检索说明；整包休眠另记在 `:160`（`IS-36`），分布表在 `:241-252`。归类清单见 `41-audit-findings.md:507`。
 
 ### 5.4 活路径上"合法性"由谁负责
 
@@ -374,7 +380,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
     └─ 实际结局：去问审批人；批准后执行，且全过程无 L2 deny 评估
 ```
 
-这一格是"设计有、代码不可达"的组合：格运算与代码条件顺序在这里相反（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:927-929` 对 `packages/runtime/src/plugin/vnext/admission-port.mjs:771`）；40/41 的现有条目没有点名这一格：40 的 `IS-45`（`40-implementation-status.md:169`）记的是持久 allow 无决策侧效果，41 的 `7.3`（`41-audit-findings.md:388-400`）记的是治理介入审批后挂起的调用永不恢复 —— 两者都不涉及 ask 与耐久 deny 谁先被评估。本章未找到更具体的既有登记条目。
+这一格是"设计有、代码不可达"的组合：格运算与代码条件顺序在这里相反（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:927-929` 对 `packages/runtime/src/plugin/vnext/admission-port.mjs:771`）；40/41 的现有条目没有点名这一格：40 的 `IS-45`（`40-implementation-status.md:169`）记的是持久 allow 无决策侧效果，41 的 `7.3`（`41-audit-findings.md:385-397`）记的是治理介入审批后挂起的调用永不恢复 —— 两者都不涉及 ask 与耐久 deny 谁先被评估。本章未找到更具体的既有登记条目。
 
 ## 7. 两个平面在单次调用上的落点
 
@@ -383,7 +389,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 - 审批平面：**没有匹配规则 = 不做任何收窄**（absence imposes no narrowing）。
 - 扩张平面：**没有匹配规则 = 没有扩张授权**（fail-closed）。
 
-两句都必须留，且 `{rules: []}` 这个输入在两张平面上同时给出"零扩张 + 零收窄"（`CANON.md:80-83`）。层级模型侧的对应职责在 23（23 写层与可表达性，不推导算式）。
+两句都必须留，且 `{rules: []}` 这个输入在两张平面上同时给出"零扩张 + 零收窄"（`CANON.md:85-87`）。层级模型侧的对应职责在 23（23 写层与可表达性，不推导算式）。
 
 ### 7.2 各自负责什么
 
@@ -419,7 +425,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 
 ## 证据边界
 
-- **40/41 只引已回读的行**：`40-implementation-status.md`（463 行）与 `41-audit-findings.md`（451 行）均已成文，本章只引自己回读过的条目行与汇总行 —— 40 的 `:138`、`:142`、`:144`、`:151`、`:163`、`:237-238`，41 的 `:199-201`、`:244`、`:248`、`:323-350`。两篇的其余结论段（如 41 的九条归类成因）未通读，故不引。
+- **40/41 只引已回读的行**：`40-implementation-status.md`（477 行）与 `41-audit-findings.md`（563 行）均已成文，本章只引自己回读过的条目行与汇总行 —— `40-implementation-status.md` 的 `:157`、`:160`、`:163`、`:169`、`:174-176`、`:241-252`，以及 `40-implementation-status.md:350-354`；`41-audit-findings.md` 的 `:208`、`:385-397`、`:507`、`:514`。两篇的其余结论段（如 41 的九条归类成因）未通读，故不引。
 - **alpha4 设计原文已直接回读**：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:195`、`:313`、`:926`、`:1070`、`:1104` 与同目录 `alpha4-implementation-plan.md:23`、`:140-141` 的字面均已逐条核对。
 - **未实测**：本章没有运行任何测试、没有启动宿主、没有构造真实调用。所有代码断言来自静态阅读；"谁来消费/谁不消费"的结论基于全仓 grep（`permissionOverlay.latest` 的读者只有 boot 探针 `packages/runtime/src/plugin/host.ts:2364`、realm 编译取世代 `:2427`、`agent-bindings.mjs:700-701`、`overlay-decision.mjs:247`、`root.ts:4863/4893/5841`），未做运行时插桩确认。
 - **host 如何呈现 deny 文案未核实**：本章只说 reason 作为工具结果错误文本被模型看到，依据是 `admission-port.mjs:694-697` 的注释与 `:696-697` 的返回值形状；宿主渲染层（`tools/pre-execute` 返回 deny 后的展示）未读，读者应查宿主 pin `0.2.0-rc.2` @ `639ed01539` 的 pipeline 实现。

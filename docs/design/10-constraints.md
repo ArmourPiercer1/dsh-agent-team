@@ -107,27 +107,27 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 
 停掉 feature 之后仍有继续空间：不阻塞 Gate 出口判据的 `CORE_SEAM_BLOCKER` 不单独停下来等用户——按 §5.1 记录、停掉受影响 feature 后，继续其他不受影响的任务，并入下一次用户汇报（`docs/ROUTER_RULES.md`:253）。
 
-### 2.4 固定格式：七项必填
+### 2.4 固定格式：八项必填（`ROUTER_RULES.md`:206 的七项是摘要）
 
-格式是强制的，七项全填：
-
-> 按固定格式输出（seam 名、Host SHA、Required behavior、Observed public behavior、Minimal reproduction、Affected invariant、可能的 upstream generic seam proposal）
-
-锚点 `docs/ROUTER_RULES.md`:206。七项的排列不是随意的，它对应一条完整的举证链：
+格式是强制的：必填字段是冻结任务分包的**八项**，`docs/ROUTER_RULES.md`:206 那一行的七项是同一张表的摘要——该句自己写明「按开发计划 §32 / 任务分包 §26 处理」，摘要漏掉的项不构成对正文的修改（裁决 = `docs/design/04-decision-register.md`:423，`04` §3.1 第 26 项）：
 
 | # | 字段 | 它回答什么 |
 | --- | --- | --- |
-| 1 | seam 名 | 缺的是哪一个公开面 |
-| 2 | Host SHA | 在哪个宿主版本上观测的（基线 pin 见 `tests/paths.mjs`:70-72） |
-| 3 | Required behavior | 产品需要宿主做什么 |
-| 4 | Observed public behavior | 宿主实际做了什么（可观测，不是推断） |
-| 5 | Minimal reproduction | 如何复现第 4 项 |
-| 6 | Affected invariant | 触犯哪条不变量（对应 A-08 的六条之一） |
-| 7 | 可能的 upstream generic seam proposal | 若提给 upstream，通用 seam 长什么样 |
+| 1 | `Observed` | 宿主实际做了什么（可观测，不是推断） |
+| 2 | `Expected public behavior` | 产品期望宿主提供的公开行为（不是内部目标） |
+| 3 | `Minimal reproduction` | 如何复现第 1 项 |
+| 4 | `Public APIs tested` | 已试过哪些公开面，才判定该 seam 缺失 |
+| 5 | `Why private/source patch would be required` | 为什么公开面确实不够、只能改宿主源码 |
+| 6 | `Affected tasks` | 哪几个任务因它冻结 |
+| 7 | `Affected frozen invariant` | 触犯哪条 **frozen** 不变量（对应 A-08 的六条之一） |
+| 8 | `Possible already-approved fallback, if any` | 不改宿主时最好的替代；没有也必须显式写「无」 |
 
-第 7 项常被漏。它的作用是让阻塞**向上游可提**：一个只能靠 Team 私有需求解释的 seam，通常说明第 4 步没走完。
+摘要那七个名字（seam 名、Host SHA、Required behavior、Observed public behavior、Minimal reproduction、Affected invariant、可能的 upstream generic seam proposal）不必替换上表：`seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 是定位与提案辅助项，写了不违反八项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项照摘要省略就是不合格（逐字段差集见 `docs/design/30-host-seams.md`:335-347）。
 
-`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 给同一纪律加了另一半：凡需要改宿主源码的，一律标 `CORE_SEAM_BLOCKER` 并给出"不改宿主时最好的替代"。七项格式管"如何举证"，这句管"必须给替代方案"。两处并存，不互相取代。
+第 8 项常被漏。它把阻塞从"报错"变成"可裁决"：写不出已批准的 fallback 就得显式写「无」，之后才轮到升级 Human Owner——冻结块同时给了主 Agent 四步动作：冻结全部依赖任务、允许无关任务继续、指派独立复现审查者、复现成立且无冻结回退时升级（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md`:506-513）。
+
+- 锚点：字段表正文 = `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md`:493-504；摘要 = `docs/ROUTER_RULES.md`:206；裁决 = `docs/design/04-decision-register.md`:423；并排差集 = `docs/design/30-host-seams.md`:313-349。被取代的读法是"七项构成第二张字段表"。
+- 并存：`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 给同一纪律加了另一半——凡需要改宿主源码的一律标 `CORE_SEAM_BLOCKER` 并给出"不改宿主时最好的替代"。这一半已由第 8 项吸收为字段，故两处不互相取代：字段表管"如何举证"，这句管"必须给替代方案"。
 
 ### 2.5 什么不算违反
 
@@ -139,9 +139,9 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 | 在 host 树里跑 `git status` / `git log` / `git ls-remote` | 不改变工作树字节；C5 要比对的是 porcelain/diff 快照 | `:504` |
 | 用 `node <脚本>.mjs` 形式包装 lifecycle 脚本 | C3 只认改写标记，包装器不带标记 | `:137` |
 | 第三方依赖的 `patches/` 条目 | upstream 自己的正当做法，报 INFO | `:289` |
-| 在 Team 仓库里放一个 host 的 pristine clone | 那是测试运行时（`AGENTS.md`:45 的 `tests/` 行），不是被改写的 host | `docs/TEST_METHODS.md`:11 |
+| 在 Team 仓库里放一个 host 的 pristine clone | 那是测试运行时（`AGENTS.md`:73 的 `tests/` 行），不是被改写的 host | `docs/TEST_METHODS.md`:11 |
 | 用 `--exclude <name>` 跳过目录 basename | 扫描范围参数，用于避免 fixture 树自匹配 | `:164` 起 |
-| 组合层的 `cordis.patch.yml` | 配置补丁落在 profile 侧，不写 host 源码 | `AGENTS.md`:6 的"外部插件 + 公开 seam" |
+| 组合层的 `cordis.patch.yml` | 配置补丁落在 profile 侧，不写 host 源码 | `AGENTS.md`:8-9 的 R1/R2（产物只落 profile 层、只用公开面） |
 | 给 upstream 提 issue / 提 PR | 提案不是 patch；约束禁的是在本仓内 patch upstream | `docs/ROUTER_RULES.md`:206 |
 | 关掉一行上游、插入 Team 行并登记退出条件 | 这是 R3 的合规形态（mode B），不是 R1 违反 | `cordis.patch.yml`:49-50、`dev/engineering/forked-upstream-plugins.yaml` |
 | Member 隔离域里 shadow `fs`/`subprocess`/`web`/`terminals` | 公开 `isolate` seam，宿主文件未动，且已登记 | `packages/runtime/team-services/src/install.ts`:499 |
@@ -224,11 +224,11 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 
 因此正确读法是"五种都要禁，其中四种有机器面、一种只有人面"，而不是"有机器面的才算禁"。把没有机器面的第五种读掉，就是缩小。
 
-第五种手段的机器面缺口是【实现空白】：约束文本禁 vendored 改版（`AGENTS.md`:51），而 `scripts/verify-zero-core.mjs`:2-45 列举的 C1–C5 里没有"与 upstream 逐字节比对"这一项。缺口本身不改变约束的效力，只改变它的判定方式。
+第五种手段的机器面缺口是【实现空白】：约束文本禁 vendored 改版（`AGENTS.md`:79），而 `scripts/verify-zero-core.mjs`:2-45 列举的 C1–C5 里没有"与 upstream 逐字节比对"这一项。缺口本身不改变约束的效力，只改变它的判定方式。
 
 ### 3.5 明确非目标：不承诺不是缺口
 
-**当前裁决**：本产品对受管执行边界的承诺范围是「受信同进程工具在受限 Service 或真实 OS 边界下的常规使用方法」。ADR 在 D1 末尾把这条承诺的边界逐字写成十项**明确非目标**（新工具算法、重写 `ToolDefinition`、逐工具 `EffectSet` / 完整效果类型系统、跨平台完全等价、远端云服务内部 I/O 沙箱化、事务回滚、形式化安全证明、消除文件 hardlink 全局别名、所有未知 JS 插件即插即强隔离），其中四项最常在评审里被当成缺口报上来：**工具调用频率不进入架构或信任边界决策**、**无事务回滚**、**无形式化安全证明**、**无跨平台完全等价**。
+**当前裁决**：本产品对受管执行边界的承诺范围是「受信同进程工具在受限 Service 或真实 OS 边界下的常规使用方法」。ADR 在 D1 末尾把这条承诺的边界写成九项**明确非目标**（新工具算法、重写 `ToolDefinition`、逐工具 `EffectSet` / 完整效果类型系统、跨平台完全等价、远端云服务内部 I/O 沙箱化、事务回滚、形式化安全证明、消除文件 hardlink 全局别名、所有未知 JS 插件即插即强隔离），并另起一句单列「**工具调用频率不进入架构或信任边界决策**」；其中四项最常在评审里被当成缺口报上来：**频率那句**、**无事务回滚**、**无形式化安全证明**、**无跨平台完全等价**。
 
 - 依据：`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:41`（D1 「明确非目标」整句，含末句「工具调用频率不进入架构或信任边界决策」）。
 - 被取代：无。此前各阶段没有把这几项写成产品目标，D1 是第一次把它们显式写成非目标；本条不改写任何早期文档正文。
@@ -369,8 +369,8 @@ E-17 的约束原文引自脚本注释而非规范正文：`§8.5.1`–`§8.5.5`
 F 类是全表唯一**零自动化**的一类。原因在对象：这十条约束的对象是"某一次运行用了哪棵树、哪个端口、哪个 home、哪条命令"。仓库里有常量（`tests/paths.mjs`）、有拒答文案、有文档，但没有一条腿能观测"你刚才实际启动了什么"。违反的表现不是文件差异，而是**运行痕迹**——所以只能靠证据目录里的人读。
 
 测试基础设施的落点固定为四件事：`tests/homes/<world>`（DSH_HOME 必须在工作区内）、pristine 运行时、端口回归 3180 族、file policy `workspace-write`。
-pristine 运行时落在 `tests/deepseek-harness-test-use`；另有两条同时成立：真实模型；key 只在 `.credentials.yaml` 且永不打印。
-（`docs/TEST_METHODS.md:5`、`:13`、`:37`）
+pristine 运行时落在 `tests/deepseek-harness-test-use`；另有两条同时成立：测试实例默认跑真实模型，key 经环境变量或 `$DSH_HOME/.credentials.yaml` 供给、不进仓也不打印。
+（落点/端口/home 见 `docs/TEST_METHODS.md:5`、`:13`、`:37`；`workspace-write` 的沙箱实测见 `:70`；凭据边界见 `docs/TRIAL-GUIDE.md`:1150-1175）
 
 一切需要运行中 DSH 实例的验证——host smoke、插件 composition、Gate 复跑、E2E——必须用专用测试实例。
 稳定开发实例 `:3080` 及其 `DSH_HOME` 严禁影响，这一条没有例外窗口。
@@ -505,7 +505,7 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 
 ## 6. 证据边界
 
-1. **v4 报告的锚点行号与本卷基线有系统性漂移，本文未复现 v4 的原始行号。** 例：`AGENTS.md` 红线首条 v4 引 `:53`，本卷引 `:51`；目录表的 `docs/plans/active/` 行 v4 引 `:34`，本卷引 `:31`；`docs/ROUTER_RULES.md` 的 PR 协议区 v4 引 `:281-284`，本卷引 `:292-300`。凡与 v4 不一致处，本卷一律按 `CANON.md` §8 声明的行号快照取，逐条回读过一次。
+1. **v4 报告的锚点行号与本卷基线有系统性漂移，本文未复现 v4 的原始行号。** 例：`AGENTS.md` 红线首条 v4 引 `:53`，本卷引 `:79`；目录表的 `docs/plans/active/` 行 v4 引 `:34`，本卷引 `:31`；`docs/ROUTER_RULES.md` 的 PR 协议区 v4 引 `:281-284`，本卷引 `:292-300`。凡与 v4 不一致处，本卷一律按 `CANON.md` §8 声明的行号快照取，逐条回读过一次。
 2. **A-07 的"最好的替代"只在两处读到。** `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 与当期计划 `:14-26`，未在第三处复核其完整措辞。
 3. **E-17 的约束原文引自脚本注释。** `§8.5.1`–`§8.5.5` 的规范正文不在本仓库，只在 `scripts/pr-settlement-gate.mjs`:194-197 以注释形式被引用；其正本位置未能定位。
 4. **D-11 的禁用词未逐字复写。** 逐字形式在 `docs/CONVENTIONS.md`:62-64，并由机器读表强制；本文只陈述到"Camel 形式的 member 标识"这一层。`docs/terminology.md` 的机器读表本身未打开核对。
@@ -518,5 +518,5 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 11. **未核对 `packages/tools` 与产品侧的 15 个工具实现。** 本文不需要该数字；若读者需要工具面约束，见 `22-capabilities-and-tool-io.md`。
 12. **A-06 的"vendored 副本"无独立扫描面。** 五种 patch 手段中第五种（vendored 改版）在 `scripts/verify-zero-core.mjs` 里没有对应检查项；本文据此说它有机器面缺口，这一判断依据的是脚本头部列举的 C1–C5 不含该面，而非发现了某个被禁用的检查。
 13. **R3 登记表的"退出条件"是声明，不是验证。** `dev/engineering/forked-upstream-plugins.yaml` 的每条退出条件都由人写成散文，扫描器只判它非空且不是 `none`/`n/a`/`tbd`（`scripts/verify-zero-core.mjs`:737）；"这个退出条件是否真的可达"仍是 reviewer 的判断面，没有任何机器读得懂那句英文。
-14. **旧 token 只活在冻结层、历史条目与代码注释里，不在生效表述里。** 改写面 = 规范性/读者面：`AGENTS.md`:6、`docs/ROUTER_RULES.md`:47、`docs/design/**`、根 `README.md`、`docs/CONVENTIONS.md`:80、`docs/INSTALL.md`:19、`docs/RELEASE.md`、`docs/TEST_METHODS.md`:142、`docs/PREVIEW-STOP-SEMANTICS.md`:8、`docs/RECOVERY.md`:91、`docs/TRIAL-GUIDE.md`:291、7 个 `packages/*/README.md` 与根 `package.json:5` 的包描述；这些位置只把旧 token 用作「已退役」的引用。原样保留面 = `docs/plans/**`（含 ADR §D6 的 `:83`）、`docs/STATUS.md` 的 dated 条目、`dev/agent-workflow/**`、`docs/trial/**`、`docs/repairs/**`、`docs/contracts/**`、`docs/alpha2-capability-completion-code-review.md`，以及 `packages/**/src`、`tests/**`、`scripts/**` 里的注释。截至 2026-12-09 全仓仍有 1813 个文件带该 token（`dev/agent-workflow/**` 1624、`docs/**` 96、`tests/**` 68、`packages/**` 22、`scripts/**` 1，`.github/**` 0）。**没有做全仓替换**：其中绝大多数是证据与历史，删改等于改写记录；代码注释不构成放行依据（判红的是 `scripts/verify-zero-core.mjs` 与 `AGENTS.md`:51 的红线），逐条改写只会把教义变更混进实现改动里。
+14. **旧 token 只活在冻结层、历史条目与代码注释里，不在生效表述里。** 改写面 = 规范性/读者面：`AGENTS.md`:6、`docs/ROUTER_RULES.md`:47、`docs/design/**`、根 `README.md`、`docs/CONVENTIONS.md`:80、`docs/INSTALL.md`:19、`docs/RELEASE.md`、`docs/TEST_METHODS.md`:142、`docs/PREVIEW-STOP-SEMANTICS.md`:8、`docs/RECOVERY.md`:91、`docs/TRIAL-GUIDE.md`:291、7 个 `packages/*/README.md` 与根 `package.json:5` 的包描述；这些位置只把旧 token 用作「已退役」的引用。原样保留面 = `docs/plans/**`（含 ADR §D6 的 `:83`）、`docs/STATUS.md` 的 dated 条目、`dev/agent-workflow/**`、`docs/trial/**`、`docs/repairs/**`、`docs/contracts/**`、`docs/alpha2-capability-completion-code-review.md`，以及 `packages/**/src`、`tests/**`、`scripts/**` 里的注释。截至 2026-12-09 全仓仍有 1813 个文件带该 token（`dev/agent-workflow/**` 1624、`docs/**` 96、`tests/**` 68、`packages/**` 22、`scripts/**` 1，`.github/**` 0）。**没有做全仓替换**：其中绝大多数是证据与历史，删改等于改写记录；代码注释不构成放行依据（判红的是 `scripts/verify-zero-core.mjs` 与 `AGENTS.md`:79 的红线），逐条改写只会把教义变更混进实现改动里。
 15. **C4a 的测试运行时例外只核到当前唯一实例。** 例外判据（测试段 + 目标落在 `tests/deepseek-harness-test-use` 内）由 `scripts/verify-zero-core.mjs`:414-425 给出，当前树上命中 1 个文件 6 条 import；是否有别的分支或分支外工作树存在同类但不满足判据的形状，未核。

@@ -1,7 +1,7 @@
 # 29 · 远程面与 UI 面
 
 > 本篇承载 `04-decision-register.md` 的 10 条当前裁决：T9 #1–#7 / #13–#14；第 230 轮补入 1 条：T9 #12。按远程面与 UI 面重排；逐主题台账是 04 的 T9 行。T9 #8 的调用者作用域裁决在 `26-lifecycle-and-control.md`，本篇只写呈现面。
-> 观察点：`d3f5e9a47`。
+> 观察点：代码与 `docs/` 历史文档为 `d3f5e9a47`；`docs/design/` 内的互引按本卷当前树复核。
 > 本篇只陈述仓内**已经存在**的契约与代码事实：远程面有哪些端点、UI 面有哪些视图与 slot、两者之间的每一跳长什么样、每一跳失败如何回到用户。不提出新契约，不给建议。
 > 语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md`——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T9 行为准。形状权威是当前 `packages/` 代码。两者冲突处，本篇同时给出两侧锚点并说明哪一侧已被后续阶段改写。
 > 边界：执行面（成员如何被调度、工具如何被裁决）不在此展开；宿主 seam 法不在此展开；实现状态表不在此展开。本篇只写"面"与"面之间的跳"。
@@ -65,7 +65,7 @@
 | --- | --- | --- | --- |
 | `intent.probe` | `{blueprintId, blueprintRevision?, environmentFacts}` | 兼容性报告 | 建队前环境探测 |
 
-参数锚点：`packages/remote/src/contracts/params.ts:198-203`。
+参数锚点：`packages/remote/src/contracts/params.ts:198-203`。这条形状本身承载 T9 #6：`environmentFacts` 必填、可为空数组，客户端先取宿主事实并自己组装，再调 `intent.probe`；宿主不替客户端合并权限事实（`docs/design/04-decision-register.md:263`）。组装点 = `packages/client/src/ui/TeamCreationPanel.tsx:34-38`、`:489-493`；「缺事实按 `available: false` 处理」的约定与事实类型 = `packages/client/src/model/team-intent-model.ts:423-450`。
 
 **team（10）**
 
@@ -82,9 +82,9 @@
 | `team.getLedgerPage` | `{teamSessionId, afterSequence, limit}`（默认 0 / 50） | 账页 | 耐久账本前向分页 |
 | `team.listCorruptControlLegs` | `{teamSessionId}` | 损坏控制段清单 | 暴露不可解控制链 |
 
-参数锚点：`team.create` v1 `packages/remote/src/contracts/params.ts:209-215`、v2 `packages/remote/src/contracts/params.ts:226-241`；`team.admitInitialWork` `:246-264`；`team.ensureRootLive` `:281-284`；`team.resolveControl` `:311-322`；`team.prepareOrdinaryOpen` `:338-342`；`team.getReadState` `:347-351`；`team.getProjection` `:354-357`；`team.getLedgerPage` `:359-364`；`team.listCorruptControlLegs` `:2644-2650`；`team.listRoots` 参数是一个空对象类型（`packages/remote/src/contracts/params.ts:268`）。
+参数锚点：`team.create` v1 `packages/remote/src/contracts/params.ts:209-214`、v2 `packages/remote/src/contracts/params.ts:226-235`；`team.admitInitialWork` `:246-257`；`team.ensureRootLive` `:281-284`；`team.resolveControl` `:311-320`；`team.prepareOrdinaryOpen` `:337-340`；`team.getReadState` `:347-350`；`team.getProjection` `:353-355`；`team.getLedgerPage` `:358-362`；`team.listCorruptControlLegs` `:2644-2650`；`team.listRoots` 参数是一个空对象类型（`packages/remote/src/contracts/params.ts:268`）。
 
-`team.resolveControl` 的 `decision` 是闭合两值 `allow` / `deny`，参数里没有 caller / role / principal（`packages/remote/src/contracts/params.ts:311-322`）。`team.getReadState` 的返回值是一个显式 union，不是"有/无"两态：`team-root`、`team-member`（带 `disposed`）、`none`；失败绝不折叠成 `none`（`packages/remote/src/contracts/types.ts:207-210`、`:161-205`）。这一点是读链的失败语义基石。`team.getProjection` 从 v6 起返回代际 + live token 的新鲜度对，形状见 `packages/remote/src/contracts/types.ts:100-123`。
+`team.resolveControl` 的 `decision` 是闭合两值 `allow` / `deny`，参数里没有 caller / role / principal（`packages/remote/src/contracts/params.ts:311-320`）。`team.getReadState` 的返回值是一个显式 union，不是"有/无"两态：`team-root`、`team-member`（带 `disposed`）、`none`；失败绝不折叠成 `none`（`packages/remote/src/contracts/types.ts:207-210`、`:161-205`）。这一点是读链的失败语义基石。`team.getProjection` 从 v6 起返回代际 + live token 的新鲜度对，形状见 `packages/remote/src/contracts/types.ts:100-123`。
 
 **member（6）**
 
@@ -146,9 +146,9 @@
 
 **形状**。`catalog.list` 的参数是空对象，production port 从 `catalog.blueprintIds` 与 `listRevisions` 拼行，每行是 `{blueprintId, revisions, revisionStates[{revision, schemaVersion, migrationState, broken?}]}`（`packages/runtime/src/plugin/s6-remote.ts:2780-2812`）。`catalog.get` 的参数是 `{blueprintId, blueprintRevision?}`，port 走 `resolveBlueprint` 再经 `blueprintToRecord` 序列化，产出 `{schemaVersion, blueprintId, revision, contentHash, leader, members, requirements, policyStates, displayName?, description?, quotas?}`（`packages/runtime/src/plugin/s6-remote.ts:1810-1848`）。
 
-**语义**。list 是身份级列举，不解析文档内容，因此它对损坏的蓝图仍能给出身份行与 `migrationState`；get 才给可用的快照文档。两者都**不是**强解析：损坏文件在 list 里表现为状态字段，在 get 里表现为解析失败，真正的解析失败点在 RESOLUTION（`.agents/skills/team-blueprint-authoring/SKILL.md:33-43`、`:474-490`）。
+**语义**。list 是身份级列举，不解析文档内容，因此它对损坏的蓝图仍能给出身份行与 `migrationState`；get 才给可用的快照文档。两者都**不是**强解析：损坏文件在 list 里表现为状态字段，在 get 里表现为解析失败，真正的解析失败点在 RESOLUTION（`.agents/skills/team-blueprint-authoring/SKILL.md:53-57`、`:493-496`）。
 
-**消费差异**。UI 侧只用 `catalog.list` 填选择器、用 `catalog.get` 填选中的那一份（`packages/client/src/ui/TeamCreationPanel.tsx:3-4`、`:151-152`）；作者工具链用同一对端点做保存后自检，payload 固定为 `{"version":4,"params":{}}` 与 `{"version":4,"params":{"blueprintId":"example-team","blueprintRevision":1}}`（`.agents/skills/team-blueprint-authoring/SKILL.md:474-486`）。作者侧的硬规则是：live 检查之前先跑静态 `blueprint-validate`，因为 live 端点不承诺强解析（`.agents/skills/team-blueprint-authoring/SKILL.md:45-56`）。
+**消费差异**。UI 侧只用 `catalog.list` 填选择器、用 `catalog.get` 填选中的那一份（`packages/client/src/ui/TeamCreationPanel.tsx:3-4`、`:151-152`）；作者工具链用同一对端点做保存后自检，payload 固定为 `{"version":4,"params":{}}` 与 `{"version":4,"params":{"blueprintId":"example-team","blueprintRevision":1}}`（`.agents/skills/team-blueprint-authoring/SKILL.md:483-491`）。作者侧的硬规则是：live 检查之前先跑静态 `blueprint-validate`，因为 live 端点不承诺强解析（`.agents/skills/team-blueprint-authoring/SKILL.md:456-464`、`:496`）。
 
 **live facade**。production 的 catalog port 背后是一层 stateless rescan 的 facade：每次调用重新扫盘，不做缓存，身份级列举与逐 revision 解析分离（`packages/runtime/src/plugin/blueprint-live-catalog.ts:1-26`、`:105`）。这解释了为什么 list 能在文件损坏时仍然可用。
 
@@ -178,7 +178,7 @@ dispatcher 有七条不变量，逐条对应一个可失败的关卡（`packages
 
 **就绪门**。通道 mount 后有一个 `mounted` 就绪门：未就绪时非 catalog 端点返回 `runtime-not-ready` 的 typed `internal-error`，catalog 读与就绪无关，未知端点不经过这道门（`packages/runtime/src/plugin/s6-remote.ts:5222-5290`）。这条豁免是建队面板能在冷启动早期工作的原因。
 
-**已知缺口**。`team.ensureRootLive` 在 production 侧仍是 typed 桩，返回 `TEAM_REMOTE_TEAM_ROOT_LIVE_NOT_IMPLEMENTED`，标注等 D2（`packages/runtime/src/plugin/s6-remote.ts:4389-4405`）。这不是契约缺失，是端点存在而实现未接。
+**执行平面边界**。`team.ensureRootLive` 的端点、闭参数与宿主 port 都已接：port 声明在 `packages/runtime/src/plugin/s6-remote.ts:839-859`，生产实现在 `packages/runtime/src/plugin/vnext/root.ts:5636-5664`（先过 `requireBoundBlueprintStartable` 治理门，再 `live.ensureLiveAgent`），port 缺失时在产生任何 agent 副作用之前 fail closed 为 `TEAM_REMOTE_TEAM_ROOT_LIVE_PORT_UNAVAILABLE`（`packages/runtime/src/plugin/s6-remote.ts:2279-2289`）。仍存的那道边界在分类平面：`team.ensureRootLive` 被判为 `AGENT_EXECUTION`（`packages/runtime/src/plugin/s6-command-classification.ts:117-121`），因此它不是「端点存在而实现未接」，而是「实现已接、执行平面拒绝」。
 
 ### 1.7 push 包只有算法，没有通道
 
@@ -188,7 +188,7 @@ dispatcher 有七条不变量，逐条对应一个可失败的关卡（`packages
 
 ## 2. UI 面
 
-### 2.1 四个 slot、一个动态 client module、两处显式不注册
+### 2.1 四个 slot、一个 ESM client module、两处显式不注册
 
 UI 面在宿主里只占四个公开 slot，全部经 `packages/client/src/plugin/team-mount-core.ts:1966-2045` 注册：
 
@@ -199,7 +199,7 @@ UI 面在宿主里只占四个公开 slot，全部经 `packages/client/src/plugi
 | `conversation.input.dock` | `team` | 15 | `TeamDock` |
 | `sidebar.footer.action` | `team-new` | 10 | `NewTeamEntry` |
 
-client 侧只通过动态 client module 接入（`packages/client/src/plugin/client.ts:30`、`packages/client/src/index.ts:1-20`）。两处**显式不注册**写在 mount-core 头部：`conversation.chat.node` 与合成 trajectory 都不注册（`packages/client/src/plugin/team-mount-core.ts:1-45`）。这两处空缺是设计决定，不是遗漏。
+client 侧只有一个普通 ESM client module（`packages/client/src/plugin/client.ts:1-19`）：单一 `.` export subpath、无 bundler、无 module-loader handoff（`packages/client/test/client-bundle.client.spec.ts:9-13`）；插件对象就是 `name` / `inject` / `Config` / `apply` 四件（`packages/client/src/plugin/client.ts:7-9`、`:59-60`、`:72-82`），`index.ts` 只导出包身份标记 `PACKAGE_ID`（`packages/client/src/index.ts:9-20`）。两处**显式不注册**写在 mount-core 头部：`conversation.chat.node` 与合成 trajectory 都不注册（`packages/client/src/plugin/team-mount-core.ts:26-28`）。这两处空缺是设计决定，不是遗漏。
 
 `TeamView` 只渲染 `section` 元素，顺序固定为 Timeline → Members → governance（条件渲染）→ Activity → ledger，五段共享同一个输入（`packages/client/src/ui/TeamView.tsx:1-11`、`:1638-1687`）。设计里的第五段叫 Events，代码里的段名是 `ledger`（`data-team-section="ledger"`）。
 
@@ -219,7 +219,7 @@ client 侧只通过动态 client module 接入（`packages/client/src/plugin/cli
 | 治理卡 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1185-1222` | `packages/client/src/ui/TeamGovernance.tsx:216`、`:545-560` | 徽标 + 有效配置 lanes |
 | Activity | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1402-1439` | `packages/client/src/ui/TeamActivity.tsx:1-9` | 当前工作行 |
 | 账本 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1494-1575` | `packages/client/src/ui/TeamLedger.tsx:1-6`、`:192-201` | 分类过滤 + 裁决入口 |
-| 干预面 | 无对应条款（见第 6 节） | `packages/client/src/ui/TeamInterventions.tsx:1-15`、`:218-260` | list/get/act |
+| 干预面 | 无对应条款（见第 6 节） | `packages/client/src/ui/TeamInterventions.tsx:1-15`、`TeamInterventions.tsx:203-237`、`:396-437` | list/get/act |
 | 建队面板 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:214-352` | `packages/client/src/ui/TeamCreationPanel.tsx:3-4` | 选择器 + preflight + 创建 + 接管 |
 | 新建入口 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:155-212` | `packages/client/src/ui/NewTeamEntry.tsx:1-40` | sidebar 按钮 + 建队面 |
 | 设置段 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2339-2373` | `packages/client/src/ui/TeamSettingsSection.tsx:1-11` | 说明文案 |
@@ -262,9 +262,9 @@ client 侧只通过动态 client module 接入（`packages/client/src/plugin/cli
 
 ### 2.5 失败呈现
 
-错误词表是七个词，且"没有理由不得出现灰按钮"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）。落地形态是 `code: message` 的单行，出现在状态行（`packages/client/src/ui/TeamView.tsx:1524-1580`），文案模板见 `packages/client/src/ui/locales.ts:390`、`:448`、`:529`、`:563`。
+错误词表是七个词，且"没有理由不得出现灰按钮"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）。落地形态是 `code: message` 的单行，出现在状态行（`packages/client/src/ui/TeamView.tsx:1524-1580`），文案模板见 `packages/client/src/ui/locales.ts:390`、`locales.ts:448`、`:528`、`:562`。
 
-**归属状态词表**。零状态不再用一句"没有团队"了事，而是七个具名词：`view.ownership.loading|none|teamLoading|error|malformed|transport|stale`（`packages/client/src/ui/locales.ts:34-40`、`:387-393`）。旧键 `view.zero` 已被移除（同上）。这七个词的存在本身是一条设计断言：只有权威读能说"没有团队"。
+**归属状态词表**。零状态不再用一句"没有团队"了事，而是七个具名词：`view.ownership.loading|none|teamLoading|error|malformed|transport|stale`（`packages/client/src/ui/locales.ts:34-40`、`:387-393`）。旧键 `view.zero` 已被移除（`packages/client/src/ui/locales.ts:20`）。这七个词的存在本身是一条设计断言：只有权威读能说"没有团队"。
 
 **陈旧**。刷新失败不清屏：保留上一个好帧，挂陈旧横幅，并给出重试（`packages/client/src/ui/TeamView.tsx:1524-1580`）。这条规则和 store 侧的"坏帧不合并"是同一件事的两侧（`packages/client/src/state/team-projection-store.ts:1-58`）。
 
@@ -321,7 +321,7 @@ client 侧只通过动态 client module 接入（`packages/client/src/plugin/cli
 
 **第四步：成型**。纯函数把 `TeamProjectionDto + perspective` 变成 `TeamUiSnapshot`（`packages/client/src/model/projection-adapter.ts:1-40`），五态显示映射与 `currentAction` 回退都在这一层；`childSessionId` 永不推导（同上）。`TeamUiSnapshot` 是 UI 的唯一输入（`packages/client/src/model/team-ui-snapshot.ts:150-175`）。
 
-**账本是另一条链**。`team.getLedgerPage` 用前向游标分页，`sequence > afterSequence`，一个绑定一个 tracker，序号去重，被拒的页绝不合并（`packages/client/src/state/team-ledger-store.ts:1-42`）。UI 侧另有 200 行上限与分类 / 实例过滤（`packages/client/src/ui/TeamLedger.tsx:1-6`）。
+**账本是另一条链**。`team.getLedgerPage` 用前向游标分页，`sequence > afterSequence`，一个绑定一个 tracker，序号去重，被拒的页绝不合并（`packages/client/src/state/team-ledger-store.ts:1-42`）。UI 侧另有 200 行上限与分类 / 实例过滤（`packages/client/src/ui/TeamLedger.tsx:1-6`）。完成判定是 COUNT 域规则，不是序号域比较：`tailReached || (total !== null && loadedUniqueEntryCount >= total)`，绝不用 `completeThrough`（序号域）与 `total` 比（T9 #7；`packages/client/src/state/team-ledger-store.ts:28-39`、`:254-258`；`docs/design/04-decision-register.md:264`）。
 
 ### 3.2 写链
 
@@ -371,7 +371,7 @@ client 侧只通过动态 client module 接入（`packages/client/src/plugin/cli
 - **账本是唯一时间序**：耐久事实行是唯一可排序的序列，事件流不再充当第二套时间线（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1494-1575` 对 `packages/client/src/state/team-ledger-store.ts:1-42`）。
 - **Chat 与 Trajectory 的边界**：Team 事实不进 chat 节点，不合成 trajectory（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1576-1643`、`:1645-1677` 对 `packages/client/src/plugin/team-mount-core.ts:1-45` 的显式不注册）。
 - **§38 的七词语义 + 无理由不灰按钮**：Unavailable / Denied / Suppressed / Locked / Degraded / Action required / Structural error 是七个不互替的说法（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）；前五个落在有效配置的状态词表（`packages/client/src/model/team-governance.ts:529-539` 对 §18.3 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1083-1094`），Action required 与 Structural error 落在兼容性徽标（`packages/client/src/ui/locales.ts:968-971`）；"没有理由不得出现灰按钮"落在 ack 的禁用加原因（`packages/client/src/ui/TeamGovernance.tsx:28-31`）。
-- **生命周期动作矩阵（§40）**：五态 × 七动作的可用性表（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2191-2211`）在代码里就是逐态的允许命令表（`packages/client/src/model/team-member-commands.ts:58-64`、`:70-73`），远程侧承载它的字段集是 `{teamSessionId, instanceId}`（`packages/remote/src/contracts/params.ts:395-399`）。
+- **生命周期动作矩阵（§40）**：五态 × 七动作的可用性表（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2191-2211`），代码只落了其中五列（send / followup / archive / restore / dispose）的逐态允许表（`packages/client/src/model/team-member-commands.ts:43-64`、`:66-73`）；Open Session / Create child instance / Edit runtime config 三列不在该表内，分别由打开、`member.create` 与字段变更生命周期承载。远程侧承载生命周期命令的字段集是 `{teamSessionId, instanceId}`（`packages/remote/src/contracts/params.ts:394-398`）；矩阵里的 `Yes` 只表示生命周期本身允许，policy 仍可在准入处拒绝（同表 `:2211`）。
 - **外部硬策略的两句式文案**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1481-1490` 对 `packages/client/src/ui/TeamLedger.tsx:309-313`）。
 - **Dock 的团队级读数**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:787-840` 对 `packages/client/src/model/team-dock-model.ts:16`、`:122`）。
 - **宿主 seam 表**（冻结文档该节标题为「CORE PATCH BUDGET = 0 与 seam 表」，口号已于 2026-12-09 退役；`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2339-2373` 对 `packages/client/src/plugin/team-mount-core.ts:1966-2045` 的四个公开 slot）。
@@ -404,8 +404,7 @@ client 侧只通过动态 client module 接入（`packages/client/src/plugin/cli
 - **【实现空白】重复标签的短 id**：§16.4（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:974-986`）在实例行上无对应渲染。
 - **【实现空白】Instance Detail / override 编辑 / 模型控制**：§18、§19、§22（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1031-1096`、`:1100-1155`、`:1225-1257`）无视图；`effectiveConfig` 只到数据模型与治理 lanes（`packages/client/src/model/team-ui-snapshot.ts:109`、`packages/client/src/model/team-governance.ts:530-551`）。
 - **【实现空白】Fork UX**：§33 的一次性提示与 forked 成员零状态文案（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1812-1857`）无实现。
-- **【实现空白】`team.ensureRootLive`**：production 侧仍返回 `TEAM_REMOTE_TEAM_ROOT_LIVE_NOT_IMPLEMENTED`（`packages/runtime/src/plugin/s6-remote.ts:4389-4405`）。
-- **【实现空白】权限管理读**：`override.getPermissionAdministration` 有端点、有闭参数（`packages/remote/src/contracts/params.ts:2510-2513`）、也有客户端 wrapper（`packages/client/src/transport/team-remote-client.ts:599-600`，接口声明 `:371-379`），但没有视图消费它。
+- **【实现空白】`team.ensureRootLive` 的端到端可用性**：端点、闭参数与宿主 port 都已接（`packages/runtime/src/plugin/vnext/root.ts:5636-5664`；port 缺失时 fail closed 为 `TEAM_REMOTE_TEAM_ROOT_LIVE_PORT_UNAVAILABLE`，`packages/runtime/src/plugin/s6-remote.ts:2279-2289`），但执行平面把它归为 `AGENT_EXECUTION` 并拒绝（`packages/runtime/src/plugin/s6-command-classification.ts:117-121`），所以「打开冷根即进入 Team 模式」这条路端到端走不通。
 - **【实现空白】权限覆写写读对**：`override.mutatePermission` 与 `override.getPermission` 只有端点与参数、没有客户端 wrapper（`packages/client/src/transport/team-remote-client.ts:516-610` 的语义表里两者都不在），也没有视图。
 - **【实现空白】Dock 待裁决跳转**：Dock 的跳转只是 tab 激活（`packages/client/src/ui/TeamDock.tsx:1-13`），未带过滤器跳进账本。
 

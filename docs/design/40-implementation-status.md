@@ -49,9 +49,9 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 
 | 组合 | 读法 | 本文实例 |
 | --- | --- | --- |
-| 符合 + 静态阅读 | 断言的全部要件可逐行指到代码 | IS-01、02、04、05、08、11、26、27、28、30、31、32、44、47、48、50、51、53、54、61 |
+| 符合 + 静态阅读 | 断言的全部要件可逐行指到代码 | IS-01、02、03、04、05、08、11、26、27、28、30、31、32、44、47、48、50、51、53、54、61 |
 | 符合 + 实测 | 结论由常量字面量、文件存在性或调用点检索直接给出 | IS-09、10、24、25、35、41、42、49、52、56、57、58、59、60、62 |
-| 不符 + 静态阅读 | 两侧文本可直接对读，相反事实由锚点本身给出 | IS-03、06、07、22、34、45 |
+| 不符 + 静态阅读 | 两侧文本可直接对读，相反事实由锚点本身给出 | IS-06、07、22、34、45 |
 | 未接线 + 实测 | 否定性结论由检索给出，检索范围见证据边界 B 节 | IS-33、36、38、39、40、46 |
 | 未设计 + 静态阅读 | 代码侧已读，设计侧缺源由设计正本的沉默证明 | IS-15、16、17、18、19、20、21、23 |
 | 部分 + 静态阅读 | 断言拆成的两个要件各有自己的结论，且两侧都查过 | IS-29 |
@@ -69,7 +69,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 | --- | --- | --- | --- | --- |
 | IS-01 | 顶层闭合表按代分层叠加，v2/v3 只增不改 | `packages/domain/blueprint/src/schema.ts:241`、`:394-397`、`:411-414` 三段展开 | 符合 | 静态阅读 |
 | IS-02 | v3 相对 v2 的形状差恰为 `teamHardEnvelope` 一键 | `schema.ts:411-414` 只追加该键 | 符合 | 静态阅读 |
-| IS-03 | 正式 v4 Schema ADR 写"v4 = v3 全部核心面 + 可选 `toolBindings` effect-governance 家族"（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52`） | `blueprint-v4.ts:93-97` 同时追加 `toolBindings` 与 `memberIoCeilings` | 不符 | 静态阅读 |
+| IS-03 | v4 = v3 的冻结核心面 + 两个可选 v4 族 `toolBindings` 与 `memberIoCeilings`（T13 #12，`docs/design/04-decision-register.md:401`；`docs/BLUEPRINT-VERSIONS.md:38`）；更早的 v4 Schema ADR 只列 `toolBindings` 一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52`），该单族读法已被取代（`04` T2 #5） | `blueprint-v4.ts:93-97` 同时追加 `toolBindings` 与 `memberIoCeilings` | 符合 | 静态阅读 |
 | IS-04 | v5 相对 v4 的形状差恰为一个 `reviewRouting` | `blueprint-v5.ts:47-51` 只追加该键 | 符合 | 静态阅读 |
 | IS-05 | `reviewRouting` 族的闭合字段为 `enabled`、`officerTemplateId`、`ordinaryToolApprovals`、`whenOfficerUnavailable` 四项（`docs/BLUEPRINT-VERSIONS.md:37`；作者面示例见 `docs/plans/memo/alpha6-review-separation/alpha6-blueprint-router-wake-rebase-20261103.md:167-180`） | `blueprint-v5.ts:53-58` 定义四字段闭合集，`:175-247` 对缺失逐字段拒绝（全部必填由代码施加） | 符合 | 静态阅读 |
 | IS-06 | 执行面是三个轴，含 `assurance`（CAND D-05，`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:52-54`；D-08 点名 `assurance.level`，`:77-79`） | `blueprint-v4.ts:123` 闭合表只有两键 | 不符 | 静态阅读 |
@@ -86,7 +86,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 
 - **IS-01**：三段闭合表用展开运算符串联（`...BLUEPRINT_TOP_LEVEL_FIELDS`、`...BLUEPRINT_TOP_LEVEL_FIELDS_V2`），后代段只在自己的数组里追加，因此"只增不改"在语法层成立，不需要逐键比对。
 - **IS-02**：v3 段（`schema.ts:411-414`）在 v2 段基础上只多一个字符串元素，`:399-409` 的注释把"闭合性"与"必填性"分开写，说明这两件事在两个不同的校验处落地。
-- **IS-03**：相反事实有两处独立证据——代码侧两族（`blueprint-v4.ts:93-97`），注释侧自述"the SECOND v4-only family"（`blueprint-v4.ts:62-64`）。设计侧单族的表述见 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52`：该 ADR 的 v4 增量只列 `toolBindings` 一族。
+- **IS-03**：代码侧两族（`blueprint-v4.ts:93-97`），注释自述"the SECOND v4-only family"（`blueprint-v4.ts:62-64`）；设计侧当期裁决同样是两族（T13 #12，2026-12-03 定 v4 = v3 + 可选 `toolBindings` + 可选 `memberIoCeilings`）。更早的 v4 ADR 只列 `toolBindings` 一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52`），已被取代。本条曾按该 ADR 的"单族"表述判不符，翻正理由见 §10.1。
 - **IS-04**：v5 段（`blueprint-v5.ts:47-51`）同样只追加一个键，`:43-45` 的注释把该族称作"the one additive v5 top-level family"。
 - **IS-05**：四字段闭合集在 `:53-58` 定义；`:175-247` 的逐字段校验对缺失分别抛出，因此"全必填"是可逐字段验证的，不是由注释声明的。
 - **IS-06**：`blueprint-v4.ts:122` 的注释里 "three" 指**被移除**的三个键（`kind`/`adapterId`/`runnerId`），`:123` 的数组只有 `implementationOrigin` 与 `executionBoundary` 两项，`assurance` 不在其中，也不在 `:124-125` 的任何枚举里。
@@ -105,7 +105,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 
 | 编号 | 设计断言（设计锚点） | 代码实际（代码锚点） | 状态 | 证据强度 |
 | --- | --- | --- | --- | --- |
-| IS-15 | 设计正本不命名 `memberIoCeilings`，只写"加最小作者字段"（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:61-69`） | `blueprint-v4.ts:87` 定义族名 | 未设计 | 静态阅读 |
+| IS-15 | 设计未规定 `memberIoCeilings` 条目的**闭合字段**：族名与语义有裁决（`docs/BLUEPRINT-VERSIONS.md:38` 的 "per-Member read/write/network ceiling, closed `templateId` reference"），`io` 子形状没有（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:61-69` 只写"加最小作者字段"） | `blueprint-v4.ts:87` 定义族名、`:90` 定义闭合条目 `['templateId', 'io']` | 未设计 | 静态阅读 |
 | IS-16 | 同上，无条目形状裁决 | `blueprint-v4.ts:90` 两键 + `:184-188` 接口 | 未设计 | 静态阅读 |
 | IS-17 | v2 只裁决三级 requirements 语义，不出现键名（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:725-757`） | `schema.ts:394-397` 接受；`validate.ts:1435-1440` 校验 | 未设计 | 静态阅读 |
 | IS-18 | 架构只给"不引用不存在的字段"，无条目形状（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:385`） | `validate.ts:1590-1591` 只 `takeArray`；闭合字段集在 `:1596` `assertNoUnknownFields`，`id` 必填在 `:1597` `requireField` | 未设计 | 静态阅读 |
@@ -117,7 +117,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 
 ### 2.1 逐条说明
 
-- **IS-15**：判"未设计"只需证明"语义裁决 → 键名裁决 → 形状裁决"这条链缺一环。此处缺的是键名与条目形状两层，代码侧 `blueprint-v4.ts:87` 的常量是这两个名字的唯一来源。
+- **IS-15**：判"未设计"只需证明"语义裁决 → 键名裁决 → 形状裁决"这条链缺一环。此处的族名与语义都有设计侧裁决（`docs/BLUEPRINT-VERSIONS.md:38`），缺的是条目闭合字段与 `io` 子形状两层；代码侧 `blueprint-v4.ts:90` 的 `['templateId', 'io']` 是这两层的唯一来源。
 - **IS-16**：条目闭合为两键（`blueprint-v4.ts:90`），接口在 `:184-188`。注释 `:74-81` 自述"REUSE, NOT A SECOND LANGUAGE"，即复用 `toolBindings[].io` 的词汇——这说明形状是从相邻族借来的，不是新裁决的。
 - **IS-17**：设计侧给的是"Team/Leader/MemberTemplate 三级 requirements"的语义与"v1 reader 不变"的裁决，键名不在其中。代码侧 `schema.ts:394-397` 接受该键，`validate.ts:1435-1440` 仅在 `schemaVersion >= 2` 时取数组。
 - **IS-18**：架构只给一句"PolicyState 不引用不存在的字段"，条目形状（`id` / `description` / `fields`）与 `id` 唯一性规则都不在其中。代码侧三件事分三处：`:1590-1591` 只取数组，闭合字段集由 `:1596` 的 `assertNoUnknownFields` 施加，`id` 必填由 `:1597` 的 `requireField` 施加。
@@ -141,7 +141,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 
 ### 3.1 逐条说明
 
-- **IS-24/IS-25**：设计侧给出的是边界层级——Team 自治边界由 Blueprint envelope、MemberTemplate envelope、PolicyState envelope 共同定义（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1443-1456`），Leader/router/automation 不得越过 Team autonomy envelope（`:2891`）；"Team ∩ 模板 ∩ 实例覆写"这一精确交叠公式只写在代码模块头（`packages/runtime/admission/envelope.ts:1-31`），设计语义经代码注释转述。代码侧有两套独立读点：调用方判定在 `admission/envelope.ts:100`（team deny）、`:104`（按 `templateId` 找成员条目）、`:111`（team allow）三处，函数是 `computeMutationBounds`；Leader 的 exec 令牌上界在 `:205`、`:207`、`:213`（`leaderExecEnvelopeOps`）。另一处读点在激活侧：`activation/checks.ts:572` 的 `computeOverlayBounds` 在 `:573` 找成员条目、`:575` 取 team deny、`:578` 遍历 team allow，函数头注释写着"in-bounds only when BOTH envelopes allow it"。因此两族是"schema 接受 + 生产读取"。这两个读点都不在 `packages/runtime/src/` 下：`packages/runtime/` 除 `src/` 外还有 `admission/`、`activation/`、`governance/`、`mutation/`、`messaging/`、`review-wake/` 等并列目录，本轮检索面覆盖全部这些目录（范围见证据边界 B 节）。
+- **IS-24/IS-25**：设计侧给出的是边界层级——Team 自治边界由 Blueprint envelope、MemberTemplate envelope、PolicyState envelope 共同定义（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1443-1456`），Leader/router/automation 不得越过 Team autonomy envelope（`:2891`）；"Team ∩ 模板 ∩ 实例覆写"这一精确交叠公式只写在代码模块头（`packages/runtime/admission/envelope.ts:1-31`），设计语义经代码注释转述。代码侧有两套独立读点：调用方判定在 `admission/envelope.ts:100`（team deny）、`:104`（按 `templateId` 找成员条目）、`:111`（team allow）三处，函数是 `callerEnvelope`（`admission/envelope.ts:89`）；Leader 的 exec 令牌上界在 `:205`、`:207`、`:213`（`leaderExecEnvelopeOps`）。另一处读点在激活侧：`activation/checks.ts:572` 的 `computeOverlayBounds` 在 `:573` 找成员条目、`:575` 取 team deny、`:578` 遍历 team allow，函数头注释写着"in-bounds only when BOTH envelopes allow it"。因此两族是"schema 接受 + 生产读取"。这两个读点都不在 `packages/runtime/src/` 下：`packages/runtime/` 除 `src/` 外还有 `admission/`、`activation/`、`governance/`、`mutation/`、`messaging/`、`review-wake/` 等并列目录，本轮检索面覆盖全部这些目录（范围见证据边界 B 节）。
 - **IS-24/IS-25 的术语边界**：这两个族与 `permissionMutationEnvelope` 不是同一概念，也不能按改名关系互推——前者是操作令牌的集合交，后者是每规则权限上界 `{operationClass, matcher, maximumEffect}`；`schema.ts:260-270` 记下了"两者不互读、无变换"的裁决。这一点由两侧读点各自独立落地：操作令牌族读在 `admission/` 与 `activation/`，权限上界族读在 `validate.ts:1574-1587`。
 - **IS-26/IS-27**："必填"由同一处两条 `requireField` 实现，`:1566-1573` 的注释说明必填性是 v3 引入、而非形状引入。这是"形状差一个键、必填差一个键"两件事分开校验的落点。
 - **IS-28**：`:696-702` 的注释写明"refusal inside `teamHardEnvelope` never blames `permissionMutationEnvelope`"，即两族的诊断是分段的。这让"看到某个 envelope 的拒绝文案"不会指向错误的族。
@@ -162,8 +162,8 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 | IS-38 | 统一 admission kernel 应被调用 | 全仓无生产 import（仅 `diag-call-chain.mjs` 的路径表与注释） | 未接线 | 实测 |
 | IS-39 | per-effect 合法性 + 批量全或无应生效 | `approval-case.ts` 存在且完整，无生产 import | 未接线 | 实测 |
 | IS-40 | assurance 等级须运行时先验 | `assurance-runtime.ts` 无生产 import | 未接线 | 实测 |
-| IS-41 | `packages/permission/**` 必须 SPLIT，不得当作 Team 必备基座（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055` 标题、`:1180` 分类表；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:870`） | `ls packages` 得九个顶层包，无 `permission`（`03-rejected-designs.md:392-395`） | 符合 | 实测 |
-| IS-42 | 权限实现按层分散在 `packages/{domain,runtime,tools}`，不集中到单一包（`03-rejected-designs.md:396-400`） | 权限文件分布在 `runtime/operation-permission/`、`permission-governance/`、`permission-lifecycle/`、`permission-notification/`、`src/plugin/permission-plane.ts`、`vnext/overlay-decision.mjs`、`effective-policy/`、`governance/`，管理面另有 `client/src/model/permission-administration.ts` | 符合 | 实测 |
+| IS-41 | `packages/permission/**` 必须 SPLIT，不得当作 Team 必备基座（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055` 标题、`:1180` 分类表；`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:870`） | `ls packages` 得九个顶层包（client / contracts / domain / legacy / remote / runtime / storage / testkit / tools），无 `permission` | 符合 | 实测 |
+| IS-42 | 权限实现按层分散在 `packages/{domain,runtime,tools}`，不集中到单一包（`03-rejected-designs.md:391-398`） | 权限文件分布在 `runtime/operation-permission/`、`permission-governance/`、`permission-lifecycle/`、`permission-notification/`、`src/plugin/permission-plane.ts`、`vnext/overlay-decision.mjs`、`effective-policy/`、`governance/`，管理面另有 `client/src/model/permission-administration.ts` | 符合 | 实测 |
 | IS-43 | 编译入口应只有一个（`product-assembly.ts:23` 模块头称其为 the ONE 编译入口） | 直接标识符检索只命中 `product-assembly.ts:109` 导入、`:1379` 调用 | 证据不足 | 实测 |
 | IS-44 | 持久规则只应 REMOVE，不应放大 | `overlay-decision.mjs:2-9`、`:52`、`:55` 三处一致 | 符合 | 静态阅读 |
 | IS-45 | 持久规则在提交成功后取得权威：设计把提交路径写成"读最新快照并 CAS → 构建计划全量快照 → 追加"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:341-349`），并写"PermissionOverlay authority appears only after successful commit"（`:1007`） | 活路径叠层只表达 deny：`overlay-decision.mjs:31-37` 写"A durable ALLOW can never widen the compiled lane"（模型差异，非缺接线） | 不符 | 静态阅读 |
@@ -179,7 +179,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 - **IS-37**：判"部分"而非"未接线"的原因是区分了粒度：`grant-mint.ts` 被包外的 `live/ptc-escalation-row.mjs:85` **按文件**直接导入（不是按 barrel），而 `host.ts:2749-2750` 在 `glue.createPtcEscalationRouter` 存在时装配该行，`agent-bindings.mjs:440` 转出该工厂。可达性因此取决于注入的 glue，不以静态阅读定论。
 - **IS-37 的准确表述**：因此"整包零生产调用"是不准确的。准确的说法是：**barrel 零导入，`grant-mint` 一个模块经 PTC 升级行可达，其余五个模块无生产导入方**。
 - **IS-38/IS-39/IS-40**：三者的检索结果相同——除 `scripts/diag-call-chain.mjs` 的路径表（`:101-102`、`:115-116`）与注释外，`admission-kernel.ts` / `approval-case.ts` / `assurance-runtime.ts` 无生产导入方。`admission-kernel.ts:117-128` 内部导入 `clock.js`、`assurance-runtime.js`、`approval-case.js`、`grant-mint.js`，即内核是全包的汇合点，但汇合点本身也没有外部调用方。
-- **IS-41**：冻结计划把该路径的处置写成 `SPLIT`，并有一节专名标题"`packages/permission/**`：必须 SPLIT，不得误当 Team"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、分类表 `:1180`）；TaskDecomposition 的 P1-T2 目标是把该路径归为 downstream generic capability 而非 Team mandatory substrate（`:870`）。"单一 `packages/permission/**` 作为 Team 权限落点"已在 `03-rejected-designs.md:375-400` 记为被否决主张。本仓 `ls packages` 得九个顶层包（client/contracts/domain/legacy/remote/runtime/storage/testkit/tools），无 `permission`，即设计要求的 SPLIT 形态。
+- **IS-41**：冻结计划把该路径的处置写成 `SPLIT`，并有一节专名标题"`packages/permission/**`：必须 SPLIT，不得误当 Team"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、分类表 `:1180`）；TaskDecomposition 的 P1-T2 目标是把该路径归为 downstream generic capability 而非 Team mandatory substrate（`:870`）。"单一 `packages/permission/**` 作为 Team 权限落点"已在 `03-rejected-designs.md:374-400` 记为被否决主张。本仓 `ls packages` 得九个顶层包（client/contracts/domain/legacy/remote/runtime/storage/testkit/tools），无 `permission`，即设计要求的 SPLIT 形态。
 - **IS-42**：文件名检索（生产、非测试、非 `dist`）的分布就是设计要求的"按层分散"：`packages/runtime/` 下四个 permission 功能目录（`operation-permission/`、`permission-governance/`、`permission-lifecycle/`、`permission-notification/`）、`packages/runtime/src/plugin/`（`permission-plane.ts`、`s6-live-overlay.ts`、`vnext/overlay-decision.mjs`）、`packages/runtime/effective-policy/` 与 `governance/`，管理面另有 `packages/client/src/model/permission-administration.ts`。`03-rejected-designs.md:393-395` 的收束句正是"Team 侧权限实现落在 `packages/{domain,runtime,tools}` 三处"。本条只断言"分散"这一可测事实，不断言具体处数；client 侧那一件是管理界面模型，不计入三处。
 - **IS-43**：已查的是直接标识符检索——`packages/`、`scripts/`、`tests/` 下 `*.ts` / `*.mjs`（排除 `dist/` 与 `node_modules/`）中 `compileMemberPolicy` 的命中：`product-assembly.ts:109` 导入、`:1379` 调用，`member-io-policy/src/index.ts:16` 再导出，其余命中在测试文件；`live/a5sf-governed-realm.mjs:33` 与 `product-assembly.ts:23` 是注释提及。缺的是三层事实，缺任一层都不能断言"只有一个"：`packages/runtime/dist/` 的编译产物、经 barrel 再导出后的别名调用、运行期动态 import 拼出的模块图。故记证据不足，不作真假判定。
 - **IS-44**：`overlay-decision.mjs:2-9` 的模块头写"it can REMOVE authority, never grant it"，`:52` 的策略默认值是 `allow`，`:55` 的空视图是空 `deny` 列表。三处一致，故记符合。
@@ -221,11 +221,11 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 | 编号 | 设计断言（设计锚点） | 代码实际（代码锚点） | 状态 | 证据强度 |
 | --- | --- | --- | --- | --- |
 | IS-56 | 合并门是单命令、单 verdict token、固定 leg 序 | `ci-pr-gate.mjs:167-180` 十二项常量数组 | 符合 | 实测 |
-| IS-57 | 产品门只跑 11 条 leg | `eb3-ci-manifest.json:580-592` 十一项 | 符合 | 实测 |
+| IS-57 | 产品门只跑 11 条 leg | `eb3-ci-manifest.json:595-607` 的 `productLegs` 数组十一项 | 符合 | 实测 |
 | IS-58 | 第 12 条 leg 不进产品门 | `ci-pr-gate.mjs:179` `census` 在 `LEG_ORDER` 内（`:180` 是数组收尾的 `]`）、`productLegs` 内无它 | 符合 | 实测 |
 | IS-59 | 当前合同六字段有唯一指针 | `current-authority.json` 两键，`snapshot_version=as20261109r1` | 符合 | 实测 |
 | IS-60 | 权威快照不可变、逐个追加 | `authority-snapshots/` 六个文件，最高为 `as20261109r1` | 符合 | 实测 |
-| IS-61 | 证据文件有 1 MiB 上限 | 常量在 `scripts/eb3-evidence-guard.mjs:82`（`BOUND_BYTES = 1024 * 1024`） | 符合 | 静态阅读 |
+| IS-61 | 证据文件有 1 MiB 上限 | 常量在 `scripts/eb3-evidence-guard.mjs:95`（`BOUND_BYTES = 1024 * 1024`） | 符合 | 静态阅读 |
 | IS-62 | 团队工具共 15 个（13 字面 + 2 生成） | `packages/tools/src/tools.ts:1699-1715` 的 `createTeamTools` spec 数组共 15 项：`:1700-1712` 为 13 项字面 spec（函数体在 `:532` 起至 `:1380`），`:1713`/`:1714` 为两次 `permissionSpec`（定义 `:1516`，名字在 `:1526` 按动词组装）；动作名常量经 `packages/runtime/action-router/effects.ts:112` 导入 | 符合 | 实测 |
 
 ### 6.1 逐条说明
@@ -242,8 +242,8 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 
 | 状态 | 条数 | 编号 |
 | --- | --- | --- |
-| 符合 | 35 | IS-01、02、04、05、08、09、10、11、24、25、26、27、28、30、31、32、35、41、42、44、47、48、49、50、51、52、53、54、56、57、58、59、60、61、62 |
-| 不符 | 6 | IS-03、06、07、22、34、45 |
+| 符合 | 36 | IS-01、02、03、04、05、08、09、10、11、24、25、26、27、28、30、31、32、35、41、42、44、47、48、49、50、51、52、53、54、56、57、58、59、60、61、62 |
+| 不符 | 5 | IS-06、07、22、34、45 |
 | 未接线 | 6 | IS-33、36、38、39、40、46 |
 | 未设计 | 8 | IS-15、16、17、18、19、20、21、23 |
 | 部分 | 2 | IS-29、37 |
@@ -270,7 +270,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 
 对照关系：两个集合与 §7.1 的 `未设计 8`、`未接线 6` 逐条相等（8 + 6 = 14），因此"8 + 6"可以直接与状态表对读，不是另一套计数口径。
 
-不属任一集合的条目与理由：`不符`（6 条）两侧都有对应结构、只是互相矛盾，不是"缺"——IS-19 虽按主题邻近"设计空白"，但 §7.1 中它的状态是 `未设计`，已计入上面 8 条；`不符` 里的 IS-22 有两个代码载体（作者绑定键条目与注释），按状态列不落在 `未设计` 里；IS-24、IS-25 状态为 `符合`（生产读取在 `admission/envelope.ts` 与 `activation/checks.ts`），IS-45 状态为 `不符`（模型差异，不是缺接线），三者都不落在 `未接线` 里。`文档滞后`（3 条）是文本时点问题，`证据不足`（2 条）不作判定，`部分`（2 条）两侧要件各自成立一部分，`符合`（35 条）不构成空白。
+不属任一集合的条目与理由：`不符`（5 条）两侧都有对应结构、只是互相矛盾，不是"缺"——IS-19 虽按主题邻近"设计空白"，但 §7.1 中它的状态是 `未设计`，已计入上面 8 条；`不符` 里的 IS-22 有两个代码载体（作者绑定键条目与注释），按状态列不落在 `未设计` 里；IS-24、IS-25 状态为 `符合`（生产读取在 `admission/envelope.ts` 与 `activation/checks.ts`），IS-45 状态为 `不符`（模型差异，不是缺接线），三者都不落在 `未接线` 里。`文档滞后`（3 条）是文本时点问题，`证据不足`（2 条）不作判定，`部分`（2 条）两侧要件各自成立一部分，`符合`（36 条）不构成空白。
 
 ## 8. 锚点索引（按文件）
 
@@ -302,7 +302,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 | `packages/storage/repositories/member-instances.ts` | 61 | IS-49 |
 | `packages/storage/schema/stores.ts` | 42、51-53、61、64、72-82、84-91、92、95、98 | IS-50、51、52、53、54、55 |
 | `scripts/ci-pr-gate.mjs` | 167-180 | IS-56、58 |
-| `dev/ci/eb3-ci-manifest.json` | 580-592 | IS-57 |
+| `dev/ci/eb3-ci-manifest.json` | 595-607 | IS-57 |
 | `dev/engineering/current-authority.json` | 1 | IS-59 |
 | `dev/engineering/authority-snapshots/` | 六个文件 | IS-60 |
 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md` | 1055、1180 | IS-41 |
@@ -323,14 +323,14 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 
 ## 10. 不符条目的原文对读
 
-本节把 6 条判为"不符"的条目逐条摊开：左侧是代码原文（逐字摘引，行号已核），右侧是设计侧原文。判据是"存在可指认的相反事实"，因此每条都必须能指出**两段互相排斥的文字**，而不是措辞差异。原文自带时点限定的三条（IS-12/13/14）不在此列：它们记"文档滞后"，因为按写作时点读并不存在相反事实。
+本节把 5 条判为"不符"的条目逐条摊开（IS-06、07、22、34、45），另单列一条曾判"不符"、后按更晚裁决翻正的条目（IS-03）：左侧是代码原文（逐字摘引，行号已核），右侧是设计侧原文。判据是"存在可指认的相反事实"，因此每条都必须能指出**两段互相排斥的文字**，而不是措辞差异。原文自带时点限定的三条（IS-12/13/14）不在此列：它们记"文档滞后"，因为按写作时点读并不存在相反事实。
 
-### 10.1 IS-03：v4 顶层族数
+### 10.1 IS-03：v4 顶层族数（已翻正）
 
 - 代码注释（`blueprint-v4.ts:92`）逐字：`The closed v4 top-level key set: the frozen v3 table plus the TWO v4-only families.`
 - 代码数组（`:93-97`）同时含 `BLUEPRINT_V4_TOOL_BINDING_FAMILY`（值 `toolBindings`，`:60`）与 `BLUEPRINT_V4_MEMBER_CEILING_FAMILY`（值 `memberIoCeilings`，`:87`）。
-- 设计侧（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52`）："v4 = 冻结的 v3 核心面 + 可选的 `toolBindings` 效果治理族"，只列一族。
-- 排斥点：一族与两族不能同时成立。代码侧还有一处自证（`:62-64` 的 "the SECOND v4-only family"），因此这不是"注释漏写"，是设计裁决与实现裁决的分叉。
+- 曾据以判"不符"的设计侧原文（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:49-52`）："v4 = 冻结的 v3 核心面 + 可选的 `toolBindings` 效果治理族"，只列一族。
+- 翻正理由：该 ADR 的单族表述已被更晚裁决取代——T13 #12（2026-12-03）定 v4 = v3 + 可选 `toolBindings` + 可选 `memberIoCeilings`（`docs/design/04-decision-register.md:401`），`docs/BLUEPRINT-VERSIONS.md:38` 与 T2 #5 同口径；按当期设计集读，代码的两族闭合表正是裁决内容，故本条记 `符合`，单族 ADR 记为该主题的被取代版本。
 
 ### 10.2 IS-06 / IS-07：执行面的轴数
 
@@ -350,7 +350,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 ### 10.4 IS-34：注释断言的接线
 
 - `root.ts:931` 逐字含："The live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"
-- 检索事实：全仓 `.decisions.decide` 的命中全部位于 `packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts`。
+- 检索事实：全仓 `.decisions.decide` 的命中全部位于 `packages/runtime/test/` 下的三个测试文件（`a3p4-permission-lifecycle-e2e.test.ts` 21 处、`a3p4-pr4-production-entry-regression.test.ts` 10 处、`a4p7-live-descendant-authority.test.ts` 1 处）。
 - 排斥点：注释断言"活路径会读"，检索显示"只有测试会读"。注释与代码在同一检出内互斥；这是本表里唯一一处"注释直接断言了不存在的接线"。
 
 ### 10.5 IS-45：持久 allow 的决策侧效果
@@ -404,7 +404,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 | `quotas` | `schema.ts:241` 闭合集 | 符合 | IS-01 |
 | `capabilityPolicy` | `validate.ts:1671-1683` | 未设计 | IS-20 |
 | `metadata` | `schema.ts:241` 闭合集 | 符合 | IS-01 |
-| `toolBindings` | `blueprint-v4.ts:93-97`、`:100` | 不符 | IS-03、22 |
+| `toolBindings` | `blueprint-v4.ts:93-97`、`:100` | 不符 | IS-22（IS-03 已翻正，见 §10.1） |
 | `memberIoCeilings` | `blueprint-v4.ts:87`、`:90` | 未设计 | IS-15、16 |
 | `reviewRouting` | `blueprint-v5.ts:47-51`、`:53-58` | 未设计 | IS-04、05、21 |
 

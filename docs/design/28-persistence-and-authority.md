@@ -39,7 +39,7 @@ seam 层的封闭集合。
 
 版本控制分三层，每层解决不同的问题（`packages/storage/schema/version-policy.ts:6-26`）。下文把这三层记作
 "存储层 1 / 存储层 2 / 存储层 3"：这套编号只表示存储版本层级，与权限分层骨架的 L0–L4
-（`docs/design/CANON.md:105-119`）无关。
+（`docs/design/CANON.md:121-135`）无关。
 
 存储层 1 是 seam 级：持久化的域自带版本号，打开时若不等于受支持集合，直接以 mismatch 失败。受支持集合在
 v2 是单元素数组 `[2]`（`packages/storage/schema/stores.ts:64`），判定函数是
@@ -210,7 +210,7 @@ delete、没有 unfreeze、没有 replace；能改行的基元刻意不暴露
 本节与 §3 的权限断言只到形状层：行的形状来自 **Alpha.3 动态权限治理代的 PR1**
 （`packages/storage/schema/permission-overlay.ts:1-6` 自述 “Alpha.3 Dynamic Permission Governance, PR1
 PermissionOverlay Foundation”；`packages/storage/schema/stores.ts:85` 同样写 “Alpha.3 PR1”），语义层仍是 20260829 冻结架构；执行面的权限
-判定不在本文范围，代际框架见 `docs/design/CANON.md:87-96`。
+判定不在本文范围，代际框架见 `docs/design/CANON.md:91-105`。
 
 存权限覆盖的完整快照，按身份与 generation 追加；它是十张表里的第十张，也是 `TEAM_DOMAIN_ADDITIVE_STORES` 里唯一的表
 （`packages/storage/schema/stores.ts:84-98`）。

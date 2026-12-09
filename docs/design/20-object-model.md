@@ -1,7 +1,7 @@
 # 20 对象模型：TeamBlueprint、TeamSession、TeamDomain、MemberInstance
 
 > 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T1 #1–#5、T2 #4、T3 #8、T12 #12；第 230 轮补入 5 条：T1 #7、T1 #9、T1 #10、T1 #11、T2 #10。按对象与不变量重排；逐主题台账是 04 的对应 T 行。
-> 锚点基线：`d3f5e9a47`。本文所有 `path:line` 都是该提交下回读过的行。语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「20260829 Architecture」）——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T1–T4 行为准。形状权威是当前 `packages/` 代码。
+> 锚点基线：`d3f5e9a47`。本文的代码与 `docs/` 历史文档锚点按该提交回读；`docs/design/` 内的互引行号按本卷当前树复核（该集入库于其后的 `aaff8cc49`）。语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「20260829 Architecture」）——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T1–T4 行为准。形状权威是当前 `packages/` 代码。
 >
 > 责任边界：本文只写四个概念的**定义、身份、不变量、彼此的生命周期关系与命名法则**。蓝图逐字段闭合表归 21，权限的层级与算式归 23–25，成员/工作单元的状态机与控制请求归 26，存储域与日志归 28，remote/UI 的身份呈现归 29，「设计声称 vs 代码实际」的逐条表归 40/41（本文只在 §7 给指针，不展开）。
 
@@ -124,20 +124,22 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 - **一个 child Session 只能绑一个成员**。`session-binding.ts` 模块注释把它列为不变量并要求 `assertChildSessionBindingUnique` 执行（`packages/contracts/src/dto/session-binding.ts:18-22`）。
 - **成员行必须早于 binding、且必须携带 child**。`ensureMemberRecord` 的注释把这两条写成 binding 服务的前置条件（`coordinator.ts:518-521`）。
 
-### 2.4 哪些字段不可变，哪些可变，变更会让什么失效
+`groupId` 不在身份之列，也不承担任何语义（T1 #3，2026-08-29 owner，`docs/design/04-decision-register.md:66`）：它是可选的 opaque 分组标签，**无身份、无 owner、无状态机、无权限、无生命周期、无完成语义**，不得用于寻址、授权、生命周期判断或完成判定（出处 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:889-919`、`:2875`）。它只是创建期可写、之后冻结的展示分组（模式 `creation-mutable`，见 §2.4）。
 
-不可变侧的清单可以按对象切：
+### 2.4 字段可变性按 mutation mode 记，不写成统一二分
 
-| 对象 | 不可变内容 | 锚点 |
-| --- | --- | --- |
-| 解析后的 `TeamBlueprint` | 整棵对象（深冻结） | `packages/domain/blueprint/src/validate.ts:1804` |
-| 快照引用 | `{blueprintId, revision, contentHash}` 三元组 | `packages/contracts/src/dto/blueprint-snapshot.ts:35-51` |
-| `TeamSession.blueprint` | 绑定本身；只允许同一 `blueprintId` 的 revision 修复 | `packages/storage/repositories/team-sessions.ts:178-203` |
-| `MemberInstance` 身份 | `(rootSessionId, instanceId)` | `packages/contracts/src/identity.ts:38-43` |
-| `MemberInstance.childSessionId` | 首次绑定后不得改指 | `packages/storage/provisioning/coordinator.ts:522-534` |
-| 创建期配置 | `label` / `groupId` / `workspace` / `contextPolicy` 在创建时冻结 | `packages/runtime/activation/checks.ts:620-680` |
+本篇承载的裁决（`docs/design/04-decision-register.md:119`，T3 #8，2026-08-29 owner）是：字段可变性按 7 种模式区分，**不得用统一的「可变 / 不可变」二分**。冻结 Architecture §21.1（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1585-1600`）给出八个模式名——`immutable` / `creation-mutable` / `immutable-after-start` / `turn-step-mutable` / `runtime-mutable-for-future-operations` / `bounded` / `tighten-only` / `inherit`——并写明「这些语义差异必须保留」。本篇的四个对象只用到其中四档，逐字段登记如下；其余四档描述蓝图字段本身的语义，归 21。
 
-可变侧只有三类：`lifecycle` 与 `activityVersion`（成员行上的状态与 CAS 版本，`packages/contracts/src/dto/member-instance-record.ts:102-114`），以及**蓝图之外的派生记录**（`overrides`、`compatibility`、`operations`、`ledger`、`permission_overlays` 五张表，`packages/storage/schema/stores.ts:72-98`）。
+| 对象 | 字段 / 内容 | 模式 | 锚点 |
+| --- | --- | --- | --- |
+| 解析后的 `TeamBlueprint` | 整棵对象（深冻结） | `immutable` | `packages/domain/blueprint/src/validate.ts:1804` |
+| 快照引用 | `{blueprintId, revision, contentHash}` 三元组 | `immutable` | `packages/contracts/src/dto/blueprint-snapshot.ts:35-51` |
+| `TeamSession.blueprint` | 绑定本身；只允许同一 `blueprintId` 的 revision 修复，不可换蓝图 | `tighten-only` | `packages/storage/repositories/team-sessions.ts:178-203` |
+| `MemberInstance` 身份 | `(rootSessionId, instanceId)` | `immutable` | `packages/contracts/src/identity.ts:38-43` |
+| `MemberInstance.childSessionId` | 首次绑定后不得改指 | `immutable-after-start` | `packages/storage/provisioning/coordinator.ts:522-534` |
+| 创建期配置 | `label` / `groupId` / `workspace` / `contextPolicy` | `creation-mutable` | `packages/runtime/activation/checks.ts:620-680` |
+
+运行期可变只剩两处，且都不是「可随意改」：`lifecycle` 只能按生命周期操作表迁移（状态机意义上的可变，`packages/contracts/src/dto/member-instance-record.ts:102-114`）、`activityVersion` 是纯 CAS 版本号；此外**蓝图之外的派生记录**属于 `runtime-mutable-for-future-operations`（`overrides`、`compatibility`、`operations`、`ledger`、`permission_overlays` 五张表，`packages/storage/schema/stores.ts:72-98`），它们不改成员身份、也不改蓝图绑定。
 
 变更的失效面是本文最容易被读错的一段，需要分开说：
 
@@ -226,9 +228,9 @@ idempotencyKey = provisioningIdempotencyKey(rootSessionId, instanceId, requestTo
 
 - **记录形状**：Leader 行没有 `childSessionId`、没有 `lifecycle`（`packages/contracts/src/dto/member-instance-record.ts:117-129`），因为它的 child 就是 root、生命周期跟随 Root Agent/Session（冻结 Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:703-709`）。honest 的 mint 输入只带 `rootSessionId`、`instanceId`、`templateId`、`label`、`createdAt`、`activityVersion`（`packages/runtime/root-binding/fresh-root.ts:240-248`）。
 - **工具可见性**：每个 agent 注册哪些 `team_*` 工具由模板的 `capabilities.teamTools` 白名单决定——`selective` 模式只注册名单内的工具，`deny` 注册零个，名单外的名字永不物化（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:2151-2170`）。所以「成员有没有 team 工具」不是结构常量，而是每个模板的声明结果。
-- **管理面门禁**：真正只对 Leader 开放的是管理动作，并且在工具层是**显式运行期门**而不是文档约定：`team_archive_member` 在 guard 与任何效果之前拒绝非 Leader（`packages/tools/src/tools.ts:1353-1364`，错误码 `TEAM_TOOL_ARCHIVE_NOT_LEADER`）、`team_grant_permission` / `team_revoke_permission` 同样（`:1546-1556`，`TEAM_TOOL_PERMISSION_NOT_LEADER`）、`team_list_pending_control` 也有自己的 Leader 门（`:1230-1240`，`TEAM_TOOL_PENDING_LIST_NOT_LEADER`）。成员创建另由激活期权威校验兜住（`checks.ts:226-240`）。
+- **管理面门禁**：真正只对 Leader 开放的是管理动作，并且在工具层是**显式运行期门**而不是文档约定：`team_archive_member` 在 guard 与任何效果之前拒绝非 Leader（`packages/tools/src/tools.ts:1353-1364`，错误码 `TEAM_TOOL_ARCHIVE_NOT_LEADER`）、`team_grant_permission` / `team_revoke_permission` 同样（`:1546-1556`，`TEAM_TOOL_PERMISSION_NOT_LEADER`）、`team_list_pending_control` **不是** Leader-only：它只拒绝非实例调用者（`:1226-1237`；错误码 `TEAM_TOOL_PENDING_LIST_NOT_LEADER` 的实际判据是 `caller.kind !== 'instance'`），随后按调用者分流——Leader 看全部 open case 的当前 leg（`:1243-1259`），被指派评审实例只看自己的 leg（`:1260-1266`），当下无 leg 的实例拿到空列表而不是拒绝（T9 #8，2026-11-16，`docs/design/04-decision-register.md:265`）。成员创建另由激活期权威校验兜住（`checks.ts:226-240`）。
 
-因此「只有 Leader 有 team 工具」这句话在对象模型里要写成两级：**管理面（archive、grant/revoke、pending-control 列表、create-member 的调用者权威）只对 Leader 开放；执行面的工具子集（如 `team_report_progress`、`team_send_message`、`team_request_control`）按模板白名单下发给成员**。这两级不能合并成一句「成员没有 team 工具」，否则会与 `agent-bindings.mjs:2151-2170` 的白名单机制直接矛盾。
+因此「只有 Leader 有 team 工具」这句话在对象模型里要写成两级：**管理面（archive、grant/revoke、create-member 的调用者权威）只对 Leader 开放，pending-control 列表按调用者分流；执行面的工具子集（如 `team_report_progress`、`team_send_message`、`team_request_control`）按模板白名单下发给成员**。这两级不能合并成一句「成员没有 team 工具」，否则会与 `agent-bindings.mjs:2151-2170` 的白名单机制直接矛盾。
 
 Leader 仍纳入统一成员模型的理由也在对象模型层：persona identity、effective model metadata、effective Team policy、runtime overrides、message attribution、Team ledger actor identity、UI 成员呈现、audit provenance 这组信息都走同一套 identity/projection/policy 语义，目的是避免「Leader 是一个外部特殊物体，而 Member 又是另一套对象」的长期不对称（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:712-725`）。因此 Leader 的「特殊」只落在两处：字段集（无 `childSessionId`、无 `lifecycle`）与管理面门禁；身份构造、归属与投影语义与成员一致。
 
@@ -346,7 +348,7 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 
 语义侧：冻结 Architecture §0.3 是一张「旧语义 → 现行语义」的对照表，与对象模型直接相关的四行是——Root Session log 不保存 Team control-plane state（`:58`）、child Team event 不保存 Member self-binding（`:59`）、禁止新增 Team-specific DSH SessionEvent 词汇（`:60`）、成员不等于 continuable subagent activation（`:61`）（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:52-70`）。这四行合起来就是「TeamDomain 是 control-plane 权威、child Session 只保存第一人称执行史」的分工。
 
-机器侧：契约包把 legacy 事件名冻结成只读常量，并注明「DETECTION ONLY. Team mode has no Team SessionEvents」，这些名字（`team/member-bound`、`team/progress` 等五个）只用于在只读导入路径上识别并拒绝旧值（`packages/contracts/src/legacy-vocabulary.ts:37-49`）。旧单 id 词同样被冻结为 `LEGACY_FORBIDDEN_FIELDS`（`:33-34`），并由 `assertNoLegacyFields()` 在 DTO 校验入口拒收（`:90-100`）。术语表把「legacy vocabulary」行单列为 prose-only、不机器强制，理由是「naming it correctly in a red line is legitimate」（`docs/terminology.md:24`）——意思是这条边界允许在讲禁令时提到旧词汇，但不允许把旧词汇当作现行对象的名字。
+机器侧：契约包把 legacy 事件名冻结成只读常量，并注明「DETECTION ONLY. Team mode has no Team SessionEvents」，这些名字（`team/member-bound`、`team/progress` 等五个）只用于在只读导入路径上识别并拒绝旧值（`packages/contracts/src/legacy-vocabulary.ts:37-49`）。旧单 id 词同样被冻结为 `LEGACY_FORBIDDEN_FIELDS`（`:33-34`），并由 `assertNoLegacyFields()` 在 DTO 校验入口拒收（`:90-100`）。术语表把「legacy vocabulary」行单列为 prose-only、不机器强制，理由是「naming it correctly in a red line is legitimate」（`docs/terminology.md:25`）——意思是这条边界允许在讲禁令时提到旧词汇，但不允许把旧词汇当作现行对象的名字。
 
 因此对象模型对 legacy 的态度可以精确表述为：**legacy 的 Team SessionEvent 从来不是权威，也不是现行对象的另一个名字**；它是只读导入路径上的被识别物，命中就拒绝或隔离，不参与任何现行语义（冻结 Architecture `:58-60`；`legacy-vocabulary.ts:37-49`）。
 
@@ -362,7 +364,7 @@ Activity 与 Progress 只作遥测，读看板得到的是显示序，不是依�
 
 legacy 的七条全局假设 G1–G7 整体不得带入现行世代：`memberId` 作身份、`SessionEvent` 作权威、continuable subagent、cwd/roster 目录逐条排除。
 本节各条取代关系是这七条的反面；清单只作历史证据，不是现行默认值。
-（`docs/migration/legacy-behavior-inventory.md:12-13`、`docs/migration/reuse-map.md:156-162`）
+（`docs/migration/legacy-behavior-inventory.md:12`、`:14-22`、`docs/migration/reuse-map.md:156-162`）
 
 复用分级里只有 B 级（REWRITE）有顺序要求：先写下现行目标类型，再把算法落进去。
 反向顺序——先照抄 legacy 形状再换类型——会先把旧假设固化成类型，此后每次改动都在替旧形状做兼容。
@@ -386,5 +388,5 @@ legacy 的七条全局假设 G1–G7 整体不得带入现行世代：`memberId`
 - **工作单元的重试/去重全语义未审**。本文只读了 `work-execution.ts:1-100` 的模块注释与三个 phase 函数签名（`:450`、`:620`、`:650`、`:749`），没有审计 dedup scan、失败闭合与 fact 收敛的全部实现；细节归 26。
 - **数字来源**。本文出现的「1 域 / 10 表 / schema v2」「15 个工具」「支持 3/4/5、退役 1/2」全部取自 CANON §2 的已核实基线；除 `operations.ts:105` 注释原文「9 legal edges of 25 possible pairs」外，本文没有引入其他计数。CANON §2 把存储锚点写作 `packages/storage/src/schema/stores.ts`，本仓实际路径是 `packages/storage/schema/stores.ts`（无 `src/`），本文所有存储锚点用实际路径并已回读。
 - **团队工具闭集的「文档侧」没有单一常量**。本文引用的 15 个名字来自运行期常量 `CENTRE_TOOL_NAMES`（`admission.ts:105-121`）与工具 spec；`packages/contracts/src` 不导出该闭集，原因本文不裁决。
-- **没有做历史行号考古**。本文只保证所引行号在 `d3f5e9a47` 的工作树内成立；没有用 `git log -L` 追溯这些行在各历史 revision 下的位置，因此某条注释是何时引入的、是否曾经移动过，本文没有判断。
+- **没有做历史行号考古**。本文只保证代码与 `docs/` 历史文档的行号在 `d3f5e9a47` 的工作树内成立（`docs/design/` 互引按本卷当前树）；没有用 `git log -L` 追溯这些行在各历史 revision 下的位置，因此某条注释是何时引入的、是否曾经移动过，本文没有判断。
 - **`docs/glossary.md` 不含四个对象的条目**。该文件的 C-EB 条目集中在 tool scope、ToolBinding、control scope、C1/C2/C3 等概念（`docs/glossary.md:11-19`），没有 `TeamBlueprint`/`TeamSession`/`TeamDomain`/`MemberInstance` 的独立词条；本文因此不引它作实体定义来源，只引术语表的书写规则（`docs/terminology.md:21`）。

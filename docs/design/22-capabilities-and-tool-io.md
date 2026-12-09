@@ -1,7 +1,7 @@
 # 22 能力声明与工具 IO
 
 > 本篇承载 `04-decision-register.md` 的 17 条当前裁决：T1 #15、T2 #8 / #15、T3 #13–#15 / #23、T4 #6 / #9、T5 #1 / #7–#8 / #11–#13、T6 #10 / #18，按能力与 IO 族重排；逐主题台账是 04 的对应 T 行。
-> 锚点基线：`d3f5e9a47`。本文所有 `path:line` 均为该提交下亲自回读的行号；跨代引用一律写全相对路径，不加 `./`。
+> 锚点基线：`d3f5e9a47`。本文的代码与 `docs/` 历史文档锚点是该提交下亲自回读的行号，`docs/design/` 内的互引按本卷当前树复核（该集入库于其后的 `aaff8cc49`）；跨代引用一律写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写三件事——模板 `capabilities` 五个部分各自的形状与去向、十五个团队工具的对外语义、以及工具 IO 上界与 spill 的设计要求。**单次调用的权限判定式**不在本篇（引 25）；权限分层与三个信封概念族的逐层展开在 23；加载期有效天花板的计算在 24；实现审计与未接线清单在 41。
 
@@ -41,13 +41,13 @@ export const BLUEPRINT_CAPABILITIES_FIELDS: readonly string[] = [
 | `builtinToolDeny` | `readonly string[]` | 必填（`packages/domain/blueprint/src/validate.ts:977-980`） | 同上 |
 | `skills` | `AllowEntry \| DenyEntry` | 必填（`packages/domain/blueprint/src/validate.ts:972`） | 同上 |
 | `mcp` | `AllowEntry \| DenyEntry` | 必填（`packages/domain/blueprint/src/validate.ts:973`） | 同上 |
-| `permissions` | `TemplatePermissionPolicy` | **可选**（`packages/domain/blueprint/src/validate.ts:1033-1039`） | 同上 |
+| `permissions` | `TemplatePermissionPolicy` | **可选**（`packages/domain/blueprint/src/validate.ts:1039-1045`） | 同上 |
 
 类型定义在同处声明了这一点：`permissions` 带 `?`，其余四个不带（`packages/domain/blueprint/src/types.ts:149-160`）。类型注释把五者的分工写成一句话——三个 allow/deny 域、一条内置工具禁表、一个可选的静态权限策略（`packages/domain/blueprint/src/types.ts:137-148`）。
 
 ### 1.3 两种形态与它们的后果
 
-`capabilities` 缺席 = **legacy 模式**，`staticCapabilitiesOf` 返回 `{ mode: 'legacy' }`，物化面走 0.1.0-rc.1 的行为（`packages/domain/policy/src/static-capability-source.ts:60-64`）。`capabilities` 存在 = **selective 模式**，返回一个逐字段结构（同文件 `:70-80`）。
+`capabilities` 缺席 = **legacy 模式**，`staticCapabilitiesOf` 返回 `{ mode: 'legacy' }`，物化面走 0.1.0-rc.1 的行为（`packages/domain/policy/src/static-capability-source.ts:71-73`）。`capabilities` 存在 = **selective 模式**，返回一个逐字段结构（同文件 `:74-80`）。
 
 两种形态在物化面上是"全量"与"按声明"的差别，不是一个开关的两档松紧：legacy 模式下团队工具目录**全量注册**，selective 模式下只注册 `teamTools` 允许的那些（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:2164-2169`，2026-12-08 复核）。这条差别是 alpha.1 的既定行为，注释就写在选择器调用点上方。
 
@@ -211,13 +211,13 @@ for (const capabilityName of CAPABILITY_NAME_VALUES) {
 | 8 | `team_send_message` | `recipientInstanceId`、`body` | 有 | 同步 | `delivered` |
 | 9 | `team_report_progress` | `instanceId`、`subject`、`progress` | 有 | 同步 | `progress-recorded` |
 | 10 | `team_request_control` | `kind`、`targetInstanceId`、`actionName` | 无 | 同步 | `control-requested` |
-| 11 | `team_resolve_control` | `requestId`、`decision` | 无 | 同步 | `control-resolved` / `control-escalated` |
+| 11 | `team_resolve_control` | `requestId`、`decision` | 无 | 同步 | `control-resolved` / `control-escalated` / `control-transferred`（`decision: handoff` 走 transferCurrentLeg，产出路由事实而非审批结论） |
 | 12 | `team_list_pending_control` | — | 无 | 同步 | `pending-control-listed` |
 | 13 | `team_archive_member` | `targetInstanceId` | 有（+ Leader-only） | 同步 | `executed` |
 | 14 | `team_grant_permission` | `targetInstanceId`、`rules` | 无（仅 Leader-only 前置 + 未接线拒绝） | 同步 | `permission-mutated` |
 | 15 | `team_revoke_permission` | `targetInstanceId`、`rules` | 无（仅 Leader-only 前置 + 未接线拒绝） | 同步 | `permission-mutated` |
 
-表列依据：名字与必填数组逐项来自 `tools.ts:532-1410`（十三份字面 spec）与 `tools.ts:1533-1544`（生成 spec 的属性块与必填数组）；守卫列来自模块头的委派表（`tools.ts:5-38`）与各 `run` 内的 `executeGuarded` 调用，全文只有五处：`:737`（delegate）、`:785`（follow_up）、`:874`（send_message）、`:964`（report_progress）、`:1367`（archive_member）——`permissionSpec` 的整个工厂体内没有守卫调用（`tools.ts:1516-1677`）；`status` 列来自结果联合的定义（`packages/tools/src/types.ts:102-142`）。
+表列依据：名字与必填数组逐项来自 `tools.ts:532-1410`（十三份字面 spec）与 `tools.ts:1533-1544`（生成 spec 的属性块与必填数组）；守卫列以各 `run` 内是否调用 `executeGuarded` 为准（`tools.ts:353` 定义）、不以模块头注释为准：`tools.ts:38-41` 仍把两个权限工具写成 "guarded on the target, SD-GUARD; leader only"，与 `permissionSpec` 工厂体内无守卫、全文仅五处 `executeGuarded` 的代码事实相反，那段注释是过时注释，全文只有五处：`:737`（delegate）、`:785`（follow_up）、`:874`（send_message）、`:964`（report_progress）、`:1367`（archive_member）——`permissionSpec` 的整个工厂体内没有守卫调用（`tools.ts:1516-1677`）；`status` 列来自结果联合的定义（`packages/tools/src/types.ts:126-239` 的 11 条臂；同文件 `:102-125` 的 JSDoc 概述只列了其中 7 个 status，已滞后，不能当 status 全集的正本）。
 
 ### 6.3 公共入口：每个工具都先过四道同一道闸
 
@@ -275,7 +275,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 `memberIoCeilings` 就是这条关系里的**左乘数**。它的存在理由被写在字段定义里：`toolBindings[].io` 是逐工具的，`toolBindings[].owner` 是工具的作者来源而不是成员身份，a4 的 `memberEnvelopes` 携带的是变更操作令牌而不是文件/网络 IO，所以这条关系需要一个"逐成员"的作者载体，而它此前不存在（`packages/domain/blueprint/src/blueprint-v4.ts:62-80`）。
 
-右乘数没有「逐成员 × 逐工具」的作者格，这一点必须与公式一起读：`toolBindings[]` 不携带任何模板关联，它是**Team 级**工具限制，推导时被原样挂到每个派生成员上（`packages/runtime/team-services/src/product-assembly.ts:798-804` 的模块注释逐字写明「TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER」）。因此 `ToolRestriction(member,tool)` 对同一工具在团队内每个成员上是同一个值，逐调用的差异只来自左乘数与该次调用本身；把这条关系读成「每个成员每个工具各有一格」会去找一个不存在的数据结构（`docs/design/04-decision-register.md:183`）。
+右乘数没有「逐成员 × 逐工具」的作者格，这一点必须与公式一起读：`toolBindings[]` 不携带任何模板关联，它是**Team 级**工具限制，推导时被原样挂到每个派生成员上（`packages/runtime/team-services/src/product-assembly.ts:798-804` 的模块注释逐字写明「TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER」）。因此 `ToolRestriction(member,tool)` 对同一工具在团队内每个成员上是同一个值，逐调用的差异只来自左乘数与该次调用本身；把这条关系读成「每个成员每个工具各有一格」会去找一个不存在的数据结构（`docs/design/04-decision-register.md:184`）。
 
 ### 7.2 它治理什么：三条 lane，一套共享语法
 
@@ -299,7 +299,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 拒绝面比上面三个码更细：收窄网络的 `network: restricted` 被编译器以 `IO_POLICY_UNSUPPORTED` 拒、以 `MEMBER_POLICY_UNAVAILABLE` 上浮（`product-assembly.ts:43-47`）；形状不合法或 `authorization: deny` 无法兑现则以 `REALM_DECLARATION_INVALID` 拒绝（`:48-52`）。模块把总则写成一句：**无法表达的声明一律拒绝，绝不被静默挂载成一个更窄的答案**（`:56-57`）。这条与 §7.3 的"不合成"是同一条纪律的两个面：一个拒绝写，一个拒绝补。
 
-`a5sfMemberPolicies` 这条声明面在产品配置里存在，但仓库内没有任何 shipped 组合/预置声明它（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:55` 该格的末段，2026-12-08 复核）。这是"机制在、产品未启用"的状态，与 §8 的实现空白是两件事；而「标签在、机制不在」这一类已由 `REALM_DECLARATION_INVALID` 闭合，横切口径见 `docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:628` 与 `docs/design/04-decision-register.md:200`。
+`a5sfMemberPolicies` 这条声明面在产品配置里存在，但仓库内没有任何 shipped 组合/预置声明它（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:55` 该格的末段，2026-12-08 复核）。这是"机制在、产品未启用"的状态，与 §8 的实现空白是两件事；而「标签在、机制不在」这一类已由 `REALM_DECLARATION_INVALID` 闭合，横切口径见 `docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:628` 与 `docs/design/04-decision-register.md:201`。
 
 ### 7.5 天花板与审批不是一回事
 
@@ -343,7 +343,7 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 
 ## 9 证据边界
 
-1. **行号基线**：全部锚点取自 `d3f5e9a47` 。设计史与验收矩阵类文件（`TOOL-ACCEPTANCE-MATRIX.md`、`TOOL-ADOPTION-MATRIX.md`）只在其自身行号下引用，不用于覆盖代码事实。多包同名的 `types.ts` / `schema.ts` / `root.ts` / `validate.ts` 一律写全相对路径；其余短名（`tools.ts` / `tokens.ts` / `guard.ts` / `static-capability-source.ts` / `blueprint-v4.ts` / `product-assembly.ts` / `cordis.patch.yml`）在 `packages/` 内唯一，`agent-bindings.mjs` 指 `packages/runtime/src/plugin/vnext/agent-bindings.mjs`（`dist/` 下的同名文件是构建产物；2026-12-08 复核）。
+1. **行号基线**：代码与 `docs/` 历史文档的锚点取自 `d3f5e9a47`，`docs/design/` 互引按本卷当前树。设计史与验收矩阵类文件（`TOOL-ACCEPTANCE-MATRIX.md`、`TOOL-ADOPTION-MATRIX.md`）只在其自身行号下引用，不用于覆盖代码事实。多包同名的 `types.ts` / `schema.ts` / `root.ts` / `validate.ts` 一律写全相对路径；其余短名（`tools.ts` / `tokens.ts` / `guard.ts` / `static-capability-source.ts` / `blueprint-v4.ts` / `product-assembly.ts` / `cordis.patch.yml`）在 `packages/` 内唯一，`agent-bindings.mjs` 指 `packages/runtime/src/plugin/vnext/agent-bindings.mjs`（`dist/` 下的同名文件是构建产物；2026-12-08 复核）。
 
 2. **未覆盖的语义**：单次调用的权限判定式（引 25）、L0–L4 分层与三个信封概念族的逐层承载者（引 23）、加载期有效天花板的计算与 `policyStates` 三份存在（引 24）、审计发现与未接线清单（引 41）、宿主 seam 的逐条判据（引 30）。这些是 CANON 边界矩阵的分工，不是遗漏。
 

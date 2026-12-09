@@ -4,8 +4,7 @@
 本文覆盖：Team mode 设计史上被**否决**、**撤回**或**取代**的设计项，逐条给出主张、出处锚点、原文否决理由、
 否决者与现行替代指向。非范围：现行设计本身（见 `docs/design/` 各篇）、代码实现状态（见 `40-implementation-status.md`）、
 门禁与判词机制（见 `11-gate-and-verdict-law.md`）、现存设计文档清单（见 `02-design-inventory.md`）。
-凡本文计为"被否决"，都以仓库内可引的裁定或可检的机器强制为准；两侧都有权威文本支撑而无人裁决的，
-写成"未裁决冲突"（第三节），不计入否决。
+凡本文计为"被否决"，都以仓库内可引的裁定或可检的机器强制为准。两侧都有权威文本支撑而无人裁决的，只能登记为 OPEN 并升级 owner——本卷现无此类条目；第三节曾被写成这种形态，已改判为【实现空白】。
 
 ---
 
@@ -23,11 +22,11 @@
 | 撤回 | 曾写入正式文本，后被作者/上级条款收回 | 有 supersedes/retired 字样 |
 | 取代 | 两代文本并存，后一代覆盖前一代同一语义 | 有 precedence 或代际声明 |
 
-强度的判定顺序是**显式 precedence > 后修 > 代际**。Alpha.4 ADR 自带的全局优先级把这条写成硬规则：
+强度的判定顺序是**显式 precedence > 后修**；此前的"代际"一项已按 2026-12-09 owner 裁决废止（见本篇 §七）。Alpha.4 ADR 自带的全局优先级把这条写成硬规则：
 "**A5 > A4 > A3 > A2 > A1 > the amendment-free body**"（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:848`），
 并同时规定"撤销限制的读法一定是错的"（同文件 `:849`）。因此凡本文判"取代"，先看有没有这种次序条款；
-没有次序条款、只有两代文本并存时，按 last decision wins 判：取各自决策日期，晚者胜；日期不可判定时按载体级别兜底，
-仍判不了写"未裁决冲突"（`AGENTS.md:27`、`:33`）。
+没有次序条款、只有两代文本并存时，按 last decision wins 判：取各自决策日期，晚者胜；日期不可判定时按载体级别兜底（owner 当轮裁决 > 已合并计划/ADR > memo > 一次性分析），
+仍判不了 = OPEN，登记进 `04-decision-register.md` §3.2 并升级 owner（`AGENTS.md:27`、`:33`）。
 
 **否决者与权威序不是同一件事**。四份 20260829 文档是历史基线，`docs/plans/active/` 是执行计划；两者都不因所在层获得等级，只按裁决日期排序。
 一条设计被计划否决、而 20260829 基线从未表态时，本文写"计划裁决"，不写成"基线否决"。
@@ -255,7 +254,7 @@ algebra supporting broad grants with narrower restrictions"（`:44-46`）。也�
 `['implementationOrigin', 'executionBoundary']`（`packages/domain/blueprint/src/blueprint-v4.ts:123`），
 枚举各自封闭为四值与三值（同文件 `:124-125`）。三键被删、两轴落地，这是 CANON 认定的第二处真实改名
 （`docs/design/CANON.md:83`）。注意 D-05 文本写的是**三个**轴，第三个 `assurance` 并未进入闭合表——
-那一处不是否决而是未裁决，见第三节。
+那一处不是否决，而是【实现空白】，见第三节。
 
 **现行替代**：`docs/design/21-blueprint-language.md`（`toolBindings[].execution` 的闭合表与"按名拒绝"文案）与
 `docs/design/27-execution-plane.md`（两轴如何分别编译进 Service 侧与 OS 侧路径）。
@@ -402,15 +401,17 @@ Team 侧权限实现落在 `packages/{domain,runtime,tools}` 三处：`packages/
 
 ---
 
-## 三、未裁决冲突：`assurance` 作为第三执行轴
+## 三、曾被写成"未裁决"的一处：`assurance` 第三执行轴
 
-本节**不是**否决条目。它按 CANON §0.6 的要求两侧并列写，不做统一、也不选边；把它写成"被否决"是不成立的，
-因为要求它存在的那一侧不是被撤销的旧文本，而是**被正式 ADR 采纳过的现行设计要求**。
+本节**不是**否决条目，但要纠正本卷此前对它的定性：这不是"三方文本并列、没有一份裁决"的未裁决冲突，而是一处**已裁决 + 实现未跟上**的缺口。裁决已经落定在作者面字段集上（两个字段），设计要求一侧也没有被撤销；两句话同时成立，形态是【实现空白】。
+
+**当前裁决：** 执行块只有两个作者字段——`implementationOrigin`（`dsh-native` / `team-trusted-extension` / `standalone-runner` / `remote-provider`）与 `executionBoundary`（`trusted-host` / `confined-subprocess` / `delegated-remote`）；v2 提案的 `kind` / `adapterId` / `runnerId` 被**按名拒绝**（`removed-field`），不是忽略（`04-decision-register.md:183`，2026-10-22 owner / v4 schema ADR；代码面 `packages/domain/blueprint/src/blueprint-v4.ts:122-123` 的 `BLUEPRINT_V4_EXECUTION_FIELDS`）。`assurance` 不在这个字段集里，写入会落进 `unknown-field`。
+
+**分类：【实现空白】，不是【设计空白】。** 设计侧确实给出了 `assurance` 的形状与语义（下节 §3.2 的 D-05/D-08 与采纳链），代码侧的作者面闭合表尚未容纳它、运行时模块也未接线（§3.3），因此按 `docs/design/21-blueprint-language.md:399` 的判定它是「设计要求存在、代码不接受」。**被取代的写法**是本卷此前把本节标成「未裁决冲突 / 【设计空白】 / 三篇都只能登记冲突不能替任何一侧下结论」——它与 `21` 的【实现空白】判定直接矛盾，作废；裁决权在本设计集，不在"文档权限外"。
 
 ### 3.1 冲突的形状
 
-一句话：执行面的设计正文说有三条轴（第三轴 `assurance`），作者面的闭合表只有两条键，而拒绝文案又把第三轴说成合法。
-三方文本都在现行树上，没有任何一份文件裁决谁对。
+一句话：执行面的设计正文说有三条轴（第三轴 `assurance`），作者面的闭合表只有两条键，而拒绝文案又把第三轴说成合法。三方文本都在现行树上；分叉点是**代码只实现了两字段**，不是"没人裁决"。裁决见上（`04-decision-register.md:183`），设计侧要求见 §3.2，代码侧现状见 §3.3。
 
 ### 3.2 设计要求一侧（`assurance` 必须存在）
 
@@ -440,21 +441,13 @@ Team 侧权限实现落在 `packages/{domain,runtime,tools}` 三处：`packages/
   "DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel"。
   这是"设计要求在运行时有落点、但落点未接线"的形态【实现空白】，不是"设计要求已撤销"的形态。
 
-### 3.4 为什么不能判为"被否决"
+### 3.4 它没有被否决，也没有被推迟
 
-被否决需要一侧的文本被明文收回。这里没有：
-正式 ADR 采纳 D-05/D-08 的段落（2026-12-08 复核 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:110`）
-与代码闭合表（`packages/domain/blueprint/src/blueprint-v4.ts:123`）**同属现行**；ADR 也没有任何一句说"v4 只记录两轴"。
-ADR §7 反而写了一个方向性约束："先钉死的方向是「parse-accept ⇒ runtime 可映射」，本文件不制造反向裂缝。"
-（2026-12-08 复核 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:102-103`）——
-它约束的是新增 token 的接受顺序，没有点名 `assurance`，因此既不能用来判"已推迟"，也不能用来判"已拒绝"。
+否决需要一侧的文本被明文收回。这里没有：正式 ADR 采纳 D-05/D-08 的段落（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:110`）与代码闭合表（`packages/domain/blueprint/src/blueprint-v4.ts:123`）**同属现行**；ADR 没有任何一句说"v4 只记录两轴"，也没有任何一句把 `assurance` 列为被移除字段（`BLUEPRINT_V4_REMOVED_FIELDS` 只列 `shadowExecute` 与 `kind/adapterId/runnerId`，`blueprint-v4.ts:127-131`）。ADR §7 的方向性约束"先钉死的方向是「parse-accept ⇒ runtime 可映射」，本文件不制造反向裂缝"（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:102-103`）只约束新增 token 的接受顺序，既不判"已推迟"，也不判"已拒绝"。
 
-### 3.5 三种可能的解释，均无法由现有文档裁决
+### 3.5 三种解释里唯一站得住的那一种
 
-(a) `assurance` 被推迟到后续版本；(b) 被并入 `executionBoundary` 语义；(c) 文案先于实现。这三种解释的并列登记
-本身就是结论：现有文档无法裁决，本文不选边、也不新增第四种解释。
-三种解释指向同一处【设计空白】：没有任何一份现行设计规定 `assurance`
-是否应当出现在 v4 作者面闭合表里。
+(a) `assurance` 被推迟到后续版本；(b) 被并入 `executionBoundary` 语义；(c) 文案先于实现、作者面字段集已定。按上面的裁决逐条排除：(b) 被 D-05 排除——`assurance` 的语义（逐能力记录机制/作用 Realm/可信根/证据 + 五值 level）不是 `executionBoundary` 的三值枚举能承载的；(a) 没有任何一句推迟声明，按"沉默不是废止"不能推定；(c) 与代码事实一致：作者面字段集是两字段（`04-decision-register.md:183`），三轴文案在诊断文本里，运行时模块存在但未接线。因此分类落在【实现空白】：**设计已规定，代码未实现**——`21` 的 §6.4 与 §7 给的正是这个标记，本节与它同口径。
 
 ### 3.6 读者会踩的具体形状
 
@@ -464,9 +457,7 @@ ADR §7 反而写了一个方向性约束："先钉死的方向是「parse-accep
 而是 `unknown-field`（同文件 `:353-354` 的判定顺序决定）。影响面：所有引用 D-05 的执行面文字
 （`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:52-54` 与 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:110` 两处）。
 
-**并列指向**：`docs/design/21-blueprint-language.md`（两代闭合表里 `assurance` 的真实位置，按 CANON §0.6 并列写）
-与 `docs/design/27-execution-plane.md`（assurance 轴的设计要求与现行闭合表的矛盾，引 21 不重复展开）。
-两篇都只能登记冲突，不能替任何一侧下结论——裁决不在这套文档的权限内。
+**指向**：`docs/design/21-blueprint-language.md`（两代闭合表里 `assurance` 的真实位置与【实现空白】标记）与 `docs/design/27-execution-plane.md`（assurance 轴的设计要求与现行闭合表的差异，引 21 不重复展开）。两篇与本节同口径：**作者面两字段是裁决，`assurance` 是未实现的缺口**；实现填上那天改标记，不改裁决。
 
 ---
 
@@ -584,12 +575,11 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 | `undetermined` 作格元素（5×5 表） | 取代 | ADR A5-2（A5 > A1） | `23-permission-layers.md`、`24-blueprint-permission-computation.md` |
 | `policyStates` 早期形态 | 否决 | 20260829 基线 Architecture §20 + #38/#39 | `23-permission-layers.md`、`21-blueprint-language.md` |
 | `packages/permission/**` 单包 | 否决 | 20260829 基线开发计划 §4.14 + P1-T2 | `23-permission-layers.md` |
-| `assurance` 第三执行轴 | **未裁决冲突** | 无（未裁决；两侧均现行） | `21-blueprint-language.md`、`27-execution-plane.md`（并列登记） |
+| `assurance` 第三执行轴 | 实现空白（非否决） | 作者面两字段裁决 = `04-decision-register.md:183`；缺口标记 = `21-blueprint-language.md:399` | `21-blueprint-language.md`、`27-execution-plane.md` |
 
 表内每一格的锚点在上文对应小节给出，本表不重复。
 
-**一处需要读者注意的计数**：本文列 11 条否决/撤回/取代 + 1 条未裁决冲突。若按"设计项"而不是"文本条款"计数，
-2.1 与 2.2 是同一份 ADR 的两处改名，5.1–5.4 四项不计入否决。
+**一处需要读者注意的计数**：本文列 11 条否决/撤回/取代 + 1 条实现空白（`assurance`，见第三节，不计入否决）。若按"设计项"而不是"文本条款"计数，2.1 与 2.2 是分属两份 ADR 的两处真实改名（前者在 Alpha.4 硬治理 ADR，后者在 v4 Schema ADR），5.1–5.4 四项不计入否决。
 
 ---
 

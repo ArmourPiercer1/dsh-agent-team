@@ -56,7 +56,7 @@ L0 的写入口**只有一个**：把 `teamHardEnvelope` 写进一份蓝图文�
 
 L0 的读取有且只有一条链：authoring 文档 → `buildAuthorityEnvelope` 做**唯一一次** AST→runtime 规范化 → 交给 ceiling 读函数。`buildAuthorityEnvelope` 在 `packages/runtime/src/plugin/permission-plane.ts:557-597`，其文档注释在 `:533-556`，明写两份 v3 文档都过这一个函数、"identical mapping, identical provider discipline, one place for a reviewer to audit"。规范化之后，domain 侧的 `effectiveAuthorityCeiling` 与 `narrowingForApproval` 只接受 runtime 形状（`authority-envelope.ts:494`、`:524`），不再接触声明形状。
 
-装载进运行时的唯一注入点是 `createAuthorityCeilingReader`（`permission-plane.ts:1003-1010`），它的入参 `facts` 被 `Pick` 成四个字段：`teamHardEnvelope`、`permissionEnvelope`、`blueprintSchemaVersion`、`blueprintContentHash`。这四字段的选取本身就是一条边界声明：读 L0 的代码拿不到成员身份、拿不到策略、拿不到路径——它只能读文档与版本。
+装载进运行时的唯一注入点是 `createAuthorityCeilingReader`（`permission-plane.ts:1003-1010`），它的入参 `facts` 被 `Pick` 成四个字段：`teamHardEnvelope`、`permissionEnvelope`、`blueprintSchemaVersion`、`blueprintContentHash`。这四字段的选取本身就是一条边界声明：`facts` 只暴露两份文档、schema 版本与 content hash 四个读取器，不暴露策略编译产物、不暴露路径解析、不暴露成员角色。成员实例 id 不是被暴露的 facts——它是返回的读取函数的**入参**（`permission-plane.ts:1005-1009`），只用来定位该成员绑定的文档。
 
 ### 2.6 与 L1 的边界，与越界后果
 
@@ -144,7 +144,7 @@ L2 的载体是 `team_domain` 存储域里的第十张表 `permission_overlays`�
 
 **并列（不可统一，按 CANON §0.6 两侧写出）**：
 
-- 一侧是 **Alpha.3 阶段设计口径：overlay 是 deny-only**。这条口径写在阶段设计层，语境是"L2 只能收紧、不能放宽"，理由是放宽必须走 L0 的扩张审批。
+- 一侧是 **Alpha.4 起的当前语义裁决：overlay 在语义上是 deny-only**（`docs/design/CANON.md:129`、`docs/design/01-design-history.md:155`）。Alpha.3 的 `PermissionOverlaySnapshot` 原本是权限的**来源**；Alpha.4 之后它只能是**覆写**，且只允许往紧的方向覆写，放宽必须走 L0 的扩张审批。另一侧不是"现行代码"，而是**存储形状与写入工具语法仍接受三值**这一语法事实——语义与存储形状是两件事，两句话都要留。
 - 另一侧是 **现行代码结构：overlay 行的 effect 词汇是三值，写入工具的规则也接受三值**（`permission-overlay.ts:127`、`tools.ts:1540`），而"放宽"这件事由 L0 的扩张平面在**写入路径上**拦截，不是由存储形状禁止。
 
 两侧为何能同时成立：设计口径约束的是**语义**（没有 L0 覆盖就不许写扩张），代码结构承载的是**语法**（这一列能存三值）。把语法当语义会得出"overlay 能放宽"的错误结论；把语义当语法会得出"存了 allow 的行不可能存在"的错误结论，而 `permission-overlay.ts:52-57` 明写存储校验**故意不做**语义判断：一份结构合法但语义禁止的快照要能存下，拒绝必须发生在治理权威层，否则拒绝不可审计。
@@ -294,7 +294,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 
 ### 8.1 五个代码名字，三个概念族
 
-"信封"（envelope）在这个仓库里**不是一族东西**，是三个互不相干的概念族，共五个代码名字。下面的表是本文的术语基线，逐格带锚点。
+"信封"（envelope）在这个仓库里**不是一族东西**，是三个互不相干的概念族，共五个代码名字。下面的表是本文的术语基线，逐格带锚点。它与 `04` T4 #5 的「三概念信封族」（`teamHardEnvelope` / `permissionMutationEnvelope` / 模板 `capabilities.permissions`，并明言不引入第三 envelope 或 super-envelope，`docs/design/04-decision-register.md:150`）不冲突：本表按**代码命名**分族（同名不同义是这里最常见的写错），T4 #5 按**权限权威的绑定文档**点数；`memberIoCeilings` 是独立的 I/O 天花板族，不是权限 envelope 的第三层的超集。
 
 | 概念族 | 代码名字 | 管什么 | 锚点 |
 | --- | --- | --- | --- |
@@ -320,7 +320,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 
 **操作令牌族**。管"这个 actor 能发起哪些变更操作/执行令牌"。读者是 `packages/runtime/admission/envelope.ts` 的信封求交逻辑（`:100-120`）与 pre-execute 双门；生效层在**L1 与 L3 之间**：它不是权限判词，而是"L1 声明了 allow 之后，运行时还认不认"的前置令牌条件。`schema.ts:470-476` 把这条关系写得很直白：Leader 模板 allow 车道的 shell 规则"is inert unless the leader's effective mutation envelope carries the matching exec token"，缺 token 时降级到 `user-approval` 的 ask 路径。
 
-**权限天花板族**。管"权限可以被改到多高"。两个成员分工不同：`permissionMutationEnvelope` 是 Leader 的扩张上界，`teamHardEnvelope` 是 Human User 的硬上界；`schema.ts:316-329` 明写二者语法相同、只在运行时权威序中的位置不同。读者是 `buildAuthorityEnvelope`（`permission-plane.ts:557`）与两个 ceiling 函数（`authority-ceiling.ts:395`、`:566`）；生效层是 **L0**（`teamHardEnvelope`）与 **L2 的写入路径**（`permissionMutationEnvelope`，见 `service.ts:587-596` 的"对每个 Leader 扩张要求信封覆盖"）。
+**权限天花板族**。管"权限可以被改到多高"。分工是位置化的，不是一对一分配：`permissionMutationEnvelope` 只绑 Leader（约束 Leader 的扩张），`teamHardEnvelope` 绑 Leader 与 Human User 两端（Human Admin 不被绑定）——Leader 同时被**两份**绑住，其扩张上界是两者的交集；`schema.ts:316-329` 明写二者语法相同、只在运行时权威序中的位置不同。读者是 `buildAuthorityEnvelope`（`permission-plane.ts:557`）与两个 ceiling 函数（`authority-ceiling.ts:395`、`:566`）；生效层是 **L0**（`teamHardEnvelope`）与 **L2 的写入路径**（`permissionMutationEnvelope`，见 `service.ts:587-596` 的"对每个 Leader 扩张要求信封覆盖"）。
 
 **I/O 天花板族**。管"成员的输入输出上界"。读者是 `compileEffectiveIo`（`compile.ts:176`）与 L4 的各 provider；生效层是 **L4**，但它的**声明**在 L1 的同一份文档里（v4 顶层字段，`blueprint-v4.ts:92-97`）。这是层模型里唯一"声明与生效不同层"的族：声明是蓝图字段，生效在执行面。
 
@@ -459,7 +459,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 1. **层是载体，不是阶段**。五层不是五个执行阶段，而是五份能用 `path:line` 指认的载体：`teamHardEnvelope` 字段、`capabilities.permissions` 块、`permission_overlays` 表、两个判定函数、`memberIoCeilings` 与执行面两轴。
 2. **层序是上界包含关系，不是时间顺序**。L0 在最外层，因为它的上界最粗、最不可绕过；L4 在最内层，因为它接触真实系统调用。一次调用不会"依次经过"五层；同一份绑定里同时带着 L0 与 L1 的编译结果。
 3. **越界是表达越界或入口越界，不是"顺序错了"**。因为层不是时序，"在错误的时刻调用了某层"这种说法在本文里不成立；成立的只有"某层表达了不属于它的判词"与"绕过了某层的唯一写入口"。
-4. **层名是 23/24/25 三篇共用的最小词汇**。`24` 写 L0/L1 到有效天花板的加载期计算，`25` 写 L3 的判定式与 L2 的叠加，两篇与本文共用 L0–L4 命名，不另立层名（`CANON.md:105` 点名的正是这三篇）。`27` 不在这套命名里：它按 Service 侧 / OS 侧两条真实执行路径叙述，全文零处出现 L0–L4，L4 的执行面在那里以路径名出现，不以层号出现。
+4. **层名是 23/24/25 三篇共用的最小词汇**。`24` 写 L0/L1 到有效天花板的加载期计算，`25` 写 L3 的判定式与 L2 的叠加，两篇与本文共用 L0–L4 命名，不另立层名（`CANON.md:121` 点名的正是这三篇）。`27` 不在这套命名里：它按 Service 侧 / OS 侧两条真实执行路径叙述，全文零处出现 L0–L4，L4 的执行面在那里以路径名出现，不以层号出现。
 
 最后一条推论，也是层模型最实用的一条：**任何一句权限断言都要能回答"哪一层的哪个载体"**。答不出载体的断言（"系统会阻止它"）在本文的框架里没有位置；答得出载体的断言（"L4 的 `CF_ERROR_CLASSES` 里没有 ask，所以执行面不能表达审批"）才是可核对的。
 
@@ -467,7 +467,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 
 现行审批的匹配基础是**命令形状**，不是被调用脚本的正文，因此两种调用在准入处不可区分：`run_sim` 一类工具可以让成员跑任意脚本，而白名单按形状放行时，形状相同、内容不同的调用得到同一个判词（观测事实与提案出处：`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:35`）。
 
-这条不是遗漏而是**尚未裁决的设计问题**：审批维度应当只看命令形状，还是把脚本内容一并纳入，本卷、`27` 与任何已合并的计划都没有给出裁决句（登记在 `docs/design/04-decision-register.md:431`，§3 第 4 项）。裁决前本卷只写两件可核对的事实：一是形状匹配是现行机制；二是"内容不可见"这一后果没有被任何披露句覆盖，所以它既不能被读成已允许，也不能被读成已禁止。
+这条不是遗漏而是**尚未裁决的设计问题**：审批维度应当只看命令形状，还是把脚本内容一并纳入，本卷、`27` 与任何已合并的计划都没有给出裁决句（登记在 `docs/design/04-decision-register.md:433`，§3 第 4 项）。裁决前本卷只写两件可核对的事实：一是形状匹配是现行机制；二是"内容不可见"这一后果没有被任何披露句覆盖，所以它既不能被读成已允许，也不能被读成已禁止。
 
 【实现空白】把脚本内容变成可审批的对象需要先有一个能表达"脚本文本"的资源形状，而 `L1` 的 `permissions` 语法只有资源匹配与 effect，没有正文谓词（本卷第 3 节）；这一层形状目前不存在，故本条不是"接线即可"的缺口。
 

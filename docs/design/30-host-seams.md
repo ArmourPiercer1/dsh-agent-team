@@ -1,7 +1,7 @@
 # 30 · 宿主 seam：upstream 公开契约、R1–R3 与宿主 pin
 
 > 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T6 #1–#2 / #4 / #13–#16、T9 #11、T11 #3；第 230 轮补入 3 条：T6 #3、T6 #9、T6 #17。按 seam 与登记表重排；逐主题台账是 04 的对应 T 行。T6 #1（R1–R3）与 `10-constraints.md` §2 双承载，正本在 10。
-> 观察点：`d3f5e9a47`。
+> 观察点：代码与 `docs/` 历史文档为 `d3f5e9a47`；`docs/design/` 内的互引按本卷当前树复核。
 > 本篇只陈述仓内**已经存在**的契约与代码事实，不提出新契约，不给建议。
 > 证据强度沿用记账式写法：**observed** = 本人逐行读过该行；**inferred** = 由多条 observed 行合成，行号本身不直接陈述该结论。
 > 本篇有两套字母级，互不指代：seam 稳定性 **A/B/C** 在 §2 定义，证据强度 **E1–E4** 在 §6 定义。
@@ -196,7 +196,7 @@ A 档的清单就是 `host.ts:1219` 的五个服务，加上 §1.3 的四个事�
 §6 的表每行给一个能力、一个依赖 seam 与一个结论。这里把同一批行的**依赖点**与**缺失时的退化行为**各自落到一个可回读的锚点上；退化形态与 §2.1 的三类断法对应。
 
 1. **插件挂载与拆行** — 依赖 `inject`（`host.ts:1219`）；退化：缺一项即停车，没有错误码（`host.ts:1210-1213`）。
-2. **工具注册** — 依赖 `tools.register`（`agent-bindings.mjs:2172`）；退化：`agentCtx.tools` 不是对象时该成员不装 Team 工具（`agent-bindings.mjs:3258`）。
+2. **工具注册** — 依赖 `tools.register`（`agent-bindings.mjs:2172`）；退化：装哪些由 `teamTools` 的选择决定，选空即一个都不装（`agent-bindings.mjs:2165-2172`）；`:3258` 的 `agentCtx.tools` 判形属 MCP face 遮罩路径，不是这条注册路径的守卫。
 3. **工具遮罩** — 依赖 `tools.restrict`（`builtin-deny.ts:50`，契约类型 `:32`；预设级 deny 的调用方在 `agent-bindings.mjs:2075`）；退化：被拒绝的遮罩记成 observation，不中断绑定（`agent-bindings.mjs:2090-2094`）。
 4. **治理守卫** — 依赖 `tools.guard`（`admission-port.mjs:1272`）；退化：拿不到 disposer 抛 `DISPOSER_MISSING`（`:1335-1336`）。
 5. **审批 ask** — 依赖 `tools/pre-execute` 返 `{kind:'ask'}`（`admission-port.mjs:700` 铸造、`:1154` 安装）；退化：没有审批权威时是带码拒绝，不是 allow（`:216-219`）。
@@ -250,12 +250,12 @@ Q4 是 R3 之后新增的一问，它回答的是另一类事实：**没有改�
 3. **复用 upstream row。** 直接以包名挂载宿主自己的行，例如 `@deepseek-ai/dsh-tool-bash`（`cordis.patch.yml:365-367`）与持久定义 `@deepseek-ai/dsh-tool-bash-persistent`（`:378-380`）。复用不产生登记行：没有行被关闭，也没有实现被替换。
 4. **关闭 upstream row 并插入 Team 行。** `disabled: true`（`cordis.patch.yml`:49-50）是减法；同一 assembly 里的 `team-spill-local`（`:730-731`）是加法。两者成对时是 R3 的 mode B，必须有一条登记行与退出条件（`dev/engineering/forked-upstream-plugins.yaml`）。
 5. **在 Member 隔离域里换服务实现。** `root.isolate('<service>', label)` 是公开 seam：`fs`（`packages/runtime/team-services/src/install.ts`:499）、`subprocess`（`:507`）、`web`（`:513`）、`terminals`（`:519`）各在自己的隔离域内被替换，宿主文件不动。四条都是 R3 的 mode A2。
-6. **peer 声明。** 宿主版本以精确枚举出现在 `engines.dsh`（`package.json:10`）与各 `@deepseek-ai/*` peer（`package.json:59-60` 起）。
+6. **peer 声明。** 宿主版本以精确枚举出现在 `engines.dsh`（`package.json:10`）与各 `@deepseek-ai/*` peer（`package.json:65-66` 起）。
 7. **生成段。** 预设基座由脚本生成，文件头写明 "do not edit by hand"（`cordis.patch.yml:476-480`）。
 
 ### 3.4 禁止的做法与机器检查
 
-`AGENTS.md`:51 一条列出五种：改 upstream 源码、用私有/内部 API、`patch-package` / `pnpm patch` / `postinstall` 改写、`git apply` Team patch 到宿主树、vendored 修改副本。
+`AGENTS.md`:79 一条列出五种：改 upstream 源码、用私有/内部 API、`patch-package` / `pnpm patch` / `postinstall` 改写、`git apply` Team patch 到宿主树、vendored 修改副本。
 
 这些不是口头约束。`scripts/verify-zero-core.mjs` 自称"the executable form of the host-seam rules"，把五种拆成 C1–C5 并各给红码（脚本头部 `:1-77`）：
 
@@ -306,11 +306,11 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 | `DEPENDENCY_BLOCKER` | 依赖任务未合入，或预期 symbol 不存在 | 执行日志 | 不得复制内部实现绕开 | 任务分包 `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:529-531` |
 | `TEST_INFRA_BLOCKER` | 测试基础设施缺失（与产品 seam 缺失分开报告） | 执行日志 | 分开报告，不得当作通过 | 任务分包 `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:533-535` |
 
-五条里只有第一条有固定输出格式（`:493-504`），其余四条各自只有一两句判据，没有字段清单——这决定了 §4.2 只能按 `CORE_SEAM_BLOCKER` 写。它的判据与七字段格式的完整表述在[第 10 篇](10-constraints.md) §2.3 与 §2.4。
+五条里只有第一条有固定输出格式（`:493-504`），其余四条各自只有一两句判据，没有字段清单——这决定了 §4.2 只能按 `CORE_SEAM_BLOCKER` 写。它的判据在[第 10 篇](10-constraints.md) §2.3；§2.4 已按八项字段表同步（`docs/design/10-constraints.md`:110-130），字段表的裁决句在本节末，理由见 `04` §3.1 第 26 项。
 
 ### 4.2 固定书写格式
 
-七个字段，顺序即表：
+先看摘要：`docs/ROUTER_RULES.md:206` 一行给出七个字段（顺序即表），**必填字段是冻结任务分包的八项**，裁决与差集见本节末与下方并排表：
 
 | 字段 | 回答什么 |
 | --- | --- |
@@ -322,13 +322,13 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 | Affected invariant | 被破坏的是哪条不变量 |
 | 可能的 upstream generic seam proposal | 通用化的接入面提案（不是 Team 专用口子） |
 
-字段清单的出处是 `docs/ROUTER_RULES.md:206` 一行内的括号枚举。注意第七项限定为"generic"：一个只对 Team 有用的口子不算 proposal。
+这七项的出处是 `docs/ROUTER_RULES.md:206` 一行内的括号枚举；同句自己写明「按开发计划 §32 / 任务分包 §26 处理」，所以它是摘要而不是第二张表。注意第七项限定为"generic"：一个只对 Team 有用的口子不算 proposal。
 
-冻结的任务分包给的是另一份字段清单，两份不是同一组名字。它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段）：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
+冻结的任务分包给的是字段表正文：它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段），与上面的摘要不是同一组名字：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
 
 这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为字段表**、`ROUTER_RULES.md:206` 的七项为**摘要**——那句摘要自己写明「按开发计划 §32 / 任务分包 §26 处理」，摘要漏掉的项不构成对正文的修改。因此下面的并排表只用来读差集，不是两张等价的表；被取代的读法是"七项构成第二张字段表"（`04-decision-register.md:423` 记了逐条理由）。
 
-对照两份清单：ROUTER_RULES 七项里的 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 在冻结块里没有同名字段；冻结块的 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项在 ROUTER_RULES 的括号枚举里也没有。两边共有的只有"观察到的行为 / 期望行为 / 最小复现 / 受影响不变量"这四类。仓内没有一份文档说明两者的映射或取舍。
+对照两份清单：ROUTER_RULES 七项里的 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 在冻结块里没有同名字段；冻结块的 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项在 ROUTER_RULES 的括号枚举里也没有。两边共有的只有"观察到的行为 / 期望行为 / 最小复现 / 受影响不变量"这四类。这份取舍的裁决见本节末，不在别处；本表只读差集。
 
 逐字段并排（"有"指该清单里存在同义字段，"无"指只能从别处补）：
 
@@ -365,7 +365,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 ### 4.4 为什么是阻塞而不是待办
 
-因为待办的前提是"能做，排队"。blocker 的前提是"在公开面（R2）与已登记 fork（R3）之外不能做"。`AGENTS.md:6` 把这条写成定义句（"是阻塞，不是待办"），`docs/ROUTER_RULES.md:206` 把动作写成"**停掉该 feature**"，并在同一行接写"若其阻塞对应 Gate 出口判据 → 按本节转为阻塞；若仅影响非 Gate 关键 feature → 该任务标记 `BLOCKED`，继续其他不受影响的任务"。进入阻塞之后的动作另起一条：停止一切后续开发、记录执行日志、等用户解除（`docs/ROUTER_RULES.md:207-210`）。
+因为待办的前提是"能做，排队"。blocker 的前提是"在公开面（R2）与已登记 fork（R3）之外不能做"。`AGENTS.md:12` 把这条写成定义句（"是阻塞，不是待办"），`docs/ROUTER_RULES.md:206` 把动作写成"**停掉该 feature**"，并在同一行接写"若其阻塞对应 Gate 出口判据 → 按本节转为阻塞；若仅影响非 Gate 关键 feature → 该任务标记 `BLOCKED`，继续其他不受影响的任务"。进入阻塞之后的动作另起一条：停止一切后续开发、记录执行日志、等用户解除（`docs/ROUTER_RULES.md:207-210`）。
 
 这个区分的实际后果是可观察的：被停掉的能力会以**能力减退**的形式留在产品里，而不是以"半成品"形式。`cordis.patch.yml:197-198` 把这类删除逐条标为 "FAIL-CLOSED capability regression, not a fix that keeps the capability"。
 
@@ -403,7 +403,7 @@ TEST_USE_BASELINE_SHA  = '639ed015397290b3745d163aafe02ffee4aa3f84'
 CLIENT_COMMIT_HASH     = '639ed01539'
 ```
 
-`tests/paths.mjs:70-72`。文件头 `:2` 声明自己是测试基础设施路径的单一来源；`:52-56` 把宿主版本与基线 pin 也指到本文件（版本串与两个 SHA 常量）。`AGENTS.md:14` 在会话必读摘要里写明"版本/路径唯一来源 = `tests/paths.mjs`"，并把这三个名字再点一次。第三个常量是**构建期**注入的短 SHA：`DSH_CLIENT_COMMIT_HASH` 环境变量让构建跳过一次 git spawn（`tests/paths.mjs:54-57`）。
+`tests/paths.mjs:70-72`。文件头 `:2` 声明自己是测试基础设施路径的单一来源；`:52-56` 把宿主版本与基线 pin 也指到本文件（版本串与两个 SHA 常量）。`AGENTS.md:21` 在会话必读摘要里写明"版本/路径唯一来源 = `tests/paths.mjs`"，并把这三个名字再点一次。第三个常量是**构建期**注入的短 SHA：`DSH_CLIENT_COMMIT_HASH` 环境变量让构建跳过一次 git spawn（`tests/paths.mjs:54-57`）。
 
 三元组不是"版本 + 校验"，是三个不同层的身份：版本字符串给 manifest 与 peer 比对，全 SHA 给 checkout，短 SHA 给构建产物标记。三者的消费面也不同：版本串被 `package.json` 的 `engines.dsh` 与 peer 枚举读取（`package.json:10`、`:59-60` 起），全 SHA 是 `boot-preflight` 的 `declared` 输入（`tests/kits/_shared/boot-preflight.mjs:278-298`），短 SHA 只作为 `DSH_CLIENT_COMMIT_HASH` 注入构建（`docs/TEST_METHODS.md:27`、`tests/paths.mjs:54-57`）。任何一处漂移，`boot-preflight.mjs:278-298` 的 `host.pin` 臂就会给出 `FAIL` / `ENV_BLOCK` / `PASS` 三出口之一：checkout 与声明不一致报 `HOST_PIN_MISMATCH`（`:292`），工作树脏报 "porcelain not empty"（`:295-296`），读不出声明或 checkout 缺失则进 `ENV_BLOCK`（`:280-288`）。
 
@@ -441,9 +441,9 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 一次宿主代次升级会同时触碰下面六处，漏一处就会有一条腿红：
 
 1. `engines.dsh` 的精确枚举（`package.json:10`）。
-2. 全部 `@deepseek-ai/*` peer 的同集合枚举（`package.json:59-60` 起），因为 `check-install-manifest.mjs:24-28` 要求逐字节一致。
-3. `devDependencies["@deepseek-ai/dsh"]` 的精确值（`package.json:136`）。
-4. 预设基座的 provenance：`schemaVersion`、`generatedBy` 里的双宿主路径、以及两台宿主各自两个文件的 sha256（`packages/runtime/src/plugin/vnext/team-preset-bases.json:1-37`）。基座由 `scripts/team-preset-bases.mjs --extract --host-a … --host-b …` 生成（同文件 `:3`），校验入口是 `package.json:55-57` 的三条脚本。
+2. 全部 `@deepseek-ai/*` peer 的同集合枚举（`package.json:65-66` 起），因为 `check-install-manifest.mjs:24-28` 要求逐字节一致。
+3. `devDependencies["@deepseek-ai/dsh"]` 的精确值（`package.json:142`）。
+4. 预设基座的 provenance：`schemaVersion`、`generatedBy` 里的双宿主路径、以及两台宿主各自两个文件的 sha256（`packages/runtime/src/plugin/vnext/team-preset-bases.json:1-37`）。基座由 `scripts/team-preset-bases.mjs --extract --host-a … --host-b …` 生成（同文件 `:3`），校验入口是 `package.json:61-63` 的三条脚本。
 5. `cordis.patch.yml` 的生成段：边界是 `:476`（`# >>> GENERATED`）到 `:729`（`# <<< GENERATED`），期间两个预设 id 为 `preset-team-standard`（`:507`）与 `preset-team-cordis`（`:627`）。
 6. 测试基础设施侧：`docs/TEST_METHODS.md:16` 的落位方法与 `:27` 的客户端 hash 注入，以及第二台/第三台宿主的 pin、物化、原生资产与隔离参数（`docs/TEST_METHODS.md` §11、§12）。
 
@@ -527,14 +527,14 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 
 本篇的断言分三类，边界各不相同。
 
-**第一类：逐行读过的代码事实。** 本篇的行号锚点全部取自 `d3f5e9a47` 这一棵树，落点分布如下（每项给出被读的行窗，不含未读行）：
+**第一类：逐行读过的代码事实。** 本篇的代码行号锚点全部取自 `d3f5e9a47` 这一棵树，落点分布如下（每项给出被读的行窗，不含未读行）：
 
 1. `packages/runtime/src/plugin/host.ts`：§1.1/§2.1 的 `name`、`inject`、`apply`（`:1195-1199`、`:1201-1219`、`:1255`）、§1.3 的围栏监听（`:1308-1327`）与 `internal/get`（`:1372-1379`）、§1.4 的惰性包装（`:1394-1450`、`:1470-1493`、`:1643-1660`）、§1.5/§1.6 的镜像与可选服务接线（`:2720-2764`、`:2774-2825`）、§1.6 的预设判词（`:2116-2145`）、§3.3 的对外 provide（`:4021`、`:4031`）与拆行清理（`:4037-4087`）。
 2. `packages/runtime/src/plugin/vnext/admission-port.mjs`：§1.2/§1.5 的全链（`:4-9`、`:30-37`、`:52`、`:216-219`、`:422`、`:700`、`:1154`、`:1196`、`:1232`、`:1272-1290`、`:1335-1336`）。
-3. 八个只读行窗的文件：`s6-remote.ts`（`:149`、`:5292-5307`）、`team-session-activation.ts`（`:12-30`、`:55`、`:94`、`:118`）、`team-skills.ts`（`:319-333`）、`vnext/agent-bindings.mjs`（`:2029`、`:2075`、`:2090-2094`、`:2172`、`:3226`、`:3258`、`:3280`）、`packages/tools/src/builtin-deny.ts`（`:31-50`）、`live/a5sf-skill-provider.mjs`（`:233`）、`workspace-attach.ts`（`:63-81`）与 `control/index.ts`（`:92-93`）。
+3. 八个只读行窗的文件：`s6-remote.ts`（`:149`、`:5292-5307`）、`team-session-activation.ts`（`:12-30`、`:55`、`:94`、`:118`）、`team-skills.ts`（`:319-333`）、`vnext/agent-bindings.mjs`（`:2029`、`:2075`、`:2090-2094`、`:2172`、`:3226`、`:3258`、`:3280`）、`packages/tools/src/builtin-deny.ts`（`:31-50`）、`live/a5sf-skill-provider.mjs`（`:233`）、`workspace-attach.ts`（`:63-81`）与 `packages/runtime/control/index.ts`（`:92-93`）。
 4. `cordis.patch.yml`：§1.8/§3.1–§3.4/§4.2/§4.5/§5.3 的全部行窗（`:3-8`、`:49-50`、`:52`、`:58-96`、`:197-198`、`:230-234`、`:261-282`、`:289-310`、`:365-380`、`:459-480`、`:507`、`:627`、`:729-733`）。
 5. 协议与冻结文档：`docs/ROUTER_RULES.md`（§0 的不被取代条款、§3 审查组成、§4 补充计数、§5 阻塞语义、§7 只追加日志、§8.3 git 纪律）、`docs/TEST_METHODS.md`（`:16`、`:20-31`、`:27`、`:264-285`、`:386-396`、`:410-422`）、冻结任务分包（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:489-513`、`:515-535`）。
-6. 声明面与门禁：`package.json`（`:5`、`:10`、`:12-14`、`:55-60`、`:136`）、`scripts/check-install-manifest.mjs`（`:20-23`、`:24-28`）、`scripts/verify-zero-core.mjs`（`:12-27`、`:137`、`:289`、`:303`、`:414-425`、`:504`、`:532`、`:737`、`:849`）、`tests/kits/_shared/boot-preflight.mjs`（`:278-298`）。
+6. 声明面与门禁：`package.json`（`:5`、`:10`、`:12-14`、`:55-63`、`:65-66`、`:142`）、`scripts/check-install-manifest.mjs`（`:20-23`、`:24-28`）、`scripts/verify-zero-core.mjs`（`:12-27`、`:137`、`:289`、`:303`、`:414-425`、`:504`、`:532`、`:737`、`:849`）、`tests/kits/_shared/boot-preflight.mjs`（`:278-298`）。
 7. pin 与基座：`tests/paths.mjs`（`:38`、`:52-57`、`:70-72`、`:203-215`、`:224-248`、`:261-273`、`:292-325`）、`team-preset-bases.json`（`:1-37`）、`tests/world-factory/lib/binding-digests.mjs`（`:402-437`）、`tests/next-host/host-select.mjs`（`:4-15`）。
 
 这份清单同时也是本篇的断言边界：`host.ts`（约 4000 行）、`cordis.patch.yml`（约 700 行）、`s6-remote.ts`、`agent-bindings.mjs` 都只读了上面列出的行窗与紧邻段落，其余部分没有逐行读；本文不对清单外的行号作断言，也没有把"未读"当成"不存在"。
@@ -551,3 +551,5 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 6. `docs/STATUS.md` 的 dated 快照（如 `:1-3` 的权威声明）只用于说明"快照非权威"，未用于任何能力判断。
 
 **范围外。** 本篇不评价 `docs/TEST_METHODS.md` 的端口段与 `DSH_HOME` 协议细节（属测试基础设施篇），不评价合并门的腿数与治理脚本（属门禁篇），不评价 legacy 世界的 seam（属 legacy 篇）。三代 pin 的"升级顺序"缺口与"blocker 三落点无索引"缺口已分别标为设计空白与实现空白，本篇不提出解法。
+
+还有一类边界既不是"证据不足"也不是"部署没给"，而是**能力不在本仓**：控制通知卡的**标题与折叠高度**由宿主渲染器决定，标题取自宿主 `ui-chat` 的 `message.trigger.request`（`04` T9 #11，`dev/agent-workflow/SESSION_ROUTER_LOG.md:13984`；宿主源码树不在本仓，该行号无法在本仓复核）。处置是**记为宿主侧 blocker，不当插件缺陷修**——插件改不动渲染器的标题与折叠，硬改只能走私有子路径，正是 R2 禁止的形态。

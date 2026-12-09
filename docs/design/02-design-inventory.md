@@ -37,10 +37,10 @@
 
 | 路径 | 性质 | 唯一职责 | 状态 | 取代关系 |
 | --- | --- | --- | --- | --- |
-| `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md` | 历史基线 | 对象模型、四对象关系、分层与跨层契约的 20260829 语义记录 | 历史基线（:3） | 论题级当前裁决见 `docs/design/04-decision-register.md`；引用须标 superseded |
-| `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md` | 历史基线 | UI 面与交互语义的 20260829 记录；冻结入口的缺口在此登记 | 历史基线（:3） | 同上；引用须标 superseded |
-| `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md` | 历史基线 | 代码迁移与实现路线的 20260829 记录；P0–P9 主线与未启动的 P10 | 历史基线（:3） | 同上；引用须标 superseded |
-| docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md | 历史基线 | 任务卡、状态机、审查方法与 G0–G10 门禁序列的 20260829 记录 | 历史基线（:5） | 同上；引用须标 superseded |
+| `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md` | 历史基线 | 对象模型、四对象关系、分层与跨层契约的 20260829 语义记录 | 历史基线（:4） | 论题级当前裁决见 `docs/design/04-decision-register.md`；引用须标 superseded |
+| `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md` | 历史基线 | UI 面与交互语义的 20260829 记录；冻结入口的缺口在此登记 | 历史基线（:4） | 同上；引用须标 superseded |
+| `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md` | 历史基线 | 代码迁移与实现路线的 20260829 记录；P0–P9 主线与未启动的 P10 | 历史基线（:4） | 同上；引用须标 superseded |
+| `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md` | 历史基线 | 任务卡、状态机、审查方法与 G0–G10 门禁序列的 20260829 记录 | 历史基线（:4） | 同上；引用须标 superseded |
 | `docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md` | 记录 | G8 审计发现的问题清单，作为 P8-S 修复的输入 | 历史（:3） | 由 P8-S 收束计划承接，不再派发 |
 | `docs/plans/finished/DSH_Agent_Team_vNext_P8-S_Backend_Closure_Plan_20260831.md` | 执行计划 | P8 后端补充阶段 S0–S7 的任务与冻结判据 | 历史（:3） | 由 T12/P9 后续计划承接 |
 
@@ -50,7 +50,7 @@
 
 G8 与 P8-S 是唯一的两个例外：它们确实是历史，因为它们的产物（CR-1..CR-14 修复项与 P8-S7 freeze）已经出表，报告本身不自带义务（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:4` 明写"该报告本身不代表所有问题均已修复"；`docs/plans/finished/DSH_Agent_Team_vNext_P8-S_Backend_Closure_Plan_20260831.md:3` 明写"后续 P8-S8/G8-S 按用户裁决未继续派发"）。
 
-**"历史基线"与"已实现"是两个轴，别合并。** 四份文档的状态行自己就标出了差额：Architecture 写"语义基线已完成冻结；实现已推进至 P9/T12，未执行 P10"（`:3`）；UI 写"核心 UI 语义已冻结；P9 已实现主要 UI，部分冻结入口仍记录为后续缺口"（`:3`）；Development Plan 写"P0–P9 主线完成；T12/安装面补充已完成；P10 未启动"（`:3`）。所以引用它们时只能说"这是 20260829 的历史记录"并标 superseded，不可以说"这是已交付的实现"；实现状态问 §4 的矩阵与 `docs/STATUS.md`，不问这四份。
+**"历史基线"与"已实现"是两个轴，别合并。** 四份文档的状态行自己就标出了差额：Architecture 写"语义基线已完成冻结；实现已推进至 P9/T12，未执行 P10"（`:4`）；UI 写"核心 UI 语义已冻结；P9 已实现主要 UI，部分冻结入口仍记录为后续缺口"（`:4`）；Development Plan 写"P0–P9 主线完成；T12/安装面补充已完成；P10 未启动"（`:4`）。所以引用它们时只能说"这是 20260829 的历史记录"并标 superseded，不可以说"这是已交付的实现"；实现状态问 §4 的矩阵与 `docs/STATUS.md`，不问这四份。
 
 同样地，路径在 `finished/` 只说明"这份计划不再派发新任务"，不说明"它的语义被废止"，也不说明"它仍现行"。判断某条语义是否仍现行，看 `docs/design/04-decision-register.md` 在该主题上登记的最晚裁决，以及有没有显式取代记录；既不看目录，也不看载体等级。
 
@@ -140,14 +140,14 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 
 | 路径（相对节标题所指目录） | 性质 | 唯一职责 | 状态 | 取代关系 |
 | --- | --- | --- | --- | --- |
-| `ADR.md` | memo | 产品原则裁决：Sandbox-First / Native-Immutable / 通用执行 | 现行（:3） | 未被取代；仍是 DRAFT DESIGN，非运行时权威 |
+| `ADR.md` | memo | 产品原则裁决：Sandbox-First / Native-Immutable / 通用执行 | 现行（:3） | 原则未被取代（仍是 DRAFT DESIGN，非运行时权威）；但 `:83` 的 `CORE PATCH BUDGET=0` 字面口号已被 R1–R3 的可判定形态取代（`04-decision-register.md` T6 #1，2026-12-09） |
 | `ARCHITECTURE.md` | memo | 技术架构定稿候选：仅改外部插件与服务装配，不碰宿主源码 | 现行（:3） | 未被取代；待阶段 Gate 实证 |
 | `IMPLEMENTATION-PLAN.md` | memo | 五阶段可执行开发计划，逐任务 TDD 与 Gate 晋级 | 现行（:5） | 未被取代；`:5` 明写 NOT ACTIVATED |
 | `TOOL-ADOPTION-MATRIX.md` | 形状 | 原生工具接入与验证矩阵的静态种子，初始全 PENDING | 现行（:3） | 未被取代；DRAFT / NOT TESTED |
 | `TRANSITION-PLAN.md` | memo | 机制迁移、执行权威与独立交付门禁的草案 | 现行（:7） | 未被取代；`:7` 自述仅为目标设计 |
 | `DELTA-POC-AFTER-B2R.md` | 记录 | B2-R 之后的最小差量 PoC 任务表 | 历史（:3） | 已由 B2R2/IOAXIS/WRITEONLY 收口 |
 | `FORK-POC-RESOLUTION-PROPOSAL.md` | 记录 | Fork 路线复核与契约调整提案的最初判断 | 历史（:3） | 裁决已并入 `ADR.md` |
-| `POC-PLAN.md` | 记录 | PoC 成果接收与差量验证的输入/验收索引 | 历史（:3） | 非第二套实施计划，被 `IMPLEMENTATION-PLAN.md` 取代 |
+| `POC-PLAN.md` | 记录 | PoC 成果接收与差量验证的输入/验收索引 | 历史（:4） | 非第二套实施计划，被 `IMPLEMENTATION-PLAN.md` 取代 |
 
 这套 memo 的权威位置需要精确表述：**用户已裁决方向**（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:3`），但**设计尚未成为运行时权威**（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:7` 明写 "当前机器权威仍由 `dev/engineering/current-authority.json` 指向的不可变 snapshot 决定"）。所以它是"设计需求正本"，不是"当前合同"；当前合同六字段的解析路径见 §10。
 
@@ -262,7 +262,7 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 
 | 路径 | 性质 | 唯一职责 | 状态 | 取代关系 |
 | --- | --- | --- | --- | --- |
-| `docs/STATUS.md` | 记录 | 当前状态总览：日期化快照，非权威源 | 现行（:1） | 未被取代；权威是 graph.yaml + 日志 |
+| `docs/STATUS.md` | 记录 | 当前状态总览：日期化快照，非权威源 | 现行（:1） | 未被取代；权威 = `dev/engineering/current-authority.json` 指针解析结果 + `SESSION_ROUTER_LOG.md` 最新条目（`04-decision-register.md` T12 #37） |
 | `docs/TRIAL-GUIDE.md` | 指南 | 试用候选的安装、验收、回滚与不声称清单（`:1` 的 tag，2026-12-08 时点） | 现行（:1） | 未被取代 |
 | `docs/trial/TRIAL-REPORT.md` | 记录 | trial `.48` 的实测结论表 | 历史（:1） | 被 `TRIAL-GUIDE.md` 的 `.50` 叙述取代 |
 | `docs/reviews/20261120-1700.txt` | 记录 | 外部评审对话转录（PR #765、UTE 方案，base 0.2.2-rc.5，2026-11-20） | 历史（:2） | 外部意见，非仓库裁决 |
@@ -272,7 +272,7 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 | `docs/ideas/IDEA-EB-0001-change-impact-graph.md` | 记录 | 变更影响图的构想 | 现行（:3） | 无执行权威 |
 | `docs/ideas/IDEA-EB-0002-install-internal-io-governance-review.md` | 记录 | 安装期内部 I/O 治理复核的构想 | 现行（:3） | 无执行权威 |
 
-`docs/STATUS.md` 的定位必须原样引用：它是"living 快照，非权威源；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`"（`AGENTS.md:66`）。它的第 1 行就是带日期的 CURRENT 段（2026-12-08 09:35 CST），其下全部是历史快照。**不要从 STATUS 抄数字当设计事实**，它连自己都标明"本段最新，其下各段照留为 dated 历史快照"（`docs/STATUS.md:1`）。
+`docs/STATUS.md` 的定位必须原样引用：它是"living 快照，非权威源"，而权威 = `dev/engineering/current-authority.json` 指针解析结果 + `SESSION_ROUTER_LOG.md` 最新条目（`AGENTS.md:66` 的 STATUS 行 + `04-decision-register.md` T12 #37）。它的第 1 行就是带日期的 CURRENT 段（2026-12-08 09:35 CST），其下全部是历史快照。**不要从 STATUS 抄数字当设计事实**，它连自己都标明"本段最新，其下各段照留为 dated 历史快照"（`docs/STATUS.md:1`）。
 
 `docs/TRIAL-GUIDE.md` 的第一句划定了它的效力："这份文档是给 owner 的一份可执行试用说明，不是发布说明"（`:3`）；`:1` 的标题也写明"可安装、可回滚，不是 release"。它回答"这个 tag 怎么装、装出来是什么、哪些不声称"，不回答"产品是否 proven"；`PRODUCT-PROVEN` 的判据在别处（`docs/TRIAL-GUIDE.md:687-689` 引 `CANDIDATE-REPORT.md` §1.1 与 `VERSION-GATE.md`）。
 
@@ -331,7 +331,7 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 几条容易混淆的相邻关系，逐条钉死：
 
 1. **memo vs 历史基线**：memo 是"用户已裁决方向、设计未成为运行时权威"（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:3`、`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:7`）；四份 20260829 文档是历史基线 + 证据（`AGENTS.md:43`），不是冲突裁决的高位。两者冲突时按决策日期判最晚者，并回到 `docs/design/04-decision-register.md` 的主题行。
-2. **STATUS vs 快照**：STATUS 是快照，快照是文档；六字段权威是另一个东西——`current-authority.json` 指针（`AGENTS.md:47`、`:62`）。
+2. **STATUS vs 快照**：STATUS 是快照，快照是文档；六字段权威是另一个东西——`current-authority.json` 指针（`AGENTS.md:47`、`:71`）。
 3. **TRIAL-GUIDE vs RELEASE-NOTES**：前者是"怎么装、装出什么"，后者是"这个版本对外说什么"。`docs/TRIAL-GUIDE.md:3` 明写自己不是发布说明；`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:1` 对应的是尚未发生的 0.1.6 发布。
 4. **contracts 的两条时间线**：`contracts/` 顶层两份是 P3-T6 结项记录（历史），`contracts/engineering-baseline/` 是稳定 id 的现行分配处。同名目录下两种效力，别整目录贴标签。
 5. **doc-ownership vs 权威序**：前者回答"改了某个源文件该读哪些文档"（`dev/engineering/doc-ownership.yaml:1-16` 的语义段），后者回答"两份文档冲突时谁赢"。一个是提示，一个是裁决。
@@ -370,10 +370,13 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 
 ## 13. `docs/` 顶层其余操作指南（不在必覆盖清单内）
 
-`docs/` 顶层的设计类文档不止前述各族。以下 11 份同属制度或操作文档，一并登记；它们不在任何强制清单上，状态行取各自首行标题。
+`docs/` 顶层的设计类文档不止前述各族。以下 14 份同属制度或操作文档，一并登记；它们不在任何强制清单上，状态行取各自首行标题。
 
 | 路径 | 性质 | 唯一职责 | 状态 | 取代关系 |
 | --- | --- | --- | --- | --- |
+| `docs/AGENTS.md` | 指南 | 文档管理体系的唯一标准正文：分层归属、写作规则、词数预算、反垃圾清单 | 现行（:1） | 未被取代；机器面 `pnpm run docs:check`，扫描范围见 `scripts/doc-standard.scope.json` |
+| `docs/architecture.md` | 指南 | 有序地图：包组合、运行生命周期、宿主 seam、扩展点；改 `packages/` 前先读。中文正文，`architecture.en.md` 为英文对侧（双语对，配对记录 `architecture.i18n.yaml`） | 现行（:1） | 未被取代；只画结构与入口，不写类型定义（→ `docs/subsystems/`）与裁决理由（→ `docs/design/`） |
+| `docs/architecture.en.md` | 指南 | 上一条的英文对侧，结构镜像中文版 | 现行（:1） | 与 `architecture.md` 成对；改一侧必须同改另一侧并重录配对 |
 | `docs/BRANCHING.md` | 指南 | git 分支与发布管理：哪条线承载哪种提交 | 现行（:1） | 未被取代；与 AGENTS 红线同源 |
 | `docs/RELEASE.md` | 指南 | 发布流程（EB4-C）：候选、门禁、收据 | 现行（:1） | 未被取代 |
 | `docs/RECOVERY.md` | 指南 | 恢复流程（EB4-C）：失败后回到可用态 | 现行（:1） | 未被取代 |
