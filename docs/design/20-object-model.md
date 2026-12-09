@@ -110,7 +110,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 
 不变量只有一句：`TeamSessionId = RootSessionId`（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:597-601`）。代码的首字段注释与之一致（`packages/contracts/src/dto/team-session-record.ts:70-72`），binding 表也只存一个 `sessionId`：`team-root` 行的闭合字段是 `schemaVersion`、`kind`、`sessionId`（`packages/contracts/src/dto/session-binding.ts:100-104`），模块注释明确「in a `team-root` binding the `sessionId` IS the TeamSession id; no second field」（`:15-16`）。
 
-由「不 detach、不绑第二个 root、生命周期与 Root Session 历史身份一致」三条理由支撑（冻结 Architecture `:603-607`），派生出一条对对象模型很关键的结论：**TeamSession 不能被「转移」给另一个 root**；跨 root 的复用只能新建 TeamSession。基数约束在写入侧由 `bindFreshTeamRoot` 承担：先读 session-kind（`packages/runtime/root-binding/fresh-root.ts:133-145`），再写/校验 TeamSession 行（`:147-190`）。
+由「不 detach、不绑第二个 root、生命周期与 Root Session 历史身份一致」三条理由支撑（冻结 Architecture `:603-607`），派生出一条对对象模型很关键的结论：**TeamSession 不能被「转移」给另一个 root**；跨 root 的复用只能新建 TeamSession。基数约束在写入侧由 `bindFreshTeamRoot` 承担：先读 session-kind（`packages/runtime/root-binding/fresh-root.ts:133-145`），再写/校验 TeamSession 行（`:147-190`）。这条 id 同一性同时决定了两件易被读错的事：**同一个 Root Session 的所有对话轮次共用这一个 TeamSession**——Team 的寿命是 Root Session 的寿命，不是某一次 turn 的寿命；**cwd / workspace / 工作目录的变更不产生新的 TeamSession，也不产生新的成员身份**，因为身份只锚在 `(rootSessionId, instanceId)` 上（§2.3），而运行期 `workspace` 只在创建期可变、首次 RUNNING 后冻结（§2.4）。
 
 记录形状本身也证明 TeamSession 不持有成员：`TeamSessionRecordDto` 的闭合字段集里没有任何 roster 或成员集合字段（`packages/contracts/src/dto/team-session-record.ts:51-60`），成员集合只能按 `rootSessionId` 在 `member_instances` 上列出（`packages/storage/repositories/member-instances.ts:98-103` 的 `list(rootSessionId)`）。因此「这个 TeamSession 有几个成员」不是 TeamSession 的属性，而是一次查询。
 

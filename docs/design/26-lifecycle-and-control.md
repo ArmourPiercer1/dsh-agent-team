@@ -44,7 +44,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 进入条件：ARCHIVE 只从 SETTLED 迁入，且必须先 quiesce 再耐久提交（Architecture §30.1 `:2103-2130`；`operations.ts:95`）。可执行操作：RESTORE（→ SETTLED）、DISPOSE（→ DISPOSED）。
 
-归档保留 instanceId、成员史、child Session / transcript、上下文与恢复能力，默认 UI 可折叠但不可删除（Architecture `:2073-2085`）。归档过程在关闭准入之后、提交之前持有进程内准入关闭标记；该标记不是耐久状态，进程重启即失效（`packages/runtime/lifecycle/admission-state.ts:33-37`、`:107-121`）。
+归档保留 instanceId、成员史、child Session / transcript、上下文与恢复能力，默认 UI 可折叠但不可删除（Architecture `:2073-2085`）。归档过程在关闭准入之后、提交之前持有进程内准入关闭标记；该标记不是耐久状态，进程重启即失效（`packages/runtime/lifecycle/admission-state.ts:33-37`、`:107-121`）。**授权面与身份面同构**：instance-scoped grant 绑定的是 `MemberInstance` 身份，`RUNNING → ARCHIVED → RESTORE` 恢复的是**同一个** grant，只有 `DISPOSED` 才永久终止它的生效权威（append-only 历史可留作溯源，但不是权威）；因此归档丢的是"能不能产生新工作"，不是"曾经授过什么"（`docs/design/23-permission-layers.md:500`）。
 
 退出条件：RESTORE 只恢复耐久可用性，回到 SETTLED，绝不直接回 RUNNING，也不调用模型、不发 prompt、不起 turn（Architecture §30.2 `:2132-2150`；`operations.ts:96`）。这条禁令有一个具名对象：**Restore 绝不复用宿主 `agents.resume`**（任务分包:1620 的实现要点原文「Restore 绝不 agents.resume」）——恢复是 Team 自己的耐久生命周期边，不是宿主 agent 生命周期的借用；走宿主 resume 会同时带回未经 Team 再准入的运行时实体与旧 turn 上下文，那正是「回到 RUNNING」的另一种写法。
 
@@ -165,7 +165,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 概念上一条请求至少有这些字段：请求身份、根会话身份、请求者实例身份、种类、目标权威、被请求操作的摘要或载荷引用、创建时刻、状态、关联（Architecture §25.2 `:1835-1849`）。其中"目标权威"是这条 leg 的权限地板而不是裁决结果，它回答"最低由谁可签"，不回答"会不会被批准"（§5.3）。"被请求操作的摘要或载荷引用"意味着请求本身不是授权凭证：它携带的是描述与引用，真正的执行仍要在消费点重新过守卫（Architecture §25.3 `:1851-1862`）。
 
-路由决定这条请求落在谁面前：只有蓝图开启评审路由、且宿主选择了评审面时，普通工具 ask 才会开出一个带 leg 的案，leg 指派给 Officer；从未被准入过的 Officer 与"存在但当前不可用"的 Officer 处理不同，后者的 `whenOfficerUnavailable` 才生效，前者无条件 hold（`SKILL.md:143-156`）。hold 是通知：只写一条耐久事实并告知 Leader，不授予也不拒绝任何东西（同处）。
+路由决定这条请求落在谁面前：只有蓝图开启评审路由、且宿主选择了评审面时，普通工具 ask 才会开出一个带 leg 的案，leg 指派给 Officer。**「Officer 不可用」是三态判据，`whenOfficerUnavailable` 只对第一态生效**：其一 **Unavailable**——耐久历史证明该 `officerTemplateId` 曾被合法创建，且当前 member row 生命周期 ∈ {`ARCHIVED`, `DISPOSED`}（或 row 缺失但历史记录仍在），此时按蓝图的 `hold` / `leader` 策略处理；其二 **配置/准入故障**——没有该 Officer 的合法创建记录、同时存在多个活跃同模板实例、或 templateId 不匹配，一律失败关闭为 hold，**不得任选实例，也不得按 Unavailable 自动转交**，这正是"从未被准入过的 Officer 无条件 hold"；其三 **未确认可用性**——crash、无 live agent、正在恢复、暂时不可达等不能证明耐久终态的情况，一律 hold 并带原因 `officer-availability-unconfirmed`，与正常 Busy 不同但**本轮都不自动触发 Leader 接管**（三态全文见 `docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:214-217`；面级口径 `SKILL.md:143-156`）。hold 是通知：只写一条耐久事实并告知 Leader，不授予也不拒绝任何东西（同处）。
 
 零可审 leg 的案不允许停在"假 pending"：终局在一次事务里写出生即终局的 leg 与拒绝（`packages/runtime/control/service.ts:5683-5700`）。请求行以 `status: 'pending'` 耐久落库（`service.ts:2821-2839`）；Leader 的存活通知在锁释放之后发出，属于 liveness 语义，失败不回滚、不伪造裁决（`service.ts:2856-2898`）。
 
@@ -175,7 +175,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 **裁决的四种审阅动作**：allow / deny / escalate / handoff（`tools.ts:1054-1056`）。allow 对这一精确作用域授权恰好一次，由最后一公里守卫在函数体之前消费，不存在长期授权（`SKILL.md:197-201`）；deny 是终态拒绝（`alpha4-permission-governance-spec.md:450-456`）；escalate 关闭本 leg 并上移（`alpha4-permission-governance-spec.md:495-499`）；handoff 把 Leader leg 转给 Leader 本人，原 Officer 失去该案的签署权（`SKILL.md:206-207`）。
 
-**裁决落层的边界。** 裁决改变的是 Team 自有的准入与自治（L1 / L2 / L3），不改变租户硬界；它落在 L0–L4 的哪一层、为什么，层定义见 `23-permission-layers.md`，判定公式见 `25-single-call-permission.md`，本文件都不重述。两条硬边界：裁决本身不等同于工具执行（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1851-1862`），且任何 Team 侧裁决都不能绕过外部硬策略——最终操作仍必须通过宿主的外部硬守卫（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1864-1866`）。
+**裁决落层的边界。** 裁决改变的是 Team 自有的准入与自治（L1 / L2 / L3），不改变租户硬界；它落在 L0–L4 的哪一层、为什么，层定义见 `23-permission-layers.md`，判定公式见 `25-single-call-permission.md`，本文件都不重述。两条硬边界：裁决本身不等同于工具执行（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1851-1862`），且任何 Team 侧裁决都不能绕过外部硬策略——最终操作仍必须通过宿主的外部硬守卫（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1864-1866`）。**所以"最终权威"是两层，不是一个**：**裁决权威**回答"这条 leg 由谁签"——被唤醒的 Officer 或其上的 Leader，先到者赢，`reviewAuthority` 只是权限地板；**执行权威**回答"这次操作能不能真的发生"——永远在宿主外部硬守卫手里，Team 内不存在能覆盖它的裁决。两层不可互相替代：Team 内批了不等于能执行，宿主放行也不等于 Team 已批准（两者都成立才发生效果，缺任一即不发生）。
 
 **裁决时的陈旧判定。** 裁决过程中目标已陈旧则写耐久 `stale-denied` 再抛错（`packages/runtime/control/errors.ts:94`）；外部策略拒绝同样先写耐久 deny（reason `external-policy`）再抛（`errors.ts:104`）；顺序是"先落耐久事实，再向调用者报错"，因此崩溃不会留下悬空的允许。
 
