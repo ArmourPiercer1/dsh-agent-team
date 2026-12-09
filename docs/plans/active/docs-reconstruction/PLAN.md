@@ -34,7 +34,7 @@
 | 词数预算 `doc-budgets.manifest.json` | `scripts/doc-budgets.manifest.json` + `verify-doc-budgets.mjs` | 已落地 |
 | `verify-md-wrap` / `verify-md-links` / `verify-doc-refs` | 同名 `.mjs`，共享 `scripts/doc-standard.scope.json` | 已落地 |
 | `verify-translation-pairing` | `scripts/verify-translation-pairing.mjs` + `translation-pairing.manifest.json` | 已落地 |
-| 门禁汇总（DSH 用 `run-gates.ts` 的 `doc-quick`/`doc-sync`/`i18n`） | 本仓无 `run-gates` 通用框架，用 `pnpm docs:check` 串五条脚本 + 已有 `docs:probe`/`docs:controls` | 已落地（形态不同，能力等价） |
+| 门禁汇总（DSH 用 `run-gates.ts` 的 `doc-quick`/`doc-sync`/`i18n`） | 本仓无 `run-gates` 通用框架，用 `pnpm docs:check` 串六条脚本 + 已有 `docs:probe`/`docs:controls` | 已落地（形态不同，能力等价） |
 | `doc-typecheck`（围栏 ts 块必须编译） | 未复刻；本仓文档几乎不含 ts 示例，且已有 `typecheck` 覆盖源码 | 缺口，见 §5 |
 | 文档站与站点片段门禁（`docs:build`、`verify-doc-site-fragments`、`project-doc-site`） | **不适用**：本仓不发布文档站 | 已声明不适用 |
 | `gen-doc-graphs` / `verify-doc-graphs` | **不适用**：无模块图与依赖图页面 | 已声明不适用 |
@@ -94,7 +94,7 @@
 
 ## 5. 本轮已落地与缺口
 
-**已落地（可复核）**：`docs/AGENTS.md`（1996/2100）、`docs/architecture.md`（1006/2200）+ `.en.md`（760/1200）、`docs/user/index.md`（496/700）+ `.en.md`（371/600）、`docs/i18n/`（README + translation-rules + style-samples）、五条门禁脚本 + 两个清单 + `tests/doc-standard/` 自测、`pnpm docs:check`、根 `AGENTS.md` 的「文档标准」三行。
+**已落地（可复核）**：`docs/AGENTS.md`（1996/2100）、`docs/architecture.md`（1006/2200）+ `.en.md`（760/1200）、`docs/user/index.md`（496/700）+ `.en.md`（371/600）、`docs/i18n/`（README + translation-rules + style-samples）、六条门禁脚本 + 两个清单 + `tests/doc-standard/` 自测、`pnpm docs:check`、根 `AGENTS.md` 的「文档标准」三行。
 
 **本轮同时修掉的历史债**：README 的 6 处硬换行段落已按"一段一物理行"合并；13 处源码注释把已归档计划仍写成 `docs/plans/active/...` 的失效引用已改指 `docs/plans/finished/...`；2 处引用了不存在的路径（宿主树的 `docs/tool-catalog.md`、已删除的 `docs/local-issues/*`）已改写为不冒充本仓路径的表述。
 
@@ -120,7 +120,7 @@
 
 ## 7. 验收判据
 
-- `pnpm run docs:check` 全绿（五条腿：`verify-md-wrap`、`verify-md-links`、`verify-doc-refs`、`verify-doc-budgets`、`verify-translation-pairing`），`node --test tests/doc-standard/*.test.mjs` 全绿。
+- `pnpm run docs:check` 全绿（六条腿：`verify-md-wrap`、`verify-md-links`、`verify-doc-refs`、`verify-design-anchors`、`verify-doc-budgets`、`verify-translation-pairing`），`node --test tests/doc-standard/*.test.mjs` 全绿。
 - `scripts/doc-standard.scope.json` 的 `include` 覆盖本轮新增的全部文件；`legacy` 里剩下的每一条都有 §4 的去向。
 - 盘点产物 `plans.json`／`rest.json` 覆盖 `docs/` 与 `.agents/notes/` 的每个文件（计数对得上 `git ls-files`）。
 - 产品重建的验收不看结构，只看三件套：任取一个主题，`docs/design/` 里能读出唯一一条当前裁决、它的出处、以及被取代的版本与理由。

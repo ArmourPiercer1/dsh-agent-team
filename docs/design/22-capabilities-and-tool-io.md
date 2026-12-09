@@ -76,7 +76,7 @@ export interface DenyEntry { readonly kind: 'deny' }
 
 ### 2.2 值的语义：集合成员关系，没有通配
 
-`teamTools` 的值由 `selectTeamTools` 消费，语义只有两条：`deny` 返回空集；`allow(items)` 按**名字成员关系**过滤，保序、去重，目录里不存在的名字被静默忽略（`packages/tools/src/tool-selector.ts:13-18`、`:33-58`）。没有通配符、没有正则、没有前缀匹配——`allowed.has(tool.name)` 是唯一的判定（同文件 `:44-48`）。
+`teamTools` 的值由 `selectTeamTools` 消费，语义只有两条：`deny` 返回空集；`allow(items)` 按**名字成员关系**过滤，保序、去重，目录里不存在的名字被静默忽略（`packages/tools/src/tool-selector.ts:13-18`、`:34-49`）。没有通配符、没有正则、没有前缀匹配——`allowed.has(tool.name)` 是唯一的判定（同文件 `:44-48`）。
 
 `allow(items: [])` 与 `deny` 在这个消费点上结果相同（都为空集），但两者在优先级链上**不是同一个值**（见 §1.4、§5.2）。
 

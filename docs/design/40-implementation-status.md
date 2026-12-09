@@ -125,7 +125,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 - **IS-20**：设计侧把它列为语义类别"Team-owned ordinary capability policy"，不给键名、取值，也不给它与模板 `capabilities` 的优先关系。代码侧是开放的域到二值映射，`:1682` 的文案只约束键为小写 slug。
 - **IS-21**：特殊之处是设计侧主动声明自己的示例非法（`docs/plans/memo/alpha6-review-separation/alpha6-blueprint-router-wake-rebase-20261103.md:167`）。于是"唯一可照抄的形状"落在作者文档而非设计正本，判未设计而非不符。
 - **IS-22**：两侧描述的是不同层——设计说的是解析期概念键，代码给的是作者面 YAML 键。记"不符"而非"未设计"，因为设计文档把两层混写成了同一个键，这是可指认的相反事实。注释 `:66-72` 明确 `owner` 不是 `MemberIdentity`。
-- **IS-23**：锚点同时给出豁免边界（Leader 豁免、`permissions.default: 'ask'` 不触发），说明该不变量是有意设计的硬约束，只是没有落到任何设计文档。`:1550` 的拒绝码是 `MEMBER_ASK_WITHOUT_CONTROL`。
+- **IS-23**：锚点同时给出豁免边界（Leader 豁免、`permissions.default: 'ask'` 不触发），说明该不变量是有意设计的硬约束，只是没有落到任何设计文档。`packages/domain/blueprint/src/validate.ts:1550` 的拒绝码是 `MEMBER_ASK_WITHOUT_CONTROL`。
 
 ## 3. 三个 envelope 族与判定期读取（IS-24–IS-30）
 
@@ -233,8 +233,8 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 - **IS-56**：实测内容是十二项数组本身与顺序，不是门是否通过。顺序为 `graph-parse`、`kit-home-guard`、`state-freshness`、`temporary-markers`、`append-only-log`、`install`、`eb3-governance`、`blueprint-fence`、`typecheck`、`lint-identities`、`artifacts-at-head`、`census`。凡把 `append-only-log` 排在 `state-freshness` 之前的记载都与这一数组不符。
 - **IS-57/IS-58**：共同定义"11 vs 12"的关系——产品门取 `LEG_ORDER` 的前十一项，`census` 只出现在完整门里。因此"11 条产品 leg、12 条合并门 leg"是同一数组的两个切片，不是两套清单。
 - **IS-59/IS-60**：两个独立事实——指针文件只有一个（两键：`content_digest` 与 `snapshot_version`），快照目录六个版本并存（`as20261025r1`、`as20261026r1`、`as20261102r1`、`as20261105r1`、`as20261105r2`、`as20261109r1`）。指针指向最后一个。
-- **IS-61**：上限常量 `BOUND_BYTES = 1024 * 1024` 在证据守门脚本内（`scripts/eb3-evidence-guard.mjs:82`），本条为静态阅读。
-- **IS-62**：实测内容是"数得出来"这一层——`createTeamTools` 的 spec 数组是同一处的闭合字面量，15 项逐项可读：13 项直接调用字面 spec 函数（`listMembersSpec` 到 `archiveMemberSpec`，函数体自 `:532` 起、`:1380` 止；最后一个 spec 函数声明于 `:1341`），2 项是 `permissionSpec('grant')` 与 `permissionSpec('revoke')` 两次调用，该工厂定义在 `:1516`，工具名 `team_grant_permission` / `team_revoke_permission` 在 `:1526` 由 `verb` 选出。链路一端另有 `packages/runtime/action-router/effects.ts:112` 从 `../admission/actions.js` 导入 `ACTION_NAMES`，`:394` 起逐分支消费。本行不断言任何工具的行为，只断言这 15 个名字在树内可逐一清点。
+- **IS-61**：上限常量 `BOUND_BYTES = 1024 * 1024` 在证据守门脚本内（`scripts/eb3-evidence-guard.mjs:95`），本条为静态阅读。
+- **IS-62**：实测内容是"数得出来"这一层——`createTeamTools` 的 spec 数组是同一处的闭合字面量，15 项逐项可读：13 项直接调用字面 spec 函数（`listMembersSpec` 到 `archiveMemberSpec`，函数体自 `packages/tools/src/tools.ts:532` 起、`:1380` 止；最后一个 spec 函数声明于 `:1341`），2 项是 `permissionSpec('grant')` 与 `permissionSpec('revoke')` 两次调用，该工厂定义在 `:1516`，工具名 `team_grant_permission` / `team_revoke_permission` 在 `:1526` 由 `verb` 选出。链路一端另有 `packages/runtime/action-router/effects.ts:112` 从 `../admission/actions.js` 导入 `ACTION_NAMES`，`:394` 起逐分支消费。本行不断言任何工具的行为，只断言这 15 个名字在树内可逐一清点。
 
 ## 7. 汇总
 

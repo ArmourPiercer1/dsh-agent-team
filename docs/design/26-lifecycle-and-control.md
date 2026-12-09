@@ -24,7 +24,7 @@
 
 ### 1.2 RUNNING
 
-进入条件：ADMIT_WORK 从 CREATED 或 SETTLED 迁入（Architecture §30.3 `:2152-2166`；`operations.ts:93`）。RUNNING 描述逻辑工作活动，不要求把每个底层 micro-step 变成生命周期转换（Architecture `:2055-2059`）。
+进入条件：ADMIT_WORK 从 CREATED 或 SETTLED 迁入（Architecture §30.3 `:2152-2166`；`operations.ts:93`）。RUNNING 描述逻辑工作活动，不要求把每个底层 micro-step 变成生命周期转换（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2055-2059`）。
 
 可执行操作：SETTLE（当前被准入的工作结束）、DISPOSE、以及再次 ADMIT_WORK（同一成员上的叠加工作单元不要求重新走状态机：目标已是 RUNNING 时准入跳过转换，`effects.ts:1227-1249`）。ARCHIVE 在 RUNNING 上不是一条边，而是一个复合过程：quiesce → 提交 SETTLE → 提交 ARCHIVE（两次耐久写，`packages/runtime/lifecycle/archive.ts:14-17`）。
 
@@ -52,7 +52,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 ### 1.5 DISPOSED
 
-进入条件：DISPOSE 可从 CREATED / RUNNING / SETTLED / ARCHIVED 任一非终态进入（`operations.ts:97`）。DISPOSED 是终态：不可恢复、不可接收新工作、不再被当作可恢复运行时实体，但历史 Session / Trajectory 与 Team 台账仍可读（Architecture `:2087-2097`）。
+进入条件：DISPOSE 可从 CREATED / RUNNING / SETTLED / ARCHIVED 任一非终态进入（`operations.ts:97`）。DISPOSED 是终态：不可恢复、不可接收新工作、不再被当作可恢复运行时实体，但历史 Session / Trajectory 与 Team 台账仍可读（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2087-2097`）。
 
 可执行操作：无。任何从 DISPOSED 出发的转换在规则层就被拒（`transitions.ts:54-56`、`:103-107`）。失败态：对 DISPOSED 成员发起委派或归档都会被 `TERMINAL_STATE` 拒绝，这是设计内的终态语义，不是故障。
 
@@ -175,7 +175,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 **裁决的四种审阅动作**：allow / deny / escalate / handoff（`tools.ts:1054-1056`）。allow 对这一精确作用域授权恰好一次，由最后一公里守卫在函数体之前消费，不存在长期授权（`SKILL.md:197-201`）；deny 是终态拒绝（`alpha4-permission-governance-spec.md:450-456`）；escalate 关闭本 leg 并上移（`alpha4-permission-governance-spec.md:495-499`）；handoff 把 Leader leg 转给 Leader 本人，原 Officer 失去该案的签署权（`SKILL.md:206-207`）。
 
-**裁决落层的边界。** 裁决改变的是 Team 自有的准入与自治（L1 / L2 / L3），不改变租户硬界；它落在 L0–L4 的哪一层、为什么，层定义见 `23-permission-layers.md`，判定公式见 `25-single-call-permission.md`，本文件都不重述。两条硬边界：裁决本身不等同于工具执行（Architecture `:1851-1862`），且任何 Team 侧裁决都不能绕过外部硬策略——最终操作仍必须通过宿主的外部硬守卫（Architecture `:1864-1866`）。
+**裁决落层的边界。** 裁决改变的是 Team 自有的准入与自治（L1 / L2 / L3），不改变租户硬界；它落在 L0–L4 的哪一层、为什么，层定义见 `23-permission-layers.md`，判定公式见 `25-single-call-permission.md`，本文件都不重述。两条硬边界：裁决本身不等同于工具执行（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1851-1862`），且任何 Team 侧裁决都不能绕过外部硬策略——最终操作仍必须通过宿主的外部硬守卫（Architecture `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1864-1866`）。
 
 **裁决时的陈旧判定。** 裁决过程中目标已陈旧则写耐久 `stale-denied` 再抛错（`packages/runtime/control/errors.ts:94`）；外部策略拒绝同样先写耐久 deny（reason `external-policy`）再抛（`errors.ts:104`）；顺序是"先落耐久事实，再向调用者报错"，因此崩溃不会留下悬空的允许。
 
@@ -412,7 +412,7 @@ Stop 的表示要先说清属地：它是 Preview 语义，不是最终 release 
 
 ### 9.3 持久化级：CAS 是唯一全程在场的仲裁器
 
-并发正确性被压在"一个域一条写链"上：单 record write 在 resolve 前 durable、域内写串行化、没有跨表事务；多记录写可在任意两个耐久边界之间被崩溃截断，恢复靠重放而不是回滚（`docs/design/28-persistence-and-authority.md:33-36`；`Architecture :1175-1180`）。这决定了并发问题的形状：不存在"要么全做要么全不做"的原子操作，只有一串各自耐久的记录。
+并发正确性被压在"一个域一条写链"上：单 record write 在 resolve 前 durable、域内写串行化、没有跨表事务；多记录写可在任意两个耐久边界之间被崩溃截断，恢复靠重放而不是回滚（`docs/design/28-persistence-and-authority.md:33-36`；`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1169-1182`）。这决定了并发问题的形状：不存在"要么全做要么全不做"的原子操作，只有一串各自耐久的记录。
 
 成员层的条件是代次：`commitTransition` 比较 `expectedActivityVersion` 与 `from`，不匹配报 `RECORD_DUPLICATE` / `cas-mismatch`（`28-persistence-and-authority.md:372-373`）。冷创建是这条链上已披露的残余：seam 没有条件创建原语，冷创建在并发下可能被另一个创建者占位，该残余以 `CORE_SEAM_BLOCKER` 记录且未被 enact（`:160-161`）。"状态先耐久、戳后推进"把 generation 定义成可滞后一格的容错戳而不是写次数（`:357-361`），因此 CAS 失败只说明"调用方基于的耐久状态已过时"，不说明操作非法（`:366-373`）。
 
@@ -426,11 +426,11 @@ Stop 的表示要先说清属地：它是 Preview 语义，不是最终 release 
 
 **冻结语义。** `maxConcurrent` 是"同时处于活动运行 / 占用定义范围内的实例上限"，`maxTotal` 是该 TeamSession 生命周期内从该 template 成功创建的总预算，team 级对所有 template 聚合；配额属于 Team autonomy boundary，human override 不能越过宿主真实资源 / hard limit；并发创建必须以 durable / idempotent 方式避免超额（`Architecture :2219-2235`）。冻结层回答了"两个上界各量什么"，没回答"在什么时刻、对哪些状态计数"。
 
-**第一处并列。** 冻结 §32 要求蓝图至少能表达 per-template `maxTotal`（`Architecture :2219-2220`），当前闭合字段集只有 `maxInstances` 与 `maxConcurrent`（`schema.ts:437`），而 TeamSession 概念上拥有 "quota counters / consumed creation budget"（`Architecture :623`）。冻结句与当前语言面分属不同层：前者是能力要求，后者是已冻结的文档形态；但 `maxInstances`（实例数）与 `maxTotal`（生命周期成功创建总预算）是否同一上界，设计没有裁定 → 【设计空白】（语言形态 ↔ 冻结语义）。后果：生命周期创建预算在当前语言面没有承载字段；不得因 `maxInstances` 存在就推出它就是 `maxTotal`。
+**第一处并列。** 冻结 §32 要求蓝图至少能表达 per-template `maxTotal`（`Architecture :2219-2220`），当前闭合字段集只有 `maxInstances` 与 `maxConcurrent`（`schema.ts:437`），而 TeamSession 概念上拥有 "quota counters / consumed creation budget"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:623`）。冻结句与当前语言面分属不同层：前者是能力要求，后者是已冻结的文档形态；但 `maxInstances`（实例数）与 `maxTotal`（生命周期成功创建总预算）是否同一上界，设计没有裁定 → 【设计空白】（语言形态 ↔ 冻结语义）。后果：生命周期创建预算在当前语言面没有承载字段；不得因 `maxInstances` 存在就推出它就是 `maxTotal`。
 
-**两级与拒绝面。** 配额分 team 与 members 两级，两级各自独立校验（`validate.ts:1657-1668`），因此两级都给出上界时，一次创建要同时落在两个上界内；冻结层把越界定性为创建被拒，而不是运行期降级（`.agents/skills/team-blueprint-authoring/SKILL.md:227-228`）。这定义了"何时拒绝一次创建"，没有定义"两个创建同时到达时哪一次被拒"；拒绝面存在不等于竞争结果被规定，冻结层对此仍只有结果要求（避免 race 超额，`Architecture :2235`）。
+**两级与拒绝面。** 配额分 team 与 members 两级，两级各自独立校验（`validate.ts:1657-1668`），因此两级都给出上界时，一次创建要同时落在两个上界内；冻结层把越界定性为创建被拒，而不是运行期降级（`.agents/skills/team-blueprint-authoring/SKILL.md:227-228`）。这定义了"何时拒绝一次创建"，没有定义"两个创建同时到达时哪一次被拒"；拒绝面存在不等于竞争结果被规定，冻结层对此仍只有结果要求（避免 race 超额，`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2235`）。
 
-**第二处并列。** 操作手册把 `quotas` 整体描述为 creation-time ceilings，超出是创建拒绝而不是运行时降级（`.agents/skills/team-blueprint-authoring/SKILL.md:227-228`），冻结 §32 把 `maxConcurrent` 定义为运行期"活动 / 占用"上限。两者可以同时成立——准入发生在创建时，计数的对象是当时的活动占用——但"活动 / 占用"的计数窗口设计没有给 → 【设计空白】（冻结语义层）：CREATED / SETTLED / ARCHIVED 哪些算占用、在飞创建是否计入、两个并发创建同时读到同一计数时靠什么预留，都没有规定；冻结层只给了"必须 durable / idempotent"的要求（`Architecture :2235`），没有给机制。后果：并发创建是否可能超额不能从设计推导。缺记录不等于"以 `maxInstances` 为唯一上界"，也不等于"超额可接受"。
+**第二处并列。** 操作手册把 `quotas` 整体描述为 creation-time ceilings，超出是创建拒绝而不是运行时降级（`.agents/skills/team-blueprint-authoring/SKILL.md:227-228`），冻结 §32 把 `maxConcurrent` 定义为运行期"活动 / 占用"上限。两者可以同时成立——准入发生在创建时，计数的对象是当时的活动占用——但"活动 / 占用"的计数窗口设计没有给 → 【设计空白】（冻结语义层）：CREATED / SETTLED / ARCHIVED 哪些算占用、在飞创建是否计入、两个并发创建同时读到同一计数时靠什么预留，都没有规定；冻结层只给了"必须 durable / idempotent"的要求（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2235`），没有给机制。后果：并发创建是否可能超额不能从设计推导。缺记录不等于"以 `maxInstances` 为唯一上界"，也不等于"超额可接受"。
 
 **代码证据的位置。** 代码面有一条自称 "documented ruling" 的注释，把 active 定义为 `CREATED|RUNNING` 并计入在飞预留（`packages/runtime/activation/checks.ts:458-462`、`:465-474`），四个拒绝码对应四种越界（`:497-522`）；`docs/` 下没有任何文档给出这条计数定义，因此它是实现证据而不是设计依据，不能填上面两处空白。冻结计划的验收只说 "quota race does not over-create"（`DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:2545`），那是结果不变量，不是计数规则。
 

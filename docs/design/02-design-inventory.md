@@ -3,7 +3,7 @@
 > 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T1 #6、T2 #3 / #17、T9 #10、T11 #12 / #26、T12 #18 / #30–#35。本卷是**文档登记簿**——把每份文档映射到「它回答哪个问题」，只在「某份文件是否权威、某段是否仍是当期口径」这类问题上给裁决；某份文件对应哪些登记行，读 `04-decision-register.md` 的 T 段与 `README.md` 的问答索引。
 手上有一份设计文档、不确定它今天还算不算数时，查这里。每个文件登记四件事：它是什么性质的文档、唯一负责回答哪个问题、现在是现行还是历史、被谁取代或取代了谁。非范围：代码、脚本、`tests/` 与 `dev/agent-workflow/evidence/**` 的证据字节不登记（登记口径见 §0 末）；判断某条设计**内容**该去哪读，用 `README.md` 的问答索引，不用本目录。
 
-判据不是目录名，也不是载体等级。四份 20260829 文档物理上在 `docs/plans/finished/`，按 2026-12-09 裁决只是历史基线 + 证据，不再是语义权威；反过来，`docs/plans/active/` 下也有整目录已经是历史（`AGENTS.md:55` 记明 `alpha5-tool-io-governance/` 与 `unified-baseline-alpha5/` 留存为历史）。所以每行都给出该文件自述状态的行号，并指向 `docs/design/04-decision-register.md` 的主题裁决。
+判据不是目录名，也不是载体等级。四份 20260829 文档物理上在 `docs/plans/finished/`，按 2026-12-09 裁决只是历史基线 + 证据，不再是语义权威；反过来，`docs/plans/active/` 下也有整目录已经是历史（`AGENTS.md:59` 记明 `alpha5-tool-io-governance/` 与 `unified-baseline-alpha5/` 留存为历史）。所以每行都给出该文件自述状态的行号，并指向 `docs/design/04-decision-register.md` 的主题裁决。
 
 ## 0. 登记口径
 
@@ -25,7 +25,7 @@
 - **历史**：其负责的问题已由别处回答，或其所指阶段已关闭；保留为证据与追溯。
 - **部分被取代**：文件整体仍在用，但其中某个面的权威已转移。例如执行计划身份已退役、而其权限语义仍是现行语法契约（`docs/BLUEPRINT-VERSIONS.md:39` 记 v3 就是 "The Alpha.4 authority form"）。
 
-**状态不按目录或载体等级判定**，只按决策日期：同一主题以最晚的显式裁决为准。`docs/plans/finished/` 只是"已归档"这一行政事实（`AGENTS.md:57`）：归档既不使文档自动作废，也不使它继续保有权威；`docs/plans/active/` 是"当期执行"这一行政事实，移出即失效（`AGENTS.md:55`）。
+**状态不按目录或载体等级判定**，只按决策日期：同一主题以最晚的显式裁决为准。`docs/plans/finished/` 只是"已归档"这一行政事实（`AGENTS.md:61`）：归档既不使文档自动作废，也不使它继续保有权威；`docs/plans/active/` 是"当期执行"这一行政事实，移出即失效（`AGENTS.md:59`）。
 
 **路径**一律相对仓库根、无反引号外的修饰；唯一例外是表头写作"路径（相对节标题所指目录）"的表格，列内只写文件名、目录见该节标题；行号按 2026-12-08 回读的仓库现状。**范围**只含设计与制度文档；`dev/agent-workflow/evidence/**` 的证据文件、代码、脚本、`tests/` 不属于本目录。
 
@@ -46,7 +46,7 @@
 
 四份 20260829 文档是**历史基线 + 证据**，不是冲突裁决的等级顶点。它们与后出现的决策冲突时，按 `AGENTS.md:27` 的 last decision wins 判：决策日期晚者胜，载体不设等级；20260829 文档自身没有后续显式取代的论题，回到 `docs/design/04-decision-register.md` 的当前裁决。
 
-最容易误判的一点：它们住在 `finished/` 里，按 2026-12-09 裁决**是历史基线，不是现行权威**，但"历史"不等于"无价值"。归档发生在 2026-10-07（`AGENTS.md:57` 的路径留痕；2026-09-02 active→paused，2026-10-07 随 G8 与 P8-S 一并移入 finished，@ `b5c8d1dab`），是行政整理。它们的对象模型仍是后代文档的出发点与证据；把"历史基线"读成"整份作废"会丢掉追溯依据，把"归档"读成"仍现行"则会绕过更晚的裁决。
+最容易误判的一点：它们住在 `finished/` 里，按 2026-12-09 裁决**是历史基线，不是现行权威**，但"历史"不等于"无价值"。归档发生在 2026-10-07（`AGENTS.md:61` 的路径留痕；2026-09-02 active→paused，2026-10-07 随 G8 与 P8-S 一并移入 finished，@ `b5c8d1dab`），是行政整理。它们的对象模型仍是后代文档的出发点与证据；把"历史基线"读成"整份作废"会丢掉追溯依据，把"归档"读成"仍现行"则会绕过更晚的裁决。
 
 G8 与 P8-S 是唯一的两个例外：它们确实是历史，因为它们的产物（CR-1..CR-14 修复项与 P8-S7 freeze）已经出表，报告本身不自带义务（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:3` 明写"该报告本身不代表所有问题均已修复"；`docs/plans/finished/DSH_Agent_Team_vNext_P8-S_Backend_Closure_Plan_20260831.md:5` 明写"后续 P8-S8/G8-S 按用户裁决未继续派发"）。
 
@@ -56,7 +56,7 @@ G8 与 P8-S 是唯一的两个例外：它们确实是历史，因为它们的�
 
 ## 2. 同目录其余 52 份：逐代际的修复指南与阶段计划
 
-`ls docs/plans/finished/*.md | wc -l` = 58，减去上节 6 份即 52 份。全部为历史，全部不再作为需求来源（`AGENTS.md:57`）。它们不是设计文档，是**逐 PR、逐轮的施工记录**：同一缺陷常有 v1/v2 与"补充轮"两三个版本并存，读旧版会读到已被下一版收窄的口径。
+`ls docs/plans/finished/*.md | wc -l` = 58，减去上节 6 份即 52 份。全部为历史，全部不再作为需求来源（`AGENTS.md:61`）。它们不是设计文档，是**逐 PR、逐轮的施工记录**：同一缺陷常有 v1/v2 与"补充轮"两三个版本并存，读旧版会读到已被下一版收窄的口径。
 
 这 52 份不逐份进主表——它们不承担任何设计权威，逐份展开会让总目录失去分辨力；按代际分组登记如下，每组的名字可在 `ls docs/plans/finished/` 的输出中逐字核对。
 
@@ -128,7 +128,7 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 | `WP-AGENT-EXECUTION-REALM.md` | 阶段设计 | 下一阶段 Agent 执行域的设计稿，未实现未立项 | 现行（:3） | 未被取代；设计稿不构成计划 |
 | `WP-F2-GOAL-DOMAIN-AUTHORITY.md` | 阶段设计 | 下一阶段 F-2 目标域权威的设计稿，未实现 | 现行（:3） | 同上 |
 
-判读要点一：**"现行"不等于"入口"**。现行只说明该文件对它所回答的问题仍是当前文本。当期唯一入口是 `current-implementation-plan.md`、`ALPHA5-SANDBOX-BACKLOG.md`、`TOOL-ACCEPTANCE-MATRIX.md` 三份（`AGENTS.md:20`；`docs/ROUTER_RULES.md:29` 的 §0 当期计划指向段同此口径）。
+判读要点一：**"现行"不等于"入口"**。现行只说明该文件对它所回答的问题仍是当前文本。当期唯一入口是 `current-implementation-plan.md`、`ALPHA5-SANDBOX-BACKLOG.md`、`TOOL-ACCEPTANCE-MATRIX.md` 三份（`AGENTS.md:20`；`docs/ROUTER_RULES.md:39` 的 §0 当期计划指向段同此口径）。
 
 判读要点二：**记录类文件不能当需求**。`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md` 存在不等于 0.1.6 已发布；`docs/plans/active/alpha5-sandbox-first/V016-RC1-GO-NO-GO.md:3` 自己写着 "RECOMMENDATION ONLY. NO TAG, NO RELEASE, NO npm PUBLISH, NO AUTHORITY MOVE."；`WP-*.md` 存在也不等于下一阶段已立项（`docs/plans/active/alpha5-sandbox-first/WP-AGENT-EXECUTION-REALM.md:3` 自述 "DESIGN ONLY — not implemented, not funded, not scheduled"）。
 
@@ -136,7 +136,7 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 
 ## 5. Alpha.5 设计 memo：`docs/plans/memo/alpha5-sandbox-first-20261101/`（8 份）
 
-`AGENTS.md:56` 点名五份为设计需求正本：ADR / ARCHITECTURE / IMPLEMENTATION-PLAN / TOOL-ADOPTION-MATRIX / TRANSITION-PLAN。`ls` 该目录得到 8 个条目——另外三份是 PoC 阶段的历史记录，同目录留存但不在这五份之内。
+`AGENTS.md:60` 点名五份为设计需求正本：ADR / ARCHITECTURE / IMPLEMENTATION-PLAN / TOOL-ADOPTION-MATRIX / TRANSITION-PLAN。`ls` 该目录得到 8 个条目——另外三份是 PoC 阶段的历史记录，同目录留存但不在这五份之内。
 
 | 路径（相对节标题所指目录） | 性质 | 唯一职责 | 状态 | 取代关系 |
 | --- | --- | --- | --- | --- |
@@ -153,7 +153,7 @@ ADR 自带一条与本目录有关的事实：它的三轮审查在第 3 轮返�
 
 `docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:5` 的状态串 "ARCHITECTURE PoC CLOSED / IMPLEMENTATION-READY DESIGN, NOT ACTIVATED" 是这份 memo 最容易被误读的一行：设计已就绪、PoC 已关闭、**实施未激活**。把它读成"计划已批准"会直接越过 `dev/engineering/current-authority.json` 的六字段权威。
 
-`TRANSITION-PLAN.md` 另有一处引用陈旧：其正文引用的旧方案目录 `docs/plans/memo/unified-baseline-alpha5-20261025/` 仍存在，但已不是当期方案（`AGENTS.md:56` 记该目录"留存为历史"）。
+`TRANSITION-PLAN.md` 另有一处引用陈旧：其正文引用的旧方案目录 `docs/plans/memo/unified-baseline-alpha5-20261025/` 仍存在，但已不是当期方案（`AGENTS.md:60` 记该目录"留存为历史"）。
 
 ## 6. 蓝图语法族：版本法、编写环路、随包预设
 
@@ -236,9 +236,9 @@ memo 对产品 id、插件目录名、booking 目录名等问题没有裁决，�
 
 **旧的载体等级序已废止，只剩一套文档权威序**：`AGENTS.md:27` 规定同一主题以最晚决策为准，载体不设等级；`docs/ROUTER_RULES.md` 的旧七级/八级排序（upstream → 四份冻结文档 → 当期计划 → …）按 2026-12-09 裁决失效。执行协议层与设计裁决层互不越权，但两层内部都按最晚者胜。
 
-**§0 的效力范围**要读全：自 Alpha.4 起，当期已验收的阶段计划自带的执行协议优先于 `ROUTER_RULES.md`，被取代的只有与之冲突的条款（模型路由、每任务 ≤3 次、每 Gate 三 reviewer、重审范围）；不因 §0 失效的是 AGENTS 红线、R1–R3、§5 阻塞语义、§6 风险台账、§7 只追加日志、§8.3 git 纪律（`docs/ROUTER_RULES.md:25-39`）。所以"计划优先"不是"协议作废"。
+**§0 的效力范围**要读全：自 Alpha.4 起，当期已验收的阶段计划自带的执行协议优先于 `ROUTER_RULES.md`，被取代的只有与之冲突的条款（模型路由、每任务 ≤3 次、每 Gate 三 reviewer、重审范围）；不因 §0 失效的是 AGENTS 红线、R1–R3、§5 阻塞语义、§6 风险台账、§7 只追加日志、§8.3 git 纪律（`docs/ROUTER_RULES.md:47`）。所以"计划优先"不是"协议作废"。
 
-**contracts 目录整体是历史**：`freeze-confirmation.md` 与 `g3-report.md` 是 P3-T6 的结项记录（`AGENTS.md:63` 记该目录为"contracts v1 冻结确认记录"），它们证明"冻结发生过"，不规定"今天该做什么"。真正仍在服役的是 `engineering-baseline/` 子目录：它是稳定 id 的分配处，18 条 invariant/requirement/acceptance 均带 `proposed-not-ratified`，2 条 idea 带 `idea-no-execution-authority`（`docs/contracts/engineering-baseline/ids.yaml:3-6`）——"已登记"不等于"已批准"。
+**contracts 目录整体是历史**：`freeze-confirmation.md` 与 `g3-report.md` 是 P3-T6 的结项记录（`AGENTS.md:67` 记该目录为"contracts v1 冻结确认记录"），它们证明"冻结发生过"，不规定"今天该做什么"。真正仍在服役的是 `engineering-baseline/` 子目录：它是稳定 id 的分配处，18 条 invariant/requirement/acceptance 均带 `proposed-not-ratified`，2 条 idea 带 `idea-no-execution-authority`（`docs/contracts/engineering-baseline/ids.yaml:3-6`）——"已登记"不等于"已批准"。
 
 **migration 是参考级**：`AGENTS.md` §文档权威序把历史证据与当期需求来源分开，`docs/migration/` 属前者，明写"参考"。它们回答"legacy 当时怎么表现、哪些可复用"，不回答"Team mode 应该怎样"。
 
@@ -272,7 +272,7 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 | `docs/ideas/IDEA-EB-0001-change-impact-graph.md` | 记录 | 变更影响图的构想 | 现行（:3） | 无执行权威 |
 | `docs/ideas/IDEA-EB-0002-install-internal-io-governance-review.md` | 记录 | 安装期内部 I/O 治理复核的构想 | 现行（:3） | 无执行权威 |
 
-`docs/STATUS.md` 的定位必须原样引用：它是"living 快照，非权威源；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`"（`AGENTS.md:62`）。它的第 1 行就是带日期的 CURRENT 段（2026-12-08 09:35 CST），其下全部是历史快照。**不要从 STATUS 抄数字当设计事实**，它连自己都标明"本段最新，其下各段照留为 dated 历史快照"（`docs/STATUS.md:1`）。
+`docs/STATUS.md` 的定位必须原样引用：它是"living 快照，非权威源；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`"（`AGENTS.md:66`）。它的第 1 行就是带日期的 CURRENT 段（2026-12-08 09:35 CST），其下全部是历史快照。**不要从 STATUS 抄数字当设计事实**，它连自己都标明"本段最新，其下各段照留为 dated 历史快照"（`docs/STATUS.md:1`）。
 
 `docs/TRIAL-GUIDE.md` 的第一句划定了它的效力："这份文档是给 owner 的一份可执行试用说明，不是发布说明"（`:3`）；`:1` 的标题也写明"可安装、可回滚，不是 release"。它回答"这个 tag 怎么装、装出来是什么、哪些不声称"，不回答"产品是否 proven"；`PRODUCT-PROVEN` 的判据在别处（`docs/TRIAL-GUIDE.md:687-689` 引 `CANDIDATE-REPORT.md` §1.1 与 `VERSION-GATE.md`）。
 
@@ -309,7 +309,7 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 
 **快照是历史时点，不是可选版本**：目录里已有多份不可变快照，当前指向哪一份由 `dev/engineering/current-authority.json` 的解析结果给出，本文不复述版本号。换指针是受控写入动作，不是读者能选的阅读路径。
 
-**work-package-authorization 有一条指向已消失目录的记录**：`:18-19` 把"Plan of record"写成 `docs/plans/memo/engineering-baseline/{architecture.md,execution-plan.md}` 并 pin 在 `b97ffdafd…`。该目录今天**不存在**（`test -e` 为假）。这条记录仍是 Owner 授权文本的一部分，但它引用的文档只能靠 commit 取回，见 §12。
+**work-package-authorization 有一条指向已消失目录的记录**：`dev/engineering/work-package-authorization.md:18-19` 把"Plan of record"写成 `docs/plans/memo/engineering-baseline/{architecture.md,execution-plan.md}` 并 pin 在 `b97ffdafd…`。该目录今天**不存在**（`test -e` 为假）。这条记录仍是 Owner 授权文本的一部分，但它引用的文档只能靠 commit 取回，见 §12。
 
 **六字段的读取是一条链，不是读一个文件**：`current-authority.json`（两键指针）→ 摘要校验 → `authority-snapshots/<version>.json`（不可变快照）→ 快照内的 `current_contract` 六字段。链上任何一步失败都关闭，不回退（`AGENTS.md:47`）。所以"当前 baseline 是哪一代"没有本地静态答案，只有解析结果；引用 baseline 应给快照版本号（当前快照版本以指针解析结果为准），不要给一个从别处抄来的 SHA 代次。`AGENTS.md` 自己也只引用指针、不保留 SHA 副本（`AGENTS.md:2` 的 `phase-baseline-ref` 注释）。
 
@@ -345,12 +345,12 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 | --- | --- | --- |
 | `docs/plans/memo/engineering-baseline/` | E0/E1 设计正本（`architecture.md`、`execution-plan.md`） | 目录不存在（`test -e` 为假）；仍被 `dev/engineering/work-package-authorization.md:18` 引用 |
 | `dev/agent-workflow/graph.yaml#current_contract` | 六字段的手工维护执行权威 | 2026-10-25 G2 switchover 移除；退役声明 registry.yaml:12-16，术语 glossary:22 |
-| `docs/plans/paused/` 里的 20260829 四份 | 20260829 冻结文档的旧位置 | 2026-10-07 移入 `docs/plans/finished/`（`AGENTS.md:57`、`:60`）；目录现存 4 份 alpha.1 时代文件 |
-| `docs/plans/active/alpha5-tool-io-governance/` | Alpha.5 工具 I/O 治理阶段的计划集 | 目录仍在（4 项），已非当期计划（`AGENTS.md:55`），矩阵仍被 glossary 引 |
-| `docs/plans/active/unified-baseline-alpha5/` | 统一基线阶段的计划载体 | 目录仍在（`current-implementation-plan.md`），已非当期计划（`AGENTS.md:55`） |
-| `docs/plans/memo/unified-baseline-alpha5-20261025/` | 统一基线阶段的设计 memo | 目录仍在，留存为历史（`AGENTS.md:56`）；被 `TRANSITION-PLAN.md` 正文引用 |
-| `references/deepseek-harness/` | 冻结 legacy fork 参考树 | 本环境不存在（`AGENTS.md:68` 记 2026-10-03 复核："`references/` 为 gitignored，环境迁移缺口"） |
-| legacy `packages/team` | legacy Team 的实现包 | 不存在；`AGENTS.md:71` 禁止把它的源码复制进来 |
+| `docs/plans/paused/` 里的 20260829 四份 | 20260829 冻结文档的旧位置 | 2026-10-07 移入 `docs/plans/finished/`（`AGENTS.md:61`、`:64`）；目录现存 4 份 alpha.1 时代文件 |
+| `docs/plans/active/alpha5-tool-io-governance/` | Alpha.5 工具 I/O 治理阶段的计划集 | 目录仍在（4 项），已非当期计划（`AGENTS.md:59`），矩阵仍被 glossary 引 |
+| `docs/plans/active/unified-baseline-alpha5/` | 统一基线阶段的计划载体 | 目录仍在（`current-implementation-plan.md`），已非当期计划（`AGENTS.md:59`） |
+| `docs/plans/memo/unified-baseline-alpha5-20261025/` | 统一基线阶段的设计 memo | 目录仍在，留存为历史（`AGENTS.md:60`）；被 `TRANSITION-PLAN.md` 正文引用 |
+| `references/deepseek-harness/` | 冻结 legacy fork 参考树 | 本环境不存在（`AGENTS.md:72` 记 2026-10-03 复核："`references/` 为 gitignored，环境迁移缺口"） |
+| legacy `packages/team` | legacy Team 的实现包 | 不存在；`AGENTS.md:75` 禁止把它的源码复制进来 |
 | `docs/plans/finished/` 里的 `T12_..._V2_OLD_DSH_PINNED.md` | T12 生产垂直收束计划 | 文件仍在，但文件名自带 `OLD_DSH_PINNED`，其宿主 pin 已过时 |
 | `docs/reviews/20261120-1700.txt` 的 base 声明 | 评审时点 base = 文档 `0.2.2-rc.5` | 文件在，时点已过；不是许可也不是当前基线 |
 
@@ -400,5 +400,5 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 - **快照内容只核了键名**：读过当前快照 JSON 的九个键名与 `current-authority.json` 的两个键值，**没有**核对 `content_digest` 与快照内容是否真的匹配（那要跑 `scripts/current-authority.mjs`，本轮未跑）；六字段的具体值未抄录，因为本目录不复述合同内容。
 - **§13 的 11 份只读了标题行**：`docs/BRANCHING.md`（33 行）、`docs/RELEASE.md`（97 行）、`docs/RECOVERY.md`（91 行）、`docs/INSTALL.md`（650 行）、`docs/INSTALL-COLD-START.md`（190 行）、`docs/DEV-LIVE-OPERATOR-GUIDE.md`（120 行）、`docs/DIAGNOSIS-CALL-CHAIN.md`（148 行）、`docs/PARALLEL-INTEGRATION.md`（304 行）、`docs/PREVIEW-STOP-SEMANTICS.md`（137 行）、`docs/alpha2-capability-completion-code-review.md`（301 行）、`.agents/skills/team-leader-operations/SKILL.md`（292 行）。表中"唯一职责"取自首行标题，未读正文，也未核对它们与 §8 各篇是否有重复条款；两份安装文档的重叠未逐步骤比对。
 - **未运行任何门禁、构建或测试**；本目录自身与 `docs/design/` 各篇的相对链接由集成轮运行 `node scripts/doc-checks.mjs` 核验，不在本卷作者的复核范围内。§11 的分工表是阅读辅助，不是裁决账本；每主题的当前裁决以 `docs/design/04-decision-register.md` 为准，脚本层由谁强制执行（`docs:probe`、`docs:sync`、`ci-pr-gate` 等）未逐条核对。
-- **已知的行号漂移**：`docs/BLUEPRINT-VERSIONS.md:37-38` 的 `validate.ts` 行号三处都已漂移（`:1691`/`:1356`/`:1344` 对源码 `:1776`/`:1357`/`:1345`，偏移 85/1/1，详见 §6）；其余引用按 2026-12-08 回读核对，若仓库继续前进会再次漂移。
-- **两处刻意不下结论**：`TEAM-PRESETS.md` 的 `0.2.2-rc.5` 与 `TEST_METHODS.md` 的 `0.2.0-rc.2` 只登记为"不同用途的两代"，未判定两者是否可以统一到一代；`docs/plans/memo/alpha5-sandbox-first-20261101/` 的"5 份设计正本 + 3 份历史记录"是按 `AGENTS.md:56` 的点名与 `ls` 的 8 个条目对照得出，未逐份判定三份历史记录是否有任何条款仍被引用。
+- **已知的行号漂移**：`docs/BLUEPRINT-VERSIONS.md:37-38` 的 `validate.ts` 行号三处都已漂移（`packages/domain/blueprint/src/validate.ts` 的 `:1691`/`:1356`/`:1344` 对源码 `:1776`/`:1357`/`:1345`，偏移 85/1/1，详见 §6）；其余引用按 2026-12-08 回读核对，若仓库继续前进会再次漂移。
+- **两处刻意不下结论**：`TEAM-PRESETS.md` 的 `0.2.2-rc.5` 与 `TEST_METHODS.md` 的 `0.2.0-rc.2` 只登记为"不同用途的两代"，未判定两者是否可以统一到一代；`docs/plans/memo/alpha5-sandbox-first-20261101/` 的"5 份设计正本 + 3 份历史记录"是按 `AGENTS.md:60` 的点名与 `ls` 的 8 个条目对照得出，未逐份判定三份历史记录是否有任何条款仍被引用。

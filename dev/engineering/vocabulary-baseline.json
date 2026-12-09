@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "afc48fdfa21f0c9c4d36ccae38e5444bca218c9d",
+  "generated_from": "4793e9cc3e0d34458817f8816a93affdf5c63798",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 388,
+        "files": 389,
         "path": 62,
-        "identifier": 1344,
-        "prose": 423,
-        "occurrences": 1829
+        "identifier": 1383,
+        "prose": 424,
+        "occurrences": 1869
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -141,11 +141,15 @@
           "identifier": 14
         },
         "docs/design/03-rejected-designs.md": {
-          "identifier": 24
+          "identifier": 25
         },
         "docs/design/04-decision-register.md": {
-          "identifier": 53,
+          "identifier": 62,
           "prose": 2
+        },
+        "docs/design/05-product-definition.md": {
+          "identifier": 4,
+          "prose": 1
         },
         "docs/design/11-gate-and-verdict-law.md": {
           "identifier": 1
@@ -154,7 +158,7 @@
           "identifier": 4
         },
         "docs/design/20-object-model.md": {
-          "identifier": 23
+          "identifier": 32
         },
         "docs/design/21-blueprint-language.md": {
           "identifier": 7
@@ -172,7 +176,7 @@
           "identifier": 11
         },
         "docs/design/26-lifecycle-and-control.md": {
-          "identifier": 16
+          "identifier": 24
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 29
@@ -184,7 +188,7 @@
           "identifier": 52
         },
         "docs/design/30-host-seams.md": {
-          "identifier": 8
+          "identifier": 16
         },
         "docs/design/40-implementation-status.md": {
           "identifier": 37
@@ -1277,9 +1281,9 @@
       "totals": {
         "files": 381,
         "path": 151,
-        "identifier": 7236,
+        "identifier": 7239,
         "prose": 192,
-        "occurrences": 7579
+        "occurrences": 7582
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1400,7 +1404,7 @@
           "identifier": 5
         },
         "docs/design/04-decision-register.md": {
-          "identifier": 6
+          "identifier": 9
         },
         "docs/design/11-gate-and-verdict-law.md": {
           "identifier": 1
@@ -4465,11 +4469,11 @@
     },
     "RNNN": {
       "totals": {
-        "files": 108,
+        "files": 109,
         "path": 16,
-        "identifier": 1494,
+        "identifier": 1495,
         "prose": 0,
-        "occurrences": 1510
+        "occurrences": 1511
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4510,6 +4514,9 @@
         },
         "docs/TRIAL-GUIDE.md": {
           "identifier": 145
+        },
+        "docs/design/04-decision-register.md": {
+          "identifier": 1
         },
         "docs/plans/memo/unified-baseline-alpha5-20261025/gates/G4-PROMOTION-REVIEW-R2-A-glm.md": {
           "identifier": 4
@@ -5640,6 +5647,18 @@
         "vNext"
       ],
       "files": 2
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "design-set citations now spell the four 20260829 historical files as full repo-relative paths (CANON anchor form), so the vNext/a5sf tokens in those paths are counted per file; no new doctrine uses a marker word",
+      "occurrences": 44,
+      "entries": 9,
+      "markers": [
+        "RNNN",
+        "a5sf",
+        "vNext"
+      ],
+      "files": 6
     }
   ]
 }

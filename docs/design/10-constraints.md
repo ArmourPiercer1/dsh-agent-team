@@ -101,11 +101,11 @@ R1 的四种物理形态仍照旧被枚举（判定实现见 `scripts/verify-zer
 4. **证明无既有 public composition path**；
 5. **分类受影响 feature** → 停掉该 feature。
 
-锚点 `docs/ROUTER_RULES.md`:190。第 4 步是这条判据的重心：它要求先证明"现有公开面确实拼不出来"，而不是"我没找到"。少了这一步，"我觉得得改 upstream"就变成了对 R1 的绕过。
+锚点 `docs/ROUTER_RULES.md`:206。第 4 步是这条判据的重心：它要求先证明"现有公开面确实拼不出来"，而不是"我没找到"。少了这一步，"我觉得得改 upstream"就变成了对 R1 的绕过。
 
 R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须改宿主源码才有救"，R3 说"这里不改宿主源码、用整体替换顶上，但替换是债，退出条件写清楚"。一个 fork 若写不出退出条件，它不是被批准的方案，而是一笔丢了发票的债。
 
-停掉 feature 之后仍有继续空间：不阻塞 Gate 出口判据的 `CORE_SEAM_BLOCKER` 不单独停下来等用户——按 §5.1 记录、停掉受影响 feature 后，继续其他不受影响的任务，并入下一次用户汇报（`docs/ROUTER_RULES.md`:237）。
+停掉 feature 之后仍有继续空间：不阻塞 Gate 出口判据的 `CORE_SEAM_BLOCKER` 不单独停下来等用户——按 §5.1 记录、停掉受影响 feature 后，继续其他不受影响的任务，并入下一次用户汇报（`docs/ROUTER_RULES.md`:253）。
 
 ### 2.4 固定格式：七项必填
 
@@ -113,7 +113,7 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 
 > 按固定格式输出（seam 名、Host SHA、Required behavior、Observed public behavior、Minimal reproduction、Affected invariant、可能的 upstream generic seam proposal）
 
-锚点 `docs/ROUTER_RULES.md`:190。七项的排列不是随意的，它对应一条完整的举证链：
+锚点 `docs/ROUTER_RULES.md`:206。七项的排列不是随意的，它对应一条完整的举证链：
 
 | # | 字段 | 它回答什么 |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 | 在 Team 仓库里放一个 host 的 pristine clone | 那是测试运行时（`AGENTS.md`:44 的 `tests/` 行），不是被改写的 host | `docs/TEST_METHODS.md`:11 |
 | 用 `--exclude <name>` 跳过目录 basename | 扫描范围参数，用于避免 fixture 树自匹配 | `:164` 起 |
 | 组合层的 `cordis.patch.yml` | 配置补丁落在 profile 侧，不写 host 源码 | `AGENTS.md`:6 的"外部插件 + 公开 seam" |
-| 给 upstream 提 issue / 提 PR | 提案不是 patch；约束禁的是在本仓内 patch upstream | `docs/ROUTER_RULES.md`:37 |
+| 给 upstream 提 issue / 提 PR | 提案不是 patch；约束禁的是在本仓内 patch upstream | `docs/ROUTER_RULES.md`:206 |
 | 关掉一行上游、插入 Team 行并登记退出条件 | 这是 R3 的合规形态（mode B），不是 R1 违反 | `cordis.patch.yml`:49-50、`dev/engineering/forked-upstream-plugins.yaml` |
 | Member 隔离域里 shadow `fs`/`subprocess`/`web`/`terminals` | 公开 `isolate` seam，宿主文件未动，且已登记 | `packages/runtime/team-services/src/install.ts`:499 |
 
@@ -152,11 +152,11 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 
 `AGENTS.md`:6 的措辞是"阻塞（`CORE_SEAM_BLOCKER`），不是待办"。这个区分有三层实际后果：
 
-1. **优先级不同**。待办可以排期，阻塞必须**停掉受影响 feature**（`docs/ROUTER_RULES.md`:190）。待办允许"先做别的、以后再说"；阻塞不允许把 feature 挂在半成品状态继续往下推。
+1. **优先级不同**。待办可以排期，阻塞必须**停掉受影响 feature**（`docs/ROUTER_RULES.md`:253）。待办允许"先做别的、以后再说"；阻塞不允许把 feature 挂在半成品状态继续往下推。
 2. **举证责任不同**。待办只需要一句描述；阻塞需要七项举证 + "不改宿主时最好的替代"（`OWNER-DECISIONS-20261207.md`:6）。
 3. **可解除性不同**。阻塞的解除需要用户介入或上游补齐 seam；待办只需自己动手。把它写成待办，等于把一个需要外部条件的判断伪装成内部工作量。
 
-若把"不改宿主"读成"待办"，最常见的退化路径是：先 patch 一下让测试变绿，再承诺以后改。这条路径在物理上被 C1–C3 拦住，在叙述上被"禁止在 Team 仓库内 patch upstream"拦住（`docs/ROUTER_RULES.md`:37）。趁着阻塞叙事退化的第二条路径是"反正允许 fork"：R3 登记表就是为这条路径准备的——不登记的替换是红，登记了却没人用的也是红。
+若把"不改宿主"读成"待办"，最常见的退化路径是：先 patch 一下让测试变绿，再承诺以后改。这条路径在物理上被 C1–C3 拦住，在叙述上被"禁止在 Team 仓库内 patch upstream"拦住（`docs/ROUTER_RULES.md`:206）。趁着阻塞叙事退化的第二条路径是"反正允许 fork"：R3 登记表就是为这条路径准备的——不登记的替换是红，登记了却没人用的也是红。
 
 ### 2.7 机器证明的边界
 
@@ -238,17 +238,17 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 | --- | --- | --- | --- | --- |
 | A-01 | host 树保持 clean（R1），能力经外部插件 + 公开 seam | `AGENTS.md`:6 | 全自动 | `scripts/verify-zero-core.mjs` C1a–C5（不在门禁腿内） |
 | A-02 | 需 host 源码改动 = 阻塞，不是待办 | `AGENTS.md`:6 | 无自动判定 | 语义判断；物理痕迹由 A-01 覆盖 |
-| A-03 | `CORE_SEAM_BLOCKER` 七项固定格式 | `docs/ROUTER_RULES.md`:190 | 无自动判定 | 无解析器；reviewer 对照七项 |
-| A-04 | 五种 patch upstream 手段全禁（R1） | `AGENTS.md`:50 | 全自动 | `verify-zero-core.mjs` C1a/C1b/C2/C3 |
-| A-05 | 禁 import/使用 upstream 私有/内部 API（R2），每个发货包须有 C4 断言 | `AGENTS.md`:50 | 全自动 | `verify-zero-core.mjs` C4a–C4c + `--require-coverage`（需 `--plugin`） |
-| A-06 | 禁 vendored 改版；禁 Team patch 进 host 树 | `AGENTS.md`:50 | 部分 | C5 需人工先抓 status/diff 快照 |
+| A-03 | `CORE_SEAM_BLOCKER` 七项固定格式 | `docs/ROUTER_RULES.md`:206 | 无自动判定 | 无解析器；reviewer 对照七项 |
+| A-04 | 五种 patch upstream 手段全禁（R1） | `AGENTS.md`:79 | 全自动 | `verify-zero-core.mjs` C1a/C1b/C2/C3 |
+| A-05 | 禁 import/使用 upstream 私有/内部 API（R2），每个发货包须有 C4 断言 | `AGENTS.md`:9 | 全自动 | `verify-zero-core.mjs` C4a–C4c + `--require-coverage`（需 `--plugin`） |
+| A-06 | 禁 vendored 改版；禁 Team patch 进 host 树 | `AGENTS.md`:79 | 部分 | C5 需人工先抓 status/diff 快照 |
 | A-07 | 需改 host 时须给"不改 host 的最好替代" | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 | 无自动判定 | 散文规则 |
 | A-08 | 六条核心不变量（I/O 上界 ⊆ 天花板 ∩ 限制等） | `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:16-26 | 无自动判定 | host-free 臂逐条钉，无腿按名判 |
 | A-09 | 审批只决定是否执行，不改写硬上界 | 同上 `:18` | 无自动判定 | host-free 臂 + 评审 |
 | A-10 | 不可用即拒绝（`ENFORCEMENT_UNAVAILABLE` 等） | 同上 `:19-20` | 无自动判定 | 运行时路径产出，无腿解析该码 |
-| A-11 | 无第二权威 / 第二 launcher / 第二策略编译器 | `AGENTS.md`:22 | 部分 | `state-freshness` 判 `TWO_CURRENT_AUTHORITY` |
+| A-11 | 无第二权威 / 第二 launcher / 第二策略编译器 | `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:21-22 | 部分 | `state-freshness` 判 `TWO_CURRENT_AUTHORITY` |
 | A-12 | 历史绿 ≠ 新验收 | 同上 `:26` | 无自动判定 | 叙述行为 |
-| A-13 | CONDITIONAL 不得改写为 PASS | 同上 `:44-57` | 无自动判定 | 表格文本状态无解析器 |
+| A-13 | CONDITIONAL 不得改写为 PASS | 同上 `:54-57` | 无自动判定 | 表格文本状态无解析器 |
 | A-14 | 明列的不在范围的放宽项不得放宽 | 同上 `:326-328` | 无自动判定 | "是否构成放宽"需人判 |
 
 A 类的结构值得注意：自动化率最低的一类，恰好是产品语义最重的一类。三条全自动（A-01/A-04/A-05）判的全是**host 树的物理痕迹与 import 面**（R1 与 R2）；九条无自动判定里，A-08 到 A-14 全部来自当期计划的核心不变量与阶段路线，判的是"这条工程断言是否仍然成立"。R3 的登记面不新增条目：它判的是 A-01 的"整体替换"形态是否被认领，红码落在同一支脚本的 `FORK_REGISTER_*`。
@@ -263,12 +263,12 @@ A 类的结构值得注意：自动化率最低的一类，恰好是产品语义
 | B-04 | gated 历史禁 force-push | `AGENTS.md`:53 | 无自动判定 | 仓库无 pre-receive 钩子 |
 | B-05 | 冻结分支与冻结锚点不得移动 | `AGENTS.md`:43、`:51` | 无自动判定 | 每轮 `git ls-remote` 人工复核 |
 | B-06 | 不得重写 legacy 历史 | `AGENTS.md`:52 | 无自动判定 | `append-only-log` 不覆盖 legacy |
-| B-07 | 落后 master 时在草稿态 update-branch（C2） | `docs/ROUTER_RULES.md`:279 | 无自动判定 | 草稿态不同步不会红 |
-| B-08 | Ready 后禁 push（head 冻结） | `docs/ROUTER_RULES.md`:280 | 全自动 | `pr-settlement-gate` 判 settlement 覆盖 head |
-| B-09 | 一次只做一个状态切换 | `docs/ROUTER_RULES.md`:281 | 无自动判定 | 判定丢失无因果脚本 |
-| B-10 | 三上下文同 head success + CLEAN + squash + 钉 SHA | `docs/ROUTER_RULES.md`:282 | 全自动 | `ci-required` 聚合腿 |
-| B-11 | 禁五种"为省时而绕过" | `docs/ROUTER_RULES.md`:283 | 部分 | `ci-defer-full` 有面；其余四项无检查 |
-| B-12 | 单 PR 墙钟上限 2 小时 | `docs/ROUTER_RULES.md`:284 | 无自动判定 | 无计时器 |
+| B-07 | 落后 master 时在草稿态 update-branch（C2） | `docs/ROUTER_RULES.md`:295 | 无自动判定 | 草稿态不同步不会红 |
+| B-08 | Ready 后禁 push（head 冻结） | `docs/ROUTER_RULES.md`:296 | 全自动 | `pr-settlement-gate` 判 settlement 覆盖 head |
+| B-09 | 一次只做一个状态切换 | `docs/ROUTER_RULES.md`:297 | 无自动判定 | 判定丢失无因果脚本 |
+| B-10 | 三上下文同 head success + CLEAN + squash + 钉 SHA | `docs/ROUTER_RULES.md`:292 | 全自动 | `ci-required` 聚合腿 |
+| B-11 | 禁五种"为省时而绕过" | `docs/ROUTER_RULES.md`:299 | 部分 | `ci-defer-full` 有面；其余四项无检查 |
+| B-12 | 单 PR 墙钟上限 2 小时 | `docs/ROUTER_RULES.md`:300 | 无自动判定 | 无计时器 |
 
 B-08 与 B-10 是 B 类唯二的全自动条目，两条都落在**PR 元数据**上：settlement 是否覆盖当前 40-hex head、三个必需上下文是否在同一 head 上 success。其余十条要么对象是远端配置（B-02/B-04），要么对象是时间与顺序（B-09/B-12），仓库内没有可读证据面。
 
@@ -294,7 +294,7 @@ C-01 的判法是"字节前缀等式"：旧内容必须是新内容的字节前�
 | 编号 | 约束要点 | 来源锚点 | 自动判定 | 判定工具/依赖 |
 | --- | --- | --- | --- | --- |
 | D-01 | ~~八级文档权威序~~ **已废止（2026-12-09 owner 裁决）**：同一主题以最晚出现的那一次决策为准，载体不设等级、自称冻结不构成例外（当前形态见 `docs/design/04-decision-register.md` T12 #1–#9） | `AGENTS.md`:25-47、`:45`（冲突处理程序四步） | 无自动判定 | 无脚本可判「哪份更晚」；判不了 = §3 OPEN 并升级 owner，不得按便利选一份 |
-| D-02 | 当期计划优先（`ROUTER_RULES` §0） | `docs/ROUTER_RULES.md`:25-39 | 无自动判定 | 同上 |
+| D-02 | 当期计划优先（`ROUTER_RULES` §0） | `docs/ROUTER_RULES.md`:35-49 | 无自动判定 | 同上 |
 | D-03 | 当前合同 = 两键指针 + 不可变快照 | `AGENTS.md`:47、`:67` | 全自动 | `state-freshness` 腿 Q1–Q8 |
 | D-04 | 禁指针与 `graph.yaml#current_contract` 并存 | `scripts/current-authority.mjs`:63 | 全自动 | `state-freshness` 红码 `TWO_CURRENT_AUTHORITY` |
 | D-05 | 指针写唯一入口 `switch-authority` | `dev/engineering/README.md`:32-38 | 全自动 | `state-freshness` + `docs:probe` 判 `phase-*` |
@@ -306,7 +306,7 @@ C-01 的判法是"字节前缀等式"：旧内容必须是新内容的字节前�
 | D-11 | 禁用词：Camel 形式的 member 标识 | `docs/CONVENTIONS.md`:62-64 | 全自动 | `docs:probe` + `docs:sync --check` |
 | D-12 | memo 顶部必须有 dated banner | `AGENTS.md`:56 | 无自动判定 | 无腿或脚本判；`scripts/check-temporary-markers.mjs`:22-28 的 memo 豁免 (b) 只跳过路径扫描，不要求 dated banner |
 | D-13 | 标识唯一 + 引用可解析 | `docs/CONVENTIONS.md`:84-96 | 全自动 | `docs:probe` 判 `id-uniqueness`（`scripts/docs-probe.mjs`:223） |
-| D-14 | 计划缺项先补计划，禁口头约定替代 | `docs/ROUTER_RULES.md`:39 | 无自动判定 | 无解析器 |
+| D-14 | 计划缺项先补计划，禁口头约定替代 | `docs/ROUTER_RULES.md`:49 | 无自动判定 | 无解析器 |
 | D-15 | 文档是快照而非权威，冲突当轮修正 | `AGENTS.md`:91 | 无自动判定 | `docs:sync` 只判可推导视图一致 |
 | D-16 | `AGENTS.md` 不保留 SHA 副本 | `AGENTS.md`:1-2、`:22` | 全自动 | `state-freshness` Q6 判 `phase-baseline-ref`（`scripts/ci-pr-gate.mjs`:424-432） |
 
@@ -324,7 +324,7 @@ D 类的 10 条全自动分落在三个判定面上：权威指针三脚本—�
 | E-06 | refused 双向校验（说了没拒 / 拒了没说） | `scripts/ci-pr-gate.mjs`:1412-1432 | 全自动 | `--check-transcript` |
 | E-07 | refused 合法仅当显式 `--allow-refused <leg>` | `scripts/ci-pr-gate.mjs`:692-699 | 全自动 | 策略表外的 leg 不能声明 |
 | E-08 | refused 在最终裁决里折算为 fail | `scripts/ci-pr-gate.mjs`:692-699 | 全自动 | 折算后计数核对 |
-| E-09 | 四裁决词表（通过/补充/阻塞/投机通过） | `docs/ROUTER_RULES.md`:143-152 | 无自动判定 | 评审结论无解析器；台账靠人记 |
+| E-09 | 四裁决词表（通过/补充/阻塞/投机通过） | `docs/ROUTER_RULES.md`:160-167 | 无自动判定 | 评审结论无解析器；台账靠人记 |
 | E-10 | census 默认可选、`--full` 下必需 | `scripts/ci-pr-gate.mjs`:189 | 全自动 | `OPTIONAL_BY_DEFAULT` |
 | E-11 | transcript 文件名的净化规则 | `scripts/ci-pr-gate.mjs`:774-786 | 全自动 | `--self-test` 自测不安全路径 |
 | E-12 | 证据单文件 1 MiB 上限 | `scripts/eb3-evidence-guard.mjs`:82 | 全自动 | `eb3-evidence-guard` exit 1 |
@@ -367,7 +367,7 @@ pristine 运行时落在 `tests/deepseek-harness-test-use`；另有两条同时�
 
 端口族 = `3180-3199`、`3491-3500`、`13000-13099`（唯一来源是 `tests/paths.mjs` 的 `TEST_PORT_RANGES`）；`3080` 禁用。
 `3180` 永不租给 World，留给手动启动与 kit；`DSH_HOME` 必须在工作区内，这是 workspace-write 的硬约束。
-（`docs/TEST_METHODS.md:14`、`:5`）
+（`docs/TEST_METHODS.md:14`、`:13`）
 
 ### 4.7 G · 等待与协作纪律（12 条）
 
@@ -377,8 +377,8 @@ pristine 运行时落在 `tests/deepseek-harness-test-use`；另有两条同时�
 | G-02 | sleep 时长按被等任务的实际复杂度 | `AGENTS.md`:59 | 无自动判定 | 同上 |
 | G-03 | 醒后检查任务实际落点 | `AGENTS.md`:59 | 无自动判定 | 同上 |
 | G-04 | 禁"本轮无进展"式短轮次 | `AGENTS.md`:60 | 无自动判定 | 同上 |
-| G-05 | 同一 PR 连续 3 轮 review 未收敛 → 阻塞 | `docs/ROUTER_RULES.md`:34、`:119` | 无自动判定 | 无轮次计数脚本 |
-| G-06 | 评审独立性：审查者不得参与本 PR 实现 | `docs/ROUTER_RULES.md`:35 | 无自动判定 | settlement 只判覆盖，不判身份 |
+| G-05 | 同一 PR 连续 3 轮 review 未收敛 → 阻塞 | `docs/ROUTER_RULES.md`:44、`:129` | 无自动判定 | 无轮次计数脚本 |
+| G-06 | 评审独立性：审查者不得参与本 PR 实现 | `docs/ROUTER_RULES.md`:150-152 | 无自动判定 | settlement 只判覆盖，不判身份 |
 | G-07 | 不得自行关闭用户 issue | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:490 | 无自动判定 | GitHub 侧无检查 |
 | G-08 | 会话/子任务开始必读三份文档（含 workflow 代理） | `AGENTS.md`:16 | 无自动判定 | 无痕迹可检 |
 | G-09 | 文件所有权：每个任务只有一个 writer | `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`:315-324 | 无自动判定 | 无 CODEOWNERS 式检查 |
@@ -494,7 +494,7 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 
 ## 6. 证据边界
 
-1. **v4 报告的锚点行号与本卷基线有系统性漂移，本文未复现 v4 的原始行号。** 例：`AGENTS.md` 红线首条 v4 引 `:52`，本卷引 `:50`；目录表的 `docs/plans/active/` 行 v4 引 `:34`，本卷引 `:30`；`docs/ROUTER_RULES.md` 的 PR 协议区 v4 引 `:281-284`，本卷引 `:279-284`。凡与 v4 不一致处，本卷一律按 `CANON.md` §8 声明的行号快照取，逐条回读过一次。
+1. **v4 报告的锚点行号与本卷基线有系统性漂移，本文未复现 v4 的原始行号。** 例：`AGENTS.md` 红线首条 v4 引 `:52`，本卷引 `:50`；目录表的 `docs/plans/active/` 行 v4 引 `:34`，本卷引 `:30`；`docs/ROUTER_RULES.md` 的 PR 协议区 v4 引 `:281-284`，本卷引 `:292-300`。凡与 v4 不一致处，本卷一律按 `CANON.md` §8 声明的行号快照取，逐条回读过一次。
 2. **A-07 的"最好的替代"只在两处读到。** `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 与当期计划 `:14-26`，未在第三处复核其完整措辞。
 3. **E-17 的约束原文引自脚本注释。** `§8.5.1`–`§8.5.5` 的规范正文不在本仓库，只在 `scripts/pr-settlement-gate.mjs`:194-197 以注释形式被引用；其正本位置未能定位。
 4. **D-11 的禁用词未逐字复写。** 逐字形式在 `docs/CONVENTIONS.md`:62-64，并由机器读表强制；本文只陈述到"Camel 形式的 member 标识"这一层。`docs/terminology.md` 的机器读表本身未打开核对。
@@ -507,5 +507,5 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 11. **未核对 `packages/tools` 与产品侧的 15 个工具实现。** 本文不需要该数字；若读者需要工具面约束，见 `22-capabilities-and-tool-io.md`。
 12. **A-06 的"vendored 副本"无独立扫描面。** 五种 patch 手段中第五种（vendored 改版）在 `scripts/verify-zero-core.mjs` 里没有对应检查项；本文据此说它有机器面缺口，这一判断依据的是脚本头部列举的 C1–C5 不含该面，而非发现了某个被禁用的检查。
 13. **R3 登记表的"退出条件"是声明，不是验证。** `dev/engineering/forked-upstream-plugins.yaml` 的每条退出条件都由人写成散文，扫描器只判它非空且不是 `none`/`n/a`/`tbd`（`scripts/verify-zero-core.mjs`:737）；"这个退出条件是否真的可达"仍是 reviewer 的判断面，没有任何机器读得懂那句英文。
-14. **旧 token 只活在冻结层、历史条目与代码注释里，不在生效表述里。** 改写面 = 规范性/读者面：`AGENTS.md`:6、`docs/ROUTER_RULES.md`:37、`docs/design/**`、根 `README.md`、`docs/CONVENTIONS.md`:80、`docs/INSTALL.md`:19、`docs/RELEASE.md`、`docs/TEST_METHODS.md`:142、`docs/PREVIEW-STOP-SEMANTICS.md`:8、`docs/RECOVERY.md`:91、`docs/TRIAL-GUIDE.md`:291、7 个 `packages/*/README.md` 与根 `package.json:5` 的包描述；这些位置只把旧 token 用作「已退役」的引用。原样保留面 = `docs/plans/**`（含 ADR §D6 的 `:83`）、`docs/STATUS.md` 的 dated 条目、`dev/agent-workflow/**`、`docs/trial/**`、`docs/repairs/**`、`docs/contracts/**`、`docs/alpha2-capability-completion-code-review.md`，以及 `packages/**/src`、`tests/**`、`scripts/**` 里的注释。截至 2026-12-09 全仓仍有 1813 个文件带该 token（`dev/agent-workflow/**` 1624、`docs/**` 96、`tests/**` 68、`packages/**` 22、`scripts/**` 1，`.github/**` 0）。**没有做全仓替换**：其中绝大多数是证据与历史，删改等于改写记录；代码注释不构成放行依据（判红的是 `scripts/verify-zero-core.mjs` 与 `AGENTS.md`:50 的红线），逐条改写只会把教义变更混进实现改动里。
+14. **旧 token 只活在冻结层、历史条目与代码注释里，不在生效表述里。** 改写面 = 规范性/读者面：`AGENTS.md`:6、`docs/ROUTER_RULES.md`:47、`docs/design/**`、根 `README.md`、`docs/CONVENTIONS.md`:80、`docs/INSTALL.md`:19、`docs/RELEASE.md`、`docs/TEST_METHODS.md`:142、`docs/PREVIEW-STOP-SEMANTICS.md`:8、`docs/RECOVERY.md`:91、`docs/TRIAL-GUIDE.md`:291、7 个 `packages/*/README.md` 与根 `package.json:5` 的包描述；这些位置只把旧 token 用作「已退役」的引用。原样保留面 = `docs/plans/**`（含 ADR §D6 的 `:83`）、`docs/STATUS.md` 的 dated 条目、`dev/agent-workflow/**`、`docs/trial/**`、`docs/repairs/**`、`docs/contracts/**`、`docs/alpha2-capability-completion-code-review.md`，以及 `packages/**/src`、`tests/**`、`scripts/**` 里的注释。截至 2026-12-09 全仓仍有 1813 个文件带该 token（`dev/agent-workflow/**` 1624、`docs/**` 96、`tests/**` 68、`packages/**` 22、`scripts/**` 1，`.github/**` 0）。**没有做全仓替换**：其中绝大多数是证据与历史，删改等于改写记录；代码注释不构成放行依据（判红的是 `scripts/verify-zero-core.mjs` 与 `AGENTS.md`:50 的红线），逐条改写只会把教义变更混进实现改动里。
 15. **C4a 的测试运行时例外只核到当前唯一实例。** 例外判据（测试段 + 目标落在 `tests/deepseek-harness-test-use` 内）由 `scripts/verify-zero-core.mjs`:414-425 给出，当前树上命中 1 个文件 6 条 import；是否有别的分支或分支外工作树存在同类但不满足判据的形状，未核。

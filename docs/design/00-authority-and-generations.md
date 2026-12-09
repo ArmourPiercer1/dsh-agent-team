@@ -115,7 +115,7 @@
 
 - **台账**：`04-decision-register.md` §2 的逐主题表；判不了的进 §3。
 - **旧处的标注**：只加 superseded 标记与指针，不改写历史正文；冻结与只追加边界见 §5。
-- **冲突理由**：写进台账同行的「被取代的历史版本」列；执行侧的冲突仍按协议记入执行日志（`docs/ROUTER_RULES.md:19`）。
+- **冲突理由**：写进台账同行的「被取代的历史版本」列；执行侧的冲突仍按协议记入执行日志（`docs/ROUTER_RULES.md:29`）。
 - **两条禁令**（`AGENTS.md:45`）：不得按实现便利选一份；不得两处都留着当"两种口径"。
 
 ### 2.5 没有执行器
@@ -130,7 +130,7 @@
 
 - **协议侧**：`docs/ROUTER_RULES.md` 只规定四件事（`docs/ROUTER_RULES.md:7-8`）；其 §0 是**范围受限**的取代——当期已验收计划自带的执行协议优先于协议默认条款（`docs/ROUTER_RULES.md:37`、`:41`），未被计划覆盖处继续适用（`:49`），红线与 R1–R3 不被取代（`:47`）。
 - **测试侧**：`docs/TEST_METHODS.md` 约束测试用哪棵树、DSH_HOME 放哪里、端口族、测试后必须复核什么；它不放宽上层约束，也不生产产品语义。
-- **legacy 侧**：legacy 代码与 `docs/migration/` 是证据与参考，不是需求来源；legacy Team SessionEvent 词汇不得成为 Team mode 的对象模型权威（`AGENTS.md:76` 红线）。
+- **legacy 侧**：legacy 代码与 `docs/migration/` 是证据与参考，不是需求来源；legacy Team SessionEvent 词汇不得成为 Team mode 的对象模型权威（`AGENTS.md:80` 红线）。
 
 ---
 
@@ -292,7 +292,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 ### 5.2 `docs/plans/memo/**`
 
-性质：阶段设计/选型 memo 集（tracked）；现期是 `alpha5-sandbox-first-20261101/` 的五份设计正本，`AGENTS.md:56` 要求各文件顶部带 dated banner；当前五份正本中仅 ARCHITECTURE 带日期（标题 `2026-11-03`）。目录里实有 8 份 `.md`：五份正本加三份历史件（`docs/plans/memo/alpha5-sandbox-first-20261101/DELTA-POC-AFTER-B2R.md:40`、`docs/plans/memo/alpha5-sandbox-first-20261101/FORK-POC-RESOLUTION-PROPOSAL.md:1`、`docs/plans/memo/alpha5-sandbox-first-20261101/POC-PLAN.md:24` 均自述归档/历史地位）。
+性质：阶段设计/选型 memo 集（tracked）；现期是 `alpha5-sandbox-first-20261101/` 的五份设计正本，`AGENTS.md:60` 要求各文件顶部带 dated banner；当前五份正本中仅 ARCHITECTURE 带日期（标题 `2026-11-03`）。目录里实有 8 份 `.md`：五份正本加三份历史件（`docs/plans/memo/alpha5-sandbox-first-20261101/DELTA-POC-AFTER-B2R.md:40`、`docs/plans/memo/alpha5-sandbox-first-20261101/FORK-POC-RESOLUTION-PROPOSAL.md:1`、`docs/plans/memo/alpha5-sandbox-first-20261101/POC-PLAN.md:24` 均自述归档/历史地位）。
 
 理由：memo 是**设计需求正本**，但不是运行时权威。alpha5 的 ADR 自述 DRAFT DESIGN、未成为运行时权威，且「不是当前机器 Authority 或 `registry.yaml` 的替代品」（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:3-5`、`:18`）。dated banner 的作用是把「哪一版设计、哪一天」固定在文件顶部，避免 memo 被当成持续更新的权威。
 
@@ -300,21 +300,21 @@ memo 在旧序里没有级位，这也是 2026-12-09 改写要解决的问题之
 
 ### 5.3 `docs/plans/active/**`
 
-性质：当期执行计划；用户/主 Agent 产物，禁 worker 改动；阶段完成即移入 finished（`AGENTS.md:55`）。当前 `alpha5-sandbox-first/` 的三份当前态文件是 `current-implementation-plan.md`、`ALPHA5-SANDBOX-BACKLOG.md`、`TOOL-ACCEPTANCE-MATRIX.md`（`AGENTS.md:55`、`current-implementation-plan.md:10-11`）。
+性质：当期执行计划；用户/主 Agent 产物，禁 worker 改动；阶段完成即移入 finished（`AGENTS.md:59`）。当前 `alpha5-sandbox-first/` 的三份当前态文件是 `current-implementation-plan.md`、`ALPHA5-SANDBOX-BACKLOG.md`、`TOOL-ACCEPTANCE-MATRIX.md`（`AGENTS.md:59`、`current-implementation-plan.md:10-11`）。
 
-理由：一个阶段只能有一个可编辑的「当前」，否则执行者会读到两份互相竞争的待办。与六字段机制同构：六字段的唯一可编辑权威是指针（`AGENTS.md:47`），计划层的唯一可编辑当前是 active 入口。禁 worker 改动把写入权收敛到用户/主 Agent，避免 lane 执行者在自己的任务里顺手改写计划；计划缺项的处理是「先补计划文档再执行，不得用口头约定替代」（`docs/ROUTER_RULES.md:39`），这条只有在写入权集中时才可执行。
+理由：一个阶段只能有一个可编辑的「当前」，否则执行者会读到两份互相竞争的待办。与六字段机制同构：六字段的唯一可编辑权威是指针（`AGENTS.md:47`），计划层的唯一可编辑当前是 active 入口。禁 worker 改动把写入权收敛到用户/主 Agent，避免 lane 执行者在自己的任务里顺手改写计划；计划缺项的处理是「先补计划文档再执行，不得用口头约定替代」（`docs/ROUTER_RULES.md:49`），这条只有在写入权集中时才可执行。
 
 ### 5.4 `dev/agent-workflow/SESSION_ROUTER_LOG.md`
 
-性质：只追加执行日志（`AGENTS.md:49`、`AGENTS.md:66`、`AGENTS.md:89`）。协议侧规定主代理维护该日志，至少记录八类事实，且「日志随每轮工作落盘提交，不得只保存在会话记忆中」（`docs/ROUTER_RULES.md:216`、`:227`）；§7 属于 §0 声明「不被取代、全局有效」的条款（`docs/ROUTER_RULES.md:37`）。
+性质：只追加执行日志（`AGENTS.md:49`、`AGENTS.md:70`、`AGENTS.md:93`）。协议侧规定主代理维护该日志，至少记录八类事实，且「日志随每轮工作落盘提交，不得只保存在会话记忆中」（`docs/ROUTER_RULES.md:232-243`）；§7 属于 §0 声明「不被取代、全局有效」的条款（`docs/ROUTER_RULES.md:37`）。
 
-理由：它是逐轮事实的唯一来源之一（`AGENTS.md:49`），也是冲突理由的实际记录载体（`docs/ROUTER_RULES.md:19`）。只追加由前缀法机械执行：base 版本的字节必须是 head 版本的精确前缀；缩小、改写、重排三种都失败（`scripts/check-append-only-log.mjs:14-17`）。失败不是 warn：`missing > 0` 报 `LOG_TRUNCATED_OR_REWRITTEN`，只在最后一行分歧报 `LOG_REORDERED_OR_REWRITTEN`（`:48-58`）；读不到 base/head 是 `refused` 而不是 pass（`:69-88`）。
+理由：它是逐轮事实的唯一来源之一（`AGENTS.md:49`），也是冲突理由的实际记录载体（`docs/ROUTER_RULES.md:29`）。只追加由前缀法机械执行：base 版本的字节必须是 head 版本的精确前缀；缩小、改写、重排三种都失败（`scripts/check-append-only-log.mjs:14-17`）。失败不是 warn：`missing > 0` 报 `LOG_TRUNCATED_OR_REWRITTEN`，只在最后一行分歧报 `LOG_REORDERED_OR_REWRITTEN`（`:48-58`）；读不到 base/head 是 `refused` 而不是 pass（`:69-88`）。
 
 该检查存在的原因是实测事故：两次 squash merge 各自用自身条目替换日志，#800 把 9276 行变成 26 行，#801 把它变成 48 行，且 `state-freshness` 只判最新 heading 与指针一致，因此「保留最新 heading、丢掉旧行」仍能通过（`scripts/check-append-only-log.mjs:3-21`）。自述边界也写在同处：前缀检查只保证保留，不保证新条目为真（`:19-21`）。
 
 ### 5.5 `dev/agent-workflow/evidence/**`
 
-性质：证据目录 `evidence/<task>/`（`AGENTS.md:66`）；测试日志/产物写入这里（`docs/TEST_METHODS.md:57`）。可复用 kit 进 `tests/kits/`，任务专属 kit 留在 `evidence/<task>/` 作为自包含证据（`docs/TEST_METHODS.md:65`）。
+性质：证据目录 `evidence/<task>/`（`AGENTS.md:70`）；测试日志/产物写入这里（`docs/TEST_METHODS.md:57`）。可复用 kit 进 `tests/kits/`，任务专属 kit 留在 `evidence/<task>/` 作为自包含证据（`docs/TEST_METHODS.md:65`）。
 
 理由：证据的功能是「证明某轮发生过什么」，因此它必须能保留当时的原始形状，包括后来被判定为临时标记的词。`docs/CONVENTIONS.md:14-15` 明写临时标记允许出现在 dated comment 与冻结证据中，包括 `dev/agent-workflow/evidence/` 下的文件；`docs/CONVENTIONS.md:87-88` 要求冻结证据「Leave it byte-identical」。这与文档规范化方向相反：文档正文要去标记，证据不去。
 

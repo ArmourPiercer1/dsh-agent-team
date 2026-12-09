@@ -60,7 +60,7 @@ coordination facts as Team-specific DSH SessionEvents … written into the upstr
   DSH SessionEvent vocabulary**"（同文件 `:60`）。
 
 **否决者**：20260829 基线不变量 #42（历史裁决）+ 仓库红线
-（`AGENTS.md:76`：不得把 legacy Team SessionEvent 词汇当 Team-mode 权威）+ 合同层机器强制。
+（`AGENTS.md:80`：不得把 legacy Team SessionEvent 词汇当 Team-mode 权威）+ 合同层机器强制。
 
 **机器强制的形态**：这五个名字被降级为**探测词汇**，只用于只读 legacy import 路径识别历史记录，任何经 Team-mode
 表面发射同名事件的尝试都以 `LEGACY_TEAM_SESSION_EVENT_REJECTED` 失败（`packages/contracts/src/legacy-vocabulary.ts:21-27`
@@ -617,7 +617,7 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 2. **`{rules: []}` 在受治 realm 的真实运行行为未实测**。本文只引 ADR 与 spec 的条款（A1-4、§7.4.1），
    没有运行受治 realm 去观察"空信封下审批仍沿阶梯上行"。复核去处：`packages/runtime/test/a4p2-ceiling-reachability.test.ts`
    系列与 `packages/runtime` 的审批链测试。
-3. **`packages/permission/**` 的 SPLIT 判定只有两侧证据**：20260829 开发计划文本（`:1055`、`:1061`、`:1180`）与
+3. **`packages/permission/**` 的 SPLIT 判定只有两侧证据**：20260829 开发计划文本（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、`:1061`、`:1180`）与
    `git ls-files` 命中 0。本文没有追溯 fork integration branch 上那三个子系统的实际内容，也没有核它们是否被
    legacy import 路径引用。复核去处：20260829 开发计划 §4.14 全文（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055-1069`）与 SPLIT 判决表行（同文件 `:1180`）。
 4. **`policyStates` 白名单"冻结在 v1 视角"是推断不是观察**。可观察的事实是白名单不含 `teamRequirements` 与

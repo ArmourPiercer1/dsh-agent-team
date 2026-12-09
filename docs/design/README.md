@@ -78,7 +78,7 @@
 
 - 锚点一律写作 `path:line` 或 `path:line-line`，相对仓库根、无前导 `./`（`docs/design/CANON.md:41`）；行号按写作时回读的仓库现状核对，行号漂移以当前文件为准。
 - `【设计空白】` 表示设计文档没有规定；`【实现空白】` 表示设计有、代码没有（`docs/design/CANON.md:27-28`）。两者不互换，前者不是缺陷，后者是。
-- 判词 token 一律原样抄写，不翻译、不改写：`DSH-CI-VERDICT`、`PASS` / `FAIL` / `UNKNOWN` / `REFUSED`，以及 `NOT_VERIFIED` / `ENV_BLOCK` / `SKIP`（`docs/glossary.md:23`、`docs/terminology.md:22`）；审查四裁决为 `通过` / `投机通过` / `补充内容` / `阻塞`（`docs/ROUTER_RULES.md:143-152`）。
+- 判词 token 一律原样抄写，不翻译、不改写：`DSH-CI-VERDICT`、`PASS` / `FAIL` / `UNKNOWN` / `REFUSED`，以及 `NOT_VERIFIED` / `ENV_BLOCK` / `SKIP`（`docs/glossary.md:23`、`docs/terminology.md:22`）；审查四裁决为 `通过` / `投机通过` / `补充内容` / `阻塞`（`docs/ROUTER_RULES.md:159-168`）。
 - 篇间引用用文件名纯文本；markdown 链接只在目标确实存在时写（`docs/design/CANON.md:47`）。
 
 ## 证据边界

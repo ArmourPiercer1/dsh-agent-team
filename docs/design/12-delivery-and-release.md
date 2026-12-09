@@ -105,7 +105,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 ### 3.1 开发启动：`DEV-LIVE` 自授权
 
-**开发期真实 Host 启动改为 `DEV-LIVE` 自授权：持有面级 `scope: "dev-live"` 即可在自己的隔离 test World 内反复启动，不再需要固定累计预算与 Integration Owner 逐次授权，每机并发上限 2（`DEV_LIVE_SLOT_LIMIT` 是唯一机器可读来源）；该自授权明确排除稳定实例 `:3080`、真实外部系统、共享 Authority 指针与 release candidate，候选证据仍冻结、正式验收要求不降**（T10 #8；出处 `docs/ROUTER_RULES.md:82-87`；`docs/TEST_METHODS.md:192-197`）。
+**开发期真实 Host 启动改为 `DEV-LIVE` 自授权：持有面级 `scope: "dev-live"` 即可在自己的隔离 test World 内反复启动，不再需要固定累计预算与 Integration Owner 逐次授权，每机并发上限 2（`DEV_LIVE_SLOT_LIMIT` 是唯一机器可读来源）；该自授权明确排除稳定实例 `:3080`、真实外部系统、共享 Authority 指针与 release candidate，候选证据仍冻结、正式验收要求不降**（T10 #8；出处 `docs/ROUTER_RULES.md:82-87`；`docs/TEST_METHODS.md:197-211`）。
 
 排除项不是附注：它们与自授权写在同一段里，所以「开发可以自己起 Host」不能被读成「候选验收也放宽」（`docs/ROUTER_RULES.md:86-87`）。
 
@@ -209,7 +209,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 **本轮不产生 tag、不产生 release；`release BLOCKED` 不变；`stable` 未动**（T10 #22；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`、`:14170`；`docs/STATUS.md` 的 2026-12-09 快照 `:1-7`）。
 
-这条与 §3.6 不矛盾：trial tag 不是 release，二者构成「trial 线自由、release 线封闭」的双轨（同源 `:14161`）。本轮的实际形状是：`master` 已是 trial 线的字节（§5.1），`stable` 仍在 `b0e5aeb4`，`release BLOCKED` 未变（`docs/STATUS.md:7`；`SESSION_ROUTER_LOG.md:14170`）。
+这条与 §3.6 不矛盾：trial tag 不是 release，二者构成「trial 线自由、release 线封闭」的双轨（同源 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`）。本轮的实际形状是：`master` 已是 trial 线的字节（§5.1），`stable` 仍在 `b0e5aeb4`，`release BLOCKED` 未变（`docs/STATUS.md:7`；`SESSION_ROUTER_LOG.md:14170`）。
 
 | 交付面 | 2026-12-09 的状态 | 锚点 |
 | --- | --- | --- |

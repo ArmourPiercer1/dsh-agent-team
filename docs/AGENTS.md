@@ -72,4 +72,4 @@
 
 当前文件用相对 Markdown 链接，历史引用用 tag 或 PR 号；`verify-md-links` 检查本地目标。引用 commit 只用十进制纯数字 token：含十六进制字母的标识与外域 URL 在维护文件里一律拒绝，十进制也不会与普通数字相撞。
 
-机器面汇总在 `pnpm run docs:check`：`verify-md-wrap`（段落换行）、`verify-md-links`（相对链接）、`verify-doc-refs`（源码注释引用的文档路径必须存在）、`verify-doc-budgets`（本文件的上限）、`verify-translation-pairing`（双语结构镜像）。扫描范围唯一来源 = `scripts/doc-standard.scope.json`，其中 `legacy` 列出尚未迁入分层目录的语料；把一份文件从 `legacy` 挪进 `include` 就是一次迁移。
+机器面汇总在 `pnpm run docs:check`：`verify-md-wrap`（段落换行）、`verify-md-links`（相对链接）、`verify-doc-refs`（源码注释引用的文档路径必须存在）、`verify-design-anchors`（`docs/design/` 里每个 `path:line` 引用的文件存在、行号在文件内、区间不倒置）、`verify-doc-budgets`（本文件的上限）、`verify-translation-pairing`（双语结构镜像）。扫描范围唯一来源 = `scripts/doc-standard.scope.json`，其中 `legacy` 列出尚未迁入分层目录的语料；把一份文件从 `legacy` 挪进 `include` 就是一次迁移。
