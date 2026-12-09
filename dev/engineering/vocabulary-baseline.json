@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "b0165956f800895a33bc9719db1cfc33dfb71290",
+  "generated_from": "14124e60bc8e1936b5dd662705b3c08f867b3c5f",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 391,
         "path": 62,
-        "identifier": 1434,
+        "identifier": 1435,
         "prose": 426,
-        "occurrences": 1922
+        "occurrences": 1923
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -192,7 +192,7 @@
           "prose": 2
         },
         "docs/design/30-host-seams.md": {
-          "identifier": 16
+          "identifier": 17
         },
         "docs/design/40-implementation-status.md": {
           "identifier": 37
@@ -5719,6 +5719,16 @@
         "vNext"
       ],
       "files": 3
+    },
+    {
+      "date": "2026-12-10",
+      "reason": "docs/design/30-host-seams.md 新增一处对真实路径 packages/runtime/src/plugin/vnext/agent-bindings.mjs:2286 的引用：该行是 deployment:persona 的 systemPrompt.section 注册点，Architecture §40.4 要求点名该 seam 的接线状态",
+      "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "vNext"
+      ],
+      "files": 1
     }
   ]
 }

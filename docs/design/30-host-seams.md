@@ -16,7 +16,7 @@
 
 ## 1. upstream 公开契约清单
 
-七个接口面加一类组成面。每节写四栏：**提供什么** / **Team mode 如何使用** / **稳定性依据** / **代码锚点**。
+七个接口面、一类组成面，另加一个客户端模块面。每节写四栏：**提供什么** / **Team mode 如何使用** / **稳定性依据** / **代码锚点**。另有第八个面不在四栏体例内：**客户端模块发现**——宿主 client module graph 动态发现声明 `dsh.client` 且导出 `./client` 的外部包（Architecture §40.6 `:2666-2672`），本仓消费点 = `packages/client/composition-shim/package.json:8-16`（`dsh.client.platform = web`），安装面把它列为 Client 挂载点（`docs/INSTALL.md:147`），因此 Team UI 不进 upstream bundle；`deployment:persona` slot 由 agent bindings 使用（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:2286`），而 §40.1 的 pre-publication `setup(agentCtx)` 与 §40.2 的 `agent/pre-step` 在本仓无注册点，接线状态记【设计空白】。
 
 ### 1.0 逐 seam 清册
 

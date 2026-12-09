@@ -457,7 +457,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 回到 §1 的定义并把它钉死：**层 = 承载者 + 该承载者对下层施加的上界**。四个精确含义：
 
 1. **层是载体，不是阶段**。五层不是五个执行阶段，而是五份能用 `path:line` 指认的载体：`teamHardEnvelope` 字段、`capabilities.permissions` 块、`permission_overlays` 表、两个判定函数、`memberIoCeilings` 与执行面两轴。
-2. **层序是上界包含关系，不是时间顺序**。L0 在最外层，因为它的上界最粗、最不可绕过；L4 在最内层，因为它接触真实系统调用。一次调用不会"依次经过"五层；同一份绑定里同时带着 L0 与 L1 的编译结果。
+2. **层序是上界包含关系，不是时间顺序**。L0 在 Team 自有平面里是最外层，因为它的上界最粗、最不可绕过；L4 在最内层，因为它接触真实系统调用。但 L0 不是全局最外：Team 蓝图之外还有一层宿主侧的**外部硬策略**，任何 Team actor（含 human override）都不能越过它（Architecture `:1441`、不变量 34 `:2889`），本卷 L0–L4 不覆盖该层，也不得把它读成可由 `teamHardEnvelope` 放宽（四层划分见 `05-product-definition.md:204`）。一次调用不会"依次经过"五层；同一份绑定里同时带着 L0 与 L1 的编译结果。
 3. **越界是表达越界或入口越界，不是"顺序错了"**。因为层不是时序，"在错误的时刻调用了某层"这种说法在本文里不成立；成立的只有"某层表达了不属于它的判词"与"绕过了某层的唯一写入口"。
 4. **层名是 23/24/25 三篇共用的最小词汇**。`24` 写 L0/L1 到有效天花板的加载期计算，`25` 写 L3 的判定式与 L2 的叠加，两篇与本文共用 L0–L4 命名，不另立层名（`CANON.md:121` 点名的正是这三篇）。`27` 不在这套命名里：它按 Service 侧 / OS 侧两条真实执行路径叙述，全文零处出现 L0–L4，L4 的执行面在那里以路径名出现，不以层号出现。
 
@@ -475,7 +475,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 
 「审批」这一层能做的只有一件被明写的事：把某个 reviewer 的可批准集合**收窄**，而不是把任何上界抬高。`narrowingForApproval`（`packages/domain/authority-envelope/src/authority-envelope.ts:524-538`）的三种结果里没有「授予」这一档——`no-match` 返回 identity（`:533-534`），`matched` 返回 `decided(outcome.effect, ...)`，而那个 effect 只能是规则写下的收窄量；§9.1 的对照表把这条写成「审批平面只 LOWER，不 RAISE」。所以一次批准落地之后，实际生效的仍是 §6.5 那条包含式 `EffectiveIo ⊆ MemberCeiling(member) ∩ ToolRestriction(member, tool)`（`packages/runtime/member-io-policy/src/compile.ts:170-171`）：**审批不改写硬上界，硬上界也不因审批而重算**。这就是 T5 #2 的正文承载（台账 = `docs/design/04-decision-register.md:167`；出处 = `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:17-18`@2026-11-02，owner）——原文两句：审批只决定「是否允许执行」，不改写硬上界；批准后仍可能被 I/O 上界拒绝，且必须给出正确诊断。本卷的词汇里「正确诊断」有精确含义：拒绝必须是某个承载者的某个载体的判词（§11.4 的最后一条推论），不是一句「系统不让」。
 
-由此得到第二句，即 T5 #4 的正文承载（台账 = `docs/design/04-decision-register.md:169`；出处 = `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:38`、`:61` 与 `ARCHITECTURE.md:33`@2026-11-03）：**调用准入与 I/O 硬上界是两个平面**。Alpha.4 原有的工具 `allow/ask/deny`、ApprovalCase、权限范围变更与单次审批继续作调用准入的来源；批准一次工具调用不等于扩张 Member/Tool I/O 硬上界；合法的硬上界变更只能走明确授权的策略变更并生成新代际（在层模型里就是 L1 的蓝图声明或 L2 的耐久变更，见 §3/§4），不存在第三条「批着批着就长大了」的路径。两个平面在层模型上不重合：准入问「这次调用该不该发生」（L3），硬上界问「这次调用的字节与进程怎么落地」（L4，§6.6），所以「批准即授权」在这个模型里没有落点。被取代的读法：把审批通过与权限扩张读成同一件事——`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md` 的 `A1-4` 已点名否决（具体操作审批平面 = 只收窄；耐久变更/扩张平面 = 无匹配规则即无扩张权）。
+由此得到第二句，即 T5 #4 的正文承载（台账 = `docs/design/04-decision-register.md:169`；出处 = `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:38`、`:61` 与 `ARCHITECTURE.md:33`@2026-11-03）：**调用准入与 I/O 硬上界是两个平面**。Alpha.4 原有的工具 `allow/ask/deny`、ApprovalCase、权限范围变更与单次审批继续作调用准入的来源；批准一次工具调用不等于扩张 Member/Tool I/O 硬上界；合法的硬上界变更只能走明确授权的策略变更并生成新代际（在层模型里是 **L1 的蓝图重新声明**并生成新 revision，见 §6.1；L2 的 overlay 是 deny-only 叠加层、也改不动 L0/L1 本身，见 §4.3，因此不是提升 I/O 上界的路径），不存在第三条「批着批着就长大了」的路径。两个平面在层模型上不重合：准入问「这次调用该不该发生」（L3），硬上界问「这次调用的字节与进程怎么落地」（L4，§6.6），所以「批准即授权」在这个模型里没有落点。被取代的读法：把审批通过与权限扩张读成同一件事——`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md` 的 `A1-4` 已点名否决（具体操作审批平面 = 只收窄；耐久变更/扩张平面 = 无匹配规则即无扩张权）。
 
 ## 证据边界
 

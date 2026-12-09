@@ -77,7 +77,7 @@ official private experimental Agent Teams runtime dependency
 - 决策日期与决策者：2026-08-29，owner（UI 正本）。
 - 被取代：`:77` 左列的「一级切换」方案 → 被同页右列取代（同一天、同一文档内两方案并列，取文档明确采纳的一侧；理由：`Ordinary DSH remains ordinary`，见下条）。
 
-**当前裁决（T13 #6）**：`Team Tab` 是 Team 的 **aggregate control plane**，**段序固定、五个区的具体成员以现行实现为准**：timeline / members / governance（条件出现）/ activity / ledger；Team 级协调一律在 Team Tab 里看，不在第一人称对话流里注入。
+**当前裁决（T13 #6）**：`Team Tab` 是 Team 的 **aggregate control plane**，**段序与五个区都固定**：Team Header / Timeline / Members / Activity / Events（20260829 UI `:698-712`、`:2399`）；代码里的第五段键 `ledger` 就是 `Events` 这一面、不是第六个区，条件性 governance 是附加段、不占五区之一，Team Header 当前无独立视图 = 实现空白；Team 级协调一律在 Team Tab 里看，不在第一人称对话流里注入。
 
 - 依据：20260829 UI `:2392`（「Team Tab 是 Team aggregate control plane」）、`:107`（「Control plane stays aggregate」）、`:698-760`（§12 总体段序）；现行五段成员与其代码落点见 `docs/design/29-remote-and-ui.md` §4.1 首条与 §4.2 的 §17 行。
 - 决策日期与决策者：control-plane 定位 = 2026-08-29 owner（P9 GO 2026-09-04、R118 全局入口覆盖缺口修复两次实现轮都只动实现）；五段成员的改写来自实现轮，登记在 `docs/design/29-remote-and-ui.md` §4.2。
@@ -167,7 +167,7 @@ official private experimental Agent Teams runtime dependency
 
 **10.4 `groupId` 只是展示分组。**
 **当前裁决**：`groupId` 是没有身份、没有 owner、没有状态机、没有权限语义、没有生命周期、没有自动激活、没有完成语义的分组标签；它只表达「这些实例在展示上属于同一条路线」。产品不得据此推断任何工作流含义。
-- 依据：Architecture 不变量 `:2875`（20）；原文八条「没有」` :903-917`；未来若引入正式 WorkstreamInstance 才作为迁移线索 `:919`。
+- 依据：Architecture 不变量 `:2875`（20）；原文七条「没有」`:906-912`（identity / owner semantics / state machine / permission semantics / lifecycle / automatic activation / completion semantics）；未来若引入正式 WorkstreamInstance 才作为迁移线索 `:919`。
 - 决策日期与决策者：2026-08-29，owner。
 - 被取代：—（本条与 §2 的「不做 workflow engine」同向）。
 - 机制归属：`20-object-model.md`。
@@ -306,7 +306,7 @@ official private experimental Agent Teams runtime dependency
 - 机制归属：`28-persistence-and-authority.md`、`26-lifecycle-and-control.md`。
 
 **10.24 AgentPreset 与 TeamSession 正交；persona 文本归蓝图，装配与 `complete` 语义归宿主。**
-**当前裁决**：蓝图只拥有 persona 的**文本**（LeaderTemplate / MemberTemplate 各自的 persona 文本）；persona 的装配语义、`complete` 语义、运行时上下文装配归宿主的 AgentPreset / persona 子系统。所以「有效 persona 为 `complete:true`」的 preset 对 Team 是**结构性不兼容**（`TEAM_PERSONA_COMPLETE_PRESET_CONFLICT` → `Structural FATAL`，不可 Continue Anyway），而同一个 preset 在普通非 Team 会话里照常可用。四种 workaround 一律禁止：Team 把 `complete:true` 改成 false、Team 忽略蓝图 persona、Team 解析并复制 `dsh-persona` 私有语义、patch 宿主 persona 包；此外也不得在首个提示之后补 Team 身份。
+**当前裁决**：蓝图只拥有 persona 的**文本**（LeaderTemplate / MemberTemplate 各自的 persona 文本）；persona 的装配语义、`complete` 语义、运行时上下文装配归宿主的 AgentPreset / persona 子系统。所以「有效 persona 为 `complete:true`」的 preset 对 Team 是**结构性不兼容**（`TEAM_PERSONA_COMPLETE_PRESET_CONFLICT` → `Structural FATAL`，不可 Continue Anyway），而同一个 preset 在普通非 Team 会话里照常可用。五种 workaround 一律禁止：Team 把 `complete:true` 改成 false、Team 忽略蓝图 persona、Team 解析并复制 `dsh-persona` 私有语义、patch 宿主 persona 包；此外也不得在首个提示之后补 Team 身份。
 - 依据：Architecture 原文 `:923-943`（AgentPreset 职责）、`:958-975`（persona 所有权两列）、`:976-1004`（`complete` 两种取值与最终规则）、`:1006-1015`（禁止的五种 workaround）；不变量 `:2859-2861`（4–6）、`:2903`（48）。
 - 决策日期与决策者：2026-08-29，owner。
 - 被取代：—。把 Team 自己的 persona 装配当成另一套实现的读法作废（`:1010-1013`）。
@@ -334,14 +334,14 @@ official private experimental Agent Teams runtime dependency
 - 机制归属：`20-object-model.md`、`21-blueprint-language.md`。
 
 **10.28 保留的扩展缝：给未来留位，但不许反向污染。**
-**当前裁决**：本版本为未来的 Router / Workflow / Workstream 保留了扩展缝，它们将来可以建立在这些缝之上；但**不得反向污染**本版本的核心对象模型——不得为了未来的概念给当前对象加字段、状态、事件或激活语义。新增一条缝必须由 owner 显式裁决。产品不提供工作流状态机、不提供 DAG 调度、不提供自动任务完成推断。
+**当前裁决**：本版本为未来的 Router / Workflow / Workstream 保留了扩展缝，它们将来可以建立在这些缝之上；但**不得反向污染**本版本的核心对象模型——不得为了未来的概念给当前对象加字段、状态、事件或激活语义。产品不提供工作流状态机、不提供 DAG 调度、不提供自动任务完成推断。
 - 依据：Architecture 原文 `:160`（「可以建立在本文保留的扩展缝之上，但不能反向污染本版本的核心对象模型」）；不变量 `:2875`（20 `groupId` 无 workflow 含义）、`:2894`（39 PolicyState 不是进度）；本篇 §2 的三项否定（`formal WorkstreamInstance`、`WorkflowState`、`DAG scheduler`）。
 - 决策日期与决策者：2026-08-29，owner。
 - 被取代：—。
 - 机制归属：`20-object-model.md`、`21-blueprint-language.md`。
 
 **10.29 不变量到机制的导航。**
-上面 28 条覆盖 §42 的 67 条不变量中属于产品面的部分；余下条目按机制归属分派，读者不必在 05 里找实现：1–3（零 patch / 可作独立外部插件 / 上游源码差为 0）与 67（缺 seam 输出 blocker 而非扩 patch）归 `30-host-seams.md`，其中不变量 1 的「`CORE PATCH BUDGET = 0`」字面口号已由 R1–R3 重述（2026-12-09，见 `docs/design/10-constraints.md` §2 与 `AGENTS.md:6`）；4–6（Team Mode ≠ AgentPreset、Blueprint ≠ AgentPreset、两者在根会话上正交绑定）归 §10.24 与 `21-blueprint-language.md`；22（普通 subagent 与团队成员叠加共存）归 §10.25 与 `20-object-model.md`；其余各条（7、8、12、18–21、23–31、33–37、41–46、58–62）已在上文各小节逐一引用。
+上面 28 条覆盖 §42 的 67 条不变量中属于产品面的部分；余下条目按机制归属分派，读者不必在 05 里找实现：1–3（零 patch / 可作独立外部插件 / 上游源码差为 0）与 67（缺 seam 输出 blocker 而非扩 patch）归 `30-host-seams.md`，其中不变量 1 的「`CORE PATCH BUDGET = 0`」字面口号已由 R1–R3 重述（2026-12-09，见 `docs/design/10-constraints.md` §2 与 `AGENTS.md:6`）；4–6（Team Mode ≠ AgentPreset、Blueprint ≠ AgentPreset、两者在根会话上正交绑定）归 §10.24 与 `21-blueprint-language.md`；22（普通 subagent 与团队成员叠加共存）归 §10.25 与 `20-object-model.md`；其余各条（7、8、12、18–21、23–31、32–41、47–57、63–66）已在上文各小节逐一引用。
 - 依据：Architecture 不变量全文 `:2852-2922`；R1–R3 的落点 `docs/design/10-constraints.md` §2、`30-host-seams.md:229`、`AGENTS.md:6`。
 - 决策日期与决策者：2026-08-29，owner；R1–R3 = 2026-12-09，owner。
 - 被取代：不变量 1 的字面口号（见上）。

@@ -210,13 +210,13 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 | Team Tab 骨架（五段固定序） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:698-712` | `packages/client/src/ui/TeamView.tsx:1638-1687` | 投影 + 治理（条件）+ 账本 + 活动 |
 | 零状态 / 归属行 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1718-1735` | `packages/client/src/ui/TeamView.tsx:1455-1505` | ownership 词表 + 根清单 |
 | 根清单行 | 无对应条款（见第 6 节） | `packages/client/src/ui/TeamView.tsx:1167-1215` | `rootSessionId`、`blueprintId@revision`、workspace、成员数、创建时间、冷/未 live 注记 |
-| 状态行与陈旧横幅 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063` | `packages/client/src/ui/TeamView.tsx:1524-1580` | 单一固定状态槽 + `code: message` |
+| 状态行与陈旧横幅 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`；重连/恢复文案与「乐观不等于耐久」在 §36.3 `:1971-1985` | `packages/client/src/ui/TeamView.tsx:1524-1580` | 单一固定状态槽 + `code: message`；重连与恢复只显示 `Reconnecting…` / `Recovering Team state…`，旧投影不得在新 generation 到达后覆盖新状态，action submit 不得仅凭本地乐观更新宣称 lifecycle 已 durable commit |
 | 损坏控制段条 | 冻结侧无对应节；最近的完整性呈现是 §36.2 Binding corruption（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1959-1969`），论的是绑定不一致而不是控制链损坏 | `packages/client/src/ui/TeamView.tsx:1592-1637`、`packages/remote/src/contracts/params.ts:2644-2650` | 不可解控制链 |
 | Dock | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:787-840` | `packages/client/src/ui/TeamDock.tsx:1-13` | `团队 · N 运行中 · M 待裁决` |
 | Timeline | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:842-921` | `packages/client/src/ui/TeamTimeline.tsx:1-9` | 耐久事实时间线 |
 | Members（模板分组） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:925-986` | `packages/client/src/ui/TeamMembers.tsx:1-20`、`:497-498` | 五态 + 等待徽标 |
 | 实例行 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:958-973` | `packages/client/src/ui/TeamMembers.tsx:341-359`、`:361-380` | 状态点 + 状态文案 + `currentAction` + 等待徽标 + 动作 |
-| 治理卡 | 兼容性徽标 §10.2（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:622-631`）、有效配置 §18.1/§18.2（`:1033-1094`）、PolicyState 行 §21（`:1183-1225`） | `packages/client/src/ui/TeamGovernance.tsx:216-222`、`:548-560` | 徽标 + 有效配置 lanes |
+| 治理卡 | 兼容性徽标 §10.2（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:622-631`）、有效配置 §18.1/§18.2（`:1033-1094`）、PolicyState 选择器按冻结位置属 Team Header（§21.1 `:1187-1193`、§13.3 `:771`），卡内选择器是实现偏差（`docs/design/29-remote-and-ui.md:445`） | `packages/client/src/ui/TeamGovernance.tsx:216-222`、`:548-560` | 徽标 + 有效配置 lanes |
 | Activity | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1402-1439` | `packages/client/src/ui/TeamActivity.tsx:1-9` | 当前工作行 |
 | 账本 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1494-1575` | `packages/client/src/ui/TeamLedger.tsx:1-6`、`:192-201` | 分类过滤 + 裁决入口 |
 | 干预面 | 无对应条款（见第 6 节） | `packages/client/src/ui/TeamInterventions.tsx:1-15`、`TeamInterventions.tsx:203-237`、`:396-437` | list/get/act |
@@ -226,7 +226,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 
 两行的"无对应条款"各有一处最接近的设计句，但都不覆盖实际面：§35.1 只规定真实 Root Session 作为普通 first-class Session 出现在宿主 Sidebar、MAY 加团队徽标，不涉及 Team 面内的根清单（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1904-1917`）；§26 只规定待裁决控制与审批的呈现，不覆盖 `intervention.*` 的 list/get/act 面（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1443-1492`）。两处因此都记在设计空白（第 6 节）。
 
-治理卡的三块各有设计出处：PolicyState 选择器是 §21（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1185-1222`），兼容性徽标是 §10.2（`:622-631`），有效配置 lanes 是 §18.1-§18.3（`:1033-1094`）；§19 的 override 编辑不在卡内，是独立缺口（第 5 节）。
+治理卡的两块有设计出处：兼容性徽标是 §10.2（`:622-631`），有效配置 lanes 是 §18.1-§18.3（`:1033-1094`）；PolicyState 选择器的冻结位置是 Team Header 的 §21.1（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1187-1193`、§13.3 `:771`），卡内选择器是实现偏差而非设计落点（`docs/design/29-remote-and-ui.md:445`）；§19 的 override 编辑不在卡内，是独立缺口（第 5 节）。
 
 设置段（`packages/client/src/ui/TeamSettingsSection.tsx:1-11`）目前渲染的是 legacy markdown 文案，没有刷新——这不是远程面能解决的问题，属于该段自身的内容债务。
 
@@ -246,7 +246,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 
 **创建后的会话壳**。`openCreatedSession` 在创建成功后打开根会话（`packages/client/src/plugin/team-mount-core.ts:1440-1450`），外壳仍是宿主自己的会话页，Team 不做第二套会话壳（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:676-690`）。
 
-**重复标签**。成员标签可以重复，因此设计要求用短 id 区分（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:974-986`）；当前实例行不渲染标签，这条要求连同短 id 一起未落（见第 5 节）。
+**重复标签**。成员标签可以重复，但 UI **不得**用 label 作为 selection key 或唯一导航文本；同名时**可**（MAY，不是要求）附加辅助短 id（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:974-984`）；当前实例行不渲染标签，这条禁令与短 id 一起未落（见第 5 节）。
 
 ### 2.4 待裁决控制的呈现
 
@@ -364,7 +364,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 
 重连走冻结的退避辅助函数，不由 UI 层自己计时（`packages/client/src/state/team-projection-store.ts:1-58`）。
 
-**投影的规模边界（当前裁决）。** 第一版不追求 benchmark 极致，但**不得存在明显的 `O(all logs)` 设计**；`TeamProjection` 不得每次 UI 刷新都扫描所有 Agent Session 的完整历史（开发计划:3006、:3020）。验收基线是四组容量——10 实例、50 实例、100+ 账本事件、1000+ 账本事件——外加冷投影、重复打开 Team Tab、高频 activity 更新三个场景（开发计划:3010-3018）。这条约束规定的是「必须能在这个规模上工作」，不规定实现细节，也不是对当前实现性能的宣称：本设计集不含 benchmark 数据，任何「已达标」的说法都必须另给证据。
+**投影的输入面与规模边界（当前裁决）。** 投影的权威输入是 TeamDomain 聚合，另加一份可选的当前 live residency/activity overlay；**不得**扫描 Root 与全部子会话日志来重建 Team control truth（开发计划 `:2744-2760`）。规模边界是它的性能推论而非另一条裁决：第一版不追求 benchmark 极致，但**不得存在明显的 `O(all logs)` 设计**；`TeamProjection` 不得每次 UI 刷新都扫描所有 Agent Session 的完整历史（开发计划:3006、:3020）。验收基线是四组容量——10 实例、50 实例、100+ 账本事件、1000+ 账本事件——外加冷投影、重复打开 Team Tab、高频 activity 更新三个场景（开发计划:3010-3018）。这条约束规定的是「必须能在这个规模上工作」，不规定实现细节，也不是对当前实现性能的宣称：本设计集不含 benchmark 数据，任何「已达标」的说法都必须另给证据。
 
 ## 4. 设计条款的有效性
 
@@ -379,7 +379,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 - **外部硬策略的两句式文案**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1481-1490` 对 `packages/client/src/ui/TeamLedger.tsx:309-313`）。
 - **Dock 的团队级读数**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:787-840` 对 `packages/client/src/model/team-dock-model.ts:16`、`:122`）。
 - **宿主 seam 表**（冻结文档该节标题为「CORE PATCH BUDGET = 0 与 seam 表」，口号已于 2026-12-09 退役；`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2339-2373` 对 `packages/client/src/plugin/team-mount-core.ts:1966-2045` 的四个公开 slot）。
-- **状态来源表**：Team Header 是 Team 聚合投影，不读成员会话（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1989-2016` 对 `packages/client/src/model/team-ui-snapshot.ts:150-175`）。
+- **状态来源表**：Team Header 是 Team 聚合投影，不读成员会话（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1989-2016` 对 `packages/client/src/model/team-ui-snapshot.ts:150-175`）。该章的正面规定同一条：**UI 不自行复算业务 authority**——Team 面的授权与策略只读 Team aggregate projection / Team policy resolver 的输出，禁止 client 用 Blueprint JSON、事件流或本地猜测重算 effective permission / policy（冻结 UI 设计 §37 `:1991`、`:2011-2013`）。
 - **Member 的模型控制与 `pending next boundary`**：MemberInstance 的模型控制是 **Team 自有面**，不得把通用 addressed-subagent 的模型选择器当成权限绕过路径（冻结 UI 设计 §22.2 `:1225-1257`）；成员有在飞请求时切换模型，界面必须分别显示「当前请求：模型 A」与「下一请求：模型 B」，不得让人以为生成中的请求已经换模型（同处 §22.3）。这与 Architecture 不变量 30「模型在安全请求/步骤边界变化、在飞请求不变」是同一件事的两层写法（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2885`）。Root/Leader 的模型仍走宿主普通模型控制，Team UI 只在有效配置里显示其团队来源与约束（同处 §22.1）。
 
 ### 4.2 设计条款与实现的差异分类
@@ -397,7 +397,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 | --- | --- | --- | --- | --- |
 | 整篇按冻结设计重写 UI 这条路线 | 冻结 UI 设计整体 | `docs/plans/finished/DSH_Agent_Team_vNext_P9_UI_T12_T24_Legacy_Reuse_Implementation_Test_Plan.md:19-66` | 2026-09（P9 裁决） / owner | P9 裁决改为「legacy 视图层保留 + 薄数据层 + 归一化 `TeamUiSnapshot`」，重写路线被否 |
 | §31 零状态固定文案 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1718-1735` | `packages/client/src/ui/locales.ts:34-40`、`:387-393`（七归属词） | 2026-12-08 / owner | 单一固定文案无法表达七种归属事实；七词各自承担一种归属，且「只有权威读能说没有团队」本身是设计断言（§2.5） |
-| §26.3 裁决词表（开放五值） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1469-1479`（`allow` / `deny` / `escalate` / `request revision` / `other`） | 控制裁决闭集 `allow`/`deny`/`escalate`/`handoff`（`packages/tools/src/tools.ts:1074-1076`）、治理干预闭集 `allow`/`deny`/`escalate`/`acknowledge`（`packages/remote/src/contracts/params.ts:2472-2477`） | 2026-12-08 / owner | 开放词表被拆成两个**互不互换**的闭集：控制裁决的第四值是 `handoff`（把 leg 交给下一个审阅者），干预动作的第四值是 `acknowledge`（确认一条 WARNING）。冻结侧的 `request revision` 与 `other typed decision` 都**不单设值**：前者由 `deny` + 理由承载，后者由「闭集之外不接受」承载。冻结侧另一半仍 binding：decision 是协调事实、不等同实际 tool/model operation，`allow` 之后的真实 tool call 仍出现在该成员 Session 的 Trajectory（`docs/design/26-lifecycle-and-control.md:178`）。线上值只选择一个入口，从不构成权限（`packages/remote/src/contracts/params.ts:2463-2471`） |
+| §26.3 裁决词表（开放五值） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1469-1479`（`allow` / `deny` / `escalate` / `request revision` / `other`） | 控制裁决闭集 `allow`/`deny`/`escalate`/`handoff`（`packages/tools/src/tools.ts:1074-1076`）、治理干预闭集 `allow`/`deny`/`escalate`/`acknowledge`（`packages/remote/src/contracts/params.ts:2472-2477`） | 无带日期的 owner 裁决：现值为两个闭集，属 §26.3 那句委派的实现事实 | 冻结侧把 label 集**委派**给最终 runtime vocabulary（§26.3 `:1471`），因此本行不是取代而是该委派的落地：开放词表在代码里被拆成两个**互不互换**的闭集：控制裁决的第四值是 `handoff`（把 leg 交给下一个审阅者），干预动作的第四值是 `acknowledge`（确认一条 WARNING）。冻结侧的 `request revision` 与 `other typed decision` 都**不单设值**：前者由 `deny` + 理由承载，后者由「闭集之外不接受」承载。冻结侧另一半仍 binding：decision 是协调事实、不等同实际 tool/model operation，`allow` 之后的真实 tool call 仍出现在该成员 Session 的 Trajectory（`docs/design/26-lifecycle-and-control.md:178`）。线上值只选择一个入口，从不构成权限（`packages/remote/src/contracts/params.ts:2463-2471`） |
 
 #### 4.2.2 新增（冻结侧无可比条款，不是取代）
 

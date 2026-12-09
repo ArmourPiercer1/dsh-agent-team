@@ -130,7 +130,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 
 ### 2.4 字段可变性按 mutation mode 记，不写成统一二分
 
-本篇承载的裁决（`docs/design/04-decision-register.md:119`，T3 #8，2026-08-29 owner）是：字段可变性按 8 种模式区分，**不得用统一的「可变 / 不可变」二分**。冻结 Architecture §21.1（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1585-1600`）给出八个模式名——`immutable` / `creation-mutable` / `immutable-after-start` / `turn-step-mutable` / `runtime-mutable-for-future-operations` / `bounded` / `tighten-only` / `inherit`——并写明「这些语义差异必须保留」。本篇的四个对象用到其中五档（`immutable` / `tighten-only` / `immutable-after-start` / `creation-mutable` / `runtime-mutable-for-future-operations`），逐字段登记如下；其余三档（`turn-step-mutable` / `bounded` / `inherit`）描述蓝图字段本身的语义，归 21。
+本篇承载的裁决（`docs/design/04-decision-register.md:119`，T3 #8，2026-08-29 owner）是：字段可变性按 8 种模式区分，**不得用统一的「可变 / 不可变」二分**。冻结 Architecture §21.1（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1585-1600`）给出八个模式名——`immutable` / `creation-mutable` / `immutable-after-start` / `turn-step-mutable` / `runtime-mutable-for-future-operations` / `bounded` / `tighten-only` / `inherit`——并写明「这些语义差异必须保留」。本篇的四个对象用到其中五档（`immutable` / `tighten-only` / `immutable-after-start` / `creation-mutable` / `runtime-mutable-for-future-operations`），逐字段登记如下；其余三档（`turn-step-mutable` / `bounded` / `inherit`）描述的是成员运行期字段、不是蓝图语言的语法，**不归 21**（21 只管语言面：字段、闭合表、解析分派）：`model` 属 `turn/step-mutable`（Architecture §21.3 `:1621-1626`），`workspace` 未声明时按 `inherit` 取 `TeamSession.defaultWorkspace`（§21.2 `:1611-1614`），`bounded` 对哪个字段成立历史未给 ⇒【设计空白】。
 
 | 对象 | 字段 / 内容 | 模式 | 锚点 |
 | --- | --- | --- | --- |
@@ -139,9 +139,9 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 | `TeamSession.blueprint` | 绑定本身；只允许同一 `blueprintId` 的 revision 修复，不可换蓝图 | `tighten-only` | `packages/storage/repositories/team-sessions.ts:178-203` |
 | `MemberInstance` 身份 | `(rootSessionId, instanceId)` | `immutable` | `packages/contracts/src/identity.ts:38-43` |
 | `MemberInstance.childSessionId` | 首次绑定后不得改指 | `immutable-after-start` | `packages/storage/provisioning/coordinator.ts:522-534` |
-| 创建期配置 | `label` / `groupId` / `workspace` / `contextPolicy` | `creation-mutable` | `packages/runtime/activation/checks.ts:620-680` |
+| 创建期配置 | `label` / `groupId` / `workspace` / `contextPolicy` | `label`/`groupId` = `creation-mutable`；`workspace` = `creation-mutable`、**首次 RUNNING 后冻结**；`contextPolicy` = 创建后即冻结 | `packages/runtime/activation/checks.ts:620-680`；冻结时点 = Architecture `:1607-1608`、不变量 28 `:2883`（workspace）与 29 `:2884`（contextPolicy） |
 
-运行期可变只剩两处，且都不是「可随意改」：`lifecycle` 只能按生命周期操作表迁移（状态机意义上的可变，`packages/contracts/src/dto/member-instance-record.ts:102-114`）、`activityVersion` 是纯 CAS 版本号；此外**蓝图之外的派生记录**属于 `runtime-mutable-for-future-operations`（`overrides`、`compatibility`、`operations`、`ledger`、`permission_overlays` 五张表，`packages/storage/schema/stores.ts:72-98`），它们不改成员身份、也不改蓝图绑定。
+成员行上的可变字段只有两处，且都不是「可随意改」：`lifecycle` 只能按生命周期操作表迁移（状态机意义上的可变，`packages/contracts/src/dto/member-instance-record.ts:102-114`）、`activityVersion` 是纯 CAS 版本号。成员级配置的运行期变更另分两档，不能因为「不在成员行上」就被读成没有语义：`model` 属 `turn/step-mutable`，只在 policy 允许的安全 request/step 边界生效，in-flight request 不变、identity 与 conversation 不变（Architecture §21.3 `:1621-1626`、不变量 30 `:2885`）；tools / permissions / skills / MCP 属 `runtime-mutable-for-future-operations`，**只影响 future operations**，不得事后把已执行的 tool call 判成未授权，即将 dispatch 而未执行的调用应在公开 pre-execute/guard 边界重查（`:1641-1665`、不变量 31 `:2886`）。这两档的耐久载体是**蓝图之外的派生记录**（`overrides`、`compatibility`、`operations`、`ledger`、`permission_overlays` 五张表，`packages/storage/schema/stores.ts:72-98`），但它们不改成员身份、也不改蓝图绑定。
 
 变更的失效面是本文最容易被读错的一段，需要分开说：
 
