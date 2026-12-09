@@ -457,9 +457,9 @@
 | 1 | T12 | 权威序 = 最晚者胜、载体不设等级、沉默不是废止、同日四档兜底 | `AGENTS.md` §文档权威序；`docs/ROUTER_RULES.md` §文档权威序（判定细节 1–5）；`docs/design/00-authority-and-generations.md`；`docs/design/CANON.md` §4/§8；`README.md` 设计文档段。2026-12-09 由 PR #892 / `13d6d2bd1` 合并入库 | 已入库：本行不再是"待提交项"（合并前它只存在于未提交的工作树文件，`git grep 'last decision wins' HEAD` 曾为 0 命中） |
 | 2 | T10 | 两轨申报 `verifiedFor: <candidate-id>@<40-hex>`：只允许与 `V@B=no` 同用，`V@B=yes` + `verifiedFor` 记名 RED；候选 PASS 永不得提升为「latest master PASS」 | `PR #611 body:5`、`body:10`、`body:12` | 新建 `docs/design/12-delivery-and-release.md`（见 §6） |
 | 3 | T10 | 开发期真实 Host 启动改为 `DEV-LIVE` 自授权（持面级 `scope` 即可），不再需要固定累计预算与 Integration Owner 逐次授权；`:3080`、真实外部系统、共享 Authority 指针明确排除 | `PR #631 body:5-7`、`body:9-15`；`docs/ROUTER_RULES.md:82`、`:86`（执行协议层有，设计层无） | `docs/design/11-gate-and-verdict-law.md` 的证据授权段 |
-| 4 | T11 | 12 腿合并门全部 host-free、`verify-zero-core` 扫描器不在门内（靠 `scripts/devex.mjs run security` 强制） | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14170`；`docs/design/10-constraints.md` §2.7 与 §6 第 12 项（2026-12-09 同轮写入，属最新但只在索引层） | 已在 `10-constraints.md` 落地，但需在 `11-gate-and-verdict-law.md` 的逐腿表里出现一次，否则两卷会漂 |
+| 4 | T11 | 12 腿合并门全部 host-free、`verify-zero-core` 扫描器不在门内（靠 `scripts/devex.mjs run security` 强制） | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14170`；`docs/design/10-constraints.md` §2.7 与 §6 第 12 项（2026-12-09 同轮写入，属最新但只在索引层） | 2026-12-10 已落 `docs/design/11-gate-and-verdict-law.md` 的附录三（在判据卷内可见），此前只在 `10` 的索引层 |
 
-2026-12-09 复核（同一日、同一卷）：本节已不是「四行全未入库」。第 1 项随 PR #892 入库；第 2 项已落 `docs/design/12-delivery-and-release.md:107-114`（§2.4 候选轨与两轨申报，`:107` 给出 `verifiedFor` 的合法组合与两条负控）；第 3 项已落同卷 `:145-152`（§3.1「开发启动：`DEV-LIVE` 自授权」）。**仍缺的只有第 4 项**：`verify-zero-core` 在 `docs/design/11-gate-and-verdict-law.md` 里仍是零命中（`10-constraints.md:502` 有、`11` 无），所以「12 腿全部 host-free 且扫描器不在门内」这条在逐腿表里还看不到。
+2026-12-09 复核（同一日、同一卷）：本节已不是「四行全未入库」。第 1 项随 PR #892 入库；第 2 项已落 `docs/design/12-delivery-and-release.md:107-114`（§2.4 候选轨与两轨申报，`:107` 给出 `verifiedFor` 的合法组合与两条负控）；第 3 项已落同卷 `:145-152`（§3.1「开发启动：`DEV-LIVE` 自授权」）。**第 4 项已于 2026-12-10 闭合**：`verify-zero-core` 不再在 `docs/design/11-gate-and-verdict-law.md` 里零命中——该卷附录三写入「十二腿全部 host-free、扫描器不在合并门内」的裁决（索引层出处仍是 `10-constraints.md:502`）。至此本节四项全部入库。
 
 后续核查提示：`docs/design/40-implementation-status.md` 与 `41-audit-findings.md` 是「设计陈述 vs 现状」的对照卷，不是裁决卷——把上表任一条写进去时，要写成裁决句（陈述句 + 出处 + 被取代历史），不要写成「现状说明」。
 

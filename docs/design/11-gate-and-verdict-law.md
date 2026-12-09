@@ -478,3 +478,9 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 - **T11 #10**（2026-08-31，lead）：审计严重度三分——S0 = STOP-SHIP、S1 = MUST-FIX BEFORE P9、S2 = FOLLOW-UP / HARDENING（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:251-307`、`:2907-2967`）。
 - **T11 #19**（2026-11-20，owner）：冻结实施合同的每条断言必须带四类标记之一（`[OWNER-DECIDED]` / `[PROPOSED-BY-MEMO]` / `[MEASURED]` / `[UNKNOWN]`），F1–F6 为冻结项，合同消耗但不替代 design authority（`docs/plans/memo/ute-g1-20261120/README.md` §0）。
 - **T11 #20**（2026-11-14，lead）：`packages/**` 新增文件必须在 booking（如 `packages/testkit/test/p4t6-bookings/tinf-m2.json`）中登记文件数，否则 `p4t6-session-event-scan` 门禁红（`docs/plans/memo/tinf-m2-oracle-20261114/README.md:20-22`、`:135`）。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/日志/登记中裁决、但设计集无落点或陈述相反**的生产级条目按同一格式补入。每条仍是三件套。
+
+- **十二腿全部 host-free，宿主树扫描器不在合并门内**。**当前裁决**：十二腿合并门**全部 host-free**——任何一条腿都不得要求一棵 pristine 宿主树；因此「宿主树零改动」的机器面（`scripts/verify-zero-core.mjs`）**不在**合并门里，也不在 CI manifest 里，它的强制面是 `scripts/devex.mjs` 的 security profile（自检 + 9 包全量判定 + 登记表）。这条缺口是**已知且被写下来的**，不是遗漏：把它升成一条门禁腿需要 CI 侧提供 pristine 宿主树，那会直接破坏「十二腿全部 host-free」这个前提。**出处/依据**：`dev/agent-workflow/SESSION_ROUTER_LOG.md:14170`（逐字记录该事实与同 head 的实测结果）；同向登记见 `docs/design/10-constraints.md:502`（§5.3）与 `docs/design/30-host-seams.md` §3.4。**被取代版本**：无——这条此前只活在 `10` 的索引层与执行日志里，本篇逐腿表看不到，于是「十二腿全绿」会被读成「宿主树零改动也被门禁覆盖了」。
