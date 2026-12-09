@@ -486,3 +486,10 @@ Officer 一行需要单独说明：表 B 的 `deny（any）` 是**判定表**（
 5. **`【实现空白】` 的判定方法**：依据是"定义存在、调用点缺失"的检索结果（`tool-admission/index.ts` 的导出面、`decisions.decide` 的全仓检索、`PermissionDecisionStaticFacts` 的双槽与生产单层读取器的对照）。本文**没有**检查是否存在尚未合并的分支或外部插件补上了这些接线。
 6. **两处刻意不合并的并列**：一是"判定表能编译、效果上界表不能编译"（§4.3 步骤 4B 的 Officer），二是"扩展面 `no-authority`、审批面恒等"（§4.3 步骤 5）。两处都按 CANON 的并列纪律处理，不替设计选边，也不把代码行为写成规范。
 7. **未读文件**：`references/` 目录在本环境不存在，本文不含任何来自冻结 legacy fork 的断言；`docs/plans/memo/` 下的 Alpha.5 设计正本未逐份回读，本文引用的 `ADR-alpha5-tool-io-governance.md:16` 已直接回读。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+- **六个层名仍在，但它们求解的是能力值，不是 Alpha.4 之后的权限规则**。**当前裁决**：`blueprint < policyState < template < templateOverlay < instanceOverlay < humanOverride` 这份六层升序数组仍是 Team 自有值层的求解顺序（`packages/domain/policy/src/types.ts:101-150`，见 `22-capabilities-and-tool-io.md:141`）；但**权限规则**的求解由运行期装配器的三层承担——查找顺序 `overlay > template > blueprint`，兜底取最低声明层的 `default`，一层都没有则故障关闭为 `deny`（本篇 `:294`；`permission-assembler.ts:156-161`、`:479-507`、`:537-601`）。装配器的层名**只有** `blueprint` / `template` / `overlay` 三个；`PolicyState` / `TemplateOverlay` / `InstanceOverlay` / `HumanOverride` 在**权限规则**面上不是层名，`HumanOverride` 作为人类覆盖经控制面与 L2 覆写生效，不由权限层梯求解。**出处/依据**：本篇 `:294`、`22-capabilities-and-tool-io.md:141`、`03-rejected-designs.md:264-298`（「运行时 grant 即权限」被否决）。**被取代版本**：alpha.1 的六层权限阶梯——「按层从高到低搜，第一个带匹配普通规则的层决定结果」（`docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:339-354`，同义 `docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:231-242`）。它被 Alpha.4 的「装配器三层 + 规则集 + 双平面」取代，但六层名作为值层顺序保留下来——两个面不得再混读。
+
+- **`permissionMutationEnvelope` 是 `mutationEnvelope` 的现行名**。**当前裁决**：alpha.1 的 `mutationEnvelope`（Leader 可对受治 Member 行使的耐久权限权威上界，含「`ask` 但超出信封则 Leader 只能 deny 或升级给 Human」）就是现行字段 `permissionMutationEnvelope`；改名关系已在 `CANON.md:83` 补记，检索 alpha.1 文档时必须按此映射读。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:170-180`、`docs/design/CANON.md:83`。**被取代版本**：`mutationEnvelope` 这个名字（alpha.1 用法）——概念未被否决，名字被后续代际改掉。

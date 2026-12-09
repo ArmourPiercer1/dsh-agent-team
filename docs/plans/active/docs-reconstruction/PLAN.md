@@ -96,7 +96,7 @@
 
 **已落地（可复核）**：`docs/AGENTS.md`（1996/2100）、`docs/architecture.md`（1006/2200）+ `.en.md`（760/1200）、`docs/user/index.md`（496/700）+ `.en.md`（371/600）、`docs/i18n/`（README + translation-rules + style-samples）、六条门禁脚本 + 两个清单 + `tests/doc-standard/` 自测、`pnpm docs:check`、根 `AGENTS.md` 的「文档标准」三行。
 
-**本轮同时修掉的历史债**：README 的 6 处硬换行段落已按"一段一物理行"合并；13 处源码注释把已归档计划仍写成 `docs/plans/active/...` 的失效引用已改指 `docs/plans/finished/...`；2 处引用了不存在的路径（宿主树的 `docs/tool-catalog.md`、已删除的 `docs/local-issues/*`）已改写为不冒充本仓路径的表述。
+**前几轮修掉的历史债**：README 6 处硬换行已合并；13 处源码注释里指向 `docs/plans/active/**` 的失效引用改指 `finished/**`；2 处不存在的路径引用改为不冒充本仓路径的表述。
 
 **缺口（有意不做，不做不等于忘了）**：
 
@@ -124,3 +124,8 @@
 - `scripts/doc-standard.scope.json` 的 `include` 覆盖本轮新增的全部文件；`legacy` 里剩下的每一条都有 §4 的去向。
 - 盘点产物 `plans.json`／`rest.json` 覆盖 `docs/` 与 `.agents/notes/` 的每个文件（计数对得上 `git ls-files`）。
 - 产品重建的验收不看结构，只看三件套：任取一个主题，`docs/design/` 里能读出唯一一条当前裁决、它的出处、以及被取代的版本与理由。
+
+
+## 8. 产品重建补录（2026-12-10）
+
+本轮按「最近一次决策为准」重扫五类历史（试用指南、0.1.6 发布说明、产品债务登记册、平铺功能指南、alpha.1 权限设计），把 36 条「历史已裁、设计集无陈述句」的裁决补进 12 卷的 2026-12-10 附录，并改正 1 条与 2026-11-12 复测相反的旧口径（`docs/design/26-lifecycle-and-control.md:255`）。`04` 不加行（会连锁改动计数），每条落在所在卷附录，三件套齐全；36 条候选均先回读历史出处再写入，其中「六层权限阶梯」按两面读法处理而非直接判矛盾。

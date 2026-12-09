@@ -416,3 +416,12 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 **关于状态措辞**：本文不含对未完成项的完成性断言。凡涉及状态的句子，均直接引用当期计划或证据文件的原文判断（`BLOCKED`、`NOT_WIRED`、`CONDITIONAL`、`NEEDS_REVALIDATION`、`ENFORCE-PARTIAL`、`BOUNDED-DEFER`、`UNSUPPORTED`），并在第 7 节标注其证据强度。第 7.4 节列出的四组源对源不一致中，三组已按最晚决策结案、一组归蓝图语言卷，本文不给「两说并存」的引述，也不把其中任一侧当作修正另一侧的依据。
 
 **关于一处未能解析的注释路径**：`packages/runtime/team-services/src/subprocess.ts:124-127` 的注释把 `SYSTEM_RX(...)` 的位置写成 `packages/tools/search-family/src/glob-backend.mjs`；该路径在当前树上未解析到文件（`find` 在非 `node_modules` 范围内只命中 `dev/agent-workflow/evidence/alpha5/glob-backend`）。本文因此只引用注释本身，不把该路径当作可打开的来源。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+- **命令正文对同机进程可见，这是要披露的事实**。**当前裁决**：`bash` 的命令正文经 argv（`bash -c <text>`）暴露给同机其他进程；早先「命令正文不可见」的断言**已撤回**，不得再被引用为安全承诺。模型可见参数只有 `command` / `description` / `workdir` 三个（`docs/design/27-execution-plane.md:226`），这是**模型面**的边界，不是**同机进程面**的边界，两者不得混读。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md:152`。**被取代版本**：旧「命令正文不可见」的断言（该行自述已由了结的勘误条目撤回）。
+
+- **没有可信的全局回合预算**。**当前裁决**：`maxGoalRounds` 由 Member 自己可编辑，**不存在** Team 侧可覆盖它的回合预算。因此产品不作「成本/失控有全局上界」的承诺；任何面向用户的预算承诺只能是「单 Member 自设且可被该 Member 放宽」。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:192-193`。**被取代版本**：无——此前 `04` 记过 Goal 工具裁决，但没有这条限制陈述。
+
+- **Goal 权威按投递路径归属，Team 不得接手**。**当前裁决**：work / root-work 保持 `kind:'user'`，机器路径保持 `plugin:dsh-agent-team`；新增 `packages/runtime/src/plugin/live/input-provenance.mjs` 承载冻结信封与有界账本，resume 仲裁**向产出者询问**、默认 fail-closed。**明确不做**：不打 upstream patch、不做 Team 自有的 Goal tool adapter、不在 wire 上加第二个 `source.kind` 类字段、不放松 review wake 的粘性停止规则。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:1048-1055`（合并在 `0f1106ae0`、#692）。**被取代版本**：「Team 接手上游 Goal 权威规则」与「Team 自有 Goal 工具适配器」两个形状——两者都被显式否决，不是被推迟。

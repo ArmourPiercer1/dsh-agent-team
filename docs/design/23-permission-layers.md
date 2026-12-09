@@ -491,3 +491,14 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 8. **`{ rules: [] }` 的 blocking RED 落点未核实**。ADR:1034 说明"合并后无既有测试会变红"，但本文没有逐条核对当前测试套件里是否已有一条专门测 `{rules: []}` 双平面语义的用例。复查位置：`packages/runtime/test/` 下以 `a4p2` 开头的双信封测试文件。
 9. **`policyStates` 的"三份存在"之间没有一致性检查代码被本文引用**。本文断言三份职责不同，但没有核实"视图与记录不一致时哪一方赢"在代码里是否有显式判定；`model-state-view.ts:89-93` 只规定入参顺序为 commit order，没有规定冲突时的裁决。这一点属于【设计空白】：三份的同步关系没有写在代码注释里。
 10. **【实现空白】exec-time policy re-read 的默认是 no-op**。`open-at-exec.ts:5-13` 明写 `AdmissionRecheck` 在集成方接线之前使用诚实的 `noRecheck` 默认值，README 把它记为 pre-freeze 偏离。也就是说 L4 的"复读 L3"这条法则在当前代码里只实现了 object re-read 的一半，policy re-read 是设计有、代码未接线。复查位置：`packages/runtime/controlled-fs/README.md` §2 第 1 条。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+本篇正文给了层与上界，但没有回答三个仍在上游 ADR 里有效的授权寿命问题。三条都按「当前裁决 / 出处 / 被取代版本」补入。
+
+- **实例级 grant 绑的是 MemberInstance 的身份，跨归档—恢复存续**。**当前裁决**：instance-scoped grant 绑定 `MemberInstance` 的身份；`RUNNING → ARCHIVED → RESTORE` 恢复的是**同一个 grant**，因为仍是同一个 `MemberInstance`；`DISPOSED` **永久终止**该 grant 的生效权威（append-only 历史可留作溯源/审计，但不是权威）。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:419-433`（不变量 12 见 `:592`）。**被取代版本**：无——本篇正文与 `26` 都未按生命周期谈过 grant 存续，这是补录。
+
+- **成员撤销的键是代次，不是 member 宽墓碑**。**当前裁决**：`revoke` 必须收到可信的成员身份，含 `teamId`、`memberInstanceId` 与 `instanceGeneration`，因此即使该 member 没有 live domain 也能记录撤销键；**`memberInstanceId` 宽的永久墓碑被否决**——它会挡住一个合法重建的代次取得授权，与「重建应当能取得」的生命周期臂直接冲突。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:169-176`（同轮 `:179` 判 fixed，表 `:67` 标 FIXED）。**被取代版本**：同一登记册 §0.1 保留的早期裁决「defer the decision and keep the defect latent / 该缺陷 stays a governance hole / release stays BLOCKED」（`PRODUCT-DEBT-REGISTER.md:37-58`）——那是被 `:169-176` 显式取代并标注保留的旧口径，按最近一次决策为准取后者。
+
+- **耐久的权限变更必须在生效边界对模型可见**。**当前裁决**：一条影响活着的下层 Agent 的耐久权限变更，必须在**新权限生效的那个模型步之前**对模型可见；通道是「耐久变更 + runtime-context 当前快照 + `agent.inject` 变更通知」，其中**权威是耐久策略，不是注入文本**，而 runtime-context 快照是重启/崩溃正确性所必需的（没有它，重启后的模型会按旧权限说话）。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:384-402`（不变量 11 见 `:591`）；同义并要求见 `docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:607-639`、`:827`。**被取代版本**：无——L2 覆写今天仍在（本篇 §9、`25` §4），但这条「何时被模型看见」的要求此前在设计集零落点。

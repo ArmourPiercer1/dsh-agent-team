@@ -625,3 +625,12 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 8. **否决者的身份按文本自述判定**，没有做提交级溯源（例如"用户裁决"与"主 Agent 裁决"的区分只按
    `docs/ROUTER_RULES.md` §0 与 `AGENTS.md` 的表述）。复核去处：`dev/agent-workflow/SESSION_ROUTER_LOG.md`
    的对应轮次条目。
+
+
+## 附录：补记的被否决备选（2026-12-10）
+
+- **「最具体匹配者胜」被否决**。**被否决的形状**：同层内让最具体的规则覆盖更粗的规则（一条 exact `allow` 穿透一条 broad `deny`）。**否决理由**：它会在同一层内打出意外的空洞，使 exact allow 穿透 broad deny。**仍然现行的替代**：同层优先级冻结为 `deny > ask > allow > policy.default`（`24-blueprint-permission-computation.md:227`、`:446`），**没有**基于具体度的例外。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:511-521`、`:250`；`docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:364`。此前本卷的否决清单缺这一条，使同层优先级看起来像随手定的。
+
+- **`memberInstanceId` 宽的永久撤销墓碑被否决**。**被否决的形状**：以 `memberInstanceId` 为粒度写入永久墓碑来记「该成员已被撤销」。**否决理由**：它会挡住一个合法重建的代次取得授权，与「重建应当能取得」的生命周期臂冲突。**仍然现行的替代**：撤销键按**代次**记录，`revoke` 必须收到含 `teamId`、`memberInstanceId`、`instanceGeneration` 的可信身份。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:169-176`；裁决句与寿命规则见 `23-permission-layers.md` 的 2026-12-10 附录。
+
+- **Team 自有的 Goal 工具适配器被否决**。**被否决的形状**：由 Team 侧实现一个 Goal 工具适配器来接管 goal 权威，或在 wire 上新增第二个 `source.kind` 类字段。**否定理由**：那等于把上游的权威规则搬进 Team，既不必要也会重造一条 wire 语义。**仍然现行的替代**：按投递路径归属权威（work/root-work = `kind:'user'`，机器路径 = `plugin:dsh-agent-team`），resume 仲裁向产出者询问、默认 fail-closed。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:1048-1055`（#692）；当前裁决见 `27-execution-plane.md` 的 2026-12-10 附录。

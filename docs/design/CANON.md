@@ -80,7 +80,7 @@
 | I/O 天花板族 | `memberIoCeilings`（v4 引入） | 成员工具输入输出体量上界 | 不在 `schema.ts`：家族名与条目闭合形状在 `packages/domain/blueprint/src/blueprint-v4.ts:87`、`:90` |
 
   `schema.ts:260-270` 明写 "The two envelopes NEVER read each other"。唯一真实的改名：
-  `teamHardDeny → teamHardEnvelope`；执行面三键 → 两轴。除此之外没有改名关系。
+  `teamHardDeny → teamHardEnvelope`；执行面三键 → 两轴；另有历史名 `mutationEnvelope`（alpha.1 的 Leader 治理天花板，`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:170-180`）→ 现行字段 `permissionMutationEnvelope`，只作溯源、不再是可用名。除此之外没有改名关系。
 - **两个平面必须并列写，永不合并**：
   - 审批平面：**没有匹配规则 = 不做任何收窄**（absence imposes no narrowing）；
   - 扩张平面：**没有匹配规则 = 没有扩张授权**（fail-closed）。

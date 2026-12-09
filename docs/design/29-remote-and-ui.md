@@ -477,3 +477,10 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 - `packages/remote/src/push/` 只按"是纯算法"这一断言读了包自述与两个文件，未逐行读完全部 1056 行；凡涉 push 的陈述都限缩到"没有通道、只有判定"。
 - 数字断言的口径：36 个端点以 `packages/remote/src/contracts/catalog.ts:80-133` 的条目为准；36 个客户端语义 wrapper 以 `packages/client/src/transport/team-remote-client.ts:516-610` 的语义表为准，覆盖 34 个端点（`team.create` 与 `team.getProjection` 各有两个视图），另有 2 个端点无 wrapper（`override.mutatePermission`、`override.getPermission`）；production port 数量以 `packages/runtime/src/plugin/s6-remote.ts:1043-1111` 的 23 个字段为准（`:993` 写 "sixteen"、`:2081` 与 `:5191` 写 "thirteen"，与字段数不一致，未采信），冻结库的注入口是十二个（`packages/remote/src/handlers/register.ts:68`）。`packages/remote/src/contracts/catalog.ts:61-78` 的 docblock 里那串历史方法计数没有当作事实使用。
 - 未做的事：没有运行任何测试或构建；没有核对 `packages/*/dist/` 编译产物；本卷不引用任何其它检出或任务工作树；全部锚点相对仓库根，行号按 `CANON.md` §8 的行号快照生效。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+本附录按「最近一次决策为准」补入 `catalog.list` 的一条已裁呈现规则。它属于列表侧最重要的误报防线：列表**不解析文档内容**（`docs/design/29-remote-and-ui.md:149`），正因如此，「解析不了」这件事必须由状态枚举说清，而不能让坏文档看起来和健康文档一样。
+
+- **不可解析的蓝图不得冒充 `migrationState: current`**。**当前裁决**：解析不了的蓝图不再在 `catalog.list` 里冒充 `migrationState: current`——降级为既有枚举 `unreadable`，并可选地带一个**只读** `broken`（一行原因，含文件名）；**健康条目逐字节不变**。列表仍然是身份级列举、不因解析失败而消失或改 id（`docs/design/29-remote-and-ui.md:147-149` 的契约不变）。**出处/依据**：`docs/TRIAL-GUIDE.md:62`。**被取代版本**：更早的形态让不可解析者在列表里保持 `current`，从而把「坏」显示成「健康」；该形态被这条裁决推翻。

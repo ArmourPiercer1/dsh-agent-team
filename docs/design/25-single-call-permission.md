@@ -431,3 +431,10 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 - **host 如何呈现 deny 文案未核实**：本章只说 reason 作为工具结果错误文本被模型看到，依据是 `admission-port.mjs:694-697` 的注释与 `:696-697` 的返回值形状；宿主渲染层（`tools/pre-execute` 返回 deny 后的展示）未读，读者应查宿主 pin `0.2.0-rc.2` @ `639ed01539` 的 pipeline 实现。
 - **`vnext` 只作为真实路径的一部分出现**：`packages/runtime/src/plugin/vnext/...` 是仓库里的实际路径，锚点必须逐字引用；本章正文没有把它当作产品名使用，产品名一律写 Team mode。
 - **未覆盖的实现细节**：`completeAsk` 中 Alpha.6 案件产出器（`alpha6-ask-case.mjs`）的资格四问与 leg 写入未逐行核对，本章只按 `packages/runtime/src/plugin/vnext/alpha6-ask-case.mjs:92-99` 的声明引用其存在与条件；`approved-ask-receipt` 的签名与消费语义归 27（执行面）。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+- **相对定位符的唯一解析基准是 `binding.workspaceRoot`，判定与执行必须同一坐标空间**。**当前裁决**：受治 Member 的**相对**文件系统定位符先按 `binding.workspaceRoot` 用 `path.resolve` 解析，再据此判 lane；`..` 逃逸仍落在 lane 外、仍是 `LANE_DENY`；**绝对路径行为逐字节不变**；**没有** `workspaceRoot` 的相对调用仍按原样拒绝，**没有** `process.cwd()` 回退；同一个解析值既用于判定也用于记录，二者按构造一致。**出处/依据**：`docs/TRIAL-GUIDE.md:1032-1038`。**被取代版本**：修正前的形态——admission 拿**相对字符串**去比**绝对** lane 规则，而工具本体按 Member workspace 根解析，判定与执行分处两个坐标空间；那使合法相对调用被误判为 `LANE_DENY`，是这条裁决修掉的缺陷。
+
+- **外部硬界在 final dispatch 之前必须再复核一次**。**当前裁决**：外部硬事实可能在批准落库之后被收紧，因此即使 Leader/Human 的控制决定已写 `allow`，**final dispatch 之前仍要做一次 live 的外部硬检查**；**没有任何陈旧的 Team 侧批准可以穿透新收紧的外部天花板**。这条与 `23-permission-layers.md:460` 的「外部硬策略任何 Team actor 都不能越过」是一件事的两半：前者说层存在，本条说**在哪一刻检查**。本篇正文的 guard `recheck`（`:214-222`）只重跑 `admit()`、只读 lane 授权，**不构成**这次外部硬复核——两者不得互相替代。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:464-470`（不变量 13 见 `:593`）。**被取代版本**：无——此前设计集只有层级断言，没有「末次复核」这条时点裁决。

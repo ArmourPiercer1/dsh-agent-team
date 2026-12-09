@@ -415,3 +415,12 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 5. **未读文件**：`docs/trial/trial-team.v5.yaml` 未逐行回读，因此本文不含"示例文档里某字段实际取值"一类断言；对 v5 族的全部断言都来自解析器源码（`blueprint-v5.ts:47-311`）与形状文档（`docs/BLUEPRINT-VERSIONS.md:37-39`）。
 
 6. **归属说明**：`docs/BLUEPRINT-VERSIONS.md:38`、`:39` 中关于"受治理 realm 会编译 `memberIoCeilings`、v3 文档被 `REALM_DECLARATION_INVALID` 拒绝"的陈述，来自该文档自身的记载；本次未回读 realm 编译路径的源码，因此本文只把它作为"该文档如此记载"引用，不作为本篇独立验证的事实。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+本附录按「最近一次决策为准」补入两条只活在 flat 文档、本篇无陈述句的已裁产品行为。两条都不是实现细节：它们决定同一份文件在不同入口得到的是同一个判词，还是两个。
+
+- **递归 YAML anchor 是类型化拒绝，不是崩溃**。**当前裁决**：`metadata: &m { self: *m }` 这类文档解码出的是真正的循环对象；循环在**唯一解码点**被检测（堆有界的显式栈深搜），并以 typed `MALFORMED_DTO`（「recursive anchor — a YAML node contains itself」）拒绝。**共享但无环的 alias 复用仍然合法**。因此 `inspectBlueprintSource` 与 `parseBlueprint` 对同一个文件必须给同一个判词——「检查器说 OK、强读崩栈」是可判定的缺陷，不是可接受的差异。同族的解码失败保因（不把原因混成一句）见同一节的另一条。**出处/依据**：`docs/blueprint-authoring.md:158-166`、`:167-171`。**被取代版本**：无——此前本篇只有「其余语法问题一律 `MALFORMED_DTO`」的兜底句，没有循环检测与「两入口同判」这条不变量。
+
+- **蓝图坏掉的三种形态是三个码，不是一类**。**当前裁决**：**内容坏**（YAML 语法/结构错）= `TEAM_BLUEPRINT_SOURCE_INVALID`，`details.cause.details.sourceName` 给文件名、`details.cause.details.domainCode` 给 `MALFORMED_DTO`；**读不出来**（权限/IO）= `TEAM_BLUEPRINT_FILE_UNREADABLE`，细节是 `{name, reason:"file-unreadable", code:"EACCES"}` 一类；**文件消失** = `TEAM_BLUEPRINT_NOT_FOUND`——不是 `FILE_UNREADABLE`，因为扫描器只收真实存在的文件，**文件消失等于身份消失**。**出处/依据**：`docs/TRIAL-GUIDE.md:134-138`。**被取代版本**：更早的文档把「文件没了」写成读不出，该段自述「早期文档在这一点上写错过」，以六个世界的实测为准。

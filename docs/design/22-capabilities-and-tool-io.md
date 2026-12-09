@@ -374,3 +374,18 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 本篇正文没有为下列在册裁决单设一节；为避免「`04-decision-register.md` 有、正文无」，按台账逐条补入，每条给裁决句与原出处，取代关系的完整记录仍在 `04` 的对应行。
 
 - **T5 #16**（2026-11-03，lead）：任何组装优化之前先做 P0 执行准入门；`TrustedToolRegistry` 是工具归属的主输入（只加薄薄一层 module→tools 归因）；`observeOnly` 是显式准入路径而非通用接口；不做通用 register-only loader；`read_image` 保持 P3 条件性不支持；验收顺序 = 准入 → 不静默降级 → 归属归因 → 剩余 boot（`PR #572 body:3`、`body:5-11`）。
+
+
+## 附录二：历史裁决补录（2026-12-10）
+
+本篇 2026-12-09 附录只补了台账在册裁决。以下是同轮重扫（历史文档优先、再看设计覆盖）后确认「历史已裁、本篇无陈述句」的条目，按「当前裁决 / 出处 / 被取代版本」三件套补入。
+
+- **默认状态是 ungoverned，不是受治面失败后的降级态**。**当前裁决**：bundle 行不带受治 profile 时是 **ungoverned**——没有 `centreStatePath`，Member 跑宿主的权限模型，受治保护标记为 false，不产生任何受治 admission fact 与 settlement。它与「受治行存在但装配失败」是两种产品状态，后者按拒绝处理（见下一条）。**出处/依据**：`docs/TRIAL-GUIDE.md:831-833`。**被取代版本**：无——此前设计集只有受治 realm 的形状拒绝，没有 ungoverned 这一状态的正式陈述。
+
+- **沙箱面不可用时受治行被拒绝，绝不退化成不受限运行**。**当前裁决**：受治 Member realm 依赖受限子进程面；该面不可用时，受治行**不会**「退化成不受限运行」——Member 在挂载结果上被 `MEMBER_CENTRE_UNWIRED` / `REALM_DECLARATION_INVALID` 类拒绝，且**拒绝发生在任何工具执行之前**。**出处/依据**：`docs/TRIAL-GUIDE.md:713-715`。**被取代版本**：无——这是 fail-closed 的补录；此前本篇只有形状拒绝的码值，没有「不足即拒绝而不放宽」这条产品约束。
+
+- **本产物上不存在单个「全能 Member」，且不作此承诺**。**当前裁决**：一个 Member 不能同时声明 bash 的 ask lane 又拥有 Goal 工具——被管辖词表之外的 tool 在声明了 `capabilities.permissions` 的 agent 上是 fatal，ask lane 因此迫使 `builtinToolDeny` 覆盖那批未受管名字，`create_goal` / `update_goal` 随之下线。**能力必须拆到不同 Member 上，这是覆盖门强制的上限，不是架构原则**；没有任何一卷可以承诺「一个 Member 全包」。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:108`。**被取代版本**：无——此前本篇只写 `builtinToolDeny` 是解析后的减法，没有这条「产物上不存在全能 Member」的上限。
+
+- **preset 删行的理由是封闭词表，且只有那四类**。**当前裁决**：preset 每条的 `reason code` 是封闭词表（唯一实现 = `team-preset-tools.mjs` 的 `REASON_CODES`，四个码：`SIDE_CHANNEL` / `PTC_UNSUPPORTED` / `HOST_MUTATION` / `HOST_INSPECTION_SIDE_CHANNEL`），每行 `why` 同在该文件；**不允许**出现「我们不用它」这种理由；**没有别的删除**——若 reviewer 在表里看不出旁路或宿主写入，那这条就是错的，应改规则而不是留 row；宿主版本差异**不是**一种 reason code（某 row 只在某个受支持宿主上不存在 ≠ 它该被删）。删除也不是策略：删掉后只会回 `unknown tool "<name>"`。行内容本身仍登记在 `docs/TEAM-PRESETS.md`，本篇只裁判据。**出处/依据**：`docs/TEAM-PRESETS.md:21-22`、`:154-170`。**被取代版本**：无——此前本篇把预设行整体推给 flat 文档作指针，判据因此不在权威集内。
+
+- **`memberPresetId` 只对此后创建的 Member 生效**。**当前裁决**：一个 Team 行用 `memberPresetId`（root 用 `rootPresetId`）显式选 preset；该字段**只影响此后创建**的 Member，已创建 Member 绑定创建时那一版，不得追溯重绑。**出处/依据**：`docs/TEAM-PRESETS.md:10`、`:265-266`。**被取代版本**：无——此前设计集只在「shipped layer 不写它」处提到该字段，没有时点语义。
