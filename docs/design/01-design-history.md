@@ -1,6 +1,6 @@
 # 01 设计主线史
 
-> 本篇不承载 `04-decision-register.md` 的任何「当前裁决」列：本卷是 T1–T9 各主题的**时序叙述**，承担的是那些行「被取代的历史版本」列的叙述面（当前裁决本身在 `04` 的对应 T 段）。T10 交付归 `12-delivery-and-release.md`，T11 测试纪律归 `docs/TEST_METHODS.md`，T12 权威治理归 `00-authority-and-generations.md` 与 `04`。
+> 本篇承载 `04-decision-register.md` 的 1 条当前裁决：T7 #13（旧执行体系退役改为「退役先于开发」，写在 §5.3）。本卷主体是 T1–T9 各主题的**时序叙述**，承担那些行「被取代的历史版本」列的叙述面（其余当前裁决在 `04` 的对应 T 段）；T10 交付归 `12-delivery-and-release.md`，T11 测试纪律归 `docs/TEST_METHODS.md`，T12 权威治理归 `00-authority-and-generations.md` 与 `04`。
 本卷回答一个问题：**Team mode 的设计主线是怎么一步步长成今天这个形状的，每一步当年在回答什么问题，又是因为什么被后一步改写。**它按四个阶段展开（对象模型定型、权限面、硬治理、沙箱优先），并在末尾单独拆出三个转折点，因为那三处不是"又加了一层"，而是**同一个概念的定义被换掉了**。
 
 本卷只写设计与理由，不写代码现状。某条设计今天是否真的在跑、跑到哪一步、还有哪些红灯，属于 `40-implementation-status.md` 与 `41-audit-findings.md` 的地盘。本卷也不打算枚举全部设计文档（那是 `02-design-inventory.md`），也不裁决被否掉的设计（那是 `03-rejected-designs.md`）。
@@ -334,6 +334,10 @@ approvedWithinCeiling: unknown; // existing Alpha.4 call-scoped grant, never a c
 Alpha.6 的新模型里有一处区分值得单独抄下来，因为它是这套体系里"四个东西不能混成一个"写得最干净的一次：**Principal 是真实调用者**（不得伪造 Leader 身份）；**ReviewRoutingDecision 只给出当前 Case/leg 的应通知处理者，不是授权**——Leader 对普通 Case 的主动介入是"显式监督性介入"，按 native 权限记录，不视为 Handoff（`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:54`）；**ReviewCapability 是能力**（可源于原生身份或冻结 Blueprint 的静态委托）；**DecisionCapabilityEvidence 是成功决议时原子记录的授权依据，不是可脱离 Case 使用的 bearer token，也不是新的权限台阶**（`:56`）。
 
 这四条之所以必须分开，是同一个老问题的回声：一旦"谁该被通知"被读成"谁有权决定"，或者"谁做了决定"被读成"谁有权限做决定"，治理就退化成标签。`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:141` 又把边界补了回来：这里的"允许"只表示入口资格，实际 allow 仍须通过 PA effect / ceiling / grant / guard，实际 deny 仍写既有终态语义——**入口资格不是执行授权，这条从阶段三起就没有松动过。**
+
+旧执行体系的退役判据也被改写：不再证明逐族等价，改为「退役先于开发」「以中心系统能力验收」「中心绿后并行绑定各工具族」。
+旧模块整体保留或整体删除，不修补旧资产；原「逐族等价才退役」被显式判为过于保守。
+（`dev/agent-workflow/SESSION_ROUTER_LOG.md:9712`、`:9739`）
 
 ### 5.4 留下了什么仍然有效
 

@@ -1,6 +1,6 @@
 # 27 执行面（Execution Plane）
 
-> 本篇承载 `04-decision-register.md` 的 7 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8，按两条执行路径重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8；第 230 轮补入 5 条：T4 #7、T5 #9、T5 #10、T5 #15、T5 #17。按两条执行路径重排；逐主题台账是 04 的对应 T 行。
 
 **范围**：一次调用被判"可用"之后如何变成真实副作用——两条真实执行路径（Service 侧受控 Provider、OS 侧受限子进程）、两轴上界如何编译进这两条路径、assurance 轴的设计与现行闭合表、执行面与权限判定的先后、证据状态。**非范围**：权限层级模型见[第 23 篇](23-permission-layers.md)，加载期有效天花板算式见[第 24 篇](24-blueprint-permission-computation.md)，单次调用判定见[第 25 篇](25-single-call-permission.md)；Blueprint 字段表与代数演进见[第 21 篇](21-blueprint-language.md)；upstream seam 与 `CORE_SEAM_BLOCKER` 判据见[第 30 篇](30-host-seams.md)。
 
@@ -239,6 +239,27 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 **图像与二进制范围读取。** 当前为延迟项。逐工具状态表把 `read_image` 标为 `BOUNDED-DEFER`（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:30-38`），而 Service 侧的方法集里已有 `readByteRange` 一类的受管方法（`packages/runtime/member-io-policy/src/provider-capabilities.ts:51-65`）。两者不在同一状态上：一个是未验收，一个是已可表达。
 
 **`grep` 归到哪一侧。** 这是唯一一处两份设计文本彼此不同的地方，并列记录。工具采纳矩阵给 `grep` 的形态是 `service-mediated:subprocess` 加 `os-confined:leaf`（`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:11-31`）；而调用准入的模块文档坚持"`grep` 不是进程工具"，按 `fs.read` 判（`packages/runtime/src/plugin/vnext/admission.ts:1-52`），工具轴表也把它列为 `fs.read`（`packages/runtime/src/plugin/vnext/admission.ts:77-92`）。两者不互相否证——一个说的是执行形态，一个说的是准入轴——但"`grep` 由哪条路径治理"的答案随语境变化，这里不合并。
+
+新执行路径保留宿主原生的结构化 `FsError` 码（`FS_PERMISSION_DENIED` / `FS_NOT_OBSERVED` / `FS_STALE_VERSION` / `FS_SANDBOX_DENIED` 等）。
+这些码不改名进 legacy `IO_*` 词汇；保留原名不等于 `SemanticDifferencesResolved`，语义差异仍各自登记。
+（`04` §2 `T4 #7` 行出处：2026-11-20 的 FS 错误协议 memo `:36-42`）
+
+`web_fetch` 已交付；`web_search` 只在存在后端时交付。
+默认安装下 `web_search` 是 typed `WEB_PROVIDER_UNAVAILABLE` 且零请求出进程，文档不得宣告「公开检索已可用」。
+（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:1176`）
+
+原生 `write` 要求先 `read`，那是原生工具自身的契约，保持不变。
+Team 代数不加 `write⇒read` 耦合；只写不读、读被拒权限下的行为登记为 `BL-38` 的 owner-owned DEFERRED。
+（`dev/agent-workflow/SESSION_ROUTER_LOG.md:7415`、`:7417`）
+
+调用方省略 `path` 时由 seam 补默认工作区：ripgrep 且无 `--` 时分隔参数追加 `-- <resolved cwd>`，并在 allow fact 上披露。
+这仍在 Provider 方法能表达的范围内，不 patch upstream。
+冻结 golden SR-G2 保留 PRE-FIX 的 0-match，新路径 1-match 登记为唯一已声明差异 `SD-SEARCH-1-grep-path-default`。
+（`PR #888 comment 1:5`、`comment 1:23`）
+
+`read_image` 的可用性由模型路由决定：路由声明 `image` 能力才可用；默认 `deepseek-v4-flash` 是 text-only，故该路由上不可用。
+拒绝发生在任何 provider 调用之前，因此不计为 provider 侧失败。
+（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:1235`）
 
 ## 5 assurance 轴：设计要求与现行闭合表并列
 

@@ -78,7 +78,7 @@ current_phase: "ALPHA.5 SANDBOX-FIRST PHASE — MEMBER x TOOL TWO-AXIS CEILINGS 
 # state; SESSION_ROUTER_LOG.md is where a recovery read starts.
 state_pointers:
   round: 58
-  master_sha: d6f08d8c2
+  master_sha: dafae17de
   master_sha_note: "may lag behind HEAD; must be an ancestor of it. Never a substitute for git."
   recovery_read: "SESSION_ROUTER_LOG.md newest entry, then this block, then the NEWEST alpha4_governance_20261007.a4_pr7_task7.s7_round*_records key. Never pin a round number in here: the state-freshness leg refuses one, an explanation that names a round here would go stale the same way, so it names none."
 # --- current contract (2026-10-22 docs realignment) ------------------------------------------

@@ -1,6 +1,6 @@
 # 21 蓝图语言：v3 / v4 / v5 的字段、闭合表与解析分派
 
-> 本篇承载 `04-decision-register.md` 的 6 条当前裁决：T2 #1–#2 / #5–#6 / #14、T6 #12，按字段面与解析分派重排；逐主题台账是 04 的对应 T 行。本篇只给字段面，版本治理归 `02-design-inventory.md`。
+> 本篇承载 `04-decision-register.md` 的 9 条当前裁决：T2 #1–#2 / #5–#6 / #14、T6 #12；第 230 轮补入 3 条：T2 #7、T2 #11、T2 #13。按字段面与解析分派重排；逐主题台账是 04 的对应 T 行。本篇只给字段面，版本治理归 `02-design-inventory.md`。
 > 锚点基线：`d3f5e9a47`。本文所有 `path:line` 均为该提交下亲自回读的行号；跨代引用一律写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写"语言的形状"——字段、闭合表、必填性、解析分派、禁则与哈希绑定。权限的**计算语义**（L0–L4 分层、加载期有效天花板、单次调用判定）不在此展开，按 `CANON.md:139-141` 的分工引 23/24/25 三篇。
@@ -156,6 +156,10 @@
 
 `ordinaryToolApprovals` 与 `leaderExceptions` 都是**必填**的：缺任一项都会落进最终拒绝（`blueprint-v5.ts:253-262`），`leaderExceptions` 缺省不是默认空，而是要求显式 `[]`（`blueprint-v5.ts:219-220`）。
 
+`reviewRouting` 的缺省与「受治 trial」是两个层面：一般蓝图缺整个块等于关闭；受治 trial 蓝图缺块或 `enabled: false` 则按准入码拒绝（`ADMISSION_*`）。
+受治 trial 蓝图必须是 v5 且 `reviewRouting.enabled: true`，不得静默降级。
+（`docs/TRIAL-GUIDE.md:658`、`docs/trial/trial-team.v5.yaml`）
+
 ### 2.12 模板字段按代
 
 模板（Leader 与 Member 共用一套语法，靠位置区分——`schema.ts:345-349`）的字段集：`{templateId, displayName, description, persona, modelPreference, contextPolicy, capabilities}`（`schema.ts:350-358`）。v2 起增加 `requirements`（`schema.ts:416-422`），且 v3 原样继承 v2 模板形状（`validate.ts:414-419`）。
@@ -278,6 +282,10 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 
 `validate-save` 的能力边界必须精确：它做**格式检查器（弱读）+ 身份提取 + 条件性冻结守卫 + 原子替换**，不做强语义校验——"检查器接受但强解析器拒绝的文档会被写入、被目录列出，并在解析时以强解析器的精确诊断失败关闭"（`scripts/blueprint-authoring.mjs:185-190`）。原子替换是同目录 tmp 文件 + `rename`，崩溃不会留下半写目标（`scripts/blueprint-authoring.mjs:163-175`、`:281-286`）。
 
+索引按需扫描：装载时才读目录，不引入文件 watcher，也不引入第三方 parser 依赖。
+草稿忽略与按需扫描是同一条装载纪律的两面，都不改变「谁是权威文档」的判定。
+（`docs/plans/issue-fix/issue#2/dsh-agent-team-alpha2-blueprint-loading-parallel-repair-plan.md:156`）
+
 ### 4.5 `contentHash` 绑定的后果
 
 `contentHash` 不是源字段：它在解析末尾由投影派生，并与 core 一起深冻结（`validate.ts:1790-1804`）。由此产生三条可观察后果：
@@ -287,6 +295,10 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 - 一旦身份被冻结进运行时注册表，**同 revision 的再次保存**被拒绝，理由写死为"冻结意味着权威不再改变，而不是 OS 只读位；同 revision 写入被拒，使它永远无法改动已绑定 Team 的快照"（`scripts/blueprint-authoring.mjs:196-204`、`:232-241`；同一冻结定义的文档表述见 `docs/blueprint-authoring.md:55-71`）。
 
 第三条的边界同样要说清：独立 CLI 没有到活动运行时注册表的公开耐久 seam，因此该守卫是**条件性**的（存在 `registryProbe` 才检查）；缺席时注册表仍是权威，对已冻结文件的误编辑不会改变任何 Team/运行时权威（`scripts/blueprint-authoring.mjs:196-204`）。
+
+「冻结」不是文件系统只读位：它指蓝图文档在运行时是权威，创建 team 时以它为准。
+因此要改只能出新 revision；就地编辑一份已用文档不会生效，只会制造身份与内容不一致。
+（`docs/blueprint-authoring.md:53-71`）
 
 ### 4.6 `validate-save` 的四种拒绝
 

@@ -1,6 +1,6 @@
 # 30 · 宿主 seam：upstream 公开契约、R1–R3 与宿主 pin
 
-> 本篇承载 `04-decision-register.md` 的 9 条当前裁决：T6 #1–#2 / #4 / #13–#16、T9 #11、T11 #3，按 seam 与登记表重排；逐主题台账是 04 的对应 T 行。T6 #1（R1–R3）与 `10-constraints.md` §2 双承载，正本在 10。
+> 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T6 #1–#2 / #4 / #13–#16、T9 #11、T11 #3；第 230 轮补入 3 条：T6 #3、T6 #9、T6 #17。按 seam 与登记表重排；逐主题台账是 04 的对应 T 行。T6 #1（R1–R3）与 `10-constraints.md` §2 双承载，正本在 10。
 > 观察点：`d3f5e9a47`。
 > 本篇只陈述仓内**已经存在**的契约与代码事实，不提出新契约，不给建议。
 > 证据强度沿用记账式写法：**observed** = 本人逐行读过该行；**inferred** = 由多条 observed 行合成，行号本身不直接陈述该结论。
@@ -8,7 +8,7 @@
 
 ## 0. 范围、用语与三代宿主
 
-本篇的 **seam** 指 upstream 宿主（DSH）对外暴露的、Team 插件可以从外部合法使用的接入面。它必须同时满足两条：Team 仓库能用它，且**不需要**改动宿主源码（`AGENTS.md:6`）。任何 Team 能力若找不到这样的面，结论不是"先打补丁"，而是 `CORE_SEAM_BLOCKER`（`docs/ROUTER_RULES.md:190`）。
+本篇的 **seam** 指 upstream 宿主（DSH）对外暴露的、Team 插件可以从外部合法使用的接入面。它必须同时满足两条：Team 仓库能用它，且**不需要**改动宿主源码（`AGENTS.md:6`）。任何 Team 能力若找不到这样的面，结论不是"先打补丁"，而是 `CORE_SEAM_BLOCKER`（`docs/ROUTER_RULES.md:206`）。
 
 "代次"在本篇指宿主版本，不是一个版本内的历史层。仓内同时存在**三代** pin，且它们是并列的具名常量，不是同一个常量的连续值：legacy 世界（0.2.0-rc.2）、`NEXT_HOST`（0.2.2-rc.5）、`ALPHA_HOST`（0.2.3-alpha.3）（`tests/paths.mjs:70-72`、`:224`、`:292`）。旧一代常量**不随**新一代块移动，这是文件内的明文（`tests/paths.mjs:203-215`）。
 
@@ -239,7 +239,7 @@ A 档的清单就是 `host.ts:1219` 的五个服务，加上 §1.3 的四个事�
 | Q3 需要改宿主源码吗 | 含私有 API、内部路径 | 是 → `CORE_SEAM_BLOCKER` |
 | Q4 替换了哪个上游行或服务 | 关闭上游行并插入 Team 行，或在隔离域内换服务实现 | 是 → 登记行 + 退出条件（R3） |
 
-Q3 的"需要"必须是最小复现证明的，不是推测：`docs/ROUTER_RULES.md:190` 要求"最小复现 → 记录 upstream SHA → 定位精确缺失的 public behavior → 证明无既有 public composition path → 分类受影响 feature → 停掉该 feature"。
+Q3 的"需要"必须是最小复现证明的，不是推测：`docs/ROUTER_RULES.md:206` 要求"最小复现 → 记录 upstream SHA → 定位精确缺失的 public behavior → 证明无既有 public composition path → 分类受影响 feature → 停掉该 feature"。
 
 Q4 是 R3 之后新增的一问，它回答的是另一类事实：**没有改宿主源码，但也没有原样使用宿主**。当前树上这类替换有五种：一条 mode B（`spill-local` → `team-spill-local`）与四条 mode A2（Member 隔离域内的 `fs`、`subprocess`、`web`、`terminals`）。全部登记在 `dev/engineering/forked-upstream-plugins.yaml`。
 
@@ -294,13 +294,13 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 2. 在 Team 仓库内**不能**通过 composition 绕开（外部插件、行装配、懒读降级都不行）；
 3. 唯一出路是改宿主源码或使用其内部路径。
 
-`docs/ROUTER_RULES.md:189` 把它列为五种 blocker 类型之一，并规定它"升级到 Gate 级（阻塞对应 Gate 出口判据）"。`docs/ROUTER_RULES.md:190` 给出处置链与"禁止在 Team 仓库内 patch upstream"。
+`docs/ROUTER_RULES.md:205` 把它列为五种 blocker 类型之一，并规定它"升级到 Gate 级（阻塞对应 Gate 出口判据）"。`docs/ROUTER_RULES.md:206` 给出处置链与"禁止在 Team 仓库内 patch upstream"。
 
-五种类型并排列在 `docs/ROUTER_RULES.md:189` 一行里，各自的判据写在任务分包 §6.1–§6.5；落点一律是只追加执行日志的 blocker 记录（`docs/ROUTER_RULES.md:224`），其中只有 `CORE_SEAM_BLOCKER` 另有格式与代码注释先例：
+五种类型并排列在 `docs/ROUTER_RULES.md:205` 一行里，各自的判据写在任务分包 §6.1–§6.5；落点一律是只追加执行日志的 blocker 记录（`docs/ROUTER_RULES.md:224`），其中只有 `CORE_SEAM_BLOCKER` 另有格式与代码注释先例：
 
 | 类型 | 形式（触发条件） | 落点 | 当轮处置 | 锚点 |
 | --- | --- | --- | --- | --- |
-| `CORE_SEAM_BLOCKER` | 目标行为在宿主公开面无法表达，且仓内无法用 composition 绕开 | 执行日志 + 被降级行旁注释 + 状态快照 | 停掉受影响 feature，升级到 Gate 级 | `ROUTER_RULES.md:190`；任务分包 `:489-513` |
+| `CORE_SEAM_BLOCKER` | 目标行为在宿主公开面无法表达，且仓内无法用 composition 绕开 | 执行日志 + 被降级行旁注释 + 状态快照 | 停掉受影响 feature，升级到 Gate 级 | `ROUTER_RULES.md:206`；任务分包 `:489-513` |
 | `CONTRACT_CHANGE_REQUEST` | worker 需要改共享 DTO / schema / public export | 执行日志 + contract owner | 交给 contract owner，禁止 worker drive-by 编辑 | 任务分包 `:515-523`；`ROUTER_RULES.md:239` |
 | `SPEC_CONFLICT` | 两份冻结文档产生不可同时满足的语义 | 执行日志 | 记录证据、停止对应任务、不跨 Gate | 任务分包 `:525-527`；`ROUTER_RULES.md:188` |
 | `DEPENDENCY_BLOCKER` | 依赖任务未合入，或预期 symbol 不存在 | 执行日志 | 不得复制内部实现绕开 | 任务分包 `:529-531` |
@@ -322,7 +322,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 | Affected invariant | 被破坏的是哪条不变量 |
 | 可能的 upstream generic seam proposal | 通用化的接入面提案（不是 Team 专用口子） |
 
-字段清单的出处是 `docs/ROUTER_RULES.md:190` 一行内的括号枚举。注意第七项限定为"generic"：一个只对 Team 有用的口子不算 proposal。
+字段清单的出处是 `docs/ROUTER_RULES.md:206` 一行内的括号枚举。注意第七项限定为"generic"：一个只对 Team 有用的口子不算 proposal。
 
 冻结的任务分包给的是另一份字段清单，两份不是同一组名字。它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段）：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
 
@@ -332,7 +332,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 逐字段并排（"有"指该清单里存在同义字段，"无"指只能从别处补）：
 
-| 字段 | `docs/ROUTER_RULES.md:190` 七项 | 冻结块八项 |
+| 字段 | `docs/ROUTER_RULES.md:206` 七项 | 冻结块八项 |
 | --- | --- | --- |
 | seam 名 | 有 | 无（只有块首 `<SEAM>` 占位） |
 | Host SHA | 有 | 无 |
@@ -348,6 +348,11 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 两处措辞差异不是纯命名：`Affected invariant` 在 ROUTER 侧指任意不变量，冻结侧限定为 `frozen` 的那一类；`Required behavior` 在 ROUTER 侧是"目标行为"，冻结侧是"期望的公开行为"——前者允许目标本身不是公开面。
 
+缺必需 public seam 时的输出形态已定：结构化 `CORE_SEAM_BLOCKER:<SEAM>` 并阻塞该行为，不得降级成「执行后拒绝」。
+字段清单本身不裁：七项在 `docs/ROUTER_RULES.md:206`、八项在冻结任务分包 `:493-504`，两套格式并存。
+本卷不裁该取舍，取舍见 `04` §3 第 26 项。
+（八项格式见 `04` §2 `T6 #3` 行出处，`:493-504`）
+
 ### 4.3 写在哪
 
 三个落点，各自作用不同：
@@ -360,7 +365,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 ### 4.4 为什么是阻塞而不是待办
 
-因为待办的前提是"能做，排队"。blocker 的前提是"在公开面（R2）与已登记 fork（R3）之外不能做"。`AGENTS.md:6` 把这条写成定义句（"是阻塞，不是待办"），`docs/ROUTER_RULES.md:190` 把动作写成"**停掉该 feature**"，并在同一行接写"若其阻塞对应 Gate 出口判据 → 按本节转为阻塞；若仅影响非 Gate 关键 feature → 该任务标记 `BLOCKED`，继续其他不受影响的任务"。进入阻塞之后的动作另起一条：停止一切后续开发、记录执行日志、等用户解除（`docs/ROUTER_RULES.md:191-194`）。
+因为待办的前提是"能做，排队"。blocker 的前提是"在公开面（R2）与已登记 fork（R3）之外不能做"。`AGENTS.md:6` 把这条写成定义句（"是阻塞，不是待办"），`docs/ROUTER_RULES.md:206` 把动作写成"**停掉该 feature**"，并在同一行接写"若其阻塞对应 Gate 出口判据 → 按本节转为阻塞；若仅影响非 Gate 关键 feature → 该任务标记 `BLOCKED`，继续其他不受影响的任务"。进入阻塞之后的动作另起一条：停止一切后续开发、记录执行日志、等用户解除（`docs/ROUTER_RULES.md:207-210`）。
 
 这个区分的实际后果是可观察的：被停掉的能力会以**能力减退**的形式留在产品里，而不是以"半成品"形式。`cordis.patch.yml:197-198` 把这类删除逐条标为 "FAIL-CLOSED capability regression, not a fix that keeps the capability"。
 
@@ -377,6 +382,14 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 逐案回读判据：PD-23 缺的不是方法名，而是"预设级行拿不到 Member 的 `fs` provider"——预设行挂在 registry generation 作用域，任何交给预设的 ctx 都换不掉 body 的 `fs`（`cordis.patch.yml:300-304`），因此删除面是 skills loader 与 `tool-skill`（`:305-308`）；PD-24 的缺面是同一形状，删除面是 `present`（`:261-273`），恢复方式是路由改挂 confined 工具（`:275-282`）；PD-30 的"缺"只是没有一条传输行，用宿主自己的 provider 包名组成即解（`:58-62`、`:84-90`）。三案都没有动宿主源码，这正是判据第 3 条的反面。
 
 另一个容易误读的条目：PTC / `run_code` 被裁决为"本代不支持"，但 `approval/request` 的安装线**保留**（`host.ts:2741-2747`）。这不是 blocker，是**工具关闭 + 接线保留**：该线治理的是"所有沙箱升级请求"，不只是 PTC 工具面（同处）。
+
+大回执撞 V8 512 MiB 单字符串上限的根因判为 `MIXED`：真正的上限修改属上游 transport，标 `CORE_SEAM_BLOCKER`。
+插件侧只把裸异常变成带 code 的结构化错误，不私改上游限制。
+（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:494`）
+
+`dsh headless --session-id <team-root>` 仍在 blocker 案例表里：上游 runner 的 own-agent 与自带 setup 契约使其成为 `CORE_SEAM_BLOCKER`。
+未修即不得称已修；它与本节其余案例同属 seam 阻塞面。
+（`dev/agent-workflow/SESSION_ROUTER_LOG.md:13785`）
 
 ## 5. 宿主 pin
 
