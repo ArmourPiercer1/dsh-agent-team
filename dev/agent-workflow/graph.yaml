@@ -78,7 +78,7 @@ current_phase: "ALPHA.5 SANDBOX-FIRST PHASE — MEMBER x TOOL TWO-AXIS CEILINGS 
 # state; SESSION_ROUTER_LOG.md is where a recovery read starts.
 state_pointers:
   round: 58
-  master_sha: 366edd198
+  master_sha: 30407f251
   master_sha_note: "may lag behind HEAD; must be an ancestor of it. Never a substitute for git."
   recovery_read: "SESSION_ROUTER_LOG.md newest entry, then this block, then the NEWEST alpha4_governance_20261007.a4_pr7_task7.s7_round*_records key. Never pin a round number in here: the state-freshness leg refuses one, an explanation that names a round here would go stale the same way, so it names none."
 # --- current contract (2026-10-22 docs realignment) ------------------------------------------
@@ -102,7 +102,7 @@ state_pointers:
 # above stays the phase statement (the snapshot mirrors it verbatim), state_pointers stays the
 # Alpha.4 historical-integrity recovery pointer, and ready/blocked below stay the backlog ID
 # references (graded against the snapshot's backlog, which the loader resolves).
-state_convergence: "HISTORICAL (Alpha.4 record, NOT current authority; current state = current_contract) — 2026-10-08 round 40, from an external review that caught this file being used as a recovery authority while its top-level pointer had aged: current_phase is refreshed above and is the live pointer; alpha4_governance_20261007.a4_pr7_task7 plus the tail of SESSION_ROUTER_LOG.md carry the per-round truth. The keys integration_branch / integration_sha / p8s_base_sha / p8s_int_tip are FROZEN HISTORICAL ANCHORS of the P8-S closure phase, NOT current integration pointers -- do not resume from them. Rule adopted: any phase-boundary refresh must rewrite current_phase in the same commit that moves the pointer it describes, because a stale authority pointer is worse than no pointer when an agent is resuming unattended."
+state_convergence: "HISTORICAL (Alpha.4 record, NOT current authority; current state = dev/engineering/current-authority.json — the current_contract block this string used to name was retired 2026-10-25) — 2026-10-08 round 40, from an external review that caught this file being used as a recovery authority while its top-level pointer had aged: current_phase is refreshed above and is the live pointer; alpha4_governance_20261007.a4_pr7_task7 plus the tail of SESSION_ROUTER_LOG.md carry the per-round truth. The keys integration_branch / integration_sha / p8s_base_sha / p8s_int_tip are FROZEN HISTORICAL ANCHORS of the P8-S closure phase, NOT current integration pointers -- do not resume from them. Rule adopted: any phase-boundary refresh must rewrite current_phase in the same commit that moves the pointer it describes, because a stale authority pointer is worse than no pointer when an agent is resuming unattended."
 integration_branch: int/P9-master-product-closure
 integration_sha: d23c606c5d77cfdb917c1338194be876d76cfddb
 p8s_base_sha: 3fa4c1f27ed1e8903c131dadc9aafe536ed9eb86

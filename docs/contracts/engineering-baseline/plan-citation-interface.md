@@ -2,8 +2,11 @@
 
 Status: **offered, not adopted**. Nothing in `docs/plans/` was edited to create this
 file, and nothing here takes execution authority: the phase's live pointer remains
-`dev/agent-workflow/graph.yaml#current_contract` (see
-[../../../dev/engineering/README.md](../../../dev/engineering/README.md)).
+`dev/engineering/current-authority.json`, resolving to the immutable snapshot it names
+(see [../../../dev/engineering/README.md](../../../dev/engineering/README.md)).
+*2026-12-09 correction: this paragraph originally named `dev/agent-workflow/graph.yaml#current_contract`;
+that block was retired by the 2026-10-25 G2 switchover, so the pointer file above is the current
+statement of the same rule, not a new one.*
 
 ## The problem this interface solves (measured, not assumed)
 

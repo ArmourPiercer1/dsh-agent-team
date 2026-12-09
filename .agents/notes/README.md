@@ -5,9 +5,11 @@ acceptance log, not current state.
 
 Authority for this mechanism: `docs/plans/memo/engineering-baseline/architecture.md`
 §3.2 item 5 and decision D7 (PR #361, design-only). This directory is a **new
-entry point**; it takes over no existing authority. `dev/agent-workflow/graph.yaml`
-`current_contract` remains the current execution pointer, and
-`dev/agent-workflow/SESSION_ROUTER_LOG.md` remains the append-only round log.
+entry point**; it takes over no existing authority. `dev/engineering/current-authority.json`
+(pointer into an immutable snapshot) is the current execution pointer — this line named
+`dev/agent-workflow/graph.yaml` `current_contract` until that block was retired by the
+2026-10-25 G2 switchover — and `dev/agent-workflow/SESSION_ROUTER_LOG.md` remains the
+append-only round log.
 
 ## Layout
 
