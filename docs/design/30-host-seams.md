@@ -1,7 +1,7 @@
 # 30 · 宿主 seam：upstream 公开契约、R1–R3 与宿主 pin
 
 > 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T6 #1–#2 / #4 / #13–#16、T9 #11、T11 #3；第 230 轮补入 3 条：T6 #3、T6 #9、T6 #17。按 seam 与登记表重排；逐主题台账是 04 的对应 T 行。T6 #1（R1–R3）与 `10-constraints.md` §2 双承载，正本在 10。
-> 观察点：代码与 `docs/` 历史文档为 `d3f5e9a47`；`docs/design/` 内的互引按本卷当前树复核。
+> 观察点：代码与 `docs/` 历史文档为 2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）；`docs/design/` 内的互引按本卷当前树复核。
 > 本篇只陈述仓内**已经存在**的契约与代码事实，不提出新契约，不给建议。
 > 证据强度沿用记账式写法：**observed** = 本人逐行读过该行；**inferred** = 由多条 observed 行合成，行号本身不直接陈述该结论。
 > 本篇有两套字母级，互不指代：seam 稳定性 **A/B/C** 在 §2 定义，证据强度 **E1–E4** 在 §6 定义。
@@ -310,7 +310,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 ### 4.2 固定书写格式
 
-先看摘要：`docs/ROUTER_RULES.md:206` 一行给出七个字段（顺序即表），**必填字段是冻结任务分包的八项**，裁决与差集见本节末与下方并排表：
+先看另一张模板：`docs/ROUTER_RULES.md:206` 一行给出七个字段（顺序即表），**必填字段是冻结任务分包的八项**；两表并列、非派生，裁决与对照见本节末与下方并排表：
 
 | 字段 | 回答什么 |
 | --- | --- |
@@ -322,11 +322,11 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 | Affected invariant | 被破坏的是哪条不变量 |
 | 可能的 upstream generic seam proposal | 通用化的接入面提案（不是 Team 专用口子） |
 
-这七项的出处是 `docs/ROUTER_RULES.md:206` 一行内的括号枚举；同句自己写明「按开发计划 §32 / 任务分包 §26 处理」，所以它是摘要而不是第二张表。注意第七项限定为"generic"：一个只对 Team 有用的口子不算 proposal。
+这七项的出处是 `docs/ROUTER_RULES.md:206` 一行内的括号枚举；同句自己写明「按开发计划 §32 / 任务分包 §26 处理」，所以它是开发计划 §32 的第二张模板，而不是八项的摘要。注意第七项限定为"generic"：一个只对 Team 有用的口子不算 proposal。
 
 冻结的任务分包给的是字段表正文：它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段），与上面的摘要不是同一组名字：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
 
-这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为字段表**、`ROUTER_RULES.md:206` 的七项为**摘要**——那句摘要自己写明「按开发计划 §32 / 任务分包 §26 处理」，摘要漏掉的项不构成对正文的修改。因此下面的并排表只用来读差集，不是两张等价的表；被取代的读法是"七项构成第二张字段表"（`04-decision-register.md:423` 记了逐条理由）。
+这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为举证字段表**、`ROUTER_RULES.md:206` 的七项为**并列的定位模板**——`:206` 末句只声明委派（「按开发计划 §32 / 任务分包 §26 处理」），没说七项是摘要，四类重叠也不足以支撑派生关系。因此下面的并排表是两张并列清单的对照，不是正文与摘要的差集；被取代的读法是"七项是八项的摘要、照摘要漏项不算缺"（`04-decision-register.md:423` 记了逐条理由）。
 
 对照两份清单：ROUTER_RULES 七项里的 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 在冻结块里没有同名字段；冻结块的 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项在 ROUTER_RULES 的括号枚举里也没有。两边共有的只有"观察到的行为 / 期望行为 / 最小复现 / 受影响不变量"这四类。这份取舍的裁决见本节末，不在别处；本表只读差集。
 
@@ -349,9 +349,9 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 两处措辞差异不是纯命名：`Affected invariant` 在 ROUTER 侧指任意不变量，冻结侧限定为 `frozen` 的那一类；`Required behavior` 在 ROUTER 侧是"目标行为"，冻结侧是"期望的公开行为"——前者允许目标本身不是公开面。
 
 缺必需 public seam 时的输出形态已定：结构化 `CORE_SEAM_BLOCKER:<SEAM>` 并阻塞该行为，不得降级成「执行后拒绝」。
-**字段清单的裁决**：必填字段 = 冻结任务分包的八项（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`；精确字段名与四步处置动作见本节上方）。`docs/ROUTER_RULES.md:206` 的七项是同一张表的摘要：其中 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 属定位与提案辅助项，写了不违反八项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项照摘要省略就是不合格。
-- 依据：`04-decision-register.md:423`（`T6 #26` 裁决句与理由：摘要不是新裁决）。
-- 被取代：本节此前「字段清单本身不裁 … 两套格式并存」「本卷不裁该取舍」两句作废，作废理由正是它们把摘要读成了第二张字段表。
+**字段清单的裁决**：必填字段 = 冻结任务分包的八项（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`；精确字段名与四步处置动作见本节上方）。`docs/ROUTER_RULES.md:206` 的七项是开发计划 §32 的另一张模板（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3461-3469`），两表并列都必填：`seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 属定位与提案辅助项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项七项里没有对应，只照七项提交即缺四项不合格。
+- 依据：`04-decision-register.md:423`（`T6 #26` 裁决句与理由：两表并列、非派生）。
+- 被取代：本节此前「字段清单本身不裁 … 两套格式并存」「本卷不裁该取舍」两句作废，以及"七项是八项的摘要"这一读法作废（两表只有四类重叠，`ROUTER_RULES.md:206` 末句只作委派指向）。
 
 ### 4.3 写在哪
 
@@ -527,7 +527,7 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 
 本篇的断言分三类，边界各不相同。
 
-**第一类：逐行读过的代码事实。** 本篇的代码行号锚点全部取自 `d3f5e9a47` 这一棵树，落点分布如下（每项给出被读的行窗，不含未读行）：
+**第一类：逐行读过的代码事实。** 本篇的代码行号锚点全部取自 2026-12-09 当前树（编纂起点快照为 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径），落点分布如下（每项给出被读的行窗，不含未读行）：
 
 1. `packages/runtime/src/plugin/host.ts`：§1.1/§2.1 的 `name`、`inject`、`apply`（`:1195-1199`、`:1201-1219`、`:1255`）、§1.3 的围栏监听（`:1308-1327`）与 `internal/get`（`:1372-1379`）、§1.4 的惰性包装（`:1394-1450`、`:1470-1493`、`:1643-1660`）、§1.5/§1.6 的镜像与可选服务接线（`:2720-2764`、`:2774-2825`）、§1.6 的预设判词（`:2116-2145`）、§3.3 的对外 provide（`:4021`、`:4031`）与拆行清理（`:4037-4087`）。
 2. `packages/runtime/src/plugin/vnext/admission-port.mjs`：§1.2/§1.5 的全链（`:4-9`、`:30-37`、`:52`、`:216-219`、`:422`、`:700`、`:1154`、`:1196`、`:1232`、`:1272-1290`、`:1335-1336`）。

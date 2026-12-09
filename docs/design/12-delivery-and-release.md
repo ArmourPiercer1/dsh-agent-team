@@ -9,7 +9,7 @@
 
 ## 1. 分支与 tag 纪律
 
-分支与 tag 是交付面的第一层形状：哪些 ref 存在、各自承载什么、什么动作允许改写它们。这一层没有脚本判红（`docs/design/10-constraints.md:262` 把 B-03 记为「无自动判定」），所以结论必须以陈述句固定下来。
+分支与 tag 是交付面的第一层形状：哪些 ref 存在、各自承载什么、什么动作允许改写它们。这一层没有脚本判红（`docs/design/10-constraints.md:273` 把 B-03 记为「无自动判定」），所以结论必须以陈述句固定下来。
 
 ### 1.1 仓库与工作区拓扑
 
@@ -125,7 +125,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 ### 3.4 trial ≠ release
 
-**trial tag 不可合并、不可发布；`0.3.0-trial.*` 不是 `PRODUCT-PROVEN`，不产生 grade / `V@B`**（T10 #13；出处 `docs/TRIAL-GUIDE.md:683-690`；`docs/INSTALL.md:7-9`）。
+**trial tag 不可合并、不可发布；`0.3.0-trial.*` 不是 `PRODUCT-PROVEN`，不产生 grade / `V@B`**（T10 #13；「不可合并」的字面出处 = `docs/trial/TRIAL-REPORT.md:5`；trial ≠ release 的定义 = `docs/TRIAL-GUIDE.md:683-690`；`docs/INSTALL.md:7-9`）。
 
 三处独立表述同向：试用指南说本 tag 是「可以装、可以起、可以回滚」的试用候选，不是 `PRODUCT-PROVEN`、不是 release candidate、不携带任何等级或发布结论（`docs/TRIAL-GUIDE.md:683-686`）；`PRODUCT-PROVEN` 仍由发布保护规则决定（冻结 candidate SHA + version gate 在该 SHA 上 Required 且 green + 可核验的 `version-gate-receipt.json`），装了这个 tag、跑通指南不产生任何结论（`:687-690`）；安装指南写明它是 trial、不是 release，不产生 `PRODUCT-PROVEN`，也不改变 release 安装语义（`docs/INSTALL.md:7-9`）。
 
@@ -133,13 +133,13 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 **`docs/trial/TRIAL-REPORT.md` 是证据类产物（不是发布说明），其结论不构成发布或需求裁决；被推翻的判读以新证据为准**（T10 #17；出处 `docs/trial/TRIAL-REPORT.md:3-6`）。
 
-报告自己划定的边界（2026-12-07 当时的表述）：`release BLOCKED`、PR #822 仍是 DRAFT、本 trial tag 不可合并也不可冒充 release（`docs/trial/TRIAL-REPORT.md:5-6`）。此后唯一变化的是 #822：2026-12-09 它已按 superseded 关闭（`04` T10 #27；`docs/STATUS.md`:56-57），`release BLOCKED` 与 trial≠release 两条不变。
+报告自己划定的边界（2026-12-07 当时的表述）：`release BLOCKED`、PR #822 仍是 DRAFT、本 trial tag 不可合并也不可冒充 release（`docs/trial/TRIAL-REPORT.md:5-6`）。此后唯一变化的是 #822：2026-12-09 它已按 superseded 关闭（`04` T11 #27；`docs/STATUS.md`:56-57），`release BLOCKED` 与 trial≠release 两条不变。
 
 ### 3.6 开发线的合并与 trial tag 纪律
 
 **新修复只要通过审查与 CI 即可合并；可以按实际情况打新 tag，但必须保持 `v0.3.0-trial.xx` 格式**（T10 #18；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14071`）。
 
-被取代：同日更早的发布门红线「PR #822 仍 DRAFT；no merge / no release / no new tag」（`dev/agent-workflow/SESSION_ROUTER_LOG.md:13854`、`:14067`、`:14104`，2026-12-07）——对 tag 主题失效；对 `release` 的闭合仍有效（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14161` 佐证）；「#822 转绿」一条已于 2026-12-09 由关闭 #822 收口（`04` T10 #27）。两条并存不矛盾，因为它们管的不是同一件事：一条管 trial 线的交付节奏，一条管 release 线的闭合。
+被取代：同日更早的发布门红线「PR #822 仍 DRAFT；no merge / no release / no new tag」（`dev/agent-workflow/SESSION_ROUTER_LOG.md:13854`、`:14067`、`:14117`，2026-12-07）——对 tag 主题失效；对 `release` 的闭合仍有效（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14161` 佐证）；「#822 转绿」一条已于 2026-12-09 由关闭 #822 收口（`04` T10 #27）。两条并存不矛盾，因为它们管的不是同一件事：一条管 trial 线的交付节奏，一条管 release 线的闭合。
 
 | 维度 | trial / dev 线 | release 线 | 锚点 |
 | --- | --- | --- | --- |
@@ -209,7 +209,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 **本轮不产生 tag、不产生 release；`release BLOCKED` 不变；`stable` 未动**（T10 #22；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`、`:14170`；`docs/STATUS.md` 的 2026-12-09 快照 `:1-7`）。
 
-这条与 §3.6 不矛盾：trial tag 不是 release，二者构成「trial 线自由、release 线封闭」的双轨（同源 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`）。本轮的实际形状是：`master` 已是 trial 线的字节（§5.1），`stable` 仍在 `b0e5aeb4`，`release BLOCKED` 未变（`docs/STATUS.md:57`；`SESSION_ROUTER_LOG.md:14170`）。
+这条与 §3.6 不矛盾：trial tag 不是 release，二者构成「trial 线自由、release 线封闭」的双轨（同源 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`）。本轮的实际形状是：`master` 已是 trial 线的字节（§5.1），`stable` 仍在 `b0e5aeb4`，`release BLOCKED` 未变（`docs/STATUS.md:57`；`SESSION_ROUTER_LOG.md:14161`）。
 
 | 交付面 | 2026-12-09 的状态 | 锚点 |
 | --- | --- | --- |

@@ -107,9 +107,9 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 
 停掉 feature 之后仍有继续空间：不阻塞 Gate 出口判据的 `CORE_SEAM_BLOCKER` 不单独停下来等用户——按 §5.1 记录、停掉受影响 feature 后，继续其他不受影响的任务，并入下一次用户汇报（`docs/ROUTER_RULES.md`:253）。
 
-### 2.4 固定格式：八项必填（`ROUTER_RULES.md`:206 的七项是摘要）
+### 2.4 固定格式：八项必填（`ROUTER_RULES.md`:206 的七项是另一张模板）
 
-格式是强制的：必填字段是冻结任务分包的**八项**，`docs/ROUTER_RULES.md`:206 那一行的七项是同一张表的摘要——该句自己写明「按开发计划 §32 / 任务分包 §26 处理」，摘要漏掉的项不构成对正文的修改（裁决 = `docs/design/04-decision-register.md`:423，`04` §3.1 第 26 项）：
+格式是强制的：必填字段是冻结任务分包的**八项**；`docs/ROUTER_RULES.md`:206 那一行另给七项，是开发计划 §32 的**另一张模板**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md`:3461-3469），不是同一张表的摘要——两表只有四类重叠，`:206` 末句「按开发计划 §32 / 任务分包 §26 处理」只作委派指向（裁决 = `docs/design/04-decision-register.md`:423，`04` §3.1 第 26 项）：
 
 | # | 字段 | 它回答什么 |
 | --- | --- | --- |
@@ -122,11 +122,11 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 | 7 | `Affected frozen invariant` | 触犯哪条 **frozen** 不变量（对应 A-08 的六条之一） |
 | 8 | `Possible already-approved fallback, if any` | 不改宿主时最好的替代；没有也必须显式写「无」 |
 
-摘要那七个名字（seam 名、Host SHA、Required behavior、Observed public behavior、Minimal reproduction、Affected invariant、可能的 upstream generic seam proposal）不必替换上表：`seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 是定位与提案辅助项，写了不违反八项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项照摘要省略就是不合格（逐字段差集见 `docs/design/30-host-seams.md`:335-347）。
+七项的 `seam 名`、`Host SHA`、`Required behavior`、`Observed public behavior`、`Minimal reproduction`、`Affected invariant`、`可能的 upstream generic seam proposal` 与上表并列都必填：前三类与 `可能的 proposal` 回答「这个 seam 在哪、算不算既有提案」，写了不违反八项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项七项里没有对应，只照七项提交即缺四项不合格（逐字段对照见 `docs/design/30-host-seams.md`:335-347）。
 
 第 8 项常被漏。它把阻塞从"报错"变成"可裁决"：写不出已批准的 fallback 就得显式写「无」，之后才轮到升级 Human Owner——冻结块同时给了主 Agent 四步动作：冻结全部依赖任务、允许无关任务继续、指派独立复现审查者、复现成立且无冻结回退时升级（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md`:506-513）。
 
-- 锚点：字段表正文 = `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md`:493-504；摘要 = `docs/ROUTER_RULES.md`:206；裁决 = `docs/design/04-decision-register.md`:423；并排差集 = `docs/design/30-host-seams.md`:313-349。被取代的读法是"七项构成第二张字段表"。
+- 锚点：字段表正文 = `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md`:493-504；另一张模板 = `docs/ROUTER_RULES.md`:206（开发计划 §32 = `:3461-3469`）；裁决 = `docs/design/04-decision-register.md`:423；并排对照 = `docs/design/30-host-seams.md`:313-349。被取代的读法是"七项是八项的摘要、照摘要漏项不算缺"。
 - 并存：`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md`:6 给同一纪律加了另一半——凡需要改宿主源码的一律标 `CORE_SEAM_BLOCKER` 并给出"不改宿主时最好的替代"。这一半已由第 8 项吸收为字段，故两处不互相取代：字段表管"如何举证"，这句管"必须给替代方案"。
 
 ### 2.5 什么不算违反
@@ -153,7 +153,7 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 `AGENTS.md`:6 的措辞是"阻塞（`CORE_SEAM_BLOCKER`），不是待办"。这个区分有三层实际后果：
 
 1. **优先级不同**。待办可以排期，阻塞必须**停掉受影响 feature**（`docs/ROUTER_RULES.md`:253）。待办允许"先做别的、以后再说"；阻塞不允许把 feature 挂在半成品状态继续往下推。
-2. **举证责任不同**。待办只需要一句描述；阻塞需要七项举证 + "不改宿主时最好的替代"（`OWNER-DECISIONS-20261207.md`:6）。
+2. **举证责任不同**。待办只需要一句描述；阻塞需要八项举证 + "不改宿主时最好的替代"（`OWNER-DECISIONS-20261207.md`:6）。
 3. **可解除性不同**。阻塞的解除需要用户介入或上游补齐 seam；待办只需自己动手。把它写成待办，等于把一个需要外部条件的判断伪装成内部工作量。
 
 若把"不改宿主"读成"待办"，最常见的退化路径是：先 patch 一下让测试变绿，再承诺以后改。这条路径在物理上被 C1–C3 拦住，在叙述上被"禁止在 Team 仓库内 patch upstream"拦住（`docs/ROUTER_RULES.md`:206）。趁着阻塞叙事退化的第二条路径是"反正允许 fork"：R3 登记表就是为这条路径准备的——不登记的替换是红，登记了却没人用的也是红。
@@ -249,7 +249,7 @@ R3 不是 blocker 的对立面，而是它的邻居：blocker 说"这里必须�
 | --- | --- | --- | --- | --- |
 | A-01 | host 树保持 clean（R1），能力经外部插件 + 公开 seam | `AGENTS.md`:6 | 全自动 | `scripts/verify-zero-core.mjs` C1a–C5（不在门禁腿内） |
 | A-02 | 需 host 源码改动 = 阻塞，不是待办 | `AGENTS.md`:6 | 无自动判定 | 语义判断；物理痕迹由 A-01 覆盖 |
-| A-03 | `CORE_SEAM_BLOCKER` 七项固定格式 | `docs/ROUTER_RULES.md`:206 | 无自动判定 | 无解析器；reviewer 对照七项 |
+| A-03 | `CORE_SEAM_BLOCKER` 八项固定格式 | `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md`:493-504 | 无自动判定 | 无解析器；reviewer 对照八项（七项是并列的定位模板，见 §2.4） |
 | A-04 | 五种 patch upstream 手段全禁（R1） | `AGENTS.md`:79 | 全自动 | `verify-zero-core.mjs` C1a/C1b/C2/C3 |
 | A-05 | 禁 import/使用 upstream 私有/内部 API（R2），每个发货包须有 C4 断言 | `AGENTS.md`:9 | 全自动 | `verify-zero-core.mjs` C4a–C4c + `--require-coverage`（需 `--plugin`） |
 | A-06 | 禁 vendored 改版；禁 Team patch 进 host 树 | `AGENTS.md`:79 | 部分 | C5 需人工先抓 status/diff 快照 |
@@ -439,7 +439,7 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 | 编号 | 约束要点 | 靠什么保证 |
 | --- | --- | --- |
 | A-02 | 需 host 源码改动 = 阻塞而非待办 | reviewer 判"是否真的需要"；痕迹由 A-01 工具兜底 |
-| A-03 | `CORE_SEAM_BLOCKER` 七项格式 | reviewer 逐项对照；缺项即退回 |
+| A-03 | `CORE_SEAM_BLOCKER` 八项格式 | reviewer 逐项对照；缺项即退回 |
 | A-07 | 须给"不改 host 的最好替代" | reviewer 判替代方案是否存在且成立 |
 | A-08 | 六条核心不变量 | reviewer + host-free 臂的证据文件 |
 | A-09 | 审批不改写硬上界 | reviewer + host-free 臂的拒绝证据 |

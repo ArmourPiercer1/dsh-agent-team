@@ -31,7 +31,7 @@
 | 11 | `artifacts-at-head` | HEAD 自带其构建产物 | `scripts/ci-pr-gate.mjs:2639` |
 | 12 | `census` | 红点身份集相对基线无新增 | `scripts/ci-pr-gate.mjs:2670` |
 
-其中 1 号排在 `2` 之前不是因为成本，而是因为 `state-freshness` 要读 `dev/agent-workflow/graph.yaml`（`scripts/ci-pr-gate.mjs:161`）；`install` 排在 7 号之前是硬依赖，`eb3-governance` 的脚本用 acorn 解析并 spawn 子检查器，需要已安装的树（`scripts/ci-pr-gate.mjs:2537`）。
+`graph-parse` 排第 1 不是因为它便宜，而是下游 `state-freshness`（第 3 条）要读 `dev/agent-workflow/graph.yaml`（路径常量在 `scripts/ci-pr-gate.mjs:161`）；`install` 排在 7 号之前是硬依赖，`eb3-governance` 的脚本用 acorn 解析并 spawn 子检查器，需要已安装的树（`scripts/ci-pr-gate.mjs:2537`）。
 
 `census` 是唯一默认可选的一条：`OPTIONAL_BY_DEFAULT = new Set(['census'])`（`scripts/ci-pr-gate.mjs:189`），理由写在 `:182-188`——它是最重的一条腿，协调者合并中途要的是亚分钟级的默认。可选不等于豁免，`11.4` 与 `11.5` 给出它与 `--full`、`--only`、`--allow-refused` 的三种不同关系。
 
@@ -145,7 +145,7 @@
 
 代码：`scripts/ci-pr-gate.mjs:2611-2618`。
 
-失败判词：spawn 失败（`:2613`）、被信号杀死 `pnpm typecheck killed by <signal> — no typecheck, no pass`（`:2614`）、非零退出附 20 行尾部（`:2615`）。信号分支单独存在，因为"被杀死的 tsc"与"tsc 报了错"是两种事实，都不能读成通过。
+失败判词：spawn 失败（`:2614`）、被信号杀死 `pnpm typecheck killed by <signal> — no typecheck, no pass`（`:2615`）、非零退出附 20 行尾部（`:2616`）。信号分支单独存在，因为"被杀死的 tsc"与"tsc 报了错"是两种事实，都不能读成通过。
 
 可豁免性：无。
 
@@ -347,7 +347,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 ### 三个词在 `docs/TEST_METHODS.md` 里的实际状态
 
-`docs/TEST_METHODS.md` 全文出现 `C1` 两次、`C2` 四次、`C3` **零次**，并且没有一处把三者定义为验收等级：
+`docs/TEST_METHODS.md` 全文出现 `C1` 一次、`C2` 四次、`C3` **零次**，并且没有一处把三者定义为验收等级：
 
 - `docs/TEST_METHODS.md:134` 用"22 条 C1"指代 `tests/world-factory/host-sandbox-assets.test.mjs` 的 22 条供给纪律测试——这是借用了 C1 的字形，含义是"分支内单元证明"，但没有定义 C1。
 - `docs/TEST_METHODS.md:199-206` 用 `CANDIDATE-C2` 作为记录类别名（与 `DEV-LIVE` 并列的启动授权类别），这是把 C2 用作一个**类别标签**，同样没有定义等级阶梯。
@@ -371,7 +371,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 1. **UNKNOWN 不等于 PASS**：缺 `DSH-CI-VERDICT` 判 fail（`:42-45`），而不是判"未运行"。
 2. **UNKNOWN 不等于 FAIL 的反面**：`refused` 在未声明时被改写成 fail（`:691-701`），所以"没判"只有在被大声声明时才是一个不同于 fail 的值。
-3. **计数为零不等于 PASS**：`legs=0` 的 `pass` token 在 `--self-test` 里被当成失败样本（`:3529` 的"丢了腿行"用例），因为一条腿行都没有的通过无法回答"判了什么"。
+3. **计数为零不等于 PASS**：`verdict=pass legs=3` 却少了一条腿行的记录在 `--self-test` 里被当成失败样本（`:3529` 的"丢了腿行"用例），因为腿行数与 `legs=` 对不上的通过无法回答"判了什么"。
 
 ---
 
@@ -397,7 +397,7 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 
 ### 基线机制：`--write-baseline` 与 `--allow-growth`
 
-基线文件 `dev/engineering/vocabulary-baseline.json`（`DEFAULT_BASELINE`，`scripts/check-temporary-markers.mjs:55`）是 5529 行 JSON，`schema_version: 1`（`:56`），含 8 个家族、**922** 个文件、**17,439** 次出现，`generated_from = aaff8cc49e7f7a9a3b88e0854a095def7d321ebd`。
+基线文件 `dev/engineering/vocabulary-baseline.json`（`DEFAULT_BASELINE`，`scripts/check-temporary-markers.mjs:55`）是 `schema_version: 1`（`:56`）的 JSON，含 8 个标记家族与逐文件计数，`generated_from` 记生成时的树；文件数、出现次数与 `growth_waivers` 条数都随每次重生成变化，本卷不复制这些数字，唯一取值 = `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行。
 
 写基线的动作自带闸门：`--write-baseline` 会拒绝任何计数**增加**，退出 1 并打印 `BASELINE_GROWTH`（`scripts/check-temporary-markers.mjs:424`、`:497`、`:506`）；要承认增长必须用 `--allow-growth="<why>"`，此时理由与 ISO 日期被写入基线的 `growth_waivers`（`:425-426`、`:518-519`、`:307`）。缩水永不需要这个 flag（`:426`）。提示语把这件事说成一句可执行的话：`re-run with --allow-growth="<why this growth is legitimate>" so the reason and <today> are recorded in dev/engineering/vocabulary-baseline.json (growth_waivers) and in the verdict`（`:501-502`）。
 
@@ -444,19 +444,19 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 
 ## 证据边界
 
-本文件的事实来源限于 `d3f5e9a47` 上的以下文件，逐条按 `path:line` 引用，未引用任何未读文件：
+本文件的事实来源限于 2026-12-09 当前树上的以下文件（编纂起点快照 `d3f5e9a47`，代码面此后已移动），逐条按 `path:line` 引用，未引用任何未读文件：
 
 - `scripts/ci-pr-gate.mjs`（4014 行）：`LEG_ORDER`、`OPTIONAL_BY_DEFAULT`、`legLine`、`finalToken`、`applyRefusalPolicy`、`ECHO_MARK` 与三档上限、`transcriptFileName`、`parsePopulationBaseline`、`compareCensus`、`countsSentence`、`classifyFenceReport`、`checkTranscript`、`classifyMarkerCensusRun`、`CI_INTEGRATION_GOVERNANCE`、`ciIntegrationCoverage`、`gradeInstrumentLine`、`gradeControlQuotient`、`MIN_NEGATIVE_CONTROLS`、十二条腿体、`parseArgs` 与 `--self-test`。
 - `scripts/eb3-ci-required.mjs`：`readGateLegOrder`、`checkProductLegs` 与三个 `CI_PRODUCT_LEGS_*` 发现码。
 - `scripts/check-temporary-markers.mjs`（808 行）：家族表、`KINDS`、`PROSE_GATED`、比较器、基线写入门、`growth_waivers`、10 个控件。
-- `scripts/eb3-evidence-guard.mjs`（220 行）：`BOUND_BYTES`、`GRANDFATHER_BEFORE`、`RAW_CAPTURE`、`VERBATIM_ARTIFACT`、四个发现码与三档退出码。
+- `scripts/eb3-evidence-guard.mjs`（284 行）：`BOUND_BYTES`、`GRANDFATHER_BEFORE`、`RAW_CAPTURE`、`VERBATIM_ARTIFACT`、四个发现码与三档退出码。
 - `scripts/check-append-only-log.mjs`（96 行）：前缀判据、两条 refusal、退出码 3。
 - `scripts/doc-checks.mjs`（572 行）：`PROPOSAL_PREFIXES`、`HISTORICAL_PREFIXES`、`isHistorical`、`RELOCATED_MANIFEST_REL`、`CITED_PATH_MISSING`。
 - `dev/ci/eb3-ci-manifest.json`（992 行）：`ci-product` 层（`productLegs` 11 条）、`ci-census` 层。
 - `.github/workflows/ci-product.yml`（153 行）与 `.github/workflows/pr-gate.yml`：`--only` 字面量、transcript 三步、`--full`。
 - `docs/glossary.md`（30 行）与 `docs/terminology.md`（34 行）：C-EB-0009 / C-EB-0013 与写法修正。
 - `docs/TEST_METHODS.md`（445 行）：证据体积政策 `:100`、`C1`/`C2`/`C3` 出现次数（2 / 4 / 0）与两处借形 `:134`、`:199-206`。
-- `dev/engineering/vocabulary-baseline.json`：8 家族 / 926 文件 / 17,715 次出现 / 14 条 `growth_waivers`（数字以 `node scripts/check-temporary-markers.mjs` 的 verdict 行为准，见 `docs/design/CANON.md:60`）。
+- `dev/engineering/vocabulary-baseline.json`：8 家族与逐文件计数的 JSON（文件数 / 出现次数 / `growth_waivers` 条数以 `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行为准，见 `docs/design/CANON.md:60`）。
 
 未主张的事，逐条列出以免被读成已验证：
 
@@ -466,3 +466,15 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 4. **C1/C2/C3 的 `proposed-not-ratified` 状态照录 `docs/glossary.md:29-30`**，本文件不裁决该状态是否应当改变。
 5. **`RELOCATED-MANIFEST.tsv` 未被逐行读取**。本文件只断言它在文档检查器里是路径引用的第二解析面（`scripts/doc-checks.mjs:153`、`:178`、`:217`），以及在证据守卫里是唯一超过 1 MiB 的既有 blob（`scripts/eb3-evidence-guard.mjs:33-38`）；清单条目内容不在本文档的引用范围内。
 6. **`census` 的 9 根、~100 s 墙钟、57 条假红等数字**分别来自源码注释（`scripts/ci-pr-gate.mjs:2676-2683`、`:182-188`），是原作者记录的实测值，不是本次复测值。
+
+---
+
+## 附录：自查补入的裁决（2026-12-09）
+
+本篇正文没有为下列在册裁决单设一节；为避免「`04-decision-register.md` 有、正文无」，按台账逐条补入，每条给裁决句与原出处，取代关系的完整记录仍在 `04` 的对应行。
+
+- **T4 #10**（2026-11-11，owner）：同类缺陷——证明 / 读取绑错对象或时点、标签在机制缺席时继续存活——一律要求 typed 拒绝 + RED→GREEN defect pin，不接受一次性修补（`dev/agent-workflow/SESSION_ROUTER_LOG.md:8243`、`:8244`）。
+- **T11 #8**（2026-11，测试协议）：同一原因连续失败 3 次必须升级，不得继续重试（`docs/TEST_METHODS.md` §10.4）。
+- **T11 #10**（2026-08-31，lead）：审计严重度三分——S0 = STOP-SHIP、S1 = MUST-FIX BEFORE P9、S2 = FOLLOW-UP / HARDENING（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:251-307`、`:2907-2967`）。
+- **T11 #19**（2026-11-20，owner）：冻结实施合同的每条断言必须带四类标记之一（`[OWNER-DECIDED]` / `[PROPOSED-BY-MEMO]` / `[MEASURED]` / `[UNKNOWN]`），F1–F6 为冻结项，合同消耗但不替代 design authority（`docs/plans/memo/ute-g1-20261120/README.md` §0）。
+- **T11 #20**（2026-11-14，lead）：`packages/**` 新增文件必须在 booking（如 `packages/testkit/test/p4t6-bookings/tinf-m2.json`）中登记文件数，否则 `p4t6-session-event-scan` 门禁红（`docs/plans/memo/tinf-m2-oracle-20261114/README.md:20-22`、`:135`）。

@@ -7,8 +7,8 @@
 本文件是 `docs/design/` 全集成文的共同契约，也是核对这批文档的判据。它固定：语言与禁止项、引用格式、
 已核实数字基线、术语正名、代际与三层定位、权限分层骨架、文档边界矩阵、验收标准。
 
-锚点一律相对仓库根（`packages/runtime/...`、`docs/plans/finished/...`）。行号以本卷当前所在提交为准：代码与 `docs/` 历史文档面在该提交
-上与快照 `d3f5e9a47` 内容相同，核对时用 `git show d3f5e9a47:<path>` 取同一份内容；`docs/design/` 自身入库于该快照之后的 `aaff8cc49`，其互引行号只按本卷当前树复核。文件被设计文档
+锚点一律相对仓库根（`packages/runtime/...`、`docs/plans/finished/...`）。行号以本卷当前所在提交为准：代码与 `docs/` 历史文档面按当前树回读（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）
+；两者不再声称相同，核对直接用工作树路径，不再用 `git show d3f5e9a47:<path>`；`docs/design/` 自身入库于该快照之后的 `aaff8cc49`，其互引行号只按本卷当前树复核。文件被设计文档
 提到但仓库里不存在时（例如 `packages/permission/**`），写成纯文本路径、不带行号，并在同句说明它不存在。
 本契约不含设计内容：设计在 00–41 各篇，本契约只规定它们怎么写、怎么核。
 
@@ -57,7 +57,7 @@
 | Team 工具总数 | 15（13 字面 + 2 生成） | `packages/tools/src/tools.ts:532-1341`、`:1516`、`:1526` |
 | 蓝图文档版本 | 支持 3/4/5，退役 1/2 | `packages/domain/blueprint/src/schema.ts:95`、`:148-150` |
 | 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:31-41`、`scripts/check-temporary-markers.mjs:665-742` |
-| 标记基线 | 926 文件 / 17,715 次 / 14 条 `growth_waivers` | `dev/engineering/vocabulary-baseline.json`；数值 = 2026-12-09 本卷入库时 `node scripts/check-temporary-markers.mjs` 的 verdict 行（`files=` / `occurrences=`），重算即以此行为准 |
+| 标记基线 | 由 `dev/engineering/vocabulary-baseline.json` 的逐文件计数承载；文件数 / 出现次数 / `growth_waivers` 条数随每次重生成变化 | `dev/engineering/vocabulary-baseline.json`；唯一取值 = `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行（`files=` / `occurrences=`），本卷不复制会漂移的数字 |
 | 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
 | 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
 | 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:25-36`（逐条锚点自同文件 `:209` 起） |
@@ -183,9 +183,9 @@ alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天�
 ## §8 文档集形态
 
 - 编号 00–41 共 22 篇正文（00–05 / 10–12 / 20–30 / 40–41）；加 `README.md` 与本契约（`CANON.md`，不自计为篇）共 24 个文件。逐篇职责见 §6 的边界矩阵，`README.md` 是索引与读法，不含设计内容。
-- 22 篇正文与 `README.md` 都以"范围/非范围"开头、以 `## 证据边界` 收尾；本契约是判据而非正文，以 §7 自检清单与 §8 形态条款自约束，不设 `## 证据边界`。`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
+- 22 篇正文与 `README.md` 都以"范围/非范围"开头、以 `## 证据边界` 收尾（04 台账里有、正文各节无处安放的跨节裁决，允许放在其后的 `## 附录：自查补入的裁决（2026-12-09）` 节，该节按台账逐条给裁决句与出处，不新开正文节）；本契约是判据而非正文，以 §7 自检清单与 §8 形态条款自约束，不设 `## 证据边界`。`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
 - 锚点只写仓库根相对路径加行号；不写绝对路径，不写指向未确认存在目标的 markdown 链接。
-- 行号以本卷当前所在提交为准；代码与脚本面在该提交上与 `d3f5e9a47` 内容相同，跨分支复核仍用 `git show d3f5e9a47:<path>`。`AGENTS.md` 的行号按 PR #892（权威序改写）之后的树计：权威序段位于 `:25-47`；`:51-54` 的「文档标准」节落地后，该节之后的引用按当前树计（目录表 `:59-75`、红线 `:79-81`）。
+- 行号以本卷当前所在提交为准；代码与脚本面按当前树回读；编纂起点快照 `d3f5e9a47` 之后代码面已移动 89 个非 `docs/` 路径（至少 `scripts/eb3-evidence-guard.mjs` 220→284 行、`dev/engineering/vocabulary-baseline.json` 已重生成、`tests/paths.mjs`、`packages/runtime/team-services/src/subprocess.ts`、`packages/contracts/src/index.ts`），因此跨分支复核读工作树，不再用 `git show d3f5e9a47:<path>`。`AGENTS.md` 的行号按 PR #892（权威序改写）之后的树计：权威序段位于 `:25-47`；`:51-54` 的「文档标准」节落地后，该节之后的引用按当前树计（目录表 `:59-75`、红线 `:79-81`）。
 - 本契约不生产设计裁决，只规定各篇怎么写、怎么核；权威规则本身在 `AGENTS.md` §文档权威序，本契约只镜像它并指向它。
 - 数字只认 §2；历史轮次、试验标记等考古陈述必须同句带 ISO 日期（如 `2026-12-08: …`）。
 - 勘测底稿不随集交付。

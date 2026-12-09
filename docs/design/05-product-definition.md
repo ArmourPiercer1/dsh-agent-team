@@ -1,7 +1,7 @@
 # 05 产品定义：我们在做什么产品、做到哪、不做什么
 
 > 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T13 #1–#12。它是全卷的**产品面**：把 20–30 各篇的机制组装成「用户拿到的是什么产品」。机制细节不在本篇——对象归 20，蓝图归 21，能力与工具归 22，权限归 23–25，生命周期与控制归 26，执行面归 27，存储归 28，界面与 remote 归 29，宿主 seam 归 30。
-> 锚点基线：`d3f5e9a47`（`docs/design/` 各篇回读点）+ 本文新增引用按当前工作树回读。产品侧的历史正本是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「20260829 Architecture」）与 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md`（下称「20260829 UI」）；按 `AGENTS.md` 权威序，它们是**历史基线 + 证据**，在其论题被更晚决策覆盖处由本篇给出当前裁决。
+> 锚点基线：2026-12-09 当前树（`docs/design/` 各篇回读点；编纂起点快照 `d3f5e9a47` 的代码面此后已移动 89 个非 `docs/` 路径）+ 本文新增引用按当前工作树回读。产品侧的历史正本是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「20260829 Architecture」）与 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md`（下称「20260829 UI」）；按 `AGENTS.md` 权威序，它们是**历史基线 + 证据**，在其论题被更晚决策覆盖处由本篇给出当前裁决。
 
 ## 范围
 

@@ -405,3 +405,13 @@ AC 必须点名 C1 / C2 / C3 级别（`docs/contracts/engineering-baseline/promo
 - **未运行任何门禁、构建或测试**；本目录自身与 `docs/design/` 各篇的相对链接由集成轮运行 `node scripts/doc-checks.mjs` 核验，不在本卷作者的复核范围内。§11 的分工表是阅读辅助，不是裁决账本；每主题的当前裁决以 `docs/design/04-decision-register.md` 为准，脚本层由谁强制执行（`docs:probe`、`docs:sync`、`ci-pr-gate` 等）未逐条核对。
 - **已知的行号漂移**：`docs/BLUEPRINT-VERSIONS.md:37-38` 的 `validate.ts` 行号三处都已漂移（`packages/domain/blueprint/src/validate.ts` 的 `:1691`/`:1356`/`:1344` 对源码 `:1776`/`:1357`/`:1345`，偏移 85/1/1，详见 §6）；其余引用按 2026-12-08 回读核对，若仓库继续前进会再次漂移。
 - **两处刻意不下结论**：`TEAM-PRESETS.md` 的 `0.2.2-rc.5` 与 `TEST_METHODS.md` 的 `0.2.0-rc.2` 只登记为"不同用途的两代"，未判定两者是否可以统一到一代；`docs/plans/memo/alpha5-sandbox-first-20261101/` 的"5 份设计正本 + 3 份历史记录"是按 `AGENTS.md:60` 的点名与 `ls` 的 8 个条目对照得出，未逐份判定三份历史记录是否有任何条款仍被引用。
+
+---
+
+## 附录：自查补入的裁决（2026-12-09）
+
+本篇正文没有为下列在册裁决单设一节；为避免「`04-decision-register.md` 有、正文无」，按台账逐条补入，每条给裁决句与原出处，取代关系的完整记录仍在 `04` 的对应行。
+
+- **T11 #18**（2026-10-30，工程治理）：`TOOL-CAPABILITY-MATRIX-9b2.md` 与 `ALPHA5-EFFECTIVE-BACKLOG.md` 的正文是生成器的输入而非产物，按三步仪式维护（`docs/plans/active/alpha5-tool-io-governance/ALPHA5-EFFECTIVE-BACKLOG.md:60`，EF-05）。
+- **T12 #11**（2026-08-29，owner）：新仓库自己拥有 Architecture / UI baseline 的 copy-or-link、Development plan、Blueprint schema docs、Remote API docs、operator guide、migration guide、release compatibility matrix；DSH upstream 不再因 Team feature 修改 config catalog / module graph / persistence catalog（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:31-48`）。
+- **T12 #21**（2026-10-07，owner）：`docs/plans/` 纳入 git 跟踪（`finished` / `paused` / `issue-fix` / `third-party` 一并纳管），已完成计划移入 `finished/`；`.gitignore` 只保留 `*:Zone.Identifier`（`dev/agent-workflow/SESSION_ROUTER_LOG.md:5145`、`:5153`）。

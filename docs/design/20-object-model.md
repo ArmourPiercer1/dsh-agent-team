@@ -1,7 +1,7 @@
 # 20 对象模型：TeamBlueprint、TeamSession、TeamDomain、MemberInstance
 
-> 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T1 #1–#5、T2 #4、T3 #8、T12 #12；第 230 轮补入 5 条：T1 #7、T1 #9、T1 #10、T1 #11、T2 #10。按对象与不变量重排；逐主题台账是 04 的对应 T 行。
-> 锚点基线：`d3f5e9a47`。本文的代码与 `docs/` 历史文档锚点按该提交回读；`docs/design/` 内的互引行号按本卷当前树复核（该集入库于其后的 `aaff8cc49`）。语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「20260829 Architecture」）——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T1–T4 行为准。形状权威是当前 `packages/` 代码。
+> 本篇承载 `04-decision-register.md` 的 15 条当前裁决：T1 #1–#5 / #16–#17、T2 #4、T3 #8、T12 #12；第 230 轮补入 5 条：T1 #7、T1 #9、T1 #10、T1 #11、T2 #10。按对象与不变量重排；逐主题台账是 04 的对应 T 行。
+> 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点按当前树回读；`docs/design/` 内的互引行号按本卷当前树复核（该集入库于其后的 `aaff8cc49`）。语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「20260829 Architecture」）——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T1–T4 行为准。形状权威是当前 `packages/` 代码。
 >
 > 责任边界：本文只写四个概念的**定义、身份、不变量、彼此的生命周期关系与命名法则**。蓝图逐字段闭合表归 21，权限的层级与算式归 23–25，成员/工作单元的状态机与控制请求归 26，存储域与日志归 28，remote/UI 的身份呈现归 29，「设计声称 vs 代码实际」的逐条表归 40/41（本文只在 §7 给指针，不展开）。
 
@@ -128,7 +128,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 
 ### 2.4 字段可变性按 mutation mode 记，不写成统一二分
 
-本篇承载的裁决（`docs/design/04-decision-register.md:119`，T3 #8，2026-08-29 owner）是：字段可变性按 7 种模式区分，**不得用统一的「可变 / 不可变」二分**。冻结 Architecture §21.1（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1585-1600`）给出八个模式名——`immutable` / `creation-mutable` / `immutable-after-start` / `turn-step-mutable` / `runtime-mutable-for-future-operations` / `bounded` / `tighten-only` / `inherit`——并写明「这些语义差异必须保留」。本篇的四个对象用到其中五档（`immutable` / `tighten-only` / `immutable-after-start` / `creation-mutable` / `runtime-mutable-for-future-operations`），逐字段登记如下；其余三档（`turn-step-mutable` / `bounded` / `inherit`）描述蓝图字段本身的语义，归 21。
+本篇承载的裁决（`docs/design/04-decision-register.md:119`，T3 #8，2026-08-29 owner）是：字段可变性按 8 种模式区分，**不得用统一的「可变 / 不可变」二分**。冻结 Architecture §21.1（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1585-1600`）给出八个模式名——`immutable` / `creation-mutable` / `immutable-after-start` / `turn-step-mutable` / `runtime-mutable-for-future-operations` / `bounded` / `tighten-only` / `inherit`——并写明「这些语义差异必须保留」。本篇的四个对象用到其中五档（`immutable` / `tighten-only` / `immutable-after-start` / `creation-mutable` / `runtime-mutable-for-future-operations`），逐字段登记如下；其余三档（`turn-step-mutable` / `bounded` / `inherit`）描述蓝图字段本身的语义，归 21。
 
 | 对象 | 字段 / 内容 | 模式 | 锚点 |
 | --- | --- | --- | --- |
@@ -388,5 +388,5 @@ legacy 的七条全局假设 G1–G7 整体不得带入现行世代：`memberId`
 - **工作单元的重试/去重全语义未审**。本文只读了 `work-execution.ts:1-100` 的模块注释与三个 phase 函数签名（`:450`、`:620`、`:650`），加总编排 `executeWorkChain`（`:749`），没有审计 dedup scan、失败闭合与 fact 收敛的全部实现；细节归 26。
 - **数字来源**。本文出现的「1 域 / 10 表 / schema v2」「15 个工具」「支持 3/4/5、退役 1/2」全部取自 CANON §2 的已核实基线；除 `operations.ts:105` 注释原文「9 legal edges of 25 possible pairs」外，本文没有引入其他计数。CANON §2 把存储锚点写作 `packages/storage/src/schema/stores.ts`，本仓实际路径是 `packages/storage/schema/stores.ts`（无 `src/`），本文所有存储锚点用实际路径并已回读。
 - **团队工具闭集的「文档侧」没有单一常量**。本文引用的 15 个名字来自运行期常量 `CENTRE_TOOL_NAMES`（`admission.ts:105-121`）与工具 spec；`packages/contracts/src` 不导出该闭集，原因本文不裁决。
-- **没有做历史行号考古**。本文只保证代码与 `docs/` 历史文档的行号在 `d3f5e9a47` 的工作树内成立（`docs/design/` 互引按本卷当前树）；没有用 `git log -L` 追溯这些行在各历史 revision 下的位置，因此某条注释是何时引入的、是否曾经移动过，本文没有判断。
+- **没有做历史行号考古**。本文只保证代码与 `docs/` 历史文档的行号在 2026-12-09 当前树内成立（`docs/design/` 互引按本卷当前树）；没有用 `git log -L` 追溯这些行在各历史 revision 下的位置，因此某条注释是何时引入的、是否曾经移动过，本文没有判断。
 - **`docs/glossary.md` 不含四个对象的条目**。该文件的 C-EB 条目集中在 tool scope、ToolBinding、control scope、C1/C2/C3 等概念（`docs/glossary.md:11-19`），没有 `TeamBlueprint`/`TeamSession`/`TeamDomain`/`MemberInstance` 的独立词条；本文因此不引它作实体定义来源，只引术语表的书写规则（`docs/terminology.md:21`）。

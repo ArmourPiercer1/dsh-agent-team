@@ -1,7 +1,7 @@
 # 22 能力声明与工具 IO
 
-> 本篇承载 `04-decision-register.md` 的 17 条当前裁决：T1 #15、T2 #8 / #15、T3 #13–#15 / #23、T4 #6 / #9、T5 #1 / #7–#8 / #11–#13、T6 #10 / #18，按能力与 IO 族重排；逐主题台账是 04 的对应 T 行。
-> 锚点基线：`d3f5e9a47`。本文的代码与 `docs/` 历史文档锚点是该提交下亲自回读的行号，`docs/design/` 内的互引按本卷当前树复核（该集入库于其后的 `aaff8cc49`）；跨代引用一律写全相对路径，不加 `./`。
+> 本篇承载 `04-decision-register.md` 的 18 条当前裁决：T1 #15、T2 #8 / #15、T3 #13–#15 / #23、T4 #6 / #9、T5 #1 / #7–#8 / #11–#13 / #19、T6 #10 / #18，按能力与 IO 族重排；逐主题台账是 04 的对应 T 行。
+> 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点都在当前树上亲自回读的行号，`docs/design/` 内的互引按本卷当前树复核（该集入库于其后的 `aaff8cc49`）；跨代引用一律写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写三件事——模板 `capabilities` 五个部分各自的形状与去向、十五个团队工具的对外语义、以及工具 IO 上界与 spill 的设计要求。**单次调用的权限判定式**不在本篇（引 25）；权限分层与三个信封概念族的逐层展开在 23；加载期有效天花板的计算在 24；实现审计与未接线清单在 41。
 
@@ -343,7 +343,7 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 
 ## 9 证据边界
 
-1. **行号基线**：代码与 `docs/` 历史文档的锚点取自 `d3f5e9a47`，`docs/design/` 互引按本卷当前树。设计史与验收矩阵类文件（`TOOL-ACCEPTANCE-MATRIX.md`、`TOOL-ADOPTION-MATRIX.md`）只在其自身行号下引用，不用于覆盖代码事实。多包同名的 `types.ts` / `schema.ts` / `root.ts` / `validate.ts` 一律写全相对路径；其余短名（`tools.ts` / `tokens.ts` / `guard.ts` / `static-capability-source.ts` / `blueprint-v4.ts` / `product-assembly.ts` / `cordis.patch.yml`）在 `packages/` 内唯一，`agent-bindings.mjs` 指 `packages/runtime/src/plugin/vnext/agent-bindings.mjs`（`dist/` 下的同名文件是构建产物；2026-12-08 复核）。
+1. **行号基线**：代码与 `docs/` 历史文档的锚点取自 2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径），`docs/design/` 互引按本卷当前树。设计史与验收矩阵类文件（`TOOL-ACCEPTANCE-MATRIX.md`、`TOOL-ADOPTION-MATRIX.md`）只在其自身行号下引用，不用于覆盖代码事实。多包同名的 `types.ts` / `schema.ts` / `root.ts` / `validate.ts` 一律写全相对路径；其余短名（`tools.ts` / `tokens.ts` / `guard.ts` / `static-capability-source.ts` / `blueprint-v4.ts` / `product-assembly.ts` / `cordis.patch.yml`）在 `packages/` 内唯一，`agent-bindings.mjs` 指 `packages/runtime/src/plugin/vnext/agent-bindings.mjs`（`dist/` 下的同名文件是构建产物；2026-12-08 复核）。
 
 2. **未覆盖的语义**：单次调用的权限判定式（引 25）、L0–L4 分层与三个信封概念族的逐层承载者（引 23）、加载期有效天花板的计算与 `policyStates` 三份存在（引 24）、审计发现与未接线清单（引 41）、宿主 seam 的逐条判据（引 30）。这些是 CANON 边界矩阵的分工，不是遗漏。
 
@@ -358,3 +358,11 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 7. **跨篇重复的处理**：`permissions` 的三值语法与 `MEMBER_ASK_WITHOUT_CONTROL` 组合约束在 23（分层）与 25（判定）里会再次出现；本篇只写它在 `capabilities` 里的位置与必填性，语义不在此重复。
 
 8. **数字的来源**：本篇出现的数量词——五个字段、三个 allow/deny 单元、六层、十五个工具、十三份字面 spec、三条 IO lane、token 上限 128、会话标识上限 255、规则上限 32、批量上限 64、复现九次——全部直接来自上列锚点所在行，没有一处是按比例或经验估算的。凡无法在代码或设计正本里指到具体行的数字，本篇不写。
+
+---
+
+## 附录：自查补入的裁决（2026-12-09）
+
+本篇正文没有为下列在册裁决单设一节；为避免「`04-decision-register.md` 有、正文无」，按台账逐条补入，每条给裁决句与原出处，取代关系的完整记录仍在 `04` 的对应行。
+
+- **T5 #16**（2026-11-03，lead）：任何组装优化之前先做 P0 执行准入门；`TrustedToolRegistry` 是工具归属的主输入（只加薄薄一层 module→tools 归因）；`observeOnly` 是显式准入路径而非通用接口；不做通用 register-only loader；`read_image` 保持 P3 条件性不支持；验收顺序 = 准入 → 不静默降级 → 归属归因 → 剩余 boot（`PR #572 body:3`、`body:5-11`）。

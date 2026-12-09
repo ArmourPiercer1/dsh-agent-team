@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "4793e9cc3e0d34458817f8816a93affdf5c63798",
+  "generated_from": "c992a7536c7a84f63cb7deeb13cc207344bffd57",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 389,
+        "files": 391,
         "path": 62,
-        "identifier": 1383,
-        "prose": 424,
-        "occurrences": 1869
+        "identifier": 1430,
+        "prose": 426,
+        "occurrences": 1918
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -138,27 +138,30 @@
           "identifier": 17
         },
         "docs/design/02-design-inventory.md": {
-          "identifier": 14
+          "identifier": 15
         },
         "docs/design/03-rejected-designs.md": {
           "identifier": 25
         },
         "docs/design/04-decision-register.md": {
-          "identifier": 62,
+          "identifier": 69,
           "prose": 2
         },
         "docs/design/05-product-definition.md": {
           "identifier": 4,
           "prose": 1
         },
+        "docs/design/10-constraints.md": {
+          "identifier": 4
+        },
         "docs/design/11-gate-and-verdict-law.md": {
-          "identifier": 1
+          "identifier": 2
         },
         "docs/design/12-delivery-and-release.md": {
           "identifier": 4
         },
         "docs/design/20-object-model.md": {
-          "identifier": 32
+          "identifier": 40
         },
         "docs/design/21-blueprint-language.md": {
           "identifier": 7
@@ -167,13 +170,13 @@
           "identifier": 9
         },
         "docs/design/23-permission-layers.md": {
-          "identifier": 4
+          "identifier": 5
         },
         "docs/design/24-blueprint-permission-computation.md": {
           "identifier": 3
         },
         "docs/design/25-single-call-permission.md": {
-          "identifier": 11
+          "identifier": 12
         },
         "docs/design/26-lifecycle-and-control.md": {
           "identifier": 24
@@ -185,7 +188,8 @@
           "identifier": 8
         },
         "docs/design/29-remote-and-ui.md": {
-          "identifier": 52
+          "identifier": 71,
+          "prose": 2
         },
         "docs/design/30-host-seams.md": {
           "identifier": 16
@@ -1141,6 +1145,9 @@
         "scripts/ute-a1-window.mjs": {
           "identifier": 4
         },
+        "scripts/verify-design-anchors.mjs": {
+          "identifier": 5
+        },
         "scripts/version-gate-verify.test.mjs": {
           "identifier": 1
         },
@@ -1404,7 +1411,7 @@
           "identifier": 5
         },
         "docs/design/04-decision-register.md": {
-          "identifier": 9
+          "identifier": 10
         },
         "docs/design/11-gate-and-verdict-law.md": {
           "identifier": 1
@@ -1416,7 +1423,7 @@
           "identifier": 1
         },
         "docs/design/27-execution-plane.md": {
-          "identifier": 42
+          "identifier": 41
         },
         "docs/design/30-host-seams.md": {
           "identifier": 13
@@ -2638,9 +2645,9 @@
       "totals": {
         "files": 116,
         "path": 35,
-        "identifier": 363,
+        "identifier": 365,
         "prose": 243,
-        "occurrences": 641
+        "occurrences": 643
       },
       "files": {
         "census-art/census-run.txt": {
@@ -2779,7 +2786,7 @@
           "identifier": 3
         },
         "docs/design/11-gate-and-verdict-law.md": {
-          "identifier": 1
+          "identifier": 3
         },
         "docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md": {
           "identifier": 5,
@@ -3068,11 +3075,11 @@
     },
     "ute": {
       "totals": {
-        "files": 232,
+        "files": 233,
         "path": 140,
-        "identifier": 1715,
+        "identifier": 1716,
         "prose": 0,
-        "occurrences": 1855
+        "occurrences": 1856
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3151,6 +3158,9 @@
         },
         "docs/design/04-decision-register.md": {
           "identifier": 5
+        },
+        "docs/design/11-gate-and-verdict-law.md": {
+          "identifier": 1
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 3
@@ -5659,6 +5669,19 @@
         "vNext"
       ],
       "files": 6
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "2026-12-09 docs/design 重建轮：设计集正文按台账具名引用标记家族名与 booking/memo 路径（11/22/27 等篇），文档面必需引用",
+      "occurrences": 53,
+      "entries": 13,
+      "markers": [
+        "a5sf",
+        "p4t6",
+        "ute",
+        "vNext"
+      ],
+      "files": 9
     }
   ]
 }
