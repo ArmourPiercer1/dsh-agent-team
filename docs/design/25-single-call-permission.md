@@ -202,7 +202,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 - 行按调用重读：`prepare` 每次执行都 `await overlay.latest({teamSessionId, memberInstanceId})`（`overlay-decision.mjs:247`）。
 - 视图按世代缓存：`views.get(generation)`，未命中才 `viewOf(snapshot)` 并写入（`:249-253`）。模块头把理由写成规则："THE ROW IS READ PER CALL, THE RULE VIEW IS CACHED PER GENERATION"，缓存不能以绑定的编译修订为键，否则会继续供应变更前的规则（`:24-29`）。
-- 世代本身是缓存键，不是判词；读不出非负整数就抛错，绝不当作 generation 0（`overlay-decision.mjs:86-96`）。
+- 世代本身是缓存键，不是判词：快照缺失时返回 0，快照在场而世代不是有限非负数则抛错（`overlay-decision.mjs:86-96`，`:88` 返回 0、`:90-93` 抛错）。
 - 异步/同步切分：`prepare(exec)` 在中心监听器**之前**注册的监听器里跑，把行与规范操作按调用解析一次、存在参数对象下；同步的 `decide(facts)` 只读该条目并调用冻结的 resolver（`overlay-decision.mjs:11-22`、`:263-288`）。注册点在 `packages/runtime/src/plugin/vnext/agent-bindings.mjs:1859-1883`。
 
 ### 4.4 设计后果：lane 判 ask 的调用永不评估耐久 deny
@@ -421,7 +421,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 
 ### 7.6 两个平面在本章的落点小结
 
-单次调用上，两个平面都不由 `admit()` 计算：审批平面落在 ask 被消费之后的审批步骤（代码形状：控制面请求 + 一次性 grant，`admission-port.mjs:851-870`、`:1028-1041`），扩张平面落在 reviewer 天花板与阶梯判定（代码形状：未接线的 `tool-admission` 包，`approval-case.ts:179-206`、`:446-516`）。因此本章能给出的最精确结论是：**单次调用的判定层（L3）只做 lane 与 deny-only 覆写；两个平面的合法性判定在活路径上不完整 —— 审批平面只有控制面请求与一次性 grant，扩张平面只有 Alpha.6 的阶梯与路由（`packages/runtime/operation-permission/approval-routing.ts:40-46`），逐 Effect 的合法性没有落点。** 这一句与 23 的平面定义不冲突 —— 23 定义"缺席意味着什么"，25 只报告"这一次调用上谁真的被执行了"。
+单次调用上，两个平面都不由 `admit()` 计算：审批平面落在 ask 被消费之后的审批步骤（代码形状：控制面请求 + 一次性 grant，`admission-port.mjs:851-870`、`:1028-1041`），扩张平面落在 reviewer 天花板与阶梯判定（代码形状：未接线的 `tool-admission` 包，`approval-case.ts:179-206`、`:446-516`）。由此得出一条调用级纪律：批准是**调用级** grant（`approvedWithinCeiling`），永不成为 ceiling override，一次性权限不留在持久进程里，提升硬上界只能走「明确授权策略变更 + 新 policy revision」（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`、`:115`、`:127`）。因此本章能给出的最精确结论是：**单次调用的判定层（L3）只做 lane 与 deny-only 覆写；两个平面的合法性判定在活路径上不完整 —— 审批平面只有控制面请求与一次性 grant，扩张平面只有 Alpha.6 的阶梯与路由（`packages/runtime/operation-permission/approval-routing.ts:40-46`），逐 Effect 的合法性没有落点。** 这一句与 23 的平面定义不冲突 —— 23 定义"缺席意味着什么"，25 只报告"这一次调用上谁真的被执行了"。
 
 ## 证据边界
 

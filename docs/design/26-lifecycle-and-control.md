@@ -407,7 +407,7 @@ Officer 的可委托范围是封闭的：Human 专属要求、Team 调度/管理
 
 **交错的具体形状。** 归档的步骤是关准入、排空、提交 ARCHIVED（`.agents/skills/team-leader-operations/SKILL.md:242-244`），而委派的第一步就是准入；两条路径的每一步都有耐久事实，之间没有共同的栅栏。于是交错只需要"委派在关准入之前通过、在归档提交之后落下"这一个窗口，不需要任何一步失败。审计记录的 G-1 正是这个形状（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1620-1640`）。
 
-**触发面本身缺一半。** 恢复与销毁在工具面没有入口（§8 的两行均写"无工具入口，操作者未规定"，`docs/design/26-lifecycle-and-control.md:356-357`），两者的操作者身份在冻结设计里缺失（§1.6）。因此"恢复与委派竞争"不仅在规则上无裁决，在触发面上也缺一方：能发起的是委派，恢复只能由服务层的内部路径产生。把这种情形当成"两者并发、需要一个规则"之前，先要有一个被规定的恢复发起者；缺这一半，竞争问题本身不成立，也不能据此假定恢复一定会发生或一定不发生。
+**触发面本身缺一半。** 恢复与销毁在工具面没有入口（§8 的两行均写"无工具入口，操作者未规定"，`docs/design/26-lifecycle-and-control.md:369-370`），两者的操作者身份在冻结设计里缺失（§1.6）。因此"恢复与委派竞争"不仅在规则上无裁决，在触发面上也缺一方：能发起的是委派，恢复只能由服务层的内部路径产生。把这种情形当成"两者并发、需要一个规则"之前，先要有一个被规定的恢复发起者；缺这一半，竞争问题本身不成立，也不能据此假定恢复一定会发生或一定不发生。
 
 **空白。** 【设计空白】（冻结语义层）归档与委派 / follow-up、恢复与 follow-up 之间没有规定的串行化顺序，也没有规定谁赢。冻结层只把这些情形列为必须测试的竞争（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:2987-3000`），验收只给四条不变量——越权、双创建、状态回退、stale overwrite 均不得出现（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:1994`）——没有逐竞争的裁决规则。后果可观察：审计记录过 follow-up 读到 SETTLED、归档提交 ARCHIVED、follow-up 继续提交这一交错，终态可能同时是 ARCHIVED 与"已准入的工作"（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1620-1640`）。缺记录不等于有默认规则，尤其不得推出"后到者赢"或"两者都允许"。
 
@@ -533,7 +533,7 @@ DRAINING ──inflight settlement or bounded close──→ DISPOSED
 
 ## 附录：自查补入的裁决（2026-12-09）
 
-本篇正文没有为下列在册裁决单设一节；为避免「`04-decision-register.md` 有、正文无」，按台账逐条补入，每条给裁决句与原出处，取代关系的完整记录仍在 `04` 的对应行。这六条是篇首清单声明、而正文此前没有承载句的那六条——清单与正文必须一致，否则篇首声明本身就是一条假陈述。
+本篇正文没有为下列在册裁决单设一节；为避免「`04-decision-register.md` 有、正文无」，按台账逐条补入，每条给裁决句与原出处，取代关系的完整记录仍在 `04` 的对应行。这六条此前在正文里只有零散的机制句（例如 T7 #3 的状态推进边界已写在 `:388`），没有一条把裁决本身写成陈述句；清单与正文必须一致，否则篇首声明本身就是一条假陈述。
 
 - **T7 #2**（2026-08-29，owner）：`TeamSession` 需要一个逻辑 **Admission State** 决定「能否接收新的 Team work」，四个概念态 `OPEN / BLOCKED_WARNING / BLOCKED_FATAL / DEGRADED_ACKNOWLEDGED` 语义固定、enum 名可在实现设计中调整，与成员生命周期分离；门的三条边界同样是裁决——Compatibility gate 只阻止 new Team work admission、不追溯取消已 admitted 的工作，结构性 FATAL 不可 Continue Anyway，Archive / Dispose 必须先 close admission 再 quiesce / drain、最后才提交状态（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1978-1993`、`:2905`、`:2907`；实现面自证「result carries the logical Admission State」在 `packages/domain/compatibility/src/result.ts:11-20`、四值 enum 在 `:47-53`、engine 只分类不 start / admit / cancel 在 `:22-23`，runtime 消费点 `packages/runtime/admission/gate.ts:244-248`）。**同名不同物**：`packages/runtime/lifecycle/admission-state.ts` 是成员级的准入关闭标记（§1.4 归档流程里的进程内标记，重启即失效），不是这条状态机，两者不得互相引用。
 - **T7 #3**（2026-08-29，owner）：Activity（当前 / 最近动作、运行区间、最近活动时间、是否常驻、当前 admitted work 关联）是可观察 telemetry，Progress 是成员主动报告的结构化协调事实，两者都不是 authoritative WorkflowState，**不得自动**使 PolicyState 迁移、激活审阅者、归档成员、宣告 workstream 完成或推进 DAG；UI 可以展示 progress，但不得把它提升为 task engine（Architecture `:1870-1905`；实现面自证在 `packages/runtime/activity/index.ts:1-11`——「deliberately CLOSED and telemetry-only (NO workflow authority)」「Nothing lifecycle-mutating exists here — the dedicated P6-T5 negative test asserts that」）。「只作遥测」不等于「可以丢」：账本仍是耐久事实、仍要守卫写入（§2.3），只是它不产生产品语义上的状态迁移。

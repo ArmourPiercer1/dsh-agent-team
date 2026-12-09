@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "21fd46fa31192be158be07157382e6020f63ebf1",
+  "generated_from": "b0165956f800895a33bc9719db1cfc33dfb71290",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 391,
         "path": 62,
-        "identifier": 1431,
+        "identifier": 1434,
         "prose": 426,
-        "occurrences": 1919
+        "occurrences": 1922
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -182,13 +182,13 @@
           "identifier": 25
         },
         "docs/design/27-execution-plane.md": {
-          "identifier": 29
+          "identifier": 30
         },
         "docs/design/28-persistence-and-authority.md": {
           "identifier": 8
         },
         "docs/design/29-remote-and-ui.md": {
-          "identifier": 71,
+          "identifier": 73,
           "prose": 2
         },
         "docs/design/30-host-seams.md": {
@@ -1288,9 +1288,9 @@
       "totals": {
         "files": 381,
         "path": 151,
-        "identifier": 7239,
+        "identifier": 7242,
         "prose": 192,
-        "occurrences": 7582
+        "occurrences": 7585
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1420,7 +1420,7 @@
           "identifier": 2
         },
         "docs/design/22-capabilities-and-tool-io.md": {
-          "identifier": 1
+          "identifier": 4
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 41
@@ -5708,6 +5708,17 @@
         "vNext"
       ],
       "files": 1
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "docs/design 27/29/22 新增三条引擎源码锚点与一个符号名：plugin/vnext 目录、a5sf-governed-realm.mjs 与 a5sfMemberAuthority 都是现行代码里的真实路径与导出名，引用它们不是临时标记残留；本次只增加对既有实现的核对锚点，未新增任何阶段/轮次代号",
+      "occurrences": 6,
+      "entries": 3,
+      "markers": [
+        "a5sf",
+        "vNext"
+      ],
+      "files": 3
     }
   ]
 }

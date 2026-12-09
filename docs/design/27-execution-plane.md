@@ -56,11 +56,11 @@ OS 侧所在的层是**Host 进程之外的一次受限 spawn**。它的入口�
 
 这一层验证的是**"这个子进程在真实操作系统里究竟能碰到什么"**，属于能力而非授权。执行计划分四步：空 argv 检查、profile 编译、`provider.probe()`、按维度逐个比对 `enforced` 档位（`content-read`、`write`、`network-destination`），任一维度不达成就返回带类型拒绝（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。profile 的编译器把有效策略折叠成一组 `allowPaths` 加读/写位掩码，并在 `network.access === 'deny'` 时才产出 `networkProfile: 'deny'`，其余情况该字段为 `undefined`（`packages/runtime/team-sandbox/src/profile.ts:128`）。这里有两个表达力硬边界：`mode: 'all'` 被拒绝为 `PATH_LANE_UNRESTRICTED`，理由是默认拒绝的 OS 规则集无法在不改变策略的前提下表达"无白名单"；带 `ask` 的轴被拒绝为 `PATH_LANE_UNSUPPORTED`，理由是 ask 不是 OS 授予，profile 从不会把它升级（`packages/runtime/team-sandbox/src/profile.ts:85-89`）。第三条同类边界在 deny 上：Landlock 规则是叠加式的、没有负规则，因此一个严格位于某条 allow 之下的 deny 根本无法表达，编译器只保留"等于或祖先"的情形，其余拒绝而不是静默授予被拒子树（`packages/runtime/team-sandbox/src/profile.ts:95-103`）。
 
-在真实的 subprocess 服务里，OS 侧不是每次调用都重新编译。`compileExecutionProfile(effective)` 在每个 realm 上只编译一次，且拒绝会被记住（`packages/runtime/team-services/src/subprocess.ts:1398`），随后是 lane 守卫与写 lane 守卫（`packages/runtime/team-services/src/subprocess.ts:1399-1401`）、归因队列与 `admissionGuard`（`packages/runtime/team-services/src/subprocess.ts:1403-1432`）。这条"编译一次、拒绝记忆"的形态直接对应 1.1 引用的粒度判断：持久进程重用同一上界。
+在真实的 subprocess 服务里，OS 侧不是每次调用都重新编译。`compileExecutionProfile(effective)` 在每个 realm 上只编译一次，且拒绝会被记住（`packages/runtime/team-services/src/subprocess.ts:1473`），随后是 lane 守卫与写 lane 守卫（`packages/runtime/team-services/src/subprocess.ts:1474-1477`）、归因队列与 `admissionGuard`（`packages/runtime/team-services/src/subprocess.ts:1479-1506`）。这条"编译一次、拒绝记忆"的形态直接对应 1.1 引用的粒度判断：持久进程重用同一上界。
 
 按维度比对这一步值得单说，因为它决定了失败的样子。runner 不是"整体可用/整体不可用"的二元判断，而是逐维度读 `provider.probe()` 的档位，只有该维度达到 `enforced` 才放行该维度的承诺（`packages/runtime/team-sandbox/src/runner.ts:77-85`）。这解释了为什么 P1-07 的探针表可以把 `content-read`、`write` 判为强制，同时把 `directory-metadata`、`alias`、`network-destination` 判为不支持（`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md:7-20`）：同一后端在不同维度上给不出同等保证，执行面如实按维度收敛承诺，而不是取最弱一环就整体拒绝、或取最强一环就整体宣称。
 
-拒绝记忆带来一个生命周期后果：一旦某个 realm 的 profile 编译失败，该 realm 内的后续调用不会"再试一次看看能不能成"（`packages/runtime/team-services/src/subprocess.ts:1398`）。这与 `A5-FALLBACK-01` 的"不得自动重放可能已产生副作用的操作"同向（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:51`），但落点不同：后者管的是已执行的调用，前者管的是未成立的边界。
+拒绝记忆带来一个生命周期后果：一旦某个 realm 的 profile 编译失败，该 realm 内的后续调用不会"再试一次看看能不能成"（`packages/runtime/team-services/src/subprocess.ts:1473`）。这与 `A5-FALLBACK-01` 的"不得自动重放可能已产生副作用的操作"同向（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:51`），但落点不同：后者管的是已执行的调用，前者管的是未成立的边界。
 
 OS 侧没有并行的第二条实现。subprocess 服务只把"准入"与"OS 约束"分成两个层次，模块文档明确这是两层而不是两套机制：任进程创建之前的准入，以及其后真正的 OS 收容（`packages/runtime/team-services/src/subprocess.ts:1-29`）。第二层的能力边界被实测固定下来，正反两半都有对应证据（`dev/agent-workflow/evidence/a5sf-bl16-grep/README.md`），因此这一节引用的"内核会服务哪些读"不是推测，而是被断言臂验证过的行为。
 
@@ -75,13 +75,13 @@ OS 侧没有并行的第二条实现。subprocess 服务只把"准入"与"OS 约
 
 Service 侧决定"这个 member 用这个工具是否被允许碰这个定位符"，OS 侧决定"这个进程实际能到达哪里"。两者都不是策略来源：有效策略由上游编译，两条路径只消费。这正是设计文字"所有必需的强制都从有效策略派生"在实现上的落点（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。
 
-重叠面是 subprocess 支撑的工具。以 `grep` 为例，调用准入在进程创建之前就按 `fs.read` 判过一次（`packages/runtime/src/plugin/vnext/admission.ts:77-92`），子进程启动后又受 OS 上界约束（`packages/runtime/team-services/src/subprocess.ts:1398`）。两次拒绝都失败关闭，且都读同一份有效策略，因此不存在"谁先谁后"的依赖；重叠不是冗余，因为两次拒绝覆盖的是不同的攻击面：前者拦"这个定位符不在 lane 里"，后者拦"这个子进程在 lane 之外仍然能打开"。
+重叠面是 subprocess 支撑的工具。以 `grep` 为例，调用准入在进程创建之前就按 `fs.read` 判过一次（`packages/runtime/src/plugin/vnext/admission.ts:77-92`），子进程启动后又受 OS 上界约束（`packages/runtime/team-services/src/subprocess.ts:1473`）。两次拒绝都失败关闭，且都读同一份有效策略，因此不存在"谁先谁后"的依赖；重叠不是冗余，因为两次拒绝覆盖的是不同的攻击面：前者拦"这个定位符不在 lane 里"，后者拦"这个子进程在 lane 之外仍然能打开"。
 
 不重叠面同样明确。OS 侧没有审批概念——`ask` 在 profile 编译器里直接被拒绝，因为"ask is not an OS grant and the profile never upgrades it"（`packages/runtime/team-sandbox/src/profile.ts:88-89`）。Service 侧不能约束进程——只装 fs 的绑定 realm 把 `subprocess` 写成 `null`（`packages/runtime/team-services/src/install.ts:927`），受控面服务的封闭集合是 `['fs','subprocess','web','terminals']`（`packages/runtime/src/plugin/vnext/realm-lane.mjs:31-34`），挂载 seam 对进程消费者拒绝。远端面既不归 Service 侧也不归 OS 侧：本地进程沙箱对远端副作用没有力量，必须由真正的远端或受信 Provider 检查（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。已交付的受管 realm 在同一处把这条限制写成披露：受限子进程跑在 HOST 的网络命名空间里（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:47`）。
 
 把三层分开写便于检查：策略来源在上游（编译产物），Service 侧与 OS 侧是消费者，远端 Provider 是第三方责任方。任何一次越界事故都能被定位到这三层之一，而不是笼统地归给"沙箱没生效"。这也是 ADR 为什么要求记录"实际 Provider consulted"——它把"哪一层被问过"从推断变成事实（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:149`）。
 
-重叠面还需要一条限定：它只发生在 subprocess 支撑的工具上，而且两侧问的不是同一个问题。调用准入按工具轴判"这个工具在这次调用里被允许执行什么类别"，OS 上界判"这个进程能到达哪里"；两者都对同一个有效策略求值，但前者的对象是工具调用，后者的对象是操作系统原语。因此两边同时拒绝时不构成矛盾，只有一边拒绝时也不构成遗漏（`packages/runtime/src/plugin/vnext/admission.ts:77-92`、`packages/runtime/team-services/src/subprocess.ts:1398-1401`）。
+重叠面还需要一条限定：它只发生在 subprocess 支撑的工具上，而且两侧问的不是同一个问题。调用准入按工具轴判"这个工具在这次调用里被允许执行什么类别"，OS 上界判"这个进程能到达哪里"；两者都对同一个有效策略求值，但前者的对象是工具调用，后者的对象是操作系统原语。因此两边同时拒绝时不构成矛盾，只有一边拒绝时也不构成遗漏（`packages/runtime/src/plugin/vnext/admission.ts:77-92`、`packages/runtime/team-services/src/subprocess.ts:1473-1477`）。
 
 ## 2 两轴上界如何编译进两条路径
 
@@ -117,9 +117,9 @@ Service 侧决定"这个 member 用这个工具是否被允许碰这个定位符
 
 Service 侧的落点是守卫构造。`createMemberFsGuard(policy, undefined, input.approvedAskAuthority)` 接收编译产物（`packages/runtime/team-services/src/install.ts:520`），此后每个被守卫方法在 `processPath` 上求准入（`packages/tools/src/native-fs-binding.ts:486-493`），决策点见 `packages/runtime/team-services/src/fs.ts:248`、`:323`、`:337`。
 
-OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同一份有效策略折叠为 `allowPaths` 与读写位（`packages/runtime/team-sandbox/src/profile.ts:79-133`），在 realm 装配时调用一次并记住拒绝（`packages/runtime/team-services/src/subprocess.ts:1398`）；spawn 前再经四步计划（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。
+OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同一份有效策略折叠为 `allowPaths` 与读写位（`packages/runtime/team-sandbox/src/profile.ts:79-133`），在 realm 装配时调用一次并记住拒绝（`packages/runtime/team-services/src/subprocess.ts:1473`）；spawn 前再经四步计划（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。
 
-生效时刻因此有四个，且都不是"每次调用重新编译策略"：装配期（`packages/runtime/team-services/src/install.ts:499-530`，绑定 realm 见 `:851-939`）、每次调用进工具体之前（`packages/runtime/team-services/src/fs.ts:36`、`packages/tools/src/native-fs-binding.ts:666` 起、`packages/runtime/src/plugin/vnext/admission.ts:436`）、每次 spawn 之前（`packages/runtime/team-sandbox/src/runner.ts:64-99`）、以及 realm 生命周期内（`packages/runtime/team-services/src/subprocess.ts:1398` 的拒绝记忆）。
+生效时刻因此有四个，且都不是"每次调用重新编译策略"：装配期（`packages/runtime/team-services/src/install.ts:499-530`，绑定 realm 见 `:851-939`）、每次调用进工具体之前（`packages/runtime/team-services/src/fs.ts:36`、`packages/tools/src/native-fs-binding.ts:666` 起、`packages/runtime/src/plugin/vnext/admission.ts:436`）、每次 spawn 之前（`packages/runtime/team-sandbox/src/runner.ts:64-99`）、以及 realm 生命周期内（`packages/runtime/team-services/src/subprocess.ts:1473` 的拒绝记忆）。
 
 还有一条防"声明代偿"的规则落在装配期：process 类绑定不得比 ceiling 更窄，否则以 `REALM_DECLARATION_INVALID` 拒绝，措辞是"declare the ceiling lane … or drop the binding instead of shipping an unenforced narrowing"（`packages/runtime/team-services/src/product-assembly.ts:1432-1450`）。它挡的是"用一条更窄的声明掩盖没有真正上界"的做法。
 
@@ -235,7 +235,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **终端 / PTY 面。** 由 OS 侧治理，且持久性由产品组装决定而不是由模块默认值决定：受管 realm 的终端面登记程序为 `/bin/bash`、`shellClass` 为 `['bash']`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:96-101`），模型可见的终端接 `command` / `description` / `workdir` 三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），而进程形态是持久 PTY（`docs/design/04-decision-register.md:211`）。被取代：模块单独使用时的「按命令受限、无持久 shell」（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），见 3.3。
 
-**PTC / `run_code` 一类代码执行。** 由 OS 侧治理，但当前装配不对它作承诺。`run_code` 在准入里走独立分支（`packages/runtime/src/plugin/vnext/admission.ts:496`），其进程类授权的拒绝与 `bash`/`pwsh` 共用 `ADMISSION_EXECUTION_UNAUTHORIZED`（`packages/runtime/src/plugin/vnext/admission.ts:499-530`）；产品裁定把它标为不受支持，理由是 worker 的 OS profile 取的是 HOST 会话的 `{mode, workspaceRoot}`，`danger-full-access` 会跳过收容（`packages/runtime/src/plugin/vnext/admission.ts:1-52`）。
+**PTC / `run_code` 一类代码执行。** 由 OS 侧治理，但当前装配不对它作承诺。`run_code` 在准入里走独立分支、并在 `process.exec` 分支之前直接返回它自己的拒绝码（`packages/runtime/src/plugin/vnext/admission.ts:496-497`，码值 = `ADMISSION_PTC_UNAVAILABLE`，见 `packages/runtime/src/plugin/vnext/host-surface-refusal.mjs:111-112`），因此 `bash`/`pwsh` 的进程类授权检查（`packages/runtime/src/plugin/vnext/admission.ts:499-530`，`ADMISSION_EXECUTION_UNAUTHORIZED`）不适用于它；产品裁定把它标为不受支持，理由是 worker 的 OS profile 取的是 HOST 会话的 `{mode, workspaceRoot}`，`danger-full-access` 会跳过收容（`packages/runtime/src/plugin/vnext/admission.ts:1-52`）。
 
 **图像与二进制范围读取。** 当前为延迟项。逐工具状态表把 `read_image` 标为 `BOUNDED-DEFER`（`docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md:30-38`），而 Service 侧的方法集里已有 `readByteRange` 一类的受管方法（`packages/runtime/member-io-policy/src/provider-capabilities.ts:51-65`）。两者不在同一状态上：一个是未验收，一个是已可表达。
 
@@ -329,7 +329,7 @@ CAND 决定 D-08 进一步规定：未知枚举值是**带类型拒绝** `SCHEMA
 
 这是本文必须给出精确答案的一条。"回落"在此处有三种可能的读法，三种都被设计否掉。
 
-其一，不回落到更宽的 Provider。runner 绝不回落到裸 `spawn`，且 `danger-full-access` 的提前返回被夹紧（`packages/runtime/team-sandbox/src/runner.ts:8-11`）；profile 编译失败在 realm 上被记住，不会被下一次调用"重试成可执行"（`packages/runtime/team-services/src/subprocess.ts:1398`）。这条对应 ADR 的 `A5-FALLBACK-01` 不变式：失败关闭，不使用无约束的上游 Provider，不先执行后拒绝，不重放，不把一次性权限留给下一次调用（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md` 的 D2 节）。
+其一，不回落到更宽的 Provider。runner 绝不回落到裸 `spawn`，且 `danger-full-access` 的提前返回被夹紧（`packages/runtime/team-sandbox/src/runner.ts:8-11`）；profile 编译失败在 realm 上被记住，不会被下一次调用"重试成可执行"（`packages/runtime/team-services/src/subprocess.ts:1473`）。这条对应 ADR 的 `A5-FALLBACK-01` 不变式：失败关闭，不使用无约束的上游 Provider，不先执行后拒绝，不重放，不把一次性权限留给下一次调用（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md` 的 D2 节）。
 
 其二，不回落到"再问一次权限面"。执行面拒绝之后不会重新进入权限解析去要一个更宽的答案；准入侧对无绑定的情形直接以 `ADMISSION_NO_BINDING` 拒绝（`packages/runtime/src/plugin/vnext/admission.ts:436-448`），而不是去上游补齐。重放拒绝是终局：已经终局的拒绝不再向 lane 征询第二次意见（`packages/runtime/src/plugin/vnext/admission-port.mjs:1302-1305`）。
 

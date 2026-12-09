@@ -1,6 +1,6 @@
 # 24 蓝图权限的加载期算式：从 L1 声明到每成员有效天花板
 
-> 本篇承载 `04-decision-register.md` 的 5 条当前裁决：T3 #25、T4 #3、T4 #11、T4 #12；第 230 轮补入 1 条：T3 #11。按加载期算式重排；逐主题台账是 04 的 T4 行。本篇是算式卷：L0–L4 的层模型在 `23-permission-layers.md`，单次调用判定在 `25-single-call-permission.md`。
+> 本篇承载 `04-decision-register.md` 的 6 条当前裁决：T3 #20 / #25、T4 #3 / #11 / #12；第 230 轮补入 1 条：T3 #11。按加载期算式重排；逐主题台账是 04 的对应 T 行。本篇是算式卷：L0–L4 的层模型在 `23-permission-layers.md`，单次调用判定在 `25-single-call-permission.md`。
 > 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点写的是当前树上亲自回读的**行区间**：左端取论断所在注释或函数的首行，右端取论断结束处；一个区间圈住论断，不声称每个区间只服务一个命题。跨文件引用写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写**加载期**——一份蓝图文档从被解析到"每个成员此刻能拿到什么权限形状"的算式。单次工具调用的判定式（L3 判定 + L2 覆写 + 效果合法性）不在此展开，按 `CANON.md:137-139` 的边界矩阵留给 25；L0–L4 每层"能表达什么、谁写、谁读"留给 23；I/O 上界（`memberIoCeilings`、`toolBindings`）只在与权限面**区分**时出现，其编译属于 22/27。
@@ -168,7 +168,7 @@ L0 的两份文档共享一套语法：作者侧是 `{ operationClass, matcher, 
 
 **输入**：蓝图顶层的 `permissionMutationEnvelope`（Leader 扩展上界）与 `teamHardEnvelope`（Human User 硬上界）（`packages/domain/blueprint/src/types.ts:476`、`:496`）。
 
-**操作**（加载期）：闭合字段校验（`schema.ts:259-300`）；读取时把文件匹配器在目标成员工作区规范化、指纹逐字搬运（`permission-plane.ts:557-588`）；`{ rules: [] }` 被当作**已声明的零**，`absent` 与 `unavailable` 保持三分（`permission-plane.ts:734`、`:741-752` 的注释）。
+**操作**（加载期）：闭合字段校验（`schema.ts:259-300`）；读取时把文件匹配器在目标成员工作区规范化、指纹逐字搬运（`permission-plane.ts:557-588`）；`permissionMutationEnvelope` 侧则把 `absent` 与 `{ rules: [] }` 折叠成同一个 `NO_ENVELOPE`（`permission-plane.ts:734`），其状态读取器只产出 `declared` / `unavailable` 两态（`:821-832`）——**三分只属于 `teamHardEnvelope`**：缺席报 `absent`、在场但空报 `declared` 的空文档、读失败或绑定漂移报 `unavailable`（`:741-761`、`:753-761` 的注释）。
 
 **输出**：运行期信封，交给治理车道的 `staticLayers` / `permissionEnvelope` 与权威事实的三态孪生 `permissionEnvelopeState`（`permission-plane.ts:800-806`、`:808-814`、`:816-832`），以及审批面的天花板读取器 `createAuthorityCeilingReader`（同文件 `:1003`）。
 

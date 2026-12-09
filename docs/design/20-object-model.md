@@ -82,7 +82,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 
 ### 2.1 蓝图身份是一个三元组，`contentHash` 是派生量
 
-冻结 Architecture 给出概念身份：`blueprintId`（stable logical identity）、`displayName`、`revision`、`contentHash`（machine content identity）、`source`、`metadata`（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:310-322`），随即列出六项「不能定义 identity」的东西：filesystem path、workspace path、current cwd、displayName、AgentPreset id，并规定移动文件或重命名显示名不得改变 `blueprintId`（`:321-331`）。注意这里存在一处设计面的内部张力：`displayName` 同时出现在「至少包含」与「不能定义 identity」两侧（`:314` 与 `:327`）；两侧可以并存，因为前者是概念属性清单、后者是 identity 判据清单，但读的时候不能把 `displayName` 当身份键。
+冻结 Architecture 给出概念身份：`blueprintId`（stable logical identity）、`displayName`、`revision`、`contentHash`（machine content identity）、`source`、`metadata`（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:310-322`），随即列出五项「不能定义 identity」的东西：filesystem path、workspace path、current cwd、displayName、AgentPreset id，并规定移动文件或重命名显示名不得改变 `blueprintId`（`:321-331`）。注意这里存在一处设计面的内部张力：`displayName` 同时出现在「至少包含」与「不能定义 identity」两侧（`:314` 与 `:327`）；两侧可以并存，因为前者是概念属性清单、后者是 identity 判据清单，但读的时候不能把 `displayName` 当身份键。
 
 代码把三元组做成一个独立值对象：`BlueprintSnapshotRef` 的闭合字段是 `blueprintId`、`revision`、`contentHash`（`packages/contracts/src/dto/blueprint-snapshot.ts:35-51`），展示键是 `blueprintId@revision`（`:95-100`），快照引用的构造函数由已验证蓝图生成而非从原始文本拼装（`packages/domain/blueprint/src/snapshot.ts:27-39`），展示键由同一 ref 序列化得出（`:40-42`）。
 
@@ -90,7 +90,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 
 - `TeamBlueprintCore` 被定义成 `Omit<TeamBlueprint, 'contentHash'>`（`packages/domain/blueprint/src/types.ts:522`），即哈希前对象不含哈希本身。
 - `deriveContentHash()` 对「可哈希投影」做规范化 JSON 再取 SHA-256，注释写明投影排除派生字段，所以身份不依赖自身（`packages/domain/blueprint/src/hash.ts:167-181`）。
-- `parseBlueprint()` 先校验出 core，再**按版本分派**选择投影（v5 走 v5 投影、v4 走 v4 投影、其余走冻结投影），最后 `deepFreeze({ ...core, contentHash })`（`packages/domain/blueprint/src/validate.ts:1790-1804`）。分派的理由写在同段注释里：若 v4 文档用 v3 投影算哈希，只差 `toolBindings` 的两份文档会得到同一个哈希，内容身份就被洗掉（`validate.ts:1791-1799`）。
+- `parseBlueprint()` 先校验出 core，再**按版本分派**选择投影（v5 走 v5 投影、v4 走 v4 投影、其余走冻结投影），最后 `deepFreeze({ ...core, contentHash })`（`packages/domain/blueprint/src/validate.ts:1790-1804`）。分派的理由写在同段注释里：若 v4 文档用 v3 投影算哈希，只差 `toolBindings` 的两份文档会得到同一个哈希，内容身份就被洗掉（`validate.ts:1780-1784`）。
 
 三处代码把「哈希相等」当作硬边界，而不是提示：
 
@@ -208,7 +208,7 @@ idempotencyKey = provisioningIdempotencyKey(rootSessionId, instanceId, requestTo
 
 ### 3.1 谁创建 TeamSession：root binding，且只有它
 
-创建链是 `bindFreshTeamRoot()` 的六步，前五步是 durable 写入的主体：步骤 1 校验输入（`packages/runtime/root-binding/fresh-root.ts:123-132`）、步骤 2 读 session-kind（`:133-145`）、步骤 3 写或校验 TeamSession 行（`:147-190`）、步骤 4 写 `team-root` 绑定行且注释强调「record committed first」（`:192-209`）、步骤 5 mint Leader 行（`:211-252`）。步骤 6 交给 binder 做 agent 装配，durable 状态在其中已经是权威（`:252-262`）。
+创建链是 `bindFreshTeamRoot()` 的六步，前五步是 durable 写入的主体：步骤 1 校验输入（`packages/runtime/root-binding/fresh-root.ts:126-133`）、步骤 2 读 session-kind（`:135-143`）、步骤 3 写或校验 TeamSession 行（`:145-187`）、步骤 4 写 `team-root` 绑定行且注释强调「record committed first」（`:189-200`）、步骤 5 mint Leader 行（`:202-250`）。步骤 6 交给 binder 做 agent 装配，durable 状态在其中已经是权威（`:252-262`）。
 
 创建之前还有一道「零持久写」的闸：`enforceCreationPreflight` 在冻结 registry 与任何 durable 写入之前做前置校验，失败时明确「no TeamSession record, no binding row, no leader mint, no fact row」（`packages/runtime/src/plugin/vnext/root.ts:2443-2456`）。这把「创建」拆成「先证明能创建，再写行」，是对象模型里唯一一处「创建前必须全绿」的硬边界。
 
@@ -348,7 +348,7 @@ Leader 仍纳入统一成员模型的理由也在对象模型层：persona ident
 
 语义侧：冻结 Architecture §0.3 是一张「旧语义 → 现行语义」的对照表，与对象模型直接相关的四行是——Root Session log 不保存 Team control-plane state（`:58`）、child Team event 不保存 Member self-binding（`:59`）、禁止新增 Team-specific DSH SessionEvent 词汇（`:60`）、成员不等于 continuable subagent activation（`:61`）（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:52-70`）。这四行合起来就是「TeamDomain 是 control-plane 权威、child Session 只保存第一人称执行史」的分工。
 
-机器侧：契约包把 legacy 事件名冻结成只读常量，并注明「DETECTION ONLY. Team mode has no Team SessionEvents」，这些名字（`team/member-bound`、`team/progress` 等五个）只用于在只读导入路径上识别并拒绝旧值（`packages/contracts/src/legacy-vocabulary.ts:37-49`）。旧单 id 词同样被冻结为 `LEGACY_FORBIDDEN_FIELDS`（`:33-34`），并由 `assertNoLegacyFields()` 在 DTO 校验入口拒收（`:90-100`）。术语表把「legacy vocabulary」行单列为 prose-only、不机器强制，理由是「naming it correctly in a red line is legitimate」（`docs/terminology.md:25`）——意思是这条边界允许在讲禁令时提到旧词汇，但不允许把旧词汇当作现行对象的名字。
+机器侧：契约包把 legacy 事件名冻结成只读常量，并注明「DETECTION ONLY. Team mode has no Team SessionEvents」，这些名字（`team/member-bound`、`team/progress` 等五个）只用于在只读导入路径上识别并拒绝旧值（`packages/contracts/src/legacy-vocabulary.ts:43-56`）。旧单 id 词同样被冻结为 `LEGACY_FORBIDDEN_FIELDS`（`:41`），并由 `assertNoLegacyFields()` 在 DTO 校验入口拒收（`:90-100`）。术语表把「legacy vocabulary」行单列为 prose-only、不机器强制，理由是「naming it correctly in a red line is legitimate」（`docs/terminology.md:25`）——意思是这条边界允许在讲禁令时提到旧词汇，但不允许把旧词汇当作现行对象的名字。
 
 因此对象模型对 legacy 的态度可以精确表述为：**legacy 的 Team SessionEvent 从来不是权威，也不是现行对象的另一个名字**；它是只读导入路径上的被识别物，命中就拒绝或隔离，不参与任何现行语义（冻结 Architecture `:58-60`；`legacy-vocabulary.ts:37-49`）。
 

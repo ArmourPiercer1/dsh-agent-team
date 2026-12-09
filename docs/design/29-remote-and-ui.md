@@ -1,6 +1,6 @@
 # 29 · 远程面与 UI 面
 
-> 本篇承载 `04-decision-register.md` 的 10 条当前裁决：T9 #1–#7 / #13–#14；第 230 轮补入 1 条：T9 #12。按远程面与 UI 面重排；逐主题台账是 04 的 T9 行。T9 #8 的调用者作用域裁决在 `26-lifecycle-and-control.md`，本篇只写呈现面。
+> 本篇承载 `04-decision-register.md` 的 11 条当前裁决：T9 #1–#7 / #11 / #13–#14；第 230 轮补入 1 条：T9 #12。按远程面与 UI 面重排；逐主题台账是 04 的 T9 行。T9 #8 的调用者作用域裁决在 `26-lifecycle-and-control.md`，本篇只写呈现面。
 > 观察点：代码与 `docs/` 历史文档为 2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）；`docs/design/` 内的互引按本卷当前树复核。
 > 本篇只陈述仓内**已经存在**的契约与代码事实：远程面有哪些端点、UI 面有哪些视图与 slot、两者之间的每一跳长什么样、每一跳失败如何回到用户。不提出新契约，不给建议。
 > 语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md`——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T9 行为准。形状权威是当前 `packages/` 代码。两者冲突处，本篇同时给出两侧锚点并说明哪一侧已被后续阶段改写。
@@ -126,7 +126,7 @@
 | `policyState.set` | `{teamSessionId}` + 目标态 | 状态字符串 | 写根策略态 |
 | `compatibility.get` | `{teamSessionId}` | 聚合兼容性 | 徽标唯一来源 |
 | `compatibility.ack` | `{teamSessionId, requirementId, …}` | 确认结果 | 逐条确认警告 |
-| `compatibility.reprobe` | `{teamSessionId}` | 兼容性 | 重新探测 |
+| `compatibility.reprobe` | `{teamSessionId, trigger}` | 兼容性 | 重新探测（`trigger` 取五值闭词表，`packages/remote/src/contracts/params.ts:99-106`、`:472-476`） |
 | `handoff.prepare` | `{sourceSessionId}` | 预备结果 | 从普通会话接管 |
 | `handoff.create` | `{sourceSessionId, requestToken, staged?}` | 建队结果 | 接管建队 |
 | `legacy.inspect` | `{dshHome, workspaceCwd?, projectDir?}` | 清单 | legacy 只读检视 |
@@ -211,12 +211,12 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 | 零状态 / 归属行 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1718-1735` | `packages/client/src/ui/TeamView.tsx:1455-1505` | ownership 词表 + 根清单 |
 | 根清单行 | 无对应条款（见第 6 节） | `packages/client/src/ui/TeamView.tsx:1167-1215` | `rootSessionId`、`blueprintId@revision`、workspace、成员数、创建时间、冷/未 live 注记 |
 | 状态行与陈旧横幅 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063` | `packages/client/src/ui/TeamView.tsx:1524-1580` | 单一固定状态槽 + `code: message` |
-| 损坏控制段条 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1959-1969` | `packages/client/src/ui/TeamView.tsx:1592-1637` | 不可解控制链 |
+| 损坏控制段条 | 冻结侧无对应节；最近的完整性呈现是 §36.2 Binding corruption（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1959-1969`），论的是绑定不一致而不是控制链损坏 | `packages/client/src/ui/TeamView.tsx:1592-1637`、`packages/remote/src/contracts/params.ts:2644-2650` | 不可解控制链 |
 | Dock | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:787-840` | `packages/client/src/ui/TeamDock.tsx:1-13` | `团队 · N 运行中 · M 待裁决` |
 | Timeline | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:842-921` | `packages/client/src/ui/TeamTimeline.tsx:1-9` | 耐久事实时间线 |
 | Members（模板分组） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:925-986` | `packages/client/src/ui/TeamMembers.tsx:1-20`、`:497-498` | 五态 + 等待徽标 |
-| 实例行 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:958-973` | `packages/client/src/ui/TeamMembers.tsx:328-372` | 状态点 + `currentAction` + 动作 |
-| 治理卡 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1185-1222` | `packages/client/src/ui/TeamGovernance.tsx:216`、`:545-560` | 徽标 + 有效配置 lanes |
+| 实例行 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:958-973` | `packages/client/src/ui/TeamMembers.tsx:341-359`、`:361-380` | 状态点 + 状态文案 + `currentAction` + 等待徽标 + 动作 |
+| 治理卡 | 兼容性徽标 §10.2（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:622-631`）、有效配置 §18.1/§18.2（`:1033-1094`）、PolicyState 行 §21（`:1183-1225`） | `packages/client/src/ui/TeamGovernance.tsx:216-222`、`:548-560` | 徽标 + 有效配置 lanes |
 | Activity | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1402-1439` | `packages/client/src/ui/TeamActivity.tsx:1-9` | 当前工作行 |
 | 账本 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1494-1575` | `packages/client/src/ui/TeamLedger.tsx:1-6`、`:192-201` | 分类过滤 + 裁决入口 |
 | 干预面 | 无对应条款（见第 6 节） | `packages/client/src/ui/TeamInterventions.tsx:1-15`、`TeamInterventions.tsx:203-237`、`:396-437` | list/get/act |
@@ -238,9 +238,9 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 
 ### 2.3 身份呈现
 
-身份呈现的第一条规则是 Identity-first 三级序（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:102-108`）：先给"这是哪个 Team、哪个成员"，再给状态，再给动作。落到代码上，身份只允许来自冻结 id，标签永远不做身份（`packages/client/src/model/team-ui-snapshot.ts:21-24`）。
+身份呈现的第一条规则是 Identity-first：Blueprint / Template / Instance 三层身份不混淆（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:102-108`）。冻结文档给的是三层身份的名单，不是"先身份、再状态、再动作"的呈现顺序——"顺序"读法已作废。落到代码上，身份只允许来自冻结 id，标签永远不做身份（`packages/client/src/model/team-ui-snapshot.ts:21-24`）。
 
-**视角**。同一次渲染必须声明视角：`team-root` 或 `member-child{memberInstanceId}`，视角不同则两次解析不同（`packages/client/src/state/team-session-resolution.ts:51-58`、`:120-132`）。根行显示 `rootSessionId` 与 `blueprintId@revision`（`packages/client/src/ui/TeamView.tsx:1167-1215`）；成员行不显示标签，只显示状态点、`currentAction`、等待徽标与动作（`packages/client/src/ui/TeamMembers.tsx:328-372`）。
+**视角**。同一次渲染必须声明视角：`team-root` 或 `member-child{memberInstanceId}`，视角不同则两次解析不同（`packages/client/src/state/team-session-resolution.ts:51-58`、`:120-132`）。根行显示 `rootSessionId` 与 `blueprintId@revision`（`packages/client/src/ui/TeamView.tsx:1167-1215`）；成员行不显示标签，只显示状态点、状态文案、`currentAction`、等待徽标与动作（`packages/client/src/ui/TeamMembers.tsx:341-359`、`:361-380`）。
 
 **首条消息之前**。零 turn 是设计明确处理过的边界：`Create Team` 的结局是"打开 Root Session、尚无 Root turn"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:274-290`），且设计禁止用假的 blank Session 承载这一状态（`:146`）；创建完成后用户回到的是标准会话壳，Team 只是该壳里的一个段（`:676-690`）。这一边界上设计额外允许的交互只有 pre-first-turn 窗口内的 runtime preset 显示（`:775`）。实现侧的硬约束是宿主 blank chrome：`session.blank` 时 `hideChrome: true`，tab strip 只有出现首条消息才出现；服务级 `selectView` 不存在，因而是 `CORE_SEAM_BLOCKER`（`packages/client/src/plugin/team-mount-core.ts:1488-1498`）。这条约束意味着"创建后立刻能看到 Team Tab"在当前宿主下只能靠提示（`hintTeamTab`，经 `conversation.input.for(actx).notify`，`packages/client/src/plugin/team-mount-core.ts:1472-1487`），不能靠强制切视图。
 
@@ -260,9 +260,11 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 
 **损坏控制段**。不可解的控制链必须在 UI 上有独立出口，不能被静默丢弃（`packages/client/src/ui/TeamView.tsx:1592-1637`），数据来自 `team.listCorruptControlLegs`（`packages/remote/src/contracts/params.ts:2644-2650`）。
 
+**宿主自有的呈现。** 控制通知卡的标题与折叠高度由宿主渲染器决定，插件改不了：标题来自宿主 `ui-chat/src/client/chat/turn-trigger.ts` 第 42 行的 `message.trigger.request`（出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:13984`；该文件在宿主源码树内，本仓无法核对）⇒ 记为宿主侧 blocker，不当插件缺陷修（T9 #11）。
+
 ### 2.5 失败呈现
 
-错误词表是七个词，且"没有理由不得出现灰按钮"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）。落地形态是 `code: message` 的单行，出现在状态行（`packages/client/src/ui/TeamView.tsx:1524-1580`），文案模板见 `packages/client/src/ui/locales.ts:390`、`locales.ts:448`、`:528`、`:562`。
+错误词表是七个词，且"没有理由不得出现灰按钮"（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）。落地形态并不统一：只有归属与裁决两处把 code 拼进文案（`packages/client/src/ui/locales.ts:390`、`:448`），其余错误行只带 `{message}`（`locales.ts:528`、`:562`）；出现位置是状态行（`packages/client/src/ui/TeamView.tsx:1524-1580`）。
 
 **归属状态词表**。零状态不再用一句"没有团队"了事，而是七个具名词：`view.ownership.loading|none|teamLoading|error|malformed|transport|stale`（`packages/client/src/ui/locales.ts:34-40`、`:387-393`）。旧键 `view.zero` 已被移除（`packages/client/src/ui/locales.ts:20`）。这七个词的存在本身是一条设计断言：只有权威读能说"没有团队"。
 
@@ -354,7 +356,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 | 读探针 | 坏形状 / 远程错误 | fail-closed，保留旧帧 | `packages/client/src/state/team-read-state.ts:1-50` |
 | 投影应用 | 代际倒退 / token 不新 | 丢弃该帧，不推进代际 | `packages/client/src/state/team-projection-store.ts:1-58` |
 | 账页 | 游标不连 / 重复 | 拒绝该页，不合并 | `packages/client/src/state/team-ledger-store.ts:1-42` |
-| 未实现端点 | 桩返回 | typed 错误码原样显示 | `packages/runtime/src/plugin/s6-remote.ts:4389-4405` |
+| 未实现端点 | 闭词表仍保留 `TEAM_REMOTE_TEAM_ROOT_LIVE_NOT_IMPLEMENTED`，但**没有 dispatch 分支返回它**（`packages/runtime/src/plugin/s6-remote.ts:353` 只剩常量与滞后注释 `:4394`） | 不出现：冷根调用直达 port（`:4389-4405` → `packages/runtime/src/plugin/vnext/root.ts:5657-5663`） | 已无桩返回 |
 
 ### 3.4 刷新、重试与陈旧
 
@@ -366,7 +368,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 
 ### 4.1 仍然有效
 
-- **Identity-first 三级序**：先身份、再状态、再动作（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:102-108`），代码里体现为身份只取冻结 id（`packages/client/src/model/team-ui-snapshot.ts:21-24`）。
+- **Identity-first**：Blueprint / Template / Instance 三层身份不混淆，不是"身份→状态→动作"的呈现顺序（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:102-108` 原句是三层身份的名单；顺序读法已作废），代码里体现为身份只取冻结 id（`packages/client/src/model/team-ui-snapshot.ts:21-24`）。
 - **Team Tab 的固定段序（段序不变，成员改写见 §4.2）**：设计给的是 Team Header → Timeline → Members（含 contextual Instance Detail）→ Activity / Progress → Events（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:698-712`）；代码里是五个 `section`：timeline / members / governance（条件）/ activity / ledger，第五段由 Events 更名为 ledger（`packages/client/src/ui/TeamView.tsx:1638-1687`）。
 - **账本是唯一时间序**：耐久事实行是唯一可排序的序列，事件流不再充当第二套时间线（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1494-1575` 对 `packages/client/src/state/team-ledger-store.ts:1-42`）。
 - **Chat 与 Trajectory 的边界**：Team 事实不进 chat 节点，不合成 trajectory（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1576-1643`、`:1645-1677` 对 `packages/client/src/plugin/team-mount-core.ts:1-45` 的显式不注册）。
@@ -400,11 +402,11 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 - **【实现空白】Team Header**：§13 的根头部与成员头部（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:739-785`）无独立视图，见 `40-implementation-status.md`。
 - **【实现空白】准入受阻的五处呈现**：§10.3（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:640-661`）只有一条 composer notice（`packages/client/src/plugin/team-mount-core.ts:285-294`），组合器的阻断/惰性链未接。
 - **【实现空白】`compatibility.ack`**：需要 `requirementId`，而可读的兼容性读是聚合的，ack 因此被禁用（`packages/client/src/ui/TeamGovernance.tsx:28-31`）；逐条 id 的读面未提供。
-- **【实现空白】实例行的身份字段**：§16.3 要求标签、模型摘要、分组标记（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:958-973`），实例行只渲染状态点与动作（`packages/client/src/ui/TeamMembers.tsx:328-372`）。
+- **【实现空白】实例行的身份字段**：§16.3 要求标签、生命周期、活动指示、模型摘要、分组标记、实例级降级提示与当前视角高亮（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:958-973`）；实例行只渲染状态点、状态文案、`currentAction` 与等待徽标（`packages/client/src/ui/TeamMembers.tsx:341-359`），标签、模型摘要、分组标记三项都缺。
 - **【实现空白】重复标签的短 id**：§16.4（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:974-986`）在实例行上无对应渲染。
 - **【实现空白】Instance Detail / override 编辑 / 模型控制**：§18、§19、§22（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1031-1096`、`:1100-1155`、`:1225-1257`）无视图；`effectiveConfig` 只到数据模型与治理 lanes（`packages/client/src/model/team-ui-snapshot.ts:109`、`packages/client/src/model/team-governance.ts:530-551`）。
 - **【实现空白】Fork UX**：§33 的一次性提示与 forked 成员零状态文案（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1812-1857`）无实现。
-- **【实现空白】`team.ensureRootLive` 的端到端可用性**：端点、闭参数与宿主 port 都已接（`packages/runtime/src/plugin/vnext/root.ts:5636-5664`；port 缺失时 fail closed 为 `TEAM_REMOTE_TEAM_ROOT_LIVE_PORT_UNAVAILABLE`，`packages/runtime/src/plugin/s6-remote.ts:2279-2289`），但执行平面把它归为 `AGENT_EXECUTION` 并拒绝（`packages/runtime/src/plugin/s6-command-classification.ts:117-121`），所以「打开冷根即进入 Team 模式」这条路端到端走不通。
+- **【实现空白】`team.ensureRootLive` 在受治理的根上端到端不可用**：端点、闭参数与宿主 port 都已接（`packages/runtime/src/plugin/vnext/root.ts:5657-5663`；port 缺失时 fail closed 为 `TEAM_REMOTE_TEAM_ROOT_LIVE_PORT_UNAVAILABLE`，`packages/runtime/src/plugin/s6-remote.ts:2279-2289`），但配置了中心的根会把非控制面命令归为 `AGENT_EXECUTION` 并拒绝（`packages/runtime/src/plugin/s6-command-classification.ts:117-121`；钩子只在 `hostSurfaceRefusalPoint("remote")` 存在时挂上，`packages/runtime/src/plugin/vnext/root.ts:5470-5486`，未配置中心的根照旧服务每一条命令，`:5468-5469`），所以「打开冷根即进入 Team 模式」在受治理的根上走不通、在未配置的根上可用——这是条件性空白，不是全局不可用。
 - **【实现空白】权限覆写写读对**：`override.mutatePermission` 与 `override.getPermission` 只有端点与参数、没有客户端 wrapper（`packages/client/src/transport/team-remote-client.ts:516-610` 的语义表里两者都不在），也没有视图。
 - **【实现空白】Dock 待裁决跳转**：Dock 的跳转只是 tab 激活（`packages/client/src/ui/TeamDock.tsx:1-13`），未带过滤器跳进账本。
 

@@ -324,7 +324,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 这七项的出处是 `docs/ROUTER_RULES.md:206` 一行内的括号枚举；同句自己写明「按开发计划 §32 / 任务分包 §26 处理」，所以它是开发计划 §32 的第二张模板，而不是八项的摘要。注意第七项限定为"generic"：一个只对 Team 有用的口子不算 proposal。
 
-冻结的任务分包给的是字段表正文：它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段），与上面的摘要不是同一组名字：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
+冻结的任务分包给的是字段表正文：它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段），与上面的七项不是同一组名字：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
 
 这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为举证字段表**、`ROUTER_RULES.md:206` 的七项为**并列的定位模板**——`:206` 末句只声明委派（「按开发计划 §32 / 任务分包 §26 处理」），没说七项是摘要，四类重叠也不足以支撑派生关系。因此下面的并排表是两张并列清单的对照，不是正文与摘要的差集；被取代的读法是"七项是八项的摘要、照摘要漏项不算缺"（`04-decision-register.md:423` 记了逐条理由）。
 

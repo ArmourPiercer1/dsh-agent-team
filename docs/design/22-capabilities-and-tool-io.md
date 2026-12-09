@@ -1,6 +1,6 @@
 # 22 能力声明与工具 IO
 
-> 本篇承载 `04-decision-register.md` 的 19 条当前裁决：T1 #15、T2 #8 / #15、T3 #13–#15 / #23、T4 #6 / #9、T5 #1 / #7–#8 / #11–#13 / #16 / #19、T6 #10 / #18，按能力与 IO 族重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 20 条当前裁决：T1 #15、T2 #8 / #15、T3 #13–#15 / #23、T4 #6 / #9、T5 #1 / #7–#8 / #11–#13 / #16 / #18–#19、T6 #10 / #18，按能力与 IO 族重排；逐主题台账是 04 的对应 T 行。
 > 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点都在当前树上亲自回读的行号，`docs/design/` 内的互引按本卷当前树复核（该集入库于其后的 `aaff8cc49`）；跨代引用一律写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写三件事——模板 `capabilities` 五个部分各自的形状与去向、十五个团队工具的对外语义、以及工具 IO 上界与 spill 的设计要求。**单次调用的权限判定式**不在本篇（引 25）；权限分层与三个信封概念族的逐层展开在 23；加载期有效天花板的计算在 24；实现审计与未接线清单在 41。
@@ -281,7 +281,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 `memberIoCeilings` 是 v4 的第二个专属族，族名常量为 `BLUEPRINT_V4_MEMBER_CEILING_FAMILY = 'memberIoCeilings'`（`blueprint-v4.ts:87`）。每个条目的闭合形状只有两个键：`templateId` 与 `io`（`blueprint-v4.ts:89-90`）。`io` 内部是三条 lane：`read` / `write` / `network`（`blueprint-v4.ts:105`）。
 
-三条 lane 的模式集是闭合的：读写两轴只有 `all` 与 `restricted`（`blueprint-v4.ts:107-112`），网络轴有 `allow` / `restricted` / `deny`（`blueprint-v4.ts:114-120`）。每个模式**必须且只能**携带自己那组键——没有默认值，`restricted` 必须显式给出 `allow` / `ask` / `deny` 三个列表（同处，注释标为 "D-03, no defaults"）。
+三条 lane 的模式集是闭合的：读写两轴只有 `all` 与 `restricted`（`blueprint-v4.ts:107-112`），网络轴有 `allow` / `restricted` / `deny`（`blueprint-v4.ts:114-120`）。每个模式**必须且只能**携带自己那组键——没有默认值，`restricted` 必须显式给出 `allow` / `ask` / `deny` 三个列表（同处，注释标为 "D-03, no defaults"）。读与写因此是两条**独立轴**、各自有上界；BL-38 要的「写权限不蕴含读权限」是更强的语义，2026-11-09 的 D4 裁决为**推迟 + 类型化例外**，不并入同一上界判断（`docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:46-51`）。
 
 复用的关键在注释里：一个条目的 `io` 块与 `toolBindings[].io` **形状相同、模式变体相同、locator 法则相同、零归一化相同**，lane 校验器是同一份代码；唯一的新事实是那个闭合的 `templateId` 引用（`blueprint-v4.ts:62-80`）。它不是一个第二语言。
 
@@ -297,7 +297,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 模块注释同时列出这个面**不拥有**的维度，并且是拒绝而不是降级：`confined-subprocess` 的绑定需要进程面，而 binding realm 只拥有 `fs`，所以以 `SUBPROCESS_UNCONFINED_REALM` 拒绝；`delegated-remote` 与任何收窄网络轴的声明以 `NETWORK_UNCONFINED_REALM` 拒绝；越出本行自己绑定蓝图的声明以 `REALM_DECLARATION_EXCEEDS_BLUEPRINT` 拒绝（`product-assembly.ts:36-57`）。
 
-拒绝面比上面三个码更细：收窄网络的 `network: restricted` 被编译器以 `IO_POLICY_UNSUPPORTED` 拒、以 `MEMBER_POLICY_UNAVAILABLE` 上浮（`product-assembly.ts:43-47`）；形状不合法或 `authorization: deny` 无法兑现则以 `REALM_DECLARATION_INVALID` 拒绝（`:48-52`）。模块把总则写成一句：**无法表达的声明一律拒绝，绝不被静默挂载成一个更窄的答案**（`:56-57`）。这条与 §7.3 的"不合成"是同一条纪律的两个面：一个拒绝写，一个拒绝补。
+拒绝面比上面三个码更细：收窄网络的 `network: restricted` 被编译器以 `IO_POLICY_UNSUPPORTED` 拒、以 `MEMBER_POLICY_UNAVAILABLE` 上浮（`product-assembly.ts:43-47`）；形状不合法或 `authorization: deny` 无法兑现则以 `REALM_DECLARATION_INVALID` 拒绝（`:48-52`）。模块把总则写成一句：**无法表达的声明一律拒绝，绝不被静默挂载成一个更窄的答案**（`:56-57`）。这条与 §7.3 的"不合成"是同一条纪律的两个面：一个拒绝写，一个拒绝补。拒绝面还有两条结构性禁则：一不允许第二个编译源——行同时带 `a5sfMemberPolicies`/`a5sfMemberAuthority` 与中性键即 `REALM_DECLARATION_INVALID`（配置期与 mount 期双重拒），v3 蓝图或没有 `memberIoCeilings` 族的 v4 则 `MEMBER_POLICY_WITHOUT_BLUEPRINT`，既不静默放宽也不静默 deny-all（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:228`、`:314`、`:321`）；二是 `projectToolIoRestriction` 遇到合法 v4 `{mode:all, deny:[…]}` 必须保留整体形态，只有 `deny` 为空的 all lane 才是交集恒等元，塌缩写法作废（`packages/runtime/member-io-policy/src/compile.ts:237`、`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:17-24`）。
 
 `a5sfMemberPolicies` 这条声明面在产品配置里存在，但仓库内没有任何 shipped 组合/预置声明它（`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:55` 该格的末段，2026-12-08 复核）。这是"机制在、产品未启用"的状态，与 §8 的实现空白是两件事；而「标签在、机制不在」这一类已由 `REALM_DECLARATION_INVALID` 闭合，横切口径见 `docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:628` 与 `docs/design/04-decision-register.md:201`。
 
