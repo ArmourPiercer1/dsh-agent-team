@@ -1,5 +1,7 @@
 # 26 生命周期与控制面
 
+> 本篇承载 `04-decision-register.md` 的 24 条当前裁决：T3 #4–#6 / #9 / #17–#18 / #20、T6 #7、T7 #1–#12 / #15–#17、T9 #8，按生命周期与控制面重排；逐主题台账是 04 的对应 T 行。其中 T6 #7 与 T7 #7 是同一规则的两个账本行。
+
 本文件覆盖：`MemberInstance` 五态生命周期、工作单元生命周期与"结算"的确切含义、同步与异步委派差异、请求令牌纪律、控制请求状态机、审批面（治理干预）设计要求、失败与恢复分类，以及"动作 × 前置状态 × 后置状态 × 谁有权"总表。
 不覆盖：权限判定公式（见 `25-single-call-permission.md`）、L0–L4 层级模型（见 `23-permission-layers.md`）、蓝图字段与权限表达式、成员驻留（residency）实现、UI 呈现。
 本文件对每一处判断给出 `path:line` 锚点；未读到证据的地方不写结论。证据边界见末节。
@@ -376,11 +378,11 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 **隔离不是仲裁。** 模型选择的并发切换在 prompt assembly 捕获，在途 request 保持旧值，后续 step 用新值，Team 不建第二套 dispatcher（`Architecture :2241-2254`）。"权限 / 模型变更与在途工作"因此有答案，答案是捕获点之后互不可见。
 
-**兜底的两道。** 非法边抛 `ILLEGAL_TRANSITION`，从终态出发抛 `TERMINAL_STATE`（`packages/domain/lifecycle/src/transitions.ts:97-118`）；同一预期版本的两个迁移只有一个能提交（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1450-1458`）。CAS 只把后到者变成"你基于的耐久状态已过时"（`28-persistence-and-authority.md:364-371`），它检测竞争，不指定胜负。两道兜底的判据都是耐久事实与代次，不是操作的到达时刻，所以它们对"谁先发生"保持沉默。
+**兜底的两道。** 非法边抛 `ILLEGAL_TRANSITION`，从终态出发抛 `TERMINAL_STATE`（`packages/domain/lifecycle/src/transitions.ts:97-118`）；同一预期版本的两个迁移只有一个能提交（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1450-1458`）。CAS 只把后到者变成"你基于的耐久状态已过时"（`28-persistence-and-authority.md:366-373`），它检测竞争，不指定胜负。两道兜底的判据都是耐久事实与代次，不是操作的到达时刻，所以它们对"谁先发生"保持沉默。
 
 **交错的具体形状。** 归档的步骤是关准入、排空、提交 ARCHIVED（`.agents/skills/team-leader-operations/SKILL.md:242-244`），而委派的第一步就是准入；两条路径的每一步都有耐久事实，之间没有共同的栅栏。于是交错只需要"委派在关准入之前通过、在归档提交之后落下"这一个窗口，不需要任何一步失败。审计记录的 G-1 正是这个形状（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1620-1640`）。
 
-**触发面本身缺一半。** 恢复与销毁在工具面没有入口（§8 的两行均写"无工具入口，操作者未规定"，`docs/design/26-lifecycle-and-control.md:342-343`），两者的操作者身份在冻结设计里缺失（§1.6）。因此"恢复与委派竞争"不仅在规则上无裁决，在触发面上也缺一方：能发起的是委派，恢复只能由服务层的内部路径产生。把这种情形当成"两者并发、需要一个规则"之前，先要有一个被规定的恢复发起者；缺这一半，竞争问题本身不成立，也不能据此假定恢复一定会发生或一定不发生。
+**触发面本身缺一半。** 恢复与销毁在工具面没有入口（§8 的两行均写"无工具入口，操作者未规定"，`docs/design/26-lifecycle-and-control.md:344-345`），两者的操作者身份在冻结设计里缺失（§1.6）。因此"恢复与委派竞争"不仅在规则上无裁决，在触发面上也缺一方：能发起的是委派，恢复只能由服务层的内部路径产生。把这种情形当成"两者并发、需要一个规则"之前，先要有一个被规定的恢复发起者；缺这一半，竞争问题本身不成立，也不能据此假定恢复一定会发生或一定不发生。
 
 **空白。** 【设计空白】（冻结语义层）归档与委派 / follow-up、恢复与 follow-up 之间没有规定的串行化顺序，也没有规定谁赢。冻结层只把这些情形列为必须测试的竞争（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:2987-3000`），验收只给四条不变量——越权、双创建、状态回退、stale overwrite 均不得出现（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:1994`）——没有逐竞争的裁决规则。后果可观察：审计记录过 follow-up 读到 SETTLED、归档提交 ARCHIVED、follow-up 继续提交这一交错，终态可能同时是 ARCHIVED 与"已准入的工作"（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:1620-1640`）。缺记录不等于有默认规则，尤其不得推出"后到者赢"或"两者都允许"。
 
@@ -398,17 +400,17 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 
 ### 9.3 持久化级：CAS 是唯一全程在场的仲裁器
 
-并发正确性被压在"一个域一条写链"上：单 record write 在 resolve 前 durable、域内写串行化、没有跨表事务；多记录写可在任意两个耐久边界之间被崩溃截断，恢复靠重放而不是回滚（`docs/design/28-persistence-and-authority.md:31-34`；`Architecture :1169-1174`）。这决定了并发问题的形状：不存在"要么全做要么全不做"的原子操作，只有一串各自耐久的记录。
+并发正确性被压在"一个域一条写链"上：单 record write 在 resolve 前 durable、域内写串行化、没有跨表事务；多记录写可在任意两个耐久边界之间被崩溃截断，恢复靠重放而不是回滚（`docs/design/28-persistence-and-authority.md:33-36`；`Architecture :1169-1174`）。这决定了并发问题的形状：不存在"要么全做要么全不做"的原子操作，只有一串各自耐久的记录。
 
-成员层的条件是代次：`commitTransition` 比较 `expectedActivityVersion` 与 `from`，不匹配报 `RECORD_DUPLICATE` / `cas-mismatch`（`28-persistence-and-authority.md:370-371`）。冷创建是这条链上已披露的残余：seam 没有条件创建原语，冷创建在并发下可能被另一个创建者占位，该残余以 `CORE_SEAM_BLOCKER` 记录且未被 enact（`:158-159`）。"状态先耐久、戳后推进"把 generation 定义成可滞后一格的容错戳而不是写次数（`:355-359`），因此 CAS 失败只说明"调用方基于的耐久状态已过时"，不说明操作非法（`:364-371`）。
+成员层的条件是代次：`commitTransition` 比较 `expectedActivityVersion` 与 `from`，不匹配报 `RECORD_DUPLICATE` / `cas-mismatch`（`28-persistence-and-authority.md:372-373`）。冷创建是这条链上已披露的残余：seam 没有条件创建原语，冷创建在并发下可能被另一个创建者占位，该残余以 `CORE_SEAM_BLOCKER` 记录且未被 enact（`:160-161`）。"状态先耐久、戳后推进"把 generation 定义成可滞后一格的容错戳而不是写次数（`:357-361`），因此 CAS 失败只说明"调用方基于的耐久状态已过时"，不说明操作非法（`:366-373`）。
 
-**CAS 不是线性化点。** generation 允许在已文档化的崩溃窗口里落后一格，由下一条事实补齐（`28-persistence-and-authority.md:355-359`），域写串行化保证的是写不交错，不保证读者看到最新一代。于是并发写者的比较基准可能同源同代：一个提交、另一个拿到 `cas-mismatch` 并被迫重读（`:370-371`）。这条路径是"检测并让调用方重来"，不是"排队并让先到者生效"；把重读后成功当成"它赢得竞争"，同样是把机制当语义。
+**CAS 不是线性化点。** generation 允许在已文档化的崩溃窗口里落后一格，由下一条事实补齐（`28-persistence-and-authority.md:357-361`），域写串行化保证的是写不交错，不保证读者看到最新一代。于是并发写者的比较基准可能同源同代：一个提交、另一个拿到 `cas-mismatch` 并被迫重读（`:372-373`）。这条路径是"检测并让调用方重来"，不是"排队并让先到者生效"；把重读后成功当成"它赢得竞争"，同样是把机制当语义。
 
-与 §9.1 的分工必须说清：持久层在四种操作上都在场，但它只产出"之一提交成功、其余响亮失败"，不产出设计语义上的胜者。把 CAS 成功反推成"该操作本应赢"是禁止的推理（`docs/design/CANON.md:26`），§9.1 的空白不能由 §9.3 填补。审计还记了一条实现面陈述：Activation / Runtime / Lifecycle / Compatibility / Mutation 各自持有独立 per-team lock，跨模块竞争可能穿透（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:295`）；这是审计对实现的记录，不是设计裁决。按层记结论：§9.1 的对象级顺序与 §9.4 的计数窗口缺在冻结语义层；持久层缺的不是新语义，而是条件创建原语这一 seam 能力（冷创建残余已按 `CORE_SEAM_BLOCKER` 登记，`28-persistence-and-authority.md:158-159`）。
+与 §9.1 的分工必须说清：持久层在四种操作上都在场，但它只产出"之一提交成功、其余响亮失败"，不产出设计语义上的胜者。把 CAS 成功反推成"该操作本应赢"是禁止的推理（`docs/design/CANON.md:26`），§9.1 的空白不能由 §9.3 填补。审计还记了一条实现面陈述：Activation / Runtime / Lifecycle / Compatibility / Mutation 各自持有独立 per-team lock，跨模块竞争可能穿透（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:295`）；这是审计对实现的记录，不是设计裁决。按层记结论：§9.1 的对象级顺序与 §9.4 的计数窗口缺在冻结语义层；持久层缺的不是新语义，而是条件创建原语这一 seam 能力（冷创建残余已按 `CORE_SEAM_BLOCKER` 登记，`28-persistence-and-authority.md:160-161`）。
 
 ### 9.4 配额与并发
 
-**字段面。** `quotas` 是 `{team?, members?}`，每个配额闭合为 `{maxInstances, maxConcurrent}`（`packages/domain/blueprint/src/schema.ts:434`、`:437`），自 v1 起存在（`docs/design/21-blueprint-language.md:84`）；两级独立校验（`packages/domain/blueprint/src/validate.ts:1657-1668`），缺省为 `undefined`（`21-blueprint-language.md:128`）；形状约束只有正整数与 `maxConcurrent ≤ maxInstances`（`validate.ts:36`、`:881-893`）。
+**字段面。** `quotas` 是 `{team?, members?}`，每个配额闭合为 `{maxInstances, maxConcurrent}`（`packages/domain/blueprint/src/schema.ts:434`、`:437`），自 v1 起存在（`docs/design/21-blueprint-language.md:85`）；两级独立校验（`packages/domain/blueprint/src/validate.ts:1657-1668`），缺省为 `undefined`（`21-blueprint-language.md:129`）；形状约束只有正整数与 `maxConcurrent ≤ maxInstances`（`validate.ts:36`、`:881-893`）。
 
 **冻结语义。** `maxConcurrent` 是"同时处于活动运行 / 占用定义范围内的实例上限"，`maxTotal` 是该 TeamSession 生命周期内从该 template 成功创建的总预算，team 级对所有 template 聚合；配额属于 Team autonomy boundary，human override 不能越过宿主真实资源 / hard limit；并发创建必须以 durable / idempotent 方式避免超额（`Architecture :2219-2235`）。冻结层回答了"两个上界各量什么"，没回答"在什么时刻、对哪些状态计数"。
 

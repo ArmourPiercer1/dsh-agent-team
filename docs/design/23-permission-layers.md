@@ -1,5 +1,7 @@
 # 23 权限层级模型
 
+> 本篇承载 `04-decision-register.md` 的 11 条当前裁决：T2 #9 / #16、T3 #1–#3 / #7、T4 #2 / #4–#5、T5 #2 / #4，按 L0–L4 层重排；逐主题台账是 04 的对应 T 行。
+
 本文定义 Team mode 的权限层级模型：L0–L4 五层各由什么对象承载、能表达与不能表达哪些判词、谁写谁读、与相邻层的边界，以及越界后落到代码里的具体后果。三个信封概念族、两个平面、`policyStates` 的三份存在、`requiredAuthority` 的语义各自成章。本文不推导算式：加载期有效天花板的计算见 `24-blueprint-permission-computation.md`，单次调用判定式见 `25-single-call-permission.md`，两条真实执行路径见 `27-execution-plane.md`，表与快照的存储细节见 `28-persistence-and-authority.md`。
 
 ## 1 「层」是承载者上界链，不是时序

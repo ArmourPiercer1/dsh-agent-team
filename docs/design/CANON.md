@@ -60,7 +60,7 @@
 | 标记基线 | 926 文件 / 17,715 次 / 14 条 `growth_waivers` | `dev/engineering/vocabulary-baseline.json`；数值 = 2026-12-09 本卷入库时 `node scripts/check-temporary-markers.mjs` 的 verdict 行（`files=` / `occurrences=`），重算即以此行为准 |
 | 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
 | 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
-| 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:23-34`（逐条锚点自同文件 `:206` 起） |
+| 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:25-36`（逐条锚点自同文件 `:208` 起） |
 | 历史文档前缀 | 11（历史文档不参与链接检查） | `scripts/doc-checks.mjs:57-70`、`:73-75` |
 | `packages/permission/**` | 不存在；必须 SPLIT，不得误当 Team 底座 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、`:1061` |
 | 存储表 | 1 个 StorageDomain `team_domain`，10 张表，schema v2 | `packages/storage/schema/stores.ts:42`、`:61`、`:92` |
@@ -177,6 +177,7 @@ alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天�
 8. 没有裸标记词出现在标题、路径、标识符位置（标记家族清单与豁免规则见 `docs/CONVENTIONS.md:30-41`）；
    若必须提到族名，同一行带 ISO 日期（如 `2026-12-08: …`）。
 9. 每篇篇首标明自己承载哪些登记行（`04-decision-register.md` 的 `T<n> #<m>` 形式）；不承载任何登记行的篇必须写明原因。
+   2026-12-09（第 228 轮）起 21 篇正文全部落地：20 篇逐主题列出 id 区间（合计 146 格 = 144 条不同 id + 2 条双承载），`41-audit-findings.md` 写成显式否定式（它只做差异归类，不裁决）；新增或改写登记行时必须同步改篇首清单（见 `04-decision-register.md` §7 规则 4）。
 
 ## §8 文档集形态
 
