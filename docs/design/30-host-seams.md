@@ -326,6 +326,8 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 冻结的任务分包给的是另一份字段清单，两份不是同一组名字。它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段）：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
 
+这份取舍本卷不裁：它已作为 OPEN 登记在 `04-decision-register.md` §3 第 26 项（同日不可判——七项是 `ROUTER_RULES` 当轮括号枚举，八项是 2026-08-29 owner 冻结）。本节只把两份清单并排摆出来。
+
 对照两份清单：ROUTER_RULES 七项里的 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 在冻结块里没有同名字段；冻结块的 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项在 ROUTER_RULES 的括号枚举里也没有。两边共有的只有"观察到的行为 / 期望行为 / 最小复现 / 受影响不变量"这四类。仓内没有一份文档说明两者的映射或取舍。
 
 逐字段并排（"有"指该清单里存在同义字段，"无"指只能从别处补）：
