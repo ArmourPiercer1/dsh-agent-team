@@ -252,7 +252,7 @@ SETTLED 保留 child Session、会话上下文、身份，允许后续 follow-up
 2. **按 token 的业务结果。** 由结算事实的持久化 `memberResult` 承担（`work-execution.ts:108-119`）。
 3. **按作用域的待决与历史裁决。** 由控制请求行、案与 leg 行、以及 `recentDecisions` 承担（`tools.ts:1141-1199`）。
 
-通知通道本身被刻意做成无状态：投递端口是一次尽力唤醒，没有重投、没有确认、没有重试（`packages/runtime/work-completion-notification/types.ts:53-68`）；通知只带最小元数据，耐久结果留在 collect（`types.ts:10-12`）；目标联合当前只有 Leader 一项（`types.ts:20-33`）。幂等来自"重复通知指同一个请求"，不来自账本（`SKILL.md:157-159`）。
+通知通道本身被刻意做成无状态：投递端口是一次尽力唤醒，没有重投、没有确认、没有重试（`packages/runtime/work-completion-notification/types.ts:53-68`）；通知只带最小元数据，耐久结果留在 collect（`types.ts:10-12`）；目标联合当前只有 Leader 一项（`types.ts:20-33`）。幂等来自"重复通知指同一个请求"，不来自账本（`SKILL.md:157-159`）。同一无状态假设也覆盖控制请求的崩溃窗口：处于 `ACCEPTED`-but-not-`CLAIMED` 的请求若遇崩溃，终态是**放弃该请求**而不是重投——0 重复执行、0 副作用、带类型失败、账本可按 id 查到、不留在 pending 列表，恢复方式是重新发起；它是 opt-in experimental 面上的已知缺陷，不是待修 bug（`docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:110-114`）。
 
 唤醒的来源契约是既有信封族，不是新总线：`[team-work-settled requestToken=…]` 属于已存在的引导信封之一，文档明令不要新增通用通知总线（`PR21_work_completion_wakeup_final_fix_guide.md:56-83`）。
 
