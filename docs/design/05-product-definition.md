@@ -353,3 +353,18 @@ official private experimental Agent Teams runtime dependency
 - 本篇的**能力面与刷新模型**落在 2026-11 的实现轮与代码；这些是「设计已在代码里落地」的事实，不是新裁决，出处按 `path:line` 给出。
 - 未取证：`New Team` 与 Team Tab 五区的**运行期**形态（截图 / DOM / E2E）没有进本卷证据；本篇只声明设计与代码锚点。`docs/design/29-remote-and-ui.md` 有呈现范围的详细读数。
 - 已知滞后：`docs/STATUS.md` 的 dated 快照与 `dev/engineering/current-authority.json` 指针可能仍停在 alpha5 阶段文件，与本篇的「产品已到 trial 线」不一致；按 `AGENTS.md`，以指针解析结果 + 日志最新条目为准，本篇不复制阶段事实。
+
+
+## 12 产品边界的补录索引（2026-12-10）
+
+2026-12-10 按「最近一次决策为准」重扫历史文档，把 36 条「历史已裁、设计集无陈述句」的产品边界补进了各机制卷的附录（每条给「当前裁决 / 出处 / 被取代版本」）。本篇是产品面，**不复制裁决句**——下面只给索引，用户可依赖的完整陈述在各卷附录：
+
+- 团队创建与控制：Officer 单活与创建期 admit、`starting` 窗口的有界等待、多 Team 根的有序复活与 typed COLD、停止的判词法与 latch 作用域 → `26-lifecycle-and-control.md` 附录二。
+- 能力与工具：默认 ungoverned 状态、沙箱面不可用时挂载期拒绝、「本产物无单个全能 Member」的上限、preset 删行的封闭理由词表 → `22-capabilities-and-tool-io.md` 附录二。
+- 权限：grant 跨归档—恢复的寿命、撤销键按代次、权限变更的模型可见边界、相对定位符的解析基准、外部硬界的末次复核 → `23-permission-layers.md`、`25-single-call-permission.md` 与 `24-blueprint-permission-computation.md` 的 2026-12-10 附录。
+- 执行面：命令正文对同机进程可见、没有可信的全局回合预算、Goal 权威按投递路径归属 → `27-execution-plane.md` 附录。
+- 蓝图与列表：递归 anchor 的类型化拒绝、坏/读不出/消失的三分界、`catalog.list` 不得冒充 `current` → `21-blueprint-language.md` 与 `29-remote-and-ui.md` 附录。
+- 交付与运维：无升级协议、从未存在的版本号与前进策略、诊断面零写边界、恢复场景的四类恒禁 → `12-delivery-and-release.md` 与 `10-constraints.md` 附录。
+- 被否决的备选：最具体匹配者胜、member 宽墓碑、Team 自有 Goal 工具适配器 → `03-rejected-designs.md` 附录。
+
+这些条目没有进 `04-decision-register.md` 的行（新增行会连锁改动它自己与 `02`/`00`/`CANON`/`README` 的计数断言）；登记关系的当前落点是各卷附录，逐条都给了 `path:line` 与取代关系。
