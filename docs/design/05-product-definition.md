@@ -99,7 +99,7 @@ official private experimental Agent Teams runtime dependency
 4. **建成员**：`team_create_member` 走模板 → 运行时 `MemberInstance`；静态定义与运行时实体分离，`memberId` 不得充当运行时身份（`04` T1 #2；`20-object-model.md:119`）。
 5. **委派与等待**：`team_delegate` / `team_follow_up` 默认**异步**，返回 `admitted` 而非结果；工作单元耐久、能活过重启；`team_collect` 用同一 token 批量读终态，上限 64 token，且只读不写（`22-capabilities-and-tool-io.md:242-246`）。
 6. **被拦下时**：单次调用按判定树得到 allow / ask / deny / guard（`25-single-call-permission.md`）；ask 开出申请，走 `team_request_control` → 审批面 → `team_resolve_control`（`26-lifecycle-and-control.md:152-180`）；批准只在硬上界内生效，绝不改写上界（T5 #2）。
-7. **看进度**：Team Tab 五区给出成员、活动、事件与待裁决（T13 #6）；零态不用一句「没有团队」了事，而是七个具名词（`29-remote-and-ui.md:267`）。
+7. **看进度**：Team Tab 五区给出时间线、成员、治理（条件）、活动与 ledger（T13 #6）；零态不用一句「没有团队」了事，而是七个具名词（`29-remote-and-ui.md:267`）。
 8. **收尾**：成员归档（`CREATED → RUNNING → SETTLED → ARCHIVED`，`26-lifecycle-and-control.md:9-57`），Team 级归档走 quiesce → SETTLE → ARCHIVE；数据仍在存储域里可查（`28-persistence-and-authority.md`）。
 
 旅程的**验收口径**不是「跑通了」，而是第 5/6/8 步各自的终态可读、可审计、重启后仍成立（`11-gate-and-verdict-law.md`）。
