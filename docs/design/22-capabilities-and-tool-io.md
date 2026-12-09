@@ -305,6 +305,14 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 同一个模块把边界写得比本篇需要更重，这里只取与本篇相关的一句：声明**不是**审批权威也不是授予；`approvedOnce` 在编译绑定被传成 `false`，理由是审批与硬天花板无关（`product-assembly.ts:23-30`）。也就是说，IO 上界不是"审批通过就放开"的对象——审批决定一次调用是否执行，天花板决定执行时能触及什么。
 
+### 7.6 治理范围的边界：不承诺隔离的动作必须具名
+
+Alpha.5 的 IO 治理按**动作**划定范围，不按工具名。`plugin_manager` 是一个名字带八个动作的宿主工具（八个动作的闭集与 `approveEscalation` 在宿主树 `packages/boot/plugin-manager/src/tools`，**该文件不在本仓**，是 upstream 事实；本仓的记录与义务表在 `docs/plans/active/alpha5-tool-io-governance/m0-closure-v3/M0-B-FAMILY-TARGET-CONTRACTS.md:136`），它的逐名行在能力矩阵里仍是 `UNKNOWN`（`docs/plans/active/alpha5-tool-io-governance/TOOL-CAPABILITY-MATRIX-9b2.md:117`）——那是"未逐名验收"，不等于"已治理"。
+
+当前裁决分两层，晚的一层收窄早的一层。2026-10-23 的边界是：治理 `plugin_manager` 的安装/启禁/移除等**管理调用**，不为获准插件的初始化代码建通用沙箱，并保留 Team 侧的 tool/action/target 授权、参数绑定与单次撤销，以及 Host 既有的脚本与版本豁免审批；Host full-access 不得跳过 Team 准入（`docs/plans/active/alpha5-tool-io-governance/m0-closure-v3/M0-B-FAMILY-TARGET-CONTRACTS.md:215`）。2026-10-24 把它收窄到一个具名动作：Alpha.5 **不承诺**的是 `install_bundle` 在获准之后执行的**安装内部 IO**——那些文件写入、网络抓取与包初始化脚本没有对应的隔离保证（`.agents/notes/proposed/EB-ADR-0004-plugin-manager-install-action-boundary.md:53-57`）；其余七个动作的既有治理义务不变（同文件 `:58-61`），`install_bundle` 自身仍承担准确目标、真实准入判定加 Host 审批、端点新鲜度检查与 waitcancel 四类义务（同文件 `:62-63`）。
+
+写作与解读边界：这类裁决必须写成**具名动作**，不得扩写成整个工具，也不得反向读成"这个工具的其余部分已被放宽"——那是对一句话的过度概括（同文件 `:37` 是 2026-10-24 用户答复的原话与时刻，`:58-61` 是它被收窄后仍成立的部分）。残余问题登记在 `docs/ideas/IDEA-EB-0002-install-internal-io-governance-review.md`（`docs/ideas/IDEA-EB-0002-install-internal-io-governance-review.md:15`），产品状态是"未交付、未验证"，不得写成已完成。
+
 ## 8 spill：越界结果的去处与读回
 
 ### 8.1 问题不是"结果太大"，是两套边界不一致
