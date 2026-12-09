@@ -51,6 +51,25 @@
 
 同一条记录附带一个否定事实：仓库没有 `main` 分支，长期线就是 `master`（`:14155`）。保护形态存在的原因是把「能不能直推」变成平台的拒绝，而不是纪律的自觉。
 
+### 1.6 交付事实的两种时态
+
+**发布页按「会不会随合并漂移」把事实分成两类：构造上稳定的事实（annotated tag 不移动、`stable` 只由记在案的 RC 裁决前进）直接写值；易变事实只写命令与期望形状，值交给带 base SHA 的 receipt**（T10 #2、T10 #5 的页面纪律；出处 `docs/RELEASE.md:18-37`）。
+
+理由不是洁癖：写进页面的 SHA 在下一次合并后就过期，而读页面的人无从知道它是什么时候的（`docs/RELEASE.md:5-9`）。receipt 的头部自带 base SHA 与时间，于是「值」永远有一份带时间戳的载体，页面只承担「怎么读」这一半。
+
+| 事实 | 时态 | 页面写什么 | 锚点 |
+| --- | --- | --- | --- |
+| RC 基线 tag | 稳定 | `0.1.0-rc.1`（annotated；peel `b0e5aeb482e27242d523b85129a899dc322d1154`）与 `stable` 当时等于该 peel | `docs/RELEASE.md:25-26` |
+| `stable` 是否为 `master` 祖先 | 易变 | 命令 `git merge-base --is-ancestor origin/stable origin/master`，期望 exit 0 | `docs/RELEASE.md:33` |
+| `master` 领先 `stable` 多少提交 | 易变 | 命令 `git rev-list --count origin/stable..origin/master`，期望一个只增的计数 | `docs/RELEASE.md:34` |
+| `master` 版本 | 易变 | 命令 `node -p "require('./package.json').version"` | `docs/RELEASE.md:35` |
+| `master` 宿主 pin | 易变 | 命令读取 `peerDependencies`，期望精确 pin | `docs/RELEASE.md:36` |
+| 当期 phase / matrix | 易变 | `node scripts/current-authority.mjs status`，期望 `ok:true`、六个字段、`two_current_findings: []` | `docs/RELEASE.md:37` |
+
+一处**期望形状滞后**要按事实写出来：`docs/RELEASE.md:35` 的期望形状是「an `-alpha.N` version」，而当前版本行是 trial 行（`package.json:3`）。这不是裁决冲突——版本行的格式由 T10 #18 的 `v0.3.0-trial.xx` 管，发布页那句写于 alpha 线时期；读者应按「命令 + 当期版本行」取事实，不要把 `-alpha.N` 读成对 trial 行的限制。
+
+被取代：把易变值抄进发布页、或以「页面上写着某个 SHA」充当发布证据的写法作废（`docs/RELEASE.md:5-9`）。
+
 ---
 
 ## 2. 候选、冻结与 `release BLOCKED`
@@ -98,6 +117,24 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 同一裁决附带一条撤回记录：初稿写「默认路径 I/O 上界照常生效」是错的，已由 2026-11-09 勘误撤回——confined realm 只在显式受治装配下存在（`:18-21`）。
 
 **受治预设还有第二条裁决（T6 #7）。** 它是**在默认之外增加**的：`standard` 仍是默认，shipped layer 不选预设、也不写 `rootPresetId` / `memberPresetId`，预设本身只声明 `network: allow`、不宣称 network deny（`dev/agent-workflow/SESSION_ROUTER_LOG.md:8251`、`:8258`、`:8260`、`:8266`）。同一轮授权里对受治 `bash` 形状的表述（每条命令一个 fresh confined child、具名读按编译出的读 lane 准入、无持久 shell 状态、无后台作业，`:8252-8253`）**已被发货实况取代**：当期产品行为是持久受治理 PTY（T6 #20，`docs/design/04-decision-register.md:211`；`27-execution-plane.md:156`）。两句同时成立——「预设是 opt-in」说的是准入面，「受治 bash 是 PTY」说的是执行面，不得用前者推出后者不是 PTY。
+
+### 2.6 安装面完整性：同一 SHA 上可重跑的证据形状
+
+**一个 SHA 的安装面完整性由五条可重跑命令组成：产物漂移、安装清单、组装冒烟、零核验，以及把前四者与 `--selftest` 合成一条的 `devex run security`；它们证明「这个 SHA 装得上、没漂移、没越界」，不产生任何等级或发布结论**（T10 #4、T10 #5；出处 `docs/RELEASE.md:49-79`）。
+
+| 证据 | 命令形状 | 健康判词 | 锚点 |
+| --- | --- | --- | --- |
+| 产物漂移 | `pnpm check:artifacts:head` | `subject=commit … verdict=ok drift=0`（HEAD 在 scratch 重建后逐字节比对） | `docs/RELEASE.md:54` |
+| 安装清单 | `pnpm check:install-manifest` | exit 0，`OK check-install-manifest: graph=<n> visits …` | `docs/RELEASE.md:55` |
+| 组装冒烟 | `node scripts/composition-smoke.mjs` | `PASS composition-smoke` | `docs/RELEASE.md:56` |
+| 零核验 | `verify-zero-core --host <pristine> --plugin <9 个发货包> --require-coverage packages --forks <登记>` | `RESULT: PASS verify-zero-core (0 findings)`：C1–C3 在 pristine 宿主、C4a–C4c 在 9 个发货包、R2 覆盖完整、R3 登记一致 | `docs/RELEASE.md:57-67` |
+| 合成 | `node scripts/devex.mjs run security` | 先 `--selftest`（21 个用例）、再九包全量、再 `lint-identities` 与 `diag-call-chain --self-test` | `docs/RELEASE.md:78-79` |
+
+三个参数各承担一条判据，不是可选装饰：`--host` 把 C1–C3 指向 pristine 宿主树；`--plugin` 对每个目录跑 C4 私有 import 扫描；`--plugin-base .` 规定这些 import 必须留在哪个根内；`--require-coverage packages` 把「某个发货包没人扫描」变成 `SEAM_C4_UNCOVERED`（`docs/RELEASE.md:69-72`）。`--forks` 交叉核对 fork 登记与 `cordis.patch.yml`、`packages/runtime/team-services/src/install.ts`：闭掉的上游行没人认领是 `FORK_REGISTER_MISSING`，登记行指向不存在的服务是 `FORK_REGISTER_UNUSED`，mode-B 退出条件为空是 `FORK_REGISTER_INCOMPLETE`（`docs/RELEASE.md:73-76`）。
+
+历史观测与判据不是一回事：早年的 addendum 记录过 `--plugin packages/runtime/dist` → 0 finding、`--plugin packages/client/composition-shim` → 2 条（都在 JSDoc 文本里的 `import(...)`）、`--plugin .` → 10 条（全在测试与负控夹具里，故意伸手进宿主）；今天前两类由 C4a 测试运行时豁免与 `--plugin-base .` 承载，而 `src/` 里的私有相对 import 仍然判红（`docs/RELEASE.md:81-88`）。
+
+被取代：—（本节转录 2026-10-26 起的既有判据，不含新裁决）。
 
 ---
 
@@ -180,6 +217,24 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 裁决定语是「固定发布产物是标准，runner 的构建不是」（`:151`）：runner 自身构建产出的 `bin/glibc/system.node` 与 pin 不同（`dfa6d586…` vs `54a9c25c…`），所以传输方式改为取发布包 tarball 并在校验后安装同一组字节，而不是放行本地构建（`:146-153`）。
 
+### 4.4 声明面的表达形态
+
+**声明面不是文档里的区间描述，而是 `package.json` 的两处字段：`engines.dsh` 与 18 个 `peerDependencies` 写着同一个串 `0.2.0-rc.2 || 0.2.2-rc.5`，18 个 peer 全部标 `optional: true`**（T10 #14；出处 `package.json:10`、`package.json:66-83`、`package.json:85-140`）。
+
+同串与 optional 各有后果。同串意味着声明面只有一个版本集合：改一台受支持宿主就得同时改 `engines.dsh` 与 18 行 peer，只改一处会让声明面自相矛盾（`package.json:10`、`package.json:66-83`）。optional 只影响安装期的满足检查——缺 peer 不使安装失败，能力仍只经宿主 `package.json#exports` 进入，R2 不因 optional 而放宽（`package.json:85-140`；R1–R3 的定形见 `docs/design/10-constraints.md` §2）。
+
+三个宿主在声明面上的位置是闭集不是区间：`0.2.0-rc.2` 是 legacy 构建/测试代，`0.2.2-rc.5` 是 next host，`0.2.3-alpha.3` 只作测量、真实 evaluator 按声明直接 `REFUSED` 且没有 exemption；「最新」只算 RC 线（T10 #14；出处 `docs/TEST_METHODS.md:386-391`、`docs/TRIAL-GUIDE.md:660-664`）。拒绝是诚实的：产品在 alpha.3 上可能仍能跑，本仓不再这样声明（`docs/TRIAL-GUIDE.md:660-664`）。
+
+### 4.5 换一台 pinned 宿主：四道断言先于构建
+
+**物化一台 pinned 宿主是四道断言加一次构建：远端 tag 的 commit 必须等于 pin（`TAG_DRIFT`）、clone 后 HEAD 必须等于 pin（`HEAD_DRIFT`）、树自身 `version` 必须等于 pin（`VERSION_DRIFT`）、构建后 `git status --porcelain` 必须为空（`TREE_DIRTY`）；任何一步失败 = `NEXT-HOST-REFUSED` + exit 1，绝不 skip**（T10 #15；出处 `docs/TEST_METHODS.md:266-271`）。
+
+顺序不是仪式：先断言远端 ref 再 clone，才能区分「pin 写错了」与「clone 到了别的树」；先构建再断言 porcelain，才能区分「树本来脏」与「构建写了树」（`docs/TEST_METHODS.md:266-271`）。包管理器按树自己 pin 的版本取（该树 `pnpm@11.28.5`，本仓是 11.7.0），不按本仓的版本——手工链与 CI 命令在这一点上是同一条（`docs/TEST_METHODS.md:276-284`）。
+
+拒码是一张闭集，不是散落的报错文案：`TREE_MISSING` / `NOT_BUILT` / `NOT_A_GIT_CHECKOUT` / `HEAD_DRIFT` / `VERSION_DRIFT` / `VERSION_UNREADABLE` / `PIN_INVALID` / `ASSET_MISSING` / `ASSET_DIGEST_DRIFT` / `ASSET_BYTES_DRIFT` / `ASSET_MODE_DRIFT` / `MODULE_UNRESOLVED`，没有 skip 分支（`docs/TEST_METHODS.md:343-345`）；`provisioning-controls.test.mjs` 用 fixture 逐码开火，正控证明它们不是「永远拒绝」，13/13 在 4 秒内 host-free 跑完（`docs/TEST_METHODS.md:351-352`）。
+
+被取代：此前「这条通道不进 CI，因为 census runner 没有这台树的构建」的理由作废——2026-11-19 起 runner 负责物化它，`ci-census` 的三条 leg（`--materialize` → `--assets` → `node --test … tests/next-host/{boot,native-api,provisioning-controls}.test.mjs`）已声明、不可 skip、能把层判红（`docs/TEST_METHODS.md:346-350`）。
+
 ---
 
 ## 5. 提升环（promotion ring）
@@ -205,6 +260,31 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 清单文件的自我限定有三条：它只服务 `scripts/eb3-evidence-guard.mjs` 的 `EVIDENCE_VERBATIM_ARTIFACT` 规则，不是尺寸 allowlist，也不能豁免 `EVIDENCE_RAW_CAPTURE`（`dev/ci/evidence-verbatim-grandfather.json:3`）；`GRANDFATHER_BEFORE` 的时间边界没有被移动（`:3`）；条目需要 `{path, bytes, reason}`，缺 reason 或 bytes 非正整数即 `EVIDENCE_GRANDFATHER_INVALID`（`:3`）。清单当前 61 条（本文件的 `entries` 长度）。
 
+### 5.3 发布程序的六步与四条禁用
+
+**RC 发布是六步串行：定一个候选元组 → E5 工程验收 → G5 产品验收 → 打 annotated RC tag → 从过门的 `int/*` 并入 `stable` → push；每一步都按同一张表读「在此之前必须成立什么」，不按当时的方便重排**（T10 #4、T10 #5、T10 #19；出处 `docs/RELEASE.md:90-101`）。
+
+| 步骤 | 命令形状 | 此步之前必须成立 | 锚点 |
+| --- | --- | --- | --- |
+| 定一个候选 | 把候选元组写进 evidence README | U7 PASS，且所有 REQUIRED 行都有 C3 输入 | `docs/RELEASE.md:96` |
+| 工程验收（E5） | 独立评审者在固定 SHA 上验收 | EB-01…15 在该 SHA 上成立 | `docs/RELEASE.md:97` |
+| 产品验收（G5） | 正式安装包 + 真实 Host，同一 SHA | E5 不能代替 G5 | `docs/RELEASE.md:98` |
+| RC tag | `git tag -a <version> <sha> -m …` | 发布裁决已记进 `SESSION_ROUTER_LOG.md` | `docs/RELEASE.md:99` |
+| 移动 `stable` | 从过门的 `int/*` 线正常合并 / PR | 该线已过 RC 门；alpha 提交不得直入 `stable` | `docs/RELEASE.md:100` |
+| push | `git push origin <tag>` / 正常推 `stable` | 显式、记账、一次性授权；`ls-remote` 结果入账 | `docs/RELEASE.md:101` |
+
+四条禁用与六步同级：移动或 force-push tag 与 gated 历史；从分支局部的 C2 提升（必须 merged-head C2）；因为「调用全被拒绝」就把工具标成已发布；把 `NOT_VERIFIED` / `UNKNOWN` 单元格刷成绿色（`docs/RELEASE.md:103-105`）。四条的共同点是把「观感上的通过」排除在判据之外——它们不是流程建议，而是发布面不得出现的动作。
+
+被取代：—（程序页自 2026-10-26 起为 `UNRUN` + approval-gated，六步与四条禁用未被更晚决策改写；T10 #5 的 `BLOCKED` 是它的当期状态）。
+
+### 5.4 回滚与向前滚
+
+**回滚分四面，每面都用「一次新的提交」声明撤销：代码面 `git revert -m 1 <merge sha>` 走 PR（永不 force-push）；权威面 revert 整组 switch commit（永不手改指针、永不从 `dev/engineering/current-state.json` 重建）；数据面不承诺无条件降级；用户世界面任何发布都不碰 `:3080`、`~/.dsh` 或人的 DSH_HOME**（与 T10 #2「gated 历史禁止 force-push」同向；出处 `docs/RELEASE.md:107-116`）。
+
+四面里三面有对称动作，数据面没有：持久 TeamDomain 行不保证可降级，所以「改耐久形状」的发布必须自带 roll-forward 或迁移说明，页面也不许诺无条件降级（`docs/RELEASE.md:114-115`）。这条不对称正是它必须写成裁决的原因——一旦把它当成「有备份就能回」，回滚就会被计划成一件不存在的能力。
+
+被取代：—（回滚形状与 §2.2 的 `BLOCKED` 不冲突：前者撤销已发生的事，后者说的是尚未发生）。
+
 ---
 
 ## 6. 本轮状态与本轮不做的事
@@ -222,6 +302,48 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 | 候选轨 | 冻结候选与 manifest 机制在场，`verifiedFor` 解析器不在 gate 里 | `current-implementation-plan.md:106-140`、`:176-178` |
 
 本篇不做三件事：不重述 12 条门禁腿的判据（归 `11-gate-and-verdict-law.md`），不重述宿主 seam 的 R1–R3 与 fork 登记（归 `30-host-seams.md`），不对任何条目做实现状态判定（归 `40-implementation-status.md` 与 `41-audit-findings.md`）。
+
+### 6.1 交付面三本账
+
+**交付事实分三本账，不许互相冒充：裁决在 `04-decision-register.md` 的 T10 段（22 行），状态在 `docs/STATUS.md` 的 dated 快照与 `dev/agent-workflow/SESSION_ROUTER_LOG.md`，程序在 `docs/RELEASE.md`（全部 `UNRUN`、approval-gated）**（出处 `docs/design/04-decision-register.md:303`、`docs/RELEASE.md:3-9`）。
+
+「已发货 / 已推送 / 在 tag 里」永远是状态，不是裁决：它可以被 dated 快照记录、被日志追加，但不新增裁决行；反过来，程序页写的是「怎么走」，不写「走到哪」，所以它不因某一步跑过而改判词（`docs/design/04-decision-register.md:303`、`docs/RELEASE.md:5-9`）。
+
+三本账的边界也解释了本篇的写法：凡给出「当前裁决」的段落必能回指某条 `T10 #<m>`；凡只有程序形状的段落（§2.6、§5.3、§5.4）明确标为程序面，不与裁决面混排。
+
+---
+
+## 7. T10 台账与本篇的映射
+
+**本篇承载 T10 全部 22 条与 `T6 #7`；下表逐行给出登记行、本篇落点与该行的一句话结论，两个方向都能查：从 `T10 #<m>` 找本篇哪一节写了它，或从某一节回指到它的登记行**（出处 `docs/design/04-decision-register.md:280-301`、`docs/design/04-decision-register.md:198`）。
+
+| 登记行 | 本篇落点 | 该行的一句话结论 | 决策日期 |
+| --- | --- | --- | --- |
+| `T10 #1` | §1.1 | 独立仓库 `dsh-agent-team` 开发，四工作区拓扑（upstream / fork / team / legacy 参照） | 2026-08-29 |
+| `T10 #2` | §1.2 | `master` 是 alpha 线、`stable` 只跟已裁决 RC；annotated tag 不移动、禁 force-push、push 需显式授权 | 2026-09-09 |
+| `T10 #3` | §1.3 | squash 前移除 `DO NOT MERGE`；被替代的裁决段就地标 `SUPERSEDED @<定案 SHA>` | 2026-10-19 |
+| `T10 #4` | §2.1、§2.6、§5.3 | 候选必须记成元组（Team / Host SHA、toolchain、plugin sha256、profile、world/oracle/authority） | 2026-10-26 |
+| `T10 #5` | §2.2、§5.3 | 发布线是「被描述、未被执行」：E5 PASS ≠ 已发布，发布要显式用户裁决 | 2026-10-26（2026-12-09 复核仍适用） |
+| `T10 #6` | §2.3 | G4 是有条件通过；U7 释放；G5 正式 PASS 与 release 均未释放 | 2026-10-29 |
+| `T10 #7` | §2.4 | 候选轨独立冻结；`verifiedFor` 只与 `V@B=no` 同用；候选 PASS 不得升为 latest master PASS | 2026-11-06（UTC 2026-11-05） |
+| `T10 #8` | §3.1 | 开发期 Host 启动改 `DEV-LIVE` 自授权，排除 `:3080`、真实外部系统、共享 Authority 指针与候选 | 2026-11-06（裁决 2026-11-09 写入 `ROUTER_RULES`） |
+| `T10 #9` | §1.4 | Alpha.5 / Alpha.6 是工程阶段名；版本行 `0.1.6`；分发 = annotated tag + GitHub Release + `pnpm pack` | 2026-11-16 |
+| `T10 #10` | §3.2 | 「stable」是对被冻结 Alpha.5 Preview 契约的支持声明，不移动任何 `V@B` 单元格 | 2026-11-16 |
+| `T10 #11` | §3.3 | Alpha.6 审批路由平面整体 opt-in、默认关闭；缺失时与 Alpha.5 接线逐字节相同 | 2026-11-16 |
+| `T10 #12` | §2.5 | G3–G5 验收范围 = opt-in 受治预设，不承诺默认 `standard` 路径同等行为 | 2026-11-09 |
+| `T10 #13` | §3.4 | trial ≠ release：trial tag 不可合并不可发布，`0.3.0-trial.*` 不产生 grade / `V@B` | 2026-11-27 |
+| `T10 #14` | §4.1、§4.4 | 支持宿主声明面 = `0.2.0-rc.2 \|\| 0.2.2-rc.5`；alpha.3 只作测量并按声明 `REFUSED` | 2026-11-29 |
+| `T10 #15` | §4.2、§4.5 | 下一宿主 = `0.2.2-rc.5` @ `9c2670d3…`，端口 `13000-13049`，CI 腿序 materialize → assets → tests | 2026-11（§11 引入轮） |
+| `T10 #16` | §4.3 | 原生资产用发布包 tar.gz（`…node-addon-system-linux-x64@0.1.2`，sha256 `77fb771b…`），拒绝本机构建字节 | 2026-11-16 |
+| `T10 #17` | §3.5 | `docs/trial/TRIAL-REPORT.md` 是证据类产物，其结论不构成发布或需求裁决 | 2026-12-05 |
+| `T10 #18` | §3.6 | 新修复过审查与 CI 即可合并；新 tag 必须保持 `v0.3.0-trial.xx` 格式 | 2026-12-07 |
+| `T10 #19` | §5.1 | 把当期 trial 线的 tip 提升为 `master`；首选 fast-forward（零新提交、不改写 SHA），受保护分支用 merge commit | 2026-12-08 |
+| `T10 #20` | §5.2 | 对 61 个既有 trial transcript 做一次性具名认可，写入 `evidence-verbatim-grandfather.json`，不移动时间边界 | 2026-12-08 |
+| `T10 #21` | §1.5 | `master` 受保护（`pr-gate` / `ci-required` / `pr-settlement-gate` + `enforce_admins`），dev 线只能走 PR merge commit | 2026-12-09 |
+| `T10 #22` | §6 | 本轮不产生 tag、不产生 release；`release BLOCKED` 不变；`stable` 未动 | 2026-12-09 |
+| `T6 #7` | §2.5 | 在默认之外增加受治 Member 预设，`standard` 仍是默认；shipped layer 不选预设 | 2026-11-11 |
+
+`T6 #7` 是台账里唯一跨主题落在本篇的登记行：它属 T6（执行面与宿主 seam）的问题，但答的是「交付物默认给谁验收」，所以由本篇 §2.5 承载；`04` 的台账里它仍在 T6 段，不在 T10 段（`docs/design/04-decision-register.md:198`）。
 
 ---
 
