@@ -22,6 +22,7 @@
 | `docs/subsystems/` | 一子系统一页 reference：类型定义、语义、生成的 Cordis API | 行为叙述（→ `docs/architecture.md`） |
 | `docs/design/` | **唯一权威设计集**：产品行为／架构／UI／约束的裁决，每主题给「当前裁决 + 出处 + 被取代的历史版本」 | 落地步骤（→ `docs/plans/active/`）、实现进度 |
 | `.agents/notes/` | 活的决策记录：为什么、放弃了什么、必须验什么；`implemented/` 用现在时写已发货的现实 | 迁移计划、验收清单、已发货后仍在"应该…"的规格语；`archived/` 是冻结历史，从不具当期权威 |
+| `docs/correspondence/` | 原始设计文档（2026-12-01 之前）到中心文档的段落级对应性台账：覆盖范围、A／B／MISSING／DEFECT 判据、取代链与证据 | 新的设计裁决（→ `docs/design/`）；改写历史文档正文 |
 | `docs/defensive-patterns/` | 评审中强制执行的规则，按产物分页：一个通用缺陷类页 + 各域页 | 类型定义与语义（→ subsystems）、决策理由（→ notes） |
 | `docs/postmortem/` | 事故故事——唯一允许战争叙事的层 | — |
 | `docs/persistence-changes/` | 类型变更确认、发布间比较、历史格式 schema | 纯行为变更；当前运行期契约 |

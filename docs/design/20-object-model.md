@@ -33,7 +33,7 @@ MemberInstance（durable Team 身份 + 一个 child Session + 0..1 个活 Agent�
 
 版本法对身份有直接影响：一份文档只声明一个 `schemaVersion`，不存在两版共存，也不存在原地升级，要改就写新 revision（`docs/BLUEPRINT-VERSIONS.md:18`、`:28-31`）；现行推荐 `5`，`3`、`4` 为 accepted legacy，`1`、`2` 为 defined-but-retired 且被拒为 `BLUEPRINT_MIGRATION_REQUIRED`（`docs/BLUEPRINT-VERSIONS.md:10-16`）。对对象模型而言这意味着：**版本是内容身份的一部分，不是解析器的偏好**（§2.5）。
 
-它明确**不拥有**四样东西：
+它明确**不拥有**六样东西：raw Cordis composition、plugin package graph、DSH AgentPreset implementation、live Agent handles、Session history、runtime MemberInstance roster（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:362-371` 的排除表逐项列出，与「不是某次运行，也不是某个 workspace 的 roster」同源）；下面四条不是另一份清单，而是这四个对象边界上的展开。
 
 - **没有运行实例**。冻结 Architecture 的「不是某次运行」（`:306`）是语义裁决；代码侧的证据是 `TeamBlueprint` 里没有任何 `instanceId`、`childSessionId`、`lifecycle`、`AgentPreset` 字段（`types.ts:409-518` 整段）。
 - **没有活体 Agent 或 Session 句柄**。解析结果是纯数据，`parseBlueprint()` 以 `deepFreeze` 收尾（`packages/domain/blueprint/src/validate.ts:1790-1804`）。

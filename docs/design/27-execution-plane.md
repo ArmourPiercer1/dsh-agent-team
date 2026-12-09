@@ -429,6 +429,7 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 ## 附录三：历史裁决补录（2026-12-10 第二轮）
 
 本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+- **Team 许可与 Domain 许可必须同时成立，任何一方都不得覆盖另一方**。**当前裁决**：受信部署绑定把 domain gate 挂在研究状态 / Job owner / 设备操作这类操作上，判据是合取而不是优先级——`TeamPermit ∧ DomainPermit`，Team 许可**不能**覆盖 domain 拒绝，domain 许可也**不能**覆盖 Team 拒绝，gate 必须在真实副作用边界处重新检查；模型无法选择退出一个必需的 domain gate，Team 也不因此新增第三层审批、domain 策略库或 super-envelope。**出处/依据**：`docs/plans/memo/alpha5-tool-io-governance/ADR-alpha5-tool-io-governance.md:75`（2026-10-16 V2 §8.6「Team permission cannot override domain denial and vice versa」）、`docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:36`、`docs/plans/memo/alpha5-tool-io-governance/architecture.md:185`、`docs/plans/memo/alpha5-tool-io-governance/S0-SELECTION-MATRIX.md:61`（M-13：`TeamPermit ∧ DomainPermit`，Domain deny 不可被任何一方覆盖）。**被取代版本**：无——本卷正文只写到远端与 domain 操作必须由真正的远端或受信 Provider 检查（`docs/design/27-execution-plane.md:80`），没有写合取与不可覆盖。
 
 - **命令行白名单是固定原生工具的纵深防御，不是 CLI 类工具的接入范式**。**当前裁决**：那条 argv allow-list 只属于**一个固定原生工具**的纵深防御，**不是**任意 shell / Python / LSP / MCP 的通用安全模型；任何把它当成「CLI 类工具都能这样接」的读法都是错的——CLI 类工具的约束必须来自其**实际消费边界上的 OS 约束**。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md:323-325`。**被取代版本**：无——`docs/design/27-execution-plane.md:218` 只说进程创建与 argv 只由 OS 侧治理，`docs/design/22-capabilities-and-tool-io.md:298` 只列受 OS 约束的叶节点类型；两处都不含这条**禁止性定位**，于是后续 CLI/LSP/MCP 接入会自然复制白名单当成「已经约束过了」。
 

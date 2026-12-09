@@ -446,6 +446,8 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 
 表格三列的分工：第一列是**主题**，第二列是唯一可执行的裁决句，第三列只指路。任何一行要改判，必须按 §4.2 的判据拿出更晚的、带日期的裁决；「代码现在是另一种做法」不是判据（`CANON.md` §0）。
 
+TeamIntent 的字段面以冻结 Architecture §7.2 的八项为准，不得把 `29-remote-and-ui.md:433` 的「创建期暂态」一句当成它的全部内容：`intentId`（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:532`）、选中的 Blueprint revision（`:533`）、选中的 AgentPreset（`:534`）、default workspace（`:535`）、staged runtime/user configuration（`:536`）、compatibility result（`:537`）、本次创建尝试的 warning acknowledgements（`:538`）、可选的 Start-Team-from-Here handoff provenance（`:539`）；这八项与 §7.3 的四个 `!=`（`:544-551`）是两个面——否定面管「它不是 durable identity」，字段面管「它持有什么」，前者不能替代后者。
+
 ## 5. 实现空白
 
 下列各项在设计里有明确要求，但当前代码里没有对应接线。每条一行，只指路，不展开，也不声称已修。此处 `【实现空白】` 取"设计有要求、代码无接线"这一宽口径，不在此文件内区分"构件缺失"与"构件存在但未接"；两者的细分判据与逐条归属见 `40-implementation-status.md` 的五个状态值与 `41-audit-findings.md` 的五类判据。

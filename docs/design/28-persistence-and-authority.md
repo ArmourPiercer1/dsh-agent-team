@@ -507,6 +507,10 @@ testkit 的场景构造与测试目录（`packages/testkit/domain/src/scenario.t
 上面那条 coordinator 路径（`packages/storage/provisioning/coordinator.ts:522`）。两条路径的关系与
 `createMemberInstance` 在领域层的定位，见[第 40 篇](40-implementation-status.md)。
 
+### 7.3 生产状态落在宿主自己的 Home 下的插件命名空间
+
+**当前裁决**：团队的生产状态写入**宿主自己 Home 下的插件私有数据命名空间** `<home>/team-state/agent-state/<realmId>/`，`<home>` 由宿主公开解析器给出——configured ?? `$DSH_HOME` ?? `~/.dsh`，未设 env 时答案即 `defaultDshHome()` 的 `~/.dsh`；团队不另立 `STATE_HOME`，不改既有布局、不迁移（`docs/plans/memo/unified-baseline-alpha5-20261025/state-home/PRODUCTION-HOME-DESIGN.md:16`、`:79-82`，2026-10-31）。**出处/依据**：方向原则由 owner 裁决「正式 Agent State 持久化于 DSH 受信任正式 Home 下之独立插件数据命名空间；测试 World 独立 Home，绝不触真实 DSH 数据」（`docs/plans/memo/unified-baseline-alpha5-20261025/gates/USER-RULING-20261029B.md:8`，2026-10-29），关闭门与六场景实测登记在 `docs/plans/memo/unified-baseline-alpha5-20261025/gates/GATE-LEDGER.md:116`（2026-10-30，状态 CLOSED：默认正式 Home、显式 Home、World 隔离、重启恢复、非法路径拒绝、持久化读回六项各指到已合并记录）；测试侧的对照是 `docs/design/11-gate-and-verdict-law.md:58` 的 choke-point 定律——`teamToolPlane.testHomeGuard` 在生产缺省关闭，每个测试 WorldFactory 在设置 `agentStateEnabled` 的同一个 row-config choke point 置 true，未设/空白 env 判 `AGENT_STATE_STORE_HOME_MISSING`、解析到操作者真实 `~/.dsh` 及以下判 `AGENT_STATE_STORE_HOME_INVALID`（`PRODUCTION-HOME-DESIGN.md:89-99`）。**被取代版本**：「生产永久拒绝 Agent State」——该方向被同一条裁决逐字否掉「'生产永久拒绝 Agent State'不是 Alpha.5 终态」（`USER-RULING-20261029B.md:8`）；本篇与设计集全卷此前都没有这一格的生产侧陈述，`11-gate-and-verdict-law.md:58` 只写测试侧定律。
+
 ## 8 汇总表
 
 下表只重复前文已给出的锚点，不引入新事实；行的清单顺序见

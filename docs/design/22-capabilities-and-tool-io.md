@@ -313,6 +313,8 @@ Alpha.5 的 IO 治理按**动作**划定范围，不按工具名。`plugin_manag
 
 写作与解读边界：这类裁决必须写成**具名动作**，不得扩写成整个工具，也不得反向读成"这个工具的其余部分已被放宽"——那是对一句话的过度概括（同文件 `:37` 是 2026-10-24 用户答复的原话与时刻，`:58-61` 是它被收窄后仍成立的部分）。残余问题登记在 `docs/ideas/IDEA-EB-0002-install-internal-io-governance-review.md`（`docs/ideas/IDEA-EB-0002-install-internal-io-governance-review.md:15`），产品状态是"未交付、未验证"，不得写成已完成。
 
+`surface: domain_family` 不是工具名、provider、Scope 或枚举，而是一个**表面义务类**：它覆盖 HPC / RPC / research-state / device 这四个设计语义族，且**不得**据此外推或发明 `hpc_*` 一类类名（`docs/plans/memo/unified-baseline-alpha5-20261025/u7/DOMAIN-EXCLUSION.md:33`，2026-10-26）；Alpha.5 **不承诺**这一族的任何 Domain provider、工具名、Scope 或枚举，也不承诺任何 `hpc_*` / `equipment` / research-state / RPC 接入与逐域逐名的验收行，该义务类在 Alpha.5 的发布声明里保持 **UNKNOWN / not-claimed**，登记为具名 blocker 而不是 seam 缺口（同文件 `:69-73`、`docs/plans/memo/unified-baseline-alpha5-20261025/gates/GATE-VERDICTS.md:15`）；收窄不放松既有义务：真实绑定了 Domain 权威的部署上 `Team Permit` **不得**覆盖 Domain Permit，CI-10 不变（`DOMAIN-EXCLUSION.md:76`）。**被取代版本**：无——本篇与设计集全卷此前都没有这一族的陈述句（§7.6 只以 `plugin_manager` 的 `install_bundle` 为具名动作例），缺席会让后续实现把"`domain_family` 未登记"合规地读成"无需登记"。
+
 ## 8 spill：越界结果的去处与读回
 
 ### 8.1 问题不是"结果太大"，是两套边界不一致
@@ -393,6 +395,7 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 ## 附录三：历史裁决补录（2026-12-10 第二轮）
 
 本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+- **可分发集合必须是可治理集合的子集**。**当前裁决**：对每一个 Team Agent，`T_dispatchable(scope) ⊆ T_governed(scope)`；判定「哪些工具受治理」时**不得**把 `tools.schemas()` 的模型可见集合当作全部执行面——preset 继承行、Team 自有工具、scoped 注册、动态 MCP 与 PTC 内层调用都属可分发面，只有全部被可信绑定或被显式 `deny` 覆盖才算治理完成（**明确 `deny` 也算受治理**），发生覆盖漂移时必须阻断受影响的调用而不是放行。**出处/依据**：`docs/plans/memo/alpha5-tool-io-governance/ADR-alpha5-tool-io-governance.md:70`（2026-10-16 V2 §8.1）、`docs/plans/memo/alpha5-tool-io-governance/architecture.md:181`、`docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:31`；反例登记见 `docs/plans/memo/alpha5-tool-io-governance/S0-SELECTION-MATRIX.md:81`（「未适配旁路（T_dispatchable ⊋ T_governed 缺口立即可用）」）。**被取代版本**：无——设计集此前只有 `docs/design/24-blueprint-permission-computation.md:503` 的「模型可见面每个工具都要有 authority owner」，没有「可分发面 ⊋ 模型可见面」这一层。
 
 - **抓取与搜索共用一条编译车道，「放抓取禁搜索」在结构上不可表达**。**当前裁决**：Web 面的抓取与检索**共用**一条编译车道与**同一个** guard 实例，因此「允许 fetch、拒绝 search」这种逐工具区分**不是实现缺口，而是产品结构上不可表达**；对外不得把它登记成待排期需求。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:204-206`（明写「产品陈述，非测试缺口」）。**被取代版本**：无——`docs/design/04-decision-register.md:171` 只登记网络访问是单一布尔、`docs/design/30-host-seams.md:164` 只说该车道加载两个 provider 包，两处都没有说二者被编译进同一条车道、因而无法逐工具区分。
 
