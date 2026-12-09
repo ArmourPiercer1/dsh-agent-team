@@ -1,5 +1,7 @@
 # 10 · 开发约束：全量表达与边界读法
 
+> 本篇承载 `04-decision-register.md` 的 11 条当前裁决：T3 #22、T4 #1、T6 #1、T11 #25、T12 #19 / #23–#26 / #37–#38，按约束编号重排；逐主题台账是 04 的对应 T 行。T6 #1 与 `30-host-seams.md` 双承载，正本在本篇 §2。
+
 本文覆盖 104 条开发约束的全量清单（A–I 九类）、主机 seam 三条规则 R1–R3（`CORE PATCH BUDGET = 0` 的退役与替代形态，§2）、"约束不可扩大也不可缩小"的边界读法，以及 48 条无自动判定约束各自靠什么保证。非范围：12 条门禁腿的逐腿机制、verdict 语言、waiver 与证据界机制归 `11-gate-and-verdict-law.md`；产品行为、权限分层与执行面归卷 2。约束的规范性正本是 `AGENTS.md`、`docs/ROUTER_RULES.md`、`docs/TEST_METHODS.md` 与当期计划，本文是索引与读法，不是正本。
 
 ---
@@ -287,9 +289,9 @@ C-01 的判法是"字节前缀等式"：旧内容必须是新内容的字节前�
 
 | 编号 | 约束要点 | 来源锚点 | 自动判定 | 判定工具/依赖 |
 | --- | --- | --- | --- | --- |
-| D-01 | 八级文档权威序 | `AGENTS.md`:20 | 无自动判定 | 裁决顺序是推理行为 |
+| D-01 | ~~八级文档权威序~~ **已废止（2026-12-09 owner 裁决）**：同一主题以最晚出现的那一次决策为准，载体不设等级、自称冻结不构成例外（当前形态见 `docs/design/04-decision-register.md` T12 #1–#9） | `AGENTS.md`:25-47、`:45`（冲突处理程序四步） | 无自动判定 | 无脚本可判「哪份更晚」；判不了 = §3 OPEN 并升级 owner，不得按便利选一份 |
 | D-02 | 当期计划优先（`ROUTER_RULES` §0） | `docs/ROUTER_RULES.md`:25-39 | 无自动判定 | 同上 |
-| D-03 | 当前合同 = 两键指针 + 不可变快照 | `AGENTS.md`:22 | 全自动 | `state-freshness` 腿 Q1–Q8 |
+| D-03 | 当前合同 = 两键指针 + 不可变快照 | `AGENTS.md`:47、`:67` | 全自动 | `state-freshness` 腿 Q1–Q8 |
 | D-04 | 禁指针与 `graph.yaml#current_contract` 并存 | `scripts/current-authority.mjs`:63 | 全自动 | `state-freshness` 红码 `TWO_CURRENT_AUTHORITY` |
 | D-05 | 指针写唯一入口 `switch-authority` | `dev/engineering/README.md`:32-38 | 全自动 | `state-freshness` + `docs:probe` 判 `phase-*` |
 | D-06 | 快照唯一写入 `publish-authority` | `dev/engineering/README.md`:36-38 | 全自动 | `state-freshness` 判 digest 与指针一致 |
@@ -298,10 +300,10 @@ C-01 的判法是"字节前缀等式"：旧内容必须是新内容的字节前�
 | D-09 | 六字段镜像只复制、不解析 | `dev/engineering/README.md`:46-52 | 全自动 | `LEGACY_MIRROR_VALUE` → exit 1 |
 | D-10 | 术语首用与状态词表 | `docs/CONVENTIONS.md`:44-60 | 无自动判定 | 首用无解析器；`docs:probe` 的 `TERMINOLOGY_DEPRECATED` 只读 `docs/terminology.md` 第 4 列（`scripts/doc-checks.mjs`:252-271），不读 `CONVENTIONS.md`:44-60 的 `status` 列 |
 | D-11 | 禁用词：Camel 形式的 member 标识 | `docs/CONVENTIONS.md`:62-64 | 全自动 | `docs:probe` + `docs:sync --check` |
-| D-12 | memo 顶部必须有 dated banner | `AGENTS.md`:31 | 无自动判定 | 无腿或脚本判；`scripts/check-temporary-markers.mjs`:22-28 的 memo 豁免 (b) 只跳过路径扫描，不要求 dated banner |
+| D-12 | memo 顶部必须有 dated banner | `AGENTS.md`:56 | 无自动判定 | 无腿或脚本判；`scripts/check-temporary-markers.mjs`:22-28 的 memo 豁免 (b) 只跳过路径扫描，不要求 dated banner |
 | D-13 | 标识唯一 + 引用可解析 | `docs/CONVENTIONS.md`:84-96 | 全自动 | `docs:probe` 判 `id-uniqueness`（`scripts/docs-probe.mjs`:223） |
 | D-14 | 计划缺项先补计划，禁口头约定替代 | `docs/ROUTER_RULES.md`:39 | 无自动判定 | 无解析器 |
-| D-15 | 文档是快照而非权威，冲突当轮修正 | `AGENTS.md`:66 | 无自动判定 | `docs:sync` 只判可推导视图一致 |
+| D-15 | 文档是快照而非权威，冲突当轮修正 | `AGENTS.md`:91 | 无自动判定 | `docs:sync` 只判可推导视图一致 |
 | D-16 | `AGENTS.md` 不保留 SHA 副本 | `AGENTS.md`:1-2、`:22` | 全自动 | `state-freshness` Q6 判 `phase-baseline-ref`（`scripts/ci-pr-gate.mjs`:424-432） |
 
 D 类的 10 条全自动分落在三个判定面上：权威指针三脚本——`scripts/current-authority.mjs` 读、`scripts/switch-authority.mjs` 写指针、`scripts/publish-authority.mjs` 写快照（`dev/engineering/README.md`:32-38）；`docs:probe` 的 `id-uniqueness`（`scripts/docs-probe.mjs`:223）；`state-freshness` 的 Q6（`scripts/ci-pr-gate.mjs`:424-432）。唯一读入口 + 唯一写入口 + 不可变快照，使"指针指向谁"成为可判的字节事实，而不是可争议的约定。
@@ -428,7 +430,7 @@ I-04 与 I-06 的关系是本类最容易读错的地方：I-06 的腿能判"有
 | B-09 | 一次只做一个状态切换 | 主 Agent 自身纪律；判定丢失靠人察觉 |
 | B-12 | 单 PR 墙钟 2 小时 | 主 Agent 停工上报 |
 | C-03 | 四份冻结文档只读 | reviewer 读 diff；`docs:sync --write` 声明不覆盖 |
-| D-01 | 八级权威序 | 冲突时的裁决由主 Agent 做出并记录 |
+| D-01 | 单一时间规则（2026-12-09 起；「八级权威序」已废止） | 冲突时主 Agent 判「谁更晚」并记下两侧出处与日期；判不了 = 进台账 §3 OPEN 升级 owner |
 | D-02 | 当期计划优先 | 同上；计划与协议冲突时按 §0 裁决 |
 | D-10 | 术语首用与状态词表 | reviewer 对照 `CONVENTIONS.md`:44-60 的 `status` 词表与术语首用；无脚本读该列 |
 | D-12 | memo 顶部 dated banner | reviewer 逐文件读顶部 banner；无腿或脚本检查 |

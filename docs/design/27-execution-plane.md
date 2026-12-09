@@ -1,5 +1,7 @@
 # 27 执行面（Execution Plane）
 
+> 本篇承载 `04-decision-register.md` 的 7 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8，按两条执行路径重排；逐主题台账是 04 的对应 T 行。
+
 **范围**：一次调用被判"可用"之后如何变成真实副作用——两条真实执行路径（Service 侧受控 Provider、OS 侧受限子进程）、两轴上界如何编译进这两条路径、assurance 轴的设计与现行闭合表、执行面与权限判定的先后、证据状态。**非范围**：权限层级模型见[第 23 篇](23-permission-layers.md)，加载期有效天花板算式见[第 24 篇](24-blueprint-permission-computation.md)，单次调用判定见[第 25 篇](25-single-call-permission.md)；Blueprint 字段表与代数演进见[第 21 篇](21-blueprint-language.md)；upstream seam 与 `CORE_SEAM_BLOCKER` 判据见[第 30 篇](30-host-seams.md)。
 
 执行面回答的问题只有一个：一次调用已经被判定为"可用"之后，这个判定如何变成一个真实的副作用，以及在这个副作用发生的那一刻，谁还有权拒绝它。它不重新裁定权限，也不产生权限事实；它的全部输入是上游编译好的有效策略，全部输出是"放了"或"一个带类型的拒绝"。设计文档 architecture.md §14.1 Enforcement 段原文是这样一段话：受控 FS 服务受信的进程内 DSH 文件操作，受限子进程服务 subprocess 支撑的 ripgrep、Bash/pwsh、PTC 与 LSP，其中包含真实的读限制、写限制与任何承诺过的网络规则；外部 Web/HPC/MCP 与 domain 操作必须由真正的远端或受信 Provider 检查，本地进程沙箱对远端副作用没有任何力量；**所有必需的强制都从有效策略派生**，可选 assurance 声明不得削弱它（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。

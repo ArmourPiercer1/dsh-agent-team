@@ -1,5 +1,7 @@
 # 28 持久化与权威
 
+> 本篇承载 `04-decision-register.md` 的 9 条当前裁决：T2 #12、T3 #10、T4 #8、T8 #1–#3 / #6–#8，按存储域与世代重排；逐主题台账是 04 的对应 T 行。T8 #4–#5 的正本在 `00-authority-and-generations.md` §4，本篇只写存储机制侧面。
+
 本文只写 Team mode 的落盘结构与写入机制：单一存储域、十张逻辑表、操作日志、generation 与
 compare-and-set、权威文件在磁盘上的形态，以及成员记录的真实写入路径。权威文件的排序与代际叙事归
 [第 00 篇](00-authority-and-generations.md)。

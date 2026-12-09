@@ -1,5 +1,6 @@
 # 20 对象模型：TeamBlueprint、TeamSession、TeamDomain、MemberInstance
 
+> 本篇承载 `04-decision-register.md` 的 8 条当前裁决：T1 #1–#5、T2 #4、T3 #8、T12 #12，按对象与不变量重排；逐主题台账是 04 的对应 T 行。
 > 锚点基线：`d3f5e9a47`。本文所有 `path:line` 都是该提交下回读过的行。语义**来源**是 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md`（下称「20260829 Architecture」）——按 2026-12-09 裁决它是**历史基线**，不是语义权威；它的论题上若有更晚的决策，当前裁决以 `docs/design/04-decision-register.md` 的 T1–T4 行为准。形状权威是当前 `packages/` 代码。
 >
 > 责任边界：本文只写四个概念的**定义、身份、不变量、彼此的生命周期关系与命名法则**。蓝图逐字段闭合表归 21，权限的层级与算式归 23–25，成员/工作单元的状态机与控制请求归 26，存储域与日志归 28，remote/UI 的身份呈现归 29，「设计声称 vs 代码实际」的逐条表归 40/41（本文只在 §7 给指针，不展开）。
