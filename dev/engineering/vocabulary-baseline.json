@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "1a4149ecc8ce509658e0be5cb4bdafb0afd6cbd3",
+  "generated_from": "6578a510a9e5acc84cf75f7c180c52d86ec06db3",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1270,9 +1270,9 @@
       "totals": {
         "files": 379,
         "path": 151,
-        "identifier": 7228,
+        "identifier": 7231,
         "prose": 192,
-        "occurrences": 7571
+        "occurrences": 7574
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -2501,7 +2501,7 @@
           "prose": 3
         },
         "tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake.mjs": {
-          "identifier": 19
+          "identifier": 21
         },
         "tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs": {
           "identifier": 34
@@ -2513,7 +2513,7 @@
           "identifier": 71
         },
         "tests/world-factory/drivers/d-boot-feasibility/run-real-model.mjs": {
-          "identifier": 19
+          "identifier": 20
         },
         "tests/world-factory/fixtures/a5sf-575-teardown-observations.json": {
           "path": 1,
@@ -5601,6 +5601,16 @@
         "ute"
       ],
       "files": 6
+    },
+    {
+      "date": "2026-12-10",
+      "reason": "The D4 and real-model worlds must now name the second native module: the config property key a5sfNativeToolModules and the shipped preset's backendType value a5sf-governed-shell. Neither is a temporary working marker; they are the product's own row vocabulary, already baselined in the shipped preset and in the runtime that reads it. The growth is exactly the two occurrences per world that the governed shell mount requires.",
+      "occurrences": 3,
+      "entries": 2,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 2
     }
   ]
 }
