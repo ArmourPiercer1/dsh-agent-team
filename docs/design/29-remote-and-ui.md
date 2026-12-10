@@ -397,7 +397,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 | --- | --- | --- | --- | --- |
 | 整篇按冻结设计重写 UI 这条路线 | 冻结 UI 设计整体 | `docs/plans/finished/DSH_Agent_Team_vNext_P9_UI_T12_T24_Legacy_Reuse_Implementation_Test_Plan.md:19-66` | 2026-09（P9 裁决） / owner | P9 裁决改为「legacy 视图层保留 + 薄数据层 + 归一化 `TeamUiSnapshot`」，重写路线被否 |
 | §31 零状态固定文案 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1718-1735` | `packages/client/src/ui/locales.ts:34-40`、`:387-393`（七归属词） | 2026-12-08 / owner | 单一固定文案无法表达七种归属事实；七词各自承担一种归属，且「只有权威读能说没有团队」本身是设计断言（§2.5） |
-| §26.3 裁决词表（开放五值） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1469-1479`（`allow` / `deny` / `escalate` / `request revision` / `other`） | 控制裁决闭集 `allow`/`deny`/`escalate`/`handoff`（`packages/tools/src/tools.ts:1074-1076`）、治理干预闭集 `allow`/`deny`/`escalate`/`acknowledge`（`packages/remote/src/contracts/params.ts:2472-2477`） | 无带日期的 owner 裁决：现值为两个闭集，属 §26.3 那句委派的实现事实 | 冻结侧把 label 集**委派**给最终 runtime vocabulary（§26.3 `:1471`），因此本行不是取代而是该委派的落地：开放词表在代码里被拆成两个**互不互换**的闭集：控制裁决的第四值是 `handoff`（把 leg 交给下一个审阅者），干预动作的第四值是 `acknowledge`（确认一条 WARNING）。冻结侧的 `request revision` 与 `other typed decision` 都**不单设值**：前者由 `deny` + 理由承载，后者由「闭集之外不接受」承载。冻结侧另一半仍 binding：decision 是协调事实、不等同实际 tool/model operation，`allow` 之后的真实 tool call 仍出现在该成员 Session 的 Trajectory（`docs/design/26-lifecycle-and-control.md:178`）。线上值只选择一个入口，从不构成权限（`packages/remote/src/contracts/params.ts:2463-2471`） |
+| §26.3 裁决词表（开放五值） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1469-1479`（`allow` / `deny` / `escalate` / `request revision` / `other`） | 控制裁决闭集 `allow`/`deny`/`escalate`/`handoff`（`packages/tools/src/tools.ts:1074-1076`）、治理干预闭集 `allow`/`deny`/`escalate`/`acknowledge`（`packages/remote/src/contracts/params.ts:2472-2477`） | 无带日期的 owner 裁决：现值为两个闭集，属 §26.3 那句委派的实现事实 | 冻结侧把 label 集**委派**给最终 runtime vocabulary（§26.3 `:1471`），因此本行不是取代而是该委派的落地：开放词表在代码里被拆成两个**互不互换**的闭集：控制裁决的第四值是 `handoff`（把 leg 交给下一个审阅者），干预动作的第四值是 `acknowledge`（确认一条 WARNING）。冻结侧的 `request revision` 与 `other typed decision` 都**不单设值**：前者由 `deny` + 理由承载，后者由「闭集之外不接受」承载。冻结侧另一半仍 binding：decision 是协调事实、不等同实际 tool/model operation，`allow` 之后的真实 tool call 仍出现在该成员 Session 的 Trajectory（`docs/design/26-lifecycle-and-control.md:188`）。线上值只选择一个入口，从不构成权限（`packages/remote/src/contracts/params.ts:2463-2471`） |
 
 #### 4.2.2 新增（冻结侧无可比条款，不是取代）
 
@@ -435,7 +435,7 @@ client 侧只有一个普通 ESM client module（`packages/client/src/plugin/cli
 | §38 七词各自有定义 | `Unavailable` = 能力 / 路由当前不存在；`Denied` = 能力存在但有效策略禁止；`Suppressed` = overlay 已存但被更高当前治理层压制而不能生效；`Locked` = 字段在该生命周期边界后不可变；`Degraded` = 当前 generation 有已显式 ack 的兼容性警告；`Action required` = 新警告阻断新 Team work 准入；`Structural error` = 契约在当前基底下无法安全运行；并且禁止把上述任一情况变成没有 reason 的灰按钮 | 冻结 UI 设计 §38 `:2017-2063` | 七词的 UI 落点见 §4.1 |
 | Dock 的边界 | Dock 只做 status + alert + navigation，不是第二套 Team control plane；展开态**最多**提供 perspective、running/settled counts、pending control count、compatibility alert、`Open Team`、`Review pending decisions`；禁止放完整 Timeline、event list、Blueprint picker、完整 override matrix、复杂 lifecycle editor | 冻结 UI 设计 §14.1 `:789-799`、§14.3 `:821-838` | 折叠态读数见 §4.1，展开态未接 |
 | 创建面板的信息优先级 | 视觉优先级固定为 Blueprint identity > Workspace > Compatibility / blocking state > Initial work / handoff > AgentPreset 与 advanced runtime substrate；AgentPreset **不得**与 Blueprint 做成两个同等级的「团队选择器」；显示名用 `Runtime preset` 而非 `Team preset`，详细选择放 `Advanced`，`team` 只是推荐默认、不是 Team Mode 开关 | 冻结 UI 设计 §4.2 `:253-265`、§7.1 `:436-452`、§7.2 `:454-462`、§7.3 `:464-468` | 证据不足 |
-| Template 的 Session defaults | `Session defaults` 的语义是「本 TeamSession 中从该 MemberTemplate **未来创建**的新实例默认使用的 session-local override」，必须显示 `Applies to future instances only.` 与 `Existing instances are not changed.`；现存实例只能经各自 Instance Detail 修改 | 冻结 UI 设计 §20 `:1159-1181` | 证据不足 |
+| Template 的 Session defaults | `Session defaults` 按 template 作用域解析：默认值在实例创建时快照，后续 template 变更不影响已建实例；本 TeamSession 中从该 MemberTemplate **未来创建**的新实例默认使用该 session-local override，必须显示 `Applies to future instances only.` 与 `Existing instances are not changed.`；现存实例只能经各自 Instance Detail 修改 | 冻结 UI 设计 §20 `:1159-1181`、不变量 35 `:2412` | 证据不足 |
 | Template row | 至少显示 display name / role、active / total count、quota summary、create `+`、template menu、可选 description；**模板行本身没有 runtime status** | 冻结 UI 设计 §16.2 `:945-956` | 分组与实例行见 §2.2；quota summary 与 template menu 证据不足 |
 | 控制面读不到时的呈现 | 显示 `Team data unavailable` 加 Retry / Diagnostics，Team mutation fail closed，原生 Chat / Trajectory 仍可读，**不伪造空 Team**、**不静默把 Team Session 转成普通 Session**；binding 不一致时显示 `Team integrity error`，且不得自动猜测 `childSessionId` / `instanceId` 映射 | 冻结 UI 设计 §36.1 `:1938-1957`、§36.2 `:1959-1969` | 通用失败呈现见 §2.5；本节两条专门文案未接 |
 | Sidebar 与 Session title | 只有真实 Root Session 创建后才作为正常 first-class Session 出现在 Sidebar，并继续使用原生 Session title 机制；UI **MAY** 在 row 上加小型 Team badge，但 Blueprint name 不得强行永久覆盖 Session title；Member child Session 不要求平铺进主列表，Team plugin 不得建立第二套冲突的 Sidebar hierarchy；TeamIntent 不出现在 Sidebar | 冻结 UI 设计 §35.1 `:1904-1916`、§35.2 `:1918-1928`、§35.3 `:1930-1932` | badge 与标题优先级证据不足 |
@@ -498,3 +498,527 @@ TeamIntent 的字段面以冻结 Architecture §7.2 的八项为准，不得把 
 - **Dock 的「运行中」计数不得把 Leader 记进去**。**当前裁决**：运行中计数的分子只含**真实在跑的成员**；Leader 那一行必须被排除——Leader 的运行状态不是存下来的状态、而是每帧按耐久根推导出来的，把它计入会让空闲团队永远显示「1 运行中」。识别方式是模板种类加「无子会话」两个条件同时成立。**出处/依据**：`docs/trial/TRIAL-REPORT.md:66`（同页 `:49` 记了修复前后的 GUI 实测）。**被取代版本**：无——`docs/design/29-remote-and-ui.md:253` 只固定了**待裁决**计数的唯一来源（直接读耐久汇总、从不按行求和），`docs/design/29-remote-and-ui.md:215`、`docs/design/29-remote-and-ui.md:380` 只给文案模板；分子该含谁此前无陈述。
 
 - **建队面板：零工作区必须披露风险，单工作区必须预选**。**当前裁决**：工作区为零时，面板必须**说明**「团队将落在默认工作区且没有登记行」这一风险，**不得**静默省略该字段；只有一个工作区且未选会话时，必须**预选**它。**出处/依据**：`docs/trial/TRIAL-REPORT.md:63`（量化结果见同页 `:117-118`：`workspace.json` 从不存在变成一行、面板字段可见且已预选）。**被取代版本**：无——`docs/design/29-remote-and-ui.md:223` 只规定该字段显示名是 `Default workspace` 而不是 `Team location`，以及创建失败后必须保留真实 TeamSession；「零行规则藏字段」「单行预选」此前不可判定，只能靠试用报告当需求。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 从会话建队的两个入口共用同一建队面板
+
+当前裁决：两个 contextual 入口——普通会话 Team 零状态与普通会话 header action——进入同一个 Team 拥有的建队面板，两者的差异只在预填 source Session、workspace 与 handoff 信息，不得据此产生第二套建队语义或第二个面板。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:196-200
+
+被取代：无
+
+覆盖：36#51
+
+### G.2 从会话建队的五项预填默认值
+
+当前裁决：从会话建队时，建队面板固定预填 Default workspace = 来源会话的工作区、Source session = 来源会话、Handoff 默认开启、Blueprint 由用户选择、Runtime preset 取 team 友好默认值；这五项是默认值契约，只有用户显式改动才偏离默认。
+
+边界：预填值不得改变建队语义，来源会话不被转换、不挂 TeamSession。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:1753-1761
+
+被取代：无
+
+覆盖：36#529, 36#530
+
+### G.3 投影的最小暴露面
+
+当前裁决：TeamProjection 的最小暴露面固定为 15 项——TeamSession、蓝图快照、Leader、MemberTemplates、MemberInstances、lifecycle、residency（若暴露）、workspace、活动区间、compatibility/admission、effective overrides/config、control state、coordination facts、Team ledger/events、legacy 只读状态；缺任一项即投影不完整，UI 不得自行补齐。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:2019-2036
+
+被取代：无
+
+覆盖：37#593
+
+### G.4 未知事实类型的账本安全行
+
+当前裁决：账本遇到未登记或未来的事实类型时只渲染通用的安全行，字段恰为 factType、sequence、createdAt；payload 只显示 lossless-safe 的序列化摘要，不猜 actor 与会话关联，整面板不得因此抛错。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_P9_UI_T12_T24_Legacy_Reuse_Implementation_Test_Plan.md:886-891
+
+被取代：无
+
+覆盖：39#224
+
+### G.5 账本过滤的作用域与披露
+
+当前裁决：账本过滤只作用于已经加载的账页，不是服务端全局检索；账本不完整时必须在过滤结果处显式披露范围，固定文案为 `Showing matches in loaded history`。
+
+边界：该披露不得被省略，也不得改写成暗示全库搜索的措辞。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_P9_UI_T12_T24_Legacy_Reuse_Implementation_Test_Plan.md:1190-1198
+
+被取代：无
+
+覆盖：39#309, 39#310, 39#311, 39#312
+
+### G.6 handoff 的完成条件
+
+当前裁决：`handoff.create` 返回 completed 之前，必须已经创建并启动真实的目标 Root Agent，且冻结的交接 surface / summary 已经通过真实 Agent 输入面被接受；只创建 TeamSession 与根绑定并返回身份不算完成。
+
+边界：以「无交接继续」方式返回时，回执必须显式标注该形态，不得与带交接的 completed 同名；两个必要条件任一未满足时只能返回带类型的失败结果，不得退化为成功身份。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1415-1432, :1463-1473
+
+被取代：无
+
+覆盖：40#434, 40#449, 40#450, 40#451, 40#452
+
+### G.7 handoff 的投递身份与去重
+
+当前裁决：handoff 身份固定为 canonical(sourceSessionId, requestToken)；同一来源会话与同一 requestToken 的重复投递必须收敛到同一目标身份，禁止静默双投，不同来源即使 requestToken 相同也必须是不同身份。
+
+边界：若采用 at-least-once 投递，去重契约必须显式定义；调用方对同一 requestToken 观察到的是同一身份，而不是两个 Team。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1358-1411, :1475-1481
+
+被取代：无
+
+覆盖：40#453, 40#454, 40#455
+
+### G.8 工作区附加失败属于部分创建
+
+当前裁决：Workspace attach 失败属于部分创建——已铸出的 TeamSession 与 Root 身份保留，重试只对相同 root 与相同 workspace 幂等重驱 attach，结果以带类型的建队结果表达，UI 不得自行猜测创建成败。
+
+边界：重试不得再铸第二个 TeamSession 或第二个 Root；身份保留不等于建队完成，UI 必须按 typed outcome 区分已创建与已附加。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_Team_Create_Root_Work_Workspace_Fix_Plan_20260905.md:1660
+
+被取代：无
+
+覆盖：43#441
+
+### G.9 内部授权事实不进入 Team Events
+
+当前裁决：账本事实是权威与审计记录，不是用户活动；内部授权类事实（含 artifact-read-granted）只保留在 TeamLedger / raw ledger 中，不进入 Team Events 段。
+
+边界：这类事实若必须成行，只渲染安全摘要，不得出现 locator、targetKeyDigest、versionDigest 或来源 provenance，也不得用通用 JSON 展开把内部状态倒进 Events。
+
+出处：docs/plans/finished/PR26-supplemental-fix-guide.md:341-383, :521-525
+
+被取代：无
+
+覆盖：49#88, 49#92, 49#96, 49#97, 49#98, 49#99, 49#141, 49#142
+
+### G.10 Team 面的单一内容列与宿主宽度轴
+
+当前裁决：Team 面的 timeline、members、governance、activity、ledger 五段共用同一条内容列，宽度取自宿主会话共享的 `--dsh-chat-content-width` 轴；不得改回 JS 测量，不得给 Governance 单独打补丁，窄宽下不得出现横向溢出。
+
+边界：section 标题与卡片必须一起跟随该宽度轴，Governance 与其它 section 的几何行为一致。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:18-24, :92-102
+
+被取代：无
+
+覆盖：50#5, 50#22, 50#25, 50#26
+
+### G.11 成员命令对话框复用宿主共享 Modal
+
+当前裁决：成员命令对话框只复用宿主共享的 Modal primitive，portal 到 document.body、mask、Escape 关闭与 role=dialog 全部由该 primitive 提供；不得自制第二套 overlay / mask / portal。
+
+边界：窄宽下对话框内的按钮与表单控件完整可见、无右侧越界；ARCHIVED 状态的真实恢复仍按既有契约直接执行，不改成确认对话框。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:26-34, :225-248
+
+被取代：无
+
+覆盖：50#6, 50#62
+
+### G.12 成员行动作簇的可收缩判据
+
+当前裁决：成员行的 action 簇必须真正可 shrink，窄宽下所有按钮完整可见，可折行或独占第二行；判据是完整可见优先于强行排在同一行。
+
+边界：不得裁剪按钮、不得用横向滚动兜底、不得隐藏动作或改变动作集合与顺序。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:252-327
+
+被取代：无
+
+覆盖：50#69, 50#84
+
+### G.13 建队 preset 名单按宿主三值口径裁剪
+
+当前裁决：建队面板与成员创建的 preset 名单严格按宿主 `modeSelectionEnabled` 的三值口径裁剪：显式 `false` 时只给可用且为默认（`isDefault`）的那一个 preset，`true` 或字段缺失时给全部可用 preset 并保留 chooser，缺失按启用处理、不得当作关闭。
+
+边界：名单只能来自宿主 roster，客户端不得硬编码（例如只返回 `standard`）；关闭态下不提供模式切换、默认 preset 自动选中，UI 不得表现为「可选多个 preset」。
+
+出处：docs/plans/finished/PR29-review-supplement-fix-guide.md:192-251, docs/plans/finished/PR29-review-supplement-fix-guide.md:265-268, docs/plans/finished/PR29-review-supplement-fix-guide.md:274-276, docs/plans/finished/PR29-review-supplement-fix-guide.md:282-285, docs/plans/finished/PR29-review-supplement-fix-guide.md:400-404
+
+被取代：无
+
+覆盖：51#59, 51#78, 51#85, 51#88, 51#128, 51#129, 51#91
+
+### G.14 关闭模式选择用 default-only 表达
+
+当前裁决：关闭模式选择的落地形态是 default-only，禁止以空 roster 表达「选择已关闭」。
+
+边界：roster 为空只表示「宿主没有可用 preset」；「chooser 关闭」与「无可用 preset」是两种状态，UI 必须可区分，不得合并成同一个空态。
+
+出处：docs/plans/finished/PR29-review-supplement-fix-guide.md:255-257, docs/plans/finished/PR29-review-supplement-fix-guide.md:287, docs/plans/finished/PR29-review-supplement-fix-guide.md:307
+
+被取代：无
+
+覆盖：51#80, 51#81, 51#92, 51#99
+
+### G.15 无可用默认 preset 时明确失败
+
+当前裁决：关闭模式选择且不存在可用默认 preset 时必须 fail-visible，不得静默降级，也不得回落到第一个可用 preset 或 `minimal` 之类的替代 preset。
+
+边界：默认 preset 损坏同样走明确失败，不得因另有一个可用 preset 就替换默认行；判定「是否存在默认行」时不因该行损坏而把它当作不存在。客户端不得替宿主决定 preset policy，因此任何自动替换默认 preset 的行为都不成立。
+
+出处：docs/plans/finished/PR29-review-supplement-fix-guide.md:348, docs/plans/finished/PR29-review-supplement-fix-guide.md:360-364, docs/plans/finished/PR29-review-supplement-fix-guide.md:419-422, docs/plans/finished/PR29-review-supplement-fix-guide.md:435-437, docs/plans/finished/PR29-review-supplement-fix-guide.md:875-879
+
+被取代：无
+
+覆盖：51#109, 51#114, 51#115, 51#134, 51#139, 51#272
+
+### G.16 实例行动作的 Modal 与直接命令分界
+
+当前裁决：实例行的动作按交互面分两类：`message`、`followup`、`archive`、`dispose`、`create` 一律经宿主共享的 Modal 原语承载，`ARCHIVED` 状态的 `restore` 是直接命令、不弹确认 Modal。
+
+边界：`SETTLED` 行的「恢复…」是 `followup` 的 lifecycle 标签，点开的是「发送新工作 / 跟进」Modal，不得接到 restore 命令上；`restore` 的迁移是 `ARCHIVED` → `SETTLED`，不因为「每个按钮都要有视觉反馈」而加确认步骤。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:386, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:400-406, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:420-421
+
+被取代：无
+
+覆盖：50#106, 50#112, 50#113, 50#119
+
+### G.17 主视图会话保留优先推导
+
+当前裁决：主视图会话的推导顺序是保留优先：上一个 current id 仍被主视图保留时继续用它，否则才在目录里按 id 找新的主视图。
+
+边界：刷新、重连与目录代际更替的窗口内，catalog 暂时缺席而保留信息仍指向该 id 时，不得清空 current，也不得清 Team 打开态标记。
+
+出处：docs/plans/finished/PR29-review-supplement-fix-guide.md:518-534, docs/plans/finished/PR29-review-supplement-fix-guide.md:552-557, docs/plans/finished/PR29-review-supplement-fix-guide.md:885-888
+
+被取代：无
+
+覆盖：51#141, 51#175, 51#275
+
+### G.18 打开态标记清理晚于保留释放
+
+当前裁决：打开态标记只在保留真正归零后才允许清理，标记清理必须晚于保留释放；这套会话状态推导镜像宿主 ui-session 的既有模型，客户端不得另立第二套状态模型。
+
+边界：仅当该根不再被任何主视图保留时，才复位该根的 Team / ordinary 标记；目录暂时消失不构成保留释放。
+
+出处：docs/plans/finished/PR29-review-supplement-fix-guide.md:518, docs/plans/finished/PR29-review-supplement-fix-guide.md:520, docs/plans/finished/PR29-review-supplement-fix-guide.md:554-557, docs/plans/finished/PR29-review-supplement-fix-guide.md:892-895
+
+被取代：无
+
+覆盖：51#165, 51#166, 51#176, 51#277
+
+### G.19 读链帧权威与活性权威分离
+
+当前裁决：一次读取的响应有两个权威面——帧权威由代际判定，活性（状态与错误面）权威由请求完成顺序判定：某响应对应的请求序号已被更晚完成的请求取代、且该响应未产生可应用的帧时，它不得改写状态、错误、评估与重试面，错误响应也不例外。
+
+边界：反向同样成立——较旧的 duplicate / stale 响应不得清除较新的错误，较旧的 foreign / inconsistent 响应不得把较新的成功降级；但旧请求返回了更高代际的权威帧时仍按代际裁决应用，不得因序号较旧而丢弃。
+
+出处：docs/plans/finished/PR34_phase1_followup_fix_guide.md:72-105, docs/plans/finished/PR34_phase1_followup_fix_guide.md:132-155
+
+被取代：无
+
+覆盖：53#22, 53#25
+
+### G.20 实例行动作列完整可见
+
+当前裁决：实例行动作区改用换行布局时四条约束同时成立：不改变操作集合、不改变动作顺序、不隐藏任何动作、不靠横向滚动解决溢出；窄宽度下每个按钮完整可见。
+
+边界：动作区可以独占整行、可以改成网格或第二行动作区，「完整可见」优先于「强行挤在同一行」；布局以真实浏览器截图验收，不以 CSS 推理代替。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:313-325
+
+被取代：无
+
+覆盖：50#86
+
+### G.21 Team 视图与宿主共用内容列
+
+当前裁决：Team 视图与宿主会话共用同一内容列并跟随宿主的会话内容宽度设置，五个 section 的标题与卡片左缘对齐该列，治理区不独占全宽，标题不锚定页面最左缘。
+
+边界：内容列被拖窄时，五个 section 连同各自的 section title 与治理区同步缩窄，不得有任何区域单独留在全宽，也不得因此产生水平滚动条。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:535-538, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:562-566
+
+被取代：无
+
+覆盖：50#154, 50#162
+
+### G.22 窄视口不溢出只垂直滚动
+
+当前裁决：窄视口下 Team 视图保持在 viewport 内，卡片与标题不被右侧裁切，不产生 48 像素级溢出，页面级滚动条只允许垂直方向。
+
+边界：组件自身已声明的水平手势不在禁令内——窄屏 Timeline 的触控平移与缩放、创建面板的全屏 sheet 仍然成立，禁止的是由页面布局产生的横向滚动。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:592-595
+
+被取代：无
+
+覆盖：50#172
+
+### G.23 读状态值的六格闭形状
+
+当前裁决：`team.getReadState` 的返回值是六格闭形状——`relation`、`teamSessionId`、`memberInstanceId`、`disposed`、`durableGeneration`、`liveToken`；少一格或多一格都是契约缺陷。
+
+`relation` 为 `team-root` 或 `team-member` 时，`durableGeneration` 必须是正整数、`liveToken` 必须是非空的 `lt-v1-*` 字符串；`relation` 为 `none` 时，这两格必须同为 `null`，一格非空即违约。
+
+只有前五格、没有 `liveToken` 的形状不成立：同一 durable generation 内的 resident → cold 变化在五格下不可见，轻量探针因此测不到 live-only 变化，客户端只能每轮拉完整投影才能发现驻留变化。
+
+出处：docs/plans/finished/PR35_phase2_followup_fix_guide.md:247-313
+
+被取代：五格形状（`relation` / `teamSessionId` / `memberInstanceId` / `disposed` / `durableGeneration`，无 `liveToken`）——docs/plans/finished/PR35_phase2_followup_fix_guide.md:249-268 记录它无法发现同代 resident → cold，已被本形状取代。
+
+覆盖：55#61, 55#62, 55#68, 55#74, 55#77
+
+### G.24 同一时刻两个读端点的新鲜度逐一相等
+
+当前裁决：同一时刻对同一个 Team 取 `team.getReadState` 与 `team.getProjection`，两者的 `durableGeneration` 必须逐一相等，`liveToken` 也必须逐一相等；任一格不等即读链缺陷，不得解释为"两个端点各看了不同快照"。
+
+这条不变量与"单个投影响应内同快照"是两条：前者管两个端点在同一时刻的一致性，后者管一个投影响应内部的成员活动与新鲜度同源。
+
+出处：docs/plans/finished/PR35_phase2_followup_fix_guide.md:339-350
+
+被取代：无
+
+覆盖：55#86
+
+### G.25 每个读端点只取一次本 Team 的 live 快照
+
+当前裁决：`team.getReadState` 与 `team.getProjection` 各自只对本 TeamSession 取一次 live 快照——读状态走耐久归属解析加一次本 Team 快照算 token，投影走本 Team 聚合加同一次本 Team 快照算 token，一次投影响应内的成员活动与 live token 必须描述同一份物化快照。
+
+两个端点之间是两次独立快照，跨端点的一致性由"同一时刻两个读端点的新鲜度逐一相等"那条约束；单个端点内部不得取两次快照再拼接。
+
+出处：docs/plans/finished/PR35_second_followup_fix_guide.md:1001-1046
+
+被取代：无
+
+覆盖：56#272
+
+### G.26 策略态的可用迁移读被寻址 Team 的绑定蓝图
+
+当前裁决：`policyState.get` 返回的 `availableTransitions` 必须读取被寻址 Team 所绑定蓝图的状态闭集，不得读取宿主启动时或默认团队的蓝图。
+
+判据是对 B 团队读策略态只出现 B 的迁移，把 A 团队的状态名用到 B 上必须失败；同一宿主内多个 Team 各自绑定不同蓝图时，这条同时是隔离判据。
+
+出处：docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:660-694
+
+被取代：无
+
+覆盖：70#201
+
+### G.27 兼容性探测绑定目标团队权威
+
+当前裁决：`compatibility.get`、`compatibility.reprobe` 与 `compatibility.ack` 的探测必须绑定被寻址 TeamSession 的目标团队权威——目标团队绑定的蓝图、同一套仓库与环境事实——并与生产准入互斥在同一条团队操作链上。
+
+硬判据是对 B 团队探测不得读到 A 团队的状态，也不得把 A 的确认、指纹或探测结果复制给 B；解析不到目标团队时按已登记的 typed unavailable 失败关闭，不得回退到宿主启动时的探测权威。
+
+出处：docs/plans/finished/dsh-agent-team-repair-guide-20260927.md:142-220
+
+被取代：无
+
+覆盖：236#13
+
+### G.28 普通打开准备的返回形状与放行条件
+
+当前裁决：`team.prepareOrdinaryOpen` 的返回是闭形状 `{rootSessionId, permitted: true}`，`permitted` 为 `true` 才放行普通打开；缺该字段或值为假即不放行。
+
+它是一次性放行凭据而不是持久状态：放行只覆盖紧接的那次普通打开，未使用即按有效期到期。
+
+出处：docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:1288-1303、:1740-1742
+
+被取代：无
+
+覆盖：76#320
+
+### G.29 普通打开准备只接受 Team 自有根
+
+当前裁决：`team.prepareOrdinaryOpen` 的 handler 必须先过 Team 归属断言，只允许 Team 自有的根；非 Team 根一律失败关闭，不发放行凭据。
+
+归属断言先于端口调用与凭据发放；顺序颠倒会让非 Team 根拿到可用的放行。
+
+出处：docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:1305-1330
+
+被取代：无
+
+覆盖：76#323
+
+### G.30 普通打开仍有一次 Team 控制面调用
+
+当前裁决：普通打开路径不执行 Team ensure，但仍调用一次 `team.prepareOrdinaryOpen` 这条 Team 控制面 RPC，"普通打开零 team.* 调用"的说法与该事实相反。
+
+产品可见后果是控制面不可用会挡住普通打开而不是被绕过；因此该路径的失败呈现必须落在打开动作上，不得宣称普通打开与 Team 控制面无关。
+
+出处：docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:1740-1758
+
+被取代：无
+
+覆盖：76#475
+
+### G.31 环境探测的必需事实域
+
+当前裁决：`intent.probe` 的 `environmentFacts` 必须覆盖 MCP 可用性、相关工具可用性、技能可用性、模型路由、团队结构五个域，以及蓝图声明的其余需求域。
+
+缺域按 `available: false` 处理，不得由宿主替客户端补事实；事实由客户端先取宿主事实并自行组装，这是建队前探测的输入闭合要求，不是可选提示。
+
+出处：docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:1186-1199
+
+被取代：无
+
+覆盖：217#362
+
+### G.32 宿主写者冲突落闭词表既有码
+
+当前裁决：宿主写者冲突——已注册 agent、`SessionAlreadyOwnedError`、`session/writer-held`、`already owned by an active write handle` 这几种形态——必须映射到闭词表里已有的码，不得被兜底改写成 `internal-error`。
+
+优先复用既有的"根在 Team 之外"码；只有确实需要新的用户可见差异时才新增码，且新增码属于契约变更而不是实现细节。
+
+出处：docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:1419-1449
+
+被取代：无
+
+覆盖：76#360
+
+### G.33 六个读面与运行期权威同源
+
+当前裁决：配置检视、有效配置、运行期能力状态、需求与恢复状态、控制复核载荷、账本事件六个读面必须与运行期权威同源，UI 不得自行拼装或复算。
+
+同源的含义是同一事实只有一个读出点：任一面出现与权威不同的值即为该面缺陷，而不是"另一个视图口径"。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:1027-1040
+
+被取代：无
+
+覆盖：72#290
+
+### G.34 授权事实只留账本作权威与审计
+
+当前裁决：`artifact-read-granted` 这类授权事实只以 TeamLedger 为权威与审计载体，不得进入用户可见的生命周期与活动语义，也不创建控制请求或控制裁决。
+
+若它以通用账本行出现，必须保持默认紧凑一行，且不透明目标与版本摘要不得作为有意义的 UI 数据呈现。
+
+出处：docs/plans/finished/implementation-guide-strict-read-core-spill.md:221-227、docs/plans/finished/dsh-agent-team-repair-guide-20260927.md:118-140
+
+被取代：无
+
+覆盖：80#56, 80#57
+
+### G.35 控制类别计数不等于审批或待裁决计数
+
+当前裁决：`byCategory.control` 包含授权类事实，因此它既不等于人工审批计数、也不等于待裁决计数；待裁决数只读投影的 `ledgerSummary.pendingControlCount`。
+
+授权事实归入既有 control 类别并继续在 Events 面板隐藏，隐藏只作用于展示行，不触碰 raw 计数与分页，`totalEntries` 等于各分类之和这条恒等式保持成立。
+
+不得新增"未知事实归 control"的兜底，也不得让分类为 control 推出待裁决加一。
+
+出处：docs/plans/finished/dsh-agent-team-repair-guide-20260927.md:110-140
+
+被取代：无
+
+覆盖：236#31
+
+### G.36 Recovery 复核调用必须无损展示
+
+当前裁决：Remote 与 UI 必须无损展示 Recovery 复核调用的载荷、其摘要与裁决结果三者，不得只显示结论。
+
+旧请求没有复核载荷字段时保持既有语义，不得伪造空的载荷或摘要。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:618-630
+
+被取代：无
+
+覆盖：72#175
+
+### G.37 命令成功的业务回执与读回结果分离
+
+当前裁决：治理命令与成员命令成功后，必须分别呈现业务回执与读回结果；读回失败只降级读面，不得重发原 mutation，也不得静默吞掉。
+
+读回成功同样不得用一个成功提示合并两件事；读回失败必须落在该命令的状态面上，例如"重新检查已完成，但团队视图更新失败"。
+
+出处：docs/plans/finished/dsh-agent-team-repair-guide-20260927.md:257-273
+
+被取代：无
+
+覆盖：75#80
+
+### G.38 读链的帧权威与活性权威分离
+
+当前裁决：读链的帧权威由代际裁决单独决定，UI 的活性与错误权威由请求完成顺序单独决定，两者不得合并成一条"请求序号落后即整体短路"的规则。
+
+帧权威：可应用的权威帧才更新帧，重复或过期不修改帧，外来或不一致不应用帧；活性权威以已完成的最大请求序号为基线，不由响应到达顺序决定。
+
+反例：较旧请求先发出、后返回代际更高的权威帧时，该帧仍应被应用；把序号落后当作整体短路会错误丢弃它。
+
+出处：docs/plans/finished/PR34_phase1_followup_fix_guide.md:109-154、:95-105
+
+被取代：无
+
+覆盖：53#35, 53#42, 53#43
+
+### G.39 账本刷新的触发与手动强制重读
+
+当前裁决：账本的自动刷新只有一个触发条件——耐久代际前进；live-only 变化与重复 tick 都不刷账本。
+
+手动强制刷新必须额外强制重读账本一次，即使耐久代际没有前进；否则"投影已是同代、账本上次读取失败"的用户点刷新后账本永远不重读。
+
+出处：docs/plans/finished/PR35_phase2_followup_fix_guide.md:525-575
+
+被取代：无
+
+覆盖：55#131, 55#141
+
+### G.40 归属解析先收齐全部匹配再判定
+
+当前裁决：`team.getReadState` 的归属解析必须先收齐全部匹配再判定：零条匹配为 `none`、一条为 `team-member`、两条及以上为带类型的冲突错误；禁止首匹配即成功，也禁止把冲突折叠成 `none`。
+
+同一个根同时出现在启动根与已列根清单里只计一次，去重不得靠"先看到就返回"实现。
+
+冲突必须失败关闭为进闭词表的类型化错误，异常不得伪装成 `none`。
+
+出处：docs/plans/finished/PR35_phase2_followup_fix_guide.md:700-757
+
+被取代：无
+
+覆盖：55#198, 55#199
+
+### G.41 诊断只携带定位字段
+
+当前裁决：投影诊断只携带定位字段——`teamSessionId`、`sequence`、`factType`、`sourceEpoch`、`method`、请求关联 ID——禁止携带工件正文、locator、摘要、环境秘密与完整堆栈。
+
+业务成功与刷新失败分开呈现；未知异常按安全边界包装，内部原因与堆栈只进宿主诊断。
+
+出处：docs/plans/finished/dsh-agent-team-repair-guide-20260927.md:540-548
+
+被取代：无
+
+覆盖：75#159
+
+### G.42 live 驻留覆盖按 TeamSession 作用域取数
+
+当前裁决：live 驻留覆盖按 TeamSession 作用域取数：读取入口的闭签名只有一个参数——本 TeamSession 标识，数据源只有本 Team 的成员驻留行，禁止维护宿主级全 Team 合并的映射。
+
+对 Team A 的投影只能读到 Team A 的 live 命名空间，跨 Team 读取即违约；返回值不得混入其他 Team 的驻留。
+
+若保留宿主级快照，其键必须是完整成员身份而不是队内实例标识——实例标识只在队内唯一，合并后会把两个 Team 的同名成员压成一个值。
+
+出处：docs/plans/finished/PR35_second_followup_fix_guide.md:50-60、:100-160、:196-225
+
+被取代：无
+
+覆盖：56#12, 56#30, 56#31, 56#39, 56#52
+
+### G.43 成员模型三面数值一致
+
+当前裁决：同一成员上，实际请求所用模型、有效配置里的模型值、成员模型状态里的当前值三者必须相等；不相等即投影缺陷。
+
+模型切换只在安全请求或步骤边界生效：在飞请求期间界面必须分别显示"当前请求：模型 A"与"下一请求：模型 B"，三面相等说的是当前请求那一面内的一致，不得把下一请求的值显示成当前请求的值。
+
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:2096-2106
+
+被取代：无
+
+覆盖：69#623

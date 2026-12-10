@@ -155,7 +155,7 @@ lifecycle 与 residency 也是两件事。冻结 Architecture 在 `SETTLED` 一�
 | 变更 | 既有 TeamSession | 既有成员行 | 需要新 Root Session |
 | --- | --- | --- | --- |
 | 同 `(id, revision)` 改内容 | 冻结/激活两侧都拒绝（哈希不等） | 不受影响 | 否，但要新 revision |
-| 发布新 revision | 仍绑旧 revision（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:423-433`） | 不受影响 | 否；新 Team 才可用新 revision |
+| 发布新 revision | 仍绑旧 revision（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:442-443`） | 不受影响 | 否；新 Team 才可用新 revision |
 | 删除源文件 | registry 仍可解析 | 不受影响 | 否（`packages/runtime/src/plugin/blueprint-authority.ts:47-49`） |
 | 改成员 label/groupId | 不受影响 | 无写路径；身份不变 | 否（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:753-761`） |
 | archive / restore 成员 | 不受影响 | `lifecycle` 变，绑定的 child 不变 | 否（`operations.ts:47-55`） |
@@ -412,3 +412,79 @@ legacy 的七条全局假设 G1–G7 整体不得带入现行世代：`memberId`
 本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
 
 - **`complete` 压过 `type`，且事后应答不得降级**。**当前裁决**：当 `complete:true` 与一条普通工具要求同时成立时，`complete` 胜出——未满足即 FATAL `COMPLETE_REQUIREMENT_NOT_MET`；绑定到 `complete:true` FATAL 的事后应答**不得**把它降级（没有 Continue Anyway 通道）。persona 面是同构的一个子情形：effective persona 为 `complete:true` 且与 Team identity 冲突时，结论固定为 `TEAM_PERSONA_COMPLETE_PRESET_CONFLICT` + Structural FATAL。**出处/依据**：`docs/contracts/g3-report.md:135-141`；persona 子情形见 `docs/design/20-object-model.md:57` 与 `docs/design/05-product-definition.md:225`。**被取代版本**：无——设计集此前只覆盖 persona 这一个子情形，没有「`complete` 与 `type` 谁胜出」与「应答不得降级」这两条通则，因此一个已判死的成员仍可能被事后应答写成完成。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 宿主 Agent 的实际 cwd 取自该实例的有效 workspace
+
+当前裁决：Root Agent 启动时的 cwd 是 Team creation / TeamSession 的 default/effective workspace，成员 Agent 启动时的 cwd 是该成员实例的有效 workspace；两者都取自绑定对象自身的有效 workspace，不得被 `DSH_HOME` 或部署级目录覆盖。
+
+观测点固定在真实 Agent 创建边界——Root cwd 等于 Team 有效 root workspace、Child cwd 等于成员有效 workspace——不得用投影字段自证；`DSH_HOME` 只是宿主自身的配置根，不是任何 Team 或成员的 workspace。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1093-1116，docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1118-1122，docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1124-1131
+
+被取代：无
+
+覆盖：40#334, 40#336
+
+### G.2 workspace 回退只在契约明确指定时成立
+
+当前裁决：workspace 的回退只有在契约明确指定 fallback 时才允许，且回退目标必须是契约点名的那一个，不得由实现自行挑一个「看起来可用」的目录，尤其不得把 `DSH_HOME` 当作正常 workspace 的回退终点。
+
+把 `DSH_HOME` 当 workspace 会让 Team 的文件读写落在宿主配置目录而不是团队工作区，这是「cwd 取自有效 workspace」的另一面：上一条禁的是取值来源，本条禁的是缺值时的默认去向。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1122
+
+被取代：无
+
+覆盖：40#337
+
+### G.3 handoff 建队必须产出真实可运行的 Root Agent
+
+当前裁决：从会话发起 handoff 建队时，完成条件包含 target Root Agent 已真实创建、且 handoff 的 surface/summary 已通过真实 Agent 的输入与上下文 seam 被接受；只有 TeamSession 行与 TeamDomain 行、没有 Agent 的状态不构成完成。
+
+handoff 不得另建一套独立 Team runtime，正常建队与 handoff 建队必须共用同一套正式创建原语；每个 handoff 身份彼此独立，不同 handoff 身份之间不得互相覆盖或互相认领对方产出的 Team 与 Agent。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:403-408，docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1415-1481
+
+被取代：无
+
+覆盖：40#113
+
+### G.4 handoff 身份是 (sourceSessionId, requestToken) 的规范复合
+
+当前裁决：handoff 的身份唯一地定义为 `canonical(sourceSessionId, requestToken)`，两个字段必须同时进入身份输入并先做规范化；`contextToken` 与 `intentToken` 都由这个复合身份派生，target root 再由 `intentToken` 确定性派生。
+
+允许为两个 token 使用不同的 prefix 或 domain separation，但那只改变派生输出，不改变「身份输入必须是复合值」这一条；把 token 退化成仅由 `requestToken` 派生，会让不同来源的同一 token 指向同一身份。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1381-1384，docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1388-1392，docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1394
+
+被取代：无
+
+覆盖：40#416, 40#423, 40#424, 40#426, 40#427, 40#428
+
+### G.5 不同 source 的同一 requestToken 必须落到不同 target root
+
+当前裁决：`(source A, token X)` 与 `(source B, token X)` 必须得到不同的 `contextToken`、不同的 `intentToken` 与不同的 target Team root；跨 source 复用同一个 requestToken 不得让两个 handoff 共享任何派生结果。
+
+这是复合身份的判据面：三项派生结果里只要有任意一项相同，就说明身份输入中的 source 侧没有真正参与派生，身份退化成单字段。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1399-1404
+
+被取代：无
+
+覆盖：40#425, 40#430
+
+### G.6 同 source 同 token 的重放收敛到同一操作与同一 target
+
+当前裁决：同一 `sourceSessionId` 配同一 `requestToken` 的重放必须收敛到同一个逻辑操作与同一个 target root，不得产生第二个 Team、第二个 Root Session 或第二份成员身份。
+
+重放与跨源共用 token 是相反方向的两条判据，必须同时成立：同源同 token 收敛、异源同 token 分离；任一侧放错都会把「重试」与「串味」混为一谈。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md:1406-1411
+
+被取代：无
+
+覆盖：40#429

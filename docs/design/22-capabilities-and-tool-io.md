@@ -406,3 +406,666 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 - **不存在冻结的工具白名单；工具基线按派生得出，未知工具必须以 `UNKNOWN` 入场并分类**。**当前裁决**：能力面**没有**一份冻结的「应有工具」名单；基线从权威源派生（已批准的宿主 pin、经审查的 Team 注册声明、可信 profile/配置、运行期实测清单），源变化就重新生成期望并产出 diff；**新发现的工具以 `UNKNOWN` 入场且必须被分类**，不得默认放行。理由是不变量式的：同名工具在不同作用域、或同名工具在新一代 Provider 后面，是**不同的执行体**，名单连身份都表达不了。**出处/依据**：`.agents/notes/rejected/EB-ADR-0002-no-frozen-tool-whitelist.md:27-32`（被否提案的裁决本体与其理由）。**被取代版本**：被否决的提案是「维护一份冻结的工具白名单作为安全基线」——否定理由是不变量与身份表达力，不是工作量；否决后保留的 93 条记录降为历史设计种子与到长期编号的导入映射。
 
 - **`team_inspect_config` 的 `operationPermissions` 是独立字段，不是 `effective.permissions` 的别名**。**当前裁决**：参数级权限在 inspect 读面上必须是**独立字段**（实现命名可按现有 contract 风格微调），**不得**让用户或模型把通用 `effective.permissions` 读成参数权威；无该数据时走显式的「缺席」分支，不以空对象冒充。**出处/依据**：`docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:1303`（字段形状与缺席分支见同文件 `:1277-1301`）。**被取代版本**：无——`docs/design/22-capabilities-and-tool-io.md:206` 该工具行只列目标实例、无 guard、同步、已执行，读面契约此前无落点。**同轮补入的第二条**：`ask_user_question` 在 Team 面不是工作单元，也不是拒绝——宿主仍服务该名（`interaction/tool-ask-user` → `ctx.userQuestions`），发货预置里已由 PD-25 移除，Team 面因此没有「向人提问」这条能力；它一旦可达，行为是无限期阻塞调用者（legacy 模式无超时），不写 Team 状态、不产 `user/questions` 事件，所以不得计为一次待决、不得当作 Member 与人之间的往返通道，也不得据此声称一次委派已失败（`docs/plans/memo/ute-p0-20261121/02-SERVING-CENSUS.md:56`、`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:850`、`:975`、`:964`）。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 default-ask 穿透是已知限制且阻断发布
+`team_bash` 在真实 ToolRuntime 加 Guard 隔离组合下的 `default-ask` 穿透是已复现的已知限制：审批请求数为零而函数体已经执行，该状态一律阻断发布。
+
+该断言只覆盖 `team_bash` 这一条已复现路径，不外推到 grep/glob 等其它工具族；本条也不是发布阻断的唯一枚举，矩阵其余缺项各自独立阻断发布。
+出处：docs/plans/active/alpha5-tool-io-governance/ALPHA5-EFFECTIVE-BACKLOG.md:9-13
+被取代：无
+
+### G.2 未知名只丢弃并记降级，不建兼容层
+可禁面观测里不存在的名字只做丢弃并记一条降级事实，不拒绝整行；不得为未知名建立兼容层、兼容引擎或名字映射。
+
+这条边界同时封住"未知即兼容"的扩张：未知名不产生任何执行语义，也不改变其余条目的生效结果。
+出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:195-199
+被取代：无
+
+### G.3 内置工具禁表的作用域与生命周期
+`builtinToolDeny` 的遮罩按 agent 作用域生效，同进程的 sibling agent 不受影响；冷恢复后必须重新施加，dispose 后作用域效果消失，且全过程不修改全局工具注册表。
+
+四条是同一条判据的四个可判定面：作用域不是进程级、恢复不是一次性、销毁必须回收、注册表只读。
+出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:215-221
+被取代：无
+
+### G.4 内置工具禁表是黑名单，不是完整沙箱
+`builtinToolDeny` 是黑名单而不是完整沙箱：未列入禁表的内置工具仍在，被放行工具的 I/O 不受该禁表约束。
+
+因此"禁表已配置"不构成"成员执行面已被隔离"的声明，I/O 上界与执行隔离另由成员天花板与执行面承载。
+出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:223-231
+被取代：无
+
+### G.5 MCP 自带 I/O 不在内置禁表覆盖内
+一个被允许挂载的 MCP 服务器自带的 shell 与文件系统能力不受 `builtinToolDeny` 覆盖，必须经 `mcp` 策略逐服务器另行关闭。
+
+禁表的名字面只含宿主内置工具，MCP 工具名不在其中；把某个 MCP 服务器放进 allow 不表示它的自带 I/O 已被治理。
+出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:225-231
+被取代：无
+
+### G.6 技能目录的四条非目标
+`skills` 的能力面只有目录过滤这一条，不得扩张成持久技能库、远程技能增删改查、技能市场或新的存储子系统。
+
+这四项是范围边界而不是待补项：任何一项成为实现选择都超出该字段的设计语义。
+出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:754-763
+被取代：无
+
+### G.7 MCP 通配 allow 在初始授予里原样保留
+`capabilities.mcp` 的 `allow(['*'])` 在初始授予里按通配原样保留，初始化阶段不得展开为当时的服务器清单；实际可挂载集合仍由 configured supply 与耐久策略视图求交决定。
+
+把通配在初始化时快照成清单，等于把"当时存在"写成"永久允许"，所以通配的原样保留是判据而不是优化。
+出处：docs/plans/finished/MCP_BLUEPRINT_INITIAL_GRANT_FIX_PLAN.md:238-240
+被取代：无
+
+### G.8 初始 MCP 授予单源派生，读面与挂载一致
+`team_inspect_config`、activation step 8 与成员挂载 glue 必须共用同一份初始 MCP 授予派生语义，三条路径不得各写一套。
+
+读面的 `effective.mcp` 必须与实际挂载的服务器集合逐项一致：已挂载的服务器不得显示成 `unspecified` 或 `deny`，该不一致是产品可见缺陷。
+出处：docs/plans/finished/PR23_MCP_INITIAL_GRANT_REVIEW_FIX_GUIDE.md:187-195，:262-269
+被取代：无
+覆盖：47#51, 47#70
+
+### G.9 授予绑定 artifact 身份与新鲜度
+一条 artifact 读授予绑定 locator、目标身份摘要与版本摘要；签发时与每次使用授权时都重新 resolve 并 stat 目标，身份或版本不符即判 `inactive`。
+
+文件被删除、被重写、目标被替换或 locator 非普通文件一律使授予失效；archive 转 dormant、restore 转 active、disposed 转终态归成员生命周期语义，本篇不重复该组判据。
+出处：docs/plans/finished/PR26-supplemental-fix-guide.md:487-498，docs/plans/finished/architecture-strict-read-core-spill.md:246-273
+被取代：无
+覆盖：49#134, 49#135
+
+### G.10 授予语义只有一个所有者
+`ArtifactReadGrant` 的有效性判定只有一个所有者，即 Team 侧的 artifact 读授予权威；其他组件只消费其结论，不得各自重新解释一份授予是否有效。
+
+存在第二套解释即出现两个真值来源：同一份授予在读回路径与治理读面上会得到不同结论。
+出处：docs/plans/finished/architecture-strict-read-core-spill.md:155-169
+被取代：无
+
+### G.11 授权时点复核与失效闭集
+每次授权读回都必须重新 resolve 并 stat 目标，与授予记录的身份摘要比对；比对不符即判 `inactive`，不得凭记录或缓存直接放行。
+
+失效情形是闭集五种：文件被删除、被替换、被重写、同路径复用而摘要不符、目标非普通文件，五种一律 fail closed。
+
+上游清理删除文件后 fresh stat 必须失败并直接判 `inactive`；同路径文件被替换导致版本摘要不匹配时授予立即失效，不得因路径相同而复用旧授予。
+出处：docs/plans/finished/architecture-strict-read-core-spill.md:265-273，:414-420
+被取代：无
+覆盖：62#67, 62#69, 62#108, 62#110
+
+### G.12 授予永久记录，有效性每次重判
+授予事实永久记录、永不删除；"有效"是每次使用时的重新判定，不是记录里的状态位。
+
+放行需四个条件同时成立：同一主体、生命周期未终止、当前身份与新鲜度匹配、无更高优先级 deny；缺一条即不成立。
+出处：docs/plans/finished/architecture-strict-read-core-spill.md:285-292
+被取代：无
+覆盖：62#75, 62#76
+
+### G.13 后端重启后只从耐久事实重建
+后端重启后授予注册表只从耐久事实重建，且每次授权前重新 resolve 并 stat；内存注册表不得跨进程沿用。
+
+重建只恢复记录，不恢复"已放行"的结论：重启本身不改变任何一条授予的有效性判定。
+出处：docs/plans/finished/architecture-strict-read-core-spill.md:430-432
+被取代：无
+
+### G.14 身份与新鲜度只取自宿主文件系统面
+授予身份只取自 DSH `fs` 面的解析结果，新鲜度只取自 DSH 的 `FsVersion`；Team 侧不得自造身份或新鲜度 token，也不得解析宿主路径格式。
+
+这两条是授予不可伪造的前提：自造的摘要无法与执行面读到的对象对应。
+出处：docs/plans/finished/architecture-strict-read-core-spill.md:436-445
+被取代：无
+
+### G.15 非文件系统 spill 后端一律 fail closed
+非文件系统 spill 后端一律 fail closed：不签授予、不呈现可读 locator；后台 shell 的 spill 恢复可整体推迟，不得为它解析宿主的 job 输出文本。
+
+"推迟"只免除该条链路，不放宽已发货路径上的授予与复核义务。
+出处：docs/plans/finished/architecture-strict-read-core-spill.md:466-472
+被取代：无
+
+### G.16 spill 来源是闭集，新增来源不得被默认臂吞掉
+spill source 是闭集：未登记的 source 臂必须以带类型错误拒绝，不得被默认分支静默当作既有来源；耐久授予必须无损记录来源。
+
+新增来源时同步补齐授予侧镜像与序列化并保留穷尽检查，任一环节缺省即等于给未登记来源发放通行证。
+出处：docs/plans/finished/dsh-agent-team-0.1.7-rc.1-upgrade-plan.md:656-662
+被取代：无
+
+### G.17 配置读面的模型单元必须反映有效模型
+模板声明了 `modelPreference` 时，`team_inspect_config` 的模型单元必须显示该有效模型，不得显示调用方的 `staticModel` 或 `unspecified`。
+
+取值为完整路由，来源标 template static；模型单元必须同时反映 override 与 pending 语义，与 action-router 的当前/下一请求契约一致。
+出处：docs/plans/finished/PR30-model-preference-review-supplement-fix-guide.md:605-611，:664-675，:706-720
+被取代：无
+覆盖：52#183, 52#204, 52#222
+
+### G.18 模板模型授予只有一条权威链
+模板的 `modelPreference` 必须铸成 template 层的 model 策略值，并复用唯一一套六层解析器；禁止第二套模型优先级机制。
+
+唯一权威链是：绑定蓝图的模板 `modelPreference` → template 策略值 → 六层解析 → 真实请求与投影；链上任一段缺失即断链，不得用另一条旁路补齐。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:178-196，:266-303，:339-343
+被取代：无
+覆盖：69#55, 69#83, 69#84, 69#246
+
+### G.19 真实请求与投影必须同值
+同一次模型解析结果必须同时喂真实模型请求与 `effectiveConfig` 投影；真实请求用模板模型而读面显示 `unspecified` 或继承 `staticModel` 的状态不合格，不得进入合并。
+
+两个消费者读同一份解析结果，是"读面可信"的最低条件；分别求值会产生两套真值。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:220-233，:266-303
+被取代：无
+
+### G.20 staticModel 只是部署兜底，不是角色模型
+`config.staticModel` 的唯一职责是所有策略层都未给 model 时的消费侧兜底，它不属于 Team 策略层，也不冒充角色模型。
+
+`unspecified` 回落到 baseline `staticModel` 的规则保留不改；替换点只发生在模板给出 `modelPreference` 时，来源改为 template。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:305-315，:850-862
+被取代：早期"全局模型即角色模型"的读法，已作废。
+覆盖：69#85, 69#86, 69#87, 69#88, 69#244
+
+### G.21 模板模型的 provenance 与禁止伪造
+模板模型授予的 provenance 恒为 `layer=template`、`origin=static`、`recordId=null`。
+
+不得为模板模型合成 durable override 或伪造 `recordId`，否则账本会把一次静态授予假报成运行时治理变更。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:345-372
+被取代：无
+覆盖：69#100, 69#101
+
+### G.22 模板模型必须在首个模型请求之前安装
+`team_delegate` 新建成员在首个模型请求之前已装好模板模型，这是验收判据：首轮请求就用模板模型，第二轮才对即不合格。
+
+新成员 setup 与模型安装的次序因此是可判定项，不是实现细节。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:400-412
+被取代：无
+覆盖：69#111, 69#112
+
+### G.23 三个创建与续作工具没有 model 入参
+`team_create_member`、`team_delegate`、`team_follow_up` 的入参没有 `model` 字段；成员模型只能来自绑定蓝图与策略层。
+
+若允许调用方按次传模型，同一模板的实例会变成 caller supplied model，绑定蓝图的静态权威被破坏。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:374-400，:1306-1313
+被取代：无
+
+### G.24 待决控制列表带一个有界 limit 参数
+`team_list_pending_control` 的可选参数 `limit` 为整数，缺省 50、下界 1、上界 100；越界或非整数按参数错误拒绝，不得静默截断。
+
+该工具的必需参数仍为无，`limit` 不改变其同步只读语义；条数超过 `limit` 时按 `requestSequence` 确定性截断并在返回体里标记 `truncated`。
+出处：docs/plans/finished/dsh-agent-team-c1-leader-approval-repair-plan.md:203-225，:229-253，:849
+被取代：无
+覆盖：67#73, 67#75
+
+### G.25 `modelPreference` 是 `model` 单元的模板静态值
+
+**当前裁决**：模板的 `modelPreference` 就是解析器 `model` 单元在 Team 值层的 `template/static` 候选值；`staticModel` 不是与它并列竞争的另一个候选，只在 `model` 单元确实为 `unspecified` 时才作为部署回退。
+
+反例：把 `modelPreference` 当成对 `staticModel` 的覆盖，等于凭空造出一个不属于任何优先级层的隐式 precedence；已被显式指定过的单元不得在求值后被部署回退替换。
+
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:2444
+被取代：无
+覆盖：69#715
+
+### G.26 耐久 deny 命中 `model` 单元即无模型
+
+**当前裁决**：模板静态模型与耐久 deny 落在同一个 `model` 单元上比较时，耐久 deny 所在层高于 `template` 层，命中后的结果是该单元无值（denied），模板的静态模型不得作为回退被重新取用。
+
+该 deny 的层归属是 Team 六层值序中高于 `template` 的持久层，不是 `template` 层内部的另一条规则，也不是「模板值为空时才生效」的兜底；它是同一单元上一次按层序分出胜负的比较，胜出后的无值状态不因部署回退而被填回。
+
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1560-1566
+被取代：无
+覆盖：69#443
+
+### G.27 `team_send_message` 的 effect 是跨 agent 执行触发
+
+**当前裁决**：`team_send_message` 在工具 effect 分类里属于「跨 agent 执行触发」，不属于纯协调：一次成功投递会把输入交给接收方并在接收方独立跑一个模型回合，因此它按执行触发计，不享受纯协调动作的豁免。
+
+结果形态 `delivered` 只表达投递这一结果，不表示接收方未被唤醒；把它读成纯协调，会使恢复与审批语境下的消息绕开 `delegate` / `follow-up` 同级的审查。
+
+出处：docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:556, docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:566-574, docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:591
+被取代：无
+覆盖：70#158, 70#170
+
+### G.28 能力状态由五层闭集组成
+
+**当前裁决**：一项能力的运行状态由 Policy / Requirement / Supply / Readiness / Materialization 五层组成，五层是闭集且逐层取值固定：Policy 为 allowed | denied，Requirement 为 none | optional | required，Supply 为 configured | missing，Readiness 为 unknown | reachable | unreachable（每次观测附 source、observedAt、reason），Materialization 为 not-applicable | pending | mounted | failed。
+
+五层不得合并成单一 `available` 布尔值：把「可达」与「可挂载」折成一个值，会丢掉「服务可达但本 agent 挂载失败」这一整格，也会让准入判定无法区分未探测与探测失败。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:275-295
+被取代：无
+覆盖：73#67
+
+### G.29 cold member 的未知就绪与不适用物化是健康态
+
+**当前裁决**：cold member 的 `Readiness=unknown` 且 `Materialization=not-applicable` 是健康状态，不进阻断集合，不得据此阻断 Team 准入或该 member 的普通回合。
+
+unknown 只表示尚未探测，不表示不可达；把未知读成不可达，会把每个尚未唤醒的 member 都判成故障。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:297-307
+被取代：无
+覆盖：73#69, 73#70
+
+### G.30 挂载失败与就绪分离
+
+**当前裁决**：服务本身可达（`Readiness=reachable`）但 Agent-local 挂载失败时，状态是 `Materialization=failed`，与不可达分开建模：该 applicable work boundary 被阻断，而服务不被判成不可达。
+
+optional 服务在运行中不可达时按 degraded 处理而不是全局阻断；两类失败的原因必须分别记录，不得合并成一个「不可达」结论。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:309-331
+被取代：无
+覆盖：73#72
+
+### G.31 MCP 逐服务器独立收敛，失败不回滚健康项
+
+**当前裁决**：MCP 收敛按服务器独立进行，每个服务器各自得到 mount 或 failed；某个 optional 服务器失败不得卸载其他已健康的服务器，也不得把整组回滚。
+
+失败只记录在该服务器自己的失败位上，requiredness 由需求方在 applicable boundary 判定，不由收敛过程推断。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:272-279, docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:337-349
+被取代：无
+覆盖：73#82
+
+### G.32 MCP 失败重试：边界触发、有界冷却、恢复解块
+
+**当前裁决**：失败服务器的重试由 setup 与 request boundary 自动触发，采用有界冷却/退避；manual recheck 可显式触发并绕过普通冷却；恢复成功后下一个 boundary 自动解除阻断。
+
+retry 状态是 ephemeral、不落耐久存储，耐久面只写每次重要 attempt/result 的 capability 事件；自动重试不是无限重试，冷却有界且不改变该服务器当前 failed 的可见性。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:281, docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:360-366
+被取代：无
+覆盖：71#103, 73#84
+
+### G.33 `ObservedPersonaKind` 是四值闭集
+
+**当前裁决**：`ObservedPersonaKind` 是四值闭集 `absent | standard | complete | unresolved`，越界值 fail closed，不得被容错成最接近的已知值。
+
+四态表达的是观测结果而不是需求；`unresolved` 是其中独立的一态，不能折算成 `absent`，也不能与 `complete` 互相替代。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:444, docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:429-432
+被取代：无
+覆盖：71#168, 72#118
+
+### G.34 preset id 不推出 persona kind
+
+**当前裁决**：preset id 不推出 persona kind；persona kind 只能由观测得出，preset 名字不得作为 kind 的判据。
+
+preset id 与 persona kind 之间没有映射表；由 id 反推 kind 会在 preset 组合变化时产生假阳性，且该结论无法回溯到任何观测事实。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:432-436
+被取代：无
+覆盖：71#164
+
+### G.35 `unresolved` 用 typed 的 host/probe failure 表达
+
+**当前裁决**：`unresolved` 必须由 typed 的 host/probe failure 表达，不得折算为普通 incompatibility，也不得用同一个 `available=false` 同时表示「观察到该 kind」与「不兼容」。
+
+这两种含义一旦共用同一个否定值，下游就无法区分「基底确实不合」与「这次没求出来」，恢复后也无法判断状态是否应当改变。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:434, docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:444
+被取代：无
+覆盖：72#119
+
+### G.36 persona kind 求值先消费已求值组合，求不出即 fail closed
+
+**当前裁决**：persona kind 的求值顺序是先消费 DSH 已求值后的 effective composition；求不出时一律 `unresolved` fail closed，禁止把条件 disabled 当作 enabled 从而得出 `standard`。
+
+把动态 disabled 猜成 standard 会产生 false OPEN，这比一个明确的 unresolved 更危险：前者会声称一个并不存在的兼容基底已经就位。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:436-440, docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:271
+被取代：无
+覆盖：72#121
+
+### G.37 能力探测固定三态
+
+**当前裁决**：能力探测的输出是 `probe(type, name) → unknown | reachable | unreachable` 三态闭集；`unknown` 不得折算为 `unreachable`，每次观测携带 source、observedAt 与 reason。
+
+探测结果不是挂载结果：reachable 只说明服务可达，是否挂载由 Materialization 单独回答。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:458-469
+被取代：无
+覆盖：72#126
+
+### G.38 capability-runtime 物化状态是 ephemeral
+
+**当前裁决**：capability-runtime 的当前状态（policy / supply / readiness / materialization）是 ephemeral，重启后一律回到 unknown，只能由耐久事件历史回溯，不得当作可从存储读出的当前事实。
+
+耐久的是 `capability-runtime-event` 序列而不是状态快照；把 ephemeral 状态写进耐久存储会制造一份必然漂移的第二权威。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:473-488
+被取代：无
+覆盖：72#134
+
+### G.39 persona 观测的五条基准
+
+**当前裁决**：persona 观测有五条基准：`ptc` 观测为 `standard`（composable 基底）、`minimal` 观测为 `complete`、无 persona 观测为 `absent`、动态求值失败观测为 typed `unresolved`、实际挂载的 preset 必须与观测所用的基底同源。
+
+挂载与观测不同源时，报告里的 kind 描述的不是实际跑起来的那套基底，该观测不得用于准入判定。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:534-542
+被取代：无
+覆盖：72#150
+
+### G.40 Required 与 Observed 分列，共用同一观测来源
+
+**当前裁决**：`RequiredPersonaKind` 与 `ObservedPersonaKind` 是两个分立的枚举，不得合并；preflight、post-create、actual mount 与 persona overlay 共用同一观测来源；当前目标团队只推荐 `standard` 作为 required 值。
+
+若将来要支持 `absent` / `complete` 作为 required 值，必须先有独立裁决与兼容矩阵，不能复用现有否定值来表达。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:763-778, docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:444
+被取代：无
+覆盖：72#216
+
+### G.41 宿主 MCP 配置契约：保留 legacy 单 server，`mcpServers` 为规范输入
+
+**当前裁决**：宿主配置同时接受 legacy `mcpServer`（单服务器，可为 null）与规范输入 `mcpServers`（0..N），legacy 字段保留不删，`mcpServers` 是新建配置的唯一规范形态。
+
+保留 legacy 不等于保留两套语义：旧字段在配置边界被归一化成规范形态，之后全链路只有一套输入。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:185-204, docs/plans/finished/multi-mcp-quick-fix-plan.md:244-251
+被取代：无
+覆盖：81#49
+
+### G.42 MCP 供给归一化只在配置边界做一次
+
+**当前裁决**：MCP 供给在 host config boundary 一次性归一化：有 `mcpServers` 就用它；否则 `mcpServer` 对象包成单元素数组；`mcpServer: null` 与两者都缺省都归一化为空数组。
+
+归一化只做一次；下游任何读取点不得再各自解释两套字段，否则同一份配置会在不同路径上得到不同 server 集合。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:206-222
+被取代：无
+覆盖：81#53
+
+### G.43 双字段并存是配置歧义，fail closed
+
+**当前裁决**：`mcpServers` 与非 null `mcpServer` 同时存在即配置歧义，fail closed 并给出 `TEAM_PLUGIN_CONFIG_INVALID`（ambiguous MCP configuration），不得建立「谁覆盖谁」的隐式 precedence。
+
+理由是任何第二套 precedence 都会让同一份配置在不同读取点得到不同的服务器集合；歧义必须在配置校验阶段结案，不留给运行期猜。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:224-231
+被取代：无
+覆盖：81#55, 81#57
+
+### G.44 `mcpServers` 的字段形状与校验
+
+**当前裁决**：`mcpServers` 必须是数组；每项必须是 `{name: string, port: number|null}`；`name` 非空且在同一配置内唯一；`port` 不要求唯一；空数组合法并明确表示无 MCP。
+
+同一配置内 name 必须唯一，因为 serverName 同时是 MCP 工具命名空间与权限词汇的身份，重名会让两个不同的执行目标共用同一个身份。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:233-242
+被取代：无
+覆盖：81#59, 81#60
+
+### G.45 同一配置内重名 server 在校验阶段拒绝
+
+**当前裁决**：同一 `mcpServers` 列表里出现同名 server 是配置错误，在 host config validation 阶段 fail closed，不得靠「后者覆盖前者」或「两个都挂」处理。
+
+policy identity 与 tool namespace identity 都是 serverName；同名并存会产生不可判定的策略与工具目标，因此拒绝是唯一的确定结局。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:956-973
+被取代：无
+覆盖：81#265, 81#266, 81#267, 81#269
+
+### G.46 legacy 单 server 归一化为单元素集且行为不变
+
+**当前裁决**：legacy 单 server 配置归一化为 `configured={A}`，其行为与旧配置逐项相同，不因引入多服务器输入而改变。
+
+legacy 兼容的判据是「零行为差异」；需要保持的回归用例是旧配置照常挂载同一个 server，而不是新路径上的近似等价。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:910-926
+被取代：无
+覆盖：81#253
+
+### G.47 边界收敛次序：先撤后挂，失败只回滚本轮新增
+
+**当前裁决**：一次边界收敛的次序是先卸下不在目标集里的已挂服务器，再逐个挂载新增服务器并记入本轮 temporary 集；任一新增失败只回滚本轮新增，不恢复刚刚因 deny 撤下的服务器；全部成功后才把本轮新增提交进 state。
+
+反之先挂后撤时，若 B 启动失败，已被新 policy deny 的 A 会继续暴露；因此撤销不再允许的能力优先于新增，这是安全次序而不是效率取舍。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:392-404, docs/plans/finished/multi-mcp-quick-fix-plan.md:414-425
+被取代：无
+覆盖：81#108, 81#114, 81#115
+
+### G.48 MCP 激活失败的事务性
+
+**当前裁决**：MCP 激活失败是事务性的：setup/boundary 整体失败，本轮新建的挂载全部回滚，不留 partial 挂载集；策略已 deny 的服务器即使新目标激活失败也必须保持移除，该 request 不执行。
+
+「已 deny 者必须移除」与「本轮新增不成 partial」是同一次失败下的两条并行义务，前者优先：不得为了保持挂载集完整而让已撤销的能力继续暴露。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:1024-1041, docs/plans/finished/multi-mcp-quick-fix-plan.md:1043-1057
+被取代：无
+覆盖：81#289, 81#293
+
+### G.49 `port=null` 的作用域限于被选中的 server
+
+**当前裁决**：配置残缺的作用域限于被策略选中的服务器：未被选中的服务器即便 `port=null` 也不得让 setup 失败；被选中的服务器 `port=null` 时 setup/boundary fail closed，且错误必须点名该服务器。
+
+一个未被使用的坏 server 不得阻断所有成员；反过来，被真正选中的服务器缺少可用端口时也不能被静默跳过。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:1061-1089
+被取代：无
+覆盖：81#300, 81#303, 81#304
+
+### G.50 MCP 供给清单不进 TeamDomain 耐久存储
+
+**当前裁决**：`mcpServers` 供给清单是宿主配置而不是 Team 领域数据：它不进 TeamDomain 耐久存储，也不引起 schema 或 contracts 版本变更。
+
+存储边界的判据是「谁拥有这份事实」：供给清单的权威在宿主配置面，Team 侧只有由策略与耐久决策派生出的挂载结论。
+
+出处：docs/plans/finished/multi-mcp-quick-fix-plan.md:1301-1311
+被取代：无
+覆盖：81#375
+
+### G.51 static 模板条目只认精确服务器名，`*` 只属于耐久治理层
+
+**当前裁决**：static 模板条目只认精确服务器名，`*` 只存在于耐久 MCP facet / 治理单元并表示治理层的通配；两层不得互相解释，治理解释不得回填成 static 授予来源。
+
+因此在 static 层写 `items: ["*"]` 不表示「允许所有 MCP」，它只是按精确成员关系找不到任何服务器的字面名。
+
+出处：docs/plans/finished/pr16-multi-mcp-bounded-followup.md:208-227
+被取代：无
+覆盖：82#72
+
+### G.52 legacy 模板不施加 static MCP 门
+
+**当前裁决**：legacy 模板（`capabilities` 整块缺席）不施加 static 模板 MCP 门；模板侧初始授予为空只表示没有模板层授予，挂载与否完全由耐久 MCP 决策单独决定，不做模板侧求交。
+
+按「无模板授予即不挂」读，会在 legacy 模式下错误地把所有 MCP 关掉；selective 模板则相反，`capabilities.mcp` 参与 static 过滤，两种模式的挂载判据不同。
+
+出处：docs/plans/finished/pr16-multi-mcp-bounded-followup.md:273-301, docs/plans/finished/pr16-multi-mcp-bounded-followup.md:313-318
+被取代：无
+覆盖：82#90
+
+### G.53 legacy 模式的 MCP 挂载判据
+legacy 模式下蓝图不施加 static template MCP 门：`capabilities` 整块缺席时，一个 MCP 服务器是否挂载只由耐久 MCP 策略视图决定。
+
+该形态是既有兼容行为，求交里没有模板侧那一半参与，因此不得把 selective 模式的两条件判据套到 legacy 上。
+
+出处：docs/plans/finished/pr16-multi-mcp-bounded-followup.md:295-300
+
+被取代：无
+
+### G.54 动态来源的隔离与签发权威
+动态来源在被发现时一律记为 UNKNOWN / NOT_VERIFIED 并禁止执行；只有既有授权配置权威可以签发不可变的来源准入记录，Family、Registry 与 Kernel 都不得自行提升来源状态。
+
+准入记录只是来源准入证据，不替代每次调用自己的授权链。
+
+出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:228
+
+被取代：无
+
+### G.55 准入记录的绑定字段与凭据禁则
+每条动态来源准入记录必须绑定来源 id/digest、服务器/端点或包身份、Provider digest、native names、Scope/Profile、contract 版本、允许的 capability 集合、审批主体与时间、依据证据 digest、有效期/策略代际、记录版本与撤销状态，且不得写入明文凭据。
+
+缺任一绑定字段的记录视为未签发，不得作为放行依据。
+
+出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:230
+
+被取代：无
+
+### G.56 动态来源的晋级、失效与撤销顺序
+动态来源的晋级顺序固定为：发现并隔离 → 核验来源/契约/Provider/Host seam → 由授权配置权威签发记录 → Registry 校验 digest 并产出只读候选视图 → 每次执行仍走原授权链；来源、Provider、Scope、Profile、contract 或 Host pin 变化时旧记录不自动沿用，必须使缓存与 Registry 视图失效并重新验证。
+
+撤销顺序固定为：阻断新 dispatch 并标记来源撤销 → 递增相关 generation/revocation epoch → 使旧缓存、Binding 与未消费 Grant 失效 → 按 Provider 能力 drain/cancel 在途调用 → 确认真实终态或记录 UNCERTAIN；重新启用必须有新版本记录，Family 不得自行提升、延期、复制或撤销准入。
+
+出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:232, :234
+
+被取代：无
+
+### G.57 MCP 失联的两级恢复所有权
+MCP 的短掉线由上游 supervisor 在自身重连预算内自恢复，本仓在该窗口内不重建 fiber、不判定失联；只有上游明确 exhausted 且公开工具面撤销构成 confirmed loss 之后，才由本仓接管。
+
+接管顺序固定为 BLOCK 必需工作 → 退役 exhausted supervisor → 进入插件 cooldown → 后续边界重新 materialize；在上游自愈窗口内先行接管属于越权。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:14-20, :300-326
+
+被取代：无
+
+覆盖：85#5, 85#101, 85#102
+
+### G.58 MCP 失联状态机与同一请求边界的 fail-closed
+MCP 失联按 mounted → reconnect grace → confirmed loss → unreachable → BLOCK → 退役 exhausted fiber → cooldown → remount 单向推进；confirmed loss 在当前请求边界内就把 required MCP 判为 BLOCKED，同一 boundary 内不得因 reconcile 重新挂载把故障洗掉。
+
+grace 耗尽前不得跳过中间态直接判死；cooldown 在同一 boundary 内阻止 remount，重挂只发生在后续边界。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:16-20, :328-365, :619-638
+
+被取代：无
+
+覆盖：85#6, 85#95
+
+### G.59 readiness 不得以 fiber 存在为据
+MCP readiness 不得以 fiber 存在或 fiber 槽位仍在为证据；fiber 存在只证明曾经 materialize 且尚未被主动 dispose，不证明 connection generation 仍 connected，stale positive 期间 required gate 不得据此放行。
+
+readiness 只能由该 Agent 公开工具面上的能力见证判定；这是公开 seam 的观测上限，不是可由内部状态读取绕开的缺口。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:74-88, :90-108
+
+被取代：无
+
+覆盖：85#18, 85#21, 85#27
+
+### G.60 能力见证书的观察对象
+MCP 能力见证的观察对象是该 Agent public tool surface 上 `mcp__<serverName>__*` 的名字集合，经 `ctx.tools.schemas` 这一公开读面取得，不得读取 ToolRuntime 私有 map、fiber 内部字段或 upstream 私有实现。
+
+名字集合为空只说明当前公开面没有该服务器的工具，是否构成 confirmed loss 由见证门与有意移除标记共同裁定。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:159-182, :447-467
+
+被取代：无
+
+覆盖：85#55
+
+### G.61 能力面见证的命名层级与禁用名
+检测对象是上游 supervisor 确认不可恢复后模型可见的 MCP capability surface 是否仍在；它是 capability-level witness 而不是 transport-level truth，因此不得命名为 transportConnected、socketAlive 或 connectionLiveness，可用名为 publicToolSurfacePresent、confirmedCapabilityLoss、mcpOperationalWitness。
+
+该判词只描述能力面是否在场，不得被读成连接存活证明。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:188-210
+
+被取代：无
+
+覆盖：85#58, 85#60, 85#65
+
+### G.62 能力面见证的四条并列判据
+见证体系只报能力面事实，并同时守四条：只报 capability witness 不报 transport liveness；grace 窗口内允许 readiness 判为 reachable；confirmed loss 必须回收 exhausted fiber；主动移除不得报成 runtime loss。
+
+四条缺一即会把观测上限读成故障，或把有意卸载读成事故。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:188-210, :212-239, :241-276, :278-294
+
+被取代：无
+
+覆盖：85#57
+
+### G.63 grace 窗口内的乐观可用性是须披露的观测上限
+在 grace 窗口内允许 readiness 判为 reachable，这是公开 seam 的观测上限而非实现缺陷，必须被接受并在对外表述中如实披露。
+
+重连 backoff 的累计值不是 wall-clock 上界，不得据此承诺“必然数秒内检出”。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:39, :212-239
+
+被取代：无
+
+覆盖：85#66, 85#73, 85#75
+
+### G.64 confirmed loss 后的回收义务
+confirmed loss 后必须同时完成回收：dispose 旧 exhausted fiber、删除 fiber 槽位、把 materialization 标为 failed 并启动插件 cooldown；否则上游不再重试而插件因槽位仍在也不重挂，该服务器成为永久死槽。
+
+只把 readiness 改成 unreachable 不算完成回收。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:241-276
+
+被取代：无
+
+覆盖：85#76, 85#77
+
+### G.65 有意移除与 runtime loss 的区分
+policy deny、team teardown、agent close 与正常 reconcile dispose 属有意移除，必须标记为 intentional removal，不得产生 capabilityLost、mount-failed 或 runtime-loss 遥测；policy allow → deny 只产生 policy-driven unmount。
+
+以下三种情形同样不得产生 runtime-loss 遥测：正在 closing、该服务器已被标为有意移除、该服务器已不在当前 policy target set。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:278-294, :547-588
+
+被取代：无
+
+覆盖：85#87, 85#155, 85#161, 85#165
+
+### G.66 零工具服务器的见证门
+只有曾观测到至少一个该服务器工具（everToolBearing）时，整个 server-qualified 工具面消失才可以被判为 confirmed loss；成功挂载后就是零工具的服务器，其 live-disconnect 判断显式降级为 observation unavailable / unknown，不得把零工具解释成 transport dead。
+
+支持 resource-only MCP 需要独立的 readiness strategy，不在本条内靠猜测扩展。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:469-495
+
+被取代：无
+
+覆盖：85#134, 85#140, 85#141
+
+### G.67 MCP readiness 的四态判定表
+MCP readiness 按四支判定：无成功 fiber 或当前 materialization 失败时沿用现有状态；有 fiber、有见证且工具面非空为 reachable；有 fiber、有见证、工具面为空、非有意移除且服务器仍在 policy target set 时为 unreachable，reason 为 `MCP_PUBLIC_TOOL_SURFACE_WITHDRAWN`；有 fiber 但无见证为 unknown。
+
+unreachable 只在 readiness 三态域内使用，不得借用准入四态的词汇；无见证时不得伪造该判词。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:519-543
+
+被取代：无
+
+覆盖：85#143, 85#146
+
+### G.68 generic readiness 域的三态与 adapter 分层
+readiness domain 只认 unknown / reachable / unreachable 三态，`ctx.tools` 的细节留在插件 adapter 内，generic readiness domain 不得直接依赖 DSH ToolRuntime；插件自有 reason code 不得伪装成 upstream error code。
+
+fiber 槽位、工具名前缀与 Cordis scope 都不得泄漏进 generic domain types。
+
+出处：docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md:642-682
+
+被取代：无
+
+覆盖：85#182, 85#185, 85#189, 85#192
+
+### G.69 builtinToolDeny 遮蔽的是继承工具
+`builtinToolDeny` 的作用面是继承来的工具：被列出的继承工具从该 Agent 的模型可见面上消失（遮蔽），未列出的 base 工具不受影响，团队工具不受该禁表影响——团队工具只能由 `capabilities.teamTools` 的声明移除。
+
+遮蔽（模型看不到）与判定面的拒绝执行不是一回事：本禁表命中的继承工具不在该 Agent 的模型可见面上，而判定面的拒绝以工具仍然可见为前提，两者不可互换。
+
+出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:647-658
+
+被取代：无
+
+覆盖：31#181, 31#182
+
+### G.70 team_list_pending_control 的可选 limit 契约
+`team_list_pending_control` 的可选参数 `limit` 是整数 1..100，缺省 50；越界或非整数按参数错误拒绝，不静默截断。
+
+完成报告里出现过的 1..50 是错值，不构成第二版契约。
+
+出处：docs/plans/finished/pr20-c1-final-closure-task.md:599-604, :609
+
+被取代：无
+
+覆盖：83#168, 83#171
+
+### G.71 工具 Schema 无文件或网络参数不等于无 I/O
+工具 Schema 中没有文件或网络参数不等于该工具没有 I/O；`present` / `skill` / `goal` 一类工具按实际 tool/service 轨迹归类为受控 FS 或具名 trusted-host delegation，无 I/O 声明的工具必须给出实际轨迹分类，缺分类按 UNKNOWN 不放行。
+
+调用授权仍走 Alpha.4；不得因模型面“无文件参数”就假设工具没有读取用户文件。
+
+出处：docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:248-251
+
+被取代：无

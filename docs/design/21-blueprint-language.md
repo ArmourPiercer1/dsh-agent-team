@@ -430,3 +430,70 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
 
 - **`modelPreference`「在场但畸形」必须与「字段缺席」后果不同**。**当前裁决**：字段**缺席**时这一次调用跳过模型参数、保留会话当前模型；字段**在场但畸形**时必须真正失败（typed / runtime error，`INVALID_TEMPLATE_MODEL_PREFERENCE`），**绝不能**与缺席一样返回 `undefined` 后静默回落静态默认模型。**出处/依据**：`docs/plans/finished/PR30-model-preference-review-supplement-fix-guide.md:16`、`:106-109`、`:157`。**被取代版本**：无——`docs/design/21-blueprint-language.md:169` 只规定作者侧「`modelPreference` 若出现必须是合法模型令牌」，把畸形当成校验问题，没有规定运行期后果；本条把「无静默回退」这条产品承诺落到模型面上。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 requirement 只接受可真实 probe 的闭合六域
+**当前裁决**：`requirements` 的 `domain` 取值是闭合六域——`tools`、`skills`、`MCP servers`、`model/provider routes`、`persona/runtime-context compatibility`、`Team structural runtime capabilities`，每个域都必须是运行时能真实 probe 的对象；未知 domain 是蓝图校验错误（typed 拒绝），不得忽略，也不得降级为警告。
+不可 probe 的域即使名字看似合理也不得写进蓝图；requirement 只表达「环境必须满足什么」，不表示「请 Team plugin 自动安装这个 capability」。
+出处：docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1910-1923
+被取代：无
+覆盖：34#562, 34#563, 34#564
+
+### G.2 两级 requirement 各自约束自己的 normal work
+**当前裁决**：Team 级 requirement 只约束整个 Team 的 normal work，模板级 requirement 只约束该角色或该模板的 normal work，两级不得互相替代。
+v1 读取视角把模板 requirements 视为空，是该代读取器的既定语义，不改变两级各自约束自己 normal work 的分工。
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:205-216
+被取代：无
+覆盖：71#77
+
+### G.3 `modelPreference` 同时接受裸 model 与全限定路由
+**当前裁决**：`modelPreference` 的合法集合是 `model`、`provider/model`、`provider/model/with/additional/slashes` 三形式，裸 model 是一等受支持写法，不是遗留错误或待废弃形式；空串、前导 `/`、尾随 `/`、含空白的值均为非法。
+把 schema 收窄为只接受 `provider/model` 会改变既有蓝图的可解析性，属破坏既有蓝图的裁决变更，须另立裁决。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:416-494，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1370-1397
+被取代：无
+覆盖：69#116, 69#117, 69#125, 69#133, 69#134
+
+### G.4 全限定路由只在第一个 `/` 处切分
+**当前裁决**：值含 `/` 时，首个 `/` 之前整体是 provider、之后整体是 model，两段都必须非空，第二个及后续 `/` 属于 model 字符串，例如 `qiyuan-self/qwen3.8-27b` 解释为 provider=`qiyuan-self`、model=`qwen3.8-27b`，`openrouter/meta/llama-x` 解释为 provider=`openrouter`、model=`meta/llama-x`。
+按末个 `/` 或按通用路径规则切分会得到不同的 provider，因此不得改用后两者。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:422-435，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:460-494，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1474-1487
+被取代：无
+覆盖：69#119, 69#120, 69#121, 69#420
+
+### G.5 裸 model 的 provider 只由部署基线补齐，且解析期不改写原值
+**当前裁决**：裸 model 解释为 provider=`config.staticModel.provider`、model=该裸值，provider 只取部署默认 provider，不从模板、实例或运行时上下文推断或继承。
+解析阶段保留作者写入的原值，补全发生在派生出模型路由的时点；字段缺席不同于裸值，缺席是跳过模型参数并保留会话当前模型，裸值则明确指名部署默认 provider 下的某个 model。
+出处：docs/plans/finished/PR30-model-preference-review-supplement-fix-guide.md:678-696，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:437-462，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1380-1386
+被取代：无
+覆盖：52#213, 69#124, 69#126, 69#127, 69#128, 69#387
+
+### G.6 已声明的 provider 不被部署基线覆盖
+**当前裁决**：全限定路由里的 provider 原样保留，部署基线只在 provider 缺失时补齐，不得覆盖已给定值；全限定写法允许跨 provider 路由，因为 Team 只声明使用宿主的哪条路由，不重新定义 provider。
+覆盖已声明的 provider 等于把作者写死的路由静默改成部署默认值，是同一份蓝图在不同部署下被解释成不同模型。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:460-462，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1460-1472
+被取代：无
+覆盖：69#129, 69#130, 69#416
+
+### G.7 Leader 审批工具必须成对声明并由 Team 信封放行
+**当前裁决**：需执行 Leader 级审批的 Leader 模板，其 `capabilities.teamTools` 必须同时列出 `team_list_pending_control` 与 `team_resolve_control`，且 Team 信封必须放行 `resolve-control` 操作。
+只声明其中一个工具不构成合规声明；工具声明只决定可见性，不授予裁决权，裁决权仍在 ControlService 的角色闭包，信封不放行时工具可见但审批无法落地。
+出处：docs/plans/finished/dsh-agent-team-c1-leader-approval-repair-plan.md:655-671
+被取代：无
+覆盖：67#218, 67#219
+
+### G.8 内部概念接口不得升为 Blueprint 语法
+**当前裁决**：成员 I/O 策略、工具 I/O 限制、有效 I/O 策略这类编译期概念接口只作实现契约，其签名可在 PR 内冻结，不得成为新的 Blueprint 作者语法；任何新增作者键必须先在 §2.2 顶层字段表登记并走版本翻转，否则按未知字段拒绝。
+以接口类型或字段名直接扩展 YAML，会让实现签名变成作者契约，绕开闭合表与版本治理。
+出处：docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:77-89
+被取代：无
+覆盖：110#23
+
+### G.9 版本迁移是显式操作，三态报告缺一即不合格
+**当前裁决**：版本迁移必须由作者显式发起并产出机器可读报告，逐字段给出 `carried` / `rejected` / `requires-decision` 三态；硬不变式是升级后的有效权限集不得大于升级前，出现扩权（`MIGRATION_PERMISSION_WIDENING`）即判迁移不合格。
+缺三态报告、就地静默升级、把「无法映射且宽于原语义」的字段按 `carried` 处理，三者都违反同一条不变式；无法映射的字段一律 `rejected` 并要求作者决策。
+出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:68-75
+被取代：无
+覆盖：121#24

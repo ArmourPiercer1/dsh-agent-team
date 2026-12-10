@@ -446,3 +446,97 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 - **模型可见的 MCP 工具名是稳定身份，不得被作用域后缀污染**。**当前裁决**：同一宿主进程里的多个活 Team **必须允许**使用同一个逻辑 MCP 服务器名；冲突**不得**通过给服务器名加 root / 会话后缀解决——逻辑 MCP 身份与模型可见名称必须保持稳定，形如 `mcp__<服务器名>__<工具名>`。**出处/依据**：`docs/plans/finished/PR23_MCP_INITIAL_GRANT_REVIEW_FIX_GUIDE.md:33`、`:38`。**被取代版本**：无——`docs/design/25-single-call-permission.md:78` 只描述这个名称形式，`docs/design/22-capabilities-and-tool-io.md:89-93` 只覆盖初始授予的产生条件，没有「名称是身份、不得加限定」这一条。
 
 - **外壳类操作指纹的构成是裁决的一部分**。**当前裁决**：外壳类操作的批准作用域由指纹界定，指纹必须绑定真实的执行效应——至少工作目录、是否后台运行、沙箱权限档、显式超时；**描述文字不进入指纹**（不同描述必须产生相同指纹，否则改一句说明就会让既有批准失效），而**有效工作目录不同就必须是不同的指纹**（否则改目录可以复用旧批准）。**出处/依据**：`docs/plans/finished/dsh-agent-team-alpha2-hardening-followup-repair-plan.md:14`、`:351`、`:412-413`。**被取代版本**：无——`docs/design/24-blueprint-permission-computation.md:264` 与 `:69` 只规定外壳类「只配指纹、逐字搬运、不做规范化」，讲的是**搬运**，从未讲**构成**；本节补的正是这个边界。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 读授予在单次判定序列中的五级位置
+当前裁决：一次工具调用的判定次序固定为 canonicalization/fail-closed → 显式 Team deny → 外部硬策略末次复核 → ArtifactReadGrant → 普通 ask/allow/policy.default，高一级一经拒绝即短路，不再看低一级。
+
+显式 deny 永远压过有效授予，外部硬策略作为最终天花板也永远压过有效授予；有效授予可以越过显式 ask 或默认 deny。规范化失败排在最前，普通 ask/allow/policy.default 只在授予也不适用时才被读到。
+
+出处：docs/plans/finished/ADR-strict-read-core-spill-plugin-layer.md:43-62，docs/plans/finished/implementation-guide-strict-read-core-spill.md:405-428，docs/plans/finished/PR26-supplemental-fix-guide.md:475-485
+被取代：无
+覆盖：33#15, 49#132, 80#119
+
+### G.2 授予与 deny / ask / 默认的胜负矩阵
+当前裁决：授予只能翻转「没有显式拒绝理由」的那部分结论——显式 deny 加授予仍判 DENY，外部硬策略加授予仍判 DENY，显式 ask 加授予判 ALLOW 且不发出审批请求，默认 deny 加授予判 ALLOW，没有授予时默认 deny 仍判 DENY。
+
+授予只适用于 `read` 类工具，对非 read 工具不产生任何放行效果；授予放行的这次执行必须打上既有的 `authorizedExecutions` 端帽标记，不新增第二道 guard。
+
+出处：docs/plans/finished/PR26-supplemental-fix-guide.md:477-485，docs/plans/finished/architecture-strict-read-core-spill.md:340-347
+被取代：无
+覆盖：49#133, 62#87
+
+### G.3 显式 deny 与默认 deny 靠判定溯源区分一次
+当前裁决：显式 deny 与默认 deny 在同一次判定里由判定溯源（provenance）区分一次——结论归因到某条显式 deny 规则时该拒绝压过授予，结论来自「没有 allow 覆盖」的默认关闭时它可以被有效授予绕过。
+
+区分只认决定胜负的那条匹配规则的来源，不认 deny 文案，也不在授予生效前把同一件事重判一遍。
+
+出处：docs/plans/finished/architecture-strict-read-core-spill.md:306-310
+被取代：无
+覆盖：62#83
+
+### G.4 restart / resume 按耐久事实重建授予并按当前文件身份重验
+当前裁决：restart / resume 之后，授予权威只从耐久事实重建，并在重建时按当前文件系统身份重新核验该 artifact，不以重启前的内存状态或旧文件身份为依据。
+
+工作区外的普通读取仍走 strict-read 策略，只有产出者自己那份逐 artifact 的认证读取走授予；另一个实例即使知道同一个 locator 也不因此获得授权。
+
+出处：docs/plans/finished/PR26-supplemental-fix-guide.md:580-601
+被取代：无
+覆盖：49#158
+
+### G.5 参数形状校验在 pre-execute 判定阶段完成并 fail closed
+当前裁决：工具参数形状的校验在 pre-execute 判定阶段完成，形状不合法即 fail closed 拒绝，不得把这次校验留给工具体内部更晚发生的上游参数校验。
+
+拒绝发生在任何工具副作用之前，不进入工具体；「工具体稍后会自己校验」不构成放行理由。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:520-527
+被取代：无
+覆盖：64#153
+
+### G.6 跨 agent 调用按真实效果分类而非按工具名
+当前裁决：跨 agent 调用按这次调用的真实效果分为纯协调、执行触发、普通工作、恢复工作四类，审批要求由所属效果类决定，不得按工具名把 coordination 类工具一律视为 always allowed。
+
+同一个工具在不同语境下可以落入不同效果类：Recovery 期会唤醒接收方、让另一个 agent 起回合的消息投递属于恢复工作，不唤醒接收方的投递属于纯协调。分类只看这次调用实际会不会产生接收方的独立模型回合，不看工具的静态分类标签。
+
+出处：docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:558-591
+被取代：无
+覆盖：70#161, 70#165, 70#167
+
+### G.7 唤醒接收方的消息调用走同步 Human Review
+当前裁决：Recovery 下任何会唤醒接收方、让另一个 agent 起回合的 send_message 都必须走同步 Human Review，与 delegate / follow-up 同一道审批，不得以「消息不是委派」为由绕过。
+
+只有既留言又不唤醒接收方的投递才落在纯协调、不额外增加审批；判据是这次调用是否产生接收方的独立模型回合。
+
+出处：docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:574-600
+被取代：无
+覆盖：70#164
+
+### G.8 唤醒型跨 agent 调用被拒时零投递
+当前裁决：唤醒型跨 agent 调用被 deny 或 abort 时必须零投递——不写接收方 inbox、不产生接收方输入、不起接收方回合；abort 还要留下耐久的放弃事实。
+
+只有 allow 产生恰好一次接收方输入，拒绝后再补投与同一次调用的重复投递都不成立。
+
+出处：docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:602-607，docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:1050-1060
+被取代：无
+覆盖：70#320
+
+### G.9 外部硬策略在三个时点各复核一次
+当前裁决：外部硬策略在三个时点各复核一次——准入相关的 Team 侧变更时、决定审批时、以及 final tool dispatch 之前；末次复核是强制的，已落库的 Team 或 Human allow 不能穿透随后收紧的外部限制。
+
+三个时点判的是同一份外部硬策略，缺任一时点，旧批准都会穿透新收紧的天花板；末次复核与 guard 阶段只重跑 lane 的 recheck 是两件事，不得互相替代。
+
+出处：docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:694-704
+被取代：无
+覆盖：216#217
+
+### G.10 根规范身份漂移判 stale、子项变化实时重算
+当前裁决：提案或案件的 stale 理由集必须包含「根规范身份改变」——根规范身份在提案创建与提交/执行之间发生变化时，proposal / case 一律判 stale。
+
+根身份稳定而子项变化时不判 stale：提案继续有效，包含关系在提交/执行时按当时的子项实时重算。
+
+出处：docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:230-243
+被取代：无
+覆盖：2#70, 2#71

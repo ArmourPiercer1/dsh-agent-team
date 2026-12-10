@@ -484,3 +484,67 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 本轮是把历史文档里**已在计划/日志/登记中裁决、但设计集无落点或陈述相反**的生产级条目按同一格式补入。每条仍是三件套。
 
 - **十二腿全部 host-free，宿主树扫描器不在合并门内**。**当前裁决**：十二腿合并门**全部 host-free**——任何一条腿都不得要求一棵 pristine 宿主树；因此「宿主树零改动」的机器面（`scripts/verify-zero-core.mjs`）**不在**合并门里，也不在 CI manifest 里，它的强制面是 `scripts/devex.mjs` 的 security profile（自检 + 9 包全量判定 + 登记表）。这条缺口是**已知且被写下来的**，不是遗漏：把它升成一条门禁腿需要 CI 侧提供 pristine 宿主树，那会直接破坏「十二腿全部 host-free」这个前提。**出处/依据**：`dev/agent-workflow/SESSION_ROUTER_LOG.md:14170`（逐字记录该事实与同 head 的实测结果）；同向登记见 `docs/design/10-constraints.md:502`（§5.3）与 `docs/design/30-host-seams.md` §3.4。**被取代版本**：无——这条此前只活在 `10` 的索引层与执行日志里，本篇逐腿表看不到，于是「十二腿全绿」会被读成「宿主树零改动也被门禁覆盖了」。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 UI/布局类验收的判据是真实浏览器渲染加逐图视觉结论
+当前裁决：UI/布局类断言只有在真实浏览器里把页面渲染起来、截图、并对每张关键截图逐图取得视觉判读结论之后才算通过验收；jsdom、React Testing Library 与 DOM 单测全绿不构成 UI 修复的证据，静态的样式推理同样不构成证据。
+
+浏览器或视觉判读手段无法完成真实验收时，该轮结论必须写成 `ENV_RENDER_GAP` 且判定为不可合并，同时记录精确的失败原因；浏览器缺席不得被悄悄替换成 jsdom 之后继续报绿。
+
+截图是这一步的证据载体而不是结论本身：把一组截图直接读成通过，仍属于「只凭截图不能判 PASS」，判定只能由逐图视觉结论给出。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:36-40, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:445-447, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:1045-1049, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:481-482
+被取代：无
+覆盖：50#7, 50#128, 50#285, 50#286
+
+### G.2 UI 证据的来源优先级与缺陷关闭条件
+当前裁决：UI/布局类判定的证据优先级固定为真实页面高于 jsdom/RTL 高于静态推理，三者给出不同结论时一律以真实页面为准，并按真实页面继续修复。
+
+UI 缺陷只有在截图验收通过之后才可关闭；截图验收未闭合的修复不算完成，即使对应的单测已经全绿。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:1051-1057, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:1045-1047
+被取代：无
+覆盖：50#288, 50#289
+
+### G.3 每条证明必须成对给出绿断言与定向变异
+当前裁决：每一条「证明」必须成对交付——一条必须为绿的断言，加上一个能让同一条断言转红的定向变异；只给断言不配变异的条目只记为 claim，不记为测试。
+
+验收矩阵逐条引用该条对应的变异名，作为「这条断言确实能失败」的机器可读证据；一条断言在变异下仍为绿，说明这条断言没有测到它声称的东西。
+
+出处：docs/plans/memo/ute-p0-20261121/04-SEAMS.md:47-50, docs/plans/memo/ute-p0-20261121/04-SEAMS.md:59-65
+被取代：无
+覆盖：206#11
+
+### G.4 PASS 证据必须绑定最终被测 commit
+当前裁决：PASS 证据必须绑定最终被测 commit——证据记录里的 worktreeHead 必须等于被最终测试的那一个 commit，且被测工作树的 porcelain 输出必须为空；dirty 工作树或旧 HEAD 上取得的结果一律不作证据。
+
+证据缺少这层绑定时不判 PASS，按未测量处理；测试结束之后又产生提交的，该次测试证据对被提交的 commit 不成立。
+
+出处：docs/plans/finished/PR35_final_closeout_fix_guide.md:301-319, docs/plans/finished/PR35_final_closeout_fix_guide.md:323-348
+被取代：无
+覆盖：54#90
+
+### G.5 持续性架构适应度门：每次合并续跑，每条断言自带植入反例
+当前裁决：G4 与 S5 的每次合并都必须续跑架构适应度测试集，任一条适应度断言失败即该门为红；该门是持续义务，一次演示通过不等于持续通过。
+
+每条适应度断言必须配一个可检测的植入反例作为自证，只检查目录结构或代码行数不足以证明架构边界，代码行数只作趋势指标、不作硬阈值。
+
+适应度测试集至少覆盖四件事：受保护的中心产品源集合在任何新 Family 的 PR 里零 Family 驱动 diff（有变化必须由独立审查的中心接口变更 PR 解释，不得混入 Family PR）；中心对具体工具名、Family ID、Provider 名的特判与直接依赖一经新增即失败；具名 Bridge 不得新增独立的授权、Grant 消费或审批状态（Bridge 只转换机制，不成为第二套 Kernel）；Manifest 与生成产物做确定性重建与 source digest 比对，手工维护的中心工具名单不得作为运行授权来源。
+
+出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:236-247
+被取代：无
+覆盖：187#57
+
+### G.6 `G4-CORE-PASS / BRIDGE-BLOCKED` 是一个受限放行态，不是完整通过
+当前裁决：`G4-CORE-PASS / BRIDGE-BLOCKED` 指 ARC-A、ARC-B 与共同安全原语均已通过、而某个具名 Bridge 因明确的宿主 seam 缺口被正式阻断；它只放行不依赖该 Bridge 的工具族在受限范围内继续，不解锁 CA-03，也不解锁完整 S5 发布。
+
+完整 `G4-PASS` 须 ARC-A/B/D 通过，且至少一个真实具名 Bridge 正向接入成功并留下证据；在此之前所有必交 Bridge 未解决或未获明确范围变更时，G5 与 Alpha.5 发布保持 BLOCKED。
+
+桥缺口只影响局部功能时必须列明被阻断的工具、能力、Scope、替代路径与重新开启条件，「用户已知晓」不能替代证据；缺口若影响共同身份可信度、授权原语、body 前拒绝或 Grant 一次性消费，则属 CORE BLOCKER，不得以 `G4-CORE-PASS` 通过，也不得借对局部 Bridge 的裁决绕过安全核心证明。
+
+出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:249-255
+被取代：无
+覆盖：187#61

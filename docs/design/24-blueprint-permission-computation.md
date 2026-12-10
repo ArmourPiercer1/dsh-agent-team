@@ -501,3 +501,63 @@ Officer 一行需要单独说明：表 B 的 `deny（any）` 是**判定表**（
 - **提案指纹不得绑定子树的后代枚举**。**当前裁决**：变更提案的指纹**不得**把一棵子树的后代枚举纳入输入——否则同一请求会随子树成员增减而换身份，身份级抑制与审批链可达性同时被破坏。**出处/依据**：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:379`（变更提案身份一节）。**被取代版本**：无——`docs/design/24-blueprint-permission-computation.md:51` 只列 matcher 的四形态（精确 / 子树 / 指纹 / 任意），从没说过指纹能绑哪些输入。
 
 - **授权覆盖闸：模型可见最终工具面上的每一个工具都必须有明确的权威归属**。**当前裁决**：判据是「最终 model-facing 工具面上的每一个工具，是否有一个明确的 authority owner」；六类归属逐项判定，**不允许 warning-only**；严格模式仅在模板**声明了**权限块时才启用；取舍是**不做自动隐藏**（未归属仍出现在面上，只是判红）。**出处/依据**：`docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:701`、`:703`、`:825`。**被取代版本**：无——设计集此前零落点，`docs/design/40-implementation-status.md:426` 自己承认这条后果只有事后债务登记写过；本条把它提升为设计裁决，同时保留 `40` 的如实披露。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 文件权限键对 Team 侧不透明
+
+当前裁决：文件权限身份一律按 pinned upstream 契约把 `FsTarget.targetKey` 当作不透明键，包含判定只走文件系统服务公开的 contains 谓词（父、子两个规范化目标，且必须在同一个 provider 上），禁止用 `startsWith`、大小写折叠、分隔符归一化或「它是一条本地绝对路径」这类假设来推断包含关系。
+
+子树授权只能由一次 contains 的布尔结果给出：键相同不等于路径相等，键前缀不构成后代关系，跨 provider 的两个键之间不可比较，因此这种比较必须答「不可判」而不是「不包含」。解析键本身既不能建立后代授权，也不能为规则键生成一个看起来等价的替代键。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:167-186、:1035-1049
+被取代：无
+覆盖：64#47
+
+### G.2 read 的省略参数与显式默认值不共享授权身份
+
+当前裁决：read 调用的授权身份按「参数是否被显式给出」折叠：省略的 `limit` 记为 null（不等于任何显式值，包括显式 2000），省略的 `offset` 记为 1，二者不得折叠成同一个操作身份；因此 `read(file)` 与 `read(file, limit=2000)` 是两个不同身份。
+
+即使某个部署的实际读取上限恰好也是 2000，也只允许产生保守的不复用：省略调用上取得的 allow-once 不能被显式 2000 的调用消费，反向同样不行；显式值之间按值区分（100 与 200 不同），资源或 offset 变化同样改变身份。
+
+边界：这条规则不读部署私有默认、不引入对运行期读取上限的依赖、不改变 read 工具本身的参数语义；省略 `offset` 折为 1 以 pinned upstream 复核仍确认该默认为前提，若该假设失效则整条身份折叠必须重新裁决而不是就地改写。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:964-1027
+被取代：无
+覆盖：64#297, 64#300
+
+### G.3 路径资源字段的校验与 exact 对齐
+
+当前裁决：`subtree.path` 与 `exact.path` 受同一套字段校验——必填、必须是字符串、做 trim、trim 后非空、使用相同的长度上限与控制字符限制；任一校验不过即整份蓝图解析失败，不存在「退化成 any」或「退化成精确匹配」的兜底。
+
+`kind: 'any'` 不携带 path，因此不参与这条校验。trim 是该校验唯一的改写：声明里的路径不做大小写折叠、不做分隔符归一化、不做绝对化，共用的那份上限也不因资源种类不同而放宽。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:1051-1068
+被取代：无
+覆盖：64#319
+
+### G.4 工具面取不到时覆盖闸失败关闭
+
+当前裁决：严格权限模式下若取不到该 Agent 的工具面或身份（显式 setupAgent、上下文的 agent、作用域解析三者皆无），覆盖闸必须以 `alpha2-permission-coverage-surface-unavailable` 失败关闭，不得跳过闸、不得改读全局工具面、不得静默降级后照常启动该成员。
+
+闸看到的必须是实际准备交给模型的最终工具面，而不是 preset 的配置字符串：判据只在工具生产组合基本完成后成立——preset 挂载与工具 deny 先落地，Team 工具与 Team 技能随后注册，MCP 挂载与调和再完成，闸排在最终工具面之后、参数级权限监听器安装之前。
+
+边界：严格判定只在模板声明了 `capabilities.permissions` 时才启用；未声明权限块的模板不触发这条闸，但也不因此获得任何参数级授权语义。
+
+出处：docs/plans/finished/fix-agentsetup-explicit-agent-compat-prompt.md:464-488、docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:703-727
+被取代：无
+覆盖：79#157
+
+### G.5 权威归属的六个判定类
+
+当前裁决：最终模型可见工具面上的每个工具都逐项判入六类之一——MANAGED_OPERATION_PERMISSION（工具落在最终参数级权限工具集内，没有显式规则也算有主，调用时由 `permissions.default` 决定）、OTHER_MANAGED_TEAM_TOOL（工具由当前 Team 工具目录选中并注册，权威属于 teamTools 能力与 Team 运行控制面）、OTHER_MANAGED_MCP（只有能证明该工具由当前被允许且实际挂载的 MCP 面引入才可归此类）、SAFE_UNMANAGED（仅限经 pinned upstream 源码审查证明不具备敏感效果的封闭精确名单）、KNOWN_SENSITIVE_UNMANAGED（已知工具、已知有敏感效果，但没有参数级适配器或其它足够权威归属）、UNKNOWN_UNMANAGED（插件完全不知道其语义的工具）。
+
+后两类出现在最终工具面上即 FATAL，不允许 warning-only，也不允许由闸自动隐藏；合法修复只有两条：用 `builtinToolDeny` 把它从实际工具面移除，或为它实现并声明经过审查的 authority owner。
+
+归属判据是可判事实而不是名字：MCP 归属不得靠名字前缀猜测，须用在挂载前后记录的实际工具面增量或上游公开的 MCP 工具归属元数据来证明；「名字看起来安全」不构成 SAFE_UNMANAGED 的证据，该名单的准入条件是源码审查逐项证明它不具备文件内容读写、进程/外壳/代码执行、网络出站、任意 MCP 或工具派发、通用子 agent 编排、job 进程控制、跨 Team 治理的通用消息与控制等明显外部副作用。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:701-703、:729-825、:854-870
+被取代：无
+覆盖：64#217

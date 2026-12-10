@@ -438,3 +438,175 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 - **类型化网络拒绝的措辞必须命名能力，不得声称任何观测**。**当前裁决**：`deny` 场景的类型化拒绝**必须**命名能力（目的地约束 / 不支持 / 能力探测），**不得**声称任何观测——出现「观测到零连接」「无流量」「已记录系统调用」任一措辞即为该验收臂失败。理由是次序：拒绝发生在任何观测**之前**，所以「我们拒绝了」推不出「因此零连接」。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:201-203`。**被取代版本**：无——`docs/design/27-execution-plane.md:296` 只给了整体表述上限（「在注明的实验范围内未观察到越界案例」是最强表述、环境阻断不是通过），没有把这条纪律落到**类型化拒绝的措辞**这个具体位置。
 
 - **OS 档案不是全局只读白名单；读例外收窄与网络隔离是两件事**。**当前裁决**：把共享启动器允许读的路径逐项收窄（`/etc`、`/proc` 的读例外是独立的加固项，**不提供也不证明任何网络能力**，网络 deny 后端是另一项）；在该加固审计落地之前，OS 档案**不是**全局读白名单，矩阵与证据**不得**把「车道 ∪ 系统目录」表述成「全局只读白名单」或「内核把子进程限制在车道内」。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md:40`、`:339`。**被取代版本**：无——`docs/design/27-execution-plane.md:208` 只**披露**了允许项（含内核确实会服务的 `/etc/passwd`），`:234` 说服务侧不表达系统目录只读；两处都没有这条禁止性表述纪律。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 归因边界：三种机制而不是统一审计面
+
+当前裁决：可归因指该调用在 guard fact、team_* 审计或 Goal 状态机之一留下事实，不指存在一个覆盖每次调用的统一审计面。
+
+三种机制并列且不得合并：受治 I/O 是每条调用一条 fact 或一条带类型拒绝，team_* 是请求令牌加 envelope 加生命周期审计，Goal 三件套走上游 Goal 状态机；一次调用只命中其中一种即满足可归因，不得声称"所有调用都有 guard fact"。
+
+出处：docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:217-229
+
+被取代：旧句「每一次工具调用都可归因」（同文件 §5.2 已逐字收紧为三种机制）
+
+覆盖：9#54、9#55
+
+### G.2 拒绝早于分配
+
+当前裁决：任何类型化拒绝必须在会话与域分配之前发生，分配之后不得以拒绝收场，判据是拒绝路径上零耐久写入且零后端会话分配。
+
+类型化拒绝仍然发出、工具定义仍然不注册，不足以满足该不变式：被治理禁止的对象已经存在于受治 realm 内时，拒绝只是事后关闭，治理漏洞已经成立。
+
+出处：docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:217-239
+
+被取代：无
+
+覆盖：11#23
+
+### G.3 无 signal 的兼容承诺
+
+当前裁决：未传调用信号的调用方保持逐字节历史行为，该路径不新增取消或超时语义。
+
+判据是该路径无 probe、无 abandonment 事实，allow/deny 结论与历史一致；"已接线"按 lane 逐条验证，不得由其他 lane 的接线或全局断言推出。
+
+出处：docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:563-571
+
+被取代：无
+
+覆盖：12#80
+
+### G.4 平面接管的组合上限与失效条款
+
+当前裁决：平面接管不使全部受治工具可用，三个 shell 条款的 REFUTED 由后续决定取代而非撤回。
+
+组合上限须照实写出：接管后 read、write、edit、grep、glob、web_fetch、web_search、skill、present 不以平面接管为门槛，但 grep、glob 与只读最小配方不在该组合的承诺内；三个 shell 条款仍是该测量工具下的诚实判定，接管也不改变既有的失败判定或任何席位评级。
+
+出处：docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:771-787
+
+被取代：三个 shell 条款的 REFUTED 判定由 #744 取代（同文件 :786-787 明记 superseded，不是撤回）
+
+覆盖：12#114
+
+### G.5 受治成功须留治理事实
+
+当前裁决：受治调用成功必须在该 realm 留下治理事实，判据是成功但 guard fact 为零即判缺陷并披露。
+
+落盘字节与一条持久 succeeded 事实不能替代治理事实；以共享名字与 schema 重新实现工具本体来"通过"原生工具不变式同样判违规，治理只能位于可信 Provider 或 OS 执行边界。
+
+出处：docs/plans/active/alpha5-sandbox-first/V016-PREVIEW-CLOSEOUT-STATUS.md:40-54
+
+被取代：无
+
+覆盖：16#8
+
+### G.6 受治 bash 的组合前提
+
+当前裁决：受治 bash 仅在平面接管组合下可用，其余组合以 A5_NATIVE_ADMISSION_UNAVAILABLE 类型化关闭。
+
+这是配置前提陈述为产品事实，不是新能力：组合未挂载接管时受治 bash 每次调用都类型化关闭，不执行、不创建审批请求，直到按安装路径挂载接管；发布只能在该组合上宣称受治 bash。
+
+出处：docs/plans/active/alpha5-sandbox-first/V016-RC1-GO-NO-GO.md:193-202
+
+被取代：「稳定上限为 S1–S3」的旧表述（同文件 §5 旧 bullet），由 S4 行取代
+
+覆盖：17#40
+
+### G.7 LSP 两条 I/O 路径同时受控
+
+当前裁决：tool-lsp 的宿主文件预读走受控 FS、语言服务器经持久受限子进程，两条 I/O 路径必须同时受控，只封一条即判缺陷。
+
+不得以 workspace/applyEdit 已被宿主拒绝充当全程只读证明；两个 Agent 同名 Workspace 但读 ACL 不同时不得复用同一个危险实例，权限降级后服务器必须退出并重建，退出或取消后不得残留进程。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/P0-independent-adapter-poc-implementation-guide.md:171-175
+
+被取代：无
+
+覆盖：116#52
+
+### G.8 shadow-run 是受限子进程启动器
+
+当前裁决：shadow-run 是受限子进程启动器而不是事务影子执行，已批准可写绑定的写入立即落到真实工作区，没有自动回滚、COW 覆盖层、检查点或事务提交。
+
+任何把 shadow-run 读成预览、可回滚、运行后 diff 再提交的用法作废；命令因缺库失败属功能失败，沙箱未能兑现请求的限制属 spawn 前拒绝，两者不得混为同一结果类。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/architecture.md:104-106，docs/plans/memo/alpha5-tool-io-governance/architecture.md:221
+
+被取代：把 shadow-run 当作 speculative COW/transaction/rollback 执行、或当作三键互斥安全等级之一的旧读法（同文件 :221 明记三键为历史路线）
+
+覆盖：119#23
+
+### G.9 原生 LSP 共享池不作严格档隔离保证
+
+当前裁决：原生 LSP 共享池按 Workspace 复用同一 PID，跨策略下服务器可自读被禁文件，因此严格档不得以原生共享池作隔离保证，默认拒绝 lsp，除非有 per-Member 或 per-Policy 独立池的实测证据。
+
+判定依据是池键只有 Workspace identity、不含 Member 与 Policy；原生共享池的复用事实不能由"公开服务已被重装"推断为已隔离。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:132-134
+
+被取代：无
+
+覆盖：120#44
+
+### G.10 LSP 池键与失效规则
+
+当前裁决：可启用 lsp 的池键至少含 memberInstanceId、realm、provider、workspaceIdentity、policyGeneration，权限收缩即销毁重建。
+
+判据是池键缺任一维、或未定义失效规则，即判不满足严格档；同一路径字符串不构成跨 Region 或跨 Execution Realm 共享权限身份的许可。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:136
+
+被取代：无
+
+覆盖：120#45
+
+### G.11 严格档的 LSP 兜底
+
+当前裁决：公开服务重装不足以在真实 query 路径生效时改用 Team 自有 LSP 适配器与独立池，两者皆不可行则严格档默认拒绝 lsp 并记 upstream seam，不得以 Fork 冒充。
+
+Team 自有适配器只许用公开协议接口；Fork 的资格单独判断，不能因现有共享池危险就自动 Fork Core。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:138
+
+被取代：无
+
+覆盖：120#46
+
+### G.12 Job 控制的所有权检查与终止语义
+
+当前裁决：job_list、job_output、job_kill 须校验 Job Owner、创建时来源 Grant 或 ExecutionLease 与可信会话身份，kill 请求不等于已终止，未知状态保持不确定。
+
+判据是缺所有权检查、或把 kill 请求当作已终止即判缺陷；Job 输出是文本不构成绕过所有权限制的理由，重试不得把不确定状态收敛成成功。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:144
+
+被取代：无
+
+覆盖：120#49
+
+### G.13 观测策略关闭：写不要求先前读
+
+当前裁决：发货组合中 fs-observation-policy 的默认值为 disabled: true，模型可覆写从未读过的文件，先读后写只在观测策略开启时成立，不是宿主不变量。
+
+写路径默认不携带观测意图，因而执行无条件原子写；开启观测策略后，未先观测的既有文件写才得 FS_NOT_OBSERVED，观测版本已移动才得 FS_STALE_VERSION。先读后写是测试与证据顺序（读轴更便宜，并为断言建立文件存在与内容），测试须双向覆盖写未读文件在关闭态成功、开启后同类写得 FS_NOT_OBSERVED；措辞用"写既有文件不要求先前观测"，不写"写无守卫"，写路径上界、Control 准入与 OS 沙箱照常生效。
+
+出处：docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md:103-131，docs/plans/memo/ute-p0-20261121/06-CAPABILITY-CONTRACT.md:82-84
+
+被取代：该计划早期草案的「宿主强制写前先读」断言（05-IMPLEMENTATION-PLAN.md:103-104 自记该草案为错）
+
+覆盖：207#18、207#19、207#20
+
+### G.14 FS 观测守卫的关闭裁决与双态测试
+
+当前裁决：A1 组合中 FS 观测守卫关闭（owner 2026-11-21 裁决），Team 不得自建观测守卫；将来开启只开 DSH 自己的 fs-observation-policy，Team 不新增插件、不复制其逻辑。
+
+该默认值在 A1 与 B 期间保持 disabled: true，三条理由是：A1 的目标是保持原生语义、开启会引入跨调用状态而 B 段还要同时证明它、开启会拒绝知道内容且有权写的合法工作流；改动默认值须 owner 重新裁决。C/D 双态测试是硬判据：关闭态与开启态都要测，开启态下 read→write 走同一 gate 才绿，负控覆盖未观测写被拒而关闭态被接受、读后版本移动、跨 agent 隔离、冷恢复丢弃观测。
+
+出处：docs/plans/memo/ute-p0-20261121/06-CAPABILITY-CONTRACT.md:65-84
+
+被取代：无
+
+覆盖：208#11、208#12、208#13

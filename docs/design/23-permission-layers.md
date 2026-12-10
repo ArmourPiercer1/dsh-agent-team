@@ -502,3 +502,61 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 - **成员撤销的键是代次，不是 member 宽墓碑**。**当前裁决**：`revoke` 必须收到可信的成员身份，含 `teamId`、`memberInstanceId` 与 `instanceGeneration`，因此即使该 member 没有 live domain 也能记录撤销键；**`memberInstanceId` 宽的永久墓碑被否决**——它会挡住一个合法重建的代次取得授权，与「重建应当能取得」的生命周期臂直接冲突。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:169-176`（同轮 `:179` 判 fixed，表 `:67` 标 FIXED）。**被取代版本**：同一登记册 §0.1 保留的早期裁决「defer the decision and keep the defect latent / 该缺陷 stays a governance hole / release stays BLOCKED」（`PRODUCT-DEBT-REGISTER.md:37-58`）——那是被 `:169-176` 显式取代并标注保留的旧口径，按最近一次决策为准取后者。
 
 - **耐久的权限变更必须在生效边界对模型可见**。**当前裁决**：一条影响活着的下层 Agent 的耐久权限变更，必须在**新权限生效的那个模型步之前**对模型可见；通道是「耐久变更 + runtime-context 当前快照 + `agent.inject` 变更通知」，其中**权威是耐久策略，不是注入文本**，而 runtime-context 快照是重启/崩溃正确性所必需的（没有它，重启后的模型会按旧权限说话）。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:384-402`（不变量 11 见 `:591`）；同义并要求见 `docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:607-639`、`:827`。**被取代版本**：无——L2 覆写今天仍在（本篇 §9、`25` §4），但这条「何时被模型看见」的要求此前在设计集零落点。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 Leader 对自身权限变更的两路分流
+当前裁决：Leader 对自己权限状态的变更分两路——自我收紧与身份类变更可直接提交，不经更高权威，其 requiredAuthority 不得高于 leader；自我扩张必须交由严格更高权威复核，其 requiredAuthority 必须严格高于 leader。
+
+判据是变更相对 Leader 当前上界的方向，不是变更的幅度或发起者的地位：同档批准不是自我扩张的合法路径，requiredAuthority 等于 leader 即等于把扩张留在原档；反过来，给自我收紧或身份类变更抬高到高于 leader 的档位，是把可直接提交的变更错误地送进审批。
+
+出处：docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:502，docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:504-505
+被取代：无
+覆盖：0#165, 0#166
+
+### G.2 Human Admin 档位无生产解析者，不可达即 authority-unavailable
+当前裁决：Alpha.4 没有生产可用的 Human Admin 解析者——现存受信 human/operator 访问一律归一化为 human-user，Remote 载荷的任何字段都不能铸出 human-admin，因此 human-admin 只作信封之外的终局接住位，不是可路由的审批目的地；当一次变更所需的权威落到 human-admin 时，结局是 authority-unavailable，不得降级为更低档位的批准，也不得因无人可签而放行。
+
+受信的 Human Admin 身份只经专用 server principal context seam 注入，且该 seam 是否接线都不改变判据：没有解析者时该档位不可达，缺失必须表现为「权威不可用」，不得被读成「无上界所以自动通过」。
+
+出处：docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:155，docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:511
+被取代：无
+覆盖：2#45
+
+### G.3 human-admin 的硬突破必须携带独立 provenance
+当前裁决：human-admin 不被任何信封绑定，它对团队硬界的显式突破必须携带独立的 provenance（bypass 类型），不得伪装成普通 allow；外部硬策略对任何 Team actor（含 human override）仍是最终天花板，硬突破不能越过它。
+
+两条判据分开成立：缺独立 bypass provenance 的放行即使来自 human-admin 也只是普通 allow，不构成对团队硬界的突破；带 bypass provenance 的突破只对团队硬界有效，对 externalHard 无效——外部硬策略不因突破者的档位高而被放宽。
+
+出处：docs/plans/finished/0.1.1-alpha-roadmap-memo.md:647-651
+被取代：无
+覆盖：29#182
+
+### G.4 五类消费方共用同一个标准 EffectivePolicyReader
+当前裁决：model、MCP、inspect、admission 与 effective-config 五类消费方必须共用同一个标准 EffectivePolicyReader，不得各自组装策略；该 reader 统一读取绑定蓝图快照、当前耐久 PolicyState、当前覆盖胜出者与外部硬策略事实，输出 EffectivePolicy 与随附的 provenance。
+
+inspect 与 projection 是派生读面，不得成为运行期权威；缺 provenance 的读面不能替代该 reader 充当第二套策略来源，第二套拼装（哪怕结论暂时一致）按越界读入口处理。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:153-164
+被取代：无
+覆盖：71#55
+
+### G.5 Recovery 授权面是剩余原授权的子集且不得升级
+当前裁决：RecoveryAuthorizedSurface ⊆ NormalAuthorizedSurface − unavailableCapabilities，且不得升级：恢复面只用剩余的原授权能力做取证与修复，禁止任何新增授权或审批豁免。
+
+进入 Recovery 不得把 deny 变 ask、把 ask 变 allow、扩 filesystem scope、绕过 mutation envelope、绕过外部硬策略，也不得取得原来没有的 bash/write/MCP；剩余集合之外的能力在恢复期就是不可用，不是待批，也不是可由恢复语境补出的例外。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:504-507，docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:518
+被取代：无
+覆盖：73#121, 73#124
+
+### G.6 runtime-context 快照只给简洁当前视图，过大时保守汇总
+当前裁决：runtime-context 快照只给当前有效权限的简洁视图，不必列出全部历史规则；当 exact grant 清单过大时按保守汇总呈现，模型以 guard 为权威。
+
+快照不得把模型对自身权限的假设引向比运行期 guard 实际提供的更宽：汇总只向保守一侧偏，被省略的条目由 guard 兜底拒绝，不用快照内容替代 guard 判定；耐久策略是权威，快照与注入文本都不是。
+
+出处：docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:708，docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:722
+被取代：无
+覆盖：216#221, 216#225

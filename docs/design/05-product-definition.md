@@ -15,7 +15,7 @@
 | | 是 | 不是 |
 | --- | --- | --- |
 | 形态 | 挂在 DSH 上的一层（independent external plugin + Web client package） | DSH 的 fork / 打了 patch 的宿主 / 另一套 Session 体系 |
-| 单位 | TeamSession + TeamDomain（耐久）+ MemberInstance（运行时） | 一次对话里的若干 subagent；也不是一个 workflow 实例 |
+| 单位 | TeamSession + TeamDomain + MemberInstance（三者均为耐久对象） | 一次对话里的若干 subagent；也不是一个 workflow 实例 |
 | 价值 | 持久身份、可治理授权、可结算协作 | 并行加速；工具数量；自动流程编排 |
 | 边界 | 只消费宿主公开面（`package.json#exports`） | 复制宿主内部实现；改宿主源码；依赖宿主私有 API |
 
@@ -65,7 +65,7 @@ official private experimental Agent Teams runtime dependency
 
 **当前裁决（T13 #4）**：产品的用户面就三类角色，界面与文档不得发明第四类。**operator**（部署者：装插件、登记可信工具、选择受治预设、决定网络准入）、**Leader**（一个 Team 的执行负责人：建成员、委派、收集、请求控制、归档）、**Human Admin / reviewer**（审批面上的人：对越界请求给 allow / deny / 升级）。Member 不是用户角色，是被治理的执行体。
 
-- 依据：部署者信任界限的当期读法 = `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:67-71`（D4 受信工具登记；20260829 Architecture 没有 D4 段，也没有部署者登记条款，故这一层不来自 2026-08-29 基线）；Leader 的十五个工具面见 `docs/design/22-capabilities-and-tool-io.md:181-196`；审批面的角色闭集与「执行者不得裁决自己的操作」同见 `docs/design/26-lifecycle-and-control.md:164`（可决角色是闭集 `types.ts:194-198`、`tools.ts:997-998`）。
+- 依据：部署者信任界限的当期读法 = `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:67-71`（D4 受信工具登记；20260829 Architecture 没有 D4 段，也没有部署者登记条款，故这一层不来自 2026-08-29 基线）；Leader 的十五个工具面见 `docs/design/22-capabilities-and-tool-io.md:181-196`；审批面的角色闭集与「执行者不得裁决自己的操作」同见 `docs/design/26-lifecycle-and-control.md:174`（可决角色是闭集 `types.ts:194-198`、`tools.ts:997-998`）。
 - 决策日期与决策者：2026-11-03（operator 登记制）与 2026-10-07（审批面角色）两次 owner 裁决；角色划分本身沿用 2026-08-29 基线。
 - 被取代：早期把「Member 也能审批」写成默认的读法作废（Leader 自审成员目标扩张 = 既定设计，见 `docs/design/04-decision-register.md` §3.1 第 7 项与 T3 #4）。但绝对化的反向表述同样已退役：「Member 永不是 resolver」不再成立——裁决权按 case/leg 归属决定，禁止的是执行者自裁，见 T3 #20。
 
@@ -98,7 +98,7 @@ official private experimental Agent Teams runtime dependency
 3. **Leader 就位**：蓝图层必须完整包含 Leader（20260829 Architecture `:333-345`），Leader 拿到十五个 `team_*` 工具面（`22-capabilities-and-tool-io.md:181-196`）。
 4. **建成员**：`team_create_member` 走模板 → 运行时 `MemberInstance`；静态定义与运行时实体分离，`memberId` 不得充当运行时身份（`04` T1 #2；`20-object-model.md:119`）。
 5. **委派与等待**：`team_delegate` / `team_follow_up` 默认**异步**，返回 `admitted` 而非结果；工作单元耐久、能活过重启；`team_collect` 用同一 token 批量读终态，上限 64 token，且只读不写（`22-capabilities-and-tool-io.md:242-246`）。
-6. **被拦下时**：单次调用按判定树得到 allow / ask / deny / guard（`25-single-call-permission.md`）；ask 开出申请，走 `team_request_control` → 审批面 → `team_resolve_control`（`26-lifecycle-and-control.md:152-180`）；批准只在硬上界内生效，绝不改写上界（T5 #2）。
+6. **被拦下时**：单次调用按判定树得到 allow / ask / deny / guard（`25-single-call-permission.md`）；ask 开出申请，走 `team_request_control` → 审批面 → `team_resolve_control`（`26-lifecycle-and-control.md:162-190`）；批准只在硬上界内生效，绝不改写上界（T5 #2）。
 7. **看进度**：Team Tab 五区给出时间线、成员、治理（条件）、活动与 ledger（T13 #6）；零态不用一句「没有团队」了事，而是七个具名词（`29-remote-and-ui.md:269`）。
 8. **收尾**：成员归档（`CREATED → RUNNING → SETTLED → ARCHIVED`，`26-lifecycle-and-control.md:9-57`），Team 级归档走 quiesce → SETTLE → ARCHIVE；数据仍在存储域里可查（`28-persistence-and-authority.md`）。
 
@@ -210,7 +210,7 @@ official private experimental Agent Teams runtime dependency
 **10.10 控制与审批：决定不是执行。**
 **当前裁决**：成员遇到超出自身自治边界、但可由更高权限决定的操作时开出申请；决定本身耐久、按实例寻址、在重连与冷投影后仍可恢复，但它只是一次授权/拒绝，不等于工具被执行——真正的执行仍记在执行者自己的第一人称会话里。**任何审批都不能绕过外部硬策略**：Leader 或用户的团队侧决定只改变团队自有的准入与自治面。
 - 依据：Architecture 不变量 `:2888-2889`（33、34）、`:2896`（41）；原文 `:1823-1833`（目的）、`:1835-1849`（申请字段）、`:1851-1862`（决定耐久、`ControlDecision` 与真实操作分列两段）、`:1864-1866`（不得借 approval 绕过 External Hard Policy）。
-- 决策日期与决策者：2026-08-29，owner；可决角色闭集与「执行者不得裁决自己的操作」为 2026-10-07 起（`docs/design/26-lifecycle-and-control.md:164`）。
+- 决策日期与决策者：2026-08-29，owner；可决角色闭集与「执行者不得裁决自己的操作」为 2026-10-07 起（`docs/design/26-lifecycle-and-control.md:174`）。
 - 被取代：Architecture 原文：把审批通过读作「操作已完成」的写法作废（`:1855-1862`）。
 - 机制归属：`26-lifecycle-and-control.md`、`25-single-call-permission.md`。
 
@@ -368,3 +368,84 @@ official private experimental Agent Teams runtime dependency
 - 被否决的备选：最具体匹配者胜、member 宽墓碑、Team 自有 Goal 工具适配器 → `03-rejected-designs.md` 附录。
 
 这些条目没有进 `04-decision-register.md` 的行（新增行会连锁改动它自己与 `02`/`00`/`CANON`/`README` 的计数断言）；登记关系的当前落点是各卷附录，逐条都给了 `path:line` 与取代关系。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 治理警告只有三值判词
+治理警告的判词只取三值之一：consistent（一致）/ mismatch（不一致）/ undetermined（不可判定）；undetermined 不得读作 consistent，也不因一次确认而固化为通过，必须重新评估后重新取值。
+
+边界：三值只描述信封一致性诊断；v1/v2 的 migration-required 拒启不属于 warning，没有确认出口，与判词三值是两个不同问题。
+
+出处：docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:652-658，docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:676
+
+被取代：无
+
+覆盖：2#188
+
+### G.2 运行期重算治理警告但不停机
+运行期每触及一条权威边界就重算治理警告，mismatch 与 undetermined 只更新警告，Team 继续运行；治理警告从不构成团队停机的理由。
+
+边界：停机只发生在单次调用上——某一次权限判定为 undetermined 时按判权失败关闭该次调用，不放大为团队级停机；Team 启动阶段的 warning 只阻断该次启动，确认后放行该 v3 Team。
+
+出处：docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:678-683，docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:670-674
+
+被取代：无
+
+覆盖：2#196
+
+### G.3 成员有效模型的求解顺序
+成员有效模型按固定顺序求解：human override > template 的 modelPreference > baseline static model；live 视图与 inspect 视图读同一个结果，不得各自给出不同值。
+
+边界：template 的裸模型名按 baseline provider 补成限定名；三处都没有偏好时结果是 baseline static model，显示为 staticModel 而不是 unspecified。
+
+出处：docs/plans/finished/PR30-model-preference-review-supplement-fix-guide.md:650-720
+
+被取代：无
+
+覆盖：52#221
+
+### G.4 单一 resolved substrate plan 是唯一事实源
+preflight、创建后兼容性检查、实际挂载与 persona overlay 消费同一份 resolved substrate plan；UI 与 runtime 都只读这份 plan，不得各自解析 preset 形成第二份事实源。
+
+边界：决定实际挂载的 server-side preset 选择必须成为该 plan 的输入；UI 不得把不会进入创建或挂载的任意 presetId 表现为「团队将实际使用的 preset」。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:241-251
+
+被取代：无
+
+覆盖：73#53、73#55
+
+### G.5 unresolved persona 是独立 typed 失败
+persona 观测为 unresolved 时必须以独立的 typed 失败（unresolved persona 判词）终止，不得包装成通用的 PERSONA_INCOMPATIBLE。
+
+边界：observed persona kind 与 required persona kind 分开建模，required 固定为 standard/composable substrate；不得因 observed 为 unresolved 就把它记成 complete 或 absent。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:253-269
+
+被取代：无
+
+覆盖：73#62
+
+### G.6 disabled 求值取 DSH 已求值的 effective composition
+动态 disabled 无法求值时，以 DSH 已求值的 effective composition 为事实源；该事实源缺失即 unresolved fail closed，不得默认猜 standard。
+
+边界：Team 自行推断出的 composition 不构成事实源；求值失败只能以 typed unresolved 收口，不能被本地推断覆盖。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:271
+
+被取代：无
+
+覆盖：73#63
+
+### G.7 兼容性结论要求每个必需域都有权威事实源
+兼容性结论只有在每个必需的要求域都由权威环境事实源给值时成立；任一必需域缺事实，结论保持 fail-closed，不得用更宽松的裁决补缺口。
+
+边界：补缺口的手段是补齐观测而不是放宽判词；缺必需事实时不得输出可确认继续的通过结论。
+
+出处：docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:1536-1538
+
+被取代：无
+
+覆盖：217#464

@@ -219,9 +219,9 @@
 | 1 | `MemberInstance` 生命周期是五态闭集 `CREATED / RUNNING / SETTLED / ARCHIVED / DISPOSED`（9 条合法边）；`Restore = ARCHIVED → SETTLED`。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:2026-2097`、`:2117-2199`；`docs/design/26-lifecycle-and-control.md:5` | 2026-08-29（`docs/design/26` 2026-12-08 重述） | owner | — |
 | 2 | `TeamSession` 需要一个逻辑 Admission State，概念态 `OPEN / BLOCKED_WARNING / BLOCKED_FATAL / DEGRADED_ACKNOWLEDGED`，并作为执行前的门。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1978-2022`、`:2904-2905` | 2026-08-29 | owner | — |
 | 3 | Activity（可观察 telemetry）与 Progress 只作遥测，不是权威事实，也不构成任务 DAG。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1870-1905` | 2026-08-29 | owner | — |
-| 4 | 模型面委派缺省为异步：不写 `async` 即异步返回收据，只有显式 `async: false` 才走同步路径。**废止范围仅限模型面**——CCR-1 关于执行语义的那一半没有被任何载体废止。 | `packages/tools/src/tools.ts:714`、`:781`（逐字「2026-09-27 user ruling (supersedes CCR-1 on the model surface)」）；`docs/design/26-lifecycle-and-control.md:107` | 2026-09-27 | owner | CCR-1「委派省略 `execution` 时走同步路径」（`docs/plans/issue-fix/issue#1/dsh-agent-team-issue-1-async-delegation-repair-plan.md:186-188`；该计划无 dated banner，`2026-10-07` 是 `docs/plans/issue-fix/` 入库日、不是决策日）→ 仅在模型面废止；`docs/design/26-lifecycle-and-control.md:107` 对两条结论只并列、不做调和 |
+| 4 | 模型面委派缺省为异步：不写 `async` 即异步返回收据，只有显式 `async: false` 才走同步路径。**废止范围仅限模型面**——CCR-1 关于执行语义的那一半没有被任何载体废止。 | `packages/tools/src/tools.ts:714`、`:781`（逐字「2026-09-27 user ruling (supersedes CCR-1 on the model surface)」）；`dev/agent-workflow/SESSION_ROUTER_LOG.md:4053-4056`（2026-09-27 用户裁决逐字记录）；`docs/plans/issue-fix/issue#1/dsh-agent-team-issue-1-async-delegation-repair-plan.md:204-267`（CCR-2 / CCR-3 / CCR-4 语义） | 2026-09-27 | owner | CCR-1「委派省略 `execution` 时走同步路径」（`docs/plans/issue-fix/issue#1/dsh-agent-team-issue-1-async-delegation-repair-plan.md:186-188`；该计划无 dated banner，`2026-10-07` 是 `docs/plans/issue-fix/` 入库日、不是决策日）→ 仅在模型面废止 |
 | 5 | 禁止把锁跨过成员整个 turn、禁止绕过 `TeamOperationCoordinator`、禁止第二把独立锁、禁止自动重入与 fire-and-forget；成员 turn 的等待必须发生在锁域之外。 | `docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:237-249`；`docs/design/26-lifecycle-and-control.md` | 2026-10-07 | PR-review（设计卷收编） | — |
-| 6 | 异步收据只含 `requestToken` / 目标身份 / `workStatus` / `settled: false`，不得虚构结果；异步结果只能通过 `team_collect` 读取（CCR-3），收据返回即所有权转移。 | `docs/design/26-lifecycle-and-control.md:118-122`；`docs/plans/issue-fix/issue#1/dsh-agent-team-issue-1-async-delegation-repair-plan.md:204-267` | 未标注（修复计划无 dated banner） | lead（被设计卷收编） | — |
+| 6 | 异步收据只含 `requestToken` / 目标身份 / `workStatus` / `settled: false`，不得虚构结果；异步结果只能通过 `team_collect` 读取（CCR-3），收据返回即所有权转移。 | `docs/design/26-lifecycle-and-control.md:128-132`；`docs/plans/issue-fix/issue#1/dsh-agent-team-issue-1-async-delegation-repair-plan.md:204-267` | 未标注（修复计划无 dated banner） | lead（被设计卷收编） | — |
 | 7 | 一次委派拆三段并分属不同锁阶段：Admission（耐久准入 + `team-work-admitted`）／Delivery-Execution／Settlement；准入与结算分属不同锁，交付夹在中间。 | `docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:188-236`；`docs/design/26-lifecycle-and-control.md` | 2026-10-07 | PR-review（收编为裁决） | — |
 | 8 | 取消语义：定义变化/撤回 ⇒ 取消关联**未执行**调用 + 向关联**已开始**调用**传播 abort 请求**；不保证立即终止、不回滚已发生副作用；结果三分类 = 未执行 / 已执行可能有副作用（原值保留）/ 终止未确认；**边界两条**：不得扩大为「provider 卸载即自动杀掉整个团队」，G-g 静默通道不随之关闭。 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:6256`、`:6258`、`:6259`、`:6260-6261` | 2026-10-16 | owner | —（原文自述「事后裁决，不回填 17:02 合并时点」；严格「只取消未执行」登记为 D-1 延期，非放弃） |
 | 9 | 中心只保留单一安全生命周期，状态机 `REGISTERING → … → TERMINAL`（含 `DRAINING` / `DISPOSED`）；中心零 diff，特化止于边界。 | `docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md`（CA-01/02/03、CI-05、§5） | 2026-10-25 | owner（PR #364 采纳） | — |
@@ -232,7 +232,7 @@
 | 14 | 计划冻结为 A0→A1→B→C→D，删除边界 146 文件 / 36,522 行；其中 B 阶段必须先 `read` 再 `write`（宿主 `write` 依赖先前的 `read`）；「整体保留/整体删除」「允许彻底回退」「中心验收优先用原生工具」确认为实施原则。 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:9741`、`:9743` | 2026-11-21 | owner | — |
 | 15 | 只有 `async: true` 的 Team work unit 在达到 durable terminal settlement 后才产生 completion notification；runtime 自动唤醒 Leader。 | `docs/plans/finished/dsh-agent-team-work-completion-wakeup-architecture.md:63`（裁决句）、`:33-40`、`:56-110` | undated（该文 banner 只给基线 `master @ 9ec0d1f` 与 `v0.1.5-rc.2 @ fb2c4b9e`，无决策日期；可得日期只有合并 commit，未采信） | lead | — |
 | 16 | 控制面缺陷分两类处理：authority 缺陷（谁能批、批什么）与 reachability/liveness 缺陷（决定能不能到达行动者）；C1 被判为后者。 | `docs/plans/finished/dsh-agent-team-c1-leader-approval-repair-plan.md:1-16` | undated（该文只写「Executive decision」与基线 `040f4107`，正文无 dated banner） | lead | — |
-| 17 | `TeamOperationCoordinator` 不是设计对象：它只出现在审计建议与第三方建议文档中，冻结层与设计卷都没有这个对象，不得作为设计引用。 | `docs/design/26-lifecycle-and-control.md:516` | 2026-12-08（**语料负例**，无 upstream 裁决载体：本条不是某人拍板的决策，而是「这个词在冻结层与设计卷都不存在」的检索结论） | lead（文档集编纂） | — |
+| 17 | `TeamOperationCoordinator` 不是设计对象：它只出现在审计建议与第三方建议文档中，冻结层与设计卷都没有这个对象，不得作为设计引用。 | `docs/design/26-lifecycle-and-control.md:532` | 2026-12-08（**语料负例**，无 upstream 裁决载体：本条不是某人拍板的决策，而是「这个词在冻结层与设计卷都不存在」的检索结论） | lead（文档集编纂） | — |
 
 本主题 OPEN 2 条（#862(A) 重启后 pending 问题卡丢失、#850/#848 `wait_agent` 被 surface 抖动卸载），见 §3 第 19–20 项。
 
@@ -390,7 +390,7 @@
 | 1 | 产品目标是重新建立**身份、所有权、持久化与运行时边界**，不是为既有 Team Mode 增加更多工具；任何改动都要能回答它强化了这四件事中的哪一件。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:90-95`（四个目标分别在 `:96-107`、`:108-119`、`:120-123`、`:124-136`）；`docs/design/05-product-definition.md` §1 | 2026-08-29 | owner | 更早把它读作「Team Mode 的一批额外工具」的写法（`docs/plans/paused/` alpha.1 期文字）→ 已被本条取代 |
 | 2 | 本版本明确不做十六项：formal WorkstreamInstance / WorkflowState / automatic workflow transition / automatic task-completion inference / DAG scheduler / router-driven automatic activation / arbitrary transition effects / Git branch-worktree lifecycle management / cross-route mandatory information-flow control / Blueprint hot upgrade-rebind / per-member AgentPreset / instance conversation cloning / cross-Session live memory-history search / Team-specific DSH SessionEvent vocabulary / core-host-client patch dependency / official private experimental Agent Teams runtime dependency；命中即不得「顺手做掉」，改表 = 新裁决。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:137-163`；SessionEvent 禁令另见 `AGENTS.md` 红线段；patch dependency 由 R1–R3 承接（`docs/design/10-constraints.md:57-63`） | 2026-08-29 | owner | —（清单自建立以来未被删项；按 `AGENTS.md` 判定细节 2「沉默不是废止」，后续文档不再提它仍然有效） |
 | 3 | 所有权边界固定：宿主拥有 Agent 工厂与生命周期原语、Session 与第一人称耐久执行史、AgentPreset 组合、模型选择与 provider-model-effort 路由、System Prompt 组装、工具注册与执行管线、Skills 注册表、MCP 底座、权限底座、通用 Subagent、存储域、Remote、客户端模块图、对话与轨迹、原生 Session fork；Team 只消费这些公开能力，拥有蓝图/TeamIntent/TeamSession/模板与实例/TeamDomain/准入/策略解析/兼容/生命周期/协作消息/控制审批/进度活动/账本/聚合投影/Remote API/Team UI/legacy adapter，不复制宿主内部实现。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:164-190`（宿主清单）、`:191-215`（Team 清单）、`:216-242`（AgentPreset 与 TeamSession 正交）；机器判据 `docs/design/30-host-seams.md:227`、`AGENTS.md:6` | 2026-08-29（边界）/ 2026-12-09（R1–R3 可判定化） | owner | —（R1–R3 是同一结论的可判定化，不是替代；被 R1–R3 取代的是 `CORE PATCH BUDGET = 0` 这个字面口号，见 T6 #1） |
-| 4 | 产品用户面只有三类角色：operator（部署/登记可信工具/选受治预设/定网络准入）、Leader（建成员/委派/收集/请求控制/归档）、Human Admin 或 reviewer（审批面上给 allow / deny / 升级）；Member 不是用户角色，是被治理的执行体。 | operator 登记制 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:69-73`；Leader 工具面 `docs/design/22-capabilities-and-tool-io.md:181-196`；可决角色闭集与「执行者不得裁决自己」`docs/design/26-lifecycle-and-control.md:164-166`、`:170-172`（`tools.ts:997-998`、`types.ts:194-198`） | 2026-11-03（operator）/ 2026-10-07（审批面角色）/ 角色划分沿用 2026-08-29 | owner | 早期「Member 也能审批」的读法作废：Leader 可自审成员目标扩张（T3 #4），但 Member 不因此获得裁决权 |
+| 4 | 产品用户面只有三类角色：operator（部署/登记可信工具/选受治预设/定网络准入）、Leader（建成员/委派/收集/请求控制/归档）、Human Admin 或 reviewer（审批面上给 allow / deny / 升级）；Member 不是用户角色，是被治理的执行体。 | operator 登记制 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:69-73`；Leader 工具面 `docs/design/22-capabilities-and-tool-io.md:181-196`；可决角色闭集与「执行者不得裁决自己」`docs/design/26-lifecycle-and-control.md:174-176`、`:182-184`（`tools.ts:997-998`、`types.ts:194-198`） | 2026-11-03（operator）/ 2026-10-07（审批面角色）/ 角色划分沿用 2026-08-29 | owner | 早期「Member 也能审批」的读法作废：Leader 可自审成员目标扩张（T3 #4），但 Member 不因此获得裁决权 |
 | 5 | 入口形态：原生 `New Session` 保持不变，Team 提供**独立 `New Team` 入口**与 Team 自有创建面板（overlay / modal / panel），另允许恰两个 contextual 入口；不得把 Team 做成原生新建流里的一级切换。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:77`（采纳侧 = 「原生 New Session 保持不变；Team 插件提供独立 `New Team` 入口与 Team-owned creation panel」）、`:155-190`、`:218`、`:2345`（Team Tab 以 additive `conversation.view` 接入） | 2026-08-29 | owner | `:77` 左列「原生 `New Session` hero 内 `[Agent] [Team]` 一级切换」→ 被同页右列取代（理由：`Ordinary DSH remains ordinary`，同页 `:102-109`） |
 | 6 | `Team Tab` 是 Team 的 aggregate control plane，段序固定（Header（身份）→ Timeline → Members → Activity / Progress → Events（账本）），条件性 governance 为附加段；Team 级协调一律在 Team Tab 看，不注入第一人称对话流。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2392`、`:107`、`:698-760`（§12 总体段序）；呈现范围与差异分类 = `docs/design/29-remote-and-ui.md` §2.1、§4.2.1–§4.2.4 | 2026-08-29（段序与五区名）/ 2026-12-08（条件治理段与段键） | owner | —（原「原文五区名被实现轮改写」的读法作废：Header 无独立视图是 `29` §4.2.3 的实现空白，第五段只是代码段键不同，治理段是附加段；段序未变） |
 | 7 | 首用门槛：普通用户**不需要理解任何 policy layer** 就能开始工作；信封、上限、审批策略是次要层，默认路径不要求先配它。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:109`（Advanced controls are secondary）、`:102-109`（八条产品 UI 原则） | 2026-08-29 | owner | 早期要求先配策略再能建队的读法作废（同 `:109`） |
@@ -440,10 +440,10 @@
 | 13 | T5 | #860 MCP 默认超时：保持 15 s 并写清怎么调，还是追平上游 60 s | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:36` | 「单服务器超时透传」已随 `.49` 发货（`6526d4e1f`），但默认值要不要抬高仍未被回答——落地不等于裁决 | 「15 s 默认保持不变？」 |
 | 14 | T5 | 不变量 I6「新增字段只有两态：接受即生效，或类型化拒绝；禁止接受但忽略」是否升为通用不变量 | `docs/plans/issue-fix/PER-TOOL-IO-SCOPE-PLAN.md`（I6；该文件自述 PLAN ONLY / 未实现）；`docs/design/21-blueprint-language.md:28`（§1.2 的「拒绝而不是忽略」）与 `:263`（机制落地）有同向做法但未写成通用不变量 | 只是未实现草案自述的不变量；方向与设计一致，但「升为通用规则」需要 owner 点头 | 「I6 是否写进 `docs/design/21` 作为通用不变量？」 |
 | 15 | T5 | 工具 I/O 字节上限：数值裁决在 memo 树里不存在，宿主侧真实上限 = `CORE_SEAM_BLOCKER` | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:494`、`docs/STATUS.md:31`；memo 侧只有 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:51`（fail closed） | memo 只写「不可验证 → fail closed」，不写字节数；把 #869 的结论归到 memo 属载体误归 | 「字节上限的结论落到哪份载体？」 |
-| 16 | T6 | #865 `workspace-changes` 把外部进程写的文件列成 Leader 改动：披露 + 换 cwd，还是要求上游补丁 | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:31`；设计侧已登记为未裁决 `docs/design/26-lifecycle-and-control.md:478-480` | 收窄已判为 `CORE_SEAM_BLOCKER`（宿主每顶层 turn 对整树 `git add --all`），只剩「换 cwd 的披露」这一条不动宿主的路 | 「接受『披露而非修正』吗？」 |
+| 16 | T6 | #865 `workspace-changes` 把外部进程写的文件列成 Leader 改动：披露 + 换 cwd，还是要求上游补丁 | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:31`；设计侧已登记为未裁决 `docs/design/26-lifecycle-and-control.md:488-490` | 收窄已判为 `CORE_SEAM_BLOCKER`（宿主每顶层 turn 对整树 `git add --all`），只剩「换 cwd 的披露」这一条不动宿主的路 | 「接受『披露而非修正』吗？」 |
 | 17 | T6 | #857 rc.2 受治 boot 不支持：是否把 rc.5 写成唯一支持宿主并在 preflight 硬拦 | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:34` | 支持面收窄是产品级取舍；连取证都未闭合（需 owner 亲自删 rc.2 的 symlink） | 「收窄到 rc.5 并 preflight 硬拦？」 |
 | 19 | T7 | #862(A) 重启后 pending 问题卡丢失：是否重建问题卡 | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:30` | 同族 #862(B)（成员徽标不再自称运行中）已修掉并发货，但 (B) 落地不等于 (A) 已裁决；重建还要宿主配合一半 | 「走选项 A 重建问题卡吗？」 |
-| 20 | T7 | #850/#848 `wait_agent` 被 surface 抖动卸载：是否给它卸载豁免，headless 是否单独立项 | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:33` | `26` §10.3（`docs/design/26-lifecycle-and-control.md:474-476`）已把该主题登记为「未裁决」、`30` 未登记，设计集给的是缺口本身而非解法 | 「D1 先止血（`wait_agent` 不随 surface 卸载）吗？」 |
+| 20 | T7 | #850/#848 `wait_agent` 被 surface 抖动卸载：是否给它卸载豁免，headless 是否单独立项 | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:33` | `26` §10.3（`docs/design/26-lifecycle-and-control.md:484-486`）已把该主题登记为「未裁决」、`30` 未登记，设计集给的是缺口本身而非解法 | 「D1 先止血（`wait_agent` 不随 surface 卸载）吗？」 |
 | 21 | T9 | #859 团队建完空白根、无可见身份：选 A + C′ / C（自动注入首条工作）/ D（宿主 `selectView` seam） | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:28`；`docs/plans/issue-fix/ISSUE-859-BLANK-ROOT-REACHABILITY.md:1-93`；`docs/design/29-remote-and-ui.md:243-245` 只登记 `hintTeamTab` 与「服务级 `selectView` 不存在 = `CORE_SEAM_BLOCKER`」 | 选项 C 会消耗一次真实模型 turn，属产品取舍；设计集未收编 A/C′ 的选择 | 「选 A + C′ 吗？」 |
 | 22 | T9 | #851 初始信封进气泡：只支持 rc.5+ 并如实披露（②③代价更大） | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:38`；落地动作 `542227e8b` 已随 `.49` 发货 | 落地动作已发货 ≠ 「支持面收窄到 rc.5+」已裁决；与第 17 项是同一个问题的两面 | 「与第 17 项一并裁决：支持面收窄到 rc.5+？」 |
 | 23 | T9 | `openTeamTab` 是否「已记录的无操作」 | `docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:53`（称无操作）；`docs/plans/issue-fix/ISSUE-859-BLANK-ROOT-REACHABILITY.md:33-34`（称非无条件 no-op：非当前会话时直接 native open，当前会话是该根时才只能 `hintTeamTab`）；`docs/design/29-remote-and-ui.md:243-245`（2026-12-08）只记 `hintTeamTab` | 同日、同主题、两份文件互斥；更晚的设计文档只记现役机制，没裁决该矛盾 | 「`openTeamTab` 当期语义是什么？」 |
@@ -488,7 +488,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | T10 交付与发布 | **整卷缺 → 已补** | 成文时点的 19 篇正文里没有交付卷；唯一相关内容是 `docs/design/10-constraints.md:262` 的 B-03 一行（「`master` = alpha 线；`stable` = 已裁决 RC」，且标注「无自动判定」）。而 T10 现有 22 条当前裁决（分支策略、release candidate 元组、两轨申报、trial ≠ release、支持宿主声明面、提升环）没有一条在 `docs/design/` 里有三件套 | **已补**：`docs/design/12-delivery-and-release.md`（2026-12-09 新建），覆盖分支策略与 tag 纪律、release candidate 定义与保护、`release BLOCKED` 的含义、trial 线与 release 线的边界、支持宿主声明面、`verifiedFor` 两轨申报、提升环（fast-forward 优先、禁 squash/rebase） |
 | 2 | T4 信封族与错误码 | **半缺** | 信封的**结构**有（`docs/design/22`、`24`、`25`），但「单点准入 = 只经一个入口」的判据从未写成裁决句；「五个错误码」从未成表；错误码 ↔ 信封族的映射缺失。检索 `信封族`、`五个错误码` 在 `docs/` 顶层与 contracts/migration 范围内无命中（§3 第 9 项） | 在 `docs/design/22-capabilities-and-tool-io.md` 增一节：信封族定名 + 单点准入判据 + 错误码表（每码给触发条件与所属信封），并把 §3 第 9 项的答案写进去 |
-| 3 | T7 生命周期与控制面 | **半缺 → 判决词已结案，两条未裁决已登记** | 四个判决词「通过 / 投机通过 / 补充内容 / 阻塞」归执行协议层（`docs/ROUTER_RULES.md:159-168`），与任务状态机的 `APPROVE` / `REQUEST_CHANGES` / `BLOCK`、逐条判据的 `PASS` / `FAIL`、机器门禁的 `PASS` / `FAIL` / `UNKNOWN` / `REFUSED` 是四个域的四套词，不是同一张表的三个版本（原记 §3 第 24 项，2026-12-09 已结案，见 §3.1）；`wait_agent` 的卸载豁免、重启后 pending 卡重建都无条目（§3 第 19、20 项） | `docs/design/26-lifecycle-and-control.md` 增「判决词」一节 + 「工具在 surface 变化下的挂载语义」一节；判决词与 `11-gate-and-verdict-law.md` 的词表要互链。**已办**：四面判决词按 §3.1 第 24 项结案、正本留在执行协议层 `docs/ROUTER_RULES.md:159-168`，`26` 不另设「判决词」节（避免把执行层词汇抄进设计层）；`wait_agent` 卸载与重启后 pending 卡重建已在 `docs/design/26-lifecycle-and-control.md:464-470`（§10.2、§10.3）登记为缺口本身，裁决仍等 owner（§3 第 19、20 项）|
+| 3 | T7 生命周期与控制面 | **半缺 → 判决词已结案，两条未裁决已登记** | 四个判决词「通过 / 投机通过 / 补充内容 / 阻塞」归执行协议层（`docs/ROUTER_RULES.md:159-168`），与任务状态机的 `APPROVE` / `REQUEST_CHANGES` / `BLOCK`、逐条判据的 `PASS` / `FAIL`、机器门禁的 `PASS` / `FAIL` / `UNKNOWN` / `REFUSED` 是四个域的四套词，不是同一张表的三个版本（原记 §3 第 24 项，2026-12-09 已结案，见 §3.1）；`wait_agent` 的卸载豁免、重启后 pending 卡重建都无条目（§3 第 19、20 项） | `docs/design/26-lifecycle-and-control.md` 增「判决词」一节 + 「工具在 surface 变化下的挂载语义」一节；判决词与 `11-gate-and-verdict-law.md` 的词表要互链。**已办**：四面判决词按 §3.1 第 24 项结案、正本留在执行协议层 `docs/ROUTER_RULES.md:159-168`，`26` 不另设「判决词」节（避免把执行层词汇抄进设计层）；`wait_agent` 卸载与重启后 pending 卡重建已在 `docs/design/26-lifecycle-and-control.md:474-480`（§10.2、§10.3）登记为缺口本身，裁决仍等 owner（§3 第 19、20 项）|
 | 4 | T12 文档与权威治理 | **已修（残留清完，篇首清单落地）** | 六份权威文档（`AGENTS.md` / `docs/ROUTER_RULES.md` / `docs/TEST_METHODS.md` / `docs/STATUS.md` / `README.md` / `docs/design/CANON.md`）都写于「四份冻结文档 = 语义唯一权威」的旧前提下；2026-12-09 的改写先只覆盖了部分段落，残留 12 处（6 + 6）：`docs/ROUTER_RULES.md` §3 六处（`:154`/`:157`/`:167`/`:181`/`:202`/`:204`）+ `CONVENTIONS:50`、`STATUS:881`（现行表述已改正，旧前提已清）、`freeze-confirmation:17-19`、`glossary:22`、`plan-citation-interface:5-6`、`.agents/notes/README.md:9`；**这 12 处已由 PR #895 清完**（前一轮清单里的 `STATUS:585` 无残留，是把它记成了隔壁的 `docs/STATUS.md:881`，该行现为改正后的表述）。且全仓没有「主题裁决登记表」这一载体——本表就是第一份 | ① 提交 §4 第 1 项的 5 个未提交文件——**已随 PR #892 / #893 落地**（`13d6d2bd1`、`366edd198`）；② 按 §5 第 2 项清单逐处只追加 superseded 标注（不改历史正文）——**已随 PR #895 落地**（`ROUTER_RULES` §3 六处加 dated 读法框与 §5 同源注记，原文未改写；其余六处改正出处）；`docs/design/` 16 卷篇首「承载的登记行」——**已随 PR #896 落地**（每篇 1 行 banner；合计 146 格 = 144 条不同 id + 2 条双承载，`D-01` 的「八级权威序」同时按 §7 规则 2 在原地标为已废止）；第 229 轮把 21 篇的篇首句式统一为两种（`> 本篇承载 …` / `> 本篇不承载 …（原因）`，`04` 自述为登记行本体）：**16 篇列 id 合计 168 格**（146 格 + `12` 的 T10 全 22 条），`01`/`02`/`03`/`41` 四篇写显式否定式；第 230 轮把 50 条路由行写进 14 篇正文后，篇首清单同步为 **18 篇列 id 合计 218 格**（`01` 由否定式转为承载 1 条 T7 #13，`02` 承载 13 条），只剩 `03`/`41` 两篇是否定式；仍未覆盖的是 16 条判为**不属设计集**的裁决行，逐行正主见本表第 7 项后的段落与 `dev/engineering/register-coverage-routing.md`；③ 把本表收进 `docs/design/` 作为 `02-design-inventory.md` 的姊妹卷——**已随 PR #893 落地** |
 | 5 | T8 持久化与权威 | **局部空 → 已补** | `dev/engineering/registry.yaml` 与 `current-state.json` 的 relay / 派生视图关系在设计集里没有条目：谁能写、谁只读、派生视图能否反推权威——只在 `dev/engineering/README.md` 有说明 | `docs/design/28-persistence-and-authority.md` 增「机器权威指针与派生视图」一节。**已补**：`docs/design/28-persistence-and-authority.md:419-477`（§6「权威文件的存储机制」）已给出指针两键、快照不可变、publisher/switch/loader 三者的唯一职责、派生视图与 `graph.yaml` 不得反推或回退权威、失败关闭与 `TWO_CURRENT_AUTHORITY` 的裁决句与代码锚点 |
 | 6 | T5 工具 IO 治理 | **已修（三件里两件成卷，一件仍属 owner）** | 成文时点的三个缺口：`spill` 无治理规则、字节上限只在 memo 之外有结论（§3 第 15 项）、逐成员×逐工具 I/O 控制被证实不存在而设计仍以 `ToolRestriction(member,tool)` 表述 | **已补**：`docs/design/22-capabilities-and-tool-io.md` §8 给出 spill 的越界去处与读回；§7.1 与 T5 #19 把右乘数改述为 Team 级、逐成员复制，公式保留但不再暗示存在逐成员×逐工具作者格。**仍缺**：字节上限的具体数值属 owner 裁决（`04` §3 第 15 项），不因本项关闭而消失 |
@@ -519,3 +519,77 @@
 - 本卷不评估实现完成度（那是 `40-implementation-status.md` 与 `41-audit-findings.md` 的职责），也不复述各篇的机制解释（那是 10–30 的职责）。
 - §3 的待办清单现在是 **19 条**（§3.2）；原 26 条中的 7 条已于 2026-12-09 按 §0.2 结案并把结论留在 §3.1（编号 3、7、8、18、24、25、26 不复用）。§6 的缺口是 backlog，不是免责声明。
 - 2026-12-09（第 228 轮）给 16 篇补篇首 banner 时每篇顶部新增 1–2 行，指向这些篇的 `path:line` 已按各篇位移量逐处重算（本卷 44 处、`CANON.md` 2 处、`12` 1 处、`25` 10 处、`26` 12 处、`41` 128 处），重算只改行号、不改所指引的原文；篇内新增行后必须重跑同一变换。2026-12-09（第 230 轮）把 50 条路由行写进 14 篇正文（+207 行）后按同一变换再重算一次：`41` 146 处、本卷 23 处、`26` 7 处、`25` 3 处（`12` 与 `CANON.md` 的引用落在插入点之前，未变），逐处用「旧行文本 == 新行文本」自证后才落笔；`dev/engineering/register-coverage-routing.md` 的 48 行落点引用同轮一起重算。`dev/agent-workflow/evidence/**` 里的同类引用是只追加记录，按当时树读，不回填。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 生产人类主体归一为 human-user，不存在 Human Admin 解析者
+生产环境没有 Human Admin 解析者：既有受信人类/操作员访问一律归一为 `human-user`，任何 Remote 载荷字段都不得铸造 `human-admin`；判据 = 非测试路径无法产出 `human-admin`。
+边界：`human-admin` 仍留在权威梯级枚举里，表示「需要 Human Admin 才能批」的那一档，其不可用时的处置是终止该案并给 typed `authority-unavailable` 与 `InterventionItem`，不是降级为低权威批准；未来认证若要注入受信 Admin，只能经专用的服务器 principal 上下文 seam，不得在 Remote 面新增第二个创建点。反例：以请求体自报角色、principal 或 authority 得到的 `human-admin` 一律不构成身份。
+
+出处：docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:145-157、docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:422-431
+
+被取代：无
+
+覆盖：2#43
+
+### G.2 授权路径遇非 ASCII 空白的处置仍未裁
+授权路径匹配在遇到首尾非 ASCII 空白时是归一还是拒绝，历史里没有裁决，按 OPEN 处理：未裁前两侧都不得落地，也不得把任一侧读成设计口径。
+争点两侧：一侧主张归一（非 ASCII 空白与 ASCII 空白同样 trim，故 `deny exact:"secrets.env "` 与 `deny exact:"secrets.env"` 是同一条规则）；另一侧主张「改变非 ASCII 空白即拒」，把隐形字符变成显式报错，代价是拒掉少量既有蓝图。两侧的取舍分属安全面与兼容面，都是产品语义，不能用「谁更安全」的直觉替代裁决；owner 回一句即可结案：「非 ASCII 空白是拒，还是只 trim ASCII 空白？」
+
+出处：docs/plans/memo/post-alpha4-debt-register.md:69、docs/plans/memo/post-alpha4-debt-register.md:486
+
+被取代：无
+
+覆盖：141#110
+
+### G.3 Team Tab 折叠的默认形态仍未裁
+Team Tab 一次人工裁决要翻页约半分钟的成因已定位，但默认折叠到哪一层没有裁决，按 OPEN 处理：未裁前不得把「默认折叠 raw payload」当成已定产品行为。
+争点两侧：一侧默认把 raw payload 折叠成一行摘要（实例 label + 动作 + 时间），完整 JSON 进只读详情面板；另一侧默认折叠整组（按成员或时间分组后整组收起）。两侧都保留「待裁决项置顶且不折叠」这一条，差别只在默认折叠对象；owner 回一句即可结案：「默认折叠 raw payload，还是默认折叠整组？」
+
+出处：docs/plans/memo/post-alpha4-debt-register.md:232-241、docs/plans/memo/post-alpha4-debt-register.md:493
+
+被取代：无
+
+覆盖：141#110
+
+### G.4 控制请求的终结语义整体未裁
+控制请求的终结语义没有裁决，按 OPEN 处理：谁有权终结（裁决者 / 超时 / 请求方撤回）、终止事件形态、重启后唤醒集合如何重建、以及清除能否删除记录，四问都属产品语义。
+判据：未裁前不得把「裁决即清除」或「超时即终结」任一侧写成产品行为；派生的可用性缺陷（同一请求被反复唤醒、待办被消息噪音淹没）不因本行 OPEN 而消失，也不得据此自行选边。owner 回一句即可结案：「超时与请求方撤回有没有权终结一条控制请求？」
+
+出处：docs/plans/memo/post-alpha4-debt-register.md:202-230、docs/plans/memo/post-alpha4-debt-register.md:492
+
+被取代：无
+
+覆盖：141#110
+
+### G.5 allow/ask/deny 点名的工具是否计入 authority owner 仍未裁
+在 allow/ask/deny 车道里点名的工具是否计入 authority owner 没有裁决，按 OPEN 处理；硬判据 = 未裁前不得把「规则点名」当作归属类别。
+边界：覆盖门按未受管工具清单判定，车道内容不参与该判定，因此在车道里点名一个未受管工具不能使它过门；若采纳「计入 owner」，必须同批把执法面扩到这些工具并扩可治理工具词汇表，否则只是把治理幻觉制度化。债务表把「不重裁」记为协调者倾向，倾向不是裁决。
+
+出处：docs/plans/memo/post-alpha4-debt-register.md:25-40、docs/plans/memo/post-alpha4-debt-register.md:490
+
+被取代：无
+
+覆盖：141#9
+
+### G.6 写不以读授权为前提
+对已存在文件的写不要求先前的读：`read` 先于 `write` 只是测试顺序（读轴是更便宜的封闭性证明点，读也为测试自身的断言建立存在与内容），不是宿主不变量；发货组合下写是无条件原子写，模型可以覆盖它从未读过的文件。
+判据：观测守卫关闭时，写一个未读过的已存在文件必须成功；守卫开启时该写才以「文件未被观测到」拒绝，观测版本已变时以版本过期拒绝。边界：读写相互独立、双向都不自动赠送——写不因读授权而成立，读也不因写授权而赠送；本行不把「读写互相蕴含」合法化。
+
+出处：docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md:3-6、docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md:101-136、docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:35-36
+
+被取代：「宿主强制写前先读，因此 B 阶段必须先 `read` 再 `write`」（dev/agent-workflow/SESSION_ROUTER_LOG.md:9741-9747）→ 被同轮 owner 批准的计划撤回：该计划自述更早草稿的这条说法「was wrong」，发货组合里观测策略行默认关闭，保留「read 先走」只因测试序更省、且读能建立断言前提。
+
+覆盖：207#1
+
+### G.7 兼容性探测的权威是宿主补齐的环境事实
+建团前兼容性探测的权威是宿主补齐的环境事实（host-completed environment），不是客户端拼装的部分世界：客户端事实只对 persona 有权威，能力域事实（tool / skill / mcp / modelRoute / teamStructure）只由宿主权威事实提供。
+判据：探测判词与建团后的准入闸必须读到同一份世界，同一蓝图在两处得到不同判词即违规；required 判为不满足的后果仍是结构性 FATAL，不得降级为 WARNING 或「仍然继续」。边界：wire 形状不变——`environmentFacts` 字段仍存在、不新增字段，但语义变了（对 caller facts 的纯评估 → 与宿主权威事实合并后评估），因此同请求字节仍按版本化语义变更处理。反例：让客户端承担全部探测事实不是「更保守」，而是不可行——rc.1 上客户端可见的唯一清单 seam 只暴露条目 id、模块名、启用位与 fiber 阶段，不暴露任何能力 facet。
+
+出处：dev/agent-workflow/evidence/F3-F11-F9-T1.4-repair/minimum-frozen-contract.md:97-104、dev/agent-workflow/evidence/F3-F11-F9-T1.4-repair/minimum-frozen-contract.md:120-125、dev/agent-workflow/evidence/F3-F11-F9-T1.4-repair/adjudications.md:9、dev/agent-workflow/SESSION_ROUTER_LOG.md:2123、docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:1435-1439
+
+被取代：T1-A「客户端先取宿主事实、组装 `environmentFacts` 再调 `intent.probe`，`environmentFacts` 必填且宿主不替客户端合并」（docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:1134-1200）→ 被 T1-B 取代，理由：rc.1 上 T1-A 被判不可行而非仅仅不优——没有公开 seam 能让客户端取得能力事实，自建该 seam 属禁止的上游改动。
+
+覆盖：217#429

@@ -28,8 +28,8 @@
    `【实现空白】`（设计有、代码没有）/`【示例增补】`（算例里为演示而加、真实文档没有的内容）。
    前两者不可混写：设计空白不是缺陷，实现空白才是；`【示例增补】`须逐处打标、不替代前两者计数。
 5. 禁止把设计沉默推断成规范。"代码这样做，所以设计如此"是禁止推理；代码只是证据。
-6. 相互矛盾的**设计**陈述不要私自统一：两侧并列写出，各自带锚点，并注明它们分属哪一代/哪一层
-   为什么可以同时成立。若确实无法共存，写进 `03-rejected-designs.md` 的取代关系，本文只写结论并引用。
+6. 同一主题的两处**设计**结论不得并列保留：按 `AGENTS.md:27` 的「最晚决策胜」判定唯一当前裁决，
+   判不了即登记 OPEN 并升级 owner（`AGENTS.md:45`）；结论写入 `04-decision-register.md` 对应行并给出取代记录，`03-rejected-designs.md` 只登记已否决方案。
 7. 不写"未来计划""建议""下一步该做什么"。审计结论只描述**状态**（符合/不符/未接线/未设计）。
 8. 禁止新造 stable id（`C-EB-xxxx`、`PD-NN`、`EB-ADR-xxxx`）。只能引用仓库里已存在的 id。
 9. 禁止 markdown 表格里塞长段落；表格每格 ≤ 90 字，细节另起小节。
@@ -53,17 +53,17 @@
 | 事实 | 值 | 锚点 |
 | --- | --- | --- |
 | 合并门腿数 | 12 | `scripts/ci-pr-gate.mjs:167-180` |
-| 产品腿（manifest 11 条 host-free） | 11 | `dev/ci/eb3-ci-manifest.json:580` |
+| 产品腿（manifest 11 条 host-free） | 11 | `dev/ci/eb3-ci-manifest.json:595-607` |
 | Team 工具总数 | 15（13 字面 + 2 生成） | `packages/tools/src/tools.ts:532-1341`、`:1516`、`:1526` |
 | 蓝图文档版本 | 支持 3/4/5，退役 1/2 | `packages/domain/blueprint/src/schema.ts:95`、`:148-150` |
 | 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:31-41`、`scripts/check-temporary-markers.mjs:665-742` |
 | 标记基线 | 由 `dev/engineering/vocabulary-baseline.json` 的逐文件计数承载；文件数 / 出现次数 / `growth_waivers` 条数随每次重生成变化 | `dev/engineering/vocabulary-baseline.json`；唯一取值 = `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行（`files=` / `occurrences=`），本卷不复制会漂移的数字 |
-| 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
+| 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:95` |
 | 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
 | 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:25-36`（逐条锚点自同文件 `:209` 起） |
 | 历史文档前缀 | 11（历史文档不参与链接检查） | `scripts/doc-checks.mjs:57-70`、`:73-75` |
 | `packages/permission/**` | 不存在；必须 SPLIT，不得误当 Team 底座 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、`:1061` |
-| 存储表 | 1 个 StorageDomain `team_domain`，10 张表，schema v2 | `packages/storage/schema/stores.ts:42`、`:61`、`:92` |
+| 存储表 | 1 个 StorageDomain `team_domain`，10 张表，schema v2 | `packages/storage/schema/stores.ts:42`、`:61`、`:98` |
 | 权威快照 | 6 份，当前指针 `as20261109r1` | `dev/engineering/current-authority.json` |
 
 ## §3 术语正名（写错即缺陷）
@@ -189,3 +189,21 @@ alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天�
 - 本契约不生产设计裁决，只规定各篇怎么写、怎么核；权威规则本身在 `AGENTS.md` §文档权威序，本契约只镜像它并指向它。
 - 数字只认 §2；历史轮次、试验标记等考古陈述必须同句带 ISO 日期（如 `2026-12-08: …`）。
 - 勘测底稿不随集交付。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 引用 Preview 证据的五条硬约束
+
+引用 2026-11-16 那次 Alpha.5 Preview 的判定与测量作为证据时，必须五条齐备：给出测量基线 commit、交付 tarball 的 sha256 与预设 id `a5sf-governed-member`；Stop 陈述带“durable `pause` 被 ACK 之后不再有 continuation”的限定；工具数写 34（产品）/ 36（含仪器）双数；归因写三种机制并存的整句；能力陈述点明证据所在的安装形态；缺任一条即不合格引用，不得以“Preview 可跑”“Preview 有 36 个工具”“每次调用都可归因”这类省略句替代。
+
+五条的判据分别是：commit 与 tarball sha 必须成对指到同一次交付，同版本存在两个 tarball 读数（`bea32690ba57661f4a940b3f2f3efa71e9789818c64bbad7520db4df290ce366`，4 208 998 字节；`61fd2e48d4d78593d2d8cd16efe8c737f50d794d80d4a93b96dd8d695169efb4`，4 210 077 字节），不得只写“Preview 的 tarball”或把两个读数混用；Stop 只承诺 ACK 之后不再开始新一轮、不再发起新的模型请求，不承诺点击后立刻停止，点击到 ACK 之间的毫秒级窗口里已开始的调用不构成违约；工具数必须同时写 34 与 36，其中 2 个是 WorldFactory harness 注入的测试仪器（`u5_canary`、`u6fs_probe`），不是产品工具；归因必须逐字使用“Preview 提供的是可归因的 guard fact / typed deny，覆盖受治的 I/O 调用；`team_*` 控制工具沿用既有的 TeamDomain / envelope 审计；Goal 三件套走上游 Goal 状态服务。这是三种不同的机制，不是一种。”，不得截断成“每次调用都可归因”，也不得合并成“统一审计面”；“能跑”必须点明是 WorldFactory harness 形态还是普通安装（`dsh plugin add` + `dsh web`）形态，两种形态的读数不互相替代。
+
+边界：0.1.6 起对外范围以 Release Notes 的 0.1.6 表述为准时，被其收窄或替换的约束在该范围内失效，归因整句与 Stop 限定语不在替换范围内、继续有效。
+
+出处：docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:245-251，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:18-22，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:157-166，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:203-210，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:217-229，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:255-267
+
+被取代：第 5 条原句“普通安装见 PD-36、当前只有 WorldFactory harness 形态有 live 证据”已由同文件 §2.3.1 的 PD-37 读数取代：普通安装（`dsh plugin add` + `dsh web`）的工具执行自该 lane 起可用（2026-11-09 两轮实测：fetch / fs / goal ≥2 轮 / Stop）。
+
+覆盖：9#62
