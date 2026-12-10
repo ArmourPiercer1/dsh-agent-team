@@ -282,6 +282,25 @@ const HOST_TOOL_FS = join(HOST_TREE, 'packages', 'fs', 'tool-fs', 'lib', 'index.
 if (!existsSync(HOST_TOOL_FS)) {
   throw new Error(`the pinned host tool-fs module must exist (${HOST_TOOL_FS}); host=${HOST_PIN.host} pin=${HOST_PIN.sha}`)
 }
+/**
+ * 2026-12-10 — the pinned host PERSISTENT `bash` module the governed realm mounts on the Member's
+ * OWN PTY face.
+ *
+ * WHY IT MUST BE NAMED HERE. The row's the row's native-module list is EXPLICIT, and an explicit
+ * list REPLACES the preset-derived default mount (SHAPE A) rather than adding to it
+ * (`agent-bindings.mjs`: `governedDefaultRealm` is armed only when the list is absent or empty).
+ * With only `tool-fs` named, the Member's model-visible `bash` therefore stayed the PRESET-scope
+ * `tool-bash-persistent` row over the deployment's INERT `@deepseek-ai/dsh-terminal` service (no
+ * backend registered), and the governed spawn refused `no PTY backend registered for
+ * "a5sf-governed-shell"` before any process existed. Naming the same host module in the list mounts
+ * it INSIDE the Member's isolated scope, where its injected `terminals` IS the Member-bound governed
+ * PTY face; `backendType` is the same declared value the preset row carries, and `expectedTools`
+ * makes the attach refuse unless the model-visible `bash` definition is actually taken over.
+ */
+const HOST_TOOL_BASH_PERSISTENT = join(HOST_TREE, 'packages', 'shell', 'tool-bash-persistent', 'lib', 'index.js')
+if (!existsSync(HOST_TOOL_BASH_PERSISTENT)) {
+  throw new Error(`the pinned host tool-bash-persistent module must exist (${HOST_TOOL_BASH_PERSISTENT}); host=${HOST_PIN.host} pin=${HOST_PIN.sha}`)
+}
 const require_ = createRequire(import.meta.url)
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -510,10 +529,18 @@ function composedRows({ home, mainYaml, alpha6 }) {
     // default, rc.5 under `TEAM_TEST_HOST=next`), not a product mock.
     // ROUND 99 — UNCHANGED from round 98. `[]` was MEASURED to break Member activation (the officer
     // never came up: the governed realm needs its configured native module), so the D4 world keeps the
-    // FS module exactly as it was. The consequence for the process arm is recorded in its own artifact:
-    // a v5 per-tool `bash` binding lands on a BINDING realm, and that realm carries no governed PTY
-    // face, so the spawn refuses `NO_BACKEND` (a product assembly gap, measured not inferred).
-    a5sfNativeToolModules: [HOST_TOOL_FS],
+    // FS module exactly as it was. The process arm's `bash` ALSO needs the persistent module named
+    // here: an explicit list replaces the preset-derived default mount, so omitting it left the
+    // model-visible `bash` on the preset scope's INERT `terminals` (`NO_BACKEND`, zero processes).
+    // Mounted with this entry, the same host module resolves the Member-bound governed PTY face.
+    a5sfNativeToolModules: [
+      HOST_TOOL_FS,
+      {
+        url: HOST_TOOL_BASH_PERSISTENT,
+        config: { backendType: 'a5sf-governed-shell' },
+        expectedTools: ['bash'],
+      },
+    ],
     ...(alpha6.enabled
       ? {
           alpha6ReviewRouting: true,
