@@ -418,12 +418,16 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 出处：docs/plans/active/alpha5-tool-io-governance/ALPHA5-EFFECTIVE-BACKLOG.md:9-13
 被取代：无
 
+覆盖：21#4
+
 ### G.2 未知名只丢弃并记降级，不建兼容层
 可禁面观测里不存在的名字只做丢弃并记一条降级事实，不拒绝整行；不得为未知名建立兼容层、兼容引擎或名字映射。
 
 这条边界同时封住"未知即兼容"的扩张：未知名不产生任何执行语义，也不改变其余条目的生效结果。
 出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:195-199
 被取代：无
+
+覆盖：31#42
 
 ### G.3 内置工具禁表的作用域与生命周期
 `builtinToolDeny` 的遮罩按 agent 作用域生效，同进程的 sibling agent 不受影响；冷恢复后必须重新施加，dispose 后作用域效果消失，且全过程不修改全局工具注册表。
@@ -432,12 +436,16 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:215-221
 被取代：无
 
+覆盖：31#50
+
 ### G.4 内置工具禁表是黑名单，不是完整沙箱
 `builtinToolDeny` 是黑名单而不是完整沙箱：未列入禁表的内置工具仍在，被放行工具的 I/O 不受该禁表约束。
 
 因此"禁表已配置"不构成"成员执行面已被隔离"的声明，I/O 上界与执行隔离另由成员天花板与执行面承载。
 出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:223-231
 被取代：无
+
+覆盖：31#52
 
 ### G.5 MCP 自带 I/O 不在内置禁表覆盖内
 一个被允许挂载的 MCP 服务器自带的 shell 与文件系统能力不受 `builtinToolDeny` 覆盖，必须经 `mcp` 策略逐服务器另行关闭。
@@ -446,6 +454,8 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:225-231
 被取代：无
 
+覆盖：31#54
+
 ### G.6 技能目录的四条非目标
 `skills` 的能力面只有目录过滤这一条，不得扩张成持久技能库、远程技能增删改查、技能市场或新的存储子系统。
 
@@ -453,12 +463,16 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 出处：docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md:754-763
 被取代：无
 
+覆盖：31#215
+
 ### G.7 MCP 通配 allow 在初始授予里原样保留
 `capabilities.mcp` 的 `allow(['*'])` 在初始授予里按通配原样保留，初始化阶段不得展开为当时的服务器清单；实际可挂载集合仍由 configured supply 与耐久策略视图求交决定。
 
 把通配在初始化时快照成清单，等于把"当时存在"写成"永久允许"，所以通配的原样保留是判据而不是优化。
 出处：docs/plans/finished/MCP_BLUEPRINT_INITIAL_GRANT_FIX_PLAN.md:238-240
 被取代：无
+
+覆盖：44#62
 
 ### G.8 初始 MCP 授予单源派生，读面与挂载一致
 `team_inspect_config`、activation step 8 与成员挂载 glue 必须共用同一份初始 MCP 授予派生语义，三条路径不得各写一套。
@@ -482,6 +496,8 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 存在第二套解释即出现两个真值来源：同一份授予在读回路径与治理读面上会得到不同结论。
 出处：docs/plans/finished/architecture-strict-read-core-spill.md:155-169
 被取代：无
+
+覆盖：62#46
 
 ### G.11 授权时点复核与失效闭集
 每次授权读回都必须重新 resolve 并 stat 目标，与授予记录的身份摘要比对；比对不符即判 `inactive`，不得凭记录或缓存直接放行。
@@ -508,12 +524,16 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 出处：docs/plans/finished/architecture-strict-read-core-spill.md:430-432
 被取代：无
 
+覆盖：62#116
+
 ### G.14 身份与新鲜度只取自宿主文件系统面
 授予身份只取自 DSH `fs` 面的解析结果，新鲜度只取自 DSH 的 `FsVersion`；Team 侧不得自造身份或新鲜度 token，也不得解析宿主路径格式。
 
 这两条是授予不可伪造的前提：自造的摘要无法与执行面读到的对象对应。
 出处：docs/plans/finished/architecture-strict-read-core-spill.md:436-445
 被取代：无
+
+覆盖：62#118
 
 ### G.15 非文件系统 spill 后端一律 fail closed
 非文件系统 spill 后端一律 fail closed：不签授予、不呈现可读 locator；后台 shell 的 spill 恢复可整体推迟，不得为它解析宿主的 job 输出文本。
@@ -522,12 +542,16 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 出处：docs/plans/finished/architecture-strict-read-core-spill.md:466-472
 被取代：无
 
+覆盖：62#125
+
 ### G.16 spill 来源是闭集，新增来源不得被默认臂吞掉
 spill source 是闭集：未登记的 source 臂必须以带类型错误拒绝，不得被默认分支静默当作既有来源；耐久授予必须无损记录来源。
 
 新增来源时同步补齐授予侧镜像与序列化并保留穷尽检查，任一环节缺省即等于给未登记来源发放通行证。
 出处：docs/plans/finished/dsh-agent-team-0.1.7-rc.1-upgrade-plan.md:656-662
 被取代：无
+
+覆盖：63#194
 
 ### G.17 配置读面的模型单元必须反映有效模型
 模板声明了 `modelPreference` 时，`team_inspect_config` 的模型单元必须显示该有效模型，不得显示调用方的 `staticModel` 或 `unspecified`。
@@ -551,6 +575,8 @@ spill source 是闭集：未登记的 source 臂必须以带类型错误拒绝�
 两个消费者读同一份解析结果，是"读面可信"的最低条件；分别求值会产生两套真值。
 出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:220-233，:266-303
 被取代：无
+
+覆盖：69#67
 
 ### G.20 staticModel 只是部署兜底，不是角色模型
 `config.staticModel` 的唯一职责是所有策略层都未给 model 时的消费侧兜底，它不属于 Team 策略层，也不冒充角色模型。
@@ -582,6 +608,8 @@ spill source 是闭集：未登记的 source 臂必须以带类型错误拒绝�
 若允许调用方按次传模型，同一模板的实例会变成 caller supplied model，绑定蓝图的静态权威被破坏。
 出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:374-400，:1306-1313
 被取代：无
+
+覆盖：69#364
 
 ### G.24 待决控制列表带一个有界 limit 参数
 `team_list_pending_control` 的可选参数 `limit` 为整数，缺省 50、下界 1、上界 100；越界或非整数按参数错误拒绝，不得静默截断。
@@ -880,6 +908,8 @@ legacy 模式下蓝图不施加 static template MCP 门：`capabilities` 整块�
 
 被取代：无
 
+覆盖：82#97
+
 ### G.54 动态来源的隔离与签发权威
 动态来源在被发现时一律记为 UNKNOWN / NOT_VERIFIED 并禁止执行；只有既有授权配置权威可以签发不可变的来源准入记录，Family、Registry 与 Kernel 都不得自行提升来源状态。
 
@@ -888,6 +918,8 @@ legacy 模式下蓝图不施加 static template MCP 门：`capabilities` 整块�
 出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:228
 
 被取代：无
+
+覆盖：187#52
 
 ### G.55 准入记录的绑定字段与凭据禁则
 每条动态来源准入记录必须绑定来源 id/digest、服务器/端点或包身份、Provider digest、native names、Scope/Profile、contract 版本、允许的 capability 集合、审批主体与时间、依据证据 digest、有效期/策略代际、记录版本与撤销状态，且不得写入明文凭据。
@@ -898,6 +930,8 @@ legacy 模式下蓝图不施加 static template MCP 门：`capabilities` 整块�
 
 被取代：无
 
+覆盖：187#53
+
 ### G.56 动态来源的晋级、失效与撤销顺序
 动态来源的晋级顺序固定为：发现并隔离 → 核验来源/契约/Provider/Host seam → 由授权配置权威签发记录 → Registry 校验 digest 并产出只读候选视图 → 每次执行仍走原授权链；来源、Provider、Scope、Profile、contract 或 Host pin 变化时旧记录不自动沿用，必须使缓存与 Registry 视图失效并重新验证。
 
@@ -906,6 +940,8 @@ legacy 模式下蓝图不施加 static template MCP 门：`capabilities` 整块�
 出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:232, :234
 
 被取代：无
+
+覆盖：187#54
 
 ### G.57 MCP 失联的两级恢复所有权
 MCP 的短掉线由上游 supervisor 在自身重连预算内自恢复，本仓在该窗口内不重建 fiber、不判定失联；只有上游明确 exhausted 且公开工具面撤销构成 confirmed loss 之后，才由本仓接管。
@@ -1069,3 +1105,5 @@ fiber 槽位、工具名前缀与 Cordis scope 都不得泄漏进 generic domain
 出处：docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:248-251
 
 被取代：无
+
+覆盖：110#76
