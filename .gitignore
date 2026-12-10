@@ -92,6 +92,11 @@ isolate-*.log
 .tmp-spill-compare/
 .tmp-scratch-backup-*/
 .tmp-local-evidence-backup/
+# 2026-12-10 文档核查轮：逐段对应性核查的工作副本（组切分 / triage / 汇总输入）。
+# 它们曾被一次 `git add -A` 带进提交（1,083 个文件 / 18 MB）；发布物是
+# docs/correspondence/data/*.tsv 与 COVERAGE.md，生成器落 docs/correspondence/tools/。
+.tmp-audit/
+.tmp-matrix/
 .pnpm-store-testuse/
 .dsh-vision-toolkit/
 .worktrees/
