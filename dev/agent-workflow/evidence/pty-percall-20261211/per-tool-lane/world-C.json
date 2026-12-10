@@ -1,0 +1,43 @@
+{
+  "world": "C",
+  "purpose": "same-shell state across two consecutive calls under one permission revision",
+  "driverExit": 0,
+  "worldId": "u5u5a5sfdev1-20261210T20-40-20Z",
+  "mode": "per-tool",
+  "workspaceCwd": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-40-20Z/workspace",
+  "persistDir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-40-20Z/workspace/lane/kept",
+  "expectedNonce": "DBOOT_MARK_u5u5a5sfdev1-20261210T20-40-20Z",
+  "sessionIdCaptured": false,
+  "sessionIdNote": "the governed PTY face keys its in-memory `domains` map by the raw backend `sessionId` (terminal-pty.ts spawn) and never surfaces it in the model transcript or a durable file, so it cannot be captured from evidence; the persistent shell pid (`$$`) is the captured identity witness instead",
+  "shellPidFirst": "2",
+  "shellPidSecond": "2",
+  "shellPidEqual": true,
+  "shellStartFirst": "Fri Dec 11 04:40:32 2026",
+  "shellStartSecond": "Fri Dec 11 04:40:32 2026",
+  "sameShellProcess": true,
+  "shellPidNote": "the sandbox namespace gives the shell pid 2, so pid equality alone is not identity; the process START TIME (`ps -o lstart=`) is the discriminator - a re-spawned shell has a different start time",
+  "pwdLine": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-40-20Z/workspace/lane/kept",
+  "markLine": "DBOOT_MARK_u5u5a5sfdev1-20261210T20-40-20Z",
+  "permissionRevisionChanged": false,
+  "permissionRevisionMentions": 0,
+  "policyStaleMentions": 0,
+  "calls": {
+    "call-d4-worker-persist-cd": {
+      "issued": true,
+      "command": "mkdir -p /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-40-20Z/workspace/lane/kept && cd /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-40-20Z/workspace/lane/kept && echo \"DBOOT_SHELL_PID=$$\" && echo \"DBOOT_SHELL_START=$(ps -o lstart= -p $$)\" && export DBOOT_MARK=DBOOT_MARK_u5u5a5sfdev1-20261210T20-40-20Z",
+      "text": "DBOOT_SHELL_PID=2\nDBOOT_SHELL_START=Fri Dec 11 04:40:32 2026\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    },
+    "call-d4-worker-persist-probe": {
+      "issued": true,
+      "command": "pwd; echo \"$DBOOT_MARK\"; echo \"DBOOT_SHELL_PID2=$$\"; echo \"DBOOT_SHELL_START2=$(ps -o lstart= -p $$)\"",
+      "text": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-40-20Z/workspace/lane/kept\nDBOOT_MARK_u5u5a5sfdev1-20261210T20-40-20Z\nDBOOT_SHELL_PID2=2\nDBOOT_SHELL_START2=Fri Dec 11 04:40:32 2026\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    }
+  },
+  "log": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/pty-percall-20261211/per-tool-lane/world-C-persistent.log"
+}

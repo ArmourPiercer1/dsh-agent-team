@@ -1,0 +1,55 @@
+Three load-time crashes of probe-d4-routed-wake.mjs at HEAD (before commit 194da6d11's shipped layer was first evaluated by this driver).
+Reproduced by running HEAD's own driver text (git show HEAD:... > .prefix-repro.mjs) with --plan, which stops before any host start.
+Each later stage applies only the previous stage's fix, so every crash is the next one revealed.
+
+=== (1) HEAD unmodified: `new Function` evaluates cordis.patch.yml:70 and :490 comment text ===
+$ node .prefix-repro.mjs --plan
+<anonymous_script>:4
+})
+  
+
+SyntaxError: Unexpected end of input
+    at new Function (<anonymous>)
+    at file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/d-boot-feasibility/.prefix-repro.mjs:315:19
+    at String.replace (<anonymous>)
+    at shippedLayer (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/d-boot-feasibility/.prefix-repro.mjs:313:25)
+    at file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/d-boot-feasibility/.prefix-repro.mjs:331:15
+
+=== (2) comments ignored for !!js extraction, guards evaluated with no binding context ===
+$ node .prefix-repro-s2.mjs --plan
+<anonymous_script>:3
+"use strict";return (ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-time-context", baseUrl) === undefined)
+             ^
+
+ReferenceError: ctx is not defined
+    at eval (eval at <anonymous> (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/d-boot-feasibility/.prefix-repro-s2.mjs:315:19), <anonymous>:3:14)
+    at file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/d-boot-feasibility/.prefix-repro-s2.mjs:315:66
+    at String.replace (<anonymous>)
+
+=== (3a) a ctx stub supplies the guard's first word, but no baseUrl ===
+$ node .prefix-repro-s3a.mjs --plan
+<anonymous_script>:3
+"use strict";return (ctx.get('pluginPackages')?.packageOf("@deepseek-ai/dsh-time-context", baseUrl) === undefined)
+                                                                                           ^
+
+ReferenceError: baseUrl is not defined
+    at eval (eval at <anonymous> (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/d-boot-feasibility/.prefix-repro-s3a.mjs:315:19), <anonymous>:3:92)
+    at file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/d-boot-feasibility/.prefix-repro-s3a.mjs:315:73
+    at String.replace (<anonymous>)
+
+=== (3b) ctx stub plus an invented baseUrl: resolution is anchored nowhere real ===
+$ node .prefix-repro-s3b.mjs --plan
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module '@deepseek-ai/dsh-agent-preset/package.json'
+Require stack:
+- /nonexistent-profile/plugin.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+
+Fix (working tree): comments are excluded before substitution; guards evaluate against a closed,
+host-anchored environment (createRequire on the selected host's apps/cli/lib/bin.js) supplying real
+ctx.get('pluginPackages').packageOf(name) and baseUrl - the same shape scripts/trial-profile-preflight.mjs#guardEnvironment uses.

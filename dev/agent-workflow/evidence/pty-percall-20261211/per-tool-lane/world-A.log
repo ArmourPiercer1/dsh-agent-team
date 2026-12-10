@@ -1,0 +1,105 @@
+[2026-12-10T20:27:39.195Z] archived previous runs -> /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/d-boot-feasibility/d4/archive/2026-12-10T20-27-39-195Z
+[2026-12-10T20:27:39.380Z] host tree=/home/armourpiercer/projects/dsh-agent-team-lane-2/tests/deepseek-harness-test-use HEAD=639ed015397290b3745d163aafe02ffee4aa3f84 pin=639ed015397290b3745d163aafe02ffee4aa3f84 porcelain=[]
+[2026-12-10T20:27:39.380Z] started 2026-12-10T20:27:39.157Z boots=1
+[2026-12-10T20:27:39.415Z] [boot1] candidate: {"host":"legacy","pin":"639ed015397290b3745d163aafe02ffee4aa3f84","source":"tests/paths.mjs#TEST_USE_BASELINE_SHA","hostTree":"/home/armourpiercer/projects/dsh-agent-team-lane-2/tests/deepseek-harness-test-use","asserted":true,"head":"639ed015397290b3745d163aafe02ffee4aa3f84"}
+[2026-12-10T20:27:39.416Z] [boot1] dev-live lease grant=devlive-fs-search-1 world=u5a5sfdev1 head=25a33b41e9c45757024400c7d0ebf971ce02f04c
+[2026-12-10T20:27:39.447Z] blueprint main.yaml accepted: schemaVersion=5 id=team.dboot.d4.v5 reviewRouting={"enabled":true,"officerTemplateId":"officer","ordinaryToolApprovals":{"default":"officer","leaderExceptions":[]},"whenOfficerUnavailable":"hold"}
+[2026-12-10T20:27:39.452Z] [boot1] alpha6 config gate (positive): null
+[2026-12-10T20:27:44.735Z] [boot1] host ready on http://127.0.0.1:3181
+[2026-12-10T20:27:44.759Z] [boot1] prompt(d4disc) status=200
+[2026-12-10T20:27:44.959Z] [boot1] discovery answered (mock requests=2)
+[2026-12-10T20:27:44.967Z] [boot1] prompt(d4off) status=200
+[2026-12-10T20:27:45.367Z] [boot1] officer delegated
+[2026-12-10T20:27:45.394Z] [boot1] officer instance=inst-1wuqtg11aq9c childSession=session-team-child-40ddfde6e41dd175b717a688dea8b33f
+[2026-12-10T20:27:45.900Z] [boot1] d4:officer-up=PROVEN d4:officer-binding=PROVEN
+[2026-12-10T20:27:45.908Z] [boot1] prompt(d4wrk) status=200
+[2026-12-10T20:27:46.309Z] [boot1] worker delegated
+[2026-12-10T20:27:46.641Z] [boot1] worker ask appeared=true requestId=ctrl-0ybwx660rrsfx10g2jmi40k6
+[2026-12-10T20:27:47.046Z] [boot1] officer resolve(first) seen=true settlement=COMPLETED result={"status":"control-resolved","decision":{"requestId":"ctrl-0ybwx660rrsfx10g2jmi40k6","decision":"allow","decider":{"kind":"instance","instanceId":"inst-1wuqtg11
+[2026-12-10T20:27:47.551Z] [boot1] d4:ask-execute=PROVEN failing=[]
+[2026-12-10T20:27:47.551Z] [boot1] second worker ask appeared=true requestId=ctrl-09fsil20jjlxtp1a63f3o03o
+[2026-12-10T20:27:47.554Z] [boot1] officer resolve(second) seen=true settlement=COMPLETED result={"status":"control-resolved","decision":{"requestId":"ctrl-09fsil20jjlxtp1a63f3o03o","decision":"allow","decider":{"kind":"instance","instanceId":"inst-1wuqtg11
+[2026-12-10T20:27:48.058Z] [boot1] d4:ask-execute-2=PROVEN failing=[]
+[2026-12-10T20:27:48.480Z] [boot1] sticky: holdLanded=true hold=true cancelStatus=200 stopSeen=true markers=["stopped-893e1fab.json"]
+[2026-12-10T20:27:50.792Z] [boot1] sticky: thirdAsk=true requestId=ctrl-126y4sb1khar680vlc29h0vq markersAfter=["stopped-893e1fab.json"] wakeInputsWhileStopped=0
+[2026-12-10T20:27:51.205Z] [boot1] officer resolve(third) seen=true settlement=COMPLETED result={"status":"control-resolved","decision":{"requestId":"ctrl-126y4sb1khar680vlc29h0vq","decision":"allow","decider":{"kind":"instance","instanceId":"inst-1wuqtg11
+[2026-12-10T20:27:51.611Z] [boot1] sticky: resumeCleared=true resolve3=true write3Settled=true
+[2026-12-10T20:27:51.920Z] [boot1] process ask appeared=true requestId=ctrl-0p3b6rn1d486uo0lj9gg50vd
+[2026-12-10T20:27:51.929Z] [boot1] prompt(d4res3) status=200
+[2026-12-10T20:27:53.236Z] [boot1] shell-lane mode=per-tool cwd=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/workspace ceiling=["/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/workspace","/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/escape"] binding=["/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/workspace"] inLane=20 escape=absent ceilingOther=n/a outside=false
+[2026-12-10T20:27:53.237Z] [boot1] d4:ask-execute-process=PROVEN failing=[]
+[2026-12-10T20:27:53.240Z] [boot1] duplicate: intents=1 delivered=1 inputs=1
+[2026-12-10T20:27:54.772Z] [boot1] d4:case-created=PROVEN failing=[]
+[2026-12-10T20:27:54.772Z] [boot1] d4:router-officer=PROVEN failing=[]
+[2026-12-10T20:27:54.773Z] [boot1] d4:wake-delivered=PROVEN failing=[]
+[2026-12-10T20:27:54.773Z] [boot1] d4:officer-decides=PROVEN failing=[]
+[2026-12-10T20:27:54.773Z] [boot1] d4:ask-executes-after-review=PROVEN failing=[]
+[2026-12-10T20:27:54.773Z] [boot1] d4:duplicate-route=PROVEN failing=[]
+[2026-12-10T20:27:54.773Z] [boot1] d4:sticky-stop=PROVEN failing=[]
+[2026-12-10T20:27:54.773Z] [boot1] d4:routed-wake=PROVEN failing=[]
+[2026-12-10T20:27:54.780Z] blueprint incoherent.yaml accepted: schemaVersion=5 id=team.dboot.d4.v5 reviewRouting=null
+[2026-12-10T20:27:59.330Z] [boot1] d4:refusal=PROVEN failing=[]
+[2026-12-10T20:27:59.335Z] [boot1] d4:enablement=PROVEN failing=[]
+[2026-12-10T20:28:04.042Z] blueprint ask-denied.yaml accepted: schemaVersion=5 id=team.dboot.d4.v5 reviewRouting={"enabled":true,"officerTemplateId":"officer","ordinaryToolApprovals":{"default":"officer","leaderExceptions":[]},"whenOfficerUnavailable":"hold"}
+[2026-12-10T20:28:08.405Z] [boot1] d4:ask-denied=PROVEN failing=[]
+[2026-12-10T20:28:08.581Z] blueprint ask-stopped.yaml accepted: schemaVersion=5 id=team.dboot.d4.v5 reviewRouting={"enabled":true,"officerTemplateId":"officer","ordinaryToolApprovals":{"default":"officer","leaderExceptions":[]},"whenOfficerUnavailable":"hold"}
+[2026-12-10T20:28:12.370Z] [boot1] d4:ask-stopped=PROVEN failing=[]
+[2026-12-10T20:28:12.546Z] [boot1] negative dev-live slot released (released=true held=false)
+[2026-12-10T20:28:12.547Z] [boot1] overall=PASS (33116ms)
+[2026-12-10T20:28:12.547Z] [boot1] dev-live slot released (released=true held=false)
+[2026-12-10T20:28:12.553Z] [boot1] RUN-RECORD SELF-CHECK pass (dev/agent-workflow/evidence/d-boot-feasibility/d4/runs/boot01/run-record.json: schema=u5-run-record/1 cases=17 subset=false overall=PASS)
+[2026-12-10T20:28:12.585Z] host porcelain after: []
+[2026-12-10T20:28:12.586Z] TWO-RUN AGREEMENT (the same probe, two boots; every measured row must be identical)
+fact                              boot1                               
+overall                              "PASS"                              
+enablement                           "PROVEN"                            
+officerUp                            "PROVEN"                            
+officerBinding                       "PROVEN"                            
+routedWake                           "PROVEN"                            
+caseCreated                          "PROVEN"                            
+routerOfficer                        "PROVEN"                            
+wakeDelivered                        "PROVEN"                            
+officerDecides                       "PROVEN"                            
+askExecutesAfterReview               "PROVEN"                            
+duplicateRoute                       "PROVEN"                            
+stickyStop                           "PROVEN"                            
+refusal                              "PROVEN"                            
+askExecute                           "PROVEN"                            
+askExecute2                          "PROVEN"                            
+askExecuteProcess                    "PROVEN"                            
+askDenied                            "PROVEN"                            
+askStopped                           "PROVEN"                            
+askAppeared                          true                                
+wakeFacts                            8                                   
+wakeIntentFiles                      0                                   
+reviewWakeHits                       0                                   
+officerAllowFacts                    1                                   
+askExecuteBytes                      27                                  
+askExecuteSha256                     "ced10112e5b82a2b1b6bca1b85b1dff24  
+askExecuteSettlement                 "COMPLETED"                         
+askExecute2Bytes                     29                                  
+askExecute2Sha256                    "2d71ffdd499955a34ec86af1c25c00f83  
+askExecute2Settlement                "COMPLETED"                         
+askExecuteProcessRequestIdKnown      true                                
+askExecuteProcessInLaneBytes         20                                  
+askExecuteProcessInLaneSha256        "861a17a712b274c843416fe7f9bab16e3  
+askExecuteProcessOutLaneExists       false                               
+askExecuteProcessSettlement          "COMPLETED"                         
+askDeniedBytes                       null                                
+askDeniedSettlement                  "REFUSED"                           
+askStoppedBytes                      null                                
+askStoppedSettlement                 "REFUSED"                           
+legOrdinal                           1                                   
+routeKind                            "recipient"                         
+routeRole                            "officer"                           
+selfAskRouteKind                     "recipient"                         
+selfAskRouteRole                     "leader"                            
+routedWakes                          4                                   
+deliveredWakes                       4                                   
+managementExecutions                 0                                   
+officerResolveSettlement             "COMPLETED"                         
+duplicateWakeInputs                  1                                   
+stickyStopMarkerCount                1                                   
+
+agreeing=true differing=[]
+[2026-12-10T20:28:12.587Z] RESULT evidence-complete=true allBooted=true blocked=false runRecordsValid=true (1/1 boots; agreeing pair=true)

@@ -1,0 +1,40 @@
+{
+  "world": "C2",
+  "purpose": "a background job started in one call is still alive in the next call and can be killed",
+  "driverExit": 0,
+  "worldId": "u5u5a5sfdev1-20261210T20-40-20Z",
+  "bgText": "[1] 7\nDBOOT_BG_STARTED\n[Command finished with exit code 0]",
+  "jobsText": "1\n      7 sleep 300\nDBOOT_JOBS_LISTED\n[Command finished with exit code 0]",
+  "killText": "[1]+  Terminated                 sleep 300 > /dev/null 2>&1\n0\nDBOOT_AFTER_KILL\n[Command finished with exit code 0]",
+  "jobsListedCount": 1,
+  "psRow": "7 sleep 300",
+  "jobIsSleep300": true,
+  "afterKillCount": 0,
+  "calls": {
+    "call-d4-worker-persist-bg": {
+      "issued": true,
+      "command": "sleep 300 > /dev/null 2>&1 & echo DBOOT_BG_STARTED",
+      "text": "[1] 7\nDBOOT_BG_STARTED\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    },
+    "call-d4-worker-persist-jobs": {
+      "issued": true,
+      "command": "jobs -p | wc -l; ps -o pid=,args= -p $(jobs -p | head -1) | head -1; echo DBOOT_JOBS_LISTED",
+      "text": "1\n      7 sleep 300\nDBOOT_JOBS_LISTED\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    },
+    "call-d4-worker-persist-kill": {
+      "issued": true,
+      "command": "kill $(jobs -p); sleep 0.3; jobs -p | wc -l; echo DBOOT_AFTER_KILL",
+      "text": "[1]+  Terminated                 sleep 300 > /dev/null 2>&1\n0\nDBOOT_AFTER_KILL\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    }
+  },
+  "log": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/pty-percall-20261211/per-tool-lane/world-C-persistent.log"
+}
