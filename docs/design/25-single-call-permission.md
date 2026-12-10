@@ -196,7 +196,7 @@ guard 的签名决定了它只能返回拒绝理由或什么都不返回（`admi
 
 overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写：ask 与 allow 的 overlay 规则不在此表达，因为端口的契约是"限制，或显式弃权"；持久 allow 永远不能加宽编译车道，持久 ask 也不会被这个模块转成 deny（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:30-37`）。解码侧同样如此：`viewOf` 只收 `effect === 'deny'` 的规则，其余静默跳过（`:72-83`），但不合法资源的 deny 规则会抛错而不是丢弃 —— "dropping a durable deny rule would silently retire it"（`:61-65`、`:74-80`）。
 
-这与 CANON 对 L2 的定性一致：overlay 是 deny-only，能表达 allow/ask 的只有 L1 的编译结果（`CANON.md:127-129`）。设计侧则把最新快照当成完整规则集（allow/ask/deny 都可能出现），所以"持久 allow 在活路径上无决策侧效果、持久 ask 被忽略"是两种模型混用的结果（完整快照模型见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:345-346`）。
+这与 CANON 对 L2 的定性一致：overlay 是 deny-only，能表达 allow/ask 的只有 L1 的编译结果（`CANON.md:127-129`）。设计侧则把最新快照当成完整规则集（allow/ask/deny 都可能出现），所以"持久 allow 在活路径上无决策侧效果、持久 ask 被忽略"是两种模型混用的结果（完整快照模型见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:345-346`）。因此 `06` C2.1 的「任意改变」只约束**变更完成后的目标权限落在哪一层**，不改变实现路径上的两个事实：持久 allow 不能加宽编译车道，放宽必须过 L0 扩张审批（登记见 `dev/engineering/core-spec-control.md` 的 C5）。
 
 ### 4.3 按世代缓存规则视图，每次调用重读行
 

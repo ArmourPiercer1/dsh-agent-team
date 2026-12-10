@@ -95,11 +95,11 @@
 | `member.followup` | `{teamSessionId, caller, targetInstanceId, …}` | 投递结果 | 续聊 |
 | `member.archive` | `{teamSessionId, instanceId}` | 生命周期结果 | 归档（身份保留） |
 | `member.restore` | `{teamSessionId, instanceId}` | 生命周期结果 | 恢复归档实例 |
-| `member.dispose` | `{teamSessionId, instanceId}` | 生命周期结果 | 释放驻留 |
+| `member.dispose` | `{teamSessionId, instanceId}` | 生命周期结果 | 提交 DISPOSED 终态（身份与历史保留、不可恢复）；释放驻留是 runtime 的可逆动作，不是 dispose 的语义 |
 
 参数锚点：`member.create` `packages/remote/src/contracts/params.ts:365-373`；`member.send` `:375-384`；`member.followup` `:386-393`；`archive` / `restore` / `dispose` 共用同一个生命周期闭集 `:395-399`。前三个端点都带一个 `caller: RemoteCaller` 字段（`packages/remote/src/contracts/params.ts:137`），生命周期三个不带。
 
-生命周期与驻留是两条不同的轴：`archive/restore` 动的是身份可见性，`dispose` 动的是驻留句柄；远程层用同一个 `{teamSessionId, instanceId}` 闭集承载这两轴，语义差异在 runtime 侧（`packages/remote/src/contracts/params.ts:395-399`）。
+生命周期与驻留是两条不同的轴，且 dispose 只属于前者：`archive/restore` 动的是身份可见性，`dispose` 提交的是 **DISPOSED 终态**，不可恢复、不可接收新工作（`docs/design/05-product-definition.md:246`、`docs/design/26-lifecycle-and-control.md:55` 两处都写「DISPOSED 是终态」，`05` 另写明历史会话、轨迹与团队账本不删除）；释放驻留句柄是 runtime 的可逆动作，既不是 dispose 的语义，也不随 dispose 被表达。远程层用同一个 `{teamSessionId, instanceId}` 闭集承载 archive / restore / dispose，语义差异在 runtime 侧（`packages/remote/src/contracts/params.ts:395-399`）。
 
 **override（6）**
 

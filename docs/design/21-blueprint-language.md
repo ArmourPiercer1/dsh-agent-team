@@ -497,3 +497,18 @@ v1 读取视角把模板 requirements 视为空，是该代读取器的既定语
 出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:68-75
 被取代：无
 覆盖：121#24
+
+### G.10 `06` C4 四属性与 `toolBindings` 的对照
+**当前裁决**：`06` C4 的四属性是**登记面**的语言，`toolBindings` 是**运行时绑定**的语言，两者不是同名同义词；读 `06` C4 时必须按下表落到具体字段，不得为它新增第二套字段。
+
+| `06` C4 属性 | 取值 | 语言层落点 | 读法 |
+| --- | --- | --- | --- |
+| 调用名 | 例 `read` / `write` / `edit` / `bash` | `toolBindings[].name`（`blueprint-v4.ts:99-100`） | 同名直用；调用名与「哪个工具实际被执行」是两件事，后者由工具登记决定 |
+| 来源 | 例 `dsh-native` / `self-developed` | `toolBindings[].owner`（同处） | `owner` 是工具的作者来源，不是成员身份；`dsh-native` 对应宿主原生，`self-developed` 落在 `team-trusted-extension` / `standalone-runner` 一侧，不引入新字段 |
+| 作用效果 | `{read, write, web, none}` 的子集 | `toolBindings[].io` 的三条车道 `read` / `write` / `network`（`blueprint-v4.ts:105`） | `web` = `network` 车道；`none` = 该条目不登记任何车道（`io` 缺席），不是「登记了一个空车道」 |
+| 管理模式 | `{fs, subprocess, pty, web, none}` | `toolBindings[].execution.executionBoundary`（`trusted-host` / `confined-subprocess` / `delegated-remote`，`blueprint-v4.ts:125`）叠加车道 | `fs` 走文件车道、执行面在 `trusted-host` 一侧；`subprocess` 对应 `confined-subprocess`；`web` 对应 `network` 车道；`pty` 与 `none` 在三值里没有同名落点，属词汇缺口 |
+
+`pty` / `none` 的缺口是**词汇层**的，不是语义层的：`none` 可由「该工具不登记任何 io 车道、执行面取 `trusted-host`」如实表达；`pty` 在当前执行边界闭集里没有对应值，需新增取值或改 `06` 措辞（登记见 `dev/engineering/core-spec-control.md` 的 C3）。
+出处：docs/design/06-core-design-specification.md（C4）；`packages/domain/blueprint/src/blueprint-v4.ts:99-125`
+被取代：无（`06` 2026-12-10 首次落库即按本表读）
+覆盖：—（本条目由 `06` 落库轮新增，不来自历史段落）

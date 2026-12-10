@@ -15,6 +15,9 @@
 2. 冲突必须登记，不得就地私改一方了事：位置、性质、判定、处置、状态一律进 `dev/engineering/core-spec-control.md` §3，处置要排期；未登记而按方便实现的那份办即为缺陷（T14 #2）。
 3. 变更先记账后落地：§2 修订行的 `sha256` 必须等于本篇当前字节摘要，未记账的字节改动由 `scripts/verify-core-spec.mjs` 判红（T14 #3）。
 4. 本篇不覆盖执行协议层（谁执行、几次、门禁、状态流转），那层按 `AGENTS.md` 文档权威序第 5 条各不相犯；本条效力只针对设计裁决层。
+5. 术语对照：C2.3 的 `teamEnvelope` 读作 Human User 的权限天花板 `teamHardEnvelope`，**不是**操作令牌族 `teamEnvelope`；两族在 `23-permission-layers.md` 明文「不互读、无变换」，把操作令牌当成权限天花板会让 C2 的层级链少一层（对照与依据见 `dev/engineering/core-spec-control.md` 的 C7）。
+6. 判轴范围：C3.6 的「仅控制读取、写入、网络连接」限定于读写网三条车道；进程类（`bash` / `pwsh` / `run_code`）另按执行授权判定（`25-single-call-permission.md` §2.3），不因本条被排除（对照与依据见 `dev/engineering/core-spec-control.md` 的 C8）。
+
 ## A. 组织与身份模型
 
 ### A1. Team 的身份与持久性

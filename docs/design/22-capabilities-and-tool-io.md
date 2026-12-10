@@ -275,7 +275,7 @@ Alpha.5 的权限计算前提被写成一条包含关系：每次实际受限调
 
 `memberIoCeilings` 就是这条关系里的**左乘数**。它的存在理由被写在字段定义里：`toolBindings[].io` 是逐工具的，`toolBindings[].owner` 是工具的作者来源而不是成员身份，a4 的 `memberEnvelopes` 携带的是变更操作令牌而不是文件/网络 IO，所以这条关系需要一个"逐成员"的作者载体，而它此前不存在（`packages/domain/blueprint/src/blueprint-v4.ts:62-80`）。
 
-右乘数没有「逐成员 × 逐工具」的作者格，这一点必须与公式一起读：`toolBindings[]` 不携带任何模板关联，它是**Team 级**工具限制，推导时被原样挂到每个派生成员上（`packages/runtime/team-services/src/product-assembly.ts:797-805` 的模块注释逐字写明「TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER」）。因此 `ToolRestriction(member,tool)` 对同一工具在团队内每个成员上是同一个值，逐调用的差异只来自左乘数与该次调用本身；把这条关系读成「每个成员每个工具各有一格」会去找一个不存在的数据结构（`docs/design/04-decision-register.md:184`）。
+右乘数没有「逐成员 × 逐工具」的作者格，这一点必须与公式一起读：`toolBindings[]` 不携带任何模板关联，它是**Team 级**工具限制，推导时被原样挂到每个派生成员上（`packages/runtime/team-services/src/product-assembly.ts:797-805` 的模块注释逐字写明「TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER」）。因此 `ToolRestriction(member,tool)` 对同一工具在团队内每个成员上是同一个值，逐调用的差异只来自左乘数与该次调用本身；把这条关系读成「每个成员每个工具各有一格」会去找一个不存在的数据结构（`docs/design/04-decision-register.md:184`）。按 `06` C3.2 / C3.3 的产品要求，逐实例的工具权限差异是必须成立的能力；当前语法没有 `instanceId` 维度的作者格（`blueprint-v4.ts:89-90` 的 `templateId` 引用是闭合的），运行期实例 overlay 也只能收窄、不能新增授权——这是【设计空白】，不是「Team 级限制即为设计意图」，落地需要新的实例级 IO 作者面（登记见 `dev/engineering/core-spec-control.md` 的 C1）。
 
 ### 7.2 它治理什么：三条 lane，一套共享语法
 
@@ -1107,3 +1107,10 @@ fiber 槽位、工具名前缀与 Cordis scope 都不得泄漏进 generic domain
 被取代：无
 
 覆盖：110#76
+
+### G.72 `06` C4 的「作用效果」落到哪条 lane
+**当前裁决**：`06` C4 把作用效果写成 `{read, write, web, none}`，这里的 `web` 就是 `io.network` 车道，`none` 是该条目不登记任何车道；四属性的完整对照表在 `docs/design/21-blueprint-language.md` 的 G.10，本卷不复述，只固定 lane 一侧的读法。
+因此 `06` C4 与 `21` §2.9 之间不存在第二套词汇：`read` / `write` / `web` 三值与三条 lane 一一对应，`none` 是缺席而不是第四值；把 `none` 读成「登记了一个空车道」会让 `memberIoCeilings` 的「没有行 = 没有天花板、绝不合成 `read: all`」失去意义（`blueprint-v4.ts:83-85`）。
+出处：docs/design/06-core-design-specification.md（C4）；`packages/domain/blueprint/src/blueprint-v4.ts:105`
+被取代：无（`06` 2026-12-10 首次落库即按本表读）
+覆盖：—（本条目由 `06` 落库轮新增，不来自历史段落）

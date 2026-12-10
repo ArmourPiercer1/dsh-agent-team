@@ -1067,7 +1067,7 @@ requirement 是否约束某次操作，按该操作的 impact class 与其依赖
 
 Control 的 subject 是 `instance | template | team` 三元闭集，旧的 instance-only 语义保留为其中 instance 一支的子集，不构成第四种 subject。
 
-template subject 按模板整体寻址，team subject 按整个 Team 寻址，instance subject 仍以单个成员身份寻址，三者不得互相顶替。新增任何取值必须另起一条决策并同时提升 payload 版本，运行期不得扩展该闭集。
+template subject 按模板整体寻址，team subject 按整个 Team 寻址，instance subject 仍以单个成员身份寻址，三者不得互相顶替。`template` / `team` 两支只用于不作用于运行中成员的环境处置（如 §G.52 的 template disable）；任何针对运行中成员的治理动作必须用 `instance` subject，仅凭模板身份确定操作对象不合格（`06` A2.7，登记见 `dev/engineering/core-spec-control.md` 的 C2）。新增任何取值必须另起一条决策并同时提升 payload 版本，运行期不得扩展该闭集。
 
 出处：docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:548-557
 
@@ -1503,7 +1503,7 @@ Officer 不可用的判定必须先于默认 Officer，否则默认分支会吞�
 
 ### G.78 同模板实例规则一致与选择器禁令
 
-同一 MemberTemplate 的所有实例在启动时规则完全一致；路由不得用 instanceId 或 label 选择器区分收件人，出现这类选择器即拒绝该配置，而不是按它挑一个实例。
+同一 MemberTemplate 的所有实例在启动时规则完全一致；路由不得用 instanceId 或 label 选择器区分收件人，出现这类选择器即拒绝该配置，而不是按它挑一个实例。这条一致性是当前 Blueprint 语法的表达力上限，不是对 `06` C3.2 / C3.3 的满足：逐实例规则差异属【设计空白】，需要新增实例级作者面与编译期推导（登记见 `dev/engineering/core-spec-control.md` 的 C1）。
 
 需要区分接收者的情形由显式的当前 leg 转交事实表达，不由实例级选择器表达；实例级规则属于当前 Blueprint 不定义的未来能力。
 
