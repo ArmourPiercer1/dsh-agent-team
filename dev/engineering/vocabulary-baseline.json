@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "88b1b9e9dcd4680a3fa6ef6f7957145c712b1eab",
+  "generated_from": "497d08a1078678e5593a9b251e0b16381ae7c930",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 397,
         "path": 62,
-        "identifier": 8937,
+        "identifier": 8943,
         "prose": 508,
-        "occurrences": 9507
+        "occurrences": 9513
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -142,7 +142,7 @@
           "prose": 78
         },
         "docs/correspondence/data/correspondence-s.tsv": {
-          "identifier": 1683,
+          "identifier": 1689,
           "prose": 2
         },
         "docs/design/00-authority-and-generations.md": {
@@ -3116,9 +3116,9 @@
       "totals": {
         "files": 239,
         "path": 140,
-        "identifier": 2656,
+        "identifier": 2666,
         "prose": 0,
-        "occurrences": 2796
+        "occurrences": 2806
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3196,10 +3196,10 @@
           "identifier": 20
         },
         "docs/correspondence/data/correspondence-p.tsv": {
-          "identifier": 128
+          "identifier": 133
         },
         "docs/correspondence/data/correspondence-s.tsv": {
-          "identifier": 771
+          "identifier": 776
         },
         "docs/design/03-rejected-designs.md": {
           "identifier": 2
@@ -5831,6 +5831,17 @@
         "vNext"
       ],
       "files": 3
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "the correspondence ledger's repaired supersession rows now carry the full chain 原判→取代者→当前落点, and the chains cite source documents by their real filenames (ute-p0-20261121/* memos in both tiers, DSH_Agent_Team_vNext_* plans in tier S). All new occurrences sit inside docs/correspondence/data/*.tsv evidence columns; no product prose, test name, env key or tracked path gained a marker.",
+      "occurrences": 16,
+      "entries": 3,
+      "markers": [
+        "ute",
+        "vNext"
+      ],
+      "files": 2
     }
   ]
 }

@@ -22,23 +22,23 @@
 
 | 家族 | 单元 | A | B | G | MISSING | DEFECT | 存疑 | OPEN | OUT-OF-SCOPE | RETRACTED | N-A-PROCESS | 未核 | 已核覆盖率 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| tier P（设计集引用过） | 17127 | 4408 | 283 | 327 | 0 | 0 | 0 | 31 | 95 | 0 | 11983 | 0 | 100.0% |
-| tier S（设计集未引用） | 13017 | 1944 | 280 | 217 | 0 | 0 | 0 | 25 | 59 | 4 | 10488 | 0 | 100.0% |
-| **合计** | 30144 | 6352 | 563 | 544 | 0 | 0 | 0 | 56 | 154 | 4 | 22471 | 0 | 100.0% |
+| tier P（设计集引用过） | 17127 | 4409 | 282 | 327 | 0 | 0 | 0 | 31 | 95 | 0 | 11983 | 0 | 100.0% |
+| tier S（设计集未引用） | 13017 | 1945 | 274 | 217 | 0 | 0 | 0 | 25 | 59 | 4 | 10493 | 0 | 100.0% |
+| **合计** | 30144 | 6354 | 556 | 544 | 0 | 0 | 0 | 56 | 154 | 4 | 22476 | 0 | 100.0% |
 
 ## 3 逐文件覆盖
 
 | 原始件 | 单元 | A | B | G | MISSING | DEFECT | 存疑 | OPEN | OUT | RETR | N-A-PROCESS | 未核 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md` | 201 | 40 | 5 | 51 | 0 | 0 | 0 | 0 | 5 | 0 | 100 | 0 |
-| `docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md` | 189 | 25 | 2 | 41 | 0 | 0 | 0 | 0 | 4 | 0 | 117 | 0 |
+| `docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md` | 189 | 26 | 1 | 41 | 0 | 0 | 0 | 0 | 4 | 0 | 117 | 0 |
 | `docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md` | 715 | 86 | 3 | 37 | 0 | 0 | 0 | 0 | 0 | 0 | 589 | 0 |
 | `docs/plans/finished/pre-alpha3-F15-MCP-live-loss-zero-core-upgrade-plan.md` | 374 | 13 | 0 | 33 | 0 | 0 | 0 | 0 | 3 | 0 | 325 | 0 |
 | `docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md` | 324 | 29 | 0 | 28 | 0 | 0 | 0 | 0 | 0 | 0 | 267 | 0 |
 | `docs/plans/finished/PR29-review-supplement-fix-guide.md` | 299 | 18 | 3 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 254 | 0 |
 | `docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md` | 363 | 34 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 306 | 0 |
 | `docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md` | 290 | 13 | 2 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 253 | 0 |
-| `docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md` | 729 | 185 | 39 | 21 | 0 | 0 | 0 | 0 | 3 | 1 | 480 | 0 |
+| `docs/plans/finished/DSH_Agent_Team_vNext_T12_Production_Vertical_Closure_Plan_V2_OLD_DSH_PINNED.md` | 729 | 186 | 38 | 21 | 0 | 0 | 0 | 0 | 3 | 1 | 480 | 0 |
 | `docs/plans/finished/dsh-agent-team-work-completion-wakeup-architecture.md` | 274 | 127 | 6 | 21 | 0 | 0 | 0 | 1 | 6 | 0 | 113 | 0 |
 | `docs/plans/finished/multi-mcp-quick-fix-plan.md` | 420 | 33 | 1 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 366 | 0 |
 | `docs/plans/finished/PR26-supplemental-fix-guide.md` | 161 | 14 | 1 | 13 | 0 | 0 | 0 | 6 | 7 | 0 | 120 | 0 |
@@ -49,7 +49,7 @@
 | `docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md` | 300 | 191 | 7 | 8 | 0 | 0 | 0 | 2 | 6 | 0 | 86 | 0 |
 | `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md` | 324 | 146 | 2 | 7 | 0 | 0 | 0 | 9 | 0 | 0 | 160 | 0 |
 | `docs/plans/finished/0.1.1-alpha.1-minimal-capability-wiring-plan.md` | 419 | 124 | 5 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 283 | 0 |
-| `docs/plans/finished/DSH_Agent_Team_vNext_Team_Create_Minimal_Fix_Plan_20260905.md` | 356 | 85 | 31 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 233 | 0 |
+| `docs/plans/finished/DSH_Agent_Team_vNext_Team_Create_Minimal_Fix_Plan_20260905.md` | 356 | 85 | 28 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 236 | 0 |
 | `docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md` | 44 | 14 | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 22 | 0 |
 | `docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md` | 544 | 145 | 8 | 6 | 0 | 0 | 0 | 1 | 3 | 0 | 381 | 0 |
 | `docs/plans/finished/DSH_Agent_Team_vNext_P9_UI_T12_T24_Legacy_Reuse_Implementation_Test_Plan.md` | 611 | 127 | 1 | 5 | 0 | 0 | 0 | 2 | 0 | 0 | 476 | 0 |
@@ -95,7 +95,7 @@
 | `docs/plans/finished/PR35_final_closeout_fix_guide.md` | 145 | 52 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 92 | 0 |
 | `docs/plans/finished/dsh-agent-team-0.1.7-rc.1-upgrade-plan.md` | 447 | 47 | 19 | 1 | 0 | 0 | 0 | 2 | 3 | 0 | 375 | 0 |
 | `docs/plans/finished/dsh-agent-team-rc2-repair-plan.md` | 511 | 64 | 4 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 441 | 0 |
-| `docs/plans/finished/fix-agentsetup-explicit-agent-compat-prompt.md` | 245 | 8 | 3 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 229 | 0 |
+| `docs/plans/finished/fix-agentsetup-explicit-agent-compat-prompt.md` | 245 | 8 | 2 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 230 | 0 |
 | `docs/plans/memo/alpha5-tool-io-governance/P0-independent-adapter-poc-implementation-guide.md` | 81 | 12 | 7 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 61 | 0 |
 | `docs/plans/memo/alpha5-tool-io-governance/architecture.md` | 63 | 16 | 8 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 38 | 0 |
 | `docs/plans/memo/alpha6-review-separation/alpha6-execution-plan-20261102.md` | 60 | 15 | 1 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 42 | 0 |
@@ -248,7 +248,7 @@
 | `docs/plans/memo/unified-baseline-alpha5-20261025/u6/phase-1-freeze-inventory-feasibility.md` | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | `docs/plans/memo/unified-baseline-alpha5-20261025/u7/DOMAIN-EXCLUSION.md` | 25 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 10 | 0 |
 | `docs/plans/memo/unified-baseline-alpha5-20261025/u7/EXTERNAL-TOOL-CONTROL-DESIGN.md` | 26 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 14 | 0 |
-| `docs/plans/memo/ute-g1-20261120/APPROVAL-REQUEST-2026-11-20.md` | 26 | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 0 |
+| `docs/plans/memo/ute-g1-20261120/APPROVAL-REQUEST-2026-11-20.md` | 26 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
 | `docs/plans/memo/ute-g1-20261120/FS-ERROR-PROTOCOL.md` | 89 | 4 | 0 | 0 | 0 | 0 | 0 | 5 | 3 | 0 | 77 | 0 |
 | `docs/plans/memo/ute-g1-20261120/INVENTORY.md` | 42 | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 36 | 0 |
 | `docs/plans/memo/ute-g1-20261120/PROGRESS-2026-11-20.md` | 15 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
