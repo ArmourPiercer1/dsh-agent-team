@@ -264,7 +264,7 @@ Q4 是 R3 之后新增的一问，它回答的是另一类事实：**没有改�
 | 面 | 检查 | 红码 | 实现锚点（均在 `scripts/verify-zero-core.mjs`） |
 | --- | --- | --- | --- |
 | C1a | 生命周期脚本引用 `patch-package` | `patch-package-lifecycle` | `verify-zero-core.mjs`:303 |
-| C1b | `patches/*.patch` 指名宿主工作区包 | `patch-own-source` | `:289` |
+| C1b | `patches/*.patch` 指名宿主工作区包 | `patch-own-source` | `:1113-1136`（发射点 `:1126`；`:289` 是 C2 的 `checkPatchKey`，两行不得共用锚点） |
 | C2 | `pnpm.patchedDependencies` / `pnpm-workspace.yaml` 顶层块 | `patchedDependencies-own` | `verify-zero-core.mjs:289` |
 | C3 | 写文件的生命周期脚本（`pnpm patch`/`git apply`/`sed -i`/内联 fs 写） | `writing-lifecycle-script` | `verify-zero-core.mjs:137` |
 | C4a–C4c | 私有相对 import / `exports` 外子路径 / 无法解析的 `@deepseek-ai/*` | `private-relative-escape`、`private-subpath`、`unresolved-upstream-scope` | `verify-zero-core.mjs:425` |
