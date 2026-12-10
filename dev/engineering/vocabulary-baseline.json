@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "eacb986f17799cbe41b9540daa7f4fd1e3f99805",
+  "generated_from": "88b1b9e9dcd4680a3fa6ef6f7957145c712b1eab",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 658,
+        "files": 397,
         "path": 62,
-        "identifier": 18268,
-        "prose": 802,
-        "occurrences": 19132
+        "identifier": 8937,
+        "prose": 508,
+        "occurrences": 9507
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -25,857 +25,6 @@
         ".github/workflows/ci-integration.yml": {
           "identifier": 1,
           "prose": 1
-        },
-        ".tmp-audit/P-090.prows.txt": {
-          "prose": 1
-        },
-        ".tmp-audit/a2.json": {
-          "identifier": 39
-        },
-        ".tmp-audit/a3.json": {
-          "identifier": 40
-        },
-        ".tmp-audit/a4.json": {
-          "identifier": 40
-        },
-        ".tmp-audit/a5.json": {
-          "identifier": 45
-        },
-        ".tmp-audit/a6.json": {
-          "identifier": 41
-        },
-        ".tmp-audit/a7.json": {
-          "identifier": 41
-        },
-        ".tmp-audit/amb.tsv": {
-          "identifier": 13
-        },
-        ".tmp-audit/anchors.json": {
-          "identifier": 63
-        },
-        ".tmp-audit/apply29b.py": {
-          "identifier": 12
-        },
-        ".tmp-audit/apply3.py": {
-          "identifier": 10
-        },
-        ".tmp-audit/apply_core.py": {
-          "identifier": 2
-        },
-        ".tmp-audit/baseline.bak": {
-          "identifier": 122,
-          "prose": 2
-        },
-        ".tmp-audit/blank.tsv": {
-          "identifier": 20
-        },
-        ".tmp-audit/corr/_agg.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/_gen_s004.py": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/arch-p1.tsv": {
-          "identifier": 1,
-          "prose": 4
-        },
-        ".tmp-audit/corr/arch-p2.tsv": {
-          "prose": 9
-        },
-        ".tmp-audit/corr/arch-units.tsv": {
-          "identifier": 5,
-          "prose": 29
-        },
-        ".tmp-audit/corr/file-sizes.tsv": {
-          "identifier": 12
-        },
-        ".tmp-audit/corr/fill/S-004-F1.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-004-F1.tsv": {
-          "identifier": 50,
-          "prose": 1
-        },
-        ".tmp-audit/corr/fill/S-004-F2.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-004-F2.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-004-F3.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-004-F3.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-004-F4.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-004-F4.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-004-F5.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-004-F5.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-004-F6.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-004-F6.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-004-F7.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-004-F7.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-005-F1.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-005-F1.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-005-F2.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-005-F2.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-005-F3.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-005-F3.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-005-F4.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-005-F4.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-005-F5.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-005-F5.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-005-F6.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-005-F6.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/fill/S-006-F1.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-006-F1.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-006-F2.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-006-F2.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-006-F3.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-006-F3.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-006-F4.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-006-F4.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-006-F5.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-006-F5.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/fill/S-006-F6.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/fill/S-006-F6.tsv": {
-          "identifier": 16
-        },
-        ".tmp-audit/corr/fill/_manifest.json": {
-          "identifier": 19
-        },
-        ".tmp-audit/corr/gen_p086.py": {
-          "identifier": 3,
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-017.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-017.tsv": {
-          "identifier": 210,
-          "prose": 7
-        },
-        ".tmp-audit/corr/groups/P-018.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-018.tsv": {
-          "identifier": 204,
-          "prose": 8
-        },
-        ".tmp-audit/corr/groups/P-019.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-019.tsv": {
-          "identifier": 212,
-          "prose": 3
-        },
-        ".tmp-audit/corr/groups/P-020.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-020.tsv": {
-          "identifier": 213,
-          "prose": 4
-        },
-        ".tmp-audit/corr/groups/P-021.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-021.tsv": {
-          "identifier": 57,
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-022.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-022.tsv": {
-          "identifier": 190,
-          "prose": 5
-        },
-        ".tmp-audit/corr/groups/P-023.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-023.tsv": {
-          "identifier": 187,
-          "prose": 5
-        },
-        ".tmp-audit/corr/groups/P-024.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-024.tsv": {
-          "identifier": 220,
-          "prose": 2
-        },
-        ".tmp-audit/corr/groups/P-025.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-025.tsv": {
-          "identifier": 204
-        },
-        ".tmp-audit/corr/groups/P-026.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-026.tsv": {
-          "identifier": 203,
-          "prose": 5
-        },
-        ".tmp-audit/corr/groups/P-027.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-027.tsv": {
-          "identifier": 131,
-          "prose": 2
-        },
-        ".tmp-audit/corr/groups/P-028.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-028.tsv": {
-          "identifier": 216,
-          "prose": 7
-        },
-        ".tmp-audit/corr/groups/P-029.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-029.tsv": {
-          "identifier": 210
-        },
-        ".tmp-audit/corr/groups/P-030.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-030.tsv": {
-          "identifier": 217,
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-031.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-031.tsv": {
-          "identifier": 80,
-          "prose": 2
-        },
-        ".tmp-audit/corr/groups/P-032.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-032.tsv": {
-          "identifier": 191
-        },
-        ".tmp-audit/corr/groups/P-033.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-033.tsv": {
-          "identifier": 187
-        },
-        ".tmp-audit/corr/groups/P-034.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-034.tsv": {
-          "identifier": 199
-        },
-        ".tmp-audit/corr/groups/P-035.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-035.tsv": {
-          "identifier": 199
-        },
-        ".tmp-audit/corr/groups/P-036.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-036.tsv": {
-          "identifier": 48
-        },
-        ".tmp-audit/corr/groups/P-037.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-037.tsv": {
-          "identifier": 197
-        },
-        ".tmp-audit/corr/groups/P-038.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-038.tsv": {
-          "identifier": 231
-        },
-        ".tmp-audit/corr/groups/P-039.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-039.tsv": {
-          "identifier": 241
-        },
-        ".tmp-audit/corr/groups/P-040.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-040.tsv": {
-          "identifier": 103
-        },
-        ".tmp-audit/corr/groups/P-041.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-041.tsv": {
-          "identifier": 206,
-          "prose": 7
-        },
-        ".tmp-audit/corr/groups/P-042.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-042.tsv": {
-          "identifier": 217,
-          "prose": 4
-        },
-        ".tmp-audit/corr/groups/P-043.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-043.tsv": {
-          "identifier": 192,
-          "prose": 6
-        },
-        ".tmp-audit/corr/groups/P-044.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-044.tsv": {
-          "identifier": 220
-        },
-        ".tmp-audit/corr/groups/P-045.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-045.tsv": {
-          "identifier": 250
-        },
-        ".tmp-audit/corr/groups/P-046.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-046.tsv": {
-          "identifier": 91
-        },
-        ".tmp-audit/corr/groups/P-056.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-073.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-084.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-084.tsv": {
-          "identifier": 29,
-          "prose": 2
-        },
-        ".tmp-audit/corr/groups/P-085.tsv": {
-          "prose": 4
-        },
-        ".tmp-audit/corr/groups/P-086.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-086.tsv": {
-          "identifier": 45,
-          "prose": 11
-        },
-        ".tmp-audit/corr/groups/P-090.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-097.tsv": {
-          "prose": 9
-        },
-        ".tmp-audit/corr/groups/S-004.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-004.tsv": {
-          "identifier": 427,
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/S-005.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-005.tsv": {
-          "identifier": 302
-        },
-        ".tmp-audit/corr/groups/S-006.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-006.tsv": {
-          "identifier": 356
-        },
-        ".tmp-audit/corr/groups/S-007.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-007.tsv": {
-          "identifier": 502
-        },
-        ".tmp-audit/corr/groups/S-029.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/groups/S-035.tsv": {
-          "identifier": 1,
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/_manifest.json": {
-          "identifier": 36
-        },
-        ".tmp-audit/corr/out/C-0004.tsv": {
-          "identifier": 3,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0005.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/C-0009.tsv": {
-          "prose": 3
-        },
-        ".tmp-audit/corr/out/C-0010.tsv": {
-          "identifier": 3,
-          "prose": 4
-        },
-        ".tmp-audit/corr/out/C-0011.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0012.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/C-0013.tsv": {
-          "prose": 4
-        },
-        ".tmp-audit/corr/out/C-0014.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/C-0015.tsv": {
-          "identifier": 18
-        },
-        ".tmp-audit/corr/out/C-0019.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/C-0020.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/out/C-0023.tsv": {
-          "identifier": 1,
-          "prose": 3
-        },
-        ".tmp-audit/corr/out/C-0024.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0025.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0026.tsv": {
-          "prose": 5
-        },
-        ".tmp-audit/corr/out/C-0027.tsv": {
-          "prose": 7
-        },
-        ".tmp-audit/corr/out/C-0028.tsv": {
-          "prose": 3
-        },
-        ".tmp-audit/corr/out/C-0029.tsv": {
-          "identifier": 10
-        },
-        ".tmp-audit/corr/out/C-0030.tsv": {
-          "identifier": 10
-        },
-        ".tmp-audit/corr/out/C-0032.tsv": {
-          "identifier": 3,
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/C-0033.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/out/C-0034.tsv": {
-          "identifier": 7
-        },
-        ".tmp-audit/corr/out/C-0046.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0115.tsv": {
-          "identifier": 2,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0117.tsv": {
-          "identifier": 1,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0118.tsv": {
-          "identifier": 1,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0119.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/C-0120.tsv": {
-          "identifier": 3,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0153.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0156.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/C-0157.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-001.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/out/P-017.tsv": {
-          "identifier": 5
-        },
-        ".tmp-audit/corr/out/P-019.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-020.tsv": {
-          "prose": 6
-        },
-        ".tmp-audit/corr/out/P-021.tsv": {
-          "identifier": 2,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-022.tsv": {
-          "identifier": 9,
-          "prose": 15
-        },
-        ".tmp-audit/corr/out/P-023.tsv": {
-          "prose": 5
-        },
-        ".tmp-audit/corr/out/P-024.tsv": {
-          "identifier": 2,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-026.tsv": {
-          "identifier": 1,
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/P-027.tsv": {
-          "identifier": 3,
-          "prose": 4
-        },
-        ".tmp-audit/corr/out/P-028.tsv": {
-          "identifier": 3,
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/P-030.tsv": {
-          "identifier": 3,
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/P-031.tsv": {
-          "identifier": 1,
-          "prose": 3
-        },
-        ".tmp-audit/corr/out/P-032.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/P-033.tsv": {
-          "identifier": 21
-        },
-        ".tmp-audit/corr/out/P-034.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/P-039.tsv": {
-          "identifier": 4,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-041.tsv": {
-          "identifier": 1,
-          "prose": 5
-        },
-        ".tmp-audit/corr/out/P-042.tsv": {
-          "prose": 4
-        },
-        ".tmp-audit/corr/out/P-043.tsv": {
-          "identifier": 3,
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/P-044.tsv": {
-          "identifier": 12
-        },
-        ".tmp-audit/corr/out/P-046.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/out/P-056.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-070.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/P-084.tsv": {
-          "identifier": 3,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-085.tsv": {
-          "identifier": 2,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-086.tsv": {
-          "identifier": 10
-        },
-        ".tmp-audit/corr/out/P-097.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/S-004-F1.tsv": {
-          "identifier": 6
-        },
-        ".tmp-audit/corr/out/S-004-F2.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/out/S-004-F3.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/S-004-F4.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/S-004-F5.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/S-004.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/S-006-F1.tsv": {
-          "identifier": 12
-        },
-        ".tmp-audit/corr/out/S-006-F2.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/out/S-006-F3.tsv": {
-          "identifier": 12
-        },
-        ".tmp-audit/corr/out/S-006-F4.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/S-006.tsv": {
-          "identifier": 24
-        },
-        ".tmp-audit/corr/out/S-029.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/S-035.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/all.json": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/all2.json": {
-          "identifier": 2,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/c0.txt": {
-          "identifier": 4,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/c1.txt": {
-          "identifier": 9,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/c2.txt": {
-          "identifier": 23,
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/c3.txt": {
-          "identifier": 10,
-          "prose": 3
-        },
-        ".tmp-audit/corr/out/c4.txt": {
-          "identifier": 11
-        },
-        ".tmp-audit/corr/out/c5.txt": {
-          "identifier": 10,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/c6.txt": {
-          "identifier": 11,
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/d01.txt": {
-          "identifier": 12
-        },
-        ".tmp-audit/corr/out/d02.txt": {
-          "identifier": 5
-        },
-        ".tmp-audit/corr/out/v7.json": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/scope.json": {
-          "identifier": 12
-        },
-        ".tmp-audit/corr/suspect-verdict.tsv": {
-          "identifier": 2,
-          "prose": 2
-        },
-        ".tmp-audit/corr/suspect.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/triage/A-G-0007.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/triage/G-0001.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/triage/G-0004.tsv": {
-          "identifier": 6
-        },
-        ".tmp-audit/corr/triage/G-0005.tsv": {
-          "identifier": 50,
-          "prose": 3
-        },
-        ".tmp-audit/corr/triage/G-0006.tsv": {
-          "identifier": 50,
-          "prose": 1
-        },
-        ".tmp-audit/corr/triage/G-0007.tsv": {
-          "identifier": 50
-        },
-        ".tmp-audit/corr/triage/G-0008.tsv": {
-          "identifier": 20
-        },
-        ".tmp-audit/corr/triage/G-0028.tsv": {
-          "identifier": 10
-        },
-        ".tmp-audit/corr/triage/G-0029.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/triage/G-0036.tsv": {
-          "identifier": 9
-        },
-        ".tmp-audit/corr/triage/G-0037.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/write/out/03__1.md": {
-          "identifier": 7
-        },
-        ".tmp-audit/corr/write/out/20__1.md": {
-          "identifier": 11
-        },
-        ".tmp-audit/corr/write/out/21__1.md": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/write/out/26__1.md": {
-          "identifier": 6
-        },
-        ".tmp-audit/corr/write/out/29__1.md": {
-          "identifier": 8
-        },
-        ".tmp-audit/corr/write/out/30__1.md": {
-          "identifier": 2
-        },
-        ".tmp-audit/exam/_rows.tsv": {
-          "identifier": 14
-        },
-        ".tmp-audit/exam/_texts.txt": {
-          "identifier": 14
-        },
-        ".tmp-audit/exam/missing-patches.md": {
-          "identifier": 4
-        },
-        ".tmp-audit/exam/part1-answer.md": {
-          "identifier": 1,
-          "prose": 2
-        },
-        ".tmp-audit/exam/part2-answer.md": {
-          "identifier": 23
-        },
-        ".tmp-audit/exam/part4-answer.md": {
-          "identifier": 18
-        },
-        ".tmp-audit/exam/pending.md": {
-          "identifier": 6
-        },
-        ".tmp-audit/fix10s24.py": {
-          "identifier": 2
-        },
-        ".tmp-audit/fix20.py": {
-          "identifier": 1
-        },
-        ".tmp-audit/fix20b.py": {
-          "identifier": 1
-        },
-        ".tmp-audit/fix40.py": {
-          "identifier": 5
-        },
-        ".tmp-audit/fix41.py": {
-          "identifier": 1
-        },
-        ".tmp-audit/fix78.py": {
-          "identifier": 2
-        },
-        ".tmp-audit/fixbase.py": {
-          "identifier": 1
-        },
-        ".tmp-audit/fixreg.py": {
-          "identifier": 4
-        },
-        ".tmp-audit/gen_units.py": {
-          "identifier": 1
-        },
-        ".tmp-audit/history-batches.json": {
-          "identifier": 14
-        },
-        ".tmp-audit/history-sections.json": {
-          "identifier": 5,
-          "prose": 11
-        },
-        ".tmp-audit/new-29-42.md": {
-          "identifier": 8
-        },
-        ".tmp-audit/triage.tsv": {
-          "identifier": 19,
-          "prose": 9
         },
         "AGENTS.md": {
           "identifier": 5
@@ -984,6 +133,9 @@
         },
         "docs/correspondence/COVERAGE.md": {
           "identifier": 12
+        },
+        "docs/correspondence/MATRIX.tsv": {
+          "identifier": 39
         },
         "docs/correspondence/data/correspondence-p.tsv": {
           "identifier": 5678,
@@ -1148,6 +300,13 @@
         },
         "docs/plans/memo/ute2-settlement-20261120/README.md": {
           "identifier": 1
+        },
+        "docs/review/doc-test-answers/D-answers.md": {
+          "identifier": 42,
+          "prose": 2
+        },
+        "docs/review/doc-test-answers/E-open-designs.md": {
+          "identifier": 6
         },
         "docs/reviews/20261120-1700.txt": {
           "prose": 1
@@ -2148,11 +1307,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 437,
+        "files": 384,
         "path": 151,
-        "identifier": 7866,
-        "prose": 197,
-        "occurrences": 8214
+        "identifier": 7274,
+        "prose": 193,
+        "occurrences": 7618
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -2167,169 +1326,6 @@
         ".github/workflows/ci-integration.yml": {
           "identifier": 32,
           "prose": 12
-        },
-        ".tmp-audit/a2.json": {
-          "identifier": 4
-        },
-        ".tmp-audit/a3.json": {
-          "identifier": 4
-        },
-        ".tmp-audit/a4.json": {
-          "identifier": 4
-        },
-        ".tmp-audit/a5.json": {
-          "identifier": 4
-        },
-        ".tmp-audit/a6.json": {
-          "identifier": 4
-        },
-        ".tmp-audit/a7.json": {
-          "identifier": 4
-        },
-        ".tmp-audit/amb.tsv": {
-          "identifier": 5
-        },
-        ".tmp-audit/anchors.json": {
-          "identifier": 8
-        },
-        ".tmp-audit/baseline.bak": {
-          "identifier": 276,
-          "prose": 1
-        },
-        ".tmp-audit/blank.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/build_p008.py": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/fill/S-001-F1.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/fill/S-001-F2.tsv": {
-          "identifier": 5
-        },
-        ".tmp-audit/corr/groups/P-006.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/groups/P-007.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/groups/P-008.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/groups/P-009.tsv": {
-          "identifier": 83,
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-010.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-011.tsv": {
-          "identifier": 19
-        },
-        ".tmp-audit/corr/groups/P-012.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/groups/P-084.tsv": {
-          "identifier": 25
-        },
-        ".tmp-audit/corr/groups/S-001.tsv": {
-          "identifier": 10
-        },
-        ".tmp-audit/corr/groups/S-030.tsv": {
-          "identifier": 15
-        },
-        ".tmp-audit/corr/groups/S-031.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/groups/S-032.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/groups/S-035.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/C-0001.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0006.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/C-0058.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0113.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/out/C-0114.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/out/C-0130.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0137.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/out/P-006.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/P-008.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/P-010.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/P-011.tsv": {
-          "identifier": 1,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/S-001-F1.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/out/S-001-F2.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/out/S-035.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/c1.txt": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/out/c2.txt": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/c3.txt": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/c4.txt": {
-          "identifier": 7
-        },
-        ".tmp-audit/corr/out/c5.txt": {
-          "identifier": 5
-        },
-        ".tmp-audit/corr/out/c6.txt": {
-          "identifier": 5
-        },
-        ".tmp-audit/corr/suspect-verdict.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/suspect.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/triage/G-0014.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/triage/G-0032.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/write/out/CANON__1.md": {
-          "identifier": 1
-        },
-        ".tmp-audit/exam/_texts.txt": {
-          "identifier": 24,
-          "prose": 1
-        },
-        ".tmp-audit/triage.tsv": {
-          "identifier": 6
         },
         "census-art/census-transcripts/census-capture-1.txt": {
           "identifier": 36
@@ -3678,97 +2674,13 @@
     },
     "p4t6": {
       "totals": {
-        "files": 145,
+        "files": 118,
         "path": 35,
-        "identifier": 490,
-        "prose": 291,
-        "occurrences": 816
+        "identifier": 367,
+        "prose": 262,
+        "occurrences": 664
       },
       "files": {
-        ".tmp-audit/baseline.bak": {
-          "identifier": 114
-        },
-        ".tmp-audit/corr/groups/P-003.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-045.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-051.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-055.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/P-088.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-016.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/groups/S-028.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/groups/S-033.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/C-0040.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0043.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0051.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0106.tsv": {
-          "identifier": 1,
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/C-0133.tsv": {
-          "identifier": 1,
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/C-0144.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-003.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-051.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-055.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/P-065.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/P-083.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/P-088.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/S-009-F5.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/S-009.tsv": {
-          "prose": 1
-        },
-        ".tmp-audit/corr/out/S-028.tsv": {
-          "prose": 2
-        },
-        ".tmp-audit/corr/out/c6.txt": {
-          "identifier": 1
-        },
-        ".tmp-audit/history-sections.json": {
-          "prose": 1
-        },
-        ".tmp-audit/work/P-045.dump.txt": {
-          "identifier": 1,
-          "prose": 4
-        },
         "census-art/census-run.txt": {
           "identifier": 19
         },
@@ -4202,11 +3114,11 @@
     },
     "ute": {
       "totals": {
-        "files": 285,
+        "files": 239,
         "path": 140,
-        "identifier": 4225,
+        "identifier": 2656,
         "prose": 0,
-        "occurrences": 4365
+        "occurrences": 2796
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -4220,144 +3132,6 @@
         },
         ".github/workflows/ci-integration.yml": {
           "identifier": 5
-        },
-        ".tmp-audit/baseline.bak": {
-          "identifier": 300
-        },
-        ".tmp-audit/c2.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/c5.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/file-sizes.tsv": {
-          "identifier": 20
-        },
-        ".tmp-audit/corr/gen_p086.py": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-088.meta.json": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/groups/P-088.tsv": {
-          "identifier": 114
-        },
-        ".tmp-audit/corr/groups/P-089.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-089.tsv": {
-          "identifier": 12
-        },
-        ".tmp-audit/corr/groups/S-033.meta.json": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-033.tsv": {
-          "identifier": 27
-        },
-        ".tmp-audit/corr/groups/S-034.meta.json": {
-          "identifier": 12
-        },
-        ".tmp-audit/corr/groups/S-034.tsv": {
-          "identifier": 511
-        },
-        ".tmp-audit/corr/groups/S-035.meta.json": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/groups/S-035.tsv": {
-          "identifier": 181
-        },
-        ".tmp-audit/corr/groups/_manifest.json": {
-          "identifier": 20
-        },
-        ".tmp-audit/corr/out/C-0046.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0116.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/C-0117.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0119.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/out/C-0146.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/C-0147.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0148.tsv": {
-          "identifier": 10
-        },
-        ".tmp-audit/corr/out/C-0149.tsv": {
-          "identifier": 15
-        },
-        ".tmp-audit/corr/out/C-0150.tsv": {
-          "identifier": 35
-        },
-        ".tmp-audit/corr/out/C-0151.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/C-0152.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/out/C-0153.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0154.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/P-086.tsv": {
-          "identifier": 5
-        },
-        ".tmp-audit/corr/out/S-029.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/S-034.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/out/S-035.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/c1.txt": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/c6.txt": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/scope.json": {
-          "identifier": 20
-        },
-        ".tmp-audit/corr/triage/A-G-0033.tsv": {
-          "identifier": 6
-        },
-        ".tmp-audit/corr/triage/G-0033.tsv": {
-          "identifier": 28
-        },
-        ".tmp-audit/corr/triage/G-0034.tsv": {
-          "identifier": 46
-        },
-        ".tmp-audit/corr/triage/G-0037.tsv": {
-          "identifier": 6
-        },
-        ".tmp-audit/corr/write/out/04__1.md": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/write/out/11__1.md": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/write/out/27__1.md": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/write/out/28__1.md": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/write/out/30__1.md": {
-          "identifier": 1
-        },
-        ".tmp-audit/s034_h.txt": {
-          "identifier": 153
         },
         "cordis.patch.yml": {
           "identifier": 1
@@ -5198,11 +3972,11 @@
     },
     "PD-NN": {
       "totals": {
-        "files": 191,
+        "files": 169,
         "path": 58,
-        "identifier": 3656,
+        "identifier": 3370,
         "prose": 0,
-        "occurrences": 3714
+        "occurrences": 3428
       },
       "files": {
         ".github/workflows/census-runtime.yml": {
@@ -5210,72 +3984,6 @@
         },
         ".github/workflows/ci-integration.yml": {
           "identifier": 1
-        },
-        ".tmp-audit/baseline.bak": {
-          "identifier": 124
-        },
-        ".tmp-audit/corr/fill/S-001-F3.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-006.tsv": {
-          "identifier": 4
-        },
-        ".tmp-audit/corr/groups/P-007.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/groups/P-008.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/groups/P-009.tsv": {
-          "identifier": 95
-        },
-        ".tmp-audit/corr/groups/P-010.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/groups/P-011.tsv": {
-          "identifier": 10
-        },
-        ".tmp-audit/corr/groups/P-097.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-001.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-030.tsv": {
-          "identifier": 6
-        },
-        ".tmp-audit/corr/groups/S-031.tsv": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/groups/S-032.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0006.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/P-006.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/P-009.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/P-011.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/corr/out/S-001-F3.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/c2.txt": {
-          "identifier": 3
-        },
-        ".tmp-audit/corr/suspect-verdict.tsv": {
-          "identifier": 2
-        },
-        ".tmp-audit/exam/_texts.txt": {
-          "identifier": 16
-        },
-        ".tmp-audit/triage.tsv": {
-          "identifier": 3
         },
         "census-art/census-transcripts/census-capture-1.txt": {
           "identifier": 3
@@ -5834,11 +4542,11 @@
     },
     "RNNN": {
       "totals": {
-        "files": 115,
+        "files": 110,
         "path": 16,
-        "identifier": 1532,
+        "identifier": 1497,
         "prose": 0,
-        "occurrences": 1548
+        "occurrences": 1513
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -5846,21 +4554,6 @@
         },
         ".agents/skills/team-leader-operations/SKILL.md": {
           "identifier": 2
-        },
-        ".tmp-audit/baseline.bak": {
-          "identifier": 31
-        },
-        ".tmp-audit/corr/groups/P-095.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/S-006-F2.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/S-006.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/triage.tsv": {
-          "identifier": 1
         },
         "README.md": {
           "identifier": 1
@@ -6205,11 +4898,11 @@
     },
     "round nnn": {
       "totals": {
-        "files": 197,
+        "files": 185,
         "path": 40,
-        "identifier": 663,
+        "identifier": 528,
         "prose": 0,
-        "occurrences": 703
+        "occurrences": 568
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -6219,42 +4912,6 @@
           "identifier": 1
         },
         ".github/workflows/ci-required.yml": {
-          "identifier": 1
-        },
-        ".tmp-audit/baseline.bak": {
-          "identifier": 124
-        },
-        ".tmp-audit/corr/gen_p037.py": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-004.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-037.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/P-096.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/groups/S-031.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0004.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0019.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/C-0022.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/out/P-037.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/triage/A-G-0001.tsv": {
-          "identifier": 1
-        },
-        ".tmp-audit/corr/triage/G-0001.tsv": {
           "identifier": 1
         },
         "dev/agent-workflow/graph.yaml": {
@@ -6847,18 +5504,15 @@
     },
     "trial.n": {
       "totals": {
-        "files": 19,
+        "files": 18,
         "path": 0,
-        "identifier": 327,
+        "identifier": 317,
         "prose": 0,
-        "occurrences": 327
+        "occurrences": 317
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
           "identifier": 3
-        },
-        ".tmp-audit/triage.tsv": {
-          "identifier": 10
         },
         "README.md": {
           "identifier": 3
@@ -7167,6 +5821,16 @@
         "vNext"
       ],
       "files": 357
+    },
+    {
+      "date": "2026-12-10",
+      "reason": "试卷交付物 D（逐题答案）与独立作答按题面原文引用轮次与 trial 版本号（题面自身携带这些标记），docs/correspondence 台账引用原始文档路径名；两者都是'引用既有原文'，非新增临时词汇。同时移除 .tmp-audit/.tmp-matrix 工作副本后，基线里对应的（标记,文件,种类）三元组随之消失——本次收缩是显式重录，不是遗忘。",
+      "occurrences": 89,
+      "entries": 4,
+      "markers": [
+        "vNext"
+      ],
+      "files": 3
     }
   ]
 }
