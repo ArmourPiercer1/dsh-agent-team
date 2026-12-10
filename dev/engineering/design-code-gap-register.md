@@ -36,7 +36,7 @@
 
 ## 2 缺口总表
 
-七项合计：`待裁` 3、`待修` 3、`已修` 1。行序按严重度降序，同严重度按发现顺序；ID 只增不复用。
+七项合计：`待裁` 1、`待修` 5、`已修` 1。行序按严重度降序，同严重度按发现顺序；ID 只增不复用。
 
 | ID | `06` 条款 | 设计断言（`docs/design/`） | 代码事实 | 类型 | 严重度 | 状态 | 登记 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -44,8 +44,8 @@
 | GAP-02 | —（`10-constraints.md` R1–R3 的机器锚点） | `30-host-seams.md:267` C1b 行把 `patch-own-source` 的锚点写成 `:289` | `scripts/verify-zero-core.mjs:289` 是 C2 的 `checkPatchKey`；C1b 的真实发射点在 `:1126`，属 `:1114` 起的 `for (const dir of patchDirs)` 循环 | 锚点失效 | medium | 已修 | 2026-12-11 |
 | GAP-03 | —（该面正本 = `29-remote-and-ui.md:49`） | `29-remote-and-ui.md:49`「方法目录是闭集，共 36 个端点，分属 10 个 category」 | `packages/remote/src/contracts/catalog.ts:11` 自述「9 categories」、`:71` 自述「31 methods total」；实际 `REMOTE_METHOD_CATALOG` 有 36 个条目、10 个 category（`:79-133`、`:22-46`） | 文档滞后 | low | 待修 | 2026-12-11 |
 | GAP-04 | —（该面正本 = `29-remote-and-ui.md:374`） | `29-remote-and-ui.md:374`「代码里是五个 `section`……第五段由 Events 更名为 ledger」 | `packages/client/src/ui/TeamView.tsx:1638-1687` 渲染五段（timeline / members / governance / activity / ledger），而模块头 `:3` 与 `:10-11` 仍写「four sections … Timeline → Members → Activity → Events」 | 文档滞后 | low | 待修 | 2026-12-11 |
-| GAP-05 | C2 | `06:149`「Leader 可以将其收窄至该范围内，但不能将其扩大，也不能将其收窄到仍高于该范围的位置」 | `packages/runtime/governance/permission-mutation.ts:1553` 起只对 `rising` 求值（注释自述「Only RISES are gated」），`governance/service.ts:1289-1300` 只把 `ceilingClassification.rising` 送入 `authorizeCeilingBoundedPermissionRise`；纯收窄不产生 `rising` 区域，因此「收窄后仍在 `permissionMutationEnvelope` 之外的残余区」无判定点 | 已偏离 | medium | 待裁 | 2026-12-11 |
-| GAP-06 | C2 | `06:145`「User 可以在 teamEnvelope 范围内任意改变」、`06:146`「超过 teamHardEnvelope 必须向 Admin 请求授权」、`06:147`「Admin 鉴权未实现时 teamHardEnvelope 构成有效上限」 | `packages/runtime/governance/service.ts:1164` 的 `if (actor === 'leader')` 把 envelope 判定只挂在 Leader 分支；`operator`（Human 覆写 actor，`:551`）分支不读 envelope，`:588` 注释自述「Human mutations skip the envelope check (ADR §7)」并只记 provenance；`:622` 的 `case 'operator'` 无上限判定 | 已偏离 | medium | 待裁 | 2026-12-11 |
+| GAP-05 | C2 | `06:149`「Leader 可以将其收窄至该范围内，但不能将其扩大，也不能将其收窄到仍高于该范围的位置」（设计侧已由 `dev/engineering/core-spec-control.md` C9 修到 `27:179` 的显式失败分支；本行登记的是**代码侧**未落） | `packages/runtime/governance/permission-mutation.ts:1553` 起只对 `rising` 求值（注释自述「Only RISES are gated」），`governance/service.ts:1289-1300` 只把 `ceilingClassification.rising` 送入 `authorizeCeilingBoundedPermissionRise`；纯收窄不产生 `rising` 区域，因此「收窄后仍在 `permissionMutationEnvelope` 之外的残余区」无判定点 | 已偏离 | medium | 待修 | 2026-12-11 |
+| GAP-06 | C2 | `06:145`「User 可以在 teamEnvelope 范围内任意改变」、`06:146`「超过 teamHardEnvelope 必须向 Admin 请求授权」、`06:147`「Admin 鉴权未实现时 teamHardEnvelope 构成有效上限」；同向且有更硬的出处：`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:907`（Amendment A5-1，2026-10-07）`bindingDocs(human-user) = { teamHardEnvelope }` | `packages/runtime/governance/service.ts:1164` 的 `if (actor === 'leader')` 把 envelope 判定只挂在 Leader 分支；`operator` 归一为 `human`（`:622`、ADR `:346`「The current authenticated operator maps to human-user」），该分支不读任何 envelope，`:588` 注释自述「Human mutations skip the envelope check (ADR §7)」，随后直接在第 5 步提交（`:1337`） | 已偏离 | medium | 待修 | 2026-12-11 |
 | GAP-07 | —（该面正本 = `22-capabilities-and-tool-io.md:350-352`） | `22:350-352`「授予的产出侧已接管，但『成员读回自己那份 spill』没有生产消费者」（【实现空白】） | `packages/runtime/src/plugin/artifact-grant-bridge.ts:10-12` 反过来断言「the live glue's permission lane consults it at read time」；全仓读取面调用点为零（`22:352` 的检索结论），`TEAM_ARTIFACT_AUTHORITY_SERVICE` 由 `host.ts:4033` 提供、唯一写入方是 `team-spill-local.ts:54` | 文档滞后 | low | 待修 | 2026-12-11 |
 
 ## 3 逐条说明
@@ -88,7 +88,7 @@
 
 严重度取 `medium` 而非 `high`：这条路径不新增任何权限，残余区仍受 `teamHardEnvelope` 与宿主外部限制约束（`06` C1 第 8 条），不存在未授权入口；它破坏的是「持久规则集恒在 envelope 内」这个不变量，使后续的 ceiling 判定在一个已经越界的状态上继续运算。
 
-处置二选一：其一，给收窄路径补一次**结果像**判定（对 `plan.rules` 逐区域求 envelope 覆盖，仅拒绝「结果越界」的那些），与现有闸门共用同一 `authorityCeilingJudge`；其二，若 owner 判定「收窄永不设闸」，必须把 `06:149` 的后半句改写为显式裁决并写明理由，不能由一条代码注释承担。
+处置不需要再裁决方向：`dev/engineering/core-spec-control.md` C9（2026-12-10，已修）已经把设计侧的处置定成「`27` §7.4 的收窄句补一个失败分支——收紧结果仍高于 `permissionMutationEnvelope` 时视为未完成收窄」。本行登记的是那条裁决的代码侧未落：实现需要对 `plan.rules` 逐区域求一次 envelope 覆盖，仅拒绝「结果越界」的收窄，并与现有闸门共用同一 `authorityCeilingJudge`。若实现侧选择不落，唯一合规形态是回头改 C9 的判定，而不是让注释与本行并存。
 
 ### GAP-06 Human 覆写不读 envelope，`teamHardEnvelope` 对最高本地 authority 不生效
 
@@ -96,11 +96,13 @@
 
 代码的 actor 闭集是 `leader` / `operator`（`governance/service.ts:551` 把 `operator` 定义为 Human 覆写 actor）。envelope 判定的装配点是 `if (actor === 'leader')`（`:1164`）：Leader 分支读 `lane.permissionEnvelope`、跑 `classifyPermissionRise` 与 ceiling 闸；`operator` 分支不读任何 envelope，`:588` 的管线注释逐字写明「Human mutations skip the envelope check (ADR §7)」，`case 'operator'`（`:622`）只补 provenance（actor / mutationId / 时间戳 / reason），不做上限判定。
 
-因此 Human 可以在产品面上把 Member 的持久规则写到 `teamHardEnvelope` 之上，而 `06:146` 要求的那次 Admin 授权请求在产品面上不存在（Admin 鉴权亦未实现，`06:147` 已预告这一状态）。按最晚决策优先，`06`（2026-12-10 落库）晚于 ADR §7，故本册登记为偏离而不是「按旧 ADR 的既有形态」。
+因此 Human 可以在产品面上把 Member 的持久规则写到 `teamHardEnvelope` 之上，而 `06:146` 要求的那次 Admin 授权请求在产品面上不存在（Admin 鉴权亦未实现，`06:147` 已预告这一状态）。这不是「按旧 ADR 的既有形态」：被引的 ADR 自己写的是相反口径，见下。
 
-严重度取 `medium`：`operator` 是插件内的最高本地治理 authority（`06` C1 第 6 条），所以这不是「未授权入口」而是「特权方少一道应由 Admin 给出的上限」——按 §1.3 的判据，`high` 需要未授权方直达，此处不满足。
+处置方向已由两处文档同时定死，不需要 owner 再选边。代码注释把豁免挂到「ADR §7」，但同一份 ADR 的 Amendment A5-1（2026-10-07）写的是**按审查者阶梯位绑定天花板**：`bindingDocs(leader) = { teamHardEnvelope, permissionMutationEnvelope }`、`bindingDocs(human-user) = { teamHardEnvelope }`、`bindingDocs(human-admin) = { }`（`ADR-alpha4-hard-governance.md:905-909`），并明确 `human-admin` 在 Alpha.4 无生产解析器（`:348`）。也就是说 `human` 分支该读的恰恰是 `teamHardEnvelope`——「Human mutations skip the envelope check」与它自称的出处相反，不是另一条被采纳的裁决。
 
-处置取决于一个待裁前提：`operator` 是否在语义上等同 Admin 的本地代理。若等同，`06` 须补一条显式裁决（「Human 覆写即 Admin 授权的本地形态，不受 `teamHardEnvelope` 校验」）并把 `teamHardEnvelope` 的定义收窄；若不等同，代码须在 `operator` 分支补一次「超过 `teamHardEnvelope` 即拒绝并要求 Admin 授权」的判定，与 Leader 分支共用 ceiling 判据。两条都需 owner 裁决后登记，本册不预选。
+最小修法是给 `human` 分支补一次 `teamHardEnvelope` 判定（只绑这一份文档，不绑 `permissionMutationEnvelope`），越界即 typed 拒绝。「向 Admin 请求授权」这条升级路径仍无实现，但那已由 `06:147` 自述（Admin 鉴权未实现时 `teamHardEnvelope` 即有效上限），属于 `06` 侧已披露的状态，不在本行重复登记。
+
+严重度取 `medium`：`operator` 是插件内的最高本地治理 authority（`06` C1 第 6 条），所以这不是「未授权入口」而是「特权方少了它自称受其约束的那道上限」——按 §1.3 的判据，`high` 需要未授权方直达，此处不满足。
 
 ### GAP-07 桥文件自述「读时咨询」，与设计自述的「无生产消费者」互斥
 
@@ -150,5 +152,5 @@
 - 全部结论来自静态阅读，未启动运行时、未跑任何测试或 `--selftest`；因此「代码路径存在」不等于「语义已在运行中被验证」。
 - 行号基准 = 本 worktree 提交 `268be6e04`（2026-12-11）。任何行号漂移都应重跑 §3 的回读命令，而不是改信旧号。
 - 分批口径：第一批覆盖**生命周期、远程面与宿主 seam**（`26` / `27` / `29` / `30` 四卷对码，`GAP-01`～`GAP-04`）；第二批覆盖**权限与 IO 面**（`06` C2 / `21` G.10 / `22` / `23` / `24` / `25` 对码，`GAP-05`～`GAP-07` 与 §5 的六条）。两批已并入；未并入前本册不构成任一面缺口的完整登记，并入后仍不构成。
-- 未覆盖面（两批共同）：`26` 附录 G 的七十余条只按标题抽样读了四条；`27` §4 的两路径能力逐项表未对码；`28` 的 `:401-704` 未读；`29` 的 §6 / §7（可访问性、布局、窄视口）未对码；「租约（lease）」主题在 26–30 未找到独立成节的裁决段，`packages/domain/lifecycle/src/transitions.ts` 与 `packages/domain/member/src/roster.ts` 未读；`06` C1 / C4 / C5 只对到 C4 的管理模式与 C5 的网络两处，C1 的九条与 C4 的其余属性未逐条对码；`23-permission-layers.md` 与 `06` C2 的层级差异（`23` §8.2 的「互不读取」与 `06` C2 的单一链）本册只登记为待裁前提（`GAP-06`），未自行选边。
+- 未覆盖面（两批共同）：`26` 附录 G 的七十余条只按标题抽样读了四条；`27` §4 的两路径能力逐项表未对码；`28` 的 `:401-704` 未读；`29` 的 §6 / §7（可访问性、布局、窄视口）未对码；「租约（lease）」主题在 26–30 未找到独立成节的裁决段，`packages/domain/lifecycle/src/transitions.ts` 与 `packages/domain/member/src/roster.ts` 未读；`06` C1 / C4 / C5 只对到 C4 的管理模式与 C5 的网络两处，C1 的九条与 C4 的其余属性未逐条对码；`23-permission-layers.md` 与 `06` C2 的层级差异（`23` §8.2 的「互不读取」与 `06` C2 的单一链）仍是一个设计内部问题，但它不阻塞 `GAP-06` 的处置（`06` C2.4/C2.5 与 ADR A5-1 在该点上同向），故本册不在该问题上选边。
 - 严重度的重定：第二批有两处候选在原报告里是 `high`，本册按 §1.3 改为 `medium`（`GAP-05` 不新增权限、`GAP-06` 的 actor 是特权方），改动理由写在各条 §3 正文里；这是本册自己的判定，不是对原报告的复述。

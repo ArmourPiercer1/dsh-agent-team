@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "497d08a1078678e5593a9b251e0b16381ae7c930",
+  "generated_from": "a1d7c4128d228e1e8ef1212c3dbc0c371c24a7b3",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 397,
+        "files": 398,
         "path": 62,
-        "identifier": 8943,
+        "identifier": 8944,
         "prose": 508,
-        "occurrences": 9513
+        "occurrences": 9514
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -100,6 +100,9 @@
           "identifier": 2
         },
         "dev/engineering/README.md": {
+          "identifier": 1
+        },
+        "dev/engineering/design-code-gap-register.md": {
           "identifier": 1
         },
         "docs/BLUEPRINT-VERSIONS.md": {
@@ -1307,11 +1310,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 384,
+        "files": 385,
         "path": 151,
-        "identifier": 7274,
+        "identifier": 7277,
         "prose": 193,
-        "occurrences": 7618
+        "occurrences": 7621
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1395,6 +1398,9 @@
         },
         "dev/engineering/candidates/cand-v0.1.6-5.json": {
           "identifier": 91
+        },
+        "dev/engineering/design-code-gap-register.md": {
+          "identifier": 3
         },
         "docs/CONVENTIONS.md": {
           "identifier": 12
@@ -5842,6 +5848,17 @@
         "vNext"
       ],
       "files": 2
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "缺口登记册需引用真实代码路径与字段名（src/plugin/vnext/root.ts、live/a5sf-realm-row.mjs、a5sfMemberPolicies/a5sfMemberAuthority），否则 §5 的锚点不可回读；2026-12-11",
+      "occurrences": 4,
+      "entries": 2,
+      "markers": [
+        "a5sf",
+        "vNext"
+      ],
+      "files": 1
     }
   ]
 }
