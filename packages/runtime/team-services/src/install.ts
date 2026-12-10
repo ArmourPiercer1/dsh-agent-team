@@ -606,11 +606,20 @@ export async function installMemberIoProviders(
     // is not on its path. PD-13's face stays for `mode` absent (historical
     // compositions), but the PRODUCT path now selects `mode: 'pty'`.
     if (ptyTerminalSpec !== undefined) {
+      // THE SHELL LANE (2026-12-11): the PTY is the execution vehicle of a process-class ToolBinding,
+      // so its OS profile is compiled from THAT binding's lane — the one governed-realm module
+      // folded and the Centre admits the call on — not from the bare Member ceiling. A composition
+      // that declares no confined subprocess face keeps the ceiling (the previous behaviour).
+      const ptyLane = input.subprocess?.effective ?? {
+        memberIdentity: spec.identity.memberInstanceId,
+        read: policy.read,
+        write: policy.write,
+      }
       const ptyFace = createGovernedPtyTerminalFace({
         effective: {
-          memberIdentity: spec.identity.memberInstanceId,
-          read: policy.read,
-          write: policy.write,
+          memberIdentity: ptyLane.memberIdentity,
+          read: ptyLane.read,
+          write: ptyLane.write,
         },
         memberIdentity: spec.identity.memberInstanceId,
         memberSessionId: ptyTerminalSpec.memberSessionId,

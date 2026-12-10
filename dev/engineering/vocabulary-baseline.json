@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "6578a510a9e5acc84cf75f7c180c52d86ec06db3",
+  "generated_from": "1d7b651e02c1180f58dfdf9494a211522bc4ff67",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1270,9 +1270,9 @@
       "totals": {
         "files": 379,
         "path": 151,
-        "identifier": 7231,
+        "identifier": 7230,
         "prose": 192,
-        "occurrences": 7574
+        "occurrences": 7573
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1671,7 +1671,7 @@
           "prose": 2
         },
         "packages/runtime/team-services/src/product-assembly.ts": {
-          "identifier": 120
+          "identifier": 119
         },
         "packages/runtime/team-services/src/subprocess.ts": {
           "identifier": 4

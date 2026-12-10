@@ -1,0 +1,76 @@
+# PTY 控制链：逐工具车道进不了 shell（2026-12-11）
+
+## 1. 症状
+
+Alpha.5 的第一条设计要求是"权限可按 **MemberInstance × Tool** 独立配置，并在**每一次真实工具调用**上落地"。`fs`、一次性 `subprocess` 两条路径做到了，**受管 PTY 没有**：给 `bash` 这个 ToolBinding 写一条比成员天花板更窄的 `io`，蓝图在装配期被直接拒绝，成员拿不到任何 shell。
+
+拒绝码是 `REALM_DECLARATION_INVALID`，理由是"进程类 binding 的 lane 比天花板窄"。也就是说：**逐工具的 shell 权限不是"没生效"，而是"不可表达"** —— 用户能写出来，系统不接。
+
+## 2. 根因：三处，缺一不可
+
+1. **装配期拒绝**。`packages/runtime/team-services/src/product-assembly.ts:1417` 之前的实现把 `executionBoundary === 'confined-subprocess'` 的 binding 的 `effective` 与天花板比较，更窄即 `REALM_DECLARATION_INVALID`。窄 lane 因此进不了编译产物。
+2. **realm 只用天花板**。`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs` 里 shell 车道取自 `compiledMember.policy.value`（成员天花板），注释写的是"a shell is not a tool binding"。即使装配期放行，那条 lane 也到不了进程面。
+3. **install 把天花板交给 PTY**。`packages/runtime/team-services/src/install.ts:613` 之前把 `policy.read/write`（天花板）交给 `createGovernedPtyTerminalFace`。
+
+PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy(base, effective)` 只用 `effective.write` 的 `allow`/`deny`（`packages/runtime/team-services/src/terminal-pty.ts:274-304`）。所以链断在"lane 是什么"，不在"lane 怎么用"。
+
+## 3. 修法
+
+三处各改一处，方向都是"把 lane 当作真实的车道携带并强制执行"：
+
+- `product-assembly.ts:1417-1435`：不再拒绝，改为折叠 + 携带。进程类 binding 的 `effective` 进入编译产物，理由与新注释同址。
+- `a5sf-governed-realm.mjs:438-471`：`shellLane` = 成员天花板 ∩ 每一个进程类 binding 的 `effective`（`intersectPathRuleSets`，网络轴 deny 获胜），`shellBindingIdentity` 在单一 binding 时就是它自己。
+- `install.ts:613-625`：PTY 面收 `input.subprocess.effective`（即上面折出来的 shell lane），只在缺失时回退天花板。
+
+**为什么是折叠而不是"每个 binding 一个面"**：预设只在 agent 作用域注册**一个** `bash` 定义，isolate 在那里会**遮蔽**它，没有第二个 `terminals` 服务可以把第二个 shell 工具路由过去。两个进程类 binding 因此必然共用一个 shell，对任何一条敲进去的命令都为真的 lane 只有交集；交集只可能更窄，不存在反向扩权。发货形状只有一个 `bash` binding，折叠结果就正好是它声明的那条 lane。
+
+## 4. 实测：两界对照（真 PTY，真模型）
+
+证据：`dev/agent-workflow/evidence/pty-percall-20261211/per-tool-lane/`（`verdict.json` + `world-A.json` + `world-B.json` + 两份 boot log）。
+
+| 命题 | 结果 |
+| --- | --- |
+| 窄于天花板的进程类 lane 能编译并启动（旧实现的拒绝消失） | 成立，`world-a-compiles-and-boots` |
+| 天花板 `[workspace, escape]`、`bash` lane `[workspace]`：workspace 写落地 | 成立，20 字节 + sha256 |
+| 同一 world：`escape` 写被拒 | 成立，`bash: …: Read-only file system`，文件不存在 |
+| 同一 world：天花板外的路径写被拒 | 成立，同上 |
+| 结算 | 两界都 `COMPLETED`，无残留 |
+
+**WORLD B（把 `bash` lane 放宽到天花板，期望 `escape` 可写）不成立，且这不是回归**：`narrowSandboxPolicy` 的 PTY 档案是**单根**的 —— 它取"包含 spawn cwd 的最长声明根"作为唯一可写根，`escape` 是第二个不相交的根，单根档案无法表达（`terminal-pty.ts:274-304`）。把 lane 放宽不会让第二个根可写，就像把窗口开大不会让墙上多出一扇门。这条边界是 PTY 的**固有形状**，随本次改动一起被实测确认，并已作为 Judge 反例记录在 `verdict.json` 的 `outside-b-write-lands`。
+
+## 5. 已知边界（不夸大）
+
+- **PTY 的写轴是单根**：一个 shell 只有一个可写根（包含其 cwd 的那条声明根），其余路径只读。要在一个不相交的根里写，必须开一个 **cwd 在该根内的新终端**。这不是缺陷，是"单次权限申请必须落在独立沙箱终端"的直接理由（见 §6）。
+- **PTY 不声明读轴**：`narrowSandboxPolicy` 只编写轴与模式，OS 无法完整遮蔽读。读轴的独立可配置性在 `fs` Provider 路径上成立，在 PTY 上**不声明**（`terminal-pty.ts` 文件头同此）。
+- **网络轴只到 provider**：本机 Landlock ABI v7 的 network 探测报未强制，所以 deny 只在探测为已强制时成立。
+
+## 6. 单次 PTY 权限申请：设计与接线状态
+
+需求形状：一个 team 工具，入参 = 工具名 + 工具 payload + 单次申请范围 + 原因，默认异步；批准后把 payload 当作普通工具调用 payload 在**独立沙箱终端**里执行，结果回给调用者。
+
+三条已存在的机制决定了它的正确形状，而不是新造一套：
+
+1. **审批只能解锁 `ask`**：`packages/runtime/member-io-policy/src/approval-takeover.ts:69-113` 的 `resolveAskClassCall` 把编译 lane 上**一个**已授权的 `ask` locator 移到 `allow`，其余不动；耐久 allow 与一次性消费仍在 `ControlService.guardOperation`（同文件 `:29-44`）。
+2. **它没有生产调用者**：`resolveAskClassCall` 在 `packages/` 里除了测试无调用点，`provider-capabilities.ts:427` 因此对一个"有 ask 却无审批消费者"的平面选择**拒绝**而不是自动放行。这就是本条需求要补的那一段。
+3. **单根档案要求独立终端**：§5 的第一条决定了被批准的范围必须成为**新终端的 cwd 所在根**，这正好就是需求里"独立沙箱终端"的字面含义。
+
+接线状态：**未实现**。落地位置已定，按依赖顺序：
+
+| 步骤 | 落点 | 现状 |
+| --- | --- | --- |
+| 拿编译两半（`memberPolicy` + `ToolIoRestriction`）与调用权威 | `a5sf-governed-realm.mjs:418-465`（`compiled` 已在手） | 数据在手，未取出 |
+| 取出 `ask` locator 并消费耐久 allow | `resolveAskClassCall`（无生产调用者） | 缺 |
+| 挂一个任务级 PTY 面（lane = takeover 结果，cwd = 被批准根） | `install.ts:608-660` 的 `createGovernedPtyTerminalFace` 可复用 | 缺装配 |
+| 工具本体 + 任务登记（list/read/kill） | `packages/tools/src/tools.ts`（现有 15 个 team 工具的邻居） | 缺 |
+
+四条保证与机制对应：一次性 = `guardOperation` 的耐久 allow 恰好消费一次；后台/长任务 = 任务面自己的 PTY，与成员常驻 shell 是两个 session；互不干扰 = 任务登记独立于成员 `terminals` 注册表；可见与可终止 = 工具上的 list/read/kill 只作用于任务 session。
+
+## 7. 未验证
+
+- §6 的整条链**没有一行实现**，也没有活证据。本文件不声称该工具存在。
+- `resolveAskClassCall` 的两个已知限制仍是限制：`ask` subtree 的子路径被拒（`APPROVAL_SCOPE_UNBOUND`），`deny` 永不可解锁（`APPROVAL_CANNOT_WIDEN`）。
+- WORLD B' （lane 选根的另一方向：`bash` lane `[escape]` 时 `escape` 可写、workspace 被拒）尚未跑，已请 boot-doctor 补齐；补齐前 §5 第一条只有"天花板内第二根不可写"这一半的直接证据。
+
+## 证据边界
+
+症状里的拒绝码与三处根因各有 `path:line` 锚点，锚点是定位线索，不是契约。§4 的每一行来自 `per-tool-lane/` 下的 JSON（`world-A.json`、`world-B.json`、`verdict.json`），由 D4 双界驱动在独立 DSH 进程（端口 3181 族，专用 `DSH_HOME`）里跑出，未触碰 `:3080`。§5 的三条是读代码得到的形状约束，其中单根一条同时被 WORLD B 的失败臂实测确认。§6 是设计与落点，**不含任何实现或验收主张**。
