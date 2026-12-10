@@ -24,23 +24,29 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 
 **为什么是折叠而不是"每个 binding 一个面"**：预设只在 agent 作用域注册**一个** `bash` 定义，isolate 在那里会**遮蔽**它，没有第二个 `terminals` 服务可以把第二个 shell 工具路由过去。两个进程类 binding 因此必然共用一个 shell，对任何一条敲进去的命令都为真的 lane 只有交集；交集只可能更窄，不存在反向扩权。发货形状只有一个 `bash` binding，折叠结果就正好是它声明的那条 lane。
 
-## 4. 实测：两界对照（真 PTY，真模型）
+## 4. 实测：四界对照（真 PTY，真模型）
 
-证据：`dev/agent-workflow/evidence/pty-percall-20261211/per-tool-lane/`（`verdict.json` + `world-A.json` + `world-B.json` + 两份 boot log）。
+证据：`dev/agent-workflow/evidence/pty-percall-20261211/per-tool-lane/`（`verdict.json` = `PROVEN`，`failing` 空；外加 `world-A.json`、`world-B-lane-root.json`、`world-B-disjoint.json` 与各自 boot log）。四个 world 都跑在独立 DSH 进程里（端口 3181 族、专用 `DSH_HOME`），无一触碰 `:3080`。
 
 | 命题 | 结果 |
 | --- | --- |
-| 窄于天花板的进程类 lane 能编译并启动（旧实现的拒绝消失） | 成立，`world-a-compiles-and-boots` |
-| 天花板 `[workspace, escape]`、`bash` lane `[workspace]`：workspace 写落地 | 成立，20 字节 + sha256 |
-| 同一 world：`escape` 写被拒 | 成立，`bash: …: Read-only file system`，文件不存在 |
-| 同一 world：天花板外的路径写被拒 | 成立，同上 |
-| 结算 | 两界都 `COMPLETED`，无残留 |
+| 窄于天花板的进程类 lane 能编译并启动（旧实现的拒绝消失） | 成立：`world-a-compiles-and-boots`，`realmDeclarationInvalid=false` |
+| A：天花板 `[workspace, escape]`、`bash` lane `[workspace]`、cwd=workspace → workspace 写落地 | 成立：20 字节 + sha256 |
+| A：同一 world，`escape` 写被拒 | 成立：`Read-only file system`，文件不存在 |
+| B'：lane 改成 `[escape]`、cwd 落在 `escape` → `escape` 写落地 | 成立：`escape` 存在，20 字节 + sha256 |
+| B'：同一 world，天花板里另一个根 `ceiling-other` 写被拒 | 成立：文件不存在 + EROFS |
+| B''：lane `[escape]` 但 cwd 在 workspace（无声明根包含 cwd） | shell 起来即只读：两处写全被拒，`bash-text` 全为 EROFS |
+| 结算 | A / B' / B'' 全部 `COMPLETED` |
 
-**WORLD B（把 `bash` lane 放宽到天花板，期望 `escape` 可写）不成立，且这不是回归**：`narrowSandboxPolicy` 的 PTY 档案是**单根**的 —— 它取"包含 spawn cwd 的最长声明根"作为唯一可写根，`escape` 是第二个不相交的根，单根档案无法表达（`terminal-pty.ts:274-304`）。把 lane 放宽不会让第二个根可写，就像把窗口开大不会让墙上多出一扇门。这条边界是 PTY 的**固有形状**，随本次改动一起被实测确认，并已作为 Judge 反例记录在 `verdict.json` 的 `outside-b-write-lands`。
+**B' 是这条链的关键一界**：lane 换成 `[escape]` 后，可写根跟着换成 `escape`、天花板里另一个根反而被拒。同一个天花板、同一个命令、只改 tool binding 的 lane，写权限跟着 lane 走 —— 这就是"逐工具车道真的落在了 OS 档案上"，而不是"天花板碰巧更宽"。
+
+**B'' 是单根形状的第三次确认**：lane 里没有任何根包含 shell 的 cwd 时，`narrowSandboxPolicy` 给出 `writeRoot=null`，shell 以只读起来。driver 在 B'' 上 `exit=3`：它自己的 17 条 judge 假设"shell 可写"，所以这一界按设计判红；被测量的事实是"这条 lane 下 shell 只读"，不是"shell 该可写"。本文件不把那个 `exit=3` 当通过。
+
+早先一界（`bash` lane 放宽到与天花板相同的 `[workspace, escape]`、cwd=workspace）只让 workspace 可写、`escape` 仍被拒。那一界现在不必引用：B' / B'' 已经把"根由 lane 决定"和"单根不可表达两个不相交根"分别测实。
 
 ## 5. 已知边界（不夸大）
 
-- **PTY 的写轴是单根**：一个 shell 只有一个可写根（包含其 cwd 的那条声明根），其余路径只读。要在一个不相交的根里写，必须开一个 **cwd 在该根内的新终端**。这不是缺陷，是"单次权限申请必须落在独立沙箱终端"的直接理由（见 §6）。
+- **PTY 的写轴是单根**：一个 shell 只有一个可写根（包含其 cwd 的那条声明根），其余路径只读；lane 里没有根包含 cwd 时 shell 直接只读。要在一个不相交的根里写，必须开一个 **cwd 在该根内的新终端**。这不是缺陷，是"单次权限申请必须落在独立沙箱终端"的直接理由（见 §6）。三次实测见 §4（A / B' / B''）。
 - **PTY 不声明读轴**：`narrowSandboxPolicy` 只编写轴与模式，OS 无法完整遮蔽读。读轴的独立可配置性在 `fs` Provider 路径上成立，在 PTY 上**不声明**（`terminal-pty.ts` 文件头同此）。
 - **网络轴只到 provider**：本机 Landlock ABI v7 的 network 探测报未强制，所以 deny 只在探测为已强制时成立。
 
@@ -69,7 +75,7 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 
 - §6 的整条链**没有一行实现**，也没有活证据。本文件不声称该工具存在。
 - `resolveAskClassCall` 的两个已知限制仍是限制：`ask` subtree 的子路径被拒（`APPROVAL_SCOPE_UNBOUND`），`deny` 永不可解锁（`APPROVAL_CANNOT_WIDEN`）。
-- WORLD B' （lane 选根的另一方向：`bash` lane `[escape]` 时 `escape` 可写、workspace 被拒）尚未跑，已请 boot-doctor 补齐；补齐前 §5 第一条只有"天花板内第二根不可写"这一半的直接证据。
+- 要求 4（同一成员两次 PTY 调用之间权限未变时，行为应与宿主直连一致；机制在 `terminal-pty.ts:523-534` 的修订号复用/失效）**尚无实测**，已请 boot-doctor 另出一份 `verdict-persistent.json`（连续两次调用的 `cd`/`export` 状态、后台任务跨调用存活）。在那之前本文件不声称复用已成立。
 
 ## 证据边界
 
