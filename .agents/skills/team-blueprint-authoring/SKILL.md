@@ -158,6 +158,13 @@ host sandbox grants reads on `/` in every confined mode. So a Member ceiling's `
 lanes bound its file tools, **not** what its shell can read — declare read lanes for the
 fs face; treat the shell's read surface as the host OS sandbox's, not as the ceiling's.
 
+**The shell's write surface is SINGLE-ROOT (2026-12-11).** The PTY's OS profile takes the
+longest declared lane root that contains the shell's cwd and makes that the only writable
+root; every other path is read-only. So a `write` lane with several disjoint roots does
+not give the shell several writable roots — the shell writes under ONE of them, the one it
+starts in. If a Member must write into a second root, it needs a terminal whose cwd is
+inside that root, not a wider lane.
+
 `io` is ALWAYS three lanes, every lane explicit (no defaults):
 
 | lane | mode | required keys |
@@ -195,6 +202,16 @@ the resource bound. `confined-subprocess` names the **execution-boundary categor
 call reaches a confined runner) — it does NOT promise one fresh child per command: the
 shipped governed `bash` is a **persistent governed PTY** whose cwd/env/background state
 survive across calls (issue #856).
+
+**A process-class binding's `io` lanes ARE enforced on that shell (2026-12-11).** An entry
+with `execution.executionBoundary: confined-subprocess` may carry `io` lanes narrower than
+the Member ceiling; they are compiled into the lane the governed PTY runs under, so a
+write inside the binding's lane lands and a write inside the ceiling but outside that lane
+is refused by the OS (`Read-only file system`). Until this round the assembly refused that
+shape outright (`REALM_DECLARATION_INVALID`) — a narrower shell lane could not be expressed
+at all. Two process-class bindings on one Member share ONE shell (a preset registers a
+single `bash` definition, and an isolate shadows rather than adds one), so their lanes are
+intersected for that shell: author them as one lane, and do not expect two shells.
 
 **How to author a REAL ask lane.** The ask lives on the TOOL authorization, not in an IO
 lane: `toolBindings[].authorization: ask` on the process tool (`dsh.subprocess/bash`, the
