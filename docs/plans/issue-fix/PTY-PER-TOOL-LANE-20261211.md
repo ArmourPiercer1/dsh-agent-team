@@ -24,7 +24,7 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 
 **为什么是折叠而不是"每个 binding 一个面"**：预设只在 agent 作用域注册**一个** `bash` 定义，isolate 在那里会**遮蔽**它，没有第二个 `terminals` 服务可以把第二个 shell 工具路由过去。两个进程类 binding 因此必然共用一个 shell，对任何一条敲进去的命令都为真的 lane 只有交集；交集只可能更窄，不存在反向扩权。发货形状只有一个 `bash` binding，折叠结果就正好是它声明的那条 lane。
 
-## 4. 实测：四界对照（真 PTY，真模型）
+## 4. 实测：四界对照与同修订复用（真 PTY，真模型）
 
 证据：`dev/agent-workflow/evidence/pty-percall-20261211/per-tool-lane/`（`verdict.json` = `PROVEN`，`failing` 空；外加 `world-A.json`、`world-B-lane-root.json`、`world-B-disjoint.json` 与各自 boot log）。四个 world 都跑在独立 DSH 进程里（端口 3181 族、专用 `DSH_HOME`），无一触碰 `:3080`。
 
@@ -43,6 +43,19 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 **B'' 是单根形状的第三次确认**：lane 里没有任何根包含 shell 的 cwd 时，`narrowSandboxPolicy` 给出 `writeRoot=null`，shell 以只读起来。driver 在 B'' 上 `exit=3`：它自己的 17 条 judge 假设"shell 可写"，所以这一界按设计判红；被测量的事实是"这条 lane 下 shell 只读"，不是"shell 该可写"。本文件不把那个 `exit=3` 当通过。
 
 早先一界（`bash` lane 放宽到与天花板相同的 `[workspace, escape]`、cwd=workspace）只让 workspace 可写、`escape` 仍被拒。那一界现在不必引用：B' / B'' 已经把"根由 lane 决定"和"单根不可表达两个不相交根"分别测实。
+
+**要求 4（同一成员两次 PTY 调用之间权限未变时，行为应与宿主直连一致）另出两份证据**：`verdict-persistent.json`（`PROVEN`，`failing` 空）+ `world-C.json` / `world-C2.json`。
+
+| 命题 | 结果 |
+| --- | --- |
+| 连续两次调用是同一个 shell | 成立：两次调用测到的 shell PID 都是 2（`shellPidEqual=true`） |
+| 第一次 `cd` + `export` 的状态在第二次可见 | 成立：第二次打印出 `.../workspace/lane/kept` 与第一次的 nonce |
+| 两次调用之间没有权限修订变化 | 成立：`permissionRevisionChanged=false`，`PTY_POLICY_STALE` 零次 |
+| 后台任务跨调用存活 | 成立：`sleep 300` 在调用 2 的 `jobs -p` / `ps` 里仍在（PID 5） |
+| 调用者能终止它 | 成立：`kill` 后 `jobs` 计数为 0，输出 `Terminated  sleep 300` |
+| 五次调用结算 | 全部 `COMPLETED`，同一个修订下 |
+
+原始 PTY 的 `sessionId` 不出现在任何耐久文件里，因此"同一个 shell"是用 PID + 状态 + 后台任务三条独立事实证明的，而不是靠一个内部 id。这一点由 `world-C.json` 的 `sessionIdNote` 自述。
 
 ## 5. 已知边界（不夸大）
 
@@ -75,7 +88,7 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 
 - §6 的整条链**没有一行实现**，也没有活证据。本文件不声称该工具存在。
 - `resolveAskClassCall` 的两个已知限制仍是限制：`ask` subtree 的子路径被拒（`APPROVAL_SCOPE_UNBOUND`），`deny` 永不可解锁（`APPROVAL_CANNOT_WIDEN`）。
-- 要求 4（同一成员两次 PTY 调用之间权限未变时，行为应与宿主直连一致；机制在 `terminal-pty.ts:523-534` 的修订号复用/失效）**尚无实测**，已请 boot-doctor 另出一份 `verdict-persistent.json`（连续两次调用的 `cd`/`export` 状态、后台任务跨调用存活）。在那之前本文件不声称复用已成立。
+- 要求 4 的**负半**（修订变化时必须换终端并抛 `PTY_POLICY_STALE`，见 `terminal-pty.ts:523-534`）没有本轮实测：现有证据只覆盖"修订不变则复用"。
 
 ## 证据边界
 
