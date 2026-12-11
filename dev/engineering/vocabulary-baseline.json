@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "c312e51668dd2cfad44fd811e10f9c848bf4a11c",
+  "generated_from": "2d83c1b0bfb7944934f71e6501570532449edc2b",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1312,9 +1312,9 @@
       "totals": {
         "files": 389,
         "path": 154,
-        "identifier": 7385,
+        "identifier": 7391,
         "prose": 196,
-        "occurrences": 7735
+        "occurrences": 7741
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1457,7 +1457,7 @@
           "identifier": 4
         },
         "docs/design/25-single-call-permission.md": {
-          "identifier": 2
+          "identifier": 6
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 43
@@ -2566,7 +2566,7 @@
         },
         "tests/world-factory/drivers/a5sf-shell-task-browser/run-boot.mjs": {
           "path": 1,
-          "identifier": 25
+          "identifier": 27
         },
         "tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs": {
           "path": 1,
@@ -5905,6 +5905,16 @@
         "a5sf"
       ],
       "files": 3
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "round 162: the marker-based completion + kill-ownership law names the a5sf lane/driver paths it was measured in (docs/design/25, the browser driver, the evidence README); no new vocabulary, only more references to the same 'a5sf' identifier",
+      "occurrences": 6,
+      "entries": 2,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 2
     }
   ]
 }

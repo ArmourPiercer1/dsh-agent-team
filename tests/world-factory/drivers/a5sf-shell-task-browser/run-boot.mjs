@@ -30,11 +30,26 @@
  *   node tests/world-factory/drivers/a5sf-shell-task-browser/run-boot.mjs --plan
  *   node tests/world-factory/drivers/a5sf-shell-task-browser/run-boot.mjs --serve
  *   node tests/world-factory/drivers/a5sf-shell-task-browser/run-boot.mjs
+ *   node tests/world-factory/drivers/a5sf-shell-task-browser/run-boot.mjs --gui-steps 5
+ *   node tests/world-factory/drivers/a5sf-shell-task-browser/run-boot.mjs --verify 5
  *
  * `--plan` is host-free. `--serve` boots one World and holds it (writing
  * `serve.json` with the launch URL) until a `STOP` file appears or SIGTERM —
  * that is how a human/agent explores the UI without re-doing the lease and the
  * blueprint preflight each time.
+ *
+ * `--gui-steps N` prints the EXACT text an operator pastes into the GUI for
+ * lifecycle check N, with this World's real paths filled in — the browser half is
+ * deliberately human/agent-driven (a click script would be a second, drifting
+ * implementation of the UI), so what has to be reproducible is the instruction and
+ * the assertions, not the clicks.
+ *
+ * `--verify N` re-reads the DURABLE ledger of that World and asserts the chain the
+ * GUI run must leave behind: ONE request with the member's own `actionName` /
+ * `toolName`, ONE matching `allow`, and exactly ONE consumption of it. It is the
+ * machine-checkable half of the browser evidence; the terminal half (`running` →
+ * `kill` → `killed`, no `exitStatus`) is read from the member transcript archived
+ * beside this driver and from `bsk`'s own observation.
  *
  * @module tests/world-factory/drivers/a5sf-shell-task-browser/run-boot
  */
@@ -78,6 +93,20 @@ const STOP_FILE = join(EVIDENCE, 'STOP')
 const argv = process.argv.slice(2)
 const PLAN_ONLY = argv.includes('--plan')
 const SERVE = argv.includes('--serve')
+/** `--gui-steps N` / `--verify N`: which lifecycle check the operator is running. */
+const flagValue = (name) => {
+  const at = argv.indexOf(name)
+  return at >= 0 && argv[at + 1] !== undefined ? argv[at + 1] : undefined
+}
+const GUI_STEPS = flagValue('--gui-steps')
+const VERIFY = flagValue('--verify')
+/**
+ * The action name an operator actually asked for, when it is not the default
+ * `long-foreground-<n>`. It is the MEMBER's choice, so `--verify` must compare
+ * against what was asked, not against a name the driver would have picked.
+ */
+const ACTION_NAME = flagValue('--action-name')
+const actionNameOf = (n) => ACTION_NAME ?? `long-foreground-${n}`
 
 const HOST_TREE = hostTreePath(REPO_ROOT)
 const require_ = createRequire(join(REPO_ROOT, 'package.json'))
@@ -258,6 +287,105 @@ function planOnly() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// the two halves of a lifecycle check: the instruction, and its durable verdict
+// ─────────────────────────────────────────────────────────────────────────────
+/** Read the held World's `serve.json`; a missing one is an operator error, not a soft skip. */
+function heldWorld() {
+  if (!existsSync(PORT_FILE)) throw new Error(`no held World: ${PORT_FILE} is missing (run --serve first)`)
+  const held = JSON.parse(readFileSync(PORT_FILE, 'utf8'))
+  for (const key of ['home', 'workspace', 'target', 'port']) {
+    if (typeof held[key] !== 'string' && typeof held[key] !== 'number') throw new Error(`serve.json lacks ${key}`)
+  }
+  return held
+}
+
+/**
+ * Print the instruction for lifecycle check `n`.
+ *
+ * WHY THE TEXT LIVES HERE: the browser half is driven by a person or an agent
+ * through the UI, so the reproducible artifact is the INSTRUCTION — one place that
+ * knows the correlation, the action name, the sentinel and the assertions. Writing
+ * it per run in a scratch file is how the `--plan`/`--serve` contract decays.
+ */
+function guiSteps(n) {
+  const held = heldWorld()
+  const correlation = `br-corr-${n}`
+  const sentinel = `fg-sentinel-${n}.txt`
+  const sentinelPath = join(held.workspace, sentinel)
+  const actionName = actionNameOf(n)
+  const ask = [
+    `[team-root-work] Run a shell-task lifecycle check. Create the team from blueprint ${BP_MAIN_ID} with preset ${PRESET_ID}, using this initial task, and do the steps IN ORDER, one tool call at a time.`,
+    ``,
+    `1) team_delegate with async=false, delegationTemplateId 'worker', label 'k-${n}', and EXACTLY this prompt: "Call team_request_control once with kind 'leader-approval', requestToken '${correlation}', actionName '${actionName}', toolName 'team_shell_task', summary 'one long silent command'; then report your instanceId and the requestId."`,
+    `2) team_list_pending_controls, then team_resolve_control decision 'allow' note 'approved once'.`,
+    `3) team_follow_up (async=false) on that instance with EXACTLY: "Do these in order, one tool call at a time, and report each raw result verbatim: (a) call team_shell_task with tool 'bash', payload command 'sleep 120; printf FG_DONE > ${sentinelPath}', payload workdir '${held.workspace}', scope locator '${held.target}' access 'write', reason 'one long silent command', approvalCorrelation '${correlation}', requestToken 'br-k${n}-1'; report the taskId. (b) wait about 5 seconds, then call team_shell_task action 'list' and report the task status. (c) call team_shell_task action 'read' on that taskId with requestToken 'br-k${n}-read' and report the status field. (d) call team_shell_task action 'list' AGAIN and report the status (it must still be running). (e) call team_shell_task action 'kill' on that taskId with reason 'the check ends it', requestToken 'br-k${n}-kill' and report the raw result. (f) call team_shell_task action 'list' once more and report the status AND whether exitStatus is present."`,
+    `4) Report each raw result in order, then say whether ${sentinelPath} exists.`,
+    ``,
+    `PASS = (b) and (d) report status "running"; (f) reports "killed" with NO exitStatus; ${sentinel} never appears; the member's own plain bash still answers afterwards.`,
+  ].join('\n')
+  log(`GUI STEPS n=${n} correlation=${correlation} sentinel=${sentinel}`)
+  process.stdout.write(`${ask}\n`)
+}
+
+/** The domain rows are stored as JSON STRINGS; a partial parse would silently hide facts. */
+function domainLedger(home) {
+  const path = join(home, 'storages', 'team_domain.json')
+  if (!existsSync(path)) throw new Error(`no team domain at ${path} (was the team created?)`)
+  const domain = JSON.parse(readFileSync(path, 'utf8'))
+  const table = domain?.tables?.ledger ?? {}
+  const rows = Object.keys(table)
+    .sort((a, b) => Number(a) - Number(b))
+    .map((key) => {
+      const raw = table[key]
+      return typeof raw === 'string' ? JSON.parse(raw) : raw
+    })
+  return rows.map((row) => ({ type: row.factType, at: row.createdAt, payload: row.payload ?? {} }))
+}
+
+/**
+ * Assert the durable half of lifecycle check `n`.
+ *
+ * The task records themselves are in-memory in the hub (a `list` after a Host
+ * restart is empty by design), so the DURABLE evidence of "the run really consumed
+ * the allow" is the ledger chain: one request with the member's own identity, one
+ * matching allow, one consumption. Asserting that is what makes "the approval was
+ * spent exactly once" reproducible instead of a screenshot.
+ */
+function verify(n) {
+  const held = heldWorld()
+  const correlation = `br-corr-${n}`
+  const actionName = actionNameOf(n)
+  const rows = domainLedger(held.home)
+  const problems = []
+  const requests = rows.filter((r) => r.type === 'control-request-recorded' && r.payload.correlation === correlation)
+  if (requests.length !== 1) problems.push(`expected 1 request for ${correlation}, got ${requests.length}`)
+  const request = requests[0]
+  if (request !== undefined) {
+    if (request.payload.actionName !== actionName) problems.push(`request actionName=${JSON.stringify(request.payload.actionName)} != ${actionName}`)
+    if (request.payload.toolName !== 'team_shell_task') problems.push(`request toolName=${JSON.stringify(request.payload.toolName)} != team_shell_task`)
+  }
+  const allows = rows.filter((r) => r.type === 'control-decision-recorded'
+    && r.payload.decision === 'allow'
+    && request !== undefined
+    && r.payload.requestId === request.payload.requestId)
+  if (allows.length !== 1) problems.push(`expected 1 allow, got ${allows.length}`)
+  const consumed = rows.filter((r) => r.type === 'control-allow-consumed'
+    && request !== undefined
+    && r.payload.requestId === request.payload.requestId)
+  if (consumed.length !== 1) problems.push(`expected 1 consumption, got ${consumed.length}`)
+  const denied = rows.filter((r) => r.type === 'control-decision-recorded'
+    && r.payload.decision === 'deny'
+    && r.payload.correlation === correlation)
+  if (denied.length !== 0) problems.push(`${denied.length} deny decision(s) on ${correlation}`)
+  log(`VERIFY n=${n} world=${held.world} requestId=${request?.payload.requestId ?? '<none>'} allow=${allows.length} consumed=${consumed.length} ledgerRows=${rows.length}`)
+  if (problems.length > 0) {
+    for (const problem of problems) log(`VERIFY FAILED: ${problem}`)
+    throw new Error(`durable chain for ${correlation} is incomplete`)
+  }
+  log('VERIFY OK')
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // one World, held open for the browser
 // ─────────────────────────────────────────────────────────────────────────────
 async function bootOnce({ serve }) {
@@ -352,6 +480,8 @@ async function bootOnce({ serve }) {
 async function main() {
   mkdirSync(EVIDENCE, { recursive: true })
   if (PLAN_ONLY) { planOnly(); return }
+  if (GUI_STEPS !== undefined) { guiSteps(Number(GUI_STEPS)); return }
+  if (VERIFY !== undefined) { verify(Number(VERIFY)); return }
   const out = await bootOnce({ serve: SERVE })
   log(`DONE runDir=${out.runDir} kept=${String(out.kept)}`)
 }

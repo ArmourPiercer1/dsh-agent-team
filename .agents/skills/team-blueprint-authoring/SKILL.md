@@ -104,7 +104,10 @@ mean "nothing extra".
   is the one to grant when a Worker may need a single out-of-lane command: it asks the
   approval authority for ONE scope, spends ONE durable allow, and runs the payload on a
   task terminal of its own — so the grant must correspond to an authored `ask` locator on
-  the process face (§4), and granting the tool never widens a lane by itself.
+  the process face (§4), and granting the tool never widens a lane by itself. The tool is
+  ASYNC by default and settles on the command's own END marker (a silent long command
+  stays `running`; `payload.run_in_background` does not change that), so it never holds
+  the member's turn and never reports a quiet shell as finished.
 - `builtinToolDeny`: exact built-in tool names (`[]` is legal). No trimming and no case
   folding: whitespace, control characters and bidi/zero-width code points are refused at
   parse, because a typo would deny nothing. Each name must ALSO be in the denyable surface

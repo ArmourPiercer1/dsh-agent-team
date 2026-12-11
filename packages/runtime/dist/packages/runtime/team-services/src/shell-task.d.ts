@@ -15,7 +15,9 @@
  *     re-approval here.
  *  2. PTY ADVANCED FEATURES SURVIVE: the task is an ordinary command sent to a
  *     real PTY session (`startSend`), so background processes, `cd`, exports
- *     and the rest of the pinned terminal semantics still work.
+ *     and the rest of the pinned terminal semantics still work. Completion is
+ *     the command's own END marker (`taskMarkers`), never the PTY's idle guess,
+ *     so a long silent command stays visible AND killable.
  *  3. ISOLATION: the task gets its OWN PTY session (`spawnTaskDomain`), never
  *     the member's resident shell. A long background task therefore cannot
  *     disturb the member's later PTY calls.
@@ -23,8 +25,10 @@
  *     own task sessions.
  *
  * DEFAULT ASYNC: `run` returns as soon as the PTY accepted the command. The
- * record stays `running` until the task is killed or the PTY reports its
- * top-level process exited; `read` returns the current output snapshot.
+ * record stays `running` until the command's own END marker reports its exit
+ * status, the PTY session exits, or the caller kills it; `read` returns the
+ * current output snapshot. A shell that merely goes QUIET is never treated as a
+ * finished command — see `taskMarkers()` for the live measurement behind it.
  *
  * @module @dsh-agent-team/runtime/team-services/shell-task
  */

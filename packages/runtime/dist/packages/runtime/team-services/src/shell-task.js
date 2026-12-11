@@ -15,7 +15,9 @@
  *     re-approval here.
  *  2. PTY ADVANCED FEATURES SURVIVE: the task is an ordinary command sent to a
  *     real PTY session (`startSend`), so background processes, `cd`, exports
- *     and the rest of the pinned terminal semantics still work.
+ *     and the rest of the pinned terminal semantics still work. Completion is
+ *     the command's own END marker (`taskMarkers`), never the PTY's idle guess,
+ *     so a long silent command stays visible AND killable.
  *  3. ISOLATION: the task gets its OWN PTY session (`spawnTaskDomain`), never
  *     the member's resident shell. A long background task therefore cannot
  *     disturb the member's later PTY calls.
@@ -23,11 +25,14 @@
  *     own task sessions.
  *
  * DEFAULT ASYNC: `run` returns as soon as the PTY accepted the command. The
- * record stays `running` until the task is killed or the PTY reports its
- * top-level process exited; `read` returns the current output snapshot.
+ * record stays `running` until the command's own END marker reports its exit
+ * status, the PTY session exits, or the caller kills it; `read` returns the
+ * current output snapshot. A shell that merely goes QUIET is never treated as a
+ * finished command — see `taskMarkers()` for the live measurement behind it.
  *
  * @module @dsh-agent-team/runtime/team-services/shell-task
  */
+import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { dirname, isAbsolute, resolve as resolvePath } from 'node:path';
 import { coversLocator } from '../../member-io-policy/src/path-rules.js';
@@ -74,6 +79,8 @@ export class ShellTaskRefusal extends Error {
  * (unit tests, standalone embedding) spawnable.
  */
 const FALLBACK_BACKEND_TYPE = 'governed-pty-shell';
+/** How often the watcher asks the PTY for another observation while silent. */
+const WATCH_INTERVAL_MS = 150;
 function isNonBlank(value) {
     return typeof value === 'string' && value.trim() !== '';
 }
@@ -126,6 +133,49 @@ function underlyingCodeOf(error) {
     const code = error?.code;
     return typeof code === 'string' ? code : error instanceof Error ? error.name : 'UNKNOWN';
 }
+function taskMarkers() {
+    const nonce = randomUUID();
+    return {
+        start: `__DSH_TEAM_SHELL_TASK_START_${nonce}__`,
+        end: `__DSH_TEAM_SHELL_TASK_END_${nonce}:`,
+    };
+}
+/** Quote a command body as ONE bash ANSI-C string, so newlines never split it. */
+function quoteForBash(value) {
+    return `$'${value
+        .replaceAll('\\', '\\\\')
+        .replaceAll("'", "\\'")
+        .replaceAll('\r', '\\r')
+        .replaceAll('\n', '\\n')
+        .replaceAll('\t', '\\t')
+        .replaceAll('\u001b', '\\E')}'`;
+}
+/** One physical line: start marker, the command, then END marker + exit code. */
+function wrapTaskCommand(command, marker) {
+    return `printf '%s\\n' '${marker.start}'; eval -- ${quoteForBash(command)}; __dsh_team_shell_task_status=$?; printf '%s%s\\n' '${marker.end}' "$__dsh_team_shell_task_status"`;
+}
+/**
+ * The exit code the END marker reports, if the snapshot carries one. The echoed
+ * wrapper text cannot fabricate completion: the marker source is followed by
+ * quote characters there, never by digits.
+ */
+function finishedAt(text, marker) {
+    const end = text.lastIndexOf(marker.end);
+    if (end < 0)
+        return undefined;
+    const digits = /^(\d+)\r?\n/u.exec(text.slice(end + marker.end.length))?.[1];
+    if (digits === undefined)
+        return undefined;
+    return { exitCode: Number(digits) };
+}
+/** Drop the wrapper's own lines from caller-facing output. */
+function withoutWrapper(text, marker) {
+    return text
+        .split('\n')
+        .filter((line) => !line.includes(marker.start) && !line.includes(marker.end))
+        .join('\n');
+}
+const pause = (ms) => new Promise((resolve) => { const timer = setTimeout(resolve, ms); timer.unref?.(); });
 /**
  * Create the per-member shell-task registry. Framework-free: the governed PTY
  * face is injected as a structural subset, so a unit test needs no live host.
@@ -148,7 +198,9 @@ export function createShellTaskRegistry(options) {
     }
     const revisionNow = typeof options.revisionNow === 'function' ? options.revisionNow : () => options.policyRevision;
     const records = new Map();
-    const background = new Map();
+    const markers = new Map();
+    /** Tasks the caller is stopping RIGHT NOW: their PTY exit report is the stop. */
+    const closing = new Set();
     const operations = new Map();
     const timers = new Map();
     let owner = options.owner;
@@ -232,15 +284,91 @@ export function createShellTaskRegistry(options) {
             return false;
         const liveOwner = expectOwner();
         const why = typeof reason === 'string' && reason.trim() !== '' ? reason : 'shell task killed';
+        // The stop makes the PTY report an exit (measured live: 137 / SIGKILL). That
+        // report IS the caller's stop, so the watcher must not label it `failed`:
+        // the intent is recorded BEFORE the session is touched.
+        closing.add(taskId);
         try {
             await stopTaskSession(liveOwner, record.sessionId, why);
         }
         catch (error) {
+            closing.delete(taskId);
             throw refuseFromError('SHELL_TASK_SPAWN_REFUSED', error);
         }
-        background.delete(taskId);
         setStatus(taskId, 'killed');
+        closing.delete(taskId);
         return true;
+    };
+    /** The live scrollback of ONE task session, or `undefined` when unreadable. */
+    const latestText = (sessionId) => {
+        try {
+            return options.terminals.read(expectOwner(), sessionId, { offset: 0, count: 2000 }).text;
+        }
+        catch {
+            return undefined;
+        }
+    };
+    /**
+     * Follow ONE command to its END marker. The record stays `running` while the
+     * command is silent, however long that is; it settles only when the marker
+     * reports the command's exit status, when the PTY session exits, or when the
+     * caller kills it. A quiet shell is never treated as a finished command.
+     */
+    const watchCommand = async (taskId, sessionId, marker, first) => {
+        let operation = first;
+        for (;;) {
+            let settled;
+            try {
+                settled = await operation.done;
+            }
+            catch {
+                setStatus(taskId, 'failed');
+                return;
+            }
+            // A kill, a timeout or disposal already ended this task; the watcher
+            // never overrides that.
+            if (records.get(taskId)?.status !== 'running')
+                return;
+            // A stop in flight owns the status it will write.
+            if (closing.has(taskId))
+                return;
+            if (settled.sessionStatus.kind === 'exited') {
+                const exitCode = settled.sessionStatus.exitCode;
+                setStatus(taskId, exitCode === 0 ? 'completed' : 'failed', { exitStatus: exitCode });
+                return;
+            }
+            const text = latestText(sessionId);
+            if (text !== undefined) {
+                const finished = finishedAt(text, marker);
+                if (finished !== undefined) {
+                    setStatus(taskId, finished.exitCode === 0 ? 'completed' : 'failed', {
+                        exitStatus: finished.exitCode,
+                        lastOutput: withoutWrapper(text, marker),
+                    });
+                    return;
+                }
+            }
+            if (disposed)
+                return;
+            await pause(WATCH_INTERVAL_MS);
+            if (records.get(taskId)?.status !== 'running')
+                return;
+            let liveOwner;
+            try {
+                liveOwner = expectOwner();
+            }
+            catch {
+                return;
+            }
+            try {
+                // An empty, unsubmitted send is the face's own "observe again".
+                operation = options.terminals.startSend(liveOwner, sessionId, { text: '', submit: false });
+            }
+            catch {
+                setStatus(taskId, 'failed');
+                return;
+            }
+        }
     };
     return {
         bindOwner(next) {
@@ -370,11 +498,12 @@ export function createShellTaskRegistry(options) {
                     scope: Object.freeze({ locator: request.scope.locator, access: request.scope.access }),
                 });
                 records.set(taskId, record);
-                background.set(taskId, payload.value.run_in_background === true);
+                const marker = taskMarkers();
+                markers.set(taskId, marker);
                 let operation;
                 try {
                     operation = options.terminals.startSend(liveOwner, spawned.sessionId, {
-                        text: payload.value.command,
+                        text: wrapTaskCommand(payload.value.command, marker),
                         submit: true,
                     });
                 }
@@ -385,21 +514,7 @@ export function createShellTaskRegistry(options) {
                     return { ok: false, code: refusal.code, detail: refusal.message };
                 }
                 operations.set(taskId, operation);
-                void operation.done.then((settled) => {
-                    const status = settled.sessionStatus;
-                    if (status.kind === 'exited') {
-                        setStatus(taskId, status.exitCode === 0 ? 'completed' : 'failed', { exitStatus: status.exitCode });
-                        return;
-                    }
-                    // A persistent shell stays alive after a foreground command; an
-                    // idle wait means the command returned to the prompt. A background
-                    // task deliberately keeps `running` until it is killed or exits.
-                    if (background.get(taskId) !== true && (settled.waitReason === 'inferred_idle' || settled.waitReason === 'stdin_read')) {
-                        setStatus(taskId, 'completed');
-                    }
-                }, () => {
-                    setStatus(taskId, 'failed');
-                });
+                void watchCommand(taskId, spawned.sessionId, marker, operation);
                 if (payload.value.timeoutMs !== undefined) {
                     const timer = setTimeout(() => {
                         void closeTask(taskId, `timeout after ${String(payload.value.timeoutMs)}ms`);
@@ -442,8 +557,10 @@ export function createShellTaskRegistry(options) {
             catch (error) {
                 throw refuseFromError('SHELL_TASK_UNKNOWN', error);
             }
-            records.set(taskId, Object.freeze({ ...record, lastOutput: page.text }));
-            return { text: page.text, truncated: page.truncated, status: record.status, taskId };
+            const marker = markers.get(taskId);
+            const text = marker === undefined ? page.text : withoutWrapper(page.text, marker);
+            records.set(taskId, Object.freeze({ ...record, lastOutput: text }));
+            return { text, truncated: page.truncated, status: record.status, taskId };
         },
         kill: closeTask,
         async disposeAll() {
@@ -468,7 +585,8 @@ export function createShellTaskRegistry(options) {
                 clearTimeout(timer);
             timers.clear();
             operations.clear();
-            background.clear();
+            markers.clear();
+            closing.clear();
             records.clear();
         },
         taskSessions() {

@@ -1,0 +1,8 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3181/?token=WLxwXv8sDADap8qV9n2Ma6yx49bnFVp8EZP9Ga3Ea7A
+[dsh-agent-team] bootstrap FAILED: TeamDomainError: store 'schema_meta' operation 'put' was rejected: the TeamDomain is closed
+    at normalizeSeamError (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/packages/runtime/dist/packages/storage/schema/errors.js:148:16)
+    at SchemaMetaRepository.putRaw (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/packages/runtime/dist/packages/storage/repositories/base.js:127:19)
+    at async SchemaMetaRepository.stampStore (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/packages/runtime/dist/packages/storage/repositories/schema-meta.js:66:9)
+    at async createTeamDomain (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/packages/runtime/dist/packages/storage/repositories/team-domain.js:205:13)
+    at async bootstrap (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/packages/runtime/dist/packages/runtime/src/plugin/host.js:1328:22)

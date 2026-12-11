@@ -87,6 +87,7 @@ interface FakeSurface {
   readonly signals: { readonly sessionId: string; readonly signal: string }[]
   readonly reads: { readonly sessionId: string; readonly request: { readonly offset?: number; readonly count?: number } }[]
   readonly operations: FakeOperation[]
+  readonly state: { readText: string }
 }
 
 function operation(): FakeOperation {
@@ -115,6 +116,8 @@ function fakeSurface(options: { readonly spawnError?: Error; readonly residentSe
   const signals: FakeSurface['signals'] = []
   const reads: FakeSurface['reads'] = []
   const operations: FakeOperation[] = []
+  /** The scrollback the fake PTY hands back; tests drive completion through it. */
+  const state = { readText: 'partial output' }
   let sequence = 0
   const surface: ShellTaskTerminalSurface = {
     async spawnTaskDomain(owner, request, lane) {
@@ -134,7 +137,7 @@ function fakeSurface(options: { readonly spawnError?: Error; readonly residentSe
     },
     read(_owner, sessionId, request) {
       reads.push({ sessionId, request: request ?? {} })
-      return { text: 'partial output', truncated: false }
+      return { text: state.readText, truncated: false }
     },
     async kill(owner, sessionId, reason) {
       kills.push({ owner, sessionId, reason, taskScoped: false })
@@ -149,7 +152,7 @@ function fakeSurface(options: { readonly spawnError?: Error; readonly residentSe
       return { delivered: true }
     },
   }
-  return { surface, spawns, sends, kills, signals, reads, operations }
+  return { surface, spawns, sends, kills, signals, reads, operations, state }
 }
 
 function laneFor(root: string, askLocator: string): EffectiveIoPolicy {
@@ -268,6 +271,20 @@ function setup(options: SetupOptions = {}): {
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
+/** Poll until `check` holds (the watcher is asynchronous and paced). */
+async function until(check: () => boolean, timeoutMs = 2000): Promise<void> {
+  const started = Date.now()
+  while (!check()) {
+    if (Date.now() - started > timeoutMs) throw new Error('condition did not hold in time')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+}
+
+/** The END marker of the wrapped command a task sent. */
+function endMarkerOf(text: string): string {
+  return /(__DSH_TEAM_SHELL_TASK_END_[0-9a-f-]+:)/u.exec(text)?.[1] ?? ''
+}
+
 function accepted(result: Awaited<ReturnType<ShellTaskRegistry['run']>>): asserts result is Extract<Awaited<ReturnType<ShellTaskRegistry['run']>>, { ok: true }> {
   if (!result.ok) throw new Error(`expected acceptance, got ${result.code}: ${result.detail}`)
 }
@@ -297,7 +314,14 @@ describe('shell-task · one approved payload, one dedicated task domain', () => 
     expect(fake.spawns[0]?.request.cwd).toBe(base.root)
     expect(fake.spawns[0]?.request.type).toBe('test-shell')
     expect(fake.sends).toHaveLength(1)
-    expect(fake.sends[0]?.request).toEqual({ text: 'echo hi', submit: true })
+    // The command is wrapped so completion is the WORK, not a quiet shell: the
+    // send carries ONE physical line with a start marker, the command, and an
+    // END marker that prints the exit status.
+    const sent = fake.sends[0]?.request
+    expect(sent?.submit).toBe(true)
+    expect(endMarkerOf(sent?.text ?? '')).toMatch(/^__DSH_TEAM_SHELL_TASK_END_[0-9a-f-]+:$/u)
+    expect(sent?.text).toContain("eval -- $'echo hi'")
+    expect(sent?.text).not.toContain('\n')
     expect(fake.sends[0]?.sessionId).toBe(result.sessionId)
     expect(result.sessionId).not.toBe(MEMBER_SESSION)
     expect(result.status).toBe('running')
@@ -355,14 +379,76 @@ describe('shell-task · one approved payload, one dedicated task domain', () => 
     expect(registry.list().find((task) => task.taskId === second.taskId)?.status).toBe('running')
   })
 
-  it('marks a foreground task completed when the shell returns to the prompt', async () => {
+  it('keeps a LONG SILENT foreground task running when the PTY only reports idle', async () => {
+    // Measured live in the browser end-to-end on 2026-12-11: a foreground
+    // `sleep 300; printf ... > sentinel` was recorded `completed` 3.2 s in, the
+    // sentinel appeared five minutes later, and `kill` answered false against
+    // the already-settled record. A quiet shell is not a finished command.
     const { registry, fake, run } = setup()
-    const result = await run()
+    const result = await run({ payload: { command: 'sleep 300; printf done > /tmp/x' } })
     accepted(result)
     fake.operations[0]?.settle({ waitReason: 'inferred_idle', sessionStatus: { kind: 'running' } })
     await flush()
+    await flush()
+    expect(registry.list()[0]?.status).toBe('running')
+    expect(registry.list()[0]?.endedAt).toBeUndefined()
+
+    // Still terminable mid-flight, and the stop is what ends it.
+    expect(await registry.kill(result.taskId, 'no longer needed')).toBe(true)
+    expect(registry.list()[0]?.status).toBe('killed')
+  })
+
+  it('settles ONLY on the END marker, reporting its exit status', async () => {
+    const { registry, fake, run } = setup()
+    const result = await run()
+    accepted(result)
+    const marker = endMarkerOf(fake.sends[0]?.request.text ?? '')
+    expect(marker).not.toBe('')
+
+    fake.operations[0]?.settle({ waitReason: 'inferred_idle', sessionStatus: { kind: 'running' } })
+    await flush()
+    expect(registry.list()[0]?.status).toBe('running')
+
+    // The watcher asked the face to observe again instead of settling.
+    await until(() => fake.operations.length >= 2)
+    fake.state.readText = `dsh> printf ...\nreal output\n${marker}0\n`
+    fake.operations[1]?.settle({ waitReason: 'inferred_idle', sessionStatus: { kind: 'running' } })
+    await until(() => registry.list()[0]?.status === 'completed')
     expect(registry.list()[0]?.status).toBe('completed')
+    expect(registry.list()[0]?.exitStatus).toBe(0)
     expect(registry.list()[0]?.endedAt).toBeTypeOf('number')
+
+    // The caller-facing output is the command's, not the wrapper's.
+    const page = registry.read(result.taskId)
+    expect(page.text).not.toContain(marker)
+    expect(page.text).toContain('real output')
+  })
+
+  it('labels the PTY exit caused by the caller stop as killed, never failed', async () => {
+    // Measured live 2026-12-11: the stop closes the session, the PTY reports the
+    // death of the process (137 / SIGKILL), and the watcher used to write
+    // `failed` before `killed` — so the caller's own stop read as a crash.
+    const { registry, fake, run } = setup()
+    const result = await run({ payload: { command: 'sleep 120' } })
+    accepted(result)
+
+    const stopping = registry.kill(result.taskId, 'the check ends it')
+    fake.operations[0]?.settle({ sessionStatus: { kind: 'exited', exitCode: 137 } })
+    expect(await stopping).toBe(true)
+    await flush()
+    expect(registry.list()[0]?.status).toBe('killed')
+    expect(registry.list()[0]?.exitStatus).toBeUndefined()
+  })
+
+  it('settles a non-zero END status as failed', async () => {
+    const { registry, fake, run } = setup()
+    const result = await run()
+    accepted(result)
+    const marker = endMarkerOf(fake.sends[0]?.request.text ?? '')
+    fake.state.readText = `${marker}42\n`
+    fake.operations[0]?.settle({ waitReason: 'inferred_idle', sessionStatus: { kind: 'running' } })
+    await until(() => registry.list()[0]?.status === 'failed')
+    expect(registry.list()[0]?.exitStatus).toBe(42)
   })
 
   it('records a non-zero exit as failed, with the exit status', async () => {

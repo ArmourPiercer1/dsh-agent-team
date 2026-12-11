@@ -243,6 +243,14 @@ a member never holds a standing shell it was not granted.
   workdir?}`) + `scope: {locator, access}` + `reason`. That is exactly
   "tool name + tool payload + the one-shot scope + why", which is what the approval
   authority is shown.
+- **The name on the ask is the member's own choice, and the run spends THAT row**: the
+  guard matches a durable allow by its FULL scope identity, so the `actionName` /
+  `toolName` a member writes in `team_request_control` are the ones the run must
+  present. `team_shell_task` therefore resolves the request row named by
+  `approvalCorrelation` (default: this call's `requestToken`) and consumes it verbatim —
+  it does not synthesize its own scope. A run that names no resolvable row falls back to
+  defaults and the authority's own verdict decides (`APPROVAL_DENIED` /
+  `APPROVAL_SCOPE_MISMATCH`); a plain "there is an allow somewhere" is never enough.
 - The lane must already say `ask` at that `locator`: an authored `allow` needs no grant
   (`APPROVAL_NOT_ASKED`), an authored `deny` cannot be widened (`APPROVAL_CANNOT_WIDEN`),
   and a CHILD of an ask rule is refused (`APPROVAL_SCOPE_UNBOUND`) because granting it
@@ -251,6 +259,16 @@ a member never holds a standing shell it was not granted.
   command (`task.ok: true`, `taskId`, `sessionId`, `cwd`, `mode`), and the payload's
   output is read later with `action: "read"`. There is no `async: false` on this tool —
   a long command must not hold the caller's turn.
+- **Completion is the command's own END marker, never "the shell looks idle"**: the
+  runner wraps the payload so the shell itself prints an END line carrying `$?`, and a
+  task settles ONLY when that line arrives. A silent foreground `sleep 300` reads exactly
+  like a prompt, so the PTY's idle signal is not evidence of anything; a task reported
+  `running` really is running, and `payload.run_in_background` no longer changes
+  settlement (both shapes end at the same marker). Round-162 live fact: the pre-fix
+  runner reported a 5-minute `sleep` as `completed` in 3.2 s.
+- **A caller's `kill` owns the final status**: the task ends `killed` — never `failed` —
+  and carries no `exitStatus`, because the exit code of our own SIGINT is not the
+  command's outcome. `kill` on an already-settled task answers `killed: false`.
 - **One allow, one call**: the approval authority consumes ONE durable allow named by
   `approvalCorrelation` (default: this call's `requestToken`); a replay of a consumed
   allow is `APPROVAL_ALREADY_CONSUMED`, and nothing about the run becomes durable policy.
@@ -259,7 +277,8 @@ a member never holds a standing shell it was not granted.
   task keeps running while the caller goes on using its own shell, and a payload
   `workdir` outside the granted root is refused. `action: "list"` / `"read"` / `"kill"`
   are scoped to the CALLER's own instance — a member can see and terminate its long tasks
-  and nobody else's.
+  and nobody else's. `list` / `read` / `kill` take NO scope and consume NO allow: only
+  `run` spends one.
 - Refusals are typed and never fall back to an ungoverned shell: `SHELL_TASK_*` from the
   task lane, `APPROVAL_*` from the approval lane. `team_shell_task` executes nothing when
   it refuses.
@@ -316,6 +335,11 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
 - **The task terminal is not the member's shell** — a background task keeps running while
   the member's own shell is used, and killing the task (`action: "kill"`) is not a Stop of
   the Member. Effects already executed by the task stand.
+- **A quiet task is not a finished task** — the task settles on its own END marker, so do
+  not tell a user "it's done" from `read` showing no new output, from a prompt-shaped
+  terminal, or from `run_in_background: true`. Check `status` on `list`, or wait for
+  `completed` / `failed` with an `exitStatus`. A killed task has no `exitStatus` by
+  design — report `killed`, not an exit code.
 - **Ungoverned rows as protected** — without `centreStatePath` a member runs the host's
   own permission model, `uteProtected=false`, and produces no admission fact or
   settlement. Never report such a member as governed.

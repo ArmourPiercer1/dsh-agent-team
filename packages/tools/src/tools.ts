@@ -1726,6 +1726,18 @@ export interface TeamToolSet {
  *
  * DEFAULT ASYNC: `run` answers as soon as the PTY accepted the command, with the
  * `taskId` the caller uses to `read` output and `kill` it.
+ *
+ * COMPLETION IS THE COMMAND'S OWN END MARKER (2026-12-11, found live): the runner
+ * wraps the payload so the shell itself prints an END line carrying `$?`, and a
+ * task settles ONLY when that line is on the terminal. The PTY's own "looks idle"
+ * signal is NOT evidence a foreground command finished — a silent `sleep 300` reads
+ * exactly like a prompt — so `inferred_idle` / `stdin_read` never settle a task.
+ * That is also why `payload.run_in_background` no longer changes settlement: both
+ * shapes end at the same marker, and a task reported `running` really is running.
+ *
+ * A CALLER'S `kill` OWNS THE FINAL STATUS: the task goes `killed`, never `failed`,
+ * and carries no `exitStatus` — the exit code of our own SIGINT is not the
+ * command's outcome and must not be reported as one.
  */
 /**
  * Resolve the EXACT durable approval scope a `team_shell_task` run consumes.
@@ -1791,8 +1803,10 @@ function shellTaskSpec(): ToolSpec {
     description:
       "Run ONE tool payload under a ONE-SHOT permission grant on YOUR OWN governed shell, and see/stop the tasks you started. "
       + "action='run' takes {tool: 'bash', payload: {command, run_in_background?, timeoutMs?, workdir?}, scope: {locator: <absolute path>, access: read|write}, reason, approvalCorrelation?}: the locator must be an AUTHORED `ask` locator of your compiled lane (a `deny` locator is refused, an `allow` locator needs no grant, and a CHILD of an ask rule is refused because that would widen the whole subtree); the EXISTING approval authority consumes ONE durable allow exactly once and a replay is refused. "
+      + "The allow it consumes is the durable request row your `approvalCorrelation` names (default: this call's `requestToken`) — the `actionName`/`toolName` on that row are whatever YOU named in `team_request_control`, so the run matches that row as-is instead of inventing its own scope. "
       + "The payload then runs as a task in its OWN shell session (never your resident shell, so a long background task cannot disturb your later calls), with the granted locator as its working directory; a payload `workdir` outside that root is refused. DEFAULT ASYNC: the call returns as soon as the shell accepted the command. "
-      + "action='list' lists YOUR running/finished tasks, action='read' returns a task's current output (it does not wait), action='kill' terminates one. "
+      + "COMPLETION IS THE COMMAND'S OWN END MARKER, not the shell going quiet: a task stays `running` until the payload itself finished (a silent long command is not a finished one), and `payload.run_in_background` therefore does not change settlement. "
+      + "action='list' lists YOUR running/finished tasks, action='read' returns a task's current output (it does not wait), action='kill' terminates one. A task you killed ends as `killed` with no exitStatus — the exit code of your own SIGINT is never reported as the command's outcome. "
       + "Refusals are typed codes (SHELL_TASK_* from the task lane, APPROVAL_* from the approval lane) and never fall back to an ungoverned shell.",
     properties: {
       rootSessionId: ROOT_SESSION_ID_ARG,
@@ -1823,7 +1837,7 @@ function shellTaskSpec(): ToolSpec {
       approvalCorrelation: {
         type: 'string',
         description:
-          'The correlation of the durable allow this run consumes (default: this call\'s requestToken). A replay of a consumed allow is refused.',
+          'The correlation of the durable allow this run consumes (default: this call\'s requestToken). The run matches that durable request row EXACTLY as the requester wrote it (its actionName/toolName), so a row you filed yourself is the row that gets spent. A replay of a consumed allow is refused.',
       },
       taskId: { type: 'string', description: "The task id (required for 'read' and 'kill')." },
       offset: { type: 'number', description: "Optional output offset for 'read' (characters already seen)." },
