@@ -114,7 +114,7 @@ function aliasEvents(line) {
     const scan = new RegExp(entry.pattern.source, 'gi')
     let match
     while ((match = scan.exec(line)) !== null) {
-      events.push({ at: match.index, kind: 'alias', candidate: match[0].replace(/\s*\`?:$/, '').trim(), target: entry.target })
+      events.push({ at: match.index, kind: 'alias', candidate: match[0].replace(/\s*`?:$/, '').trim(), target: entry.target })
     }
   }
   return events
