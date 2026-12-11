@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "284b523fcd7c3dbabceecd1be393f3d7b29ca900",
+  "generated_from": "7778ba8544cdf97589510fb26c0bb18ea9c39c1e",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1312,9 +1312,9 @@
       "totals": {
         "files": 389,
         "path": 154,
-        "identifier": 7392,
+        "identifier": 7398,
         "prose": 196,
-        "occurrences": 7742
+        "occurrences": 7748
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1457,7 +1457,7 @@
           "identifier": 4
         },
         "docs/design/25-single-call-permission.md": {
-          "identifier": 6
+          "identifier": 12
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 43
@@ -5941,6 +5941,16 @@
         "p4t6"
       ],
       "files": 2
+    },
+    {
+      "date": "2026-12-12",
+      "reason": "doc 25 §8 now quotes the round-3 browser world id and preset name verbatim (a5sf identifiers are the evidence anchors)",
+      "occurrences": 6,
+      "entries": 1,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 1
     }
   ]
 }
