@@ -82,6 +82,10 @@ export interface ShellTaskTerminalSurface {
     kill(owner: unknown, sessionId: string, reason?: string): Promise<boolean>;
     /** Optional: the face prefers its task-scoped close when it has one. */
     killTask?(owner: unknown, sessionId: string, reason?: string): Promise<boolean>;
+    /** Optional: deliver a POSIX signal to the session's foreground process group. */
+    signal?(owner: unknown, sessionId: string, signal: string): Promise<{
+        readonly delivered: boolean;
+    }>;
 }
 export interface ShellTaskScope {
     readonly locator: string;

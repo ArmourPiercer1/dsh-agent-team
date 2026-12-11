@@ -110,6 +110,8 @@ export interface ShellTaskTerminalSurface {
   kill(owner: unknown, sessionId: string, reason?: string): Promise<boolean>
   /** Optional: the face prefers its task-scoped close when it has one. */
   killTask?(owner: unknown, sessionId: string, reason?: string): Promise<boolean>
+  /** Optional: deliver a POSIX signal to the session's foreground process group. */
+  signal?(owner: unknown, sessionId: string, signal: string): Promise<{ readonly delivered: boolean }>
 }
 
 export interface ShellTaskScope {
@@ -369,6 +371,31 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
     return new ShellTaskRefusal(code, `${underlying}: ${detail}`)
   }
 
+  /**
+   * Stop ONE task domain: INTERRUPT the foreground command list first, then
+   * close the session.
+   *
+   * Closing alone is not a stop. The task shell is interactive, and an
+   * interactive shell ignores `SIGTERM`, so a close that terminates only the
+   * foreground process lets the shell carry on with the rest of an `a; b` list
+   * — measured live: `sleep 600; printf ... > sentinel` wrote its sentinel the
+   * moment the task was killed, i.e. the caller's "terminate" ran the very
+   * command it was supposed to prevent. `SIGINT` is the job-control interrupt:
+   * the shell abandons the list instead of advancing to the next command.
+   */
+  const stopTaskSession = async (liveOwner: unknown, sessionId: string, why: string): Promise<void> => {
+    if (typeof options.terminals.signal === 'function') {
+      // A session with no foreground group (already exited, or a backend
+      // without job control) simply has nothing to interrupt.
+      await Promise.resolve(options.terminals.signal(liveOwner, sessionId, 'SIGINT')).catch(() => undefined)
+    }
+    if (typeof options.terminals.killTask === 'function') {
+      await options.terminals.killTask(liveOwner, sessionId, why)
+    } else {
+      await options.terminals.kill(liveOwner, sessionId, why)
+    }
+  }
+
   /** Close ONE running task through the face's task-scoped kill when present. */
   const closeTask = async (taskId: string, reason?: string): Promise<boolean> => {
     expectLive()
@@ -380,11 +407,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
     const liveOwner = expectOwner()
     const why = typeof reason === 'string' && reason.trim() !== '' ? reason : 'shell task killed'
     try {
-      if (typeof options.terminals.killTask === 'function') {
-        await options.terminals.killTask(liveOwner, record.sessionId, why)
-      } else {
-        await options.terminals.kill(liveOwner, record.sessionId, why)
-      }
+      await stopTaskSession(liveOwner, record.sessionId, why)
     } catch (error) {
       throw refuseFromError('SHELL_TASK_SPAWN_REFUSED', error)
     }
@@ -613,11 +636,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
         try {
           const liveOwner = owner
           if (liveOwner === undefined || liveOwner === null) continue
-          if (typeof options.terminals.killTask === 'function') {
-            await options.terminals.killTask(liveOwner, record.sessionId, 'shell-task registry disposed')
-          } else {
-            await options.terminals.kill(liveOwner, record.sessionId, 'shell-task registry disposed')
-          }
+          await stopTaskSession(liveOwner, record.sessionId, 'shell-task registry disposed')
         } catch {
           // Best-effort teardown: the realm's own disposal also closes sessions.
         }

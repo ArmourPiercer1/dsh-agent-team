@@ -84,6 +84,7 @@ interface FakeSurface {
   readonly spawns: SpawnCall[]
   readonly sends: SendCall[]
   readonly kills: KillCall[]
+  readonly signals: { readonly sessionId: string; readonly signal: string }[]
   readonly reads: { readonly sessionId: string; readonly request: { readonly offset?: number; readonly count?: number } }[]
   readonly operations: FakeOperation[]
 }
@@ -111,6 +112,7 @@ function fakeSurface(options: { readonly spawnError?: Error; readonly residentSe
   const spawns: SpawnCall[] = []
   const sends: SendCall[] = []
   const kills: KillCall[] = []
+  const signals: FakeSurface['signals'] = []
   const reads: FakeSurface['reads'] = []
   const operations: FakeOperation[] = []
   let sequence = 0
@@ -142,8 +144,12 @@ function fakeSurface(options: { readonly spawnError?: Error; readonly residentSe
       kills.push({ owner, sessionId, reason, taskScoped: true })
       return true
     },
+    async signal(_owner, sessionId, signal) {
+      signals.push({ sessionId, signal })
+      return { delivered: true }
+    },
   }
-  return { surface, spawns, sends, kills, reads, operations }
+  return { surface, spawns, sends, kills, signals, reads, operations }
 }
 
 function laneFor(root: string, askLocator: string): EffectiveIoPolicy {
@@ -403,6 +409,31 @@ describe('shell-task · one approved payload, one dedicated task domain', () => 
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(registry.list()[0]?.status).toBe('killed')
     expect(fake.kills.at(-1)?.reason).toContain('timeout')
+  })
+
+  it('interrupts the foreground command list before closing a task', async () => {
+    // Closing alone is not a stop: the task shell is interactive, so it ignores
+    // SIGTERM and advances to the next command of an `a; b` list. The interrupt
+    // must reach the foreground group BEFORE the session is closed, or `kill`
+    // runs the very command it was asked to prevent.
+    const { registry, fake, run } = setup()
+    const result = await run()
+    accepted(result)
+    expect(await registry.kill(result.taskId, 'caller terminated the task')).toBe(true)
+    expect(fake.signals).toEqual([{ sessionId: result.sessionId, signal: 'SIGINT' }])
+    expect(fake.kills.at(-1)?.sessionId).toBe(result.sessionId)
+    expect(registry.list()[0]?.status).toBe('killed')
+  })
+
+  it('closes a task on a face without a signal seam', async () => {
+    const probe = fakeSurface()
+    const { signal: _omitted, ...withoutSignal } = probe.surface
+    const { registry, run } = setup({ terminals: withoutSignal })
+    const result = await run()
+    accepted(result)
+    expect(await registry.kill(result.taskId, 'no signal seam')).toBe(true)
+    expect(probe.kills.at(-1)?.sessionId).toBe(result.sessionId)
+    expect(registry.list()[0]?.status).toBe('killed')
   })
 
   it('disposes every running task and then refuses new ones', async () => {
