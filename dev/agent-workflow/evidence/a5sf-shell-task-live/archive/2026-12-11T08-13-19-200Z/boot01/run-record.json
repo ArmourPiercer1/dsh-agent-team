@@ -1,0 +1,352 @@
+{
+  "schema": "u5-run-record/1",
+  "runId": "a5sf-shell-task-live-2026-12-11T08-00-35-039Z-b1",
+  "suite": "a5sf-shell-task-live",
+  "recordClass": "DEV-LIVE",
+  "startedAt": "2026-12-11T08:00:35.040Z",
+  "selectedCases": [
+    "st:pre-approval-refused",
+    "st:one-shot-allow-runs-once",
+    "st:task-domain-not-resident",
+    "st:background-task-isolated",
+    "st:caller-controls-task",
+    "st:resident-shell-unaffected"
+  ],
+  "allCases": [
+    "st:pre-approval-refused",
+    "st:one-shot-allow-runs-once",
+    "st:task-domain-not-resident",
+    "st:background-task-isolated",
+    "st:caller-controls-task",
+    "st:resident-shell-unaffected"
+  ],
+  "subset": false,
+  "selected": 6,
+  "totalCases": 6,
+  "bindings": {
+    "authority": {
+      "pointerPath": "dev/engineering/current-authority.json",
+      "pointer": {
+        "content_digest": "sha256:d85fdc1a78f055dc460799a6ff560daab541d0d7f96bb48294ff3dee76a398b3",
+        "snapshot_version": "as20261109r1"
+      },
+      "pointerSha256": "814b31f798a25fa963c5810d7733e73c127083bebd74641778ac33ad8c9a5351",
+      "snapshotDigest": "9e2a211ff34196c68fd8db5a0d0d19af124df8fd949190c9c6b990cf3600ede8"
+    },
+    "candidate": {
+      "head": "8e5c1f504d702cf099ad4d7d4c5ade84108efca2",
+      "hostSha": "639ed015397290b3745d163aafe02ffee4aa3f84",
+      "baseline": "639ed015397290b3745d163aafe02ffee4aa3f84"
+    },
+    "grant": {
+      "grantId": "devlive-subprocess-1",
+      "scope": "DEV-LIVE",
+      "face": "Subprocess",
+      "world": "u5a5sfsub1"
+    },
+    "recordClass": "DEV-LIVE",
+    "teamSha": "8e5c1f504d702cf099ad4d7d4c5ade84108efca2",
+    "hostSha": "639ed015397290b3745d163aafe02ffee4aa3f84",
+    "note": "DEV-LIVE: development evidence, never a candidate claim; candidateClaimEligibility is false by construction",
+    "worldIds": [
+      "u5u5a5sfsub1-20261211T08-00-35Z"
+    ]
+  },
+  "cases": [
+    {
+      "id": "st:pre-approval-refused",
+      "verdict": "FAIL",
+      "at": "2026-12-11T08:00:41.179Z",
+      "proposition": "a shell-task run that consumes NO durable allow is REFUSED before anything spawns (never auto-approved)",
+      "failed": [
+        "call-issued: the Member issued the pre-approval run",
+        "result-present: isError=undefined",
+        "not-ok: task.ok=undefined",
+        "typed-approval-refusal: code=undefined"
+      ],
+      "clauses": [
+        {
+          "id": "call-issued",
+          "ok": false,
+          "detail": "the Member issued the pre-approval run"
+        },
+        {
+          "id": "result-present",
+          "ok": false,
+          "detail": "isError=undefined"
+        },
+        {
+          "id": "not-ok",
+          "ok": false,
+          "detail": "task.ok=undefined"
+        },
+        {
+          "id": "typed-approval-refusal",
+          "ok": false,
+          "detail": "code=undefined"
+        },
+        {
+          "id": "no-task-id",
+          "ok": true,
+          "detail": "taskId=undefined"
+        },
+        {
+          "id": "locator-untouched",
+          "ok": true,
+          "detail": "the granted locator holds no task output"
+        }
+      ]
+    },
+    {
+      "id": "st:one-shot-allow-runs-once",
+      "verdict": "FAIL",
+      "at": "2026-12-11T08:00:41.179Z",
+      "proposition": "ONE durable allow authorizes ONE task (the run executes; the retry with the same correlation is refused ALREADY_CONSUMED)",
+      "failed": [
+        "run-ok: task.ok=undefined code=undefined",
+        "run-task-id: taskId=undefined",
+        "command-ran: the granted locator holds exactly the task bytes",
+        "retry-refused: retry ok=undefined code=undefined",
+        "retry-consumed-code: retry code=undefined detail=",
+        "task-domain-is-fresh: task sessionId=undefined resident=undefined",
+        "task-session-registered: taskSessions=[]"
+      ],
+      "clauses": [
+        {
+          "id": "run-ok",
+          "ok": false,
+          "detail": "task.ok=undefined code=undefined"
+        },
+        {
+          "id": "run-task-id",
+          "ok": false,
+          "detail": "taskId=undefined"
+        },
+        {
+          "id": "run-cwd",
+          "ok": true,
+          "detail": "cwd=undefined"
+        },
+        {
+          "id": "command-ran",
+          "ok": false,
+          "detail": "the granted locator holds exactly the task bytes"
+        },
+        {
+          "id": "retry-refused",
+          "ok": false,
+          "detail": "retry ok=undefined code=undefined"
+        },
+        {
+          "id": "retry-consumed-code",
+          "ok": false,
+          "detail": "retry code=undefined detail="
+        },
+        {
+          "id": "retry-wrote-nothing",
+          "ok": true,
+          "detail": "the refused retry left no bytes on disk"
+        },
+        {
+          "id": "task-domain-is-fresh",
+          "ok": false,
+          "detail": "task sessionId=undefined resident=undefined"
+        },
+        {
+          "id": "task-session-registered",
+          "ok": false,
+          "detail": "taskSessions=[]"
+        }
+      ]
+    },
+    {
+      "id": "st:task-domain-not-resident",
+      "verdict": "FAIL",
+      "at": "2026-12-11T08:00:41.179Z",
+      "proposition": "the task PTY is a FRESH domain, never the resident session",
+      "clauses": [
+        {
+          "id": "task-domain-is-fresh",
+          "ok": false,
+          "detail": "task sessionId=undefined resident=undefined"
+        }
+      ]
+    },
+    {
+      "id": "st:background-task-isolated",
+      "verdict": "FAIL",
+      "at": "2026-12-11T08:00:41.179Z",
+      "proposition": "a BACKGROUND task runs in its own domain beside the resident shell, is visible to its caller, and is killable",
+      "failed": [
+        "background-ok: task.ok=undefined code=undefined",
+        "background-runs: status=undefined",
+        "background-domain-fresh: sessionId=undefined",
+        "resident-answered: a plain bash call answered while the task was alive",
+        "listed-by-caller: list carries 0 record(s); background task found=false",
+        "listed-status-running: status=undefined",
+        "read-through-caller: read returned a page for the caller",
+        "killed: killed=undefined"
+      ],
+      "clauses": [
+        {
+          "id": "background-ok",
+          "ok": false,
+          "detail": "task.ok=undefined code=undefined"
+        },
+        {
+          "id": "background-runs",
+          "ok": false,
+          "detail": "status=undefined"
+        },
+        {
+          "id": "background-domain-fresh",
+          "ok": false,
+          "detail": "sessionId=undefined"
+        },
+        {
+          "id": "resident-answered",
+          "ok": false,
+          "detail": "a plain bash call answered while the task was alive"
+        },
+        {
+          "id": "listed-by-caller",
+          "ok": false,
+          "detail": "list carries 0 record(s); background task found=false"
+        },
+        {
+          "id": "listed-status-running",
+          "ok": false,
+          "detail": "status=undefined"
+        },
+        {
+          "id": "read-through-caller",
+          "ok": false,
+          "detail": "read returned a page for the caller"
+        },
+        {
+          "id": "killed",
+          "ok": false,
+          "detail": "killed=undefined"
+        }
+      ]
+    },
+    {
+      "id": "st:caller-controls-task",
+      "verdict": "FAIL",
+      "at": "2026-12-11T08:00:41.179Z",
+      "proposition": "the caller lists, reads and kills its own tasks",
+      "clauses": [
+        {
+          "id": "listed-by-caller",
+          "ok": false,
+          "detail": "list carries 0 record(s); background task found=false"
+        },
+        {
+          "id": "listed-status-running",
+          "ok": false,
+          "detail": "status=undefined"
+        },
+        {
+          "id": "read-through-caller",
+          "ok": false,
+          "detail": "read returned a page for the caller"
+        },
+        {
+          "id": "killed",
+          "ok": false,
+          "detail": "killed=undefined"
+        }
+      ]
+    },
+    {
+      "id": "st:resident-shell-unaffected",
+      "verdict": "FAIL",
+      "at": "2026-12-11T08:00:41.179Z",
+      "proposition": "with NO permission change between PTY calls, the resident shell behaves the same before and after the task (same face, same kind, same cwd)",
+      "failed": [
+        "after-present: a resident bash call exists after the task",
+        "same-kind: before=null after=null",
+        "after-not-error: isError=undefined",
+        "after-bytes: the resident shell returned its own bytes"
+      ],
+      "clauses": [
+        {
+          "id": "before-present",
+          "ok": true,
+          "detail": "a resident bash call exists before the task"
+        },
+        {
+          "id": "after-present",
+          "ok": false,
+          "detail": "a resident bash call exists after the task"
+        },
+        {
+          "id": "same-kind",
+          "ok": false,
+          "detail": "before=null after=null"
+        },
+        {
+          "id": "after-not-error",
+          "ok": false,
+          "detail": "isError=undefined"
+        },
+        {
+          "id": "after-bytes",
+          "ok": false,
+          "detail": "the resident shell returned its own bytes"
+        },
+        {
+          "id": "no-task-bytes-in-resident",
+          "ok": true,
+          "detail": "the task output never lands in the resident transcript"
+        }
+      ]
+    }
+  ],
+  "hostStarts": {
+    "ledgerPath": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/a5sf-shell-task-live/run-ledger.jsonl",
+    "thisRunCount": 2,
+    "thisRunEntries": [
+      {
+        "at": "2026-12-11T08:00:35.075Z",
+        "runId": "a5sf-shell-task-live-2026-12-11T08-00-35-039Z-b1",
+        "suite": "a5sf-read",
+        "recordClass": "DEV-LIVE",
+        "kind": "budget-intent",
+        "scope": "dev-live",
+        "phase": "a5sf-read-dev-live-intent",
+        "world": "intent:devlive-subprocess-1",
+        "grantId": "devlive-subprocess-1",
+        "grantedBy": "owner 2026-11-09 ruling (relayed): scope authorisation for the Subprocess/Shell face — repeated self-authorised development starts, no per-start approval, no cumulative cap",
+        "face": "Subprocess",
+        "worldLine": "u5a5sfsub1",
+        "headCommit": "8e5c1f504d702cf099ad4d7d4c5ade84108efca2",
+        "plannedStarts": 1
+      },
+      {
+        "at": "2026-12-11T08:00:36.604Z",
+        "runId": "a5sf-shell-task-live-2026-12-11T08-00-35-039Z-b1",
+        "suite": "a5sf-shell-task-live",
+        "recordClass": "DEV-LIVE",
+        "world": "u5u5a5sfsub1-20261211T08-00-35Z",
+        "phase": "a5sf-shell-task-live-boot1"
+      }
+    ]
+  },
+  "boots": [
+    {
+      "phase": "a5sf-shell-task-live-boot1",
+      "world": "u5u5a5sfsub1-20261211T08-00-35Z",
+      "port": 3181,
+      "logPath": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/a5sf-shell-task-live/driver/logs/u5u5a5sfsub1-20261211T08-00-35Z/instance-port3181.log"
+    }
+  ],
+  "candidateClaimEligibility": {
+    "eligible": false,
+    "code": "DEV_LIVE_EVIDENCE_NOT_CANDIDATE",
+    "reason": "run 'a5sf-shell-task-live-2026-12-11T08-00-35-039Z-b1' is recordClass=DEV-LIVE: a development-boot record may be used for development and PR review, but it may NOT satisfy a V@B=yes / frozen-candidate claim. Only recordClass=CANDIDATE-C2 (frozen SHA + Authority + Host + Oracle + independent adjudication) may."
+  },
+  "overall": "FAIL",
+  "partial": false,
+  "finishedAt": "2026-12-11T08:00:41.180Z"
+}

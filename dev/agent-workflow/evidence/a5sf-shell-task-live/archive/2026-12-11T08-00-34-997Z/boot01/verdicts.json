@@ -1,0 +1,227 @@
+{
+  "preApproval": {
+    "verdict": "REFUTED",
+    "proposition": "a shell-task run that consumes NO durable allow is REFUSED before anything spawns (never auto-approved)",
+    "failed": [
+      "call-issued: the Member issued the pre-approval run",
+      "result-present: isError=undefined",
+      "not-ok: task.ok=undefined",
+      "typed-approval-refusal: code=undefined"
+    ],
+    "clauses": [
+      {
+        "id": "call-issued",
+        "ok": false,
+        "detail": "the Member issued the pre-approval run"
+      },
+      {
+        "id": "result-present",
+        "ok": false,
+        "detail": "isError=undefined"
+      },
+      {
+        "id": "not-ok",
+        "ok": false,
+        "detail": "task.ok=undefined"
+      },
+      {
+        "id": "typed-approval-refusal",
+        "ok": false,
+        "detail": "code=undefined"
+      },
+      {
+        "id": "no-task-id",
+        "ok": true,
+        "detail": "taskId=undefined"
+      },
+      {
+        "id": "locator-untouched",
+        "ok": true,
+        "detail": "the granted locator holds no task output"
+      }
+    ]
+  },
+  "oneShot": {
+    "verdict": "REFUTED",
+    "proposition": "ONE durable allow authorizes ONE task (the run executes; the retry with the same correlation is refused ALREADY_CONSUMED)",
+    "failed": [
+      "run-ok: task.ok=undefined code=undefined",
+      "run-task-id: taskId=undefined",
+      "command-ran: the granted locator holds exactly the task bytes",
+      "retry-refused: retry ok=undefined code=undefined",
+      "retry-consumed-code: retry code=undefined detail=",
+      "task-domain-is-fresh: task sessionId=undefined resident=undefined",
+      "task-session-registered: taskSessions=[]"
+    ],
+    "clauses": [
+      {
+        "id": "run-ok",
+        "ok": false,
+        "detail": "task.ok=undefined code=undefined"
+      },
+      {
+        "id": "run-task-id",
+        "ok": false,
+        "detail": "taskId=undefined"
+      },
+      {
+        "id": "run-cwd",
+        "ok": true,
+        "detail": "cwd=undefined"
+      },
+      {
+        "id": "command-ran",
+        "ok": false,
+        "detail": "the granted locator holds exactly the task bytes"
+      },
+      {
+        "id": "retry-refused",
+        "ok": false,
+        "detail": "retry ok=undefined code=undefined"
+      },
+      {
+        "id": "retry-consumed-code",
+        "ok": false,
+        "detail": "retry code=undefined detail="
+      },
+      {
+        "id": "retry-wrote-nothing",
+        "ok": true,
+        "detail": "the refused retry left no bytes on disk"
+      },
+      {
+        "id": "task-domain-is-fresh",
+        "ok": false,
+        "detail": "task sessionId=undefined resident=undefined"
+      },
+      {
+        "id": "task-session-registered",
+        "ok": false,
+        "detail": "taskSessions=[]"
+      }
+    ]
+  },
+  "background": {
+    "verdict": "REFUTED",
+    "proposition": "a BACKGROUND task runs in its own domain beside the resident shell, is visible to its caller, and is killable",
+    "failed": [
+      "background-ok: task.ok=undefined code=undefined",
+      "background-runs: status=undefined",
+      "background-domain-fresh: sessionId=undefined",
+      "resident-answered: a plain bash call answered while the task was alive",
+      "listed-by-caller: list carries 0 record(s); background task found=false",
+      "listed-status-running: status=undefined",
+      "read-through-caller: read returned a page for the caller",
+      "killed: killed=undefined"
+    ],
+    "clauses": [
+      {
+        "id": "background-ok",
+        "ok": false,
+        "detail": "task.ok=undefined code=undefined"
+      },
+      {
+        "id": "background-runs",
+        "ok": false,
+        "detail": "status=undefined"
+      },
+      {
+        "id": "background-domain-fresh",
+        "ok": false,
+        "detail": "sessionId=undefined"
+      },
+      {
+        "id": "resident-answered",
+        "ok": false,
+        "detail": "a plain bash call answered while the task was alive"
+      },
+      {
+        "id": "listed-by-caller",
+        "ok": false,
+        "detail": "list carries 0 record(s); background task found=false"
+      },
+      {
+        "id": "listed-status-running",
+        "ok": false,
+        "detail": "status=undefined"
+      },
+      {
+        "id": "read-through-caller",
+        "ok": false,
+        "detail": "read returned a page for the caller"
+      },
+      {
+        "id": "killed",
+        "ok": false,
+        "detail": "killed=undefined"
+      }
+    ]
+  },
+  "admission": {
+    "verdict": "REFUTED",
+    "proposition": "the asked locator is a DECLARED disposition of the compiled lane (ask facts exist), and the task path is a product decision, not a bypass",
+    "failed": [
+      "facts-present: 0 guard consult fact(s) reached the product sink",
+      "ask-disposition-visible: ask-shaped facts=0; methods=[]"
+    ],
+    "clauses": [
+      {
+        "id": "facts-present",
+        "ok": false,
+        "detail": "0 guard consult fact(s) reached the product sink"
+      },
+      {
+        "id": "ask-disposition-visible",
+        "ok": false,
+        "detail": "ask-shaped facts=0; methods=[]"
+      },
+      {
+        "id": "shell-task-facts",
+        "ok": true,
+        "detail": "shellTask-method facts=0 (0 is allowed: the hub's approval is a Control consult, not a guard-consult fact)"
+      }
+    ]
+  },
+  "resident": {
+    "verdict": "REFUTED",
+    "proposition": "with NO permission change between PTY calls, the resident shell behaves the same before and after the task (same face, same kind, same cwd)",
+    "failed": [
+      "after-present: a resident bash call exists after the task",
+      "same-kind: before=null after=null",
+      "after-not-error: isError=undefined",
+      "after-bytes: the resident shell returned its own bytes"
+    ],
+    "clauses": [
+      {
+        "id": "before-present",
+        "ok": true,
+        "detail": "a resident bash call exists before the task"
+      },
+      {
+        "id": "after-present",
+        "ok": false,
+        "detail": "a resident bash call exists after the task"
+      },
+      {
+        "id": "same-kind",
+        "ok": false,
+        "detail": "before=null after=null"
+      },
+      {
+        "id": "after-not-error",
+        "ok": false,
+        "detail": "isError=undefined"
+      },
+      {
+        "id": "after-bytes",
+        "ok": false,
+        "detail": "the resident shell returned its own bytes"
+      },
+      {
+        "id": "no-task-bytes-in-resident",
+        "ok": true,
+        "detail": "the task output never lands in the resident transcript"
+      }
+    ]
+  }
+}

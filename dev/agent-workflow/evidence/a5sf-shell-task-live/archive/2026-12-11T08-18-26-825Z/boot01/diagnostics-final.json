@@ -1,0 +1,135 @@
+{
+  "mockRequests": [
+    {
+      "seq": 0,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"A5SF_ST_DISC discovery\"},{\"type\":\"text\",\"text\":\"<system-reminder>\\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.\\n\\nInstructions from: AGENTS.md\\n\\n# AGENTS.md — dsh-agent-team 仓库代理规则\\n<!-- phase-baseline-ref: dev/engineering/current-authority.json — 当前基线唯一权威=该指针解析到的快照 baseline 字段；本文件只",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 44,
+      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_DISC_DONE\"}"
+    },
+    {
+      "seq": 1,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"Generate the session title from this JSON array of human messages:\\n[{\\\"seq\\\":8,\\\"text\\\":\\\"A5SF_ST_DISC discovery\\\"}]\"}]",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 0,
+      "reply": "{\"kind\":\"text\",\"content\":\"a5sf shell-task session\"}"
+    },
+    {
+      "seq": 2,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"Generate the session title from this JSON array of human messages:\\n[{\\\"seq\\\":8,\\\"text\\\":\\\"[team-root-work requestToken=team-create:initial-work:sha256:ee70012ead0a0e457a7ffcb6a11a7da4e5c729e4701555c96cdc56098ac164bf] A5SF_ST_L1_DRIVE\\\"}]\"}]",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 0,
+      "reply": "{\"kind\":\"text\",\"content\":\"a5sf shell-task session\"}"
+    },
+    {
+      "seq": 3,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"[team-root-work requestToken=team-create:initial-work:sha256:ee70012ead0a0e457a7ffcb6a11a7da4e5c729e4701555c96cdc56098ac164bf] A5SF_ST_L1_DRIVE\"},{\"type\":\"text\",\"text\":\"<system-reminder>\\nThe following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.\\n\\nInstructions from: AGENTS.md\\n\\n# AGENTS.md — dsh",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 44,
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-delegate\",\"name\":\"team_delegate\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-delegate\",\"delegationTemplateId\":\"worker\",\"label\":\"a5sfst-worker\",\"prompt\":\"A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly onc"
+    },
+    {
+      "seq": 4,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"Generate the session title from this JSON array of human messages:\\n[{\\\"seq\\\":8,\\\"text\\\":\\\"[team-work requestToken=a5sfst-delegate] A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'shell-task', toolName 'bash",
+      "isMemberOne": true,
+      "isMemberTwo": false,
+      "tools": 0,
+      "reply": "{\"kind\":\"text\",\"content\":\"a5sf shell-task session\"}"
+    },
+    {
+      "seq": 5,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"[team-work requestToken=a5sfst-delegate] A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'shell-task', toolName 'bash'). 4) file a second one with token 'a5sf-st-corr-background' for the same scope. 5) report",
+      "isMemberOne": true,
+      "isMemberTwo": false,
+      "tools": 35,
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-list\",\"name\":\"team_list_members\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-list\"}}]}"
+    },
+    {
+      "seq": 6,
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-list\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"executed\\\",\\\"action\\\":\\\"list-members\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"member\\\",\\\"effect\\\":{\\\"kind\\\":\\\"members-listed\\\",\\\"members\\\":[{\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"templateId\\\":\\\"worker\\\",\\\"label\\\":\\\"a5sfst-worker\\\",\\\"lifecycle\\\":\\\"RUNNING\\\",\\\"childSessionId\\\":\\\"session-team-child-8ccbb93268241d606f40227c0fd82787\\\"},{\\\"instanceId\\\":\\\"inst-leader\\\",\\\"templat",
+      "isMemberOne": true,
+      "isMemberTwo": false,
+      "tools": 35,
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-pre\",\"name\":\"team_shell_task\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"call-a5sfst-pre\",\"action\":\"run\",\"tool\":\"bash\",\"reason\":\"the driver measures one approved shell task\",\"payload\":{\"command\":\"printf 'A5SF_ST_TASK_WROTE_"
+    },
+    {
+      "seq": 7,
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-pre\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"run\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"call-a5sfst-pre\\\",\\\"task\\\":{\\\"ok\\\":false,\\\"code\\\":\\\"APPROVAL_DENIED\\\",\\\"detail\\\":\\\"the existing approval authority refused (no-request); an ask is never treated as an implicit allow\\\"}}\"}],\"is_error\":false}]",
+      "isMemberOne": true,
+      "isMemberTwo": false,
+      "tools": 35,
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-req1\",\"name\":\"team_request_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sf-st-corr-allow-once\",\"kind\":\"leader-approval\",\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"shell-task\",\"toolName\":\"bash\",\"summary\":\""
+    },
+    {
+      "seq": 8,
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-0k6edre1rhbxz30np7u1w1oz\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"shell-task\\\",\\\"",
+      "isMemberOne": true,
+      "isMemberTwo": false,
+      "tools": 35,
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-req2\",\"name\":\"team_request_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sf-st-corr-background\",\"kind\":\"leader-approval\",\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"shell-task\",\"toolName\":\"bash\",\"summary\":\""
+    },
+    {
+      "seq": 9,
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-03zaarx1ha75ng0xfzzk71vj\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"shell-task\\\",\\\"",
+      "isMemberOne": true,
+      "isMemberTwo": false,
+      "tools": 35,
+      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-0k6edre1rhbxz30np7u1w1oz,ctrl-03zaarx1ha75ng0xfzzk71vj\"}"
+    },
+    {
+      "seq": 10,
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-delegate\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"executed\\\",\\\"action\\\":\\\"delegate\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"leader\\\",\\\"effect\\\":{\\\"kind\\\":\\\"member-activated\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"templateId\\\":\\\"worker\\\",\\\"childSessionId\\\":\\\"session-team-child-8ccbb93268241d606f40227c0fd82787\\\",\\\"operationId\\\":\\\"op-1iwt6tv1x4nx8a1m49egl10a\\\",\\\"replayed\\\":false,\\\"ledgerSequence\\\":3,\\\"admissionCode\\\":\\\"",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 44,
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res1\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res1\",\"requestId\":\"ctrl-0k6edre1rhbxz30np7u1w1oz\",\"decision\":\"allow\",\"note\":\"the driver allows the foreground shell task once\"}}]}"
+    },
+    {
+      "seq": 11,
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"rejected\\\",\\\"code\\\":\\\"TEAM_RUNTIME_ENVELOPE_OUT_OF_BOUNDS\\\",\\\"message\\\":\\\"TeamRuntime: operation 'resolve-control' (action 'resolve-control') is outside the caller's mutation envelope — the boundary fails closed\\\",\\\"details\\\":{\\\"action\\\":\\\"resolve-control\\\",\\\"op\\\":\\\"resolve-control\\\",\\\"requiredOps\\\":[\\\"resolve-control\\\"],\\\"inBounds\\\":[\\\"create-member\\\",\\\"assign-task\\\",\\\"send-message\\\",\\\"report",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 44,
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res2\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res2\",\"requestId\":\"ctl-missing\",\"decision\":\"allow\",\"note\":\"the driver allows the background shell task once\"}}]}"
+    },
+    {
+      "seq": 12,
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"rejected\\\",\\\"code\\\":\\\"CONTROL_REQUEST_NOT_FOUND\\\",\\\"message\\\":\\\"ControlService: no durable control request 'ctl-missing' in team 'session-a5sf-st-team' (a decision without a request)\\\",\\\"details\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"requestId\\\":\\\"ctl-missing\\\"}}\"}],\"is_error\":false}]",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 44,
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-follow\",\"name\":\"team_follow_up\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-follow\",\"targetInstanceId\":\"member-missing\",\"prompt\":\"A5SF_ST_MEMBER_TWO: the two operations you requested are allowed. Follow the numbered i"
+    },
+    {
+      "seq": 13,
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-follow\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"rejected\\\",\\\"code\\\":\\\"TEAM_RUNTIME_ACTION_ADDRESSING_REJECTED\\\",\\\"message\\\":\\\"TeamRuntime: target 'member-missing' is not an instance id — actions are addressed by instanceId only (invariant 19)\\\",\\\"details\\\":{\\\"action\\\":\\\"follow-up\\\",\\\"targetToken\\\":\\\"member-missing\\\",\\\"kind\\\":\\\"not-an-instance-id\\\"}}\"}],\"is_error\":false}]",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 44,
+      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_L1_DONE\"}"
+    },
+    {
+      "seq": 14,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"[team-control requestId=ctrl-0k6edre1rhbxz30np7u1w1oz]\\nA Team member operation is waiting for Leader approval.\\n\\nrequestId: ctrl-0k6edre1rhbxz30np7u1w1oz\\nrequester: inst-0eff0d80ig71\\nsubject: instance inst-0eff0d80ig71\\ntarget: inst-0eff0d80ig71\\ntool: bash\\nsummary: one foreground shell task on the asked locator\\n\\nDecide with `team_resolve_control` using this EXACT requestId and a `decision` of `allow` or `deny`.\\nRecover or inspect pending requests with `team_list_",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 44,
+      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_L1_DONE\"}"
+    },
+    {
+      "seq": 15,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"[team-control requestId=ctrl-03zaarx1ha75ng0xfzzk71vj]\\nA Team member operation is waiting for Leader approval.\\n\\nrequestId: ctrl-03zaarx1ha75ng0xfzzk71vj\\nrequester: inst-0eff0d80ig71\\nsubject: instance inst-0eff0d80ig71\\ntarget: inst-0eff0d80ig71\\ntool: bash\\nsummary: one background shell task on the asked locator\\n\\nDecide with `team_resolve_control` using this EXACT requestId and a `decision` of `allow` or `deny`.\\nRecover or inspect pending requests with `team_list_",
+      "isMemberOne": false,
+      "isMemberTwo": false,
+      "tools": 44,
+      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_L1_DONE\"}"
+    }
+  ],
+  "hostLogTail": "[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/.agents/skills (source \"dsh-agent-team\", provider \"dsh-agent-team\", rank 550)\ndsh web: http://127.0.0.1:3181/?token=<redacted>\n[dsh-agent-team] remote mount: MOUNTED channel=/team-remote\n",
+  "guardFacts": [],
+  "targetFile": ""
+}
