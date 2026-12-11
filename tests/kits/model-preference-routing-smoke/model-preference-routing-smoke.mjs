@@ -2,7 +2,7 @@
 /**
  * model-preference-routing-smoke.mjs — the REAL-HOST 0.1.7-rc.1 smoke kit for
  * the Blueprint `modelPreference` role-model routing fix (guide §7, R1–R8:
- * docs/plans/active/dsh-agent-team-model-preference-routing-fix-guide.md).
+ * docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md).
  * Structural template: tests/kits/mcp-initial-grant-smoke/mcp-initial-grant-smoke.mjs
  * (SIMPLIFIED: no mini-MCP servers, no MCP tools — the mock model is the
  * witness; we ASSERT on `body.model` of every ACTUAL provider request, the

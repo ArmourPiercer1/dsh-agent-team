@@ -7,8 +7,8 @@
 本文件是 `docs/design/` 全集成文的共同契约，也是核对这批文档的判据。它固定：语言与禁止项、引用格式、
 已核实数字基线、术语正名、代际与三层定位、权限分层骨架、文档边界矩阵、验收标准。
 
-锚点一律相对仓库根（`packages/runtime/...`、`docs/plans/finished/...`），行号取本契约成文时的仓库快照
-`d3f5e9a47`；其它分支上文件会移动，核对时用 `git show d3f5e9a47:<path>` 取同一份内容。文件被设计文档
+锚点一律相对仓库根（`packages/runtime/...`、`docs/plans/finished/...`）。行号以本卷当前所在提交为准：代码与 `docs/` 历史文档面按当前树回读（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）
+；两者不再声称相同，核对直接用工作树路径，不再用 `git show d3f5e9a47:<path>`；`docs/design/` 自身入库于该快照之后的 `aaff8cc49`，其互引行号只按本卷当前树复核。文件被设计文档
 提到但仓库里不存在时（例如 `packages/permission/**`），写成纯文本路径、不带行号，并在同句说明它不存在。
 本契约不含设计内容：设计在 00–41 各篇，本契约只规定它们怎么写、怎么核。
 
@@ -28,8 +28,8 @@
    `【实现空白】`（设计有、代码没有）/`【示例增补】`（算例里为演示而加、真实文档没有的内容）。
    前两者不可混写：设计空白不是缺陷，实现空白才是；`【示例增补】`须逐处打标、不替代前两者计数。
 5. 禁止把设计沉默推断成规范。"代码这样做，所以设计如此"是禁止推理；代码只是证据。
-6. 相互矛盾的**设计**陈述不要私自统一：两侧并列写出，各自带锚点，并注明它们分属哪一代/哪一层
-   为什么可以同时成立。若确实无法共存，写进 `03-rejected-designs.md` 的取代关系，本文只写结论并引用。
+6. 同一主题的两处**设计**结论不得并列保留：按 `AGENTS.md:27` 的「最晚决策胜」判定唯一当前裁决，
+   判不了即登记 OPEN 并升级 owner（`AGENTS.md:45`）；结论写入 `04-decision-register.md` 对应行并给出取代记录，`03-rejected-designs.md` 只登记已否决方案。
 7. 不写"未来计划""建议""下一步该做什么"。审计结论只描述**状态**（符合/不符/未接线/未设计）。
 8. 禁止新造 stable id（`C-EB-xxxx`、`PD-NN`、`EB-ADR-xxxx`）。只能引用仓库里已存在的 id。
 9. 禁止 markdown 表格里塞长段落；表格每格 ≤ 90 字，细节另起小节。
@@ -53,17 +53,17 @@
 | 事实 | 值 | 锚点 |
 | --- | --- | --- |
 | 合并门腿数 | 12 | `scripts/ci-pr-gate.mjs:167-180` |
-| 产品腿（manifest 11 条 host-free） | 11 | `dev/ci/eb3-ci-manifest.json:580` |
+| 产品腿（manifest 11 条 host-free） | 11 | `dev/ci/eb3-ci-manifest.json:595-607` |
 | Team 工具总数 | 15（13 字面 + 2 生成） | `packages/tools/src/tools.ts:532-1341`、`:1516`、`:1526` |
 | 蓝图文档版本 | 支持 3/4/5，退役 1/2 | `packages/domain/blueprint/src/schema.ts:95`、`:148-150` |
-| 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:30-41`、`scripts/check-temporary-markers.mjs:665-742` |
-| 标记基线 | 926 文件 / 17,715 次 / 14 条 `growth_waivers` | `dev/engineering/vocabulary-baseline.json`；数值 = 2026-12-09 本卷入库时 `node scripts/check-temporary-markers.mjs` 的 verdict 行（`files=` / `occurrences=`），重算即以此行为准 |
-| 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:82` |
+| 标记族/种类/控制数 | 8 / 3 / 10 | `docs/CONVENTIONS.md:31-41`、`scripts/check-temporary-markers.mjs:665-742` |
+| 标记基线 | 由 `dev/engineering/vocabulary-baseline.json` 的逐文件计数承载；文件数 / 出现次数 / `growth_waivers` 条数随每次重生成变化 | `dev/engineering/vocabulary-baseline.json`；唯一取值 = `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行（`files=` / `occurrences=`），本卷不复制会漂移的数字 |
+| 证据单文件上限 | 1 MiB | `scripts/eb3-evidence-guard.mjs:95` |
 | 宿主 pin | `0.2.0-rc.2` @ `639ed01539` | `tests/paths.mjs:70-72` |
-| 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:25-36`（逐条锚点自同文件 `:208` 起） |
+| 权限约束条目 | 104（48 全自动 / 8 部分 / 48 无自动判定） | `docs/design/10-constraints.md:25-36`（逐条锚点自同文件 `:209` 起） |
 | 历史文档前缀 | 11（历史文档不参与链接检查） | `scripts/doc-checks.mjs:57-70`、`:73-75` |
 | `packages/permission/**` | 不存在；必须 SPLIT，不得误当 Team 底座 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、`:1061` |
-| 存储表 | 1 个 StorageDomain `team_domain`，10 张表，schema v2 | `packages/storage/schema/stores.ts:42`、`:61`、`:92` |
+| 存储表 | 1 个 StorageDomain `team_domain`，10 张表，schema v2 | `packages/storage/schema/stores.ts:42`、`:61`、`:98` |
 | 权威快照 | 6 份，当前指针 `as20261109r1` | `dev/engineering/current-authority.json` |
 
 ## §3 术语正名（写错即缺陷）
@@ -80,7 +80,7 @@
 | I/O 天花板族 | `memberIoCeilings`（v4 引入） | 成员工具输入输出体量上界 | 不在 `schema.ts`：家族名与条目闭合形状在 `packages/domain/blueprint/src/blueprint-v4.ts:87`、`:90` |
 
   `schema.ts:260-270` 明写 "The two envelopes NEVER read each other"。唯一真实的改名：
-  `teamHardDeny → teamHardEnvelope`；执行面三键 → 两轴。除此之外没有改名关系。
+  `teamHardDeny → teamHardEnvelope`；执行面三键 → 两轴；另有历史名 `mutationEnvelope`（alpha.1 的 Leader 治理天花板，`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:170-180`）→ 现行字段 `permissionMutationEnvelope`，只作溯源、不再是可用名。除此之外没有改名关系。
 - **两个平面必须并列写，永不合并**：
   - 审批平面：**没有匹配规则 = 不做任何收窄**（absence imposes no narrowing）；
   - 扩张平面：**没有匹配规则 = 没有扩张授权**（fail-closed）。
@@ -147,7 +147,9 @@ alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天�
 | `01-design-history.md` | 设计主线四阶段与每次转折的原因 | 代码状态 |
 | `02-design-inventory.md` | 现存设计文档总目录：逐文件登记职责/状态/被谁取代 | 历史叙述 |
 | `03-rejected-designs.md` | 否决/撤回/取代清单及否决理由 | 现行设计 |
-| `04-decision-register.md` | 逐主题（T1–T12）台账：当前裁决 + 出处 + 被取代历史版本；OPEN 清单；覆盖缺口 | 机制说明（那是 00）、实现状态（那是 40/41） |
+| `04-decision-register.md` | 逐主题（T1–T14）台账：当前裁决 + 出处 + 被取代历史版本；OPEN 清单；覆盖缺口 | 机制说明（那是 00）、实现状态（那是 40/41） |
+| `06-core-design-specification.md` | 产品形态与功能描述的唯一权威（A–E 五节规范句，owner 原文逐字）；效力声明与「冲突以本篇为准」 | 机制、算式、实现状态、字号/布局（那些是 20–30、40/41）；修订史与冲突清单（那是 `dev/engineering/core-spec-control.md`） |
+| `05-product-definition.md` | 产品定义：定位、十六项不做清单、所有权边界、三类角色、入口与 Team Tab 五区、一次完整旅程、四承诺、能力面与刷新模型、代际，以及 §10 的 28 条产品面逐项承诺（机制归属留给 20–30） | 机制细节（那是 20–30）、实现状态（那是 40/41）、阶段事实（那是 `STATUS.md` 与指针） |
 | `10-constraints.md` | 104 条约束全量 + 无自动判定的 48 条清单 | 门禁机制细节（那是 11） |
 | `11-gate-and-verdict-law.md` | 12 腿、verdict 语言、waiver、证据界、验收等级 | 单条产品约束正文 |
 | `12-delivery-and-release.md` | 交付与发布：分支与 tag 纪律、候选冻结、trial/release 两线、支持宿主声明面、提升环 | 门禁腿（那是 11）、宿主 seam（那是 30） |
@@ -167,24 +169,42 @@ alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天�
 
 ## §7 文档集验收标准（逐条自检清单）
 
-1. 每条事实断言有锚点；锚点行号回读过。
+1. 每条事实断言有锚点；锚点行号回读过。机器面 = `node scripts/verify-design-anchors.mjs`（`docs:check` 第六腿）：文件不存在 / 行号越界 / 区间倒置三类判红，指向空行、只覆盖标题等七类只告警（边界见脚本头部与 §8）。它只证明引用不悬空，不证明那一行支持那句话——"回读过"仍是人的义务。
 2. 没有 `memberId`、没有"vNext 是产品名"、没有把三个信封族混写、没有把两个平面合并成一句。
 3. 没有编造的数字。引用 §2 的数字与锚点。
 4. 没有关于任务书措辞的元评论、没有建议/计划/下一步。
 5. `## 证据边界` 存在且具体（不是"可能存在偏差"）。
 6. 篇幅与密度：每篇正文 350 行以上且没有注水段落；每 100 行至少覆盖 3 个不同源文件的锚点。
 7. 没有 markdown 链接指向未确认存在的文件。
-8. 没有裸标记词出现在标题、路径、标识符位置（标记家族清单与豁免规则见 `docs/CONVENTIONS.md:30-41`）；
+8. 没有裸标记词出现在标题、路径、标识符位置（标记家族清单与豁免规则见 `docs/CONVENTIONS.md:31-41`）；
    若必须提到族名，同一行带 ISO 日期（如 `2026-12-08: …`）。
 9. 每篇篇首标明自己承载哪些登记行（`04-decision-register.md` 的 `T<n> #<m>` 形式）；不承载任何登记行的篇必须写明原因。
-   2026-12-09（第 228–229 轮）起 21 篇正文全部落地：第 229 轮 16 篇逐主题列出 id（合计 168 格 = 146 格 + `12-delivery-and-release.md` 的 T10 全 22 条；其中 146 格 = 144 条不同 id + 2 条双承载），`01`/`02`/`03`/`41` 四篇写成显式否定式并给原因；第 230 轮把 50 条原本「无承载篇」的裁决行写进 14 篇正文后，清单同步为 **18 篇列 id 合计 218 格**（`01` 转为承载 T7 #13 一条，`02` 承载 13 条），只剩 `03`/`41` 两篇是否定式，本卷（`04`）自述为登记行本体；句式固定两种——`> 本篇承载 …` 与 `> 本篇不承载 …（原因）`；新增或改写登记行时必须同步改篇首清单（见 `04-decision-register.md` §7 规则 4）。**2026-12-09（第 231 轮）起该条由机器判定，不再靠肉眼**：`node scripts/docs-probe.mjs` 的 `design-banners` 规则（实现 `scripts/doc-checks.mjs` 的 `checkDesignBanners()`）按 `04-decision-register.md` 的登记行逐篇核对篇首清单，八条判据全部 blocking（`BANNER_` 前缀已进 `BLOCKING_PREFIXES`）——篇首没有清单 `BANNER_MISSING`；句式不属上述两种 `BANNER_FORM`；`不承载` 未给原因 `BANNER_REASON_MISSING`；`04` 自称承载 `BANNER_SELF_CARRIER`；只写篇名没有任何 id `BANNER_NO_IDS`；没有 `的 N 条当前裁决` 计数 `BANNER_NO_COUNT`；计数与实际 id 不符 `BANNER_COUNT_MISMATCH`；引用不存在的登记行 `BANNER_UNKNOWN_ROW`。登记行**没有任何篇承载**只出 advisory `BANNER_UNCOVERED` 逐个列出，不上红：「某行暂时没篇写」是编辑缺口，「篇首写错」是关于权威的假陈述，两者不得混为一谈。2026-12-09 第 231 轮实测：21 篇 / 232 行 / 已被篇首承载 216 行 / 未承载 16 行 / 篇首缺陷 0。
+   2026-12-09（第 228–229 轮）起 21 篇正文全部落地：第 229 轮 16 篇逐主题列出 id（合计 168 格 = 146 格 + `12-delivery-and-release.md` 的 T10 全 22 条；其中 146 格 = 144 条不同 id + 2 条双承载），`01`/`02`/`03`/`41` 四篇写成显式否定式并给原因；第 230 轮把 50 条原本「无承载篇」的裁决行写进 14 篇正文后，清单同步为 **18 篇列 id 合计 218 格**（`01` 转为承载 T7 #13 一条，`02` 承载 13 条），只剩 `03`/`41` 两篇是否定式，本卷（`04`）自述为登记行本体；句式固定两种——`> 本篇承载 …` 与 `> 本篇不承载 …（原因）`；新增或改写登记行时必须同步改篇首清单（见 `04-decision-register.md` §7 规则 4）。**2026-12-09（第 231 轮）起该条由机器判定，不再靠肉眼**：`node scripts/docs-probe.mjs` 的 `design-banners` 规则（实现 `scripts/doc-checks.mjs` 的 `checkDesignBanners()`）按 `04-decision-register.md` 的登记行逐篇核对篇首清单，八条判据全部 blocking（`BANNER_` 前缀已进 `BLOCKING_PREFIXES`）——篇首没有清单 `BANNER_MISSING`；句式不属上述两种 `BANNER_FORM`；`不承载` 未给原因 `BANNER_REASON_MISSING`；`04` 自称承载 `BANNER_SELF_CARRIER`；只写篇名没有任何 id `BANNER_NO_IDS`；没有 `的 N 条当前裁决` 计数 `BANNER_NO_COUNT`；计数与实际 id 不符 `BANNER_COUNT_MISMATCH`；引用不存在的登记行 `BANNER_UNKNOWN_ROW`。登记行**没有任何篇承载**只出 advisory `BANNER_UNCOVERED` 逐个列出，不上红：「某行暂时没篇写」是编辑缺口，「篇首写错」是关于权威的假陈述，两者不得混为一谈。2026-12-09 第 233 轮（`05-product-definition.md` 落地 `T13` 全 12 条后）：**22 篇 / 248 行 / 已被篇首承载 228 行 / 未承载 20 行 / 篇首缺陷 0**（第 231 轮的同口径读数是 21 篇 / 232 行 / 216 / 16，差异来自新增一篇与新增登记行）。2026-12-09 第 234 轮（把 5 篇的篇首清单与正文里**本已存在**的承载对齐——`00` +2、`02` +3、`11` +5、`22` +1——并给 `T6 #7` 补出真正载体 `12-delivery-and-release.md:121` 后）：**22 篇 / 252 行 / 已被篇首承载 247 行 / 未承载 5 行 / 篇首缺陷 0**。与第 233 轮的差别来自两处：台账在第 231–232 轮新增了 4 行（`T1 #16`、`T1 #17`、`T3 #26`、`T5 #19`），以及上述 11 格清单同步。未承载的 5 行各有裁定，不是编辑缺口——`T3 #21` 是未合并 PoC（`26` §6.6 只作候选实现登记），`T7 #14`、`T11 #11 / #27 / #29` 按 §7 第 7 项判为不属设计集（正本 `dev/engineering/register-coverage-routing.md`）。
 
 ## §8 文档集形态
 
-- 编号 00–41 共 21 篇正文（00–04 / 10–12 / 20–30 / 40–41）；加 `README.md` 与本契约（`CANON.md`，不自计为篇）共 23 个文件。逐篇职责见 §6 的边界矩阵，`README.md` 是索引与读法，不含设计内容。
-- 21 篇正文与 `README.md` 都以"范围/非范围"开头、以 `## 证据边界` 收尾；本契约是判据而非正文，以 §7 自检清单与 §8 形态条款自约束，不设 `## 证据边界`。`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
+- 编号 00–41 共 23 篇正文（00–06 / 10–12 / 20–30 / 40–41）；加 `README.md` 与本契约（`CANON.md`，不自计为篇）共 25 个文件。逐篇职责见 §6 的边界矩阵，`README.md` 是索引与读法，不含设计内容。
+- 23 篇正文与 `README.md` 都以"范围/非范围"开头、以 `## 证据边界` 收尾（04 台账里有、正文各节无处安放的跨节裁决，允许放在其后的 `## 附录：自查补入的裁决（2026-12-09）` 节，该节按台账逐条给裁决句与出处，不新开正文节）；本契约是判据而非正文，以 §7 自检清单与 §8 形态条款自约束，不设 `## 证据边界`。**`06` 是 owner 规范性文本，形态条款对它只适用"范围/非范围 + 证据边界 + 篇首承载清单"三项，不适用 §7 第 6 项的行数与锚点密度**——它没有代码锚点，因为 A–E 定义的是产品语义而非实现事实；给它硬配锚点会把"谁说的"与"代码现在怎样"混成一句。它的字节记账与冲突处置在 `dev/engineering/core-spec-control.md`，不在本篇。`【设计空白】`/`【实现空白】`/`【示例增补】` 逐处打标。
 - 锚点只写仓库根相对路径加行号；不写绝对路径，不写指向未确认存在目标的 markdown 链接。
-- 行号以本卷当前所在提交为准；代码与脚本面在该提交上与 `d3f5e9a47` 内容相同，跨分支复核仍用 `git show d3f5e9a47:<path>`。`AGENTS.md` 的行号按 PR #892（权威序改写）之后的树计：权威序段位于 `:25-47`。
+- 行号以本卷当前所在提交为准；代码与脚本面按当前树回读；编纂起点快照 `d3f5e9a47` 之后代码面已移动 89 个非 `docs/` 路径（至少 `scripts/eb3-evidence-guard.mjs` 220→284 行、`dev/engineering/vocabulary-baseline.json` 已重生成、`tests/paths.mjs`、`packages/runtime/team-services/src/subprocess.ts`、`packages/contracts/src/index.ts`），因此跨分支复核读工作树，不再用 `git show d3f5e9a47:<path>`。`AGENTS.md` 的行号按 PR #892（权威序改写）之后的树计：权威序段位于 `:25-47`；`:51-54` 的「文档标准」节落地后，该节之后的引用按当前树计（目录表 `:59-75`、红线 `:79-81`）。
 - 本契约不生产设计裁决，只规定各篇怎么写、怎么核；权威规则本身在 `AGENTS.md` §文档权威序，本契约只镜像它并指向它。
 - 数字只认 §2；历史轮次、试验标记等考古陈述必须同句带 ISO 日期（如 `2026-12-08: …`）。
 - 勘测底稿不随集交付。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 引用 Preview 证据的五条硬约束
+
+引用 2026-11-16 那次 Alpha.5 Preview 的判定与测量作为证据时，必须五条齐备：给出测量基线 commit、交付 tarball 的 sha256 与预设 id `a5sf-governed-member`；Stop 陈述带“durable `pause` 被 ACK 之后不再有 continuation”的限定；工具数写 34（产品）/ 36（含仪器）双数；归因写三种机制并存的整句；能力陈述点明证据所在的安装形态；缺任一条即不合格引用，不得以“Preview 可跑”“Preview 有 36 个工具”“每次调用都可归因”这类省略句替代。
+
+五条的判据分别是：commit 与 tarball sha 必须成对指到同一次交付，同版本存在两个 tarball 读数（`bea32690ba57661f4a940b3f2f3efa71e9789818c64bbad7520db4df290ce366`，4 208 998 字节；`61fd2e48d4d78593d2d8cd16efe8c737f50d794d80d4a93b96dd8d695169efb4`，4 210 077 字节），不得只写“Preview 的 tarball”或把两个读数混用；Stop 只承诺 ACK 之后不再开始新一轮、不再发起新的模型请求，不承诺点击后立刻停止，点击到 ACK 之间的毫秒级窗口里已开始的调用不构成违约；工具数必须同时写 34 与 36，其中 2 个是 WorldFactory harness 注入的测试仪器（`u5_canary`、`u6fs_probe`），不是产品工具；归因必须逐字使用“Preview 提供的是可归因的 guard fact / typed deny，覆盖受治的 I/O 调用；`team_*` 控制工具沿用既有的 TeamDomain / envelope 审计；Goal 三件套走上游 Goal 状态服务。这是三种不同的机制，不是一种。”，不得截断成“每次调用都可归因”，也不得合并成“统一审计面”；“能跑”必须点明是 WorldFactory harness 形态还是普通安装（`dsh plugin add` + `dsh web`）形态，两种形态的读数不互相替代。
+
+边界：0.1.6 起对外范围以 Release Notes 的 0.1.6 表述为准时，被其收窄或替换的约束在该范围内失效，归因整句与 Stop 限定语不在替换范围内、继续有效。
+
+出处：docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:245-251，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:18-22，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:157-166，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:203-210，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:217-229，docs/plans/active/alpha5-sandbox-first/PREVIEW-CONTRACT-2026-11-16.md:255-267
+
+被取代：第 5 条原句“普通安装见 PD-36、当前只有 WorldFactory harness 形态有 live 证据”已由同文件 §2.3.1 的 PD-37 读数取代：普通安装（`dsh plugin add` + `dsh web`）的工具执行自该 lane 起可用（2026-11-09 两轮实测：fetch / fs / goal ≥2 轮 / Stop）。
+
+覆盖：9#62

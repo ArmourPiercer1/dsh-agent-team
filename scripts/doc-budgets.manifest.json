@@ -1,0 +1,39 @@
+{
+ "_note": "有效词数计数规则（scripts/verify-doc-budgets.mjs）：每个 Unicode CJK 表意文字（Script=Han）计 1，每段最大拉丁／西里尔词串计 1；计数前先剥掉围栏代码块与行内代码跨度。该规则对中英混排正文稳定，也是门禁唯一比较的数字。",
+ "_calibration_note": "单位口径：本条规则下 1 个字 = 1，而 DSH 体系用英文词计数。同一份文档标准在 DSH 里的上限是 1430 English words，其语义等量译成中文约为 2100 个计数单位 —— 因此 `docs/AGENTS.md` 的上限是 2100 而非照抄 1430；其余条目按其正文实测值再留 5% 余量设定。",
+ "_frozen_note": "棘轮规则：写进 `frozen` 的上限不得上涨。等于或低于目标时至少留 5% 余量；高于目标时冻结上限，直到移走或压缩把它带回目标以内。提高已冻结的上限必须先做移走／压缩，再同时改动 `budgets` 与 `frozen` 并交代理由；下调永远允许。",
+ "_deferred_note": "尚未进 `budgets` 的层：`docs/subsystems/`、`docs/cookbook/`、`docs/persistence-changes/`、`docs/upgrade-guide/` 的 README 属于迁移阶段新建的文件，建目录的那次变更同时登记各自上限（见 docs/plans/active/docs-reconstruction/ 的迁移台账）。在这些文件存在之前登记 = 门禁永远红，故本轮不预登记。",
+ "budgets": {
+  "AGENTS.md": 3900,
+  "README.md": 3900,
+  "docs/AGENTS.md": 2100,
+  "docs/architecture.md": 2200,
+  "docs/architecture.en.md": 1200,
+  "docs/user/index.md": 700,
+  "docs/user/index.en.md": 600,
+  "docs/plans/active/docs-reconstruction/PLAN.md": 3350,
+  "docs/postmortem/README.md": 800,
+  "docs/postmortem/2026-09-27-team-projection-recovery.md": 3600,
+  "docs/defensive-patterns/README.md": 560,
+  "docs/defensive-patterns/closed-sets-and-guards.md": 1100,
+  "docs/defensive-patterns/ledger-and-projection.md": 1290,
+  "docs/defensive-patterns/docs-and-gates.md": 970
+ },
+ "frozen": {
+  "AGENTS.md": 3900,
+  "README.md": 3900,
+  "docs/AGENTS.md": 2100,
+  "docs/architecture.md": 2200,
+  "docs/architecture.en.md": 1200,
+  "docs/user/index.md": 700,
+  "docs/user/index.en.md": 600,
+  "docs/plans/active/docs-reconstruction/PLAN.md": 3350,
+  "docs/postmortem/README.md": 800,
+  "docs/postmortem/2026-09-27-team-projection-recovery.md": 3600,
+  "docs/defensive-patterns/README.md": 560,
+  "docs/defensive-patterns/closed-sets-and-guards.md": 1100,
+  "docs/defensive-patterns/ledger-and-projection.md": 1290,
+  "docs/defensive-patterns/docs-and-gates.md": 970
+ },
+ "_new_file_note": "新建文件的顶在创建当轮校准一次即冻结，不适用「已冻结的顶不得抬」：本轮该文件从 2700 抬到 3350，两次抬顶都发生在它被冻结之前，理由是它承载的两张表（11 条权威冲突、10 条无承载裁决）本身就是第 1 项交付物的索引，压缩表等于把盘点结果再丢一次。冻结之后要抬顶，须按 docs/AGENTS.md 的同一规则给出理由。"
+}

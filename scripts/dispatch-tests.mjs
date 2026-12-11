@@ -169,6 +169,8 @@ export function setDigest(suites) {
 export const POST_BASE_STEPS = Object.freeze({
   'UTE vNext A1 — realm mount + real FS slice + admission (pinned host, absence is RED)': 'round 72 added the ute-vnext-a1 leg after the M5 parity base',
   'Version-gate verifier controls (node:test leg)': 'round 117 added the version-gate-verify-unit leg in candidate-acceptance.yml, a workflow the parity base predates',
+  'docs standard gate suites (md wrap/links/refs/budgets + translation pairing — node:test, host-free)':
+    'round 232 (2026-12-09) added the doc-standard-gates leg in ci-integration.yml; the parity base e5bf05670 predates the leg, so the step has no old `node --test` argv (declared 2026-12-11, round 233)',
 })
 
 /**

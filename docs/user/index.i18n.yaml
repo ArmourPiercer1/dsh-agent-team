@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for index.md (docs/i18n/README.md): per heading
+# section, a hash of its Chinese and English blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   node scripts/verify-translation-pairing.mjs --write docs/user/index.md
+/team-mode-user-documentation:
+  en: 3c2b642071bf4cf5
+  zh: f0655ce5537abddc
+/team-mode-user-documentation/1-start-here:
+  en: 8c5c15899ba2b434
+  zh: aa2c3292c920c1bf
+/team-mode-user-documentation/2-concepts:
+  en: d7272da72879394c
+  zh: d1b9ef8fe671446b
+/team-mode-user-documentation/3-guides:
+  en: d4ca01cb5656ca88
+  zh: 94a98bf52f651ce1
+/team-mode-user-documentation/4-current-status:
+  en: dbc5d43e6bfb69a5
+  zh: bfe83e43dc387b74
+/team-mode-user-documentation/5-what-this-layer-becomes:
+  en: a025d2970679b861
+  zh: 7205b28a976a4680

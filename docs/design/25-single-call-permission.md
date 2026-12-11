@@ -4,7 +4,7 @@
 
 覆盖：一次工具调用在判定点上的完整走向 —— 谁在什么时机进 `admit()`、`admit()` 的输入与 lane 匹配、返回 `Admission` 之后每个分支的结局、L2 耐久覆写的叠加位置与语义、效果合法性与批量全或无的设计要求与接线状态、以及两个平面在这一次调用上的落点。非范围：lane 本身如何被加载期算出来（见 24）、层级模型与三个信封族（见 23）、执行面与 sandbox（见 27）、审批案件的生命周期与控制请求（见 26）。
 
-本文的权限分层名沿用 `CANON.md:105-122` 的 L0–L4 骨架：L3 是单次调用判定，L2 是 `permission_overlays` 表承载的耐久覆写。所有锚点相对仓库根，代码 HEAD 为 `d3f5e9a47`。
+本文的权限分层名沿用 `CANON.md:121-135` 的 L0–L4 骨架：L3 是单次调用判定，L2 是 `permission_overlays` 表承载的耐久覆写。所有锚点相对仓库根，代码锚点按 2026-12-09 当前树回读，`docs/design/` 内的互引按本卷当前树复核。
 
 ## 1. 判定点：一次调用只有两个 `admit()` 调用点
 
@@ -51,6 +51,12 @@
 ### 1.5 两个调用点看到的 binding 可能不同
 
 调用点一在 `evaluate` 里通过 `resolveBinding(exec)` 取 binding 后立刻判定（`admission-port.mjs:744-745`）；调用点二在 guard 里重新 `resolveBinding(exec)`（`:1081-1082`）。`admission-port.mjs:1073-1078` 的注释把这件事写成规则：pre-execute 的判定是一个时刻而不是许可，ask 与工具体之间策略可能被重编译、成员可能被撤销、lane 可能被收窄，所以 guard 是工具体前最后一个位置，必须用**此刻**的 binding 重判。
+
+### 1.6 执行顺序固定，且一次 allow 永不可复用
+
+本章承载的另一条裁决（T11 #15，alpha4 治理阶段，`docs/design/04-decision-register.md:323`）是：单次操作的执行顺序固定为 **canonicalize → capability preflight → permission resolve → authority resolve → 若 ask 则走 approval chain**，而且**一次 allow 永不可复用**。顺序固定的理由是每一步的输入都是上一步的产物：资源必须先规范化，否则同一次调用的 deny 与 allow 会按两种写法各判一次；能力预检必须在权限判定之前，否则「没有这个能力」会被记成「没有这个权限」。不可复用是安全属性而不是优化——复用一次 allow 等于把一次审批扩成多次执行。
+
+活路径上的落点：`admit()` 是权限判定的那一步（`packages/runtime/src/plugin/vnext/admission-port.mjs:745`），耐久覆写只在 lane 已放行之后才被问（`:759-771` 的注释逐字写明「the overlay is asked only about calls the lane would otherwise ALLOW」），一次性 grant 在授权到位时才铸造（`:751-752`、`:838`），并在 guard 阶段被 `binder.consume` 消费后**立刻置空**（`:1102-1111`，`entry.capability = undefined`）——即「不可复用」在活路径上由 consume-once 承载，不靠缓存状态。
 
 ## 2. `admit()` 内部：早退面、lane 匹配与 ask 的产生点
 
@@ -190,13 +196,13 @@ guard 的签名决定了它只能返回拒绝理由或什么都不返回（`admi
 
 overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写：ask 与 allow 的 overlay 规则不在此表达，因为端口的契约是"限制，或显式弃权"；持久 allow 永远不能加宽编译车道，持久 ask 也不会被这个模块转成 deny（`packages/runtime/src/plugin/vnext/overlay-decision.mjs:30-37`）。解码侧同样如此：`viewOf` 只收 `effect === 'deny'` 的规则，其余静默跳过（`:72-83`），但不合法资源的 deny 规则会抛错而不是丢弃 —— "dropping a durable deny rule would silently retire it"（`:61-65`、`:74-80`）。
 
-这与 CANON 对 L2 的定性一致：overlay 是 deny-only，能表达 allow/ask 的只有 L1 的编译结果（`CANON.md:111-113`）。设计侧则把最新快照当成完整规则集（allow/ask/deny 都可能出现），所以"持久 allow 在活路径上无决策侧效果、持久 ask 被忽略"是两种模型混用的结果（完整快照模型见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:345-346`）。
+这与 CANON 对 L2 的定性一致：overlay 是 deny-only，能表达 allow/ask 的只有 L1 的编译结果（`CANON.md:127-129`）。设计侧则把最新快照当成完整规则集（allow/ask/deny 都可能出现），所以"持久 allow 在活路径上无决策侧效果、持久 ask 被忽略"是两种模型混用的结果（完整快照模型见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:345-346`）。因此 `06` C2.1 的「任意改变」只约束**变更完成后的目标权限落在哪一层**，不改变实现路径上的两个事实：持久 allow 不能加宽编译车道，放宽必须过 L0 扩张审批（登记见 `dev/engineering/core-spec-control.md` 的 C5）。
 
 ### 4.3 按世代缓存规则视图，每次调用重读行
 
 - 行按调用重读：`prepare` 每次执行都 `await overlay.latest({teamSessionId, memberInstanceId})`（`overlay-decision.mjs:247`）。
 - 视图按世代缓存：`views.get(generation)`，未命中才 `viewOf(snapshot)` 并写入（`:249-253`）。模块头把理由写成规则："THE ROW IS READ PER CALL, THE RULE VIEW IS CACHED PER GENERATION"，缓存不能以绑定的编译修订为键，否则会继续供应变更前的规则（`:24-29`）。
-- 世代本身是缓存键，不是判词；读不出非负整数就抛错，绝不当作 generation 0（`overlay-decision.mjs:86-96`）。
+- 世代本身是缓存键，不是判词：快照缺失时返回 0，快照在场而世代不是有限非负数则抛错（`overlay-decision.mjs:86-96`，`:88` 返回 0、`:90-93` 抛错）。
 - 异步/同步切分：`prepare(exec)` 在中心监听器**之前**注册的监听器里跑，把行与规范操作按调用解析一次、存在参数对象下；同步的 `decide(facts)` 只读该条目并调用冻结的 resolver（`overlay-decision.mjs:11-22`、`:263-288`）。注册点在 `packages/runtime/src/plugin/vnext/agent-bindings.mjs:1859-1883`。
 
 ### 4.4 设计后果：lane 判 ask 的调用永不评估耐久 deny
@@ -223,13 +229,13 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 `permissionPlane.decisions` 是完整的合并判定器：装配时用 `createPermissionDecisionLane`，注入 overlay 仓储、内核的载体语法解析器与内核自己的纯有效答案（`packages/runtime/src/plugin/permission-plane.ts:283-291`）。它**没有生产调用者**：`root.ts` 里唯一提到它的是构造期填引用的一段注释（`packages/runtime/src/plugin/vnext/root.ts:926-934`），而实际活路径用的是 `overlay-decision.mjs` 这个 deny-only 限制器（`agent-bindings.mjs:1859-1883`、`:1899-1900`）。`root.ts:931` 那句"the live glue consults `permissionPlaneRef.current.decisions` at the pre-execute decision point"描述的是过期状态。
 
-【实现空白】完整合并判定器已构造但无生产读者，单次调用因此只得到 deny-only 的覆写。逐条状态见 `40-implementation-status.md:157`（`IS-33`：全仓 `.decisions.decide` 只命中测试文件，生产目录为零）与同文件 `:237-244` 的分布表；差异落层的归类见 `41-audit-findings.md:209`（`IS-34`：`root.ts:931` 的注释断言与实际接线相反），该条的对读行在同文件 `:515`。
+【实现空白】完整合并判定器已构造但无生产读者，单次调用因此只得到 deny-only 的覆写。逐条状态见 `40-implementation-status.md:157`（`IS-33`：全仓 `.decisions.decide` 只命中测试文件，生产目录为零）与同文件 `:241-252` 的分布表（`:243` 表头、`:245-251` 数据行）；差异落层的归类见 `41-audit-findings.md:208`（`IS-34`：`root.ts:931` 的注释断言与实际接线相反），该条在 41 汇总表里的行是 `:514`（正文对读见 `40-implementation-status.md:350-354`）。
 
 ## 5. 效果合法性与批量全或无：设计要求与接线状态
 
 ### 5.1 设计要求
 
-设计对一次调用携带多个 Effect 时的要求，原文分四处，逐条引用其锚点（不转述为规范）：
+设计对一次调用携带多个 Effect 时的要求，原文分四处，逐条引用其锚点（不转述为规范）。**当前裁决**：逐 `EffectSet` 的审批系统是**明确非目标**、不得复活——ADR 把它列入 D1 的九项非目标（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:41`），过渡计划把「逐 EffectSet 系统」写进禁止项、把既有 `EffectSet` 实现归入只继承测试与证据经验的 C 类、并禁止「为复用旧模型而重新引入 `EffectSet`」（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:85`、`:96`、`:98`）；当期的有效交付范围是唯一的 read/write/network 三轴交集（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:17`）。因此下面四条与 §5.2 是**历史设计要求与其实现形状**，不是待接线的当期需求；被取代的版本是 `alpha5-tool-io-governance` 阶段把 `EffectSet` 当作交付范围的旧口径（`docs/plans/memo/alpha5-tool-io-governance/alpha5-s0-pr0-pr8-implementation-plan.md:85-95`）。
 
 - 从工具调用、文件读写/目录/metadata、网络目的地与 domain reference 建立不可变 `RequestedEffectSet`；一次调用多个 Team Ask 使用**同一逻辑 Alpha.4 ApprovalCase**，每个 Effect 独立检验 reviewer 的审批位置和 Envelope 覆盖，"不用简单取最大 rank 代替合法性"（`docs/plans/memo/alpha5-tool-io-governance/alpha5-s0-pr0-pr8-implementation-plan.md:85`）。
 - 禁止批准包含确定 deny/undetermined Effect 的请求（同文件 `:87`）。
@@ -251,9 +257,9 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 ### 5.3 接线状态
 
-【实现空白】上述实现整包未接线：桶文件自述 `DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet`（`packages/runtime/tool-admission/index.ts:30-32`），导出的 `evaluateEffectSetExpansion` / `planEffectSetApproval` / `verifyEffectSetApproval` 因此在活路径上无人调用（`index.ts:49-57`）。活路径消费的是 `admit()` 的**单 Effect** 判定：一次调用一个 locator、一个 kind，没有"效果集"这个概念（`admission.ts:436-440`、`:541-582`）。
+【实现空白】上述实现整包未接线，而且按 §5.1 的当前裁决它**不应被接线**：桶文件自述 `DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel yet`（`packages/runtime/tool-admission/index.ts:30-32`），导出的 `evaluateEffectSetExpansion` / `planEffectSetApproval` / `verifyEffectSetApproval` 因此在活路径上无人调用（`index.ts:49-57`）。活路径消费的是 `admit()` 的**单 Effect** 判定：一次调用一个 locator、一个 kind，没有「效果集」这个概念（`admission.ts:436-440`、`:541-582`）——这是裁决后的实现形态，不是缺口；把该桶接进活路径等于复活被禁止的系统，属回归。
 
-逐条状态见 `40-implementation-status.md:163`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:173` 的三条共用检索说明；整包休眠另记在 `:152`（`IS-36`），分布表在 `:237-244`。归类清单见 `41-audit-findings.md:510`。
+逐条状态见 `40-implementation-status.md:163`（`IS-39`：per-effect 合法性 + 批量全或无，模块完整、无生产 import）与同文件 `:174-176` 的三条共用检索说明；整包休眠另记在 `:160`（`IS-36`），分布表在 `:241-252`。归类清单见 `41-audit-findings.md:507`。
 
 ### 5.4 活路径上"合法性"由谁负责
 
@@ -374,7 +380,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
     └─ 实际结局：去问审批人；批准后执行，且全过程无 L2 deny 评估
 ```
 
-这一格是"设计有、代码不可达"的组合：格运算与代码条件顺序在这里相反（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:927-929` 对 `packages/runtime/src/plugin/vnext/admission-port.mjs:771`）；40/41 的现有条目没有点名这一格：40 的 `IS-45`（`40-implementation-status.md:169`）记的是持久 allow 无决策侧效果，41 的 `7.3`（`41-audit-findings.md:388-400`）记的是治理介入审批后挂起的调用永不恢复 —— 两者都不涉及 ask 与耐久 deny 谁先被评估。本章未找到更具体的既有登记条目。
+这一格是"设计有、代码不可达"的组合：格运算与代码条件顺序在这里相反（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:927-929` 对 `packages/runtime/src/plugin/vnext/admission-port.mjs:771`）；40/41 的现有条目没有点名这一格：40 的 `IS-45`（`40-implementation-status.md:169`）记的是持久 allow 无决策侧效果，41 的 `7.3`（`41-audit-findings.md:385-397`）记的是治理介入审批后挂起的调用永不恢复 —— 两者都不涉及 ask 与耐久 deny 谁先被评估。本章未找到更具体的既有登记条目。
 
 ## 7. 两个平面在单次调用上的落点
 
@@ -383,7 +389,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 - 审批平面：**没有匹配规则 = 不做任何收窄**（absence imposes no narrowing）。
 - 扩张平面：**没有匹配规则 = 没有扩张授权**（fail-closed）。
 
-两句都必须留，且 `{rules: []}` 这个输入在两张平面上同时给出"零扩张 + 零收窄"（`CANON.md:80-83`）。层级模型侧的对应职责在 23（23 写层与可表达性，不推导算式）。
+两句都必须留，且 `{rules: []}` 这个输入在两张平面上同时给出"零扩张 + 零收窄"（`CANON.md:85-87`）。层级模型侧的对应职责在 23（23 写层与可表达性，不推导算式）。
 
 ### 7.2 各自负责什么
 
@@ -404,7 +410,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 
 一个 reviewer 的权限文档是空规则集时：扩张平面给出零扩张授权，审批平面给出零收窄。映射到一次调用上，这两句话的后果相反且同时成立：
 
-- 他不能凭这份文档把任何操作"扩张"到超出其阶梯位置；扩张侧没有任何一条规则可以支持这次授予（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:110-118`、`:195`）。
+- 他不能凭这份文档把任何操作"扩张"到超出其阶梯位置；扩张侧没有任何一条规则可以支持这次授予（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:111-118`、`:195`）。
 - 他也不能因为"文档里没有这条规则"而拒绝这次审批 —— 缺席不是收窄（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:313`）。
 
 设计对这两个结果的合并表述是：`bindingDocs` 是位置性的（Leader 两份文档、Human User 只有硬天花板、Human Admin 都没有），无匹配规则不贡献收窄，而扩张权威对匹配规则取 `min`、无匹配 = 无（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1070`）。
@@ -415,13 +421,122 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 
 ### 7.6 两个平面在本章的落点小结
 
-单次调用上，两个平面都不由 `admit()` 计算：审批平面落在 ask 被消费之后的审批步骤（代码形状：控制面请求 + 一次性 grant，`admission-port.mjs:851-870`、`:1028-1041`），扩张平面落在 reviewer 天花板与阶梯判定（代码形状：未接线的 `tool-admission` 包，`approval-case.ts:179-206`、`:446-516`）。因此本章能给出的最精确结论是：**单次调用的判定层（L3）只做 lane 与 deny-only 覆写；两个平面的合法性判定在活路径上不完整 —— 审批平面只有控制面请求与一次性 grant，扩张平面只有 Alpha.6 的阶梯与路由（`packages/runtime/operation-permission/approval-routing.ts:40-46`），逐 Effect 的合法性没有落点。** 这一句与 23 的平面定义不冲突 —— 23 定义"缺席意味着什么"，25 只报告"这一次调用上谁真的被执行了"。
+单次调用上，两个平面都不由 `admit()` 计算：审批平面落在 ask 被消费之后的审批步骤（代码形状：控制面请求 + 一次性 grant，`admission-port.mjs:851-870`、`:1028-1041`），扩张平面落在 reviewer 天花板与阶梯判定（代码形状：未接线的 `tool-admission` 包，`approval-case.ts:179-206`、`:446-516`）。由此得出一条调用级纪律：批准是**调用级** grant（`approvedWithinCeiling`），永不成为 ceiling override，一次性权限不留在持久进程里，提升硬上界只能走「明确授权策略变更 + 新 policy revision」（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`、`:115`、`:127`）。因此本章能给出的最精确结论是：**单次调用的判定层（L3）只做 lane 与 deny-only 覆写；两个平面的合法性判定在活路径上不完整 —— 审批平面只有控制面请求与一次性 grant，扩张平面只有 Alpha.6 的阶梯与路由（`packages/runtime/operation-permission/approval-routing.ts:40-46`），逐 Effect 的合法性没有落点。** 这一句与 23 的平面定义不冲突 —— 23 定义"缺席意味着什么"，25 只报告"这一次调用上谁真的被执行了"。
 
 ## 证据边界
 
-- **40/41 只引已回读的行**：`40-implementation-status.md`（463 行）与 `41-audit-findings.md`（451 行）均已成文，本章只引自己回读过的条目行与汇总行 —— 40 的 `:138`、`:141`、`:144`、`:150`、`:162`、`:237-238`，41 的 `:199-201`、`:244`、`:248`、`:323-350`。两篇的其余结论段（如 41 的九条归类成因）未通读，故不引。
+- **40/41 只引已回读的行**：`40-implementation-status.md`（477 行）与 `41-audit-findings.md`（563 行）均已成文，本章只引自己回读过的条目行与汇总行 —— `40-implementation-status.md` 的 `:157`、`:160`、`:163`、`:169`、`:174-176`、`:241-252`，以及 `40-implementation-status.md:350-354`；`41-audit-findings.md` 的 `:208`、`:385-397`、`:507`、`:514`。两篇的其余结论段（如 41 的九条归类成因）未通读，故不引。
 - **alpha4 设计原文已直接回读**：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:195`、`:313`、`:926`、`:1070`、`:1104` 与同目录 `alpha4-implementation-plan.md:23`、`:140-141` 的字面均已逐条核对。
 - **未实测**：本章没有运行任何测试、没有启动宿主、没有构造真实调用。所有代码断言来自静态阅读；"谁来消费/谁不消费"的结论基于全仓 grep（`permissionOverlay.latest` 的读者只有 boot 探针 `packages/runtime/src/plugin/host.ts:2364`、realm 编译取世代 `:2427`、`agent-bindings.mjs:700-701`、`overlay-decision.mjs:247`、`root.ts:4863/4893/5841`），未做运行时插桩确认。
 - **host 如何呈现 deny 文案未核实**：本章只说 reason 作为工具结果错误文本被模型看到，依据是 `admission-port.mjs:694-697` 的注释与 `:696-697` 的返回值形状；宿主渲染层（`tools/pre-execute` 返回 deny 后的展示）未读，读者应查宿主 pin `0.2.0-rc.2` @ `639ed01539` 的 pipeline 实现。
 - **`vnext` 只作为真实路径的一部分出现**：`packages/runtime/src/plugin/vnext/...` 是仓库里的实际路径，锚点必须逐字引用；本章正文没有把它当作产品名使用，产品名一律写 Team mode。
 - **未覆盖的实现细节**：`completeAsk` 中 Alpha.6 案件产出器（`alpha6-ask-case.mjs`）的资格四问与 leg 写入未逐行核对，本章只按 `packages/runtime/src/plugin/vnext/alpha6-ask-case.mjs:92-99` 的声明引用其存在与条件；`approved-ask-receipt` 的签名与消费语义归 27（执行面）。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+- **相对定位符的唯一解析基准是 `binding.workspaceRoot`，判定与执行必须同一坐标空间**。**当前裁决**：受治 Member 的**相对**文件系统定位符先按 `binding.workspaceRoot` 用 `path.resolve` 解析，再据此判 lane；`..` 逃逸仍落在 lane 外、仍是 `LANE_DENY`；**绝对路径行为逐字节不变**；**没有** `workspaceRoot` 的相对调用仍按原样拒绝，**没有** `process.cwd()` 回退；同一个解析值既用于判定也用于记录，二者按构造一致。**出处/依据**：`docs/TRIAL-GUIDE.md:1032-1038`。**被取代版本**：修正前的形态——admission 拿**相对字符串**去比**绝对** lane 规则，而工具本体按 Member workspace 根解析，判定与执行分处两个坐标空间；那使合法相对调用被误判为 `LANE_DENY`，是这条裁决修掉的缺陷。
+
+- **外部硬界在 final dispatch 之前必须再复核一次**。**当前裁决**：外部硬事实可能在批准落库之后被收紧，因此即使 Leader/Human 的控制决定已写 `allow`，**final dispatch 之前仍要做一次 live 的外部硬检查**；**没有任何陈旧的 Team 侧批准可以穿透新收紧的外部天花板**。这条与 `23-permission-layers.md:460` 的「外部硬策略任何 Team actor 都不能越过」是一件事的两半：前者说层存在，本条说**在哪一刻检查**。本篇正文的 guard `recheck`（`:214-222`）只重跑 `admit()`、只读 lane 授权，**不构成**这次外部硬复核——两者不得互相替代。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:464-470`（不变量 13 见 `:593`）。**被取代版本**：无——此前设计集只有层级断言，没有「末次复核」这条时点裁决。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **模型可见的 MCP 工具名是稳定身份，不得被作用域后缀污染**。**当前裁决**：同一宿主进程里的多个活 Team **必须允许**使用同一个逻辑 MCP 服务器名；冲突**不得**通过给服务器名加 root / 会话后缀解决——逻辑 MCP 身份与模型可见名称必须保持稳定，形如 `mcp__<服务器名>__<工具名>`。**出处/依据**：`docs/plans/finished/PR23_MCP_INITIAL_GRANT_REVIEW_FIX_GUIDE.md:33`、`:38`。**被取代版本**：无——`docs/design/25-single-call-permission.md:78` 只描述这个名称形式，`docs/design/22-capabilities-and-tool-io.md:89-93` 只覆盖初始授予的产生条件，没有「名称是身份、不得加限定」这一条。
+
+- **外壳类操作指纹的构成是裁决的一部分**。**当前裁决**：外壳类操作的批准作用域由指纹界定，指纹必须绑定真实的执行效应——至少工作目录、是否后台运行、沙箱权限档、显式超时；**描述文字不进入指纹**（不同描述必须产生相同指纹，否则改一句说明就会让既有批准失效），而**有效工作目录不同就必须是不同的指纹**（否则改目录可以复用旧批准）。**出处/依据**：`docs/plans/finished/dsh-agent-team-alpha2-hardening-followup-repair-plan.md:14`、`:351`、`:412-413`。**被取代版本**：无——`docs/design/24-blueprint-permission-computation.md:264` 与 `:69` 只规定外壳类「只配指纹、逐字搬运、不做规范化」，讲的是**搬运**，从未讲**构成**；本节补的正是这个边界。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 读授予在单次判定序列中的五级位置
+当前裁决：一次工具调用的判定次序固定为 canonicalization/fail-closed → 显式 Team deny → 外部硬策略末次复核 → ArtifactReadGrant → 普通 ask/allow/policy.default，高一级一经拒绝即短路，不再看低一级。
+
+显式 deny 永远压过有效授予，外部硬策略作为最终天花板也永远压过有效授予；有效授予可以越过显式 ask 或默认 deny。规范化失败排在最前，普通 ask/allow/policy.default 只在授予也不适用时才被读到。
+
+出处：docs/plans/finished/ADR-strict-read-core-spill-plugin-layer.md:43-62，docs/plans/finished/implementation-guide-strict-read-core-spill.md:405-428，docs/plans/finished/PR26-supplemental-fix-guide.md:475-485
+被取代：无
+覆盖：33#15, 49#132, 80#119
+
+### G.2 授予与 deny / ask / 默认的胜负矩阵
+当前裁决：授予只能翻转「没有显式拒绝理由」的那部分结论——显式 deny 加授予仍判 DENY，外部硬策略加授予仍判 DENY，显式 ask 加授予判 ALLOW 且不发出审批请求，默认 deny 加授予判 ALLOW，没有授予时默认 deny 仍判 DENY。
+
+授予只适用于 `read` 类工具，对非 read 工具不产生任何放行效果；授予放行的这次执行必须打上既有的 `authorizedExecutions` 端帽标记，不新增第二道 guard。
+
+出处：docs/plans/finished/PR26-supplemental-fix-guide.md:477-485，docs/plans/finished/architecture-strict-read-core-spill.md:340-347
+被取代：无
+覆盖：49#133, 62#87
+
+### G.3 显式 deny 与默认 deny 靠判定溯源区分一次
+当前裁决：显式 deny 与默认 deny 在同一次判定里由判定溯源（provenance）区分一次——结论归因到某条显式 deny 规则时该拒绝压过授予，结论来自「没有 allow 覆盖」的默认关闭时它可以被有效授予绕过。
+
+区分只认决定胜负的那条匹配规则的来源，不认 deny 文案，也不在授予生效前把同一件事重判一遍。
+
+出处：docs/plans/finished/architecture-strict-read-core-spill.md:306-310
+被取代：无
+覆盖：62#83
+
+### G.4 restart / resume 按耐久事实重建授予并按当前文件身份重验
+当前裁决：restart / resume 之后，授予权威只从耐久事实重建，并在重建时按当前文件系统身份重新核验该 artifact，不以重启前的内存状态或旧文件身份为依据。
+
+工作区外的普通读取仍走 strict-read 策略，只有产出者自己那份逐 artifact 的认证读取走授予；另一个实例即使知道同一个 locator 也不因此获得授权。
+
+出处：docs/plans/finished/PR26-supplemental-fix-guide.md:580-601
+被取代：无
+覆盖：49#158
+
+### G.5 参数形状校验在 pre-execute 判定阶段完成并 fail closed
+当前裁决：工具参数形状的校验在 pre-execute 判定阶段完成，形状不合法即 fail closed 拒绝，不得把这次校验留给工具体内部更晚发生的上游参数校验。
+
+拒绝发生在任何工具副作用之前，不进入工具体；「工具体稍后会自己校验」不构成放行理由。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:520-527
+被取代：无
+覆盖：64#153
+
+### G.6 跨 agent 调用按真实效果分类而非按工具名
+当前裁决：跨 agent 调用按这次调用的真实效果分为纯协调、执行触发、普通工作、恢复工作四类，审批要求由所属效果类决定，不得按工具名把 coordination 类工具一律视为 always allowed。
+
+同一个工具在不同语境下可以落入不同效果类：Recovery 期会唤醒接收方、让另一个 agent 起回合的消息投递属于恢复工作，不唤醒接收方的投递属于纯协调。分类只看这次调用实际会不会产生接收方的独立模型回合，不看工具的静态分类标签。
+
+出处：docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:558-591
+被取代：无
+覆盖：70#161, 70#165, 70#167
+
+### G.7 唤醒接收方的消息调用走同步 Human Review
+当前裁决：Recovery 下任何会唤醒接收方、让另一个 agent 起回合的 send_message 都必须走同步 Human Review，与 delegate / follow-up 同一道审批，不得以「消息不是委派」为由绕过。
+
+只有既留言又不唤醒接收方的投递才落在纯协调、不额外增加审批；判据是这次调用是否产生接收方的独立模型回合。
+
+出处：docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:574-600
+被取代：无
+覆盖：70#164
+
+### G.8 唤醒型跨 agent 调用被拒时零投递
+当前裁决：唤醒型跨 agent 调用被 deny 或 abort 时必须零投递——不写接收方 inbox、不产生接收方输入、不起接收方回合；abort 还要留下耐久的放弃事实。
+
+只有 allow 产生恰好一次接收方输入，拒绝后再补投与同一次调用的重复投递都不成立。
+
+出处：docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:602-607，docs/plans/finished/dsh-agent-team-pr37-42-review-fix-guide.md:1050-1060
+被取代：无
+覆盖：70#320
+
+### G.9 外部硬策略在三个时点各复核一次
+当前裁决：外部硬策略在三个时点各复核一次——准入相关的 Team 侧变更时、决定审批时、以及 final tool dispatch 之前；末次复核是强制的，已落库的 Team 或 Human allow 不能穿透随后收紧的外部限制。
+
+三个时点判的是同一份外部硬策略，缺任一时点，旧批准都会穿透新收紧的天花板；末次复核与 guard 阶段只重跑 lane 的 recheck 是两件事，不得互相替代。
+
+出处：docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:694-704
+被取代：无
+覆盖：216#217
+
+### G.10 根规范身份漂移判 stale、子项变化实时重算
+当前裁决：提案或案件的 stale 理由集必须包含「根规范身份改变」——根规范身份在提案创建与提交/执行之间发生变化时，proposal / case 一律判 stale。
+
+根身份稳定而子项变化时不判 stale：提案继续有效，包含关系在提交/执行时按当时的子项实时重算。
+
+出处：docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:230-243
+被取代：无
+覆盖：2#70, 2#71

@@ -1,9 +1,9 @@
 # 24 蓝图权限的加载期算式：从 L1 声明到每成员有效天花板
 
-> 本篇承载 `04-decision-register.md` 的 3 条当前裁决：T4 #3、T4 #11；第 230 轮补入 1 条：T3 #11。按加载期算式重排；逐主题台账是 04 的 T4 行。本篇是算式卷：L0–L4 的层模型在 `23-permission-layers.md`，单次调用判定在 `25-single-call-permission.md`。
-> 锚点基线：`d3f5e9a47`。本文锚点写的是该提交下亲自回读的**行区间**：左端取论断所在注释或函数的首行，右端取论断结束处；一个区间圈住论断，不声称每个区间只服务一个命题。跨文件引用写全相对路径，不加 `./`。
+> 本篇承载 `04-decision-register.md` 的 6 条当前裁决：T3 #20 / #25、T4 #3 / #11 / #12；第 230 轮补入 1 条：T3 #11。按加载期算式重排；逐主题台账是 04 的对应 T 行。本篇是算式卷：L0–L4 的层模型在 `23-permission-layers.md`，单次调用判定在 `25-single-call-permission.md`。
+> 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点写的是当前树上亲自回读的**行区间**：左端取论断所在注释或函数的首行，右端取论断结束处；一个区间圈住论断，不声称每个区间只服务一个命题。跨文件引用写全相对路径，不加 `./`。
 >
-> 责任边界：本文只写**加载期**——一份蓝图文档从被解析到"每个成员此刻能拿到什么权限形状"的算式。单次工具调用的判定式（L3 判定 + L2 覆写 + 效果合法性）不在此展开，按 `CANON.md:136-140` 的边界矩阵留给 25；L0–L4 每层"能表达什么、谁写、谁读"留给 23；I/O 上界（`memberIoCeilings`、`toolBindings`）只在与权限面**区分**时出现，其编译属于 22/27。
+> 责任边界：本文只写**加载期**——一份蓝图文档从被解析到"每个成员此刻能拿到什么权限形状"的算式。单次工具调用的判定式（L3 判定 + L2 覆写 + 效果合法性）不在此展开，按 `CANON.md:137-139` 的边界矩阵留给 25；L0–L4 每层"能表达什么、谁写、谁读"留给 23；I/O 上界（`memberIoCeilings`、`toolBindings`）只在与权限面**区分**时出现，其编译属于 22/27。
 >
 > 记号：`【设计空白】` = 设计侧没有给出裁决；`【实现空白】` = 设计有裁决、代码未实现或未接线；`【示例增补】` = 本文算例里为演示而加、**真实文档没有**的内容。
 
@@ -19,7 +19,7 @@
 
 ### 1.1 层名固定，不得自创
 
-本文只用 `CANON.md:105-122` 的层名：**L0 租户硬界**（`teamHardEnvelope`）、**L1 蓝图声明权限**（`capabilities.permissions`）、**L2 运行时耐久变更**（`permission_overlays`）、**L3 单次调用判定**、**L4 执行面**。加载期算式跨 L0 与 L1，产出物供 L3 读取；它不写 L2、不碰 L4。
+本文只用 `CANON.md:121-135` 的层名：**L0 租户硬界**（`teamHardEnvelope`）、**L1 蓝图声明权限**（`capabilities.permissions`）、**L2 运行时耐久变更**（`permission_overlays`）、**L3 单次调用判定**、**L4 执行面**。加载期算式跨 L0 与 L1，产出物供 L3 读取；它不写 L2、不碰 L4。
 
 ### 1.2 工件甲：`TemplatePermissionPolicy`（声明形状）
 
@@ -168,7 +168,7 @@ L0 的两份文档共享一套语法：作者侧是 `{ operationClass, matcher, 
 
 **输入**：蓝图顶层的 `permissionMutationEnvelope`（Leader 扩展上界）与 `teamHardEnvelope`（Human User 硬上界）（`packages/domain/blueprint/src/types.ts:476`、`:496`）。
 
-**操作**（加载期）：闭合字段校验（`schema.ts:259-300`）；读取时把文件匹配器在目标成员工作区规范化、指纹逐字搬运（`permission-plane.ts:557-588`）；`{ rules: [] }` 被当作**已声明的零**，`absent` 与 `unavailable` 保持三分（`permission-plane.ts:734`、`:741-752` 的注释）。
+**操作**（加载期）：闭合字段校验（`schema.ts:259-300`）；读取时把文件匹配器在目标成员工作区规范化、指纹逐字搬运（`permission-plane.ts:557-588`）；`permissionMutationEnvelope` 侧则把 `absent` 与 `{ rules: [] }` 折叠成同一个 `NO_ENVELOPE`（`permission-plane.ts:734`），其状态读取器只产出 `declared` / `unavailable` 两态（`:821-832`）——**三分只属于 `teamHardEnvelope`**：缺席报 `absent`、在场但空报 `declared` 的空文档、读失败或绑定漂移报 `unavailable`（`:741-761`、`:753-761` 的注释）。
 
 **输出**：运行期信封，交给治理车道的 `staticLayers` / `permissionEnvelope` 与权威事实的三态孪生 `permissionEnvelopeState`（`permission-plane.ts:800-806`、`:808-814`、`:816-832`），以及审批面的天花板读取器 `createAuthorityCeilingReader`（同文件 `:1003`）。
 
@@ -179,6 +179,8 @@ L0 的两份文档共享一套语法：作者侧是 `{ operationClass, matcher, 
 3. 连"上升"分类都**不读**信封：`classifyPermissionRise` 的注释逐字写明 `envelope` 字段"没有任何分类规则读过它"，载体文档"只在 v3 天花板的 claim point 上被判定"（`permission-mutation.ts:1257-1266`）。
 
 **裁决依据**：上述三条是代码事实；设计侧把 `automatic mutation clipping` 与 `per-template/per-member Team Hard envelope` 明确列为非目标（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1044-1045`）。也就是说，加载期"用 L0 裁 L1"这一步是**被裁决为非目标**，不是悬而未决，也不是遗漏；任何暗示存在这一步的文本都属于文本漂移。
+
+**被取代的那一版**：早期 `classifyPermissionRise` 曾把「覆盖」（`leaderEnvelopeCoverage`，一个可注入的 actor-specific coverage judge 与它的 `unmet` 数组）并入分类，使分类结果多带一份「Leader 信封有没有盖住这次上升」的判定；A4-PR7 §7.5 把这份判定整体删除（代码注释逐字留着「Before A4-PR7 §7.5 a third array (`unmet`) carried the Leader envelope's whole-matcher coverage verdict; it is DELETED」，`permission-mutation.ts:1231-1236`、`:1247-1249`）。因此今天 `classify` 只返回 `{rising, undeterminable}`，上限只由 v3 天花板在 claim point 拥有（`docs/design/04-decision-register.md:156`）。
 
 **真正的裁剪发生在哪**：审批/扩展**逐点**求值。`grantCeiling(reviewer, docs, scope)` = 对各绑定文档的"审批收窄"取 meet（`packages/runtime/governance/authority-ceiling.ts:566-575`）；`expansionCeiling` = 对各绑定文档的"扩展天花板"取 meet，无匹配即 `no-authority`（`authority-ceiling.ts:395-426`）。绑定表是位置化的：Leader 绑**两份**、Human User 只绑硬界、Human Admin 一份不绑、Member 根本不是 reviewer（`authority-ceiling.ts:291-309`、`:319-353`）。
 
@@ -193,9 +195,11 @@ L0 的两份文档共享一套语法：作者侧是 `{ operationClass, matcher, 
 | 平面 | 问句 | 无匹配规则时 | 绑定文档 | 锚点 |
 | --- | --- | --- | --- | --- |
 | 审批面 | 这个 reviewer 最多能批到哪档 | 恒等（不收窄） | Leader=两份；Human User=硬界 | `authority-ceiling.ts:363-373`、`:566-575` |
-| 扩展面 | 这个位置最多能扩到哪档 | `no-authority`（零授权） | 同上表 | `authority-ceiling.ts:395-426` |
+| 扩展面 | 这个位置最多能扩到哪档 | `no-authority`（零授权）；**零绑定位置是例外，见下** | 同上表 | `authority-ceiling.ts:389-393`、`:395-426` |
 
-**输入**：该成员的工件乙/丙、两份文档读取结果（`teamHardEnvelope` 与 `permissionMutationEnvelope`，各自是 `present` / `absent` / `unavailable`）、问询 scope `{ operationClass, matcher }`，以及"位置"本身（`ProposalAuthorityPosition`，不是成员 id）。
+**输入**：该成员的工件乙/丙、两份文档读取结果（`teamHardEnvelope` 与 `permissionMutationEnvelope`，各自是 `present` / `absent` / `unavailable`）、问询 scope `{ operationClass, matcher }`（**审批面的等价形状是 `authorityScope`：`matcher.kind` 只允许 `exact` | `fingerprint`，永远不是 `subtree` 或 `any`**——审批只能按精确身份或指纹下判，subtree matcher 属信封一侧；T4 #3，`docs/design/04-decision-register.md:148`），以及"位置"本身（`ProposalAuthorityPosition`，不是成员 id）。
+
+零绑定的例外必须写在表后面，否则这张表会被读成普适法则：`expansionCeiling` 在绑定文档数为 0 的位置**直接返回恒等**（`authority-ceiling.ts:401-402`，注释 `:392-393`「Human Admin binds nothing, so its expansion ceiling is the identity — the ladder's own reach, unmodified」）。因此 `no-authority` 只适用于「绑定了文档但没有匹配规则」（`CEILING_NO_AUTHORITY`，`:389-391`）与「文档 `absent`」两种情形；`human-admin` 的扩展天花板是阶梯自身可达范围，不是零授权。
 
 **操作**：审批面 `grantCeiling` 对绑定文档逐个取 `narrowingForApproval` 再 meet（`authority-ceiling.ts:566-575`）；扩展面 `expansionCeiling` 对绑定文档取 `effectiveAuthorityCeiling` 再 meet，`absent` 计入 `CEILING_NO_AUTHORITY`，`unavailable` 直接抛（`:395-426`）。绑定文档由位置常量决定：`leader` 两份、`human-user` 只有硬界、`human-admin` 空、`member` 空（`:291-309`）。
 
@@ -205,7 +209,7 @@ L0 的两份文档共享一套语法：作者侧是 `{ operationClass, matcher, 
 
 **能扩大吗**：不能。绑定表是常量、meet 取更小、`undetermined` 吸收；`mayReview` 只按阶梯排名（`authority-ceiling.ts:512-520`），不读文档，所以也不存在"读一份文档把天花板抬高"的支路。
 
-成员本身**不是** reviewer：绑定表里 `member: []`，且 `boundDocumentNames('member')` 直接抛 `position-is-not-a-reviewer`（`authority-ceiling.ts:291-309`、`:347-351`）。因此"成员的有效天花板"在本体上只有一种含义：**它的 L1 编译结果**（工件乙/丙），加上"它能被谁批到哪一档"这一外部事实。
+`ProposalAuthorityPosition = 'member'` 这个**位置词**不绑任何证据文档：绑定表里 `member: []`，且 `boundDocumentNames('member')` 直接抛 `position-is-not-a-reviewer`（`authority-ceiling.ts:291-309`、`:347-351`）。但「Member 永不是 reviewer」这一绝对化表述已于 2026-11-13 退役（T3 #20，`docs/design/04-decision-register.md:131`）：v5 `reviewRouting` 可以把普通审批按 scope 路由给某个成员实例——预设的 `officer` 本身就是一个 MemberTemplate——只要求 reviewer 与 reviewed 是不同实例。因此「谁是 reviewer」由静态策略源决定，不能从位置词表反推；对成员的**有效天花板**而言依旧只有一种含义：它的 L1 编译结果（工件乙/丙），加上「它能被谁批到哪一档」这一外部事实。
 
 ## 3 逐项语义
 
@@ -224,7 +228,7 @@ L0 的两份文档共享一套语法：作者侧是 `{ operationClass, matcher, 
 
 ### 3.2 `exact` / `subtree` / `any` 的匹配语义
 
-判定表一侧（工件乙 → 决策器）的匹配是**对规范化键**做的，规则如下（`permission-resolver.ts:277-331`）：
+判定表一侧（工件乙 → 决策器）的匹配是**对规范化键**做的，规则如下（`permission-resolver.ts:278-331`）：
 
 - 先比 `tool`：工具不同直接不匹配（文件规则永不匹配 shell 操作，反之亦然）。
 - `any`：工具相等即匹配，不看资源。
@@ -287,7 +291,7 @@ matcher 保持纯函数：每次裁决重新规范化并把目标取出来，不
 
 也就是说：如果"preset 叠加"指的是宿主 preset 与蓝图各自带一份权限配置再合并，那么**这个机制不存在**——权限面的唯一声明点是 `capabilities.permissions`，`agent-setup/preset` 不读它（`packages/runtime/agent-setup/preset/index.ts:14-47`），代码里也不存在"preset 权限层"这一层名（层名只有 `blueprint` / `template` / `overlay`，`packages/runtime/effective-policy/permission-assembler.ts:137-160`）。
 
-唯一真实存在的"多层合并"是运行期装配器的三层：查找顺序 `overlay > template > blueprint`，兜底取**最低声明层**的 `default`，一层都没有则故障关闭为 `deny`（`permission-assembler.ts:156-161`、`:479-507`、`:537-601`）。注意 `overlay` 是 L2 的耐久变更快照，不是 preset（`CANON.md:110-112`）。
+唯一真实存在的"多层合并"是运行期装配器的三层：查找顺序 `overlay > template > blueprint`，兜底取**最低声明层**的 `default`，一层都没有则故障关闭为 `deny`（`permission-assembler.ts:156-161`、`:479-507`、`:537-601`）。注意 `overlay` 是 L2 的耐久变更快照，不是 preset（`CANON.md:127-129`）。
 
 ### 3.6 `permissions.default: 'allow'` 在哪一步被拒、阻断什么
 
@@ -295,7 +299,7 @@ matcher 保持纯函数：每次裁决重新规范化并把目标取出来，不
 
 **阻断什么**：阻断**整份文档**——不是那一条规则、也不是那个成员模板。解析抛错意味着该蓝图不能被解析成 `TeamBlueprint`，于是拿不到绑定快照、没有模板可定位、没有成员可创建（`template-binding.mjs:100-130` 的"绑定快照缺失即故障关闭"）。同一纪律在投影侧还有第二道防线：`deriveTeamPolicyAuthority` 对非 `ask|deny` 的 default 直接拒绝整份投影（`admission-kernel.ts:834-837`），注释写明"default allow 被蓝图语法拒绝——没有静默提权"。
 
-**为什么**：`default` 是"没有规则命中"时的答案；若允许 `allow`，任何未被作者想到的调用都会自动放行，即"未声明的授权"。这是设计对 L1 的唯一硬性禁止项之一（`CANON.md:109-110`）。
+**为什么**：`default` 是"没有规则命中"时的答案；若允许 `allow`，任何未被作者想到的调用都会自动放行，即"未声明的授权"。这是设计对 L1 的唯一硬性禁止项之一（`CANON.md:126`）。
 
 ## 4 完整算例：`docs/trial/trial-team.v5.yaml` 的真实形状
 
@@ -438,7 +442,7 @@ Officer 一行需要单独说明：表 B 的 `deny（any）` 是**判定表**（
 
 | 断言 | 设计锚点 |
 | --- | --- |
-| `permissions.default` 拒绝 `allow`，理由是"不得静默提权" | `CANON.md:109-110`、`alpha4-permission-governance-spec.md:1061-1075` 的层级骨架 |
+| `permissions.default` 拒绝 `allow`，理由是"不得静默提权" | `CANON.md:126`、`alpha4-permission-governance-spec.md:1061-1075` 的层级骨架 |
 | 同层优先级 `deny > ask > allow > default` | `packages/domain/blueprint/src/types.ts:109-111` 的政策注释 |
 | 信封两平面语义（审批=收窄、扩展=授权） | `alpha4-permission-governance-spec.md:300-314`、`:1070` |
 | 审批合法性 = `mayReview ∧ desiredEffect <= grantCeiling` | `alpha4-permission-governance-spec.md:305-310` |
@@ -475,10 +479,85 @@ Officer 一行需要单独说明：表 B 的 `deny（any）` 是**判定表**（
 
 ## 证据边界
 
-1. **行号基线**：全部锚点取自 `d3f5e9a47` ，逐条回读。本文只承认自己回读的区间；仓库内既有文档存在已知行号漂移（例如 `docs/BLUEPRINT-VERSIONS.md` 一类文档的旧行号本文未采用）。本文引用既有文档时按回读结果校正过一处：`CANON.md:110` 把 `default` 拒绝锚到 `validate.ts:1082`，与本文回读一致。
+1. **行号基线**：代码与 `docs/` 历史文档的锚点取自 2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径），`docs/design/` 互引按本卷当前树，逐条回读。本文只承认自己回读的区间；仓库内既有文档存在已知行号漂移（例如 `docs/BLUEPRINT-VERSIONS.md` 一类文档的旧行号本文未采用）。本文引用既有文档时按回读结果校正过一处：`CANON.md:126` 把 `default` 拒绝锚到 `validate.ts:1082`，与本文回读一致。
 2. **算例的构成**：§4 的表 A 与"真实文件"行号全部来自 `docs/trial/trial-team.v5.yaml` 的回读；表 B、§4.2 的三块 YAML、`/work/trial` 与 `FP(op)` 均为**记号/增补**，逐处带 `【示例增补】`，不得被读成该文件的实际内容。该文件确实没有 `capabilities`（回读 `:148-192` 成员块与 `:115-147` Leader 块）。
-3. **未覆盖**：单次调用判定（L3）、L2 覆写写入路径（`team_grant_permission` / `team_revoke_permission`）、L4 执行面（`memberIoCeilings` 的 `intersectPathRuleSets` 编译、`toolBindings` 的执行边界）、`policyStates` 的语义、审批案卷的持久化，均不在本篇；这是 `CANON.md:136-142` 的边界分工，不是遗漏。
+3. **未覆盖**：单次调用判定（L3）、L2 覆写写入路径（`team_grant_permission` / `team_revoke_permission`）、L4 执行面（`memberIoCeilings` 的 `intersectPathRuleSets` 编译、`toolBindings` 的执行边界）、`policyStates` 的语义、审批案卷的持久化，均不在本篇；这是 `CANON.md:137-139` 的边界分工，不是遗漏。
 4. **`【设计空白】` 的判定方法**：依据是对 `docs/`、`.agents/skills/` 与相关源码的检索，加上设计文本自己的"非目标"清单（`alpha4-permission-governance-spec.md:1034-1045`）。严格含义是"当前树 的文档树里没有裁决"，不是"从未存在过"。
 5. **`【实现空白】` 的判定方法**：依据是"定义存在、调用点缺失"的检索结果（`tool-admission/index.ts` 的导出面、`decisions.decide` 的全仓检索、`PermissionDecisionStaticFacts` 的双槽与生产单层读取器的对照）。本文**没有**检查是否存在尚未合并的分支或外部插件补上了这些接线。
 6. **两处刻意不合并的并列**：一是"判定表能编译、效果上界表不能编译"（§4.3 步骤 4B 的 Officer），二是"扩展面 `no-authority`、审批面恒等"（§4.3 步骤 5）。两处都按 CANON 的并列纪律处理，不替设计选边，也不把代码行为写成规范。
 7. **未读文件**：`references/` 目录在本环境不存在，本文不含任何来自冻结 legacy fork 的断言；`docs/plans/memo/` 下的 Alpha.5 设计正本未逐份回读，本文引用的 `ADR-alpha5-tool-io-governance.md:16` 已直接回读。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+- **六个层名仍在，但它们求解的是能力值，不是 Alpha.4 之后的权限规则**。**当前裁决**：`blueprint < policyState < template < templateOverlay < instanceOverlay < humanOverride` 这份六层升序数组仍是 Team 自有值层的求解顺序（`packages/domain/policy/src/types.ts:101-150`，见 `22-capabilities-and-tool-io.md:141`）；但**权限规则**的求解由运行期装配器的三层承担——查找顺序 `overlay > template > blueprint`，兜底取最低声明层的 `default`，一层都没有则故障关闭为 `deny`（本篇 `:294`；`permission-assembler.ts:156-161`、`:479-507`、`:537-601`）。装配器的层名**只有** `blueprint` / `template` / `overlay` 三个；`PolicyState` / `TemplateOverlay` / `InstanceOverlay` / `HumanOverride` 在**权限规则**面上不是层名，`HumanOverride` 作为人类覆盖经控制面与 L2 覆写生效，不由权限层梯求解。**出处/依据**：本篇 `:294`、`22-capabilities-and-tool-io.md:141`、`03-rejected-designs.md:264-298`（「运行时 grant 即权限」被否决）。**被取代版本**：alpha.1 的六层权限阶梯——「按层从高到低搜，第一个带匹配普通规则的层决定结果」（`docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:339-354`，同义 `docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:231-242`）。它被 Alpha.4 的「装配器三层 + 规则集 + 双平面」取代，但六层名作为值层顺序保留下来——两个面不得再混读。
+
+- **`permissionMutationEnvelope` 是 `mutationEnvelope` 的现行名**。**当前裁决**：alpha.1 的 `mutationEnvelope`（Leader 可对受治 Member 行使的耐久权限权威上界，含「`ask` 但超出信封则 Leader 只能 deny 或升级给 Human」）就是现行字段 `permissionMutationEnvelope`；改名关系已在 `CANON.md:83` 补记，检索 alpha.1 文档时必须按此映射读。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:170-180`、`docs/design/CANON.md:83`。**被取代版本**：`mutationEnvelope` 这个名字（alpha.1 用法）——概念未被否决，名字被后续代际改掉。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **提案指纹不得绑定子树的后代枚举**。**当前裁决**：变更提案的指纹**不得**把一棵子树的后代枚举纳入输入——否则同一请求会随子树成员增减而换身份，身份级抑制与审批链可达性同时被破坏。**出处/依据**：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:379`（变更提案身份一节）。**被取代版本**：无——`docs/design/24-blueprint-permission-computation.md:51` 只列 matcher 的四形态（精确 / 子树 / 指纹 / 任意），从没说过指纹能绑哪些输入。
+
+- **授权覆盖闸：模型可见最终工具面上的每一个工具都必须有明确的权威归属**。**当前裁决**：判据是「最终 model-facing 工具面上的每一个工具，是否有一个明确的 authority owner」；六类归属逐项判定，**不允许 warning-only**；严格模式仅在模板**声明了**权限块时才启用；取舍是**不做自动隐藏**（未归属仍出现在面上，只是判红）。**出处/依据**：`docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:701`、`:703`、`:825`。**被取代版本**：无——设计集此前零落点，`docs/design/40-implementation-status.md:426` 自己承认这条后果只有事后债务登记写过；本条把它提升为设计裁决，同时保留 `40` 的如实披露。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 文件权限键对 Team 侧不透明
+
+当前裁决：文件权限身份一律按 pinned upstream 契约把 `FsTarget.targetKey` 当作不透明键，包含判定只走文件系统服务公开的 contains 谓词（父、子两个规范化目标，且必须在同一个 provider 上），禁止用 `startsWith`、大小写折叠、分隔符归一化或「它是一条本地绝对路径」这类假设来推断包含关系。
+
+子树授权只能由一次 contains 的布尔结果给出：键相同不等于路径相等，键前缀不构成后代关系，跨 provider 的两个键之间不可比较，因此这种比较必须答「不可判」而不是「不包含」。解析键本身既不能建立后代授权，也不能为规则键生成一个看起来等价的替代键。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:167-186、:1035-1049
+被取代：无
+覆盖：64#47
+
+### G.2 read 的省略参数与显式默认值不共享授权身份
+
+当前裁决：read 调用的授权身份按「参数是否被显式给出」折叠：省略的 `limit` 记为 null（不等于任何显式值，包括显式 2000），省略的 `offset` 记为 1，二者不得折叠成同一个操作身份；因此 `read(file)` 与 `read(file, limit=2000)` 是两个不同身份。
+
+即使某个部署的实际读取上限恰好也是 2000，也只允许产生保守的不复用：省略调用上取得的 allow-once 不能被显式 2000 的调用消费，反向同样不行；显式值之间按值区分（100 与 200 不同），资源或 offset 变化同样改变身份。
+
+边界：这条规则不读部署私有默认、不引入对运行期读取上限的依赖、不改变 read 工具本身的参数语义；省略 `offset` 折为 1 以 pinned upstream 复核仍确认该默认为前提，若该假设失效则整条身份折叠必须重新裁决而不是就地改写。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:964-1027
+被取代：无
+覆盖：64#297, 64#300
+
+### G.3 路径资源字段的校验与 exact 对齐
+
+当前裁决：`subtree.path` 与 `exact.path` 受同一套字段校验——必填、必须是字符串、做 trim、trim 后非空、使用相同的长度上限与控制字符限制；任一校验不过即整份蓝图解析失败，不存在「退化成 any」或「退化成精确匹配」的兜底。
+
+`kind: 'any'` 不携带 path，因此不参与这条校验。trim 是该校验唯一的改写：声明里的路径不做大小写折叠、不做分隔符归一化、不做绝对化，共用的那份上限也不因资源种类不同而放宽。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:1051-1068
+被取代：无
+覆盖：64#319
+
+### G.4 工具面取不到时覆盖闸失败关闭
+
+当前裁决：严格权限模式下若取不到该 Agent 的工具面或身份（显式 setupAgent、上下文的 agent、作用域解析三者皆无），覆盖闸必须以 `alpha2-permission-coverage-surface-unavailable` 失败关闭，不得跳过闸、不得改读全局工具面、不得静默降级后照常启动该成员。
+
+闸看到的必须是实际准备交给模型的最终工具面，而不是 preset 的配置字符串：判据只在工具生产组合基本完成后成立——preset 挂载与工具 deny 先落地，Team 工具与 Team 技能随后注册，MCP 挂载与调和再完成，闸排在最终工具面之后、参数级权限监听器安装之前。
+
+边界：严格判定只在模板声明了 `capabilities.permissions` 时才启用；未声明权限块的模板不触发这条闸，但也不因此获得任何参数级授权语义。
+
+出处：docs/plans/finished/fix-agentsetup-explicit-agent-compat-prompt.md:464-488、docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:703-727
+被取代：无
+覆盖：79#157
+
+### G.5 权威归属的六个判定类
+
+当前裁决：最终模型可见工具面上的每个工具都逐项判入六类之一——MANAGED_OPERATION_PERMISSION（工具落在最终参数级权限工具集内，没有显式规则也算有主，调用时由 `permissions.default` 决定）、OTHER_MANAGED_TEAM_TOOL（工具由当前 Team 工具目录选中并注册，权威属于 teamTools 能力与 Team 运行控制面）、OTHER_MANAGED_MCP（只有能证明该工具由当前被允许且实际挂载的 MCP 面引入才可归此类）、SAFE_UNMANAGED（仅限经 pinned upstream 源码审查证明不具备敏感效果的封闭精确名单）、KNOWN_SENSITIVE_UNMANAGED（已知工具、已知有敏感效果，但没有参数级适配器或其它足够权威归属）、UNKNOWN_UNMANAGED（插件完全不知道其语义的工具）。
+
+后两类出现在最终工具面上即 FATAL，不允许 warning-only，也不允许由闸自动隐藏；合法修复只有两条：用 `builtinToolDeny` 把它从实际工具面移除，或为它实现并声明经过审查的 authority owner。
+
+归属判据是可判事实而不是名字：MCP 归属不得靠名字前缀猜测，须用在挂载前后记录的实际工具面增量或上游公开的 MCP 工具归属元数据来证明；「名字看起来安全」不构成 SAFE_UNMANAGED 的证据，该名单的准入条件是源码审查逐项证明它不具备文件内容读写、进程/外壳/代码执行、网络出站、任意 MCP 或工具派发、通用子 agent 编排、job 进程控制、跨 Team 治理的通用消息与控制等明显外部副作用。
+
+出处：docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:701-703、:729-825、:854-870
+被取代：无
+覆盖：64#217

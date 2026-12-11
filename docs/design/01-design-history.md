@@ -1,6 +1,6 @@
 # 01 设计主线史
 
-> 本篇承载 `04-decision-register.md` 的 1 条当前裁决：T7 #13（旧执行体系退役改为「退役先于开发」，写在 §5.3）。本卷主体是 T1–T9 各主题的**时序叙述**，承担那些行「被取代的历史版本」列的叙述面（其余当前裁决在 `04` 的对应 T 段）；T10 交付归 `12-delivery-and-release.md`，T11 测试纪律归 `docs/TEST_METHODS.md`，T12 权威治理归 `00-authority-and-generations.md` 与 `04`。
+> 本篇承载 `04-decision-register.md` 的 2 条当前裁决：T7 #13（旧执行体系退役改为「退役先于开发」，写在 §5.3）、T11 #1（`packages/` 九包结构冻结，写在 §2.2）。本卷主体是 T1–T9 各主题的**时序叙述**，承担那些行「被取代的历史版本」列的叙述面（其余当前裁决在 `04` 的对应 T 段）；T10 交付归 `12-delivery-and-release.md`，T11 测试纪律归 `docs/TEST_METHODS.md`，T12 权威治理归 `00-authority-and-generations.md` 与 `04`。
 本卷回答一个问题：**Team mode 的设计主线是怎么一步步长成今天这个形状的，每一步当年在回答什么问题，又是因为什么被后一步改写。**它按四个阶段展开（对象模型定型、权限面、硬治理、沙箱优先），并在末尾单独拆出三个转折点，因为那三处不是"又加了一层"，而是**同一个概念的定义被换掉了**。
 
 本卷只写设计与理由，不写代码现状。某条设计今天是否真的在跑、跑到哪一步、还有哪些红灯，属于 `40-implementation-status.md` 与 `41-audit-findings.md` 的地盘。本卷也不打算枚举全部设计文档（那是 `02-design-inventory.md`），也不裁决被否掉的设计（那是 `03-rejected-designs.md`）。
@@ -67,11 +67,11 @@ legacy 把团队成员的生命周期摊在 Team SessionEvent 流里——成员
 
 **第二句：耐久权威在 sidecar，不在事件流。**`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:58` 与 `:1207`（binding authority 落在 TeamDomain 的 `SessionBinding`）是同一条线的两端：Team 自己的状态由 TeamDomain 承载，宿主的事件词汇只描述宿主自己的事。
 
-**第三句：禁止新增 Team-specific DSH SessionEvent 词汇。**`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:60` 是一句禁令，不是建议。配套的 `:1028-1030` 解释了为什么控制面必须独立于 DSH SessionEvent：控制面的语义（approval、intervention、escalation）在宿主的 session 事件词汇里没有对应物，硬塞进去就等于把 Team 语义借宿主的词说，一旦宿主改词就全错。
+**第三句：禁止新增 Team-specific DSH SessionEvent 词汇。**`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:60` 是一句禁令，不是建议。理由在 `:1030-1044`：Team 专有事件词汇会顺链渗进 `core known-events/types`、session persistence generators、Chat/Trajectory 特殊集成与生成型文档目录，最后与 upstream 耦合，和 0-core 目标直接冲突；该节因此把分工定成「Team control plane -> TeamDomain，Agent first-person execution -> native DSH Session」。宿主的 session 事件词汇里没有 approval / intervention / escalation 的对等物（intervention 的动作集见 `packages/remote/src/contracts/params.ts:2472-2477`），硬塞就等于借宿主的词说 Team 的事，一旦宿主改词就全错。
 
 还有一条元规则，它后来成了整个仓库的宪法级约束：`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:86`——「不得先打临时 core patch 再『以后清理』」。这句话此后的形态是一组规则：2026-12-09 之前写作口号「`CORE PATCH BUDGET = 0`」加 `CORE_SEAM_BLOCKER`，之后写作 R1–R3 加 `CORE_SEAM_BLOCKER`（退役理由见 `10-constraints.md` §2.1）；两种写法下，任何需要改 upstream 源码才能落地的路径都是**阻塞**，不是待办。
 
-包结构也是这一天冻的。`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:741` 把 9 个包（`contracts / domain / storage / runtime / tools / remote / client / legacy / testkit`）与它们的归属一次钉死：policy / compatibility / Blueprint 归 `packages/domain/**`，TeamDomain 归 `packages/storage/**`，Binder / Activation / Projection 归 `packages/runtime/**`。这条规则的价值不在于"分了 9 个包"，而在于**它规定了什么东西该出现在哪个包里**，从而让后面每个阶段都能问一句"这个新概念归谁"。
+包结构也是这一天冻的。`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:741` 把 9 个包（`contracts / domain / storage / runtime / tools / remote / client / legacy / testkit`）与它们的归属一次钉死：policy / compatibility / Blueprint 归 `packages/domain/**`，TeamDomain 归 `packages/storage/**`，Binder / Activation / Projection 归 `packages/runtime/**`。这条规则的价值不在于"分了 9 个包"，而在于**它规定了什么东西该出现在哪个包里**，从而让后面每个阶段都能问一句"这个新概念归谁"。**当前裁决**：包边界不止"归谁"，还包括每个包**不许装什么**——`packages/contracts` 只放跨 host/client/package 的稳定 serializable contracts（IDs / DTOs / remote request-response / error codes / schema version constants / projection DTO / compatibility DTO），并显式禁止 business state mutation、Cordis service implementation、storage implementation 与 React（开发计划:1356-1374）；`packages/tools` 只调用 Runtime public façade，禁止直写 TeamDomain 表、直接创建 Agent、窥探 DSH 私有状态（开发计划:1460-1468）；`packages/legacy` 只做识别与导入（`.dsh/teammates` → `LegacyWorkspaceTeamBlueprint`、公开数据允许范围内的只读元数据、旧配置导入助手），**不承载 live runtime**（开发计划:1522-1530）。这三条在 2026-12-09 的权威序改写中未被任何更晚决策显式废止，因此仍然 binding；被取代的是「包边界只用来回答归属」这一早期读法，不是这三条本身。
 
 ### 2.3 为什么被后段改写
 
@@ -103,7 +103,7 @@ legacy 把团队成员的生命周期摊在 Team SessionEvent 流里——成员
 
 > 「**Frozen means the runtime AUTHORITY no longer changes — it is NOT an OS file read-only bit that guarantees the user cannot edit the file.**」
 
-紧接着三条后果（`docs/blueprint-authoring.md:57-71`）：外部编辑一个已冻结的文件**不改变任何 Team 或运行时权威**，registry 的冻结副本继续服务所有已绑定 Team；同一 revision 的重复保存**永远不能改变**已绑定 Team 的快照，因为 `(blueprintId, revision)` 这个身份的那一行已经存在且是权威；要改一个活着的 Team 的蓝图，只能写一个**新 revision**（新身份）并绑到新的 TeamSession，老 Team 保留它自己的冻结快照。
+紧接着三条后果（`docs/blueprint-authoring.md:58-71`）：外部编辑一个已冻结的文件**不改变任何 Team 或运行时权威**，registry 的冻结副本继续服务所有已绑定 Team；同一 revision 的重复保存**永远不能改变**已绑定 Team 的快照，因为 `(blueprintId, revision)` 这个身份的那一行已经存在且是权威；要改一个活着的 Team 的蓝图，只能写一个**新 revision**（新身份）并绑到新的 TeamSession，老 Team 保留它自己的冻结快照。
 
 这条设计在阶段一的语境里只是"把绑定做实"，但它在后面三个阶段的每一次改写中都充当了地基：阶段三讨论"哪一版文档的语义适用"时，前提是"绑定的那一行不会变"（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1080` 里"冷恢复解析绑定的 Blueprint"就是这个 registry 行）；阶段四讨论"`memberIoCeilings` 什么时候生效"时，前提同样如此（`docs/BLUEPRINT-VERSIONS.md:38` 说受治理的 realm 从 `memberIoCeilings` 编译每个 Member 的 ceiling）。**如果冻结是"文件只读位"，那么每一次外部编辑都会静默改写一个正在运行的团队的上界；把冻结做成身份，才让后面所有"编译期"的说法有意义。**
 
@@ -186,7 +186,7 @@ legacy 把团队成员的生命周期摊在 Team SessionEvent 流里——成员
 
 答案是一整套，可以拆成八件，每件都有原文：
 
-**第一件：版本窗口一次收紧到 v3 一档。**`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:58` 就一行：`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`。同节的 `:60-70` 立刻补上三态语义，防止读者把"不支持"读成"拒绝一切"：不支持但身份可解析 = `migration-required`，完全解析不了 = `rejected`。
+**第一件：版本窗口一次收紧到 v3 一档。**`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:58` 就一行：`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`。同节的 `:61-70` 立刻补上三态语义，防止读者把"不支持"读成"拒绝一切"：不支持但身份可解析 = `migration-required`，完全解析不了 = `rejected`。
 
 同节还把三个平面并列钉死，并给了一句判据：「**Three planes, and they never merge into one sentence.** Any wording that lets a reader re-merge them is a defect in this document, not an ambiguity to resolve」——宿主/插件启动（降级启动）、某个 Team 的启动或冷恢复（零 agent 创建地拒绝）、catalog 与迁移面（仍然列出）。三个平面的分离不是措辞洁癖，是因为合并之后会出现"因为宿主能启，所以老 Team 也能启"这种把两种后果搅成一团的推理。
 
@@ -248,7 +248,7 @@ adding a matching rule cannot increase the effective ceiling
 
 阶段三是整套文档里"自我撤回"最密集的地方。把它单独抽出来，是因为撤回的**写法**比撤回的内容更有借鉴价值：每一次撤回都保留了被撤回的原文，并写明撤回依据。
 
-**撤回一：`minimumAuthority` 这个词被划掉。**`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:780`（A1-4）早期版本里，"无匹配规则 = 不收窄"的论证引用了一个叫 `minimumAuthority` 的量；到 `:861-863`（A3-1）被明确处理：「**The dangling term "minimumAuthority" of the matched permission rule in A1-4 is struck**：it names no field in any schema and has zero code references; no such field may be introduced」。理由不是它算错了，是**它指向的东西不存在**——一个在所有 schema 里都没有对应字段、代码里零引用的概念，在文档里承担了推导职责。这条撤回的标准很高：不是"我们改主意了"，是"这个词没有指称"。
+**撤回一：`minimumAuthority` 这个词被划掉。**`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:780`（A1-4）早期版本里，"无匹配规则 = 不收窄"的论证引用了一个叫 `minimumAuthority` 的量；到 `:862-863`（A3-2）被明确处理：「**The dangling term "minimumAuthority" of the matched permission rule in A1-4 is struck**：it names no field in any schema and has zero code references; no such field may be introduced」。理由不是它算错了，是**它指向的东西不存在**——一个在所有 schema 里都没有对应字段、代码里零引用的概念，在文档里承担了推导职责。这条撤回的标准很高：不是"我们改主意了"，是"这个词没有指称"。
 
 **撤回二：A2-6 的"载体选择文档"被作废。**`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:825` 的标题就写着「A2-6 Whose basis (**RETIRED as to document selection** — see A3-1)」，正文只留规范化部分（用受益成员的 workspace basis，不用发起者的），把"受益人的载体决定哪份上界文档适用"这一条撤回。撤回依据在 `:859`（A3-1）：如果照字面实现，当一个 Human User 批准一个 member 的 ask 时，Alpha.3 的载体就是目标 basis 上求值的 mutation envelope，于是**硬上界在恰恰需要它的那类批准里从未被查询过**——「voiding the hard ceiling for exactly the approvals A1-4 preserved it for」。这句是整份 ADR 最锋利的一句：一个看起来只是"选择依据"的条款，实际效果是让一条保护在它最重要的场景里静默失效。
 
@@ -325,7 +325,7 @@ approvedWithinCeiling: unknown; // existing Alpha.4 call-scoped grant, never a c
 
 **来源二：Alpha.6 的假设被证伪。**`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:12` 的标题就叫「背景：被证伪的假设」。原文把被证伪的东西写得很具体：首轮 P-AUTH 只验证了 Control 角色闭集接缝，于是以为"一个 case-scoped 谓词即可走完同一账本与 guard"；2026-11-02 的完整 PA 链实验推翻了这个想法。`:45` 给根因下判断：「根因不是"少一个 if"，而是模型把"Principal 的真实身份"与"该 Principal 在当前作用域内的有效能力"混为一谈。」
 
-于是答案改成两个概念分离：**Principal** 是真实调用者（Officer 在一切 durable decision、事件与日志里仍是 `{kind:'instance', instanceId, role:'member'}`，不许伪造 Leader 身份），**ReviewCapability** 是在当前 Case/leg/准确操作作用域内真实 Principal 可行使的有效审批能力，可以源于原生身份，也可以源于冻结 Blueprint 的静态委托（`:52-55`）。`:59-61` 要求判定收敛为唯一静态策略来源——绑定的 Blueprint 的 `reviewRouting`，并禁止 RoutingStrategy 与 Evaluator 各写一份匹配逻辑：「RoutingStrategy 只选择接收者，Evaluator 负责授权，两者可以共用判定但不得互相冒充权威」。
+于是答案改成两个概念分离：**Principal** 是真实调用者（Officer 在一切 durable decision、事件与日志里仍是 `{kind:'instance', instanceId, role:'member'}`，不许伪造 Leader 身份），**ReviewCapability** 是在当前 Case/leg/准确操作作用域内真实 Principal 可行使的有效审批能力，可以源于原生身份，也可以源于冻结 Blueprint 的静态委托（`:53-55`）。`:59-61` 要求判定收敛为唯一静态策略来源——绑定的 Blueprint 的 `reviewRouting`，并禁止 RoutingStrategy 与 Evaluator 各写一份匹配逻辑：「RoutingStrategy 只选择接收者，Evaluator 负责授权，两者可以共用判定但不得互相冒充权威」。
 
 **第三处改写更值得记：改写的改写。**`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:34` 有一条 2026-11-13 的后继注记（issue #756），标题自称「只退役表述、不改机制」。它退掉的是 Alpha.6 落地前那张源码事实表里的一句绝对化表述——"Member 永远不是 resolver"。退役的理由不是它当时写错了，而是它是**实现简写**，不是冻结语义的原文：`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:36-38` 给出后继规则——裁决权威按 scope 归属，被禁止的是执行者裁决自己的操作，leg 转交 Leader 后原 Officer 不再可裁决。
 
@@ -344,7 +344,7 @@ Alpha.6 的新模型里有一处区分值得单独抄下来，因为它是这套
 1. **两轴公式本身。**`EffectiveIo(member,tool,call) ⊆ MemberCeiling(member) ∩ ToolRestriction(member,tool)` 出现在三个不同层级的文档里（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:27-28`、`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:11-37`、`docs/plans/memo/alpha5-sandbox-first-20261101/TOOL-ADOPTION-MATRIX.md:5`），这本身是它稳定下来的证据。
 2. **两平面并列。**Service 与 OS 两条路径永不合并成一句，这条比任何单条规则都长寿。
 3. **fail-closed 与 ENV_BLOCK≠PASS。**`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:51`（A5-FALLBACK-01）规定 Member、调用、策略代际、Trusted Binding 或所需 provider 不可验证、OS 后端不可用或单次扩权无法隔离时，对**声称受限**的路径 fail closed；不得改用未受限上游 provider、不得先执行后拒绝、不得把一次性权限留给下一次调用、不得自动重放可能已产生副作用的操作。
-4. **五阶段实施骨架。**`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:1` 是"五阶段可执行开发计划"，P1 基础体系与可装配后端（`:55`）、P2 每路径代表工具（`:180`）、P3 原生工具逐项接入（`:204`）……`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:147` 的收口语句把它定死：「架构 PoC 到此结束；未覆盖项直接归入实施 Gate，除非发现足以推翻通用执行接缝的新事实，否则不得另立广域 PoC。」
+4. **五阶段实施骨架。**`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:1` 是"五阶段可执行开发计划"，P1 基础体系与可装配后端（`:56`）、P2 每路径代表工具（`:180`）、P3 原生工具逐项接入（`:204`）……`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:147` 的收口语句把它定死：「架构 PoC 到此结束；未覆盖项直接归入实施 Gate，除非发现足以推翻通用执行接缝的新事实，否则不得另立广域 PoC。」
 5. **不新建第二套治理。**`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:33` 的"不建立第二个 GrantStore"与 `docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:98` 的禁令是同一件事的两个方向：为复用旧资产而重新引入 `EffectSet`、`FamilyAssembly` 默认接入、第二策略编译器或第二权威指针，「一律禁止——那正是"为了复用旧资产而破坏新架构"的第二次失败」。
 
 ### 5.5 形状层为什么在这一阶段才出现
@@ -387,7 +387,7 @@ Alpha.6 的新模型里有一处区分值得单独抄下来，因为它是这套
 
 这张表的设计价值在于它把"两种机制"从口号变成了五个有归属的模块，并且每个模块都能对回包归属规则：编译与绑定归 runtime，身份登记归工具侧，两条执行路径各有一个模块——这与 `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:741` 冻结的归属规则同构。
 
-门禁侧也同样成形。`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:84`（§5）是 fork 的维护契约，`:105`（§7）是验收与测试层级，`:116`（§8）是严格上线范围。收口边界写在 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:147`：架构 PoC 到此结束，未覆盖项直接归入实施 Gate，除非出现足以推翻通用执行接缝的新事实，否则不得另立广域 PoC。
+门禁侧也同样成形。`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:84`（§5）是 fork 的维护契约，`:106`（§7）是验收与测试层级，`:116`（§8）是严格上线范围。收口边界写在 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:147`：架构 PoC 到此结束，未覆盖项直接归入实施 Gate，除非出现足以推翻通用执行接缝的新事实，否则不得另立广域 PoC。
 
 ## §6 三个转折点
 
@@ -482,21 +482,21 @@ Alpha.6 的新模型里有一处区分值得单独抄下来，因为它是这套
 
 四阶段里每一次重大改写，触发点都是"一条在文档里自洽的推理，在真实调用点或真实实验上不成立"。**这套设计的主线因此不是论点史，而是判据史。**
 
-## §8 并列而未统一的判断
+## §8 三处「正文并存、结论已定」的判断
 
-以下三处，前一代与后一代的说法**并列存在**，本卷不做统一，也不裁决谁对。按代际标注，读者自行引用。
+这三处都是前一代与后一代的说法同时留在正文里，读的人容易按"哪份方便"挑一份。结论都能由更晚的条款唯一推出，因此它们是**已结案**，不是并列待裁；下面逐处给出当期裁决、依据，以及它取代了哪句话。被取代的句子继续留在原文件里——这套文档靠 amend 与 Global Precedence 撤回，不靠删除，所以"文件里还有旧话"不等于"旧话还有效"。
 
-**第一处：v1/v2 兼容窗口的宽度。**`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1094`（§25.7，A2 修正案）写 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [1, 2, 3]`，并要求 v1/v2 投影做字节同一性 pin；同一份 spec 的 `:1080`（§24.8）规定切换点是 `[3]`，且类型也要收到 `3`。两段在同一次修订里都在，前者是过程态（PR1–PR6 期间保留旧语义），后者是终态。今天的运行集是 `[3, 4, 5]`（`packages/domain/blueprint/src/schema.ts:95`）。三句话都对，各自属于各自的时点——本卷把三个时点并列写出，不取其一。
+**第一处：v1/v2 兼容窗口的宽度。当期裁决 = 支持集只有 3/4/5，v1/v2 不再被接受。** 依据是代码常量 `packages/domain/blueprint/src/schema.ts:95`（`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3, 4, 5]`）与设计集 `21-blueprint-language.md`（解析 5 → 4 → 3 → v1/v2/v3 字段表，v1/v2 只作为**历史文档的解析分支**存在）。被取代的是 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:1094`（§25.7，A2 修正案）的 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [1, 2, 3]` 与它要求对 v1/v2 投影做字节同一性 pin——那是 A2 时点的写死值，此后切点先收到 `[3]`（同文件 `:1080`，§24.8），再扩到 3/4/5。`21` 保留的"v1/v2 文档哈希逐字节不变"是**旧文档的可解析性**要求，不是"v1/v2 仍在支持集里"。
 
-**第二处：exec 双闸的处置。**`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:865`（A3-4）裁决"信封无 shell 规则即不收窄"并接受该残余；`:913`（A5-4）把整段撤回，理由是这条会反转生产行为。按该 ADR 自己声明的优先级（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:846` 的 Global Precedence，A5 > A4 > A3 > A2 > A1 > 正文），后者有效。但**前者仍然留在文件里，没有被删除**——这是这套文档体系的一个特征：撤回靠优先级声明与 amend，不靠抹掉。读的人必须知道自己在读哪一层。
+**第二处：exec 双闸的处置。当期裁决 = 双闸按今天的行为原样保留，不做"按缺失收窄"。** `docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:913`（A5-4）明确撤回 A3-4 的 narrowing-by-absence 及其已接受残余，理由是这样会反转生产行为；按该 ADR 自己声明的优先级（同文件 `:846` 的 Global Precedence，A5 > A4 > A3 > A2 > A1 > 正文），A5-4 有效。被取代的是 `:865`（A3-4）的"信封无 shell 规则即不收窄"。**前者仍留在文件里、没有被删除**——这是这套文档体系的一个特征：撤回靠优先级声明与 amend，不靠抹掉；读的人必须知道自己在读哪一层。
 
-**第三处：Alpha.6 里"Member 能不能裁决"。**`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:34-43`（2026-11-13，issue #756）明确"Member 永远不是 resolver"是落地前的实现简写、不是冻结原文，后继规则改成按 scope 归属、禁止执行者裁决自己的操作。于是同一份 ADR 里并存着两种说法：§1 那张表是"落地前源码事实快照"，§2 之后是"按 scope 归属"。注记自己交代了处置方式：「落地机制未改，仅该绝对化表述退役」。
+**第三处：Alpha.6 里"Member 能不能裁决"。当期裁决 = 按 scope 归属，不按"Member 这个身份"一刀切。** `docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:34-43`（2026-11-13，issue #756）把"Member 永远不是 resolver"判为落地前的实现简写、不是冻结原文，后继规则改成按 scope 归属、禁止执行者裁决自己的操作；登记见 `04-decision-register.md:131`。被取代的正是那句绝对化表述；§1 那张表保留为落地前源码事实快照。凡引用「Member 不能裁决」，都必须回落到**reviewer ≠ reviewed、leg 转移后原 Officer 失去权威**这条按 scope 的裁决，不得再把绝对化表述当冻结原文。
 
 ## §9 本卷点名的空白
 
 只点名，不裁决，不排期；裁定与全表归 `40` / `41`。标记含义按 `docs/design/CANON.md:27-29`：`【设计空白】` 是设计文档没有规定（不是缺陷），`【实现空白】` 是设计有而代码没有（是缺陷）。
 
-- `【设计空白】` **字段形状与执行语义没有同一份载体。**`docs/design/CANON.md:128-129` 直说：alpha.4 spec 写于支持集为 `[3]` 时，今天支持 3/4/5，「因此不存在任何一份文档同时覆盖"字段"与"语义"——这正是 `docs/design/` 要补的东西」。本卷的四个阶段正好解释了它是怎么攒出来的：形状每次都比语义跑得快一点，而快的部分没人回收。
+- `【设计空白】` **字段形状与执行语义没有同一份载体。**`docs/design/CANON.md:115-116` 直说：alpha.4 spec 写于支持集为 `[3]` 时，今天支持 3/4/5，「因此不存在任何一份文档同时覆盖"字段"与"语义"——这正是 `docs/design/` 要补的东西」。本卷的四个阶段正好解释了它是怎么攒出来的：形状每次都比语义跑得快一点，而快的部分没人回收。
 - `【实现空白】` **两套代数的行为差异面未被测试。**`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:823`（A2-4）承认 v1/v2 的 existential 语义与 v3 的 effective-ceiling 语义在 PR7 之前必须并存，而且"The swap is behaviour-visible on live blueprints and is currently untested"。设计已经写清两条代数各自的含义，缺的是"同一个 commit 上两套都对"的证明。
 - `【实现空白】` **OS 侧的一条硬上界在当前环境无法兑现。**`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:139` 记录 Landlock 在本次 WSL2 环境里 `landlock_add_rule` 返回 EBADF，标 `ENV_BLOCK`；`:140` 规定凡策略要求的硬上界不能兑现即 `UNSUPPORTED` / fail closed，可明确支持的 bwrap 子集可以单独认证，但「不可将其宣称为完整 allowlist」。按 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:65` 的词汇，"没测到"、"测了没过"、"证明不会"是三件事，这一项属于第一件，不是第二件。
 - `【实现空白】` **登记的视图尚未实现。**`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:41` 明确：#756 之后**已登记、未实现**的只是"单一角色化 + resolver kind/identity"的全量视图；机制本身已改（裁决权威按 scope 归属），落地入口未变。

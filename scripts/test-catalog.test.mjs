@@ -393,6 +393,13 @@ test('dispatch: the committed parity evidence still describes the resolved set',
     // is collected through the `tests/checks` AREA, so it never moved the union — only that row's
     // count lagged (2 -> 3). It appears here now because the row is re-derived, not maintained by hand.
     'tests/checks/d4-evidence-consistency.test.mjs',
+    // ROUND 233 (2026-12-11): the `doc-standard-gates` leg added in round 232 (ff20a04dc) dispatches
+    // three `tests/doc-standard/` suites from a step that did not exist on the parity base, so its row
+    // has an empty old side. The step is a DECLARED post-base step (asserted below), which is the
+    // whole point: a leg added after the base must be nameable one step at a time, never anonymous.
+    'tests/doc-standard/design-anchors.test.mjs',
+    'tests/doc-standard/md-gates.test.mjs',
+    'tests/doc-standard/translation-pairing.test.mjs',
     'tests/next-host/host-resolution-consistency.test.mjs',
     // B2 (2026-11-16): EIGHT of the ten host-free `tests/s2-authority/` suites ride the
     // SAME tinf-instruments leg (explicit `suites[]`), for the SAME reason as M7-A: a new
@@ -478,6 +485,7 @@ test('dispatch: the committed parity evidence still describes the resolved set',
   assert.deepEqual(Object.keys(POST_BASE_STEPS), [
     'UTE vNext A1 — realm mount + real FS slice + admission (pinned host, absence is RED)',
     'Version-gate verifier controls (node:test leg)',
+    'docs standard gate suites (md wrap/links/refs/budgets + translation pairing — node:test, host-free)',
   ], 'the declared post-base step set is closed and reviewed')
   // The workflow half of the same fact: a workflow that postdates the base may be absent there, and a
   // name that is NOT on this closed list must still refuse rather than be silently treated as empty.

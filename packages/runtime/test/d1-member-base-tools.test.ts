@@ -4,7 +4,8 @@
  * ordinary base tools (the ordinary AgentPreset substrate — file/shell)
  * IN ADDITION to the thirteen team_* tools.
  *
- * Defect (v2, docs/local-issues/team-member-missing-base-tools.md): the
+ * Defect (v2; the field report is catalogued in
+ * `docs/plans/finished/TEAM_D1-D6_REPAIR_PLAN.md`): the
  * member setup registered only the Team tools; every `read`/`exec`/`pwd`
  * call on a member died with `unknown tool` and the member could not do
  * basic work.

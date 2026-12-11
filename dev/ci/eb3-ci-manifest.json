@@ -231,6 +231,21 @@
           ]
         },
         {
+          "id": "docs standard gate suites (verify-md-*, doc refs/budgets, translation pairing — node:test, host-free)",
+          "cmd": [
+            "node",
+            "scripts/dispatch-tests.mjs",
+            "--run",
+            "--leg",
+            "doc-standard-gates"
+          ],
+          "why": "Round 232 (2026-12-09): the documentation standard is enforced by five gate scripts, and the gates themselves are the only thing standing between a green build and a doc corpus nobody re-checks — so their own suites must be collected. Before this leg both suites were UNCOLLECTED_NEW: `tests/doc-standard/md-gates.test.mjs` (wrap/link/ref/budget gates) and `tests/doc-standard/translation-pairing.test.mjs` (structure mirror, section hashes, switcher exemption, LINK_LOCALE line attribution) ran nowhere but the author's shell, and the LINK_LOCALE defect they now pin had shipped in the first version of the gate (a list node's byte offset was overwritten by the list's start number, so the language-switcher exemption could never match and nine false findings were reported against correct documents). Both are node:test and host-free: no ports, no DSH_HOME, no pristine host tree, so they cannot ride a vitest suiteList. The population is declared HERE, once — `areas[]` (the whole directory, collected by the catalog's discovery), so a new `tests/doc-standard` suite joins the leg by existing; an emptied declaration is `CI_LAYER_LEG_NO_SUITES`, a non-tracked file is `CI_SUITE_ABSENT`, and dropping the workflow step is `CI_LAYER_LEG_MISSING`.",
+          "dispatch_id": "doc-standard-gates",
+          "areas": [
+            "tests/doc-standard"
+          ]
+        },
+        {
           "id": "scripts node:test suite (eb3-tool-acceptance law fixtures — host-free)",
           "cmd": [
             "node",

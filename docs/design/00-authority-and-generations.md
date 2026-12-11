@@ -2,7 +2,7 @@
 
 <!-- authority-basis: 2026-12-09 单一时间规则（last decision wins；owner 裁决，规则本身见 `AGENTS.md` §文档权威序） -->
 
-> 本篇承载 `04-decision-register.md` 的 21 条当前裁决：T1 #12、T8 #4–#5、T11 #13、T12 #1–#9 / #15–#17 / #22；第 230 轮补入 4 条：T1 #14、T3 #24、T12 #10、T12 #14。按机制重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 23 条当前裁决：T1 #12、T8 #4–#5、T11 #13、T12 #1–#9 / #13 / #15–#17 / #20 / #22；第 230 轮补入 4 条：T1 #14、T3 #24、T12 #10、T12 #14。按机制重排；逐主题台账是 04 的对应 T 行。
 > **本文已于 2026-12-09 按 owner 裁决改写。** 旧文本的八级／七级载体等级序已废止，本文不再复述它，只保留"它错在哪"的表（§1.6）。现行规则只有一条：**同一主题以最晚出现的那一次决策为准**；`docs/design/` 是本仓唯一的权威设计集。
 
 本文覆盖 Team mode 的**文档权威结构**：2026-12-09 起的单一时间规则与五条判定细节、冲突处理程序、代际三层、当前合同六字段的指针加不可变快照机制、冻结与只追加边界，以及 `docs/design` 各篇接管的职责。逐主题的「当前裁决 + 出处 + 被取代历史版本」台账在 `04-decision-register.md`；本文只写规则与机制，**不复述任何主题的结论**。本文**不覆盖**产品语义、蓝图字段表、权限算式或实现状态——它们分别由 20–30 与 40/41 承担；也不复述 02 的逐文件清单与 03 的否决史。锚点格式为仓库相对路径加行号，行号以 2026-12-09 的树为准（`AGENTS.md` 行号按 PR #892 之后的版本计）。
@@ -23,7 +23,7 @@
 
 | 载体 | 决策长什么样 | 日期取自 |
 | --- | --- | --- |
-| `docs/plans/finished/**` | 里程碑计划里的一节、冻结文档里的旧/新语义对照表 | 文首 dated banner；无 banner 时取归档 commit 的日期 |
+| `docs/plans/finished/**` | 里程碑计划里的一节、冻结文档里的旧/新语义对照表 | 文首 dated banner；无 banner 时取**该决策段落（或整份文件）的引入 commit** 日期，不取「归档搬家」那次 commit |
 | `docs/plans/active/**` | 当期计划里的裁决段 | 计划文首 banner / 该段的引入 commit |
 | `docs/plans/memo/**` | ADR 的 `Status: Accepted` 与决策段 | ADR 头部日期行 |
 | `docs/plans/issue-fix/**` | 复盘结论段 | 计划标题里的日期 |
@@ -58,6 +58,8 @@
 - **当前裁决**：唯一一条陈述句，不带"可能 / 建议 / 待定"；
 - **出处**：`path:line` 或轮次 / PR 编号；
 - **被取代的历史版本**：此前各版本及其当时结论（含被否掉的理由），以及取代它的那条更晚决策。
+
+**规范性词的力度不由本节的条款给出，也不因本节改写而变化**：四档词与它们的汉语形态固定为 MUST→必须、MUST NOT→禁止（同义写法"不得"）、SHOULD→应当、MAY→可以，力度逐字取自 `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:24-27`——MUST 是「违反即属于架构错误；实现不得自行降级」、MUST NOT 是「任何实现均不得采用」、SHOULD 是「默认要求；只有出现经验证的宿主限制时才可调整接线，但不能改变用户可观察语义」、MAY 是「允许的实现或产品扩展，不构成必备语义」（`:20`、`:22`）；2026-12-09 的单一时间规则只回答"同一主题哪一条更晚"，不改写任何一条决策被读出时的力度，"冻结 / final / 语义唯一权威"既不构成排序例外（`:16-18`），也不构成力度例外；被取代的读法是把这四档词当成四份 20260829 文档的专属效力（§1.5 已把它们的定位降为历史基线与证据），四档词自此属于全卷写法，任何一篇使用这四个词时按上表读。
 
 由此产生本集的两层分工：`20`–`30` 按对象与机制讲清"是什么、为什么"；`04-decision-register.md` 按**可判定问题**逐行登记"当前是哪一条"，每行携带决策日期。两者冲突时以 `04` 为准——因为只有它携带日期（`04-decision-register.md` §0.1）。各篇因此必须在篇首标明自己承载哪些登记行（同卷 §7）。
 
@@ -103,7 +105,7 @@
 
 优先级：文首 dated banner → `Status:` / `decided` 行 → 该决策段落的引入 commit → 合并 PR 的 `merged_at`。四种都**不**给出"文档最后编辑日期"——编辑日期不是决策日期，把两者混同会让一次排版修正压过一条裁决。
 
-日期还必须落在**决策本身**上，而不是载体上：一份 20261102 的计划若引用了 20260909 的 ADR，被引那条裁决的日期仍是 20260909。`docs/plans/paused/` 的四份 alpha.1 文件正是这种情况——`ADR-001` 的 `Status` 日期是 2026-09-09，之后没有任何显式废止，因此它们不能被断言为已被取代，登记为 OPEN（`04-decision-register.md` §3）。
+日期还必须落在**决策本身**上，而不是载体上：一份 20261102 的计划若引用了 20260909 的 ADR，被引那条裁决的日期仍是 20260909。`docs/plans/paused/` 的四份 alpha.1 文件正是这种情况——`ADR-001` 的 `Status` 日期是 2026-09-09，之后没有任何显式废止，因此它们不能被断言为已被取代；且 20260829 四份的日期早于 2026-09-09，**不可能**取代它们，所以这四份保持 `historical-evidence`，各自结论分别指向 `docs/design/` 的对应当前裁决（结案见 `04-decision-register.md:422`）。
 
 ### 2.3 同日与不可判定
 
@@ -115,12 +117,12 @@
 
 - **台账**：`04-decision-register.md` §2 的逐主题表；判不了的进 §3。
 - **旧处的标注**：只加 superseded 标记与指针，不改写历史正文；冻结与只追加边界见 §5。
-- **冲突理由**：写进台账同行的「被取代的历史版本」列；执行侧的冲突仍按协议记入执行日志（`docs/ROUTER_RULES.md:19`）。
+- **冲突理由**：写进台账同行的「被取代的历史版本」列；执行侧的冲突仍按协议记入执行日志（`docs/ROUTER_RULES.md:29`）。
 - **两条禁令**（`AGENTS.md:45`）：不得按实现便利选一份；不得两处都留着当"两种口径"。
 
 ### 2.5 没有执行器
 
-语义先后没有机器判据。`scripts/doc-checks.mjs` 的检查清单是链接（`:111`）、被引路径（`:189`）、废弃词（`:252`）、契约形状（`:300`）、claim-evidence（`:333`）、id 唯一性（`:363`）、契约锚点（`:390`）、`eb-plan` 引用块（`:429`）与 ratification（`:469`）；`:407` 只决定全量检查的文档集合，`:514` 只按源路径选归属文档。没有一项判"谁更晚"；`checkPlanCitationBlocks` 只判 `eb-plan` 块引用的路径存在性、baseline commit 是否为仓库对象、`phase_id` 是否与镜像冲突（`:429-464`）。
+语义先后没有机器判据。`scripts/doc-checks.mjs` 的检查清单按函数定义行逐条列为：链接 `checkLinks`（`:111`）、被引路径 `checkCitedPaths`（`:189`）、废弃词 `checkDeprecatedTerms`（`:252`）、契约形状 `contractShapeFindings`（`:302`）、claim-evidence `checkClaimsHaveEvidence`（`:335`）、id 唯一性 `checkIdUniqueness`（`:365`）、契约锚点 `checkContractAnchors`（`:392`）、`eb-plan` 引用块 `checkPlanCitationBlocks`（`:431`）与 ratification `checkRatification`（`:471`）；`allDocsForFullCheck`（`:409`）只决定全量检查的文档集合，`selectOwningDocs`（`:674`）只按源路径选归属文档。没有一项判"谁更晚"；`checkPlanCitationBlocks` 只判 `eb-plan` 块引用的路径存在性、baseline commit 是否为仓库对象、`phase_id` 是否与镜像冲突（`:431-467`）。
 
 因此裁决的可靠性来自评审与台账，不来自门禁。台账能查的是"每行有没有出处"，查不了"这行是不是最晚"——后者只能靠人把日期写进行里。
 
@@ -130,13 +132,15 @@
 
 - **协议侧**：`docs/ROUTER_RULES.md` 只规定四件事（`docs/ROUTER_RULES.md:7-8`）；其 §0 是**范围受限**的取代——当期已验收计划自带的执行协议优先于协议默认条款（`docs/ROUTER_RULES.md:37`、`:41`），未被计划覆盖处继续适用（`:49`），红线与 R1–R3 不被取代（`:47`）。
 - **测试侧**：`docs/TEST_METHODS.md` 约束测试用哪棵树、DSH_HOME 放哪里、端口族、测试后必须复核什么；它不放宽上层约束，也不生产产品语义。
-- **legacy 侧**：legacy 代码与 `docs/migration/` 是证据与参考，不是需求来源；legacy Team SessionEvent 词汇不得成为 Team mode 的对象模型权威（`AGENTS.md:76` 红线）。
+- **legacy 侧**：legacy 代码与 `docs/migration/` 是证据与参考，不是需求来源；legacy Team SessionEvent 词汇不得成为 Team mode 的对象模型权威（`AGENTS.md:80` 红线）。
 
 ---
 
 执行协议文档的边界要说全：TaskDoc 只细化谁做、何时做、如何隔离、如何审查、何时可合并，不重新定义产品语义。
 其冻结执行纪律（9 包边界、shadow 审查独立性、一轮 WIP、`LOCKED_SURFACE`、一任务一分支一 worktree 一写者、Gate 后禁 rewrite history）属协议层内容。
 （`04` §2 `T12 #10` 行出处：冻结任务分包 `:14`、`:335-361`）
+
+TaskDoc 里有一批内容本设计集**有意不接管**，理由是它们规定"一次任务怎么走"而不是"产品是什么"，写进设计集会随执行协议变动而变成产品语义：`TaskPacket` 标准与 `TaskResult` / `ReviewResult` 形状（冻结任务分包 §4，`:362-449`）、R0–R5 审查层级（§7，`:539-600`）、「Reviewer 不修代码」（§14.1，`:2223-2232`）、主 Agent 的 merge policy（§20，`:2425-2468`）、测试证据规范（§21，`:2469-2497`）。本集只保留它们**约束产物**的那一面并已落成裁决：reviewer 与被审对象必须是不同实例（`26-lifecycle-and-control.md` §6.6），合并纪律里的「Gate 后禁 rewrite history」归协议层（`AGENTS.md` git 纪律）。要执行一次任务时，机械规程按 `docs/ROUTER_RULES.md` §0 的「当期计划优先」取用，不回来这里找。
 
 ## 3. 代际三层
 
@@ -164,7 +168,7 @@
 - **pre-alpha3**：`docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:1-3`（把 governance / policy / compatibility / MCP / Control / Recovery 收敛为单一 authority graph）、同目录 `dsh-agent-team-pre-alpha3-refactor-plan.md`、`dsh-agent-team-pre-alpha3-grilling-ADR.md`。
 - **alpha2 能力补完**：`docs/plans/finished/dsh-agent-team-alpha2-capability-completion-plan.md:1-8`（Capability Completion / Static Authorization Closure），以及同目录的 hardening 与 permission-boundary 两份补充计划。
 - **alpha4 硬治理**：`docs/plans/active/alpha4-permission-governance/` 三份——`ADR-alpha4-hard-governance.md:3-5`（Status: Accepted，2026-10-07，三轮 review）、`alpha4-permission-governance-spec.md`、`alpha4-implementation-plan.md:5-12`（目标、架构、spec/ADR 指针）。
-- **alpha5 沙箱优先**：`docs/plans/memo/alpha5-sandbox-first-20261101/` 的五份设计正本（ADR / ARCHITECTURE / IMPLEMENTATION-PLAN / TOOL-ADOPTION-MATRIX / TRANSITION-PLAN），加 `docs/plans/active/alpha5-sandbox-first/` 的 18 份执行文件（`CANON.md:95-96`；目录实测同数）。
+- **alpha5 沙箱优先**：`docs/plans/memo/alpha5-sandbox-first-20261101/` 的五份设计正本（ADR / ARCHITECTURE / IMPLEMENTATION-PLAN / TOOL-ADOPTION-MATRIX / TRANSITION-PLAN），加 `docs/plans/active/alpha5-sandbox-first/` 的 18 份执行文件（`CANON.md:99-101`；目录实测同数）。
 - **alpha6 评审分离**：`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:3-6`（ACCEPTED，2026-11-03，只定契约与数据流）。
 
 **它能决定：** 每一代**新增**的语义裁决。v3 把两份权威上界变成必填并给出统一 `{rules}` 文法（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:71-118`）；v4 引入 per-tool 执行面 `toolBindings` 族，并确立「新族只 parse/hash、I/O 执行另轮」的分层（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`、`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:21`），per-Member ceiling 载体在同轮计划里另按「最少新增字段」裁决（同计划 `:69`）；v5 引入唯一静态评审策略源 `reviewRouting`（`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:61`）。计划层还决定该代的阶段约束、验收门与执行顺序（`docs/ROUTER_RULES.md:41`）。
@@ -184,7 +188,7 @@
 
 **它能决定：** 今天合法的形状与版本选择；作者流程（stage / validate-save / refresh）；闭合字段集与示例；哪一代是推荐版本。它能决定「什么能通过解析」，这是作者与工具的直接依据。
 
-**它不能决定：** 为什么某项语义如此。形状层没有 ADR 权威：`memberIoCeilings` 的权威链是计划层一句「最少作者字段和映射」（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`，该计划全文不出现 `memberIoCeilings`）→ 代码定义键名与形状（`packages/domain/blueprint/src/blueprint-v4.ts:87-97`）→ 作者文档追认（`docs/BLUEPRINT-VERSIONS.md:38`、`.agents/skills/team-blueprint-authoring/SKILL.md:90`）；把 `VERSIONS`/`SKILL` 当作「设计已裁决」的引用会把事后追认误当事前授权。形状层也不能改写任何裁决；它与代码同为**现行形状的证据**，而代码不是设计（`CANON.md:25`）。
+**它不能决定：** 为什么某项语义如此。形状层没有 ADR 权威：`memberIoCeilings` 的权威链是计划层一句「最少作者字段和映射」（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`，该计划全文不出现 `memberIoCeilings`）→ 代码定义键名与形状（`packages/domain/blueprint/src/blueprint-v4.ts:87-97`）→ 作者文档追认（`docs/BLUEPRINT-VERSIONS.md:38`、`.agents/skills/team-blueprint-authoring/SKILL.md:90`）；把 `VERSIONS`/`SKILL` 当作「设计已裁决」的引用会把事后追认误当事前授权。形状层也不能改写任何裁决；它与代码同为**现行形状的证据**，而代码不是设计（`CANON.md:93`）。
 
 ### 3.4 关键事实：不存在一份文档同时覆盖字段与语义
 
@@ -195,7 +199,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 由此得到本文要立的关键事实：**不存在任何一份文档同时覆盖「字段」与「语义」。**
 
 - 历史基线层只有**类别**：`Architecture:13-14` 规定语义范围，但不给键名；`Architecture:350-360` 的蓝图层清单逐行是类别（`PolicyState definitions (optional)`、`Team-owned ordinary capability policy`），不是键名表。
-- 阶段设计层只有**增量裁决**：alpha4 spec/ADR 覆盖两份权威文档（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:71-118`、`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:11-30`），v4 与 v5 的 ADR 只覆盖新增族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`、`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:61`）。
+- 阶段设计层只有**增量裁决**：alpha4 spec/ADR 覆盖两份权威文档（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:71-118`、`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:12-30`），v4 与 v5 的 ADR 只覆盖新增族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`、`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:61`）。
 - 形状层只有**现行合法形状**：`BLUEPRINT-VERSIONS.md` 给版本选择，`SKILL.md` 给闭合字段与示例，二者都不回答语义「为什么」。
 
 完整描述设计中的产品行为，最小引用集是「三层五份」：历史基线层（`Architecture:350-360`）、阶段设计层按族分工（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:71-118`、`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`、`docs/plans/memo/alpha6-review-separation/ADR-alpha6-review-capability-20261103.md:61`）、形状层（`docs/BLUEPRINT-VERSIONS.md:37-39`、`.agents/skills/team-blueprint-authoring/SKILL.md:80-91`）；且 `memberIoCeilings`、`teamRequirements`、`policyStates`、`capabilityPolicy`、`assurance` 这五项的三条腿分散在不同文件——`memberIoCeilings` 的设计句在 `docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`、键名与闭合表在 `packages/domain/blueprint/src/blueprint-v4.ts:87-97`；`assurance` 的设计要求在 `docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:52-54`、代码只收两键（`packages/domain/blueprint/src/blueprint-v4.ts:123`）；`teamRequirements` 的语义在 `docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:725-757`、键名在 `packages/domain/blueprint/src/schema.ts:394-397`；`policyStates` 与 `capabilityPolicy` 在冻结架构里只有类别（`Architecture:350-360`），条目形状分别在 `packages/domain/blueprint/src/schema.ts:431` 与 `packages/domain/blueprint/src/validate.ts:1671-1696`（决策值闭合于 `schema.ts:460`）。没有一份文档能一次给出「设计裁决 + 精确形状 + 示例」三件套。`memberIoCeilings` 就是其中一例：族名与条目闭合表只定义在 `packages/domain/blueprint/src/blueprint-v4.ts:87-97`，正式 v4 Schema ADR 只承认 `toolBindings` 一族（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:50-52`，全文不出现 `memberIoCeilings`）。
@@ -222,7 +226,7 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 ### 4.2 不可变快照
 
-`snapshot_version` 是唯一变成路径组件的指针值，拼接为 `dev/engineering/authority-snapshots/<version>.json`（`scripts/current-authority.mjs:93-96`）。当前目录有六份快照：`as20261025r1`、`as20261026r1`、`as20261102r1`、`as20261105r1`、`as20261105r2`、`as20261109r1`（目录实测；`CANON.md:63` 记录同一事实：6 份，当前指针 `as20261109r1`）。
+`snapshot_version` 是唯一变成路径组件的指针值，拼接为 `dev/engineering/authority-snapshots/<version>.json`（`scripts/current-authority.mjs:93-96`）。当前目录有六份快照：`as20261025r1`、`as20261026r1`、`as20261102r1`、`as20261105r1`、`as20261105r2`、`as20261109r1`（目录实测；`CANON.md:67` 记录同一事实：6 份，当前指针 `as20261109r1`）。
 
 一份快照的字段形状可以直接从当前快照读出（`dev/engineering/authority-snapshots/as20261109r1.json:1`）：`schema_version`、`snapshot_version`、`supersedes`、`authored_from`、`published_by`、`published_utc`、`content_digest`、`current_phase_statement`，以及 `current_contract` 下的六字段。当前快照自述 `supersedes: as20261105r2`，`authored_from: previous-snapshot:as20261105r2@e78bfd8af...`，`published_by: main agent: owner ruling D7 (2026-11-09)`，`published_utc: 2026-11-10T14:00:12Z`；六字段的 `baseline` 是 `cb2e41483af8447700fb3c2a25c2686705320692`，`active_plan` 指向 `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`。
 
@@ -288,11 +292,11 @@ Alpha.4 spec 写于只支持 v3 的时点：`docs/plans/active/alpha4-permission
 
 性质：已完成/已关闭计划与指南归档，只追加历史，不再作为当期需求来源；20260829 四份、G8 审计报告、P8-S 收束计划现居此目录，四份自 2026-12-09 起是**历史基线 + 证据**（`AGENTS.md:43`），不再是语义权威。它们的正文只追加、不改写（`AGENTS.md:45`）。
 
-理由：历史证据必须稳定，否则任何后续计划都能通过「归档时顺手改写」改写历史。`docs/ROUTER_RULES.md:27` 记录四份文档三次搬迁并保留当时的路径留痕，即**目录位置可变、字节不可变**（该行原句「语义、冻结地位与冲突裁决顺序均不变」中的「冻结地位 / 裁决顺序」已按 2026-12-09 裁决失效）。`dev/engineering/README.md:64-76` 还记录了一次冷读缺陷：早前一条「四份文档不在提交历史里」的断言是错的，错因是搜索了搬移前的 `paused/` 路径；该段同时给出纠错原则「a claim of absence must name the paths actually searched」。这说明 finished 的边界同时承担「路径解析正确性」的证据责任。
+理由：历史证据必须稳定，否则任何后续计划都能通过「归档时顺手改写」改写历史。`docs/ROUTER_RULES.md:27` 记录四份文档三次搬迁并保留当时的路径留痕，即**目录位置可变、字节不可变**（该行原句「语义、冻结地位与冲突裁决顺序均不变」中的「冻结地位 / 裁决顺序」已按 2026-12-09 裁决失效）。`dev/engineering/README.md:65-76` 还记录了一次冷读缺陷：早前一条「四份文档不在提交历史里」的断言是错的，错因是搜索了搬移前的 `paused/` 路径；该段同时给出纠错原则「a claim of absence must name the paths actually searched」。这说明 finished 的边界同时承担「路径解析正确性」的证据责任。
 
 ### 5.2 `docs/plans/memo/**`
 
-性质：阶段设计/选型 memo 集（tracked）；现期是 `alpha5-sandbox-first-20261101/` 的五份设计正本，`AGENTS.md:56` 要求各文件顶部带 dated banner；当前五份正本中仅 ARCHITECTURE 带日期（标题 `2026-11-03`）。目录里实有 8 份 `.md`：五份正本加三份历史件（`docs/plans/memo/alpha5-sandbox-first-20261101/DELTA-POC-AFTER-B2R.md:40`、`docs/plans/memo/alpha5-sandbox-first-20261101/FORK-POC-RESOLUTION-PROPOSAL.md:1`、`docs/plans/memo/alpha5-sandbox-first-20261101/POC-PLAN.md:24` 均自述归档/历史地位）。
+性质：阶段设计/选型 memo 集（tracked）；现期是 `alpha5-sandbox-first-20261101/` 的五份设计正本，`AGENTS.md:60` 要求各文件顶部带 dated banner；当前五份正本中三份带日期（ARCHITECTURE 在标题写 `2026-11-03`，ADR 与 IMPLEMENTATION-PLAN 各在 banner 写同日 `2026-11-03`），TOOL-ADOPTION-MATRIX 与 TRANSITION-PLAN 没有 dated banner——它们的决策日期只能取合并轮次（PR #531）与正文自述的裁决日（`TRANSITION-PLAN.md:7` 记 2026-11-02 用户产品裁决），不能按 banner 排序。目录里实有 8 份 `.md`：五份正本加三份历史件（`docs/plans/memo/alpha5-sandbox-first-20261101/DELTA-POC-AFTER-B2R.md:40`、`docs/plans/memo/alpha5-sandbox-first-20261101/FORK-POC-RESOLUTION-PROPOSAL.md:1`、`docs/plans/memo/alpha5-sandbox-first-20261101/POC-PLAN.md:24` 均自述归档/历史地位）。
 
 理由：memo 是**设计需求正本**，但不是运行时权威。alpha5 的 ADR 自述 DRAFT DESIGN、未成为运行时权威，且「不是当前机器 Authority 或 `registry.yaml` 的替代品」（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:3-5`、`:18`）。dated banner 的作用是把「哪一版设计、哪一天」固定在文件顶部，避免 memo 被当成持续更新的权威。
 
@@ -300,21 +304,21 @@ memo 在旧序里没有级位，这也是 2026-12-09 改写要解决的问题之
 
 ### 5.3 `docs/plans/active/**`
 
-性质：当期执行计划；用户/主 Agent 产物，禁 worker 改动；阶段完成即移入 finished（`AGENTS.md:55`）。当前 `alpha5-sandbox-first/` 的三份当前态文件是 `current-implementation-plan.md`、`ALPHA5-SANDBOX-BACKLOG.md`、`TOOL-ACCEPTANCE-MATRIX.md`（`AGENTS.md:55`、`current-implementation-plan.md:10-11`）。
+性质：当期执行计划；用户/主 Agent 产物，禁 worker 改动；阶段完成即移入 finished（`AGENTS.md:59`）。当前 `alpha5-sandbox-first/` 的三份当前态文件是 `current-implementation-plan.md`、`ALPHA5-SANDBOX-BACKLOG.md`、`TOOL-ACCEPTANCE-MATRIX.md`（`AGENTS.md:59`、`current-implementation-plan.md:10-11`）。
 
-理由：一个阶段只能有一个可编辑的「当前」，否则执行者会读到两份互相竞争的待办。与六字段机制同构：六字段的唯一可编辑权威是指针（`AGENTS.md:47`），计划层的唯一可编辑当前是 active 入口。禁 worker 改动把写入权收敛到用户/主 Agent，避免 lane 执行者在自己的任务里顺手改写计划；计划缺项的处理是「先补计划文档再执行，不得用口头约定替代」（`docs/ROUTER_RULES.md:39`），这条只有在写入权集中时才可执行。
+理由：一个阶段只能有一个可编辑的「当前」，否则执行者会读到两份互相竞争的待办。与六字段机制同构：六字段的唯一可编辑权威是指针（`AGENTS.md:47`），计划层的唯一可编辑当前是 active 入口。禁 worker 改动把写入权收敛到用户/主 Agent，避免 lane 执行者在自己的任务里顺手改写计划；计划缺项的处理是「先补计划文档再执行，不得用口头约定替代」（`docs/ROUTER_RULES.md:49`），这条只有在写入权集中时才可执行。
 
 ### 5.4 `dev/agent-workflow/SESSION_ROUTER_LOG.md`
 
-性质：只追加执行日志（`AGENTS.md:49`、`AGENTS.md:66`、`AGENTS.md:89`）。协议侧规定主代理维护该日志，至少记录八类事实，且「日志随每轮工作落盘提交，不得只保存在会话记忆中」（`docs/ROUTER_RULES.md:216`、`:227`）；§7 属于 §0 声明「不被取代、全局有效」的条款（`docs/ROUTER_RULES.md:37`）。
+性质：只追加执行日志（`AGENTS.md:49`、`AGENTS.md:70`、`AGENTS.md:93`）。协议侧规定主代理维护该日志，至少记录八类事实，且「日志随每轮工作落盘提交，不得只保存在会话记忆中」（`docs/ROUTER_RULES.md:232-243`）；§7 属于 §0 声明「不被取代、全局有效」的条款（`docs/ROUTER_RULES.md:47`）。
 
-理由：它是逐轮事实的唯一来源之一（`AGENTS.md:49`），也是冲突理由的实际记录载体（`docs/ROUTER_RULES.md:19`）。只追加由前缀法机械执行：base 版本的字节必须是 head 版本的精确前缀；缩小、改写、重排三种都失败（`scripts/check-append-only-log.mjs:14-17`）。失败不是 warn：`missing > 0` 报 `LOG_TRUNCATED_OR_REWRITTEN`，只在最后一行分歧报 `LOG_REORDERED_OR_REWRITTEN`（`:48-58`）；读不到 base/head 是 `refused` 而不是 pass（`:69-88`）。
+理由：它是逐轮事实的唯一来源之一（`AGENTS.md:49`），也是冲突理由的实际记录载体（`docs/ROUTER_RULES.md:29`）。只追加由前缀法机械执行：base 版本的字节必须是 head 版本的精确前缀；缩小、改写、重排三种都失败（`scripts/check-append-only-log.mjs:14-17`）。失败不是 warn：`missing > 0` 报 `LOG_TRUNCATED_OR_REWRITTEN`，只在最后一行分歧报 `LOG_REORDERED_OR_REWRITTEN`（`:48-58`）；读不到 base/head 是 `refused` 而不是 pass（`:69-88`）。
 
 该检查存在的原因是实测事故：两次 squash merge 各自用自身条目替换日志，#800 把 9276 行变成 26 行，#801 把它变成 48 行，且 `state-freshness` 只判最新 heading 与指针一致，因此「保留最新 heading、丢掉旧行」仍能通过（`scripts/check-append-only-log.mjs:3-21`）。自述边界也写在同处：前缀检查只保证保留，不保证新条目为真（`:19-21`）。
 
 ### 5.5 `dev/agent-workflow/evidence/**`
 
-性质：证据目录 `evidence/<task>/`（`AGENTS.md:66`）；测试日志/产物写入这里（`docs/TEST_METHODS.md:57`）。可复用 kit 进 `tests/kits/`，任务专属 kit 留在 `evidence/<task>/` 作为自包含证据（`docs/TEST_METHODS.md:65`）。
+性质：证据目录 `evidence/<task>/`（`AGENTS.md:70`）；测试日志/产物写入这里（`docs/TEST_METHODS.md:57`）。可复用 kit 进 `tests/kits/`，任务专属 kit 留在 `evidence/<task>/` 作为自包含证据（`docs/TEST_METHODS.md:65`）。
 
 理由：证据的功能是「证明某轮发生过什么」，因此它必须能保留当时的原始形状，包括后来被判定为临时标记的词。`docs/CONVENTIONS.md:14-15` 明写临时标记允许出现在 dated comment 与冻结证据中，包括 `dev/agent-workflow/evidence/` 下的文件；`docs/CONVENTIONS.md:87-88` 要求冻结证据「Leave it byte-identical」。这与文档规范化方向相反：文档正文要去标记，证据不去。
 
@@ -341,16 +345,17 @@ memo 在旧序里没有级位，这也是 2026-12-09 改写要解决的问题之
 
 这一节只写职责划分，不写排期或写法。划分依据是 `CANON.md:141-166` 的文档边界矩阵；每篇的「不写什么」与「写什么」同等重要。职责按契约陈述，不按各篇正文的自述反推——判断一篇是否越界，用它自己的标题与锚点去对矩阵，而不是用它承诺自己写了什么。
 
-### 6.1 卷 0：权威与历史（00–03）
+### 6.1 卷 0：权威、历史与产品定义（00–05）
 
 - `README.md`：读法、目录、权威序指针、每篇一句话。它不写任何设计内容；权威序只指向 `AGENTS.md:25-47` 与 `docs/ROUTER_RULES.md:9-18`，不复制条文。
 - `00-authority-and-generations.md`（本文）：单一时间规则与五条判定细节、冲突处理程序、代际三层、六字段指针机制、只追加边界、各篇职责。它不写逐主题裁决（那是 04），不写逐篇摘要（02），不写设计史（01），不写否决理由（03）。
-- `04-decision-register.md`：逐主题（T1–T12）台账——当前裁决 + 出处 + 被取代历史版本；OPEN 清单与覆盖缺口。它是本集里**唯一携带决策日期**的一卷，与 20–30 冲突时以它为准。它不写机制（那是 00），不写实现状态（40/41）。
+- `04-decision-register.md`：逐主题（T1–T14）台账——当前裁决 + 出处 + 被取代历史版本；OPEN 清单与覆盖缺口。它是本集里**唯一携带决策日期**的一卷，与 20–30 冲突时以它为准。它不写机制（那是 00），不写实现状态（40/41）。
 - `01-design-history.md`：设计主线四阶段与每次转折的原因。它接管「为什么变成今天这样」的叙事，但不接管「今天代码是什么状态」——后者是 40/41。
 - `02-design-inventory.md`：现存设计文档总目录，逐文件登记职责、状态、被谁取代。它接管「有哪些文档、各是什么性质」的登记，不重述历史叙述。
 - `03-rejected-designs.md`：否决/撤回/取代清单及否决理由。它接管「不再成立的设计」的档案，不写现行设计。
+- `05-product-definition.md`：产品定义——定位、十六项否定清单、所有权边界、三类角色、入口与 Team Tab 五区、一次完整旅程、四承诺、能力面与刷新模型、代际，以及 §10 的 28 条产品面逐项承诺（团队形态、模板与实例、运行时身份、`groupId`、隔离、持久实例、创建、消息、自治、控制、进度、故障分级、准入、归档、恢复、residency、模型切换、交接、根 fork、恢复边界、投影、代际、协调事实与第一人称事实、preset/persona、扩展缝、确认指纹、预设切换窗口、`complete` 的所有权等）。它接管「产品是什么」，不写机制细节（那是 20–30），也不写实现状态（40/41）。
 
-这四篇都不构成语义权威：它们描述权威结构，不生产产品语义。`00` 能被引用为「权威序怎么读」，但不能被引用为「权限模型是什么」。
+`00`–`03` 这四篇描述权威结构，不生产产品语义：`00` 能被引用为「权威序怎么读」，但不能被引用为「权限模型是什么」。生产产品语义的是 `04`（按主题登记裁决）与 `05`（给产品定义）。
 
 ### 6.2 卷 1：约束、门禁与交付（10–12）
 
@@ -413,7 +418,7 @@ memo 在旧序里没有级位，这也是 2026-12-09 改写要解决的问题之
 
 本文的断言分四类，核实程度不同：
 
-1. **逐行读过的条文与代码**：`AGENTS.md`、`docs/ROUTER_RULES.md`（文首、§0、§7）、`docs/CONVENTIONS.md`、`docs/TEST_METHODS.md:57/97/100`、`docs/BLUEPRINT-VERSIONS.md`、`docs/blueprint-authoring.md`、`.agents/skills/team-blueprint-authoring/SKILL.md`、`docs/trial/trial-team.v5.yaml`、`dev/engineering/README.md`、六份快照中的两份、`scripts/current-authority.mjs`、`scripts/switch-authority.mjs`、`scripts/publish-authority.mjs` 头部、`scripts/ci-pr-gate.mjs:495-525/2439-2455`、`scripts/check-append-only-log.mjs:5-22`、`dev/agent-workflow/graph.yaml:82-105`、`packages/domain/blueprint/src/schema.ts:90-151`、alpha4 spec 的 `:55-59`、四份冻结文档的头部与 Architecture 的 `:12-18`/`:52-70`、alpha5 memo ADR 的 `:1-18` 与当前计划 `:1-22`、pre-alpha3/alpha2/alpha4 ADR/alpha4 实施计划/alpha6 ADR 的头部。行号在 HEAD `d3f5e9a47` 上成立。
+1. **逐行读过的条文与代码**：`AGENTS.md`、`docs/ROUTER_RULES.md`（文首、§0、§7）、`docs/CONVENTIONS.md`、`docs/TEST_METHODS.md:57/97/100`、`docs/BLUEPRINT-VERSIONS.md`、`docs/blueprint-authoring.md`、`.agents/skills/team-blueprint-authoring/SKILL.md`、`docs/trial/trial-team.v5.yaml`、`dev/engineering/README.md`、六份快照中的两份、`scripts/current-authority.mjs`、`scripts/switch-authority.mjs`、`scripts/publish-authority.mjs` 头部、`scripts/ci-pr-gate.mjs:495-525/2439-2455`、`scripts/check-append-only-log.mjs:5-22`、`dev/agent-workflow/graph.yaml:82-105`、`packages/domain/blueprint/src/schema.ts:90-151`、alpha4 spec 的 `:55-59`、四份冻结文档的头部与 Architecture 的 `:13-18`/`:52-70`、alpha5 memo ADR 的 `:1-18` 与当前计划 `:1-22`、pre-alpha3/alpha2/alpha4 ADR/alpha4 实施计划/alpha6 ADR 的头部。行号在 HEAD `d3f5e9a47` 上成立。
 
 2. **只读了头部或章节图、未逐行通读的文档**：`docs/plans/active/alpha5-sandbox-first/` 的 18 份（只核了入口计划与目录清单）、`docs/plans/memo/alpha5-sandbox-first-20261101/` 的另外四份正本与三份历史件、`docs/plans/memo/alpha6-review-separation/` 的其余四份、`docs/STATUS.md`（只核了 `:594` 与 `:768` 两处时间锚，未把它当状态来源）。因此关于「memo 五件套分工」与「alpha6 关联正本」的细节仍是 UNRESOLVED，本文不把它们写成断言。
 
@@ -424,3 +429,12 @@ memo 在旧序里没有级位，这也是 2026-12-09 改写要解决的问题之
 5. **本文刻意不写的**：产品语义与字段表（20–30）、逐文件清单（02）、否决史（03）、门禁腿细节（11）、代码实现状态（40/41）、任务排期。另按体例，本文不引用任何其它检出或任务工作树；锚点一律相对仓库根，行号按 `CANON.md` §8 的行号快照生效。
 
 6. **`docs/design` 各篇的职责划分**来自 `CANON.md:141-166` 的边界矩阵，不是来自各篇正文的自我描述；因此 §6 不给各篇内部的章节行号，越界判断以矩阵为准。
+
+---
+
+## 附录：自查补入的裁决（2026-12-09）
+
+本篇正文没有为下列在册裁决单设一节；为避免「`04-decision-register.md` 有、正文无」，按台账逐条补入，每条给裁决句与原出处，取代关系的完整记录仍在 `04` 的对应行。
+
+- **T12 #13**（2026-11-08，owner）：停止为未完成项新增治理机制——开放项不得靠再补一篇治理文档来关闭（`docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md:40-41`）。
+- **T12 #20**（2026-11-06，owner）：`docs/ROUTER_RULES.md` §0.1 规定 capability-face 的角色分工，运营侧解释以 `docs/DEV-LIVE-OPERATOR-GUIDE.md` 为准（`docs/ROUTER_RULES.md` §0.1）。

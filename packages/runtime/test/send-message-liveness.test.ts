@@ -1,7 +1,7 @@
 /**
  * team_send_message liveness (acceptance boundary) — the regression suite
  * for the messaging success-boundary fix (the team_send_message workflow
- * liveness guide, docs/plans/active/team_send_message_liveness_fix_guide.md).
+ * liveness guide, docs/plans/finished/team_send_message_liveness_fix_guide.md).
  *
  * The defect: the PRODUCTION SessionInputPort (agent-bindings.mjs)
  * implemented `submitAttributedInput` as `followup` + `await whenIdle()` —

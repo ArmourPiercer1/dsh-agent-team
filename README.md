@@ -2,39 +2,17 @@
 
 Authoritative repository of the **DSH Agent Team** plugin set.
 
-**Positioning.** This repo implements DSH Team-mode as an external plugin over the
-*public* DSH surface only. **R1–R3** (2026-12-09; the earlier slogan
-`CORE PATCH BUDGET = 0` is retired): the host tree is never written, no upstream
-source modification, no private/internal API imports, no `patch-package` /
-`pnpm patch` / postinstall rewrites, no vendored modified upstream copies, no Team
-patches applied to the host tree; every wholesale fork of an upstream plugin is
-registered in `dev/engineering/forked-upstream-plugins.yaml` with an exit
-condition. Team control-plane facts are never carried as DSH SessionEvents.
+**Positioning.** This repo implements DSH Team-mode as an external plugin over the *public* DSH surface only. **R1–R3** (2026-12-09; the earlier slogan `CORE PATCH BUDGET = 0` is retired): the host tree is never written, no upstream source modification, no private/internal API imports, no `patch-package` / `pnpm patch` / postinstall rewrites, no vendored modified upstream copies, no Team patches applied to the host tree; every wholesale fork of an upstream plugin is registered in `dev/engineering/forked-upstream-plugins.yaml` with an exit condition. Team control-plane facts are never carried as DSH SessionEvents.
 
-The legacy fork (frozen at tag `legacy-agent-team-pre-vnext`) is a *read-only
-reference* for behavior and provenance — see `docs/migration/` — and is **not a
-dependency** of any package in this repo.
+The legacy fork (frozen at tag `legacy-agent-team-pre-vnext`) is a *read-only reference* for behavior and provenance — see `docs/migration/` — and is **not a dependency** of any package in this repo.
 
 ## Design documentation
 
-Why the product behaves the way it does lives in [`docs/design/`](docs/design/README.md) — 21 篇正文
-plus an index and a writing contract (`CANON.md`). It carries the per-topic decision register (`04`, the
-only volume that records a decision date per row) and the delivery/release chapter (`12`) besides the
-authority rule and the design generations, the constraints as written (including the ones no checker can grade), the product
-behaviours (blueprint language and its two envelope families, the L0–L4 permission layers,
-blueprint-time permission computation, the single-call admission point, lifecycle and control, the
-execution plane, persistence and authority, remote/UI, the host seams), and a status cross-check of
-every design claim against this tree. Reading order and the evidence discipline are in the index. It
-**is the authoritative design set** (owner ruling, 2026-12-09): a design decision's authority lives
-here, not in any `docs/plans/**` document. The governing rule is **last decision wins per topic** — a
-document calling itself "frozen" is not an exception, and the four 20260829 documents in
-`docs/plans/finished/` are historical baseline and evidence, not the current authority. Full procedure
-(what counts as a repeal, same-day tie-breaks, the OPEN escalation path) is in `AGENTS.md` §文档权威序.
+Why the product behaves the way it does lives in [`docs/design/`](docs/design/README.md) — 22 篇正文 plus an index and a writing contract (`CANON.md`). It carries the per-topic decision register (`04`, the only volume that records a decision date per row) and the delivery/release chapter (`12`) besides the authority rule and the design generations, the constraints as written (including the ones no checker can grade), the product behaviours (blueprint language and its two envelope families, the L0–L4 permission layers, blueprint-time permission computation, the single-call admission point, lifecycle and control, the execution plane, persistence and authority, remote/UI, the host seams), and a status cross-check of every design claim against this tree. Reading order and the evidence discipline are in the index. It **is the authoritative design set** (owner ruling, 2026-12-09): a design decision's authority lives here, not in any `docs/plans/**` document. The governing rule is **last decision wins per topic** — a document calling itself "frozen" is not an exception, and the four 20260829 documents in `docs/plans/finished/` are historical baseline and evidence, not the current authority. Full procedure (what counts as a repeal, same-day tie-breaks, the OPEN escalation path) is in `AGENTS.md` §文档权威序.
 
 ## 9-package layout (frozen)
 
-The TaskDoc §11 package-boundary rule freezes this layout; a 10th production package
-must not be created without a separate architecture decision.
+The TaskDoc §11 package-boundary rule freezes this layout; a 10th production package must not be created without a separate architecture decision.
 
 | Package | Responsibility (one line) |
 |---|---|
@@ -311,11 +289,7 @@ Details live in the frozen Detailed Architecture doc (`docs/plans/finished/DSH_A
 | `pnpm test:node` | Plain-node test runner (`scripts/run-tests.mjs`) — the sanctioned in-sandbox chain (no child-process spawns). |
 | `pnpm smoke:composition` | Verify the built plugin entries against the public Cordis plugin shape (production-dist degenerate-ctx contract pin; plain node, no harness). |
 
-Toolchain: Node `^22.19.0 || >=24.0.0`, pnpm `11.7.0` (aligned with the DSH host
-toolchain). The test runner is Vitest 4 pinned to the rolldown-based **vite 8**
-line via `overrides.vite` in `pnpm-workspace.yaml` — its config loading and TS
-transforms run in-process (no child-process spawns), which keeps the test
-pipeline deterministic across restricted and normal environments.
+Toolchain: Node `^22.19.0 || >=24.0.0`, pnpm `11.7.0` (aligned with the DSH host toolchain). The test runner is Vitest 4 pinned to the rolldown-based **vite 8** line via `overrides.vite` in `pnpm-workspace.yaml` — its config loading and TS transforms run in-process (no child-process spawns), which keeps the test pipeline deterministic across restricted and normal environments.
 
 ## Plugin entries (production form)
 
@@ -330,11 +304,7 @@ pipeline deterministic across restricted and normal environments.
   `conversation.input.dock`, `settings.section`, and the global New Team entry at
   `sidebar.footer.action`.
 
-Both are plain modules following the public Cordis composition plugin shape — a stable
-named `name` export plus a side-effect-free `apply(ctx, config?)` entrypoint. They are
-verified by `scripts/composition-smoke.mjs` (production-dist degenerate-ctx contract
-pin; fixture basis for the P1-T5 zero-core check), the package unit tests, and the S8
-production-host vertical (real browser, port 3180).
+Both are plain modules following the public Cordis composition plugin shape — a stable named `name` export plus a side-effect-free `apply(ctx, config?)` entrypoint. They are verified by `scripts/composition-smoke.mjs` (production-dist degenerate-ctx contract pin; fixture basis for the P1-T5 zero-core check), the package unit tests, and the S8 production-host vertical (real browser, port 3180).
 
 ## Provenance & discipline
 

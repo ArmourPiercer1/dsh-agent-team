@@ -1,9 +1,9 @@
 # 21 蓝图语言：v3 / v4 / v5 的字段、闭合表与解析分派
 
-> 本篇承载 `04-decision-register.md` 的 9 条当前裁决：T2 #1–#2 / #5–#6 / #14、T6 #12；第 230 轮补入 3 条：T2 #7、T2 #11、T2 #13。按字段面与解析分派重排；逐主题台账是 04 的对应 T 行。本篇只给字段面，版本治理归 `02-design-inventory.md`。
-> 锚点基线：`d3f5e9a47`。本文所有 `path:line` 均为该提交下亲自回读的行号；跨代引用一律写全相对路径，不加 `./`。
+> 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T2 #1–#2 / #5–#6 / #9 / #12 / #14、T3 #26、T6 #12；第 230 轮补入 3 条：T2 #7、T2 #11、T2 #13。按字段面与解析分派重排；逐主题台账是 04 的对应 T 行。本篇只给字段面，版本治理归 `02-design-inventory.md`。
+> 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点都在当前树上亲自回读的行号，`docs/design/` 内的互引按本卷当前树复核（该集入库于其后的 `aaff8cc49`）；跨代引用一律写全相对路径，不加 `./`。
 >
-> 责任边界：本文只写"语言的形状"——字段、闭合表、必填性、解析分派、禁则与哈希绑定。权限的**计算语义**（L0–L4 分层、加载期有效天花板、单次调用判定）不在此展开，按 `CANON.md:139-141` 的分工引 23/24/25 三篇。
+> 责任边界：本文只写"语言的形状"——字段、闭合表、必填性、解析分派、禁则与哈希绑定。权限的**计算语义**（L0–L4 分层、加载期有效天花板、单次调用判定）不在此展开，按 `CANON.md:137-139` 的分工引 23/24/25 三篇。
 
 ## 0 结论先行
 
@@ -102,7 +102,7 @@
 
 ### 2.4 `requirements` 与 `teamRequirements`
 
-旧机制 `requirements` 是 `{domain, name, optional}` 的数组，字段集闭合在 `schema.ts:370`，重复项按 `domain/name` 二元组拒绝（`validate.ts:1414-1429`）。
+旧机制 `requirements` 是 `{domain, name, optional}` 的数组，字段集闭合在 `schema.ts:370`，重复项按 `domain/name` 二元组拒绝（`validate.ts:1414-1429`）。语义边界与形状分开：requirement 只表达「环境必须满足什么」，**不表示「请 Team plugin 自动安装这个 capability」**（冻结 Architecture `:1425-1427`）。
 
 新机制 `teamRequirements` 只有 v2 起才被接受，取值用 `schemaVersion >= 2` 门控（`validate.ts:1435-1436`），条目闭合集是 `{requirementId, type, subjects, complete}`（`schema.ts:379-384`），并且 `complete` 缺省为 `false`（`schema.ts:377`）。这一点让 v1 文档不可能"顺带"带上 v2 字段：v1 的闭合表里没有这个键，出现即未知字段拒绝，而 v1 校验器不会因为 v2 出现而被收紧（`schema.ts:386-393`）。
 
@@ -128,6 +128,8 @@
 
 `quotas` 是 `{team?, members?}`（`schema.ts:434`），每个配额是 `{maxInstances, maxConcurrent}`（`schema.ts:437`）。两级各自独立校验，整体用 `stripUndefined` 组装（`validate.ts:1657-1668`）。这一点与 `members` 等"缺省即空数组"不同：`quotas` 缺省就是 `undefined`，键不会进入 core。
 
+**字段面不承载生命周期预算。** 冻结层要求蓝图至少能表达 per-template `maxConcurrent`、per-template `maxTotal`、team `maxConcurrent` 与「possibly unlimited」四种量，并逐条给语义：`maxConcurrent` 是同时处于活动运行 / 占用定义范围内的实例上限，`maxTotal` 是该 TeamSession 生命周期内从该 template 成功创建的 `MemberInstance` 总预算，team 级配额对所有 template 聚合（20260829 Architecture `:2212-2223`，§32）；配额属 Team autonomy boundary，human override 不得越过宿主真实资源 / hard limit，并发 create 必须以 durable / idempotent 方式避免 race 超额（`:2231-2235`）。当前语言面每个配额只有 `{maxInstances, maxConcurrent}`，没有 `maxTotal` 的承载字段。**裁决**：`maxInstances` 只量实例数，不得被读成、也不得顶替 `maxTotal`；语言面缺该字段是缺口，不是替代授权。是否新增 `maxTotal` 字段属于语言面扩张，本篇不裁；语义侧的对照与计数窗口的空白见 `26-lifecycle-and-control.md` §9.4。
+
 ### 2.8 `capabilityPolicy` 与 `metadata`
 
 `capabilityPolicy` 是域到决策的映射，键必须是小写 slug 且不超过长度上限（`validate.ts:1676-1685`），值闭合为 `allow|deny`（`schema.ts:460`、`validate.ts:1686-1693`）。它没有条目对象，因此"闭合表"退化为"值域 + 键模式"。
@@ -138,7 +140,7 @@
 
 ### 2.9 `toolBindings`（v4 第一族）
 
-条目闭合为 `{owner, name, authorization, io, execution}`（`blueprint-v4.ts:99-100`）。`authorization` 闭合为 `allow|ask|deny`（`blueprint-v4.ts:103`）。`io` 有三个车道 `read / write / network`（`blueprint-v4.ts:105`），其中 rw 车道的模式是 `all|restricted`，且两种模式的**允许键集不同**：`all` 只允许 `{mode, deny}`，`restricted` 允许 `{mode, allow, ask, deny}`（`blueprint-v4.ts:107-112`），注释点名这是 D-03 的"无默认值"；network 车道模式是 `allow|restricted|deny`，`default` 只允许 `ask|deny`，三种模式各自的键集也分别闭合（`blueprint-v4.ts:114-120`）。
+条目闭合为 `{owner, name, authorization, io, execution}`（`blueprint-v4.ts:99-100`）。`authorization` 闭合为 `allow|ask|deny`（`blueprint-v4.ts:103`）。`io` 有三个车道 `read / write / network`（`blueprint-v4.ts:105`），其中 rw 车道的模式是 `all|restricted`，且两种模式的**允许键集不同**：`all` 只允许 `{mode, deny}`，`restricted` 允许 `{mode, allow, ask, deny}`（`blueprint-v4.ts:107-112`），注释点名这是 D-03 的"无默认值"；network 车道模式是 `allow|restricted|deny`，`default` 只允许 `ask|deny`，三种模式各自的键集也分别闭合（`blueprint-v4.ts:114-120`）。network 车道另有一条未来兼容裁决：连接目标（DNS / IP / 域名 / URL / 端口）**只预留版本化的策略扩展接口，本轮不解析、也不承诺任何目的地白名单**；已写在文档里的 `restricted` 必须继续如实解析，不得把它当 `allow`，也不得以「反正没实现」为由静默放宽（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:37`、`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:17`）。
 
 `execution` 块的闭合集是 `{implementationOrigin, executionBoundary}`（`blueprint-v4.ts:122-123`）；`implementationOrigin` 闭合为四值 `dsh-native|team-trusted-extension|standalone-runner|remote-provider`（`blueprint-v4.ts:124`），`executionBoundary` 闭合为三值 `trusted-host|confined-subprocess|delegated-remote`（`blueprint-v4.ts:125`）。被**按名拒绝**的 v2 提案字段是 `shadowExecute`（entry）与 `kind/adapterId/runnerId`（execution）（`blueprint-v4.ts:127-131`）。
 
@@ -148,7 +150,7 @@
 
 在运行侧，`memberIoCeilings` 不是纯文档面：受治理的 realm 会编译每个成员的天花板，而受治理行里的 v3 文档会被类型化拒绝（`docs/BLUEPRINT-VERSIONS.md:38`、`:39`）。
 
-**`【设计空白】`**：键名与条目形状没有设计文档。Alpha.5 设计正本只有一句"只有在缺少 Member ceiling 表达时，增加**最少作者字段和映射**"（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`），全文不出现 `memberIoCeilings` 这个名字；键名与闭合条目形状由 `packages/domain/blueprint/src/blueprint-v4.ts:62-97` 定义，作者文档（`.agents/skills/team-blueprint-authoring/SKILL.md:90`）只是追认。这条链是"计划层一句最小字段 → 代码定义键名与形状 → 作者文档追认"。本文同意只登记这一事实，不把作者文档升级为设计裁决。
+**`【设计空白】`**：键名与条目形状没有设计文档。Alpha.5 设计正本只有一句"只有在缺少 Member ceiling 表达时，增加**最少作者字段和映射**，重用 v4 三轴词汇/路径匹配/工具绑定；若封闭 Schema 需要新版本，只做加法式版本与显式迁移，不构建完整第二套语言"（`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`），全文不出现 `memberIoCeilings` 这个名字；键名与闭合条目形状由 `packages/domain/blueprint/src/blueprint-v4.ts:62-97` 定义，作者文档（`.agents/skills/team-blueprint-authoring/SKILL.md:90`）只是追认。这条链是"计划层一句最小字段 → 代码定义键名与形状 → 作者文档追认"。本文同意只登记这一事实，不把作者文档升级为设计裁决。
 
 ### 2.11 `reviewRouting`（v5 唯一新增族）
 
@@ -156,9 +158,9 @@
 
 `ordinaryToolApprovals` 与 `leaderExceptions` 都是**必填**的：缺任一项都会落进最终拒绝（`blueprint-v5.ts:253-262`），`leaderExceptions` 缺省不是默认空，而是要求显式 `[]`（`blueprint-v5.ts:219-220`）。
 
-`reviewRouting` 的缺省与「受治 trial」是两个层面：一般蓝图缺整个块等于关闭；受治 trial 蓝图缺块或 `enabled: false` 则按准入码拒绝（`ADMISSION_*`）。
-受治 trial 蓝图必须是 v5 且 `reviewRouting.enabled: true`，不得静默降级。
-（`docs/TRIAL-GUIDE.md:658`、`docs/trial/trial-team.v5.yaml`）
+`reviewRouting` 的缺省与「受治 trial」是两个层面：一般蓝图**省略**整个块仍是合法 v5 文档（只是关闭 Alpha.6 路由）；只有文档自行 opt-in 了 `alpha6ReviewRouting: true` 却没写或关掉该族时，运行时才按 `ADMISSION_ALPHA6_ROUTING_REQUIRED` 拒绝（T2 #7，2026-12-03，`docs/design/04-decision-register.md:94`）。
+受治 trial 蓝图另有一条更强的约束：必须是 v5 且 `reviewRouting.enabled: true`，不得静默降级——v4 文档无法表达该字段，在这个位置上不可能合规。
+（`docs/TRIAL-GUIDE.md:999-1000`、`:658`；`docs/BLUEPRINT-VERSIONS.md:25-26`）
 
 ### 2.12 模板字段按代
 
@@ -230,7 +232,7 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 2. `validateBlueprintV4Document()` 检查版本必须是 4（`blueprint-v4.ts:576-582`），剥离两个 v4 族（`blueprint-v4.ts:583-587`），把 core 重新盖成 3 后递归调用**冻结的** `validateBlueprintDocument`（`blueprint-v4.ts:588-590`）。
 3. `validateBlueprintV5Document()` 检查版本必须是 5（`blueprint-v5.ts:279-285`），剥离 `reviewRouting`（`blueprint-v5.ts:287-289`），盖成 4 后调用**冻结的** `validateBlueprintV4Document`（`blueprint-v5.ts:290`）。
 
-因此 v5 的解析路径是 5 → 4 → 3 → v1/v2/v3 字段表，每一跳都"剥离本代新增、盖回上一代、委托"。两个委托点的注释都把动机写成同一句：让 v1/v2/v3 分支保持逐字节行为，并且"每个版本恰好一个解析器——运行时没有第二个事实来源"（`validate.ts:1349-1356`、`blueprint-v4.ts:588-589`）。
+因此 v5 的解析路径是 5 → 4 → 3 → v1/v2/v3 字段表，每一跳都"剥离本代新增、盖回上一代、委托"。两个委托点各写了动机，但不是同一句：v5 派发点的注释写成 v1/v2/v3 分支保持逐字节行为、且"每个版本恰好一个解析器——运行时没有第二个事实来源"（`validate.ts:1349-1356`），v4 委托点的注释写成"冻结的 v3 校验器拥有其余全部字段，v4 不增加任何 core 面自由，因此冻结分支在结构上仍然成立"（`blueprint-v4.ts:588-589`）。两句共同的效果才是逐字节不变。
 
 ### 3.4 为什么先剥高代字段再委托
 
@@ -316,13 +318,13 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 
 ## 5 禁则：`permissions.default` 拒绝 `'allow'`
 
-`permissions.default` 的合法集是 `['ask', 'deny']`（`schema.ts:493-498`），校验点是一处标量成员检查，错误文本把理由固定为"默认值 `'allow'` 被拒绝：不做静默提权"（`validate.ts:1078-1085`）。同一句理由在类型注释里重复（`schema.ts:495-496`），在 CANON 的 L1 描述里也以同一措辞登记（`CANON.md:109-110`）。
+`permissions.default` 的合法集是 `['ask', 'deny']`（`schema.ts:493-498`），校验点是一处标量成员检查，错误文本把理由固定为"默认值 `'allow'` 被拒绝：不做静默提权"（`validate.ts:1078-1085`）。同一句理由在类型注释里重复（`schema.ts:495-496`），在 CANON 的 L1 描述里也以同一措辞登记（`CANON.md:126`）。
 
 这条禁则是**语法层**的，不是运行期判定：它不关心某条具体规则是否命中，只在声明处禁止"未命中即放行"的默认值。禁则的作用域也要说准：它禁的是 `default` 的取值，不是 `allow` 车道本身——`allow` 仍是必填车道之一，且规则可以合法地落在其中（`schema.ts:510-511`、`validate.ts:1087-1100`、`:1102-1107`）。
 
 它也不是孤例——同一套"不静默扩张"的思路还体现在：shell 类 `exact` 资源在任何车道都拒绝（`validate.ts:1174-1187`）、成员模板不允许整工具 `any` 的 allow（`validate.ts:1209-1215`）、以及两个权限天花板信封在 v3 起不得缺省（`validate.ts:1574-1577`）。
 
-权限的计算语义不在此篇：L0–L4 分层见[第 23 篇](23-permission-layers.md)，有效天花板算式与本节这条拒绝在加载期的位置、阻断范围见[第 24 篇](24-blueprint-permission-computation.md)（§3.4、§3.6），单次调用判定见[第 25 篇](25-single-call-permission.md)（`CANON.md:121-123`、`:139-141`）。
+权限的计算语义不在此篇：L0–L4 分层见[第 23 篇](23-permission-layers.md)，有效天花板算式与本节这条拒绝在加载期的位置、阻断范围见[第 24 篇](24-blueprint-permission-computation.md)（§3.4、§3.6），单次调用判定见[第 25 篇](25-single-call-permission.md)（`CANON.md:121-135`、`:137-139`）。
 
 ## 6 形状嵌套 ⊃ 闭合表独立
 
@@ -330,7 +332,7 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 
 命题 A（嵌套）：后一代的**键集**是前一代的超集——v2 = v1 + `teamRequirements`（`schema.ts:394-397`），v3 = v2 + `teamHardEnvelope`（`schema.ts:411-414`），v4 = v3 + `toolBindings` + `memberIoCeilings`（`blueprint-v4.ts:93-97`），v5 = v4 + `reviewRouting`（`blueprint-v5.ts:47-50`）。四步都是展开派生，因此"v5 的键集 ⊃ v4 的键集 ⊃ v3 的键集"是构造性事实。
 
-命题 B（独立）：**每一代的表各自闭合、各自生效**。一份文档只按它声明的 `schemaVersion` 对应的那张表解析（`validate.ts:1361-1371`、`:1345-1346`、`:1357-1358`），不存在"按最宽表解析"的路径。CANON 把这句写成"形状嵌套关系成立，但每一代的表是各自闭合的：v5 的字段集不等于 v4 的超集语义"（`CANON.md:103`）。
+命题 B（独立）：**每一代的表各自闭合、各自生效**。一份文档只按它声明的 `schemaVersion` 对应的那张表解析（`validate.ts:1361-1371`、`:1345-1346`、`:1357-1358`），不存在"按最宽表解析"的路径。CANON 把这句写成"形状嵌套关系成立，但每一代的表是各自闭合的：v5 的字段集不等于 v4 的超集语义"（`CANON.md:117`）。
 
 两个命题不矛盾：A 说的是"v5 文档允许出现的键集包含 v4 允许的键集"，B 说的是"同一个键在不同代里的**含义与必填性**由那一代的规则决定，不由最宽的那张表决定"（A 由 `blueprint-v5.ts:47-50` 的展开派生给出，B 由 `validate.ts:1361-1371` 与 `blueprint-v4.ts:590` 的版本分支给出）。
 
@@ -384,7 +386,7 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 
 候选设计 D-05 把 schema 的执行事实定义为**三个独立字段**：`implementationOrigin`（四值枚举）、`executionBoundary`（三值枚举）、以及 `assurance`——后者"逐能力记录机制/作用 Realm/可信根/证据，取值 `enforced | author-trusted | partial | unsupported | untested`"（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:54`）。同一份候选的 D-08 要求全部枚举严格成员检查，并**点名** `assurance.level`（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:79`）。
 
-设计侧还给了 `assurance` 的授权语义：schema 允许作者**声明** assurance 期望与 provider 绑定，但求值路径上 assurance "只能由运行时探测 + 证据推导"，schema 声明本身零授权力（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:95`）。CANON 的分层骨架也把 assurance 轴放在 L4 执行面，与 `memberIoCeilings` 并列（`CANON.md:118`）。
+设计侧还给了 `assurance` 的授权语义：schema 允许作者**声明** assurance 期望与 provider 绑定，但求值路径上 assurance "只能由运行时探测 + 证据推导"，schema 声明本身零授权力（`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:95`）。CANON 的分层骨架也把 assurance 轴放在 L4 执行面，与 `memberIoCeilings` 并列（`CANON.md:134`）。
 
 ### 7.2 代码侧：闭合表只有两个轴，文案却说三个
 
@@ -398,13 +400,13 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 
 本文的立场仅限一句：这是**设计侧要求存在、代码侧不接受**的差异，所以在本篇的语言登记里，`assurance` 的标记是 **`【实现空白】`**——设计已给出形状（三轴、五值 level、严格枚举、零授权力），代码的闭合表尚未容纳它。它不是 `【设计空白】`，因为设计文本确实给出了裁决；也不是"已实现但未文档化"。
 
-两侧并列而不合并，是 CANON 对设计矛盾的硬要求（`CANON.md:103` 的"每一代的表各自闭合"，以及 §0.6 的并列记载纪律）。
+两侧并列而不合并，是 CANON 对设计矛盾的硬要求（`CANON.md:117` 的"每一代的表各自闭合"，以及 §0.6 的并列记载纪律）。
 
 ## 8 证据边界
 
-1. **行号基线**：全部锚点取自 `d3f5e9a47`。仓库内既有文档存在已知行号漂移：`docs/BLUEPRINT-VERSIONS.md:37` 把生产入口写成 `validate.ts:1691`、把 v5 派发写成 `:1356`、`docs/BLUEPRINT-VERSIONS.md:39` 把 v3 必填信封写成 `validate.ts:1481-1491`；本次回读的实际行号是入口 `:1776`、v5 派发 `:1357-1358`、v3 必填 `:1574-1577`。本文一律以回读行号为准，未采用文档里的旧行号。
+1. **行号基线**：代码与 `docs/` 历史文档的锚点取自 2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）；`docs/design/` 互引按本卷当前树。仓库内既有文档存在已知行号漂移：`docs/BLUEPRINT-VERSIONS.md:37` 把生产入口写成 `validate.ts:1691`、把 v5 派发写成 `:1356`、`docs/BLUEPRINT-VERSIONS.md:39` 把 v3 必填信封写成 `validate.ts:1481-1491`；本次回读的实际行号是入口 `:1776`、v5 派发 `:1357-1358`、v3 必填 `:1574-1577`。本文一律以回读行号为准，未采用文档里的旧行号。
 
-2. **未覆盖的语义**：权限分层计算（L0–L4 的算式、preset 叠加、硬界裁剪）、单次调用判定、执行面 runtime 的 assurance 求值、持久化与权威快照机制，均不在本篇；这是 CANON 边界矩阵规定的分工（`CANON.md:139-141`、`:143-144`），不是遗漏。
+2. **未覆盖的语义**：权限分层计算（L0–L4 的算式、preset 叠加、硬界裁剪）、单次调用判定、执行面 runtime 的 assurance 求值、持久化与权威快照机制，均不在本篇；这是 CANON 边界矩阵规定的分工（`CANON.md:137-139`、`:156`），不是遗漏。
 
 3. **`【设计空白】` 的判定方法**：键名/条目形状"无设计文档"一类断言，依据是本次对 `docs/` 的键名检索与对设计正本的回读（`docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:741-746`、`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:69`、`docs/plans/memo/post-alpha4-debt-register.md:94`、`:162`、`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:358`、`:385`）；§7.3 对 `assurance` 缺席罗列的三种解释没有第一手文档落点，本文不据此裁决。检索只覆盖 `docs/`、`.agents/skills/` 与领域包源码，**不覆盖** `references/`（该目录在本环境不存在）与 git 历史中的旧设计稿；因此"无设计文档"的严格含义是"当前树 的文档树里没有"，不是"从未存在过"。
 
@@ -413,3 +415,100 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 5. **未读文件**：`docs/trial/trial-team.v5.yaml` 未逐行回读，因此本文不含"示例文档里某字段实际取值"一类断言；对 v5 族的全部断言都来自解析器源码（`blueprint-v5.ts:47-311`）与形状文档（`docs/BLUEPRINT-VERSIONS.md:37-39`）。
 
 6. **归属说明**：`docs/BLUEPRINT-VERSIONS.md:38`、`:39` 中关于"受治理 realm 会编译 `memberIoCeilings`、v3 文档被 `REALM_DECLARATION_INVALID` 拒绝"的陈述，来自该文档自身的记载；本次未回读 realm 编译路径的源码，因此本文只把它作为"该文档如此记载"引用，不作为本篇独立验证的事实。
+
+
+## 附录：历史裁决补录（2026-12-10）
+
+本附录按「最近一次决策为准」补入两条只活在 flat 文档、本篇无陈述句的已裁产品行为。两条都不是实现细节：它们决定同一份文件在不同入口得到的是同一个判词，还是两个。
+
+- **递归 YAML anchor 是类型化拒绝，不是崩溃**。**当前裁决**：`metadata: &m { self: *m }` 这类文档解码出的是真正的循环对象；循环在**唯一解码点**被检测（堆有界的显式栈深搜），并以 typed `MALFORMED_DTO`（「recursive anchor — a YAML node contains itself」）拒绝。**共享但无环的 alias 复用仍然合法**。因此 `inspectBlueprintSource` 与 `parseBlueprint` 对同一个文件必须给同一个判词——「检查器说 OK、强读崩栈」是可判定的缺陷，不是可接受的差异。同族的解码失败保因（不把原因混成一句）见同一节的另一条。**出处/依据**：`docs/blueprint-authoring.md:158-166`、`:167-171`。**被取代版本**：无——此前本篇只有「其余语法问题一律 `MALFORMED_DTO`」的兜底句，没有循环检测与「两入口同判」这条不变量。
+
+- **蓝图坏掉的三种形态是三个码，不是一类**。**当前裁决**：**内容坏**（YAML 语法/结构错）= `TEAM_BLUEPRINT_SOURCE_INVALID`，`details.cause.details.sourceName` 给文件名、`details.cause.details.domainCode` 给 `MALFORMED_DTO`；**读不出来**（权限/IO）= `TEAM_BLUEPRINT_FILE_UNREADABLE`，细节是 `{name, reason:"file-unreadable", code:"EACCES"}` 一类；**文件消失** = `TEAM_BLUEPRINT_NOT_FOUND`——不是 `FILE_UNREADABLE`，因为扫描器只收真实存在的文件，**文件消失等于身份消失**。**出处/依据**：`docs/TRIAL-GUIDE.md:134-138`。**被取代版本**：更早的文档把「文件没了」写成读不出，该段自述「早期文档在这一点上写错过」，以六个世界的实测为准。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **`modelPreference`「在场但畸形」必须与「字段缺席」后果不同**。**当前裁决**：字段**缺席**时这一次调用跳过模型参数、保留会话当前模型；字段**在场但畸形**时必须真正失败（typed / runtime error，`INVALID_TEMPLATE_MODEL_PREFERENCE`），**绝不能**与缺席一样返回 `undefined` 后静默回落静态默认模型。**出处/依据**：`docs/plans/finished/PR30-model-preference-review-supplement-fix-guide.md:16`、`:106-109`、`:157`。**被取代版本**：无——`docs/design/21-blueprint-language.md:169` 只规定作者侧「`modelPreference` 若出现必须是合法模型令牌」，把畸形当成校验问题，没有规定运行期后果；本条把「无静默回退」这条产品承诺落到模型面上。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 requirement 只接受可真实 probe 的闭合六域
+**当前裁决**：`requirements` 的 `domain` 取值是闭合六域——`tools`、`skills`、`MCP servers`、`model/provider routes`、`persona/runtime-context compatibility`、`Team structural runtime capabilities`，每个域都必须是运行时能真实 probe 的对象；未知 domain 是蓝图校验错误（typed 拒绝），不得忽略，也不得降级为警告。
+不可 probe 的域即使名字看似合理也不得写进蓝图；requirement 只表达「环境必须满足什么」，不表示「请 Team plugin 自动安装这个 capability」。
+出处：docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:1910-1923
+被取代：无
+覆盖：34#562, 34#563, 34#564
+
+### G.2 两级 requirement 各自约束自己的 normal work
+**当前裁决**：Team 级 requirement 只约束整个 Team 的 normal work，模板级 requirement 只约束该角色或该模板的 normal work，两级不得互相替代。
+v1 读取视角把模板 requirements 视为空，是该代读取器的既定语义，不改变两级各自约束自己 normal work 的分工。
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:205-216
+被取代：无
+覆盖：71#77
+
+### G.3 `modelPreference` 同时接受裸 model 与全限定路由
+**当前裁决**：`modelPreference` 的合法集合是 `model`、`provider/model`、`provider/model/with/additional/slashes` 三形式，裸 model 是一等受支持写法，不是遗留错误或待废弃形式；空串、前导 `/`、尾随 `/`、含空白的值均为非法。
+把 schema 收窄为只接受 `provider/model` 会改变既有蓝图的可解析性，属破坏既有蓝图的裁决变更，须另立裁决。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:416-494，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1370-1397
+被取代：无
+覆盖：69#116, 69#117, 69#125, 69#133, 69#134
+
+### G.4 全限定路由只在第一个 `/` 处切分
+**当前裁决**：值含 `/` 时，首个 `/` 之前整体是 provider、之后整体是 model，两段都必须非空，第二个及后续 `/` 属于 model 字符串，例如 `qiyuan-self/qwen3.8-27b` 解释为 provider=`qiyuan-self`、model=`qwen3.8-27b`，`openrouter/meta/llama-x` 解释为 provider=`openrouter`、model=`meta/llama-x`。
+按末个 `/` 或按通用路径规则切分会得到不同的 provider，因此不得改用后两者。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:422-435，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:460-494，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1474-1487
+被取代：无
+覆盖：69#119, 69#120, 69#121, 69#420
+
+### G.5 裸 model 的 provider 只由部署基线补齐，且解析期不改写原值
+**当前裁决**：裸 model 解释为 provider=`config.staticModel.provider`、model=该裸值，provider 只取部署默认 provider，不从模板、实例或运行时上下文推断或继承。
+解析阶段保留作者写入的原值，补全发生在派生出模型路由的时点；字段缺席不同于裸值，缺席是跳过模型参数并保留会话当前模型，裸值则明确指名部署默认 provider 下的某个 model。
+出处：docs/plans/finished/PR30-model-preference-review-supplement-fix-guide.md:678-696，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:437-462，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1380-1386
+被取代：无
+覆盖：52#213, 69#124, 69#126, 69#127, 69#128, 69#387
+
+### G.6 已声明的 provider 不被部署基线覆盖
+**当前裁决**：全限定路由里的 provider 原样保留，部署基线只在 provider 缺失时补齐，不得覆盖已给定值；全限定写法允许跨 provider 路由，因为 Team 只声明使用宿主的哪条路由，不重新定义 provider。
+覆盖已声明的 provider 等于把作者写死的路由静默改成部署默认值，是同一份蓝图在不同部署下被解释成不同模型。
+出处：docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:460-462，docs/plans/finished/dsh-agent-team-model-preference-routing-fix-guide.md:1460-1472
+被取代：无
+覆盖：69#129, 69#130, 69#416
+
+### G.7 Leader 审批工具必须成对声明并由 Team 信封放行
+**当前裁决**：需执行 Leader 级审批的 Leader 模板，其 `capabilities.teamTools` 必须同时列出 `team_list_pending_control` 与 `team_resolve_control`，且 Team 信封必须放行 `resolve-control` 操作。
+只声明其中一个工具不构成合规声明；工具声明只决定可见性，不授予裁决权，裁决权仍在 ControlService 的角色闭包，信封不放行时工具可见但审批无法落地。
+出处：docs/plans/finished/dsh-agent-team-c1-leader-approval-repair-plan.md:655-671
+被取代：无
+覆盖：67#218, 67#219
+
+### G.8 内部概念接口不得升为 Blueprint 语法
+**当前裁决**：成员 I/O 策略、工具 I/O 限制、有效 I/O 策略这类编译期概念接口只作实现契约，其签名可在 PR 内冻结，不得成为新的 Blueprint 作者语法；任何新增作者键必须先在 §2.2 顶层字段表登记并走版本翻转，否则按未知字段拒绝。
+以接口类型或字段名直接扩展 YAML，会让实现签名变成作者契约，绕开闭合表与版本治理。
+出处：docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md:77-89
+被取代：无
+覆盖：110#23
+
+### G.9 版本迁移是显式操作，三态报告缺一即不合格
+**当前裁决**：版本迁移必须由作者显式发起并产出机器可读报告，逐字段给出 `carried` / `rejected` / `requires-decision` 三态；硬不变式是升级后的有效权限集不得大于升级前，出现扩权（`MIGRATION_PERMISSION_WIDENING`）即判迁移不合格。
+缺三态报告、就地静默升级、把「无法映射且宽于原语义」的字段按 `carried` 处理，三者都违反同一条不变式；无法映射的字段一律 `rejected` 并要求作者决策。
+出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:68-75
+被取代：无
+覆盖：121#24
+
+### G.10 `06` C4 四属性与 `toolBindings` 的对照
+**当前裁决**：`06` C4 的四属性是**登记面**的语言，`toolBindings` 是**运行时绑定**的语言，两者不是同名同义词；读 `06` C4 时必须按下表落到具体字段，不得为它新增第二套字段。
+
+| `06` C4 属性 | 取值 | 语言层落点 | 读法 |
+| --- | --- | --- | --- |
+| 调用名 | 例 `read` / `write` / `edit` / `bash` | `toolBindings[].name`（`blueprint-v4.ts:99-100`） | 同名直用；调用名与「哪个工具实际被执行」是两件事，后者由工具登记决定 |
+| 来源 | 例 `dsh-native` / `self-developed` | `toolBindings[].owner`（同处） | `owner` 是工具的作者来源，不是成员身份；`dsh-native` 对应宿主原生，`self-developed` 落在 `team-trusted-extension` / `standalone-runner` 一侧，不引入新字段 |
+| 作用效果 | `{read, write, web, none}` 的子集 | `toolBindings[].io` 的三条车道 `read` / `write` / `network`（`blueprint-v4.ts:105`） | `web` = `network` 车道；`none` = 该条目不登记任何车道（`io` 缺席），不是「登记了一个空车道」 |
+| 管理模式 | `{fs, subprocess, pty, web, none}` | `toolBindings[].execution.executionBoundary`（`trusted-host` / `confined-subprocess` / `delegated-remote`，`blueprint-v4.ts:125`）叠加车道 | `fs` 走文件车道、执行面在 `trusted-host` 一侧；`subprocess` 对应 `confined-subprocess`；`web` 对应 `network` 车道；`pty` 与 `none` 在三值里没有同名落点，属词汇缺口 |
+
+`pty` / `none` 的缺口是**词汇层**的，不是语义层的：`none` 可由「该工具不登记任何 io 车道、执行面取 `trusted-host`」如实表达；`pty` 在当前执行边界闭集里没有对应值，需新增取值或改 `06` 措辞（登记见 `dev/engineering/core-spec-control.md` 的 C3）。
+出处：docs/design/06-core-design-specification.md（C4）；`packages/domain/blueprint/src/blueprint-v4.ts:99-125`
+被取代：无（`06` 2026-12-10 首次落库即按本表读）
+覆盖：—（本条目由 `06` 落库轮新增，不来自历史段落）

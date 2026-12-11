@@ -60,9 +60,9 @@ export const TEST_HOME_ROOT_REL = 'tests/homes'
  * a66e470204 (0.1.2-rc.1 checkout point, 2026-09-11 … 2026-09-17) →
  * fb2c4b9e69 (0.1.5-rc.2, 2026-09-17 … 2026-09-24 — user ruling: DSH 0.1.2
  * is no longer supported; the rc2-repair round baseline per
- * docs/plans/active/dsh-agent-team-rc2-repair-plan.md §0.1) →
+ * docs/plans/finished/dsh-agent-team-rc2-repair-plan.md §0.1) →
  * 46a7f68b09 (0.1.7-rc.1, 2026-09-24 … 2026-10-03 — host upgrade round per
- * docs/plans/active/dsh-agent-team-0.1.7-rc.1-upgrade-plan.md) →
+ * docs/plans/finished/dsh-agent-team-0.1.7-rc.1-upgrade-plan.md) →
  * 639ed01539 (0.2.0-rc.2, from 2026-10-03 — host upgrade round, branch
  * task/dsh-020rc2-upgrade-20261003, evidence
  * dev/agent-workflow/evidence/dsh-020rc2-upgrade/).

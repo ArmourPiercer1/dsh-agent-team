@@ -1,11 +1,10 @@
 # 03 被否决、撤回与被取代的设计
 
-> 本篇不承载 `04-decision-register.md` 的任何「当前裁决」行：本卷逐条给出「某设计被否决」的证据与现行替代，对应同主题行「被取代的历史版本」列（T1–T9）。
+> 本篇不承载 `04-decision-register.md` 的「当前裁决」行（本篇是「被否决」卷：§三 为解释 v2 提案为何被拒而复述 T5 #18 的两个作者字段，并把台账出处写在句子里——那是引用，T5 #18 的载体是 `21-blueprint-language.md`）：本卷逐条给出「某设计被否决」的证据与现行替代，对应同主题行「被取代的历史版本」列（T1–T9）。
 本文覆盖：Team mode 设计史上被**否决**、**撤回**或**取代**的设计项，逐条给出主张、出处锚点、原文否决理由、
 否决者与现行替代指向。非范围：现行设计本身（见 `docs/design/` 各篇）、代码实现状态（见 `40-implementation-status.md`）、
 门禁与判词机制（见 `11-gate-and-verdict-law.md`）、现存设计文档清单（见 `02-design-inventory.md`）。
-凡本文计为"被否决"，都以仓库内可引的裁定或可检的机器强制为准；两侧都有权威文本支撑而无人裁决的，
-写成"未裁决冲突"（第三节），不计入否决。
+凡本文计为"被否决"，都以仓库内可引的裁定或可检的机器强制为准。两侧都有权威文本支撑而无人裁决的，只能登记为 OPEN 并升级 owner——本卷现无此类条目；第三节曾被写成这种形态，已改判为【实现空白】。
 
 ---
 
@@ -23,11 +22,11 @@
 | 撤回 | 曾写入正式文本，后被作者/上级条款收回 | 有 supersedes/retired 字样 |
 | 取代 | 两代文本并存，后一代覆盖前一代同一语义 | 有 precedence 或代际声明 |
 
-强度的判定顺序是**显式 precedence > 后修 > 代际**。Alpha.4 ADR 自带的全局优先级把这条写成硬规则：
+强度的判定顺序是**显式 precedence > 后修**；此前的"代际"一项已按 2026-12-09 owner 裁决废止（见本篇 §七）。Alpha.4 ADR 自带的全局优先级把这条写成硬规则：
 "**A5 > A4 > A3 > A2 > A1 > the amendment-free body**"（`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:848`），
 并同时规定"撤销限制的读法一定是错的"（同文件 `:849`）。因此凡本文判"取代"，先看有没有这种次序条款；
-没有次序条款、只有两代文本并存时，按 last decision wins 判：取各自决策日期，晚者胜；日期不可判定时按载体级别兜底，
-仍判不了写"未裁决冲突"（`AGENTS.md:27`、`:33`）。
+没有次序条款、只有两代文本并存时，按 last decision wins 判：取各自决策日期，晚者胜；日期不可判定时按载体级别兜底（owner 当轮裁决 > 已合并计划/ADR > memo > 一次性分析），
+仍判不了 = OPEN，登记进 `04-decision-register.md` §3.2 并升级 owner（`AGENTS.md:27`、`:33`）。
 
 **否决者与权威序不是同一件事**。四份 20260829 文档是历史基线，`docs/plans/active/` 是执行计划；两者都不因所在层获得等级，只按裁决日期排序。
 一条设计被计划否决、而 20260829 基线从未表态时，本文写"计划裁决"，不写成"基线否决"。
@@ -60,7 +59,7 @@ coordination facts as Team-specific DSH SessionEvents … written into the upstr
   DSH SessionEvent vocabulary**"（同文件 `:60`）。
 
 **否决者**：20260829 基线不变量 #42（历史裁决）+ 仓库红线
-（`AGENTS.md:76`：不得把 legacy Team SessionEvent 词汇当 Team-mode 权威）+ 合同层机器强制。
+（`AGENTS.md:80`：不得把 legacy Team SessionEvent 词汇当 Team-mode 权威）+ 合同层机器强制。
 
 **机器强制的形态**：这五个名字被降级为**探测词汇**，只用于只读 legacy import 路径识别历史记录，任何经 Team-mode
 表面发射同名事件的尝试都以 `LEGACY_TEAM_SESSION_EVENT_REJECTED` 失败（`packages/contracts/src/legacy-vocabulary.ts:21-27`
@@ -157,7 +156,7 @@ with `BLUEPRINT_MIGRATION_REQUIRED` at the resolve/start boundary — never sile
 原文"keep `inspect.ts` able to **list** v1/v2 sources"）。
 
 **时间位移提醒**：Alpha.4 spec 写于 run set 只有 v3 的时刻，原文"Alpha.4 supports Blueprint schema v3 only."
-与 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:54-58`）；
+与 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:55-58`）；
 今天的常量是 `[3, 4, 5]`（`packages/domain/blueprint/src/schema.ts:95`）。这是同一常量在两个时点的值，
 不是两套版本法（见 5.3）。
 
@@ -183,15 +182,15 @@ record; normalise its wording, never its fact."（`:18-19`）。
    `scripts/check-temporary-markers.mjs` 把观测到的 `(marker, file, kind)` 计数与
    `dev/engineering/vocabulary-baseline.json` 比对，增长即 `MARKER_NEW`，消失即 `MARKER_STALE_BASELINE`，
    "There is no percentage threshold"，`--write-baseline` 拒绝增长，必须 `--allow-growth="<reason>"` 并把理由与
-   ISO 日期写进 `growth_waivers`（`docs/CONVENTIONS.md:21-27`）。基线规模是 926 文件 / 17,715 次 / 14 条
-   `growth_waivers`（`dev/engineering/vocabulary-baseline.json`，数字复述见 `docs/design/CANON.md:60`）。
+   ISO 日期写进 `growth_waivers`（`docs/CONVENTIONS.md:21-27`）。基线规模以 `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行为唯一取值（当前 `files=929`、`occurrences=17814`；
+   `growth_waivers` 现 17 条，见 `dev/engineering/vocabulary-baseline.json`）——本卷不复制会漂移的数字，`docs/design/CANON.md:60` 同此规定。
 2. **"把既有标记名改掉"这一半未裁**，属不可逆改名，须 owner 逐项放行（`docs/CONVENTIONS.md:66-69`）。
 
 **为什么改名这一半要单独裁**：preset id 与蓝图字段键被身份哈希绑定——"`contentHash` and durable
 `{blueprintId, revision, contentHash}` refs bind to them"（`docs/CONVENTIONS.md:72-73`）；分支名、worktree 路径、
 PR base 需要"delete+recreate"（`:71`）；published tags 与 package `exports` 同理（`:74`）；`packages/**/dist/**`
 是生成物（`:75`），`phase-identity` / `phase-baseline-ref` 只允许 `scripts/switch-authority.mjs` 写（`:76-77`）。
-因此清理批次"does not perform any of the following, even when every occurrence is known"（`:67-69`）。
+因此清理批次"does not perform any of the following, even when every occurrence is known"（`:68-69`）。
 
 **现行替代**：`docs/design/11-gate-and-verdict-law.md`（标记门禁作为一条 CI 腿、`growth_waivers` 的披露义务）与
 `docs/design/10-constraints.md`（命名禁令落入约束层）。改名本身的替代是**冻结现状**，逐项登记在
@@ -218,7 +217,7 @@ semantic role is a governance ceiling."（`docs/plans/active/alpha4-permission-g
 `docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:3`）。
 
 **改名的落点**：ADR 规定它"uses the same conceptual grammar as Alpha.3's `permissionMutationEnvelope`"，
-形如 `{ operationClass, matcher, maximumEffect }`（同文件 `:35-43`），并把两者一起升级为"an effective-ceiling
+形如 `{ operationClass, matcher, maximumEffect }`（同文件 `:36-43`），并把两者一起升级为"an effective-ceiling
 algebra supporting broad grants with narrower restrictions"（`:44-46`）。也就是说改名同时是一次**语义归位**：
 从"车道"归到"上界代数"。
 
@@ -255,7 +254,7 @@ algebra supporting broad grants with narrower restrictions"（`:44-46`）。也�
 `['implementationOrigin', 'executionBoundary']`（`packages/domain/blueprint/src/blueprint-v4.ts:123`），
 枚举各自封闭为四值与三值（同文件 `:124-125`）。三键被删、两轴落地，这是 CANON 认定的第二处真实改名
 （`docs/design/CANON.md:83`）。注意 D-05 文本写的是**三个**轴，第三个 `assurance` 并未进入闭合表——
-那一处不是否决而是未裁决，见第三节。
+那一处不是否决，而是【实现空白】，见第三节。
 
 **现行替代**：`docs/design/21-blueprint-language.md`（`toolBindings[].execution` 的闭合表与"按名拒绝"文案）与
 `docs/design/27-execution-plane.md`（两轴如何分别编译进 Service 侧与 OS 侧路径）。
@@ -402,15 +401,17 @@ Team 侧权限实现落在 `packages/{domain,runtime,tools}` 三处：`packages/
 
 ---
 
-## 三、未裁决冲突：`assurance` 作为第三执行轴
+## 三、曾被写成"未裁决"的一处：`assurance` 第三执行轴
 
-本节**不是**否决条目。它按 CANON §0.6 的要求两侧并列写，不做统一、也不选边；把它写成"被否决"是不成立的，
-因为要求它存在的那一侧不是被撤销的旧文本，而是**被正式 ADR 采纳过的现行设计要求**。
+本节**不是**否决条目，但要纠正本卷此前对它的定性：这不是"三方文本并列、没有一份裁决"的未裁决冲突，而是一处**已裁决 + 实现未跟上**的缺口。裁决已经落定在作者面字段集上（两个字段），设计要求一侧也没有被撤销；两句话同时成立，形态是【实现空白】。
+
+**当前裁决：** 执行块只有两个作者字段——`implementationOrigin`（`dsh-native` / `team-trusted-extension` / `standalone-runner` / `remote-provider`）与 `executionBoundary`（`trusted-host` / `confined-subprocess` / `delegated-remote`）；v2 提案的 `kind` / `adapterId` / `runnerId` 被**按名拒绝**（`removed-field`），不是忽略（`04-decision-register.md:183`，2026-10-22 owner / v4 schema ADR；代码面 `packages/domain/blueprint/src/blueprint-v4.ts:122-123` 的 `BLUEPRINT_V4_EXECUTION_FIELDS`）。`assurance` 不在这个字段集里，写入会落进 `unknown-field`。
+
+**分类：【实现空白】，不是【设计空白】。** 设计侧确实给出了 `assurance` 的形状与语义（下节 §3.2 的 D-05/D-08 与采纳链），代码侧的作者面闭合表尚未容纳它、运行时模块也未接线（§3.3），因此按 `docs/design/21-blueprint-language.md:401` 的判定它是「设计要求存在、代码不接受」。**被取代的写法**是本卷此前把本节标成「未裁决冲突 / 【设计空白】 / 三篇都只能登记冲突不能替任何一侧下结论」——它与 `21` 的【实现空白】判定直接矛盾，作废；裁决权在本设计集，不在"文档权限外"。
 
 ### 3.1 冲突的形状
 
-一句话：执行面的设计正文说有三条轴（第三轴 `assurance`），作者面的闭合表只有两条键，而拒绝文案又把第三轴说成合法。
-三方文本都在现行树上，没有任何一份文件裁决谁对。
+一句话：执行面的设计正文说有三条轴（第三轴 `assurance`），作者面的闭合表只有两条键，而拒绝文案又把第三轴说成合法。三方文本都在现行树上；分叉点是**代码只实现了两字段**，不是"没人裁决"。裁决见上（`04-decision-register.md:183`），设计侧要求见 §3.2，代码侧现状见 §3.3。
 
 ### 3.2 设计要求一侧（`assurance` 必须存在）
 
@@ -440,21 +441,13 @@ Team 侧权限实现落在 `packages/{domain,runtime,tools}` 三处：`packages/
   "DORMANT-BY-DEFAULT like its siblings: no shipped glue imports this barrel"。
   这是"设计要求在运行时有落点、但落点未接线"的形态【实现空白】，不是"设计要求已撤销"的形态。
 
-### 3.4 为什么不能判为"被否决"
+### 3.4 它没有被否决，也没有被推迟
 
-被否决需要一侧的文本被明文收回。这里没有：
-正式 ADR 采纳 D-05/D-08 的段落（2026-12-08 复核 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:110`）
-与代码闭合表（`packages/domain/blueprint/src/blueprint-v4.ts:123`）**同属现行**；ADR 也没有任何一句说"v4 只记录两轴"。
-ADR §7 反而写了一个方向性约束："先钉死的方向是「parse-accept ⇒ runtime 可映射」，本文件不制造反向裂缝。"
-（2026-12-08 复核 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:102-103`）——
-它约束的是新增 token 的接受顺序，没有点名 `assurance`，因此既不能用来判"已推迟"，也不能用来判"已拒绝"。
+否决需要一侧的文本被明文收回。这里没有：正式 ADR 采纳 D-05/D-08 的段落（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:110`）与代码闭合表（`packages/domain/blueprint/src/blueprint-v4.ts:123`）**同属现行**；ADR 没有任何一句说"v4 只记录两轴"，也没有任何一句把 `assurance` 列为被移除字段（`BLUEPRINT_V4_REMOVED_FIELDS` 只列 `shadowExecute` 与 `kind/adapterId/runnerId`，`blueprint-v4.ts:127-131`）。ADR §7 的方向性约束"先钉死的方向是「parse-accept ⇒ runtime 可映射」，本文件不制造反向裂缝"（`docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:102-103`）只约束新增 token 的接受顺序，既不判"已推迟"，也不判"已拒绝"。
 
-### 3.5 三种可能的解释，均无法由现有文档裁决
+### 3.5 三种解释里唯一站得住的那一种
 
-(a) `assurance` 被推迟到后续版本；(b) 被并入 `executionBoundary` 语义；(c) 文案先于实现。这三种解释的并列登记
-本身就是结论：现有文档无法裁决，本文不选边、也不新增第四种解释。
-三种解释指向同一处【设计空白】：没有任何一份现行设计规定 `assurance`
-是否应当出现在 v4 作者面闭合表里。
+(a) `assurance` 被推迟到后续版本；(b) 被并入 `executionBoundary` 语义；(c) 文案先于实现、作者面字段集已定。按上面的裁决逐条排除：(b) 被 D-05 排除——`assurance` 的语义（逐能力记录机制/作用 Realm/可信根/证据 + 五值 level）不是 `executionBoundary` 的三值枚举能承载的；(a) 没有任何一句推迟声明，按"沉默不是废止"不能推定；(c) 与代码事实一致：作者面字段集是两字段（`04-decision-register.md:183`），三轴文案在诊断文本里，运行时模块存在但未接线。因此分类落在【实现空白】：**设计已规定，代码未实现**——`21` 的 §6.4 与 §7 给的正是这个标记，本节与它同口径。
 
 ### 3.6 读者会踩的具体形状
 
@@ -464,9 +457,7 @@ ADR §7 反而写了一个方向性约束："先钉死的方向是「parse-accep
 而是 `unknown-field`（同文件 `:353-354` 的判定顺序决定）。影响面：所有引用 D-05 的执行面文字
 （`docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:52-54` 与 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md:110` 两处）。
 
-**并列指向**：`docs/design/21-blueprint-language.md`（两代闭合表里 `assurance` 的真实位置，按 CANON §0.6 并列写）
-与 `docs/design/27-execution-plane.md`（assurance 轴的设计要求与现行闭合表的矛盾，引 21 不重复展开）。
-两篇都只能登记冲突，不能替任何一侧下结论——裁决不在这套文档的权限内。
+**指向**：`docs/design/21-blueprint-language.md`（两代闭合表里 `assurance` 的真实位置与【实现空白】标记）与 `docs/design/27-execution-plane.md`（assurance 轴的设计要求与现行闭合表的差异，引 21 不重复展开）。两篇与本节同口径：**作者面两字段是裁决，`assurance` 是未实现的缺口**；实现填上那天改标记，不改裁决。
 
 ---
 
@@ -555,7 +546,7 @@ no abbreviation in docs or code."（`docs/plans/active/alpha4-permission-governa
 ### 5.3 `[3]` 与 `[3, 4, 5]` 是同一常量在两个时点的值
 
 Alpha.4 spec 的"Alpha.4 supports Blueprint schema v3 only."与 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]`
-（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:54-58`）不是被"否决"的条文，
+（`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:55-58`）不是被"否决"的条文，
 而是写作时点的真值；今天的真值是 `[3, 4, 5]`（`packages/domain/blueprint/src/schema.ts:95`）。
 CANON 把这件事写成代际框架的关键事实："alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；
 今天支持 3/4/5"（`docs/design/CANON.md:115`）。因此不要把一个常量编辑读成"设计被推翻"。
@@ -584,12 +575,11 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 | `undetermined` 作格元素（5×5 表） | 取代 | ADR A5-2（A5 > A1） | `23-permission-layers.md`、`24-blueprint-permission-computation.md` |
 | `policyStates` 早期形态 | 否决 | 20260829 基线 Architecture §20 + #38/#39 | `23-permission-layers.md`、`21-blueprint-language.md` |
 | `packages/permission/**` 单包 | 否决 | 20260829 基线开发计划 §4.14 + P1-T2 | `23-permission-layers.md` |
-| `assurance` 第三执行轴 | **未裁决冲突** | 无（未裁决；两侧均现行） | `21-blueprint-language.md`、`27-execution-plane.md`（并列登记） |
+| `assurance` 第三执行轴 | 实现空白（非否决） | 作者面两字段裁决 = `04-decision-register.md:183`；缺口标记 = `21-blueprint-language.md:401` | `21-blueprint-language.md`、`27-execution-plane.md` |
 
 表内每一格的锚点在上文对应小节给出，本表不重复。
 
-**一处需要读者注意的计数**：本文列 11 条否决/撤回/取代 + 1 条未裁决冲突。若按"设计项"而不是"文本条款"计数，
-2.1 与 2.2 是同一份 ADR 的两处改名，5.1–5.4 四项不计入否决。
+**一处需要读者注意的计数**：本文列 11 条否决/撤回/取代 + 1 条实现空白（`assurance`，见第三节，不计入否决）。若按"设计项"而不是"文本条款"计数，2.1 与 2.2 是分属两份 ADR 的两处真实改名（前者在 Alpha.4 硬治理 ADR，后者在 v4 Schema ADR），5.1–5.4 四项不计入否决。
 
 ---
 
@@ -617,14 +607,14 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 2. **`{rules: []}` 在受治 realm 的真实运行行为未实测**。本文只引 ADR 与 spec 的条款（A1-4、§7.4.1），
    没有运行受治 realm 去观察"空信封下审批仍沿阶梯上行"。复核去处：`packages/runtime/test/a4p2-ceiling-reachability.test.ts`
    系列与 `packages/runtime` 的审批链测试。
-3. **`packages/permission/**` 的 SPLIT 判定只有两侧证据**：20260829 开发计划文本（`:1055`、`:1061`、`:1180`）与
+3. **`packages/permission/**` 的 SPLIT 判定只有两侧证据**：20260829 开发计划文本（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055`、`:1061`、`:1180`）与
    `git ls-files` 命中 0。本文没有追溯 fork integration branch 上那三个子系统的实际内容，也没有核它们是否被
    legacy import 路径引用。复核去处：20260829 开发计划 §4.14 全文（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:1055-1069`）与 SPLIT 判决表行（同文件 `:1180`）。
 4. **`policyStates` 白名单"冻结在 v1 视角"是推断不是观察**。可观察的事实是白名单不含 `teamRequirements` 与
    v2+ 新族（`packages/domain/blueprint/src/schema.ts:445-457`）；"是否有意如此"没有任何文档表态
     （本文件按推断记，无文档表态可引）。复核去处：Architecture §5.5 原文与
    `packages/domain/policy/` 的运行时视图。
-5. **标记基线的三个数（926 文件 / 17,715 次 / 14 条 `growth_waivers`）本文未自行重算**，直接引用 CANON §2 的已核实基线与
+5. **标记基线的数字本文一个都不复制**：唯一取值 = `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行（`files=` / `occurrences=`），`growth_waivers` 条数取 `dev/engineering/vocabulary-baseline.json` 中该数组的长度（现 17）；`docs/design/CANON.md:60` 该行本身即规定「本卷不复制会漂移的数字」。
    `dev/engineering/vocabulary-baseline.json`。复核去处：`pnpm check:markers` 的 verdict 行与基线文件本体。
 6. **本文的"现行替代"指向同目录篇目**。篇名一律写成纯文本、不加 markdown 链接（链接只在目标确实存在时写，
    见 `docs/design/CANON.md:47-48`）；被取代的条目指向的是本篇之外的正文，指向本身不构成复核。
@@ -635,3 +625,172 @@ FROZEN v4 parser (restamped)"）。三者之间没有取代关系；把它们混
 8. **否决者的身份按文本自述判定**，没有做提交级溯源（例如"用户裁决"与"主 Agent 裁决"的区分只按
    `docs/ROUTER_RULES.md` §0 与 `AGENTS.md` 的表述）。复核去处：`dev/agent-workflow/SESSION_ROUTER_LOG.md`
    的对应轮次条目。
+
+
+## 附录：补记的被否决备选（2026-12-10）
+
+- **「最具体匹配者胜」被否决**。**被否决的形状**：同层内让最具体的规则覆盖更粗的规则（一条 exact `allow` 穿透一条 broad `deny`）。**否决理由**：它会在同一层内打出意外的空洞，使 exact allow 穿透 broad deny。**仍然现行的替代**：同层优先级冻结为 `deny > ask > allow > policy.default`（`24-blueprint-permission-computation.md:227`、`:446`），**没有**基于具体度的例外。**出处/依据**：`docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:511-521`、`:250`；`docs/plans/paused/permission-system-design-0.1.1-alpha.1.md:364`。此前本卷的否决清单缺这一条，使同层优先级看起来像随手定的。
+
+- **`memberInstanceId` 宽的永久撤销墓碑被否决**。**被否决的形状**：以 `memberInstanceId` 为粒度写入永久墓碑来记「该成员已被撤销」。**否决理由**：它会挡住一个合法重建的代次取得授权，与「重建应当能取得」的生命周期臂冲突。**仍然现行的替代**：撤销键按**代次**记录，`revoke` 必须收到含 `teamId`、`memberInstanceId`、`instanceGeneration` 的可信身份。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:169-176`；裁决句与寿命规则见 `23-permission-layers.md` 的 2026-12-10 附录。
+
+- **Team 自有的 Goal 工具适配器被否决**。**被否决的形状**：由 Team 侧实现一个 Goal 工具适配器来接管 goal 权威，或在 wire 上新增第二个 `source.kind` 类字段。**否定理由**：那等于把上游的权威规则搬进 Team，既不必要也会重造一条 wire 语义。**仍然现行的替代**：按投递路径归属权威（work/root-work = `kind:'user'`，机器路径 = `plugin:dsh-agent-team`），resume 仲裁向产出者询问、默认 fail-closed。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/PRODUCT-DEBT-REGISTER.md:1048-1055`（#692）；当前裁决见 `27-execution-plane.md` 的 2026-12-10 附录。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 create token 不可持久化不得退化为来源证明
+
+当前裁决：当一次 create 的令牌无法耐久保存时，不得把它降级为「来源证明」来承担操作身份；操作身份必须由可持久化的操作记录给出，非持久的 client 令牌不能冒充这一身份。
+
+边界：四条反证同时写死——一次 create 至多关联一件创建期的初始工作；同一个令牌可以承载不同意图，故令牌本身不区分意图；网络重放与用户新操作必须可区分；冷重启后的接续必须可识别。任一条无法保证，该退让即不成立，操作身份、意图、阶段与对账四项必须由耐久事实承载。
+
+出处：docs/plans/finished/DSH_Agent_Team_vNext_Team_Create_Minimal_Fix_Plan_20260905.md:955-962
+
+被取代：无
+
+覆盖：42#260
+
+### G.2 跨 Team 的成员身份投影不得靠特判、临时复合键或事后过滤挽救
+
+当前裁决：跨 Team 的成员身份投影只能按 Team 作用域取值，或以完整成员身份作键；三种替代形态一律否决——对 leader 实例单独加特判、把全局键临时拼成「根:实例」而后续折叠仍按实例标识查、以及让调用方在碰撞发生后自行过滤。
+
+边界：若坚持保留宿主级共享投影，唯一合法形态是把键升级为完整成员身份并同步重构折叠逻辑；只改键不改折叠、或只加特判不升键，都判违规。理由写在碰撞形状上：两个 Team 的 leader 实例标识相同，一个常驻一个冷置，按实例标识查表必然互相覆盖。
+
+出处：docs/plans/finished/PR35_second_followup_fix_guide.md:227-236
+
+被取代：无
+
+覆盖：56#56
+
+### G.3 写者占用不以锁文件的存在为判据
+
+当前裁决：删除会话写锁文件、或以锁文件存在与否判定写者占用，二者均被否决；写者归属是活跃写句柄的权威，占用只能按当时确实存在的活跃写句柄判定。
+
+边界：锁文件是写者归属的副产物而不是它的来源。按「看到锁文件即认为被占用」判定，会在没有活跃句柄时误判占用、在有活跃句柄而锁文件缺失时放行第二个写者；删除锁文件则直接抹掉了唯一的辅助证据，同样无效且危险。
+
+出处：docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:2107-2109
+
+被取代：无
+
+覆盖：76#575
+
+### G.4 写者被占后不得以等待重试代替归属证明
+
+当前裁决：观察到写者被他人持有后以睡眠加重试反复试探的做法被否决；没有归属证明的等待会把真正的外部持有者当成暂态竞争。
+
+边界：允许的重试只有一次性的一次，且必须先确认对应的外部激活已经回退、写者释放栅栏已确认放行；禁止睡眠加重试的循环。判据是「能否指出占用方是谁、以及它已被释放」，而不是「这次试探是否碰巧成功」。
+
+出处：docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:2111-2113、docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:2142
+
+被取代：无
+
+覆盖：76#577
+
+### G.5 不得静默接管既有的普通 Agent
+
+当前裁决：从宿主侧取出一个已存在的普通 Agent 并静默接管，被否决；接管方拿不到该会话的生命周期句柄，接管本身就破坏了生命周期归属。
+
+边界：Team 只持有自己经创建或经受控复活得到的句柄，这是所有权边界。「这里已经有一个可用的 Agent」不构成可接管授权；反之，把复活失败静默降级成普通 Agent 同样越界。
+
+出处：docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:2115-2117
+
+被取代：无
+
+覆盖：76#579
+
+### G.6 不得对普通 Agent 重跑完整初始化来取得工具与人格
+
+当前裁决：对已存在的普通 Agent 再跑一遍完整初始化以补装工具与人格，被否决，即使工具与人格看起来能装上。
+
+边界：四条理由同时成立——初始化执行方仍不持有该会话的句柄；普通会话控制器已经装有自己的模型选择；重复的模型与预设语义未被证明安全；归档、移出与关闭语义被破坏。替代路径是 Team 自有的受控复活，而不是在别人的会话上重跑初始化。
+
+出处：docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:2119-2126
+
+被取代：无
+
+覆盖：76#582
+
+### G.7 蓝图文档版本只做精确成员检查
+
+当前裁决：蓝图文档版本必须以整数书写，且只对已裁决版本集合做精确成员检查；版本接受区间、向旧版双写投影、日期或语义化版本号三种形状一律否决。
+
+边界：区间接受会把后续字段漂移静默吸进当前解析器，等价于开放字段面；双写回旧版必然引入「哪些新字段可以丢弃」的隐式默认，并篡改旧版已绑定的生命周期语义；日期或语义化版本号破坏单调整数契约以及依赖它的哈希与存储假设。版本比较不做大于等于推断，字符串形式的版本号同样拒绝。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:14-23
+
+被取代：无
+
+覆盖：121#6
+
+### G.8 闭合字段表之外的未知键一律拒绝
+
+当前裁决：每一 schema 层级的闭合字段表中不存在的键，一律按携带完整路径与被拒原因的 typed 拒绝处理；忽略未知字段、记录诊断后放行、把未知字段透传给运行时三种形态一律否决。
+
+边界：忽略未知字段等于把拼写错误的治理意图静默丢弃，是最危险的静默扩权通道；诊断行不是拒绝，验收要求拒绝可机检，只写诊断会让拒绝位落空；透传把封闭面问题下推到执行层，等于制造第二套策略语言。拒绝与移除是两类不同的拒绝臂，不得互相顶替。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:25-32
+
+被取代：无
+
+覆盖：121#10
+
+### G.9 安全相关字段没有隐式默认
+
+当前裁决：安全相关面不存在任何隐式默认值，所有「宽」取值必须逐字段显式书写；缺省即宽、缺省即最窄、缺失时交互式补全三种形态一律否决。
+
+边界：缺省即宽把「作者忘了写」读成授权，不能以表面兼容旧文档为由移植；缺省即最窄看似安全，却让「作者忘了写」与「作者刻意锁死」在迁移审计面上不可区分，并给动态绑定制造隐式拒绝误报；交互式补全在配置期没有稳定的受信任主体可问，且与启动前的一次性授予语义混淆。结构上无法消解歧义的组合（给了读允许却没有给模式）按歧义拒绝，不按任一缺省展开。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:34-41
+
+被取代：无
+
+覆盖：121#13
+
+### G.10 工具绑定的作用域取成员与域层，不取宿主工具清单
+
+当前裁决：工具绑定的作用域按冻结对象模型挂在蓝图的模板与域层，解析后于成员作用域生效；按宿主工具清单建全局表、复用 legacy 会话事件词汇命名、把内部契约类型名直接当作者面字段名三种形态一律否决。
+
+边界：全局表把「宿主装了」当成「Team 治理对象」，与「可分派工具集合必须是受治集合的子集」冲突；复用 legacy 词汇踩的是仓库红线，不能以「只是命名」豁免；内部类型名直接当作者字段会让内部演进绑架 schema，作者面与内部面之间必须有一层稳定的具名映射表。绑定身份取成员作用域键与工具名，不新造第二套身份语言。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:43-50
+
+被取代：无
+
+覆盖：121#16
+
+### G.11 路径在校验层只校验形状，不做归一化
+
+当前裁决：路径文法在 schema 校验层只做形状校验，不做任何字符串归一；解析期折叠或裁剪路径、在 schema 期把家目录前缀解析成具体路径两种形态一律否决。
+
+边界：折叠或裁剪会让判权按作者的写法而不是实际对象进行，是已知的静默归一回归通道；在静态文档里解析家目录前缀把执行 Realm 的事实写进文档，而同一字符串在两个 Realm 上并不对应等价资源。合法首尾空格保留，家目录前缀由可信执行 Realm 解析，绝对路径是有意越界授权，任何 `..` 段一律拒绝。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:85-91
+
+被取代：无
+
+覆盖：121#31
+
+### G.12 声明的保证等级不参与授权求值
+
+当前裁决：保证等级只能由运行时探测与证据推导，作者声明的等级零授权力，诊断永不参与授权求值。
+
+边界：两种起评形态被否决——作者写「已强制」即按已强制起评，这是把声明当授信；执行后端二进制存在即按部分起评，这是把「装了这个程序」当成「能力已具备」。两者都绕过真实探测。缓存必须绑定实际环境版本与能力，环境变了就重新探测。
+
+出处：docs/plans/memo/alpha5-tool-io-governance/pr8-accept/ADR-CANDIDATE-blueprint-schema-vnext.md:93-99
+
+被取代：无
+
+覆盖：121#34
+
+### G.13 不实现人工裁决通道不能作为长期方案保留
+
+当前裁决：为守住既有远程契约而不实现人工裁决通道的备选被否决，理由不是协议成本而是闭合性——该形态让审批请求在领域上可产生、在产品上永远无法完成，产品能力与领域模型不闭合。
+
+边界：若仍维持该形态，必须同时满足三条：界面明确显示当前版本不支持人工裁决；不允许生成永远无法完成的审批请求，或在请求准入时 typed 拒绝；文档明确记为能力延后。这三条只把它标成临时缺口，不使它成为长期方案。现行替代是允许一次明确版本化的远程命令面变更，且不改既有裁决角色集合、不允许客户端自报人类主体、不改既有控制的耐久语义。
+
+出处：docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:928-957
+
+被取代：无
+
+覆盖：217#281

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * rc2-real-host-smoke.mjs — the 0.1.5-rc.2 real-host smoke (S1–S5) for the
- * rc2-repair round (plan §17, docs/plans/active/dsh-agent-team-rc2-repair-plan.md).
+ * rc2-repair round (plan §17, docs/plans/finished/dsh-agent-team-rc2-repair-plan.md).
  *
  * WHAT THIS PROVES (one world, one host instance, sequential legs):
  *   S1 — a Leader whose bound blueprint declares `allow read subtree team`

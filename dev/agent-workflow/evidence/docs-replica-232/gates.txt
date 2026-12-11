@@ -1,0 +1,30 @@
+# doc-standard + doc-set gates, run at head 6e98ea704c76aed24fe247105e1fc29f3773a877 (2026-12-11T01:48:50Z)
+--- node scripts/verify-md-wrap.mjs
+verify-md-wrap: 16 file(s) checked, no hard-wrapped paragraphs.
+--- node scripts/verify-md-links.mjs
+verify-md-links: 318 file(s) checked, all relative cross-links resolve.
+--- node scripts/verify-doc-refs.mjs
+verify-doc-refs: 1841 file(s) checked, all documentation references resolve.
+--- node scripts/verify-design-anchors.mjs
+docs/design/CANON.md:126 warn ANCHOR_AMBIGUOUS_SUFFIX validate.ts:1082 matches 2 files (packages/domain/policy/src/validate.ts, packages/domain/blueprint/src/validate.ts)
+verify-design-anchors: 25 file(s), 7922 citation(s) (5200 full / 2722 continuation, 986 suffix-resolved), 0 error(s), 553 warning(s) [blank-start 18, heading-only 129, carrier 12, ambiguous 394, unresolved 0, orphan 0, alias 804, forward 6]
+--- node scripts/verify-doc-budgets.mjs
+advisory: 3 file(s) under the standard scope have no budget entry (review governs unbudgeted tiers): docs/i18n/README.md, docs/i18n/style-samples.md, docs/i18n/translation-rules.md
+verify-doc-budgets: 14 budgeted docs within ceiling.
+--- node scripts/verify-translation-pairing.mjs
+verify-translation-pairing: 2 pair(s) checked across all in-scope documentation, all consistent.
+--- node scripts/verify-core-spec.mjs
+DSH-CORE-SPEC-VERDICT verdict=pass rev=2 conflicts=9 open=1
+--- node scripts/check-temporary-markers.mjs
+OK: every temporary-marker occurrence is accounted for by the committed baseline.
+DSH-MARKERS-VERDICT verdict=pass markers=8 files=936 occurrences=26431 baseline_files=936 new=0 stale=0 violations=0 wall=1.38s
+--- node scripts/docs-probe.mjs --worktree-only
+docs:probe blocking=0 non_blocking=0 advisories=1 contracts=20 pairs compared
+--- node scripts/docs-sync.mjs --check
+docs:sync --check: docs=251 notes=4 plans=153(0 declaring) findings=0 blocking=0 contracts=20 pairs compared
+--- node --test scripts/test-catalog.test.mjs
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+--- node scripts/lint-identities.mjs --diff dev/agent-workflow/evidence/a4-lint-baseline/lint-identities-0237d487.txt
+baseline dev/agent-workflow/evidence/a4-lint-baseline/lint-identities-0237d487.txt: 76 distinct; new 0, resolved 13

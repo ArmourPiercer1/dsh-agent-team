@@ -14,8 +14,8 @@
  * The claim set is NOT gone — it moved to the reviewed authority artifact
  * `dev/engineering/tool-obligations/authoritative-tool-sources.v1.json`, which books every host name this
  * repo claims WITH `file:line` provenance and an `authority` class (U1-C, the static-source authority).
- * This suite reads that artifact instead of the retired registry; the right-hand side (the pinned host's
- * `docs/tool-catalog.md`, caliber = `schemas ∪ shippedNames`) and the pin are UNCHANGED.
+ * This suite reads that artifact instead of the retired registry; the right-hand side (the pinned host's own tool catalog
+ * (`tool-catalog.md` inside the host tree's `docs/`, not in this repository; caliber = `schemas ∪ shippedNames`) and the pin are UNCHANGED.
  *
  * WHAT RETIRED WITH ITS SUBJECT (recorded in `dev/agent-workflow/evidence/ute-a1/MIGRATED-SUITE-STATUS.md`,
  * Round 72): the `verifyPlaneNames` matrix over the 13 C-16 names, the two assembly-level injection legs

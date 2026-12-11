@@ -1,6 +1,6 @@
 # 28 持久化与权威
 
-> 本篇承载 `04-decision-register.md` 的 10 条当前裁决：T2 #12、T3 #10、T4 #8、T8 #1–#3 / #6–#8；第 230 轮补入 1 条：T1 #8。按存储域与世代重排；逐主题台账是 04 的对应 T 行。T8 #4–#5 的正本在 `00-authority-and-generations.md` §4，本篇只写存储机制侧面。
+> 本篇承载 `04-decision-register.md` 的 7 条当前裁决：T4 #8、T8 #1–#2 / #6–#8；第 230 轮补入 1 条：T1 #8（合计 7 条）。T3 #10 与 T8 #3 的语义面在 `23-permission-layers.md` §2/§4，本篇不重复裁决句。按存储域与世代重排；逐主题台账是 04 的对应 T 行。T8 #4–#5 的正本在 `00-authority-and-generations.md` §4，本篇只写存储机制侧面。
 
 本文只写 Team mode 的落盘结构与写入机制：单一存储域、十张逻辑表、操作日志、generation 与
 compare-and-set、权威文件在磁盘上的形态，以及成员记录的真实写入路径。权威文件的排序与代际叙事归
@@ -33,13 +33,13 @@ seam 层的封闭集合。
 门面把同一个 handle 分发给各 repository，跨表操作共享串行化，而不存在跨表事务
 （`packages/storage/repositories/team-domain.ts:166-170`）。这一层边界的直接后果是：多记录
 写入在任意两个耐久边界之间都可能被崩溃截断，恢复只能靠重放把状态推到目标，而不是回滚
-（`packages/storage/operations/journal.ts:8-18`）。
+（`packages/storage/operations/journal.ts:8-18`）。这个形状对测试有直接要求：TeamDomain operation journal 必须拥有**确定性故障点**，验收**不得只用随机 kill 进程**（开发计划:3108-3110）；`packages/testkit` 的必供清单里也把 `fault injection` 列为一件（开发计划:1536-1547）。随机 kill 只覆盖「任意时刻断电」的一个样本，无法证明某条重放路径在具体耐久边界上的正确性；确定性故障点把「第 N 条 journal 写入之后崩」变成可复现用例，因此它是崩溃恢复的**验收手段**，不是测试工具的偏好项。
 
 ### 1.2 三层版本
 
 版本控制分三层，每层解决不同的问题（`packages/storage/schema/version-policy.ts:6-26`）。下文把这三层记作
 "存储层 1 / 存储层 2 / 存储层 3"：这套编号只表示存储版本层级，与权限分层骨架的 L0–L4
-（`docs/design/CANON.md:105-119`）无关。
+（`docs/design/CANON.md:121-135`）无关。
 
 存储层 1 是 seam 级：持久化的域自带版本号，打开时若不等于受支持集合，直接以 mismatch 失败。受支持集合在
 v2 是单元素数组 `[2]`（`packages/storage/schema/stores.ts:64`），判定函数是
@@ -75,7 +75,7 @@ v1 介质在 v2 下打开是设计好的响亮失败 `SCHEMA_VERSION_MISMATCH`�
 
 存的是域级与表级版本戳。它是基线九张表中的第一张（`packages/storage/schema/stores.ts:72-82`）。
 
-写入口只有两个：创建域时一次性给十张表盖章（`packages/storage/repositories/team-domain.ts:1-13`），
+写入口只有两个：创建域时给十张表逐张盖章——十次单写耐久写，中途崩溃只留下可由 `openTeamDomain` 精确诊断的部分域（`packages/storage/repositories/team-domain.ts:5-7`、`:272-290`），
 以及打开旧介质时给追加表补一行戳（`packages/storage/repositories/team-domain.ts:220-255`）。
 
 读入口是打开域的 `verifyStamps`：先核对基线九张表，再处理追加表，任何异常都在写入前失败
@@ -177,7 +177,7 @@ seam 层没有条件创建原语，所以"冷创建"在并发下可能被另一�
 ### 2.8 `ledger`
 
 存只追加的事实账本，键是序号的字符串形式，没有删除
-（`packages/storage/repositories/ledger.ts:1-9`）。
+（`packages/storage/repositories/ledger.ts:1-9`）。事实类型必须闭合登记进 `FACT_TYPE_CATEGORY`（`packages/runtime/src/plugin/projection-source.ts:323` 起的映射表；未登记即 fail-closed，`:887-893` 在投影折叠上抛 `LEDGER_CATEGORY_UNKNOWN`）：冻结类别是八类固定顺序 team / member / lifecycle / message / control / policy / compatibility / progress，`control-request-abandoned` 归入第 5 位 `control`（`packages/contracts/src/projection/states.ts:224-240`，`:234` = `control`；运行时映射 `packages/runtime/src/plugin/projection-source.ts:344`），不是第九类。宿主侧与客户端映射表必须同批登记（`packages/client/src/model/ledger-adapter.ts:89-127`，`:111` = `control`）。
 
 写入口是 `allocateSequence`（`:89`）、`put`（`:139`）与 `putPreTeam`（`:162`）。
 `put` 与 `putPreTeam` 都落到私有的 `putEntry`（`:167`）。序号分配用 seam 的原子 `update`，计数器行不
@@ -210,7 +210,7 @@ delete、没有 unfreeze、没有 replace；能改行的基元刻意不暴露
 本节与 §3 的权限断言只到形状层：行的形状来自 **Alpha.3 动态权限治理代的 PR1**
 （`packages/storage/schema/permission-overlay.ts:1-6` 自述 “Alpha.3 Dynamic Permission Governance, PR1
 PermissionOverlay Foundation”；`packages/storage/schema/stores.ts:85` 同样写 “Alpha.3 PR1”），语义层仍是 20260829 冻结架构；执行面的权限
-判定不在本文范围，代际框架见 `docs/design/CANON.md:87-96`。
+判定不在本文范围，代际框架见 `docs/design/CANON.md:91-105`。
 
 存权限覆盖的完整快照，按身份与 generation 追加；它是十张表里的第十张，也是 `TEAM_DOMAIN_ADDITIVE_STORES` 里唯一的表
 （`packages/storage/schema/stores.ts:84-98`）。
@@ -302,7 +302,7 @@ generation 为 1；已存在则原样返回，不写、不增代（`packages/sto
 
 判定入口是日志行的 `phase`，不是外部状态。`execute` 先读行：存在就校验 CAS、校验请求身份、校验事实
 是否属于本 team，然后按 phase 走——终态直接返回耐久结果，非终态进入 `applyPhase`
-（`packages/storage/operations/journal.ts:395-421`）。`drive` 只接受已存在的行，不存在就报
+（`packages/storage/operations/journal.ts:396-421`）。`drive` 只接受已存在的行，不存在就报
 `operation-not-found`（`packages/storage/operations/journal.ts:425-431`）。
 
 `applyPhase` 自身是幂等的：每个效果的 `apply` 返回 `applied` 或 `skipped`；事实先查后写；行写入用
@@ -412,7 +412,7 @@ CAS 失败的含义是"调用方基于的耐久状态已经过时"，不是"操�
 
 ### 5.6 进程内缓存与 cold-safe 重建
 
-进程内的 registry / activation / pending / progress 四类 Map 只是缓存，不是权威：权威始终是 `TeamDomain` 的耐久行。
+进程内的 registry / activation / pending / progress 四类 Map 只是缓存，不是权威：权威始终是 `TeamDomain` 的耐久行。耐久权威只有一处，所以授权事实不另建账本：`consumeOnce()` 同步预留 Grant ID，PA↔Control 身份桥接只有一个权威，`requestToken` 不是耐久事实、跨重启按 `turn/step/callId` 关联（`docs/plans/memo/ute-p0-20261121/08-CENTRE-COMPOSITION.md:42-46`）；backend restart 之后，Team-managed Session 的写所有权不交给普通 `SessionController` 抢占，恢复只走 Team 自己的 `team.ensureRootLive` 路径（`docs/plans/finished/dsh-agent-team-restart-recovery-0.1.7-rc.1-guide.md:3-14`）。
 因此每类缓存都必须声明 cold-safe 重建：冷启动从耐久行重算，读不到即按 §5.5 失败关闭，不得沿用上一进程的内存快照。
 legacy member 原语不搬进现行世代，其缓存形态一并排除（`docs/migration/reuse-map.md:159-160`）。
 
@@ -507,6 +507,10 @@ testkit 的场景构造与测试目录（`packages/testkit/domain/src/scenario.t
 上面那条 coordinator 路径（`packages/storage/provisioning/coordinator.ts:522`）。两条路径的关系与
 `createMemberInstance` 在领域层的定位，见[第 40 篇](40-implementation-status.md)。
 
+### 7.3 生产状态落在宿主自己的 Home 下的插件命名空间
+
+**当前裁决**：团队的生产状态写入**宿主自己 Home 下的插件私有数据命名空间** `<home>/team-state/agent-state/<realmId>/`，`<home>` 由宿主公开解析器给出——configured ?? `$DSH_HOME` ?? `~/.dsh`，未设 env 时答案即 `defaultDshHome()` 的 `~/.dsh`；团队不另立 `STATE_HOME`，不改既有布局、不迁移（`docs/plans/memo/unified-baseline-alpha5-20261025/state-home/PRODUCTION-HOME-DESIGN.md:16`、`:79-82`，2026-10-31）。**出处/依据**：方向原则由 owner 裁决「正式 Agent State 持久化于 DSH 受信任正式 Home 下之独立插件数据命名空间；测试 World 独立 Home，绝不触真实 DSH 数据」（`docs/plans/memo/unified-baseline-alpha5-20261025/gates/USER-RULING-20261029B.md:8`，2026-10-29），关闭门与六场景实测登记在 `docs/plans/memo/unified-baseline-alpha5-20261025/gates/GATE-LEDGER.md:116`（2026-10-30，状态 CLOSED：默认正式 Home、显式 Home、World 隔离、重启恢复、非法路径拒绝、持久化读回六项各指到已合并记录）；测试侧的对照是 `docs/design/11-gate-and-verdict-law.md:58` 的 choke-point 定律——`teamToolPlane.testHomeGuard` 在生产缺省关闭，每个测试 WorldFactory 在设置 `agentStateEnabled` 的同一个 row-config choke point 置 true，未设/空白 env 判 `AGENT_STATE_STORE_HOME_MISSING`、解析到操作者真实 `~/.dsh` 及以下判 `AGENT_STATE_STORE_HOME_INVALID`（`PRODUCTION-HOME-DESIGN.md:89-99`）。**被取代版本**：「生产永久拒绝 Agent State」——该方向被同一条裁决逐字否掉「'生产永久拒绝 Agent State'不是 Alpha.5 终态」（`USER-RULING-20261029B.md:8`）；本篇与设计集全卷此前都没有这一格的生产侧陈述，`11-gate-and-verdict-law.md:58` 只写测试侧定律。
+
 ## 8 汇总表
 
 下表只重复前文已给出的锚点，不引入新事实；行的清单顺序见
@@ -554,3 +558,147 @@ testkit 的场景构造与测试目录（`packages/testkit/domain/src/scenario.t
 - 本文未逐一核对 `packages/storage/dist/` 的编译产物与源码是否同步；所有锚点都指向 `packages/` 下的
   源文件。`packages/contracts/dist/` 仅在检索调用者时被 grep 命中，未作为任何断言的依据。
 - 本卷不引用任何其它检出或任务工作树；全部锚点相对仓库根，行号按 `CANON.md` §8 的行号快照生效。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
+
+- **打开团队不得静默把根会话收养进工作区**。**当前裁决**：会话所有权冲突**不得**被静默接管——「打开时顺手把它登记进工作区」这条捷径违反「永不静默收养」纪律，因此**不在打开侧修**；需要登记就必须是一次**显式**动作，冲突未解时如实呈现为待办而不是当作已修复。**出处/依据**：`docs/trial/TRIAL-REPORT.md:52`（该条同时推翻了自己早先「产品路径会带工作区」的自辩，见同页勘误与 `:360`）。**被取代版本**：无——设计集全卷此前没有这条纪律的陈述句；它只存在于试用报告与证据里，缺席会让后续实现合规地把「打开时顺手收养」当修复方案。
+
+- **已处置成员的保留历史不含关于它的提案，审计面必须显式披露该缺口**。**当前裁决**：提案不通过事实寻址键归属，因此一个已处置成员保留下来的历史**会漏掉关于它的提案**；这不是待修的一致性问题，而是必须在治理/审计面的 UI 契约里**明确写出**的披露义务——不得让读者自行推断「历史是完整的」。**出处/依据**：`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md:942`（A5-20），披露义务复述于 `:944`。**被取代版本**：无——`docs/design/28-persistence-and-authority.md:180` 只闭合登记八类事实类型，`docs/design/26-lifecycle-and-control.md:55` 只说处置后历史仍可读，`docs/design/29-remote-and-ui.md:307` 只把「删除已处置成员的历史」列为非目标；三处都没有这条**缺口披露**义务。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 重复归属是完整性失败
+
+同一 child session 被两条或更多 member 记录同时 claim 属于完整性失败，归属读取必须以具名的归属冲突失败关闭，不得按 root 顺序命中第一条就当作成功返回。
+
+该判定在缺 binding 的降级扫描路径上同样成立：零命中才是普通会话/无团队，恰好一命中才是成员归属，多命中必须报冲突而不是在命中项里挑一个。把重复归属静默降级为「无团队」或降级为「任一命中结果」，都是让损坏数据看起来像正常归属，两者同属违约。
+
+出处：docs/plans/finished/PR35_phase2_followup_fix_guide.md:693、:707-709
+
+被取代：无
+
+覆盖：55#185、55#192
+
+### G.2 live 令牌的取值口径与确定性
+
+live 观测令牌的映射与既有 token 语义逐字等价——成员 live 活动非空时取该实例当时的驻留取值，活动为空时取 `absent`；令牌只由 `instanceId` 与该驻留取值确定性派生，不读 `lastActivityAt`、`generatedAt` 或任何时钟字段，同一份快照必须给出同一个令牌。
+
+映射里出现第三种取值，或把缺失活动映射成 `absent` 之外的任何东西，都是改写了 token 语义而不是重算它。令牌是快照的身份而不是时钟的函数：读时钟会让一份未变化的 live 快照产出新令牌，从而伪造出一次变化。
+
+出处：docs/plans/finished/PR35_second_followup_fix_guide.md:337-345、:356-362
+
+被取代：无
+
+覆盖：56#86、56#91
+
+### G.3 live 视图修订只随可观察 live 变化推进
+
+live 视图的修订号只在可观察 live 事实发生变化时推进，不得以墙上时钟、`lastActivityAt` 或投影生成时间推导；live 快照按目标 team root 取，同一个实例身份属于不同团队时不得共享或串用同一份 live 数据。
+
+可观察变化的判据是按键 `(teamSessionId, instanceId)` 标识的驻留类 live 字段本身发生改变；一轮读取里字段原样未动，修订号就不推进。为读得快而把多个团队的 live 数据合并成一份缓存视图，直接违反按 root 取快照这一条。
+
+出处：docs/plans/finished/dsh-agent-team-repair-guide-20260927.md:440、:449
+
+被取代：无
+
+覆盖：75#127
+
+### G.4 治理覆盖的重置是墓碑或整槽重发
+
+治理覆盖的重置不物理删除当前生效行，而是写入更高代际的整槽重发或墓碑行，使被重置的取值失去当前权威而历史仍可审计；重置后当前权威必须确定地落在一条行上，不依赖读取顺序。
+
+删除当前行会让审计面直接丢掉「曾经生效过什么」，因此删除不是重置的合法实现形态。墓碑与整槽重发都以新增代承载否定，被否定的旧代一律保留。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:113-115
+
+被取代：无
+
+覆盖：71#38
+
+### G.5 治理与运行状态的四态分离
+
+所有动态治理状态与运行状态显式区分四态——`committed`（耐久权威已写入）、`applied`（对应运行面已物化）、`pending`（等待适用边界）、`blocked/failed`（物化失败），读面按这四态分别呈现，不得把任意两态合并成一个「已生效」。
+
+四态不是一条进度条上的刻度：`committed` 尚未 `applied` 是合法中间态，不是失败；`pending` 也不等于「稍后必然生效」。物化失败必须 fail closed，不允许继续使用范围更宽的旧运行面来掩盖 `applied` 缺失。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:138-147
+
+被取代：无
+
+覆盖：71#49、71#50
+
+### G.6 能力运行事件是单一耐久事实族
+
+能力的就绪、重试与挂载状态每发生一次跃迁，都必须写一条耐久事实；该事实类型登记为单一族 `capability-runtime-event`，事件取值是闭合词表，未列名的事件一律 fail-closed，类别归入既有的 `compatibility` 而不新增类别，每条事实按既有规则推进耐久代。
+
+闭合词表是八个事件：`readiness-lost`、`readiness-restored`、`retry-attempted`、`retry-failed`、`mount-started`、`mount-succeeded`、`mount-failed`、`unmounted`。跃迁没有落下这条事实时不得推进代——没有耐久记录就没有可恢复的观测，事后补记不能替代跃迁当时的写入。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-grilling-ADR.md:287-299、:304-307、docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:510-518、:530、:532、docs/plans/finished/dsh-agent-team-pre-alpha3-target-system-design.md:370-398
+
+被取代：无
+
+覆盖：71#107、71#110、72#142、72#146、73#88
+
+### G.7 requirement 面事实归入既有类别
+
+requirement 面的四类耐久事实——可选要求被接受、模板可用性、恢复事件开启、恢复事件关闭——归入既有的 `compatibility` 与 `control` 两个类别，事实类别集合不因这四类事实扩成九类。
+
+归类的依据是事实语义而不是产生它的代码位置：模板可用性与可选要求接受属兼容性面，恢复事件的开启与关闭属控制面。新增第九类的写法会把一次登记动作变成一次类别集合扩张，因此被排除。
+
+出处：docs/plans/finished/dsh-agent-team-pre-alpha3-refactor-plan.md:808-819
+
+被取代：无
+
+覆盖：72#227
+
+### G.8 制品读取授权事实不新建控制对象
+
+制品读取授权登记为一条控制面事实：它归入既有的 `control` 类别，不新建控制对象、不增加待决计数，账本摘要的 `totalEntries == sum(byCategory)` 恒等式在它进入账本后仍成立。
+
+该类别计数与「人工审批请求数」「待决计数」是三个互不替代的量：授权事实计入 `byCategory.control`，而待决计数只按精确的请求与裁决事实推导。把三者当同一个数会在读面制造出「有一堆审批待办」或「零审批」的假象。
+
+出处：docs/repairs/team-projection-recovery-20260927.md:33-37、:152-154
+
+被取代：无
+
+覆盖：236#10
+
+### G.9 工具执行结算：意图先于效果
+
+有副作用的工具执行必须在派发之前把准入意图写成耐久记录——记录文件与其父目录都已刷盘、写入已返回之后，派发才允许开始；恢复后每条已准入的执行要么有终态事实，要么显式标为 `unknown`，不得自动重放，也不得把「没有结果」当成「没有发生」。
+
+崩溃落在准入落盘之前时，正确结论是「派发没有发生」，因为派发被前一步闸住；崩溃落在准入之后、终态之前时，正确结论是 `unknown`，不得补写一个完成态来填空。把未确认的执行当作「从未执行」与把它当作「成功」是同一类错误的两个方向。
+
+出处：docs/plans/memo/ute-g1-20261120/CONTRACT.md:209-242
+
+被取代：无
+
+覆盖：194#31
+
+### G.10 结算等级只承认 S1
+
+结算只承认 S1 这一级：有副作用的执行必须在开始前写下可恢复的耐久意图，恢复后每条此类执行要么已结算、要么显式 `unknown`，且永不自动重放。
+
+S2 的定义是 S1 加上「耐久提交先于模型可见结果」；S2 蕴含 S1，S1 不蕴含 S2，因此 S2 达标不构成 S1 达标的证据，两条等级不得互相顶替。
+
+出处：docs/plans/memo/ute-g1-20261120/CONTRACT.md:244-252
+
+被取代：无
+
+覆盖：194#39
+
+### G.11 准入未耐久即拒绝调用
+
+准入记录未达到耐久之前工具派发不得开始；存储无法让准入记录耐久时必须拒绝本次调用并返回类型化失败，不得以未落盘的状态继续执行。
+
+硬判据只有一条：准入行不在盘上而派发已经发生，即为违约——验收看耐久事实，不看返回路径是否「最终会写」。准入记录由可信适配器依据控制请求与 guard 判决写入，模型提供的标识不得作为准入依据。
+
+出处：docs/plans/memo/ute-g1-20261120/CONTRACT.md:225-235
+
+被取代：无
+
+覆盖：194#36

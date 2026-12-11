@@ -1,6 +1,6 @@
 # 11 · 合并门与判定语言
 
-> 本篇承载 `04-decision-register.md` 的 14 条当前裁决：T11 #6–#7 / #9 / #14 / #21 / #23–#25、T12 #27–#29；第 230 轮补入 3 条：T11 #16、T11 #17、T12 #36。按腿与判词重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 19 条当前裁决：T11 #6–#7 / #9 / #14 / #21 / #23–#25、T12 #27–#29、T4 #10、T11 #8 / #10 / #19 / #20；第 230 轮补入 3 条：T11 #16、T11 #17、T12 #36。按腿与判词重排；逐主题台账是 04 的对应 T 行。
 
 合并门只有一条命令：`scripts/ci-pr-gate.mjs`（4014 行，`scripts/ci-pr-gate.mjs:1`）。它跑一组有序的腿，把每条腿的结论写成一行机器可读的 token，最后写一行总结 token。判定不是"CI 绿了"，而是"这棵树在**这个**种群上被**这些**腿判过，且判词自洽"。
 
@@ -31,7 +31,7 @@
 | 11 | `artifacts-at-head` | HEAD 自带其构建产物 | `scripts/ci-pr-gate.mjs:2639` |
 | 12 | `census` | 红点身份集相对基线无新增 | `scripts/ci-pr-gate.mjs:2670` |
 
-其中 1 号排在 `2` 之前不是因为成本，而是因为 `state-freshness` 要读 `dev/agent-workflow/graph.yaml`（`scripts/ci-pr-gate.mjs:161`）；`install` 排在 7 号之前是硬依赖，`eb3-governance` 的脚本用 acorn 解析并 spawn 子检查器，需要已安装的树（`scripts/ci-pr-gate.mjs:2537`）。
+`graph-parse` 排第 1 不是因为它便宜，而是下游 `state-freshness`（第 3 条）要读 `dev/agent-workflow/graph.yaml`（路径常量在 `scripts/ci-pr-gate.mjs:161`）；`install` 排在 7 号之前是硬依赖，`eb3-governance` 的脚本用 acorn 解析并 spawn 子检查器，需要已安装的树（`scripts/ci-pr-gate.mjs:2537`）。
 
 `census` 是唯一默认可选的一条：`OPTIONAL_BY_DEFAULT = new Set(['census'])`（`scripts/ci-pr-gate.mjs:189`），理由写在 `:182-188`——它是最重的一条腿，协调者合并中途要的是亚分钟级的默认。可选不等于豁免，`11.4` 与 `11.5` 给出它与 `--full`、`--only`、`--allow-refused` 的三种不同关系。
 
@@ -69,7 +69,7 @@
 
 判什么：两份恢复状态互相一致——`dev/agent-workflow/graph.yaml` 与 `dev/agent-workflow/SESSION_ROUTER_LOG.md`。具体三组事实：`checkStatePointers` 的指针一致性（`:2451`）、声明 sha 的可达性与落后提交数（`:2453-2454`）、以及当期合同的 Q1–Q7 评分（判据定义在 `:248`，腿内入口 `:2486-2496`）。
 
-当期合同的来源有且只有一个入口，顺序写在 `:2480-2483`：显式候选 flag → 指针文件 `dev/engineering/current-authority.json` 在场则**指针即当期** → 指针文件缺席才回落到 legacy `graph.yaml#current_contract` 块。注释同时钉死一条：指针在场但无效**永不**回落到 legacy 路径，非法指针以自己的 `AUTHORITY_POINTER_*` 发现名失败（`:2484-2485`）。两个当期权威并存是 `TWO_CURRENT_AUTHORITY`，各 gate 点名红。
+当期合同的来源有且只有一个入口，顺序写在 `:2480-2483`：显式候选 flag → 指针文件 `dev/engineering/current-authority.json` 在场则**指针即当期** → 指针文件缺席才回落到 legacy `graph.yaml#current_contract` 块。注释同时钉死一条：指针在场但无效**永不**回落到 legacy 路径，非法指针以自己的 `AUTHORITY_POINTER_*` 发现名失败（`scripts/ci-pr-gate.mjs:2484-2485`）。两个当期权威并存是 `TWO_CURRENT_AUTHORITY`，各 gate 点名红。
 
 失败判词面：状态文件缺失 `${what} state file is absent`（`:2443`）；指针/日志/合同发现由被委托检查器以发现码返回，腿把 `findings.join(' ; ')` 原样放进 detail（`:2452`、`:2491`）。通过时 detail 自报四项：指针双向一致、记录连续、sha 可达（含 lag）、合同 ok（`phase_id` / `baseline` / matrix 行数 / drift 路径数）（`:2492-2496`）。
 
@@ -81,7 +81,7 @@
 
 判什么：临时标记的 `(marker, file, kind)` 计数集**等于**提交的基线集。判据本身是集合等式，不是百分比容忍：`scripts/check-temporary-markers.mjs:14-19` 把三条分支写成 `observed == baseline` → pass、`> ` → `MARKER_NEW`、`< ` → `MARKER_STALE_BASELINE`，并明写 "there is deliberately NO percentage tolerance anywhere"。
 
-代码：腿体 `scripts/ci-pr-gate.mjs:2509-2516`，只做两件事——spawn `scripts/check-temporary-markers.mjs`（`:2510`），把输出交给 `classifyMarkerCensusRun`（`:1889-1936`）。判词的第二次判读全部在后者：token 必须 `verdict=pass`（`:1907`），六个计数字段必须**全部在场**（`markers`/`files`/`occurrences`/`new`/`stale`/`violations`，`:1916-1919`），三个可变计数必须为 `0`（`:1920-1924`），退出码必须为 0（`:1928-1930`）。注释 `:1913-1915` 说明为什么缺席也是 fail：一个省略计数的 `pass` 是"没有测量支撑的主张"。
+代码：腿体 `scripts/ci-pr-gate.mjs:2509-2516`，只做两件事——spawn `scripts/check-temporary-markers.mjs`（`scripts/ci-pr-gate.mjs:2510`），把输出交给 `classifyMarkerCensusRun`（`:1889-1936`）。判词的第二次判读全部在后者：token 必须 `verdict=pass`（`:1907`），六个计数字段必须**全部在场**（`markers`/`files`/`occurrences`/`new`/`stale`/`violations`，`:1916-1919`），三个可变计数必须为 `0`（`:1920-1924`），退出码必须为 0（`:1928-1930`）。注释 `:1913-1915` 说明为什么缺席也是 fail：一个省略计数的 `pass` 是"没有测量支撑的主张"。
 
 失败发现码：`MARKER_NEW`（`scripts/check-temporary-markers.mjs:383`）、`MARKER_STALE_BASELINE`（`:395`）、`BASELINE_GROWTH`（`:506`，只在 `--write-baseline` 路径）。门的 detail 面另加一句可执行的解释：出现 `BASELINE_GROWTH` 时附 `--allow-growth="<reason>"` 的出路（`scripts/ci-pr-gate.mjs:1908-1910`），注意这是**写基线**这个动作的闸门，不是本腿的豁免。
 
@@ -97,7 +97,7 @@
 
 失败判词与码：`LOG_TRUNCATED_OR_REWRITTEN: first divergence at line N; … base line(s) missing or changed`（`scripts/check-append-only-log.mjs:56`）与 `LOG_REORDERED_OR_REWRITTEN at the last base line`（`:57`）；腿把二者并进 detail 并附 base 短 sha、head 行数与 removed 数（`scripts/ci-pr-gate.mjs:2437`）。
 
-可豁免性：**唯一**的 `refused` 理由是 base 不可知——`append-only-base-unknown`（`scripts/ci-pr-gate.mjs:2436`），由 `scripts/check-append-only-log.mjs:76` 与 `:84` 两条 refusal 产生（无可用 base、base 或 head 读不出）。腿的注释 `:2427-2430` 写明动机：没有 base 的 append-only 主张，正是这条腿要抓的两次截断的形状。CLI 侧该拒绝的退出码是 3（`scripts/check-append-only-log.mjs:95`），与 pass=0 / fail=1 分开。
+可豁免性：**唯一**的 `refused` 理由是 base 不可知——`append-only-base-unknown`（`scripts/ci-pr-gate.mjs:2436`），由 `scripts/check-append-only-log.mjs:76` 与 `:84` 两条 refusal 产生（无可用 base、base 或 head 读不出）。腿的注释 `scripts/ci-pr-gate.mjs:2427-2430` 写明动机：没有 base 的 append-only 主张，正是这条腿要抓的两次截断的形状。CLI 侧该拒绝的退出码是 3（`scripts/check-append-only-log.mjs:95`），与 pass=0 / fail=1 分开。
 
 依赖序：第 5 位，需要真实历史。`pr-gate.yml` 以 `fetch-depth: 0` 检出（`scripts/ci-pr-gate.mjs:2428` 的注释即引用这一事实），所以在合并门上它是可判的；浅克隆上它应当拒绝而不是绿。
 
@@ -145,7 +145,7 @@
 
 代码：`scripts/ci-pr-gate.mjs:2611-2618`。
 
-失败判词：spawn 失败（`:2613`）、被信号杀死 `pnpm typecheck killed by <signal> — no typecheck, no pass`（`:2614`）、非零退出附 20 行尾部（`:2615`）。信号分支单独存在，因为"被杀死的 tsc"与"tsc 报了错"是两种事实，都不能读成通过。
+失败判词：spawn 失败（`:2614`）、被信号杀死 `pnpm typecheck killed by <signal> — no typecheck, no pass`（`:2615`）、非零退出附 20 行尾部（`:2616`）。信号分支单独存在，因为"被杀死的 tsc"与"tsc 报了错"是两种事实，都不能读成通过。
 
 可豁免性：无。
 
@@ -155,7 +155,7 @@
 
 判什么：ESLint 的**身份集**相对基线无新增，而不是 `pnpm lint` 的退出码。基线 `dev/agent-workflow/evidence/a4-lint-baseline/lint-identities-0237d487.txt`（`scripts/ci-pr-gate.mjs:156`）。
 
-代码：`scripts/ci-pr-gate.mjs:2620-2637`，调用 `scripts/lint-identities.mjs --diff <baseline>`（`:2621`）。
+代码：`scripts/ci-pr-gate.mjs:2620-2637`，调用 `scripts/lint-identities.mjs --diff <baseline>`（`scripts/ci-pr-gate.mjs:2621`）。
 
 失败判词与码：退出 2 是"没跑"——`lint-identities NOT RUN (exit 2) — an ESLint run that produced no parseable JSON has no opinion about identity diffs`（`:2626`）；退出 1 是新增身份，detail 列出前 5 条（`:2629-2631`）；其它非零一律 fail，注释写明 `only 0 = "no new identity" is a pass`（`:2632`）。通过时把常驻条件说出来而不是宣称全绿：`identity diff clean (…) — exit code of pnpm lint is NOT the authority here; the identity set is`（`:2636`），对应注释 `:2633-2635`：`pnpm lint` 在 master 上按裁决就是红的，这条腿问的是"新不新"，不是"红不红"。
 
@@ -218,7 +218,7 @@ const m = /const LEG_ORDER = \[([\s\S]*?)\]/.exec(src)
 
 第一，**改名要一次改全**。在 `LEG_ORDER` 里加一条腿而不同步 manifest，`CI_PRODUCT_LEGS_INCOMPLETE` 会在 Required 上红（`:1378`）；这是设计意图，`.github/workflows/ci-product.yml:18-20` 的注释把这条写成该层的存在理由之一。
 
-第二，**改变字面形状会让检查降级为"读不出"**。`LEG_ORDER` 若被改成模板字符串、`...` 展开、运行时排序或 `Object.freeze([...])` 之外的构造，正则要么不匹配（返回 `null` → `CI_PRODUCT_LEGS_UNREADABLE`，`:1371`），要么只读到构造过程里的部分字面量。读不出是发现，不是通过：`gate === null` 时直接 `continue` 到下一个层，同时已经 `add` 了一条发现（`scripts/eb3-ci-required.mjs:1369-1372`）。
+第二，**改变字面形状会让检查降级为"读不出"**。`LEG_ORDER` 若被改成模板字符串、`...` 展开、运行时排序或 `Object.freeze([...])` 之外的构造，正则要么不匹配（返回 `null` → `CI_PRODUCT_LEGS_UNREADABLE`，`scripts/eb3-ci-required.mjs:1371`），要么只读到构造过程里的部分字面量。读不出是发现，不是通过：`gate === null` 时直接 `continue` 到下一个层，同时已经 `add` 了一条发现（`scripts/eb3-ci-required.mjs:1369-1372`）。
 
 第三，**注释里的引号会被当成腿名**。正则只认 `'` 与 `"`，不认 `//` 与 `/* */`（`:1355` 的字符类 `/'([^']+)'|"([^"]+)"/g`）。在数组体内写一条含引号的注释，那个词会进入 `gate` 列表，从而让 `expected` 多出一个永远对不上的名字——症状是 `CI_PRODUCT_LEGS_INCOMPLETE` 报 `unexpected <那个词>`。
 
@@ -273,7 +273,7 @@ transcript 的写入还有一个反向要求：被回显的失败输出**永远�
 
 CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，并在同一串参数里写 `--census-captures 2` 与 `--allow-refused census`（`.github/workflows/pr-gate.yml:240-242`）——"跑两次，宿主不可用则大声声明拒绝"；`ci-product` 用 `--only` 把这腿移出种群，`ci-census` 真跑九根（`.github/workflows/ci-product.yml:21-23`）。
 
-两次捕获是否一致，会原样写进 detail：`capturesAgree` 三个取值——`single capture`、`N captures, identical identity sets`、`N captures, identity sets DIFFER — graded as the union, so a red seen once is a red`（`:2767-2771`）。这句话是给读者的判定依据：不一致不是失败，但必须被看见，并且判定方向已经定死。
+两次捕获是否一致，会原样写进 detail：`capturesAgree` 三个取值——`single capture`、`N captures, identical identity sets`、`N captures, identity sets DIFFER — graded as the union, so a red seen once is a red`（`scripts/ci-pr-gate.mjs:2767-2771`）。这句话是给读者的判定依据：不一致不是失败，但必须被看见，并且判定方向已经定死。
 
 ### 身份集与计数：两个不同的判据
 
@@ -289,7 +289,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 ### 负载族：重采样、公布速率
 
-若新增红点全部落在基线**披露**的负载族里，走重采样：`--resample N`，N ≥ 3（`:2899` 默认 3，`:2975` 强制 ≥3，理由写"the published baseline rule"），每个贡献过红点的文件都被重采样——不是脚本挑一个（`:2795-2796` 的注释）。任一文件有一次非绿，红点保留（`:2811`）。全部绿也只是"样本不是属性"：detail 明写 `even 3/3 green is a sample and not a property: the family stays disclosed debt, never a known-green one`（`:2816-2817`）。族内与族外同时有新增时，族外的照旧失败：`NO TOLERANCE FOR THE OTHERS`（`:2789-2792`）。
+若新增红点全部落在基线**披露**的负载族里，走重采样：`--resample N`，N ≥ 3（`scripts/ci-pr-gate.mjs:2899` 默认 3，`:2975` 强制 ≥3，理由写"the published baseline rule"），每个贡献过红点的文件都被重采样——不是脚本挑一个（`:2795-2796` 的注释）。任一文件有一次非绿，红点保留（`:2811`）。全部绿也只是"样本不是属性"：detail 明写 `even 3/3 green is a sample and not a property: the family stays disclosed debt, never a known-green one`（`:2816-2817`）。族内与族外同时有新增时，族外的照旧失败：`NO TOLERANCE FOR THE OTHERS`（`:2789-2792`）。
 
 ### 基线与侧车
 
@@ -305,13 +305,13 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 `scripts/eb3-evidence-guard.mjs` 是这条边界的机械执行者，常量与判据集中在文件头：
 
-- `BOUND_BYTES = 1024 * 1024`（`scripts/eb3-evidence-guard.mjs:82`）——单文件判据是 1 MiB，注释 `:33-38` 记录实测：超限的 blob 恰好**一个**（`RELOCATED-MANIFEST.tsv`，4.2 MB），次大的都在 1 MiB 以下。
-- `GRANDFATHER_BEFORE = '2026-11-27T00:00:00Z'`（`:85`）——在该时刻之前提交的一切证据被视为祖父集；实现为 `git rev-list -1 --before=<instant> HEAD`（`:114`），实测 cutoff commit 与 A1 cut 的 10,253 个新增证据文件继续保留（`:52-54`）。
-- `RAW_CAPTURE = /^census-\d{8}T\d{6}Z-\d+-\d+\.json$/`（`:87`）——原始捕获的 basename 语法：`census-<YYYYMMDD>T<HHMMSS>Z-<pid>-<n>.json`，与 `censusCapturePath` 生成的形状一一对应（`scripts/ci-pr-gate.mjs:1295-1297`）。重采样文件另有一式 `resample-*.json`（`:88`）。
+- `BOUND_BYTES = 1024 * 1024`（`scripts/eb3-evidence-guard.mjs:95`）——单文件判据是 1 MiB，注释 `:33-38` 记录实测：超限的 blob 恰好**一个**（`RELOCATED-MANIFEST.tsv`，4.2 MB），次大的都在 1 MiB 以下。
+- `GRANDFATHER_BEFORE = '2026-11-27T00:00:00Z'`（`:100`）——在该时刻之前提交的一切证据被视为祖父集；实现为 `git rev-list -1 --before=<instant> HEAD`（`:129`），实测 cutoff commit 与 A1 cut 的 10,253 个新增证据文件继续保留（`:52-54`）。
+- `RAW_CAPTURE = /^census-\d{8}T\d{6}Z-\d+-\d+\.json$/`（`:102`）——原始捕获的 basename 语法：`census-<YYYYMMDD>T<HHMMSS>Z-<pid>-<n>.json`，与 `censusCapturePath` 生成的形状一一对应（`scripts/ci-pr-gate.mjs:1295-1297`）。重采样文件另有一式 `resample-*.json`（`:88`）。
 
-三条规则对应四个发现码：`EVIDENCE_RAW_CAPTURE`（大于 1 MiB 判定之外的名称拒绝，`scripts/eb3-evidence-guard.mjs:175`）、`EVIDENCE_VERBATIM_ARTIFACT`（`.jsonl` / `.ndjson` / `model-calls*.json` / `.vitest.json` / `vitest-*.json` 等批量机器输出，`:179`，注释 `:49` 明写这不是体积豁免、allowlist 不能洗白它）、`EVIDENCE_OVERSIZED`（`> BOUND_BYTES` 且未在 `dev/ci/evidence-large-allowlist.json` 具名带理由，`:182`）、`EVIDENCE_ALLOWLIST_INVALID`（allowlist 不可解析、schema 不对、条目缺 path 或 reason，`:127`/`:130`/`:135`）。退出码三档：`0` 无发现、`1` 有发现、`2` 仪器错误（`:209`、`:219`）。
+三条规则对应四个发现码：`EVIDENCE_RAW_CAPTURE`（大于 1 MiB 判定之外的名称拒绝，`scripts/eb3-evidence-guard.mjs:231`）、`EVIDENCE_VERBATIM_ARTIFACT`（`.jsonl` / `.ndjson` / `model-calls*.json` / `.vitest.json` / `vitest-*.json` 等批量机器输出，`:241`，注释 `:49` 明写这不是体积豁免、allowlist 不能洗白它）、`EVIDENCE_OVERSIZED`（`> BOUND_BYTES` 且未在 `dev/ci/evidence-large-allowlist.json` 具名带理由，`scripts/eb3-evidence-guard.mjs:244-245`）、`EVIDENCE_ALLOWLIST_INVALID`（allowlist 不可解析、schema 不对、条目缺 path 或 reason，`:142`/`:145`/`:150`）。退出码三档：`0` 无发现、`1` 有发现、`2` 仪器错误（`:272`、`:283`）。
 
-规则的时间边界是**只作用于 cutoff 之后新增的文件**：`git diff --diff-filter=A` 取新增（`:150`），fresh 仓库无 cutoff commit 时所有新增都被覆盖——fail-closed，而不是 fail-open（`:165-169`）。
+规则的时间边界是**只作用于 cutoff 之后新增的文件**：`git diff --diff-filter=A` 取新增（`:150`），fresh 仓库无 cutoff commit 时所有新增都被覆盖——fail-closed，而不是 fail-open（`:165-169`）。同属判定法还有一条不写在脚本里：**只凭摘要或截图不能判 PASS**——摘要是证据的索引，不是证据本体；摘要/截图与被测面之间出现差异点时，差异点必须转成最小补测列表逐条补测，而不是用「看起来一致」结案（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:42`）。
 
 ### `RELOCATED-MANIFEST.tsv` 的角色
 
@@ -347,7 +347,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 ### 三个词在 `docs/TEST_METHODS.md` 里的实际状态
 
-`docs/TEST_METHODS.md` 全文出现 `C1` 两次、`C2` 四次、`C3` **零次**，并且没有一处把三者定义为验收等级：
+`docs/TEST_METHODS.md` 全文出现 `C1` 一次、`C2` 四次、`C3` **零次**，并且没有一处把三者定义为验收等级：
 
 - `docs/TEST_METHODS.md:134` 用"22 条 C1"指代 `tests/world-factory/host-sandbox-assets.test.mjs` 的 22 条供给纪律测试——这是借用了 C1 的字形，含义是"分支内单元证明"，但没有定义 C1。
 - `docs/TEST_METHODS.md:199-206` 用 `CANDIDATE-C2` 作为记录类别名（与 `DEV-LIVE` 并列的启动授权类别），这是把 C2 用作一个**类别标签**，同样没有定义等级阶梯。
@@ -371,7 +371,7 @@ CI 里的两处调用形态不同，且都合法：`pr-gate.yml` 用 `--full`，
 
 1. **UNKNOWN 不等于 PASS**：缺 `DSH-CI-VERDICT` 判 fail（`:42-45`），而不是判"未运行"。
 2. **UNKNOWN 不等于 FAIL 的反面**：`refused` 在未声明时被改写成 fail（`:691-701`），所以"没判"只有在被大声声明时才是一个不同于 fail 的值。
-3. **计数为零不等于 PASS**：`legs=0` 的 `pass` token 在 `--self-test` 里被当成失败样本（`:3529` 的"丢了腿行"用例），因为一条腿行都没有的通过无法回答"判了什么"。
+3. **计数为零不等于 PASS**：`verdict=pass legs=3` 却少了一条腿行的记录在 `--self-test` 里被当成失败样本（`:3529` 的"丢了腿行"用例），因为腿行数与 `legs=` 对不上的通过无法回答"判了什么"。
 
 ---
 
@@ -397,11 +397,11 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 
 ### 基线机制：`--write-baseline` 与 `--allow-growth`
 
-基线文件 `dev/engineering/vocabulary-baseline.json`（`DEFAULT_BASELINE`，`scripts/check-temporary-markers.mjs:55`）是 5529 行 JSON，`schema_version: 1`（`:56`），含 8 个家族、**922** 个文件、**17,439** 次出现，`generated_from = aaff8cc49e7f7a9a3b88e0854a095def7d321ebd`。
+基线文件 `dev/engineering/vocabulary-baseline.json`（`DEFAULT_BASELINE`，`scripts/check-temporary-markers.mjs:55`）是 `schema_version: 1`（`:56`）的 JSON，含 8 个标记家族与逐文件计数，`generated_from` 记生成时的树；文件数、出现次数与 `growth_waivers` 条数都随每次重生成变化，本卷不复制这些数字，唯一取值 = `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行。
 
 写基线的动作自带闸门：`--write-baseline` 会拒绝任何计数**增加**，退出 1 并打印 `BASELINE_GROWTH`（`scripts/check-temporary-markers.mjs:424`、`:497`、`:506`）；要承认增长必须用 `--allow-growth="<why>"`，此时理由与 ISO 日期被写入基线的 `growth_waivers`（`:425-426`、`:518-519`、`:307`）。缩水永不需要这个 flag（`:426`）。提示语把这件事说成一句可执行的话：`re-run with --allow-growth="<why this growth is legitimate>" so the reason and <today> are recorded in dev/engineering/vocabulary-baseline.json (growth_waivers) and in the verdict`（`:501-502`）。
 
-当前 `growth_waivers` 有 **6** 条，日期均为 `2026-12-08`，各条都写明"这是真实路径/外部开关名，不是新临时词汇"；其中第一条明确是**控件自身**的产物：`NEG-5/POS-5 growth controls add a5sf fixture literals that exist only inside throwaway mkdtemp fixtures`。这条记录本身是判据的一部分：一个测试负控引入的字面量如果不在基线里，标记门会红；把它记成 waiver 并说明来源，是让"控件必须能失败"与"树里不许有新标记"两条定律共存的唯一办法。
+当前 `growth_waivers` 的条数与日期以 `dev/engineering/vocabulary-baseline.json` 现值为准（本卷不复写，见上段；取样的 2026-12-08 基线是 6 条），各条都写明"这是真实路径/外部开关名，不是新临时词汇"；其中第一条明确是**控件自身**的产物：`NEG-5/POS-5 growth controls add a5sf fixture literals that exist only inside throwaway mkdtemp fixtures`。这条记录本身是判据的一部分：一个测试负控引入的字面量如果不在基线里，标记门会红；把它记成 waiver 并说明来源，是让"控件必须能失败"与"树里不许有新标记"两条定律共存的唯一办法。
 
 门侧对这行判词的二次判读是 `classifyMarkerCensusRun`（`scripts/ci-pr-gate.mjs:1889-1936`）：六个计数字段必须全在（`:1916`）、`new`/`stale`/`violations` 必须为 0（`:1920-1924`）、退出码必须与 token 一致（`:1928-1930`，注释 `:1925-1927` 特别处理 `code === null` 的被信号杀死场景，因为 `Number(null) === 0`）。
 
@@ -414,7 +414,7 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 | `POS-1` | `exit0:pass` | 干净 fixture 通过基线（`:665`） |
 | `POS-2` | `exit0:pass` | 带日期的历史散文行被允许（`:698`） |
 | `POS-3` | `exit0:pass` | 历史路径即便携带新标记也仍豁免（`:706`） |
-| `POS-4` | `exit0:pass` | `package.json` 的 `version` 字段豁免（`:713`） |
+| `POS-4` | `exit0:pass` | `package.json` 的 `version` 字段豁免（`scripts/check-temporary-markers.mjs:713`） |
 | `POS-5` | `exit0:pass` | 缩水通过；带理由的增长被记录（`:742`） |
 | `NEG-1` | `exit1:MARKER_NEW` | 新路径里的新标记失败（`:670`） |
 | `NEG-2` | `exit1:MARKER_STALE_BASELINE` | 登记了但盘上已不存在失败（`:678`） |
@@ -426,7 +426,7 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 
 ### 5 类豁免 + 1 条日期通道
 
-豁免是**数据**，写在文件头 `:21-29`，实现分散但可定位：
+豁免是**数据**，写在 `scripts/check-temporary-markers.mjs` 文件头 `:21-29`，实现分散但可定位：
 
 | 类 | 豁免面 | 实现 |
 | --- | --- | --- |
@@ -434,7 +434,7 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 | (b) | `docs/plans/memo/**`：**只**跳过路径扫描，内容仍被门控 | `scripts/check-temporary-markers.mjs:122-123` |
 | (c) | `packages/*/dist/**`：生成的镜像整块跳过，src 仍被门控 | `:125-126` |
 | (d) | `package.json` 的 `version` **字段**：行内局部跳过，不是整文件 | `:28` 的 doctrine |
-| (e) | 已记入提交基线的条目 | 基线本身（`:365-409` 的比较面） |
+| (e) | 已记入提交基线的条目 | 基线本身（`scripts/check-temporary-markers.mjs:365-409` 的比较面） |
 
 `isHistorical` 是从 `scripts/doc-checks.mjs` **复用**而不是重实现的（`scripts/check-temporary-markers.mjs:51` 对同目录 `doc-checks.mjs` 的 import），文件头 `:22-23` 明写这一点：豁免名单只有一个来源，标记门不维护自己的副本。
 
@@ -444,19 +444,19 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 
 ## 证据边界
 
-本文件的事实来源限于 `d3f5e9a47` 上的以下文件，逐条按 `path:line` 引用，未引用任何未读文件：
+本文件的事实来源限于 2026-12-09 当前树上的以下文件（编纂起点快照 `d3f5e9a47`，代码面此后已移动），逐条按 `path:line` 引用，未引用任何未读文件：
 
 - `scripts/ci-pr-gate.mjs`（4014 行）：`LEG_ORDER`、`OPTIONAL_BY_DEFAULT`、`legLine`、`finalToken`、`applyRefusalPolicy`、`ECHO_MARK` 与三档上限、`transcriptFileName`、`parsePopulationBaseline`、`compareCensus`、`countsSentence`、`classifyFenceReport`、`checkTranscript`、`classifyMarkerCensusRun`、`CI_INTEGRATION_GOVERNANCE`、`ciIntegrationCoverage`、`gradeInstrumentLine`、`gradeControlQuotient`、`MIN_NEGATIVE_CONTROLS`、十二条腿体、`parseArgs` 与 `--self-test`。
 - `scripts/eb3-ci-required.mjs`：`readGateLegOrder`、`checkProductLegs` 与三个 `CI_PRODUCT_LEGS_*` 发现码。
 - `scripts/check-temporary-markers.mjs`（808 行）：家族表、`KINDS`、`PROSE_GATED`、比较器、基线写入门、`growth_waivers`、10 个控件。
-- `scripts/eb3-evidence-guard.mjs`（220 行）：`BOUND_BYTES`、`GRANDFATHER_BEFORE`、`RAW_CAPTURE`、`VERBATIM_ARTIFACT`、四个发现码与三档退出码。
+- `scripts/eb3-evidence-guard.mjs`（284 行）：`BOUND_BYTES`、`GRANDFATHER_BEFORE`、`RAW_CAPTURE`、`VERBATIM_ARTIFACT`、四个发现码与三档退出码。
 - `scripts/check-append-only-log.mjs`（96 行）：前缀判据、两条 refusal、退出码 3。
-- `scripts/doc-checks.mjs`（572 行）：`PROPOSAL_PREFIXES`、`HISTORICAL_PREFIXES`、`isHistorical`、`RELOCATED_MANIFEST_REL`、`CITED_PATH_MISSING`。
-- `dev/ci/eb3-ci-manifest.json`（992 行）：`ci-product` 层（`productLegs` 11 条）、`ci-census` 层。
+- `scripts/doc-checks.mjs`（732 行）：`PROPOSAL_PREFIXES`、`HISTORICAL_PREFIXES`、`isHistorical`、`RELOCATED_MANIFEST_REL`、`CITED_PATH_MISSING`。
+- `dev/ci/eb3-ci-manifest.json`（1018 行）：`ci-product` 层（`productLegs` 11 条）、`ci-census` 层。
 - `.github/workflows/ci-product.yml`（153 行）与 `.github/workflows/pr-gate.yml`：`--only` 字面量、transcript 三步、`--full`。
-- `docs/glossary.md`（30 行）与 `docs/terminology.md`（34 行）：C-EB-0009 / C-EB-0013 与写法修正。
+- `docs/glossary.md`（30 行）与 `docs/terminology.md`（35 行）：C-EB-0009 / C-EB-0013 与写法修正。
 - `docs/TEST_METHODS.md`（445 行）：证据体积政策 `:100`、`C1`/`C2`/`C3` 出现次数（2 / 4 / 0）与两处借形 `:134`、`:199-206`。
-- `dev/engineering/vocabulary-baseline.json`：8 家族 / 926 文件 / 17,715 次出现 / 14 条 `growth_waivers`（数字以 `node scripts/check-temporary-markers.mjs` 的 verdict 行为准，见 `docs/design/CANON.md:60`）。
+- `dev/engineering/vocabulary-baseline.json`：8 家族与逐文件计数的 JSON（文件数 / 出现次数 / `growth_waivers` 条数以 `node scripts/check-temporary-markers.mjs` 的 `DSH-MARKERS-VERDICT` 行为准，见 `docs/design/CANON.md:60`）。
 
 未主张的事，逐条列出以免被读成已验证：
 
@@ -465,4 +465,86 @@ green preflight 表示的是「计划诚实且完整」，不是「行为被验�
 3. **12 / 11 的相等是按源码字面量核对的**，核对方法是逐项比对三处声明（`LEG_ORDER` 12 条、manifest `productLegs` 11 条、`.github/workflows/ci-product.yml:121` 的 `--only` 串），没有通过运行 `scripts/eb3-ci-required.mjs` 来确认它当次为绿。
 4. **C1/C2/C3 的 `proposed-not-ratified` 状态照录 `docs/glossary.md:29-30`**，本文件不裁决该状态是否应当改变。
 5. **`RELOCATED-MANIFEST.tsv` 未被逐行读取**。本文件只断言它在文档检查器里是路径引用的第二解析面（`scripts/doc-checks.mjs:153`、`:178`、`:217`），以及在证据守卫里是唯一超过 1 MiB 的既有 blob（`scripts/eb3-evidence-guard.mjs:33-38`）；清单条目内容不在本文档的引用范围内。
-6. **`census` 的 9 根、~100 s 墙钟、57 条假红等数字**分别来自源码注释（`scripts/ci-pr-gate.mjs:2676-2683`、`:181-188`），是原作者记录的实测值，不是本次复测值。
+6. **`census` 的 9 根、~100 s 墙钟、57 条假红等数字**分别来自源码注释（`scripts/ci-pr-gate.mjs:2676-2683`、`:182-188`），是原作者记录的实测值，不是本次复测值。
+
+---
+
+## 附录：自查补入的裁决（2026-12-09）
+
+本篇正文没有为下列在册裁决单设一节；为避免「`04-decision-register.md` 有、正文无」，按台账逐条补入，每条给裁决句与原出处，取代关系的完整记录仍在 `04` 的对应行。
+
+- **T4 #10**（2026-11-11，owner）：同类缺陷——证明 / 读取绑错对象或时点、标签在机制缺席时继续存活——一律要求 typed 拒绝 + RED→GREEN defect pin，不接受一次性修补（`dev/agent-workflow/SESSION_ROUTER_LOG.md:8243`、`:8244`）。
+- **T11 #8**（2026-11，测试协议）：同一原因连续失败 3 次必须升级，不得继续重试（`docs/TEST_METHODS.md` §10.4）。
+- **T11 #10**（2026-08-31，lead）：审计严重度三分——S0 = STOP-SHIP、S1 = MUST-FIX BEFORE P9、S2 = FOLLOW-UP / HARDENING（`docs/plans/finished/DSH_Agent_Team_vNext_G8_Major_Issue_Audit_Report_20260831.md:251-307`、`:2907-2967`）。
+- **T11 #19**（2026-11-20，owner）：冻结实施合同的每条断言必须带四类标记之一（`[OWNER-DECIDED]` / `[PROPOSED-BY-MEMO]` / `[MEASURED]` / `[UNKNOWN]`），F1–F6 为冻结项，合同消耗但不替代 design authority（`docs/plans/memo/ute-g1-20261120/README.md` §0）。
+- **T11 #20**（2026-11-14，lead）：`packages/**` 新增文件必须在 booking（如 `packages/testkit/test/p4t6-bookings/tinf-m2.json`）中登记文件数，否则 `p4t6-session-event-scan` 门禁红（`docs/plans/memo/tinf-m2-oracle-20261114/README.md:20-22`、`:135`）。
+
+## 附录三：历史裁决补录（2026-12-10 第二轮）
+
+本轮是把历史文档里**已在计划/日志/登记中裁决、但设计集无落点或陈述相反**的生产级条目按同一格式补入。每条仍是三件套。
+
+- **十二腿全部 host-free，宿主树扫描器不在合并门内**。**当前裁决**：十二腿合并门**全部 host-free**——任何一条腿都不得要求一棵 pristine 宿主树；因此「宿主树零改动」的机器面（`scripts/verify-zero-core.mjs`）**不在**合并门里，也不在 CI manifest 里，它的强制面是 `scripts/devex.mjs` 的 security profile（自检 + 9 包全量判定 + 登记表）。这条缺口是**已知且被写下来的**，不是遗漏：把它升成一条门禁腿需要 CI 侧提供 pristine 宿主树，那会直接破坏「十二腿全部 host-free」这个前提。**出处/依据**：`dev/agent-workflow/SESSION_ROUTER_LOG.md:14170`（逐字记录该事实与同 head 的实测结果）；同向登记见 `docs/design/10-constraints.md:502`（§5.3）与 `docs/design/30-host-seams.md` §3.4。**被取代版本**：无——这条此前只活在 `10` 的索引层与执行日志里，本篇逐腿表看不到，于是「十二腿全绿」会被读成「宿主树零改动也被门禁覆盖了」。
+
+## 附录 G 对应性补充（2026-12-10）
+
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+
+### G.1 UI/布局类验收的判据是真实浏览器渲染加逐图视觉结论
+当前裁决：UI/布局类断言只有在真实浏览器里把页面渲染起来、截图、并对每张关键截图逐图取得视觉判读结论之后才算通过验收；jsdom、React Testing Library 与 DOM 单测全绿不构成 UI 修复的证据，静态的样式推理同样不构成证据。
+
+浏览器或视觉判读手段无法完成真实验收时，该轮结论必须写成 `ENV_RENDER_GAP` 且判定为不可合并，同时记录精确的失败原因；浏览器缺席不得被悄悄替换成 jsdom 之后继续报绿。
+
+截图是这一步的证据载体而不是结论本身：把一组截图直接读成通过，仍属于「只凭截图不能判 PASS」，判定只能由逐图视觉结论给出。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:36-40, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:445-447, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:1045-1049, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:481-482
+被取代：无
+覆盖：50#7, 50#128, 50#285, 50#286
+
+### G.2 UI 证据的来源优先级与缺陷关闭条件
+当前裁决：UI/布局类判定的证据优先级固定为真实页面高于 jsdom/RTL 高于静态推理，三者给出不同结论时一律以真实页面为准，并按真实页面继续修复。
+
+UI 缺陷只有在截图验收通过之后才可关闭；截图验收未闭合的修复不算完成，即使对应的单测已经全绿。
+
+出处：docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:1051-1057, docs/plans/finished/PR27_PR28_supplemental_fix_and_real_ui_validation.md:1045-1047
+被取代：无
+覆盖：50#288, 50#289
+
+### G.3 每条证明必须成对给出绿断言与定向变异
+当前裁决：每一条「证明」必须成对交付——一条必须为绿的断言，加上一个能让同一条断言转红的定向变异；只给断言不配变异的条目只记为 claim，不记为测试。
+
+验收矩阵逐条引用该条对应的变异名，作为「这条断言确实能失败」的机器可读证据；一条断言在变异下仍为绿，说明这条断言没有测到它声称的东西。
+
+出处：docs/plans/memo/ute-p0-20261121/04-SEAMS.md:47-50, docs/plans/memo/ute-p0-20261121/04-SEAMS.md:59-65
+被取代：无
+覆盖：206#11
+
+### G.4 PASS 证据必须绑定最终被测 commit
+当前裁决：PASS 证据必须绑定最终被测 commit——证据记录里的 worktreeHead 必须等于被最终测试的那一个 commit，且被测工作树的 porcelain 输出必须为空；dirty 工作树或旧 HEAD 上取得的结果一律不作证据。
+
+证据缺少这层绑定时不判 PASS，按未测量处理；测试结束之后又产生提交的，该次测试证据对被提交的 commit 不成立。
+
+出处：docs/plans/finished/PR35_final_closeout_fix_guide.md:301-319, docs/plans/finished/PR35_final_closeout_fix_guide.md:323-348
+被取代：无
+覆盖：54#90
+
+### G.5 持续性架构适应度门：每次合并续跑，每条断言自带植入反例
+当前裁决：G4 与 S5 的每次合并都必须续跑架构适应度测试集，任一条适应度断言失败即该门为红；该门是持续义务，一次演示通过不等于持续通过。
+
+每条适应度断言必须配一个可检测的植入反例作为自证，只检查目录结构或代码行数不足以证明架构边界，代码行数只作趋势指标、不作硬阈值。
+
+适应度测试集至少覆盖四件事：受保护的中心产品源集合在任何新 Family 的 PR 里零 Family 驱动 diff（有变化必须由独立审查的中心接口变更 PR 解释，不得混入 Family PR）；中心对具体工具名、Family ID、Provider 名的特判与直接依赖一经新增即失败；具名 Bridge 不得新增独立的授权、Grant 消费或审批状态（Bridge 只转换机制，不成为第二套 Kernel）；Manifest 与生成产物做确定性重建与 source digest 比对，手工维护的中心工具名单不得作为运行授权来源。
+
+出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:236-247
+被取代：无
+覆盖：187#57
+
+### G.6 `G4-CORE-PASS / BRIDGE-BLOCKED` 是一个受限放行态，不是完整通过
+当前裁决：`G4-CORE-PASS / BRIDGE-BLOCKED` 指 ARC-A、ARC-B 与共同安全原语均已通过、而某个具名 Bridge 因明确的宿主 seam 缺口被正式阻断；它只放行不依赖该 Bridge 的工具族在受限范围内继续，不解锁 CA-03，也不解锁完整 S5 发布。
+
+完整 `G4-PASS` 须 ARC-A/B/D 通过，且至少一个真实具名 Bridge 正向接入成功并留下证据；在此之前所有必交 Bridge 未解决或未获明确范围变更时，G5 与 Alpha.5 发布保持 BLOCKED。
+
+桥缺口只影响局部功能时必须列明被阻断的工具、能力、Scope、替代路径与重新开启条件，「用户已知晓」不能替代证据；缺口若影响共同身份可信度、授权原语、body 前拒绝或 Grant 一次性消费，则属 CORE BLOCKER，不得以 `G4-CORE-PASS` 通过，也不得借对局部 Bridge 的裁决绕过安全核心证明。
+
+出处：docs/plans/memo/unified-baseline-alpha5-20261025/u6/center-assembly-architecture.md:249-255
+被取代：无
+覆盖：187#61
