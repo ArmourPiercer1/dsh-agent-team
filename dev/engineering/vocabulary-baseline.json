@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "5756762318d8721194b4fe52c5b2e1d9db5d0d13",
+  "generated_from": "5cc68f7d8f82724ed23d429535c4c642894f458e",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 398,
+        "files": 404,
         "path": 62,
-        "identifier": 8946,
-        "prose": 508,
-        "occurrences": 9516
+        "identifier": 8975,
+        "prose": 510,
+        "occurrences": 9547
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -285,6 +285,26 @@
         },
         "docs/plans/memo/alpha6-review-separation/alpha6-blueprint-router-wake-rebase-20261103.md": {
           "identifier": 1
+        },
+        "docs/plans/memo/blueprint-v6-20261210/01-BLUEPRINT-V6.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/blueprint-v6-20261210/02-EXECUTION-PLANE.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/blueprint-v6-20261210/03-POLICY-AND-PERMISSION.md": {
+          "identifier": 2
+        },
+        "docs/plans/memo/blueprint-v6-20261210/04-ASK-AND-APPROVAL.md": {
+          "identifier": 5
+        },
+        "docs/plans/memo/blueprint-v6-20261210/05-DELIVERY-AND-ACCEPTANCE.md": {
+          "identifier": 17,
+          "prose": 1
+        },
+        "docs/plans/memo/blueprint-v6-20261210/06-RECONCILIATION-20261212.md": {
+          "identifier": 1,
+          "prose": 1
         },
         "docs/plans/memo/perf-diag-20261115/per-file-hosted-capture-1.tsv": {
           "identifier": 1
@@ -1310,11 +1330,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 389,
+        "files": 390,
         "path": 154,
-        "identifier": 7399,
+        "identifier": 7406,
         "prose": 196,
-        "occurrences": 7749
+        "occurrences": 7756
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1541,6 +1561,9 @@
         "docs/plans/memo/b3-collect-20261116/README.md": {
           "identifier": 62,
           "prose": 1
+        },
+        "docs/plans/memo/blueprint-v6-20261210/05-DELIVERY-AND-ACCEPTANCE.md": {
+          "identifier": 7
         },
         "docs/plans/memo/m7a-real-host-20261115/README.md": {
           "identifier": 1
@@ -3999,11 +4022,11 @@
     },
     "PD-NN": {
       "totals": {
-        "files": 169,
+        "files": 170,
         "path": 58,
-        "identifier": 3370,
+        "identifier": 3371,
         "prose": 0,
-        "occurrences": 3428
+        "occurrences": 3429
       },
       "files": {
         ".github/workflows/census-runtime.yml": {
@@ -4119,6 +4142,9 @@
         },
         "docs/plans/memo/b3-collect-20261116/README.md": {
           "identifier": 24
+        },
+        "docs/plans/memo/blueprint-v6-20261210/05-DELIVERY-AND-ACCEPTANCE.md": {
+          "identifier": 1
         },
         "docs/plans/memo/m7b1-b4-20261116/README.md": {
           "identifier": 10
@@ -5962,6 +5988,18 @@
         "vNext"
       ],
       "files": 1
+    },
+    {
+      "date": "2026-12-12",
+      "reason": "docs/plans/memo/blueprint-v6-20261210/ 六篇落库（PR #900，rebase 到含 #902/#903/#904 的 master）：新增 39 处全部是这份提案自己正文里的既存名称——6 处 vNext（术语对照与 packages/runtime/src/plugin/vnext/ 路径引用）、a5sf 与 PD-NN 是提案所引验收用例的真实测试文件名与工作代号、capabilities/memberIoCeilings 等是它要替换的现行字段名。没有引入新的产品词汇，也没有把任何临时语义写进发货面。",
+      "occurrences": 39,
+      "entries": 10,
+      "markers": [
+        "PD-NN",
+        "a5sf",
+        "vNext"
+      ],
+      "files": 6
     }
   ]
 }
