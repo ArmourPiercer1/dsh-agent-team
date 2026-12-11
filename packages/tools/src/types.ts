@@ -146,6 +146,23 @@ export type TeamToolsResult =
       readonly requestToken: string
     }
   | {
+      /**
+       * `team_shell_task` — the closed answer of the per-call shell-task entry
+       * (additive, 2026-12-11). `run` answers the accepted task; `list` / `read`
+       * / `kill` answer the addressed Member's tasks only.
+       */
+      readonly status: 'shell-task'
+      readonly rootSessionId: string
+      readonly callerRole: string
+      readonly action: 'run' | 'list' | 'read' | 'kill'
+      readonly memberInstanceId: string
+      readonly task?: TeamShellTaskRunView
+      readonly tasks?: readonly TeamShellTaskRecordView[]
+      readonly output?: TeamShellTaskReadView
+      readonly killed?: boolean
+      readonly requestToken: string
+    }
+  | {
       readonly status: 'delivered'
       readonly rootSessionId: string
       readonly action: 'send-message'
@@ -177,6 +194,21 @@ export type TeamToolsResult =
   | {
       readonly status: 'control-requested'
       readonly request: ControlRequestRecord
+      /**
+       * ADDITIVE (2026-12-11, one-shot approvals): whether this row's allow is
+       * BOUND to one execution tuple. `'scope-bound'` means the row carries
+       * `operationFingerprint` and only a shell task declaring the same tuple
+       * can consume it; `'unbound: …'` explains — in one sentence — why no
+       * shell task can consume the allow at all (the request named no
+       * tool/payload/scope). Absent on rows produced before the field existed.
+       */
+      readonly binding?: string
+      /**
+       * ADDITIVE (2026-12-11): the digest `shellTaskFingerprint` recorded on
+       * the durable row, echoed so the requester can quote exactly what it
+       * bound. Absent exactly when `binding` reports `unbound`.
+       */
+      readonly operationFingerprint?: string
     }
   | {
       readonly status: 'control-resolved'
@@ -308,6 +340,81 @@ export interface TeamPermissionExecIntent {
   readonly sandbox_permissions?: string
 }
 
+/**
+ * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11) — the tool layer's view of the
+ * Member-side hub. Structurally narrowed on purpose: the tool layer never
+ * imports the runtime's registry, and it never sees a lane, a policy or an
+ * approval adapter. It addresses ONE Member instance and gets a closed answer.
+ */
+export interface TeamShellTaskRecordView {
+  readonly taskId: string
+  readonly memberIdentity: string
+  readonly toolName: string
+  readonly sessionId: string
+  readonly status: 'running' | 'completed' | 'failed' | 'killed'
+  readonly startedAt: number
+  readonly endedAt?: number
+  readonly exitStatus?: number | null
+  readonly reason: string
+  readonly scope: { readonly locator: string; readonly access: 'read' | 'write' }
+  readonly lastOutput?: string
+}
+
+export type TeamShellTaskRunView =
+  | {
+      readonly ok: true
+      readonly taskId: string
+      readonly sessionId: string
+      readonly status: 'running'
+      readonly cwd: string
+      readonly writeRoot: string | null
+      readonly mode: string
+    }
+  | { readonly ok: false; readonly code: string; readonly detail: string }
+
+export interface TeamShellTaskReadView {
+  readonly text: string
+  readonly truncated: boolean
+  readonly status: TeamShellTaskRecordView['status']
+  readonly taskId: string
+}
+
+export interface TeamShellTaskPort {
+  /**
+   * Run ONE approved payload as a task on the CALLER's own governed shell. The
+   * port owns lane selection, the one-shot approval consult and the terminal;
+   * the tool owns argument validation only.
+   */
+  run(input: {
+    readonly memberInstanceId: string
+    readonly toolName: string
+    readonly payload: unknown
+    readonly scope: { readonly locator: string; readonly access: 'read' | 'write' }
+    readonly reason: string
+    readonly rootSessionId: string
+    readonly correlation: string
+    readonly actionName?: string
+    /**
+     * The EXACT identity fields of the durable control request this run
+     * consumes (resolved from the request row by the tool layer). The hub
+     * copies them verbatim into the one-shot scope instead of inventing
+     * defaults; ABSENT means no single request matched the correlation.
+     */
+    readonly approvalScope?: {
+      readonly actionName: string
+      readonly toolName?: string
+      readonly operationFingerprint?: string
+    }
+  }): Promise<TeamShellTaskRunView>
+  list(memberInstanceId: string): Promise<readonly TeamShellTaskRecordView[]>
+  read(
+    memberInstanceId: string,
+    taskId: string,
+    opts?: { readonly offset?: number; readonly count?: number },
+  ): Promise<TeamShellTaskReadView>
+  kill(memberInstanceId: string, taskId: string, reason?: string): Promise<boolean>
+}
+
 export interface TeamToolsOptions {
   /** The unified runtime/control action facade (all facade actions). */
   readonly teamRuntime: TeamRuntime
@@ -368,4 +475,16 @@ export interface TeamToolsOptions {
       intent: TeamPermissionExecIntent,
     ) => Promise<string>
   }
+  /**
+   * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11, additive). The Member-side hub
+   * the `team_shell_task` entry addresses. ABSENT by default: the entry then
+   * rejects typed (`TEAM_TOOL_SHELL_TASK_UNWIRED`, zero effect).
+   *
+   * WHY A PORT AND NOT A SERVICE LOOKUP: the lane, the policy revision and the
+   * approval authority belong to the ADDRESSED Member's own realm, which is
+   * mounted per agent scope; a tool must never resolve another Member's shell.
+   * The hub answers only for the Member instance it was asked about, and it
+   * refuses an unattached one instead of defaulting.
+   */
+  readonly shellTask?: TeamShellTaskPort
 }

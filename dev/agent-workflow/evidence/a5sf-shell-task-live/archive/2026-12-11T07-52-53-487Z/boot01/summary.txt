@@ -1,0 +1,1 @@
+RUN-SUMMARY run=a5sf-shell-task-live-2026-12-11T07-42-32-254Z-b1 suite=a5sf-shell-task-live overall=FAIL cases=6 FAIL:6 worlds=u5u5a5sfsub1-20261211T07-42-32Z partial=true abortedAt=composition recordClass=DEV-LIVE (not candidate evidence)

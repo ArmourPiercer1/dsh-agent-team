@@ -1,0 +1,224 @@
+{
+  "preApproval": {
+    "verdict": "PROVEN",
+    "proposition": "a shell-task run that consumes NO durable allow is REFUSED before anything spawns (never auto-approved)",
+    "failed": [],
+    "clauses": [
+      {
+        "id": "call-issued",
+        "ok": true,
+        "detail": "the Member issued the pre-approval run"
+      },
+      {
+        "id": "result-present",
+        "ok": true,
+        "detail": "isError=false"
+      },
+      {
+        "id": "not-ok",
+        "ok": true,
+        "detail": "task.ok=false"
+      },
+      {
+        "id": "typed-approval-refusal",
+        "ok": true,
+        "detail": "code=APPROVAL_DENIED"
+      },
+      {
+        "id": "no-task-id",
+        "ok": true,
+        "detail": "taskId=undefined"
+      },
+      {
+        "id": "locator-untouched",
+        "ok": true,
+        "detail": "the granted locator holds no task output"
+      }
+    ]
+  },
+  "oneShot": {
+    "verdict": "PROVEN",
+    "proposition": "ONE durable allow authorizes ONE task (the run executes; the retry with the same correlation is refused ALREADY_CONSUMED)",
+    "failed": [],
+    "clauses": [
+      {
+        "id": "run-ok",
+        "ok": true,
+        "detail": "task.ok=true code=undefined"
+      },
+      {
+        "id": "run-task-id",
+        "ok": true,
+        "detail": "taskId=shell-task-1"
+      },
+      {
+        "id": "run-cwd",
+        "ok": true,
+        "detail": "cwd=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-01-03Z/workspace/ask-grant"
+      },
+      {
+        "id": "command-ran",
+        "ok": true,
+        "detail": "the granted locator holds exactly the task bytes"
+      },
+      {
+        "id": "retry-refused",
+        "ok": true,
+        "detail": "retry ok=false code=APPROVAL_ALREADY_CONSUMED"
+      },
+      {
+        "id": "retry-consumed-code",
+        "ok": true,
+        "detail": "retry code=APPROVAL_ALREADY_CONSUMED detail=the durable allow for correlation 'a5sf-st-corr-allow-once' was already consumed; a one-shot approval is never replayed"
+      },
+      {
+        "id": "retry-wrote-nothing",
+        "ok": true,
+        "detail": "the refused retry left no bytes on disk"
+      },
+      {
+        "id": "task-domain-is-fresh",
+        "ok": true,
+        "detail": "task sessionId=pty-2 resident=session-team-child-8ccbb93268241d606f40227c0fd82787"
+      },
+      {
+        "id": "task-session-registered",
+        "ok": true,
+        "detail": "taskSessions=[\"pty-2\"]"
+      }
+    ]
+  },
+  "background": {
+    "verdict": "REFUTED",
+    "proposition": "a BACKGROUND task runs in its own domain beside the resident shell, is visible to its caller, and is killable",
+    "failed": [
+      "read-through-caller: the caller read the RUNNING task and saw its command on the task terminal"
+    ],
+    "clauses": [
+      {
+        "id": "background-ok",
+        "ok": true,
+        "detail": "task.ok=true code=undefined"
+      },
+      {
+        "id": "background-runs",
+        "ok": true,
+        "detail": "status=running"
+      },
+      {
+        "id": "background-domain-fresh",
+        "ok": true,
+        "detail": "sessionId=pty-3"
+      },
+      {
+        "id": "resident-answered",
+        "ok": true,
+        "detail": "a plain bash call answered while the task was alive"
+      },
+      {
+        "id": "listed-by-caller",
+        "ok": true,
+        "detail": "list carries 2 record(s); background task found=true"
+      },
+      {
+        "id": "listed-status-running",
+        "ok": true,
+        "detail": "status=running"
+      },
+      {
+        "id": "read-through-caller",
+        "ok": false,
+        "detail": "the caller read the RUNNING task and saw its command on the task terminal"
+      },
+      {
+        "id": "long-command-still-blocked",
+        "ok": true,
+        "detail": "sentinel before the kill=false after=false; a blocked 'sleep 600' never reaches its next command"
+      },
+      {
+        "id": "killed",
+        "ok": true,
+        "detail": "killed=true"
+      }
+    ]
+  },
+  "admission": {
+    "verdict": "PROVEN",
+    "proposition": "the task is admitted only through ONE durable Centre decision (request -> allow -> run), never a tool-side bypass",
+    "failed": [],
+    "clauses": [
+      {
+        "id": "request-created",
+        "ok": true,
+        "detail": "requestId=ctrl-09hz4bg1sacttd0ska9ma1on"
+      },
+      {
+        "id": "decision-allow",
+        "ok": true,
+        "detail": "decision=allow"
+      },
+      {
+        "id": "decision-names-request",
+        "ok": true,
+        "detail": "decision.requestId=ctrl-09hz4bg1sacttd0ska9ma1on"
+      },
+      {
+        "id": "correlation-match",
+        "ok": true,
+        "detail": "correlation=a5sf-st-corr-allow-once"
+      },
+      {
+        "id": "run-admitted",
+        "ok": true,
+        "detail": "task.ok=true"
+      },
+      {
+        "id": "run-carried-caller-instance",
+        "ok": true,
+        "detail": "memberInstanceId=inst-0eff0d80ig71"
+      },
+      {
+        "id": "list-scoped-to-caller",
+        "ok": true,
+        "detail": "task records=2; foreign=0"
+      }
+    ]
+  },
+  "resident": {
+    "verdict": "PROVEN",
+    "proposition": "with NO permission change between PTY calls, the resident shell behaves the same before and after the task (same face, same answer)",
+    "failed": [],
+    "clauses": [
+      {
+        "id": "before-present",
+        "ok": true,
+        "detail": "a resident bash call exists before the task"
+      },
+      {
+        "id": "after-present",
+        "ok": true,
+        "detail": "a resident bash call exists after the task"
+      },
+      {
+        "id": "same-kind",
+        "ok": true,
+        "detail": "before=\"A5SF_ST_RESIDENT_ALIVE\\n[Command finished with exit code 0]\" after=\"A5SF_ST_RESIDENT_ALIVE\\n[Command finished with exit code 0]\""
+      },
+      {
+        "id": "after-not-error",
+        "ok": true,
+        "detail": "isError=false"
+      },
+      {
+        "id": "after-bytes",
+        "ok": true,
+        "detail": "the resident shell returned its own bytes"
+      },
+      {
+        "id": "no-task-bytes-in-resident",
+        "ok": true,
+        "detail": "the task output never lands in the resident transcript"
+      }
+    ]
+  }
+}

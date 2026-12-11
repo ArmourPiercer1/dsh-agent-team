@@ -1,12 +1,12 @@
 ---
 name: team-leader-operations
-description: Operate a DSH Agent Team as its Leader through the closed set of fifteen coordination team_* tools — list members/templates, inspect config, create member, delegate, follow up, collect, send message, report progress, request/resolve control, list pending controls, archive member, grant/revoke permission rules — including requestToken discipline, sync vs async delegation, guard-blocked semantics, instance addressing, the ask → Officer review → Grant → one-shot execution approval flow, deny/escalate/handoff/Stop, and the durable fact and settlement locations. Use when you are the Leader of a bound team session (your session exposes team_* tools) and need to create members, delegate work, track results, coordinate with members, decide approval requests, move a member out of the active work set, or change a member's durable permission overlay — and when you must tell a member or the operator what the product will NOT promise.
+description: Operate a DSH Agent Team as its Leader through the closed set of sixteen coordination team_* tools — list members/templates, inspect config, create member, delegate, follow up, collect, send message, report progress, request/resolve control, list pending controls, archive member, grant/revoke permission rules, run ONE one-shot permission-backed shell task — including requestToken discipline, sync vs async delegation, guard-blocked semantics, instance addressing, the ask → Officer review → Grant → one-shot execution approval flow, deny/escalate/handoff/Stop, and the durable fact and settlement locations. Use when you are the Leader of a bound team session (your session exposes team_* tools) and need to create members, delegate work, track results, coordinate with members, decide approval requests, move a member out of the active work set, or change a member's durable permission overlay — and when you must tell a member or the operator what the product will NOT promise.
 ---
 
 # Team Leader Operations
 
 The Leader is the only role that can create members, archive them, and grant or revoke
-permission rules. This skill is the production behavior of the **fifteen coordination
+permission rules. This skill is the production behavior of the **sixteen coordination
 tools** as registered on `vnext/a1-cut` — no other coordination tools exist and there is
 no hidden side channel. They are **not** the whole `team_` namespace: the effect face
 (files, shell, web, MCP) is the host's native tools, judged by the centre's admission
@@ -31,7 +31,7 @@ point and lane governance (§7). The retired plane's `team_grep` / `team_glob` /
   (`inst-…`). Labels and template ids are rejected by live resolution
   (`ACTION_ADDRESSING_REJECTED`) — resolve ids from `team_list_members` first.
 
-## 2. The fifteen tools, as registered
+## 2. The sixteen tools, as registered
 
 | Tool | What it does | Required args (besides the two common) | Success status |
 | --- | --- | --- | --- |
@@ -50,12 +50,14 @@ point and lane governance (§7). The retired plane's `team_grep` / `team_glob` /
 | `team_archive_member` | quiesce then durably archive ONE instance (Leader-only) | `targetInstanceId` | `executed` |
 | `team_grant_permission` | add durable instance permission rules (Leader-only) | `targetInstanceId`, `rules` | `permission-mutated` |
 | `team_revoke_permission` | remove durable instance permission rules (Leader-only) | `targetInstanceId`, `rules` | `permission-mutated` |
+| `team_shell_task` | run ONE tool payload under a ONE-shot grant, on the CALLING Member's own governed shell; and list/read/kill the tasks that Member started | `action` (`run` \| `list` \| `read` \| `kill`); `run` also takes `tool` (closed: `bash`), `payload`, `scope` (`{locator, access}`), `reason` | `shell-task` |
 
 Optional arguments you will actually use: `delegate`/`follow_up` take `async`,
 `taskSummary`, `attachedContext`; `create_member`/`delegate` take `groupId`, `workspace`;
 `send_message` takes `subject`; `request_control` takes `toolName`, `summary`;
 `resolve_control` takes `note`; `report_progress` takes `summary`, `lastAction`,
-`correlation`; permission rules are `{operationClass, matcher: {kind: exact|subtree,
+`correlation`; `shell_task` takes `approvalCorrelation` (the allow it consumes, default
+this call's `requestToken`), and `taskId` plus `offset`/`count` for `read`/`kill`; permission rules are `{operationClass, matcher: {kind: exact|subtree,
 value} | {kind: exec, intent: {tool: bash|pwsh, command, workdir?, …}}, effect:
 allow|ask|deny}` and are canonicalized server-side at the target's workspace.
 
@@ -67,7 +69,10 @@ Result shapes (closed):
 - `rejected` — `code` + `message` (typed runtime/control/messaging/activity/args error);
 - one tool-specific status (`progress-recorded`, `control-requested`, `control-resolved`,
   `control-escalated`, `control-transferred`, `pending-control-listed`,
-  `permission-mutated`).
+  `permission-mutated`);
+- `shell-task` — `action`, `memberInstanceId`, `requestToken`, and one of `task` (`run`),
+  `tasks` (`list`), `output` (`read`), `killed` (`kill`). A refused `run` is still
+  `shell-task` with `task.ok: false` and a typed `code`.
 
 ## 3. Sync vs async delegation
 
@@ -103,7 +108,7 @@ new token, rephrase the same operation to dodge the guard, or report the work as
 `blocked` is not a transient error. Malformed targets (labels/template ids) never form a
 guard scope and are rejected by addressing resolution instead.
 
-## 5. The effect face (not driven by the fifteen)
+## 5. The effect face — native tools, with one `team_*` exception
 
 A governed member's file/shell/web work runs through the host's **native tools** — `read`,
 `write`, `edit`, `grep`, `glob`, `bash`, `web_fetch`, `mcp__<server>__<tool>` — judged
@@ -123,6 +128,12 @@ binding is refused (`ADMISSION_NO_BINDING`), never forwarded to a composition pr
 `grep` is judged on `fs.read`, not as a process; a shell's cwd never bounds what the
 process opens.
 
+**The one exception is `team_shell_task`** (§6, last block): it is a `team_*` tool whose
+body runs a shell, but it never *bypasses* the centre — it asks the SAME approval
+authority for ONE scope, spends ONE durable allow, and then starts the payload as a task
+on a fresh governed terminal of the calling Member. Everything in the table above still
+holds for the payload, and nothing about it is a standing grant.
+
 Two statements that must not be merged: **PTC** (`run_code`) is a product-scope
 refusal, typed `ADMISSION_PTC_UNAVAILABLE`. **Per-call process `ask`** is contested
 ground: the approved ruling (`SCOPE-subprocess-ask.md`) still says it is unsupported and
@@ -134,6 +145,11 @@ fail-closed, and the failure it measured is the *persistent* `bash`/PTY realm
 `outcome: admission-refusal` with zero execution. Operate on that measurement: an `ask`
 on the process face is a normal §6 case routed to the Officer/Leader, but never describe
 it as a promised support contract — the ruling's blanket sentence has not been re-ruled.
+The measured `NO_BACKEND` failure was repaired for the governed Member shell (issue #856:
+the approved call runs in the persistent governed PTY), and the one-shot task lane below is
+the tool-shaped answer to the same gap; neither fact re-rules the ruling, so keep the
+description behavioural ("an ask is a real durable case, an allow runs it once") and never
+promise an OS-level prompt.
 
 ## 6. Approval flow end to end
 
@@ -213,6 +229,68 @@ it as a promised support contract — the ruling's blanket sentence has not been
 6. Abandoned requests are deliberately absent from `team_list_pending_control`. Find them
    by id on the ledger page and re-issue the ask; do not try to resolve one.
 
+**The one-shot task call — `team_shell_task` (member-facing).** One call asks for ONE
+scope and, once allowed, runs ONE tool payload; it is the product's single-call form of
+the ask → decision → one-shot execution chain, so you never approve a "shell session" and
+a member never holds a standing shell it was not granted.
+
+- Who: only a **Member instance** may call it (`TEAM_TOOL_SHELL_TASK_NOT_MEMBER`
+  otherwise — a Leader or human has no governed Member shell to start a task on). It is
+  in the blueprint's `capabilities.teamTools` like any other team tool, so a template that
+  does not list it cannot call it.
+- The shape of the request: `action: "run"` + `tool` (closed to `bash` in this slice) +
+  `payload` (the exact tool payload, `{command, run_in_background?, timeoutMs?,
+  workdir?}`) + `scope: {locator, access}` + `reason`. That is exactly
+  "tool name + tool payload + the one-shot scope + why", which is what the approval
+  authority is shown.
+- **The name on the ask is the member's own choice, and the run spends THAT row**: the
+  guard matches a durable allow by its FULL scope identity, so the `actionName` /
+  `toolName` a member writes in `team_request_control` are the ones the run must
+  present. `team_shell_task` therefore resolves the request row named by
+  `approvalCorrelation` (default: this call's `requestToken`) and consumes it verbatim —
+  it does not synthesize its own scope. Exactly ZERO rows for that correlation fall
+  back to defaults and the authority's own verdict decides (`APPROVAL_DENIED` /
+  `APPROVAL_SCOPE_MISMATCH`); a plain "there is an allow somewhere" is never enough.
+  Two or more rows under one correlation is `APPROVAL_SCOPE_AMBIGUOUS` (the report
+  cannot say which row was allowed), and a durable read that faults is
+  `APPROVAL_SCOPE_UNREADABLE` — both refuse before anything is spawned, because a
+  default scope carries no fingerprint and the guard would treat it as a match for
+  ANY resource.
+- The lane must already say `ask` at that `locator`: an authored `deny` cannot be
+  widened (`APPROVAL_CANNOT_WIDEN`); an authored `allow` needs no one-shot grant, so
+  this tool REFUSES it (`APPROVAL_NOT_ASKED`) and the member should just use its plain
+  `bash`; and a CHILD of an ask rule is refused (`APPROVAL_SCOPE_UNBOUND`) because
+  granting it would silently widen the whole subtree. A `write` locator must be an
+  EXISTING DIRECTORY (`SHELL_TASK_LOCATOR_NOT_A_ROOT` otherwise) — the OS profile has
+  exactly one writable root, so single-file write precision belongs to the fs tools.
+- **Default is asynchronous**: the call returns as soon as the terminal accepted the
+  command (`task.ok: true`, `taskId`, `sessionId`, `cwd`, `mode`), and the payload's
+  output is read later with `action: "read"`. There is no `async: false` on this tool —
+  a long command must not hold the caller's turn.
+- **Completion is the command's own END marker, never "the shell looks idle"**: the
+  runner wraps the payload so the shell itself prints an END line carrying `$?`, and a
+  task settles ONLY when that line arrives. A silent foreground `sleep 300` reads exactly
+  like a prompt, so the PTY's idle signal is not evidence of anything; a task reported
+  `running` really is running, and `payload.run_in_background` no longer changes
+  settlement (both shapes end at the same marker). Round-162 live fact: the pre-fix
+  runner reported a 5-minute `sleep` as `completed` in 3.2 s.
+- **A caller's `kill` owns the final status**: the task ends `killed` — never `failed` —
+  and carries no `exitStatus`, because the exit code of our own SIGINT is not the
+  command's outcome. `kill` on an already-settled task answers `killed: false`.
+- **One allow, one call**: the approval authority consumes ONE durable allow named by
+  `approvalCorrelation` (default: this call's `requestToken`); a replay of a consumed
+  allow is `APPROVAL_ALREADY_CONSUMED`, and nothing about the run becomes durable policy.
+- **A separate terminal per run**: the payload runs on its OWN task shell with the granted
+  locator as its working directory, never on the caller's resident shell. So a background
+  task keeps running while the caller goes on using its own shell, and a payload
+  `workdir` outside the granted root is refused. `action: "list"` / `"read"` / `"kill"`
+  are scoped to the CALLER's own instance — a member can see and terminate its long tasks
+  and nobody else's. `list` / `read` / `kill` take NO scope and consume NO allow: only
+  `run` spends one.
+- Refusals are typed and never fall back to an ungoverned shell: `SHELL_TASK_*` from the
+  task lane, `APPROVAL_*` from the approval lane. `team_shell_task` executes nothing when
+  it refuses.
+
 ## 7. Durable observation points (where facts live)
 
 | What | Where |
@@ -254,14 +332,28 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
   Do NOT promise the host's own per-call OS prompt, and do NOT repeat a "no process is
   ever created" guarantee — the approved ruling's fail-closed measurement is the
   persistent-PTY realm, not the confined subprocess realm.
-- **Effect-face tools inside the fifteen** — `team_grep` / `team_glob` / `team_bash` do
-  not exist. Do not tell a member to call them, and do not claim a `team_*` call ran a
-  shell or wrote a file.
+- **Effect-face tools inside the sixteen** — `team_grep` / `team_glob` / `team_bash` do
+  not exist, so do not tell a member to call them. The only `team_*` tool that runs a
+  shell is `team_shell_task`, and it is not `team_bash`: it never grants a shell session,
+  only ONE allow for ONE payload on a task terminal it owns.
+- **A one-shot task is not a standing shell** — approving a `team_shell_task` run
+  authorizes that ONE command on that ONE task terminal. It does not put the member's
+  resident shell in an allow state, does not cover a second command, and does not survive
+  as a rule; a member that needs more asks again with a new scope.
+- **The task terminal is not the member's shell** — a background task keeps running while
+  the member's own shell is used, and killing the task (`action: "kill"`) is not a Stop of
+  the Member. Effects already executed by the task stand.
+- **A quiet task is not a finished task** — the task settles on its own END marker, so do
+  not tell a user "it's done" from `read` showing no new output, from a prompt-shaped
+  terminal, or from `run_in_background: true`. Check `status` on `list`, or wait for
+  `completed` / `failed` with an `exitStatus`. A killed task has no `exitStatus` by
+  design — report `killed`, not an exit code.
 - **Ungoverned rows as protected** — without `centreStatePath` a member runs the host's
   own permission model, `uteProtected=false`, and produces no admission fact or
   settlement. Never report such a member as governed.
 - **Standing approvals** — an allow is one scope, one execution. A repeated operation
-  needs a repeated decision.
+  needs a repeated decision. This holds for `team_shell_task` too: the consumed allow is
+  spent by the run and cannot be replayed.
 - **Officer review depends on the install layer** — creating a v5 team provisions the
   authored Officer instance, but the review plane exists only when the host was launched
   with `alpha6ReviewRouting: true` and an absolute wake-intent path. The shipped

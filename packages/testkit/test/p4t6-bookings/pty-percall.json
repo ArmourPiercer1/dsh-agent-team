@@ -1,0 +1,16 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "PTY-PERCALL",
+  "paths": [
+    "packages/runtime/team-services/src/shell-task-hub.ts",
+    "packages/runtime/team-services/src/shell-task.ts",
+    "packages/runtime/test/pty-per-tool-lane.test.ts",
+    "packages/runtime/test/shell-task-hub.test.ts",
+    "packages/runtime/test/shell-task.test.ts",
+    "packages/tools/src/node-min.d.ts",
+    "packages/tools/test/team-shell-task.test.ts"
+  ],
+  "expectedDelta": { "from": 1371, "to": 1378 },
+  "reason": "The one-shot per-call PTY lane (PR #903): the task-domain registry (shell-task-hub.ts) and the governed task lane (shell-task.ts), their three specs, the tool-layer spec for team_shell_task, and the tools package's minimal `node:crypto` declaration surface (the package has no @types/node; it mirrors the runtime's precedent and declares only createHash/update/digest). Everything else this lane touches is an EDIT to an already-counted path (install.ts, the terminal-pty face, tools.ts/types.ts, the team-services barrel/manifest).",
+  "tieNote": "MEASURED by the p4t6 scanner run on this branch at head 39093dad3: it counted 1378 while the ledger derived 1371 (the pre-lane total), so the delta is exactly the seven new paths above; no chain value copied."
+}

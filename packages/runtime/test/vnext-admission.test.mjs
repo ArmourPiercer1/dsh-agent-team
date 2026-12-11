@@ -7591,11 +7591,12 @@ test('ADM-133 — the product assembly ACCEPTS a confined-subprocess declaration
   )
 })
 
-test('ADM-134 — a process-class binding may only declare the CEILING lane; a narrower one is refused as unenforceable', async () => {
-  // Round 76's other half. A `confined-subprocess` binding is executed by the Member's process face,
-  // whose lane IS the compiled ceiling. If the assembler accepted a narrower io lane it would be
-  // shipping a claim no code path enforces on the shell — silently wider than declared. The
-  // declaration is therefore refused, typed, while the ceiling-lane form is accepted (ADM-133).
+test('ADM-134 — a process-class binding NARROWS the ceiling, and the narrowing is carried into the compiled lane', async () => {
+  // A `confined-subprocess` binding is executed by the Member's process faces (the governed PTY and
+  // the confined one-shot child). Those faces are compiled from `compiled.bindings[]` — the realm
+  // folds every process-class lane and `install.ts` hands the fold to both faces — so a narrower io
+  // lane is CARRIED here and enforced there, not refused. Refusing it (the round-76 rule) made
+  // per-Tool process permission unrepresentable.
   const { createProductRealmProvider, deriveProductRealmPlan } = await import('../team-services/src/index.ts')
   const { BLUEPRINT_V4_SCHEMA_VERSION } = await import('../../domain/blueprint/src/blueprint-v4.ts')
   const document = {
@@ -7620,20 +7621,22 @@ test('ADM-134 — a process-class binding may only declare the CEILING lane; a n
       execution: { implementationOrigin: 'dsh-native', executionBoundary: 'confined-subprocess' },
     }],
   }
-  // The refusal is a COMPILATION fact: the plan carries the declaration, the provider is what
-  // compiles it against the ceiling and refuses an unenforceable narrowing.
-  assert.throws(
-    () => {
-      const plan = deriveProductRealmPlan({
-        blueprintSource: `---\n${JSON.stringify(document)}\n---\n`,
-        authority: { revision: 'rev-1', admitted: true },
-        availableFaces: { process: true },
-      })
-      return createProductRealmProvider(plan).compiledFor({ instanceId: 'inst-r76-narrow', templateId: 'worker-a' })
-    },
-    (error) => error?.code === 'REALM_DECLARATION_INVALID' && /process-class/.test(String(error.message)),
-    'a process-class binding that narrows the ceiling must refuse rather than mount an unenforced lane',
+  const plan = deriveProductRealmPlan({
+    blueprintSource: `---\n${JSON.stringify(document)}\n---\n`,
+    authority: { revision: 'rev-1', admitted: true },
+    availableFaces: { process: true },
+  })
+  const compiled = createProductRealmProvider(plan).compiledFor({ instanceId: 'inst-r76-narrow', templateId: 'worker-a' })
+  const processBinding = compiled.bindings.find((entry) => entry.toolName === 'bash')
+  assert.ok(processBinding !== undefined, 'the process-class binding survives compilation')
+  assert.deepEqual(
+    { mode: processBinding.effective.write.mode, allow: [...processBinding.effective.write.allow] },
+    { mode: 'restricted', allow: ['/work/a/sub'] },
+    'the binding lane is ceiling ∩ tool io, never the ceiling alone',
   )
+  // The ceiling itself is untouched: the narrowing belongs to the BINDING, so an fs lane on the
+  // same Member still runs under `/work/a`.
+  assert.deepEqual([...compiled.members[0].policy.value.write.allow], ['/work/a'], 'the Member ceiling is unchanged by a tool narrowing')
 })
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -60,6 +60,7 @@ export {
   APPROVAL_TAKEOVER_REFUSAL_CODES,
   APPROVAL_TAKEOVER_REFUSAL_CODE_VALUES,
   resolveAskClassCall,
+  resolveAskClassOnCompiledLane,
 } from './approval-takeover.js'
 export type {
   ApprovalTakeoverRefusal,
@@ -67,5 +68,6 @@ export type {
   ApprovalTakeoverResult,
   AskApprovalAuthority,
   ResolveAskClassCallInput,
+  ResolveAskClassOnCompiledLaneInput,
 } from './approval-takeover.js'
 export type * from './types.js'

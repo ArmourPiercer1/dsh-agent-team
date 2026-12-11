@@ -3,13 +3,13 @@
 > 本篇承载 `04-decision-register.md` 的 20 条当前裁决：T1 #15、T2 #8 / #15、T3 #13–#15 / #23、T4 #6 / #9、T5 #1 / #7–#8 / #11–#13 / #16 / #18–#19、T6 #10 / #18，按能力与 IO 族重排；逐主题台账是 04 的对应 T 行。
 > 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点都在当前树上亲自回读的行号，`docs/design/` 内的互引按本卷当前树复核（该集入库于其后的 `aaff8cc49`）；跨代引用一律写全相对路径，不加 `./`。
 >
-> 责任边界：本文只写三件事——模板 `capabilities` 五个部分各自的形状与去向、十五个团队工具的对外语义、以及工具 IO 上界与 spill 的设计要求。**单次调用的权限判定式**不在本篇（引 25）；权限分层与三个信封概念族的逐层展开在 23；加载期有效天花板的计算在 24；实现审计与未接线清单在 41。
+> 责任边界：本文只写三件事——模板 `capabilities` 五个部分各自的形状与去向、十六个团队工具的对外语义、以及工具 IO 上界与 spill 的设计要求。**单次调用的权限判定式**不在本篇（引 25）；权限分层与三个信封概念族的逐层展开在 23；加载期有效天花板的计算在 24；实现审计与未接线清单在 41。
 
 ## 0 结论先行
 
 `capabilities` 不是一份"权限配置"，而是**五个彼此不同构的字段被放进同一个闭合块**：其中三个（`teamTools` / `skills` / `mcp`）是同一套 allow/deny 值、经六层优先级解析成策略单元后进入物化面；`builtinToolDeny` 是一条普通字符串表，**结构上不在优先级链里**，在解析之后作为一次 `tools.restrict({deny})` 施加；`permissions` 是唯一可选的部分，且**不经能力值映射**——模板的这个块不交给 `selectiveToTemplatePolicyValues`，而是被生产读取面直接读成参数级权限策略（`packages/domain/blueprint/src/schema.ts:361-367`、`packages/domain/policy/src/static-capability-source.ts:118-127`、`packages/runtime/src/plugin/permission-plane.ts:1202`）。
 
-十五个团队工具在实现上是**十三份手写字面 spec + 两份由同一个工厂生成的 spec**，后者只差一个动词参数（`tools.ts:1516-1677`、`:1699-1714`）。工具层自己不持有团队状态：每个工具都把调用交给 Runtime 的 facade / 控制服务 / 消息协调器 / 活动账本（`tools.ts:1-50`）。
+十六个团队工具在实现上是**十四份字面 spec + 两份由同一个工厂生成的 spec**，后者只差一个动词参数（`tools.ts:1519-1680`、`:1901-1918`）；第十四份字面 spec 是 2026-12-11 加入的 `team_shell_task`（`tools.ts:1729-1898`）。工具层自己不持有团队状态：每个工具都把调用交给 Runtime 的 facade / 控制服务 / 消息协调器 / 活动账本（`tools.ts:1-50`）。
 
 ## 1 `capabilities` 的位置：逐模板，不是逐团队
 
@@ -178,26 +178,28 @@ for (const capabilityName of CAPABILITY_NAME_VALUES) {
 
 这不是本篇的推断，而是两个调用点的参数来源差异；其后果（哪些单元在何处可见）属于 24 的加载期计算范围。
 
-## 6 十五个团队工具
+## 6 十六个团队工具
 
 ### 6.1 目录：十三份字面 spec + 两份生成 spec
 
-工厂里的 spec 列表有十五项（`tools.ts:1699-1714`）。其中十三项是各自独立的函数，返回值直接写死名字与描述；后两项是同一个工厂的两次调用：
+工厂里的 spec 列表有十六项（`tools.ts:1901-1918`）。其中十四项是各自独立的函数，返回值直接写死名字与描述；后两项是同一个工厂的两次调用：
 
 ```ts
     permissionSpec('grant'),
     permissionSpec('revoke'),
 ```
 
-（`tools.ts:1713-1714`）
+（`tools.ts:1916-1917`）
 
-工厂签名是 `function permissionSpec(verb: 'grant' | 'revoke'): ToolSpec`（`tools.ts:1516-1518`），名字在函数体内由动词构造：`const toolName = verb === 'grant' ? 'team_grant_permission' : 'team_revoke_permission'`（`tools.ts:1526`）。名字、描述、拒绝文案里的自称都绑在同一个 `toolName` 上（`tools.ts:1554`），所以两个工具除了动词之外没有第二处差异。
+工厂签名是 `function permissionSpec(verb: 'grant' | 'revoke'): ToolSpec`（`tools.ts:1519-1521`），名字在函数体内由动词构造：`const toolName = verb === 'grant' ? 'team_grant_permission' : 'team_revoke_permission'`（`tools.ts:1529`）。名字、描述、拒绝文案里的自称都绑在同一个 `toolName` 上（`tools.ts:1557`），所以两个工具除了动词之外没有第二处差异。
 
-`TeamToolSet` 的文档注释说明这个集合**不是冻结的十三**：C1、归档轮、PR4 round 5 各自扩展过它（`tools.ts:1683-1692`）。这是"十五"这个数字的来源，也是代码对自己**不是闭集**的自我声明。**不在表内的名字按裁决处置，不是遗漏**：`exit_plan_mode` 由 2026-11-21 owner 裁决**删除**——宿主只有 `claude-code-mods` 的名字映射、从无原生工具，重建 plan-mode 状态机不在范围内，plan mode 也不被承认为 Team 能力；因此该名不进 §6 的全表，delegated Member 上也不存在把 `plan/mode` 置为 active 的 seam，它只能落在「未激活即类型化拒绝」那一支（`docs/plans/memo/ute-p0-20261121/06-CAPABILITY-CONTRACT.md:51`、`docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md:61`、`docs/plans/memo/ute-p0-20261121/01-ASSET-INVENTORY.md:210`；裁决前的验收读数见 `docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:854`、`:963`）。
+`TeamToolSet` 的文档注释说明这个集合**不是冻结的十三**：C1、归档轮、PR4 round 5 各自扩展过它，2026-12-11 的 `team_shell_task` 是最新一次扩展（`tools.ts:1683-1694`）。这是"十六"这个数字的来源，也是代码对自己**不是闭集**的自我声明。**不在表内的名字按裁决处置，不是遗漏**：`exit_plan_mode` 由 2026-11-21 owner 裁决**删除**——宿主只有 `claude-code-mods` 的名字映射、从无原生工具，重建 plan-mode 状态机不在范围内，plan mode 也不被承认为 Team 能力；因此该名不进 §6 的全表，delegated Member 上也不存在把 `plan/mode` 置为 active 的 seam，它只能落在「未激活即类型化拒绝」那一支（`docs/plans/memo/ute-p0-20261121/06-CAPABILITY-CONTRACT.md:51`、`docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md:61`、`docs/plans/memo/ute-p0-20261121/01-ASSET-INVENTORY.md:210`；裁决前的验收读数见 `docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:854`、`:963`）。
+
+`team_shell_task` 的语义不能由它自己的参数读出来，因为**它从不接收 lane**：工具体只转发工具名、payload、单次申请范围（`scope.locator` + `access`）与原因（`tools.ts:1729-1898`），lane 由成员装配时 attach 到每个成员的入口带着（`install.ts:755`）。一次 `run` 的固定顺序是：入口为该成员现造一个 `ControlOperationScope`（`shell-task-hub.ts:181`）→ registry 用已注入的权威把编译 lane 上的**一个** authored `ask` locator 移到 `allow` 并消费一次耐久 allow（`shell-task.ts:471` 调 `approval-takeover.ts:436`）→ 由终端面 `spawnTaskDomain` 在 payload 的 cwd（被批准 locator）上开一个独立的任务 PTY（`shell-task.ts:517`、`terminal-pty.ts:575`）→ 立即返回 `taskId`（默认异步）。`list` / `read` / `kill` 只作用于调用者自己的实例。拒绝面是闭合的两族码：`SHELL_TASK_*`（任务 lane）与 `APPROVAL_*`（审批 lane），从不回落到不受治的 shell。
 
 ### 6.2 全表
 
-`rootSessionId` 与 `requestToken` 是十五个工具共有的必填参数，下表不再重复。"守卫"列指是否经过末段 guard 咨询（§6.4）。
+`rootSessionId` 与 `requestToken` 是十六个工具共有的必填参数，下表不再重复。"守卫"列指是否经过末段 guard 咨询（§6.4）。
 
 | # | 工具名 | 其余必填参数 | 守卫 | 同步/异步 | 结果 `status` |
 | --- | --- | --- | --- | --- | --- |
@@ -216,12 +218,13 @@ for (const capabilityName of CAPABILITY_NAME_VALUES) {
 | 13 | `team_archive_member` | `targetInstanceId` | 有（+ Leader-only） | 同步 | `executed` |
 | 14 | `team_grant_permission` | `targetInstanceId`、`rules` | 无（仅 Leader-only 前置 + 未接线拒绝） | 同步 | `permission-mutated` |
 | 15 | `team_revoke_permission` | `targetInstanceId`、`rules` | 无（仅 Leader-only 前置 + 未接线拒绝） | 同步 | `permission-mutated` |
+| 16 | `team_shell_task` | `action`（run / list / read / kill；run 另需 `tool`、`payload`、`scope`、`reason`，可选 `approvalCorrelation`） | 无（只消费既有耐久 allow） | 默认异步 | `shell-task` |
 
-表列依据：名字与必填数组逐项来自 `tools.ts:532-1410`（十三份字面 spec）与 `tools.ts:1533-1544`（生成 spec 的属性块与必填数组）；守卫列以各 `run` 内是否调用 `executeGuarded` 为准（`tools.ts:353` 定义）、不以模块头注释为准：`tools.ts:38-41` 仍把两个权限工具写成 "guarded on the target, SD-GUARD; leader only"，与 `permissionSpec` 工厂体内无守卫、全文仅五处 `executeGuarded` 的代码事实相反，那段注释是过时注释，全文只有五处：`:737`（delegate）、`:785`（follow_up）、`:874`（send_message）、`:964`（report_progress）、`:1367`（archive_member）——`permissionSpec` 的整个工厂体内没有守卫调用（`tools.ts:1516-1677`）；`status` 列来自结果联合的定义（`packages/tools/src/types.ts:126-239` 的 11 条臂；同文件 `:102-125` 的 JSDoc 概述只列了其中 7 个 status，已滞后，不能当 status 全集的正本）。
+表列依据：名字与必填数组逐项来自 `tools.ts:532-1410`（十三份字面 spec）、`tools.ts:1729-1898`（`team_shell_task` 的第十六份）与 `tools.ts:1533-1544`（生成 spec 的属性块与必填数组）；守卫列以各 `run` 内是否调用 `executeGuarded` 为准（`tools.ts:353` 定义）、不以模块头注释为准：`tools.ts:38-41` 仍把两个权限工具写成 "guarded on the target, SD-GUARD; leader only"，与 `permissionSpec` 工厂体内无守卫、全文仅五处 `executeGuarded` 的代码事实相反，那段注释是过时注释，全文只有五处：`:737`（delegate）、`:785`（follow_up）、`:874`（send_message）、`:964`（report_progress）、`:1367`（archive_member）——`permissionSpec` 的整个工厂体内没有守卫调用（`tools.ts:1519-1680`）；`status` 列来自结果联合的定义（`packages/tools/src/types.ts:126-258` 的 12 条臂；同文件 `:102-125` 的 JSDoc 概述只列了其中 7 个 status，已滞后，不能当 status 全集的正本）。
 
 ### 6.3 公共入口：每个工具都先过四道同一道闸
 
-十五个 spec 被包成定义时共用同一个包装器（`tools.ts:461-527`）：参数必须是 JSON 对象；`rootSessionId` 必填（上限 255，`tools.ts:146`）；`requestToken` 经 `validateRequestToken` 校验；调用者身份从执行上下文解析（`tools.ts:278-300`）。参数模式固定为 `additionalProperties: false`（`tools.ts:468-473`），所以多传一个键是 schema 级拒绝，不是静默忽略。
+十六个 spec 被包成定义时共用同一个包装器（`tools.ts:461-527`）：参数必须是 JSON 对象；`rootSessionId` 必填（上限 255，`tools.ts:146`）；`requestToken` 经 `validateRequestToken` 校验；调用者身份从执行上下文解析（`tools.ts:278-300`）。参数模式固定为 `additionalProperties: false`（`tools.ts:468-473`），所以多传一个键是 schema 级拒绝，不是静默忽略。
 
 第四道闸是**调用根绑定**：调用会话自己的所属根必须等于请求里写的根，否则在 `spec.run` 之前返回 `TEAM_TOOL_CALLER_ROOT_MISMATCH`（`tools.ts:495-512`、码定义 `packages/tools/src/tokens.ts:64`）。注释说明了它防的具体错：每个团队的 leader 都解析成同一个 `inst-leader`，没有这道闸时 A 队 leader 指向 B 队根会被当成 B 队 leader 重新校验。
 

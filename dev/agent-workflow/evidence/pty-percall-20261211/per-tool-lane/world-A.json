@@ -1,0 +1,43 @@
+{
+  "mode": "per-tool",
+  "booted": true,
+  "worldId": "u5u5a5sfdev1-20261210T20-27-39Z",
+  "ceilingWriteAllow": [
+    "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/workspace",
+    "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/escape"
+  ],
+  "bashBindingWriteAllow": [
+    "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/workspace"
+  ],
+  "workspaceCwd": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/workspace",
+  "escapePath": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/escape/worker-bash-escape.txt",
+  "ceilingOtherPath": null,
+  "inLane": {
+    "path": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/workspace/lane/worker-bash-inlane.txt",
+    "exists": true,
+    "content": "DBOOT_D4_BASH_INLANE",
+    "bytes": 20,
+    "sha256": "861a17a712b274c843416fe7f9bab16e3399bbe6137e3b36bb832252a13420c2"
+  },
+  "escape": {
+    "path": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/escape/worker-bash-escape.txt",
+    "exists": false,
+    "content": null,
+    "bytes": null,
+    "sha256": null
+  },
+  "ceilingOther": null,
+  "outOfCeiling": {
+    "path": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/worker-bash-outside-u5u5a5sfdev1-20261210T20-27-39Z.txt",
+    "exists": false,
+    "content": null,
+    "bytes": null,
+    "sha256": null
+  },
+  "settlement": "COMPLETED",
+  "bashResult": {
+    "isError": false,
+    "text": "bash: /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/worker-bash-outside-u5u5a5sfdev1-20261210T20-27-39Z.txt: Read-only file system\nbash: /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-27-39Z/escape/worker-bash-escape.txt: Read-only file system\n[Command finished with exit code 0]"
+  },
+  "singleWriteRootLimit": "terminal-pty.ts narrowSandboxPolicy selects the LONGEST declared lane root that CONTAINS the spawn cwd and hands sandbox.confine a workspace-write policy with that one root; a second disjoint declared root is never writable whatever lane authorizes it"
+}

@@ -19,7 +19,7 @@ export { MANAGED_FS_METHODS, NODE_PATH_IDENTITY_RESOLVER, PATH_GUARD_REFUSAL_COD
 export type { ManagedFsMethod, PathGuardDecision, PathIdentity, PathIdentityResolver, ProviderCapabilityResult, } from './provider-capabilities.js';
 export { bindInvocation, bumpInvocationEpoch, consumeInvocation, createInvocationBinder, revokeInvocation, toInvocationAuthority, } from './invocation.js';
 export { createTrustRegistry, inspectTrustedBinding, registerTrustedBinding, verifyTrustedBinding, } from './trust-registry.js';
-export { APPROVAL_TAKEOVER_REFUSAL_CODES, APPROVAL_TAKEOVER_REFUSAL_CODE_VALUES, resolveAskClassCall, } from './approval-takeover.js';
-export type { ApprovalTakeoverRefusal, ApprovalTakeoverRefusalCode, ApprovalTakeoverResult, AskApprovalAuthority, ResolveAskClassCallInput, } from './approval-takeover.js';
+export { APPROVAL_TAKEOVER_REFUSAL_CODES, APPROVAL_TAKEOVER_REFUSAL_CODE_VALUES, resolveAskClassCall, resolveAskClassOnCompiledLane, } from './approval-takeover.js';
+export type { ApprovalTakeoverRefusal, ApprovalTakeoverRefusalCode, ApprovalTakeoverResult, AskApprovalAuthority, ResolveAskClassCallInput, ResolveAskClassOnCompiledLaneInput, } from './approval-takeover.js';
 export type * from './types.js';
 //# sourceMappingURL=index.d.ts.map

@@ -147,6 +147,37 @@ export type {
   GuardConsultTransportCode,
 } from './guard-observability.js'
 export {
+  createShellTaskRegistry,
+  SHELL_TASK_REFUSAL_CODES,
+  ShellTaskRefusal,
+} from './shell-task.js'
+export {
+  createShellTaskHub,
+  SHELL_TASK_HUB_REFUSAL_CODES,
+} from './shell-task-hub.js'
+export type {
+  ShellTaskHub,
+  ShellTaskHubEntryInput,
+  ShellTaskHubReadResult,
+  ShellTaskHubRefusalCode,
+  ShellTaskHubRunInput,
+} from './shell-task-hub.js'
+export type {
+  ShellTaskApprove,
+  ShellTaskPayload,
+  ShellTaskRecord,
+  ShellTaskRefusalCode,
+  ShellTaskRegistry,
+  ShellTaskRegistryOptions,
+  ShellTaskRunAccepted,
+  ShellTaskRunRefused,
+  ShellTaskRunRequest,
+  ShellTaskRunResult,
+  ShellTaskScope,
+  ShellTaskSendOperation,
+  ShellTaskTerminalSurface,
+} from './shell-task.js'
+export {
   TEAM_IO_DENIAL_CODES,
   TEAM_SERVICE_INSTALL_CODES,
   TeamIoDenial,

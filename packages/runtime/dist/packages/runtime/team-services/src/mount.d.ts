@@ -41,7 +41,7 @@ import type { Context, Fiber, Plugin } from '@deepseek-ai/cordis';
 import type { CompileResult, EffectiveIoPolicy, MemberPolicy, TrustedMemberIdentity } from '../../member-io-policy/src/types.js';
 import type { ApprovedAskProviderAuthority, FsProviderConstructor } from './fs.js';
 import type { GuardConsultObserver } from './guard-observability.js';
-import { type MemberServiceSpec, type ToolBindingRealm } from './install.js';
+import { type InstallMemberIoProvidersInput, type MemberServiceSpec, type ToolBindingRealm } from './install.js';
 import type { ConfinedSubprocessRealmSpec, ConfinedTerminalRealmSpec, ConfinedWebRealmSpec } from './install.js';
 import type { MemberIoInstallation } from './types.js';
 /** One Member to mount: identity + the ceiling compiled for that generation. */
@@ -451,6 +451,25 @@ export interface MountA5sfRealmInput {
      * allow source: it cannot mint, widen a lane or override `deny`.
      */
     readonly approvedAskAuthority?: ApprovedAskProviderAuthority;
+    /**
+     * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11, additive and default-preserving).
+     * The compiled-lane `ask -> allow` adapter the per-Member shell-task registry
+     * consumes, forwarded VERBATIM to `installMemberIoProviders` (this mount never
+     * builds one). Omitted = the registry still exists on the Member scope but
+     * every task run is the typed `SHELL_TASK_APPROVAL_UNWIRED`: no auto-approval,
+     * no second lane compiler here.
+     */
+    readonly shellTaskApprove?: InstallMemberIoProvidersInput['shellTaskApprove'];
+    /**
+     * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11). The per-Member ADDRESS BOOK the
+     * model-visible team tool talks to, and the EXISTING approval authority the
+     * hub's runs consult. Both are forwarded VERBATIM to
+     * `installMemberIoProviders`, which attaches this Member's entry (its own
+     * compiled lane + registry) and derives the registry's approval adapter from
+     * the authority. Omitted = no team tool can address this Member's tasks.
+     */
+    readonly shellTaskHost?: InstallMemberIoProvidersInput['shellTaskHost'];
+    readonly shellTaskAuthority?: InstallMemberIoProvidersInput['shellTaskAuthority'];
 }
 export interface MountedA5sfRealm {
     readonly members: readonly MemberServiceSpec[];

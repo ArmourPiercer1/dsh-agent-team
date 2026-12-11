@@ -1,0 +1,18 @@
+{
+  "worldId": "u5u5a5sfdev1-20261211T03-57-52Z",
+  "dshHome": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261211T03-57-52Z",
+  "workspace": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261211T03-57-52Z/workspace",
+  "blueprintDir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261211T03-57-52Z/blueprints",
+  "url": "http://127.0.0.1:3181/?token=<redacted-launch-token>",
+  "port": 3181,
+  "logPath": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/pty-percall-20261211/browser-e2e/driver/logs/u5u5a5sfdev1-20261211T03-57-52Z/instance-port3181.log",
+  "host": {
+    "host": "legacy",
+    "version": "0.2.0-rc.2",
+    "sha": "639ed015397290b3745d163aafe02ffee4aa3f84",
+    "clientCommitHash": "639ed01539",
+    "tag": null,
+    "tree": "/home/armourpiercer/projects/dsh-agent-team-lane-2/tests/deepseek-harness-test-use"
+  },
+  "runId": "e-browser-gui-2026-12-11T03-57-52-691Z"
+}

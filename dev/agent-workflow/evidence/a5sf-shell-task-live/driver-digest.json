@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-11T15:07:34.012Z",
+  "head": "284b523fcd7c3dbabceecd1be393f3d7b29ca900",
+  "hostTree": "/home/armourpiercer/projects/dsh-agent-team-lane-2/tests/deepseek-harness-test-use",
+  "hostSha": "639ed015397290b3745d163aafe02ffee4aa3f84",
+  "pin": "639ed015397290b3745d163aafe02ffee4aa3f84",
+  "jsSubstitutions": [],
+  "command": "node tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs --boots 2"
+}

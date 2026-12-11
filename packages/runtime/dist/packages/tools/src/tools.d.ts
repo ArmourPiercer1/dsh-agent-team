@@ -74,22 +74,55 @@
  *
  * @module @dsh-agent-team/tools/tools
  */
-import type { TeamToolDefinition, TeamToolsOptions } from './types.js';
+import type { TeamShellTaskPort, TeamToolDefinition, TeamToolsOptions } from './types.js';
+/**
+ * The CANONICAL identity of one shell-task execution (2026-12-11, found in
+ * review): what a one-shot allow is actually bound to.
+ *
+ * WHY THE FINGERPRINT IS THE BINDING. The durable control scope is
+ * `{root, subject, actionName, toolName, correlation, operationFingerprint}`
+ * and the last-mile guard treats "both fingerprints absent" as a MATCH. So a
+ * request row that carries no fingerprint authorizes ANY payload on ANY
+ * locator: a Member holding one authored `ask` could file one request, get one
+ * allow, and spend it on a different directory, a different command, a
+ * different timeout or a background variant — and the Leader who allowed it
+ * never saw a target. The fingerprint closes that: it is computed from the
+ * execution effect, so a different effect is a different approval.
+ *
+ * WHAT IS IN IT (the ruling at `docs/design/25-single-call-permission.md`,
+ * appendix three: workdir, background flag, sandbox mode/access, explicit
+ * timeout) and what is NOT: the `reason`/`summary` prose never enters — two
+ * descriptions of the same execution must yield the same fingerprint, or
+ * editing one sentence would invalidate an approval the Leader already made.
+ * Declared values enter verbatim, so a run whose declared workdir differs from
+ * the approved one is a different fingerprint even when the two resolve to the
+ * same absolute path (stricter than the ruling, never looser).
+ *
+ * @param input - the execution effect: tool, command, locator, access axis and
+ *   the three optional payload fields.
+ * @returns `sha256:<64 hex>` over the canonical tuple.
+ */
+export declare function shellTaskFingerprint(input: {
+    readonly tool: string;
+    readonly command: string;
+    readonly locator: string;
+    readonly access: 'read' | 'write';
+    readonly workdir: string | null;
+    readonly runInBackground: boolean | null;
+    readonly timeoutMs: number | null;
+}): string;
 /** The registered team tool set. */
 export interface TeamToolSet {
     /** The closed tool definitions (registration order; the set has GROWN
      *  through the series — C1, the archive round, and PR4 round 5 each
      *  extended it — it is not a frozen thirteen). */
     readonly tools: readonly TeamToolDefinition[];
+    /**
+     * The Member-side shell-task hub this set was built over (additive,
+     * 2026-12-11). The composing glue forwards it to the realm mount, which
+     * attaches each Member's entry; `undefined` = the entry is unwired.
+     */
+    readonly shellTasks?: TeamShellTaskPort;
 }
-/**
- * Build the model-facing team tool set over one runtime satellite wiring.
- *
- * @param options - the sanctioned runtime ports (facade, control service,
- *   messaging coordinator, activity ledger, caller resolver — SD-DEPS).
- * @returns the tool definitions, ready for the host's public
- *   tool registration (each returns a disposer on register; the caller
- *   owns the effect lifetime).
- */
 export declare function createTeamTools(options: TeamToolsOptions): TeamToolSet;
 //# sourceMappingURL=tools.d.ts.map

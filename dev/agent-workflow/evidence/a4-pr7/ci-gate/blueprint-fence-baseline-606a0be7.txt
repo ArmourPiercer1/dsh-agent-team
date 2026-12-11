@@ -1,4 +1,14 @@
 # A4-PR7 §7.6 blueprint-fence BASELINE for scripts/ci-pr-gate.mjs
+# RE-RECORDED (open, 2026-12-11, PR #903 / per-call PTY lane) on feat/pty-percall-20261211: ONE
+#   LINE-SHIFT, no new identity: ADM-134's assertion in the admission suite was rewritten (it had
+#   pinned the OLD refusal `REALM_DECLARATION_INVALID`; the per-tool lane now compiles, so the same
+#   arm asserts the binding's compiled lane is the intersection instead) and that edit added three
+#   lines ABOVE the second fixture, moving its authored `schemaVersion: 5` literal from L8286 to
+#   L8289 (L4938 unmoved). Same file, same two identities, same reason it is gated (a typed test
+#   authors one v5 document as a string carrier). No blueprint document was authored, edited or
+#   resolved. Re-recorded from the gate's own scanner report
+#   (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset: the diff of the
+#   two OFFENDING lists is exactly this one line, 22 files/22 identities before and after.
 # RE-RECORDED (open, 2026-12-07, round 195 / issue #853) on vnext/a1-cut: ONE LINE-SHIFT,
 #   no new identity: four lines above the round-185 Fix-A site (an added import plus the new
 #   `ISSUE #853` block header) moved that file's authored `schemaVersion: 5` literal from
@@ -328,4 +338,4 @@ OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: 
 #     the DENIED-ToolBinding drop arms for #838. No blueprint document was authored, edited or
 #     resolved; the two `=v5` fixture literals are byte-unchanged. Re-recorded from the gate's
 #     own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
-OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8286=v5
+OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8289=v5

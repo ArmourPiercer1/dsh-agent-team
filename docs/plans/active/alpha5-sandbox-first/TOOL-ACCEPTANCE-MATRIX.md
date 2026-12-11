@@ -1255,3 +1255,39 @@ read-before-write 契约**拒掉，该拒绝属于原生工具、**不属于** T
 5. **登记**：寄存器新增 **PD-31 (READ-IMAGE)**（`evidence-quality`，DRAFT），lane/branch/PR/证据目录保留 `PD31` 名；`⑧` 仍
    `BOUNDED-DEFER`、`⑨` 仍 `no`，不新增 `V@B`、不改 roster 表。证据 = `dev/agent-workflow/evidence/a5sf-pd31-read-image/`
    （README §1–§14、`gates.txt`、`runs/boot01|02`、`archive/pair-prefix`、两个 mutation archive）。
+
+### 1.8.14 CORRECTION（PTY 单次申请追加；只追加，不改 §1.8.0–§1.8.13 的任何等级、`V@B` 或数字）
+
+> 2026-12-11，分支 `feat/pty-percall-20261211`（draft PR #903）。本 lane 不改任何工具的验收等级，
+> 也不重跑本节的名册读数；它只登记名册此后多出的一项和一条与名册无关的执行面事实。
+
+1. **Team 工具从 15 变成 16，新增项不在本节的审计范围内。** 第十六项是 `team_shell_task`
+   （`packages/tools/src/tools.ts:1729-1898`，闭集登记见 `docs/design/23-permission-layers.md:51`），
+   因此 §1.7.2 / §1.7.3 / §1.8.1 的「`team_*` 15」是**审计时点**的读数，不是今天的数量。
+   它不产受治 guard fact，走的是与其余 15 项相同的 Team 授权平面（request-token + envelope），
+   所以 §1.8.5 的「没动 `team_*`」与 §1.8.6 的「不在 remit」对它同样成立。
+2. **它是成员侧工具，Leader 面拿到它只会被拒。** 面按 `capabilities.teamTools` 逐 Agent 注册，
+   工具本体对非 Member 调用者返回 `TEAM_TOOL_SHELL_TASK_NOT_MEMBER`；因此「Leader 面有 16 个工具」
+   不等于「Leader 能用 16 个」——第 16 个在 Leader 侧是一个恒定拒绝。
+3. **执行面有一条与名册无关的变更需要同读。** 持久 PTY 的 OS profile 现在编译自进程类 `ToolBinding`
+   的 effective lane，而不是裸 Member ceiling（`packages/runtime/team-services/src/install.ts:654-668`）；
+   因此「`bash` 的 lane = Member ceiling」这类按名册做的推断在本 lane 之后不再成立。
+   矩阵的逐工具等级不受影响：它记的是准入面，不是 OS profile 的来源。
+4. **未验证**：本 lane 没有活的一次性批准消费证据（无真实浏览器会话、无真实 `team_shell_task` 调用）；
+   `team_shell_task` 也不在 `docs/design/27-execution-plane.md` 的逐工具清单里。
+
+### 1.8.15 CORRECTION（§1.8.14 第 4 条的更新；只追加，不改 §1.8.0–§1.8.14 的任何字符）
+
+> 2026-12-11 晚，同一分支 `feat/pty-percall-20261211`（draft PR #903）。本节只更新 §1.8.14 第 4 条
+> 的「未验证」一句，不改等级、`V@B`、数字或名册读数。
+
+1. **已有一条活的端到端，仍不构成候选证据。** `tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs`
+   在启动的 Host（pin `639ed01539`）上让真实 Member 走完：未授权必拒 → 一次性允许 → 同 correlation 重放必拒
+   → 后台长任务 → 常驻 `bash` → `list`/`read`/`kill`。两次启动 6/6 case 一致通过，证据目录
+   `dev/agent-workflow/evidence/a5sf-shell-task-live/`（README §1–§5、`runs/boot01|02`）。记录类为 `DEV-LIVE`，
+   模型是脚本化的，只覆盖 `tool: bash` 与一条后台命令形状；**没有**真实浏览器会话。
+2. **它同时改掉了一处实现：`kill` 先打断再关闭。** 实测里 `sleep 600; printf … > sentinel` 在被 `kill`
+   的一刻写出了哨兵——交互式 shell 忽略 `SIGTERM`，只关会话会让它继续跑命令列表的剩余部分。
+   现在 `kill` 先向前台进程组递 `SIGINT` 再关闭（`packages/runtime/team-services/src/shell-task.ts:386`，
+   单测顺序断言 `packages/runtime/test/shell-task.test.ts:414`）。
+3. **仍然未验证**：`team_shell_task` 的逐工具验收等级不由本节改判；§1.8.14 第 1–3 条原样成立。

@@ -392,3 +392,185 @@ export async function resolveAskClassCall(
     }),
   })
 }
+
+/** Input of {@link resolveAskClassOnCompiledLane}: a lane that is already compiled. */
+export interface ResolveAskClassOnCompiledLaneInput {
+  /**
+   * The ALREADY-COMPILED lane (an `EffectiveIoPolicy`, `approvedOnce: false`).
+   * This adapter never compiles it again: the lane is the hard ceiling.
+   */
+  readonly lane: EffectiveIoPolicy
+  /** The ONE axis the ask targets. */
+  readonly access: PathAxes
+  /** The EXACT authored ask locator this call targets. */
+  readonly locator: string
+  /** The exact durable Control scope the existing approval covers. */
+  readonly scope: ControlOperationScope
+  /** The existing last-mile approval guard (`guardOperation`). */
+  readonly authority: AskApprovalAuthority
+  /**
+   * The TOOL-LAYER entry that consumes this approval, when it is not the lane's
+   * own binding (`install.ts` passes `team_shell_task` for the one-shot shell
+   * task lane, whose compiled binding names `bash`). The scope must name ONE of
+   * the two: the binding whose lane is being unlocked, or the entry that spends
+   * the allow on it. A third name is still `APPROVAL_SCOPE_MISMATCH`, so the
+   * check keeps its point — the approval never authorizes a stranger.
+   */
+  readonly consumingToolName?: string
+}
+
+/**
+ * Resolve ONE `ask`-class call against the EXISTING approval authority when the
+ * lane was ALREADY compiled elsewhere (for example the lane a shell face or a
+ * service realm mounted). Same law as {@link resolveAskClassCall}, on the
+ * compiled lane instead of re-deriving it:
+ *
+ *  1. `deny` on the chosen axis is final → `APPROVAL_CANNOT_WIDEN`;
+ *  2. `allow` on the chosen axis needs no approval → `APPROVAL_NOT_ASKED`;
+ *  3. only the EXACT authored ask locator is a candidate. A locator that is a
+ *     CHILD of an ask rule is refused `APPROVAL_SCOPE_UNBOUND` (moving the
+ *     whole subtree would widen it);
+ *  4. the Control scope must name this Member (and, when the scope carries a
+ *     tool, the tool this lane is bound to) → `APPROVAL_SCOPE_MISMATCH`;
+ *  5. only then is the authority consulted; its durable allow is consumed
+ *     exactly once and a replay is `APPROVAL_ALREADY_CONSUMED`;
+ *  6. on `allowed: true` the SAME lane comes back with exactly that one locator
+ *     moved `ask → allow` on the chosen axis. Deny, the other axis, the
+ *     revision and the identity survive verbatim.
+ *
+ * The compiled lane carries no TeamSession root, so — unlike
+ * {@link resolveAskClassCall} — this entry point cannot compare one. The caller
+ * that compiled the lane owns that binding.
+ */
+export async function resolveAskClassOnCompiledLane(
+  input: ResolveAskClassOnCompiledLaneInput,
+): Promise<ApprovalTakeoverResult> {
+  const { lane, access, locator, scope, authority, consumingToolName } = input
+  if (lane === null || typeof lane !== 'object' || lane.read === undefined || lane.write === undefined) {
+    return refuse('APPROVAL_SCOPE_UNBOUND', 'an ask resolution requires an already-compiled lane', 'input')
+  }
+  if (!isNonBlank(locator)) {
+    return refuse('APPROVAL_SCOPE_UNBOUND', 'the asked locator must be the authored non-blank ask locator', 'locator')
+  }
+  if (access !== 'read' && access !== 'write') {
+    return refuse('APPROVAL_SCOPE_UNBOUND', "the asked axis must be 'read' or 'write'", 'access')
+  }
+  if (scope === null || typeof scope !== 'object') {
+    return refuse('APPROVAL_SCOPE_UNBOUND', 'the approval scope must be the exact Control operation scope', 'scope')
+  }
+
+  // (1) Disposition on the COMPILED axis. `deny` is final: the authority is
+  // never consulted. `allow` needs no approval.
+  const compiledLane: PathRuleSet = access === 'read' ? lane.read : lane.write
+  const disposition = matchLocator(compiledLane, locator)
+  if (disposition === 'deny') {
+    return refuse(
+      'APPROVAL_CANNOT_WIDEN',
+      `the compiled lane denies '${locator}'; an approval or one-shot grant never raises a hard ceiling`,
+      'locator',
+    )
+  }
+  if (disposition === 'allow') {
+    return refuse(
+      'APPROVAL_NOT_ASKED',
+      `the compiled lane already allows '${locator}'; the approval path is only for authored ask locators`,
+      'locator',
+    )
+  }
+
+  // (2) EXACT authored ask locator. A child of an ask rule has no authored
+  // locator of its own, and widening the whole subtree is refused.
+  const narrowed = narrowLaneForAskedLocator(compiledLane, locator)
+  if (narrowed === null) {
+    return refuse(
+      'APPROVAL_SCOPE_UNBOUND',
+      `'${locator}' is only covered by a broader authored ask locator; resolving it would widen the whole ask subtree, so it is refused (ask the authored locator itself)`,
+      'locator',
+    )
+  }
+
+  // (3) The scope must name the SAME Member. The compiled lane has no root, so
+  // the root comparison stays with the caller that owns it.
+  if (scope.targetInstanceId !== lane.memberIdentity) {
+    return refuse(
+      'APPROVAL_SCOPE_MISMATCH',
+      `the approval scope targets '${String(scope.targetInstanceId)}', but the compiled lane belongs to '${lane.memberIdentity}'`,
+      'scope.targetInstanceId',
+    )
+  }
+  if (!isNonBlank(scope.correlation) || !isNonBlank(scope.actionName)) {
+    return refuse(
+      'APPROVAL_SCOPE_UNBOUND',
+      'the approval scope must carry its stable correlation and action name',
+      'scope',
+    )
+  }
+  if (scope.toolName !== undefined) {
+    if (!isNonBlank(scope.toolName)) {
+      return refuse('APPROVAL_SCOPE_UNBOUND', 'a present tool name must be non-blank', 'scope.toolName')
+    }
+    // The scope names the operation's tool: EITHER the binding the lane came
+    // from, OR the tool-layer entry that spends this allow on it
+    // (`consumingToolName`; the shell-task lane's binding is `bash` while the
+    // durable request names `team_shell_task`). Anything else is a stranger.
+    const boundTool = isNonBlank(lane.toolBindingIdentity) ? toolNameOf(lane.toolBindingIdentity) : undefined
+    const consuming = isNonBlank(consumingToolName) ? consumingToolName : undefined
+    const namesTheOperation = (boundTool !== undefined && scope.toolName === boundTool)
+      || (consuming !== undefined && scope.toolName === consuming)
+    if (!namesTheOperation && (boundTool !== undefined || consuming !== undefined)) {
+      return refuse(
+        'APPROVAL_SCOPE_MISMATCH',
+        `the approval scope names tool '${scope.toolName}', but the bound tool is '${boundTool ?? ''}' and the consuming tool is '${consuming ?? ''}'`,
+        'scope.toolName',
+      )
+    }
+  }
+
+  // (4) THE existing approval authority owns the durable allow and its
+  // exactly-once consumption. This adapter only observes the verdict.
+  let verdict: ControlGuardVerdict
+  try {
+    verdict = await authority(scope)
+  } catch (error) {
+    return refuse(
+      'APPROVAL_AUTHORITY_FAILED',
+      `the existing approval authority failed: ${error instanceof Error ? error.message : String(error)}`,
+      'authority',
+    )
+  }
+  if (verdict === null || typeof verdict !== 'object' || typeof verdict.allowed !== 'boolean') {
+    return refuse('APPROVAL_AUTHORITY_FAILED', 'the existing approval authority returned no closed verdict', 'authority')
+  }
+  if (!verdict.allowed) {
+    const reason = verdict.reason
+    if (typeof reason === 'string' && reason.includes('allow') && reason.includes('consum')) {
+      return refuse(
+        'APPROVAL_ALREADY_CONSUMED',
+        `the durable allow for correlation '${scope.correlation}' was already consumed; a one-shot approval is never replayed`,
+        'authority',
+      )
+    }
+    return refuse(
+      'APPROVAL_DENIED',
+      `the existing approval authority refused (${String(reason)}); an ask is never treated as an implicit allow`,
+      'authority',
+    )
+  }
+
+  // (5) Exactly one ask→allow move on the compiled lane. Every other lane,
+  // locator, revision and identity survives verbatim.
+  const read = access === 'read' ? narrowed : lane.read
+  const write = access === 'write' ? narrowed : lane.write
+  return Object.freeze({
+    ok: true as const,
+    value: Object.freeze({
+      memberIdentity: lane.memberIdentity,
+      toolBindingIdentity: lane.toolBindingIdentity,
+      invocationId: lane.invocationId,
+      policyRevision: lane.policyRevision,
+      read,
+      write,
+      network: lane.network,
+    }),
+  })
+}

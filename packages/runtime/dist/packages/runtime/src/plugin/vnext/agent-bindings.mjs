@@ -1816,7 +1816,26 @@ export function createAgentBindings(deps) {
       // not live inside this block: the deny lane runs later, and route-C N5 pins the order.
       let a5sfMountedRealm
       if (a5sfRowConfig !== undefined && a5sfRealmProvider !== undefined && sessionId !== teamRoot) {
+        // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11). The ADDRESS BOOK is the tool
+        // set's own hub (created once on the root); the APPROVAL AUTHORITY is the
+        // SAME Control service the rest of the governance plane consumes — read
+        // lazily through its ref, because the realm is mounted while the setup
+        // callback runs and the guard is only CALLED later, at task time. Without
+        // a Control service the authority stays absent and every task run is the
+        // typed SHELL_TASK_APPROVAL_UNWIRED (fail closed, never auto-approve).
+        const shellTaskHost = teamToolsRef.current?.shellTasks
+        const shellTaskAuthority = controlServiceRef === undefined
+          ? undefined
+          : (scope) => {
+            const service = controlServiceRef.current
+            if (service === undefined) {
+              throw new Error('agent-bindings: the Control service is not assembled; a shell task is never approved without it')
+            }
+            return service.guardOperation(scope)
+          }
         const a5sfRealm = await mountMemberA5sfRealm({
+          ...(shellTaskHost === undefined ? {} : { shellTaskHost }),
+          ...(shellTaskAuthority === undefined ? {} : { shellTaskAuthority }),
           root: agentCtx,
           a5sfConfig: a5sfRowConfig,
           provider: a5sfRealmProvider,
@@ -1838,6 +1857,14 @@ export function createAgentBindings(deps) {
         })
         a5sfMountedRealm = a5sfRealm
         if (a5sfRealm !== undefined) {
+          // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the registry exists at
+          // install time, but the runtime Agent a task PTY spawns as does NOT.
+          // Bind it here, where the live Agent is in hand, before any work can run
+          // (the hub addresses the Member by its instance id, the registry's owner
+          // slot takes the Agent itself; a missing hub entry fails closed).
+          if (runtimeAgent !== null && runtimeAgent !== undefined && shellTaskHost !== undefined) {
+            shellTaskHost.bindOwner(instanceId, runtimeAgent)
+          }
           // SHAPE A: a compiled realm means this member is GOVERNED (a centre is installed below).
           // When the row declares no native module set, the default mount owns the confinement of
           // the preset's own native tools. A row that DOES declare a set keeps its configured mount

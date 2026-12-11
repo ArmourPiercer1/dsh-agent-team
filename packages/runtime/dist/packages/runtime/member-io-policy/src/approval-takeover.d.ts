@@ -134,4 +134,53 @@ export interface ResolveAskClassCallInput {
  * the guard is consulted, so a denied/unbound call never burns an allow.
  */
 export declare function resolveAskClassCall(input: ResolveAskClassCallInput): Promise<ApprovalTakeoverResult>;
+/** Input of {@link resolveAskClassOnCompiledLane}: a lane that is already compiled. */
+export interface ResolveAskClassOnCompiledLaneInput {
+    /**
+     * The ALREADY-COMPILED lane (an `EffectiveIoPolicy`, `approvedOnce: false`).
+     * This adapter never compiles it again: the lane is the hard ceiling.
+     */
+    readonly lane: EffectiveIoPolicy;
+    /** The ONE axis the ask targets. */
+    readonly access: PathAxes;
+    /** The EXACT authored ask locator this call targets. */
+    readonly locator: string;
+    /** The exact durable Control scope the existing approval covers. */
+    readonly scope: ControlOperationScope;
+    /** The existing last-mile approval guard (`guardOperation`). */
+    readonly authority: AskApprovalAuthority;
+    /**
+     * The TOOL-LAYER entry that consumes this approval, when it is not the lane's
+     * own binding (`install.ts` passes `team_shell_task` for the one-shot shell
+     * task lane, whose compiled binding names `bash`). The scope must name ONE of
+     * the two: the binding whose lane is being unlocked, or the entry that spends
+     * the allow on it. A third name is still `APPROVAL_SCOPE_MISMATCH`, so the
+     * check keeps its point — the approval never authorizes a stranger.
+     */
+    readonly consumingToolName?: string;
+}
+/**
+ * Resolve ONE `ask`-class call against the EXISTING approval authority when the
+ * lane was ALREADY compiled elsewhere (for example the lane a shell face or a
+ * service realm mounted). Same law as {@link resolveAskClassCall}, on the
+ * compiled lane instead of re-deriving it:
+ *
+ *  1. `deny` on the chosen axis is final → `APPROVAL_CANNOT_WIDEN`;
+ *  2. `allow` on the chosen axis needs no approval → `APPROVAL_NOT_ASKED`;
+ *  3. only the EXACT authored ask locator is a candidate. A locator that is a
+ *     CHILD of an ask rule is refused `APPROVAL_SCOPE_UNBOUND` (moving the
+ *     whole subtree would widen it);
+ *  4. the Control scope must name this Member (and, when the scope carries a
+ *     tool, the tool this lane is bound to) → `APPROVAL_SCOPE_MISMATCH`;
+ *  5. only then is the authority consulted; its durable allow is consumed
+ *     exactly once and a replay is `APPROVAL_ALREADY_CONSUMED`;
+ *  6. on `allowed: true` the SAME lane comes back with exactly that one locator
+ *     moved `ask → allow` on the chosen axis. Deny, the other axis, the
+ *     revision and the identity survive verbatim.
+ *
+ * The compiled lane carries no TeamSession root, so — unlike
+ * {@link resolveAskClassCall} — this entry point cannot compare one. The caller
+ * that compiled the lane owns that binding.
+ */
+export declare function resolveAskClassOnCompiledLane(input: ResolveAskClassOnCompiledLaneInput): Promise<ApprovalTakeoverResult>;
 //# sourceMappingURL=approval-takeover.d.ts.map

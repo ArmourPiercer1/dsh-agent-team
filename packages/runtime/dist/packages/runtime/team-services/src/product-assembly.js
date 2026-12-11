@@ -917,36 +917,21 @@ export function createProductRealmProvider(plan) {
                     refuse('MEMBER_POLICY_UNAVAILABLE', `ToolBinding '${restriction.bindingIdentity}' of Member '${identity.memberInstanceId}' could not compile`
                         + ` its effective lane (${effective.code}: ${effective.detail})`, effective.path);
                 }
-                // ROUND 76 — A PROCESS-CLASS BINDING HAS NO IO REALM, AND MUST NOT PRETEND TO ONE.
+                // A PROCESS-CLASS BINDING'S LANE IS A REAL LANE (2026-12-11).
                 //
-                // `confined-subprocess` is executed by the Member's own confined process face (the PTY
-                // backend; its policy is the compiled CEILING, see `a5sf-governed-realm.mjs`). A ToolBinding
-                // realm in this composition isolates `fs` only — it cannot confine a shell, and
-                // `mountNativeToolModules` refuses a `terminals`/`subprocess`-consuming module on a binding
-                // realm by design (`ToolBindingRealm.faces`). Handing it the tool's name anyway would route
-                // the shell to a realm that cannot host it, which is a refusal with the wrong cause.
+                // `confined-subprocess` is executed by the Member's own process faces: the governed PTY the
+                // native shell rides, and the confined one-shot child face. Both are compiled from
+                // `compiled.bindings[]` — `a5sf-governed-realm.mjs` folds every process-class binding into
+                // the ONE shell lane it hands those faces (`install.ts` passes that lane to
+                // `createGovernedPtyTerminalFace` / `ConfinedSubprocess`), so a narrower-than-ceiling lane is
+                // CARRIED and ENFORCED here, not refused.
                 //
-                // So the declaration is judged by what it can actually SHRINK: a lane equal to the Member
-                // ceiling is the only representable one (the shell already runs on that lane) and it keeps
-                // its authorization/execution facts for admission, while `mountA5sfRealm` mounts no IO realm
-                // for it. A lane that would be NARROWER than the ceiling is refused here: nothing in this
-                // composition would enforce it on the shell, and mounting the binding as if it did is the
-                // silent widening this assembler exists to prevent.
-                const processClass = restriction.execution?.executionBoundary === 'confined-subprocess';
-                if (processClass) {
-                    const laneOf = (lane) => JSON.stringify([lane.mode, [...lane.allow], [...lane.ask], [...lane.deny]]);
-                    const effectiveLane = effective.value;
-                    const narrower = laneOf(effectiveLane.read) !== laneOf(compiledPolicy.read)
-                        || laneOf(effectiveLane.write) !== laneOf(compiledPolicy.write)
-                        || effectiveLane.network.access !== compiledPolicy.network.access;
-                    if (narrower) {
-                        refuse('REALM_DECLARATION_INVALID', `ToolBinding '${restriction.bindingIdentity}' of Member '${identity.memberInstanceId}' declares a`
-                            + ' process-class execution boundary AND an IO lane narrower than the Member ceiling; the shell'
-                            + ' executes on the confined process face, whose policy is the CEILING, so the narrower lane'
-                            + ' would be a claim no code path enforces — declare the ceiling lane (read/write all, network'
-                            + ' allow) or drop the binding instead of shipping an unenforced narrowing', `${restriction.bindingIdentity}.io`);
-                    }
-                }
+                // WHY A FOLD AND NOT A PER-BINDING FACE: a preset registers ONE `bash` definition for the
+                // agent scope, and an isolate inside that scope SHADOWS it (there is no second `terminals`
+                // service to route a second shell tool to). Two process-class bindings therefore share one
+                // shell, and the only lane that is true for a command typed into it under either name is the
+                // intersection — narrower than either alone, never wider than the ceiling. A single
+                // process-class binding (the shipped shape) gets exactly its declared lane.
                 return Object.freeze({
                     identity,
                     toolBindingIdentity: restriction.bindingIdentity,

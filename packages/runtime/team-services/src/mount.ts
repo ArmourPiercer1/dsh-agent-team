@@ -50,6 +50,7 @@ import type { GuardConsultObserver } from './guard-observability.js'
 import {
   installMemberIoProviders,
   installToolBindingRealm,
+  type InstallMemberIoProvidersInput,
   type MemberServiceSpec,
   type ToolBindingRealm,
   type ToolBindingRealmSpec,
@@ -850,6 +851,25 @@ export interface MountA5sfRealmInput {
    * allow source: it cannot mint, widen a lane or override `deny`.
    */
   readonly approvedAskAuthority?: ApprovedAskProviderAuthority
+  /**
+   * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11, additive and default-preserving).
+   * The compiled-lane `ask -> allow` adapter the per-Member shell-task registry
+   * consumes, forwarded VERBATIM to `installMemberIoProviders` (this mount never
+   * builds one). Omitted = the registry still exists on the Member scope but
+   * every task run is the typed `SHELL_TASK_APPROVAL_UNWIRED`: no auto-approval,
+   * no second lane compiler here.
+   */
+  readonly shellTaskApprove?: InstallMemberIoProvidersInput['shellTaskApprove']
+  /**
+   * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11). The per-Member ADDRESS BOOK the
+   * model-visible team tool talks to, and the EXISTING approval authority the
+   * hub's runs consult. Both are forwarded VERBATIM to
+   * `installMemberIoProviders`, which attaches this Member's entry (its own
+   * compiled lane + registry) and derives the registry's approval adapter from
+   * the authority. Omitted = no team tool can address this Member's tasks.
+   */
+  readonly shellTaskHost?: InstallMemberIoProvidersInput['shellTaskHost']
+  readonly shellTaskAuthority?: InstallMemberIoProvidersInput['shellTaskAuthority']
 }
 
 export interface MountedA5sfRealm {
@@ -950,6 +970,9 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
     ...(input.web === undefined ? {} : { web: input.web }),
     ...(input.terminal === undefined ? {} : { terminal: input.terminal }),
     ...(input.approvedAskAuthority === undefined ? {} : { approvedAskAuthority: input.approvedAskAuthority }),
+    ...(input.shellTaskApprove === undefined ? {} : { shellTaskApprove: input.shellTaskApprove }),
+    ...(input.shellTaskHost === undefined ? {} : { shellTaskHost: input.shellTaskHost }),
+    ...(input.shellTaskAuthority === undefined ? {} : { shellTaskAuthority: input.shellTaskAuthority }),
   })
 
   // ROUTE C (2026-11-03): the native tool modules are re-mounted INSIDE the

@@ -70,6 +70,7 @@ import {
   deriveProductRealmPlanFromBlueprint,
 } from '../../../team-services/src/product-assembly.js'
 import { TeamServiceInstallError } from '../../../team-services/src/types.js'
+import { intersectPathRuleSets } from '../../../member-io-policy/src/path-rules.js'
 import { createConfinedProcessProvider } from '../../../sandbox-provider/index.js'
 
 /** The realm identity this preset pins into its capability/evidence rows. */
@@ -396,9 +397,15 @@ export function createGovernedRealmProvider(options = {}) {
       // SAME compiled `bindings[]` the centre projects from (last entry for `bash` wins, mirroring
       // `bindingFromCompiledMember`); nothing is re-derived and no default is invented. A world that
       // declares no `bash` binding yields `undefined` — the centre refuses that call anyway.
-      const shellBinding = (Array.isArray(compiled.bindings) ? compiled.bindings : [])
+      const compiledBindings = Array.isArray(compiled.bindings) ? compiled.bindings : []
+      const shellBinding = compiledBindings
         .filter((entry) => entry?.toolName === 'bash')
         .at(-1)
+      // Every `confined-subprocess` binding: the declarations that name a process-class executor.
+      // Their lanes ARE the shell's lane (see the fold below); the `bash` entry above is only the
+      // one that additionally carries the shell's ask/deny disposition.
+      const processBindings = compiledBindings
+        .filter((entry) => entry?.execution?.executionBoundary === 'confined-subprocess')
       const processAuthority = shellBinding === undefined ||
         typeof shellBinding.authorization !== 'string' ||
         shellBinding.execution?.executionBoundary === undefined
@@ -428,6 +435,39 @@ export function createGovernedRealmProvider(options = {}) {
       }
 
       const effective = policy.value
+      // ── THE SHELL LANE (2026-12-11): Member ceiling ∩ every process-class binding ──────────
+      //
+      // A shell IS executed for tool bindings, so there IS a ToolRestriction term to intersect.
+      // Those bindings' `effective` lanes are already ceiling ∩ their own `io` (compiled by
+      // `product-assembly.ts`, which no longer refuses a narrower process lane); folding them into
+      // ONE lane is what makes this realm's process faces enforce the same numbers the Centre
+      // admits the call on. The fold is an INTERSECTION and deny-wins on the network axis, so it
+      // can only narrow: nothing here can widen the ceiling.
+      //
+      // ONE lane for all of them is the honest shape, not a shortcut: a preset registers ONE
+      // `bash` definition in the agent scope and an isolate there SHADOWS it, so two process-class
+      // bindings necessarily share one shell — a command typed under either name must therefore be
+      // legal under both. With the shipped single `bash` binding the fold yields exactly that
+      // binding's lane.
+      const shellLane = processBindings.reduce(
+        (lane, binding) => {
+          const compiledLane = binding?.effective
+          if (compiledLane === undefined) return lane
+          return {
+            read: intersectPathRuleSets(lane.read, compiledLane.read),
+            write: intersectPathRuleSets(lane.write, compiledLane.write),
+            network: {
+              access: lane.network.access === 'deny' || compiledLane.network?.access === 'deny' ? 'deny' : lane.network.access,
+            },
+          }
+        },
+        { read: effective.read, write: effective.write, network: effective.network },
+      )
+      // The identity a receipt/audit is tied to: a single process binding names itself; a fold of
+      // several has no single name, so the shell-class binding does.
+      const shellBindingIdentity = processBindings.length === 1
+        ? processBindings[0].toolBindingIdentity
+        : (shellBinding?.toolBindingIdentity ?? GOVERNED_SHELL_BINDING)
       // ── PD-30: the confined WEB face ─────────────────────────────────────
       // Built from the SAME compiled ceiling as the shell face (one compiler,
       // one `network.access`), over the COMPOSITION's transport. The provider
@@ -463,16 +503,18 @@ export function createGovernedRealmProvider(options = {}) {
         ...compiled,
         ...webFace,
         subprocess: Object.freeze({
-          // A shell is not a tool binding, so there is no ToolRestriction term to
-          // intersect: the ceiling the ONE compiler produced IS the shell lane.
+          // THE SHELL LANE, folded above: the Member ceiling intersected with every process-class
+          // ToolBinding. `install.ts` hands THIS lane to both process faces (the confined one-shot
+          // child and the governed PTY), so the numbers the Centre admits a call on and the numbers
+          // the OS profile is compiled from are one object.
           effective: Object.freeze({
             memberIdentity: effective.memberIdentity,
-            toolBindingIdentity: GOVERNED_SHELL_BINDING,
+            toolBindingIdentity: shellBindingIdentity,
             invocationId: `${effective.revision}:exec`,
             policyRevision: effective.revision,
-            read: effective.read,
-            write: effective.write,
-            network: effective.network,
+            read: shellLane.read,
+            write: shellLane.write,
+            network: shellLane.network,
           }),
           provider: processProvider,
           realmId,

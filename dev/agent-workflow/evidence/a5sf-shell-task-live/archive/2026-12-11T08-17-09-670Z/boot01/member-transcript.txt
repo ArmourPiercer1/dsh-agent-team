@@ -1,0 +1,50 @@
+# Member transcript — session-team-child-8ccbb93268241d606f40227c0fd82787
+# durable log: /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-16-10Z/sessions/--home-armourpiercer-projects-dsh-agent-team-lane-2-.worktrees-pty-percall-20261211-tests-homes-u5u5a5sfsub1-20261211T08-16-10Z-workspace--/session-team-child-8ccbb93268241d606f40227c0fd82787/session.v4.jsonl.zstd
+
+USER:
+[team-work requestToken=a5sfst-delegate] A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'shell-task', toolName 'bash'). 4) file a second one with token 'a5sf-st-corr-background' for the same scope. 5) report your instanceId and both requestIds.
+
+USER:
+<system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# AGENTS.md — dsh-agent-team 仓库代理规则
+<!-- phase-baseline-ref: dev/engineering/current-authority.json — 当前基线唯一权威=该指针解析到的快照 baseline 字段；本文件只引用、不复制 SHA（tested/历史 SHA 不受此限） -->
+<!-- phase-identity: alpha5-sandbox-first -->
+
+
+本仓库是 DSH Team-mode 的 authoritative repository。**主机 seam 的三条可判定规则 R1–R3**（2026-12-09 起取代"`CORE PATCH BUDGET = 0`"这一口号：该口号作为字面断言不成立——发货 bundle 关掉了上游 `spill-local` 行（`cordis.patch.yml`:49-50），且 Alpha.5 ADR §D6 早已允许五个宿主插件的最小 fork——故按可判定的形态重述，理由与边界见 `docs/design/10-constraints.md` §2）：
+
+- **R1 宿主树永不被写**：clone / install / build / 诊断只读宿主；产物只落本仓、`DSH_HOME` profile 层与运行期组合。机器判定 C1a / C1b / C2 / C3 / C
+… [rendered truncated at 900 chars; the full text is in member-transcript.json]
+
+USER:
+Current runtime context. This snapshot supersedes earlier runtime-context snapshots.
+
+Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-16-10Z/workspace". Some platform temporary areas may also be writable.
+
+Approval policy: ask. Operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.
+
+You are a governed Member agent of a DSH Agent Team, not the Leader and not the root agent of the team.
+Your MemberInstance id is "inst-0eff0d80ig71"; your team's root session id is "session-a5sf-st-team".
+The DSH subagent tree rooted at this agent is a separate internal structure: this agent is its root, the harness na
+… [rendered truncated at 900 chars; the full text is in member-transcript.json]
+
+USER:
+<system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `team-blueprint-authoring`: Author a DSH Agent Team blueprint (a saved-source YAML document) and pre-flight it before creating a team — one complete schemaVersion 5 example (the recommended version) with the closed field sets, exactly one LeaderTemplate plus MemberTemplates, the capabilities block (teamTools / builtinToolDeny / skills / mcp / permissions with allow-ask-deny lanes, exact-subtree-any resources, shell-class rules), the v4-introduced memberIoCeilings and toolBindings I/O families inherited by v5, v5 reviewR...
+- `team-leader-operations`: Operate a DSH Agent Team as its Leader through the closed set of sixteen coordination team_* tools — list members/templates, inspect config, create member, delegate, follow up, collect, send mes
+… [rendered truncated at 900 chars; the full text is in member-transcript.json]
+
+TOOL CALL [team_list_members] call-a5sfst-list
+  arguments: {"rootSessionId":"session-a5sf-st-team","requestToken":"a5sfst-list"}
+TOOL RESULT isError=false
+  {"status":"executed","action":"list-members","rootSessionId":"session-a5sf-st-team","callerRole":"member","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0eff0d80ig71","templateId":"worker","label":"a5sfst-worker","lifecycle":"RUNNING","childSessionId":"session-team-child-8ccbb93268241d606f40227c0fd82787"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]},"requestToken":"a5sfst-list"}
+
+ASSISTANT (final):
+A5SF_ST_M1_DONE NO_INSTANCE_ID {"status":"executed","action":"list-members","rootSessionId":"session-a5sf-st-team","callerRole":"member","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0eff0d80ig71","templateId":"worker","label":"a5sfst-worker","lifecycle":"RUNNING","childSessionId":"session-team-child-8ccbb93268

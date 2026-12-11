@@ -43,6 +43,18 @@ export const TEAM_TOOL_PERMISSION_NOT_LEADER = 'TEAM_TOOL_PERMISSION_NOT_LEADER'
 /** PR4 ROUND 5 (FIX-2a): the permission grant/revoke tools are unwired on
  *  this host (no governance port injected) — rejected typed, zero write. */
 export const TEAM_TOOL_PERMISSION_UNWIRED = 'TEAM_TOOL_PERMISSION_UNWIRED';
+/**
+ * `team_shell_task` was called on a host that exposes no Member-side shell-task
+ * hub (the entry is unwired on this composition) — rejected typed, zero effect,
+ * never downgraded to a plain shell call.
+ */
+export const TEAM_TOOL_SHELL_TASK_UNWIRED = 'TEAM_TOOL_SHELL_TASK_UNWIRED';
+/**
+ * `team_shell_task` was called by something that is not a Member instance: the
+ * task lane is the CALLER's own governed shell, and the leader / a human has
+ * none — refused typed rather than addressed to a member by guess.
+ */
+export const TEAM_TOOL_SHELL_TASK_NOT_MEMBER = 'TEAM_TOOL_SHELL_TASK_NOT_MEMBER';
 /** PR4 ROUND 5 (FIX-2a): a file-rule path could not be canonicalized at the
  *  TARGET member's effective workspace (unwired provider, unknown workspace,
  *  provider fault) — rejected typed, zero write; never a raw-path authority. */

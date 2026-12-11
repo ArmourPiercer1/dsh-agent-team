@@ -39,6 +39,16 @@ const PRESET_TOOLS = [
   'skill', 'present', 'web_fetch', 'web_search', 'create_goal', 'get_goal', 'update_goal',
   'exit_plan_mode', 'todo_write', 'read_image',
 ]
+/**
+ * The team-tool roster AS THE 2026-11-15 report counted it (15 names). It is a
+ * dated reading of `docs/plans/active/alpha5-sandbox-first/PREVIEW-READINESS-2026-11-15.md`,
+ * not a live catalog claim: `team_shell_task` joined the catalog on 2026-12-11,
+ * so the shipped catalog is now 16 names — asserted live, against the real
+ * `createTeamTools()`, in `tests/world-factory/a5sf-capability-defaults.test.mjs`
+ * (``assert.equal(CATALOG.length, 16)``). This list stays at the report's 15 on
+ * purpose: the accounting below is the report's, and rewriting it here would
+ * make this suite disagree with the report it grades.
+ */
 const TEAM_TOOLS = [
   'team_list_members', 'team_list_templates', 'team_inspect_config', 'team_create_member',
   'team_delegate', 'team_follow_up', 'team_collect', 'team_send_message', 'team_report_progress',

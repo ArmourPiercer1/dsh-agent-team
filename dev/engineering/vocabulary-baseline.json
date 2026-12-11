@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "a1d7c4128d228e1e8ef1212c3dbc0c371c24a7b3",
+  "generated_from": "7778ba8544cdf97589510fb26c0bb18ea9c39c1e",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1310,11 +1310,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 385,
-        "path": 151,
-        "identifier": 7277,
-        "prose": 193,
-        "occurrences": 7621
+        "files": 389,
+        "path": 154,
+        "identifier": 7398,
+        "prose": 196,
+        "occurrences": 7748
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1365,7 +1365,7 @@
           "identifier": 21
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 19
+          "identifier": 18
         },
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 138,
@@ -1456,8 +1456,11 @@
         "docs/design/22-capabilities-and-tool-io.md": {
           "identifier": 4
         },
+        "docs/design/25-single-call-permission.md": {
+          "identifier": 12
+        },
         "docs/design/27-execution-plane.md": {
-          "identifier": 41
+          "identifier": 43
         },
         "docs/design/30-host-seams.md": {
           "identifier": 13
@@ -1500,7 +1503,7 @@
           "identifier": 7
         },
         "docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md": {
-          "identifier": 261,
+          "identifier": 263,
           "prose": 25
         },
         "docs/plans/active/alpha5-sandbox-first/V016-PREVIEW-CLOSEOUT-PLAN.md": {
@@ -1732,7 +1735,7 @@
           "prose": 2
         },
         "packages/runtime/team-services/src/product-assembly.ts": {
-          "identifier": 120
+          "identifier": 119
         },
         "packages/runtime/team-services/src/subprocess.ts": {
           "identifier": 4
@@ -2408,7 +2411,7 @@
         },
         "tests/world-factory/a5sf-pd33-preview-e2e.test.mjs": {
           "path": 1,
-          "identifier": 9
+          "identifier": 10
         },
         "tests/world-factory/a5sf-pd34-member-stop.test.mjs": {
           "path": 1,
@@ -2561,8 +2564,17 @@
           "identifier": 60,
           "prose": 3
         },
+        "tests/world-factory/drivers/a5sf-shell-task-browser/run-boot.mjs": {
+          "path": 1,
+          "identifier": 27
+        },
+        "tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs": {
+          "path": 1,
+          "identifier": 74,
+          "prose": 3
+        },
         "tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake.mjs": {
-          "identifier": 19
+          "identifier": 21
         },
         "tests/world-factory/drivers/d-boot-feasibility/run-boot-d2.mjs": {
           "identifier": 34
@@ -2574,7 +2586,7 @@
           "identifier": 71
         },
         "tests/world-factory/drivers/d-boot-feasibility/run-real-model.mjs": {
-          "identifier": 19
+          "identifier": 20
         },
         "tests/world-factory/fixtures/a5sf-575-teardown-observations.json": {
           "path": 1,
@@ -2641,6 +2653,10 @@
           "path": 1,
           "identifier": 7
         },
+        "tests/world-factory/lib/a5sf-shipped-layer.mjs": {
+          "path": 1,
+          "identifier": 2
+        },
         "tests/world-factory/lib/a5sf-sub-contract-world.mjs": {
           "path": 1,
           "identifier": 14
@@ -2680,11 +2696,11 @@
     },
     "p4t6": {
       "totals": {
-        "files": 118,
-        "path": 35,
-        "identifier": 367,
-        "prose": 262,
-        "occurrences": 664
+        "files": 119,
+        "path": 36,
+        "identifier": 368,
+        "prose": 263,
+        "occurrences": 667
       },
       "files": {
         "census-art/census-run.txt": {
@@ -2963,6 +2979,11 @@
         "packages/testkit/test/p4t6-bookings/load-bookings.mjs": {
           "path": 1,
           "identifier": 3
+        },
+        "packages/testkit/test/p4t6-bookings/pty-percall.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
         },
         "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
           "path": 1,
@@ -4550,9 +4571,9 @@
       "totals": {
         "files": 110,
         "path": 16,
-        "identifier": 1497,
+        "identifier": 1485,
         "prose": 0,
-        "occurrences": 1513
+        "occurrences": 1501
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4574,7 +4595,7 @@
           "identifier": 102
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 24
+          "identifier": 12
         },
         "dev/ci/evidence-verbatim-grandfather.json": {
           "identifier": 137
@@ -4906,9 +4927,9 @@
       "totals": {
         "files": 185,
         "path": 40,
-        "identifier": 528,
+        "identifier": 527,
         "prose": 0,
-        "occurrences": 568
+        "occurrences": 567
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -4930,7 +4951,7 @@
           "identifier": 27
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 2
+          "identifier": 1
         },
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 3
@@ -5857,6 +5878,77 @@
       "markers": [
         "a5sf",
         "vNext"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "rebase of feat/pty-percall onto master: two world-driver doc comments already in this branch (u5a5sfdev1 world name) are re-censused against master's baseline; no new identifier, path, key or test name gained a marker",
+      "occurrences": 3,
+      "entries": 2,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 2
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "the team_shell_task live driver (tests/world-factory/drivers/, new lane) and its citations in the design set: a real evidence path and a real driver path, no new user-visible string or product symbol",
+      "occurrences": 81,
+      "entries": 6,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 4
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "a5sf shell-task browser driver + shipped-layer lib extracted from the live driver (same lane, new files); live driver gained the natural-name approval flow",
+      "occurrences": 31,
+      "entries": 5,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 3
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "round 162: the marker-based completion + kill-ownership law names the a5sf lane/driver paths it was measured in (docs/design/25, the browser driver, the evidence README); no new vocabulary, only more references to the same 'a5sf' identifier",
+      "occurrences": 6,
+      "entries": 2,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 2
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "the live driver's background task must print its own bytes while running (BG_RUNNING marker), so the a5sf identifier appears once more in the same file; no new file, no new marker kind",
+      "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "2026-12-11 PTY-PER-CALL ledger: the p4t6 census ledger is ENUMERATED per lane, so the new lane file must live under packages/testkit/test/p4t6-bookings/ and carry the p4t6-booking/1 schema id; the pd33 preview suite gains one identifier inside a dated comment explaining that its 15-name roster is the 2026-11-15 report reading, not the live 16-name catalog.",
+      "occurrences": 4,
+      "entries": 4,
+      "markers": [
+        "a5sf",
+        "p4t6"
+      ],
+      "files": 2
+    },
+    {
+      "date": "2026-12-12",
+      "reason": "doc 25 §8 now quotes the round-3 browser world id and preset name verbatim (a5sf identifiers are the evidence anchors)",
+      "occurrences": 6,
+      "entries": 1,
+      "markers": [
+        "a5sf"
       ],
       "files": 1
     }

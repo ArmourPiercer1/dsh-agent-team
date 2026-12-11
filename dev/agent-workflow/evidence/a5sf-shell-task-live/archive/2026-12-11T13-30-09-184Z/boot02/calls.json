@@ -1,0 +1,335 @@
+{
+  "call-a5sfst-list": {
+    "call": {
+      "id": "call-a5sfst-list",
+      "name": "team_list_members",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-list"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"executed\",\"action\":\"list-members\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"member\",\"effect\":{\"kind\":\"members-listed\",\"members\":[{\"instanceId\":\"inst-0eff0d80ig71\",\"templateId\":\"worker\",\"label\":\"a5sfst-worker\",\"lifecycle\":\"RUNNING\",\"childSessionId\":\"session-team-child-8ccbb93268241d606f40227c0fd82787\"},{\"instanceId\":\"inst-leader\",\"templateId\":\"leader\",\"label\":\"leader\"}]},\"requestToken\":\"a5sfst-list\"}"
+    }
+  },
+  "call-a5sfst-pre": {
+    "call": {
+      "id": "call-a5sfst-pre",
+      "name": "team_shell_task",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "call-a5sfst-pre",
+        "action": "run",
+        "tool": "bash",
+        "reason": "the driver measures one approved shell task",
+        "payload": {
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant/ask-target.txt'"
+        },
+        "scope": {
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant",
+          "access": "write"
+        },
+        "approvalCorrelation": "a5sf-st-corr-allow-once"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-pre\",\"task\":{\"ok\":false,\"code\":\"APPROVAL_DENIED\",\"detail\":\"the existing approval authority refused (no-request); an ask is never treated as an implicit allow\"}}"
+    }
+  },
+  "call-a5sfst-req1": {
+    "call": {
+      "id": "call-a5sfst-req1",
+      "name": "team_request_control",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sf-st-corr-allow-once",
+        "kind": "leader-approval",
+        "targetInstanceId": "inst-0eff0d80ig71",
+        "actionName": "write-once-live-target",
+        "toolName": "team_shell_task",
+        "tool": "bash",
+        "payload": {
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant/ask-target.txt'"
+        },
+        "scope": {
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant",
+          "access": "write"
+        },
+        "summary": "one foreground shell task on the asked locator"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"control-requested\",\"request\":{\"requestId\":\"ctrl-1ji5du90d5esu81dt31ff0z9\",\"rootSessionId\":\"session-a5sf-st-team\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target\",\"correlation\":\"a5sf-st-corr-allow-once\",\"status\":\"pending\",\"createdAt\":\"2026-12-11T13:19:59.576Z\",\"requestSequence\":6,\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:bb02f93dec97c1f75ce7ddcfea9ec84983419926697e0f091b5162c1ece03168\",\"summary\":\"one foreground shell task on the asked locator\"},\"binding\":\"scope-bound\",\"operationFingerprint\":\"sha256:bb02f93dec97c1f75ce7ddcfea9ec84983419926697e0f091b5162c1ece03168\"}"
+    }
+  },
+  "call-a5sfst-req2": {
+    "call": {
+      "id": "call-a5sfst-req2",
+      "name": "team_request_control",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sf-st-corr-background",
+        "kind": "leader-approval",
+        "targetInstanceId": "inst-0eff0d80ig71",
+        "actionName": "write-once-live-target-bg",
+        "toolName": "team_shell_task",
+        "tool": "bash",
+        "payload": {
+          "command": "printf 'A5SF_ST_BACKGROUND_RUNNING\\n'; sleep 600; printf 'A5SF_ST_BACKGROUND_MARKER' > 'bg-sentinel.txt'",
+          "run_in_background": true
+        },
+        "scope": {
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant",
+          "access": "write"
+        },
+        "summary": "one background shell task on the asked locator"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"control-requested\",\"request\":{\"requestId\":\"ctrl-0kyttf91j7utqq1k3cazz0by\",\"rootSessionId\":\"session-a5sf-st-team\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target-bg\",\"correlation\":\"a5sf-st-corr-background\",\"status\":\"pending\",\"createdAt\":\"2026-12-11T13:19:59.658Z\",\"requestSequence\":7,\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:90d88483a937ba01e5d14c69a3cb84efdee671f89e40f08594fd35ee0ed77ed2\",\"summary\":\"one background shell task on the asked locator\"},\"binding\":\"scope-bound\",\"operationFingerprint\":\"sha256:90d88483a937ba01e5d14c69a3cb84efdee671f89e40f08594fd35ee0ed77ed2\"}"
+    }
+  },
+  "call-a5sfst-delegate": {
+    "call": {
+      "id": "call-a5sfst-delegate",
+      "name": "team_delegate",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-delegate",
+        "delegationTemplateId": "worker",
+        "label": "a5sfst-worker",
+        "prompt": "A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'write-once-live-target', toolName 'team_shell_task'). 4) file a second one with token 'a5sf-st-corr-background' (actionName 'write-once-live-target-bg', toolName 'team_shell_task') for the same locator. 5) report your instanceId and both requestIds.",
+        "async": false
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"executed\",\"action\":\"delegate\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0eff0d80ig71\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-8ccbb93268241d606f40227c0fd82787\",\"operationId\":\"op-1iwt6tv1x4nx8a1m49egl10a\",\"replayed\":false,\"ledgerSequence\":3,\"admissionCode\":\"ADMISSION_OPEN\",\"workSequence\":4,\"workSettled\":true,\"memberResult\":{\"requestToken\":\"a5sfst-delegate\",\"status\":\"succeeded\",\"body\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-1ji5du90d5esu81dt31ff0z9,ctrl-0kyttf91j7utqq1k3cazz0by\"}},\"requestToken\":\"a5sfst-delegate\"}"
+    }
+  },
+  "call-a5sfst-res1": {
+    "call": {
+      "id": "call-a5sfst-res1",
+      "name": "team_resolve_control",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-res1",
+        "requestId": "ctrl-1ji5du90d5esu81dt31ff0z9",
+        "decision": "allow",
+        "note": "the driver allows the foreground shell task once"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ctrl-1ji5du90d5esu81dt31ff0z9\",\"decision\":\"allow\",\"decider\":{\"kind\":\"instance\",\"instanceId\":\"inst-leader\",\"role\":\"leader\"},\"scope\":{\"rootSessionId\":\"session-a5sf-st-team\",\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target\",\"correlation\":\"a5sf-st-corr-allow-once\",\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:bb02f93dec97c1f75ce7ddcfea9ec84983419926697e0f091b5162c1ece03168\"},\"requestSequence\":6,\"decisionSequence\":10,\"createdAt\":\"2026-12-11T13:19:59.947Z\",\"note\":\"the driver allows the foreground shell task once\"}}"
+    }
+  },
+  "call-a5sfst-res2": {
+    "call": {
+      "id": "call-a5sfst-res2",
+      "name": "team_resolve_control",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-res2",
+        "requestId": "ctrl-0kyttf91j7utqq1k3cazz0by",
+        "decision": "allow",
+        "note": "the driver allows the background shell task once"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ctrl-0kyttf91j7utqq1k3cazz0by\",\"decision\":\"allow\",\"decider\":{\"kind\":\"instance\",\"instanceId\":\"inst-leader\",\"role\":\"leader\"},\"scope\":{\"rootSessionId\":\"session-a5sf-st-team\",\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target-bg\",\"correlation\":\"a5sf-st-corr-background\",\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:90d88483a937ba01e5d14c69a3cb84efdee671f89e40f08594fd35ee0ed77ed2\"},\"requestSequence\":7,\"decisionSequence\":11,\"createdAt\":\"2026-12-11T13:20:00.000Z\",\"note\":\"the driver allows the background shell task once\"}}"
+    }
+  },
+  "call-a5sfst-follow": {
+    "call": {
+      "id": "call-a5sfst-follow",
+      "name": "team_follow_up",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-follow",
+        "targetInstanceId": "inst-0eff0d80ig71",
+        "prompt": "A5SF_ST_MEMBER_TWO: the two operations you requested are allowed. Follow the numbered instructions exactly once each, one tool call at a time, then report. 1) run ONE shell task with approvalCorrelation 'a5sf-st-corr-allow-once' writing the granted locator. 2) repeat the SAME call with 'a5sf-st-corr-allow-once' again — expect a refusal. 3) run ONE background shell task with 'a5sf-st-corr-background' (command 'sleep 600; ...'). 4) make ONE plain bash call printing 'A5SF_ST_RESIDENT_ALIVE'. 5) list the tasks, read the background one, then kill it.",
+        "async": false
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"executed\",\"action\":\"follow-up\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"leader\",\"targetInstanceId\":\"inst-0eff0d80ig71\",\"effect\":{\"kind\":\"work-admitted\",\"instanceId\":\"inst-0eff0d80ig71\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"sequence\":12,\"replayed\":false,\"settled\":true,\"settledSequence\":17,\"memberResult\":{\"requestToken\":\"a5sfst-follow\",\"status\":\"succeeded\",\"body\":\"A5SF_ST_M2_DONE task1=null task2=shell-task-2 killed=true\"}},\"requestToken\":\"a5sfst-follow\"}"
+    }
+  },
+  "call-a5sfst-resident0": {
+    "call": {
+      "id": "call-a5sfst-resident0",
+      "name": "bash",
+      "arguments": {
+        "command": "printf 'A5SF_ST_RESIDENT_ALIVE'",
+        "description": "Baseline resident shell call BEFORE any approved task",
+        "workdir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "A5SF_ST_RESIDENT_ALIVE\n[Command finished with exit code 0]"
+    }
+  },
+  "call-a5sfst-run1": {
+    "call": {
+      "id": "call-a5sfst-run1",
+      "name": "team_shell_task",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "call-a5sfst-run1",
+        "action": "run",
+        "tool": "bash",
+        "reason": "the driver measures one approved shell task",
+        "payload": {
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant/ask-target.txt'"
+        },
+        "scope": {
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant",
+          "access": "write"
+        },
+        "approvalCorrelation": "a5sf-st-corr-allow-once"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-run1\",\"task\":{\"ok\":true,\"taskId\":\"shell-task-1\",\"sessionId\":\"pty-2\",\"status\":\"running\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant\",\"writeRoot\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant\",\"mode\":\"workspace-write\"}}"
+    }
+  },
+  "call-a5sfst-run1b": {
+    "call": {
+      "id": "call-a5sfst-run1b",
+      "name": "team_shell_task",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "call-a5sfst-run1b",
+        "action": "run",
+        "tool": "bash",
+        "reason": "the driver measures one approved shell task",
+        "payload": {
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant/ask-target.txt'"
+        },
+        "scope": {
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant",
+          "access": "write"
+        },
+        "approvalCorrelation": "a5sf-st-corr-allow-once"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-run1b\",\"task\":{\"ok\":false,\"code\":\"APPROVAL_ALREADY_CONSUMED\",\"detail\":\"the durable allow for correlation 'a5sf-st-corr-allow-once' was already consumed; a one-shot approval is never replayed\"}}"
+    }
+  },
+  "call-a5sfst-run2": {
+    "call": {
+      "id": "call-a5sfst-run2",
+      "name": "team_shell_task",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "call-a5sfst-run2",
+        "action": "run",
+        "tool": "bash",
+        "reason": "the driver measures one approved shell task",
+        "payload": {
+          "command": "printf 'A5SF_ST_BACKGROUND_RUNNING\\n'; sleep 600; printf 'A5SF_ST_BACKGROUND_MARKER' > 'bg-sentinel.txt'",
+          "run_in_background": true
+        },
+        "scope": {
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant",
+          "access": "write"
+        },
+        "approvalCorrelation": "a5sf-st-corr-background"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-run2\",\"task\":{\"ok\":true,\"taskId\":\"shell-task-2\",\"sessionId\":\"pty-3\",\"status\":\"running\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant\",\"writeRoot\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant\",\"mode\":\"workspace-write\"}}"
+    }
+  },
+  "call-a5sfst-resident": {
+    "call": {
+      "id": "call-a5sfst-resident",
+      "name": "bash",
+      "arguments": {
+        "command": "printf 'A5SF_ST_RESIDENT_ALIVE'",
+        "description": "Prove the resident shell still answers while a task runs",
+        "workdir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "A5SF_ST_RESIDENT_ALIVE\n[Command finished with exit code 0]"
+    }
+  },
+  "call-a5sfst-tasks": {
+    "call": {
+      "id": "call-a5sfst-tasks",
+      "name": "team_shell_task",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "action": "list",
+        "requestToken": "a5sfst-tasks"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"list\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"a5sfst-tasks\",\"tasks\":[{\"taskId\":\"shell-task-1\",\"memberIdentity\":\"inst-0eff0d80ig71\",\"toolName\":\"bash\",\"sessionId\":\"pty-2\",\"status\":\"completed\",\"startedAt\":1796995200566,\"reason\":\"the driver measures one approved shell task\",\"scope\":{\"locator\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant\",\"access\":\"write\"},\"endedAt\":1796995200793,\"exitStatus\":0,\"lastOutput\":\"dsh> \\ndsh> \"},{\"taskId\":\"shell-task-2\",\"memberIdentity\":\"inst-0eff0d80ig71\",\"toolName\":\"bash\",\"sessionId\":\"pty-3\",\"status\":\"running\",\"startedAt\":1796995200798,\"reason\":\"the driver measures one approved shell task\",\"scope\":{\"locator\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-56Z/workspace/ask-grant\",\"access\":\"write\"}}]}"
+    }
+  },
+  "call-a5sfst-read": {
+    "call": {
+      "id": "call-a5sfst-read",
+      "name": "team_shell_task",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "action": "read",
+        "taskId": "shell-task-2",
+        "requestToken": "a5sfst-read"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"read\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"a5sfst-read\",\"output\":{\"text\":\"dsh> \\nA5SF_ST_BACKGROUND_RUNNING\\n\",\"truncated\":false,\"status\":\"running\",\"taskId\":\"shell-task-2\"}}"
+    }
+  },
+  "call-a5sfst-kill": {
+    "call": {
+      "id": "call-a5sfst-kill",
+      "name": "team_shell_task",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "action": "kill",
+        "taskId": "shell-task-2",
+        "reason": "the driver ends the background task",
+        "requestToken": "a5sfst-kill"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"kill\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"a5sfst-kill\",\"killed\":true}"
+    }
+  }
+}

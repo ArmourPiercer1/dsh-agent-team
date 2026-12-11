@@ -301,6 +301,10 @@ import { createProjectionService } from '../../../projection/index.js'
 import type { ProjectionService } from '../../../projection/index.js'
 import { createTeamTools } from '../../../../tools/src/index.js'
 import type { TeamToolSet } from '../../../../tools/src/index.js'
+// ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the per-member address book the
+// `team_shell_task` entry talks to. It is created ONCE here (the tool set is
+// created once) and filled by each Member realm install, which owns the lane.
+import { createShellTaskHub } from '../../../team-services/src/index.js'
 import {
   createGovernanceMutationService,
   // A4-PR5: the durable proposal store (the ONE approval-case writer, over
@@ -5930,9 +5934,14 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
   const intent = { catalog: REMOTE_METHOD_CATALOG }
 
   // --- the Team tool set (the glue registers them on the agent setup; C1 added the pending-list tool; the archive-member round added team_archive_member; PR4 ROUND 5 adds team_grant_permission + team_revoke_permission) ----
+  const shellTaskHub = createShellTaskHub()
   const tools = createTeamTools({
     // Trial round 141: the guarded facade (single-live-Officer admission).
     teamRuntime: guardedRuntime,
+    // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the hub the realm installs
+    // attach their compiled lanes to. An empty hub refuses every run typed
+    // (`SHELL_TASK_HUB_UNBOUND`) rather than defaulting to any Member's shell.
+    shellTask: shellTaskHub,
     controlService: control,
     messaging,
     activity,

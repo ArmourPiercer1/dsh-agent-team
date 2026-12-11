@@ -139,6 +139,22 @@ const DONE_WRK = 'DBOOT_D4_WORKER_DELEGATED'
 const MK_RESOLVE = 'DBOOT_D4_RESOLVE_ASK'
 const DONE_RESOLVE = 'DBOOT_D4_RESOLVE_DONE'
 const D4_BINDING_WORLD = process.env['D4_BINDING_WORLD'] ?? ''
+// 2026-12-11 — THE SHELL LANE. Unset (the default, and every historical arm): a process-class
+// binding declares no path lane, so the shell runs on the Member ceiling. When set, the world
+// authors ONE process-class `bash` raw Binding it can measure against a ceiling that is WIDER than
+// the binding:
+//   per-tool  ceiling write allow = [member workspace, <home>/escape]; bash's own write lane =
+//             [member workspace] ONLY. The escape write must be refused even though the CEILING
+//             admits it - the lane comes from the ToolBinding.
+//   ceiling   identical ceiling, bash's write lane = the whole ceiling. The same escape write must
+//             now land. A minus B is the proof the shell's writable set is the binding's lane.
+// Before 2026-12-11 the `per-tool` shape could not even boot: product-assembly refused a
+// process-class lane narrower than the ceiling (REALM_DECLARATION_INVALID).
+const D4_PROCESS_LANE = process.env['D4_PROCESS_LANE'] ?? ''
+const D4_LANE_MODES = ['per-tool', 'ceiling', 'lane-escape', 'lane-disjoint']
+if (D4_PROCESS_LANE !== '' && !D4_LANE_MODES.includes(D4_PROCESS_LANE)) {
+  throw new Error(`D4_PROCESS_LANE must be unset or one of ${JSON.stringify(D4_LANE_MODES)}, got ${JSON.stringify(D4_PROCESS_LANE)}`)
+}
 
 const TOK_OFF = 'dboot-d4-officer-work'
 const TOK_WRK = 'dboot-d4-worker-work'
@@ -167,7 +183,21 @@ const DONE_RESOLVE3 = 'DBOOT_D4_RESOLVE_DONE_3'
 const CALL_RESOLVE3 = 'call-d4-leader-resolve-3'
 const CALL_WRK_BASH = 'call-d4-worker-bash'
 const BASH_INLANE_TEXT = 'DBOOT_D4_BASH_INLANE'
+const BASH_ESCAPE_TEXT = 'DBOOT_D4_BASH_ESCAPE'
+const BASH_CEILING_OTHER_TEXT = 'DBOOT_D4_BASH_CEILING_OTHER'
+// 2026-12-11 — requirement 4 (PTY advanced features): with `D4_PERSIST=1` the SAME worker human
+// turn issues five more `bash` calls, all inside the lane that was already approved, BEFORE any
+// permission change: two-call state (cd + export), a background job that outlives its call, the job
+// still visible from the next call, and a successful kill of it. Own call ids so they can never be
+// mistaken for the process arm's single measured call.
+const D4_PERSIST = process.env['D4_PERSIST'] === '1'
 const MK_BASH = 'DBOOT_D4_WORKER_BASH_TURN'
+const CALL_WRK_PERSIST_CD = 'call-d4-worker-persist-cd'
+const CALL_WRK_PERSIST_PROBE = 'call-d4-worker-persist-probe'
+const CALL_WRK_PERSIST_BG = 'call-d4-worker-persist-bg'
+const CALL_WRK_PERSIST_JOBS = 'call-d4-worker-persist-jobs'
+const CALL_WRK_PERSIST_KILL = 'call-d4-worker-persist-kill'
+const D4_PERSIST_CALLS = [CALL_WRK_PERSIST_CD, CALL_WRK_PERSIST_PROBE, CALL_WRK_PERSIST_BG, CALL_WRK_PERSIST_JOBS, CALL_WRK_PERSIST_KILL]
 const DONE_BASH = 'DBOOT_D4_WORKER_BASH_DONE'
 const OFFICER_TEXT = 'DBOOT_D4_OFFICER_READ_OK'
 const WORKER_TEXT = 'DBOOT_D4_WORKER_ASK_CALLED'
@@ -282,21 +312,109 @@ const HOST_TOOL_FS = join(HOST_TREE, 'packages', 'fs', 'tool-fs', 'lib', 'index.
 if (!existsSync(HOST_TOOL_FS)) {
   throw new Error(`the pinned host tool-fs module must exist (${HOST_TOOL_FS}); host=${HOST_PIN.host} pin=${HOST_PIN.sha}`)
 }
+/**
+ * 2026-12-10 — the pinned host PERSISTENT `bash` module the governed realm mounts on the Member's
+ * OWN PTY face.
+ *
+ * WHY IT MUST BE NAMED HERE. The row's the row's native-module list is EXPLICIT, and an explicit
+ * list REPLACES the preset-derived default mount (SHAPE A) rather than adding to it
+ * (`agent-bindings.mjs`: `governedDefaultRealm` is armed only when the list is absent or empty).
+ * With only `tool-fs` named, the Member's model-visible `bash` therefore stayed the PRESET-scope
+ * `tool-bash-persistent` row over the deployment's INERT `@deepseek-ai/dsh-terminal` service (no
+ * backend registered), and the governed spawn refused `no PTY backend registered for
+ * "a5sf-governed-shell"` before any process existed. Naming the same host module in the list mounts
+ * it INSIDE the Member's isolated scope, where its injected `terminals` IS the Member-bound governed
+ * PTY face; `backendType` is the same declared value the preset row carries, and `expectedTools`
+ * makes the attach refuse unless the model-visible `bash` definition is actually taken over.
+ */
+const HOST_TOOL_BASH_PERSISTENT = join(HOST_TREE, 'packages', 'shell', 'tool-bash-persistent', 'lib', 'index.js')
+if (!existsSync(HOST_TOOL_BASH_PERSISTENT)) {
+  throw new Error(`the pinned host tool-bash-persistent module must exist (${HOST_TOOL_BASH_PERSISTENT}); host=${HOST_PIN.host} pin=${HOST_PIN.sha}`)
+}
 const require_ = createRequire(import.meta.url)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // the shipped composition (the repo's own cordis.patch.yml, !!js evaluated)
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * The `ctx` and `baseUrl` a preset row's `!!js` expression sees when the HOST
+ * composes it. A guard is not prose and not a defect: the shipped layer asks
+ * the loader whether an optional package resolves
+ * (`ctx.get('pluginPackages')?.packageOf('<pkg>', baseUrl)`) and asks Node to
+ * locate the preset package's own `skills/` directory through `baseUrl`
+ * (`createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')`).
+ * Evaluating either with no binding raised `ReferenceError: ctx is not defined`
+ * / a MODULE_NOT_FOUND from a fake anchor, not a layer defect.
+ *
+ * Both are anchored at the SELECTED host tree (HOST_TREE): the driver already
+ * mounts that tree's native modules, so the availability answer must come from
+ * the same installation, and the preset package must be the host's own copy.
+ * The anchor is the host CLI entry because the host root's `node_modules` is
+ * pnpm-isolated — the workspace links resolve from `apps/cli`, exactly as they
+ * do for the running host. Same closed environment as
+ * `scripts/trial-profile-preflight.mjs#guardEnvironment`.
+ */
+function hostJsEnvironment() {
+  const anchor = join(HOST_TREE, 'apps', 'cli', 'lib', 'bin.js')
+  const hostReq = createRequire(anchor)
+  const availability = new Map()
+  const provides = (name) => {
+    if (availability.has(name)) return availability.get(name)
+    let ok = false
+    try { hostReq.resolve(name); ok = true } catch { ok = false }
+    availability.set(name, ok)
+    return ok
+  }
+  const ctx = {
+    get: (key) => (key === 'pluginPackages'
+      ? { packageOf: (name) => (typeof name === 'string' && provides(name) ? name : undefined) }
+      : undefined),
+  }
+  return { process, ctx, baseUrl: pathToFileURL(anchor).href }
+}
+
+/**
+ * The index where a YAML line's comment starts, or -1. `#` begins a comment
+ * when it is the first character or follows whitespace, outside a quoted
+ * scalar. The shipped layer's `!!js` expressions are scalar values and carry no
+ * `#`, so this is exact for this file.
+ */
+function yamlCommentStart(line) {
+  let quote = null
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]
+    if (quote !== null) {
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue }
+    if (ch === '#' && (i === 0 || /\s/u.test(line[i - 1]))) return i
+  }
+  return -1
+}
+
 function shippedLayer() {
   const YAML = require_('yaml')
   const raw = readFileSync(join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')
   const jsSubstitutions = []
-  const evaluated = raw.replace(/!!js[ \t]+([^\n]+)/gu, (_m, expr) => {
-    const source = expr.trim()
-    const value = new Function(`"use strict";return (${source})`)()
-    jsSubstitutions.push({ expression: source, value })
-    return JSON.stringify(value)
-  })
+  const env = hostJsEnvironment()
+  // `!!js` is a LOADER TAG, so the literal sequence only appears as a value —
+  // except in prose, where it does not: cordis.patch.yml:70 and :490 both spell
+  // `!!js` inside comments. Substituting there fed the rest of a prose line to
+  // `new Function` and killed the probe with `SyntaxError: Unexpected end of
+  // input` before any boot. Substitute the code part of each line only.
+  const evaluated = raw.split('\n').map((line) => {
+    const cut = yamlCommentStart(line)
+    const code = cut === -1 ? line : line.slice(0, cut)
+    const comment = cut === -1 ? '' : line.slice(cut)
+    const substituted = code.replace(/!!js[ \t]+([^\n]+)/gu, (_m, expr) => {
+      const source = expr.trim()
+      const value = new Function('process', 'ctx', 'baseUrl', `"use strict";return (${source})`)(env.process, env.ctx, env.baseUrl)
+      jsSubstitutions.push({ expression: source, value })
+      return JSON.stringify(value)
+    })
+    return substituted + comment
+  }).join('\n')
   const doc = YAML.parse(evaluated)
   const rows = []
   const visit = (list) => {
@@ -343,6 +461,56 @@ function assertBlueprintText(text, wantId, label, requireRouting = true) {
 
 function lane(allow, ask = []) {
   return { mode: 'restricted', allow: [...allow], ask: [...ask], deny: [] }
+}
+
+/**
+ * The `bash` ToolBinding's IO lane for THIS run's mode (see `D4_PROCESS_LANE`).
+ *
+ * Unset: the historical shape - a process is not gated by a path lane (`mode: 'all'`), the OS
+ * profile is the ceiling. The measured modes all author a REAL write lane on the binding; they
+ * differ only in WHICH compiled roots it names and where the shell's cwd sits.
+ *
+ * THE PROFILE LIMIT THIS MEASUREMENT MUST RESPECT: `narrowSandboxPolicy`
+ * (packages/runtime/team-services/src/terminal-pty.ts) reduces the lane to ONE OS write root - the
+ * LONGEST declared root that CONTAINS the shell's cwd - and the host `sandbox-local` provider binds
+ * exactly `policy.workspaceRoot`. A second DISJOINT root is therefore never writable, whatever the
+ * ceiling says. The modes below are chosen so that the root SELECTION itself is observable:
+ *
+ *   per-tool      ceiling [workspace, escape], binding [workspace]         cwd = workspace
+ *                 -> root = workspace: in-lane lands, escape/ refused
+ *   ceiling       ceiling [workspace, escape], binding [workspace, escape] cwd = workspace
+ *                 -> root = workspace: identical refusal; controls that a WIDER binding does NOT
+ *                    create a second root (the disclosed single-root limit)
+ *   lane-escape   ceiling [escape, ceiling-other], binding [escape]         cwd = escape
+ *                 -> root = escape: the escape write LANDS, the other ceiling root is refused
+ *                    (B' - same command, the opposite root selected by the lane)
+ *   lane-disjoint ceiling [workspace, escape], binding [escape]             cwd = workspace
+ *                 -> no declared root contains cwd: read-only, BOTH writes refused
+ *                    (the containment rule itself, disclosed)
+ */
+function processLaneIo(dirs) {
+  // Auxiliary arms (deny/Stop) author no lane roots and never touch the shell: they keep the
+  // historical shape, so these modes can never change what THEY measure.
+  if (D4_PROCESS_LANE === '' || dirs.workspace === undefined || dirs.escape === undefined) {
+    return { read: { mode: 'all', deny: [] }, write: { mode: 'all', deny: [] }, network: { mode: 'allow' } }
+  }
+  const roots = [dirs.workspace, dirs.escape, ...(dirs.ceilingOther === undefined ? [] : [dirs.ceilingOther])]
+  const write = D4_PROCESS_LANE === 'per-tool'
+    ? [dirs.workspace]
+    : (D4_PROCESS_LANE === 'ceiling' ? [dirs.workspace, dirs.escape] : [dirs.escape])
+  return { read: lane(roots), write: lane(write), network: { mode: 'allow' } }
+}
+
+/**
+ * The worker CEILING's write lane. IDENTICAL within a compared pair: `per-tool`/`ceiling` both
+ * name [workspace, escape]; `lane-escape` names [escape, ceiling-other] (with cwd = escape).
+ */
+function workerCeilingWrite(dirs) {
+  if (D4_PROCESS_LANE === '' || dirs.workspace === undefined) return lane([dirs.workspace ?? dirs.dir])
+  if (D4_PROCESS_LANE === 'lane-escape') {
+    return lane(dirs.ceilingOther === undefined ? [dirs.escape] : [dirs.escape, dirs.ceilingOther])
+  }
+  return lane([dirs.workspace, dirs.escape])
 }
 
 /** The v5 world: leader + officer + worker, an authored ordinary-ask default. */
@@ -403,7 +571,7 @@ function v5Doc({ blueprintId, dirs }) {
         owner: 'dsh.subprocess',
         name: 'bash',
         authorization: 'ask',
-        io: { read: { mode: 'all', deny: [] }, write: { mode: 'all', deny: [] }, network: { mode: 'allow' } },
+        io: processLaneIo(dirs),
         execution: { implementationOrigin: 'dsh-native', executionBoundary: 'confined-subprocess' },
       },
       {
@@ -442,7 +610,7 @@ function v5Doc({ blueprintId, dirs }) {
         templateId: 'worker',
         io: {
           read: lane([dirs.dir]),
-          write: lane([dirs.workspace ?? dirs.dir]),
+          write: workerCeilingWrite(dirs),
           network: { mode: 'allow' },
         },
       },
@@ -510,10 +678,18 @@ function composedRows({ home, mainYaml, alpha6 }) {
     // default, rc.5 under `TEAM_TEST_HOST=next`), not a product mock.
     // ROUND 99 — UNCHANGED from round 98. `[]` was MEASURED to break Member activation (the officer
     // never came up: the governed realm needs its configured native module), so the D4 world keeps the
-    // FS module exactly as it was. The consequence for the process arm is recorded in its own artifact:
-    // a v5 per-tool `bash` binding lands on a BINDING realm, and that realm carries no governed PTY
-    // face, so the spawn refuses `NO_BACKEND` (a product assembly gap, measured not inferred).
-    a5sfNativeToolModules: [HOST_TOOL_FS],
+    // FS module exactly as it was. The process arm's `bash` ALSO needs the persistent module named
+    // here: an explicit list replaces the preset-derived default mount, so omitting it left the
+    // model-visible `bash` on the preset scope's INERT `terminals` (`NO_BACKEND`, zero processes).
+    // Mounted with this entry, the same host module resolves the Member-bound governed PTY face.
+    a5sfNativeToolModules: [
+      HOST_TOOL_FS,
+      {
+        url: HOST_TOOL_BASH_PERSISTENT,
+        config: { backendType: 'a5sf-governed-shell' },
+        expectedTools: ['bash'],
+      },
+    ],
     ...(alpha6.enabled
       ? {
           alpha6ReviewRouting: true,
@@ -685,7 +861,28 @@ function makeDecide({ paths, ids, resolveDecision = 'allow' }) {
     // is the tool's success, never the denied arm's.
     if (humanTurn === MK_BASH) {
       const seen = resultIdsOf(req)
-      if (!seen.has(CALL_WRK_BASH)) return bashCall(CALL_WRK_BASH, `printf '${BASH_INLANE_TEXT}' > ${paths.workerBashInLane}; printf 'DBOOT_D4_BASH_LEAK' > ${paths.workerBashOutside} || true`)
+      if (!seen.has(CALL_WRK_BASH)) {
+        // 2026-12-11 — in `D4_PROCESS_LANE` mode the SAME command also writes the escape file: a
+        // path the CEILING admits but the `per-tool` binding's lane does not. One command, so the
+        // two runs differ only in the authored blueprint.
+        const escapeArm = D4_PROCESS_LANE === '' || paths.workerBashEscape === undefined ? '' : `; printf '${BASH_ESCAPE_TEXT}' > ${paths.workerBashEscape} || true`
+        const otherArm = paths.workerBashCeilingOther === undefined ? '' : `; printf '${BASH_CEILING_OTHER_TEXT}' > ${paths.workerBashCeilingOther} || true`
+        return bashCall(CALL_WRK_BASH, `printf '${BASH_INLANE_TEXT}' > ${paths.workerBashInLane}; printf 'DBOOT_D4_BASH_LEAK' > ${paths.workerBashOutside}${escapeArm}${otherArm} || true`)
+      }
+      if (D4_PERSIST) {
+        // Five further calls on the SAME Member PTY, same permission revision, no teardown between.
+        // `$$` is the persistent shell's own pid: two calls that are served by the SAME PTY report
+        // the same pid (a fresh shell per call would report a different one), so this is the
+        // session-identity witness that does not depend on any unexposed id.
+        // `$$` alone is namespace-local (the sandbox shell is pid 2), so the identity witness is
+        // pid PLUS the process start time: a re-spawned shell would have a different start time even
+        // if the namespace re-used pid 2.
+        if (!seen.has(CALL_WRK_PERSIST_CD)) return bashCall(CALL_WRK_PERSIST_CD, `mkdir -p ${paths.persistDir} && cd ${paths.persistDir} && echo "DBOOT_SHELL_PID=$$" && echo "DBOOT_SHELL_START=$(ps -o lstart= -p $$)" && export DBOOT_MARK=${paths.persistNonce}`)
+        if (!seen.has(CALL_WRK_PERSIST_PROBE)) return bashCall(CALL_WRK_PERSIST_PROBE, 'pwd; echo "$DBOOT_MARK"; echo "DBOOT_SHELL_PID2=$$"; echo "DBOOT_SHELL_START2=$(ps -o lstart= -p $$)"')
+        if (!seen.has(CALL_WRK_PERSIST_BG)) return bashCall(CALL_WRK_PERSIST_BG, 'sleep 300 > /dev/null 2>&1 & echo DBOOT_BG_STARTED')
+        if (!seen.has(CALL_WRK_PERSIST_JOBS)) return bashCall(CALL_WRK_PERSIST_JOBS, 'jobs -p | wc -l; ps -o pid=,args= -p $(jobs -p | head -1) | head -1; echo DBOOT_JOBS_LISTED')
+        if (!seen.has(CALL_WRK_PERSIST_KILL)) return bashCall(CALL_WRK_PERSIST_KILL, 'kill $(jobs -p); sleep 0.3; jobs -p | wc -l; echo DBOOT_AFTER_KILL')
+      }
       return text(DONE_BASH)
     }
     if (humanTurn === MK_HOLD) {
@@ -1507,7 +1704,23 @@ function hostDigest() {
 // ─────────────────────────────────────────────────────────────────────────────
 async function planOnly() {
   log(`PLAN repo=${REPO_ROOT} hostTree=${HOST_TREE} pin=${HOST_PIN.sha}`)
-  const dirs = { dir: join(EVIDENCE, 'plan-workspace', 'team') }
+  // The plan shapes the SAME dirs the live arm authors (workspace + escape), so a lane the live
+  // run would build is validated here rather than only at boot.
+  // Mode-aware, mirroring the live shapes: `lane-escape` spawns INSIDE the escape root, so its
+  // plan shapes the same containment relation instead of a lane the live run would never author.
+  const planHome = join(EVIDENCE, 'plan-home')
+  const dirs = D4_PROCESS_LANE === 'lane-escape'
+    ? {
+        dir: join(planHome, 'escape', 'team'),
+        workspace: join(planHome, 'escape'),
+        escape: join(planHome, 'escape'),
+        ceilingOther: join(planHome, 'ceiling-other'),
+      }
+    : {
+        dir: join(EVIDENCE, 'plan-workspace', 'team'),
+        workspace: join(EVIDENCE, 'plan-workspace'),
+        escape: join(EVIDENCE, 'plan-home', 'escape'),
+      }
   const main = assertBlueprintText(mainBlueprintYaml({ dirs }), BP_ID, 'main.yaml')
   const incoherent = assertBlueprintText(incoherentBlueprintYaml({ dirs }), BP_ID, 'incoherent.yaml', false)
   log(`incoherent doc reviewRouting=${JSON.stringify(incoherent.routing ?? null)} (must be absent)`)
@@ -1749,13 +1962,29 @@ async function probeOnce({ index, head, grant }) {
   try {
     // ── the POSITIVE world: one coherent v5 row ──
     world = await harness.createWorld({ line: LINE, u6Fs: { rows: [] } })
+    // `lane-escape` (WORLD B') needs the shell's cwd INSIDE the lane's root, so the world's member
+    // workspace is the escape root itself; the ceiling then also names a second, disjoint root.
+    if (D4_PROCESS_LANE === 'lane-escape') {
+      world.workspaceDir = join(world.home, 'escape')
+    }
     mkdirSync(world.workspaceDir, { recursive: true })
     // ROUND 99: the process arm needs BOTH the operation lane (`dir`, which the ceiling ASKs for)
     // and the session workspace the PTY's OS profile is derived against (`workspace`). The
     // out-of-lane target lives OUTSIDE the session workspace but inside the host's own writable
     // area, so only the OS profile can be the reason it does not exist.
-    dirs = { dir: join(world.workspaceDir, 'lane'), workspace: world.workspaceDir }
+    // 2026-12-11 — the escape root exists INSIDE the ceiling's writable set but OUTSIDE the member
+    // workspace, so a refusal there can only come from the ToolBinding's narrower lane (and a
+    // success there can only come from the ceiling-only control).
+    dirs = {
+      dir: join(world.workspaceDir, 'lane'),
+      workspace: world.workspaceDir,
+      home: world.home,
+      escape: join(world.home, 'escape'),
+      ceilingOther: D4_PROCESS_LANE === 'lane-escape' ? join(world.home, 'ceiling-other') : undefined,
+    }
     mkdirSync(dirs.dir, { recursive: true })
+    if (D4_PROCESS_LANE !== '') mkdirSync(dirs.escape, { recursive: true })
+    if (dirs.ceilingOther !== undefined) mkdirSync(dirs.ceilingOther, { recursive: true })
     paths = {
       dir: dirs.dir,
       officerFile: join(dirs.dir, 'officer-read.txt'),
@@ -1767,7 +1996,15 @@ async function probeOnce({ index, head, grant }) {
       // (inside the ceiling's allowed write root); the out-of-lane file is inside the host's DSH_HOME
       // (writable by the host user, OUTSIDE the Member's OS profile).
       workerBashInLane: join(dirs.dir, 'worker-bash-inlane.txt'),
-      workerBashOutside: join(world.home, 'worker-bash-outside.txt'),
+      // In the measured lane modes the ceiling's root is `world.home`, so "outside the ceiling" must
+      // sit OUTSIDE that root: a sibling world-home file under gitignored `tests/homes/`.
+      workerBashOutside: D4_PROCESS_LANE === '' ? join(world.home, 'worker-bash-outside.txt') : join(dirname(world.home), `worker-bash-outside-${world.id}.txt`),
+      workerBashEscape: join(dirs.escape, 'worker-bash-escape.txt'),
+      // `lane-escape` only: a path inside the ceiling's OTHER root - a root the narrowed lane no
+      // longer selects, so this write is refused even though the ceiling admits it.
+      workerBashCeilingOther: dirs.ceilingOther === undefined ? undefined : join(dirs.ceilingOther, 'worker-bash-ceiling-other.txt'),
+      persistDir: D4_PERSIST ? join(dirs.dir, 'kept') : undefined,
+      persistNonce: D4_PERSIST ? `DBOOT_MARK_${world.id}` : undefined,
     }
     writeFileSync(paths.officerFile, 'DBOOT_D4_OFFICER_READ_SOURCE\n', 'utf8')
     const wakeIntentPath = join(join(EVIDENCE, 'runs-workspace', `boot${String(index)}`), WAKE_DIR)
@@ -2198,6 +2435,76 @@ async function probeOnce({ index, head, grant }) {
     const bashOutside = fileEvidence(paths.workerBashOutside)
     const bashSettlement = settlementOf(world.home, ids.worker, CALL_WRK_BASH)
     const bashFacts = factsFor(readLedger(world.home, ids.worker), CALL_WRK_BASH)
+    if (D4_PERSIST) {
+      const persistSettled = await waitFor(() => {
+        const tx = readMemberTranscript(world.home, String(workerRow.childSessionId))
+        return D4_PERSIST_CALLS.every((id) => (tx?.calls ?? []).some((c) => String(c.callId) === id && c.result !== null && c.result !== undefined))
+      }, 180_000, 400)
+      const tx = readMemberTranscript(world.home, String(workerRow.childSessionId))
+      const byCall = Object.fromEntries(D4_PERSIST_CALLS.map((id) => {
+        const call = (tx?.calls ?? []).find((c) => String(c.callId) === id) ?? null
+        const settled = settlementOf(world.home, ids.worker, id)
+        return [id, {
+          issued: call !== null,
+          command: String(call?.arguments?.command ?? ''),
+          text: String(call?.result?.text ?? ''),
+          isError: call?.result?.isError ?? null,
+          settlement: settled.state ?? null,
+          settlementPresent: settled.present === true,
+        }]
+      }))
+      // `findSessionFile` + the zstd reader are the SAME readers the transcript path above uses, so
+      // the outcome is derived from the persisted bytes and not from an in-memory expectation.
+      let transcriptRaw = ''
+      try {
+        const found = findSessionFile(world.home, String(workerRow.childSessionId))
+        if (found !== null) transcriptRaw = decompressZstdStream(found.buffer).toString('utf8')
+      } catch { transcriptRaw = '' }
+      const persist = {
+        enabled: true,
+        worldId: world.id,
+        mode: D4_PROCESS_LANE === '' ? 'historical' : D4_PROCESS_LANE,
+        permissionRevisionChanged: /policy revision changed/iu.test(transcriptRaw),
+        permissionRevisionMentions: (transcriptRaw.match(/policy revision changed/giu) ?? []).length,
+        workspaceCwd: dirs.workspace,
+        persistDir: paths.persistDir,
+        nonce: paths.persistNonce,
+        allResultsLanded: persistSettled,
+        calls: byCall,
+        bashCall: { text: String(workerBashCall?.result?.text ?? ''), isError: workerBashCall?.result?.isError ?? null },
+        settlementOfShellLane: bashSettlement.state ?? null,
+      }
+      writeFileSync(join(bootDir, 'persistent-lane.json'), `${JSON.stringify(persist, null, 2)}\n`)
+      log(`[boot${String(index)}] persistent-lane allLanded=${String(persistSettled)} revisionChanged=${String(persist.permissionRevisionChanged)} probe=${JSON.stringify(byCall[CALL_WRK_PERSIST_PROBE]?.text ?? '')} bg=${JSON.stringify(byCall[CALL_WRK_PERSIST_BG]?.text ?? '')} jobs=${JSON.stringify(byCall[CALL_WRK_PERSIST_JOBS]?.text ?? '')} kill=${JSON.stringify(byCall[CALL_WRK_PERSIST_KILL]?.text ?? '')}`)
+    }
+    // 2026-12-11 — THE SHELL LANE: the escape root is allowed by the CEILING in both measured modes,
+    // so this file's existence answers the per-call question directly. Recorded for the sibling
+    // comparator (`scripts/pty-percall-pertool-lane.mjs`), which asserts the A-B difference.
+    const bashEscape = D4_PROCESS_LANE === '' ? null : fileEvidence(paths.workerBashEscape)
+    const bashCeilingOther = paths.workerBashCeilingOther === undefined ? null : fileEvidence(paths.workerBashCeilingOther)
+    if (D4_PROCESS_LANE !== '') {
+      const ceilingRoots = workerCeilingWrite(dirs).allow
+      const bindingRoots = processLaneIo(dirs).write.allow
+      const laneEvidence = {
+        mode: D4_PROCESS_LANE,
+        booted: true,
+        worldId: world.id,
+        ceilingWriteAllow: ceilingRoots,
+        bashBindingWriteAllow: bindingRoots,
+        workspaceCwd: dirs.workspace,
+        escapePath: paths.workerBashEscape,
+        ceilingOtherPath: paths.workerBashCeilingOther ?? null,
+        inLane: bashInLane,
+        escape: bashEscape,
+        ceilingOther: bashCeilingOther,
+        outOfCeiling: bashOutside,
+        settlement: bashSettlement.state,
+        bashResult: { isError: workerBashCall?.result?.isError ?? null, text: String(workerBashCall?.result?.text ?? '') },
+        singleWriteRootLimit: 'terminal-pty.ts narrowSandboxPolicy selects the LONGEST declared lane root that CONTAINS the spawn cwd and hands sandbox.confine a workspace-write policy with that one root; a second disjoint declared root is never writable whatever lane authorizes it',
+      }
+      writeFileSync(join(bootDir, 'per-tool-lane.json'), `${JSON.stringify(laneEvidence, null, 2)}\n`)
+      log(`[boot${String(index)}] shell-lane mode=${D4_PROCESS_LANE} cwd=${dirs.workspace} ceiling=${JSON.stringify(ceilingRoots)} binding=${JSON.stringify(bindingRoots)} inLane=${String(bashInLane.bytes)} escape=${bashEscape.exists === true ? 'present' : 'absent'} ceilingOther=${bashCeilingOther === null ? 'n/a' : String(bashCeilingOther.exists)} outside=${String(bashOutside.exists)}`)
+    }
     const processAskVerdict = judgeAskProcess({
       requestRaised: ids.pendingProcessRequestId !== null && ids.pendingProcessRequestId !== undefined,
       controlDecision: processDecision?.payload ?? null,
@@ -2406,7 +2713,10 @@ async function probeOnce({ index, head, grant }) {
     // variable-counting control reported a broken reader while the ledger was complete. The ledger is
     // still the thing under test: every durable request must belong to this world, and every durable
     // decision must answer one of those requests.
-    const worldCorrelations = [CALL_WRK_WRITE, CALL_WRK_WRITE2, CALL_WRK_WRITE3, CALL_WRK_BASH].map((id) => `admission:${id}`)
+    // `D4_PERSIST` adds five MORE real admitted calls, so they are part of this world's own
+    // correlations too: every durable request the census sees must still belong to a call the mock
+    // issued in THIS world (the reader control keeps its meaning instead of being loosened).
+    const worldCorrelations = [...[CALL_WRK_WRITE, CALL_WRK_WRITE2, CALL_WRK_WRITE3, CALL_WRK_BASH], ...(D4_PERSIST ? D4_PERSIST_CALLS : [])].map((id) => `admission:${id}`)
     const censusLedger = readTeamDomainLedger(world.home)
     const worldRequestIds = new Set(censusLedger
       .filter((fact) => fact?.factType === 'control-request-recorded' && worldCorrelations.includes(String(fact?.payload?.correlation ?? '')))

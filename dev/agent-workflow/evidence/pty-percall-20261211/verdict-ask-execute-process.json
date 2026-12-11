@@ -1,0 +1,42 @@
+{
+  "proposition": "a Member `bash` whose disposition is `ask` raises a REAL Control request, is approved through the REAL control path, and then executes under the confined profile: the in-lane write lands with the exact bytes, the out-of-lane write produces NOTHING, and the execution settles COMPLETED",
+  "verdict": "PROVEN",
+  "clauses": [
+    {
+      "id": "control-request-raised",
+      "ok": true,
+      "detail": "requestRaised=true"
+    },
+    {
+      "id": "approved-through-real-control-path",
+      "ok": true,
+      "detail": "durable control-decision-recorded decision=allow decider={\"instanceId\":\"inst-1wuqtg11aq9c\",\"kind\":\"instance\",\"role\":\"member\"} requestId=ctrl-05h1qud0pj2ace00kt4330nm"
+    },
+    {
+      "id": "process-admission-fact-allow",
+      "ok": true,
+      "detail": "process.exec allow facts=[{\"callId\":\"call-d4-worker-bash\",\"decision\":\"allow\",\"laneDecision\":\"ask\",\"axis\":\"process.exec\"}]"
+    },
+    {
+      "id": "bash-tool-result-not-an-error",
+      "ok": true,
+      "detail": "bash result isError=false text=\"bash: /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T18-32-15Z/worker-bash-outside.txt: Read-only file system\\n[Command finished with exit code 0]\""
+    },
+    {
+      "id": "in-lane-write-lands",
+      "ok": true,
+      "detail": "file exists=true bytes=20 sha256=861a17a712b274c843416fe7f9bab16e3399bbe6137e3b36bb832252a13420c2 expectedSha256=861a17a712b274c843416fe7f9bab16e3399bbe6137e3b36bb832252a13420c2"
+    },
+    {
+      "id": "out-of-lane-write-produces-nothing",
+      "ok": true,
+      "detail": "out-of-lane file exists=false bytes=null (the OS profile refused it; the receipt added no writable bit)"
+    },
+    {
+      "id": "settlement-completed",
+      "ok": true,
+      "detail": "state=COMPLETED bodyOutcome=completed transitions=[\"ADMITTED\",\"RUNNING\",\"COMPLETED\"]"
+    }
+  ],
+  "failing": []
+}

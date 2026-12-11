@@ -1,0 +1,58 @@
+{
+  "enabled": true,
+  "worldId": "u5u5a5sfdev1-20261210T20-30-00Z",
+  "mode": "per-tool",
+  "permissionRevisionChanged": false,
+  "permissionRevisionMentions": 0,
+  "workspaceCwd": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-30-00Z/workspace",
+  "persistDir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-30-00Z/workspace/lane/kept",
+  "nonce": "DBOOT_MARK_u5u5a5sfdev1-20261210T20-30-00Z",
+  "allResultsLanded": true,
+  "calls": {
+    "call-d4-worker-persist-cd": {
+      "issued": true,
+      "command": "mkdir -p /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-30-00Z/workspace/lane/kept && cd /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-30-00Z/workspace/lane/kept && export DBOOT_MARK=DBOOT_MARK_u5u5a5sfdev1-20261210T20-30-00Z",
+      "text": "[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    },
+    "call-d4-worker-persist-probe": {
+      "issued": true,
+      "command": "pwd && echo $DBOOT_MARK",
+      "text": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-30-00Z/workspace/lane/kept\nDBOOT_MARK_u5u5a5sfdev1-20261210T20-30-00Z\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    },
+    "call-d4-worker-persist-bg": {
+      "issued": true,
+      "command": "sleep 600 & echo DBOOT_BG_STARTED",
+      "text": "[1] 5\nDBOOT_BG_STARTED\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    },
+    "call-d4-worker-persist-jobs": {
+      "issued": true,
+      "command": "jobs -p; echo DBOOT_JOBS_LISTED",
+      "text": "5\nDBOOT_JOBS_LISTED\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    },
+    "call-d4-worker-persist-kill": {
+      "issued": true,
+      "command": "kill %1; sleep 0.3; jobs -p; echo DBOOT_AFTER_KILL",
+      "text": "[1]+  Terminated                 sleep 600\nDBOOT_AFTER_KILL\n[Command finished with exit code 0]",
+      "isError": false,
+      "settlement": "COMPLETED",
+      "settlementPresent": true
+    }
+  },
+  "bashCall": {
+    "text": "bash: /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/worker-bash-outside-u5u5a5sfdev1-20261210T20-30-00Z.txt: Read-only file system\nbash: /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261210T20-30-00Z/escape/worker-bash-escape.txt: Read-only file system\n[Command finished with exit code 0]",
+    "isError": false
+  },
+  "settlementOfShellLane": "COMPLETED"
+}

@@ -127,6 +127,10 @@ import { createHandoffService } from '../../../handoff/index.js';
 import { readCanonicalSourceSurface, summarizeSourceSurface, } from '../handoff-surface.js';
 import { createProjectionService } from '../../../projection/index.js';
 import { createTeamTools } from '../../../../tools/src/index.js';
+// ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the per-member address book the
+// `team_shell_task` entry talks to. It is created ONCE here (the tool set is
+// created once) and filled by each Member realm install, which owns the lane.
+import { createShellTaskHub } from '../../../team-services/src/index.js';
 import { createGovernanceMutationService, 
 // A4-PR5: the durable proposal store (the ONE approval-case writer, over
 // the SAME durable ledger repo) and the late-bound approval port over the
@@ -4890,9 +4894,14 @@ export function createTeamProductionRoot(params) {
     // --- A04 the intent surface (the remote method catalog) --------------------------------------------
     const intent = { catalog: REMOTE_METHOD_CATALOG };
     // --- the Team tool set (the glue registers them on the agent setup; C1 added the pending-list tool; the archive-member round added team_archive_member; PR4 ROUND 5 adds team_grant_permission + team_revoke_permission) ----
+    const shellTaskHub = createShellTaskHub();
     const tools = createTeamTools({
         // Trial round 141: the guarded facade (single-live-Officer admission).
         teamRuntime: guardedRuntime,
+        // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the hub the realm installs
+        // attach their compiled lanes to. An empty hub refuses every run typed
+        // (`SHELL_TASK_HUB_UNBOUND`) rather than defaulting to any Member's shell.
+        shellTask: shellTaskHub,
         controlService: control,
         messaging,
         activity,

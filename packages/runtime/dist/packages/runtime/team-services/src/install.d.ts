@@ -26,6 +26,9 @@ import type { CompileResult, EffectiveIoPolicy, MemberPolicy, TrustedMemberIdent
 import { type ApprovedAskProviderAuthority, type FsProviderConstructor, type FsProviderSurface } from './fs.js';
 import { createConfinedSubprocessClass, type ConfinedProcessProvider, type SubprocessProviderConstructor } from './subprocess.js';
 import { type ConfinedWebProvider, type WebProviderConstructor } from './web.js';
+import { type ShellTaskApprove } from './shell-task.js';
+import type { ShellTaskHub } from './shell-task-hub.js';
+import type { AskApprovalAuthority } from '../../member-io-policy/src/approval-takeover.js';
 import { type GuardConsultObserver } from './guard-observability.js';
 import { type MemberIoInstallation, type RealmServiceFaces } from './types.js';
 /** One Member to install: identity + its compiled policy (or the refusal). */
@@ -95,6 +98,40 @@ export interface InstallMemberIoProvidersInput {
      * declares one yet).
      */
     readonly terminal?: TerminalRealmSpec;
+    /**
+     * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11, additive and default-preserving).
+     *
+     * The compiled-lane `ask → allow` adapter (see
+     * `member-io-policy/approval-takeover.ts`) the per-Member shell-task registry
+     * consumes. Omitted = the registry is still constructed and exposed, but
+     * every task run is the typed `SHELL_TASK_APPROVAL_UNWIRED`: the registry
+     * never auto-approves, and this install never compiles a second lane.
+     *
+     * The registry's OWNER (the live runtime Agent a task PTY spawns as) does not
+     * exist at install time; the composition that owns the Agent calls
+     * `shellTasks.bindOwner(agent)` before the first run.
+     */
+    readonly shellTaskApprove?: ShellTaskApprove;
+    /**
+     * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11, additive and default-preserving).
+     *
+     * The per-member ADDRESS BOOK the model-visible team tool talks to. This
+     * install ATTACHES the Member's entry — the compiled lane the PTY runs on,
+     * the registry above, and the approval authority — and detaches it on
+     * dispose. Omitted = the task registry is still exposed on the scope for a
+     * direct embedder, but no team tool can address it.
+     *
+     * WHY THE INSTALL ATTACHES IT: the lane is THIS install's compiled fact
+     * (`input.subprocess?.effective ?? policy`). Deriving it a second time in the
+     * glue would be a second policy source.
+     */
+    readonly shellTaskHost?: ShellTaskHub;
+    /**
+     * The EXISTING approval authority (the Control guard) the hub's runs consult
+     * exactly once. Omitted = a run is the typed `SHELL_TASK_APPROVAL_UNWIRED`;
+     * nothing here approves anything.
+     */
+    readonly shellTaskAuthority?: AskApprovalAuthority;
 }
 /**
  * The confined `terminals` face of ONE Member realm (PD-13).

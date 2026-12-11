@@ -17,5 +17,5 @@ export { coversLocator, intersectAllowLocators, intersectPathRuleSets, laneWithi
 export { MANAGED_FS_METHODS, NODE_PATH_IDENTITY_RESOLVER, PATH_GUARD_REFUSAL_CODES, PROVIDER_CAPABILITY_REFUSAL_CODES, evaluateLocatorAccess, requireProviderCapabilities, } from './provider-capabilities.js';
 export { bindInvocation, bumpInvocationEpoch, consumeInvocation, createInvocationBinder, revokeInvocation, toInvocationAuthority, } from './invocation.js';
 export { createTrustRegistry, inspectTrustedBinding, registerTrustedBinding, verifyTrustedBinding, } from './trust-registry.js';
-export { APPROVAL_TAKEOVER_REFUSAL_CODES, APPROVAL_TAKEOVER_REFUSAL_CODE_VALUES, resolveAskClassCall, } from './approval-takeover.js';
+export { APPROVAL_TAKEOVER_REFUSAL_CODES, APPROVAL_TAKEOVER_REFUSAL_CODE_VALUES, resolveAskClassCall, resolveAskClassOnCompiledLane, } from './approval-takeover.js';
 //# sourceMappingURL=index.js.map

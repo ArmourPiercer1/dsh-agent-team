@@ -1,0 +1,184 @@
+{
+  "call-a5sfst-list": {
+    "call": {
+      "id": "call-a5sfst-list",
+      "name": "team_list_members",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-list"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"executed\",\"action\":\"list-members\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"member\",\"effect\":{\"kind\":\"members-listed\",\"members\":[{\"instanceId\":\"inst-0eff0d80ig71\",\"templateId\":\"worker\",\"label\":\"a5sfst-worker\",\"lifecycle\":\"RUNNING\",\"childSessionId\":\"session-team-child-8ccbb93268241d606f40227c0fd82787\"},{\"instanceId\":\"inst-leader\",\"templateId\":\"leader\",\"label\":\"leader\"}]},\"requestToken\":\"a5sfst-list\"}"
+    }
+  },
+  "call-a5sfst-pre": {
+    "call": {
+      "id": "call-a5sfst-pre",
+      "name": "team_shell_task",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "call-a5sfst-pre",
+        "action": "run",
+        "tool": "bash",
+        "reason": "the driver measures one approved shell task",
+        "payload": {
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > 'ask-target.txt'; cat 'ask-target.txt'"
+        },
+        "scope": {
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-21-02Z/workspace/ask-target.txt",
+          "access": "write"
+        },
+        "approvalCorrelation": "a5sf-st-corr-allow-once"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-pre\",\"task\":{\"ok\":false,\"code\":\"APPROVAL_DENIED\",\"detail\":\"the existing approval authority refused (no-request); an ask is never treated as an implicit allow\"}}"
+    }
+  },
+  "call-a5sfst-req1": {
+    "call": {
+      "id": "call-a5sfst-req1",
+      "name": "team_request_control",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sf-st-corr-allow-once",
+        "kind": "leader-approval",
+        "targetInstanceId": "inst-0eff0d80ig71",
+        "actionName": "shell-task",
+        "toolName": "bash",
+        "summary": "one foreground shell task on the asked locator"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"control-requested\",\"request\":{\"requestId\":\"ctrl-0k6edre1rhbxz30np7u1w1oz\",\"rootSessionId\":\"session-a5sf-st-team\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"shell-task\",\"correlation\":\"a5sf-st-corr-allow-once\",\"status\":\"pending\",\"createdAt\":\"2026-12-11T08:21:08.766Z\",\"requestSequence\":6,\"toolName\":\"bash\",\"summary\":\"one foreground shell task on the asked locator\"}}"
+    }
+  },
+  "call-a5sfst-req2": {
+    "call": {
+      "id": "call-a5sfst-req2",
+      "name": "team_request_control",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sf-st-corr-background",
+        "kind": "leader-approval",
+        "targetInstanceId": "inst-0eff0d80ig71",
+        "actionName": "shell-task",
+        "toolName": "bash",
+        "summary": "one background shell task on the asked locator"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"control-requested\",\"request\":{\"requestId\":\"ctrl-03zaarx1ha75ng0xfzzk71vj\",\"rootSessionId\":\"session-a5sf-st-team\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"shell-task\",\"correlation\":\"a5sf-st-corr-background\",\"status\":\"pending\",\"createdAt\":\"2026-12-11T08:21:08.843Z\",\"requestSequence\":7,\"toolName\":\"bash\",\"summary\":\"one background shell task on the asked locator\"}}"
+    }
+  },
+  "call-a5sfst-delegate": {
+    "call": {
+      "id": "call-a5sfst-delegate",
+      "name": "team_delegate",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-delegate",
+        "delegationTemplateId": "worker",
+        "label": "a5sfst-worker",
+        "prompt": "A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'shell-task', toolName 'bash'). 4) file a second one with token 'a5sf-st-corr-background' for the same scope. 5) report your instanceId and both requestIds.",
+        "async": false
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"executed\",\"action\":\"delegate\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0eff0d80ig71\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-8ccbb93268241d606f40227c0fd82787\",\"operationId\":\"op-1iwt6tv1x4nx8a1m49egl10a\",\"replayed\":false,\"ledgerSequence\":3,\"admissionCode\":\"ADMISSION_OPEN\",\"workSequence\":4,\"workSettled\":true,\"memberResult\":{\"requestToken\":\"a5sfst-delegate\",\"status\":\"succeeded\",\"body\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-0k6edre1rhbxz30np7u1w1oz,ctrl-03zaarx1ha75ng0xfzzk71vj\"}},\"requestToken\":\"a5sfst-delegate\"}"
+    }
+  },
+  "call-a5sfst-res1": {
+    "call": {
+      "id": "call-a5sfst-res1",
+      "name": "team_resolve_control",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-res1",
+        "requestId": "ctrl-0k6edre1rhbxz30np7u1w1oz",
+        "decision": "allow",
+        "note": "the driver allows the foreground shell task once"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ctrl-0k6edre1rhbxz30np7u1w1oz\",\"decision\":\"allow\",\"decider\":{\"kind\":\"instance\",\"instanceId\":\"inst-leader\",\"role\":\"leader\"},\"scope\":{\"rootSessionId\":\"session-a5sf-st-team\",\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"shell-task\",\"correlation\":\"a5sf-st-corr-allow-once\",\"toolName\":\"bash\"},\"requestSequence\":6,\"decisionSequence\":10,\"createdAt\":\"2026-12-11T08:21:09.132Z\",\"note\":\"the driver allows the foreground shell task once\"}}"
+    }
+  },
+  "call-a5sfst-res2": {
+    "call": {
+      "id": "call-a5sfst-res2",
+      "name": "team_resolve_control",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-res2",
+        "requestId": "ctrl-03zaarx1ha75ng0xfzzk71vj",
+        "decision": "allow",
+        "note": "the driver allows the background shell task once"
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ctrl-03zaarx1ha75ng0xfzzk71vj\",\"decision\":\"allow\",\"decider\":{\"kind\":\"instance\",\"instanceId\":\"inst-leader\",\"role\":\"leader\"},\"scope\":{\"rootSessionId\":\"session-a5sf-st-team\",\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"shell-task\",\"correlation\":\"a5sf-st-corr-background\",\"toolName\":\"bash\"},\"requestSequence\":7,\"decisionSequence\":11,\"createdAt\":\"2026-12-11T08:21:09.181Z\",\"note\":\"the driver allows the background shell task once\"}}"
+    }
+  },
+  "call-a5sfst-follow": {
+    "call": {
+      "id": "call-a5sfst-follow",
+      "name": "team_follow_up",
+      "arguments": {
+        "rootSessionId": "session-a5sf-st-team",
+        "requestToken": "a5sfst-follow",
+        "targetInstanceId": "inst-0eff0d80ig71",
+        "prompt": "A5SF_ST_MEMBER_TWO: the two operations you requested are allowed. Follow the numbered instructions exactly once each, one tool call at a time, then report. 1) run ONE shell task with approvalCorrelation 'a5sf-st-corr-allow-once' writing the granted locator. 2) repeat the SAME call with 'a5sf-st-corr-allow-once' again — expect a refusal. 3) run ONE background shell task with 'a5sf-st-corr-background' (command 'sleep 600; ...'). 4) make ONE plain bash call printing 'A5SF_ST_RESIDENT_ALIVE'. 5) list the tasks, read the background one, then kill it.",
+        "async": false
+      }
+    },
+    "result": {
+      "source": "model",
+      "isError": false,
+      "text": "{\"status\":\"executed\",\"action\":\"follow-up\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"leader\",\"targetInstanceId\":\"inst-0eff0d80ig71\",\"effect\":{\"kind\":\"work-admitted\",\"instanceId\":\"inst-0eff0d80ig71\",\"fromLifecycle\":\"SETTLED\",\"lifecycleCommitted\":true,\"sequence\":12,\"replayed\":false,\"settled\":true,\"settledSequence\":15,\"memberResult\":{\"requestToken\":\"a5sfst-follow\",\"status\":\"succeeded\",\"body\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-0k6edre1rhbxz30np7u1w1oz,ctrl-03zaarx1ha75ng0xfzzk71vj\"}},\"requestToken\":\"a5sfst-follow\"}"
+    }
+  },
+  "call-a5sfst-run1": {
+    "call": null,
+    "result": null
+  },
+  "call-a5sfst-run1b": {
+    "call": null,
+    "result": null
+  },
+  "call-a5sfst-run2": {
+    "call": null,
+    "result": null
+  },
+  "call-a5sfst-resident": {
+    "call": null,
+    "result": null
+  },
+  "call-a5sfst-tasks": {
+    "call": null,
+    "result": null
+  },
+  "call-a5sfst-read": {
+    "call": null,
+    "result": null
+  },
+  "call-a5sfst-kill": {
+    "call": null,
+    "result": null
+  }
+}

@@ -81,6 +81,7 @@ const CATALOG_ORDER = [
   'team_archive_member',
   'team_grant_permission',
   'team_revoke_permission',
+  'team_shell_task',
 ]
 // The globals a 0.2.0-rc.2 root agent actually inherits on the minimal-style
 // preset surface (leg 0 of the kit measured this).
@@ -377,7 +378,7 @@ afterAll(async () => {
 })
 
 describe('rc2 least privilege — the real catalog and the two capability lanes', () => {
-  it('A1 the registered catalog is the 15 names the kit fixture must cover', () => {
+  it('A1 the registered catalog is the 16 names the kit fixture must cover', () => {
     expect(PREP !== null).toBe(true)
     if (PREP === null) return
     expect(PREP.catalogNames).toEqual(CATALOG_ORDER)

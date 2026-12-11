@@ -1,0 +1,1 @@
+RUN-SUMMARY run=a5sf-shell-task-live-2026-12-11T13-30-09-223Z-b1 suite=a5sf-shell-task-live overall=PASS cases=6 PASS:6 worlds=u5u5a5sfsub1-20261211T13-30-09Z recordClass=DEV-LIVE (not candidate evidence)

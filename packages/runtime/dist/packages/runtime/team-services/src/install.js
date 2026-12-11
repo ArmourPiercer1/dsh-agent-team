@@ -27,6 +27,8 @@ import { createConfinedSubprocessClass, } from './subprocess.js';
 import { createConfinedWebClass, } from './web.js';
 import { createConfinedTerminalFace, } from './terminal.js';
 import { createGovernedPtyTerminalFace } from './terminal-pty.js';
+import { createShellTaskRegistry } from './shell-task.js';
+import { resolveAskClassOnCompiledLane } from '../../member-io-policy/src/approval-takeover.js';
 import { attachGuardToolCallAttribution, observeGuard } from './guard-observability.js';
 import { TeamServiceInstallError, } from './types.js';
 /** Member id → installed, per root Context. Guards double installation. */
@@ -302,6 +304,9 @@ export async function installMemberIoProviders(input) {
         // install-time refusal, not a late fallback).
         let disposeTerminal;
         let terminals;
+        let shellTasks;
+        /** The hub entry THIS install attached (detached on dispose). */
+        let detachShellTaskEntry;
         const terminalSubprocess = input.subprocess;
         // NATIVE-BASH-PRESERVATION (2026-11-11): the PTY face is a DIFFERENT
         // backend, not a different policy. It needs the BASE subprocess (a PTY
@@ -310,17 +315,29 @@ export async function installMemberIoProviders(input) {
         // is not on its path. PD-13's face stays for `mode` absent (historical
         // compositions), but the PRODUCT path now selects `mode: 'pty'`.
         if (ptyTerminalSpec !== undefined) {
+            // THE SHELL LANE (2026-12-11): the PTY is the execution vehicle of a process-class ToolBinding,
+            // so its OS profile is compiled from THAT binding's lane — the one governed-realm module
+            // folded and the Centre admits the call on — not from the bare Member ceiling. A composition
+            // that declares no confined subprocess face keeps the ceiling (the previous behaviour).
+            const ptyLane = input.subprocess?.effective ?? {
+                memberIdentity: spec.identity.memberInstanceId,
+                read: policy.read,
+                write: policy.write,
+            };
+            // ONE backend-type source: the face registers under this value and the
+            // shell-task registry names the SAME value when it spawns a task domain.
+            const ptyBackendType = ptyTerminalSpec.backendType ?? 'a5sf-governed-shell';
             const ptyFace = createGovernedPtyTerminalFace({
                 effective: {
-                    memberIdentity: spec.identity.memberInstanceId,
-                    read: policy.read,
-                    write: policy.write,
+                    memberIdentity: ptyLane.memberIdentity,
+                    read: ptyLane.read,
+                    write: ptyLane.write,
                 },
                 memberIdentity: spec.identity.memberInstanceId,
                 memberSessionId: ptyTerminalSpec.memberSessionId,
                 policyRevision: policy.revision,
                 program: ptyTerminalSpec.program,
-                backendType: ptyTerminalSpec.backendType ?? 'a5sf-governed-shell',
+                backendType: ptyBackendType,
                 sandboxPolicy: root.get('sandboxPolicy'),
                 baseSubprocess: root.get('subprocess'),
                 sandboxProvider: () => root.get('sandbox'),
@@ -351,6 +368,75 @@ export async function installMemberIoProviders(input) {
                 throw new TeamServiceInstallError('SERVICE_MOUNT_FAILED', `Member '${spec.identity.memberInstanceId}' mounted no governed PTY terminal service`);
             }
             terminals = mountedPty;
+            // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the registry rides the
+            // governed PTY face. It owns task records only; the approval adapter is
+            // injected (absent = every run is SHELL_TASK_APPROVAL_UNWIRED). The
+            // runtime Agent does not exist yet at install time, so the registry is
+            // exposed unbound and the composing lane calls `bindOwner(agent)`.
+            // The install-time guard above refused a blank session id; this local
+            // makes that non-blank requirement explicit to the registry factory,
+            // which throws (caught below) rather than opening an unbound task shell.
+            const ptyMemberSessionId = ptyTerminalSpec.memberSessionId ?? '';
+            try {
+                shellTasks = createShellTaskRegistry({
+                    memberIdentity: spec.identity.memberInstanceId,
+                    memberSessionId: ptyMemberSessionId,
+                    policyRevision: policy.revision,
+                    terminals: mountedPty,
+                    backendType: ptyBackendType,
+                    ...(ptyTerminalSpec.revisionNow === undefined ? {} : { revisionNow: ptyTerminalSpec.revisionNow }),
+                    // ONE approval adapter per realm, in this order: an explicit adapter
+                    // (tests / embedders), else the adapter over the injected authority
+                    // (the production path — the SAME `resolveAskClassOnCompiledLane` law
+                    // the `fs` face uses), else none (every run refuses typed).
+                    ...(input.shellTaskApprove !== undefined
+                        ? { approve: input.shellTaskApprove }
+                        : input.shellTaskAuthority !== undefined
+                            ? {
+                                // The scope names the TOOL-LAYER entry that spends the allow
+                                // (`team_shell_task`), while this lane's compiled binding names
+                                // the shell class (`bash`). Declaring the consuming entry is what
+                                // lets the adapter accept the durable request's own tool name; a
+                                // scope naming any THIRD tool is still refused.
+                                approve: (ask) => resolveAskClassOnCompiledLane({ ...ask, consumingToolName: 'team_shell_task' }),
+                            }
+                            : {}),
+                });
+                scoped.provide('shellTasks', shellTasks);
+                if (input.shellTaskHost !== undefined) {
+                    // The ADDRESS BOOK entry: the SAME compiled lane the PTY face runs on
+                    // (`input.subprocess.effective` — the process-class binding's lane — or
+                    // the Member ceiling when the composition declares no subprocess face).
+                    // Attached here, where that lane is a local fact, never re-derived.
+                    // A FULL lane even when the composition declares no subprocess face: the
+                    // ceiling's own rules, its network cell and its revision, named by the
+                    // Member's ceiling binding. (`toolBindingIdentity` is not consulted by
+                    // the hub's scope — the hub sets no tool name — but a lane without one
+                    // would not be an `EffectiveIoPolicy` at all.)
+                    const shellTaskLane = input.subprocess?.effective ?? {
+                        memberIdentity: spec.identity.memberInstanceId,
+                        toolBindingIdentity: `${spec.identity.memberInstanceId}.dsh.subprocess/bash`,
+                        invocationId: `${policy.revision}:shell-task`,
+                        policyRevision: policy.revision,
+                        read: policy.read,
+                        write: policy.write,
+                        network: policy.network,
+                    };
+                    detachShellTaskEntry = input.shellTaskHost.attach({
+                        memberIdentity: spec.identity.memberInstanceId,
+                        lane: shellTaskLane,
+                        registry: shellTasks,
+                        ...(input.shellTaskAuthority === undefined ? {} : { authority: input.shellTaskAuthority }),
+                    });
+                }
+            }
+            catch (error) {
+                await disposeTerminal?.();
+                await disposeSubprocess?.();
+                await disposeMount();
+                await rollback();
+                throw new TeamServiceInstallError('SERVICE_MOUNT_FAILED', `Member '${spec.identity.memberInstanceId}' shell-task registry mount failed: ${error instanceof Error ? error.message : String(error)}`);
+            }
         }
         else if (confinedTerminalSpec !== undefined && terminalSubprocess !== undefined && subprocess !== undefined) {
             const terminalEffective = terminalSubprocess.effective;
@@ -454,11 +540,16 @@ export async function installMemberIoProviders(input) {
             ctx: scoped,
             fs,
             faces,
+            shellTasks: shellTasks ?? null,
             dispose: async () => {
                 if (disposed)
                     return;
                 disposed = true;
                 INSTALLED.get(root)?.delete(spec.identity.memberInstanceId);
+                if (detachShellTaskEntry !== undefined)
+                    detachShellTaskEntry();
+                if (shellTasks !== undefined)
+                    await shellTasks.disposeAll();
                 if (disposeWeb !== undefined)
                     await disposeWeb();
                 if (disposeTerminal !== undefined)

@@ -41,7 +41,7 @@ DELIVERED 只表示「链上代码在」，不表示「live 已验证」；两�
 - 设计锚点直接指向设计正本或作者面文档（`docs/plans/**`、`docs/BLUEPRINT-VERSIONS.md`、`.agents/skills/**`），每一条都经第一手回读；代码锚点只出现在「代码实际」列。仍无法在第一手设计文件里落点的断言，逐项登记在 `## 证据边界` C 节。
 - 对象模型是 `TeamBlueprint` → `TeamSession` + `TeamDomain` → `MemberInstance`；成员标识字段名是 `MemberInstance.id`。
 - 三族 envelope 不互为改名：操作令牌族（`teamEnvelope` / `memberEnvelopes`）、权限上界族（`permissionMutationEnvelope` / `teamHardEnvelope` / 运行时 `AuthorityEnvelope`）、I/O 上界族（`memberIoCeilings`）。
-- 数量一律取经复核的基线：12 条 merge-gate leg、11 条 product leg、15 个团队工具、10 张表、104 条权限约束。勘测报告中被推翻的旧值不在本文使用（清单见 `## 证据边界` D 节）。
+- 数量一律取经复核的基线：12 条 merge-gate leg、11 条 product leg、16 个团队工具、10 张表、104 条权限约束。勘测报告中被推翻的旧值不在本文使用（清单见 `## 证据边界` D 节）。
 
 ### 0.4 状态值与证据强度的组合读法
 
@@ -226,7 +226,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 | IS-59 | 当前合同六字段有唯一指针 | `current-authority.json` 两键，`snapshot_version=as20261109r1` | 符合 | 实测 |
 | IS-60 | 权威快照不可变、逐个追加 | `authority-snapshots/` 六个文件，最高为 `as20261109r1` | 符合 | 实测 |
 | IS-61 | 证据文件有 1 MiB 上限 | 常量在 `scripts/eb3-evidence-guard.mjs:95`（`BOUND_BYTES = 1024 * 1024`） | 符合 | 静态阅读 |
-| IS-62 | 团队工具共 15 个（13 字面 + 2 生成） | `packages/tools/src/tools.ts:1699-1715` 的 `createTeamTools` spec 数组共 15 项：`:1700-1712` 为 13 项字面 spec（函数体在 `:532` 起至 `:1380`），`:1713`/`:1714` 为两次 `permissionSpec`（定义 `:1516`，名字在 `:1526` 按动词组装）；动作名常量经 `packages/runtime/action-router/effects.ts:112` 导入 | 符合 | 实测 |
+| IS-62 | 团队工具共 16 个（14 字面 + 2 生成） | `packages/tools/src/tools.ts:1901-1918` 的 `createTeamTools` spec 数组共 16 项：`:1902-1914` 为 13 项字面 spec（函数体在 `:532` 起至 `:1396`），`:1917` 为 `shellTaskSpec()`（定义 `:1729-1898`），`:1915`/`:1916` 为两次 `permissionSpec`（定义 `:1519`，名字在 `:1529` 按动词组装）；动作名常量经 `packages/runtime/action-router/effects.ts:112` 导入 | 符合 | 实测 |
 
 ### 6.1 逐条说明
 
@@ -234,7 +234,7 @@ IS-52、IS-53、IS-54、IS-55 单独看任一条都会得出错误结论——�
 - **IS-57/IS-58**：共同定义"11 vs 12"的关系——产品门取 `LEG_ORDER` 的前十一项，`census` 只出现在完整门里。因此"11 条产品 leg、12 条合并门 leg"是同一数组的两个切片，不是两套清单。
 - **IS-59/IS-60**：两个独立事实——指针文件只有一个（两键：`content_digest` 与 `snapshot_version`），快照目录六个版本并存（`as20261025r1`、`as20261026r1`、`as20261102r1`、`as20261105r1`、`as20261105r2`、`as20261109r1`）。指针指向最后一个。
 - **IS-61**：上限常量 `BOUND_BYTES = 1024 * 1024` 在证据守门脚本内（`scripts/eb3-evidence-guard.mjs:95`），本条为静态阅读。
-- **IS-62**：实测内容是"数得出来"这一层——`createTeamTools` 的 spec 数组是同一处的闭合字面量，15 项逐项可读：13 项直接调用字面 spec 函数（`listMembersSpec` 到 `archiveMemberSpec`，函数体自 `packages/tools/src/tools.ts:532` 起、`:1380` 止；最后一个 spec 函数声明于 `:1341`），2 项是 `permissionSpec('grant')` 与 `permissionSpec('revoke')` 两次调用，该工厂定义在 `:1516`，工具名 `team_grant_permission` / `team_revoke_permission` 在 `:1526` 由 `verb` 选出。链路一端另有 `packages/runtime/action-router/effects.ts:112` 从 `../admission/actions.js` 导入 `ACTION_NAMES`，`:394` 起逐分支消费。本行不断言任何工具的行为，只断言这 15 个名字在树内可逐一清点。
+- **IS-62**：实测内容是"数得出来"这一层——`createTeamTools` 的 spec 数组是同一处的闭合字面量，16 项逐项可读：13 项直接调用字面 spec 函数（`listMembersSpec` 到 `archiveMemberSpec`，函数体自 `packages/tools/src/tools.ts:532` 起、`:1396` 止；最后一个 spec 函数声明于 `:1344`），第 14 项是 `shellTaskSpec()`（`:1729-1898`），2 项是 `permissionSpec('grant')` 与 `permissionSpec('revoke')` 两次调用，该工厂定义在 `:1519`，工具名 `team_grant_permission` / `team_revoke_permission` 在 `:1529` 由 `verb` 选出。链路一端另有 `packages/runtime/action-router/effects.ts:112` 从 `../admission/actions.js` 导入 `ACTION_NAMES`，`:394` 起逐分支消费。本行不断言任何工具的行为，只断言这 16 个名字在树内可逐一清点。
 
 ## 7. 汇总
 

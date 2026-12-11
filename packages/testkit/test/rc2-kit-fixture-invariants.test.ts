@@ -91,6 +91,9 @@ const SAFE_UNMANAGED = ['todo_write']
 const LEADER_ALLOW = ['team_list_members', 'team_list_templates', 'team_inspect_config', 'team_create_member', 'team_delegate', 'team_collect']
 
 /** The catalog as it stood at the base commit — 11 names, four tools missing. */
+// The historical eleven-name catalog plus the one-shot shell-task tool that
+// postdates the drift: twelve names, still exactly four tools behind the live
+// catalog, which is what the I2 violation is about.
 const STALE_CATALOG = TEAM_TOOL_CATALOG.filter(
   (n) => !['team_list_pending_control', 'team_archive_member', 'team_grant_permission', 'team_revoke_permission'].includes(n),
 )
@@ -118,15 +121,15 @@ describe('rc2 kit fixture pre-flight — an invalid fixture never reaches the ho
   it('I1 the kit catalog is the plugin catalog, including the verb-built pair', () => {
     const real = catalogFromSource()
     expect([...TEAM_TOOL_CATALOG].sort()).toEqual(real)
-    expect(TEAM_TOOL_CATALOG.length).toBe(15)
+    expect(TEAM_TOOL_CATALOG.length).toBe(16)
     // The pair a `name: 'team_*'` grep loses — pinned explicitly.
     expect(TEAM_TOOL_CATALOG).toContain('team_grant_permission')
     expect(TEAM_TOOL_CATALOG).toContain('team_revoke_permission')
     expect(new Set(TEAM_TOOL_CATALOG).size).toBe(TEAM_TOOL_CATALOG.length)
   })
 
-  it('I2 the historical 11-name drift is detected and names exactly four tools', () => {
-    expect(STALE_CATALOG.length).toBe(11)
+  it('I2 the historical drift is detected and names exactly the four tools it lacks', () => {
+    expect(STALE_CATALOG.length).toBe(12)
     const deny = deriveBuiltinToolDeny({ surface: LIVE_SURFACE, managed: MANAGED, safeUnmanaged: SAFE_UNMANAGED, teamCatalog: STALE_CATALOG })
     const violations = findFixtureViolations({ denyList: deny, teamCatalog: STALE_CATALOG, leaderTeamTools: LEADER_ALLOW, managed: MANAGED })
     expect(violations.length).toBe(1)

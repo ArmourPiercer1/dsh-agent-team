@@ -82,8 +82,9 @@ import { isMessagingError } from '../../runtime/messaging/index.js';
 // lane's spelling.
 import { PERMISSION_MUTATION_PENDING_REASON } from '../../runtime/governance/index.js';
 import { ACTIVITY_ERROR_CODES, isActivityError, } from '../../runtime/activity/index.js';
+import { createHash } from 'node:crypto';
 import { isArgsRecord, isTeamToolArgsError, optionalStringField, requireStringField, validateRequestToken, } from './tokens.js';
-import { TEAM_TOOL_ARCHIVE_NOT_LEADER, TEAM_TOOL_PERMISSION_CANONICALIZE_FAILED, TEAM_TOOL_PERMISSION_NOT_LEADER, TEAM_TOOL_PERMISSION_UNWIRED, TEAM_TOOL_BAD_ARGUMENTS, TEAM_TOOL_CALLER_ROOT_MISMATCH, TEAM_TOOL_CALLER_UNRESOLVED, TEAM_TOOL_PENDING_LIST_NOT_LEADER, TEAM_TOOL_REQUEST_TOKEN_MAX_LENGTH, TeamToolArgsError, } from './tokens.js';
+import { TEAM_TOOL_ARCHIVE_NOT_LEADER, TEAM_TOOL_PERMISSION_CANONICALIZE_FAILED, TEAM_TOOL_PERMISSION_NOT_LEADER, TEAM_TOOL_PERMISSION_UNWIRED, TEAM_TOOL_SHELL_TASK_NOT_MEMBER, TEAM_TOOL_SHELL_TASK_UNWIRED, TEAM_TOOL_BAD_ARGUMENTS, TEAM_TOOL_CALLER_ROOT_MISMATCH, TEAM_TOOL_CALLER_UNRESOLVED, TEAM_TOOL_PENDING_LIST_NOT_LEADER, TEAM_TOOL_REQUEST_TOKEN_MAX_LENGTH, TeamToolArgsError, } from './tokens.js';
 import { INSTANCE_ID_PATTERN, LEADER_INSTANCE_ID } from '../../contracts/src/index.js';
 import { consultGuard } from './guard.js';
 /** The maximum root-session-id length accepted by the tool layer. */
@@ -807,6 +808,118 @@ function reportProgressSpec() {
         },
     };
 }
+/**
+ * The CANONICAL identity of one shell-task execution (2026-12-11, found in
+ * review): what a one-shot allow is actually bound to.
+ *
+ * WHY THE FINGERPRINT IS THE BINDING. The durable control scope is
+ * `{root, subject, actionName, toolName, correlation, operationFingerprint}`
+ * and the last-mile guard treats "both fingerprints absent" as a MATCH. So a
+ * request row that carries no fingerprint authorizes ANY payload on ANY
+ * locator: a Member holding one authored `ask` could file one request, get one
+ * allow, and spend it on a different directory, a different command, a
+ * different timeout or a background variant — and the Leader who allowed it
+ * never saw a target. The fingerprint closes that: it is computed from the
+ * execution effect, so a different effect is a different approval.
+ *
+ * WHAT IS IN IT (the ruling at `docs/design/25-single-call-permission.md`,
+ * appendix three: workdir, background flag, sandbox mode/access, explicit
+ * timeout) and what is NOT: the `reason`/`summary` prose never enters — two
+ * descriptions of the same execution must yield the same fingerprint, or
+ * editing one sentence would invalidate an approval the Leader already made.
+ * Declared values enter verbatim, so a run whose declared workdir differs from
+ * the approved one is a different fingerprint even when the two resolve to the
+ * same absolute path (stricter than the ruling, never looser).
+ *
+ * @param input - the execution effect: tool, command, locator, access axis and
+ *   the three optional payload fields.
+ * @returns `sha256:<64 hex>` over the canonical tuple.
+ */
+export function shellTaskFingerprint(input) {
+    const canonical = JSON.stringify([
+        'shell-task-fingerprint/1',
+        input.tool,
+        input.locator,
+        input.access,
+        input.workdir,
+        input.runInBackground,
+        input.timeoutMs,
+        input.command,
+    ]);
+    return `sha256:${createHash('sha256').update(canonical, 'utf8').digest('hex')}`;
+}
+/**
+ * Read the ONE execution tuple a `team_shell_task` call declares, or the typed
+ * refusal that says which field is wrong. Shared by the REQUEST side (which
+ * records the fingerprint on the durable row) and the RUN side (which must
+ * declare the same tuple), so BOTH sides read the same fields by the same rules
+ * (unknown keys refused, blank strings refused, `timeoutMs` a positive finite
+ * number). The registry parses the payload again with `closedPayload`; where the
+ * two differ the registry's refusal wins and the call fails closed — a
+ * fingerprint can only ever bind the tuple this reader produced.
+ *
+ * @param tool - the payload's tool name (`bash` is the closed set today).
+ * @param payload - the tool payload object.
+ * @param scope - `{locator, access}`.
+ * @returns the parsed tuple, or `{code, message}`.
+ */
+function readShellTaskTuple(tool, payload, scope) {
+    if (tool !== 'bash') {
+        return { ok: false, code: 'SHELL_TASK_TOOL_UNSUPPORTED', message: `team-tools: the closed tool set for a shell task is ['bash']; '${String(tool)}' is refused` };
+    }
+    if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: the payload must be a closed object' };
+    }
+    const fields = payload;
+    // The payload is a CLOSED object on both sides (`closedPayload` in the
+    // registry refuses the same unknown keys), so a typo can never slip into the
+    // fingerprint while the run quietly ignores it.
+    const allowed = new Set(['command', 'run_in_background', 'timeoutMs', 'workdir']);
+    for (const key of Object.keys(fields)) {
+        if (!allowed.has(key)) {
+            return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: `team-tools: unknown payload field '${key}'` };
+        }
+    }
+    const command = fields['command'];
+    if (typeof command !== 'string' || command.trim() === '') {
+        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.command must be a non-blank string' };
+    }
+    const workdir = fields['workdir'];
+    if (workdir !== undefined && (typeof workdir !== 'string' || workdir.trim() === '')) {
+        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.workdir must be a non-blank string when present' };
+    }
+    const runInBackground = fields['run_in_background'];
+    if (runInBackground !== undefined && typeof runInBackground !== 'boolean') {
+        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.run_in_background must be a boolean when present' };
+    }
+    const timeoutMs = fields['timeoutMs'];
+    if (timeoutMs !== undefined && (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
+        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.timeoutMs must be a positive finite number when present' };
+    }
+    if (scope === null || typeof scope !== 'object' || Array.isArray(scope)) {
+        return { ok: false, code: 'SHELL_TASK_LOCATOR_UNBOUND', message: 'team-tools: the scope must be {locator, access}' };
+    }
+    const locator = scope['locator'];
+    const access = scope['access'];
+    if (typeof locator !== 'string' || locator === '' || !locator.startsWith('/')) {
+        return { ok: false, code: 'SHELL_TASK_LOCATOR_UNBOUND', message: 'team-tools: scope.locator must be an absolute path' };
+    }
+    if (access !== 'read' && access !== 'write') {
+        return { ok: false, code: 'SHELL_TASK_LOCATOR_UNBOUND', message: "team-tools: scope.access must be 'read' or 'write'" };
+    }
+    return {
+        ok: true,
+        value: {
+            tool: 'bash',
+            command,
+            locator,
+            access,
+            workdir: workdir === undefined ? null : workdir,
+            runInBackground: runInBackground === undefined ? null : runInBackground,
+            timeoutMs: timeoutMs === undefined ? null : timeoutMs,
+        },
+    };
+}
 /** Type guard over the control request kind vocabulary. */
 function isControlRequestKind(value) {
     return CONTROL_REQUEST_KIND_VALUES.includes(value);
@@ -840,6 +953,18 @@ function requestControlSpec() {
                 type: 'string',
                 description: 'Optional one-line summary for the resolver (max 512 chars).',
             },
+            tool: {
+                type: 'string',
+                description: "The ONE tool whose payload this request covers (all-or-none with payload + scope). Recording the execution tuple is what BINDS the allow: the row's operationFingerprint is computed from it, and a later team_shell_task run must declare the SAME tuple or be refused APPROVAL_SCOPE_MISMATCH. A request without tool+payload+scope is an UNBOUND allow: usable by no shell task.",
+            },
+            payload: {
+                type: 'object',
+                description: "The exact tool payload the request covers: {command: <string>, run_in_background?: <boolean>, timeoutMs?: <number>, workdir?: <string>} for 'bash'. All-or-none with tool + scope.",
+            },
+            scope: {
+                type: 'object',
+                description: "The ONE permission scope the request covers: {locator: <absolute path>, access: 'read'|'write'}. It must be an authored ask locator of your compiled lane, and it is the resource THIS row's allow is bound to: the guard enforces exactly this scope at the last mile. All-or-none with tool + payload. The RESOLVER sees actionName / toolName / summary, not this object — repeat the locator in `summary` when the Leader must see it. ONE row owns ONE correlation: a second row with the same requestToken makes the run refuse APPROVAL_SCOPE_AMBIGUOUS.",
+            },
         },
         required: ['rootSessionId', 'requestToken', 'kind', 'targetInstanceId', 'actionName'],
         async run(ctx, args) {
@@ -851,6 +976,24 @@ function requestControlSpec() {
             const actionName = requireStringField(args, 'actionName', ACTION_NAME_MAX_LENGTH);
             const toolName = optionalStringField(args, 'toolName', TOOL_NAME_MAX_LENGTH);
             const summary = optionalStringField(args, 'summary', SUMMARY_MAX_LENGTH);
+            // THE EXECUTION TUPLE IS ALL-OR-NONE (2026-12-11, found in review): a row
+            // that names a tool but no scope (or a scope but no payload) cannot be
+            // bound to anything, and the guard's "both fingerprints absent" match
+            // would then let the allow be spent on ANY resource. Either the request
+            // declares the whole tuple and the row carries a fingerprint, or the row
+            // is explicitly UNBOUND and no shell task can consume it.
+            const declaresExecution = args['tool'] !== undefined || args['payload'] !== undefined || args['scope'] !== undefined;
+            let operationFingerprint;
+            if (declaresExecution) {
+                if (args['tool'] === undefined || args['payload'] === undefined || args['scope'] === undefined) {
+                    throw new TeamToolArgsError("team-tools: team_request_control takes tool, payload and scope as an all-or-none set — a partial execution tuple cannot be bound", { missing: ['tool', 'payload', 'scope'].filter((key) => args[key] === undefined) });
+                }
+                const tuple = readShellTaskTuple(args['tool'], args['payload'], args['scope']);
+                if (!tuple.ok) {
+                    throw new TeamToolArgsError(tuple.message, { code: tuple.code });
+                }
+                operationFingerprint = shellTaskFingerprint(tuple.value);
+            }
             // The request token IS the correlation: it ties the request, the
             // decision, and the later guarded execution to ONE logical operation.
             const record = await ctx.options.controlService.requestControl({
@@ -861,9 +1004,16 @@ function requestControlSpec() {
                 actionName,
                 ...(toolName !== undefined ? { toolName } : {}),
                 correlation: ctx.requestToken,
+                ...(operationFingerprint === undefined ? {} : { operationFingerprint }),
                 ...(summary !== undefined ? { summary } : {}),
             });
-            return { status: 'control-requested', request: record };
+            return {
+                status: 'control-requested',
+                request: record,
+                ...(operationFingerprint === undefined
+                    ? { binding: 'unbound: this row names no tool/payload/scope, so no shell task can consume its allow' }
+                    : { binding: 'scope-bound', operationFingerprint }),
+            };
         },
     };
 }
@@ -1434,15 +1584,241 @@ function permissionSpec(verb) {
         },
     };
 }
-/**
- * Build the model-facing team tool set over one runtime satellite wiring.
- *
- * @param options - the sanctioned runtime ports (facade, control service,
- *   messaging coordinator, activity ledger, caller resolver — SD-DEPS).
- * @returns the tool definitions, ready for the host's public
- *   tool registration (each returns a disposer on register; the caller
- *   owns the effect lifetime).
- */
+async function resolveShellTaskApprovalScope(controlService, input) {
+    let state;
+    try {
+        // The non-locking read: the tool call is NOT inside a control operation, so
+        // it must not queue behind the per-team lock.
+        state = await controlService.readControlState(input.rootSessionId);
+    }
+    catch (error) {
+        // A read fault is NOT "no row": falling through would let the run proceed
+        // with the synthesized, fingerprint-less scope. Refuse instead.
+        return { kind: 'read-fault', detail: error instanceof Error ? error.message : String(error) };
+    }
+    const matches = state.requests.filter((row) => row.rootSessionId === input.rootSessionId
+        && row.correlation === input.correlation
+        && row.subject.kind === 'instance'
+        && row.subject.instanceId === input.memberInstanceId);
+    // An ambiguous set is a REFUSAL, not "no row": two rows under one correlation
+    // mean this read cannot say which identity the Leader allowed, and guessing
+    // would bind the allow to nothing.
+    if (matches.length > 1)
+        return { kind: 'ambiguous', count: matches.length };
+    if (matches.length === 0)
+        return { kind: 'no-row' };
+    const row = matches[0];
+    return {
+        kind: 'row',
+        actionName: row.actionName,
+        ...(row.toolName === undefined ? {} : { toolName: row.toolName }),
+        ...(row.operationFingerprint === undefined ? {} : { operationFingerprint: row.operationFingerprint }),
+    };
+}
+function shellTaskSpec() {
+    return {
+        name: 'team_shell_task',
+        description: "Run ONE tool payload under a ONE-SHOT permission grant on YOUR OWN governed shell, and see/stop the tasks you started. "
+            + "action='run' takes {tool: 'bash', payload: {command, run_in_background?, timeoutMs?, workdir?}, scope: {locator: <absolute path>, access: read|write}, reason, approvalCorrelation?}: the locator must be an AUTHORED `ask` locator of your compiled lane (a `deny` locator is refused APPROVAL_CANNOT_WIDEN, an `allow` locator is refused APPROVAL_NOT_ASKED because it needs no one-shot grant and belongs in your ordinary `bash`, and a CHILD of an ask rule is refused because that would widen the whole subtree); the EXISTING approval authority consumes ONE durable allow exactly once and a replay is refused. "
+            + "The allow it consumes is the durable request row your `approvalCorrelation` names (default: this call's `requestToken`) — the `actionName`/`toolName` on that row are whatever YOU named in `team_request_control`, so the run matches that row as-is instead of inventing its own scope. "
+            + "The payload then runs as a task in its OWN shell session (never your resident shell, so a long background task cannot disturb your later calls), with the granted locator as its working directory; a payload `workdir` outside that root is refused. DEFAULT ASYNC: the call returns as soon as the shell accepted the command. "
+            + "COMPLETION IS THE COMMAND'S OWN END MARKER, not the shell going quiet: a task stays `running` until the payload itself finished (a silent long command is not a finished one), and `payload.run_in_background` therefore does not change settlement. "
+            + "action='list' lists YOUR running/finished tasks, action='read' returns a task's current output (it does not wait), action='kill' terminates one. A task you killed ends as `killed` with no exitStatus — the exit code of your own SIGINT is never reported as the command's outcome. "
+            + "Refusals are typed codes (SHELL_TASK_* from the task lane, APPROVAL_* from the approval lane) and never fall back to an ungoverned shell.",
+        properties: {
+            rootSessionId: ROOT_SESSION_ID_ARG,
+            requestToken: REQUEST_TOKEN_ARG,
+            action: {
+                type: 'string',
+                enum: ['run', 'list', 'read', 'kill'],
+                description: "The closed action set: 'run' (request + start), 'list', 'read', 'kill'.",
+            },
+            tool: {
+                type: 'string',
+                description: "The tool whose payload runs as the task. CLOSED set for this slice: 'bash'.",
+            },
+            payload: {
+                type: 'object',
+                description: "The exact tool payload, passed to the tool unchanged: {command: <string>, run_in_background?: <boolean>, timeoutMs?: <number>, workdir?: <string>} for 'bash'. No other field is accepted.",
+            },
+            scope: {
+                type: 'object',
+                description: "The ONE-shot permission scope this run consumes: {locator: <absolute path you need>, access: 'read'|'write'}. It must be an authored ask locator of your compiled lane.",
+            },
+            reason: {
+                type: 'string',
+                description: 'Why this ONE call needs the grant (recorded on the task record, not a durable rule).',
+            },
+            approvalCorrelation: {
+                type: 'string',
+                description: 'The correlation of the durable allow this run consumes (default: this call\'s requestToken). The run matches that durable request row EXACTLY as the requester wrote it (its actionName/toolName), so a row you filed yourself is the row that gets spent. A replay of a consumed allow is refused.',
+            },
+            taskId: { type: 'string', description: "The task id (required for 'read' and 'kill')." },
+            offset: { type: 'number', description: "Optional output offset for 'read' (characters already seen)." },
+            count: { type: 'number', description: "Optional maximum characters for 'read'." },
+        },
+        required: ['rootSessionId', 'requestToken', 'action'],
+        async run(ctx, args) {
+            const port = ctx.options.shellTask;
+            if (port === undefined) {
+                return {
+                    status: 'rejected',
+                    code: TEAM_TOOL_SHELL_TASK_UNWIRED,
+                    message: 'team-tools: team_shell_task is unwired on this host (no Member-side shell-task hub) — refusing, zero effect',
+                };
+            }
+            // The task lane is the CALLER's own compiled shell: a human / leader caller
+            // has no governed Member shell to start a task on, so it is refused rather
+            // than silently addressed to some member.
+            const caller = ctx.caller;
+            if (caller.kind !== 'instance') {
+                return {
+                    status: 'rejected',
+                    code: TEAM_TOOL_SHELL_TASK_NOT_MEMBER,
+                    message: "team-tools: team_shell_task runs a task on the CALLING MEMBER's own governed shell; a non-instance caller is refused",
+                };
+            }
+            const memberInstanceId = caller.instanceId;
+            if (!INSTANCE_ID_PATTERN.test(memberInstanceId)) {
+                return {
+                    status: 'rejected',
+                    code: TEAM_TOOL_SHELL_TASK_NOT_MEMBER,
+                    message: `team-tools: the calling instance id '${memberInstanceId}' is outside the instance-identity namespace`,
+                };
+            }
+            const rawAction = requireStringField(args, 'action', 16);
+            if (rawAction !== 'run' && rawAction !== 'list' && rawAction !== 'read' && rawAction !== 'kill') {
+                return {
+                    status: 'rejected',
+                    code: TEAM_TOOL_BAD_ARGUMENTS,
+                    message: "team-tools: team_shell_task action must be one of 'run' | 'list' | 'read' | 'kill'",
+                };
+            }
+            const action = rawAction;
+            const base = {
+                status: 'shell-task',
+                rootSessionId: ctx.rootSessionId,
+                callerRole: caller.kind,
+                action,
+                memberInstanceId,
+                requestToken: ctx.requestToken,
+            };
+            if (action === 'list') {
+                return { ...base, tasks: await port.list(memberInstanceId) };
+            }
+            if (action === 'read' || action === 'kill') {
+                const taskId = requireStringField(args, 'taskId', 128);
+                if (action === 'kill') {
+                    const reason = typeof args['reason'] === 'string' ? args['reason'] : undefined;
+                    return { ...base, killed: await port.kill(memberInstanceId, taskId, reason) };
+                }
+                const offset = typeof args['offset'] === 'number' ? args['offset'] : undefined;
+                const count = typeof args['count'] === 'number' ? args['count'] : undefined;
+                return {
+                    ...base,
+                    output: await port.read(memberInstanceId, taskId, {
+                        ...(offset === undefined ? {} : { offset }),
+                        ...(count === undefined ? {} : { count }),
+                    }),
+                };
+            }
+            const toolName = requireStringField(args, 'tool', 64);
+            // ONE reader for the execution tuple, shared with `team_request_control`:
+            // the fingerprint the run declares must be computed from the SAME parse as
+            // the one the request recorded, or the two could drift.
+            const tuple = readShellTaskTuple(toolName, args['payload'], args['scope']);
+            if (!tuple.ok) {
+                return { status: 'rejected', code: tuple.code, message: tuple.message };
+            }
+            const declared = tuple.value;
+            const payload = args['payload'];
+            const locator = declared.locator;
+            const access = declared.access;
+            const runFingerprint = shellTaskFingerprint(declared);
+            const reason = requireStringField(args, 'reason', 2000);
+            const correlation = typeof args['approvalCorrelation'] === 'string' && args['approvalCorrelation'].trim() !== ''
+                ? args['approvalCorrelation']
+                : ctx.requestToken;
+            // The durable request row is the SCOPE (see `resolveShellTaskApprovalScope`):
+            // the leader's allow covers THAT identity, not a default the hub invented.
+            const resolution = await resolveShellTaskApprovalScope(ctx.options.controlService, {
+                rootSessionId: ctx.rootSessionId,
+                memberInstanceId,
+                correlation,
+            });
+            // THE ALLOW IS BOUND TO WHAT WAS APPROVED (2026-12-11, found in review).
+            // The guard matches a durable request by its full scope identity and it
+            // treats "no fingerprint on either side" as a MATCH, so an unbound row is
+            // an allow for ANY resource. The refusals here are:
+            //  - the durable read itself faulted (no report at all);
+            //  - two rows share this correlation (the report cannot name the identity);
+            //  - a row with no fingerprint never authorizes this run;
+            //  - a row whose fingerprint is another execution effect never does either.
+            // Only "no row at all" falls through, and that path is the authority's own
+            // `no-request` verdict for an ask locator (an `allow` locator is refused by
+            // the takeover as APPROVAL_NOT_ASKED — it needs no grant, not no authority).
+            if (resolution.kind === 'read-fault') {
+                return {
+                    ...base,
+                    status: 'rejected',
+                    code: 'APPROVAL_SCOPE_UNREADABLE',
+                    message: `team-tools: the durable control state could not be read while resolving '${correlation}', so this run cannot know what the Leader approved (${resolution.detail}). `
+                        + 'Nothing was spawned and no allow was consumed.',
+                };
+            }
+            if (resolution.kind === 'ambiguous') {
+                return {
+                    ...base,
+                    status: 'rejected',
+                    code: 'APPROVAL_SCOPE_AMBIGUOUS',
+                    message: `team-tools: ${resolution.count} durable control requests carry the correlation '${correlation}', so this run cannot name which one was allowed. `
+                        + 'Nothing was spawned and no allow was consumed; re-file the request so one row owns one correlation.',
+                };
+            }
+            const approvalScope = resolution.kind === 'row'
+                ? {
+                    actionName: resolution.actionName,
+                    ...(resolution.toolName === undefined ? {} : { toolName: resolution.toolName }),
+                    ...(resolution.operationFingerprint === undefined ? {} : { operationFingerprint: resolution.operationFingerprint }),
+                }
+                : undefined;
+            if (approvalScope !== undefined) {
+                if (approvalScope.operationFingerprint === undefined) {
+                    return {
+                        ...base,
+                        status: 'rejected',
+                        code: 'APPROVAL_SCOPE_UNBOUND',
+                        message: `team-tools: the durable control request '${correlation}' carries no operation fingerprint, so its allow is bound to nothing. `
+                            + "Re-file it with team_request_control's tool + payload + scope (the same tuple this run declares) and have the Leader allow that row.",
+                    };
+                }
+                if (approvalScope.operationFingerprint !== runFingerprint) {
+                    return {
+                        ...base,
+                        status: 'rejected',
+                        code: 'APPROVAL_SCOPE_MISMATCH',
+                        message: `team-tools: the durable allow '${correlation}' was granted for a DIFFERENT execution `
+                            + `(approved ${approvalScope.operationFingerprint}, this run ${runFingerprint}). `
+                            + 'A one-shot allow covers exactly the payload, locator, access axis, workdir, background flag and timeout it was approved for.',
+                    };
+                }
+            }
+            return {
+                ...base,
+                task: await port.run({
+                    memberInstanceId,
+                    toolName,
+                    payload,
+                    scope: { locator, access },
+                    reason,
+                    rootSessionId: ctx.rootSessionId,
+                    correlation,
+                    ...(approvalScope === undefined ? {} : { approvalScope }),
+                }),
+            };
+        },
+    };
+}
 export function createTeamTools(options) {
     const specs = [
         listMembersSpec(),
@@ -1460,9 +1836,11 @@ export function createTeamTools(options) {
         archiveMemberSpec(),
         permissionSpec('grant'),
         permissionSpec('revoke'),
+        shellTaskSpec(),
     ];
     return {
         tools: specs.map((spec) => makeDefinition(options, spec)),
+        ...(options.shellTask === undefined ? {} : { shellTasks: options.shellTask }),
     };
 }
 //# sourceMappingURL=tools.js.map

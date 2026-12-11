@@ -118,6 +118,7 @@ export const CENTRE_TOOL_NAMES: readonly string[] = Object.freeze([
   'team_archive_member',
   'team_grant_permission',
   'team_revoke_permission',
+  'team_shell_task',
 ])
 
 const CENTRE_TOOLS: ReadonlySet<string> = new Set(CENTRE_TOOL_NAMES)
