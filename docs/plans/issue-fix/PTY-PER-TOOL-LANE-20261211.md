@@ -70,7 +70,7 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 三条已存在的机制决定了它的正确形状，而不是新造一套：
 
 1. **审批只能解锁 `ask`**：`packages/runtime/member-io-policy/src/approval-takeover.ts:436` 的 `resolveAskClassOnCompiledLane` 把编译 lane 上**一个**已授权的 `ask` locator 移到 `allow`，其余不动；耐久 allow 与一次性消费仍在 `ControlService.guardOperation`。
-2. **它此前没有生产调用者**：`resolveAskClassOnCompiledLane` 在 `packages/` 里除了测试无调用点，`provider-capabilities.ts:427` 因此对一个"有 ask 却无审批消费者"的平面**拒绝**而不是自动放行。这段缺口由本分支补上：`packages/runtime/team-services/src/shell-task.ts:401` 是它的生产调用者。
+2. **它此前没有生产调用者**：`resolveAskClassOnCompiledLane` 在 `packages/` 里除了测试无调用点，`provider-capabilities.ts:427` 因此对一个"有 ask 却无审批消费者"的平面**拒绝**而不是自动放行。这段缺口由本分支补上：`packages/runtime/team-services/src/shell-task.ts:471` 是它的生产调用者。
 3. **单根档案要求独立终端**：§5 的第一条决定了被批准的范围必须成为**新终端的 cwd 所在根**，这正好就是需求里"独立沙箱终端"的字面含义。
 
 接线状态：**已实现**（分支 `feat/pty-percall-20261211`，PR #903）。落点：
@@ -78,7 +78,7 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 | 步骤 | 落点 |
 | --- | --- |
 | 拿编译两半与调用权威 | `install.ts:718` 把 `compiled` 两半交给 registry |
-| 消费耐久 allow | `shell-task.ts:401` 调 `approval-takeover.ts:436`，只调一次 |
+| 消费耐久 allow | `shell-task.ts:471` 调 `approval-takeover.ts:436`，只调一次 |
 | 任务级 PTY 面（lane = takeover 结果，cwd = 被批准根） | `shell-task.ts` 的 `spawnTaskDomain` / `startSend` |
 | 工具本体 + 任务登记 | `packages/tools/src/tools.ts:1729` 的 `team_shell_task`；登记在 `shell-task.ts:291` |
 | 每成员一个入口（带该成员的 lane + 权威） | `packages/runtime/team-services/src/shell-task-hub.ts:117`；`install.ts:755` attach |

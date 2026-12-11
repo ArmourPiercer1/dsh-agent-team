@@ -427,9 +427,11 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 
 `team_shell_task`（`packages/tools/src/tools.ts:1729-1898`）是 `resolveAskClassOnCompiledLane`（`packages/runtime/member-io-policy/src/approval-takeover.ts:436`）的第一个生产调用者：它把「一次批准只对这一次调用生效」做成一条可判定的路径，而不是一个新的判定层。工具本身从不接收 lane；成员装配时把该成员**已编译**的 lane、任务登记与审批权威 attach 到入口（`packages/runtime/team-services/src/install.ts:755`），调用者因此无法自报 lane 或提权。
 
-一次 `run` 的判定顺序固定为四步，任何一步拒绝都不产生副作用：入口为该成员现造一个 `ControlOperationScope`（`packages/runtime/team-services/src/shell-task-hub.ts:181`，`targetInstanceId` 是调用者自己的实例，`actionName` 缺省 `shell-task`，`toolName` 是闭合的 `bash`）；registry 调 takeover（`packages/runtime/team-services/src/shell-task.ts:401`），后者只接受编译 lane 上 authored 的 `ask` locator——`deny` 是 `APPROVAL_CANNOT_WIDEN`，`allow` 是 `APPROVAL_NOT_ASKED`，ask 的子路径是 `APPROVAL_SCOPE_UNBOUND`；只有这三条都成立才询问既有耐久权威，耐久 allow 恰好消费一次，重放是 `APPROVAL_ALREADY_CONSUMED`；takeover 返回的 lane 只把那一个 locator 从 ask 移到 allow，其余轴、修订与身份逐字不变，任务 PTY 随后在被批准 locator 上编译 OS profile 并 spawn（`shell-task.ts:494`、`packages/runtime/team-services/src/terminal-pty.ts:573`）。
+一次 `run` 的判定顺序固定为四步，任何一步拒绝都不产生副作用：入口为该成员现造一个 `ControlOperationScope`（`packages/runtime/team-services/src/shell-task-hub.ts:181`，`targetInstanceId` 是调用者自己的实例，`actionName` 缺省 `shell-task`，`toolName` 是闭合的 `bash`）；registry 调 takeover（`packages/runtime/team-services/src/shell-task.ts:471`），后者只接受编译 lane 上 authored 的 `ask` locator——`deny` 是 `APPROVAL_CANNOT_WIDEN`，`allow` 是 `APPROVAL_NOT_ASKED`，ask 的子路径是 `APPROVAL_SCOPE_UNBOUND`；只有这三条都成立才询问既有耐久权威，耐久 allow 恰好消费一次，重放是 `APPROVAL_ALREADY_CONSUMED`；takeover 返回的 lane 只把那一个 locator 从 ask 移到 allow，其余轴、修订与身份逐字不变，任务 PTY 随后在被批准 locator 上编译 OS profile 并 spawn（`shell-task.ts:517`、`packages/runtime/team-services/src/terminal-pty.ts:575`）。
 
 它不改变本章前七节的形状：`admit()` 的两个调用点（§1.3）与判定树（§6）不因它移动，它消费的仍是 §1.6 的「一次 allow 永不可复用」；它也不是 §5.4「合法性由谁审谁负责」的替代——takeover 不重算 lane、不读蓝图、不判断审批人资格，这些仍在审批面（`26-lifecycle-and-control.md`）。
+
+同一条链上还有一处被活证据改写的实现细节：`kill` 不能只关会话。任务 shell 是交互式 shell，忽略 `SIGTERM`，直接关闭会让它在被杀命令结束后继续跑 `a; b` 的剩余部分；今日实现先 `SIGINT` 前台进程组再关闭（`packages/runtime/team-services/src/shell-task.ts:386`），顺序由单测锁定（`packages/runtime/test/shell-task.test.ts:414`），现场没有 `signal` 面的会话降级为只关闭。
 
 已知限制与实现同处披露：takeover 只支持 authored 的精确 `ask` locator，ask 子树的子路径一律拒绝；任务 spawn 仍经过第 99 轮的过程权威闸；`ShellTaskRunRefused.code` 是 `string`，`APPROVAL_*` 与 `SHELL_TASK_*` 原样透出。
 
@@ -439,6 +441,7 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 - **40/41 只引已回读的行**：`40-implementation-status.md`（477 行）与 `41-audit-findings.md`（563 行）均已成文，本章只引自己回读过的条目行与汇总行 —— `40-implementation-status.md` 的 `:157`、`:160`、`:163`、`:169`、`:174-176`、`:241-252`，以及 `40-implementation-status.md:350-354`；`41-audit-findings.md` 的 `:208`、`:385-397`、`:507`、`:514`。两篇的其余结论段（如 41 的九条归类成因）未通读，故不引。
 - **alpha4 设计原文已直接回读**：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:195`、`:313`、`:926`、`:1070`、`:1104` 与同目录 `alpha4-implementation-plan.md:23`、`:140-141` 的字面均已逐条核对。
 - **未实测（§1–§7）**：前七节的结论没有对应的运行时证据——没有运行测试、没有启动宿主、没有构造真实调用。所有代码断言来自静态阅读；"谁来消费/谁不消费"的结论基于全仓 grep（`permissionOverlay.latest` 的读者只有 boot 探针 `packages/runtime/src/plugin/host.ts:2364`、realm 编译取世代 `:2427`、`agent-bindings.mjs:700-701`、`overlay-decision.mjs:247`、`root.ts:4863/4893/5841`），未做运行时插桩确认。
+- **§8 有一条活的端到端，不是全部**：`tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs` 在启动的 Host 上让真实 Member 走完「未授权必拒 → 一次性允许 → 重放必拒 → 后台长任务 → 常驻 bash → list/read/kill」，两次启动 6/6 case 通过（`dev/agent-workflow/evidence/a5sf-shell-task-live/README.md`）；模型是脚本化的、记录类 `DEV-LIVE`、只覆盖 `tool: bash` 与一条后台命令形状。§8 其余约束（ask 子树一律拒绝、`deny` 不可放宽、`allow` 不必再问）只有单元与装配测试，没有活证据。
 - **host 如何呈现 deny 文案未核实**：本章只说 reason 作为工具结果错误文本被模型看到，依据是 `admission-port.mjs:694-697` 的注释与 `:696-697` 的返回值形状；宿主渲染层（`tools/pre-execute` 返回 deny 后的展示）未读，读者应查宿主 pin `0.2.0-rc.2` @ `639ed01539` 的 pipeline 实现。
 - **`vnext` 只作为真实路径的一部分出现**：`packages/runtime/src/plugin/vnext/...` 是仓库里的实际路径，锚点必须逐字引用；本章正文没有把它当作产品名使用，产品名一律写 Team mode。
 - **未覆盖的实现细节**：`completeAsk` 中 Alpha.6 案件产出器（`alpha6-ask-case.mjs`）的资格四问与 leg 写入未逐行核对，本章只按 `packages/runtime/src/plugin/vnext/alpha6-ask-case.mjs:92-99` 的声明引用其存在与条件；`approved-ask-receipt` 的签名与消费语义归 27（执行面）。

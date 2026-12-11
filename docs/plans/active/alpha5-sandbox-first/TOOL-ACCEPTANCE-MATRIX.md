@@ -1275,3 +1275,19 @@ read-before-write 契约**拒掉，该拒绝属于原生工具、**不属于** T
    矩阵的逐工具等级不受影响：它记的是准入面，不是 OS profile 的来源。
 4. **未验证**：本 lane 没有活的一次性批准消费证据（无真实浏览器会话、无真实 `team_shell_task` 调用）；
    `team_shell_task` 也不在 `docs/design/27-execution-plane.md` 的逐工具清单里。
+
+### 1.8.15 CORRECTION（§1.8.14 第 4 条的更新；只追加，不改 §1.8.0–§1.8.14 的任何字符）
+
+> 2026-12-11 晚，同一分支 `feat/pty-percall-20261211`（draft PR #903）。本节只更新 §1.8.14 第 4 条
+> 的「未验证」一句，不改等级、`V@B`、数字或名册读数。
+
+1. **已有一条活的端到端，仍不构成候选证据。** `tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs`
+   在启动的 Host（pin `639ed01539`）上让真实 Member 走完：未授权必拒 → 一次性允许 → 同 correlation 重放必拒
+   → 后台长任务 → 常驻 `bash` → `list`/`read`/`kill`。两次启动 6/6 case 一致通过，证据目录
+   `dev/agent-workflow/evidence/a5sf-shell-task-live/`（README §1–§5、`runs/boot01|02`）。记录类为 `DEV-LIVE`，
+   模型是脚本化的，只覆盖 `tool: bash` 与一条后台命令形状；**没有**真实浏览器会话。
+2. **它同时改掉了一处实现：`kill` 先打断再关闭。** 实测里 `sleep 600; printf … > sentinel` 在被 `kill`
+   的一刻写出了哨兵——交互式 shell 忽略 `SIGTERM`，只关会话会让它继续跑命令列表的剩余部分。
+   现在 `kill` 先向前台进程组递 `SIGINT` 再关闭（`packages/runtime/team-services/src/shell-task.ts:386`，
+   单测顺序断言 `packages/runtime/test/shell-task.test.ts:414`）。
+3. **仍然未验证**：`team_shell_task` 的逐工具验收等级不由本节改判；§1.8.14 第 1–3 条原样成立。
