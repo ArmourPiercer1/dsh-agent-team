@@ -87,6 +87,11 @@ const PRESET_ID = 'a5sf-governed-member'
 const BP_ANCHOR_ID = 'team.a5sf.br.anchor'
 const BP_MAIN_ID = 'team.a5sf.br.main'
 const TARGET_FILE = 'browser-ask-target.txt'
+// A shell-class WRITE grant's unit is an existing DIRECTORY, not a file: the OS
+// profile is compiled from writable ROOTS, so a file locator would grant
+// nothing or its whole parent. The ask lives on the directory (2026-12-11,
+// review round 2); single-file precision belongs to the fs tool lane.
+const GRANT_DIR = 'browser-ask-grant'
 const PORT_FILE = join(EVIDENCE, 'serve.json')
 const STOP_FILE = join(EVIDENCE, 'STOP')
 
@@ -146,7 +151,7 @@ function anchorBlueprintYaml() {
  * under test can therefore only come from the TOOL lane.
  */
 function mainBlueprintYaml({ workspace }) {
-  const target = join(workspace, TARGET_FILE)
+  const target = join(workspace, GRANT_DIR)
   const doc = {
     schemaVersion: 5,
     blueprintId: BP_MAIN_ID,
@@ -316,7 +321,7 @@ function guiSteps(n) {
   const ask = [
     `[team-root-work] Run a shell-task lifecycle check. Create the team from blueprint ${BP_MAIN_ID} with preset ${PRESET_ID}, using this initial task, and do the steps IN ORDER, one tool call at a time.`,
     ``,
-    `1) team_delegate with async=false, delegationTemplateId 'worker', label 'k-${n}', and EXACTLY this prompt: "Call team_request_control once with kind 'leader-approval', requestToken '${correlation}', actionName '${actionName}', toolName 'team_shell_task', summary 'one long silent command'; then report your instanceId and the requestId."`,
+    `1) team_delegate with async=false, delegationTemplateId 'worker', label 'k-${n}', and EXACTLY this prompt: "Call team_request_control once with kind 'leader-approval', requestToken '${correlation}', actionName '${actionName}', toolName 'team_shell_task', tool 'bash', payload command 'sleep 120; printf FG_DONE > ${sentinelPath}', payload workdir '${held.workspace}', scope locator '${held.target}' access 'write', summary 'one long silent command'; then report your instanceId and the requestId."`,
     `2) team_list_pending_controls, then team_resolve_control decision 'allow' note 'approved once'.`,
     `3) team_follow_up (async=false) on that instance with EXACTLY: "Do these in order, one tool call at a time, and report each raw result verbatim: (a) call team_shell_task with tool 'bash', payload command 'sleep 120; printf FG_DONE > ${sentinelPath}', payload workdir '${held.workspace}', scope locator '${held.target}' access 'write', reason 'one long silent command', approvalCorrelation '${correlation}', requestToken 'br-k${n}-1'; report the taskId. (b) wait about 5 seconds, then call team_shell_task action 'list' and report the task status. (c) call team_shell_task action 'read' on that taskId with requestToken 'br-k${n}-read' and report the status field. (d) call team_shell_task action 'list' AGAIN and report the status (it must still be running). (e) call team_shell_task action 'kill' on that taskId with reason 'the check ends it', requestToken 'br-k${n}-kill' and report the raw result. (f) call team_shell_task action 'list' once more and report the status AND whether exitStatus is present."`,
     `4) Report each raw result in order, then say whether ${sentinelPath} exists.`,
@@ -363,6 +368,12 @@ function verify(n) {
   if (request !== undefined) {
     if (request.payload.actionName !== actionName) problems.push(`request actionName=${JSON.stringify(request.payload.actionName)} != ${actionName}`)
     if (request.payload.toolName !== 'team_shell_task') problems.push(`request toolName=${JSON.stringify(request.payload.toolName)} != team_shell_task`)
+    // The allow must be BOUND: a row without `operationFingerprint` is an
+    // unbound allow that no shell task may spend (APPROVAL_SCOPE_UNBOUND).
+    const fingerprint = request.payload.operationFingerprint
+    if (typeof fingerprint !== 'string' || !fingerprint.startsWith('sha256:')) {
+      problems.push(`request operationFingerprint=${JSON.stringify(fingerprint)} is not a sha256: binding`)
+    }
   }
   const allows = rows.filter((r) => r.type === 'control-decision-recorded'
     && r.payload.decision === 'allow'
@@ -377,7 +388,7 @@ function verify(n) {
     && r.payload.decision === 'deny'
     && r.payload.correlation === correlation)
   if (denied.length !== 0) problems.push(`${denied.length} deny decision(s) on ${correlation}`)
-  log(`VERIFY n=${n} world=${held.world} requestId=${request?.payload.requestId ?? '<none>'} allow=${allows.length} consumed=${consumed.length} ledgerRows=${rows.length}`)
+  log(`VERIFY n=${n} world=${held.world} requestId=${request?.payload.requestId ?? '<none>'} fingerprint=${String(request?.payload.operationFingerprint ?? '<none>')} allow=${allows.length} consumed=${consumed.length} ledgerRows=${rows.length}`)
   if (problems.length > 0) {
     for (const problem of problems) log(`VERIFY FAILED: ${problem}`)
     throw new Error(`durable chain for ${correlation} is incomplete`)
@@ -428,10 +439,12 @@ async function bootOnce({ serve }) {
       world = await harness.createWorld({ line: LINE, u6Fs: { rows: [] } })
       log(`world=${world.id} home=${world.home}`)
       mkdirSync(join(world.home, 'blueprints'), { recursive: true })
-      const target = join(world.workspaceDir, TARGET_FILE)
-      // The granted locator MUST exist: the registry derives the task cwd from
-      // it with `statSync`, so a missing locator would name a file as a cwd.
-      writeFileSync(target, '', 'utf8')
+      const grantDir = join(world.workspaceDir, GRANT_DIR)
+      // The granted locator MUST exist AND be a DIRECTORY: the registry derives
+      // the task cwd from it with `statSync` and the write-unit guard refuses a
+      // non-directory before the allow is consumed.
+      mkdirSync(grantDir, { recursive: true })
+      writeFileSync(join(grantDir, TARGET_FILE), '', 'utf8')
       const anchor = anchorBlueprintYaml()
       writeFileSync(join(world.home, 'blueprints', 'anchor.yaml'), anchor)
       writeFileSync(join(world.home, 'blueprints', 'main.yaml'), mainBlueprintYaml({ workspace: world.workspaceDir }))
@@ -445,7 +458,8 @@ async function bootOnce({ serve }) {
     const launch = `${origin}/?token=${encodeURIComponent(world.token)}`
     writeFileSync(PORT_FILE, JSON.stringify({
       runDir, world: world.id, home: world.home, workspace: world.workspaceDir,
-      target: join(world.workspaceDir, TARGET_FILE),
+      target: join(world.workspaceDir, GRANT_DIR),
+      targetFile: join(world.workspaceDir, GRANT_DIR, TARGET_FILE),
       port: bootInfo.port, origin, launch: redactLaunchToken(launch), tokenHostOnly: world.token,
       logPath: bootInfo.logPath, startedAt: new Date().toISOString(),
     }, null, 2) + '\n')

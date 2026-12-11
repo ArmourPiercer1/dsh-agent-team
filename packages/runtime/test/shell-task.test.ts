@@ -109,7 +109,7 @@ function operation(): FakeOperation {
   }
 }
 
-function fakeSurface(options: { readonly spawnError?: Error; readonly residentSessionId?: string; readonly writeRoot?: string | null } = {}): FakeSurface {
+function fakeSurface(options: { readonly spawnError?: Error; readonly residentSessionId?: string; readonly writeRoot?: string | null; readonly mode?: 'read-only' | 'workspace-write' | 'danger-full-access' } = {}): FakeSurface {
   const spawns: SpawnCall[] = []
   const sends: SendCall[] = []
   const kills: KillCall[] = []
@@ -126,7 +126,7 @@ function fakeSurface(options: { readonly spawnError?: Error; readonly residentSe
       return {
         sessionId: options.residentSessionId ?? `task-session-${++sequence}`,
         writeRoot: options.writeRoot === undefined ? request.cwd : options.writeRoot,
-        mode: 'workspace-write',
+        mode: options.mode ?? 'workspace-write',
       }
     },
     startSend(owner, sessionId, request) {
@@ -228,7 +228,7 @@ interface SetupOptions {
   readonly owner?: unknown
   /** `null` = deliberately leave the adapter unwired. */
   readonly approve?: ShellTaskApprove | null
-  readonly surfaceOptions?: { readonly spawnError?: Error; readonly residentSessionId?: string; readonly writeRoot?: string | null }
+  readonly surfaceOptions?: { readonly spawnError?: Error; readonly residentSessionId?: string; readonly writeRoot?: string | null; readonly mode?: 'read-only' | 'workspace-write' | 'danger-full-access' }
   readonly terminals?: ShellTaskTerminalSurface
   readonly revisionNow?: () => string
 }
@@ -819,5 +819,181 @@ describe('compiled-lane approval · exactly one ask → allow move', () => {
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('APPROVAL_SCOPE_UNBOUND')
+  })
+})
+
+// --- what a WRITE grant may name (2026-12-11, found in review) ----------------
+//
+// A shell task's OS profile is compiled from writable ROOTS: the deepest
+// declared root that CONTAINS the task cwd. A file locator therefore has two
+// possible outcomes and both are wrong — with nothing allowed the shell starts
+// read-only and the approved write dies `EROFS` while the run still reports
+// `running`; with the parent allowed the approval for ONE file makes the WHOLE
+// directory writable. A write grant must name an existing directory, and the
+// compiled profile must actually cover it.
+
+describe('shell-task · a write grant is a writable ROOT, checked before anything is spent', () => {
+  it('refuses a FILE locator on the write axis before the authority is consulted', async () => {
+    const { fixture: base, fake, calls, run } = setup()
+    const result = await run({ scope: { locator: base.askLocator, access: 'write' } })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_LOCATOR_NOT_A_ROOT')
+    // Nothing was burnt: no allow consumed, no PTY spawned.
+    expect(calls).toHaveLength(0)
+    expect(fake.spawns).toHaveLength(0)
+  })
+
+  it('refuses a not-yet-existing path on the write axis (a file cannot be a root)', async () => {
+    const { fixture: base, calls, run } = setup()
+    const result = await run({ scope: { locator: join(base.root, 'ghost', 'nope.txt'), access: 'write' } })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_LOCATOR_NOT_A_ROOT')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses when the compiled profile cannot write the granted directory, and kills the domain', async () => {
+    const { fixture: base, fake, calls, registry, run } = setup({ surfaceOptions: { writeRoot: null } })
+    const writeLane = {
+      ...base.lane,
+      // The ask axis is the WRITE lane here: the whole point of the grant.
+      write: { mode: 'restricted' as const, allow: [], ask: [base.root], deny: [] },
+    }
+    const result = await run({ lane: writeLane, scope: { locator: base.root, access: 'write' } })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_WRITE_ROOT_UNAVAILABLE')
+    // The allow WAS consumed (the authority ran) but no command was sent and the
+    // half-built domain was killed — a task nobody can write is never `running`.
+    expect(calls).toHaveLength(1)
+    expect(fake.sends).toHaveLength(0)
+    expect(fake.kills).toHaveLength(1)
+    expect(registry.list()).toHaveLength(0)
+  })
+
+  it('refuses when the deployment clamps the profile to read-only', async () => {
+    const { fixture: base, run } = setup({ surfaceOptions: { mode: 'read-only' } })
+    const writeLane = {
+      ...base.lane,
+      write: { mode: 'restricted' as const, allow: [], ask: [base.root], deny: [] },
+    }
+    const result = await run({ lane: writeLane, scope: { locator: base.root, access: 'write' } })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_WRITE_ROOT_UNAVAILABLE')
+  })
+
+  it('accepts a directory grant whose compiled root covers it', async () => {
+    const { fixture: base, fake, run } = setup()
+    const writeLane = {
+      ...base.lane,
+      write: { mode: 'restricted' as const, allow: [], ask: [base.root], deny: [] },
+    }
+    const result = await run({ lane: writeLane, scope: { locator: base.root, access: 'write' } })
+    accepted(result)
+    expect(result.cwd).toBe(base.root)
+    expect(fake.spawns).toHaveLength(1)
+  })
+})
+
+// --- a caller's kill owns the final status, in EVERY watcher path -------------
+//
+// The first fix only covered the orderly `sessionStatus.kind === 'exited'`
+// path. The watcher also writes `failed` from two CATCH paths — a `done` that
+// REJECTS and a `startSend` that throws — and both can fire WHILE the stop is
+// in flight, because `closeTask` awaits SIGINT + close before it writes
+// `killed`. `setStatus` is first-writer-wins, so the watcher's `failed` won and
+// `kill` answered `true` while `list` said `failed`.
+
+describe('shell-task · a stop in flight wins the label in every watcher path', () => {
+  /** A surface whose stop is HELD OPEN so a test can interleave a watcher failure. */
+  function gatedSurface(options: { readonly throwOnSecondSend?: boolean } = {}): {
+    readonly surface: ShellTaskTerminalSurface
+    readonly fake: FakeSurface
+    readonly calls: { value: number }
+    readonly release: () => void
+    readonly stopped: Promise<void>
+  } {
+    const fake = fakeSurface()
+    let release: () => void = () => undefined
+    let markStopped: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const stopped = new Promise<void>((resolve) => { markStopped = resolve })
+    const calls = { value: 0 }
+    const surface: ShellTaskTerminalSurface = {
+      spawnTaskDomain: (owner, request, lane) => fake.surface.spawnTaskDomain(owner, request, lane),
+      startSend(owner, sessionId, request) {
+        calls.value += 1
+        if (options.throwOnSecondSend === true && calls.value >= 2) {
+          throw new Error('the task session is gone')
+        }
+        return fake.surface.startSend(owner, sessionId, request)
+      },
+      read: (owner, sessionId, request) => fake.surface.read(owner, sessionId, request),
+      signal: async (owner, sessionId, signal) => {
+        markStopped()
+        await gate
+        return fake.surface.signal!(owner, sessionId, signal)
+      },
+      kill: async (owner, sessionId, reason) => {
+        await gate
+        return fake.surface.kill(owner, sessionId, reason)
+      },
+      killTask: async (owner, sessionId, reason) => {
+        await gate
+        return fake.surface.killTask!(owner, sessionId, reason)
+      },
+    }
+    return { surface, fake, calls, release, stopped }
+  }
+
+  it('a `done` rejection during a stop does not overwrite `killed`', async () => {
+    const { surface, fake, release, stopped } = gatedSurface()
+    const { registry, run } = setup({ terminals: surface })
+    const result = await run()
+    accepted(result)
+    const killing = registry.kill(result.taskId, 'caller stop')
+    await stopped
+    // The session rejecting IS the stop we asked for; the watcher must not call
+    // it a failed command.
+    fake.operations[0]?.crash(new Error('session closed by the stop'))
+    await flush()
+    release()
+    expect(await killing).toBe(true)
+    const [record] = registry.list()
+    expect(record?.status).toBe('killed')
+    expect(record?.exitStatus).toBeUndefined()
+  })
+
+  it('a `startSend` throw during a stop does not overwrite `killed`', async () => {
+    const { surface, release, stopped, calls, fake } = gatedSurface({ throwOnSecondSend: true })
+    const { registry, run } = setup({ terminals: surface })
+    const result = await run()
+    accepted(result)
+    // The watcher is parked on `done`; a "still running" report sends it past
+    // the closing check into its 150 ms pause. The stop then begins WHILE the
+    // watcher sleeps, so its next send is the one that throws.
+    fake.operations[0]?.settle({ sessionStatus: { kind: 'running' } })
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    const killing = registry.kill(result.taskId, 'caller stop')
+    await stopped
+    await until(() => calls.value >= 2, 2000)
+    release()
+    expect(await killing).toBe(true)
+    const [record] = registry.list()
+    expect(record?.status).toBe('killed')
+    expect(record?.exitStatus).toBeUndefined()
+  })
+})
+
+describe('shell-task · an exited session keeps its scrollback', () => {
+  it('records lastOutput when the PTY exits before the marker is read', async () => {
+    const { registry, run, fake } = setup()
+    fake.state.readText = 'printed something'
+    const result = await run()
+    accepted(result)
+    fake.operations[0]?.settle({ sessionStatus: { kind: 'exited', exitCode: 0 } })
+    await until(() => registry.list()[0]?.status !== 'running', 2000)
+    const [record] = registry.list()
+    expect(record?.status).toBe('completed')
+    expect(record?.lastOutput).toBe('printed something')
+    expect(registry.read(result.taskId).text).toBe('printed something')
   })
 })

@@ -61,6 +61,19 @@ export const SHELL_TASK_REFUSAL_CODES = [
   'SHELL_TASK_LANE_MISMATCH',
   /** The asked locator is not an absolute path, so it names no task root. */
   'SHELL_TASK_LOCATOR_UNBOUND',
+  /**
+   * A WRITE grant named a FILE (or a nonexistent path), which the OS profile
+   * cannot express: the sandbox confines writes to one writable ROOT, so a
+   * file locator would either grant nothing (read-only shell, the approved
+   * write dies `EROFS`) or the whole parent directory (a widened grant).
+   */
+  'SHELL_TASK_LOCATOR_NOT_A_ROOT',
+  /**
+   * The approved lane's compiled profile does not actually make the granted
+   * directory writable (defence in depth: the spawn answered a null/read-only
+   * write root). The task domain is killed instead of reporting `running`.
+   */
+  'SHELL_TASK_WRITE_ROOT_UNAVAILABLE',
   /** The registry has no live runtime Agent to spawn the PTY as. */
   'SHELL_TASK_OWNER_UNBOUND',
   /** The governed PTY face refused the task domain spawn. */
@@ -523,6 +536,11 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
       try {
         settled = await operation.done
       } catch {
+        // A stop in flight owns the status (see `closeTask`): the session
+        // rejecting WHILE we stop it is the stop, not a failed command. The
+        // caller's `kill` writes `killed`; labelling this `failed` here would
+        // win the first-writer race and report a fabricated outcome.
+        if (closing.has(taskId)) return
         setStatus(taskId, 'failed')
         return
       }
@@ -533,7 +551,14 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
       if (closing.has(taskId)) return
       if (settled.sessionStatus.kind === 'exited') {
         const exitCode = settled.sessionStatus.exitCode
-        setStatus(taskId, exitCode === 0 ? 'completed' : 'failed', { exitStatus: exitCode })
+        // The command may have printed through its own END marker and exited
+        // before the polling tick read it. Keep the scrollback so a later
+        // `read` does not answer `''` for a task that clearly printed.
+        const exitedText = latestText(sessionId)
+        setStatus(taskId, exitCode === 0 ? 'completed' : 'failed', {
+          exitStatus: exitCode,
+          ...(exitedText === undefined || exitedText === '' ? {} : { lastOutput: exitedText }),
+        })
         return
       }
       const text = latestText(sessionId)
@@ -560,6 +585,9 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
         // An empty, unsubmitted send is the face's own "observe again".
         operation = options.terminals.startSend(liveOwner, sessionId, { text: '', submit: false })
       } catch {
+        // Same ownership rule as above: a session that dies BECAUSE the caller
+        // is stopping it must not be reported as a failed command.
+        if (closing.has(taskId)) return
         setStatus(taskId, 'failed')
         return
       }
@@ -614,6 +642,33 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
           }
         }
         expectRevision()
+        // WHAT A WRITE GRANT CAN NAME (2026-12-11, found in review). The task's
+        // OS profile is compiled from writable ROOTS: `narrowSandboxPolicy`
+        // picks the DEEPEST declared root that CONTAINS the task cwd
+        // (`terminal-pty.ts:280-320`). A file locator therefore has exactly two
+        // possible outcomes and both are wrong — with `allow: []` the shell
+        // starts read-only and the approved write dies `EROFS` while the run
+        // still answers `running`; with the parent `allow`ed the approval for
+        // ONE file makes the WHOLE directory writable. Neither is a one-shot
+        // grant, so a write grant must name an existing DIRECTORY. Refused
+        // BEFORE the allow is consumed, so nothing is burnt.
+        if (request.scope.access === 'write') {
+          let isDirectory = false
+          try {
+            isDirectory = statSync(request.scope.locator).isDirectory()
+          } catch {
+            isDirectory = false
+          }
+          if (!isDirectory) {
+            return {
+              ok: false,
+              code: 'SHELL_TASK_LOCATOR_NOT_A_ROOT',
+              detail: `'${request.scope.locator}' is not an existing directory; a shell write grant is a writable ROOT, `
+                + 'so a file or a not-yet-existing path cannot be granted one-shot — request the directory that contains it '
+                + '(single-file writes are the file tools\' lane, not the shell task lane)',
+            }
+          }
+        }
         // ONE-SHOT: the injected adapter consults the existing authority exactly
         // once. A refusal happens BEFORE anything is spawned.
         let approval: ApprovalTakeoverResult
@@ -684,6 +739,24 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
             ok: false,
             code: 'SHELL_TASK_SPAWN_REFUSED',
             detail: 'the governed PTY face returned the resident session id for a task domain; refusing to send the command there',
+          }
+        }
+
+        if (request.scope.access === 'write') {
+          // Defence in depth: the approval moved this ONE locator from `ask` to
+          // `allow`, so the deepest containing root must be the granted
+          // directory itself. If the compiled profile disagrees, the allow is
+          // already spent — but a task that CANNOT perform the approved write
+          // must never be reported as `running`.
+          if (spawned.writeRoot === null || spawned.mode === 'read-only' || !coversLocator(spawned.writeRoot, request.scope.locator)) {
+            await options.terminals.kill(liveOwner, spawned.sessionId, 'the compiled profile cannot write the granted root').catch(() => false)
+            return {
+              ok: false,
+              code: 'SHELL_TASK_WRITE_ROOT_UNAVAILABLE',
+              detail: `the compiled task profile cannot write '${request.scope.locator}' `
+                + `(writeRoot=${spawned.writeRoot === null ? 'null' : `'${spawned.writeRoot}'`}, mode=${spawned.mode}); `
+                + 'the one-shot allow was consumed and no command was sent',
+            }
           }
         }
 

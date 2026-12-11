@@ -1,20 +1,20 @@
 {
-  "at": "2026-12-11T10:10:03.323Z",
+  "at": "2026-12-11T13:19:56.487Z",
   "teardown": {
     "host": {
       "wasRunning": true,
-      "pid": 78,
+      "pid": 79,
       "killed": true,
       "portFree": true
     },
-    "homeDeleted": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T10-09-50Z",
+    "homeDeleted": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-19-41Z",
     "releasedPorts": [
       3181,
       3491,
       3181
     ],
     "killedPids": [
-      78
+      79
     ],
     "notes": []
   },

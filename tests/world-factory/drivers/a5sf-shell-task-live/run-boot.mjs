@@ -95,10 +95,23 @@ const MK_M2 = 'A5SF_ST_MEMBER_TWO'
 const DONE_L1 = 'A5SF_ST_L1_DONE'
 const DONE_M1 = 'A5SF_ST_M1_DONE'
 const DONE_M2 = 'A5SF_ST_M2_DONE'
+/**
+ * The granted locator is a DIRECTORY, not a file (2026-12-11, review round 2):
+ * the task's OS profile is compiled from writable ROOTS, so a file locator can
+ * only be granted nothing (a read-only shell, the approved write dies `EROFS`)
+ * or its whole parent directory (a widened grant). The registry refuses a
+ * non-directory write locator with `SHELL_TASK_LOCATOR_NOT_A_ROOT`.
+ */
+const GRANT_DIR = 'ask-grant'
 const TARGET_FILE = 'ask-target.txt'
 const TASK_TEXT = 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR'
 const BG_MARKER = 'A5SF_ST_BACKGROUND_MARKER'
 const BG_SENTINEL = 'bg-sentinel.txt'
+// The task must PRINT while it is still alive, so "the caller can see its long
+// task" is measured against the task's own bytes rather than against the echo of
+// the text the harness typed (that echo carries the settlement markers and is
+// deliberately filtered out of caller-facing output).
+const BG_RUNNING = 'A5SF_ST_BACKGROUND_RUNNING'
 const RESIDENT_TEXT = 'A5SF_ST_RESIDENT_ALIVE'
 
 const CORR1 = 'a5sf-st-corr-allow-once'
@@ -204,7 +217,7 @@ function lane(allow, ask = []) {
  * promoted to allow).
  */
 function mainBlueprintYaml({ workspace }) {
-  const target = join(workspace, TARGET_FILE)
+  const target = join(workspace, GRANT_DIR)
   const doc = {
     schemaVersion: 5,
     blueprintId: BP_MAIN_ID,
@@ -414,8 +427,14 @@ const firstMatch = (text, re) => {
  * request also contains it inside the tool RESULT, so a substring test
  * anywhere would replay the Member script on the Leader — measured).
  */
-function makeDecide({ workspace, targetPath, probe }) {
+function makeDecide({ workspace, grantDir, targetPath, probe }) {
   const call = (id, name, args) => ({ kind: 'tool-call', toolCalls: [{ id, name, arguments: args }] })
+  // The ONE foreground tuple the member asks for and then runs. The durable
+  // request records a fingerprint of EXACTLY this tuple (tool + payload + the
+  // access axis and locator), so the request and the run must spell it the same.
+  const foregroundPayload = { command: `printf '${TASK_TEXT}' > '${targetPath}'; cat '${targetPath}'` }
+  const backgroundPayload = { command: `printf '${BG_RUNNING}\\n'; sleep 600; printf '${BG_MARKER}' > '${BG_SENTINEL}'`, run_in_background: true }
+  const grantScope = { locator: grantDir, access: 'write' }
   const bashCall = (id, command, description) => call(id, 'bash', { command, description, workdir: workspace })
   const shellTask = (id, extra) => call(id, 'team_shell_task', {
     rootSessionId: TEAM_ROOT,
@@ -442,8 +461,8 @@ function makeDecide({ workspace, targetPath, probe }) {
       if (selfId === null) return { kind: 'text', content: `${DONE_M1} NO_INSTANCE_ID ${String(lastToolResultText(req)).slice(0, 300)}` }
       if (!seen.has(CALL_PRE)) {
         return shellTask(CALL_PRE, {
-          payload: { command: `printf '${TASK_TEXT}' > '${TARGET_FILE}'; cat '${TARGET_FILE}'` },
-          scope: { locator: targetPath, access: 'write' },
+          payload: foregroundPayload,
+          scope: grantScope,
           approvalCorrelation: CORR1,
         })
       }
@@ -459,6 +478,13 @@ function makeDecide({ workspace, targetPath, probe }) {
           // the earlier driver passed because it hardcoded the hub's defaults.
           actionName: 'write-once-live-target',
           toolName: 'team_shell_task',
+          // The request itself declares the EXECUTION TUPLE: the tool, its exact
+          // payload and the ONE scope. The row's `operationFingerprint` is
+          // computed from it, and the run must declare the same tuple or be
+          // refused `APPROVAL_SCOPE_MISMATCH` (2026-12-11, review round 2).
+          tool: 'bash',
+          payload: foregroundPayload,
+          scope: grantScope,
           summary: 'one foreground shell task on the asked locator',
         })
       }
@@ -470,6 +496,9 @@ function makeDecide({ workspace, targetPath, probe }) {
           targetInstanceId: selfId,
           actionName: 'write-once-live-target-bg',
           toolName: 'team_shell_task',
+          tool: 'bash',
+          payload: backgroundPayload,
+          scope: grantScope,
           summary: 'one background shell task on the asked locator',
         })
       }
@@ -486,8 +515,8 @@ function makeDecide({ workspace, targetPath, probe }) {
       }
       if (!seen.has(CALL_RUN1)) {
         return shellTask(CALL_RUN1, {
-          payload: { command: `printf '${TASK_TEXT}' > '${TARGET_FILE}'; cat '${TARGET_FILE}'` },
-          scope: { locator: targetPath, access: 'write' },
+          payload: foregroundPayload,
+          scope: grantScope,
           approvalCorrelation: CORR1,
         })
       }
@@ -495,8 +524,11 @@ function makeDecide({ workspace, targetPath, probe }) {
       const task1 = firstMatch(run1Text, /"taskId"\s*:\s*"([^"]+)"/u)
       if (!seen.has(CALL_RUN1B)) {
         return shellTask(CALL_RUN1B, {
-          payload: { command: `printf 'SECOND_RUN_MUST_NOT_HAPPEN' > '${TARGET_FILE}'` },
-          scope: { locator: targetPath, access: 'write' },
+          // A REPLAY must declare the same tuple: a DIFFERENT tuple is refused
+          // earlier and for a different reason (`APPROVAL_SCOPE_MISMATCH`), so
+          // the one-shot consumption would stay unmeasured.
+          payload: foregroundPayload,
+          scope: grantScope,
           approvalCorrelation: CORR1,
         })
       }
@@ -507,8 +539,8 @@ function makeDecide({ workspace, targetPath, probe }) {
           // and a background writer would race it. It writes a sentinel in the
           // workspace instead, so "did the sleep actually block?" stays
           // measurable below.
-          payload: { command: `sleep 600; printf '${BG_MARKER}' > '${BG_SENTINEL}'`, run_in_background: true },
-          scope: { locator: targetPath, access: 'write' },
+          payload: backgroundPayload,
+          scope: grantScope,
           approvalCorrelation: CORR2,
         })
       }
@@ -516,7 +548,7 @@ function makeDecide({ workspace, targetPath, probe }) {
         // The result being answered here is the run-2 result, so its id is the
         // background task the caller must list, read and kill.
         if (probe.task2 === undefined) probe.task2 = firstMatch(lastToolResultText(req), /"taskId"\s*:\s*"([^"]+)"/u)
-        probe.bgSentinelEarly = existsSync(join(workspace, BG_SENTINEL))
+        probe.bgSentinelEarly = existsSync(join(grantDir, BG_SENTINEL))
         return bashCall(CALL_RESIDENT, `printf '${RESIDENT_TEXT}'`, 'Prove the resident shell still answers while a task runs')
       }
       if (!seen.has(CALL_TASKS)) {
@@ -540,7 +572,7 @@ function makeDecide({ workspace, targetPath, probe }) {
         })
       }
       const killText = lastToolResultText(req)
-      probe.bgSentinelLate = existsSync(join(workspace, BG_SENTINEL))
+      probe.bgSentinelLate = existsSync(join(grantDir, BG_SENTINEL))
       return { kind: 'text', content: `${DONE_M2} task1=${String(task1)} task2=${String(probe.task2)} killed=${killText.includes('"killed":true') ? 'true' : 'false'}` }
     }
 
@@ -842,13 +874,21 @@ function judgeBackground({ run2, list, read, kill, resident, sentinel }) {
       { id: 'listed-status-running', ok: bg?.status === 'running', detail: `status=${String(bg?.status)}` },
       {
         id: 'read-through-caller',
-        ok: String(read.result?.text ?? '').includes('sleep 600') && String(read.result?.text ?? '').includes('"status":"running"'),
-        detail: 'the caller read the RUNNING task and saw its command on the task terminal',
+        // The task prints BEFORE its long command, so this is the task's own
+        // bytes on its own terminal — not the echo of the typed wrapper (that
+        // echo carries the settlement markers and is filtered out on purpose).
+        ok: String(read.result?.text ?? '').includes(BG_RUNNING) && String(read.result?.text ?? '').includes('"status":"running"'),
+        detail: 'the caller read the RUNNING task and saw the bytes it had already printed',
+      },
+      {
+        id: 'read-keeps-harness-internals-out',
+        ok: String(read.result?.text ?? '').includes('__DSH_TEAM_SHELL_TASK') === false,
+        detail: 'the caller-facing read carries no settlement marker from the wrapper',
       },
       {
         id: 'long-command-still-blocked',
         ok: sentinel?.early === false && sentinel?.late === false,
-        detail: `sentinel before the kill=${String(sentinel?.early)} after=${String(sentinel?.late)}; a blocked 'sleep 600' never reaches its next command`,
+        detail: `sentinel in the task cwd before the kill=${String(sentinel?.early)} after=${String(sentinel?.late)}; a blocked 'sleep 600' never reaches its next command`,
       },
       { id: 'killed', ok: killRecord?.killed === true, detail: `killed=${String(killRecord?.killed)}` },
     ],
@@ -999,9 +1039,11 @@ async function bootOnce({ index, head, grant, layer }) {
       log(`[boot${String(index)}] world=${world.id} home=${world.home}`)
       mkdirSync(join(world.home, 'blueprints'), { recursive: true })
       const workspace = world.workspaceDir
-      const targetPath = join(workspace, TARGET_FILE)
-      // The granted locator MUST exist: the registry derives the task cwd from
-      // it with `statSync` and a missing locator would name a file as a cwd.
+      const grantDir = join(workspace, GRANT_DIR)
+      const targetPath = join(grantDir, TARGET_FILE)
+      // The granted locator MUST exist AND be a directory: the OS profile is
+      // compiled from writable roots, so a file locator is refused outright.
+      mkdirSync(grantDir, { recursive: true })
       writeFileSync(targetPath, '', 'utf8')
       const anchor = anchorBlueprintYaml()
       writeFileSync(join(world.home, 'blueprints', 'anchor.yaml'), anchor)
@@ -1009,7 +1051,7 @@ async function bootOnce({ index, head, grant, layer }) {
       world.u6Fs.rows.push(...rows)
       log(`[boot${String(index)}] rows: ${rows.map((r) => r.id).join(',')}`)
 
-      const decide = makeDecide({ workspace, targetPath, probe })
+      const decide = makeDecide({ workspace, grantDir, targetPath, probe })
       // The observability row validates this file at apply time (see p6t6Directive).
       writeFileSync(
         join(world.home, 'p6t6-directive.json'),
@@ -1024,7 +1066,7 @@ async function bootOnce({ index, head, grant, layer }) {
     abortStage = 'composition'
     paths = {
       workspace: world.workspaceDir,
-      target: join(world.workspaceDir, TARGET_FILE),
+      target: join(world.workspaceDir, GRANT_DIR, TARGET_FILE),
       sink: join(world.home, 'a5sf-consult.jsonl'),
     }
     log(`[boot${String(index)}] BOOTED port=${bootInfo.port} log=${bootInfo.logPath}`)

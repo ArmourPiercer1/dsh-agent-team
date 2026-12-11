@@ -5,7 +5,7 @@
  * thing the milestone exists to make impossible — producing a plan that is not the census population.
  * So the laws pinned here are:
  *   - the root set is DERIVED from the root `vitest.config.ts` through the collection authority
- *     (`test-catalog.mjs`) and named with M3's `rootOf`, and it equals the 11 roots / 624 files this
+ *     (`test-catalog.mjs`) and named with M3's `rootOf`, and it equals the 11 roots / 628 files this
  *     population reports after the A0/A1 cut (a PIN on the population: a new census root reds this
  *     test on purpose, the same way `--max-uncollected 41` refuses growth). Round 80 removed the
  *     `packages/tools/a5p5-tools` root: every file under it was retired by the cut, so the root has
@@ -106,7 +106,7 @@ test('deriveRoots: the root set is the 11 roots the current census population re
     'packages/testkit',
     'packages/tools',
   ])
-  // 624 = the population the derived root set yields: the retired families' files are gone, so the
+  // 628 = the population the derived root set yields: the retired families' files are gone, so the
   // derivation, the population baseline and the census plan must all name the same count.
   // 599 -> 601 on 2026-11-27 (round 127): the pin was stale, not wrong when written — rounds 122/123
   // added two collected suites under `packages/*/test/**/*.test.ts`
@@ -126,7 +126,13 @@ test('deriveRoots: the root set is the 11 roots the current census population re
   // r185-member-ask-wire, r193-boot-orphan-adopt; under packages/domain — a1-member-ask-control;
   // under packages/remote — r173-remote-plugin-activation-codes; under packages/testkit —
   // round130-skill-contract. Root count is unchanged: all 23 land in roots that already existed.
-  assert.equal(derived.file_count, 624)
+  // 624 -> 628 on 2026-12-11 (PR #903, per-call PTY lane): pure growth, 0 removed. The review act is
+  // naming all four: under packages/runtime — pty-per-tool-lane (the binding lane that now reaches the
+  // OS profile), shell-task (one permit, one shell task), shell-task-hub (the hub's task surface);
+  // under packages/tools — team-shell-task (the tool that spends the permit). Root count is unchanged:
+  // all four land in roots that already existed. `dev/ci/census-population-baseline.json` is
+  // regenerated in the same commit (`--accept-population-change`, reason recorded there).
+  assert.equal(derived.file_count, 628)
   assert.match(derived.catalog_digest, /^sha256:[0-9a-f]{64}$/)
 })
 
@@ -706,7 +712,7 @@ test('cli: --self-test stays green', () => {
 test('F-02: each plan root carries a sorted file list, its count and a recomputable digest', () => {
   const roots = deriveRoots()
   assert.equal(roots.ok, true)
-  assert.equal(roots.file_count, 624)
+  assert.equal(roots.file_count, 628)
   for (const r of roots.roots) {
     assert.equal(r.files_expected.length, r.file_count)
     assert.equal(r.files, r.file_count)
@@ -750,11 +756,11 @@ test('F-02 CLI: --write-population-baseline writes a reviewed artifact and a tok
     assert.match(noReason.stderr, /POPULATION_BASELINE_REASON_MISSING/)
     const r = cli(['--write-population-baseline', '--accept-population-change', 'test: population unchanged; record review metadata', '--accepted-by', 'test-owner', '--out', out])
     assert.equal(r.status, 0, r.out)
-    assert.match(r.stdout, /DSH-CENSUS-POPULATION-BASELINE written=ok roots=11 files=624/)
+    assert.match(r.stdout, /DSH-CENSUS-POPULATION-BASELINE written=ok roots=11 files=628/)
     const body = JSON.parse(readFileSync(out, 'utf8'))
     assert.equal(body.schema, 'census-population-baseline/1')
     assert.equal(body.rows.length, 11)
-    assert.equal(body.file_count, 624)
+    assert.equal(body.file_count, 628)
     assert.equal(body.accepted_reason, 'test: population unchanged; record review metadata')
     assert.equal(body.accepted_by, 'test-owner')
     assert.match(body.generated_at, /^\d{4}-\d{2}-\d{2}T/)

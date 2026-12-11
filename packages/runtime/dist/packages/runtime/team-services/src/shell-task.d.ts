@@ -37,7 +37,7 @@ import type { ApprovalTakeoverResult, AskApprovalAuthority } from '../../member-
 import type { EffectiveIoPolicy, PathRuleSet } from '../../member-io-policy/src/types.js';
 import type { PtySandboxMode } from './terminal-pty.js';
 /** Closed refusal vocabulary of the shell-task registry. */
-export declare const SHELL_TASK_REFUSAL_CODES: readonly ["SHELL_TASK_TOOL_UNSUPPORTED", "SHELL_TASK_PAYLOAD_INVALID", "SHELL_TASK_APPROVAL_UNWIRED", "SHELL_TASK_APPROVAL_REFUSED", "SHELL_TASK_APPROVAL_FAILED", "SHELL_TASK_LANE_MISMATCH", "SHELL_TASK_LOCATOR_UNBOUND", "SHELL_TASK_OWNER_UNBOUND", "SHELL_TASK_SPAWN_REFUSED", "SHELL_TASK_SEND_REFUSED", "SHELL_TASK_UNKNOWN", "SHELL_TASK_DISPOSED"];
+export declare const SHELL_TASK_REFUSAL_CODES: readonly ["SHELL_TASK_TOOL_UNSUPPORTED", "SHELL_TASK_PAYLOAD_INVALID", "SHELL_TASK_APPROVAL_UNWIRED", "SHELL_TASK_APPROVAL_REFUSED", "SHELL_TASK_APPROVAL_FAILED", "SHELL_TASK_LANE_MISMATCH", "SHELL_TASK_LOCATOR_UNBOUND", "SHELL_TASK_LOCATOR_NOT_A_ROOT", "SHELL_TASK_WRITE_ROOT_UNAVAILABLE", "SHELL_TASK_OWNER_UNBOUND", "SHELL_TASK_SPAWN_REFUSED", "SHELL_TASK_SEND_REFUSED", "SHELL_TASK_UNKNOWN", "SHELL_TASK_DISPOSED"];
 export type ShellTaskRefusalCode = (typeof SHELL_TASK_REFUSAL_CODES)[number];
 /** The typed refusal every registry operation raises (never a bare `Error`). */
 export declare class ShellTaskRefusal extends Error {

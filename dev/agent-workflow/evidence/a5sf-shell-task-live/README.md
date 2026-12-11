@@ -23,9 +23,9 @@ node tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs --boots 2
 | 端口 | 实例 3181、mock 3491（`:3080` 未触碰） |
 | 记录类 | `DEV-LIVE`；`candidateClaimEligibility.eligible=false`（不是候选证据） |
 | 宿主树 | 运行前后 `git status --porcelain` 均为空 |
-| 脚本模型请求 | 每次启动 23 个 |
+| 脚本模型请求 | 每次启动 25 个 |
 
-两次启动的 `verdicts.json` 逐子句一致：`preApproval` 6 子句、`oneShot` 9、`background` 9、`admission` 7、`resident` 6。
+两次启动的 `verdicts.json` 逐子句一致：`preApproval` 6 子句、`oneShot` 9、`background` 10、`admission` 7、`resident` 6。
 
 回合编排（全部经产品工具，不经测试探针）：
 
@@ -37,10 +37,10 @@ node tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs --boots 2
 
 | case | 判据（子句 id） |
 | --- | --- |
-| `st:pre-approval-refused` | 结果非错误、`task.ok=false`、`code=APPROVAL_DENIED`、无 `taskId`、定位文件在批准前为零字节 |
+| `st:pre-approval-refused` | 结果非错误、`task.ok=false`、`code=APPROVAL_DENIED`、无 `taskId`、授权目录里的目标文件在批准前为零字节 |
 | `st:one-shot-allow-runs-once` | 运行成功、`taskId`/`cwd` 落地、定位文件恰为任务字节、重放 `APPROVAL_ALREADY_CONSUMED`、重放不写盘 |
 | `st:task-domain-not-resident` | 任务 `sessionId=pty-2` ≠ 成员常驻 `session-team-child-…`，且注册表登记的就是它 |
-| `st:background-task-isolated` | 任务 `running`、域是新的、常驻 bash 在任务存活期间仍应答、`list` 里能看到它、`read` 读到命令、`kill` 为真、长命令不死后继续 |
+| `st:background-task-isolated` | 任务 `running`、域是新的、常驻 bash 在任务存活期间仍应答、`list` 里能看到它、`read` 读到任务**自己已打印的字节**且不含包装标记、`kill` 为真、长命令不死后继续 |
 | `st:caller-controls-task` | `list` 的记录 `memberIdentity` 全部等于调用方实例，无外域记录 |
 | `st:resident-shell-unaffected` | 任务前后两次普通 `bash` 返回同样的 marker 字节，任务输出不进入常驻会话 |
 
@@ -100,16 +100,29 @@ APPROVAL_DENIED  the existing approval authority refused (no-request)
 
 根因是 `guardOperation` 按**完整 scope 身份**匹配耐久行（root + subject + `actionName` + `toolName` + correlation + fingerprint，`packages/runtime/control/service.ts:1719`），而 `team_request_control` 强制调用方自报 `actionName`（`packages/tools/src/tools.ts:1035`）。用缺省值去凑一行由别人命名的记录，等于要求成员猜内部常量。
 
-修复把"scope 从哪来"这件事正过来：工具层按 correlation（= 申请时的 `requestToken`）读回该成员的耐久请求行，把它的 `actionName` / `toolName` / `operationFingerprint` 逐字交给 hub（`packages/tools/src/tools.ts:1756` 的 `resolveShellTaskApprovalScope`，读的是 `readControlState` 的无锁快照——只作报告，不作授权），hub 原样装进 scope（`packages/runtime/team-services/src/shell-task-hub.ts:229`）。没有单一行匹配时才回落到缺省，此时权威自己的 `no-request` 照样生效，fail-closed 不变。
+修复把"scope 从哪来"这件事正过来：工具层按 correlation（= 申请时的 `requestToken`）读回该成员的耐久请求行，把它的 `actionName` / `toolName` / `operationFingerprint` 逐字交给 hub（`packages/tools/src/tools.ts:1925` 的 `resolveShellTaskApprovalScope`，读的是 `readControlState` 的无锁快照——只作报告，不作授权），hub 原样装进 scope（`packages/runtime/team-services/src/shell-task-hub.ts:229`）。没有单一行匹配时才回落到缺省，此时权威自己的 `no-request` 照样生效，fail-closed 不变。
 
 同一处还有第二个名字空间冲突：耐久行里的 `toolName` 是成员要调的工具（`team_shell_task`），而这个 lane 的编译绑定是 `bash`，takeover 的"scope 的工具名必须等于 lane 绑定"会误拒。现在它接受**绑定名或真正花掉这张 allow 的工具名**（`packages/runtime/team-services/src/install.ts:738` 声明后者），第三个名字仍是 `APPROVAL_SCOPE_MISMATCH`。
 
 本轮两次启动把 driver 的请求名改成成员自然命名后再跑（`--boots 2`），结果仍是 `RESULT PASS (2/2 boots)`、6/6 case，即"耐久行决定 scope"在活链路上成立；`pre-approval-refused` 同时仍绿，说明未获批仍然被拒。单测钉子：`packages/runtime/test/shell-task-hub.test.ts:151`（scope 逐字取耐久行）、`packages/tools/test/team-shell-task.test.ts:170`（按 correlation 解析，含歧义不猜）、`packages/runtime/test/shell-task.test.ts:695`（consuming tool 名）。
 
+## 8. 审查第二轮（2026-12-11）：按新契约重测，并补上两条读数
+
+第一轮实现被判 BLOCK 的四个必修项里，两项改变了**被测契约**（写授权单位、allow 绑定），一项只改内部（kill/failed 竞态），一项是对外披露（读轴）。所以本轮**必须重跑**，而不是重述；`--boots 2` 在新契约下重跑的结果是 `RESULT PASS (2/2 boots)`、6/6 case、五组判据全 PROVEN（`preApproval` 6 / `oneShot` 9 / `background` 10 / `admission` 7 / `resident` 6 子句），每次启动 25 个脚本模型请求。
+
+**驱动为契约改了什么**：蓝图里 `bash` 的 `write` lane 的 ask 从文件（`ask-target.txt`）改成**目录**（`ask-grant/`），setup 会 `mkdirSync` 它并把目标文件放在里面；成员的三条请求行（`pre`/`req1`/`req2`）与两次运行都逐字声明同一个执行元组（`tool: 'bash'` + 精确 `payload` + `scope: {locator: <目录>, access: 'write'}`），重放 `run1b` 用的是与 `run1` **逐字相同**的元组——否则重放会先撞 `APPROVAL_SCOPE_MISMATCH`，一次性消费就测不到了。实测读数因此变成：运行成功且 `cwd === writeRoot === 授权目录`、`mode: workspace-write`；重放 `APPROVAL_ALREADY_CONSUMED`；未获批的第一次调用 `APPROVAL_DENIED`（no-request）。
+
+**补上的两条读数**（第一轮测不到或测得不对）：
+
+1. **"调用方看得见自己的长任务"原来测的是回显**。包装命令把结算标记写在同一行，`withoutWrapper` 按标记过滤整行，调用方因此读不到自己命令的回显——第一轮那条 `read` 判据在旧包装下偶然通过，在新包装下必然失败。现在后台命令**先打印自己的字节再长睡**（`printf 'A5SF_ST_BACKGROUND_RUNNING\n'; sleep 600; …`），判据改成"`read` 读到任务自己已打印的字节且 `status=running`"，并新增 `read-keeps-harness-internals-out`：调用方看到的文本里不得出现包装标记（`__DSH_TEAM_SHELL_TASK`）。这是把"可见"落到任务**自己的输出**上，而不是落到 harness 输入的回显上。
+2. **长命令"没跑到下一句"原来验的是一个错的路径**。任务的 cwd 现在是授权目录，哨兵文件也落在授权目录里；旧驱动仍在 workspace 根上找它，于是 `before=false after=false` 恒真、判据空转。现在哨兵与任务在同一个 cwd 里，`kill` 前后的两次读数才有意义（仍为 `false/false`，但这次是**真的**没跑到）。
+
+**没变的两条披露**：要求 4 的负半（策略修订 ⇒ 旧任务域被换掉并抛 `PTY_POLICY_STALE`）仍未实测；`world-B-doubleprime-disjoint-lane-is-read-only` 仍是 DISCLOSED LIMIT。
+
 ## 证据边界
 
 - 模型是脚本化的（`packages/tools/harness/mock-deepseek.mjs`），所以"模型会按这五步走"不是本证据的结论；被测的是工具链在给定调用序列下的行为。
-- 只覆盖 `tool: bash`、一个授权定位文件、一条后台命令形状（`sleep 600; …`）。其他工具、其他命令形状未测。
+- 只覆盖 `tool: bash`、一个授权**目录**（目标文件在它里面）、一条后台命令形状（`printf …; sleep 600; …`）。其他工具、其他命令形状未测。
 - 策略版本变更（`PTY_POLICY_STALE`）之后旧任务域的回收**未测**；本 lane 全程同一 revision。
 - `guard-facts.json` 为空是设计使然（中心审批走 Control consult），但这也意味着本证据不能用来断言"fs/subprocess 守卫看见过这次调用"。
 - 图形界面蓝图创作、真实浏览器 E2E 不在本 lane：蓝图由驱动预置并经宿主行 `blueprintSource`/`blueprintDir` 挂载。

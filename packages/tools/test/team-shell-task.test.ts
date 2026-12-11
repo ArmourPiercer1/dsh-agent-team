@@ -24,7 +24,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { createTeamTools } from '../src/index.js'
+import { createTeamTools, shellTaskFingerprint } from '../src/index.js'
 import type { TeamShellTaskPort, TeamShellTaskRecordView, TeamToolsResult } from '../src/types.js'
 
 const ROOT = 'team-root-shell-task'
@@ -100,6 +100,22 @@ function build(
 }
 
 const base = { rootSessionId: ROOT, requestToken: 'token-1', action: 'run' } as const
+
+/**
+ * The canonical fingerprint of `echo x` on `/tmp/granted` (write axis) with no
+ * workdir / background flag / timeout — the exact tuple the tests below declare.
+ * Computed by the SAME exported helper the tool uses, so a change to the
+ * fingerprint's constitution updates its fixtures instead of silently drifting.
+ */
+const FINGERPRINT_OF_ECHO_X = shellTaskFingerprint({
+  tool: 'bash',
+  command: 'echo x',
+  locator: '/tmp/granted',
+  access: 'write',
+  workdir: null,
+  runInBackground: null,
+  timeoutMs: null,
+})
 
 describe('team_shell_task — the one-shot per-call shell task entry', () => {
   it('registers exactly ONCE in the closed team tool set', () => {
@@ -184,7 +200,7 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
               actionName: 'write-once-browser-target',
               toolName: 'team_shell_task',
               correlation: 'ask-42',
-              operationFingerprint: 'sha256:feed',
+              operationFingerprint: FINGERPRINT_OF_ECHO_X,
             },
             // A different Member's row with the same correlation must never bind.
             {
@@ -212,7 +228,7 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
     expect(captured.calls[0]?.args['approvalScope']).toEqual({
       actionName: 'write-once-browser-target',
       toolName: 'team_shell_task',
-      operationFingerprint: 'sha256:feed',
+      operationFingerprint: FINGERPRINT_OF_ECHO_X,
     })
   })
 
@@ -267,5 +283,224 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
     const killed = await world.run({ ...base, action: 'kill', taskId: 'shell-task-1', reason: 'stuck' })
     expect((killed as { killed?: boolean }).killed).toBe(true)
     expect(captured.calls[2]).toMatchObject({ op: 'kill', args: { memberInstanceId: MEMBER, taskId: 'shell-task-1', reason: 'stuck' } })
+  })
+})
+
+// --- the allow is bound to what was approved (2026-12-11, found in review) ----
+//
+// The last-mile guard matches a durable request by its full scope identity and
+// TREATS "both fingerprints absent" AS A MATCH. A row with no fingerprint is
+// therefore an allow for ANY resource, and a row with another execution's
+// fingerprint was never checked at all — a Member could file one request, have
+// it allowed, and spend it on a different locator / command / timeout. The tool
+// closes both halves itself, before the port is touched.
+
+describe('team_shell_task · the one-shot allow is fingerprint-bound', () => {
+  it('refuses a durable allow that carries no fingerprint (unbound)', async () => {
+    const captured: Captured = { calls: [] }
+    const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {
+      async readControlState() {
+        return {
+          requests: [{
+            requestId: 'ctrl-unbound',
+            rootSessionId: ROOT,
+            kind: 'leader-approval',
+            subject: { kind: 'instance', instanceId: MEMBER },
+            targetInstanceId: MEMBER,
+            actionName: 'needs-anything',
+            toolName: 'bash',
+            correlation: 'ask-unbound',
+          }],
+        }
+      },
+    })
+    const result = await world.run({
+      ...base,
+      tool: 'bash',
+      payload: { command: 'echo x' },
+      scope: { locator: '/tmp/granted', access: 'write' },
+      reason: 'why',
+      approvalCorrelation: 'ask-unbound',
+    })
+    expect(result.status).toBe('rejected')
+    expect((result as { code?: string }).code).toBe('APPROVAL_SCOPE_UNBOUND')
+    expect(captured.calls).toHaveLength(0)
+  })
+
+  it('refuses an allow granted for a DIFFERENT execution effect (mismatch)', async () => {
+    const captured: Captured = { calls: [] }
+    const otherEffect = shellTaskFingerprint({
+      tool: 'bash',
+      command: 'echo x',
+      locator: '/tmp/other-dir',
+      access: 'write',
+      workdir: null,
+      runInBackground: null,
+      timeoutMs: null,
+    })
+    const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {
+      async readControlState() {
+        return {
+          requests: [{
+            requestId: 'ctrl-other',
+            rootSessionId: ROOT,
+            kind: 'leader-approval',
+            subject: { kind: 'instance', instanceId: MEMBER },
+            targetInstanceId: MEMBER,
+            actionName: 'approved-elsewhere',
+            toolName: 'bash',
+            correlation: 'ask-other',
+            operationFingerprint: otherEffect,
+          }],
+        }
+      },
+    })
+    const result = await world.run({
+      ...base,
+      tool: 'bash',
+      payload: { command: 'echo x' },
+      scope: { locator: '/tmp/granted', access: 'write' },
+      reason: 'why',
+      approvalCorrelation: 'ask-other',
+    })
+    expect(result.status).toBe('rejected')
+    expect((result as { code?: string }).code).toBe('APPROVAL_SCOPE_MISMATCH')
+    expect(captured.calls).toHaveLength(0)
+  })
+
+  it('a different command, workdir, background flag or timeout is a different approval', async () => {
+    const captured: Captured = { calls: [] }
+    const approved = shellTaskFingerprint({
+      tool: 'bash',
+      command: 'echo x',
+      locator: '/tmp/granted',
+      access: 'write',
+      workdir: null,
+      runInBackground: null,
+      timeoutMs: null,
+    })
+    const variants = [
+      { command: 'echo y', run_in_background: undefined, timeoutMs: undefined, workdir: undefined },
+      { command: 'echo x', run_in_background: true, timeoutMs: undefined, workdir: undefined },
+      { command: 'echo x', run_in_background: undefined, timeoutMs: 5000, workdir: undefined },
+      { command: 'echo x', run_in_background: undefined, timeoutMs: undefined, workdir: '.' },
+    ]
+    for (const variant of variants) {
+      const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {
+        async readControlState() {
+          return {
+            requests: [{
+              requestId: 'ctrl-a',
+              rootSessionId: ROOT,
+              kind: 'leader-approval',
+              subject: { kind: 'instance', instanceId: MEMBER },
+              targetInstanceId: MEMBER,
+              actionName: 'approved-once',
+              toolName: 'bash',
+              correlation: 'ask-a',
+              operationFingerprint: approved,
+            }],
+          }
+        },
+      })
+      const payload: Record<string, unknown> = { command: variant.command }
+      if (variant.run_in_background !== undefined) payload['run_in_background'] = variant.run_in_background
+      if (variant.timeoutMs !== undefined) payload['timeoutMs'] = variant.timeoutMs
+      if (variant.workdir !== undefined) payload['workdir'] = variant.workdir
+      const result = await world.run({
+        ...base,
+        tool: 'bash',
+        payload,
+        scope: { locator: '/tmp/granted', access: 'write' },
+        reason: 'why',
+        approvalCorrelation: 'ask-a',
+      })
+      expect((result as { code?: string }).code).toBe('APPROVAL_SCOPE_MISMATCH')
+    }
+    expect(captured.calls).toHaveLength(0)
+  })
+})
+
+describe('team_request_control · the request records the execution tuple', () => {
+  function buildRequest(captured: { args?: Record<string, unknown> }) {
+    const set = createTeamTools({
+      teamRuntime: {} as never,
+      controlService: {
+        async requestControl(args: Record<string, unknown>) {
+          captured.args = args
+          return { requestId: 'ctrl-1', ...args }
+        },
+      } as never,
+      messaging: {} as never,
+      activity: {} as never,
+      async resolveCaller() {
+        return { caller: { kind: 'instance', instanceId: MEMBER }, rootSessionId: ROOT }
+      },
+    })
+    const tool = set.tools.find((candidate) => candidate.name === 'team_request_control')
+    if (tool === undefined) throw new Error('team_request_control is not registered')
+    return async (args: Record<string, unknown>) =>
+      await tool.execute(args, { callId: 'call-1', name: '', arguments: {}, agent: { id: 'session-x' } })
+  }
+
+  const requestBase = {
+    rootSessionId: ROOT,
+    requestToken: 'token-req-1',
+    kind: 'leader-approval',
+    targetInstanceId: MEMBER,
+    actionName: 'write-one-target',
+    summary: 'please allow one write',
+  } as const
+
+  it('computes the fingerprint from tool + payload + scope and records it', async () => {
+    const captured: { args?: Record<string, unknown> } = {}
+    const execute = buildRequest(captured)
+    const result = await execute({
+      ...requestBase,
+      tool: 'bash',
+      payload: { command: 'printf hi', run_in_background: true },
+      scope: { locator: '/tmp/granted', access: 'write' },
+    })
+    const expected = shellTaskFingerprint({
+      tool: 'bash',
+      command: 'printf hi',
+      locator: '/tmp/granted',
+      access: 'write',
+      workdir: null,
+      runInBackground: true,
+      timeoutMs: null,
+    })
+    expect(captured.args?.['operationFingerprint']).toBe(expected)
+    expect(captured.args?.['correlation']).toBe('token-req-1')
+    expect(result['binding']).toBe('scope-bound')
+    expect(result['operationFingerprint']).toBe(expected)
+  })
+
+  it('a request without the execution tuple is explicitly UNBOUND, not a wildcard', async () => {
+    const captured: { args?: Record<string, unknown> } = {}
+    const execute = buildRequest(captured)
+    const result = await execute(requestBase)
+    expect(captured.args).not.toHaveProperty('operationFingerprint')
+    expect(result['binding']).toContain('unbound')
+  })
+
+  it('refuses a PARTIAL execution tuple before the control plane is called', async () => {
+    const captured: { args?: Record<string, unknown> } = {}
+    const execute = buildRequest(captured)
+    const partial = await execute({ ...requestBase, tool: 'bash' })
+    expect(partial.status).toBe('rejected')
+    expect(String((partial as { message?: string }).message)).toContain('all-or-none')
+
+    const relative = await execute({
+      ...requestBase,
+      tool: 'bash',
+      payload: { command: 'echo x' },
+      scope: { locator: 'relative/path', access: 'write' },
+    })
+    expect(relative.status).toBe('rejected')
+    // A relative locator is an argument fault; the message names the field.
+    expect((relative as { code?: string }).code).toBe('TEAM_TOOL_BAD_ARGUMENTS')
+    expect(String((relative as { message?: string }).message)).toContain('absolute')
+    expect(captured.args).toBeUndefined()
   })
 })

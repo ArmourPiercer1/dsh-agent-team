@@ -60,7 +60,7 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 ## 5. 已知边界（不夸大）
 
 - **PTY 的写轴是单根**：一个 shell 只有一个可写根（包含其 cwd 的那条声明根），其余路径只读；lane 里没有根包含 cwd 时 shell 直接只读。要在一个不相交的根里写，必须开一个 **cwd 在该根内的新终端**。这不是缺陷，是"单次权限申请必须落在独立沙箱终端"的直接理由（见 §6）。三次实测见 §4（A / B' / B''）。
-- **PTY 不声明读轴**：`narrowSandboxPolicy` 只编写轴与模式，OS 无法完整遮蔽读。读轴的独立可配置性在 `fs` Provider 路径上成立，在 PTY 上**不声明**（`terminal-pty.ts` 文件头同此）。
+- **PTY 不声明读轴**：`narrowSandboxPolicy` 只编写轴与模式，OS 无法完整遮蔽读。读轴的独立可配置性在 `fs` Provider 路径上成立，在 PTY 上**不声明**（`terminal-pty.ts` 文件头同此；披露正本见 `docs/design/25-single-call-permission.md` §8）。
 - **网络轴只到 provider**：本机 Landlock ABI v7 的 network 探测报未强制，所以 deny 只在探测为已强制时成立。
 
 ## 6. 单次 PTY 权限申请：已实现的形状
@@ -99,6 +99,18 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 - `resolveAskClassOnCompiledLane` 的两个已知限制仍是限制：`ask` subtree 的子路径被拒（`APPROVAL_SCOPE_UNBOUND`），`deny` 永不可解锁（`APPROVAL_CANNOT_WIDEN`）。
 - 要求 4 的**负半**（修订变化时必须换终端并抛 `PTY_POLICY_STALE`，见 `packages/runtime/team-services/src/terminal-pty.ts:635`，码表在 `:71`）没有本轮实测：现有证据只覆盖"修订不变则复用"。
 - 任务终端的 spawn 仍走第 99 轮的过程权威闸；`ShellTaskRunRefused.code` 是 `string`（`APPROVAL_*` 原样透出），这两点是有意保留的披露，不是遗漏。
+
+## 8. 审查第二轮（2026-12-11）：四个必修项与落地
+
+第一轮实现被 review 判 BLOCK，四项必修与两项应修在本轮落定。这一节记录**裁决**而不只是补丁：每一项都改变了对外行为，所以逐条写明"为什么是这个形状"。
+
+- **MF-1 单文件写授权在本机制下不可成立**：OS 档案只有一个可写 ROOT（`terminal-pty.ts:286-320` 取包含任务 cwd 的最深声明根），一个文件 locator 只有两种结局——什么都不授予（`ok:true, status:"running"` 背后是静默 `EROFS`），或把整个父目录授予。因此 shell 类写授权的**单位是一个已存在的目录**，两种失败形态各自显式拒绝：`SHELL_TASK_LOCATOR_NOT_A_ROOT`（`statSync` 非目录，在耐久 allow 被消费**之前**拒绝，`packages/runtime/team-services/src/shell-task.ts:645-672`）与 `SHELL_TASK_WRITE_ROOT_UNAVAILABLE`（spawn 之后断言 writeRoot 非空、模式非只读、且覆盖 locator，否则先 kill 再拒绝，`:746-760`）。**单文件读写精度的独立可配置性由 `fs` 工具 lane 交付**，不由 shell 假装交付；这条边界写进设计文档 §8，不留在计划里。
+- **MF-2 授权必须绑定到资源**：此前 `team_request_control` 不携带 locator，运行侧把"两边都没有"当成"匹配"，于是 allow 可被任意任务复用。现在一次 allow 由 `operationFingerprint` 绑定 = `sha256` over `[schema, tool, locator, access, workdir, runInBackground, timeoutMs, command]`（`packages/tools/src/tools.ts:1016-1046`）：请求侧全有或全无地声明 `tool`+`payload`+`scope` 并由共享解析器 `readShellTaskTuple`（`:1049`）算出指纹入行（`:1141-1195`），运行侧用**同一个解析器**重算（`:2082-2124`），无指纹 → `APPROVAL_SCOPE_UNBOUND`（`:2107`），指纹不同 → `APPROVAL_SCOPE_MISMATCH`（`:2117`）。散文（`reason`/`summary`）永不进指纹；声明值原样进入，比裁决更严而从不更松。
+- **MF-3 读轴在 shell 上只能是环境性（ambient）**：OS 层无法完整遮蔽读，所以本 lane 不为 shell 任务声明读轴，并把这条**披露**写进设计文档 `docs/design/25-single-call-permission.md` §8，而不是留一条"读轴也受控"的隐性暗示。读轴的每资源独立配置仍然成立，但在 `fs` lane 上。
+- **MF-4 `kill` 与 `failed` 的标签竞争**：watcher 的两条 catch 路径在调用方 `kill` 已经把状态写成 `killed` 之后仍会写 `failed`（首写者获胜，制造一个假结局）。修法是在两条路径都先查 `closing` 集合（`closing.add` 早于停止动作，`packages/runtime/team-services/src/shell-task.ts:543`、`:551`、`:590`），并把"这条竞态真的能红"做成受控测试（`packages/runtime/test/shell-task.test.ts` 的 `stop in flight` 组：先让第二次 send 挂起，再在 150 ms 轮询窗口内开始 kill，断言 `killed` 无 `exitStatus`）。
+- 两项应修：会话在 `exited` 结算时保留滚动缓冲（`:560`，让事后 `read` 不再对"明明打印过"的任务回答 `''`）；`APPROVAL_*` 的两种新拒绝码进入码表并在工具层原样透出。
+
+未在本轮解决的，仍是 §7 的两条：要求 4 的负半（策略修订 ⇒ 旧任务域被换掉、抛 `PTY_POLICY_STALE`）没有实测，`world-B-doubleprime-disjoint-lane-is-read-only` 保持 DISCLOSED LIMIT。
 
 ## 证据边界
 

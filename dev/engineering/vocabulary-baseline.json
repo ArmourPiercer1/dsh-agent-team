@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "2d83c1b0bfb7944934f71e6501570532449edc2b",
+  "generated_from": "361d6a1608678539f133bf7711b41a6309d4152a",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1365,7 +1365,7 @@
           "identifier": 21
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 19
+          "identifier": 18
         },
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 138,
@@ -2570,7 +2570,7 @@
         },
         "tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs": {
           "path": 1,
-          "identifier": 73,
+          "identifier": 74,
           "prose": 3
         },
         "tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake.mjs": {
@@ -4566,9 +4566,9 @@
       "totals": {
         "files": 110,
         "path": 16,
-        "identifier": 1497,
+        "identifier": 1485,
         "prose": 0,
-        "occurrences": 1513
+        "occurrences": 1501
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4590,7 +4590,7 @@
           "identifier": 102
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 24
+          "identifier": 12
         },
         "dev/ci/evidence-verbatim-grandfather.json": {
           "identifier": 137
@@ -4922,9 +4922,9 @@
       "totals": {
         "files": 185,
         "path": 40,
-        "identifier": 528,
+        "identifier": 527,
         "prose": 0,
-        "occurrences": 568
+        "occurrences": 567
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -4946,7 +4946,7 @@
           "identifier": 27
         },
         "dev/ci/census-population-baseline.json": {
-          "identifier": 2
+          "identifier": 1
         },
         "dev/ci/eb3-ci-manifest.json": {
           "identifier": 3
@@ -5915,6 +5915,16 @@
         "a5sf"
       ],
       "files": 2
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "the live driver's background task must print its own bytes while running (BG_RUNNING marker), so the a5sf identifier appears once more in the same file; no new file, no new marker kind",
+      "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 1
     }
   ]
 }

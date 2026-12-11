@@ -95,3 +95,28 @@ GUI 里新建团队：蓝图 `team.a5sf.br.main` + preset `a5sf-governed-member`
 - **`blueprint-fence`**：`OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8286=v5` → `L4938=v5, L8289=v5`。ADM-134 的断言在 `ad0dbd271` 里被改写（旧断言钉的是拒绝 `REALM_DECLARATION_INVALID`，per-tool 通道落地后同一臂改为断言"binding 的编译 lane = 交集"），这次改动在**第二个 v5 fixture 之上**净加三行，于是同一个字面量从 L8286 平移到 L8289（L4938 未动）。按既有先例**重录基线并写明理由**（文件头部 2026-12-11 条目），没有新身份：前后都是 22 文件 / 22 身份。
 - **`lint-identities`**：`error @typescript-eslint/no-unused-vars scripts/pty-percall-pertool-lane.mjs`——证据脚本自身的三个未使用变量（`CEILING_OTHER_TEXT` 与 B'/B'' 两个日志别名；该负例由 `ceilingOther.exists === false` 断言，不靠文本常量）。删除后重跑：`new 0`。
 - 重跑命令与判定行：`node scripts/ci-pr-gate.mjs --only blueprint-fence,lint-identities` → `DSH-CI-VERDICT pass pass=2 fail=0`。本地无 flag 全跑时 `install` / `typecheck` / `artifacts-at-head` 三条因本机 pnpm 11.28.5 与配置 11.7.0 不符而红——那是环境不符（同一原因使 CI 侧这三条为绿），不是本分支的产品红。
+
+## 9. 合并门：第三条红——census 人口基线（2026-12-11）
+
+- **症状**：`ci-integration` 的 `tinf-instruments` 腿（step 里是 `dispatch-tests --leg tinf-instruments` 与 `test-catalog`）红，三条断言：`deriveRoots: the root set is the 11 roots the current census population reports`、`F-02: each plan root carries a sorted file list…`、`F-02 CLI: --write-population-baseline…`。三条都断言同一个数：本仓的"census 人口"（根 `vitest.config.ts` 派生出的受测文件总数）。
+- **原因**：本分支新增四个测试文件（`packages/runtime/test/{pty-per-tool-lane,shell-task,shell-task-hub}.test.ts`、`packages/tools/test/team-shell-task.test.ts`），人口 624 → 628。人口**增长本身是允许的并会被报告**（`POPULATION_GREW`），但两处**被钉住的数**不会自己更新：`dev/ci/census-population-baseline.json`（生成物）与 `scripts/census-plan.test.mjs` 里的常量。
+- **修法（不是把红调绿，而是按规则重录）**：① `node scripts/census-plan.mjs --write-population-baseline --accepted-by armourpiercer1 --accept-population-change "<四个文件名 + 纯增长、无根增删、无等数量替换>"`——不带 reason 会被 `POPULATION_BASELINE_REASON_MISSING` 拒绝，理由即"复核行为"；② `scripts/census-plan.test.mjs` 的四处 `624` 改 `628`，并按该文件既有体例补一段"624 → 628 于 2026-12-11（PR #903）：纯增长、0 删除，复核行为 = 逐个点名这四个文件"。
+- **重跑**：`node --test scripts/census-plan.test.mjs` → **50/50 pass**；`A5SF_REQUIRE_PINNED_HOST=1 node scripts/dispatch-tests.mjs --run --leg tinf-instruments` 不再有 `✖`；`node scripts/test-catalog.mjs --max-uncollected 41 --max-excluded 7` → `tests=824 … refused=0 findings=0`。
+- **披露**：`accepted_by` 默认取本机 git `user.name`（本次为 `armourpiercer`），与基线里前一条的署名不一致，故显式传 `--accepted-by armourpiercer1` 对齐既有署名；这不是换人签字，是本机身份与仓库署名不一致。
+
+## 10. 审查第二轮（2026-12-11）：契约变了，§2/§5 的浏览器证据按新契约重述
+
+第一轮实现被判 BLOCK，其中两项改变了对外的**契约**，而不只是内部实现；这一节说明 §2/§5 的浏览器结论在新契约下**还成立什么、不再成立什么**，以及为什么 §1 的 GUI 指令被改写。
+
+**变的是什么。**
+
+1. **写授权的单位从"文件"变成"已存在的目录"**。OS 档案只有一个可写 ROOT（`terminal-pty.ts` 的 `narrowSandboxPolicy` 取包含任务 cwd 的最深声明根），文件 locator 只有两种结局：什么都不授予（`ok:true, status:"running"` 背后是静默 `EROFS`），或把整个父目录授予。于是本 driver 的 ask 落在 `browser-ask-grant/` 这个**目录**上（`GRANT_DIR`），目标文件在它里面；`run-boot.mjs` 的 setup 会 `mkdirSync` 该目录——目录必须**存在**，否则 `SHELL_TASK_LOCATOR_NOT_A_ROOT`（`packages/runtime/team-services/src/shell-task.ts:645-672`）在耐久 allow 被消费**之前**就拒绝。
+2. **一次 allow 必须绑定到执行元组**。`team_request_control` 现在必须**全有或全无**地声明 `tool` + `payload` + `scope`；请求行据此记录 `operationFingerprint`（`packages/tools/src/tools.ts:1016-1046`），运行侧用同一个解析器重算（`:2082-2124`）。缺指纹 → `APPROVAL_SCOPE_UNBOUND`，指纹不同 → `APPROVAL_SCOPE_MISMATCH`。
+
+**§1 的指令因此改了**：步骤 1 的 worker 提示词让 `team_request_control` 带上 `tool 'bash'`、sy 的 `payload command/workdir`、`scope locator '<held.target>' access 'write'`，且 `<held.target>` 现在是**目录**（`serve.json` 新增 `targetFile` 给文件级读数用）；步骤 2/3 的运行调用必须逐字重复同一元组，否则被 `APPROVAL_SCOPE_MISMATCH` 拒绝。`--verify N` 除了原有的"请求 → allow → 消费"三段，还断言请求行带 `sha256:` 前缀的 `operationFingerprint`——一条没有绑定的 allow 是**没人能花**的 allow。
+
+**§2/§5 的结论分两半。**
+
+- **仍然成立（且未被本轮改动触及）**：§2 的浏览器链路——GUI 里守住 `anchor.yaml` 后创建 `main.yaml` 蓝图、启动团队、Leader 委派、待批控制列表与 `allow` 决策的可见性；§5 的 `running → kill → killed`（无 `exitStatus`）判据。这些走的是产品既有的控制台/控制面路径，本轮没有改它们的输入。
+- **不再成立（必须按新契约重测才算数）**：§2/§5 里"worker 用文件 locator + 不带元组的请求跑通一次授权任务"这一步。在**当前**产品代码下，那条流程会被 `APPROVAL_SCOPE_UNBOUND` / `SHELL_TASK_LOCATOR_NOT_A_ROOT` 拒绝——这不是回归，是第二轮修掉的缺陷（一条无绑定的 allow 可被任意任务复用；一个文件 locator 会静默不写或放大授权）。
+- **测量现状（明确披露）**：本轮**没有**重新执行浏览器 GUI 流程；上面的驱动改动是新契约下的**可执行说明书**，真正的重测属于下一轮。因此本文件 §2/§5 的浏览器结论只覆盖"GUI 能创建蓝图、启动团队、看见控制流"，**不再**覆盖"一次单次授权任务在浏览器流程里跑通"——后者的端到端读数以 `dev/agent-workflow/evidence/a5sf-shell-task-live/README.md` 为准（脚本模型驱动、真实产品工具路径、新契约）。
