@@ -44,7 +44,7 @@
 | `a5p5-tools` | Alpha.5 PR5 lane barrel — search/shell arg parsing, effects, render, spill (DORMANT) | dormant | A | DELETE (wave 1) | 25 | 4653 |
 | `assembly-agent-bindings` | agent-bindings.mjs — 7,138 lines of production assembly (replaced, not split) | old-execution | B | REPLACE (wave 1) | 1 | 7138 |
 | `assembly-root` | root.ts — 5,243 lines of top-level Team assembly (replaced, not split) | old-execution | B | REPLACE (wave 1) | 1 | 5243 |
-| `central-tools-src` | Admission layer — guard consult, builtin deny, tool selector, tokens, native FS binding | central | KEEP | KEEP | 8 | 3432 |
+| `central-tools-src` | Admission layer — guard consult, builtin deny, tool selector, tokens, native FS binding | central | KEEP | KEEP | 9 | 3432 |
 | `central-control` | ControlService — the sole Grant/Stop authority (5 files, 10,526 lines) | central | KEEP | KEEP | 5 | 10526 |
 | `central-alpha6` | Alpha.6 — review routing, officer facts, wake intents (12 files, 3,362 lines) | central | KEEP | KEEP | 12 | 3362 |
 | `central-permission-algebra` | Permission algebra — canonical operation, resolver, coverage, approval routing (7 files) | central | KEEP | KEEP | 7 | 3289 |
@@ -537,11 +537,12 @@
 - **provider faces** `ctx.fs`
 - **delete with** —
 - **note** Not the old route: it is the layer the new route CALLS. guard/builtin-deny/tool-selector decide what is visible and callable, and native-fs-binding.ts is already the target provider shape (subclass the host provider, one lane decision, delegate to super).
-- **files** (8, 3432 lines)
+- **files** (9, 3432 lines)
   - `packages/tools/src/builtin-deny.ts`
   - `packages/tools/src/guard.ts`
   - `packages/tools/src/index.ts`
   - `packages/tools/src/native-fs-binding.ts`
+  - `packages/tools/src/node-min.d.ts`
   - `packages/tools/src/tokens.ts`
   - `packages/tools/src/tool-selector.ts`
   - `packages/tools/src/tools.ts`
