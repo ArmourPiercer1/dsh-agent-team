@@ -73,7 +73,7 @@ GUI 里新建团队：蓝图 `team.a5sf.br.main` + preset `a5sf-governed-member`
 
 耐久半边（`--verify 5` 的读数）：`VERIFY OK` —— `requestId=ctrl-0jfcxp50tfkvu61i4vjbv0d3`、`allow=1`、`consumed=1`、`ledgerRows=15`。allow 在 follow-up 里被消费（`control-allow-consumed` @ 10:57:07Z），而 `run` 的 scope 就是成员自己申请的那一行（`actionName`/`toolName` 逐字取自耐久行），这正是 §8 那条「耐久行才是 scope」规则的活证据。
 
-归档：`bug-kill-label/team_domain.json`、`bug-kill-label/member-session.jsonl`（成员会话 69 行，含全部原始 `tool/result`）。
+归档：`bug-kill-label/team_domain.json`、`bug-kill-label/DIGEST.md`（成员会话 69 行的**结论与摘要**：本次全部 8 次工具调用的入参与结果原文逐条摘录，含 `kill` 的 `killed:true` 与 `list` 的 `status:"killed"`；`*.jsonl` 原文按合并门的逐字产物规则不入库，留本地内容寻址库，`DIGEST.md` 首行给 `sha256`）。
 
 ## 6. 已知边界（明确不主张）
 
@@ -86,7 +86,8 @@ GUI 里新建团队：蓝图 `team.a5sf.br.main` + preset `a5sf-governed-member`
 
 - `browser/lifecycle-kill-labels.png`：第二轮成员的 (d)/(e) 原始结果与 §4 哨兵结论。
 - `browser/lifecycle-raw-results.png`：`(e) list after kill → status:"killed", no exitStatus` 的原文。
-- `run-ledger.jsonl`、`logs/`、`runs/boot-*`：lease、启动、teardown 记录；`host-tree-porcelain.txt` = `empty`（R1 未写宿主树）。
+- `DIGEST.md`、`logs/`、`runs/boot-*`：lease、启动、teardown 记录的**行索引与 digest**（原 `run-ledger.jsonl` 的 `sha256` 与逐行摘要，原文留本地内容寻址库）；`host-tree-porcelain.txt` = `empty`（R1 未写宿主树）。
+- 本轮新增的 `*.jsonl` 一律**不入库**：`scripts/eb3-evidence-guard.mjs` 把 2026-11-27 之后新增的逐字批量运行输出判红（`EVIDENCE_VERBATIM_ARTIFACT`），合并门 `ci-integration` 实测过这条红；按该规则的指引只提交结论/索引/digest。
 - `serve.json` 含 host-only bearer token（`tokenHostOnly`），**永不入库**；`STOP` 同样是本地产物。
 
 ## 8. 合并门：本分支引入的两条红及其清除（2026-12-11）

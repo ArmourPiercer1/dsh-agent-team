@@ -16,7 +16,7 @@ Date: 2026-12-11 · Operator: agent `web-e2e` · Worktree:
 | host log | `driver/logs/u5u5a5sfdev1-20261211T03-57-52Z/instance-port3181.log` |
 | runId | `e-browser-gui-2026-12-11T03-57-52-691Z` |
 | driver | `driver/boot-world.mjs` (this run's launcher, preserved beside its evidence) |
-| ledger | `run-ledger.jsonl` (DEV-LIVE intent + boot rows) |
+| ledger | `DIGEST.md` — the DEV-LIVE intent + boot rows as a digest+row index (the `*.jsonl` itself is not committed: post-2026-11-27 verbatim artifacts are refused by `eb3-evidence-guard`) |
 
 Boot line printed by the driver:
 

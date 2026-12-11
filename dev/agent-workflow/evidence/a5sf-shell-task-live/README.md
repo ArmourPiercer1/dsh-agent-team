@@ -80,7 +80,7 @@ long-command-still-blocked: sentinel before the kill=false after=true
 | `runs/boot0N/calls.json` | 驱动侧记录的调用/结果对 |
 | `runs/boot0N/guard-facts.json` | 本案为空，原因见 §2 |
 | `plan-patch.yml` | 组合出来的宿主层（无 World 的 plan 输出） |
-| `run-ledger.jsonl` | DEV-LIVE 记账（意图 + 每次启动） |
+| `DIGEST.md` | DEV-LIVE 记帐（意图 + 每次启动）的**行索引与 digest**；原 `run-ledger.jsonl` 按逐字产物规则不入库（`sha256` 在文件首行） |
 | `host-tree-porcelain.txt` | `empty` |
 
 ## 6. 两处实现事实（读代码得到，不是本次跑出来的）
