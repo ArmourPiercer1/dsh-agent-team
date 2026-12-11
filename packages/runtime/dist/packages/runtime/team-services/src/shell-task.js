@@ -181,12 +181,36 @@ function finishedAt(text, marker) {
         return undefined;
     return { exitCode: Number(digits) };
 }
-/** Drop the wrapper's own lines from caller-facing output. */
+/**
+ * Drop the wrapper's own text from caller-facing output WITHOUT dropping the
+ * command's own bytes.
+ *
+ * The END marker is appended on the same physical line as the command's last
+ * output when the command does not end in a newline (`printf hi` scrolls back as
+ * `hi<END>:0`), so filtering whole lines would delete exactly the bytes the
+ * caller asked for. The shell's ECHO of our wrapper also contains both markers;
+ * that line is the only one whose markers are quoted source, and it is dropped
+ * whole. Everything else is trimmed at the marker boundary, so the command's
+ * last bytes survive and the status digits never do.
+ */
 function withoutWrapper(text, marker) {
-    return text
-        .split('\n')
-        .filter((line) => !line.includes(marker.start) && !line.includes(marker.end))
-        .join('\n');
+    const kept = [];
+    for (const line of text.split('\n')) {
+        const start = line.indexOf(marker.start);
+        const end = line.indexOf(marker.end);
+        if (start >= 0 && end >= 0)
+            continue; // the shell's echo of the wrapper line
+        if (end >= 0) {
+            const prefix = line.slice(0, end);
+            if (prefix !== '')
+                kept.push(prefix);
+            continue;
+        }
+        if (start >= 0)
+            continue; // the printed START line
+        kept.push(line);
+    }
+    return kept.join('\n');
 }
 const pause = (ms) => new Promise((resolve) => { const timer = setTimeout(resolve, ms); timer.unref?.(); });
 /**
@@ -306,11 +330,21 @@ export function createShellTaskRegistry(options) {
         }
         catch (error) {
             closing.delete(taskId);
+            // A task-scoped stop that FAULTS must not leave the caller with a record
+            // that only ever answers `running`: the plain kill is the same face's
+            // session-wide terminate, so try it before reporting the refusal. The
+            // record stays `running` on a double fault — the command may still be
+            // alive, the watcher keeps observing it, and a later `kill` retries —
+            // rather than claiming `killed` or a fabricated `failed`.
+            await Promise.resolve(options.terminals.kill(liveOwner, record.sessionId, why)).catch(() => false);
             throw refuseFromError('SHELL_TASK_SPAWN_REFUSED', error);
         }
         setStatus(taskId, 'killed');
         closing.delete(taskId);
-        return true;
+        // The watcher may have settled the task DURING the stop (`setStatus` refuses
+        // to overwrite a terminal status). Answer what actually landed: a `true` here
+        // would claim a kill that did not happen.
+        return records.get(taskId)?.status === 'killed';
     };
     /** The live scrollback of ONE task session, or `undefined` when unreadable. */
     const latestText = (sessionId) => {
@@ -551,12 +585,20 @@ export function createShellTaskRegistry(options) {
                     // directory itself. If the compiled profile disagrees, the allow is
                     // already spent — but a task that CANNOT perform the approved write
                     // must never be reported as `running`.
-                    if (spawned.writeRoot === null || spawned.mode === 'read-only' || !coversLocator(spawned.writeRoot, request.scope.locator)) {
+                    // Both halves are checked: the deepest containing root must be able to
+                    // write the granted locator AND the directory the task actually starts
+                    // in (a payload `workdir` may be a deeper subdirectory; the OS profile
+                    // has one writable root, so a profile that cannot write the cwd cannot
+                    // run the approved write either).
+                    if (spawned.writeRoot === null
+                        || spawned.mode === 'read-only'
+                        || !coversLocator(spawned.writeRoot, request.scope.locator)
+                        || !coversLocator(spawned.writeRoot, cwd)) {
                         await options.terminals.kill(liveOwner, spawned.sessionId, 'the compiled profile cannot write the granted root').catch(() => false);
                         return {
                             ok: false,
                             code: 'SHELL_TASK_WRITE_ROOT_UNAVAILABLE',
-                            detail: `the compiled task profile cannot write '${request.scope.locator}' `
+                            detail: `the compiled task profile cannot write '${request.scope.locator}' (cwd '${cwd}') `
                                 + `(writeRoot=${spawned.writeRoot === null ? 'null' : `'${spawned.writeRoot}'`}, mode=${spawned.mode}); `
                                 + 'the one-shot allow was consumed and no command was sent',
                         };

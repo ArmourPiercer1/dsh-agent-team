@@ -8,10 +8,10 @@
  *   - `staticCapabilitiesOf` / `initialMcpGrantOf` (packages/domain/policy) —
  *     the SAME projection `agent-bindings.mjs` uses (`staticCapabilitiesOf`,
  *     imported at agent-bindings.mjs:360 and called at :2471);
- *   - `createTeamTools` / `selectTeamTools` (packages/tools) — the real 15-tool
+ *   - `createTeamTools` / `selectTeamTools` (packages/tools) — the real 16-tool
  *     catalog and the SAME selector `agent-bindings.mjs` uses at :3024.
  *
- * THE E1 QUESTION. An undeclared template was observed to receive all fifteen
+ * THE E1 QUESTION. An undeclared template was observed to receive all sixteen
  * `team_*` tools, including `team_delegate` and `team_grant_permission`. Is that
  * a defect (a permissive default that should be fail-closed) or a documented
  * compatibility contract?
@@ -57,7 +57,8 @@ const { parseBlueprint } = blueprint
 const { staticCapabilitiesOf, initialMcpGrantOf } = policy
 const { createTeamTools, selectTeamTools } = tools
 
-/** The real catalog the Team row mounts (15 definitions). */
+/** The real catalog the Team row mounts (16 definitions, the sixteenth being
+ * `team_shell_task`, the one-shot per-call shell entry added 2026-12-11). */
 const CATALOG = createTeamTools({}).tools
 
 /** The compile step, verbatim from agent-bindings.mjs:3024. */
@@ -100,7 +101,7 @@ test('(e1-undeclared) a template with no `capabilities` compiles to the FULL tea
   process.stdout.write(`E1-UNDECLARED-CAPABILITIES mode=${capabilities.mode} teamTools=${String(names.length)}\n`)
   process.stdout.write(`E1-TEAM-TOOL-SURFACE ${names.join(',')}\n`)
 
-  assert.equal(CATALOG.length, 15, 'the shipped Team tool catalog is the fifteen team_* tools')
+  assert.equal(CATALOG.length, 16, 'the shipped Team tool catalog is the sixteen team_* tools')
   assert.deepEqual(names, CATALOG.map((tool) => tool.name), 'legacy mode inherits the WHOLE catalog, in catalog order')
   for (const name of ['team_delegate', 'team_grant_permission', 'team_revoke_permission']) {
     assert.ok(names.includes(name), `the undeclared template receives ${name}`)
@@ -140,7 +141,7 @@ test('(e1-contract) the documented contract states the legacy default the code i
   const skill = readFileSync(join(ROOT, '.agents', 'skills', 'team-blueprint-authoring', 'SKILL.md'), 'utf8')
   assert.match(skill, /Absent `capabilities` = legacy mode \(rc\.1 behavior, everything inherited\)/, 'the authoring contract still states the legacy default')
   assert.match(skill, /full team tool catalog/, 'and it now spells out what "everything inherited" means at the team-tool layer')
-  assert.match(skill, /fifteen `team_\*` tools/, 'the count is stated, not implicit')
+  assert.match(skill, /sixteen `team_\*` tools/, 'the count is stated, not implicit')
 
   // The type-level contract the runtime implementation points at.
   const types = readFileSync(join(ROOT, 'packages', 'domain', 'blueprint', 'src', 'types.ts'), 'utf8')

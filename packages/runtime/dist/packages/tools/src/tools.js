@@ -852,7 +852,11 @@ export function shellTaskFingerprint(input) {
  * Read the ONE execution tuple a `team_shell_task` call declares, or the typed
  * refusal that says which field is wrong. Shared by the REQUEST side (which
  * records the fingerprint on the durable row) and the RUN side (which must
- * declare the same tuple), so the two can never drift.
+ * declare the same tuple), so BOTH sides read the same fields by the same rules
+ * (unknown keys refused, blank strings refused, `timeoutMs` a positive finite
+ * number). The registry parses the payload again with `closedPayload`; where the
+ * two differ the registry's refusal wins and the call fails closed — a
+ * fingerprint can only ever bind the tuple this reader produced.
  *
  * @param tool - the payload's tool name (`bash` is the closed set today).
  * @param payload - the tool payload object.
@@ -867,21 +871,30 @@ function readShellTaskTuple(tool, payload, scope) {
         return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: the payload must be a closed object' };
     }
     const fields = payload;
+    // The payload is a CLOSED object on both sides (`closedPayload` in the
+    // registry refuses the same unknown keys), so a typo can never slip into the
+    // fingerprint while the run quietly ignores it.
+    const allowed = new Set(['command', 'run_in_background', 'timeoutMs', 'workdir']);
+    for (const key of Object.keys(fields)) {
+        if (!allowed.has(key)) {
+            return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: `team-tools: unknown payload field '${key}'` };
+        }
+    }
     const command = fields['command'];
-    if (typeof command !== 'string' || command === '') {
-        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.command must be a non-empty string' };
+    if (typeof command !== 'string' || command.trim() === '') {
+        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.command must be a non-blank string' };
     }
     const workdir = fields['workdir'];
-    if (workdir !== undefined && (typeof workdir !== 'string' || workdir === '')) {
-        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.workdir must be a non-empty string when present' };
+    if (workdir !== undefined && (typeof workdir !== 'string' || workdir.trim() === '')) {
+        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.workdir must be a non-blank string when present' };
     }
     const runInBackground = fields['run_in_background'];
     if (runInBackground !== undefined && typeof runInBackground !== 'boolean') {
         return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.run_in_background must be a boolean when present' };
     }
     const timeoutMs = fields['timeoutMs'];
-    if (timeoutMs !== undefined && typeof timeoutMs !== 'number') {
-        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.timeoutMs must be a number when present' };
+    if (timeoutMs !== undefined && (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
+        return { ok: false, code: 'SHELL_TASK_PAYLOAD_INVALID', message: 'team-tools: payload.timeoutMs must be a positive finite number when present' };
     }
     if (scope === null || typeof scope !== 'object' || Array.isArray(scope)) {
         return { ok: false, code: 'SHELL_TASK_LOCATOR_UNBOUND', message: 'team-tools: the scope must be {locator, access}' };
@@ -950,7 +963,7 @@ function requestControlSpec() {
             },
             scope: {
                 type: 'object',
-                description: "The ONE permission scope the request covers: {locator: <absolute path>, access: 'read'|'write'}. This is the resource the Leader is approving — it must be an authored ask locator of your compiled lane. All-or-none with tool + payload.",
+                description: "The ONE permission scope the request covers: {locator: <absolute path>, access: 'read'|'write'}. It must be an authored ask locator of your compiled lane, and it is the resource THIS row's allow is bound to: the guard enforces exactly this scope at the last mile. All-or-none with tool + payload. The RESOLVER sees actionName / toolName / summary, not this object — repeat the locator in `summary` when the Leader must see it. ONE row owns ONE correlation: a second row with the same requestToken makes the run refuse APPROVAL_SCOPE_AMBIGUOUS.",
             },
         },
         required: ['rootSessionId', 'requestToken', 'kind', 'targetInstanceId', 'actionName'],
@@ -1571,75 +1584,6 @@ function permissionSpec(verb) {
         },
     };
 }
-/**
- * Build the model-facing team tool set over one runtime satellite wiring.
- *
- * @param options - the sanctioned runtime ports (facade, control service,
- *   messaging coordinator, activity ledger, caller resolver — SD-DEPS).
- * @returns the tool definitions, ready for the host's public
- *   tool registration (each returns a disposer on register; the caller
- *   owns the effect lifetime).
- */
-/**
- * `team_shell_task` — ONE-SHOT PER-CALL SHELL TASKS (2026-12-11).
- *
- * The Member's own escape hatch from a compiled `ask` lane WITHOUT widening it:
- * the call names the tool + the exact payload + the ONE locator it needs + why
- * it needs it, the existing Control authority consumes ONE durable allow, and
- * the payload runs as a task on the CALLER's own governed shell (its own PTY
- * session, so a long background task never disturbs the resident shell).
- *
- * LAW (all four are refusals, never degradations):
- *  - the scope must be an authored `ask` locator of the caller's compiled lane:
- *    a `deny` locator can never be unlocked, an `allow` locator needs no request,
- *    and a CHILD of an ask rule is refused (widening a subtree is not a one-shot);
- *  - the approval is consumed exactly once by the existing authority; a replay
- *    is the authority's own refusal;
- *  - the task's cwd is the granted locator (a file grants its parent), and a
- *    payload `workdir` outside it is refused;
- *  - `list` / `read` / `kill` address the CALLER's own tasks only.
- *
- * DEFAULT ASYNC: `run` answers as soon as the PTY accepted the command, with the
- * `taskId` the caller uses to `read` output and `kill` it.
- *
- * COMPLETION IS THE COMMAND'S OWN END MARKER (2026-12-11, found live): the runner
- * wraps the payload so the shell itself prints an END line carrying `$?`, and a
- * task settles ONLY when that line is on the terminal. The PTY's own "looks idle"
- * signal is NOT evidence a foreground command finished — a silent `sleep 300` reads
- * exactly like a prompt — so `inferred_idle` / `stdin_read` never settle a task.
- * That is also why `payload.run_in_background` no longer changes settlement: both
- * shapes end at the same marker, and a task reported `running` really is running.
- *
- * A CALLER'S `kill` OWNS THE FINAL STATUS: the task goes `killed`, never `failed`,
- * and carries no `exitStatus` — the exit code of our own SIGINT is not the
- * command's outcome and must not be reported as one.
- */
-/**
- * Resolve the EXACT durable approval scope a `team_shell_task` run consumes.
- *
- * WHY THE DURABLE ROW IS THE SCOPE (2026-12-11, found live in the browser E2E):
- * the last-mile guard matches a control request by its FULL scope identity —
- * root, subject, `actionName`, `toolName`, correlation and fingerprint
- * (`packages/runtime/control/service.ts:1719`). `team_request_control`
- * REQUIRES the requester to name `actionName` (`:1026`), so a hub that
- * synthesized the scope from defaults could never name the row the Leader
- * actually allowed: the allow was durable, unconsumed, and still unusable —
- * every run answered `no-request` / `APPROVAL_DENIED`. The correlation is the
- * ONE token the two calls share, so it is what the run resolves the row by.
- *
- * The read is a REPORT, never authority (`ControlStateSnapshot` grants
- * nothing): it only supplies the identity fields the authority will then match
- * exactly and consume once. Zero rows or an ambiguous set answers `undefined`
- * and the hub falls back to its synthesized defaults, so the authority's own
- * verdict — not this read — stays the sole decision.
- *
- * @param controlService - the durable control plane (the same one the guard
- *   is consulted through).
- * @param input - the caller's root, its OWN member instance id and the
- *   correlation of the durable allow.
- * @returns the request row's identity fields, or `undefined` when no single
- *   request matches.
- */
 async function resolveShellTaskApprovalScope(controlService, input) {
     let state;
     try {
@@ -1647,19 +1591,25 @@ async function resolveShellTaskApprovalScope(controlService, input) {
         // it must not queue behind the per-team lock.
         state = await controlService.readControlState(input.rootSessionId);
     }
-    catch {
-        // A read fault answers "no row": the run then falls through to the
-        // authority's own fail-closed verdict. It never proceeds unguarded.
-        return undefined;
+    catch (error) {
+        // A read fault is NOT "no row": falling through would let the run proceed
+        // with the synthesized, fingerprint-less scope. Refuse instead.
+        return { kind: 'read-fault', detail: error instanceof Error ? error.message : String(error) };
     }
     const matches = state.requests.filter((row) => row.rootSessionId === input.rootSessionId
         && row.correlation === input.correlation
         && row.subject.kind === 'instance'
         && row.subject.instanceId === input.memberInstanceId);
-    if (matches.length !== 1)
-        return undefined;
+    // An ambiguous set is a REFUSAL, not "no row": two rows under one correlation
+    // mean this read cannot say which identity the Leader allowed, and guessing
+    // would bind the allow to nothing.
+    if (matches.length > 1)
+        return { kind: 'ambiguous', count: matches.length };
+    if (matches.length === 0)
+        return { kind: 'no-row' };
     const row = matches[0];
     return {
+        kind: 'row',
         actionName: row.actionName,
         ...(row.toolName === undefined ? {} : { toolName: row.toolName }),
         ...(row.operationFingerprint === undefined ? {} : { operationFingerprint: row.operationFingerprint }),
@@ -1669,7 +1619,7 @@ function shellTaskSpec() {
     return {
         name: 'team_shell_task',
         description: "Run ONE tool payload under a ONE-SHOT permission grant on YOUR OWN governed shell, and see/stop the tasks you started. "
-            + "action='run' takes {tool: 'bash', payload: {command, run_in_background?, timeoutMs?, workdir?}, scope: {locator: <absolute path>, access: read|write}, reason, approvalCorrelation?}: the locator must be an AUTHORED `ask` locator of your compiled lane (a `deny` locator is refused, an `allow` locator needs no grant, and a CHILD of an ask rule is refused because that would widen the whole subtree); the EXISTING approval authority consumes ONE durable allow exactly once and a replay is refused. "
+            + "action='run' takes {tool: 'bash', payload: {command, run_in_background?, timeoutMs?, workdir?}, scope: {locator: <absolute path>, access: read|write}, reason, approvalCorrelation?}: the locator must be an AUTHORED `ask` locator of your compiled lane (a `deny` locator is refused APPROVAL_CANNOT_WIDEN, an `allow` locator is refused APPROVAL_NOT_ASKED because it needs no one-shot grant and belongs in your ordinary `bash`, and a CHILD of an ask rule is refused because that would widen the whole subtree); the EXISTING approval authority consumes ONE durable allow exactly once and a replay is refused. "
             + "The allow it consumes is the durable request row your `approvalCorrelation` names (default: this call's `requestToken`) — the `actionName`/`toolName` on that row are whatever YOU named in `team_request_control`, so the run matches that row as-is instead of inventing its own scope. "
             + "The payload then runs as a task in its OWN shell session (never your resident shell, so a long background task cannot disturb your later calls), with the granted locator as its working directory; a payload `workdir` outside that root is refused. DEFAULT ASYNC: the call returns as soon as the shell accepted the command. "
             + "COMPLETION IS THE COMMAND'S OWN END MARKER, not the shell going quiet: a task stays `running` until the payload itself finished (a silent long command is not a finished one), and `payload.run_in_background` therefore does not change settlement. "
@@ -1791,7 +1741,7 @@ function shellTaskSpec() {
                 : ctx.requestToken;
             // The durable request row is the SCOPE (see `resolveShellTaskApprovalScope`):
             // the leader's allow covers THAT identity, not a default the hub invented.
-            const approvalScope = await resolveShellTaskApprovalScope(ctx.options.controlService, {
+            const resolution = await resolveShellTaskApprovalScope(ctx.options.controlService, {
                 rootSessionId: ctx.rootSessionId,
                 memberInstanceId,
                 correlation,
@@ -1799,11 +1749,39 @@ function shellTaskSpec() {
             // THE ALLOW IS BOUND TO WHAT WAS APPROVED (2026-12-11, found in review).
             // The guard matches a durable request by its full scope identity and it
             // treats "no fingerprint on either side" as a MATCH, so an unbound row is
-            // an allow for ANY resource. Both halves are refusals here:
+            // an allow for ANY resource. The refusals here are:
+            //  - the durable read itself faulted (no report at all);
+            //  - two rows share this correlation (the report cannot name the identity);
             //  - a row with no fingerprint never authorizes this run;
             //  - a row whose fingerprint is another execution effect never does either.
             // Only "no row at all" falls through, and that path is the authority's own
-            // `no-request` verdict for an ask locator (an allow locator needs none).
+            // `no-request` verdict for an ask locator (an `allow` locator is refused by
+            // the takeover as APPROVAL_NOT_ASKED — it needs no grant, not no authority).
+            if (resolution.kind === 'read-fault') {
+                return {
+                    ...base,
+                    status: 'rejected',
+                    code: 'APPROVAL_SCOPE_UNREADABLE',
+                    message: `team-tools: the durable control state could not be read while resolving '${correlation}', so this run cannot know what the Leader approved (${resolution.detail}). `
+                        + 'Nothing was spawned and no allow was consumed.',
+                };
+            }
+            if (resolution.kind === 'ambiguous') {
+                return {
+                    ...base,
+                    status: 'rejected',
+                    code: 'APPROVAL_SCOPE_AMBIGUOUS',
+                    message: `team-tools: ${resolution.count} durable control requests carry the correlation '${correlation}', so this run cannot name which one was allowed. `
+                        + 'Nothing was spawned and no allow was consumed; re-file the request so one row owns one correlation.',
+                };
+            }
+            const approvalScope = resolution.kind === 'row'
+                ? {
+                    actionName: resolution.actionName,
+                    ...(resolution.toolName === undefined ? {} : { toolName: resolution.toolName }),
+                    ...(resolution.operationFingerprint === undefined ? {} : { operationFingerprint: resolution.operationFingerprint }),
+                }
+                : undefined;
             if (approvalScope !== undefined) {
                 if (approvalScope.operationFingerprint === undefined) {
                     return {

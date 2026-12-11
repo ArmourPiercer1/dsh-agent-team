@@ -224,7 +224,9 @@ export function createShellTaskHub(): ShellTaskHub {
       // allowed. The caller now resolves the row by correlation and passes the
       // three identity fields in `approvalScope`; the hub copies them VERBATIM
       // and never recomputes one. The defaults below apply only when no durable
-      // request exists for the correlation (an `allow`-lane locator needs none),
+      // request exists for the correlation. (An `allow`-lane locator still never
+      // runs here: the takeover refuses it APPROVAL_NOT_ASKED — it needs no
+      // grant, so the member's ordinary `bash` is the right lane.)
       // and then the authority's own answer — `no-request` — stands.
       const actionName = isNonBlank(input.approvalScope?.actionName)
         ? input.approvalScope.actionName

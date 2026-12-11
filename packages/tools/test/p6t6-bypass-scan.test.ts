@@ -137,7 +137,7 @@ const EXPECTED_TOOL_NAMES = [
 ] // already in sorted order
 
 describe('P6-T6 tool set — the static bypass scan (brief §6b, G6 criterion 7)', () => {
-  it('the scan walks exactly the tool-layer source boundary (eight .ts files)', () => {
+  it('the scan walks exactly the tool-layer source boundary (nine .ts files)', () => {
     // Gate supplement (issue #1, 2026-09-11): the pin was 5 files since
     // P6-T6 — alpha.1 T2 (85a9036) added builtin-deny.ts + tool-selector.ts
     // without updating it, so this test was RED on every tree since then
@@ -149,13 +149,18 @@ describe('P6-T6 tool set — the static bypass scan (brief §6b, G6 criterion 7)
     // UTE-1 (2026-11-20): the native FS binding product module joins the
     // boundary, so the scan COVERS it (it produces zero hits on the three
     // boundary rules). This is a widening of the scanned set, not a weakening:
-    // the closed set stays closed at eight files.
-    expect(SCAN.files.length).toBe(8)
+    // the closed set stays closed at nine files.
+    // PTY-PERCALL (2026-12-11): `node-min.d.ts` joins as the ninth file — the
+    // package's minimal `node:crypto` surface (no @types/node; declarations
+    // only, zero runtime code, zero import specifiers). It is scanned like the
+    // rest and produces zero hits on the three boundary rules.
+    expect(SCAN.files.length).toBe(9)
     expect(SCAN.files).toEqual([
       'packages/tools/src/builtin-deny.ts',
       'packages/tools/src/guard.ts',
       'packages/tools/src/index.ts',
       'packages/tools/src/native-fs-binding.ts',
+      'packages/tools/src/node-min.d.ts',
       'packages/tools/src/tokens.ts',
       'packages/tools/src/tool-selector.ts',
       'packages/tools/src/tools.ts',

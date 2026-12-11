@@ -248,13 +248,21 @@ a member never holds a standing shell it was not granted.
   `toolName` a member writes in `team_request_control` are the ones the run must
   present. `team_shell_task` therefore resolves the request row named by
   `approvalCorrelation` (default: this call's `requestToken`) and consumes it verbatim —
-  it does not synthesize its own scope. A run that names no resolvable row falls back to
-  defaults and the authority's own verdict decides (`APPROVAL_DENIED` /
+  it does not synthesize its own scope. Exactly ZERO rows for that correlation fall
+  back to defaults and the authority's own verdict decides (`APPROVAL_DENIED` /
   `APPROVAL_SCOPE_MISMATCH`); a plain "there is an allow somewhere" is never enough.
-- The lane must already say `ask` at that `locator`: an authored `allow` needs no grant
-  (`APPROVAL_NOT_ASKED`), an authored `deny` cannot be widened (`APPROVAL_CANNOT_WIDEN`),
-  and a CHILD of an ask rule is refused (`APPROVAL_SCOPE_UNBOUND`) because granting it
-  would silently widen the whole subtree.
+  Two or more rows under one correlation is `APPROVAL_SCOPE_AMBIGUOUS` (the report
+  cannot say which row was allowed), and a durable read that faults is
+  `APPROVAL_SCOPE_UNREADABLE` — both refuse before anything is spawned, because a
+  default scope carries no fingerprint and the guard would treat it as a match for
+  ANY resource.
+- The lane must already say `ask` at that `locator`: an authored `deny` cannot be
+  widened (`APPROVAL_CANNOT_WIDEN`); an authored `allow` needs no one-shot grant, so
+  this tool REFUSES it (`APPROVAL_NOT_ASKED`) and the member should just use its plain
+  `bash`; and a CHILD of an ask rule is refused (`APPROVAL_SCOPE_UNBOUND`) because
+  granting it would silently widen the whole subtree. A `write` locator must be an
+  EXISTING DIRECTORY (`SHELL_TASK_LOCATOR_NOT_A_ROOT` otherwise) — the OS profile has
+  exactly one writable root, so single-file write precision belongs to the fs tools.
 - **Default is asynchronous**: the call returns as soon as the terminal accepted the
   command (`task.ok: true`, `taskId`, `sessionId`, `cwd`, `mode`), and the payload's
   output is read later with `action: "read"`. There is no `async: false` on this tool —

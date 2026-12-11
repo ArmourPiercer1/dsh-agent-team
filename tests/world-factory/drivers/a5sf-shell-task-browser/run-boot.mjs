@@ -316,14 +316,19 @@ function guiSteps(n) {
   const held = heldWorld()
   const correlation = `br-corr-${n}`
   const sentinel = `fg-sentinel-${n}.txt`
-  const sentinelPath = join(held.workspace, sentinel)
+  // INSIDE the granted root: the task profile has ONE writable root — the
+  // granted locator — so a sentinel anywhere else could not appear even if the
+  // command did run, and the PASS line would be green for the wrong reason.
+  // The payload declares NO `workdir` (its default IS the granted root); a
+  // workdir outside that root is refused `SHELL_TASK_LOCATOR_UNBOUND`.
+  const sentinelPath = join(held.target, sentinel)
   const actionName = actionNameOf(n)
   const ask = [
     `[team-root-work] Run a shell-task lifecycle check. Create the team from blueprint ${BP_MAIN_ID} with preset ${PRESET_ID}, using this initial task, and do the steps IN ORDER, one tool call at a time.`,
     ``,
-    `1) team_delegate with async=false, delegationTemplateId 'worker', label 'k-${n}', and EXACTLY this prompt: "Call team_request_control once with kind 'leader-approval', requestToken '${correlation}', actionName '${actionName}', toolName 'team_shell_task', tool 'bash', payload command 'sleep 120; printf FG_DONE > ${sentinelPath}', payload workdir '${held.workspace}', scope locator '${held.target}' access 'write', summary 'one long silent command'; then report your instanceId and the requestId."`,
+    `1) team_delegate with async=false, delegationTemplateId 'worker', label 'k-${n}', and EXACTLY this prompt: "Call team_request_control once with kind 'leader-approval', requestToken '${correlation}', actionName '${actionName}', toolName 'team_shell_task', tool 'bash', payload command 'sleep 120; printf FG_DONE > ${sentinelPath}', scope locator '${held.target}' access 'write', summary 'one long silent command'; then report your instanceId and the requestId."`,
     `2) team_list_pending_controls, then team_resolve_control decision 'allow' note 'approved once'.`,
-    `3) team_follow_up (async=false) on that instance with EXACTLY: "Do these in order, one tool call at a time, and report each raw result verbatim: (a) call team_shell_task with tool 'bash', payload command 'sleep 120; printf FG_DONE > ${sentinelPath}', payload workdir '${held.workspace}', scope locator '${held.target}' access 'write', reason 'one long silent command', approvalCorrelation '${correlation}', requestToken 'br-k${n}-1'; report the taskId. (b) wait about 5 seconds, then call team_shell_task action 'list' and report the task status. (c) call team_shell_task action 'read' on that taskId with requestToken 'br-k${n}-read' and report the status field. (d) call team_shell_task action 'list' AGAIN and report the status (it must still be running). (e) call team_shell_task action 'kill' on that taskId with reason 'the check ends it', requestToken 'br-k${n}-kill' and report the raw result. (f) call team_shell_task action 'list' once more and report the status AND whether exitStatus is present."`,
+    `3) team_follow_up (async=false) on that instance with EXACTLY: "Do these in order, one tool call at a time, and report each raw result verbatim: (a) call team_shell_task with tool 'bash', payload command 'sleep 120; printf FG_DONE > ${sentinelPath}', scope locator '${held.target}' access 'write', reason 'one long silent command', approvalCorrelation '${correlation}', requestToken 'br-k${n}-1'; report the taskId. (b) wait about 5 seconds, then call team_shell_task action 'list' and report the task status. (c) call team_shell_task action 'read' on that taskId with requestToken 'br-k${n}-read' and report the status field. (d) call team_shell_task action 'list' AGAIN and report the status (it must still be running). (e) call team_shell_task action 'kill' on that taskId with reason 'the check ends it', requestToken 'br-k${n}-kill' and report the raw result. (f) call team_shell_task action 'list' once more and report the status AND whether exitStatus is present."`,
     `4) Report each raw result in order, then say whether ${sentinelPath} exists.`,
     ``,
     `PASS = (b) and (d) report status "running"; (f) reports "killed" with NO exitStatus; ${sentinel} never appears; the member's own plain bash still answers afterwards.`,

@@ -378,7 +378,7 @@ afterAll(async () => {
 })
 
 describe('rc2 least privilege — the real catalog and the two capability lanes', () => {
-  it('A1 the registered catalog is the 15 names the kit fixture must cover', () => {
+  it('A1 the registered catalog is the 16 names the kit fixture must cover', () => {
     expect(PREP !== null).toBe(true)
     if (PREP === null) return
     expect(PREP.catalogNames).toEqual(CATALOG_ORDER)

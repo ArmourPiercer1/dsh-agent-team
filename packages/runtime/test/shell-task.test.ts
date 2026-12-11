@@ -424,6 +424,30 @@ describe('shell-task · one approved payload, one dedicated task domain', () => 
     expect(page.text).toContain('real output')
   })
 
+  it('keeps the command\'s own bytes when it prints no trailing newline', async () => {
+    // 2026-12-11 review MUST-FIX: the END marker is appended on the SAME physical
+    // line as the command's last bytes, so line-based filtering deleted exactly
+    // the output a `printf hi` produced (`read` answered nothing).
+    const { registry, fake, run } = setup()
+    const result = await run({ payload: { command: 'printf hi' } })
+    accepted(result)
+    const marker = endMarkerOf(fake.sends[0]?.request.text ?? '')
+    fake.operations[0]?.settle({ waitReason: 'inferred_idle', sessionStatus: { kind: 'running' } })
+    await until(() => fake.operations.length >= 2)
+    fake.state.readText = `dsh> printf ...\nhi${marker}0\n`
+    fake.operations[1]?.settle({ waitReason: 'inferred_idle', sessionStatus: { kind: 'running' } })
+    await until(() => registry.list()[0]?.status === 'completed')
+    const record = registry.list()[0]
+    expect(record?.status).toBe('completed')
+    // The printed bytes survive, the marker and its exit digits do not.
+    expect(record?.lastOutput).toContain('hi')
+    expect(record?.lastOutput).not.toContain(marker)
+    const page = registry.read(result.taskId)
+    expect(page.text).toContain('hi')
+    expect(page.text).not.toContain(marker)
+    expect(page.text.trimEnd().endsWith('hi')).toBe(true)
+  })
+
   it('labels the PTY exit caused by the caller stop as killed, never failed', async () => {
     // Measured live 2026-12-11: the stop closes the session, the PTY reports the
     // death of the process (137 / SIGKILL), and the watcher used to write

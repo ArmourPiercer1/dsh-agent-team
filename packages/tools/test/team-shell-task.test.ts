@@ -80,7 +80,11 @@ function fakePort(captured: Captured): TeamShellTaskPort {
 function build(
   caller: { kind: 'instance'; instanceId: string } | { kind: 'human'; humanId: string },
   shellTask: TeamShellTaskPort | undefined,
-  controlService: unknown = {},
+  // The default durable plane has NO row for any correlation: that is the one
+  // outcome the run may answer with its synthesized defaults. A fake that
+  // lacked `readControlState` altogether would now (rightly) refuse as
+  // APPROVAL_SCOPE_UNREADABLE, and these cases are not about the read.
+  controlService: unknown = { async readControlState() { return { requests: [] } } },
 ): { run(args: Record<string, unknown>): Promise<TeamToolsResult> } {
   const set = createTeamTools({
     teamRuntime: {} as never,
@@ -232,7 +236,11 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
     })
   })
 
-  it('sends NO approval scope when no single request matches the correlation', async () => {
+  it('REFUSES two durable rows that share one correlation (ambiguous, never a default scope)', async () => {
+    // 2026-12-11 review MUST-FIX: two rows used to answer `undefined`, which
+    // handed the run the hub's synthesized scope with NO fingerprint — and the
+    // guard treats two absent fingerprints as a MATCH, so one allowed row could
+    // be spent on any command or locator.
     const captured: Captured = { calls: [] }
     const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {
       async readControlState() {
@@ -244,6 +252,47 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
         }
       },
     })
+    const result = await world.run({
+      ...base,
+      tool: 'bash',
+      payload: { command: 'echo x' },
+      scope: { locator: '/tmp/granted', access: 'write' },
+      reason: 'why',
+      approvalCorrelation: 'ask-42',
+    })
+    expect(result.status).toBe('rejected')
+    expect((result as { code?: string }).code).toBe('APPROVAL_SCOPE_AMBIGUOUS')
+    expect(captured.calls).toHaveLength(0)
+  })
+
+  it('REFUSES when the durable read faults (unreadable, never a default scope)', async () => {
+    // The same bypass one layer down: a read that threw used to answer "no row".
+    const captured: Captured = { calls: [] }
+    const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {
+      async readControlState() {
+        throw new Error('storage unavailable')
+      },
+    })
+    const result = await world.run({
+      ...base,
+      tool: 'bash',
+      payload: { command: 'echo x' },
+      scope: { locator: '/tmp/granted', access: 'write' },
+      reason: 'why',
+      approvalCorrelation: 'ask-42',
+    })
+    expect(result.status).toBe('rejected')
+    expect((result as { code?: string }).code).toBe('APPROVAL_SCOPE_UNREADABLE')
+    expect(captured.calls).toHaveLength(0)
+  })
+
+  it('sends NO approval scope when the correlation has no row at all', async () => {
+    const captured: Captured = { calls: [] }
+    const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {
+      async readControlState() {
+        return { requests: [] }
+      },
+    })
     await world.run({
       ...base,
       tool: 'bash',
@@ -252,7 +301,9 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
       reason: 'why',
       approvalCorrelation: 'ask-42',
     })
-    // Ambiguity is not an answer: the hub's defaults + the authority's verdict rule.
+    // Zero rows is the ONE outcome that falls through: an `allow` locator needs
+    // no grant, and on an `ask` locator the authority's own `no-request` verdict
+    // is still fail-closed.
     expect(captured.calls[0]?.args).not.toHaveProperty('approvalScope')
   })
 
