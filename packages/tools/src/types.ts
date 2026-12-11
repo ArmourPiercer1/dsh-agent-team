@@ -194,6 +194,21 @@ export type TeamToolsResult =
   | {
       readonly status: 'control-requested'
       readonly request: ControlRequestRecord
+      /**
+       * ADDITIVE (2026-12-11, one-shot approvals): whether this row's allow is
+       * BOUND to one execution tuple. `'scope-bound'` means the row carries
+       * `operationFingerprint` and only a shell task declaring the same tuple
+       * can consume it; `'unbound: …'` explains — in one sentence — why no
+       * shell task can consume the allow at all (the request named no
+       * tool/payload/scope). Absent on rows produced before the field existed.
+       */
+      readonly binding?: string
+      /**
+       * ADDITIVE (2026-12-11): the digest `shellTaskFingerprint` recorded on
+       * the durable row, echoed so the requester can quote exactly what it
+       * bound. Absent exactly when `binding` reports `unbound`.
+       */
+      readonly operationFingerprint?: string
     }
   | {
       readonly status: 'control-resolved'

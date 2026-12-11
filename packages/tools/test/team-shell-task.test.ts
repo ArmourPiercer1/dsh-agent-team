@@ -472,8 +472,11 @@ describe('team_request_control · the request records the execution tuple', () =
     })
     expect(captured.args?.['operationFingerprint']).toBe(expected)
     expect(captured.args?.['correlation']).toBe('token-req-1')
-    expect(result['binding']).toBe('scope-bound')
-    expect(result['operationFingerprint']).toBe(expected)
+    if (result.status !== 'control-requested') {
+      throw new Error(`expected control-requested, got ${result.status}`)
+    }
+    expect(result.binding).toBe('scope-bound')
+    expect(result.operationFingerprint).toBe(expected)
   })
 
   it('a request without the execution tuple is explicitly UNBOUND, not a wildcard', async () => {
@@ -481,7 +484,10 @@ describe('team_request_control · the request records the execution tuple', () =
     const execute = buildRequest(captured)
     const result = await execute(requestBase)
     expect(captured.args).not.toHaveProperty('operationFingerprint')
-    expect(result['binding']).toContain('unbound')
+    if (result.status !== 'control-requested') {
+      throw new Error(`expected control-requested, got ${result.status}`)
+    }
+    expect(String(result.binding)).toContain('unbound')
   })
 
   it('refuses a PARTIAL execution tuple before the control plane is called', async () => {
