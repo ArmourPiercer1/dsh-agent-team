@@ -62,7 +62,6 @@ const EVIDENCE = join(ROOT, 'dev', 'agent-workflow', 'evidence', 'pty-percall-20
 const BOOT_DIR = join(ROOT, 'dev', 'agent-workflow', 'evidence', 'd-boot-feasibility', 'd4', 'runs', 'boot01')
 const INLANE_TEXT = 'DBOOT_D4_BASH_INLANE'
 const ESCAPE_TEXT = 'DBOOT_D4_BASH_ESCAPE'
-const CEILING_OTHER_TEXT = 'DBOOT_D4_BASH_CEILING_OTHER'
 
 const skipDisjoint = process.argv.includes('--skip-disjoint')
 
@@ -113,8 +112,6 @@ const a = byId.A?.facts ?? null
 const b = byId["B'"]?.facts ?? null
 const c = byId["B''"]?.facts ?? null
 const aLog = byId.A?.log ?? ''
-const bLog = byId["B'"]?.log ?? ''
-const cLog = byId["B''"]?.log ?? ''
 
 function clause(id, ok, detail, extra = {}) {
   return { id, ok, detail, ...extra }

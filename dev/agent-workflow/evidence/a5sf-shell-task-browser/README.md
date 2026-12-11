@@ -88,3 +88,9 @@ GUI 里新建团队：蓝图 `team.a5sf.br.main` + preset `a5sf-governed-member`
 - `browser/lifecycle-raw-results.png`：`(e) list after kill → status:"killed", no exitStatus` 的原文。
 - `run-ledger.jsonl`、`logs/`、`runs/boot-*`：lease、启动、teardown 记录；`host-tree-porcelain.txt` = `empty`（R1 未写宿主树）。
 - `serve.json` 含 host-only bearer token（`tokenHostOnly`），**永不入库**；`STOP` 同样是本地产物。
+
+## 8. 合并门：本分支引入的两条红及其清除（2026-12-11）
+
+- **`blueprint-fence`**：`OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8286=v5` → `L4938=v5, L8289=v5`。ADM-134 的断言在 `ad0dbd271` 里被改写（旧断言钉的是拒绝 `REALM_DECLARATION_INVALID`，per-tool 通道落地后同一臂改为断言"binding 的编译 lane = 交集"），这次改动在**第二个 v5 fixture 之上**净加三行，于是同一个字面量从 L8286 平移到 L8289（L4938 未动）。按既有先例**重录基线并写明理由**（文件头部 2026-12-11 条目），没有新身份：前后都是 22 文件 / 22 身份。
+- **`lint-identities`**：`error @typescript-eslint/no-unused-vars scripts/pty-percall-pertool-lane.mjs`——证据脚本自身的三个未使用变量（`CEILING_OTHER_TEXT` 与 B'/B'' 两个日志别名；该负例由 `ceilingOther.exists === false` 断言，不靠文本常量）。删除后重跑：`new 0`。
+- 重跑命令与判定行：`node scripts/ci-pr-gate.mjs --only blueprint-fence,lint-identities` → `DSH-CI-VERDICT pass pass=2 fail=0`。本地无 flag 全跑时 `install` / `typecheck` / `artifacts-at-head` 三条因本机 pnpm 11.28.5 与配置 11.7.0 不符而红——那是环境不符（同一原因使 CI 侧这三条为绿），不是本分支的产品红。
