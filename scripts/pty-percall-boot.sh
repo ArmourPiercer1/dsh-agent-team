@@ -10,7 +10,7 @@
 #   `requiredBoots: 2` in preRegisterDevLiveBudget).
 #
 # ISOLATION (TEST_METHODS §1/§2/§5/§7; ROUTER_RULES §0.1 dev-live)
-#   DSH_HOME  tests/homes/u5u5a5sfdev1-<UTC>   (gitignored, under THIS worktree)
+#   DSH_HOME  tests/homes/<world>-<UTC>   (gitignored, under THIS worktree)
 #   port      leased from the 3181-3199 band by WorldFactory (3080 is never used)
 #   host tree the pinned pristine rc.2 checkout (read-only; porcelain verified
 #             before and after by the driver)

@@ -1,0 +1,674 @@
+/**
+ * shell-task — the per-call PTY approval lane, unit level.
+ *
+ * WHAT IS PINNED HERE. ONE team tool call carries ONE `bash` payload plus the
+ * scope of ONE one-shot permission. The registry turns that into ONE task
+ * domain on the governed PTY face:
+ *
+ *  - the injected approval adapter is the ALREADY-COMPILED lane's `ask → allow`
+ *    resolver (`resolveAskClassOnCompiledLane`, pinned here too), so the
+ *    registry never compiles a lane and never auto-approves;
+ *  - the task spawns on its OWN PTY session, never the member's resident shell,
+ *    so a long background command cannot disturb later PTY calls;
+ *  - `run` is async by default: it returns once the PTY accepted the command,
+ *    and the caller uses `list` / `read` / `kill` afterwards;
+ *  - a replayed approval is refused by the existing authority (one-shot), not
+ *    silently re-granted here;
+ *  - with no approval adapter injected every run is the typed
+ *    `SHELL_TASK_APPROVAL_UNWIRED`, never a fallback allow.
+ *
+ * The governed PTY face is a fake structural surface: this suite is in-process
+ * and never boots a Host.
+ *
+ * @module test/shell-task
+ */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { afterEach, describe, expect, it } from 'vitest'
+import { CONTROL_GUARD_BLOCK_REASONS } from '../control/types.js'
+import type { ControlGuardVerdict, ControlOperationScope } from '../control/types.js'
+import { resolveAskClassOnCompiledLane } from '../member-io-policy/src/approval-takeover.js'
+import type { AskApprovalAuthority, ApprovalTakeoverResult } from '../member-io-policy/src/approval-takeover.js'
+import type { EffectiveIoPolicy, PathRuleSet } from '../member-io-policy/src/types.js'
+import {
+  createShellTaskRegistry,
+  ShellTaskRefusal,
+  type ShellTaskRegistry,
+  type ShellTaskRunRequest,
+  type ShellTaskApprove,
+  type ShellTaskSendOperation,
+  type ShellTaskTerminalSurface,
+} from '../team-services/src/shell-task.js'
+
+const MEMBER = 'mi-shell-task'
+const OWNER = Object.freeze({ kind: 'fake-agent' })
+const MEMBER_SESSION = 'resident-shell'
+const REVISION = 'rev-1'
+
+// --- fixtures ----------------------------------------------------------------
+
+interface FakeSettled {
+  readonly waitReason?: string
+  readonly sessionStatus:
+    | { readonly kind: 'running' }
+    | { readonly kind: 'exited'; readonly exitCode: number | null }
+}
+
+interface FakeOperation extends ShellTaskSendOperation {
+  settle(value: FakeSettled): void
+  crash(error?: unknown): void
+}
+
+interface SpawnCall {
+  readonly owner: unknown
+  readonly request: { readonly type: string; readonly cwd: string; readonly name?: string }
+  readonly lane: { readonly read: PathRuleSet; readonly write: PathRuleSet; readonly memberIdentity: string }
+}
+
+interface SendCall {
+  readonly owner: unknown
+  readonly sessionId: string
+  readonly request: { readonly text: string; readonly submit: boolean }
+}
+
+interface KillCall {
+  readonly owner: unknown
+  readonly sessionId: string
+  readonly reason: string | undefined
+  readonly taskScoped: boolean
+}
+
+interface FakeSurface {
+  readonly surface: ShellTaskTerminalSurface
+  readonly spawns: SpawnCall[]
+  readonly sends: SendCall[]
+  readonly kills: KillCall[]
+  readonly reads: { readonly sessionId: string; readonly request: { readonly offset?: number; readonly count?: number } }[]
+  readonly operations: FakeOperation[]
+}
+
+function operation(): FakeOperation {
+  let resolveDone: (value: FakeSettled) => void = () => undefined
+  let rejectDone: (error: unknown) => void = () => undefined
+  const done = new Promise<FakeSettled>((resolve, reject) => {
+    resolveDone = resolve
+    rejectDone = reject
+  })
+  return {
+    done,
+    cancel: () => true,
+    settle(value) {
+      resolveDone(value)
+    },
+    crash(error = new Error('fake pty send failed')) {
+      rejectDone(error)
+    },
+  }
+}
+
+function fakeSurface(options: { readonly spawnError?: Error; readonly residentSessionId?: string; readonly writeRoot?: string | null } = {}): FakeSurface {
+  const spawns: SpawnCall[] = []
+  const sends: SendCall[] = []
+  const kills: KillCall[] = []
+  const reads: FakeSurface['reads'] = []
+  const operations: FakeOperation[] = []
+  let sequence = 0
+  const surface: ShellTaskTerminalSurface = {
+    async spawnTaskDomain(owner, request, lane) {
+      spawns.push({ owner, request, lane })
+      if (options.spawnError !== undefined) throw options.spawnError
+      return {
+        sessionId: options.residentSessionId ?? `task-session-${++sequence}`,
+        writeRoot: options.writeRoot === undefined ? request.cwd : options.writeRoot,
+        mode: 'workspace-write',
+      }
+    },
+    startSend(owner, sessionId, request) {
+      sends.push({ owner, sessionId, request })
+      const created = operation()
+      operations.push(created)
+      return created
+    },
+    read(_owner, sessionId, request) {
+      reads.push({ sessionId, request: request ?? {} })
+      return { text: 'partial output', truncated: false }
+    },
+    async kill(owner, sessionId, reason) {
+      kills.push({ owner, sessionId, reason, taskScoped: false })
+      return true
+    },
+    async killTask(owner, sessionId, reason) {
+      kills.push({ owner, sessionId, reason, taskScoped: true })
+      return true
+    },
+  }
+  return { surface, spawns, sends, kills, reads, operations }
+}
+
+function laneFor(root: string, askLocator: string): EffectiveIoPolicy {
+  return {
+    memberIdentity: MEMBER,
+    toolBindingIdentity: 'dsh.fs/bash',
+    invocationId: 'inv-shell-1',
+    policyRevision: REVISION,
+    read: { mode: 'restricted', allow: [root], ask: [askLocator], deny: [join(root, 'secret')] },
+    write: { mode: 'restricted', allow: [root], ask: [], deny: [] },
+    network: { access: 'deny' },
+  }
+}
+
+function controlScope(overrides: Partial<ControlOperationScope> = {}): ControlOperationScope {
+  return {
+    rootSessionId: 'root-shell-task',
+    targetInstanceId: MEMBER,
+    actionName: 'team.action.execute',
+    toolName: 'bash',
+    correlation: 'corr-shell-task-1',
+    ...overrides,
+  }
+}
+
+/** A test double of the durable approval authority: ONE allow per correlation. */
+function onceAuthority(): { readonly authority: AskApprovalAuthority; readonly calls: ControlOperationScope[] } {
+  const calls: ControlOperationScope[] = []
+  const consumed = new Set<string>()
+  return {
+    calls,
+    async authority(scope): Promise<ControlGuardVerdict> {
+      calls.push(scope)
+      if (consumed.has(scope.correlation)) {
+        return { allowed: false, reason: CONTROL_GUARD_BLOCK_REASONS.ALLOW_CONSUMED }
+      }
+      consumed.add(scope.correlation)
+      return { allowed: true, requestId: 'req-shell-1', decisionSequence: 1 }
+    },
+  }
+}
+
+const tempRoots: string[] = []
+const registries: ShellTaskRegistry[] = []
+
+afterEach(async () => {
+  for (const registry of registries.splice(0)) {
+    try {
+      await registry.disposeAll()
+    } catch {
+      // teardown is best-effort in this suite too
+    }
+  }
+  for (const root of tempRoots.splice(0)) {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+function fixture(): {
+  readonly root: string
+  readonly askLocator: string
+  readonly lane: EffectiveIoPolicy
+  readonly scope: ControlOperationScope
+} {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-shell-task-'))
+  tempRoots.push(root)
+  writeFileSync(join(root, 'target.txt'), '', 'utf8')
+  const askLocator = join(root, 'target.txt')
+  return { root, askLocator, lane: laneFor(root, askLocator), scope: controlScope() }
+}
+
+interface SetupOptions {
+  readonly owner?: unknown
+  /** `null` = deliberately leave the adapter unwired. */
+  readonly approve?: ShellTaskApprove | null
+  readonly surfaceOptions?: { readonly spawnError?: Error; readonly residentSessionId?: string; readonly writeRoot?: string | null }
+  readonly terminals?: ShellTaskTerminalSurface
+  readonly revisionNow?: () => string
+}
+
+function setup(options: SetupOptions = {}): {
+  readonly fixture: ReturnType<typeof fixture>
+  readonly registry: ShellTaskRegistry
+  readonly fake: FakeSurface
+  readonly calls: ControlOperationScope[]
+  readonly authority: AskApprovalAuthority
+  run(overrides?: Partial<ShellTaskRunRequest>): ReturnType<ShellTaskRegistry['run']>
+} {
+  const base = fixture()
+  const fake = fakeSurface(options.surfaceOptions)
+  const { authority, calls } = onceAuthority()
+  const registry = createShellTaskRegistry({
+    memberIdentity: MEMBER,
+    memberSessionId: MEMBER_SESSION,
+    policyRevision: REVISION,
+    revisionNow: options.revisionNow,
+    terminals: options.terminals ?? fake.surface,
+    owner: options.owner === undefined ? OWNER : options.owner,
+    backendType: 'test-shell',
+    approve: options.approve === null ? undefined : (options.approve ?? ((input) => resolveAskClassOnCompiledLane(input))),
+  })
+  registries.push(registry)
+  const run = (overrides: Partial<ShellTaskRunRequest> = {}) =>
+    registry.run({
+      toolName: 'bash',
+      payload: { command: 'echo hi' },
+      scope: { locator: base.askLocator, access: 'read' },
+      reason: 'test call',
+      lane: base.lane,
+      controlScope: base.scope,
+      authority,
+      ...overrides,
+    })
+  return { fixture: base, registry, fake, calls, authority, run }
+}
+
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+function accepted(result: Awaited<ReturnType<ShellTaskRegistry['run']>>): asserts result is Extract<Awaited<ReturnType<ShellTaskRegistry['run']>>, { ok: true }> {
+  if (!result.ok) throw new Error(`expected acceptance, got ${result.code}: ${result.detail}`)
+}
+
+function refused(result: Awaited<ReturnType<ShellTaskRegistry['run']>>): asserts result is Extract<Awaited<ReturnType<ShellTaskRegistry['run']>>, { ok: false }> {
+  if (result.ok) throw new Error(`expected a refusal, got task ${result.taskId}`)
+}
+
+// --- the run lane ------------------------------------------------------------
+
+describe('shell-task · one approved payload, one dedicated task domain', () => {
+  it('consults the approval once and spawns the APPROVED lane, never the pre-approval one', async () => {
+    const { fixture: base, fake, calls, run } = setup()
+
+    const result = await run()
+
+    accepted(result)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.correlation).toBe(base.scope.correlation)
+    expect(fake.spawns).toHaveLength(1)
+    // The task runs on the lane the approval produced: the asked locator is now
+    // allow and no longer asks.
+    const spawnedLane = fake.spawns[0]?.lane
+    expect(spawnedLane?.memberIdentity).toBe(MEMBER)
+    expect(spawnedLane?.read.ask).toEqual([])
+    expect(spawnedLane?.read.allow).toContain(base.askLocator)
+    expect(fake.spawns[0]?.request.cwd).toBe(base.root)
+    expect(fake.spawns[0]?.request.type).toBe('test-shell')
+    expect(fake.sends).toHaveLength(1)
+    expect(fake.sends[0]?.request).toEqual({ text: 'echo hi', submit: true })
+    expect(fake.sends[0]?.sessionId).toBe(result.sessionId)
+    expect(result.sessionId).not.toBe(MEMBER_SESSION)
+    expect(result.status).toBe('running')
+    expect(result.writeRoot).toBe(base.root)
+    expect(result.mode).toBe('workspace-write')
+  })
+
+  it('is async by default: run returns while the task is still running, then list shows it', async () => {
+    const { registry, fake, run } = setup()
+    const result = await run()
+    accepted(result)
+
+    expect(fake.operations[0]?.done).toBeDefined()
+    expect(registry.list()).toHaveLength(1)
+    expect(registry.list()[0]?.status).toBe('running')
+    expect(registry.list()[0]?.taskId).toBe(result.taskId)
+    expect(registry.taskSessions()).toEqual([result.sessionId])
+  })
+
+  it('refuses a replay of the same one-shot approval and spawns nothing new', async () => {
+    const { fake, calls, run } = setup()
+    accepted(await run())
+    expect(fake.spawns).toHaveLength(1)
+
+    const replay = await run()
+    refused(replay)
+    expect(replay.code).toBe('APPROVAL_ALREADY_CONSUMED')
+    expect(fake.spawns).toHaveLength(1)
+    expect(fake.sends).toHaveLength(1)
+    expect(calls).toHaveLength(2)
+  })
+
+  it('keeps a long background task on its own session, leaving later calls free', async () => {
+    const { registry, fake, run } = setup({ surfaceOptions: {} })
+
+    const first = await run({ payload: { command: 'sleep 600', run_in_background: true } })
+    accepted(first)
+    // A second payload is a second approval + a second dedicated session.
+    const second = await run({
+      payload: { command: 'echo later' },
+      controlScope: controlScope({ correlation: 'corr-shell-task-2' }),
+    })
+    accepted(second)
+    expect(second.sessionId).not.toBe(first.sessionId)
+    expect(second.sessionId).not.toBe(MEMBER_SESSION)
+
+    // The background task goes idle without being declared finished.
+    fake.operations[0]?.settle({ waitReason: 'inferred_idle', sessionStatus: { kind: 'running' } })
+    await flush()
+    expect(registry.list().find((task) => task.taskId === first.taskId)?.status).toBe('running')
+
+    expect(await registry.kill(first.taskId, 'no longer needed')).toBe(true)
+    expect(fake.kills.at(-1)).toMatchObject({ sessionId: first.sessionId, taskScoped: true })
+    expect(registry.list().find((task) => task.taskId === first.taskId)?.status).toBe('killed')
+    expect(registry.list().find((task) => task.taskId === second.taskId)?.status).toBe('running')
+  })
+
+  it('marks a foreground task completed when the shell returns to the prompt', async () => {
+    const { registry, fake, run } = setup()
+    const result = await run()
+    accepted(result)
+    fake.operations[0]?.settle({ waitReason: 'inferred_idle', sessionStatus: { kind: 'running' } })
+    await flush()
+    expect(registry.list()[0]?.status).toBe('completed')
+    expect(registry.list()[0]?.endedAt).toBeTypeOf('number')
+  })
+
+  it('records a non-zero exit as failed, with the exit status', async () => {
+    const { registry, fake, run } = setup()
+    accepted(await run())
+    fake.operations[0]?.settle({ sessionStatus: { kind: 'exited', exitCode: 7 } })
+    await flush()
+    expect(registry.list()[0]?.status).toBe('failed')
+    expect(registry.list()[0]?.exitStatus).toBe(7)
+  })
+
+  it('reads the live output of a running task and keeps the last snapshot', async () => {
+    const { registry, fake, run } = setup()
+    const result = await run()
+    accepted(result)
+
+    const page = registry.read(result.taskId)
+    expect(page.text).toBe('partial output')
+    expect(page.status).toBe('running')
+    expect(fake.reads[0]?.sessionId).toBe(result.sessionId)
+    expect(registry.list()[0]?.lastOutput).toBe('partial output')
+
+    fake.operations[0]?.settle({ sessionStatus: { kind: 'exited', exitCode: 0 } })
+    await flush()
+    expect(registry.read(result.taskId).text).toBe('partial output')
+    expect(() => registry.read('shell-task-unknown')).toThrowError(ShellTaskRefusal)
+  })
+
+  it('never sends a task command into the member resident shell', async () => {
+    const { registry, fake, run } = setup({ surfaceOptions: { residentSessionId: MEMBER_SESSION } })
+    const result = await run()
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_SPAWN_REFUSED')
+    expect(fake.sends).toHaveLength(0)
+    expect(fake.kills).toHaveLength(1)
+    expect(fake.kills[0]?.sessionId).toBe(MEMBER_SESSION)
+    expect(registry.list()).toHaveLength(0)
+  })
+
+  it('kills a task whose timeout elapses', async () => {
+    const { registry, fake, run } = setup()
+    const result = await run({ payload: { command: 'sleep 600', timeoutMs: 10 } })
+    accepted(result)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(registry.list()[0]?.status).toBe('killed')
+    expect(fake.kills.at(-1)?.reason).toContain('timeout')
+  })
+
+  it('disposes every running task and then refuses new ones', async () => {
+    const { registry, fake, run } = setup()
+    accepted(await run())
+    await registry.disposeAll()
+    expect(fake.kills.at(-1)?.sessionId).toBe(fake.sends[0]?.sessionId)
+    const after = await run()
+    refused(after)
+    expect(after.code).toBe('SHELL_TASK_DISPOSED')
+  })
+})
+
+// --- closed refusals ---------------------------------------------------------
+
+describe('shell-task · closed refusals before any spawn', () => {
+  it('refuses every run when no approval adapter is injected', async () => {
+    const { registry, fake } = setup({ approve: null })
+    const result = await registry.run({
+      toolName: 'bash',
+      payload: { command: 'echo hi' },
+      scope: { locator: '/tmp/whatever.txt', access: 'read' },
+      reason: 'unwired',
+      lane: laneFor('/tmp', '/tmp/whatever.txt'),
+      controlScope: controlScope(),
+      authority: onceAuthority().authority,
+    })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_APPROVAL_UNWIRED')
+    expect(fake.spawns).toHaveLength(0)
+  })
+
+  it('refuses a tool outside the closed set', async () => {
+    const { run } = setup()
+    const result = await run({ toolName: 'write' })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_TOOL_UNSUPPORTED')
+  })
+
+  it('refuses an open or malformed payload', async () => {
+    const { run } = setup()
+    const unknownField = await run({ payload: { command: 'echo hi', extra: true } })
+    refused(unknownField)
+    expect(unknownField.code).toBe('SHELL_TASK_PAYLOAD_INVALID')
+
+    const missingCommand = await run({ payload: { run_in_background: true } })
+    refused(missingCommand)
+    expect(missingCommand.code).toBe('SHELL_TASK_PAYLOAD_INVALID')
+  })
+
+  it('refuses a locator that is not absolute', async () => {
+    const { run } = setup()
+    const result = await run({ scope: { locator: 'relative/path.txt', access: 'read' } })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_LOCATOR_UNBOUND')
+  })
+
+  it('refuses a workdir outside the granted root, before spawning', async () => {
+    const { fake, run } = setup()
+    const result = await run({ payload: { command: 'pwd', workdir: '/etc' } })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_LOCATOR_UNBOUND')
+    expect(fake.spawns).toHaveLength(0)
+  })
+
+  it('resolves a relative workdir inside the granted root', async () => {
+    const { fixture: base, fake, run } = setup()
+    const result = await run({ payload: { command: 'pwd', workdir: '.' } })
+    accepted(result)
+    expect(result.cwd).toBe(base.root)
+    expect(fake.spawns[0]?.request.cwd).toBe(base.root)
+  })
+
+  it('refuses a lane compiled for another member', async () => {
+    const { fake, run, fixture: base } = setup()
+    const foreign: EffectiveIoPolicy = { ...base.lane, memberIdentity: 'mi-other' }
+    const result = await run({ lane: foreign })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_LANE_MISMATCH')
+    expect(fake.spawns).toHaveLength(0)
+  })
+
+  it('refuses before spawning when the live policy revision moved', async () => {
+    const { fake, run } = setup({ revisionNow: () => 'rev-2' })
+    const result = await run()
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_APPROVAL_FAILED')
+    expect(fake.spawns).toHaveLength(0)
+  })
+
+  it('refuses when no live runtime Agent is bound', async () => {
+    const { registry, fake } = setup({ owner: null })
+    const base = fixture()
+    const { authority } = onceAuthority()
+    const result = await registry.run({
+      toolName: 'bash',
+      payload: { command: 'echo hi' },
+      scope: { locator: base.askLocator, access: 'read' },
+      reason: 'no owner',
+      lane: base.lane,
+      controlScope: base.scope,
+      authority,
+    })
+    refused(result)
+    expect(result.code).toBe('SHELL_TASK_OWNER_UNBOUND')
+    expect(fake.spawns).toHaveLength(0)
+  })
+
+  it('refuses a spawn or send the governed face rejects, with a typed code', async () => {
+    const spawnRefused = setup({ surfaceOptions: { spawnError: new Error('backend unavailable') } })
+    const spawned = await spawnRefused.run()
+    refused(spawned)
+    expect(spawned.code).toBe('SHELL_TASK_SPAWN_REFUSED')
+
+    const sendRefused = setup()
+    const terminals: ShellTaskTerminalSurface = {
+      ...sendRefused.fake.surface,
+      startSend() {
+        throw new Error('send window closed')
+      },
+    }
+    const registry = createShellTaskRegistry({
+      memberIdentity: MEMBER,
+      memberSessionId: MEMBER_SESSION,
+      policyRevision: REVISION,
+      terminals,
+      owner: OWNER,
+      backendType: 'test-shell',
+      approve: (input) => resolveAskClassOnCompiledLane(input),
+    })
+    registries.push(registry)
+    const base = fixture()
+    const { authority } = onceAuthority()
+    const sent = await registry.run({
+      toolName: 'bash',
+      payload: { command: 'echo hi' },
+      scope: { locator: base.askLocator, access: 'read' },
+      reason: 'send refusal',
+      lane: base.lane,
+      controlScope: base.scope,
+      authority,
+    })
+    refused(sent)
+    expect(sent.code).toBe('SHELL_TASK_SEND_REFUSED')
+  })
+})
+
+// --- the compiled-lane approval law -----------------------------------------
+
+describe('compiled-lane approval · exactly one ask → allow move', () => {
+  function resolve(
+    lane: EffectiveIoPolicy,
+    locator: string,
+    authority: AskApprovalAuthority,
+    overrides: { readonly access?: 'read' | 'write'; readonly scope?: ControlOperationScope } = {},
+  ): Promise<ApprovalTakeoverResult> {
+    return resolveAskClassOnCompiledLane({
+      lane,
+      access: overrides.access ?? 'read',
+      locator,
+      scope: overrides.scope ?? controlScope(),
+      authority,
+    })
+  }
+
+  it('moves only the authored ask locator to allow and keeps everything else verbatim', async () => {
+    const { root, askLocator, lane } = fixture()
+    const { authority, calls } = onceAuthority()
+    const result = await resolve(lane, askLocator, authority)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    expect(calls).toHaveLength(1)
+    expect(result.value.read.allow).toEqual([root, askLocator])
+    expect(result.value.read.ask).toEqual([])
+    expect(result.value.read.deny).toEqual(lane.read.deny)
+    expect(result.value.write).toEqual(lane.write)
+    expect(result.value.network).toEqual(lane.network)
+    expect(result.value.memberIdentity).toBe(lane.memberIdentity)
+    expect(result.value.toolBindingIdentity).toBe(lane.toolBindingIdentity)
+    expect(result.value.invocationId).toBe(lane.invocationId)
+    expect(result.value.policyRevision).toBe(lane.policyRevision)
+    expect(Object.isFrozen(result.value)).toBe(true)
+  })
+
+  it('never widens a deny, and never consults the authority for it', async () => {
+    const { root, lane } = fixture()
+    const { authority, calls } = onceAuthority()
+    const result = await resolve(lane, join(root, 'secret'), authority)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('APPROVAL_CANNOT_WIDEN')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a locator that is only a child of a broader ask subtree', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-shell-task-'))
+    tempRoots.push(root)
+    const lane: EffectiveIoPolicy = {
+      ...laneFor(root, root),
+      read: { mode: 'restricted', allow: [root], ask: [root], deny: [] },
+    }
+    const { authority } = onceAuthority()
+    const result = await resolve(lane, join(root, 'nested', 'file.txt'), authority)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('APPROVAL_SCOPE_UNBOUND')
+  })
+
+  it('refuses a locator the compiled lane already allows', async () => {
+    const { root, lane } = fixture()
+    const { authority } = onceAuthority()
+    const result = await resolve(lane, root, authority)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('APPROVAL_NOT_ASKED')
+  })
+
+  it('treats a consumed durable allow as one-shot, never as a re-approval', async () => {
+    const { askLocator, lane, scope } = fixture()
+    const consumed = async (): Promise<ControlGuardVerdict> => ({
+      allowed: false,
+      reason: CONTROL_GUARD_BLOCK_REASONS.ALLOW_CONSUMED,
+    })
+    const result = await resolve(lane, askLocator, consumed)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('APPROVAL_ALREADY_CONSUMED')
+
+    const denied = async (): Promise<ControlGuardVerdict> => ({
+      allowed: false,
+      reason: CONTROL_GUARD_BLOCK_REASONS.DECISION_DENY,
+    })
+    const deniedResult = await resolve(lane, askLocator, denied, { scope })
+    expect(deniedResult.ok).toBe(false)
+    if (deniedResult.ok) return
+    expect(deniedResult.code).toBe('APPROVAL_DENIED')
+  })
+
+  it('refuses a scope naming another member or another tool, before the authority', async () => {
+    const { askLocator, lane } = fixture()
+    const { authority, calls } = onceAuthority()
+
+    const otherMember = await resolve(lane, askLocator, authority, {
+      scope: controlScope({ targetInstanceId: 'mi-other' }),
+    })
+    expect(otherMember.ok).toBe(false)
+    if (!otherMember.ok) expect(otherMember.code).toBe('APPROVAL_SCOPE_MISMATCH')
+
+    const otherTool = await resolve(lane, askLocator, authority, {
+      scope: controlScope({ toolName: 'write' }),
+    })
+    expect(otherTool.ok).toBe(false)
+    if (!otherTool.ok) expect(otherTool.code).toBe('APPROVAL_SCOPE_MISMATCH')
+
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a scope without its stable correlation or action name', async () => {
+    const { askLocator, lane } = fixture()
+    const { authority } = onceAuthority()
+    const result = await resolve(lane, askLocator, authority, {
+      scope: controlScope({ correlation: '' }),
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('APPROVAL_SCOPE_UNBOUND')
+  })
+})

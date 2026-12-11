@@ -509,6 +509,7 @@ export async function mountA5sfRealm(input) {
         ...(input.web === undefined ? {} : { web: input.web }),
         ...(input.terminal === undefined ? {} : { terminal: input.terminal }),
         ...(input.approvedAskAuthority === undefined ? {} : { approvedAskAuthority: input.approvedAskAuthority }),
+        ...(input.shellTaskApprove === undefined ? {} : { shellTaskApprove: input.shellTaskApprove }),
     });
     // ROUTE C (2026-11-03): the native tool modules are re-mounted INSIDE the
     // Member's isolated scope by the CALLER, through this realm's

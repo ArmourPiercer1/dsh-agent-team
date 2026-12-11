@@ -353,6 +353,28 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
   const domains = new Map<string, PtyDomain>()
   /** Every owner this face admitted; disposal kills their sessions. */
   const admitted = new Set<Agent>()
+  /**
+   * Sessions opened through {@link Surface.spawnTaskDomain}. Kept separate from
+   * the resident shell so a registry can tell a one-shot task domain from the
+   * Member's long-lived terminal.
+   */
+  const taskSessions = new Set<string>()
+  /**
+   * One-shot policy slot for the NEXT `narrowed.resolve` call. A task spawn
+   * arms it immediately before `raw.spawn`; `resolve` consumes it
+   * synchronously. JS is single-threaded, and task spawns are serialized
+   * below, so two task spawns cannot interleave their arming.
+   */
+  let pendingTaskPolicy: { readonly cwd: string; readonly lane: PtyCeilingLane } | null = null
+  let taskSpawnChain: Promise<unknown> = Promise.resolve()
+  const serializeTaskSpawn = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = taskSpawnChain.then(work, work)
+    taskSpawnChain = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run
+  }
 
   const ownerSessionIdOf = (owner: unknown): string => {
     const id = (owner as { id?: unknown } | null | undefined)?.id
@@ -405,6 +427,25 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
         workspaceRoot: options.sandboxPolicy.workspaceRoot,
         resolve(request: PtySandboxPolicyRequest): PtySandboxExecutionPolicy {
           const base = options.sandboxPolicy.resolve(request)
+          // ONE-SHOT TASK PROFILE (arm → consume). A task domain declares the
+          // granted root as its cwd, so the single-root rule must select THAT
+          // root: the deployment policy's workspaceRoot is overridden for this
+          // one resolution only.
+          const pending = pendingTaskPolicy
+          if (pending !== null) {
+            pendingTaskPolicy = null
+            const taskBase = { ...base, workspaceRoot: pending.cwd }
+            const taskResult = narrowSandboxPolicy(taskBase, pending.lane)
+            if (taskResult.writeRoot === null && taskBase.mode !== 'read-only') {
+              if (options.sandboxProvider?.() === undefined) {
+                throw new PtyFaceRefusal(
+                  'ENFORCEMENT_UNAVAILABLE',
+                  'the granted task lane needs a writable OS root, but this deployment mounts no `sandbox` provider; refusing instead of running the task unconfined',
+                )
+              }
+            }
+            return taskResult.policy
+          }
           const result = narrowSandboxPolicy(base, effective)
           if (result.writeRoot === null && base.mode !== 'read-only') {
             // A live enforcement provider is REQUIRED for a writable policy. No
@@ -451,6 +492,41 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
         )
       }
 
+      /**
+       * ROUND 99 — THE GOVERNED SPAWN POINT, before any PTY process exists.
+       *
+       * `deny` wins here, before any receipt is read. `ask` requires an
+       * approved-ask receipt covering THIS execution; `allow` is the pre-round
+       * behaviour. The receipt returns no policy: the OS profile is still
+       * `narrowSandboxPolicy(base, lane)`, so an approval can never widen it.
+       */
+      const assertProcessAuthority = (): void => {
+        const processAuthority = options.processAuthority
+        if (processAuthority === undefined) return
+        if (processAuthority.authorization === 'deny') {
+          throw new PtyFaceRefusal(
+            'PTY_PROCESS_DENIED',
+            `the compiled process authorization for this Member's shell is 'deny'; no approval can turn a deny into a spawn`,
+          )
+        }
+        if (processAuthority.authorization === 'ask') {
+          const verified = authorizeProcessAskWithReceipt({
+            memberIdentity,
+            policyRevision,
+            toolName: 'bash',
+            executionBoundary: processAuthority.executionBoundary,
+            processClass: { program, programs: [basename(program)] },
+            authority: options.approvedAskAuthority,
+          })
+          if (!verified.ok) {
+            throw new PtyFaceRefusal(
+              'PTY_PROCESS_RECEIPT_REFUSED',
+              `${verified.code}: ${verified.detail}`,
+            )
+          }
+        }
+      }
+
       const surface = {
         /**
          * The ADOPTION MARKER. Route C selects the pinned native `bash`
@@ -470,39 +546,7 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
         async spawn(owner: Agent, request: { readonly type: string; readonly cwd?: string; readonly name?: string }, signal?: AbortSignal) {
           expectBoundOwner(owner)
           assertRevisionCurrent()
-          // ROUND 99 — THE GOVERNED SPAWN POINT, before `raw.spawn` creates any process.
-          //
-          // `deny` wins here, before any receipt is read. `ask` requires an approved-ask receipt
-          // covering THIS execution; `allow` is the pre-round behaviour. The receipt is verified
-          // BEFORE the PTY exists and returns no policy: the OS profile below is still
-          // `narrowSandboxPolicy(base, effective)`, compiled from the Member's three lanes, so an
-          // approval can never widen it. The PTY creates its shell before any command text exists,
-          // so the receipt's `commandSha256` is recorded but NOT compared here (see the ADR).
-          const processAuthority = options.processAuthority
-          if (processAuthority !== undefined) {
-            if (processAuthority.authorization === 'deny') {
-              throw new PtyFaceRefusal(
-                'PTY_PROCESS_DENIED',
-                `the compiled process authorization for this Member's shell is 'deny'; no approval can turn a deny into a spawn`,
-              )
-            }
-            if (processAuthority.authorization === 'ask') {
-              const verified = authorizeProcessAskWithReceipt({
-                memberIdentity,
-                policyRevision,
-                toolName: 'bash',
-                executionBoundary: processAuthority.executionBoundary,
-                processClass: { program, programs: [basename(program)] },
-                authority: options.approvedAskAuthority,
-              })
-              if (!verified.ok) {
-                throw new PtyFaceRefusal(
-                  'PTY_PROCESS_RECEIPT_REFUSED',
-                  `${verified.code}: ${verified.detail}`,
-                )
-              }
-            }
-          }
+          assertProcessAuthority()
           admitted.add(owner)
           const result = await raw.spawn(owner, request, signal)
           const base = options.sandboxPolicy.resolve({ session: owner?.session })
@@ -518,6 +562,64 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
           // is recorded here for the receipt.
           void reason
           return result
+        },
+        /**
+         * Open a SEPARATE PTY domain for ONE approved tool payload. Same owner,
+         * revision and process-authority checks as {@link surface.spawn}; the
+         * difference is the OS profile: it is `narrowSandboxPolicy(base, lane)`
+         * where `base.workspaceRoot` is the granted task root, not the resident
+         * shell's. The resident shell is never touched.
+         */
+        async spawnTaskDomain(
+          owner: Agent,
+          request: { readonly type: string; readonly cwd: string; readonly name?: string },
+          lane: { readonly read: PathRuleSet; readonly write: PathRuleSet; readonly memberIdentity: string },
+        ): Promise<{ sessionId: string; writeRoot: string | null; mode: PtySandboxMode }> {
+          expectBoundOwner(owner)
+          assertRevisionCurrent()
+          assertProcessAuthority()
+          if (request === null || typeof request !== 'object' || typeof request.type !== 'string' || request.type === '') {
+            throw new PtyFaceRefusal('PTY_OWNER_UNBOUND', 'a task domain needs the backend type it runs')
+          }
+          if (typeof request.cwd !== 'string' || !isAbsolute(request.cwd)) {
+            throw new PtyFaceRefusal(
+              'PTY_WRITE_ROOT_UNAVAILABLE',
+              'a task domain needs an ABSOLUTE granted cwd; a relative path names no OS root',
+            )
+          }
+          if (lane === null || typeof lane !== 'object' || lane.memberIdentity !== memberIdentity) {
+            throw new PtyFaceRefusal(
+              'PTY_OWNER_MISMATCH',
+              `the task lane belongs to '${String((lane as { memberIdentity?: string } | null)?.memberIdentity)}', not '${memberIdentity}'`,
+            )
+          }
+          const taskLane: PtyCeilingLane = { memberIdentity, read: lane.read, write: lane.write }
+          const cwd = resolvePath(request.cwd)
+          // Resolve the deployment half BEFORE the one-shot slot is armed so its
+          // own `resolve` call can never observe a pending task profile.
+          const base = options.sandboxPolicy.resolve({ session: owner?.session })
+          return await serializeTaskSpawn(async () => {
+            admitted.add(owner)
+            pendingTaskPolicy = { cwd, lane: taskLane }
+            let result: Awaited<ReturnType<typeof raw.spawn>>
+            try {
+              result = await raw.spawn(owner, request, undefined)
+            } finally {
+              // Consumed by `resolve` during the backend's synchronous spawn
+              // prologue; a backend that never resolved leaves no armed slot.
+              pendingTaskPolicy = null
+            }
+            const taskBase = { ...base, workspaceRoot: cwd }
+            const { policy, writeRoot } = narrowSandboxPolicy(taskBase, taskLane)
+            domains.set(result.sessionId, {
+              policyRevision,
+              writeRoot: writeRoot ?? policy.workspaceRoot,
+              mode: policy.mode,
+              createdAt: Date.now(),
+            })
+            taskSessions.add(result.sessionId)
+            return { sessionId: result.sessionId, writeRoot, mode: policy.mode }
+          })
         },
         hasOwnerActivity: (owner: Agent) => raw.hasOwnerActivity(owner),
         startSend(owner: Agent, id: string, request: never) {
@@ -540,10 +642,26 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
           domains.delete(id)
           return await raw.kill(owner, id as never, reason)
         },
+        /**
+         * Close ONE task session (never the resident shell). Returns `false`
+         * when the id is not a task session of this face.
+         */
+        async killTask(owner: Agent, id: string, reason?: string): Promise<boolean> {
+          expectBoundOwner(owner)
+          if (!taskSessions.has(id)) return false
+          domains.delete(id)
+          return await raw.kill(owner, id as never, reason)
+        },
+        /** True iff this face opened `id` through {@link surface.spawnTaskDomain}. */
+        isTaskSession: (id: string): boolean => taskSessions.has(id),
+        /** The task sessions this face opened, in spawn order. */
+        listTaskSessions: (): readonly string[] => Object.freeze([...taskSessions]),
         list: (owner: Agent) => raw.list(owner),
         /** Teardown of every session this face opened (the realm's disposal path). */
         async disposeAll() {
           domains.clear()
+          taskSessions.clear()
+          pendingTaskPolicy = null
           for (const agent of admitted) {
             for (const snapshot of raw.list(agent)) {
               await raw.kill(agent, snapshot.sessionId, 'governed PTY face disposed').catch(() => false)

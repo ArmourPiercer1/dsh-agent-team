@@ -21,6 +21,7 @@ import type { Context } from '@deepseek-ai/cordis';
 import type { TrustedMemberIdentity } from '../../member-io-policy/src/types.js';
 import type { FsProviderSurface } from './fs.js';
 import type { ConfinedSubprocessSurface, ConfinedTerminalSurface, ConfinedWebSurface } from './install.js';
+import type { ShellTaskRegistry } from './shell-task.js';
 /** Closed per-call denial vocabulary of an installed Provider. */
 export declare const TEAM_IO_DENIAL_CODES: readonly ["IO_READ_DENIED", "IO_WRITE_DENIED", "IO_WRITE_REQUIRES_READ", "IO_POLICY_UNSUPPORTED", "IO_ASK_REQUIRES_APPROVAL", "IO_ASK_RECEIPT_REFUSED", "NETWORK_UNCONFINED_REALM", "NETWORK_PROOF_FACE_MISMATCH", "WEB_DESTINATION_FORBIDDEN", "WEB_REQUEST_MALFORMED", "WEB_PROVIDER_UNAVAILABLE"];
 export type TeamIoDenialCode = (typeof TEAM_IO_DENIAL_CODES)[number];
@@ -114,6 +115,18 @@ export interface MemberServiceInstallation {
      * otherwise (the base service is never reached through a managed mount).
      */
     readonly faces: RealmServiceFaces;
+    /**
+     * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the per-Member task registry
+     * riding this realm's governed PTY face, or `null` when the realm mounted no
+     * governed PTY. Non-null = `run` accepts ONE approved `bash` payload per
+     * call and executes it on a dedicated task session; approvals are the
+     * injected compiled-lane adapter, and an absent adapter is the typed
+     * `SHELL_TASK_APPROVAL_UNWIRED`, never an ambient allow.
+     *
+     * The owner (live runtime Agent) is bound by the composing lane through
+     * `bindOwner`; install time has no Agent to pass.
+     */
+    readonly shellTasks: ShellTaskRegistry | null;
     readonly dispose: () => Promise<void>;
 }
 export interface MemberIoInstallation {

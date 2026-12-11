@@ -27,6 +27,7 @@ import { createConfinedSubprocessClass, } from './subprocess.js';
 import { createConfinedWebClass, } from './web.js';
 import { createConfinedTerminalFace, } from './terminal.js';
 import { createGovernedPtyTerminalFace } from './terminal-pty.js';
+import { createShellTaskRegistry } from './shell-task.js';
 import { attachGuardToolCallAttribution, observeGuard } from './guard-observability.js';
 import { TeamServiceInstallError, } from './types.js';
 /** Member id → installed, per root Context. Guards double installation. */
@@ -302,6 +303,7 @@ export async function installMemberIoProviders(input) {
         // install-time refusal, not a late fallback).
         let disposeTerminal;
         let terminals;
+        let shellTasks;
         const terminalSubprocess = input.subprocess;
         // NATIVE-BASH-PRESERVATION (2026-11-11): the PTY face is a DIFFERENT
         // backend, not a different policy. It needs the BASE subprocess (a PTY
@@ -319,6 +321,9 @@ export async function installMemberIoProviders(input) {
                 read: policy.read,
                 write: policy.write,
             };
+            // ONE backend-type source: the face registers under this value and the
+            // shell-task registry names the SAME value when it spawns a task domain.
+            const ptyBackendType = ptyTerminalSpec.backendType ?? 'a5sf-governed-shell';
             const ptyFace = createGovernedPtyTerminalFace({
                 effective: {
                     memberIdentity: ptyLane.memberIdentity,
@@ -329,7 +334,7 @@ export async function installMemberIoProviders(input) {
                 memberSessionId: ptyTerminalSpec.memberSessionId,
                 policyRevision: policy.revision,
                 program: ptyTerminalSpec.program,
-                backendType: ptyTerminalSpec.backendType ?? 'a5sf-governed-shell',
+                backendType: ptyBackendType,
                 sandboxPolicy: root.get('sandboxPolicy'),
                 baseSubprocess: root.get('subprocess'),
                 sandboxProvider: () => root.get('sandbox'),
@@ -360,6 +365,34 @@ export async function installMemberIoProviders(input) {
                 throw new TeamServiceInstallError('SERVICE_MOUNT_FAILED', `Member '${spec.identity.memberInstanceId}' mounted no governed PTY terminal service`);
             }
             terminals = mountedPty;
+            // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the registry rides the
+            // governed PTY face. It owns task records only; the approval adapter is
+            // injected (absent = every run is SHELL_TASK_APPROVAL_UNWIRED). The
+            // runtime Agent does not exist yet at install time, so the registry is
+            // exposed unbound and the composing lane calls `bindOwner(agent)`.
+            // The install-time guard above refused a blank session id; this local
+            // makes that non-blank requirement explicit to the registry factory,
+            // which throws (caught below) rather than opening an unbound task shell.
+            const ptyMemberSessionId = ptyTerminalSpec.memberSessionId ?? '';
+            try {
+                shellTasks = createShellTaskRegistry({
+                    memberIdentity: spec.identity.memberInstanceId,
+                    memberSessionId: ptyMemberSessionId,
+                    policyRevision: policy.revision,
+                    terminals: mountedPty,
+                    backendType: ptyBackendType,
+                    ...(ptyTerminalSpec.revisionNow === undefined ? {} : { revisionNow: ptyTerminalSpec.revisionNow }),
+                    ...(input.shellTaskApprove === undefined ? {} : { approve: input.shellTaskApprove }),
+                });
+                scoped.provide('shellTasks', shellTasks);
+            }
+            catch (error) {
+                await disposeTerminal?.();
+                await disposeSubprocess?.();
+                await disposeMount();
+                await rollback();
+                throw new TeamServiceInstallError('SERVICE_MOUNT_FAILED', `Member '${spec.identity.memberInstanceId}' shell-task registry mount failed: ${error instanceof Error ? error.message : String(error)}`);
+            }
         }
         else if (confinedTerminalSpec !== undefined && terminalSubprocess !== undefined && subprocess !== undefined) {
             const terminalEffective = terminalSubprocess.effective;
@@ -463,11 +496,14 @@ export async function installMemberIoProviders(input) {
             ctx: scoped,
             fs,
             faces,
+            shellTasks: shellTasks ?? null,
             dispose: async () => {
                 if (disposed)
                     return;
                 disposed = true;
                 INSTALLED.get(root)?.delete(spec.identity.memberInstanceId);
+                if (shellTasks !== undefined)
+                    await shellTasks.disposeAll();
                 if (disposeWeb !== undefined)
                     await disposeWeb();
                 if (disposeTerminal !== undefined)

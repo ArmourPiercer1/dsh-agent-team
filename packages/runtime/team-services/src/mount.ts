@@ -50,6 +50,7 @@ import type { GuardConsultObserver } from './guard-observability.js'
 import {
   installMemberIoProviders,
   installToolBindingRealm,
+  type InstallMemberIoProvidersInput,
   type MemberServiceSpec,
   type ToolBindingRealm,
   type ToolBindingRealmSpec,
@@ -850,6 +851,15 @@ export interface MountA5sfRealmInput {
    * allow source: it cannot mint, widen a lane or override `deny`.
    */
   readonly approvedAskAuthority?: ApprovedAskProviderAuthority
+  /**
+   * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11, additive and default-preserving).
+   * The compiled-lane `ask -> allow` adapter the per-Member shell-task registry
+   * consumes, forwarded VERBATIM to `installMemberIoProviders` (this mount never
+   * builds one). Omitted = the registry still exists on the Member scope but
+   * every task run is the typed `SHELL_TASK_APPROVAL_UNWIRED`: no auto-approval,
+   * no second lane compiler here.
+   */
+  readonly shellTaskApprove?: InstallMemberIoProvidersInput['shellTaskApprove']
 }
 
 export interface MountedA5sfRealm {
@@ -950,6 +960,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
     ...(input.web === undefined ? {} : { web: input.web }),
     ...(input.terminal === undefined ? {} : { terminal: input.terminal }),
     ...(input.approvedAskAuthority === undefined ? {} : { approvedAskAuthority: input.approvedAskAuthority }),
+    ...(input.shellTaskApprove === undefined ? {} : { shellTaskApprove: input.shellTaskApprove }),
   })
 
   // ROUTE C (2026-11-03): the native tool modules are re-mounted INSIDE the
