@@ -338,4 +338,13 @@ OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: 
 #     the DENIED-ToolBinding drop arms for #838. No blueprint document was authored, edited or
 #     resolved; the two `=v5` fixture literals are byte-unchanged. Re-recorded from the gate's
 #     own report (`node scripts/verify-blueprint-version-clean.mjs`), not by guessing an offset.
-OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4938=v5, L8289=v5
+# RE-RECORDED (open, 2026-12-12, PR #904 / fs single-file precision) on feat/fs-percall-20261212:
+#   ONE LINE-SHIFT of BOTH existing identities, no new identity, no literal added or removed:
+#   vnext-admission.test.mjs gained ADM-30b (one file, two axes: a perTool I/O lane and the Alpha.4
+#   `{tool, resource}` operation lane resolved on the SAME call) above both v5 fixtures, +31 lines net,
+#   0 removed. The two authored `schemaVersion: 5` string carriers therefore moved L4938 -> L4969 and
+#   L8289 -> L8320; the bytes of every other OFFENDING line are identical and both fixtures' YAML text
+#   is byte-unchanged. No blueprint document was authored, edited or resolved. Re-recorded from the
+#   gate's own scanner report (`node scripts/verify-blueprint-version-clean.mjs`: 22 files/57 sites
+#   before and after, unknown 0), not by guessing an offset.
+OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4969=v5, L8320=v5
