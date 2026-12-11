@@ -2,7 +2,7 @@
 
 dated: 2026-11-16 (regenerated for batch B2, then re-regenerated that day when the hosted run
        forced one B2 suite back out — see the second B2 paragraph below; last regenerated
-       2026-12-08, round 224, when the post-base workflow became a declared fact)
+       2026-12-11, round 233, when the doc-standard-gates leg became a declared post-base step)
 base:  e5bf05670f5a4867ff02834b033af4bbcc45b836 (M5 merged, PR #773 — the last commit whose
        workflows still carried the hand-written `node --test` lists)
 head:  vnext/a1-cut (2026-12-08, round 224 — the trial line promoted to master; the dispatched set
@@ -100,16 +100,14 @@ WHY THIS BASE. 7e3b6532a (the M6 merge point) already deleted every old `node --
 
 REPRODUCE
   node scripts/dispatch-tests.mjs --parity --old-ref e5bf05670
-dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workflows/ci-integration.yml,.github/workflows/pr-gate.yml
-
-ROUND 80 REGENERATION (2026-11-22). The `ute-vnext-a1` step dispatches a leg that was ADDED after the
-parity base (round 72), so it has no old `node --test` argv by construction. It is now a DECLARED
-post-base step (`POST_BASE_STEPS` in scripts/dispatch-tests.mjs): its suites join the union as a row
-with an empty old side, and a step that is not declared there is still a problem. The union therefore
-moves from 70 to 77 files; nothing was missing and no suite was dropped.
-dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workflows/census-runtime.yml,.github/workflows/ci-integration.yml,.github/workflows/pr-gate.yml
-  .github/workflows/candidate-acceptance.yml (declared post-base: absent at e5bf05670 — round 117
-                                             introduced the candidate/version gate workflow)
+ROUND 233 REGENERATION (2026-12-11). `doc-standard-gates` is a leg added in round 232 (ff20a04dc)
+inside `ci-integration.yml`, a workflow the base HAS but without that step — so `--parity` reported the
+step as UNCONVERTED and refused the run. It is now a DECLARED post-base step (`POST_BASE_STEPS`), which
+gives its three `tests/doc-standard/` suites a row with an empty old side; the union moves 84 -> 87.
+Missing is `none` on every row and no suite was dropped. `--parity` still exits 1 (DIFFERS) by design:
+the growth is recorded, never suppressed.
+dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workflows/candidate-acceptance.yml,.github/workflows/census-runtime.yml,.github/workflows/ci-integration.yml,.github/workflows/pr-gate.yml
+  .github/workflows/candidate-acceptance.yml (declared post-base: absent at e5bf05670 — round 117 introduced the candidate/version gate workflow after the M5 parity base e5bf05670)
     Version-gate verifier controls (node:test leg): old=0 new=1 missing=none added=scripts/version-gate-verify.test.mjs
       new scripts/version-gate-verify.test.mjs
   .github/workflows/census-runtime.yml
@@ -122,6 +120,7 @@ dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workfl
       new packages/runtime/test/vnext-realm-lane.test.mjs
       new packages/runtime/test/vnext-template-binding.test.mjs
       new packages/runtime/test/vnext-work-turn-reader.test.mjs
+      new tests/next-host/host-resolution-consistency.test.mjs
       new tests/world-factory/team-presets.test.mjs
   .github/workflows/ci-integration.yml
     EB4-B/D/E tooling suites (devex, integration-order, diag-call-chain — node:test, host-free): old=2 new=2 missing=none added=none
@@ -132,6 +131,7 @@ dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workfl
     tests/checks node:test suites (dist-placements, eslint-node-globals — host-free): old=2 new=3 missing=none added=tests/checks/d4-evidence-consistency.test.mjs
       old tests/checks/dist-placements.test.mjs
       old tests/checks/eslint-node-globals.test.mjs
+      new tests/checks/d4-evidence-consistency.test.mjs
       new tests/checks/dist-placements.test.mjs
       new tests/checks/eslint-node-globals.test.mjs
     scripts node:test suite (eb3-tool-acceptance law fixtures — host-free): old=1 new=1 missing=none added=none
@@ -150,6 +150,7 @@ dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workfl
       old scripts/host-cache-key.test.mjs
       old scripts/test-catalog.test.mjs
       old scripts/tinf-timing.test.mjs
+      new packages/runtime/test/tool-deny-surface.test.mjs
       new scripts/census-aggregate.test.mjs
       new scripts/census-cutover.test.mjs
       new scripts/census-plan.test.mjs
@@ -235,54 +236,13 @@ dispatch-parity mode=inspect old=e5bf05670 new=worktree workflows=.github/workfl
     a5sf FS face layer B (per-native-tool contract — node:test, zero Host boots, host-free): old=1 new=1 missing=none added=none
       old tests/world-factory/a5sf-fs-contract.test.mjs
       new tests/world-factory/a5sf-fs-contract.test.mjs
+    docs standard gate suites (md wrap/links/refs/budgets + translation pairing — node:test, host-free): old=0 new=3 missing=none added=tests/doc-standard/design-anchors.test.mjs,tests/doc-standard/md-gates.test.mjs,tests/doc-standard/translation-pairing.test.mjs
+      new tests/doc-standard/design-anchors.test.mjs
+      new tests/doc-standard/md-gates.test.mjs
+      new tests/doc-standard/translation-pairing.test.mjs
   .github/workflows/pr-gate.yml
     Unit tests (node --test, scripts convention): old=1 new=1 missing=none added=none
       old scripts/pr-settlement-gate.test.mjs
       new scripts/pr-settlement-gate.test.mjs
-  REGENERATED 2026-11-27 (round 127). The union grew 78 -> 80 with NO removal, and both additions are
-  leg `suites[]` declarations, not edits to any step's argv:
-    - `tests/next-host/host-resolution-consistency.test.mjs` (round 118, ce34b974c) joined the
-      `ute-vnext-a1` step above: it needs BOTH the repo's rc.2 install and the provisioned rc.5 tree,
-      so it rides the census job. The step's row is regenerated here (old=0, new=7 -> 8).
-    - `scripts/version-gate-verify.test.mjs` (round 117, 0b96a1fa8) joined the non-required
-      `version-gate-verify-unit` leg in `.github/workflows/candidate-acceptance.yml`. That workflow does
-      not exist at the parity base, so this suite has no row here by construction; it is visible only in
-      the union, exactly like the other post-base declarations.
-  Consequence for a reader: the old-side argv and every `missing=`/`problems=` verdict above are
-  unchanged (nothing was removed or weakened); `union new` and its digest are re-recorded from the
-  CURRENT manifest (`dispatch-tests.mjs --parity` cannot re-derive the row set because the base predates
-  `candidate-acceptance.yml` and refuses with PARITY_OLD_UNREADABLE — the digest itself is the
-  mechanical check, and `scripts/test-catalog.test.mjs` pins it). This staleness was introduced by
-  rounds 117/118 and had been masked on the hosted run by the earlier EB3-RUN-MANIFEST failure.
-  REGENERATED 2026-12-04 (round 134, issue #827). The union grew 80 -> 83 with NO removal:
-    - `packages/runtime/test/tool-deny-admission.test.mjs` (#823) and
-      `tests/world-factory/team-presets.test.mjs` (#822 round 133) joined the `ute-vnext-a1` leg's
-      `suites[]`; the step's row above is regenerated here (old=0, new=8 -> 10).
-    - `scripts/trial-profile-preflight.test.mjs` (issue #827 round 134) joined `tinf-instruments`
-      (51 -> 52 suites): the host-free install-time invariant and its stock-shape negative control.
-  Nothing was removed and every `missing=` / `problems=` verdict above is unchanged.
-  REGENERATED 2026-12-08 (round 224). The union grew 83 -> 84 with NO removal, by exactly one suite:
-    - `packages/runtime/test/tool-deny-surface.test.mjs` (R169/#838, 9cee43142, 2026-12-07) joined
-      `tinf-instruments` (52 -> 53). It was named by the manifest on that round and the evidence row
-      was not re-recorded, because `--parity` could not run at all (see the next paragraph) and the
-      digest had been maintained by hand. Host-free: the pinned ToolRuntime and scope over a double
-      `agentPresets` service, no boot and no DSH_HOME.
-  Two rows were also STALE WITHOUT MOVING THE UNION, and are re-derived here rather than described:
-    - `tests/checks node:test suites` now reports new=3: `tests/checks/d4-evidence-consistency.test.mjs`
-      (194a5c3ce, 2026-11-25) sits INSIDE that row's `tests/checks` AREA, so the union always carried
-      it and only the row count lagged.
-    - `.github/workflows/candidate-acceptance.yml` is now a row of its own. Round 117 introduced that
-      workflow AFTER the parity base, so `--parity` used to refuse the whole run with
-      PARITY_OLD_UNREADABLE. Both halves of that fact are declared in `scripts/dispatch-tests.mjs`:
-      `POST_BASE_WORKFLOWS` names the file (absent at the base is the expected outcome for a declared
-      name, and still a refusal for any other) and `POST_BASE_STEPS` names its one dispatch step, so
-      `scripts/version-gate-verify.test.mjs` gets the row it always belonged to. The union does not
-      move for it — the suite was already counted, unrowed, by the earlier hand-recorded digest.
-  Consequence: every row above is re-derived from `e5bf05670` by one command, and the digest below is
-  mechanical again instead of hand-maintained. `--parity` still exits 1 (DIFFERS) by design: growth is
-  recorded, never suppressed.
-  union old=25 new=84 set=sha256:0f1acc4a0aeb3c27b5c201fc4f072879cefb1bbc7f020323977c7d9288dfd0cd
-DISPATCH-PARITY mode=inspect DIFFERS steps=20 old_files=25 new_files=84 problems=0
-
-EXIT CODE
-1
+  union old=25 new=87 set=sha256:7c0f9feca8a9617ab41967230dd8857b44f476b9a27de44f021b66d2bae419fa
+DISPATCH-PARITY mode=inspect DIFFERS steps=21 old_files=25 new_files=87 problems=0
