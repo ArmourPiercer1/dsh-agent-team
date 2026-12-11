@@ -342,6 +342,17 @@ export interface TeamShellTaskPort {
         readonly rootSessionId: string;
         readonly correlation: string;
         readonly actionName?: string;
+        /**
+         * The EXACT identity fields of the durable control request this run
+         * consumes (resolved from the request row by the tool layer). The hub
+         * copies them verbatim into the one-shot scope instead of inventing
+         * defaults; ABSENT means no single request matched the correlation.
+         */
+        readonly approvalScope?: {
+            readonly actionName: string;
+            readonly toolName?: string;
+            readonly operationFingerprint?: string;
+        };
     }): Promise<TeamShellTaskRunView>;
     list(memberInstanceId: string): Promise<readonly TeamShellTaskRecordView[]>;
     read(memberInstanceId: string, taskId: string, opts?: {

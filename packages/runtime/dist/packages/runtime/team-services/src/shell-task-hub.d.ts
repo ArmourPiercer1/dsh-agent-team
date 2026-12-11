@@ -53,6 +53,20 @@ export interface ShellTaskHubRunInput {
     readonly correlation: string;
     /** The logical operation name of the approval scope (default `shell-task`). */
     readonly actionName?: string;
+    /**
+     * The EXACT approval scope the durable control request recorded for this
+     * correlation (resolved by the caller — the tool layer reads the request
+     * row; the hub never guesses it). A `ControlOperationScope` is matched by
+     * its full identity, so a scope the hub synthesizes from defaults
+     * (`shell-task` / `bash`) can never name a request a Member filed under its
+     * OWN `actionName`: the durable row is the only source of truth for the
+     * three fields below, and the hub uses them verbatim when present.
+     */
+    readonly approvalScope?: {
+        readonly actionName: string;
+        readonly toolName?: string;
+        readonly operationFingerprint?: string;
+    };
 }
 export interface ShellTaskHubReadResult {
     readonly text: string;

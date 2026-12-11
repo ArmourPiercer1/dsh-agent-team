@@ -23,13 +23,13 @@ node tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs --boots 2
 | 端口 | 实例 3181、mock 3491（`:3080` 未触碰） |
 | 记录类 | `DEV-LIVE`；`candidateClaimEligibility.eligible=false`（不是候选证据） |
 | 宿主树 | 运行前后 `git status --porcelain` 均为空 |
-| 脚本模型请求 | 每次启动 25 个 |
+| 脚本模型请求 | 每次启动 23 个 |
 
 两次启动的 `verdicts.json` 逐子句一致：`preApproval` 6 子句、`oneShot` 9、`background` 9、`admission` 7、`resident` 6。
 
 回合编排（全部经产品工具，不经测试探针）：
 
-1. Leader `team_create_member` + `team_delegate` 拉起 governed Member；Member 第一回合：`team_list_members` 取自身 id → 一次**未授权**的 `team_shell_task`（必须被拒）→ 两个 `team_request_control`（`toolName: bash`，correlation 分别为 `a5sf-st-corr-allow-once` / `a5sf-st-corr-background`）。
+1. Leader `team_create_member` + `team_delegate` 拉起 governed Member；Member 第一回合：`team_list_members` 取自身 id → 一次**未授权**的 `team_shell_task`（必须被拒）→ 两个 `team_request_control`（`actionName` 为 `write-once-live-target` / `write-once-live-target-bg`、`toolName: team_shell_task`，correlation 分别为 `a5sf-st-corr-allow-once` / `a5sf-st-corr-background`；注意这里是**成员自己起的名**，不是 hub 的缺省，理由见 §7）。
 2. Leader `team_resolve_control` 两条 `allow`；再 `team_follow_up` 进第二回合。
 3. Member 第二回合：同一 correlation 的授权运行（一次）→ 原样重放（必须拒）→ `run_in_background` 的 `sleep 600` 任务 → 普通 `bash` 常驻调用 → `list`/`read`/`kill` 自己的任务。
 
@@ -87,6 +87,24 @@ long-command-still-blocked: sentinel before the kill=false after=true
 
 - 审批永远发生在 spawn 之前：`packages/runtime/team-services/src/shell-task.ts` 的 `run` 先向注入的 authority 换一次 allow，拒绝即返回，之后才解析定位根、spawn 任务域。
 - 任务域按"授权后的 lane"narrow 成单一可写根：`packages/runtime/team-services/src/terminal-pty.ts` 的 `spawnTaskDomain` 把 lane 交给 `narrowSandboxPolicy`，本地实测的 `mode` 为 `workspace-write`、`writeRoot` 等于授权根。
+
+## 7. 第二轮：耐久请求行才是 scope（2026-12-11，真实浏览器 E2E 抓到的产品缺陷）
+
+第一版的两次启动全绿，但那一版**自己给自己发了 hub 的缺省名**：`team_request_control` 传的是 `actionName: 'shell-task'`、`toolName: 'bash'`，而 hub 合成的 scope 恰好是同一对缺省（`packages/runtime/team-services/src/shell-task-hub.ts:229`）——于是"耐久 allow 被消费"这件事看起来成立，实际只是因为两边的默认值撞上。
+
+真实浏览器 E2E 里的模型不知道自己该猜缺省：它按语义把请求写成 `actionName: 'write-once-browser-target'`、`toolName: 'team_shell_task'`，Leader 的 `allow` 落库、未被消费，随后的 `team_shell_task` 仍然被拒：
+
+```text
+APPROVAL_DENIED  the existing approval authority refused (no-request)
+```
+
+根因是 `guardOperation` 按**完整 scope 身份**匹配耐久行（root + subject + `actionName` + `toolName` + correlation + fingerprint，`packages/runtime/control/service.ts:1719`），而 `team_request_control` 强制调用方自报 `actionName`（`packages/tools/src/tools.ts:1035`）。用缺省值去凑一行由别人命名的记录，等于要求成员猜内部常量。
+
+修复把"scope 从哪来"这件事正过来：工具层按 correlation（= 申请时的 `requestToken`）读回该成员的耐久请求行，把它的 `actionName` / `toolName` / `operationFingerprint` 逐字交给 hub（`packages/tools/src/tools.ts:1756` 的 `resolveShellTaskApprovalScope`，读的是 `readControlState` 的无锁快照——只作报告，不作授权），hub 原样装进 scope（`packages/runtime/team-services/src/shell-task-hub.ts:229`）。没有单一行匹配时才回落到缺省，此时权威自己的 `no-request` 照样生效，fail-closed 不变。
+
+同一处还有第二个名字空间冲突：耐久行里的 `toolName` 是成员要调的工具（`team_shell_task`），而这个 lane 的编译绑定是 `bash`，takeover 的"scope 的工具名必须等于 lane 绑定"会误拒。现在它接受**绑定名或真正花掉这张 allow 的工具名**（`packages/runtime/team-services/src/install.ts:738` 声明后者），第三个名字仍是 `APPROVAL_SCOPE_MISMATCH`。
+
+本轮两次启动把 driver 的请求名改成成员自然命名后再跑（`--boots 2`），结果仍是 `RESULT PASS (2/2 boots)`、6/6 case，即"耐久行决定 scope"在活链路上成立；`pre-approval-refused` 同时仍绿，说明未获批仍然被拒。单测钉子：`packages/runtime/test/shell-task-hub.test.ts:151`（scope 逐字取耐久行）、`packages/tools/test/team-shell-task.test.ts:170`（按 correlation 解析，含歧义不猜）、`packages/runtime/test/shell-task.test.ts:695`（consuming tool 名）。
 
 ## 证据边界
 

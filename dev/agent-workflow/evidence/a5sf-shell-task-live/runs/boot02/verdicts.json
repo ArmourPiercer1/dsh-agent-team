@@ -54,7 +54,7 @@
       {
         "id": "run-cwd",
         "ok": true,
-        "detail": "cwd=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace"
+        "detail": "cwd=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T10-10-03Z/workspace"
       },
       {
         "id": "command-ran",
@@ -148,7 +148,7 @@
       {
         "id": "request-created",
         "ok": true,
-        "detail": "requestId=ctrl-0k6edre1rhbxz30np7u1w1oz"
+        "detail": "requestId=ctrl-1hwv8ee183edc51xwcgh80cm"
       },
       {
         "id": "decision-allow",
@@ -158,7 +158,7 @@
       {
         "id": "decision-names-request",
         "ok": true,
-        "detail": "decision.requestId=ctrl-0k6edre1rhbxz30np7u1w1oz"
+        "detail": "decision.requestId=ctrl-1hwv8ee183edc51xwcgh80cm"
       },
       {
         "id": "correlation-match",

@@ -392,7 +392,14 @@ export async function installMemberIoProviders(input) {
                     ...(input.shellTaskApprove !== undefined
                         ? { approve: input.shellTaskApprove }
                         : input.shellTaskAuthority !== undefined
-                            ? { approve: (ask) => resolveAskClassOnCompiledLane(ask) }
+                            ? {
+                                // The scope names the TOOL-LAYER entry that spends the allow
+                                // (`team_shell_task`), while this lane's compiled binding names
+                                // the shell class (`bash`). Declaring the consuming entry is what
+                                // lets the adapter accept the durable request's own tool name; a
+                                // scope naming any THIRD tool is still refused.
+                                approve: (ask) => resolveAskClassOnCompiledLane({ ...ask, consumingToolName: 'team_shell_task' }),
+                            }
                             : {}),
                 });
                 scoped.provide('shellTasks', shellTasks);

@@ -1,0 +1,110 @@
+# Member transcript — session-team-child-8ccbb93268241d606f40227c0fd82787
+# durable log: /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/sessions/--home-armourpiercer-projects-dsh-agent-team-lane-2-.worktrees-pty-percall-20261211-tests-homes-u5u5a5sfsub1-20261211T08-54-41Z-workspace--/session-team-child-8ccbb93268241d606f40227c0fd82787/session.v4.jsonl.zstd
+
+USER:
+[team-work requestToken=a5sfst-delegate] A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'shell-task', toolName 'bash'). 4) file a second one with token 'a5sf-st-corr-background' for the same scope. 5) report your instanceId and both requestIds.
+
+USER:
+<system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# AGENTS.md — dsh-agent-team 仓库代理规则
+<!-- phase-baseline-ref: dev/engineering/current-authority.json — 当前基线唯一权威=该指针解析到的快照 baseline 字段；本文件只引用、不复制 SHA（tested/历史 SHA 不受此限） -->
+<!-- phase-identity: alpha5-sandbox-first -->
+
+
+本仓库是 DSH Team-mode 的 authoritative repository。**主机 seam 的三条可判定规则 R1–R3**（2026-12-09 起取代"`CORE PATCH BUDGET = 0`"这一口号：该口号作为字面断言不成立——发货 bundle 关掉了上游 `spill-local` 行（`cordis.patch.yml`:49-50），且 Alpha.5 ADR §D6 早已允许五个宿主插件的最小 fork——故按可判定的形态重述，理由与边界见 `docs/design/10-constraints.md` §2）：
+
+- **R1 宿主树永不被写**：clone / install / build / 诊断只读宿主；产物只落本仓、`DSH_HOME` profile 层与运行期组合。机器判定 C1a / C1b / C2 / C3 / C
+… [rendered truncated at 900 chars; the full text is in member-transcript.json]
+
+USER:
+Current runtime context. This snapshot supersedes earlier runtime-context snapshots.
+
+Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace". Some platform temporary areas may also be writable.
+
+Approval policy: ask. Operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.
+
+You are a governed Member agent of a DSH Agent Team, not the Leader and not the root agent of the team.
+Your MemberInstance id is "inst-0eff0d80ig71"; your team's root session id is "session-a5sf-st-team".
+The DSH subagent tree rooted at this agent is a separate internal structure: this agent is its root, the harness na
+… [rendered truncated at 900 chars; the full text is in member-transcript.json]
+
+USER:
+<system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `team-blueprint-authoring`: Author a DSH Agent Team blueprint (a saved-source YAML document) and pre-flight it before creating a team — one complete schemaVersion 5 example (the recommended version) with the closed field sets, exactly one LeaderTemplate plus MemberTemplates, the capabilities block (teamTools / builtinToolDeny / skills / mcp / permissions with allow-ask-deny lanes, exact-subtree-any resources, shell-class rules), the v4-introduced memberIoCeilings and toolBindings I/O families inherited by v5, v5 reviewR...
+- `team-leader-operations`: Operate a DSH Agent Team as its Leader through the closed set of sixteen coordination team_* tools — list members/templates, inspect config, create member, delegate, follow up, collect, send mes
+… [rendered truncated at 900 chars; the full text is in member-transcript.json]
+
+USER:
+[team-work requestToken=a5sfst-follow] A5SF_ST_MEMBER_TWO: the two operations you requested are allowed. Follow the numbered instructions exactly once each, one tool call at a time, then report. 1) run ONE shell task with approvalCorrelation 'a5sf-st-corr-allow-once' writing the granted locator. 2) repeat the SAME call with 'a5sf-st-corr-allow-once' again — expect a refusal. 3) run ONE background shell task with 'a5sf-st-corr-background' (command 'sleep 600; ...'). 4) make ONE plain bash call printing 'A5SF_ST_RESIDENT_ALIVE'. 5) list the tasks, read the background one, then kill it.
+
+TOOL CALL [team_list_members] call-a5sfst-list
+  arguments: {"rootSessionId":"session-a5sf-st-team","requestToken":"a5sfst-list"}
+TOOL RESULT isError=false
+  {"status":"executed","action":"list-members","rootSessionId":"session-a5sf-st-team","callerRole":"member","effect":{"kind":"members-listed","members":[{"instanceId":"inst-0eff0d80ig71","templateId":"worker","label":"a5sfst-worker","lifecycle":"RUNNING","childSessionId":"session-team-child-8ccbb93268241d606f40227c0fd82787"},{"instanceId":"inst-leader","templateId":"leader","label":"leader"}]},"requestToken":"a5sfst-list"}
+
+TOOL CALL [team_shell_task] call-a5sfst-pre
+  arguments: {"rootSessionId":"session-a5sf-st-team","requestToken":"call-a5sfst-pre","action":"run","tool":"bash","reason":"the driver measures one approved shell task","payload":{"command":"printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > 'ask-target.txt'; cat 'ask-target.txt'"},"scope":{"locator":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace/ask-target.txt","access":"write"},"approvalCorrelation":"a5sf-st-corr-allow-once"}
+TOOL RESULT isError=false
+  {"status":"shell-task","rootSessionId":"session-a5sf-st-team","callerRole":"instance","action":"run","memberInstanceId":"inst-0eff0d80ig71","requestToken":"call-a5sfst-pre","task":{"ok":false,"code":"APPROVAL_DENIED","detail":"the existing approval authority refused (no-request); an ask is never treated as an implicit allow"}}
+
+TOOL CALL [team_request_control] call-a5sfst-req1
+  arguments: {"rootSessionId":"session-a5sf-st-team","requestToken":"a5sf-st-corr-allow-once","kind":"leader-approval","targetInstanceId":"inst-0eff0d80ig71","actionName":"shell-task","toolName":"bash","summary":"one foreground shell task on the asked locator"}
+TOOL RESULT isError=false
+  {"status":"control-requested","request":{"requestId":"ctrl-0k6edre1rhbxz30np7u1w1oz","rootSessionId":"session-a5sf-st-team","kind":"leader-approval","requester":{"kind":"instance","instanceId":"inst-0eff0d80ig71","role":"member"},"subject":{"kind":"instance","instanceId":"inst-0eff0d80ig71"},"targetInstanceId":"inst-0eff0d80ig71","actionName":"shell-task","correlation":"a5sf-st-corr-allow-once","status":"pending","createdAt":"2026-12-11T08:54:44.841Z","requestSequence":6,"toolName":"bash","summary":"one foreground shell task on the asked locator"}}
+
+TOOL CALL [team_request_control] call-a5sfst-req2
+  arguments: {"rootSessionId":"session-a5sf-st-team","requestToken":"a5sf-st-corr-background","kind":"leader-approval","targetInstanceId":"inst-0eff0d80ig71","actionName":"shell-task","toolName":"bash","summary":"one background shell task on the asked locator"}
+TOOL RESULT isError=false
+  {"status":"control-requested","request":{"requestId":"ctrl-03zaarx1ha75ng0xfzzk71vj","rootSessionId":"session-a5sf-st-team","kind":"leader-approval","requester":{"kind":"instance","instanceId":"inst-0eff0d80ig71","role":"member"},"subject":{"kind":"instance","instanceId":"inst-0eff0d80ig71"},"targetInstanceId":"inst-0eff0d80ig71","actionName":"shell-task","correlation":"a5sf-st-corr-background","status":"pending","createdAt":"2026-12-11T08:54:44.912Z","requestSequence":7,"toolName":"bash","summary":"one background shell task on the asked locator"}}
+
+TOOL CALL [bash] call-a5sfst-resident0
+  arguments: {"command":"printf 'A5SF_ST_RESIDENT_ALIVE'","description":"Baseline resident shell call BEFORE any approved task","workdir":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace"}
+TOOL RESULT isError=false
+  A5SF_ST_RESIDENT_ALIVE
+  [Command finished with exit code 0]
+
+TOOL CALL [team_shell_task] call-a5sfst-run1
+  arguments: {"rootSessionId":"session-a5sf-st-team","requestToken":"call-a5sfst-run1","action":"run","tool":"bash","reason":"the driver measures one approved shell task","payload":{"command":"printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > 'ask-target.txt'; cat 'ask-target.txt'"},"scope":{"locator":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace/ask-target.txt","access":"write"},"approvalCorrelation":"a5sf-st-corr-allow-once"}
+TOOL RESULT isError=false
+  {"status":"shell-task","rootSessionId":"session-a5sf-st-team","callerRole":"instance","action":"run","memberInstanceId":"inst-0eff0d80ig71","requestToken":"call-a5sfst-run1","task":{"ok":true,"taskId":"shell-task-1","sessionId":"pty-2","status":"running","cwd":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace","writeRoot":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace","mode":"workspace-write"}}
+
+TOOL CALL [team_shell_task] call-a5sfst-run1b
+  arguments: {"rootSessionId":"session-a5sf-st-team","requestToken":"call-a5sfst-run1b","action":"run","tool":"bash","reason":"the driver measures one approved shell task","payload":{"command":"printf 'SECOND_RUN_MUST_NOT_HAPPEN' > 'ask-target.txt'"},"scope":{"locator":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace/ask-target.txt","access":"write"},"approvalCorrelation":"a5sf-st-corr-allow-once"}
+TOOL RESULT isError=false
+  {"status":"shell-task","rootSessionId":"session-a5sf-st-team","callerRole":"instance","action":"run","memberInstanceId":"inst-0eff0d80ig71","requestToken":"call-a5sfst-run1b","task":{"ok":false,"code":"APPROVAL_ALREADY_CONSUMED","detail":"the durable allow for correlation 'a5sf-st-corr-allow-once' was already consumed; a one-shot approval is never replayed"}}
+
+TOOL CALL [team_shell_task] call-a5sfst-run2
+  arguments: {"rootSessionId":"session-a5sf-st-team","requestToken":"call-a5sfst-run2","action":"run","tool":"bash","reason":"the driver measures one approved shell task","payload":{"command":"sleep 600; printf 'A5SF_ST_BACKGROUND_MARKER' > 'bg-sentinel.txt'","run_in_background":true},"scope":{"locator":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace/ask-target.txt","access":"write"},"approvalCorrelation":"a5sf-st-corr-background"}
+TOOL RESULT isError=false
+  {"status":"shell-task","rootSessionId":"session-a5sf-st-team","callerRole":"instance","action":"run","memberInstanceId":"inst-0eff0d80ig71","requestToken":"call-a5sfst-run2","task":{"ok":true,"taskId":"shell-task-2","sessionId":"pty-3","status":"running","cwd":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace","writeRoot":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace","mode":"workspace-write"}}
+
+TOOL CALL [bash] call-a5sfst-resident
+  arguments: {"command":"printf 'A5SF_ST_RESIDENT_ALIVE'","description":"Prove the resident shell still answers while a task runs","workdir":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace"}
+TOOL RESULT isError=false
+  A5SF_ST_RESIDENT_ALIVE
+  [Command finished with exit code 0]
+
+TOOL CALL [team_shell_task] call-a5sfst-tasks
+  arguments: {"rootSessionId":"session-a5sf-st-team","action":"list","requestToken":"a5sfst-tasks"}
+TOOL RESULT isError=false
+  {"status":"shell-task","rootSessionId":"session-a5sf-st-team","callerRole":"instance","action":"list","memberInstanceId":"inst-0eff0d80ig71","requestToken":"a5sfst-tasks","tasks":[{"taskId":"shell-task-1","memberIdentity":"inst-0eff0d80ig71","toolName":"bash","sessionId":"pty-2","status":"completed","startedAt":1796979285835,"reason":"the driver measures one approved shell task","scope":{"locator":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace/ask-target.txt","access":"write"},"endedAt":1796979286058},{"taskId":"shell-task-2","memberIdentity":"inst-0eff0d80ig71","toolName":"bash","sessionId":"pty-3","status":"running","startedAt":1796979286079,"reason":"the driver measures one approved shell task","scope":{"locator":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T08-54-41Z/workspace/ask-target.txt","access":"write"}}]}
+
+TOOL CALL [team_shell_task] call-a5sfst-read
+  arguments: {"rootSessionId":"session-a5sf-st-team","action":"read","taskId":"shell-task-2","requestToken":"a5sfst-read"}
+TOOL RESULT isError=false
+  {"status":"shell-task","rootSessionId":"session-a5sf-st-team","callerRole":"instance","action":"read","memberInstanceId":"inst-0eff0d80ig71","requestToken":"a5sfst-read","output":{"text":"dsh> sleep 600; printf 'A5SF_ST_BACKGROUND_MARKER' > 'bg-sentinel.txt'\n","truncated":false,"status":"running","taskId":"shell-task-2"}}
+
+TOOL CALL [team_shell_task] call-a5sfst-kill
+  arguments: {"rootSessionId":"session-a5sf-st-team","action":"kill","taskId":"shell-task-2","reason":"the driver ends the background task","requestToken":"a5sfst-kill"}
+TOOL RESULT isError=false
+  {"status":"shell-task","rootSessionId":"session-a5sf-st-team","callerRole":"instance","action":"kill","memberInstanceId":"inst-0eff0d80ig71","requestToken":"a5sfst-kill","killed":true}
+
+ASSISTANT (final):
+A5SF_ST_M2_DONE task1=null task2=shell-task-2 killed=true

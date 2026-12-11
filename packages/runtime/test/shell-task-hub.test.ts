@@ -148,6 +148,32 @@ describe('shell-task hub — the per-member address book', () => {
     expect(request?.payload).toEqual({ command: 'printf hi' })
   })
 
+  it('copies the DURABLE request identity verbatim when the caller resolved it', async () => {
+    // The live failure this pins (2026-12-11): the guard matches a request by
+    // root + subject + actionName + toolName + correlation, so the scope the hub
+    // synthesizes from defaults could never name the row the Leader allowed.
+    const hub = createShellTaskHub()
+    const registry = fakeRegistry()
+    hub.attach({ memberIdentity: MEMBER, lane: lane(MEMBER), registry, authority })
+    const result = await hub.run({
+      ...runInput,
+      approvalScope: {
+        actionName: 'write-once-browser-target',
+        toolName: 'team_shell_task',
+        operationFingerprint: 'sha256:feed',
+      },
+    })
+    expect(result).toMatchObject({ ok: true, taskId: 'shell-task-1' })
+    expect(registry.seen[0]?.controlScope).toEqual({
+      rootSessionId: ROOT,
+      targetInstanceId: MEMBER,
+      actionName: 'write-once-browser-target',
+      toolName: 'team_shell_task',
+      correlation: 'ask-1',
+      operationFingerprint: 'sha256:feed',
+    })
+  })
+
   it('returns registry refusals as closed results, not exceptions', async () => {
     const hub = createShellTaskHub()
     const registry: ShellTaskRegistry = {

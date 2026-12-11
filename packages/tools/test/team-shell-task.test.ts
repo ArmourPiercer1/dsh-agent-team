@@ -80,10 +80,11 @@ function fakePort(captured: Captured): TeamShellTaskPort {
 function build(
   caller: { kind: 'instance'; instanceId: string } | { kind: 'human'; humanId: string },
   shellTask: TeamShellTaskPort | undefined,
+  controlService: unknown = {},
 ): { run(args: Record<string, unknown>): Promise<TeamToolsResult> } {
   const set = createTeamTools({
     teamRuntime: {} as never,
-    controlService: {} as never,
+    controlService: controlService as never,
     messaging: {} as never,
     activity: {} as never,
     async resolveCaller() {
@@ -164,6 +165,79 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
     // The accepted task shapes the answer (default async: running, with the id).
     expect(result).toMatchObject({ status: 'shell-task', action: 'run', memberInstanceId: MEMBER })
     expect((result as { task?: { taskId?: string } }).task?.taskId).toBe('shell-task-1')
+  })
+
+  it('resolves the DURABLE request identity from the correlation (the row IS the scope)', async () => {
+    // Live failure (2026-12-11): the guard matches the full scope identity, so the
+    // hub's default `shell-task` / `bash` never named the row the Leader allowed.
+    const captured: Captured = { calls: [] }
+    const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {
+      async readControlState(rootSessionId: string) {
+        return {
+          requests: [
+            {
+              requestId: 'ctrl-1',
+              rootSessionId,
+              kind: 'leader-approval',
+              subject: { kind: 'instance', instanceId: MEMBER },
+              targetInstanceId: MEMBER,
+              actionName: 'write-once-browser-target',
+              toolName: 'team_shell_task',
+              correlation: 'ask-42',
+              operationFingerprint: 'sha256:feed',
+            },
+            // A different Member's row with the same correlation must never bind.
+            {
+              requestId: 'ctrl-2',
+              rootSessionId,
+              kind: 'leader-approval',
+              subject: { kind: 'instance', instanceId: 'inst-other' },
+              targetInstanceId: 'inst-other',
+              actionName: 'someone-else',
+              toolName: 'bash',
+              correlation: 'ask-97',
+            },
+          ],
+        }
+      },
+    })
+    await world.run({
+      ...base,
+      tool: 'bash',
+      payload: { command: 'echo x' },
+      scope: { locator: '/tmp/granted', access: 'write' },
+      reason: 'why',
+      approvalCorrelation: 'ask-42',
+    })
+    expect(captured.calls[0]?.args['approvalScope']).toEqual({
+      actionName: 'write-once-browser-target',
+      toolName: 'team_shell_task',
+      operationFingerprint: 'sha256:feed',
+    })
+  })
+
+  it('sends NO approval scope when no single request matches the correlation', async () => {
+    const captured: Captured = { calls: [] }
+    const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {
+      async readControlState() {
+        return {
+          requests: [
+            { requestId: 'a', rootSessionId: ROOT, subject: { kind: 'instance', instanceId: MEMBER }, actionName: 'dupe', correlation: 'ask-42' },
+            { requestId: 'b', rootSessionId: ROOT, subject: { kind: 'instance', instanceId: MEMBER }, actionName: 'dupe', correlation: 'ask-42' },
+          ],
+        }
+      },
+    })
+    await world.run({
+      ...base,
+      tool: 'bash',
+      payload: { command: 'echo x' },
+      scope: { locator: '/tmp/granted', access: 'write' },
+      reason: 'why',
+      approvalCorrelation: 'ask-42',
+    })
+    // Ambiguity is not an answer: the hub's defaults + the authority's verdict rule.
+    expect(captured.calls[0]?.args).not.toHaveProperty('approvalScope')
   })
 
   it('lets the caller name the correlation of the durable allow it consumes', async () => {

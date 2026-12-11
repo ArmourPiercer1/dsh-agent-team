@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "8e5c1f504d702cf099ad4d7d4c5ade84108efca2",
+  "generated_from": "c312e51668dd2cfad44fd811e10f9c848bf4a11c",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1310,11 +1310,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 387,
-        "path": 152,
-        "identifier": 7356,
+        "files": 389,
+        "path": 154,
+        "identifier": 7385,
         "prose": 196,
-        "occurrences": 7704
+        "occurrences": 7735
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -2564,9 +2564,13 @@
           "identifier": 60,
           "prose": 3
         },
+        "tests/world-factory/drivers/a5sf-shell-task-browser/run-boot.mjs": {
+          "path": 1,
+          "identifier": 25
+        },
         "tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs": {
           "path": 1,
-          "identifier": 71,
+          "identifier": 73,
           "prose": 3
         },
         "tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake.mjs": {
@@ -2648,6 +2652,10 @@
         "tests/world-factory/lib/a5sf-search-live.mjs": {
           "path": 1,
           "identifier": 7
+        },
+        "tests/world-factory/lib/a5sf-shipped-layer.mjs": {
+          "path": 1,
+          "identifier": 2
         },
         "tests/world-factory/lib/a5sf-sub-contract-world.mjs": {
           "path": 1,
@@ -5887,6 +5895,16 @@
         "a5sf"
       ],
       "files": 4
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "a5sf shell-task browser driver + shipped-layer lib extracted from the live driver (same lane, new files); live driver gained the natural-name approval flow",
+      "occurrences": 31,
+      "entries": 5,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 3
     }
   ]
 }

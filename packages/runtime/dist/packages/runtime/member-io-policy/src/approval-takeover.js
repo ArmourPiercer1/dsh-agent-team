@@ -252,7 +252,7 @@ export async function resolveAskClassCall(input) {
  * that compiled the lane owns that binding.
  */
 export async function resolveAskClassOnCompiledLane(input) {
-    const { lane, access, locator, scope, authority } = input;
+    const { lane, access, locator, scope, authority, consumingToolName } = input;
     if (lane === null || typeof lane !== 'object' || lane.read === undefined || lane.write === undefined) {
         return refuse('APPROVAL_SCOPE_UNBOUND', 'an ask resolution requires an already-compiled lane', 'input');
     }
@@ -293,8 +293,16 @@ export async function resolveAskClassOnCompiledLane(input) {
         if (!isNonBlank(scope.toolName)) {
             return refuse('APPROVAL_SCOPE_UNBOUND', 'a present tool name must be non-blank', 'scope.toolName');
         }
-        if (isNonBlank(lane.toolBindingIdentity) && scope.toolName !== toolNameOf(lane.toolBindingIdentity)) {
-            return refuse('APPROVAL_SCOPE_MISMATCH', `the approval scope names tool '${scope.toolName}', but the compiled lane is bound to '${lane.toolBindingIdentity}'`, 'scope.toolName');
+        // The scope names the operation's tool: EITHER the binding the lane came
+        // from, OR the tool-layer entry that spends this allow on it
+        // (`consumingToolName`; the shell-task lane's binding is `bash` while the
+        // durable request names `team_shell_task`). Anything else is a stranger.
+        const boundTool = isNonBlank(lane.toolBindingIdentity) ? toolNameOf(lane.toolBindingIdentity) : undefined;
+        const consuming = isNonBlank(consumingToolName) ? consumingToolName : undefined;
+        const namesTheOperation = (boundTool !== undefined && scope.toolName === boundTool)
+            || (consuming !== undefined && scope.toolName === consuming);
+        if (!namesTheOperation && (boundTool !== undefined || consuming !== undefined)) {
+            return refuse('APPROVAL_SCOPE_MISMATCH', `the approval scope names tool '${scope.toolName}', but the bound tool is '${boundTool ?? ''}' and the consuming tool is '${consuming ?? ''}'`, 'scope.toolName');
         }
     }
     // (4) THE existing approval authority owns the durable allow and its

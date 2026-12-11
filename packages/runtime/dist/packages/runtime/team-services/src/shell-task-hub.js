@@ -107,13 +107,35 @@ export function createShellTaskHub() {
             }
             // ONE scope per run: the Control authority owns the durable allow and its
             // exactly-once consumption; the registry consumes it through the injected
-            // adapter. `toolName` is the closed shell-class name, never a client label.
+            // adapter.
+            //
+            // THE DURABLE ROW IS THE SCOPE (2026-12-11, found live): `guardOperation`
+            // matches a request by its FULL identity — root, subject, `actionName`,
+            // `toolName`, correlation, fingerprint — so a scope synthesized from
+            // defaults can never name a request a Member filed under its own
+            // `actionName` (`team_request_control` REQUIRES that name), and every run
+            // answered `no-request` / `APPROVAL_DENIED` no matter what the Leader
+            // allowed. The caller now resolves the row by correlation and passes the
+            // three identity fields in `approvalScope`; the hub copies them VERBATIM
+            // and never recomputes one. The defaults below apply only when no durable
+            // request exists for the correlation (an `allow`-lane locator needs none),
+            // and then the authority's own answer — `no-request` — stands.
+            const actionName = isNonBlank(input.approvalScope?.actionName)
+                ? input.approvalScope.actionName
+                : isNonBlank(input.actionName)
+                    ? input.actionName
+                    : 'shell-task';
+            const toolName = isNonBlank(input.approvalScope?.toolName)
+                ? input.approvalScope.toolName
+                : 'bash';
+            const fingerprint = input.approvalScope?.operationFingerprint;
             const controlScope = {
                 rootSessionId: input.rootSessionId,
                 targetInstanceId: input.memberInstanceId,
-                actionName: isNonBlank(input.actionName) ? input.actionName : 'shell-task',
-                toolName: 'bash',
+                actionName,
+                toolName,
                 correlation: input.correlation,
+                ...(isNonBlank(fingerprint) ? { operationFingerprint: fingerprint } : {}),
             };
             try {
                 return await entry.registry.run({

@@ -56,7 +56,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
-  appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync,
+  appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -70,6 +70,7 @@ import { createA5sfHarness } from '../../lib/a5sf-harness.mjs'
 import { settleDevLiveLease } from '../../lib/dev-live-slots.mjs'
 import { preRegisterDevLiveBudget, resolveHeadCommit } from '../../suites/150-a5sf-read.mjs'
 import { lastUserTextOfStatic, messagesOf, remoteCall, surfaceNamesOf, textOf } from '../../lib/u6-fs-assembly.mjs'
+import { hostTreePath, resolveRowJs, shippedLayer } from '../../lib/a5sf-shipped-layer.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..', '..', '..')
@@ -157,88 +158,14 @@ function log(line) {
   process.stdout.write(text)
 }
 
-function hostTreePath() {
-  const local = join(REPO_ROOT, 'tests', 'deepseek-harness-test-use')
-  try {
-    const st = lstatSync(local)
-    if (st.isDirectory() && st.isSymbolicLink() === false) return local
-  } catch { /* absent */ }
-  return resolve(REPO_ROOT, '..', '..', 'tests', 'deepseek-harness-test-use')
-}
-const HOST_TREE = hostTreePath()
+const HOST_TREE = hostTreePath(REPO_ROOT)
 const require_ = createRequire(join(REPO_ROOT, 'package.json'))
 
 // ─────────────────────────────────────────────────────────────────────────────
 // the SHIPPED layer: rows + preset, with the one `!!js` expression evaluated
 // ─────────────────────────────────────────────────────────────────────────────
-function shippedLayer() {
-  const YAML = require_('yaml')
-  const raw = readFileSync(join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')
-  // The shipped layer carries `!!js` expressions of TWO kinds: platform
-  // predicates (`process.*`) and ROW-CONTEXT reads (`ctx.get('pluginPackages')
-  // ?.packageOf(...) === undefined` / a loader-local `baseUrl`). A whole-file
-  // `new Function` evaluation is wrong twice over: the layer's own comment
-  // block QUOTES one as prose (dies with "Unexpected end of input"), and the
-  // row-context kind needs a loader we do not have. So: parse with a MARKER,
-  // then resolve markers ONLY inside the rows this driver composes, where an
-  // unevaluable expression is an error rather than a guess.
-  const marker = (expr) => JSON.stringify({ __dshJsExpr: expr })
-  const withMarkers = raw.split('\n').map((line) => {
-    if (line.trimStart().startsWith('#')) return line
-    return line.replace(/!!js[ \t]+([^\n]+)/gu, (_m, expr) => marker(expr.trim()))
-  }).join('\n')
-  const doc = YAML.parse(withMarkers)
-  const rows = []
-  const visit = (list) => {
-    for (const row of list ?? []) {
-      if (Array.isArray(row?.insert)) { visit(row.insert); continue }
-      rows.push(row)
-    }
-  }
-  visit(doc)
-  return { rows }
-}
-
-/**
- * Resolve the `!!js` markers inside ONE row this driver actually composes.
- *
- * The row-context expressions are `disabled:` predicates asked as "is the
- * package absent"; every shipped package IS installed in this environment, so
- * the stub below answers faithfully and every substitution is RECORDED. An
- * expression outside that shape is a hard error — the driver never guesses.
- */
-function resolveRowJs(row, label) {
-  const jsSubstitutions = []
-  const evalCtx = {
-    get: () => ({ packageOf: () => Object.freeze({ stub: 'every shipped package is present' }) }),
-  }
-  const walk = (value, path) => {
-    if (Array.isArray(value)) return value.map((item, i) => walk(item, `${path}[${String(i)}]`))
-    if (value !== null && typeof value === 'object') {
-      const keys = Object.keys(value)
-      if (keys.length === 1 && keys[0] === '__dshJsExpr') {
-        const source = String(value.__dshJsExpr)
-        try {
-          const resolved = new Function('ctx', `"use strict";return (${source})`)(evalCtx)
-          jsSubstitutions.push({ row: label, path, expression: source, value: resolved })
-          return resolved
-        } catch (error) {
-          if (!path.endsWith('.disabled')) {
-            throw new Error(`${label}:${path} carries an unevaluable !!js expression (${String(error?.message ?? error)}): ${source}`)
-          }
-          jsSubstitutions.push({ row: label, path, expression: source, value: false, fallback: String(error?.message ?? error) })
-          return false
-        }
-      }
-      const out = {}
-      for (const key of keys) out[key] = walk(value[key], `${path}.${key}`)
-      return out
-    }
-    return value
-  }
-  const resolved = walk(row, label)
-  return { row: resolved, jsSubstitutions }
-}
+// Parsing and marker resolution live in `tests/world-factory/lib/
+// a5sf-shipped-layer.mjs` so the browser driver composes the SAME rows.
 
 // ─────────────────────────────────────────────────────────────────────────────
 // blueprints
@@ -526,8 +453,12 @@ function makeDecide({ workspace, targetPath, probe }) {
           requestToken: CORR1,
           kind: 'leader-approval',
           targetInstanceId: selfId,
-          actionName: 'shell-task',
-          toolName: 'bash',
+          // The NATURAL member naming (2026-12-11): the operation it is asking
+          // for is the tool call it wants to make, NOT the hub's internal default.
+          // The one-shot scope is resolved from THIS durable row by correlation —
+          // the earlier driver passed because it hardcoded the hub's defaults.
+          actionName: 'write-once-live-target',
+          toolName: 'team_shell_task',
           summary: 'one foreground shell task on the asked locator',
         })
       }
@@ -537,8 +468,8 @@ function makeDecide({ workspace, targetPath, probe }) {
           requestToken: CORR2,
           kind: 'leader-approval',
           targetInstanceId: selfId,
-          actionName: 'shell-task',
-          toolName: 'bash',
+          actionName: 'write-once-live-target-bg',
+          toolName: 'team_shell_task',
           summary: 'one background shell task on the asked locator',
         })
       }
@@ -628,8 +559,8 @@ function makeDecide({ workspace, targetPath, probe }) {
           label: 'a5sfst-worker',
           prompt: `${MK_M1}: follow the numbered instructions exactly once each, one tool call at a time, then report. `
             + '1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. '
-            + `3) file one leader-approval control request with token '${CORR1}' (actionName 'shell-task', toolName 'bash'). `
-            + `4) file a second one with token '${CORR2}' for the same scope. 5) report your instanceId and both requestIds.`,
+            + `3) file one leader-approval control request with token '${CORR1}' (actionName 'write-once-live-target', toolName 'team_shell_task'). `
+            + `4) file a second one with token '${CORR2}' (actionName 'write-once-live-target-bg', toolName 'team_shell_task') for the same locator. 5) report your instanceId and both requestIds.`,
           async: false,
         })
       }
@@ -1001,7 +932,7 @@ function judgeResidentUnchanged({ resident, before }) {
 // plan (host-free)
 // ─────────────────────────────────────────────────────────────────────────────
 function planOnly() {
-  const layer = shippedLayer()
+  const layer = shippedLayer(REPO_ROOT)
   const workspace = join(EVIDENCE, 'plan-workspace')
   const anchor = anchorBlueprintYaml()
   const main = mainBlueprintYaml({ workspace })
@@ -1320,7 +1251,7 @@ async function main() {
 
   const head = resolveHeadCommit(REPO_ROOT)
   if (head === null) throw new Error('git rev-parse HEAD failed: the start cannot be bound')
-  const layer = shippedLayer()
+  const layer = shippedLayer(REPO_ROOT)
   const grant = readJson(GRANT_PATH)
   if (grant === null) throw new Error(`no dev-live grant at ${GRANT_PATH}`)
   const archived = archivePriorRuns()

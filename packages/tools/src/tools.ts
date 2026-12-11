@@ -91,6 +91,7 @@ import {
 import type {
   ControlRequestKind,
   ControlRequestRecord,
+  ControlService,
 } from '../../runtime/control/index.js'
 import { isMessagingError } from '../../runtime/messaging/index.js'
 // A5b (r141): the ONE non-terminal permission-mutation arm. Imported as a named
@@ -1726,6 +1727,64 @@ export interface TeamToolSet {
  * DEFAULT ASYNC: `run` answers as soon as the PTY accepted the command, with the
  * `taskId` the caller uses to `read` output and `kill` it.
  */
+/**
+ * Resolve the EXACT durable approval scope a `team_shell_task` run consumes.
+ *
+ * WHY THE DURABLE ROW IS THE SCOPE (2026-12-11, found live in the browser E2E):
+ * the last-mile guard matches a control request by its FULL scope identity —
+ * root, subject, `actionName`, `toolName`, correlation and fingerprint
+ * (`packages/runtime/control/service.ts:1719`). `team_request_control`
+ * REQUIRES the requester to name `actionName` (`:1026`), so a hub that
+ * synthesized the scope from defaults could never name the row the Leader
+ * actually allowed: the allow was durable, unconsumed, and still unusable —
+ * every run answered `no-request` / `APPROVAL_DENIED`. The correlation is the
+ * ONE token the two calls share, so it is what the run resolves the row by.
+ *
+ * The read is a REPORT, never authority (`ControlStateSnapshot` grants
+ * nothing): it only supplies the identity fields the authority will then match
+ * exactly and consume once. Zero rows or an ambiguous set answers `undefined`
+ * and the hub falls back to its synthesized defaults, so the authority's own
+ * verdict — not this read — stays the sole decision.
+ *
+ * @param controlService - the durable control plane (the same one the guard
+ *   is consulted through).
+ * @param input - the caller's root, its OWN member instance id and the
+ *   correlation of the durable allow.
+ * @returns the request row's identity fields, or `undefined` when no single
+ *   request matches.
+ */
+async function resolveShellTaskApprovalScope(
+  controlService: ControlService,
+  input: {
+    readonly rootSessionId: string
+    readonly memberInstanceId: string
+    readonly correlation: string
+  },
+): Promise<{ readonly actionName: string; readonly toolName?: string; readonly operationFingerprint?: string } | undefined> {
+  let state: Awaited<ReturnType<ControlService['readControlState']>>
+  try {
+    // The non-locking read: the tool call is NOT inside a control operation, so
+    // it must not queue behind the per-team lock.
+    state = await controlService.readControlState(input.rootSessionId)
+  } catch {
+    // A read fault answers "no row": the run then falls through to the
+    // authority's own fail-closed verdict. It never proceeds unguarded.
+    return undefined
+  }
+  const matches = state.requests.filter((row) =>
+    row.rootSessionId === input.rootSessionId
+    && row.correlation === input.correlation
+    && row.subject.kind === 'instance'
+    && row.subject.instanceId === input.memberInstanceId)
+  if (matches.length !== 1) return undefined
+  const row = matches[0] as ControlRequestRecord
+  return {
+    actionName: row.actionName,
+    ...(row.toolName === undefined ? {} : { toolName: row.toolName }),
+    ...(row.operationFingerprint === undefined ? {} : { operationFingerprint: row.operationFingerprint }),
+  }
+}
+
 function shellTaskSpec(): ToolSpec {
   return {
     name: 'team_shell_task',
@@ -1881,6 +1940,13 @@ function shellTaskSpec(): ToolSpec {
       const correlation = typeof args['approvalCorrelation'] === 'string' && args['approvalCorrelation'].trim() !== ''
         ? args['approvalCorrelation']
         : ctx.requestToken
+      // The durable request row is the SCOPE (see `resolveShellTaskApprovalScope`):
+      // the leader's allow covers THAT identity, not a default the hub invented.
+      const approvalScope = await resolveShellTaskApprovalScope(ctx.options.controlService, {
+        rootSessionId: ctx.rootSessionId,
+        memberInstanceId,
+        correlation,
+      })
       return {
         ...base,
         task: await port.run({
@@ -1891,6 +1957,7 @@ function shellTaskSpec(): ToolSpec {
           reason,
           rootSessionId: ctx.rootSessionId,
           correlation,
+          ...(approvalScope === undefined ? {} : { approvalScope }),
         }),
       }
     },

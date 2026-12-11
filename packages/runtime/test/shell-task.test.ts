@@ -692,6 +692,38 @@ describe('compiled-lane approval · exactly one ask → allow move', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('accepts the CONSUMING tool-layer entry as the scope\'s tool name', async () => {
+    // The durable request a Member files for a shell task names the tool it
+    // wants to CALL (`team_shell_task`), while this lane is bound to `bash`.
+    // `install.ts` declares the consuming entry, so the request's own name is
+    // accepted — and only that one: a third name is still refused.
+    const { askLocator, lane, scope } = fixture()
+    const { authority, calls } = onceAuthority()
+    const consumed = await resolveAskClassOnCompiledLane({
+      lane,
+      access: 'read',
+      locator: askLocator,
+      scope: { ...scope, toolName: 'team_shell_task' },
+      authority,
+      consumingToolName: 'team_shell_task',
+    })
+    expect(consumed.ok).toBe(true)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.toolName).toBe('team_shell_task')
+
+    const stranger = await resolveAskClassOnCompiledLane({
+      lane,
+      access: 'read',
+      locator: askLocator,
+      scope: { ...scope, toolName: 'team_archive_member' },
+      authority,
+      consumingToolName: 'team_shell_task',
+    })
+    expect(stranger.ok).toBe(false)
+    if (!stranger.ok) expect(stranger.code).toBe('APPROVAL_SCOPE_MISMATCH')
+    expect(calls).toHaveLength(1)
+  })
+
   it('refuses a scope without its stable correlation or action name', async () => {
     const { askLocator, lane } = fixture()
     const { authority } = onceAuthority()

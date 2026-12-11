@@ -149,6 +149,15 @@ export interface ResolveAskClassOnCompiledLaneInput {
     readonly scope: ControlOperationScope;
     /** The existing last-mile approval guard (`guardOperation`). */
     readonly authority: AskApprovalAuthority;
+    /**
+     * The TOOL-LAYER entry that consumes this approval, when it is not the lane's
+     * own binding (`install.ts` passes `team_shell_task` for the one-shot shell
+     * task lane, whose compiled binding names `bash`). The scope must name ONE of
+     * the two: the binding whose lane is being unlocked, or the entry that spends
+     * the allow on it. A third name is still `APPROVAL_SCOPE_MISMATCH`, so the
+     * check keeps its point — the approval never authorizes a stranger.
+     */
+    readonly consumingToolName?: string;
 }
 /**
  * Resolve ONE `ask`-class call against the EXISTING approval authority when the
