@@ -138,6 +138,47 @@ describe('P1-03 · exact/subtree locator law', () => {
     expect(locatorsEquivalent('C:\\work\\a', 'C:/work/a')).toBe(true)
   })
 
+  it('an allow locator may be a SINGLE FILE: it is exactly that file, not its directory', () => {
+    // The unit of a resource rule is a locator, not a directory. A file locator therefore grants
+    // that file and nothing else - which is how "resource control precise to a single file" is
+    // delivered for the fs tools. Its parent, its siblings, and a path that merely shares its
+    // prefix are all outside.
+    const fileLane = lane('restricted', ['/work/a/notes.md'])
+    expect(matchLocator(fileLane, '/work/a/notes.md')).toBe('allow')
+    expect(matchLocator(fileLane, '/work/a/other.md')).toBe('deny')
+    expect(matchLocator(fileLane, '/work/a')).toBe('deny')
+    expect(matchLocator(fileLane, '/work/a/notes.md.bak')).toBe('deny')
+    expect(matchLocator(fileLane, '/work/a/sub/notes.md')).toBe('deny')
+    // ...and the same locator judged by a DIFFERENT axis lane is a different answer, because the
+    // two axes are separate rule sets: a read-only file is readable and not writable.
+    const readOnly = { read: fileLane, write: lane('restricted', []) }
+    expect(matchLocator(readOnly.read, '/work/a/notes.md')).toBe('allow')
+    expect(matchLocator(readOnly.write, '/work/a/notes.md')).toBe('deny')
+    // A single-file ask is expressible on its own axis: it asks for this file.
+    const askOneFile = lane('restricted', [], ['/work/a/secret.md'])
+    expect(matchLocator(askOneFile, '/work/a/secret.md')).toBe('ask')
+    // A locator is a SUBTREE ROOT whatever it names: the matcher compares SEGMENTS and cannot know
+    // that `/work/a/secret.md` is a regular file, so a descendant path matches too. For a regular
+    // file that path is unreachable (ENOTDIR at the provider), and for a directory-shaped locator
+    // it is the intended subtree - but a first-class "this locator names a FILE" flag would be a
+    // lie about the grammar. The consequence is disclosed in `docs/design/25-single-call-permission.md`
+    // §8: grant single files only inside directories the Member cannot restructure.
+    expect(matchLocator(askOneFile, '/work/a/secret.md/x')).toBe('ask')
+  })
+
+  it('an intersection never turns a single-file grant into the whole directory', () => {
+    const member = lane('restricted', ['/work/a/notes.md'])
+    const tool = lane('restricted', ['/work/a'])
+    const both = intersectPathRuleSets(member, tool)
+    expect(matchLocator(both, '/work/a/notes.md')).toBe('allow')
+    expect(matchLocator(both, '/work/a/other.md')).toBe('deny')
+    // The other direction: the MEMBER's directory-wide grant intersected with the TOOL's one file
+    // grants that file only, so a narrower tool lane is never widened by a wider ceiling.
+    const narrowTool = intersectPathRuleSets(lane('restricted', ['/work/a']), lane('restricted', ['/work/a/notes.md']))
+    expect(matchLocator(narrowTool, '/work/a/notes.md')).toBe('allow')
+    expect(matchLocator(narrowTool, '/work/a/other.md')).toBe('deny')
+  })
+
   it('lane decisions: deny wins, ask is stricter than allow, absence is deny', () => {
     const restricted = lane('restricted', ['/work/a'], ['/work/a/pending'], ['/work/a/secret'])
     expect(matchLocator(restricted, '/work/a/x')).toBe('allow')

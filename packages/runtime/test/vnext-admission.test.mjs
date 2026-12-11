@@ -616,6 +616,37 @@ test('ADM-30 — the tool-level answer reaches the record, so a refusal names wh
   assert.equal(facts.refusalCode, 'LANE_DENY')
 })
 
+test('ADM-30b — one file, two axes: a single-file read grant is exactly that file and not a write', () => {
+  // The fs lane's resource unit is a LOCATOR, so "precise to a single file, read and write
+  // independently configurable" is a per-tool compiled answer, not a special case in admission:
+  //  - `read` may be granted at `/work/a/notes.md` alone, with its own write lane empty;
+  //  - `write` may be granted at `/work/a/out.txt` alone;
+  //  - each call is decided on its own tool's compiled lane (per call, not per session).
+  const singleFile = {
+    perTool: {
+      read: { read: lane(['/work/a/notes.md']), write: lane([]) },
+      write: { read: lane(['/work/a/out.txt']), write: lane(['/work/a/out.txt']) },
+    },
+  }
+  const b = binding(singleFile)
+  assert.equal(call('read', { file_path: '/work/a/notes.md' }, b).kind, 'allow', 'the granted file is readable')
+  const sibling = call('read', { file_path: '/work/a/other.md' }, b)
+  assert.equal(sibling.kind, 'deny', 'a sibling file in the same directory is NOT covered by a single-file grant')
+  assert.equal(sibling.code, 'LANE_DENY')
+  assert.equal(call('read', { file_path: '/work/a' }, b).code, 'LANE_DENY', 'the parent directory is not covered either')
+  // Read and write are separate axes on the SAME binding: the readable file is not writable, and
+  // the writable file is not readable through the `read` tool.
+  assert.equal(call('write', { file_path: '/work/a/notes.md' }, b).code, 'LANE_DENY', 'the read grant is not a write grant')
+  assert.equal(call('write', { file_path: '/work/a/out.txt' }, b).kind, 'allow')
+  assert.equal(call('read', { file_path: '/work/a/out.txt' }, b).code, 'LANE_DENY', 'the write grant is not a read grant')
+  // PER CALL: a later compiled answer covers a DIFFERENT file, and the next call follows it with no
+  // cache in between. This is what "enforced on every actual tool call" means: the answer is read
+  // from the binding the call is made with, not remembered from a previous one.
+  const later = binding({ perTool: { read: { read: lane(['/work/a/other.md']), write: lane([]) } } })
+  assert.equal(call('read', { file_path: '/work/a/notes.md' }, later).code, 'LANE_DENY', 'the earlier grant does not survive a recompiled lane')
+  assert.equal(call('read', { file_path: '/work/a/other.md' }, later).kind, 'allow')
+})
+
 test('ADM-31 — the centre\'s closed list matches the tools the product actually creates', async () => {
   // A SOURCE SCAN, deliberately: importing the tools package here would drag the whole team-tool
   // dependency graph into an admission unit arm. The point is drift detection - if a 16th tool is

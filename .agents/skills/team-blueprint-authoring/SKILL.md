@@ -186,6 +186,17 @@ Locators are absolute workspace paths; `..` segments and control characters are 
 `network: restricted` is **not supported** by the compiler (typed refusal, never coerced).
 Read and write are independent: a write grant never implies read.
 
+**A single-file grant means different things in the two surfaces (2026-12-12).** The
+`memberIoCeilings` / `toolBindings[].io` unit is a **locator**, and a locator is a subtree
+root: `allow: ["/srv/ws/notes.md"]` grants that path AND any `<path>/…` under it (harmless
+for a regular file — `ENOTDIR` — but a directory swapped in later would widen it). Its
+real precision is "this path is not its siblings, not its parent, not `/notes.md.bak`",
+and read/write stay separate rule sets, so one file can be readable and not writable. If
+you need a guarantee that is exactly one path, use the operation-permission surface's
+`{tool, resource: {kind: exact, path: …}}` rule (true string equality in the admission
+kernel), not an io lane. Do not grant a single file inside a directory the Member itself
+can restructure.
+
 `toolBindings[]` adds per-tool authority:
 
 - `authorization`: `allow | ask | deny`;
