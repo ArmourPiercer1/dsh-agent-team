@@ -60,6 +60,7 @@ v6 是**断代**：`schemaVersion` 只接受 `6`，没有 v1–v5 转换器，�
 | 五（询问与审批） | [`04-ASK-AND-APPROVAL.md`](./04-ASK-AND-APPROVAL.md) | 什么时候弹人审、带什么、批准后谁执行、执行几次 |
 | 六（交付与验收） | [`05-DELIVERY-AND-ACCEPTANCE.md`](./05-DELIVERY-AND-ACCEPTANCE.md) | 先做哪步、每步改哪些文件、验收用例是什么 |
 | 七（未决与阻塞） | 本篇 §7 | 哪些事没定，定了才能开工 |
+| 交叉复核（2026-12-12） | [`06-RECONCILIATION-20261212.md`](./06-RECONCILIATION-20261212.md) | 本套写完之后 master 上变了什么、哪几处事实已过期、§7 五个阻塞现在各差什么、以及新增的阻塞 6 |
 
 `01 → 02 → 03` 是依赖顺序：语法定义坐标，执行面消费坐标，权限在坐标上判定。
 
@@ -105,6 +106,14 @@ v6 是**断代**：`schemaVersion` 只接受 `6`，没有 v1–v5 转换器，�
 3. **静默失配位点**：`packages/domain/blueprint/src/validate.ts:1789-1800`（按 contentHash 分发）、`packages/runtime/team-services/src/product-assembly.ts:731`（`[4,5]` 版本集合）、`centre-config.ts:68`（`=== 5`）。三处都按版本号分支，v6 落地时它们不报错，只是走不到。
 4. **operation 级权限面的新生产者**：`capabilities` 删除后由谁产出。`capabilityPolicy` 是 deny-only，不能顶替。
 5. **两轴的时间差**：编译期冻结（`compile.ts:87/:176/:237` → `product-assembly.ts:1399` → `Binding.perTool`）与运行期逐调用（`overlay-decision.mjs:153`、`:244-260`）如何对齐；不对齐则"运行期改权限"只在档位粒度成立。
+
+## 8 复核（2026-12-12，只追加）
+
+- **工具数已过期**：§2 保留行的「15 个 `team_*`」现为十六（`docs/design/05-product-definition.md:117`、`docs/design/22-capabilities-and-tool-io.md:181-223`）。第十六项 `team_shell_task` 是「operation 级、逐次、可审批」面的第二个真实消费方，直接加重 §7 阻塞 4。
+- **§7 阻塞 3 与 5 可自行关闭**：三处静默失配锚点原样成立、属实现问题；「两轴对齐」已有发货答案（编译一次 + 逐调用在旁边咨询），问句应改成「v6 是否承认这个分工」。
+- **新增阻塞 6**：`docs/design/04-decision-register.md:151` 的 T4 #5 仍在册（保留三信封族、不引入第三 envelope），与 §2 删除 `capabilities` 直接冲突，需要一条带日期的取代记录。
+- **生效条件 4 有了机器面**：T14 之后与 `docs/design/06-core-design-specification.md` 冲突的条目必须进 `dev/engineering/core-spec-control.md` §3 台账，改 `06` 字节要走 §2 的 `R<n>`；「进 `current-authority.json` 指针」退为收口顺序的最后一步。
+- 逐条证据与建议顺序见 [`06-RECONCILIATION-20261212.md`](./06-RECONCILIATION-20261212.md)。本卷不因此改变提案效力：上述事项仍待裁决。
 
 ## 证据边界
 
