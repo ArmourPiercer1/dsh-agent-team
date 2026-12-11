@@ -1,0 +1,4 @@
+[dsh-agent-team] registered 2 bundled team skill(s) from /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/.agents/skills (source "dsh-agent-team", provider "dsh-agent-team", rank 550)
+dsh web: http://127.0.0.1:3181/?token=BVFwbIkIzz-WDRxJhHa3Mtb56edLid5Zr-Kl_DxmzGw
+[dsh-agent-team] remote mount: MOUNTED channel=/team-remote
+[dsh-agent-team] root-work delivery-fault fact failed for session-a5sf-st-team: TeamRuntime: durable sequence allocation failed: NOT_OPEN

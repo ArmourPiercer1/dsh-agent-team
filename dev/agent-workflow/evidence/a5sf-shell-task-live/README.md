@@ -23,7 +23,7 @@ node tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs --boots 2
 | 端口 | 实例 3181、mock 3491（`:3080` 未触碰） |
 | 记录类 | `DEV-LIVE`；`candidateClaimEligibility.eligible=false`（不是候选证据） |
 | 宿主树 | 运行前后 `git status --porcelain` 均为空 |
-| 脚本模型请求 | 每次启动 25 个 |
+| 脚本模型请求 | 每次启动 23 个（脚本模型的回合数会浮动，前一轮同规模跑出过 25；判据不看这个数） |
 
 两次启动的 `verdicts.json` 逐子句一致：`preApproval` 6 子句、`oneShot` 9、`background` 10、`admission` 7、`resident` 6。
 
@@ -108,7 +108,7 @@ APPROVAL_DENIED  the existing approval authority refused (no-request)
 
 ## 8. 审查第二轮（2026-12-11）：按新契约重测，并补上两条读数
 
-第一轮实现被判 BLOCK 的四个必修项里，两项改变了**被测契约**（写授权单位、allow 绑定），一项只改内部（kill/failed 竞态），一项是对外披露（读轴）。所以本轮**必须重跑**，而不是重述；`--boots 2` 在新契约下重跑的结果是 `RESULT PASS (2/2 boots)`、6/6 case、五组判据全 PROVEN（`preApproval` 6 / `oneShot` 9 / `background` 10 / `admission` 7 / `resident` 6 子句），每次启动 25 个脚本模型请求。
+第一轮实现被判 BLOCK 的四个必修项里，两项改变了**被测契约**（写授权单位、allow 绑定），一项只改内部（kill/failed 竞态），一项是对外披露（读轴）。所以本轮**必须重跑**，而不是重述；`--boots 2` 在新契约下重跑的结果是 `RESULT PASS (2/2 boots)`、6/6 case、五组判据全 PROVEN（`preApproval` 6 / `oneShot` 9 / `background` 10 / `admission` 7 / `resident` 6 子句），每次启动 23 个脚本模型请求（上一轮同规模为 25，浮动来自脚本模型的回合数，与判据无关）。
 
 **驱动为契约改了什么**：蓝图里 `bash` 的 `write` lane 的 ask 从文件（`ask-target.txt`）改成**目录**（`ask-grant/`），setup 会 `mkdirSync` 它并把目标文件放在里面；成员的三条请求行（`pre`/`req1`/`req2`）与两次运行都逐字声明同一个执行元组（`tool: 'bash'` + 精确 `payload` + `scope: {locator: <目录>, access: 'write'}`），重放 `run1b` 用的是与 `run1` **逐字相同**的元组——否则重放会先撞 `APPROVAL_SCOPE_MISMATCH`，一次性消费就测不到了。实测读数因此变成：运行成功且 `cwd === writeRoot === 授权目录`、`mode: workspace-write`；重放 `APPROVAL_ALREADY_CONSUMED`；未获批的第一次调用 `APPROVAL_DENIED`（no-request）。
 

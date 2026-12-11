@@ -862,3 +862,60 @@
 [2026-12-11T13:20:08.135Z] boot 2 background: PROVEN
 [2026-12-11T13:20:08.135Z] boot 2 admission: PROVEN
 [2026-12-11T13:20:08.135Z] boot 2 resident: PROVEN
+[2026-12-11T13:30:09.185Z] ARCHIVE: /home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/a5sf-shell-task-live/archive/2026-12-11T13-30-09-184Z
+[2026-12-11T13:30:09.188Z] START head=7b7a804bd1792289b614460cb1ccec36e36c2c7f hostTree=/home/armourpiercer/projects/dsh-agent-team-lane-2/tests/deepseek-harness-test-use pin=639ed015397290b3745d163aafe02ffee4aa3f84 boots=2
+[2026-12-11T13:30:09.221Z] host porcelain before: []
+[2026-12-11T13:30:09.259Z] [boot1] candidate: {"host":"legacy","pin":"639ed015397290b3745d163aafe02ffee4aa3f84","source":"tests/paths.mjs#TEST_USE_BASELINE_SHA","hostTree":"/home/armourpiercer/projects/dsh-agent-team-lane-2/tests/deepseek-harness-test-use","asserted":true,"head":"639ed015397290b3745d163aafe02ffee4aa3f84"}
+[2026-12-11T13:30:09.261Z] [boot1] dev-live lease grant=devlive-subprocess-1 world=u5a5sfsub1 head=7b7a804bd1792289b614460cb1ccec36e36c2c7f
+[2026-12-11T13:30:09.268Z] [boot1] world=u5u5a5sfsub1-20261211T13-30-09Z home=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-30-09Z
+[2026-12-11T13:30:09.269Z] [boot1] rows: dsh-agent-team,preset-a5sf-governed-member,a5sf-st-host-terminals,p6t6-team-tools
+[2026-12-11T13:30:10.793Z] [boot1] mock on 3491
+[2026-12-11T13:30:13.847Z] [boot1] BOOTED port=3181 log=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/a5sf-shell-task-live/driver/logs/u5u5a5sfsub1-20261211T13-30-09Z/instance-port3181.log
+[2026-12-11T13:30:14.226Z] [boot1] p6t6 health=true
+[2026-12-11T13:30:14.499Z] [boot1] discovery surface seen=true
+[2026-12-11T13:30:14.499Z] [boot1] leader surface (44): ask_user_question,bash,create_goal,edit,exit_plan_mode,get_goal,glob,grep,interrupt_agent,job_kill,job_list,job_output,list_agents,present,read,read_image,send_message,skill,subagent,subagent_fork,team_archive_member,team_collect,team_create_member,team_delegate,team_follow_up,team_grant_permission,team_inspect_config,team_list_members,team_list_pending_control,team_list_templates,team_report_progress,team_request_control,team_resolve_control,team_revoke_permission,team_send_message,team_shell_task,todo_write,u5_canary,u6fs_probe,update_goal,web_fetch,web_search,workflow,write
+[2026-12-11T13:30:14.706Z] [boot1] team.create status=200 ok=true {"type":"server-response","rpcId":"a5sfst-3yhu0i90ny","result":{"ok":true,"value":{"data":{"path":"fresh-root","durable":{"teamSession":{"schemaVersion":1,"rootSessionId":"session-a5sf-st-team","blueprint":{"blueprintId":"team.a5sf.st.main","revision":"1","contentHash":"sha256:d9607e219833c105299f45e0f87e20105042d70edb8163fa4c84bb232a9d7846"},"createdAt":"2026-12-11T13:30:14.547Z","generation":1,"
+[2026-12-11T13:30:20.213Z] [boot1] leader chain closed (A5SF_ST_L1_DONE)=true
+[2026-12-11T13:30:20.228Z] [boot1] case st:pre-approval-refused: PASS
+[2026-12-11T13:30:20.228Z] [boot1] case st:one-shot-allow-runs-once: PASS
+[2026-12-11T13:30:20.228Z] [boot1] case st:task-domain-not-resident: PASS
+[2026-12-11T13:30:20.228Z] [boot1] case st:background-task-isolated: PASS
+[2026-12-11T13:30:20.228Z] [boot1] case st:caller-controls-task: PASS
+[2026-12-11T13:30:20.228Z] [boot1] case st:resident-shell-unaffected: PASS
+[2026-12-11T13:30:20.230Z] [boot1] diagnostics(final): mockRequests=23
+[2026-12-11T13:30:20.231Z] [boot1] RUN-SUMMARY run=a5sf-shell-task-live-2026-12-11T13-30-09-223Z-b1 suite=a5sf-shell-task-live overall=PASS cases=6 PASS:6 worlds=u5u5a5sfsub1-20261211T13-30-09Z recordClass=DEV-LIVE (not candidate evidence)
+[2026-12-11T13:30:23.348Z] [boot1] teardown: {"host":{"wasRunning":true,"pid":79,"killed":true,"portFree":true},"homeDeleted":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-30-09Z","releasedPorts":[3181,3491,3181],"killedPids":[79],"notes":[]}
+[2026-12-11T13:30:23.348Z] [boot1] dev-live slot released (released=true held=false)
+[2026-12-11T13:30:23.414Z] [boot2] candidate: {"host":"legacy","pin":"639ed015397290b3745d163aafe02ffee4aa3f84","source":"tests/paths.mjs#TEST_USE_BASELINE_SHA","hostTree":"/home/armourpiercer/projects/dsh-agent-team-lane-2/tests/deepseek-harness-test-use","asserted":true,"head":"639ed015397290b3745d163aafe02ffee4aa3f84"}
+[2026-12-11T13:30:23.415Z] [boot2] dev-live lease grant=devlive-subprocess-1 world=u5a5sfsub1 head=7b7a804bd1792289b614460cb1ccec36e36c2c7f
+[2026-12-11T13:30:23.420Z] [boot2] world=u5u5a5sfsub1-20261211T13-30-23Z home=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-30-23Z
+[2026-12-11T13:30:23.421Z] [boot2] rows: dsh-agent-team,preset-a5sf-governed-member,a5sf-st-host-terminals,p6t6-team-tools
+[2026-12-11T13:30:23.425Z] [boot2] mock on 3491
+[2026-12-11T13:30:24.978Z] [boot2] BOOTED port=3181 log=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/a5sf-shell-task-live/driver/logs/u5u5a5sfsub1-20261211T13-30-23Z/instance-port3181.log
+[2026-12-11T13:30:25.319Z] [boot2] p6t6 health=true
+[2026-12-11T13:30:25.590Z] [boot2] discovery surface seen=true
+[2026-12-11T13:30:25.591Z] [boot2] leader surface (44): ask_user_question,bash,create_goal,edit,exit_plan_mode,get_goal,glob,grep,interrupt_agent,job_kill,job_list,job_output,list_agents,present,read,read_image,send_message,skill,subagent,subagent_fork,team_archive_member,team_collect,team_create_member,team_delegate,team_follow_up,team_grant_permission,team_inspect_config,team_list_members,team_list_pending_control,team_list_templates,team_report_progress,team_request_control,team_resolve_control,team_revoke_permission,team_send_message,team_shell_task,todo_write,u5_canary,u6fs_probe,update_goal,web_fetch,web_search,workflow,write
+[2026-12-11T13:30:25.791Z] [boot2] team.create status=200 ok=true {"type":"server-response","rpcId":"a5sfst-9mb17cl7sg","result":{"ok":true,"value":{"data":{"path":"fresh-root","durable":{"teamSession":{"schemaVersion":1,"rootSessionId":"session-a5sf-st-team","blueprint":{"blueprintId":"team.a5sf.st.main","revision":"1","contentHash":"sha256:55dff21fa705e6c07e5f6a717ff63ad01be2b06f19d39748482961fc28398d89"},"createdAt":"2026-12-11T13:30:25.622Z","generation":1,"
+[2026-12-11T13:30:31.293Z] [boot2] leader chain closed (A5SF_ST_L1_DONE)=true
+[2026-12-11T13:30:31.303Z] [boot2] case st:pre-approval-refused: PASS
+[2026-12-11T13:30:31.303Z] [boot2] case st:one-shot-allow-runs-once: PASS
+[2026-12-11T13:30:31.303Z] [boot2] case st:task-domain-not-resident: PASS
+[2026-12-11T13:30:31.303Z] [boot2] case st:background-task-isolated: PASS
+[2026-12-11T13:30:31.303Z] [boot2] case st:caller-controls-task: PASS
+[2026-12-11T13:30:31.303Z] [boot2] case st:resident-shell-unaffected: PASS
+[2026-12-11T13:30:31.305Z] [boot2] diagnostics(final): mockRequests=23
+[2026-12-11T13:30:31.305Z] [boot2] RUN-SUMMARY run=a5sf-shell-task-live-2026-12-11T13-30-23-381Z-b2 suite=a5sf-shell-task-live overall=PASS cases=6 PASS:6 worlds=u5u5a5sfsub1-20261211T13-30-23Z recordClass=DEV-LIVE (not candidate evidence)
+[2026-12-11T13:30:34.422Z] [boot2] teardown: {"host":{"wasRunning":true,"pid":354,"killed":true,"portFree":true},"homeDeleted":"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-30-23Z","releasedPorts":[3181,3491,3181],"killedPids":[354],"notes":[]}
+[2026-12-11T13:30:34.422Z] [boot2] dev-live slot released (released=true held=false)
+[2026-12-11T13:30:34.492Z] host porcelain after: []
+[2026-12-11T13:30:34.492Z] RESULT PASS (2/2 boots)
+[2026-12-11T13:30:34.492Z] boot 1 preApproval: PROVEN
+[2026-12-11T13:30:34.492Z] boot 1 oneShot: PROVEN
+[2026-12-11T13:30:34.492Z] boot 1 background: PROVEN
+[2026-12-11T13:30:34.492Z] boot 1 admission: PROVEN
+[2026-12-11T13:30:34.492Z] boot 1 resident: PROVEN
+[2026-12-11T13:30:34.492Z] boot 2 preApproval: PROVEN
+[2026-12-11T13:30:34.492Z] boot 2 oneShot: PROVEN
+[2026-12-11T13:30:34.492Z] boot 2 background: PROVEN
+[2026-12-11T13:30:34.492Z] boot 2 admission: PROVEN
+[2026-12-11T13:30:34.492Z] boot 2 resident: PROVEN
