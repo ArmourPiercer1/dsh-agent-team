@@ -1,0 +1,94 @@
+[state session=uaqm tab=330540690 ctx=c4 url="" title=""]
+@vom 1
+@view 1207x729
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Create worker and run hello command — DSH 本地构建"
+    group
+      @e26 button "新建会话"
+      @e2 button "收起侧边栏"
+    @e3 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e4 button "插件"
+    StaticText "工作区"
+    group
+      @e27 button "搜索会话"
+      @e28 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e29 button "视图选项"
+      @e5 button "添加工作区"
+    tree "会话"
+      @e30 treeitem [draggable] "workspace"
+        StaticText "workspace"
+      @e31 treeitem [draggable] "Create worker and run hello command 刚刚" [selected]
+        StaticText "Create worker and run hello command"
+        StaticText "刚刚"
+      @e36 treeitem "未分组"
+        StaticText "未分组"
+      @e37 treeitem [draggable] "已完成 Run printf command and report output 刚刚" [unselected]
+        @e38 button "已完成"
+        StaticText "Run printf command and report output"
+        StaticText "刚刚"
+    @e7 button "新建团队"
+    @e8 button "设置" [has-submenu]
+    banner "Create worker and run hello command"
+      navigation "会话层级"
+        StaticText "Create worker and run hello command"
+      @e40 button "用 VS Code 打开"
+      @e41 button "更多操作" [has-submenu]
+      @e21 button "打开右侧边栏"
+      @e42 tab "对话" [selected]
+      @e43 tab "轨迹" [unselected]
+      @e44 tab "团队" [ctx: Create worker and run hello command] [unselected]
+    StaticText "Create one worker member from template worker, then ask it to run the bash command: printf hello-from-worker — and report the exact output back to me."
+    StaticText "12:04"
+    @e45 button "复制" [ctx: 12:04]
+    status "已完成"
+    @e60 button "已完成，用时 29秒"
+    paragraph "Done."
+    list "Created member worker-1 (inst-1o1p1nd12rx3) from template worker . Delegated: printf hello-from-worker Work settled succeeded . Exact output reported by the worker:"
+      listitem "Created member worker-1 (inst-1o1p1nd12rx3) from template worker ."
+        ListMarker "•"
+        code "worker-1"
+        code "worker"
+        StaticText "Created member"
+        StaticText "(inst-1o1p1nd12rx3) from template"
+        StaticText "."
+      listitem "Delegated: printf hello-from-worker"
+        ListMarker "•"
+        code "printf hello-from-worker"
+        StaticText "Delegated:"
+      listitem "Work settled succeeded . Exact output reported by the worker:"
+        ListMarker "•"
+        strong "succeeded"
+        StaticText "Work settled"
+        StaticText ". Exact output reported by the worker:"
+    StaticText "代码块"
+    group
+      @e61 button "自动换行"
+      @e62 button "复制"
+    code "hello-from-worker"
+    paragraph "(No trailing newline — printf output was hello-from-worker exactly.)"
+      code "printf"
+      code "hello-from-worker"
+      StaticText "(No trailing newline —"
+      StaticText "output was"
+      StaticText "exactly.)"
+    @e63 button "查看 ../../../../dev/agent-workflow/evidence/pty-percall-20261211/browser-e2e/vom/09-after-send.txt 的改动"
+    StaticText "12:04"
+    region "团队"
+      @e22 button "团队"
+      @e23 button "展开团队概览"
+    status "团队页在会话标题下方的标签栏里（对话 / 轨迹 / 团队）——点「团队」即可。新团队还没有发出第一条指令时，标题栏不显示标签，先在下面输入框发一条消息，标签栏出现后点「团队」。这里只显示摘要。"
+    @e11 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e12 button "添加文件或调用指令" [has-submenu]
+    @e24 button "访问模式，当前：工作区内修改"
+    @e25 button "选择模型，当前 deepseek-official/deepseek-v4-flash，推理等级 high" [has-submenu]
+    @e13 button "发送消息" [disabled]
+    group
+      @e55 button "1 轮 7 步 · 378 tok/s" [has-submenu]
+      @e56 button "172K tok · 缓存命中 85%" [has-submenu]
+    @e57 button "上下文已用 3%" [has-submenu]
+    @e58 generic [drag-handle]
+    @e59 generic [drag-handle]
+    @e32 generic [drag-handle]

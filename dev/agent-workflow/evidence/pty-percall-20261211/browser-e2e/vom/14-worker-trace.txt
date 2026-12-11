@@ -1,0 +1,76 @@
+@vom 1
+@view 1207x729
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Run printf command and report output — DSH 本地构建"
+    group
+      @e26 button "新建会话"
+      @e2 button "收起侧边栏"
+    @e3 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e4 button "插件"
+    StaticText "工作区"
+    group
+      @e27 button "搜索会话"
+      @e28 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e29 button "视图选项"
+      @e5 button "添加工作区"
+    tree "会话"
+      @e30 treeitem [draggable] "workspace"
+        StaticText "workspace"
+      @e31 treeitem [draggable] "Create worker and run hello command 2分钟" [unselected]
+        StaticText "Create worker and run hello command"
+        StaticText "2分钟"
+      @e36 treeitem "未分组"
+        StaticText "未分组"
+      @e37 treeitem [draggable] "Run printf command and report output 2分钟" [selected]
+        StaticText "Run printf command and report output"
+        StaticText "2分钟"
+    @e7 button "新建团队"
+    @e8 button "设置" [has-submenu]
+    banner "Run printf command and report output"
+      navigation "会话层级"
+        StaticText "Run printf command and report output"
+      @e105 button "用 VS Code 打开"
+      @e106 button "更多操作" [has-submenu]
+      @e107 button "打开右侧边栏"
+      @e108 tab "对话" [unselected]
+      @e109 tab "轨迹" [selected]
+      @e110 tab "团队" [ctx: Run printf command and report output] [unselected]
+    toolbar "轨迹工具栏"
+      @e130 button "使用实际时长"
+      @e131 button "收起所有轮次"
+      @e132 button "收起所有调用"
+      @e133 searchbox "搜索轨迹" [empty] placeholder="搜索"
+    region "轨迹时间线"
+    table "系统 初始系统提示词 用户 [team-work requestToken=tok-run-printf-1] Run exactly this bash command and report its exact stdout verbatim, nothing else: printf hello-from-worker Do not add quotes, newlines, or commentary. Report the raw output of the comm"
+      @e134 button "系统，初始系统提示词" [unselected]
+      @e135 button "用户，[team-work requestToken=tok-run-printf-1] Run exactly this bash command and report its exact stdout verbatim, nothing else: printf hello-from-worker Do not add quotes, newlines, or commentary. Report the raw output of the command." [unselected]
+      @e136 button "上下文，<system-reminder> The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions. Instructions from: AGENTS.md AGENTS.md — dsh-agent-team 仓库代理规则 <!-- phase-baseline-ref: dev/engineering/current-authority.json — 当前基线唯一权威=该指针解析到的快照 baseline 字段；本文件只引用、不复制 SHA（tested/历史 SHA 不受此限） --> <!-- phase-identity: alpha5-sandbox-first --> 本仓库是 DSH Team…" [unselected]
+      @e137 button "上下文，Current runtime context. This snapshot supersedes earlier runtime-context snapshots. Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfdev1-20261211T03-57-52Z/workspace\". Some platform temporary areas may also be writable. Approval policy: ask. Operations that require approval may ask through the configured answ…" [unselected]
+      @e138 button "上下文，<system-reminder> A skill is a reusable set of task-specific instructions. The following skills are available in this session: <available_skills> team-blueprint-authoring: Author a DSH Agent Team blueprint (a saved-source YAML document) and pre-flight it before creating a team — one complete schemaVersion 5 example (the recommended version) with the closed field sets, exactly one LeaderTemplate plus MemberTemplates, the capabilities block (teamTools / builtinToolDeny / skills / mcp / permissions with allow-…" [unselected]
+      row "请求 1，助手，I'll run the exact command requested." [unselected]
+        cell "请求 #1 助手"
+          @e139 button "请求 #1"
+          StaticText "助手"
+        cell "I'll run the exact command requested."
+      @e140 button "工具，bash {\"command\": \"printf hello-from-worker\"}" [unselected]
+      row "请求 2，助手，hello-from-worker" [unselected]
+        cell "请求 #2 助手"
+          @e141 button "请求 #2"
+          StaticText "助手"
+        cell "hello-from-worker"
+    region "团队"
+      @e118 button "团队"
+      @e119 button "展开团队概览"
+    @e120 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e121 button "添加文件或调用指令" [has-submenu]
+    @e122 button "访问模式，当前：工作区内修改"
+    @e123 button "选择模型，当前 deepseek-official/deepseek-v4-flash，推理等级 high" [has-submenu]
+    @e124 button "发送消息" [disabled]
+    group
+      @e125 button "1 轮 2 步 · 429 tok/s" [has-submenu]
+      @e126 button "32.8K tok · 缓存命中 50%" [has-submenu]
+    @e127 button "上下文已用 2%" [has-submenu]
+    @e32 generic [drag-handle]

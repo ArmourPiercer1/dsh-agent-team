@@ -1,0 +1,4 @@
+A5sfReadGateError: BUDGET_NOT_GRANTED reason=GRANT_HEAD_UNKNOWN: the development version could not be resolved (git rev-parse HEAD); every dev-live row must record the version it ran
+    at preRegisterDevLiveBudget (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/suites/150-a5sf-read.mjs:537:11)
+    at main (file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/e-browser-gui/boot-world.mjs:230:17)
+    at file:///home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/world-factory/drivers/e-browser-gui/boot-world.mjs:295:1

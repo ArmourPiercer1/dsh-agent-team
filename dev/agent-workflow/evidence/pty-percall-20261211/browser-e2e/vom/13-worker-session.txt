@@ -1,0 +1,69 @@
+@vom 1
+@view 1207x729
+@layers 1 focus=L1
+L1 page
+  RootWebArea "Run printf command and report output — DSH 本地构建"
+    group
+      @e26 button "新建会话"
+      @e2 button "收起侧边栏"
+    @e3 button "新建会话" [ctx: 工作区]
+    navigation "全局面板"
+      @e4 button "插件"
+    StaticText "工作区"
+    group
+      @e27 button "搜索会话"
+      @e28 textbox "搜索会话名称" [empty] placeholder="搜索会话名称"
+    group
+      @e29 button "视图选项"
+      @e5 button "添加工作区"
+    tree "会话"
+      @e30 treeitem [draggable] "workspace"
+        StaticText "workspace"
+      @e31 treeitem [draggable] "Create worker and run hello command 2分钟" [unselected]
+        StaticText "Create worker and run hello command"
+        StaticText "2分钟"
+      @e36 treeitem "未分组"
+        StaticText "未分组"
+      @e37 treeitem [draggable] "Run printf command and report output 会话“Run printf command and report output”的操作 归档会话 置顶会话" [selected]
+        StaticText "Run printf command and report output"
+        @e102 button "会话“Run printf command and report output”的操作"
+        @e103 button "归档会话"
+        @e104 button "置顶会话"
+    @e7 button "新建团队"
+    @e8 button "设置" [has-submenu]
+    banner "Run printf command and report output"
+      navigation "会话层级"
+        StaticText "Run printf command and report output"
+      @e105 button "用 VS Code 打开"
+      @e106 button "更多操作" [has-submenu]
+      @e107 button "打开右侧边栏"
+      @e108 tab "对话" [selected]
+      @e109 tab "轨迹" [unselected]
+      @e110 tab "团队" [ctx: Run printf command and report output] [unselected]
+    StaticText "[team-work requestToken=tok-run-printf-1] Run exactly this bash command and report its exact stdout verbatim, nothing else: printf hello-from-worker Do not add quotes, newlines, or commentary. Report the raw output of the command."
+    StaticText "12:04"
+    @e111 button "复制" [ctx: 12:04]
+    status "已完成"
+    @e112 button "已完成，用时 2秒"
+    paragraph "hello-from-worker"
+    @e113 button "复制" [ctx: 12:04]
+    @e114 button "好的回答"
+    @e115 button "有问题的回答"
+    @e116 button "在新对话中分支"
+    @e117 button "用量 32.8K tok" [has-submenu]
+    StaticText "12:04"
+    region "团队"
+      @e118 button "团队"
+      @e119 button "展开团队概览"
+    @e120 textbox "发消息或创建任务, / 调用指令, @ 文件或对话" [empty]
+    @e121 button "添加文件或调用指令" [has-submenu]
+    @e122 button "访问模式，当前：工作区内修改"
+    @e123 button "选择模型，当前 deepseek-official/deepseek-v4-flash，推理等级 high" [has-submenu]
+    @e124 button "发送消息" [disabled]
+    group
+      @e125 button "1 轮 2 步 · 429 tok/s" [has-submenu]
+      @e126 button "32.8K tok · 缓存命中 50%" [has-submenu]
+    @e127 button "上下文已用 2%" [has-submenu]
+    @e128 generic [drag-handle]
+    @e129 generic [drag-handle]
+    @e32 generic [drag-handle]
