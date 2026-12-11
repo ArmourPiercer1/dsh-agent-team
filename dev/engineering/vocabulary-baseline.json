@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "7778ba8544cdf97589510fb26c0bb18ea9c39c1e",
+  "generated_from": "5756762318d8721194b4fe52c5b2e1d9db5d0d13",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 398,
         "path": 62,
-        "identifier": 8944,
+        "identifier": 8946,
         "prose": 508,
-        "occurrences": 9514
+        "occurrences": 9516
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -193,7 +193,7 @@
           "identifier": 3
         },
         "docs/design/25-single-call-permission.md": {
-          "identifier": 12
+          "identifier": 14
         },
         "docs/design/26-lifecycle-and-control.md": {
           "identifier": 31
@@ -1312,9 +1312,9 @@
       "totals": {
         "files": 389,
         "path": 154,
-        "identifier": 7398,
+        "identifier": 7399,
         "prose": 196,
-        "occurrences": 7748
+        "occurrences": 7749
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1457,7 +1457,7 @@
           "identifier": 4
         },
         "docs/design/25-single-call-permission.md": {
-          "identifier": 12
+          "identifier": 13
         },
         "docs/design/27-execution-plane.md": {
           "identifier": 43
@@ -5949,6 +5949,17 @@
       "entries": 1,
       "markers": [
         "a5sf"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-12",
+      "reason": "doc 25 §8 now cites the admission/io-lane sources by path (packages/runtime/src/plugin/vnext/admission.ts twice) and the a5sf path-rules suite; these are the anchors that make the two-layer single-file claim checkable",
+      "occurrences": 3,
+      "entries": 2,
+      "markers": [
+        "a5sf",
+        "vNext"
       ],
       "files": 1
     }
