@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "68aac8ff5096c58f8a9adaa40c8dd71b58baa7e7",
+  "generated_from": "8e5c1f504d702cf099ad4d7d4c5ade84108efca2",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1310,11 +1310,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 385,
-        "path": 151,
-        "identifier": 7279,
-        "prose": 193,
-        "occurrences": 7623
+        "files": 387,
+        "path": 152,
+        "identifier": 7356,
+        "prose": 196,
+        "occurrences": 7704
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1456,8 +1456,11 @@
         "docs/design/22-capabilities-and-tool-io.md": {
           "identifier": 4
         },
+        "docs/design/25-single-call-permission.md": {
+          "identifier": 2
+        },
         "docs/design/27-execution-plane.md": {
-          "identifier": 41
+          "identifier": 43
         },
         "docs/design/30-host-seams.md": {
           "identifier": 13
@@ -1500,7 +1503,7 @@
           "identifier": 7
         },
         "docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md": {
-          "identifier": 261,
+          "identifier": 263,
           "prose": 25
         },
         "docs/plans/active/alpha5-sandbox-first/V016-PREVIEW-CLOSEOUT-PLAN.md": {
@@ -2559,6 +2562,11 @@
         "tests/world-factory/drivers/a5sf-pd34-member-stop/run-boot.mjs": {
           "path": 1,
           "identifier": 60,
+          "prose": 3
+        },
+        "tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs": {
+          "path": 1,
+          "identifier": 71,
           "prose": 3
         },
         "tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake.mjs": {
@@ -5869,6 +5877,16 @@
         "a5sf"
       ],
       "files": 2
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "the team_shell_task live driver (tests/world-factory/drivers/, new lane) and its citations in the design set: a real evidence path and a real driver path, no new user-visible string or product symbol",
+      "occurrences": 81,
+      "entries": 6,
+      "markers": [
+        "a5sf"
+      ],
+      "files": 4
     }
   ]
 }
