@@ -94,13 +94,17 @@ metadata                        # + teamRequirements (v2)  + teamHardEnvelope (v
 ## 3. `capabilities` — the declared operation policy
 
 Absent `capabilities` = legacy mode (rc.1 behavior, everything inherited): that template gets the
-full team tool catalog — the fifteen `team_*` tools — with no builtin deny, no skill or MCP
+full team tool catalog — the sixteen `team_*` tools — with no builtin deny, no skill or MCP
 narrowing and no permission rules. Declaring the block is what narrows a member's surface; an
 empty-looking declaration is still a declaration, so write the four required sub-blocks when you
 mean "nothing extra".
 
 - `teamTools`: `{kind: allow, items: [team_* ...]}` or `{kind: deny}`. The items are the
-  fifteen coordination tools (§9); a member only gets the ones it lists.
+  sixteen coordination tools (§9); a member only gets the ones it lists. `team_shell_task`
+  is the one to grant when a Worker may need a single out-of-lane command: it asks the
+  approval authority for ONE scope, spends ONE durable allow, and runs the payload on a
+  task terminal of its own — so the grant must correspond to an authored `ask` locator on
+  the process face (§4), and granting the tool never widens a lane by itself.
 - `builtinToolDeny`: exact built-in tool names (`[]` is legal). No trimming and no case
   folding: whitespace, control characters and bidi/zero-width code points are refused at
   parse, because a typo would deny nothing. Each name must ALSO be in the denyable surface
@@ -311,6 +315,7 @@ members:
           - team_report_progress
           - team_send_message
           - team_request_control
+          - team_shell_task  # ONE allow per call; needs an authored ask locator on the process face
       builtinToolDeny: []  # add only names your profile really loads; an agent-scope name is refused
       skills: { kind: deny }
       mcp: { kind: deny }
@@ -460,7 +465,7 @@ before any tool body, on every call:
 | `web_fetch` | `net.fetch` | network lane |
 | `mcp__<server>__<tool>` | `net.fetch`, locator = server | network lane + template `mcp` grant |
 | `bash` `pwsh` | `process.exec` | `toolBindings[].authorization` + `executionBoundary`; NOT a path lane |
-| the fifteen `team_*` tools | `team.control` | inside the centre (Leader-only checks, ControlService) |
+| the sixteen `team_*` tools | `team.control` | inside the centre (Leader-only checks, ControlService) |
 | `skill` `todo_write` `get_goal` `create_goal` `update_goal` `subagent` `send_message` `interrupt_agent` | `host.service` | bound-call record only (preserved host capabilities) |
 
 Refusal codes an author will actually meet: `ADMISSION_NO_BINDING` (row not wired),

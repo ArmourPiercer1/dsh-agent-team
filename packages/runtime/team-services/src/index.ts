@@ -151,6 +151,17 @@ export {
   SHELL_TASK_REFUSAL_CODES,
   ShellTaskRefusal,
 } from './shell-task.js'
+export {
+  createShellTaskHub,
+  SHELL_TASK_HUB_REFUSAL_CODES,
+} from './shell-task-hub.js'
+export type {
+  ShellTaskHub,
+  ShellTaskHubEntryInput,
+  ShellTaskHubReadResult,
+  ShellTaskHubRefusalCode,
+  ShellTaskHubRunInput,
+} from './shell-task-hub.js'
 export type {
   ShellTaskApprove,
   ShellTaskPayload,

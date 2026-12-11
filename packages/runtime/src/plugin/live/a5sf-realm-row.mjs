@@ -871,7 +871,7 @@ export function a5sfAgentToolSurface(root, runtimeAgent) {
  * @returns {Promise<object | undefined>} the mounted realm (`dispose()` must be
  *   kept on the row), or `undefined` when not configured / nothing compiled.
  */
-export async function mountMemberA5sfRealm({ root, a5sfConfig, provider, member, approvedAskAuthority, hostToolExecutorSpecifier }) {
+export async function mountMemberA5sfRealm({ root, a5sfConfig, provider, member, approvedAskAuthority, shellTaskHost, shellTaskAuthority, hostToolExecutorSpecifier }) {
   if (a5sfConfig === undefined || a5sfConfig === null) return undefined
   // GOVERNED REALM (2026-11-11): the neutral key promised that the COMPOSITION
   // provides the compiled realm. A row that carries it and finds no provider
@@ -1005,6 +1005,13 @@ export async function mountMemberA5sfRealm({ root, a5sfConfig, provider, member,
     ...(web === undefined ? {} : { web }),
     ...(sink === undefined ? {} : { onGuardConsult: (fact) => sink.record(fact) }),
     ...(approvedAskAuthority === undefined ? {} : { approvedAskAuthority }),
+    // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11, additive and default-preserving):
+    // the tool set's per-member ADDRESS BOOK and the EXISTING approval authority,
+    // both forwarded VERBATIM. The install attaches this Member's entry (its own
+    // compiled lane + task registry) and derives the registry's approval adapter
+    // from the authority; this glue compiles nothing and approves nothing.
+    ...(shellTaskHost === undefined ? {} : { shellTaskHost }),
+    ...(shellTaskAuthority === undefined ? {} : { shellTaskAuthority }),
   }
   // The realm mount is UNCHANGED and does NOT create the native shadow. ROUTE C
   // attaches the shadow LATER, through `attachA5sfNativeToolModules`, called by

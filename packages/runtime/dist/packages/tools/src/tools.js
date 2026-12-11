@@ -83,7 +83,7 @@ import { isMessagingError } from '../../runtime/messaging/index.js';
 import { PERMISSION_MUTATION_PENDING_REASON } from '../../runtime/governance/index.js';
 import { ACTIVITY_ERROR_CODES, isActivityError, } from '../../runtime/activity/index.js';
 import { isArgsRecord, isTeamToolArgsError, optionalStringField, requireStringField, validateRequestToken, } from './tokens.js';
-import { TEAM_TOOL_ARCHIVE_NOT_LEADER, TEAM_TOOL_PERMISSION_CANONICALIZE_FAILED, TEAM_TOOL_PERMISSION_NOT_LEADER, TEAM_TOOL_PERMISSION_UNWIRED, TEAM_TOOL_BAD_ARGUMENTS, TEAM_TOOL_CALLER_ROOT_MISMATCH, TEAM_TOOL_CALLER_UNRESOLVED, TEAM_TOOL_PENDING_LIST_NOT_LEADER, TEAM_TOOL_REQUEST_TOKEN_MAX_LENGTH, TeamToolArgsError, } from './tokens.js';
+import { TEAM_TOOL_ARCHIVE_NOT_LEADER, TEAM_TOOL_PERMISSION_CANONICALIZE_FAILED, TEAM_TOOL_PERMISSION_NOT_LEADER, TEAM_TOOL_PERMISSION_UNWIRED, TEAM_TOOL_SHELL_TASK_NOT_MEMBER, TEAM_TOOL_SHELL_TASK_UNWIRED, TEAM_TOOL_BAD_ARGUMENTS, TEAM_TOOL_CALLER_ROOT_MISMATCH, TEAM_TOOL_CALLER_UNRESOLVED, TEAM_TOOL_PENDING_LIST_NOT_LEADER, TEAM_TOOL_REQUEST_TOKEN_MAX_LENGTH, TeamToolArgsError, } from './tokens.js';
 import { INSTANCE_ID_PATTERN, LEADER_INSTANCE_ID } from '../../contracts/src/index.js';
 import { consultGuard } from './guard.js';
 /** The maximum root-session-id length accepted by the tool layer. */
@@ -1443,6 +1443,192 @@ function permissionSpec(verb) {
  *   tool registration (each returns a disposer on register; the caller
  *   owns the effect lifetime).
  */
+/**
+ * `team_shell_task` — ONE-SHOT PER-CALL SHELL TASKS (2026-12-11).
+ *
+ * The Member's own escape hatch from a compiled `ask` lane WITHOUT widening it:
+ * the call names the tool + the exact payload + the ONE locator it needs + why
+ * it needs it, the existing Control authority consumes ONE durable allow, and
+ * the payload runs as a task on the CALLER's own governed shell (its own PTY
+ * session, so a long background task never disturbs the resident shell).
+ *
+ * LAW (all four are refusals, never degradations):
+ *  - the scope must be an authored `ask` locator of the caller's compiled lane:
+ *    a `deny` locator can never be unlocked, an `allow` locator needs no request,
+ *    and a CHILD of an ask rule is refused (widening a subtree is not a one-shot);
+ *  - the approval is consumed exactly once by the existing authority; a replay
+ *    is the authority's own refusal;
+ *  - the task's cwd is the granted locator (a file grants its parent), and a
+ *    payload `workdir` outside it is refused;
+ *  - `list` / `read` / `kill` address the CALLER's own tasks only.
+ *
+ * DEFAULT ASYNC: `run` answers as soon as the PTY accepted the command, with the
+ * `taskId` the caller uses to `read` output and `kill` it.
+ */
+function shellTaskSpec() {
+    return {
+        name: 'team_shell_task',
+        description: "Run ONE tool payload under a ONE-SHOT permission grant on YOUR OWN governed shell, and see/stop the tasks you started. "
+            + "action='run' takes {tool: 'bash', payload: {command, run_in_background?, timeoutMs?, workdir?}, scope: {locator: <absolute path>, access: read|write}, reason, approvalCorrelation?}: the locator must be an AUTHORED `ask` locator of your compiled lane (a `deny` locator is refused, an `allow` locator needs no grant, and a CHILD of an ask rule is refused because that would widen the whole subtree); the EXISTING approval authority consumes ONE durable allow exactly once and a replay is refused. "
+            + "The payload then runs as a task in its OWN shell session (never your resident shell, so a long background task cannot disturb your later calls), with the granted locator as its working directory; a payload `workdir` outside that root is refused. DEFAULT ASYNC: the call returns as soon as the shell accepted the command. "
+            + "action='list' lists YOUR running/finished tasks, action='read' returns a task's current output (it does not wait), action='kill' terminates one. "
+            + "Refusals are typed codes (SHELL_TASK_* from the task lane, APPROVAL_* from the approval lane) and never fall back to an ungoverned shell.",
+        properties: {
+            rootSessionId: ROOT_SESSION_ID_ARG,
+            requestToken: REQUEST_TOKEN_ARG,
+            action: {
+                type: 'string',
+                enum: ['run', 'list', 'read', 'kill'],
+                description: "The closed action set: 'run' (request + start), 'list', 'read', 'kill'.",
+            },
+            tool: {
+                type: 'string',
+                description: "The tool whose payload runs as the task. CLOSED set for this slice: 'bash'.",
+            },
+            payload: {
+                type: 'object',
+                description: "The exact tool payload, passed to the tool unchanged: {command: <string>, run_in_background?: <boolean>, timeoutMs?: <number>, workdir?: <string>} for 'bash'. No other field is accepted.",
+            },
+            scope: {
+                type: 'object',
+                description: "The ONE-shot permission scope this run consumes: {locator: <absolute path you need>, access: 'read'|'write'}. It must be an authored ask locator of your compiled lane.",
+            },
+            reason: {
+                type: 'string',
+                description: 'Why this ONE call needs the grant (recorded on the task record, not a durable rule).',
+            },
+            approvalCorrelation: {
+                type: 'string',
+                description: 'The correlation of the durable allow this run consumes (default: this call\'s requestToken). A replay of a consumed allow is refused.',
+            },
+            taskId: { type: 'string', description: "The task id (required for 'read' and 'kill')." },
+            offset: { type: 'number', description: "Optional output offset for 'read' (characters already seen)." },
+            count: { type: 'number', description: "Optional maximum characters for 'read'." },
+        },
+        required: ['rootSessionId', 'requestToken', 'action'],
+        async run(ctx, args) {
+            const port = ctx.options.shellTask;
+            if (port === undefined) {
+                return {
+                    status: 'rejected',
+                    code: TEAM_TOOL_SHELL_TASK_UNWIRED,
+                    message: 'team-tools: team_shell_task is unwired on this host (no Member-side shell-task hub) — refusing, zero effect',
+                };
+            }
+            // The task lane is the CALLER's own compiled shell: a human / leader caller
+            // has no governed Member shell to start a task on, so it is refused rather
+            // than silently addressed to some member.
+            const caller = ctx.caller;
+            if (caller.kind !== 'instance') {
+                return {
+                    status: 'rejected',
+                    code: TEAM_TOOL_SHELL_TASK_NOT_MEMBER,
+                    message: "team-tools: team_shell_task runs a task on the CALLING MEMBER's own governed shell; a non-instance caller is refused",
+                };
+            }
+            const memberInstanceId = caller.instanceId;
+            if (!INSTANCE_ID_PATTERN.test(memberInstanceId)) {
+                return {
+                    status: 'rejected',
+                    code: TEAM_TOOL_SHELL_TASK_NOT_MEMBER,
+                    message: `team-tools: the calling instance id '${memberInstanceId}' is outside the instance-identity namespace`,
+                };
+            }
+            const rawAction = requireStringField(args, 'action', 16);
+            if (rawAction !== 'run' && rawAction !== 'list' && rawAction !== 'read' && rawAction !== 'kill') {
+                return {
+                    status: 'rejected',
+                    code: TEAM_TOOL_BAD_ARGUMENTS,
+                    message: "team-tools: team_shell_task action must be one of 'run' | 'list' | 'read' | 'kill'",
+                };
+            }
+            const action = rawAction;
+            const base = {
+                status: 'shell-task',
+                rootSessionId: ctx.rootSessionId,
+                callerRole: caller.kind,
+                action,
+                memberInstanceId,
+                requestToken: ctx.requestToken,
+            };
+            if (action === 'list') {
+                return { ...base, tasks: await port.list(memberInstanceId) };
+            }
+            if (action === 'read' || action === 'kill') {
+                const taskId = requireStringField(args, 'taskId', 128);
+                if (action === 'kill') {
+                    const reason = typeof args['reason'] === 'string' ? args['reason'] : undefined;
+                    return { ...base, killed: await port.kill(memberInstanceId, taskId, reason) };
+                }
+                const offset = typeof args['offset'] === 'number' ? args['offset'] : undefined;
+                const count = typeof args['count'] === 'number' ? args['count'] : undefined;
+                return {
+                    ...base,
+                    output: await port.read(memberInstanceId, taskId, {
+                        ...(offset === undefined ? {} : { offset }),
+                        ...(count === undefined ? {} : { count }),
+                    }),
+                };
+            }
+            const toolName = requireStringField(args, 'tool', 64);
+            if (toolName !== 'bash') {
+                return {
+                    status: 'rejected',
+                    code: 'SHELL_TASK_TOOL_UNSUPPORTED',
+                    message: `team-tools: team_shell_task supports the closed tool set ['bash']; '${toolName}' is refused`,
+                };
+            }
+            const payload = args['payload'];
+            if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+                return {
+                    status: 'rejected',
+                    code: 'SHELL_TASK_PAYLOAD_INVALID',
+                    message: 'team-tools: team_shell_task needs the payload as a closed object',
+                };
+            }
+            const scope = args['scope'];
+            if (scope === null || typeof scope !== 'object' || Array.isArray(scope)) {
+                return {
+                    status: 'rejected',
+                    code: 'SHELL_TASK_LOCATOR_UNBOUND',
+                    message: 'team-tools: team_shell_task needs scope {locator, access}',
+                };
+            }
+            const locator = scope['locator'];
+            const access = scope['access'];
+            if (typeof locator !== 'string' || locator.trim() === '' || !locator.startsWith('/')) {
+                return {
+                    status: 'rejected',
+                    code: 'SHELL_TASK_LOCATOR_UNBOUND',
+                    message: 'team-tools: team_shell_task scope.locator must be an absolute path',
+                };
+            }
+            if (access !== 'read' && access !== 'write') {
+                return {
+                    status: 'rejected',
+                    code: 'SHELL_TASK_LOCATOR_UNBOUND',
+                    message: "team-tools: team_shell_task scope.access must be 'read' or 'write'",
+                };
+            }
+            const reason = requireStringField(args, 'reason', 2000);
+            const correlation = typeof args['approvalCorrelation'] === 'string' && args['approvalCorrelation'].trim() !== ''
+                ? args['approvalCorrelation']
+                : ctx.requestToken;
+            return {
+                ...base,
+                task: await port.run({
+                    memberInstanceId,
+                    toolName,
+                    payload,
+                    scope: { locator, access },
+                    reason,
+                    rootSessionId: ctx.rootSessionId,
+                    correlation,
+                }),
+            };
+        },
+    };
+}
 export function createTeamTools(options) {
     const specs = [
         listMembersSpec(),
@@ -1460,9 +1646,11 @@ export function createTeamTools(options) {
         archiveMemberSpec(),
         permissionSpec('grant'),
         permissionSpec('revoke'),
+        shellTaskSpec(),
     ];
     return {
         tools: specs.map((spec) => makeDefinition(options, spec)),
+        ...(options.shellTask === undefined ? {} : { shellTasks: options.shellTask }),
     };
 }
 //# sourceMappingURL=tools.js.map

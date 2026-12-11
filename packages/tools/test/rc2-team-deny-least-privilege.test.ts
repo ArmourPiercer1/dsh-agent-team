@@ -81,6 +81,7 @@ const CATALOG_ORDER = [
   'team_archive_member',
   'team_grant_permission',
   'team_revoke_permission',
+  'team_shell_task',
 ]
 // The globals a 0.2.0-rc.2 root agent actually inherits on the minimal-style
 // preset surface (leg 0 of the kit measured this).

@@ -65,6 +65,7 @@ export const TEAM_TOOL_CATALOG = Object.freeze([
   'team_archive_member',
   'team_grant_permission',
   'team_revoke_permission',
+  'team_shell_task',
 ])
 
 /** A pre-flight violation: named, counted, and fatal by construction. */

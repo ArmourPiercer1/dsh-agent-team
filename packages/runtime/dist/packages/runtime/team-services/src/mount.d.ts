@@ -460,6 +460,16 @@ export interface MountA5sfRealmInput {
      * no second lane compiler here.
      */
     readonly shellTaskApprove?: InstallMemberIoProvidersInput['shellTaskApprove'];
+    /**
+     * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11). The per-Member ADDRESS BOOK the
+     * model-visible team tool talks to, and the EXISTING approval authority the
+     * hub's runs consult. Both are forwarded VERBATIM to
+     * `installMemberIoProviders`, which attaches this Member's entry (its own
+     * compiled lane + registry) and derives the registry's approval adapter from
+     * the authority. Omitted = no team tool can address this Member's tasks.
+     */
+    readonly shellTaskHost?: InstallMemberIoProvidersInput['shellTaskHost'];
+    readonly shellTaskAuthority?: InstallMemberIoProvidersInput['shellTaskAuthority'];
 }
 export interface MountedA5sfRealm {
     readonly members: readonly MemberServiceSpec[];

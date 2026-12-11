@@ -198,7 +198,7 @@ describe('bundled skills — quoted tool names exist in the registry', () => {
     const leader = readSkill('team-leader-operations')
     const missing = [...REGISTERED_NAMES].filter((toolName) => !leader.includes(toolName))
     expect(missing, `tools registered but not documented: ${missing.join(', ')}`).toEqual([])
-    expect(REGISTERED_NAMES.size, 'the closed coordination set is fifteen').toBe(15)
+    expect(REGISTERED_NAMES.size, 'the closed coordination set is sixteen').toBe(16)
   })
 })
 

@@ -474,9 +474,10 @@ describe('team_list_pending_control (C1) — the Leader pending-approval discove
     const names = S.env.tools.map((t) => t.name)
     expect(names).toContain('team_list_pending_control')
     // The catalog grew: archive-member round → 13; PR4 round 5 appends
-    // team_grant_permission + team_revoke_permission → 15. C1's tool keeps
-    // its 12th registration position.
-    expect(names).toHaveLength(15)
+    // team_grant_permission + team_revoke_permission → 15; the one-shot
+    // shell-task round appends team_shell_task → 16. C1's tool keeps its 12th
+    // registration position.
+    expect(names).toHaveLength(16)
   })
 
   it('case 1: Leader + zero pending -> the empty list (count 0, not truncated)', () => {

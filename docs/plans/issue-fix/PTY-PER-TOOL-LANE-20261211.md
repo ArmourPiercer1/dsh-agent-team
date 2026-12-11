@@ -63,33 +63,43 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 - **PTY 不声明读轴**：`narrowSandboxPolicy` 只编写轴与模式，OS 无法完整遮蔽读。读轴的独立可配置性在 `fs` Provider 路径上成立，在 PTY 上**不声明**（`terminal-pty.ts` 文件头同此）。
 - **网络轴只到 provider**：本机 Landlock ABI v7 的 network 探测报未强制，所以 deny 只在探测为已强制时成立。
 
-## 6. 单次 PTY 权限申请：设计与接线状态
+## 6. 单次 PTY 权限申请：已实现的形状
 
 需求形状：一个 team 工具，入参 = 工具名 + 工具 payload + 单次申请范围 + 原因，默认异步；批准后把 payload 当作普通工具调用 payload 在**独立沙箱终端**里执行，结果回给调用者。
 
 三条已存在的机制决定了它的正确形状，而不是新造一套：
 
-1. **审批只能解锁 `ask`**：`packages/runtime/member-io-policy/src/approval-takeover.ts:69-113` 的 `resolveAskClassCall` 把编译 lane 上**一个**已授权的 `ask` locator 移到 `allow`，其余不动；耐久 allow 与一次性消费仍在 `ControlService.guardOperation`（同文件 `:29-44`）。
-2. **它没有生产调用者**：`resolveAskClassCall` 在 `packages/` 里除了测试无调用点，`provider-capabilities.ts:427` 因此对一个"有 ask 却无审批消费者"的平面选择**拒绝**而不是自动放行。这就是本条需求要补的那一段。
+1. **审批只能解锁 `ask`**：`packages/runtime/member-io-policy/src/approval-takeover.ts:436` 的 `resolveAskClassOnCompiledLane` 把编译 lane 上**一个**已授权的 `ask` locator 移到 `allow`，其余不动；耐久 allow 与一次性消费仍在 `ControlService.guardOperation`。
+2. **它此前没有生产调用者**：`resolveAskClassOnCompiledLane` 在 `packages/` 里除了测试无调用点，`provider-capabilities.ts:427` 因此对一个"有 ask 却无审批消费者"的平面**拒绝**而不是自动放行。这段缺口由本分支补上：`packages/runtime/team-services/src/shell-task.ts:401` 是它的生产调用者。
 3. **单根档案要求独立终端**：§5 的第一条决定了被批准的范围必须成为**新终端的 cwd 所在根**，这正好就是需求里"独立沙箱终端"的字面含义。
 
-接线状态：**未实现**。落地位置已定，按依赖顺序：
+接线状态：**已实现**（分支 `feat/pty-percall-20261211`，PR #903）。落点：
 
-| 步骤 | 落点 | 现状 |
-| --- | --- | --- |
-| 拿编译两半（`memberPolicy` + `ToolIoRestriction`）与调用权威 | `a5sf-governed-realm.mjs:418-465`（`compiled` 已在手） | 数据在手，未取出 |
-| 取出 `ask` locator 并消费耐久 allow | `resolveAskClassCall`（无生产调用者） | 缺 |
-| 挂一个任务级 PTY 面（lane = takeover 结果，cwd = 被批准根） | `install.ts:608-660` 的 `createGovernedPtyTerminalFace` 可复用 | 缺装配 |
-| 工具本体 + 任务登记（list/read/kill） | `packages/tools/src/tools.ts`（现有 15 个 team 工具的邻居） | 缺 |
+| 步骤 | 落点 |
+| --- | --- |
+| 拿编译两半与调用权威 | `install.ts:718` 把 `compiled` 两半交给 registry |
+| 消费耐久 allow | `shell-task.ts:401` 调 `approval-takeover.ts:436`，只调一次 |
+| 任务级 PTY 面（lane = takeover 结果，cwd = 被批准根） | `shell-task.ts` 的 `spawnTaskDomain` / `startSend` |
+| 工具本体 + 任务登记 | `packages/tools/src/tools.ts:1729` 的 `team_shell_task`；登记在 `shell-task.ts:291` |
+| 每成员一个入口（带该成员的 lane + 权威） | `packages/runtime/team-services/src/shell-task-hub.ts:117`；`install.ts:755` attach |
+| 运行时装配 | `root.ts:5937`、`agent-bindings.mjs:1826`、`a5sf-realm-row.mjs:874` |
 
-四条保证与机制对应：一次性 = `guardOperation` 的耐久 allow 恰好消费一次；后台/长任务 = 任务面自己的 PTY，与成员常驻 shell 是两个 session；互不干扰 = 任务登记独立于成员 `terminals` 注册表；可见与可终止 = 工具上的 list/read/kill 只作用于任务 session。
+四条保证与机制对应：
+
+1. **一次性**：`guardOperation` 的耐久 allow 恰好消费一次；重放被拒 `APPROVAL_ALREADY_CONSUMED`，运行本身不落任何耐久规则。
+2. **后台与长任务**：任务面自己的 PTY session，`run_in_background` 与 `timeoutMs` 原样交给 `bash` payload；调用默认异步返回，不等命令结束。
+3. **互不干扰**：任务 session 在独立的任务登记表里，与成员常驻 shell 的 `terminals` 注册表不相交；长后台任务不占成员下一次 PTY 调用。
+4. **可见与可终止**：`action: list|read|kill` 只作用于**调用者自己**的实例，`read` 不回卷、不等待，`kill` 终止单个任务。
+
+工具从不接收 lane：入口在成员装配时带着**这个成员**的编译 lane、任务登记与审批权威被 attach（`install.ts:755`），每次调用由入口现造 `ControlOperationScope`（`shell-task-hub.ts:173`），所以调用者无法自报 lane 或提权。
 
 ## 7. 未验证
 
-- §6 的整条链**没有一行实现**，也没有活证据。本文件不声称该工具存在。
-- `resolveAskClassCall` 的两个已知限制仍是限制：`ask` subtree 的子路径被拒（`APPROVAL_SCOPE_UNBOUND`），`deny` 永不可解锁（`APPROVAL_CANNOT_WIDEN`）。
+- §6 的链已实现并有单元/装配测试（`packages/runtime/test/shell-task.test.ts`、`shell-task-hub.test.ts`、`packages/tools/test/team-shell-task.test.ts`），但**没有活体端到端证据**：一个真正在 `capabilities.teamTools` 里带 `team_shell_task` 的成员、一条 authored `ask` locator、一次耐久 allow 的真实调用尚未跑过。
+- `resolveAskClassOnCompiledLane` 的两个已知限制仍是限制：`ask` subtree 的子路径被拒（`APPROVAL_SCOPE_UNBOUND`），`deny` 永不可解锁（`APPROVAL_CANNOT_WIDEN`）。
 - 要求 4 的**负半**（修订变化时必须换终端并抛 `PTY_POLICY_STALE`，见 `terminal-pty.ts:523-534`）没有本轮实测：现有证据只覆盖"修订不变则复用"。
+- 任务终端的 spawn 仍走第 99 轮的过程权威闸；`ShellTaskRunRefused.code` 是 `string`（`APPROVAL_*` 原样透出），这两点是有意保留的披露，不是遗漏。
 
 ## 证据边界
 
-症状里的拒绝码与三处根因各有 `path:line` 锚点，锚点是定位线索，不是契约。§4 的每一行来自 `per-tool-lane/` 下的 JSON（`world-A.json`、`world-B.json`、`verdict.json`），由 D4 双界驱动在独立 DSH 进程（端口 3181 族，专用 `DSH_HOME`）里跑出，未触碰 `:3080`。§5 的三条是读代码得到的形状约束，其中单根一条同时被 WORLD B 的失败臂实测确认。§6 是设计与落点，**不含任何实现或验收主张**。
+症状里的拒绝码与三处根因各有 `path:line` 锚点，锚点是定位线索，不是契约。§4 的每一行来自 `per-tool-lane/` 下的 JSON（`world-A.json`、`world-B.json`、`verdict.json`），由 D4 双界驱动在独立 DSH 进程（端口 3181 族，专用 `DSH_HOME`）里跑出，未触碰 `:3080`。§5 的三条是读代码得到的形状约束，其中单根一条同时被 WORLD B 的失败臂实测确认。§6 的落点是实现与单元/装配测试的锚点，**不含活体端到端主张**；真实浏览器的 GUI E2E 覆盖的是受治理 shell（`dev/agent-workflow/evidence/pty-percall-20261211/browser-e2e/`），不是单次申请工具本身。

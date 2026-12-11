@@ -113,9 +113,9 @@ const NEGATIVE_SAMPLE = [
 ].join('\n')
 const NEGATIVE_HITS = matchBypassRulesInText(NEGATIVE_SAMPLE)
 
-// --- the thirteen sanctioned model-facing tool names (sorted; C1 adds
-// --- team_list_pending_control; the archive-member round adds
-// --- team_archive_member) -----------------------------------------------------
+// --- the sanctioned model-facing tool names (sorted; C1 adds the pending-list
+// --- tool; the archive-member round adds team_archive_member; the one-shot
+// --- shell-task round adds team_shell_task) -----------------------------------
 
 const EXPECTED_TOOL_NAMES = [
   'team_archive_member',
@@ -133,6 +133,7 @@ const EXPECTED_TOOL_NAMES = [
   'team_resolve_control',
   'team_revoke_permission',
   'team_send_message',
+  'team_shell_task',
 ] // already in sorted order
 
 describe('P6-T6 tool set — the static bypass scan (brief §6b, G6 criterion 7)', () => {
@@ -227,8 +228,8 @@ describe('P6-T6 tool set — the static bypass scan (brief §6b, G6 criterion 7)
     expect(NEGATIVE_HITS.length).toBe(0)
   })
 
-  it('the model-facing surface is EXACTLY the fifteen sanctioned tools (SD-CREATE/SD-GUARD scope; C1 adds the pending-list tool; the archive-member round adds team_archive_member; PR4 round 5 adds team_grant_permission + team_revoke_permission)', () => {
-    expect(TOOL_SET.length).toBe(15)
+  it('the model-facing surface is EXACTLY the sixteen sanctioned tools (SD-CREATE/SD-GUARD scope; C1 adds the pending-list tool; the archive-member round adds team_archive_member; PR4 round 5 adds team_grant_permission + team_revoke_permission)', () => {
+    expect(TOOL_SET.length).toBe(16)
     const names = TOOL_SET.map((tool) => tool.name).slice()
     names.sort()
     expect(names).toEqual(EXPECTED_TOOL_NAMES)

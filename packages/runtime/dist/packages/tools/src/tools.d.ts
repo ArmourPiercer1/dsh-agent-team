@@ -74,22 +74,19 @@
  *
  * @module @dsh-agent-team/tools/tools
  */
-import type { TeamToolDefinition, TeamToolsOptions } from './types.js';
+import type { TeamShellTaskPort, TeamToolDefinition, TeamToolsOptions } from './types.js';
 /** The registered team tool set. */
 export interface TeamToolSet {
     /** The closed tool definitions (registration order; the set has GROWN
      *  through the series — C1, the archive round, and PR4 round 5 each
      *  extended it — it is not a frozen thirteen). */
     readonly tools: readonly TeamToolDefinition[];
+    /**
+     * The Member-side shell-task hub this set was built over (additive,
+     * 2026-12-11). The composing glue forwards it to the realm mount, which
+     * attaches each Member's entry; `undefined` = the entry is unwired.
+     */
+    readonly shellTasks?: TeamShellTaskPort;
 }
-/**
- * Build the model-facing team tool set over one runtime satellite wiring.
- *
- * @param options - the sanctioned runtime ports (facade, control service,
- *   messaging coordinator, activity ledger, caller resolver — SD-DEPS).
- * @returns the tool definitions, ready for the host's public
- *   tool registration (each returns a disposer on register; the caller
- *   owns the effect lifetime).
- */
 export declare function createTeamTools(options: TeamToolsOptions): TeamToolSet;
 //# sourceMappingURL=tools.d.ts.map

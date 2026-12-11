@@ -73,8 +73,9 @@ import {
 import { destroyP6T1World } from './p6t1-helpers.js'
 import { createP6T6World } from '../../tools/test/p6t6-helpers.js'
 
-// ── the frozen thirteen-tool team vocabulary (guards the catalog input; C1 adds
-// ── team_list_pending_control; the archive-member round adds team_archive_member) ──
+// ── the frozen team vocabulary (guards the catalog input; C1 adds the pending
+// ── list tool; the archive-member round adds team_archive_member; the one-shot
+// ── shell-task round adds team_shell_task) ──
 const EXPECTED_TOOL_NAMES = [
   'team_list_members',
   'team_list_templates',
@@ -91,6 +92,7 @@ const EXPECTED_TOOL_NAMES = [
   'team_archive_member',
   'team_grant_permission',
   'team_revoke_permission',
+  'team_shell_task',
 ]
 
 const ROOT = 'session-t4a-root'
@@ -492,7 +494,7 @@ describe('alpha.1 T4 — the production capability wiring on the REAL live glue'
   })
 
   describe('the legacy Blueprint (no `capabilities`) does not regress (0.1.0-rc.1 behavior)', () => {
-    it('the leader receives the FULL fifteen-tool catalog (no selection)', () => {
+    it('the leader receives the FULL sixteen-tool catalog (no selection)', () => {
       expect(legacyTools).toEqual(EXPECTED_TOOL_NAMES)
     })
     it('no builtin tool deny (legacy: the restrict seam is never called)', () => {

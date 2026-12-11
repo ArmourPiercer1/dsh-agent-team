@@ -28,6 +28,7 @@ import { createConfinedWebClass, } from './web.js';
 import { createConfinedTerminalFace, } from './terminal.js';
 import { createGovernedPtyTerminalFace } from './terminal-pty.js';
 import { createShellTaskRegistry } from './shell-task.js';
+import { resolveAskClassOnCompiledLane } from '../../member-io-policy/src/approval-takeover.js';
 import { attachGuardToolCallAttribution, observeGuard } from './guard-observability.js';
 import { TeamServiceInstallError, } from './types.js';
 /** Member id → installed, per root Context. Guards double installation. */
@@ -304,6 +305,8 @@ export async function installMemberIoProviders(input) {
         let disposeTerminal;
         let terminals;
         let shellTasks;
+        /** The hub entry THIS install attached (detached on dispose). */
+        let detachShellTaskEntry;
         const terminalSubprocess = input.subprocess;
         // NATIVE-BASH-PRESERVATION (2026-11-11): the PTY face is a DIFFERENT
         // backend, not a different policy. It needs the BASE subprocess (a PTY
@@ -382,9 +385,43 @@ export async function installMemberIoProviders(input) {
                     terminals: mountedPty,
                     backendType: ptyBackendType,
                     ...(ptyTerminalSpec.revisionNow === undefined ? {} : { revisionNow: ptyTerminalSpec.revisionNow }),
-                    ...(input.shellTaskApprove === undefined ? {} : { approve: input.shellTaskApprove }),
+                    // ONE approval adapter per realm, in this order: an explicit adapter
+                    // (tests / embedders), else the adapter over the injected authority
+                    // (the production path — the SAME `resolveAskClassOnCompiledLane` law
+                    // the `fs` face uses), else none (every run refuses typed).
+                    ...(input.shellTaskApprove !== undefined
+                        ? { approve: input.shellTaskApprove }
+                        : input.shellTaskAuthority !== undefined
+                            ? { approve: (ask) => resolveAskClassOnCompiledLane(ask) }
+                            : {}),
                 });
                 scoped.provide('shellTasks', shellTasks);
+                if (input.shellTaskHost !== undefined) {
+                    // The ADDRESS BOOK entry: the SAME compiled lane the PTY face runs on
+                    // (`input.subprocess.effective` — the process-class binding's lane — or
+                    // the Member ceiling when the composition declares no subprocess face).
+                    // Attached here, where that lane is a local fact, never re-derived.
+                    // A FULL lane even when the composition declares no subprocess face: the
+                    // ceiling's own rules, its network cell and its revision, named by the
+                    // Member's ceiling binding. (`toolBindingIdentity` is not consulted by
+                    // the hub's scope — the hub sets no tool name — but a lane without one
+                    // would not be an `EffectiveIoPolicy` at all.)
+                    const shellTaskLane = input.subprocess?.effective ?? {
+                        memberIdentity: spec.identity.memberInstanceId,
+                        toolBindingIdentity: `${spec.identity.memberInstanceId}.dsh.subprocess/bash`,
+                        invocationId: `${policy.revision}:shell-task`,
+                        policyRevision: policy.revision,
+                        read: policy.read,
+                        write: policy.write,
+                        network: policy.network,
+                    };
+                    detachShellTaskEntry = input.shellTaskHost.attach({
+                        memberIdentity: spec.identity.memberInstanceId,
+                        lane: shellTaskLane,
+                        registry: shellTasks,
+                        ...(input.shellTaskAuthority === undefined ? {} : { authority: input.shellTaskAuthority }),
+                    });
+                }
             }
             catch (error) {
                 await disposeTerminal?.();
@@ -502,6 +539,8 @@ export async function installMemberIoProviders(input) {
                     return;
                 disposed = true;
                 INSTALLED.get(root)?.delete(spec.identity.memberInstanceId);
+                if (detachShellTaskEntry !== undefined)
+                    detachShellTaskEntry();
                 if (shellTasks !== undefined)
                     await shellTasks.disposeAll();
                 if (disposeWeb !== undefined)
