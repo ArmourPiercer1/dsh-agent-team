@@ -144,9 +144,11 @@ export interface PtyBaseSubprocessSurface {
 }
 
 /**
- * The ceiling a PTY domain is bound to. A shell is not a ToolBinding, so there
- * is no `ToolRestriction` term to intersect: the compiled Member ceiling IS the
- * lane (the same reading `a5sf-governed-realm.mjs` states for its shell face).
+ * The lane a PTY domain is bound to. The shell IS the execution vehicle of a
+ * process-class ToolBinding, so this is that binding's compiled effective lane,
+ * folded across the bindings that share the one shell
+ * (`a5sf-governed-realm.mjs` folds them; `install.ts` passes the fold). It is
+ * never the bare Member ceiling when a confined subprocess face is present.
  */
 export interface PtyCeilingLane {
   readonly memberIdentity: string
@@ -156,7 +158,7 @@ export interface PtyCeilingLane {
 
 /** What the install hands the face. Everything policy-shaped is COMPILED input. */
 export interface GovernedPtyTerminalFaceOptions {
-  /** The Member's compiled ceiling lane. */
+  /** The compiled lane this face enforces (the process-class binding fold, else the Member ceiling). */
   readonly effective: PtyCeilingLane
   /** The MemberInstance id this PTY is bound to (audit identity). */
   readonly memberIdentity: string

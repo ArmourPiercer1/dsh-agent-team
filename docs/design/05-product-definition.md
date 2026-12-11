@@ -95,7 +95,7 @@ official private experimental Agent Teams runtime dependency
 
 1. **装与开**：operator 装插件（独立 package），普通 Session 行为不变（T13 #5 / #7；`30-host-seams.md`）。
 2. **建队**：用户从 `New Team` 进入 Team 自有创建面板，选择/载入一份蓝图，得到 `TeamSession` + `TeamDomain`（不是一次对话）；创建前的暂态对象是 `TeamIntent`（`20-object-model.md` §0、`21-blueprint-language.md`）。
-3. **Leader 就位**：蓝图层必须完整包含 Leader（20260829 Architecture `:333-345`），Leader 拿到十五个 `team_*` 工具面（`22-capabilities-and-tool-io.md:181-196`）。
+3. **Leader 就位**：蓝图层必须完整包含 Leader（20260829 Architecture `:333-345`），Leader 拿到十六个 `team_*` 工具面（`22-capabilities-and-tool-io.md:181-223`）。
 4. **建成员**：`team_create_member` 走模板 → 运行时 `MemberInstance`；静态定义与运行时实体分离，`memberId` 不得充当运行时身份（`04` T1 #2；`20-object-model.md:119`）。
 5. **委派与等待**：`team_delegate` / `team_follow_up` 默认**异步**，返回 `admitted` 而非结果；工作单元耐久、能活过重启；`team_collect` 用同一 token 批量读终态，上限 64 token，且只读不写（`22-capabilities-and-tool-io.md:242-246`）。
 6. **被拦下时**：单次调用按判定树得到 allow / ask / deny / guard（`25-single-call-permission.md`）；ask 开出申请，走 `team_request_control` → 审批面 → `team_resolve_control`（`26-lifecycle-and-control.md:162-190`）；批准只在硬上界内生效，绝不改写上界（T5 #2）。
@@ -114,10 +114,10 @@ official private experimental Agent Teams runtime dependency
 
 ## 8 能力的对外形状
 
-**当前裁决（T13 #9）**：团队能力面对外就是**十五个 `team_*` 工具**（十三份手写 spec + 两份同一工厂生成），共同必填参数是 `rootSessionId` 与 `requestToken`；「十五」来自代码的自我声明，**不是冻结闭集**——扩集必须同时更新工具表、验收矩阵与 `capabilities` 契约。
+**当前裁决（T13 #9）**：团队能力面对外就是**十六个 `team_*` 工具**（十四份字面 spec + 两份同一工厂生成），共同必填参数是 `rootSessionId` 与 `requestToken`；「十六」来自代码的自我声明，**不是冻结闭集**——扩集必须同时更新工具表、验收矩阵与 `capabilities` 契约。2026-12-11 的 `team_shell_task` 是最近一次扩集，同批更新了这三处。
 
-- 依据：`docs/design/22-capabilities-and-tool-io.md:12`（十三 + 两工厂）、`:181-196`（十五项来源与「不是冻结的十三」的自我声明，`tools.ts:1699-1714`、`:1683-1692`）、`:200-215`（工具表）。
-- 决策日期与决策者：2026-08-29 基线（工具面成立），2026-11 多轮扩展（C1、归档轮、PR4 round 5）后由 owner 认可。
+- 依据：`docs/design/22-capabilities-and-tool-io.md:12`（十四 + 两工厂）、`:181-223`（十六项来源与「不是冻结的十三」的自我声明，`tools.ts:1901-1918`、`:1683-1694`）、`:200-223`（工具表，末行是 `team_shell_task`）。
+- 决策日期与决策者：2026-08-29 基线（工具面成立），2026-11 多轮扩展（C1、归档轮、PR4 round 5）后由 owner 认可；2026-12-11 的 `team_shell_task` 扩集按同一条规则处理。
 - 被取代：早期把工具集读成「冻结十三」的写法作废（`tools.ts:1683-1692` 自述扩集史）。
 
 **当前裁决（T13 #10）**：模型不由 Team 提供。Team 只声明「用宿主的哪个路由 / 哪个 effort」，模型选择与 provider 路由属于宿主；因此**「换模型」不是本产品的路由能力**，产品能承诺的只有「在同一路由上治理调用」。但**成员实例的有效模型变更本身是 Team 自有的受权动作**，不是「换一个 provider」：它按实例级模型控制呈现（`29-remote-and-ui.md` §4.1 的模型控制条），在飞请求不切换，界面必须分别说清「当前请求用什么」与「下一请求用什么」——把「不是功能项」读成「不存在成员级模型变更」是错的。

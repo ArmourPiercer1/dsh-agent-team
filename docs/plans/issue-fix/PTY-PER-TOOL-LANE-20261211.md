@@ -12,7 +12,7 @@ Alpha.5 的第一条设计要求是"权限可按 **MemberInstance × Tool** 独�
 2. **realm 只用天花板**。`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs` 里 shell 车道取自 `compiledMember.policy.value`（成员天花板），注释写的是"a shell is not a tool binding"。即使装配期放行，那条 lane 也到不了进程面。
 3. **install 把天花板交给 PTY**。`packages/runtime/team-services/src/install.ts:613` 之前把 `policy.read/write`（天花板）交给 `createGovernedPtyTerminalFace`。
 
-PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy(base, effective)` 只用 `effective.write` 的 `allow`/`deny`（`packages/runtime/team-services/src/terminal-pty.ts:274-304`）。所以链断在"lane 是什么"，不在"lane 怎么用"。
+PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy(base, effective)` 只用 `effective.write` 的 `allow`/`deny`（`packages/runtime/team-services/src/terminal-pty.ts:274-311`）。所以链断在"lane 是什么"，不在"lane 怎么用"。
 
 ## 3. 修法
 
@@ -97,7 +97,7 @@ PTY 的 OS 档案本身**已经是按注入 lane 编的**：`narrowSandboxPolicy
 
 - §6 的链已实现并有单元/装配测试（`packages/runtime/test/shell-task.test.ts`、`shell-task-hub.test.ts`、`packages/tools/test/team-shell-task.test.ts`），但**没有活体端到端证据**：一个真正在 `capabilities.teamTools` 里带 `team_shell_task` 的成员、一条 authored `ask` locator、一次耐久 allow 的真实调用尚未跑过。
 - `resolveAskClassOnCompiledLane` 的两个已知限制仍是限制：`ask` subtree 的子路径被拒（`APPROVAL_SCOPE_UNBOUND`），`deny` 永不可解锁（`APPROVAL_CANNOT_WIDEN`）。
-- 要求 4 的**负半**（修订变化时必须换终端并抛 `PTY_POLICY_STALE`，见 `terminal-pty.ts:523-534`）没有本轮实测：现有证据只覆盖"修订不变则复用"。
+- 要求 4 的**负半**（修订变化时必须换终端并抛 `PTY_POLICY_STALE`，见 `packages/runtime/team-services/src/terminal-pty.ts:635`，码表在 `:71`）没有本轮实测：现有证据只覆盖"修订不变则复用"。
 - 任务终端的 spawn 仍走第 99 轮的过程权威闸；`ShellTaskRunRefused.code` 是 `string`（`APPROVAL_*` 原样透出），这两点是有意保留的披露，不是遗漏。
 
 ## 证据边界

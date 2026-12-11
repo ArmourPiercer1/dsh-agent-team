@@ -48,7 +48,7 @@ L0 只能表达一件事：**对某个 `(operationClass, matcher)` 组合，权�
 
 ### 2.4 唯一写入口
 
-L0 的写入口**只有一个**：把 `teamHardEnvelope` 写进一份蓝图文档并通过 authoring 校验。运行时没有任何工具能改写它——十五个团队工具的闭集是 `CENTRE_TOOL_NAMES`（`packages/runtime/src/plugin/vnext/admission.ts:105-121`），其中 13 个定义在 `packages/tools/src/tools.ts:534-1343`、授权与撤回两个由该文件 `:1526` 的 `toolName` 生成，里面没有"改硬界"这一项，L2 的 `team_grant_permission` 描述里也明写"Does NOT change the Leader's own permissions"（`tools.ts:1531`）。
+L0 的写入口**只有一个**：把 `teamHardEnvelope` 写进一份蓝图文档并通过 authoring 校验。运行时没有任何工具能改写它——十六个团队工具的闭集是 `CENTRE_TOOL_NAMES`（`packages/runtime/src/plugin/vnext/admission.ts:105-122`），其中 14 个是字面 spec（`packages/tools/src/tools.ts:532-1415` 的十三份 + `:1729-1898` 的 `team_shell_task`）、授权与撤回两个由该文件 `:1529` 的 `toolName` 生成，里面没有"改硬界"这一项，L2 的 `team_grant_permission` 描述里也明写"Does NOT change the Leader's own permissions"（`tools.ts:1531`）。
 
 文档一旦被接受即成为 hash-bound 快照：content hash 由 `deriveContentHash` 对规范化后的文档算出（`packages/domain/blueprint/src/blueprint-v4.ts:655`），运行时读数带着 `blueprintContentHash`（`packages/runtime/src/plugin/permission-plane.ts:1004`）。因此"改 L0"在运行时的正确形态不是"写一个字段"，而是"装入另一份蓝图"——那是生命周期操作，不是权限变更操作。
 

@@ -168,11 +168,15 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 最后两条与执行面的关系最直接：当路径由符号动态拼出时，"这个调用读到了什么"无法被证明，而执行面能给的只是"这个进程被允许到达哪里"。
 
+**shell 的 lane 是工具级的，不是 ceiling 级的（2026-12-11）。** PTY 是进程类 `ToolBinding` 的执行载体，因此它编译 OS profile 用的 lane 就是那个 binding 已编译的 effective lane——`install.ts` 把 `input.subprocess.effective`（受限子进程面持有的同一条 lane）交给 `createGovernedPtyTerminalFace`（`packages/runtime/team-services/src/install.ts:654-668`），不装配受限子进程面的组合才退回 ceiling。进程类 binding 之间是**折叠**而不是"一条 binding 一个终端面"：一个 preset 只注册一份 `bash` 定义，isolate 只会遮蔽它而不会路由出第二个 `terminals` 服务，所以共享同一个 shell 的多条进程类 binding 取交集——对其中任一名字都是真的唯一 lane，绝不宽于 ceiling（`packages/runtime/team-services/src/product-assembly.ts:1421-1436`）。单一进程类 binding（今日发货形态）得到的就是它自己声明的 lane。
+
+OS profile 的形状由 `narrowSandboxPolicy` 决定，规则只有三条（`packages/runtime/team-services/src/terminal-pty.ts:274-311`）：`mode` 取 `min(base.mode, ceiling)`，ceiling 永远到不了 `danger-full-access` 且 `read-only` 保持 `read-only`；`workspaceRoot` 取**包含 session cwd 的最深声明写根**，是唯一可写根；cwd 不在任何声明根内则没有可写根 → `read-only`（shell 仍能启动，只是写不了，reason = `no-writable-root`）。也就是说 PTY 面只主张**写轴**，读轴在 `narrowSandboxPolicy` 里没有对应机制——这是本卷要披露的限制，不是"读已被保证"。任务终端走同一函数，但用被批准的那个 locator 自己算 profile（见 3.5）。
+
 ### 3.4 设计后果
 
-成员在调用时刻没有审批通道，这不是缺陷而是这套设计的第一性后果：ceiling 是策略事实，不是每次调用的可协商项。
+成员在调用时刻不能自己打开审批通道，这不是缺陷而是这套设计的第一性后果：ceiling 是策略事实，不是每次调用的可协商项。`ask` 在执行面上只有两个消费点，都在进程类执行路径上，都以"先有耐久允许、再消费一次"为前提（见 3.5）；Service 侧的 fs / 子进程 guard 仍然没有消费者。
 
-第一条后果是 `ask` 的语义被压成拒绝。Service 侧在 `super.<method>` 之前抛出 `IO_ASK_REQUIRES_APPROVAL`（`packages/runtime/team-services/src/fs.ts:36`），因为这个平面里没有审批消费者（`packages/runtime/team-services/src/types.ts:27-118` 的 `A5-DUAL-PLANE-01` 注记）；定位符求值同样以 `IO_ASK_REQUIRES_APPROVAL` 与 `IO_POLICY_UNSUPPORTED` 收尾（`packages/runtime/member-io-policy/src/provider-capabilities.ts:454-473`）。OS 侧连这个语义都不接受：带 `ask` 的轴被拒绝为 `PATH_LANE_UNSUPPORTED`（`packages/runtime/team-sandbox/src/profile.ts:88-89`）。
+第一条后果是 guard 平面上的 `ask` 的语义被压成拒绝。Service 侧在 `super.<method>` 之前抛出 `IO_ASK_REQUIRES_APPROVAL`（`packages/runtime/team-services/src/fs.ts:337`、`packages/runtime/team-services/src/subprocess.ts:1032`），因为这条 guard 平面里没有审批消费者（`packages/runtime/team-services/src/types.ts:27-118` 的 `A5-DUAL-PLANE-01` 注记）；定位符求值同样以 `IO_ASK_REQUIRES_APPROVAL` 与 `IO_POLICY_UNSUPPORTED` 收尾（`packages/runtime/member-io-policy/src/provider-capabilities.ts:454-473`）。OS 侧连这个语义都不接受：带 `ask` 的轴被拒绝为 `PATH_LANE_UNSUPPORTED`（`packages/runtime/team-sandbox/src/profile.ts:88-89`）。
 
 第二条后果是"表达不出来的就不假装表达"。`mode: 'all'` 拒绝为 `PATH_LANE_UNRESTRICTED`（`packages/runtime/team-sandbox/src/profile.ts:85-86`）；嵌套 deny 拒绝为 `PATH_NESTED_DENY_UNEXPRESSIBLE`（`packages/runtime/team-sandbox/src/profile.ts:95-103`）；没有命名子树可作为 lane 时拒绝为 `NO_NAMED_SUBTREE`（`packages/runtime/team-sandbox/src/profile.ts:38-44`）。三条都选择拒绝而不是"取近似"。
 
@@ -187,6 +191,14 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 第六条后果是失败关闭被写成一组可判定的条件，而不是一句原则。`A5-FALLBACK-01` 列举的情形是：Member、调用、策略代际、Trusted Binding 或所需 Provider 不可验证，OS 后端不可用，或单次扩权无法隔离；此时对**声称受限**的路径失败关闭，不得改用未受限上游 Provider、不得先执行后拒绝、不得把一次性权限遗留给下一调用、不得自动重放可能已产生副作用的操作（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:51`）。同一段还补了一句边界：非 Team 普通路径保留原生行为，但须独立装配而非受限路径 fallback（同处）。这一句把"执行面拒绝"与"整个产品拒绝"区分开：拒绝只作用于声称受限的那条路径。
 
 第七条后果是能力不足时的处置被预先规定，不能静默退化。bwrap `--ro-bind / /` 加目录掩码不是默认拒绝的 read allowlist，VFS 0300/0200 不能阻止同 UID 文件 owner 的 `chmod`，严格独立读写执行的生产首选是 Landlock 文件规则；若目标环境无法兑现受管策略，不得静默退化到 VFS 或权限更宽的 bwrap，必须拒绝或标出明确支持子集（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:33`）。这与 7.3 的"未接线"是两件事：前者是没装，后者是装了但不承诺。
+
+### 3.5 一次批准在执行面上的两个消费点（2026-12-11）
+
+进程类调用的 `ask` 有两个消费点，二者都不改写 lane。第一个在 spawn 之前：受治 PTY 面持有一份取自同一 `toolBindings[]` 条目的编译后进程处置（`packages/runtime/team-services/src/terminal-pty.ts:203-206`），`deny` 在任何 receipt 被读之前就拒绝为 `PTY_PROCESS_DENIED`，`ask` 必须出示覆盖**这一次执行**的 approved-ask receipt，验证入口是 `authorizeProcessAskWithReceipt`（`packages/runtime/member-io-policy/src/approved-ask-receipt.ts:1041`），失败统一为 `PTY_PROCESS_RECEIPT_REFUSED` 并透出子码（`RECEIPT_NOT_IN_SCOPE`、`RECEIPT_MEMBER_MISMATCH`、`RECEIPT_REUSED`、`RECEIPT_CLOSED` 等），`allow` 即此前的行为。receipt **不返回策略**：OS profile 仍是 `narrowSandboxPolicy(base, lane)`，所以批准永远不能放松已编译的写根（`packages/runtime/team-services/src/terminal-pty.ts:498-531`）。
+
+第二个在一次自成一体的任务终端上：`team_shell_task` 从不接收 lane，它把一个闭合的 `bash` payload 交给成员装配时 attach 的入口（`packages/runtime/team-services/src/install.ts:718`、`packages/runtime/team-services/src/shell-task-hub.ts:181`），入口用该成员**已编译**的 lane 为这一次调用现造控制作用域，登记处经 `resolveAskClassOnCompiledLane`（`packages/runtime/member-io-policy/src/approval-takeover.ts:436`）恰好消费一个耐久 allow，再在一个**全新的**受治 PTY 任务域里运行被批准的 payload，cwd 就是被批准的定位符（`packages/runtime/team-services/src/shell-task.ts:401`、`:494`）。全新域是关键：长跑的后台任务不与成员的常驻 shell 共享进程状态，因此不影响它随后的 PTY 调用；任务的 `list` / `read` / `kill` 只对调用者自己的实例可见，长任务因此既可见也可终止。判定四步与类型化拒绝的完整清单见 `25-single-call-permission.md` §8。
+
+这两个消费点也解释了"没有权限变更时终端行为与在宿主里直接调用一致"：面是同一个面，策略代际在调用边界读（`revisionNow`），代际一旦变化，旧域的下一句输入就以 `PTY_POLICY_STALE` 拒绝并终止该域（`packages/runtime/team-services/src/terminal-pty.ts:635`）。因此在没有策略变更的区间内，同一个调用得到的 OS profile 逐字节相同；跨过一次变更，旧终端不被复用，而是被拒绝。被取代的版本：2026-11-05 的 `A5-DUAL-PLANE-01` 曾把"这个平面里没有审批消费者"写成执行面对 `ask` 的全部处置（`packages/runtime/team-services/src/types.ts:36-45`），今日该断言只对 guard 平面成立，进程类执行路径上另有上述两个消费者。
 
 ## 4 OS 侧与 Service 侧的能力差别（逐项）
 
@@ -233,7 +245,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 **只读系统面与可写面的区分。** 只由 OS 侧治理，而且是分权限位而不是分目录：allowance 以读位进入，写根单独给出（`packages/runtime/team-services/src/subprocess.ts:31-50`、`packages/runtime/team-sandbox/src/profile.ts:79-133`）。Service 侧不表达"系统目录只读"，因为那属于后端能力而非成员上界。
 
-**终端 / PTY 面。** 由 OS 侧治理，且持久性由产品组装决定而不是由模块默认值决定：受管 realm 的终端面登记程序为 `/bin/bash`、`shellClass` 为 `['bash']`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:96-101`），模型可见的终端接 `command` / `description` / `workdir` 三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），而进程形态是持久 PTY（`docs/design/04-decision-register.md:211`）。被取代：模块单独使用时的「按命令受限、无持久 shell」（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），见 3.3。
+**终端 / PTY 面。** 由 OS 侧治理，且持久性由产品组装决定而不是由模块默认值决定：受管 realm 的终端面登记程序为 `/bin/bash`、`shellClass` 为 `['bash']`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:96-101`），模型可见的终端接 `command` / `description` / `workdir` 三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），而进程形态是持久 PTY（`docs/design/04-decision-register.md:211`）。lane 是工具级的：面编译 OS profile 用的是进程类 `ToolBinding` 已编译的 effective lane（`packages/runtime/team-services/src/install.ts:654-668`），不是裸 ceiling，且只有写轴可被表达（`packages/runtime/team-services/src/terminal-pty.ts:274-311`，见 3.3）。被取代：模块单独使用时的「按命令受限、无持久 shell」（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），见 3.3；以及 2026-11-05 至 2026-12-10 间的「shell lane 就是 ceiling」——那段时期 `PtyCeilingLane` 的 JSDoc 明写"shell 不是 `ToolBinding`，没有 `ToolRestriction` 项可求交"（`packages/runtime/team-services/src/terminal-pty.ts:146-149`，原件已按本轮事实改写）。
 
 **PTC / `run_code` 一类代码执行。** 由 OS 侧治理，但当前装配不对它作承诺。`run_code` 在准入里走独立分支、并在 `process.exec` 分支之前直接返回它自己的拒绝码（`packages/runtime/src/plugin/vnext/admission.ts:496-497`，码值 = `ADMISSION_PTC_UNAVAILABLE`，见 `packages/runtime/src/plugin/vnext/host-surface-refusal.mjs:111-112`），因此 `bash`/`pwsh` 的进程类授权检查（`packages/runtime/src/plugin/vnext/admission.ts:499-530`，`ADMISSION_EXECUTION_UNAUTHORIZED`）不适用于它；产品裁定把它标为不受支持，理由是 worker 的 OS profile 取的是 HOST 会话的 `{mode, workspaceRoot}`，`danger-full-access` 会跳过收容（`packages/runtime/src/plugin/vnext/admission.ts:1-52`）。
 
@@ -407,11 +419,13 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 
 **定向阅读的来源**（只读覆盖本文用到的段落，未通读全文）：`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md`（结构定位）；`packages/runtime/member-io-policy/src/{compile,index,provider-capabilities}.ts`；`packages/runtime/team-sandbox/src/{profile,runner}.ts`；`packages/runtime/team-services/src/{types,install,fs,subprocess,product-assembly,guard-observability}.ts`；`packages/runtime/src/plugin/vnext/{admission,admission-port,centre-install,realm-lane,member-execution}.mjs` 与 `.ts`；`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs`；`packages/runtime/src/plugin/host.ts`（仅 2470–2481 段）；`packages/tools/src/native-fs-binding.ts` 与 `packages/tools/src/tools.ts`（grant/revoke 描述段）；`packages/domain/blueprint/src/blueprint-v4.ts` 全文；宿主 `@deepseek-ai/dsh-sandbox@0.2.0-rc.2` 的 `lib/types/index.d.ts`、`lib/index.js` 与 `lib/types/escalation.d.ts`（仅三态、升级表、升级目标与配对上）；`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md`；`dev/agent-workflow/evidence/a5sf-bl16-grep/README.md`；`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs`（裁定臂与事实段）；`docs/plans/memo/alpha5-tool-io-governance/architecture.md`（§14.1–§14.4：Enforcement 段、三轴表、历史路线段）；`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md`（§19–§20、§22）；`docs/plans/memo/ute2-settlement-20261120/README.md`（结论段与 §5 崩溃安全）。
 
+**2026-12-11 追加的定向阅读**：为 3.3 的 shell lane 与 3.5 的两个消费点，本轮回读了 `packages/runtime/team-services/src/install.ts:620-760`、`packages/runtime/team-services/src/product-assembly.ts:1405-1440`、`packages/runtime/team-services/src/terminal-pty.ts:140-320` 与 `:495-640`、`packages/runtime/team-services/src/shell-task.ts:399-500`、`packages/runtime/team-services/src/shell-task-hub.ts:175-190`、`packages/runtime/member-io-policy/src/approval-takeover.ts:430-440`、`packages/runtime/member-io-policy/src/approved-ask-receipt.ts:1041-1075`、`packages/tools/src/tools.ts:1729-1898`。3.5 的两条路径有单元与装配测试（`packages/runtime/test/pty-per-tool-lane.test.ts`、`packages/runtime/test/shell-task.test.ts` 一类），但**没有**一次活的端到端：没有成员在真实浏览器会话里真的消耗过一次性允许。凡涉及"今天能不能跑通"的结论不来自本节。
+
 **未覆盖的部分**：本文不给逐工具验收结论（G2–G5 未开始，见 7.3）；不展开 Alpha.4 审批链与耐久治理的内部实现（属本卷权限判定诸篇）；不评估 bwrap 与 Landlock 的选型优劣（属 `docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:33` 的既有裁决范围）；不引 upstream 私有实现细节。凡本文未给出的数字，均因未在某处亲自读到，不做推算。
 
 **本文刻意省略**：不重复 21-blueprint-language.md 的字段表与代数演进；不重复 40-implementation-status.md 的逐条状态表；不复述 ADR 的 D1–D8 全部条目，只取与执行面直接相关的 `A5-BOUNDARY-01`、`A5-FALLBACK-01`、`A5-GENERIC-02`、`A5-GENERIC-04` 与 D5、D7 的口径。
 
-**关于数字**：本文没有引入任何未在某处读到的计数。文中出现的 12 条合并门、11 条产品门、15 个 Team 工具等基线数字若被引用，均来自本卷合同的既定基线；本文正文实际只用到不需要计数的定性事实（拒绝码集合、模式词表、臂名称），因此不构成对基线的再陈述。
+**关于数字**：本文没有引入任何未在某处读到的计数。文中出现的 12 条合并门、11 条产品门、16 个 Team 工具等基线数字若被引用，均来自本卷合同的既定基线；本文正文实际只用到不需要计数的定性事实（拒绝码集合、模式词表、臂名称），因此不构成对基线的再陈述。
 
 **关于状态措辞**：本文不含对未完成项的完成性断言。凡涉及状态的句子，均直接引用当期计划或证据文件的原文判断（`BLOCKED`、`NOT_WIRED`、`CONDITIONAL`、`NEEDS_REVALIDATION`、`ENFORCE-PARTIAL`、`BOUNDED-DEFER`、`UNSUPPORTED`），并在第 7 节标注其证据强度。第 7.4 节列出的四组源对源不一致中，三组已按最晚决策结案、一组归蓝图语言卷，本文不给「两说并存」的引述，也不把其中任一侧当作修正另一侧的依据。
 

@@ -108,7 +108,7 @@ MCP 工具名形如 `mcp__<server>__<tool>`，中心只能判断产品声明实�
 | 2 | 逐工具车道 `matchLocator(compiled, locator) === 'ask'` | `admission.ts:565-569` |
 | 3 | 绑定车道 `matchLocator(binding.read/write, locator) === 'ask'` | `admission.ts:574-579` |
 
-三者共享同一种文案形状：`<axis> <locator> requires approval under policy generation <g>`（`admission.ts:537`、`:569`、`:579`）。设计侧的 ask 产生链是四步（resolver 产生 ask → 权威解析算最小审批人 → 路由选当前审查权威 → 兼容载体填请求种类），原文见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:445-448`。代码侧只落实了第一步（产生 ask），且产生者不是 resolver，而是 `admit()` 的上述三处；权威解析、路由与载体三步在活路径上没有对应实现（活路径的 ask 消费者只有控制面请求与一次性 grant，`packages/runtime/src/plugin/vnext/admission-port.mjs:12-24`、`:804-842`）。
+三者共享同一种文案形状：`<axis> <locator> requires approval under policy generation <g>`（`admission.ts:537`、`:569`、`:579`）。设计侧的 ask 产生链是四步（resolver 产生 ask → 权威解析算最小审批人 → 路由选当前审查权威 → 兼容载体填请求种类），原文见 `docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:445-448`。代码侧只落实了第一步（产生 ask），且产生者不是 resolver，而是 `admit()` 的上述三处；权威解析、路由与载体三步在活路径上没有对应实现（活路径的 ask 消费者是控制面请求与一次性 grant，`packages/runtime/src/plugin/vnext/admission-port.mjs:12-24`、`:804-842`；2026-12-11 起另有编译 lane 上的一个生产消费者，见 §8）。
 
 ## 3. `Admission` 之后的四个分支结局
 
@@ -263,7 +263,7 @@ overlay 的返回域是 `'deny' | 'no-opinion' | undefined`，模块头明确写
 
 ### 5.4 活路径上"合法性"由谁负责
 
-活路径没有代码判据：ask 被消费成一次控制面请求，人工或 Leader 的决定落成耐久决策行，端口只负责铸造并消费一次性 grant（`admission-port.mjs:12-24`）。观察的实质是：端口只把 ask 记成耐久 Control 请求并等待决定、再铸一次性 grant，合法性由谁审谁负责，不由代码算。Alpha.6 案件路径补上了阶梯与路由，但仍没有逐 Effect 的 `grantCeiling` 检查（`packages/runtime/operation-permission/approval-routing.ts:40-46` 只做阶梯翻译、不读文档）。
+活路径没有代码判据：ask 被消费成一次控制面请求，人工或 Leader 的决定落成耐久决策行，端口只负责铸造并消费一次性 grant（`admission-port.mjs:12-24`）。观察的实质是：端口只把 ask 记成耐久 Control 请求并等待决定、再铸一次性 grant，合法性由谁审谁负责，不由代码算；编译 lane 上的那一个生产消费者（§8）同样只消费既有决定，不计算合法性。Alpha.6 案件路径补上了阶梯与路由，但仍没有逐 Effect 的 `grantCeiling` 检查（`packages/runtime/operation-permission/approval-routing.ts:40-46` 只做阶梯翻译、不读文档）。
 
 ## 6. 判定树
 
@@ -421,13 +421,24 @@ D0  lane 答 ask 且 L2 存在覆盖同一 locator 的 deny 规则
 
 ### 7.6 两个平面在本章的落点小结
 
-单次调用上，两个平面都不由 `admit()` 计算：审批平面落在 ask 被消费之后的审批步骤（代码形状：控制面请求 + 一次性 grant，`admission-port.mjs:851-870`、`:1028-1041`），扩张平面落在 reviewer 天花板与阶梯判定（代码形状：未接线的 `tool-admission` 包，`approval-case.ts:179-206`、`:446-516`）。由此得出一条调用级纪律：批准是**调用级** grant（`approvedWithinCeiling`），永不成为 ceiling override，一次性权限不留在持久进程里，提升硬上界只能走「明确授权策略变更 + 新 policy revision」（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`、`:115`、`:127`）。因此本章能给出的最精确结论是：**单次调用的判定层（L3）只做 lane 与 deny-only 覆写；两个平面的合法性判定在活路径上不完整 —— 审批平面只有控制面请求与一次性 grant，扩张平面只有 Alpha.6 的阶梯与路由（`packages/runtime/operation-permission/approval-routing.ts:40-46`），逐 Effect 的合法性没有落点。** 这一句与 23 的平面定义不冲突 —— 23 定义"缺席意味着什么"，25 只报告"这一次调用上谁真的被执行了"。
+单次调用上，两个平面都不由 `admit()` 计算：审批平面落在 ask 被消费之后的审批步骤（代码形状：控制面请求 + 一次性 grant，`admission-port.mjs:851-870`、`:1028-1041`），扩张平面落在 reviewer 天花板与阶梯判定（代码形状：未接线的 `tool-admission` 包，`approval-case.ts:179-206`、`:446-516`）。由此得出一条调用级纪律：批准是**调用级** grant（`approvedWithinCeiling`），永不成为 ceiling override，一次性权限不留在持久进程里，提升硬上界只能走「明确授权策略变更 + 新 policy revision」（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`、`:115`、`:127`）。因此本章能给出的最精确结论是：**单次调用的判定层（L3）只做 lane 与 deny-only 覆写；两个平面的合法性判定在活路径上不完整 —— 审批平面只有控制面请求与一次性 grant（另有 §8 的编译 lane 消费），扩张平面只有 Alpha.6 的阶梯与路由（`packages/runtime/operation-permission/approval-routing.ts:40-46`），逐 Effect 的合法性没有落点。** 这一句与 23 的平面定义不冲突 —— 23 定义"缺席意味着什么"，25 只报告"这一次调用上谁真的被执行了"。
+
+## 8. 单次申请工具：编译 lane 上的一个 `ask → allow` 消费（2026-12-11）
+
+`team_shell_task`（`packages/tools/src/tools.ts:1729-1898`）是 `resolveAskClassOnCompiledLane`（`packages/runtime/member-io-policy/src/approval-takeover.ts:436`）的第一个生产调用者：它把「一次批准只对这一次调用生效」做成一条可判定的路径，而不是一个新的判定层。工具本身从不接收 lane；成员装配时把该成员**已编译**的 lane、任务登记与审批权威 attach 到入口（`packages/runtime/team-services/src/install.ts:755`），调用者因此无法自报 lane 或提权。
+
+一次 `run` 的判定顺序固定为四步，任何一步拒绝都不产生副作用：入口为该成员现造一个 `ControlOperationScope`（`packages/runtime/team-services/src/shell-task-hub.ts:181`，`targetInstanceId` 是调用者自己的实例，`actionName` 缺省 `shell-task`，`toolName` 是闭合的 `bash`）；registry 调 takeover（`packages/runtime/team-services/src/shell-task.ts:401`），后者只接受编译 lane 上 authored 的 `ask` locator——`deny` 是 `APPROVAL_CANNOT_WIDEN`，`allow` 是 `APPROVAL_NOT_ASKED`，ask 的子路径是 `APPROVAL_SCOPE_UNBOUND`；只有这三条都成立才询问既有耐久权威，耐久 allow 恰好消费一次，重放是 `APPROVAL_ALREADY_CONSUMED`；takeover 返回的 lane 只把那一个 locator 从 ask 移到 allow，其余轴、修订与身份逐字不变，任务 PTY 随后在被批准 locator 上编译 OS profile 并 spawn（`shell-task.ts:494`、`packages/runtime/team-services/src/terminal-pty.ts:573`）。
+
+它不改变本章前七节的形状：`admit()` 的两个调用点（§1.3）与判定树（§6）不因它移动，它消费的仍是 §1.6 的「一次 allow 永不可复用」；它也不是 §5.4「合法性由谁审谁负责」的替代——takeover 不重算 lane、不读蓝图、不判断审批人资格，这些仍在审批面（`26-lifecycle-and-control.md`）。
+
+已知限制与实现同处披露：takeover 只支持 authored 的精确 `ask` locator，ask 子树的子路径一律拒绝；任务 spawn 仍经过第 99 轮的过程权威闸；`ShellTaskRunRefused.code` 是 `string`，`APPROVAL_*` 与 `SHELL_TASK_*` 原样透出。
+
 
 ## 证据边界
 
 - **40/41 只引已回读的行**：`40-implementation-status.md`（477 行）与 `41-audit-findings.md`（563 行）均已成文，本章只引自己回读过的条目行与汇总行 —— `40-implementation-status.md` 的 `:157`、`:160`、`:163`、`:169`、`:174-176`、`:241-252`，以及 `40-implementation-status.md:350-354`；`41-audit-findings.md` 的 `:208`、`:385-397`、`:507`、`:514`。两篇的其余结论段（如 41 的九条归类成因）未通读，故不引。
 - **alpha4 设计原文已直接回读**：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md:195`、`:313`、`:926`、`:1070`、`:1104` 与同目录 `alpha4-implementation-plan.md:23`、`:140-141` 的字面均已逐条核对。
-- **未实测**：本章没有运行任何测试、没有启动宿主、没有构造真实调用。所有代码断言来自静态阅读；"谁来消费/谁不消费"的结论基于全仓 grep（`permissionOverlay.latest` 的读者只有 boot 探针 `packages/runtime/src/plugin/host.ts:2364`、realm 编译取世代 `:2427`、`agent-bindings.mjs:700-701`、`overlay-decision.mjs:247`、`root.ts:4863/4893/5841`），未做运行时插桩确认。
+- **未实测（§1–§7）**：前七节的结论没有对应的运行时证据——没有运行测试、没有启动宿主、没有构造真实调用。所有代码断言来自静态阅读；"谁来消费/谁不消费"的结论基于全仓 grep（`permissionOverlay.latest` 的读者只有 boot 探针 `packages/runtime/src/plugin/host.ts:2364`、realm 编译取世代 `:2427`、`agent-bindings.mjs:700-701`、`overlay-decision.mjs:247`、`root.ts:4863/4893/5841`），未做运行时插桩确认。
 - **host 如何呈现 deny 文案未核实**：本章只说 reason 作为工具结果错误文本被模型看到，依据是 `admission-port.mjs:694-697` 的注释与 `:696-697` 的返回值形状；宿主渲染层（`tools/pre-execute` 返回 deny 后的展示）未读，读者应查宿主 pin `0.2.0-rc.2` @ `639ed01539` 的 pipeline 实现。
 - **`vnext` 只作为真实路径的一部分出现**：`packages/runtime/src/plugin/vnext/...` 是仓库里的实际路径，锚点必须逐字引用；本章正文没有把它当作产品名使用，产品名一律写 Team mode。
 - **未覆盖的实现细节**：`completeAsk` 中 Alpha.6 案件产出器（`alpha6-ask-case.mjs`）的资格四问与 leg 写入未逐行核对，本章只按 `packages/runtime/src/plugin/vnext/alpha6-ask-case.mjs:92-99` 的声明引用其存在与条件；`approved-ask-receipt` 的签名与消费语义归 27（执行面）。

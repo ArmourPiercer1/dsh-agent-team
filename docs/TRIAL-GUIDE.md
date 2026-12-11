@@ -1254,7 +1254,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 | 技能 | 用途 | 何时用 |
 | --- | --- | --- |
 | `team-blueprint-authoring` | 蓝图文档的字段全集、capabilities/lanes 语义、v4 引入且 v5 继承的 `memberIoCeilings`/`toolBindings`、v5 `reviewRouting`、v3/v4 legacy 文档的增量写法、推荐版本唯一权威（`docs/BLUEPRINT-VERSIONS.md`）、draft 约定与 pre-flight（`scripts/blueprint-validate.mjs` 的强解析命令 + `catalog.list`/`catalog.get`），并带一份**真实 parser 接受过**的 v5 Leader+Worker+Officer 完整示例 | 要写、改、审蓝图，或蓝图被拒需要精确规则时 |
-| `team-leader-operations` | 今天真正注册的十五个协调工具（每个的必需参数与返回/拒绝形状）、requestToken 纪律、sync/async、guard-blocked、instance 寻址、ask → Officer 复核 → Grant → 一次性执行的审批链、deny/escalate/handoff/Stop、耐久事实与 settlement 位置，以及 Leader **不得**承诺什么 | 你是这个 team 的 Leader，要建成员/派活/收结果/处理审批时 |
+| `team-leader-operations` | 今天真正注册的十六个协调工具（每个的必需参数与返回/拒绝形状）、requestToken 纪律、sync/async、guard-blocked、instance 寻址、ask → Officer 复核 → Grant → 一次性执行的审批链、`team_shell_task` 的一次允许只跑一次任务终端、deny/escalate/handoff/Stop、耐久事实与 settlement 位置，以及 Leader **不得**承诺什么 | 你是这个 team 的 Leader，要建成员/派活/收结果/处理审批时 |
 
 **怎么调用**：
 
