@@ -25,10 +25,10 @@
         "tool": "bash",
         "reason": "the driver measures one approved shell task",
         "payload": {
-          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant/ask-target.txt'"
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant/ask-target.txt'"
         },
         "scope": {
-          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant",
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant",
           "access": "write"
         },
         "approvalCorrelation": "a5sf-st-corr-allow-once"
@@ -53,10 +53,10 @@
         "toolName": "team_shell_task",
         "tool": "bash",
         "payload": {
-          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant/ask-target.txt'"
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant/ask-target.txt'"
         },
         "scope": {
-          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant",
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant",
           "access": "write"
         },
         "summary": "one foreground shell task on the asked locator"
@@ -65,7 +65,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"control-requested\",\"request\":{\"requestId\":\"ctrl-016zmu01gv0fyx1537gze1b4\",\"rootSessionId\":\"session-a5sf-st-team\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target\",\"correlation\":\"a5sf-st-corr-allow-once\",\"status\":\"pending\",\"createdAt\":\"2026-12-11T13:59:45.330Z\",\"requestSequence\":6,\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:c81f544d284b266e288834e9e5a9e4abc874dbaa45d19d674a4f8b5590ea1120\",\"summary\":\"one foreground shell task on the asked locator\"},\"binding\":\"scope-bound\",\"operationFingerprint\":\"sha256:c81f544d284b266e288834e9e5a9e4abc874dbaa45d19d674a4f8b5590ea1120\"}"
+      "text": "{\"status\":\"control-requested\",\"request\":{\"requestId\":\"ctrl-0cgjow60g34yu714c6mo01sp\",\"rootSessionId\":\"session-a5sf-st-team\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target\",\"correlation\":\"a5sf-st-corr-allow-once\",\"status\":\"pending\",\"createdAt\":\"2026-12-11T15:07:40.413Z\",\"requestSequence\":6,\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:1394fa13726ed354447a45d648c13a63dede04b025b679a9913ee0c8bd823cee\",\"summary\":\"one foreground shell task on the asked locator\"},\"binding\":\"scope-bound\",\"operationFingerprint\":\"sha256:1394fa13726ed354447a45d648c13a63dede04b025b679a9913ee0c8bd823cee\"}"
     }
   },
   "call-a5sfst-req2": {
@@ -85,7 +85,7 @@
           "run_in_background": true
         },
         "scope": {
-          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant",
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant",
           "access": "write"
         },
         "summary": "one background shell task on the asked locator"
@@ -94,7 +94,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"control-requested\",\"request\":{\"requestId\":\"ctrl-0zn0yq31hl53sk1rbclc90qz\",\"rootSessionId\":\"session-a5sf-st-team\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target-bg\",\"correlation\":\"a5sf-st-corr-background\",\"status\":\"pending\",\"createdAt\":\"2026-12-11T13:59:45.400Z\",\"requestSequence\":7,\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:72089eaa33e77dc74c137c8e4cd97a5e647d8bd4ae5017437a724f9d29f0dcf6\",\"summary\":\"one background shell task on the asked locator\"},\"binding\":\"scope-bound\",\"operationFingerprint\":\"sha256:72089eaa33e77dc74c137c8e4cd97a5e647d8bd4ae5017437a724f9d29f0dcf6\"}"
+      "text": "{\"status\":\"control-requested\",\"request\":{\"requestId\":\"ctrl-0yxs17x0iapu4y1rjl7zj1xh\",\"rootSessionId\":\"session-a5sf-st-team\",\"kind\":\"leader-approval\",\"requester\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\",\"role\":\"member\"},\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target-bg\",\"correlation\":\"a5sf-st-corr-background\",\"status\":\"pending\",\"createdAt\":\"2026-12-11T15:07:40.485Z\",\"requestSequence\":7,\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:fb88f4beb2f71bda037fd6f9875ee30d40036a03f262e2fb496e23ecf283c7cb\",\"summary\":\"one background shell task on the asked locator\"},\"binding\":\"scope-bound\",\"operationFingerprint\":\"sha256:fb88f4beb2f71bda037fd6f9875ee30d40036a03f262e2fb496e23ecf283c7cb\"}"
     }
   },
   "call-a5sfst-delegate": {
@@ -113,7 +113,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"executed\",\"action\":\"delegate\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0eff0d80ig71\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-8ccbb93268241d606f40227c0fd82787\",\"operationId\":\"op-1iwt6tv1x4nx8a1m49egl10a\",\"replayed\":false,\"ledgerSequence\":3,\"admissionCode\":\"ADMISSION_OPEN\",\"workSequence\":4,\"workSettled\":true,\"memberResult\":{\"requestToken\":\"a5sfst-delegate\",\"status\":\"succeeded\",\"body\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-016zmu01gv0fyx1537gze1b4,ctrl-0zn0yq31hl53sk1rbclc90qz\"}},\"requestToken\":\"a5sfst-delegate\"}"
+      "text": "{\"status\":\"executed\",\"action\":\"delegate\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"leader\",\"effect\":{\"kind\":\"member-activated\",\"instanceId\":\"inst-0eff0d80ig71\",\"templateId\":\"worker\",\"childSessionId\":\"session-team-child-8ccbb93268241d606f40227c0fd82787\",\"operationId\":\"op-1iwt6tv1x4nx8a1m49egl10a\",\"replayed\":false,\"ledgerSequence\":3,\"admissionCode\":\"ADMISSION_OPEN\",\"workSequence\":4,\"workSettled\":true,\"memberResult\":{\"requestToken\":\"a5sfst-delegate\",\"status\":\"succeeded\",\"body\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-0cgjow60g34yu714c6mo01sp,ctrl-0yxs17x0iapu4y1rjl7zj1xh\"}},\"requestToken\":\"a5sfst-delegate\"}"
     }
   },
   "call-a5sfst-res1": {
@@ -123,7 +123,7 @@
       "arguments": {
         "rootSessionId": "session-a5sf-st-team",
         "requestToken": "a5sfst-res1",
-        "requestId": "ctrl-016zmu01gv0fyx1537gze1b4",
+        "requestId": "ctrl-0cgjow60g34yu714c6mo01sp",
         "decision": "allow",
         "note": "the driver allows the foreground shell task once"
       }
@@ -131,7 +131,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ctrl-016zmu01gv0fyx1537gze1b4\",\"decision\":\"allow\",\"decider\":{\"kind\":\"instance\",\"instanceId\":\"inst-leader\",\"role\":\"leader\"},\"scope\":{\"rootSessionId\":\"session-a5sf-st-team\",\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target\",\"correlation\":\"a5sf-st-corr-allow-once\",\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:c81f544d284b266e288834e9e5a9e4abc874dbaa45d19d674a4f8b5590ea1120\"},\"requestSequence\":6,\"decisionSequence\":10,\"createdAt\":\"2026-12-11T13:59:45.655Z\",\"note\":\"the driver allows the foreground shell task once\"}}"
+      "text": "{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ctrl-0cgjow60g34yu714c6mo01sp\",\"decision\":\"allow\",\"decider\":{\"kind\":\"instance\",\"instanceId\":\"inst-leader\",\"role\":\"leader\"},\"scope\":{\"rootSessionId\":\"session-a5sf-st-team\",\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target\",\"correlation\":\"a5sf-st-corr-allow-once\",\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:1394fa13726ed354447a45d648c13a63dede04b025b679a9913ee0c8bd823cee\"},\"requestSequence\":6,\"decisionSequence\":10,\"createdAt\":\"2026-12-11T15:07:40.740Z\",\"note\":\"the driver allows the foreground shell task once\"}}"
     }
   },
   "call-a5sfst-res2": {
@@ -141,7 +141,7 @@
       "arguments": {
         "rootSessionId": "session-a5sf-st-team",
         "requestToken": "a5sfst-res2",
-        "requestId": "ctrl-0zn0yq31hl53sk1rbclc90qz",
+        "requestId": "ctrl-0yxs17x0iapu4y1rjl7zj1xh",
         "decision": "allow",
         "note": "the driver allows the background shell task once"
       }
@@ -149,7 +149,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ctrl-0zn0yq31hl53sk1rbclc90qz\",\"decision\":\"allow\",\"decider\":{\"kind\":\"instance\",\"instanceId\":\"inst-leader\",\"role\":\"leader\"},\"scope\":{\"rootSessionId\":\"session-a5sf-st-team\",\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target-bg\",\"correlation\":\"a5sf-st-corr-background\",\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:72089eaa33e77dc74c137c8e4cd97a5e647d8bd4ae5017437a724f9d29f0dcf6\"},\"requestSequence\":7,\"decisionSequence\":11,\"createdAt\":\"2026-12-11T13:59:45.703Z\",\"note\":\"the driver allows the background shell task once\"}}"
+      "text": "{\"status\":\"control-resolved\",\"decision\":{\"requestId\":\"ctrl-0yxs17x0iapu4y1rjl7zj1xh\",\"decision\":\"allow\",\"decider\":{\"kind\":\"instance\",\"instanceId\":\"inst-leader\",\"role\":\"leader\"},\"scope\":{\"rootSessionId\":\"session-a5sf-st-team\",\"subject\":{\"kind\":\"instance\",\"instanceId\":\"inst-0eff0d80ig71\"},\"targetInstanceId\":\"inst-0eff0d80ig71\",\"actionName\":\"write-once-live-target-bg\",\"correlation\":\"a5sf-st-corr-background\",\"toolName\":\"team_shell_task\",\"operationFingerprint\":\"sha256:fb88f4beb2f71bda037fd6f9875ee30d40036a03f262e2fb496e23ecf283c7cb\"},\"requestSequence\":7,\"decisionSequence\":11,\"createdAt\":\"2026-12-11T15:07:40.787Z\",\"note\":\"the driver allows the background shell task once\"}}"
     }
   },
   "call-a5sfst-follow": {
@@ -177,7 +177,7 @@
       "arguments": {
         "command": "printf 'A5SF_ST_RESIDENT_ALIVE'",
         "description": "Baseline resident shell call BEFORE any approved task",
-        "workdir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace"
+        "workdir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace"
       }
     },
     "result": {
@@ -197,10 +197,10 @@
         "tool": "bash",
         "reason": "the driver measures one approved shell task",
         "payload": {
-          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant/ask-target.txt'"
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant/ask-target.txt'"
         },
         "scope": {
-          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant",
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant",
           "access": "write"
         },
         "approvalCorrelation": "a5sf-st-corr-allow-once"
@@ -209,7 +209,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-run1\",\"task\":{\"ok\":true,\"taskId\":\"shell-task-1\",\"sessionId\":\"pty-2\",\"status\":\"running\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant\",\"writeRoot\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant\",\"mode\":\"workspace-write\"}}"
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-run1\",\"task\":{\"ok\":true,\"taskId\":\"shell-task-1\",\"sessionId\":\"pty-2\",\"status\":\"running\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant\",\"writeRoot\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant\",\"mode\":\"workspace-write\"}}"
     }
   },
   "call-a5sfst-run1b": {
@@ -223,10 +223,10 @@
         "tool": "bash",
         "reason": "the driver measures one approved shell task",
         "payload": {
-          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant/ask-target.txt'"
+          "command": "printf 'A5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR' > '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant/ask-target.txt'; cat '/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant/ask-target.txt'"
         },
         "scope": {
-          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant",
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant",
           "access": "write"
         },
         "approvalCorrelation": "a5sf-st-corr-allow-once"
@@ -253,7 +253,7 @@
           "run_in_background": true
         },
         "scope": {
-          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant",
+          "locator": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant",
           "access": "write"
         },
         "approvalCorrelation": "a5sf-st-corr-background"
@@ -262,7 +262,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-run2\",\"task\":{\"ok\":true,\"taskId\":\"shell-task-2\",\"sessionId\":\"pty-3\",\"status\":\"running\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant\",\"writeRoot\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant\",\"mode\":\"workspace-write\"}}"
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"run\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"call-a5sfst-run2\",\"task\":{\"ok\":true,\"taskId\":\"shell-task-2\",\"sessionId\":\"pty-3\",\"status\":\"running\",\"cwd\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant\",\"writeRoot\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant\",\"mode\":\"workspace-write\"}}"
     }
   },
   "call-a5sfst-resident": {
@@ -272,7 +272,7 @@
       "arguments": {
         "command": "printf 'A5SF_ST_RESIDENT_ALIVE'",
         "description": "Prove the resident shell still answers while a task runs",
-        "workdir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace"
+        "workdir": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace"
       }
     },
     "result": {
@@ -294,7 +294,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"list\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"a5sfst-tasks\",\"tasks\":[{\"taskId\":\"shell-task-1\",\"memberIdentity\":\"inst-0eff0d80ig71\",\"toolName\":\"bash\",\"sessionId\":\"pty-2\",\"status\":\"completed\",\"startedAt\":1796997586245,\"reason\":\"the driver measures one approved shell task\",\"scope\":{\"locator\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant\",\"access\":\"write\"},\"endedAt\":1796997586474,\"exitStatus\":0,\"lastOutput\":\"dsh> \\ndsh> \"},{\"taskId\":\"shell-task-2\",\"memberIdentity\":\"inst-0eff0d80ig71\",\"toolName\":\"bash\",\"sessionId\":\"pty-3\",\"status\":\"running\",\"startedAt\":1796997586477,\"reason\":\"the driver measures one approved shell task\",\"scope\":{\"locator\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-39Z/workspace/ask-grant\",\"access\":\"write\"}}]}"
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"list\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"a5sfst-tasks\",\"tasks\":[{\"taskId\":\"shell-task-1\",\"memberIdentity\":\"inst-0eff0d80ig71\",\"toolName\":\"bash\",\"sessionId\":\"pty-2\",\"status\":\"completed\",\"startedAt\":1797001661381,\"reason\":\"the driver measures one approved shell task\",\"scope\":{\"locator\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant\",\"access\":\"write\"},\"endedAt\":1797001661609,\"exitStatus\":0,\"lastOutput\":\"dsh> \\n<%s%s\\\\n' '\\nA5SF_ST_TASK_WROTE_THE_GRANTED_LOCATOR\\ndsh> \"},{\"taskId\":\"shell-task-2\",\"memberIdentity\":\"inst-0eff0d80ig71\",\"toolName\":\"bash\",\"sessionId\":\"pty-3\",\"status\":\"running\",\"startedAt\":1797001661615,\"reason\":\"the driver measures one approved shell task\",\"scope\":{\"locator\":\"/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T15-07-34Z/workspace/ask-grant\",\"access\":\"write\"}}]}"
     }
   },
   "call-a5sfst-read": {
@@ -311,7 +311,7 @@
     "result": {
       "source": "model",
       "isError": false,
-      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"read\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"a5sfst-read\",\"output\":{\"text\":\"dsh> \\nA5SF_ST_BACKGROUND_RUNNING\\n\",\"truncated\":false,\"status\":\"running\",\"taskId\":\"shell-task-2\"}}"
+      "text": "{\"status\":\"shell-task\",\"rootSessionId\":\"session-a5sf-st-team\",\"callerRole\":\"instance\",\"action\":\"read\",\"memberInstanceId\":\"inst-0eff0d80ig71\",\"requestToken\":\"a5sfst-read\",\"output\":{\"text\":\"dsh> \\n<%s%s\\\\n' '\\nA5SF_ST_BACKGROUND_RUNNING\\n\",\"truncated\":false,\"status\":\"running\",\"taskId\":\"shell-task-2\"}}"
     }
   },
   "call-a5sfst-kill": {

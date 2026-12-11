@@ -66,7 +66,7 @@
     },
     {
       "seq": 8,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-016zmu01gv0fyx1537gze1b4\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-0cgjow60g34yu714c6mo01sp\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,
@@ -74,11 +74,11 @@
     },
     {
       "seq": 9,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-0zn0yq31hl53sk1rbclc90qz\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-0yxs17x0iapu4y1rjl7zj1xh\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,
-      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-016zmu01gv0fyx1537gze1b4,ctrl-0zn0yq31hl53sk1rbclc90qz\"}"
+      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-0cgjow60g34yu714c6mo01sp,ctrl-0yxs17x0iapu4y1rjl7zj1xh\"}"
     },
     {
       "seq": 10,
@@ -86,19 +86,19 @@
       "isMemberOne": false,
       "isMemberTwo": false,
       "tools": 44,
-      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res1\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res1\",\"requestId\":\"ctrl-016zmu01gv0fyx1537gze1b4\",\"decision\":\"allow\",\"note\":\"the driver allows the foreground shell task once\"}}]}"
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res1\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res1\",\"requestId\":\"ctrl-0cgjow60g34yu714c6mo01sp\",\"decision\":\"allow\",\"note\":\"the driver allows the foreground shell task once\"}}]}"
     },
     {
       "seq": 11,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-resolved\\\",\\\"decision\\\":{\\\"requestId\\\":\\\"ctrl-016zmu01gv0fyx1537gze1b4\\\",\\\"decision\\\":\\\"allow\\\",\\\"decider\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-leader\\\",\\\"role\\\":\\\"leader\\\"},\\\"scope\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live-ta",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-resolved\\\",\\\"decision\\\":{\\\"requestId\\\":\\\"ctrl-0cgjow60g34yu714c6mo01sp\\\",\\\"decision\\\":\\\"allow\\\",\\\"decider\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-leader\\\",\\\"role\\\":\\\"leader\\\"},\\\"scope\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live-ta",
       "isMemberOne": false,
       "isMemberTwo": false,
       "tools": 44,
-      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res2\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res2\",\"requestId\":\"ctrl-0zn0yq31hl53sk1rbclc90qz\",\"decision\":\"allow\",\"note\":\"the driver allows the background shell task once\"}}]}"
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res2\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res2\",\"requestId\":\"ctrl-0yxs17x0iapu4y1rjl7zj1xh\",\"decision\":\"allow\",\"note\":\"the driver allows the background shell task once\"}}]}"
     },
     {
       "seq": 12,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-resolved\\\",\\\"decision\\\":{\\\"requestId\\\":\\\"ctrl-0zn0yq31hl53sk1rbclc90qz\\\",\\\"decision\\\":\\\"allow\\\",\\\"decider\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-leader\\\",\\\"role\\\":\\\"leader\\\"},\\\"scope\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live-ta",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-resolved\\\",\\\"decision\\\":{\\\"requestId\\\":\\\"ctrl-0yxs17x0iapu4y1rjl7zj1xh\\\",\\\"decision\\\":\\\"allow\\\",\\\"decider\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-leader\\\",\\\"role\\\":\\\"leader\\\"},\\\"scope\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live-ta",
       "isMemberOne": false,
       "isMemberTwo": false,
       "tools": 44,
@@ -154,7 +154,7 @@
     },
     {
       "seq": 19,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-tasks\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"list\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"a5sfst-tasks\\\",\\\"tasks\\\":[{\\\"taskId\\\":\\\"shell-task-1\\\",\\\"memberIdentity\\\":\\\"inst-0eff0d80ig71\\\",\\\"toolName\\\":\\\"bash\\\",\\\"sessionId\\\":\\\"pty-2\\\",\\\"status\\\":\\\"completed\\\",\\\"startedAt\\\":1796997586245,\\\"reason\\\":\\\"the driver measures o",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-tasks\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"list\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"a5sfst-tasks\\\",\\\"tasks\\\":[{\\\"taskId\\\":\\\"shell-task-1\\\",\\\"memberIdentity\\\":\\\"inst-0eff0d80ig71\\\",\\\"toolName\\\":\\\"bash\\\",\\\"sessionId\\\":\\\"pty-2\\\",\\\"status\\\":\\\"completed\\\",\\\"startedAt\\\":1797001661381,\\\"reason\\\":\\\"the driver measures o",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,
@@ -162,7 +162,7 @@
     },
     {
       "seq": 20,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-read\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"read\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"a5sfst-read\\\",\\\"output\\\":{\\\"text\\\":\\\"dsh> \\\\nA5SF_ST_BACKGROUND_RUNNING\\\\n\\\",\\\"truncated\\\":false,\\\"status\\\":\\\"running\\\",\\\"taskId\\\":\\\"shell-task-2\\\"}}\"}],\"is_error\":false}]",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-read\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"read\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"a5sfst-read\\\",\\\"output\\\":{\\\"text\\\":\\\"dsh> \\\\n<%s%s\\\\\\\\n' '\\\\nA5SF_ST_BACKGROUND_RUNNING\\\\n\\\",\\\"truncated\\\":false,\\\"status\\\":\\\"running\\\",\\\"taskId\\\":\\\"shell-task-2\\\"}}\"}],\"is_error\":false}]",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,

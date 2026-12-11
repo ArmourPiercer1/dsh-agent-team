@@ -34,19 +34,19 @@
     },
     {
       "seq": 4,
-      "lastUser": "[{\"type\":\"text\",\"text\":\"Generate the session title from this JSON array of human messages:\\n[{\\\"seq\\\":8,\\\"text\\\":\\\"[team-work requestToken=a5sfst-delegate] A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'write-once-live-target', to",
-      "isMemberOne": true,
-      "isMemberTwo": false,
-      "tools": 0,
-      "reply": "{\"kind\":\"text\",\"content\":\"a5sf shell-task session\"}"
-    },
-    {
-      "seq": 5,
       "lastUser": "[{\"type\":\"text\",\"text\":\"[team-work requestToken=a5sfst-delegate] A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'write-once-live-target', toolName 'team_shell_task'). 4) file a second one with token 'a5sf-st-corr-background' (actio",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,
       "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-list\",\"name\":\"team_list_members\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-list\"}}]}"
+    },
+    {
+      "seq": 5,
+      "lastUser": "[{\"type\":\"text\",\"text\":\"Generate the session title from this JSON array of human messages:\\n[{\\\"seq\\\":8,\\\"text\\\":\\\"[team-work requestToken=a5sfst-delegate] A5SF_ST_MEMBER_ONE: follow the numbered instructions exactly once each, one tool call at a time, then report. 1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. 3) file one leader-approval control request with token 'a5sf-st-corr-allow-once' (actionName 'write-once-live-target', to",
+      "isMemberOne": true,
+      "isMemberTwo": false,
+      "tools": 0,
+      "reply": "{\"kind\":\"text\",\"content\":\"a5sf shell-task session\"}"
     },
     {
       "seq": 6,
@@ -66,7 +66,7 @@
     },
     {
       "seq": 8,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-1wcef7007ztord16zfw6a0q0\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-0mgat4f1y5fxja11e3xz508z\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,
@@ -74,11 +74,11 @@
     },
     {
       "seq": 9,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-11raftc0ik7wpv0qnalva0x3\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-req2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-requested\\\",\\\"request\\\":{\\\"requestId\\\":\\\"ctrl-0vsoir007cmksz1wnc9ia0vw\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"kind\\\":\\\"leader-approval\\\",\\\"requester\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"role\\\":\\\"member\\\"},\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,
-      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-1wcef7007ztord16zfw6a0q0,ctrl-11raftc0ik7wpv0qnalva0x3\"}"
+      "reply": "{\"kind\":\"text\",\"content\":\"A5SF_ST_M1_DONE instanceId=inst-0eff0d80ig71 requestIds=ctrl-0mgat4f1y5fxja11e3xz508z,ctrl-0vsoir007cmksz1wnc9ia0vw\"}"
     },
     {
       "seq": 10,
@@ -86,19 +86,19 @@
       "isMemberOne": false,
       "isMemberTwo": false,
       "tools": 44,
-      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res1\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res1\",\"requestId\":\"ctrl-1wcef7007ztord16zfw6a0q0\",\"decision\":\"allow\",\"note\":\"the driver allows the foreground shell task once\"}}]}"
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res1\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res1\",\"requestId\":\"ctrl-0mgat4f1y5fxja11e3xz508z\",\"decision\":\"allow\",\"note\":\"the driver allows the foreground shell task once\"}}]}"
     },
     {
       "seq": 11,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-resolved\\\",\\\"decision\\\":{\\\"requestId\\\":\\\"ctrl-1wcef7007ztord16zfw6a0q0\\\",\\\"decision\\\":\\\"allow\\\",\\\"decider\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-leader\\\",\\\"role\\\":\\\"leader\\\"},\\\"scope\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live-ta",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res1\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-resolved\\\",\\\"decision\\\":{\\\"requestId\\\":\\\"ctrl-0mgat4f1y5fxja11e3xz508z\\\",\\\"decision\\\":\\\"allow\\\",\\\"decider\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-leader\\\",\\\"role\\\":\\\"leader\\\"},\\\"scope\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live-ta",
       "isMemberOne": false,
       "isMemberTwo": false,
       "tools": 44,
-      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res2\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res2\",\"requestId\":\"ctrl-11raftc0ik7wpv0qnalva0x3\",\"decision\":\"allow\",\"note\":\"the driver allows the background shell task once\"}}]}"
+      "reply": "{\"kind\":\"tool-call\",\"toolCalls\":[{\"id\":\"call-a5sfst-res2\",\"name\":\"team_resolve_control\",\"arguments\":{\"rootSessionId\":\"session-a5sf-st-team\",\"requestToken\":\"a5sfst-res2\",\"requestId\":\"ctrl-0vsoir007cmksz1wnc9ia0vw\",\"decision\":\"allow\",\"note\":\"the driver allows the background shell task once\"}}]}"
     },
     {
       "seq": 12,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-resolved\\\",\\\"decision\\\":{\\\"requestId\\\":\\\"ctrl-11raftc0ik7wpv0qnalva0x3\\\",\\\"decision\\\":\\\"allow\\\",\\\"decider\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-leader\\\",\\\"role\\\":\\\"leader\\\"},\\\"scope\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live-ta",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-res2\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"control-resolved\\\",\\\"decision\\\":{\\\"requestId\\\":\\\"ctrl-0vsoir007cmksz1wnc9ia0vw\\\",\\\"decision\\\":\\\"allow\\\",\\\"decider\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-leader\\\",\\\"role\\\":\\\"leader\\\"},\\\"scope\\\":{\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"subject\\\":{\\\"kind\\\":\\\"instance\\\",\\\"instanceId\\\":\\\"inst-0eff0d80ig71\\\"},\\\"targetInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"actionName\\\":\\\"write-once-live-ta",
       "isMemberOne": false,
       "isMemberTwo": false,
       "tools": 44,
@@ -154,7 +154,7 @@
     },
     {
       "seq": 19,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-tasks\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"list\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"a5sfst-tasks\\\",\\\"tasks\\\":[{\\\"taskId\\\":\\\"shell-task-1\\\",\\\"memberIdentity\\\":\\\"inst-0eff0d80ig71\\\",\\\"toolName\\\":\\\"bash\\\",\\\"sessionId\\\":\\\"pty-2\\\",\\\"status\\\":\\\"completed\\\",\\\"startedAt\\\":1796997597436,\\\"reason\\\":\\\"the driver measures o",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-tasks\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"list\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"a5sfst-tasks\\\",\\\"tasks\\\":[{\\\"taskId\\\":\\\"shell-task-1\\\",\\\"memberIdentity\\\":\\\"inst-0eff0d80ig71\\\",\\\"toolName\\\":\\\"bash\\\",\\\"sessionId\\\":\\\"pty-2\\\",\\\"status\\\":\\\"completed\\\",\\\"startedAt\\\":1797001672475,\\\"reason\\\":\\\"the driver measures o",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,
@@ -162,7 +162,7 @@
     },
     {
       "seq": 20,
-      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-read\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"read\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"a5sfst-read\\\",\\\"output\\\":{\\\"text\\\":\\\"dsh> \\\\nA5SF_ST_BACKGROUND_RUNNING\\\\n\\\",\\\"truncated\\\":false,\\\"status\\\":\\\"running\\\",\\\"taskId\\\":\\\"shell-task-2\\\"}}\"}],\"is_error\":false}]",
+      "lastUser": "[{\"type\":\"tool_result\",\"tool_use_id\":\"call-a5sfst-read\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"status\\\":\\\"shell-task\\\",\\\"rootSessionId\\\":\\\"session-a5sf-st-team\\\",\\\"callerRole\\\":\\\"instance\\\",\\\"action\\\":\\\"read\\\",\\\"memberInstanceId\\\":\\\"inst-0eff0d80ig71\\\",\\\"requestToken\\\":\\\"a5sfst-read\\\",\\\"output\\\":{\\\"text\\\":\\\"dsh> \\\\n<%s%s\\\\\\\\n' '\\\\nA5SF_ST_BACKGROUND_RUNNING\\\\n\\\",\\\"truncated\\\":false,\\\"status\\\":\\\"running\\\",\\\"taskId\\\":\\\"shell-task-2\\\"}}\"}],\"is_error\":false}]",
       "isMemberOne": true,
       "isMemberTwo": false,
       "tools": 35,

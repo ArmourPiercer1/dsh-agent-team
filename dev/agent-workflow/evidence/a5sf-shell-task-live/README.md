@@ -121,6 +121,17 @@ APPROVAL_DENIED  the existing approval authority refused (no-request)
 
 **没变的两条披露**：要求 4 的负半（策略修订 ⇒ 旧任务域被换掉并抛 `PTY_POLICY_STALE`）仍未实测；`world-B-doubleprime-disjoint-lane-is-read-only` 仍是 DISCLOSED LIMIT。
 
+## 9. 审查第三轮（2026-12-11）：fail-closed 的 scope 解析之后重测
+
+第三轮 review 的三项 MUST-FIX 改的都是本 lane 会经过的代码：`resolveShellTaskApprovalScope` 从「行或 undefined」改成四种结局（零行才落 hub 缺省；两行以上 `APPROVAL_SCOPE_AMBIGUOUS`、读故障 `APPROVAL_SCOPE_UNREADABLE`），`withoutWrapper` 改成按标记边界裁剪（不再整行丢弃），`closeTask` 改答"kill 是否真的落地"。因此 `--boots 2` 在 `284b523fcd7c3dbabceecd1be393f3d7b29ca900` 上整轮重跑：
+
+- `RESULT PASS (2/2 boots)`、6/6 case、五组判据逐子句一致：`preApproval` 6 / `oneShot` 9 / `background` 10 / `admission` 7 / `resident` 6；每次启动 23 个脚本模型请求；运行前后 host porcelain 皆空。
+- 一次性消费链不变：运行成功且 `cwd === writeRoot === <workspace>/ask-grant`、`mode: workspace-write`；重放 `APPROVAL_ALREADY_CONSUMED`；未获批的第一次调用 `APPROVAL_DENIED`（no-request）。
+- `kill` 仍答 `killed=true`，随后的 `list` 是 `killed` 且**无 `exitStatus`**；哨兵在 kill 前后都不存在（`long-command-still-blocked` `before=false after=false`）。
+- `run-ledger.jsonl` 的 digest 变为 `sha256:1e0627b11c4b5bbc6481fad9bcc6333f44e8202c6c705321f56280b8832c7e6a`（两行 `headCommit` 均为 `284b523fc…`），`runs/boot0{1,2}/*` 与 `driver.log` 同步刷新；上一次读数（`1d762c8e8`）留在 `archive/` 与 git 历史。
+
+**一条读数变了，且是往"更诚实"的方向**：`read`/`lastOutput` 现在可能带上调用方自己的命令**回显**的一小段——上游终端的 `read` 返回的是按屏幕行渲染的 scrollback，长包装行被硬换行后，标记边界裁剪只切掉标记及其后，于是留下 `printf '%s%s\n' '` 的尾部片段（本轮实测文本：`dsh> \n<%s%s\\n' '\nA5SF_ST_BACKGROUND_RUNNING\n`）。上一轮的读数之所以"干净"，是因为整行丢弃把命令自己的尾字节也一起丢掉了（`printf hi` 的 `hi` 会消失，这正是第三轮修掉的缺陷）。判据因此按语义而不是按外观写：`read-through-caller` 断言"读到任务自己已打印的字节且 `status=running`"，`read-keeps-harness-internals-out` 断言**结算标记 token**（`__DSH_TEAM_SHELL_TASK`）不出现；两轮都通过。该回显残片不含标记、不能伪造完成（`finishedAt` 要求标记后紧跟数字），是已披露的外观残留，不是控制链缺陷。
+
 ## 证据边界
 
 - 模型是脚本化的（`packages/tools/harness/mock-deepseek.mjs`），所以"模型会按这五步走"不是本证据的结论；被测的是工具链在给定调用序列下的行为。

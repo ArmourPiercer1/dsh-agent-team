@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "361d6a1608678539f133bf7711b41a6309d4152a",
+  "generated_from": "284b523fcd7c3dbabceecd1be393f3d7b29ca900",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1312,9 +1312,9 @@
       "totals": {
         "files": 389,
         "path": 154,
-        "identifier": 7391,
+        "identifier": 7392,
         "prose": 196,
-        "occurrences": 7741
+        "occurrences": 7742
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -2411,7 +2411,7 @@
         },
         "tests/world-factory/a5sf-pd33-preview-e2e.test.mjs": {
           "path": 1,
-          "identifier": 9
+          "identifier": 10
         },
         "tests/world-factory/a5sf-pd34-member-stop.test.mjs": {
           "path": 1,
@@ -2696,11 +2696,11 @@
     },
     "p4t6": {
       "totals": {
-        "files": 118,
-        "path": 35,
-        "identifier": 367,
-        "prose": 262,
-        "occurrences": 664
+        "files": 119,
+        "path": 36,
+        "identifier": 368,
+        "prose": 263,
+        "occurrences": 667
       },
       "files": {
         "census-art/census-run.txt": {
@@ -2979,6 +2979,11 @@
         "packages/testkit/test/p4t6-bookings/load-bookings.mjs": {
           "path": 1,
           "identifier": 3
+        },
+        "packages/testkit/test/p4t6-bookings/pty-percall.json": {
+          "path": 1,
+          "identifier": 1,
+          "prose": 1
         },
         "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
           "path": 1,
@@ -5925,6 +5930,17 @@
         "a5sf"
       ],
       "files": 1
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "2026-12-11 PTY-PER-CALL ledger: the p4t6 census ledger is ENUMERATED per lane, so the new lane file must live under packages/testkit/test/p4t6-bookings/ and carry the p4t6-booking/1 schema id; the pd33 preview suite gains one identifier inside a dated comment explaining that its 15-name roster is the 2026-11-15 report reading, not the live 16-name catalog.",
+      "occurrences": 4,
+      "entries": 4,
+      "markers": [
+        "a5sf",
+        "p4t6"
+      ],
+      "files": 2
     }
   ]
 }

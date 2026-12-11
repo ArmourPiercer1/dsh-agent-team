@@ -1,0 +1,2 @@
+[2026-12-11T15:41:45.243Z] VERIFY n=5 world=u5u5a5sfsub1-20261211T15-10-38Z requestId=ctrl-00kgidl11g9zs60cu73871bp fingerprint=sha256:04c11526dd7e6b34d5f796219d363d4212fd74d3a9be5d2729fbbec4da09392d allow=1 consumed=1 ledgerRows=19
+[2026-12-11T15:41:45.244Z] VERIFY OK

@@ -120,3 +120,33 @@ GUI 里新建团队：蓝图 `team.a5sf.br.main` + preset `a5sf-governed-member`
 - **仍然成立（且未被本轮改动触及）**：§2 的浏览器链路——GUI 里守住 `anchor.yaml` 后创建 `main.yaml` 蓝图、启动团队、Leader 委派、待批控制列表与 `allow` 决策的可见性；§5 的 `running → kill → killed`（无 `exitStatus`）判据。这些走的是产品既有的控制台/控制面路径，本轮没有改它们的输入。
 - **不再成立（必须按新契约重测才算数）**：§2/§5 里"worker 用文件 locator + 不带元组的请求跑通一次授权任务"这一步。在**当前**产品代码下，那条流程会被 `APPROVAL_SCOPE_UNBOUND` / `SHELL_TASK_LOCATOR_NOT_A_ROOT` 拒绝——这不是回归，是第二轮修掉的缺陷（一条无绑定的 allow 可被任意任务复用；一个文件 locator 会静默不写或放大授权）。
 - **测量现状（明确披露）**：本轮**没有**重新执行浏览器 GUI 流程；上面的驱动改动是新契约下的**可执行说明书**，真正的重测属于下一轮。因此本文件 §2/§5 的浏览器结论只覆盖"GUI 能创建蓝图、启动团队、看见控制流"，**不再**覆盖"一次单次授权任务在浏览器流程里跑通"——后者的端到端读数以 `dev/agent-workflow/evidence/a5sf-shell-task-live/README.md` 为准（脚本模型驱动、真实产品工具路径、新契约）。
+
+> 上述"属于下一轮"已于 2026-12-11 23:1x 兑现：见 **§11**。
+
+## 11. 第三轮：新契约下的真实浏览器重测（2026-12-11 23:1x，head `284b523fc`）
+
+**为什么必须重测**：§10 说的两处契约变更（写授权单位 = 已存在目录、一次 allow 必须绑定执行元组）加上第三轮 review 的 fail-closed scope 解析，恰好把 §2/§5 那条流程的输入全部换掉了。本轮在**真实 Host + 真实 bsk 驱动的 Chromium + 真实模型**（`.env` `DEEPSEEK_API_KEY`，`deepseek-official/deepseek-v4-flash`，推理等级 high）下重跑，没有脚本模型。
+
+**跑了什么**：`--serve` 起一个世界（`u5u5a5sfsub1-20261211T15-10-38Z`，端口 3181，`:3080` 未触碰），GUI 里从保存的蓝图 `team.a5sf.br.main` + 预设 `a5sf-governed-member` 创建团队（兼容性 `✓ 就绪`），初始任务即 `--gui-steps 5` 的文本；随后全部步骤由 Leader/Member 经产品工具完成。
+
+| 步 | 原始读数（成员/Leader 逐字回报） |
+| --- | --- |
+| `team_delegate`（async=false） | `inst-0ie37su1p4vt` |
+| 成员 `team_request_control` | `ctrl-00kgidl11g9zs60cu73871bp`；行上 `actionName long-foreground-5`、`toolName team_shell_task`、`correlation br-corr-5`、`requestSequence 6`、`operationFingerprint sha256:04c11526dd7e6b34d5f796219d363d4212fd74d3a9be5d2729fbbec4da09392d`、`binding scope-bound` |
+| Leader `team_resolve_control allow` | `decisionSequence 9`、`decider inst-leader`、scope 带回同一 `operationFingerprint` |
+| 后续回合 `(a) run` | `task.ok:true`，`shell-task-1` / `pty-1`，`status:"running"`，`cwd = writeRoot = …/workspace/browser-ask-grant`，`mode:"workspace-write"` |
+| `(b) list` | `status:"running"` |
+| `(c) read` | `status:"running"`；`text:"dsh> \n<%s%s\\n' '\n"`（见下面的披露） |
+| `(d) list` | `status:"running"`（长命令没有被当成完成） |
+| `(e) kill` | `{"status":"shell-task","action":"kill","requestToken":"br-k5-kill","killed":true}` |
+| `(f) list` | `status:"killed"`、有 `endedAt`、**无 `exitStatus`** |
+| 哨兵 | `fg-sentinel-5.txt` 不存在；授权目录里只有 0 字节的 `browser-ask-target.txt` |
+| 常驻 shell | 成员自己的普通 `bash` 在任务存活期间仍应答（Leader 报告） |
+
+**耐久半边**：`--verify 5 --action-name long-foreground-5` → `VERIFY OK`，`requestId=ctrl-00kgidl11g9zs60cu73871bp`、`fingerprint=sha256:04c11526…`、`allow=1`、`consumed=1`、`ledgerRows=19`。也就是说：这条 allow 是**带元组绑定**的、且恰好被那次 `run` 花掉一次。
+
+**宿主树**：运行后 `git status --porcelain` 空（pin `639ed015397290b3745d163aafe02ffee4aa3f84`，R1 未写宿主树）；`host-tree-porcelain.txt` = `empty`。
+
+**披露（本轮新增的一条外观残留，不是控制链缺陷）**：`(c) read` 的文本在命令自身尚未打印任何字节时，会带一小段**上游终端渲染的回显**——长包装行被硬换行后，标记边界裁剪切掉标记及其后，留下 `printf '%s%s\n' '` 的尾部片段（上表 `text` 字段原文）。它不含结算标记 token（`__DSH_TEAM_SHELL_TASK`），也不可能伪造完成（`finishedAt` 要求标记后紧跟数字）；与 `dev/agent-workflow/evidence/a5sf-shell-task-live/README.md` §9 是同一现象的两种测量面。要消掉它需要改任务域的 echo 契约（`stty -echo` 窗口），本轮不做，登记为后续缺陷。
+
+**证据**：`runs/boot-2026-12-11T15-10-38-758Z/`（本轮 run 目录）、`logs/u5u5a5sfsub1-20261211T15-10-38Z/`（启动日志，token 行已按 `serve.json` 的 `REDACTED` 约定脱敏）、`DIGEST.md` 的 ledger 摘要（`sha256:d56347c3…`，2 行）、`round3-gui-2026-12-11T15-10-38Z/`（世界 ledger 副本与 verify 读数）。世界 home 本身（`tests/homes/u5u5a5sfsub1-20261211T15-10-38Z`）是被 gitignore 的本地证据，不入库。
