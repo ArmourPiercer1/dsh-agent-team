@@ -1,9 +1,9 @@
 {
   "schema": "u5-run-record/1",
-  "runId": "a5sf-shell-task-live-2026-12-11T13-30-23-381Z-b2",
+  "runId": "a5sf-shell-task-live-2026-12-11T13-59-53-387Z-b2",
   "suite": "a5sf-shell-task-live",
   "recordClass": "DEV-LIVE",
-  "startedAt": "2026-12-11T13:30:23.381Z",
+  "startedAt": "2026-12-11T13:59:53.388Z",
   "selectedCases": [
     "st:pre-approval-refused",
     "st:one-shot-allow-runs-once",
@@ -34,7 +34,7 @@
       "snapshotDigest": "9e2a211ff34196c68fd8db5a0d0d19af124df8fd949190c9c6b990cf3600ede8"
     },
     "candidate": {
-      "head": "7b7a804bd1792289b614460cb1ccec36e36c2c7f",
+      "head": "1d762c8e8e280c1b5a53fae7b00f8b79cdac4d8e",
       "hostSha": "639ed015397290b3745d163aafe02ffee4aa3f84",
       "baseline": "639ed015397290b3745d163aafe02ffee4aa3f84"
     },
@@ -45,18 +45,18 @@
       "world": "u5a5sfsub1"
     },
     "recordClass": "DEV-LIVE",
-    "teamSha": "7b7a804bd1792289b614460cb1ccec36e36c2c7f",
+    "teamSha": "1d762c8e8e280c1b5a53fae7b00f8b79cdac4d8e",
     "hostSha": "639ed015397290b3745d163aafe02ffee4aa3f84",
     "note": "DEV-LIVE: development evidence, never a candidate claim; candidateClaimEligibility is false by construction",
     "worldIds": [
-      "u5u5a5sfsub1-20261211T13-30-23Z"
+      "u5u5a5sfsub1-20261211T13-59-53Z"
     ]
   },
   "cases": [
     {
       "id": "st:pre-approval-refused",
       "verdict": "PASS",
-      "at": "2026-12-11T13:30:31.303Z",
+      "at": "2026-12-11T14:00:01.385Z",
       "proposition": "a shell-task run that consumes NO durable allow is REFUSED before anything spawns (never auto-approved)",
       "failed": [],
       "clauses": [
@@ -95,7 +95,7 @@
     {
       "id": "st:one-shot-allow-runs-once",
       "verdict": "PASS",
-      "at": "2026-12-11T13:30:31.303Z",
+      "at": "2026-12-11T14:00:01.385Z",
       "proposition": "ONE durable allow authorizes ONE task (the run executes; the retry with the same correlation is refused ALREADY_CONSUMED)",
       "failed": [],
       "clauses": [
@@ -112,7 +112,7 @@
         {
           "id": "run-cwd",
           "ok": true,
-          "detail": "cwd=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-30-23Z/workspace/ask-grant"
+          "detail": "cwd=/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-59-53Z/workspace/ask-grant"
         },
         {
           "id": "command-ran",
@@ -149,7 +149,7 @@
     {
       "id": "st:task-domain-not-resident",
       "verdict": "PASS",
-      "at": "2026-12-11T13:30:31.303Z",
+      "at": "2026-12-11T14:00:01.386Z",
       "proposition": "the task PTY is a FRESH domain, never the resident session",
       "clauses": [
         {
@@ -162,7 +162,7 @@
     {
       "id": "st:background-task-isolated",
       "verdict": "PASS",
-      "at": "2026-12-11T13:30:31.303Z",
+      "at": "2026-12-11T14:00:01.386Z",
       "proposition": "a BACKGROUND task runs in its own domain beside the resident shell, is visible to its caller, and is killable",
       "failed": [],
       "clauses": [
@@ -221,7 +221,7 @@
     {
       "id": "st:caller-controls-task",
       "verdict": "PASS",
-      "at": "2026-12-11T13:30:31.303Z",
+      "at": "2026-12-11T14:00:01.386Z",
       "proposition": "the caller lists, reads and kills its own tasks",
       "clauses": [
         {
@@ -249,7 +249,7 @@
     {
       "id": "st:resident-shell-unaffected",
       "verdict": "PASS",
-      "at": "2026-12-11T13:30:31.303Z",
+      "at": "2026-12-11T14:00:01.386Z",
       "proposition": "with NO permission change between PTY calls, the resident shell behaves the same before and after the task (same face, same answer)",
       "failed": [],
       "clauses": [
@@ -291,8 +291,8 @@
     "thisRunCount": 2,
     "thisRunEntries": [
       {
-        "at": "2026-12-11T13:30:23.415Z",
-        "runId": "a5sf-shell-task-live-2026-12-11T13-30-23-381Z-b2",
+        "at": "2026-12-11T13:59:53.421Z",
+        "runId": "a5sf-shell-task-live-2026-12-11T13-59-53-387Z-b2",
         "suite": "a5sf-read",
         "recordClass": "DEV-LIVE",
         "kind": "budget-intent",
@@ -303,15 +303,15 @@
         "grantedBy": "owner 2026-11-09 ruling (relayed): scope authorisation for the Subprocess/Shell face — repeated self-authorised development starts, no per-start approval, no cumulative cap",
         "face": "Subprocess",
         "worldLine": "u5a5sfsub1",
-        "headCommit": "7b7a804bd1792289b614460cb1ccec36e36c2c7f",
+        "headCommit": "1d762c8e8e280c1b5a53fae7b00f8b79cdac4d8e",
         "plannedStarts": 1
       },
       {
-        "at": "2026-12-11T13:30:23.425Z",
-        "runId": "a5sf-shell-task-live-2026-12-11T13-30-23-381Z-b2",
+        "at": "2026-12-11T13:59:53.432Z",
+        "runId": "a5sf-shell-task-live-2026-12-11T13-59-53-387Z-b2",
         "suite": "a5sf-shell-task-live",
         "recordClass": "DEV-LIVE",
-        "world": "u5u5a5sfsub1-20261211T13-30-23Z",
+        "world": "u5u5a5sfsub1-20261211T13-59-53Z",
         "phase": "a5sf-shell-task-live-boot2"
       }
     ]
@@ -319,17 +319,17 @@
   "boots": [
     {
       "phase": "a5sf-shell-task-live-boot2",
-      "world": "u5u5a5sfsub1-20261211T13-30-23Z",
+      "world": "u5u5a5sfsub1-20261211T13-59-53Z",
       "port": 3181,
-      "logPath": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/a5sf-shell-task-live/driver/logs/u5u5a5sfsub1-20261211T13-30-23Z/instance-port3181.log"
+      "logPath": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/dev/agent-workflow/evidence/a5sf-shell-task-live/driver/logs/u5u5a5sfsub1-20261211T13-59-53Z/instance-port3181.log"
     }
   ],
   "candidateClaimEligibility": {
     "eligible": false,
     "code": "DEV_LIVE_EVIDENCE_NOT_CANDIDATE",
-    "reason": "run 'a5sf-shell-task-live-2026-12-11T13-30-23-381Z-b2' is recordClass=DEV-LIVE: a development-boot record may be used for development and PR review, but it may NOT satisfy a V@B=yes / frozen-candidate claim. Only recordClass=CANDIDATE-C2 (frozen SHA + Authority + Host + Oracle + independent adjudication) may."
+    "reason": "run 'a5sf-shell-task-live-2026-12-11T13-59-53-387Z-b2' is recordClass=DEV-LIVE: a development-boot record may be used for development and PR review, but it may NOT satisfy a V@B=yes / frozen-candidate claim. Only recordClass=CANDIDATE-C2 (frozen SHA + Authority + Host + Oracle + independent adjudication) may."
   },
   "overall": "PASS",
   "partial": false,
-  "finishedAt": "2026-12-11T13:30:31.305Z"
+  "finishedAt": "2026-12-11T14:00:01.387Z"
 }

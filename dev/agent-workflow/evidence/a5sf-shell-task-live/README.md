@@ -117,6 +117,8 @@ APPROVAL_DENIED  the existing approval authority refused (no-request)
 1. **"调用方看得见自己的长任务"原来测的是回显**。包装命令把结算标记写在同一行，`withoutWrapper` 按标记过滤整行，调用方因此读不到自己命令的回显——第一轮那条 `read` 判据在旧包装下偶然通过，在新包装下必然失败。现在后台命令**先打印自己的字节再长睡**（`printf 'A5SF_ST_BACKGROUND_RUNNING\n'; sleep 600; …`），判据改成"`read` 读到任务自己已打印的字节且 `status=running`"，并新增 `read-keeps-harness-internals-out`：调用方看到的文本里不得出现包装标记（`__DSH_TEAM_SHELL_TASK`）。这是把"可见"落到任务**自己的输出**上，而不是落到 harness 输入的回显上。
 2. **长命令"没跑到下一句"原来验的是一个错的路径**。任务的 cwd 现在是授权目录，哨兵文件也落在授权目录里；旧驱动仍在 workspace 根上找它，于是 `before=false after=false` 恒真、判据空转。现在哨兵与任务在同一个 cwd 里，`kill` 前后的两次读数才有意义（仍为 `false/false`，但这次是**真的**没跑到）。
 
+**第三次重跑（同一份证据，只换 head）**：CI 在 `72b14ef23` 上报出 `packages/tools` 的构建错误（`src/tools.ts(105,28): error TS2591: Cannot find name 'node:crypto'`）——该包没有 `@types/node`，而摘要函数要算 sha256。修法不是加依赖（见该提交说明：`packages/tools/src/node-min.d.ts` 按 `packages/runtime/src/plugin/node-min.d.ts` 的先例声明唯一用到的 Node 面），顺带把一直被同一个错误掩盖的 `typecheck` 也修绿（`TeamToolsResult` 的 `control-requested` 分支补上实现早已返回的 `binding` / `operationFingerprint`）。因为**改的是被测包的构建输入**，`--boots 2` 在 `1d762c8e8` 上整轮重跑：`RESULT PASS (2/2 boots)`、6/6 case、五组判据仍全 PROVEN、每次 23 个请求、host porcelain 前后皆空。`run-ledger.jsonl` 的 digest 随之变为 `sha256:54d61281004b5b6c1ef79a83894c24c4e46589991543150407500caa90993733`（两行 `headCommit` 均为 `1d762c8e8e280c1b5a53fae7b00f8b79cdac4d8e`），`runs/boot0{1,2}/*` 与 `driver.log` 同步刷新；上一次读数（`7b7a804bd`）留在 `archive/2026-12-11T13-59-39-026Z/`。
+
 **没变的两条披露**：要求 4 的负半（策略修订 ⇒ 旧任务域被换掉并抛 `PTY_POLICY_STALE`）仍未实测；`world-B-doubleprime-disjoint-lane-is-read-only` 仍是 DISCLOSED LIMIT。
 
 ## 证据边界

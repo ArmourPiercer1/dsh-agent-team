@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-11T13:30:23.381Z",
+  "teardown": {
+    "host": {
+      "wasRunning": true,
+      "pid": 79,
+      "killed": true,
+      "portFree": true
+    },
+    "homeDeleted": "/home/armourpiercer/projects/dsh-agent-team-lane-2/.worktrees/pty-percall-20261211/tests/homes/u5u5a5sfsub1-20261211T13-30-09Z",
+    "releasedPorts": [
+      3181,
+      3491,
+      3181
+    ],
+    "killedPids": [
+      79
+    ],
+    "notes": []
+  },
+  "hostTreePorcelain": []
+}
