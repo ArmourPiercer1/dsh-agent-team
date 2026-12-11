@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "1d7b651e02c1180f58dfdf9494a211522bc4ff67",
+  "generated_from": "68aac8ff5096c58f8a9adaa40c8dd71b58baa7e7",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 386,
+        "files": 398,
         "path": 62,
-        "identifier": 1292,
-        "prose": 421,
-        "occurrences": 1775
+        "identifier": 8944,
+        "prose": 508,
+        "occurrences": 9514
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -102,6 +102,9 @@
         "dev/engineering/README.md": {
           "identifier": 1
         },
+        "dev/engineering/design-code-gap-register.md": {
+          "identifier": 1
+        },
         "docs/BLUEPRINT-VERSIONS.md": {
           "identifier": 3
         },
@@ -131,53 +134,82 @@
         "docs/blueprint-authoring.md": {
           "identifier": 2
         },
+        "docs/correspondence/COVERAGE.md": {
+          "identifier": 12
+        },
+        "docs/correspondence/MATRIX.tsv": {
+          "identifier": 39
+        },
+        "docs/correspondence/data/correspondence-p.tsv": {
+          "identifier": 5678,
+          "prose": 78
+        },
+        "docs/correspondence/data/correspondence-s.tsv": {
+          "identifier": 1689,
+          "prose": 2
+        },
         "docs/design/00-authority-and-generations.md": {
-          "identifier": 14
+          "identifier": 11
         },
         "docs/design/01-design-history.md": {
           "identifier": 17
         },
         "docs/design/02-design-inventory.md": {
-          "identifier": 14
+          "identifier": 15
         },
         "docs/design/03-rejected-designs.md": {
-          "identifier": 24
+          "identifier": 32
+        },
+        "docs/design/04-decision-register.md": {
+          "identifier": 69,
+          "prose": 2
+        },
+        "docs/design/05-product-definition.md": {
+          "identifier": 6,
+          "prose": 1
+        },
+        "docs/design/10-constraints.md": {
+          "identifier": 4
         },
         "docs/design/11-gate-and-verdict-law.md": {
-          "identifier": 1
+          "identifier": 2
+        },
+        "docs/design/12-delivery-and-release.md": {
+          "identifier": 4
         },
         "docs/design/20-object-model.md": {
-          "identifier": 23
+          "identifier": 55
         },
         "docs/design/21-blueprint-language.md": {
-          "identifier": 7
+          "identifier": 9
         },
         "docs/design/22-capabilities-and-tool-io.md": {
           "identifier": 9
         },
         "docs/design/23-permission-layers.md": {
-          "identifier": 4
+          "identifier": 5
         },
         "docs/design/24-blueprint-permission-computation.md": {
           "identifier": 3
         },
         "docs/design/25-single-call-permission.md": {
-          "identifier": 11
+          "identifier": 12
         },
         "docs/design/26-lifecycle-and-control.md": {
-          "identifier": 16
+          "identifier": 31
         },
         "docs/design/27-execution-plane.md": {
-          "identifier": 29
+          "identifier": 30
         },
         "docs/design/28-persistence-and-authority.md": {
           "identifier": 8
         },
         "docs/design/29-remote-and-ui.md": {
-          "identifier": 52
+          "identifier": 80,
+          "prose": 2
         },
         "docs/design/30-host-seams.md": {
-          "identifier": 8
+          "identifier": 19
         },
         "docs/design/40-implementation-status.md": {
           "identifier": 37
@@ -186,7 +218,7 @@
           "identifier": 38
         },
         "docs/design/CANON.md": {
-          "identifier": 5,
+          "identifier": 4,
           "prose": 2
         },
         "docs/migration/legacy-behavior-inventory.md": {
@@ -271,6 +303,13 @@
         },
         "docs/plans/memo/ute2-settlement-20261120/README.md": {
           "identifier": 1
+        },
+        "docs/review/doc-test-answers/D-answers.md": {
+          "identifier": 42,
+          "prose": 2
+        },
+        "docs/review/doc-test-answers/E-open-designs.md": {
+          "identifier": 6
         },
         "docs/reviews/20261120-1700.txt": {
           "prose": 1
@@ -1130,6 +1169,9 @@
         "scripts/ute-a1-window.mjs": {
           "identifier": 4
         },
+        "scripts/verify-design-anchors.mjs": {
+          "identifier": 5
+        },
         "scripts/version-gate-verify.test.mjs": {
           "identifier": 1
         },
@@ -1268,11 +1310,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 379,
+        "files": 385,
         "path": 151,
-        "identifier": 7230,
-        "prose": 192,
-        "occurrences": 7573
+        "identifier": 7279,
+        "prose": 193,
+        "occurrences": 7623
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1357,6 +1399,9 @@
         "dev/engineering/candidates/cand-v0.1.6-5.json": {
           "identifier": 91
         },
+        "dev/engineering/design-code-gap-register.md": {
+          "identifier": 3
+        },
         "docs/CONVENTIONS.md": {
           "identifier": 12
         },
@@ -1382,6 +1427,13 @@
           "identifier": 14,
           "prose": 1
         },
+        "docs/correspondence/data/correspondence-p.tsv": {
+          "identifier": 14,
+          "prose": 1
+        },
+        "docs/correspondence/data/correspondence-s.tsv": {
+          "identifier": 17
+        },
         "docs/design/01-design-history.md": {
           "identifier": 3,
           "prose": 1
@@ -1392,19 +1444,28 @@
         "docs/design/03-rejected-designs.md": {
           "identifier": 5
         },
+        "docs/design/04-decision-register.md": {
+          "identifier": 10
+        },
         "docs/design/11-gate-and-verdict-law.md": {
           "identifier": 1
         },
+        "docs/design/12-delivery-and-release.md": {
+          "identifier": 2
+        },
         "docs/design/22-capabilities-and-tool-io.md": {
-          "identifier": 1
+          "identifier": 4
         },
         "docs/design/27-execution-plane.md": {
-          "identifier": 42
+          "identifier": 41
         },
         "docs/design/30-host-seams.md": {
           "identifier": 13
         },
         "docs/design/40-implementation-status.md": {
+          "identifier": 1
+        },
+        "docs/design/CANON.md": {
           "identifier": 1
         },
         "docs/plans/active/alpha5-sandbox-first/ALPHA5-END-STATE.md": {
@@ -2619,11 +2680,11 @@
     },
     "p4t6": {
       "totals": {
-        "files": 115,
+        "files": 118,
         "path": 35,
-        "identifier": 360,
-        "prose": 243,
-        "occurrences": 638
+        "identifier": 367,
+        "prose": 262,
+        "occurrences": 664
       },
       "files": {
         "census-art/census-run.txt": {
@@ -2752,14 +2813,25 @@
           "identifier": 1,
           "prose": 1
         },
+        "docs/correspondence/data/correspondence-p.tsv": {
+          "identifier": 1,
+          "prose": 4
+        },
+        "docs/correspondence/data/correspondence-s.tsv": {
+          "identifier": 1,
+          "prose": 15
+        },
         "docs/design/02-design-inventory.md": {
           "identifier": 1
         },
         "docs/design/03-rejected-designs.md": {
           "identifier": 2
         },
+        "docs/design/04-decision-register.md": {
+          "identifier": 3
+        },
         "docs/design/11-gate-and-verdict-law.md": {
-          "identifier": 1
+          "identifier": 3
         },
         "docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md": {
           "identifier": 5,
@@ -3048,11 +3120,11 @@
     },
     "ute": {
       "totals": {
-        "files": 231,
+        "files": 239,
         "path": 140,
-        "identifier": 1710,
+        "identifier": 2666,
         "prose": 0,
-        "occurrences": 1850
+        "occurrences": 2806
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -3126,10 +3198,34 @@
         "docs/TRIAL-GUIDE.md": {
           "identifier": 10
         },
+        "docs/correspondence/COVERAGE.md": {
+          "identifier": 20
+        },
+        "docs/correspondence/data/correspondence-p.tsv": {
+          "identifier": 133
+        },
+        "docs/correspondence/data/correspondence-s.tsv": {
+          "identifier": 776
+        },
         "docs/design/03-rejected-designs.md": {
           "identifier": 2
         },
+        "docs/design/04-decision-register.md": {
+          "identifier": 7
+        },
+        "docs/design/11-gate-and-verdict-law.md": {
+          "identifier": 3
+        },
+        "docs/design/22-capabilities-and-tool-io.md": {
+          "identifier": 7
+        },
         "docs/design/27-execution-plane.md": {
+          "identifier": 6
+        },
+        "docs/design/28-persistence-and-authority.md": {
+          "identifier": 4
+        },
+        "docs/design/30-host-seams.md": {
           "identifier": 3
         },
         "docs/plans/memo/tinf-observer-20261119/README.md": {
@@ -3882,11 +3978,11 @@
     },
     "PD-NN": {
       "totals": {
-        "files": 167,
+        "files": 169,
         "path": 58,
-        "identifier": 3363,
+        "identifier": 3370,
         "prose": 0,
-        "occurrences": 3421
+        "occurrences": 3428
       },
       "files": {
         ".github/workflows/census-runtime.yml": {
@@ -3945,6 +4041,12 @@
         },
         "docs/STATUS.md": {
           "identifier": 20
+        },
+        "docs/correspondence/data/correspondence-p.tsv": {
+          "identifier": 6
+        },
+        "docs/correspondence/data/correspondence-s.tsv": {
+          "identifier": 1
         },
         "docs/design/02-design-inventory.md": {
           "identifier": 1
@@ -4446,11 +4548,11 @@
     },
     "RNNN": {
       "totals": {
-        "files": 108,
+        "files": 110,
         "path": 16,
-        "identifier": 1494,
+        "identifier": 1497,
         "prose": 0,
-        "occurrences": 1510
+        "occurrences": 1513
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -4491,6 +4593,12 @@
         },
         "docs/TRIAL-GUIDE.md": {
           "identifier": 145
+        },
+        "docs/correspondence/data/correspondence-s.tsv": {
+          "identifier": 2
+        },
+        "docs/design/04-decision-register.md": {
+          "identifier": 1
         },
         "docs/plans/memo/unified-baseline-alpha5-20261025/gates/G4-PROMOTION-REVIEW-R2-A-glm.md": {
           "identifier": 4
@@ -4796,11 +4904,11 @@
     },
     "round nnn": {
       "totals": {
-        "files": 184,
+        "files": 185,
         "path": 40,
-        "identifier": 523,
+        "identifier": 528,
         "prose": 0,
-        "occurrences": 563
+        "occurrences": 568
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -4847,6 +4955,9 @@
         },
         "docs/TRIAL-GUIDE.md": {
           "identifier": 7
+        },
+        "docs/correspondence/data/correspondence-p.tsv": {
+          "identifier": 5
         },
         "docs/migration/reuse-map.md": {
           "identifier": 2
@@ -5399,11 +5510,11 @@
     },
     "trial.n": {
       "totals": {
-        "files": 16,
+        "files": 18,
         "path": 0,
-        "identifier": 314,
+        "identifier": 317,
         "prose": 0,
-        "occurrences": 314
+        "occurrences": 317
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -5423,6 +5534,12 @@
         },
         "docs/TRIAL-GUIDE.md": {
           "identifier": 106
+        },
+        "docs/design/04-decision-register.md": {
+          "identifier": 1
+        },
+        "docs/design/12-delivery-and-release.md": {
+          "identifier": 2
         },
         "docs/trial/TRIAL-REPORT.md": {
           "identifier": 32
@@ -5603,8 +5720,149 @@
       "files": 6
     },
     {
+      "date": "2026-12-09",
+      "reason": "docs/design/04 and 12 quote historical plan filenames, blueprint key names and the .50 trial tag verbatim as evidence of past rulings; the tokens are citations, not new usage",
+      "occurrences": 78,
+      "entries": 9,
+      "markers": [
+        "a5sf",
+        "p4t6",
+        "trial.n",
+        "ute",
+        "vNext"
+      ],
+      "files": 2
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "design-set citations now spell the four 20260829 historical files as full repo-relative paths (CANON anchor form), so the vNext/a5sf tokens in those paths are counted per file; no new doctrine uses a marker word",
+      "occurrences": 44,
+      "entries": 9,
+      "markers": [
+        "RNNN",
+        "a5sf",
+        "vNext"
+      ],
+      "files": 6
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "2026-12-09 docs/design 重建轮：设计集正文按台账具名引用标记家族名与 booking/memo 路径（11/22/27 等篇），文档面必需引用",
+      "occurrences": 53,
+      "entries": 13,
+      "markers": [
+        "a5sf",
+        "p4t6",
+        "ute",
+        "vNext"
+      ],
+      "files": 9
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "2026-12-09 docs/design 重建轮：28/30 两章补入的裁决正文必须点名其真实载体目录 docs/plans/memo/ute-p0-20261121/（04 台账第 205/206/249 行同款），共 3 处；无新增临时词汇，每一处都是已跟踪的真实路径",
+      "occurrences": 3,
+      "entries": 2,
+      "markers": [
+        "ute"
+      ],
+      "files": 2
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "26 章附录按台账补入 T7 #2 的出处，必须完整写出真实载体路径 DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md（与 04 台账第 220 行同款），故 vNext 标识族 +1",
+      "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "vNext"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-09",
+      "reason": "docs/design 27/29/22 新增三条引擎源码锚点与一个符号名：plugin/vnext 目录、a5sf-governed-realm.mjs 与 a5sfMemberAuthority 都是现行代码里的真实路径与导出名，引用它们不是临时标记残留；本次只增加对既有实现的核对锚点，未新增任何阶段/轮次代号",
+      "occurrences": 6,
+      "entries": 3,
+      "markers": [
+        "a5sf",
+        "vNext"
+      ],
+      "files": 3
+    },
+    {
       "date": "2026-12-10",
-      "reason": "The D4 and real-model worlds must now name the second native module: the config property key a5sfNativeToolModules and the shipped preset's backendType value a5sf-governed-shell. Neither is a temporary working marker; they are the product's own row vocabulary, already baselined in the shipped preset and in the runtime that reads it. The growth is exactly the two occurrences per world that the governed shell mount requires.",
+      "reason": "docs/design/30-host-seams.md 新增一处对真实路径 packages/runtime/src/plugin/vnext/agent-bindings.mjs:2286 的引用：该行是 deployment:persona 的 systemPrompt.section 注册点，Architecture §40.4 要求点名该 seam 的接线状态",
+      "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "vNext"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-10",
+      "reason": "docs/design 附录 G 收录对应性核查应补条目时新增了对历史计划、memo 与审查证据的 path:line 引证（含 vNext/a5sf/ute 目录名），属证据引证增长而非新造临时语义；2026-12-10 由文档复刻轮整理",
+      "occurrences": 63,
+      "entries": 15,
+      "markers": [
+        "a5sf",
+        "ute",
+        "vNext"
+      ],
+      "files": 14
+    },
+    {
+      "date": "2026-12-10",
+      "reason": "docs/review/doc-test-answers 与 docs/correspondence 新增台账/答卷文件大量引用历史计划与证据的 path:line（含 vNext、a5sf、ute 目录名与 PD 编号），属引证增长而非新造临时语义；由文档复刻轮整理",
+      "occurrences": 20936,
+      "entries": 515,
+      "markers": [
+        "PD-NN",
+        "RNNN",
+        "a5sf",
+        "p4t6",
+        "round nnn",
+        "trial.n",
+        "ute",
+        "vNext"
+      ],
+      "files": 357
+    },
+    {
+      "date": "2026-12-10",
+      "reason": "试卷交付物 D（逐题答案）与独立作答按题面原文引用轮次与 trial 版本号（题面自身携带这些标记），docs/correspondence 台账引用原始文档路径名；两者都是'引用既有原文'，非新增临时词汇。同时移除 .tmp-audit/.tmp-matrix 工作副本后，基线里对应的（标记,文件,种类）三元组随之消失——本次收缩是显式重录，不是遗忘。",
+      "occurrences": 89,
+      "entries": 4,
+      "markers": [
+        "vNext"
+      ],
+      "files": 3
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "the correspondence ledger's repaired supersession rows now carry the full chain 原判→取代者→当前落点, and the chains cite source documents by their real filenames (ute-p0-20261121/* memos in both tiers, DSH_Agent_Team_vNext_* plans in tier S). All new occurrences sit inside docs/correspondence/data/*.tsv evidence columns; no product prose, test name, env key or tracked path gained a marker.",
+      "occurrences": 16,
+      "entries": 3,
+      "markers": [
+        "ute",
+        "vNext"
+      ],
+      "files": 2
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "缺口登记册需引用真实代码路径与字段名（src/plugin/vnext/root.ts、live/a5sf-realm-row.mjs、a5sfMemberPolicies/a5sfMemberAuthority），否则 §5 的锚点不可回读；2026-12-11",
+      "occurrences": 4,
+      "entries": 2,
+      "markers": [
+        "a5sf",
+        "vNext"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-11",
+      "reason": "rebase of feat/pty-percall onto master: two world-driver doc comments already in this branch (u5a5sfdev1 world name) are re-censused against master's baseline; no new identifier, path, key or test name gained a marker",
       "occurrences": 3,
       "entries": 2,
       "markers": [
