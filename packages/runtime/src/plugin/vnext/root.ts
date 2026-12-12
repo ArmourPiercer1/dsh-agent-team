@@ -4907,7 +4907,7 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
         const result = await governanceAuthority.mutatePermission(args)
         if (result.changed) {
           await rotateMemberTerminals(permissionOverlay, result.snapshot.identity)
-          permissionNoticeEmitter?.(result.snapshot)
+          if (permissionNoticeEmitter !== undefined) permissionNoticeEmitter(result.snapshot)
         }
         return result
       },

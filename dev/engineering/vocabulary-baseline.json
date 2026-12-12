@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "b771b35097babafe503d97f17b6238479075d2d2",
+  "generated_from": "3b3bb8b06ec4d863804c4eb1ad54a1115b09cb62",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1329,9 +1329,9 @@
       "totals": {
         "files": 390,
         "path": 154,
-        "identifier": 7390,
+        "identifier": 7388,
         "prose": 196,
-        "occurrences": 7740
+        "occurrences": 7738
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1866,7 +1866,7 @@
           "prose": 4
         },
         "packages/runtime/test/vnext-admission.test.mjs": {
-          "identifier": 19
+          "identifier": 17
         },
         "packages/runtime/test/vnext-b-probe-ladder.test.mjs": {
           "identifier": 12
