@@ -357,6 +357,7 @@
  *                                 entry — the global prompt layer is never
  *                                 touched; idempotent)
  */
+import { observeTerminalPermissions } from '../../../team-services/src/pty-lifecycle.js'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import { ToolCallId, createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -1883,6 +1884,32 @@ export function createAgentBindings(deps) {
           // realm disposal in the tool-disposer pass - before the native-mount tombstone was awaited -
           // contradicting the ordering the comment in close() promises.
           a5sfRealmDisposers.push(disposeRealm)
+          const terminals = a5sfRealm.installation?.members?.[0]?.faces?.terminals
+          if (runtimeAgent && typeof terminals?.startResident === 'function') {
+            if (permissionOverlay) {
+              const identity = { teamSessionId: teamRoot, memberInstanceId: instanceId }
+              const rotate = async () => {
+                try {
+                  await terminals.rotate(runtimeAgent, async () => {
+                    const next = await a5sfRealmProvider()?.compiledFor({
+                      sessionId, instanceId, teamRootSessionId: teamRoot, templateId: boundTemplate?.templateId, bindPath,
+                    })
+                    if (!next?.subprocess?.effective || next.terminal?.mode !== 'pty' ||
+                        next.subprocess.sandboxBackend !== compiled?.subprocess?.sandboxBackend ||
+                        next.terminal.processAuthority?.authorization !== compiled?.terminal?.processAuthority?.authorization) {
+                      throw new Error('terminal binding changed, remount required')
+                    }
+                    return next.subprocess.effective
+                  })
+                } catch (error) {
+                  // The mutation is durable. The failed replacement remains fenced.
+                  observations.push(`a5sf: terminal disabled after permission change: ${String(error)}`)
+                }
+              }
+              toolDisposers.push(observeTerminalPermissions(permissionOverlay, identity, rotate))
+            }
+            await terminals.startResident(runtimeAgent)
+          }
           // THE DURABLE OVERLAY SUPPLIER (E3, round 49). The centre accepts an `overlayDecision` port
           // (ADM-45); the product supplies one over the SAME `permissionOverlay` the mutation lane
           // appends through. The port is synchronous, so the two async inputs (the durable row and the

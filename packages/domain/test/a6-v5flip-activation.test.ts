@@ -107,9 +107,9 @@ function expectError(fn: () => unknown): { code: string; message: string; detail
 }
 
 describe('a6v5flip constants — the run set gained 5, DEFINED moved WITH it, RETIRED moved nothing', () => {
-  it('SUPPORTED=[3,4,5], DEFINED=[1,2,3,4,5], RETIRED stays [1,2] exactly', () => {
-    expect([...SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS]).toEqual([3, 4, 5])
-    expect([...DEFINED_BLUEPRINT_DOCUMENT_VERSIONS]).toEqual([1, 2, 3, 4, 5])
+  it('SUPPORTED=[3,4,5,6], DEFINED=[1,2,3,4,5,6], RETIRED stays [1,2] exactly', () => {
+    expect([...SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS]).toEqual([3, 4, 5, 6])
+    expect([...DEFINED_BLUEPRINT_DOCUMENT_VERSIONS]).toEqual([1, 2, 3, 4, 5, 6])
     expect([...RETIRED_BLUEPRINT_DOCUMENT_VERSIONS]).toEqual([1, 2])
   })
 
@@ -224,8 +224,8 @@ describe('a6v5flip ROLLBACK — dropping 5 from the run set returns the typed un
       target.splice(0, target.length, ...values)
     }
     try {
-      setAll(supported, supported.filter((version) => version !== V5_DOC_VERSION))
-      setAll(defined, defined.filter((version) => version !== V5_DOC_VERSION))
+      setAll(supported, supported.filter((version) => version < V5_DOC_VERSION))
+      setAll(defined, defined.filter((version) => version < V5_DOC_VERSION))
       setAll(retired, defined.filter((version) => !supported.includes(version)))
       expect([...supported]).toEqual([3, 4])
       expect([...defined]).toEqual([1, 2, 3, 4])

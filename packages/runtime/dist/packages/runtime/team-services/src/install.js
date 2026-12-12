@@ -233,7 +233,7 @@ export async function installMemberIoProviders(input) {
         const scoped = input.terminal === undefined
             ? withWeb
             : withWeb.isolate('terminals', Symbol(`member-terminals:${spec.identity.memberInstanceId}`));
-        const guard = createMemberFsGuard(policy, undefined, input.approvedAskAuthority);
+        const guard = createMemberFsGuard(policy, undefined, input.approvedAskAuthority, input.subprocess?.toolPolicies);
         // DEFAULT PATH = the original guard object (no wrapper, no extra call).
         const observed = input.onGuardConsult === undefined
             ? guard
@@ -315,14 +315,12 @@ export async function installMemberIoProviders(input) {
         // is not on its path. PD-13's face stays for `mode` absent (historical
         // compositions), but the PRODUCT path now selects `mode: 'pty'`.
         if (ptyTerminalSpec !== undefined) {
-            // THE SHELL LANE (2026-12-11): the PTY is the execution vehicle of a process-class ToolBinding,
-            // so its OS profile is compiled from THAT binding's lane — the one governed-realm module
-            // folded and the Centre admits the call on — not from the bare Member ceiling. A composition
-            // that declares no confined subprocess face keeps the ceiling (the previous behaviour).
+            // The PTY and the grant registry are bound to bash alone.
             const ptyLane = input.subprocess?.effective ?? {
                 memberIdentity: spec.identity.memberInstanceId,
                 read: policy.read,
                 write: policy.write,
+                network: policy.network,
             };
             // ONE backend-type source: the face registers under this value and the
             // shell-task registry names the SAME value when it spawns a task domain.
@@ -332,7 +330,10 @@ export async function installMemberIoProviders(input) {
                     memberIdentity: ptyLane.memberIdentity,
                     read: ptyLane.read,
                     write: ptyLane.write,
+                    network: ptyLane.network,
                 },
+                sandboxBackend: input.subprocess?.sandboxBackend ?? 'landlock',
+                ...(input.subprocess?.toolPolicies === undefined ? {} : { toolPolicies: input.subprocess.toolPolicies }),
                 memberIdentity: spec.identity.memberInstanceId,
                 memberSessionId: ptyTerminalSpec.memberSessionId,
                 policyRevision: policy.revision,
@@ -394,11 +395,11 @@ export async function installMemberIoProviders(input) {
                         : input.shellTaskAuthority !== undefined
                             ? {
                                 // The scope names the TOOL-LAYER entry that spends the allow
-                                // (`team_shell_task`), while this lane's compiled binding names
+                                // (`team_shell_ask`), while this lane's compiled binding names
                                 // the shell class (`bash`). Declaring the consuming entry is what
                                 // lets the adapter accept the durable request's own tool name; a
                                 // scope naming any THIRD tool is still refused.
-                                approve: (ask) => resolveAskClassOnCompiledLane({ ...ask, consumingToolName: 'team_shell_task' }),
+                                approve: (ask) => resolveAskClassOnCompiledLane({ ...ask, consumingToolName: 'team_shell_ask' }),
                             }
                             : {}),
                 });

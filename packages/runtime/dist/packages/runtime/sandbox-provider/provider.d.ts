@@ -38,11 +38,59 @@ export interface AllowPathEntry {
         readonly readDir?: boolean;
         readonly removeFile?: boolean;
         readonly makeReg?: boolean;
+        readonly makeDir?: boolean;
+        readonly removeDir?: boolean;
         readonly truncate?: boolean;
     };
 }
 /** One confined-spawn request (argv is an explicit array — never a shell string). */
-export interface SpawnRequest {
+export interface SandboxSelection {
+    readonly sandboxBackend?: 'landlock' | 'bwrap';
+    readonly mask?: readonly string[];
+    readonly readOnly?: readonly string[];
+    readonly requireLandlock?: boolean;
+}
+/** Both terminal and pipe launches use the same policy wire format. */
+export declare function sandboxPayload(request: SandboxSelection & Pick<SpawnRequest, 'allowPaths' | 'networkProfile'>): {
+    allow: ({
+        bits: {
+            execute: boolean;
+            write_file: boolean;
+            read_file: boolean;
+            read_dir: boolean;
+            remove_file: boolean;
+            make_reg: boolean;
+            make_dir: boolean;
+            remove_dir: boolean;
+            truncate: boolean;
+        };
+        kind: string;
+        path: string;
+    } | {
+        bits: {
+            execute: boolean;
+            write_file: boolean;
+            read_file: boolean;
+            read_dir: boolean;
+            remove_file: boolean;
+            make_reg: boolean;
+            make_dir: boolean;
+            remove_dir: boolean;
+            truncate: boolean;
+        };
+        kind: string;
+        dev: string;
+        ino: string;
+        path: string;
+    })[];
+    network?: string | undefined;
+    backend: "landlock" | "bwrap";
+    mask: readonly string[];
+    read_only: readonly string[];
+    require_landlock: boolean;
+    runtime_base: boolean;
+};
+export interface SpawnRequest extends SandboxSelection {
     readonly grantFingerprint: string;
     readonly realmId: string;
     readonly bindingId: string;

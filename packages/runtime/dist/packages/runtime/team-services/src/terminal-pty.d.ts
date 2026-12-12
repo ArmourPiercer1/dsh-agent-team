@@ -1,53 +1,4 @@
-/**
- * Alpha.5 NATIVE-PRESERVATION (2026-11-11) — the governed PERSISTENT PTY face.
- *
- * WHY THIS EXISTS. PD-13's confined terminal face (`terminal.ts`) is NOT a PTY:
- * every command is a fresh confined child, so `cd`/`export` do not survive a
- * call, and the product's `bash` had to be a Team-owned ToolDefinition that
- * re-implemented the model-visible tool. A5-NATIVE-01/02 forbid that. The
- * native path (`@deepseek-ai/dsh-tool-bash-persistent` → `ctx.terminals` →
- * `@deepseek-ai/dsh-terminal-bash` → a real `/dev/pts/N`) already exists and
- * already keeps state; what it lacks is a Member ceiling. This module supplies
- * exactly that missing half and nothing else:
- *
- *  - the ToolDefinition is untouched (this module registers no tool);
- *  - the PTY mechanics are untouched (it mounts the PINNED `terminal-bash`
- *    backend through its own public `apply`, and the pinned
- *    `TerminalSessionService`);
- *  - the ceiling enters where the pinned backend already reads it:
- *    `sandboxPolicy.resolve({ session })` → `sandbox.confine(argv, policy)`,
- *    the exact seam `DELTA-POC-AFTER-B2R.md` §0 measured (write inside the
- *    root succeeded, outside failed) and `A5SF-PTY-CONTRACT` pinned.
- *
- * WHAT IT ENFORCES AT EVERY CALL BOUNDARY:
- *  1. EXACT identity: the owner's session id must equal the Member session this
- *     face was installed for. No `includes`, no prefix, no label — a missing or
- *     different identity is a typed refusal BEFORE any PTY is created.
- *  2. The Member ceiling: the resolved `SandboxExecutionPolicy` is the member's
- *     write root, never wider. `danger-full-access` is clamped to at most
- *     `workspace-write`; a Member ceiling can narrow a session mode but never
- *     widen it (subset law).
- *  3. Policy generations: every session records the revision it was opened
- *     under; a send in a session whose revision is no longer current is a typed
- *     `PTY_POLICY_STALE` refusal and the session is killed, so no stale
- *     permission domain keeps working. Disposal kills every session this face
- *     opened.
- *  4. Fail closed: no ceiling, no writable root, no enforcement provider or no
- *     bound session identity is a typed refusal — never the inherited host PTY.
- *
- * WHAT IT DOES NOT DO (stated so the record cannot be read as more):
- *  - it claims no READ axis. The OS profile is the boundary for what a command
- *    reads; bwrap masks are not a complete read allowlist (IOAXIS finding,
- *    `DELTA-POC-AFTER-B2R.md` §4). Lexical read admission is PD-13's face and
- *    is NOT preserved on this path (a PTY cannot ride it);
- *  - it claims no network isolation beyond what the deployment's `sandbox`
- *    provider actually enforces;
- *  - it does not parse the command body; the argv it confines is the shell.
- *
- * CORE PATCH BUDGET = 0: the pinned host tree is imported, never modified.
- *
- * @module @dsh-agent-team/runtime/team-services/terminal-pty
- */
+import { type ToolPolicies } from './tool-execution.js';
 import type { Context } from '@deepseek-ai/cordis';
 import type { PathRuleSet } from '../../member-io-policy/src/types.js';
 /** The closed refusal vocabulary of THIS face (never a bare `Error`). */
@@ -104,21 +55,19 @@ export interface PtyBaseSubprocessSurface {
         readonly signal?: AbortSignal;
     }): Promise<unknown>;
 }
-/**
- * The lane a PTY domain is bound to. The shell IS the execution vehicle of a
- * process-class ToolBinding, so this is that binding's compiled effective lane,
- * folded across the bindings that share the one shell
- * (`a5sf-governed-realm.mjs` folds them; `install.ts` passes the fold). It is
- * never the bare Member ceiling when a confined subprocess face is present.
- */
+/** The actual bash binding, including its independently restricted network. */
 export interface PtyCeilingLane {
+    readonly network?: {
+        readonly access: 'allow' | 'deny';
+    };
     readonly memberIdentity: string;
     readonly read: PathRuleSet;
     readonly write: PathRuleSet;
 }
 /** What the install hands the face. Everything policy-shaped is COMPILED input. */
 export interface GovernedPtyTerminalFaceOptions {
-    /** The compiled lane this face enforces (the process-class binding fold, else the Member ceiling). */
+    readonly sandboxBackend?: 'landlock' | 'bwrap';
+    readonly toolPolicies?: ToolPolicies;
     readonly effective: PtyCeilingLane;
     /** The MemberInstance id this PTY is bound to (audit identity). */
     readonly memberIdentity: string;
@@ -160,7 +109,7 @@ export interface GovernedPtyTerminalFaceOptions {
      * covers THIS execution, `allow` is the pre-round behaviour. Omitted = no declaration reached this
      * face (the Centre refuses the call anyway); the face does not invent one.
      *
-     * THE RECEIPT ADDS NO CAPABILITY. `narrowSandboxPolicy` below compiles the OS profile from the
+     * THE RECEIPT ADDS NO CAPABILITY. `preparePtyCommand` compiles the OS profile from the
      * Member's three lanes exactly as before; this field selects whether a receipt must be verified,
      * and nothing else.
      */
@@ -180,21 +129,11 @@ export interface GovernedPtyTerminalFaceOptions {
     };
 }
 /**
- * Intersect the deployment's resolved policy with the Member ceiling.
- *
- * The result is the policy the pinned backend will hand to `sandbox.confine`.
- * It is ALWAYS a narrowing of `base`:
- *  - mode: `min(base.mode, ceiling.mode)`; the ceiling's mode is at most
- *    `workspace-write` (a realm never grants `danger-full-access`), and
- *    `read-only` stays `read-only`;
- *  - workspaceRoot: the DEEPEST declared ceiling write root that contains the
- *    session cwd, so the OS binding covers the shell's own directory. A cwd
- *    outside every declared root leaves no writable root → `read-only` (the
- *    shell still starts, it just cannot write).
- *
+ * Legacy display summary of the writable root containing cwd. The full OS
+ * policy (including read-only and write-only files) comes from preparePtyCommand.
  * @param base - the deployment's resolved policy for this session.
  * @param effective - the Member's compiled lane.
- * @returns the narrowed policy the PTY backend must confine with.
+ * @returns a conservative single-root summary.
  */
 export declare function narrowSandboxPolicy(base: PtySandboxExecutionPolicy, effective: PtyCeilingLane): {
     policy: PtySandboxExecutionPolicy;

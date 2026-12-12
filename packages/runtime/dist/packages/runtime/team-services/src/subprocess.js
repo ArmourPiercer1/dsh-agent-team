@@ -27,7 +27,7 @@
  *     the admission just vetted instead of its own stdin.
  *
  *  2. CONTAINMENT (the OS): the child runs under
- *     {@link compileExecutionProfile}'s Landlock profile for the same policy —
+ *     {@link compileSandboxPolicy}'s Landlock profile for the same policy —
  *     the SAME compiler P1-07 ships, reused rather than re-derived. That layer
  *     cannot be expressed as string filtering either.
  *
@@ -114,7 +114,7 @@
  *
  * WHAT IT DOES NOT DO, stated so it cannot be read as more:
  *  - It is not a second policy evaluator. The lane decision is
- *    `evaluateLocatorAccess`, the OS profile is `compileExecutionProfile`, and
+ *    `evaluateLocatorAccess`, the OS profile is `compileSandboxPolicy`, and
  *    the fact transport is `observeGuard` — all three already exist.
  *  - It never falls back to a bare `spawn`: an unexpressible lane
  *    (`mode: all`, an `ask`, a nested deny) refuses the spawn with the
@@ -138,7 +138,8 @@ import { basename, dirname, isAbsolute, join, resolve as resolvePath } from 'nod
 import { constants as osConstants } from 'node:os';
 import { NODE_PATH_IDENTITY_RESOLVER, evaluateLocatorAccess, } from '../../member-io-policy/src/provider-capabilities.js';
 import { authorizeProcessAskWithReceipt } from '../../member-io-policy/src/approved-ask-receipt.js';
-import { compileExecutionProfile } from '../../team-sandbox/src/profile.js';
+import { compileSandboxPolicy } from '../../team-sandbox/src/profile.js';
+import { currentToolName, currentToolPolicy } from './tool-execution.js';
 import { observeGuard } from './guard-observability.js';
 import { TeamIoDenial } from './types.js';
 /** The methods this provider consults its guard under (the fact's `method`). */
@@ -1085,44 +1086,65 @@ export function createConfinedSubprocessClass(Base, options) {
     if (provider === undefined || provider === null || typeof provider.spawnStreaming !== 'function') {
         throw new TypeError('createConfinedSubprocessClass needs the OS-confined process provider');
     }
-    // The profile is compiled ONCE per realm. A refusal is REMEMBERED and turns
-    // every spawn into a typed refusal — never into an unconfined run, and never
-    // into an install-time failure that would take the Member's `fs` lane down.
-    const profile = compileExecutionProfile(effective);
-    const laneGuard = options.guard ?? createMemberSubprocessGuard(effective);
-    // BL-17: the WRITE lane consult a declared shell uses. Same evaluator, same
-    // typed denial, same observed-guard transport — only the axis differs.
-    const writeLaneGuard = createMemberSubprocessWriteGuard(effective);
-    const pendingAttribution = [];
-    const admissionGuard = async (method, hostPath) => {
-        const at = pendingAttribution.findIndex((refusal) => refusal.target === hostPath);
-        if (at !== -1) {
-            const [refusal] = pendingAttribution.splice(at, 1);
-            if (refusal === undefined)
-                throw new TypeError('subprocess admission: attribution queue lost its head');
-            throw new TeamIoDenial(refusal.code, refusal.detail, {
+    const prepared = new Map();
+    function prepareLane(effective) {
+        // The profile is compiled once per tool binding. A refusal is REMEMBERED and turns
+        // every spawn into a typed refusal — never into an unconfined run, and never
+        // into an install-time failure that would take the Member's `fs` lane down.
+        const profile = compileSandboxPolicy(effective, options.sandboxBackend);
+        const laneGuard = (!options.toolPolicies && options.guard) || createMemberSubprocessGuard(effective);
+        // BL-17: the WRITE lane consult a declared shell uses. Same evaluator, same
+        // typed denial, same observed-guard transport — only the axis differs.
+        const writeLaneGuard = createMemberSubprocessWriteGuard(effective);
+        const pendingAttribution = [];
+        const admissionGuard = async (method, hostPath) => {
+            const at = pendingAttribution.findIndex((refusal) => refusal.target === hostPath);
+            if (at !== -1) {
+                const [refusal] = pendingAttribution.splice(at, 1);
+                if (refusal === undefined)
+                    throw new TypeError('subprocess admission: attribution queue lost its head');
+                throw new TeamIoDenial(refusal.code, refusal.detail, {
+                    memberIdentity: effective.memberIdentity,
+                    method,
+                    target: hostPath,
+                });
+            }
+            if (method === SHELL_WRITE_GUARD_METHOD) {
+                await writeLaneGuard(method, hostPath);
+                return;
+            }
+            await laneGuard(method, hostPath);
+        };
+        const guard = options.onGuardConsult === undefined
+            ? admissionGuard
+            : observeGuard(admissionGuard, options.onGuardConsult, {
+                realm: options.toolPolicies ? 'binding' : options.realm ?? 'member',
                 memberIdentity: effective.memberIdentity,
-                method,
-                target: hostPath,
+                toolBindingIdentity: options.toolPolicies ? effective.toolBindingIdentity : options.toolBindingIdentity ?? null,
+                policyRevision: effective.policyRevision,
             });
+        return { guard, profile, pendingAttribution };
+    }
+    function laneFor(effective) {
+        const key = effective.toolBindingIdentity;
+        let lane = prepared.get(key);
+        if (!lane) {
+            const { memberIdentity, toolBindingIdentity, policyRevision, read, write, network } = effective;
+            lane = prepareLane({ memberIdentity, toolBindingIdentity, policyRevision, read, write, network });
+            prepared.set(key, lane);
         }
-        if (method === SHELL_WRITE_GUARD_METHOD) {
-            await writeLaneGuard(method, hostPath);
-            return;
-        }
-        await laneGuard(method, hostPath);
-    };
-    const guard = options.onGuardConsult === undefined
-        ? admissionGuard
-        : observeGuard(admissionGuard, options.onGuardConsult, {
-            realm: options.realm ?? 'member',
-            memberIdentity: effective.memberIdentity,
-            toolBindingIdentity: options.toolBindingIdentity ?? null,
-            policyRevision: effective.policyRevision,
-        });
+        return lane;
+    }
+    // Cache rule translation, never a process, receipt or resolved target.
+    for (const policy of Object.values(options.toolPolicies?.perTool ?? {})) {
+        if (policy)
+            laneFor(policy);
+    }
     class ConfinedSubprocess extends Base {
         spawn(spec) {
             assertSpawnSpec(spec);
+            const effective = options.toolPolicies ? currentToolPolicy(options.toolPolicies, options.effective) : options.effective;
+            const { profile, guard, pendingAttribution } = laneFor(effective);
             if (!profile.ok) {
                 throw new ConfinedSubprocessRefusal('SUBPROCESS_PROFILE_REFUSED', `the effective policy cannot be expressed as an OS profile (${profile.code}: ${profile.detail}); refusing instead of spawning an unconfined child`);
             }
@@ -1142,7 +1164,8 @@ export function createConfinedSubprocessClass(Base, options) {
             // class admits a declared invocation; every other shell is refused with
             // its own typed code (not by falling through the rg allow-list, and not
             // by passing because it is not rg).
-            const shellRefusal = shellClassAdmissionRefusal(spec, options.shellClass);
+            const mayUseShell = !options.toolPolicies || currentToolName() === 'bash';
+            const shellRefusal = shellClassAdmissionRefusal(spec, mayUseShell ? options.shellClass : undefined);
             const shellInvocation = shellRefusal === undefined && isShellClassSpawn(spec) ? spec.shell : undefined;
             const attribution = shellRefusal !== undefined || shellInvocation !== undefined
                 ? undefined
@@ -1186,9 +1209,9 @@ export function createConfinedSubprocessClass(Base, options) {
                         const verified = authorizeProcessAskWithReceipt({
                             memberIdentity: effective.memberIdentity,
                             policyRevision: effective.policyRevision,
-                            ...(options.toolBindingIdentity === undefined || options.toolBindingIdentity === null
-                                ? {}
-                                : { toolBindingIdentity: options.toolBindingIdentity }),
+                            ...(options.toolPolicies
+                                ? { toolBindingIdentity: effective.toolBindingIdentity }
+                                : options.toolBindingIdentity ? { toolBindingIdentity: options.toolBindingIdentity } : {}),
                             toolName: 'bash',
                             executionBoundary: options.processAuthority.executionBoundary,
                             processClass: {
@@ -1277,7 +1300,8 @@ export function createConfinedSubprocessClass(Base, options) {
                 const request = {
                     grantFingerprint: `bl16:${options.realmId ?? effective.memberIdentity}:${effective.policyRevision}:${String(Date.now())}:${String(++spawnSequence)}`,
                     realmId: options.realmId ?? effective.memberIdentity,
-                    bindingId: options.bindingId ?? (effective.toolBindingIdentity ?? 'member'),
+                    bindingId: options.toolPolicies ? effective.toolBindingIdentity : options.bindingId ?? effective.toolBindingIdentity,
+                    ...profile.value.sandbox,
                     memberScope: options.memberScope ?? effective.memberIdentity,
                     argv: [...searchArgv.argv],
                     cwd: resolvePath(spec.cwd),
@@ -1300,6 +1324,10 @@ export function createConfinedSubprocessClass(Base, options) {
                     // of that additive arm, and it changes no rule.
                     exitPassthrough: true,
                 };
+                // Scope or generation may have expired during asynchronous path
+                // resolution or capability probing. Do not start a stale child.
+                if (options.toolPolicies)
+                    currentToolPolicy(options.toolPolicies, options.effective);
                 const spawned = await provider.spawnStreaming(request, { graceMs: spec.graceMs });
                 if (!spawned.ok) {
                     throw new ConfinedSubprocessRefusal('SUBPROCESS_PROVIDER_REFUSED', `the confined provider refused the spawn (${spawned.error.code}: ${spawned.error.message})`);

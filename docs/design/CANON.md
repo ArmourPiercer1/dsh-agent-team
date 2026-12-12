@@ -128,8 +128,8 @@ alpha.4 spec 写于 `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3]` 时；今天�
   deny-only 覆盖；`team_grant_permission` / `team_revoke_permission` 两个生成工具是唯一写入口。
   overlay 的**语义**是 deny-only：能表达 allow/ask 的只有 L1 的编译结果，这是设计选择不是缺陷；但**语义不是存储形状**——effect 列词汇是三值、写入工具的规则也接受三值（`packages/storage/schema/permission-overlay.ts:127`、`packages/tools/src/tools.ts:1540`），放宽由 L0 的扩张平面在**写入路径**上拦截，把语法当语义会推出"存了 allow 的行不可能存在"的错论（详见 `docs/design/23-permission-layers.md` §4.3）。
 - **L3 单次调用判定**：`admit()`（`packages/runtime/src/plugin/vnext/admission.ts:436`）按
-  deny → ask → allow 顺序匹配（`packages/runtime/member-io-policy/src/path-rules.ts` 的
-  `matchLocator()`，序言 `:127-135`、函数 `:136-142`，无匹配 = deny；注意 `plugin/vnext/path-rules.ts` 不存在），
+  deny → ask → allow 顺序匹配（`packages/domain/blueprint/src/path-rules.ts` 的
+  `matchLocator()`，序言 `:132-140`、函数 `:141-147`，无匹配 = deny；注意 `plugin/vnext/path-rules.ts` 不存在），
   之后才叠加 L2 的耐久 deny。返回 `Admission`（`admission.ts:316-319`）。
 - **L4 执行面**：`memberIoCeilings` 与 assurance 轴（sandbox / OS 两条真实执行路径）。
   L4 的合法性表与 L3 是两张不同的表。

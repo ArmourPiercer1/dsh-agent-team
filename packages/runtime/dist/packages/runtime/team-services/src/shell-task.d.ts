@@ -59,10 +59,16 @@ export interface ShellTaskSendOperation {
 }
 /** The governed-PTY subset this registry drives (the face's own surface). */
 export interface ShellTaskTerminalSurface {
+    taskPolicy?(): {
+        readonly generation: number;
+        readonly effective: Pick<EffectiveIoPolicy, 'read' | 'write'>;
+    };
     spawnTaskDomain(owner: unknown, request: {
         readonly type: string;
         readonly cwd: string;
         readonly name?: string;
+        readonly generation?: number;
+        readonly writeTarget?: string;
     }, lane: {
         readonly read: PathRuleSet;
         readonly write: PathRuleSet;

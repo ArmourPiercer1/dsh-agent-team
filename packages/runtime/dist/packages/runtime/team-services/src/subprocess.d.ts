@@ -27,7 +27,7 @@
  *     the admission just vetted instead of its own stdin.
  *
  *  2. CONTAINMENT (the OS): the child runs under
- *     {@link compileExecutionProfile}'s Landlock profile for the same policy —
+ *     {@link compileSandboxPolicy}'s Landlock profile for the same policy —
  *     the SAME compiler P1-07 ships, reused rather than re-derived. That layer
  *     cannot be expressed as string filtering either.
  *
@@ -114,7 +114,7 @@
  *
  * WHAT IT DOES NOT DO, stated so it cannot be read as more:
  *  - It is not a second policy evaluator. The lane decision is
- *    `evaluateLocatorAccess`, the OS profile is `compileExecutionProfile`, and
+ *    `evaluateLocatorAccess`, the OS profile is `compileSandboxPolicy`, and
  *    the fact transport is `observeGuard` — all three already exist.
  *  - It never falls back to a bare `spawn`: an unexpressible lane
  *    (`mode: all`, an `ask`, a nested deny) refuses the spawn with the
@@ -137,6 +137,7 @@ import type { Readable, Writable } from 'node:stream';
 import type { AllowPathEntry, PayloadExitRecord, ProviderResult, SpawnRequest, StreamingOptions } from '../../sandbox-provider/index.js';
 import { type PathIdentityResolver } from '../../member-io-policy/src/provider-capabilities.js';
 import type { EffectiveIoPolicy, PathRuleSet } from '../../member-io-policy/src/types.js';
+import { type ToolPolicies } from './tool-execution.js';
 import type { FsGuard } from './fs.js';
 import { type GuardConsultObserver } from './guard-observability.js';
 /** The methods this provider consults its guard under (the fact's `method`). */
@@ -617,6 +618,8 @@ export declare function confinedChildEnvironment(overrides: NodeJS.ProcessEnv | 
 export interface ConfinedSubprocessOptions {
     /** The compiled `EffectiveIo` (`ceiling ∩ restriction`) this face enforces. */
     readonly effective: EffectiveIoPolicy;
+    readonly sandboxBackend?: 'landlock' | 'bwrap';
+    readonly toolPolicies?: ToolPolicies;
     /** The OS-confined process provider instance (P1-07; the caller builds it). */
     readonly provider: ConfinedProcessProvider;
     /** Extra runtime allow-entries (e.g. an interpreter's own dir); additive. */

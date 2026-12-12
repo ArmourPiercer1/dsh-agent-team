@@ -28,4 +28,8 @@ export { blueprintNotFound, compareBlueprintRevisions, createBlueprintCatalog, c
 export type { BlueprintCatalog, BlueprintCatalogSource } from './catalog.js';
 export { BLUEPRINT_V5_LEADER_EXCEPTION_FIELDS, BLUEPRINT_V5_ORDINARY_DEFAULTS, BLUEPRINT_V5_ORDINARY_TOOL_APPROVAL_FIELDS, BLUEPRINT_V5_REVIEW_ROUTING_FAMILY, BLUEPRINT_V5_REVIEW_ROUTING_FIELDS, BLUEPRINT_V5_SCHEMA_VERSION, BLUEPRINT_V5_TOOL_COORDINATE_FIELDS, BLUEPRINT_V5_TOP_LEVEL_FIELDS, BLUEPRINT_V5_WHEN_OFFICER_UNAVAILABLE, parseBlueprintV5, toHashableBlueprintV5, validateBlueprintV5Document, } from './blueprint-v5.js';
 export type { ReviewLeaderException, ReviewRouting, ReviewToolCoordinate, TeamBlueprintV5, TeamBlueprintV5Core, } from './blueprint-v5.js';
+export { BLUEPRINT_V6_SCHEMA_VERSION, BLUEPRINT_V6_TOP_LEVEL_FIELDS, toHashableBlueprintV6, validateBlueprintV6Document, } from './blueprint-v6.js';
+export type { TeamBlueprintV6, TeamBlueprintV6Core } from './blueprint-v6.js';
+export { checkSandboxPaths, resolveSandboxBackend, SANDBOX_BACKENDS } from './sandbox-paths.js';
+export type { SandboxBackend, SandboxPathCheck } from './sandbox-paths.js';
 //# sourceMappingURL=index.d.ts.map

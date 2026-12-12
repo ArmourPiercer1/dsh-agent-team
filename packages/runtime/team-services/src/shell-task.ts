@@ -34,7 +34,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { statSync } from 'node:fs'
+import { lstatSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve as resolvePath } from 'node:path'
 import type { ControlOperationScope } from '../../control/types.js'
 import type {
@@ -61,12 +61,7 @@ export const SHELL_TASK_REFUSAL_CODES = [
   'SHELL_TASK_LANE_MISMATCH',
   /** The asked locator is not an absolute path, so it names no task root. */
   'SHELL_TASK_LOCATOR_UNBOUND',
-  /**
-   * A WRITE grant named a FILE (or a nonexistent path), which the OS profile
-   * cannot express: the sandbox confines writes to one writable ROOT, so a
-   * file locator would either grant nothing (read-only shell, the approved
-   * write dies `EROFS`) or the whole parent directory (a widened grant).
-   */
+  /** Missing, unsupported or ambiguous write target. */
   'SHELL_TASK_LOCATOR_NOT_A_ROOT',
   /**
    * The approved lane's compiled profile does not actually make the granted
@@ -110,9 +105,10 @@ export interface ShellTaskSendOperation {
 
 /** The governed-PTY subset this registry drives (the face's own surface). */
 export interface ShellTaskTerminalSurface {
+  taskPolicy?(): { readonly generation: number; readonly effective: Pick<EffectiveIoPolicy, 'read' | 'write'> }
   spawnTaskDomain(
     owner: unknown,
-    request: { readonly type: string; readonly cwd: string; readonly name?: string },
+    request: { readonly type: string; readonly cwd: string; readonly name?: string; readonly generation?: number; readonly writeTarget?: string },
     lane: { readonly read: PathRuleSet; readonly write: PathRuleSet; readonly memberIdentity: string },
   ): Promise<{ readonly sessionId: string; readonly writeRoot: string | null; readonly mode: PtySandboxMode }>
   startSend(
@@ -346,7 +342,7 @@ function quoteForBash(value: string): string {
 
 /** One physical line: start marker, the command, then END marker + exit code. */
 function wrapTaskCommand(command: string, marker: TaskMarkers): string {
-  return `printf '%s\\n' '${marker.start}'; eval -- ${quoteForBash(command)}; __dsh_team_shell_task_status=$?; printf '%s%s\\n' '${marker.end}' "$__dsh_team_shell_task_status"`
+  return `printf '%s\\n' '${marker.start}'; eval -- ${quoteForBash(command)}; __dsh_team_shell_ask_status=$?; printf '%s%s\\n' '${marker.end}' "$__dsh_team_shell_ask_status"`
 }
 
 /**
@@ -471,7 +467,10 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
       clearTimeout(timer)
       timers.delete(taskId)
     }
-    if (status !== 'running') operations.delete(taskId)
+    if (status !== 'running') {
+      operations.delete(taskId)
+      markers.delete(taskId)
+    }
   }
 
   const refuseFromError = (code: ShellTaskRefusalCode, error: unknown): ShellTaskRefusal => {
@@ -493,7 +492,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
    * the shell abandons the list instead of advancing to the next command.
    */
   const stopTaskSession = async (liveOwner: unknown, sessionId: string, why: string): Promise<void> => {
-    if (typeof options.terminals.signal === 'function') {
+    if (!options.terminals.taskPolicy && typeof options.terminals.signal === 'function') {
       // A session with no foreground group (already exited, or a backend
       // without job control) simply has nothing to interrupt.
       await Promise.resolve(options.terminals.signal(liveOwner, sessionId, 'SIGINT')).catch(() => undefined)
@@ -572,6 +571,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
         // caller's `kill` writes `killed`; labelling this `failed` here would
         // win the first-writer race and report a fabricated outcome.
         if (closing.has(taskId)) return
+        await options.terminals.killTask?.(expectOwner(), sessionId, 'command observer failed').catch(() => false)
         setStatus(taskId, 'failed')
         return
       }
@@ -586,6 +586,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
         // before the polling tick read it. Keep the scrollback so a later
         // `read` does not answer `''` for a task that clearly printed.
         const exitedText = latestText(sessionId)
+        await options.terminals.killTask?.(expectOwner(), sessionId, 'task exited').catch(() => false)
         setStatus(taskId, exitCode === 0 ? 'completed' : 'failed', {
           exitStatus: exitCode,
           ...(exitedText === undefined || exitedText === '' ? {} : { lastOutput: exitedText }),
@@ -596,6 +597,14 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
       if (text !== undefined) {
         const finished = finishedAt(text, marker)
         if (finished !== undefined) {
+          if (options.terminals.killTask) {
+            try {
+              await options.terminals.killTask(expectOwner(), sessionId, 'one-shot command completed')
+            } catch {
+              setStatus(taskId, 'failed', { lastOutput: 'terminal cleanup unconfirmed' })
+              return
+            }
+          }
           setStatus(taskId, finished.exitCode === 0 ? 'completed' : 'failed', {
             exitStatus: finished.exitCode,
             lastOutput: withoutWrapper(text, marker),
@@ -619,6 +628,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
         // Same ownership rule as above: a session that dies BECAUSE the caller
         // is stopping it must not be reported as a failed command.
         if (closing.has(taskId)) return
+        await options.terminals.killTask?.(expectOwner(), sessionId, 'command observer failed').catch(() => false)
         setStatus(taskId, 'failed')
         return
       }
@@ -673,30 +683,18 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
           }
         }
         expectRevision()
-        // WHAT A WRITE GRANT CAN NAME (2026-12-11, found in review). The task's
-        // OS profile is compiled from writable ROOTS: `narrowSandboxPolicy`
-        // picks the DEEPEST declared root that CONTAINS the task cwd
-        // (`terminal-pty.ts:280-320`). A file locator therefore has exactly two
-        // possible outcomes and both are wrong — with `allow: []` the shell
-        // starts read-only and the approved write dies `EROFS` while the run
-        // still answers `running`; with the parent `allow`ed the approval for
-        // ONE file makes the WHOLE directory writable. Neither is a one-shot
-        // grant, so a write grant must name an existing DIRECTORY. Refused
-        // BEFORE the allow is consumed, so nothing is burnt.
+        const current = options.terminals.taskPolicy?.()
+        let exactFile = false
         if (request.scope.access === 'write') {
-          let isDirectory = false
           try {
-            isDirectory = statSync(request.scope.locator).isDirectory()
+            const stat = lstatSync(request.scope.locator)
+            exactFile = !!current && stat.isFile() && stat.nlink === 1
+            if (!stat.isDirectory() && !exactFile) throw new Error('unsupported target')
           } catch {
-            isDirectory = false
-          }
-          if (!isDirectory) {
             return {
               ok: false,
               code: 'SHELL_TASK_LOCATOR_NOT_A_ROOT',
-              detail: `'${request.scope.locator}' is not an existing directory; a shell write grant is a writable ROOT, `
-                + 'so a file or a not-yet-existing path cannot be granted one-shot — request the directory that contains it '
-                + '(single-file writes are the file tools\' lane, not the shell task lane)',
+              detail: 'a write grant requires an existing directory or a supported single regular file',
             }
           }
         }
@@ -705,7 +703,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
         let approval: ApprovalTakeoverResult
         try {
           approval = await options.approve({
-            lane: request.lane,
+            lane: current ? { ...request.lane, read: current.effective.read, write: current.effective.write } : request.lane,
             access: request.scope.access,
             locator: request.scope.locator,
             scope: request.controlScope,
@@ -756,6 +754,8 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
               type: options.backendType ?? FALLBACK_BACKEND_TYPE,
               cwd,
               name: taskId,
+              ...(current ? { generation: current.generation } : {}),
+              ...(current && request.scope.access === 'write' ? { writeTarget: request.scope.locator } : {}),
             },
             { read: approvedLane.read, write: approvedLane.write, memberIdentity: approvedLane.memberIdentity },
           )
@@ -788,7 +788,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
             spawned.writeRoot === null
             || spawned.mode === 'read-only'
             || !coversLocator(spawned.writeRoot, request.scope.locator)
-            || !coversLocator(spawned.writeRoot, cwd)
+            || (!exactFile && !coversLocator(spawned.writeRoot, cwd))
           ) {
             await options.terminals.kill(liveOwner, spawned.sessionId, 'the compiled profile cannot write the granted root').catch(() => false)
             return {
@@ -831,7 +831,7 @@ export function createShellTaskRegistry(options: ShellTaskRegistryOptions): Shel
         void watchCommand(taskId, spawned.sessionId, marker, operation)
         if (payload.value.timeoutMs !== undefined) {
           const timer = setTimeout(() => {
-            void closeTask(taskId, `timeout after ${String(payload.value.timeoutMs)}ms`)
+            void closeTask(taskId, `timeout after ${String(payload.value.timeoutMs)}ms`).catch(() => setStatus(taskId, 'failed'))
           }, payload.value.timeoutMs)
           timer.unref?.()
           timers.set(taskId, timer)

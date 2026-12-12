@@ -1,0 +1,16 @@
+import type { PtyCeilingLane, PtySandboxExecutionPolicy } from './terminal-pty.js';
+/** No shell interpolation. The trusted namespace init receives only the scope
+ * for this launch and passes a sealed policy descriptor to the OS adapter. */
+export declare function preparePtyCommand(argv: readonly string[], cwd: string, policy: PtyCeilingLane, backend: 'landlock' | 'bwrap', deployment: PtySandboxExecutionPolicy, stopSocket?: string): string[];
+/**
+ * Close the namespace before DSH starts its graceful per-process termination.
+ * A TERM sent to a foreground child alone can advance a shell command list.
+ * This socket is connected by trusted init before launching the shell, never
+ * inherited by the payload and also closes if the host exits unexpectedly.
+ */
+export declare function createTerminalStopChannel(): Promise<{
+    name: string;
+    connected: () => boolean;
+    stop(): Promise<void>;
+}>;
+//# sourceMappingURL=pty-launch.d.ts.map

@@ -396,7 +396,7 @@ function authorityRefOf(raw, where) {
     return Object.freeze({ revision, admitted: authority['admitted'] });
 }
 /** The document versions whose core face carries `memberIoCeilings`. */
-const MEMBER_IO_CEILINGS_SCHEMA_VERSIONS = Object.freeze([4, 5]);
+const MEMBER_IO_CEILINGS_SCHEMA_VERSIONS = Object.freeze([4, 5, 6]);
 /**
  * Read the `memberIoCeilings` family out of an already-parsed blueprint.
  *
@@ -419,7 +419,7 @@ const MEMBER_IO_CEILINGS_SCHEMA_VERSIONS = Object.freeze([4, 5]);
 function derivedMembersOf(bound, instanceGenerations, templateIds) {
     if (!MEMBER_IO_CEILINGS_SCHEMA_VERSIONS.includes(bound.schemaVersion)) {
         refuse('MEMBER_POLICY_WITHOUT_BLUEPRINT', `the bound blueprint for team '${bound.blueprintId}' is schemaVersion ${String(bound.schemaVersion)}; `
-            + `only schemaVersion 4 and 5 declare the memberIoCeilings family this realm derives Member ceilings from, `
+            + `only schemaVersion 4, 5 and 6 declare the memberIoCeilings family this realm derives Member ceilings from, `
             + 'so a declaration has no blueprint ceiling to narrow', `${A5SF_MEMBER_POLICIES_KEY}.members`);
     }
     const core = bound;
@@ -428,7 +428,7 @@ function derivedMembersOf(bound, instanceGenerations, templateIds) {
         // The version-specific wording is load-bearing (PD-42 instruction): a v5
         // document WITHOUT the family must say exactly that, never "schemaVersion 5
         // is unsupported" — v5 IS supported, the family is what is absent.
-        refuse('MEMBER_POLICY_WITHOUT_BLUEPRINT', bound.schemaVersion === 5
+        refuse('MEMBER_POLICY_WITHOUT_BLUEPRINT', bound.schemaVersion >= 5
             ? `the bound blueprint for team '${bound.blueprintId}' is schemaVersion 5 and declares no `
                 + 'memberIoCeilings family (absent or empty); the v5 face is the v4 face plus the optional '
                 + '`reviewRouting` family, so a v5 document that omits `memberIoCeilings` carries no Member '
@@ -917,21 +917,7 @@ export function createProductRealmProvider(plan) {
                     refuse('MEMBER_POLICY_UNAVAILABLE', `ToolBinding '${restriction.bindingIdentity}' of Member '${identity.memberInstanceId}' could not compile`
                         + ` its effective lane (${effective.code}: ${effective.detail})`, effective.path);
                 }
-                // A PROCESS-CLASS BINDING'S LANE IS A REAL LANE (2026-12-11).
-                //
-                // `confined-subprocess` is executed by the Member's own process faces: the governed PTY the
-                // native shell rides, and the confined one-shot child face. Both are compiled from
-                // `compiled.bindings[]` — `a5sf-governed-realm.mjs` folds every process-class binding into
-                // the ONE shell lane it hands those faces (`install.ts` passes that lane to
-                // `createGovernedPtyTerminalFace` / `ConfinedSubprocess`), so a narrower-than-ceiling lane is
-                // CARRIED and ENFORCED here, not refused.
-                //
-                // WHY A FOLD AND NOT A PER-BINDING FACE: a preset registers ONE `bash` definition for the
-                // agent scope, and an isolate inside that scope SHADOWS it (there is no second `terminals`
-                // service to route a second shell tool to). Two process-class bindings therefore share one
-                // shell, and the only lane that is true for a command typed into it under either name is the
-                // intersection — narrower than either alone, never wider than the ceiling. A single
-                // process-class binding (the shipped shape) gets exactly its declared lane.
+                // Keep this binding's own intersection all the way to the execution service.
                 return Object.freeze({
                     identity,
                     toolBindingIdentity: restriction.bindingIdentity,
