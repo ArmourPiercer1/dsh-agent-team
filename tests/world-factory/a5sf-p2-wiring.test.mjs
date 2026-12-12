@@ -471,7 +471,7 @@ test('W6 the glue call site is guarded, keeps a SAFE row disposer, and imports t
   )
   // The native attach reads the HOISTED realm and runs after the deny; a mount input carrying the
   // modules would put the shadow back before `tools.restrict` (route-C N5).
-  assert.match(glue, /a5sfMountedRealm = a5sfRealm/, 'the mounted realm is hoisted for the post-deny attach')
+  assert.match(glue, /a5sfMountedRealm = mountedMemberRealm/, 'the mounted realm is hoisted for the post-deny attach')
   assert.equal(glue.includes('nativeSpecs:'), false, 'the member-execution composition does not mount the row natives before the deny')
   assert.match(glue, /a5sfRealmDisposers\.push\(disposeRealm\)/, 'the async realm disposal is recorded for the row to await')
   // ONE registration, and the absence is the law: a second `toolDisposers.push(disposeRealm)` started
@@ -482,7 +482,7 @@ test('W6 the glue call site is guarded, keeps a SAFE row disposer, and imports t
     'the realm must NOT also ride the sync tool-disposer pass — one registration, awaited in order',
   )
   assert.match(glue, /await disposeRealm\.settled\(\)/, 'close() AWAITS the disposals it started (no fire-and-forget teardown)')
-  assert.match(glue, /createA5sfRealmRowDisposer\(a5sfRealm, \(error\) => \{/, 'a rejected unmount is REPORTED as an observation, never silently swallowed')
+  assert.match(glue, /createA5sfRealmRowDisposer\(mountedMemberRealm, \(error\) => \{/, 'a rejected unmount is REPORTED as an observation, never silently swallowed')
   assert.match(glue, /provider: a5sfRealmProvider/, 'the consult observer is wired at the call site')
   assert.match(
     glue,

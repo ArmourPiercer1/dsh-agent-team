@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "3b3bb8b06ec4d863804c4eb1ad54a1115b09cb62",
+  "generated_from": "b363c6ee9bbbe2872b03619f7fd57c860f84bbc0",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
@@ -1329,9 +1329,9 @@
       "totals": {
         "files": 390,
         "path": 154,
-        "identifier": 7388,
+        "identifier": 7386,
         "prose": 196,
-        "occurrences": 7738
+        "occurrences": 7736
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -2317,7 +2317,7 @@
         },
         "tests/world-factory/a5sf-p2-wiring.test.mjs": {
           "path": 1,
-          "identifier": 68
+          "identifier": 66
         },
         "tests/world-factory/a5sf-pd1-revocation-escape.test.mjs": {
           "path": 1,
