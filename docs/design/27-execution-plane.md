@@ -1,6 +1,6 @@
 # 27 执行面（Execution Plane）
 
-> 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8 / #20；第 230 轮补入 5 条：T4 #7、T5 #9、T5 #10、T5 #15、T5 #17。按两条执行路径重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 14 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8 / #20–#21；第 230 轮补入 5 条：T4 #7、T5 #9、T5 #10、T5 #15、T5 #17。按两条执行路径重排；逐主题台账是 04 的对应 T 行。
 
 **范围**：一次调用被判"可用"之后如何变成真实副作用——两条真实执行路径（Service 侧受控 Provider、OS 侧受限子进程）、两轴上界如何编译进这两条路径、assurance 轴的设计与现行闭合表、执行面与权限判定的先后、证据状态。**非范围**：权限层级模型见[第 23 篇](23-permission-layers.md)，加载期有效天花板算式见[第 24 篇](24-blueprint-permission-computation.md)，单次调用判定见[第 25 篇](25-single-call-permission.md)；Blueprint 字段表与代数演进见[第 21 篇](21-blueprint-language.md)；upstream seam 与 `CORE_SEAM_BLOCKER` 判据见[第 30 篇](30-host-seams.md)。
 
