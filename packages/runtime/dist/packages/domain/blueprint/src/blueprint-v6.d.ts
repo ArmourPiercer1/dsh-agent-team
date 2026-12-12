@@ -10,6 +10,8 @@ export interface TeamBlueprintV6Core extends Omit<TeamBlueprintV5Core, 'schemaVe
 export type TeamBlueprintV6 = TeamBlueprintV6Core & {
     readonly contentHash: BlueprintContentHash;
 };
+/** Apply the same hard exclusions to launch, approval and static validation. */
+export declare function memberDeniesBinding(member: TeamBlueprintV6Core['members'][number], binding: NonNullable<TeamBlueprintV6Core['toolBindings']>[number]): boolean;
 export declare function validateBlueprintV6Document(raw: unknown): TeamBlueprintV6Core;
 export declare function toHashableBlueprintV6(core: TeamBlueprintV6Core): RemoteSafeRecord;
 //# sourceMappingURL=blueprint-v6.d.ts.map

@@ -20,6 +20,14 @@ export function preparePtyCommand(argv, cwd, policy, backend, deployment, stopSo
         ...profile.value.sandbox, allowPaths: profile.value.allowPaths,
         ...(profile.value.networkProfile ? { networkProfile: profile.value.networkProfile } : {}),
     });
+    const target = policy.approvedTarget;
+    if (target) {
+        const grant = payload.allow.find(entry => entry.path === target.path);
+        if (!grant || !('dev' in grant) || grant.kind !== target.kind || grant.dev !== target.dev || grant.ino !== target.ino
+            || !(target.access === 'write' ? grant.bits.write_file : grant.bits.read_file)) {
+            throw new Error('approved target changed or absent from sandbox policy');
+        }
+    }
     return [
         '/usr/bin/unshare', '--user', '--map-current-user', '--pid', '--fork', '--kill-child=KILL', '--mount-proc',
         '/usr/bin/python3', '-I', '-B', '-S', join(directory, 'pty-supervisor.py'),

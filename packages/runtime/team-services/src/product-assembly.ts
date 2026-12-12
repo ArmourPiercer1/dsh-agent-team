@@ -96,6 +96,7 @@
 
 import {
   BLUEPRINT_V4_AUTHORIZATIONS,
+  memberDeniesBinding,
   parseBlueprint,
   parseBlueprintV4,
   type TeamBlueprintV4,
@@ -794,23 +795,15 @@ function derivedMembersOf(
       `${A5SF_MEMBER_POLICIES_KEY}.members`,
     )
   }
-  // TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER. `toolBindings[]` carries no template
-  // association (it is a Team-level tool restriction), and the two-axis law intersects it with EACH
-  // Member's ceiling per call. Attaching the SAME declared entries to every derived Member is
-  // therefore not a new declaration source: it is the one place the derived declaration can carry
-  // them at all. Omitting them would silently drop execution authority (a process tool declared at
-  // Team level would compile to nothing).
-  const toolRestrictions = Array.isArray((bound as unknown as TeamBlueprintV4Core).toolBindings)
-    ? (bound as unknown as TeamBlueprintV4Core).toolBindings
-    : undefined
   // ROUND 185 — an fs `ask` the ceiling cannot carry is REFUSED here, before the
   // declaration is built. See `assertMemberAsksAreEnforceable`.
   selected.forEach((entry, index) => assertMemberAsksAreEnforceable(bound, entry, index))
-  return selected.map((entry) => Object.freeze({
+  const toolRestrictions = core.toolBindings
+  return selected.map(entry => Object.freeze({
     templateId: entry.templateId,
     instanceGeneration: instanceGenerations?.[entry.templateId] ?? 0,
     ceiling: entry.io,
-    ...(toolRestrictions === undefined || toolRestrictions.length === 0 ? {} : { toolRestrictions }),
+    ...(toolRestrictions?.length ? { toolRestrictions } : {}),
   }))
 }
 
@@ -1127,11 +1120,19 @@ export function parseProductRealmDeclaration(
         `${where}.toolRestrictions`,
       )
     }
-    const restrictions = (restrictionsRaw ?? []).map((restriction, restrictionIndex) => projectedRestrictionOf(
-      restriction,
-      `${where}.toolRestrictions[${String(restrictionIndex)}]`,
-      context.availableFaces,
-    ))
+    const template = bound.members.find(item => item.templateId === templateId)
+    const restrictions = (restrictionsRaw ?? []).map((restriction, restrictionIndex): ToolIoRestriction => {
+      const projected = projectedRestrictionOf(
+        restriction,
+        `${where}.toolRestrictions[${String(restrictionIndex)}]`,
+        context.availableFaces,
+      )
+      if (!template || !memberDeniesBinding(template, restriction as V4ToolBindingAuthoring)) return projected
+      // Keep the binding. A missing FS lane falls back to the member ceiling,
+      // and a process also checks execution authority independently of its IO.
+      const closed = Object.freeze({ mode: 'restricted' as const, allow: [], ask: [], deny: [] })
+      return Object.freeze({ ...projected, authorization: 'deny', read: closed, write: closed, network: 'deny' })
+    })
     const identities = new Set<string>()
     for (const restriction of restrictions) {
       if (identities.has(restriction.bindingIdentity)) {

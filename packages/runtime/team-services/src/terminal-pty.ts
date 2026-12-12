@@ -101,7 +101,16 @@ export interface PtyBaseSubprocessSurface {
 }
 
 /** The actual bash binding, including its independently restricted network. */
+export interface ApprovedTarget {
+  readonly path: string
+  readonly kind: 'file' | 'directory'
+  readonly dev: string
+  readonly ino: string
+  readonly access: 'read' | 'write'
+}
+
 export interface PtyCeilingLane {
+  readonly approvedTarget?: ApprovedTarget
   readonly network?: { readonly access: 'allow' | 'deny' }
   readonly memberIdentity: string
   readonly read: PathRuleSet
@@ -496,8 +505,8 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
           // signal individual descendants of a still-live command list.
           if (launch.exited) {
             const exited = launch.exited
-            await new Promise<void>(resolve => {
-              const timer = setTimeout(resolve, 2000)
+            await new Promise<void>((resolve, reject) => {
+              const timer = setTimeout(() => reject(new PtyFaceRefusal('PTY_POLICY_STALE', 'terminal exit unconfirmed')), 2000)
               void exited.then(() => { clearTimeout(timer); resolve() })
             })
           }
@@ -518,13 +527,13 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
       const close = async (owner: Agent, id: string, reason: string) => {
         if (!domains.has(id)) return false
         await stops.get(id)?.()
-        const killed = await raw.kill(owner, id as never, reason)
+        await raw.kill(owner, id as never, reason)
         stops.delete(id)
         domains.delete(id)
         taskSessions.delete(id)
         submitted.delete(id)
         if (warm?.opened.sessionId === id) warm = undefined
-        return killed
+        return true
       }
       const drain = async () => {
         // Begin stopping every session before awaiting any individual close.
@@ -613,7 +622,7 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
          */
         async spawnTaskDomain(
           owner: Agent,
-          request: { readonly type: string; readonly cwd: string; readonly name?: string; readonly generation?: number; readonly writeTarget?: string },
+          request: { readonly type: string; readonly cwd: string; readonly name?: string; readonly generation?: number; readonly writeTarget?: string; readonly approvedTarget?: ApprovedTarget },
           lane: { readonly read: PathRuleSet; readonly write: PathRuleSet; readonly memberIdentity: string },
         ): Promise<{ sessionId: string; writeRoot: string | null; mode: PtySandboxMode }> {
           expectBoundOwner(owner)
@@ -636,7 +645,10 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
               `the task lane belongs to '${String((lane as { memberIdentity?: string } | null)?.memberIdentity)}', not '${memberIdentity}'`,
             )
           }
-          const taskLane: PtyCeilingLane = { ...effective, read: lane.read, write: lane.write }
+          const taskLane: PtyCeilingLane = {
+            ...effective, read: lane.read, write: lane.write,
+            ...(request.approvedTarget && { approvedTarget: request.approvedTarget }),
+          }
           const epoch = generation
           const base = options.sandboxPolicy.resolve({ session: owner.session })
           const result = await serialize(() => open(owner, request, taskLane, true, epoch))

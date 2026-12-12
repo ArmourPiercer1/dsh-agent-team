@@ -22,7 +22,7 @@
  *
  * @module test/shell-task
  */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, renameSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -273,9 +273,9 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 
 /** Poll until `check` holds (the watcher is asynchronous and paced). */
 async function until(check: () => boolean, timeoutMs = 2000): Promise<void> {
-  const started = Date.now()
+  const started = performance.now()
   while (!check()) {
-    if (Date.now() - started > timeoutMs) throw new Error('condition did not hold in time')
+    if (performance.now() - started > timeoutMs) throw new Error('condition did not hold in time')
     await new Promise((resolve) => setTimeout(resolve, 10))
   }
 }
@@ -1020,4 +1020,43 @@ describe('shell-task · an exited session keeps its scrollback', () => {
     expect(record?.lastOutput).toBe('printed something')
     expect(registry.read(result.taskId).text).toBe('printed something')
   })
+})
+
+it.each(['read', 'write'] as const)('refuses a file replaced by a directory during %s approval', async access => {
+  const probe = fakeSurface()
+  const { lane, askLocator } = fixture()
+  let approved = false
+  const effective = { ...lane, [access]: lane.read }
+  const { run } = setup({
+    terminals: { ...probe.surface, taskPolicy: () => ({ generation: 1, effective }) },
+    approve: async input => {
+      const decision = await resolveAskClassOnCompiledLane(input)
+      approved = decision.ok
+      renameSync(askLocator, askLocator + '.saved')
+      mkdirSync(askLocator)
+      return decision
+    },
+  })
+  const result = await run({ scope: { locator: askLocator, access }, lane: effective })
+  expect(approved).toBe(true)
+  expect(result).toMatchObject({ ok: false, code: 'SHELL_TASK_SPAWN_REFUSED' })
+  expect(probe.spawns).toHaveLength(0)
+})
+
+it('keeps failed task cleanup visible and retryable after a zero exit', async () => {
+  const probe = fakeSurface()
+  let attempts = 0
+  const { run, registry } = setup({
+    terminals: { ...probe.surface, async killTask() {
+      if (++attempts === 1) throw new Error('stop failed')
+      return true
+    } },
+  })
+  const result = await run()
+  accepted(result)
+  probe.operations[0]?.settle({ sessionStatus: { kind: 'exited', exitCode: 0 } })
+  await flush()
+  expect(registry.list()[0]).toMatchObject({ status: 'running', cleanupError: 'terminal cleanup unconfirmed' })
+  expect(await registry.kill(result.taskId)).toBe(true)
+  expect(attempts).toBe(2)
 })

@@ -46,7 +46,7 @@
 | T7 | 17 | 2 | 2 | 2026-08-29 | 2026-12-08 |
 | T8 | 8 | 1 | 0 | 2026-08-29 | 2026-12-08 |
 | T9 | 15 | 3 | 3 | 2026-08-29 | 2026-12-08 |
-| T10 | 22 | 3 | 0 | 2026-08-29 | 2026-12-09 |
+| T10 | 22 | 3 | 0 | 2026-08-29 | 2026-12-13 |
 | T11 | 29 | 5 | 0 | 2026-08-29 | 2026-12-09 |
 | T12 | 38 | 3 | 0 | 2026-08-29 | 2026-12-09 |
 | T13 | 12 | 9 | 0 | 2026-08-29 | 2026-12-08 |
@@ -297,7 +297,7 @@
 | 15 | 下一宿主 = `0.2.2-rc.5` @ `9c2670d3bce5275e0d1610272958121af87787bb`，端口 `13000-13049`，目录 `tests/deepseek-harness-next`，CI 腿顺序 = materialize → assets → tests。 | `docs/TEST_METHODS.md` §11 | 2026-11（§11 引入轮） | owner / 宿主升级轮 | — |
 | 16 | 测试运行时用发布包 tar.gz 传输（`@deepseek-ai/node-addon-system-linux-x64@0.1.2`，sha256 `77fb771b…`），pin `landlock-run` 与 `glibc/system.node` 两文件；本机构建字节被拒。 | `docs/TEST_METHODS.md` §9.1 | 2026-11-16 | owner | — |
 | 17 | `docs/trial/TRIAL-REPORT.md` 是证据类产物（「不是发布说明」），其结论不构成发布/需求裁决；被推翻的判读以新证据为准。 | `docs/trial/TRIAL-REPORT.md:1-10` | 2026-12-05 | trial 线作者 | — |
-| 18 | 新修复落地后只要通过审查与 CI 即可合并；可以视实际情况打新 tag，但必须保持 `v0.3.0-trial.xx` 格式。 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14071` | 2026-12-07 | owner | 同日更早的发布门红线「PR #822 仍 DRAFT；no merge / no release / no new tag」（`dev/agent-workflow/SESSION_ROUTER_LOG.md:13854`、`:14067`、`:14054`@2026-12-07 → 全禁）→ 对 tag 主题失效；对「#822 转绿」与「release」仍有效（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14161` 佐证） |
+| 18 | 新修复落地后只要通过审查与 CI 即可合并；试用标签沿用 `v0.3.0-trial.xx`，PR #906 通过审查与 CI 后单独使用 `v0.3.1` 供实机试用。 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14071`、`:14315` | 2026-12-13 | owner | 2026-12-07 统一格式的约束仅在本轮被取代。 同日更早的发布门红线「PR #822 仍 DRAFT；no merge / no release / no new tag」（`dev/agent-workflow/SESSION_ROUTER_LOG.md:13854`、`:14067`、`:14054`@2026-12-07 → 全禁）→ 对 tag 主题失效；对「#822 转绿」与「release」仍有效（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14161` 佐证） |
 | 19 | 后续开发从 `v0.3.0-trial.50` 开始：把 `vnext/a1-cut` tip 提升为长期线 `master`，产品字节 = `.50` 线字节；不动 `stable`、不打新 tag、不发 release；提升首选 fast-forward（零新提交、不改写 SHA），GitHub 不接受时用 merge commit，squash 与 rebase 都不用。 | `PR #888 body:3`、`body:5`、`body:7`、`body:29-30` | 2026-12-08 | owner | — |
 | 20 | 提升时对早于 verbatim 规则生效前提交的 61 个 trial transcript（14 个目录、合计 2,091,402 B）做一次性具名认可，写入 `dev/ci/evidence-verbatim-grandfather.json`；只承认这 61 个精确路径，清单外仍按名称拒绝，不移动时间边界。 | `PR #888 body:11-17` | 2026-12-08 | lead | — |
 | 21 | 因 `master` 受保护（必需 `pr-gate` / `ci-required` / `pr-settlement-gate`，`enforce_admins`），dev 线并入 `master` 只能走 PR 的 merge commit，不直推。 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14155` | 2026-12-09 | owner | — |

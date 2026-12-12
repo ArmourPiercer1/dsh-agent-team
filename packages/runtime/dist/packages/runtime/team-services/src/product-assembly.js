@@ -93,7 +93,7 @@
  *
  * @module @dsh-agent-team/runtime/team-services/product-assembly
  */
-import { BLUEPRINT_V4_AUTHORIZATIONS, parseBlueprint, parseBlueprintV4, } from '../../../domain/blueprint/src/index.js';
+import { BLUEPRINT_V4_AUTHORIZATIONS, memberDeniesBinding, parseBlueprint, parseBlueprintV4, } from '../../../domain/blueprint/src/index.js';
 import { compileEffectiveIo, compileMemberPolicy, laneWithinLane, matchLocator, projectToolIoRestriction, toPathRuleSet, } from '../../member-io-policy/src/index.js';
 import { TeamServiceInstallError } from './types.js';
 /**
@@ -445,23 +445,15 @@ function derivedMembersOf(bound, instanceGenerations, templateIds) {
         refuse('REALM_DECLARATION_INVALID', `the bound blueprint for team '${bound.blueprintId}' declares no memberIoCeilings entry for the requested `
             + `template(s) ${JSON.stringify(templateIds ?? [])} (the leader template is never a Member)`, `${A5SF_MEMBER_POLICIES_KEY}.members`);
     }
-    // TEAM-SCOPED TOOL BINDINGS APPLY TO EVERY MEMBER. `toolBindings[]` carries no template
-    // association (it is a Team-level tool restriction), and the two-axis law intersects it with EACH
-    // Member's ceiling per call. Attaching the SAME declared entries to every derived Member is
-    // therefore not a new declaration source: it is the one place the derived declaration can carry
-    // them at all. Omitting them would silently drop execution authority (a process tool declared at
-    // Team level would compile to nothing).
-    const toolRestrictions = Array.isArray(bound.toolBindings)
-        ? bound.toolBindings
-        : undefined;
     // ROUND 185 — an fs `ask` the ceiling cannot carry is REFUSED here, before the
     // declaration is built. See `assertMemberAsksAreEnforceable`.
     selected.forEach((entry, index) => assertMemberAsksAreEnforceable(bound, entry, index));
-    return selected.map((entry) => Object.freeze({
+    const toolRestrictions = core.toolBindings;
+    return selected.map(entry => Object.freeze({
         templateId: entry.templateId,
         instanceGeneration: instanceGenerations?.[entry.templateId] ?? 0,
         ceiling: entry.io,
-        ...(toolRestrictions === undefined || toolRestrictions.length === 0 ? {} : { toolRestrictions }),
+        ...(toolRestrictions?.length ? { toolRestrictions } : {}),
     }));
 }
 /**
@@ -714,7 +706,16 @@ export function parseProductRealmDeclaration(raw, context) {
         if (restrictionsRaw !== undefined && !Array.isArray(restrictionsRaw)) {
             refuse('REALM_DECLARATION_INVALID', `${where}.toolRestrictions must be an array of v4 toolBindings entries when present`, `${where}.toolRestrictions`);
         }
-        const restrictions = (restrictionsRaw ?? []).map((restriction, restrictionIndex) => projectedRestrictionOf(restriction, `${where}.toolRestrictions[${String(restrictionIndex)}]`, context.availableFaces));
+        const template = bound.members.find(item => item.templateId === templateId);
+        const restrictions = (restrictionsRaw ?? []).map((restriction, restrictionIndex) => {
+            const projected = projectedRestrictionOf(restriction, `${where}.toolRestrictions[${String(restrictionIndex)}]`, context.availableFaces);
+            if (!template || !memberDeniesBinding(template, restriction))
+                return projected;
+            // Keep the binding. A missing FS lane falls back to the member ceiling,
+            // and a process also checks execution authority independently of its IO.
+            const closed = Object.freeze({ mode: 'restricted', allow: [], ask: [], deny: [] });
+            return Object.freeze({ ...projected, authorization: 'deny', read: closed, write: closed, network: 'deny' });
+        });
         const identities = new Set();
         for (const restriction of restrictions) {
             if (identities.has(restriction.bindingIdentity)) {

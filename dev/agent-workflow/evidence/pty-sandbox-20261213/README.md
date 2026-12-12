@@ -23,3 +23,11 @@
 - Bash 进程本身要求审批时，启动延后至获得执行凭据。禁止执行的成员没有终端。被撤销的原生会话缓存首次使用会收到旧会话拒绝，命令不自动重放。
 - 省略后端固定使用 Landlock。bwrap 组合独立只写目录需要 Landlock。二者均不提供仅按一个不存在的文件名创建或原子替换的权限。
 - 验证按 [实施计划](../../../../docs/plans/active/alpha5-sandbox-first/PTY-SANDBOX-BACKEND-IMPLEMENTATION-PLAN.md) 记录，未完成项不作为发布证据。
+
+## PR #906 复核
+
+- 初次[集成检查](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/48998465828)暴露测试文件清单变化。复核新增的蓝图、终端启动与后端测试后按原生成入口登记，11 个根未变，628 → 631，没有移除文件。
+- 复现并修复审批期间文件换成目录、成员禁用 Bash 后仍有绑定、清理出错仍报告成功。回归覆盖读写两轴、序列化检查、两类硬拒绝和清理重试，见 `shell-task.test.ts`、`pty-launch.test.ts`、`a5sf-member-ask-unenforceable.test.ts`。
+- 运行环境自身有额外读权限。Linux 启动器保留系统程序、库和 `/etc`，Landlock 允许读 `/proc`，bwrap 挂载隔离的 proc。不要在这些路径存放需要对成员隐藏的资料。额外程序仅授权可执行文件本身，`a5sf-confined-subprocess.test.ts` 检查其兄弟文件没有被连带授权。
+- 增量复核发现缺少绑定的文件工具会沿用成员上界。当前实现保留被禁用的绑定，关闭执行、读写和网络权限，按内置工具禁用和全资源拒绝两种情况做回归，并交换 Bash 与文件工具的执行边界。Windows 本地聚合仍受子进程命令解析、路径分隔符与长路径夹具影响，CI 以 Linux 托管结果为准。
+- 终版 15 个 Linux 套件 273 项通过。独立复核在构建产物上对照两成员、两种执行边界、两种工具及三种拒绝设置，24/24 通过。真实 Cordis 终端服务的四组禁用 Bash 试验均无底层启动，常驻会话未创建，显式调用与单次任务均被拒绝。

@@ -14309,3 +14309,8 @@ owner 2026-12-09 裁决把权威序换成「同一主题以最晚出现的决策
 - 工作树 `codex/pty-sandbox`。按 2026-12-12 owner 五项任务接入 PTY 换代、逐工具执行上下文、`team_shell_ask`、Landlock 和 bwrap 适配及 v6 选择与校验。省略固定使用 Landlock。见 T2 #18、T6 #21 与 `dev/agent-workflow/evidence/pty-sandbox-20261213/README.md`。
 - Linux 15 套件 258 项通过，原生 Bash 在两后端、两种宿主模式下交替复跑两轮通过。真实权限提交与终端换代分别验证。批准权威在终端实验中使用替身。后台作业先前出现残留写入，补入命名空间主管回收与退出等待后复跑通过。
 - 九包构建、Runtime 类型检查、verify-zero-core 全包覆盖通过。Windows security 聚合在 spawnSync npx ENOENT 中断，WSL 独立 lint 无新增，Git 忽略检查不完整。docs:check 停在只读宿主两条文档引用，独立设计锚点仍有 22 处其他页面错误。未修改宿主与稳定实例，未推送，未作发布裁决。
+
+## 2026-12-13 CST · PR #906 试用标签与审查
+
+- Owner 原话「请将本轮开发成果创建 PR并运行 CI，完成后可以打 tag v0.3.1，供我进行真实环境试用。与此同时，我们来讨论下一步开发」。本轮试用标签名按此覆盖 2026-12-07 的格式约束。仅在同一提交的审查与 CI 通过后推送标签，未授权合并或发布。
+- 从 `codex/pty-sandbox` 向 `master` 创建草稿 PR #906。首轮 Actions 48998465828 发现测试清单计数未同步，按 F-02 生成并逐项复核三个新增文件。独立审查与回归记录见 `dev/agent-workflow/evidence/pty-sandbox-20261213/README.md`。

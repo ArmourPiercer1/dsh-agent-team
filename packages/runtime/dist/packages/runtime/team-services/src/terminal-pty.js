@@ -329,8 +329,8 @@ export function createGovernedPtyTerminalFace(options) {
                     // signal individual descendants of a still-live command list.
                     if (launch.exited) {
                         const exited = launch.exited;
-                        await new Promise(resolve => {
-                            const timer = setTimeout(resolve, 2000);
+                        await new Promise((resolve, reject) => {
+                            const timer = setTimeout(() => reject(new PtyFaceRefusal('PTY_POLICY_STALE', 'terminal exit unconfirmed')), 2000);
                             void exited.then(() => { clearTimeout(timer); resolve(); });
                         });
                     }
@@ -355,14 +355,14 @@ export function createGovernedPtyTerminalFace(options) {
                 if (!domains.has(id))
                     return false;
                 await stops.get(id)?.();
-                const killed = await raw.kill(owner, id, reason);
+                await raw.kill(owner, id, reason);
                 stops.delete(id);
                 domains.delete(id);
                 taskSessions.delete(id);
                 submitted.delete(id);
                 if (warm?.opened.sessionId === id)
                     warm = undefined;
-                return killed;
+                return true;
             };
             const drain = async () => {
                 // Begin stopping every session before awaiting any individual close.
@@ -475,7 +475,10 @@ export function createGovernedPtyTerminalFace(options) {
                     if (lane === null || typeof lane !== 'object' || lane.memberIdentity !== memberIdentity) {
                         throw new PtyFaceRefusal('PTY_OWNER_MISMATCH', `the task lane belongs to '${String(lane?.memberIdentity)}', not '${memberIdentity}'`);
                     }
-                    const taskLane = { ...effective, read: lane.read, write: lane.write };
+                    const taskLane = {
+                        ...effective, read: lane.read, write: lane.write,
+                        ...(request.approvedTarget && { approvedTarget: request.approvedTarget }),
+                    };
                     const epoch = generation;
                     const base = options.sandboxPolicy.resolve({ session: owner.session });
                     const result = await serialize(() => open(owner, request, taskLane, true, epoch));

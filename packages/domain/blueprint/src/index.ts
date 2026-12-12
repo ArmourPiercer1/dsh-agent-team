@@ -212,6 +212,7 @@ export type {
 export {
   BLUEPRINT_V6_SCHEMA_VERSION,
   BLUEPRINT_V6_TOP_LEVEL_FIELDS,
+  memberDeniesBinding,
   toHashableBlueprintV6,
   validateBlueprintV6Document,
 } from './blueprint-v6.js'

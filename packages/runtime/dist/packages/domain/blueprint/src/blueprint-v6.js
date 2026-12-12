@@ -18,6 +18,12 @@ function* possibleGrants(paths) {
         }
     }
 }
+/** Apply the same hard exclusions to launch, approval and static validation. */
+export function memberDeniesBinding(member, binding) {
+    const caps = member.capabilities;
+    return (binding.execution.implementationOrigin === 'dsh-native' && !!caps?.builtinToolDeny.includes(binding.name))
+        || !!caps?.permissions?.deny.some(rule => rule.tool === binding.name && rule.resource.kind === 'any');
+}
 /** Only reachable process bindings require OS enforcement. Mediated FS uses its own per-call guard. */
 function validateProcessPolicies(core) {
     const backend = resolveSandboxBackend(core);
@@ -28,10 +34,7 @@ function validateProcessPolicies(core) {
         for (const [j, binding] of (core.toolBindings ?? []).entries()) {
             if (binding.execution.executionBoundary !== 'confined-subprocess' || binding.authorization === 'deny')
                 continue;
-            const caps = member.capabilities;
-            if (binding.execution.implementationOrigin === 'dsh-native' && caps?.builtinToolDeny.includes(binding.name))
-                continue;
-            if (caps?.permissions?.deny.some((rule) => rule.tool === binding.name && rule.resource.kind === 'any'))
+            if (memberDeniesBinding(member, binding))
                 continue;
             const sources = [
                 { path: `$.memberIoCeilings[${String(i)}].io`, io: ceiling.io },

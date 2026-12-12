@@ -124,10 +124,7 @@
  *
  * THE RUNTIME ALLOWANCE (disclosed, not hidden): the OS profile carries the
  * effective lane PLUS a small, closed runtime set — the system executable /
- * loader directories and the program's own directory — because a child cannot
- * exec or load without them. It is the same allowance the governed
- * `search-background` rows already ship (`SYSTEM_RX(...)` in
- * `packages/tools/search-family/src/glob-backend.mjs`), and it is an OS-level
+ * loader directories and the program file. This is an OS-level
  * grant OUTSIDE the read lane: it is why layer 1 (admission) is load-bearing
  * for grep/glob rather than decorative.
  *
@@ -1206,11 +1203,13 @@ export function confinedSpawnAllowPaths(profile: readonly AllowPathEntry[], prog
     const prior = byPath.get(entry.path)
     byPath.set(entry.path, prior === undefined ? entry : { path: entry.path, accessBits: { ...prior.accessBits, ...entry.accessBits } })
   }
-  const programDir = dirname(program)
-  const priorProgram = byPath.get(programDir)
-  byPath.set(programDir, priorProgram === undefined
-    ? { path: programDir, accessBits: { execute: true, readFile: true, readDir: true } }
-    : { path: programDir, accessBits: { execute: true, readFile: true, readDir: true, ...priorProgram.accessBits } })
+  // The base runtime already supplies the system binaries (including
+  // /bin/sh symlinks). Other executables receive a file grant only.
+  const inRuntime = ['/bin/', '/usr/', '/lib/', '/lib64/'].some(prefix => program.startsWith(prefix))
+  if (!inRuntime) {
+    const prior = byPath.get(program)
+    byPath.set(program, { path: program, accessBits: { ...prior?.accessBits, execute: true, readFile: true } })
+  }
   return [...byPath.values()]
 }
 
@@ -1414,9 +1413,7 @@ function assertSpawnSpec(spec: ConfinedSpawnSpec): void {
     throw new ConfinedSubprocessRefusal('SUBPROCESS_PROGRAM_NOT_ABSOLUTE', 'argv must be a non-empty array whose [0] is the program')
   }
   if (!isAbsolute(program)) {
-    // The runtime allowance is granted on the program's OWN directory, so the
-    // program must name that directory unambiguously. A bare PATH name would
-    // make the grant a PATH-wide one — refused instead of widened.
+    // The executable grant must identify one absolute file.
     throw new ConfinedSubprocessRefusal(
       'SUBPROCESS_PROGRAM_NOT_ABSOLUTE',
       `argv[0] must be an absolute executable path; ${JSON.stringify(program)} would make the executable allowance a PATH-wide grant`,

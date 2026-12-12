@@ -124,10 +124,7 @@
  *
  * THE RUNTIME ALLOWANCE (disclosed, not hidden): the OS profile carries the
  * effective lane PLUS a small, closed runtime set — the system executable /
- * loader directories and the program's own directory — because a child cannot
- * exec or load without them. It is the same allowance the governed
- * `search-background` rows already ship (`SYSTEM_RX(...)` in
- * `packages/tools/search-family/src/glob-backend.mjs`), and it is an OS-level
+ * loader directories and the program file. This is an OS-level
  * grant OUTSIDE the read lane: it is why layer 1 (admission) is load-bearing
  * for grep/glob rather than decorative.
  *

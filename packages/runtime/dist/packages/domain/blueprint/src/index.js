@@ -39,6 +39,6 @@ export { blueprintNotFound, compareBlueprintRevisions, createBlueprintCatalog, c
 // `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS` carries 5, so the production entry
 // runs it. (The drill is not merged; rollback = dropping 5 from that array.)
 export { BLUEPRINT_V5_LEADER_EXCEPTION_FIELDS, BLUEPRINT_V5_ORDINARY_DEFAULTS, BLUEPRINT_V5_ORDINARY_TOOL_APPROVAL_FIELDS, BLUEPRINT_V5_REVIEW_ROUTING_FAMILY, BLUEPRINT_V5_REVIEW_ROUTING_FIELDS, BLUEPRINT_V5_SCHEMA_VERSION, BLUEPRINT_V5_TOOL_COORDINATE_FIELDS, BLUEPRINT_V5_TOP_LEVEL_FIELDS, BLUEPRINT_V5_WHEN_OFFICER_UNAVAILABLE, parseBlueprintV5, toHashableBlueprintV5, validateBlueprintV5Document, } from './blueprint-v5.js';
-export { BLUEPRINT_V6_SCHEMA_VERSION, BLUEPRINT_V6_TOP_LEVEL_FIELDS, toHashableBlueprintV6, validateBlueprintV6Document, } from './blueprint-v6.js';
+export { BLUEPRINT_V6_SCHEMA_VERSION, BLUEPRINT_V6_TOP_LEVEL_FIELDS, memberDeniesBinding, toHashableBlueprintV6, validateBlueprintV6Document, } from './blueprint-v6.js';
 export { checkSandboxPaths, resolveSandboxBackend, SANDBOX_BACKENDS } from './sandbox-paths.js';
 //# sourceMappingURL=index.js.map

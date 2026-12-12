@@ -17,3 +17,9 @@ it.each(['landlock', 'bwrap'] as const)('confines both axes and only promotes th
   expect(argv(base)).toEqual(raw)
   expect(JSON.parse(preparePtyCommand(['/bin/bash'], '/work', base, backend, {...deployment, mode:'read-only'}).at(-2)!).allow).toHaveLength(1)
 })
+
+it('rejects stale approval identities at serialization', () => {
+  const approvedTarget = { path: '/work', kind: 'file' as const, dev: '1', ino: '2', access: 'read' as const }
+  expect(() => preparePtyCommand(['/bin/bash'], '/work', { ...base, approvedTarget }, 'landlock', deployment))
+    .toThrow(/approved target/)
+})

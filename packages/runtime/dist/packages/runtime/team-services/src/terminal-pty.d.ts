@@ -56,7 +56,15 @@ export interface PtyBaseSubprocessSurface {
     }): Promise<unknown>;
 }
 /** The actual bash binding, including its independently restricted network. */
+export interface ApprovedTarget {
+    readonly path: string;
+    readonly kind: 'file' | 'directory';
+    readonly dev: string;
+    readonly ino: string;
+    readonly access: 'read' | 'write';
+}
 export interface PtyCeilingLane {
+    readonly approvedTarget?: ApprovedTarget;
     readonly network?: {
         readonly access: 'allow' | 'deny';
     };
