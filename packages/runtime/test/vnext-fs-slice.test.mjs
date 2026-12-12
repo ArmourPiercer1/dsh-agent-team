@@ -263,6 +263,7 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     })
   }
 
+  const ptyBackendType = 'a5sf-pty'
   let shellModules
   let webFace
   let webModules
@@ -346,7 +347,7 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
             ? {
                 // The PRODUCT path is the governed PTY face (one live shell per Member). The
                 // confined per-send child face is a different seam with a different consumer.
-                terminal: { mode: 'pty', program: '/bin/bash', memberSessionId: 'agent-vnext-slice', backendType: 'a5sf-pty' },
+                terminal: { mode: 'pty', program: '/bin/bash', memberSessionId: 'agent-vnext-slice', backendType: ptyBackendType },
               }
             : {}),
         }),
@@ -373,7 +374,7 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     ]
     if (bash) {
       shellModules = await import(pathToFileURL(resolveHostEntry('@deepseek-ai/dsh-tool-bash-persistent')).href)
-      extra.push({ url: '@deepseek-ai/dsh-tool-bash-persistent', module: shellModules, expectedTools: ['bash'] })
+      extra.push({ url: '@deepseek-ai/dsh-tool-bash-persistent', module: shellModules, expectedTools: ['bash'], config: { backendType: ptyBackendType } })
     }
     const specs = hostNativeSpecs(extra.length === 0 ? [primary] : [primary, ...extra])
     try {

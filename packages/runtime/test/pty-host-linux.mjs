@@ -87,6 +87,12 @@ for (const sandboxBackend of ['landlock', 'bwrap']) {
     return result.text
   }
   try {
+    const stranger = { ...agent }
+    await assert.rejects(invoke('bash', () => terminals.spawn(stranger, { type: 'shell' })), /PTY_BACKEND_UNAVAILABLE/)
+    await assert.rejects(invoke('bash', () => bash.execute({ command: 'echo SHOULD-NOT-RUN' }, {
+      agent: stranger, signal: new globalThis.AbortController().signal,
+    })), /OWNER_NOT_LIVE|not the registered PTY owner/)
+    assert.equal(terminals.list(agent).length, 0)
     await terminals.startResident(agent)
     const first = terminals.list(agent)[0].sessionId
     const out = await run('export STATE=retained; cat public; cat ../secret; echo ok > result')
