@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "b363c6ee9bbbe2872b03619f7fd57c860f84bbc0",
+  "generated_from": "66badf4b8909b228f7f450f1acaa08b2362b19bb",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 403,
+        "files": 402,
         "path": 62,
-        "identifier": 8971,
-        "prose": 510,
-        "occurrences": 9543
+        "identifier": 8970,
+        "prose": 509,
+        "occurrences": 9541
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -996,10 +996,6 @@
           "prose": 1
         },
         "packages/testkit/package.json": {
-          "prose": 1
-        },
-        "packages/testkit/test/a4p7-blueprint-version-clean.test.ts": {
-          "identifier": 1,
           "prose": 1
         },
         "packages/testkit/test/a4p75-composition-smoke-classification.test.ts": {
@@ -2716,11 +2712,11 @@
     },
     "p4t6": {
       "totals": {
-        "files": 119,
-        "path": 36,
-        "identifier": 368,
+        "files": 120,
+        "path": 37,
+        "identifier": 369,
         "prose": 263,
-        "occurrences": 667
+        "occurrences": 669
       },
       "files": {
         "census-art/census-run.txt": {
@@ -3004,6 +3000,10 @@
           "path": 1,
           "identifier": 1,
           "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/pty-sandbox.json": {
+          "path": 1,
+          "identifier": 1
         },
         "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
           "path": 1,
@@ -5991,6 +5991,16 @@
         "vNext"
       ],
       "files": 6
+    },
+    {
+      "date": "2026-12-13",
+      "reason": "PR #906 adds the required packages/testkit/test/p4t6-bookings/ ledger for ten source files with its mandatory p4t6-booking/1 schema identifier. Two vNext references disappeared with the obsolete fixture exceptions.",
+      "occurrences": 2,
+      "entries": 2,
+      "markers": [
+        "p4t6"
+      ],
+      "files": 1
     }
   ]
 }

@@ -27,6 +27,7 @@
  * @module test/a5fl3-kernel-scope-mirror
  */
 import { describe, expect, it } from 'vitest'
+import { BLUEPRINT_V6_SCHEMA_VERSION } from '../../domain/blueprint/src/index.js'
 import {
   AUTHORITY_EFFECT_PRECEDENCE,
   AUTHORITY_MATCHER_KINDS,
@@ -115,14 +116,18 @@ describe('a5fl3 the ceiling reader follows the RUN SET (the flip runtime atom, r
     expect(Object.keys(ctx5?.documents ?? {}).sort()).toEqual(Object.keys(ctx3?.documents ?? {}).sort())
   })
 
+  it('a v6 binding keeps the governed ceiling', async () => {
+    const reader = createAuthorityCeilingReader({ facts: factsFor(BLUEPRINT_V6_SCHEMA_VERSION) as never })
+    const ctx = await reader('team-1', 'member-1', 'leader')
+    expect(ctx?.documents.teamHardEnvelope).toMatchObject({ status: 'declared' })
+  })
+
   it('the arms the flips did NOT move stay put: {1,2} still take the existential skip, a never-defined version still refuses unreadable', async () => {
     for (const retired of [1, 2]) {
       const reader = createAuthorityCeilingReader({ facts: factsFor(retired) as never })
       expect(await reader('team-1', 'member-1', 'leader')).toBeUndefined()
     }
-    // The witness is one past the DEFINED set (6 today): 5 is DEFINED and RUN
-    // since the activation, so it must NOT appear in this list.
-    for (const unknownVersion of [6, 99, undefined]) {
+    for (const unknownVersion of [BLUEPRINT_V6_SCHEMA_VERSION + 1, 99, undefined]) {
       const reader = createAuthorityCeilingReader({ facts: factsFor(unknownVersion) as never })
       const ctx = await reader('team-1', 'member-1', 'leader')
       expect(ctx?.documents.teamHardEnvelope).toMatchObject({ status: 'unavailable' })

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { createServer, type Socket } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sandboxPayload } from '../../sandbox-provider/provider.js'
+import { sandboxPayload } from '../../sandbox-provider/index.js'
 import { compileSandboxPolicy } from '../../team-sandbox/src/profile.js'
 import type { PtyCeilingLane, PtySandboxExecutionPolicy } from './terminal-pty.js'
 
