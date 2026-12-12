@@ -667,6 +667,21 @@ def within(path, root):
     return path == root or path.startswith(root + "/")
 
 
+def check_host_mounts(mounts, mountinfo):
+    """The outer sandbox may bind the workspace itself at the grant root."""
+    outer_seen = False
+    for line in mountinfo:
+        target = (line.split()[4].replace("\\040", " ").replace("\\011", "\t")
+                  .replace("\\012", "\n").replace("\\134", "\\"))
+        # A single enclosing root introduces no second path into the grant.
+        # Still reject nested mounts and aliases across independent roots.
+        if not outer_seen and target in mounts and all(within(path, target) for path in mounts):
+            outer_seen = True
+            continue
+        if any(within(target, root) for root in mounts):
+            raise ValueError(f"host mount overlapping data grant: {target}")
+
+
 def open_target(path, expected=None, *, masked=False, runtime_program=False):
     """Bind classification and grant to ONE file description. Reject aliases."""
     if not path.startswith("/") or path.startswith("//") or path == "/" or os.path.normpath(path) != path:
@@ -856,13 +871,8 @@ def bwrap_exec(pol, report_fd, terminal):
         os.set_inheritable(anchor, True)
         pol["protected"][path] = anchor
         mounts[path] = (fd, False)
-    # Nested host mounts provide a second entry into a tree, including aliases
-    # outside the lexical mask. Refuse them rather than enumerating siblings.
     with open("/proc/self/mountinfo") as f:
-        for line in f:
-            target = line.split()[4].replace("\\040", " ").replace("\\134", "\\")
-            if any(within(target, root) for root in mounts):
-                raise ValueError(f"host mount overlapping data grant: {target}")
+        check_host_mounts(mounts, f)
     pol["mounted"] = {}
     for path in sorted(mounts, key=len):
         fd, writable = mounts[path]

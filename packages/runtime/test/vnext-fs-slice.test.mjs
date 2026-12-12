@@ -167,6 +167,10 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     id: 'agent-vnext-slice',
     session: {
       header: { cwd: inside },
+      // The host resolves shell sandbox overrides from the session log before opening a PTY.
+      seq: 0,
+      inheritedEventCount: 0,
+      snapshotEvents: () => [],
       requestHeader: () => ({ config: { provider: 'mock-provider', model: 'mock-model' } }),
     },
     options: {},

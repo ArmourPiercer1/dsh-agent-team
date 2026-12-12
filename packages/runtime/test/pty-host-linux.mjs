@@ -5,6 +5,8 @@ import console from 'node:console'
 import { setTimeout as pause } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs'
+import SessionProjection from '@deepseek-ai/dsh-session-projection'
+import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import { Context } from '@deepseek-ai/cordis'
 import LocalSandboxProvider from '@deepseek-ai/dsh-sandbox-local'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
@@ -27,7 +29,8 @@ for (const sandboxBackend of ['landlock', 'bwrap']) {
   await root.plugin(LocalSubprocessRuntime)
   await root.plugin(LocalSandboxProvider, { runnerCommand: [], runnerFailureSignatures: [], probeTimeoutMs: 5000 })
   const noop = () => () => {}
-  const agent = { id: 's', session: { id: 's', header: { cwd: ws } }, ctx: { effect: noop, on: noop } }
+  const session = { id: 's', header: { cwd: ws }, seq: 0, inheritedEventCount: 0, snapshotEvents: () => [] }
+  const agent = { id: 's', session, ctx: { effect: noop, on: noop } }
   root.provide('agents', { get: id => id === agent.id ? agent : undefined })
   const scope = root.isolate('terminals', Symbol('linux-test'))
   const backendType = 'governed-shell-test'
@@ -47,11 +50,14 @@ for (const sandboxBackend of ['landlock', 'bwrap']) {
   const invoke = (name, body) => runWithToolExecution(
     bindToolExecution(binder, binding, name, 'call-' + ++sequence, name === 'bash', () => binding), body)
   const base = { mode: process.argv.includes('--host-fence') ? 'workspace-write' : 'danger-full-access', workspaceRoot: tmp }
+  const sessionPolicy = process.argv.includes('--session-policy')
+  await root.plugin(SessionProjection)
+  await root.plugin(SandboxPolicyService, sessionPolicy ? { ...base, mode: 'workspace-write' } : base)
   const face = createGovernedPtyTerminalFace({
     memberIdentity: 'm', memberSessionId: 's', policyRevision: 'r',
     processAuthority: { authorization: 'allow', executionBoundary: 'confined-subprocess' },
     program: '/bin/bash', backendType, sandboxBackend, effective, toolPolicies,
-    sandboxPolicy: { defaultMode: base.mode, workspaceRoot: ws, resolve: () => base },
+    sandboxPolicy: sessionPolicy ? root.get('sandboxPolicy') : { defaultMode: base.mode, workspaceRoot: ws, resolve: () => base },
     baseSubprocess: root.get('subprocess'), sandboxProvider: () => root.get('sandbox'),
   })
   const fiber = await scope.plugin(face, {})
@@ -101,10 +107,13 @@ for (const sandboxBackend of ['landlock', 'bwrap']) {
     assert.ok(existsSync(ws + '/result'))
     assert.match(await run('echo "$STATE"'), /retained/)
     assert.equal(terminals.list(agent)[0].sessionId, first)
-    assert.match(await ask('cat secret', tmp + '/secret', 'read'), /FORBIDDEN_MARK/)
-    await ask('echo scoped > output; echo denied > sibling || true', tmp + '/output', 'write')
-    assert.equal(existsSync(tmp + '/sibling'), false)
-    assert.equal(readFileSync(tmp + '/output', 'utf8').trim(), 'scoped')
+    // A session's host workspace excludes both sibling grants. The wider fixture tests approved access.
+    if (!sessionPolicy) {
+      assert.match(await ask('cat secret', tmp + '/secret', 'read'), /FORBIDDEN_MARK/)
+      await ask('echo scoped > output; echo denied > sibling || true', tmp + '/output', 'write')
+      assert.equal(existsSync(tmp + '/sibling'), false)
+      assert.equal(readFileSync(tmp + '/output', 'utf8').trim(), 'scoped')
+    }
     assert.doesNotMatch(await run('cat ../secret'), /FORBIDDEN_MARK/)
     await run("setsid /bin/sh -c 'echo started > active; while [ ! -e trigger ]; do sleep 0.05; done; sleep 1; echo stale > detached' &")
     for (let i = 0; i < 40 && !existsSync(ws + '/active'); i++) await pause(50)
@@ -123,7 +132,7 @@ for (const sandboxBackend of ['landlock', 'bwrap']) {
     assert.ok(!existsSync(ws + '/stale'))
     await pause(1300)
     assert.ok(!existsSync(ws + '/detached'), 'a detached command survived revocation')
-    console.log(sandboxBackend, 'native persistent Bash, task isolation and rotation passed')
+    console.log(sandboxBackend, sessionPolicy ? 'host workspace mount and rotation passed' : 'native persistent Bash, task isolation and rotation passed')
   } finally {
     await registry.disposeAll()
     await terminals.disposeAll()

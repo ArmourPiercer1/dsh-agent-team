@@ -54,3 +54,9 @@
 [首次检查](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49015808803/job/150765653373)和[同提交复测](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49015808803/job/150775234036)每次两轮普查均执行 7,847 项，全部通过。随后 SLICE-33 在检查所有者之前因终端类型不匹配而失败。已暂停打标签并退回草稿。
 
 夹具给终端登记了专用名称，Bash 仍请求缺省的 shell。现在两端引用同一名称，保留原有的身份拒绝断言。Linux 原生终端测试另行检查错误后端、同名但未登记的所有者分别被拒绝，且未打开会话。两个后端在宿主外层约束下均通过。
+
+## 宿主会话策略与外层挂载
+
+[首次检查](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49023072659/job/150789192967)和[同提交复测](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49023072659/job/150797673698)均通过两轮普查，随后 SLICE-33 报会话缺少事件快照。已退回草稿。用 DSH 0.2.0-rc.2 的 session-projection 和 sandbox-policy 公开包复现。空会话现提供零序号、零继承事件及空快照，保留所有者拒绝断言。
+
+增加 `node pty-host-linux.mjs --session-policy`。实测发现宿主将工作区本身挂载为外层沙箱根时，bwrap 会误拒绝。现在仅接受一条与授权根完全重合、覆盖全部显式挂载的外层记录。嵌套挂载、同根重复记录及跨独立根的重叠仍被拒绝。12 项启动器测试通过。两种后端都通过真实会话策略下的启动、所有者拒绝、读写限制和换代。单次授权的目标在该宿主工作区之外，使用前两种模式验证。

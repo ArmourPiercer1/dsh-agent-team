@@ -274,6 +274,21 @@ class LaunchTests(unittest.TestCase):
         self.assertIn(b"changed", result.read_bytes())
         self.assertEqual(os.waitstatus_to_exitcode(status), 125)
 
+    def test_outer_workspace_mount_does_not_authorize_nested_or_sibling_mounts(self):
+        check = runpy.run_path(LAUNCH[-1])["check_host_mounts"]
+        root = "/team work"
+        outer = "1 0 0:1 / /team\\040work rw"
+        nested = "2 1 0:1 / /team\\040work/alias rw"
+        check([root, root + "/readonly"], [outer])
+        with self.assertRaisesRegex(ValueError, "host mount overlapping"):
+            check([root], [outer, outer])
+        with self.assertRaisesRegex(ValueError, "host mount overlapping"):
+            check([root], [outer, nested])
+        with self.assertRaisesRegex(ValueError, "host mount overlapping"):
+            check([root, root + "/alias"], [outer, nested])
+        with self.assertRaisesRegex(ValueError, "host mount overlapping"):
+            check([root, "/elsewhere"], [outer])
+
     def test_partial_mount_permissions_refused(self):
         for bits in ({"read_file": True}, {**READ, "write_file": True, "truncate": True}):
             policy = dict(backend="bwrap", allow=[grant(self.work, bits)])
