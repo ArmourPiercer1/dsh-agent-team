@@ -30,7 +30,7 @@ for (const sandboxBackend of ['landlock', 'bwrap']) {
   const agent = { id: 's', session: { id: 's', header: { cwd: ws } }, ctx: { effect: noop, on: noop } }
   root.provide('agents', { get: id => id === agent.id ? agent : undefined })
   const scope = root.isolate('terminals', Symbol('linux-test'))
-  const backendType = 'a5sf-governed-shell'
+  const backendType = 'governed-shell-test'
   const effective = { memberIdentity: 'm', read: lane(ws), write: lane(ws), network: { access: 'deny' } }
   effective.read.ask = [tmp + '/secret']
   effective.write.ask = [tmp + '/output']

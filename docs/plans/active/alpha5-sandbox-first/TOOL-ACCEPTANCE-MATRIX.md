@@ -1298,6 +1298,6 @@ read-before-write 契约**拒掉，该拒绝属于原生工具、**不属于** T
 
 | 工具 | 验收行为 | 证据 |
 | --- | --- | --- |
-| 受控文件操作、grep、glob | 并发调用按各自绑定取权限。搜索子进程继承发起工具的范围 | `packages/runtime/test/a5sf-tool-execution.test.ts`、`packages/runtime/test/a5sf-bl16-grep-realm.test.ts` |
+| 受控文件操作、grep、glob | 并发调用按各自绑定取权限。搜索子进程继承发起工具的范围 | [执行证据](../../../../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md) 中的原生搜索套件 |
 | bash | 常驻终端实际读写、复用、撤权后旧会话及脱离作业回收 | `packages/runtime/test/pty-host-linux.mjs` |
 | team_shell_ask | 取代旧名。独立任务读取和原地修改文件，拒绝相邻文件写入和重复批准 | 同上。审批权威使用测试替身，未作发布验收 |

@@ -87,7 +87,7 @@ import {
 } from '../team-services/src/product-assembly.js'
 import { PERMISSION_LIFECYCLE_ERROR_CODES } from '../permission-lifecycle/types.js'
 import { createS6RemotePorts, createS6RemoteDispatcher } from '../src/plugin/s6-remote.js'
-import { parseBlueprint } from '../../domain/blueprint/src/index.js'
+import { BLUEPRINT_V4_SCHEMA_VERSION, parseBlueprint } from '../../domain/blueprint/src/index.js'
 import { REMOTE_CONTRACT_VERSION_V7 } from '../../remote/src/index.js'
 import { createAgentBindings as createStubBindings } from './p8s5a-stub-glue.mjs'
 import { stubGlueUrl } from './p8s5a-artifacts.mjs'
@@ -939,7 +939,7 @@ function glueBlueprintSource(targetKey: string): string {
   const workspace = dirname(targetKey)
   return [
     '---',
-    'schemaVersion: 4',
+    `schemaVersion: ${String(BLUEPRINT_V4_SCHEMA_VERSION)}`,
     'blueprintId: team.a3p4e3',
     'revision: "1"',
     'leader:',

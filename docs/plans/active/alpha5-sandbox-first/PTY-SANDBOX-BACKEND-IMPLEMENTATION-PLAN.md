@@ -58,7 +58,7 @@
 
 只写验收涵盖已有及新建普通文件的内容、目录枚举和读写方式同时打开。独立判定允许哪些创建、删除、改名和截断操作。仅靠只写无法承诺隐藏元数据、禁止覆盖或只准追加。禁止修改宿主文件权限来模拟隔离。AppArmor 和 SELinux 可作为后续受管部署的候选，本轮不增加宿主策略安装和标签管理。
 
-历史证据见 [Landlock OS 试验](../../../../dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md)、[WRITEONLY 实验接收记录](../../memo/alpha5-sandbox-first-20261101/POC-PLAN.md) 和 [PTY 和挂载后端调查](../../memo/blueprint-v6-20261210/02-EXECUTION-PLANE.md#7-沙箱后端适配)。WRITEONLY 的内核 15 项和宿主 13 项只验证固定目录与文件权限下的样本。本轮 Linux 验证记录见 [执行证据](../../../../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。
+历史证据见 [WRITEONLY 实验接收记录](../../memo/alpha5-sandbox-first-20261101/POC-PLAN.md) 和 [PTY 和挂载后端调查](../../memo/blueprint-v6-20261210/02-EXECUTION-PLANE.md#7-沙箱后端适配)。WRITEONLY 的内核 15 项和宿主 13 项只验证固定目录与文件权限下的样本。本轮 Linux 验证记录见 [执行证据](../../../../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。
 
 ## PR 顺序与文件责任
 
@@ -75,19 +75,19 @@
 
 负责 `packages/runtime/team-sandbox/src/profile.ts`、`packages/runtime/team-sandbox/src/runner.ts` 和 `packages/runtime/sandbox-provider/`。既有 `EffectiveIoPolicy` 继续承载成员、工具、读写规则、网络与审批结果。新增内部入口 `compileSandboxPolicy(effective)`，保留后端无关的授权与排除集合。adapter 仅提供规则相容性检查、环境探测和启动准备。由现有 runner 使用静态映射选中后端，沿用现有子进程句柄、审计和取消接口。
 
-- [ ] 在 `src/plugin/vnext/admission-port.mjs` 的受信执行入口，将普通和已批准调用都绑定至本次执行。复用 `member-io-policy/src/invocation.ts` 的身份与失效规则。仅缓存 `compileEffectiveIo` 结果中与调用无关的部分。用调用作用域传递受信绑定，禁止从参数、程序名或观测日志推断权限。结束后关闭作用域，延迟回调、身份缺失、版本过期和执行链不匹配均拒绝。兼容无专门限制的既有工具，只有明确由准入确认适用成员上界时才使用该上界。
-- [ ] 在 `a5sf-governed-realm.mjs`、`team-services/src/install.ts`、`fs.ts` 和 `subprocess.ts` 用按调用选择的策略替换跨工具共用的 `shellLane`。原生 `grep` 按文件读取准入，其内部的 `rg` 仍须消费 `grep` 的权限。保留原生工具定义与共享服务。PTY 切换前保持原有保护，无法区分的绑定须拒绝。PR 2 完成后删除旧合并逻辑。
+- [ ] 在 `admission-port.mjs` 的受信执行入口，将普通和已批准调用都绑定至本次执行。复用 `member-io-policy/src/invocation.ts` 的身份与失效规则。仅缓存 `compileEffectiveIo` 结果中与调用无关的部分。用调用作用域传递受信绑定，禁止从参数、程序名或观测日志推断权限。结束后关闭作用域，延迟回调、身份缺失、版本过期和执行链不匹配均拒绝。兼容无专门限制的既有工具，只有明确由准入确认适用成员上界时才使用该上界。
+- [ ] 在 成员运行环境装配入口、`team-services/src/install.ts`、`fs.ts` 和 `subprocess.ts` 用按调用选择的策略替换跨工具共用的 `shellLane`。原生 `grep` 按文件读取准入，其内部的 `rg` 仍须消费 `grep` 的权限。保留原生工具定义与共享服务。PTY 切换前保持原有保护，无法区分的绑定须拒绝。PR 2 完成后删除旧合并逻辑。
 
-- [ ] 在 `a5sf-os-runner.test.ts` 与既有 provider 套件钉住目录级读写、已有文件读写、同目录兄弟拒绝、无权限与无限制的区别、祖先允许加子树禁止、规则安装故障和 ABI 不足。真实文件测试需证明目标权限生效，目录位错误不能被当成成功。
+- [ ] 在 受限进程运行器测试 与既有 provider 套件钉住目录级读写、已有文件读写、同目录兄弟拒绝、无权限与无限制的区别、祖先允许加子树禁止、规则安装故障和 ABI 不足。真实文件测试需证明目标权限生效，目录位错误不能被当成成功。
 - [ ] 将 Landlock 专有的权限位、嵌套排除拒绝、ABI 要求和安装检查归到 Landlock adapter。启动时验证目标类型与路径绑定，检查规则安装结果。批准一个已有文件不能被解释成可访问其父目录或后来替换到该位置的目录。
 - [ ] 先通过真实 Linux subprocess 的前后对照，再复跑原生 `grep`、`glob` 的输出、取消和拒绝用例。确认蓝图和执行注册行为可以随本 PR 独立合并。
 
 ### PR 2　两个后端共用 PTY 生命周期，接通 Landlock
 
-负责 `packages/runtime/team-services/src/terminal-pty.ts`、`install.ts`、`shell-task.ts`、`mount.ts`、`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs` 和 Landlock 启动器的 PTY 入口。PR 1 的 adapter 负责准备策略。保留原生工具定义、`TerminalSessionService` 和 `spawnTerminal` 交互。通过公开的终端后端注册与启动入口给真实 PTY 启动受限 shell。
+负责 `packages/runtime/team-services/src/terminal-pty.ts`、`install.ts`、`shell-task.ts`、`mount.ts`、成员运行环境装配入口 和 Landlock 启动器的 PTY 入口。PR 1 的 adapter 负责准备策略。保留原生工具定义、`TerminalSessionService` 和 `spawnTerminal` 交互。通过公开的终端后端注册与启动入口给真实 PTY 启动受限 shell。
 
 - [ ] 采用 PR 0 验证过的公开入口。成员启动时拉起常驻终端，首次调用复用已就绪会话。持久与临时终端统一调用所选 adapter，生命周期管理仅维护启动、收发、停止和回收，不解释挂载参数或内核权限位。
-- [ ] 以常驻 PTY、批准任务和撤权分别写真实宿主红臂。复用 `a5sf-pty-contract.test.mjs` 和 `a5sf-shell-task-live`。验收基础权限内外的读取、仅写、单文件与多目录，以及同策略下的交互、信号、窗口调整和后台作业。用同一成员的两条不同工具绑定验证策略不会被折叠成跨工具交集。
+- [ ] 以常驻 PTY、批准任务和撤权分别写真实宿主红臂。复用 原生终端契约和任务终端实测环境。验收基础权限内外的读取、仅写、单文件与多目录，以及同策略下的交互、信号、窗口调整和后台作业。用同一成员的两条不同工具绑定验证策略不会被折叠成跨工具交集。
 - [ ] 用成员实例、实际工具绑定和有效策略标识常驻域。接入现有耐久权限权威的变更点与成员重挂路径，按已提交的新权限重新求值。当前 overlay 代际表示调用级拒绝的变化，本身没有新的 OS 路径上界。现有调用撤权必须触发受影响域回收。对改变 OS 范围的持久修改，接通经过现有信封及控制链授权的有效 I/O 更新，持久化范围后再重编译；任何仅改变调用准入的记录仍按原效果解释。两种变化都要用真实授权入口验收，不能用测试直接注入 revision 代替。若目标修改在现有权限语法中不可表达，单列需要裁决的最小补充契约，并将该变更场景留在未通过项。
 - [ ] 权限换代时先封住旧域的新发送，再回收旧权限下的进程并等待归零，最后开新域。撤销影响到在途的临时任务时也回收该任务域。范围变化后不恢复命令、环境或后台作业。
 - [ ] 沿用 `team_request_control` 与 `team_shell_ask`。验证授权指纹、成员、工具、批准轴和范围、当前代际，消费一次后派发给独立 PTY。任务策略以当前有效 `allow` 加该次合法 `ask` 结果编译，保留硬上界、显式拒绝和另一权限轴。批准一条命令的执行不隐含扩大文件范围。任务完成、超时、取消和撤权均确认整域回收，后台后代仍存活时不能报清理完成。

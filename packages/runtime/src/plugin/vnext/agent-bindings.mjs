@@ -1834,7 +1834,7 @@ export function createAgentBindings(deps) {
             }
             return service.guardOperation(scope)
           }
-        const a5sfRealm = await mountMemberA5sfRealm({
+        const mountedMemberRealm = await mountMemberA5sfRealm({
           ...(shellTaskHost === undefined ? {} : { shellTaskHost }),
           ...(shellTaskAuthority === undefined ? {} : { shellTaskAuthority }),
           root: agentCtx,
@@ -1856,8 +1856,8 @@ export function createAgentBindings(deps) {
             bindPath,
           },
         })
-        a5sfMountedRealm = a5sfRealm
-        if (a5sfRealm !== undefined) {
+        a5sfMountedRealm = mountedMemberRealm
+        if (mountedMemberRealm !== undefined) {
           // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the registry exists at
           // install time, but the runtime Agent a task PTY spawns as does NOT.
           // Bind it here, where the live Agent is in hand, before any work can run
@@ -1870,21 +1870,21 @@ export function createAgentBindings(deps) {
           // When the row declares no native module set, the default mount owns the confinement of
           // the preset's own native tools. A row that DOES declare a set keeps its configured mount
           // (the pre-shape-A behaviour) — the default never stacks a second mount on top.
-          const compiled = compiledAnswerOfRealm(a5sfRealm)
+          const compiled = compiledAnswerOfRealm(mountedMemberRealm)
           if (
             compiled !== undefined &&
             (a5sfRowConfig.nativeToolModules === undefined || a5sfRowConfig.nativeToolModules.length === 0)
           ) {
-            governedDefaultRealm = a5sfRealm
+            governedDefaultRealm = mountedMemberRealm
           }
-          const disposeRealm = createA5sfRealmRowDisposer(a5sfRealm, (error) => {
+          const disposeRealm = createA5sfRealmRowDisposer(mountedMemberRealm, (error) => {
             observations.push(`a5sf: realm dispose failed: ${error instanceof Error ? error.message : String(error)}`)
           })
           // ONE registration. It used to be pushed here AND into toolDisposers, which started the
           // realm disposal in the tool-disposer pass - before the native-mount tombstone was awaited -
           // contradicting the ordering the comment in close() promises.
           a5sfRealmDisposers.push(disposeRealm)
-          const terminals = a5sfRealm.installation?.members?.[0]?.faces?.terminals
+          const terminals = mountedMemberRealm.installation?.members?.[0]?.faces?.terminals
           if (runtimeAgent && typeof terminals?.startResident === 'function') {
             if (permissionOverlay) {
               const identity = { teamSessionId: teamRoot, memberInstanceId: instanceId }
@@ -1903,7 +1903,7 @@ export function createAgentBindings(deps) {
                   })
                 } catch (error) {
                   // The mutation is durable. The failed replacement remains fenced.
-                  observations.push(`a5sf: terminal disabled after permission change: ${String(error)}`)
+                  observations.push(`terminal disabled after permission change: ${String(error)}`)
                 }
               }
               toolDisposers.push(observeTerminalPermissions(permissionOverlay, identity, rotate))
@@ -1940,9 +1940,9 @@ export function createAgentBindings(deps) {
           // and does not itself hold admission, facts, settlement or the mount's lifecycle.
           await installMemberExecution({
             agentCtx,
-            realm: a5sfRealm,
-            compiledAnswer: compiledAnswerOfRealm(a5sfRealm),
-            resolveCompiledAnswer: () => compiledAnswerOfRealm(a5sfRealm),
+            realm: mountedMemberRealm,
+            compiledAnswer: compiledAnswerOfRealm(mountedMemberRealm),
+            resolveCompiledAnswer: () => compiledAnswerOfRealm(mountedMemberRealm),
             config,
             sessionId,
             instanceId,

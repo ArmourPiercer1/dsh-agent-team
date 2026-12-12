@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "5cc68f7d8f82724ed23d429535c4c642894f458e",
+  "generated_from": "b771b35097babafe503d97f17b6238479075d2d2",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 404,
+        "files": 403,
         "path": 62,
-        "identifier": 8975,
+        "identifier": 8971,
         "prose": 510,
-        "occurrences": 9547
+        "occurrences": 9543
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -105,9 +105,6 @@
         "dev/engineering/design-code-gap-register.md": {
           "identifier": 1
         },
-        "docs/BLUEPRINT-VERSIONS.md": {
-          "identifier": 3
-        },
         "docs/CONVENTIONS.md": {
           "identifier": 12
         },
@@ -193,7 +190,7 @@
           "identifier": 3
         },
         "docs/design/25-single-call-permission.md": {
-          "identifier": 14
+          "identifier": 13
         },
         "docs/design/26-lifecycle-and-control.md": {
           "identifier": 31
@@ -1332,9 +1329,9 @@
       "totals": {
         "files": 390,
         "path": 154,
-        "identifier": 7406,
+        "identifier": 7390,
         "prose": 196,
-        "occurrences": 7756
+        "occurrences": 7740
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1480,7 +1477,7 @@
           "identifier": 13
         },
         "docs/design/27-execution-plane.md": {
-          "identifier": 43
+          "identifier": 38
         },
         "docs/design/30-host-seams.md": {
           "identifier": 13
@@ -1729,7 +1726,7 @@
           "prose": 2
         },
         "packages/runtime/src/plugin/vnext/agent-bindings.mjs": {
-          "identifier": 51,
+          "identifier": 43,
           "prose": 1
         },
         "packages/runtime/src/plugin/vnext/realm-lane.mjs": {
@@ -1758,13 +1755,13 @@
           "prose": 2
         },
         "packages/runtime/team-services/src/product-assembly.ts": {
-          "identifier": 119
+          "identifier": 118
         },
         "packages/runtime/team-services/src/subprocess.ts": {
           "identifier": 4
         },
         "packages/runtime/team-services/src/terminal-pty.ts": {
-          "identifier": 4,
+          "identifier": 2,
           "prose": 1
         },
         "packages/runtime/team-services/src/terminal.ts": {
@@ -4595,16 +4592,13 @@
     },
     "RNNN": {
       "totals": {
-        "files": 110,
+        "files": 109,
         "path": 16,
-        "identifier": 1485,
+        "identifier": 1484,
         "prose": 0,
-        "occurrences": 1501
+        "occurrences": 1500
       },
       "files": {
-        ".agents/skills/team-blueprint-authoring/SKILL.md": {
-          "identifier": 1
-        },
         ".agents/skills/team-leader-operations/SKILL.md": {
           "identifier": 2
         },
@@ -4951,11 +4945,11 @@
     },
     "round nnn": {
       "totals": {
-        "files": 185,
+        "files": 184,
         "path": 40,
-        "identifier": 527,
+        "identifier": 526,
         "prose": 0,
-        "occurrences": 567
+        "occurrences": 566
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -4987,9 +4981,6 @@
         },
         "dev/ci/evidence-verbatim-grandfather.json": {
           "identifier": 8
-        },
-        "docs/BLUEPRINT-VERSIONS.md": {
-          "identifier": 1
         },
         "docs/CONVENTIONS.md": {
           "identifier": 1
