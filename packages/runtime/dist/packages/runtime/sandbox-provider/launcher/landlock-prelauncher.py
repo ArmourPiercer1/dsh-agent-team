@@ -667,7 +667,7 @@ def within(path, root):
     return path == root or path.startswith(root + "/")
 
 
-def open_target(path, expected=None, *, masked=False):
+def open_target(path, expected=None, *, masked=False, runtime_program=False):
     """Bind classification and grant to ONE file description. Reject aliases."""
     if not path.startswith("/") or path.startswith("//") or path == "/" or os.path.normpath(path) != path:
         raise ValueError(f"not a canonical absolute grant: {path}")
@@ -680,7 +680,10 @@ def open_target(path, expected=None, *, masked=False):
     kind = "directory" if stat.S_ISDIR(s.st_mode) else "file" if stat.S_ISREG(s.st_mode) else None
     actual = {"kind": kind, "dev": str(s.st_dev), "ino": str(s.st_ino)}
     # bwrap's --ro-bind-data masks are anonymous files with no hard links.
-    if not kind or (kind == "file" and s.st_nlink != (0 if masked else 1)):
+    # A package store may share the actual executable. Only the exact
+    # read/execute grant for argv[0] qualifies, never a data or mask rule.
+    packaged = runtime_program and kind == "file" and (s.st_mode & 0o111) != 0 and s.st_nlink > 0
+    if not kind or (kind == "file" and not packaged and s.st_nlink != (0 if masked else 1)):
         raise ValueError(f"unsupported type or hard link: {path}")
     if expected and any(k in expected and str(expected[k]) != v for k, v in actual.items()):
         raise ValueError(f"sandbox target changed: {path}")
@@ -707,7 +710,13 @@ def checked_entries(pol):
                 raise ValueError(f"runtime paths cannot receive data writes: {path}")
             if path in SYSTEM_LINKS or path == "/usr":
                 continue  # materialized with the trusted runtime below
-        fd, actual = open_target(path, entry)
+        program = (path == pol["argv"][0] and entry.get("kind") == "file"
+                   and "dev" in entry and "ino" in entry
+                   and {k for k, v in entry["bits"].items() if v} == {"execute", "read_file"}
+                   and not any(within(path, other["path"]) and other["bits"].get("write_file")
+                               for other in pol["allow"]))
+        entry["runtime_program"] = program
+        fd, actual = open_target(path, entry, runtime_program=program)
         entry.update(actual)
         yield entry, fd, access_mask(entry)
 
@@ -804,6 +813,7 @@ def bwrap_exec(pol, report_fd, terminal):
     writes = [e["path"] for e, _, m in entries if m & FS["WRITE_FILE"]]
     if any(not any(within(w, r) for r in reads) for w in writes) and not pol.get("require_landlock"):
         raise ValueError("write-only mounts require Landlock")
+    programs = {e["path"] for e, _, _ in entries if e["runtime_program"]}
     mounts = {}
     identities = set()
     for entry, fd, mask in entries:
@@ -857,7 +867,8 @@ def bwrap_exec(pol, report_fd, terminal):
     for path in sorted(mounts, key=len):
         fd, writable = mounts[path]
         s = os.fstat(fd)
-        pol["mounted"][path] = {"dev": str(s.st_dev), "ino": str(s.st_ino), "rw": writable}
+        pol["mounted"][path] = {"dev": str(s.st_dev), "ino": str(s.st_ino), "rw": writable,
+                                "runtime_program": path in programs and not writable}
         os.set_inheritable(fd, True)
         args += ["--bind-fd" if writable else "--ro-bind-fd", str(fd), path]
     pol["hidden"] = {}
@@ -892,7 +903,7 @@ def verify_view(pol):
         reject_link_aliases(fd)
         os.close(fd)
     for path, expected in pol["mounted"].items():
-        fd, _ = open_target(path, expected)
+        fd, _ = open_target(path, expected, runtime_program=expected["runtime_program"])
         if bool(os.fstatvfs(fd).f_flag & os.ST_RDONLY) == expected["rw"]:
             raise ValueError(f"wrong mount access: {path}")
         os.close(fd)

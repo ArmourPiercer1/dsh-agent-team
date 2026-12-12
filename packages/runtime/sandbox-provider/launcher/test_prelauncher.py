@@ -93,6 +93,41 @@ class LaunchTests(unittest.TestCase):
         self.assertTrue(r.stdout, r)
         return json.loads(r.stdout)
 
+    def test_hardlinked_runtime_program_is_not_a_data_grant(self):
+        # pnpm installs the bundled binary as a hard link to its package store.
+        program = self.work / "echo"
+        program.write_bytes(Path("/bin/echo").read_bytes())
+        program.chmod(0o755)
+        os.link(program, self.base / "store-copy")
+        rx = {"read_file": True, "execute": True}
+        for backend in ("landlock", "bwrap"):
+            with self.subTest(backend=backend):
+                policy = dict(backend=backend, allow=[grant(program, rx)])
+                r = self.invoke(policy, [str(program), "PASS"])
+                self.assertEqual(r.get("rc"), 0, r)
+                # An unrelated executable, data grant or any requested write
+                # must still fail before launch, even for this very same inode.
+                for bits, argv in [(rx, ["/bin/true"]), (READ, [str(program)]),
+                                   ({**rx, "write_file": True}, [str(program)])]:
+                    policy["allow"] = [grant(program, bits)]
+                    refused = self.invoke(policy, argv)
+                    self.assertIn("hard link", str(refused), refused)
+                policy["allow"] = [grant(self.work, RW), grant(program, rx)]
+                self.assertIn("hard link", str(self.invoke(policy, [str(program)])))
+                for field in ("dev", "ino", "kind"):
+                    item = grant(program, rx)
+                    item.pop(field)
+                    policy["allow"] = [item]
+                    self.assertIn("hard link", str(self.invoke(policy, [str(program)])))
+                policy["allow"] = [{**grant(program, rx), "ino": "-1"}]
+                self.assertIn("target changed", str(self.invoke(policy, [str(program)])))
+                program.chmod(0o644)
+                try:
+                    policy["allow"] = [grant(program, rx)]
+                    self.assertIn("hard link", str(self.invoke(policy, [str(program)])))
+                finally:
+                    program.chmod(0o755)
+
     def test_exact_file_and_directory(self):
         for backend in ("landlock", "bwrap"):
             with self.subTest(backend=backend):
