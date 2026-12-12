@@ -46,6 +46,7 @@ import type {
   PathRuleSet,
   TrustedMemberIdentity,
 } from '../member-io-policy/src/types.js'
+import { createShellTaskHub } from '../team-services/src/shell-task-hub.js'
 import { installMemberIoProviders, installToolBindingRealm } from '../team-services/src/install.js'
 import { mountA5sfRealm } from '../team-services/src/mount.js'
 import { createInvocationBinder } from '../member-io-policy/src/invocation.js'
@@ -276,6 +277,55 @@ describe('P1-05 per-Member service realm', () => {
     const installed = await setup()
     a = installed.a
     b = installed.b
+  })
+
+  it('keeps Officer and later PTY members on separate shell task registries', async () => {
+    const host = new Context()
+    const hub = createShellTaskHub()
+    await host.plugin(BaseFileSystem, { root: rootDir })
+    const unexpected = () => { throw new Error('mounting a registry must not launch a shell') }
+    host.provide('sandbox', { confine: unexpected } as never)
+    host.provide('sandboxPolicy', { resolve: unexpected } as never)
+    host.provide('subprocess', { spawnTerminal: unexpected } as never)
+    const mount = async (memberInstanceId: string) => {
+      const identity = { ...IDENTITY_A, memberInstanceId }
+      const installation = await installMemberIoProviders({
+        root: host,
+        shellTaskHost: hub,
+        members: [{ identity, policy: { ok: true, value: policyOf(identity, lane([dirA]), lane([dirA])) } }],
+        terminal: { mode: 'pty', program: '/bin/bash', memberSessionId: memberInstanceId },
+      })
+      return installation.members[0]!
+    }
+
+    const officer = await mount('officer')
+    try {
+      const worker = await mount('worker')
+      try {
+        expect(hub.members()).toEqual(['officer', 'worker'])
+        expect(host.get('shellTasks')).toBeUndefined()
+        expect(officer.shellTasks).toBeTruthy()
+        expect(worker.shellTasks).toBeTruthy()
+        expect(officer.shellTasks).not.toBe(worker.shellTasks)
+        expect(officer.ctx.get('shellTasks')).toBe(officer.shellTasks)
+        expect(worker.ctx.get('shellTasks')).toBe(worker.shellTasks)
+      } finally {
+        await worker.dispose()
+      }
+      expect(officer.ctx.get('shellTasks')).toBe(officer.shellTasks)
+      expect(worker.ctx.get('shellTasks')).toBeUndefined()
+      expect(hub.members()).toEqual(['officer'])
+      const replacement = await mount('worker')
+      try {
+        expect(replacement.ctx.get('shellTasks')).toBe(replacement.shellTasks)
+        expect(replacement.shellTasks).not.toBe(worker.shellTasks)
+      } finally {
+        await replacement.dispose()
+      }
+    } finally {
+      await officer.dispose()
+    }
+    expect(hub.members()).toEqual([])
   })
 
   it('installs one Provider instance per Member, none at the root', () => {

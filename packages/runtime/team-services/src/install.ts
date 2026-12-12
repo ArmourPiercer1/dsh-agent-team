@@ -554,9 +554,14 @@ export async function installMemberIoProviders(
     // PD-13: the terminal face nests on the SAME isolated chain (one service
     // per isolate call), so a routed shell module mounted on THIS ctx resolves
     // the confined `terminals` and never the inherited PTY service.
-    const scoped = input.terminal === undefined
+    const withTerminals = input.terminal === undefined
       ? withWeb
       : withWeb.isolate('terminals', Symbol(`member-terminals:${spec.identity.memberInstanceId}`))
+    // Cordis isolates one service per call. A PTY's task registry must not
+    // register on the shared root or inherit another member's approvals.
+    const scoped = ptyTerminalSpec === undefined
+      ? withTerminals
+      : withTerminals.isolate('shellTasks', Symbol(`member-shell-tasks:${spec.identity.memberInstanceId}`))
     const guard = createMemberFsGuard(policy, undefined, input.approvedAskAuthority, input.subprocess?.toolPolicies)
     // DEFAULT PATH = the original guard object (no wrapper, no extra call).
     const observed = input.onGuardConsult === undefined
@@ -641,6 +646,12 @@ export async function installMemberIoProviders(
     let shellTasks: ShellTaskRegistry | undefined
     /** The hub entry THIS install attached (detached on dispose). */
     let detachShellTaskEntry: (() => void) | undefined
+    let unprovideShellTasks: (() => void) | undefined
+    const disposeShellTasks = async () => {
+      detachShellTaskEntry?.()
+      await unprovideShellTasks?.()
+      await shellTasks?.disposeAll()
+    }
     const terminalSubprocess = input.subprocess
     // NATIVE-BASH-PRESERVATION (2026-11-11): the PTY face is a DIFFERENT
     // backend, not a different policy. It needs the BASE subprocess (a PTY
@@ -742,7 +753,7 @@ export async function installMemberIoProviders(
               }
               : {}),
         })
-        scoped.provide('shellTasks', shellTasks as never)
+        unprovideShellTasks = scoped.provide('shellTasks', shellTasks)
         if (input.shellTaskHost !== undefined) {
           // The ADDRESS BOOK entry: the SAME compiled lane the PTY face runs on
           // (`input.subprocess.effective` — the process-class binding's lane — or
@@ -770,6 +781,7 @@ export async function installMemberIoProviders(
           })
         }
       } catch (error) {
+        await disposeShellTasks()
         await disposeTerminal?.()
         await disposeSubprocess?.()
         await disposeMount()
@@ -843,6 +855,8 @@ export async function installMemberIoProviders(
           await fiber.dispose()
         }
       } catch (error) {
+        await disposeShellTasks()
+        await disposeTerminal?.()
         await disposeSubprocess?.()
         await disposeMount()
         await rollback()
@@ -854,6 +868,8 @@ export async function installMemberIoProviders(
       const mountedWeb = scoped.get('web') as ConfinedWebSurface | undefined
       if (mountedWeb === undefined) {
         await disposeWeb?.()
+        await disposeShellTasks()
+        await disposeTerminal?.()
         await disposeSubprocess?.()
         await disposeMount()
         await rollback()
@@ -898,8 +914,7 @@ export async function installMemberIoProviders(
         if (disposed) return
         disposed = true
         INSTALLED.get(root)?.delete(spec.identity.memberInstanceId)
-        if (detachShellTaskEntry !== undefined) detachShellTaskEntry()
-        if (shellTasks !== undefined) await shellTasks.disposeAll()
+        await disposeShellTasks()
         if (disposeWeb !== undefined) await disposeWeb()
         if (disposeTerminal !== undefined) await disposeTerminal()
         if (disposeSubprocess !== undefined) await disposeSubprocess()

@@ -1,0 +1,13 @@
+# 成员终端任务隔离与版本检查
+
+2026-12-13，试用基线 [v0.3.1](https://github.com/ArmourPiercer1/dsh-agent-team/tree/v0.3.1)，分支 `codex/issue-907-shell-tasks`。基线包括尚未合入开发主线的 [PR #906](https://github.com/ArmourPiercer1/dsh-agent-team/pull/906)。本轮以独立工作树准备试用版 v0.3.2。
+
+## [#907](https://github.com/ArmourPiercer1/dsh-agent-team/issues/907) 回归
+
+在同一个真实 Cordis 根上分别安装 Officer 和第二个成员。修复前，第二次安装报 `SERVICE_MOUNT_FAILED`，提示 `shellTasks` 已注册。仅隔离后，退出成员的上下文仍能取到已关闭的服务。补上注销后，测试确认根上没有该服务，两个成员各自取回自己的注册表，成员退出不影响 Officer，同名成员重建会得到新注册表，最终任务中心成员列表为空。
+
+`packages/runtime/test/a5sf-service-install.test.ts`、`shell-task.test.ts`、`pty-launch.test.ts` 共 69 项通过。Windows 的配置副本仅将仓库根切换到当前目录以兼容盘符，保留宿主选择与版本检查。回归测试使用实际服务安装与任务中心，不启动 shell。九包构建和类型检查通过。完整宿主结果以同提交托管检查为准。
+
+## 标签工作流
+
+[上轮版本验收](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49033273332) 在检出前找不到绑定脚本。新断言在原工作流失败。两个任务均只检出触发提交，然后执行原绑定脚本并比对请求和当前提交。异提交请求仍须拒绝。`node --test scripts/version-gate-verify.test.mjs` 24 项通过。

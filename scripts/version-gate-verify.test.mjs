@@ -314,6 +314,16 @@ describe('version-gate head binding (round 127)', () => {
     const { readFileSync } = await import('node:fs')
     const workflow = readFileSync(resolve(ROOT, '.github/workflows/candidate-acceptance.yml'), 'utf8')
     assert.ok(workflow.includes(HEAD_BINDING_SCRIPT), 'the version-gate workflow must execute the binding script, not re-implement the rule in prose')
+    const { parse } = await import('yaml')
+    const { jobs } = parse(workflow)
+    for (const name of ['candidate-acceptance', 'version-gate']) {
+      const { steps } = jobs[name]
+      const checkout = steps.findIndex(step => step.uses?.startsWith('actions/checkout@'))
+      const bind = steps.findIndex(step => step.run?.includes('node ' + HEAD_BINDING_SCRIPT))
+      assert.ok(checkout >= 0 && checkout < bind, name + ' must load the binding script before running it')
+      assert.equal(steps[checkout].with.ref, '${{ github.sha }}', name + ' must only check out the triggering commit')
+      assert.ok(steps[bind].run.includes('--github-sha "$GITHUB_SHA"'))
+    }
     assert.deepEqual(checkVersionGateBinding({ text: workflow }), [])
     assert.deepEqual(checkVersionGateBinding({}), [{ code: 'CI_VERSION_GATE_SHA_BINDING_MISSING', detail: checkVersionGateBinding({})[0].detail }])
   })
