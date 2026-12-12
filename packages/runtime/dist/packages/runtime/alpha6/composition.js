@@ -13,7 +13,7 @@
  *
  * @module @dsh-agent-team/runtime/alpha6/composition
  */
-import { parseBlueprintV5 } from '../../domain/blueprint/src/blueprint-v5.js';
+import { parseBlueprint } from '../../domain/blueprint/src/index.js';
 export const ALPHA6_COMPOSITION_MODES = ['legacy', 'alpha6', 'refused'];
 export const ALPHA6_COMPOSITION_REFUSALS = [
     'blueprint-not-v5',
@@ -28,7 +28,7 @@ export const ALPHA6_COMPOSITION_REFUSALS = [
 export function decideAlpha6Composition(input) {
     if (input.enabled !== true)
         return { mode: 'legacy', reason: 'disabled' };
-    if (input.blueprintDocumentVersion !== 5)
+    if (![5, 6].includes(input.blueprintDocumentVersion))
         return { mode: 'refused', refused: 'blueprint-not-v5' };
     const routing = input.reviewRouting;
     if (routing === undefined || routing.enabled !== true) {
@@ -53,7 +53,7 @@ export function decideAlpha6Composition(input) {
  */
 export function parseAlpha6Routing(source) {
     try {
-        const blueprint = parseBlueprintV5(source);
+        const blueprint = parseBlueprint(source);
         if (blueprint.reviewRouting === undefined)
             return null;
         return { blueprint, routing: blueprint.reviewRouting };

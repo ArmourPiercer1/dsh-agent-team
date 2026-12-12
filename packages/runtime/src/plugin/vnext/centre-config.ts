@@ -13,7 +13,7 @@
 
 import { isAbsolute } from 'node:path'
 
-import { parseBlueprintV5 } from '../../../../domain/blueprint/src/blueprint-v5.js'
+import { parseBlueprint } from '../../../../domain/blueprint/src/index.js'
 import { HOST_SURFACE_REFUSALS } from './host-surface-refusal.mjs'
 
 /** The subset of the row config these rules read. Deliberately structural, not `TeamPluginConfig`. */
@@ -64,8 +64,8 @@ export interface Alpha6EnablementRefusal {
 export function alpha6RoutingAuthored (blueprintSource: unknown): boolean {
   if (typeof blueprintSource !== 'string' || blueprintSource.length === 0) return false
   try {
-    const parsed = parseBlueprintV5(blueprintSource)
-    return parsed.schemaVersion === 5 && parsed.reviewRouting?.enabled === true
+    const parsed = parseBlueprint(blueprintSource)
+    return [5, 6].includes(parsed.schemaVersion) && parsed.reviewRouting?.enabled === true
   } catch {
     return false
   }

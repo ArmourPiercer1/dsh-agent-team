@@ -574,6 +574,10 @@ export async function runWithApprovedAskExecutionScope(receipt, run) {
         state.closed = true;
     }
 }
+/** An ordinary nested tool must not inherit the caller's one-shot approval. */
+export function runWithoutApprovedAskExecutionScope(run) {
+    return EXECUTION_SCOPE.exit(run);
+}
 /** The receipt scope of the body this async context is inside, if any. */
 export function currentApprovedAskExecutionScope() {
     return EXECUTION_SCOPE.getStore();

@@ -13,7 +13,7 @@
  *
  * @module @dsh-agent-team/runtime/alpha6/composition
  */
-import { parseBlueprintV5 } from '../../domain/blueprint/src/blueprint-v5.js';
+import { parseBlueprint } from '../../domain/blueprint/src/index.js';
 export declare const ALPHA6_COMPOSITION_MODES: readonly ["legacy", "alpha6", "refused"];
 export type Alpha6CompositionMode = (typeof ALPHA6_COMPOSITION_MODES)[number];
 export declare const ALPHA6_COMPOSITION_REFUSALS: readonly ["blueprint-not-v5", "routing-disabled", "officer-template-missing", "officer-instance-count"];
@@ -57,7 +57,7 @@ export declare function decideAlpha6Composition(input: Alpha6CompositionInput): 
  * The caller must map `null` to `refused`, not to `legacy`.
  */
 export declare function parseAlpha6Routing(source: string): {
-    readonly blueprint: ReturnType<typeof parseBlueprintV5>;
-    readonly routing: NonNullable<ReturnType<typeof parseBlueprintV5>['reviewRouting']>;
+    readonly blueprint: ReturnType<typeof parseBlueprint>;
+    readonly routing: NonNullable<ReturnType<typeof parseBlueprint>['reviewRouting']>;
 } | null;
 //# sourceMappingURL=composition.d.ts.map

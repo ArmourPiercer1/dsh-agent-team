@@ -50,7 +50,7 @@ point and lane governance (§7). The retired plane's `team_grep` / `team_glob` /
 | `team_archive_member` | quiesce then durably archive ONE instance (Leader-only) | `targetInstanceId` | `executed` |
 | `team_grant_permission` | add durable instance permission rules (Leader-only) | `targetInstanceId`, `rules` | `permission-mutated` |
 | `team_revoke_permission` | remove durable instance permission rules (Leader-only) | `targetInstanceId`, `rules` | `permission-mutated` |
-| `team_shell_task` | run ONE tool payload under a ONE-shot grant, on the CALLING Member's own governed shell; and list/read/kill the tasks that Member started | `action` (`run` \| `list` \| `read` \| `kill`); `run` also takes `tool` (closed: `bash`), `payload`, `scope` (`{locator, access}`), `reason` | `shell-task` |
+| `team_shell_ask` | run ONE tool payload under a ONE-shot grant, on the CALLING Member's own governed shell; and list/read/kill the tasks that Member started | `action` (`run` \| `list` \| `read` \| `kill`); `run` also takes `tool` (closed: `bash`), `payload`, `scope` (`{locator, access}`), `reason` | `shell-task` |
 
 Optional arguments you will actually use: `delegate`/`follow_up` take `async`,
 `taskSummary`, `attachedContext`; `create_member`/`delegate` take `groupId`, `workspace`;
@@ -128,7 +128,7 @@ binding is refused (`ADMISSION_NO_BINDING`), never forwarded to a composition pr
 `grep` is judged on `fs.read`, not as a process; a shell's cwd never bounds what the
 process opens.
 
-**The one exception is `team_shell_task`** (§6, last block): it is a `team_*` tool whose
+**The one exception is `team_shell_ask`** (§6, last block): it is a `team_*` tool whose
 body runs a shell, but it never *bypasses* the centre — it asks the SAME approval
 authority for ONE scope, spends ONE durable allow, and then starts the payload as a task
 on a fresh governed terminal of the calling Member. Everything in the table above still
@@ -229,10 +229,10 @@ promise an OS-level prompt.
 6. Abandoned requests are deliberately absent from `team_list_pending_control`. Find them
    by id on the ledger page and re-issue the ask; do not try to resolve one.
 
-**The one-shot task call — `team_shell_task` (member-facing).** One call asks for ONE
-scope and, once allowed, runs ONE tool payload; it is the product's single-call form of
-the ask → decision → one-shot execution chain, so you never approve a "shell session" and
-a member never holds a standing shell it was not granted.
+**A Member can use `team_shell_ask` to run one approved command.** First use
+`team_request_control` with `toolName: "team_shell_ask"`, `tool: "bash"`, the exact payload
+and the requested scope. After approval, pass the request token as `approvalCorrelation`
+to `team_shell_ask` with the same tool, payload and scope. This spends that approval once.
 
 - Who: only a **Member instance** may call it (`TEAM_TOOL_SHELL_TASK_NOT_MEMBER`
   otherwise — a Leader or human has no governed Member shell to start a task on). It is
@@ -246,7 +246,7 @@ a member never holds a standing shell it was not granted.
 - **The name on the ask is the member's own choice, and the run spends THAT row**: the
   guard matches a durable allow by its FULL scope identity, so the `actionName` /
   `toolName` a member writes in `team_request_control` are the ones the run must
-  present. `team_shell_task` therefore resolves the request row named by
+  present. `team_shell_ask` therefore resolves the request row named by
   `approvalCorrelation` (default: this call's `requestToken`) and consumes it verbatim —
   it does not synthesize its own scope. Exactly ZERO rows for that correlation fall
   back to defaults and the authority's own verdict decides (`APPROVAL_DENIED` /
@@ -288,7 +288,7 @@ a member never holds a standing shell it was not granted.
   and nobody else's. `list` / `read` / `kill` take NO scope and consume NO allow: only
   `run` spends one.
 - Refusals are typed and never fall back to an ungoverned shell: `SHELL_TASK_*` from the
-  task lane, `APPROVAL_*` from the approval lane. `team_shell_task` executes nothing when
+  task lane, `APPROVAL_*` from the approval lane. `team_shell_ask` executes nothing when
   it refuses.
 
 ## 7. Durable observation points (where facts live)
@@ -334,9 +334,9 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
   persistent-PTY realm, not the confined subprocess realm.
 - **Effect-face tools inside the sixteen** — `team_grep` / `team_glob` / `team_bash` do
   not exist, so do not tell a member to call them. The only `team_*` tool that runs a
-  shell is `team_shell_task`, and it is not `team_bash`: it never grants a shell session,
+  shell is `team_shell_ask`, and it is not `team_bash`: it never grants a shell session,
   only ONE allow for ONE payload on a task terminal it owns.
-- **A one-shot task is not a standing shell** — approving a `team_shell_task` run
+- **A one-shot task is not a standing shell** — approving a `team_shell_ask` run
   authorizes that ONE command on that ONE task terminal. It does not put the member's
   resident shell in an allow state, does not cover a second command, and does not survive
   as a rule; a member that needs more asks again with a new scope.
@@ -352,7 +352,7 @@ directory is evidence of ungoverned, never evidence of "nothing happened".
   own permission model, `uteProtected=false`, and produces no admission fact or
   settlement. Never report such a member as governed.
 - **Standing approvals** — an allow is one scope, one execution. A repeated operation
-  needs a repeated decision. This holds for `team_shell_task` too: the consumed allow is
+  needs a repeated decision. This holds for `team_shell_ask` too: the consumed allow is
   spent by the run and cannot be replayed.
 - **Officer review depends on the install layer** — creating a v5 team provisions the
   authored Officer instance, but the review plane exists only when the host was launched

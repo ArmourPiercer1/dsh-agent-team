@@ -1,0 +1,22 @@
+{
+  "schema": "p4t6-booking/1",
+  "lane": "PTY-SANDBOX",
+  "paths": [
+    "packages/domain/blueprint/src/blueprint-v6.ts",
+    "packages/domain/blueprint/src/path-rules.ts",
+    "packages/domain/blueprint/src/sandbox-paths.ts",
+    "packages/domain/test/blueprint-v6-sandbox.test.ts",
+    "packages/runtime/team-services/src/pty-launch.ts",
+    "packages/runtime/team-services/src/pty-lifecycle.ts",
+    "packages/runtime/team-services/src/tool-execution.ts",
+    "packages/runtime/test/pty-host-linux.mjs",
+    "packages/runtime/test/pty-launch.test.ts",
+    "packages/runtime/test/sandbox-backends.test.ts"
+  ],
+  "expectedDelta": {
+    "from": 1378,
+    "to": 1388
+  },
+  "reason": "PR #906 adds the schema and path checks, tool isolation, PTY launch and rotation, and four regression suites. The session-event scan counts TS and MJS sources. Python launcher files and generated dist are outside the scan.",
+  "tieNote": "At 66badf4b8 GitHub run 49008734245 measured 1388 paths and the prior ledger derived 1378. The ten paths were enumerated from the added package sources against master."
+}

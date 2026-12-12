@@ -200,6 +200,8 @@ export type TerminalRealmSpec = ConfinedTerminalRealmSpec | GovernedPtyTerminalR
  * composition that owns the launcher pin (the realm must not guess an assembly).
  */
 export interface ConfinedSubprocessRealmSpec {
+    readonly sandboxBackend?: 'landlock' | 'bwrap';
+    readonly toolPolicies?: import('./tool-execution.js').ToolPolicies;
     readonly effective: EffectiveIoPolicy;
     readonly provider: ConfinedProcessProvider;
     readonly realmId?: string;

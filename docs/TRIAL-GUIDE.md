@@ -1,5 +1,7 @@
 # TRIAL GUIDE — 试用候选 `v0.3.0-trial.50`（可安装、可回滚，不是 release）
 
+> **PR #906 试用更新** · `v0.3.1` 用于试验逐工具权限和终端换代。沿用下文隔离安装步骤时，插件来源改用 `github:ArmourPiercer1/dsh-agent-team#v0.3.1`。默认模板仍是 v5。试用后端选择请用 [v6 示例](trial/trial-team.v6.yaml)，将 `@WORKSPACE@` 替换为实际工作区绝对路径。Linux 宿主须支持用户、PID 和挂载命名空间。详见[验证范围](../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。下文保留旧版试用记录。
+
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
 round 130 的 `v0.3.0-trial.3`、round 131（2026-12-03）的 `v0.3.0-trial.4`、round 133（2026-12-04）的
@@ -1254,7 +1256,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 | 技能 | 用途 | 何时用 |
 | --- | --- | --- |
 | `team-blueprint-authoring` | 蓝图文档的字段全集、capabilities/lanes 语义、v4 引入且 v5 继承的 `memberIoCeilings`/`toolBindings`、v5 `reviewRouting`、v3/v4 legacy 文档的增量写法、推荐版本唯一权威（`docs/BLUEPRINT-VERSIONS.md`）、draft 约定与 pre-flight（`scripts/blueprint-validate.mjs` 的强解析命令 + `catalog.list`/`catalog.get`），并带一份**真实 parser 接受过**的 v5 Leader+Worker+Officer 完整示例 | 要写、改、审蓝图，或蓝图被拒需要精确规则时 |
-| `team-leader-operations` | 今天真正注册的十六个协调工具（每个的必需参数与返回/拒绝形状）、requestToken 纪律、sync/async、guard-blocked、instance 寻址、ask → Officer 复核 → Grant → 一次性执行的审批链、`team_shell_task` 的一次允许只跑一次任务终端、deny/escalate/handoff/Stop、耐久事实与 settlement 位置，以及 Leader **不得**承诺什么 | 你是这个 team 的 Leader，要建成员/派活/收结果/处理审批时 |
+| `team-leader-operations` | 今天真正注册的十六个协调工具（每个的必需参数与返回/拒绝形状）、requestToken 纪律、sync/async、guard-blocked、instance 寻址、ask → Officer 复核 → Grant → 一次性执行的审批链、`team_shell_ask` 的一次允许只跑一次任务终端、deny/escalate/handoff/Stop、耐久事实与 settlement 位置，以及 Leader **不得**承诺什么 | 你是这个 team 的 Leader，要建成员/派活/收结果/处理审批时 |
 
 **怎么调用**：
 

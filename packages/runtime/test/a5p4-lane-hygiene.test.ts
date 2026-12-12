@@ -150,7 +150,13 @@ describe('a5p4 lane purity and dormancy', () => {
    * way it always did; a named mount that is simply absent from this checkout is
    * reported, not required (each lane books its own row on its own branch).
    */
-  const NAMED_PROVIDER_MOUNTS: readonly { readonly file: string; readonly lane: string; readonly edge: string; readonly kind?: 'requirement' | 'types-only' }[] = [
+  const NAMED_PROVIDER_MOUNTS: readonly { readonly file: string; readonly lane: string; readonly edge: string; readonly kind?: 'requirement' | 'types-only' | 'serializer' }[] = [
+    {
+      file: 'runtime/team-services/src/pty-launch.ts',
+      kind: 'serializer',
+      lane: 'PTY launch policy serialization for the native terminal owner',
+      edge: "import { sandboxPayload } from '../../sandbox-provider/index.js'",
+    },
     {
       // U6 PR5 (the real family move): the anchored rg glob row, mounted by
       // the SEARCH family lane since the mechanics moved (a5glb was the
@@ -328,14 +334,18 @@ describe('a5p4 lane purity and dormancy', () => {
       const path = resolve(PACKAGES_DIR, mount.file)
       if (!existsSync(path)) continue // that lane has not mounted on THIS tree (reported below)
       const body = readFileSync(path, 'utf8')
-      if (mount.kind === 'types-only') {
-        // A types-only consumer carries the SAME single public-face import
+      if (mount.kind === 'types-only' || mount.kind === 'serializer') {
+        // A non-factory consumer carries the SAME single public-face import
         // edge as a mount (no deep path), and is FORBIDDEN to create a
         // process: no factory call site, no `spawn(` call of its own.
         const lines = body.split('\n').map((l) => l.trim())
-        expect(lines.filter((l) => /sandbox-provider/.test(l) && /^import\b/.test(l)), `${mount.file}: a types-only edge is exactly the pinned public-face import (${mount.lane})`).toEqual([mount.edge])
+        expect(lines.filter((l) => /sandbox-provider/.test(l) && /^import\b/.test(l)), `${mount.file}: a non-factory edge is exactly the pinned public-face import (${mount.lane})`).toEqual([mount.edge])
         expect(lines.filter((l) => /from\s+'[^']*sandbox-provider\/[^']+'/.test(l) && !/sandbox-provider\/index\.js'/.test(l)), `${mount.file}: only the PUBLIC FACE may be imported (${mount.lane})`).toEqual([])
-        expect(lines.filter((l) => /createConfinedProcessProvider\s*\(/.test(l) && !/^import\b/.test(l)), `${mount.file}: a types-only edge must not build a provider (${mount.lane})`).toEqual([])
+        expect(lines.filter((l) => /createConfinedProcessProvider\s*\(/.test(l) && !/^import\b/.test(l)), `${mount.file}: a non-factory edge must not build a provider (${mount.lane})`).toEqual([])
+        if (mount.kind === 'serializer') {
+          expect(body.match(/\bsandboxPayload\s*\(/g)).toHaveLength(1)
+          expect(body).not.toMatch(/\bspawn(?:Sync|Terminal)?\s*\(/)
+        }
         continue
       }
       if (mount.kind === 'requirement') {

@@ -17,6 +17,7 @@
  * @module @dsh-agent-team/runtime/test/a5sf-os-runner
  */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { EffectiveIoPolicy, PathRuleSet } from '../member-io-policy/src/types.js'
@@ -24,7 +25,8 @@ import { compileExecutionProfile } from '../team-sandbox/src/profile.js'
 import { createTeamConfinedRunner } from '../team-sandbox/src/runner.js'
 import { createConfinedProcessProvider } from '../sandbox-provider/provider.js'
 
-const FIXTURE_PARENT = join(process.cwd(), '.artifacts', 'tmp')
+// A Linux filesystem is required for stable Landlock object identities.
+const FIXTURE_PARENT = tmpdir()
 
 function lane(allow: string[], deny: string[] = [], ask: string[] = []): PathRuleSet {
   return Object.freeze({ mode: 'restricted', allow: Object.freeze(allow), ask: Object.freeze(ask), deny: Object.freeze(deny) })

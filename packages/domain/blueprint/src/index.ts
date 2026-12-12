@@ -208,3 +208,14 @@ export type {
   TeamBlueprintV5,
   TeamBlueprintV5Core,
 } from './blueprint-v5.js'
+
+export {
+  BLUEPRINT_V6_SCHEMA_VERSION,
+  BLUEPRINT_V6_TOP_LEVEL_FIELDS,
+  memberDeniesBinding,
+  toHashableBlueprintV6,
+  validateBlueprintV6Document,
+} from './blueprint-v6.js'
+export type { TeamBlueprintV6, TeamBlueprintV6Core } from './blueprint-v6.js'
+export { checkSandboxPaths, resolveSandboxBackend, SANDBOX_BACKENDS } from './sandbox-paths.js'
+export type { SandboxBackend, SandboxPathCheck } from './sandbox-paths.js'

@@ -296,7 +296,7 @@ export async function resolveAskClassOnCompiledLane(input) {
         // The scope names the operation's tool: EITHER the binding the lane came
         // from, OR the tool-layer entry that spends this allow on it
         // (`consumingToolName`; the shell-task lane's binding is `bash` while the
-        // durable request names `team_shell_task`). Anything else is a stranger.
+        // durable request names `team_shell_ask`). Anything else is a stranger.
         const boundTool = isNonBlank(lane.toolBindingIdentity) ? toolNameOf(lane.toolBindingIdentity) : undefined;
         const consuming = isNonBlank(consumingToolName) ? consumingToolName : undefined;
         const namesTheOperation = (boundTool !== undefined && scope.toolName === boundTool)
