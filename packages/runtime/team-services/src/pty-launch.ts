@@ -2,17 +2,20 @@ import { randomUUID } from 'node:crypto'
 import { createServer, type Socket } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sandboxPayload } from '../../sandbox-provider/index.js'
+import { ptyNamespace, ptyNamespacePrefix, sandboxPayload } from '../../sandbox-provider/index.js'
 import { compileSandboxPolicy } from '../../team-sandbox/src/profile.js'
 import type { PtyCeilingLane, PtySandboxExecutionPolicy } from './terminal-pty.js'
 
 const directory = join(dirname(fileURLToPath(import.meta.url)), '../../sandbox-provider/launcher')
+
+export { ptyNamespace }
 
 /** No shell interpolation. The trusted namespace init receives only the scope
  * for this launch and passes a sealed policy descriptor to the OS adapter. */
 export function preparePtyCommand(
   argv: readonly string[], cwd: string, policy: PtyCeilingLane,
   backend: 'landlock' | 'bwrap', deployment: PtySandboxExecutionPolicy, stopSocket?: string,
+  helper: 'unshare' | 'bwrap' = 'unshare',
 ): string[] {
   const profile = compileSandboxPolicy({
     read: policy.read,
@@ -34,7 +37,7 @@ export function preparePtyCommand(
     }
   }
   return [
-    '/usr/bin/unshare', '--user', '--map-current-user', '--pid', '--fork', '--kill-child=KILL', '--mount-proc',
+    ...ptyNamespacePrefix(helper),
     '/usr/bin/python3', '-I', '-B', '-S', join(directory, 'pty-supervisor.py'),
     join(directory, 'landlock-prelauncher.py'), JSON.stringify({ ...payload, cwd, stopSocket }), ...argv,
   ]

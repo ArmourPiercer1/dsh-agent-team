@@ -3,7 +3,7 @@
  * effective read/write/network policy. No user command text is parsed here.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createTerminalStopChannel, preparePtyCommand } from './pty-launch.js';
+import { createTerminalStopChannel, preparePtyCommand, ptyNamespace } from './pty-launch.js';
 import { currentToolName, currentToolPolicy } from './tool-execution.js';
 import { basename, isAbsolute, resolve as resolvePath } from 'node:path';
 import { TerminalSessionService } from '@deepseek-ai/dsh-terminal';
@@ -245,7 +245,7 @@ export function createGovernedPtyTerminalFace(options) {
                     async confine(argv, policy, signal) {
                         const { lane, cwd, stopSocket } = active();
                         const host = policy.deployment;
-                        const confined = preparePtyCommand(argv, cwd, lane, options.sandboxBackend ?? 'landlock', host, stopSocket);
+                        const confined = preparePtyCommand(argv, cwd, lane, options.sandboxBackend ?? 'landlock', host, stopSocket, await ptyNamespace());
                         if (host.mode === 'danger-full-access')
                             return { argv: confined };
                         const sandbox = options.sandboxProvider?.();

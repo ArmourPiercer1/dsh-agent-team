@@ -2,6 +2,7 @@ import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import { startTerminalOnCreation } from '../team-services/src/pty-lifecycle.js'
 import { expect, it } from 'vitest'
+import { selectPtyNamespace } from '../sandbox-provider/index.js'
 import { preparePtyCommand } from '../team-services/src/pty-launch.js'
 
 const lane = (allow: string[], ask: string[] = []) => ({ mode: 'restricted' as const, allow, deny: [], ask })
@@ -61,4 +62,24 @@ it('rejects activation if the registered owner cannot start its sandbox', async 
   } finally {
     detach()
   }
+})
+
+it('retains the selected file policy and PID 1 when plain unshare is unavailable', async () => {
+  const probes: string[][] = []
+  const helper = await selectPtyNamespace(async argv => {
+    probes.push([...argv])
+    return argv[0] === '/usr/bin/bwrap'
+  })
+  expect(probes.map(p => p[0])).toEqual(['/usr/bin/unshare', '/usr/bin/bwrap'])
+  const plain = preparePtyCommand(['/bin/bash'], '/work', base, 'landlock', deployment, 'ctl')
+  const alternate = preparePtyCommand(['/bin/bash'], '/work', base, 'landlock', deployment, 'ctl', helper)
+  expect(alternate.slice(0, alternate.indexOf('/usr/bin/python3'))).toEqual(probes[1]!.slice(0, -1))
+  expect(alternate).toEqual(expect.arrayContaining(['--unshare-user', '--unshare-pid', '--as-pid-1', '--die-with-parent', '--proc']))
+  expect(alternate.slice(alternate.indexOf('/usr/bin/python3'))).toEqual(plain.slice(plain.indexOf('/usr/bin/python3')))
+  expect(JSON.parse(alternate.at(-2)!)).toMatchObject({ backend: 'landlock', network: 'deny', stopSocket: 'ctl' })
+})
+
+it('prefers unshare and refuses to open a terminal without a PID namespace', async () => {
+  expect(await selectPtyNamespace(async () => true)).toBe('unshare')
+  await expect(selectPtyNamespace(async () => false)).rejects.toThrow(/PTY.*namespace/)
 })

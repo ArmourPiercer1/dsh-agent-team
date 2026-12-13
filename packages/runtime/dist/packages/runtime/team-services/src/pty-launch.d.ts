@@ -1,7 +1,9 @@
+import { ptyNamespace } from '../../sandbox-provider/index.js';
 import type { PtyCeilingLane, PtySandboxExecutionPolicy } from './terminal-pty.js';
+export { ptyNamespace };
 /** No shell interpolation. The trusted namespace init receives only the scope
  * for this launch and passes a sealed policy descriptor to the OS adapter. */
-export declare function preparePtyCommand(argv: readonly string[], cwd: string, policy: PtyCeilingLane, backend: 'landlock' | 'bwrap', deployment: PtySandboxExecutionPolicy, stopSocket?: string): string[];
+export declare function preparePtyCommand(argv: readonly string[], cwd: string, policy: PtyCeilingLane, backend: 'landlock' | 'bwrap', deployment: PtySandboxExecutionPolicy, stopSocket?: string, helper?: 'unshare' | 'bwrap'): string[];
 /**
  * Close the namespace before DSH starts its graceful per-process termination.
  * A TERM sent to a foreground child alone can advance a shell command list.

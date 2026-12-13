@@ -23,3 +23,7 @@
 ## 启动前提检查
 
 [第三次版本预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49048243852)在两个宿主的 D3 首次委派均出现 PTY 启动退出。本地 Linux 的真实注册表在三种宿主配置下均成功启动两个后端，未覆盖完整 D3。2026-12-13 用户确认继续，排查时限按同一项故障连续无进展时间计算。D3 独立探测启动器所需的命名空间，只记录状态，照常执行所有委派和验收。
+
+[第四次预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49086516584)中 rc.2、rc.5 的独立 unshare 探测都返回 exit=1、denied=true、bwrap=true。新的探测只用固定参数运行 true。优先选择 unshare，受限时用 bwrap 创建独立 PID 命名空间，由同一 PID 1、同一文件和网络策略执行。两个探测都失败则拒绝，实际终端不会重试。
+
+两项新增用例先失败，修复后四套测试共 81 项通过。Windows 路径统一后检查所有登记入口，禁止序列化模块导入 child_process。WSL 的 rc.2 真实 AgentRegistry 和 Bash 验证正常启动、仅模拟 unshare 探测失败两条路径。每条路径各运行两个后端与三种宿主配置，12 组通过，含权限轮换和脱离终端的进程清理。

@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sandboxPayload } from '../../sandbox-provider/index.js';
+import { ptyNamespace, ptyNamespacePrefix, sandboxPayload } from '../../sandbox-provider/index.js';
 import { compileSandboxPolicy } from '../../team-sandbox/src/profile.js';
 const directory = join(dirname(fileURLToPath(import.meta.url)), '../../sandbox-provider/launcher');
+export { ptyNamespace };
 /** No shell interpolation. The trusted namespace init receives only the scope
  * for this launch and passes a sealed policy descriptor to the OS adapter. */
-export function preparePtyCommand(argv, cwd, policy, backend, deployment, stopSocket) {
+export function preparePtyCommand(argv, cwd, policy, backend, deployment, stopSocket, helper = 'unshare') {
     const profile = compileSandboxPolicy({
         read: policy.read,
         write: deployment.mode === 'read-only'
@@ -29,7 +30,7 @@ export function preparePtyCommand(argv, cwd, policy, backend, deployment, stopSo
         }
     }
     return [
-        '/usr/bin/unshare', '--user', '--map-current-user', '--pid', '--fork', '--kill-child=KILL', '--mount-proc',
+        ...ptyNamespacePrefix(helper),
         '/usr/bin/python3', '-I', '-B', '-S', join(directory, 'pty-supervisor.py'),
         join(directory, 'landlock-prelauncher.py'), JSON.stringify({ ...payload, cwd, stopSocket }), ...argv,
     ];

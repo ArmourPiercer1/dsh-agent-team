@@ -50,7 +50,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { basename, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { ASSURANCE_DIMENSIONS, ASSURANCE_LEVELS, GOVERNANCE_ERROR_CODES, LEASE_STATUSES } from '../../domain/tool-governance/src/index.js'
@@ -100,12 +100,12 @@ describe('a5p4 lane purity and dormancy', () => {
   const IMPURE_OK = ['probe-abi.ts', 'provider.ts']
 
   it('the lane has the expected production files', () => {
-    const names = sources.map((s) => s.split('/').pop() as string).sort()
+    const names = sources.map((s) => basename(s)).sort()
     for (const n of [...PURE, ...IMPURE_OK, 'index.ts']) expect(names, n).toContain(n)
   })
 
   it('pure files import nothing outside the lane and carry no node: specifier', () => {
-    for (const file of sources.filter((f) => PURE.includes(f.split('/').pop() as string))) {
+    for (const file of sources.filter((f) => PURE.includes(basename(f)))) {
       const src = codeOnly(readFileSync(file, 'utf8'))
       expect(src, relative(PACKAGES_DIR, file)).not.toMatch(/from\s+['"]node:/)
       expect(src, relative(PACKAGES_DIR, file)).not.toMatch(/from\s+['"]\.\.(?:\/|\\)/)
@@ -155,7 +155,7 @@ describe('a5p4 lane purity and dormancy', () => {
       file: 'runtime/team-services/src/pty-launch.ts',
       kind: 'serializer',
       lane: 'PTY launch policy serialization for the native terminal owner',
-      edge: "import { sandboxPayload } from '../../sandbox-provider/index.js'",
+      edge: "import { ptyNamespace, ptyNamespacePrefix, sandboxPayload } from '../../sandbox-provider/index.js'",
     },
     {
       // U6 PR5 (the real family move): the anchored rg glob row, mounted by
@@ -301,6 +301,7 @@ describe('a5p4 lane purity and dormancy', () => {
       for (const entry of entries) {
         if (entry === 'node_modules' || entry === 'dist' || entry.startsWith('dist.') || entry.startsWith('.tmp-')) continue
         const full = join(dir, entry)
+        const relativePath = relative(PACKAGES_DIR, full).split(sep).join('/')
         let isDir = false
         try {
           isDir = statSync(full).isDirectory()
@@ -308,18 +309,18 @@ describe('a5p4 lane purity and dormancy', () => {
           continue // transient (fault-injection scratch dirs from sibling suites)
         }
         if (isDir) {
-          if (relative(PACKAGES_DIR, full) !== 'runtime/sandbox-provider') walk(full)
+          if (relativePath !== 'runtime/sandbox-provider') walk(full)
           continue
         }
         if (!/\.(ts|mjs)$/.test(entry) || entry.endsWith('.d.ts') || /\.test\.ts$/.test(entry) || entry.endsWith('.test.mjs')) continue
-        if (relative(PACKAGES_DIR, full).startsWith('runtime/test/')) continue
+        if (relativePath.startsWith('runtime/test/')) continue
         let body = ''
         try {
           body = readFileSync(full, 'utf8')
         } catch {
           continue // vanished between stat and read — transient again
         }
-        if (/(sandbox-provider|createConfinedProcessProvider)/.test(body)) offenders.push(relative(PACKAGES_DIR, full))
+        if (/(sandbox-provider|createConfinedProcessProvider)/.test(body)) offenders.push(relativePath)
       }
     }
     walk(PACKAGES_DIR)
@@ -344,7 +345,7 @@ describe('a5p4 lane purity and dormancy', () => {
         expect(lines.filter((l) => /createConfinedProcessProvider\s*\(/.test(l) && !/^import\b/.test(l)), `${mount.file}: a non-factory edge must not build a provider (${mount.lane})`).toEqual([])
         if (mount.kind === 'serializer') {
           expect(body.match(/\bsandboxPayload\s*\(/g)).toHaveLength(1)
-          expect(body).not.toMatch(/\bspawn(?:Sync|Terminal)?\s*\(/)
+          expect(body).not.toMatch(/node:child_process|\bspawn(?:Sync|Terminal)?\s*\(/)
         }
         continue
       }
