@@ -78,4 +78,45 @@ export async function createTerminalStopChannel() {
         },
     };
 }
+/** Observe only the handshake. Return a fixed diagnostic, never terminal text. */
+export function observePtyStartup(output) {
+    let prefix = '';
+    const collect = (chunk) => {
+        if (prefix.length < 8192)
+            prefix += chunk.slice(0, 8192 - prefix.length).toString();
+    };
+    output.on('data', collect);
+    return () => {
+        output.off('data', collect);
+        const categories = [
+            [/cannot pin sandbox path/, 'pin-path'],
+            [/target changed/, 'target-changed'],
+            [/unsupported type or hard link/, 'target-type'],
+            [/Landlock ABI/, 'abi'],
+            [/landlock_add_rule/, 'add-rule'],
+            [/landlock_create_ruleset/, 'ruleset'],
+            [/landlock_restrict_self/, 'restrict'],
+            [/Landlock read grant/, 'read-check'],
+            [/network_unenforced/, 'network'],
+            [/tcsetpgrp|foreground ownership/, 'foreground'],
+            [/control.connect/, 'control'],
+            [/memfd_create|F_ADD_SEALS/, 'seal'],
+            [/ModuleNotFoundError|ImportError/, 'import'],
+            [/os.chdir/, 'cwd'],
+            [/os.execve/, 'exec'],
+            [/sandbox refused/, 'policy'],
+            [/bwrap:.*mount/i, 'bwrap-mount'],
+            [/bwrap:.*namespace/i, 'bwrap-namespace'],
+            [/bwrap:/, 'bwrap'],
+            [/unshare:/, 'unshare'],
+            [/Permission denied|Operation not permitted/, 'denied'],
+            [/No such file/, 'missing'],
+            [/Traceback/, 'supervisor'],
+        ];
+        const label = categories.find(([pattern]) => pattern.test(prefix))?.[1] ?? 'unknown';
+        const errno = /\[Errno (\d{1,3})\]/.exec(prefix)?.[1];
+        prefix = '';
+        return errno ? label + ':' + errno : label;
+    };
+}
 //# sourceMappingURL=pty-launch.js.map

@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import { ptyNamespace } from '../../sandbox-provider/index.js';
 import type { PtyCeilingLane, PtySandboxExecutionPolicy } from './terminal-pty.js';
 export { ptyNamespace };
@@ -15,4 +16,6 @@ export declare function createTerminalStopChannel(): Promise<{
     connected: () => boolean;
     stop(): Promise<void>;
 }>;
+/** Observe only the handshake. Return a fixed diagnostic, never terminal text. */
+export declare function observePtyStartup(output: Readable): () => string;
 //# sourceMappingURL=pty-launch.d.ts.map

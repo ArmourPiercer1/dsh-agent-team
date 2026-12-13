@@ -3,7 +3,8 @@ import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import { startTerminalOnCreation } from '../team-services/src/pty-lifecycle.js'
 import { expect, it } from 'vitest'
 import { selectPtyNamespace } from '../sandbox-provider/index.js'
-import { preparePtyCommand } from '../team-services/src/pty-launch.js'
+import { PassThrough } from 'node:stream'
+import { observePtyStartup, preparePtyCommand } from '../team-services/src/pty-launch.js'
 
 const lane = (allow: string[], ask: string[] = []) => ({ mode: 'restricted' as const, allow, deny: [], ask })
 const base = { memberIdentity: 'A', read: lane(['/work'], ['/extra']), write: lane(['/drop']), network: { access: 'deny' as const } }
@@ -82,4 +83,16 @@ it('retains the selected file policy and PID 1 when plain unshare is unavailable
 it('prefers unshare and refuses to open a terminal without a PID namespace', async () => {
   expect(await selectPtyNamespace(async () => true)).toBe('unshare')
   await expect(selectPtyNamespace(async () => false)).rejects.toThrow(/PTY.*namespace/)
+})
+
+it('reports only fixed startup categories and detaches before user activity', () => {
+  const output = new PassThrough()
+  const stop = observePtyStartup(output)
+  output.write('sandbox refused: [Errno 13] cannot pin sand')
+  output.write('box path: /PRIVATE_DATA\r\n')
+  expect(stop()).toBe('pin-path:13')
+  expect(output.listenerCount('data')).toBe(0)
+  const unknown = observePtyStartup(output)
+  output.write('PRIVATE_DATA')
+  expect(unknown()).toBe('unknown')
 })

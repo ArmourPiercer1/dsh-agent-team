@@ -3,7 +3,7 @@
  * effective read/write/network policy. No user command text is parsed here.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { createTerminalStopChannel, preparePtyCommand, ptyNamespace } from './pty-launch.js'
+import { createTerminalStopChannel, observePtyStartup, preparePtyCommand, ptyNamespace } from './pty-launch.js'
 import { currentToolName, currentToolPolicy, type ToolPolicies } from './tool-execution.js'
 
 import { basename, isAbsolute, resolve as resolvePath } from 'node:path'
@@ -314,7 +314,7 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
    * Member's long-lived terminal.
    */
   const taskSessions = new Set<string>()
-  type Launch = { cwd: string; lane: PtyCeilingLane; stopSocket: string; exited?: Promise<unknown> }
+  type Launch = { cwd: string; lane: PtyCeilingLane; stopSocket: string; exited?: Promise<unknown>; diagnostic?: () => string; helper?: 'unshare' | 'bwrap'; exitCode?: number | null }
   const launches = new AsyncLocalStorage<Launch>()
   const stops = new Map<string, () => Promise<void>>()
   let queue: Promise<void> = Promise.resolve()
@@ -404,16 +404,22 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
         subprocess: {
           async spawnTerminal(spec: Parameters<PtyBaseSubprocessSurface['spawnTerminal']>[0]) {
             const launch = active()
-            const terminal = await options.baseSubprocess.spawnTerminal(spec) as { done: Promise<unknown> }
-            launch.exited = terminal.done.catch(() => undefined)
+            const terminal = await options.baseSubprocess.spawnTerminal(spec) as {
+              done: Promise<{ exitCode: number | null }>
+              output: import('node:stream').Readable
+            }
+            launch.diagnostic = observePtyStartup(terminal.output)
+            launch.exited = terminal.done.then(result => { launch.exitCode = result.exitCode }, () => undefined)
             return terminal
           },
         },
         get: (name: string) => name !== 'sandbox' ? ctx.get(name) : {
           async confine(argv: readonly string[], policy: { deployment: PtySandboxExecutionPolicy }, signal?: AbortSignal) {
-            const { lane, cwd, stopSocket } = active()
+            const launch = active()
+            const { lane, cwd, stopSocket } = launch
             const host = policy.deployment
-            const confined = preparePtyCommand(argv, cwd, lane, options.sandboxBackend ?? 'landlock', host, stopSocket, await ptyNamespace())
+            launch.helper = await ptyNamespace()
+            const confined = preparePtyCommand(argv, cwd, lane, options.sandboxBackend ?? 'landlock', host, stopSocket, launch.helper)
             if (host.mode === 'danger-full-access') return { argv: confined }
             const sandbox = options.sandboxProvider?.()
             if (!sandbox) throw new PtyFaceRefusal('ENFORCEMENT_UNAVAILABLE', 'deployment sandbox is absent')
@@ -495,9 +501,16 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
           checkOpen(epoch)
           opened = await launches.run(launch, () => raw.spawn(owner, request, signal))
         } catch (error) {
+          const connected = control.connected()
           await control.stop()
+          if (launch.diagnostic && error instanceof Error) {
+            const stage = launch.diagnostic()
+            error.message += ` (helper=${launch.helper}, supervisor=${connected}, stage=${stage}, exit=${launch.exitCode ?? 'unknown'})`
+          }
           throw error
         }
+        launch.diagnostic?.()
+        delete launch.diagnostic
         stops.set(opened.sessionId, async () => {
           await control.stop()
           // Socket EOF precedes kernel PID-namespace teardown. Wait for the

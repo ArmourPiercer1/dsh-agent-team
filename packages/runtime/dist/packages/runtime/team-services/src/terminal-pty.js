@@ -3,7 +3,7 @@
  * effective read/write/network policy. No user command text is parsed here.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createTerminalStopChannel, preparePtyCommand, ptyNamespace } from './pty-launch.js';
+import { createTerminalStopChannel, observePtyStartup, preparePtyCommand, ptyNamespace } from './pty-launch.js';
 import { currentToolName, currentToolPolicy } from './tool-execution.js';
 import { basename, isAbsolute, resolve as resolvePath } from 'node:path';
 import { TerminalSessionService } from '@deepseek-ai/dsh-terminal';
@@ -237,15 +237,18 @@ export function createGovernedPtyTerminalFace(options) {
                     async spawnTerminal(spec) {
                         const launch = active();
                         const terminal = await options.baseSubprocess.spawnTerminal(spec);
-                        launch.exited = terminal.done.catch(() => undefined);
+                        launch.diagnostic = observePtyStartup(terminal.output);
+                        launch.exited = terminal.done.then(result => { launch.exitCode = result.exitCode; }, () => undefined);
                         return terminal;
                     },
                 },
                 get: (name) => name !== 'sandbox' ? ctx.get(name) : {
                     async confine(argv, policy, signal) {
-                        const { lane, cwd, stopSocket } = active();
+                        const launch = active();
+                        const { lane, cwd, stopSocket } = launch;
                         const host = policy.deployment;
-                        const confined = preparePtyCommand(argv, cwd, lane, options.sandboxBackend ?? 'landlock', host, stopSocket, await ptyNamespace());
+                        launch.helper = await ptyNamespace();
+                        const confined = preparePtyCommand(argv, cwd, lane, options.sandboxBackend ?? 'landlock', host, stopSocket, launch.helper);
                         if (host.mode === 'danger-full-access')
                             return { argv: confined };
                         const sandbox = options.sandboxProvider?.();
@@ -319,9 +322,16 @@ export function createGovernedPtyTerminalFace(options) {
                     opened = await launches.run(launch, () => raw.spawn(owner, request, signal));
                 }
                 catch (error) {
+                    const connected = control.connected();
                     await control.stop();
+                    if (launch.diagnostic && error instanceof Error) {
+                        const stage = launch.diagnostic();
+                        error.message += ` (helper=${launch.helper}, supervisor=${connected}, stage=${stage}, exit=${launch.exitCode ?? 'unknown'})`;
+                    }
                     throw error;
                 }
+                launch.diagnostic?.();
+                delete launch.diagnostic;
                 stops.set(opened.sessionId, async () => {
                     await control.stop();
                     // Socket EOF precedes kernel PID-namespace teardown. Wait for the
