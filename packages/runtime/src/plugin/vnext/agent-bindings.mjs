@@ -357,7 +357,7 @@
  *                                 entry — the global prompt layer is never
  *                                 touched; idempotent)
  */
-import { observeTerminalPermissions } from '../../../team-services/src/pty-lifecycle.js'
+import { observeTerminalPermissions, startTerminalOnCreation } from '../../../team-services/src/pty-lifecycle.js'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import { ToolCallId, createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -1908,7 +1908,7 @@ export function createAgentBindings(deps) {
               }
               toolDisposers.push(observeTerminalPermissions(permissionOverlay, identity, rotate))
             }
-            await terminals.startResident(runtimeAgent)
+            toolDisposers.push(startTerminalOnCreation(agentCtx, runtimeAgent, () => terminals.startResident(runtimeAgent)))
           }
           // THE DURABLE OVERLAY SUPPLIER (E3, round 49). The centre accepts an `overlayDecision` port
           // (ADM-45); the product supplies one over the SAME `permissionOverlay` the mutation lane

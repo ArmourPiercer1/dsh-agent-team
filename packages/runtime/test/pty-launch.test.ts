@@ -1,3 +1,6 @@
+import { Context } from '@deepseek-ai/cordis'
+import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
+import { startTerminalOnCreation } from '../team-services/src/pty-lifecycle.js'
 import { expect, it } from 'vitest'
 import { preparePtyCommand } from '../team-services/src/pty-launch.js'
 
@@ -22,4 +25,40 @@ it('rejects stale approval identities at serialization', () => {
   const approvedTarget = { path: '/work', kind: 'file' as const, dev: '1', ino: '2', access: 'read' as const }
   expect(() => preparePtyCommand(['/bin/bash'], '/work', { ...base, approvedTarget }, 'landlock', deployment))
     .toThrow(/approved target/)
+})
+
+it('awaits PTY startup only for the registered owner, not another generation of the same ID', async () => {
+  const root = new Context()
+  await root.plugin(AgentRegistry)
+  const scope = root.isolate('terminals', Symbol('member'))
+  const agents = root.get('agents')!
+  const owner = { id: 'member', session: { id: 'member' }, ctx: scope } as unknown as Agent
+  const started: Agent[] = []
+  const stop = startTerminalOnCreation(scope, owner, async () => {
+    await Promise.resolve()
+    expect(agents.get(owner.id)).toBe(owner)
+    started.push(owner)
+  })
+  expect(started).toHaveLength(0)
+  const old = await agents.register({ ...owner } as Agent)
+  await old()
+  expect(started).toHaveLength(0)
+  const dispose = await agents.register(owner)
+  expect(started).toEqual([owner])
+  await dispose()
+  stop()
+})
+
+it('rejects activation if the registered owner cannot start its sandbox', async () => {
+  const root = new Context()
+  await root.plugin(AgentRegistry)
+  const owner = { id: 'member', session: { id: 'member' }, ctx: root } as unknown as Agent
+  startTerminalOnCreation(root, owner, async () => { throw new Error('sandbox not ready') })
+  const agents = root.get('agents')!
+  const detach = agents.enter(owner, undefined)
+  try {
+    await expect(agents.announce(owner, 'startup')).rejects.toThrow('sandbox not ready')
+  } finally {
+    detach()
+  }
 })

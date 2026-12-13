@@ -15,3 +15,7 @@
 ## 双宿主版本预检
 
 首个提交的 [PR CI](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49040964697) 通过，另行运行的[版本预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49040452097)在生成前三组启动记录前失败。原先逐行执行配置文本里的标记，包括注释。用发货配置复现语法错误后，四组启动测试共用 YAML 标记解析，插件解析及预设目录以选中宿主的 CLI 为准。新测试核对实际配置的宿主行、Bash 预设、可选插件条件和预设目录。版本判分条件和历史记录保持不变。
+
+## 登记后启动常驻终端
+
+[第二次版本预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49044206959)的 D、D2、D4 通过，D3 在两个宿主都返回 `OWNER_NOT_LIVE`。成员配置阶段早于宿主登记。现由宿主等待的 `agent/created` 事件在精确对象匹配后启动常驻终端。保留底层终端所有者校验。用真实 AgentRegistry 验证同 ID 的其他代次不会触发，且启动失败会使登记公告失败。三个运行时套件共 71 项通过，运行时构建及类型检查通过。
