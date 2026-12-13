@@ -35,3 +35,5 @@
 [第七次预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49095273279)的 rc.2 和 rc.5 全部 62 项 PROVEN，D3 每个宿主两次启动及重启均通过，越界写入均被拒绝。独立校验拒绝了不再有失败项的回执，旧清单要求 d4:ask-execute-process 必须 REFUTED。按 2026-12-12 单次审批裁决撤销该豁免，两个宿主均须明确 PROVEN。26 项版本测试通过，原始回执及其摘要绑定的判分文件可用新验证器复验。最终发布另需同一提交重新通过完整流程。
 
 按独立复核意见修复启动取消。先清除诊断再关闭通道，保留非 Error 和只读错误。四套 84 项及运行时类型检查通过。
+
+[第八次预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49097723774)的两个宿主 D3、D4 均通过。rc.2 基础 D 第二次启动的拒绝探测与首次合法任务交叠，额外计入两次模型请求，双启动不一致。保留原 initialWork 和全部断言，将原有 Leader 完成等待提到两次零请求计数之前。新增顺序检查在旧实现上失败。

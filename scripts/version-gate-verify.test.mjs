@@ -347,6 +347,17 @@ describe('version-gate head binding (round 127)', () => {
 })
 
 describe('candidate boot configuration', () => {
+  it('measures zero remote traffic only after the initial work has settled', () => {
+    const driver = readFileSync(resolve(ROOT, 'tests/world-factory/drivers/d-boot-feasibility/run-boot.mjs'), 'utf8')
+    const start = driver.indexOf('initialWork: { prompt: MK_L1 }')
+    const settled = driver.indexOf('if (!chainOk)', start)
+    const duplicate = driver.indexOf('const requestsBeforeDuplicate =', start)
+    const refusal = driver.indexOf('const requestsBeforeExecutionRefusal =', start)
+    assert.ok(start >= 0 && start < settled && settled < duplicate && duplicate < refusal)
+    assert.match(driver, /duplicate\.mockRequestsAdded === 0/)
+    assert.match(driver, /execution\.mockRequestsAdded === 0/)
+  })
+
   it('evaluates only shipped YAML tags against the selected host', async () => {
     const { readCandidateLayer } = await import('../tests/world-factory/drivers/d-boot-feasibility/candidate-layer.mjs')
     const host = mkdtempSync(join(tmpdir(), 'candidate-layer-'))
