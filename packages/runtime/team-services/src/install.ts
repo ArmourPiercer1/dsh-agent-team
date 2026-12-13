@@ -240,6 +240,8 @@ export type TerminalRealmSpec = ConfinedTerminalRealmSpec | GovernedPtyTerminalR
  * composition that owns the launcher pin (the realm must not guess an assembly).
  */
 export interface ConfinedSubprocessRealmSpec {
+  readonly sandboxBackend?: 'landlock' | 'bwrap'
+  readonly toolPolicies?: import('./tool-execution.js').ToolPolicies
   readonly effective: EffectiveIoPolicy
   readonly provider: ConfinedProcessProvider
   readonly realmId?: string
@@ -552,10 +554,15 @@ export async function installMemberIoProviders(
     // PD-13: the terminal face nests on the SAME isolated chain (one service
     // per isolate call), so a routed shell module mounted on THIS ctx resolves
     // the confined `terminals` and never the inherited PTY service.
-    const scoped = input.terminal === undefined
+    const withTerminals = input.terminal === undefined
       ? withWeb
       : withWeb.isolate('terminals', Symbol(`member-terminals:${spec.identity.memberInstanceId}`))
-    const guard = createMemberFsGuard(policy, undefined, input.approvedAskAuthority)
+    // Cordis isolates one service per call. A PTY's task registry must not
+    // register on the shared root or inherit another member's approvals.
+    const scoped = ptyTerminalSpec === undefined
+      ? withTerminals
+      : withTerminals.isolate('shellTasks', Symbol(`member-shell-tasks:${spec.identity.memberInstanceId}`))
+    const guard = createMemberFsGuard(policy, undefined, input.approvedAskAuthority, input.subprocess?.toolPolicies)
     // DEFAULT PATH = the original guard object (no wrapper, no extra call).
     const observed = input.onGuardConsult === undefined
       ? guard
@@ -639,6 +646,12 @@ export async function installMemberIoProviders(
     let shellTasks: ShellTaskRegistry | undefined
     /** The hub entry THIS install attached (detached on dispose). */
     let detachShellTaskEntry: (() => void) | undefined
+    let unprovideShellTasks: (() => void) | undefined
+    const disposeShellTasks = async () => {
+      detachShellTaskEntry?.()
+      await unprovideShellTasks?.()
+      await shellTasks?.disposeAll()
+    }
     const terminalSubprocess = input.subprocess
     // NATIVE-BASH-PRESERVATION (2026-11-11): the PTY face is a DIFFERENT
     // backend, not a different policy. It needs the BASE subprocess (a PTY
@@ -647,14 +660,12 @@ export async function installMemberIoProviders(
     // is not on its path. PD-13's face stays for `mode` absent (historical
     // compositions), but the PRODUCT path now selects `mode: 'pty'`.
     if (ptyTerminalSpec !== undefined) {
-      // THE SHELL LANE (2026-12-11): the PTY is the execution vehicle of a process-class ToolBinding,
-      // so its OS profile is compiled from THAT binding's lane — the one governed-realm module
-      // folded and the Centre admits the call on — not from the bare Member ceiling. A composition
-      // that declares no confined subprocess face keeps the ceiling (the previous behaviour).
+      // The PTY and the grant registry are bound to bash alone.
       const ptyLane = input.subprocess?.effective ?? {
         memberIdentity: spec.identity.memberInstanceId,
         read: policy.read,
         write: policy.write,
+        network: policy.network,
       }
       // ONE backend-type source: the face registers under this value and the
       // shell-task registry names the SAME value when it spawns a task domain.
@@ -664,7 +675,10 @@ export async function installMemberIoProviders(
           memberIdentity: ptyLane.memberIdentity,
           read: ptyLane.read,
           write: ptyLane.write,
+          network: ptyLane.network,
         },
+        sandboxBackend: input.subprocess?.sandboxBackend ?? 'landlock',
+        ...(input.subprocess?.toolPolicies === undefined ? {} : { toolPolicies: input.subprocess.toolPolicies }),
         memberIdentity: spec.identity.memberInstanceId,
         memberSessionId: ptyTerminalSpec.memberSessionId,
         policyRevision: policy.revision,
@@ -731,15 +745,15 @@ export async function installMemberIoProviders(
             : input.shellTaskAuthority !== undefined
               ? {
                 // The scope names the TOOL-LAYER entry that spends the allow
-                // (`team_shell_task`), while this lane's compiled binding names
+                // (`team_shell_ask`), while this lane's compiled binding names
                 // the shell class (`bash`). Declaring the consuming entry is what
                 // lets the adapter accept the durable request's own tool name; a
                 // scope naming any THIRD tool is still refused.
-                approve: (ask) => resolveAskClassOnCompiledLane({ ...ask, consumingToolName: 'team_shell_task' }),
+                approve: (ask) => resolveAskClassOnCompiledLane({ ...ask, consumingToolName: 'team_shell_ask' }),
               }
               : {}),
         })
-        scoped.provide('shellTasks', shellTasks as never)
+        unprovideShellTasks = scoped.provide('shellTasks', shellTasks)
         if (input.shellTaskHost !== undefined) {
           // The ADDRESS BOOK entry: the SAME compiled lane the PTY face runs on
           // (`input.subprocess.effective` — the process-class binding's lane — or
@@ -767,6 +781,7 @@ export async function installMemberIoProviders(
           })
         }
       } catch (error) {
+        await disposeShellTasks()
         await disposeTerminal?.()
         await disposeSubprocess?.()
         await disposeMount()
@@ -840,6 +855,8 @@ export async function installMemberIoProviders(
           await fiber.dispose()
         }
       } catch (error) {
+        await disposeShellTasks()
+        await disposeTerminal?.()
         await disposeSubprocess?.()
         await disposeMount()
         await rollback()
@@ -851,6 +868,8 @@ export async function installMemberIoProviders(
       const mountedWeb = scoped.get('web') as ConfinedWebSurface | undefined
       if (mountedWeb === undefined) {
         await disposeWeb?.()
+        await disposeShellTasks()
+        await disposeTerminal?.()
         await disposeSubprocess?.()
         await disposeMount()
         await rollback()
@@ -895,8 +914,7 @@ export async function installMemberIoProviders(
         if (disposed) return
         disposed = true
         INSTALLED.get(root)?.delete(spec.identity.memberInstanceId)
-        if (detachShellTaskEntry !== undefined) detachShellTaskEntry()
-        if (shellTasks !== undefined) await shellTasks.disposeAll()
+        await disposeShellTasks()
         if (disposeWeb !== undefined) await disposeWeb()
         if (disposeTerminal !== undefined) await disposeTerminal()
         if (disposeSubprocess !== undefined) await disposeSubprocess()

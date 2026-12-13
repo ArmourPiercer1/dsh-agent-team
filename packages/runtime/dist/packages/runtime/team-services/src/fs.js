@@ -53,6 +53,7 @@ import { NODE_PATH_IDENTITY_RESOLVER, evaluateLocatorAccess, } from '../../membe
 import { authorizeAskWithReceipt, } from '../../member-io-policy/src/approved-ask-receipt.js';
 import { LifecycleAdmissionClosedError, memberAdmissionCloseOf } from '../../lifecycle/admission-state.js';
 import { TeamIoDenial } from './types.js';
+import { currentToolPolicy } from './tool-execution.js';
 /** Host sandbox modes, strictest first — the ladder `hostPolicyOf` narrows on. */
 const STRICTNESS = Object.freeze(['read-only', 'workspace-write', 'danger-full-access']);
 /**
@@ -84,7 +85,23 @@ const WRITE_METHODS = new Set(['writeText', 'writeBytes', 'editText', 'patchText
  * turn kept obtaining new confined terminal sessions until it ended (measured
  * window 8.56 s / 8.72 s, a second `bash` 290/427 ms before the commit).
  */
-export function createMemberFsGuard(policy, resolver = NODE_PATH_IDENTITY_RESOLVER, authority) {
+export function createMemberFsGuard(policy, resolver = NODE_PATH_IDENTITY_RESOLVER, authority, toolPolicies) {
+    if (toolPolicies !== undefined) {
+        // Cache only guards over static compiler output. Each operation selects
+        // its caller independently and rechecks liveness after path resolution.
+        const guards = new Map();
+        return async (...args) => {
+            const effective = currentToolPolicy(toolPolicies, policy);
+            let guard = guards.get(effective.toolBindingIdentity);
+            if (!guard) {
+                const { memberIdentity, toolBindingIdentity, policyRevision, read, write } = effective;
+                guard = createMemberFsGuard({ memberIdentity, toolBindingIdentity, policyRevision, read, write }, resolver, authority);
+                guards.set(effective.toolBindingIdentity, guard);
+            }
+            await guard(...args);
+            currentToolPolicy(toolPolicies, policy);
+        };
+    }
     const policyRevision = policy.policyRevision ?? policy.revision ?? '';
     /**
      * write ⇒ read, but only for an EXISTING target: creating a brand-new file has nothing to read,

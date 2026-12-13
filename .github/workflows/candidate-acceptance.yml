@@ -31,7 +31,7 @@
 #                   run on this path, so no PR can produce the required version-gate context.
 #
 # HEAD BINDING (strict, `20261125-0058` §4.2 + the 2026-11-25 version-gate ruling). The requested SHA is
-# resolved ONCE, exported, and used for the checkout. After grading, the run fails typed unless
+# checked against the triggering commit in each job. After grading, the run fails typed unless
 # `graded head == checked-out head == requested SHA`, and the verdict artifact was written by THIS run
 # (newer than the start marker). `graded == requested` is asserted again by the receipt writer and by the
 # verifier in the `version-gate` job, so three independent steps would have to agree for a stale verdict
@@ -99,13 +99,19 @@ jobs:
       (github.event_name == 'pull_request' &&
        contains(github.event.pull_request.labels.*.name, 'candidate-acceptance'))
     steps:
-      # STRICT HEAD RESOLUTION, BEFORE CHECKOUT. The graded head must be the commit this run
+      # STRICT HEAD RESOLUTION. The graded head must be the commit this run
       # TRIGGERED on (`github.sha`) for every event, workflow_dispatch included: secrets,
       # environments and protection rules attach to the triggering ref, so grading a different SHA
       # would certify a tree the run never saw. `scripts/version-gate-head-binding.mjs` is the ONE
       # implementation of that rule (unit-tested; `eb3-ci-required` asserts this step runs it). A
       # dispatch naming another SHA is refused typed — the supported way to grade a frozen commit
       # is to push a `candidate/**` or `release/**` branch AT it (or dispatch on that branch).
+      - name: Load the binding script from the triggering commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+
       - name: Resolve the requested head SHA (strict; must equal the triggering commit)
         id: head
         shell: bash
@@ -118,12 +124,6 @@ jobs:
           echo "requested=$REQUESTED" >> "$GITHUB_OUTPUT"
           echo "REQUESTED_HEAD=$REQUESTED" >> "$GITHUB_ENV"
           echo "VERSION-GATE requested head=${REQUESTED} event=${{ github.event_name }} (== github.sha)"
-
-      - name: Checkout the requested head (the tree this run grades)
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: ${{ steps.head.outputs.requested }}
 
       - name: Assert the checkout IS the requested head
         shell: bash
@@ -355,6 +355,12 @@ jobs:
           fi
           echo "VERSION-GATE grading job succeeded (needs.candidate-acceptance.result=success)"
 
+      - name: Load the binding script from the triggering commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+
       - name: Resolve the requested head SHA (strict; must equal the triggering commit)
         id: head
         shell: bash
@@ -366,12 +372,6 @@ jobs:
           REQUESTED=$(node scripts/version-gate-head-binding.mjs --requested "$REQUESTED" --github-sha "$GITHUB_SHA" --event "${{ github.event_name }}")
           echo "requested=$REQUESTED" >> "$GITHUB_OUTPUT"
           echo "REQUESTED_HEAD=$REQUESTED" >> "$GITHUB_ENV"
-
-      - name: Checkout the requested head (for the verifier's own code)
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: ${{ steps.head.outputs.requested }}
 
       - name: Assert the checkout IS the requested head
         shell: bash

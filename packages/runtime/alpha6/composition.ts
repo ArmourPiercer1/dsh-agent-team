@@ -13,7 +13,7 @@
  *
  * @module @dsh-agent-team/runtime/alpha6/composition
  */
-import { parseBlueprintV5 } from '../../domain/blueprint/src/blueprint-v5.js'
+import { parseBlueprint } from '../../domain/blueprint/src/index.js'
 
 export const ALPHA6_COMPOSITION_MODES = ['legacy', 'alpha6', 'refused'] as const
 export type Alpha6CompositionMode = (typeof ALPHA6_COMPOSITION_MODES)[number]
@@ -62,7 +62,7 @@ export type Alpha6CompositionDecision =
  */
 export function decideAlpha6Composition(input: Alpha6CompositionInput): Alpha6CompositionDecision {
   if (input.enabled !== true) return { mode: 'legacy', reason: 'disabled' }
-  if (input.blueprintDocumentVersion !== 5) return { mode: 'refused', refused: 'blueprint-not-v5' }
+  if (![5, 6].includes(input.blueprintDocumentVersion)) return { mode: 'refused', refused: 'blueprint-not-v5' }
   const routing = input.reviewRouting
   if (routing === undefined || routing.enabled !== true) {
     return { mode: 'refused', refused: 'routing-disabled' }
@@ -89,9 +89,9 @@ export function decideAlpha6Composition(input: Alpha6CompositionInput): Alpha6Co
  */
 export function parseAlpha6Routing(
   source: string,
-): { readonly blueprint: ReturnType<typeof parseBlueprintV5>; readonly routing: NonNullable<ReturnType<typeof parseBlueprintV5>['reviewRouting']> } | null {
+): { readonly blueprint: ReturnType<typeof parseBlueprint>; readonly routing: NonNullable<ReturnType<typeof parseBlueprint>['reviewRouting']> } | null {
   try {
-    const blueprint = parseBlueprintV5(source)
+    const blueprint = parseBlueprint(source)
     if (blueprint.reviewRouting === undefined) return null
     return { blueprint, routing: blueprint.reviewRouting }
   } catch {

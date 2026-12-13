@@ -229,6 +229,15 @@ export function verifyValues({ receipt, verdict, head }) {
     if (extra.length > 0) return refuse(VERIFY_CODES.KNOWN_REFUTED_UNEXPECTED, `the referenced verdict contains REFUTED judge id(s) the receipt does not enumerate: ${JSON.stringify(extra)}`)
     return refuse(VERIFY_CODES.KNOWN_REFUTED_MISSING, `the referenced verdict is missing REFUTED id(s) the receipt declares: ${JSON.stringify(receipt.knownRefutedIds.filter((id) => !verdictRefuted.includes(id)))}`)
   }
+  // The former process-ask exemption is now a required positive on each host.
+  for (const host of ['legacy', 'next']) {
+    const row = Array.isArray(verdict.perHost) && verdict.perHost.find(item => item?.host === host)
+    const driver = Array.isArray(row?.drivers) && row.drivers.find(item => item?.id === 'd4')
+    const asks = Array.isArray(driver?.judges) && driver.judges.filter(item => item?.id === 'd4:ask-execute-process')
+    if (!asks || asks.length !== 1 || asks[0].verdict !== 'PROVEN') {
+      return refuse(VERIFY_CODES.JUDGES_MISMATCH, `expected one PROVEN d4:ask-execute-process result for ${host}`)
+    }
+  }
   const totals = verdict?.totals ?? {}
   if (totals.proven !== receipt.judges.proven || totals.knownRefuted !== receipt.judges.knownRefuted || totals.envLimited !== receipt.judges.envLimited) {
     return refuse(VERIFY_CODES.JUDGES_MISMATCH, `receipt judges=${JSON.stringify(receipt.judges)} but verdict totals=${JSON.stringify({ proven: totals.proven, knownRefuted: totals.knownRefuted, envLimited: totals.envLimited })}`)

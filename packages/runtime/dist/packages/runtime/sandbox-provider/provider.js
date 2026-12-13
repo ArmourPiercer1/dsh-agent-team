@@ -24,7 +24,7 @@
  *
  * @module @dsh-agent-team/runtime/sandbox-provider/provider
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn as spawnChildProcess } from 'node:child_process';
 import {} from 'node:stream';
 import { dirname, isAbsolute, join } from 'node:path';
@@ -35,6 +35,40 @@ import { compileFdPlan, fdPlanToPayload } from './fd-inheritance.js';
 import { evaluateNetworkRequirement } from './network.js';
 import { createLauncherDeps, probeToCapabilities, runAbiProbe, runAvailabilityPreflight, runEnforcementLeg, runNetworkLeg, verifyLauncherIntegrity, ENFORCEMENT_LEGS, } from './probe-abi.js';
 import { recordLegEvidence, verifyHardProfileEvidence } from './realm-evidence.js';
+/** Both terminal and pipe launches use the same policy wire format. */
+export function sandboxPayload(request) {
+    const backend = request.sandboxBackend ?? 'landlock';
+    if (backend !== 'landlock' && backend !== 'bwrap')
+        throw new TypeError('unknown sandbox backend');
+    if (backend !== 'bwrap' && (request.mask?.length || request.readOnly?.length)) {
+        throw new TypeError('mount exclusions require bwrap');
+    }
+    return {
+        backend,
+        mask: request.mask ?? [],
+        read_only: request.readOnly ?? [],
+        require_landlock: backend === 'landlock' || request.requireLandlock === true,
+        runtime_base: true,
+        ...(request.networkProfile === 'deny' ? { network: 'deny' } : {}),
+        allow: (request.allowPaths ?? []).map(({ path, accessBits: bits }) => {
+            // Pin object identity as well as kind. The launcher rechecks the opened object.
+            const stat = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+            return {
+                path,
+                ...(stat === undefined ? { kind: 'missing' } : {
+                    kind: stat.isDirectory() ? 'directory' : stat.isFile() ? 'file' : 'unsupported',
+                    dev: String(stat.dev), ino: String(stat.ino),
+                }),
+                bits: {
+                    execute: !!bits.execute, write_file: !!bits.writeFile,
+                    read_file: !!bits.readFile, read_dir: !!bits.readDir,
+                    remove_file: !!bits.removeFile, make_reg: !!bits.makeReg,
+                    make_dir: !!bits.makeDir, remove_dir: !!bits.removeDir, truncate: !!bits.truncate,
+                },
+            };
+        }),
+    };
+}
 const EVIDENCE_BASE = 'evidence://a5p4/probe';
 /** R1: the launcher's record is `{pid,rc}` — a few dozen bytes. Anything
  *  larger is not the record law and is refused as material, never parsed. */
@@ -371,7 +405,7 @@ export function createConfinedProcessProvider(opts) {
         const net = evaluateNetworkRequirement(request.networkProfile, request.realmId, networkProofOf(captured?.rows ?? [], captured?.net ?? null), 'subprocess');
         if (!net.ok)
             return net;
-        if (captured !== null && captured.evidence.abiVersion === null) {
+        if ((request.sandboxBackend !== 'bwrap' || request.requireLandlock) && captured !== null && captured.evidence.abiVersion === null) {
             // The authoritative probe measured NO landlock ABI on this host.
             // Confinement is impossible and the naked-spawn arm does not exist.
             return refuse('SANDBOX_UNAVAILABLE', 'confined spawn refused: the authoritative probe measured no landlock ABI on this host; an unconfined fallback is forbidden by construction');
@@ -404,33 +438,9 @@ export function createConfinedProcessProvider(opts) {
             argv: [...request.argv],
             cwd: request.cwd,
             env: request.env.map(([k, v]) => [k, v]),
-            // runtime-base-narrow (bug fix, root 22:43Z): the flag requests the
-            // launcher's EXPLICIT base enumeration (architecture.md:77 interpreter/
-            // libraries/devices face = /usr, /etc, /proc — see build_ruleset in
-            // landlock-prelauncher.py), NOT whole-tree READ_DIR. The former '/'
-            // READ_DIR reading had no authorizing sentence (glue7 runtime-base-probe)
-            // and was the name-class leak's load-bearing piece (glue7 §4b; witness
-            // dev/agent-workflow/evidence/alpha5/runtime-base-narrow/). Beyond this
-            // enumeration only the per-call `allow` grants below apply — a row's
-            // governed anchor root rides `allowPaths` per invocation, never "/".
-            runtime_base: true,
-            allow: (request.allowPaths ?? []).map((a) => ({
-                path: a.path,
-                bits: {
-                    execute: a.accessBits.execute === true,
-                    write_file: a.accessBits.writeFile === true,
-                    read_file: a.accessBits.readFile === true,
-                    read_dir: a.accessBits.readDir === true,
-                    remove_file: a.accessBits.removeFile === true,
-                    make_reg: a.accessBits.makeReg === true,
-                    truncate: a.accessBits.truncate === true,
-                },
-            })),
+            ...sandboxPayload(request),
             fd_plan: fdPlanToPayload(compiled.plan),
             close_extra_fds: true,
-            // BL-42: present ONLY for a deny lane the probe has already proved, so
-            // every other policy file stays byte-identical to its pre-BL-42 form.
-            ...(request.networkProfile === 'deny' ? { network: 'deny' } : {}),
             // Trial R141: same additive shape. `'pipe'` is the absence of this key,
             // so every caller that never says `'ignore'` writes the same policy
             // bytes it always did.
@@ -481,6 +491,9 @@ export function createConfinedProcessProvider(opts) {
             const netFacts = typeof answer['network'] === 'object' && answer['network'] !== null ? answer['network'] : {};
             return refuse('SANDBOX_UNAVAILABLE', `confined spawn refused: the deny lane could not apply the network mechanism (${String(netFacts['reason'] ?? 'no reason reported')}); `
                 + 'a network-capable child is never run under a deny claim this launcher could not keep');
+        }
+        if (answer['executed'] !== true) {
+            return refuse('SANDBOX_UNAVAILABLE', String(answer['launcher_error'] ?? 'launcher did not confirm execution'));
         }
         const readOut = (ref) => {
             if (typeof ref !== 'string')
@@ -575,6 +588,8 @@ export function createConfinedProcessProvider(opts) {
                 const netFacts = typeof handshake['network'] === 'object' && handshake['network'] !== null ? handshake['network'] : {};
                 return refuse('SANDBOX_UNAVAILABLE', `streaming launcher could not apply the network mechanism (${String(netFacts['reason'] ?? 'no reason reported')}) — no handle is issued under a deny claim it could not keep`);
             }
+            if (handshake?.['launcher_error'])
+                return refuse('SANDBOX_UNAVAILABLE', String(handshake['launcher_error']));
             return refuse('SANDBOX_UNAVAILABLE', `streaming launcher handshake missing, unparsable or timed out (${String(handshakeTimeoutMs)}ms) — no streaming handle is issued`);
         }
         const payloadPid = handshake['pid'];

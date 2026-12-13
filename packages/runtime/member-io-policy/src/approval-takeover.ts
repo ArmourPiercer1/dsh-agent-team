@@ -410,7 +410,7 @@ export interface ResolveAskClassOnCompiledLaneInput {
   readonly authority: AskApprovalAuthority
   /**
    * The TOOL-LAYER entry that consumes this approval, when it is not the lane's
-   * own binding (`install.ts` passes `team_shell_task` for the one-shot shell
+   * own binding (`install.ts` passes `team_shell_ask` for the one-shot shell
    * task lane, whose compiled binding names `bash`). The scope must name ONE of
    * the two: the binding whose lane is being unlocked, or the entry that spends
    * the allow on it. A third name is still `APPROVAL_SCOPE_MISMATCH`, so the
@@ -512,7 +512,7 @@ export async function resolveAskClassOnCompiledLane(
     // The scope names the operation's tool: EITHER the binding the lane came
     // from, OR the tool-layer entry that spends this allow on it
     // (`consumingToolName`; the shell-task lane's binding is `bash` while the
-    // durable request names `team_shell_task`). Anything else is a stranger.
+    // durable request names `team_shell_ask`). Anything else is a stranger.
     const boundTool = isNonBlank(lane.toolBindingIdentity) ? toolNameOf(lane.toolBindingIdentity) : undefined
     const consuming = isNonBlank(consumingToolName) ? consumingToolName : undefined
     const namesTheOperation = (boundTool !== undefined && scope.toolName === boundTool)

@@ -1,32 +1,5 @@
-/**
- * Alpha.5 P1-07 — execution profile compilation (policy → OS rules).
- *
- * The OS runner never receives the Member policy loosely: it receives a
- * COMPILED PROFILE derived from the effective two-axis policy, and it refuses
- * to run when the profile cannot make an honest promise.
- *
- * EXPRESSIBLE (and enforced by the Landlock launcher):
- *  - read allow locators → READ_FILE | READ_DIR on exactly those subtrees;
- *  - write allow locators → WRITE_FILE | MAKE_REG | TRUNCATE | REMOVE_FILE;
- *  - a write locator that is NOT also readable → the write-only entry, with the
- *    read bits absent (the kernel default-denies reads of it);
- *  - network `deny` → the child is refused when the backend cannot enforce the
- *    network dimension (no `--unshare-net`-less fallback).
- *
- * NOT EXPRESSIBLE, therefore REFUSED rather than approximated:
- *  - `mode: all` on either axis (a "no allowlist" policy cannot be turned into
- *    a default-deny ruleset without changing its meaning);
- *  - `ask` dispositions (an ask is not an allow: the profile never upgrades it);
- *  - a DENY that is a strict descendant of an allow on the same axis (Landlock
- *    has no negative rules; granting the parent would grant the denial);
- *  - for a write locator nested under a readable parent the kernel read bit on
- *    the parent also covers it: the module reports it as readable, not as
- *    write-only (no silent write-only claim for a nested path);
- *  - `chmod` (Landlock cannot restrict it for a same-uid owner; disclosed in the
- *    evidence, never silently claimed).
- *
- * @module @dsh-agent-team/runtime/team-sandbox/profile
- */
+/** Compile effective IO once and translate its path constraints for the selected backend. */
+import { type SandboxBackend } from '../../../domain/blueprint/src/index.js';
 import type { AllowPathEntry } from '../../sandbox-provider/index.js';
 import type { EffectiveIoPolicy, MemberPolicy } from '../../member-io-policy/src/types.js';
 /** The policy shapes this compiler accepts (member ceiling or effective policy). */
@@ -39,6 +12,12 @@ export interface ProfileRefusal {
     readonly detail: string;
 }
 export interface ExecutionProfile {
+    readonly sandbox: {
+        readonly sandboxBackend: SandboxBackend;
+        readonly mask: readonly string[];
+        readonly readOnly: readonly string[];
+        readonly requireLandlock: boolean;
+    };
     /** The kernel rules, one entry per named subtree. */
     readonly allowPaths: readonly AllowPathEntry[];
     /** `deny` must be enforced by the backend or the spawn is refused. */
@@ -58,4 +37,7 @@ export type ProfileResult = {
  * Member with `write: allow` and no matching `read: allow` gets), not a bug.
  */
 export declare function compileExecutionProfile(policy: ProfilePolicy): ProfileResult;
+type Rules = Pick<EffectiveIoPolicy, 'read' | 'write' | 'network'>;
+export declare function compileSandboxPolicy(policy: Rules, backend?: SandboxBackend): ProfileResult;
+export {};
 //# sourceMappingURL=profile.d.ts.map

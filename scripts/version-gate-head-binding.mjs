@@ -14,7 +14,8 @@
  * THE RULE (explicit, not inferred). The graded head MUST equal the triggering
  * commit (`github.sha`) for EVERY event, including `workflow_dispatch`. A dispatch
  * whose requested `head` differs is refused with the typed code
- * `VERSION_GATE_SHA_BINDING_REFUSED` before checkout.
+ * `VERSION_GATE_SHA_BINDING_REFUSED` before grading. The initial checkout uses
+ * only the triggering commit so the binding script never comes from a dispatch input.
  *
  * THE SUPPORTED FROZEN-SHA PATH. To grade a commit that is not the tip of a
  * version ref, do not point a dispatch at it. Push a `candidate/**` or

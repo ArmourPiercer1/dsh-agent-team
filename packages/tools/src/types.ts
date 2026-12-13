@@ -147,7 +147,7 @@ export type TeamToolsResult =
     }
   | {
       /**
-       * `team_shell_task` — the closed answer of the per-call shell-task entry
+       * `team_shell_ask` — the closed answer of the per-call shell-task entry
        * (additive, 2026-12-11). `run` answers the accepted task; `list` / `read`
        * / `kill` answer the addressed Member's tasks only.
        */
@@ -477,7 +477,7 @@ export interface TeamToolsOptions {
   }
   /**
    * ONE-SHOT PER-CALL SHELL TASKS (2026-12-11, additive). The Member-side hub
-   * the `team_shell_task` entry addresses. ABSENT by default: the entry then
+   * the `team_shell_ask` entry addresses. ABSENT by default: the entry then
    * rejects typed (`TEAM_TOOL_SHELL_TASK_UNWIRED`, zero effect).
    *
    * WHY A PORT AND NOT A SERVICE LOOKUP: the lane, the policy revision and the

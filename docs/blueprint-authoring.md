@@ -176,15 +176,7 @@ never a runtime relaxation.
 
 ## The `{3, 4}` dual-parsing window (v4 flip round, 2026-10-18)
 
-> **Round 131 update (2026-12-03) — this section is the v4-flip HISTORY, not a statement of
-> the current run set.** The current run set is `[3, 4, 5]`
-> (`packages/domain/blueprint/src/schema.ts:95`); **the recommended version for new
-> documents is `5`**, and `3`/`4` are accepted legacy. One document declares exactly one
-> `schemaVersion`; the grammars are nested supersets (v5 ⊃ v4 ⊃ v3), never coexisting
-> versions. The ONE authoritative version table (what each version adds, who accepts it,
-> runtime consequences, example files) is
-> [`BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md). Everything below describes the
-> 2026-10-18 v4 flip and is retained as history.
+> Fresh drafts use the recommended version in [BLUEPRINT-VERSIONS.md](BLUEPRINT-VERSIONS.md). Select the sandbox with the optional top-level `sandboxBackend`. Omission selects Landlock. Save a new revision to change the selection. The following section describes the historical v4 transition.
 
 Author-facing facts since the v4 flip (formal Schema ADR:
 `docs/plans/memo/alpha5-tool-io-governance/ADR-vnext-blueprint-schema-v4.md`;

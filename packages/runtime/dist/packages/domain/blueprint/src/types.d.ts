@@ -18,7 +18,9 @@
  */
 import type { BlueprintContentHash, BlueprintId, BlueprintRevision, TemplateId } from '../../../contracts/src/index.js';
 import type { RequirementType } from '../../compatibility/src/requirement.js';
-import type { V4ToolBindingAuthoring } from './blueprint-v4.js';
+import type { V4MemberIoCeilingAuthoring, V4ToolBindingAuthoring } from './blueprint-v4.js';
+import type { ReviewRouting } from './blueprint-v5.js';
+import type { SandboxBackend } from './sandbox-paths.js';
 /**
  * The seven tools whose individual calls a static permission policy may
  * gate (alpha.2 plan §4 + A2C-1). The file tools (`read`, `read_image`,
@@ -399,7 +401,7 @@ export interface TeamBlueprint {
      * `reviewRouting`), no v3/v4 parse path reads `5`, and their behavior is
      * byte-identical across the activation.
      */
-    readonly schemaVersion: 3 | 4 | 5;
+    readonly schemaVersion: 3 | 4 | 5 | 6;
     /** Stable logical identity (not a path, not a display name). */
     readonly blueprintId: BlueprintId;
     /** Human-readable revision. */
@@ -482,6 +484,12 @@ export interface TeamBlueprint {
      * the key (the present-only hash discipline, unchanged).
      */
     readonly toolBindings?: readonly V4ToolBindingAuthoring[];
+    /** Member ceilings are optional from v4 onwards. */
+    readonly memberIoCeilings?: readonly V4MemberIoCeilingAuthoring[];
+    /** Authored review routing is optional from v5 onwards. */
+    readonly reviewRouting?: ReviewRouting;
+    /** Only v6 may declare this key. Absent keys stay absent in the hash. */
+    readonly sandboxBackend?: SandboxBackend;
 }
 /**
  * The validated blueprint before its content hash is derived: the full
