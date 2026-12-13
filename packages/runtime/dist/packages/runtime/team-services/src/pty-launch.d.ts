@@ -6,6 +6,12 @@ export { ptyNamespace };
  * for this launch and passes a sealed policy descriptor to the OS adapter. */
 export declare function preparePtyCommand(argv: readonly string[], cwd: string, policy: PtyCeilingLane, backend: 'landlock' | 'bwrap', deployment: PtySandboxExecutionPolicy, stopSocket?: string, helper?: 'unshare' | 'bwrap'): string[];
 /**
+ * A deployment may already create the PID namespace. Keep its entire mount
+ * profile, asking bwrap to make our supervisor PID 1 instead of inserting a
+ * second reaper. The supervisor independently rejects any other PID.
+ */
+export declare function reuseHostPidNamespace(wrapped: readonly string[], confined: readonly string[], helper: 'unshare' | 'bwrap'): string[] | undefined;
+/**
  * Close the namespace before DSH starts its graceful per-process termination.
  * A TERM sent to a foreground child alone can advance a shell command list.
  * This socket is connected by trusted init before launching the shell, never

@@ -29,3 +29,5 @@
 两项新增用例先失败，修复后四套测试共 81 项通过。Windows 路径统一后检查所有登记入口，禁止序列化模块导入 child_process。WSL 的 rc.2 真实 AgentRegistry 和 Bash 验证正常启动、仅模拟 unshare 探测失败两条路径。每条路径各运行两个后端与三种宿主配置，12 组通过，含权限轮换和脱离终端的进程清理。
 
 [第五次预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49089535310)的助手探测未拒绝，但实际终端仍然退出。增加固定类别诊断，限定在启动期间，截取上限 8 KiB，结束即解绑清空。未记录终端原文。四套测试 82 项通过，WSL 用不存在的授权路径验证得到 pin-path:2，模拟 unshare 不可用时宿主工作区和轮换验证仍通过。
+
+[第六次预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49092378917)在两台宿主均报告 helper=bwrap、supervisor=false、stage=bwrap-namespace、exit=1。独立探测成功，实际部署边界内再次创建失败。对公开 confine 返回的 bwrap 包装仅在完整命令匹配、独立 PID、proc 和父进程退出联动均在时保留全部宿主参数，指定同一名受信监督进程为 PID 1，去掉重复的命名空间创建。未知包装保持原状。新增正反例先红后绿，四套 83 项全过，12 组 Linux 注册表及终端验证重跑通过。

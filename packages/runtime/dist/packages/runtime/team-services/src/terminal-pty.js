@@ -3,7 +3,7 @@
  * effective read/write/network policy. No user command text is parsed here.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createTerminalStopChannel, observePtyStartup, preparePtyCommand, ptyNamespace } from './pty-launch.js';
+import { createTerminalStopChannel, observePtyStartup, preparePtyCommand, ptyNamespace, reuseHostPidNamespace } from './pty-launch.js';
 import { currentToolName, currentToolPolicy } from './tool-execution.js';
 import { basename, isAbsolute, resolve as resolvePath } from 'node:path';
 import { TerminalSessionService } from '@deepseek-ai/dsh-terminal';
@@ -254,7 +254,12 @@ export function createGovernedPtyTerminalFace(options) {
                         const sandbox = options.sandboxProvider?.();
                         if (!sandbox)
                             throw new PtyFaceRefusal('ENFORCEMENT_UNAVAILABLE', 'deployment sandbox is absent');
-                        return sandbox.confine(confined, host, signal);
+                        const wrapped = await sandbox.confine(confined, host, signal);
+                        const shared = reuseHostPidNamespace(wrapped.argv, confined, launch.helper);
+                        if (!shared)
+                            return wrapped;
+                        launch.helper = 'host-bwrap';
+                        return { ...wrapped, argv: shared };
                     },
                 },
             };

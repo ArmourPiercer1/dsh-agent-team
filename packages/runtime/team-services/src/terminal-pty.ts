@@ -3,7 +3,7 @@
  * effective read/write/network policy. No user command text is parsed here.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { createTerminalStopChannel, observePtyStartup, preparePtyCommand, ptyNamespace } from './pty-launch.js'
+import { createTerminalStopChannel, observePtyStartup, preparePtyCommand, ptyNamespace, reuseHostPidNamespace } from './pty-launch.js'
 import { currentToolName, currentToolPolicy, type ToolPolicies } from './tool-execution.js'
 
 import { basename, isAbsolute, resolve as resolvePath } from 'node:path'
@@ -314,7 +314,7 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
    * Member's long-lived terminal.
    */
   const taskSessions = new Set<string>()
-  type Launch = { cwd: string; lane: PtyCeilingLane; stopSocket: string; exited?: Promise<unknown>; diagnostic?: () => string; helper?: 'unshare' | 'bwrap'; exitCode?: number | null }
+  type Launch = { cwd: string; lane: PtyCeilingLane; stopSocket: string; exited?: Promise<unknown>; diagnostic?: () => string; helper?: 'unshare' | 'bwrap' | 'host-bwrap'; exitCode?: number | null }
   const launches = new AsyncLocalStorage<Launch>()
   const stops = new Map<string, () => Promise<void>>()
   let queue: Promise<void> = Promise.resolve()
@@ -423,7 +423,11 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
             if (host.mode === 'danger-full-access') return { argv: confined }
             const sandbox = options.sandboxProvider?.()
             if (!sandbox) throw new PtyFaceRefusal('ENFORCEMENT_UNAVAILABLE', 'deployment sandbox is absent')
-            return sandbox.confine(confined, host, signal)
+            const wrapped = await sandbox.confine(confined, host, signal)
+            const shared = reuseHostPidNamespace(wrapped.argv, confined, launch.helper)
+            if (!shared) return wrapped
+            launch.helper = 'host-bwrap'
+            return { ...wrapped, argv: shared }
           },
         },
       }

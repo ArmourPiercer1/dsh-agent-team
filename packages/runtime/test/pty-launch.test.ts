@@ -4,7 +4,7 @@ import { startTerminalOnCreation } from '../team-services/src/pty-lifecycle.js'
 import { expect, it } from 'vitest'
 import { selectPtyNamespace } from '../sandbox-provider/index.js'
 import { PassThrough } from 'node:stream'
-import { observePtyStartup, preparePtyCommand } from '../team-services/src/pty-launch.js'
+import { observePtyStartup, preparePtyCommand, reuseHostPidNamespace } from '../team-services/src/pty-launch.js'
 
 const lane = (allow: string[], ask: string[] = []) => ({ mode: 'restricted' as const, allow, deny: [], ask })
 const base = { memberIdentity: 'A', read: lane(['/work'], ['/extra']), write: lane(['/drop']), network: { access: 'deny' as const } }
@@ -95,4 +95,20 @@ it('reports only fixed startup categories and detaches before user activity', ()
   const unknown = observePtyStartup(output)
   output.write('PRIVATE_DATA')
   expect(unknown()).toBe('unknown')
+})
+
+it('shares only an intact host bwrap PID fence with the trusted supervisor', () => {
+  const args = preparePtyCommand(['/bin/bash'], '/work', base, 'landlock', deployment, 'ctl', 'bwrap')
+  const host = ['bwrap', '--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--proc', '/proc',
+    '--die-with-parent', '--tmpfs', '/tmp', '--bind', '/work', '/work']
+  const wrapped = [...host, '--', ...args]
+  const joined = reuseHostPidNamespace(wrapped, args, 'bwrap')
+  expect(joined).toEqual([...host, '--as-pid-1', '--', ...args.slice(args.indexOf('/usr/bin/python3'))])
+  expect(wrapped).toEqual([...host, '--', ...args])
+  for (const flag of ['--unshare-pid', '--die-with-parent', '--proc', '--']) {
+    expect(reuseHostPidNamespace(wrapped.filter(arg => arg !== flag), args, 'bwrap')).toBeUndefined()
+  }
+  expect(reuseHostPidNamespace(['custom', ...wrapped], args, 'bwrap')).toBeUndefined()
+  expect(reuseHostPidNamespace([...wrapped, 'changed'], args, 'bwrap')).toBeUndefined()
+  expect(reuseHostPidNamespace(wrapped, args, 'unshare')).toBeUndefined()
 })

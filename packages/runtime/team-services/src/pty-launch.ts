@@ -45,6 +45,27 @@ export function preparePtyCommand(
 }
 
 /**
+ * A deployment may already create the PID namespace. Keep its entire mount
+ * profile, asking bwrap to make our supervisor PID 1 instead of inserting a
+ * second reaper. The supervisor independently rejects any other PID.
+ */
+export function reuseHostPidNamespace(
+  wrapped: readonly string[], confined: readonly string[], helper: 'unshare' | 'bwrap',
+): string[] | undefined {
+  const separator = wrapped.length - confined.length - 1
+  if (separator <= 0 || wrapped.indexOf('--') !== separator ||
+      (wrapped[0] !== 'bwrap' && wrapped[0] !== '/usr/bin/bwrap')) return
+  const host = wrapped.slice(0, separator)
+  const proc = host.indexOf('--proc')
+  if (proc < 0 || host[proc + 1] !== '/proc' || !host.includes('--unshare-pid') ||
+      !host.includes('--die-with-parent') || host.includes('--as-pid-1')) return
+  const prefix = ptyNamespacePrefix(helper)
+  if (!prefix.every((arg, i) => confined[i] === arg) ||
+      !confined.every((arg, i) => wrapped[separator + 1 + i] === arg)) return
+  return [...host, '--as-pid-1', '--', ...confined.slice(prefix.length)]
+}
+
+/**
  * Close the namespace before DSH starts its graceful per-process termination.
  * A TERM sent to a foreground child alone can advance a shell command list.
  * This socket is connected by trusted init before launching the shell, never
