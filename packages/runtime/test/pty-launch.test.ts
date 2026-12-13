@@ -4,7 +4,7 @@ import { startTerminalOnCreation } from '../team-services/src/pty-lifecycle.js'
 import { expect, it } from 'vitest'
 import { selectPtyNamespace } from '../sandbox-provider/index.js'
 import { PassThrough } from 'node:stream'
-import { observePtyStartup, preparePtyCommand, reuseHostPidNamespace } from '../team-services/src/pty-launch.js'
+import { finishPtyStartup, observePtyStartup, preparePtyCommand, reuseHostPidNamespace } from '../team-services/src/pty-launch.js'
 
 const lane = (allow: string[], ask: string[] = []) => ({ mode: 'restricted' as const, allow, deny: [], ask })
 const base = { memberIdentity: 'A', read: lane(['/work'], ['/extra']), write: lane(['/drop']), network: { access: 'deny' as const } }
@@ -111,4 +111,18 @@ it('shares only an intact host bwrap PID fence with the trusted supervisor', () 
   expect(reuseHostPidNamespace(['custom', ...wrapped], args, 'bwrap')).toBeUndefined()
   expect(reuseHostPidNamespace([...wrapped, 'changed'], args, 'bwrap')).toBeUndefined()
   expect(reuseHostPidNamespace(wrapped, args, 'unshare')).toBeUndefined()
+})
+
+it('always detaches on abort, keeping the original cancellation and read-only errors', () => {
+  const abort = new AbortController()
+  abort.abort()
+  for (const error of [abort.signal.reason, 'cancelled', undefined, Object.freeze(new Error('readonly'))]) {
+    const output = new PassThrough()
+    const launch = { diagnostic: observePtyStartup(output) }
+    const before = String(error)
+    finishPtyStartup(launch, error, false)
+    expect(String(error)).toBe(before)
+    expect(output.listenerCount('data')).toBe(0)
+    expect(launch.diagnostic).toBeUndefined()
+  }
 })

@@ -3,7 +3,7 @@
  * effective read/write/network policy. No user command text is parsed here.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { createTerminalStopChannel, observePtyStartup, preparePtyCommand, ptyNamespace, reuseHostPidNamespace } from './pty-launch.js'
+import { createTerminalStopChannel, finishPtyStartup, observePtyStartup, preparePtyCommand, ptyNamespace, reuseHostPidNamespace } from './pty-launch.js'
 import { currentToolName, currentToolPolicy, type ToolPolicies } from './tool-execution.js'
 
 import { basename, isAbsolute, resolve as resolvePath } from 'node:path'
@@ -505,16 +505,11 @@ export function createGovernedPtyTerminalFace(options: GovernedPtyTerminalFaceOp
           checkOpen(epoch)
           opened = await launches.run(launch, () => raw.spawn(owner, request, signal))
         } catch (error) {
-          const connected = control.connected()
+          finishPtyStartup(launch, signal?.aborted ? undefined : error, control.connected())
           await control.stop()
-          if (launch.diagnostic && error instanceof Error) {
-            const stage = launch.diagnostic()
-            error.message += ` (helper=${launch.helper}, supervisor=${connected}, stage=${stage}, exit=${launch.exitCode ?? 'unknown'})`
-          }
           throw error
         }
-        launch.diagnostic?.()
-        delete launch.diagnostic
+        finishPtyStartup(launch)
         stops.set(opened.sessionId, async () => {
           await control.stop()
           // Socket EOF precedes kernel PID-namespace teardown. Wait for the

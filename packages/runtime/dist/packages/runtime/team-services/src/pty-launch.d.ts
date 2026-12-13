@@ -24,4 +24,10 @@ export declare function createTerminalStopChannel(): Promise<{
 }>;
 /** Observe only the handshake. Return a fixed diagnostic, never terminal text. */
 export declare function observePtyStartup(output: Readable): () => string;
+/** Detach even for an arbitrary AbortSignal.reason. Preserve host cancellation. */
+export declare function finishPtyStartup(launch: {
+    diagnostic?: () => string;
+    helper?: string;
+    exitCode?: number | null;
+}, error?: unknown, connected?: boolean): void;
 //# sourceMappingURL=pty-launch.d.ts.map

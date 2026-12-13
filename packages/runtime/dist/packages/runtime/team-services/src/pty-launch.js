@@ -140,4 +140,15 @@ export function observePtyStartup(output) {
         return errno ? label + ':' + errno : label;
     };
 }
+/** Detach even for an arbitrary AbortSignal.reason. Preserve host cancellation. */
+export function finishPtyStartup(launch, error, connected) {
+    const stage = launch.diagnostic?.();
+    delete launch.diagnostic;
+    if (!stage || !(error instanceof Error))
+        return;
+    const message = Object.getOwnPropertyDescriptor(error, 'message');
+    if (message?.writable && message.value === 'PTY shell exited during startup') {
+        error.message += ` (helper=${launch.helper}, supervisor=${connected}, stage=${stage}, exit=${launch.exitCode ?? 'unknown'})`;
+    }
+}
 //# sourceMappingURL=pty-launch.js.map

@@ -31,3 +31,7 @@
 [第五次预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49089535310)的助手探测未拒绝，但实际终端仍然退出。增加固定类别诊断，限定在启动期间，截取上限 8 KiB，结束即解绑清空。未记录终端原文。四套测试 82 项通过，WSL 用不存在的授权路径验证得到 pin-path:2，模拟 unshare 不可用时宿主工作区和轮换验证仍通过。
 
 [第六次预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49092378917)在两台宿主均报告 helper=bwrap、supervisor=false、stage=bwrap-namespace、exit=1。独立探测成功，实际部署边界内再次创建失败。对公开 confine 返回的 bwrap 包装仅在完整命令匹配、独立 PID、proc 和父进程退出联动均在时保留全部宿主参数，指定同一名受信监督进程为 PID 1，去掉重复的命名空间创建。未知包装保持原状。新增正反例先红后绿，四套 83 项全过，12 组 Linux 注册表及终端验证重跑通过。
+
+[第七次预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49095273279)的 rc.2 和 rc.5 全部 62 项 PROVEN，D3 每个宿主两次启动及重启均通过，越界写入均被拒绝。独立校验拒绝了不再有失败项的回执，旧清单要求 d4:ask-execute-process 必须 REFUTED。按 2026-12-12 单次审批裁决撤销该豁免，两个宿主均须明确 PROVEN。26 项版本测试通过，原始回执及其摘要绑定的判分文件可用新验证器复验。最终发布另需同一提交重新通过完整流程。
+
+按独立复核意见修复启动取消。先清除诊断再关闭通道，保留非 Error 和只读错误。四套 84 项及运行时类型检查通过。
