@@ -328,3 +328,23 @@ describe('version-gate head binding (round 127)', () => {
     assert.deepEqual(checkVersionGateBinding({}), [{ code: 'CI_VERSION_GATE_SHA_BINDING_MISSING', detail: checkVersionGateBinding({})[0].detail }])
   })
 })
+
+describe('candidate boot configuration', () => {
+  it('evaluates only shipped YAML tags against the selected host', async () => {
+    const { readCandidateLayer } = await import('../tests/world-factory/drivers/d-boot-feasibility/candidate-layer.mjs')
+    const host = mkdtempSync(join(tmpdir(), 'candidate-layer-'))
+    try {
+      const preset = join(host, 'apps', 'cli', 'node_modules', '@deepseek-ai', 'dsh-agent-preset')
+      mkdirSync(preset, { recursive: true })
+      writeFileSync(join(preset, 'package.json'), '{}')
+      const { rows, jsSubstitutions } = readCandidateLayer(ROOT, host)
+      assert.ok(rows.some(row => row.name === 'dsh-agent-team/host'))
+      assert.ok(rows.some(row => row.name === '@deepseek-ai/dsh-agent-preset' && row.config.plugins.some(plugin => plugin.name === '@deepseek-ai/dsh-tool-bash-persistent')))
+      assert.ok(jsSubstitutions.some(item => item.value === join(preset, 'skills')))
+      assert.ok(jsSubstitutions.some(item => item.expression.includes("ctx.get('pluginPackages')") && item.value === true))
+      assert.ok(!jsSubstitutions.some(item => item.expression.includes('READS EXIST')))
+    } finally {
+      rmSync(host, { recursive: true, force: true })
+    }
+  })
+})

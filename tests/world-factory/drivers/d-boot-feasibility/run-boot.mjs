@@ -122,6 +122,7 @@
  * (durable fact) with ZERO mock requests added — no S6 request can reach a
  * model tool without UTE.
  */
+import { readCandidateLayer } from './candidate-layer.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -258,32 +259,6 @@ if (realpathSync(HOST_PIN.tree) !== HOST_TREE) {
 
 const require_ = createRequire(join(REPO_ROOT, 'package.json'))
 
-// ─────────────────────────────────────────────────────────────────────────────
-// the SHIPPED layer: rows + preset, with the one `!!js` expression evaluated
-// ─────────────────────────────────────────────────────────────────────────────
-function shippedLayer() {
-  const YAML = require_('yaml')
-  const raw = readFileSync(join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')
-  const jsSubstitutions = []
-  const evaluated = raw.replace(/!!js[ \t]+([^\n]+)/gu, (_m, expr) => {
-    const source = expr.trim()
-    // The only expression in the shipped layer is a platform predicate. It is
-    // evaluated in THIS process (the host's platform); the value is recorded.
-    const value = new Function(`"use strict";return (${source})`)()
-    jsSubstitutions.push({ expression: source, value })
-    return JSON.stringify(value)
-  })
-  const doc = YAML.parse(evaluated)
-  const rows = []
-  const visit = (list) => {
-    for (const row of list ?? []) {
-      if (Array.isArray(row?.insert)) { visit(row.insert); continue }
-      rows.push(row)
-    }
-  }
-  visit(doc)
-  return { rows, jsSubstitutions }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // blueprints
@@ -984,7 +959,7 @@ function judgeRemoteCreation(sample) {
 // plan (host-free)
 // ─────────────────────────────────────────────────────────────────────────────
 function planOnly() {
-  const layer = shippedLayer()
+  const layer = readCandidateLayer(REPO_ROOT, HOST_TREE)
   log(`PLAN repo=${REPO_ROOT} hostTree=${HOST_TREE} pin=${HOST_PIN.sha}`)
   log(`shipped !!js substitutions: ${JSON.stringify(layer.jsSubstitutions)}`)
   const anchor = anchorBlueprintYaml()
@@ -1743,7 +1718,7 @@ async function main() {
 
   const head = resolveHeadCommit(REPO_ROOT)
   if (head === null) throw new Error('git rev-parse HEAD failed: the start cannot be bound')
-  const layer = shippedLayer()
+  const layer = readCandidateLayer(REPO_ROOT, HOST_TREE)
   const grant = readJson(GRANT_PATH)
   if (grant === null) throw new Error(`no dev-live grant at ${GRANT_PATH}`)
   const archived = archivePriorRuns()

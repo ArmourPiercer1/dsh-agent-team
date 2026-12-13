@@ -83,6 +83,7 @@
  *
  * @module tests/world-factory/drivers/d-boot-feasibility/run-boot-d3
  */
+import { readCandidateLayer } from './candidate-layer.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -277,34 +278,8 @@ if (realpathSync(HOST_PIN.tree) !== HOST_TREE) {
 }
 const require_ = createRequire(join(REPO_ROOT, 'package.json'))
 
-// ─────────────────────────────────────────────────────────────────────────────
-// the shipped composition (the repo's own cordis.patch.yml, !!js evaluated)
-// ─────────────────────────────────────────────────────────────────────────────
-function shippedLayer() {
-  const YAML = require_('yaml')
-  const raw = readFileSync(join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')
-  const jsSubstitutions = []
-  const evaluated = raw.replace(/!!js[ \t]+([^\n]+)/gu, (_m, expr) => {
-    const source = expr.trim()
-    // The shipped layer's !!js expressions are env/platform predicates. They are
-    // evaluated in THIS process (the host's platform); the value is recorded.
-    const value = new Function(`"use strict";return (${source})`)()
-    jsSubstitutions.push({ expression: source, value })
-    return JSON.stringify(value)
-  })
-  const doc = YAML.parse(evaluated)
-  const rows = []
-  const visit = (list) => {
-    for (const row of list ?? []) {
-      if (Array.isArray(row?.insert)) { visit(row.insert); continue }
-      rows.push(row)
-    }
-  }
-  visit(doc)
-  return { rows, jsSubstitutions }
-}
 
-const layer = shippedLayer()
+const layer = readCandidateLayer(REPO_ROOT, HOST_TREE)
 const COMPOSITION_DROPS = []
 
 // ─────────────────────────────────────────────────────────────────────────────

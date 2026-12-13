@@ -11,3 +11,7 @@
 ## 标签工作流
 
 [上轮版本验收](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49033273332) 在检出前找不到绑定脚本。新断言在原工作流失败。两个任务均只检出触发提交，然后执行原绑定脚本并比对请求和当前提交。异提交请求仍须拒绝。`node --test scripts/version-gate-verify.test.mjs` 24 项通过。
+
+## 双宿主版本预检
+
+首个提交的 [PR CI](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49040964697) 通过，另行运行的[版本预检](https://github.com/ArmourPiercer1/dsh-agent-team/actions/runs/49040452097)在生成前三组启动记录前失败。原先逐行执行配置文本里的标记，包括注释。用发货配置复现语法错误后，四组启动测试共用 YAML 标记解析，插件解析及预设目录以选中宿主的 CLI 为准。新测试核对实际配置的宿主行、Bash 预设、可选插件条件和预设目录。版本判分条件和历史记录保持不变。
