@@ -234,7 +234,7 @@ export function assertAlphaHostTree(repoRoot = NEXT_LANE_REPO_ROOT, pinned = ALP
  * @returns {{files: Array<{relPath: string, sha256: string, bytes: number, mode: string}>}}
  */
 export function assertNextHostAssets(repoRoot = NEXT_LANE_REPO_ROOT, pinned = NEXT_HOST) {
-  const { tree } = verifyNextHostTree(pinned === ALPHA_HOST ? alphaTree(repoRoot) : nextTree(repoRoot), pinned)
+  const { tree } = verifyNextHostTree(join(repoRoot, pinned.treeRel), pinned)
   const manifest = readHostSandboxAssetManifest({ repoRoot })
   const entry = manifestPlatformEntry(manifest, {
     version: pinned.version,

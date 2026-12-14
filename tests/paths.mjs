@@ -323,3 +323,20 @@ export function alphaHostTree(repoRoot) {
 export function alphaHostHomeDir(repoRoot, world) {
   return homeDir(repoRoot, `${world}${ALPHA_HOST.homeSuffix}`)
 }
+
+// DSH 0.3 RC trial lane. Keep the rc.5 and measurement-only alpha pins intact.
+export const RC31_HOST = Object.freeze({
+  id: 'rc31',
+  version: '0.3.0-rc.1',
+  sha: 'bb6cdc38265d7e445b9ae6e18ff025cc918a9b87',
+  shortSha: 'bb6cdc3826',
+  tag: 'dsh-v0.3.0-rc.1',
+  url: 'https://github.com/deepseek-ai/deepseek-harness.git',
+  treeRel: 'tests/deepseek-harness-rc31',
+  manifestKey: '0.3.0-rc.1@bb6cdc38265d7e445b9ae6e18ff025cc918a9b87',
+  nativeAddonVersion: '0.1.2',
+  homeSuffix: '-rc31',
+  portBands: Object.freeze([Object.freeze([13200, 13249])]),
+})
+
+export const PINNED_HOSTS = Object.freeze({ next: NEXT_HOST, alpha: ALPHA_HOST, rc31: RC31_HOST })

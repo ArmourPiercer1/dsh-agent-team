@@ -193,7 +193,7 @@ const PINNED_GENERATION_LITERAL = '0.2.0-rc.2'
  * so a later prerelease or stable this product never ran on stays rejected (the
  * negative cases below).
  */
-const EXPECTED_HOSTS: readonly string[] = Object.freeze([DSH_BASELINE_VERSION, '0.2.2-rc.5'])
+const EXPECTED_HOSTS: readonly string[] = Object.freeze([DSH_BASELINE_VERSION, '0.2.2-rc.5', '0.3.0-rc.1'])
 /** One requirement string shared by `engines.dsh` and every `@deepseek-ai/*` peer. */
 const EXPECTED_PEER_RANGE = EXPECTED_HOSTS.join(' || ')
 /** An exact version, which is the only shape an alternative may take. */
@@ -445,7 +445,7 @@ describe('F1 plugin DSH peer compatibility (real ' + EXPECTED_RUNTIME + ' evalua
     // `dev/agent-workflow/evidence/host-alpha-round129/` (truth table), and the
     // equality above keeps the two surfaces byte-identical.
     expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.5')).toBeUndefined()
-    expect(EXPECTED_HOSTS).toContain('0.2.2-rc.5')
+    expect(evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.1')).toBeUndefined()
     // …and rc.2 itself, named by the evaluator's OWN runtime without an override.
     expect(evaluatePluginCompatibility(manifest, {}, DSH_BASELINE_VERSION)).toBeUndefined()
   })

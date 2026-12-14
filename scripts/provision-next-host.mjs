@@ -65,7 +65,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { ALPHA_HOST, NEXT_HOST, alphaHostTree, nextHostTree } from '../tests/paths.mjs'
+import { PINNED_HOSTS } from '../tests/paths.mjs'
 import { verifyNextHostAssets, verifyNextHostTree } from '../tests/next-host/host-next-lib.mjs'
 import {
   HostSandboxAssetError,
@@ -97,17 +97,17 @@ const flag = (name) => args.includes(`--${name}`)
  * provisioning authority, three pins.
  */
 const HOST_ID = opt('host') ?? 'next'
-if (HOST_ID !== 'next' && HOST_ID !== 'alpha') {
+if (!Object.hasOwn(PINNED_HOSTS, HOST_ID)) {
   console.log(`NEXT-HOST-REFUSED code=HOST_UNKNOWN detail=${TEST_HOST_LIST_TEXT()}`)
   process.exit(1)
 }
 function TEST_HOST_LIST_TEXT() {
-  return `--host must be 'next' (${NEXT_HOST.version}) or 'alpha' (${ALPHA_HOST.version}); got ${JSON.stringify(HOST_ID)}`
+  return `--host must be one of ${Object.keys(PINNED_HOSTS).join(', ')}; got ${JSON.stringify(HOST_ID)}`
 }
 /** The pin of the selected host, read from tests/paths.mjs — never re-typed. */
-const HOST_PIN = HOST_ID === 'alpha' ? ALPHA_HOST : NEXT_HOST
+const HOST_PIN = PINNED_HOSTS[HOST_ID]
 /** The tree of the selected host, from the same pin. */
-const HOST_TREE = (root) => (HOST_ID === 'alpha' ? alphaHostTree(root) : nextHostTree(root))
+const HOST_TREE = (root) => join(resolve(root), HOST_PIN.treeRel)
 
 /**
  * A refusal of THIS CLI. Every one is named: the message is
@@ -124,7 +124,7 @@ class NextHostProvisionError extends Error {
 
 const usage = () => {
   console.log([
-    'usage: node scripts/provision-next-host.mjs <mode> [--host next|alpha] [options]',
+    'usage: node scripts/provision-next-host.mjs <mode> [--host next|alpha|rc31] [options]',
     '',
     '  --materialize        resolve the tag from upstream, clone/fetch it, assert HEAD + version,',
     '                       install and build with the tree\'s own pinned pnpm. Network required.',
@@ -132,7 +132,7 @@ const usage = () => {
     '                       (exact version, registry dist.integrity + committed sha256, per-file',
     '                       sha256/length/mode) through the shared transport. Network required.',
     '  --verify             assert tree (HEAD, version, build) and native assets. No network, no writes.',
-    '  --host <id>          pinned host generation: next (0.2.2-rc.5, default) or alpha (0.2.3-alpha.3)',
+    '  --host <id>          pinned host generation: next (0.2.2-rc.5, default), alpha (0.2.3-alpha.3) or rc31 (0.3.0-rc.1)',
     '  --tree <path>        host tree (default: tests/paths.mjs#<HOST>.treeRel under the repo root)',
     '  --store-dir <path>   pnpm store (default: <repo>/.artifacts/tmp/<host>-host/pnpm-store)',
     '  --tools-dir <path>   where the tree-pinned pnpm is installed (default: <repo>/.artifacts/tmp/<host>-host/tools)',

@@ -3,7 +3,7 @@
  * tree path and no specifier mapping.
  */
 /** The pinned generations the ONE selector can answer (round 129 added `alpha`). */
-export type HostMode = 'legacy' | 'next' | 'alpha'
+export type HostMode = 'legacy' | 'next' | 'alpha' | 'rc31'
 
 export interface HostPin {
   host: HostMode

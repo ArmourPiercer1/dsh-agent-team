@@ -44,12 +44,12 @@ export const HOST_TOOL_REGISTRY_PACKAGE = '@deepseek-ai/dsh-tool-registry-native
  * The module specifier a world forwards as `hostToolExecutorSpecifier`.
  *
  * @param {string} repoRoot - the Team checkout the harness lives in.
- * @param {'legacy'|'next'|'alpha'} [mode] - selected host generation.
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected host generation.
  * @returns {string|undefined} a `file:` URL inside the selected pinned tree, or
  *   `undefined` when the selected host needs no mount (rc.2 registry dispatch).
  */
 export function hostToolExecutorSpecifier(repoRoot, mode = testHostMode()) {
   if (mode === 'legacy') return undefined
-  const pkg = mode === 'alpha' ? HOST_TOOL_REGISTRY_PACKAGE : HOST_TOOL_EXECUTOR_PACKAGE
+  const pkg = mode === 'next' ? HOST_TOOL_EXECUTOR_PACKAGE : HOST_TOOL_REGISTRY_PACKAGE
   return pathToFileURL(resolveSelectedHostModule(pkg, repoRoot, mode)).href
 }

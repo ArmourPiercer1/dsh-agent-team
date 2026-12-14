@@ -34,9 +34,9 @@ import { createRequire } from 'node:module'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { assertAlphaHostTree, assertNextHostTree, resolveInsideTree } from './host-next-lib.mjs'
+import { verifyNextHostTree, resolveInsideTree } from './host-next-lib.mjs'
 import {
-  CLIENT_COMMIT_HASH, DSH_BASELINE_VERSION, HOST_PORT_BANDS, ALPHA_HOST, NEXT_HOST, TEST_USE_BASELINE_SHA, findTestRepoRoot, testUseTree,
+  CLIENT_COMMIT_HASH, DSH_BASELINE_VERSION, HOST_PORT_BANDS, PINNED_HOSTS, TEST_USE_BASELINE_SHA, findTestRepoRoot, testUseTree,
 } from '../paths.mjs'
 
 /** The one environment variable that selects a host. */
@@ -71,42 +71,43 @@ export class HostSelectionError extends Error {
  * for either earlier one.
  *
  * @param {NodeJS.ProcessEnv} [env] - injectable for tests.
- * @returns {'legacy'|'next'|'alpha'}
+ * @returns {'legacy'|'next'|'alpha'|'rc31'}
  */
 export function testHostMode(env = process.env) {
   const value = env[TEST_HOST_ENV]
   if (value === undefined || value === '' || value === 'legacy') return 'legacy'
-  if (value === 'next') return 'next'
-  if (value === 'alpha') return 'alpha'
-  throw new HostSelectionError('HOST_SELECTOR_UNKNOWN', `${TEST_HOST_ENV}=${JSON.stringify(value)} is not a host generation; use 'legacy' (0.2.0-rc.2), 'next' (${NEXT_HOST.version} @ ${NEXT_HOST.shortSha}) or 'alpha' (${ALPHA_HOST.version} @ ${ALPHA_HOST.shortSha})`)
+  if (Object.hasOwn(PINNED_HOSTS, value)) return value
+  throw new HostSelectionError('HOST_SELECTOR_UNKNOWN', `${TEST_HOST_ENV}=${JSON.stringify(value)} is not a host generation; use legacy, ${Object.keys(PINNED_HOSTS).join(', ')}`)
 }
 
 /**
  * The pin object of a PINNED (non-legacy) generation. One authority: the pin
  * values live in `tests/paths.mjs`; this only names which pin a mode uses.
- * @param {'next'|'alpha'} mode
- * @returns {typeof NEXT_HOST}
+ * @param {'next'|'alpha'|'rc31'} mode
+ * @returns {(typeof PINNED_HOSTS)[keyof typeof PINNED_HOSTS]}
  */
 function pinnedHostOf(mode) {
-  return mode === 'alpha' ? ALPHA_HOST : NEXT_HOST
+  if (Object.hasOwn(PINNED_HOSTS, mode)) return PINNED_HOSTS[mode]
+  throw new HostSelectionError('HOST_SELECTOR_UNKNOWN', String(mode))
 }
 
 /**
  * Verify the selected PINNED generation's tree (HEAD + declared version +
  * build), returning its identity. Same verifier for every pinned generation.
  * @param {string} repoRoot
- * @param {'next'|'alpha'} mode
+ * @param {'next'|'alpha'|'rc31'} mode
  * @returns {{tree: string, head: string, version: string}}
  */
 function assertPinnedTree(repoRoot, mode) {
-  return mode === 'alpha' ? assertAlphaHostTree(repoRoot) : assertNextHostTree(repoRoot)
+  const pin = pinnedHostOf(mode)
+  return verifyNextHostTree(join(resolve(repoRoot), pin.treeRel), pin)
 }
 
 /**
  * The bare-import resolver for the selected host.
  * @param {string} spec - bare package specifier.
  * @param {string} repoRoot - the Team checkout the harness lives in.
- * @param {'legacy'|'next'|'alpha'} [mode] - selected generation.
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected generation.
  * @returns {string} absolute entry file path.
  */
 export function resolveSelectedHostModule(spec, repoRoot, mode = testHostMode()) {
@@ -130,7 +131,7 @@ export function resolveSelectedHostModule(spec, repoRoot, mode = testHostMode())
 /**
  * The host tree a harness reads modules and the provider class from.
  * @param {string} repoRoot - the Team checkout the harness lives in.
- * @param {'legacy'|'next'|'alpha'} [mode] - selected generation.
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected generation.
  * @returns {string} absolute tree path (a symlink in a worktree, by design).
  */
 export function selectedHostTree(repoRoot, mode = testHostMode()) {
@@ -148,12 +149,12 @@ export function selectedHostTree(repoRoot, mode = testHostMode()) {
  * 0.2.0-rc.2 pin it always had.
  *
  * @param {string} repoRoot - the Team checkout the harness lives in.
- * @param {'legacy'|'next'|'alpha'} [mode] - selected generation.
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected generation.
  * `clientCommitHash` is the DSH_CLIENT_COMMIT_HASH the launcher passes to skip
  * the in-build git spawn; it must be the SELECTED host's revision or the client
  * bundle is stamped with another generation's rev.
  *
- * @returns {{host: 'legacy'|'next'|'alpha', version: string, sha: string, clientCommitHash: string, tag: string|null, tree: string}}
+ * @returns {{host: 'legacy'|'next'|'alpha'|'rc31', version: string, sha: string, clientCommitHash: string, tag: string|null, tree: string}}
  */
 export function selectedHostPin(repoRoot, mode = testHostMode()) {
   if (mode !== 'legacy') {
@@ -181,7 +182,7 @@ export function selectedHostPin(repoRoot, mode = testHostMode()) {
  * same selector as the tree and the pin. Legacy is the default and returns the
  * exact array it always did.
  *
- * @param {'legacy'|'next'|'alpha'} [mode] - selected generation.
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected generation.
  * @returns {ReadonlyArray<readonly [number, number]>}
  */
 export function selectedHostPortBands(mode = testHostMode()) {
@@ -194,7 +195,7 @@ export function selectedHostPortBands(mode = testHostMode()) {
  * §11.4) so a pinned host's home can never share a directory with another
  * generation's.
  *
- * @param {'legacy'|'next'|'alpha'} [mode] - selected generation.
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected generation.
  * @returns {string}
  */
 export function selectedHostHomeSuffix(mode = testHostMode()) {
@@ -232,7 +233,7 @@ export function selectedHostHomeSuffix(mode = testHostMode()) {
  * pristine SOURCE reference, not a second installed copy the Node lane uses.
  *
  * @param {string} repoRoot - the Team checkout.
- * @param {'legacy'|'next'} [mode] - selected generation.
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected generation.
  * @returns {string} realpath of the containment root.
  */
 export function selectedHostResolveRoot(repoRoot, mode = testHostMode()) {
@@ -386,7 +387,7 @@ function browserSourceEntry(packageName, tree) {
  * selected host there and returns the same rc.2 install.
  *
  * @param {string} repoRoot - the Team checkout the harness lives in.
- * @param {'legacy'|'next'} [mode] - selected generation (validated eagerly).
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected generation (validated eagerly).
  */
 export function createHostResolver(repoRoot, mode = testHostMode()) {
   const root = resolve(repoRoot)
@@ -412,7 +413,7 @@ export function createHostResolver(repoRoot, mode = testHostMode()) {
   // (the rc.5 subject rows load rc.5 files by absolute path inside a
   // legacy-selected process; the alpha rows do the same with alpha files).
   const pinnedTrees = hostTree === null ? [] : [hostTree]
-  for (const generation of ['legacy', 'next', 'alpha']) {
+  for (const generation of ['legacy', ...Object.keys(PINNED_HOSTS)]) {
     if (generation === mode) continue
     try {
       pinnedTrees.push(realpathSync(selectedHostTree(root, generation)))
