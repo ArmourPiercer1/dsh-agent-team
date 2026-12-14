@@ -31,7 +31,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { selectedHostHomeSuffix, selectedHostPortBands, testHostMode } from './host-select.mjs'
-import { NEXT_HOST } from '../paths.mjs'
+import { NEXT_HOST, portsOfBands } from '../paths.mjs'
 import { NEXT_LANE_REPO_ROOT, verifyNextHostAssets, verifyNextHostTree } from './host-next-lib.mjs'
 
 const ROOT = join(NEXT_LANE_REPO_ROOT, '.artifacts', 'tmp', 'next-host-lane')
@@ -286,6 +286,7 @@ test('rc31 selects a distinct host, home and port range, with no fallback on typ
   const mode = testHostMode({ TEAM_TEST_HOST: 'rc31' })
   assert.equal(mode, 'rc31')
   assert.equal(selectedHostHomeSuffix(mode), '-rc31')
+  assert.equal(portsOfBands(selectedHostPortBands(mode)).length, 50)
   for (const [lo, hi] of selectedHostPortBands(mode)) {
     for (const previous of ['legacy', 'next', 'alpha']) {
       assert.ok(selectedHostPortBands(previous).every(([a, b]) => hi < a || lo > b))
