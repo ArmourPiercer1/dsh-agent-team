@@ -53,7 +53,7 @@
  *                                              [--out <dir>]
  *
  * `--hosts` defaults to the host the existing selector resolves (unset or
- * `legacy` → rc.2, `next` → rc.5). `--hosts both` runs BOTH generations and
+ * `legacy` → rc.2, `next` → rc.5, `rc31` → 0.3.0-rc.1). `--hosts both` retains the legacy/next pair and
  * emits three verdict lines (one per host, one overall). Exit: 0 pass,
  * 1 fail, 2 could not grade (bad argv / descriptor).
  *
@@ -77,7 +77,7 @@ const BOOTS = 2
 
 /** The host generations this layer can grade. `both` is a gate-level choice,
  *  not a `TEAM_TEST_HOST` value (the selector only knows legacy/next). */
-const HOSTS = Object.freeze(['legacy', 'next'])
+const ORIGINAL_PAIR = Object.freeze(['legacy', 'next'])
 
 /**
  * THE KNOWN-REFUTED ENUMERATION lives in
@@ -188,8 +188,8 @@ function selectedHosts() {
   const i = argv.indexOf('--hosts')
   if (i === -1) return [testHostMode()]
   const value = argv[i + 1]
-  if (value === 'both') return [...HOSTS]
-  if (HOSTS.includes(value) || value === 'rc31') return [value]
+  if (value === 'both') return [...ORIGINAL_PAIR]
+  if (ORIGINAL_PAIR.includes(value) || value === 'rc31') return [value]
   throw usage(`--hosts=${JSON.stringify(value)} is not a host generation; use legacy, next, rc31 or both`)
 }
 

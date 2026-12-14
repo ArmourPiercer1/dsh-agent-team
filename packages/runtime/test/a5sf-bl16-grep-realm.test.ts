@@ -70,7 +70,7 @@ import {
 } from '../team-services/src/subprocess.js'
 import type { ConfinedProcessProvider, ConfinedStreamProcess } from '../team-services/src/subprocess.js'
 import type { SpawnRequest } from '../sandbox-provider/provider.js'
-import { testHostMode } from '../../../tests/next-host/host-select.mjs'
+import { testHostMode, usesRootRegistry } from '../../../tests/next-host/host-select.mjs'
 import { dispatchGovernedToolCall, mountHostToolExecutor, type HostToolExecutorRecord } from '../src/plugin/vnext/tool-executor-mount.mjs'
 import { installAdmissionPoint } from '../src/plugin/vnext/admission-port.mjs'
 import { currentToolName, currentToolPolicy } from '../team-services/src/tool-execution.js'
@@ -847,7 +847,7 @@ describe('BL-16 round-121 controls — dispatch reaches the host executor, admis
       if (HOST_MODE !== 'legacy') {
         // The SHAPE is the selected host's public dispatch contract: rc.5 mounts an EXECUTOR,
         // alpha.3 mounts a root REGISTRY (one row, one capability probe, no version branch).
-        expect(record).toMatchObject(HOST_MODE === 'alpha'
+        expect(record).toMatchObject(usesRootRegistry(HOST_MODE)
           ? { shape: 'registry-root-mount', mounted: true, name: 'native-tool-registry' }
           : { shape: 'executor-mount', mounted: true, name: 'native-tool-executor' })
         // ...and the HOST resolves that very selection for the Member's scope.
@@ -855,7 +855,7 @@ describe('BL-16 round-121 controls — dispatch reaches the host executor, admis
           selectExecutor?(scope: unknown): { constructor?: { name?: string } }
           getAll?(scope: unknown): readonly { name?: string }[]
         }
-        if (HOST_MODE === 'alpha') {
+        if (usesRootRegistry(HOST_MODE)) {
           expect(tools.getAll?.(w.agentKey).map((entry) => entry.name)).toContain('grep')
         } else {
           expect(tools.selectExecutor?.(w.agentKey)?.constructor?.name).toBe('NativeToolExecutor')

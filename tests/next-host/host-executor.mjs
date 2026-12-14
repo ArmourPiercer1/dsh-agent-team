@@ -23,7 +23,7 @@
  * mount and no module to name.
  */
 import { pathToFileURL } from 'node:url'
-import { resolveSelectedHostModule, testHostMode } from './host-select.mjs'
+import { resolveSelectedHostModule, testHostMode, usesRootRegistry } from './host-select.mjs'
 
 /** The host package that provides the native (in-process) tool executor (rc.5). */
 export const HOST_TOOL_EXECUTOR_PACKAGE = '@deepseek-ai/dsh-tool-executor-native'
@@ -50,6 +50,6 @@ export const HOST_TOOL_REGISTRY_PACKAGE = '@deepseek-ai/dsh-tool-registry-native
  */
 export function hostToolExecutorSpecifier(repoRoot, mode = testHostMode()) {
   if (mode === 'legacy') return undefined
-  const pkg = mode === 'next' ? HOST_TOOL_EXECUTOR_PACKAGE : HOST_TOOL_REGISTRY_PACKAGE
+  const pkg = usesRootRegistry(mode) ? HOST_TOOL_REGISTRY_PACKAGE : HOST_TOOL_EXECUTOR_PACKAGE
   return pathToFileURL(resolveSelectedHostModule(pkg, repoRoot, mode)).href
 }

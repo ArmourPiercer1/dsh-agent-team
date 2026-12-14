@@ -23,6 +23,7 @@ export class HostSelectionError extends Error {
   code: 'HOST_SELECTOR_UNKNOWN' | 'HOST_MODULE_UNRESOLVED' | 'HOST_RESOLUTION_ESCAPED'
 }
 
+export function usesRootRegistry(mode: HostMode): boolean
 export function testHostMode(env?: NodeJS.ProcessEnv): HostMode
 export function selectedHostTree(repoRoot: string, mode?: HostMode): string
 export function selectedHostResolveRoot(repoRoot: string, mode?: HostMode): string

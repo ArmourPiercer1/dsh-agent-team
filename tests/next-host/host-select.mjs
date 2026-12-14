@@ -1,16 +1,17 @@
 /**
  * host-select.mjs — WHICH pinned DSH host a harness grades against.
  *
- * The repo carries THREE pristine, pinned hosts (generations):
+ * The repo carries four pristine, pinned hosts (generations):
  *
  *   legacy  `tests/deepseek-harness-test-use` — 0.2.0-rc.2 @ 639ed01539, and the
  *           `node_modules/@deepseek-ai/*` links the repo itself installs (rc.2)
  *   next    `tests/deepseek-harness-next`      — 0.2.2-rc.5 @ 9c2670d3bc
  *   alpha   `tests/deepseek-harness-alpha`     — 0.2.3-alpha.3 @ 841f76d3c5
+ *   rc31    `tests/deepseek-harness-rc31`      — 0.3.0-rc.1 @ bb6cdc3826
  *
  * A harness that says "on the real host" without saying WHICH host is the
  * substitution this whole lane exists to prevent. `TEAM_TEST_HOST=next` selects
- * the second one, `TEAM_TEST_HOST=alpha` the third; unset (or `legacy`) keeps
+ * the second one, `TEAM_TEST_HOST=alpha` the third, and `TEAM_TEST_HOST=rc31` the fourth. Unset (or `legacy`) keeps
  * every existing caller on rc.2 byte-for-byte, so the selector is inert unless a
  * lane opts in.
  *
@@ -39,6 +40,11 @@ import {
   CLIENT_COMMIT_HASH, DSH_BASELINE_VERSION, HOST_PORT_BANDS, PINNED_HOSTS, TEST_USE_BASELINE_SHA, findTestRepoRoot, testUseTree,
 } from '../paths.mjs'
 
+/** DSH switched from per-scope executors to a root registry in 0.2.3 alpha. */
+export function usesRootRegistry(mode) {
+  return mode === 'alpha' || mode === 'rc31'
+}
+
 /** The one environment variable that selects a host. */
 export const TEST_HOST_ENV = 'TEAM_TEST_HOST'
 
@@ -64,9 +70,9 @@ export class HostSelectionError extends Error {
 /**
  * The selected host generation.
  *
- * THREE generations, ONE selector: `legacy` (0.2.0-rc.2, the repo install),
- * `next` (0.2.2-rc.5, `tests/deepseek-harness-next`) and `alpha`
- * (0.2.3-alpha.3, `tests/deepseek-harness-alpha`). The names are the
+ * Four generations, ONE selector: `legacy` (0.2.0-rc.2, the repo install),
+ * `next` (0.2.2-rc.5, `tests/deepseek-harness-next`), `alpha`
+ * (0.2.3-alpha.3, `tests/deepseek-harness-alpha`), and `rc31` (0.3.0-rc.1). The names are the
  * `TEAM_TEST_HOST` values; `alpha` is the third generation, not a replacement
  * for either earlier one.
  *

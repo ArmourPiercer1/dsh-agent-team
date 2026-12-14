@@ -16,9 +16,10 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { parseDocument } from 'yaml'
+import { selectedHostPin, testHostMode } from '../tests/next-host/host-select.mjs'
 
 import {
   BASE_SERVICES,
@@ -338,3 +339,21 @@ test('a nested host checkout uses its own CLI and must actually provide workingD
     assert.equal(result.missing.some(row => row.service === 'workingDirectory'), disabled)
   }
 })
+
+// Explicit real-host runs must use the selected CLI's evaluator and base layer.
+if (testHostMode() === 'rc31') {
+  test('rc31 accepts the shipped manifest and composes all three trial presets', async () => {
+    const pin = selectedHostPin(REPO)
+    const req = hostRequire(pin.tree)
+    const boot = await import(pathToFileURL(req.resolve('@deepseek-ai/dsh-app-boot')).href)
+    const manifest = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'))
+    assert.equal(boot.getDshRuntimeVersion(), pin.version)
+    assert.equal(boot.evaluatePluginCompatibility(manifest, {}), undefined)
+    assert.ok(boot.evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.2'))
+    const profile = writeFixture('profile-real-rc31.yml', PROFILE_WITH_ALPHA6)
+    const result = await runPreflight({ profile, bundle: REPO, hostRoot: pin.tree })
+    assert.equal(result.verdict, 'PASS', describe(result))
+    assert.equal(result.presets.length, 3)
+    assert.ok(result.services.includes('workingDirectory'))
+  })
+}

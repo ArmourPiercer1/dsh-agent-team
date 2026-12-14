@@ -65,7 +65,7 @@ import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { hostToolExecutorSpecifier } from '../../next-host/host-executor.mjs'
-import { resolveSelectedHostModule, selectedHostTree, testHostMode } from '../../next-host/host-select.mjs'
+import { resolveSelectedHostModule, selectedHostTree, testHostMode, usesRootRegistry } from '../../next-host/host-select.mjs'
 
 /** The Member identity every arm runs under. */
 export const FS_CONTRACT_IDENTITY = Object.freeze({
@@ -242,7 +242,7 @@ export function loadFsContractSeams(repoRoot, mode = testHostMode()) {
     // such package (dispatch is built in). Only loaded when it is the host.
     const NativeToolExecutor = mode === 'next'
       ? await import(requireHost('@deepseek-ai/dsh-tool-executor-native'))
-      : mode !== 'legacy'
+      : usesRootRegistry(mode)
         ? await import(requireHost('@deepseek-ai/dsh-tool-registry-native'))
         : undefined
 
