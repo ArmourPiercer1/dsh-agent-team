@@ -14314,3 +14314,8 @@ owner 2026-12-09 裁决把权威序换成「同一主题以最晚出现的决策
 
 - Owner 原话「请将本轮开发成果创建 PR并运行 CI，完成后可以打 tag v0.3.1，供我进行真实环境试用。与此同时，我们来讨论下一步开发」。本轮试用标签名按此覆盖 2026-12-07 的格式约束。仅在同一提交的审查与 CI 通过后推送标签，未授权合并或发布。
 - 从 `codex/pty-sandbox` 向 `master` 创建草稿 PR #906。首轮 Actions 48998465828 发现测试清单计数未同步，按 F-02 生成并逐项复核三个新增文件。独立审查与回归记录见 `dev/agent-workflow/evidence/pty-sandbox-20261213/README.md`。
+
+## 2026-12-14 CST · DSH 0.3.0-rc.1 适配
+
+- Owner 要求「如果有，请更新插件，提供对最新 rc 版本的适配」。在 v0.3.2 上新增精确版本，保留 rc.2、rc.5 和 alpha 测量边界。
+- codex/dsh-030-rc1 本地验收 31/31，隔离 profile 安装、Web 挂载与独立复核通过。WSL 时钟条件、清理与复跑范围见 dev/agent-workflow/evidence/dsh-030-rc1/README.md。未推送、未打标签。

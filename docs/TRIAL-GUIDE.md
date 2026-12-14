@@ -1,4 +1,27 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.50`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — DSH Team 试用与回滚
+
+## 使用 [DSH 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)（2026-12-14）
+
+本次适配基于插件 `v0.3.2`。旧标签没有声明新宿主，下面使用当前适配分支的本地包。
+宿主需要 Node `^24.22.3 || >=26.13.1`。在 Linux x64 上进入 Team 仓库根目录，将
+`TRIAL_PREFLIGHT_HOST_ROOT` 设为已构建的 RC 源码根目录。Team 自己的 `pnpm dsh` 仍指向旧测试代。
+
+```bash
+export TRIAL_PREFLIGHT_HOST_ROOT=/absolute/path/to/deepseek-harness
+cli="$TRIAL_PREFLIGHT_HOST_ROOT/apps/cli/lib/bin.js"
+node "$cli" --version  # 确认输出 0.3.0-rc.1
+mkdir -p tests/homes .artifacts/rc31
+export DSH_HOME="$(mktemp -d "$PWD/tests/homes/rc31-trial-XXXXXX")"
+pnpm pack --pack-destination .artifacts/rc31
+node "$cli" plugin --profile web add "$PWD"/.artifacts/rc31/*.tgz
+bash docs/trial/install-trial-profile.sh
+node "$cli" --profile web --dump-config | grep dsh-agent-team/host
+```
+
+若已有本轮打包的 tgz，可省去打包步骤，直接把绝对路径传给 `add`。继续按 §5 配置模型和启动 Web，
+将命令里的 `pnpm dsh` 换成 `node "$cli"`，保留同一个 `DSH_HOME`。试用结束后回到原来的独立实例即可。
+受治成员沿用随包预设。`team-standard` 仍按宿主可用性加载 Office 工具，未自动引入新宿主的文档工具。
+[本地验证记录](../dev/agent-workflow/evidence/dsh-030-rc1/README.md)包含测试条件和安装包摘要。下文旧标签及宿主版本表记录各轮历史。
 
 > **v0.3.2 试用更新** · 修复 [#907](https://github.com/ArmourPiercer1/dsh-agent-team/issues/907) 报告的常驻 Officer 与后续成员共用终端任务服务的问题。沿用下文隔离安装步骤时，插件来源改用 `github:ArmourPiercer1/dsh-agent-team#v0.3.2`。默认模板仍是 v5。试用后端选择请用 [v6 示例](trial/trial-team.v6.yaml)，将 `@WORKSPACE@` 替换为实际工作区绝对路径。Linux 宿主须支持用户、PID 和挂载命名空间。详见[验证范围](../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。下文保留旧版试用记录。
 
@@ -659,7 +682,7 @@ R149-D2 补上。
 > 唯一权威 = [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)（版本表、运行时后果、示例文件）。
 > 本 trial 的受治蓝图因此是 v5，并带**已启用**的 `reviewRouting`（Alpha.6 审批链交给 Officer）。
 
-> **2026-11-29 owner 裁决："最新" = 只算 RC 线。** 受支持的 trial 目标是 `0.2.2-rc.5`（当前
+> **历史范围（新 RC 见页首）。2026-11-29 owner 裁决："最新" = 只算 RC 线。** 受支持的 trial 目标是 `0.2.2-rc.5`（当前
 > `latest` dist-tag）加 `0.2.0-rc.2`（本仓构建/测试代）。`0.2.3-alpha.3` 仍然被**测量**（pin、
 > provisioning、三宿主矩阵与证据全部保留），但它**不在**声明支持面内：真实 evaluator 现在按声明
 > 拒绝它。拒绝是诚实的——产品在 alpha.3 上可能仍能跑，但本仓不再这样声明。
@@ -676,9 +699,9 @@ R149-D2 补上。
 | 前一个 trial tag | `v0.3.0-trial.49`（annotated，round 204，tag 对象 `250f0e513`，peel `bb1addc8a`；#853 + #861 两半 + #860 + #862(B)；门禁 `seconds=296.9`、artifacts `compared=1976 drift=0`）；更早的历史标签：`.48`（annotated，round 191，peel `3f7fa25eb`；#845 两半含 `mcp-resources` 三件套 + #846 + #847 Option A；真机 GitHub 远端安装见 `dev/agent-workflow/evidence/r20261207020200-bsk-trial/`）、`.47`（round 191，peel `3cd5473dd`；`.48` 的注记明写它在 #845 的 `mcp-resources` 面上是坏的，只作历史）、`.46`（round 190，peel `86bda6711`）、`.45`（round 189，peel `8dd2901ca`）、`.44`（round 188，peel `74726e368`）、`.28`（round 159，peel `d09d96cba`；#839 的 52 个激活/团队错误码过网 + #838 诊断半边）、`.27`（round 158，peel `6bd11edb9`）、`.26`（round 157，peel `5f2bd2e09`） | `git rev-parse v0.3.0-trial.49^{commit}` |
 | tag 指向的 commit | `a262adee0`（`.50` 的版本提交；`git rev-parse v0.3.0-trial.50^{commit}` 给的就是它；它的父提交是 `3e9028afb`，即 census 台账的记账提交）。**它不是包含本文档的最新提交**——报告/指南/证据的提交落在 tag 之后（`docs/**` 不在 `package.json#files` 里，不随包发货；tag 只需要版本行与要发货的 `.agents/skills`）。旧版的这一行曾写"就是包含本文档的那个提交"，对 `.24` 及更早的 tag 已经不成立，见下方勘误 | `git rev-parse v0.3.0-trial.49^{commit}` |
 | 包版本 | root `package.json` `version` = `0.3.0-trial.50` | `node -p "require('./package.json').version"` |
-| **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
+| **当时受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
-| 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
+| 当时的兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
 | 分支 | **`master`（2026-12-08 由 `vnext/a1-cut` 快进提升：即 `.50` 的全部提交 + 其后的文档/门禁轮，产品字节与 `.50` 相同）**；集成分支仍是 `vnext/a1-cut` 接收已门禁工作；PR #822 **仍是 DRAFT** | `git rev-list --left-right --count origin/master...origin/vnext/a1-cut`；`gh pr view 822 --json isDraft,state` |
 | 安装方式 | 从 tag 装（git 依赖，无构建期脚本） | §3 |
 

@@ -656,7 +656,7 @@ describe('BL-16 realm wiring — the routed grep/glob resolve the CONFINED subpr
     }
   }, 60_000)
 
-  it('R6m: MUTATION — stripping the two flags at the provider boundary reproduces the LIVE row-1 tool error verbatim', async (ctx) => {
+  it('R6m: removing the ignore flags exposes the worktree permission error on every host', async (ctx) => {
     if (!await kernelEnforced('r6m')) {
       ctx.skip('Landlock content-read is not enforced on this host')
       return
@@ -668,9 +668,16 @@ describe('BL-16 realm wiring — the routed grep/glob resolve the CONFINED subpr
     try {
       await attach(w)
       const outcome = await call(w, 'grep', { pattern: 'WT-NEEDLE', path: worktreeInside })
-      expect(outcome.isError).toBe(true)
       expect(outcome.text).toContain(`${worktree}/.git: Permission denied (os error 13)`)
-      expect(outcome.text).toContain('exit 2')
+      if (HOST_MODE === 'rc31') {
+        // 0.3 preserves successful matches and surfaces rg's partial failure inline.
+        expect(outcome.isError).toBe(false)
+        expect(outcome.text).toContain('WT-NEEDLE')
+        expect(outcome.text).toContain('Incomplete result: ripgrep reported an error')
+      } else {
+        expect(outcome.isError).toBe(true)
+        expect(outcome.text).toContain('exit 2')
+      }
     } finally {
       await w.realm.dispose()
     }

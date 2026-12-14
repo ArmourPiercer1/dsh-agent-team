@@ -197,15 +197,16 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 ### 4.1 声明面
 
-**支持宿主声明面 = `0.2.0-rc.2 || 0.2.2-rc.5`（`engines.dsh` 与 18 个 peer 逐字节同串）；「最新」只算 RC 线；`0.2.3-alpha.3` 是 MEASUREMENT-ONLY，真实 evaluator 按声明 `REFUSED`，无 exemption**（T10 #14；出处 `docs/TEST_METHODS.md:386-391`；`docs/TRIAL-GUIDE.md:660-664`）。
+**支持宿主声明面 = `0.2.0-rc.2 || 0.2.2-rc.5 || 0.3.0-rc.1`（`engines.dsh` 与 18 个 peer 逐字节同串）；「最新」只算 RC 线；`0.2.3-alpha.3` 是 MEASUREMENT-ONLY，真实 evaluator 按声明 `REFUSED`，无 exemption**（T10 #14，2026-12-14 适配最新 RC，取代 round 130 双 RC 列表，见 `docs/TEST_METHODS.md` §13）。
 
 | 宿主 | 代际角色 | 在声明面内 | 锚点 |
 | --- | --- | --- | --- |
 | `0.2.0-rc.2` | legacy 构建/测试代 | 是 | `docs/TEST_METHODS.md:386-388` |
 | `0.2.2-rc.5` | next host | 是 | `docs/TEST_METHODS.md:386-388` |
+| `0.3.0-rc.1` | rc31 | 是 | `tests/paths.mjs` 的 `RC31_HOST` |
 | `0.2.3-alpha.3` | 第三台 pinned host，只作测量 | 否（按声明 `REFUSED`） | `docs/TEST_METHODS.md:386-391` |
 
-拒绝是诚实的：产品在 alpha.3 上可能仍能跑，但本仓不再这样声明（`docs/TRIAL-GUIDE.md:660-664`）。
+拒绝是诚实的：产品在 alpha.3 上可能仍能跑，但本仓不再这样声明（见 `docs/TEST_METHODS.md:386-391`）。
 
 ### 4.2 下一代宿主 pin
 

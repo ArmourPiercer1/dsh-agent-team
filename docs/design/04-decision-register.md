@@ -293,7 +293,7 @@
 | 11 | Alpha.6 审批路由平面整体是 opt-in 实验性、默认关闭；opt-in 缺失或 `false` 时交给 control service 的对象与 Alpha.5 接线逐字节相同。 | `docs/plans/active/alpha5-sandbox-first/RELEASE-NOTES-0.1.6.md:41-64` | 2026-11-16 | owner | — |
 | 12 | G3–G5 的验收范围 = opt-in 受治预设，不承诺默认 `standard` 路径的同等行为。 | `docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:14-21` | 2026-11-09 | owner（D1 `DECIDED`） | — |
 | 13 | trial ≠ release：trial tag 不可合并、不可发布；`0.3.0-trial.*` 不是 `PRODUCT-PROVEN`，不产生 grade / `V@B`。 | `docs/TRIAL-GUIDE.md`（trial ≠ release 段）；`docs/INSTALL.md:8-9`；`docs/trial/TRIAL-REPORT.md` 开头 | 2026-11-27 | owner / trial 线 | — |
-| 14 | 支持宿主声明面 = `0.2.0-rc.2 \|\| 0.2.2-rc.5`（`engines.dsh` 与 18 个 peer 逐字节同串）；「最新」只算 RC 线；alpha.3 是 MEASUREMENT-ONLY，真实 evaluator 按声明 `REFUSED`。 | `docs/TEST_METHODS.md:386-391`；`docs/TRIAL-GUIDE.md:660-664` | 2026-11-29 | owner（round 130） | — |
+| 14 | 支持宿主声明面 = `0.2.0-rc.2 \|\| 0.2.2-rc.5 \|\| 0.3.0-rc.1`。`engines.dsh` 与 18 个 peer 同串，alpha.3 只作测量。 | `package.json:10`、`docs/TEST_METHODS.md` §13 | 2026-12-14 | owner 本轮要求适配最新 RC | 取代 2026-11-29 round 130 的双 RC 列表，保留仅支持 RC 的裁决。 |
 | 15 | 下一宿主 = `0.2.2-rc.5` @ `9c2670d3bce5275e0d1610272958121af87787bb`，端口 `13000-13049`，目录 `tests/deepseek-harness-next`，CI 腿顺序 = materialize → assets → tests。 | `docs/TEST_METHODS.md` §11 | 2026-11（§11 引入轮） | owner / 宿主升级轮 | — |
 | 16 | 测试运行时用发布包 tar.gz 传输（`@deepseek-ai/node-addon-system-linux-x64@0.1.2`，sha256 `77fb771b…`），pin `landlock-run` 与 `glibc/system.node` 两文件；本机构建字节被拒。 | `docs/TEST_METHODS.md` §9.1 | 2026-11-16 | owner | — |
 | 17 | `docs/trial/TRIAL-REPORT.md` 是证据类产物（「不是发布说明」），其结论不构成发布/需求裁决；被推翻的判读以新证据为准。 | `docs/trial/TRIAL-REPORT.md:1-10` | 2026-12-05 | trial 线作者 | — |

@@ -1,5 +1,7 @@
 # INSTALL — 在独立 DSH 实例上安装挂载 dsh-agent-team
 
+> 使用 DSH 0.3.0-rc.1 时，请按 [试用指南页首](TRIAL-GUIDE.md) 安装本轮适配包，并使用符合新宿主要求的 Node 版本。
+
 > **性质**：`0.1.0-rc.1` stable 基线的安装指南。权威状态见 `docs/STATUS.md`；
 > 本文件是快照，与 graph.yaml + 日志冲突时以后者为准。开发预览可跟踪 `master`，RC 安装应固定到 `stable` 或明确的版本 tag。
 >
