@@ -192,11 +192,18 @@ export async function hostSystemPromptPlugin(repoRoot, mode = testHostMode()) {
   const needsProjections = Array.isArray(HostSystemPrompt.inject) && HostSystemPrompt.inject.includes('sessionProjections')
   if (!needsProjections) return HostSystemPrompt
   const SessionProjection = await load('@deepseek-ai/dsh-session-projection')
+  // DSH 0.3 requires sessionData before Cordis can activate the projection registry.
+  const SessionData = SessionProjection.inject?.includes('sessionData')
+    ? await load('@deepseek-ai/dsh-session-data-persisted')
+    : undefined
   return {
     name: 'team-world-system-prompt',
     inject: [],
     async apply (ctx) {
-      if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjection)
+      if (ctx.get('sessionProjections') === undefined) {
+        if (SessionData && ctx.get('sessionData') === undefined) await ctx.plugin(SessionData)
+        await ctx.plugin(SessionProjection)
+      }
       await ctx.plugin(HostSystemPrompt)
     },
   }
@@ -230,16 +237,7 @@ export function loadFsContractSeams(repoRoot, mode = testHostMode()) {
     const SessionProjection = promptNeedsProjections
       ? (await import(requireHost('@deepseek-ai/dsh-session-projection'))).default
       : undefined
-    const SystemPrompt = SessionProjection === undefined ? HostSystemPrompt : {
-      name: 'team-world-system-prompt',
-      inject: [],
-      async apply (ctx) {
-        // Mount the registry once (a world may also mount it itself later): the check is the
-        // service itself, so it stays correct whichever order the world composes.
-        if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjection)
-        await ctx.plugin(HostSystemPrompt)
-      },
-    }
+    const SystemPrompt = await hostSystemPromptPlugin(repoRoot, mode)
     // rc.5 splits dispatch behind an executor service; the legacy host has no
     // such package (dispatch is built in). Only loaded when it is the host.
     const NativeToolExecutor = mode === 'next'
