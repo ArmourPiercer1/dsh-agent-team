@@ -316,3 +316,25 @@ test('closed service tables cover every inject of the shipped governed preset', 
     `preflight service tables are stale; measure whether the base bundle or the deployment owns these: ${unknown.join('; ')}`,
   )
 })
+
+test('a nested host checkout uses its own CLI and must actually provide workingDirectory', async () => {
+  const hostRoot = join(TMP, 'nested-host')
+  const cli = join(hostRoot, 'apps', 'cli')
+  const modules = join(cli, 'node_modules', '@deepseek-ai')
+  const base = join(modules, 'dsh-base')
+  const tool = join(modules, 'dsh-tool-fs')
+  mkdirSync(base, { recursive: true })
+  mkdirSync(tool, { recursive: true })
+  writeFileSync(join(cli, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh' }))
+  writeFileSync(join(tool, 'index.js'), "exports.inject = ['workingDirectory']")
+  const patch = join(base, 'cordis.patch.yml')
+  const profile = writeFixture('profile-rc31.yml', PROFILE_WITH_TERMINAL)
+  const options = { profile, bundle: guardedPresentBundle, hostRoot }
+  assert.equal(hostRequire(hostRoot).resolve('@deepseek-ai/dsh-tool-fs'), join(tool, 'index.js'))
+  for (const disabled of [true, false]) {
+    writeFileSync(patch, '- insert:\n    - name: "@deepseek-ai/dsh-working-directory"\n      disabled: ' + disabled)
+    const result = await runPreflight(options)
+    assert.equal(result.verdict, disabled ? 'FAIL' : 'PASS', describe(result))
+    assert.equal(result.missing.some(row => row.service === 'workingDirectory'), disabled)
+  }
+})
