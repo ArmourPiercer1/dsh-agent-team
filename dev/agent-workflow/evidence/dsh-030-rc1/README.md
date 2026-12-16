@@ -44,3 +44,10 @@ SHA-256 为 8151c38ffbe8d10cc244c281cc37914ee0d3cda8596445dee5a2d10dcd9ba0a1。
 按用户指令从 95ee7464a 准备 v0.3.3，推送 codex/dsh-030-rc1 并以 master 为审查基线。
 前述 0.3.2 包摘要仅用于 12 月 14 日适配验证。试用版以根清单 0.3.3 和带注释的同名标签为准。
 公开支持范围为 DSH 0.2.0-rc.2、0.2.2-rc.5、0.3.0-rc.1。
+
+### 原生工具与搜索专项回归
+
+```bash
+TEAM_TEST_HOST=rc31 node --test tests/world-factory/a5sf-native-route-c.test.mjs packages/runtime/test/vnext-b-probe-ladder.test.mjs
+TEAM_TEST_HOST=rc31 pnpm exec vitest run packages/runtime/test/a5sf-bl16-grep-realm.test.ts
+```

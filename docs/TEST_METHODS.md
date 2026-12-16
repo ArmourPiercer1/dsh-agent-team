@@ -455,9 +455,7 @@ node scripts/provision-next-host.mjs --host rc31 --materialize
 node scripts/provision-next-host.mjs --host rc31 --assets
 node scripts/provision-next-host.mjs --host rc31 --verify
 TEAM_TEST_HOST=rc31 node --test scripts/trial-profile-preflight.test.mjs tests/next-host/provisioning-controls.test.mjs
-TEAM_TEST_HOST=rc31 node --test tests/world-factory/a5sf-native-route-c.test.mjs packages/runtime/test/vnext-b-probe-ladder.test.mjs
-TEAM_TEST_HOST=rc31 pnpm exec vitest run packages/runtime/test/a5sf-bl16-grep-realm.test.ts
 node scripts/candidate-acceptance-gate.mjs --hosts rc31
 ```
 
-从仓库根启动 Vitest 才会启用宿主解析器和版本校验。`--hosts both` 仍指 legacy 和 next，rc31 需单独验收。
+[原生工具与搜索专项回归命令](../dev/agent-workflow/evidence/dsh-030-rc1/README.md)须在仓库根执行，以启用宿主解析器和版本校验。`--hosts both` 仍指 legacy 和 next，rc31 需单独验收。
