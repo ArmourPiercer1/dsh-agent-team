@@ -86,3 +86,10 @@ try{
   九包扫描在 v0.3.4 和候选上均只报告 shellTasks 缺少登记。
 - `node scripts/check-install-manifest.mjs` 两版均报告 12 项，去除行号后内容相同，锁文件通过。
   以上两项遗留失败均未豁免。未推送或打标签，未更改 Issue 自动监控。
+
+## v0.3.5 试用交付
+
+2026-12-16 用户授权推送修复、创建 PR 并在 CI 通过后打标签。
+从 dd4856028 推送 codex/issue-914-web，创建 [PR #915](https://github.com/ArmourPiercer1/dsh-agent-team/pull/915)。
+安装清单和指南同步至 0.3.5。候选提交与 CI 判据以 PR 上按提交记录的验收结果为准。
+试用版回滚可安装 v0.3.4。Issue 监控保持暂停。

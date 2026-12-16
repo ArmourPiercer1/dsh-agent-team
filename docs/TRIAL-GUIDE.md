@@ -2,8 +2,8 @@
 
 ## 使用 [DSH 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)（2026-12-16）
 
-插件 **`v0.3.4`** 支持 DSH `0.3.0-rc.1`，保留对 `0.2.0-rc.2` 和 `0.2.2-rc.5` 的支持。
-在插件仓库的 `v0.3.4` 检出目录执行下列步骤。
+插件 **`v0.3.5`** 支持 DSH `0.3.0-rc.1`，保留对 `0.2.0-rc.2` 和 `0.2.2-rc.5` 的支持。
+在插件仓库的 `v0.3.5` 检出目录执行下列步骤。
 宿主需要 Node `^24.22.3 || >=26.13.1`。在 Linux x64 上进入 Team 仓库根目录，将
 `TRIAL_PREFLIGHT_HOST_ROOT` 设为已构建的 RC 源码根目录。Team 自己的 `pnpm dsh` 仍指向旧测试代。
 
@@ -13,12 +13,12 @@ cli="$TRIAL_PREFLIGHT_HOST_ROOT/apps/cli/lib/bin.js"
 node "$cli" --version  # 确认输出 0.3.0-rc.1
 mkdir -p tests/homes
 export DSH_HOME="$(mktemp -d "$PWD/tests/homes/rc31-trial-XXXXXX")"
-node "$cli" plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.4
+node "$cli" plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.5
 bash docs/trial/install-trial-profile.sh
 node "$cli" --profile web --dump-config | grep dsh-agent-team/host
 ```
 
-离线试用时可用本地 `dsh-agent-team-0.3.4.tgz` 的绝对路径替换 GitHub 来源。继续按 §5 配置模型和启动 Web，
+离线试用时可用本地 `dsh-agent-team-0.3.5.tgz` 的绝对路径替换 GitHub 来源。继续按 §5 配置模型和启动 Web，
 将命令里的 `pnpm dsh` 换成 `node "$cli"`，保留同一个 `DSH_HOME`。试用结束后回到原来的独立实例即可。
 受治成员沿用随包预设。`team-standard` 仍按宿主可用性加载 Office 工具，未自动引入新宿主的文档工具。
 本版兼容 rc.1 浏览器的同步配置引用。更新后请刷新已打开的页面。

@@ -14337,3 +14337,8 @@ owner 2026-12-09 裁决把权威序换成「同一主题以最晚出现的决策
 - 9de9241ee 通过独立复审、按本轮基线的本地 CI 和 rc.1 八次宿主启动验收，31 项判据全过。
 - 保留默认 CI 覆盖范围未判定、安装清单与 shellTasks 登记遗留问题及旧测试加载器限制。
   详见 dev/agent-workflow/evidence/issue-914/README.md。本轮仅本地提交，监控仍暂停。
+
+## 2026-12-16 · #914 试用发布流程
+
+- 按用户后续授权，推送 codex/issue-914-web 并创建 PR #915，目标为 master。
+- v0.3.5 标签以完整 CI 通过为前提。保留既有三代 DSH 兼容范围。远端操作记录见 dev/agent-workflow/evidence/issue-914/README.md 和 PR #915。
