@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "f31740987f634dc54c474fced9b5baab0c612c2b",
+  "generated_from": "1117f7ab5641940a2b0f05ee4045fe5f2bea4fb9",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 403,
         "path": 62,
-        "identifier": 8973,
+        "identifier": 8978,
         "prose": 509,
-        "occurrences": 9544
+        "occurrences": 9549
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -181,7 +181,7 @@
           "identifier": 9
         },
         "docs/design/22-capabilities-and-tool-io.md": {
-          "identifier": 9
+          "identifier": 14
         },
         "docs/design/23-permission-layers.md": {
           "identifier": 5
@@ -6019,6 +6019,16 @@
       "date": "2026-12-16",
       "reason": "Issue 914 exercises two existing runtime modules in the real host Web regression.",
       "occurrences": 2,
+      "entries": 1,
+      "markers": [
+        "vNext"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-16",
+      "reason": "Issue 914 links the design ruling to the registry probe, mount and admission implementations.",
+      "occurrences": 5,
       "entries": 1,
       "markers": [
         "vNext"

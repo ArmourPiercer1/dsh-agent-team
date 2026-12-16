@@ -28,8 +28,8 @@
 | `inject` | 插件协议 | 是 | `host.ts:1219` |
 | `apply(ctx, config)` | 插件协议 | 是 | `host.ts:1255` |
 | `ctx.get(name)` | 公开服务读取 | 是 | `host.ts:2006`（`agents`）、`:2038`（`storageDomain`）、`:1907`（`connection` 轮询） |
-| `ctx.provide(name, value)` | 公开服务提供 | 是 | `host.ts:4021`（`teamRoot`）、`:4031`（artifact authority 桥） |
-| `ctx.effect(factory, label)` | 生命周期 | 是 | `host.ts:4037-4087` |
+| `ctx.provide(name, value)` | 公开服务提供 | 是 | `host.ts:4004`（`teamRoot`）、`:4014`（artifact authority 桥） |
+| `ctx.effect(factory, label)` | 生命周期 | 是 | `host.ts:4020-4070` |
 | `ctx.on('internal/get')` | 公开事件（waterfall） | 是 | `host.ts:1373-1378` |
 | `ctx.on('agent/created')` | 公开事件（awaited） | 是 | `host.ts:1309-1319` |
 | `ctx.on('agent/disposed')` | 公开事件（fire-and-forget） | 是 | `host.ts:1320-1326`、`:2757-2763` |
@@ -62,11 +62,11 @@
 
 **提供什么。** Cordis 的命名导出协议：`name`（行 id）、`inject`（硬服务依赖数组）、`apply(ctx, config)`。`ctx` 不是 upstream 的 `Context` 类型，而是本入口刻意保留的**结构投影**，只有 `get` / `provide` / `effect` / `on` 四个成员（`packages/runtime/src/plugin/host.ts:227-230`、`:259`）。投影的理由写在同处：入口保持对 upstream 包的类型独立（`host.ts:233-241`）。
 
-**Team mode 如何使用。** 行 id 声明为 `'dsh-agent-team'`（`host.ts:1195-1199`）。硬依赖是五个服务：`agents`、`storageDomain`、`sessions`、`sessionPersistence`、`workspaceRegistry`（`host.ts:1219`）。Loader 在依赖齐备之前**不让这行激活**，齐备后才 `apply` 一次（`host.ts:1201-1218`）。这里有一个已知的注释残留：注释写的是 "until all four exist"，而 `inject` 实际列了五个——M2 把 `workspaceRegistry` 加进硬依赖时没有回改这半句（`host.ts:1203` 与 `:1219` 对读）。`apply` 的第一件事不是打开存储，而是装上 activation fence——因为 fence 必须早于 bootstrap 的第一个 `await`（`host.ts:1256-1264`）。收尾由 `ctx.effect` 承担，label 是 `'dsh-agent-team production cleanup'`，先释放 `/team-remote` 通道所有权，再关域（`host.ts:4037-4088`）。
+**Team mode 如何使用。** 行 id 声明为 `'dsh-agent-team'`（`host.ts:1195-1199`）。硬依赖是五个服务：`agents`、`storageDomain`、`sessions`、`sessionPersistence`、`workspaceRegistry`（`host.ts:1219`）。Loader 在依赖齐备之前**不让这行激活**，齐备后才 `apply` 一次（`host.ts:1201-1218`）。这里有一个已知的注释残留：注释写的是 "until all four exist"，而 `inject` 实际列了五个——M2 把 `workspaceRegistry` 加进硬依赖时没有回改这半句（`host.ts:1203` 与 `:1219` 对读）。`apply` 的第一件事不是打开存储，而是装上 activation fence——因为 fence 必须早于 bootstrap 的第一个 `await`（`host.ts:1256-1264`）。收尾由 `ctx.effect` 承担，label 是 `'dsh-agent-team production cleanup'`，先释放 `/team-remote` 通道所有权，再关域（`host.ts:4020-4071`）。
 
 **稳定性依据。** `inject` 是 Loader 层的硬契约：少一个服务只是"停车"，不会半挂载（`host.ts:1211-1213`）。`effect` 的所有权语义是"listener/effect 随本行 fiber 一起释放"，这条在 `on` 的注解里被显式写出（`host.ts:231-241`）。强度：**A**。
 
-**代码锚点。** `packages/runtime/src/plugin/host.ts:227-230`、`:259`、`:1195-1199`、`:1219`、`:1255`、`:4037-4088`。
+**代码锚点。** `packages/runtime/src/plugin/host.ts:227-230`、`:259`、`:1195-1199`、`:1219`、`:1255`、`:4020-4071`。
 
 ### 1.2 工具面
 
@@ -248,7 +248,7 @@ Q4 是 R3 之后新增的一问，它回答的是另一类事实：**没有改�
 ### 3.3 允许的做法（逐一锚定）
 
 1. **外部插件行。** 行 id 与包名都指向本仓（`cordis.patch.yml:91-92`、`:730-731`），宿主只负责加载。
-2. **公开 provide。** 本行对外只提供两个名字：`teamRoot`（`host.ts:4021`）与 `TEAM_ARTIFACT_AUTHORITY_SERVICE`（`host.ts:4031`）。两者都是本仓自己的服务名，不是对宿主命名空间的占用。
+2. **公开 provide。** 本行对外只提供两个名字：`teamRoot`（`host.ts:4004`）与 `TEAM_ARTIFACT_AUTHORITY_SERVICE`（`host.ts:4014`）。两者都是本仓自己的服务名，不是对宿主命名空间的占用。
 3. **复用 upstream row。** 直接以包名挂载宿主自己的行，例如 `@deepseek-ai/dsh-tool-bash`（`cordis.patch.yml:365-367`）与持久定义 `@deepseek-ai/dsh-tool-bash-persistent`（`:378-380`）。复用不产生登记行：没有行被关闭，也没有实现被替换。
 4. **关闭 upstream row 并插入 Team 行。** `disabled: true`（`cordis.patch.yml`:49-50）是减法；同一 assembly 里的 `team-spill-local`（`:730-731`）是加法。两者成对时是 R3 的 mode B，必须有一条登记行与退出条件（`dev/engineering/forked-upstream-plugins.yaml`）。
 5. **在 Member 隔离域里换服务实现。** `root.isolate('<service>', label)` 是公开 seam：`fs`（`packages/runtime/team-services/src/install.ts`:499）、`subprocess`（`:507`）、`web`（`:513`）、`terminals`（`:519`）各在自己的隔离域内被替换，宿主文件不动。同一个 isolate 面也是 A1 的工具装配 seam：中心在每 agent 的隔离 provider realm 内挂载宿主自己的原生工具模块（`ctx.isolate('fs')` → 重挂 `@deepseek-ai/dsh-tool-fs` 等），不写工具体、不接管 dispatch；中心因此只拥有两件东西——绑定装配器与原生 dispatch seam 处的准入点，既有权威（`member-io-policy` 的编译、调用与审批接管）不被复制（`docs/plans/memo/ute-p0-20261121/07-A1-SEAM-DECISION.md:42-66`、`docs/plans/memo/ute-p0-20261121/08-CENTRE-COMPOSITION.md:1-6`）。四条都是 R3 的 mode A2。
@@ -531,7 +531,7 @@ CLIENT_COMMIT_HASH     = '639ed01539'
 
 **第一类：逐行读过的代码事实。** 本篇的代码行号锚点全部取自 2026-12-09 当前树（编纂起点快照为 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径），落点分布如下（每项给出被读的行窗，不含未读行）：
 
-1. `packages/runtime/src/plugin/host.ts`：§1.1/§2.1 的 `name`、`inject`、`apply`（`:1195-1199`、`:1201-1219`、`:1255`）、§1.3 的围栏监听（`:1308-1327`）与 `internal/get`（`:1372-1379`）、§1.4 的惰性包装（`:1394-1450`、`:1470-1493`、`:1643-1660`）、§1.5/§1.6 的镜像与可选服务接线（`:2720-2764`、`:2774-2825`）、§1.6 的预设判词（`:2116-2145`）、§3.3 的对外 provide（`:4021`、`:4031`）与拆行清理（`:4037-4087`）。
+1. `packages/runtime/src/plugin/host.ts`：§1.1/§2.1 的 `name`、`inject`、`apply`（`:1195-1199`、`:1201-1219`、`:1255`）、§1.3 的围栏监听（`:1308-1327`）与 `internal/get`（`:1372-1379`）、§1.4 的惰性包装（`:1394-1450`、`:1470-1493`、`:1643-1660`）、§1.5/§1.6 的镜像与可选服务接线（`:2720-2764`、`:2774-2825`）、§1.6 的预设判词（`:2116-2145`）、§3.3 的对外 provide（`:4004`、`:4014`）与拆行清理（`:4020-4070`）。
 2. `packages/runtime/src/plugin/vnext/admission-port.mjs`：§1.2/§1.5 的全链（`:4-9`、`:30-37`、`:52`、`:216-219`、`:422`、`:700`、`:1154`、`:1196`、`:1232`、`:1272-1290`、`:1335-1336`）。
 3. 八个只读行窗的文件：`s6-remote.ts`（`:149`、`:5292-5307`）、`team-session-activation.ts`（`:12-30`、`:55`、`:94`、`:118`）、`team-skills.ts`（`:319-333`）、`vnext/agent-bindings.mjs`（`:2029`、`:2075`、`:2090-2094`、`:2172`、`:3226`、`:3258`、`:3280`）、`packages/tools/src/builtin-deny.ts`（`:31-50`）、`live/a5sf-skill-provider.mjs`（`:233`）、`workspace-attach.ts`（`:63-81`）与 `packages/runtime/control/index.ts`（`:92-93`）。
 4. `cordis.patch.yml`：§1.8/§3.1–§3.4/§4.2/§4.5/§5.3 的全部行窗（`:3-8`、`:49-50`、`:52`、`:58-96`、`:197-198`、`:230-234`、`:261-282`、`:289-310`、`:365-380`、`:459-480`、`:507`、`:627`、`:729-733`）。
