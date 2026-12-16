@@ -14330,3 +14330,10 @@ owner 2026-12-09 裁决把权威序换成「同一主题以最晚出现的决策
 - 按用户指令在 v0.3.3 上修复 #909、#910、#911 和 rc.1 浏览器同步异常。分支 codex/issues-909-911。
 - 独立审查发现 #910 路径别名边界，增加真实路径拒绝与解析失败负控。验收见 dev/agent-workflow/evidence/issues-909-911/README.md。
 - 交付范围为工作分支、审查 PR 与验收后的 v0.3.4 标签。Issue 自动监控保持暂停。
+
+## 2026-12-16 · #914 动态 Web 工具
+
+- 用户确认按成员控制 web_search 与 web_fetch，子代理保持现状。基于 v0.3.4 在 codex/issue-914-web 实施。
+- 9de9241ee 通过独立复审、按本轮基线的本地 CI 和 rc.1 八次宿主启动验收，31 项判据全过。
+- 保留默认 CI 覆盖范围未判定、安装清单与 shellTasks 登记遗留问题及旧测试加载器限制。
+  详见 dev/agent-workflow/evidence/issue-914/README.md。本轮仅本地提交，监控仍暂停。
