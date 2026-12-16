@@ -352,7 +352,7 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 
 ### 8.4 产出者通过 read 读回自己的结果
 
-2026-12-16 修复 #910。成员的原生 `read` 只对原始路径完全匹配的本人授予放行。每次取数时重新核对文件身份、版本、生命周期和真实路径的显式拒绝规则。实现见 `packages/runtime/src/plugin/vnext/admission.ts:556`、`packages/runtime/team-services/src/fs.ts:222`。此前只有授予生产者，读回链路缺失，历史复现见 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14114`。
+2026-12-16 修复 #910。成员的原生 `read` 只对原始路径完全匹配的本人授予放行。每次取数时重新核对文件身份、版本、生命周期和真实路径的显式拒绝规则。实现见 `packages/runtime/artifact-read/authority.ts:350`、`packages/runtime/team-services/src/fs.ts:222`。此前只有授予生产者，读回链路缺失，历史复现见 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14114`。
 
 ## 9 证据边界
 
