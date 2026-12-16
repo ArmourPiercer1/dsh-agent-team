@@ -1,6 +1,6 @@
 # 27 执行面（Execution Plane）
 
-> 本篇承载 `04-decision-register.md` 的 13 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8 / #20；第 230 轮补入 5 条：T4 #7、T5 #9、T5 #10、T5 #15、T5 #17。按两条执行路径重排；逐主题台账是 04 的对应 T 行。
+> 本篇承载 `04-decision-register.md` 的 14 条当前裁决：T3 #19、T5 #5–#6 / #14、T6 #5 / #6 / #8 / #20–#21；第 230 轮补入 5 条：T4 #7、T5 #9、T5 #10、T5 #15、T5 #17。按两条执行路径重排；逐主题台账是 04 的对应 T 行。
 
 **范围**：一次调用被判"可用"之后如何变成真实副作用——两条真实执行路径（Service 侧受控 Provider、OS 侧受限子进程）、两轴上界如何编译进这两条路径、assurance 轴的设计与现行闭合表、执行面与权限判定的先后、证据状态。**非范围**：权限层级模型见[第 23 篇](23-permission-layers.md)，加载期有效天花板算式见[第 24 篇](24-blueprint-permission-computation.md)，单次调用判定见[第 25 篇](25-single-call-permission.md)；Blueprint 字段表与代数演进见[第 21 篇](21-blueprint-language.md)；upstream seam 与 `CORE_SEAM_BLOCKER` 判据见[第 30 篇](30-host-seams.md)。
 
@@ -9,6 +9,10 @@
 这段话确立了两件事：执行面有**两条真实路径**而不是一条抽象路径；两条路径的强制都必须由有效策略派生，而不能由声明派生。另有一条关于粒度的判断需要先摆出来，因为它决定了后文所有"在哪里检查"的讨论：每次权限检查不等同于每次启动沙箱，Trusted Provider 在 I/O 检查时调用身份与策略代际，OS Runner 在 spawn 前编译不可突破的权限上界，持久进程重用同一上界；单次 OS 扩权新建执行域，权限收紧对旧进程需停止或排空，不能声称既有副作用被撤销（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:34`）。
 
 ## 1 两条真实执行路径：Service 侧与 OS 侧
+
+**2026-12-12 裁决**（T6 #21，T2 #18）。对每个成员，使用各工具绑定与成员上界的交集。宿主执行入口传递当次工具身份，FS 每次操作检查，子进程每次启动安装其工具策略。在终端内调用搜索命令仍受 Bash 权限约束。省略后端固定使用 Landlock。bwrap 可隔离已存在的禁止子树，独立只写目录另需 Landlock。两者都不能仅按一个尚不存在的文件名授予创建和替换权。规则与启动分别见 `packages/domain/blueprint/src/sandbox-paths.ts` 和 `packages/runtime/team-services/src/pty-launch.ts`。
+
+允许执行 Bash 的成员在启动时获得常驻终端。持久权限变更提交后，立即封住旧终端，回收常驻和临时进程，再读绑定并重建。重建失败时停用终端。需要审批才能启动进程的成员先取得执行批准。持久调用限制继续由准入层处理，只有新的 I/O 范围才改变进程的文件访问策略。过去将不同工具的范围合并、只按工作目录夹紧写权限的做法已由上述规则取代。
 
 ### 1.1 为什么是两条而不是一条
 
@@ -54,9 +58,9 @@ Service 侧所在的层是**进程内的 Provider 替换**，不是网络服务�
 
 OS 侧所在的层是**Host 进程之外的一次受限 spawn**。它的入口拒绝一切退化：`runner.ts` 的模块文档写明它绝不回落到裸 `spawn`，且 `danger-full-access` 的提前返回被夹紧（`packages/runtime/team-sandbox/src/runner.ts:8-11`）。拒绝码只有三个：`PROFILE_REFUSED`、`ENFORCEMENT_UNAVAILABLE`、`EMPTY_ARGV`（`packages/runtime/team-sandbox/src/runner.ts:34`）。
 
-这一层验证的是**"这个子进程在真实操作系统里究竟能碰到什么"**，属于能力而非授权。执行计划分四步：空 argv 检查、profile 编译、`provider.probe()`、按维度逐个比对 `enforced` 档位（`content-read`、`write`、`network-destination`），任一维度不达成就返回带类型拒绝（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。profile 的编译器把有效策略折叠成一组 `allowPaths` 加读/写位掩码，并在 `network.access === 'deny'` 时才产出 `networkProfile: 'deny'`，其余情况该字段为 `undefined`（`packages/runtime/team-sandbox/src/profile.ts:128`）。这里有两个表达力硬边界：`mode: 'all'` 被拒绝为 `PATH_LANE_UNRESTRICTED`，理由是默认拒绝的 OS 规则集无法在不改变策略的前提下表达"无白名单"；带 `ask` 的轴被拒绝为 `PATH_LANE_UNSUPPORTED`，理由是 ask 不是 OS 授予，profile 从不会把它升级（`packages/runtime/team-sandbox/src/profile.ts:85-89`）。第三条同类边界在 deny 上：Landlock 规则是叠加式的、没有负规则，因此一个严格位于某条 allow 之下的 deny 根本无法表达，编译器只保留"等于或祖先"的情形，其余拒绝而不是静默授予被拒子树（`packages/runtime/team-sandbox/src/profile.ts:95-103`）。
+这一层验证的是**"这个子进程在真实操作系统里究竟能碰到什么"**，属于能力而非授权。执行计划分四步：空 argv 检查、profile 编译、`provider.probe()`、按维度逐个比对 `enforced` 档位（`content-read`、`write`、`network-destination`），任一维度不达成就返回带类型拒绝（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。profile 的编译器把有效策略折叠成一组 `allowPaths` 加读/写位掩码，并在 `network.access === 'deny'` 时才产出 `networkProfile: 'deny'`，其余情况该字段为 `undefined`（`packages/runtime/team-sandbox/src/profile.ts:93`）。这里有两个表达力硬边界：`mode: 'all'` 被拒绝为 `PATH_LANE_UNRESTRICTED`，理由是默认拒绝的 OS 规则集无法在不改变策略的前提下表达"无白名单"；带 `ask` 的轴被拒绝为 `PATH_LANE_UNSUPPORTED`，理由是 ask 不是 OS 授予，profile 从不会把它升级（`packages/runtime/team-sandbox/src/profile.ts:70-77`）。第三条同类边界在 deny 上：Landlock 规则是叠加式的、没有负规则，因此一个严格位于某条 allow 之下的 deny 根本无法表达，编译器只保留"等于或祖先"的情形，其余拒绝而不是静默授予被拒子树（`packages/runtime/team-sandbox/src/profile.ts:75-89`）。
 
-在真实的 subprocess 服务里，OS 侧不是每次调用都重新编译。`compileExecutionProfile(effective)` 在每个 realm 上只编译一次，且拒绝会被记住（`packages/runtime/team-services/src/subprocess.ts:1473`），随后是 lane 守卫与写 lane 守卫（`packages/runtime/team-services/src/subprocess.ts:1474-1477`）、归因队列与 `admissionGuard`（`packages/runtime/team-services/src/subprocess.ts:1479-1506`）。这条"编译一次、拒绝记忆"的形态直接对应 1.1 引用的粒度判断：持久进程重用同一上界。
+在真实的 subprocess 服务里，OS 侧不是每次调用都重新编译。`compileSandboxPolicy(effective, backend)` 按成员和工具绑定分别编译并缓存，且拒绝会被记住（`packages/runtime/team-services/src/subprocess.ts:1473`），随后是 lane 守卫与写 lane 守卫（`packages/runtime/team-services/src/subprocess.ts:1474-1477`）、归因队列与 `admissionGuard`（`packages/runtime/team-services/src/subprocess.ts:1479-1506`）。这条"编译一次、拒绝记忆"的形态直接对应 1.1 引用的粒度判断：持久进程重用同一上界。
 
 按维度比对这一步值得单说，因为它决定了失败的样子。runner 不是"整体可用/整体不可用"的二元判断，而是逐维度读 `provider.probe()` 的档位，只有该维度达到 `enforced` 才放行该维度的承诺（`packages/runtime/team-sandbox/src/runner.ts:77-85`）。这解释了为什么 P1-07 的探针表可以把 `content-read`、`write` 判为强制，同时把 `directory-metadata`、`alias`、`network-destination` 判为不支持（`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md:7-20`）：同一后端在不同维度上给不出同等保证，执行面如实按维度收敛承诺，而不是取最弱一环就整体拒绝、或取最强一环就整体宣称。
 
@@ -77,7 +81,7 @@ Service 侧决定"这个 member 用这个工具是否被允许碰这个定位符
 
 重叠面是 subprocess 支撑的工具。以 `grep` 为例，调用准入在进程创建之前就按 `fs.read` 判过一次（`packages/runtime/src/plugin/vnext/admission.ts:77-92`），子进程启动后又受 OS 上界约束（`packages/runtime/team-services/src/subprocess.ts:1473`）。两次拒绝都失败关闭，且都读同一份有效策略，因此不存在"谁先谁后"的依赖；重叠不是冗余，因为两次拒绝覆盖的是不同的攻击面：前者拦"这个定位符不在 lane 里"，后者拦"这个子进程在 lane 之外仍然能打开"。
 
-不重叠面同样明确。OS 侧没有审批概念——`ask` 在 profile 编译器里直接被拒绝，因为"ask is not an OS grant and the profile never upgrades it"（`packages/runtime/team-sandbox/src/profile.ts:88-89`）。Service 侧不能约束进程——只装 fs 的绑定 realm 把 `subprocess` 写成 `null`（`packages/runtime/team-services/src/install.ts:927`），受控面服务的封闭集合是 `['fs','subprocess','web','terminals']`（`packages/runtime/src/plugin/vnext/realm-lane.mjs:31-34`），挂载 seam 对进程消费者拒绝。远端面既不归 Service 侧也不归 OS 侧：本地进程沙箱对远端副作用没有力量，必须由真正的远端或受信 Provider 检查（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。已交付的受管 realm 在同一处把这条限制写成披露：受限子进程跑在 HOST 的网络命名空间里（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:47`）。
+不重叠面同样明确。OS 侧没有审批概念——尚未批准的 `ask` 在执行策略中按排除项处理，因为"ask is not an OS grant and the profile never upgrades it"（`packages/runtime/team-sandbox/src/profile.ts:57-65`）。Service 侧不能约束进程——只装 fs 的绑定 realm 把 `subprocess` 写成 `null`（`packages/runtime/team-services/src/install.ts:927`），受控面服务的封闭集合是 `['fs','subprocess','web','terminals']`（`packages/runtime/src/plugin/vnext/realm-lane.mjs:31-34`），挂载 seam 对进程消费者拒绝。远端面既不归 Service 侧也不归 OS 侧：本地进程沙箱对远端副作用没有力量，必须由真正的远端或受信 Provider 检查（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。已交付的受管 realm 在同一处把这条限制写成披露：受限子进程跑在 HOST 的网络命名空间里（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:47`）。
 
 把三层分开写便于检查：策略来源在上游（编译产物），Service 侧与 OS 侧是消费者，远端 Provider 是第三方责任方。任何一次越界事故都能被定位到这三层之一，而不是笼统地归给"沙箱没生效"。这也是 ADR 为什么要求记录"实际 Provider consulted"——它把"哪一层被问过"从推断变成事实（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:149`）。
 
@@ -117,11 +121,11 @@ Service 侧决定"这个 member 用这个工具是否被允许碰这个定位符
 
 Service 侧的落点是守卫构造。`createMemberFsGuard(policy, undefined, input.approvedAskAuthority)` 接收编译产物（`packages/runtime/team-services/src/install.ts:520`），此后每个被守卫方法在 `processPath` 上求准入（`packages/tools/src/native-fs-binding.ts:486-493`），决策点见 `packages/runtime/team-services/src/fs.ts:248`、`:323`、`:337`。
 
-OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同一份有效策略折叠为 `allowPaths` 与读写位（`packages/runtime/team-sandbox/src/profile.ts:79-133`），在 realm 装配时调用一次并记住拒绝（`packages/runtime/team-services/src/subprocess.ts:1473`）；spawn 前再经四步计划（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。
+OS 侧的落点是执行 profile。`compileSandboxPolicy(effective, backend)` 把同一份有效策略折叠为 `allowPaths` 与读写位（`packages/runtime/team-sandbox/src/profile.ts:70-100`），在 realm 装配时调用一次并记住拒绝（`packages/runtime/team-services/src/subprocess.ts:1473`）；spawn 前再经四步计划（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。
 
 生效时刻因此有四个，且都不是"每次调用重新编译策略"：装配期（`packages/runtime/team-services/src/install.ts:499-530`，绑定 realm 见 `:851-939`）、每次调用进工具体之前（`packages/runtime/team-services/src/fs.ts:36`、`packages/tools/src/native-fs-binding.ts:666` 起、`packages/runtime/src/plugin/vnext/admission.ts:436`）、每次 spawn 之前（`packages/runtime/team-sandbox/src/runner.ts:64-99`）、以及 realm 生命周期内（`packages/runtime/team-services/src/subprocess.ts:1473` 的拒绝记忆）。
 
-还有一条防"声明代偿"的规则落在装配期：process 类绑定不得比 ceiling 更窄，否则以 `REALM_DECLARATION_INVALID` 拒绝，措辞是"declare the ceiling lane … or drop the binding instead of shipping an unenforced narrowing"（`packages/runtime/team-services/src/product-assembly.ts:1432-1450`）。它挡的是"用一条更窄的声明掩盖没有真正上界"的做法。
+还有一条防"声明代偿"的规则落在装配期：process 类绑定不得比 ceiling 更窄，否则以 `REALM_DECLARATION_INVALID` 拒绝，措辞是"declare the ceiling lane … or drop the binding instead of shipping an unenforced narrowing"（`packages/runtime/team-services/src/product-assembly.ts:1416-1438`）。它挡的是"用一条更窄的声明掩盖没有真正上界"的做法。
 
 生效点分散在四处，但它们不是四份策略。四处消费的都是同一次编译的产物，差异只在检查的对象：装配期检查"这个 realm 的声明是否比 ceiling 更窄"；调用前检查"这个定位符/这个工具是否在 lane 里"；spawn 前检查"这个 profile 能否被后端表达"；realm 生命周期内检查"上一次失败是否已经作废了这个 realm"。这样分工的好处是每个检查点只回答一个问题，坏处是任何一个检查点缺席都不会被另一个点补上——这也是为什么 1.4 强调重叠只成立于 subprocess 支撑的工具上。
 
@@ -135,7 +139,7 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 三态配一张有向升级表，含义是：升级只能向上、只能到表里列出的目标、且必须经过一次显式的批准动作。宿主实现把批准做成一个有序的失败关闭流程，先取批准再执行（同包 `lib/types/escalation.d.ts:5-8` 的批准顺序与 `:35-40` 的成对约束）。表在执行时检查、从不烘进工具 schema，此处的理由是 schema 为 registry 全局而有效模式是每次调用的事实（同包 `lib/types/escalation.d.ts:19-24`）。这条顺序与本文第 6 节讨论的执行面顺序属同一类约束：批准不能发生在副作用之后。
 
-三态与 Team 的 I/O 上界由不同模块各自处理，交界处靠显式拒绝而不是靠换算。模式一侧，`danger-full-access` 的提前返回被夹紧，不允许它成为绕过上界的入口（`packages/runtime/team-sandbox/src/runner.ts:8-11`）；上界一侧，`mode: 'all'` 的轴被拒绝为 `PATH_LANE_UNRESTRICTED`，理由是默认拒绝的 OS 规则集无法表达无白名单（`packages/runtime/team-sandbox/src/profile.ts:85-86`）。两处都选择拒绝，而不是把一方的宽窄折算成另一方的宽窄。
+三态与 Team 的 I/O 上界由不同模块各自处理，交界处靠显式拒绝而不是靠换算。模式一侧，`danger-full-access` 的提前返回被夹紧，不允许它成为绕过上界的入口（`packages/runtime/team-sandbox/src/runner.ts:8-11`）；上界一侧，`mode: 'all'` 的轴被拒绝为 `PATH_LANE_UNRESTRICTED`，理由是默认拒绝的 OS 规则集无法表达无白名单（`packages/runtime/team-sandbox/src/profile.ts:72-74`）。两处都选择拒绝，而不是把一方的宽窄折算成另一方的宽窄。
 
 三态与升级表的可判定内容有三条：
 
@@ -168,23 +172,23 @@ OS 侧的落点是执行 profile。`compileExecutionProfile(effective)` 把同�
 
 最后两条与执行面的关系最直接：当路径由符号动态拼出时，"这个调用读到了什么"无法被证明，而执行面能给的只是"这个进程被允许到达哪里"。
 
-**shell 的 lane 是工具级的，不是 ceiling 级的（2026-12-11）。** PTY 是进程类 `ToolBinding` 的执行载体，因此它编译 OS profile 用的 lane 就是那个 binding 已编译的 effective lane——`install.ts` 把 `input.subprocess.effective`（受限子进程面持有的同一条 lane）交给 `createGovernedPtyTerminalFace`（`packages/runtime/team-services/src/install.ts:654-668`），不装配受限子进程面的组合才退回 ceiling。进程类 binding 之间是**折叠**而不是"一条 binding 一个终端面"：一个 preset 只注册一份 `bash` 定义，isolate 只会遮蔽它而不会路由出第二个 `terminals` 服务，所以共享同一个 shell 的多条进程类 binding 取交集——对其中任一名字都是真的唯一 lane，绝不宽于 ceiling（`packages/runtime/team-services/src/product-assembly.ts:1421-1436`）。单一进程类 binding（今日发货形态）得到的就是它自己声明的 lane。
+**终端只使用 Bash 的有效策略。** 同一成员的搜索工具可以有更宽的读取范围。每个服务在发起操作时从受信调用上下文取得工具身份，缺失、错配和已经结束的调用都会被拒绝。
 
-OS profile 的形状由 `narrowSandboxPolicy` 决定，规则只有三条（`packages/runtime/team-services/src/terminal-pty.ts:274-311`）：`mode` 取 `min(base.mode, ceiling)`，ceiling 永远到不了 `danger-full-access` 且 `read-only` 保持 `read-only`；`workspaceRoot` 取**包含 session cwd 的最深声明写根**，是唯一可写根；cwd 不在任何声明根内则没有可写根 → `read-only`（shell 仍能启动，只是写不了，reason = `no-writable-root`）。也就是说 PTY 面只主张**写轴**，读轴在 `narrowSandboxPolicy` 里没有对应机制——这是本卷要披露的限制，不是"读已被保证"。任务终端走同一函数，但用被批准的那个 locator 自己算 profile（见 3.5）。
+`narrowSandboxPolicy` 只用于显示工作目录的保守摘要。真正的启动路径对常驻和临时终端使用同一个后端，按读写两轴编译，保留宿主已有的额外限制。
 
 ### 3.4 设计后果
 
 成员在调用时刻不能自己打开审批通道，这不是缺陷而是这套设计的第一性后果：ceiling 是策略事实，不是每次调用的可协商项。`ask` 在执行面上只有两个消费点，都在进程类执行路径上，都以"先有耐久允许、再消费一次"为前提（见 3.5）；Service 侧的 fs / 子进程 guard 仍然没有消费者。
 
-第一条后果是 guard 平面上的 `ask` 的语义被压成拒绝。Service 侧在 `super.<method>` 之前抛出 `IO_ASK_REQUIRES_APPROVAL`（`packages/runtime/team-services/src/fs.ts:337`、`packages/runtime/team-services/src/subprocess.ts:1032`），因为这条 guard 平面里没有审批消费者（`packages/runtime/team-services/src/types.ts:27-118` 的 `A5-DUAL-PLANE-01` 注记）；定位符求值同样以 `IO_ASK_REQUIRES_APPROVAL` 与 `IO_POLICY_UNSUPPORTED` 收尾（`packages/runtime/member-io-policy/src/provider-capabilities.ts:454-473`）。OS 侧连这个语义都不接受：带 `ask` 的轴被拒绝为 `PATH_LANE_UNSUPPORTED`（`packages/runtime/team-sandbox/src/profile.ts:88-89`）。
+第一条后果是未获批的 `ask` 在受管文件操作中被拒绝，在常驻进程中按排除项处理。单次批准的规则见 §3.5。
 
-第二条后果是"表达不出来的就不假装表达"。`mode: 'all'` 拒绝为 `PATH_LANE_UNRESTRICTED`（`packages/runtime/team-sandbox/src/profile.ts:85-86`）；嵌套 deny 拒绝为 `PATH_NESTED_DENY_UNEXPRESSIBLE`（`packages/runtime/team-sandbox/src/profile.ts:95-103`）；没有命名子树可作为 lane 时拒绝为 `NO_NAMED_SUBTREE`（`packages/runtime/team-sandbox/src/profile.ts:38-44`）。三条都选择拒绝而不是"取近似"。
+第二条后果是"表达不出来的就不假装表达"。`mode: 'all'` 拒绝为 `PATH_LANE_UNRESTRICTED`（`packages/runtime/team-sandbox/src/profile.ts:72-74`）；Landlock 对嵌套 deny 拒绝为 `PATH_NESTED_DENY_UNEXPRESSIBLE`（`packages/runtime/team-sandbox/src/profile.ts:75-89`）；没有命名子树可作为 lane 时拒绝为 `NO_NAMED_SUBTREE`（`packages/runtime/team-sandbox/src/profile.ts:38-44`）。三条都选择拒绝而不是"取近似"。
 
 第三条后果是扩权必须走策略变更，而不是走调用参数。耐久授权工具 `team_grant_permission` 是这条路径的唯一治理变更权威（`packages/tools/src/tools.ts:1526` 起），其描述里把三条硬规则写死：收紧立即生效；扩权需要绑定 Blueprint 的 `permissionMutationEnvelope` 载体覆盖，否则带类型拒绝且零写入；在 schemaVersion-3 Blueprint 上，扩权还必须同时落在 Team 的 `teamHardEnvelope` 与 Leader 自己的载体之内，越界拒绝为 `PERMISSION_AUTHORITY_CEILING_INSUFFICIENT`（同处；两面各自求值且永不合并的求值规则属本卷权限判定诸篇，此处不复述）。该描述还有一句"需要更高权威本身就是拒绝，永不成为待批请求——**没有任何审批案能拓宽 ceiling，即便提案被批准，仍要面对编译好的 lane**"（`packages/tools/src/tools.ts:1526` 起的工具描述文本）。收窄另有一个落点条件：若收紧后的结果仍高于 `permissionMutationEnvelope`，视为**收窄未完成**，必须继续收窄或改走扩权路径，不得就此生效（`06` C2.7，登记见 `dev/engineering/core-spec-control.md` 的 C9）。后半句是这一节最关键的设计后果：审批只在硬上界**内部**对这一次调用生效，不能把上界往上推（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md` 的 `A5-GENERIC-02`，见 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:61`）。
 
-第四条后果是网络面不靠参数放宽。`network: restricted` 在编译期即不受支持（`packages/runtime/member-io-policy/src/compile.ts:128-130`）；受管 realm 在 HOST 网络命名空间里跑受限子进程，产品路径对"被收窄的网络 lane"以 `NETWORK_UNCONFINED_REALM` 拒绝（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:47`）。设计正本对这一代的网络对象只承诺"预留为版本化策略扩展"，明确不在本轮实现 DNS/IP/域名/URL/端口目的地 ACL（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:37`）。`restricted` 的收口方式是**类型化例外**，不是静默降级：能力表只承诺 `allow` / `deny` 两态，`restricted` 必须显式判 `UNSUPPORTED` 并在已知限制里点名；netns 后端搁置期间该判定不变，且 shell 的 `network: deny` 不得被呈现为 OS 级隔离（`docs/plans/active/alpha5-sandbox-first/OWNER-DECISIONS-2026-11-09.md:36-40`、`:63-66`、`:195`）。
+第四条后果是网络目的地址过滤仍不受支持。禁网由网络命名空间执行，无法核验时拒绝启动。
 
-【实现空白】上一条意味着"网络目的地作为可执行约束"在两条路径上都没有实现：OS 侧只有 `network.access === 'deny'` 时产出 `networkProfile: 'deny'`（`packages/runtime/team-sandbox/src/profile.ts:128`），Service 侧把工具网络一律视为 `'unsupported'`（`packages/runtime/member-io-policy/src/compile.ts:190-192`、`:281`）。
+【实现空白】上一条意味着"网络目的地作为可执行约束"在两条路径上都没有实现：OS 侧只有 `network.access === 'deny'` 时产出 `networkProfile: 'deny'`（`packages/runtime/team-sandbox/src/profile.ts:93`），Service 侧把工具网络一律视为 `'unsupported'`（`packages/runtime/member-io-policy/src/compile.ts:190-192`、`:281`）。
 
 第五条后果是审批系统只有一个。过渡计划明确 Alpha.4 的工具 allow/ask/deny、ApprovalCase、单次 Grant、Control/Authority Envelope、Guard 保留为调用准入与授权治理来源；单次批准不扩大 Member/Tool I/O 硬上界；合法硬上界变更须明确的策略变更与代际更新；不新建第二审批系统（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:22-27`）。执行面因此没有自己的授权库，也不存在"执行面的批准"这种第二权威。
 
@@ -192,13 +196,11 @@ OS profile 的形状由 `narrowSandboxPolicy` 决定，规则只有三条（`pac
 
 第七条后果是能力不足时的处置被预先规定，不能静默退化。bwrap `--ro-bind / /` 加目录掩码不是默认拒绝的 read allowlist，VFS 0300/0200 不能阻止同 UID 文件 owner 的 `chmod`，严格独立读写执行的生产首选是 Landlock 文件规则；若目标环境无法兑现受管策略，不得静默退化到 VFS 或权限更宽的 bwrap，必须拒绝或标出明确支持子集（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:33`）。这与 7.3 的"未接线"是两件事：前者是没装，后者是装了但不承诺。
 
-### 3.5 一次批准在执行面上的两个消费点（2026-12-11）
+### 3.5 单次批准（2026-12-12）
 
-进程类调用的 `ask` 有两个消费点，二者都不改写 lane。第一个在 spawn 之前：受治 PTY 面持有一份取自同一 `toolBindings[]` 条目的编译后进程处置（`packages/runtime/team-services/src/terminal-pty.ts:203-206`），`deny` 在任何 receipt 被读之前就拒绝为 `PTY_PROCESS_DENIED`，`ask` 必须出示覆盖**这一次执行**的 approved-ask receipt，验证入口是 `authorizeProcessAskWithReceipt`（`packages/runtime/member-io-policy/src/approved-ask-receipt.ts:1041`），失败统一为 `PTY_PROCESS_RECEIPT_REFUSED` 并透出子码（`RECEIPT_NOT_IN_SCOPE`、`RECEIPT_MEMBER_MISMATCH`、`RECEIPT_REUSED`、`RECEIPT_CLOSED` 等），`allow` 即此前的行为。receipt **不返回策略**：OS profile 仍是 `narrowSandboxPolicy(base, lane)`，所以批准永远不能放松已编译的写根（`packages/runtime/team-services/src/terminal-pty.ts:498-531`）。
+进程执行批准只允许该次执行。常驻终端继续使用原有读写范围。需要额外路径时，通过 `team_request_control` 绑定成员、命令、访问轴和定位符，批准后用 `team_shell_ask` 消费一次。临时任务只把这一项已声明的待审批范围转为允许，不能越过硬拒绝，也不改变另一条轴。已有单文件可以原地修改，工作目录不会因此获得写权。任务完成、取消、超时或撤权时回收整个临时域。
 
-第二个在一次自成一体的任务终端上：`team_shell_task` 从不接收 lane，它把一个闭合的 `bash` payload 交给成员装配时 attach 的入口（`packages/runtime/team-services/src/install.ts:718`、`packages/runtime/team-services/src/shell-task-hub.ts:181`），入口用该成员**已编译**的 lane 为这一次调用现造控制作用域，登记处经 `resolveAskClassOnCompiledLane`（`packages/runtime/member-io-policy/src/approval-takeover.ts:436`）恰好消费一个耐久 allow，再在一个**全新的**受治 PTY 任务域里运行被批准的 payload，cwd 就是被批准的定位符（`packages/runtime/team-services/src/shell-task.ts:471`、`:517`）。全新域是关键：长跑的后台任务不与成员的常驻 shell 共享进程状态，因此不影响它随后的 PTY 调用；任务的 `list` / `read` / `kill` 只对调用者自己的实例可见，长任务因此既可见也可终止。终止不是"关掉会话"：任务 shell 是交互式 shell，交互式 shell 忽略 `SIGTERM`，直接关会话会让它在被杀的前台命令结束之后继续执行 `a; b` 列表的剩余部分——活的实测里 `sleep 600; printf … > sentinel` 就是在 `kill` 的那一刻写出哨兵的。因此 `kill` 先向会话前台进程组递 `SIGINT` 让 shell 放弃剩余列表，再关闭会话（`packages/runtime/team-services/src/shell-task.ts:386`），单元断言锁住这个顺序（`packages/runtime/test/shell-task.test.ts:414`）。判定四步与类型化拒绝的完整清单见 `25-single-call-permission.md` §8。
-
-这两个消费点也解释了"没有权限变更时终端行为与在宿主里直接调用一致"：面是同一个面，策略代际在调用边界读（`revisionNow`），代际一旦变化，旧域的下一句输入就以 `PTY_POLICY_STALE` 拒绝并终止该域（`packages/runtime/team-services/src/terminal-pty.ts:635`）。因此在没有策略变更的区间内，同一个调用得到的 OS profile 逐字节相同；跨过一次变更，旧终端不被复用，而是被拒绝。被取代的版本：2026-11-05 的 `A5-DUAL-PLANE-01` 曾把"这个平面里没有审批消费者"写成执行面对 `ask` 的全部处置（`packages/runtime/team-services/src/types.ts:36-45`），今日该断言只对 guard 平面成立，进程类执行路径上另有上述两个消费者。
+旧入口 `team_shell_task` 已退役，旧名的授权不会自动转给新入口。审批与回收见 `packages/runtime/team-services/src/shell-task.ts`。
 
 ## 4 OS 侧与 Service 侧的能力差别（逐项）
 
@@ -213,9 +215,9 @@ OS profile 的形状由 `narrowSandboxPolicy` 决定，规则只有三条（`pac
 
 这张表只决定"按哪条轴判"，不决定"由哪条路径强制"；后者是下面每一项要回答的问题。新工具在进这张表之前先选执行模式，依据是执行模式本身而不是工具名字或调用频率：可独立执行者首选 OS runner；没有可信服务约束可依赖的未知同进程 JS 必须做整工具隔离，做不到即 `UNSUPPORTED`；文件 / 网络数据面之外不产生 I/O 的宿主状态工具（Goal / Todo / Jobs / Present 一类）只受既有调用准入约束，不为它们新增专用业务管制，也不把业务工具限制提升成宿主内部规则（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:38`、`:63`，A5-GENERIC-03）。
 
-**工作区文件读取。** 两条路径都治理。Service 侧在规范化宿主路径上判 lane（`packages/tools/src/native-fs-binding.ts:478-480`、`:486-493`），OS 侧用 Landlock 读位限制子进程能打开什么（`packages/runtime/team-sandbox/src/profile.ts:79-133`）。
+**工作区文件读取。** 两条路径都治理。Service 侧在规范化宿主路径上判 lane（`packages/tools/src/native-fs-binding.ts:478-480`、`:486-493`），OS 侧用 Landlock 读位限制子进程能打开什么（`packages/runtime/team-sandbox/src/profile.ts:70-100`）。
 
-**工作区文件写入。** 两条路径都治理。裁决是读写相互独立、双向都不自动赠送：写只能经过该 Member 与该工具的最终授权路径或子树，读不因写授权而赠送，写也不以读授权为前提（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:36`，D1 第 2 条）；编译期定律见 `packages/runtime/member-io-policy/src/compile.ts:1-24`，OS 侧对应独立的写位（`packages/runtime/team-sandbox/src/profile.ts:79-133`）。运行期另有一个拒绝码 `IO_WRITE_REQUIRES_READ`（`packages/runtime/team-services/src/types.ts:27-118`）：它要求先有读授权才放行写，方向与本裁决相反，因此它是**现状偏差**、不是设计口径也不构成证据；处置登记为 `BL-38` 的 owner-owned DEFERRED（见本节下文「Team 代数不加 `write⇒read` 耦合」一段），裁决前不得据此反推读写互相蕴含。
+**工作区文件写入。** 两条路径都治理。裁决是读写相互独立、双向都不自动赠送：写只能经过该 Member 与该工具的最终授权路径或子树，读不因写授权而赠送，写也不以读授权为前提（`docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:36`，D1 第 2 条）；编译期定律见 `packages/runtime/member-io-policy/src/compile.ts:1-24`，OS 侧对应独立的写位（`packages/runtime/team-sandbox/src/profile.ts:70-100`）。运行期另有一个拒绝码 `IO_WRITE_REQUIRES_READ`（`packages/runtime/team-services/src/types.ts:27-118`）：它要求先有读授权才放行写，方向与本裁决相反，因此它是**现状偏差**、不是设计口径也不构成证据；处置登记为 `BL-38` 的 owner-owned DEFERRED（见本节下文「Team 代数不加 `write⇒read` 耦合」一段），裁决前不得据此反推读写互相蕴含。
 
 **运行时目录的读取（`/usr`、`/etc`、`/proc` 一类）。** 由 OS 侧治理，而且是**允许**方向。`packages/runtime/team-services/src/subprocess.ts` 用一个整节披露第二层的实测边界：允许 `/bin /usr /lib /lib64`、程序目录与 `runtime_base` 的 `/usr /etc /proc`，因此内核**确实会**在这个 allowance 内服务 `cat /etc/passwd`，只拒绝 lane 之外的路径（`packages/runtime/team-services/src/subprocess.ts:31-50`）。同一文件的运行时 allowance 与受管 `search-background` 行已交付的 allowance 同源（`SYSTEM_RX(...)`；见 `packages/runtime/team-services/src/subprocess.ts:124-127`）。这个 allowance 还解释了两层为何必须并存：一个**已声明**的 `/etc`、`/usr` 或 `/proc` 根会被第一层拒绝，尽管第二层本来会允许它（`packages/runtime/team-services/src/subprocess.ts:45-47`）；而 lane 内的 symlink 指向 `/etc/passwd`、或 lane 内既有 hardlink 指向外部 inode，则会被内核服务，因为 hardlink 的解析是 inode 基准的、而路径落在 lane 内（`packages/runtime/team-services/src/subprocess.ts:37-40`）。按 `06` C3.8「未明确授权的资源访问必须按照配置的默认行为处理，不得默认放行」，这条 allowance 只能解释为 OS 侧的**已声明允许位**：它不是默认放行，也不是设计口径下的授权；是否把它收敛进 lane 内判定待 owner 裁决，登记见 `dev/engineering/core-spec-control.md` 的 C6。
 
@@ -229,11 +231,11 @@ OS profile 的形状由 `narrowSandboxPolicy` 决定，规则只有三条（`pac
 
 **进程创建与 argv。** 只由 OS 侧治理。`admission.ts` 的模块文档把"进程执行不是一个 I/O 轴"写成裁定（owner ruling 20261122-1536 §1），并明确没有 `io.process` lane（`packages/runtime/src/plugin/vnext/admission.ts:1-52`）；`bash`/`pwsh`/`run_code` 在工具轴表里映射到 `process.exec`（`packages/runtime/src/plugin/vnext/admission.ts:77-92`），进程类授权的拒绝走 `ADMISSION_EXECUTION_UNAUTHORIZED`（`packages/runtime/src/plugin/vnext/admission.ts:499-530`）。真正的 argv/程序约束由 OS 侧的四步计划与 profile 完成（`packages/runtime/team-sandbox/src/runner.ts:64-99`）。
 
-**子进程内的网络。** 两条路径都**不承诺**拒绝。已交付 realm 的受限子进程跑在 HOST 网络命名空间（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:47`）；产品路径对收窄网络 lane 以 `NETWORK_UNCONFINED_REALM` 拒绝（`packages/runtime/team-services/src/types.ts:27-118`）；OS 侧只有 `deny` 才产出网络 profile（`packages/runtime/team-sandbox/src/profile.ts:128`）。设计正本对此的表述是"本地进程沙箱对远端副作用没有任何力量"，远端必须由真正的 Provider 检查（`docs/plans/memo/alpha5-tool-io-governance/architecture.md:184`）。网络面另有三条必须写进设计口径的边界：禁网是 Member 工具的**数据面**，不得连带关掉主 Host 的模型网络；Unix socket、host bridge、预打开 FD 与 remote-MCP 的执行边界必须真实披露，不能靠「进程里没看到 socket」反推；已承诺类别的 OS 禁网必须包含 TCP/UDP/DNS/IPv4/IPv6 的负控，后端给不出就 `UNSUPPORTED`，不得用更弱的后端冒充（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:35`）。
+**子进程内的网络。** 禁网要求由独立网络命名空间执行。进程启动时必须验证隔离生效。目标地址过滤不在此能力内。
 
 **远端 HTTP / MCP 等 Web 面。** 只由真正的 Provider 治理。Service 侧只保留拒绝码 `WEB_DESTINATION_FORBIDDEN`、`WEB_REQUEST_MALFORMED`、`WEB_PROVIDER_UNAVAILABLE` 与 `NETWORK_PROOF_FACE_MISMATCH`（`packages/runtime/team-services/src/types.ts:27-118`），即它对"证明面"负责而不是对远端实际行为负责。受管 realm 的 web 绑定名是 `dsh.web/egress`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:88`）。
 
-**`ask` 与审批。** 只由 Service 侧治理，且治理方式是把 ask 变成拒绝（`packages/runtime/team-services/src/fs.ts:36`、`packages/runtime/team-services/src/guard-observability.ts:69` 的 ask 事实定律）。OS 侧没有这个概念（`packages/runtime/team-sandbox/src/profile.ts:88-89`）。
+**`ask` 与审批。** 只由 Service 侧治理，且治理方式是把 ask 变成拒绝（`packages/runtime/team-services/src/fs.ts:36`、`packages/runtime/team-services/src/guard-observability.ts:69` 的 ask 事实定律）。OS 侧没有这个概念（`packages/runtime/team-sandbox/src/profile.ts:57-65`）。
 
 **持久 shell / 后台任务 / 超时。** 持久 shell 已交付：产品组合置 `nativeBashPty: true` 后终端以 `{ mode: 'pty' }` 注册（见 3.3 与 `docs/design/04-decision-register.md:211`）；后台任务与 `timeoutMs` 仍不在终端面注册，模型可见参数只有 `command` / `description` / `workdir` 三个（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），实测臂逐项断言 `no-timeoutMs`、`no-run_in_background` 缺席（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）。
 
@@ -241,11 +243,11 @@ OS profile 的形状由 `narrowSandboxPolicy` 决定，规则只有三条（`pac
 
 **检查粒度。** 不由某一侧独占：Service 侧按调用、OS 侧按 spawn 并重用同一上界（`docs/plans/memo/alpha5-sandbox-first-20261101/ARCHITECTURE.md:34`）。
 
-**删除 / 移动 / 补丁类写操作。** 按写轴治理。工具轴表把 `delete_file`、`move_file`、`patch_text` 与 `write`、`edit` 一起归到 `fs.write`（`packages/runtime/src/plugin/vnext/admission.ts:77-92`），Service 侧因此复用同一套写准入与 `IO_WRITE_REQUIRES_READ` 语义（`packages/runtime/team-services/src/types.ts:27-118`），OS 侧对应写位（`packages/runtime/team-sandbox/src/profile.ts:79-133`）。
+**删除 / 移动 / 补丁类写操作。** 按写轴治理。工具轴表把 `delete_file`、`move_file`、`patch_text` 与 `write`、`edit` 一起归到 `fs.write`（`packages/runtime/src/plugin/vnext/admission.ts:77-92`），Service 侧因此复用同一套写准入与 `IO_WRITE_REQUIRES_READ` 语义（`packages/runtime/team-services/src/types.ts:27-118`），OS 侧对应写位（`packages/runtime/team-sandbox/src/profile.ts:70-100`）。
 
-**只读系统面与可写面的区分。** 只由 OS 侧治理，而且是分权限位而不是分目录：allowance 以读位进入，写根单独给出（`packages/runtime/team-services/src/subprocess.ts:31-50`、`packages/runtime/team-sandbox/src/profile.ts:79-133`）。Service 侧不表达"系统目录只读"，因为那属于后端能力而非成员上界。
+**只读系统面与可写面的区分。** 只由 OS 侧治理，而且是分权限位而不是分目录：allowance 以读位进入，写根单独给出（`packages/runtime/team-services/src/subprocess.ts:31-50`、`packages/runtime/team-sandbox/src/profile.ts:70-100`）。Service 侧不表达"系统目录只读"，因为那属于后端能力而非成员上界。
 
-**终端 / PTY 面。** 由 OS 侧治理，且持久性由产品组装决定而不是由模块默认值决定：受管 realm 的终端面登记程序为 `/bin/bash`、`shellClass` 为 `['bash']`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:96-101`），模型可见的终端接 `command` / `description` / `workdir` 三个参数（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`），而进程形态是持久 PTY（`docs/design/04-decision-register.md:211`）。lane 是工具级的：面编译 OS profile 用的是进程类 `ToolBinding` 已编译的 effective lane（`packages/runtime/team-services/src/install.ts:654-668`），不是裸 ceiling，且只有写轴可被表达（`packages/runtime/team-services/src/terminal-pty.ts:274-311`，见 3.3）。被取代：模块单独使用时的「按命令受限、无持久 shell」（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），见 3.3；以及 2026-11-05 至 2026-12-10 间的「shell lane 就是 ceiling」——那段时期 `PtyCeilingLane` 的 JSDoc 明写"shell 不是 `ToolBinding`，没有 `ToolRestriction` 项可求交"（`packages/runtime/team-services/src/terminal-pty.ts:146-149`，原件已按本轮事实改写）。
+**终端 / PTY 面。** 由原生持久 Bash 工具发起。每个会话有独立 PID 命名空间，撤权时先通知命名空间的初始进程退出，再等待宿主关闭终端。旧会话标识失效，工具缓存命中旧标识时该次调用被拒绝，命令不会自动重放。
 
 **PTC / `run_code` 一类代码执行。** 由 OS 侧治理，但当前装配不对它作承诺。`run_code` 在准入里走独立分支、并在 `process.exec` 分支之前直接返回它自己的拒绝码（`packages/runtime/src/plugin/vnext/admission.ts:496-497`，码值 = `ADMISSION_PTC_UNAVAILABLE`，见 `packages/runtime/src/plugin/vnext/host-surface-refusal.mjs:111-112`），因此 `bash`/`pwsh` 的进程类授权检查（`packages/runtime/src/plugin/vnext/admission.ts:499-530`，`ADMISSION_EXECUTION_UNAUTHORIZED`）不适用于它；产品裁定把它标为不受支持，理由是 worker 的 OS profile 取的是 HOST 会话的 `{mode, workspaceRoot}`，`danger-full-access` 会跳过收容（`packages/runtime/src/plugin/vnext/admission.ts:1-52`）。
 
@@ -386,7 +388,7 @@ OS 侧机制有实测。P1-07 的探针表逐维度给出结果：`content-read`
 
 编译链的多数结论属此类。`member-io-policy` 的模块文档自述"这里没有任何东西被接进活的 Host"，在 P1-05/P1-06 把它装到 Team preset 之后之前，这条 lane 是"可证但惰性"的（`packages/runtime/member-io-policy/src/index.ts:5-8`）。因此 `compileMemberPolicy` / `compileEffectiveIo` / `projectToolIoRestriction` 的行为（`packages/runtime/member-io-policy/src/compile.ts:87-161`、`:176-245`、`:246-286`）是读出来的，不是测出来的。`memberIoCeilings` 的校验、闭合表与缺省语义（`packages/domain/blueprint/src/blueprint-v4.ts:63-86`、`:89`、`:479-530`）同样只有静态阅读支撑。
 
-profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85-89`、`:95-103`）属静态阅读：它们描述的是"编译器会拒绝什么"，运行期是否被触发取决于输入，本文未给出触发计数。
+profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:70-77`、`:95-103`）属静态阅读：它们描述的是"编译器会拒绝什么"，运行期是否被触发取决于输入，本文未给出触发计数。
 
 `blueprint-v4.ts` 侧的 I/O 结论全部是静态的：本文能引用的只是"这个字段被校验、被闭合、被拒绝"（`packages/domain/blueprint/src/blueprint-v4.ts:361-419`），而不是"这份 I/O 被执行过"。文件本身也只承诺"复用而非第二套语言、可选、只在存在时进哈希"（`packages/domain/blueprint/src/blueprint-v4.ts:63-86`）。
 
@@ -419,7 +421,7 @@ profile 表达力三条拒绝（`packages/runtime/team-sandbox/src/profile.ts:85
 
 **定向阅读的来源**（只读覆盖本文用到的段落，未通读全文）：`docs/plans/memo/alpha5-sandbox-first-20261101/IMPLEMENTATION-PLAN.md`（结构定位）；`packages/runtime/member-io-policy/src/{compile,index,provider-capabilities}.ts`；`packages/runtime/team-sandbox/src/{profile,runner}.ts`；`packages/runtime/team-services/src/{types,install,fs,subprocess,product-assembly,guard-observability}.ts`；`packages/runtime/src/plugin/vnext/{admission,admission-port,centre-install,realm-lane,member-execution}.mjs` 与 `.ts`；`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs`；`packages/runtime/src/plugin/host.ts`（仅 2470–2481 段）；`packages/tools/src/native-fs-binding.ts` 与 `packages/tools/src/tools.ts`（grant/revoke 描述段）；`packages/domain/blueprint/src/blueprint-v4.ts` 全文；宿主 `@deepseek-ai/dsh-sandbox@0.2.0-rc.2` 的 `lib/types/index.d.ts`、`lib/index.js` 与 `lib/types/escalation.d.ts`（仅三态、升级表、升级目标与配对上）；`dev/agent-workflow/evidence/a5sf-p1-07/OS-RUNNER-EVIDENCE.md`；`dev/agent-workflow/evidence/a5sf-bl16-grep/README.md`；`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs`（裁定臂与事实段）；`docs/plans/memo/alpha5-tool-io-governance/architecture.md`（§14.1–§14.4：Enforcement 段、三轴表、历史路线段）；`docs/plans/active/alpha4-permission-governance/ADR-alpha4-hard-governance.md`（§19–§20、§22）；`docs/plans/memo/ute2-settlement-20261120/README.md`（结论段与 §5 崩溃安全）。
 
-**2026-12-11 追加的定向阅读**：为 3.3 的 shell lane 与 3.5 的两个消费点，本轮回读了 `packages/runtime/team-services/src/install.ts:620-760`、`packages/runtime/team-services/src/product-assembly.ts:1405-1440`、`packages/runtime/team-services/src/terminal-pty.ts:140-320` 与 `:495-640`、`packages/runtime/team-services/src/shell-task.ts:380-520`、`packages/runtime/team-services/src/shell-task-hub.ts:175-190`、`packages/runtime/member-io-policy/src/approval-takeover.ts:430-440`、`packages/runtime/member-io-policy/src/approved-ask-receipt.ts:1041-1075`、`packages/tools/src/tools.ts:1729-1898`。3.5 的两条路径有单元与装配测试（`packages/runtime/test/pty-per-tool-lane.test.ts`、`packages/runtime/test/shell-task.test.ts` 一类）。第二个消费点另有一次**活的端到端**：`tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs` 在启动的 Host 上让真实 Member 走完「未授权必拒 → 一次性允许 → 重放必拒 → 后台长任务 → 常驻 bash → list/read/kill」，两次启动 6/6 case 一致通过（`dev/agent-workflow/evidence/a5sf-shell-task-live/README.md`）；该证据的模型是脚本化的、记录类为 `DEV-LIVE`，只覆盖 `tool: bash` 与一条后台命令形状。第一个消费点（spawn 前 receipt）仍只有单元与装配测试，没有活证据。凡涉及"今天能不能跑通"的结论不来自本节。
+**2026-12-11 追加的定向阅读**：为 3.3 的 shell lane 与 3.5 的两个消费点，本轮回读了 `packages/runtime/team-services/src/install.ts:620-760`、`packages/runtime/team-services/src/product-assembly.ts:1399-1438`、`packages/runtime/team-services/src/terminal-pty.ts:140-320` 与 `:495-640`、`packages/runtime/team-services/src/shell-task.ts:380-520`、`packages/runtime/team-services/src/shell-task-hub.ts:175-190`、`packages/runtime/member-io-policy/src/approval-takeover.ts:430-440`、`packages/runtime/member-io-policy/src/approved-ask-receipt.ts:1041-1075`、`packages/tools/src/tools.ts:1729-1898`。3.5 的两条路径有单元与装配测试（`packages/runtime/test/pty-per-tool-lane.test.ts`、`packages/runtime/test/shell-task.test.ts` 一类）。第二个消费点另有一次**活的端到端**：`tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs` 在启动的 Host 上让真实 Member 走完「未授权必拒 → 一次性允许 → 重放必拒 → 后台长任务 → 常驻 bash → list/read/kill」，两次启动 6/6 case 一致通过（`dev/agent-workflow/evidence/a5sf-shell-task-live/README.md`）；该证据的模型是脚本化的、记录类为 `DEV-LIVE`，只覆盖 `tool: bash` 与一条后台命令形状。第一个消费点（spawn 前 receipt）仍只有单元与装配测试，没有活证据。凡涉及"今天能不能跑通"的结论不来自本节。
 
 **未覆盖的部分**：本文不给逐工具验收结论（G2–G5 未开始，见 7.3）；不展开 Alpha.4 审批链与耐久治理的内部实现（属本卷权限判定诸篇）；不评估 bwrap 与 Landlock 的选型优劣（属 `docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:33` 的既有裁决范围）；不引 upstream 私有实现细节。凡本文未给出的数字，均因未在某处亲自读到，不做推算。
 

@@ -1,4 +1,6 @@
 # A4-PR7 §7.6 blueprint-fence BASELINE for scripts/ci-pr-gate.mjs
+# PR #906 (2026-12-13): retired two resolved entries. The v4 entry and v5 admission
+# fixtures now reference their version constants. No new literals or exemptions.
 # RE-RECORDED (open, 2026-12-11, PR #903 / per-call PTY lane) on feat/pty-percall-20261211: ONE
 #   LINE-SHIFT, no new identity: ADM-134's assertion in the admission suite was rewritten (it had
 #   pinned the OLD refusal `REALM_DECLARATION_INVALID`; the per-tool lane now compiles, so the same
@@ -279,7 +281,6 @@ OFFENDING tests/kits/a6-cold-wake-nudge-20261113/a6-cold-wake-nudge.mjs :: L844=
 # are appended at the END and author no blueprint document of their own. No literal was added or
 # removed and no shipped surface gained a namespace literal. Re-recorded from the gate's own
 # `verify-blueprint-version-clean.mjs` report, not by hand-guessing an offset.
-OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: L933=v4
 # 2026-11-24 (UTE A1 cut, Round 92, vnext/a1-cut): the SAME ONE v5 literal in
 # vnext-admission.test.mjs moved L4571 -> L4641 because round 92 added the PTC rulings status
 # assertions to ADM-87 and the two ruled NOT-APPLICABLE marker arms (ADM-147/ADM-148, ~70 lines)
@@ -347,4 +348,3 @@ OFFENDING packages/runtime/test/a3p4-pr4-production-entry-regression.test.ts :: 
 #   is byte-unchanged. No blueprint document was authored, edited or resolved. Re-recorded from the
 #   gate's own scanner report (`node scripts/verify-blueprint-version-clean.mjs`: 22 files/57 sites
 #   before and after, unknown 0), not by guessing an offset.
-OFFENDING packages/runtime/test/vnext-admission.test.mjs :: L4969=v5, L8320=v5

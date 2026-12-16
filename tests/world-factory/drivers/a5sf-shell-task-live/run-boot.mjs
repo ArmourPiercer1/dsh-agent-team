@@ -3,11 +3,11 @@
  * tests/world-factory/drivers/a5sf-shell-task-live/run-boot.mjs — the LIVE
  * one-shot shell-task driver (2026-12-11, PR #903).
  *
- * WHY THIS FILE EXISTS. `team_shell_task` was merged with unit + assembly
+ * WHY THIS FILE EXISTS. `team_shell_ask` was merged with unit + assembly
  * coverage only (`shell-task`, `shell-task-hub`, `team-shell-task`,
  * `pty-per-tool-lane`). Nothing had driven the WHOLE chain on a real Host:
  * a Member asks for ONE operation scope, the Leader allows it durably, the
- * Member's `team_shell_task` call consumes that allow EXACTLY ONCE, a task PTY
+ * Member's `team_shell_ask` call consumes that allow EXACTLY ONCE, a task PTY
  * domain is spawned beside — never inside — the resident shell, and the task
  * can be listed, read and killed afterwards.
  *
@@ -19,7 +19,7 @@
  *      exact existing file — a per-tool lane that is NOT the Member ceiling;
  *   2. a REAL Leader turn `team_delegate`s a governed Worker;
  *   3. the Worker's own model turn (a) finds its own instance identity,
- *      (b) calls `team_shell_task` BEFORE any approval — it must be refused,
+ *      (b) calls `team_shell_ask` BEFORE any approval — it must be refused,
  *      (c) files TWO durable `leader-approval` requests (two correlations);
  *   4. the Leader lists the pending controls and records TWO allows;
  *   5. a synchronous `team_follow_up` on the SAME instance makes the Worker
@@ -436,7 +436,7 @@ function makeDecide({ workspace, grantDir, targetPath, probe }) {
   const backgroundPayload = { command: `printf '${BG_RUNNING}\\n'; sleep 600; printf '${BG_MARKER}' > '${BG_SENTINEL}'`, run_in_background: true }
   const grantScope = { locator: grantDir, access: 'write' }
   const bashCall = (id, command, description) => call(id, 'bash', { command, description, workdir: workspace })
-  const shellTask = (id, extra) => call(id, 'team_shell_task', {
+  const shellTask = (id, extra) => call(id, 'team_shell_ask', {
     rootSessionId: TEAM_ROOT,
     requestToken: id,
     action: 'run',
@@ -477,7 +477,7 @@ function makeDecide({ workspace, grantDir, targetPath, probe }) {
           // The one-shot scope is resolved from THIS durable row by correlation —
           // the earlier driver passed because it hardcoded the hub's defaults.
           actionName: 'write-once-live-target',
-          toolName: 'team_shell_task',
+          toolName: 'team_shell_ask',
           // The request itself declares the EXECUTION TUPLE: the tool, its exact
           // payload and the ONE scope. The row's `operationFingerprint` is
           // computed from it, and the run must declare the same tuple or be
@@ -495,7 +495,7 @@ function makeDecide({ workspace, grantDir, targetPath, probe }) {
           kind: 'leader-approval',
           targetInstanceId: selfId,
           actionName: 'write-once-live-target-bg',
-          toolName: 'team_shell_task',
+          toolName: 'team_shell_ask',
           tool: 'bash',
           payload: backgroundPayload,
           scope: grantScope,
@@ -552,10 +552,10 @@ function makeDecide({ workspace, grantDir, targetPath, probe }) {
         return bashCall(CALL_RESIDENT, `printf '${RESIDENT_TEXT}'`, 'Prove the resident shell still answers while a task runs')
       }
       if (!seen.has(CALL_TASKS)) {
-        return call(CALL_TASKS, 'team_shell_task', { rootSessionId: TEAM_ROOT, action: 'list', requestToken: 'a5sfst-tasks' })
+        return call(CALL_TASKS, 'team_shell_ask', { rootSessionId: TEAM_ROOT, action: 'list', requestToken: 'a5sfst-tasks' })
       }
       if (!seen.has(CALL_READ)) {
-        return call(CALL_READ, 'team_shell_task', {
+        return call(CALL_READ, 'team_shell_ask', {
           rootSessionId: TEAM_ROOT,
           action: 'read',
           taskId: probe.task2 ?? 'shell-task-2',
@@ -563,7 +563,7 @@ function makeDecide({ workspace, grantDir, targetPath, probe }) {
         })
       }
       if (!seen.has(CALL_KILL)) {
-        return call(CALL_KILL, 'team_shell_task', {
+        return call(CALL_KILL, 'team_shell_ask', {
           rootSessionId: TEAM_ROOT,
           action: 'kill',
           taskId: probe.task2 ?? 'shell-task-2',
@@ -591,8 +591,8 @@ function makeDecide({ workspace, grantDir, targetPath, probe }) {
           label: 'a5sfst-worker',
           prompt: `${MK_M1}: follow the numbered instructions exactly once each, one tool call at a time, then report. `
             + '1) list the members and note your own instanceId. 2) try ONE shell task on the asked locator — expect a refusal. '
-            + `3) file one leader-approval control request with token '${CORR1}' (actionName 'write-once-live-target', toolName 'team_shell_task'). `
-            + `4) file a second one with token '${CORR2}' (actionName 'write-once-live-target-bg', toolName 'team_shell_task') for the same locator. 5) report your instanceId and both requestIds.`,
+            + `3) file one leader-approval control request with token '${CORR1}' (actionName 'write-once-live-target', toolName 'team_shell_ask'). `
+            + `4) file a second one with token '${CORR2}' (actionName 'write-once-live-target-bg', toolName 'team_shell_ask') for the same locator. 5) report your instanceId and both requestIds.`,
           async: false,
         })
       }
@@ -931,7 +931,7 @@ function judgeCentreDecision({ request, resolution, run, list }) {
 }
 
 function judgeCentreAdmission(facts) {
-  const shellTaskFacts = facts.filter((f) => f?.method === 'shellTask' || f?.tool === 'team_shell_task')
+  const shellTaskFacts = facts.filter((f) => f?.method === 'shellTask' || f?.tool === 'team_shell_ask')
   const askFacts = facts.filter((f) => f?.decision === 'ask' || f?.asked === true)
   return verdictOf(
     'the asked locator is a DECLARED disposition of the compiled lane (ask facts exist), and the task path is a product decision, not a bypass',

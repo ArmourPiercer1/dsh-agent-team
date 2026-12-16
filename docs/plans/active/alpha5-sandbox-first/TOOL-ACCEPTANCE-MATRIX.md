@@ -1291,3 +1291,13 @@ read-before-write 契约**拒掉，该拒绝属于原生工具、**不属于** T
    现在 `kill` 先向前台进程组递 `SIGINT` 再关闭（`packages/runtime/team-services/src/shell-task.ts:386`，
    单测顺序断言 `packages/runtime/test/shell-task.test.ts:414`）。
 3. **仍然未验证**：`team_shell_task` 的逐工具验收等级不由本节改判；§1.8.14 第 1–3 条原样成立。
+
+## 2026-12-13 按工具隔离开发验证
+
+本轮依据 [执行面](../../../design/27-execution-plane.md) §1、§3.5。下表是开发证据，历史行保留原验收等级。
+
+| 工具 | 验收行为 | 证据 |
+| --- | --- | --- |
+| 受控文件操作、grep、glob | 并发调用按各自绑定取权限。搜索子进程继承发起工具的范围 | [执行证据](../../../../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md) 中的原生搜索套件 |
+| bash | 常驻终端实际读写、复用、撤权后旧会话及脱离作业回收 | `packages/runtime/test/pty-host-linux.mjs` |
+| team_shell_ask | 取代旧名。独立任务读取和原地修改文件，拒绝相邻文件写入和重复批准 | 同上。审批权威使用测试替身，未作发布验收 |

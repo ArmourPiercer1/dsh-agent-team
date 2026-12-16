@@ -29,7 +29,9 @@ import type { RequirementType } from '../../compatibility/src/requirement.js'
 // Type-only cycle (types → blueprint-v4 → types): erased at compile time,
 // a runtime import would NOT be added here. The family's canonical shape is
 // owned by the fourth parser (#316), not duplicated.
-import type { V4ToolBindingAuthoring } from './blueprint-v4.js'
+import type { V4MemberIoCeilingAuthoring, V4ToolBindingAuthoring } from './blueprint-v4.js'
+import type { ReviewRouting } from './blueprint-v5.js'
+import type { SandboxBackend } from './sandbox-paths.js'
 
 /**
  * The seven tools whose individual calls a static permission policy may
@@ -430,7 +432,7 @@ export interface TeamBlueprint {
    * `reviewRouting`), no v3/v4 parse path reads `5`, and their behavior is
    * byte-identical across the activation.
    */
-  readonly schemaVersion: 3 | 4 | 5
+  readonly schemaVersion: 3 | 4 | 5 | 6
   /** Stable logical identity (not a path, not a display name). */
   readonly blueprintId: BlueprintId
   /** Human-readable revision. */
@@ -513,6 +515,12 @@ export interface TeamBlueprint {
    * the key (the present-only hash discipline, unchanged).
    */
   readonly toolBindings?: readonly V4ToolBindingAuthoring[]
+  /** Member ceilings are optional from v4 onwards. */
+  readonly memberIoCeilings?: readonly V4MemberIoCeilingAuthoring[]
+  /** Authored review routing is optional from v5 onwards. */
+  readonly reviewRouting?: ReviewRouting
+  /** Only v6 may declare this key. Absent keys stay absent in the hash. */
+  readonly sandboxBackend?: SandboxBackend
 }
 
 /**

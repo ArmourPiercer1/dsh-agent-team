@@ -384,7 +384,7 @@ node --test 'tests/next-host/*.test.mjs'   # 两条 suite：boot + native API sm
 ## 12. 第三台 pinned Host（alpha host，0.2.3-alpha.3）：pin、物化、端口与本代选择（2026-11-28，round 129）
 
 > **2026-11-29 owner 裁决（round 130）：alpha.3 是 MEASUREMENT-ONLY，不是受支持的兼容目标。**
-> "最新" = **只算 RC 线**：声明面 = `0.2.0-rc.2 || 0.2.2-rc.5`（`engines.dsh` 与 18 个 peer 逐字节同串）。
+> "最新" = **只算 RC 线**。2026-12-14 的扩展见 §13。当时声明面 = `0.2.0-rc.2 || 0.2.2-rc.5`（`engines.dsh` 与 18 个 peer 逐字节同串）。
 > 本节描述的 pin / 物化 / 选择器 / 测试覆盖**全部保留**，用途是**测量第三台宿主**，不是产品承诺：
 > 真实 evaluator 现在**按声明拒绝** alpha.3（`REFUSED`，无 exemption），产品在它上面可能仍然能跑，
 > 但本仓不再这样声明。证据保留在 `dev/agent-workflow/evidence/host-alpha-round129/` 与
@@ -443,3 +443,19 @@ alpha 用 root registry 取代 per-scope executor（`tools.setRoot`/`getAll` 取
 **尚未适配（明确登记，不是静默跳过）**：`scripts/candidate-acceptance-gate.mjs` 与
 `scripts/version-gate-verify.test.mjs` 的 receipt 仍是两代对（legacy+next）审计；alpha 的验收在本轮
 通过 driver 直跑 + bound vitest 腿测量，没有扩成三代的 receipt gate。
+
+## 13. DSH 0.3.0-rc.1（rc31，2026-12-14）
+
+`tests/paths.mjs` 的 `RC31_HOST` 固定官方 tag、提交、原生资产版本与目录。独立测试目录为
+`tests/deepseek-harness-rc31`，测试 home 后缀为 `-rc31`，端口段为 13150–13199。
+使用 Linux x64、Node 24.22.3，先构建插件，再从仓库根执行以下命令。
+
+```bash
+node scripts/provision-next-host.mjs --host rc31 --materialize
+node scripts/provision-next-host.mjs --host rc31 --assets
+node scripts/provision-next-host.mjs --host rc31 --verify
+TEAM_TEST_HOST=rc31 node --test scripts/trial-profile-preflight.test.mjs tests/next-host/provisioning-controls.test.mjs
+node scripts/candidate-acceptance-gate.mjs --hosts rc31
+```
+
+[原生工具与搜索专项回归命令](../dev/agent-workflow/evidence/dsh-030-rc1/README.md)须在仓库根执行，以启用宿主解析器和版本校验。`--hosts both` 仍指 legacy 和 next，rc31 需单独验收。

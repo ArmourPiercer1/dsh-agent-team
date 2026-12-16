@@ -63,6 +63,7 @@ import {
 import type { EffectiveIoPolicy, MemberPolicy, PathRuleSet } from '../../member-io-policy/src/types.js'
 import { LifecycleAdmissionClosedError, memberAdmissionCloseOf } from '../../lifecycle/admission-state.js'
 import { TeamIoDenial } from './types.js'
+import { currentToolPolicy, type ToolPolicies } from './tool-execution.js'
 
 /**
  * The structural Provider surface the confined subclass relies on. The LIVE
@@ -132,6 +133,7 @@ const WRITE_METHODS: ReadonlySet<string> = new Set(['writeText', 'writeBytes', '
 export type PolicyLanes = Pick<MemberPolicy | EffectiveIoPolicy, 'memberIdentity' | 'read' | 'write'> & {
   /** The compiled policy revision, when the lane object carries it. */
   readonly revision?: string
+  readonly instanceGeneration?: number
   /** The effective policy's revision field (EffectiveIoPolicy spelling). */
   readonly policyRevision?: string
   /** The compiled tool binding identity, when the realm has one. */
@@ -210,7 +212,24 @@ export function createMemberFsGuard(
   policy: PolicyLanes,
   resolver: PathIdentityResolver = NODE_PATH_IDENTITY_RESOLVER,
   authority?: ApprovedAskProviderAuthority,
+  toolPolicies?: ToolPolicies,
 ): FsGuard {
+  if (toolPolicies !== undefined) {
+    // Cache only guards over static compiler output. Each operation selects
+    // its caller independently and rechecks liveness after path resolution.
+    const guards = new Map<string, FsGuard>()
+    return async (...args) => {
+      const effective = currentToolPolicy(toolPolicies, policy)
+      let guard = guards.get(effective.toolBindingIdentity)
+      if (!guard) {
+        const { memberIdentity, toolBindingIdentity, policyRevision, read, write } = effective
+        guard = createMemberFsGuard({ memberIdentity, toolBindingIdentity, policyRevision, read, write }, resolver, authority)
+        guards.set(effective.toolBindingIdentity, guard)
+      }
+      await guard(...args)
+      currentToolPolicy(toolPolicies, policy)
+    }
+  }
   const policyRevision = policy.policyRevision ?? policy.revision ?? ''
 
   /**

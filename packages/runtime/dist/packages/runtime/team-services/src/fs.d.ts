@@ -52,6 +52,7 @@ import type { Context } from '@deepseek-ai/cordis';
 import { type PathIdentityResolver } from '../../member-io-policy/src/provider-capabilities.js';
 import { type AuthorizeAskWithReceiptInput } from '../../member-io-policy/src/approved-ask-receipt.js';
 import type { EffectiveIoPolicy, MemberPolicy } from '../../member-io-policy/src/types.js';
+import { type ToolPolicies } from './tool-execution.js';
 /**
  * The structural Provider surface the confined subclass relies on. The LIVE
  * class supplies the implementations; this interface exists so the subclass can
@@ -103,6 +104,7 @@ export type FsProviderConstructor = new (ctx: Context, config?: Record<string, u
 export type PolicyLanes = Pick<MemberPolicy | EffectiveIoPolicy, 'memberIdentity' | 'read' | 'write'> & {
     /** The compiled policy revision, when the lane object carries it. */
     readonly revision?: string;
+    readonly instanceGeneration?: number;
     /** The effective policy's revision field (EffectiveIoPolicy spelling). */
     readonly policyRevision?: string;
     /** The compiled tool binding identity, when the realm has one. */
@@ -172,6 +174,6 @@ export type ApprovedAskProviderAuthority = NonNullable<AuthorizeAskWithReceiptIn
  * turn kept obtaining new confined terminal sessions until it ended (measured
  * window 8.56 s / 8.72 s, a second `bash` 290/427 ms before the commit).
  */
-export declare function createMemberFsGuard(policy: PolicyLanes, resolver?: PathIdentityResolver, authority?: ApprovedAskProviderAuthority): FsGuard;
+export declare function createMemberFsGuard(policy: PolicyLanes, resolver?: PathIdentityResolver, authority?: ApprovedAskProviderAuthority, toolPolicies?: ToolPolicies): FsGuard;
 export declare function createConfinedFileSystemClass(Base: FsProviderConstructor, guard: FsGuard, memberIdentity?: string): FsProviderConstructor;
 //# sourceMappingURL=fs.d.ts.map

@@ -280,3 +280,35 @@ describe('ISSUE #853 — the shipped trial may only name operations the runtime 
     expect(readFileSync(SOURCE_PATH, 'utf8')).not.toContain('delete-team')
   })
 })
+
+function withMemberDenial(tool: string, kind: string, swap = false) {
+  const source = readFileSync(resolve(WORKTREE, 'docs/trial/trial-team.v6.yaml'), 'utf8')
+  const caps = `    capabilities:
+      teamTools: {kind: allow, items: []}
+      builtinToolDeny: [${kind === 'builtin' ? tool : ''}]
+      skills: {kind: allow, items: []}
+      mcp: {kind: allow, items: []}
+      permissions:
+        default: deny
+        allow: []
+        ask: []
+        deny: [${kind === 'any' ? '{tool: ' + tool + ', resource: {kind: any}}' : ''}]
+`
+  const fixture = swap ? source.replace('executionBoundary: trusted-host', 'executionBoundary: confined-subprocess')
+    .replace('executionBoundary: confined-subprocess', 'executionBoundary: trusted-host') : source
+  return compile(fixture.replace('    displayName: "Worker"', caps + '    displayName: "Worker"'))
+}
+
+it.each(['builtin', 'any'])('closes execution and data lanes for a %s denial on either boundary', kind => {
+  for (const tool of ['write', 'bash']) {
+    for (const swap of [false, true]) {
+      const plan = withMemberDenial(tool, kind, swap)
+      const binding = (id: string) => plan.members.find(m => m.templateId === id)!.restrictions.find(r => r.toolName === tool)
+      expect(binding('officer')?.authorization).toBe(tool === 'bash' ? 'ask' : 'allow')
+      expect(binding('worker')?.authorization).toBe('deny')
+      for (const axis of ['read', 'write'] as const) {
+        expect(binding('worker')?.[axis]).toMatchObject({ mode: 'restricted', allow: [], ask: [] })
+      }
+    }
+  }
+})

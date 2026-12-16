@@ -48,7 +48,7 @@ L0 只能表达一件事：**对某个 `(operationClass, matcher)` 组合，权�
 
 ### 2.4 唯一写入口
 
-L0 的写入口**只有一个**：把 `teamHardEnvelope` 写进一份蓝图文档并通过 authoring 校验。运行时没有任何工具能改写它——十六个团队工具的闭集是 `CENTRE_TOOL_NAMES`（`packages/runtime/src/plugin/vnext/admission.ts:105-122`），其中 14 个是字面 spec（`packages/tools/src/tools.ts:532-1415` 的十三份 + `:1729-1898` 的 `team_shell_task`）、授权与撤回两个由该文件 `:1529` 的 `toolName` 生成，里面没有"改硬界"这一项，L2 的 `team_grant_permission` 描述里也明写"Does NOT change the Leader's own permissions"（`tools.ts:1531`）。
+L0 的写入口**只有一个**：把 `teamHardEnvelope` 写进一份蓝图文档并通过 authoring 校验。运行时没有任何工具能改写它——十六个团队工具的闭集是 `CENTRE_TOOL_NAMES`（`packages/runtime/src/plugin/vnext/admission.ts:105-122`），其中 14 个是字面 spec（`packages/tools/src/tools.ts:532-1415` 的十三份 + `:1729-1898` 的 `team_shell_ask`）、授权与撤回两个由该文件 `:1529` 的 `toolName` 生成，里面没有"改硬界"这一项，L2 的 `team_grant_permission` 描述里也明写"Does NOT change the Leader's own permissions"（`tools.ts:1531`）。
 
 文档一旦被接受即成为 hash-bound 快照：content hash 由 `deriveContentHash` 对规范化后的文档算出（`packages/domain/blueprint/src/blueprint-v4.ts:655`），运行时读数带着 `blueprintContentHash`（`packages/runtime/src/plugin/permission-plane.ts:1004`）。因此"改 L0"在运行时的正确形态不是"写一个字段"，而是"装入另一份蓝图"——那是生命周期操作，不是权限变更操作。
 
@@ -178,7 +178,7 @@ L2 写的是"该成员的可做范围"，L3 读它并把 L1 的编译结果、L2
 L3 没有持久载体：它是一对纯函数。当前仓库里同时存在**两个代际的判定内核**，这是层模型必须并列写清的事实。
 
 - **内核 A（静态权限判定，Alpha.4 语境）**：`resolveOperationPermission`（`permission-resolver.ts:231`），冻结优先级 `deny → ask → allow → policy.default`（`:118-119`），产出 `PermissionDecision`（`:201`）。
-- **内核 B（两轴 I/O 判定，Alpha.5 语境）**：`admit()`（2026-12-08 该路径如此：`packages/runtime/src/plugin/vnext/admission.ts:436`），产出 `Admission`（`:316-319`）；路径侧的音量判定在 `packages/runtime/member-io-policy/src/path-rules.ts:136-141` 的 `matchLocator`，优先级 `deny > ask > allow`，**无覆盖 allow 即 deny**。
+- **内核 B（两轴 I/O 判定，Alpha.5 语境）**：`admit()`（2026-12-08 该路径如此：`packages/runtime/src/plugin/vnext/admission.ts:436`），产出 `Admission`（`:316-319`）；路径侧的音量判定在 `packages/domain/blueprint/src/path-rules.ts:141-146` 的 `matchLocator`，优先级 `deny > ask > allow`，**无覆盖 allow 即 deny**。
 
 两个内核不是同一层的两个版本，而是同一层的两个**判定对象**：A 判"这个工具+资源该走哪个车道"，B 判"这次调用的 I/O 轴是否被允许"。两者都在单次调用边界上工作，都不写状态。
 
@@ -193,7 +193,7 @@ L3 能表达三值判词，以及"判不了"的拒绝码。`Admission` 的闭合
 | 判词 | 可表达 | 原因锚点 |
 | --- | --- | --- |
 | `allow` | 可 | `admission.ts:316-319` |
-| `ask` | 可（内核 A 与 B 都可） | `permission-resolver.ts:143`、`path-rules.ts:136-141` |
+| `ask` | 可（内核 A 与 B 都可） | `permission-resolver.ts:143`、`path-rules.ts:141-146` |
 | `deny` | 可 | 同上 |
 | `no-authority` / `undetermined` | 不可作为判决值 | 这两个状态属于 ceiling 域（`authority-envelope.ts:345-350`） |
 | 扩张/收紧分类 | 不可 | L3 是纯函数，不写状态（`permission-resolver.ts:10-12`） |
@@ -483,7 +483,7 @@ L3 判"这次调用该不该发生"，L4 判"这次调用的字节/进程该怎�
 
 1. **`packages/storage/src/schema/stores.ts` 这条路径不存在**。本仓 storage 包没有 `src/schema/` 层，真实文件是 `packages/storage/schema/stores.ts`（`src/` 下只有 `index.ts`）。本文所有 storage 锚点都改用真实路径；CANON §2 表里的同名锚点若按 `src/` 拼写会解析不到。复查方式：`ls packages/storage/src`。
 2. **`packages/runtime/src/policy/types.ts` 不存在**。`PolicyStateView` 实际定义在 `packages/domain/policy/src/types.ts:211`，`EffectivePolicyInput.policyState` 在同文件 `:384`。本文按真实路径引用；若后续有人按 `runtime/src/policy/` 检索会得到空结果。
-3. **`packages/runtime/src/plugin/vnext/path-rules.ts`（2026-12-08 该路径如此）不存在**。层序里"无匹配 = deny"的真实落点是 `packages/runtime/member-io-policy/src/path-rules.ts:136-141`。本文 L3 部分按真实文件引用，并保留了那条 lane 序的原文锚点。
+3. **`packages/runtime/src/plugin/vnext/path-rules.ts`（2026-12-08 该路径如此）不存在**。层序里"无匹配 = deny"的真实落点是 `packages/domain/blueprint/src/path-rules.ts:141-146`。本文 L3 部分按真实文件引用，并保留了那条 lane 序的原文锚点。
 4. **`packages/permission/**` 不存在**。这是审计事实，不是笔误：权限代码散在 `packages/domain/blueprint`、`packages/domain/policy`、`packages/domain/authority-envelope`、`packages/runtime/governance`、`packages/runtime/tool-admission`、`packages/runtime/operation-permission`、`packages/runtime/member-io-policy`、`packages/runtime/controlled-fs`、`packages/storage/schema`、`packages/storage/repositories`、`packages/runtime/admission`、`packages/domain/blueprint/src/blueprint-v4.ts`、`packages/tools/src/tools.ts` 等十三处左右；本文没有逐一穷举这十三处的边界。
 5. **alpha.4 spec §3.2 的原文未直接读到**。本文关于"v3 必须声明硬界、不得有隐式默认"的句子引的是实现侧锚点（`schema.ts:405-408`、`validate.ts:1574-1577`），它们转引了 spec §3.2；spec 原文本身在本文的阅读范围之外。复查位置：`docs/plans/active/alpha4-permission-governance/alpha4-permission-governance-spec.md` 的 §3.2。
 6. **执行面的 OS 级证据未核实**。L4 关于"执行与不执行二值、无 ask"的结论基于错误类别闭集（`cf-errors.ts:33`）与编译器的失败律（`compile.ts:1-24`），没有逐条读 sandbox provider 的真实系统调用实现，也没有核对 CI 证据。复查位置：`packages/runtime/sandbox-provider/`、`packages/runtime/controlled-fs/src/` 与 `27-execution-plane.md`。

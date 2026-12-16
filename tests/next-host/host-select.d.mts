@@ -3,7 +3,7 @@
  * tree path and no specifier mapping.
  */
 /** The pinned generations the ONE selector can answer (round 129 added `alpha`). */
-export type HostMode = 'legacy' | 'next' | 'alpha'
+export type HostMode = 'legacy' | 'next' | 'alpha' | 'rc31'
 
 export interface HostPin {
   host: HostMode
@@ -23,6 +23,7 @@ export class HostSelectionError extends Error {
   code: 'HOST_SELECTOR_UNKNOWN' | 'HOST_MODULE_UNRESOLVED' | 'HOST_RESOLUTION_ESCAPED'
 }
 
+export function usesRootRegistry(mode: HostMode): boolean
 export function testHostMode(env?: NodeJS.ProcessEnv): HostMode
 export function selectedHostTree(repoRoot: string, mode?: HostMode): string
 export function selectedHostResolveRoot(repoRoot: string, mode?: HostMode): string

@@ -7,7 +7,7 @@
  * defect and requires the verifier to refuse with its OWN named code. The positive
  * control is a receipt produced by the real writer from a verdict shaped exactly
  * like `scripts/candidate-acceptance-gate.mjs`'s own output (same schema, same
- * `perHost[].drivers[].judges[]` records, the one enumerated known-refuted id).
+ * `perHost[].drivers[].judges[]` records, no allowed refutations).
  *
  * COLLECTED, NOT ORPHANED. The suite is declared by the `version-gate-verify-unit`
  * dispatch leg in `dev/ci/eb3-ci-manifest.json` (knownNonRequired) and executed by
@@ -34,10 +34,10 @@ import { VERIFY_CODES, validateReceiptSchema, verifyValues, verifyVersionGate } 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const HEAD = 'a'.repeat(40)
 const OTHER = 'b'.repeat(40)
-const REFUTED_ID = 'd4:ask-execute-process'
+const ASK_ID = 'd4:ask-execute-process'
 
-/** A verdict with the gate's exact shape: 2 hosts x (1 PROVEN + 1 enumerated REFUTED). */
-function verdictFixture({ head = HEAD, verdict = 'pass', refuted = [REFUTED_ID], envLimited = 0 } = {}) {
+/** A verdict with the gate's exact shape: 2 hosts x (2 PROVEN). */
+function verdictFixture({ head = HEAD, verdict = 'pass', envLimited = 0 } = {}) {
   const perHost = ['legacy', 'next'].map((host) => ({
     host,
     verdict,
@@ -47,11 +47,11 @@ function verdictFixture({ head = HEAD, verdict = 'pass', refuted = [REFUTED_ID],
         verdict,
         judges: [
           { id: 'd4:routed-wake', verdict: 'PROVEN' },
-          ...refuted.map((id) => ({ id, verdict: 'REFUTED' })),
+          { id: ASK_ID, verdict: 'PROVEN' },
         ],
       },
     ],
-    counts: { judges: 1 + refuted.length, proven: 1, knownRefuted: refuted.length, envLimited },
+    counts: { judges: 2, proven: 2, knownRefuted: 0, envLimited },
   }))
   const totals = {
     judges: perHost.reduce((n, h) => n + h.counts.judges, 0),
@@ -68,6 +68,15 @@ function verdictFixture({ head = HEAD, verdict = 'pass', refuted = [REFUTED_ID],
     verdict,
     totals,
     perHost,
+  }
+}
+
+function refute(verdict, host, judge) {
+  const row = verdict.perHost[host]
+  row.drivers[0].judges[judge].verdict = 'REFUTED'
+  for (const counts of [row.counts, verdict.totals]) {
+    counts.proven--
+    counts.knownRefuted++
   }
 }
 
@@ -113,7 +122,7 @@ describe('version-gate verifier — positive control', () => {
     const result = verify(p.receipt)
     assert.equal(result.ok, true, JSON.stringify(result))
     assert.equal(result.summary.head, HEAD)
-    assert.deepEqual(result.summary.judges, { proven: 2, knownRefuted: 2, envLimited: 0 })
+    assert.deepEqual(result.summary.judges, { proven: 4, knownRefuted: 0, envLimited: 0 })
   })
 
   it('binds the verdict file by path + sha256 digest, not by a copy', () => {
@@ -165,13 +174,12 @@ describe('version-gate verifier — negative controls (each names its own code)'
   it('NC-4b a verdict that refutes a judge outside the enumeration is refused', () => {
     const p = publish()
     const verdict = readJson(p.verdict)
-    verdict.perHost[0].drivers[0].judges.push({ id: 'd4:routed-wake', verdict: 'REFUTED' })
+    refute(verdict, 0, 0)
     writeFileSync(p.verdict, `${JSON.stringify(verdict, null, 2)}\n`)
     // The receipt now binds stale bytes: the digest check fires first, by design.
     assertRefusal(verify(p.receipt), VERIFY_CODES.VERDICT_DIGEST_MISMATCH)
 
-    // Re-publishing from the tampered verdict is refused by the writer (the set is
-    // derived from the verdict, and the enumeration is the gate's own literal map).
+    // Re-publish consistent counts and bytes to exercise the enumeration check.
     const written = writeReceipt({ verdictPath: p.verdict })
     assert.equal(written.ok, true, 'the writer publishes what the verdict says; the VERIFIER is the enumeration gate')
     assertRefusal(verify(written.path), VERIFY_CODES.KNOWN_REFUTED_UNEXPECTED)
@@ -232,11 +240,20 @@ describe('version-gate verifier — negative controls (each names its own code)'
     assertRefusal(verify(p.receipt), VERIFY_CODES.ENV_LIMITED_NONZERO)
   })
 
-  it('NC-9 an enumerated known-refuted id may not be dropped from the set', () => {
-    const p = publish()
-    const receipt = { ...readJson(p.receipt), knownRefutedIds: [] }
-    writeFileSync(p.receipt, `${JSON.stringify(receipt, null, 2)}\n`)
-    assertRefusal(verify(p.receipt), VERIFY_CODES.KNOWN_REFUTED_MISSING)
+  it('NC-9 a process ask refutation is no longer exempt on either host', () => {
+    for (const i of [0, 1]) {
+      const verdict = verdictFixture()
+      refute(verdict, i, 1)
+      const p = publish({ verdict })
+      assertRefusal(verify(p.receipt), VERIFY_CODES.KNOWN_REFUTED_UNEXPECTED)
+    }
+  })
+
+  it('NC-9b a missing process ask cannot be hidden by otherwise green totals', () => {
+    const verdict = verdictFixture()
+    verdict.perHost[1].drivers[0].judges[1].id = 'd4:other'
+    const p = publish({ verdict })
+    assertRefusal(verify(p.receipt), VERIFY_CODES.JUDGES_MISMATCH)
   })
 
   it('NC-10 a receipt whose head is not a SHA is refused before any comparison', () => {
@@ -314,7 +331,48 @@ describe('version-gate head binding (round 127)', () => {
     const { readFileSync } = await import('node:fs')
     const workflow = readFileSync(resolve(ROOT, '.github/workflows/candidate-acceptance.yml'), 'utf8')
     assert.ok(workflow.includes(HEAD_BINDING_SCRIPT), 'the version-gate workflow must execute the binding script, not re-implement the rule in prose')
+    const { parse } = await import('yaml')
+    const { jobs } = parse(workflow)
+    for (const name of ['candidate-acceptance', 'version-gate']) {
+      const { steps } = jobs[name]
+      const checkout = steps.findIndex(step => step.uses?.startsWith('actions/checkout@'))
+      const bind = steps.findIndex(step => step.run?.includes('node ' + HEAD_BINDING_SCRIPT))
+      assert.ok(checkout >= 0 && checkout < bind, name + ' must load the binding script before running it')
+      assert.equal(steps[checkout].with.ref, '${{ github.sha }}', name + ' must only check out the triggering commit')
+      assert.ok(steps[bind].run.includes('--github-sha "$GITHUB_SHA"'))
+    }
     assert.deepEqual(checkVersionGateBinding({ text: workflow }), [])
     assert.deepEqual(checkVersionGateBinding({}), [{ code: 'CI_VERSION_GATE_SHA_BINDING_MISSING', detail: checkVersionGateBinding({})[0].detail }])
+  })
+})
+
+describe('candidate boot configuration', () => {
+  it('measures zero remote traffic only after the initial work has settled', () => {
+    const driver = readFileSync(resolve(ROOT, 'tests/world-factory/drivers/d-boot-feasibility/run-boot.mjs'), 'utf8')
+    const start = driver.indexOf('initialWork: { prompt: MK_L1 }')
+    const settled = driver.indexOf('if (!chainOk)', start)
+    const duplicate = driver.indexOf('const requestsBeforeDuplicate =', start)
+    const refusal = driver.indexOf('const requestsBeforeExecutionRefusal =', start)
+    assert.ok(start >= 0 && start < settled && settled < duplicate && duplicate < refusal)
+    assert.match(driver, /duplicate\.mockRequestsAdded === 0/)
+    assert.match(driver, /execution\.mockRequestsAdded === 0/)
+  })
+
+  it('evaluates only shipped YAML tags against the selected host', async () => {
+    const { readCandidateLayer } = await import('../tests/world-factory/drivers/d-boot-feasibility/candidate-layer.mjs')
+    const host = mkdtempSync(join(tmpdir(), 'candidate-layer-'))
+    try {
+      const preset = join(host, 'apps', 'cli', 'node_modules', '@deepseek-ai', 'dsh-agent-preset')
+      mkdirSync(preset, { recursive: true })
+      writeFileSync(join(preset, 'package.json'), '{}')
+      const { rows, jsSubstitutions } = readCandidateLayer(ROOT, host)
+      assert.ok(rows.some(row => row.name === 'dsh-agent-team/host'))
+      assert.ok(rows.some(row => row.name === '@deepseek-ai/dsh-agent-preset' && row.config.plugins.some(plugin => plugin.name === '@deepseek-ai/dsh-tool-bash-persistent')))
+      assert.ok(jsSubstitutions.some(item => item.value === join(preset, 'skills')))
+      assert.ok(jsSubstitutions.some(item => item.expression.includes("ctx.get('pluginPackages')") && item.value === true))
+      assert.ok(!jsSubstitutions.some(item => item.expression.includes('READS EXIST')))
+    } finally {
+      rmSync(host, { recursive: true, force: true })
+    }
   })
 })

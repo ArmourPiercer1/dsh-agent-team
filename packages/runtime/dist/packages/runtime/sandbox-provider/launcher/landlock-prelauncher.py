@@ -70,6 +70,8 @@ import errno as EN
 import fcntl
 import json
 import os
+import signal
+import stat
 import struct
 import sys
 
@@ -118,7 +120,8 @@ def add_rule(rs, dirfd, access, abi):
     access &= fs_mask(abi)
     buf = ctypes.create_string_buffer(struct.pack("@Qi", access, dirfd))
     r, _ = sc(f"add_rule(access=0x{access:x})", SYS_AR, rs, 1, ctypes.c_void_p(ctypes.addressof(buf)), 0)
-    buf._keep = True
+    if r != 0:
+        raise OSError(ctypes.get_errno(), "landlock_add_rule failed")
     return r
 
 
@@ -650,146 +653,345 @@ def mode_fd_close(scratch, fd_plan_json):
     sys.exit(rc)
 
 
-def bits_from_names(bits, abi):
-    m = 0
-    mapping = {"execute": 'EXECUTE', "write_file": 'WRITE_FILE', "read_file": 'READ_FILE', "read_dir": 'READ_DIR',
-               "remove_file": 'REMOVE_FILE', "make_reg": 'MAKE_REG', "truncate": 'TRUNCATE'}
-    for k, v in bits.items():
-        if v and k in mapping:
-            m |= FS[mapping[k]]
-    return m & fs_mask(abi)
+# Every execution arm shares this installer. Only the three probes above may
+# experiment with partial rules. An ABI below v3 cannot mediate truncation.
+ACCESS = {name.lower(): FS[name] for name in (
+    "EXECUTE", "WRITE_FILE", "READ_FILE", "READ_DIR", "REMOVE_DIR",
+    "REMOVE_FILE", "MAKE_DIR", "MAKE_REG", "TRUNCATE")}
+FILE_ACCESS = FS["EXECUTE"] | FS["READ_FILE"] | FS["WRITE_FILE"] | FS["TRUNCATE"]
+SYSTEM_LINKS = ("/bin", "/lib", "/lib64", "/sbin")
+RUNTIME = ("/usr", "/etc", "/proc", "/dev", *SYSTEM_LINKS)
 
 
-def build_ruleset(pol, abi, label):
-    """THE confined ruleset — one builder for BOTH exec arms (one-shot + stream)."""
+def within(path, root):
+    return path == root or path.startswith(root + "/")
+
+
+def check_host_mounts(mounts, mountinfo):
+    """The outer sandbox may bind the workspace itself at the grant root."""
+    outer_seen = False
+    for line in mountinfo:
+        target = (line.split()[4].replace("\\040", " ").replace("\\011", "\t")
+                  .replace("\\012", "\n").replace("\\134", "\\"))
+        # A single enclosing root introduces no second path into the grant.
+        # Still reject nested mounts and aliases across independent roots.
+        if not outer_seen and target in mounts and all(within(path, target) for path in mounts):
+            outer_seen = True
+            continue
+        if any(within(target, root) for root in mounts):
+            raise ValueError(f"host mount overlapping data grant: {target}")
+
+
+def open_target(path, expected=None, *, masked=False, runtime_program=False):
+    """Bind classification and grant to ONE file description. Reject aliases."""
+    if not path.startswith("/") or path.startswith("//") or path == "/" or os.path.normpath(path) != path:
+        raise ValueError(f"not a canonical absolute grant: {path}")
+    # openat2(RESOLVE_NO_SYMLINKS) also rejects symlinks in ancestor components.
+    how = ctypes.create_string_buffer(struct.pack("=QQQ", O_PATH | os.O_CLOEXEC, 0, 0x04))
+    fd = libc.syscall(437, -100, ctypes.c_char_p(os.fsencode(path)), ctypes.byref(how), 24)
+    if fd < 0:
+        raise OSError(ctypes.get_errno(), "cannot pin sandbox path", path)
+    s = os.fstat(fd)
+    kind = "directory" if stat.S_ISDIR(s.st_mode) else "file" if stat.S_ISREG(s.st_mode) else None
+    actual = {"kind": kind, "dev": str(s.st_dev), "ino": str(s.st_ino)}
+    # bwrap's --ro-bind-data masks are anonymous files with no hard links.
+    # A package store may share the actual executable. Only the exact
+    # read/execute grant for argv[0] qualifies, never a data or mask rule.
+    packaged = runtime_program and kind == "file" and (s.st_mode & 0o111) != 0 and s.st_nlink > 0
+    if not kind or (kind == "file" and not packaged and s.st_nlink != (0 if masked else 1)):
+        raise ValueError(f"unsupported type or hard link: {path}")
+    if expected and any(k in expected and str(expected[k]) != v for k, v in actual.items()):
+        raise ValueError(f"sandbox target changed: {path}")
+    return fd, actual
+
+
+def access_mask(entry):
+    bits = entry["bits"]
+    if any(k not in ACCESS or type(v) is not bool for k, v in bits.items()):
+        raise ValueError("unknown or malformed sandbox access bit")
+    mask = sum(ACCESS[k] for k, v in bits.items() if v)
+    if entry["kind"] == "file":
+        mask &= FILE_ACCESS
+    if not mask:
+        raise ValueError("no applicable access bits")
+    return mask
+
+
+def checked_entries(pol):
+    for entry in pol.get("allow", []):
+        path = entry["path"]
+        if pol.get("runtime_base", True) and any(within(path, p) for p in RUNTIME):
+            if any(v for k, v in entry["bits"].items() if k not in ("read_file", "read_dir", "execute")):
+                raise ValueError(f"runtime paths cannot receive data writes: {path}")
+            if path in SYSTEM_LINKS or path == "/usr":
+                continue  # materialized with the trusted runtime below
+        program = (path == pol["argv"][0] and entry.get("kind") == "file"
+                   and "dev" in entry and "ino" in entry
+                   and {k for k, v in entry["bits"].items() if v} == {"execute", "read_file"}
+                   and not any(within(path, other["path"]) and other["bits"].get("write_file")
+                               for other in pol["allow"]))
+        entry["runtime_program"] = program
+        fd, actual = open_target(path, entry, runtime_program=program)
+        entry.update(actual)
+        yield entry, fd, access_mask(entry)
+
+
+def build_ruleset(pol):
+    abi = get_abi()
+    if abi < 3:
+        raise ValueError(f"Landlock ABI v3 required (measured {abi})")
     attr = ctypes.create_string_buffer(struct.pack("@QQ", fs_mask(abi), 0), 16)
-    rs, _ = sc(f"create_ruleset({label})", SYS_CR, ctypes.c_void_p(ctypes.addressof(attr)), 16, 0)
+    rs, err = sc("create_ruleset(exec)", SYS_CR, ctypes.c_void_p(ctypes.addressof(attr)), 16, 0)
     if rs < 0:
-        return -1
+        raise OSError(err, "landlock_create_ruleset failed")
     if pol.get("runtime_base", True):
-        # runtime-base-narrow (bug fix, root ruling 22:43Z): the base is the
-        # EXPLICIT enumeration of architecture.md:77 — "a trusted execution
-        # runtime base (interpreter, libraries, devices) … Do not accidentally
-        # expose host home" — and :257 gates "environment base readability
-        # WITHOUT arbitrary host-home access". The former `odir("/") READ_DIR`
-        # line had NO authorizing sentence (glue7 runtime-base-probe): under
-        # Landlock's nearest-ancestor rule matching it reached EVERY
-        # ungoverned directory (/home, /srv, …) and surfaced host NAMES
-        # through governed rows (glue7 §4b name-class leak; a5rbn witness
-        # `ls /home/*` -> real names on the row output). Devices: fs_mask()
-        # handles no block/char-device bit, so the :77 device word carries no
-        # FS rule here. Anything a legitimate row needs beyond THIS
-        # enumeration rides its per-call allow[] grants (dynamic anchor
-        # roots), never the whole tree.
+        # Explicit runtime only. Never authorize /, the user's home, or /dev.
         add_rule(rs, odir("/usr"), FS['READ_DIR'] | FS['READ_FILE'] | FS['EXECUTE'], abi)
         add_rule(rs, odir("/etc"), FS['READ_DIR'] | FS['READ_FILE'], abi)
         add_rule(rs, odir("/proc"), FS['READ_DIR'] | FS['READ_FILE'], abi)
-    for a in pol.get("allow", []):
-        add_rule(rs, odir(a["path"]), bits_from_names(a.get("bits", {}), abi), abi)
-    return rs
+        for device in ("/dev/null", "/dev/tty"):
+            add_rule(rs, odir(device), FS["READ_FILE"] | FS["WRITE_FILE"], abi)
+    readable = []
+    for entry, fd, mask in checked_entries(pol):
+        add_rule(rs, fd, mask, abi)
+        if mask & FS["READ_DIR" if entry["kind"] == "directory" else "READ_FILE"]:
+            readable.append(entry)
+        os.close(fd)
+    if restrict(rs) != 0:
+        raise OSError(ctypes.get_errno(), "landlock_restrict_self failed")
+    os.close(rs)
+    # A successful add_rule is insufficient on filesystems with unstable
+    # inodes (notably WSL host drives). Reopen without reading any bytes.
+    for entry in readable:
+        path = entry["path"]
+        flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK
+        if entry["kind"] == "directory":
+            flags |= os.O_DIRECTORY
+        try:
+            fd = os.open(path, flags)
+        except OSError as ex:
+            raise OSError(ex.errno, "Landlock read grant could not be verified", path) from ex
+        s = os.fstat(fd)
+        os.close(fd)
+        if str(s.st_dev) != entry["dev"] or str(s.st_ino) != entry["ino"]:
+            raise ValueError(f"Landlock target changed after installation: {path}")
 
 
-def mode_confined_exec(policy_path, out_dir):
-    with open(policy_path) as f:
-        pol = json.load(f)
-    net_deny = pol.get("network") == "deny"
-    # The fd-3 reservation is computed BEFORE any fd is allocated here: a later
-    # ruleset/policy fd could otherwise masquerade as an inherited channel and
-    # the child would close the very ruleset it is about to restrict with.
+def send_status(fd, status):
+    if fd is not None:
+        os.write(fd, (json.dumps(status, separators=(",", ":")) + "\n").encode())
+
+
+def sealed_bytes(data):
+    fd = os.memfd_create("dsh-launch", os.MFD_ALLOW_SEALING)
+    with os.fdopen(fd, "wb", closefd=False) as f:
+        f.write(data)
+    fcntl.fcntl(fd, fcntl.F_ADD_SEALS, fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW |
+                fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL)
+    os.lseek(fd, 0, os.SEEK_SET)
+    return fd
+
+
+def reject_link_aliases(fd):
+    # An existing second name of a protected inode may be outside the mask.
+    if stat.S_ISDIR(os.fstat(fd).st_mode):
+        def failed(exc):
+            raise exc
+        for _, _, names, root in os.fwalk(".", dir_fd=fd, onerror=failed):
+            for name in names:
+                if os.stat(name, dir_fd=root, follow_symlinks=False).st_nlink > 1:
+                    raise ValueError("hard link in protected subtree")
+
+
+def bwrap_exec(pol, report_fd, terminal):
+    """Build an empty-root view, then re-enter only trusted isolated Python.
+
+    No policy file, launcher directory or original cwd is mounted for setup.
+    Bind sources are pinned, and both masks and mounts are verified again
+    inside the final namespace before any user environment is applied.
+    """
+    if not pol.get("runtime_base", True) or pol.get("fd_plan", {}).get("declared"):
+        raise ValueError("bwrap requires the runtime base and no inherited descriptors")
+    args = ["/usr/bin/bwrap", "--unshare-user", "--disable-userns", "--unshare-pid",
+            "--die-with-parent", "--cap-drop", "ALL", "--chdir", "/", "--proc", "/proc",
+            "--dev", "/dev", "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc"]
+    for alias in SYSTEM_LINKS:
+        if os.path.exists(alias):
+            if os.path.realpath(alias) != "/usr" + alias:
+                raise ValueError(f"unsupported runtime layout: {alias}")
+            args += ["--symlink", "usr" + alias, alias]
+    if pol.get("network") == "deny":
+        pol["host_net"] = net_ns_inode_of()
+        args.append("--unshare-net")
+    entries = list(checked_entries(pol))
+    reads = [e["path"] for e, _, m in entries if m & FS["READ_FILE"]]
+    writes = [e["path"] for e, _, m in entries if m & FS["WRITE_FILE"]]
+    if any(not any(within(w, r) for r in reads) for w in writes) and not pol.get("require_landlock"):
+        raise ValueError("write-only mounts require Landlock")
+    programs = {e["path"] for e, _, _ in entries if e["runtime_program"]}
+    mounts = {}
+    identities = set()
+    for entry, fd, mask in entries:
+        path = entry["path"]
+        if any(within(path, root) for root in RUNTIME):
+            os.close(fd)
+            continue
+        identity = entry["dev"], entry["ino"]
+        if identity in identities:
+            raise ValueError(f"duplicate mount identity: {path}")
+        identities.add(identity)
+        writable = any(within(path, root) for root in writes)
+        if not pol.get("require_landlock"):
+            read = FS["READ_FILE"]
+            write = FS["WRITE_FILE"] | FS["TRUNCATE"]
+            if entry["kind"] == "directory":
+                read |= FS["READ_DIR"]
+                write |= FS["MAKE_DIR"] | FS["MAKE_REG"] | FS["REMOVE_DIR"] | FS["REMOVE_FILE"]
+            # Inherited grants count as well. Mounting a partially writable
+            # directory would also enable operations the policy did not name.
+            effective = 0
+            for parent, _, m in entries:
+                if within(path, parent["path"]):
+                    effective |= m
+            if effective & read != read or (effective & write and effective & write != write):
+                raise ValueError(f"partial grant cannot be mounted: {path}")
+        mounts[path] = (fd, writable)
+    # Carry protected source descriptors through the namespace transition.
+    # A valid mask at the right name alone would not catch a rename that
+    # moved the original secret to a newly visible sibling during setup.
+    pol["protected"] = {}
+    for path in pol.get("read_only", []):
+        if not any(within(path, root) for root in reads):
+            raise ValueError(f"read-only override would disclose ungranted path: {path}")
+        if any(within(w, path) for w in writes):
+            raise ValueError(f"writable mount beneath read-only override: {path}")
+        fd, actual = open_target(path)
+        reject_link_aliases(fd)
+        anchor = os.dup(fd)
+        os.set_inheritable(anchor, True)
+        pol["protected"][path] = anchor
+        mounts[path] = (fd, False)
+    with open("/proc/self/mountinfo") as f:
+        check_host_mounts(mounts, f)
+    pol["mounted"] = {}
+    for path in sorted(mounts, key=len):
+        fd, writable = mounts[path]
+        s = os.fstat(fd)
+        pol["mounted"][path] = {"dev": str(s.st_dev), "ino": str(s.st_ino), "rw": writable,
+                                "runtime_program": path in programs and not writable}
+        os.set_inheritable(fd, True)
+        args += ["--bind-fd" if writable else "--ro-bind-fd", str(fd), path]
+    pol["hidden"] = {}
+    for path in pol.get("mask", []):
+        if not any(within(path, root) for root in mounts) or any(within(root, path) for root in mounts):
+            raise ValueError(f"mask conflicts with mount set: {path}")
+        fd, actual = open_target(path)
+        reject_link_aliases(fd)
+        os.set_inheritable(fd, True)
+        pol["protected"][path] = fd
+        pol["hidden"][path] = actual
+        if actual["kind"] == "directory":
+            args += ["--perms", "000", "--tmpfs", path, "--remount-ro", path]
+        else:
+            args += ["--perms", "000", "--ro-bind-data", str(sealed_bytes(b"")), path]
+    with open(__file__, "rb") as source:
+        script = sealed_bytes(source.read())
+    policy = sealed_bytes(json.dumps(pol).encode())
+    if report_fd is not None:
+        os.set_inheritable(report_fd, True)
+    args += ["--remount-ro", "/", "--", "/usr/bin/python3", "-I", "-B", "-S",
+             f"/proc/self/fd/{script}", "--mounted", str(policy), str(report_fd or -1), str(int(terminal))]
+    os.execve(args[0], args, {})
+
+
+def verify_view(pol):
+    for path, fd in pol["protected"].items():
+        s = os.fstat(fd)
+        if (os.readlink(f"/proc/self/fd/{fd}") != path or
+                (stat.S_ISREG(s.st_mode) and s.st_nlink != 1)):
+            raise ValueError(f"protected source changed during setup: {path}")
+        reject_link_aliases(fd)
+        os.close(fd)
+    for path, expected in pol["mounted"].items():
+        fd, _ = open_target(path, expected, runtime_program=expected["runtime_program"])
+        if bool(os.fstatvfs(fd).f_flag & os.ST_RDONLY) == expected["rw"]:
+            raise ValueError(f"wrong mount access: {path}")
+        os.close(fd)
+    for path, expected in pol["hidden"].items():
+        fd, actual = open_target(path, masked=True)
+        if (actual == expected or actual["kind"] != expected["kind"] or
+                not os.fstatvfs(fd).f_flag & os.ST_RDONLY or os.fstat(fd).st_mode & 0o777):
+            raise ValueError(f"mask not applied: {path}")
+        os.close(fd)
+
+
+def launch(pol, report_fd, terminal=False, mounted=False):
+    backend = pol.get("backend", "landlock")
+    if backend not in ("landlock", "bwrap"):
+        raise ValueError("unknown sandbox backend")
+    if backend == "landlock" and (pol.get("mask") or pol.get("read_only")):
+        raise ValueError("Landlock cannot subtract a nested grant")
+    if not mounted and backend == "bwrap":
+        bwrap_exec(pol, report_fd, terminal)
+    if mounted:
+        verify_view(pol)
+    if libc.prctl(38, 1, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "no_new_privs failed")
+    net = {"applied": False, "reason": "the policy requests no network confinement"}
+    if pol.get("network") == "deny":
+        if mounted:
+            host, current = pol["host_net"], net_ns_inode_of()
+            net = {"applied": bool(host and current and host != current), "mechanism": "netns",
+                   "host_net_ns_inode": host, "net_ns_inode": current, "no_new_privs": _no_new_privs()}
+        else:
+            net = enter_netns()
+        sockets = inherited_socket_fds()
+        if sockets:
+            net = {"applied": False, "reason": "a declared inherited fd is a live socket, which a network namespace cannot revoke", "sockets": sockets}
+        if not net["applied"]:
+            send_status(report_fd, {"network_unenforced": True, "network": net})
+            os._exit(125)
+    layered = backend == "landlock" or pol.get("require_landlock", False)
+    if layered:
+        build_ruleset(pol)
+    os.chdir(pol["cwd"])
+    argv, env = pol["argv"], dict(pol.get("env", []))
+    if terminal:
+        if mounted:
+            # The bwrap monitor is outside this PID namespace. Give the real
+            # shell its own foreground group before it can perform terminal I/O.
+            os.setpgid(0, 0)
+            previous = signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+            os.tcsetpgrp(0, os.getpgrp())
+            signal.signal(signal.SIGTTOU, previous)
+        if os.tcgetpgrp(0) != os.getpgrp() or not all(os.isatty(n) for n in (0, 1, 2)):
+            raise ValueError("PTY foreground ownership not established")
+    send_status(report_fd, {"ready": True, "pid": os.getpid(), "backend": backend,
+                            "landlock": layered, "network": net})
+    if report_fd is not None:
+        os.close(report_fd)
+    os.execve(argv[0], argv, env)
+
+
+def run_payload(pol, report_fd, terminal=False, mounted=False):
     try:
-        os.fstat(HANDSHAKE_FD)
-        reserve = {HANDSHAKE_FD}  # the stream channel never crosses into the payload, even on the one-shot arm
-    except OSError:
-        reserve = set()
-    abi = get_abi()
-    if abi < 0:
-        # FAIL-CLOSED: this launcher has no unconfined arm.
-        emit({"abi_unavailable": True, "raw": list(RAW)}, 2)
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, "out")
-    err_path = os.path.join(out_dir, "err")
-    rs = build_ruleset(pol, abi, "confined-exec")
-    if rs < 0:
-        emit({"abi_unavailable": True, "raw": list(RAW)}, 2)
-    keep = {1, 2}
-    for entry in pol.get("fd_plan", {}).get("declared", []):
-        if isinstance(entry.get("fd"), int):
-            keep.add(entry["fd"])
-    # BL-42: the child reports what it ACTUALLY applied (namespace facts) on a
-    # dedicated pipe BEFORE execve, so the parent's answer is a measurement of
-    # the payload's own process, not a restatement of the request.
-    net_r, net_w = os.pipe()
-    pid = os.fork()
-    if pid == 0:
+        keep = {report_fd}
+        if mounted:
+            keep.update(pol["protected"].values())
+        elif not terminal:
+            keep.update(e["fd"] for e in pol.get("fd_plan", {}).get("declared", []))
+        close_all_except(keep)
+        launch(pol, report_fd, terminal, mounted)
+    except Exception as ex:
+        failure = {"launcher_error": str(ex)}
+        if "Landlock ABI" in str(ex):
+            failure["abi_unavailable"] = True
         try:
-            os.close(net_r)
-            apply_stdin_policy(pol)
-            out_fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
-            err_fd = os.open(err_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
-            os.dup2(out_fd, 1)
-            os.dup2(err_fd, 2)
-            keep2 = keep | {out_fd, err_fd}
-            if pol.get("close_extra_fds", True):
-                # net_w is LAUNCHER-OWNED (it carries the namespace facts and is
-                # closed before execve); without it in the keep set this law would
-                # close the very pipe the measurement travels on.
-                close_all_except(keep2 | {rs, net_w})
-            for leaky in reserve:  # unconditional: launcher-owned channels never reach the payload
-                try:
-                    os.close(leaky)
-                except OSError:
-                    pass
-            if net_deny:
-                applied = enter_netns()
-                if applied.get("applied"):
-                    sockets = inherited_socket_fds()
-                    if sockets:
-                        applied = {"applied": False, "reason": "a declared inherited fd is a live socket, which a network namespace cannot revoke", "sockets": sockets}
-                        os.write(net_w, (json.dumps({"net": applied}) + "\n").encode())
-                        os._exit(125)
-                os.write(net_w, (json.dumps({"net": applied}) + "\n").encode())
-                try:
-                    os.close(net_w)
-                except OSError:
-                    pass
-                if not applied.get("applied"):
-                    os._exit(125)
-            else:
-                os.write(net_w, (json.dumps({"net": {"applied": False, "reason": "the policy requests no network confinement"}}) + "\n").encode())
-                try:
-                    os.close(net_w)
-                except OSError:
-                    pass
-            if restrict(rs) != 0:
-                os._exit(127)
-            os.chdir(pol["cwd"])
-            env = {k: v for k, v in pol.get("env", [])}
-            argv = pol["argv"]
-            os.execve(argv[0], argv, env)
+            send_status(report_fd, failure)
         except OSError:
-            os._exit(126)
-    os.close(net_w)
-    net_buf = b""
-    while True:
-        try:
-            chunk = os.read(net_r, 4096)
-        except OSError:
-            break
-        if not chunk:
-            break
-        net_buf += chunk
-    os.close(net_r)
-    try:
-        net_facts = json.loads(net_buf.decode().strip().split("\n")[-1]).get("net", {})
-    except (ValueError, IndexError):
-        net_facts = {"applied": False, "reason": "the payload child reported no namespace facts"}
-    _, st = os.waitpid(pid, 0)
-    rc = os.waitstatus_to_exitcode(st)
-    if net_deny and not net_facts.get("applied"):
-        # FAIL-CLOSED and NAMED: the deny lane did not run a network-capable
-        # child under a claim it could not keep.
-        emit({"network_unenforced": True, "network": net_facts, "rc": rc, "pid": pid, "raw": list(RAW)}, 4)
-    emit({"executed": True, "rc": rc, "pid": pid, "out_ref": out_path, "err_ref": err_path, "network": net_facts}, 0)
+            pass
+        print(f"sandbox refused: {ex}", file=sys.stderr)
+        os._exit(125)
 
 
 # ---------------------------------------------------------------------------
@@ -823,99 +1025,49 @@ def hs_close_quiet(*fds):
             pass
 
 
-def mode_confined_exec_stream(policy_path, out_dir, exit_passthrough=False):
+def mode_confined_exec(policy_path, out_dir, streaming=False, exit_passthrough=False):
+    def fail(answer):
+        if streaming:
+            hs_write(answer)
+            sys.exit(4)
+        emit(answer, 4)
     try:
-        os.fstat(HANDSHAKE_FD)
-    except OSError:
-        hs_write({"launcher_error": "the stream arm requires the fd-3 handshake channel"})
-        sys.exit(4)
-    try:
+        if streaming:
+            os.fstat(HANDSHAKE_FD)
         with open(policy_path) as f:
             pol = json.load(f)
-    except OSError as ex:
-        hs_write({"launcher_error": f"policy unreadable: {ex.strerror or ex}"})
-        sys.exit(4)
-    abi = get_abi()
-    if abi < 0:
-        # FAIL-CLOSED: no ABI ⇒ no payload, no handshake pid — same law as the one-shot arm.
-        hs_write({"abi_unavailable": True})
-        sys.exit(2)
-    rs = build_ruleset(pol, abi, "confined-exec-stream")
-    if rs < 0:
-        hs_write({"abi_unavailable": True})
-        sys.exit(2)
-    os.makedirs(out_dir, exist_ok=True)
-    keep = set()
-    for entry in pol.get("fd_plan", {}).get("declared", []):
-        if isinstance(entry.get("fd"), int):
-            keep.add(entry["fd"])
-    net_deny = pol.get("network") == "deny"
-    net_r, net_w = os.pipe()
+        os.makedirs(out_dir, exist_ok=True)
+    except (ValueError, OSError) as ex:
+        fail({"launcher_error": str(ex)})
+    out_path = os.path.join(out_dir, "out")
+    err_path = os.path.join(out_dir, "err")
+    reader, writer = os.pipe()
     pid = os.fork()
     if pid == 0:
+        os.close(reader)
+        if streaming:
+            hs_close()
+        else:
+            for path, n in ((out_path, 1), (err_path, 2)):
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                os.dup2(fd, n)
+                os.close(fd)
+        apply_stdin_policy(pol)
+        run_payload(pol, writer)
+    os.close(writer)
+    with os.fdopen(reader) as pipe:
         try:
-            os.close(net_r)
-            apply_stdin_policy(pol)
-            hs_close()  # the handshake channel is launcher-owned — never crosses the boundary
-            if pol.get("close_extra_fds", True):
-                # pipes 0/1/2 always survive (they ARE the streaming interface); everything
-                # above 2 that the policy did not declare is closed, exactly as on the
-                # one-shot arm (close_all_except only ever touches fds > 2).
-                close_all_except(keep | {rs, net_w})
-            if net_deny:
-                applied = enter_netns()
-                if applied.get("applied"):
-                    sockets = inherited_socket_fds()
-                    if sockets:
-                        applied = {"applied": False, "reason": "a declared inherited fd is a live socket, which a network namespace cannot revoke", "sockets": sockets}
-                os.write(net_w, (json.dumps({"net": applied}) + "\n").encode())
-                try:
-                    os.close(net_w)
-                except OSError:
-                    pass
-                if not applied.get("applied"):
-                    os._exit(125)
-            else:
-                os.write(net_w, (json.dumps({"net": {"applied": False, "reason": "the policy requests no network confinement"}}) + "\n").encode())
-                try:
-                    os.close(net_w)
-                except OSError:
-                    pass
-            if restrict(rs) != 0:
-                os._exit(127)
-            os.chdir(pol["cwd"])
-            env = {k: v for k, v in pol.get("env", [])}
-            argv = pol["argv"]
-            os.execve(argv[0], argv, env)
-        except OSError:
-            os._exit(126)
-    # parent: read the child's namespace facts FIRST (the handshake states what
-    # was applied, so it cannot claim more than the child measured).
-    os.close(net_w)
-    net_buf = b""
-    while True:
-        try:
-            chunk = os.read(net_r, 4096)
-        except OSError:
-            break
-        if not chunk:
-            break
-        net_buf += chunk
-    os.close(net_r)
-    try:
-        net_facts = json.loads(net_buf.decode().strip().split("\n")[-1]).get("net", {})
-    except (ValueError, IndexError):
-        net_facts = {"applied": False, "reason": "the payload child reported no namespace facts"}
-    if net_deny and not net_facts.get("applied"):
-        hs_write({"network_unenforced": True, "network": net_facts})
-        hs_close()
-        try:
-            os.waitpid(pid, 0)
-        except OSError:
-            pass
-        sys.exit(4)
-    # parent: handshake, then ZERO hot handles on the payload pipes (0/1/2), then supervise.
-    hs_write({"stream": True, "pid": pid, "network": net_facts})
+            answer = json.loads(pipe.readline())
+        except ValueError:
+            answer = {"launcher_error": "no trusted sandbox readiness report"}
+    if not answer.pop("ready", False):
+        os.waitpid(pid, 0)
+        fail(answer)
+    answer["pid"] = pid  # bwrap's externally visible supervisor, not its namespaced child
+    if not streaming:
+        _, st = os.waitpid(pid, 0)
+        emit(dict(answer, executed=True, rc=os.waitstatus_to_exitcode(st), out_ref=out_path, err_ref=err_path))
+    hs_write(dict(answer, stream=True))
     hs_close()
     hs_close_quiet(0, 1, 2)
     _, st = os.waitpid(pid, 0)
@@ -978,7 +1130,18 @@ def main():
     elif a[0] == "--confined-exec":
         mode_confined_exec(flag("--policy"), flag("--out-dir"))
     elif a[0] == "--confined-exec-stream":
-        mode_confined_exec_stream(flag("--policy"), flag("--out-dir"), "--exit-passthrough" in a)
+        mode_confined_exec(flag("--policy"), flag("--out-dir"), True, "--exit-passthrough" in a)
+    elif a[0] == "--pty-exec":
+        options, argv = a[:a.index("--")], a[a.index("--")+1:]
+        report = int(options[options.index("--ready-fd")+1]) if "--ready-fd" in options else None
+        with open(options[options.index("--policy")+1]) as f:
+            pol = json.load(f)
+        pol["argv"] = argv
+        run_payload(pol, report, terminal=True)
+    elif a[0] == "--mounted":
+        with os.fdopen(int(a[1])) as f:
+            pol = json.load(f)
+        run_payload(pol, int(a[2]) if int(a[2]) >= 0 else None, bool(int(a[3])), mounted=True)
     else:
         emit({"verdict": "MIXED/FAILED", "raw": [f"unknown mode {a[0]}"]}, 4)
 

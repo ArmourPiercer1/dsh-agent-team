@@ -16,9 +16,10 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { parseDocument } from 'yaml'
+import { selectedHostPin, testHostMode } from '../tests/next-host/host-select.mjs'
 
 import {
   BASE_SERVICES,
@@ -316,3 +317,43 @@ test('closed service tables cover every inject of the shipped governed preset', 
     `preflight service tables are stale; measure whether the base bundle or the deployment owns these: ${unknown.join('; ')}`,
   )
 })
+
+test('a nested host checkout uses its own CLI and must actually provide workingDirectory', async () => {
+  const hostRoot = join(TMP, 'nested-host')
+  const cli = join(hostRoot, 'apps', 'cli')
+  const modules = join(cli, 'node_modules', '@deepseek-ai')
+  const base = join(modules, 'dsh-base')
+  const tool = join(modules, 'dsh-tool-fs')
+  mkdirSync(base, { recursive: true })
+  mkdirSync(tool, { recursive: true })
+  writeFileSync(join(cli, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh' }))
+  writeFileSync(join(tool, 'index.js'), "exports.inject = ['workingDirectory']")
+  const patch = join(base, 'cordis.patch.yml')
+  const profile = writeFixture('profile-rc31.yml', PROFILE_WITH_TERMINAL)
+  const options = { profile, bundle: guardedPresentBundle, hostRoot }
+  assert.equal(hostRequire(hostRoot).resolve('@deepseek-ai/dsh-tool-fs'), join(tool, 'index.js'))
+  for (const disabled of [true, false]) {
+    writeFileSync(patch, '- insert:\n    - name: "@deepseek-ai/dsh-working-directory"\n      disabled: ' + disabled)
+    const result = await runPreflight(options)
+    assert.equal(result.verdict, disabled ? 'FAIL' : 'PASS', describe(result))
+    assert.equal(result.missing.some(row => row.service === 'workingDirectory'), disabled)
+  }
+})
+
+// Explicit real-host runs must use the selected CLI's evaluator and base layer.
+if (testHostMode() === 'rc31') {
+  test('rc31 accepts the shipped manifest and composes all three trial presets', async () => {
+    const pin = selectedHostPin(REPO)
+    const req = hostRequire(pin.tree)
+    const boot = await import(pathToFileURL(req.resolve('@deepseek-ai/dsh-app-boot')).href)
+    const manifest = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'))
+    assert.equal(boot.getDshRuntimeVersion(), pin.version)
+    assert.equal(boot.evaluatePluginCompatibility(manifest, {}), undefined)
+    assert.ok(boot.evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.2'))
+    const profile = writeFixture('profile-real-rc31.yml', PROFILE_WITH_ALPHA6)
+    const result = await runPreflight({ profile, bundle: REPO, hostRoot: pin.tree })
+    assert.equal(result.verdict, 'PASS', describe(result))
+    assert.equal(result.presets.length, 3)
+    assert.ok(result.services.includes('workingDirectory'))
+  })
+}

@@ -92,7 +92,7 @@ describe('blueprint-authoring helper (BP10, plan §14)', () => {
     expect(result.status).toBe('saved')
     if (result.status !== 'saved') return
     expect(result.path).toBe(join(scratch, 'bp', 'bp1-h-b.yaml'))
-    expect(result.identity).toEqual({ schemaVersion: 3, blueprintId: 'bp1-h-b', revision: '1' })
+    expect(result.identity).toEqual({ schemaVersion: 6, blueprintId: 'bp1-h-b', revision: '1' })
     expect(readFileSync(result.path, 'utf8')).toBe(readFileSync(draftPath, 'utf8'))
     // The draft survives (the authoring loop keeps iterating on it).
     expect(existsSync(draftPath)).toBe(true)

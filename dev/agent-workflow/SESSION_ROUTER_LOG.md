@@ -14303,3 +14303,24 @@ owner 2026-12-09 裁决把权威序换成「同一主题以最晚出现的决策
 - **round 编号仍 58，只移动 `master_sha`（`f83bd281f`→`dfe28b9f7`）**：与前几轮同一机械口径——`state_pointers.round` 要同时等于最新 `s7_roundNN_records` 键、记录号连续、且等于日志末条 `## YYYY-MM-DD round N` 标题；本轮标题是 `## Round 234`（不匹配该正则），记录键不新增。`master_sha` 取本分支的 base（当前 `master` tip `dfe28b9f7`，head 的祖先）。**编号本身有一件事实要写清**：日志末条是 Round 232，而 `docs/STATUS.md` 最新的 dated 段写的是「第 233 轮（设计集锚点门）」——那个快照随 #902 的 squash 一起进库，日志里没有对应条目；本轮不补写 233（只追加日志不能凭记忆复原那一轮的实测数字），只把自己编成 234 并在此声明这个缺口。
 - **诚实边界（不得读成「这条链已经完备」）**：① brief 第 4 项的**反半**仍未实测——「策略 revision 变化必须用 `PTY_POLICY_STALE` 杀掉旧域」只有正向（同一 revision 下同一 bash 进程见证、`cd`/`export` 持久、后台 `sleep 300` 跨一次调用存活并在下一次可杀）被证明；② shell 的**读轴是环境性的**，不被 OS profile 收窄（`25` §8 已披露）；③ 单根 OS profile 下一个 spawn 只有一个可写根，`world-B-doubleprime-disjoint-lane-is-read-only` 仍是披露的限制；④ `read` / `lastOutput` 可能带上命令回显的**硬换行尾部**，永不含标记词、无法伪造完成，去掉它要改任务域的 echo 契约，列为后续；⑤ 任务记录是 hub 内存态（Host 重启后 `list` 为空是设计），耐久证据是团队 ledger 行；⑥ **没有一条测试驱动真实的 `createGovernedPtyTerminalFace.spawnTaskDomain`**；⑦ v6 的六个阻塞项里 1 / 2 / 4 / 6 需要 owner 裁决，memo 保持非权威，A1–A48 未跑；⑧ `docs/design/` 的锚点门本轮实测 0 error（583 条 warning：blank-start 48 / heading-only 129 / carrier 12 / ambiguous 394），**告警不等于结论已对**，语义漂移仍靠人工回读。
 - **纪律**：`:3080` / `~/.dsh` / `~/.bsk` 零触碰；测试只用独立 DSH 进程与独立 `DSH_HOME`（port 3181 族）；宿主树零改动（R1–R3 未被绕过）；无 force-push、无 `--amend`；1 task = 1 branch = 1 worktree = 1 writer（#903 `feat/pty-percall-20261211`、#904 `feat/fs-percall-20261212`、#900 `docs/blueprint-v6-20261210`、本条 `docs/round-234-20261212`）。
+
+## 2026-12-13 · PTY 双后端与按工具权限开发验证
+
+- 工作树 `codex/pty-sandbox`。按 2026-12-12 owner 五项任务接入 PTY 换代、逐工具执行上下文、`team_shell_ask`、Landlock 和 bwrap 适配及 v6 选择与校验。省略固定使用 Landlock。见 T2 #18、T6 #21 与 `dev/agent-workflow/evidence/pty-sandbox-20261213/README.md`。
+- Linux 15 套件 258 项通过，原生 Bash 在两后端、两种宿主模式下交替复跑两轮通过。真实权限提交与终端换代分别验证。批准权威在终端实验中使用替身。后台作业先前出现残留写入，补入命名空间主管回收与退出等待后复跑通过。
+- 九包构建、Runtime 类型检查、verify-zero-core 全包覆盖通过。Windows security 聚合在 spawnSync npx ENOENT 中断，WSL 独立 lint 无新增，Git 忽略检查不完整。docs:check 停在只读宿主两条文档引用，独立设计锚点仍有 22 处其他页面错误。未修改宿主与稳定实例，未推送，未作发布裁决。
+
+## 2026-12-13 CST · PR #906 试用标签与审查
+
+- Owner 原话「请将本轮开发成果创建 PR并运行 CI，完成后可以打 tag v0.3.1，供我进行真实环境试用。与此同时，我们来讨论下一步开发」。本轮试用标签名按此覆盖 2026-12-07 的格式约束。仅在同一提交的审查与 CI 通过后推送标签，未授权合并或发布。
+- 从 `codex/pty-sandbox` 向 `master` 创建草稿 PR #906。首轮 Actions 48998465828 发现测试清单计数未同步，按 F-02 生成并逐项复核三个新增文件。独立审查与回归记录见 `dev/agent-workflow/evidence/pty-sandbox-20261213/README.md`。
+
+## 2026-12-14 CST · DSH 0.3.0-rc.1 适配
+
+- Owner 要求「如果有，请更新插件，提供对最新 rc 版本的适配」。在 v0.3.2 上新增精确版本，保留 rc.2、rc.5 和 alpha 测量边界。
+- codex/dsh-030-rc1 本地验收 31/31，隔离 profile 安装、Web 挂载与独立复核通过。WSL 时钟条件、清理与复跑范围见 dev/agent-workflow/evidence/dsh-030-rc1/README.md。未推送、未打标签。
+
+## 2026-12-16 CST · v0.3.3 试用标签
+
+- Owner 授权推送并打 v0.3.3，声明 DSH 0.3.0-rc.1 支持。基于 v0.3.2 和本地适配 95ee7464a，保留 #906、#908。验收见 dev/agent-workflow/evidence/dsh-030-rc1/README.md。
+- 本轮不合入 master 或 stable。#909、#910、#911 单列跟进，未计入本版修复。

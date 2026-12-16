@@ -1098,3 +1098,10 @@ async function drainConfined(handle: ConfinedStreamProcess): Promise<string> {
   await Promise.all([consume(handle.stdout), consume(handle.stderr), handle.exited])
   return Buffer.concat(chunks).toString('utf8')
 }
+
+it('allows the trusted executable without granting access to sibling files', () => {
+  const grants = confinedSpawnAllowPaths([], '/opt/team/bin/rg')
+  expect(grants.map(grant => grant.path)).not.toContain('/opt/team/bin')
+  expect(grants.find(grant => grant.path === '/opt/team/bin/rg')?.accessBits)
+    .toEqual({ execute: true, readFile: true })
+})

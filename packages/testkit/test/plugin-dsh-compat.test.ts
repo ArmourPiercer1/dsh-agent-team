@@ -180,7 +180,7 @@ const PINNED_GENERATION_LITERAL = '0.2.0-rc.2'
  * The audited host set this manifest declares, and nothing broader.
  *
  * OWNER RULING 2026-11-29 (round 130): "最新" means the RC LINE ONLY. The
- * supported trial target is `0.2.2-rc.5` (the current `latest` dist-tag) plus
+ * supported targets include `0.3.0-rc.1` (2026-12-14), `0.2.2-rc.5` and
  * the rc.2 build/test generation below (`DSH_BASELINE_VERSION`).
  * `0.2.3-alpha.3` is still MEASURED — the third pinned host stays provisionable
  * (`tests/paths.mjs#ALPHA_HOST`, `scripts/provision-next-host.mjs --host alpha`)
@@ -193,7 +193,7 @@ const PINNED_GENERATION_LITERAL = '0.2.0-rc.2'
  * so a later prerelease or stable this product never ran on stays rejected (the
  * negative cases below).
  */
-const EXPECTED_HOSTS: readonly string[] = Object.freeze([DSH_BASELINE_VERSION, '0.2.2-rc.5'])
+const EXPECTED_HOSTS: readonly string[] = Object.freeze([DSH_BASELINE_VERSION, '0.2.2-rc.5', '0.3.0-rc.1'])
 /** One requirement string shared by `engines.dsh` and every `@deepseek-ai/*` peer. */
 const EXPECTED_PEER_RANGE = EXPECTED_HOSTS.join(' || ')
 /** An exact version, which is the only shape an alternative may take. */
@@ -437,7 +437,7 @@ describe('F1 plugin DSH peer compatibility (real ' + EXPECTED_RUNTIME + ' evalua
     expect(getDshRuntimeVersion()).toBe(EXPECTED_RUNTIME)
   })
 
-  it('positive: the rc.5 owner host is admitted by the same requirement — both surfaces name the identical set', async () => {
+  it('positive: the rc.5 and 0.3 RC hosts are admitted by the same requirement — both surfaces name the identical set', async () => {
     const { evaluatePluginCompatibility } = await loadEvaluator()
     // The pinned rc.2 evaluator reads PEERS alone (it has no engines branch). A
     // pinned evaluator reads ENGINES alone; both paths are measured against the
@@ -445,7 +445,7 @@ describe('F1 plugin DSH peer compatibility (real ' + EXPECTED_RUNTIME + ' evalua
     // `dev/agent-workflow/evidence/host-alpha-round129/` (truth table), and the
     // equality above keeps the two surfaces byte-identical.
     expect(evaluatePluginCompatibility(manifest, {}, '0.2.2-rc.5')).toBeUndefined()
-    expect(EXPECTED_HOSTS).toContain('0.2.2-rc.5')
+    expect(evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.1')).toBeUndefined()
     // …and rc.2 itself, named by the evaluator's OWN runtime without an override.
     expect(evaluatePluginCompatibility(manifest, {}, DSH_BASELINE_VERSION)).toBeUndefined()
   })

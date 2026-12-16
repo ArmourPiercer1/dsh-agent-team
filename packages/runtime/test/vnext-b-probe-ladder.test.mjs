@@ -87,7 +87,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { after, before, test } from 'node:test'
 
-import { resolveSelectedHostModule, selectedHostPin, testHostMode } from '../../../tests/next-host/host-select.mjs'
+import { resolveSelectedHostModule, selectedHostPin, testHostMode, usesRootRegistry } from '../../../tests/next-host/host-select.mjs'
 import {
   executeToolDispatch,
   fsContractHostLayout,
@@ -169,10 +169,10 @@ const HOST_MODE = testHostMode()
  *   alpha.3 `@deepseek-ai/dsh-tool-registry-{native,ptc}`  — per-scope ROOT REGISTRIES (`setRoot`)
  * Both are mounted as the host's own plugin object; only the package name follows the capability.
  */
-const HOST_NATIVE_DISPATCH_PACKAGE = HOST_MODE === 'alpha'
+const HOST_NATIVE_DISPATCH_PACKAGE = usesRootRegistry(HOST_MODE)
   ? '@deepseek-ai/dsh-tool-registry-native'
   : '@deepseek-ai/dsh-tool-executor-native'
-const HOST_PTC_DISPATCH_PACKAGE = HOST_MODE === 'alpha'
+const HOST_PTC_DISPATCH_PACKAGE = usesRootRegistry(HOST_MODE)
   ? '@deepseek-ai/dsh-tool-registry-ptc'
   : '@deepseek-ai/dsh-tool-executor-ptc'
 const HOST = fsContractHostLayout(REPO_ROOT, HOST_MODE)
@@ -399,7 +399,14 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
   // A REAL detached Session: `SessionProjection` reads `session.snapshotEvents()` on session events,
   // so a plain `{ header }` object fails inside the host's own projection (it is not a session).
   const sessionModules = await import(hostEntryUrl('@deepseek-ai/dsh-session'))
-  const agentSession = sessionModules.Session.create(sessionModules.SessionId(SESSION_ID))
+  const sessionId = sessionModules.SessionId(SESSION_ID)
+  // DSH 0.3 moved detached Session construction to the public store package.
+  const agentSession = sessionModules.Session?.create
+    ? sessionModules.Session.create(sessionId)
+    : (await import(hostEntryUrl('@deepseek-ai/dsh-session-store'))).Session.fromData(
+        await root.get('sessionData').create(sessionModules.buildSessionHeader(sessionId)),
+        { mode: 'create' },
+      )
 
   // ---- the STANDING (preset) topology: what a member would inherit without the realm mount ----
   // alpha.3 gates `web_fetch`/`web_search` PER AGENT (`ctx.web.fetchReady(agent.model.current()?.provider)`
@@ -462,7 +469,7 @@ async function buildLadderWorld ({ label, ceiling, dir, presentation = 'both' })
   // selected at the deployment scope, the standing scope would resolve only `run_code`. A native
   // root in the standing scope is the host's own composition for "what a preset offers natively" —
   // the reference the identity comparison needs. rc.5 keeps its per-scope executor there instead.
-  if (HOST_MODE === 'alpha' && presentationMode === 'ptc') {
+  if (usesRootRegistry(HOST_MODE) && presentationMode === 'ptc') {
     const nativeRegistry = await import(hostEntryUrl(HOST_NATIVE_DISPATCH_PACKAGE))
     await standing.ctx.plugin({ name: nativeRegistry.name, inject: nativeRegistry.inject, apply: nativeRegistry.apply })
   }

@@ -265,6 +265,13 @@ function findTeamRow (profileRows) {
 
 /** Resolve host packages from the HOST's own `@deepseek-ai/dsh` installation. */
 export function hostRequire (hostRoot) {
+  // In a source checkout the CLI is a workspace, not a root dependency.
+  // Resolving from the root can silently pick the enclosing Team install.
+  hostRoot = resolve(hostRoot)
+  const cli = join(hostRoot, 'apps', 'cli', 'package.json')
+  if (existsSync(cli) && JSON.parse(readFileSync(cli, 'utf8')).name === '@deepseek-ai/dsh') {
+    return createRequire(cli)
+  }
   const rootReq = createRequire(join(hostRoot, 'package.json'))
   let dshPackage
   try {
@@ -397,6 +404,11 @@ export async function runPreflight (options) {
   )
 
   const guard = guardEnvironment(hostReq)
+  // The public base layer provides workingDirectory on newer hosts only.
+  const baseRows = rootRows(readPatchFile(hostReq.resolve('@deepseek-ai/dsh-base/cordis.patch.yml')))
+  const hasWorkingDirectory = baseRows.some(row =>
+    row.name === '@deepseek-ai/dsh-working-directory' && !disabledValue(row, guard),
+  )
   for (const id of shipped) {
     const preset = presets.get(id)
     for (const row of presetRows(preset)) {
@@ -416,7 +428,7 @@ export async function runPreflight (options) {
         continue
       }
       for (const service of new Set(inject)) {
-        const base = BASE_SERVICES.has(service)
+        const base = BASE_SERVICES.has(service) || (service === 'workingDirectory' && hasWorkingDirectory)
         const provider = DEPLOYMENT_PROVIDERS.get(service)
         const provided = provider !== undefined && ancestorNames.has(provider.package)
         const entry = {

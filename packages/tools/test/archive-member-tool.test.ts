@@ -622,7 +622,7 @@ const B = await (async (): Promise<ProductionScenario> => {
 })()
 
 describe('team_archive_member — the 13th closed team tool (the archive-member round)', () => {
-  it('A1 the catalog: the 13th tool with the closed argument shape (PR4 round 5 appends team_grant_permission + team_revoke_permission; the one-shot shell-task round appends team_shell_task)', () => {
+  it('A1 the catalog: the 13th tool with the closed argument shape (PR4 round 5 appends team_grant_permission + team_revoke_permission; the one-shot shell-task round appends team_shell_ask)', () => {
     expect(A.toolNames).toHaveLength(16)
     expect(A.toolNames[12]).toBe('team_archive_member')
     // The first twelve keep their registration order (selection indices
