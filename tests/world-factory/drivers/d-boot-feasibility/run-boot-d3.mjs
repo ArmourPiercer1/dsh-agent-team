@@ -83,7 +83,8 @@
  *
  * @module tests/world-factory/drivers/d-boot-feasibility/run-boot-d3
  */
-import { execFileSync } from 'node:child_process'
+import { readCandidateLayer } from './candidate-layer.mjs'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   appendFileSync, closeSync, constants as fsConstants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, readlinkSync, realpathSync, renameSync, unlinkSync, writeFileSync,
@@ -277,34 +278,8 @@ if (realpathSync(HOST_PIN.tree) !== HOST_TREE) {
 }
 const require_ = createRequire(join(REPO_ROOT, 'package.json'))
 
-// ─────────────────────────────────────────────────────────────────────────────
-// the shipped composition (the repo's own cordis.patch.yml, !!js evaluated)
-// ─────────────────────────────────────────────────────────────────────────────
-function shippedLayer() {
-  const YAML = require_('yaml')
-  const raw = readFileSync(join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')
-  const jsSubstitutions = []
-  const evaluated = raw.replace(/!!js[ \t]+([^\n]+)/gu, (_m, expr) => {
-    const source = expr.trim()
-    // The shipped layer's !!js expressions are env/platform predicates. They are
-    // evaluated in THIS process (the host's platform); the value is recorded.
-    const value = new Function(`"use strict";return (${source})`)()
-    jsSubstitutions.push({ expression: source, value })
-    return JSON.stringify(value)
-  })
-  const doc = YAML.parse(evaluated)
-  const rows = []
-  const visit = (list) => {
-    for (const row of list ?? []) {
-      if (Array.isArray(row?.insert)) { visit(row.insert); continue }
-      rows.push(row)
-    }
-  }
-  visit(doc)
-  return { rows, jsSubstitutions }
-}
 
-const layer = shippedLayer()
+const layer = readCandidateLayer(REPO_ROOT, HOST_TREE)
 const COMPOSITION_DROPS = []
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1293,6 +1268,15 @@ async function bootOnce({ index, head, grant }) {
   })
   const factory = harness.factory
   log(`[boot${String(index)}] candidate: ${JSON.stringify(harness.assertCandidate())}`)
+  // Distinguish a runner prerequisite failure from a DSH startup failure.
+  // Never log terminal output. This probe cannot skip a boot or satisfy a judge.
+  const probe = spawnSync('/usr/bin/unshare', [
+    '--user', '--map-current-user', '--pid', '--fork', '--kill-child=KILL', '--mount-proc', '/usr/bin/true',
+  ], { encoding: 'utf8', timeout: 5000, env: { LC_ALL: 'C' } })
+  log(`[boot${String(index)}] PTY namespace probe: ${JSON.stringify({
+    exit: probe.status, error: probe.error?.code, denied: probe.stderr?.includes('Operation not permitted'),
+    bwrap: existsSync('/usr/bin/bwrap'),
+  })}`)
   const lease = await preRegisterDevLiveBudget({
     grantPath: GRANT_PATH, headCommit: head, runRecord: record,
     face: 'FS Provider', world: LINE, leaseRoot: factory.leaseRoot, requiredBoots: 2,

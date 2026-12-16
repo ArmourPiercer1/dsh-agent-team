@@ -5,6 +5,10 @@
   "migratedFrom": "scripts/place-dist-glue.mjs@88107ad71 PLACEMENTS entries 8..10 (0-based), comments carried verbatim as `note`",
   "placements": [
     {
+      "src": "packages/runtime/sandbox-provider/launcher/pty-supervisor.py",
+      "dist": "packages/runtime/dist/packages/runtime/sandbox-provider/launcher/pty-supervisor.py"
+    },
+    {
       "src": "packages/runtime/src/plugin/upstream-resolver.mjs",
       "dist": "packages/runtime/dist/packages/runtime/src/plugin/upstream-resolver.mjs",
       "note": "GLUE-6 RED-A: the entry's RUNTIME dependencies outside tsc's emit. The\nresolve hook is registered by `module.register` at apply time and the\nstorage seam is imported by the boot row — both from a relative\nspecifier, so on the strict `files: [\"dist\"]` install face they must sit\nINSIDE the mirror or the bootstrap dies with ERR_MODULE_NOT_FOUND.\nByte-identical like every other placement; the drift gate (check D)\ncompares src vs dist for each entry of this list."

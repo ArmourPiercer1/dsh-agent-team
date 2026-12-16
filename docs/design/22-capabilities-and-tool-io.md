@@ -9,7 +9,7 @@
 
 `capabilities` 不是一份"权限配置"，而是**五个彼此不同构的字段被放进同一个闭合块**：其中三个（`teamTools` / `skills` / `mcp`）是同一套 allow/deny 值、经六层优先级解析成策略单元后进入物化面；`builtinToolDeny` 是一条普通字符串表，**结构上不在优先级链里**，在解析之后作为一次 `tools.restrict({deny})` 施加；`permissions` 是唯一可选的部分，且**不经能力值映射**——模板的这个块不交给 `selectiveToTemplatePolicyValues`，而是被生产读取面直接读成参数级权限策略（`packages/domain/blueprint/src/schema.ts:361-367`、`packages/domain/policy/src/static-capability-source.ts:118-127`、`packages/runtime/src/plugin/permission-plane.ts:1202`）。
 
-十六个团队工具在实现上是**十四份字面 spec + 两份由同一个工厂生成的 spec**，后者只差一个动词参数（`tools.ts:1519-1680`、`:1901-1918`）；第十四份字面 spec 是 2026-12-11 加入的 `team_shell_task`（`tools.ts:1729-1898`）。工具层自己不持有团队状态：每个工具都把调用交给 Runtime 的 facade / 控制服务 / 消息协调器 / 活动账本（`tools.ts:1-50`）。
+十六个团队工具在实现上是**十四份字面 spec + 两份由同一个工厂生成的 spec**，后者只差一个动词参数（`tools.ts:1519-1680`、`:1901-1918`）；第十四份字面 spec 是 2026-12-11 加入的 `team_shell_ask`（`tools.ts:1729-1898`）。工具层自己不持有团队状态：每个工具都把调用交给 Runtime 的 facade / 控制服务 / 消息协调器 / 活动账本（`tools.ts:1-50`）。
 
 ## 1 `capabilities` 的位置：逐模板，不是逐团队
 
@@ -193,9 +193,9 @@ for (const capabilityName of CAPABILITY_NAME_VALUES) {
 
 工厂签名是 `function permissionSpec(verb: 'grant' | 'revoke'): ToolSpec`（`tools.ts:1519-1521`），名字在函数体内由动词构造：`const toolName = verb === 'grant' ? 'team_grant_permission' : 'team_revoke_permission'`（`tools.ts:1529`）。名字、描述、拒绝文案里的自称都绑在同一个 `toolName` 上（`tools.ts:1557`），所以两个工具除了动词之外没有第二处差异。
 
-`TeamToolSet` 的文档注释说明这个集合**不是冻结的十三**：C1、归档轮、PR4 round 5 各自扩展过它，2026-12-11 的 `team_shell_task` 是最新一次扩展（`tools.ts:1683-1694`）。这是"十六"这个数字的来源，也是代码对自己**不是闭集**的自我声明。**不在表内的名字按裁决处置，不是遗漏**：`exit_plan_mode` 由 2026-11-21 owner 裁决**删除**——宿主只有 `claude-code-mods` 的名字映射、从无原生工具，重建 plan-mode 状态机不在范围内，plan mode 也不被承认为 Team 能力；因此该名不进 §6 的全表，delegated Member 上也不存在把 `plan/mode` 置为 active 的 seam，它只能落在「未激活即类型化拒绝」那一支（`docs/plans/memo/ute-p0-20261121/06-CAPABILITY-CONTRACT.md:51`、`docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md:61`、`docs/plans/memo/ute-p0-20261121/01-ASSET-INVENTORY.md:210`；裁决前的验收读数见 `docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:854`、`:963`）。
+`TeamToolSet` 的文档注释说明这个集合**不是冻结的十三**：C1、归档轮、PR4 round 5 各自扩展过它，2026-12-11 的 `team_shell_ask` 是最新一次扩展（`tools.ts:1683-1694`）。这是"十六"这个数字的来源，也是代码对自己**不是闭集**的自我声明。**不在表内的名字按裁决处置，不是遗漏**：`exit_plan_mode` 由 2026-11-21 owner 裁决**删除**——宿主只有 `claude-code-mods` 的名字映射、从无原生工具，重建 plan-mode 状态机不在范围内，plan mode 也不被承认为 Team 能力；因此该名不进 §6 的全表，delegated Member 上也不存在把 `plan/mode` 置为 active 的 seam，它只能落在「未激活即类型化拒绝」那一支（`docs/plans/memo/ute-p0-20261121/06-CAPABILITY-CONTRACT.md:51`、`docs/plans/memo/ute-p0-20261121/05-IMPLEMENTATION-PLAN.md:61`、`docs/plans/memo/ute-p0-20261121/01-ASSET-INVENTORY.md:210`；裁决前的验收读数见 `docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:854`、`:963`）。
 
-`team_shell_task` 的语义不能由它自己的参数读出来，因为**它从不接收 lane**：工具体只转发工具名、payload、单次申请范围（`scope.locator` + `access`）与原因（`tools.ts:1729-1898`），lane 由成员装配时 attach 到每个成员的入口带着（`install.ts:755`）。一次 `run` 的固定顺序是：入口为该成员现造一个 `ControlOperationScope`（`shell-task-hub.ts:181`）→ registry 用已注入的权威把编译 lane 上的**一个** authored `ask` locator 移到 `allow` 并消费一次耐久 allow（`shell-task.ts:471` 调 `approval-takeover.ts:436`）→ 由终端面 `spawnTaskDomain` 在 payload 的 cwd（被批准 locator）上开一个独立的任务 PTY（`shell-task.ts:517`、`terminal-pty.ts:575`）→ 立即返回 `taskId`（默认异步）。`list` / `read` / `kill` 只作用于调用者自己的实例。拒绝面是闭合的两族码：`SHELL_TASK_*`（任务 lane）与 `APPROVAL_*`（审批 lane），从不回落到不受治的 shell。
+`team_shell_ask` 由成员的独立任务终端执行。`run` 返回任务标识，`list`、`read` 和 `kill` 只作用于调用者自己的任务。批准方式与单文件限制见[执行面](27-execution-plane.md) §3.5。
 
 ### 6.2 全表
 
@@ -218,9 +218,9 @@ for (const capabilityName of CAPABILITY_NAME_VALUES) {
 | 13 | `team_archive_member` | `targetInstanceId` | 有（+ Leader-only） | 同步 | `executed` |
 | 14 | `team_grant_permission` | `targetInstanceId`、`rules` | 无（仅 Leader-only 前置 + 未接线拒绝） | 同步 | `permission-mutated` |
 | 15 | `team_revoke_permission` | `targetInstanceId`、`rules` | 无（仅 Leader-only 前置 + 未接线拒绝） | 同步 | `permission-mutated` |
-| 16 | `team_shell_task` | `action`（run / list / read / kill；run 另需 `tool`、`payload`、`scope`、`reason`，可选 `approvalCorrelation`） | 无（只消费既有耐久 allow） | 默认异步 | `shell-task` |
+| 16 | `team_shell_ask` | `action`（run / list / read / kill；run 另需 `tool`、`payload`、`scope`、`reason`，可选 `approvalCorrelation`） | 无（只消费既有耐久 allow） | 默认异步 | `shell-task` |
 
-表列依据：名字与必填数组逐项来自 `tools.ts:532-1410`（十三份字面 spec）、`tools.ts:1729-1898`（`team_shell_task` 的第十六份）与 `tools.ts:1533-1544`（生成 spec 的属性块与必填数组）；守卫列以各 `run` 内是否调用 `executeGuarded` 为准（`tools.ts:353` 定义）、不以模块头注释为准：`tools.ts:38-41` 仍把两个权限工具写成 "guarded on the target, SD-GUARD; leader only"，与 `permissionSpec` 工厂体内无守卫、全文仅五处 `executeGuarded` 的代码事实相反，那段注释是过时注释，全文只有五处：`:737`（delegate）、`:785`（follow_up）、`:874`（send_message）、`:964`（report_progress）、`:1367`（archive_member）——`permissionSpec` 的整个工厂体内没有守卫调用（`tools.ts:1519-1680`）；`status` 列来自结果联合的定义（`packages/tools/src/types.ts:126-258` 的 12 条臂；同文件 `:102-125` 的 JSDoc 概述只列了其中 7 个 status，已滞后，不能当 status 全集的正本）。
+表列依据：名字与必填数组逐项来自 `tools.ts:532-1410`（十三份字面 spec）、`tools.ts:1729-1898`（`team_shell_ask` 的第十六份）与 `tools.ts:1533-1544`（生成 spec 的属性块与必填数组）；守卫列以各 `run` 内是否调用 `executeGuarded` 为准（`tools.ts:353` 定义）、不以模块头注释为准：`tools.ts:38-41` 仍把两个权限工具写成 "guarded on the target, SD-GUARD; leader only"，与 `permissionSpec` 工厂体内无守卫、全文仅五处 `executeGuarded` 的代码事实相反，那段注释是过时注释，全文只有五处：`:737`（delegate）、`:785`（follow_up）、`:874`（send_message）、`:964`（report_progress）、`:1367`（archive_member）——`permissionSpec` 的整个工厂体内没有守卫调用（`tools.ts:1519-1680`）；`status` 列来自结果联合的定义（`packages/tools/src/types.ts:126-258` 的 12 条臂；同文件 `:102-125` 的 JSDoc 概述只列了其中 7 个 status，已滞后，不能当 status 全集的正本）。
 
 ### 6.3 公共入口：每个工具都先过四道同一道闸
 
@@ -350,9 +350,9 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 
 设计侧对 `tools/post-execute` 的直接调用还留了一条等价义务：大结果 spill 与 post-execute 的**定义对象身份判断**必须由 Team 自己的 adapter 实现或等效补足，不能指望原生 listener 在 Definition 被替换后自动处理（`docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:104`）。
 
-### 8.4 实现状态：读回没有接线
+### 8.4 产出者通过 read 读回自己的结果
 
-授予的**产出**侧已经接管（§8.3），但"成员读回自己那份 spill"这一侧没有生产消费者：`ArtifactGrantRegistry` 由 `packages/runtime/artifact-read/index.ts:36` 导出，生产代码里没有任何读取面调用点去问这份授予（其余引用在测试：`packages/runtime/test/artifact-read-authority.test.ts:46`、`:212`、`:223`、`:234`）。这一条与实测一致：成员读不回自己被 spill 的大结果，已复现九次（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14114`）。**这是设计要求存在、读回代码未接线的空白——`【实现空白】`，逐条审计见 41。**
+2026-12-16 修复 #910。成员的原生 `read` 只对原始路径完全匹配的本人授予放行。每次取数时重新核对文件身份、版本、生命周期和真实路径的显式拒绝规则。实现见 `packages/runtime/artifact-read/authority.ts:350`、`packages/runtime/team-services/src/fs.ts:222`。此前只有授予生产者，读回链路缺失，历史复现见 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14114`。
 
 ## 9 证据边界
 

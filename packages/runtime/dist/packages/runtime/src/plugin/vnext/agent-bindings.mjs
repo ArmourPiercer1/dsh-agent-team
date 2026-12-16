@@ -357,6 +357,7 @@
  *                                 entry — the global prompt layer is never
  *                                 touched; idempotent)
  */
+import { observeTerminalPermissions, startTerminalOnCreation } from '../../../team-services/src/pty-lifecycle.js'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import { ToolCallId, createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -485,7 +486,7 @@ import {
 // still accepted during this alpha — C1/C7). The glue consumes it
 // VERBATIM: every configured-server read in this file goes through
 // configuredMcpServers (no second normalization anywhere).
-import { configuredMcpServers } from '../mcp-supply.js'
+import { configuredMcpServers, mcpRequestHeaders } from '../mcp-supply.js'
 // pre-alpha3 PR-B (plan §B.2): the durable PolicyState read seam — the
 // COMMIT-ORDER ledger rows the canonical consumption read consumes (the
 // committed PolicyState participates in the live boundary resolution;
@@ -1562,7 +1563,7 @@ export function createAgentBindings(deps) {
           transport: 'streamable-http',
           serverName: server.name,
           url: `http://127.0.0.1:${server.port}/mcp`,
-          headers: {},
+          headers: await mcpRequestHeaders(server),
           toolCallTimeoutMs: server.toolCallTimeoutMs ?? 15_000,
           failOnStartupError: true,
           // F15 (plan §5.1-A): the explicit SHORT reconnect policy
@@ -1575,7 +1576,7 @@ export function createAgentBindings(deps) {
         state.mcpFibers.set(server.name, fiber)
         mounted = true
       } catch (error) {
-        reason = error instanceof Error ? error.message : String(error)
+        reason = server.auth ? 'authenticated MCP mount failed' : error instanceof Error ? error.message : String(error)
       }
       // (6) PER-SERVER IMMEDIATE COMMIT: the success joins the live set NOW
       //     (no rollback of the healthy fibers); the failure records its
@@ -1833,7 +1834,7 @@ export function createAgentBindings(deps) {
             }
             return service.guardOperation(scope)
           }
-        const a5sfRealm = await mountMemberA5sfRealm({
+        const mountedMemberRealm = await mountMemberA5sfRealm({
           ...(shellTaskHost === undefined ? {} : { shellTaskHost }),
           ...(shellTaskAuthority === undefined ? {} : { shellTaskAuthority }),
           root: agentCtx,
@@ -1855,8 +1856,8 @@ export function createAgentBindings(deps) {
             bindPath,
           },
         })
-        a5sfMountedRealm = a5sfRealm
-        if (a5sfRealm !== undefined) {
+        a5sfMountedRealm = mountedMemberRealm
+        if (mountedMemberRealm !== undefined) {
           // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the registry exists at
           // install time, but the runtime Agent a task PTY spawns as does NOT.
           // Bind it here, where the live Agent is in hand, before any work can run
@@ -1869,20 +1870,46 @@ export function createAgentBindings(deps) {
           // When the row declares no native module set, the default mount owns the confinement of
           // the preset's own native tools. A row that DOES declare a set keeps its configured mount
           // (the pre-shape-A behaviour) — the default never stacks a second mount on top.
-          const compiled = compiledAnswerOfRealm(a5sfRealm)
+          const compiled = compiledAnswerOfRealm(mountedMemberRealm)
           if (
             compiled !== undefined &&
             (a5sfRowConfig.nativeToolModules === undefined || a5sfRowConfig.nativeToolModules.length === 0)
           ) {
-            governedDefaultRealm = a5sfRealm
+            governedDefaultRealm = mountedMemberRealm
           }
-          const disposeRealm = createA5sfRealmRowDisposer(a5sfRealm, (error) => {
+          const disposeRealm = createA5sfRealmRowDisposer(mountedMemberRealm, (error) => {
             observations.push(`a5sf: realm dispose failed: ${error instanceof Error ? error.message : String(error)}`)
           })
           // ONE registration. It used to be pushed here AND into toolDisposers, which started the
           // realm disposal in the tool-disposer pass - before the native-mount tombstone was awaited -
           // contradicting the ordering the comment in close() promises.
           a5sfRealmDisposers.push(disposeRealm)
+          const terminals = mountedMemberRealm.installation?.members?.[0]?.faces?.terminals
+          if (runtimeAgent && typeof terminals?.startResident === 'function') {
+            if (permissionOverlay) {
+              const identity = { teamSessionId: teamRoot, memberInstanceId: instanceId }
+              const rotate = async () => {
+                try {
+                  await terminals.rotate(runtimeAgent, async () => {
+                    const next = await a5sfRealmProvider()?.compiledFor({
+                      sessionId, instanceId, teamRootSessionId: teamRoot, templateId: boundTemplate?.templateId, bindPath,
+                    })
+                    if (!next?.subprocess?.effective || next.terminal?.mode !== 'pty' ||
+                        next.subprocess.sandboxBackend !== compiled?.subprocess?.sandboxBackend ||
+                        next.terminal.processAuthority?.authorization !== compiled?.terminal?.processAuthority?.authorization) {
+                      throw new Error('terminal binding changed, remount required')
+                    }
+                    return next.subprocess.effective
+                  })
+                } catch (error) {
+                  // The mutation is durable. The failed replacement remains fenced.
+                  observations.push(`terminal disabled after permission change: ${String(error)}`)
+                }
+              }
+              toolDisposers.push(observeTerminalPermissions(permissionOverlay, identity, rotate))
+            }
+            toolDisposers.push(startTerminalOnCreation(agentCtx, runtimeAgent, () => terminals.startResident(runtimeAgent)))
+          }
           // THE DURABLE OVERLAY SUPPLIER (E3, round 49). The centre accepts an `overlayDecision` port
           // (ADM-45); the product supplies one over the SAME `permissionOverlay` the mutation lane
           // appends through. The port is synchronous, so the two async inputs (the durable row and the
@@ -1913,9 +1940,10 @@ export function createAgentBindings(deps) {
           // and does not itself hold admission, facts, settlement or the mount's lifecycle.
           await installMemberExecution({
             agentCtx,
-            realm: a5sfRealm,
-            compiledAnswer: compiledAnswerOfRealm(a5sfRealm),
-            resolveCompiledAnswer: () => compiledAnswerOfRealm(a5sfRealm),
+            realm: mountedMemberRealm,
+            artifactReader: deps.artifactAuthorityRef?.current?.readerFor(teamRoot, String(instanceId)),
+            compiledAnswer: compiledAnswerOfRealm(mountedMemberRealm),
+            resolveCompiledAnswer: () => compiledAnswerOfRealm(mountedMemberRealm),
             config,
             sessionId,
             instanceId,

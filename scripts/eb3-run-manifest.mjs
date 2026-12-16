@@ -93,7 +93,7 @@ export function hostPins(root = ROOT) {
     const version = /\n\s*version:\s*'([^']+)'/.exec(block)?.[1]
     return sha === undefined ? undefined : { sha, version }
   }
-  for (const [name, id] of [['NEXT_HOST', 'next'], ['ALPHA_HOST', 'alpha']]) {
+  for (const [name, id] of [['NEXT_HOST', 'next'], ['ALPHA_HOST', 'alpha'], ['RC31_HOST', 'rc31']]) {
     const pinned = pinnedOf(name)
     if (pinned !== undefined) pins.push({ id, sha: pinned.sha, version: pinned.version })
   }

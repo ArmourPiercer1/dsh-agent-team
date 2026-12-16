@@ -76,7 +76,7 @@ import {
   parseRootSessionId,
 } from '../../contracts/src/index.js'
 
-/** The closed team-tool vocabulary (name drift fails; C1 adds team_list_pending_control; the archive-member round adds team_archive_member; PR4 round 5 adds team_grant_permission + team_revoke_permission; the one-shot shell-task round adds team_shell_task). */
+/** The closed team-tool vocabulary (name drift fails; C1 adds team_list_pending_control; the archive-member round adds team_archive_member; PR4 round 5 adds team_grant_permission + team_revoke_permission; the one-shot shell-task round adds team_shell_ask). */
 const EXPECTED_TOOL_NAMES = [
   'team_list_members',
   'team_list_templates',
@@ -93,7 +93,7 @@ const EXPECTED_TOOL_NAMES = [
   'team_archive_member',
   'team_grant_permission',
   'team_revoke_permission',
-  'team_shell_task',
+  'team_shell_ask',
 ]
 
 /** The world's BOOT root = the P6-T2 durable team root (the pre-existing team). */

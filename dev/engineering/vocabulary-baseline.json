@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "5cc68f7d8f82724ed23d429535c4c642894f458e",
+  "generated_from": "0c137660bdcf0d70119870cf634e14ac0912a175",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 404,
+        "files": 403,
         "path": 62,
-        "identifier": 8975,
-        "prose": 510,
-        "occurrences": 9547
+        "identifier": 8971,
+        "prose": 509,
+        "occurrences": 9542
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -105,9 +105,6 @@
         "dev/engineering/design-code-gap-register.md": {
           "identifier": 1
         },
-        "docs/BLUEPRINT-VERSIONS.md": {
-          "identifier": 3
-        },
         "docs/CONVENTIONS.md": {
           "identifier": 12
         },
@@ -193,7 +190,7 @@
           "identifier": 3
         },
         "docs/design/25-single-call-permission.md": {
-          "identifier": 14
+          "identifier": 13
         },
         "docs/design/26-lifecycle-and-control.md": {
           "identifier": 31
@@ -948,6 +945,9 @@
         "packages/runtime/test/team-session-activation-glue.test.ts": {
           "identifier": 1
         },
+        "packages/runtime/test/team-spill-local.test.ts": {
+          "identifier": 1
+        },
         "packages/runtime/test/tool-deny-admission.test.mjs": {
           "identifier": 1
         },
@@ -999,10 +999,6 @@
           "prose": 1
         },
         "packages/testkit/package.json": {
-          "prose": 1
-        },
-        "packages/testkit/test/a4p7-blueprint-version-clean.test.ts": {
-          "identifier": 1,
           "prose": 1
         },
         "packages/testkit/test/a4p75-composition-smoke-classification.test.ts": {
@@ -1332,9 +1328,9 @@
       "totals": {
         "files": 390,
         "path": 154,
-        "identifier": 7406,
+        "identifier": 7386,
         "prose": 196,
-        "occurrences": 7756
+        "occurrences": 7736
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1480,7 +1476,7 @@
           "identifier": 13
         },
         "docs/design/27-execution-plane.md": {
-          "identifier": 43
+          "identifier": 38
         },
         "docs/design/30-host-seams.md": {
           "identifier": 13
@@ -1729,7 +1725,7 @@
           "prose": 2
         },
         "packages/runtime/src/plugin/vnext/agent-bindings.mjs": {
-          "identifier": 51,
+          "identifier": 43,
           "prose": 1
         },
         "packages/runtime/src/plugin/vnext/realm-lane.mjs": {
@@ -1758,13 +1754,13 @@
           "prose": 2
         },
         "packages/runtime/team-services/src/product-assembly.ts": {
-          "identifier": 119
+          "identifier": 118
         },
         "packages/runtime/team-services/src/subprocess.ts": {
           "identifier": 4
         },
         "packages/runtime/team-services/src/terminal-pty.ts": {
-          "identifier": 4,
+          "identifier": 2,
           "prose": 1
         },
         "packages/runtime/team-services/src/terminal.ts": {
@@ -1869,7 +1865,7 @@
           "prose": 4
         },
         "packages/runtime/test/vnext-admission.test.mjs": {
-          "identifier": 19
+          "identifier": 17
         },
         "packages/runtime/test/vnext-b-probe-ladder.test.mjs": {
           "identifier": 12
@@ -2320,7 +2316,7 @@
         },
         "tests/world-factory/a5sf-p2-wiring.test.mjs": {
           "path": 1,
-          "identifier": 68
+          "identifier": 66
         },
         "tests/world-factory/a5sf-pd1-revocation-escape.test.mjs": {
           "path": 1,
@@ -2719,11 +2715,11 @@
     },
     "p4t6": {
       "totals": {
-        "files": 119,
-        "path": 36,
-        "identifier": 368,
+        "files": 120,
+        "path": 37,
+        "identifier": 369,
         "prose": 263,
-        "occurrences": 667
+        "occurrences": 669
       },
       "files": {
         "census-art/census-run.txt": {
@@ -3007,6 +3003,10 @@
           "path": 1,
           "identifier": 1,
           "prose": 1
+        },
+        "packages/testkit/test/p4t6-bookings/pty-sandbox.json": {
+          "path": 1,
+          "identifier": 1
         },
         "packages/testkit/test/p4t6-bookings/round121toolexecutormount.json": {
           "path": 1,
@@ -4595,16 +4595,13 @@
     },
     "RNNN": {
       "totals": {
-        "files": 110,
+        "files": 109,
         "path": 16,
-        "identifier": 1485,
+        "identifier": 1484,
         "prose": 0,
-        "occurrences": 1501
+        "occurrences": 1500
       },
       "files": {
-        ".agents/skills/team-blueprint-authoring/SKILL.md": {
-          "identifier": 1
-        },
         ".agents/skills/team-leader-operations/SKILL.md": {
           "identifier": 2
         },
@@ -4951,11 +4948,11 @@
     },
     "round nnn": {
       "totals": {
-        "files": 185,
+        "files": 184,
         "path": 40,
-        "identifier": 527,
+        "identifier": 526,
         "prose": 0,
-        "occurrences": 567
+        "occurrences": 566
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -4987,9 +4984,6 @@
         },
         "dev/ci/evidence-verbatim-grandfather.json": {
           "identifier": 8
-        },
-        "docs/BLUEPRINT-VERSIONS.md": {
-          "identifier": 1
         },
         "docs/CONVENTIONS.md": {
           "identifier": 1
@@ -6000,6 +5994,26 @@
         "vNext"
       ],
       "files": 6
+    },
+    {
+      "date": "2026-12-13",
+      "reason": "PR #906 adds the required packages/testkit/test/p4t6-bookings/ ledger for ten source files with its mandatory p4t6-booking/1 schema identifier. Two vNext references disappeared with the obsolete fixture exceptions.",
+      "occurrences": 2,
+      "entries": 2,
+      "markers": [
+        "p4t6"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-16",
+      "reason": "Issue 910 exercises the production admission module from the spill regression test",
+      "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "vNext"
+      ],
+      "files": 1
     }
   ]
 }

@@ -178,7 +178,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 ### 3.6 开发线的合并与 trial tag 纪律
 
-**新修复只要通过审查与 CI 即可合并；可以按实际情况打新 tag，但必须保持 `v0.3.0-trial.xx` 格式**（T10 #18；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14071`）。
+**新修复通过审查与 CI 后可合并。试用标签沿用 `v0.3.0-trial.xx`。2026-12-13 owner 对 PR #906 单次指定 `v0.3.1`，通过审查和 CI 后用于实机试用，不改变正式发布门禁**（T10 #18；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14071`）。
 
 被取代：同日更早的发布门红线「PR #822 仍 DRAFT；no merge / no release / no new tag」（`dev/agent-workflow/SESSION_ROUTER_LOG.md:13854`、`:14067`、`:14054`，2026-12-07）——对 tag 主题失效；对 `release` 的闭合仍有效（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14161` 佐证）；「#822 转绿」一条已于 2026-12-09 由关闭 #822 收口（`04` T11 #27）。两条并存不矛盾，因为它们管的不是同一件事：一条管 trial 线的交付节奏，一条管 release 线的闭合。
 
@@ -197,15 +197,16 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 ### 4.1 声明面
 
-**支持宿主声明面 = `0.2.0-rc.2 || 0.2.2-rc.5`（`engines.dsh` 与 18 个 peer 逐字节同串）；「最新」只算 RC 线；`0.2.3-alpha.3` 是 MEASUREMENT-ONLY，真实 evaluator 按声明 `REFUSED`，无 exemption**（T10 #14；出处 `docs/TEST_METHODS.md:386-391`；`docs/TRIAL-GUIDE.md:660-664`）。
+**支持宿主声明面 = `0.2.0-rc.2 || 0.2.2-rc.5 || 0.3.0-rc.1`（`engines.dsh` 与 18 个 peer 逐字节同串）；「最新」只算 RC 线；`0.2.3-alpha.3` 是 MEASUREMENT-ONLY，真实 evaluator 按声明 `REFUSED`，无 exemption**（T10 #14，2026-12-14 适配最新 RC，取代 round 130 双 RC 列表，见 `docs/TEST_METHODS.md` §13）。
 
 | 宿主 | 代际角色 | 在声明面内 | 锚点 |
 | --- | --- | --- | --- |
 | `0.2.0-rc.2` | legacy 构建/测试代 | 是 | `docs/TEST_METHODS.md:386-388` |
 | `0.2.2-rc.5` | next host | 是 | `docs/TEST_METHODS.md:386-388` |
+| `0.3.0-rc.1` | rc31 | 是 | `tests/paths.mjs` 的 `RC31_HOST` |
 | `0.2.3-alpha.3` | 第三台 pinned host，只作测量 | 否（按声明 `REFUSED`） | `docs/TEST_METHODS.md:386-391` |
 
-拒绝是诚实的：产品在 alpha.3 上可能仍能跑，但本仓不再这样声明（`docs/TRIAL-GUIDE.md:660-664`）。
+拒绝是诚实的：产品在 alpha.3 上可能仍能跑，但本仓不再这样声明（见 `docs/TEST_METHODS.md:386-391`）。
 
 ### 4.2 下一代宿主 pin
 
@@ -291,7 +292,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 
 ## 6. 本轮状态与本轮不做的事
 
-**本轮不产生 tag、不产生 release；`release BLOCKED` 不变；`stable` 未动**（T10 #22；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`、`:14170`；`docs/STATUS.md` 的 2026-12-09 快照 `:1-7`）。
+**2026-12-09 该轮不产生 tag、不产生 release；`release BLOCKED` 不变；`stable` 未动**（T10 #22；出处 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`、`:14170`；`docs/STATUS.md` 的 2026-12-09 快照 `:1-7`）。
 
 这条与 §3.6 不矛盾：trial tag 不是 release，二者构成「trial 线自由、release 线封闭」的双轨（同源 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14161`）。本轮的实际形状是：`master` 已是 trial 线的字节（§5.1），`stable` 仍在 `b0e5aeb4`，`release BLOCKED` 未变（`docs/STATUS.md:57`；`SESSION_ROUTER_LOG.md:14161`）。
 
@@ -338,7 +339,7 @@ ancestry 规则的判据是可达性而不是观感：squash 会让候选 SHA �
 | `T10 #15` | §4.2、§4.5 | 下一宿主 = `0.2.2-rc.5` @ `9c2670d3…`，端口 `13000-13049`，CI 腿序 materialize → assets → tests | 2026-11（§11 引入轮） |
 | `T10 #16` | §4.3 | 原生资产用发布包 tar.gz（`…node-addon-system-linux-x64@0.1.2`，sha256 `77fb771b…`），拒绝本机构建字节 | 2026-11-16 |
 | `T10 #17` | §3.5 | `docs/trial/TRIAL-REPORT.md` 是证据类产物，其结论不构成发布或需求裁决 | 2026-12-05 |
-| `T10 #18` | §3.6 | 新修复过审查与 CI 即可合并；新 tag 必须保持 `v0.3.0-trial.xx` 格式 | 2026-12-07 |
+| `T10 #18` | §3.6 | 新修复过审查与 CI 即可合并；试用标签格式的单次例外为 PR #906 的 `v0.3.1` | 2026-12-13 |
 | `T10 #19` | §5.1 | 把当期 trial 线的 tip 提升为 `master`；首选 fast-forward（零新提交、不改写 SHA），受保护分支用 merge commit | 2026-12-08 |
 | `T10 #20` | §5.2 | 对 61 个既有 trial transcript 做一次性具名认可，写入 `evidence-verbatim-grandfather.json`，不移动时间边界 | 2026-12-08 |
 | `T10 #21` | §1.5 | `master` 受保护（`pr-gate` / `ci-required` / `pr-settlement-gate` + `enforce_admins`），dev 线只能走 PR merge commit | 2026-12-09 |

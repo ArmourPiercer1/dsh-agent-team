@@ -12,9 +12,9 @@
  *     Writes/keeps `<blueprintDir>/<blueprintId>.draft.yaml` (NO
  *     validation — an existing draft is kept byte-for-byte; the user
  *     edits the draft directly in their editor). A fresh draft gets a
- *     minimal CLOSED v3 skeleton (the same shape the strong parser
+ *     minimal CLOSED v6 skeleton (the same shape the strong parser
  *     accepts, INCLUDING the two authority envelopes v3 requires — an
- *     unedited draft resolves as a valid v3 document).
+ *     unedited draft resolves as a valid v6 document).
  *     `*.draft.yaml` is IGNORED by the saved-source index —
  *     a draft is invisible to the catalog until validate-save promotes
  *     it.
@@ -77,26 +77,26 @@ import { fileURLToPath } from 'node:url'
 // The .js→.ts sibling resolution hook (the plain-node runner's hook —
 // the inspector is TS source, no dist dependency).
 register('./run-tests-hooks.mjs', import.meta.url)
-const { inspectBlueprintSource, parseBlueprint } = await import('../packages/domain/blueprint/src/index.js')
+const { BLUEPRINT_V6_SCHEMA_VERSION, inspectBlueprintSource, parseBlueprint } = await import('../packages/domain/blueprint/src/index.js')
 const { assessBuiltinToolDeny } = await import('../packages/runtime/src/plugin/vnext/tool-deny-admission.mjs')
 
 /** The default blueprint directory (relative to the process CWD). */
 export const DEFAULT_BLUEPRINT_DIR = 'blueprints'
 
 /**
- * The minimal CLOSED v3 skeleton for a fresh draft (the same document
+ * The minimal CLOSED v6 skeleton for a fresh draft (the same document
  * shape the strong parser accepts — the probe fixture's shape,
  * parameterized by the blueprint id). v3 requires BOTH authority
  * envelopes (§3.2: no implicit default is permitted); the skeleton
  * declares each with `rules: []` — the narrowest honest declaration
  * ("expansion of nothing is authorized"), which the author widens
  * deliberately, never by default. A draft the user never edits still
- * validates + saves cleanly and resolves as a valid v3 document.
+ * validates + saves cleanly and resolves as a valid v6 document.
  */
 export function draftSkeleton(blueprintId) {
   return [
     '---',
-    'schemaVersion: 3',
+    `schemaVersion: ${String(BLUEPRINT_V6_SCHEMA_VERSION)}`,
     `blueprintId: ${blueprintId}`,
     'revision: "1"',
     'leader:',

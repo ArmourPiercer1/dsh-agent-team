@@ -11,6 +11,7 @@
  * @module @dsh-agent-team/runtime/test/a5sf-subprocess-contract
  */
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { EffectiveIoPolicy, PathRuleSet } from '../member-io-policy/src/types.js'
@@ -18,7 +19,8 @@ import { createTeamConfinedRunner, type ConfinedProcessProvider } from '../team-
 import { toSubprocessHandle } from '../team-sandbox/src/subprocess.js'
 import { createConfinedProcessProvider } from '../sandbox-provider/provider.js'
 
-const FIXTURE_PARENT = join(process.cwd(), '.artifacts', 'tmp')
+// A Linux filesystem is required for stable Landlock object identities.
+const FIXTURE_PARENT = tmpdir()
 
 function lane(allow: string[]): PathRuleSet {
   return Object.freeze({ mode: 'restricted', allow: Object.freeze(allow), ask: Object.freeze([]), deny: Object.freeze([]) })
@@ -30,7 +32,7 @@ const POLICY: EffectiveIoPolicy = Object.freeze({
   invocationId: 'call-sub',
   policyRevision: 'rev-sub',
   read: lane(['/usr', '/bin', '/lib', '/lib64', '/etc', '/proc', '/dev']),
-  write: lane(['/usr']),
+  write: lane([]),
   network: Object.freeze({ access: 'allow' }),
 })
 
@@ -48,10 +50,11 @@ describe('P1-07 subprocess contract', () => {
     await rm(world, { recursive: true, force: true })
   })
 
-  it('exposes the native SubprocessHandle shape and accumulates output', async () => {
+  it.each(['landlock', 'bwrap'] as const)('exposes the native SubprocessHandle shape and accumulates output with %s', async (sandboxBackend) => {
     const provider = createConfinedProcessProvider({ realmId: 'realm-sub', trustRoot: 'git:a5sf:subprocess', scratchRoot: world })
     const runner = createTeamConfinedRunner(provider)
     const planned = await runner.plan({
+      sandboxBackend,
       policy: { ...POLICY, read: lane(['/usr', '/bin', '/lib', '/lib64', workdir]) },
       realmId: 'realm-sub', bindingId: 'b', memberScope: 'm', grantFingerprint: 'sha256:sub-1',
       argv: ['/bin/sh', '-c', 'printf hello; printf err >&2'],
@@ -60,7 +63,7 @@ describe('P1-07 subprocess contract', () => {
     expect(planned.ok).toBe(true)
     if (!planned.ok) return
     const live = await provider.spawnStreaming(planned.request)
-    expect(live.ok).toBe(true)
+    expect(live.ok, live.ok ? undefined : JSON.stringify(live.error)).toBe(true)
     if (!live.ok) return
     const handle = toSubprocessHandle(live.value, { capture: true })
     expect(handle.capturing).toBe(true)
@@ -92,7 +95,7 @@ describe('P1-07 subprocess contract', () => {
     expect(planned.ok).toBe(true)
     if (!planned.ok) return
     const live = await provider.spawnStreaming(planned.request)
-    expect(live.ok).toBe(true)
+    expect(live.ok, live.ok ? undefined : JSON.stringify(live.error)).toBe(true)
     if (!live.ok) return
     const handle = toSubprocessHandle(live.value)
     expect(handle.capturing).toBe(false)

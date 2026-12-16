@@ -14,13 +14,14 @@
  */
 
 import type { createConfinedProcessProvider, ProviderLease, ProviderResult, RunOutput, SpawnReceipt, SpawnRequest } from '../../sandbox-provider/index.js'
-import { compileExecutionProfile, type ProfilePolicy, type ProfileRefusal } from './profile.js'
+import { compileSandboxPolicy, type ProfilePolicy, type ProfileRefusal } from './profile.js'
 
 /** The provider surface the runner consumes (the real lane's return type). */
 export type ConfinedProcessProvider = ReturnType<typeof createConfinedProcessProvider>
 
 /** One managed execution request: identity + argv + the policy to enforce. */
 export interface TeamExecutionRequest {
+  readonly sandboxBackend?: 'landlock' | 'bwrap'
   readonly policy: ProfilePolicy
   readonly realmId: string
   readonly bindingId: string
@@ -65,7 +66,7 @@ export function createTeamConfinedRunner(provider: ConfinedProcessProvider): Tea
     if (request.argv.length === 0) {
       return Object.freeze({ ok: false, code: 'EMPTY_ARGV', detail: 'argv must be an explicit, non-empty array (never a shell string)' })
     }
-    const profile = compileExecutionProfile(request.policy)
+    const profile = compileSandboxPolicy(request.policy, request.sandboxBackend)
     if (!profile.ok) {
       return Object.freeze({ ok: false, code: 'PROFILE_REFUSED', detail: profile.detail, profile })
     }
@@ -74,10 +75,13 @@ export function createTeamConfinedRunner(provider: ConfinedProcessProvider): Tea
       return Object.freeze({ ok: false, code: 'ENFORCEMENT_UNAVAILABLE', detail: `backend probe refused: ${String((probe as { detail?: string }).detail ?? 'no capability rows')}` })
     }
     const levels = new Map(probe.value.map((row) => [row.dimension, row.level]))
-    if (profile.value.readPaths.length > 0 && levels.get('content-read') !== 'enforced') {
+    // These probe rows describe Landlock. For a mount-only profile the
+    // launcher verifies the final bwrap view before acknowledging the spawn.
+    const needsLandlock = profile.value.sandbox.requireLandlock
+    if (needsLandlock && profile.value.readPaths.length > 0 && levels.get('content-read') !== 'enforced') {
       return Object.freeze({ ok: false, code: 'ENFORCEMENT_UNAVAILABLE', detail: 'read allowlist requested but the backend does not enforce content-read' })
     }
-    if ((profile.value.writeOnlyPaths.length > 0 || profile.value.readWritePaths.length > 0) && levels.get('write') !== 'enforced') {
+    if (needsLandlock && profile.value.allowPaths.some(entry => entry.accessBits.writeFile) && levels.get('write') !== 'enforced') {
       return Object.freeze({ ok: false, code: 'ENFORCEMENT_UNAVAILABLE', detail: 'write rules requested but the backend does not enforce writes' })
     }
     if (profile.value.networkProfile === 'deny' && levels.get('network-destination') !== 'enforced') {
@@ -93,6 +97,7 @@ export function createTeamConfinedRunner(provider: ConfinedProcessProvider): Tea
         argv: request.argv,
         cwd: request.cwd,
         env: request.env,
+        ...profile.value.sandbox,
         allowPaths: profile.value.allowPaths,
         ...(profile.value.networkProfile === undefined ? {} : { networkProfile: profile.value.networkProfile }),
       }) as SpawnRequest,

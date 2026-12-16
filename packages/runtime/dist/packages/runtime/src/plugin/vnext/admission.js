@@ -53,7 +53,7 @@
  * @module packages/runtime/src/plugin/vnext/admission
  */
 import { isAbsolute, resolve as resolvePath } from 'node:path';
-import { matchLocator } from '../../../member-io-policy/src/path-rules.js';
+import { laneCoversDeny, matchLocator } from '../../../member-io-policy/src/path-rules.js';
 // The ONE closed vocabulary for the capabilities with no member I/O axis (round 55, C stage). The
 // PTC entry is the same string the host-surface refusal point records, so a `run_code` call and a
 // refused escalation can never carry two different names for the same missing authority.
@@ -112,7 +112,7 @@ export const CENTRE_TOOL_NAMES = Object.freeze([
     'team_archive_member',
     'team_grant_permission',
     'team_revoke_permission',
-    'team_shell_task',
+    'team_shell_ask',
 ]);
 const CENTRE_TOOLS = new Set(CENTRE_TOOL_NAMES);
 /**
@@ -380,6 +380,15 @@ export function admit(input) {
     }
     if (locator === undefined) {
         return refuse('ADMISSION_NO_LOCATOR', `tool ${JSON.stringify(toolName)} was called without a locator the ${axis} lane can be judged on`);
+    }
+    // Only an exact producer-owned locator can reach the provider outside the ordinary
+    // allow lane. Explicit denies and the live overlay still apply. The provider
+    // must verify the durable grant against fresh file identity before returning bytes.
+    if (toolName === 'read' && binding.artifactReader && locator === locatorOf(toolName, args) &&
+        (perTool === undefined || (perTool.read && perTool.authorization !== 'deny')) &&
+        !laneCoversDeny(binding.read, locator) && !laneCoversDeny(perTool?.read ?? binding.read, locator) &&
+        binding.artifactReader.candidate(locator)) {
+        return { kind: 'allow', artifactLocator: locator };
     }
     // The TOOL's compiled lane when the compiler made one, the CEILING otherwise - and "otherwise" now
     // means NO COMPILED ENTRY, not a missing field on one. A tool that HAS a compiled answer and left this

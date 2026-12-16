@@ -23,7 +23,7 @@
  */
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import {} from './contract-stub.js';
 import { networkEnforcedRow, networkProbeRow } from './network.js';
 import { fdPlanToPayload } from './fd-inheritance.js';
@@ -346,5 +346,33 @@ export function probeToCapabilities(abi, legs, binding, net) {
         }),
     ];
     return Object.freeze(rows);
+}
+// Both helpers make the trusted supervisor PID 1. Rebind only the inherited
+// host view here. File and network policy are still applied by the launcher.
+const helpers = {
+    unshare: ['/usr/bin/unshare', '--user', '--map-current-user', '--pid', '--fork', '--kill-child=KILL', '--mount-proc'],
+    bwrap: ['/usr/bin/bwrap', '--unshare-user', '--unshare-pid', '--as-pid-1', '--die-with-parent',
+        '--bind', '/', '/', '--dev-bind', '/dev', '/dev', '--proc', '/proc'],
+};
+export function ptyNamespacePrefix(name) {
+    return [...helpers[name]];
+}
+export async function selectPtyNamespace(probe) {
+    for (const name of ['unshare', 'bwrap']) {
+        if (await probe([...helpers[name], '/usr/bin/true']))
+            return name;
+    }
+    throw new Error('PTY requires a private PID namespace (unshare and bwrap unavailable)');
+}
+// Probe fixed commands once per host, before any user command can run. Never
+// retry an actual launch: the shell might already have executed input.
+let selected;
+export function ptyNamespace() {
+    return selected ??= selectPtyNamespace(argv => new Promise(resolve => {
+        execFile(argv[0], argv.slice(1), { timeout: 5000, killSignal: 'SIGKILL', env: {}, cwd: '/' }, error => resolve(!error));
+    })).catch(error => {
+        selected = undefined;
+        throw error;
+    });
 }
 //# sourceMappingURL=probe-abi.js.map

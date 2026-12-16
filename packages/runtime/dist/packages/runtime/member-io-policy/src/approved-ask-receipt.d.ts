@@ -424,6 +424,8 @@ export declare function closeApprovedAskReceipt(receipt: ApprovedAskReceipt): vo
  * `finally` — so completion, Stop or a throw all end availability.
  */
 export declare function runWithApprovedAskExecutionScope<T>(receipt: ApprovedAskReceipt, run: () => Promise<T>): Promise<T>;
+/** An ordinary nested tool must not inherit the caller's one-shot approval. */
+export declare function runWithoutApprovedAskExecutionScope<T>(run: () => Promise<T>): Promise<T>;
 /** The receipt scope of the body this async context is inside, if any. */
 export declare function currentApprovedAskExecutionScope(): ApprovedAskExecutionScope | undefined;
 /**

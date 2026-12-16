@@ -35,6 +35,10 @@
 import { describe, expect, it } from 'vitest'
 
 import * as mcpClient from '@deepseek-ai/dsh-mcp-client'
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { platform, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { mcpRequestHeaders } from '../src/plugin/mcp-supply.js'
 import { closeMiniServer, startMiniMcpServer } from '../root-binding/harness/mini-mcp.mjs'
 
 /**
@@ -201,6 +205,41 @@ describe('U6 — dsh-mcp-client 0.1.7 public seam pin', () => {
 })
 
 describe('U6 — real apply() discovery against the plan §9.3 mini-MCP variants', () => {
+  it.skipIf(platform() === 'win32')('#909: inject a private token into real MCP discovery only', async () => {
+    const mini = await startMiniMcpServer([0], { tools: 'single' })
+    const host = makeHostCtx()
+    const dir = mkdtempSync(join(tmpdir(), 'mcp-credential-'))
+    try {
+      const tokenFile = join(dir, 'token')
+      const address = mini.server.address()
+      if (!address || typeof address === 'string') throw new Error('expected an HTTP listener')
+      const server = { name: 'secure', port: address.port, auth: { scheme: 'bearer' as const, tokenFile } }
+      await expect(mcpRequestHeaders(server)).rejects.toThrow('credential unavailable')
+      writeFileSync(tokenFile, 'secret-test\nextra', { mode: 0o600 })
+      await expect(mcpRequestHeaders(server)).rejects.toThrow('credential unavailable')
+      writeFileSync(tokenFile, 'secret-test\n')
+      chmodSync(tokenFile, 0o644)
+      await expect(mcpRequestHeaders(server)).rejects.toThrow('credential unavailable')
+      chmodSync(tokenFile, 0o600)
+      const seen: boolean[] = []
+      mini.server.prependListener('request', (req: import('node:http').IncomingMessage) => {
+        seen.push(req.headers.authorization === 'Bearer secret-test')
+      })
+      await (mcpClient as { apply: (ctx: unknown, config: unknown) => Promise<void> }).apply(
+        host.ctx, { ...productionConfig(server.name, server.port), headers: await mcpRequestHeaders(server) },
+      )
+      expect(seen.length).toBeGreaterThan(0)
+      expect(seen.every(Boolean)).toBe(true)
+      expect(host.registered.length).toBe(1)
+      expect(JSON.stringify([server, host.registered])).not.toContain('secret-test')
+      expect(await mcpRequestHeaders({ name: 'plain', port: address.port })).toEqual({})
+    } finally {
+      host.disposeAll()
+      await closeMiniServer(mini)
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('single: the legacy one-tool endpoint discovers exactly one tool', async () => {
     const mini = await startMiniMcpServer([3981, 3982], { tools: 'single' })
     const host = makeHostCtx()

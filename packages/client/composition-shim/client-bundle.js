@@ -2606,7 +2606,10 @@ var __dshFactory = (require) => {
 			    // (16) D-T9-1: the parameterless legacyInspect face binds the `dshHome`
 			    // closure here; absent/blank config -> the face is omitted (the T8
 			    // degraded zero-state path).
-			    const dshHome = (config?.dshHome ?? '').trim();
+			    // rc.1 provides synced configuration references. Older profiles supply plain strings.
+			    const home = config?.dshHome;
+			    const value = typeof home === 'object' && typeof home?.get === 'function' ? home.get() : home;
+			    const dshHome = typeof value === 'string' ? value.trim() : '';
 			    const legacyInspect = dshHome === ''
 			        ? undefined
 			        : () => teamRemote.legacyInspect({ dshHome });

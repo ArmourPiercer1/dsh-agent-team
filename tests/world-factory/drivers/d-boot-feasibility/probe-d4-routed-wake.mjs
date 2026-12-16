@@ -81,6 +81,7 @@
  *
  * @module tests/world-factory/drivers/d-boot-feasibility/probe-d4-routed-wake
  */
+import { readCandidateLayer } from './candidate-layer.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -333,101 +334,8 @@ if (!existsSync(HOST_TOOL_BASH_PERSISTENT)) {
 }
 const require_ = createRequire(import.meta.url)
 
-// ─────────────────────────────────────────────────────────────────────────────
-// the shipped composition (the repo's own cordis.patch.yml, !!js evaluated)
-// ─────────────────────────────────────────────────────────────────────────────
-/**
- * The `ctx` and `baseUrl` a preset row's `!!js` expression sees when the HOST
- * composes it. A guard is not prose and not a defect: the shipped layer asks
- * the loader whether an optional package resolves
- * (`ctx.get('pluginPackages')?.packageOf('<pkg>', baseUrl)`) and asks Node to
- * locate the preset package's own `skills/` directory through `baseUrl`
- * (`createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')`).
- * Evaluating either with no binding raised `ReferenceError: ctx is not defined`
- * / a MODULE_NOT_FOUND from a fake anchor, not a layer defect.
- *
- * Both are anchored at the SELECTED host tree (HOST_TREE): the driver already
- * mounts that tree's native modules, so the availability answer must come from
- * the same installation, and the preset package must be the host's own copy.
- * The anchor is the host CLI entry because the host root's `node_modules` is
- * pnpm-isolated — the workspace links resolve from `apps/cli`, exactly as they
- * do for the running host. Same closed environment as
- * `scripts/trial-profile-preflight.mjs#guardEnvironment`.
- */
-function hostJsEnvironment() {
-  const anchor = join(HOST_TREE, 'apps', 'cli', 'lib', 'bin.js')
-  const hostReq = createRequire(anchor)
-  const availability = new Map()
-  const provides = (name) => {
-    if (availability.has(name)) return availability.get(name)
-    let ok = false
-    try { hostReq.resolve(name); ok = true } catch { ok = false }
-    availability.set(name, ok)
-    return ok
-  }
-  const ctx = {
-    get: (key) => (key === 'pluginPackages'
-      ? { packageOf: (name) => (typeof name === 'string' && provides(name) ? name : undefined) }
-      : undefined),
-  }
-  return { process, ctx, baseUrl: pathToFileURL(anchor).href }
-}
 
-/**
- * The index where a YAML line's comment starts, or -1. `#` begins a comment
- * when it is the first character or follows whitespace, outside a quoted
- * scalar. The shipped layer's `!!js` expressions are scalar values and carry no
- * `#`, so this is exact for this file.
- */
-function yamlCommentStart(line) {
-  let quote = null
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i]
-    if (quote !== null) {
-      if (ch === quote) quote = null
-      continue
-    }
-    if (ch === '"' || ch === "'") { quote = ch; continue }
-    if (ch === '#' && (i === 0 || /\s/u.test(line[i - 1]))) return i
-  }
-  return -1
-}
-
-function shippedLayer() {
-  const YAML = require_('yaml')
-  const raw = readFileSync(join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')
-  const jsSubstitutions = []
-  const env = hostJsEnvironment()
-  // `!!js` is a LOADER TAG, so the literal sequence only appears as a value —
-  // except in prose, where it does not: cordis.patch.yml:70 and :490 both spell
-  // `!!js` inside comments. Substituting there fed the rest of a prose line to
-  // `new Function` and killed the probe with `SyntaxError: Unexpected end of
-  // input` before any boot. Substitute the code part of each line only.
-  const evaluated = raw.split('\n').map((line) => {
-    const cut = yamlCommentStart(line)
-    const code = cut === -1 ? line : line.slice(0, cut)
-    const comment = cut === -1 ? '' : line.slice(cut)
-    const substituted = code.replace(/!!js[ \t]+([^\n]+)/gu, (_m, expr) => {
-      const source = expr.trim()
-      const value = new Function('process', 'ctx', 'baseUrl', `"use strict";return (${source})`)(env.process, env.ctx, env.baseUrl)
-      jsSubstitutions.push({ expression: source, value })
-      return JSON.stringify(value)
-    })
-    return substituted + comment
-  }).join('\n')
-  const doc = YAML.parse(evaluated)
-  const rows = []
-  const visit = (list) => {
-    for (const row of list ?? []) {
-      if (Array.isArray(row?.insert)) { visit(row.insert); continue }
-      rows.push(row)
-    }
-  }
-  visit(doc)
-  return { rows, jsSubstitutions }
-}
-
-const layer = shippedLayer()
+const layer = readCandidateLayer(REPO_ROOT, HOST_TREE)
 const COMPOSITION_DROPS = []
 
 // ─────────────────────────────────────────────────────────────────────────────

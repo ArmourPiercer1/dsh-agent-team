@@ -50,10 +50,11 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { locatorWithinRuleSet } from '../../member-io-policy/src/path-rules.js'
+import { laneCoversDeny, locatorWithinRuleSet } from '../../member-io-policy/src/path-rules.js'
 import {
   NODE_PATH_IDENTITY_RESOLVER,
   evaluateLocatorAccess,
+  resolveTargetIdentity,
   type PathIdentityResolver,
 } from '../../member-io-policy/src/provider-capabilities.js'
 import {
@@ -63,6 +64,7 @@ import {
 import type { EffectiveIoPolicy, MemberPolicy, PathRuleSet } from '../../member-io-policy/src/types.js'
 import { LifecycleAdmissionClosedError, memberAdmissionCloseOf } from '../../lifecycle/admission-state.js'
 import { TeamIoDenial } from './types.js'
+import { currentToolPolicy, verifyArtifactRead, type ToolPolicies } from './tool-execution.js'
 
 /**
  * The structural Provider surface the confined subclass relies on. The LIVE
@@ -132,6 +134,7 @@ const WRITE_METHODS: ReadonlySet<string> = new Set(['writeText', 'writeBytes', '
 export type PolicyLanes = Pick<MemberPolicy | EffectiveIoPolicy, 'memberIdentity' | 'read' | 'write'> & {
   /** The compiled policy revision, when the lane object carries it. */
   readonly revision?: string
+  readonly instanceGeneration?: number
   /** The effective policy's revision field (EffectiveIoPolicy spelling). */
   readonly policyRevision?: string
   /** The compiled tool binding identity, when the realm has one. */
@@ -210,7 +213,40 @@ export function createMemberFsGuard(
   policy: PolicyLanes,
   resolver: PathIdentityResolver = NODE_PATH_IDENTITY_RESOLVER,
   authority?: ApprovedAskProviderAuthority,
+  toolPolicies?: ToolPolicies,
 ): FsGuard {
+  if (toolPolicies !== undefined) {
+    // Cache only guards over static compiler output. Each operation selects
+    // its caller independently and rechecks liveness after path resolution.
+    const guards = new Map<string, FsGuard>()
+    return async (...args) => {
+      const effective = currentToolPolicy(toolPolicies, policy)
+      const [method, path] = args
+      if (await verifyArtifactRead(method, path)) {
+        // An exact grant replaces ordinary allow/ask coverage only. A provider
+        // alias must still obey both the member's and the tool's explicit denies.
+        const target = await resolveTargetIdentity({ locator: path, access: 'read', resolver })
+        const denied = (locator: string) => laneCoversDeny(toolPolicies.ceiling.read, locator) ||
+          laneCoversDeny(effective.read, locator)
+        if (!target.ok || denied(path) || denied(target.value.resolved)) {
+          throw new TeamIoDenial('IO_READ_DENIED', 'artifact target is unresolved or explicitly denied',
+            { memberIdentity: policy.memberIdentity, method, target: path })
+        }
+        currentToolPolicy(toolPolicies, policy)
+        const closed = memberAdmissionCloseOf(policy.memberIdentity)
+        if (closed !== undefined) throw new LifecycleAdmissionClosedError(closed, method, path)
+        return
+      }
+      let guard = guards.get(effective.toolBindingIdentity)
+      if (!guard) {
+        const { memberIdentity, toolBindingIdentity, policyRevision, read, write } = effective
+        guard = createMemberFsGuard({ memberIdentity, toolBindingIdentity, policyRevision, read, write }, resolver, authority)
+        guards.set(effective.toolBindingIdentity, guard)
+      }
+      await guard(...args)
+      currentToolPolicy(toolPolicies, policy)
+    }
+  }
   const policyRevision = policy.policyRevision ?? policy.revision ?? ''
 
   /**

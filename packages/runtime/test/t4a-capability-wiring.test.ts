@@ -75,7 +75,7 @@ import { createP6T6World } from '../../tools/test/p6t6-helpers.js'
 
 // ── the frozen team vocabulary (guards the catalog input; C1 adds the pending
 // ── list tool; the archive-member round adds team_archive_member; the one-shot
-// ── shell-task round adds team_shell_task) ──
+// ── shell-task round adds team_shell_ask) ──
 const EXPECTED_TOOL_NAMES = [
   'team_list_members',
   'team_list_templates',
@@ -92,7 +92,7 @@ const EXPECTED_TOOL_NAMES = [
   'team_archive_member',
   'team_grant_permission',
   'team_revoke_permission',
-  'team_shell_task',
+  'team_shell_ask',
 ]
 
 const ROOT = 'session-t4a-root'

@@ -1,6 +1,6 @@
 ---
 name: team-blueprint-authoring
-description: Author a DSH Agent Team blueprint (a saved-source YAML document) and pre-flight it before creating a team — one complete schemaVersion 5 example (the recommended version) with the closed field sets, exactly one LeaderTemplate plus MemberTemplates, the capabilities block (teamTools / builtinToolDeny / skills / mcp / permissions with allow-ask-deny lanes, exact-subtree-any resources, shell-class rules), the v4-introduced memberIoCeilings and toolBindings I/O families inherited by v5, v5 reviewRouting, mutation envelopes, policyStates, quotas and the two authority documents, plus the deltas for authoring a legacy v3/v4 document, the draft-file convention and the static/live pre-flight commands. Use when asked to create, modify, review or validate a team blueprint or a new team design, or when a blueprint is refused and you need the exact rule it broke.
+description: Author a DSH Agent Team blueprint (a saved-source YAML document) and pre-flight it before creating a team — one complete schemaVersion 6 example (the recommended version) with the closed field sets, exactly one LeaderTemplate plus MemberTemplates, the capabilities block (teamTools / builtinToolDeny / skills / mcp / permissions with allow-ask-deny lanes, exact-subtree-any resources, shell-class rules), the v4-introduced memberIoCeilings and toolBindings I/O families inherited by v6, reviewRouting, sandboxBackend, mutation envelopes, policyStates, quotas and the two authority documents, plus the deltas for authoring a legacy v3/v4/v5 document, the draft-file convention and the static/live pre-flight commands. Use when asked to create, modify, review or validate a team blueprint or a new team design, or when a blueprint is refused and you need the exact rule it broke.
 ---
 
 # Team Blueprint Authoring & Pre-flight
@@ -15,13 +15,13 @@ This skill describes the product on `vnext/a1-cut` **after the A1 retirement**: 
 old tool plane, family kernels, confined shadows and the effect-face `team_grep` /
 `team_glob` / `team_bash` tools are gone. Member I/O is judged by the **single
 centre** at the native dispatch seam (see §7), compiled from the v4-introduced
-`memberIoCeilings` / `toolBindings` families below (v5 inherits both). Do not author
+`memberIoCeilings` / `toolBindings` families below (v5 and v6 inherit both). Do not author
 against removed planes.
 
 **Versions.** The one current answer — which version to write, what each version adds,
 who accepts it and what it does at runtime — lives in
 [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md). This skill does
-not restate that table. **Recommended version for new documents: `5`.**
+not restate that table. **Recommended version for new documents: `6`.**
 
 ## 1. Where a blueprint lives, and the draft convention
 
@@ -59,17 +59,17 @@ a document it accepts can still be refused at resolution. Use §8's
 ## 2. Document anatomy — the closed top-level sets
 
 Every field set is closed: an unknown key is `MALFORMED_DTO`. The production entry
-accepts versions **`3`, `4`, `5`** (`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS`,
+accepts versions **`3`, `4`, `5`, `6`** (`SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS`,
 `schema.ts`), each as a complete document on its own.
 
 **Version law:** one document declares exactly one `schemaVersion`; the grammars are
-nested supersets (v5 ⊃ v4 ⊃ v3), not parallel dialects — a version never "coexists"
+nested supersets (v6 ⊃ v5 ⊃ v4 ⊃ v3), not parallel dialects — a version never "coexists"
 with another, and a document is never upgraded in place (author a new revision).
 The single source of truth for versions — the table, runtime consequences and example
 files — is [`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md); do not
 write a second table. Deltas for legacy documents are in §6.1.
 
-Base top-level fields (the v3 face, unchanged at v4/v5):
+Base top-level fields (the v3 face, unchanged at v4/v5/v6):
 
 ```text
 schemaVersion blueprintId revision displayName description leader members requirements
@@ -86,9 +86,10 @@ metadata                        # + teamRequirements (v2)  + teamHardEnvelope (v
 | `permissionMutationEnvelope` / `teamHardEnvelope` | `rules[]` of `{operationClass, matcher, maximumEffect}` | both `{rules: []}` = the honest zero; both REQUIRED at v3+ |
 | `policyStates[]` | `id description fields` | `fields` references blueprint-owned top-level names only |
 | `quotas` | `team`, `members`, each `{maxInstances,maxConcurrent}` | creation-time ceiling |
-| `toolBindings[]` | `owner name authorization io execution` | v4-introduced; inherited unchanged by v5; per-tool authority |
-| `memberIoCeilings[]` | `templateId io` | v4-introduced; inherited unchanged by v5; one row per template, a duplicate is refused |
-| `reviewRouting` | `enabled officerTemplateId ordinaryToolApprovals whenOfficerUnavailable` | **v5 only**; `enabled` is literal `true`; `officerTemplateId` must name a MemberTemplate; default must be `officer`; `whenOfficerUnavailable` is `hold` or `leader` |
+| `toolBindings[]` | `owner name authorization io execution` | v4-introduced; inherited unchanged by v5 and v6; per-tool authority |
+| `memberIoCeilings[]` | `templateId io` | v4-introduced; inherited unchanged by v5 and v6; one row per template, a duplicate is refused |
+| `reviewRouting` | `enabled officerTemplateId ordinaryToolApprovals whenOfficerUnavailable` | **v5 and v6**; `enabled` is literal `true`; `officerTemplateId` must name a MemberTemplate; default must be `officer`; `whenOfficerUnavailable` is `hold` or `leader` |
+| `sandboxBackend` | `landlock` or `bwrap` | Optional top-level scalar in v6 only. Omission always selects Landlock. |
 | `metadata` | string→string | interpretation only, never authority |
 
 ## 3. `capabilities` — the declared operation policy
@@ -100,7 +101,7 @@ empty-looking declaration is still a declaration, so write the four required sub
 mean "nothing extra".
 
 - `teamTools`: `{kind: allow, items: [team_* ...]}` or `{kind: deny}`. The items are the
-  sixteen coordination tools (§9); a member only gets the ones it lists. `team_shell_task`
+  sixteen coordination tools (§9); a member only gets the ones it lists. `team_shell_ask`
   is the one to grant when a Worker may need a single out-of-lane command: it asks the
   approval authority for ONE scope, spends ONE durable allow, and runs the payload on a
   task terminal of its own — so the grant must correspond to an authored `ask` locator on
@@ -150,27 +151,15 @@ Precedence is **deny → ask → allow**, and an uncovered locator falls to `def
   tokens; the runtime pre-execute dual gate). No envelope token = the call is
   downgraded to the `user-approval` ask path.
 
-## 4. The I/O lane families (v4-introduced, inherited by v5) — what the governed centre compiles
+## 4. The I/O lane families (v4-introduced, inherited by v5 and v6) — what the governed centre compiles
 
-These two families were introduced at v4 and are **inherited unchanged by v5**; they
+These two families were introduced at v4 and are **inherited unchanged by v5 and v6**; they
 are the authoring input of the centre's per-Member compiled
 `EffectiveIO ⊆ AgentCeiling ∩ ToolRestriction` (`packages/runtime/member-io-policy/src/compile.ts`).
 They are a **different** vocabulary from §3: §3 is the Alpha.4 operation-permission
 policy; this is the file/network ceiling the confined providers enforce.
 
-**Read is not enforced on every face (issue #864).** The `read` lane binds the fs tools
-and the `confined-subprocess` compiler, but the governed **PTY** face has no read
-dimension at all: the PTY policy carries only `{mode, workspaceRoot}`, and the pinned
-host sandbox grants reads on `/` in every confined mode. So a Member ceiling's `read`
-lanes bound its file tools, **not** what its shell can read — declare read lanes for the
-fs face; treat the shell's read surface as the host OS sandbox's, not as the ceiling's.
-
-**The shell's write surface is SINGLE-ROOT (2026-12-11).** The PTY's OS profile takes the
-longest declared lane root that contains the shell's cwd and makes that the only writable
-root; every other path is read-only. So a `write` lane with several disjoint roots does
-not give the shell several writable roots — the shell writes under ONE of them, the one it
-starts in. If a Member must write into a second root, it needs a terminal whose cwd is
-inside that root, not a wider lane.
+**Sandbox selection.** In v6, use `sandboxBackend: bwrap` when a recursive process grant must exclude a secret subtree. Deny the subtree on both axes to keep the real contents inaccessible. For a read-only child, deny only writes. Keep a write-only drop directory outside every readable ancestor. That combination also needs Landlock with bwrap. An unsupported layout fails validation. The host must separately verify the actual paths and OS facilities before launch.
 
 `io` is ALWAYS three lanes, every lane explicit (no defaults):
 
@@ -221,33 +210,10 @@ call reaches a confined runner) — it does NOT promise one fresh child per comm
 shipped governed `bash` is a **persistent governed PTY** whose cwd/env/background state
 survive across calls (issue #856).
 
-**A process-class binding's `io` lanes ARE enforced on that shell (2026-12-11).** An entry
-with `execution.executionBoundary: confined-subprocess` may carry `io` lanes narrower than
-the Member ceiling; they are compiled into the lane the governed PTY runs under, so a
-write inside the binding's lane lands and a write inside the ceiling but outside that lane
-is refused by the OS (`Read-only file system`). Until this round the assembly refused that
-shape outright (`REALM_DECLARATION_INVALID`) — a narrower shell lane could not be expressed
-at all. Two process-class bindings on one Member share ONE shell (a preset registers a
-single `bash` definition, and an isolate shadows rather than adds one), so their lanes are
-intersected for that shell: author them as one lane, and do not expect two shells.
-
-**How to author a REAL ask lane.** The ask lives on the TOOL authorization, not in an IO
-lane: `toolBindings[].authorization: ask` on the process tool (`dsh.subprocess/bash`, the
-shipped trial's lone lane). Every shell call then opens a real Alpha.6 case leg when the
-row opts into review routing (`alpha6ReviewRouting: true` plus the authored
-`reviewRouting` block), the Officer receives a `[team-review-wake …]`, and the command
-runs once after an `allow` (a `deny` is terminal, zero execution).
-
-Do NOT author the ask as an IO lane (`memberIoCeilings.<template>.write.ask` /
-`toolBindings[].io.write.ask`) — the OS profile compiler refuses that shape
-(`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`: an ask is a decision, never an
-OS grant), and because the refusal belongs to every confined spawn of that Member, its
-`grep`/`glob`/build tools all die while its file writes still work. That half-usable
-state is the exact defect revision 2 of the shipped trial removed; the historical
-`@WORKSPACE@/approvals` write-ask recipe is retired.
+**Process permissions.** The effective policy intersects the member ceiling with the binding of the calling tool. Specify `authorization: ask` to require approval for the tool itself. A path listed in an I/O `ask` lane remains unavailable to ordinary processes. A separately approved scope only applies to that single task.
 
 Two operational facts for the ask lane: (1) `authorization: ask` on a Team-scoped
-`toolBindings[]` entry applies to EVERY Member template (the v4/v5 grammar has no
+`toolBindings[]` entry applies to EVERY Member template (the v4/v5/v6 grammar has no
 per-template tool bindings) — author it as a team-wide fact, not a Worker-only one; (2)
 `reviewRouting` requires the host opt-in at launch; without it the install layer records
 `REVIEW_ROUTING_INACTIVE` and ordinary asks fall back to Leader approvals. A routing hold
@@ -268,15 +234,16 @@ per-template tool bindings) — author it as a team-wide fact, not a Worker-only
 - `quotas` — creation-time ceilings for the team and per template family. Exceeding a
   quota is a creation refusal, not a runtime degradation.
 
-## 6. The one complete example — a Leader + Worker + Officer blueprint (v5, the recommended version)
+## 6. The one complete example — a Leader + Worker + Officer blueprint (v6, the recommended version)
 
 This document is verified against the real parser; §8 shows the acceptance line.
-Replace `/srv/team-workspace` with your absolute workspace. It is a **v5** document:
+Replace `/srv/team-workspace` with your absolute workspace. It is a **v6** document:
 the v4 I/O families (§4) plus the enabled `reviewRouting` block that Alpha.6 requires.
 
 ```yaml
 ---
-schemaVersion: 5
+schemaVersion: 6
+sandboxBackend: landlock
 blueprintId: example-team
 revision: "1"
 displayName: "Example Team (Leader + Worker + Officer)"
@@ -329,7 +296,7 @@ members:
           - team_report_progress
           - team_send_message
           - team_request_control
-          - team_shell_task  # ONE allow per call; needs an authored ask locator on the process face
+          - team_shell_ask  # ONE allow per call; needs an authored ask locator on the process face
       builtinToolDeny: []  # add only names your profile really loads; an agent-scope name is refused
       skills: { kind: deny }
       mcp: { kind: deny }
@@ -448,10 +415,12 @@ Notes that are consequences, not style:
 - `requirements: []` claims no persona class, avoiding an unrelated
   `PERSONA_INCOMPATIBLE` at creation.
 
-### 6.1 Authoring a legacy document (v3 / v4) — deltas only
+### 6.1 Authoring a legacy document (v3 / v4 / v5) — deltas only
 
 Only do this when a consumer still pins an old version; the recommended version stays
-`5`. Start from the §6 example and change exactly this:
+`6`. Start from the §6 example and remove `sandboxBackend` for every older version.
+
+- **v5** accepts the remaining fields with `schemaVersion: 5`.
 
 - **v4:** stamp `schemaVersion: 4`, delete the whole `reviewRouting` block, keep
   everything else (the v4-introduced `toolBindings` / `memberIoCeilings` families and
@@ -496,13 +465,13 @@ calls the production `parseBlueprint()` — the same function the host's bluepri
 authority uses:
 
 ```bash
-node scripts/blueprint-validate.mjs docs/trial/trial-team.v5.yaml
+node scripts/blueprint-validate.mjs docs/trial/trial-team.v6.yaml
 ```
 
 Acceptance line (byte shape; hash changes with content):
 
 ```text
-BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=1 schemaVersion=5 contentHash=sha256:… file=…/docs/trial/trial-team.v5.yaml
+BLUEPRINT-VALIDATE ACCEPTED blueprintId=trial-team revision=5 schemaVersion=6 contentHash=sha256:… file=…/docs/trial/trial-team.v6.yaml
 ```
 
 Refusal is exit 1 with the parser's own diagnosis, e.g.:
@@ -536,35 +505,17 @@ That is why §8's static check comes first.
 | refusal | where it appears in a blueprint |
 | --- | --- |
 | **PTC** (`run_code`) | not expressible: `run_code` is outside `PERMISSION_TOOL_NAMES` (any rule naming it is `MALFORMED_DTO`), and the runtime refuses the call typed `ADMISSION_PTC_UNAVAILABLE` by product ruling (`ADR-ptc-unsupported.md`). Do not design a team around it. |
-| **per-call process `ask`** | Split statement, do not collapse it. (a) The approved ruling (`SCOPE-subprocess-ask.md`, §1/§2) still says per-call `ask` for process execution is **not supported and remains fail-closed**; its REFUTED measurement is the *persistent* `bash`/PTY realm — the durable ask is raised and allowed for real, then the PTY spawn fails `NO_BACKEND` before any byte, settlement `FAILED`. (b) Round 141 measured a **different realm** end-to-end: a Team-scoped `toolBindings[].authorization: ask` on `dsh.subprocess/bash` + `confined-subprocess` raised a real durable Control request, an `allow` **ran the command** (execution fact `outcome: completed`, real stdout, exit 0) and a `deny` produced `outcome: admission-refusal` with zero execution. That is a measurement in tension with the ruling's blanket sentence, **not** a scope change — author the ask lane (§4) but never call it a promised support contract before the owner re-rules. What stays refused in every case: an `ask` inside an IO lane (`SUBPROCESS_PROFILE_REFUSED` / `PATH_LANE_UNSUPPORTED`). |
+| **process exclusions** | An unapproved path stays excluded. A denial under a recursive grant requires an expressible bwrap layout. See §4. |
 | **member whole-tool shell allow** | refused at parse (§3) — the error text names the rule path and says the allow lane must not carry a bash rule. |
 | **shell `exact`/`subtree`** | refused at parse in every lane. |
 | **default: allow** | refused: `default` must be `ask` or `deny`. |
 | **v3/v4 doc without the two authority envelopes** | refused: both are required, `{rules: []}` is the zero. |
-| **v5 `reviewRouting` naming a non-template Officer** | refused at the exact path. |
-| **`reviewRouting` in a v3/v4 document** | `MALFORMED_DTO` at the unknown field — the family exists only in the v5 grammar. Alpha.6 opt-in on a v3/v4 row is refused `ADMISSION_ALPHA6_ROUTING_REQUIRED`. |
+| **v5/v6 `reviewRouting` naming a non-template Officer** | refused at the exact path. |
+| **`reviewRouting` in a v3/v4 document** | `MALFORMED_DTO` at the unknown field — the family exists only in v5 and v6. Alpha.6 opt-in on a v3/v4 row is refused `ADMISSION_ALPHA6_ROUTING_REQUIRED`. |
 | **two versions in one document** | not expressible: `schemaVersion` is a single integer and each grammar is closed, so a document is exactly one version. |
-| **unknown version (e.g. `6`)** | `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED`; a defined-but-retired version is `BLUEPRINT_MIGRATION_REQUIRED`. Different runbooks on purpose. |
+| **unknown version (e.g. `7`)** | `BLUEPRINT_SCHEMA_VERSION_UNSUPPORTED`; a defined-but-retired version is `BLUEPRINT_MIGRATION_REQUIRED`. Different runbooks on purpose. |
 | **same-revision re-save of a bound blueprint** | the file write is not authority: the bound snapshot keeps serving. Author a NEW revision to change a live team. |
 
-## 10. The shipped trial blueprint
+## 10. Trial example
 
-`docs/trial/trial-team.v5.yaml` is the owner trial's minimal Leader + Worker + Officer
-document: **v5 (the recommended version)**, `blueprintId: trial-team`, `revision: "4"`,
-`memberIoCeilings` for `worker` and `officer` restricted to one `@WORKSPACE@` path with NO
-ask lane in the IO family, network `deny`, a minimal `toolBindings[]` (issue #830)
-authorising `dsh.subprocess/bash` (`authorization: ask` + `confined-subprocess` — the ONE
-approval lane) and `dsh.fs/write` (`allow` + `trusted-host`, matching the ceiling lanes),
-an ENABLED `reviewRouting` block routing ordinary approvals to the `officer` template
-(`whenOfficerUnavailable: hold`), `requirements: []`. Its top comments state exactly what
-those bindings authorise and why the ask moved out of the IO lanes; live facts for the
-authorisation + ask lane are in `dev/agent-workflow/evidence/r141-real-model-trial/`.
-Revisions 1→4 changed **only persona text** (v1→v2 moved the ask from the IO family to
-`toolBindings`; v2→v3 wrote "who decides an ordinary ask" into both personas; v3→v4 names
-`team_list_pending_control` as the assigned Officer's own read). Schema, lanes, bindings and
-`reviewRouting` are identical across rev 2–4, so a team bound to an older revision behaves
-the same on the permission surface — which is why a same-revision re-save is NOT how you
-change a live team; author a new revision.
-`docs/trial/install-trial-profile.sh` substitutes the workspace path and writes it into
-the profile's `blueprintDir`. Its acceptance line is §8's; its version facts are in
-[`docs/BLUEPRINT-VERSIONS.md`](../../../docs/BLUEPRINT-VERSIONS.md).
+`docs/trial/trial-team.v6.yaml` uses `blueprintId: trial-team` and `revision: "5"`. Replace `@WORKSPACE@` with the intended absolute workspace. The example selects Landlock, disables network access, requires approval for `dsh.subprocess/bash` and allows mediated writes through `dsh.fs/write`. The Officer reviews ordinary requests. The trial holds those requests when the Officer is unavailable.
