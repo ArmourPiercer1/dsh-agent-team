@@ -71,6 +71,7 @@ import type { PermissionOverlayRepositoryPort } from '../permission-governance/p
 import * as hostEntry from '../src/plugin/host.js'
 import { TEAM_PLUGIN_ERROR_CODES } from '../src/plugin/types.js'
 import type { TeamPluginConfig } from '../src/plugin/types.js'
+import { observeTerminalPermissions } from '../team-services/src/pty-lifecycle.js'
 import { createTeamProductionRoot } from '../src/plugin/vnext/root.js'
 import {
   createAuthorityCeilingReader,
@@ -86,7 +87,7 @@ import {
 } from '../team-services/src/product-assembly.js'
 import { PERMISSION_LIFECYCLE_ERROR_CODES } from '../permission-lifecycle/types.js'
 import { createS6RemotePorts, createS6RemoteDispatcher } from '../src/plugin/s6-remote.js'
-import { parseBlueprint } from '../../domain/blueprint/src/index.js'
+import { BLUEPRINT_V4_SCHEMA_VERSION, parseBlueprint } from '../../domain/blueprint/src/index.js'
 import { REMOTE_CONTRACT_VERSION_V7 } from '../../remote/src/index.js'
 import { createAgentBindings as createStubBindings } from './p8s5a-stub-glue.mjs'
 import { stubGlueUrl } from './p8s5a-artifacts.mjs'
@@ -414,6 +415,12 @@ describe('E1 — the root-assembled lane consumes the fact readers and the leade
   it('a LEADER exact grant inside the injected envelope COMMITS at the assembled root and the plane answers the overlay allow (BLOCK-1)', async () => {
     const world = await openEntryWorld()
     try {
+      const identity = { teamSessionId: ENTRY_ROOT, memberInstanceId: E1_WORKER }
+      const generations: number[] = []
+      const detach = observeTerminalPermissions(world.overlay, identity, async () => {
+        const committed = await world.overlay.latest(identity)
+        if (committed) generations.push(committed.metadata.generation)
+      })
       const result = (await world.root.mutation.governance.mutatePermission({
         authority: { kind: 'leader' },
         teamSessionId: ENTRY_ROOT,
@@ -425,6 +432,8 @@ describe('E1 — the root-assembled lane consumes the fact readers and the leade
           { operationClass: 'write', matcher: { kind: 'exact', resource: world.targetKey }, effect: 'allow' },
         ],
       })) as { changed?: boolean; reason?: string; code?: string }
+      detach()
+      expect(generations).toHaveLength(1)
       expect(result.changed, `leader expansion refused: ${result.code ?? result.reason ?? 'n/a'}`).toBe(true)
 
       const decision = (await world.plane.decisions.decide({
@@ -930,7 +939,7 @@ function glueBlueprintSource(targetKey: string): string {
   const workspace = dirname(targetKey)
   return [
     '---',
-    'schemaVersion: 4',
+    `schemaVersion: ${String(BLUEPRINT_V4_SCHEMA_VERSION)}`,
     'blueprintId: team.a3p4e3',
     'revision: "1"',
     'leader:',

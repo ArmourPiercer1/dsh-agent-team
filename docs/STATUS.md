@@ -1,3 +1,5 @@
+> **2026-12-13 CST · [PR #906](https://github.com/ArmourPiercer1/dsh-agent-team/pull/906) 试用分支**。以下 12 月 12 日记录保留为历史。此分支分别计算各工具的权限，Bash 常驻终端与 `team_shell_ask` 的单次任务独立运行。单文件写限已有普通文件的原地修改。蓝图 v6 默认 Landlock，可选 bwrap。适用环境、持久授权边界和验证范围见[试用记录](../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。
+
 > **dated CURRENT 快照（2026-12-12 CST，**单次权限申请执行 PTY 工具链 + 文件系统逐调用判定 + 蓝图 v6 提案归档**轮 / 第 234 轮；仍是那枚 trial 标签，没有新 tag；本段最新，其下各段照留为 dated 历史快照；权威 = `dev/agent-workflow/graph.yaml` + `SESSION_ROUTER_LOG.md`）**：
 > **(1) 三条 PR 在 2026-12-11 落到 `master`：#903 是 PTY 半边，#904 是文件系统半边，#900 是蓝图 v6 提案（未生效、非权威）。** 交付的链路是「成员自提申请 → Leader 的 `allow` 是一条耐久 request 行 → 一次性 `run` 消费**那一条**」：allow 绑定在该次调用的指纹上，重放是 `APPROVAL_ALREADY_CONSUMED`、换载荷是 `APPROVAL_SCOPE_MISMATCH`，只有零条匹配行才允许落到 hub 默认，模糊或不可读的 scope 给具名拒绝而不是「再问一次」；任务跑在自己的新建受治理 PTY 域上，`list` / `read` / `kill` 按调用方隔离且不消耗 allow。
 > **(2) 配置面从「成员上界」推进到「成员实例 × 工具」并逐次落实。** 进程类绑定的 `effective` lane 折叠后交给两个进程面，受治理 shell 的 OS profile 由该 lane 编译（内核侧的拒绝因此不再成立）；shell 的写授权单位是**目录**（单根法则，已作为设计事实披露）；文件系统侧的单文件精度与读写分离由测试钉住——allow locator 可以是单个文件、读写是同一 locator 上的两套规则、交集不放大授权，`ADM-30b` 走真实 `admit()` 且判定跟随本次调用用的那份绑定。团队工具面到第 16 个：`team_shell_task`。

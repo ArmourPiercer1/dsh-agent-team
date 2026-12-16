@@ -300,6 +300,13 @@ const A = await (async (): Promise<ScenarioA> => {
 
     // Progress: per-subject sequences on the worker (the worker's own
     // envelope allows report-progress).
+    const leaderProgress = await runTool(
+      env, 'team_report_progress',
+      base({ requestToken: 'r82-report-1', instanceId: LEADER_ID, subject: 'leader-ledger', progress: 'completed' }),
+      LEADER_SESSION,
+    )
+    expect(leaderProgress).toMatchObject({ status: 'progress-recorded', row: { sequence: 1 } })
+    expect(leaderProgress).toStrictEqual(JSON.parse(JSON.stringify(leaderProgress)))
     const progressOne = await runTool(
       env,
       'team_report_progress',
@@ -687,7 +694,9 @@ const B = await (async (): Promise<ScenarioB> => {
             'injected: another reporter advanced the lane',
           )
         }
-        return env.activity.recordProgress(input)
+        // Force provider-only metadata across a successful commit (#911).
+        const row = await env.activity.recordProgress(input)
+        return { ...row, internal: undefined, providerClock: new Date(row.createdAt) }
       },
     }
     const flakyTools = buildTools(env, { activity: flakyActivity as P6T6World['activity'] })
@@ -702,6 +711,7 @@ const B = await (async (): Promise<ScenarioB> => {
       }),
       execFor(WORKER_SESSION),
     )
+    expect(staleRetry).toStrictEqual(JSON.parse(JSON.stringify(staleRetry)))
     const staleRetrySeq =
       staleRetry.status === 'progress-recorded' ? staleRetry.row.sequence : null
 

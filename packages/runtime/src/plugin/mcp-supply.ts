@@ -13,6 +13,10 @@
  * config: <detail>')`.
  * @module @dsh-agent-team/runtime/plugin/mcp-supply
  */
+import { constants } from 'node:fs'
+import { open } from 'node:fs/promises'
+import { userInfo } from 'node:os'
+import { isAbsolute } from 'node:path'
 import type { TeamPluginConfig, TeamPluginMcpServer } from './types.js'
 
 /**
@@ -21,7 +25,47 @@ import type { TeamPluginConfig, TeamPluginMcpServer } from './types.js'
  * any value is possible (the typed surface of {@link TeamPluginConfig}
  * only describes the validated shape).
  */
-type RawMcpEntry = { name?: unknown; port?: unknown; toolCallTimeoutMs?: unknown }
+type RawMcpEntry = { name?: unknown; port?: unknown; toolCallTimeoutMs?: unknown; auth?: unknown; headers?: unknown }
+
+function authIssue(entry: RawMcpEntry): string | null {
+  if (entry.headers !== undefined) return 'MCP headers are not accepted. Use auth with a tokenFile'
+  if (entry.auth === undefined) return null
+  const auth = entry.auth as Record<string, unknown> | null
+  if (!auth || typeof auth !== 'object' || Array.isArray(auth) ||
+      Object.keys(auth).some(key => key !== 'scheme' && key !== 'tokenFile') ||
+      auth.scheme !== 'bearer' || typeof auth.tokenFile !== 'string' ||
+      !isAbsolute(auth.tokenFile) || auth.tokenFile.includes('\0') ||
+      (entry.port !== null && (typeof entry.port !== 'number' || !Number.isInteger(entry.port) ||
+        entry.port < 1 || entry.port > 65535))) {
+    return 'MCP auth requires { scheme: bearer, tokenFile: absolute path } and a valid loopback port'
+  }
+  return null
+}
+
+/** Load only for an admitted server. Do not expose file names or contents in mount failures. */
+export async function mcpRequestHeaders(server: TeamPluginMcpServer): Promise<Record<string, string>> {
+  if (server.auth === undefined) return {}
+  const invalid = new Error('MCP bearer credential unavailable or invalid')
+  if (authIssue(server) !== null) throw invalid
+  try {
+    const file = await open(server.auth.tokenFile, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    try {
+      const stat = await file.stat()
+      if (!stat.isFile() || stat.uid !== userInfo().uid || (stat.mode & 0o077) !== 0 ||
+          stat.size < 1 || stat.size > 8192) throw invalid
+      const data = Buffer.alloc(stat.size + 1)
+      const { bytesRead } = await file.read(data)
+      if (bytesRead !== stat.size) throw invalid
+      const token = data.toString('utf8', 0, bytesRead).replace(/\r?\n$/, '')
+      if (!/^[a-zA-Z0-9._~+/-]+=*$/.test(token)) throw invalid
+      return { Authorization: 'Bearer ' + token }
+    } finally {
+      await file.close()
+    }
+  } catch {
+    throw invalid
+  }
+}
 
 /**
  * Upper bound of a per-server `toolCallTimeoutMs` (issue #860): the value
@@ -129,6 +173,8 @@ export function mcpSupplyValidationIssue(
       //     so a malformed timeout gets its OWN detail after that check.
       const timeoutIssue = mcpToolCallTimeoutIssue(entry.toolCallTimeoutMs, 'mcpServers entry')
       if (timeoutIssue !== null) return timeoutIssue
+      const issue = authIssue(entry)
+      if (issue !== null) return issue
     }
     // 3. 重名 (server name is the identity — C2; a duplicate makes the
     //    policy/tool-namespace target undecidable, plan §6.4).
@@ -168,5 +214,5 @@ export function mcpSupplyValidationIssue(
   // legacy value is legal and means "no MCP at all").
   return mcpServer === null || mcpServer === undefined
     ? null
-    : mcpToolCallTimeoutIssue(mcpServer.toolCallTimeoutMs, 'mcpServer')
+    : mcpToolCallTimeoutIssue(mcpServer.toolCallTimeoutMs, 'mcpServer') ?? authIssue(mcpServer)
 }

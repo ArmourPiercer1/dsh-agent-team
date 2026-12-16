@@ -958,7 +958,10 @@ function reportProgressSpec(): ToolSpec {
         ...(correlation !== undefined ? { correlation } : {}),
       }
       const recorded = async (): Promise<TeamToolsResult> => {
-        const row = await ledger.recordProgress({ ...base, sequence: nextSequence() })
+        // Form the receipt from validated primitives before committing. Never expose
+        // the provider's row (or touch its properties after the durable write).
+        const row = { subject, sequence: nextSequence(), progress, requestToken: ctx.requestToken }
+        await ledger.recordProgress({ ...base, sequence: row.sequence })
         return {
           status: 'progress-recorded',
           rootSessionId: ctx.rootSessionId,
@@ -1036,7 +1039,7 @@ export function shellTaskFingerprint(input: {
 }
 
 /**
- * Read the ONE execution tuple a `team_shell_task` call declares, or the typed
+ * Read the ONE execution tuple a `team_shell_ask` call declares, or the typed
  * refusal that says which field is wrong. Shared by the REQUEST side (which
  * records the fingerprint on the durable row) and the RUN side (which must
  * declare the same tuple), so BOTH sides read the same fields by the same rules
@@ -1151,7 +1154,7 @@ function requestControlSpec(): ToolSpec {
       tool: {
         type: 'string',
         description:
-          "The ONE tool whose payload this request covers (all-or-none with payload + scope). Recording the execution tuple is what BINDS the allow: the row's operationFingerprint is computed from it, and a later team_shell_task run must declare the SAME tuple or be refused APPROVAL_SCOPE_MISMATCH. A request without tool+payload+scope is an UNBOUND allow: usable by no shell task.",
+          "The ONE tool whose payload this request covers (all-or-none with payload + scope). Recording the execution tuple is what BINDS the allow: the row's operationFingerprint is computed from it, and a later team_shell_ask run must declare the SAME tuple or be refused APPROVAL_SCOPE_MISMATCH. A request without tool+payload+scope is an UNBOUND allow: usable by no shell task.",
       },
       payload: {
         type: 'object',
@@ -1876,7 +1879,7 @@ export interface TeamToolSet {
  *   owns the effect lifetime).
  */
 /**
- * `team_shell_task` — ONE-SHOT PER-CALL SHELL TASKS (2026-12-11).
+ * `team_shell_ask` — ONE-SHOT PER-CALL SHELL TASKS (2026-12-11).
  *
  * The Member's own escape hatch from a compiled `ask` lane WITHOUT widening it:
  * the call names the tool + the exact payload + the ONE locator it needs + why
@@ -1912,7 +1915,7 @@ export interface TeamToolSet {
  * command's outcome and must not be reported as one.
  */
 /**
- * Resolve the EXACT durable approval scope a `team_shell_task` run consumes.
+ * Resolve the EXACT durable approval scope a `team_shell_ask` run consumes.
  *
  * WHY THE DURABLE ROW IS THE SCOPE (2026-12-11, found live in the browser E2E):
  * the last-mile guard matches a control request by its FULL scope identity —
@@ -1997,12 +2000,12 @@ async function resolveShellTaskApprovalScope(
 
 function shellTaskSpec(): ToolSpec {
   return {
-    name: 'team_shell_task',
+    name: 'team_shell_ask',
     description:
-      "Run ONE tool payload under a ONE-SHOT permission grant on YOUR OWN governed shell, and see/stop the tasks you started. "
+      "Use team_request_control first to request one approval with toolName 'team_shell_ask', tool 'bash', payload and scope. Once approved, pass that request token as approvalCorrelation with the same tool, payload and scope to run it in your own temporary terminal. "
       + "action='run' takes {tool: 'bash', payload: {command, run_in_background?, timeoutMs?, workdir?}, scope: {locator: <absolute path>, access: read|write}, reason, approvalCorrelation?}: the locator must be an AUTHORED `ask` locator of your compiled lane (a `deny` locator is refused APPROVAL_CANNOT_WIDEN, an `allow` locator is refused APPROVAL_NOT_ASKED because it needs no one-shot grant and belongs in your ordinary `bash`, and a CHILD of an ask rule is refused because that would widen the whole subtree); the EXISTING approval authority consumes ONE durable allow exactly once and a replay is refused. "
       + "The allow it consumes is the durable request row your `approvalCorrelation` names (default: this call's `requestToken`) — the `actionName`/`toolName` on that row are whatever YOU named in `team_request_control`, so the run matches that row as-is instead of inventing its own scope. "
-      + "The payload then runs as a task in its OWN shell session (never your resident shell, so a long background task cannot disturb your later calls), with the granted locator as its working directory; a payload `workdir` outside that root is refused. DEFAULT ASYNC: the call returns as soon as the shell accepted the command. "
+      + "The payload then runs as a task in its OWN shell session (never your resident shell, so a long background task cannot disturb your later calls), using the approved directory or the parent of an approved existing file as its working directory. A single file grant permits in-place writes only. A payload `workdir` outside that root is refused. DEFAULT ASYNC: the call returns as soon as the shell accepted the command. "
       + "COMPLETION IS THE COMMAND'S OWN END MARKER, not the shell going quiet: a task stays `running` until the payload itself finished (a silent long command is not a finished one), and `payload.run_in_background` therefore does not change settlement. "
       + "action='list' lists YOUR running/finished tasks, action='read' returns a task's current output (it does not wait), action='kill' terminates one. A task you killed ends as `killed` with no exitStatus — the exit code of your own SIGINT is never reported as the command's outcome. "
       + "Refusals are typed codes (SHELL_TASK_* from the task lane, APPROVAL_* from the approval lane) and never fall back to an ungoverned shell.",
@@ -2012,7 +2015,7 @@ function shellTaskSpec(): ToolSpec {
       action: {
         type: 'string',
         enum: ['run', 'list', 'read', 'kill'],
-        description: "The closed action set: 'run' (request + start), 'list', 'read', 'kill'.",
+        description: "Use 'run' to consume one approval and start the task, 'list' to see your tasks, 'read' to see output, or 'kill' to stop one task.",
       },
       tool: {
         type: 'string',
@@ -2049,7 +2052,7 @@ function shellTaskSpec(): ToolSpec {
           status: 'rejected',
           code: TEAM_TOOL_SHELL_TASK_UNWIRED,
           message:
-            'team-tools: team_shell_task is unwired on this host (no Member-side shell-task hub) — refusing, zero effect',
+            'team-tools: team_shell_ask is unwired on this host (no Member-side shell-task hub) — refusing, zero effect',
         }
       }
       // The task lane is the CALLER's own compiled shell: a human / leader caller
@@ -2061,7 +2064,7 @@ function shellTaskSpec(): ToolSpec {
           status: 'rejected',
           code: TEAM_TOOL_SHELL_TASK_NOT_MEMBER,
           message:
-            "team-tools: team_shell_task runs a task on the CALLING MEMBER's own governed shell; a non-instance caller is refused",
+            "team-tools: team_shell_ask runs a task on the CALLING MEMBER's own governed shell; a non-instance caller is refused",
         }
       }
       const memberInstanceId = caller.instanceId
@@ -2077,7 +2080,7 @@ function shellTaskSpec(): ToolSpec {
         return {
           status: 'rejected',
           code: TEAM_TOOL_BAD_ARGUMENTS,
-          message: "team-tools: team_shell_task action must be one of 'run' | 'list' | 'read' | 'kill'",
+          message: "team-tools: team_shell_ask action must be one of 'run' | 'list' | 'read' | 'kill'",
         }
       }
       const action: 'run' | 'list' | 'read' | 'kill' = rawAction

@@ -45,6 +45,11 @@ export class ArtifactGrantRegistry {
     byLocator.set(grant.locator, grant)
   }
 
+  /** Synchronous admission hint only. Never substitute for read-time verification. */
+  hasLocator(identityKey: string, locator: string): boolean {
+    return this.byIdentity.get(identityKey)?.has(locator) === true
+  }
+
   /**
    * Every candidate grant of one member identity.
    * @param identityKey - the canonical composite identity key.

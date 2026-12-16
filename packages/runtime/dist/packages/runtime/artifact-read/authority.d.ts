@@ -200,6 +200,11 @@ export declare class TeamArtifactAuthority {
         rebuilt: number;
         skipped: number;
     }>;
+    /** Scoped by trusted session binding. A candidate permits just the attempt to read. */
+    readerFor(rootSessionId: string, instanceId: string): {
+        candidate: (locator: string) => boolean;
+        verify: (locator: string) => Promise<boolean>;
+    };
     /** Drop every runtime candidate (domain close). Durable facts remain.
      *  The pending table is the runtime projection's in-flight view too —
      *  it resets with the domain. A record that SETTLES after the close

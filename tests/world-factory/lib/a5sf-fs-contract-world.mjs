@@ -64,10 +64,8 @@ import { register } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { findTestRepoRoot, testUseTree } from '../../paths.mjs'
-import { assertAlphaHostTree, assertNextHostTree } from '../../next-host/host-next-lib.mjs'
 import { hostToolExecutorSpecifier } from '../../next-host/host-executor.mjs'
-import { resolveSelectedHostModule, testHostMode } from '../../next-host/host-select.mjs'
+import { resolveSelectedHostModule, selectedHostTree, testHostMode, usesRootRegistry } from '../../next-host/host-select.mjs'
 
 /** The Member identity every arm runs under. */
 export const FS_CONTRACT_IDENTITY = Object.freeze({
@@ -150,9 +148,7 @@ export function fsContractHostLayout(repoRoot, mode = testHostMode()) {
   // tests/deepseek-harness-next (0.2.2-rc.5) instead of the rc.2 test-use tree.
   // The layout is identical because both are the same upstream project; only the
   // generation differs. The selector is inert unless a lane opts in.
-  const root = mode === 'legacy'
-    ? testUseTree(findTestRepoRoot(repoRoot) ?? repoRoot)
-    : (mode === 'alpha' ? assertAlphaHostTree(repoRoot).tree : assertNextHostTree(repoRoot).tree)
+  const root = selectedHostTree(repoRoot, mode)
   const pinnedFs = join(root, 'packages', 'fs')
   return {
     root,
@@ -184,7 +180,7 @@ export function fsContractHostLayout(repoRoot, mode = testHostMode()) {
  * projection registry first (once per root; the check is the service itself).
  *
  * @param {string} repoRoot - the Team checkout whose selected host tree supplies the modules.
- * @param {'legacy'|'next'|'alpha'} [mode] - selected generation (defaults to TEAM_TEST_HOST).
+ * @param {'legacy'|'next'|'alpha'|'rc31'} [mode] - selected generation (defaults to TEAM_TEST_HOST).
  * @returns {Promise<object>} the plugin object to pass to `ctx.plugin(...)`.
  */
 export async function hostSystemPromptPlugin(repoRoot, mode = testHostMode()) {
@@ -196,11 +192,18 @@ export async function hostSystemPromptPlugin(repoRoot, mode = testHostMode()) {
   const needsProjections = Array.isArray(HostSystemPrompt.inject) && HostSystemPrompt.inject.includes('sessionProjections')
   if (!needsProjections) return HostSystemPrompt
   const SessionProjection = await load('@deepseek-ai/dsh-session-projection')
+  // DSH 0.3 requires sessionData before Cordis can activate the projection registry.
+  const SessionData = SessionProjection.inject?.includes('sessionData')
+    ? await load('@deepseek-ai/dsh-session-data-persisted')
+    : undefined
   return {
     name: 'team-world-system-prompt',
     inject: [],
     async apply (ctx) {
-      if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjection)
+      if (ctx.get('sessionProjections') === undefined) {
+        if (SessionData && ctx.get('sessionData') === undefined) await ctx.plugin(SessionData)
+        await ctx.plugin(SessionProjection)
+      }
       await ctx.plugin(HostSystemPrompt)
     },
   }
@@ -234,21 +237,12 @@ export function loadFsContractSeams(repoRoot, mode = testHostMode()) {
     const SessionProjection = promptNeedsProjections
       ? (await import(requireHost('@deepseek-ai/dsh-session-projection'))).default
       : undefined
-    const SystemPrompt = SessionProjection === undefined ? HostSystemPrompt : {
-      name: 'team-world-system-prompt',
-      inject: [],
-      async apply (ctx) {
-        // Mount the registry once (a world may also mount it itself later): the check is the
-        // service itself, so it stays correct whichever order the world composes.
-        if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjection)
-        await ctx.plugin(HostSystemPrompt)
-      },
-    }
+    const SystemPrompt = await hostSystemPromptPlugin(repoRoot, mode)
     // rc.5 splits dispatch behind an executor service; the legacy host has no
     // such package (dispatch is built in). Only loaded when it is the host.
     const NativeToolExecutor = mode === 'next'
       ? await import(requireHost('@deepseek-ai/dsh-tool-executor-native'))
-      : mode === 'alpha'
+      : usesRootRegistry(mode)
         ? await import(requireHost('@deepseek-ai/dsh-tool-registry-native'))
         : undefined
 

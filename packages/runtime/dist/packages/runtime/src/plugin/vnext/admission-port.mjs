@@ -39,7 +39,9 @@
  * @module packages/runtime/src/plugin/vnext/admission-port
  */
 
-import { admit, invocationFactsOf } from './admission.js'
+import { createInvocationBinder } from '../../../member-io-policy/src/invocation.js'
+import { bindToolExecution, runWithToolExecution } from '../../../team-services/src/tool-execution.js'
+import { admit, invocationFactsOf, TOOL_AXES } from './admission.js'
 // Issue #869: the ONE canonical test for a mounted MCP tool's model-visible name
 // (`mcp__<serverName>__<rawName>`). The execution-stage classifier below is scoped to that face only.
 import { isMcpPublicToolName } from './tool-surface.mjs'
@@ -59,6 +61,7 @@ import {
   prepareApprovedProcessOperation,
   registerPendingApprovedAskReceipt,
   runWithApprovedAskExecutionScope,
+  runWithoutApprovedAskExecutionScope,
   takePendingApprovedAskReceipt,
 } from '../../../member-io-policy/src/approved-ask-receipt.js'
 
@@ -523,6 +526,7 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
    * second authority record, nor change the decision between the consultations.
    */
   const decided = new Map()
+  const invocationBinder = grants?.binder ?? createInvocationBinder()
   /** callId -> the in-flight ask (pre-execute is async; the memo is not written until it settles). */
   const pending = new Map()
 
@@ -687,8 +691,23 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
       }
     }
     const store = (entry) => {
-      decided.set(callId, { ...entry, exec })
-      return entry
+      const name = exec.name
+      const memo = { ...entry, exec }
+      // Only the axes the centre actually admitted may use the Member's
+      // providers. A host/control tool has no implicit Member I/O authority.
+      const axis = TOOL_AXES[name]
+      const canUseIo = axis === 'fs.read' || axis === 'fs.write' || axis === 'process.exec'
+      // The temporary terminal needs its caller's identity, never the
+      // Member ceiling. Its separate task authority consumes the approval.
+      if (entry.guard === undefined && binding && (canUseIo || name === 'team_shell_ask')) {
+        memo.execution = bindToolExecution(invocationBinder, binding, name, callId, canUseIo, () => {
+          if (closed || retired || stoppedOf(exec) || exec.name !== name || callIdOfExec(exec) !== callId ||
+              decided.get(callId) !== memo || memo.guard !== undefined) return undefined
+          return resolveBinding(exec)
+        }, decision.artifactLocator)
+      }
+      decided.set(callId, memo)
+      return memo
     }
     if (decision.kind === 'deny') {
       // The code is part of the reason the model and the durable `tool/result` see: a refusal that
@@ -1195,18 +1214,22 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
   const disposeExecute = typeof ctx.on === 'function'
     ? ctx.on('tools/execute', async (exec, next) => {
       try {
+        const memo = decided.get(callIdOfExec(exec))
+        const execution = memo?.exec === exec && memo.checked && memo.guard === undefined ? memo.execution : undefined
+        if (memo?.exec === exec) memo.execution = undefined
+        const body = () => runWithToolExecution(execution, next)
         const receipt = takePendingApprovedAskReceipt(exec)
         // `return await` (not `return next()`) is REQUIRED: a bare `return promise` inside `try`
         // hands the rejection past this catch, which would leave the #869 classifier dead on the
         // common (no-approval-receipt) path.
-        if (receipt === undefined) return await next()
+        if (receipt === undefined) return await runWithoutApprovedAskExecutionScope(body)
         if (retired || closed) {
           closeApprovedAskReceipt(receipt)
-          return await next()
+          return await runWithoutApprovedAskExecutionScope(body)
         }
         const notice = approvalNotices.get(exec)
         approvalNotices.delete(exec)
-        const result = await runWithApprovedAskExecutionScope(receipt, () => next())
+        const result = await runWithApprovedAskExecutionScope(receipt, body)
         // R158-D2: the caller is told which approval let its call run. Only after the body, only for
         // this dispatch, and only when the approval actually authorized it.
         return notice === undefined ? result : withApprovalNote(result, notice)
@@ -1311,6 +1334,7 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
         settlement.running({ exec })
         entry.running = true
       }
+      entry.checked = true
       return undefined
     }
     if (entry.capability !== undefined) {
@@ -1327,6 +1351,7 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
         settlement.running({ exec })
         entry.running = true
       }
+      entry.checked = true
       return undefined
     }
     return entry.guard

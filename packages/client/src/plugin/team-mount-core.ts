@@ -158,7 +158,7 @@ export interface TeamPluginClientConfig {
    * zero-state path; the OS home dir is deliberately NOT a substitute —
    * `generation.host.home` is the OS homedir, not the DSH home).
    */
-  readonly dshHome?: string
+  readonly dshHome?: string | { readonly get: () => unknown }
 }
 
 /** The plugin row config alias (the Cordis `Config` export). */
@@ -1827,7 +1827,10 @@ export function applyTeamMount(
   // (16) D-T9-1: the parameterless legacyInspect face binds the `dshHome`
   // closure here; absent/blank config -> the face is omitted (the T8
   // degraded zero-state path).
-  const dshHome = (config?.dshHome ?? '').trim()
+  // rc.1 provides synced configuration references. Older profiles supply plain strings.
+  const home = config?.dshHome
+  const value = typeof home === 'object' && typeof home?.get === 'function' ? home.get() : home
+  const dshHome = typeof value === 'string' ? value.trim() : ''
   const legacyInspect =
     dshHome === ''
       ? undefined

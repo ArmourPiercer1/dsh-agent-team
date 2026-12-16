@@ -302,8 +302,9 @@ import type { ProjectionService } from '../../../projection/index.js'
 import { createTeamTools } from '../../../../tools/src/index.js'
 import type { TeamToolSet } from '../../../../tools/src/index.js'
 // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the per-member address book the
-// `team_shell_task` entry talks to. It is created ONCE here (the tool set is
+// `team_shell_ask` entry talks to. It is created ONCE here (the tool set is
 // created once) and filled by each Member realm install, which owns the lane.
+import { rotateMemberTerminals } from '../../../team-services/src/pty-lifecycle.js'
 import { createShellTaskHub } from '../../../team-services/src/index.js'
 import {
   createGovernanceMutationService,
@@ -1431,7 +1432,7 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
    * happens before any durable write.
    */
   const reviewOfficerPlanOf = (bound: TeamBlueprint): ReviewOfficerPlan | null => {
-    if (bound.schemaVersion !== 5) return null
+    if (bound.schemaVersion !== 5 && bound.schemaVersion !== 6) return null
     // `TeamBlueprint` is the normalized cross-version face and does not carry
     // the v5-only `reviewRouting` family; the v5 document is restamped v4 with
     // that block stripped, so read it through a structural v5 view.
@@ -4898,16 +4899,16 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
             history: async (identity) => await permissionOverlay.history(identity),
           },
         })
-  if (permissionNoticeEmitter !== undefined) {
+  if (permissionOverlay !== undefined) {
     const governanceAuthority = mutation.governance
     mutation.governance = Object.freeze({
       ...governanceAuthority,
       async mutatePermission(args: Parameters<typeof governanceAuthority.mutatePermission>[0]) {
         const result = await governanceAuthority.mutatePermission(args)
-        // Commit already happened (commit-before-ack is the service's own
-        // invariant); the ack path continues regardless of what follows —
-        // the emit below is detached and never awaited, never joined.
-        if (result.changed) permissionNoticeEmitter(result.snapshot)
+        if (result.changed) {
+          await rotateMemberTerminals(permissionOverlay, result.snapshot.identity)
+          if (permissionNoticeEmitter !== undefined) permissionNoticeEmitter(result.snapshot)
+        }
         return result
       },
     })

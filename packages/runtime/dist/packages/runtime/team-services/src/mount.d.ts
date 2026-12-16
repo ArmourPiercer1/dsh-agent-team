@@ -361,6 +361,8 @@ export interface NativeAttachRecord {
      * is refused unless the same entry also carries `allowEmpty: true`.
      */
     readonly acknowledgedNames: readonly string[];
+    /** Verified offers whose visibility depends on agent readiness. */
+    readonly included?: readonly string[];
 }
 /**
  * S-1 routing receipt: what ONE router fiber forwarded and dropped, by name.

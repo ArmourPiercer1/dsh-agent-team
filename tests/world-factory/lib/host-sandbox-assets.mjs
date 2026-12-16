@@ -79,7 +79,7 @@ import {
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
-import { ALPHA_HOST, DSH_BASELINE_VERSION, findTestRepoRoot, NEXT_HOST, TEST_USE_BASELINE_SHA, testUseTree } from '../../paths.mjs'
+import { RC31_HOST, ALPHA_HOST, DSH_BASELINE_VERSION, findTestRepoRoot, NEXT_HOST, TEST_USE_BASELINE_SHA, testUseTree } from '../../paths.mjs'
 
 /**
  * The Host baseline a provisioning run is FOR. `legacy` (the default) is the
@@ -92,6 +92,7 @@ export const HOST_BASELINES = Object.freeze({
   legacy: Object.freeze({ host: 'legacy', version: DSH_BASELINE_VERSION, sha: TEST_USE_BASELINE_SHA }),
   next: Object.freeze({ host: 'next', version: NEXT_HOST.version, sha: NEXT_HOST.sha }),
   alpha: Object.freeze({ host: 'alpha', version: ALPHA_HOST.version, sha: ALPHA_HOST.sha }),
+  rc31: Object.freeze({ host: 'rc31', version: RC31_HOST.version, sha: RC31_HOST.sha }),
 })
 
 /** @throws {HostSandboxAssetError} HOST_BASELINE_UNKNOWN */

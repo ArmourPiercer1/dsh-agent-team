@@ -288,7 +288,7 @@ Gate 编号
     5. **红轮归因树**：`ci-census` 红先**同 head 重跑该 job 一次**（`gh run rerun --job <job-id>`，不是整个 workflow），两次 attempt 的 transcript 都保留；**连续两次红 = 回归**，停下报告，禁止进基线或放宽规则。其它层红读 job 日志再修，草稿态优先。`BEHIND` 一律 `gh api -X PUT …/update-branch -f expected_head_sha=<40-hex>` 立刻更新，并意识到 settlement 随即失效。绿了尽快合并。
     6. **推送前预检除 L0 外必跑**：`node scripts/eb3-evidence-guard.mjs --new-since origin/master`（失败含义 = 新增裸 census capture 或 >1 MiB 未登记文件；修法 = 移到 gitignored 位置，确需大文件则进 `dev/ci/evidence-large-allowlist.json` 并写 reason）、`node scripts/ci-pr-gate.mjs --only graph-parse,state-freshness,blueprint-fence,lint-identities`、`node scripts/eb3-ci-required.mjs`；涉及 `packages/` 时用 `pnpm ci:local --json` 确认 `plan.vitest` 真的选中该包。
     7. **禁止为变绿**：`--no-tests`、放宽 union 判定、把用例塞进老红基线、绕过 settlement、管理员权限合并。做不到就停下报告。
-    8. **§7 的停工上报条件扩展到本流程**：census 同 head 连续两次红；需要改 `.github/workflows/`、`dev/ci/`、`scripts/eb3-*` 或分支保护（本阶段一律不做）；需要 force-push/rebase 带证据的分支；同一 PR 超过 3 次 L2 仍红或单 PR 墙钟超过 2 小时；三条硬规则冲突。
+    8. **§7 的停工上报条件扩展到本流程**：census 同 head 连续两次红；需要改 `.github/workflows/`、`dev/ci/`、`scripts/eb3-*` 或分支保护（本阶段一律不做）；需要 force-push/rebase 带证据的分支；同一 PR 超过 3 次 L2 仍红或同一 PR 内同一项故障连续 2 小时没有实质进展（2026-12-13 owner 裁决，取代单 PR 总时长限制）；三条硬规则冲突。
     9. **合并动作**：先核对 `mergeStateStatus=CLEAN` 且 head 未变，再 `gh pr merge <n> --squash --match-head-commit <40-hex>`，合并后确认 master 前进，并把 run id / 判定行写进 evidence README。
 11. **草稿优先 PR 状态机（R-DRAFT-1）**【2026-11-13 owner 裁决（经协调席转达 landing 席）；起因 = L2 census 实测 **≥24 min、排队后 30–40 min**，而 Ready 后每次 push 都会重付 census 并让 settlement 机械失效（§8.5.6.2）——把修复循环留在 L1 是唯一的成本正确解。**本条为协议增补，不改 CI 配置、分支保护或 Required 上下文**；完整判据表与解释表正本 = [`docs/runbooks/PR-DRAFT-FIRST.md`](runbooks/PR-DRAFT-FIRST.md)】：
     1. **一律草稿创建、草稿态只付 L1**：PR 用 `--draft` 创建；草稿态只跑四层 + deferred（`ci-census=skipping`、`ci-required=failure`（fail-closed）、`ci-required-deferred=success`）——这是**正常形态**，不是故障。
@@ -297,4 +297,4 @@ Gate 编号
     4. **一次只做一个状态切换**（draft / ready / label）；Ready 轮期间不 push、不改 label、不切换 draft，否则 pending 轮被顶替、判定丢失。
     5. **合并判据不变**：仅 `pr-gate` + `ci-required` + `pr-settlement-gate` 三个上下文在**同一 head** 上 success，且 `mergeStateStatus=CLEAN`，才执行 `gh pr merge <n> --squash --match-head-commit <40-hex>`。
     6. **禁止为省时而绕过**：`--no-tests`、提前 Ready、最终 head 上 `ci-defer-full`、管理员权限合并、取消非 superseded 的 run。取消**已被顶替**且占着 per-ref 并发槽的 run 是允许的，但必须在 PR 上留注。
-    7. **时限纪律**：正常路径 **恰好一次 L2**；单 PR 墙钟上限沿用 §10.8（2 小时）；超过即按 §7 停工上报，不靠加轮次、放宽判定或跳过 census 解决。
+    7. **时限纪律**：正常路径 **恰好一次 L2**；仅当同一 PR 的同一项故障连续 2 小时没有实质进展时，才因排查时限按 §7 停工上报。以该故障最近一次可核验的进展为起点，不累计其他故障的排查时间，不靠加轮次、放宽判定或跳过 census 解决。

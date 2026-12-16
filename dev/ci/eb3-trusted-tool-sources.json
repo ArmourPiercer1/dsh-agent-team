@@ -164,6 +164,7 @@
       {
         "name": "mcp__u6plain__ping",
         "where": [
+          "packages/runtime/test/team-spill-local.test.ts",
           "packages/runtime/test/u6-mcp-017-regression.test.ts"
         ]
       },

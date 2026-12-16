@@ -13,7 +13,7 @@ import { appendFileSync, existsSync, rmSync } from 'node:fs'
 import * as nodeFs from 'node:fs'
 import { join as pathJoin, resolve as pathResolve } from 'node:path'
 import { register } from 'node:module'
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // The centre is TypeScript and imports the product packages with `.js` specifiers (the repo's
@@ -1261,10 +1261,10 @@ test('ADM-44b — REALMLESS OPTION B: governed+unconfined is refused typed, ungo
   assert.notEqual(realmMount, -1)
   assert.notEqual(gate, -1, 'the mount result must be handed to the ONE gate')
   assert.equal(realmMount < gate, true, 'the gate reads the MOUNT RESULT, so a declared-but-uncompiled realm is refused too')
-  // `installMemberExecution` is syntactically INSIDE `if (a5sfRealm !== undefined)`, so a no-realm member
+  // `installMemberExecution` is syntactically INSIDE `if (mountedMemberRealm !== undefined)`, so a no-realm member
   // never reaches the centre even though the call site appears above the gate in source order. Both
   // facts are asserted rather than one index comparison that would mistake nesting for execution.
-  const realmGuard = source.indexOf('if (a5sfRealm !== undefined) {')
+  const realmGuard = source.indexOf('if (mountedMemberRealm !== undefined) {')
   assert.notEqual(realmGuard, -1)
   assert.equal(realmGuard < memberExecution, true, 'the centre composition only exists behind a mounted realm')
   assert.equal(source.includes('mountedRealm: false }'), false, 'the gate must not be fed the DECLARATION as if it were the mount result')
@@ -4964,9 +4964,10 @@ test('ADM-97 — C-mcp negatives: the member’s compiled lane decides a MOUNTED
 // ------------------------------------------------------------------ C-alpha6: reachable vs refused
 
 /** The complete v5 shape (the same one the A6 root-wiring leg uses) — Alpha.6's only accepted source. */
+const { BLUEPRINT_V5_SCHEMA_VERSION } = await import('../../domain/blueprint/src/blueprint-v5.ts')
 const cAlpha6Source = () => [
   '---',
-  'schemaVersion: 5',
+  `schemaVersion: ${BLUEPRINT_V5_SCHEMA_VERSION}`,
   'blueprintId: C57-ALPHA6',
   'revision: "57"',
   'leader: { templateId: leader, persona: Lead. }',
@@ -7375,10 +7376,15 @@ test('ADM-130 — a process\'s file reach is bounded by the OS profile and the t
   assert.equal(compiled.ok, true, `the effective lanes must compile to an OS profile: ${JSON.stringify(compiled)}`)
   const readPaths = compiled.value.readPaths
   assert.deepEqual(readPaths, ['/work/a'], 'the OS read reach is the effective READ lane')
-  assert.deepEqual(compiled.value.writeOnlyPaths, ['/work/a/out'], 'the OS write-only reach is the effective WRITE lane')
+  assert.deepEqual(compiled.value.writeOnlyPaths, [], 'the writable child inherits read access from its parent')
+  const writable = compiled.value.allowPaths.filter(entry => entry.accessBits.writeFile)
+  assert.deepEqual(writable.map(entry => entry.path), ['/work/a/out'], 'only the child receives the write bits')
+  const separate = compileExecutionProfile({ ...effective, write: lane(['/drop']) })
+  assert.equal(separate.ok, true)
+  assert.deepEqual(separate.value.writeOnlyPaths, ['/drop'], 'outside the read root the write grant is write-only')
   assert.equal(compiled.value.networkProfile, 'deny', 'the network reach is the compiled network axis')
   assert.equal(readPaths.includes('/etc/passwd'), false, 'an outside path is not in the profile by construction')
-  assert.equal(readPaths.includes('/work/a/out'), false, 'and the write-only subtree is not a read root')
+  assert.equal(readPaths.includes('/work/a/out'), false, 'the child needs no additional read root')
   // The profile refuses to express a lane it cannot honour, rather than widening it.
   const askLane = compileExecutionProfile({ read: lane(['/work/a'], ['/work/a/secret']), write: lane(['/work/a']), network: { access: 'deny' } })
   assert.equal(askLane.ok, false)
@@ -8317,7 +8323,7 @@ test('ADM-146 — a duplicate wake converges on ONE confirmation, and an unrevie
  */
 const c93Source = () => [
   '---',
-  'schemaVersion: 5',
+  `schemaVersion: ${BLUEPRINT_V5_SCHEMA_VERSION}`,
   'blueprintId: C93-ALPHA6',
   'revision: "1"',
   'leader: { templateId: leader, persona: Lead the C93 team. }',
@@ -9764,7 +9770,10 @@ test('ADM-153 — the SAME case shape is still refused for the Officer asking ab
     async spawnTerminal () { throw new Error('BASE_TERMINAL_TRIPWIRE: the inherited subprocess service ran under a Member call') }
   }
 
-  const P2_ROOT = pathJoin(DOMAIN_ROOT, '.artifacts', 'tmp', 'adm-r3c-process')
+  // Exercise the kernel on a native filesystem even for a WSL checkout on NTFS.
+  const { tmpdir } = await import('node:os')
+  const P2_ROOT = nodeFs.mkdtempSync(pathJoin(tmpdir(), 'adm-r3c-process-'))
+  after(() => nodeFs.rmSync(P2_ROOT, { recursive: true, force: true }))
   const P2_WORKER = String(P6T4_SEEDS.worker.instanceId)
   const P2_REVISION = 'rev-r3c-process'
   const P2_BOUNDARY = 'confined-subprocess'
@@ -10149,7 +10158,7 @@ test('ADM-153 — the SAME case shape is still refused for the Officer asking ab
     const compiled = compileExecutionProfile(rig.effective)
     const expected = confinedSpawnAllowPaths(compiled.value.allowPaths, BASH, [])
     assert.deepEqual(JSON.parse(JSON.stringify(rig.spawns.allowPaths[0])), JSON.parse(JSON.stringify(expected)),
-      'the request is the LANE profile plus the pre-round program-dir allowance — nothing receipt-derived')
+      'the request is the LANE profile plus the executable runtime allowance — nothing receipt-derived')
   })
 
   test('ADM-178 (R3c NEGATIVE) — `deny` wins before any receipt, and a revoked Member/binder cannot spend an already-consumed grant', async (t) => {
@@ -10605,4 +10614,14 @@ assert.equal(
   false,
   'R139 made team.admitInitialWork a WORK_DELIVERY handover: the sentence must never call it refused again',
 )
+})
+
+test('web_search uses the per-tool network decision without recording queries as URLs', () => {
+  const args = { queries: ['private'] }
+  assert.equal(call('web_search', args).code, 'NETWORK_DENY')
+  assert.equal(call('web_search', args, binding({ network: 'allow' })).kind, 'allow')
+  const policy = binding({ network: 'allow', perTool: { web_search: { network: 'deny' } } })
+  assert.equal(call('web_search', args, policy).code, 'NETWORK_DENY')
+  assert.equal(call('web_fetch', { url: 'https://example.org/' }, policy).kind, 'allow')
+  assert.equal(call('mcp__p5t5mini__ping', {}, policy).kind, 'allow')
 })

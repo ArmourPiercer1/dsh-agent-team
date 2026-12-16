@@ -28,17 +28,21 @@ import { COMPATIBILITY_STATUS } from '../../domain/compatibility/src/index.js'
 import type { CompatibilityResult } from '../../domain/compatibility/src/index.js'
 import { TOOL_DENY_REFUSAL_CODES, TOOL_DENY_REASONS } from '../src/plugin/vnext/tool-deny-admission.mjs'
 import {
+  observeAgentDenyableSurface,
   observeDeclaredDenyableSurfaces,
 } from '../src/plugin/vnext/tool-deny-surface.mjs'
 import { Context as FreshContext } from '@deepseek-ai/cordis'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { mountHostToolExecutor } from '../src/plugin/vnext/tool-executor-mount.mjs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { hostSystemPromptPlugin } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { createScope, scopeOf } from '@deepseek-ai/dsh-scope'
 import { applyBuiltInToolDeny } from '../../tools/src/index.js'
 import { computeMcpFaceDenyNames, sameMcpFaceDenySet } from '../src/plugin/vnext/mcp-face-lane.mjs'
-import { observeAgentDenyableSurface } from '../src/plugin/vnext/tool-deny-surface.mjs'
 import { MCP_RESOURCE_COMPANION_TOOL_NAMES, isMcpAsyncSurfaceName, toolSurfaceNames } from '../src/plugin/vnext/tool-surface.mjs'
 
+const SystemPrompt = await hostSystemPromptPlugin(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'))
 const ROOT = 'session-issue823'
 
 /** A minimal parsed blueprint carrying a selective leader deny list. */
@@ -226,6 +230,7 @@ const freshWorld = await (async () => {
   const ctx = new FreshContext()
   await ctx.plugin(SystemPrompt as Parameters<typeof ctx.plugin>[0], {})
   await ctx.plugin(ToolRuntime as Parameters<typeof ctx.plugin>[0], {})
+  await mountHostToolExecutor({ scope: ctx, tools: ctx.get('tools') as object })
   ctx.tools.register(freshTool('global_echo') as never)
   let rootKey: unknown
   let memberKey: unknown
@@ -340,6 +345,7 @@ const face = await (async () => {
   const ctx = new FreshContext()
   await ctx.plugin(SystemPrompt as Parameters<typeof ctx.plugin>[0], {})
   await ctx.plugin(ToolRuntime as Parameters<typeof ctx.plugin>[0], {})
+  await mountHostToolExecutor({ scope: ctx, tools: ctx.get('tools') as object })
   const out: Record<string, unknown> = {}
   await ctx.plugin((Object.assign((inner: FreshContext) => {
     inner.tools.register(faceTool('global_echo') as never)

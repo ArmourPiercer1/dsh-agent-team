@@ -1,5 +1,5 @@
 /**
- * `team_shell_task` — the model-visible entry of the one-shot per-call PTY lane
+ * `team_shell_ask` — the model-visible entry of the one-shot per-call PTY lane
  * (2026-12-11).
  *
  * WHAT THIS SUITE PINS (tool layer only — the registry and the governed PTY
@@ -96,8 +96,8 @@ function build(
     },
     ...(shellTask === undefined ? {} : { shellTask }),
   })
-  const tool = set.tools.find((candidate) => candidate.name === 'team_shell_task')
-  if (tool === undefined) throw new Error('team_shell_task is not registered')
+  const tool = set.tools.find((candidate) => candidate.name === 'team_shell_ask')
+  if (tool === undefined) throw new Error('team_shell_ask is not registered')
   return {
     run: async (args) => await tool.execute(args, { callId: 'call-1', name: '', arguments: {}, agent: { id: 'session-x' } }),
   }
@@ -121,10 +121,11 @@ const FINGERPRINT_OF_ECHO_X = shellTaskFingerprint({
   timeoutMs: null,
 })
 
-describe('team_shell_task — the one-shot per-call shell task entry', () => {
+describe('team_shell_ask — the one-shot per-call shell task entry', () => {
   it('registers exactly ONCE in the closed team tool set', () => {
     const set = createTeamTools({} as never)
-    expect(set.tools.filter((tool) => tool.name === 'team_shell_task')).toHaveLength(1)
+    expect(set.tools.filter((tool) => tool.name === 'team_shell_ask')).toHaveLength(1)
+    expect(set.tools.map(tool => tool.name)).not.toContain('team_shell_task')
   })
 
   it('rejects typed when the host has no shell-task hub (zero effect)', async () => {
@@ -202,7 +203,7 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
               subject: { kind: 'instance', instanceId: MEMBER },
               targetInstanceId: MEMBER,
               actionName: 'write-once-browser-target',
-              toolName: 'team_shell_task',
+              toolName: 'team_shell_ask',
               correlation: 'ask-42',
               operationFingerprint: FINGERPRINT_OF_ECHO_X,
             },
@@ -231,7 +232,7 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
     })
     expect(captured.calls[0]?.args['approvalScope']).toEqual({
       actionName: 'write-once-browser-target',
-      toolName: 'team_shell_task',
+      toolName: 'team_shell_ask',
       operationFingerprint: FINGERPRINT_OF_ECHO_X,
     })
   })
@@ -346,7 +347,7 @@ describe('team_shell_task — the one-shot per-call shell task entry', () => {
 // it allowed, and spend it on a different locator / command / timeout. The tool
 // closes both halves itself, before the port is touched.
 
-describe('team_shell_task · the one-shot allow is fingerprint-bound', () => {
+describe('team_shell_ask · the one-shot allow is fingerprint-bound', () => {
   it('refuses a durable allow that carries no fingerprint (unbound)', async () => {
     const captured: Captured = { calls: [] }
     const world = build({ kind: 'instance', instanceId: MEMBER }, fakePort(captured), {

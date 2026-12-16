@@ -1128,6 +1128,11 @@ const cScenario = await (async () => {
 // ---------------------------------------------------------------------------
 
 const dScenario = await (async () => {
+  // rc.1 uses synced config references, even for an unavailable home.
+  const projected = makeMount({ config: { dshHome: { get: () => undefined } } })
+  applyTeamMount(projected.ctx, { config: projected.config, components: projected.components })
+  const synced = makeMount({ config: { dshHome: { get: () => '  /dsh-home  ' } } })
+  applyTeamMount(synced.ctx, { config: synced.config, components: synced.components })
   const d1 = makeMount()
   applyTeamMount(d1.ctx, { components: d1.components })
   const d1Face = viewFaceOf(d1, 't1')
@@ -1135,6 +1140,8 @@ const dScenario = await (async () => {
   applyTeamMount(d2.ctx, { config: d2.config, components: d2.components })
   const d2Face = viewFaceOf(d2, 't1')
   return {
+    syncedLegacy: viewFaceOf(synced, 't1').legacyInspect,
+    projectedLegacy: viewFaceOf(projected, 't1').legacyInspect,
     d1HasLegacy: d1Face.legacyInspect !== undefined,
     d2HasLegacy: d2Face.legacyInspect !== undefined,
     d1InjectKeys: d1.injects.map((e) => e.key),
@@ -1990,6 +1997,10 @@ describe('P9-T9 (P9-S6) client mount — teardown (scenario C)', () => {
 })
 
 describe('P9-T9 (P9-S6) client mount — dshHome variants (scenario D)', () => {
+  it('mounts when the host projects a non-string dshHome', () => {
+    expect(typeof dScenario.syncedLegacy).toBe('function')
+    expect(dScenario.projectedLegacy).toBeUndefined()
+  })
   it('absent config omits the legacyInspect face (the T8 degraded zero state)', () => {
     expect(dScenario.d1HasLegacy).toBe(false)
   })

@@ -1,53 +1,10 @@
-/**
- * Alpha.5 NATIVE-PRESERVATION (2026-11-11) — the governed PERSISTENT PTY face.
- *
- * WHY THIS EXISTS. PD-13's confined terminal face (`terminal.ts`) is NOT a PTY:
- * every command is a fresh confined child, so `cd`/`export` do not survive a
- * call, and the product's `bash` had to be a Team-owned ToolDefinition that
- * re-implemented the model-visible tool. A5-NATIVE-01/02 forbid that. The
- * native path (`@deepseek-ai/dsh-tool-bash-persistent` → `ctx.terminals` →
- * `@deepseek-ai/dsh-terminal-bash` → a real `/dev/pts/N`) already exists and
- * already keeps state; what it lacks is a Member ceiling. This module supplies
- * exactly that missing half and nothing else:
- *
- *  - the ToolDefinition is untouched (this module registers no tool);
- *  - the PTY mechanics are untouched (it mounts the PINNED `terminal-bash`
- *    backend through its own public `apply`, and the pinned
- *    `TerminalSessionService`);
- *  - the ceiling enters where the pinned backend already reads it:
- *    `sandboxPolicy.resolve({ session })` → `sandbox.confine(argv, policy)`,
- *    the exact seam `DELTA-POC-AFTER-B2R.md` §0 measured (write inside the
- *    root succeeded, outside failed) and `A5SF-PTY-CONTRACT` pinned.
- *
- * WHAT IT ENFORCES AT EVERY CALL BOUNDARY:
- *  1. EXACT identity: the owner's session id must equal the Member session this
- *     face was installed for. No `includes`, no prefix, no label — a missing or
- *     different identity is a typed refusal BEFORE any PTY is created.
- *  2. The Member ceiling: the resolved `SandboxExecutionPolicy` is the member's
- *     write root, never wider. `danger-full-access` is clamped to at most
- *     `workspace-write`; a Member ceiling can narrow a session mode but never
- *     widen it (subset law).
- *  3. Policy generations: every session records the revision it was opened
- *     under; a send in a session whose revision is no longer current is a typed
- *     `PTY_POLICY_STALE` refusal and the session is killed, so no stale
- *     permission domain keeps working. Disposal kills every session this face
- *     opened.
- *  4. Fail closed: no ceiling, no writable root, no enforcement provider or no
- *     bound session identity is a typed refusal — never the inherited host PTY.
- *
- * WHAT IT DOES NOT DO (stated so the record cannot be read as more):
- *  - it claims no READ axis. The OS profile is the boundary for what a command
- *    reads; bwrap masks are not a complete read allowlist (IOAXIS finding,
- *    `DELTA-POC-AFTER-B2R.md` §4). Lexical read admission is PD-13's face and
- *    is NOT preserved on this path (a PTY cannot ride it);
- *  - it claims no network isolation beyond what the deployment's `sandbox`
- *    provider actually enforces;
- *  - it does not parse the command body; the argv it confines is the shell.
- *
- * CORE PATCH BUDGET = 0: the pinned host tree is imported, never modified.
- *
- * @module @dsh-agent-team/runtime/team-services/terminal-pty
+/** Native persistent Bash using a Team-owned process domain per session.
+ * The host owns terminal IO. Only the trusted spawn adapter installs the
+ * effective read/write/network policy. No user command text is parsed here.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { createTerminalStopChannel, finishPtyStartup, observePtyStartup, preparePtyCommand, ptyNamespace, reuseHostPidNamespace } from './pty-launch.js';
+import { currentToolName, currentToolPolicy } from './tool-execution.js';
 import { basename, isAbsolute, resolve as resolvePath } from 'node:path';
 import { TerminalSessionService } from '@deepseek-ai/dsh-terminal';
 import { Config as BashTerminalConfig, apply as applyBashTerminalBackend } from '@deepseek-ai/dsh-terminal-bash';
@@ -117,21 +74,11 @@ function absoluteRoots(locators) {
     return roots;
 }
 /**
- * Intersect the deployment's resolved policy with the Member ceiling.
- *
- * The result is the policy the pinned backend will hand to `sandbox.confine`.
- * It is ALWAYS a narrowing of `base`:
- *  - mode: `min(base.mode, ceiling.mode)`; the ceiling's mode is at most
- *    `workspace-write` (a realm never grants `danger-full-access`), and
- *    `read-only` stays `read-only`;
- *  - workspaceRoot: the DEEPEST declared ceiling write root that contains the
- *    session cwd, so the OS binding covers the shell's own directory. A cwd
- *    outside every declared root leaves no writable root → `read-only` (the
- *    shell still starts, it just cannot write).
- *
+ * Legacy display summary of the writable root containing cwd. The full OS
+ * policy (including read-only and write-only files) comes from preparePtyCommand.
  * @param base - the deployment's resolved policy for this session.
  * @param effective - the Member's compiled lane.
- * @returns the narrowed policy the PTY backend must confine with.
+ * @returns a conservative single-root summary.
  */
 export function narrowSandboxPolicy(base, effective) {
     const cwd = resolvePath(base.workspaceRoot);
@@ -176,7 +123,8 @@ export function createGovernedPtyTerminalFace(options) {
     if (options === undefined || options === null || typeof options !== 'object') {
         throw new TypeError('createGovernedPtyTerminalFace needs its options');
     }
-    const { effective, memberIdentity, memberSessionId, policyRevision, program, backendType } = options;
+    let effective = options.effective;
+    const { memberIdentity, memberSessionId, policyRevision, program, backendType } = options;
     if (effective === undefined || effective === null || typeof effective.memberIdentity !== 'string') {
         throw new TypeError('createGovernedPtyTerminalFace needs the compiled EffectiveIo policy');
     }
@@ -211,18 +159,28 @@ export function createGovernedPtyTerminalFace(options) {
      * Member's long-lived terminal.
      */
     const taskSessions = new Set();
-    /**
-     * One-shot policy slot for the NEXT `narrowed.resolve` call. A task spawn
-     * arms it immediately before `raw.spawn`; `resolve` consumes it
-     * synchronously. JS is single-threaded, and task spawns are serialized
-     * below, so two task spawns cannot interleave their arming.
-     */
-    let pendingTaskPolicy = null;
-    let taskSpawnChain = Promise.resolve();
-    const serializeTaskSpawn = (work) => {
-        const run = taskSpawnChain.then(work, work);
-        taskSpawnChain = run.then(() => undefined, () => undefined);
-        return run;
+    const launches = new AsyncLocalStorage();
+    const stops = new Map();
+    let queue = Promise.resolve();
+    const serialize = (work) => {
+        const next = queue.then(work);
+        queue = next.then(() => undefined, () => undefined);
+        return next;
+    };
+    let generation = 0;
+    let disposed = false;
+    let blocked = false;
+    const checkOpen = (expected) => {
+        if (disposed || blocked || generation !== expected)
+            throw new PtyFaceRefusal('PTY_POLICY_STALE', 'terminal permissions changed');
+        assertRevisionCurrent();
+    };
+    const checkBash = () => {
+        if (options.toolPolicies) {
+            if (currentToolName(options.toolPolicies) !== 'bash' || currentToolPolicy(options.toolPolicies).toolBindingIdentity !== options.toolPolicies.perTool['bash']?.toolBindingIdentity) {
+                throw new PtyFaceRefusal('PTY_PROCESS_DENIED', 'only an admitted bash call may use this terminal');
+            }
+        }
     };
     const ownerSessionIdOf = (owner) => {
         const id = owner?.id;
@@ -256,49 +214,54 @@ export function createGovernedPtyTerminalFace(options) {
             // double provide. Its sessions are this Member's alone.
             const inner = ctx.isolate('terminals', Symbol(`a5sf-pty-raw:${memberIdentity}`));
             const raw = new TerminalSessionService(inner);
-            // The narrowed policy is what the pinned backend resolves per spawn.
-            const narrowed = {
-                defaultMode: options.sandboxPolicy.defaultMode,
-                workspaceRoot: options.sandboxPolicy.workspaceRoot,
-                resolve(request) {
-                    const base = options.sandboxPolicy.resolve(request);
-                    // ONE-SHOT TASK PROFILE (arm → consume). A task domain declares the
-                    // granted root as its cwd, so the single-root rule must select THAT
-                    // root: the deployment policy's workspaceRoot is overridden for this
-                    // one resolution only.
-                    const pending = pendingTaskPolicy;
-                    if (pending !== null) {
-                        pendingTaskPolicy = null;
-                        const taskBase = { ...base, workspaceRoot: pending.cwd };
-                        const taskResult = narrowSandboxPolicy(taskBase, pending.lane);
-                        if (taskResult.writeRoot === null && taskBase.mode !== 'read-only') {
-                            if (options.sandboxProvider?.() === undefined) {
-                                throw new PtyFaceRefusal('ENFORCEMENT_UNAVAILABLE', 'the granted task lane needs a writable OS root, but this deployment mounts no `sandbox` provider; refusing instead of running the task unconfined');
-                            }
-                        }
-                        return taskResult.policy;
-                    }
-                    const result = narrowSandboxPolicy(base, effective);
-                    if (result.writeRoot === null && base.mode !== 'read-only') {
-                        // A live enforcement provider is REQUIRED for a writable policy. No
-                        // provider = no claim: the pinned backend would throw a bare Error;
-                        // this face refuses first, with a code a consumer can branch on.
-                        if (options.sandboxProvider?.() === undefined) {
-                            throw new PtyFaceRefusal('ENFORCEMENT_UNAVAILABLE', 'the Member lane needs a writable OS root, but this deployment mounts no `sandbox` provider; refusing instead of running the shell unconfined');
-                        }
-                    }
-                    return result.policy;
-                },
+            const active = () => {
+                const launch = launches.getStore();
+                if (!launch)
+                    throw new PtyFaceRefusal('ENFORCEMENT_UNAVAILABLE', 'no live terminal launch');
+                return launch;
             };
-            // The facade the pinned backend binds: its OWN service reads and the base
-            // process surface. `get('sandbox')` is delegated so the pinned backend's
-            // `sandbox.confine` uses the deployment provider, exactly as shipped.
+            // Always enter the adapter, including when the host has no extra fence.
+            // A deployment restriction remains the outer boundary of this invocation.
             const backendCtx = {
                 terminals: raw,
-                sandboxPolicy: narrowed,
+                sandboxPolicy: {
+                    defaultMode: options.sandboxPolicy.defaultMode,
+                    workspaceRoot: options.sandboxPolicy.workspaceRoot,
+                    resolve(request) {
+                        const base = options.sandboxPolicy.resolve(request);
+                        return { ...base, mode: base.mode === 'danger-full-access' ? 'workspace-write' : base.mode, deployment: base };
+                    },
+                },
                 sessionProjections: ctx.get('sessionProjections'),
-                subprocess: options.baseSubprocess,
-                get: (name) => (name === 'sandbox' ? options.sandboxProvider?.() : ctx.get(name)),
+                subprocess: {
+                    async spawnTerminal(spec) {
+                        const launch = active();
+                        const terminal = await options.baseSubprocess.spawnTerminal(spec);
+                        launch.diagnostic = observePtyStartup(terminal.output);
+                        launch.exited = terminal.done.then(result => { launch.exitCode = result.exitCode; }, () => undefined);
+                        return terminal;
+                    },
+                },
+                get: (name) => name !== 'sandbox' ? ctx.get(name) : {
+                    async confine(argv, policy, signal) {
+                        const launch = active();
+                        const { lane, cwd, stopSocket } = launch;
+                        const host = policy.deployment;
+                        launch.helper = await ptyNamespace();
+                        const confined = preparePtyCommand(argv, cwd, lane, options.sandboxBackend ?? 'landlock', host, stopSocket, launch.helper);
+                        if (host.mode === 'danger-full-access')
+                            return { argv: confined };
+                        const sandbox = options.sandboxProvider?.();
+                        if (!sandbox)
+                            throw new PtyFaceRefusal('ENFORCEMENT_UNAVAILABLE', 'deployment sandbox is absent');
+                        const wrapped = await sandbox.confine(confined, host, signal);
+                        const shared = reuseHostPidNamespace(wrapped.argv, confined, launch.helper);
+                        if (!shared)
+                            return wrapped;
+                        launch.helper = 'host-bwrap';
+                        return { ...wrapped, argv: shared };
+                    },
+                },
             };
             try {
                 // The pinned module's OWN config schema fills every default (rows,
@@ -322,12 +285,15 @@ export function createGovernedPtyTerminalFace(options) {
              * `deny` wins here, before any receipt is read. `ask` requires an
              * approved-ask receipt covering THIS execution; `allow` is the pre-round
              * behaviour. The receipt returns no policy: the OS profile is still
-             * `narrowSandboxPolicy(base, lane)`, so an approval can never widen it.
+             * compiled separately for the actual launch.
              */
             const assertProcessAuthority = () => {
                 const processAuthority = options.processAuthority;
-                if (processAuthority === undefined)
+                if (processAuthority === undefined) {
+                    if (options.toolPolicies)
+                        throw new PtyFaceRefusal('PTY_PROCESS_DENIED', 'no declared bash authorization');
                     return;
+                }
                 if (processAuthority.authorization === 'deny') {
                     throw new PtyFaceRefusal('PTY_PROCESS_DENIED', `the compiled process authorization for this Member's shell is 'deny'; no approval can turn a deny into a spawn`);
                 }
@@ -345,7 +311,124 @@ export function createGovernedPtyTerminalFace(options) {
                     }
                 }
             };
+            let warm;
+            const open = async (owner, request, lane, task, epoch, signal) => {
+                checkOpen(epoch);
+                expectBoundOwner(owner);
+                if (request.type !== backendType)
+                    throw new PtyFaceRefusal('PTY_BACKEND_UNAVAILABLE', 'unregistered terminal backend');
+                const base = options.sandboxPolicy.resolve({ session: owner.session });
+                const cwd = resolvePath(request.cwd ?? base.workspaceRoot);
+                const control = await createTerminalStopChannel();
+                const launch = { cwd, lane, stopSocket: control.name };
+                let opened;
+                try {
+                    checkOpen(epoch);
+                    opened = await launches.run(launch, () => raw.spawn(owner, request, signal));
+                }
+                catch (error) {
+                    finishPtyStartup(launch, signal?.aborted ? undefined : error, control.connected());
+                    await control.stop();
+                    throw error;
+                }
+                finishPtyStartup(launch);
+                stops.set(opened.sessionId, async () => {
+                    await control.stop();
+                    // Socket EOF precedes kernel PID-namespace teardown. Wait for the
+                    // public host process handle too, before graceful DSH cleanup can
+                    // signal individual descendants of a still-live command list.
+                    if (launch.exited) {
+                        const exited = launch.exited;
+                        await new Promise((resolve, reject) => {
+                            const timer = setTimeout(() => reject(new PtyFaceRefusal('PTY_POLICY_STALE', 'terminal exit unconfirmed')), 2000);
+                            void exited.then(() => { clearTimeout(timer); resolve(); });
+                        });
+                    }
+                });
+                admitted.add(owner);
+                const { policy, writeRoot } = narrowSandboxPolicy({ ...base, workspaceRoot: cwd }, lane);
+                domains.set(opened.sessionId, { policyRevision, writeRoot: writeRoot ?? cwd, mode: policy.mode, createdAt: Date.now() });
+                if (task)
+                    taskSessions.add(opened.sessionId);
+                try {
+                    checkOpen(epoch);
+                    if (!control.connected())
+                        throw new PtyFaceRefusal('ENFORCEMENT_UNAVAILABLE', 'PTY supervisor did not connect');
+                    return opened;
+                }
+                catch (error) {
+                    await close(owner, opened.sessionId, 'permission changed during terminal startup');
+                    throw error;
+                }
+            };
+            const close = async (owner, id, reason) => {
+                if (!domains.has(id))
+                    return false;
+                await stops.get(id)?.();
+                await raw.kill(owner, id, reason);
+                stops.delete(id);
+                domains.delete(id);
+                taskSessions.delete(id);
+                submitted.delete(id);
+                if (warm?.opened.sessionId === id)
+                    warm = undefined;
+                return true;
+            };
+            const drain = async () => {
+                // Begin stopping every session before awaiting any individual close.
+                const closing = [...admitted].flatMap(agent => raw.list(agent).map(snapshot => close(agent, snapshot.sessionId, 'terminal domain retired')));
+                await Promise.allSettled(closing);
+                if (domains.size)
+                    throw new PtyFaceRefusal('PTY_POLICY_STALE', 'old terminal cleanup unconfirmed');
+                admitted.clear();
+                warm = undefined;
+            };
+            const startResident = async (owner, epoch) => {
+                if (options.processAuthority?.authorization !== 'allow' || warm)
+                    return;
+                const cwd = owner.session.header.cwd;
+                warm = { owner, opened: await open(owner, { type: backendType, ...(cwd ? { cwd } : {}) }, effective, false, epoch) };
+            };
+            const submitted = new Set();
+            const checkTask = () => {
+                if (options.toolPolicies && currentToolName(options.toolPolicies) !== 'team_shell_ask') {
+                    throw new PtyFaceRefusal('PTY_PROCESS_DENIED', 'a task requires an admitted team_shell_ask call');
+                }
+            };
             const surface = {
+                taskPolicy() {
+                    checkTask();
+                    assertProcessAuthority();
+                    checkOpen(generation);
+                    return { generation, effective };
+                },
+                startResident(owner) {
+                    const epoch = generation;
+                    return serialize(() => startResident(owner, epoch));
+                },
+                rotate(owner, refresh) {
+                    blocked = true;
+                    const epoch = ++generation;
+                    return serialize(async () => {
+                        await drain();
+                        if (disposed || epoch !== generation)
+                            return;
+                        const next = await refresh();
+                        if (disposed || epoch !== generation)
+                            return;
+                        if (next.memberIdentity !== memberIdentity)
+                            throw new PtyFaceRefusal('PTY_OWNER_MISMATCH', 'changed owner');
+                        effective = next;
+                        blocked = false;
+                        try {
+                            await startResident(owner, epoch);
+                        }
+                        catch (error) {
+                            blocked = true;
+                            throw error;
+                        }
+                    });
+                },
                 /**
                  * The ADOPTION MARKER. Route C selects the pinned native `bash`
                  * definition only for a face that carries it, so a PD-13-style confined
@@ -365,21 +448,19 @@ export function createGovernedPtyTerminalFace(options) {
                     expectBoundOwner(owner);
                     assertRevisionCurrent();
                     assertProcessAuthority();
-                    admitted.add(owner);
-                    const result = await raw.spawn(owner, request, signal);
-                    const base = options.sandboxPolicy.resolve({ session: owner?.session });
-                    const { policy, writeRoot, reason } = narrowSandboxPolicy(base, effective);
-                    domains.set(result.sessionId, {
-                        policyRevision,
-                        writeRoot: writeRoot ?? policy.workspaceRoot,
-                        mode: policy.mode,
-                        createdAt: Date.now(),
+                    checkBash();
+                    const epoch = generation;
+                    return serialize(async () => {
+                        signal?.throwIfAborted();
+                        checkOpen(epoch);
+                        if (warm && warm.owner === owner && request.type === backendType && request.name === undefined &&
+                            (!request.cwd || request.cwd === owner.session.header.cwd)) {
+                            const ready = warm.opened;
+                            warm = undefined;
+                            return ready;
+                        }
+                        return open(owner, request, effective, false, epoch, signal);
                     });
-                    // The mode/root the PTY actually runs under rides the spawn result's
-                    // own `motd`-adjacent path: nothing model-visible is added, the fact
-                    // is recorded here for the receipt.
-                    void reason;
-                    return result;
                 },
                 /**
                  * Open a SEPARATE PTY domain for ONE approved tool payload. Same owner,
@@ -392,6 +473,9 @@ export function createGovernedPtyTerminalFace(options) {
                     expectBoundOwner(owner);
                     assertRevisionCurrent();
                     assertProcessAuthority();
+                    checkTask();
+                    if (request?.generation !== undefined)
+                        checkOpen(request.generation);
                     if (request === null || typeof request !== 'object' || typeof request.type !== 'string' || request.type === '') {
                         throw new PtyFaceRefusal('PTY_OWNER_UNBOUND', 'a task domain needs the backend type it runs');
                     }
@@ -401,43 +485,41 @@ export function createGovernedPtyTerminalFace(options) {
                     if (lane === null || typeof lane !== 'object' || lane.memberIdentity !== memberIdentity) {
                         throw new PtyFaceRefusal('PTY_OWNER_MISMATCH', `the task lane belongs to '${String(lane?.memberIdentity)}', not '${memberIdentity}'`);
                     }
-                    const taskLane = { memberIdentity, read: lane.read, write: lane.write };
-                    const cwd = resolvePath(request.cwd);
-                    // Resolve the deployment half BEFORE the one-shot slot is armed so its
-                    // own `resolve` call can never observe a pending task profile.
-                    const base = options.sandboxPolicy.resolve({ session: owner?.session });
-                    return await serializeTaskSpawn(async () => {
-                        admitted.add(owner);
-                        pendingTaskPolicy = { cwd, lane: taskLane };
-                        let result;
-                        try {
-                            result = await raw.spawn(owner, request, undefined);
-                        }
-                        finally {
-                            // Consumed by `resolve` during the backend's synchronous spawn
-                            // prologue; a backend that never resolved leaves no armed slot.
-                            pendingTaskPolicy = null;
-                        }
-                        const taskBase = { ...base, workspaceRoot: cwd };
-                        const { policy, writeRoot } = narrowSandboxPolicy(taskBase, taskLane);
-                        domains.set(result.sessionId, {
-                            policyRevision,
-                            writeRoot: writeRoot ?? policy.workspaceRoot,
-                            mode: policy.mode,
-                            createdAt: Date.now(),
-                        });
-                        taskSessions.add(result.sessionId);
-                        return { sessionId: result.sessionId, writeRoot, mode: policy.mode };
-                    });
+                    const taskLane = {
+                        ...effective, read: lane.read, write: lane.write,
+                        ...(request.approvedTarget && { approvedTarget: request.approvedTarget }),
+                    };
+                    const epoch = generation;
+                    const base = options.sandboxPolicy.resolve({ session: owner.session });
+                    const result = await serialize(() => open(owner, request, taskLane, true, epoch));
+                    const target = request.writeTarget;
+                    if (target && base.mode !== 'read-only' && taskLane.write.allow.includes(target)) {
+                        return { sessionId: result.sessionId, writeRoot: target, mode: 'workspace-write' };
+                    }
+                    const { policy, writeRoot } = narrowSandboxPolicy({ ...base, workspaceRoot: request.cwd }, taskLane);
+                    return { sessionId: result.sessionId, writeRoot, mode: policy.mode };
                 },
                 hasOwnerActivity: (owner) => raw.hasOwnerActivity(owner),
                 startSend(owner, id, request) {
                     expectBoundOwner(owner);
+                    if (!taskSessions.has(id))
+                        checkBash();
+                    else {
+                        const input = request;
+                        if (input.submit || input.text !== '') {
+                            checkTask();
+                            if (submitted.has(id))
+                                throw new PtyFaceRefusal('PTY_PROCESS_DENIED', 'task command already submitted');
+                            submitted.add(id);
+                        }
+                    }
+                    if (blocked || disposed || !domains.has(id))
+                        throw new PtyFaceRefusal('PTY_POLICY_STALE', 'terminal retired');
                     const domain = domains.get(id);
                     if (domain !== undefined && domain.policyRevision !== currentRevision()) {
                         // 旧代 PTY: kill the old permission domain and refuse the command.
-                        domains.delete(id);
-                        void raw.kill(owner, id, 'policy revision changed').catch(() => undefined);
+                        blocked = true;
+                        void close(owner, id, 'policy revision changed').catch(() => { blocked = true; });
                         throw new PtyFaceRefusal('PTY_POLICY_STALE', `PTY session ${JSON.stringify(id)} was opened under policy revision ${JSON.stringify(domain.policyRevision)}, which is no longer current; the session was terminated and the next call opens a fresh domain`);
                     }
                     return raw.startSend(owner, id, request);
@@ -445,8 +527,7 @@ export function createGovernedPtyTerminalFace(options) {
                 read: (owner, id, request) => raw.read(owner, id, request),
                 signal: (owner, id, signal) => raw.signal(owner, id, signal),
                 async kill(owner, id, reason) {
-                    domains.delete(id);
-                    return await raw.kill(owner, id, reason);
+                    return close(owner, id, reason ?? 'terminal closed');
                 },
                 /**
                  * Close ONE task session (never the resident shell). Returns `false`
@@ -456,8 +537,7 @@ export function createGovernedPtyTerminalFace(options) {
                     expectBoundOwner(owner);
                     if (!taskSessions.has(id))
                         return false;
-                    domains.delete(id);
-                    return await raw.kill(owner, id, reason);
+                    return close(owner, id, reason ?? 'terminal closed');
                 },
                 /** True iff this face opened `id` through {@link surface.spawnTaskDomain}. */
                 isTaskSession: (id) => taskSessions.has(id),
@@ -466,15 +546,9 @@ export function createGovernedPtyTerminalFace(options) {
                 list: (owner) => raw.list(owner),
                 /** Teardown of every session this face opened (the realm's disposal path). */
                 async disposeAll() {
-                    domains.clear();
-                    taskSessions.clear();
-                    pendingTaskPolicy = null;
-                    for (const agent of admitted) {
-                        for (const snapshot of raw.list(agent)) {
-                            await raw.kill(agent, snapshot.sessionId, 'governed PTY face disposed').catch(() => false);
-                        }
-                    }
-                    admitted.clear();
+                    disposed = true;
+                    ++generation;
+                    await serialize(drain);
                 },
             };
             const host = ctx;
