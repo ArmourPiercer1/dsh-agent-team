@@ -18,12 +18,12 @@ bash docs/trial/install-trial-profile.sh
 node "$cli" --profile web --dump-config | grep dsh-agent-team/host
 ```
 
-离线试用时可用本地 `dsh-agent-team-0.3.3.tgz` 的绝对路径替换 GitHub 来源。继续按 §5 配置模型和启动 Web，
+离线试用时可用本地 `dsh-agent-team-0.3.4.tgz` 的绝对路径替换 GitHub 来源。继续按 §5 配置模型和启动 Web，
 将命令里的 `pnpm dsh` 换成 `node "$cli"`，保留同一个 `DSH_HOME`。试用结束后回到原来的独立实例即可。
 受治成员沿用随包预设。`team-standard` 仍按宿主可用性加载 Office 工具，未自动引入新宿主的文档工具。
 本版兼容 rc.1 浏览器的同步配置引用。更新后请刷新已打开的页面。
 成员用 `read` 读取自己产生的大结果，路径取自工具回执。
-需要脚本处理时，可在获准写入的目录另存所需内容。终端没有新增宿主临时目录权限。
+原生 `read` 的单行长度与分页限制仍适用，终端没有新增宿主临时目录权限。
 进度写入回执的 `row` 仅含 `subject`、`progress`、`sequence` 和 `requestToken`，完整记录保存在台账中。
 
 需要 Bearer 认证时，在受信的 Team 宿主行中配置服务器。蓝图的

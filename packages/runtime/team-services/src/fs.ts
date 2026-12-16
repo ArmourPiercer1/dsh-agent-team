@@ -50,10 +50,11 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { locatorWithinRuleSet } from '../../member-io-policy/src/path-rules.js'
+import { laneCoversDeny, locatorWithinRuleSet } from '../../member-io-policy/src/path-rules.js'
 import {
   NODE_PATH_IDENTITY_RESOLVER,
   evaluateLocatorAccess,
+  resolveTargetIdentity,
   type PathIdentityResolver,
 } from '../../member-io-policy/src/provider-capabilities.js'
 import {
@@ -222,6 +223,15 @@ export function createMemberFsGuard(
       const effective = currentToolPolicy(toolPolicies, policy)
       const [method, path] = args
       if (await verifyArtifactRead(method, path)) {
+        // An exact grant replaces ordinary allow/ask coverage only. A provider
+        // alias must still obey both the member's and the tool's explicit denies.
+        const target = await resolveTargetIdentity({ locator: path, access: 'read', resolver })
+        const denied = (locator: string) => laneCoversDeny(toolPolicies.ceiling.read, locator) ||
+          laneCoversDeny(effective.read, locator)
+        if (!target.ok || denied(path) || denied(target.value.resolved)) {
+          throw new TeamIoDenial('IO_READ_DENIED', 'artifact target is unresolved or explicitly denied',
+            { memberIdentity: policy.memberIdentity, method, target: path })
+        }
         currentToolPolicy(toolPolicies, policy)
         const closed = memberAdmissionCloseOf(policy.memberIdentity)
         if (closed !== undefined) throw new LifecycleAdmissionClosedError(closed, method, path)

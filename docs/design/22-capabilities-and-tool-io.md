@@ -350,9 +350,9 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 
 设计侧对 `tools/post-execute` 的直接调用还留了一条等价义务：大结果 spill 与 post-execute 的**定义对象身份判断**必须由 Team 自己的 adapter 实现或等效补足，不能指望原生 listener 在 Definition 被替换后自动处理（`docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:104`）。
 
-### 8.4 实现状态：读回没有接线
+### 8.4 产出者通过 read 读回自己的结果
 
-授予的**产出**侧已经接管（§8.3），但"成员读回自己那份 spill"这一侧没有生产消费者：`ArtifactGrantRegistry` 由 `packages/runtime/artifact-read/index.ts:36` 导出，生产代码里没有任何读取面调用点去问这份授予（其余引用在测试：`packages/runtime/test/artifact-read-authority.test.ts:46`、`:212`、`:223`、`:234`）。这一条与实测一致：成员读不回自己被 spill 的大结果，已复现九次（`dev/agent-workflow/SESSION_ROUTER_LOG.md:14114`）。**这是设计要求存在、读回代码未接线的空白——`【实现空白】`，逐条审计见 41。**
+2026-12-16 修复 #910。成员的原生 `read` 只对原始路径完全匹配的本人授予放行。每次取数时重新核对文件身份、版本、生命周期和真实路径的显式拒绝规则。实现见 `packages/runtime/src/plugin/vnext/admission.ts:556`、`packages/runtime/team-services/src/fs.ts:222`。此前只有授予生产者，读回链路缺失，历史复现见 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14114`。
 
 ## 9 证据边界
 

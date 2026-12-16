@@ -325,10 +325,10 @@ describe('TeamAwareLocalSpillStore (strict-read core-spill C)', () => {
   it('#910: only the producing read invocation can consume the exact durable MCP spill', async () => {
     const world = makeStoreWorld()
     bindMember(world, 'session-1')
-    const input = saveInput('session-1', { kind: 'tool', toolName: 'mcp__bench__open', callId: 'm1', label: 'raw' })
+    const input = saveInput('session-1', { kind: 'tool', toolName: 'mcp__u6plain__ping', callId: 'm1', label: 'raw' })
     const content = 'x'.repeat(7349408)
     const { locator } = await storeOf(world).saveText({ ...input, content })
-    const lane = { mode: 'restricted' as const, allow: ['/work'], deny: [] as string[], ask: [] }
+    const lane = { mode: 'restricted' as const, allow: ['/work'], deny: ['/denied'], ask: [] }
     const ceiling = { memberIdentity: MEMBER, templateId: 'worker', instanceGeneration: 1,
       revision: 'r', read: lane, write: lane, network: { access: 'deny' as const } }
     const binding = { ...ceiling, agentId: MEMBER, instanceId: MEMBER, sessionId: 'session-1',
@@ -343,10 +343,21 @@ describe('TeamAwareLocalSpillStore (strict-read core-spill C)', () => {
     expect(decide('read', locator, { ...binding, read: { ...lane, deny: [locator] } }).kind).toBe('deny')
     expect(decide('write', locator).kind).toBe('deny')
     expect(decide('read_image', locator).kind).toBe('deny')
-    const guard = createMemberFsGuard(ceiling, undefined, undefined, { ceiling, instanceGeneration: 1, perTool: {} })
+    const policies = { ceiling, instanceGeneration: 1, perTool: {} }
+    const guard = createMemberFsGuard(ceiling, undefined, undefined, policies)
+    const alias = createMemberFsGuard(ceiling, {
+      lstat: async () => ({ isSymbolicLink: () => true, isFile: () => false, isDirectory: () => false }),
+      realpath: async () => '/denied/large.txt',
+    }, undefined, policies)
+    const fault = createMemberFsGuard(ceiling, {
+      lstat: async () => { throw new Error('resolver failure') },
+      realpath: async () => locator,
+    }, undefined, policies)
     const execution = bindToolExecution(createInvocationBinder(), binding, 'read', 'read-1', true, () => binding,
       decision.kind === 'allow' ? decision.artifactLocator : undefined)
     await runWithToolExecution(execution, async () => {
+      await expect(alias('readText', locator)).rejects.toThrow()
+      await expect(fault('readText', locator)).rejects.toThrow()
       await guard('streamText', locator)
       expect(readFileSync(locator, 'utf8')).toBe(content)
       await expect(guard('readText', locator + '.other')).rejects.toThrow()
