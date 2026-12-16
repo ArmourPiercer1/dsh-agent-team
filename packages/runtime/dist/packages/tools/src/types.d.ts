@@ -166,7 +166,8 @@ export type TeamToolsResult = {
     readonly status: 'progress-recorded';
     readonly rootSessionId: string;
     readonly instanceId: string;
-    readonly row: ActivityFactRow;
+    /** Committed scalar receipt. Storage metadata stays in the activity ledger. */
+    readonly row: Pick<ActivityFactRow, 'subject' | 'sequence' | 'progress' | 'requestToken'>;
 } | {
     readonly status: 'control-requested';
     readonly request: ControlRequestRecord;

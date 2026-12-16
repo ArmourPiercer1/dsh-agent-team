@@ -81,6 +81,7 @@ export async function installMemberExecution ({
   agentCtx,
   realm,
   compiledAnswer,
+  artifactReader,
   resolveCompiledAnswer,
   config,
   sessionId,
@@ -119,6 +120,7 @@ export async function installMemberExecution ({
     }
     const buildBinding = (answer) => bindingFromCompiledMember({
       member: answer.members?.[0],
+      artifactReader,
       ...(answer.bindings === undefined ? {} : { bindings: answer.bindings }),
       // THE EXECUTOR READINESS the compiled answer itself answers: a process-class tool declared on
       // `confined-subprocess` is admitted only while this realm still carries the confined face.

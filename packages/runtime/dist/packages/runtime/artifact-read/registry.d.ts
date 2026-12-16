@@ -34,6 +34,8 @@ export declare class ArtifactGrantRegistry {
      * @param grant - the grant to install.
      */
     install(identityKey: string, grant: ArtifactReadGrant): void;
+    /** Synchronous admission hint only. Never substitute for read-time verification. */
+    hasLocator(identityKey: string, locator: string): boolean;
     /**
      * Every candidate grant of one member identity.
      * @param identityKey - the canonical composite identity key.

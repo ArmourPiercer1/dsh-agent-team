@@ -782,7 +782,10 @@ function reportProgressSpec() {
                 ...(correlation !== undefined ? { correlation } : {}),
             };
             const recorded = async () => {
-                const row = await ledger.recordProgress({ ...base, sequence: nextSequence() });
+                // Form the receipt from validated primitives before committing. Never expose
+                // the provider's row (or touch its properties after the durable write).
+                const row = { subject, sequence: nextSequence(), progress, requestToken: ctx.requestToken };
+                await ledger.recordProgress({ ...base, sequence: row.sequence });
                 return {
                     status: 'progress-recorded',
                     rootSessionId: ctx.rootSessionId,

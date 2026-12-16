@@ -1,19 +1,6 @@
-/**
- * multi-mcp Task A (contract 00-contract.md I1) — the single canonical
- * MCP-supply read path + the fail-closed row-config validation of the
- * 0..N `mcpServers` input (C1), the unique-name identity (C2), and the
- * legacy single `mcpServer` value that remains accepted during this alpha
- * (C7).
- *
- * Pure module: no I/O, no `node:` builtins — the row `config` is plain
- * JSON and the validation is a pure function over it. The caller
- * (`host.ts` `validateTeamPluginConfig`) consumes the returned detail and
- * keeps the single error envelope
- * `TeamPluginError(TEAM_PLUGIN_CONFIG_INVALID, 'dsh-agent-team row
- * config: <detail>')`.
- * @module @dsh-agent-team/runtime/plugin/mcp-supply
- */
 import type { TeamPluginConfig, TeamPluginMcpServer } from './types.js';
+/** Load only for an admitted server. Do not expose file names or contents in mount failures. */
+export declare function mcpRequestHeaders(server: TeamPluginMcpServer): Promise<Record<string, string>>;
 /**
  * 唯一 canonical 读取路径（C1/C7）。语义：
  *  - `mcpServers` present（!== undefined）→ 原样返回（调用方已验证）；

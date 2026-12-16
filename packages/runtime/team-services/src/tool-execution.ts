@@ -19,6 +19,7 @@ interface Lanes {
 }
 
 interface Binding extends Lanes {
+  readonly artifactReader?: { verify(locator: string): Promise<boolean> }
   readonly owner: string
   readonly instanceId?: string
   readonly agentId: string
@@ -30,6 +31,7 @@ interface Binding extends Lanes {
 }
 
 interface Execution {
+  readonly artifactLocator?: string
   readonly name: string
   readonly binding: Binding
   readonly lanes: Lanes
@@ -48,7 +50,7 @@ const executions = new AsyncLocalStorage<Execution | undefined>()
  */
 export function bindToolExecution(
   binder: InvocationBinder, binding: Binding, name: string, callId: string,
-  canUseIo: boolean, resolve: () => Binding | undefined,
+  canUseIo: boolean, resolve: () => Binding | undefined, artifactLocator?: string,
 ): Execution | undefined {
   const declared = binding.perTool?.[name]
   const lanes = declared ?? binding
@@ -64,6 +66,7 @@ export function bindToolExecution(
   })
   if (!minted.ok) return undefined
   return {
+    ...(artifactLocator === undefined ? {} : { artifactLocator }),
     name, binding, lanes, toolBindingIdentity, callId, canUseIo, declared: declared !== undefined,
     live() {
       if (!toInvocationAuthority(minted.value, binder).ok) return false
@@ -93,6 +96,14 @@ export async function runWithToolExecution<T>(execution: Execution | undefined, 
     // ALS propagates to detached callbacks. Invalidate their copy too.
     active = false
   }
+}
+
+/** The exact path and the read invocation are inseparable. No subprocess inherits a grant. */
+export async function verifyArtifactRead(method: string, path: string): Promise<boolean> {
+  const call = executions.getStore()
+  if (call?.name !== 'read' || call.artifactLocator !== path || !call.canUseIo || !call.live() ||
+      !['readText', 'streamText', 'readBytes', 'readByteRange', 'stat'].includes(method)) return false
+  return await call.binding.artifactReader?.verify(path) === true && call.live()
 }
 
 function matchesMember(binding: Binding, ceiling: MemberPolicy, instanceGeneration: number): boolean {

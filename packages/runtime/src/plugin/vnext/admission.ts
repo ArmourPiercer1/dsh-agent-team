@@ -54,7 +54,7 @@
  */
 
 import { isAbsolute, resolve as resolvePath } from 'node:path'
-import { matchLocator } from '../../../member-io-policy/src/path-rules.js'
+import { laneCoversDeny, matchLocator } from '../../../member-io-policy/src/path-rules.js'
 import type { PathRuleSet } from '../../../member-io-policy/src/types.js'
 // The ONE closed vocabulary for the capabilities with no member I/O axis (round 55, C stage). The
 // PTC entry is the same string the host-surface refusal point records, so a `run_code` call and a
@@ -224,6 +224,7 @@ const DEFAULTED_LOCATORS: Readonly<Record<string, 'workspaceRoot'>> = Object.fre
 })
 
 export interface Binding {
+  readonly artifactReader?: { candidate(locator: string): boolean }
   /** The runtime Agent this binding is for. The object itself is the key; never a session id. */
   readonly agentId: string
   /**
@@ -315,7 +316,7 @@ export type AdmissionRefusalCode =
 export type AdmissionDenialCode = 'LANE_DENY' | 'NETWORK_DENY' | AdmissionRefusalCode
 
 export type Admission =
-  | { readonly kind: 'allow' }
+  | { readonly kind: 'allow'; readonly artifactLocator?: string }
   | { readonly kind: 'ask'; readonly reason: string }
   | { readonly kind: 'deny'; readonly code: AdmissionDenialCode; readonly reason: string }
 
@@ -552,6 +553,15 @@ export function admit (input: {
   }
   if (locator === undefined) {
     return refuse('ADMISSION_NO_LOCATOR', `tool ${JSON.stringify(toolName)} was called without a locator the ${axis} lane can be judged on`)
+  }
+  // Only an exact producer-owned locator can reach the provider outside the ordinary
+  // allow lane. Explicit denies and the live overlay still apply. The provider
+  // must verify the durable grant against fresh file identity before returning bytes.
+  if (toolName === 'read' && binding.artifactReader && locator === locatorOf(toolName, args) &&
+      (perTool === undefined || (perTool.read && perTool.authorization !== 'deny')) &&
+      !laneCoversDeny(binding.read, locator) && !laneCoversDeny(perTool?.read ?? binding.read, locator) &&
+      binding.artifactReader.candidate(locator)) {
+    return { kind: 'allow', artifactLocator: locator }
   }
   // The TOOL's compiled lane when the compiler made one, the CEILING otherwise - and "otherwise" now
   // means NO COMPILED ENTRY, not a missing field on one. A tool that HAS a compiled answer and left this

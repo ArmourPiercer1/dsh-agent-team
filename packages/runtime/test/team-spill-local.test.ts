@@ -48,6 +48,10 @@
  *
  * @module @dsh-agent-team/runtime/test/team-spill-local
  */
+import { admit } from '../src/plugin/vnext/admission.js'
+import { createMemberFsGuard } from '../team-services/src/fs.js'
+import { bindToolExecution, runWithToolExecution } from '../team-services/src/tool-execution.js'
+import { createInvocationBinder } from '../member-io-policy/src/invocation.js'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
@@ -316,6 +320,42 @@ describe('TeamAwareLocalSpillStore (strict-read core-spill C)', () => {
       target: { targetKey: `tk:${spillRef.locator}`, displayPath: spillRef.locator },
     })
     expect(verdict).toEqual({ valid: true })
+  })
+
+  it('#910: only the producing read invocation can consume the exact durable MCP spill', async () => {
+    const world = makeStoreWorld()
+    bindMember(world, 'session-1')
+    const input = saveInput('session-1', { kind: 'tool', toolName: 'mcp__bench__open', callId: 'm1', label: 'raw' })
+    const content = 'x'.repeat(7349408)
+    const { locator } = await storeOf(world).saveText({ ...input, content })
+    const lane = { mode: 'restricted' as const, allow: ['/work'], deny: [] as string[], ask: [] }
+    const ceiling = { memberIdentity: MEMBER, templateId: 'worker', instanceGeneration: 1,
+      revision: 'r', read: lane, write: lane, network: { access: 'deny' as const } }
+    const binding = { ...ceiling, agentId: MEMBER, instanceId: MEMBER, sessionId: 'session-1',
+      owner: ROOT, network: 'deny' as const, policyGeneration: 'r', blueprintRevision: 'b',
+      definitionSource: 'native', artifactReader: world.authority.readerFor(ROOT, MEMBER) }
+    const decide = (toolName: string, file_path: string, current = binding) =>
+      admit({ binding: current, toolName, arguments: { file_path } })
+    const decision = decide('read', locator)
+    expect(decision.kind).toBe('allow')
+    expect(decide('read', locator, { ...binding, artifactReader: world.authority.readerFor(ROOT, 'inst-other') }).kind).toBe('deny')
+    expect(decide('read', locator + '.other').kind).toBe('deny')
+    expect(decide('read', locator, { ...binding, read: { ...lane, deny: [locator] } }).kind).toBe('deny')
+    expect(decide('write', locator).kind).toBe('deny')
+    expect(decide('read_image', locator).kind).toBe('deny')
+    const guard = createMemberFsGuard(ceiling, undefined, undefined, { ceiling, instanceGeneration: 1, perTool: {} })
+    const execution = bindToolExecution(createInvocationBinder(), binding, 'read', 'read-1', true, () => binding,
+      decision.kind === 'allow' ? decision.artifactLocator : undefined)
+    await runWithToolExecution(execution, async () => {
+      await guard('streamText', locator)
+      expect(readFileSync(locator, 'utf8')).toBe(content)
+      await expect(guard('readText', locator + '.other')).rejects.toThrow()
+      await expect(guard('listDir', locator)).rejects.toThrow()
+      await expect(guard('writeText', locator)).rejects.toThrow()
+      world.fs.targets.get(locator)!.version = 'replaced'
+      await expect(guard('readText', locator)).rejects.toThrow()
+    })
+    await expect(guard('readText', locator)).rejects.toThrow()
   })
 
   it('S2: unmanaged session — upstream-equivalent, ZERO grant I/O', async () => {

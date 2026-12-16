@@ -6,7 +6,7 @@ const executions = new AsyncLocalStorage();
  * Mint a non-approving invocation at admission. The grant/receipt for an ask
  * has its own single-use lifecycle. It is never cached in the tool policy.
  */
-export function bindToolExecution(binder, binding, name, callId, canUseIo, resolve) {
+export function bindToolExecution(binder, binding, name, callId, canUseIo, resolve, artifactLocator) {
     const declared = binding.perTool?.[name];
     const lanes = declared ?? binding;
     const toolBindingIdentity = declared === undefined ? binding.owner + '/' + name : declared.toolBindingIdentity;
@@ -22,6 +22,7 @@ export function bindToolExecution(binder, binding, name, callId, canUseIo, resol
     if (!minted.ok)
         return undefined;
     return {
+        ...(artifactLocator === undefined ? {} : { artifactLocator }),
         name, binding, lanes, toolBindingIdentity, callId, canUseIo, declared: declared !== undefined,
         live() {
             if (!toInvocationAuthority(minted.value, binder).ok)
@@ -54,6 +55,14 @@ export async function runWithToolExecution(execution, body) {
         // ALS propagates to detached callbacks. Invalidate their copy too.
         active = false;
     }
+}
+/** The exact path and the read invocation are inseparable. No subprocess inherits a grant. */
+export async function verifyArtifactRead(method, path) {
+    const call = executions.getStore();
+    if (call?.name !== 'read' || call.artifactLocator !== path || !call.canUseIo || !call.live() ||
+        !['readText', 'streamText', 'readBytes', 'readByteRange', 'stat'].includes(method))
+        return false;
+    return await call.binding.artifactReader?.verify(path) === true && call.live();
 }
 function matchesMember(binding, ceiling, instanceGeneration) {
     return (binding.instanceId ?? binding.agentId) === ceiling.memberIdentity &&

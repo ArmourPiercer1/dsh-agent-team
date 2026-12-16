@@ -177,6 +177,22 @@ describe('multi-mcp: mcpSupplyValidationIssue — check order 1→5, verbatim de
 
   // ---- issue #860: the OPTIONAL per-server toolCallTimeoutMs -------------
 
+  it('#909: accepts a host secret reference on either surface, never raw credentials', () => {
+    const server = { name: 'alpha', port: 3494 }
+    const auth = { scheme: 'bearer', tokenFile: '/private/token' }
+    expectIssue({ mcpServers: [{ ...server, auth }], mcpServer: null }, null)
+    expectIssue({ mcpServer: { ...server, auth } }, null)
+    for (const extra of [{ headers: { Authorization: 'private' } }, { auth: null },
+      { auth: { ...auth, token: 'private' } }, { auth: { ...auth, tokenFile: 'relative' } },
+      { auth: { ...auth, scheme: 'basic' } }, { auth, port: 0 }]) {
+      for (const config of [{ mcpServer: { ...server, ...extra } }, { mcpServers: [{ ...server, ...extra }] }]) {
+        const issue = mcpSupplyValidationIssue(config as unknown as TeamPluginConfig)
+        expect(issue).toMatch(/auth/)
+        expect(issue).not.toContain('private')
+      }
+    }
+  })
+
   it('#860: an entry with a valid toolCallTimeoutMs passes', () => {
     expectIssue(
       { mcpServers: [{ name: 'alpha', port: 3494, toolCallTimeoutMs: 45_000 }], mcpServer: null },

@@ -486,7 +486,7 @@ import {
 // still accepted during this alpha — C1/C7). The glue consumes it
 // VERBATIM: every configured-server read in this file goes through
 // configuredMcpServers (no second normalization anywhere).
-import { configuredMcpServers } from '../mcp-supply.js'
+import { configuredMcpServers, mcpRequestHeaders } from '../mcp-supply.js'
 // pre-alpha3 PR-B (plan §B.2): the durable PolicyState read seam — the
 // COMMIT-ORDER ledger rows the canonical consumption read consumes (the
 // committed PolicyState participates in the live boundary resolution;
@@ -1563,7 +1563,7 @@ export function createAgentBindings(deps) {
           transport: 'streamable-http',
           serverName: server.name,
           url: `http://127.0.0.1:${server.port}/mcp`,
-          headers: {},
+          headers: await mcpRequestHeaders(server),
           toolCallTimeoutMs: server.toolCallTimeoutMs ?? 15_000,
           failOnStartupError: true,
           // F15 (plan §5.1-A): the explicit SHORT reconnect policy
@@ -1576,7 +1576,7 @@ export function createAgentBindings(deps) {
         state.mcpFibers.set(server.name, fiber)
         mounted = true
       } catch (error) {
-        reason = error instanceof Error ? error.message : String(error)
+        reason = server.auth ? 'authenticated MCP mount failed' : error instanceof Error ? error.message : String(error)
       }
       // (6) PER-SERVER IMMEDIATE COMMIT: the success joins the live set NOW
       //     (no rollback of the healthy fibers); the failure records its
@@ -1941,6 +1941,7 @@ export function createAgentBindings(deps) {
           await installMemberExecution({
             agentCtx,
             realm: mountedMemberRealm,
+            artifactReader: deps.artifactAuthorityRef?.current?.readerFor(teamRoot, String(instanceId)),
             compiledAnswer: compiledAnswerOfRealm(mountedMemberRealm),
             resolveCompiledAnswer: () => compiledAnswerOfRealm(mountedMemberRealm),
             config,

@@ -53,7 +53,7 @@ import { NODE_PATH_IDENTITY_RESOLVER, evaluateLocatorAccess, } from '../../membe
 import { authorizeAskWithReceipt, } from '../../member-io-policy/src/approved-ask-receipt.js';
 import { LifecycleAdmissionClosedError, memberAdmissionCloseOf } from '../../lifecycle/admission-state.js';
 import { TeamIoDenial } from './types.js';
-import { currentToolPolicy } from './tool-execution.js';
+import { currentToolPolicy, verifyArtifactRead } from './tool-execution.js';
 /** Host sandbox modes, strictest first — the ladder `hostPolicyOf` narrows on. */
 const STRICTNESS = Object.freeze(['read-only', 'workspace-write', 'danger-full-access']);
 /**
@@ -92,6 +92,14 @@ export function createMemberFsGuard(policy, resolver = NODE_PATH_IDENTITY_RESOLV
         const guards = new Map();
         return async (...args) => {
             const effective = currentToolPolicy(toolPolicies, policy);
+            const [method, path] = args;
+            if (await verifyArtifactRead(method, path)) {
+                currentToolPolicy(toolPolicies, policy);
+                const closed = memberAdmissionCloseOf(policy.memberIdentity);
+                if (closed !== undefined)
+                    throw new LifecycleAdmissionClosedError(closed, method, path);
+                return;
+            }
             let guard = guards.get(effective.toolBindingIdentity);
             if (!guard) {
                 const { memberIdentity, toolBindingIdentity, policyRevision, read, write } = effective;

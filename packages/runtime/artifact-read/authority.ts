@@ -346,6 +346,19 @@ export class TeamArtifactAuthority {
     return { rebuilt, skipped }
   }
 
+  /** Scoped by trusted session binding. A candidate permits just the attempt to read. */
+  readerFor(rootSessionId: string, instanceId: string) {
+    const key = toIdentityKey(rootSessionId, instanceId)
+    return {
+      candidate: (locator: string) => this.registry.hasLocator(key, locator),
+      verify: async (locator: string) => {
+        if (!this.registry.hasLocator(key, locator)) return false
+        const target = await this.ports.fs.resolve(locator)
+        return (await this.authorizeRead({ rootSessionId, instanceId, locator, target })).valid
+      },
+    }
+  }
+
   /** Drop every runtime candidate (domain close). Durable facts remain.
    *  The pending table is the runtime projection's in-flight view too —
    *  it resets with the domain. A record that SETTLES after the close

@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "66badf4b8909b228f7f450f1acaa08b2362b19bb",
+  "generated_from": "0c137660bdcf0d70119870cf634e14ac0912a175",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
-        "files": 402,
+        "files": 403,
         "path": 62,
-        "identifier": 8970,
+        "identifier": 8971,
         "prose": 509,
-        "occurrences": 9541
+        "occurrences": 9542
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -943,6 +943,9 @@
           "prose": 1
         },
         "packages/runtime/test/team-session-activation-glue.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/team-spill-local.test.ts": {
           "identifier": 1
         },
         "packages/runtime/test/tool-deny-admission.test.mjs": {
@@ -5999,6 +6002,16 @@
       "entries": 2,
       "markers": [
         "p4t6"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-16",
+      "reason": "Issue 910 exercises the production admission module from the spill regression test",
+      "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "vNext"
       ],
       "files": 1
     }

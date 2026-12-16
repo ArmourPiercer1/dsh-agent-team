@@ -704,7 +704,7 @@ export function installAdmissionPoint ({ ctx, resolveBinding, record, callIdOf, 
           if (closed || retired || stoppedOf(exec) || exec.name !== name || callIdOfExec(exec) !== callId ||
               decided.get(callId) !== memo || memo.guard !== undefined) return undefined
           return resolveBinding(exec)
-        })
+        }, decision.artifactLocator)
       }
       decided.set(callId, memo)
       return memo

@@ -1,9 +1,9 @@
 # TRIAL GUIDE — DSH Team 试用与回滚
 
-## 使用 [DSH 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)（2026-12-14）
+## 使用 [DSH 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)（2026-12-16）
 
-插件 **`v0.3.3`** 支持 DSH `0.3.0-rc.1`，保留对 `0.2.0-rc.2` 和 `0.2.2-rc.5` 的支持。
-在插件仓库的 `v0.3.3` 检出目录执行下列步骤。
+插件 **`v0.3.4`** 支持 DSH `0.3.0-rc.1`，保留对 `0.2.0-rc.2` 和 `0.2.2-rc.5` 的支持。
+在插件仓库的 `v0.3.4` 检出目录执行下列步骤。
 宿主需要 Node `^24.22.3 || >=26.13.1`。在 Linux x64 上进入 Team 仓库根目录，将
 `TRIAL_PREFLIGHT_HOST_ROOT` 设为已构建的 RC 源码根目录。Team 自己的 `pnpm dsh` 仍指向旧测试代。
 
@@ -13,7 +13,7 @@ cli="$TRIAL_PREFLIGHT_HOST_ROOT/apps/cli/lib/bin.js"
 node "$cli" --version  # 确认输出 0.3.0-rc.1
 mkdir -p tests/homes
 export DSH_HOME="$(mktemp -d "$PWD/tests/homes/rc31-trial-XXXXXX")"
-node "$cli" plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.3
+node "$cli" plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.4
 bash docs/trial/install-trial-profile.sh
 node "$cli" --profile web --dump-config | grep dsh-agent-team/host
 ```
@@ -21,6 +21,28 @@ node "$cli" --profile web --dump-config | grep dsh-agent-team/host
 离线试用时可用本地 `dsh-agent-team-0.3.3.tgz` 的绝对路径替换 GitHub 来源。继续按 §5 配置模型和启动 Web，
 将命令里的 `pnpm dsh` 换成 `node "$cli"`，保留同一个 `DSH_HOME`。试用结束后回到原来的独立实例即可。
 受治成员沿用随包预设。`team-standard` 仍按宿主可用性加载 Office 工具，未自动引入新宿主的文档工具。
+本版兼容 rc.1 浏览器的同步配置引用。更新后请刷新已打开的页面。
+成员用 `read` 读取自己产生的大结果，路径取自工具回执。
+需要脚本处理时，可在获准写入的目录另存所需内容。终端没有新增宿主临时目录权限。
+进度写入回执的 `row` 仅含 `subject`、`progress`、`sequence` 和 `requestToken`，完整记录保存在台账中。
+
+需要 Bearer 认证时，在受信的 Team 宿主行中配置服务器。蓝图的
+`capabilities.mcp` 仍只选择服务器名。以下示例适用于 Linux。
+
+```yaml
+mcpServers:
+  - name: uedsim-scoring
+    port: 3632
+    auth:
+      scheme: bearer
+      tokenFile: /srv/dsh-private/scoring.token
+```
+
+令牌文件只放一行令牌，由宿主运行账户持有，权限设为 0600，放在成员和工作区都无法访问的目录。
+仅连接可信的本机服务，服务端也应避免把请求头写入响应和日志。
+旧版单服务器字段 `mcpServer` 支持相同的 `auth`。令牌无效时该服务挂载失败。
+轮换令牌后重启宿主使挂载重新加载。不要将令牌明文或任意请求头写入蓝图。
+
 [本地验证记录](../dev/agent-workflow/evidence/dsh-030-rc1/README.md)包含测试条件和安装包摘要。下文保留 `v0.3.0-trial.50` 等旧版的试用记录。
 
 > **历史记录 · v0.3.2 试用更新** · 修复 [#907](https://github.com/ArmourPiercer1/dsh-agent-team/issues/907) 报告的常驻 Officer 与后续成员共用终端任务服务的问题。沿用下文隔离安装步骤时，插件来源改用 `github:ArmourPiercer1/dsh-agent-team#v0.3.2`。默认模板仍是 v5。试用后端选择请用 [v6 示例](trial/trial-team.v6.yaml)，将 `@WORKSPACE@` 替换为实际工作区绝对路径。Linux 宿主须支持用户、PID 和挂载命名空间。详见[验证范围](../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。下文保留旧版试用记录。

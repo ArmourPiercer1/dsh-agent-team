@@ -63,7 +63,7 @@ import {
 import type { EffectiveIoPolicy, MemberPolicy, PathRuleSet } from '../../member-io-policy/src/types.js'
 import { LifecycleAdmissionClosedError, memberAdmissionCloseOf } from '../../lifecycle/admission-state.js'
 import { TeamIoDenial } from './types.js'
-import { currentToolPolicy, type ToolPolicies } from './tool-execution.js'
+import { currentToolPolicy, verifyArtifactRead, type ToolPolicies } from './tool-execution.js'
 
 /**
  * The structural Provider surface the confined subclass relies on. The LIVE
@@ -220,6 +220,13 @@ export function createMemberFsGuard(
     const guards = new Map<string, FsGuard>()
     return async (...args) => {
       const effective = currentToolPolicy(toolPolicies, policy)
+      const [method, path] = args
+      if (await verifyArtifactRead(method, path)) {
+        currentToolPolicy(toolPolicies, policy)
+        const closed = memberAdmissionCloseOf(policy.memberIdentity)
+        if (closed !== undefined) throw new LifecycleAdmissionClosedError(closed, method, path)
+        return
+      }
       let guard = guards.get(effective.toolBindingIdentity)
       if (!guard) {
         const { memberIdentity, toolBindingIdentity, policyRevision, read, write } = effective
