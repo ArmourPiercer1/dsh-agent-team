@@ -14319,3 +14319,8 @@ owner 2026-12-09 裁决把权威序换成「同一主题以最晚出现的决策
 
 - Owner 要求「如果有，请更新插件，提供对最新 rc 版本的适配」。在 v0.3.2 上新增精确版本，保留 rc.2、rc.5 和 alpha 测量边界。
 - codex/dsh-030-rc1 本地验收 31/31，隔离 profile 安装、Web 挂载与独立复核通过。WSL 时钟条件、清理与复跑范围见 dev/agent-workflow/evidence/dsh-030-rc1/README.md。未推送、未打标签。
+
+## 2026-12-16 CST · v0.3.3 试用标签
+
+- Owner 授权推送并打 v0.3.3，声明 DSH 0.3.0-rc.1 支持。基于 v0.3.2 和本地适配 95ee7464a，保留 #906、#908。验收见 dev/agent-workflow/evidence/dsh-030-rc1/README.md。
+- 本轮不合入 master 或 stable。#909、#910、#911 单列跟进，未计入本版修复。

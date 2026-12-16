@@ -2,7 +2,8 @@
 
 ## 使用 [DSH 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)（2026-12-14）
 
-本次适配基于插件 `v0.3.2`。旧标签没有声明新宿主，下面使用当前适配分支的本地包。
+插件 **`v0.3.3`** 支持 DSH `0.3.0-rc.1`，保留对 `0.2.0-rc.2` 和 `0.2.2-rc.5` 的支持。
+在插件仓库的 `v0.3.3` 检出目录执行下列步骤。
 宿主需要 Node `^24.22.3 || >=26.13.1`。在 Linux x64 上进入 Team 仓库根目录，将
 `TRIAL_PREFLIGHT_HOST_ROOT` 设为已构建的 RC 源码根目录。Team 自己的 `pnpm dsh` 仍指向旧测试代。
 
@@ -10,20 +11,19 @@
 export TRIAL_PREFLIGHT_HOST_ROOT=/absolute/path/to/deepseek-harness
 cli="$TRIAL_PREFLIGHT_HOST_ROOT/apps/cli/lib/bin.js"
 node "$cli" --version  # 确认输出 0.3.0-rc.1
-mkdir -p tests/homes .artifacts/rc31
+mkdir -p tests/homes
 export DSH_HOME="$(mktemp -d "$PWD/tests/homes/rc31-trial-XXXXXX")"
-pnpm pack --pack-destination .artifacts/rc31
-node "$cli" plugin --profile web add "$PWD"/.artifacts/rc31/*.tgz
+node "$cli" plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.3
 bash docs/trial/install-trial-profile.sh
 node "$cli" --profile web --dump-config | grep dsh-agent-team/host
 ```
 
-若已有本轮打包的 tgz，可省去打包步骤，直接把绝对路径传给 `add`。继续按 §5 配置模型和启动 Web，
+离线试用时可用本地 `dsh-agent-team-0.3.3.tgz` 的绝对路径替换 GitHub 来源。继续按 §5 配置模型和启动 Web，
 将命令里的 `pnpm dsh` 换成 `node "$cli"`，保留同一个 `DSH_HOME`。试用结束后回到原来的独立实例即可。
 受治成员沿用随包预设。`team-standard` 仍按宿主可用性加载 Office 工具，未自动引入新宿主的文档工具。
 [本地验证记录](../dev/agent-workflow/evidence/dsh-030-rc1/README.md)包含测试条件和安装包摘要。下文旧标签及宿主版本表记录各轮历史。
 
-> **v0.3.2 试用更新** · 修复 [#907](https://github.com/ArmourPiercer1/dsh-agent-team/issues/907) 报告的常驻 Officer 与后续成员共用终端任务服务的问题。沿用下文隔离安装步骤时，插件来源改用 `github:ArmourPiercer1/dsh-agent-team#v0.3.2`。默认模板仍是 v5。试用后端选择请用 [v6 示例](trial/trial-team.v6.yaml)，将 `@WORKSPACE@` 替换为实际工作区绝对路径。Linux 宿主须支持用户、PID 和挂载命名空间。详见[验证范围](../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。下文保留旧版试用记录。
+> **历史记录 · v0.3.2 试用更新** · 修复 [#907](https://github.com/ArmourPiercer1/dsh-agent-team/issues/907) 报告的常驻 Officer 与后续成员共用终端任务服务的问题。沿用下文隔离安装步骤时，插件来源改用 `github:ArmourPiercer1/dsh-agent-team#v0.3.2`。默认模板仍是 v5。试用后端选择请用 [v6 示例](trial/trial-team.v6.yaml)，将 `@WORKSPACE@` 替换为实际工作区绝对路径。Linux 宿主须支持用户、PID 和挂载命名空间。详见[验证范围](../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。下文保留旧版试用记录。
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
