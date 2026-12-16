@@ -2,7 +2,7 @@
  * T2 — Built-in tool deny adapter.
  *
  * Apply a deny list to the agent's built-in tool surface through the
- * public `agentCtx.tools.restrict({ deny: [...] })` seam and the scoped dispatch guard when available. The
+ * public `agentCtx.tools.restrict({ deny: [...] })` seam and a dispatch guard on registry hosts. The
  * adapter does NOT modify global registries, re-register built-in tools,
  * or access private registry internals.
  *
@@ -56,11 +56,13 @@ export function applyBuiltInToolDeny(
   // Guard the same names at dispatch, including later registrations.
   let unguard: (() => void) | undefined
   try {
-    if (typeof agentCtx.tools.include === 'function' && typeof agentCtx.tools.guard !== 'function') {
-      throw new Error('builtinToolDeny requires a scoped dispatch guard for registry tools')
+    if (typeof agentCtx.tools.include === 'function') {
+      if (typeof agentCtx.tools.guard !== 'function') {
+        throw new Error('builtinToolDeny requires a scoped dispatch guard for registry tools')
+      }
+      unguard = agentCtx.tools.guard(exec =>
+        uniqueDenied.includes(exec.name) ? 'builtinToolDeny: ' + exec.name : undefined)
     }
-    unguard = agentCtx.tools.guard?.(exec =>
-      uniqueDenied.includes(exec.name) ? 'builtinToolDeny: ' + exec.name : undefined)
   } catch (error) {
     lift()
     throw error

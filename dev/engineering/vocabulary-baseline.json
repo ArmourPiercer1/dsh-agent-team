@@ -1326,11 +1326,11 @@
     },
     "a5sf": {
       "totals": {
-        "files": 390,
+        "files": 391,
         "path": 154,
-        "identifier": 7386,
+        "identifier": 7387,
         "prose": 196,
-        "occurrences": 7736
+        "occurrences": 7737
       },
       "files": {
         ".agents/skills/team-leader-operations/SKILL.md": {
@@ -1854,6 +1854,9 @@
           "identifier": 1
         },
         "packages/runtime/test/issue2-real-preset-restriction.test.ts": {
+          "identifier": 1
+        },
+        "packages/runtime/test/issue823-tool-deny.test.ts": {
           "identifier": 1
         },
         "packages/runtime/test/t12a-live-bridge.d.mts": {
@@ -6032,6 +6035,16 @@
       "entries": 1,
       "markers": [
         "vNext"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-16",
+      "reason": "Issue 914 reuses the selected host prompt fixture for the pre-boot deny tests.",
+      "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "a5sf"
       ],
       "files": 1
     }
