@@ -10615,3 +10615,13 @@ assert.equal(
   'R139 made team.admitInitialWork a WORK_DELIVERY handover: the sentence must never call it refused again',
 )
 })
+
+test('web_search uses the per-tool network decision without recording queries as URLs', () => {
+  const args = { queries: ['private'] }
+  assert.equal(call('web_search', args).code, 'NETWORK_DENY')
+  assert.equal(call('web_search', args, binding({ network: 'allow' })).kind, 'allow')
+  const policy = binding({ network: 'allow', perTool: { web_search: { network: 'deny' } } })
+  assert.equal(call('web_search', args, policy).code, 'NETWORK_DENY')
+  assert.equal(call('web_fetch', { url: 'https://example.org/' }, policy).kind, 'allow')
+  assert.equal(call('mcp__p5t5mini__ping', {}, policy).kind, 'allow')
+})

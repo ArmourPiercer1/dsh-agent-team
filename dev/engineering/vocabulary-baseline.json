@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "generated_from": "0c137660bdcf0d70119870cf634e14ac0912a175",
+  "generated_from": "f31740987f634dc54c474fced9b5baab0c612c2b",
   "note": "Committed occurrence census for temporary markers. Regenerate deliberately with `node scripts/check-temporary-markers.mjs --write-baseline`; counts may shrink through an explicit baseline edit, never grow silently. Exemptions and doctrine: docs/CONVENTIONS.md.",
   "markers": {
     "vNext": {
       "totals": {
         "files": 403,
         "path": 62,
-        "identifier": 8971,
+        "identifier": 8973,
         "prose": 509,
-        "occurrences": 9542
+        "occurrences": 9544
       },
       "files": {
         ".agents/skills/team-blueprint-authoring/SKILL.md": {
@@ -970,7 +970,7 @@
         },
         "packages/runtime/test/vnext-fs-slice.test.mjs": {
           "path": 1,
-          "identifier": 40
+          "identifier": 42
         },
         "packages/runtime/test/vnext-os-probe.test.mjs": {
           "path": 1,
@@ -4950,9 +4950,9 @@
       "totals": {
         "files": 184,
         "path": 40,
-        "identifier": 526,
+        "identifier": 525,
         "prose": 0,
-        "occurrences": 566
+        "occurrences": 565
       },
       "files": {
         ".github/workflows/candidate-acceptance.yml": {
@@ -5076,7 +5076,7 @@
           "identifier": 2
         },
         "packages/runtime/src/plugin/host.ts": {
-          "identifier": 3
+          "identifier": 2
         },
         "packages/runtime/src/plugin/live/a5sf-realm-row.mjs": {
           "identifier": 1
@@ -6009,6 +6009,16 @@
       "date": "2026-12-16",
       "reason": "Issue 910 exercises the production admission module from the spill regression test",
       "occurrences": 1,
+      "entries": 1,
+      "markers": [
+        "vNext"
+      ],
+      "files": 1
+    },
+    {
+      "date": "2026-12-16",
+      "reason": "Issue 914 exercises two existing runtime modules in the real host Web regression.",
+      "occurrences": 2,
       "entries": 1,
       "markers": [
         "vNext"

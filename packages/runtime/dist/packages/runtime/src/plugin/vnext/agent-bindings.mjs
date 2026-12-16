@@ -470,7 +470,7 @@ import { createPersonaOverlaySlot } from '../../../agent-setup/persona/index.js'
 // or resolver in the glue; the static source is the T1 domain module).
 import { applyBuiltInToolDeny, selectTeamTools } from '../../../../tools/src/index.js'
 import { partitionBuiltinToolDeny } from './tool-deny-admission.mjs'
-import { observeAgentDenyableSurface, recordDenyableSurface } from './tool-deny-surface.mjs'
+import { observeAgentDenyableSurface, observeAgentOffers, recordDenyableSurface } from './tool-deny-surface.mjs'
 // Issue #846 (2): the static `capabilities.mcp` cell on the MCP FACE — the
 // preset-bundled MCP servers the glue never mounts are invisible to
 // `filterMcpServers`, so the same policy is enforced on the model-visible
@@ -2098,7 +2098,7 @@ export function createAgentBindings(deps) {
         // rootSessionId could recover. The EXACT adapter contract is
         // unchanged (`applyBuiltInToolDeny` still propagates a host refusal
         // it did not predict); this is the production glue's pre-filter.
-        const denySurface = observeAgentDenyableSurface(agentCtx.tools, runtimeAgent)
+        const denySurface = await observeAgentOffers(agentCtx, runtimeAgent, capabilities.builtinToolDeny)
         recordDenyableSurface(agentCtx.tools, denySurface)
         // A world with NO public surface reader (the legacy/fixture tool
         // service) cannot be classified: pass the list through to the adapter
@@ -2110,7 +2110,11 @@ export function createAgentBindings(deps) {
         const surfaceObservable = (denySurface.complete ||
           denySurface.denyable.size > 0 || denySurface.scopeOnly.size > 0) &&
           (denySurface.denyable.size + denySurface.scopeOnly.size) > 0
-        const denyPartition = surfaceObservable
+        // Registry hosts accept future names in a scoped deny. Creation
+        // still validates every name. On resume keep the full mask armed,
+        // even if a provider has disappeared since validation.
+        const registryHost = typeof agentCtx.tools.include === 'function'
+        const denyPartition = (surfaceObservable && !registryHost)
           ? partitionBuiltinToolDeny(capabilities.builtinToolDeny, denySurface)
           : { accepted: capabilities.builtinToolDeny, dropped: [] }
         if (denyPartition.dropped.length > 0) {
@@ -2129,6 +2133,9 @@ export function createAgentBindings(deps) {
           try {
             toolDisposers.push(applyBuiltInToolDeny(agentCtx, denyPartition.accepted))
           } catch (error) {
+            // Registered offers can become live later. Never start an agent
+            // without its requested mask on a registry-capable host.
+            if (registryHost) throw error
             // The public surface said denyable but the host refused (a race
             // with a late registration / a generation whose restrictable set
             // is narrower than its model-visible set). DEGRADE: the member
@@ -2185,6 +2192,7 @@ export function createAgentBindings(deps) {
           root: agentCtx,
           scope: runtimeAgent,
           presetModules: governedPresetModules ?? [],
+          deniedTools: capabilities.mode === 'selective' ? capabilities.builtinToolDeny : [],
         })
         if (governedNative !== undefined) {
           // R170 (#838): a ToolBinding the capability lane made ownerless is DROPPED by the mount

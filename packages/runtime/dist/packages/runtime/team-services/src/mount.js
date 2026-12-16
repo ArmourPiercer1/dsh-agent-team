@@ -448,6 +448,7 @@ function routedServiceReceiver(real, overrides) {
 function createRegistrationRouters(realTools, realPrompt, targetCtx, forwardTool, forwardSection) {
     const partition = {
         forwarded: new Set(),
+        included: new Set(),
         observed: new Set(),
         dropped: new Set(),
         forwardedSections: new Set(),
@@ -458,6 +459,44 @@ function createRegistrationRouters(realTools, realPrompt, targetCtx, forwardTool
     const toolLayers = Reflect.get(realTools, 'layers');
     const promptLayers = Reflect.get(realPrompt, 'layers');
     const tools = createRoutedService(realTools, targetCtx, {
+        // Agent-scoped sources publish all offers unscoped, then change their
+        // visible subset per agent. Preserve the source's live readiness check.
+        include(source) {
+            const allowed = new Map();
+            for (const definition of source.getAll()) {
+                const { name } = definition;
+                partition.observed.add(name);
+                if (!forwardTool(name)) {
+                    partition.dropped.add(name);
+                    continue;
+                }
+                partition.forwarded.add(name);
+                partition.included.add(name);
+                partition.forwardedDefinitions.set(name, definition);
+                allowed.set(name, definition);
+            }
+            if (!allowed.size)
+                return () => { };
+            const registry = realTools;
+            const owner = owningContextOf(this, targetCtx);
+            return owner.effect(function* () {
+                // A restriction here would also hide our own definitions from
+                // nested native executors. Guard the exact definition captured by
+                // dispatch instead, including when a provider is no longer ready.
+                yield registry.guard(exec => allowed.has(exec.name) &&
+                    (allowed.get(exec.name) !== exec.definition || source.get(exec.name, exec.agent) !== exec.definition)
+                    ? 'Unverified native definition: ' + exec.name : undefined);
+                yield registry.include({
+                    get(name, scope) {
+                        const value = source.get(name, scope);
+                        return value === allowed.get(name) ? value : undefined;
+                    },
+                    getAll(scope) {
+                        return source.getAll(scope).filter(value => allowed.get(value.name) === value);
+                    },
+                });
+            }, 'team.tools.include');
+        },
         register(definition) {
             const name = typeof definition?.name === 'string' ? definition.name : undefined;
             // A malformed definition is the REAL registry's refusal, never an
@@ -616,6 +655,7 @@ export async function mountA5sfRealm(input) {
     let invalidationTeardown = Promise.resolve();
     /** name -> the exact definition this attach registered (the coverage signal). */
     const expectedDefinitions = new Map();
+    const isIncluded = (name) => managedPartitions.some(entry => entry.partition.included.has(name));
     /**
      * E8 (2026-11-03): the LAST successful attach's record. Null before an attach,
      * after the caller's own refusal and after dispose. `emptyFrontierAcknowledged`
@@ -910,7 +950,10 @@ export async function mountA5sfRealm(input) {
             const uncovered = [];
             if (typeof tools.get === 'function') {
                 for (const [name, definition] of expectedDefinitions) {
-                    if (tools.get(name, scope) !== definition)
+                    const live = tools.get(name, scope);
+                    if (live === undefined && isIncluded(name))
+                        continue;
+                    if (live !== definition)
                         uncovered.push(name);
                 }
             }
@@ -936,7 +979,7 @@ export async function mountA5sfRealm(input) {
                 // `getAll()` on alpha.3, where `schemas()` was removed).
                 const surfaceNow = toolSurfaceNames(tools, scope);
                 if (surfaceNow !== null) {
-                    const now = new Set(surfaceNow.filter((name) => !isMcpAsyncSurfaceName(name)));
+                    const now = new Set(surfaceNow.filter((name) => !isMcpAsyncSurfaceName(name) && !isIncluded(name)));
                     for (const name of now)
                         if (!expectedSurfaceNames.has(name))
                             surfaceAdded.push(name);
@@ -987,7 +1030,7 @@ export async function mountA5sfRealm(input) {
             const names = toolSurfaceNames(tools, scope);
             expectedSurfaceNames = names === null
                 ? undefined
-                : new Set(names.filter((name) => !isMcpAsyncSurfaceName(name)));
+                : new Set(names.filter((name) => !isMcpAsyncSurfaceName(name) && !isIncluded(name)));
         }
         catch {
             expectedSurfaceNames = undefined;
@@ -1393,6 +1436,7 @@ export async function mountA5sfRealm(input) {
                     }
                     const partition = {
                         forwarded: new Set(expected),
+                        included: new Set(),
                         observed: new Set(expected),
                         dropped: new Set(),
                         forwardedSections: new Set(),
@@ -1747,6 +1791,7 @@ export async function mountA5sfRealm(input) {
                         .map((entry) => entry.specifier)
                         .filter((specifier) => specifier !== null)),
                 ]),
+                included: Object.freeze(routedPartitions.flatMap(entry => [...entry.partition.included])),
                 acknowledgedNames: Object.freeze([...new Set(acknowledgedEntries.flatMap((entry) => [...entry.expectedTools]))]),
             });
             return Object.freeze([...created]);

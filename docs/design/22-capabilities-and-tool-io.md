@@ -106,15 +106,15 @@ MCP 的物化是**逐服务器求交**：一个服务器被挂载，当且仅当
 
 `tools.restrict({deny})` 的作用面是**继承来的**工具（父作用域 / 全局 / 预置基座），而团队工具是在该 agent 的 own scope 里注册的（`agent-bindings.mjs:2015-2022` 与 `:2164-2169`）。所以代码注释把结论写成一句硬话：**禁表永远不是团队工具禁表，它无法隐藏一个团队工具**（`:2018-2022`，2026-12-08 复核）。
 
-由此得到本节最重要的叠加事实：`builtinToolDeny` 与 `teamTools` 作用在**两个不相交的名字集合**上——前者只能减内置工具，后者只能减团队工具。二者不会互相遮蔽，也不会互相补足。**"deny" 必须按面读，它有两个不重叠的含义**：在**物化面**，`capabilities.teamTools` 的 `deny` 让该模板注册零个团队工具，名字根本不出现在模型可见的工具表里，这是**隐藏**（`docs/design/20-object-model.md:232`）；在**判定面**，`builtinToolDeny` / `tools.restrict({deny})` 只让一次调用被判成拒绝，工具仍然可见、仍然可被模型请求，这是**拒绝执行**，而它按上一条根本无法作用于团队工具（本节上一段）。两者不可互换：把"模型看不到"当成"被判拒绝"会低估一次越权尝试已被拦下的事实，把"被判拒绝"当成"看不到"会以为能力被移除了——实际它只是每次都要重新过判定（判词与三种拒绝的区分见 `docs/design/25-single-call-permission.md:169-178`）。
+`teamTools` 决定注册哪些团队工具。`builtinToolDeny` 控制继承的内置工具。2026-12-16 的 #914 修复取代了这里关于禁用后“工具仍然可见”的概括。DSH 0.3.0-rc.1 的限制会隐藏继承的工具。成员自身再次注册同名工具时，限制无法保证隐藏，调用守卫仍会拒绝执行（`packages/tools/src/builtin-deny.ts:54-74`）。
 
-### 3.3 可禁名字的面：全局 ∪ 预置祖先
+### 3.3 可禁名字的面与动态注册
 
-"哪些名字可以被禁"不是一份硬编码白名单，而是运行时读出来的观测：可禁面 = 全局工具 ∪ 该 agent 的预置祖先作用域名字；`scopeOnly` 名字是 agent 自己的注册（不可 restrict）；`complete: false` 表示还没看到任何 agent/preset 作用域，此时必须拒绝而不是猜（`packages/runtime/src/plugin/s6-remote.ts:1156-1164`）。
+创建时按 Leader 和成员各自的预置验证禁表。旧版只看全局与预置当前可见的工具，导致 rc.1 中尚未就绪的 Web 工具被误判为未知。自 2026-12-16 的 #914 起，在支持动态注册表的宿主上，插件还会在临时子作用域验证预置是否已提供该名称。提供方无需就绪。未知名称和无法读取的作用域仍会阻止创建。校验不改变真实成员或共享预置的权限（`packages/runtime/src/plugin/vnext/tool-deny-surface.mjs:217-248`、`packages/runtime/src/plugin/vnext/tool-deny-surface.mjs:318-365`）。
 
-同一份观测有两个消费者：授权期的探测（`intent.probe` / validate-save）与 boot 期的分流。名字不在可禁面时，boot **不拒绝整行**，而是把该名字丢弃并记一条降级事实，原因是修复前一个过期名字会让 leader 的 setup 失败、readiness 永久 `failed`（`agent-bindings.mjs:2037-2068`，2026-12-08 复核）。两个 typed 码分别覆盖"名字未知"与"面不可读"（`packages/runtime/src/plugin/types.ts:796-812`）。
+DSH 0.3.0-rc.1 允许在工具就绪前施加禁表。成员启动和恢复时都会重新施加完整禁表。若宿主拒绝安装限制，成员不能带着缺失的限制启动。旧版宿主仍按 #823 的办法记录过期名字并跳过该项（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:2101-2142`）。
 
-面不可读时是 fail closed，代码里没有合成名字的路径：注释明确写着名字从不被合成、`readDocument` 行从不被解析成工具名（`packages/runtime/src/plugin/host.ts:2205-2236`）——模块到工具的映射不是公开契约。
+`web_search` 与 `web_fetch` 可以分别禁用。允许的工具仍受逐工具网络权限和成员 Web 服务约束。缺少受控服务或模块时，拒绝相关调用，其他工具继续工作。禁用 Web 不改变 MCP 策略，也不等于禁止所有联网途径。动态名称校验不启用计划模式或子代理（`packages/runtime/src/plugin/vnext/admission.ts:87-88`、`packages/runtime/team-services/src/mount.ts:789-829`、`packages/runtime/src/plugin/vnext/realm-lane.mjs:532-552`）。
 
 ### 3.4 名字是精确名，不做清洗
 

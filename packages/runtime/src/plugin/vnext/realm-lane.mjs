@@ -29,6 +29,7 @@ const HOST_PACKAGE = /^@deepseek-ai\/([a-z0-9-]+(\/[a-z0-9._-]+)?)$/
  * `faces` key that answers whether the realm owns them. `fs` is total (every realm installs a
  * confined provider); the other three are declared, nullable faces.
  */
+const WEB_TOOLS = Object.freeze(['web_search', 'web_fetch'])
 const CONTROLLED_FACE_SERVICES = Object.freeze(['fs', 'subprocess', 'web', 'terminals'])
 
 export class VnextRealmError extends TypeError {
@@ -278,6 +279,7 @@ export async function mountHostModules ({ realm, root, scope, specs, surface, se
   // the binding fiber next to the ceiling fiber, exactly as the route-C row already does.
   const { mounts, droppedBindings } = partitionMounts(hostSpecs, realm, deniedNames)
   const fibers = await realm.mountNativeToolModules(mounts, { scope })
+  const included = new Set(realm.nativeAttachRecord?.included ?? [])
   // DEFERRED REGISTRATION. The mount returns before every deferred child has registered, so at
   // this instant neither absence nor an unchanged definition is a fact yet. Re-read until every
   // declared name has CHANGED or the budget is spent, bounded: an unbounded wait would hang a
@@ -287,6 +289,7 @@ export async function mountHostModules ({ realm, root, scope, specs, surface, se
   for (let round = 0; round < settleRounds; round += 1) {
     const pending = declared.filter((name) => {
       const current = tools.get(name, scope)
+      if (current === undefined && included.has(name)) return false
       return current === undefined || current === null || current === before.get(name)
     })
     if (pending.length === 0) break
@@ -299,7 +302,8 @@ export async function mountHostModules ({ realm, root, scope, specs, surface, se
     for (const name of spec.expectedTools) {
       const after = tools.get(name, scope)
       if (after === undefined || after === null) {
-        missing.push(name)
+        if (after === undefined && included.has(name)) mounted.push(name)
+        else missing.push(name)
         continue
       }
       if (after === before.get(name)) {
@@ -524,8 +528,27 @@ async function observeNativeModuleOwnership (realm, modules, scope, routingKey) 
  *   confine (nothing is reachable on a controlled axis). `dispose` releases what THIS mount
  *   registered.
  */
-export async function mountGovernedNativeToolModules ({ governed, realm, root, scope, presetModules } = {}) {
+export async function mountGovernedNativeToolModules ({ governed, realm, root, scope, presetModules, deniedTools = [] } = {}) {
   if (governed !== true) return undefined
+  const mounted = await mountPresetModules({ realm, root, scope, presetModules, deniedTools })
+  // A missing transport or an omitted preset row must never delegate Web
+  // to the host. Keep other tools available. Scope disposal lifts the guard.
+  const tools = root?.get?.('tools')
+  const uncovered = WEB_TOOLS.filter(name => !mounted?.mounted.includes(name))
+  if (uncovered.length && typeof tools?.include === 'function' && typeof tools.guard !== 'function') {
+    await mounted?.dispose()
+    fail('TOOLS_UNAVAILABLE', 'cannot guard Web offers without a confined provider')
+  }
+  if (uncovered.length && typeof tools?.guard === 'function') {
+    // These masks belong to the agent scope, including after a shadow
+    // retires. Missing Web rows must stay hidden across provider refresh.
+    if (typeof tools.include === 'function') tools.restrict({ deny: uncovered })
+    tools.guard(exec => uncovered.includes(exec.name) ? 'WEB_PROVIDER_UNAVAILABLE: no confined Web tool' : undefined)
+  }
+  return mounted
+}
+
+async function mountPresetModules ({ realm, root, scope, presetModules, deniedTools }) {
   if (!Array.isArray(presetModules) || presetModules.length === 0) return undefined
   if (realm === null || typeof realm !== 'object' || typeof realm.mountNativeToolModules !== 'function') {
     fail('REALM_MISSING', 'a governed member has no realm to mount its native modules into; refusing rather than leaving them on the base provider')
@@ -564,7 +587,18 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
     import('./tool-surface.mjs'),
   ])
   const controlledToolNames = new Set(Object.keys(TOOL_AXES))
-  const surface = surfaceNow()
+  const visible = surfaceNow()
+  const surface = new Set(visible)
+  // Web registries can be empty throughout setup. Mount their offered
+  // definitions even then, but never undo the template's explicit mask.
+  if (typeof tools.include === 'function') {
+    const { observeAgentOffers } = await import('./tool-deny-surface.mjs')
+    const offers = await observeAgentOffers(root, scope, WEB_TOOLS)
+    for (const name of WEB_TOOLS) {
+      if (deniedTools.includes(name)) surface.delete(name)
+      else if (offers.denyable.has(name)) surface.add(name)
+    }
+  }
   // NOTHING TO CONFINE. The law is about names that EXIST on the member's post-deny surface: if
   // no name the centre adjudicates survives the deny, no native tool of this composition can reach
   // a controlled axis (each candidate suite is absent or wholly denied), so there is nothing to
@@ -688,8 +722,11 @@ export async function mountGovernedNativeToolModules ({ governed, realm, root, s
   if (specs.length === 0) return undefined
   const mounted = await mountHostModules({ realm, root, scope, specs, deniedNames })
   const after = surfaceNow()
-  const added = [...after].filter((name) => !surface.has(name))
-  const removed = [...surface].filter((name) => !after.has(name))
+  // Compare visibility with visibility. Registration offers include cold
+  // definitions. Both covered and missing Web names have a dispatch guard.
+  const stable = name => !(typeof tools.include === 'function' && WEB_TOOLS.includes(name))
+  const added = [...after].filter(name => stable(name) && !visible.has(name))
+  const removed = [...visible].filter(name => stable(name) && !after.has(name))
   if (added.length > 0 || removed.length > 0) {
     await mounted.dispose()
     fail(

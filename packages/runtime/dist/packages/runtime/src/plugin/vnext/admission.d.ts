@@ -77,6 +77,7 @@ export declare const TOOL_AXES: Readonly<{
     readonly move_file: "fs.write";
     readonly patch_text: "fs.write";
     readonly web_fetch: "net.fetch";
+    readonly web_search: "net.fetch";
     readonly bash: "process.exec";
     readonly pwsh: "process.exec";
     readonly run_code: "process.exec";

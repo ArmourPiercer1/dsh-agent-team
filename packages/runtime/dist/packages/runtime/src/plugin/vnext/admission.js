@@ -82,6 +82,7 @@ export const TOOL_AXES = Object.freeze({
     move_file: 'fs.write',
     patch_text: 'fs.write',
     web_fetch: 'net.fetch',
+    web_search: 'net.fetch',
     bash: 'process.exec',
     pwsh: 'process.exec',
     run_code: 'process.exec',
