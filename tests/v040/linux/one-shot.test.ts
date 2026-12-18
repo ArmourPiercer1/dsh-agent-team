@@ -10,7 +10,7 @@ import {
   compilePolicy, launchRequirements, type Backend, type Capability, type Context,
   type PathRule, type PolicyInput, type Rules, type ToolKey,
 } from '@dsh-agent-team/policy'
-import { fixture, type Fixture } from './fixture.ts'
+import { fixture, probe, type Fixture, type NamespaceProvider } from './fixture.ts'
 import { runProcess, spawnSandbox, type Done } from '../../../packages/execution/src/process.ts'
 import { planLaunch, type LaunchSpec } from '../../../packages/execution/src/sandbox/plan.ts'
 import { extendTerminal, prepareOneShot, type Grant } from '../../../packages/execution/src/one-shot.ts'
@@ -93,8 +93,9 @@ function findFdHolder(root: number, file: string): number | undefined {
   }
   return undefined
 }
-async function exercise(backend: Backend): Promise<void> {
-  const fx = await fixture(backend)
+async function exercise(backend: Backend, provider: NamespaceProvider): Promise<void> {
+  const fx = await fixture(backend, provider)
+  const expected = provider === 'bwrap' ? '/usr/bin/bwrap' : '/usr/bin/unshare'
   const runtime = runtimeFor(fx)
   const at = (name: string): string => join(fx.workspace, name)
   const askedRead = at('asked-read'), approvedRead = join(askedRead, 'approved.txt')
@@ -141,6 +142,23 @@ async function exercise(backend: Backend): Promise<void> {
   assert.equal(new Set(refusals).size, 1)
   const basePlan = planLaunch({ ...runtime, requirements: actual.base, args: [] })
   assert.equal(basePlan.mode, 'pty')
+  assert.equal(basePlan.command.bin, expected)
+  if (provider === 'unshare') {
+    const support = probe()
+    if (!support.supported) {
+      assert.equal(support.status, 1)
+      assert.match(support.message, /Operation not permitted|Permission denied/)
+      const plan = prepareOneShot(actual.snapshot, actual.binding, grant, runtime, 'printf unexpected')
+      assert.equal(plan.command.bin, expected)
+      const child = spawnSandbox(plan)
+      await assert.rejects(child.ready)
+      const done = await child.completed
+      assert.notEqual(done.kind, 'exit')
+      assert.equal(done.output, '')
+      await assert.rejects(runProcess(plan), /already used/)
+      return
+    }
+  }
   const baseScript = (phase: 'before' | 'after'): string => [
     `if IFS= read -r line < ${quote(fx.source)}; then printf 'base-${phase}-src=%s\\n' "$line"; else printf 'base-${phase}-src=denied\\n'; fi`,
     `if IFS= read -r line < ${quote(approvedRead)}; then printf 'base-${phase}-ask=leak:%s\\n' "$line"; else printf 'base-${phase}-ask=denied\\n'; fi`,
@@ -164,6 +182,7 @@ async function exercise(backend: Backend): Promise<void> {
       `printf 'temp-child=ok\\n'`, 'exit 0',
     ].join('\n') + '\n'
     const temporary = prepareOneShot(actual.snapshot, actual.binding, grant, runtime, tempScript)
+    assert.equal(temporary.command.bin, expected)
     assert.equal(temporary.mode, 'run')
     const running = runProcess(temporary)
     await assert.rejects(runProcess(temporary), /already used/)
@@ -235,5 +254,8 @@ async function exercise(backend: Backend): Promise<void> {
   assertText(unionDone.output, ['union-read=union-read', 'union-ok'])
   assert.equal(await readFile(unionFile, 'utf8'), 'union-written\n')
 }
-test('R2.3 landlock temporary Bash one-shot preserves base PTY and exact grants', async () => { await exercise('landlock') })
-test('R2.3 bwrap temporary Bash one-shot preserves base PTY and exact grants', async () => { await exercise('bwrap') })
+test('R2.3 landlock temporary Bash one-shot preserves base PTY and exact grants', async () => {
+  await exercise('landlock', 'bwrap')
+  await exercise('landlock', 'unshare')
+})
+test('R2.3 bwrap temporary Bash one-shot preserves base PTY and exact grants', async () => { await exercise('bwrap', 'bwrap') })
