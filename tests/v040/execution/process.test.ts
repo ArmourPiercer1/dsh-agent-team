@@ -1,5 +1,5 @@
 /* v040-scenarios
-[{"group":"execution","product":"shared","host":"none","backend":"landlock","owner":"R2.2","variant":"process","evidence":["test:pass"],"tests":[["v040-process-1","resident session start preserves one real PTY and replaces only with a newer generation","keep a resident shell and rotate state only after revision change"],["v040-process-2","process calls are isolated per call and reject invalid ids and unknown invocations","isolate separate subprocess capabilities and reject invalid invocation identities"],["v040-process-3","deadline timeout, cancellation, and close wait for confirmed shutdown of real children","verify timeout, abort and close finish only after child shutdown"]]}]
+[{"group":"execution","product":"shared","host":"none","backend":"landlock","owner":"R2.2","variant":"process","evidence":["test:pass"],"tests":[["v040-process-1","resident session start preserves one real PTY and replaces only with a newer generation","keep a resident shell and rotate state only after revision change"],["v040-process-2","process calls are isolated per call and reject invalid ids and unknown invocations","isolate separate subprocess capabilities and reject invalid invocation identities"],["v040-process-3","deadline timeout, cancellation, and close wait for confirmed shutdown of real children","verify timeout, abort and close finish only after child shutdown"],["v040-process-4","close during startup never reports an unverified stop as completed","distinguish a verified interruption from loss of launch acknowledgement; reject new work immediately"]]}]
 */
 import { copyFile, constants } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -363,5 +363,29 @@ test('deadline timeout, cancellation, and close wait for confirmed shutdown of r
     ))
   } finally {
     await session.close().catch(() => undefined)
+  }
+})
+
+test('close during startup never reports an unverified stop as completed', { timeout: 20_000 }, async () => {
+  const fx = await fixture('landlock')
+  const programs = await loadPrograms(fx)
+  const context = contextFor(fx, 1, 1, 'startup-close')
+  const session = openSession(context, compileSnapshot(fx, context, programs),
+    servicesFor(fx, programs, outputBuffer().append, false))
+  try {
+    await session.start()
+    const job = session.run(processCall(context, 'sleep', 'race', ['30']))
+    const closing = session.close()
+    await assert.rejects(session.run(processCall(context, 'sleep', 'late', ['1'])), /session closed/)
+    const [result, status] = await Promise.all([job, closing])
+    if (result.kind === 'unknown') {
+      assert.equal(status, 'unknown')
+      assert.ok(result.code === null || result.code === 125)
+    } else {
+      assert.deepEqual(result, INTERRUPTED)
+      assert.equal(status, 'stopped')
+    }
+  } finally {
+    await session.close()
   }
 })

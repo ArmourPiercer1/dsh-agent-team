@@ -3,6 +3,7 @@ import type { Context, Snapshot, ToolKey } from '@dsh-agent-team/policy'
 import { publishBoundFile, PublishFailure, readBoundFile } from './fs.ts'
 import { createInvocations } from './invocation.ts'
 import type { Receipt, RunCall, Services } from './invocation.ts'
+export { authorizeWeb } from './web.ts'
 export type { RuntimeConfig, ServiceEntry, TemporaryBridge, Services, RunCall, Receipt } from './invocation.ts'
 export type FileRead = Readonly<{
   context: Context; key: ToolKey; service: string; callId: string; target: string; deadline: number
