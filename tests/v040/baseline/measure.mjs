@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { randomUUID } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { performance } from 'node:perf_hooks'
 import process from 'node:process'
-import { requireHome } from '../support/home.mjs'
+import { newHome } from '../support/home.mjs'
 
 const BASELINE = '0.3.6', WARMUPS = 5, ITERATIONS = 50
 const refuse = message => Object.assign(new Error(message), { code: 'MEASURE_REFUSED' })
@@ -28,6 +28,13 @@ async function validateBaseline(candidate) {
   if (metadata.version !== BASELINE) throw refuse('baseline version is incompatible')
   const modulePath = join(root, 'packages/runtime/dist/packages/runtime/team-services/src/fs.js')
   if (!(await stat(modulePath)).isFile()) throw refuse('baseline FS module is incompatible')
+  const git = args => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  if (git(['rev-parse', '--show-toplevel']).trim() !== root || await realpath(modulePath) !== modulePath) {
+    throw refuse('expected a clean, dedicated checkout')
+  }
+  const released = git(['rev-parse', 'v0.3.6^{commit}']).trim()
+  if (released !== '6280d6762b8ba4d96e1cb57d7e0bc3cf73e0589f') throw refuse('baseline tag changed')
+  git(['diff', '--no-ext-diff', '--exit-code', '--quiet', released, '--', 'packages/runtime/dist'])
   return { root, modulePath }
 }
 
@@ -40,8 +47,9 @@ async function guardedRead(guard, targetPath, expectedBytes) {
 async function main() {
   const baselineRoot = parseArguments(process.argv.slice(2))
   const { root, modulePath } = await validateBaseline(baselineRoot)
-  const dshHome = await requireHome(process.env.DSH_HOME)
-  const nested = join(dshHome, `v040-baseline-${randomUUID()}`)
+  const dshHome = await newHome('baseline')
+  process.env.DSH_HOME = dshHome
+  const nested = join(dshHome, 'run')
   await mkdir(nested)
   const targetPath = join(nested, 'probe.bin')
   const payload = Buffer.alloc(4096, 0x61)

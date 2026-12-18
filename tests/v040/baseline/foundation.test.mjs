@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import test from 'node:test'
-import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises'
-import { join, dirname } from 'node:path'
+import { mkdir, readFile, readdir, rename, symlink, writeFile } from 'node:fs/promises'
+import { join, dirname, basename } from 'node:path'
 import { parse } from 'yaml'
 import { resolveScope, repository, branch, trustedBase } from '../../../scripts/v040/scope.mjs'
 import { newHome, requireHome } from '../support/home.mjs'
@@ -36,6 +37,15 @@ test('home isolation rejects any preexisting foreign directory, symlinks and des
     await assert.rejects(requireHome(value))
   }
   await assert.rejects(newHome('../..'))
+  const foreign = join(dirname(a), '.dsh-test-v040-foreign-' + basename(a).split('-').at(-2) + '-rc31')
+  await mkdir(foreign, { mode: 0o700 })
+  await assert.rejects(requireHome(foreign))
+  await assert.rejects(createDomainCase(foreign, 'empty'))
+  assert.deepEqual(await readdir(foreign), [])
+  const old = a + '.previous'
+  await rename(a, old)
+  await mkdir(a, { mode: 0o700 })
+  await assert.rejects(requireHome(a))
 })
 
 test('new inputs include two independent subject and tool decisions on the very same path', async () => {
@@ -92,4 +102,18 @@ test('digest binds bytes and names but never reads through a link', async () => 
   assert.notEqual(before, changed)
   await writeFile(join(home, 'inside'), 'other')
   assert.notEqual(changed, await treeDigest(home))
+})
+
+test('a counterfeit distribution with a matching package version cannot produce a baseline', async () => {
+  const root = await newHome('counterfeit')
+  const target = join(root, 'packages/runtime/dist/packages/runtime/team-services/src')
+  await mkdir(target, { recursive: true })
+  await writeFile(join(root, 'package.json'), JSON.stringify({ version: '0.3.6', type: 'module' }))
+  await writeFile(join(target, 'fs.js'), 'export const createMemberFsGuard = () => async () => {}')
+  const result = spawnSync(process.execPath, ['tests/v040/baseline/measure.mjs', '--baseline-root', root],
+    { encoding: 'utf8', env: { ...process.env, DSH_HOME: root } })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /expected a clean, dedicated checkout/)
+  assert.equal(result.stdout, '')
+  assert.deepEqual((await readdir(root)).sort(), ['package.json', 'packages'])
 })

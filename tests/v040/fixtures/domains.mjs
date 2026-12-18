@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, readlink, realpath, symlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { requireHome } from '../support/home.mjs'
+
 const newDir = 'dsh-team-v040', markerPath = 'format.json', dbPath = 'team.sqlite'
 const marker = { domain: newDir, schema: 3, instanceId: '00000000-0000-4000-8000-000000000040' }
 const legacyDir = path.join('storages', 'team_domain'), legacyFile = path.join('storages', 'team_domain.json'), legacyState = 'team-state'
@@ -12,7 +14,7 @@ const realDirectory = async home => {
   return root
 }
 const emptyHome = async home => {
-  const root = await realDirectory(home)
+  const root = await requireHome(home)
   if ((await readdir(root)).length !== 0) throw new Error('home must be empty')
   return root
 }
