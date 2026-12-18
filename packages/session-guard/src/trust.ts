@@ -18,6 +18,7 @@ export function createGuardTrust(home: string, read: () => GuardConfig, stop: ()
   confirm(challenge: Challenge): void
   cancel(): void
   current(): GuardConfig
+  bind<Args extends unknown[], Result>(call: (...args: Args) => Result): (...args: Args) => Result
   close(): void
 }> {
   type Binding = Readonly<{ user: string; workspace: string; rootId: string; sourceId: string; source: string; host: string; session: string; generation: number; revision: number; configDigest: string; previewDigest: string }>
@@ -115,6 +116,15 @@ export function createGuardTrust(home: string, read: () => GuardConfig, stop: ()
     confirm: (challenge: Challenge) => run(() => confirmNow(challenge)),
     cancel: () => run(cancelNow),
     current: () => run(currentNow),
+    // Capture one activation. A stale callback must not stop or borrow a later session.
+    bind<Args extends unknown[], Result>(call: (...args: Args) => Result) {
+      const lease = run(() => { currentNow(); return active })
+      return (...args: Args): Result => {
+        if (!lease || active !== lease) throw new Error('guard activation has expired')
+        run(currentNow)
+        return call(...args)
+      }
+    },
     close: () => run(closeNow, true),
   })
 }

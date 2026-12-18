@@ -107,7 +107,8 @@ tools:
   } finally { reader.close() }
 
   let stops = 0
-  const trust = createGuardTrust(privateHome, () => readConfig(ctx(), caps), () => { stops += 1 }, 'alice')
+  let liveReader: ReturnType<typeof openSession> | undefined
+  const trust = createGuardTrust(privateHome, () => readConfig(ctx(), caps), () => { liveReader?.close(); stops += 1 }, 'alice')
   const discarded = requireChallenge(trust.begin()); trust.cancel()
   refused(() => trust.confirm(discarded)); refused(() => trust.current())
   const older = requireChallenge(trust.begin()), newer = requireChallenge(trust.begin())
@@ -121,7 +122,18 @@ tools:
   assert.equal(activePreview.digest, newer.digest); assert.equal(activePreview.text, newer.preview)
   refused(() => trust.confirm(newer)); assert.equal(stops, 0)
   assert.equal(trust.begin(), undefined); assert.equal(trust.current().context.subject.session, 's1')
+  const activated = openSession(active.context, active.snapshot)
+  liveReader = activated
+  let reads = 0
+  const read = trust.bind((callId: string) => {
+    reads++
+    return activated.read({context: active.context, key: key('read'), service: 'files', callId, target: allowedFile, deadline: Date.now() + 60_000})
+  })
+  assert.deepEqual(read('initial'), {ok: true, value: 'template-content'})
   writeFileSync(file, changedYaml)
+  refused(() => read('changed'))
+  assert.equal(reads, 1)
+  assert.equal(activated.read({context: active.context, key: key('read'), service: 'files', callId: 'closed', target: allowedFile, deadline: Date.now() + 60_000}).ok, false)
   refused(() => trust.current()); assert.equal(stops, 1)
   refused(() => trust.current()); assert.equal(stops, 1)
   const stale = requireChallenge(trust.begin())
@@ -131,6 +143,9 @@ tools:
   writeFileSync(file, changedYaml)
   const changed = requireChallenge(trust.begin()); trust.confirm(changed)
   const changedConfig = trust.current()
+  refused(() => read('stale'))
+  assert.equal(reads, 1)
+  assert.equal(stops, 1)
   assert.equal(verdict(changedConfig, 'web_search', { effect: 'web' }), 'deny'); assert.equal(verdict(changedConfig, 'web_fetch', { effect: 'web' }), 'allow')
   const replacement = join(control, 'policy.next.yaml')
   writeFileSync(replacement, changedYaml); renameSync(replacement, file)
