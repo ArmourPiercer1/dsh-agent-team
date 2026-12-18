@@ -144,6 +144,20 @@ test('maps real team blueprints into independently constrained member policies',
   verdict(noisySnap, researcher, unlisted, read(src), 'deny')
   verdict(noisySnap, researcher, grepKey, read(src), 'allow')
 
+  for (const schemaVersion of [4, 5]) {
+    const older = parse(source.split('---')[1])
+    older.schemaVersion = schemaVersion
+    for (const ceiling of older.memberIoCeilings) delete ceiling.toolRestrictions
+    const decode = () => decodeBlueprint('---\n' + JSON.stringify(older) + '\n---\n')
+    const compatible = decode()
+    assert.equal(compatible.version, schemaVersion)
+    assert.equal(memberPolicy(compatible, 'researcher', researcher, registry, deployment).backend, 'landlock')
+    older.toolBindings[0].io.read.deny = ['@WORKSPACE@/src/.secret']
+    const incompatible = decode()
+    assert.equal(incompatible.version, schemaVersion)
+    assert.equal(rejected(() => memberPolicy(incompatible, 'researcher', researcher, registry, deployment)), 'MALFORMED_DTO')
+  }
+
   const missingGrep = registry.filter(item => !sameKey(item.key, grepKey))
   assert.match(rejected(() => memberPolicy(doc, 'researcher', researcher, missingGrep, deployment)), /^[A-Z][A-Z0-9_]*$/)
   const noCeilingDoc = decodeBlueprint(stripTop(source, ['memberIoCeilings']))

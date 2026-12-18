@@ -1,3 +1,4 @@
+import { validateProcessPolicies } from './version6.ts'
 import { canonicalPath } from '@dsh-agent-team/policy'
 import { memberPermissions, resolvePath } from './permissions.ts'
 import type { Action, Capability, Context, PathRule, PolicyInput, Rules, ToolPolicy, Verdict } from '@dsh-agent-team/policy'
@@ -103,6 +104,8 @@ export function memberPolicy(
   }
   const rawBindings = doc.data['toolBindings']
   const bindings = rawBindings === undefined ? [] : list(rawBindings, '$.toolBindings')
+  // Pre-v6 files keep their original text and hash. New teams still need a representable sandbox.
+  if (doc.version === 4 || doc.version === 5) validateProcessPolicies(doc.data)
   const tools: ToolPolicy[] = [], capabilities: Capability[] = [], seen = new Set<string>()
   for (const [index, item] of bindings.entries()) {
     const path = `$.toolBindings[${index}]`, binding = record(item, path)
