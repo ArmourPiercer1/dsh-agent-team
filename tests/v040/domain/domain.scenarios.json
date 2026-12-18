@@ -1,0 +1,20 @@
+[
+  {
+    "group": "domain",
+    "owner": "blueprint",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "variant": "independent-fixtures",
+    "evidence": [
+      "test:pass"
+    ],
+    "tests": [
+      [
+        "domain.fixtures",
+        "independent blueprint bytes, content hashes and member trace agree with the frozen cases",
+        "Check v1/v2 refusals, v3–v6 raw bytes and historical hashes, v7 input, and a single leader with isolated same-template members, no implicit delegation, restore without replay and terminal disposal."
+      ]
+    ]
+  }
+]
