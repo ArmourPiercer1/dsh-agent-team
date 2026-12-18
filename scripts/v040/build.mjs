@@ -100,6 +100,23 @@ async function tree(root) {
 // The DSH browser loader takes a self-contained client factory. Compile that
 // declaration separately: never load the Node plugin or its storage into the page.
 const clientOptions = { platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-conversation'] }
+// Type-check just this function against the standard browser libraries.
+// Importing or closing over a helper in the server module would otherwise
+// pass transpilation and then fail inside DSH's client loader.
+function verifyClientScope(code) {
+  const file = resolve('guard-client.ts')
+  const options = {
+    target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext,
+    lib: ['lib.es2023.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
+    types: [], skipLibCheck: true, noEmit: true,
+  }
+  const host = ts.createCompilerHost(options)
+  const read = host.readFile
+  host.readFile = path => path === file ? code : read(path)
+  const program = ts.createProgram([file], options, host)
+  const errors = ts.getPreEmitDiagnostics(program)
+  if (errors.length) throw Error('standalone client: ' + ts.flattenDiagnosticMessageText(errors[0].messageText, ' '))
+}
 export function guardClientAsset(text) {
   const source = ts.createSourceFile('index.ts', text, ts.ScriptTarget.Latest, true)
   assert(!source.parseDiagnostics.length, 'invalid guard entry')
@@ -108,6 +125,7 @@ export function guardClientAsset(text) {
   const [factory] = factories
   assert(factories.length === 1 && factory.body && factory.parameters.length === 1, 'invalid guard client')
   const code = factory.getText(source).replace(/^export\s+/, '')
+  verifyClientScope(code)
   const boot = 'window.__ModuleLoader__.load({id:"dsh-session-guard",factory:' + code + '})'
   const browser = ts.transpileModule(boot, {
     compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },

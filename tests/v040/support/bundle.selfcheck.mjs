@@ -35,3 +35,11 @@ test('Guard client factory is packaged independently of the Node entry', () => {
   assert.throws(() => guardClientAsset('function guardClient() {}'))
   assert.throws(() => guardClientAsset('function guardClient(a) {} function guardClient(b) {}'))
 })
+
+test('isolated browser client cannot capture Node helpers, globals, or erased type-only names', () => {
+  for (const declaration of [
+    'function serverOnly() { return 1 } function guardClient(load) { return () => serverOnly() }',
+    'function guardClient(load) { return () => process.env.DSH_HOME }',
+    'interface Loader { load(): void } function guardClient(load: Loader) { return load }',
+  ]) assert.throws(() => guardClientAsset(declaration), /standalone client/)
+})
