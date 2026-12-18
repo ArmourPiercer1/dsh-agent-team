@@ -1027,6 +1027,22 @@
     ]
   },
   {
+    "group": "web",
+    "product": "shared",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "G",
+    "variant": "web",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-g-web",
+    "name": "G enforces bound native Web search and fetch",
+    "assertions": [
+      "one group allows a real search and fetch per session while crossed calls make no native entry or receiver request"
+    ]
+  },
+  {
     "group": "domain",
     "product": "team",
     "host": "none",
