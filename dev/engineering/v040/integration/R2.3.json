@@ -1,0 +1,16 @@
+{
+  "node": "R2.3",
+  "actor": "temp",
+  "base": "8e3a3c83c84e503d9af17769699281443b249410",
+  "paths": [
+    "packages/execution/src/sandbox/",
+    "packages/execution/src/process.ts",
+    "packages/execution/src/terminal.ts",
+    "packages/execution/src/one-shot.ts",
+    "tests/v040/linux/",
+    "packages/runtime/sandbox-provider/launcher/"
+  ],
+  "upstream": {
+    "C": "e0d6c4fb8e25e95c3523eb383293df7941dfddae"
+  }
+}

@@ -1,3 +1,5 @@
+import { registerPreset, type Host } from '@dsh-agent-team/dsh-adapter'
+
 interface Lifecycle {
   on(event: 'dispose', release: () => void): unknown
 }
@@ -13,4 +15,8 @@ export function apply(ctx: Lifecycle) {
     if (active.get(ctx) === incarnation) active.delete(ctx)
   }
   try { ctx.on('dispose', release) } catch (error) { release(); throw error }
+}
+
+export async function registerManaged(ctx: Host) {
+  return registerPreset(ctx, 'guard')
 }
