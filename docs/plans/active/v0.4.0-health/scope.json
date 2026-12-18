@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "default": "maintenance",
+  "baseRef": "refs/heads/codex/v0.4.0-rebuild",
+  "plan": "docs/plans/active/v0.4.0-health/README.md",
+  "design": [
+    "T15",
+    "31-v040-rebuild.md",
+    "32-v040-experience.md"
+  ],
+  "activation": "target-ref-and-approved-plan",
+  "maintenanceAuthority": "scripts/current-authority.mjs"
+}
