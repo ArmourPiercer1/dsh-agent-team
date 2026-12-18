@@ -52,9 +52,9 @@ function rejectLegacy(value: unknown, path: string): void {
   const source = value as Obj;
   for (const key of Object.keys(source)) {
     if (key === 'memberId') {
-      invalid(`${path}.${key}`, 'legacy memberId is not accepted', 'LEGACY_MEMBER_ID_REJECTED');
+      invalid(`${path}.memberId`, 'legacy memberId is not accepted', 'LEGACY_MEMBER_ID_REJECTED');
     }
-    rejectLegacy(source[key], `${path}.${key}`);
+    rejectLegacy(source[key], `${path}[?]`);
   }
 }
 
@@ -97,7 +97,7 @@ function requireVersion3(raw: Obj): void {
     invalid('$.schemaVersion', 'schemaVersion must be a positive integer', 'SCHEMA_VERSION_UNSUPPORTED');
   }
   if (version !== 3) {
-    invalid('$.schemaVersion', `unsupported blueprint schema version ${version}`, 'SCHEMA_VERSION_MISMATCH');
+    invalid('$.schemaVersion', 'blueprint schemaVersion must be 3', 'SCHEMA_VERSION_MISMATCH');
   }
 }
 
@@ -158,10 +158,10 @@ function parseMemberEnvelopes(
       requiredField(entry, 'templateId', path), `${path}.templateId`,
     );
     if (!templateIds.has(templateId)) {
-      invalid(`${path}.templateId`, `templateId '${templateId}' does not resolve to a declared template`);
+      invalid(`${path}.templateId`, 'templateId does not resolve to a declared template');
     }
     if (seenEnvelopeIds.has(templateId)) {
-      invalid(`${path}.templateId`, `duplicate memberEnvelopes entry for templateId '${templateId}'`);
+      invalid(`${path}.templateId`, 'duplicate memberEnvelopes entry for this templateId');
     }
     seenEnvelopeIds.add(templateId);
     return {
@@ -187,10 +187,9 @@ function validateAskControls(
       const path = entryIndex === undefined
         ? '$.memberEnvelopes'
         : `$.memberEnvelopes[${entryIndex}].envelope.allow`;
-      const tools = [...new Set(askRules.map((rule) => rule.tool))];
       invalid(
         path,
-        `member template '${member.templateId}' declares ask rules for ${tools.join(', ')} without 'request-control' in its envelope`,
+        "member template declares ask rules without 'request-control' in its envelope",
         'MEMBER_ASK_WITHOUT_CONTROL',
       );
     }
@@ -223,7 +222,7 @@ function parsePolicyStates(doc: Obj): PolicyStateData[] {
       invalid(`${path}.id`, 'must be a lowercase slug of at most 64 characters');
     }
     if (seenPolicyStateIds.has(idRaw)) {
-      invalid(`${path}.id`, `duplicate PolicyState id '${idRaw}'`);
+      invalid(`${path}.id`, 'duplicate PolicyState id');
     }
     seenPolicyStateIds.add(idRaw);
     const stateDescriptionRaw = optionalField(state, 'description');
@@ -236,7 +235,7 @@ function parsePolicyStates(doc: Obj): PolicyStateData[] {
       : list(fieldsRaw, `${path}.fields`).map((field, fieldIndex) => {
           if (typeof field !== 'string') invalid(`${path}.fields[${fieldIndex}]`, 'must be a string');
           if (!POLICY_REFERENCEABLE_FIELDS.includes(field)) {
-            invalid(`${path}.fields[${fieldIndex}]`, `unknown policy-referenceable field '${field}'`);
+            invalid(`${path}.fields[${fieldIndex}]`, 'unknown policy-referenceable field');
           }
           return field;
         });
@@ -268,11 +267,12 @@ function parseCapabilityPolicy(doc: Obj): CapabilityPolicyData | undefined {
   if (capabilityPolicyRaw === undefined) return undefined;
   const source = record(capabilityPolicyRaw, '$.capabilityPolicy');
   const policy: CapabilityPolicyData = {};
+  const entryPath = '$.capabilityPolicy[?]';
   for (const [domain, decision] of Object.entries(source)) {
     if (domain.length > 64 || !DOMAIN_PATTERN.test(domain)) {
-      invalid(`$.capabilityPolicy.${domain}`, 'domain must be a lowercase slug');
+      invalid(entryPath, 'domain must be a lowercase slug');
     }
-    policy[domain] = oneOf(decision, `$.capabilityPolicy.${domain}`, CAPABILITY_DECISIONS);
+    policy[domain] = oneOf(decision, entryPath, CAPABILITY_DECISIONS);
   }
   return policy;
 }
@@ -282,12 +282,13 @@ function parseMetadata(doc: Obj): MetadataData {
   const metadata: MetadataData = {};
   if (metadataRaw === undefined) return metadata;
   const source = record(metadataRaw, '$.metadata');
+  const entryPath = '$.metadata[?]';
   for (const [key, value] of Object.entries(source)) {
     if (key.length > 64 || !METADATA_KEY_PATTERN.test(key)) {
-      invalid(`$.metadata.${key}`, 'metadata key is not valid');
+      invalid(entryPath, 'metadata key is not valid');
     }
-    if (typeof value !== 'string') invalid(`$.metadata.${key}`, 'metadata value must be a string');
-    if (value.length > 4096) invalid(`$.metadata.${key}`, 'metadata value exceeds maximum length 4096');
+    if (typeof value !== 'string') invalid(entryPath, 'metadata value must be a string');
+    if (value.length > 4096) invalid(entryPath, 'metadata value exceeds maximum length 4096');
     metadata[key] = value.trim();
   }
   return metadata;
@@ -297,7 +298,7 @@ export function decode3(raw: Obj): Stage {
   rejectLegacy(raw, '$');
   requireVersion3(raw);
 
-  const doc = record(raw, 'TeamBlueprint', V3_TOP_LEVEL_FIELDS);
+  const doc = record(raw, '$', V3_TOP_LEVEL_FIELDS);
   const blueprintId = strictIdentifier(
     requiredField(doc, 'blueprintId', '$'), '$.blueprintId', 128, 'INVALID_BLUEPRINT_ID',
   );

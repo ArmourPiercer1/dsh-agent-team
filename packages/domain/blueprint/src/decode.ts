@@ -25,11 +25,6 @@ const CORE_TAGS: ReadonlySet<string> = new Set([
   'tag:yaml.org,2002:seq',
 ])
 
-const SAFE_SEGMENT = /^[A-Za-z_$][A-Za-z0-9_$-]*$/
-
-function propertyPath(path: string, key: string): string {
-  return SAFE_SEGMENT.test(key) ? `${path}.${key}` : `${path}[?]`
-}
 
 function isArrayIndexKey(key: string, length: number): boolean {
   if (key.length === 0) return false
@@ -129,7 +124,7 @@ function assertPlainData(
         )
       }
 
-      const itemPath = propertyPath(path, key)
+      const itemPath = `${path}[?]`
       const descriptor = Object.getOwnPropertyDescriptor(value, key)
       if (
         descriptor === undefined ||

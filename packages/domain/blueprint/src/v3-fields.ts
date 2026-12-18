@@ -174,7 +174,7 @@ function parseAllowDeny(value: unknown, path: string): AllowDenyData {
   if (kind !== 'allow' && kind !== 'deny') invalid(`${path}.kind`, "must be 'allow' or 'deny'");
   if (kind === 'deny') {
     for (const key of Object.keys(source)) {
-      if (key !== 'kind') invalid(`${path}.${key}`, 'deny entries must not have extra fields');
+      if (key !== 'kind') invalid(`${path}[?]`, 'deny entries must not have extra fields');
     }
     return { kind: 'deny' };
   }
@@ -186,7 +186,7 @@ function parseAllowDeny(value: unknown, path: string): AllowDenyData {
   });
   for (const key of Object.keys(source)) {
     if (key !== 'kind' && key !== 'items') {
-      invalid(`${path}.${key}`, 'allow entries must not have extra fields');
+      invalid(`${path}[?]`, 'allow entries must not have extra fields');
     }
   }
   return { kind: 'allow', items };
@@ -210,7 +210,7 @@ function parsePermissionResource(value: unknown, path: string): PermissionResour
   const kind = oneOf(requiredField(source, 'kind', path), `${path}.kind`, PERMISSION_RESOURCE_KINDS);
   if (kind === 'any') {
     for (const key of Object.keys(source)) {
-      if (key !== 'kind') invalid(`${path}.${key}`, "resource kind 'any' must not carry extra fields");
+      if (key !== 'kind') invalid(`${path}[?]`, "resource kind 'any' must not carry extra fields");
     }
     return { kind: 'any' };
   }

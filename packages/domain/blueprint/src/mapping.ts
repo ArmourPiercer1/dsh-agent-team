@@ -85,13 +85,13 @@ export function memberPolicy(
   const members = list(doc.data['members'], '$.members').map((item, index) => record(item, `$.members[${index}]`))
   const memberMatches = members.filter(item => item['templateId'] === memberId)
   const member = memberMatches[0]
-  if (memberMatches.length !== 1 || member === undefined) invalid('$.members', `template '${memberId}' requires exactly one member; found ${memberMatches.length}`)
+  if (memberMatches.length !== 1 || member === undefined) invalid('$.members', `template requires exactly one member; found ${memberMatches.length}`)
   const rawCeilings = doc.data['memberIoCeilings']
   if (rawCeilings === undefined) invalid('$.memberIoCeilings', 'explicit member io ceilings are required', 'MISSING_MEMBER_CEILING')
   const ceilings = list(rawCeilings, '$.memberIoCeilings').map((item, index) => record(item, `$.memberIoCeilings[${index}]`))
   const indices = ceilings.flatMap((item, index) => item['templateId'] === memberId ? [index] : [])
   const chosen = indices[0], pinned = chosen === undefined ? undefined : ceilings[chosen]
-  if (indices.length !== 1 || chosen === undefined || pinned === undefined) invalid('$.memberIoCeilings', `template '${memberId}' requires one explicit ceiling; found ${indices.length}`, 'MISSING_MEMBER_CEILING')
+  if (indices.length !== 1 || chosen === undefined || pinned === undefined) invalid('$.memberIoCeilings', `template requires one explicit ceiling; found ${indices.length}`, 'MISSING_MEMBER_CEILING')
   const ceilingPath = `$.memberIoCeilings[${chosen}]`
   const ceiling = ioRules(pinned['io'], `${ceilingPath}.io`, workspace)
   const restrictions: Narrow[] = []

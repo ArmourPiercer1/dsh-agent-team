@@ -60,8 +60,8 @@ function rejectForeignKeys(
     }
 
     invalid(
-      `${path}.${key}`,
-      `field '${key}' is outside the closed ${label} lane shape`,
+      `${path}[?]`,
+      `field is outside the closed ${label} lane shape`,
       'unknown-field',
     )
   }
@@ -154,8 +154,8 @@ export function ioBlock(raw: unknown, path: string): Obj {
   for (const key of Object.keys(source)) {
     if (!IO_FIELDS.includes(key)) {
       invalid(
-        `${path}.${key}`,
-        `field '${key}' is outside the closed io shape (read | write | network)`,
+        `${path}[?]`,
+        `field is outside the closed io shape (read | write | network)`,
         'unknown-field',
       )
     }

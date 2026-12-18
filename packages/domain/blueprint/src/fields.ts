@@ -17,11 +17,6 @@ export interface Stage {
 }
 
 const DEFAULT_CODE = 'BLUEPRINT_INVALID'
-const SAFE_SEGMENT = /^[A-Za-z_$][A-Za-z0-9_$-]*$/
-
-function propertyPath(path: string, key: string): string {
-  return SAFE_SEGMENT.test(key) ? `${path}.${key}` : path
-}
 
 export function invalid(path: string, detail: string, code = DEFAULT_CODE): never {
   const message = `${path}: ${detail}`
@@ -53,7 +48,7 @@ export function record(
           ? `; use one of: ${allowed.join(', ')}`
           : ''
       return invalid(
-        propertyPath(path, key),
+        `${path}[?]`,
         `unknown field; remove it${choices}`,
         'BLUEPRINT_UNKNOWN_FIELD',
       )

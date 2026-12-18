@@ -104,7 +104,7 @@ function assertVersion(raw: Obj): void {
   if (version !== SCHEMA_VERSION) {
     invalid(
       '$.schemaVersion',
-      `the v6 authoring grammar accepts only ${String(SCHEMA_VERSION)}, got ${String(version)}`,
+      'the v6 authoring grammar accepts only schemaVersion 6',
       'SCHEMA_VERSION_MISMATCH',
     )
   }
@@ -258,7 +258,7 @@ function checkLandlock(read: ActiveLane, write: ActiveLane): SandboxCheck {
         ok: false,
         axis,
         locator,
-        detail: `cannot exclude '${locator}' from a recursive ${axis} grant. Narrow the parent grant or use bwrap for an isolated subtree.`,
+        detail: `cannot exclude a path from a recursive ${axis} grant. Narrow the parent grant or use bwrap for an isolated subtree.`,
       }
     }
   }
@@ -280,7 +280,7 @@ function checkBwrap(read: ActiveLane, write: ActiveLane): SandboxCheck {
           ok: false,
           axis,
           locator,
-          detail: `cannot keep '${locator}' write-only under a readable parent. Move the drop directory outside all readable roots.`,
+          detail: 'cannot keep a path write-only under a readable parent. Move the drop directory outside all readable roots.',
         }
       }
 
@@ -296,7 +296,7 @@ function checkBwrap(read: ActiveLane, write: ActiveLane): SandboxCheck {
         ok: false,
         axis,
         locator,
-        detail: `masking '${locator}' would also hide readable descendants. Separate the read and write grants.`,
+        detail: 'masking a path would also hide readable descendants. Separate the read and write grants.',
       }
     }
   }
@@ -313,7 +313,7 @@ function checkSandboxPaths(lanes: Paths, backend: SandboxBackend): SandboxCheck 
         ok: false,
         axis: 'read',
         locator,
-        detail: `read exclusion conflicts with the trusted runtime: ${locator}`,
+        detail: 'read exclusion conflicts with the trusted runtime',
       }
     }
   }
@@ -325,7 +325,7 @@ function checkSandboxPaths(lanes: Paths, backend: SandboxBackend): SandboxCheck 
         ok: false,
         axis: 'write',
         locator,
-        detail: `cannot grant writes to the trusted runtime: ${locator}`,
+        detail: 'cannot grant writes to the trusted runtime',
       }
     }
   }
@@ -419,7 +419,7 @@ export function validateProcessPolicies(core: Obj): void {
       ]
 
       const refuse = (path: string, reason: string): never => {
-        const detail = `${member.templateId} / ${binding.owner}/${binding.name}: ${backend} ${reason} (${path})`
+        const detail = `${backend} ${reason} (${path})`
         invalid(path, detail, 'MALFORMED_DTO')
       }
 

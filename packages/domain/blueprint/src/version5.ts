@@ -37,7 +37,7 @@ function assertVersion(raw: Obj): void {
   if (version !== SCHEMA_VERSION) {
     invalid(
       '$.schemaVersion',
-      `the v5 authoring grammar accepts only ${String(SCHEMA_VERSION)}, got ${String(version)}`,
+      'the v5 authoring grammar accepts only schemaVersion 5',
       'SCHEMA_VERSION_MISMATCH',
     )
   }
@@ -83,13 +83,13 @@ function readReviewRouting(raw: unknown, core: Obj): Obj {
   if (officerTemplateId === leaderId) {
     invalid(
       `${path}.officerTemplateId`,
-      `officerTemplateId '${officerTemplateId}' must name a MemberTemplate, not the LeaderTemplate`,
+      'officerTemplateId must name a MemberTemplate, not the LeaderTemplate',
     )
   }
   if (!memberIds.has(officerTemplateId)) {
     invalid(
       `${path}.officerTemplateId`,
-      `officerTemplateId '${officerTemplateId}' does not name a MemberTemplate of this blueprint`,
+      'officerTemplateId does not name a MemberTemplate of this blueprint',
     )
   }
 
@@ -119,7 +119,7 @@ function readReviewRouting(raw: unknown, core: Obj): Obj {
     if (!memberIds.has(memberTemplateId)) {
       invalid(
         `${exceptionPath}.memberTemplateId`,
-        `memberTemplateId '${memberTemplateId}' does not name a MemberTemplate of this blueprint`,
+        'memberTemplateId does not name a MemberTemplate of this blueprint',
       )
     }
 
@@ -128,7 +128,7 @@ function readReviewRouting(raw: unknown, core: Obj): Obj {
     if (key === undefined || seen.has(key)) {
       invalid(
         exceptionPath,
-        `duplicate leader exception for '${memberTemplateId}' and tool '${tool.owner}/${tool.name}'`,
+        'duplicate leader exception for the same member template and tool',
       )
     }
     seen.add(key)

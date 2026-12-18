@@ -42,4 +42,90 @@ test('v040 preserves executable v7 intersections and rejects duplicate ceilings 
   assert.doesNotThrow(() => writeBlueprint(authority))
   matcher.path = '/w '
   assert.throws(() => writeBlueprint(authority), /path/)
+
+  const privateKey = 'privateMarker'
+  const privateValue = 'privateMarkerValue'
+  const invalidPrivateKey = `${privateKey}!`
+  const expectRedactedRefusal = (label: string, mutate: (document: ReturnType<typeof fixture>) => void): void => {
+    const document = fixture()
+    mutate(document)
+    let caught: unknown
+    try {
+      decodeBlueprint(writeBlueprint(document))
+    } catch (error) {
+      caught = error
+    }
+    assert.ok(caught instanceof Error, `${label}: expected refusal`)
+    const path = (caught as Error & { path?: unknown }).path
+    const diagnostic = `${caught.message}\n${typeof path === 'string' ? path : ''}`
+    assert.ok(!diagnostic.includes(privateValue), `${label}: canary value leaked`)
+    assert.ok(!diagnostic.includes(privateKey), `${label}: canary key leaked`)
+  }
+
+  const metadataDocument = fixture()
+  metadataDocument.metadata = { ...(metadataDocument.metadata ?? {}), [privateKey]: privateValue }
+  const accepted = decodeBlueprint(writeBlueprint(metadataDocument))
+  assert.equal((accepted.data['metadata'] as Record<string, unknown>)[privateKey], privateValue)
+
+  expectRedactedRefusal('invalid capabilityPolicy key', document => {
+    document.capabilityPolicy = { ...(document.capabilityPolicy ?? {}), [invalidPrivateKey]: privateValue }
+  })
+  expectRedactedRefusal('invalid metadata key', document => {
+    document.metadata = { ...(document.metadata ?? {}), [invalidPrivateKey]: privateValue }
+  })
+  expectRedactedRefusal('unknown tool binding key', document => {
+    document.toolBindings[0][privateKey] = privateValue
+  })
+  expectRedactedRefusal('unknown tool execution key', document => {
+    document.toolBindings[0].execution[privateKey] = privateValue
+  })
+  expectRedactedRefusal('unknown member ceiling key', document => {
+    document.memberIoCeilings[0][privateKey] = privateValue
+  })
+  expectRedactedRefusal('unknown capability key', document => {
+    const capabilities = document.members[0].capabilities ??= {
+      teamTools: { kind: 'deny' },
+      builtinToolDeny: [],
+      skills: { kind: 'deny' },
+      mcp: { kind: 'deny' },
+    }
+    capabilities[privateKey] = privateValue
+  })
+  expectRedactedRefusal('routing officer mismatch', document => {
+    document.reviewRouting = {
+      enabled: true,
+      officerTemplateId: privateValue,
+      ordinaryToolApprovals: { default: 'officer', leaderExceptions: [] },
+      whenOfficerUnavailable: 'hold',
+    }
+  })
+  expectRedactedRefusal('routing exception member mismatch', document => {
+    document.reviewRouting = {
+      enabled: true,
+      officerTemplateId: document.members[0].templateId,
+      ordinaryToolApprovals: {
+        default: 'officer',
+        leaderExceptions: [{
+          memberTemplateId: privateValue,
+          tool: { owner: 'dsh', name: 'read' },
+        }],
+      },
+      whenOfficerUnavailable: 'hold',
+    }
+  })
+  expectRedactedRefusal('routing duplicate exception tool', document => {
+    const memberTemplateId = document.members[0].templateId
+    document.reviewRouting = {
+      enabled: true,
+      officerTemplateId: memberTemplateId,
+      ordinaryToolApprovals: {
+        default: 'officer',
+        leaderExceptions: [
+          { memberTemplateId, tool: { owner: privateValue, name: privateKey } },
+          { memberTemplateId, tool: { owner: privateValue, name: privateKey } },
+        ],
+      },
+      whenOfficerUnavailable: 'hold',
+    }
+  })
 })

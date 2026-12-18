@@ -54,8 +54,8 @@ function decodeExecution(value: unknown, path: string): Obj {
   for (const key of Object.keys(execution)) {
     if (key === 'implementationOrigin' || key === 'executionBoundary') continue
     invalid(
-      `${path}.${key}`,
-      `field '${key}' is outside the closed execution block (implementationOrigin | executionBoundary)`,
+      `${path}[?]`,
+      'field is outside the closed execution block (implementationOrigin | executionBoundary)',
       'unknown-field',
     )
   }
@@ -76,8 +76,8 @@ function decodeToolBinding(value: unknown, path: string): Obj {
       )
     }
     invalid(
-      `${path}.${key}`,
-      `field '${key}' is outside the closed toolBindings entry shape`,
+      `${path}[?]`,
+      'field is outside the closed toolBindings entry shape',
       'unknown-field',
     )
   }
@@ -106,8 +106,8 @@ function decodeMemberCeiling(
   for (const key of Object.keys(entry)) {
     if (!MEMBER_CEILING_FIELDS.includes(key)) {
       invalid(
-        `${path}.${key}`,
-        `field '${key}' is outside the closed memberIoCeilings entry shape (templateId | io)`,
+        `${path}[?]`,
+        'field is outside the closed memberIoCeilings entry shape (templateId | io)',
         'unknown-field',
       )
     }
@@ -121,7 +121,7 @@ function decodeMemberCeiling(
   if (!templateIds.has(templateId)) {
     invalid(
       `${path}.templateId`,
-      `templateId '${templateId}' does not resolve to any template of this blueprint (leader template included)`,
+      'templateId does not resolve to any template of this blueprint (leader template included)',
       'path-unresolvable',
     )
   }
@@ -129,7 +129,7 @@ function decodeMemberCeiling(
   if (seen.has(templateId)) {
     invalid(
       `${path}.templateId`,
-      `templateId '${templateId}' already has a Member ceiling; duplicate ceilings are never merged`,
+      'templateId already has a Member ceiling; duplicate ceilings are never merged',
       'duplicate-member-ceiling',
     )
   }
@@ -186,7 +186,7 @@ export function decode4(raw: Obj): Stage {
   if (version !== 4) {
     invalid(
       '$.schemaVersion',
-      `the v4 grammar accepts only schemaVersion 4, got ${String(version)}`,
+      'the v4 grammar accepts only schemaVersion 4',
       'SCHEMA_VERSION_MISMATCH',
     )
   }
