@@ -258,7 +258,7 @@ export const units = [
   layer('remote', ['application', 'contracts']),
   layer('client', ['contracts'], { host: true, publicHost: [] }),
   layer('session-guard', ['policy', 'execution', 'dsh-adapter'], {
-    host: true, publicHost: [], external: ['yaml'],
+    host: true, publicHost: ['@deepseek-ai/dsh-home-paths'], external: ['yaml'],
     builtin: ['node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:sqlite'],
   }),
   // Runtime composition exports a Team entry; it is never imported by use cases.
