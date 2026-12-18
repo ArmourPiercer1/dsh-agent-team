@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "target": "refs/heads/codex/v0.4.0-rebuild",
+  "planCommit": "0b02eb23482448c2f7800103eb9c195b6058830e",
+  "decision": "approve",
+  "manifest": {
+    "files": [
+      {
+        "path": "docs/design/00-authority-and-generations.md",
+        "oid": "e7e10b8a820e10f48368690eaf1ebb025fc6ecc1"
+      },
+      {
+        "path": "docs/design/01-design-history.md",
+        "oid": "9bdbef761884f45a1ada3b74ffd1e93589632240"
+      },
+      {
+        "path": "docs/design/02-design-inventory.md",
+        "oid": "2721f9510d606bff7c3f16256934bff38bc2a270"
+      },
+      {
+        "path": "docs/design/03-rejected-designs.md",
+        "oid": "ed0fb6b47c41e67a7ca8cedad0b7a18333f81dc7"
+      },
+      {
+        "path": "docs/design/04-decision-register.md",
+        "oid": "e50a56ea4c573fe6daec48f30aa3debcf46a1705"
+      },
+      {
+        "path": "docs/design/05-product-definition.md",
+        "oid": "55667f3cf5da54e916fab2a42c3da161233216bd"
+      },
+      {
+        "path": "docs/design/06-core-design-specification.md",
+        "oid": "99d331c781269519f50726a3f7897858e40b7022"
+      },
+      {
+        "path": "docs/design/10-constraints.md",
+        "oid": "713ffa96b479ade6797ea9eb327fbf313e67f8dc"
+      },
+      {
+        "path": "docs/design/11-gate-and-verdict-law.md",
+        "oid": "d4ea2dbbde2d8a830203e2f1b1813cb7a6c5db18"
+      },
+      {
+        "path": "docs/design/12-delivery-and-release.md",
+        "oid": "fdab11e5eace67e12bb9b2267b9c63c9b6949d73"
+      },
+      {
+        "path": "docs/design/20-object-model.md",
+        "oid": "81ff653ee3e79a7ca643ee0f4442511fb89da1ae"
+      },
+      {
+        "path": "docs/design/21-blueprint-language.md",
+        "oid": "0c22384f033299fad8e9dc9c84f2e61230fdf7e3"
+      },
+      {
+        "path": "docs/design/22-capabilities-and-tool-io.md",
+        "oid": "72912f25e60b6f40e6f4b4d83da23d40e033ccb8"
+      },
+      {
+        "path": "docs/design/23-permission-layers.md",
+        "oid": "5847e88dbdd55cad141e5a9ea54b4a682d1a875b"
+      },
+      {
+        "path": "docs/design/24-blueprint-permission-computation.md",
+        "oid": "514e78b7907b43b859fc8cad479dd60286f0416a"
+      },
+      {
+        "path": "docs/design/25-single-call-permission.md",
+        "oid": "a90637c931815210c068d169e4997e513a4bb4db"
+      },
+      {
+        "path": "docs/design/26-lifecycle-and-control.md",
+        "oid": "15bc2777f30503dd97affd8a3d5e5b42b7cad926"
+      },
+      {
+        "path": "docs/design/27-execution-plane.md",
+        "oid": "d6a84a5518cffcfb29132aef74418ec5c38a59e7"
+      },
+      {
+        "path": "docs/design/28-persistence-and-authority.md",
+        "oid": "fb893f292db9ff067cd0676d11ecacd1ac8afe91"
+      },
+      {
+        "path": "docs/design/29-remote-and-ui.md",
+        "oid": "bfd3c11b2ee73bf6910d5f4788348592fd59c8b6"
+      },
+      {
+        "path": "docs/design/30-host-seams.md",
+        "oid": "cdc4cb524a88f757c17f47f449baee1e18260d37"
+      },
+      {
+        "path": "docs/design/31-v040-rebuild.md",
+        "oid": "6865571e11268789ce115879e0a0ac2912082f79"
+      },
+      {
+        "path": "docs/design/32-v040-experience.md",
+        "oid": "4e631bfeb05a58f906f983308df36c675a6a2c73"
+      },
+      {
+        "path": "docs/design/40-implementation-status.md",
+        "oid": "1a615c39b24ab963ce0ffc362d39b17e1b250042"
+      },
+      {
+        "path": "docs/design/41-audit-findings.md",
+        "oid": "f7adcbbe17b9ab615f88239ddb41a54435048594"
+      },
+      {
+        "path": "docs/design/CANON.md",
+        "oid": "9b35276aa25ac353a1e46df08487908aa24a7fef"
+      },
+      {
+        "path": "docs/design/README.md",
+        "oid": "4980e4cb8e154ec067806d0626b1e38fe3bd943e"
+      },
+      {
+        "path": "docs/plans/active/v0.4.0-health/README.md",
+        "oid": "d6d36b2c6038e98d9d9a1d05e8d3f2eebf899686"
+      },
+      {
+        "path": "docs/plans/active/v0.4.0-health/acceptance.md",
+        "oid": "8ce7bc0d6a16105282aa767c64a334cea4ec26cd"
+      },
+      {
+        "path": "docs/plans/active/v0.4.0-health/implementation.md",
+        "oid": "9adce850018010e6116b6a62014c06e1eff8022d"
+      },
+      {
+        "path": "docs/plans/active/v0.4.0-health/ownership.json",
+        "oid": "a56cf3f428ae708fb69b573b25c7198393495def"
+      },
+      {
+        "path": "docs/plans/active/v0.4.0-health/parallel.md",
+        "oid": "d295ecf22572467d49b273cf4d0e6bfd99253625"
+      },
+      {
+        "path": "docs/plans/active/v0.4.0-health/review.md",
+        "oid": "eee5c0779e3ab15857ba4280e58b243162a223f8"
+      },
+      {
+        "path": "docs/plans/active/v0.4.0-health/scope.json",
+        "oid": "9e461bd928c232dc8c15a2e309baed830f47006a"
+      },
+      {
+        "path": "docs/plans/active/v0.4.0-health/shared.json",
+        "oid": "31b02aff34b9f10a26106f855bf233f6fac74ebe"
+      },
+      {
+        "path": "scripts/v040/schedule.mjs",
+        "oid": "8e21fc46397ffcd392ce8d6fef742cfbf90aa438"
+      },
+      {
+        "path": "scripts/v040/scope.mjs",
+        "oid": "b80508e48a5e1c6c9f6184d34fe55245ba0721ae"
+      }
+    ],
+    "sha256": "6121031f0a3a49a7f91db5a642a601f9a401973927fadd3ae8a2ed5f107a3790"
+  },
+  "reviewer": "opencode-go/deepseek-v4.1-flash",
+  "integrator": "codex",
+  "previousReceipt": null,
+  "scopeSha256": "4e5104a677f4618b077eacb8714d1227da0ed103fb0ee0de14e9c4c3b69b7ced",
+  "reviewSha256": "01bbd7af6c79828b169b635f49898b291bb3c56d87564abedac7dab254263a51"
+}
