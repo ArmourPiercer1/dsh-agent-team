@@ -16,6 +16,70 @@
     ]
   },
   {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "C",
+    "variant": "pty",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "V040-LINUX-PTY-BWRAP",
+    "name": "V040 bwrap PTY preserves interactive state and confinement",
+    "assertions": [
+      "real isatty, variable and cwd continuity, write without readback, denied source and secret reads, stop rejects stale send"
+    ]
+  },
+  {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "C",
+    "variant": "pty",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "V040-LINUX-PTY-LANDLOCK",
+    "name": "V040 landlock PTY preserves interactive state and confinement",
+    "assertions": [
+      "real isatty, variable and cwd continuity, write without readback, denied source and secret reads, stop rejects stale send"
+    ]
+  },
+  {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "C",
+    "variant": "stop",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "V040-LINUX-STOP-BWRAP",
+    "name": "bwrap revocation releases background bash fd and rejects stale terminal sends",
+    "assertions": [
+      "generation 1 holds out fd 9; stop removes it at OS level; generation 2 reads data while old lease send throws"
+    ]
+  },
+  {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "C",
+    "variant": "stop",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "V040-LINUX-STOP-LANDLOCK",
+    "name": "landlock revocation releases background bash fd and rejects stale terminal sends",
+    "assertions": [
+      "generation 1 holds out fd 9; stop removes it at OS level; generation 2 reads data while old lease send throws"
+    ]
+  },
+  {
     "group": "guard",
     "product": "guard",
     "host": "none",
@@ -736,6 +800,38 @@
     "name": "B consumes policy decisions and reads only approved files",
     "assertions": [
       "checks 18 decisions, grep/bash launch regions, merged-grant control, real UTF-8 reads, safe denials, identity, duplicates and idempotent close"
+    ]
+  },
+  {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "C",
+    "variant": "backend",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-linux-bwrap",
+    "name": "Linux bwrap hides secrets and preserves fresh allowed paths",
+    "assertions": [
+      "grep reads source and a fresh directory but not secret; bash writes a fresh output directory but not forbidden data; stale data, digest, pre-abort and stop fail closed"
+    ]
+  },
+  {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "C",
+    "variant": "backend",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-linux-landlock",
+    "name": "Linux Landlock enforces grep and bash boundaries",
+    "assertions": [
+      "real grep succeeds; secret reads and forbidden writes fail; subtractive and protected-root plans throw; digest, stale data, pre-abort and active stop fail closed"
     ]
   }
 ]
