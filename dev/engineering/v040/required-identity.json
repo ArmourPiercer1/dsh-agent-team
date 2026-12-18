@@ -1,5 +1,21 @@
 [
   {
+    "group": "bootstrap",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "I",
+    "variant": "rc31-db",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "V040-BOOTSTRAP-01",
+    "name": "v040 rc31 storage bootstraps fresh data and resumes only verified live bindings",
+    "assertions": [
+      "Creates an empty rc31 store, refuses overlapping and concurrent startup without writes, persists and reopens a real host session through a second Context, rejects absent, mismatched and unbound bindings, keeps every unsafe fixture byte-identical, and detects a sacrificial legacy mutation."
+    ]
+  },
+  {
     "group": "guard",
     "product": "guard",
     "host": "none",

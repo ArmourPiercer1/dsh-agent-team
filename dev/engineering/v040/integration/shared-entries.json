@@ -1,0 +1,15 @@
+{
+  "node": "shared-entries",
+  "actor": "entries",
+  "previous": "shared-ports",
+  "paths": [
+    "packages/execution/package.json",
+    "packages/dsh-adapter/package.json",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "base": "d9c5487949b22f1a0b8c26ab072e5c63fd079a66",
+  "upstream": {
+    "shared-ports": "5930242a1262e8fc9baa4a37c85c29af8840f4dd"
+  }
+}
