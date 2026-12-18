@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises'
+import { join, dirname } from 'node:path'
+import { parse } from 'yaml'
+import { resolveScope, repository, branch, trustedBase } from '../../../scripts/v040/scope.mjs'
+import { newHome, requireHome } from '../support/home.mjs'
+import { domainCases, policyCases, legacyPaths } from '../cases/policy.mjs'
+import { createDomainCase, treeDigest, treeInventory } from '../fixtures/domains.mjs'
+
+test('scope follows the actual PR target and pre-push ref, never a head label', () => {
+  const repo = { full_name: repository }
+  const event = (ref, head = branch) => ({
+    repository: repo, pull_request: { base: { ref, repo, sha: 'trusted' }, head: { ref: head, sha: 'forged' } },
+  })
+  for (const ref of ['master', 'stable', 'unknown', 'other/' + branch]) {
+    assert.equal(resolveScope('.', 'pull_request', event(ref)).line, 'maintenance')
+  }
+  assert.equal(trustedBase('pull_request', event(branch, 'external')), 'trusted')
+  assert.equal(trustedBase('pull_request', { ...event(branch), repository: { full_name: 'other/tree' } }), undefined)
+  const push = { repository: repo, ref: 'refs/heads/' + branch, before: 'target', after: 'untrusted' }
+  assert.equal(trustedBase('push', push), 'target')
+  for (const flag of ['created', 'deleted', 'forced']) assert.equal(trustedBase('push', { ...push, [flag]: true }), undefined)
+})
+
+test('home isolation rejects any preexisting foreign directory, symlinks and descendant paths', async () => {
+  const a = await newHome('test')
+  const b = await newHome('test')
+  assert.notEqual(a, b)
+  assert.equal(await requireHome(a), a)
+  const sub = join(a, '.dsh-test-v040-test-aaaaaaaa-rc31')
+  await mkdir(sub)
+  const alias = join(dirname(a), a.split('/').at(-1).replace('-test-v040-', '-test-v040-alias-'))
+  await symlink(b, alias)
+  for (const value of [undefined, '', dirname(a), process.cwd(), sub, alias]) {
+    await assert.rejects(requireHome(value))
+  }
+  await assert.rejects(newHome('../..'))
+})
+
+test('new inputs include two independent subject and tool decisions on the very same path', async () => {
+  const raw = await readFile(new URL('../cases/two-members.v7.yaml', import.meta.url), 'utf8')
+  const blueprint = parse(raw)
+  assert.equal(blueprint.schemaVersion, 7)
+  assert.deepEqual(blueprint.members.map(x => x.templateId), ['researcher', 'operator'])
+  assert.deepEqual(blueprint.memberIoCeilings.map(x => x.toolRestrictions[0].name), ['bash', 'grep'])
+  assert.deepEqual(policyCases.map(x => x.subject), ['researcher', 'operator'])
+  for (const [i, group] of policyCases.entries()) {
+    for (const tool of ['grep', 'bash']) {
+      const rows = group.expected.filter(row => row.tool === tool && row.effect === 'read' && row.target === 'src/file.txt')
+      assert.equal(rows.length, 1)
+      assert.equal(rows[0].want, (tool === 'grep') === (i === 0) ? 'allow' : 'deny')
+    }
+  }
+  const rows = policyCases.flatMap(group => group.expected)
+  for (const want of ['ask', 'deny', 'allow']) assert(rows.some(row => row.want === want))
+  for (const effect of ['web', 'read', 'write']) assert(rows.some(row => row.effect === effect))
+})
+
+test('domain fixtures are reproducible, include old data without a stamp, and preserve existing content', async () => {
+  const expected = ['absent', 'empty', 'legacy-directory', 'legacy-file', 'legacy-state', 'unknown',
+    'mixed', 'partial-marker', 'partial-db', 'interrupted', 'symlink']
+  assert.deepEqual([...domainCases].sort(), expected.sort())
+  assert.deepEqual([...legacyPaths].sort(), ['storages/team_domain', 'storages/team_domain.json', 'team-state'])
+  const inventory = JSON.parse(await readFile(new URL('./domain-snapshots.json', import.meta.url), 'utf8'))
+  const digests = new Set()
+  for (const kind of domainCases) {
+    const home = await newHome('domain')
+    await createDomainCase(home, kind)
+    const before = await treeDigest(home)
+    assert.deepEqual(inventory[kind], { entries: await treeInventory(home), sha256: before }, kind)
+    digests.add(before)
+    if (kind === 'absent') assert.deepEqual(await readdir(home), [])
+    else await assert.rejects(createDomainCase(home, 'empty'))
+    assert.equal(await treeDigest(home), before)
+  }
+  assert.equal(digests.size, expected.length)
+})
+
+test('digest binds bytes and names but never reads through a link', async () => {
+  const home = await newHome('digest')
+  const other = await newHome('other')
+  const file = join(other, 'outside')
+  const link = join(home, 'alias')
+  await symlink(other, link)
+  await assert.rejects(createDomainCase(link, 'empty'))
+  const before = await treeDigest(home)
+  await writeFile(file, 'value')
+  assert.equal(await treeDigest(home), before)
+  await writeFile(join(home, 'inside'), 'value')
+  const changed = await treeDigest(home)
+  assert.notEqual(before, changed)
+  await writeFile(join(home, 'inside'), 'other')
+  assert.notEqual(changed, await treeDigest(home))
+})
