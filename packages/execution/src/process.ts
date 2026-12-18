@@ -146,6 +146,7 @@ function createTerminator(
 export function spawnSandbox(plan: LaunchPlan, onOutput?: (chunk: string) => void, maxBytes?: number): Child {
   const limit = maxBytes === undefined ? DEFAULT_MAX_BYTES : maxBytes
   if (!Number.isSafeInteger(limit) || limit < 0) throw new RangeError('invalid output limit')
+  plan.claim?.()
   plan.verify()
   const child: ChildProcessWithoutNullStreams = spawn(plan.command.bin, [...plan.command.args], {
     stdio: ['pipe', 'pipe', 'pipe'], env: {}, shell: false, cwd: '/',
@@ -223,7 +224,10 @@ export function spawnSandbox(plan: LaunchPlan, onOutput?: (chunk: string) => voi
 
 export async function runProcess(plan: LaunchPlan, signal?: AbortSignal, maxBytes?: number): Promise<Done> {
   if (plan.mode !== 'run') throw new Error('runProcess requires a run plan')
-  if (signal?.aborted) return { kind: 'stopped', code: null, output: '', truncated: false }
+  if (signal?.aborted) {
+    plan.claim?.()
+    return { kind: 'stopped', code: null, output: '', truncated: false }
+  }
   const child = spawnSandbox(plan, undefined, maxBytes)
   let aborting = false
   const abort = (): void => { if (aborting) return; aborting = true; void child.stop() }

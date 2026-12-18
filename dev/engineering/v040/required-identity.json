@@ -1,5 +1,37 @@
 [
   {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "R2.3",
+    "variant": "one-shot",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R023-LINUX-ONE-SHOT-BWRAP",
+    "name": "R2.3 bwrap temporary Bash one-shot preserves base PTY and exact grants",
+    "assertions": [
+      "temporary child reads only the granted scope and writes without readback; base PTY and sibling denials persist; region unions succeed and denied descendants and stale plans refuse"
+    ]
+  },
+  {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.3",
+    "variant": "one-shot",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R023-LINUX-ONE-SHOT-LANDLOCK",
+    "name": "R2.3 landlock temporary Bash one-shot preserves base PTY and exact grants",
+    "assertions": [
+      "temporary child reads only the granted scope and writes without readback; base PTY and sibling denials persist; region unions succeed and denied descendants and stale plans refuse"
+    ]
+  },
+  {
     "group": "storage",
     "product": "team",
     "host": "none",
@@ -109,6 +141,70 @@
     "name": "R4.1 member domain keeps identities, authorization, and lifecycle history",
     "assertions": [
       "Validates frozen team state, unique leader authorization, independent same-template members, global work uniqueness, archive and restore, unload generation changes, and terminal termination with preserved history."
+    ]
+  },
+  {
+    "group": "collaboration",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.4",
+    "variant": "messages",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.4-messages",
+    "name": "R4.4 messages preserve FIFO delivery, unknown crash outcomes, and recovery",
+    "assertions": [
+      "Exercises real storage bindings, 24 stable-ID messages, ordered claims, generation revocation, crash recovery, and idempotent event history."
+    ]
+  },
+  {
+    "group": "collaboration",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.4",
+    "variant": "recovery",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.4-recovery",
+    "name": "R4.4 work recovery preserves pending work and recovers only proven claims",
+    "assertions": [
+      "Validates real work and mailbox services across an interrupted activation, keeping active work pending and recovering only the previous owner's claimed message as unknown without relaunch."
+    ]
+  },
+  {
+    "group": "collaboration",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.4",
+    "variant": "wait",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.4-wait",
+    "name": "R4.4 wait delivers messages and approval interrupts without consuming",
+    "assertions": [
+      "Exercises real durable messages and approval state for preexisting delivery, live wake, cancellation, timeout, interruption, and cleanup."
+    ]
+  },
+  {
+    "group": "collaboration",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.4",
+    "variant": "work",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.4-work",
+    "name": "R4.4 work ledger persists delegation results and retries",
+    "assertions": [
+      "Validates synchronous and asynchronous delegation, result retrieval, history, stale membership, rejection and durable idempotency across a real store reopen."
     ]
   },
   {
