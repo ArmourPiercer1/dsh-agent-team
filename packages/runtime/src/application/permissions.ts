@@ -694,37 +694,25 @@ async function recoverPermission(gate: Gate): Promise<RevocationResult> {
       if (!value) return paused(gate, false, row.revision, null, false, 'permission subject is archived')
       return await continueFrom(gate, row, false, false, expected)
     }
-    if (row.pending !== null || row.appliedRevision !== row.revision) {
-      const cleanup = await stopPrevious(gate, previous)
-      return paused(gate, false, row.revision, null, true, withCleanup('activation lease is missing for a changing permission record', cleanup))
-    }
-    const value = openOf(row.value)
-    if (value === null) {
-      const cleanup = await stopPrevious(gate, previous)
-      return paused(gate, false, row.revision, null, true, withCleanup('stored permission value is invalid', cleanup))
-    }
-    if (value === false) {
-      const cleanup = await stopPrevious(gate, previous)
-      return paused(gate, false, row.revision, null, cleanup.status !== 'ok', withCleanup('permission subject is archived', cleanup))
-    }
-    if (row.revision !== 1) {
-      const cleanup = await stopPrevious(gate, previous)
-      if (cleanup.status !== 'ok') {
-        return paused(gate, false, row.revision, null, true, withCleanup('previous activation could not be stopped', cleanup))
-      }
-      const proof = await proveEmpty(gate, row.revision)
-      if (proof.status !== 'ok') {
-        return paused(gate, false, row.revision, null, true, withCleanup('activation lease is missing for an existing permission history', proof))
-      }
-      return paused(gate, false, row.revision, null, true, 'activation lease is missing for an existing permission history')
-    }
+    // No durable owner. We may retire our own previous generation only.
+    // An archive is known to be inactive only after the same empty-runtime
+    // proof required before a first activation.
     const cleanup = await stopPrevious(gate, previous)
     if (cleanup.status !== 'ok') {
-      return paused(gate, false, row.revision, null, true, withCleanup('previous activation could not be stopped before first activation', cleanup))
+      return paused(gate, false, row.revision, null, true, withCleanup('previous activation could not be stopped', cleanup))
     }
     const proof = await proveEmpty(gate, row.revision)
     if (proof.status !== 'ok') {
-      return paused(gate, false, row.revision, null, true, withCleanup('runtime emptiness could not be proven before first activation', proof))
+      return paused(gate, false, row.revision, null, true, withCleanup('runtime emptiness could not be proven without a lease', proof))
+    }
+    if (row.pending !== null || row.appliedRevision !== row.revision) {
+      return paused(gate, false, row.revision, null, true, 'activation lease is missing for a changing permission record')
+    }
+    const value = openOf(row.value)
+    if (value === null) return paused(gate, false, row.revision, null, true, 'stored permission value is invalid')
+    if (!value) return paused(gate, false, row.revision, null, false, 'permission subject is archived')
+    if (row.revision !== 1) {
+      return paused(gate, false, row.revision, null, true, 'activation lease is missing for an existing permission history')
     }
     return await continueFrom(gate, row, false, false, null)
   } finally {

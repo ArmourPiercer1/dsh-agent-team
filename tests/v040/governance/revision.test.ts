@@ -1,5 +1,5 @@
 /* v040-scenarios
-[{"group":"governance","product":"team","host":"none","backend":"none","owner":"R4.2首","variant":"revision","evidence":["test:pass"],"tests":[["v040-revision-1","cold start, CAS replacement, stale admission and ordered close before prepare","close admission and drain before replacement, enforce expected revision and stale handles"],["v040-revision-2","pending restart, applied reattachment, refused binding and archive remain closed","persist and re-verify inactive, applied and archived permission records across real reopens"],["v040-revision-3","newer gate fences stale memory; interrupted reservation and unsafe cleanup refuse admission","monotonic durable generations, close null proof, stale gate invalidation and fail-closed cleanup"],["v040-revision-4","reserved activation collisions and foreign owners fail closed without retiring leases","reject user data collisions and forged activation ownership without changing durable state"],["v040-revision-5","recovery rejects a same-revision value change hidden behind the close barrier","the durable value must remain identical across an asynchronous close even if its revision did not advance"],["v040-revision-6","recovery closes the owned activation before rejecting a forged lease","a malformed lease cannot orphan the gate's previously owned running generation"],["v040-revision-7","an opened gate rejects changed policy content even at the same revision","same revision with different effective rules invalidates tickets and refuses CAS without overwriting the stored value"]]}]
+[{"group":"governance","product":"team","host":"none","backend":"none","owner":"R4.2首","variant":"revision","evidence":["test:pass"],"tests":[["v040-revision-1","cold start, CAS replacement, stale admission and ordered close before prepare","close admission and drain before replacement, enforce expected revision and stale handles"],["v040-revision-2","pending restart, applied reattachment, refused binding and archive remain closed","persist and re-verify inactive, applied and archived permission records across real reopens"],["v040-revision-3","newer gate fences stale memory; interrupted reservation and unsafe cleanup refuse admission","monotonic durable generations, close null proof, stale gate invalidation and fail-closed cleanup"],["v040-revision-4","reserved activation collisions and foreign owners fail closed without retiring leases","reject user data collisions and forged activation ownership without changing durable state"],["v040-revision-5","recovery rejects a same-revision value change hidden behind the close barrier","the durable value must remain identical across an asynchronous close even if its revision did not advance"],["v040-revision-6","recovery closes the owned activation before rejecting a forged lease","a malformed lease cannot orphan the gate's previously owned running generation"],["v040-revision-7","an opened gate rejects changed policy content even at the same revision","same revision with different effective rules invalidates tickets and refuses CAS without overwriting the stored value"],["v040-revision-8","a cold archive without a lease requires proof that the runtime is empty","report unknown for unowned activity and for missing exit evidence without retiring foreign processes"]]}]
 */
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -529,5 +529,37 @@ test('an opened gate rejects changed policy content even at the same revision', 
     assert.equal(gate.admit(), null)
     assert.equal(gate.isCurrent(token), false)
     assert.deepEqual(row(store, subject)?.value, changed)
+  }
+})
+
+test('a cold archive without a lease requires proof that the runtime is empty', async (t) => {
+  const { store, workspace, subject, actor } = await setup()
+  const bridge = createBridge(subject, actor, workspace)
+  t.after(async () => {
+    await bridge.dispose()
+    store.close()
+  })
+  store.repository.transaction(tx => {
+    const initial = tx.get(subject)
+    assert.ok(initial)
+    tx.change(initial, { open: false, allow: false }, null)
+  })
+  for (const mode of ['foreign', 'uncertain', 'empty'] as const) {
+    const cleanup: Array<number | null> = []
+    const runtime = wrapRuntime(bridge.runtime, {
+      active: () => mode === 'foreign' ? 42 : null,
+      close: async ({ generation }) => {
+        cleanup.push(generation)
+        return mode === 'uncertain' ? { status: 'unknown', reason: 'no exit proof' } : { status: 'ok' }
+      },
+    })
+    const gate = createPermissions({ repository: store.repository, runtime, subject, team: actor.team, actor })
+    const result = await gate.recover()
+    assert.equal(result.status, 'paused')
+    if (result.status !== 'paused') assert.fail('archived authority must not start')
+    assert.equal(result.unknown, mode !== 'empty', mode)
+    assert.deepEqual(cleanup, mode === 'foreign' ? [] : [null])
+    assert.equal(gate.admit(), null)
+    assert.equal(row(store, activationKey(subject)), null)
   }
 })
