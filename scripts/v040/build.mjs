@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
 import { isBuiltin } from 'node:module'
 import { dirname, join, posix, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { rolldown, VERSION } from 'rolldown'
 import ts from 'typescript'
 
@@ -23,9 +23,26 @@ function target(product) {
   return targets[product]
 }
 
+// Select yaml's public ESM export. The Node condition uses CommonJS and
+// generates a createRequire shim, which a standalone plugin cannot ship.
+const yamlManifest = realpathSync(fileURLToPath(import.meta.resolve('yaml/package.json')))
+const yaml = JSON.parse(readFileSync(yamlManifest, 'utf8'))
+const yamlEntry = realpathSync(resolve(dirname(yamlManifest), yaml.exports['.'].default))
+const yamlRoot = relative('.', dirname(yamlEntry)) + '/'
+const homePeer = '@deepseek-ai/dsh-home-paths'
+assert.equal(yaml.name, 'yaml')
+assert.equal(yaml.version, '2.9.0')
+assert.equal(yamlEntry, join(dirname(yamlManifest), 'browser/index.js'))
+assert(yamlRoot.startsWith('node_modules/') && yamlRoot.endsWith('/yaml/browser/'), 'indirect yaml entry')
+
 export function verifyInputs(product, inputs) {
   const { entry } = target(product)
   for (const id of inputs) {
+    if (id.startsWith(yamlRoot)) {
+      assert(posix.normalize(id) === id && !id.includes('\\') && !id.includes('/node_modules/', yamlRoot.length) &&
+        id.endsWith('.js') && realpathSync(id) === resolve(id), 'foreign yaml source ' + id)
+      continue
+    }
     assert(id.startsWith('packages/') && posix.normalize(id) === id &&
       !id.includes('/dist/') && !id.includes('/test/'), 'unexpected input ' + id)
     if (product === 'guard') {
@@ -80,6 +97,46 @@ async function tree(root) {
 }
 
 // Inspect the staged graph independently of the bundler's input list.
+// The DSH browser loader takes a self-contained client factory. Compile that
+// declaration separately: never load the Node plugin or its storage into the page.
+const clientOptions = { platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-conversation'] }
+// Type-check just this function against the standard browser libraries.
+// Importing or closing over a helper in the server module would otherwise
+// pass transpilation and then fail inside DSH's client loader.
+function verifyClientScope(code) {
+  const file = resolve('guard-client.ts')
+  const options = {
+    target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext,
+    lib: ['lib.es2023.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
+    types: [], skipLibCheck: true, noEmit: true,
+  }
+  const host = ts.createCompilerHost(options)
+  const read = host.readFile
+  host.readFile = path => path === file ? code : read(path)
+  const program = ts.createProgram([file], options, host)
+  const errors = ts.getPreEmitDiagnostics(program)
+  if (errors.length) throw Error('standalone client: ' + ts.flattenDiagnosticMessageText(errors[0].messageText, ' '))
+}
+export function guardClientAsset(text) {
+  const source = ts.createSourceFile('index.ts', text, ts.ScriptTarget.Latest, true)
+  assert(!source.parseDiagnostics.length, 'invalid guard entry')
+  const factories = source.statements.filter(node => ts.isFunctionDeclaration(node) && node.name?.text === 'guardClient')
+  if (!factories.length) return null
+  const [factory] = factories
+  assert(factories.length === 1 && factory.body && factory.parameters.length === 1, 'invalid guard client')
+  const code = factory.getText(source).replace(/^export\s+/, '')
+  verifyClientScope(code)
+  const boot = 'window.__ModuleLoader__.load({id:"dsh-session-guard",factory:' + code + '})'
+  const browser = ts.transpileModule(boot, {
+    compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },
+  }).outputText
+  assert.deepEqual(dependencies('dist/client.js', browser), [], 'client must be standalone')
+  return browser
+}
+function clientFor(product) {
+  return product === 'guard' ? guardClientAsset(readFileSync(targets.guard.entry, 'utf8')) : null
+}
+
 export async function verifyClosure(root, product, assets = []) {
   const files = await tree(root)
   const expected = new Set()
@@ -91,7 +148,14 @@ export async function verifyClosure(root, product, assets = []) {
   const manifest = JSON.parse(source('package.json'))
   const { name } = target(product)
   assert.equal(manifest.name, name)
-  assert.deepEqual(manifest.exports, { '.': './dist/index.mjs', './package.json': './package.json' })
+  const client = clientFor(product)
+  const exports = { '.': './dist/index.mjs', './package.json': './package.json' }
+  if (client !== null) {
+    exports['./client'] = './dist/client.js'
+    assert.equal(source('dist/client.js'), client, 'unexpected client artifact')
+    assert.deepEqual(manifest.dsh.client, clientOptions)
+  } else assert(!manifest.dsh.client, 'unverified client entry')
+  assert.deepEqual(manifest.exports, exports)
   assert.deepEqual(manifest.dsh.bundle, { patch: './dist/cordis.patch.yml' })
   const rows = JSON.parse(source('dist/cordis.patch.yml'))
   assert.deepEqual(rows, [{ insert: [{ id: name, name }] }])
@@ -131,7 +195,7 @@ function fingerprint(product, inputs) {
   return Object.freeze({
     product, source: sha(json([...inputs, manifest].map(path => [path, digest(path)]))),
     commit: run('git', ['rev-parse', 'HEAD']),
-    lock: digest('pnpm-lock.yaml'), workspace: digest('pnpm-workspace.yaml'),
+    yaml: digest(yamlManifest), lock: digest('pnpm-lock.yaml'), workspace: digest('pnpm-workspace.yaml'),
     script: digest(new URL(import.meta.url)), platform: process.platform, arch: process.arch,
     libc: header.glibcVersionRuntime ?? 'unavailable', kernel: header.osRelease,
     node: process.versions.node, abi: process.versions.modules, rolldown: VERSION,
@@ -147,7 +211,8 @@ async function compile(product, root) {
   assert(!manifest.dependencies && !manifest.optionalDependencies, 'bundle runtime dependencies explicitly')
   const bundle = await rolldown({
     input: entry, platform: 'node',
-    external: Object.keys(manifest.peerDependencies ?? {}),
+    resolve: { alias: { yaml: yamlEntry } },
+    external: [homePeer, ...Object.keys(manifest.peerDependencies ?? {})],
     onLog(level, message, log) {
       if (level === 'warn') throw Error(message.message)
       log(level, message)
@@ -159,8 +224,22 @@ async function compile(product, root) {
     const chunk = output[0]
     assert.equal(chunk.type, 'chunk')
     const inputs = chunk.moduleIds.map(file => relative('.', file)).sort()
+    if (inputs.some(file => file.startsWith(yamlRoot))) {
+      assert.equal(devDependencies?.yaml, yaml.version, 'undeclared yaml version')
+    }
+    if (product === 'guard' && dependencies('dist/index.mjs', chunk.code).some(({ id }) => id === homePeer)) {
+      manifest.peerDependencies = { ...manifest.peerDependencies, [homePeer]: '0.3.0-rc.1' }
+      // Provided by the running host. Installing an additional copy would break host identity.
+      manifest.peerDependenciesMeta = { ...manifest.peerDependenciesMeta, [homePeer]: { optional: true } }
+    }
     verifyInputs(product, inputs)
     await mkdir(join(root, 'dist'), { recursive: true })
+    const client = clientFor(product)
+    if (client !== null) {
+      manifest.dsh.client = clientOptions
+      manifest.exports['./client'] = './dist/client.js'
+      await writeFile(join(root, 'dist/client.js'), client)
+    }
     const rows = [{ insert: [{ id: manifest.name, name: manifest.name }] }]
     await writeFile(join(root, 'package.json'), json(manifest))
     await writeFile(join(root, 'dist/index.mjs'), chunk.code)
