@@ -1,3 +1,4 @@
+import { verifyPersisted } from './reopen.ts'
 import type { DatabaseSync } from 'node:sqlite'
 
 const DOMAIN = 'dsh-team-v040'
@@ -191,6 +192,7 @@ export function verifySchema(db: DatabaseSync, expectedInstanceId: string): void
   if (!UUID_PATTERN.test(instanceId) || instanceId !== expectedInstanceId) throw new Error('invalid identity')
   if (allRows(db, 'PRAGMA foreign_key_check').length !== 0) throw new Error('foreign key violation')
   verifyRows(db, instanceId)
+  verifyPersisted(db, instanceId)
 }
 
 function verifyRows(db: DatabaseSync, instanceId: string): void {

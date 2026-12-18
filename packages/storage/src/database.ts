@@ -27,6 +27,7 @@ const CREATE_FILE = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | 
 const OPEN_DIRECTORY = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW
 
 type FileStamp = Readonly<{ size: number; digest: string }>
+type Recovery = Readonly<{ database: FileStamp; journal: FileStamp; restored: FileStamp }>
 
 function optionalLstat(path: string): Stats | undefined {
   return lstatSync(path, { throwIfNoEntry: false })
@@ -176,7 +177,7 @@ function verifyJournal(path: string, pageSize: number): void {
 
 type VerifyBinding = (db: DatabaseSync, instanceId: string) => void
 
-function verifyRecovery(loc: Location, instanceId: string, verify?: VerifyBinding): void {
+function verifyRecovery(loc: Location, instanceId: string, verify?: VerifyBinding): Recovery {
   const databasePath = join(loc.directory, DATABASE)
   const journalPath = join(loc.directory, JOURNAL)
   const temp = mkdtempSync(join(dirname(loc.directory), '.dsh-team-recovery-'))
@@ -189,6 +190,7 @@ function verifyRecovery(loc: Location, instanceId: string, verify?: VerifyBindin
     verifyJournal(recoveryJournal, verifyDatabaseHeader(recoveryDatabase))
     openVerified(recoveryDatabase, false, instanceId, verify).close()
     if (optionalLstat(recoveryJournal) !== undefined) throw new Error('team journal was not recovered in isolation')
+    const restored = withPrivate(recoveryDatabase, READ_ONLY, 'recovered team database', (fd, stats) => scanPrivateFile(fd, stats))
     if (readMarker(loc) !== instanceId) throw new Error('team marker changed before recovery')
     withPrivate(databasePath, READ_ONLY, 'team database', (dbFd, dbInfo) => {
       withPrivate(journalPath, READ_ONLY, 'team journal', (journalFd, journalInfo) => {
@@ -198,7 +200,38 @@ function verifyRecovery(loc: Location, instanceId: string, verify?: VerifyBindin
         if (currentJournal.size !== journalStamp.size || currentJournal.digest !== journalStamp.digest) throw new Error('team journal changed before recovery')
       })
     })
+    return { database: databaseStamp, journal: journalStamp, restored }
   } finally { rmSync(temp, { recursive: true, force: true }) }
+}
+
+function recoverInPlace(databasePath: string, journalPath: string, recovery: Recovery, open: () => DatabaseSync): DatabaseSync {
+  const databaseFd = openSync(databasePath, READ_ONLY)
+  let journalFd: number | undefined
+  try {
+    journalFd = openSync(journalPath, READ_ONLY)
+    const databaseStats = fstatSync(databaseFd), journalStats = fstatSync(journalFd)
+    assertPrivateFile(databaseStats, 'team database')
+    assertPrivateFile(journalStats, 'team journal')
+    const databaseNow = scanPrivateFile(databaseFd, databaseStats), journalNow = scanPrivateFile(journalFd, journalStats)
+    if (!sameInode(databaseStats, lstatSync(databasePath)) || !sameInode(journalStats, lstatSync(journalPath)) ||
+      databaseNow.size !== recovery.database.size || databaseNow.digest !== recovery.database.digest ||
+      journalNow.size !== recovery.journal.size || journalNow.digest !== recovery.journal.digest) {
+      throw new Error('team storage changed before recovery')
+    }
+    const db = open()
+    try {
+      const restored = withPrivate(databasePath, READ_ONLY, 'recovered team database', (fd, stats) => {
+        if (!sameInode(stats, databaseStats)) throw new Error('team database changed during recovery')
+        return scanPrivateFile(fd, stats)
+      })
+      if (restored.size !== recovery.restored.size || restored.digest !== recovery.restored.digest) throw new Error('team database recovery mismatch')
+      if (fstatSync(journalFd).nlink !== 0 || optionalLstat(journalPath) !== undefined) throw new Error('team journal was not recovered')
+      return db
+    } catch (error) { db.close(); throw error }
+  } finally {
+    if (journalFd !== undefined) closeSync(journalFd)
+    closeSync(databaseFd)
+  }
 }
 
 function publishMarker(loc: Location, instanceId: string): void {
@@ -293,8 +326,9 @@ function resume(loc: Location, expectedInstanceId: string | undefined, verify?: 
   const journalPath = join(loc.directory, JOURNAL)
   const instanceId = readMarker(loc)
   if (expectedInstanceId !== undefined && expectedInstanceId !== instanceId) throw new Error('team instance identity mismatch')
+  let recovery: Recovery | undefined
   if (hasJournal) {
-    verifyRecovery(loc, instanceId, verify)
+    recovery = verifyRecovery(loc, instanceId, verify)
   } else {
     verifyDatabaseHeader(databasePath)
     openVerified(databasePath, true, instanceId, verify).close()
@@ -302,8 +336,10 @@ function resume(loc: Location, expectedInstanceId: string | undefined, verify?: 
     if (optionalLstat(journalPath) !== undefined) throw new Error('team journal appeared during verification')
   }
   loc.check()
-  const db = openVerified(databasePath, false, instanceId, verify)
+  const db = recovery === undefined ? openVerified(databasePath, false, instanceId, verify) :
+    recoverInPlace(databasePath, journalPath, recovery, () => openVerified(databasePath, false, instanceId, verify))
   try {
+    if (recovery !== undefined && readMarker(loc) !== instanceId) throw new Error('team marker changed during recovery')
     if (optionalLstat(journalPath) !== undefined) throw new Error(hasJournal ? 'team journal was not recovered' : 'unexpected team journal after open')
     loc.check()
     return { db, instanceId }
