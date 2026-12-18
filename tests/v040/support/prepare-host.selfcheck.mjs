@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { copyFileSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, statSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { newHome } from './home.mjs'
-import { ensureHost, verifyHostInputs } from './prepare-host.mjs'
+import { ensureHost, verifyHostInputs, withBuildTmp } from './prepare-host.mjs'
 
 test('the host verifier uses only the pinned provisioner, its public inputs and asset manifest', async () => {
   const tree = await newHome('ci-verify-host')
@@ -29,4 +30,21 @@ test('the host verifier uses only the pinned provisioner, its public inputs and 
   symlinkSync(join(tree, 'scripts'), join(symlink, 'scripts'), 'dir')
   symlinkSync(join(tree, 'tests'), join(symlink, 'tests'), 'dir')
   assert.throws(() => verifyHostInputs(expected, symlink), /INVALID_INPUT/)
+})
+
+test('rc31 build can bind a real tsx socket in a private short TMPDIR and clean it after failure', () => {
+  let root
+  assert.throws(() => withBuildTmp(dir => {
+    root = dir
+    assert.equal(statSync(dir).mode & 0o777, 0o700)
+    const path = join(dir, 'tsx-4294967294', '4194304.pipe')
+    assert.ok(Buffer.byteLength(path) <= 107)
+    mkdirSync(dirname(path))
+    const proc = spawnSync(process.execPath, [
+      '-e', "const s = require('node:net').createServer(); s.listen(process.argv[1], () => s.close())", path,
+    ], { timeout: 5000, encoding: 'utf8' })
+    assert.equal(proc.status, 0, proc.stderr)
+    throw new Error('materialize failed')
+  }), /materialize failed/)
+  assert.equal(existsSync(root), false)
 })
