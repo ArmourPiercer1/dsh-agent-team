@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { realpath, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -69,6 +69,15 @@ export async function runtime(binary: string, env: NodeJS.ProcessEnv) {
 export async function fixture(backend: Backend): Promise<Fixture> {
   const home = await newHome('linux-fixture')
   const env: NodeJS.ProcessEnv = { PATH: '/usr/bin:/bin', LANG: 'C', LC_ALL: 'C', HOME: home, TMPDIR: home }
+  if (backend === 'landlock') {
+    const probe = spawnSync('/usr/bin/unshare', [
+      '--user', '--map-current-user', '--pid', '--net', '--fork', '--kill-child=KILL', '/usr/bin/true',
+    ], { env, encoding: 'utf8', timeout: 5_000 })
+    if (probe.status !== 0 || probe.stderr) {
+      const message = probe.stderr?.trim().slice(0, 200).replace(/[\r\n]/g, ' ') || probe.error?.name || 'unavailable'
+      throw new Error(`Landlock namespace preflight (exit ${probe.status}): ${message}`)
+    }
+  }
   const helper = `${home}/dsh-tool-guard`
   execFileSync('/usr/bin/gcc', [
     '-static', '-std=gnu11', '-Os', '-Wall', '-Wextra', '-Werror',
