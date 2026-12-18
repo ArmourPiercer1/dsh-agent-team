@@ -1,0 +1,29 @@
+{
+  "node": "shared-ipc",
+  "base": "c536a079d6d4610ff73afb74db7a7b0fe584d471",
+  "commit": "b40ef5d7f9eef6aa3d81e61997444f6e55b2feba",
+  "paths": [
+    "tests/v040/support/prepare-host.mjs",
+    "tests/v040/support/prepare-host.selfcheck.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "在 Linux 私有短目录绑定构建 IPC 套接字，确认失败清理和宿主输入保护"
+  ],
+  "upstream": {
+    "shared-host": "e0d2ec50d0ec9e0b92038f0846855eb5a073ea0c"
+  },
+  "actor": "short",
+  "start": "95c37819123ab4cc6b933be9610c58f507bd7562",
+  "branch": "codex/v040-short",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration",
+      "rc31 node_modules/tsx/dist/cli.mjs -e (verify private TMPDIR socket on WSL)"
+    ],
+    "observed": "实际连接路径长度受 Linux 上限约束，套接字绑定和失败后清理通过。21 项自检与起始提交上的 43 项集成用例通过。真实远端构建由 I 重新验证。 本地另用 rc31 安装树内真正的 tsx CLI 确认套接字位于该临时目录，退出后目录清理。"
+  }
+}
