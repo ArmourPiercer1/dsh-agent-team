@@ -75,10 +75,10 @@ function locatorList(value: unknown, path: string): string[] {
     const itemPath = `${path}[${String(index)}]`
     const locator = text(item, itemPath)
 
-    if (CONTROL_CHARS.test(locator)) {
+    if (CONTROL_CHARS.test(locator) || locator.split('/').some(segment => segment.trim() !== segment)) {
       invalid(
         itemPath,
-        'a locator must be a non-empty string without control characters',
+        'a locator must not contain control characters or padded path segments',
         'field-type',
       )
     }

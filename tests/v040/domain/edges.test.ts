@@ -35,6 +35,26 @@ test('v040 preserves executable v7 intersections and rejects duplicate ceilings 
   }
   assert.throws(() => writeBlueprint(writableSecret), /hidden subtree/)
 
+  for (const path of [' /w', '/w ', '/w/ leading', '/w/trailing /file']) {
+    const doc = fixture()
+    for (const lane of [doc.memberIoCeilings[0], doc.toolBindings[0], doc.memberIoCeilings[0].toolRestrictions[0]]) {
+      const before = lane.io.read.allow
+      lane.io.read.allow = [path]
+      assert.throws(() => writeBlueprint(doc), /locator/)
+      lane.io.read.allow = before
+    }
+  }
+  const legacy = fixture()
+  legacy.schemaVersion = 4
+  for (const member of legacy.memberIoCeilings) delete member.toolRestrictions
+  assert.doesNotThrow(() => writeBlueprint(legacy))
+  legacy.memberIoCeilings[0].io.read.allow = [' /w']
+  assert.throws(() => writeBlueprint(legacy), /locator/)
+
+  const interior = fixture()
+  interior.memberIoCeilings[0].io.read.allow = ['/w/project files']
+  assert.doesNotThrow(() => writeBlueprint(interior))
+
   const duplicate = fixture()
   duplicate.memberIoCeilings.push(structuredClone(duplicate.memberIoCeilings[0]))
   assert.throws(() => writeBlueprint(duplicate), /duplicate|already has/)
