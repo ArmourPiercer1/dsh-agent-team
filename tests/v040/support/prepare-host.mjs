@@ -136,11 +136,11 @@ export function ensureHost(host) {
     runProvisioner('materialize', TIMEOUT.materialize, 'MATERIALIZE_FAILED')
     runProvisioner('assets', TIMEOUT.assets, 'ASSETS_FAILED')
     runProvisioner('verify', TIMEOUT.verify, 'VERIFY_FAILED')
-  })
 
-  const verifiedSource = canonicalDir(source, 'SOURCE_INVALID')
-  if (verifiedSource !== source) refuse('FOREIGN_PATH', source)
-  if (maybeLstat(target, 'TARGET_UNREADABLE') !== null) refuse('TARGET_EXISTS', target)
-  invoke('cp', CP, ['--reflink=auto', '-a', '--', source, target], trusted, env, TIMEOUT.copy, 'COPY_FAILED')
-  canonicalDir(target, 'TARGET_INVALID')
+    const verifiedSource = canonicalDir(source, 'SOURCE_INVALID')
+    if (verifiedSource !== source) refuse('FOREIGN_PATH', source)
+    if (maybeLstat(target, 'TARGET_UNREADABLE') !== null) refuse('TARGET_EXISTS', target)
+    invoke('cp', CP, ['--reflink=auto', '-a', '--', source, target], trusted, env, TIMEOUT.copy, 'COPY_FAILED')
+    canonicalDir(target, 'TARGET_INVALID')
+  })
 }
