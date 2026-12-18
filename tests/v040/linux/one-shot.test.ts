@@ -253,7 +253,19 @@ async function exercise(backend: Backend, provider: NamespaceProvider): Promise<
   assertExit(unionDone)
   assertText(unionDone.output, ['union-read=union-read', 'union-ok'])
   assert.equal(await readFile(unionFile, 'utf8'), 'union-written\n')
-  if (backend === 'bwrap') await verifyGrantEdges(union, runtime, unionReadChild, unionWriteChild)
+  if (backend === 'bwrap') {
+    await verifyGrantEdges(union, runtime, unionReadChild, unionWriteChild)
+  } else {
+    // Approving the entire exception removed both masks above. A smaller
+    // approval keeps the masks and cannot run on plain Landlock, even when
+    // bwrap provides the PID namespace.
+    const inside = join(unionReadChild, 'inner')
+    await mkdir(inside)
+    const partial = { read: [inside], write: [] }
+    const narrowed = extendTerminal(union.snapshot, union.binding, partial)
+    assert.deepEqual(narrowed.read, [{ root: unionRead, except: [unionReadChild] }, { root: inside, except: [] }])
+    assert.throws(() => prepareOneShot(union.snapshot, union.binding, partial, runtime, 'exit 0'), /one-shot refused/)
+  }
 }
 async function verifyGrantEdges(union: ReturnType<typeof setup>, runtime: Omit<LaunchSpec, 'args' | 'requirements'>, readParent: string, writeParent: string): Promise<void> {
   const readOk = join(readParent, 'inner', 'allowed'), readSibling = join(readParent, 'sibling')
