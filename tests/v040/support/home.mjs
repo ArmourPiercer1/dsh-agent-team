@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, realpath } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { basename, dirname } from 'node:path'
 import { homeDir, homeRoot, PINNED_HOSTS } from '../../paths.mjs'
 
 // A plausible directory name is not proof that this process owns the fixture.
 const issued = new Map()
+const repository = fileURLToPath(new URL('../../../', import.meta.url))
 
 async function checkedRoot() {
-  const root = homeRoot(await realpath(process.cwd()))
+  const root = homeRoot(repository)
+  assert.equal(process.cwd(), await realpath(repository), 'run from the test repository root')
   assert.equal(await realpath(dirname(root)), dirname(root), 'test directory must not redirect')
   await mkdir(root, { recursive: true, mode: 0o700 })
   assert.equal(await realpath(root), root, 'test home root must not redirect')
@@ -34,7 +37,7 @@ export async function newHome(purpose, host = 'rc31') {
   assert(Object.hasOwn(PINNED_HOSTS, host), 'unknown host')
   await checkedRoot()
   const name = '.dsh-test-v040-' + purpose + '-' + randomUUID().replaceAll('-', '') + PINNED_HOSTS[host].homeSuffix
-  const home = homeDir(process.cwd(), name)
+  const home = homeDir(repository, name)
   await mkdir(home, { mode: 0o700 })
   issued.set(home, await lstat(home))
   return requireHome(home, host)

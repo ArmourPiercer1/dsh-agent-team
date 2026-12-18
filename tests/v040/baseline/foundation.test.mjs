@@ -80,7 +80,6 @@ test('new inputs include two independent subject and tool decisions on the very 
       assert.equal(rows[0].want, (tool === 'grep') === (i === 0) ? 'allow' : 'deny')
     }
   }
-
 })
 
 test('domain fixtures are reproducible, include old data without a stamp, and preserve existing content', async () => {
@@ -132,4 +131,17 @@ test('a counterfeit distribution with a matching package version cannot produce 
   assert.match(result.stderr, /expected a clean, dedicated checkout/)
   assert.equal(result.stdout, '')
   assert.deepEqual((await readdir(root)).sort(), ['package.json', 'packages'])
+})
+
+test('invocation outside the test checkout cannot create homes there', async () => {
+  const other = await newHome('other')
+  const tests = join(other, 'tests')
+  await mkdir(tests)
+  const result = spawnSync(process.execPath, [
+    '--input-type=module', '-e',
+    'import {newHome} from ' + JSON.stringify(new URL('../support/home.mjs', import.meta.url).href) + '; await newHome("outside")',
+  ], { cwd: other, encoding: 'utf8' })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /run from the test repository root/)
+  assert.deepEqual(await readdir(tests), [])
 })
