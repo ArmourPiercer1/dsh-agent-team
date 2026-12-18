@@ -32,7 +32,7 @@ test('the host verifier uses only the pinned provisioner, its public inputs and 
   assert.throws(() => verifyHostInputs(expected, symlink), /INVALID_INPUT/)
 })
 
-test('rc31 build can bind a real tsx socket in a private short TMPDIR and clean it after failure', () => {
+test('a child can bind a tsx-shaped Unix socket under private TMPDIR and clean up after failure', () => {
   let root
   assert.throws(() => withBuildTmp(dir => {
     root = dir
@@ -41,8 +41,8 @@ test('rc31 build can bind a real tsx socket in a private short TMPDIR and clean 
     assert.ok(Buffer.byteLength(path) <= 107)
     mkdirSync(dirname(path))
     const proc = spawnSync(process.execPath, [
-      '-e', "const s = require('node:net').createServer(); s.listen(process.argv[1], () => s.close())", path,
-    ], { timeout: 5000, encoding: 'utf8' })
+      '-e', "const s = require('node:net').createServer(); s.listen(require('node:path').join(require('node:os').tmpdir(), 'tsx-4294967294', '4194304.pipe'), () => s.close())",
+    ], { env: { TMPDIR: dir }, timeout: 5000, encoding: 'utf8' })
     assert.equal(proc.status, 0, proc.stderr)
     throw new Error('materialize failed')
   }), /materialize failed/)
