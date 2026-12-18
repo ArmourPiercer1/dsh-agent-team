@@ -1,0 +1,19 @@
+{
+  "node": "A",
+  "actor": "adapt",
+  "base": "0e9483d9881195d7456d18b186e9835f34088cea",
+  "paths": [
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/dispose.ts",
+    "packages/session-guard/src/index.ts",
+    "packages/runtime/src/composition/team.ts",
+    "tests/v040/ordinary/preset.test.mjs"
+  ],
+  "upstream": {
+    "R0.2": "055326c4412e0cee1d248d675d0ec275d3b31270",
+    "R1.2": "43c735bfcc5e752fee7eece031c8bd39d0abedda",
+    "B": "de300eac19fa8a0665ad67c660e03aba19004eda"
+  }
+}

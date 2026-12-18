@@ -1,6 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { openDatabase } from './database.ts'
 import { claimLocation } from './location.ts'
+import { createRepository } from './transaction.ts'
+import type { Repository } from './records.ts'
+
+export type * from './records.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -38,7 +42,7 @@ function readBinding(db: DatabaseSync, sessionId: string, instanceId: string): B
   return { sessionId: storedSession, instanceId: storedInstance, role, team, member }
 }
 
-export function openStore(request: OpenStoreRequest): { db: DatabaseSync; instanceId: string; binding: Binding | null; close(): void } {
+export function openStore(request: OpenStoreRequest): { db: DatabaseSync; instanceId: string; binding: Binding | null; repository: Repository; close(): void } {
   if (typeof request !== 'object' || request === null || Array.isArray(request)) invalid('request')
   const { home, workspace, mode, expectedInstanceId, sessionId } = request
   if (typeof home !== 'string' || home.length === 0) invalid('home')
@@ -71,7 +75,11 @@ export function openStore(request: OpenStoreRequest): { db: DatabaseSync; instan
       try { location.close() } catch (error) { failures.push(error) }
       if (failures.length > 0) fail(failures, 'storage close failed')
     }
-    return { db, instanceId: current.instanceId, binding, close }
+    const repository = createRepository(db, current.instanceId, () => {
+      if (closed) throw new Error('storage is closed')
+      location.check()
+    })
+    return { db, instanceId: current.instanceId, binding, repository, close }
   } catch (error) {
     const failures: unknown[] = [error]
     if (opened !== undefined) { try { opened.db.close() } catch (closeError) { failures.push(closeError) } }

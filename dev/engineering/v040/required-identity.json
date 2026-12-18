@@ -1,5 +1,117 @@
 [
   {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0",
+    "variant": "transactions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.0-damaged-journal",
+    "name": "R4.0 truncated or damaged hot journal is rejected without changing originals",
+    "assertions": [
+      "A truncated journal and a checksum-damaged journal both fail resume while the database, journal, and marker remain byte-for-byte unchanged."
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0",
+    "variant": "transactions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.0-hot-journal",
+    "name": "R4.0 hot journal restores committed state after a real process crash",
+    "assertions": [
+      "A real child abort leaves uncommitted pages spilled to the database and a hot rollback journal; resume recovers the exact committed state and retires the journal."
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0",
+    "variant": "transactions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.0-persisted-shapes",
+    "name": "R4.0 resume enforces committed row invariants before returning a repository",
+    "assertions": [
+      "Refuses invalid revisions, repeated seats and event IDs, impossible approvals and forms the writers would never persist, preserving the original database."
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0",
+    "variant": "transactions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.0-transactions",
+    "name": "R4.0 transactions enforce durable CAS and atomic rollback",
+    "assertions": [
+      "Persists revisions and intents, deduplicates events, rejects stale or invalid writes, and limits approvals to one atomic invocation."
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.1-edges",
+    "name": "v040 preserves executable v7 intersections and rejects duplicate ceilings and padded paths",
+    "assertions": [
+      "valid Landlock restrictions survive decode while duplicate ceilings, padded permission paths, and padded authority matcher paths are refused"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "member-limits",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.1-limits",
+    "name": "v040 enforces member permission limits on native read and bash",
+    "assertions": [
+      "honors allow, ask, deny, and default verdicts for read and bash while rejecting exact file rules without leaking path values"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "member",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.1-member",
+    "name": "R4.1 member domain keeps identities, authorization, and lifecycle history",
+    "assertions": [
+      "Validates frozen team state, unique leader authorization, independent same-template members, global work uniqueness, archive and restore, unload generation changes, and terminal termination with preserved history."
+    ]
+  },
+  {
     "group": "bootstrap",
     "product": "team",
     "host": "rc31",
@@ -803,6 +915,22 @@
     ]
   },
   {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "versions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-independent-blueprint-grammar",
+    "name": "v040 preserves independent blueprint versions and refuses unsafe grammar",
+    "assertions": [
+      "historical bytes and hashes stay exact while invalid versions, YAML, fields, I/O and widened declarations fail safely"
+    ]
+  },
+  {
     "group": "linux",
     "product": "shared",
     "host": "none",
@@ -832,6 +960,22 @@
     "name": "Linux Landlock enforces grep and bash boundaries",
     "assertions": [
       "real grep succeeds; secret reads and forbidden writes fail; subtractive and protected-root plans throw; digest, stale data, pre-abort and active stop fail closed"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "mapping",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mapping-real-team",
+    "name": "maps real team blueprints into independently constrained member policies",
+    "assertions": [
+      "allows each member's authorized reads, preserves launch requirements and instance isolation, and rejects unbound or unbounded inputs"
     ]
   }
 ]
