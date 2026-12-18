@@ -1,5 +1,53 @@
 [
   {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.1-edges",
+    "name": "v040 preserves executable v7 intersections and rejects duplicate ceilings and padded paths",
+    "assertions": [
+      "valid Landlock restrictions survive decode while duplicate ceilings, padded permission paths, and padded authority matcher paths are refused"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "member-limits",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.1-limits",
+    "name": "v040 enforces member permission limits on native read and bash",
+    "assertions": [
+      "honors allow, ask, deny, and default verdicts for read and bash while rejecting exact file rules without leaking path values"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "member",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.1-member",
+    "name": "R4.1 member domain keeps identities, authorization, and lifecycle history",
+    "assertions": [
+      "Validates frozen team state, unique leader authorization, independent same-template members, global work uniqueness, archive and restore, unload generation changes, and terminal termination with preserved history."
+    ]
+  },
+  {
     "group": "bootstrap",
     "product": "team",
     "host": "rc31",
@@ -736,6 +784,38 @@
     "name": "B consumes policy decisions and reads only approved files",
     "assertions": [
       "checks 18 decisions, grep/bash launch regions, merged-grant control, real UTF-8 reads, safe denials, identity, duplicates and idempotent close"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "versions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-independent-blueprint-grammar",
+    "name": "v040 preserves independent blueprint versions and refuses unsafe grammar",
+    "assertions": [
+      "historical bytes and hashes stay exact while invalid versions, YAML, fields, I/O and widened declarations fail safely"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "mapping",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mapping-real-team",
+    "name": "maps real team blueprints into independently constrained member policies",
+    "assertions": [
+      "allows each member's authorized reads, preserves launch requirements and instance isolation, and rejects unbound or unbounded inputs"
     ]
   }
 ]
