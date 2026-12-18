@@ -45,7 +45,7 @@
    - §3.1 "每 Gate 3 个互不可见独立审查子代理"：由计划声明的审查组成取代（阶段计划 = lane 自检 → 集成协调者 → 独立 code-review 子代理 → 指定 PR 追加 security reviewer）。**独立性、审查者不得参与本 PR 实现、裁决必须基于代码与测试而非协调者摘要**这三条不变。
    - §3.3.3 "重审必须重做整个 Gate 且 brief 不得含上轮意见"：修正为——**同一轮评审内的修复**只需复审该轮 findings（须逐条给出关闭证据）；**新的高层交付（下一个 PR / 阶段验收）**仍须全新独立评审，其 brief 不得注入前轮意见。
 3. **不被取代、全局有效**：AGENTS.md 红线与**主机 seam 三条可判定规则 R1–R3**（R1 宿主树永不被写 / R2 只用公开面且每个发货包必须有一条 C4 断言 / R3 mode-B fork 必须整体替换并在 `dev/engineering/forked-upstream-plugins.yaml` 登记退出条件；2026-12-09 起取代原 `CORE PATCH BUDGET = 0` 口号，理由与机器面见 `docs/design/10-constraints.md` §2）；§5 阻塞语义与 blocker 类型（含 `CORE_SEAM_BLOCKER` 固定格式与"禁止在 Team 仓库内 patch upstream"）；§6 风险台账；§7 只追加执行日志；§8.1 无人值守纪律（不向用户发中间确认）；§8.3 的 git 纪律实质部分（一任务一分支一 worktree 一写者、gated 历史禁止 force-push、`master` = alpha 线 / `stable` = 已裁决 RC）；§3.2 四裁决词表仍是全仓默认（计划的 PASS / SUPPLEMENT / BLOCK 按 通过 / 补充内容 / 阻塞 映射，"投机通过"继续可用并继续触发 §6 台账）。
-4. **push 与 merge 授权**：AGENTS.md 的"禁止 push（用户明确许可的一次性推送除外）"继续有效。用户按阶段/轮次给出的推送或合并授权（记录在执行日志中）即为该轮授权范围；主代理不得自行扩大到未授权的分支或历史。
+4. **交付授权**：按仓库根目录 `AGENTS.md`「每轮开发默认交付」执行。用户 2026-12-18 的长期授权取代原先逐轮申请推送许可的规定。用户当轮的特殊要求优先。授权仅覆盖本轮开发的正常交付，审查、CI、分支保护和发布验收照常执行。
 5. **落地要求**：当期计划若未规定某项执行细节（证据目录、分支/worktree 归属、复审轮次上限、失败重试），按本文档默认条款补齐；补齐事实写入执行日志。计划自身缺项被发现时，先补计划文档再执行，不得用口头约定替代。
 
 ---
@@ -288,7 +288,7 @@ Gate 编号
     5. **红轮归因树**：`ci-census` 红先**同 head 重跑该 job 一次**（`gh run rerun --job <job-id>`，不是整个 workflow），两次 attempt 的 transcript 都保留；**连续两次红 = 回归**，停下报告，禁止进基线或放宽规则。其它层红读 job 日志再修，草稿态优先。`BEHIND` 一律 `gh api -X PUT …/update-branch -f expected_head_sha=<40-hex>` 立刻更新，并意识到 settlement 随即失效。绿了尽快合并。
     6. **推送前预检除 L0 外必跑**：`node scripts/eb3-evidence-guard.mjs --new-since origin/master`（失败含义 = 新增裸 census capture 或 >1 MiB 未登记文件；修法 = 移到 gitignored 位置，确需大文件则进 `dev/ci/evidence-large-allowlist.json` 并写 reason）、`node scripts/ci-pr-gate.mjs --only graph-parse,state-freshness,blueprint-fence,lint-identities`、`node scripts/eb3-ci-required.mjs`；涉及 `packages/` 时用 `pnpm ci:local --json` 确认 `plan.vitest` 真的选中该包。
     7. **禁止为变绿**：`--no-tests`、放宽 union 判定、把用例塞进老红基线、绕过 settlement、管理员权限合并。做不到就停下报告。
-    8. **§7 的停工上报条件扩展到本流程**：census 同 head 连续两次红；需要改 `.github/workflows/`、`dev/ci/`、`scripts/eb3-*` 或分支保护（本阶段一律不做）；需要 force-push/rebase 带证据的分支；同一 PR 超过 3 次 L2 仍红或单 PR 墙钟超过 2 小时；三条硬规则冲突。
+    8. **§7 的停工上报条件扩展到本流程**：census 同 head 连续两次红；需要改 `.github/workflows/`、`dev/ci/`、`scripts/eb3-*` 或分支保护（本阶段一律不做）；需要 force-push/rebase 带证据的分支；同一 PR 超过 3 次 L2 仍红或同一 PR 内同一项故障连续 2 小时没有实质进展（2026-12-13 owner 裁决，取代单 PR 总时长限制）；三条硬规则冲突。
     9. **合并动作**：先核对 `mergeStateStatus=CLEAN` 且 head 未变，再 `gh pr merge <n> --squash --match-head-commit <40-hex>`，合并后确认 master 前进，并把 run id / 判定行写进 evidence README。
 11. **草稿优先 PR 状态机（R-DRAFT-1）**【2026-11-13 owner 裁决（经协调席转达 landing 席）；起因 = L2 census 实测 **≥24 min、排队后 30–40 min**，而 Ready 后每次 push 都会重付 census 并让 settlement 机械失效（§8.5.6.2）——把修复循环留在 L1 是唯一的成本正确解。**本条为协议增补，不改 CI 配置、分支保护或 Required 上下文**；完整判据表与解释表正本 = [`docs/runbooks/PR-DRAFT-FIRST.md`](runbooks/PR-DRAFT-FIRST.md)】：
     1. **一律草稿创建、草稿态只付 L1**：PR 用 `--draft` 创建；草稿态只跑四层 + deferred（`ci-census=skipping`、`ci-required=failure`（fail-closed）、`ci-required-deferred=success`）——这是**正常形态**，不是故障。
@@ -297,4 +297,4 @@ Gate 编号
     4. **一次只做一个状态切换**（draft / ready / label）；Ready 轮期间不 push、不改 label、不切换 draft，否则 pending 轮被顶替、判定丢失。
     5. **合并判据不变**：仅 `pr-gate` + `ci-required` + `pr-settlement-gate` 三个上下文在**同一 head** 上 success，且 `mergeStateStatus=CLEAN`，才执行 `gh pr merge <n> --squash --match-head-commit <40-hex>`。
     6. **禁止为省时而绕过**：`--no-tests`、提前 Ready、最终 head 上 `ci-defer-full`、管理员权限合并、取消非 superseded 的 run。取消**已被顶替**且占着 per-ref 并发槽的 run 是允许的，但必须在 PR 上留注。
-    7. **时限纪律**：正常路径 **恰好一次 L2**；单 PR 墙钟上限沿用 §10.8（2 小时）；超过即按 §7 停工上报，不靠加轮次、放宽判定或跳过 census 解决。
+    7. **时限纪律**：正常路径 **恰好一次 L2**；仅当同一 PR 的同一项故障连续 2 小时没有实质进展时，才因排查时限按 §7 停工上报。以该故障最近一次可核验的进展为起点，不累计其他故障的排查时间，不靠加轮次、放宽判定或跳过 census 解决。

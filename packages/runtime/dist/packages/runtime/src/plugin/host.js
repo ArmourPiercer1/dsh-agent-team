@@ -1438,43 +1438,22 @@ export async function apply(ctx, config) {
         // The authoring-time denyable surface: the module's per-tools-service memory
         // (populated by every agent setup, and stable across a patch reload in this
         // process). Read lazily by intent.probe.
+        const usesToolRegistries = () => typeof ctx.get('tools')?.include === 'function';
         const denyableToolSurface = () => observedDenyableSurface(ctx.get('tools'));
-        // ROUND 169 (issue #838) — the fresh-process completion of that memory.
-        // A deny-carrying blueprint used to be refused with
-        // TOOL_DENY_SURFACE_UNAVAILABLE on every fresh host process: the memory is
-        // written only by an agent setup, and the Team that would create the first
-        // agent is exactly what the refusal blocks (a chicken-and-egg no durable team
-        // can break on a cold start). The public `agentPresets.acquireScope(id)` seam
-        // resolves a preset STANDING scope without creating an Agent, so the SAME
-        // reader the agent observer uses can answer the denyable question one level
-        // up: `global ∪ that preset's visible tools` is precisely what
-        // `tools.restrict({deny})` accepts. Each role's preset is observed
-        // SEPARATELY (leader = rootPresetId, member = memberPresetId; absent → the
-        // service's defaultId) — a single union would fabricate a PASS when the two
-        // presets differ. Observations are tagged source:'declared' + the preset id.
-        //
-        // DELIBERATELY LAZY: this runs at the authoring probe, never at row
-        // activation (the registry warns that loader.await() there deadlocks). Every
-        // failure arm is FAIL CLOSED: a missing service/acquireScope, a throwing or
-        // empty acquireScope, or an unreadable surface records an incomplete role
-        // observation and the probe keeps its refusal. Names are NEVER synthesised
-        // and `readDocument` rows are never parsed into tool names (the module→tool
-        // mapping is not a public contract). Once ANY agent observation exists, the
-        // sync `denyableToolSurface()` wins untouched and this function is not even
-        // reached by the probe.
+        // Acquire the actual preset for each role only during validation. On
+        // registry hosts a ready agent's visible names cannot classify another
+        // role, or even the same role after a provider change.
         const ensureDenyableToolSurface = async (blueprint) => {
-            void blueprint;
             const tools = ctx.get('tools');
             const observed = observedDenyableSurface(tools);
-            // An AGENT observation always wins (it is the pre-round-169 answer); only a
-            // declared view or an empty memory continues to the standing-scope read.
-            if (observed !== null && observed.roles === undefined)
+            if (observed !== null && observed.roles === undefined && !usesToolRegistries())
                 return observed;
             const service = ctx.get('agentPresets');
             const acquireScope = service !== null && service !== undefined && typeof service.acquireScope === 'function'
                 ? (id) => service.acquireScope(id)
                 : undefined;
-            return observeDeclaredDenyableSurfaces(tools, {
+            const declared = await observeDeclaredDenyableSurfaces(tools, {
+                ctx, blueprint,
                 ...(acquireScope === undefined ? {} : { acquireScope }),
                 ...(typeof service?.defaultId === 'string' && service.defaultId !== ''
                     ? { defaultId: service.defaultId }
@@ -1485,7 +1464,8 @@ export async function apply(ctx, config) {
                 ...(resolvedRowConfig.memberPresetId === undefined
                     ? {}
                     : { memberPresetId: resolvedRowConfig.memberPresetId }),
-            }) ?? observed;
+            });
+            return usesToolRegistries() ? declared : declared ?? observed;
         };
         // A6 (alpha.2 plan §11): the shared control-service reference (the
         // teamToolsRef pattern) — created here, passed to BOTH the glue (which
@@ -1859,7 +1839,8 @@ export async function apply(ctx, config) {
                         if (surface !== null && surface.complete) {
                             try {
                                 const boundSnapshot = await blueprintAuthority.resolveSnapshot(durableSession.blueprint);
-                                knownBad = !assessBuiltinToolDeny(boundSnapshot, surface).ok;
+                                const current = usesToolRegistries() ? await ensureDenyableToolSurface(boundSnapshot) : surface;
+                                knownBad = current?.complete === true && !assessBuiltinToolDeny(boundSnapshot, current).ok;
                             }
                             catch {
                                 // An unresolvable bound revision is not proof of a bad deny list;
@@ -2539,7 +2520,8 @@ export async function apply(ctx, config) {
             // R173 (issue #838): the boot-settled signal the gate waits on while the
             // row is still `starting` (bounded; resolves on ready OR failed).
             remoteReadinessWait: () => readinessSettledPromise,
-            denyableToolSurface,
+            // Registry offers are role-specific and may change between creations.
+            denyableToolSurface: () => usesToolRegistries() ? null : denyableToolSurface(),
             ensureDenyableToolSurface,
             denyDegradationRef: toolDenyDegradations,
             // pre-alpha3 W2-A (review fix F1, guide §2.3): the runtime

@@ -218,8 +218,8 @@ describe('bundled skills — the authoring example is accepted by the real parse
   })
 
   it('the shipped trial blueprint is on the recommended version and exercises Alpha.6 routing', () => {
-    const trialPath = join(REPO_ROOT, 'docs', 'trial', 'trial-team.v5.yaml')
-    expect(existsSync(trialPath), 'the shipped trial blueprint must exist at docs/trial/trial-team.v5.yaml').toBe(true)
+    const trialPath = join(REPO_ROOT, 'docs', 'trial', 'trial-team.v6.yaml')
+    expect(existsSync(trialPath), 'the shipped trial blueprint must exist at docs/trial/trial-team.v6.yaml').toBe(true)
     const source = readFileSync(trialPath, 'utf8')
     const blueprint = parseBlueprint(source) as unknown as ParsedBlueprintView
     expect(
@@ -241,7 +241,7 @@ describe('bundled skills — the authoring example is accepted by the real parse
   })
 
   it('the shipped trial declares the tool-level execution authorization a Worker run needs (issue #830)', () => {
-    const trialPath = join(REPO_ROOT, 'docs', 'trial', 'trial-team.v5.yaml')
+    const trialPath = join(REPO_ROOT, 'docs', 'trial', 'trial-team.v6.yaml')
     const blueprint = parseBlueprint(readFileSync(trialPath, 'utf8')) as unknown as ParsedBlueprintView
     const bindings = blueprint.toolBindings ?? []
     expect(

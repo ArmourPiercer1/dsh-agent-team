@@ -357,6 +357,7 @@
  *                                 entry — the global prompt layer is never
  *                                 touched; idempotent)
  */
+import { observeTerminalPermissions, startTerminalOnCreation } from '../../../team-services/src/pty-lifecycle.js'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import { ToolCallId, createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -469,7 +470,7 @@ import { createPersonaOverlaySlot } from '../../../agent-setup/persona/index.js'
 // or resolver in the glue; the static source is the T1 domain module).
 import { applyBuiltInToolDeny, selectTeamTools } from '../../../../tools/src/index.js'
 import { partitionBuiltinToolDeny } from './tool-deny-admission.mjs'
-import { observeAgentDenyableSurface, recordDenyableSurface } from './tool-deny-surface.mjs'
+import { observeAgentDenyableSurface, observeAgentOffers, recordDenyableSurface } from './tool-deny-surface.mjs'
 // Issue #846 (2): the static `capabilities.mcp` cell on the MCP FACE — the
 // preset-bundled MCP servers the glue never mounts are invisible to
 // `filterMcpServers`, so the same policy is enforced on the model-visible
@@ -485,7 +486,7 @@ import {
 // still accepted during this alpha — C1/C7). The glue consumes it
 // VERBATIM: every configured-server read in this file goes through
 // configuredMcpServers (no second normalization anywhere).
-import { configuredMcpServers } from '../mcp-supply.js'
+import { configuredMcpServers, mcpRequestHeaders } from '../mcp-supply.js'
 // pre-alpha3 PR-B (plan §B.2): the durable PolicyState read seam — the
 // COMMIT-ORDER ledger rows the canonical consumption read consumes (the
 // committed PolicyState participates in the live boundary resolution;
@@ -1562,7 +1563,7 @@ export function createAgentBindings(deps) {
           transport: 'streamable-http',
           serverName: server.name,
           url: `http://127.0.0.1:${server.port}/mcp`,
-          headers: {},
+          headers: await mcpRequestHeaders(server),
           toolCallTimeoutMs: server.toolCallTimeoutMs ?? 15_000,
           failOnStartupError: true,
           // F15 (plan §5.1-A): the explicit SHORT reconnect policy
@@ -1575,7 +1576,7 @@ export function createAgentBindings(deps) {
         state.mcpFibers.set(server.name, fiber)
         mounted = true
       } catch (error) {
-        reason = error instanceof Error ? error.message : String(error)
+        reason = server.auth ? 'authenticated MCP mount failed' : error instanceof Error ? error.message : String(error)
       }
       // (6) PER-SERVER IMMEDIATE COMMIT: the success joins the live set NOW
       //     (no rollback of the healthy fibers); the failure records its
@@ -1833,7 +1834,7 @@ export function createAgentBindings(deps) {
             }
             return service.guardOperation(scope)
           }
-        const a5sfRealm = await mountMemberA5sfRealm({
+        const mountedMemberRealm = await mountMemberA5sfRealm({
           ...(shellTaskHost === undefined ? {} : { shellTaskHost }),
           ...(shellTaskAuthority === undefined ? {} : { shellTaskAuthority }),
           root: agentCtx,
@@ -1855,8 +1856,8 @@ export function createAgentBindings(deps) {
             bindPath,
           },
         })
-        a5sfMountedRealm = a5sfRealm
-        if (a5sfRealm !== undefined) {
+        a5sfMountedRealm = mountedMemberRealm
+        if (mountedMemberRealm !== undefined) {
           // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the registry exists at
           // install time, but the runtime Agent a task PTY spawns as does NOT.
           // Bind it here, where the live Agent is in hand, before any work can run
@@ -1869,20 +1870,46 @@ export function createAgentBindings(deps) {
           // When the row declares no native module set, the default mount owns the confinement of
           // the preset's own native tools. A row that DOES declare a set keeps its configured mount
           // (the pre-shape-A behaviour) — the default never stacks a second mount on top.
-          const compiled = compiledAnswerOfRealm(a5sfRealm)
+          const compiled = compiledAnswerOfRealm(mountedMemberRealm)
           if (
             compiled !== undefined &&
             (a5sfRowConfig.nativeToolModules === undefined || a5sfRowConfig.nativeToolModules.length === 0)
           ) {
-            governedDefaultRealm = a5sfRealm
+            governedDefaultRealm = mountedMemberRealm
           }
-          const disposeRealm = createA5sfRealmRowDisposer(a5sfRealm, (error) => {
+          const disposeRealm = createA5sfRealmRowDisposer(mountedMemberRealm, (error) => {
             observations.push(`a5sf: realm dispose failed: ${error instanceof Error ? error.message : String(error)}`)
           })
           // ONE registration. It used to be pushed here AND into toolDisposers, which started the
           // realm disposal in the tool-disposer pass - before the native-mount tombstone was awaited -
           // contradicting the ordering the comment in close() promises.
           a5sfRealmDisposers.push(disposeRealm)
+          const terminals = mountedMemberRealm.installation?.members?.[0]?.faces?.terminals
+          if (runtimeAgent && typeof terminals?.startResident === 'function') {
+            if (permissionOverlay) {
+              const identity = { teamSessionId: teamRoot, memberInstanceId: instanceId }
+              const rotate = async () => {
+                try {
+                  await terminals.rotate(runtimeAgent, async () => {
+                    const next = await a5sfRealmProvider()?.compiledFor({
+                      sessionId, instanceId, teamRootSessionId: teamRoot, templateId: boundTemplate?.templateId, bindPath,
+                    })
+                    if (!next?.subprocess?.effective || next.terminal?.mode !== 'pty' ||
+                        next.subprocess.sandboxBackend !== compiled?.subprocess?.sandboxBackend ||
+                        next.terminal.processAuthority?.authorization !== compiled?.terminal?.processAuthority?.authorization) {
+                      throw new Error('terminal binding changed, remount required')
+                    }
+                    return next.subprocess.effective
+                  })
+                } catch (error) {
+                  // The mutation is durable. The failed replacement remains fenced.
+                  observations.push(`terminal disabled after permission change: ${String(error)}`)
+                }
+              }
+              toolDisposers.push(observeTerminalPermissions(permissionOverlay, identity, rotate))
+            }
+            toolDisposers.push(startTerminalOnCreation(agentCtx, runtimeAgent, () => terminals.startResident(runtimeAgent)))
+          }
           // THE DURABLE OVERLAY SUPPLIER (E3, round 49). The centre accepts an `overlayDecision` port
           // (ADM-45); the product supplies one over the SAME `permissionOverlay` the mutation lane
           // appends through. The port is synchronous, so the two async inputs (the durable row and the
@@ -1913,9 +1940,10 @@ export function createAgentBindings(deps) {
           // and does not itself hold admission, facts, settlement or the mount's lifecycle.
           await installMemberExecution({
             agentCtx,
-            realm: a5sfRealm,
-            compiledAnswer: compiledAnswerOfRealm(a5sfRealm),
-            resolveCompiledAnswer: () => compiledAnswerOfRealm(a5sfRealm),
+            realm: mountedMemberRealm,
+            artifactReader: deps.artifactAuthorityRef?.current?.readerFor(teamRoot, String(instanceId)),
+            compiledAnswer: compiledAnswerOfRealm(mountedMemberRealm),
+            resolveCompiledAnswer: () => compiledAnswerOfRealm(mountedMemberRealm),
             config,
             sessionId,
             instanceId,
@@ -2070,7 +2098,7 @@ export function createAgentBindings(deps) {
         // rootSessionId could recover. The EXACT adapter contract is
         // unchanged (`applyBuiltInToolDeny` still propagates a host refusal
         // it did not predict); this is the production glue's pre-filter.
-        const denySurface = observeAgentDenyableSurface(agentCtx.tools, runtimeAgent)
+        const denySurface = await observeAgentOffers(agentCtx, runtimeAgent, capabilities.builtinToolDeny)
         recordDenyableSurface(agentCtx.tools, denySurface)
         // A world with NO public surface reader (the legacy/fixture tool
         // service) cannot be classified: pass the list through to the adapter
@@ -2082,7 +2110,11 @@ export function createAgentBindings(deps) {
         const surfaceObservable = (denySurface.complete ||
           denySurface.denyable.size > 0 || denySurface.scopeOnly.size > 0) &&
           (denySurface.denyable.size + denySurface.scopeOnly.size) > 0
-        const denyPartition = surfaceObservable
+        // Registry hosts accept future names in a scoped deny. Creation
+        // still validates every name. On resume keep the full mask armed,
+        // even if a provider has disappeared since validation.
+        const registryHost = typeof agentCtx.tools.include === 'function'
+        const denyPartition = (surfaceObservable && !registryHost)
           ? partitionBuiltinToolDeny(capabilities.builtinToolDeny, denySurface)
           : { accepted: capabilities.builtinToolDeny, dropped: [] }
         if (denyPartition.dropped.length > 0) {
@@ -2101,6 +2133,9 @@ export function createAgentBindings(deps) {
           try {
             toolDisposers.push(applyBuiltInToolDeny(agentCtx, denyPartition.accepted))
           } catch (error) {
+            // Registered offers can become live later. Never start an agent
+            // without its requested mask on a registry-capable host.
+            if (registryHost) throw error
             // The public surface said denyable but the host refused (a race
             // with a late registration / a generation whose restrictable set
             // is narrower than its model-visible set). DEGRADE: the member
@@ -2157,6 +2192,7 @@ export function createAgentBindings(deps) {
           root: agentCtx,
           scope: runtimeAgent,
           presetModules: governedPresetModules ?? [],
+          deniedTools: capabilities.mode === 'selective' ? capabilities.builtinToolDeny : [],
         })
         if (governedNative !== undefined) {
           // R170 (#838): a ToolBinding the capability lane made ownerless is DROPPED by the mount
@@ -3739,7 +3775,7 @@ export function createAgentBindings(deps) {
   }
 
   // The REAL SessionInputPort over the public Session input API. The
-  // commit point is the followup INBOX ACCEPTANCE: `followup` returning
+  // commit point is INBOX ACCEPTANCE: the send returning
   // means the attributed input is durably in the recipient's session
   // inbox, and that IS the delivery success boundary. Messaging is an
   // input delivery primitive, NOT a work execution primitive — the
@@ -3751,14 +3787,16 @@ export function createAgentBindings(deps) {
   // turn would hang the sender for its duration and — when the recipient
   // replies mid-turn — form a cross-Agent lifecycle wait cycle (Leader
   // waits Member idle ↔ Member waits Leader idle). Commit-or-throw is
-  // unchanged: a `followup` REJECTION means the input was not delivered
+  // unchanged: a send REJECTION means the input was not delivered
   // (the coordinator keeps the intent pending for recovery); a later
   // failure of the recipient's own turn is that turn's concern, never a
   // delivery failure. (The sync `team_delegate` / `team_follow_up`
   // completion boundary stays work-completion: `workDelivery.deliver`
   // below still awaits `whenIdle` + materializes.)
-  const sessionInput = {
-    async submitAttributedInput(input) {
+  // Bind the delivery class at composition time. Neither message text nor
+  // caller-supplied attribution can promote a relay to an approval wake.
+  function sessionInputFor(purpose) {
+    return async function submitAttributedInput(input) {
       const handle = await ensureLiveAgent(String(input.sessionId))
       // P8-S4B: request boundary — re-apply the durable truth first.
       // TCM-D4: under the session's OWNING root (the boot root only when
@@ -3812,7 +3850,7 @@ export function createAgentBindings(deps) {
       //
       // WHAT WE REPORT ABOUT THAT ACCEPTANCE (issue #871, live trial: the
       // Leader kept getting `delivered` while the member was wedged in a dead
-      // LLM stream). `followup` ALWAYS splices into the recipient's NEXT-TURN
+      // LLM stream). Ordinary relays use `followup` into the NEXT-TURN
       // inbox (`send(input,'next-turn')`), so when a turn is already OPEN the
       // input is queued BEHIND it — possibly forever. Both facts are read at
       // the last synchronous instant before the splice: no await in between, so
@@ -3821,6 +3859,11 @@ export function createAgentBindings(deps) {
       const statusAtAcceptance = handle.agent.status === 'running'
         ? 'running'
         : handle.agent.status === 'idle' ? 'idle' : 'unknown'
+      // A running Officer must receive review work at the next step, including
+      // while inside wait_agent. Idle Officers still wake through followup.
+      const steer = purpose === 'review-wake' && statusAtAcceptance === 'running'
+      const inboxTarget = steer ? 'next-step' : 'next-turn'
+      const queuedBehindOpenTurn = !steer && statusAtAcceptance === 'running'
       // issue #871 (round 2): HOW FAR BEHIND the open turn this input sits. The
       // queue length is read at the same synchronous instant as the status, so
       // index + status describe one state; `followup` then appends at the tail,
@@ -3829,7 +3872,7 @@ export function createAgentBindings(deps) {
       let queuedAtIndex
       try {
         const pending = handle.agent.inbox?.nextTurn
-        if (Array.isArray(pending) && statusAtAcceptance === 'running') queuedAtIndex = pending.length
+        if (Array.isArray(pending) && queuedBehindOpenTurn) queuedAtIndex = pending.length
       } catch {
         // A teardown racing the acceptance: no index, the rest of the landing stands.
       }
@@ -3841,12 +3884,11 @@ export function createAgentBindings(deps) {
       try {
         const recipientSid = String(input.sessionId)
         const ownerRoot = teamRootOfSession(recipientSid) ?? String(rootSid)
-        // Anything no longer in `nextTurn` was CLAIMED by a turn — it can no
-        // longer be discarded, so its record is dropped here (bounded table).
-        const pendingBefore = Array.isArray(handle.agent.inbox?.nextTurn)
-          ? handle.agent.inbox.nextTurn.map((pending) => String(pending.id))
-          : undefined
-        if (pendingBefore !== undefined) relayInputs.retain(recipientSid, pendingBefore)
+        // Review wakes can remain pending in nextStep across another relay.
+        const inbox = handle.agent.inbox
+        if (Array.isArray(inbox?.nextTurn) && Array.isArray(inbox.nextStep)) {
+          relayInputs.retain(recipientSid, [...inbox.nextTurn, ...inbox.nextStep].map((pending) => String(pending.id)))
+        }
         const attribution = input.attribution
         let senderSessionId
         let senderRef
@@ -3870,29 +3912,32 @@ export function createAgentBindings(deps) {
           requestToken: String(attribution.correlation.requestToken),
           recipientInstanceId: String(attribution.intendedForInstanceId),
           deliveryMode: input.deliveryMode !== undefined ? String(input.deliveryMode) : 'unknown',
-          inboxTarget: 'next-turn',
+          reviewWake: purpose === 'review-wake',
+          inboxTarget,
           ...(senderRef !== undefined ? { senderRef } : {}),
           ...(senderSessionId !== undefined ? { senderSessionId } : {}),
         })
       } catch (error) {
         observations.push(`issue-871: relay discard-receipt bookkeeping failed for '${String(input.sessionId)}': ${error instanceof Error ? error.message : String(error)}`)
       }
-      handle.agent.followup(message)
+      if (steer) handle.agent.steer(message)
+      else handle.agent.followup(message)
       return {
-        inboxTarget: 'next-turn',
+        inboxTarget,
         recipientStatusAtAcceptance: statusAtAcceptance,
-        queuedBehindOpenTurn: statusAtAcceptance === 'running',
+        queuedBehindOpenTurn,
         ...(queuedAtIndex !== undefined ? { queuedAtIndex } : {}),
         // The consequence, stated explicitly: queued behind an open turn means
         // the recipient's MODEL will not see it until that turn ends.
-        visibleAfterTurnEnd: statusAtAcceptance === 'running',
+        visibleAfterTurnEnd: queuedBehindOpenTurn,
       }
-    },
+    }
   }
+  const sessionInput = { submitAttributedInput: sessionInputFor('relay') }
 
   /**
    * ROUND 84 — the ONE review-wake delivery port, built lazily over THIS row's own durable ledger and
-   * the SAME `sessionInput` the messaging coordinator uses. Lazy on purpose: a factory/unit world that
+   * the same governed input path with review timing. Lazy on purpose: a factory/unit world that
    * never routes a review must not open or touch a ledger, and a world whose domain is a narrow double
    * keeps working (the port is only constructed when a wake is actually delivered).
    * @returns {ReturnType<typeof createReviewWakeDelivery>}
@@ -3905,7 +3950,7 @@ export function createAgentBindings(deps) {
         memberOf: (rootSessionId, instanceId) =>
           domain.repositories.memberInstances.list(rootSessionId)
             .find((member) => String(member.instanceId) === String(instanceId)),
-        sessionInput,
+        sessionInput: { submitAttributedInput: sessionInputFor('review-wake') },
       })
     }
     return reviewWakeDelivery
@@ -4271,16 +4316,17 @@ export function createAgentBindings(deps) {
         return undefined
       }
     }
-    const pending = async () => {
-      const live = await handle()
-      if (live === undefined) return []
-      return [...live.agent.inbox.nextTurn, ...live.agent.inbox.nextStep]
-    }
-    const matches = (message, wakeId) => {
-      const content = Array.isArray(message?.content) ? message.content : []
-      return content.some(
-        (part) => part?.type === 'text' && typeof part.text === 'string' && part.text.includes(wakeId),
-      )
+    const pendingWake = (inbox, wakeId) => {
+      // A normal relay can quote a wake. Prefer its recorded identity over
+      // text, retaining the marker fallback for restored, untracked inputs.
+      const tracked = new Map(relayInputs.records(sid).map((record) => [record.messageId, record]))
+      const messages = [...inbox.nextStep, ...inbox.nextTurn]
+      const known = messages.find(({ id }) => {
+        const record = tracked.get(id)
+        return record?.reviewWake === true && record.requestToken === wakeId
+      })
+      return known ?? messages.find(({ id, content }) => !tracked.has(id) && Array.isArray(content)
+        && content.some((part) => part?.type === 'text' && typeof part.text === 'string' && part.text.includes(wakeId)))
     }
     return {
       async has(wakeId) {
@@ -4290,8 +4336,7 @@ export function createAgentBindings(deps) {
           // the queued row and retry rather than release + duplicate.
           throw new Error('the native Inbox is unreadable for this session')
         }
-        const messages = [...live.agent.inbox.nextTurn, ...live.agent.inbox.nextStep]
-        return messages.some((message) => matches(message, String(wakeId)))
+        return pendingWake(live.agent.inbox, String(wakeId)) !== undefined
       },
       async remove(wakeId) {
         const live = await handle()
@@ -4301,7 +4346,7 @@ export function createAgentBindings(deps) {
           // caller would mistake for an absent message.
           throw new Error('the native Inbox is unreadable for this session')
         }
-        const message = (await pending()).find((entry) => matches(entry, String(wakeId)))
+        const message = pendingWake(live.agent.inbox, String(wakeId))
         if (message === undefined) return false
         return live.agent.inbox.remove(message.id)
       },
@@ -4401,11 +4446,11 @@ export function createAgentBindings(deps) {
     let receipts
     try {
       const inbox = handle?.agent?.inbox
-      const pending = [
-        ...(Array.isArray(inbox?.nextTurn) ? inbox.nextTurn : []),
-        ...(Array.isArray(inbox?.nextStep) ? inbox.nextStep : []),
+      // DSH clears each queue separately. Positions and counts are local to it.
+      receipts = [
+        ...relayInputs.collectDropped(sid, inbox?.nextTurn),
+        ...relayInputs.collectDropped(sid, inbox?.nextStep),
       ]
-      receipts = relayInputs.collectDropped(sid, pending)
     } catch (error) {
       observations.push(`issue-871: could not read the pending inbox of '${sid}' before the residency drop: ${error instanceof Error ? error.message : String(error)}`)
       return

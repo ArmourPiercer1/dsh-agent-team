@@ -26,6 +26,12 @@ export declare function observeAgentDenyableSurface(
   agentScope: unknown,
 ): ObservedDenyableSurface
 
+export declare function observeAgentOffers(
+  ctx: object,
+  agent: unknown,
+  names: readonly string[],
+): Promise<ObservedDenyableSurface>
+
 export declare function observePresetDenyableSurface(
   tools: object | undefined | null,
   presetScope: unknown,
@@ -44,6 +50,8 @@ export declare function recordDeclaredDenyableSurface(
 export declare function observeDeclaredDenyableSurfaces(
   tools: object | undefined | null,
   options: {
+    ctx?: object
+    blueprint?: object
     acquireScope?: (id: string) => Promise<{ readonly key?: unknown } | null | undefined>
     defaultId?: string
     rootPresetId?: string

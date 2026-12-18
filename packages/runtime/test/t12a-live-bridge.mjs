@@ -970,6 +970,7 @@ export function createAgentsDouble(options = {}) {
       },
       steer(message) {
         steers.push({ sessionId, message })
+        agent.inbox.nextStep.push(message)
       },
       // The DSH rc.2 Agent's `inject` — the NON-WAKING next-step send
       // (`send(input, 'next-step', false)` in agent-loop agent.ts @

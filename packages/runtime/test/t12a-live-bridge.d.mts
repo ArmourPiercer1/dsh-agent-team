@@ -637,6 +637,7 @@ export interface LiveWorld {
     }): Promise<void>
     /** C1: the leader-approval liveness notification port — one REAL model-visible input turn on the team root (the shared `deliverRootInput` path; the durable pending request + the pending-list tool are the recovery mechanism, so failures are non-fatal). */
     deliverRootControlNotification(input: {
+      readonly reviewStatusOnly?: boolean
       readonly rootSessionId: string
       readonly requestId: string
       readonly text: string

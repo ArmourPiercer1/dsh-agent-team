@@ -136,7 +136,7 @@ export function createRelayInputRegistry(limit = 1024) {
     records(sessionId) {
       return [...(bySession.get(sessionId)?.values() ?? [])]
     },
-    /** The `next-turn` message ids still tracked for one session. */
+    /** The pending message ids still tracked for one session. */
     pendingMessageIds(sessionId) {
       return [...(bySession.get(sessionId)?.keys() ?? [])]
     },
@@ -194,7 +194,9 @@ export function createRelayInputRegistry(limit = 1024) {
 export function formatInboxDiscardedNotice(receipts, context = {}) {
   if (!Array.isArray(receipts) || receipts.length === 0) return undefined
   const recipient = context.recipientInstanceId ?? receipts[0].recipientInstanceId ?? 'unknown'
-  const removedCount = receipts[0].removedCount ?? receipts.length
+  // Each receipt repeats the count of its own queue's removal.
+  const counts = new Map(receipts.map((receipt) => [receipt.inboxTarget, receipt.removedCount]))
+  const removedCount = [...counts.values()].reduce((sum, count) => sum + count, 0) || receipts.length
   const header = `[${MESSAGE_DISCARDED_ENVELOPE} recipient=${recipient} removedCount=${removedCount} outcome=${DISCARDED_MESSAGE_OUTCOME}]`
   const lines = receipts.map((receipt) => {
     const parts = [

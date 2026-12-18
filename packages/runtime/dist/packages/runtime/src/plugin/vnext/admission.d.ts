@@ -77,6 +77,7 @@ export declare const TOOL_AXES: Readonly<{
     readonly move_file: "fs.write";
     readonly patch_text: "fs.write";
     readonly web_fetch: "net.fetch";
+    readonly web_search: "net.fetch";
     readonly bash: "process.exec";
     readonly pwsh: "process.exec";
     readonly run_code: "process.exec";
@@ -141,6 +142,9 @@ export interface CompiledExecution {
  */
 export type ExecutionReadiness = Readonly<Partial<Record<ExecutionBoundary, 'ready' | 'unavailable'>>>;
 export interface Binding {
+    readonly artifactReader?: {
+        candidate(locator: string): boolean;
+    };
     /** The runtime Agent this binding is for. The object itself is the key; never a session id. */
     readonly agentId: string;
     /**
@@ -227,6 +231,7 @@ export type AdmissionRefusalCode = 'ADMISSION_NO_BINDING' | 'ADMISSION_TOOL_UNBO
 export type AdmissionDenialCode = 'LANE_DENY' | 'NETWORK_DENY' | AdmissionRefusalCode;
 export type Admission = {
     readonly kind: 'allow';
+    readonly artifactLocator?: string;
 } | {
     readonly kind: 'ask';
     readonly reason: string;

@@ -104,7 +104,7 @@ export const CLIENT_COMMIT_HASH = '639ed01539'
  *                    can never collide on a port; tests/next-host asserts it.
  *   MOCK_PORT_BANDS  the in-process mock provider: 3491-3500, then 13050-13099.
  * The upper band is FINITE on purpose (13000-13199: 50 rc.5 host + 50 mock +
- * 50 alpha host) — enough for the pinned-generation host lanes at several
+ * 50 alpha host + 50 rc31 host) — enough for the pinned-generation host lanes at several
  * Worlds each, while a runaway leaser still exhausts quickly and fails closed
  * instead of wandering the port space. Widening it again is a one-line change
  * here plus a recorded ruling. Legacy host leasing stays in 3181-3199 by the
@@ -323,3 +323,20 @@ export function alphaHostTree(repoRoot) {
 export function alphaHostHomeDir(repoRoot, world) {
   return homeDir(repoRoot, `${world}${ALPHA_HOST.homeSuffix}`)
 }
+
+// DSH 0.3 RC trial lane. Keep the rc.5 and measurement-only alpha pins intact.
+export const RC31_HOST = Object.freeze({
+  id: 'rc31',
+  version: '0.3.0-rc.1',
+  sha: 'bb6cdc38265d7e445b9ae6e18ff025cc918a9b87',
+  shortSha: 'bb6cdc3826',
+  tag: 'dsh-v0.3.0-rc.1',
+  url: 'https://github.com/deepseek-ai/deepseek-harness.git',
+  treeRel: 'tests/deepseek-harness-rc31',
+  manifestKey: '0.3.0-rc.1@bb6cdc38265d7e445b9ae6e18ff025cc918a9b87',
+  nativeAddonVersion: '0.1.2',
+  homeSuffix: '-rc31',
+  portBands: Object.freeze([Object.freeze([13150, 13199])]),
+})
+
+export const PINNED_HOSTS = Object.freeze({ next: NEXT_HOST, alpha: ALPHA_HOST, rc31: RC31_HOST })

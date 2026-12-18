@@ -2,7 +2,7 @@
  * T2 — Built-in tool deny adapter.
  *
  * Apply a deny list to the agent's built-in tool surface through the
- * public `agentCtx.tools.restrict({ deny: [...] })` seam only. The
+ * public `agentCtx.tools.restrict({ deny: [...] })` seam and a dispatch guard on registry hosts. The
  * adapter does NOT modify global registries, re-register built-in tools,
  * or access private registry internals.
  *
@@ -31,6 +31,10 @@ export declare function applyBuiltInToolDeny(agentCtx: {
         restrict: (opts: {
             deny: string[];
         }) => () => void;
+        include?: unknown;
+        guard?: (check: (exec: {
+            name: string;
+        }) => string | undefined) => () => void;
     };
 }, deniedNames: readonly string[]): ToolRestrictionDisposer;
 //# sourceMappingURL=builtin-deny.d.ts.map

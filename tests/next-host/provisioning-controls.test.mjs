@@ -30,7 +30,8 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeF
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { NEXT_HOST } from '../paths.mjs'
+import { selectedHostHomeSuffix, selectedHostPortBands, testHostMode } from './host-select.mjs'
+import { NEXT_HOST, portsOfBands } from '../paths.mjs'
 import { NEXT_LANE_REPO_ROOT, verifyNextHostAssets, verifyNextHostTree } from './host-next-lib.mjs'
 
 const ROOT = join(NEXT_LANE_REPO_ROOT, '.artifacts', 'tmp', 'next-host-lane')
@@ -279,4 +280,17 @@ test('HOST PIN — the fixture controls grade the SAME pin the lane executes', (
   assert.equal(NEXT_HOST.nativeAddonVersion, '0.1.2')
   assert.deepEqual(JSON.parse(JSON.stringify(NEXT_HOST.portBands)), [[13000, 13049]])
   console.log(`NEXT-CONTROL host-pin ok tag=${NEXT_HOST.tag} head=${NEXT_HOST.sha} version=${NEXT_HOST.version} addon=${NEXT_HOST.nativeAddonVersion} ports=13000-13049`)
+})
+
+test('rc31 selects a distinct host, home and port range, with no fallback on typos', () => {
+  const mode = testHostMode({ TEAM_TEST_HOST: 'rc31' })
+  assert.equal(mode, 'rc31')
+  assert.equal(selectedHostHomeSuffix(mode), '-rc31')
+  assert.equal(portsOfBands(selectedHostPortBands(mode)).length, 50)
+  for (const [lo, hi] of selectedHostPortBands(mode)) {
+    for (const previous of ['legacy', 'next', 'alpha']) {
+      assert.ok(selectedHostPortBands(previous).every(([a, b]) => hi < a || lo > b))
+    }
+  }
+  assert.throws(() => testHostMode({ TEAM_TEST_HOST: 'rc3' }), { code: 'HOST_SELECTOR_UNKNOWN' })
 })

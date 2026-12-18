@@ -48,11 +48,12 @@
  *
  * @module @dsh-agent-team/runtime/team-services/fs
  */
-import { locatorWithinRuleSet } from '../../member-io-policy/src/path-rules.js';
-import { NODE_PATH_IDENTITY_RESOLVER, evaluateLocatorAccess, } from '../../member-io-policy/src/provider-capabilities.js';
+import { laneCoversDeny, locatorWithinRuleSet } from '../../member-io-policy/src/path-rules.js';
+import { NODE_PATH_IDENTITY_RESOLVER, evaluateLocatorAccess, resolveTargetIdentity, } from '../../member-io-policy/src/provider-capabilities.js';
 import { authorizeAskWithReceipt, } from '../../member-io-policy/src/approved-ask-receipt.js';
 import { LifecycleAdmissionClosedError, memberAdmissionCloseOf } from '../../lifecycle/admission-state.js';
 import { TeamIoDenial } from './types.js';
+import { currentToolPolicy, verifyArtifactRead } from './tool-execution.js';
 /** Host sandbox modes, strictest first — the ladder `hostPolicyOf` narrows on. */
 const STRICTNESS = Object.freeze(['read-only', 'workspace-write', 'danger-full-access']);
 /**
@@ -84,7 +85,39 @@ const WRITE_METHODS = new Set(['writeText', 'writeBytes', 'editText', 'patchText
  * turn kept obtaining new confined terminal sessions until it ended (measured
  * window 8.56 s / 8.72 s, a second `bash` 290/427 ms before the commit).
  */
-export function createMemberFsGuard(policy, resolver = NODE_PATH_IDENTITY_RESOLVER, authority) {
+export function createMemberFsGuard(policy, resolver = NODE_PATH_IDENTITY_RESOLVER, authority, toolPolicies) {
+    if (toolPolicies !== undefined) {
+        // Cache only guards over static compiler output. Each operation selects
+        // its caller independently and rechecks liveness after path resolution.
+        const guards = new Map();
+        return async (...args) => {
+            const effective = currentToolPolicy(toolPolicies, policy);
+            const [method, path] = args;
+            if (await verifyArtifactRead(method, path)) {
+                // An exact grant replaces ordinary allow/ask coverage only. A provider
+                // alias must still obey both the member's and the tool's explicit denies.
+                const target = await resolveTargetIdentity({ locator: path, access: 'read', resolver });
+                const denied = (locator) => laneCoversDeny(toolPolicies.ceiling.read, locator) ||
+                    laneCoversDeny(effective.read, locator);
+                if (!target.ok || denied(path) || denied(target.value.resolved)) {
+                    throw new TeamIoDenial('IO_READ_DENIED', 'artifact target is unresolved or explicitly denied', { memberIdentity: policy.memberIdentity, method, target: path });
+                }
+                currentToolPolicy(toolPolicies, policy);
+                const closed = memberAdmissionCloseOf(policy.memberIdentity);
+                if (closed !== undefined)
+                    throw new LifecycleAdmissionClosedError(closed, method, path);
+                return;
+            }
+            let guard = guards.get(effective.toolBindingIdentity);
+            if (!guard) {
+                const { memberIdentity, toolBindingIdentity, policyRevision, read, write } = effective;
+                guard = createMemberFsGuard({ memberIdentity, toolBindingIdentity, policyRevision, read, write }, resolver, authority);
+                guards.set(effective.toolBindingIdentity, guard);
+            }
+            await guard(...args);
+            currentToolPolicy(toolPolicies, policy);
+        };
+    }
     const policyRevision = policy.policyRevision ?? policy.revision ?? '';
     /**
      * write ⇒ read, but only for an EXISTING target: creating a brand-new file has nothing to read,

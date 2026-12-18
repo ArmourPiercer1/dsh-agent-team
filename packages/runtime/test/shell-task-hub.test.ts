@@ -159,7 +159,7 @@ describe('shell-task hub — the per-member address book', () => {
       ...runInput,
       approvalScope: {
         actionName: 'write-once-browser-target',
-        toolName: 'team_shell_task',
+        toolName: 'team_shell_ask',
         operationFingerprint: 'sha256:feed',
       },
     })
@@ -168,7 +168,7 @@ describe('shell-task hub — the per-member address book', () => {
       rootSessionId: ROOT,
       targetInstanceId: MEMBER,
       actionName: 'write-once-browser-target',
-      toolName: 'team_shell_task',
+      toolName: 'team_shell_ask',
       correlation: 'ask-1',
       operationFingerprint: 'sha256:feed',
     })

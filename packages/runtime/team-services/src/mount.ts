@@ -399,6 +399,8 @@ export interface NativeAttachRecord {
    * is refused unless the same entry also carries `allowEmpty: true`.
    */
   readonly acknowledgedNames: readonly string[]
+  /** Verified offers whose visibility depends on agent readiness. */
+  readonly included?: readonly string[]
 }
 
 /** The realm that owned a covered tool's (now disposed) shadow. */
@@ -541,6 +543,7 @@ function isDescendantOf(fiber: Fiber, ancestor: Fiber): boolean {
 /** One router fiber's live accounting, published on the fiber once the module loaded. */
 interface RegistrationPartition {
   readonly forwarded: Set<string>
+  readonly included: Set<string>
   readonly observed: Set<string>
   readonly dropped: Set<string>
   readonly forwardedSections: Set<string>
@@ -770,6 +773,7 @@ function createRegistrationRouters(
 ): { tools: object; systemPrompt: object; partition: RegistrationPartition } {
   const partition: RegistrationPartition = {
     forwarded: new Set<string>(),
+    included: new Set<string>(),
     observed: new Set<string>(),
     dropped: new Set<string>(),
     forwardedSections: new Set<string>(),
@@ -780,6 +784,49 @@ function createRegistrationRouters(
   const toolLayers = Reflect.get(realTools, 'layers')
   const promptLayers = Reflect.get(realPrompt, 'layers')
   const tools = createRoutedService(realTools, targetCtx, {
+    // Agent-scoped sources publish all offers unscoped, then change their
+    // visible subset per agent. Preserve the source's live readiness check.
+    include(this: unknown, source: {
+      get(name: string, scope?: unknown): { name: string } | undefined
+      getAll(scope?: unknown): readonly { name: string }[]
+    }) {
+      const allowed = new Map<string, object>()
+      for (const definition of source.getAll()) {
+        const { name } = definition
+        partition.observed.add(name)
+        if (!forwardTool(name)) {
+          partition.dropped.add(name)
+          continue
+        }
+        partition.forwarded.add(name)
+        partition.included.add(name)
+        partition.forwardedDefinitions.set(name, definition)
+        allowed.set(name, definition)
+      }
+      if (!allowed.size) return () => {}
+      const registry = realTools as {
+        include(view: typeof source): () => void
+        guard(check: (exec: { name: string, agent?: unknown, definition?: object }) => string | undefined): () => void
+      }
+      const owner = owningContextOf(this, targetCtx)
+      return owner.effect(function* () {
+        // A restriction here would also hide our own definitions from
+        // nested native executors. Guard the exact definition captured by
+        // dispatch instead, including when a provider is no longer ready.
+        yield registry.guard(exec => allowed.has(exec.name) &&
+          (allowed.get(exec.name) !== exec.definition || source.get(exec.name, exec.agent) !== exec.definition)
+          ? 'Unverified native definition: ' + exec.name : undefined)
+        yield registry.include({
+          get(name, scope) {
+            const value = source.get(name, scope)
+            return value === allowed.get(name) ? value : undefined
+          },
+          getAll(scope) {
+            return source.getAll(scope).filter(value => allowed.get(value.name) === value)
+          },
+        })
+      }, 'team.tools.include')
+    },
     register(this: unknown, definition: { readonly name?: unknown }) {
       const name = typeof definition?.name === 'string' ? definition.name : undefined
       // A malformed definition is the REAL registry's refusal, never an
@@ -1075,6 +1122,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
   let invalidationTeardown: Promise<void> = Promise.resolve()
   /** name -> the exact definition this attach registered (the coverage signal). */
   const expectedDefinitions = new Map<string, unknown>()
+  const isIncluded = (name: string) => managedPartitions.some(entry => entry.partition.included.has(name))
   /**
    * E8 (2026-11-03): the LAST successful attach's record. Null before an attach,
    * after the caller's own refusal and after dispose. `emptyFrontierAcknowledged`
@@ -1386,7 +1434,9 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
       const uncovered: string[] = []
       if (typeof tools.get === 'function') {
         for (const [name, definition] of expectedDefinitions) {
-          if (tools.get(name, scope) !== definition) uncovered.push(name)
+          const live = tools.get(name, scope)
+          if (live === undefined && isIncluded(name)) continue
+          if (live !== definition) uncovered.push(name)
         }
       }
       const surfaceAdded: string[] = []
@@ -1411,7 +1461,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
         // `getAll()` on alpha.3, where `schemas()` was removed).
         const surfaceNow = toolSurfaceNames(tools as object, scope)
         if (surfaceNow !== null) {
-          const now = new Set<string>(surfaceNow.filter((name) => !isMcpAsyncSurfaceName(name)))
+          const now = new Set<string>(surfaceNow.filter((name) => !isMcpAsyncSurfaceName(name) && !isIncluded(name)))
           for (const name of now) if (!expectedSurfaceNames.has(name)) surfaceAdded.push(name)
           for (const name of expectedSurfaceNames) if (!now.has(name)) surfaceRemoved.push(name)
         }
@@ -1457,7 +1507,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
       const names = toolSurfaceNames(tools, scope)
       expectedSurfaceNames = names === null
         ? undefined
-        : new Set<string>(names.filter((name) => !isMcpAsyncSurfaceName(name)))
+        : new Set<string>(names.filter((name) => !isMcpAsyncSurfaceName(name) && !isIncluded(name)))
     } catch {
       expectedSurfaceNames = undefined
     }
@@ -1916,6 +1966,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
           }
           const partition: RegistrationPartition = {
             forwarded: new Set(expected),
+            included: new Set<string>(),
             observed: new Set(expected),
             dropped: new Set(),
             forwardedSections: new Set(),
@@ -2287,6 +2338,7 @@ export async function mountA5sfRealm(input: MountA5sfRealmInput): Promise<Mounte
             .map((entry) => entry.specifier)
             .filter((specifier): specifier is string => specifier !== null)),
         ]),
+        included: Object.freeze(routedPartitions.flatMap(entry => [...entry.partition.included])),
         acknowledgedNames: Object.freeze([...new Set(acknowledgedEntries.flatMap((entry) => [...entry.expectedTools]))]),
       })
       return Object.freeze([...created])

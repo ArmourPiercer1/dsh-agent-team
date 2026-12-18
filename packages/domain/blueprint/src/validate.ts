@@ -145,6 +145,8 @@ import {
   validateBlueprintV5Document,
 } from './blueprint-v5.js'
 import type { TeamBlueprintV5Core } from './blueprint-v5.js'
+import { BLUEPRINT_V6_SCHEMA_VERSION, toHashableBlueprintV6, validateBlueprintV6Document } from './blueprint-v6.js'
+import type { TeamBlueprintV6Core } from './blueprint-v6.js'
 import { deriveContentHash } from './hash.js'
 import { parseModelPreferenceToken } from './model-preference.js'
 import type {
@@ -1355,7 +1357,10 @@ export function validateBlueprintDocument(raw: unknown): TeamBlueprintCore {
   // branch keeps every byte of its behavior and there is exactly ONE parser
   // per version — the runtime has no second source of truth.
   if (schemaVersion === BLUEPRINT_V5_SCHEMA_VERSION) {
-    return validateBlueprintV5Document(record) as unknown as TeamBlueprintCore
+    return validateBlueprintV5Document(record)
+  }
+  if (schemaVersion === BLUEPRINT_V6_SCHEMA_VERSION) {
+    return validateBlueprintV6Document(record)
   }
 
   // The TOP-LEVEL closed field set is version-gated (plan §E.2): a v1
@@ -1777,30 +1782,15 @@ export function parseBlueprint(source: string): TeamBlueprint {
   const doc = splitFrontmatter(source)
   const raw = decodeYamlFrontmatter(doc.frontmatterText)
   const core = validateBlueprintDocument(raw)
-  // The content hash follows the DISPATCH, not a single projection: a v4
-  // core hashes through the v4 projection, which BINDS the declared family
-  // (two v4 documents differing only in `toolBindings` MUST hash differently
-  // — hashing a v4 core through the v3 projection would launder the family
-  // out of the content identity, the exact crack the flip suite pins shut).
-  // The v5 core mirrors that join: it hashes through the v5 projection,
-  // which is the frozen v4 projection (restamped) plus the declared
-  // `reviewRouting` family, so two v5 documents differing only in routing
-  // MUST hash differently. v1/v2/v3 cores take the FROZEN projection,
-  // byte-identical to before.
-  const contentHash = deriveContentHash(
-    core.schemaVersion === BLUEPRINT_V5_SCHEMA_VERSION
-      ? // The assertion is DISCHARGED BY THE DISPATCH above: a core whose
-        // stamp is 5 can only have come out of `validateBlueprintV5Document`.
-        toHashableBlueprintV5(core as unknown as TeamBlueprintV5Core)
+  // Each version hashes its declared fields through the matching projection.
+  const projection = core.schemaVersion === BLUEPRINT_V6_SCHEMA_VERSION
+    ? toHashableBlueprintV6(core as TeamBlueprintV6Core)
+    : core.schemaVersion === BLUEPRINT_V5_SCHEMA_VERSION
+      ? toHashableBlueprintV5(core as TeamBlueprintV5Core)
       : core.schemaVersion === BLUEPRINT_V4_SCHEMA_VERSION
-        ? // The assertion is DISCHARGED BY THE DISPATCH above: a core whose
-          // stamp is 4 can only have come out of `validateBlueprintV4Document`
-          // (the v1/v2/v3 branch stamps 1|2|3), which is exactly the producer of
-          // `TeamBlueprintV4Core`. TS cannot narrow an interface through a
-          // property test, so the narrowing is stated here once, at the join.
-          toHashableBlueprintV4(core as TeamBlueprintV4Core)
-        : toHashableBlueprint(core),
-  )
+        ? toHashableBlueprintV4(core as TeamBlueprintV4Core)
+        : toHashableBlueprint(core)
+  const contentHash = deriveContentHash(projection)
   return deepFreeze({ ...core, contentHash })
 }
 

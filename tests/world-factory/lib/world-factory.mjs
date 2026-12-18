@@ -140,7 +140,7 @@ export const EXT_CONTRIBUTOR_DISABLE = [
 // A pinned-host World carries the host's DSH_HOME suffix (docs/TEST_METHODS.md §11.4/§12), so a
 // `-next` or `-alpha` home can never be mistaken for (or collide with) a legacy one. The suffix
 // comes from `tests/paths.mjs`'s per-host pins, so a third generation adds no name grammar here.
-const HOME_RE = new RegExp(`^${WORLD_PREFIX}[a-z0-9-]*-\\d{8}T\\d{2}-\\d{2}-\\d{2}Z(?:-r\\d+)?(?:-(?:next|alpha))?$`)
+const HOME_RE = new RegExp(`^${WORLD_PREFIX}[a-z0-9-]*-\\d{8}T\\d{2}-\\d{2}-\\d{2}Z(?:-r\\d+)?(?:-(?:next|alpha|rc31))?$`)
 
 /** Real provider credential keys removed from the child env before spawn
  *  (names only are ever logged; s1-h0-m1 precedent). */
@@ -331,7 +331,7 @@ export class TestWorldFactory {
     if (head.status !== 0) throw new HostBaseError(`${phase}: git rev-parse failed (exit ${String(head.status)})`)
     const headSha = String(head.stdout ?? '').trim()
     if (headSha !== this.hostPin.sha) {
-      throw new HostBaseError(`${phase}: HEAD ${headSha} != ${this.hostPin.host} pin ${this.hostPin.sha} (${this.hostPin.host === 'next' ? 'tests/paths.mjs#NEXT_HOST' : this.hostPin.host === 'alpha' ? 'tests/paths.mjs#ALPHA_HOST' : 'tests/paths.mjs#TEST_USE_BASELINE_SHA'})`)
+      throw new HostBaseError(`${phase}: HEAD ${headSha} != ${this.hostPin.host} pin ${this.hostPin.sha} (${this.hostPin.host === 'legacy' ? 'tests/paths.mjs#TEST_USE_BASELINE_SHA' : `tests/paths.mjs#${this.hostPin.host.toUpperCase()}_HOST`})`)
     }
     const st = spawnSync('git', ['-C', this.hostTree, 'status', '--porcelain'], { encoding: 'utf8' })
     if (st.status !== 0) throw new HostBaseError(`${phase}: git status failed (exit ${String(st.status)})`)

@@ -436,7 +436,7 @@ describe('A6 root wiring — production entry opt-in', () => {
     await domain.repositories.memberInstances.put(row('inst-a6holdofficer', 'officer', 'session-a6hold-officer'))
     await domain.repositories.memberInstances.put(row('inst-a6holdworker', 'worker', 'session-a6hold-worker'))
 
-    const notices: Array<{ rootSessionId: string; requestId: string; text: string }> = []
+    const notices: Array<{ rootSessionId: string; requestId: string; text: string; reviewStatusOnly?: boolean }> = []
     const notificationFailures: unknown[] = []
     const config = {
       bootPhase: 'create' as const,
@@ -464,7 +464,7 @@ describe('A6 root wiring — production entry opt-in', () => {
       requestId: string
       text: string
     }): Promise<void> => {
-      notices.push({ rootSessionId: input.rootSessionId, requestId: input.requestId, text: input.text })
+      notices.push(input)
     }
     const root = createTeamProductionRoot({
       config,
@@ -553,6 +553,7 @@ describe('A6 root wiring — production entry opt-in', () => {
     expect(requestId).not.toBe('')
     await until(() => notices.length >= 1)
     // 1. the HOLD notice is still the hold notice (the #825 contract is intact).
+    expect(notices[0]!.reviewStatusOnly).toBe(true)
     expect(notices[0]!.requestId).toBe(requestId)
     expect(notices[0]!.text).toContain(`[team-review-hold requestId=${requestId}]`)
 
@@ -566,6 +567,7 @@ describe('A6 root wiring — production entry opt-in', () => {
     })
     await until(() => notices.length >= 2)
     const terminal = notices[1]!
+    expect(terminal.reviewStatusOnly).toBe(true)
     expect(terminal.requestId).toBe(requestId)
     expect(terminal.text).toContain(`[team-review-hold-resolved requestId=${requestId}]`)
     expect(terminal.text).toContain('The review hold on this request is OVER')

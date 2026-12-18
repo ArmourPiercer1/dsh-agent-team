@@ -128,8 +128,9 @@ import { readCanonicalSourceSurface, summarizeSourceSurface, } from '../handoff-
 import { createProjectionService } from '../../../projection/index.js';
 import { createTeamTools } from '../../../../tools/src/index.js';
 // ONE-SHOT PER-CALL SHELL TASKS (2026-12-11): the per-member address book the
-// `team_shell_task` entry talks to. It is created ONCE here (the tool set is
+// `team_shell_ask` entry talks to. It is created ONCE here (the tool set is
 // created once) and filled by each Member realm install, which owns the lane.
+import { rotateMemberTerminals } from '../../../team-services/src/pty-lifecycle.js';
 import { createShellTaskHub } from '../../../team-services/src/index.js';
 import { createGovernanceMutationService, 
 // A4-PR5: the durable proposal store (the ONE approval-case writer, over
@@ -722,7 +723,7 @@ export function createTeamProductionRoot(params) {
      * happens before any durable write.
      */
     const reviewOfficerPlanOf = (bound) => {
-        if (bound.schemaVersion !== 5)
+        if (bound.schemaVersion !== 5 && bound.schemaVersion !== 6)
             return null;
         // `TeamBlueprint` is the normalized cross-version face and does not carry
         // the v5-only `reviewRouting` family; the v5 document is restamped v4 with
@@ -1357,6 +1358,7 @@ export function createTeamProductionRoot(params) {
             await live.deliverRootControlNotification({
                 rootSessionId: request.rootSessionId,
                 requestId: request.requestId,
+                reviewStatusOnly: true,
                 text: renderLeaderReviewHoldNotice({
                     request,
                     holdReason: input.holdReason,
@@ -3143,6 +3145,7 @@ export function createTeamProductionRoot(params) {
                     await live.deliverRootControlNotification({
                         rootSessionId: event.rootSessionId,
                         requestId: event.requestId,
+                        reviewStatusOnly: true,
                         text: renderLeaderReviewHoldResolvedNotice({ request: record, decision: event.decision }),
                     });
                 })().catch((error) => {
@@ -3919,17 +3922,17 @@ export function createTeamProductionRoot(params) {
                 history: async (identity) => await permissionOverlay.history(identity),
             },
         });
-    if (permissionNoticeEmitter !== undefined) {
+    if (permissionOverlay !== undefined) {
         const governanceAuthority = mutation.governance;
         mutation.governance = Object.freeze({
             ...governanceAuthority,
             async mutatePermission(args) {
                 const result = await governanceAuthority.mutatePermission(args);
-                // Commit already happened (commit-before-ack is the service's own
-                // invariant); the ack path continues regardless of what follows —
-                // the emit below is detached and never awaited, never joined.
-                if (result.changed)
-                    permissionNoticeEmitter(result.snapshot);
+                if (result.changed) {
+                    await rotateMemberTerminals(permissionOverlay, result.snapshot.identity);
+                    if (permissionNoticeEmitter !== undefined)
+                        permissionNoticeEmitter(result.snapshot);
+                }
                 return result;
             },
         });

@@ -128,6 +128,11 @@ export interface TeamPluginMcpServer {
      * (issue #860). Validated as an integer in `1..2_147_483_647`.
      */
     readonly toolCallTimeoutMs?: number;
+    /** Host-only reference. The runtime never copies the token into a blueprint. */
+    readonly auth?: {
+        readonly scheme: 'bearer';
+        readonly tokenFile: string;
+    };
 }
 /**
  * The complete JSON-safe row `config:` of the production plugin.
@@ -459,10 +464,7 @@ export interface TeamPluginConfig {
      * 0..N input is `mcpServers` (below), and new documents and tests use
      * `mcpServers`.
      */
-    readonly mcpServer: {
-        readonly name: string;
-        readonly port: number | null;
-    } | null;
+    readonly mcpServer: TeamPluginMcpServer | null;
     /**
      * The MCP servers of the world — the canonical 0..N input (multi-mcp
      * C1). Each `name` is the server identity (C2: unique within the row);
@@ -1418,6 +1420,8 @@ export interface TeamAgentBindings {
      * functional through the pending-list tool + the GUI).
      */
     readonly deliverRootControlNotification?: (input: {
+        /** A hold or its resolution informs the Leader without asking for a decision. */
+        readonly reviewStatusOnly?: boolean;
         readonly rootSessionId: string;
         readonly requestId: string;
         readonly text: string;

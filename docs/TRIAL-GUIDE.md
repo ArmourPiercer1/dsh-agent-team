@@ -1,4 +1,51 @@
-# TRIAL GUIDE — 试用候选 `v0.3.0-trial.50`（可安装、可回滚，不是 release）
+# TRIAL GUIDE — DSH Team 试用与回滚
+
+## 使用 [DSH 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)（2026-12-16）
+
+插件 **`v0.3.6`** 支持 DSH `0.3.0-rc.1`，保留对 `0.2.0-rc.2` 和 `0.2.2-rc.5` 的支持。
+在插件仓库的 `v0.3.6` 检出目录执行下列步骤。
+宿主需要 Node `^24.22.3 || >=26.13.1`。在 Linux x64 上进入 Team 仓库根目录，将
+`TRIAL_PREFLIGHT_HOST_ROOT` 设为已构建的 RC 源码根目录。Team 自己的 `pnpm dsh` 仍指向旧测试代。
+
+```bash
+export TRIAL_PREFLIGHT_HOST_ROOT=/absolute/path/to/deepseek-harness
+cli="$TRIAL_PREFLIGHT_HOST_ROOT/apps/cli/lib/bin.js"
+node "$cli" --version  # 确认输出 0.3.0-rc.1
+mkdir -p tests/homes
+export DSH_HOME="$(mktemp -d "$PWD/tests/homes/rc31-trial-XXXXXX")"
+node "$cli" plugin --profile web add github:ArmourPiercer1/dsh-agent-team#v0.3.6
+bash docs/trial/install-trial-profile.sh
+node "$cli" --profile web --dump-config | grep dsh-agent-team/host
+```
+
+离线试用时可用本地 `dsh-agent-team-0.3.6.tgz` 的绝对路径替换 GitHub 来源。继续按 §5 配置模型和启动 Web，
+将命令里的 `pnpm dsh` 换成 `node "$cli"`，保留同一个 `DSH_HOME`。试用结束后回到原来的独立实例即可。
+受治成员沿用随包预设。`team-standard` 仍按宿主可用性加载 Office 工具，未自动引入新宿主的文档工具。
+本版兼容 rc.1 浏览器的同步配置引用。更新后请刷新已打开的页面。
+成员用 `read` 读取自己产生的大结果，路径取自工具回执。
+原生 `read` 的单行长度与分页限制仍适用，终端没有新增宿主临时目录权限。
+进度写入回执的 `row` 仅含 `subject`、`progress`、`sequence` 和 `requestToken`，完整记录保存在台账中。
+
+需要 Bearer 认证时，在受信的 Team 宿主行中配置服务器。蓝图的
+`capabilities.mcp` 仍只选择服务器名。以下示例适用于 Linux。
+
+```yaml
+mcpServers:
+  - name: uedsim-scoring
+    port: 3632
+    auth:
+      scheme: bearer
+      tokenFile: /srv/dsh-private/scoring.token
+```
+
+令牌文件只放一行令牌，由宿主运行账户持有，权限设为 0600，放在成员和工作区都无法访问的目录。
+仅连接可信的本机服务，服务端也应避免把请求头写入响应和日志。
+旧版单服务器字段 `mcpServer` 支持相同的 `auth`。令牌无效时该服务挂载失败。
+轮换令牌后重启宿主使挂载重新加载。不要将令牌明文或任意请求头写入蓝图。
+
+[本地验证记录](../dev/agent-workflow/evidence/dsh-030-rc1/README.md)包含测试条件和安装包摘要。下文保留 `v0.3.0-trial.50` 等旧版的试用记录。
+
+> **历史记录 · v0.3.2 试用更新** · 修复 [#907](https://github.com/ArmourPiercer1/dsh-agent-team/issues/907) 报告的常驻 Officer 与后续成员共用终端任务服务的问题。沿用下文隔离安装步骤时，插件来源改用 `github:ArmourPiercer1/dsh-agent-team#v0.3.2`。默认模板仍是 v5。试用后端选择请用 [v6 示例](trial/trial-team.v6.yaml)，将 `@WORKSPACE@` 替换为实际工作区绝对路径。Linux 宿主须支持用户、PID 和挂载命名空间。详见[验证范围](../dev/agent-workflow/evidence/pty-sandbox-20261213/README.md)。下文保留旧版试用记录。
 
 **这份文档是给 owner 的一份可执行试用说明，不是发布说明。** 它只描述本 trial tag 上**实测过**的事实；
 每条命令都在隔离 `DSH_HOME` 里跑过：round 128 的 `v0.3.0-trial.1`、round 129 的 `v0.3.0-trial.2`、
@@ -657,7 +704,7 @@ R149-D2 补上。
 > 唯一权威 = [`docs/BLUEPRINT-VERSIONS.md`](BLUEPRINT-VERSIONS.md)（版本表、运行时后果、示例文件）。
 > 本 trial 的受治蓝图因此是 v5，并带**已启用**的 `reviewRouting`（Alpha.6 审批链交给 Officer）。
 
-> **2026-11-29 owner 裁决："最新" = 只算 RC 线。** 受支持的 trial 目标是 `0.2.2-rc.5`（当前
+> **历史范围（新 RC 见页首）。2026-11-29 owner 裁决："最新" = 只算 RC 线。** 受支持的 trial 目标是 `0.2.2-rc.5`（当前
 > `latest` dist-tag）加 `0.2.0-rc.2`（本仓构建/测试代）。`0.2.3-alpha.3` 仍然被**测量**（pin、
 > provisioning、三宿主矩阵与证据全部保留），但它**不在**声明支持面内：真实 evaluator 现在按声明
 > 拒绝它。拒绝是诚实的——产品在 alpha.3 上可能仍能跑，但本仓不再这样声明。
@@ -674,9 +721,9 @@ R149-D2 补上。
 | 前一个 trial tag | `v0.3.0-trial.49`（annotated，round 204，tag 对象 `250f0e513`，peel `bb1addc8a`；#853 + #861 两半 + #860 + #862(B)；门禁 `seconds=296.9`、artifacts `compared=1976 drift=0`）；更早的历史标签：`.48`（annotated，round 191，peel `3f7fa25eb`；#845 两半含 `mcp-resources` 三件套 + #846 + #847 Option A；真机 GitHub 远端安装见 `dev/agent-workflow/evidence/r20261207020200-bsk-trial/`）、`.47`（round 191，peel `3cd5473dd`；`.48` 的注记明写它在 #845 的 `mcp-resources` 面上是坏的，只作历史）、`.46`（round 190，peel `86bda6711`）、`.45`（round 189，peel `8dd2901ca`）、`.44`（round 188，peel `74726e368`）、`.28`（round 159，peel `d09d96cba`；#839 的 52 个激活/团队错误码过网 + #838 诊断半边）、`.27`（round 158，peel `6bd11edb9`）、`.26`（round 157，peel `5f2bd2e09`） | `git rev-parse v0.3.0-trial.49^{commit}` |
 | tag 指向的 commit | `a262adee0`（`.50` 的版本提交；`git rev-parse v0.3.0-trial.50^{commit}` 给的就是它；它的父提交是 `3e9028afb`，即 census 台账的记账提交）。**它不是包含本文档的最新提交**——报告/指南/证据的提交落在 tag 之后（`docs/**` 不在 `package.json#files` 里，不随包发货；tag 只需要版本行与要发货的 `.agents/skills`）。旧版的这一行曾写"就是包含本文档的那个提交"，对 `.24` 及更早的 tag 已经不成立，见下方勘误 | `git rev-parse v0.3.0-trial.49^{commit}` |
 | 包版本 | root `package.json` `version` = `0.3.0-trial.50` | `node -p "require('./package.json').version"` |
-| **受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
+| **当时受支持的 DSH 宿主** | **0.2.2-rc.5**（owner 目标宿主 / 本指南的安装 CLI）、**0.2.0-rc.2**（本仓构建/测试代） | §3 的安装检查；`pnpm dsh --version`；真值表见 `dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
 | 测量但不支持 | `0.2.3-alpha.3`（round 129 的第三个 pinned 代，`tests/deepseek-harness-alpha`）：pin / provisioning / 三宿主矩阵保留为**测量用基础设施**，真实 evaluator **按声明拒绝**（`REFUSED`，无 exemption） | `dev/agent-workflow/evidence/host-alpha-round129/`；`dev/agent-workflow/evidence/r130-trial/truth-table.txt` |
-| 兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
+| 当时的兼容声明 | `engines.dsh` = `0.2.0-rc.2 \|\| 0.2.2-rc.5`，18 个 `@deepseek-ai/dsh*` peer 逐字节同一串 | `node -p "JSON.stringify(require('./package.json').engines)"` |
 | 分支 | **`master`（2026-12-08 由 `vnext/a1-cut` 快进提升：即 `.50` 的全部提交 + 其后的文档/门禁轮，产品字节与 `.50` 相同）**；集成分支仍是 `vnext/a1-cut` 接收已门禁工作；PR #822 **仍是 DRAFT** | `git rev-list --left-right --count origin/master...origin/vnext/a1-cut`；`gh pr view 822 --json isDraft,state` |
 | 安装方式 | 从 tag 装（git 依赖，无构建期脚本） | §3 |
 
@@ -1254,7 +1301,7 @@ settlement。所以"§7 的 centre 目录为空"与"§4.4 第 2 条无输出"合
 | 技能 | 用途 | 何时用 |
 | --- | --- | --- |
 | `team-blueprint-authoring` | 蓝图文档的字段全集、capabilities/lanes 语义、v4 引入且 v5 继承的 `memberIoCeilings`/`toolBindings`、v5 `reviewRouting`、v3/v4 legacy 文档的增量写法、推荐版本唯一权威（`docs/BLUEPRINT-VERSIONS.md`）、draft 约定与 pre-flight（`scripts/blueprint-validate.mjs` 的强解析命令 + `catalog.list`/`catalog.get`），并带一份**真实 parser 接受过**的 v5 Leader+Worker+Officer 完整示例 | 要写、改、审蓝图，或蓝图被拒需要精确规则时 |
-| `team-leader-operations` | 今天真正注册的十六个协调工具（每个的必需参数与返回/拒绝形状）、requestToken 纪律、sync/async、guard-blocked、instance 寻址、ask → Officer 复核 → Grant → 一次性执行的审批链、`team_shell_task` 的一次允许只跑一次任务终端、deny/escalate/handoff/Stop、耐久事实与 settlement 位置，以及 Leader **不得**承诺什么 | 你是这个 team 的 Leader，要建成员/派活/收结果/处理审批时 |
+| `team-leader-operations` | 今天真正注册的十六个协调工具（每个的必需参数与返回/拒绝形状）、requestToken 纪律、sync/async、guard-blocked、instance 寻址、ask → Officer 复核 → Grant → 一次性执行的审批链、`team_shell_ask` 的一次允许只跑一次任务终端、deny/escalate/handoff/Stop、耐久事实与 settlement 位置，以及 Leader **不得**承诺什么 | 你是这个 team 的 Leader，要建成员/派活/收结果/处理审批时 |
 
 **怎么调用**：
 

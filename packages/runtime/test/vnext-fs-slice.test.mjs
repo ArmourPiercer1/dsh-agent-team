@@ -34,7 +34,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { after, before, test } from 'node:test'
 import { createRequire, register } from 'node:module'
-import { hostNativeSpecs, mountHostModules } from '../src/plugin/vnext/realm-lane.mjs'
+import { hostNativeSpecs, mountHostModules, mountGovernedNativeToolModules } from '../src/plugin/vnext/realm-lane.mjs'
 import {
   executeToolDispatch, instrumentedFileSystemClass, loadFsContractSeams, provideWorkingDirectoryDouble,
 } from '../../../tests/world-factory/lib/a5sf-fs-contract-world.mjs'
@@ -95,7 +95,7 @@ const IDENTITY = Object.freeze({
 const lane = (allow, deny = [], ask = []) => Object.freeze({ mode: 'restricted', allow: Object.freeze([...allow]), ask: Object.freeze([...ask]), deny: Object.freeze([...deny]) })
 
 /** Build one world. `mountRealm: false` is the negative control, not a second composition. */
-async function buildWorld ({ mountRealm, dir, admission, durable, askPath, observation, approvalMode = 'allowed-once', search = false, web = false, webNetwork = 'allow', webTestEndpoints, bash = false, revokeAfterDecision = false, nestedDeny, subprocessNetwork = 'deny', abortAfterAdmission = false }) {
+async function buildWorld ({ mountRealm, dir, admission, durable, askPath, observation, approvalMode = 'allowed-once', search = false, web = false, webDeny, noWebFace = false, omitWebModule = false, coldWeb = false, webNetwork = 'allow', webTestEndpoints, bash = false, revokeAfterDecision = false, nestedDeny, subprocessNetwork = 'deny', abortAfterAdmission = false }) {
   const seams = await loadFsContractSeams(REPO_ROOT, HOST_MODE)
   const { Context, ToolRuntime, SystemPrompt, LocalFileSystem, NativeToolExecutor, createScope, bindScopeParent, nativeToolModules, row } = seams
 
@@ -167,6 +167,11 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     id: 'agent-vnext-slice',
     session: {
       header: { cwd: inside },
+      // The host resolves shell sandbox overrides from the session log before opening a PTY.
+      requestContext: () => ({}),
+      seq: 0,
+      inheritedEventCount: 0,
+      snapshotEvents: () => [],
       requestHeader: () => ({ config: { provider: 'mock-provider', model: 'mock-model' } }),
     },
     options: {},
@@ -175,7 +180,7 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
   // added only when this world will load a module that DECLARES the `agents` dependency.
   if (web) agentKey.model = { current: () => undefined }
   const agent = createScope(root, agentKey)
-  webAgents.set(agentKey.id, agentKey)
+  if (!coldWeb) webAgents.set(agentKey.id, agentKey)
   // A real Agent carries its OWN context, and tools that register per-owner cleanup reach it
   // (`owner.ctx.effect`). Without it the first bash call died inside the tool's session bookkeeping.
   agentKey.ctx = agent.ctx
@@ -263,10 +268,12 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     })
   }
 
+  const ptyBackendType = 'a5sf-pty'
   let shellModules
   let webFace
   let webModules
   let webFetchCalls = 0
+  let searchCalls = 0
   if (web) {
     // `dsh-web` is not a direct dependency of packages/runtime; the tool module that consumes it is,
     // so the base class resolves from that module's own scope.
@@ -277,6 +284,16 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
       root.provide('agents', { get: (id) => webAgents.get(id), list: () => [...webAgents.values()] })
     }
     await root.plugin(WebRuntime)
+    if (noWebFace || omitWebModule) {
+      const host = root.get('web')
+      host.registerSearchProvider({ id: 'base', search: async () => { searchCalls++; throw Error('unconfined search') } })
+      host.registerFetchProvider({ id: 'base', fetch: async () => { webFetchCalls++; throw Error('unconfined fetch') } })
+    }
+    if (webDeny) {
+      await standing.ctx.plugin(webModules)
+      const { applyBuiltInToolDeny } = await import('../../tools/src/builtin-deny.ts')
+      applyBuiltInToolDeny({ tools: agent.ctx.get('tools') }, webDeny)
+    }
     webFace = {
       effective: {
         memberIdentity: IDENTITY.memberInstanceId,
@@ -290,9 +307,14 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
       },
       provider: {
         id: 'slice-transport',
+        search: async () => {
+          searchCalls++
+          return { sources: [{ title: 'CONFINED-result', url: 'https://example.org/' }], truncated: false }
+        },
         available: () => true,
         fetch: async (request) => {
           webFetchCalls += 1
+          if (webDeny) return { url: request.url, statusCode: 200, body: { kind: 'text', content: 'CONFINED-fetch' }, truncated: false }
           const response = await fetch(request.url)
           const text = await response.text()
           // The closed body union's text arm is `{kind:'text', content}` - not `text`. The host's
@@ -339,14 +361,14 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
           }],
           providerClass: InstrumentedFs,
           ...(subprocessFace === undefined ? {} : { subprocess: subprocessFace }),
-          ...(webFace === undefined ? {} : { web: webFace }),
+          ...(webFace === undefined || noWebFace ? {} : { web: webFace }),
           // RUNG 6. The confined terminal face runs ON the confined child face (no PTY, no base
           // subprocess), so a persistent-looking shell is still a confined child per command.
           ...(bash
             ? {
                 // The PRODUCT path is the governed PTY face (one live shell per Member). The
                 // confined per-send child face is a different seam with a different consumer.
-                terminal: { mode: 'pty', program: '/bin/bash', memberSessionId: 'agent-vnext-slice', backendType: 'a5sf-pty' },
+                terminal: { mode: 'pty', program: '/bin/bash', memberSessionId: 'agent-vnext-slice', backendType: ptyBackendType },
               }
             : {}),
         }),
@@ -373,11 +395,17 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     ]
     if (bash) {
       shellModules = await import(pathToFileURL(resolveHostEntry('@deepseek-ai/dsh-tool-bash-persistent')).href)
-      extra.push({ url: '@deepseek-ai/dsh-tool-bash-persistent', module: shellModules, expectedTools: ['bash'] })
+      extra.push({ url: '@deepseek-ai/dsh-tool-bash-persistent', module: shellModules, expectedTools: ['bash'], config: { backendType: ptyBackendType } })
     }
     const specs = hostNativeSpecs(extra.length === 0 ? [primary] : [primary, ...extra])
     try {
-      installedModules = await mountHostModules({ realm, root: agent.ctx, scope: agentKey, specs })
+      if (webDeny) {
+        installedModules = await mountGovernedNativeToolModules({
+          governed: true, realm, root: agent.ctx, scope: agentKey, presetModules: omitWebModule ? [primary] : specs, deniedTools: webDeny,
+        })
+      } else {
+        installedModules = await mountHostModules({ realm, root: agent.ctx, scope: agentKey, specs })
+      }
     } catch (error) {
       // A composition refusal is a RESULT this world reports, not a crash: the arm below asserts it.
       if (!search) throw error
@@ -607,6 +635,12 @@ async function buildWorld ({ mountRealm, dir, admission, durable, askPath, obser
     realm,
     mountRefusal,
     webFetchCalls: () => webFetchCalls,
+    searchCalls: () => searchCalls,
+    async activateWeb () {
+      webAgents.set(agentKey.id, agentKey)
+      root.emit('web/providers-changed')
+      await new Promise(resolve => setImmediate(resolve))
+    },
     approvalRequests: () => approvalRequests,
     grantTally: () => ({ ...grantTally }),
     stopSignal: admissionAbort?.signal,
@@ -1848,3 +1882,131 @@ test('SLICE-42 — SOURCE PIN: no code path can create an execution fact without
   assert.equal(subscriptions.length, 1, 'exactly ONE tools/result subscription may exist in the fact builder')
   assert.match(subscriptions[0], /facts\.observeHostResult/u, 'the subscription must call the one host-result writer, never append a fact itself')
 })
+
+test('rc31 — inherited Web offers are denyable before readiness, per role and across refresh', { skip: HOST_MODE !== 'rc31' }, async () => {
+  const { Context, ToolRuntime, SystemPrompt, NativeToolExecutor, createScope, bindScopeParent } = await loadFsContractSeams(REPO_ROOT, HOST_MODE)
+  const { observeDeclaredDenyableSurfaces, observeAgentOffers } = await import('../src/plugin/vnext/tool-deny-surface.mjs')
+  const { assessBuiltinToolDeny } = await import('../src/plugin/vnext/tool-deny-admission.mjs')
+  const { applyBuiltInToolDeny } = await import('../../tools/src/builtin-deny.ts')
+  const web = await import(pathToFileURL(resolveHostEntry('@deepseek-ai/dsh-tool-web')).href)
+  const { AgentToolRegistry } = await import(pathToFileURL(requireOfOwningPackage('@deepseek-ai/dsh-tool-web').resolve('@deepseek-ai/dsh-tools/pipeline')).href)
+  const root = new Context()
+  await root.plugin(SystemPrompt)
+  await root.plugin(ToolRuntime)
+  await root.plugin(NativeToolExecutor)
+  const agents = []
+  let ready = false
+  root.provide('agents', { list: () => agents, get: id => agents.find(a => a.id === id) })
+  root.provide('web', { fetchReady: async () => ready, searchReady: async () => ready })
+  const tools = root.get('tools')
+  const preset = {}
+  const member = {}
+  const standing = createScope(root, preset)
+  const both = ['web_fetch', 'web_search']
+  const names = [...both, 'exit_plan_mode']
+  const tool = name => ({
+    name, description: name, parameters: { type: 'object', properties: {} },
+    output: { schema: { type: 'string' }, render: (_, value) => [{ type: 'text', text: value }] },
+    execute: async () => 'own',
+  })
+  const tick = async () => {
+    root.emit('web/providers-changed')
+    await new Promise(resolve => setImmediate(resolve))
+  }
+  try {
+    await standing.ctx.plugin(web, { fetch: true, search: true })
+    const plan = new AgentToolRegistry()
+    plan.register(tool('exit_plan_mode'))
+    standing.ctx.get('tools').include(plan)
+    const check = async (role, deny) => {
+      const template = { templateId: role, capabilities: { builtinToolDeny: deny } }
+      const blueprint = role === 'leader' ? { leader: template } : { members: [template] }
+      const surface = await observeDeclaredDenyableSurfaces(tools, {
+        ctx: root, blueprint, rootPresetId: 'root', memberPresetId: 'worker',
+        acquireScope: async id => ({ key: id === 'root' ? preset : member }),
+      })
+      return assessBuiltinToolDeny(blueprint, surface)
+    }
+    assert.equal((await check('leader', names)).ok, true)
+    assert.equal((await check('member', both)).ok, false)
+    assert.equal((await check('leader', ['web_typo'])).refusals[0].code, 'TOOL_DENY_UNKNOWN_NAME')
+    for (const denied of [names, ['web_search'], ['web_fetch'], []]) {
+      const id = String(agents.length)
+      const agent = { id, session: { id }, model: { current: () => undefined } }
+      bindScopeParent(agent, preset)
+      agent.ctx = createScope(root, agent).ctx
+      agents.push(agent)
+      const offers = await observeAgentOffers(agent.ctx, agent, names)
+      assert.ok(names.every(name => offers.denyable.has(name)))
+      agent.mask = applyBuiltInToolDeny({ tools: agent.ctx.get('tools') }, denied)
+      plan.set(agent, ['exit_plan_mode'])
+    }
+    const visible = agent => tools.getAll(agent).map(tool => tool.name).sort()
+    for (ready of [true, false, true]) {
+      await tick()
+      assert.deepEqual(agents.map(visible), [
+        [], ['exit_plan_mode', ...(ready ? ['web_fetch'] : [])],
+        ['exit_plan_mode', ...(ready ? ['web_search'] : [])], ['exit_plan_mode', ...(ready ? both : [])],
+      ])
+    }
+    const agent = agents[0]
+    const lift = agent.ctx.get('tools').register(tool('web_search'))
+    const call = async () => (await tools.execute({
+      agent, calls: [{ type: 'tool-call', name: 'web_search', id: 'own', arguments: '{}' }],
+      signal: new AbortController().signal,
+    })).results[0].result
+    assert.match((await call()).error.message, /builtinToolDeny/)
+    agent.mask.dispose()
+    assert.equal((await call()).error, undefined)
+    lift()
+  } finally {
+    await root.fiber.dispose()
+  }
+})
+
+test('rc31 — governed Web registers only the allowed half and uses the confined provider', { skip: HOST_MODE !== 'rc31' }, async () => {
+  for (const deny of [['web_fetch'], ['web_search'], ['web_fetch', 'web_search'], []]) {
+    const world = await buildWorld({
+      mountRealm: true, dir: join(dir, 'web-mask-' + deny.join('-')), admission: 'bound', web: true, webDeny: deny, coldWeb: deny.length === 1,
+    })
+    try {
+      const names = ['web_fetch', 'web_search']
+      if (deny.length === 1) {
+        assert.equal(world.schemas().some(t => names.includes(t.name)), false)
+        await world.activateWeb()
+      }
+      assert.deepEqual(world.schemas().map(t => t.name).filter(n => names.includes(n)).sort(), names.filter(n => !deny.includes(n)))
+      const search = await world.dispatch('web_search', { queries: ['local'] }, 'search-mask')
+      assert.equal(search.isError, deny.includes('web_search'), search.text)
+      if (!search.isError) assert.match(search.text, /CONFINED-result/)
+      assert.equal(world.searchCalls(), deny.includes('web_search') ? 0 : 1)
+      const fetch = await world.dispatch('web_fetch', { url: 'https://example.org/' }, 'fetch-mask')
+      assert.equal(fetch.isError, deny.includes('web_fetch'), fetch.text)
+      assert.equal(world.webFetchCalls(), deny.includes('web_fetch') ? 0 : 1)
+    } finally {
+      await world.dispose()
+    }
+  }
+})
+
+for (const [fault, coldWeb] of [['noWebFace', false], ['omitWebModule', false], ['noWebFace', true], ['omitWebModule', true]]) {
+  test('rc31 — ' + fault + ' blocks inherited Web calls, cold=' + coldWeb, { skip: HOST_MODE !== 'rc31' }, async () => {
+    const world = await buildWorld({
+      mountRealm: true, dir: join(dir, fault + coldWeb), admission: 'bound', web: true, webDeny: [], coldWeb, [fault]: true,
+    })
+    try {
+      await world.realm.whenNativeVerificationSettled()
+      if (coldWeb) await world.activateWeb()
+      assert.equal(world.schemas().some(t => ['web_fetch', 'web_search'].includes(t.name)), false)
+      for (const [name, args] of [['web_search', { queries: ['local'] }], ['web_fetch', { url: 'https://example.org/' }]]) {
+        const result = await world.dispatch(name, args, name)
+        assert.equal(result.isError, true)
+        assert.match(result.text, /WEB_PROVIDER_UNAVAILABLE/)
+      }
+      assert.equal(world.webFetchCalls() + world.searchCalls(), 0)
+      assert.equal((await world.dispatch('read', { file_path: world.insideFile }, 'read-missing')).isError, false)
+    } finally {
+      await world.dispose()
+    }
+  })
+}

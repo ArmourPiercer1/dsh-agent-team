@@ -183,4 +183,13 @@ export interface ProbeBinding {
  * network destination claim.
  */
 export declare function probeToCapabilities(abi: AbiVerdict, legs: Partial<Record<LegName, LegVerdict>>, binding: ProbeBinding, net?: NetLegVerdict | null): readonly ProcessCapabilityRow[];
+declare const helpers: {
+    readonly unshare: readonly ["/usr/bin/unshare", "--user", "--map-current-user", "--pid", "--fork", "--kill-child=KILL", "--mount-proc"];
+    readonly bwrap: readonly ["/usr/bin/bwrap", "--unshare-user", "--unshare-pid", "--as-pid-1", "--die-with-parent", "--bind", "/", "/", "--dev-bind", "/dev", "/dev", "--proc", "/proc"];
+};
+type Helper = keyof typeof helpers;
+export declare function ptyNamespacePrefix(name: Helper): string[];
+export declare function selectPtyNamespace(probe: (argv: readonly string[]) => Promise<boolean>): Promise<Helper>;
+export declare function ptyNamespace(): Promise<Helper>;
+export {};
 //# sourceMappingURL=probe-abi.d.ts.map

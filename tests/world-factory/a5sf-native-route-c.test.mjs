@@ -65,8 +65,8 @@ import { dirname, join } from 'node:path'
 import test, { after } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { resolveSelectedHostModule, testHostMode } from '../next-host/host-select.mjs'
-import { executeToolDispatch } from './lib/a5sf-fs-contract-world.mjs'
+import { resolveSelectedHostModule, testHostMode, usesRootRegistry } from '../next-host/host-select.mjs'
+import { executeToolDispatch, hostSystemPromptPlugin } from './lib/a5sf-fs-contract-world.mjs'
 import { toolSurfaceNames } from '../../packages/runtime/src/plugin/vnext/tool-surface.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -96,7 +96,7 @@ const hostEntry = (spec) => pathToFileURL(HOST_MODE === 'legacy'
   : resolveSelectedHostModule(spec, REPO_ROOT)).href
 const { Context, Service } = await import(hostEntry('@deepseek-ai/cordis'))
 const ToolRuntime = (await import(hostEntry('@deepseek-ai/dsh-tools'))).default
-const SystemPrompt = (await import(hostEntry('@deepseek-ai/dsh-system-prompt'))).default
+const SystemPrompt = await hostSystemPromptPlugin(REPO_ROOT, HOST_MODE)
 const { createScope, scopeOf, bindScopeParent } = await import(hostEntry('@deepseek-ai/dsh-scope'))
 /** The selected host's `dsh-scope` FILE, for the deliberate second-copy arm (N8). */
 const SCOPE_ENTRY = HOST_MODE === 'legacy'
@@ -108,7 +108,7 @@ const nativeDispatchPlugin = HOST_MODE === 'legacy'
   : await (async () => {
       // rc.5: `@deepseek-ai/dsh-tool-executor-native` (`tools.setExecutor`)
       // alpha.3: `@deepseek-ai/dsh-tool-registry-native` (`tools.setRoot`)
-      const spec = HOST_MODE === 'alpha'
+      const spec = usesRootRegistry(HOST_MODE)
         ? '@deepseek-ai/dsh-tool-registry-native'
         : '@deepseek-ai/dsh-tool-executor-native'
       const mod = await import(hostEntry(spec))
@@ -216,14 +216,6 @@ class TestFileSystem extends Service {
 /** One host-free unit root: system prompt + the REAL tool runtime + base fs. */
 async function makeRoot() {
   const root = new Context()
-  // alpha.3's `SystemPrompt` DECLARES `sessionProjections` in its public `inject` (rc.2/rc.5 declare
-  // no such dependency). Without the host's registry the plugin stays DEFERRED, so neither
-  // `systemPrompt` nor `tools` exists and every arm fails for a harness reason. The gate is the
-  // plugin's own declaration, so the earlier hosts mount exactly what they mounted before.
-  if (Array.isArray(SystemPrompt.inject) && SystemPrompt.inject.includes('sessionProjections')) {
-    const SessionProjection = (await import(hostEntry('@deepseek-ai/dsh-session-projection'))).default
-    await root.plugin(SessionProjection)
-  }
   await root.plugin(SystemPrompt)
   await root.plugin(ToolRuntime)
   // A pinned host selects its executor/root registry before it can dispatch; the legacy host

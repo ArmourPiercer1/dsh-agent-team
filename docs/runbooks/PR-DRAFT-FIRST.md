@@ -116,8 +116,10 @@ PR's blast radius (CI infrastructure, branch protection, a Required-context chan
 
 ## 7. Time discipline and hard limits
 
-- **Budget the wall clock, not the attempt count.** Per PR: ≤ 2 hours against
-  `docs/ROUTER_RULES.md` §8.10.8, and **exactly one L2** in the normal path. L1 rounds are cheap but
+- **Track each fault separately.** Under the 2026-12-13 owner decision in
+  `docs/ROUTER_RULES.md` §8.10.8, the time limit applies only after two consecutive hours
+  without verifiable progress on the same fault in the same PR. Time on other faults is
+  excluded. Keep **exactly one L2** in the normal path. L1 rounds are cheap but
   not free: batch the repair loop, do not push one line at a time.
 - **Never** `--no-tests`, never widen a union/law to go green, never move a test into a known-red
   baseline, never bypass the settlement, never merge with administrator rights.

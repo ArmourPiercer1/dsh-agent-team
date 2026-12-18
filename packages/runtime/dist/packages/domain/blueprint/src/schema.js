@@ -90,7 +90,7 @@ export const BLUEPRINT_DOCUMENT_SCHEMA_VERSION = 1;
  * below does not move. This is a DRILL branch only: the activation is NOT to
  * be merged from it (the rollback is literally this array losing `5`).
  */
-export const SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3, 4, 5];
+export const SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3, 4, 5, 6];
 /**
  * Every Blueprint DOCUMENT VERSION this product has ever defined and shipped:
  * `1` (the frozen Alpha.1/2 document), `2` (Alpha.3's requirements document),
@@ -115,7 +115,7 @@ export const SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS = [3, 4, 5];
  * it but outside {@link SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS} is a document the
  * operator owns and can migrate.
  */
-export const DEFINED_BLUEPRINT_DOCUMENT_VERSIONS = [1, 2, 3, 4, 5];
+export const DEFINED_BLUEPRINT_DOCUMENT_VERSIONS = [1, 2, 3, 4, 5, 6];
 /**
  * The versions this product DEFINED and no longer RUNS: a document carrying one
  * still has a readable identity (`blueprintId`, `revision`, `schemaVersion`), so

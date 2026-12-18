@@ -62,4 +62,4 @@ export declare function executeToolDispatch(
  * @param repoRoot - the Team checkout whose selected host tree supplies the modules.
  * @param mode - selected generation (defaults to `TEAM_TEST_HOST`).
  */
-export declare function hostSystemPromptPlugin(repoRoot: string, mode?: 'legacy' | 'next' | 'alpha'): Promise<object>
+export declare function hostSystemPromptPlugin(repoRoot: string, mode?: import('../../next-host/host-select.mjs').HostMode): Promise<object>

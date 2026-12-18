@@ -35,7 +35,7 @@
 import type { ControlOperationScope } from '../../control/types.js';
 import type { ApprovalTakeoverResult, AskApprovalAuthority } from '../../member-io-policy/src/approval-takeover.js';
 import type { EffectiveIoPolicy, PathRuleSet } from '../../member-io-policy/src/types.js';
-import type { PtySandboxMode } from './terminal-pty.js';
+import type { ApprovedTarget, PtySandboxMode } from './terminal-pty.js';
 /** Closed refusal vocabulary of the shell-task registry. */
 export declare const SHELL_TASK_REFUSAL_CODES: readonly ["SHELL_TASK_TOOL_UNSUPPORTED", "SHELL_TASK_PAYLOAD_INVALID", "SHELL_TASK_APPROVAL_UNWIRED", "SHELL_TASK_APPROVAL_REFUSED", "SHELL_TASK_APPROVAL_FAILED", "SHELL_TASK_LANE_MISMATCH", "SHELL_TASK_LOCATOR_UNBOUND", "SHELL_TASK_LOCATOR_NOT_A_ROOT", "SHELL_TASK_WRITE_ROOT_UNAVAILABLE", "SHELL_TASK_OWNER_UNBOUND", "SHELL_TASK_SPAWN_REFUSED", "SHELL_TASK_SEND_REFUSED", "SHELL_TASK_UNKNOWN", "SHELL_TASK_DISPOSED"];
 export type ShellTaskRefusalCode = (typeof SHELL_TASK_REFUSAL_CODES)[number];
@@ -59,10 +59,17 @@ export interface ShellTaskSendOperation {
 }
 /** The governed-PTY subset this registry drives (the face's own surface). */
 export interface ShellTaskTerminalSurface {
+    taskPolicy?(): {
+        readonly generation: number;
+        readonly effective: Pick<EffectiveIoPolicy, 'read' | 'write'>;
+    };
     spawnTaskDomain(owner: unknown, request: {
         readonly type: string;
         readonly cwd: string;
         readonly name?: string;
+        readonly generation?: number;
+        readonly writeTarget?: string;
+        readonly approvedTarget?: ApprovedTarget;
     }, lane: {
         readonly read: PathRuleSet;
         readonly write: PathRuleSet;
@@ -86,6 +93,7 @@ export interface ShellTaskTerminalSurface {
     kill(owner: unknown, sessionId: string, reason?: string): Promise<boolean>;
     /** Optional: the face prefers its task-scoped close when it has one. */
     killTask?(owner: unknown, sessionId: string, reason?: string): Promise<boolean>;
+    isTaskSession?(id: string): boolean;
     /** Optional: deliver a POSIX signal to the session's foreground process group. */
     signal?(owner: unknown, sessionId: string, signal: string): Promise<{
         readonly delivered: boolean;
@@ -106,6 +114,7 @@ export interface ShellTaskRecord {
     readonly exitStatus?: number | null;
     readonly reason: string;
     readonly scope: ShellTaskScope;
+    readonly cleanupError?: string;
     readonly lastOutput?: string;
 }
 export interface ShellTaskRunRequest {

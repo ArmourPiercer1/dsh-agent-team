@@ -1,13 +1,13 @@
-# 21 蓝图语言：v3 / v4 / v5 的字段、闭合表与解析分派
+# 21 蓝图语言与各代字段、闭合表和解析分派
 
-> 本篇承载 `04-decision-register.md` 的 12 条当前裁决：T2 #1–#2 / #5–#6 / #9 / #12 / #14、T3 #26、T6 #12；第 230 轮补入 3 条：T2 #7、T2 #11、T2 #13。按字段面与解析分派重排；逐主题台账是 04 的对应 T 行。本篇只给字段面，版本治理归 `02-design-inventory.md`。
+> 本篇承载 `04-decision-register.md` 的 13 条当前裁决，涵盖 T2 #1–#2 / #5–#7 / #9 / #11–#14 / #18、T3 #26、T6 #12。2026-12-12 增补沙箱后端选择。各版本的作者参考见 [蓝图版本说明](../BLUEPRINT-VERSIONS.md)。
 > 锚点基线：2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）。本文的代码与 `docs/` 历史文档锚点都在当前树上亲自回读的行号，`docs/design/` 内的互引按本卷当前树复核（该集入库于其后的 `aaff8cc49`）；跨代引用一律写全相对路径，不加 `./`。
 >
 > 责任边界：本文只写"语言的形状"——字段、闭合表、必填性、解析分派、禁则与哈希绑定。权限的**计算语义**（L0–L4 分层、加载期有效天花板、单次调用判定）不在此展开，按 `CANON.md:137-139` 的分工引 23/24/25 三篇。
 
 ## 0 结论先行
 
-蓝图语言不是"一份 schema 的三个版本"，而是**三代各自闭合的字段表 + 一条单一解析入口 + 每代一个解析器**：`v3` 的表在 `packages/domain/blueprint/src/schema.ts:411-414`，`v4` 的表在 `packages/domain/blueprint/src/blueprint-v4.ts:93-97`，`v5` 的表在 `packages/domain/blueprint/src/blueprint-v5.ts:47-50`；后一代在**形状**上是前一代的超集，但每一代的表独立生效，且高代解析器把低代解析器当作不可修改的委托目标（`validate.ts:1333-1359`）。
+蓝图使用单一解析入口，各代字段表独立闭合。v3–v5 的形状和解析保持不变，v6 增加一个可选顶层键。每一代委托上一代解析继承字段，新增键不得写进低版本。
 
 ## 1 版本常量与退役
 
@@ -17,8 +17,8 @@
 
 | 集合 | 值 | 定义位置 | 它回答的问题 |
 | --- | --- | --- | --- |
-| `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS` | `[3, 4, 5]` | `packages/domain/blueprint/src/schema.ts:95` | 这个构建**会运行**哪些版本 |
-| `DEFINED_BLUEPRINT_DOCUMENT_VERSIONS` | `[1, 2, 3, 4, 5]` | `packages/domain/blueprint/src/schema.ts:121` | 这个产品**曾经定义**过哪些版本 |
+| `SUPPORTED_BLUEPRINT_DOCUMENT_VERSIONS` | `[3, 4, 5, 6]` | `packages/domain/blueprint/src/schema.ts:95` | 这个构建**会运行**哪些版本 |
+| `DEFINED_BLUEPRINT_DOCUMENT_VERSIONS` | `[1, 2, 3, 4, 5, 6]` | `packages/domain/blueprint/src/schema.ts:121` | 这个产品**曾经定义**过哪些版本 |
 | `RETIRED_BLUEPRINT_DOCUMENT_VERSIONS` | `DEFINED − SUPPORTED` = `[1, 2]` | `packages/domain/blueprint/src/schema.ts:148-151` | 哪些版本"读得出身份、但不再运行" |
 
 退役集是**派生**的，不是手写常量：`DEFINED.filter(v => !SUPPORTED.includes(v))`（`schema.ts:148-151`）。注释说明了派生为何是硬约束——`5` 必须同时进入 `DEFINED` 与 `SUPPORTED`，否则 `DEFINED − SUPPORTED` 会把一个本代正在运行的版本算成"退役"，而"从未定义"探针按 `max(DEFINED) + 1` 构造，会把本代版本渲染成假拒绝（`schema.ts:108-112`）。
@@ -52,7 +52,8 @@
 3. 不在运行集 → `SCHEMA_VERSION_MISMATCH`：`validate.ts:1322-1331`。
 4. `4` → 第四个解析器：`validate.ts:1345-1346`。
 5. `5` → 第五个解析器：`validate.ts:1357-1358`。
-6. 其余（此刻只剩 3）→ 落到版本门控的顶层闭合表：`validate.ts:1361-1371`。
+6. `6` → 第六个解析器（`packages/domain/blueprint/src/validate.ts:1362-1364`）。
+7. 其余（此刻只剩 3）→ 落到版本门控的顶层闭合表：`validate.ts:1361-1371`。
 
 派发注释里有一张真值表，逐臂写明"1/2 已定义退役 → 上方 MISMATCH，迁移归操作者；3 冻结分支 → 运行；4 定义且运行 → 在此运行；从未定义 → 上方 MISMATCH，UNSUPPORTED/迁移两臂不被本派发触碰"（`validate.ts:1340-1344`）。这张表就是"退役版本必须拒绝"的代码化表述：它们被路由到 MISMATCH 臂，而不是被当作未知。
 
@@ -60,34 +61,35 @@
 
 ### 2.1 读表方法
 
-下表每行一个顶层字段，三列分别是该字段在 v3 / v4 / v5 中的**闭合表成员资格与必填性**。"闭合表"指该代顶层键集；"必填"指缺失即抛错。"引入代"指该键第一次进入某个闭合表的代。所有跨代断言都可由第 2.2 节的表直接对照代码行核实。
+下表每行一个顶层字段，四列分别是该字段在 v3 / v4 / v5 / v6 中的**闭合表成员资格与必填性**。"闭合表"指该代顶层键集；"必填"指缺失即抛错。"引入代"指该键第一次进入某个闭合表的代。所有跨代断言都可由第 2.2 节的表直接对照代码行核实。
 
 ### 2.2 顶层字段全表
 
-字段级事实如下表。`v3` 列对应 `schema.ts:411-414`（= v2 表 + `teamHardEnvelope`），`v4` 列对应 `blueprint-v4.ts:93-97`（= v3 表 + 两个 v4 族），`v5` 列对应 `blueprint-v5.ts:47-50`（= v4 表 + `reviewRouting`）。
+字段级事实如下表。`v3` 列对应 `schema.ts:411-414`（= v2 表 + `teamHardEnvelope`），`v4` 列对应 `blueprint-v4.ts:93-97`（= v3 表 + 两个 v4 族），`v5` 列对应 `blueprint-v5.ts:47-50`（= v4 表 + `reviewRouting`）。v6 的闭合表见 `packages/domain/blueprint/src/blueprint-v6.ts:11-16`。
 
-| 字段 | 类型 | v3 | v4 | v5 | 闭合表/条目表 | 引入代 | 语义（一行） |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `schemaVersion` | 正整数 | 必填（值=3） | 必填（值=4） | 必填（值=5） | 标量，无条目表 | v1 | 选择解析器与哈希投影的唯一开关 |
-| `blueprintId` | `BlueprintId` | 必填 | 必填 | 必填 | 由 `parseBlueprintId` 约束 | v1 | 内容身份的第一段 |
-| `revision` | `BlueprintRevision` | 必填 | 必填 | 必填 | 由 `parseBlueprintRevision` 约束 | v1 | 内容身份的第二段；绑定快照的键 |
-| `displayName` | string（有长度上限） | 可选 | 可选 | 可选 | 无 | v1 | 展示名，不参与语义 |
-| `description` | string（多行、有上限） | 可选 | 可选 | 可选 | 无 | v1 | 描述，不参与语义 |
-| `leader` | `LeaderTemplate` | 必填 | 必填 | 必填 | `BLUEPRINT_TEMPLATE_FIELDS` + v2 模板表 | v1 | 恰好一个 Leader 模板 |
-| `members` | `MemberTemplate[]` | 可选（缺省 `[]`） | 可选 | 可选 | 同上 | v1 | 0..N 个成员模板 |
-| `requirements` | `CapabilityRequirement[]` | 可选（缺省 `[]`） | 可选 | 可选 | `BLUEPRINT_REQUIREMENT_FIELDS` | v1 | 能力需求清单（旧机制） |
-| `teamRequirements` | `BlueprintRequirement[]` | 可选 | 可选 | 可选 | `BLUEPRINT_V2_REQUIREMENT_FIELDS` | v2 | 团队级结构化需求 `【设计空白】` |
-| `teamEnvelope` | `MutationEnvelope` | 可选 | 可选 | 可选 | `BLUEPRINT_ENVELOPE_FIELDS` | v1 | 操作令牌族的团队侧载体 |
-| `memberEnvelopes` | `MemberEnvelopeEntry[]` | 可选（缺省 `[]`） | 可选 | 可选 | `BLUEPRINT_MEMBER_ENVELOPE_ENTRY_FIELDS` | v1 | 操作令牌族的成员侧载体 |
-| `permissionMutationEnvelope` | `BlueprintPermissionMutationEnvelope` | **必填** | 必填（继承） | 必填（继承） | `schema.ts:272-314` | v1（v3 起必填） | 权限天花板族的 Leader 扩张上限 |
-| `teamHardEnvelope` | `BlueprintAuthorityEnvelope` | **必填** | 必填（继承） | 必填（继承） | 与上同一套闭合集（别名） | v3 | 权限天花板族的 Human User 硬界 |
-| `policyStates` | `PolicyStateDefinition[]` | 可选（缺省 `[]`） | 可选 | 可选 | `BLUEPRINT_POLICY_STATE_FIELDS` | v1 | 可引用的策略状态 `【设计空白】` |
-| `quotas` | `QuotaSpec` | 可选 | 可选 | 可选 | `BLUEPRINT_QUOTA_SPEC_FIELDS` / `BLUEPRINT_QUOTA_FIELDS` | v1 | 实例数/并发数配额 |
-| `capabilityPolicy` | `CapabilityPolicy` | 可选 | 可选 | 可选 | `CAPABILITY_POLICY_DECISIONS` | v1 | 团队自有能力策略 `【设计空白】` |
-| `metadata` | `BlueprintMetadata` | 可选（缺省 `{}`） | 可选 | 可选 | 键/值各自的模板与长度 | v1 | 解释性元数据 |
-| `toolBindings` | `V4ToolBindingAuthoring[]` | 不存在（未知字段） | 可选 | 可选 | `blueprint-v4.ts:99-131` | v4 | 逐工具的授权与执行事实 |
-| `memberIoCeilings` | `V4MemberIoCeilingAuthoring[]` | 不存在（未知字段） | 可选 | 可选 | `blueprint-v4.ts:87-90` | v4 | I/O 天花板族的成员载体 `【设计空白】` |
-| `reviewRouting` | `ReviewRouting` | 不存在（未知字段） | 不存在（未知字段） | 可选 | `blueprint-v5.ts:53-67` | v5 | Alpha.6 复核路由的**唯一**作者载体 |
+| 字段 | 类型 | v3 | v4 | v5 | v6 | 闭合表/条目表 | 引入代 | 语义（一行） |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `schemaVersion` | 正整数 | 必填（值=3） | 必填（值=4） | 必填（值=5） | 必填（值=6） | 标量，无条目表 | v1 | 选择解析器与哈希投影的唯一开关 |
+| `blueprintId` | `BlueprintId` | 必填 | 必填 | 必填 | 必填 | 由 `parseBlueprintId` 约束 | v1 | 内容身份的第一段 |
+| `revision` | `BlueprintRevision` | 必填 | 必填 | 必填 | 必填 | 由 `parseBlueprintRevision` 约束 | v1 | 内容身份的第二段；绑定快照的键 |
+| `displayName` | string（有长度上限） | 可选 | 可选 | 可选 | 可选 | 无 | v1 | 展示名，不参与语义 |
+| `description` | string（多行、有上限） | 可选 | 可选 | 可选 | 可选 | 无 | v1 | 描述，不参与语义 |
+| `leader` | `LeaderTemplate` | 必填 | 必填 | 必填 | 必填 | `BLUEPRINT_TEMPLATE_FIELDS` + v2 模板表 | v1 | 恰好一个 Leader 模板 |
+| `members` | `MemberTemplate[]` | 可选（缺省 `[]`） | 可选 | 可选 | 可选 | 同上 | v1 | 0..N 个成员模板 |
+| `requirements` | `CapabilityRequirement[]` | 可选（缺省 `[]`） | 可选 | 可选 | 可选 | `BLUEPRINT_REQUIREMENT_FIELDS` | v1 | 能力需求清单（旧机制） |
+| `teamRequirements` | `BlueprintRequirement[]` | 可选 | 可选 | 可选 | 可选 | `BLUEPRINT_V2_REQUIREMENT_FIELDS` | v2 | 团队级结构化需求 `【设计空白】` |
+| `teamEnvelope` | `MutationEnvelope` | 可选 | 可选 | 可选 | 可选 | `BLUEPRINT_ENVELOPE_FIELDS` | v1 | 操作令牌族的团队侧载体 |
+| `memberEnvelopes` | `MemberEnvelopeEntry[]` | 可选（缺省 `[]`） | 可选 | 可选 | 可选 | `BLUEPRINT_MEMBER_ENVELOPE_ENTRY_FIELDS` | v1 | 操作令牌族的成员侧载体 |
+| `permissionMutationEnvelope` | `BlueprintPermissionMutationEnvelope` | **必填** | 必填（继承） | 必填（继承） | 必填（继承） | `schema.ts:272-314` | v1（v3 起必填） | 权限天花板族的 Leader 扩张上限 |
+| `teamHardEnvelope` | `BlueprintAuthorityEnvelope` | **必填** | 必填（继承） | 必填（继承） | 必填（继承） | 与上同一套闭合集（别名） | v3 | 权限天花板族的 Human User 硬界 |
+| `policyStates` | `PolicyStateDefinition[]` | 可选（缺省 `[]`） | 可选 | 可选 | 可选 | `BLUEPRINT_POLICY_STATE_FIELDS` | v1 | 可引用的策略状态 `【设计空白】` |
+| `quotas` | `QuotaSpec` | 可选 | 可选 | 可选 | 可选 | `BLUEPRINT_QUOTA_SPEC_FIELDS` / `BLUEPRINT_QUOTA_FIELDS` | v1 | 实例数/并发数配额 |
+| `capabilityPolicy` | `CapabilityPolicy` | 可选 | 可选 | 可选 | 可选 | `CAPABILITY_POLICY_DECISIONS` | v1 | 团队自有能力策略 `【设计空白】` |
+| `metadata` | `BlueprintMetadata` | 可选（缺省 `{}`） | 可选 | 可选 | 可选 | 键/值各自的模板与长度 | v1 | 解释性元数据 |
+| `toolBindings` | `V4ToolBindingAuthoring[]` | 不存在（未知字段） | 可选 | 可选 | 可选 | `blueprint-v4.ts:99-131` | v4 | 逐工具的授权与执行事实 |
+| `memberIoCeilings` | `V4MemberIoCeilingAuthoring[]` | 不存在（未知字段） | 可选 | 可选 | 可选 | `blueprint-v4.ts:87-90` | v4 | I/O 天花板族的成员载体 `【设计空白】` |
+| `reviewRouting` | `ReviewRouting` | 不存在（未知字段） | 不存在（未知字段） | 可选 | 可选 | `blueprint-v5.ts:53-67` | v5 | Alpha.6 复核路由的**唯一**作者载体 |
+| `sandboxBackend` | `landlock` 或 `bwrap` | 未知字段 | 未知字段 | 未知字段 | 可选 | `packages/domain/blueprint/src/sandbox-paths.ts:5-6` | v6 | 团队固定使用所选后端，省略即 Landlock |
 
 表的读法：`v3` 列来自 `schema.ts:411-414`，该集合本身由 `BLUEPRINT_TOP_LEVEL_FIELDS_V2` 派生（`schema.ts:394-397`），而 v2 集又由基集派生（`schema.ts:241-257`），因此"v1 基集 15 键、v2 16 键、v3 17 键"是构造出来的，不是手写重复。v4 与 v5 同样以展开方式派生（`blueprint-v4.ts:93-97`、`blueprint-v5.ts:47-50`），后一代不可能漏掉前一代的表项。
 
@@ -158,9 +160,8 @@
 
 `ordinaryToolApprovals` 与 `leaderExceptions` 都是**必填**的：缺任一项都会落进最终拒绝（`blueprint-v5.ts:253-262`），`leaderExceptions` 缺省不是默认空，而是要求显式 `[]`（`blueprint-v5.ts:219-220`）。
 
-`reviewRouting` 的缺省与「受治 trial」是两个层面：一般蓝图**省略**整个块仍是合法 v5 文档（只是关闭 Alpha.6 路由）；只有文档自行 opt-in 了 `alpha6ReviewRouting: true` 却没写或关掉该族时，运行时才按 `ADMISSION_ALPHA6_ROUTING_REQUIRED` 拒绝（T2 #7，2026-12-03，`docs/design/04-decision-register.md:94`）。
-受治 trial 蓝图另有一条更强的约束：必须是 v5 且 `reviewRouting.enabled: true`，不得静默降级——v4 文档无法表达该字段，在这个位置上不可能合规。
-（`docs/TRIAL-GUIDE.md:999-1000`、`:658`；`docs/BLUEPRINT-VERSIONS.md:25-26`）
+`reviewRouting` 的缺省与「受治 trial」是两个层面：一般蓝图**省略**整个块仍是合法 v5 或 v6 文档（只是关闭 Alpha.6 路由）；只有文档自行 opt-in 了 `alpha6ReviewRouting: true` 却没写或关掉该族时，运行时才按 `ADMISSION_ALPHA6_ROUTING_REQUIRED` 拒绝（T2 #7，2026-12-03，`docs/design/04-decision-register.md:94`）。
+受治 trial 蓝图须使用 v5 或 v6 并启用 `reviewRouting.enabled: true`。（`docs/TRIAL-GUIDE.md:999-1000`、`:658`；`docs/BLUEPRINT-VERSIONS.md:25-26`）
 
 ### 2.12 模板字段按代
 
@@ -204,8 +205,19 @@ v4/v5 两个新增族沿用第二种，并且做得更彻底——连"空对象�
 | v3 | v1 集 + `permissionMutationEnvelope`、`teamHardEnvelope` | 同 v2 | `validate.ts:1574-1577` |
 | v4 | 同 v3（继承自 v3 分支） | `toolBindings` 条目：`owner`、`name`、`authorization`、`io` 三车道、`execution` 两轴；`memberIoCeilings` 条目：`templateId`、`io` 三车道 | `blueprint-v4.ts:434-444`、`:398-418`、`:347-383`、`:89-90` |
 | v5 | 同 v4 | `reviewRouting` 块：`enabled`、`officerTemplateId`、`ordinaryToolApprovals`（含 `default`、`leaderExceptions`）、`whenOfficerUnavailable` | `blueprint-v5.ts:41-73`、`:177-262` |
+| v6 | 同 v5 | 可选顶层标量 `sandboxBackend` | `packages/domain/blueprint/src/blueprint-v6.ts:11-16` |
 
-v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4.ts:590` 的盖版本递归从 v3 分支取得——详见 3.4 与 6.3。
+v4/v5/v6 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4.ts:590` 的盖版本递归从 v3 分支取得——详见 3.4 与 6.3。
+
+### 2.17 `sandboxBackend`（v6 唯一新增键）
+
+**当前裁决**　`sandboxBackend` 仅在 v6 顶层接受 `landlock` 和 `bwrap` 两个小写字符串。省略固定使用 Landlock，选定后端不可用时拒绝运行。解析器只将显式选择写入内容哈希。修改后端须创建新 revision，已有绑定和旧版本哈希保持不变。
+
+强校验对每个可执行的受限进程绑定分别求成员上界和工具限制的交集，检查未批准及单次批准的范围，失败时给出成员、工具、规则位置和原因。受控文件工具仍逐操作判断。路径类型、挂载和系统能力留到实际部署和启动时核验。旧版仍按原语法解析，启动时按 Landlock 检查。
+
+**出处**　2026-12-12 owner 当轮裁决，登记于 T2 #18。字段和哈希见 `packages/domain/blueprint/src/blueprint-v6.ts:86-118`。
+
+**被取代**　[双后端计划](../plans/active/alpha5-sandbox-first/PTY-SANDBOX-BACKEND-IMPLEMENTATION-PLAN.md) §选择与执行第 1 条建议按需求自动选择。本次裁决固定缺省为 Landlock，不接受 `auto`。
 
 ## 3 单一解析入口与派发链
 
@@ -231,6 +243,7 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 1. `validateBlueprintDocument()` 读 `schemaVersion`，`4` → `validateBlueprintV4Document(record)`（`validate.ts:1345-1346`），`5` → `validateBlueprintV5Document(record)`（`validate.ts:1357-1358`）。
 2. `validateBlueprintV4Document()` 检查版本必须是 4（`blueprint-v4.ts:576-582`），剥离两个 v4 族（`blueprint-v4.ts:583-587`），把 core 重新盖成 3 后递归调用**冻结的** `validateBlueprintDocument`（`blueprint-v4.ts:588-590`）。
 3. `validateBlueprintV5Document()` 检查版本必须是 5（`blueprint-v5.ts:279-285`），剥离 `reviewRouting`（`blueprint-v5.ts:287-289`），盖成 4 后调用**冻结的** `validateBlueprintV4Document`（`blueprint-v5.ts:290`）。
+4. `validateBlueprintV6Document()` 剥离 `sandboxBackend` 后委托 v5 解析继承字段，再检查所选后端的能力（`packages/domain/blueprint/src/blueprint-v6.ts:86-109`）。
 
 因此 v5 的解析路径是 5 → 4 → 3 → v1/v2/v3 字段表，每一跳都"剥离本代新增、盖回上一代、委托"。两个委托点各写了动机，但不是同一句：v5 派发点的注释写成 v1/v2/v3 分支保持逐字节行为、且"每个版本恰好一个解析器——运行时没有第二个事实来源"（`validate.ts:1349-1356`），v4 委托点的注释写成"冻结的 v3 校验器拥有其余全部字段，v4 不增加任何 core 面自由，因此冻结分支在结构上仍然成立"（`blueprint-v4.ts:588-589`）。两句共同的效果才是逐字节不变。
 
@@ -242,7 +255,7 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 
 ### 3.5 哈希按派发投影，不按单一投影
 
-`contentHash` 在解析末尾派生，投影由派发结果决定（`validate.ts:1780-1803`）：v5 core 走 `toHashableBlueprintV5`，v4 core 走 `toHashableBlueprintV4`，v1/v2/v3 core 走冻结的 `toHashableBlueprint`（`validate.ts:1790-1802`）。注释给的理由是"哈希必须跟随派发，而不是单一投影"：两份只差 `toolBindings` 的 v4 文档必须哈希不同，否则把 v4 的族从内容身份里"洗掉"（`validate.ts:1780-1789`）。
+`parseBlueprint` 按文档版本选择哈希投影（`packages/domain/blueprint/src/validate.ts:1781-1796`）。v6 复用 v5 投影并恢复版本号 6，只在作者声明时加入 `sandboxBackend`。
 
 投影本身的构造也是同一模式：v4 投影 = 冻结 v3 投影（盖回 3）+ 已声明的族（`blueprint-v4.ts:626-636`）；v5 投影 = 冻结 v4 投影（盖回 4）+ 已声明的 `reviewRouting`（`blueprint-v5.ts:300-311`）。两者都用"存在才写入"的展开，因此**未声明**族与"声明了空族"在哈希上是两回事。
 
@@ -332,13 +345,13 @@ v4/v5 的顶层必填集不是由自己的表给出的，而是由 `blueprint-v4
 
 命题 A（嵌套）：后一代的**键集**是前一代的超集——v2 = v1 + `teamRequirements`（`schema.ts:394-397`），v3 = v2 + `teamHardEnvelope`（`schema.ts:411-414`），v4 = v3 + `toolBindings` + `memberIoCeilings`（`blueprint-v4.ts:93-97`），v5 = v4 + `reviewRouting`（`blueprint-v5.ts:47-50`）。四步都是展开派生，因此"v5 的键集 ⊃ v4 的键集 ⊃ v3 的键集"是构造性事实。
 
-命题 B（独立）：**每一代的表各自闭合、各自生效**。一份文档只按它声明的 `schemaVersion` 对应的那张表解析（`validate.ts:1361-1371`、`:1345-1346`、`:1357-1358`），不存在"按最宽表解析"的路径。CANON 把这句写成"形状嵌套关系成立，但每一代的表是各自闭合的：v5 的字段集不等于 v4 的超集语义"（`CANON.md:117`）。
+命题 B（独立）：**每一代的表各自闭合、各自生效**。一份文档只按它声明的 `schemaVersion` 对应的那张表解析（`packages/domain/blueprint/src/validate.ts:1347-1376`），不存在"按最宽表解析"的路径。CANON 把这句写成"形状嵌套关系成立，但每一代的表是各自闭合的：v5 的字段集不等于 v4 的超集语义"（`CANON.md:117`）。
 
 两个命题不矛盾：A 说的是"v5 文档允许出现的键集包含 v4 允许的键集"，B 说的是"同一个键在不同代里的**含义与必填性**由那一代的规则决定，不由最宽的那张表决定"（A 由 `blueprint-v5.ts:47-50` 的展开派生给出，B 由 `validate.ts:1361-1371` 与 `blueprint-v4.ts:590` 的版本分支给出）。
 
 ### 6.2 反例一：`reviewRouting` 在 v4 下不是"可选字段"，而是未知字段
 
-若把"v4 ⊂ v5"误读成"v4 文档可以带 v5 字段"，会写出 `schemaVersion: 4` + `reviewRouting: {...}` 的文档。实际行为是拒绝：v4 的闭合表只有 v3 表 + 两个 v4 族（`blueprint-v4.ts:93-97`），`reviewRouting` 不在其中，于是 `assertNoUnknownFields` 在 v4 的委托链上把它当未知字段（`validate.ts:1371` 的同一断言在 v3 分支执行）。`reviewRouting` 的**唯一**合法宿主是 v5（`blueprint-v5.ts:47-50`），且运行侧只有 v5 解析器产出的作者块会被路由逻辑看到（`docs/BLUEPRINT-VERSIONS.md:38`）。
+v4 闭合表只有 v3 的字段和两个 I/O 族。声明 `schemaVersion: 4` 却带有 `reviewRouting` 会触发未知字段拒绝。只有 v5 和 v6 可声明该块。
 
 这就是"嵌套 ≠ 等价"的第一个具体形态：v5 文档里的一个合法键，在 v4 文档里连"存在的资格"都没有——v4 的顶层闭合表不含该键（`blueprint-v4.ts:93-97`），写入即被 `assertNoUnknownFields` 拒绝（`validate.ts:1371`）。
 
@@ -365,6 +378,7 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 | v3 | `schema.ts:411-414`（= v2 + `teamHardEnvelope`） | 模板沿用 v2；信封沿用同一套 |
 | v4 | `blueprint-v4.ts:93-97`（= v3 + 两族） | `toolBindings` `blueprint-v4.ts:99-131`；`memberIoCeilings` `blueprint-v4.ts:87-90` |
 | v5 | `blueprint-v5.ts:47-50`（= v4 + 一族） | `reviewRouting` `blueprint-v5.ts:52-67` |
+| v6 | `packages/domain/blueprint/src/blueprint-v6.ts:11-16` | 可选标量 `sandboxBackend` |
 
 ### 6.6 反例四：v3 文档"缺" v4 族不是缺陷
 
@@ -404,7 +418,7 @@ v4/v5 继承这条必填性，不是通过复制校验代码，而是通过 3.3 
 
 ## 8 证据边界
 
-1. **行号基线**：代码与 `docs/` 历史文档的锚点取自 2026-12-09 当前树（编纂起点快照 `d3f5e9a47`，此后代码面已移动 89 个非 `docs/` 路径）；`docs/design/` 互引按本卷当前树。仓库内既有文档存在已知行号漂移：`docs/BLUEPRINT-VERSIONS.md:37` 把生产入口写成 `validate.ts:1691`、把 v5 派发写成 `:1356`、`docs/BLUEPRINT-VERSIONS.md:39` 把 v3 必填信封写成 `validate.ts:1481-1491`；本次回读的实际行号是入口 `:1776`、v5 派发 `:1357-1358`、v3 必填 `:1574-1577`。本文一律以回读行号为准，未采用文档里的旧行号。
+1. **行号基线**　旧版本的核查记录以 2026-12-09 为准。v6 以 T2 #18 和本篇 §2.17 为准。
 
 2. **未覆盖的语义**：权限分层计算（L0–L4 的算式、preset 叠加、硬界裁剪）、单次调用判定、执行面 runtime 的 assurance 求值、持久化与权威快照机制，均不在本篇；这是 CANON 边界矩阵规定的分工（`CANON.md:137-139`、`:156`），不是遗漏。
 

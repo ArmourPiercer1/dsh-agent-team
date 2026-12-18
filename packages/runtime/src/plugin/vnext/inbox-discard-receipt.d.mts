@@ -19,6 +19,7 @@ export interface RelayInputRecord {
   readonly recipientInstanceId: string
   readonly deliveryMode: string
   readonly inboxTarget?: 'next-turn' | 'next-step'
+  readonly reviewWake?: boolean
   readonly senderRef?: string
   readonly senderSessionId?: string
   readonly queuedAt?: string

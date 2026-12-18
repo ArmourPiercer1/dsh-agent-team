@@ -1007,7 +1007,7 @@ describe('P8-S5A T1 production assembly (source entry, real storage, stub glue)'
     expect(t11.liveIsStub).toBe(true)
     expect(t11.bootCount).toBe(1)
 
-    // The tool stack is filled (thirteen team tools; C1 adds the pending-list tool; the archive-member round adds team_archive_member; the one-shot shell-task round adds team_shell_task).
+    // The tool stack is filled (thirteen team tools; C1 adds the pending-list tool; the archive-member round adds team_archive_member; the one-shot shell-task round adds team_shell_ask).
     expect(t11.toolsCount).toBe(16)
 
     // The create-phase boot seeded the durable world (real storage).

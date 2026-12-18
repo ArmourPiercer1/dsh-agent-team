@@ -11,7 +11,7 @@
  *   preset  = toolSurfaceNames(tools, scopeParentOf(agentScope))  // the preset standing scope
  *   agent   = toolSurfaceNames(tools, agentScope)
  *
- *   denyable = global ∪ preset      (plus `agent` when no preset scope exists)
+ *   denyable = global ∪ preset ∪ validated inherited offers (plus `agent` when no preset scope exists)
  *   scopeOnly = agent − denyable    (own-scope tools: NOT denyable here)
  *
  * TWO OBSERVATION SOURCES, ONE MEMORY (round 169, issue #838). Before an agent
@@ -24,7 +24,7 @@
  * honestly: a preset STANDING scope is a real scope `tools.restrict` can
  * restrict, and it needs no Agent.
  *
- *   declared = global ∪ toolSurfaceNames(tools, presetStandingScope)
+ *   declared = global ∪ toolSurfaceNames(tools, presetStandingScope) ∪ validated inherited offers
  *
  * An observation is tagged with its provenance (`source: 'declared'` and the
  * preset id) and remembered PER ROLE, never as one collapsed union: the leader
@@ -33,8 +33,7 @@
  * false PASS exactly when the two presets differ.
  *
  * HONESTY LIMITS (fail closed, never synthesise):
- *   - `complete` is true ONLY for the denyable set — global ∪ that role's preset
- *     standing scope. Nothing else is claimed.
+ *   - `complete` is true ONLY for the denyable set — the registered offers inherited by that role. Nothing else is claimed.
  *   - A name that lives only in a Team agent's OWN scope is NOT observable
  *     without an Agent; it is therefore reported as `NOT_LOADED` (absent from
  *     the denyable set) rather than `SCOPE_TOOL`. Same typed refusal, different
@@ -44,7 +43,8 @@
  *     refusing; no name is ever parsed out of `readDocument` rows (the
  *     module→tool mapping is not a public contract, so deriving names from it
  *     would be fabrication).
- *   - An AGENT observation always wins: once any agent has been observed, the
+ *   - Registry hosts validate each request against its two roles in isolation.
+ *     On older hosts, once any agent has been observed, the
  *     memory answers exactly as before round 169 — declared data is never
  *     merged into it. Declared observations only fill an EMPTY memory.
  *
@@ -58,7 +58,8 @@
  * @module @dsh-agent-team/runtime/src/plugin/vnext/tool-deny-surface
  */
 
-import { scopeParentOf, scopeOf } from '@deepseek-ai/dsh-scope'
+import { builtinToolDenyEntries } from './tool-deny-admission.mjs'
+import { bindScopeParent, createScope, scopeParentOf, scopeOf } from '@deepseek-ai/dsh-scope'
 import { toolSurfaceNames } from './tool-surface.mjs'
 
 /**
@@ -150,7 +151,7 @@ function copySurface(surface) {
 export function observeAgentDenyableSurface(tools, agentScope) {
   const globalNames = toolSurfaceNames(tools, undefined)
   const agentNames = toolSurfaceNames(tools, agentScope)
-  const key = agentScope === undefined || agentScope === null ? undefined : scopeOf(agentScope)
+  const key = agentScope === undefined || agentScope === null ? undefined : scopeOf(agentScope) ?? agentScope
   const parent = key === undefined ? undefined : scopeParentOf(key)
   const presetNames = parent === undefined ? null : toolSurfaceNames(tools, parent)
   const global = new Set(globalNames ?? [])
@@ -209,6 +210,43 @@ export function observePresetDenyableSurface(tools, presetScope) {
   }
 }
 
+// An included registry advertises its definitions even when no agent is ready.
+// A scoped allow list validates *inherited* offers. A deny list accepts typos
+// on newer hosts, so it cannot be used to discover them. Never probe the live
+// preset or agent: even a transient allow filter there can affect dispatch.
+async function addInheritedOffers(ctx, parent, surface, names) {
+  if (ctx == null || parent == null || !surface.complete ||
+      typeof ctx.get?.('tools')?.include !== 'function') return surface
+  const missing = [...new Set(names)].filter(name => !surface.denyable.has(name))
+  if (!missing.length) return surface
+  const key = {}
+  bindScopeParent(key, parent)
+  const probe = createScope(ctx, key)
+  try {
+    const tools = probe.ctx.get('tools')
+    for (const name of missing) {
+      let lift
+      try {
+        lift = tools.restrict({ allow: [name] })
+      } catch {
+        continue // No positive evidence. Keep the original refusal.
+      }
+      lift()
+      surface.denyable.add(name)
+      surface.scopeOnly.delete(name)
+    }
+    return surface
+  } finally {
+    await probe.dispose()
+  }
+}
+
+export async function observeAgentOffers(ctx, agent, names) {
+  const surface = observeAgentDenyableSurface(ctx.get?.('tools') ?? ctx.tools, agent)
+  const key = agent == null ? undefined : scopeOf(agent) ?? agent
+  return addInheritedOffers(ctx, key == null ? undefined : scopeParentOf(key), surface, names)
+}
+
 /**
  * Merge one agent observation into the per-service memory. Once this has run
  * the memory answers from the agent observation alone — a later declared
@@ -242,11 +280,14 @@ export function recordDenyableSurface(tools, observation) {
  * @param {{role: string, presetId: string, observation: ReturnType<typeof observePresetDenyableSurface>}} entry
  */
 export function recordDeclaredDenyableSurface(tools, entry) {
+  recordRole(writableMemory(tools), entry)
+}
+
+function recordRole(memory, entry) {
   const role = entry?.role
   const presetId = entry?.presetId
   if (typeof role !== 'string' || role.length === 0) return
   if (typeof presetId !== 'string' || presetId.length === 0) return
-  const memory = writableMemory(tools)
   memory.declared.set(role, {
     presetId,
     surface: copySurface(entry.observation),
@@ -276,7 +317,8 @@ export function recordDeclaredDenyableSurface(tools, entry) {
  */
 export async function observeDeclaredDenyableSurfaces(tools, options) {
   const acquireScope = options?.acquireScope
-  if (typeof acquireScope !== 'function') return observedDenyableSurface(tools)
+  const registries = options?.ctx != null && typeof tools?.include === 'function'
+  if (typeof acquireScope !== 'function') return registries ? null : observedDenyableSurface(tools)
   const defaultPresetId =
     typeof options.defaultId === 'string' && options.defaultId.length > 0 ? options.defaultId : undefined
   const presetIdOf = (explicit) =>
@@ -285,6 +327,10 @@ export async function observeDeclaredDenyableSurfaces(tools, options) {
     { role: 'leader', presetId: presetIdOf(options.rootPresetId) },
     { role: 'member', presetId: presetIdOf(options.memberPresetId) },
   ]
+  const entries = builtinToolDenyEntries(options.blueprint)
+  // Per-request memory prevents concurrent creations and a previously bound
+  // agent's union from supplying a positive answer for the wrong role.
+  const memory = registries ? emptyMemory() : writableMemory(tools)
   const asyncDispose = Symbol.asyncDispose
   for (const { role, presetId } of roles) {
     if (presetId === undefined) continue
@@ -296,7 +342,7 @@ export async function observeDeclaredDenyableSurfaces(tools, options) {
     }
     if (lease === null || lease === undefined || typeof lease !== 'object') {
       // FAIL CLOSED: the role stays explicitly unobservable.
-      recordDeclaredDenyableSurface(tools, {
+      recordRole(memory, {
         role,
         presetId,
         observation: { denyable: new Set(), scopeOnly: new Set(), global: new Set(), complete: false },
@@ -304,10 +350,13 @@ export async function observeDeclaredDenyableSurfaces(tools, options) {
       continue
     }
     try {
-      recordDeclaredDenyableSurface(tools, {
+      recordRole(memory, {
         role,
         presetId,
-        observation: observePresetDenyableSurface(tools, lease.key),
+        observation: await addInheritedOffers(
+          options.ctx, lease.key, observePresetDenyableSurface(tools, lease.key),
+          entries.filter(entry => entry.role === role).map(entry => entry.name),
+        ),
       })
     } finally {
       // Best-effort release of the registry revision lease. A disposal failure
@@ -322,7 +371,7 @@ export async function observeDeclaredDenyableSurfaces(tools, options) {
       }
     }
   }
-  return observedDenyableSurface(tools)
+  return surfaceOf(memory)
 }
 
 /**
@@ -338,7 +387,10 @@ export async function observeDeclaredDenyableSurfaces(tools, options) {
  * @returns {{denyable: ReadonlySet<string>, scopeOnly: ReadonlySet<string>, global: ReadonlySet<string>, complete: boolean, source?: 'declared', roles?: Readonly<Record<string, {denyable: ReadonlySet<string>, scopeOnly: ReadonlySet<string>, global: ReadonlySet<string>, complete: boolean, source: 'declared', presetId: string}>}|null}
  */
 export function observedDenyableSurface(tools) {
-  const memory = readableMemory(tools)
+  return surfaceOf(readableMemory(tools))
+}
+
+function surfaceOf(memory) {
   if (memory === undefined) return null
   if (memory.agent !== null) return copySurface(memory.agent)
   if (memory.declared.size === 0) return null

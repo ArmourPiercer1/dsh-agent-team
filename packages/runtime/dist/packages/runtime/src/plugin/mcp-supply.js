@@ -1,4 +1,70 @@
 /**
+ * multi-mcp Task A (contract 00-contract.md I1) — the single canonical
+ * MCP-supply read path + the fail-closed row-config validation of the
+ * 0..N `mcpServers` input (C1), the unique-name identity (C2), and the
+ * legacy single `mcpServer` value that remains accepted during this alpha
+ * (C7).
+ *
+ * Pure module: no I/O, no `node:` builtins — the row `config` is plain
+ * JSON and the validation is a pure function over it. The caller
+ * (`host.ts` `validateTeamPluginConfig`) consumes the returned detail and
+ * keeps the single error envelope
+ * `TeamPluginError(TEAM_PLUGIN_CONFIG_INVALID, 'dsh-agent-team row
+ * config: <detail>')`.
+ * @module @dsh-agent-team/runtime/plugin/mcp-supply
+ */
+import { constants } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { userInfo } from 'node:os';
+import { isAbsolute } from 'node:path';
+function authIssue(entry) {
+    if (entry.headers !== undefined)
+        return 'MCP headers are not accepted. Use auth with a tokenFile';
+    if (entry.auth === undefined)
+        return null;
+    const auth = entry.auth;
+    if (!auth || typeof auth !== 'object' || Array.isArray(auth) ||
+        Object.keys(auth).some(key => key !== 'scheme' && key !== 'tokenFile') ||
+        auth.scheme !== 'bearer' || typeof auth.tokenFile !== 'string' ||
+        !isAbsolute(auth.tokenFile) || auth.tokenFile.includes('\0') ||
+        (entry.port !== null && (typeof entry.port !== 'number' || !Number.isInteger(entry.port) ||
+            entry.port < 1 || entry.port > 65535))) {
+        return 'MCP auth requires { scheme: bearer, tokenFile: absolute path } and a valid loopback port';
+    }
+    return null;
+}
+/** Load only for an admitted server. Do not expose file names or contents in mount failures. */
+export async function mcpRequestHeaders(server) {
+    if (server.auth === undefined)
+        return {};
+    const invalid = new Error('MCP bearer credential unavailable or invalid');
+    if (authIssue(server) !== null)
+        throw invalid;
+    try {
+        const file = await open(server.auth.tokenFile, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+        try {
+            const stat = await file.stat();
+            if (!stat.isFile() || stat.uid !== userInfo().uid || (stat.mode & 0o077) !== 0 ||
+                stat.size < 1 || stat.size > 8192)
+                throw invalid;
+            const data = Buffer.alloc(stat.size + 1);
+            const { bytesRead } = await file.read(data);
+            if (bytesRead !== stat.size)
+                throw invalid;
+            const token = data.toString('utf8', 0, bytesRead).replace(/\r?\n$/, '');
+            if (!/^[a-zA-Z0-9._~+/-]+=*$/.test(token))
+                throw invalid;
+            return { Authorization: 'Bearer ' + token };
+        }
+        finally {
+            await file.close();
+        }
+    }
+    catch {
+        throw invalid;
+    }
+}
+/**
  * Upper bound of a per-server `toolCallTimeoutMs` (issue #860): the value
  * is handed to a `setTimeout`-shaped host timer, and 2^31-1 ms is the
  * largest delay every supported timer accepts. Out-of-range values fail
@@ -95,6 +161,9 @@ export function mcpSupplyValidationIssue(config) {
             const timeoutIssue = mcpToolCallTimeoutIssue(entry.toolCallTimeoutMs, 'mcpServers entry');
             if (timeoutIssue !== null)
                 return timeoutIssue;
+            const issue = authIssue(entry);
+            if (issue !== null)
+                return issue;
         }
         // 3. 重名 (server name is the identity — C2; a duplicate makes the
         //    policy/tool-namespace target undecidable, plan §6.4).
@@ -131,6 +200,6 @@ export function mcpSupplyValidationIssue(config) {
     // legacy value is legal and means "no MCP at all").
     return mcpServer === null || mcpServer === undefined
         ? null
-        : mcpToolCallTimeoutIssue(mcpServer.toolCallTimeoutMs, 'mcpServer');
+        : mcpToolCallTimeoutIssue(mcpServer.toolCallTimeoutMs, 'mcpServer') ?? authIssue(mcpServer);
 }
 //# sourceMappingURL=mcp-supply.js.map

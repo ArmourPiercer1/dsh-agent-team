@@ -2,7 +2,7 @@
  * T2 — Built-in tool deny adapter.
  *
  * Apply a deny list to the agent's built-in tool surface through the
- * public `agentCtx.tools.restrict({ deny: [...] })` seam only. The
+ * public `agentCtx.tools.restrict({ deny: [...] })` seam and a dispatch guard on registry hosts. The
  * adapter does NOT modify global registries, re-register built-in tools,
  * or access private registry internals.
  *
@@ -29,7 +29,11 @@ export interface ToolRestrictionDisposer {
  *   is a no-op.
  */
 export function applyBuiltInToolDeny(
-  agentCtx: { tools: { restrict: (opts: { deny: string[] }) => () => void } },
+  agentCtx: { tools: {
+    restrict: (opts: { deny: string[] }) => () => void
+    include?: unknown
+    guard?: (check: (exec: { name: string }) => string | undefined) => () => void
+  } },
   deniedNames: readonly string[],
 ): ToolRestrictionDisposer {
   // Deduplicate while preserving first-seen order
@@ -48,13 +52,28 @@ export function applyBuiltInToolDeny(
   // (idempotent); a double dispose is a no-op. If the live close already
   // best-effort-catches disposer exceptions, the adapter does not re-swallow.
   const lift = agentCtx.tools.restrict({ deny: uniqueDenied })
+  // An agent's own registrations are outside inherited restrictions.
+  // Guard the same names at dispatch, including later registrations.
+  let unguard: (() => void) | undefined
+  try {
+    if (typeof agentCtx.tools.include === 'function') {
+      if (typeof agentCtx.tools.guard !== 'function') {
+        throw new Error('builtinToolDeny requires a scoped dispatch guard for registry tools')
+      }
+      unguard = agentCtx.tools.guard(exec =>
+        uniqueDenied.includes(exec.name) ? 'builtinToolDeny: ' + exec.name : undefined)
+    }
+  } catch (error) {
+    lift()
+    throw error
+  }
   let disposed = false
 
   return {
     dispose(): void {
       if (disposed) return
       disposed = true
-      lift()
+      try { lift() } finally { unguard?.() }
     },
   }
 }
