@@ -204,6 +204,14 @@ test('A isolates managed native reads across product presets and lifetimes', asy
     assertOrdinary(ctx, ordinary.agent, 'ordinary baseline')
     const hostBuiltins = builtinKeys(ctx)
 
+    let child
+    await ctx.plugin({ inject: ['loader', 'agentPresets', 'agents', 'fs', 'tools'], apply(scope) { child = scope } })
+    const registering = registerGuard(child)
+    const unloading = child.fiber.dispose()
+    await assert.rejects(registering, Error, 'unload during registration must reject')
+    await unloading
+    assert.deepEqual(builtinKeys(ctx), hostBuiltins, 'interrupted registration leaked a provider builtin')
+
     const collision = await ctx.agentPresets.register({ id: 'dsh-guard-v040', plugins: [{ id: 'native', name: 'cordis:read', config: readOnly }] })
     await assert.rejects(registerGuard(ctx), Error, 'guard preset collision must reject')
     assert.deepEqual(builtinKeys(ctx), hostBuiltins, 'failed guard collision leaked a provider builtin')

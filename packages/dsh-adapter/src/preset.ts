@@ -5,7 +5,7 @@ export type { Agent, HostScope, Host, Binding, Product, Registration, WebName, W
 
 type Release = () => unknown
 type Failure = { failed: boolean; error: unknown }
-type Claim = Readonly<{ key: string; provider: object }>
+type Claim = Readonly<{ builtins: Record<string, unknown>; key: string; provider: object }>
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -66,18 +66,19 @@ function presetId(product: Product): string {
   return `dsh-${product}-v040`
 }
 function claimBuiltin(ctx: Host, id: string, provider: object): Claim {
+  const { builtins } = ctx.loader
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const key = `${id.replaceAll('-', '_')}_provider_${globalThis.crypto.randomUUID().replaceAll('-', '')}`
-    if (Reflect.has(ctx.loader.builtins, key)) continue
-    ctx.loader.builtins[key] = provider
-    if (ctx.loader.builtins[key] === provider) return { key, provider }
+    if (Reflect.has(builtins, key)) continue
+    builtins[key] = provider
+    if (builtins[key] === provider) return { key, provider, builtins }
     throw new Error('provider installation was shadowed')
   }
   throw new Error('provider name collision')
 }
-function removeBuiltin(ctx: Host, claim: Claim | undefined): void {
+function removeBuiltin(claim: Claim | undefined): void {
   if (!claim) return
-  if (ctx.loader.builtins[claim.key] === claim.provider) delete ctx.loader.builtins[claim.key]
+  if (claim.builtins[claim.key] === claim.provider) delete claim.builtins[claim.key]
 }
 function presetDefinition(id: string, providerKey: string, withWeb: boolean): unknown {
   const isolate = withWeb
@@ -124,6 +125,9 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
   let disposeHook: Release | undefined
   let open = true
   let cleanupTask: Promise<void> | undefined
+  // Cordis may unload the plugin before register() returns its disposer.
+  let finishSetup!: () => void
+  const initialized = new Promise<void>(resolve => { finishSetup = resolve })
 
   const dispose = (): Promise<void> => {
     if (cleanupTask) return cleanupTask
@@ -145,6 +149,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     }
 
     cleanupTask = Promise.resolve().then(async () => {
+      await initialized
       const release = unregister
       unregister = undefined
       let unregistered = false
@@ -173,7 +178,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
       await attempt(failure, () => {
         const owned = claim
         claim = undefined
-        removeBuiltin(ctx, owned)
+        removeBuiltin(owned)
       })
 
       if (failure.failed) throw failure.error
@@ -183,12 +188,19 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
   }
 
   try {
+    disposeHook = requireRelease(
+      ctx.on('dispose', () => dispose().catch(() => undefined)),
+      'dispose hook',
+    )
     claim = claimBuiltin(ctx, id, reader.provider)
     unregister = requireRelease(
       await ctx.agentPresets.register(presetDefinition(id, claim.key, withWeb)),
       'preset registration',
     )
-    reader.install(await acquireNative(ctx, id))
+    if (!open) throw new Error('registration disposed')
+    const native = await acquireNative(ctx, id)
+    if (!open) throw new Error('registration disposed')
+    reader.install(native)
     selectedHook = requireRelease(
       ctx.on('agent-preset/selected', (agentId: string, selection?: unknown) => {
         if (!open || selection === id) return
@@ -197,11 +209,9 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
       }),
       'selection hook',
     )
-    disposeHook = requireRelease(
-      ctx.on('dispose', () => dispose().catch(() => undefined)),
-      'dispose hook',
-    )
+    finishSetup()
   } catch (error) {
+    finishSetup()
     await dispose().catch(() => undefined)
     throw error
   }
