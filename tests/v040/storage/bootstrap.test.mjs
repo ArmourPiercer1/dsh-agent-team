@@ -203,7 +203,7 @@ test('v040 rc31 storage bootstraps fresh data and resumes only verified live bin
     assert.ok((await storageState(home)).changes > initial.changes)
 
     const beforeOverlap = await storageDigest()
-    assert.throws(() => observedStart(first, home, { mode: 'initialize' }, home))
+    assert.throws(() => observedStart(first, home, { mode: 'new-team' }, home), /workspace overlaps home/)
     assert.deepEqual(trace, ['resolve-home:ok'])
     assert.equal(await storageDigest(), beforeOverlap)
 
@@ -247,21 +247,21 @@ test('v040 rc31 storage bootstraps fresh data and resumes only verified live bin
     let before = await storageDigest()
     assert.throws(() => observedStart(second, home, {
       mode: 'resume', sessionId: 'v040-absent-leader', instanceId,
-    }))
+    }), /host session is not current/)
     assert.deepEqual(trace, ['resolve-home:ok', 'host-session:missing'])
     assert.equal(await storageDigest(), before)
 
     before = await storageDigest()
     assert.throws(() => observedStart(second, home, {
       mode: 'resume', sessionId: leaderId, instanceId: wrongInstanceId,
-    }))
+    }), /instance identity mismatch/)
     assert.deepEqual(trace, ['resolve-home:ok', 'host-session:present'])
     assert.equal(await storageDigest(), before)
 
     before = await storageDigest()
     assert.throws(() => observedStart(second, home, {
       mode: 'resume', sessionId: unboundId, instanceId,
-    }))
+    }), /verified session binding not found/)
     assert.deepEqual(trace, ['resolve-home:ok', 'host-session:present'])
     assert.equal(await storageDigest(), before)
 
