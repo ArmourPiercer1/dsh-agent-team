@@ -2137,6 +2137,7 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
       await live.deliverRootControlNotification({
         rootSessionId: request.rootSessionId,
         requestId: request.requestId,
+        reviewStatusOnly: true,
         text: renderLeaderReviewHoldNotice({
           request,
           holdReason: input.holdReason,
@@ -4028,6 +4029,7 @@ export function createTeamProductionRoot(params: TeamProductionRootParams): Team
               await live.deliverRootControlNotification({
                 rootSessionId: event.rootSessionId,
                 requestId: event.requestId,
+                reviewStatusOnly: true,
                 text: renderLeaderReviewHoldResolvedNotice({ request: record, decision: event.decision }),
               })
             })().catch((error: unknown) => {

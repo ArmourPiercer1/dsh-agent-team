@@ -7,6 +7,10 @@ const OFFICER_SESSION = 'session-child-a6-pr4-officer'
 
 interface WakeBinding {
   boot(): Promise<void>
+  reviewWakeInbox(sessionId: string): {
+    has(wakeId: string): Promise<boolean>
+    remove(wakeId: string): Promise<boolean>
+  }
   deliverReviewWake(input: {
     rootSessionId: string
     targetSessionId: string
@@ -44,7 +48,7 @@ function wakeWorld() {
 }
 
 describe('A6-PR4 review wake live glue', () => {
-  it('steers a running Officer once, without promoting ordinary messages with the same text', async () => {
+  it.each(['drop', 'withdraw'])('keeps a running Officer wake distinct from a relay quoting it on %s', async (end) => {
     const world = await wakeWorld()
     const binding = world.binding as unknown as WakeBinding
     await binding.boot()
@@ -81,11 +85,26 @@ describe('A6-PR4 review wake live glue', () => {
       expect(receipt).toMatchObject({ inboxTarget: 'next-turn', queuedBehindOpenTurn: true })
       expect(world.records.followups).toHaveLength(1)
       expect(world.records.steers).toHaveLength(1)
+      if (end === 'withdraw') {
+        const inbox = binding.reviewWakeInbox(OFFICER_SESSION)
+        const [wakeMessage] = agent.inbox.nextStep
+        Object.assign(agent.inbox, {
+          remove(id: string) {
+            expect(id).toBe((wakeMessage as { id: string }).id)
+            agent.inbox.nextStep.pop()
+            return true
+          },
+        })
+        expect(await inbox.remove(wake.wakeId)).toBe(true)
+        expect(await inbox.has(wake.wakeId)).toBe(false)
+        expect(agent.inbox.nextTurn).toHaveLength(1)
+        return
+      }
       // A later relay must not evict the pending wake from discard tracking.
       world.binding.residency.dropResidency(OFFICER_SESSION)
       expect(world.binding.discardedRelayInputs(OFFICER_SESSION)).toMatchObject([
-        { requestToken: 'ordinary-message', inboxTarget: 'next-turn' },
-        { requestToken: wake.wakeId, inboxTarget: 'next-step' },
+        { requestToken: 'ordinary-message', inboxTarget: 'next-turn', start: 0, removedCount: 1 },
+        { requestToken: wake.wakeId, inboxTarget: 'next-step', start: 0, removedCount: 1 },
       ])
     } finally {
       agent.status = 'idle'

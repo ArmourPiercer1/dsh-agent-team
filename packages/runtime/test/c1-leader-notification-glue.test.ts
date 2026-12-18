@@ -139,6 +139,28 @@ const S = await (async () => {
 })()
 
 describe('deliverRootControlNotification (C1) — the live Leader liveness delivery', () => {
+  it('keeps hold and resolution notices in the next turn while the Leader waits', async () => {
+    const world = await createLiveWorld({ rootSessionId: ROOT })
+    await world.binding.boot()
+    const { agent } = await world.binding.ensureLiveAgent(ROOT)
+    try {
+      agent.status = 'running'
+      for (const kind of ['team-review-hold', 'team-review-hold-resolved']) {
+        await world.binding.deliverRootControlNotification({
+          rootSessionId: ROOT,
+          requestId: RECORD.requestId,
+          reviewStatusOnly: true,
+          text: `[${kind} requestId=${RECORD.requestId}]`,
+        })
+      }
+      expect(agent.inbox.nextTurn).toHaveLength(2)
+      expect(agent.inbox.nextStep).toHaveLength(0)
+    } finally {
+      agent.status = 'idle'
+      await world.binding.close()
+    }
+  })
+
   it('steers a running Leader so wait_agent can return without waiting for turn end', async () => {
     let idleCalls = 0
     const world = await createLiveWorld({

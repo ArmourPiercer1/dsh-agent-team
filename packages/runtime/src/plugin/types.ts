@@ -1513,6 +1513,8 @@ export interface TeamAgentBindings {
    * functional through the pending-list tool + the GUI).
    */
   readonly deliverRootControlNotification?: (input: {
+    /** A hold or its resolution informs the Leader without asking for a decision. */
+    readonly reviewStatusOnly?: boolean
     readonly rootSessionId: string
     readonly requestId: string
     readonly text: string

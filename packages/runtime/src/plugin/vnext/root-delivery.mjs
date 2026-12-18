@@ -65,10 +65,10 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
    * observe-to-idle (a rejection PROPAGATES — the caller owns the
    * at-least-once/dedup contract), then the public persistence seam
    * materializes the durable log so the delivered turn is on disk before
-   * the caller settles. A control notice for a running Leader instead
+   * the caller settles. An approval request for a running Leader instead
    * joins the current turn and returns at inbox acceptance.
    * @param {{rootSessionId: string, text: string}} input
-   * @param {{livenessOnly?: boolean, machineSource?: boolean}} [options]
+   * @param {{livenessOnly?: boolean, machineSource?: boolean, steerIfRunning?: boolean}} [options]
    *   - `livenessOnly: true` marks the LIVENESS-PRESERVED notification
    *     class (the C1 control notification — the consolidated-revision
    *     P2a fix, the explicit final-input-boundary distinction between
@@ -150,7 +150,7 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
     machineInputs.note(sid, message)
     // wait_agent observes next-step input only. The current turn may itself
     // depend on this decision, so never wait for it to finish after steering.
-    if (livenessOnly && handle.agent.status === 'running') {
+    if (options?.steerIfRunning && handle.agent.status === 'running') {
       handle.agent.steer(message)
       return
     }
@@ -343,7 +343,7 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
    * `livenessOnly: true`) — it is delivered even while the root's
    * REQUIRED mcp materialization is failed (the verdict does not gate
    * it), while normal root work on the same path REMAINS gated.
-   * @param {{rootSessionId: string, requestId: string, text: string}} input
+   * @param {{rootSessionId: string, requestId: string, text: string, reviewStatusOnly?: boolean}} input
    * @returns {Promise<void>}
    */
   async function deliverRootControlNotification(input) {
@@ -368,7 +368,9 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
     // gated (no flag on those paths).
     await deliverRootInput(
       { rootSessionId: sid, text },
-      { livenessOnly: true, machineSource: true },
+      // A hold or resolution is informational. Only a request or transfer
+      // requires the Leader to act before the current turn can finish.
+      { livenessOnly: true, machineSource: true, steerIfRunning: input.reviewStatusOnly !== true },
     )
   }
 

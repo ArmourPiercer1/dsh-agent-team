@@ -3912,6 +3912,7 @@ export function createAgentBindings(deps) {
           requestToken: String(attribution.correlation.requestToken),
           recipientInstanceId: String(attribution.intendedForInstanceId),
           deliveryMode: input.deliveryMode !== undefined ? String(input.deliveryMode) : 'unknown',
+          reviewWake: purpose === 'review-wake',
           inboxTarget,
           ...(senderRef !== undefined ? { senderRef } : {}),
           ...(senderSessionId !== undefined ? { senderSessionId } : {}),
@@ -4315,16 +4316,17 @@ export function createAgentBindings(deps) {
         return undefined
       }
     }
-    const pending = async () => {
-      const live = await handle()
-      if (live === undefined) return []
-      return [...live.agent.inbox.nextTurn, ...live.agent.inbox.nextStep]
-    }
-    const matches = (message, wakeId) => {
-      const content = Array.isArray(message?.content) ? message.content : []
-      return content.some(
-        (part) => part?.type === 'text' && typeof part.text === 'string' && part.text.includes(wakeId),
-      )
+    const pendingWake = (inbox, wakeId) => {
+      // A normal relay can quote a wake. Prefer its recorded identity over
+      // text, retaining the marker fallback for restored, untracked inputs.
+      const tracked = new Map(relayInputs.records(sid).map((record) => [record.messageId, record]))
+      const messages = [...inbox.nextStep, ...inbox.nextTurn]
+      const known = messages.find(({ id }) => {
+        const record = tracked.get(id)
+        return record?.reviewWake === true && record.requestToken === wakeId
+      })
+      return known ?? messages.find(({ id, content }) => !tracked.has(id) && Array.isArray(content)
+        && content.some((part) => part?.type === 'text' && typeof part.text === 'string' && part.text.includes(wakeId)))
     }
     return {
       async has(wakeId) {
@@ -4334,8 +4336,7 @@ export function createAgentBindings(deps) {
           // the queued row and retry rather than release + duplicate.
           throw new Error('the native Inbox is unreadable for this session')
         }
-        const messages = [...live.agent.inbox.nextTurn, ...live.agent.inbox.nextStep]
-        return messages.some((message) => matches(message, String(wakeId)))
+        return pendingWake(live.agent.inbox, String(wakeId)) !== undefined
       },
       async remove(wakeId) {
         const live = await handle()
@@ -4345,7 +4346,7 @@ export function createAgentBindings(deps) {
           // caller would mistake for an absent message.
           throw new Error('the native Inbox is unreadable for this session')
         }
-        const message = (await pending()).find((entry) => matches(entry, String(wakeId)))
+        const message = pendingWake(live.agent.inbox, String(wakeId))
         if (message === undefined) return false
         return live.agent.inbox.remove(message.id)
       },
@@ -4445,11 +4446,11 @@ export function createAgentBindings(deps) {
     let receipts
     try {
       const inbox = handle?.agent?.inbox
-      const pending = [
-        ...(Array.isArray(inbox?.nextTurn) ? inbox.nextTurn : []),
-        ...(Array.isArray(inbox?.nextStep) ? inbox.nextStep : []),
+      // DSH clears each queue separately. Positions and counts are local to it.
+      receipts = [
+        ...relayInputs.collectDropped(sid, inbox?.nextTurn),
+        ...relayInputs.collectDropped(sid, inbox?.nextStep),
       ]
-      receipts = relayInputs.collectDropped(sid, pending)
     } catch (error) {
       observations.push(`issue-871: could not read the pending inbox of '${sid}' before the residency drop: ${error instanceof Error ? error.message : String(error)}`)
       return
