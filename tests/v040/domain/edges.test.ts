@@ -62,6 +62,12 @@ test('v040 preserves executable v7 intersections and rejects duplicate ceilings 
     assert.ok(!diagnostic.includes(privateKey), `${label}: canary key leaked`)
   }
 
+  const conflict = fixture()
+  const operation = 'private-marker-token'
+  conflict.teamEnvelope = { allow: [operation], deny: [operation] }
+  assert.throws(() => writeBlueprint(conflict), (error: unknown) =>
+    error instanceof Error && error.message.includes('both allow and deny') && !error.message.includes(operation))
+
   const metadataDocument = fixture()
   metadataDocument.metadata = { ...(metadataDocument.metadata ?? {}), [privateKey]: privateValue }
   const accepted = decodeBlueprint(writeBlueprint(metadataDocument))

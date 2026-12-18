@@ -407,7 +407,7 @@ export function parseEnvelope(value: unknown, path: string): EnvelopeData {
   const denied = new Set(deny);
   for (const operation of allow) {
     if (denied.has(operation)) {
-      invalid(`${path}.allow`, `operation '${operation}' appears in both allow and deny`);
+      invalid(`${path}.allow`, 'the same operation appears in both allow and deny');
     }
   }
   return { allow, deny };
