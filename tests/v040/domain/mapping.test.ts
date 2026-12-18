@@ -3,9 +3,10 @@
 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { parse } from 'yaml'
 import { readFile } from 'node:fs/promises'
 import { newHome } from '../support/home.mjs'
-import { decodeBlueprint, memberPolicy } from '../../../packages/domain/src/index.ts'
+import { decodeBlueprint, memberPolicy, writeBlueprint } from '../../../packages/domain/src/index.ts'
 import { compilePolicy, decide, launchRequirements } from '@dsh-agent-team/policy'
 import type { Capability, Context, Effect, PolicyInput, Rules, ToolKey, Verdict } from '@dsh-agent-team/policy'
 
@@ -104,6 +105,19 @@ test('maps real team blueprints into independently constrained member policies',
   assert.equal(bashLaunch.value.executor, 'terminal')
   assert.deepEqual(bashLaunch.value.read, [{ root: src, except: [] }])
   assert.deepEqual(bashLaunch.value.write, [{ root: out, except: [] }])
+
+  // Both templates explicitly restrict the very same search tool.
+  const pair = parse(source.split('---')[1])
+  const limit = structuredClone(pair.memberIoCeilings[1].toolRestrictions[0])
+  limit.io.read.allow = ['@WORKSPACE@/src/public']
+  pair.memberIoCeilings[0].toolRestrictions.push(limit)
+  const narrowedDoc = decodeBlueprint(writeBlueprint(pair))
+  const limited = memberPolicy(narrowedDoc, 'researcher', researcher, registry, deployment)
+  const other = memberPolicy(narrowedDoc, 'operator', operator, registry, deployment)
+  verdict(snapshot(limited), researcher, grepKey, read(src + '/public'), 'allow')
+  verdict(snapshot(limited), researcher, grepKey, read(src + '/other'), 'deny')
+  verdict(snapshot(other), operator, grepKey, read(src + '/public'), 'deny')
+  assert.equal(compilePolicy(narrowGrep(limited, [src], grepKey)).ok, false)
 
   const narrow = `${src}/selected`
   const bob = context(workspace, 'researcher-bob')

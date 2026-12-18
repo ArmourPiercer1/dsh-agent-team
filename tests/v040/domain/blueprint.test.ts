@@ -10,7 +10,7 @@ import { newHome } from '../support/home.mjs'
 import { decodeBlueprint, writeBlueprint } from '../../../packages/domain/blueprint/src/decode.ts'
 
 type Sample = Readonly<{ file: string; version: number; sha256: string; refusal?: string; contentHash?: string; effectiveBackend?: 'landlock' | 'bwrap' }>
-type Manifest = Readonly<{ samples: readonly Sample[] }>
+type Manifest = Readonly<{ legacyRevision: string; samples: readonly Sample[] }>
 type DocumentFields = Record<string, unknown>
 
 const object = (value: unknown): DocumentFields =>
@@ -45,6 +45,7 @@ test('v040 preserves independent blueprint versions and refuses unsafe grammar',
   const home = await newHome('blueprint')
   const manifestUrl = new URL('./blueprints.json', import.meta.url)
   const manifest = JSON.parse(readFileSync(manifestUrl, 'utf8')) as Manifest
+  assert.equal(manifest.legacyRevision, '6280d6762b8ba4d96e1cb57d7e0bc3cf73e0589f')
   assert.deepEqual(manifest.samples.map(sample => sample.version), [1, 2, 3, 4, 5, 5, 6, 6, 6, 7])
   const decoded = new Map<string, ReturnType<typeof decodeBlueprint>>()
   const refuseSource = (source: string, label: string): string => {
@@ -65,7 +66,7 @@ test('v040 preserves independent blueprint versions and refuses unsafe grammar',
     assert.equal(document.source, source, `${sample.file} source`)
     assert.equal(document.backend, sample.effectiveBackend ?? 'landlock', `${sample.file} backend`)
     if (sample.version <= 6) assert.equal(document.contentHash, sample.contentHash, `${sample.file} hash`)
-    else assert.match(document.contentHash, /^sha256:[0-9a-f]{64}$/)
+    else assert.equal(document.contentHash, 'sha256:bf8cc15e24c3d01bb1c75d2df35c1f451884e06c9296382ecf4f7282ce6fdb75')
     decoded.set(sample.file, document)
   }
   const get = (file: string): ReturnType<typeof decodeBlueprint> => {
@@ -94,7 +95,9 @@ test('v040 preserves independent blueprint versions and refuses unsafe grammar',
   delete unversioned.schemaVersion
   const emitted = writeBlueprint(unversioned)
   assert.match(emitted, /^---\n[\s\S]+\n---\n?$/)
+  assert.equal(createHash('sha256').update(emitted).digest('hex'), 'bed0025bf5034df1efc0ade9b164165db1b6f5c786b312b4d4216898f73cc72e')
   const roundTrip = decodeBlueprint(emitted)
+  assert.equal(roundTrip.contentHash, v7.contentHash)
   assert.equal(roundTrip.version, 7)
   assert.deepEqual(roundTrip.data, { ...unversioned, schemaVersion: 7 })
   assert.ok(frozen(roundTrip))
@@ -109,6 +112,7 @@ test('v040 preserves independent blueprint versions and refuses unsafe grammar',
   refuseSource(edit(v7Source, 'network: { mode: deny, default: deny }', 'network: { mode: deny, default: privateMarker }'), 'nested-io')
   refuseSource(edit(v7Source, 'network: { mode: deny, default: deny }', 'network: { mode: deny, default: deny, targets: [privateMarker] }'), 'target-filter')
   refuseSource(edit(v7Source, 'owner: dsh.subprocess', 'owner: dsh.unknown'), 'unknown-tool')
+  refuseSource(edit(v7Source, 'owner: dsh.subprocess', 'owner: privateMarker'), 'untrusted-owner')
   refuseSource(append(v7Source, 'memberIoCeiling: []'), 'misspelled-field')
   refuseSource(edit(v7Source, 'implementationOrigin: dsh-native', 'implementationOrigin: privateMarker'), 'source-change')
   const widened = clone(v7.data)

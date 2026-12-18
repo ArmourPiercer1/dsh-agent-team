@@ -1,22 +1,13 @@
 import { canonicalPath } from '@dsh-agent-team/policy'
+import { memberPermissions, resolvePath } from './permissions.ts'
 import type { Action, Capability, Context, PathRule, PolicyInput, Rules, ToolPolicy, Verdict } from '@dsh-agent-team/policy'
 import type { Blueprint } from './decode.ts'
 import { identifier, invalid, list, oneOf, record, text } from './fields.ts'
 import type { Obj } from './fields.ts'
 
-const ROOT = '@WORKSPACE@'
 type MutableRules = { -readonly [Key in keyof Rules]?: Rules[Key] }
 type Narrow = Readonly<{ owner: string; name: string; rules: Rules }>
 
-function resolvePath(value: unknown, path: string, workspace: string): string {
-  const raw = text(value, path)
-  let input = raw
-  if (raw === ROOT) input = workspace
-  else if (raw.startsWith(ROOT + '/')) input = (workspace === '/' ? '' : workspace) + raw.slice(ROOT.length)
-  try { return canonicalPath(input, workspace) } catch (error) {
-    invalid(path, error instanceof Error ? error.message : 'invalid path')
-  }
-}
 function pathList(value: unknown, path: string, workspace: string): string[] {
   const paths = list(value, path).map((item, index) => resolvePath(item, `${path}[${index}]`, workspace))
   if (new Set(paths).size !== paths.length) invalid(path, 'duplicate path', 'BLUEPRINT_DUPLICATE_VALUE')
@@ -63,16 +54,7 @@ function memberDenies(member: Obj, capability: Capability): boolean {
     const names: readonly unknown[] = blocked
     if (names.includes(capability.key.name)) return true
   }
-  const permissions = caps['permissions']
-  if (!isRecord(permissions)) return false
-  const deny = permissions['deny']
-  if (!Array.isArray(deny)) return false
-  const rules: readonly unknown[] = deny
-  return rules.some(rule => {
-    if (!isRecord(rule) || rule['tool'] !== capability.key.name) return false
-    const resource = rule['resource']
-    return isRecord(resource) && resource['kind'] === 'any'
-  })
+  return false
 }
 function asked(rule: PathRule | undefined, path: string): PathRule {
   if (rule === undefined) invalid(path, 'authorization ask cannot be represented for this effect')
@@ -135,9 +117,10 @@ export function memberPolicy(
     const registered = registry.filter(cap => cap.key.owner === owner && cap.key.name === name && cap.key.source === source)
     const capability = registered[0]
     if (registered.length !== 1 || capability === undefined) invalid(`${path}.name`,
-      `binding '${source}:${owner}/${name}' requires exactly one capability; found ${registered.length}`, registered.length > 1 ? 'AMBIGUOUS_TOOL_BINDING' : 'UNKNOWN_TOOL_BINDING')
+      `binding requires exactly one capability (found ${registered.length})`, registered.length > 1 ? 'AMBIGUOUS_TOOL_BINDING' : 'UNKNOWN_TOOL_BINDING')
     if (expectedBoundary(capability.executor) !== boundary) invalid(`${path}.execution.executionBoundary`, `executor '${capability.executor}' does not match declared boundary '${boundary}'`, 'EXECUTION_BOUNDARY_MISMATCH')
     if (authorization === 'deny' || memberDenies(member, capability)) continue
+    const permissions = memberPermissions(member, capability, workspace)
     const bound = ioRules(binding['io'], `${path}.io`, workspace)
     const base = applicable(bound, capability.effects), capCeiling = applicable(ceiling, capability.effects)
     const narrowed = restrictions.filter(rule => rule.owner === owner && rule.name === name)
@@ -157,7 +140,9 @@ export function memberPolicy(
     tools.push({
       key: { source, owner, name },
       hard: [{ source: 'deployment', rules: applicable(deployment, capability.effects) }, { source: 'tool-binding', rules: base },
-        { source: 'member-ceiling', rules: capCeiling }],
+        { source: 'member-ceiling', rules: capCeiling },
+        ...(narrow ? [{source: 'tool-restriction', rules: applicable(narrow.rules, capability.effects)}] : []),
+        ...(permissions ? [{source: 'member-permissions', rules: permissions}] : [])],
       template,
     })
   }

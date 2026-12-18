@@ -174,7 +174,6 @@ function parseCeilingRestrictions(
   const restrictionsPath = `${basePath}.toolRestrictions`
   const rawItems = list(rawRestrictions, restrictionsPath)
   const ceilingIo = requireIo(ceiling['io'], `${basePath}.io`)
-  const templateId = typeof ceiling['templateId'] === 'string' ? ceiling['templateId'] : `#${String(ceilingIndex)}`
   const seen = new Set<string>()
   const result: NormalizedRestriction[] = []
 
@@ -188,7 +187,7 @@ function parseCeilingRestrictions(
     if (seen.has(key)) {
       invalid(
         itemPath,
-        `duplicate tool restriction for '${owner}/${name}' under template '${templateId}'; owner/name keys must be unique within one template`,
+        `duplicate tool restriction for; owner/name keys must be unique within one template`,
         'DUPLICATE_TOOL_RESTRICTION',
       )
     }
@@ -198,20 +197,20 @@ function parseCeilingRestrictions(
     if (matches === undefined || matches.length === 0) {
       invalid(
         `${itemPath}.name`,
-        `tool restriction '${owner}/${name}' does not match a declared toolBindings owner/name pair; v7 restrictions cannot introduce tools or change ownership`,
+        `tool restriction does not match a declared toolBindings owner/name pair; v7 restrictions cannot introduce tools or change ownership`,
         'UNKNOWN_TOOL_BINDING',
       )
     }
     if (matches.length > 1) {
       invalid(
         `${itemPath}.name`,
-        `tool restriction '${owner}/${name}' matches more than one declared toolBindings entry; the binding source/ownership is ambiguous`,
+        `tool restriction matches more than one declared toolBindings entry; the binding source/ownership is ambiguous`,
         'AMBIGUOUS_TOOL_BINDING',
       )
     }
     const binding = matches[0]
     if (binding === undefined) {
-      invalid(`${itemPath}.name`, `tool restriction '${owner}/${name}' has no usable tool binding`, 'UNKNOWN_TOOL_BINDING')
+      invalid(`${itemPath}.name`, `tool restriction has no usable tool binding`, 'UNKNOWN_TOOL_BINDING')
     }
 
     const io = ioBlock(item['io'], `${itemPath}.io`)
@@ -221,7 +220,7 @@ function parseCeilingRestrictions(
       ceilingIo,
       `${itemPath}.io`,
       `${basePath}.io`,
-      `memberIoCeilings limit for template '${templateId}'`,
+      `memberIoCeilings limit`,
       'RESTRICTION_EXCEEDS_MEMBER_CEILING',
     )
 
@@ -232,7 +231,7 @@ function parseCeilingRestrictions(
       bindingIo,
       `${itemPath}.io`,
       bindingIoPath,
-      `declared tool binding '${owner}/${name}'`,
+      `declared tool binding`,
       'RESTRICTION_EXCEEDS_TOOL_BINDING',
     )
 
