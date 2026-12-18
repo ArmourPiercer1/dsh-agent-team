@@ -115,6 +115,13 @@ test('an undeclared local import fails before graph traversal', () => {
 test('the shared entrypoint cannot disappear unnoticed', () => {
   const read = file => readFileSync(file, 'utf8')
   assert.doesNotThrow(() => verifyEntrypoints(read))
+  for (const target of ['packages/execution/package.json', 'packages/dsh-adapter/package.json', 'packages/policy/package.json', 'packages/storage/package.json',
+    'packages/domain/package.json', 'packages/session-guard/package.json', 'package.json']) {
+    const manifest = JSON.parse(read(target))
+    manifest.exports['./web'] = './src/web.ts'
+    assert.throws(() => verifyEntrypoints(file => file === target ? JSON.stringify(manifest) : read(file)),
+      /unexpected public entry/, target + ' must reject extra subpaths')
+  }
   assert.throws(() => verifyEntrypoints(file =>
     file === 'packages/policy/package.json' ? '{}' : read(file)), /unexpected public entry/)
 })

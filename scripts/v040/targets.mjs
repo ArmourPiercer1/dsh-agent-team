@@ -272,13 +272,15 @@ export const units = [
 ]
 
 export function verifyEntrypoints(read) {
-  for (const [file, allowed] of [
-    ['package.json', ['./dist/index.mjs']],
-    ['packages/session-guard/package.json', ['./dist/index.mjs']],
-    ...['storage', 'domain', 'policy'].map(id => ['packages/' + id + '/package.json', ['./src/index.ts']]),
-    ['packages/execution/package.json', ['./src/session.ts']],
-    ['packages/dsh-adapter/package.json', ['./src/preset.ts']],
+  for (const [file, entry] of [
+    ['package.json', './dist/index.mjs'],
+    ['packages/session-guard/package.json', './dist/index.mjs'],
+    ...['storage', 'domain', 'policy'].map(id => ['packages/' + id + '/package.json', './src/index.ts']),
+    ['packages/execution/package.json', './src/session.ts'],
+    ['packages/dsh-adapter/package.json', './src/preset.ts'],
   ]) {
-    assert(allowed.includes(JSON.parse(read(file)).exports?.['.']), 'unexpected public entry ' + file)
+    const shipped = file === 'package.json' || file === 'packages/session-guard/package.json'
+    const expected = shipped ? { '.': entry, './package.json': './package.json' } : { '.': entry }
+    assert.deepEqual(JSON.parse(read(file)).exports, expected, 'unexpected public entry ' + file)
   }
 }
