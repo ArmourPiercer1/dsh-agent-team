@@ -4,19 +4,19 @@ import { lstatSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Backend } from '@dsh-agent-team/policy'
-import { fixture } from './fixture.ts'
+import { type NamespaceProvider, fixture } from './fixture.ts'
 
-export async function verifyIdentity(backend: Backend): Promise<void> {
-  const fx = await fixture(backend)
+export async function verifyIdentity(backend: Backend, provider: NamespaceProvider = 'bwrap'): Promise<void> {
+  const fx = await fixture(backend, provider)
   const marker = 'v040-replacement-marker'
   const plan = fx.plan('grep', ['-E', `managed-readable|${marker}`, fx.source], { read: [fx.data] })
   assert.equal(plan.mode, 'run')
 
   const exact = async (command: Readonly<{ bin: string; args: readonly string[] }>) => {
-    const expectedBin = backend === 'landlock' ? '/usr/bin/unshare' : '/usr/bin/bwrap'
+    const expectedBin = provider === 'unshare' ? '/usr/bin/unshare' : '/usr/bin/bwrap'
     assert.equal(command.bin, expectedBin)
     const args = [...command.args]
-    const namespace = backend === 'landlock'
+    const namespace = provider === 'unshare'
       ? ['--user', '--map-current-user', '--pid', '--net', '--fork', '--kill-child=KILL']
       : ['--unshare-user', '--unshare-pid', '--as-pid-1', '--die-with-parent', '--unshare-net']
     assert.deepEqual(args.slice(0, namespace.length), namespace)

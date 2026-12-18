@@ -7,7 +7,8 @@ import { mkdir, readFile, rename, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { verifyFilter } from './seccomp.ts'
 import { verifyIdentity } from './identity.ts'
-import { fixture, type Fixture } from './fixture.ts'
+import { verifyWriteOnly } from './write-only.ts'
+import { fixture, probe, type Fixture } from './fixture.ts'
 import { runProcess, spawnSandbox, type Done } from '../../../packages/execution/src/process.ts'
 
 type SandboxPlan = ReturnType<Fixture['plan']>
@@ -87,9 +88,33 @@ async function assertFailClosed(sandbox: Fixture): Promise<void> {
 }
 
 test('Linux Landlock enforces grep and bash boundaries', async () => {
-  await verifyFilter('landlock')
-  await verifyIdentity('landlock')
-  const sandbox = await fixture('landlock')
+  // Positive controls are mandatory for every runner. Exercise Landlock on an
+  // explicitly pinned PID provider, including write-only on a writable bind.
+  await verifyWriteOnly()
+  await checkLandlock(await fixture('landlock', 'bwrap'))
+
+  // Standalone user namespaces are a distinct deployment capability. If
+  // denied by the host, a direct launch must fail, without trying bwrap.
+  const support = probe()
+  const direct = await fixture('landlock', 'unshare')
+  if (support.supported) {
+    await checkLandlock(direct)
+  } else {
+    assert.equal(support.status, 1)
+    assert.match(support.message, /Operation not permitted|Permission denied/)
+    const plan = direct.plan('grep', ['managed-readable', direct.source], { read: [direct.data] })
+    assert.equal(plan.command.bin, '/usr/bin/unshare')
+    const child = spawnSandbox(plan)
+    await assert.rejects(child.ready)
+    const done = await child.completed
+    assert.notEqual(done.kind, 'exit')
+    assert.equal(done.output, '')
+  }
+})
+
+async function checkLandlock(sandbox: Fixture): Promise<void> {
+  await verifyFilter('landlock', sandbox.namespaceProvider)
+  await verifyIdentity('landlock', sandbox.namespaceProvider)
   const hidden = join(sandbox.data, 'hidden')
   await mkdir(hidden)
   await writeFile(join(hidden, 'note.txt'), 'hidden-marker\n')
@@ -129,7 +154,7 @@ test('Linux Landlock enforces grep and bash boundaries', async () => {
   assert.equal(await readFile(sandbox.secret, 'utf8'), 'private-config\n')
 
   await assertFailClosed(sandbox)
-})
+}
 
 test('Linux bwrap hides secrets and preserves fresh allowed paths', async () => {
   await verifyFilter('bwrap')

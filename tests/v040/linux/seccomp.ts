@@ -7,7 +7,7 @@ import {
 } from '@dsh-agent-team/policy'
 import { planLaunch } from '../../../packages/execution/src/sandbox/plan.ts'
 import { runProcess } from '../../../packages/execution/src/process.ts'
-import { fixture, runtime } from './fixture.ts'
+import { type NamespaceProvider, fixture, runtime } from './fixture.ts'
 
 const probeSource = `#include <errno.h>
 #include <sched.h>
@@ -30,8 +30,8 @@ int main(int argc, char **argv) {
 }
 `
 
-export async function verifyFilter(backend: Backend): Promise<void> {
-  const fx = await fixture(backend)
+export async function verifyFilter(backend: Backend, provider: NamespaceProvider = 'bwrap'): Promise<void> {
+  const fx = await fixture(backend, provider)
   const home = dirname(fx.workspace)
   const env: NodeJS.ProcessEnv = { PATH: '/usr/bin:/bin', LANG: 'C', LC_ALL: 'C', HOME: home, TMPDIR: home }
   const compileSource = join(home, 'seccomp-probe.c')
@@ -78,17 +78,19 @@ export async function verifyFilter(backend: Backend): Promise<void> {
   if (!compiled.ok) throw new Error(compiled.reason)
   const launched = launchRequirements(compiled.value, { context, key })
   if (!launched.ok) throw new Error(launched.reason)
-  const plan = planLaunch({
-    requirements: launched.value, helper, helperSha256, program: probe,
+  const spec = {
+    requirements: launched.value, namespaceProvider: provider, helper, helperSha256, program: probe,
     cwd: fx.workspace, args: [], executables: [probe, loader], protectedRoots: [fx.protectedRoot],
-  })
+  } as const
+  if (backend === 'bwrap') assert.throws(() => planLaunch({ ...spec, namespaceProvider: 'unshare' }))
+  const plan = planLaunch(spec)
 
-  const namespace = backend === 'landlock'
+  const namespace = provider === 'unshare'
     ? ['--user', '--map-current-user', '--pid', '--net', '--fork']
     : ['--unshare-user', '--unshare-pid', '--as-pid-1', '--die-with-parent', '--unshare-net']
   assert.deepEqual(plan.command.args.slice(0, namespace.length), namespace)
   const netFlags = plan.command.args.filter(arg => /^--(?:unshare-)?net(?:=|$)/.test(arg))
-  assert.deepEqual(netFlags, [backend === 'landlock' ? '--net' : '--unshare-net'])
+  assert.deepEqual(netFlags, [provider === 'unshare' ? '--net' : '--unshare-net'])
 
   const result = await runProcess(plan)
   assert.equal(result.kind, 'exit')
