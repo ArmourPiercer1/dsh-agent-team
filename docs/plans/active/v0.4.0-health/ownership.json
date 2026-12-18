@@ -1,0 +1,412 @@
+[
+  {
+    "node": "R0.1",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/cases/",
+      "tests/v040/baseline/",
+      "tests/v040/fixtures/",
+      "tests/v040/support/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R0.1.json"
+  },
+  {
+    "node": "R0.2",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/probes/preset.mjs",
+      "tests/v040/probes/surfaces.mjs"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R0.2.json"
+  },
+  {
+    "node": "R0.3",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/probes/config-root.mjs",
+      "tests/v040/probes/model-route.mjs",
+      "tests/v040/probes/web.mjs"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R0.3.json"
+  },
+  {
+    "node": "R1.1",
+    "asOf": "2026-12-18",
+    "paths": [
+      "scripts/v040/",
+      "tests/v040/infra/",
+      "package.json",
+      "pnpm-workspace.yaml",
+      "pnpm-lock.yaml",
+      ".github/workflows/v040-check.yml",
+      "dev/engineering/v040/required-identity.json",
+      "packages/execution/package.json",
+      "packages/policy/package.json",
+      "packages/dsh-adapter/package.json"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R1.1.json"
+  },
+  {
+    "node": "R1.2",
+    "asOf": "2026-12-18",
+    "paths": [
+      "scripts/v040/build.mjs",
+      "tests/v040/packaging/",
+      "package.json",
+      "pnpm-workspace.yaml",
+      "pnpm-lock.yaml",
+      "packages/session-guard/package.json",
+      "packages/session-guard/src/index.ts",
+      "packages/runtime/src/composition/team.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R1.2.json"
+  },
+  {
+    "node": "R2.1",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/policy/",
+      "packages/domain/blueprint/src/path-rules.ts",
+      "packages/runtime/member-io-policy/src/path-rules.ts",
+      "tests/v040/policy/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R2.1.json"
+  },
+  {
+    "node": "R4.1首",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/domain/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.1首.json"
+  },
+  {
+    "node": "B",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/execution/src/fs.ts",
+      "packages/execution/src/session.ts",
+      "tests/v040/execution/files.test.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/B.json"
+  },
+  {
+    "node": "R4.0首",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/storage/",
+      "tests/v040/storage/identity.test.ts",
+      "packages/runtime/src/composition/start-storage.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.0首.json"
+  },
+  {
+    "node": "I",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/storage/bootstrap.test.mjs"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/I.json"
+  },
+  {
+    "node": "R4.0",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/storage/",
+      "tests/v040/storage/transaction.test.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.0.json"
+  },
+  {
+    "node": "R3.1",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/session-guard/src/config.ts",
+      "packages/session-guard/src/trust.ts",
+      "packages/session-guard/src/preview.ts",
+      "tests/v040/guard/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R3.1.json"
+  },
+  {
+    "node": "R4.1",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/domain/",
+      "tests/v040/domain/",
+      "packages/runtime/control/service.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.1.json"
+  },
+  {
+    "node": "A",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/dsh-adapter/src/preset.ts",
+      "packages/dsh-adapter/src/tools.ts",
+      "packages/dsh-adapter/src/services.ts",
+      "packages/dsh-adapter/src/dispose.ts",
+      "packages/session-guard/src/index.ts",
+      "packages/runtime/src/composition/team.ts",
+      "tests/v040/ordinary/preset.test.mjs"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/A.json"
+  },
+  {
+    "node": "C",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/execution/src/sandbox/",
+      "packages/execution/src/process.ts",
+      "packages/execution/src/terminal.ts",
+      "tests/v040/linux/",
+      "packages/runtime/sandbox-provider/launcher/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/C.json"
+  },
+  {
+    "node": "G",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/execution/src/web.ts",
+      "tests/v040/execution/web.test.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/G.json"
+  },
+  {
+    "node": "R2.2",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/execution/src/fs.ts",
+      "packages/execution/src/web.ts",
+      "packages/execution/src/session.ts",
+      "packages/execution/src/invocation.ts",
+      "tests/v040/execution/",
+      "packages/runtime/team-services/src/web.ts",
+      "packages/runtime/team-services/src/tool-execution.ts",
+      "packages/runtime/lifecycle/quiesce.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R2.2.json"
+  },
+  {
+    "node": "R2.3",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/execution/src/sandbox/",
+      "packages/execution/src/process.ts",
+      "packages/execution/src/terminal.ts",
+      "packages/execution/src/one-shot.ts",
+      "tests/v040/linux/",
+      "packages/runtime/sandbox-provider/launcher/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R2.3.json"
+  },
+  {
+    "node": "R3.2",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/session-guard/src/index.ts",
+      "packages/dsh-adapter/src/preset.ts",
+      "packages/dsh-adapter/src/tools.ts",
+      "packages/dsh-adapter/src/services.ts",
+      "packages/dsh-adapter/src/dispose.ts",
+      "tests/v040/ordinary/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R3.2.json"
+  },
+  {
+    "node": "R4.2首",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/runtime/src/application/permissions.ts",
+      "tests/v040/governance/revision.test.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.2首.json"
+  },
+  {
+    "node": "R4.3首",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/runtime/src/application/approval.ts",
+      "packages/runtime/src/application/execution-result.ts",
+      "tests/v040/control/crash.test.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.3首.json"
+  },
+  {
+    "node": "D",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/governance/revoke.test.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/D.json"
+  },
+  {
+    "node": "E",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/control/claim.test.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/E.json"
+  },
+  {
+    "node": "R4.2",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/runtime/src/application/permissions.ts",
+      "tests/v040/governance/",
+      "packages/runtime/governance/permission-mutation.ts",
+      "@old-plugin/overlay-decision.mjs",
+      "packages/runtime/team-services/src/product-assembly.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.2.json"
+  },
+  {
+    "node": "R4.3",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/runtime/src/application/approval.ts",
+      "packages/runtime/src/application/execution-result.ts",
+      "packages/runtime/src/application/approval-queries.ts",
+      "tests/v040/control/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.3.json"
+  },
+  {
+    "node": "R4.4",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/runtime/src/application/work.ts",
+      "packages/runtime/src/application/messages.ts",
+      "packages/runtime/src/application/work-queries.ts",
+      "packages/runtime/src/application/work-recovery.ts",
+      "@old-plugin/agent-bindings.mjs",
+      "@old-plugin/root.ts",
+      "tests/v040/collaboration/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R4.4.json"
+  },
+  {
+    "node": "R5.1",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/runtime/src/plugin/host.ts",
+      "@old-plugin/agent-bindings.mjs",
+      "@old-plugin/root.ts",
+      "packages/runtime/src/composition/",
+      "packages/dsh-adapter/src/models.ts",
+      "tests/v040/host/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R5.1.json"
+  },
+  {
+    "node": "H",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/team/wait.test.mjs",
+      "packages/tools/src/tools.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/H.json"
+  },
+  {
+    "node": "R5.2首",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/tools/src/tools.ts",
+      "tests/v040/team/action.test.mjs"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R5.2首.json"
+  },
+  {
+    "node": "R5.3首",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/client/src/ui/TeamInterventions.tsx",
+      "tests/v040/browser/card.spec.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R5.3首.json"
+  },
+  {
+    "node": "F",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/browser/linked.spec.ts"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/F.json"
+  },
+  {
+    "node": "R5.2",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/tools/",
+      "packages/remote/",
+      "packages/runtime/src/plugin/s6-remote.ts",
+      "@old-plugin/agent-bindings.mjs",
+      "@old-plugin/root.ts",
+      "tests/v040/team/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R5.2.json"
+  },
+  {
+    "node": "R5.3",
+    "asOf": "2026-12-18",
+    "paths": [
+      "packages/client/",
+      "tests/v040/browser/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R5.3.json"
+  },
+  {
+    "node": "R5.4",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/packaging/coinstall.test.mjs"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R5.4.json"
+  },
+  {
+    "node": "R6.1",
+    "asOf": "2026-12-18",
+    "paths": [
+      "scripts/v040/doctor.mjs",
+      "tests/v040/journeys/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R6.1.json"
+  },
+  {
+    "node": "R6.2",
+    "asOf": "2026-12-18",
+    "paths": [
+      "scripts/v040/build.mjs",
+      "scripts/place-dist-glue.mjs",
+      "README.md",
+      "AGENTS.md",
+      "docs/",
+      "tests/v040/maintainability/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R6.2.json"
+  },
+  {
+    "node": "R7.1",
+    "asOf": "2026-12-18",
+    "paths": [
+      "tests/v040/isolation/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.1.json"
+  },
+  {
+    "node": "R7.2",
+    "asOf": "2026-12-18",
+    "paths": [
+      "package.json",
+      "pnpm-lock.yaml",
+      ".github/workflows/",
+      "dev/engineering/",
+      "docs/",
+      "AGENTS.md",
+      "README.md",
+      "scripts/v040/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.2.json"
+  }
+]

@@ -44,7 +44,7 @@ Service 侧所在的层是**进程内的 Provider 替换**，不是网络服务�
 
 第三个职责是可解释性。每次咨询落一条 `a5sf-guard-consult/1` 事实（`packages/runtime/team-services/src/guard-observability.ts:46`），拒绝码再被映射回它所属的 lane：`IO_POLICY_UNSUPPORTED`、`IO_ASK_REQUIRES_APPROVAL`、`IO_ASK_RECEIPT_REFUSED` 归到 `ask`，其余归到 `deny`（`packages/runtime/team-services/src/guard-observability.ts:273`）。这条映射让"调用被批准但 I/O 被拒绝"能给出可读的同源决策链，而不是一个孤立的错误串。
 
-该层还覆盖 fs 之外的两个面。web 面与 terminals 面同样以 isolate 装配，一次装一个（`packages/runtime/team-services/src/install.ts:499-527`）；web 面持有的是 egress 绑定，不持有远端行为，因此它只能拒绝"这个目的地/这个请求形状不允许"，不能声称远端实际做了什么（`packages/runtime/team-services/src/types.ts:27-118` 的 `WEB_*` 与 `NETWORK_PROOF_FACE_MISMATCH`）。
+该层还覆盖 fs 之外的两个面。web 面与 terminals 面同样以 isolate 装配，一次装一个（`packages/runtime/team-services/src/install.ts:499-527`）；web 面持有的是 egress 绑定，不持有远端行为，因此它只能拒绝"这个目的地/这个请求形状不允许"，不能声称远端实际做了什么（`packages/runtime/team-services/src/types.ts:27-118` 的 `WEB_*` 与 `NETWORK_PROOF_FACE_MISMATCH`）。前述 Web 目标检查仅适用于维护线。重构线按 T15 #6 在实际服务委托前核对具体工具和通断，进程网络仍是另一项能力。
 
 本层的拒绝面按类别可以列成五项，各有自己的类型：
 
@@ -188,7 +188,7 @@ OS 侧的落点是执行 profile。`compileSandboxPolicy(effective, backend)` �
 
 第四条后果是网络目的地址过滤仍不受支持。禁网由网络命名空间执行，无法核验时拒绝启动。
 
-【实现空白】上一条意味着"网络目的地作为可执行约束"在两条路径上都没有实现：OS 侧只有 `network.access === 'deny'` 时产出 `networkProfile: 'deny'`（`packages/runtime/team-sandbox/src/profile.ts:93`），Service 侧把工具网络一律视为 `'unsupported'`（`packages/runtime/member-io-policy/src/compile.ts:190-192`、`:281`）。
+【实现空白】上一条意味着"网络目的地作为可执行约束"在两条路径上都没有实现：OS 侧只有 `network.access === 'deny'` 时产出 `networkProfile: 'deny'`（`packages/runtime/team-sandbox/src/profile.ts:93`），Service 侧把工具网络一律视为 `'unsupported'`（`packages/runtime/member-io-policy/src/compile.ts:190-192`、`:281`）。本段旧 Web 面的限制不用于重构线的逐工具开关，见 31 §3。
 
 第五条后果是审批系统只有一个。过渡计划明确 Alpha.4 的工具 allow/ask/deny、ApprovalCase、单次 Grant、Control/Authority Envelope、Guard 保留为调用准入与授权治理来源；单次批准不扩大 Member/Tool I/O 硬上界；合法硬上界变更须明确的策略变更与代际更新；不新建第二审批系统（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:22-27`）。执行面因此没有自己的授权库，也不存在"执行面的批准"这种第二权威。
 

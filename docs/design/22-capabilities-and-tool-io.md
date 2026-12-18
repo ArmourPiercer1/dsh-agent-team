@@ -114,7 +114,7 @@ MCP 的物化是**逐服务器求交**：一个服务器被挂载，当且仅当
 
 DSH 0.3.0-rc.1 允许在工具就绪前施加禁表。成员启动和恢复时都会重新施加完整禁表。若宿主拒绝安装限制，成员不能带着缺失的限制启动。旧版宿主仍按 #823 的办法记录过期名字并跳过该项（`packages/runtime/src/plugin/vnext/agent-bindings.mjs:2101-2142`）。
 
-`web_search` 与 `web_fetch` 可以分别禁用。允许的工具仍受逐工具网络权限和成员 Web 服务约束。缺少受控服务或模块时，拒绝相关调用，其他工具继续工作。禁用 Web 不改变 MCP 策略，也不等于禁止所有联网途径。动态名称校验不启用计划模式或子代理（`packages/runtime/src/plugin/vnext/admission.ts:87-88`、`packages/runtime/team-services/src/mount.ts:789-829`、`packages/runtime/src/plugin/vnext/realm-lane.mjs:532-552`）。
+`web_search` 与 `web_fetch` 可以分别从可用工具清单移除。维护线已挂载的两项仍共用网络开关，见本篇第 403 行。重构线由 T15 #6 改为各自核验服务调用。缺少受控服务或模块时，拒绝相关调用，其他工具继续工作。禁用 Web 不改变 MCP 策略，也不等于禁止所有联网途径。动态名称校验不启用计划模式或子代理（`packages/runtime/src/plugin/vnext/admission.ts:87-88`、`packages/runtime/team-services/src/mount.ts:789-829`、`packages/runtime/src/plugin/vnext/realm-lane.mjs:532-552`）。
 
 ### 3.4 名字是精确名，不做清洗
 
@@ -400,7 +400,7 @@ durable 权威用既有账本新增一个 fact family `artifact-read-granted`，
 本轮是把历史文档里**已在计划/评审/契约中裁决、但设计集无落点或陈述相反**的产品级条目按同一格式补入。每条仍是三件套；被判为误报或已被更晚证据取代的候选已剔除，不在此列。
 - **可分发集合必须是可治理集合的子集**。**当前裁决**：对每一个 Team Agent，`T_dispatchable(scope) ⊆ T_governed(scope)`；判定「哪些工具受治理」时**不得**把 `tools.schemas()` 的模型可见集合当作全部执行面——preset 继承行、Team 自有工具、scoped 注册、动态 MCP 与 PTC 内层调用都属可分发面，只有全部被可信绑定或被显式 `deny` 覆盖才算治理完成（**明确 `deny` 也算受治理**），发生覆盖漂移时必须阻断受影响的调用而不是放行。**出处/依据**：`docs/plans/memo/alpha5-tool-io-governance/ADR-alpha5-tool-io-governance.md:70`（2026-10-16 V2 §8.1）、`docs/plans/memo/alpha5-tool-io-governance/architecture.md:181`、`docs/plans/memo/alpha5-tool-io-governance/post-poc-technical-design.md:31`；反例登记见 `docs/plans/memo/alpha5-tool-io-governance/S0-SELECTION-MATRIX.md:81`（「未适配旁路（T_dispatchable ⊋ T_governed 缺口立即可用）」）。**被取代版本**：无——设计集此前只有 `docs/design/24-blueprint-permission-computation.md:503` 的「模型可见面每个工具都要有 authority owner」，没有「可分发面 ⊋ 模型可见面」这一层。
 
-- **抓取与搜索共用一条编译车道，「放抓取禁搜索」在结构上不可表达**。**当前裁决**：Web 面的抓取与检索**共用**一条编译车道与**同一个** guard 实例，因此「允许 fetch、拒绝 search」这种逐工具区分**不是实现缺口，而是产品结构上不可表达**；对外不得把它登记成待排期需求。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:204-206`（明写「产品陈述，非测试缺口」）。**被取代版本**：无——`docs/design/04-decision-register.md:171` 只登记网络访问是单一布尔、`docs/design/30-host-seams.md:164` 只说该车道加载两个 provider 包，两处都没有说二者被编译进同一条车道、因而无法逐工具区分。
+- **抓取与搜索共用一条编译车道，「放抓取禁搜索」在结构上不可表达**。**仅维护线，重构线由 T15 #6 取代**：Web 面的抓取与检索**共用**一条编译车道与**同一个** guard 实例，因此「允许 fetch、拒绝 search」这种逐工具区分**不是实现缺口，而是产品结构上不可表达**；对外不得把它登记成待排期需求。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/TOOL-ACCEPTANCE-MATRIX.md:204-206`（明写「产品陈述，非测试缺口」）。**被取代版本**：无——`docs/design/04-decision-register.md:173` 只登记网络访问是单一布尔、`docs/design/30-host-seams.md:164` 只说该车道加载两个 provider 包，两处都没有说二者被编译进同一条车道、因而无法逐工具区分。
 
 - **受治 Member 的原生影子失效后，「定义重新可见」不等于安全**。**当前裁决**：影子失效后必须先**拒绝该 Member 的受治工具执行准入**，再异步销毁执行纤维；「预设定义重新可见但零新事实」**不等于**安全（无陈旧影子 ≠ 无未受限执行）；执行资格只有在**完整重新装配并通过核验之后**才恢复。**出处/依据**：`docs/plans/active/alpha5-sandbox-first/ALPHA5-SANDBOX-BACKLOG.md:27`（同族不变式 `A5-FALLBACK-01`）。**被取代版本**：`docs/design/27-execution-plane.md:25`、`:187` 已经把「声称受限的路径在不可验证时失败关闭」写成通则，但只枚举了 Member / 调用 / 策略代际 / 绑定 / Provider 不可验证与后端不可用这几种情形，**没有**这条失效窗口的顺序与恢复条件——本条是把它收窄到影子失效这一格，不是另立一条不变量。
 

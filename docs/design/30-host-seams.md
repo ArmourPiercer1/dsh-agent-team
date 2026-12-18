@@ -215,7 +215,7 @@ A 档的清单就是 `host.ts:1219` 的五个服务，加上 §1.3 的四个事�
 18. **任务管理** — 依赖 `jobs`（`host.ts:2796`）；退化：桥按调用返回有类型拒绝，不是启动失败（`:2791-2795`）。
 19. **目标收回** — 依赖 `goals`（`host.ts:2804`）；退化：没有该服务即保持 pre-PD-29 行为（`:2797-2803`）。
 20. **成员 RPC** — 依赖 `connection.rpc.handle`（`s6-remote.ts:5294`）；退化：`connection` 未出现时轮询等待，出现畸形时记 `failed`（`host.ts:1907-1924`）。
-21. **web 面** — 依赖组成行提供的 `teamA5sfWebTransport`（`cordis.patch.yml:58-62`）；退化：不挂该行即回到 pre-PD-30 的"有沙箱、无 web 面"（`:67-68`）。
+21. **web 面** — 依赖组成行提供的 `teamA5sfWebTransport`（`cordis.patch.yml:58-62`）；退化：不挂该行即回到 pre-PD-30 的"有沙箱、无 web 面"（`:67-68`）。该组合仅属维护线。重构线的原生工具按 T15 #6 核实调用所属会话的公开服务，不能以共享传输实例替代工具身份。
 22. **持久终端** — 依赖祖先作用域的 `terminals`（`cordis.patch.yml:230-233`）；退化：预设注册被拒 `agent-preset/invalid … 'waiting for terminals'`（`:233-234`）。
 
 这 22 行里，除第 16、17（缺面）与第 22（部署前提）外，其余十九行缺的都是**可选性**：要么放进硬 inject 让行停车，要么按调用降级。第 22 行是第三种：面在、但部署没提供，于是预设注册在绑定期就被拒。
@@ -379,7 +379,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 | PD-24 deliverables | 受限 `fs` 不能被交给预设级行 | 先移除 `present`，PD-26 再以路由读恢复 | `cordis.patch.yml:265-278` |
 | PD-30 web 面 | 无（用宿主 provider 包名组成） | 组成解决，不构成 blocker | `cordis.patch.yml:58-70` |
 
-三个案例的对比正是判据的用法：PD-23/24 是"缺公开面"，PD-30 是"缺的只是组成选择"。PD-30 的解法是加载宿主自己的 `dsh-web-fetch-http` / `dsh-web-search-exa` 并以可选服务 `teamA5sfWebTransport` 提供给产品行（`cordis.patch.yml:60-66`、`:84-85`）。
+三个案例的对比正是判据的用法：PD-23/24 是"缺公开面"，PD-30 是"缺的只是组成选择"。PD-30 的解法是加载宿主自己的 `dsh-web-fetch-http` / `dsh-web-search-exa` 并以可选服务 `teamA5sfWebTransport` 提供给产品行（`cordis.patch.yml:60-66`、`:84-85`）。此处是维护线的组成证据。重构线的开关与服务验收见 31 §3。
 
 逐案回读判据：PD-23 缺的不是方法名，而是"预设级行拿不到 Member 的 `fs` provider"——预设行挂在 registry generation 作用域，任何交给预设的 ctx 都换不掉 body 的 `fs`（`cordis.patch.yml:300-304`），因此删除面是 skills loader 与 `tool-skill`（`:305-308`）；PD-24 的缺面是同一形状，删除面是 `present`（`:261-273`），恢复方式是路由改挂 confined 工具（`:275-282`）；PD-30 的"缺"只是没有一条传输行，用宿主自己的 provider 包名组成即解（`:58-62`、`:84-90`）。三案都没有动宿主源码，这正是判据第 3 条的反面。
 

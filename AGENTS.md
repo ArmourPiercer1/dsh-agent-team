@@ -17,7 +17,7 @@
 
 1. `docs/ROUTER_RULES.md` — 无人值守执行协议：**先读 §0（当期计划优先裁决）**，其余条款为默认底线：blocker 类型与固定格式（含 `CORE_SEAM_BLOCKER`、禁止 patch upstream）、只追加执行日志、无人值守纪律、git 纪律（1 task=1 branch=1 worktree=1 writer、gated 历史禁止 force-push、master=alpha 线 / stable=已裁决 RC）。
 2. `docs/design/`（入口 `docs/design/README.md`，引用规范 `docs/design/CANON.md`）— **唯一权威设计集**：产品行为 / 架构 / UI / 约束这类"做什么、为什么"的裁决只从这里取。与任何 `docs/plans/**` 冲突时以它为准；其中标 OPEN 的主题是待 owner 裁决项，不得自行选边。
-3. 先按[目标范围](docs/plans/active/v0.4.0-health/scope.json)选线，再在该线内按日期裁决。仅重构集成分支或确以它为目标的 PR 在规划获批后适用 T15、31/32 和[独立计划](docs/plans/active/v0.4.0-health/README.md)。不能凭源分支名启用。其余情况（含 #919、master、stable 和未知目标）使用维护线阶段计划（现为 `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`；有效待办唯一入口 = 同目录 `ALPHA5-SANDBOX-BACKLOG.md`，逐工具验收 = 同目录 `TOOL-ACCEPTANCE-MATRIX.md`）— 当期任务分解、并行 lane 与文件所有权、审查组成与顺序、每 PR 合并门、临时语义披露；与 ROUTER_RULES 冲突处以计划为准。
+3. 先按[目标范围](docs/plans/active/v0.4.0-health/scope.json)选线，再在该线内按日期裁决。仅重构集成分支或确以它为目标的 PR 在规划获批后适用 T15、31/32 和[独立计划](docs/plans/active/v0.4.0-health/README.md)。不能凭源分支名启用。其余情况（含尚无受信启动记录的 #919、master、stable 和未知目标）使用维护线阶段计划（现为 `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`；有效待办唯一入口 = 同目录 `ALPHA5-SANDBOX-BACKLOG.md`，逐工具验收 = 同目录 `TOOL-ACCEPTANCE-MATRIX.md`）— 当期任务分解、并行 lane 与文件所有权、审查组成与顺序、每 PR 合并门、临时语义披露；与 ROUTER_RULES 冲突处以计划为准。
 4. `docs/TEST_METHODS.md` — 测试环境和构建约束。只读未改动的宿主，基准目录为 `tests/deepseek-harness-test-use`。路径、版本和校验值只从 `tests/paths.mjs` 读取，DSH 0.1.2 不受支持。DSH_HOME 限在工作区 `tests/homes/<world>`，按 §7 命名与清理，使用 3180 族测试端口。**严禁影响稳定开发实例 :3080 及其 DSH_HOME**。
 
 读取之后才可执行任务；不得以"上下文已熟悉"为由跳过，不得违反其中禁止项。
