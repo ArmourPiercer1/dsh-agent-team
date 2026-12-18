@@ -1,0 +1,13 @@
+{
+  "node": "R0.3",
+  "actor": "services",
+  "base": "3de2e38cd25cc22c2ffb940ecdff7ad7db93b9a6",
+  "paths": [
+    "tests/v040/probes/config-root.mjs",
+    "tests/v040/probes/model-route.mjs",
+    "tests/v040/probes/web.mjs"
+  ],
+  "upstream": {
+    "R0.1": "a3b73c2a88c20a948ed98338f9265ee68d7aefb3"
+  }
+}
