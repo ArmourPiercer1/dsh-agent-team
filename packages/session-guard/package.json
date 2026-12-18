@@ -19,5 +19,11 @@
   },
   "files": [
     "dist"
-  ]
+  ],
+  "devDependencies": {
+    "@dsh-agent-team/policy": "workspace:*",
+    "@dsh-agent-team/execution": "workspace:*",
+    "@dsh-agent-team/dsh-adapter": "workspace:*",
+    "yaml": "2.9.0"
+  }
 }

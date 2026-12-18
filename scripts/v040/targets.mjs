@@ -5,35 +5,80 @@ import { branch } from './scope.mjs'
 const shared = { product: 'shared', host: 'none', backend: 'none', assets: [] }
 export const targets = {
   baseline: { ...shared, cases: 'tests/v040/baseline/', uses: [], enabled: true },
-  infra: { ...shared, cases: 'tests/v040/infra/', uses: [], enabled: true },
-  packaging: { ...shared, cases: 'tests/v040/packaging/', uses: [], enabled: false },
+  infra: { ...shared, cases: 'tests/v040/infra/', addons: ['tests/v040/support/'], uses: [], enabled: true },
+  packaging: { ...shared, cases: 'tests/v040/packaging/', exclude: ['tests/v040/packaging/coinstall.test.mjs'],
+    uses: [], enabled: false },
   domain: { ...shared, product: 'team', cases: 'tests/v040/domain/', uses: ['policy'], enabled: false },
   policy: { ...shared, cases: 'tests/v040/policy/', uses: [], enabled: false },
   execution: { ...shared, cases: 'tests/v040/execution/', uses: ['policy'], enabled: false },
-  storage: { ...shared, product: 'team', cases: 'tests/v040/storage/', uses: [], enabled: false },
+  storage: { ...shared, product: 'team', cases: 'tests/v040/storage/',
+    exclude: ['tests/v040/storage/bootstrap.test.mjs'], uses: ['domain'], enabled: false },
   guard: { ...shared, product: 'guard', cases: 'tests/v040/guard/', uses: ['policy', 'execution'], enabled: false },
   ordinary: { ...shared, product: 'guard', host: 'rc31', cases: 'tests/v040/ordinary/',
     uses: ['guard', 'packaging'], assets: ['cli'], enabled: false },
   team: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/team/',
     uses: ['policy', 'execution', 'storage', 'domain', 'packaging'], assets: ['cli'], enabled: false },
+  // Future task groups stay disabled until their reviewed scenarios are registered.
+  linux: { ...shared, backends: ['landlock', 'bwrap', 'none'], cases: 'tests/v040/linux/',
+    uses: ['execution'], enabled: false },
+  bootstrap: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/storage/bootstrap.test.mjs',
+    uses: ['storage'], assets: ['cli'], enabled: false },
+  governance: { ...shared, product: 'team', cases: 'tests/v040/governance/',
+    uses: ['policy', 'domain', 'storage'], enabled: false },
+  control: { ...shared, product: 'team', cases: 'tests/v040/control/',
+    uses: ['policy', 'domain', 'storage'], enabled: false },
+  collaboration: { ...shared, product: 'team', cases: 'tests/v040/collaboration/',
+    uses: ['policy', 'domain', 'storage'], enabled: false },
+  host: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/host/',
+    uses: ['policy', 'execution', 'storage', 'domain', 'packaging'], assets: ['cli'], enabled: false },
+  coinstall: { ...shared, host: 'rc31', cases: 'tests/v040/packaging/coinstall.test.mjs',
+    uses: ['packaging', 'ordinary', 'team'], assets: ['cli'], enabled: false },
+  browser: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/browser/',
+    uses: ['team'], assets: ['cli'], enabled: false },
+  journeys: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/journeys/',
+    uses: ['browser', 'coinstall'], assets: ['cli'], enabled: false },
+  maintainability: { ...shared, cases: 'tests/v040/maintainability/',
+    uses: ['policy', 'execution', 'domain', 'storage', 'guard', 'ordinary', 'host', 'team', 'browser'],
+    enabled: false },
+  isolation: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/isolation/',
+    uses: ['bootstrap', 'coinstall'], assets: ['cli'], enabled: false },
 }
-export function registerCases(cases) {
+
+const patterns = value => Array.isArray(value) ? value : value === undefined ? [] : [value]
+const matches = (values, file) => patterns(values).some(pattern =>
+  pattern.endsWith('/') ? file.startsWith(pattern) : file === pattern)
+const accepts = (target, file) => (matches(target.cases, file) || matches(target.addons, file)) &&
+  !matches(target.exclude, file)
+
+// Opening a new target is a change to the trusted runner. A case author
+// cannot turn on host provisioning or expand a publication claim.
+export const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'storage']
+export function registerCases(cases, approved = approvedGroups) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
-    assert(target && row.file.startsWith(target.cases), 'unknown group or wrong location ' + row.id)
-    assert(row.host === target.host && row.product === target.product && row.backend === target.backend, 'scope mismatch ' + row.id)
+    assert(target && accepts(target, row.file), 'unknown group or wrong location ' + row.id)
+    const backends = target.backends ?? [target.backend]
+    assert(row.host === target.host && row.product === target.product && backends.includes(row.backend),
+      'scope mismatch ' + row.id)
+    assert(approved.includes(row.group), 'target not approved ' + row.group)
     target.enabled = true
   }
 }
 export const enabledGroups = () => Object.keys(targets).filter(key => targets[key].enabled)
 const roots = [
   ['tests/v040/baseline/', ['baseline']], ['tests/v040/infra/', ['infra']],
+  ['packages/runtime/src/application/', ['governance', 'control', 'collaboration', 'host', 'team']],
+  ['packages/runtime/src/composition/', ['bootstrap', 'storage', 'packaging', 'host', 'team']],
+  ['packages/runtime/src/plugin/', ['host', 'team']],
+  ['packages/domain/blueprint/src/', ['domain', 'team']],
   ['packages/policy/', ['policy']], ['packages/storage/', ['storage', 'team']],
-  ['packages/domain/', ['team']], ['packages/runtime/', ['team']], ['packages/tools/', ['team']],
-  ['packages/remote/', ['team']], ['packages/client/', ['team']],
-  ['packages/dsh-adapter/', ['guard', 'team']], ['packages/execution/', ['execution']],
-  ['packages/session-guard/', ['guard']],
+  ['packages/domain/', ['domain', 'team']], ['packages/runtime/', ['team']],
+  ['packages/tools/', ['team']], ['packages/remote/', ['team']],
+  ['packages/contracts/', ['team', 'browser']], ['packages/client/', ['browser']],
+  ['packages/dsh-adapter/', ['guard', 'host', 'team']], ['packages/execution/', ['execution', 'linux', 'governance', 'control']],
+  ['packages/session-guard/', ['guard', 'packaging']],
 ]
+// Shared fixtures and cases invalidate the whole matrix. Support add-ons belong to infra.
 const always = /^(?:\.github\/|scripts\/v040\/|tests\/v040\/(?:fixtures|support|cases)\/|dev\/engineering\/v040\/|pnpm-|package\.json)/
 const uses = new Map()
 for (const [group, spec] of Object.entries(targets)) {
@@ -59,11 +104,12 @@ export function selectGroups(paths, enabled = enabledGroups(), before = {}, afte
     if (always.test(file) || file.endsWith('/package.json')) return full('shared input ' + file)
     const dependents = parents.get(file)
     if (dependents) for (const parent of dependents) files.add(parent)
-    const test = Object.keys(targets).find(name => file.startsWith(targets[name].cases))
+    const test = Object.keys(targets).find(name => accepts(targets[name], file))
     const owners = test ? [test] : roots.find(([root]) => file.startsWith(root))?.[1]
     if (owners) for (const group of owners) want.add(group)
     else if (!dependents) return full('unclassified input ' + file)
   }
+  // The growing set also visits consumers reached through earlier consumers.
   for (const group of want) for (const user of uses.get(group) ?? []) want.add(user)
   const groups = enabled.filter(group => want.has(group))
   if (groups.length <= 1 && [...want].some(group => group !== 'infra')) return full('consumer not enabled')
@@ -158,10 +204,11 @@ const layer = (id, allow, extras = {}) => ({
   id, root: 'packages/' + id + '/src/', allow, entry: 'packages/' + id + '/src/index.ts',
   name: '@dsh-agent-team/' + id, ...extras,
 })
+// Host exports are explicit per unit. Trusted handoffs extend publicHost only for reviewed exports.
 export const units = [
   layer('policy', [], { builtin: ['node:crypto'] }),
   layer('legacy-blueprint-path', ['policy'], {
-    root: 'packages/domain/blueprint/src/', entry: 'packages/domain/blueprint/src/path-rules.ts',
+    single: true, root: 'packages/domain/blueprint/src/', entry: 'packages/domain/blueprint/src/path-rules.ts',
   }),
   layer('legacy-member-path', ['policy'], {
     root: 'packages/runtime/member-io-policy/src/', entry: 'packages/runtime/member-io-policy/src/path-rules.ts',
@@ -170,9 +217,41 @@ export const units = [
     'node:crypto', 'node:fs', 'node:fs/promises', 'node:os', 'node:child_process',
     'node:path', 'node:util', 'node:url', 'node:stream', 'node:events', 'node:timers/promises',
   ] }),
-  layer('dsh-adapter', ['policy', 'execution'], { host: true }),
-  layer('session-guard', ['policy', 'execution', 'dsh-adapter'], { host: true, external: ['yaml'] }),
-  layer('composition', ['policy', 'execution', 'dsh-adapter'], {
-    root: 'packages/runtime/src/composition/', entry: 'packages/runtime/src/composition/team.ts', host: true,
+  layer('dsh-adapter', ['policy', 'execution'], { host: true, publicHost: [] }),
+  layer('domain', ['policy'], { root: 'packages/domain/', builtin: ['node:crypto'], external: ['yaml'] }),
+  layer('application', ['policy', 'domain', 'contracts'], {
+    root: 'packages/runtime/src/application/',
+    entry: 'packages/runtime/src/application/index.ts',
+    name: '@dsh-agent-team/runtime/application',
+  }),
+  layer('storage', ['domain'], { builtin: [
+    'node:sqlite', 'node:buffer', 'node:os', 'node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:child_process',
+  ] }),
+  layer('contracts', []),
+  layer('tools', ['application', 'contracts']),
+  layer('remote', ['application', 'contracts']),
+  layer('client', ['contracts'], { host: true, publicHost: [] }),
+  layer('session-guard', ['policy', 'execution', 'dsh-adapter'], {
+    host: true, publicHost: [], external: ['yaml'],
+    builtin: ['node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:sqlite'],
+  }),
+  // Runtime composition exports a Team entry; it is never imported by use cases.
+  layer('composition', [
+    'policy', 'execution', 'dsh-adapter', 'domain', 'storage', 'application', 'tools', 'remote', 'contracts',
+  ], {
+    root: 'packages/runtime/src/composition/', entry: 'packages/runtime/src/composition/team.ts',
+    name: '@dsh-agent-team/runtime/composition', host: true, publicHost: ['@deepseek-ai/dsh-home-paths'],
+    builtin: ['node:path'],
   }),
 ]
+
+export function verifyEntrypoints(read) {
+  for (const [file, entry] of [
+    ['package.json', './dist/index.mjs'],
+    ['packages/session-guard/package.json', './dist/index.mjs'],
+    ...['storage', 'domain', 'policy', 'execution', 'dsh-adapter'].map(id =>
+      ['packages/' + id + '/package.json', './src/index.ts']),
+  ]) {
+    assert.equal(JSON.parse(read(file)).exports?.['.'], entry, 'unexpected public entry ' + file)
+  }
+}

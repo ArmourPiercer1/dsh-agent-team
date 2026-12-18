@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { branch, digest, verifyActivation, checkCandidate, trustedBase } from './scope.mjs'
 import { checkLedger, checkOwnership } from './delivery.mjs'
 import { checkEnvironment, environment } from './environment.mjs'
-import { plan, route, targets, registerCases } from './targets.mjs'
+import { plan, route, targets, registerCases, verifyEntrypoints } from './targets.mjs'
 import { inspect } from './architecture.mjs'
 import { git, revisions, verifyInventory } from './trees.mjs'
 import { validateLane } from './identity.mjs'
@@ -46,6 +46,7 @@ function preflight(mode) {
   checkCandidate('.', refs.base, refs.head)
   const ledger = checkLedger(refs.head)
   checkOwnership(refs, ledger, mode.clean && (mode.group === 'candidate' || Boolean(process.env.GITHUB_ACTIONS && mode.group === 'integration')))
+  verifyEntrypoints(file => readFileSync(file, 'utf8'))
   const all = verifyInventory(refs)
   registerCases(all)
   const old = refs.initial ? { edges: {} } : inspect(refs.base)
@@ -55,14 +56,31 @@ function preflight(mode) {
   const expected = selection.groups.flatMap(group => validateLane(all, group))
   const files = new Set(expected.map(item => item.file))
   assert(all.filter(item => files.has(item.file)).length === expected.length, 'group would partially run one file')
-  let facts
+  const hosts = new Map()
+  const batches = new Map()
+  const owners = new Map()
   for (const group of selection.groups) {
     const target = targets[group]
-    facts ??= environment(target.host)
-    if (facts.host !== target.host) facts = environment(target.host)
+    let facts = hosts.get(target.host)
+    if (!facts) hosts.set(target.host, facts = environment(target.host))
     checkEnvironment(target, facts)
+    const members = expected.filter(item => item.group === group)
+    const backends = [...new Set(members.map(item => item.backend))].sort()
+    for (const backend of backends) checkEnvironment({ ...target, backend }, facts)
+    const requiredAssets = [...target.assets].sort()
+    const key = JSON.stringify([facts.host, backends, requiredAssets])
+    let batch = batches.get(key)
+    if (!batch) batches.set(key, batch = { groups: [], facts: { ...facts, requiredBackends: backends, requiredAssets }, expected: [] })
+    batch.groups.push(group)
+    for (const item of members) {
+      assert(!owners.has(item.file) || owners.get(item.file) === key, 'BLOCKED: test file spans environments ' + item.file)
+      owners.set(item.file, key)
+      batch.expected.push(item)
+    }
   }
-  return { refs, ledger, expected, facts, selection, warnings: current.warnings }
+  const prepared = [...batches.values()]
+  assert(prepared.length && prepared.every(batch => batch.expected.length), 'BLOCKED: empty environment selection')
+  return { refs, ledger, batches: prepared, selection, warnings: current.warnings }
 }
 
 export async function main(request) {
@@ -72,10 +90,15 @@ export async function main(request) {
   const report = { request, attempt, verdict: 'BLOCKED', run: 'pnpm v040 check ' + request }
   try {
     const mode = resolveMode(request)
-    const { refs, ledger, expected, facts, selection, warnings } = preflight(mode)
-    const binding = { commit: refs.head, digest: refs.digest, attempt, environment: digest(JSON.stringify(facts)) }
-    Object.assign(report, { ...binding, facts, selection, warnings, target: refs.base,
-      preparationMs: Math.round(performance.now() - start), delivered: Object.keys(ledger.receipts) })
+    const { refs, ledger, batches, selection, warnings } = preflight(mode)
+    const runs = batches.map(batch => ({ ...batch, environmentDigest: digest(JSON.stringify(batch.facts)) }))
+    const environments = runs.map(({ groups, facts, environmentDigest }) => ({ groups, facts, environment: environmentDigest }))
+    const only = environments.length === 1 ? environments[0] : null
+    Object.assign(report, {
+      ...(only ? { environment: only.environment, facts: only.facts } : {}),
+      environments, commit: refs.head, digest: refs.digest, attempt, selection, warnings, target: refs.base,
+      preparationMs: Math.round(performance.now() - start), delivered: Object.keys(ledger.receipts),
+    })
     console.log('Selected ' + selection.groups.join(', ') + ' (' + selection.reason + ')')
     if (mode.audit) {
       // A push validates the publication route. It never stamps the tree as a candidate.
@@ -84,7 +107,26 @@ export async function main(request) {
       Object.assign(report, { verdict: 'PASS', kind: 'routing', candidateAccepted: false, pending })
       console.log('Release routing exercised. No release authorization issued.')
     } else {
-      const result = await execute(expected, binding, (name, reason) => console.error(name, reason))
+      const outcomes = []
+      const started = performance.now()
+      let firstFailure
+      for (const run of runs) {
+        const binding = { commit: refs.head, digest: refs.digest, attempt, environment: run.environmentDigest }
+        const outcome = await execute(run.expected, binding, (name, reason) => console.error(name, reason))
+        outcomes.push(outcome)
+        if (!firstFailure && outcome.firstFailure) {
+          firstFailure = { ...outcome.firstFailure, elapsedMs: Math.round(performance.now() - started) }
+        }
+      }
+      const result = outcomes.length === 1 ? outcomes[0] : {
+        verdict: outcomes.some(row => row.verdict === 'FAIL') ? 'FAIL'
+          : outcomes.some(row => row.verdict === 'BLOCKED') ? 'BLOCKED' : 'PASS',
+        failed: outcomes.flatMap(row => row.failed),
+        blocked: outcomes.flatMap(row => row.blocked),
+        receipts: outcomes.flatMap(row => row.receipts),
+        firstFailure,
+        elapsedMs: Math.round(performance.now() - started),
+      }
       Object.assign(report, result)
       if (result.verdict !== 'PASS') {
         console.error(JSON.stringify({ failed: result.failed, blocked: result.blocked }).slice(0, 1300))

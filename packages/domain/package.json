@@ -1,22 +1,14 @@
 {
   "name": "@dsh-agent-team/domain",
-  "version": "0.1.6",
+  "version": "0.4.0-alpha.0",
   "private": true,
-  "description": "Pure domain logic for DSH Agent Team vNext: blueprint validation, policy/quota/compatibility (skeleton).",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
+    ".": "./src/index.ts"
   },
-  "files": [
-    "dist"
-  ],
   "dependencies": {
-    "yaml": "^2.9.0"
+    "yaml": "^2.9.0",
+    "@dsh-agent-team/policy": "workspace:*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

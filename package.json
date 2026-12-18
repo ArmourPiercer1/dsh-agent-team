@@ -84,6 +84,8 @@
     "@deepseek-ai/dsh-web-search-exa": "0.2.0-rc.2",
     "yaml": "2.9.0",
     "zod": "4.4.3",
-    "rolldown": "1.2.6"
+    "rolldown": "1.2.6",
+    "@dsh-agent-team/domain": "workspace:*",
+    "@dsh-agent-team/storage": "workspace:*"
   }
 }
