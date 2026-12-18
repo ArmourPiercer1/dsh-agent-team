@@ -86,8 +86,12 @@ test('runner binds evidence to this case, artifact, environment and attempt', ()
     assert.equal(audit(evidence).verdict, 'FAIL')
   }
   assert.equal(audit([]).verdict, 'BLOCKED')
+  assert.deepEqual(audit([]).blocked, [{ id: one.id, reason: 'missing receipt' }])
+  assert.deepEqual(audit([pass, pass]).failed, [{ id: one.id, reason: 'duplicate receipt' }])
   for (const status of ['SKIP', 'CANCELLED', 'TIMEOUT', 'BLOCKED', 'MISSING']) {
-    assert.equal(audit([copy(pass, { status })]).verdict, 'BLOCKED')
+    const incomplete = audit([copy(pass, { status })])
+    assert.equal(incomplete.verdict, 'BLOCKED')
+    assert.deepEqual(incomplete.blocked, [{ id: one.id, reason: status }])
   }
   assert.equal(auditResults([one, other], [copy(pass, { status: 'FAIL' })], binding).verdict, 'FAIL')
 })

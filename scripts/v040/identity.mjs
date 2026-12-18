@@ -105,7 +105,8 @@ export function auditResults(expected, receipts, binding) {
   for (const row of receipts) {
     const item = byId.get(row.id)
     const fail = reason => failed.push({ id: row.id, reason })
-    if (!item || seen.has(row.id)) { fail('unknown or duplicate receipt'); continue }
+    if (!item) { fail('unknown receipt'); continue }
+    if (seen.has(row.id)) { fail('duplicate receipt'); continue }
     seen.add(row.id)
     const expectedFields = { ...item, ...binding }
     const difference = Object.keys(expectedFields).find(key => !isDeepStrictEqual(expectedFields[key], row[key]))

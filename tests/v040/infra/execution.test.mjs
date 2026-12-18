@@ -9,6 +9,14 @@ import { verifyWorkflow } from '../../../scripts/v040/targets.mjs'
 
 test('node runner observes skipped, failed, unnamed and extra executions without reusing evidence', { timeout: 20000 }, async () => {
   const root = await newHome('results')
+  try {
+    await exerciseRunner(root)
+  } finally {
+    await rm(await requireHome(root), { recursive: true })
+  }
+})
+
+async function exerciseRunner(root) {
   const subject = relative(process.cwd(), join(root, 'activity.mjs'))
   const driver = join(root, 'driver.mjs')
   const module = new URL('../../../scripts/v040/run.mjs', import.meta.url)
@@ -33,16 +41,23 @@ test('node runner observes skipped, failed, unnamed and extra executions without
     assert.equal(result.status, 0, result.stderr)
     const payload = JSON.parse(await readFile(file, 'utf8'))
     assert.equal(payload.verdict, expected, JSON.stringify(payload))
+    return payload
   }
-  await attempt('first', "test('read', () => { throw Error('deliberate failure') })", 'FAIL')
+  const failure = await attempt('first', "test('read', () => { throw Error('deliberate failure') })", 'FAIL')
+  assert.equal(failure.failed[0].id, 'unit.read')
+  assert.match(failure.failed[0].reason, /deliberate failure/)
   await attempt('first', "test('read', () => {})")
   assert.match(await readFile(join(root, 'first.json'), 'utf8'), /deliberate failure/)
-  await attempt('skip', "test('read', t => t.skip())", 'BLOCKED')
-  await attempt('duplicate', "test('read', () => {}); test('read', () => {})", 'FAIL')
-  await attempt('unknown', "test('other', () => {})", 'FAIL')
+  const skip = await attempt('skip', "test('read', t => t.skip('device offline'))", 'BLOCKED')
+  assert.deepEqual(skip.blocked, [{ id: 'unit.read', reason: 'device offline' }])
+  const duplicate = await attempt('duplicate', "test('read', () => {}); test('read', () => {})", 'FAIL')
+  assert.deepEqual(duplicate.failed, [{ id: 'unit.read', reason: 'duplicate receipt' }])
+  const unknown = await attempt('unknown', "test('other', () => {})", 'FAIL')
+  assert.deepEqual(unknown.failed, [{ id: 'unregistered:other', reason: 'unknown receipt' }])
+  assert.deepEqual(unknown.blocked, [{ id: 'unit.read', reason: 'missing receipt' }])
   await attempt('valid', "test('read', () => {})", 'PASS')
   assert.equal((await readdir(root)).filter(name => name.endsWith('.json')).length, 5)
-})
+}
 
 test('merge verification rejects stale, spoofed and incomplete remote jobs', async () => {
   const file = '.github/workflows/v040-check.yml'

@@ -13,7 +13,8 @@ function fromEvent(event, expected, binding) {
   const item = expected.find(item => item.name === data.name && item.file === display(data.file))
   const status = data.skip || data.todo ? 'SKIP'
     : event.type === 'test:pass' ? 'PASS' : data.details?.error?.failureType === 'testTimeoutFailure' ? 'TIMEOUT' : 'FAIL'
-  const reason = String(data.details?.error?.message ?? data.skip ?? data.todo ?? '').slice(0, 600)
+  const note = data.skip || data.todo
+  const reason = String(data.details?.error?.message ?? (typeof note === 'string' ? note : '')).slice(0, 600)
   return asRecord(binding, item ?? { id: 'unregistered:' + data.name }, status, {
     reason, durationMs: data.details?.duration_ms ?? null,
   })
