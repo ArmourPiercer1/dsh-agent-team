@@ -1,8 +1,8 @@
-# 04 — 主题裁决登记（T1–T14）
+# 04 — 主题裁决登记（T1–T15）
 
 <!-- authority-superseded: none — 本卷由 2026-12-09 owner 权威裁决直接产生，是 `docs/design/` 的主题索引 -->
 
-> 本篇不承载任何 `T<n> #<m>` 的承载清单（本卷即登记行本体：T1–T14 的当前裁决全部登记在这里，没有「承载别人登记行」这回事；其余 22 篇各自在篇首声明承载本卷的哪些行）。**本卷是 `docs/design/` 的主题索引，不是导读。** 每一行回答一个**可判定问题**上的唯一当前结论，并给出三件套：当前裁决、出处、被取代的历史版本。想在某个主题上确认"现在按什么办" → §2 对应表格的「当前裁决」列；想知道"为什么变成这样" → 同一行的「被取代」列；想知道"哪些还没定" → §3。**本卷即登记行本体**：T1–T14 的当前裁决全部登记在这里，所以它没有「承载别人登记行」的清单；其余 22 篇各自在篇首声明承载本卷的哪些 `T<n> #<m>`（维护规则见 §7 第 9 项，边界见 `CANON.md` §7 第 9 项）。
+> 本篇不承载任何 `T<n> #<m>` 的承载清单（本卷即登记行本体，T1–T15）。其余 24 篇各自声明所承载的行。先按目标线限定适用条目，再据 §2 的当前裁决、出处和被取代版本判定。§3 保留维护线争点，重构线的取代关系与余下 OPEN 见 T15。
 >
 > 本卷登记**裁决**，不登记交付状态。「已发货 / 已推送 / 在 tag 里」是状态，出处是 `docs/STATUS.md` 与 `dev/agent-workflow/SESSION_ROUTER_LOG.md`，不是本卷。
 
@@ -10,11 +10,11 @@
 
 ### 0.1 本卷的地位
 
-`docs/design/` 是本仓唯一的权威设计集（owner 2026-12-09 裁决，落点见 `AGENTS.md` §文档权威序「权威落点」）。本卷是该集里**唯一按主题组织**的一卷：20–30 各卷按对象/机制讲清"是什么、为什么"，本卷按**问题**给出"当前是哪一条"。两者冲突时以本卷为准——因为本卷逐行携带**决策日期**，而各篇正文不携带；各篇因此必须在篇首标明自己承载哪些登记行（见 §7 的维护规则）。
+`docs/design/` 是本仓唯一的权威设计集（owner 2026-12-09 裁决，落点见 `AGENTS.md` §文档权威序「权威落点」）。本卷是该集里**唯一按主题组织**的一卷：20–32 各卷按对象/机制讲清"是什么、为什么"，本卷按**问题**给出"当前是哪一条"。两者冲突时以本卷为准——因为本卷逐行携带**决策日期**，而各篇正文不携带；各篇因此必须在篇首标明自己承载哪些登记行（见 §7 的维护规则）。
 
 ### 0.2 判定规则（与 `AGENTS.md` 镜像）
 
-同一主题以**最晚出现的那一次决策为准**（last decision wins）。文档自称「冻结 / final / 语义唯一权威 / 只读」不构成例外。五条判定细节：
+同一适用线、同一主题以**最晚出现的那一次决策为准**（last decision wins）。文档自称「冻结 / final / 语义唯一权威 / 只读」不构成例外。五条判定细节：
 
 1. **载体不设等级，时间才是等级**：`docs/plans/finished|active|memo|issue-fix|third-party/`、`dev/agent-workflow/SESSION_ROUTER_LOG.md`、ADR 与 `dev/engineering/registry.yaml` 的决策登记、已合并 PR 的描述与审查结论，都是合法出处；跨载体冲突按决策发生日期排序。
 2. **沉默不是废止**：后出现的文档没提到某主题 ≠ 该主题作废。只有显式的「取代 / 否决 / 停用 / supersedes / 不再适用」才构成废止，且必须写清替代出处。
@@ -35,26 +35,26 @@
 
 ## 1. 总览
 
-| 主题 | 当前裁决条数 | 被取代 | OPEN | 最早 | 最晚 |
+| 主题 | 当前裁决条数 | 被取代 | 维护线 OPEN | 最早 | 最晚 |
 | --- | --- | --- | --- | --- | --- |
 | T1 | 17 | 4 | 2 | 2026-08-29 | 2026-11-03 |
-| T2 | 17 | 7 | 0 | 2026-08-29 | 2026-12-08 |
+| T2 | 18 | 9 | 0 | 2026-08-29 | 2026-12-12 |
 | T3 | 26 | 5 | 3 | 2026-08-29 | 2026-12-08 |
 | T4 | 12 | 5 | 1 | 2026-10-07 | 2026-11-20 |
 | T5 | 19 | 5 | 6 | 2026-10-22 | 2026-12-08 |
-| T6 | 20 | 4 | 2 | 2026-08-29 | 2026-12-09 |
+| T6 | 21 | 5 | 2 | 2026-08-29 | 2026-12-12 |
 | T7 | 17 | 2 | 2 | 2026-08-29 | 2026-12-08 |
 | T8 | 8 | 1 | 0 | 2026-08-29 | 2026-12-08 |
-| T9 | 15 | 3 | 3 | 2026-08-29 | 2026-12-08 |
-| T10 | 22 | 3 | 0 | 2026-08-29 | 2026-12-13 |
-| T11 | 29 | 5 | 0 | 2026-08-29 | 2026-12-09 |
+| T9 | 15 | 2 | 3 | 2026-08-29 | 2026-12-08 |
+| T10 | 22 | 4 | 0 | 2026-08-29 | 2026-12-14 |
+| T11 | 29 | 7 | 0 | 2026-08-29 | 2026-12-09 |
 | T12 | 38 | 3 | 0 | 2026-08-29 | 2026-12-09 |
-| T13 | 12 | 9 | 0 | 2026-08-29 | 2026-12-08 |
-| T14 | 3 | 0 | 0 | 2026-12-10 | 2026-12-10 |
-| 合计 | 255 | 56 | 19 | 2026-08-29 | 2026-12-10 |
+| T13 | 12 | 8 | 0 | 2026-08-29 | 2026-12-12 |
+| T14 | 3 | 3 | 0 | 2026-12-10 | 2026-12-10 |
+| T15 | 7 | 7 | 0 | 2026-12-18 | 2026-12-18 |
+| 合计 | 264 | 70 | 19 | 2026-08-29 | 2026-12-18 |
 
-两点读表说明：① 「被取代」只数「被取代的历史版本」列里有实际条目的行：`—（备注）` 这类只作说明的单元不计，明写「**未被取代**」的单元也不计（它记录的恰是旧说法**没有被**推翻，T2 #6 即此形）；一行里记了多个历史版本也只算 1。② 有 23 条不参与「最早 / 最晚」计算：18 条**日期完全不可判定**（日期列不以 `YYYY-MM-DD` 或 `YYYY-MM` 开头——出处载体无 dated banner，或只给了取证轮次与基线，写「未标注 / undated」或整段说明：T2 4、T3 3、T7 3、T8 1、T9 2、T11 3、T12 2），5 条**只到月份**（只写「2026-11」：T5 2、T10 1、T11 1、T13 1）——它们的真实日期可能落在区间内，故主题边界只由 229 条精确日期的条目决定；T5 的「最早 2026-10-22」来自该主题内一条精确日期条目（`blueprint-v4.ts` 的 v4 schema ADR 裁决日），不是从「2026-11」猜的。③ 「OPEN」列数的是**§3.2 里仍待 owner 裁决**的条数，不是调查时点记下的争点数：调查记下 26 条，2026-12-09 复核把其中 7 条按 §0.2 判为可结案（原 3、7、8、18、24、25、26），移入 §3.1；因此 T2 / T11 / T12 现为 0 OPEN，而 §3 表内仍留 3、7、8、18、24、25、26 这些**空号**（编号不复用，见 §3 说明）。
-
+合计按 §2 的唯一行号计，包括仅限重构线的 T15 七条。被取代列按有实际历史陈述的行数计，排除破折号开头的备注与明写未被取代的单元。日期取决策日期栏以完整日期开头的 242 行。OPEN 沿用 §3.2 的原编号，重构线保留的三项见 T15，不重复加总。
 
 ## 2. 逐主题登记
 
@@ -390,14 +390,14 @@
 
 | # | 当前裁决（一句话陈述句） | 出处 | 决策日期 | 决策者 | 被取代的历史版本（出处@日期 → 当时结论） |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 产品目标是重新建立**身份、所有权、持久化与运行时边界**，不是为既有 Team Mode 增加更多工具；任何改动都要能回答它强化了这四件事中的哪一件。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:90-95`（四个目标分别在 `:96-107`、`:108-119`、`:120-123`、`:124-136`）；`docs/design/05-product-definition.md` §1 | 2026-08-29 | owner | 更早把它读作「Team Mode 的一批额外工具」的写法（`docs/plans/paused/` alpha.1 期文字）→ 已被本条取代 |
+| 1 | 产品目标是重新建立**身份、所有权、持久化与运行时边界**，不是为既有 Team Mode 增加更多工具；任何改动都要能回答它强化了这四件事中的哪一件。（重构线相应范围由 T15 #2 取代。） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:90-95`（四个目标分别在 `:96-107`、`:108-119`、`:120-123`、`:124-136`）；`docs/design/05-product-definition.md` §1 | 2026-08-29 | owner | 更早把它读作「Team Mode 的一批额外工具」的写法（`docs/plans/paused/` alpha.1 期文字）→ 已被本条取代 |
 | 2 | 本版本明确不做十六项：formal WorkstreamInstance / WorkflowState / automatic workflow transition / automatic task-completion inference / DAG scheduler / router-driven automatic activation / arbitrary transition effects / Git branch-worktree lifecycle management / cross-route mandatory information-flow control / Blueprint hot upgrade-rebind / per-member AgentPreset / instance conversation cloning / cross-Session live memory-history search / Team-specific DSH SessionEvent vocabulary / core-host-client patch dependency / official private experimental Agent Teams runtime dependency；命中即不得「顺手做掉」，改表 = 新裁决。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:137-163`；SessionEvent 禁令另见 `AGENTS.md` 红线段；patch dependency 由 R1–R3 承接（`docs/design/10-constraints.md:57-63`） | 2026-08-29 | owner | —（清单自建立以来未被删项；按 `AGENTS.md` 判定细节 2「沉默不是废止」，后续文档不再提它仍然有效） |
 | 3 | 所有权边界固定：宿主拥有 Agent 工厂与生命周期原语、Session 与第一人称耐久执行史、AgentPreset 组合、模型选择与 provider-model-effort 路由、System Prompt 组装、工具注册与执行管线、Skills 注册表、MCP 底座、权限底座、通用 Subagent、存储域、Remote、客户端模块图、对话与轨迹、原生 Session fork；Team 只消费这些公开能力，拥有蓝图/TeamIntent/TeamSession/模板与实例/TeamDomain/准入/策略解析/兼容/生命周期/协作消息/控制审批/进度活动/账本/聚合投影/Remote API/Team UI/legacy adapter，不复制宿主内部实现。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:164-190`（宿主清单）、`:191-215`（Team 清单）、`:216-242`（AgentPreset 与 TeamSession 正交）；机器判据 `docs/design/30-host-seams.md:227`、`AGENTS.md:6` | 2026-08-29（边界）/ 2026-12-09（R1–R3 可判定化） | owner | —（R1–R3 是同一结论的可判定化，不是替代；被 R1–R3 取代的是 `CORE PATCH BUDGET = 0` 这个字面口号，见 T6 #1） |
 | 4 | 产品用户面只有三类角色：operator（部署/登记可信工具/选受治预设/定网络准入）、Leader（建成员/委派/收集/请求控制/归档）、Human Admin 或 reviewer（审批面上给 allow / deny / 升级）；Member 不是用户角色，是被治理的执行体。 | operator 登记制 `docs/plans/memo/alpha5-sandbox-first-20261101/ADR.md:69-73`；Leader 工具面 `docs/design/22-capabilities-and-tool-io.md:181-196`；可决角色闭集与「执行者不得裁决自己」`docs/design/26-lifecycle-and-control.md:174-176`、`:182-184`（`tools.ts:997-998`、`types.ts:194-198`） | 2026-11-03（operator）/ 2026-10-07（审批面角色）/ 角色划分沿用 2026-08-29 | owner | 早期「Member 也能审批」的读法作废：Leader 可自审成员目标扩张（T3 #4），但 Member 不因此获得裁决权 |
-| 5 | 入口形态：原生 `New Session` 保持不变，Team 提供**独立 `New Team` 入口**与 Team 自有创建面板（overlay / modal / panel），另允许恰两个 contextual 入口；不得把 Team 做成原生新建流里的一级切换。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:77`（采纳侧 = 「原生 New Session 保持不变；Team 插件提供独立 `New Team` 入口与 Team-owned creation panel」）、`:155-190`、`:218`、`:2345`（Team Tab 以 additive `conversation.view` 接入） | 2026-08-29 | owner | `:77` 左列「原生 `New Session` hero 内 `[Agent] [Team]` 一级切换」→ 被同页右列取代（理由：`Ordinary DSH remains ordinary`，同页 `:102-109`） |
-| 6 | `Team Tab` 是 Team 的 aggregate control plane，段序固定（Header（身份）→ Timeline → Members → Activity / Progress → Events（账本）），条件性 governance 为附加段；Team 级协调一律在 Team Tab 看，不注入第一人称对话流。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2392`、`:107`、`:698-760`（§12 总体段序）；呈现范围与差异分类 = `docs/design/29-remote-and-ui.md` §2.1、§4.2.1–§4.2.4 | 2026-08-29（段序与五区名）/ 2026-12-08（条件治理段与段键） | owner | —（原「原文五区名被实现轮改写」的读法作废：Header 无独立视图是 `29` §4.2.3 的实现空白，第五段只是代码段键不同，治理段是附加段；段序未变） |
+| 5 | 入口形态：原生 `New Session` 保持不变，Team 提供**独立 `New Team` 入口**与 Team 自有创建面板（overlay / modal / panel），另允许恰两个 contextual 入口；不得把 Team 做成原生新建流里的一级切换。（重构线相应范围由 T15 #1 取代。） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:77`（采纳侧 = 「原生 New Session 保持不变；Team 插件提供独立 `New Team` 入口与 Team-owned creation panel」）、`:155-190`、`:218`、`:2345`（Team Tab 以 additive `conversation.view` 接入） | 2026-08-29 | owner | `:77` 左列「原生 `New Session` hero 内 `[Agent] [Team]` 一级切换」→ 被同页右列取代（理由：`Ordinary DSH remains ordinary`，同页 `:102-109`） |
+| 6 | `Team Tab` 是 Team 的 aggregate control plane，段序固定（Header（身份）→ Timeline → Members → Activity / Progress → Events（账本）），条件性 governance 为附加段；Team 级协调一律在 Team Tab 看，不注入第一人称对话流。（重构线相应范围由 T15 #1 取代。） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2392`、`:107`、`:698-760`（§12 总体段序）；呈现范围与差异分类 = `docs/design/29-remote-and-ui.md` §2.1、§4.2.1–§4.2.4 | 2026-08-29（段序与五区名）/ 2026-12-08（条件治理段与段键） | owner | —（原「原文五区名被实现轮改写」的读法作废：Header 无独立视图是 `29` §4.2.3 的实现空白，第五段只是代码段键不同，治理段是附加段；段序未变） |
 | 7 | 首用门槛：普通用户**不需要理解任何 policy layer** 就能开始工作；信封、上限、审批策略是次要层，默认路径不要求先配它。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:109`（Advanced controls are secondary）、`:102-109`（八条产品 UI 原则） | 2026-08-29 | owner | 早期要求先配策略再能建队的读法作废（同 `:109`） |
-| 8 | 四个产品承诺缺一即产品缺陷：正交（装不装这层，普通 Agent 核心交互不变）、耐久身份（不依赖进程内 registry）、可解释的拒绝（能说清哪一层/哪条规则/哪个轴）、无静默回退（不可用 / 被拒 / 被抑制 / 已降级 / 结构错误必须分开说）。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:102-109`（八条 UI 原则）；`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:120-123`；七词判据 `docs/design/29-remote-and-ui.md:377`（`DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）；拒绝点名轴与规则 = T5 #2 | 2026-08-29（正交/耐久/无静默回退）/ 2026-11-02（拒绝可解释，T5 #2） | owner | 把「降级」与「拒绝」合并成一条提示的写法作废（同 `:2017-2063` 七词判据）；「静默回退到不受治路径」从未被允许 |
+| 8 | 四个产品承诺缺一即产品缺陷：正交（装不装这层，普通 Agent 核心交互不变）、耐久身份（不依赖进程内 registry）、可解释的拒绝（能说清哪一层/哪条规则/哪个轴）、无静默回退（不可用 / 被拒 / 被抑制 / 已降级 / 结构错误必须分开说）。（重构线相应范围由 T15 #2 取代。） | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:102-109`（八条 UI 原则）；`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:120-123`；七词判据 `docs/design/29-remote-and-ui.md:377`（`DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）；拒绝点名轴与规则 = T5 #2 | 2026-08-29（正交/耐久/无静默回退）/ 2026-11-02（拒绝可解释，T5 #2） | owner | 把「降级」与「拒绝」合并成一条提示的写法作废（同 `:2017-2063` 七词判据）；「静默回退到不受治路径」从未被允许 |
 | 9 | 能力面对外 = **十六个 `team_*` 工具**（十四份字面 spec + 两份同一工厂生成），共有必填参数 `rootSessionId` 与 `requestToken`；「十六」是代码自我声明，**不是冻结闭集**，扩集必须同批更新工具表、验收矩阵与 `capabilities` 契约（2026-12-11 加入的 `team_shell_task` 已于 2026-12-12 更名为 `team_shell_ask`，见 T6 #21）。 | `docs/design/22-capabilities-and-tool-io.md:12`、`:181-223`（`tools.ts:1901-1918`、`:1683-1694`）、`:200-223` | 2026-08-29（成立）/ 2026-11（多轮扩展后 owner 认可）/ 2026-12-11（加第十六项） | owner | 「冻结十三」的读法作废（`tools.ts:1683-1694` 自述扩集史） |
 | 10 | 模型不由 Team 提供：Team 只声明用宿主的哪个路由与 effort，模型选择与 provider 路由属宿主；因此「换模型」不是本产品功能项，产品只承诺在同一路由上治理调用。 | `docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Architecture_20260829.md:164-190`（`ModelSelection / provider-model-effort routing` 在宿主清单内）；T13 #3 | 2026-08-29 | owner | —（Alpha.4 的「模型路由解绑」是执行协议层裁决，不改变本条） |
 | 11 | 界面刷新是客户端固定节拍拉取（默认 3 000 ms），产品不依赖 server push；且「有没有团队」只能由权威读回答，客户端缓存与投影不得代替它；3 s 是刷新节拍、不是延迟上限。 | `packages/client/src/state/team-refresh-coordinator.ts:152-154`（tick cadence，frozen default 3000）、`:331`（`tickMs` 缺省 3000）；`docs/design/29-remote-and-ui.md:267`（七个零态词） | 2026-11（client 实现轮，lead 执行 owner 的「无 push」约束）/ 2026-12-08（设计集固定为产品陈述） | owner（约束）+ lead（落地） | 以轮询间隔充当实时性承诺的写法作废（3 s ≠ 延迟上限） |
@@ -414,6 +414,22 @@
 | 3 | `06` 的**每次变更必须有明确记录**：任何字节改动先在 §2 追加一行修订（`R<n>` 连续、新 `sha256`、摘要、变更范围、记录人），摘要不符即 `LEDGER_DIGEST_STALE`，不得出现「同一修订号对应两份字节」。 | `docs/design/06-core-design-specification.md:5`；`dev/engineering/core-spec-control.md` §1 第 3 条、§2；判据 `scripts/verify-core-spec.mjs` 的 `LEDGER_*` findings | 2026-12-10 | owner（落库 lead） | 此前 `docs/design/` 各篇的改动只留 git 历史、无卷内修订摘（如 `05` 的历次改写）→ 被本条取代为「字节摘要 + 修订号」双记账 |
 
 本主题 OPEN 0 条：三条都是可判定陈述句，且各有一个机器面（承载声明、§3 闭集、§2 字节摘要），争议只可能发生在「某处结论是否落在 A–E 的覆盖论题内」，那是 §3 登记时的判断题，不是裁决缺口。
+
+### T15　v0.4.0 重构线设计
+
+仅[重构目标](../plans/active/v0.4.0-health/scope.json)且规划获批时适用。对照 [06](06-core-design-specification.md) 效力第 7 条。维护线保留 T1–T14 原范围。以下来源中的日志均为 2026-12-18 的用户要求与实施方决定，不能由 PR 存在推得已交付。
+
+| # | 当前裁决 | 出处 | 决策日期 | 决策者 | 被取代的历史版本 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [32](32-v040-experience.md) 新建时可选受限预设。Leader 会话与团队面板共用待办，按需进入成员，审批不抢焦点 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14369` | 2026-12-18 | 用户 | 取代 T13 #5 的普通入口绝对不变和 #6 的会话内无协调操作。§3.2 第 1、2、21、23 项与 G.3 在重构线按此处理。首次打开不创建用户未要求的可见团队，内部定位对象不充当团队。创建后提供明确入口，不自动请求模型 |
+| 2 | [31](31-v040-rebuild.md) §1–2。Team 与独立普通会话权限插件共用策略和执行。只有另装并主动选用受限预设才改变所选普通会话 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14369-14370`、`:14380` 与 #918 A-01 至 A-03 | 2026-12-18 | 用户确认体验，实施方定结构 | 取代 T13 #1 的单产品解读、#5 的入口范围和 #8 对另装且已选择的普通会话不加区分的承诺。原 Team 组织目标和未选择者的正交性不变。G.5 按真实服务归属判定，提及工具不授予接管权 |
+| 3 | [31](31-v040-rebuild.md) §3–5。按变更后的权限核对上界，越界明确拒绝或请求授权。模板工具限制用 v7 可选字段，实例差异由持久修订提供 | 核心规范 C1–C5、`dev/agent-workflow/SESSION_ROUTER_LOG.md:14370`、`:14380` | 2026-12-18 | 实施方 | 取代 T2 #2、#18 在本代的版本上限和 §3.2 第 4–6、10–12、14 项、G.2 的未决分歧。命令形状不保证脚本内容，提案时检查可执行性，拒绝歧义路径与无效字段，实际限制读写和最小依赖。保留 G.1 的人类身份与 G.6 的写不依赖读 |
+| 4 | [31](31-v040-rebuild.md) §6。同代内按持久状态恢复审批，等待超时不改变裁决。普通问答按公开能力恢复或显示中断，工作区观察不推断写入者 | 核心规范 B、C 与 `dev/agent-workflow/SESSION_ROUTER_LOG.md:14380` | 2026-12-18 | 实施方 | §3.2 第 16、19、20 项与 G.4 在重构线按本条处理。界面重载不终止工作，不重放审批 |
+| 5 | [31](31-v040-rebuild.md) §7。每个产品仅承诺对应宿主和后端真实验证的行为，完整验收后发布 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14368`、`:14374`，G.7 | 2026-12-18 | 用户与实施方 | 取代以旧套件或其他组合通过推断可交付的做法。§3.2 第 17、22 项按各宿主真实旅程判定，保留 G.7 的宿主环境事实优先 |
+| 6 | [31](31-v040-rebuild.md) §3、§5。受管 Web 按主体和工具控制通断，目标与跳转由宿主处理 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14379`、核心规范 C5 | 2026-12-18 | 用户 | 取代本轮初稿要求过滤目的地和可见跳转的承诺。要求目标限制的配置明确拒绝 |
+| 7 | [31](31-v040-rebuild.md) §6。旧世界不迁入，保留原环境，新版在独立数据域开始 | `dev/agent-workflow/SESSION_ROUTER_LOG.md:14379`、核心规范 E | 2026-12-18 | 用户决定范围，实施方定隔离方式 | 取代初稿的旧数据迁移、跨代审批和回退转换。独立蓝图文本用于新建的验证与本代重启承诺保留 |
+
+维护线 §3.2 的 19 项仍按原状态记录。重构线中第 9 项信封和错误码定名、第 13 项 MCP 默认时限、第 15 项工具字节上限保留 OPEN，沿用已有协议和可探测的宿主限制，不在此次规划中发明新表、默认值或数值承诺。触及更改时先登记裁决。附录 G.1、G.6、G.7 继续适用，其余四项由上表逐条处理。
 
 ## 3. 争点分级：已结案 7 条 + 待 owner 裁决 19 条
 
@@ -435,7 +451,7 @@
 | 25 | T12 | `docs/plans/paused/` 四份 alpha.1 文件是否已被 20260829 四份取代 | 题面不成立：`ADR-001` 的决策日是 2026-09-09，**晚于** 20260829 那四份，后者不可能取代它。四份 alpha.1 文件都没有任何显式取代语句，按「沉默不是废止」保持 `historical-evidence`，不整份标 superseded；正确做法是把它们各自的每条结论分别指向 `docs/design/` 里对应的当前裁决行。 | `docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:4`（`Decision date: 2026-09-09`）；`AGENTS.md` §文档权威序 判定细节 2（沉默不是废止，显式废止须写替代出处） | 把「内容被更晚设计覆盖」当成「文档被废止」。两者是两件事：前者要求逐主题登记取代，后者需要一句显式废止语句。题面还弄错了先后——20260829 早于 2026-09-09。 |
 | 26 | T6 | `CORE_SEAM_BLOCKER` 字段清单：`ROUTER_RULES.md:206` 七项 vs 任务分包 `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504` 八项 | 字段表 = 任务分包 §26 的**八项**（`Observed` / `Expected public behavior` / `Minimal reproduction` / `Public APIs tested` / `Why private/source patch would be required` / `Affected tasks` / `Affected frozen invariant` / `Possible already-approved fallback`）。`ROUTER_RULES.md:206` 另给了七项（seam 名 / Host SHA / Required behavior / Observed public behavior / Minimal reproduction / Affected invariant / possible upstream generic seam proposal），那是开发计划 §32 的**另一张模板**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3461-3469`），与八项只有四类重叠，**不是**它的摘要；两表都必填，八项负责「为什么这是 seam」，七项中的 seam 名 / Host SHA / possible proposal 是定位辅助。 | `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`（八项格式原文）；`docs/ROUTER_RULES.md:206`（同句的委派语句 + 括号内七个字段的枚举）；`docs/design/30-host-seams.md:311-348`（逐字段并排登记） | 把两份**并列的模板**读成「一份正文 + 一份摘要」。`ROUTER_RULES.md:206` 末句只声明委派（「按开发计划 §32 / 任务分包 §26 处理」），没说七项是摘要；四类重叠也不足以支撑派生关系。 |
 
-### 3.2 待 owner 裁决（19 条）〔重构线同题及附录 G 以文末 T15 为准〕
+### 3.2 维护线待 owner 裁决（19 条，重构线处置见 §2 T15）
 
 这一节的每一条都满足一个条件：**历史里没有裁决，且它是产品语义取舍**。判不了的原因只剩两类——**无裁决存在**（设计集缺席，而缺席不等于允许）、**同日或日期不可判定且无更晚记载**。每行给一句可以照抄回答的话，owner 回一句即可结案。
 
@@ -535,7 +551,7 @@
 
 ## 附录 G 对应性补充（2026-12-10）
 
-本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。
+本附录收录「原始设计文档 → 中心集」段落级核查中判为无落点、且裁定为应补的语义，逐条给当前裁决、出处与被取代记录；条目编号 G.n 在本篇内连续，与正文冲突时以正文为准（本附录只补空缺，不改写已有结论）。 G.1、G.6、G.7 已有结论，重构线沿用。G.2–G.5 的重构线裁决见 T15。
 
 ### G.1 生产人类主体归一为 human-user，不存在 Human Admin 解析者
 生产环境没有 Human Admin 解析者：既有受信人类/操作员访问一律归一为 `human-user`，任何 Remote 载荷字段都不得铸造 `human-admin`；判据 = 非测试路径无法产出 `human-admin`。
@@ -606,19 +622,3 @@ Team Tab 一次人工裁决要翻页约半分钟的成因已定位，但默认�
 被取代：T1-A「客户端先取宿主事实、组装 `environmentFacts` 再调 `intent.probe`，`environmentFacts` 必填且宿主不替客户端合并」（docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:1134-1200）→ 被 T1-B 取代，理由：rc.1 上 T1-A 被判不可行而非仅仅不优——没有公开 seam 能让客户端取得能力事实，自建该 seam 属禁止的上游改动。
 
 覆盖：217#429
-
-## 重构线补充登记
-
-### T15　v0.4.0 重构线设计（2026-12-18）
-
-本节只限定重构线目标。来源为 2026-12-18 用户提出独立重构、授权技术与产品设计、确认三项用户体验的本轮指令。产品行为承接 [06](06-core-design-specification.md) A–E。技术细节是实施方按授权作出的选择。下表不证明功能已经发货，不更改维护线的运行事实。§3.2 与附录 G 的同题历史未决项对重构线按本节处理。
-
-| # | 当前裁决 | 出处 | 决策日期 | 决策者 | 被取代的历史版本 |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 体验。[32](32-v040-experience.md)。用户选定新建时主动选择受限预设，工作区文件默认受保护。团队从 Leader 会话进入，面板按需打开成员。当前团队可操作卡与集中待办共享状态，不抢焦点 | 2026-12-18 执行日志「v0.4.0 独立重构计划」中的三项用户答复 | 2026-12-18 | 用户 | §3.2 第 1、2、21、23 项与 G.3 的入口、折叠问题在重构线收敛。首次打开不创建用户未要求的可见团队，内部定位对象不充当用户团队。新建后提供明确入口，不用空模型轮次换取可见性。先展示摘要和待办，详情按需展开 |
-| 2 | 结构。[31](31-v040-rebuild.md) §1–2。Team 和普通预设独立装配，策略与执行只保留一份实现。工具归属由真实服务注册验证 | 本轮技术设计授权与 #918 A-01 至 A-03 复核 | 2026-12-18 | 用户授权，实施方设计 | 旧九包布局不约束新实现。G.5 的权限规则提及工具不产生实际接管。依据为 #918 A-01 至 A-03 的依赖与热点复核 |
-| 3 | 规则。[31](31-v040-rebuild.md) §3–5。校验变更后的集合，越界明确拒绝或请求合资格的裁决，披露运行依赖。模板工具限制采用 v7 可选字段，实例差异由持久修订提供 | 核心规范 C1–C5 与本轮权限设计授权 | 2026-12-18 | 用户授权，实施方设计 | 取代 §3.2 第 4–6、10–12、14 项和 G.2 的未决分歧。命令形状不代表脚本内容，静默忽略配置不满足 C3。拒绝歧义路径。核心规范控制台账 C1、C5、C6 在重构线分别由完整快照、治理写入和显式最小运行依赖处理 |
-| 4 | 恢复。[31](31-v040-rebuild.md) §6。控制请求按持久状态恢复，等待超时不替代裁决，明确有效期与撤回单独处理。普通问答按公开能力继续或显示中断。工作区观察不推断写入者 | 核心规范 B、C 与本轮恢复设计 | 2026-12-18 | 用户授权，实施方设计 | 对应 §3.2 第 16、19、20 项与 G.4。界面重载不改变工作，避免丢待办或错误重放 |
-| 5 | 验收。[执行协议](../plans/active/v0.4.0-health/README.md)和[发布验收](../plans/active/v0.4.0-health/acceptance.md)。分产品验证宿主，独立开发、按里程碑试用，完整验收后交付 | 用户独立开发线决定及 #919 并行开发补充 | 2026-12-18 | 用户授权，实施方设计 | 仅重构线取代旧每轮上线、旧 CI 必过的要求和首轮 P0–P10 计划。§3.2 第 17、22 项按各宿主实际旅程定支持，不能仅凭历史判断增删产品承诺 |
-
-没有逐项覆盖的历史条目仍按原有适用范围解读。后续如有用户体验调整，在本节追加对应来源与替代内容。

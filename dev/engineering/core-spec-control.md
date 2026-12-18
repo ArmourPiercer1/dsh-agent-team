@@ -21,6 +21,7 @@ owner 于 2026-12-10 裁决三件事，正本在 `04-decision-register.md` 的 T
 | --- | --- | --- | --- | --- | --- |
 | R1 | 2026-12-10 | 原文首次落库：owner 交付的《DSH Agent Team — Core Design Specification》A–E 正文逐字入库，加篇首承载清单（T14 #1–#3）、`## 范围`、`## 效力`、`## 证据边界`；`docs/review/` 下的交付副本删除，`06` 成为唯一正本 | 全文（首次入库；A–E 的 210 行逐字未改） | a82d238ab4b5f36d3d9c1e1add87113ef80e28fdfd9706b5469ce06292d80561 | lead |
 | R2 | 2026-12-11 | `## 效力` 追加第 5、6 条：C7 的 `teamEnvelope` → `teamHardEnvelope` 术语对照、C8 的 C3.6 判轴范围限定；A–E 正文一字未改 | `## 效力` 第 5–6 条（新增 2 行） | e2122acfa7f6d6e0d3ed7c828ea7401bf891cda229df21c8c3328b79c4be6e23 | lead |
+| R3 | 2026-12-18 | 明确重构线的两个产品、Web 管理范围和数据代际 | 效力第 7 条，A–E 原文不变 | 99a67e5561b235078fc3f06bdfaa340a04655813d89ec234dab73bc00c36b502 | lead |
 
 ## 3 冲突登记
 
@@ -35,6 +36,7 @@ owner 于 2026-12-10 裁决三件事，正本在 `04-decision-register.md` 的 T
 | C7 | C2.3「User 可以在 teamEnvelope 范围内任意改变 Member 的持久权限」 | `docs/design/24-blueprint-permission-computation.md:169`、`docs/design/23-permission-layers.md:301`、`:313` | 族名挂错：`teamEnvelope` 是**操作令牌族**（一次委派/请求携带的范围令牌，`23:301`），与权限天花板族「不互读、无变换」（`23:313`）；Human User 的硬上界是 `teamHardEnvelope`（`24:169`） | 对象挂错 | 以 `06` 为准、只改阅读方式不改原文：`06` C2.3 的 `teamEnvelope` 按 `teamHardEnvelope` 读（C2.2/C2.4/C2.5 上下文已把 User 的升级对象写成 `teamHardEnvelope`，C2.3 是同一角色的范围陈述）；在 `06` 的 `## 生效` 或台账侧记一条术语对照，避免读者把操作令牌当成权限天花板；不修改 `06` 字节（T14 #1 + #3）（本提交：`06` §效力第 5 条，字节摘要见 R2） | 已修 | 2026-12-10 |
 | C8 | C3.6「权限管理控制且仅控制工具的读取、写入、网络连接功能，三者独立组合」 | `docs/design/25-single-call-permission.md:80`、`:85`、`docs/design/27-execution-plane.md:200` | 轴数不同：中心集在 read/write/network 三车道之外有**第四条判轴**——进程类（`bash` / `pwsh` / `run_code`）走 `AdmitProcess = ToolAuthorized ∧ MemberValid ∧ SandboxReady ∧ BindingValid`，由 `authorization` 与 `execution` 判定，三车道不参与（`25:80`）；`authorization === 'deny'` 在任何 ask 与执行器检查前胜出（`25:85`），`27:200` 更把进程类单列进「按哪条轴判」的表 | 中心更强 | 以中心集为准补 `06` 的边界说明：`06` C3.6 的「仅控制」是就**三车道族**立论，不排除进程轴；在 `06` 的 `## 生效` 里加一句「C3.6 的范围限定于读写网三车道，进程类另按执行授权判定（`25` §2.3）」，或等价地在台账 C8 行登记为已裁决映射。注意这是**对 `06` 字节的改动**，必须先追加 §2 修订行（本提交：`06` §效力第 6 条，字节摘要见 R2） | 已修 | 2026-12-10 |
 | C9 | C2.7「Leader 可以将其收窄至该范围内，但不能将其扩大，也不能将其收窄到仍高于该范围的位置」 | `docs/design/27-execution-plane.md:179` | 收窄的终点条件不同：中心集的口径是「收紧立即生效；扩权需要绑定 Blueprint 的 permissionMutationEnvelope 载体覆盖」，对**收紧后的落点**不设下界检查；`06` 额外禁止「收窄到仍高于该范围的位置」 | 中心更弱 | 以 `06` 为准：`27` §7.4 的收窄句补一个失败分支——收紧结果仍高于 `permissionMutationEnvelope` 时视为未完成收窄（需要继续收紧或按扩权路径处理），把它写成准入的显式分支而不是留给实现推断；判定不涉及放宽路径（那条已由 C5 覆盖）（本提交：`27` §7 收窄落点条件） | 已修 | 2026-12-10 |
+| C10 | A1 团队身份、C5 Web 管理及 E 非目标 | `docs/design/05-product-definition.md:13`、`docs/design/05-product-definition.md:96`、`docs/design/05-product-definition.md:109` | 将 Team 的普通会话正交承诺延伸至另装且主动启用的独立预设，会排除用户已选定的第二入口 | 对象挂错 | 仅重构线由 T15 #1、#2 明定产品扩展，05 分别说明适用对象。06 效力第 7 条限定组织语义，T15 #6 和 #7 分清 Web 开关与数据代际，保留本代重启恢复 | 已修 | 2026-12-18 |
 
 ## 4 证据边界
 

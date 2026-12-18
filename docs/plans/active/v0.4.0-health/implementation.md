@@ -12,7 +12,7 @@
 
 - 受控测试使用 [测试环境规则](../../../TEST_METHODS.md) 和 `tests/paths.mjs`。只读宿主、独立工作区内的 `tests/homes` 和端口租约。禁止触碰稳定实例、用户数据与真实外部服务。真实模型路由用本地接收器，浏览器只操作测试世界。
 - 每小节对应一个独立可审查结果，可拆多个 PR。先写失败用例或固定对照，核实它能捕捉该错误，再实现并按同一输入复跑。纯重构保留已确认的外部结果，已知错误写反例。最后只提交本任务文件，在 PR 记录实际运行范围。没有相关旧套件通过的前置条件。
-- 领取任务前对照[并行分工与接口验证](parallel.md)。下列 A–F 是高风险接线的最小实验，每项由已有任务交付。可以提前写单模块实现与反例。只有实验覆盖的操作可以扩展到其他调用方，其他范围继续独立开发。
+- 领取任务前对照[并行分工与接口验证](parallel.md)。下列 A–I 是高风险接线的最小实验，每项由已有任务交付。可以提前写单模块实现与反例。只有实验覆盖的操作可以扩展到其他调用方，其他范围继续独立开发。
 - 以下新增文件路径是目标，不是已有入口。测试名相对 `tests/v040/`。R1.1 创建 `pnpm v040 check <组>`。R0 探针直接运行，之后每节用同名组验证。读写命令不可双发，只有纯计算可同时比较旧新结果。模块验收完成后删该模块的平行实现和过渡转发。
 - 每阶段结束核对[验收矩阵](acceptance.md)中关联场景与 [#918 复核](review.md)。每个兼容例外注明来源、用户影响和复测方法。运行步骤中提到“发布”均受相应版本条件约束。
 
@@ -24,7 +24,7 @@
 | 校验后改名、替换目录或在审批中撤权 | 最后提交点阻止越权操作，不凭前一次结果放行 | R2.2、R2.3、R4.2 |
 | 消费后启动前、启动后写回前断电 | 不重放，能区分未执行和不确定 | R4.3、R7.1 |
 | 热重载、卸载、迟到的服务注册 | 无未受控回退、重复处理器或失踪待办 | R3.2、R5.1、R5.3 |
-| 空白安装、旧数据升级、无开发依赖 | 能安装、能定位失败、可恢复原数据 | R1.2、R6.2、R7.1 |
+| 空白安装、新旧数据隔离、无开发依赖 | 能安装、能定位失败、不改旧目录，本代可恢复 | R1.2、R6.2、R7.1 |
 
 ## R0　先暴露不可行的假设
 
@@ -32,8 +32,8 @@
 
 ### R0.1　隔离开发线与行为基线
 
-- [ ] 核对 v0.3.6、master 和本次规划树。建立重构集成线，带入本次文档。在该线的 `AGENTS.md` 与 `docs/ROUTER_RULES.md` 顶部写明适用范围、入口、交付例外和恢复方式。用仓库现有工具核验旧指针和日志，保留旧验收基线。新计划不继承历史 PASS。照验收规范测量 v0.3.6 的性能样本。
-- [ ] 将现有可用工具登记、用户工作流、旧蓝图、安装入口、故障样例转为 `tests/v040/cases/` 下可读样例。留存合成的 v0.3.6 会话、两同模板实例、待审批、已消费、历史结果和旧配置。故意删掉“已消费”样例应使迁移检查报缺。
+- [ ] 核对 v0.3.6、master 和已批准的规划提交，确认目标线与[范围记录](scope.json)一致并验证维护分支、重构分支、伪造源分支和未知目标的选择结果。只在独立线启用本计划。核验旧指针和日志，不移植历史 PASS。按验收规范测量 v0.3.6 的性能样本。
+- [ ] 在 `tests/v040/cases/` 交付独立蓝图、两个主体的规范输入与手写预期。用隔离的旧版样本生成旧数据目录、未知标记、混合目录、路径重叠和空目录。记录原始目录清单与内容摘要。I 验证拒绝接管，D、E 另用新库生成待办和已消费记录。禁止使用真实用户数据。
 - [ ] 核对 GitHub 目标分支、标签规则及必需检查。区分仓库工作流与远端保护。首个空功能 PR 到重构线确认不触发现有 master 专用检查。记录最终迁移旧必需检查的顺序，变更限在重构线，保留维护线保护。
 
 ### R0.2　独立预设与交互能力
@@ -42,42 +42,43 @@
 - [ ] 新建 `probes/surfaces.mjs`。在纯净 Web profile 中验证新建时选择预设、取得可信工作区、阻止未就绪会话执行、显示团队卡、打开成员详情和关闭后返回。在无界面实例验证等待不依赖 Web。记录每个可用的公开导出、触发时机、受限项及替代路径。
 - [ ] 运行 `node tests/v040/probes/preset.mjs --host rc31` 和 `node tests/v040/probes/surfaces.mjs --host rc31`。交付实际工具清单、文件访问结果与界面记录。隔离不成立时保留最小失败探针，不开始对外提供该预设。UI 方案遵照体验契约的能力边界。
 
-### R0.3　权限文件与模型选择的实证
+### R0.3　权限文件、模型选择与 Web 服务
 
 - [ ] 在 `probes/config-root.mjs` 分别构造允许子目录写入、全工作区写入且保留配置、底层能力缺失三种环境。对两个后端实测策略正文、整个父目录及替代路径。既要验证受保护对象不变，也要证明正常结果目录可写。
 - [ ] 在 `probes/model-route.mjs` 部署三个本地接收器。运行 Leader、Member 默认选择、允许的覆盖、禁止的覆盖、用户切换、恢复和下一步重试。记录每个接收器请求数，禁止目标必须为零。先断言至少一条合法请求实际到达，再核对拒绝路径。只看选择对象或监听器数量不能通过。
-- [ ] 两个脚本分别以 `node tests/v040/probes/<脚本名>.mjs --host rc31` 运行。先产出现有版本的结果，再把对照接到 R2 和 R5。确定 DSH 能力与操作系统能力各自造成的限制。R1 可以并行推进。
-- [ ] 将 A、C、F 中涉及宿主和 OS 的初测结果放回对应探针。按身份、工具、后端记录支持和拒绝的边界，列出由哪个使用方在新接口上复验。不要把旧版本的探针通过算成接线完成。
+- [ ] 在 `probes/web.mjs` 用真实 rc31 会话、原生搜索和抓取、本地 HTTP 接收器探测 G。验证开关能阻止服务调用且不会误伤另一工具。没有可用的公开接入点时记录受阻组合。三个脚本均由 `node tests/v040/probes/<脚本名>.mjs --host rc31` 运行。
+- [ ] 将 A、C、F、G 的早期结果放回探针，按产品、工具和后端记录实际支持与拒绝范围，在新接口复验。缺少目标或跳转拦截接口不影响通断验收。
 
 ## R1　让开发者先能验证一个模块
 
 ### R1.1　工作区、运行入口和新检查
 
 - [ ] 在 `package.json`、`pnpm-workspace.yaml`、`scripts/v040/check.mjs`、`scripts/v040/targets.mjs` 定义统一入口。宿主从 `tests/paths.mjs` 解析，每个目标显式列产品、宿主、用例和必要资产。在 `infra/runner.test.mjs` 构造未知组、收集为空、必需宿主缺席、过期记录和环境阻断，均不能报告通过。
-- [ ] 用 `node --test tests/v040/infra/runner.test.mjs` 自证，再接通 `pnpm v040 check infra`。新工作流 `.github/workflows/v040-check.yml` 只跑重构线相关新组。定义改动映射，无法归类时扩大到所有已启用组。新旧测试目录和配置分离。
+- [ ] 用 `node --test tests/v040/infra/runner.test.mjs` 自证，再接通 `pnpm v040 check infra`。新工作流 `.github/workflows/v040-check.yml` 与旧测试分离。按[测试身份和判定](acceptance.md)比对基线与候选、发现清单与实际结果。删除测试并同步删登记、一增一删、重复、跳过、关闭步骤、过期证据都必须被发现。
 - [ ] 在 `scripts/v040/boundaries.mjs` 用 TypeScript 解析实际导入、重导出、类型、可解析的动态导入和模块别名。未知生产加载目标必须有声明。用反向依赖、内部路径、别名环、无类型 JS 和故意遗漏目录作负控。对接管后的包强制单向。
-- [ ] 让 `targets.mjs` 标出接口提供方、使用方、输入和对应实验。用删掉一条调用关系、重命名文件、错误跳过真实实验的反例验证选测。PR 结果列出选中原因、最早失败和下游受阻范围。记录[反馈时间基线](acceptance.md)。
+- [ ] 用 `targets.mjs` 校验[排程图](parallel.md)中的首接、开放范围和实际移交。测试无主、争写同一文件、自环、间接环和首接依赖后续任务。用删调用、改名、未知路径、选择器变化验证完整回退。首个失败列场景、原因、复跑命令和下游影响。
+- [ ] 分类运行，验证只取消可替换的普通增量，保留首次失败及清理回执。用两个不同工作树的并发任务验证端口租约、身份和独立目录，争用同一端口时只允许一方持有。记录[各组冷、热耗时](acceptance.md)。
 
 ### R1.2　可安装的两个构建目标
 
-- [ ] 在 `scripts/v040/build.mjs`、`packages/session-guard/package.json` 和根产品清单声明两个产物。Team 保留根 Git 标签安装与已有公开入口，独立产品有自己的包名、预设、设置说明和安装包。共享模块随各自构建闭合，不依靠 hoist、仓库路径或另一插件。
+- [ ] 由丙在 `scripts/v040/build.mjs`、`packages/session-guard/package.json` 和根清单提供两份包及合法入口。只注册生命周期，不提供工具或执行许可。无需 R3.2 或 R5.1。Team 保留根 Git 标签安装，独立产品有自己的包名和安装包。打包后交付入口给 A，清单由丙继续维护。
 - [ ] 用 `packaging/install.test.mjs` 破坏一个入口、一个运行依赖、一份原生启动资产，要求在原因所在处失败。复核旧清单的直接导入、动态加载和 URL，按实际含义处理。验证独立包不含 Team 运行时、存储、远端和客户端。
 - [ ] 运行 `pnpm v040 check packaging`，先验证最小合法入口与依赖闭合。独立安装载体要在真实 DSH 上验证，优先用可本地安装的包，若该版本只支持插件目录则交付可校验的独立目录归档。未接通前不得以安装成功证明功能成立。
-- [ ] 验证一个宿主准备产物可供两个测试同时使用，不共享可变状态。故意错配平台、锁文件或摘要，要求拒用缓存。取消一条普通增量任务不应影响另一条任务及候选验收。
+- [ ] 验证只读构建可供不同工作树并用。注入来源冒用、平台或摘要错误、运行环境指纹变化、取消与重试，验证不继承旧 PASS、不影响另一任务及候选。交接后由 R3.2、R5.1 对正式入口复跑安装用例。
 
 ## R2　通用权限与执行
 
 ### R2.1　统一策略与解释
 
 - [ ] 在 `policy/compile.test.ts` 和 `policy/decision.test.ts` 以同主体 grep 可读、bash 禁读、另一实例相反、读写相互独立、ask 不外溢、删除恢复继承为对照。补充规则乱序、路径段相邻、增加硬限制不能扩权的生成用例。
-- [ ] 从 `packages/runtime/member-io-policy/src/` 和 `packages/domain/blueprint/src/path-rules.ts` 提取 `packages/policy/src/{compile,decide,resources}.ts`。按设计 §2 实现 `compilePolicy` 和 `decide`。蓝图读取和组织身份留给 Team。用同一判定生成解释与拒绝原因。
+- [ ] 由甲从 `packages/runtime/member-io-policy/src/` 和 `packages/domain/blueprint/src/path-rules.ts` 提取 `packages/policy/src/{compile,decide,resources}.ts`。按设计 §2 实现 `compilePolicy` 和 `decide`。蓝图读取和组织身份留给 Team。用同一判定生成解释与拒绝原因。
 - [ ] 运行 `pnpm v040 check policy`。在没有 DSH 与 Team 依赖的隔离环境运行。故意把不同工具的允许范围合并，确认反例失败。
-- [ ] 与 R2.2 先做实验 B。将两种来源的输入交给同一判定函数，分别由文件操作和进程计划消费。若要通过读取 Team 内部对象才能表达权限差异，先调整输入，再推广到配置和蓝图。
+- [ ] 向 B 交付两组手工规范输入、对应判定与启动要求。乙只接 R2.2 文件读取和对启动要求的独立断言。此处无须正式配置、蓝图解码或完整启动器。与 R4.1 的纯样例并行，合入后才移交路径规则。
 
 ### R2.2　会话执行、关闭和文件操作
 
 - [ ] 在 `execution/close.test.ts` 用同步屏障把 FS、搜索、Web、已有终端与临时任务停在最终副作用前。触发关闭、换代和审批过期，再释放屏障。拒绝路径的文件变化、启动、终端发送和网络调用均为零。另一团队的同名主体继续工作。
-- [ ] 在 `packages/execution/src/{session,invocation,fs,web}.ts` 实现 `openSession` 和会话运行、替换、关闭。迁入实际服务检查，替换 `team-services/src/tool-execution.ts`、`lifecycle/quiesce.ts` 各自维护的准入状态。仅允许内部清理路径收尾。
+- [ ] 在 `packages/execution/src/{session,invocation,fs,web}.ts` 实现 `openSession` 和会话运行、替换、关闭。迁入实际服务检查，替换 `team-services/src/tool-execution.ts`、`lifecycle/quiesce.ts` 各自维护的准入状态。仅允许内部清理路径收尾。 乙在 A 的实际绑定上单独完成 G，按工具、会话验证开关、误绑、撤权和超时。未覆盖的产品组合不得推断支持。
 - [ ] 在 `execution/files.test.ts` 验证新建、原地写、原子替换、批量目标、父目录交换与别名。每个操作的所有目标先验，最后使用时复验实际对象。运行 `pnpm v040 check execution`，关闭失败不得返回已归档。
 
 ### R2.3　进程、终端和一次授权
@@ -93,50 +94,57 @@
 
 - [ ] 新建 `guard/config.test.ts`，覆盖工作区根与终端目录不同、多个根、无配置、错键、重复键、链接、配置变化、旧快照恢复、伪造用户确认。把体验文档中的位置和设计示例作为可执行样例，示例目录在测试中明确创建。
 - [ ] 实现 `packages/session-guard/src/{config,trust,preview}.ts`。只读一次受信文件版本，严格解析、绑定工作区和摘要、生成工具清单。可信确认与规则数据分离。配置保护不可被授权覆盖，预览显示来源和未承诺的范围。确认操作只接受宿主认证的用户动作。
-- [ ] 运行 `pnpm v040 check guard`。修改后旧任务暂停、旧批准失效、用户重载后采用新权限。无效文件不回退上次宽松配置。未选择预设的普通会话可以按原权限编辑文件。
+- [ ] 运行 `pnpm v040 check guard`。修改后旧任务暂停、旧批准失效、用户重载后采用新权限。用实际配置复跑 B，验证两个 Web 工具可分别开关，遇到目标过滤声明明确拒绝。无效文件不回退上次宽松配置。未选择预设的普通会话可以按原权限编辑文件。
 
 ### R3.2　绑定原生工具与安装验收
 
-- [ ] 从 `packages/runtime/team-services/src/{manifest,install,mount}.ts` 与现有 `createAgentBindings` 分离 `packages/dsh-adapter/src/{preset,tools,services,dispose}.ts`。先用实验 A 在新适配器上仅注册一款工具，验证实际服务所有权与调用上下文，再按已验范围扩大清单。取不到唯一绑定时拒绝。按注册的逆序释放。
-- [ ] 在 `packages/session-guard/src/index.ts` 装配，交付独立清单、说明与示例。在 `ordinary/preset.test.mjs` 加入未支持工具、插件共存、重复安装、晚到工具、切换预设、重载中断和恢复。先测 FS、搜索、终端，再逐个放入已验 Web 工具。
-- [ ] 运行 `pnpm v040 check ordinary --host rc31`。用真实安装包重跑 R0.2 和 R0.3 的隔离与目录保护场景。只安装普通插件必须通过。Team 新版尚未打包时，先与 v0.3.6 隔离验证，R5 补新产品组合。通过 Alpha 条件后可交付独立试用。
+- [ ] 由乙在 A 中仅用 R1.2 两个合法入口和 R0.2 测试身份接通新适配器的一次真实读取。分别单装、交换安装顺序、热重载、挂载失败、服务迟到与卸载重装。A 通过后由丙接收普通入口，完成 `packages/dsh-adapter/src/{preset,tools,services,dispose}.ts` 的其余能力。旧装配文件仅作对照。
+- [ ] 在 `packages/session-guard/src/index.ts` 装配，沿用 R1.2 清单，交付说明与示例。在 `ordinary/preset.test.mjs` 加入未支持工具、插件共存、重复安装、晚到工具、切换预设、重载中断和恢复。先测 FS、搜索、终端，再逐个放入已通过 G 的 Web 工具。
+- [ ] 运行 `pnpm v040 check ordinary --host rc31`。在正式安装包重跑隔离、配置保护和实际开关。单独试用只宣称单装组合。与 R5.1 两个正式包齐备后按 A 重新验证双装。
 
 ## R4　Team 组织与持久事实
 
+### R4.0　共用存储与事务
+
+- [ ] 丙先完成 I。在 `storage/identity.test.ts` 只读识别数据域，故意让旧目录走建库路径时验证断言失败。新域创建、同代重启可读，旧目录无任何写入。
+- [ ] 丙独占 `packages/storage`。拆分 `repositories/team-domain.ts`、`repositories/permission-overlays.ts` 的解码与仓库构造，`operations/journal.ts` 改用窄类型，消除反向引用。提供按主体串行、持久撤权意图登记、修订条件写、审批消费与启动意图同事务提交的唯一边界。
+- [ ] 用 `storage/transaction.test.ts` 和 `pnpm v040 check storage` 验证并发提交、事务中断、恢复与重复消费。向 R4.2、R4.3 移交同一提交。两方只消费接口，存储修改仍交丙。
+
 ### R4.1　蓝图与领域边界
 
-- [ ] 在 `domain/blueprint.test.ts` 对照 v3–v6 原始字节、内容哈希、已绑定旧版与 v7。构造两个模板使用同一工具但限制不同，同模板两个实例持久变更后再次分化。覆盖未知工具、重复限制、越过上界、错误拼写及沙箱能力不匹配。
-- [ ] 在 `packages/domain/blueprint/src/` 将共用校验下沉，版本调度单向调用解码器。新增 `blueprint-v7.ts` 和统一输入映射，更新随包示例、版本登记和迁移报告。模板绑定独立于运行覆盖。旧哈希不得由新版序列化重算。
+- [ ] 在 `domain/blueprint.test.ts` 对照 v3–v6 独立蓝图原始字节、内容哈希与 v7，用于新建团队。构造两个模板使用同一工具但限制不同，同模板两个实例持久变更后再次分化。覆盖未知工具、重复限制、越过上界、错误拼写、目标过滤要求及沙箱能力不匹配。
+- [ ] 首批只写独立样例。R2.1 移交路径规则且 B 通过后，在 `packages/domain/blueprint/src/` 按版本单向调用解码器。新增 `blueprint-v7.ts` 和统一映射，更新随包示例与版本登记。真实蓝图复跑 B。保留独立文件的原哈希算法，不读取旧团队快照。
 - [ ] 从 `action-router`、`lifecycle` 和 `control/service.ts` 移出共享错误、动作与纯迁移。用 `domain/member.test.ts` 验证唯一 Leader、独立身份、创建和委派分离、归档恢复与永久终止。运行 `pnpm v040 check domain`。
 
 ### R4.2　持久授权与实际生效
 
 - [ ] 在 `governance/revision.test.ts` 验证 Leader 可直接调整到范围内、范围外由用户处理、超出硬限制拒绝、宽起点收窄、两位操作人并发写入、删除恢复继承与显式收权。断开权威读取后旧宽权限不可再用。
-- [ ] 迁移 `governance/permission-mutation.ts`、`overlay-decision.mjs`、`team-services/src/product-assembly.ts`。实现 `packages/runtime/src/application/permissions.ts` 的唯一变更入口。通过 `packages/storage/repositories/permission-overlays.ts` 读取完整规则与修订。预验目标、条件写入、关闭旧代、重新装配、记录实际生效。
-- [ ] 运行 `pnpm v040 check governance`。用最小装配完成实验 D，从真实蓝图和持久决定一直验到磁盘、旧终端和 Web，并在保存后、清理时和重新装配前模拟中断。写入失败、不确定、已保存但重建失败三种情况均验证实际可用权限。
+- [ ] 迁移 `governance/permission-mutation.ts`、`overlay-decision.mjs`、`team-services/src/product-assembly.ts`。实现 `packages/runtime/src/application/permissions.ts` 的唯一变更入口。只通过 R4.0 接口 读取完整规则与修订。预验目标、条件写入、关闭旧代、重新装配、记录实际生效。
+- [ ] 运行 `pnpm v040 check governance`。用最小装配完成实验 D，从真实蓝图和持久决定一直验到磁盘、旧终端和 Web，并在保存后、清理时和重新装配前模拟中断。撤权意图首次登记失败时明确未受理。受理后写入失败、结果不明、已保存但重建失败、旧进程未证实退出分别验暂停与旧代零新增副作用。
 
 ### R4.3　审批、一次消费和结算
 
-- [ ] 在 `control/approval.test.ts`、`control/crash.test.ts` 复现缺省工具被改写、工作目录越界、批准中撤权、重复点击、延迟裁决、等待超时和崩溃。使用真实持久存储验证一次消费，模拟调用仅用于精确停在指定时刻。
-- [ ] 拆出 `packages/runtime/src/application/{approval,execution-result,queries}.ts`。复用 `packages/storage/operations/journal.ts` 和 `packages/runtime/settlement/`。保留一个持久写入口，审批事实、启动意图和回执可关联。拆开 `packages/storage/repositories/` 中记录解码和仓库工厂的反向引用。
+- [ ] 在 `control/approval.test.ts`、`control/crash.test.ts` 复现缺省工具名被错误接受、工作目录越界、批准中撤权、重复点击、延迟裁决、等待超时和崩溃。使用真实持久存储验证一次消费，模拟调用仅用于精确停在指定时刻。
+- [ ] 拆出 `packages/runtime/src/application/{approval,execution-result,queries}.ts`。通过 R4.0 同一事务记录消费、启动意图和回执。首批验证崩溃与消费竞争，用例不写存储模块。在 D 后接撤权，按 E 逐项变更绑定字段并验证零消费、零启动、零副作用。
 - [ ] 运行 `pnpm v040 check control`。对消费前、已消费未启动、启动后未落盘、已结算四处注入失败。用实验 E 让临时任务和查询入口读取同一条持久结果。恢复后无重复执行，不能证明结果时保留未知。明确未启动也不把已消费记录重置。
 
 ### R4.4　工作、消息与重启
 
 - [ ] 在 `collaboration/delivery.test.ts` 覆盖同一长回合 24 条消息、忙碌、取消、重复、离线和连续两次释放。空回执不沿用上一次非空结果。同步和异步工作最终均可查回，进度消息不自动驱动工作流。
 - [ ] 从 `root.ts`、`agent-bindings.mjs` 分离 `packages/runtime/src/application/{work,messages,recovery}.ts`。保留实际身份、顺序、来源和逐条回执。待办从未决记录恢复。普通提问与治理审批各自恢复。消息内容不自动包含其他成员的历史。
-- [ ] 运行 `pnpm v040 check collaboration`。覆盖收取历史结果、恢复归档不执行、重启后没有重复唤醒或永久假运行。R5 用真实等待和真实卡片复核。
+- [ ] 运行 `pnpm v040 check collaboration`。验证重启与归档恢复，移交两个旧装配文件给 R5.1。向 H 提供查询和真实等待所需接口，普通消息开发不等待审批 UI。获批任务的结果通知须经 E。
 
 ## R5　接通完整产品
 
 ### R5.1　宿主、模型与就绪
 
 - [ ] 在 `host/lifecycle.test.mjs` 复核 #916。覆盖首次启用、路由缺失、异步启动迟到、重载、配置错误、修复后再启用和无界面启动。HTTP 405 只是症状。按真实注册和释放顺序判断原因。
-- [ ] 将 `packages/runtime/src/plugin/host.ts` 与 `agent-bindings.mjs` 拆为 `packages/runtime/src/composition/{config,readiness,team,agents}.ts` 和 `packages/dsh-adapter/src/models.ts`。宿主配置、注册释放、成员身份和模型选择各归所属模块。发布前核对真实模型请求，禁止无授权回退。
-- [ ] 运行 `pnpm v040 check host --host rc31`，重放 R0.2、R0.3。两产品各自单装、共存、卸载其一及恢复均须通过。每个绑定只剩一个生效接入者。旧代异步回调不能覆盖新代就绪状态。
+- [ ] 先接收 R4.4 移交。将 `packages/runtime/src/plugin/host.ts` 与 `agent-bindings.mjs` 拆为 `packages/runtime/src/composition/{config,readiness,team,agents}.ts` 和 `packages/dsh-adapter/src/models.ts`（由乙独占该文件）。宿主配置、注册释放、成员身份和模型选择各归所属模块。发布前核对真实模型请求，禁止无授权回退。
+- [ ] 在 A 的最小注册基础上装配正式 Team。用 `pnpm v040 check host --host rc31` 复跑 A、G 与模型路由。单装通过后将旧入口移交给 R5.2。R3.2 与 R5.1 共同交付后另验正式双装，不能用早期样包代替。
 
 ### R5.2　Team 工具、远端与原生等待
 
+- [ ] 甲在 R5.1 移交后先接 H 的单个查询和等待，重放 24 条消息、空回执和重复释放。再给 F 提供一个审批操作。H、F 通过后才按各自范围扩展。
 - [ ] 在 `team/ports.test.mjs` 对比 `packages/remote/src/handlers/dispatch.ts` 与 `s6-remote.ts`。对同一请求验证参数、审批者、结果、拒绝原因和实际写入次数。审查路由开关两值都测。禁止为做差分重复发送同一真实命令。
 - [ ] 按团队查询、成员命令、控制干预分离处理器。`packages/tools/src/tools.ts` 与远端只转换参数并调用 R4 用例。`root.ts` 的 `createTeamProductionRoot` 只保留必要构造、注册和释放。移除重复分发、聚合导入和反向依赖。
 - [ ] 运行 `pnpm v040 check team --host rc31`。从创建团队、委派到原生 `wait_agent` 等待中收到审批、批准一次、执行、取回结果、重启再查。审批进入本轮可操作路径，普通消息不逐条打断。验证 Officer、Web 两工具、既有 subagent 限制和大结果归属。
@@ -164,12 +172,12 @@
 
 ## R7　最终交付
 
-### R7.1　迁移与恢复
+### R7.1　干净启用、隔离与同代恢复
 
-- [ ] 在 `upgrade/from-v036.test.mjs` 使用 R0 的合成旧世界副本。先只读预检、备份并验证可还原，再试升级。覆盖旧预设、蓝图版本、未决问题、已消费审批、存量终端、消息和会话恢复。中途崩溃后可重复执行迁移，不重复副作用。
-- [ ] 运行 `pnpm v040 check upgrade --host rc31`。模拟升级后产生新决定再退回，已消费许可必须保持失效。不能无损降级时执行只读隔离和前向修复演练，不能恢复一份会重放授权的旧快照。对每个声明路径复跑。
+- [ ] 用真实安装包复验 I。`isolation/versions.test.mjs` 覆盖空环境、选错旧目录、混合和中断状态。保存前后清单及字节摘要，验证无写入、无授权接续、无旧任务启动，用户能看懂如何另选空位置。独立蓝图只能新建。
+- [ ] 运行 `pnpm v040 check isolation --host rc31`。验证新版重启按 D、E 保留未决和已消费事实。停止新版后只让旧版打开自己的原环境，禁止交叉读写、回灌或自动迁移。新旧任务同时存活或停机未证实时不得宣告切换成功。
 
 ### R7.2　候选与切换
 
-- [ ] 汇总所有已承诺的场景、开放单复验结果、版本支持范围、试用反馈和迁移说明。收齐主线紧急修复，确认接口实验有真实证据且不再依赖临时适配器。在最终合并结果上执行 `pnpm v040 check candidate`。对发行差异做独立审查，确认无未披露功能缺失。
+- [ ] 汇总所有已承诺的场景、开放单复验结果、版本支持范围、试用反馈和旧世界不支持迁移的提示。收齐主线紧急修复，确认接口实验有真实证据且不再依赖临时适配器。在最终合并结果上执行 `pnpm v040 check candidate`。对发行差异做独立审查，确认无未披露功能缺失。
 - [ ] 按[发布顺序](acceptance.md)完成合并、最终提交验收、标签与安装复核。验证日常开发回到新的主线 CI，归档重构特例，保留恢复指引。遇到失败停止提升，保留前一可用版本，修复后以新提交重新验收。

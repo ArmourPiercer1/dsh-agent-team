@@ -1,7 +1,7 @@
 # SESSION_ROUTER — Team-mode 无人值守开发：路由与门禁要求
 
 **文档状态**：执行路由协议 / 对当前会话主代理与其拉起的全部子代理有约束力
-**适用任务**：Agent Team 无人值守长开发任务（`dsh-agent-team` 独立仓库重构）
+**适用任务**：维护线沿用本文。仅[目标范围](plans/active/v0.4.0-health/scope.json)匹配且计划获批时，重构线按[独立计划](plans/active/v0.4.0-health/README.md)执行。看可信的目标分支，未知或未批准沿用维护线。宿主约束、稳定环境隔离和不可改写历史在两线均有效。
 **日期**：2026-08-29（改写版）；2026-10-07 执行协议裁决轮（见 §0）；2026-10-29 R-DM-1 裁决轮（见 §8.5）；2026-10-30 R-DM-1 机器执法轮（见 §8.5.6，审计 P1-1）；2026-10-30 证据绑定禁 rebase 轮（见 §8.5.7，审计 P0）；2026-10-30（真实 UTC）R-CLOCK-1 时钟锚点轮（见 §8.5.8，外部日常审计；注意：本行此前两处「2026-10-30 轮」及审计 #3 起若干日志头为会话日历（真实 UTC=标签−1 天），映射正本 = `dev/agent-workflow/gates/CLOCK-ANCHOR-20261030.md` §3）；2026-11-09 dev-live 启动授权裁决轮（见 §0.1 第 4 条）
 
 > 本文档是把 Team-mode 开发计划作为**无人值守长任务**运行的路由与门禁协议。
@@ -36,7 +36,7 @@
 
 **裁决内容**：自 Alpha.4 起，**当期已验收的阶段计划自带的执行协议优先于本文档**；本文档写于上一组模型与旧任务分包体系之下，其部分条款已过时。
 
-> **【2026-11-02 当期计划指向】** 当期计划 = `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`（待办唯一入口 `ALPHA5-SANDBOX-BACKLOG.md`，逐工具验收 `TOOL-ACCEPTANCE-MATRIX.md`）；设计需求正本 = `docs/plans/memo/alpha5-sandbox-first-20261101/`（**该 memo 是 2026-11-01/02 的决策出处；其结论自 2026-12-08 起已被 `docs/design/` 吸收为当前裁决，两者冲突时以更晚的 `docs/design/` 为准**）。下一段所列 Alpha.4 计划为历史先例，只用于说明 §0 的裁决方式，不再是当期执行协议。
+> **【2026-11-02 维护线当期计划指向】** 当期计划 = `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`（待办唯一入口 `ALPHA5-SANDBOX-BACKLOG.md`，逐工具验收 `TOOL-ACCEPTANCE-MATRIX.md`）；设计需求正本 = `docs/plans/memo/alpha5-sandbox-first-20261101/`（**该 memo 是 2026-11-01/02 的决策出处；其结论自 2026-12-08 起已被 `docs/design/` 吸收为当前裁决，两者冲突时以更晚的 `docs/design/` 为准**）。下一段所列 Alpha.4 计划为历史先例，只用于说明 §0 的裁决方式，不再是当期执行协议。
 
 1. **优先范围**：当期计划（当前 = `docs/plans/active/alpha5-sandbox-first/current-implementation-plan.md`）中关于**任务分解与合并顺序、并行 lane 划分与文件所有权、审查组成与审查顺序、每个 PR 的合并门、临时语义披露、证据目录**的规定，构成当期执行协议。与本文档冲突时**以计划为准**，无需逐案再问用户。
 2. **被取代的本文档条款**（仅在其与当期计划冲突的范围内失效；计划未覆盖处仍适用）：

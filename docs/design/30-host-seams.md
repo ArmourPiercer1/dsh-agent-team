@@ -328,7 +328,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 冻结的任务分包给的是字段表正文：它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段），与上面的七项不是同一组名字：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
 
-这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为举证字段表**、`ROUTER_RULES.md:206` 的七项为**并列的定位模板**——`:206` 末句只声明委派（「按开发计划 §32 / 任务分包 §26 处理」），没说七项是摘要，四类重叠也不足以支撑派生关系。因此下面的并排表是两张并列清单的对照，不是正文与摘要的差集；被取代的读法是"七项是八项的摘要、照摘要漏项不算缺"（`04-decision-register.md:423` 记了逐条理由）。
+这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为举证字段表**、`ROUTER_RULES.md:206` 的七项为**并列的定位模板**——`:206` 末句只声明委派（「按开发计划 §32 / 任务分包 §26 处理」），没说七项是摘要，四类重叠也不足以支撑派生关系。因此下面的并排表是两张并列清单的对照，不是正文与摘要的差集；被取代的读法是"七项是八项的摘要、照摘要漏项不算缺"（`04-decision-register.md:452` 记了逐条理由）。
 
 对照两份清单：ROUTER_RULES 七项里的 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 在冻结块里没有同名字段；冻结块的 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项在 ROUTER_RULES 的括号枚举里也没有。两边共有的只有"观察到的行为 / 期望行为 / 最小复现 / 受影响不变量"这四类。这份取舍的裁决见本节末，不在别处；本表只读差集。
 
@@ -352,7 +352,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 缺必需 public seam 时的输出形态已定：结构化 `CORE_SEAM_BLOCKER:<SEAM>` 并阻塞该行为，不得降级成「执行后拒绝」。**每个 seam 的证明义务是逐项特征化，不是一次跑通**：先写探针、再按失败码登记，矩阵是 19 行——18 个阻塞码 `AGENT_CREATE_SETUP`、`AGENT_RESUME_SETUP`、`ROOT_COLD_BINDING`、`ADMISSION_PRESTEP`、`MODEL_SELECTION`、`PERSONA_SCOPE`、`PRESET_COMPOSITION`、`TOOLS_SCOPE`、`TOOL_GUARD`、`SKILL_SCOPE`、`MCP_SCOPE`、`STORAGE_DOMAIN`、`FORK_LINEAGE_VISIBILITY`、`DESCENDANT_DRAIN`、`TEAM_REMOTE`、`CLIENT_MODULE`、`TEAM_VIEW_SLOT`、`NEW_TEAM_ENTRY`，加 input dock 一行非关键 UI 回退项（有等价公开席位即不阻塞）；顺序是探针先行、矩阵在后，「先写产品代码再补证据」不接受（开发计划 §14.1 `:1995-2004` 与 §15 `:2010-2030`）。
 **字段清单的裁决**：必填字段 = 冻结任务分包的八项（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`；精确字段名与四步处置动作见本节上方）。`docs/ROUTER_RULES.md:206` 的七项是开发计划 §32 的另一张模板（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3461-3469`），两表并列都必填：`seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 属定位与提案辅助项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项七项里没有对应，只照七项提交即缺四项不合格。
-- 依据：`04-decision-register.md:423`（`04` §3.1 第 26 项，T6 主题结案行：两表并列、非派生）。
+- 依据：`04-decision-register.md:452`（`04` §3.1 第 26 项，T6 主题结案行：两表并列、非派生）。
 - 被取代：本节此前「字段清单本身不裁 … 两套格式并存」「本卷不裁该取舍」两句作废，以及"七项是八项的摘要"这一读法作废（两表只有四类重叠，`ROUTER_RULES.md:206` 末句只作委派指向）。
 
 ### 4.3 写在哪

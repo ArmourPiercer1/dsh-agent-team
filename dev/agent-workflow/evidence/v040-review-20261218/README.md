@@ -2,7 +2,29 @@
 
 2026-12-18 · [审查入口](../../../../docs/plans/active/v0.4.0-health/README.md) · [原始问题 #918](https://github.com/ArmourPiercer1/dsh-agent-team/issues/918) · [合并 PR #917](https://github.com/ArmourPiercer1/dsh-agent-team/pull/917)
 
-## 范围与版本
+## 从干净检出复查
+
+原始五份 #918 报告在已查路径、Git 历史与 issue 评论中均未取得。此目录保留替代性观察，不还原缺失报告。下方三代宿主结果依赖旧的本地检出和安装，不具备同一环境重放条件，不能作为已证实缺陷、产品支持或 R0 的前提。以下脚本在独立 Linux 检出运行，不需要复制那个世界或安装 DSH。
+
+检出本 PR，保留 v0.3.6 的 Git 对象，在仓库根用 Node 24.22.3 和 pnpm 11.7.0 安装锁定依赖。若浅克隆缺对象，先取回 v0.3.6 的历史。验证阶段不需要真实会话、账号、网络服务或模型。请勿在已改变产品源码的检出运行旧版函数样例。
+
+```bash
+pnpm install --frozen-lockfile
+evidence=dev/agent-workflow/evidence/v040-review-20261218
+node "$evidence/verify-plan.mjs"
+node "$evidence/baseline.mjs"
+node "$evidence/observations.mjs"
+```
+
+| 入口 | 输入与生成方式 | 本轮独立副本的预期输出摘要 |
+| --- | --- | --- |
+| [verify-plan](verify-plan.mjs) | 读取当前 PR 的范围、台账、任务表和排程表，注入自环及两条反向依赖 | 264 条裁决、22 项任务、A–I 九项实验、37 个排程节点。没有缺失负责人、未知依赖、图环或脱离最终验收的节点。该检查只核对表内声明，实际写权与 CI 调度另在 R1.1 建立 |
+| [baseline](baseline.mjs) | 由 Git 读取 v0.3.6 的跟踪文件，用 TypeScript 6.0.3 解析 | 586 个文件、214082 行。跨目录值引用 268、类型引用 326。三个多文件循环分别含 4、8、2 个文件。脚本打印具体文件和前五个中心的统计 |
+| [observations](observations.mjs) | 使用同版随包 JS。代码内构造主体 m、许可范围、打开和关闭标记、缺省工具、进程预检错误、越界工作目录和提前退出。只调用守卫和测试替身 | 见下表。脚本断言描述的是旧实现的可见结果，包括其缺陷，不能用作修复后的正向验收 |
+
+原定向环境需要 `tests/paths.mjs` 声明的相应只读宿主、锁定依赖和原生构建产物。未提供其世界副本与原始日志，不凭摘要宣称已重放。R0.1 从空的测试目录生成独立样例，保留输入清单、生成命令、宿主版本、产物摘要和脱敏逐项结果。真实闭环分别由 A–I 验证。
+
+## 首轮环境与版本
 
 从 master `6280d6762b8ba4d96e1cb57d7e0bc3cf73e0589f` 建立 `codex/v040-system-review`，使用独立工作树 health04。原工作区有一份已修改的 PTY 计划，未用于审查结论。GitHub 仅查询 Issue 和更正评论。本轮未操作稳定实例、宿主源码、远端分支或标签。
 
@@ -20,7 +42,7 @@ team-services/src/terminal-pty.js  994239847ff5
 lifecycle/admission-state.js       30df1484c41c
 ```
 
-## 三代宿主的定向回归
+## 三代宿主的定向回归（仅历史环境观测）
 
 | 选择 | 真实宿主版本和提交 | 通过 | 失败 |
 | --- | --- | --- | --- |
@@ -48,64 +70,17 @@ done
 
 ## 已发货文件的边界探针
 
-工作目录为根下 `packages/runtime/dist/packages/runtime`，用 `node --input-type=module` 运行以下片段。路径只参与判定。Web 没有 transport，子进程没有启动器。临时终端与持久消费使用测试替身，使用发货实现的 `resolveAskClassOnCompiledLane`。下面记录关键观察值，未声称端到端复现。
+以下记录以独立副本的函数级复查为准。首轮配置校验只在既有世界执行过。Web 没有传输，子进程没有启动器，没有执行实际命令。早退样例把清理已确认和未确认分开。首轮片段没有返回清理确认值，不能据此证明任务已失败。
 
-| 场景 | 观察 |
+| 场景 | 可复查观察 |
 | --- | --- |
 | 准入打开、关闭、重新打开 | 打开与重新打开均通过。关闭时 FS 抛 LIFECYCLE_ADMISSION_CLOSED，子进程与 Web 的直接检查通过 |
 | 记录的 toolName 缺省、bash、team_shell_ask | 送达 registry 的名称分别为 bash、bash、team_shell_ask |
-| 合法配置、加拼写错误、非法 bootPhase | 合法通过，拼错的字段原样返回，非法 bootPhase 拒绝 |
-| 早退回显 | 模拟终端退出，状态 failed，输出仍含内部包装标记 |
+| 早退，未确认清理 | 仍为 running，记录 terminal cleanup unconfirmed |
+| 早退，确认清理 | 状态 failed，输出仍含内部包装标记 |
 | 未授权的工作目录 | 消费替身被调用 1 次，启动 0 次，返回 SHELL_TASK_LOCATOR_UNBOUND |
-| 进程预检抛错 | 消费 0 次，启动 0 次。另须使用真实的进程回执和授权库验证 |
-
-```js
-import {markMemberAdmissionClosed,clearMemberAdmissionClosed} from './lifecycle/admission-state.js'
-import {createMemberFsGuard} from './team-services/src/fs.js'
-import {createMemberSubprocessGuard} from './team-services/src/subprocess.js'
-import {createWebNetworkGuard,WEB_FETCH_GUARD_METHOD} from './team-services/src/web.js'
-import {createShellTaskHub} from './team-services/src/shell-task-hub.js'
-const path=process.cwd(), rules={mode:"restricted",allow:[path],deny:[],ask:[]},policy={memberIdentity:"m",templateId:"worker",revision:"r",instanceGeneration:1,read:rules,write:rules,network:{access:'allow'}}
-const checks=[['fs',createMemberFsGuard(policy),'readText',path],['process',createMemberSubprocessGuard(policy),'spawn',path],['web',createWebNetworkGuard(policy,{}),WEB_FETCH_GUARD_METHOD,'https://example.org/']]
-for (const step of ['open','closed','reopened']){
- if(step==='closed')markMemberAdmissionClosed({childSessionId:'s',rootSessionId:'r',instanceId:'m'})
- if(step==='reopened')clearMemberAdmissionClosed('s')
- for(const [k,guard,op,f] of checks){
-   try{await guard(op,f);console.log(step,k,'allowed')}catch(e){console.log(step,k,e.code,e.name,e.message.slice(0,124))}
- }
-}
-const hub=createShellTaskHub()
-hub.attach({memberIdentity:'m',lane:policy,authority:{},registry:{run:async x=>x.controlScope}})
-for(const toolName of [undefined,'bash','team_shell_ask'])console.log('hub',toolName,await hub.run({rootSessionId:'r',memberInstanceId:'m',correlation:'req',toolName:'bash',approvalScope:{actionName:'execute',operationFingerprint:'fp',...(toolName?{toolName}:{})}}))
-try{
- const {validateTeamPluginConfig}=await import('./src/plugin/host.js')
- const cfg={bootPhase:'create',rootSessionId:'r',blueprintSource:'x',generation:1,seedMembers:[],staticModel:{provider:'p',model:'m'},deniedSelection:null,mcpServers:[],environmentFacts:[],externalPolicyFacts:{hard:{},capabilityExists:{}}}
- for(const patch of [{},{a5sfMemberPoliciezz:1},{bootPhase:'invalid'}])try{console.log('config',patch,validateTeamPluginConfig({...cfg,...patch}).a5sfMemberPoliciezz)}catch(e){console.log(e.code,e.message)}
-}catch(e){console.log(e.message)}
-
-import {resolveAskClassOnCompiledLane} from './member-io-policy/src/approval-takeover.js'
-import {createShellTaskRegistry} from './team-services/src/shell-task.js'
-import {setTimeout as pause} from 'node:timers/promises'
-const root=process.cwd(), lane={memberIdentity:'m',toolBindingIdentity:'dsh.fs/bash',invocationId:'i',policyRevision:'r',read:{mode:'restricted',allow:[],ask:[root],deny:[]},write:{mode:'restricted',allow:[root],ask:[],deny:[]},network:{access:'deny'}}
-for(const which of ['earlyExit','badWorkdir','processAskPrecheck']){
- let grants=0,spawns=0,echo=''
- const registry=createShellTaskRegistry({memberIdentity:'m',memberSessionId:'s',policyRevision:'r',owner:{},backendType:'test-shell',
-  terminals:{
-   ...(which==='processAskPrecheck'?{taskPolicy(){throw Object.assign(new Error('no process receipt'),{code:'PTY_PROCESS_RECEIPT_REFUSED'})}}:{}),
-   async spawnTaskDomain(owner,req){spawns++; return {sessionId:'test',mode:'workspace-write',writeRoot:req.cwd}},
-   startSend(owner,id,req){echo=req.text;return {done:Promise.resolve({sessionStatus:{kind:'exited',exitCode:1}}),cancel(){return true}}},
-   read(){return {text:echo+'\nhello user\n',truncated:false}},
-   async killTask(){return true},async kill(){return true},async signal(){return {delivered:true}},list(){return []}
-  }, approve:async input=>resolveAskClassOnCompiledLane({...input,consumingToolName:'team_shell_ask'})
- })
- try{
- let res=await registry.run({toolName:'bash',payload:{command:'exit 1',...(which==='badWorkdir'?{workdir:'/other'}:{})},scope:{access:'read',locator:root},reason:'mock',lane,authority:async()=>{grants++;return {allowed:true,requestId:'req',decisionSequence:1}},controlScope:{rootSessionId:'r',targetInstanceId:'m',correlation:'c',actionName:'execute',toolName:'team_shell_ask'}})
- await pause(40)
- const view=res.ok?registry.read(res.taskId):{}
- console.log({which,grants,spawns,ok:res.ok,code:res.code,detail:res.detail,status:view.status,hasWrapper:/__DSH_TEAM_SHELL_TASK/.test(view.text),output:view.text?.slice(0,90)})
- }catch(e){console.log(which,e.message)}finally{await registry.disposeAll()}
-}
-```
+| 进程预检抛错 | 消费 0 次，启动 0 次，返回 SHELL_TASK_APPROVAL_FAILED。尚需真实进程回执与授权库验证 |
+| 合法配置、错拼字段、非法 bootPhase（首轮环境观测） | 分别通过、保留错拼键、拒绝。未在本次独立副本确认，留 R5.1 复核 |
 
 ## 结构统计方法
 
