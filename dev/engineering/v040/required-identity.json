@@ -1699,6 +1699,134 @@
     ]
   },
   {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2首",
+    "variant": "revision",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revision-1",
+    "name": "cold start, CAS replacement, stale admission and ordered close before prepare",
+    "assertions": [
+      "close admission and drain before replacement, enforce expected revision and stale handles"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2首",
+    "variant": "revision",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revision-2",
+    "name": "pending restart, applied reattachment, refused binding and archive remain closed",
+    "assertions": [
+      "persist and re-verify inactive, applied and archived permission records across real reopens"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2首",
+    "variant": "revision",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revision-3",
+    "name": "newer gate fences stale memory; interrupted reservation and unsafe cleanup refuse admission",
+    "assertions": [
+      "monotonic durable generations, close null proof, stale gate invalidation and fail-closed cleanup"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2首",
+    "variant": "revision",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revision-4",
+    "name": "reserved activation collisions and foreign owners fail closed without retiring leases",
+    "assertions": [
+      "reject user data collisions and forged activation ownership without changing durable state"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2首",
+    "variant": "revision",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revision-5",
+    "name": "recovery rejects a same-revision value change hidden behind the close barrier",
+    "assertions": [
+      "the durable value must remain identical across an asynchronous close even if its revision did not advance"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2首",
+    "variant": "revision",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revision-6",
+    "name": "recovery closes the owned activation before rejecting a forged lease",
+    "assertions": [
+      "a malformed lease cannot orphan the gate's previously owned running generation"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2首",
+    "variant": "revision",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revision-7",
+    "name": "an opened gate rejects changed policy content even at the same revision",
+    "assertions": [
+      "same revision with different effective rules invalidates tickets and refuses CAS without overwriting the stored value"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2首",
+    "variant": "revision",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revision-8",
+    "name": "a cold archive without a lease requires proof that the runtime is empty",
+    "assertions": [
+      "report unknown for unowned activity and for missing exit evidence without retiring foreign processes"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
