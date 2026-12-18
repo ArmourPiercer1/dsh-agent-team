@@ -1,0 +1,17 @@
+---
+schemaVersion: 4
+blueprintId: team.min
+revision: '1'
+leader:
+  templateId: leader
+  persona: Lead.
+members: []
+requirements: []
+memberEnvelopes: []
+policyStates: []
+permissionMutationEnvelope:
+  rules: []
+teamHardEnvelope:
+  rules: []
+metadata: {}
+---

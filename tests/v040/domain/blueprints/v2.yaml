@@ -1,0 +1,16 @@
+---
+schemaVersion: 2
+blueprintId: team.a4p1.v2
+revision: "1"
+leader:
+  templateId: leader
+  persona: "Lead."
+members:
+  - templateId: worker
+    persona: "Worker."
+requirements: []
+memberEnvelopes: []
+policyStates: []
+teamRequirements: []
+metadata: {}
+---
