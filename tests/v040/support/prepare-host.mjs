@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs'
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PINNED_HOSTS } from '../../paths.mjs'
@@ -44,11 +44,28 @@ function invoke(label, command, args, cwd, env, timeout, code) {
   if (result.signal) refuse(code, `${label} signal=${result.signal}`)
   if (result.status !== 0) refuse(code, `${label} status=${String(result.status)}`)
 }
-function isolatedEnv(attempt) {
+// tsx opens a Unix socket below TMPDIR. Its pathname must fit in 107
+// bytes on Linux, independent of the checkout length. Only the transient
+// build cache lives here. Host trees, config and receipts stay in the job.
+export function withBuildTmp(build) {
+  const base = canonicalDir('/tmp', 'TMP_ROOT_INVALID')
+  const dir = mkdtempSync(join(base, 'dsh-rc31-'))
+  const pinned = lstatSync(dir)
+  try {
+    return build(dir)
+  } finally {
+    const current = lstatSync(dir)
+    if (!current.isDirectory() || current.dev !== pinned.dev || current.ino !== pinned.ino) {
+      refuse('TMP_DIRECTORY_CHANGED')
+    }
+    rmSync(dir, { recursive: true })
+  }
+}
+
+function isolatedEnv(attempt, tmp) {
   const home = join(attempt, 'home')
-  const tmp = join(attempt, 'tmp')
   const config = join(attempt, 'config')
-  for (const dir of [home, tmp, config]) mkdirSync(dir, { mode: 0o700 })
+  for (const dir of [home, config]) mkdirSync(dir, { mode: 0o700 })
   return {
     PATH: SAFE_PATH, HOME: home, TMPDIR: tmp, XDG_CONFIG_HOME: config, LC_ALL: 'C', LANG: 'C',
     GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_OPTIONAL_LOCKS: '0',
@@ -103,25 +120,27 @@ export function ensureHost(host) {
   const artifacts = ensureDir(join(trusted, '.artifacts'), 0o755)
   const temp = ensureDir(join(artifacts, 'tmp'), 0o700)
   const attempt = canonicalDir(mkdtempSync(join(temp, 'prepare-host-')), 'ATTEMPT_INVALID')
-  const env = isolatedEnv(attempt)
-  const provisionerRel = 'scripts/provision-next-host.mjs'
-  const runGit = (args, timeout, code) => invoke('git', GIT, ['-C', trusted, ...args], trusted, env, timeout, code)
-  runGit(['cat-file', '-e', `HEAD:${provisionerRel}`], TIMEOUT.git, 'PROVISIONER_UNTRACKED')
-  runGit(['diff', '--quiet', 'HEAD', '--', ...dependencyFiles], TIMEOUT.git, 'PROVISIONER_MODIFIED')
+  withBuildTmp(tmp => {
+    const env = isolatedEnv(attempt, tmp)
+    const provisionerRel = 'scripts/provision-next-host.mjs'
+    const runGit = (args, timeout, code) => invoke('git', GIT, ['-C', trusted, ...args], trusted, env, timeout, code)
+    runGit(['cat-file', '-e', `HEAD:${provisionerRel}`], TIMEOUT.git, 'PROVISIONER_UNTRACKED')
+    runGit(['diff', '--quiet', 'HEAD', '--', ...dependencyFiles], TIMEOUT.git, 'PROVISIONER_MODIFIED')
 
-  const store = join(attempt, 'pnpm-store')
-  const tools = join(attempt, 'tools')
-  const receipt = join(attempt, 'assets-receipt.json')
-  const common = ['--host', HOST, '--tree', source, '--store-dir', store, '--tools-dir', tools, '--receipt', receipt]
-  const runProvisioner = (mode, timeout, code) =>
-    invoke('node', process.execPath, [provisioner, ...common, `--${mode}`], trusted, env, timeout, code)
-  runProvisioner('materialize', TIMEOUT.materialize, 'MATERIALIZE_FAILED')
-  runProvisioner('assets', TIMEOUT.assets, 'ASSETS_FAILED')
-  runProvisioner('verify', TIMEOUT.verify, 'VERIFY_FAILED')
+    const store = join(attempt, 'pnpm-store')
+    const tools = join(attempt, 'tools')
+    const receipt = join(attempt, 'assets-receipt.json')
+    const common = ['--host', HOST, '--tree', source, '--store-dir', store, '--tools-dir', tools, '--receipt', receipt]
+    const runProvisioner = (mode, timeout, code) =>
+      invoke('node', process.execPath, [provisioner, ...common, `--${mode}`], trusted, env, timeout, code)
+    runProvisioner('materialize', TIMEOUT.materialize, 'MATERIALIZE_FAILED')
+    runProvisioner('assets', TIMEOUT.assets, 'ASSETS_FAILED')
+    runProvisioner('verify', TIMEOUT.verify, 'VERIFY_FAILED')
 
-  const verifiedSource = canonicalDir(source, 'SOURCE_INVALID')
-  if (verifiedSource !== source) refuse('FOREIGN_PATH', source)
-  if (maybeLstat(target, 'TARGET_UNREADABLE') !== null) refuse('TARGET_EXISTS', target)
-  invoke('cp', CP, ['--reflink=auto', '-a', '--', source, target], trusted, env, TIMEOUT.copy, 'COPY_FAILED')
-  canonicalDir(target, 'TARGET_INVALID')
+    const verifiedSource = canonicalDir(source, 'SOURCE_INVALID')
+    if (verifiedSource !== source) refuse('FOREIGN_PATH', source)
+    if (maybeLstat(target, 'TARGET_UNREADABLE') !== null) refuse('TARGET_EXISTS', target)
+    invoke('cp', CP, ['--reflink=auto', '-a', '--', source, target], trusted, env, TIMEOUT.copy, 'COPY_FAILED')
+    canonicalDir(target, 'TARGET_INVALID')
+  })
 }
