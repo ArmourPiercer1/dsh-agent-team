@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { activation, report, scopeFile, digest, branch, repository, resolveScope } from '../../../../scripts/v040/scope.mjs'
+import { activation, report, scopeFile, sourceManifest, checkCandidate, digest, branch, repository, resolveScope } from '../../../../scripts/v040/scope.mjs'
 
 export function exerciseScope() {
   const cwd = mkdtempSync(join(tmpdir(), 'team-scope-check-'))
@@ -40,6 +40,7 @@ export function exerciseScope() {
     const body = 'Verdict: APPROVE\nReviewed ' + planCommit + '\n'
     const record = {
       version: 1, target: config.baseRef, planCommit, decision: 'approve',
+      manifest: sourceManifest(cwd, planCommit), previousReceipt: null,
       scopeSha256: digest(scope), reviewSha256: digest(body), reviewer: 'opencode-go/deepseek-v4.1-flash',
       integrator: 'codex'
     }
@@ -47,6 +48,18 @@ export function exerciseScope() {
     const approve = fields => { put(activation, JSON.stringify({ ...record, ...fields })); return commit() }
     const trusted = approve({})
     assert.equal(pr(trusted).planCommit, planCommit)
+    const tampered = ['docs/design/31-v040-rebuild.md', 'docs/plans/active/v0.4.0-health/acceptance.md', 'docs/plans/active/v0.4.0-health/ownership.json']
+    for (const file of tampered) {
+      put(file, 'unaudited edit')
+      const changed = commit()
+      assert.throws(() => checkCandidate(cwd, trusted, changed), /ordinary task/)
+      assert.throws(() => pr(changed), /plan drift/)
+      git('revert', '--no-edit', changed)
+    }
+    put('packages/example.ts', 'source')
+    const task = commit()
+    checkCandidate(cwd, trusted, task)
+    assert.equal(pr(task).planCommit, planCommit)
     const event = { ref: config.baseRef, repository: repo, before: trusted }
     assert.equal(resolveScope(cwd, 'push', event).line, 'rebuild')
     for (const field of ['forced', 'deleted', 'created']) {

@@ -365,7 +365,8 @@
     "paths": [
       "tests/v040/packaging/coinstall.test.mjs"
     ],
-    "receipt": "dev/engineering/v040/deliveries/R5.4.json"
+    "receipt": "dev/engineering/v040/deliveries/R5.4.json",
+    "judge": "independent"
   },
   {
     "node": "R6.1",

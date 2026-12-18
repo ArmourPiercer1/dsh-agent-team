@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { designRegisterRows } from '../../../../scripts/doc-checks.mjs'
 
-import { schedule } from '../../../../scripts/v040/schedule.mjs'
+import { checkAssignments, checkIndependentVerdict, schedule } from '../../../../scripts/v040/schedule.mjs'
 import { checkScope } from '../../../../scripts/v040/scope.mjs'
 import { exerciseScope } from './scope-fixture.mjs'
 
@@ -54,4 +54,16 @@ for (const [a, b] of [['R2.1', 'R4.1首'], ['R4.2首', 'R4.3首'], ['R3.2', 'R5.
   copy.find(x => x.node === b).paths.push(nodes.get(a).paths[0])
   assert.throws(() => schedule(table, copy), /unordered writers/)
 }
+const jobs = [{ node: 'R3.2', actor: 'guard' }, { node: 'R5.1', actor: 'team' }]
+checkAssignments(nodes, jobs)
+assert.throws(() => checkAssignments(nodes, [...jobs, { node: 'R5.3', actor: 'extra' }]), /writer busy/)
+assert.throws(() => checkAssignments(nodes, jobs.map(j => ({ ...j, actor: 'same' }))), /writer busy/)
+const receipt = { role: 'independent', reviewer: 'fresh', verdict: 'pass', commit: '1'.repeat(40),
+  digests: { guard: '2'.repeat(64), team: '3'.repeat(64) }, evidence: 'result', rerun: 'command' }
+const authors = ['guard', 'team', 'coinstall']
+checkIndependentVerdict(receipt, authors)
+for (const reviewer of authors) {
+  assert.throws(() => checkIndependentVerdict({ ...receipt, reviewer }, authors), /independent reviewer/)
+}
+assert.throws(() => checkIndependentVerdict({ ...receipt, rerun: undefined }, authors), /independent run/)
 console.log({ decisions: rows.length, tasks: tasks.length, experiments: experiments.join(''), nodes: nodes.size })
