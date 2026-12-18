@@ -10,7 +10,10 @@ export const targets = {
     uses: [], enabled: false },
   domain: { ...shared, product: 'team', cases: 'tests/v040/domain/', uses: ['policy'], enabled: false },
   policy: { ...shared, cases: 'tests/v040/policy/', uses: [], enabled: false },
-  execution: { ...shared, cases: 'tests/v040/execution/', uses: ['policy'], enabled: false },
+  execution: { ...shared, cases: 'tests/v040/execution/', exclude: ['tests/v040/execution/web.test.ts'],
+    uses: ['policy'], enabled: false },
+  web: { ...shared, host: 'rc31', cases: 'tests/v040/execution/web.test.ts',
+    uses: ['ordinary', 'execution'], assets: ['cli'], enabled: false },
   storage: { ...shared, product: 'team', cases: 'tests/v040/storage/',
     exclude: ['tests/v040/storage/bootstrap.test.mjs'], uses: ['domain'], enabled: false },
   guard: { ...shared, product: 'guard', cases: 'tests/v040/guard/', uses: ['policy', 'execution'], enabled: false },
@@ -23,10 +26,10 @@ export const targets = {
     uses: ['execution'], enabled: false },
   bootstrap: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/storage/bootstrap.test.mjs',
     uses: ['storage'], assets: ['cli'], enabled: false },
-  governance: { ...shared, product: 'team', cases: 'tests/v040/governance/',
-    uses: ['policy', 'domain', 'storage'], enabled: false },
-  control: { ...shared, product: 'team', cases: 'tests/v040/control/',
-    uses: ['policy', 'domain', 'storage'], enabled: false },
+  governance: { ...shared, product: 'team', backends: ['landlock', 'bwrap', 'none'], cases: 'tests/v040/governance/',
+    uses: ['policy', 'execution', 'domain', 'storage'], enabled: false },
+  control: { ...shared, product: 'team', backends: ['landlock', 'bwrap', 'none'], cases: 'tests/v040/control/',
+    uses: ['policy', 'execution', 'domain', 'storage'], enabled: false },
   collaboration: { ...shared, product: 'team', cases: 'tests/v040/collaboration/',
     uses: ['policy', 'domain', 'storage'], enabled: false },
   host: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/host/',
@@ -52,7 +55,8 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
-const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'storage']
+const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'web', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux',
+  'governance', 'control', 'collaboration']
 export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
@@ -86,6 +90,23 @@ for (const [group, spec] of Object.entries(targets)) {
     if (!uses.has(parent)) uses.set(parent, new Set())
     uses.get(parent).add(group)
   }
+}
+
+// Only a verified PR may omit the receipt and derived inventory from its
+// selection inputs. The digest, ownership, and test comparisons always use
+// the entire change. A receipt by itself provides no product coverage.
+export function selectionFiles(mode, paths, ledger) {
+  if (!mode.incremental) return paths
+  const changed = new Set(paths)
+  const mechanical = new Set()
+  for (const receipt of Object.values(ledger.receipts)) {
+    const file = ledger.nodes.get(receipt.node)?.receipt
+    if (changed.has(file) && receipt.paths.length && receipt.paths.every(path => changed.has(path))) {
+      mechanical.add(file)
+      mechanical.add('dev/engineering/v040/required-identity.json')
+    }
+  }
+  return paths.filter(path => !mechanical.has(path))
 }
 
 export function selectGroups(paths, enabled = enabledGroups(), before = {}, after = {}) {
@@ -213,11 +234,16 @@ export const units = [
   layer('legacy-member-path', ['policy'], {
     root: 'packages/runtime/member-io-policy/src/', entry: 'packages/runtime/member-io-policy/src/path-rules.ts',
   }),
-  layer('execution', ['policy'], { builtin: [
-    'node:crypto', 'node:fs', 'node:fs/promises', 'node:os', 'node:child_process',
-    'node:path', 'node:util', 'node:url', 'node:stream', 'node:events', 'node:timers/promises',
-  ] }),
-  layer('dsh-adapter', ['policy', 'execution'], { host: true, publicHost: [] }),
+  layer('execution', ['policy'], {
+    entry: 'packages/execution/src/session.ts',
+    builtin: [
+      'node:crypto', 'node:fs', 'node:fs/promises', 'node:os', 'node:child_process',
+      'node:path', 'node:util', 'node:url', 'node:stream', 'node:events', 'node:timers/promises',
+    ],
+  }),
+  layer('dsh-adapter', ['policy', 'execution'], {
+    host: true, publicHost: [], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks'],
+  }),
   layer('domain', ['policy'], { root: 'packages/domain/', builtin: ['node:crypto'], external: ['yaml'] }),
   layer('application', ['policy', 'domain', 'contracts'], {
     root: 'packages/runtime/src/application/',
@@ -249,9 +275,12 @@ export function verifyEntrypoints(read) {
   for (const [file, entry] of [
     ['package.json', './dist/index.mjs'],
     ['packages/session-guard/package.json', './dist/index.mjs'],
-    ...['storage', 'domain', 'policy', 'execution', 'dsh-adapter'].map(id =>
-      ['packages/' + id + '/package.json', './src/index.ts']),
+    ...['storage', 'domain', 'policy'].map(id => ['packages/' + id + '/package.json', './src/index.ts']),
+    ['packages/execution/package.json', './src/session.ts'],
+    ['packages/dsh-adapter/package.json', './src/preset.ts'],
   ]) {
-    assert.equal(JSON.parse(read(file)).exports?.['.'], entry, 'unexpected public entry ' + file)
+    const shipped = file === 'package.json' || file === 'packages/session-guard/package.json'
+    const expected = shipped ? { '.': entry, './package.json': './package.json' } : { '.': entry }
+    assert.deepEqual(JSON.parse(read(file)).exports, expected, 'unexpected public entry ' + file)
   }
 }

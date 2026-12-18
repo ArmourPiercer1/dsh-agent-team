@@ -1,0 +1,32 @@
+{
+  "node": "I",
+  "base": "c536a079d6d4610ff73afb74db7a7b0fe584d471",
+  "commit": "1208c060176d09dde1d646ff2ee199d56d6ec09a",
+  "paths": [
+    "tests/v040/storage/bootstrap.test.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "rc31-plugin-bootstrap",
+    "new-domain-race",
+    "reject-old-domains",
+    "session-recovery",
+    "legacy-write-negative-control"
+  ],
+  "upstream": {
+    "R4.0首": "8bdedafc04892953dcba7bb35698c953b8e2dd10"
+  },
+  "actor": "boot",
+  "start": "7b9dfb42f7a6da8f02f12cdf68418e356425c157",
+  "branch": "codex/v040-boot",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Isolated WSL Linux x64, Node 24.22.3, pnpm 11.7.0, verified rc31 bb6cdc38265d7e445b9ae6e18ff025cc918a9b87, local in-process model adapter",
+    "commands": [
+      "node --test tests/v040/storage/bootstrap.test.mjs",
+      "pnpm v040 check bootstrap",
+      "node --input-type=module (in-memory insert unexpected-stamp into a disposable legacy-directory fixture before startStorage returns)"
+    ],
+    "observed": "Two processes contended for a new domain, exactly one won and the other observed the active lock. Verified healthy rc31 restart, no implicit calls then one requested model turn. Nine fixture kinds rejected on resume and initialization. Asserted specific wrong-session, instance, binding and overlap errors. No extra session events or model calls. Injected legacy stamp produced the expected AssertionError. Not a production registration or journal-recovery claim."
+  }
+}

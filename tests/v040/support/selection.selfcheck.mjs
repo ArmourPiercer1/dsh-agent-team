@@ -3,7 +3,8 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { checkBoundaries } from '../../../scripts/v040/boundaries.mjs'
 import { declared, validateLane } from '../../../scripts/v040/identity.mjs'
-import { verifyEntrypoints, units, enabledGroups, plan, registerCases, selectGroups } from '../../../scripts/v040/targets.mjs'
+import { selectionFiles, verifyEntrypoints, units, enabledGroups, plan, registerCases, selectGroups } from '../../../scripts/v040/targets.mjs'
+import { targets } from '../../../scripts/v040/targets.mjs'
 
 test('changed producer selects reverse consumers transitively', () => {
   const enabled = ['infra', 'policy', 'browser']
@@ -114,6 +115,163 @@ test('an undeclared local import fails before graph traversal', () => {
 test('the shared entrypoint cannot disappear unnoticed', () => {
   const read = file => readFileSync(file, 'utf8')
   assert.doesNotThrow(() => verifyEntrypoints(read))
+  for (const target of ['packages/execution/package.json', 'packages/dsh-adapter/package.json', 'packages/policy/package.json', 'packages/storage/package.json',
+    'packages/domain/package.json', 'packages/session-guard/package.json', 'package.json']) {
+    const manifest = JSON.parse(read(target))
+    manifest.exports['./web'] = './src/web.ts'
+    assert.throws(() => verifyEntrypoints(file => file === target ? JSON.stringify(manifest) : read(file)),
+      /unexpected public entry/, target + ' must reject extra subpaths')
+  }
   assert.throws(() => verifyEntrypoints(file =>
     file === 'packages/policy/package.json' ? '{}' : read(file)), /unexpected public entry/)
+})
+
+test('verified PR metadata alone does not expand a known change, other modes keep all inputs', () => {
+  const target = 'packages/policy/src/decide.ts'
+  const path = 'dev/engineering/v040/deliveries/B.json'
+  const inventory = 'dev/engineering/v040/required-identity.json'
+  const ledger = {
+    receipts: { B: { node: 'B', paths: [target] } },
+    nodes: new Map([['B', { receipt: path }]]),
+  }
+  const paths = [target, path, inventory]
+  assert.deepEqual(selectionFiles({}, paths, ledger), paths)
+  const select = values => selectGroups(selectionFiles({ incremental: true }, values, ledger), ['infra', 'policy', 'execution', 'baseline'])
+  assert.deepEqual(select(paths).groups, ['infra', 'policy', 'execution'])
+  for (const input of [[path], [inventory], [path, inventory], [...paths, 'dev/engineering/v040/unrecognized.json'],
+    [...paths, 'scripts/v040/targets.mjs'], [...paths, 'tests/v040/support/helper.mjs']]) {
+    assert.equal(select(input).full, true)
+  }
+})
+
+test('session and preset are the only accepted execution and adapter entry points', () => {
+  const execution = 'packages/execution/package.json'
+  const adapter = 'packages/dsh-adapter/package.json'
+  const read = file => readFileSync(file, 'utf8')
+  const withExports = entries => file => {
+    if (!Object.hasOwn(entries, file)) return read(file)
+    const manifest = JSON.parse(read(file))
+    manifest.exports = { ...manifest.exports, '.': entries[file] }
+    return JSON.stringify(manifest)
+  }
+  assert.doesNotThrow(() => verifyEntrypoints(read))
+  for (const [file, entry] of [
+    [execution, './src/index.ts'],
+    [adapter, './src/index.ts'],
+    [execution, './src/preset.ts'],
+    [execution, './src/web.ts'],
+    [execution, './src/session.js'],
+    [execution, './src/session'],
+    [execution, undefined],
+    [adapter, './src/session.ts'],
+    [adapter, './src/index.js'],
+    [adapter, './src/preset.js'],
+    [adapter, undefined],
+    ['packages/policy/package.json', './src/session.ts'],
+    ['packages/storage/package.json', './src/session.ts'],
+    ['packages/domain/package.json', './src/preset.ts'],
+    ['packages/session-guard/package.json', './src/index.ts'],
+    ['package.json', './src/index.ts'],
+  ]) {
+    const manifest = JSON.parse(read(file))
+    manifest.exports = { ...manifest.exports }
+    if (entry === undefined) delete manifest.exports['.']
+    else manifest.exports['.'] = entry
+    assert.throws(() => verifyEntrypoints(target => target === file
+      ? JSON.stringify(manifest) : read(target)), /unexpected public entry/, file + ' ' + entry)
+  }
+  assert.throws(() => verifyEntrypoints(withExports({
+    [execution]: './src/preset.ts',
+    [adapter]: './src/session.ts',
+  })), /unexpected public entry/)
+})
+
+test('approved layer entries resolve through public package imports and only adapter may load async hooks', () => {
+  const executionEntry = 'packages/execution/src/session.ts'
+  const adapterEntry = 'packages/dsh-adapter/src/preset.ts'
+  const guardEntry = 'packages/session-guard/src/index.ts'
+  const graph = checkBoundaries({
+    files: {
+      [guardEntry]: "import { adapter } from '@dsh-agent-team/dsh-adapter'\nexport { adapter }\n",
+      [adapterEntry]: "import { openSession } from '@dsh-agent-team/execution'\nexport const adapter = openSession\n",
+      [executionEntry]: 'export const openSession = 1\n',
+    },
+    units,
+  })
+  assert.deepEqual(graph.edges[guardEntry], [adapterEntry])
+  assert.deepEqual(graph.edges[adapterEntry], [executionEntry])
+
+  const asyncHooks = "import { AsyncLocalStorage } from 'node:async_hooks'\nexport const store = new AsyncLocalStorage()\n"
+  assert.deepEqual(checkBoundaries({ files: { [adapterEntry]: asyncHooks }, units }).edges[adapterEntry], [])
+  for (const unit of units.filter(item => item.id !== 'dsh-adapter')) {
+    assert.throws(() => checkBoundaries({ files: { [unit.entry]: asyncHooks }, units }),
+      /disallowed dependency node:async_hooks/, unit.id)
+  }
+
+  const hostImport = "import { Context } from '@deepseek-ai/dsh-agent'\nexport const context = Context\n"
+  for (const file of ['packages/execution/src/session.ts', 'packages/execution/src/web.ts']) {
+    assert.throws(() => checkBoundaries({
+      files: { [file]: hostImport },
+      units,
+      publicHost: ['@deepseek-ai/dsh-agent'],
+    }), /disallowed dependency @deepseek-ai\/dsh-agent/, file)
+  }
+})
+
+test('web target owns only its reviewed case and selects execution and ordinary impacts', () => {
+  const web = targets.web
+  assert(web, 'missing web target')
+  assert.equal(web.product, 'shared')
+  assert.equal(web.host, 'rc31')
+  assert.equal(web.backend, 'none')
+  assert.equal(web.cases, 'tests/v040/execution/web.test.ts')
+  assert.deepEqual(web.assets, ['cli'])
+  assert.deepEqual(web.uses, ['ordinary', 'execution'])
+  assert.equal(web.enabled, false)
+
+  const enabled = ['infra', 'policy', 'execution', 'guard', 'packaging', 'ordinary', 'web']
+  const own = selectGroups([web.cases], enabled)
+  assert.equal(own.full, false)
+  assert.deepEqual(own.groups, ['infra', 'web'])
+
+  const executionImpact = selectGroups(['packages/execution/src/web.ts'], enabled)
+  assert.equal(executionImpact.full, false)
+  assert.deepEqual(executionImpact.groups, ['infra', 'execution', 'guard', 'ordinary', 'web'])
+
+  const ordinaryImpact = selectGroups(['tests/v040/ordinary/preset.test.mjs'], enabled)
+  assert.equal(ordinaryImpact.full, false)
+  assert.deepEqual(ordinaryImpact.groups, ['infra', 'ordinary', 'web'])
+
+  const adapterImpact = selectGroups(['packages/dsh-adapter/src/preset.ts'], enabled)
+  assert.equal(adapterImpact.full, false)
+  assert.ok(adapterImpact.groups.includes('web'))
+
+  const row = { id: 'web.selfcheck', group: 'web', file: 'tests/v040/execution/not-web.test.mjs',
+    product: 'shared', host: 'rc31', backend: 'none' }
+  assert.throws(() => registerCases([row]), /wrong location/)
+})
+
+test('governance, control and collaboration scopes are limited to reviewed team scenarios', () => {
+  for (const group of ['governance', 'control', 'collaboration']) {
+    const row = { id: 'scope.' + group, group, file: 'tests/v040/' + group + '/scope.test.ts',
+      product: 'team', host: 'none', backend: 'none' }
+    for (const change of [{ host: 'rc31' }, { product: 'guard' }, { backend: 'unknown' }]) {
+      assert.throws(() => registerCases([{ ...row, ...change }]), /scope mismatch/)
+    }
+    const target = targets[group]
+    const enabled = target.enabled
+    try {
+      assert.doesNotThrow(() => registerCases([row]))
+      if (group === 'collaboration') {
+        assert.throws(() => registerCases([{ ...row, backend: 'landlock' }]), /scope mismatch/)
+      } else {
+        assert(target.uses.includes('execution'))
+        for (const backend of ['landlock', 'bwrap']) {
+          assert.doesNotThrow(() => registerCases([{ ...row, backend }]))
+        }
+      }
+    } finally {
+      target.enabled = enabled
+    }
+  }
 })

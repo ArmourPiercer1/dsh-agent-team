@@ -1,0 +1,12 @@
+{
+  "node": "R4.0",
+  "actor": "store",
+  "base": "a9f6f49c6bd45ceb190ed5b432041035abe5c461",
+  "paths": [
+    "packages/storage/",
+    "tests/v040/storage/transaction.test.ts"
+  ],
+  "upstream": {
+    "I": "1208c060176d09dde1d646ff2ee199d56d6ec09a"
+  }
+}
