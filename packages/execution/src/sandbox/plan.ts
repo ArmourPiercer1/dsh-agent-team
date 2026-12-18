@@ -120,11 +120,22 @@ function overlapCheck(left: readonly FileRef[], right: readonly FileRef[], self 
     if ((!self || a !== b) && (within(a.path, b.path) || within(b.path, a.path))) fail('overlapping masks')
   }
 }
-function adapt(backend: Backend, input: SandboxInput): Command { try { return backend === 'landlock' ? landlock(input) : bwrap(input) } catch { return fail('backend refused plan') } }
+// Keep filesystem representability tied to the selected policy backend. The
+// PID/network provider may add confinement, never remove policy restrictions.
+function adapt(input: SandboxInput): Command {
+  try { return input.namespaceProvider === 'unshare' ? landlock(input) : bwrap(input) }
+  catch { return fail('backend refused plan') }
+}
 export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
   const spec = freezeCopy(rawSpec), requirements = spec.requirements, backend = requirements.backend
   if (backend !== 'landlock' && backend !== 'bwrap') fail('unsupported backend'); if (requirements.executor !== 'process' && requirements.executor !== 'terminal') fail('unsupported executor')
   const mode: 'run' | 'pty' = requirements.executor === 'terminal' ? 'pty' : 'run'
+  const namespaceProvider = spec.namespaceProvider === undefined
+    ? backend === 'landlock' ? 'unshare' : 'bwrap'
+    : spec.namespaceProvider
+  if (namespaceProvider !== 'bwrap' && !(namespaceProvider === 'unshare' && backend === 'landlock')) {
+    fail('unsupported namespace provider')
+  }
   const state: PlanState = { tracked: [], exceptions: 0 }
   const secrets = list(spec.protectedRoots).map(path => refFor(state, literal(path), 'dir').path)
   if (typeof spec.helperSha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(spec.helperSha256)) fail('invalid helper digest')
@@ -187,10 +198,12 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
   const read = readRegions.map(region => region.root), write = writeRegions.map(region => region.root), execute = [...executables.values()]
   if (read.length + write.length + runtimeEntries.length + execute.length > MAX_RULES) fail('too many confinement rules')
   const input: SandboxInput = Object.freeze({
+    namespaceProvider,
     spec, cwd, read: Object.freeze(read), write: Object.freeze(write), runtime: Object.freeze([...runtimeEntries]),
     execute: Object.freeze(execute), hidden: Object.freeze([...hidden]), readonlyMasks: Object.freeze([...readonlyMasks]),
   })
-  const expectedBin = backend === 'landlock' ? '/usr/bin/unshare' : '/usr/bin/bwrap', rawCommand = adapt(backend, input)
+  const expectedBin = namespaceProvider === 'unshare' ? '/usr/bin/unshare' : '/usr/bin/bwrap'
+  const rawCommand = adapt(input)
   if (typeof rawCommand !== 'object' || rawCommand === null || rawCommand.bin !== expectedBin) fail('invalid backend command')
   const commandArgs = list(rawCommand.args)
   if (commandArgs.length > MAX_COMMAND_ARGS) fail('command too long')
