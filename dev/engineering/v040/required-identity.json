@@ -657,5 +657,21 @@
     "assertions": [
       "all 11 inventories and digests match"
     ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "B",
+    "variant": "policy-consumption",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-b-files",
+    "name": "B consumes policy decisions and reads only approved files",
+    "assertions": [
+      "checks 18 decisions, grep/bash launch regions, merged-grant control, real UTF-8 reads, safe denials, identity, duplicates and idempotent close"
+    ]
   }
 ]

@@ -1,0 +1,34 @@
+{
+  "node": "B",
+  "base": "b16e3a18c8473f31ce26f6877a607017f8d0005c",
+  "commit": "de300eac19fa8a0665ad67c660e03aba19004eda",
+  "paths": [
+    "packages/execution/src/fs.ts",
+    "packages/execution/src/session.ts",
+    "tests/v040/execution/files.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "single-fs-read",
+    "per-tool-contrast",
+    "launch-inputs",
+    "merged-policy-mutation"
+  ],
+  "upstream": {
+    "R2.1": "290f836b04389fa3b4e3dcd8f95a4314f064ed97"
+  },
+  "actor": "b",
+  "start": "c14bb396e4039d06fd0c5e081aa9f4736f259f52",
+  "branch": "codex/v040-b",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/execution/files.test.ts",
+      "pnpm exec tsc --noEmit --module nodenext --allowImportingTsExtensions --target es2023 --strict --skipLibCheck --noUncheckedIndexedAccess --erasableSyntaxOnly packages/execution/src/session.ts",
+      "pnpm v040 check execution",
+      "node --input-type=module (assign researcher bash.read = grep.read, then import the unmodified consumer test)"
+    ],
+    "observed": "One first consumer passed. Compared 18 decisions and four complete launch requirements. Read two allowed real UTF-8 files, rejected denied and unapproved paths, symlink, extra link, malformed UTF-8, wrong service, stale context, duplicate, deadline and closed. In-memory grant union produced AssertionError (expected deny, actual allow) without editing the test. No launch or host acceptance claimed."
+  }
+}
