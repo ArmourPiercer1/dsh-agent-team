@@ -1,21 +1,81 @@
-/**
- * @dsh-agent-team/storage — TeamDomain, the durable control-plane authority.
- *
- * Responsibility (TaskDoc §11 package boundary): TeamDomain — the
- * Team-owned durable sidecar store and the **sole persistent control-plane
- * authority**, built over the public DSH StorageDomain seam. TeamSession /
- * MemberInstance records and the Team ledger live here, never in DSH
- * SessionEvents (zero-core: no Team event vocabulary enters the host).
- *
- * Skeleton status (P1-T4): this entrypoint exports the package identity
- * marker only; the real storage domain lands in the P4 TeamDomain work.
- * @module @dsh-agent-team/storage
- */
+import type { DatabaseSync } from 'node:sqlite'
+import { openDatabase } from './database.ts'
+import { claimLocation } from './location.ts'
 
-/**
- * Stable identity marker of the storage package.
- *
- * Placeholder until the P4 TeamDomain work replaces it; its value is
- * asserted by the package unit test and is part of the skeleton contract.
- */
-export const PACKAGE_ID = 'storage'
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+export type Binding = Readonly<{
+  sessionId: string
+  instanceId: string
+  role: 'leader' | 'member'
+  team: string
+  member: string
+}>
+
+type OpenStoreRequest = { home: string; workspace: string; mode: 'initialize' | 'resume'; expectedInstanceId?: string; sessionId?: string }
+function invalid(message: string): never { throw new TypeError(`invalid storage request: ${message}`) }
+function fail(failures: readonly unknown[], message: string): never {
+  if (failures.length === 1) throw failures[0]
+  throw new AggregateError(failures, message)
+}
+function text(row: Record<string, unknown>, key: string): string {
+  const value = Object.getOwnPropertyDescriptor(row, key)?.value
+  if (typeof value !== 'string') throw new Error(`invalid persisted binding: ${key}`)
+  return value
+}
+function readBinding(db: DatabaseSync, sessionId: string, instanceId: string): Binding {
+  const rows: readonly unknown[] = db.prepare('SELECT session_id, instance_id, role, team, member FROM bindings WHERE session_id = ? AND instance_id = ?').all(sessionId, instanceId)
+  const raw = rows.length === 1 ? rows[0] : undefined
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('verified session binding not found')
+  const row = raw as Record<string, unknown>
+  const storedSession = text(row, 'session_id'), storedInstance = text(row, 'instance_id'), role = text(row, 'role')
+  const team = text(row, 'team'), member = text(row, 'member')
+  if (storedSession !== sessionId || storedInstance !== instanceId) throw new Error('session binding does not match request')
+  if (role !== 'leader' && role !== 'member') throw new Error('invalid persisted binding role')
+  if (team.trim().length < 1 || team.trim().length > 255 || member.trim().length < 1 || member.trim().length > 255) throw new Error('invalid persisted binding identity')
+  const seats: readonly unknown[] = db.prepare('SELECT session_id FROM bindings WHERE team = ? AND member = ?').all(team, member)
+  if (seats.length !== 1) throw new Error('persisted team member binding is not unique')
+  return { sessionId: storedSession, instanceId: storedInstance, role, team, member }
+}
+
+export function openStore(request: OpenStoreRequest): { db: DatabaseSync; instanceId: string; binding: Binding | null; close(): void } {
+  if (typeof request !== 'object' || request === null || Array.isArray(request)) invalid('request')
+  const { home, workspace, mode, expectedInstanceId, sessionId } = request
+  if (typeof home !== 'string' || home.length === 0) invalid('home')
+  if (typeof workspace !== 'string' || workspace.length === 0) invalid('workspace')
+  if (mode !== 'initialize' && mode !== 'resume') invalid('mode')
+  if (mode === 'initialize' && (expectedInstanceId !== undefined || sessionId !== undefined)) invalid('resume options')
+  if (expectedInstanceId !== undefined && (typeof expectedInstanceId !== 'string' || !UUID.test(expectedInstanceId))) invalid('expectedInstanceId')
+  if (sessionId !== undefined && (typeof sessionId !== 'string' || sessionId.trim().length === 0 || sessionId.trim().length > 512)) invalid('sessionId')
+  const requestedSession = sessionId
+  const proof: { value: Binding | null } = { value: null }
+  const verify = requestedSession === undefined ? undefined : (db: DatabaseSync, instanceId: string): void => {
+    const next = readBinding(db, requestedSession, instanceId), previous = proof.value
+    if (previous !== null && (previous.sessionId !== next.sessionId || previous.instanceId !== next.instanceId || previous.role !== next.role || previous.team !== next.team || previous.member !== next.member)) throw new Error('session binding changed during storage open')
+    proof.value = next
+  }
+  const location = claimLocation(home, workspace, mode)
+  let opened: { db: DatabaseSync; instanceId: string } | undefined
+  try {
+    opened = openDatabase(location, mode, expectedInstanceId, verify)
+    const current = opened, binding = proof.value
+    const valid = requestedSession === undefined ? binding === null : binding !== null && binding.sessionId === requestedSession && binding.instanceId === current.instanceId && (expectedInstanceId === undefined || binding.instanceId === expectedInstanceId)
+    if (!valid) throw new Error('session binding verification failed')
+    const db = current.db
+    let closed = false
+    const close = (): void => {
+      if (closed) return
+      closed = true
+      const failures: unknown[] = []
+      try { db.close() } catch (error) { failures.push(error) }
+      try { location.close() } catch (error) { failures.push(error) }
+      if (failures.length > 0) fail(failures, 'storage close failed')
+    }
+    return { db, instanceId: current.instanceId, binding, close }
+  } catch (error) {
+    const failures: unknown[] = [error]
+    if (opened !== undefined) { try { opened.db.close() } catch (closeError) { failures.push(closeError) } }
+    try { location.close() } catch (closeError) { failures.push(closeError) }
+    fail(failures, 'storage open rollback failed')
+  }
+}
