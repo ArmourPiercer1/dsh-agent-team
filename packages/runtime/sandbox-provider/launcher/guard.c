@@ -18,9 +18,13 @@
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/sysmacros.h>
+#include <sys/vfs.h>
 #include <unistd.h>
 #include <asm/unistd.h>
 
+#ifndef TMPFS_MAGIC
+#define TMPFS_MAGIC 0x01021994
+#endif
 #ifndef LANDLOCK_ACCESS_FS_IOCTL_DEV
 #define LANDLOCK_ACCESS_FS_IOCTL_DEV (UINT64_C(1) << 15)
 #endif
@@ -155,6 +159,33 @@ static int parse_rule(const char *spec, char *access, char *kind,
     return 0;
 }
 
+static int parse_cwd(const char *spec, char *kind, uintmax_t *device,
+                     uintmax_t *inode, const char **path)
+{
+    const char *cursor;
+    size_t length;
+    if (!spec)
+        return -1;
+    length = strnlen(spec, (size_t)GUARD_MAX_SPEC);
+    if (length < (size_t)10 || length >= (size_t)GUARD_MAX_SPEC)
+        return -1;
+    if (spec[0] != 'c' || spec[1] != ':' ||
+        (spec[2] != 'd' && spec[2] != 'v') || spec[3] != ':')
+        return -1;
+    cursor = spec + 4;
+    if (parse_uintmax(cursor, &cursor, device) != 0)
+        return -1;
+    cursor++;
+    if (parse_uintmax(cursor, &cursor, inode) != 0)
+        return -1;
+    cursor++;
+    if (!literal_path(cursor))
+        return -1;
+    *kind = spec[2];
+    *path = cursor;
+    return 0;
+}
+
 static int denied_path(const char *path)
 {
     if (!strcmp(path, "/proc") || !strncmp(path, "/proc/", 6))
@@ -202,6 +233,47 @@ static int matches_identity(char kind, uintmax_t device, uintmax_t inode,
     if (kind == 'd')
         return S_ISDIR(info->st_mode) ? 1 : 0;
     return 0;
+}
+
+static int synthetic_cwd(int fd, const struct stat *info)
+{
+    struct statfs fs;
+    struct stat root, parent;
+    if (statfs("/", &fs) != 0 || fs.f_type != TMPFS_MAGIC)
+        return -1;
+    if (stat("/", &root) != 0 || !S_ISDIR(root.st_mode) ||
+        !S_ISDIR(info->st_mode) || info->st_dev != root.st_dev)
+        return -1;
+    if (fstatat(fd, "..", &parent, 0) != 0 ||
+        !S_ISDIR(parent.st_mode) || parent.st_dev != root.st_dev)
+        return -1;
+    return 0;
+}
+
+int guard_enter(const char *cwd)
+{
+    char kind;
+    uintmax_t device, inode;
+    const char *path;
+    struct stat info;
+    int fd, status = -1;
+    if (parse_cwd(cwd, &kind, &device, &inode, &path) != 0)
+        return -1;
+    if (kind == 'v' && (device != 0 || inode != 0))
+        return -1;
+    fd = open_checked(path, &info);
+    if (fd < 0)
+        return -1;
+    if (kind == 'd') {
+        if (matches_identity('d', device, inode, &info))
+            status = 0;
+    } else if (synthetic_cwd(fd, &info) == 0) {
+        status = 0;
+    }
+    if (status == 0 && fchdir(fd) != 0)
+        status = -1;
+    close(fd);
+    return status;
 }
 
 static int rule_access(char tag, const char *path, const struct stat *info,

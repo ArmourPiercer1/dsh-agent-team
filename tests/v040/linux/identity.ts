@@ -17,8 +17,8 @@ export async function verifyIdentity(backend: Backend): Promise<void> {
     assert.equal(command.bin, expectedBin)
     const args = [...command.args]
     const namespace = backend === 'landlock'
-      ? ['--user', '--map-current-user', '--pid', '--net', '--fork']
-      : ['--unshare-user', '--unshare-pid', '--as-pid-1']
+      ? ['--user', '--map-current-user', '--pid', '--net', '--fork', '--kill-child=KILL']
+      : ['--unshare-user', '--unshare-pid', '--as-pid-1', '--die-with-parent', '--unshare-net']
     assert.deepEqual(args.slice(0, namespace.length), namespace)
     const child = spawn(command.bin, args, {
       cwd: '/', env: {}, shell: false, stdio: ['pipe', 'pipe', 'pipe'],
@@ -42,6 +42,19 @@ export async function verifyIdentity(backend: Backend): Promise<void> {
   assert.match(positive.stderr, /^READY$/m)
   assert.match(positive.stdout, /^managed-readable$/m)
   assert.equal(positive.stdout.includes(marker), false)
+
+  // Keep the allowed root stable and replace only the working directory.
+  const nested = join(fx.data, 'current')
+  await mkdir(nested, { mode: 0o700 })
+  const nestedPlan = fx.plan('grep', ['managed-readable', fx.source], { read: [fx.data], cwd: nested })
+  assert.equal((await exact(nestedPlan.command)).status, 0)
+  await rename(nested, join(fx.data, 'previous'))
+  await mkdir(nested, { mode: 0o700 })
+  assert.throws(() => nestedPlan.verify(), /changed target/)
+  const replaced = await exact(nestedPlan.command)
+  assert.match(replaced.stderr, /^EXIT 125$/m, 'replaced cwd must fail at startup')
+  assert.doesNotMatch(replaced.stderr, /^READY$/m)
+  assert.equal(replaced.stdout, '')
 
   const before = lstatSync(fx.data, { bigint: true })
   await rename(fx.data, join(fx.workspace, 'retired-data'))

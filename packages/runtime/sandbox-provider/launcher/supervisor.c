@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 extern int guard_apply(int n, char **rules);
+extern int guard_enter(const char *cwd);
 
 #define IO_SIZE 8192
 #define MAX_RULES 128
@@ -166,7 +167,7 @@ static _Noreturn void run_child(int pty_mode, int child_fd, int error_fd,
         if (null_fd > 2) (void)close(null_fd);
     }
     if (child_fd > 2) (void)close(child_fd);
-    if (chdir(cwd) < 0) child_fail(error_fd);
+    if (guard_enter(cwd) != 0) child_fail(error_fd);
     close_extra_fds(error_fd);
     if (reset_signals(0) < 0 || sanitize_environment() < 0) child_fail(error_fd);
     if (guard_apply(rule_count, rules) != 0) child_fail(error_fd);
@@ -233,8 +234,7 @@ static int parse_args(int argc, char **argv, struct config *cfg) {
     cfg->rules = cfg->rule_count > 0 ? &argv[3] : NULL;
     cfg->program = argv[sep + 1];
     cfg->program_argv = &argv[sep + 1];
-    if (!valid_path(cfg->cwd) || !valid_path(cfg->program) ||
-        cfg->rule_count > MAX_RULES) return -1;
+    if (!valid_path(cfg->program) || cfg->rule_count > MAX_RULES) return -1;
     /* guard_apply validates each rule once, against the opened object. */
     if (cfg->pty_mode && strcmp(strrchr(cfg->program, '/') + 1, "bash") != 0) return -1;
     return 0;

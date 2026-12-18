@@ -1,4 +1,4 @@
-import { mode, rules, type Command, type SandboxInput } from './command.ts'
+import { mode, rules, workingDirectory, type Command, type SandboxInput } from './command.ts'
 
 type FileRef = SandboxInput['read'][number]
 type Mount = Readonly<{ real: string, path: string, write: boolean }>
@@ -70,7 +70,7 @@ export function bwrap(input: SandboxInput): Command {
       ...mountArguments(input),
       input.spec.helper,
       mode(input),
-      input.spec.cwd,
+      workingDirectory(input),
       ...rules(input),
       '--',
       input.spec.program,

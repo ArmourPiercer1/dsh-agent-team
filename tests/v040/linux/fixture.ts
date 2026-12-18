@@ -9,6 +9,9 @@ import { planLaunch, type LaunchPlan, type LaunchSpec } from '../../../packages/
 import { newHome } from '../support/home.mjs'
 
 export type Fixture = {
+  helper: string
+  helperSha256: string
+  bash: { program: string; read: string[]; loader: string }
   workspace: string
   protectedRoot: string
   data: string
@@ -55,7 +58,7 @@ function ldd(binary: string, env: NodeJS.ProcessEnv): { paths: string[]; loader:
   return { paths, loader }
 }
 
-async function runtime(binary: string, env: NodeJS.ProcessEnv) {
+export async function runtime(binary: string, env: NodeJS.ProcessEnv) {
   const program = await realpath(binary)
   const { paths, loader } = ldd(program, env)
   const realLoader = await realpath(loader)
@@ -125,5 +128,5 @@ export async function fixture(backend: Backend): Promise<Fixture> {
     }
     return planLaunch(spec)
   }
-  return { workspace, protectedRoot, data, out, secret, source, plan }
+  return { helper, helperSha256, bash: runtimes.bash, workspace, protectedRoot, data, out, secret, source, plan }
 }

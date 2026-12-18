@@ -187,7 +187,7 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
   const read = readRegions.map(region => region.root), write = writeRegions.map(region => region.root), execute = [...executables.values()]
   if (read.length + write.length + runtimeEntries.length + execute.length > MAX_RULES) fail('too many confinement rules')
   const input: SandboxInput = Object.freeze({
-    spec, read: Object.freeze(read), write: Object.freeze(write), runtime: Object.freeze([...runtimeEntries]),
+    spec, cwd, read: Object.freeze(read), write: Object.freeze(write), runtime: Object.freeze([...runtimeEntries]),
     execute: Object.freeze(execute), hidden: Object.freeze([...hidden]), readonlyMasks: Object.freeze([...readonlyMasks]),
   })
   const expectedBin = backend === 'landlock' ? '/usr/bin/unshare' : '/usr/bin/bwrap', rawCommand = adapt(backend, input)

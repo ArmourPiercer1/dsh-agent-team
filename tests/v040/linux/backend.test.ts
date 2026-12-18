@@ -5,6 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdir, readFile, rename, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { verifyFilter } from './seccomp.ts'
 import { verifyIdentity } from './identity.ts'
 import { fixture, type Fixture } from './fixture.ts'
 import { runProcess, spawnSandbox, type Done } from '../../../packages/execution/src/process.ts'
@@ -86,6 +87,7 @@ async function assertFailClosed(sandbox: Fixture): Promise<void> {
 }
 
 test('Linux Landlock enforces grep and bash boundaries', async () => {
+  await verifyFilter('landlock')
   await verifyIdentity('landlock')
   const sandbox = await fixture('landlock')
   const hidden = join(sandbox.data, 'hidden')
@@ -130,6 +132,7 @@ test('Linux Landlock enforces grep and bash boundaries', async () => {
 })
 
 test('Linux bwrap hides secrets and preserves fresh allowed paths', async () => {
+  await verifyFilter('bwrap')
   await verifyIdentity('bwrap')
   const sandbox = await fixture('bwrap')
   const readPlan = sandbox.plan('grep', ['managed-readable', sandbox.source], {

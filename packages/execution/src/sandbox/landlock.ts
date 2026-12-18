@@ -1,4 +1,4 @@
-import { mode, rules, type Command, type SandboxInput } from './command.ts'
+import { mode, rules, workingDirectory, type Command, type SandboxInput } from './command.ts'
 
 export function landlock(input: SandboxInput): Command {
   return {
@@ -11,7 +11,7 @@ export function landlock(input: SandboxInput): Command {
       '--kill-child=KILL',
       input.spec.helper,
       mode(input),
-      input.spec.cwd,
+      workingDirectory(input),
       ...rules(input),
       '--',
       input.spec.program,
