@@ -1,0 +1,355 @@
+[
+  {
+    "group": "baseline",
+    "owner": "foundation",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "baseline.location",
+    "name": "invocation outside the test checkout cannot create homes there",
+    "assertions": [
+      "no files created outside the test tree"
+    ]
+  },
+  {
+    "group": "baseline",
+    "owner": "foundation",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "baseline.tag",
+    "name": "a counterfeit distribution with a matching package version cannot produce a baseline",
+    "assertions": [
+      "reject a version-matched directory outside its own checkout"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "boundaries.forbidden",
+    "name": "dependency scan rejects reverse edges, cycles, private paths, unknown dynamic loads and unowned files",
+    "assertions": [
+      "deny new unreviewed dependencies"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "boundaries.imports",
+    "name": "dependency scan resolves type imports, re-exports, aliases and constant dynamic loads",
+    "assertions": [
+      "graph contains all kinds of import"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "ci.line",
+    "name": "maintenance tags and branches stay isolated from development, trials and final tags",
+    "assertions": [
+      "preserve old release coverage and reject unknown sources"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "ci.provenance",
+    "name": "a clean checkout with the wrong tag must be rejected before importing its fixture",
+    "assertions": [
+      "observe the import marker in a control process and its absence for the rejected measurement"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "ci.receipts",
+    "name": "node runner observes skipped, failed, unnamed and extra executions without reusing evidence",
+    "assertions": [
+      "deliberate failures survive retries",
+      "only actual positive events count"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "ci.remote",
+    "name": "merge verification rejects stale, spoofed and incomplete remote jobs",
+    "assertions": [
+      "require GitHub run, attempt, job and actual steps"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "ci.replace",
+    "name": "only a known replaceable check with recorded predecessor and matching group may be superseded",
+    "assertions": [
+      "protect required and unknown jobs"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "ci.steps",
+    "name": "workflow steps, triggers and actual job execution are mandatory",
+    "assertions": [
+      "reject step removal, filters and skips"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "identity.run",
+    "name": "runner binds evidence to this case, artifact, environment and attempt",
+    "assertions": [
+      "missing or stale evidence is never a pass"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "identity.set",
+    "name": "independent inventory detects synchronized deletion, ID replacement and narrowed evidence",
+    "assertions": [
+      "reject disappearance, replacements, duplicates, empty or skipped tests"
+    ]
+  },
+  {
+    "group": "baseline",
+    "owner": "foundation",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "isolation.home",
+    "name": "home isolation rejects any preexisting foreign directory, symlinks and descendant paths",
+    "assertions": [
+      "reject foreign home, replacement and aliases"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "leases.parallel",
+    "name": "independent clones cannot share a fixed port or reuse another test home",
+    "assertions": [
+      "conflict denied, live neighbor unaffected, port reclaim verified"
+    ]
+  },
+  {
+    "group": "baseline",
+    "owner": "foundation",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "line.target",
+    "name": "scope follows the actual PR target and pre-push ref, never a head label",
+    "assertions": [
+      "trust only the target repository and base"
+    ]
+  },
+  {
+    "group": "baseline",
+    "owner": "foundation",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.samples",
+    "name": "new inputs include two independent subject and tool decisions on the very same path",
+    "assertions": [
+      "18 independent decisions and v7 framing"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "required.environment",
+    "name": "missing host, asset, backend and blocked environment cannot count as pass",
+    "assertions": [
+      "block without a matching installation"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "schedule.dispatch",
+    "name": "dispatch rejects active conflicts, missing handoff, reverse dependencies and malformed schedules",
+    "assertions": [
+      "ownership, prerequisites and real commit differences"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "selector.callers",
+    "name": "selection follows reverse consumers in both trees including deleted imports and renames",
+    "assertions": [
+      "test old and new consumers"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "selector.unknown",
+    "name": "selection rejects unknown, disabled and empty groups and defaults to the full available matrix",
+    "assertions": [
+      "unknown or global input cannot suppress cases"
+    ]
+  },
+  {
+    "group": "baseline",
+    "owner": "foundation",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "storage.digest",
+    "name": "digest binds bytes and names but never reads through a link",
+    "assertions": [
+      "out-of-tree bytes do not affect a digest"
+    ]
+  },
+  {
+    "group": "baseline",
+    "owner": "foundation",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "storage.samples",
+    "name": "domain fixtures are reproducible, include old data without a stamp, and preserve existing content",
+    "assertions": [
+      "all 11 inventories and digests match"
+    ]
+  }
+]

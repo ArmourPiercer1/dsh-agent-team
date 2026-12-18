@@ -1,0 +1,72 @@
+name: v040-check
+on:
+  push:
+    branches: [codex/v0.4.0-rebuild]
+  pull_request:
+    branches: [codex/v0.4.0-rebuild]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: v040-verified-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout baseline
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.before }}
+          path: trusted
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Load trusted verifier
+        run: |
+          set -euo pipefail
+          base=$(git -C trusted rev-parse HEAD)
+          echo "V040_BASE=$base" >> "$GITHUB_ENV"
+          if test -f trusted/scripts/v040/check.mjs; then
+            echo 'VERIFIER=trusted' >> "$GITHUB_ENV"
+          else
+            test "$base" = c911de384a3a35a79e7113689b0f6ada01f9254e
+            echo 'VERIFIER=subject' >> "$GITHUB_ENV"
+          fi
+      - name: Checkout subject
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: subject
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify plan
+        run: |
+          set -euo pipefail
+          head=$(git -C subject rev-parse HEAD)
+          git -C trusted fetch -q --no-tags ../subject "$head"
+          git -C subject fetch -q --no-tags ../trusted "$V040_BASE"
+          cd trusted
+          node scripts/v040/scope.mjs
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '11.7.0'
+          package_json_file: trusted/package.json
+      - name: Install
+        run: |
+          set -euo pipefail
+          pnpm --dir trusted install --frozen-lockfile --ignore-scripts
+          pnpm --dir subject install --frozen-lockfile --ignore-scripts
+      - name: Check
+        working-directory: subject
+        run: node "../$VERIFIER/scripts/v040/check.mjs" ci
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v040-checks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: subject/.artifacts/v040/results
+          include-hidden-files: true
+          if-no-files-found: error
