@@ -50,21 +50,37 @@ test('home isolation rejects any preexisting foreign directory, symlinks and des
 
 test('new inputs include two independent subject and tool decisions on the very same path', async () => {
   const raw = await readFile(new URL('../cases/two-members.v7.yaml', import.meta.url), 'utf8')
-  const blueprint = parse(raw)
+  assert.match(raw, /^---\n[\s\S]+\n---\n$/)
+  const blueprint = parse(raw.slice(4, -4))
   assert.equal(blueprint.schemaVersion, 7)
   assert.deepEqual(blueprint.members.map(x => x.templateId), ['researcher', 'operator'])
   assert.deepEqual(blueprint.memberIoCeilings.map(x => x.toolRestrictions[0].name), ['bash', 'grep'])
   assert.deepEqual(policyCases.map(x => x.subject), ['researcher', 'operator'])
   for (const [i, group] of policyCases.entries()) {
+    const { tools, expected } = group
+    const [search, fetch] = i === 0 ? ['allow', 'deny'] : ['deny', 'allow']
+    assert.deepEqual(tools.grep.read, i === 0 ? { allow: ['src'], deny: ['src/.secret'] } : { deny: ['src'] })
+    assert.deepEqual(tools.bash.read, i === 0 ? { deny: ['src'] } : { allow: ['src'] })
+    assert.deepEqual(tools.bash.write, { allow: ['build'] })
+    assert.deepEqual(tools.read.read, { allow: ['src', 'docs'], deny: ['src/.secret'], ask: ['docs/review'] })
+    assert.equal(tools.web_search.web, search)
+    assert.equal(tools.web_fetch.web, fetch)
+    assert.deepEqual(expected.filter(row => !['grep', 'bash'].includes(row.tool) || row.target !== 'src/file.txt'), [
+      { tool: 'read', effect: 'read', target: 'src/file.txt', want: 'allow' },
+      { tool: 'read', effect: 'read', target: 'src/.secret', want: 'deny' },
+      { tool: 'read', effect: 'read', target: 'docs/review/notes.txt', want: 'ask' },
+      { tool: 'bash', effect: 'write', target: 'build/result.txt', want: 'allow' },
+      { tool: 'bash', effect: 'read', target: 'build/result.txt', want: 'deny' },
+      { tool: 'web_search', effect: 'web', want: search },
+      { tool: 'web_fetch', effect: 'web', want: fetch },
+    ])
     for (const tool of ['grep', 'bash']) {
       const rows = group.expected.filter(row => row.tool === tool && row.effect === 'read' && row.target === 'src/file.txt')
       assert.equal(rows.length, 1)
       assert.equal(rows[0].want, (tool === 'grep') === (i === 0) ? 'allow' : 'deny')
     }
   }
-  const rows = policyCases.flatMap(group => group.expected)
-  for (const want of ['ask', 'deny', 'allow']) assert(rows.some(row => row.want === want))
-  for (const effect of ['web', 'read', 'write']) assert(rows.some(row => row.effect === effect))
+
 })
 
 test('domain fixtures are reproducible, include old data without a stamp, and preserve existing content', async () => {
