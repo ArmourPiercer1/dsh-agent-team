@@ -22,6 +22,19 @@ test('v040 preserves executable v7 intersections and rejects duplicate ceilings 
   ceiling.toolRestrictions[0].io.read.deny = ['/w/c']
   assert.throws(() => writeBlueprint(narrowed), /cannot exclude/)
 
+  const leader = structuredClone(narrowed)
+  leader.memberIoCeilings[0].templateId = leader.leader.templateId
+  assert.throws(() => writeBlueprint(leader), /cannot exclude/)
+  leader.sandboxBackend = 'bwrap'
+  assert.equal(decodeBlueprint(writeBlueprint(leader)).backend, 'bwrap')
+
+  const writableSecret = structuredClone(leader)
+  for (const source of [writableSecret.memberIoCeilings[0], writableSecret.toolBindings[1],
+    writableSecret.memberIoCeilings[0].toolRestrictions[0]]) {
+    source.io.write.allow = ['/w/c']
+  }
+  assert.throws(() => writeBlueprint(writableSecret), /hidden subtree/)
+
   const duplicate = fixture()
   duplicate.memberIoCeilings.push(structuredClone(duplicate.memberIoCeilings[0]))
   assert.throws(() => writeBlueprint(duplicate), /duplicate|already has/)

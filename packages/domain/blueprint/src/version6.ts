@@ -156,8 +156,8 @@ function readBindings(core: Obj): readonly Binding[] {
 
 function readMembers(core: Obj): readonly Member[] {
   const rawMembers = list(core['members'], '$.members')
-  return rawMembers.map((raw, index): Member => {
-    const path = `$.members[${String(index)}]`
+  return [core['leader'], ...rawMembers].map((raw, index): Member => {
+    const path = index === 0 ? '$.leader' : `$.members[${String(index - 1)}]`
     const member = record(raw, path)
     return {
       templateId: identifier(member['templateId'], `${path}.templateId`),
@@ -266,37 +266,15 @@ function checkLandlock(read: ActiveLane, write: ActiveLane): SandboxCheck {
 }
 
 function checkBwrap(read: ActiveLane, write: ActiveLane): SandboxCheck {
-  for (const [axis, lane] of [
-    ['read', read],
-    ['write', write],
-  ] as const) {
-    for (const locator of lane.holes) {
-      if (
-        axis === 'read' &&
-        (write.permits(locator) ||
-          write.roots.some((root) => coversLocator(locator, root)))
-      ) {
-        return {
-          ok: false,
-          axis,
-          locator,
-          detail: 'cannot keep a path write-only under a readable parent. Move the drop directory outside all readable roots.',
-        }
-      }
-
-      if (axis === 'write' && read.permits(locator)) {
-        continue
-      }
-
-      if (!read.roots.some((root) => coversLocator(root, locator))) {
-        continue
-      }
-
+  // A directory mask hides its descendants. A read grant to an ancestor
+  // remains valid, and a read-only mount can narrow writes independently.
+  for (const locator of read.holes) {
+    if (write.permits(locator) || write.roots.some(root => coversLocator(locator, root))) {
       return {
         ok: false,
-        axis,
+        axis: 'read',
         locator,
-        detail: 'masking a path would also hide readable descendants. Separate the read and write grants.',
+        detail: 'a hidden subtree cannot contain a writable grant. Move the drop directory outside the masked subtree.',
       }
     }
   }
@@ -387,7 +365,7 @@ export function validateProcessPolicies(core: Obj): void {
     const member = members.find(
       (candidate) => candidate.templateId === ceiling.templateId,
     )
-    if (member === undefined) continue
+    if (member === undefined) invalid(`$.memberIoCeilings[${ceilingIndex}].templateId`, 'unknown ceiling target')
 
     for (const [bindingIndex, binding] of bindings.entries()) {
       if (
