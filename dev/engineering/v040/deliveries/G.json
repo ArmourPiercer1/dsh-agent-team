@@ -1,7 +1,7 @@
 {
   "node": "G",
   "base": "6d249409f623da737fece346452743a9aaa80194",
-  "commit": "41e3ee6ed2b45747cce6fdd1412cdf5c6ae6911c",
+  "commit": "2b899c49f48df6cea157e2ec2766521aed3c6baf",
   "paths": [
     "packages/execution/src/web.ts",
     "tests/v040/execution/web.test.ts"
@@ -27,6 +27,6 @@
       "pnpm exec tsc --noEmit --strict (Web and adapter sources)",
       "pnpm v040 check web"
     ],
-    "observed": "rc.1 实际 Web 组通过。交叉调用未触达原生服务及本地接收端。卸载时接收端观察到了进行中请求被关闭。仅承诺服务接入行为，正式入口另验。"
+    "observed": "rc.1 实际 Web 组通过。交叉调用未触达原生服务及本地接收端。卸载时接收端观察到了进行中请求被关闭。仅承诺服务接入行为，正式入口另验。 不设置 TEAM_TEST_HOST 或 NODE_OPTIONS 可复现旧版加载失败。改由固定 CLI 与工具依赖解析公开包，两种环境的真实测试均通过。"
   }
 }
