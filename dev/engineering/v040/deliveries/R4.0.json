@@ -1,0 +1,40 @@
+{
+  "node": "R4.0",
+  "base": "a9f6f49c6bd45ceb190ed5b432041035abe5c461",
+  "commit": "5a9709d50748a607c7ebb4d49a4f1c3bc69de9c3",
+  "paths": [
+    "packages/storage/src/approvals.ts",
+    "packages/storage/src/database.ts",
+    "packages/storage/src/index.ts",
+    "packages/storage/src/records.ts",
+    "packages/storage/src/reopen.ts",
+    "packages/storage/src/schema.ts",
+    "packages/storage/src/state.ts",
+    "packages/storage/src/transaction.ts",
+    "packages/storage/src/values.ts",
+    "tests/v040/storage/transaction.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "执行并发版本比较、事务回滚与同一审批的单次消费",
+    "由真实子进程在 SQLite 写入时中断，重开并检查已提交状态",
+    "拒绝损坏的日志和不一致的持久行，核对损坏日志与原数据库字节"
+  ],
+  "upstream": {
+    "I": "1208c060176d09dde1d646ff2ee199d56d6ec09a"
+  },
+  "actor": "store",
+  "start": "6b24b6512ecc461c12bd7ac28afde9120c24c4f4",
+  "branch": "codex/v040-store",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/storage/transaction.test.ts",
+      "node --test tests/v040/storage/identity.test.ts",
+      "pnpm exec tsc --noEmit --strict (storage closure)",
+      "pnpm v040 check storage"
+    ],
+    "observed": "Linux 存储组 5 项通过。写入进程非正常退出后可恢复已提交记录。截断及损坏日志被拒绝且原始文件保持不变。不代表已验收审批执行或换代。"
+  }
+}

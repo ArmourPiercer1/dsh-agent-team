@@ -1,5 +1,69 @@
 [
   {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0",
+    "variant": "transactions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.0-damaged-journal",
+    "name": "R4.0 truncated or damaged hot journal is rejected without changing originals",
+    "assertions": [
+      "A truncated journal and a checksum-damaged journal both fail resume while the database, journal, and marker remain byte-for-byte unchanged."
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0",
+    "variant": "transactions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.0-hot-journal",
+    "name": "R4.0 hot journal restores committed state after a real process crash",
+    "assertions": [
+      "A real child abort leaves uncommitted pages spilled to the database and a hot rollback journal; resume recovers the exact committed state and retires the journal."
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0",
+    "variant": "transactions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.0-persisted-shapes",
+    "name": "R4.0 resume enforces committed row invariants before returning a repository",
+    "assertions": [
+      "Refuses invalid revisions, repeated seats and event IDs, impossible approvals and forms the writers would never persist, preserving the original database."
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0",
+    "variant": "transactions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.0-transactions",
+    "name": "R4.0 transactions enforce durable CAS and atomic rollback",
+    "assertions": [
+      "Persists revisions and intents, deduplicates events, rejects stale or invalid writes, and limits approvals to one atomic invocation."
+    ]
+  },
+  {
     "group": "domain",
     "product": "team",
     "host": "none",
