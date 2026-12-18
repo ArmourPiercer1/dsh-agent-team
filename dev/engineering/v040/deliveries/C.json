@@ -1,7 +1,7 @@
 {
   "node": "C",
   "base": "78e14da466f17dcdb6b19f75faa0886e53d47178",
-  "commit": "edfe4552a9545297be2c25f037f89acc7bba48f6",
+  "commit": "e0d6c4fb8e25e95c3523eb383293df7941dfddae",
   "paths": [
     "packages/execution/src/process.ts",
     "packages/execution/src/sandbox/bwrap.ts",
@@ -16,7 +16,8 @@
     "tests/v040/linux/identity.ts",
     "tests/v040/linux/pty.test.ts",
     "tests/v040/linux/seccomp.ts",
-    "tests/v040/linux/stop.test.ts"
+    "tests/v040/linux/stop.test.ts",
+    "tests/v040/linux/write-only.ts"
   ],
   "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
   "operations": [
@@ -39,6 +40,6 @@
       "pnpm exec tsc --noEmit --strict (sandbox, process and terminal)",
       "pnpm v040 check linux"
     ],
-    "observed": "Six Linux kernel tests and 5 consecutive repeats passed on WSL x64. Both old launchers ran a replaced working directory. Real startup now returns EXIT 125 without READY. Private bwrap cwd and permitted probes work. Actual supervised socket and unshare calls return EPERM. No production activation or single-use permission claims. A separate /usr/bin/true preflight checks namespace availability in the same environment. WSL still passes. The earlier CI run on Ubuntu 26.04 failed all three Landlock cases before READY, under investigation."
+    "observed": "Six Linux kernel tests and 5 consecutive repeats passed on WSL x64. Both old launchers ran a replaced working directory. Real startup now returns EXIT 125 without READY. Private bwrap cwd and permitted probes work. Actual supervised socket and unshare calls return EPERM. No production activation or single-use permission claims. Ubuntu 26.04 first rejected standalone unshare at uid_map. The new commit selects a trusted, explicit bwrap namespace provider for the mandatory real tests of both filesystem policies. Landlock write-only is enforced inside a writable mount; the incompatible bwrap policy + unshare provider pair fails. The unshare path also runs on capable hosts, otherwise actual launch must fail closed. WSL repeated all 6 tests 4 times on this exact tree. No runner configuration changed."
   }
 }
