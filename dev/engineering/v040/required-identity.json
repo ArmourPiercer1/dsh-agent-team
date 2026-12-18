@@ -1015,6 +1015,38 @@
     "product": "shared",
     "host": "none",
     "backend": "none",
+    "owner": "R2.2",
+    "variant": "after-link",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-after-link",
+    "name": "a target changed as the link succeeds is never reported as an untouched failure",
+    "assertions": [
+      "same-size content change after successful no-clobber publication is reported as applied"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "async-preparation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-async-preparation",
+    "name": "an asynchronous preparation result cannot authorize or leave admission open",
+    "assertions": [
+      "an asynchronous prepare callback never grants a launch and fences the session"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
     "owner": "B",
     "variant": "policy-consumption",
     "evidence": [
@@ -1024,6 +1056,214 @@
     "name": "B consumes policy decisions and reads only approved files",
     "assertions": [
       "checks 18 decisions, grep/bash launch regions, merged-grant control, real UTF-8 reads, safe denials, identity, duplicates and idempotent close"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "close",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-close-1",
+    "name": "closing from final terminal output stops only that session and preserves same-name peer calls",
+    "assertions": [
+      "close one resident session from its final output callback and verify active process shutdown plus an independent same-name session using identical call ids"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "close",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-close-2",
+    "name": "temporary expiry inside prepare and consume cannot launch and leaves a same-name peer session usable",
+    "assertions": [
+      "expire during prepare or irreversible consume and verify cancellation, unknown result, no launch, and peer session independence"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "create-directory-fsync",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-create-directory-fsync",
+    "name": "R2.2 reports applied when directory fsync fails after create link and keeps the published file",
+    "assertions": [
+      "checks mocked EIO from directory fsync after link, applied failure effect, persisted content, and no temporary entry"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "files-create-callback-target",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-files-create-callback",
+    "name": "R2.2 create never overwrites a target appearing during final validation",
+    "assertions": [
+      "creates the destination from the final validation callback and verifies its bytes remain with no temporary entry left behind"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "files-create-parent-last-check",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-files-create-parent",
+    "name": "R2.2 refuses create when its parent identity changes before publication",
+    "assertions": [
+      "swaps the pinned parent during final validation and verifies the staged directory stays intact and no temporary entry survives"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "files-multi-target-preflight",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-files-multi-target",
+    "name": "R2.2 rejects an ambiguous multi-target path before validating or touching either target",
+    "assertions": [
+      "passes a NUL-joined two-target string to read and create and verifies no callbacks, writes, or temporary entries occur"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "files-read-alias-refusal",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-files-read-aliases",
+    "name": "R2.2 refuses hard-linked and symbolic read aliases without changing bytes",
+    "assertions": [
+      "reads through a hard link and a symlink and verifies both refuse while every original entry remains unchanged"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "files-read-last-check",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-files-read-swap",
+    "name": "R2.2 refuses a read whose target changes before the final identity check",
+    "assertions": [
+      "swaps the target inode during final validation and verifies both original and replacement bytes remain unchanged"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "files-replace-unsupported",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-files-replace-unsupported",
+    "name": "R2.2 rejects unsupported atomic replace before validation or side effects",
+    "assertions": [
+      "invokes the real publisher with the unsupported replace mode and verifies no validation, write, or temporary entry occurs"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "publish-alias-refusals",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-publish-aliases",
+    "name": "R2.2 refuses aliased replacement targets without changing linked or external bytes",
+    "assertions": [
+      "checks hardlinked and symlinked replacement refusal while verifying both target bytes remain unchanged"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "write-only-publish",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-publish-create",
+    "name": "R2.2 publishes real bytes through a write-only key and refuses existing, escaped, and protected targets",
+    "assertions": [
+      "checks write-only admission, real UTF-8 bytes, no-clobber creation, escape and alias refusal, expired calls, protected control files, and session read refusal"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "write-only-overwrite",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-publish-overwrite",
+    "name": "R2.2 overwrites only authorized existing regular files in place and keeps missing, linked, symlinked, denied, expired, duplicate, and replacement cases unchanged",
+    "assertions": [
+      "checks write-only in-place overwrite and truncation, missing, hardlink, symlink, and symlinked-parent refusals, denied control paths, call reservations, and ordinary replace refusal"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "publish-overwrite-swaps",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-execution-publish-overwrite-swaps",
+    "name": "R2.2 fails closed when the target inode or its parent identity changes after validation begins",
+    "assertions": [
+      "uses the internal publication callback to replace an already-open file and parent directory while verifying original and replacement bytes remain unchanged"
     ]
   },
   {
@@ -1056,6 +1296,102 @@
     "name": "v040 preserves independent blueprint versions and refuses unsafe grammar",
     "assertions": [
       "historical bytes and hashes stay exact while invalid versions, YAML, fields, I/O and widened declarations fail safely"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "lifetime",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-lifetime-1",
+    "name": "accessor and unsupported service configurations are rejected",
+    "assertions": [
+      "refuse executable getters and invalid service bindings"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "lifetime",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-lifetime-2",
+    "name": "unknown resident terminal death fences later process admission",
+    "assertions": [
+      "deny all admissions after the PTY cannot confirm termination"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "lifetime",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-lifetime-3",
+    "name": "closing on the first resident output suppresses queued callbacks and keeps the session fenced",
+    "assertions": [
+      "close from the first output marker while the terminal is still producing and verify no callback or admission survives closure"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "limits",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-limits-1",
+    "name": "subprocess argument limits count UTF-8 bytes per argument and across the invocation",
+    "assertions": [
+      "accepts an 8192-byte CJK argument and a 65536-byte aggregate while rejecting 8193 and 65537 bytes as malformed at parsing"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "limits",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-limits-2",
+    "name": "temporary script data limit counts UTF-8 bytes before reservation or approval",
+    "assertions": [
+      "accepts an 8192-byte CJK script, rejects 8193 bytes as malformed before invoking the temporary bridge, and leaves the rejected call ID unreserved"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "limits",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-limits-3",
+    "name": "MAX_CALLS exhaustion with expired deadlines cannot re-admit a previously reserved call ID",
+    "assertions": [
+      "fills 65536 bounded side-effect-free reservations, verifies the live overflow refusal, expires all deadlines, triggers reclamation, and requires duplicate refusal for the first call ID"
     ]
   },
   {
@@ -1104,6 +1440,214 @@
     "name": "maps real team blueprints into independently constrained member policies",
     "assertions": [
       "allows each member's authorized reads, preserves launch requirements and instance isolation, and rejects unbound or unbounded inputs"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "overwrite-final-tamper",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-overwrite-final-tamper",
+    "name": "R2.2 detects same-length overwrite tampering during final validation and reports applied",
+    "assertions": [
+      "checks equal-length on-disk tampering during the final overwrite validation, PublishFailure.effect=applied, and surviving actual bytes"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "overwrite-write-only-mode",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-overwrite-write-only-mode",
+    "name": "R2.2 overwrites a mode 0200 file without reopening it for reading",
+    "assertions": [
+      "checks mode 0200 read refusal, successful write-only overwrite and truncation, and final bytes after restoring read access; skips root"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "process",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-process-1",
+    "name": "resident session start preserves one real PTY and replaces only with a newer generation",
+    "assertions": [
+      "keep a resident shell and rotate state only after revision change"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "process",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-process-2",
+    "name": "process calls are isolated per call and reject invalid ids and unknown invocations",
+    "assertions": [
+      "isolate separate subprocess capabilities and reject invalid invocation identities"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "process",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-process-3",
+    "name": "deadline timeout, cancellation, and close wait for confirmed shutdown of real children",
+    "assertions": [
+      "verify timeout, abort and close finish only after child shutdown"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "process",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-process-4",
+    "name": "close during startup never reports an unverified stop as completed",
+    "assertions": [
+      "distinguish a verified interruption from loss of launch acknowledgement; reject new work immediately"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R2.2",
+    "variant": "publish-create-drift",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-publish-create-temp-drift",
+    "name": "R2.2 rejects same-length temporary drift during late create validation without publishing or leaving a temporary file",
+    "assertions": [
+      "checks genuine filesystem mutation at equal byte length, publish failure, absent target, and no temporary residue"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "temporary",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-temporary-1",
+    "name": "temporary execution grants one kernel-confined effect without changing the resident PTY",
+    "assertions": [
+      "ensure a one-task grant takes effect in its own shell and expires without widening resident permissions"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "temporary",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-temporary-2",
+    "name": "aborting inside temporary consume returns unknown without launching or replaying",
+    "assertions": [
+      "abort inside consume after irreversible claim and assert unknown, no side effect, one consume, no cancel, and no retry"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "temporary",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-temporary-3",
+    "name": "closing inside temporary consume returns unknown without launching or replaying",
+    "assertions": [
+      "close inside consume after irreversible claim and assert unknown, no side effect, one consume, no cancel, and no retry"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "temporary-cancel-throw",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-temporary-cancel-throws",
+    "name": "R2.2 returns unknown and fences admission when cancel throws during preparation refusal",
+    "assertions": [
+      "checks preparation refusal, receiver-bound throwing cancellation, no consumption or replay, blocked later process admission, and stopped closure"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "temporary-consume-throw",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-temporary-consume-throws",
+    "name": "R2.2 returns unknown and fences admission when consume throws after committing",
+    "assertions": [
+      "checks a committed marker, unknown receipt, no cancellation or replay, blocked later process admission, and stopped closure"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "temporary-prepare-boundary",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-temporary-prepare-sync",
+    "name": "R2.2 prepares temporary grants synchronously and preserves bridge and prepared callback receivers",
+    "assertions": [
+      "checks synchronous pure preparation, bridge and consume receiver identity, one committed grant, and real one-shot execution"
     ]
   }
 ]
