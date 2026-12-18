@@ -275,3 +275,20 @@ test('governance, control and collaboration scopes are limited to reviewed team 
     }
   }
 })
+
+test('per-tool execution records the actual kernel backend independently of rc31 Web', () => {
+  const row = { id: 'scope.execution', group: 'execution', file: 'tests/v040/execution/process.test.ts',
+    product: 'shared', host: 'none', backend: 'none' }
+  const previous = targets.execution.enabled
+  try {
+    for (const backend of ['landlock', 'bwrap', 'none']) {
+      assert.doesNotThrow(() => registerCases([{ ...row, backend }]))
+    }
+    for (const changed of [{ backend: 'unknown' }, { host: 'rc31' }, { product: 'guard' }]) {
+      assert.throws(() => registerCases([{ ...row, ...changed }]), /scope mismatch/)
+    }
+    assert.throws(() => registerCases([{ ...row, file: 'tests/v040/execution/web.test.ts' }]), /wrong location/)
+  } finally {
+    targets.execution.enabled = previous
+  }
+})

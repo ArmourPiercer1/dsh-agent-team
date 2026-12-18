@@ -10,7 +10,7 @@ export const targets = {
     uses: [], enabled: false },
   domain: { ...shared, product: 'team', cases: 'tests/v040/domain/', uses: ['policy'], enabled: false },
   policy: { ...shared, cases: 'tests/v040/policy/', uses: [], enabled: false },
-  execution: { ...shared, cases: 'tests/v040/execution/', exclude: ['tests/v040/execution/web.test.ts'],
+  execution: { ...shared, backends: ['landlock', 'bwrap', 'none'], cases: 'tests/v040/execution/', exclude: ['tests/v040/execution/web.test.ts'],
     uses: ['policy'], enabled: false },
   web: { ...shared, host: 'rc31', cases: 'tests/v040/execution/web.test.ts',
     uses: ['ordinary', 'execution'], assets: ['cli'], enabled: false },

@@ -1,0 +1,29 @@
+{
+  "node": "shared-kernel",
+  "base": "3835a1b9df39b535a882886291c6d2c32753c38a",
+  "commit": "c1d49d60c44b7b11fdac0a4849700ef3a4fc3b0a",
+  "paths": [
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "为执行层测试区分 Landlock、bwrap 与无内核后端场景",
+    "防止执行层声明越界到其他宿主、产品或后端"
+  ],
+  "upstream": {
+    "shared-entries": "1ed99860bcd86483d31147852766eec46e69ad1d"
+  },
+  "actor": "kernel",
+  "start": "49cca6b80be819390bbc5ffeeaa906d97507f244",
+  "branch": "codex/v040-kernel",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration"
+    ],
+    "observed": "26 runner self-checks and 68 integration cases passed against the assigned baseline. Execution-only metadata acceptance is bounded by host, product and scope. No new runtime feature claim."
+  }
+}
