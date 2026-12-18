@@ -29,15 +29,23 @@ test('dependency scan resolves type imports, re-exports, aliases and constant dy
 })
 
 test('dependency scan rejects reverse edges, cycles, private paths, unknown dynamic loads and unowned files', () => {
-  for (const [path, source] of [
-    [internal, "import '@team/application'"], [internal, "import './index.ts'"],
-    [policy, "import 'node:fs'"], [policy, "import '@deepseek-ai/dsh-agent'"],
-    [application, "import '@team/policy/src/private'"], [application, "import '../../policy/src/index.ts'"],
-    [application, "import(foo)"], [application, "import '@a'"], [application, "import '@hidden'"],
-    [application, "import './missing.ts'"], [internal, '// @ts-nocheck\nexport const x = 0'],
-    ['packages/unknown/src/index.ts', 'export {}'], ['packages/application/src/foo.js', 'export const x = 1'],
+  const denied = /disallowed dependency/
+  for (const [path, source, reason] of [
+    [internal, "import '@team/application'", denied],
+    [internal, "import './index.ts'", /cyclic import/],
+    [policy, "import 'node:fs'", denied],
+    [policy, "import '@deepseek-ai/dsh-agent'", denied],
+    [application, "import '@team/policy/src/private'", denied],
+    [application, "import '../../policy/src/index.ts'", denied],
+    [application, "import(foo)", /undeclared dynamic load/],
+    [application, "import '@hidden'", denied],
+    [application, "import './missing.ts'", /unresolved local/],
+    [internal, '// @ts-nocheck\nexport const x = 0', /disabled type checking/],
+    ['packages/unknown/src/index.ts', 'export {}', /unowned/],
+    ['packages/application/src/foo.js', 'export const x = 1', /untyped source/],
   ]) {
     assert.throws(() => checkBoundaries({ files: { ...files, [path]: source }, units,
-      aliases: { '@a': '@b', '@b': '@a', '@hidden': internal } }), undefined, source)
+      aliases: { '@hidden': internal } }), reason, source)
   }
+  assert.throws(() => checkBoundaries({ files, units, aliases: { '@a': '@b', '@b': '@a' } }), /alias cycle/)
 })

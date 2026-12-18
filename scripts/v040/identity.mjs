@@ -1,6 +1,6 @@
 // Expected identities are reviewed as data. Source discovery never writes the expectations.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
@@ -36,6 +36,13 @@ export function expand(scenarios) {
     assert(Array.isArray(tests) && tests.length, 'empty scenario ' + group.group)
     return tests.map(([id, name, ...assertions]) => ({ ...group, id, name, assertions }))
   }))
+}
+
+// A lane authors assertions before implementing a test. Only the integrator
+// regenerates the aggregate from these inputs when accepting the lane.
+export function declared(paths, read) {
+  const extra = paths.filter(p => p.endsWith('.scenarios.json')).sort()
+  return expand([scenarioFile, ...extra].flatMap(file => JSON.parse(read(file))))
 }
 
 export function compare(required, proposed) {
@@ -113,7 +120,8 @@ export function auditResults(expected, receipts, binding) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   assert.deepEqual(process.argv.slice(2), ['--emit'])
-  const required = expand(JSON.parse(readFileSync(scenarioFile, 'utf8')))
+  const inputs = readdirSync('tests/v040', { recursive: true }).filter(p => p.endsWith('.scenarios.json'))
+  const required = declared(inputs.map(p => 'tests/v040/' + p), file => readFileSync(file, 'utf8'))
   writeFileSync(requiredFile, JSON.stringify(required, null, 2) + '\n')
   console.log('Identities written for independent review:', required.length)
 }

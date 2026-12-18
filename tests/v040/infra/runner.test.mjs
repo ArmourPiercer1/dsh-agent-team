@@ -3,9 +3,9 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { collect, compare, auditResults, inventory, validateLane } from '../../../scripts/v040/identity.mjs'
 import { parse } from 'yaml'
-import { plan, route, selectGroups, mayCancel, verifyWorkflow, verifyJobs } from '../../../scripts/v040/targets.mjs'
+import { plan, route, registerCases, selectGroups, mayCancel, verifyWorkflow, verifyJobs } from '../../../scripts/v040/targets.mjs'
 import { schedule, checkAssignments } from '../../../scripts/v040/schedule.mjs'
-import { verifyReceipt, checkDispatch, checkOwnership } from '../../../scripts/v040/delivery.mjs'
+import { verifyReceipt, checkDispatch, checkOwnership, checkShared } from '../../../scripts/v040/delivery.mjs'
 import { checkEnvironment } from '../../../scripts/v040/environment.mjs'
 
 const one = {
@@ -20,6 +20,11 @@ const copy = (row, patch) => ({ ...row, ...patch })
 
 test('selection rejects unknown, disabled and empty groups and defaults to the full available matrix', () => {
   assert.throws(() => plan('typo'), /unknown/)
+  const declared = { ...one, file: 'tests/v040/infra/a.test.mjs' }
+  assert.doesNotThrow(() => registerCases([declared]))
+  assert.throws(() => registerCases([{ ...declared, group: 'infra_typo' }]), /unknown group/)
+  assert.throws(() => registerCases([{ ...declared, file: 'tests/v040/policy/a.test.mjs' }]), /wrong location/)
+  assert.throws(() => registerCases([{ ...declared, product: 'guard' }]), /scope mismatch/)
   assert.throws(() => plan('guard'), /not enabled/)
   assert.throws(() => plan('candidate'), /not ready/)
   assert.throws(() => validateLane([], 'infra'), /empty/)
@@ -134,6 +139,11 @@ test('dispatch rejects active conflicts, missing handoff, reverse dependencies a
   const receipt = load(nodes.get('R0.1').receipt)
   const issued = load('dev/engineering/v040/integration/R0.2.json')
   const records = { 'R0.1': receipt }
+  const shared = load('docs/plans/active/v0.4.0-health/shared.json').paths
+  assert.doesNotThrow(() => checkShared(shared, ['packages/policy/package.json', 'tests/v040/support/shared.ts']))
+  for (const path of ['packages/', 'packages/policy/', 'packages/unknown.ts', 'tests/v040/support/../other.ts']) {
+    assert.throws(() => checkShared(shared, [path]), /unknown shared input/)
+  }
   const authorized = { nodes, receipts: records, active: [issued] }
   const changed = files => checkOwnership({ files, dirty: [], base: issued.base, head: issued.base }, authorized)
   assert.doesNotThrow(() => changed([issued.paths[0]]))

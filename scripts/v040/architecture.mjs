@@ -4,22 +4,7 @@ import { existsSync } from 'node:fs'
 import { checkBoundaries } from './boundaries.mjs'
 import { source, git } from './trees.mjs'
 
-const layer = (id, allow, extras = {}) => ({
-  id, root: 'packages/' + id + '/src/', allow, entry: 'packages/' + id + '/src/index.ts',
-  name: '@dsh-agent-team/' + id, ...extras,
-})
-const units = [
-  layer('policy', []),
-  layer('execution', ['policy'], { builtin: [
-    'node:crypto', 'node:fs', 'node:fs/promises', 'node:os', 'node:child_process',
-    'node:path', 'node:util', 'node:url', 'node:stream', 'node:events', 'node:timers/promises',
-  ] }),
-  layer('dsh-adapter', ['policy', 'execution'], { host: true }),
-  layer('session-guard', ['policy', 'execution', 'dsh-adapter'], { host: true, external: ['yaml'] }),
-  layer('composition', ['policy', 'execution', 'dsh-adapter'], {
-    root: 'packages/runtime/src/composition/', entry: 'packages/runtime/src/composition/team.ts', host: true,
-  }),
-]
+import { units } from './targets.mjs'
 
 export function inspect(sha, dirty = []) {
   const added = git('diff', '--no-renames', '--name-only', '-z', '--diff-filter=ACMRT', 'v0.3.6', sha ?? 'HEAD', '--', 'packages')

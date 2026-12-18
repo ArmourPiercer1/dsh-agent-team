@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { branch, digest, verifyActivation, checkCandidate, trustedBase } from './scope.mjs'
 import { checkLedger, checkOwnership } from './delivery.mjs'
 import { checkEnvironment, environment } from './environment.mjs'
-import { plan, route, targets } from './targets.mjs'
+import { plan, route, targets, registerCases } from './targets.mjs'
 import { inspect } from './architecture.mjs'
 import { git, revisions, verifyInventory } from './trees.mjs'
 import { validateLane } from './identity.mjs'
@@ -47,6 +47,7 @@ function preflight(mode) {
   const ledger = checkLedger(refs.head)
   checkOwnership(refs, ledger, mode.clean && (mode.group === 'candidate' || Boolean(process.env.GITHUB_ACTIONS && mode.group === 'integration')))
   const all = verifyInventory(refs)
+  registerCases(all)
   const old = refs.initial ? { edges: {} } : inspect(refs.base)
   const current = inspect(null, refs.dirty)
   const selection = plan(mode.group, refs.files, old.edges, current.edges)
@@ -60,10 +61,6 @@ function preflight(mode) {
     facts ??= environment(target.host)
     if (facts.host !== target.host) facts = environment(target.host)
     checkEnvironment(target, facts)
-    const items = expected.filter(item => item.group === group)
-    for (const row of items) {
-      assert(row.host === target.host && row.product === target.product && row.backend === target.backend, 'scope mismatch ' + row.id)
-    }
   }
   return { refs, ledger, expected, facts, selection, warnings: current.warnings }
 }

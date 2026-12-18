@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { posix } from 'node:path'
 import { planDir } from './scope.mjs'
+import { requiredFile } from './identity.mjs'
 import { checkAssignments, checkIndependentVerdict, overlaps, schedule } from './schedule.mjs'
 
 const ledger = 'dev/engineering/v040/integration/'
@@ -76,15 +78,26 @@ export function verifyReceipt(nodes, receipt, receipts) {
   if (node.judge === 'independent') checkIndependentVerdict(receipt.judgment, receipt.authors)
 }
 
+export function checkShared(permitted, paths) {
+  assert(Array.isArray(paths) && paths.length && paths.every(path =>
+    typeof path === 'string' && !path.includes('\\') && !path.split('/').includes('..') &&
+    !path.startsWith('/') && posix.normalize(path) === path &&
+    permitted.some(root => path === root || (root.endsWith('/') && path.startsWith(root)))),
+  'unknown shared input')
+  assert.equal(new Set(paths).size, paths.length, 'duplicate shared input')
+}
+
 export function checkLedger(head) {
   const { nodes } = schedule()
   const shared = read(planDir + 'shared.json')
+  const successors = new Set()
   for (const file of readdirSync(ledger)) {
     if (!/^shared-[a-z0-9-]+\.json$/.test(file)) continue
     const { node, previous, paths } = read(ledger + file)
     assert.equal(file, node + '.json')
-    assert(Array.isArray(paths) && paths.length && paths.every(p => shared.paths.some(path => overlaps(path, p))),
-      'unknown shared input ' + node)
+    checkShared(shared.paths, paths)
+    assert(!successors.has(previous), 'reused shared handoff ' + previous)
+    successors.add(previous)
     assert(previous === shared.start || /^shared-[a-z0-9-]+$/.test(previous))
     nodes.set(node, { node, needs: [previous], paths, writer: shared.writer,
       receipt: 'dev/engineering/v040/deliveries/' + file })
@@ -144,7 +157,9 @@ export function checkOwnership(refs, { nodes, active, receipts }, settle = false
       assert(file === expected && nodes.has(id) && existsSync(file), 'unregistered ' + file)
       continue
     }
-    if (claimed.has(file)) continue
+    // The aggregate is mechanical. verifyInventory also checks the original
+    // declarations, test bodies and that the trusted subset has not shrunk.
+    if (file === requiredFile || claimed.has(file)) continue
     const owners = active.filter(record => record.paths.some(path => overlaps(path, file)))
     assert(owners.length === 1, 'unowned or overlapping path ' + file)
     assert(!settle, 'missing delivery for ' + file)

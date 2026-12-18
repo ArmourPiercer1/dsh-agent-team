@@ -6,13 +6,24 @@ const shared = { product: 'shared', host: 'none', backend: 'none', assets: [] }
 export const targets = {
   baseline: { ...shared, cases: 'tests/v040/baseline/', uses: [], enabled: true },
   infra: { ...shared, cases: 'tests/v040/infra/', uses: [], enabled: true },
+  packaging: { ...shared, cases: 'tests/v040/packaging/', uses: [], enabled: false },
+  domain: { ...shared, product: 'team', cases: 'tests/v040/domain/', uses: ['policy'], enabled: false },
   policy: { ...shared, cases: 'tests/v040/policy/', uses: [], enabled: false },
   execution: { ...shared, cases: 'tests/v040/execution/', uses: ['policy'], enabled: false },
   storage: { ...shared, product: 'team', cases: 'tests/v040/storage/', uses: [], enabled: false },
-  guard: { ...shared, product: 'guard', host: 'rc31', cases: 'tests/v040/guard/',
-    uses: ['policy', 'execution'], assets: ['cli'], enabled: false },
+  guard: { ...shared, product: 'guard', cases: 'tests/v040/guard/', uses: ['policy', 'execution'], enabled: false },
+  ordinary: { ...shared, product: 'guard', host: 'rc31', cases: 'tests/v040/ordinary/',
+    uses: ['guard', 'packaging'], assets: ['cli'], enabled: false },
   team: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/team/',
-    uses: ['policy', 'execution', 'storage'], assets: ['cli'], enabled: false },
+    uses: ['policy', 'execution', 'storage', 'domain', 'packaging'], assets: ['cli'], enabled: false },
+}
+export function registerCases(cases) {
+  for (const row of cases) {
+    const target = Object.hasOwn(targets, row.group) && targets[row.group]
+    assert(target && row.file.startsWith(target.cases), 'unknown group or wrong location ' + row.id)
+    assert(row.host === target.host && row.product === target.product && row.backend === target.backend, 'scope mismatch ' + row.id)
+    target.enabled = true
+  }
 }
 export const enabledGroups = () => Object.keys(targets).filter(key => targets[key].enabled)
 const roots = [
@@ -48,7 +59,8 @@ export function selectGroups(paths, enabled = enabledGroups(), before = {}, afte
     if (always.test(file) || file.endsWith('/package.json')) return full('shared input ' + file)
     const dependents = parents.get(file)
     if (dependents) for (const parent of dependents) files.add(parent)
-    const owners = roots.find(([root]) => file.startsWith(root))?.[1]
+    const test = Object.keys(targets).find(name => file.startsWith(targets[name].cases))
+    const owners = test ? [test] : roots.find(([root]) => file.startsWith(root))?.[1]
     if (owners) for (const group of owners) want.add(group)
     else if (!dependents) return full('unclassified input ' + file)
   }
@@ -141,3 +153,26 @@ export function verifyJobs(steps, required) {
     assert.equal(matching[0].conclusion, 'success', 'unsuccessful step ' + name)
   }
 }
+
+const layer = (id, allow, extras = {}) => ({
+  id, root: 'packages/' + id + '/src/', allow, entry: 'packages/' + id + '/src/index.ts',
+  name: '@dsh-agent-team/' + id, ...extras,
+})
+export const units = [
+  layer('policy', [], { builtin: ['node:crypto'] }),
+  layer('legacy-blueprint-path', ['policy'], {
+    root: 'packages/domain/blueprint/src/', entry: 'packages/domain/blueprint/src/path-rules.ts',
+  }),
+  layer('legacy-member-path', ['policy'], {
+    root: 'packages/runtime/member-io-policy/src/', entry: 'packages/runtime/member-io-policy/src/path-rules.ts',
+  }),
+  layer('execution', ['policy'], { builtin: [
+    'node:crypto', 'node:fs', 'node:fs/promises', 'node:os', 'node:child_process',
+    'node:path', 'node:util', 'node:url', 'node:stream', 'node:events', 'node:timers/promises',
+  ] }),
+  layer('dsh-adapter', ['policy', 'execution'], { host: true }),
+  layer('session-guard', ['policy', 'execution', 'dsh-adapter'], { host: true, external: ['yaml'] }),
+  layer('composition', ['policy', 'execution', 'dsh-adapter'], {
+    root: 'packages/runtime/src/composition/', entry: 'packages/runtime/src/composition/team.ts', host: true,
+  }),
+]

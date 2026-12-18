@@ -4,7 +4,7 @@ import { resolve, relative } from 'node:path'
 import assert from 'node:assert/strict'
 import { digest, pinned } from './scope.mjs'
 import { changedPaths } from './delivery.mjs'
-import { inventory, collect, compare, expand, scenarioFile, requiredFile } from './identity.mjs'
+import { inventory, collect, compare, declared, requiredFile } from './identity.mjs'
 import { verifyWorkflow } from './targets.mjs'
 
 export const git = (...args) => execFileSync('git', ['-c', 'core.quotepath=false', ...args],
@@ -40,9 +40,10 @@ export function revisions({ baseline, clean, initial }) {
 export function verifyInventory(refs) {
   const read = sha => {
     const expected = inventory(JSON.parse(source(sha, requiredFile)))
-    const cases = expand(JSON.parse(source(sha, scenarioFile)))
+    const available = tracked(sha, 'tests/v040')
+    const cases = declared(available, file => source(sha, file))
     assert.deepEqual(cases, expected, 'scenario and reviewed inventory disagree')
-    const paths = tracked(sha, 'tests/v040').filter(f => /\.(test|spec)\.[cm]?[tj]sx?$/.test(f))
+    const paths = available.filter(f => /\.(test|spec)\.[cm]?[tj]sx?$/.test(f))
     const discovered = collect(Object.fromEntries(paths.map(file => [file, source(sha, file)])), cases)
     return { expected, discovered }
   }
