@@ -141,4 +141,29 @@ test('legacy path entry points forward to shared segment rules', () => {
   assert(!member.checkWriteRequiresRead(outer, inner, 'src/review/x').ok)
   const pending = blueprint.intersectPathRuleSets(outer, blueprint.toPathRuleSet({ allow: ['src/review/x'] }))
   assert.equal(blueprint.matchLocator(pending, 'src/review/x'), 'ask')
+
+  assert.throws(() => blueprint.toLocatorKey('src/../secret'), TypeError)
+  assert.throws(() => blueprint.toLocatorKey('src\\..\\secret'), TypeError)
+  assert.throws(() => blueprint.toLocatorKey('C:..\\secret'), TypeError)
+  assert.throws(() => blueprint.toLocatorKey('src/\u0000secret'), TypeError)
+  assert.throws(() => blueprint.toLocatorKey(''), TypeError)
+  assert.throws(() => blueprint.toLocatorKey('   '), TypeError)
+  assert.throws(() => blueprint.toLocatorKey('src/ secret'), TypeError)
+  assert.throws(() => blueprint.coversLocator('src', 'src/../secret'), TypeError)
+  assert.throws(() => blueprint.coversLocator('src', 'src\\..\\secret'), TypeError)
+  assert.throws(() => member.coversLocator('src/..', 'secret'), TypeError)
+  const everywhere = blueprint.toPathRuleSet({ mode: 'all' })
+  assert.equal(blueprint.matchLocator(everywhere, 'src/a'), 'allow')
+  assert.equal(blueprint.matchLocator(blueprint.toPathRuleSet(undefined), 'src'), 'deny')
+  assert.throws(() => member.matchLocator(everywhere, 'src/../out'), TypeError)
+  assert.throws(() => member.laneCoversAllow(everywhere, '..'), TypeError)
+  assert.throws(() => member.checkWriteRequiresRead(everywhere, everywhere, '../out'), TypeError)
+  assert.throws(() => blueprint.intersectAllowLocators([], ['src/../out']), TypeError)
+  assert.throws(() => blueprint.keyCovers({ absolute: false, segments: ['src'] },
+    { absolute: false, segments: ['src', '..', 'out'] }), TypeError)
+  for (const field of ['allow', 'deny', 'ask']) {
+    for (const malformed of ['src', null, ['..'], [0], ['']]) {
+      assert.throws(() => blueprint.toPathRuleSet({ mode: 'all', [field]: malformed }), TypeError)
+    }
+  }
 })
