@@ -79,7 +79,9 @@
 - 不得修改 upstream 源码；不得 import/使用 upstream 私有/内部 API；不得使用 patch-package / pnpm patch / postinstall 改写 upstream；不得 git apply Team patch 到 upstream/host 树；不得 vendored 修改过的 upstream 副本。
 - 不得把 legacy Team SessionEvent 词汇当 Team-mode 权威（Team mode 无 Team SessionEvents；对象模型以 `docs/design/` 的对象模型章节为准：TeamBlueprint→TeamSession+TeamDomain→MemberInstance；历史出处 = 20260829 Architecture 文档，已按 2026-12-09 裁决降级为历史基线）。
 - 不得重写 legacy 历史；不得移动冻结分支 `feat/team-vnext-integration-20260829`。
-- 禁止 push（用户明确许可的一次性推送除外）；master / stable 的 push 由主 Agent 在对应 Gate 或发布裁决通过后执行；gated 历史不得 force-push。
+- **每轮开发默认交付（用户 2026-12-18 长期授权）**：除非用户另有要求，每轮开发完成后，主 Agent 必须主动推送本轮分支、创建 PR、运行并跟进 CI。必需检查和发布验收通过后，按目标发布线的流程完成合并、上线并打新的版本标签。无需逐轮再次请求授权，也不得停在本地提交或仅创建 PR。
+- 当前试用线每轮递增一个 `v0.3.x` 补丁版本。发布前核对远端已有版本和待发布提交，向远端推送指向已验收提交的新注释标签，核实标签指向并跟进标签触发的 CI。交付时报告 PR、CI、上线结果、标签和提交。
+- 门禁未通过时先修复并复验，确实受阻时说明原因和未完成步骤。不得绕过门禁、移动已有标签、强推受保护历史或顺带发布无关改动。`stable` 仍须满足 RC 发布裁决。
 - **首个正式 release 之前的分支策略**：`master` 是 alpha 开发线，承载下一 alpha 的持续集成；`stable` 只跟踪已经裁决发布的 RC 基线。RC 修复先在独立 task/int 分支完成并过 Gate，再合入 `stable`；不得把未经 RC 裁决的 master alpha 提交直接推进到 stable。首个正式 release 之后必须通过新的发布决策重新定义长期分支策略。
 - 影响面必须可逆：任何对运行实例、worktree、远端的操作在 evidence 中留痕。
 

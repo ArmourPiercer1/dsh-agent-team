@@ -14349,3 +14349,9 @@ owner 2026-12-09 裁决把权威序换成「同一主题以最晚出现的决策
 - 运行中的 Leader 与 Officer 通过 steer 接收审批。空闲时仍用 followup。普通 relay 仍排下一轮。审批身份、持久裁决、停止保护、UI 与 subagent 策略沿用原有路径。
 - 两项新增回归修复前均失败。WSL 隔离目录 tests/homes/approval-wait-1218 中，rc31 相关 54 个文件 589 项通过，legacy 扩展 62 个文件 642 项通过，runtime tsc --noEmit 通过。rc31 扩展集 640/642，t12a-b3-external-deny 的 B3-2、B3-3 在未修改的 v0.3.5 也因 assembly.variables 读取失败。
 - 发货模块通过 dev/agent-workflow/evidence/approval-wait-20261218/rc31-wait.mjs。使用 DSH 0.3.0-rc.1 的 AgentLoop 和原生 wait_agent，在模型请求前暂停并用宿主工具执行器调用等待。审批到达后 timedOut=false，nextStep 一条，nextTurn 为空。未接入远端模型。
+
+## 2026-12-18 · v0.3.6 累计交付
+
+- 用户原话「除非有特殊要求，每轮开发完成后都正常创建 PR，执行 CI，上线并打新的版本标签」。本轮明确「立即补发审批修复，并在门禁通过后把累计改动合入 master」。
+- 根 AGENTS.md 与 docs/ROUTER_RULES.md §0 同步长期授权。从 master c25b94779 起的累计交付包括 #906、#908、#912、#913、#915 对应的五轮试用版及本轮审批唤醒修复。以本轮 PR 的最终提交、审查记录和 GitHub Actions 状态核验，合入 master 后按合并提交发布，保持 stable 不变。
+- 本轮原生验证脚本见 dev/agent-workflow/evidence/approval-wait-20261218/rc31-wait.mjs。回滚可重新安装 v0.3.5。
