@@ -1,5 +1,7 @@
 packages:
   - "packages/*"
+# New internal modules must state workspace dependencies explicitly.
+linkWorkspacePackages: false
 hoistPattern:
   # The built client entry's host module closure (composition-smoke arm
   # `client plugin (packages/client)`) resolves @deepseek-ai/dsh-client-ui-primitives'

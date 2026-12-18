@@ -54,6 +54,8 @@ on:
   push:
     tags:
       - 'v*'
+      - '!v0.4.0'
+      - '!v0.4.0-alpha.*'
     branches:
       - 'release/**'
       - 'candidate/**'
