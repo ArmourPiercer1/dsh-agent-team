@@ -51,6 +51,14 @@ test('v040 preserves executable v7 intersections and rejects duplicate ceilings 
   legacy.memberIoCeilings[0].io.read.allow = [' /w']
   assert.throws(() => writeBlueprint(legacy), /locator/)
 
+  for (const path of ['C:\\w\\ bad', '/w\\ bad', '/w\\bad \\x']) {
+    legacy.memberIoCeilings[0].io.read.allow = [path]
+    assert.throws(() => writeBlueprint(legacy), /locator/)
+    const disabled = fixture()
+    disabled.toolBindings[0].authorization = 'deny'
+    disabled.toolBindings[0].io.read.allow = [path]
+    assert.throws(() => writeBlueprint(disabled), /locator/)
+  }
   const interior = fixture()
   interior.memberIoCeilings[0].io.read.allow = ['/w/project files']
   assert.doesNotThrow(() => writeBlueprint(interior))

@@ -1,3 +1,4 @@
+import { toLocatorKey } from '@dsh-agent-team/policy'
 import { invalid, list, oneOf, record, text } from './fields.ts'
 import type { Obj } from './fields.ts'
 
@@ -24,10 +25,6 @@ const NETWORK_GROUPS: readonly ModeGroup[] = [
   ['restricted', NETWORK_RESTRICTED_FIELDS],
   ['deny', NETWORK_DENY_FIELDS],
 ]
-
-function hasDotDotSegment(locator: string): boolean {
-  return locator.split(/[/\\]/).some((segment) => segment === '..')
-}
 
 function required(source: Obj, key: string, path: string): unknown {
   if (!Object.hasOwn(source, key) || source[key] === undefined) {
@@ -75,7 +72,8 @@ function locatorList(value: unknown, path: string): string[] {
     const itemPath = `${path}[${String(index)}]`
     const locator = text(item, itemPath)
 
-    if (CONTROL_CHARS.test(locator) || locator.split('/').some(segment => segment.trim() !== segment)) {
+    const { segments } = toLocatorKey(locator)
+    if (CONTROL_CHARS.test(locator) || segments.some(segment => segment.trim() !== segment)) {
       invalid(
         itemPath,
         'a locator must not contain control characters or padded path segments',
@@ -83,7 +81,7 @@ function locatorList(value: unknown, path: string): string[] {
       )
     }
 
-    if (hasDotDotSegment(locator)) {
+    if (segments.includes('..')) {
       invalid(
         itemPath,
         "'..' segments are refused in any position, even when folding keeps the path inside",
