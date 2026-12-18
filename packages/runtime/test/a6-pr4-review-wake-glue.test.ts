@@ -44,6 +44,55 @@ function wakeWorld() {
 }
 
 describe('A6-PR4 review wake live glue', () => {
+  it('steers a running Officer once, without promoting ordinary messages with the same text', async () => {
+    const world = await wakeWorld()
+    const binding = world.binding as unknown as WakeBinding
+    await binding.boot()
+    const { agent } = await world.binding.ensureLiveAgent(OFFICER_SESSION)
+    const wake = {
+      rootSessionId: ROOT,
+      targetSessionId: OFFICER_SESSION,
+      wakeId: 'wake-busy',
+      requestId: 'ctrl-busy',
+      text: '[team-review-wake wakeId=wake-busy]\nReview required.',
+    }
+    try {
+      agent.status = 'running'
+      await binding.deliverReviewWake(wake)
+      await binding.deliverReviewWake(wake)
+      expect(world.records.steers).toMatchObject([{
+        sessionId: OFFICER_SESSION,
+        message: {
+          source: { kind: 'plugin:dsh-agent-team' },
+          content: [{ type: 'text', text: wake.text }],
+        },
+      }])
+      expect(world.records.followups).toHaveLength(0)
+      const receipt = await world.binding.sessionInput.submitAttributedInput({
+        sessionId: OFFICER_SESSION,
+        text: wake.text,
+        attribution: {
+          kind: 'team-relay',
+          intendedForInstanceId: OFFICER,
+          fromInstanceId: 'inst-leader',
+          correlation: { requestToken: 'ordinary-message', factSequence: 1 },
+        },
+      })
+      expect(receipt).toMatchObject({ inboxTarget: 'next-turn', queuedBehindOpenTurn: true })
+      expect(world.records.followups).toHaveLength(1)
+      expect(world.records.steers).toHaveLength(1)
+      // A later relay must not evict the pending wake from discard tracking.
+      world.binding.residency.dropResidency(OFFICER_SESSION)
+      expect(world.binding.discardedRelayInputs(OFFICER_SESSION)).toMatchObject([
+        { requestToken: 'ordinary-message', inboxTarget: 'next-turn' },
+        { requestToken: wake.wakeId, inboxTarget: 'next-step' },
+      ])
+    } finally {
+      agent.status = 'idle'
+      await world.binding.close()
+    }
+  })
+
   it('delivers one attributed inbox input to the resolved reviewer session', async () => {
     const world = await wakeWorld()
     const binding = world.binding as unknown as WakeBinding

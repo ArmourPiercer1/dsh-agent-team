@@ -139,6 +139,37 @@ const S = await (async () => {
 })()
 
 describe('deliverRootControlNotification (C1) — the live Leader liveness delivery', () => {
+  it('steers a running Leader so wait_agent can return without waiting for turn end', async () => {
+    let idleCalls = 0
+    const world = await createLiveWorld({
+      rootSessionId: ROOT,
+      agents: { whenIdleBehavior: async () => { idleCalls += 1 } },
+    })
+    await world.binding.boot()
+    const { agent } = await world.binding.ensureLiveAgent(ROOT)
+    try {
+      agent.status = 'running'
+      const before = idleCalls
+      const notifier = createLeaderControlNotifier({ deliver: world.binding.deliverRootControlNotification })
+      await notifier.notifyLeaderRequest(RECORD)
+      expect(world.records.steers).toMatchObject([{
+        sessionId: ROOT,
+        message: {
+          source: { kind: 'plugin:dsh-agent-team' },
+          content: [{ type: 'text', text: renderLeaderApprovalNotification(RECORD) }],
+        },
+      }])
+      expect(world.records.followups).toHaveLength(0)
+      expect(world.records.injects).toHaveLength(0)
+      expect(agent.inbox.nextStep).toHaveLength(1)
+      expect(agent.inbox.nextTurn).toHaveLength(0)
+      expect(idleCalls).toBe(before)
+    } finally {
+      agent.status = 'idle'
+      await world.binding.close()
+    }
+  })
+
   it('G1: the renderer text leads with the stable token prefix and is deterministic', () => {
     expect(S.text).toContain('[team-control requestId=ctl-c1-glue-demo]')
     expect(S.text).toContain('team_resolve_control')

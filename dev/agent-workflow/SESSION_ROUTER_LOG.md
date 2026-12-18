@@ -14342,3 +14342,10 @@ owner 2026-12-09 裁决把权威序换成「同一主题以最晚出现的决策
 
 - 按用户后续授权，推送 codex/issue-914-web 并创建 PR #915，目标为 master。
 - v0.3.5 标签以完整 CI 通过为前提。保留既有三代 DSH 兼容范围。远端操作记录见 dev/agent-workflow/evidence/issue-914/README.md 和 PR #915。
+
+## 2026-12-18 · 审批请求唤醒运行中的审核者
+
+- 用户限定审批等待修复。基于 v0.3.5 在独立工作树 askwait/dsh-agent-team 创建 codex/approval-wait，未推送、未触碰稳定实例。
+- 运行中的 Leader 与 Officer 通过 steer 接收审批。空闲时仍用 followup。普通 relay 仍排下一轮。审批身份、持久裁决、停止保护、UI 与 subagent 策略沿用原有路径。
+- 两项新增回归修复前均失败。WSL 隔离目录 tests/homes/approval-wait-1218 中，rc31 相关 54 个文件 589 项通过，legacy 扩展 62 个文件 642 项通过，runtime tsc --noEmit 通过。rc31 扩展集 640/642，t12a-b3-external-deny 的 B3-2、B3-3 在未修改的 v0.3.5 也因 assembly.variables 读取失败。
+- 发货模块通过 dev/agent-workflow/evidence/approval-wait-20261218/rc31-wait.mjs。使用 DSH 0.3.0-rc.1 的 AgentLoop 和原生 wait_agent，在模型请求前暂停并用宿主工具执行器调用等待。审批到达后 timedOut=false，nextStep 一条，nextTurn 为空。未接入远端模型。

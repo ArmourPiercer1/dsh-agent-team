@@ -3775,7 +3775,7 @@ export function createAgentBindings(deps) {
   }
 
   // The REAL SessionInputPort over the public Session input API. The
-  // commit point is the followup INBOX ACCEPTANCE: `followup` returning
+  // commit point is INBOX ACCEPTANCE: the send returning
   // means the attributed input is durably in the recipient's session
   // inbox, and that IS the delivery success boundary. Messaging is an
   // input delivery primitive, NOT a work execution primitive — the
@@ -3787,14 +3787,16 @@ export function createAgentBindings(deps) {
   // turn would hang the sender for its duration and — when the recipient
   // replies mid-turn — form a cross-Agent lifecycle wait cycle (Leader
   // waits Member idle ↔ Member waits Leader idle). Commit-or-throw is
-  // unchanged: a `followup` REJECTION means the input was not delivered
+  // unchanged: a send REJECTION means the input was not delivered
   // (the coordinator keeps the intent pending for recovery); a later
   // failure of the recipient's own turn is that turn's concern, never a
   // delivery failure. (The sync `team_delegate` / `team_follow_up`
   // completion boundary stays work-completion: `workDelivery.deliver`
   // below still awaits `whenIdle` + materializes.)
-  const sessionInput = {
-    async submitAttributedInput(input) {
+  // Bind the delivery class at composition time. Neither message text nor
+  // caller-supplied attribution can promote a relay to an approval wake.
+  function sessionInputFor(purpose) {
+    return async function submitAttributedInput(input) {
       const handle = await ensureLiveAgent(String(input.sessionId))
       // P8-S4B: request boundary — re-apply the durable truth first.
       // TCM-D4: under the session's OWNING root (the boot root only when
@@ -3848,7 +3850,7 @@ export function createAgentBindings(deps) {
       //
       // WHAT WE REPORT ABOUT THAT ACCEPTANCE (issue #871, live trial: the
       // Leader kept getting `delivered` while the member was wedged in a dead
-      // LLM stream). `followup` ALWAYS splices into the recipient's NEXT-TURN
+      // LLM stream). Ordinary relays use `followup` into the NEXT-TURN
       // inbox (`send(input,'next-turn')`), so when a turn is already OPEN the
       // input is queued BEHIND it — possibly forever. Both facts are read at
       // the last synchronous instant before the splice: no await in between, so
@@ -3857,6 +3859,11 @@ export function createAgentBindings(deps) {
       const statusAtAcceptance = handle.agent.status === 'running'
         ? 'running'
         : handle.agent.status === 'idle' ? 'idle' : 'unknown'
+      // A running Officer must receive review work at the next step, including
+      // while inside wait_agent. Idle Officers still wake through followup.
+      const steer = purpose === 'review-wake' && statusAtAcceptance === 'running'
+      const inboxTarget = steer ? 'next-step' : 'next-turn'
+      const queuedBehindOpenTurn = !steer && statusAtAcceptance === 'running'
       // issue #871 (round 2): HOW FAR BEHIND the open turn this input sits. The
       // queue length is read at the same synchronous instant as the status, so
       // index + status describe one state; `followup` then appends at the tail,
@@ -3865,7 +3872,7 @@ export function createAgentBindings(deps) {
       let queuedAtIndex
       try {
         const pending = handle.agent.inbox?.nextTurn
-        if (Array.isArray(pending) && statusAtAcceptance === 'running') queuedAtIndex = pending.length
+        if (Array.isArray(pending) && queuedBehindOpenTurn) queuedAtIndex = pending.length
       } catch {
         // A teardown racing the acceptance: no index, the rest of the landing stands.
       }
@@ -3877,12 +3884,11 @@ export function createAgentBindings(deps) {
       try {
         const recipientSid = String(input.sessionId)
         const ownerRoot = teamRootOfSession(recipientSid) ?? String(rootSid)
-        // Anything no longer in `nextTurn` was CLAIMED by a turn — it can no
-        // longer be discarded, so its record is dropped here (bounded table).
-        const pendingBefore = Array.isArray(handle.agent.inbox?.nextTurn)
-          ? handle.agent.inbox.nextTurn.map((pending) => String(pending.id))
-          : undefined
-        if (pendingBefore !== undefined) relayInputs.retain(recipientSid, pendingBefore)
+        // Review wakes can remain pending in nextStep across another relay.
+        const inbox = handle.agent.inbox
+        if (Array.isArray(inbox?.nextTurn) && Array.isArray(inbox.nextStep)) {
+          relayInputs.retain(recipientSid, [...inbox.nextTurn, ...inbox.nextStep].map((pending) => String(pending.id)))
+        }
         const attribution = input.attribution
         let senderSessionId
         let senderRef
@@ -3906,29 +3912,31 @@ export function createAgentBindings(deps) {
           requestToken: String(attribution.correlation.requestToken),
           recipientInstanceId: String(attribution.intendedForInstanceId),
           deliveryMode: input.deliveryMode !== undefined ? String(input.deliveryMode) : 'unknown',
-          inboxTarget: 'next-turn',
+          inboxTarget,
           ...(senderRef !== undefined ? { senderRef } : {}),
           ...(senderSessionId !== undefined ? { senderSessionId } : {}),
         })
       } catch (error) {
         observations.push(`issue-871: relay discard-receipt bookkeeping failed for '${String(input.sessionId)}': ${error instanceof Error ? error.message : String(error)}`)
       }
-      handle.agent.followup(message)
+      if (steer) handle.agent.steer(message)
+      else handle.agent.followup(message)
       return {
-        inboxTarget: 'next-turn',
+        inboxTarget,
         recipientStatusAtAcceptance: statusAtAcceptance,
-        queuedBehindOpenTurn: statusAtAcceptance === 'running',
+        queuedBehindOpenTurn,
         ...(queuedAtIndex !== undefined ? { queuedAtIndex } : {}),
         // The consequence, stated explicitly: queued behind an open turn means
         // the recipient's MODEL will not see it until that turn ends.
-        visibleAfterTurnEnd: statusAtAcceptance === 'running',
+        visibleAfterTurnEnd: queuedBehindOpenTurn,
       }
-    },
+    }
   }
+  const sessionInput = { submitAttributedInput: sessionInputFor('relay') }
 
   /**
    * ROUND 84 — the ONE review-wake delivery port, built lazily over THIS row's own durable ledger and
-   * the SAME `sessionInput` the messaging coordinator uses. Lazy on purpose: a factory/unit world that
+   * the same governed input path with review timing. Lazy on purpose: a factory/unit world that
    * never routes a review must not open or touch a ledger, and a world whose domain is a narrow double
    * keeps working (the port is only constructed when a wake is actually delivered).
    * @returns {ReturnType<typeof createReviewWakeDelivery>}
@@ -3941,7 +3949,7 @@ export function createAgentBindings(deps) {
         memberOf: (rootSessionId, instanceId) =>
           domain.repositories.memberInstances.list(rootSessionId)
             .find((member) => String(member.instanceId) === String(instanceId)),
-        sessionInput,
+        sessionInput: { submitAttributedInput: sessionInputFor('review-wake') },
       })
     }
     return reviewWakeDelivery

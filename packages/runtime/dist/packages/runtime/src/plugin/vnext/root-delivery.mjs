@@ -1,8 +1,7 @@
 /**
  * root-delivery.mjs — the Root (Leader) input delivery ports.
  *
- * EXTRACTED VERBATIM FROM agent-bindings.mjs (2026-11-23, behaviour-preserving decomposition round;
- * no byte of the moved text changed). One factory per row instance.
+ * One factory per row instance. Control notices can enter a running turn.
  *
  * WHAT IT OWNS: `deliverRootInput` (the ONE shared real-input path: request-boundary reconciliation
  * under the root's own team truth, createUserMessage + followup, observe-to-idle, the persistence
@@ -66,7 +65,8 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
    * observe-to-idle (a rejection PROPAGATES — the caller owns the
    * at-least-once/dedup contract), then the public persistence seam
    * materializes the durable log so the delivered turn is on disk before
-   * the caller settles.
+   * the caller settles. A control notice for a running Leader instead
+   * joins the current turn and returns at inbox acceptance.
    * @param {{rootSessionId: string, text: string}} input
    * @param {{livenessOnly?: boolean, machineSource?: boolean}} [options]
    *   - `livenessOnly: true` marks the LIVENESS-PRESERVED notification
@@ -148,6 +148,12 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
       source: machineSource ? TEAM_PRODUCER_SOURCE : { kind: 'user' },
     })
     machineInputs.note(sid, message)
+    // wait_agent observes next-step input only. The current turn may itself
+    // depend on this decision, so never wait for it to finish after steering.
+    if (livenessOnly && handle.agent.status === 'running') {
+      handle.agent.steer(message)
+      return
+    }
     handle.agent.followup(message)
     await handle.agent.whenIdle()
     await sessionPersistence.ensureMaterialized(handle.agent.session)
@@ -321,10 +327,8 @@ export function createRootDelivery ({ ensureLiveAgent, prepareAgentForRequest, s
   /**
    * C1 (leader-approval reachability) — deliver ONE control-plane
    * liveness notification to the Root (Leader) Agent: a NEWLY-CREATED
-   * durable `leader-approval` request becomes a model-visible input turn
-   * on the SAME private root-input path the delegate work uses (the
-   * shared deliverRootInput: boundary reconciliation + createUserMessage
-   * + followup + whenIdle + materialization). NON-AUTHORITY by
+   * durable `leader-approval` request reaches a running Leader via steer
+   * or starts a new turn via followup when idle. NON-AUTHORITY by
    * construction: the glue writes no TeamDomain state, records no
    * decision, and the notification CANNOT approve/deny/alter the request
    * — the durable control row + `team_resolve_control` stay the
