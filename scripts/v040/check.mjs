@@ -6,11 +6,12 @@ import assert from 'node:assert/strict'
 import { branch, digest, verifyActivation, checkCandidate, trustedBase } from './scope.mjs'
 import { checkLedger, checkOwnership } from './delivery.mjs'
 import { checkEnvironment, environment } from './environment.mjs'
-import { plan, route, targets, registerCases, verifyEntrypoints } from './targets.mjs'
+import { plan, route, targets, selectionFiles, registerCases, verifyEntrypoints } from './targets.mjs'
 import { inspect } from './architecture.mjs'
 import { git, revisions, verifyInventory } from './trees.mjs'
 import { validateLane } from './identity.mjs'
 import { execute, persist } from './run.mjs'
+import { ensureHost } from '../../tests/v040/support/prepare-host.mjs'
 
 // Last integration commit with no verifier. This single bootstrap is also
 // exercised from a separately checked-out tree before its PR can be merged.
@@ -34,7 +35,7 @@ function resolveMode(request) {
       assert.equal(git('rev-parse', tag + '^{commit}').trim(), head)
       git('merge-base', '--is-ancestor', head, env.V040_BASE)
     }
-    return { group: lane === 'tag' ? 'candidate' : lane, baseline: env.V040_BASE, clean: true, audit: !check && lane === 'integration' }
+    return { incremental: check && lane === 'changed', group: lane === 'tag' ? 'candidate' : lane, baseline: env.V040_BASE, clean: true, audit: !check && lane === 'integration' }
   }
   const base = env.V040_BASE ?? git('rev-parse', '--verify', 'refs/remotes/origin/' + branch).trim()
   return { group: request, baseline: base, clean: ['candidate', 'integration'].includes(request) }
@@ -51,7 +52,7 @@ function preflight(mode) {
   registerCases(all)
   const old = refs.initial ? { edges: {} } : inspect(refs.base)
   const current = inspect(null, refs.dirty)
-  const selection = plan(mode.group, refs.files, old.edges, current.edges)
+  const selection = plan(mode.group, selectionFiles(mode, refs.files, ledger), old.edges, current.edges)
   for (const warning of current.warnings) console.warn('Review:', warning)
   const expected = selection.groups.flatMap(group => validateLane(all, group))
   const files = new Set(expected.map(item => item.file))
@@ -61,16 +62,29 @@ function preflight(mode) {
   const owners = new Map()
   for (const group of selection.groups) {
     const target = targets[group]
-    let facts = hosts.get(target.host)
-    if (!facts) hosts.set(target.host, facts = environment(target.host))
-    checkEnvironment(target, facts)
     const members = expected.filter(item => item.group === group)
     const backends = [...new Set(members.map(item => item.backend))].sort()
-    for (const backend of backends) checkEnvironment({ ...target, backend }, facts)
     const requiredAssets = [...target.assets].sort()
-    const key = JSON.stringify([facts.host, backends, requiredAssets])
+    let facts = null
+    if (!mode.audit) {
+      facts = hosts.get(target.host)
+      if (!facts) {
+        assert(target.host === 'none' || target.host === 'rc31', 'BLOCKED: unexpected host ' + target.host)
+        if (target.host === 'rc31') ensureHost('rc31')
+        facts = environment(target.host)
+        hosts.set(target.host, facts)
+      }
+      checkEnvironment(target, facts)
+      for (const backend of backends) checkEnvironment({ ...target, backend }, facts)
+    }
+    const key = JSON.stringify([target.host, backends, requiredAssets])
     let batch = batches.get(key)
-    if (!batch) batches.set(key, batch = { groups: [], facts: { ...facts, requiredBackends: backends, requiredAssets }, expected: [] })
+    if (!batch) {
+      batch = facts
+        ? { groups: [], facts: { ...facts, requiredBackends: backends, requiredAssets }, expected: [] }
+        : { groups: [], expected: [] }
+      batches.set(key, batch)
+    }
     batch.groups.push(group)
     for (const item of members) {
       assert(!owners.has(item.file) || owners.get(item.file) === key, 'BLOCKED: test file spans environments ' + item.file)
@@ -80,6 +94,11 @@ function preflight(mode) {
   }
   const prepared = [...batches.values()]
   assert(prepared.length && prepared.every(batch => batch.expected.length), 'BLOCKED: empty environment selection')
+  if (mode.audit) {
+    assert(prepared.every(batch => !Object.hasOwn(batch, 'facts')), 'routing audit must not create environment facts')
+    return { refs, ledger, batches: [], selection, warnings: current.warnings }
+  }
+  assert(prepared.every(batch => batch.facts), 'environment facts missing')
   return { refs, ledger, batches: prepared, selection, warnings: current.warnings }
 }
 
@@ -91,28 +110,42 @@ export async function main(request) {
   try {
     const mode = resolveMode(request)
     const { refs, ledger, batches, selection, warnings } = preflight(mode)
-    const runs = batches.map(batch => ({ ...batch, environmentDigest: digest(JSON.stringify(batch.facts)) }))
-    const environments = runs.map(({ groups, facts, environmentDigest }) => ({ groups, facts, environment: environmentDigest }))
-    const only = environments.length === 1 ? environments[0] : null
-    Object.assign(report, {
-      ...(only ? { environment: only.environment, facts: only.facts } : {}),
-      environments, commit: refs.head, digest: refs.digest, attempt, selection, warnings, target: refs.base,
+    const details = () => ({
+      commit: refs.head, digest: refs.digest, attempt, selection, warnings, target: refs.base,
       preparationMs: Math.round(performance.now() - start), delivered: Object.keys(ledger.receipts),
     })
-    console.log('Selected ' + selection.groups.join(', ') + ' (' + selection.reason + ')')
     if (mode.audit) {
+      assert.equal(mode.group, 'integration', 'routing audit applies only to integration')
+      assert.equal(batches.length, 0, 'routing audit must not prepare execution environments')
+      assert(!Object.hasOwn(report, 'environments') && !Object.hasOwn(report, 'environment') && !Object.hasOwn(report, 'facts'),
+        'routing audit cannot claim tested environments')
+      Object.assign(report, details())
+      console.log('Selected ' + selection.groups.join(', ') + ' (' + selection.reason + ')')
       // A push validates the publication route. It never stamps the tree as a candidate.
       const pending = Object.keys(targets).filter(group => !targets[group].enabled)
       if (pending.length) assert.throws(() => plan('candidate'), /not ready/)
       Object.assign(report, { verdict: 'PASS', kind: 'routing', candidateAccepted: false, pending })
       console.log('Release routing exercised. No release authorization issued.')
     } else {
+      const runs = batches.map(batch => ({ ...batch, environmentDigest: digest(JSON.stringify(batch.facts)) }))
+      const environments = runs.map(({ groups, facts, environmentDigest }) => ({ groups, facts, environment: environmentDigest }))
+      const only = environments.length === 1 ? environments[0] : null
+      Object.assign(report, {
+        ...(only ? { environment: only.environment, facts: only.facts } : {}),
+        environments,
+        ...details(),
+      })
+      console.log('Selected ' + selection.groups.join(', ') + ' (' + selection.reason + ')')
       const outcomes = []
       const started = performance.now()
       let firstFailure
       for (const run of runs) {
         const binding = { commit: refs.head, digest: refs.digest, attempt, environment: run.environmentDigest }
         const outcome = await execute(run.expected, binding, (name, reason) => console.error(name, reason))
+        if (run.facts.host !== 'none') {
+          const final = environment(run.facts.host)
+          assert(final.hostVerified && final.fingerprint === run.facts.fingerprint, 'host changed during verification')
+        }
         outcomes.push(outcome)
         if (!firstFailure && outcome.firstFailure) {
           firstFailure = { ...outcome.firstFailure, elapsedMs: Math.round(performance.now() - started) }

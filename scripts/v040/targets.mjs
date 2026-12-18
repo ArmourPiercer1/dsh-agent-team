@@ -52,7 +52,7 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
-const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'storage']
+const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux']
 export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
@@ -86,6 +86,23 @@ for (const [group, spec] of Object.entries(targets)) {
     if (!uses.has(parent)) uses.set(parent, new Set())
     uses.get(parent).add(group)
   }
+}
+
+// Only a verified PR may omit the receipt and derived inventory from its
+// selection inputs. The digest, ownership, and test comparisons always use
+// the entire change. A receipt by itself provides no product coverage.
+export function selectionFiles(mode, paths, ledger) {
+  if (!mode.incremental) return paths
+  const changed = new Set(paths)
+  const mechanical = new Set()
+  for (const receipt of Object.values(ledger.receipts)) {
+    const file = ledger.nodes.get(receipt.node)?.receipt
+    if (changed.has(file) && receipt.paths.length && receipt.paths.every(path => changed.has(path))) {
+      mechanical.add(file)
+      mechanical.add('dev/engineering/v040/required-identity.json')
+    }
+  }
+  return paths.filter(path => !mechanical.has(path))
 }
 
 export function selectGroups(paths, enabled = enabledGroups(), before = {}, after = {}) {
