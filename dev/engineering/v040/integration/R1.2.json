@@ -1,0 +1,18 @@
+{
+  "node": "R1.2",
+  "actor": "pack",
+  "base": "184d877e0cee95440d2a4aa7b4f4d9a909d606f6",
+  "paths": [
+    "scripts/v040/build.mjs",
+    "tests/v040/packaging/",
+    "package.json",
+    "pnpm-workspace.yaml",
+    "pnpm-lock.yaml",
+    "packages/session-guard/package.json",
+    "packages/session-guard/src/index.ts",
+    "packages/runtime/src/composition/team.ts"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  }
+}

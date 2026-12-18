@@ -1,0 +1,11 @@
+{
+  "node": "R4.1首",
+  "actor": "blueprint",
+  "base": "184d877e0cee95440d2a4aa7b4f4d9a909d606f6",
+  "paths": [
+    "tests/v040/domain/"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  }
+}
