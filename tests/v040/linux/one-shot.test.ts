@@ -253,7 +253,46 @@ async function exercise(backend: Backend, provider: NamespaceProvider): Promise<
   assertExit(unionDone)
   assertText(unionDone.output, ['union-read=union-read', 'union-ok'])
   assert.equal(await readFile(unionFile, 'utf8'), 'union-written\n')
+  if (backend === 'bwrap') await verifyGrantEdges(union, runtime, unionReadChild, unionWriteChild)
 }
+async function verifyGrantEdges(union: ReturnType<typeof setup>, runtime: Omit<LaunchSpec, 'args' | 'requirements'>, readParent: string, writeParent: string): Promise<void> {
+  const readOk = join(readParent, 'inner', 'allowed'), readSibling = join(readParent, 'sibling')
+  const writeOk = join(writeParent, 'inner', 'allowed'), writeSibling = join(writeParent, 'sibling')
+  await Promise.all([readOk, readSibling, writeOk, writeSibling].map(path => mkdir(path, { recursive: true, mode: 0o700 })))
+  const readOkFile = join(readOk, 'note.txt'), readSiblingFile = join(readSibling, 'secret.txt')
+  const writeOkFile = join(writeOk, 'written.txt'), writeSiblingFile = join(writeSibling, 'forbidden.txt')
+  await Promise.all([writeFile(readOkFile, 'edge-read\n'), writeFile(readSiblingFile, 'edge-sibling\n')])
+  const grant: Grant = { read: [readOk], write: [writeOk] }
+  const extended = extendTerminal(union.snapshot, union.binding, grant)
+  assert.throws(() => planLaunch({ ...runtime, requirements: extended, args: [] }), /temporary execution/)
+  const script = [
+    `if IFS= read -r line < ${quote(readOkFile)}; then printf 'edge-read=%s\\n' "$line"; else printf 'edge-read=denied\\n'; exit 31; fi`,
+    `if IFS= read -r line < ${quote(readSiblingFile)}; then printf 'edge-read-sibling=leak\\n'; exit 32; else printf 'edge-read-sibling=denied\\n'; fi`,
+    `printf 'edge-written\\n' > ${quote(writeOkFile)} || exit 33`,
+    `if IFS= read -r line < ${quote(writeOkFile)}; then printf 'edge-readback=leak\\n'; exit 34; else printf 'edge-readback=denied\\n'; fi`,
+    `if printf 'leak\\n' > ${quote(writeSiblingFile)}; then printf 'edge-write-sibling=leak\\n'; exit 35; else printf 'edge-write-sibling=denied\\n'; fi`,
+    `printf 'edge-ok\\n'`, 'exit 0',
+  ].join('\n') + '\n'
+  const done = await runProcess(prepareOneShot(union.snapshot, union.binding, grant, runtime, script))
+  assertExit(done)
+  assertText(done.output, ['edge-read=edge-read', 'edge-read-sibling=denied', 'edge-readback=denied',
+    'edge-write-sibling=denied', 'edge-ok'], ['=leak'])
+  assert.equal(await readFile(writeOkFile, 'utf8'), 'edge-written\n')
+  await assert.rejects(readFile(writeSiblingFile), { code: 'ENOENT' })
+  const basePlan = planLaunch({ ...runtime, requirements: union.base, args: [] })
+  const terminal = spawnSandbox(basePlan)
+  try {
+    await terminal.ready
+    terminal.send([
+      `if IFS= read -r line < ${quote(readOkFile)}; then printf 'edge-base-read=leak\\n'; else printf 'edge-base-read=denied\\n'; fi`,
+      `if printf 'leak\\n' > ${quote(writeOkFile)}; then printf 'edge-base-write=leak\\n'; else printf 'edge-base-write=denied\\n'; fi`, `printf 'edge-base-done\\n'`, 'exit 0',
+    ].join('\n') + '\n')
+    const baseDone = await terminal.completed
+    assertExit(baseDone)
+    assertText(baseDone.output, ['edge-base-read=denied', 'edge-base-write=denied', 'edge-base-done'], ['=leak'])
+  } finally { await terminal.stop().catch(() => undefined) }
+}
+
 test('R2.3 landlock temporary Bash one-shot preserves base PTY and exact grants', async () => {
   await exercise('landlock', 'bwrap')
   await exercise('landlock', 'unshare')

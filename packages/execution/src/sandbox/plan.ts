@@ -27,6 +27,7 @@ function fail(reason: string): never { throw new Error('launch refused: ' + reas
 function list<T>(value: readonly T[]): readonly T[] { return Array.isArray(value) ? value : fail('invalid list') }
 function text(value: string, limit: number, reason: string): string { return typeof value === 'string' && value.length <= limit && !value.includes('\0') ? value : fail(reason) }
 function within(parent: string, child: string): boolean { return child === parent || child.startsWith(parent + '/') }
+function strictlyWithin(parent: string, child: string): boolean { return child !== parent && within(parent, child) }
 function statOf(path: string): BigIntStats { try { return lstatSync(path, { bigint: true }) } catch { return fail('missing target') } }
 function canonical(path: string): string { try { return realpathSync(path) } catch { return fail('missing target') } }
 function byPath(left: FileRef, right: FileRef): number { return left.path < right.path ? -1 : left.path > right.path ? 1 : 0 }
@@ -114,11 +115,9 @@ function regionsFor(state: PlanState, raw: readonly Region[], effect: 'read' | '
   }
   return output
 }
-function regionHits(region: RegionRef, target: string): boolean {
-  const root = region.root.path
-  if (!within(root, target) && !within(target, root)) return false
-  const intersection = within(target, root) ? root : target
-  return !region.excepts.some(excluded => within(excluded.path, intersection))
+// Descendant rebinds are checked separately. No other root may expose the mask itself.
+function exposesMask(region: RegionRef, target: string): boolean {
+  return within(region.root.path, target) && !region.excepts.some(excluded => within(excluded.path, target))
 }
 function verifyTracked(entry: Tracked): void {
   const { ref } = entry, info = statOf(ref.real)
@@ -211,13 +210,39 @@ function buildPlan(rawSpec: LaunchSpec, temporaryScript?: string): LaunchPlan {
   for (const region of writeRegions) for (const excluded of region.excepts) if (!hiddenMap.has(excluded.path)) readonlyMap.set(excluded.path, excluded)
   const hidden = [...hiddenMap.values()].sort(byPath), readonlyMasks = [...readonlyMap.values()].sort(byPath)
   overlapCheck(hidden, hidden, true); overlapCheck(readonlyMasks, readonlyMasks, true); overlapCheck(hidden, readonlyMasks)
-  for (const mask of hidden) {
-    for (const region of readRegions) if (regionHits(region, mask.path)) fail('read exclusion leaves grants')
-    for (const region of writeRegions) if (regionHits(region, mask.path)) fail('read exclusion crosses write grant')
-    for (const ref of runtimeEntries) if (within(mask.path, ref.path) || within(mask.path, ref.real)) fail('mask hides runtime')
-    if (within(mask.path, cwd.path) || within(mask.path, helper.path)) fail('mask hides working path')
+  const hiddenMaskFor = (ref: FileRef): FileRef | undefined =>
+    hidden.find(mask => strictlyWithin(mask.path, ref.path))
+  const readonlyMaskFor = (ref: FileRef): FileRef | undefined =>
+    readonlyMasks.find(mask => strictlyWithin(mask.path, ref.path))
+  if (!temporary) {
+    if (readRegions.some(region => hiddenMaskFor(region.root) !== undefined)
+      || writeRegions.some(region => hiddenMaskFor(region.root) !== undefined || readonlyMaskFor(region.root) !== undefined)) {
+      fail('nested grant requires temporary execution')
+    }
+  } else {
+    for (const region of readRegions) {
+      if (hiddenMaskFor(region.root) !== undefined && region.excepts.length !== 0) fail('narrow grant has exclusions')
+    }
+    for (const region of writeRegions) {
+      const hiddenMask = hiddenMaskFor(region.root), readonlyMask = readonlyMaskFor(region.root)
+      if ((hiddenMask !== undefined || readonlyMask !== undefined) && region.excepts.length !== 0) fail('narrow grant has exclusions')
+      if (hiddenMask !== undefined) {
+        const readApproved = readRegions.some(read =>
+          read.excepts.length === 0
+          && strictlyWithin(hiddenMask.path, read.root.path)
+          && within(read.root.path, region.root.path))
+        if (!readApproved) fail('write grant lacks approved read scope')
+      }
+    }
   }
-  for (const mask of readonlyMasks) for (const region of writeRegions) if (regionHits(region, mask.path)) fail('write exclusion conflicts')
+  for (const mask of hidden) {
+    for (const region of readRegions) if (exposesMask(region, mask.path)) fail('read exclusion leaves grants')
+    for (const region of writeRegions) if (exposesMask(region, mask.path)) fail('read exclusion crosses write grant')
+    for (const ref of runtimeEntries) if (within(mask.path, ref.path) || within(mask.path, ref.real)) fail('mask hides runtime')
+    for (const ref of executables.values()) if (within(mask.path, ref.path) || within(mask.path, ref.real)) fail('mask hides executable')
+    if (within(mask.path, cwd.path) || within(mask.path, helper.path) || within(mask.path, helper.real)) fail('mask hides working path')
+  }
+  for (const mask of readonlyMasks) for (const region of writeRegions) if (exposesMask(region, mask.path)) fail('write exclusion conflicts')
   const read = readRegions.map(region => region.root), write = writeRegions.map(region => region.root), execute = [...executables.values()]
   if (read.length + write.length + runtimeEntries.length + execute.length > MAX_RULES) fail('too many confinement rules')
   const input: SandboxInput = Object.freeze({
