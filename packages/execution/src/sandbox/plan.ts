@@ -45,6 +45,16 @@ function literal(path: string): string {
   for (const segment of path.slice(1).split('/')) if (!segment || segment === '.' || segment === '..') fail('invalid path')
   return path
 }
+function validatedArgs(values: readonly string[]): readonly string[] {
+  const items = list(values)
+  if (items.length > MAX_ARGS) fail('too many arguments')
+  let bytes = 0
+  for (const value of items) {
+    bytes += text(value, MAX_ARG, 'invalid argument').length
+    if (bytes > MAX_ARG_BYTES) fail('arguments too large')
+  }
+  return items
+}
 function refFor(state: PlanState, path: string, mode: FileMode): FileRef {
   literal(path)
   const real = canonical(path), info = statOf(real)
@@ -126,10 +136,16 @@ function adapt(input: SandboxInput): Command {
   try { return input.namespaceProvider === 'unshare' ? landlock(input) : bwrap(input) }
   catch { return fail('backend refused plan') }
 }
-export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
+function buildPlan(rawSpec: LaunchSpec, temporaryScript?: string): LaunchPlan {
+  const temporary = temporaryScript !== undefined
   const spec = freezeCopy(rawSpec), requirements = spec.requirements, backend = requirements.backend
   if (backend !== 'landlock' && backend !== 'bwrap') fail('unsupported backend'); if (requirements.executor !== 'process' && requirements.executor !== 'terminal') fail('unsupported executor')
-  const mode: 'run' | 'pty' = requirements.executor === 'terminal' ? 'pty' : 'run'
+  if (temporary) {
+    if (requirements.executor !== 'terminal') fail('temporary execution requires terminal')
+    const subject = requirements.context?.subject
+    if (!subject || subject.product !== 'team' || subject.role !== 'member') fail('temporary execution requires team member')
+  }
+  const mode: 'run' | 'pty' = temporary ? 'run' : requirements.executor === 'terminal' ? 'pty' : 'run'
   const namespaceProvider = spec.namespaceProvider === undefined
     ? backend === 'landlock' ? 'unshare' : 'bwrap'
     : spec.namespaceProvider
@@ -158,11 +174,18 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
   }
   const program = executables.get(literal(spec.program))
   if (!program) fail('program is not approved')
-  const argValues = list(spec.args)
-  if (argValues.length > MAX_ARGS) fail('too many arguments')
-  let argBytes = 0; for (const value of argValues) { argBytes += text(value, MAX_ARG, 'invalid argument').length; if (argBytes > MAX_ARG_BYTES) fail('arguments too large') }
+  const argValues = validatedArgs(spec.args)
+  if (temporary && argValues.length !== 0) fail('temporary execution requires no arguments')
   if (mode === 'pty') { if (basename(program.path) !== 'bash' || argValues.length !== 0) fail('pty requires bash without arguments') }
+  else if (temporary) { if (basename(program.path) !== 'bash') fail('temporary execution requires bash') }
   else if (SHELLS.has(basename(program.path))) fail('run cannot launch a shell')
+  let effectiveArgs: readonly string[] = argValues
+  if (temporaryScript !== undefined) {
+    const script = text(temporaryScript, MAX_ARG, 'invalid script')
+    effectiveArgs = Object.freeze(['--noprofile', '--norc', '-c', script])
+    validatedArgs(effectiveArgs)
+  }
+  const executionSpec: LaunchSpec = temporary ? Object.freeze({ ...spec, args: effectiveArgs }) : spec
   const runtime = requirements.runtime, runtimeRead = list(runtime.read)
   if (list(runtime.write).length !== 0 || runtimeRead.length > MAX_FILES) fail('unsupported runtime')
   const runtimeByPath = new Map<string, FileRef>(), runtimeEntries: FileRef[] = []
@@ -199,8 +222,9 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
   if (read.length + write.length + runtimeEntries.length + execute.length > MAX_RULES) fail('too many confinement rules')
   const input: SandboxInput = Object.freeze({
     namespaceProvider,
-    spec, cwd, read: Object.freeze(read), write: Object.freeze(write), runtime: Object.freeze([...runtimeEntries]),
+    spec: executionSpec, cwd, read: Object.freeze(read), write: Object.freeze(write), runtime: Object.freeze([...runtimeEntries]),
     execute: Object.freeze(execute), hidden: Object.freeze([...hidden]), readonlyMasks: Object.freeze([...readonlyMasks]),
+    mode,
   })
   const expectedBin = namespaceProvider === 'unshare' ? '/usr/bin/unshare' : '/usr/bin/bwrap'
   const rawCommand = adapt(input)
@@ -215,5 +239,17 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
     for (const entry of checks) verifyTracked(entry)
     if (digestOf(helper.path) !== expectedDigest) fail('helper changed')
   }
-  return Object.freeze({ command, mode, verify })
+  if (!temporary) return Object.freeze({ command, mode, verify })
+  let consumed = false
+  const claim = () => {
+    if (consumed) fail('temporary plan already used')
+    consumed = true
+  }
+  return Object.freeze({ command, mode, verify, claim })
+}
+export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
+  return buildPlan(rawSpec)
+}
+export function planTemporary(rawSpec: LaunchSpec, script: string): LaunchPlan {
+  return buildPlan(rawSpec, text(script, MAX_ARG, 'invalid script'))
 }
