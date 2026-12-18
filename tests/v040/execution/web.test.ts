@@ -89,9 +89,9 @@ async function installHost(ctx: HostContext, home: string, origin: string, obser
   await ctx.plugin(load('@deepseek-ai/dsh-session-persistence-jsonl'), { root: join(home, 'sessions') })
   const kit = load('@deepseek-ai/dsh-agent-loop-testkit')
   await kit.mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
-  await import('../../next-host/host-loader.mjs')
-  await import('../../next-host/host-version-guard.mjs')
-  const { WebRuntime } = await import('@deepseek-ai/dsh-web')
+  // Resolve all three public packages from the verified host, even without a loader hook.
+  const webRequire = createRequire(load.resolve('@deepseek-ai/dsh-tool-web'))
+  const { WebRuntime } = webRequire('@deepseek-ai/dsh-web')
   class ObservedWeb extends WebRuntime {
     search(...args: unknown[]) { return observe(observer, 'web_search', () => super.search(...args)) }
     fetch(...args: unknown[]) { return observe(observer, 'web_fetch', () => super.fetch(...args)) }
@@ -102,12 +102,12 @@ async function installHost(ctx: HostContext, home: string, origin: string, obser
   web.registerSearchProvider({
     id: 'local-search', available: () => observer.searchAvailable,
     async search({ query }, signal) {
-      const response = await fetch(origin + '/search?q=' + encodeURIComponent(query), { signal })
+      const response = await fetch(origin + '/search?q=' + encodeURIComponent(query), signal ? { signal } : {})
       return { content: await response.text(), sources: [], truncated: false }
     },
   })
-  await ctx.plugin(await import('@deepseek-ai/dsh-web-fetch-http'), { timeoutMs: 1500 })
-  const toolWeb = await import('@deepseek-ai/dsh-tool-web')
+  await ctx.plugin(load('@deepseek-ai/dsh-web-fetch-http'), { timeoutMs: 1500 })
+  const toolWeb = load('@deepseek-ai/dsh-tool-web')
   ctx.loader.builtins.webTools = toolWeb
   await kit.mountAgentLoopTestHarness(ctx)
   await ctx.plugin(presetRequire('@deepseek-ai/dsh-agent-preset-registry').default, { default: 'standard' })
@@ -153,7 +153,7 @@ function managedWeb(ctx: HostContext, agent: Agent, label: string): ManagedWeb {
 function registerAgentTool(agent: Agent, definition: object): () => unknown {
   const scope = agent.ctx as unknown as { tools?: { register?: unknown } }
   const register = scope.tools?.register
-  if (typeof register !== 'function') throw new Error('agent tool registration unavailable')
+  if (!scope.tools || typeof register !== 'function') throw new Error('agent tool registration unavailable')
   return (register as (this: object, definition: object) => () => unknown).call(scope.tools, definition)
 }
 
@@ -174,7 +174,9 @@ let serial = 0
 async function callTool(ctx: HostContext, agent: Agent, name: WebName, args: Record<string, unknown>, signal = AbortSignal.timeout(5000)): Promise<ToolResult> {
   const batch = await ctx.tools.execute({ agent, signal, calls: [{ type: 'tool-call', id: 'call-' + ++serial, name, arguments: JSON.stringify(args) }] })
   assert.equal(batch.results.length, 1, 'one tool result expected')
-  return batch.results[0].result
+  const item = batch.results[0]
+  assert.ok(item)
+  return item.result
 }
 async function reached(ctx: HostContext, agent: Agent, name: WebName, args: Record<string, unknown>, observer: WebObserver, requests: string[], path: string, label: string): Promise<ToolResult> {
   const delegates = observer.delegates.length, received = requests.length
