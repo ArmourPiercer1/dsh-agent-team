@@ -10,7 +10,10 @@ export const targets = {
     uses: [], enabled: false },
   domain: { ...shared, product: 'team', cases: 'tests/v040/domain/', uses: ['policy'], enabled: false },
   policy: { ...shared, cases: 'tests/v040/policy/', uses: [], enabled: false },
-  execution: { ...shared, cases: 'tests/v040/execution/', uses: ['policy'], enabled: false },
+  execution: { ...shared, cases: 'tests/v040/execution/', exclude: ['tests/v040/execution/web.test.ts'],
+    uses: ['policy'], enabled: false },
+  web: { ...shared, host: 'rc31', cases: 'tests/v040/execution/web.test.ts',
+    uses: ['ordinary', 'execution'], assets: ['cli'], enabled: false },
   storage: { ...shared, product: 'team', cases: 'tests/v040/storage/',
     exclude: ['tests/v040/storage/bootstrap.test.mjs'], uses: ['domain'], enabled: false },
   guard: { ...shared, product: 'guard', cases: 'tests/v040/guard/', uses: ['policy', 'execution'], enabled: false },
@@ -52,7 +55,7 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
-const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux']
+const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'web', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux']
 export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
@@ -230,11 +233,16 @@ export const units = [
   layer('legacy-member-path', ['policy'], {
     root: 'packages/runtime/member-io-policy/src/', entry: 'packages/runtime/member-io-policy/src/path-rules.ts',
   }),
-  layer('execution', ['policy'], { builtin: [
-    'node:crypto', 'node:fs', 'node:fs/promises', 'node:os', 'node:child_process',
-    'node:path', 'node:util', 'node:url', 'node:stream', 'node:events', 'node:timers/promises',
-  ] }),
-  layer('dsh-adapter', ['policy', 'execution'], { host: true, publicHost: [] }),
+  layer('execution', ['policy'], {
+    entry: 'packages/execution/src/session.ts',
+    builtin: [
+      'node:crypto', 'node:fs', 'node:fs/promises', 'node:os', 'node:child_process',
+      'node:path', 'node:util', 'node:url', 'node:stream', 'node:events', 'node:timers/promises',
+    ],
+  }),
+  layer('dsh-adapter', ['policy', 'execution'], {
+    host: true, publicHost: [], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks'],
+  }),
   layer('domain', ['policy'], { root: 'packages/domain/', builtin: ['node:crypto'], external: ['yaml'] }),
   layer('application', ['policy', 'domain', 'contracts'], {
     root: 'packages/runtime/src/application/',
@@ -263,12 +271,13 @@ export const units = [
 ]
 
 export function verifyEntrypoints(read) {
-  for (const [file, entry] of [
-    ['package.json', './dist/index.mjs'],
-    ['packages/session-guard/package.json', './dist/index.mjs'],
-    ...['storage', 'domain', 'policy', 'execution', 'dsh-adapter'].map(id =>
-      ['packages/' + id + '/package.json', './src/index.ts']),
+  for (const [file, allowed] of [
+    ['package.json', ['./dist/index.mjs']],
+    ['packages/session-guard/package.json', ['./dist/index.mjs']],
+    ...['storage', 'domain', 'policy'].map(id => ['packages/' + id + '/package.json', ['./src/index.ts']]),
+    ['packages/execution/package.json', ['./src/index.ts', './src/session.ts']],
+    ['packages/dsh-adapter/package.json', ['./src/index.ts', './src/preset.ts']],
   ]) {
-    assert.equal(JSON.parse(read(file)).exports?.['.'], entry, 'unexpected public entry ' + file)
+    assert(allowed.includes(JSON.parse(read(file)).exports?.['.']), 'unexpected public entry ' + file)
   }
 }
