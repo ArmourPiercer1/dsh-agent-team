@@ -81,7 +81,7 @@ export function checkBoundaries({ files, units, aliases = {}, dynamic = {}, publ
   const roots = units.toSorted((a, b) => b.root.length - a.root.length)
   for (const key of ['name', 'id', 'root']) assert.equal(new Set(units.map(u => u[key])).size, units.length, 'duplicate ' + key)
   const owner = file => {
-    const found = roots.find(unit => file.startsWith(unit.root))
+    const found = roots.find(unit => unit.single ? file === unit.entry : file.startsWith(unit.root))
     assert(found && sourcePath(file) && !isTest(file), 'unowned or test source ' + file)
     return found
   }
@@ -120,7 +120,7 @@ export function checkBoundaries({ files, units, aliases = {}, dynamic = {}, publ
     }
     assert(!units.some(u => spec.startsWith(u.name + '/')), problem)
     if (spec.startsWith('@deepseek-ai/')) {
-      assert(here.host && publicHost.includes(spec) && !spec.includes('/src/'), problem)
+      assert(here.host && (here.publicHost ?? publicHost).includes(spec) && !spec.includes('/src/'), problem)
     } else if (spec.startsWith('node:')) assert(here.builtin?.includes(spec), problem)
     else assert(here.external?.includes(spec), problem)
   }

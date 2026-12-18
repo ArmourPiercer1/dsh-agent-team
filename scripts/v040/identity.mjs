@@ -11,6 +11,9 @@ export const scenarioFile = 'scripts/v040/scenarios.json'
 const attributes = ['id', 'name', 'group', 'variant', 'owner', 'product', 'host', 'backend']
 const nonempty = value => typeof value === 'string' && value.length && value.trim() === value
 const pairs = ['assertions', 'evidence']
+const declarationFields = ['group', 'product', 'host', 'backend', 'owner', 'variant', 'evidence', 'tests']
+const declarationKeys = new Set(declarationFields)
+const inlineTest = /^tests\/v040\/(?:[^/]+\/)+[^/]+\.(?:test|spec)\.[cm]?[tj]sx?$/
 
 export function inventory(rows) {
   assert(Array.isArray(rows) && rows.length, 'empty identity set')
@@ -38,11 +41,68 @@ export function expand(scenarios) {
   }))
 }
 
+function strictJson(text) {
+  const value = JSON.parse(text)
+  const tree = ts.parseJsonText('declarations.json', text)
+  function visit(node) {
+    if (ts.isObjectLiteralExpression(node)) {
+      const keys = new Set()
+      for (const { name } of node.properties) {
+        assert(ts.isStringLiteral(name), 'expected JSON key')
+        assert(!keys.has(name.text), 'duplicate JSON key ' + name.text)
+        keys.add(name.text)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return value
+}
+
+function scenarioHeader(source, file) {
+  const marker = 'v040-scenarios'
+  const occurrences = source.split(marker).length - 1
+  if (!occurrences) return undefined
+  const opening = ['/* ' + marker + '\n', '/* ' + marker + '\r\n'].find(prefix => source.startsWith(prefix))
+  assert(opening, 'malformed scenario marker in ' + file)
+  assert.equal(occurrences, 1, 'duplicate scenario marker in ' + file)
+  const start = opening.length
+  const close = source.indexOf('\n*/', start)
+  assert(close >= 0, 'unclosed scenario marker in ' + file)
+  return source.slice(start, close)
+}
+
+function strictScenarios(json, file) {
+  const rows = strictJson(json)
+  assert(Array.isArray(rows), 'scenario header must be a JSON array in ' + file)
+  assert(rows.length, 'empty scenario header in ' + file)
+  for (const row of rows) {
+    assert(row !== null && typeof row === 'object' && !Array.isArray(row), 'bad scenario declaration in ' + file)
+    const unknown = Object.keys(row).filter(key => !declarationKeys.has(key))
+    assert(!unknown.length, 'unknown scenario field ' + unknown.join(', ') + ' in ' + file)
+    const missing = declarationFields.filter(key => !Object.hasOwn(row, key))
+    assert(!missing.length, 'missing scenario field ' + missing.join(', ') + ' in ' + file)
+    assert(Array.isArray(row.evidence) && row.evidence.length, 'empty evidence in ' + file)
+    assert(Array.isArray(row.tests) && row.tests.length, 'empty tests in ' + file)
+    for (const entry of row.tests) {
+      assert(Array.isArray(entry) && entry.length >= 3 && entry.every(nonempty),
+        'invalid test declaration in ' + file)
+    }
+  }
+  return rows
+}
+
 // A lane authors assertions before implementing a test. Only the integrator
 // regenerates the aggregate from these inputs when accepting the lane.
 export function declared(paths, read) {
   const extra = paths.filter(p => p.endsWith('.scenarios.json')).sort()
-  return expand([scenarioFile, ...extra].flatMap(file => JSON.parse(read(file))))
+  const inline = paths.filter(p => inlineTest.test(p)).sort()
+  const groups = [scenarioFile, ...extra].flatMap(file => JSON.parse(read(file)))
+  for (const file of inline) {
+    const json = scenarioHeader(read(file), file)
+    if (json !== undefined) groups.push(...strictScenarios(json, file))
+  }
+  return expand(groups)
 }
 
 export function compare(required, proposed) {
@@ -92,6 +152,17 @@ export function collect(files, expected) {
       found.push({ ...item, file, body })
     }
     assert(found.length > before, 'no cases found in ' + file)
+    const direct = parsed.statements.filter(node => {
+      if (!ts.isImportDeclaration(node) || node.moduleSpecifier.text !== 'node:test') return false
+      const clause = node.importClause
+      if (!clause || clause.isTypeOnly) return false
+      if (clause.name?.text === 'test') return true
+      const bindings = clause.namedBindings
+      return bindings && ts.isNamedImports(bindings) && bindings.elements.some(element =>
+        !element.isTypeOnly && element.name.text === 'test' &&
+          (!element.propertyName || element.propertyName.text === 'test'))
+    })
+    assert.equal(direct.length, 1, 'expected direct node:test binding in ' + file)
   }
   assert(!pending.size, 'uncollected: ' + [...pending.values()].map(x => x.id).join(', '))
   return found
@@ -121,8 +192,8 @@ export function auditResults(expected, receipts, binding) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   assert.deepEqual(process.argv.slice(2), ['--emit'])
-  const inputs = readdirSync('tests/v040', { recursive: true }).filter(p => p.endsWith('.scenarios.json'))
-  const required = declared(inputs.map(p => 'tests/v040/' + p), file => readFileSync(file, 'utf8'))
+  const inputs = readdirSync('tests/v040', { recursive: true }).map(p => ('tests/v040/' + p).replaceAll('\\', '/'))
+  const required = declared(inputs, file => readFileSync(file, 'utf8'))
   writeFileSync(requiredFile, JSON.stringify(required, null, 2) + '\n')
   console.log('Identities written for independent review:', required.length)
 }
