@@ -899,6 +899,22 @@
     ]
   },
   {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "A",
+    "variant": "preset",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a-preset",
+    "name": "A isolates managed native reads across product presets and lifetimes",
+    "assertions": [
+      "single and combined products isolate opposite permissions, remounts, duplicate setups and stale providers while ordinary sessions stay native"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
