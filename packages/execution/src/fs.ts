@@ -129,9 +129,10 @@ function createTemp(fd: number, target: string, validate: () => boolean): Temp {
 function discardTemp(temp: Temp): void {
   try { const entry = inspectPath(temp.path); if (entry.isFile() && entry.nlink === 1n && sameObject(entry, temp.stat)) unlinkSync(temp.path) } catch {}
 }
-function retireTemp(temp: Temp, parent: number): void {
-  try { const entry = inspectPath(temp.path); if (entry.isFile() && entry.nlink >= 2n && sameObject(entry, temp.stat)) unlinkSync(temp.path) } catch {}
-  try { fsyncSync(parent) } catch {}
+function retireTemp(temp: Temp): void {
+  const entry = inspectPath(temp.path)
+  if (!entry.isFile() || entry.nlink !== 2n || !sameObject(entry, temp.stat)) fail()
+  unlinkSync(temp.path)
 }
 
 function readExact(fd: number, output: Buffer): void {
@@ -198,14 +199,15 @@ function publishNewFile(path: string, data: Buffer, validate: () => boolean): vo
     absent(parent, name)
     linkSync(active.path, at(parent, name))
     published = true
-    retireTemp(active, parent)
+    retireTemp(active)
     temp = undefined
+    fsyncSync(parent)
     verifyParents(parents, chain.identities)
     verifyStaged(active.fd, at(parent, name), active.stat, data, observed)
     confirmed = true
   } catch {} finally {
     if (temp !== undefined && parentFd !== undefined) {
-      if (published) retireTemp(temp, parentFd)
+      if (published) { try { retireTemp(temp) } catch {} }
       else discardTemp(temp)
     }
     if (tempFd !== undefined) closeSafe(tempFd)
@@ -238,18 +240,18 @@ function publishExistingFile(path: string, data: Buffer, validate: () => boolean
     if (!valid(opened, false) || !valid(entry, false) || !sameSnapshot(before, opened) ||
       !sameSnapshot(before, entry) || !sameSnapshot(opened, entry)) fail()
     let targetSize = opened.size
-    let touched = false
-    const observe = (): Readonly<{ file: Stats; entry: Stats }> => {
+    let snapshot = opened
+    const observe = (): Stats => {
       const file = inspectFd(openedFd), current = entryAt(parent, name)
       if (!valid(file, false) || !valid(current, false) || !sameObject(file, opened) || !sameObject(current, opened) ||
         !sameObject(file, current) || file.size !== targetSize || current.size !== targetSize) fail()
-      return { file, entry: current }
+      if (!sameSnapshot(file, current)) fail()
+      return file
     }
     const checkpoint = (): void => {
       guard(validate)
       verifyParents(parents, chain.identities)
-      const current = observe()
-      if (!touched && (!sameSnapshot(current.file, opened) || !sameSnapshot(current.entry, opened))) fail()
+      if (!sameSnapshot(observe(), snapshot)) fail()
     }
     let offset = 0
     while (offset < data.length) {
@@ -259,22 +261,22 @@ function publishExistingFile(path: string, data: Buffer, validate: () => boolean
       const count = writeSync(openedFd, data, offset, remaining, offset)
       if (count > 0) changed = true
       if (!Number.isSafeInteger(count) || count <= 0 || count > remaining) fail()
-      touched = true
       offset += count
       targetSize = BigInt(Math.max(Number(opened.size), offset))
-      observe()
+      snapshot = observe()
     }
     if (targetSize !== BigInt(data.length)) {
       checkpoint()
       attempted = true
       ftruncateSync(openedFd, data.length)
       changed = true
-      touched = true
       targetSize = BigInt(data.length)
-      observe()
+      snapshot = observe()
     }
-    checkpoint()
+    // The original file can be write-only. Never reopen its contents for verification.
+    // Check the snapshot after the durability barrier, including the final name and parent chain.
     fsyncSync(openedFd)
+    checkpoint()
   } catch { failed = true }
   const effect: PublishEffect = changed ? 'applied' : attempted ? 'possible' : 'none'
   let closeFailed = false

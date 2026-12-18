@@ -24,6 +24,7 @@ const REASON = {
   publishChanged: 'publish failed after target changed', publishUncertain: 'publish failed; target state is uncertain',
   runFailed: 'run failed', halted: 'session halted',
 } as const
+const MAX_CALL_ID_BYTES = 512
 const MAX_CALLS = 65_536, MAX_REJECTIONS = 65_536, MAX_ARGS = 512, MAX_ARG = 8_192, MAX_ARG_BYTES = 65_536, MAX_DATA = 1_048_576
 type Fields = Readonly<Record<string, unknown>>
 type FileCall = Readonly<{ context: Context; key: ToolKey; service: string; callId: string; target: string; deadline: number }>
@@ -78,6 +79,10 @@ function sameContext(left: Context, right: Context): boolean {
   if (a.role === 'member' && b.role === 'member' && a.member !== b.member) return false
   return true
 }
+function callIdentifier(value: unknown): value is string {
+  return text(value) && !value.includes('\0') && Buffer.byteLength(value, 'utf8') <= MAX_CALL_ID_BYTES
+}
+
 function strings(value: unknown): readonly string[] | undefined {
   if (!Array.isArray(value)) return undefined
   try {
@@ -86,8 +91,11 @@ function strings(value: unknown): readonly string[] | undefined {
     const items: string[] = []; let bytes = 0
     for (let index = 0; index < descriptor.value; index += 1) {
       const entry = Object.getOwnPropertyDescriptor(value, String(index))
-      if (!entry || !('value' in entry) || typeof entry.value !== 'string' || entry.value.length > MAX_ARG || entry.value.includes('\0')) return undefined
-      bytes += entry.value.length; if (bytes > MAX_ARG_BYTES) return undefined; items.push(entry.value)
+      if (!entry || !('value' in entry) || typeof entry.value !== 'string' || entry.value.includes('\0')) return undefined
+      const size = Buffer.byteLength(entry.value, 'utf8')
+      bytes += size
+      if (size > MAX_ARG || bytes > MAX_ARG_BYTES) return undefined
+      items.push(entry.value)
     }
     return Object.freeze(items)
   } catch { return undefined }
@@ -97,7 +105,7 @@ function readFileCall(fields: Fields): FileCall | string {
   const context = readContext(fields.context), key = readKey(fields.key), { service, callId, target, deadline } = fields
   if (!context) return REASON.malformedContext
   if (!key) return REASON.malformedTool
-  if (!text(service) || !text(callId) || !text(target) || !integer(deadline)) return REASON.malformed
+  if (!text(service) || !callIdentifier(callId) || !text(target) || !integer(deadline)) return REASON.malformed
   return { context, key, service, callId, target, deadline }
 }
 function readRunCall(fields: Fields): RunCall | string {
@@ -106,7 +114,7 @@ function readRunCall(fields: Fields): RunCall | string {
   if (!context) return REASON.malformedContext
   if (!key) return REASON.malformedTool
   const { service, callId, deadline, kind, args, data, signal } = fields
-  if (!text(service) || !text(callId) || !integer(deadline) || (kind !== 'process' && kind !== 'send' && kind !== 'temporary')) return REASON.malformed
+  if (!text(service) || !callIdentifier(callId) || !integer(deadline) || (kind !== 'process' && kind !== 'send' && kind !== 'temporary')) return REASON.malformed
   if (signal !== undefined) { try { if (!(signal instanceof AbortSignal)) return REASON.malformed } catch { return REASON.malformed } }
   const control = signal === undefined ? {} : { signal: signal as AbortSignal }
   if (kind === 'process') {
@@ -114,7 +122,7 @@ function readRunCall(fields: Fields): RunCall | string {
     if (!safeArgs || data !== undefined) return REASON.malformed
     return Object.freeze({ context, key, service, callId, deadline, kind, args: safeArgs, ...control })
   }
-  if (args !== undefined || typeof data !== 'string' || data.includes('\0') || data.length > (kind === 'temporary' ? MAX_ARG : MAX_DATA)) return REASON.malformed
+  if (args !== undefined || typeof data !== 'string' || data.includes('\0') || Buffer.byteLength(data, 'utf8') > (kind === 'temporary' ? MAX_ARG : MAX_DATA)) return REASON.malformed
   return Object.freeze({ context, key, service, callId, deadline, kind, data, ...control })
 }
 function bound(tools: Snapshot['tools'], key: ToolKey): Snapshot['tools'][number] | undefined {
@@ -136,26 +144,28 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
   const verified = verifiedBinding(binding, snapshot)
   if (!verified) throw new Error(REASON.binding)
   const { context, tools } = verified
-  const used = new Map<string, number>(), rejected = new Map<string, number>(), pending = new Set<string>()
+  // The deadline limits the operation, never the lifetime of its replay key.
+  // At capacity reject further requests until the session has been replaced.
+  const used = new Set<string>(), rejected = new Set<string>()
   let closed = false, halted = false, closing: Promise<'stopped' | 'unknown'> | undefined
   let activation: 'idle' | 'starting' | 'ready' | 'failed' = 'idle', starting: Promise<void> | undefined, startFailed = false
   function failStop(): void { halted = true; if (!closed) activation = 'failed' }
   const invocation = createInvocations(context, snapshot, services, failStop)
   const known = (id: string): boolean => used.has(id) || rejected.has(id)
-  function rememberRejected(id: string, deadline: number): void {
+  function rememberRejected(id: string): void {
     if (known(id)) return
-    if (rejected.size >= MAX_REJECTIONS) { const oldest = rejected.keys().next(); if (!oldest.done) rejected.delete(oldest.value) }
-    rejected.set(id, deadline)
+    if (rejected.size >= MAX_REJECTIONS) { failStop(); return }
+    rejected.add(id)
   }
-  function reserve(id: string, deadline: number): 'ok' | 'duplicate' | 'full' {
+  function reserve(id: string): 'ok' | 'duplicate' | 'full' {
     if (known(id)) return 'duplicate'
-    if (used.size >= MAX_CALLS) { const now = Date.now(); for (const [callId, expiry] of used) if (expiry <= now && !pending.has(callId)) used.delete(callId) }
     if (used.size >= MAX_CALLS) return 'full'
-    used.set(id, deadline); return 'ok'
+    used.add(id)
+    return 'ok'
   }
   function close(): Promise<'stopped' | 'unknown'> {
     if (closing) return closing
-    closed = true; used.clear(); rejected.clear(); pending.clear()
+    closed = true; used.clear(); rejected.clear()
     let result: Promise<'stopped' | 'unknown'> = Promise.resolve('unknown')
     try { result = Promise.resolve(invocation.close()) } catch {}
     const unknown = (): 'unknown' => { closing = undefined; return 'unknown' }
@@ -179,7 +189,7 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
   function authorizeFile(fields: Fields, effect: 'read' | 'write', denied: string, ask: string, full: string): ReadResult | Readonly<{ path: string; key: ToolKey; deadline: number }> {
     const parsed = readFileCall(fields); if (typeof parsed === 'string') return refuse(parsed)
     if (known(parsed.callId)) return refuse(REASON.duplicate)
-    const rejectedCall = (reason: string): ReadResult => { rememberRejected(parsed.callId, parsed.deadline); return refuse(reason) }
+    const rejectedCall = (reason: string): ReadResult => { rememberRejected(parsed.callId); return refuse(reason) }
     if (parsed.deadline <= Date.now()) return rejectedCall(REASON.expired)
     if (!sameContext(parsed.context, context)) return rejectedCall(REASON.foreign)
     const tool = bound(tools, parsed.key); if (!tool) return rejectedCall(REASON.tool)
@@ -189,7 +199,7 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
     let path: string; try { path = canonicalPath(parsed.target, context.workspace) } catch { return rejectedCall(REASON.malformed) }
     const decision = decide(snapshot, { context: parsed.context, key: parsed.key, effects: [{ effect, target: path }] })
     if (decision.verdict !== 'allow') return rejectedCall(decision.verdict === 'ask' ? ask : denied)
-    const reserved = reserve(parsed.callId, parsed.deadline); if (reserved !== 'ok') return refuse(reserved === 'duplicate' ? REASON.duplicate : full)
+    const reserved = reserve(parsed.callId); if (reserved !== 'ok') return refuse(reserved === 'duplicate' ? REASON.duplicate : full)
     return { path, key: capability.key, deadline: parsed.deadline }
   }
   function read(call: FileRead): ReadResult {
@@ -229,18 +239,15 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
     const fields = own(call); if (!fields) return reject(REASON.malformed)
     const parsed = readRunCall(fields); if (typeof parsed === 'string') return reject(parsed)
     if (known(parsed.callId)) return reject(REASON.duplicate)
-    const rejectedCall = (reason: string): Promise<never> => { rememberRejected(parsed.callId, parsed.deadline); return reject(reason) }
+    const rejectedCall = (reason: string): Promise<never> => { rememberRejected(parsed.callId); return reject(reason) }
     if (parsed.deadline <= Date.now()) return rejectedCall(REASON.expired)
     if (!sameContext(parsed.context, context)) return rejectedCall(REASON.foreign)
     const tool = bound(tools, parsed.key); if (!tool) return rejectedCall(REASON.tool)
     if (tool.capability.service !== parsed.service) return rejectedCall(REASON.service)
     if (tool.capability.executor !== (parsed.kind === 'process' ? 'process' : 'terminal')) return rejectedCall(REASON.tool)
     if (blocked(parsed.kind)) return rejectedCall(REASON.runFailed)
-    const admitted = reserve(parsed.callId, parsed.deadline); if (admitted !== 'ok') return reject(admitted === 'duplicate' ? REASON.duplicate : REASON.runFailed)
-    pending.add(parsed.callId)
-    let running: Promise<Receipt>
-    try { running = Promise.resolve(invocation.run(parsed)) } catch { pending.delete(parsed.callId); return reject(REASON.runFailed) }
-    return running.then(result => { pending.delete(parsed.callId); return result }, error => { pending.delete(parsed.callId); throw error })
+    const admitted = reserve(parsed.callId); if (admitted !== 'ok') return reject(admitted === 'duplicate' ? REASON.duplicate : REASON.runFailed)
+    try { return Promise.resolve(invocation.run(parsed)) } catch { return reject(REASON.runFailed) }
   }
   function replace(binding: Context, snapshot: Snapshot, services?: Services): Promise<Session> {
     if (closed) return reject(REASON.closed); if (halted || activation === 'failed') return reject(REASON.halted)
