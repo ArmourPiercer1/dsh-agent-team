@@ -435,7 +435,7 @@
 | 25 | T12 | `docs/plans/paused/` 四份 alpha.1 文件是否已被 20260829 四份取代 | 题面不成立：`ADR-001` 的决策日是 2026-09-09，**晚于** 20260829 那四份，后者不可能取代它。四份 alpha.1 文件都没有任何显式取代语句，按「沉默不是废止」保持 `historical-evidence`，不整份标 superseded；正确做法是把它们各自的每条结论分别指向 `docs/design/` 里对应的当前裁决行。 | `docs/plans/paused/ADR-001-hierarchical-self-frozen-permission-governance.md:4`（`Decision date: 2026-09-09`）；`AGENTS.md` §文档权威序 判定细节 2（沉默不是废止，显式废止须写替代出处） | 把「内容被更晚设计覆盖」当成「文档被废止」。两者是两件事：前者要求逐主题登记取代，后者需要一句显式废止语句。题面还弄错了先后——20260829 早于 2026-09-09。 |
 | 26 | T6 | `CORE_SEAM_BLOCKER` 字段清单：`ROUTER_RULES.md:206` 七项 vs 任务分包 `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504` 八项 | 字段表 = 任务分包 §26 的**八项**（`Observed` / `Expected public behavior` / `Minimal reproduction` / `Public APIs tested` / `Why private/source patch would be required` / `Affected tasks` / `Affected frozen invariant` / `Possible already-approved fallback`）。`ROUTER_RULES.md:206` 另给了七项（seam 名 / Host SHA / Required behavior / Observed public behavior / Minimal reproduction / Affected invariant / possible upstream generic seam proposal），那是开发计划 §32 的**另一张模板**（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3461-3469`），与八项只有四类重叠，**不是**它的摘要；两表都必填，八项负责「为什么这是 seam」，七项中的 seam 名 / Host SHA / possible proposal 是定位辅助。 | `docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`（八项格式原文）；`docs/ROUTER_RULES.md:206`（同句的委派语句 + 括号内七个字段的枚举）；`docs/design/30-host-seams.md:311-348`（逐字段并排登记） | 把两份**并列的模板**读成「一份正文 + 一份摘要」。`ROUTER_RULES.md:206` 末句只声明委派（「按开发计划 §32 / 任务分包 §26 处理」），没说七项是摘要；四类重叠也不足以支撑派生关系。 |
 
-### 3.2 待 owner 裁决（19 条）
+### 3.2 待 owner 裁决（19 条）〔重构线同题及附录 G 以文末 T15 为准〕
 
 这一节的每一条都满足一个条件：**历史里没有裁决，且它是产品语义取舍**。判不了的原因只剩两类——**无裁决存在**（设计集缺席，而缺席不等于允许）、**同日或日期不可判定且无更晚记载**。每行给一句可以照抄回答的话，owner 回一句即可结案。
 
@@ -606,3 +606,17 @@ Team Tab 一次人工裁决要翻页约半分钟的成因已定位，但默认�
 被取代：T1-A「客户端先取宿主事实、组装 `environmentFacts` 再调 `intent.probe`，`environmentFacts` 必填且宿主不替客户端合并」（docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:1134-1200）→ 被 T1-B 取代，理由：rc.1 上 T1-A 被判不可行而非仅仅不优——没有公开 seam 能让客户端取得能力事实，自建该 seam 属禁止的上游改动。
 
 覆盖：217#429
+
+## T15　v0.4.0 重构线设计（2026-12-18）
+
+本节只限定重构线目标。来源为 2026-12-18 用户提出独立重构、授权技术与产品设计、确认三项用户体验的本轮指令。产品行为承接 [06](06-core-design-specification.md) A–E。技术细节是实施方按授权作出的选择。下表不证明功能已经发货，不更改维护线的运行事实。§3.2 与附录 G 的同题历史未决项对重构线按本节处理。
+
+| 主题 | 本轮裁决与落点 | 被取代的口径与理由 |
+| --- | --- | --- |
+| T15.1 体验 | [32](32-v040-experience.md)。用户选定新建时主动选择受限预设，工作区文件默认受保护。团队从 Leader 会话进入，面板按需打开成员。当前团队可操作卡与集中待办共享状态，不抢焦点 | §3.2 第 1、2、21、23 项与 G.3 的入口、折叠问题在重构线收敛。首次打开不创建用户未要求的可见团队，内部定位对象不充当用户团队。新建后提供明确入口，不用空模型轮次换取可见性。先展示摘要和待办，详情按需展开 |
+| T15.2 结构 | [31](31-v040-rebuild.md) §1–2。Team 和普通预设独立装配，策略与执行只保留一份实现。工具归属由真实服务注册验证 | 旧九包布局不约束新实现。G.5 的权限规则提及工具不产生实际接管。依据为 #918 A-01 至 A-03 的依赖与热点复核 |
+| T15.3 规则 | [31](31-v040-rebuild.md) §3–5。校验变更后的集合，越界明确拒绝或请求合资格的裁决，披露运行依赖。模板工具限制采用 v7 可选字段，实例差异由持久修订提供 | 取代 §3.2 第 4–6、10–12、14 项和 G.2 的未决分歧。命令形状不代表脚本内容，静默忽略配置不满足 C3。拒绝歧义路径。核心规范控制台账 C1、C5、C6 在重构线分别由完整快照、治理写入和显式最小运行依赖处理 |
+| T15.4 恢复 | [31](31-v040-rebuild.md) §6。控制请求按持久状态恢复，等待超时不替代裁决，明确有效期与撤回单独处理。普通问答按公开能力继续或显示中断。工作区观察不推断写入者 | 对应 §3.2 第 16、19、20 项与 G.4。界面重载不改变工作，避免丢待办或错误重放 |
+| T15.5 验收 | [执行协议](../plans/active/v0.4.0-health/README.md)和[发布验收](../plans/active/v0.4.0-health/acceptance.md)。分产品验证宿主，独立开发、按里程碑试用，完整验收后交付 | 仅重构线取代旧每轮上线、旧 CI 必过的要求和首轮 P0–P10 计划。§3.2 第 17、22 项按各宿主实际旅程定支持，不能仅凭历史判断增删产品承诺 |
+
+没有逐项覆盖的历史条目仍按原有适用范围解读。后续如有用户体验调整，在本节追加对应来源与替代内容。
