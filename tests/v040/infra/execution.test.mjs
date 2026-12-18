@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { writeFile, readFile, readdir } from 'node:fs/promises'
+import { mkdir, rm, writeFile, readFile, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import test from 'node:test'
-import { newHome } from '../support/home.mjs'
+import { newHome, requireHome } from '../support/home.mjs'
 import { verifyReport } from '../../../scripts/v040/evidence.mjs'
 import { verifyWorkflow } from '../../../scripts/v040/targets.mjs'
 
@@ -60,5 +60,36 @@ test('merge verification rejects stale, spoofed and incomplete remote jobs', asy
   for (const jobs of [[], [job, job], [{ ...job, run_id: 7 }], [{ ...job, steps: steps.slice(1) }],
     ...['skipped', 'failure'].map(conclusion => [{ ...job, steps: [...steps.slice(0, -1), { name: 'Evidence', conclusion }] }])]) {
     assert.throws(() => check(run, jobs))
+  }
+})
+
+test('a clean checkout with the wrong tag must be rejected before importing its fixture', async () => {
+  const root = await newHome('tag-control')
+  const env = { PATH: process.env.PATH, HOME: root, DSH_HOME: root, GIT_CONFIG_NOSYSTEM: '1' }
+  const options = { encoding: 'utf8', env }
+  const git = (...args) => {
+    const result = spawnSync('git', ['-C', root, ...args], options)
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim()
+  }
+  try {
+    const directory = join(root, 'packages/runtime/dist/packages/runtime/team-services/src')
+    const module = join(directory, 'fs.js')
+    await mkdir(directory, { recursive: true })
+    await writeFile(join(root, 'package.json'), JSON.stringify({ version: '0.3.6', type: 'module' }))
+    await writeFile(module, "console.log('fixture imported')")
+    assert.equal(spawnSync(process.execPath, [module], options).stdout.trim(), 'fixture imported')
+    git('init', '-q')
+    git('add', '--', 'package.json', 'packages')
+    git('-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'test')
+    git('tag', 'v0.3.6')
+    assert.equal(git('status', '--porcelain'), '')
+    const result = spawnSync(process.execPath, ['tests/v040/baseline/measure.mjs', '--baseline-root', root], options)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /baseline tag changed/)
+    assert.equal(result.stdout, '')
+    assert.equal(git('status', '--porcelain'), '')
+  } finally {
+    await rm(await requireHome(root), { recursive: true })
   }
 })

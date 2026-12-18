@@ -63,10 +63,17 @@ test('independent inventory detects synchronized deletion, ID replacement and na
   const changed = collect({ [path]: files[path].replace('assert.ok(true)', 'return true') }, [one])
   const original = collect(files, [one])
   assert.throws(() => compare(original, changed), /id.original/)
-  for (const source of ["test('guards reads', () => {})", "test.skip('guards reads', () => {})", "test.only('guards reads', () => {})",
-    "test('guards reads', { skip: true }, () => {})", "test('guards reads', () => {})\ntest('guards reads', () => {})",
-    'test(dynamic, () => {})', '// test("guards reads", () => {})']) {
-    assert.throws(() => collect({ [path]: source }, [one]))
+  const body = "test('guards reads', () => { assert.ok(true) })"
+  for (const [source, reason] of [
+    ["test('guards reads', () => {})", /missing test body/],
+    [body.replace('test(', 'test.skip('), /unsupported test modifier/],
+    [body.replace('test(', 'test.only('), /unsupported test modifier/],
+    [body.replace('() =>', '{ skip: true }, () =>'), /unsupported test options/],
+    [body + '\n' + body, /duplicate test/],
+    [body.replace("'guards reads'", 'dynamic'), /literal test name/],
+    ['// ' + body, /no cases found/],
+  ]) {
+    assert.throws(() => collect({ [path]: source }, [one]), reason)
   }
 })
 

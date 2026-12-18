@@ -38,7 +38,7 @@
       [
         "baseline.tag",
         "a counterfeit distribution with a matching package version cannot produce a baseline",
-        "reject fake packages before import"
+        "reject a version-matched directory outside its own checkout"
       ],
       [
         "baseline.location",
@@ -128,6 +128,11 @@
         "ci.remote",
         "merge verification rejects stale, spoofed and incomplete remote jobs",
         "require GitHub run, attempt, job and actual steps"
+      ],
+      [
+        "ci.provenance",
+        "a clean checkout with the wrong tag must be rejected before importing its fixture",
+        "observe the import marker in a control process and its absence for the rejected measurement"
       ]
     ]
   }

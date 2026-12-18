@@ -28,7 +28,7 @@
     "id": "baseline.tag",
     "name": "a counterfeit distribution with a matching package version cannot produce a baseline",
     "assertions": [
-      "reject fake packages before import"
+      "reject a version-matched directory outside its own checkout"
     ]
   },
   {
@@ -77,6 +77,22 @@
     "name": "maintenance tags and branches stay isolated from development, trials and final tags",
     "assertions": [
       "preserve old release coverage and reject unknown sources"
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "ci.provenance",
+    "name": "a clean checkout with the wrong tag must be rejected before importing its fixture",
+    "assertions": [
+      "observe the import marker in a control process and its absence for the rejected measurement"
     ]
   },
   {
