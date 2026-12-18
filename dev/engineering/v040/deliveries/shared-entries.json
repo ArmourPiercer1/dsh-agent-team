@@ -1,0 +1,31 @@
+{
+  "node": "shared-entries",
+  "base": "d9c5487949b22f1a0b8c26ab072e5c63fd079a66",
+  "commit": "1ed99860bcd86483d31147852766eec46e69ad1d",
+  "paths": [
+    "packages/dsh-adapter/package.json",
+    "packages/execution/package.json",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "精确检查两个包的内部入口与全部七个导出清单",
+    "限定三组团队场景的执行范围和依赖关系"
+  ],
+  "upstream": {
+    "shared-ports": "5930242a1262e8fc9baa4a37c85c29af8840f4dd"
+  },
+  "actor": "entries",
+  "start": "03323d7bc1c44bfc98303e97b7ff283b56f03f56",
+  "branch": "codex/v040-entries",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration"
+    ],
+    "observed": "25 runner self-checks and 46 integration cases passed. Added subpath unexpectedly passed before fixing exact public exports. Negative fixtures now reject it on all seven checked manifests. No host activation or feature claim."
+  }
+}
