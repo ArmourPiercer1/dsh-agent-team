@@ -102,7 +102,7 @@ test('registerCases rejects unknown group, wrong location and product before val
 test('host declarations cannot opt in before the trusted host handoff', () => {
   const row = { id: 'host.test', group: 'host', file: 'tests/v040/host/self.test.mjs',
     product: 'team', host: 'rc31', backend: 'none' }
-  assert.throws(() => registerCases([row], ['infra']), /not approved/)
+  assert.throws(() => registerCases([row]), /not approved/)
   assert(!enabledGroups().includes('host'))
 })
 

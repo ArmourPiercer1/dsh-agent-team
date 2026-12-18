@@ -52,15 +52,15 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
-export const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'storage']
-export function registerCases(cases, approved = approvedGroups) {
+const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'storage']
+export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
     assert(target && accepts(target, row.file), 'unknown group or wrong location ' + row.id)
     const backends = target.backends ?? [target.backend]
     assert(row.host === target.host && row.product === target.product && backends.includes(row.backend),
       'scope mismatch ' + row.id)
-    assert(approved.includes(row.group), 'target not approved ' + row.group)
+    assert(approvedGroups.includes(row.group), 'target not approved ' + row.group)
     target.enabled = true
   }
 }
