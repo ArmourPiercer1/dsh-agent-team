@@ -1,0 +1,19 @@
+{
+  "node": "R3.2",
+  "actor": "restricted",
+  "base": "b650b1ef03b0b4d3a8fb127a47bde849de5890e1",
+  "paths": [
+    "packages/session-guard/src/index.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/dispose.ts",
+    "tests/v040/ordinary/"
+  ],
+  "upstream": {
+    "A": "890287408936929f32c6d625f10fa3a76637759d",
+    "R3.1": "6e6c022fb5e7d8fe433bf16b91ef205808569564",
+    "R2.2": "cd404aad55892b6c15c19add463915083cb33573",
+    "R2.3": "47a6b95f94bed3752ce46e8d7cc55b97fb7bf4da"
+  }
+}
