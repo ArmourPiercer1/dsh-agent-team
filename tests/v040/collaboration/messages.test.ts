@@ -211,6 +211,14 @@ test('R4.4 messages preserve FIFO delivery, unknown crash outcomes, and recovery
     assert.deepEqual(history.filter(({ type, body }) => type === 'message.outcome' && body.id === m0.id).map(({ body }) => [body.status, body.detail]), [['delivered', m0Detail]]);
     assert.deepEqual(history.filter(({ type, body }) => type === 'message.outcome' && body.id === l1.id).map(({ body }) => [body.status, body.detail]), [['delivered', l1Detail]]);
     assert.equal(history.filter(({ type, body }) => type === 'message.claimed' && body.id === m6.id).length, 1);
+    const currentRoster = createWorkService(resumed.repository, leaderBinding, { current: currentB });
+    currentRoster.evolve({ kind: 'terminate', id: member, expectedRevision: 1, commandId: 'retire' });
+    const afterTermination = durable(resumed);
+    const retry = { id: m0.id, recipient: member, body: bodyOf(m0.id) };
+    assert.deepEqual(resumedLeader.submit(retry), finalMember.messages.find(message => message.id === m0.id));
+    assert.equal(durable(resumed), afterTermination);
+    noWrite(() => resumedLeader.submit({ ...retry, id: 'new-after-termination' }), CODES.FORBIDDEN);
+    noWrite(() => resumedMember.query(), CODES.BINDING_MISMATCH);
   } finally {
     try { store?.close(); } finally { await Promise.all(homes.map((path) => rm(path, { recursive: true, force: true }))); }
   }

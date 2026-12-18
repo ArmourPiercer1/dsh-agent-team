@@ -288,7 +288,6 @@ function submitMessage(tx: MessageTransaction, subject: string, binding: Message
   if (!isPlain(input) || !exact(input, ['id', 'recipient', 'body'])) fail(INVALID_INPUT, 'invalid message')
   const id = str(input.id, INVALID_INPUT, MAX_ID)
   const recipient = str(input.recipient, INVALID_INPUT, MAX_ID)
-  if (!directory.has(recipient)) fail(FORBIDDEN, 'recipient is not a team member')
   const body = str(input.body, INVALID_INPUT, MAX_BODY)
   const loaded = load(tx, subject, binding.team), state = loaded.state ?? emptyState(binding.team)
   const prior = locate(state.queues, id)
@@ -297,6 +296,7 @@ function submitMessage(tx: MessageTransaction, subject: string, binding: Message
     if (existing.sender !== binding.member || existing.recipient !== recipient || existing.body !== body) fail(MESSAGE_ID_CONFLICT, 'message id conflict')
     return existing
   }
+  if (!directory.has(recipient)) fail(FORBIDDEN, 'recipient is not a team member')
   if (state.nextSequence > MAX_SEQUENCE) fail(LIMIT_REACHED, 'message sequence exhausted')
   const sequence = state.nextSequence
   const message: StoredMessage = Object.freeze({ id, sequence, sender: binding.member, recipient, body, status: 'queued', detail: null, claim: null })
