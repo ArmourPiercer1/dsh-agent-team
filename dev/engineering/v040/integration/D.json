@@ -1,0 +1,11 @@
+{
+  "node": "D",
+  "actor": "revoke",
+  "base": "9502f39daa6a03feb6fa876282fed9ec1dd5d43e",
+  "paths": [
+    "tests/v040/governance/revoke.test.ts"
+  ],
+  "upstream": {
+    "R4.2首": "11a700c4f62ad8d23d45eeb140bf633c4b2c9721"
+  }
+}
