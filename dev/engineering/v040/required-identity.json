@@ -1,5 +1,21 @@
 [
   {
+    "group": "guard",
+    "product": "guard",
+    "host": "none",
+    "backend": "none",
+    "owner": "R3.1",
+    "variant": "trust",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "V040-R31-TRUST",
+    "name": "v040 guard trust confirms current host-bound versions and rejects stale or tampered proof",
+    "assertions": [
+      "SQLite trust is scoped by user and root, accepts one conditional confirmation, survives warm restart, and refuses cancellation, changed sources, stale revisions, permission downgrades, corruption, inaccessible records, replay, and stop failures without creating files during read-only inspection"
+    ]
+  },
+  {
     "group": "storage",
     "product": "team",
     "host": "none",
@@ -174,6 +190,22 @@
     "name": "workflow steps, triggers and actual job execution are mandatory",
     "assertions": [
       "reject step removal, filters and skips"
+    ]
+  },
+  {
+    "group": "guard",
+    "product": "guard",
+    "host": "none",
+    "backend": "none",
+    "owner": "R3.1",
+    "variant": "config",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "config-trust",
+    "name": "R3.1 可信配置绑定工作区与人工确认",
+    "assertions": [
+      "有效策略绑定真实工作区与受保护目录，并拒绝伪造、取消、并发、过期、迁移、重启和确认后的变化"
     ]
   },
   {
