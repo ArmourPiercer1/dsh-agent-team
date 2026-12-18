@@ -1,0 +1,29 @@
+{
+  "blueprintId": "two-members",
+  "leader": { "id": "lead", "templateId": "leader", "session": "session-lead" },
+  "leaderSets": [
+    { "ids": [], "accepted": false },
+    { "ids": ["lead"], "accepted": true },
+    { "ids": ["lead", "another"], "accepted": false }
+  ],
+  "modelTurnsOnTeamCreation": 0,
+  "instances": [
+    { "id": "a", "templateId": "researcher", "session": "session-a", "workspace": "workspace-a" },
+    { "id": "b", "templateId": "researcher", "session": "session-b", "workspace": "workspace-b" }
+  ],
+  "steps": [
+    { "action": "create", "assignments": [], "id": "a", "states": { "a": "CREATED" }, "starts": [] },
+    { "action": "create", "assignments": [], "id": "b", "states": { "a": "CREATED", "b": "CREATED" }, "starts": [] },
+    { "action": "delegate", "id": "b", "work": "b1", "states": { "a": "CREATED", "b": "RUNNING" }, "starts": ["b1"] },
+    { "action": "delegate", "id": "a", "work": "a1", "states": { "a": "RUNNING", "b": "RUNNING" }, "starts": ["a1"] },
+    { "action": "archive", "id": "a", "stopBeforeArchive": "a1", "states": { "a": "ARCHIVED", "b": "RUNNING" }, "starts": [] },
+    { "action": "delegate", "id": "a", "work": "archived", "refused": true, "states": { "a": "ARCHIVED", "b": "RUNNING" }, "starts": [] },
+    { "action": "restore", "assignments": [], "id": "a", "states": { "a": "SETTLED", "b": "RUNNING" }, "starts": [] },
+    { "action": "delegate", "id": "a", "work": "a2", "states": { "a": "RUNNING", "b": "RUNNING" }, "starts": ["a2"] },
+    { "action": "settle", "id": "a", "work": "a2", "states": { "a": "SETTLED", "b": "RUNNING" }, "starts": [] },
+    { "action": "dispose", "id": "a", "states": { "a": "DISPOSED", "b": "RUNNING" }, "starts": [] },
+    { "action": "restore", "assignments": [], "id": "a", "refused": true, "states": { "a": "DISPOSED", "b": "RUNNING" }, "starts": [] },
+    { "action": "delegate", "id": "a", "work": "disposed", "refused": true, "states": { "a": "DISPOSED", "b": "RUNNING" }, "starts": [] }
+  ],
+  "history": { "session-a": ["a1", "a2"], "session-b": ["b1"] }
+}

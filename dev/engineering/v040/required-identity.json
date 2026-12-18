@@ -161,6 +161,22 @@
     ]
   },
   {
+    "group": "domain",
+    "owner": "blueprint",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "variant": "independent-fixtures",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "domain.fixtures",
+    "name": "independent blueprint bytes, content hashes and member trace agree with the frozen cases",
+    "assertions": [
+      "Check v1/v2 refusals, v3–v6 raw bytes and historical hashes, v7 input, and a single leader with isolated same-template members, no implicit delegation, restore without replay and terminal disposal."
+    ]
+  },
+  {
     "group": "infra",
     "owner": "integrator",
     "product": "shared",
@@ -238,6 +254,88 @@
     "name": "scope follows the actual PR target and pre-push ref, never a head label",
     "assertions": [
       "trust only the target repository and base"
+    ]
+  },
+  {
+    "group": "packaging",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R1.2",
+    "variant": "dist",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "pack.closure",
+    "name": "missing entries, runtime dependencies and native assets fail at the right component",
+    "assertions": [
+      "reject missing or undeclared artifacts before installation"
+    ]
+  },
+  {
+    "group": "packaging",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R1.2",
+    "variant": "dist",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "pack.dist",
+    "name": "both package archives have self-contained lifecycle entries",
+    "assertions": [
+      "unpacked guard has no Team files and isolated disposal",
+      "both packages match actual product exports"
+    ]
+  },
+  {
+    "group": "packaging",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R1.2",
+    "variant": "dist",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "pack.graph",
+    "name": "a hidden dependency, undeclared URL or Team input cannot enter Guard",
+    "assertions": [
+      "dynamic and named dependencies checked in the shipped closure"
+    ]
+  },
+  {
+    "group": "packaging",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R1.2",
+    "variant": "dist",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "pack.lost",
+    "name": "cooperative stop releases a port while a killed lease stays quarantined until verified cleanup",
+    "assertions": [
+      "another clone remains available and only the verified owner can release a dead lease"
+    ]
+  },
+  {
+    "group": "packaging",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R1.2",
+    "variant": "dist",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "pack.receipt",
+    "name": "product builds are reproducible and reverified before each private copy",
+    "assertions": [
+      "wrong source, environment or damaged cache rejected",
+      "cancellation does not taint the other copy or a later retry"
     ]
   },
   {
