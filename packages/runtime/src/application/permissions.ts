@@ -67,7 +67,7 @@ type Allocation =
   | Readonly<{ status: 'ok'; generation: number }>
   | Readonly<{ status: 'failed'; reason: string }>
 
-type OpenState = Readonly<{ revision: number; generation: number }>
+type OpenState = Readonly<{ revision: number; generation: number; value: Data }>
 type GateConfig = Readonly<{
   repository: PermissionRepository
   runtime: PermissionRuntime
@@ -436,7 +436,10 @@ function readyForActivation(gate: Gate, row: SubjectRecord, generation: number, 
 }
 
 async function activateReserved(gate: Gate, row: SubjectRecord, apply: boolean, accepted: boolean, generation: number): Promise<RevocationResult> {
-  const prepared = await invoke('prepare', () => gate.runtime.prepare({ subject: gate.subject, revision: row.revision, generation, value: row.value }))
+  // Keep the authoritative value private. Preparation gets a distinct copy.
+  const prepared = await invoke('prepare', () => gate.runtime.prepare({
+    subject: gate.subject, revision: row.revision, generation, value: structuredClone(row.value),
+  }))
   if (prepared.status !== 'ok') {
     const cleanup = await closeChecked(gate, row.revision, generation)
     const unknown = prepared.status === 'unknown' || cleanup.status !== 'ok'
@@ -489,7 +492,7 @@ async function activateReserved(gate: Gate, row: SubjectRecord, apply: boolean, 
     const reason = lost ?? activeError ?? 'runtime did not confirm the activated generation'
     return paused(gate, accepted, row.revision, generation, true, withCleanup(reason, cleanup))
   }
-  gate.state.open = Object.freeze({ revision: row.revision, generation })
+  gate.state.open = Object.freeze({ revision: row.revision, generation, value: row.value })
   return { status: 'applied', subject: gate.subject, revision: row.revision, generation }
 }
 
@@ -515,7 +518,7 @@ function valid(gate: Gate, tx: PermissionReader, state: OpenState): boolean {
   try {
     if (gate.state.busy || gate.state.open !== state || !actorMatches(gate, tx)) return false
     const row = tx.get(gate.subject)
-    if (row === null || !usable(gate, row, state.revision)) return false
+    if (row === null || !usable(gate, row, state.revision) || !sameJson(row.value, state.value)) return false
     if (!currentLease(gate, tx, state.revision, state.generation)) return false
     return gate.runtime.active() === state.generation
   } catch {
@@ -574,7 +577,7 @@ async function replacePermission(gate: Gate, raw: ReplaceInput): Promise<Revocat
         if (!actorMatches(gate, tx) || gate.state.open !== state) return { kind: 'stale' as const }
         const current = tx.get(gate.subject)
         if (current === null || current.subject !== gate.subject || !usable(gate, current, state.revision)
-          || !currentLease(gate, tx, state.revision, state.generation)) {
+          || !sameJson(current.value, state.value) || !currentLease(gate, tx, state.revision, state.generation)) {
           return { kind: 'stale' as const }
         }
         if (current.revision !== input.expectedRevision) return { kind: 'refused' as const }

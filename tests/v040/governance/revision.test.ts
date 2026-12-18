@@ -1,5 +1,5 @@
 /* v040-scenarios
-[{"group":"governance","product":"team","host":"none","backend":"none","owner":"R4.2首","variant":"revision","evidence":["test:pass"],"tests":[["v040-revision-1","cold start, CAS replacement, stale admission and ordered close before prepare","close admission and drain before replacement, enforce expected revision and stale handles"],["v040-revision-2","pending restart, applied reattachment, refused binding and archive remain closed","persist and re-verify inactive, applied and archived permission records across real reopens"],["v040-revision-3","newer gate fences stale memory; interrupted reservation and unsafe cleanup refuse admission","monotonic durable generations, close null proof, stale gate invalidation and fail-closed cleanup"],["v040-revision-4","reserved activation collisions and foreign owners fail closed without retiring leases","reject user data collisions and forged activation ownership without changing durable state"],["v040-revision-5","recovery rejects a same-revision value change hidden behind the close barrier","the durable value must remain identical across an asynchronous close even if its revision did not advance"],["v040-revision-6","recovery closes the owned activation before rejecting a forged lease","a malformed lease cannot orphan the gate's previously owned running generation"]]}]
+[{"group":"governance","product":"team","host":"none","backend":"none","owner":"R4.2首","variant":"revision","evidence":["test:pass"],"tests":[["v040-revision-1","cold start, CAS replacement, stale admission and ordered close before prepare","close admission and drain before replacement, enforce expected revision and stale handles"],["v040-revision-2","pending restart, applied reattachment, refused binding and archive remain closed","persist and re-verify inactive, applied and archived permission records across real reopens"],["v040-revision-3","newer gate fences stale memory; interrupted reservation and unsafe cleanup refuse admission","monotonic durable generations, close null proof, stale gate invalidation and fail-closed cleanup"],["v040-revision-4","reserved activation collisions and foreign owners fail closed without retiring leases","reject user data collisions and forged activation ownership without changing durable state"],["v040-revision-5","recovery rejects a same-revision value change hidden behind the close barrier","the durable value must remain identical across an asynchronous close even if its revision did not advance"],["v040-revision-6","recovery closes the owned activation before rejecting a forged lease","a malformed lease cannot orphan the gate's previously owned running generation"],["v040-revision-7","an opened gate rejects changed policy content even at the same revision","same revision with different effective rules invalidates tickets and refuses CAS without overwriting the stored value"]]}]
 */
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -500,4 +500,34 @@ test('recovery closes the owned activation before rejecting a forged lease', asy
     target.subject === subject && target.revision === opened.revision && target.generation === opened.generation))
   assert.ok(bridge.steps.includes(`closed:${opened.revision}:${opened.generation}`))
   assert.deepEqual(row(store, key), forged)
+})
+
+test('an opened gate rejects changed policy content even at the same revision', async (t) => {
+  for (const probe of ['ticket', 'admit', 'replace'] as const) {
+    const { store, workspace, subject, actor } = await setup()
+    const bridge = createBridge(subject, actor, workspace)
+    t.after(async () => {
+      await bridge.dispose()
+      store.close()
+    })
+    const gate = createPermissions({ repository: store.repository, runtime: bridge.runtime, subject, team: actor.team, actor })
+    expectApplied(await gate.recover())
+    const token = gate.admit()
+    assert.ok(token)
+    assert.equal(gate.isCurrent(token), true)
+    const changed = { allow: false, open: true }
+    const update = store.db.prepare(
+      'UPDATE subjects SET value_json = ? WHERE subject = ? AND revision = 1 AND applied_revision = 1 AND pending_intent_json IS NULL',
+    ).run(JSON.stringify(changed), subject)
+    assert.equal(update.changes, 1)
+    if (probe === 'ticket') assert.equal(gate.isCurrent(token), false)
+    if (probe === 'replace') {
+      const attempt = await gate.replace({ expectedRevision: 1, value: { open: true, allow: true }, intent: { reason: 'restore' } })
+      assert.equal(attempt.status, 'paused')
+      assert.equal(bridge.runtime.active(), null)
+    }
+    assert.equal(gate.admit(), null)
+    assert.equal(gate.isCurrent(token), false)
+    assert.deepEqual(row(store, subject)?.value, changed)
+  }
 })
