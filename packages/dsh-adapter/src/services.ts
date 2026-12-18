@@ -12,6 +12,8 @@ export type Agent = Readonly<{
   session:{id:string; header:{cwd?:string; agentPreset?:string}}
 }>
 export type Execution = Readonly<{agent:Agent; name:string; host?:unknown; definition?:unknown; signal?:AbortSignal}>
+export type WorkspaceRoot = Readonly<{ path:string; sessionIds:readonly string[] }>
+export type WorkspaceRegistry = Readonly<{ list():readonly WorkspaceRoot[] }>
 export type Host = {
   loader: { builtins: Record<string,unknown> }
   agentPresets: {
@@ -23,6 +25,7 @@ export type Host = {
     presetForSession(session:Agent['session']):unknown
   }
   agents:{get(id:string):Agent|undefined}
+  workspaceRegistry?: WorkspaceRegistry
   fs:{
     resolve(path:string, options:{cwd:string;signal?:AbortSignal}):Promise<unknown>
     processPath(target:unknown):string
@@ -46,5 +49,13 @@ export type Host = {
 export type Binding = Readonly<{
   context:Context; snapshot:Snapshot; key:ToolKey; service:string
   web?: Readonly<Partial<Record<WebName,ToolKey>>>
+  current?: ()=>boolean
 }>
-export type Registration = Readonly<{id:string; setup(scope:HostScope,agent:Agent,resolve:(agent:Agent)=>Binding):Promise<void>; owns(agent:Agent):boolean; dispose():Promise<void>}>
+export type Registration = Readonly<{
+  id:string
+  setup(scope:HostScope,agent:Agent,resolve:(agent:Agent)=>Binding):Promise<void>
+  attach(agent:Agent,resolve:(agent:Agent)=>Binding):void
+  revoke(agent:Agent):void
+  owns(agent:Agent):boolean
+  dispose():Promise<void>
+}>

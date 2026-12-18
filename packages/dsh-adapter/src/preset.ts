@@ -6,6 +6,7 @@ export type { Agent, HostScope, Host, Binding, Product, Registration, WebName, W
 type Release = () => unknown
 type Failure = { failed: boolean; error: unknown }
 type Claim = Readonly<{ builtins: Record<string, unknown>; key: string; provider: object }>
+type Condition = () => boolean
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -43,8 +44,8 @@ function assertHost(value: unknown, withWeb: boolean): asserts value is Host {
   const loader = value.loader
   if (!record(loader)) throw new Error('invalid loader')
   const builtins = loader.builtins
-  if (!record(builtins) || !builtins.read || !builtins.group) throw new Error('missing loader builtins')
-  if (withWeb && !builtins.webTools) throw new Error('missing web tools builtin')
+  if (!record(builtins) || !builtins.group) throw new Error('missing loader group: ' + Object.keys(builtins ?? {}).join(','))
+
   const presets = value.agentPresets
   if (!record(presets) || !allFunctions(presets, [
     'register', 'acquireScope', 'mount', 'serviceFor', 'composedPreset', 'presetForSession',
@@ -65,6 +66,77 @@ function presetId(product: Product): string {
   if (product !== 'guard' && product !== 'team') throw new Error('unsupported product')
   return `dsh-${product}-v040`
 }
+function presetName(product: Product): string {
+  return product === 'guard' ? '受限会话' : '团队会话'
+}
+function conditionFrom(source: Binding): Condition | undefined {
+  if (!record(source)) throw new Error('invalid managed binding')
+  const value: unknown = source.current
+  if (value === undefined) return undefined
+  if (typeof value !== 'function') throw new Error('invalid binding condition')
+  return value as Condition
+}
+function conditionHolds(condition: Condition): boolean {
+  try {
+    return Reflect.apply(condition, undefined, []) === true
+  } catch {
+    return false
+  }
+}
+function trustedAgent(ctx: Host, agent: Agent): boolean {
+  try {
+    if (!record(agent)) return false
+    const session: unknown = agent.session
+    if (!record(session)) return false
+    const sessionId = session.id
+    if (typeof sessionId !== 'string' || !sessionId.length) return false
+    if (!record(session.header)) return false
+    if (!objectValue(agent.ctx)) return false
+    return ctx.agents.get(sessionId) === agent
+  } catch {
+    return false
+  }
+}
+function trustedWorkspace(ctx: Host, agent: Agent): string {
+  let registry: unknown
+  try {
+    registry = ctx.workspaceRegistry
+  } catch {
+    throw new Error('workspace registry unavailable')
+  }
+  if (!objectValue(registry)) throw new Error('workspace registry unavailable')
+  let list: unknown
+  try {
+    list = (registry as { list?: unknown }).list
+  } catch {
+    throw new Error('workspace registry unavailable')
+  }
+  if (typeof list !== 'function') throw new Error('workspace registry unavailable')
+  let entries: unknown
+  try {
+    entries = Reflect.apply(list, registry, [])
+  } catch {
+    throw new Error('workspace registry unavailable')
+  }
+  if (!Array.isArray(entries)) throw new Error('workspace registry unavailable')
+  const sessionId = agent.session.id
+  const cwd = agent.session.header.cwd
+  if (typeof sessionId !== 'string' || !sessionId.length || typeof cwd !== 'string' || !cwd.length) {
+    throw new Error('untrusted agent workspace')
+  }
+  const matches: Record<string, unknown>[] = []
+  for (const entry of entries as readonly unknown[]) {
+    if (!record(entry)) continue
+    const ids = entry.sessionIds
+    if (!Array.isArray(ids)) continue
+    if (!(ids as readonly unknown[]).includes(sessionId)) continue
+    matches.push(entry)
+  }
+  if (matches.length !== 1) throw new Error('untrusted agent workspace')
+  const root = matches[0]
+  if (root === undefined || root.path !== cwd) throw new Error('untrusted agent workspace')
+  return cwd
+}
 function claimBuiltin(ctx: Host, id: string, provider: object): Claim {
   const { builtins } = ctx.loader
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -80,17 +152,18 @@ function removeBuiltin(claim: Claim | undefined): void {
   if (!claim) return
   if (claim.builtins[claim.key] === claim.provider) delete claim.builtins[claim.key]
 }
-function presetDefinition(id: string, providerKey: string, withWeb: boolean): unknown {
+function presetDefinition(id: string, name: string, providerKey: string, withWeb: boolean, builtins: Record<string, unknown>): unknown {
   const isolate = withWeb
     ? { fs: true, managedBinding: true, web: true }
     : { fs: true, managedBinding: true }
   const config = [
     { id: 'provider', name: `cordis:${providerKey}` },
-    { id: 'native', name: 'cordis:read', config: { read: true, readImage: false, write: false, edit: false } },
-    ...(withWeb ? [{ id: 'native-web', name: 'cordis:webTools', config: {} }] : []),
+    { id: 'native', name: builtins.read ? 'cordis:read' : '@deepseek-ai/dsh-tool-fs', config: { read: true, readImage: false, write: false, edit: false } },
+    ...(withWeb ? [{ id: 'native-web', name: builtins.webTools ? 'cordis:webTools' : '@deepseek-ai/dsh-tool-web', config: {} }] : []),
   ]
   return {
     id,
+    name,
     plugins: [{
       id: 'isolated',
       name: 'cordis:group',
@@ -113,12 +186,52 @@ async function acquireNative(ctx: Host, id: string): Promise<unknown> {
 
 export async function registerPreset(ctx: Host, product: Product, authorizeWeb?: WebPolicy): Promise<Registration> {
   const id = presetId(product)
+  const name = presetName(product)
   if (authorizeWeb !== undefined && typeof authorizeWeb !== 'function') throw new Error('invalid web policy')
   const withWeb = authorizeWeb !== undefined
   assertHost(ctx, withWeb)
+
+  const conditions = new WeakMap<Agent, Condition>()
+  const acquired = new WeakSet<Agent>()
+  const allows = (agent: Agent): boolean => {
+    const condition = conditions.get(agent)
+    return condition === undefined || conditionHolds(condition)
+  }
+  const stillSelected = (agent: Agent): boolean => {
+    try {
+      return ctx.agentPresets.composedPreset(agent.ctx) === id &&
+        ctx.agentPresets.presetForSession(agent.session) === id
+    } catch {
+      return false
+    }
+  }
+  const presets = ctx.agentPresets
+  const agentPresets: Host['agentPresets'] = {
+    register: definition => presets.register(definition),
+    acquireScope: scopeId => presets.acquireScope(scopeId),
+    mount: (scope, preset) => presets.mount(scope, preset),
+    serviceFor: (agent, key) => {
+      if (!allows(agent) && stillSelected(agent)) return undefined
+      return presets.serviceFor(agent, key)
+    },
+    composedPreset: scope => presets.composedPreset(scope),
+    presetForSession: session => presets.presetForSession(session),
+  }
+  const on = ((...args: unknown[]): unknown => Reflect.apply(ctx.on, ctx, args)) as unknown as Host['on']
+  const web = withWeb ? ctx.web : undefined
+  const readerHost: Host = {
+    loader: ctx.loader,
+    agentPresets,
+    agents: ctx.agents,
+    fs: ctx.fs,
+    ...(web === undefined ? {} : { web }),
+    tools: ctx.tools,
+    on,
+  }
   const reader = authorizeWeb === undefined
-    ? createReader(ctx, id, product)
-    : createReader(ctx, id, product, authorizeWeb)
+    ? createReader(readerHost, id, product)
+    : createReader(readerHost, id, product, authorizeWeb)
+
   let claim: Claim | undefined
   let unregister: Release | undefined
   let selectedHook: Release | undefined
@@ -128,6 +241,25 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
   // Cordis may unload the plugin before register() returns its disposer.
   let finishSetup!: () => void
   const initialized = new Promise<void>(resolve => { finishSetup = resolve })
+
+  function releaseAgent(agent: Agent): void {
+    if (!objectValue(agent)) return
+    conditions.delete(agent)
+    try { reader.revoke(agent) } finally { acquired.delete(agent) }
+  }
+
+  function acquire(agent: Agent, source: Binding): void {
+    if (acquired.has(agent)) throw new Error('agent already attached')
+    const condition = conditionFrom(source)
+    if (condition !== undefined) conditions.set(agent, condition)
+    try {
+      reader.bind(agent, source)
+      acquired.add(agent)
+    } catch (error) {
+      if (condition !== undefined) conditions.delete(agent)
+      throw error
+    }
+  }
 
   const dispose = (): Promise<void> => {
     if (cleanupTask) return cleanupTask
@@ -194,7 +326,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     )
     claim = claimBuiltin(ctx, id, reader.provider)
     unregister = requireRelease(
-      await ctx.agentPresets.register(presetDefinition(id, claim.key, withWeb)),
+      await ctx.agentPresets.register(presetDefinition(id, name, claim.key, withWeb, claim.builtins)),
       'preset registration',
     )
     if (!open) throw new Error('registration disposed')
@@ -204,8 +336,10 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     selectedHook = requireRelease(
       ctx.on('agent-preset/selected', (agentId: string, selection?: unknown) => {
         if (!open || selection === id) return
-        const agent = ctx.agents.get(agentId)
-        if (agent) reader.revoke(agent)
+        try {
+          const agent = ctx.agents.get(agentId)
+          if (agent) releaseAgent(agent)
+        } catch {}
       }),
       'selection hook',
     )
@@ -224,7 +358,29 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
       if (!open) throw new Error('registration disposed')
       const binding = resolve(agent)
       if (!open) throw new Error('registration disposed')
-      reader.bind(agent, binding)
+      acquire(agent, binding)
+    },
+    attach(agent: Agent, resolve: (agent: Agent) => Binding): void {
+      if (!open) throw new Error('registration disposed')
+      if (!trustedAgent(ctx, agent)) throw new Error('untrusted agent')
+      if (acquired.has(agent)) throw new Error('agent already attached')
+      if (typeof resolve !== 'function') throw new Error('invalid binding resolver')
+      trustedWorkspace(ctx, agent)
+      let composed: unknown
+      let selected: unknown
+      try {
+        composed = ctx.agentPresets.composedPreset(agent.ctx)
+        selected = ctx.agentPresets.presetForSession(agent.session)
+      } catch {
+        throw new Error('managed preset unavailable')
+      }
+      if (composed !== id || selected !== id) throw new Error('managed preset not composed')
+      const source = resolve(agent)
+      if (!open) throw new Error('registration disposed')
+      acquire(agent, source)
+    },
+    revoke(agent: Agent): void {
+      releaseAgent(agent)
     },
     owns(agent: Agent): boolean {
       return open && reader.owns(agent)
