@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { checkBoundaries } from '../../../scripts/v040/boundaries.mjs'
 import { declared, validateLane } from '../../../scripts/v040/identity.mjs'
-import { verifyEntrypoints, units, enabledGroups, plan, registerCases, selectGroups } from '../../../scripts/v040/targets.mjs'
+import { selectionFiles, verifyEntrypoints, units, enabledGroups, plan, registerCases, selectGroups } from '../../../scripts/v040/targets.mjs'
 
 test('changed producer selects reverse consumers transitively', () => {
   const enabled = ['infra', 'policy', 'browser']
@@ -116,4 +116,22 @@ test('the shared entrypoint cannot disappear unnoticed', () => {
   assert.doesNotThrow(() => verifyEntrypoints(read))
   assert.throws(() => verifyEntrypoints(file =>
     file === 'packages/policy/package.json' ? '{}' : read(file)), /unexpected public entry/)
+})
+
+test('verified PR metadata alone does not expand a known change, other modes keep all inputs', () => {
+  const target = 'packages/policy/src/decide.ts'
+  const path = 'dev/engineering/v040/deliveries/B.json'
+  const inventory = 'dev/engineering/v040/required-identity.json'
+  const ledger = {
+    receipts: { B: { node: 'B', paths: [target] } },
+    nodes: new Map([['B', { receipt: path }]]),
+  }
+  const paths = [target, path, inventory]
+  assert.deepEqual(selectionFiles({}, paths, ledger), paths)
+  const select = values => selectGroups(selectionFiles({ incremental: true }, values, ledger), ['infra', 'policy', 'execution', 'baseline'])
+  assert.deepEqual(select(paths).groups, ['infra', 'policy', 'execution'])
+  for (const input of [[path], [inventory], [path, inventory], [...paths, 'dev/engineering/v040/unrecognized.json'],
+    [...paths, 'scripts/v040/targets.mjs'], [...paths, 'tests/v040/support/helper.mjs']]) {
+    assert.equal(select(input).full, true)
+  }
 })
