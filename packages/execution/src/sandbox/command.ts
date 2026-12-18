@@ -12,13 +12,13 @@ export type FileRef = Readonly<{
 }>
 export type SandboxInput = Readonly<{
   namespaceProvider: NamespaceProvider; spec: LaunchSpec; cwd: FileRef; read: readonly FileRef[]; write: readonly FileRef[]; runtime: readonly FileRef[]
-  execute: readonly FileRef[]; hidden: readonly FileRef[]; readonlyMasks: readonly FileRef[]
+  execute: readonly FileRef[]; hidden: readonly FileRef[]; readonlyMasks: readonly FileRef[]; mode: 'run' | 'pty'
 }>
 export type Command = Readonly<{ bin: string; args: readonly string[] }>
-export type LaunchPlan = Readonly<{ command: Command; mode: 'run' | 'pty'; verify: () => void }>
+export type LaunchPlan = Readonly<{ command: Command; mode: 'run' | 'pty'; verify: () => void; claim?: () => void }>
 
 export function mode(input: SandboxInput): LaunchPlan['mode'] {
-  return input.spec.requirements.executor === 'terminal' ? 'pty' : 'run'
+  return input.mode
 }
 
 // bwrap creates a private empty path when no workspace bind includes the cwd.

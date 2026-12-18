@@ -1,5 +1,37 @@
 [
   {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "R2.3",
+    "variant": "one-shot",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R023-LINUX-ONE-SHOT-BWRAP",
+    "name": "R2.3 bwrap temporary Bash one-shot preserves base PTY and exact grants",
+    "assertions": [
+      "temporary child reads only the granted scope and writes without readback; base PTY and sibling denials persist; region unions succeed and denied descendants and stale plans refuse"
+    ]
+  },
+  {
+    "group": "linux",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.3",
+    "variant": "one-shot",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R023-LINUX-ONE-SHOT-LANDLOCK",
+    "name": "R2.3 landlock temporary Bash one-shot preserves base PTY and exact grants",
+    "assertions": [
+      "temporary child reads only the granted scope and writes without readback; base PTY and sibling denials persist; region unions succeed and denied descendants and stale plans refuse"
+    ]
+  },
+  {
     "group": "storage",
     "product": "team",
     "host": "none",

@@ -27,6 +27,7 @@ function fail(reason: string): never { throw new Error('launch refused: ' + reas
 function list<T>(value: readonly T[]): readonly T[] { return Array.isArray(value) ? value : fail('invalid list') }
 function text(value: string, limit: number, reason: string): string { return typeof value === 'string' && value.length <= limit && !value.includes('\0') ? value : fail(reason) }
 function within(parent: string, child: string): boolean { return child === parent || child.startsWith(parent + '/') }
+function strictlyWithin(parent: string, child: string): boolean { return child !== parent && within(parent, child) }
 function statOf(path: string): BigIntStats { try { return lstatSync(path, { bigint: true }) } catch { return fail('missing target') } }
 function canonical(path: string): string { try { return realpathSync(path) } catch { return fail('missing target') } }
 function byPath(left: FileRef, right: FileRef): number { return left.path < right.path ? -1 : left.path > right.path ? 1 : 0 }
@@ -44,6 +45,16 @@ function literal(path: string): string {
   text(path, MAX_PATH, 'invalid path'); if (path.length < 2 || path[0] !== '/' || path.endsWith('/') || path.includes('\\')) fail('invalid path')
   for (const segment of path.slice(1).split('/')) if (!segment || segment === '.' || segment === '..') fail('invalid path')
   return path
+}
+function validatedArgs(values: readonly string[]): readonly string[] {
+  const items = list(values)
+  if (items.length > MAX_ARGS) fail('too many arguments')
+  let bytes = 0
+  for (const value of items) {
+    bytes += text(value, MAX_ARG, 'invalid argument').length
+    if (bytes > MAX_ARG_BYTES) fail('arguments too large')
+  }
+  return items
 }
 function refFor(state: PlanState, path: string, mode: FileMode): FileRef {
   literal(path)
@@ -104,11 +115,9 @@ function regionsFor(state: PlanState, raw: readonly Region[], effect: 'read' | '
   }
   return output
 }
-function regionHits(region: RegionRef, target: string): boolean {
-  const root = region.root.path
-  if (!within(root, target) && !within(target, root)) return false
-  const intersection = within(target, root) ? root : target
-  return !region.excepts.some(excluded => within(excluded.path, intersection))
+// Descendant rebinds are checked separately. No other root may expose the mask itself.
+function exposesMask(region: RegionRef, target: string): boolean {
+  return within(region.root.path, target) && !region.excepts.some(excluded => within(excluded.path, target))
 }
 function verifyTracked(entry: Tracked): void {
   const { ref } = entry, info = statOf(ref.real)
@@ -126,10 +135,16 @@ function adapt(input: SandboxInput): Command {
   try { return input.namespaceProvider === 'unshare' ? landlock(input) : bwrap(input) }
   catch { return fail('backend refused plan') }
 }
-export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
+function buildPlan(rawSpec: LaunchSpec, temporaryScript?: string): LaunchPlan {
+  const temporary = temporaryScript !== undefined
   const spec = freezeCopy(rawSpec), requirements = spec.requirements, backend = requirements.backend
   if (backend !== 'landlock' && backend !== 'bwrap') fail('unsupported backend'); if (requirements.executor !== 'process' && requirements.executor !== 'terminal') fail('unsupported executor')
-  const mode: 'run' | 'pty' = requirements.executor === 'terminal' ? 'pty' : 'run'
+  if (temporary) {
+    if (requirements.executor !== 'terminal') fail('temporary execution requires terminal')
+    const subject = requirements.context?.subject
+    if (!subject || subject.product !== 'team' || subject.role !== 'member') fail('temporary execution requires team member')
+  }
+  const mode: 'run' | 'pty' = temporary ? 'run' : requirements.executor === 'terminal' ? 'pty' : 'run'
   const namespaceProvider = spec.namespaceProvider === undefined
     ? backend === 'landlock' ? 'unshare' : 'bwrap'
     : spec.namespaceProvider
@@ -158,11 +173,18 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
   }
   const program = executables.get(literal(spec.program))
   if (!program) fail('program is not approved')
-  const argValues = list(spec.args)
-  if (argValues.length > MAX_ARGS) fail('too many arguments')
-  let argBytes = 0; for (const value of argValues) { argBytes += text(value, MAX_ARG, 'invalid argument').length; if (argBytes > MAX_ARG_BYTES) fail('arguments too large') }
+  const argValues = validatedArgs(spec.args)
+  if (temporary && argValues.length !== 0) fail('temporary execution requires no arguments')
   if (mode === 'pty') { if (basename(program.path) !== 'bash' || argValues.length !== 0) fail('pty requires bash without arguments') }
+  else if (temporary) { if (basename(program.path) !== 'bash') fail('temporary execution requires bash') }
   else if (SHELLS.has(basename(program.path))) fail('run cannot launch a shell')
+  let effectiveArgs: readonly string[] = argValues
+  if (temporaryScript !== undefined) {
+    const script = text(temporaryScript, MAX_ARG, 'invalid script')
+    effectiveArgs = Object.freeze(['--noprofile', '--norc', '-c', script])
+    validatedArgs(effectiveArgs)
+  }
+  const executionSpec: LaunchSpec = temporary ? Object.freeze({ ...spec, args: effectiveArgs }) : spec
   const runtime = requirements.runtime, runtimeRead = list(runtime.read)
   if (list(runtime.write).length !== 0 || runtimeRead.length > MAX_FILES) fail('unsupported runtime')
   const runtimeByPath = new Map<string, FileRef>(), runtimeEntries: FileRef[] = []
@@ -188,19 +210,46 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
   for (const region of writeRegions) for (const excluded of region.excepts) if (!hiddenMap.has(excluded.path)) readonlyMap.set(excluded.path, excluded)
   const hidden = [...hiddenMap.values()].sort(byPath), readonlyMasks = [...readonlyMap.values()].sort(byPath)
   overlapCheck(hidden, hidden, true); overlapCheck(readonlyMasks, readonlyMasks, true); overlapCheck(hidden, readonlyMasks)
-  for (const mask of hidden) {
-    for (const region of readRegions) if (regionHits(region, mask.path)) fail('read exclusion leaves grants')
-    for (const region of writeRegions) if (regionHits(region, mask.path)) fail('read exclusion crosses write grant')
-    for (const ref of runtimeEntries) if (within(mask.path, ref.path) || within(mask.path, ref.real)) fail('mask hides runtime')
-    if (within(mask.path, cwd.path) || within(mask.path, helper.path)) fail('mask hides working path')
+  const hiddenMaskFor = (ref: FileRef): FileRef | undefined =>
+    hidden.find(mask => strictlyWithin(mask.path, ref.path))
+  const readonlyMaskFor = (ref: FileRef): FileRef | undefined =>
+    readonlyMasks.find(mask => strictlyWithin(mask.path, ref.path))
+  if (!temporary) {
+    if (readRegions.some(region => hiddenMaskFor(region.root) !== undefined)
+      || writeRegions.some(region => hiddenMaskFor(region.root) !== undefined || readonlyMaskFor(region.root) !== undefined)) {
+      fail('nested grant requires temporary execution')
+    }
+  } else {
+    for (const region of readRegions) {
+      if (hiddenMaskFor(region.root) !== undefined && region.excepts.length !== 0) fail('narrow grant has exclusions')
+    }
+    for (const region of writeRegions) {
+      const hiddenMask = hiddenMaskFor(region.root), readonlyMask = readonlyMaskFor(region.root)
+      if ((hiddenMask !== undefined || readonlyMask !== undefined) && region.excepts.length !== 0) fail('narrow grant has exclusions')
+      if (hiddenMask !== undefined) {
+        const readApproved = readRegions.some(read =>
+          read.excepts.length === 0
+          && strictlyWithin(hiddenMask.path, read.root.path)
+          && within(read.root.path, region.root.path))
+        if (!readApproved) fail('write grant lacks approved read scope')
+      }
+    }
   }
-  for (const mask of readonlyMasks) for (const region of writeRegions) if (regionHits(region, mask.path)) fail('write exclusion conflicts')
+  for (const mask of hidden) {
+    for (const region of readRegions) if (exposesMask(region, mask.path)) fail('read exclusion leaves grants')
+    for (const region of writeRegions) if (exposesMask(region, mask.path)) fail('read exclusion crosses write grant')
+    for (const ref of runtimeEntries) if (within(mask.path, ref.path) || within(mask.path, ref.real)) fail('mask hides runtime')
+    for (const ref of executables.values()) if (within(mask.path, ref.path) || within(mask.path, ref.real)) fail('mask hides executable')
+    if (within(mask.path, cwd.path) || within(mask.path, helper.path) || within(mask.path, helper.real)) fail('mask hides working path')
+  }
+  for (const mask of readonlyMasks) for (const region of writeRegions) if (exposesMask(region, mask.path)) fail('write exclusion conflicts')
   const read = readRegions.map(region => region.root), write = writeRegions.map(region => region.root), execute = [...executables.values()]
   if (read.length + write.length + runtimeEntries.length + execute.length > MAX_RULES) fail('too many confinement rules')
   const input: SandboxInput = Object.freeze({
     namespaceProvider,
-    spec, cwd, read: Object.freeze(read), write: Object.freeze(write), runtime: Object.freeze([...runtimeEntries]),
+    spec: executionSpec, cwd, read: Object.freeze(read), write: Object.freeze(write), runtime: Object.freeze([...runtimeEntries]),
     execute: Object.freeze(execute), hidden: Object.freeze([...hidden]), readonlyMasks: Object.freeze([...readonlyMasks]),
+    mode,
   })
   const expectedBin = namespaceProvider === 'unshare' ? '/usr/bin/unshare' : '/usr/bin/bwrap'
   const rawCommand = adapt(input)
@@ -215,5 +264,17 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
     for (const entry of checks) verifyTracked(entry)
     if (digestOf(helper.path) !== expectedDigest) fail('helper changed')
   }
-  return Object.freeze({ command, mode, verify })
+  if (!temporary) return Object.freeze({ command, mode, verify })
+  let consumed = false
+  const claim = () => {
+    if (consumed) fail('temporary plan already used')
+    consumed = true
+  }
+  return Object.freeze({ command, mode, verify, claim })
+}
+export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
+  return buildPlan(rawSpec)
+}
+export function planTemporary(rawSpec: LaunchSpec, script: string): LaunchPlan {
+  return buildPlan(rawSpec, text(script, MAX_ARG, 'invalid script'))
 }
