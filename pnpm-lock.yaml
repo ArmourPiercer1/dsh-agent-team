@@ -81,6 +81,18 @@ importers:
       '@deepseek-ai/dsh-web-fetch-http':
         specifier: 0.2.0-rc.2
         version: 0.2.0-rc.2(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-http-proxy@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4))(@deepseek-ai/dsh-timeout@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4))(@deepseek-ai/dsh-web@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-llm@0.2.0-rc.2(@deepseek-ai/cordis@4.0.4)))
+      '@dsh-agent-team/dsh-adapter':
+        specifier: workspace:*
+        version: link:packages/dsh-adapter
+      '@dsh-agent-team/execution':
+        specifier: workspace:*
+        version: link:packages/execution
+      '@dsh-agent-team/policy':
+        specifier: workspace:*
+        version: link:packages/policy
+      '@types/node':
+        specifier: 22.20.1
+        version: 22.20.1
       '@eslint/js':
         specifier: ^9.0.0
         version: 9.39.5
@@ -215,6 +227,23 @@ importers:
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
+
+  packages/dsh-adapter:
+    dependencies:
+      '@dsh-agent-team/execution':
+        specifier: workspace:*
+        version: link:../execution
+      '@dsh-agent-team/policy':
+        specifier: workspace:*
+        version: link:../policy
+
+  packages/execution:
+    dependencies:
+      '@dsh-agent-team/policy':
+        specifier: workspace:*
+        version: link:../policy
+
+  packages/policy: {}
 
   packages/legacy: {}
 

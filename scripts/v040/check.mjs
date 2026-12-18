@@ -1,0 +1,114 @@
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { performance } from 'node:perf_hooks'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+import { branch, digest, verifyActivation, checkCandidate, trustedBase } from './scope.mjs'
+import { checkLedger, checkOwnership } from './delivery.mjs'
+import { checkEnvironment, environment } from './environment.mjs'
+import { plan, route, targets } from './targets.mjs'
+import { inspect } from './architecture.mjs'
+import { git, revisions, verifyInventory } from './trees.mjs'
+import { validateLane } from './identity.mjs'
+import { execute, persist } from './run.mjs'
+
+// Last integration commit with no verifier. This single bootstrap is also
+// exercised from a separately checked-out tree before its PR can be merged.
+const bootstrap = 'c911de384a3a35a79e7113689b0f6ada01f9254e'
+
+function resolveMode(request) {
+  const env = process.env
+  if (request === 'release-audit' || request === 'ci') {
+    assert.equal(env.GITHUB_ACTIONS, 'true', 'missing CI environment')
+    const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'))
+    const check = request === 'ci'
+    const lane = check ? (env.GITHUB_EVENT_NAME === 'pull_request' ? 'changed' : 'integration')
+      : route(env.GITHUB_EVENT_NAME, event.ref ?? env.GITHUB_REF)
+    if (check || lane === 'integration') assert.equal(trustedBase(env.GITHUB_EVENT_NAME, event), env.V040_BASE)
+    assert.notEqual(lane, 'maintenance', 'unexpected release target')
+    const head = git('rev-parse', 'HEAD').trim()
+    if (check) assert.equal(head, event.pull_request?.head.sha ?? event.after)
+    if (lane === 'tag') {
+      const tag = env.GITHUB_REF
+      assert.equal(git('cat-file', '-t', tag).trim(), 'tag', 'annotated tag required')
+      assert.equal(git('rev-parse', tag + '^{commit}').trim(), head)
+      git('merge-base', '--is-ancestor', head, env.V040_BASE)
+    }
+    return { group: lane === 'tag' ? 'candidate' : lane, baseline: env.V040_BASE, clean: true, audit: !check && lane === 'integration' }
+  }
+  const base = env.V040_BASE ?? git('rev-parse', '--verify', 'refs/remotes/origin/' + branch).trim()
+  return { group: request, baseline: base, clean: ['candidate', 'integration'].includes(request) }
+}
+
+function preflight(mode) {
+  const refs = revisions({ ...mode, initial: mode.baseline === bootstrap })
+  verifyActivation('.', refs.base)
+  checkCandidate('.', refs.base, refs.head)
+  const ledger = checkLedger(refs.head)
+  checkOwnership(refs, ledger, mode.clean && (mode.group === 'candidate' || Boolean(process.env.GITHUB_ACTIONS && mode.group === 'integration')))
+  const all = verifyInventory(refs)
+  const old = refs.initial ? { edges: {} } : inspect(refs.base)
+  const current = inspect(null, refs.dirty)
+  const selection = plan(mode.group, refs.files, old.edges, current.edges)
+  for (const warning of current.warnings) console.warn('Review:', warning)
+  const expected = selection.groups.flatMap(group => validateLane(all, group))
+  const files = new Set(expected.map(item => item.file))
+  assert(all.filter(item => files.has(item.file)).length === expected.length, 'group would partially run one file')
+  let facts
+  for (const group of selection.groups) {
+    const target = targets[group]
+    facts ??= environment(target.host)
+    if (facts.host !== target.host) facts = environment(target.host)
+    checkEnvironment(target, facts)
+    const items = expected.filter(item => item.group === group)
+    for (const row of items) {
+      assert(row.host === target.host && row.product === target.product && row.backend === target.backend, 'scope mismatch ' + row.id)
+    }
+  }
+  return { refs, ledger, expected, facts, selection, warnings: current.warnings }
+}
+
+export async function main(request) {
+  const start = performance.now()
+  const attempt = [process.env.GITHUB_RUN_ID || 'local', process.env.GITHUB_RUN_ATTEMPT || '1', randomUUID()].join('-')
+  const out = '.artifacts/v040/results/' + attempt + '.json'
+  const report = { request, attempt, verdict: 'BLOCKED', run: 'pnpm v040 check ' + request }
+  try {
+    const mode = resolveMode(request)
+    const { refs, ledger, expected, facts, selection, warnings } = preflight(mode)
+    const binding = { commit: refs.head, digest: refs.digest, attempt, environment: digest(JSON.stringify(facts)) }
+    Object.assign(report, { ...binding, facts, selection, warnings, target: refs.base,
+      preparationMs: Math.round(performance.now() - start), delivered: Object.keys(ledger.receipts) })
+    console.log('Selected ' + selection.groups.join(', ') + ' (' + selection.reason + ')')
+    if (mode.audit) {
+      // A push validates the publication route. It never stamps the tree as a candidate.
+      const pending = Object.keys(targets).filter(group => !targets[group].enabled)
+      if (pending.length) assert.throws(() => plan('candidate'), /not ready/)
+      Object.assign(report, { verdict: 'PASS', kind: 'routing', candidateAccepted: false, pending })
+      console.log('Release routing exercised. No release authorization issued.')
+    } else {
+      const result = await execute(expected, binding, (name, reason) => console.error(name, reason))
+      Object.assign(report, result)
+      if (result.verdict !== 'PASS') {
+        console.error(JSON.stringify({ failed: result.failed, blocked: result.blocked }).slice(0, 1300))
+      }
+      const end = revisions(mode)
+      assert.equal(end.digest, refs.digest, 'checkout changed during checks')
+    }
+  } catch (error) {
+    report.reason = String(error.message).slice(0, 1000)
+    report.verdict = /BLOCKED:|not ready|not enabled/.test(report.reason) ? 'BLOCKED' : 'FAIL'
+    console.error(report.reason)
+  } finally {
+    report.durationMs = Math.round(performance.now() - start)
+    persist(out, report)
+  }
+  if (report.verdict !== 'PASS') {
+    console.error('Reproduce with ' + report.run + '. Downstream checks require a current positive result.')
+    process.exitCode = report.verdict === 'FAIL' ? 1 : 2
+  }
+  console.log(report.verdict, report.receipts?.length ?? report.kind ?? 'preflight', report.durationMs + 'ms', out)
+  return report
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv[2])

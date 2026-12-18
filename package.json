@@ -34,6 +34,7 @@
     "packages/runtime/src/plugin/upstream-resolver.mjs"
   ],
   "scripts": {
+    "v040": "node scripts/v040/cli.mjs",
     "build": "pnpm -r run build",
     "build:composition": "node scripts/place-dist-glue.mjs && node scripts/build-client-composition.mjs packages/client packages/client/composition-shim && node scripts/gen-team-presets.mjs --check && node scripts/check-artifacts-committed.mjs",
     "setup": "pnpm build && pnpm build:composition",
@@ -140,6 +141,10 @@
     }
   },
   "devDependencies": {
+    "@dsh-agent-team/policy": "workspace:*",
+    "@dsh-agent-team/execution": "workspace:*",
+    "@dsh-agent-team/dsh-adapter": "workspace:*",
+    "@types/node": "22.20.1",
     "@deepseek-ai/dsh": "0.2.0-rc.2",
     "@deepseek-ai/dsh-agent": "0.2.0-rc.2",
     "@deepseek-ai/dsh-home-paths": "0.2.0-rc.2",

@@ -1,0 +1,134 @@
+[
+  {
+    "group": "baseline",
+    "owner": "foundation",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "tests": [
+      [
+        "line.target",
+        "scope follows the actual PR target and pre-push ref, never a head label",
+        "trust only the target repository and base"
+      ],
+      [
+        "isolation.home",
+        "home isolation rejects any preexisting foreign directory, symlinks and descendant paths",
+        "reject foreign home, replacement and aliases"
+      ],
+      [
+        "policy.samples",
+        "new inputs include two independent subject and tool decisions on the very same path",
+        "18 independent decisions and v7 framing"
+      ],
+      [
+        "storage.samples",
+        "domain fixtures are reproducible, include old data without a stamp, and preserve existing content",
+        "all 11 inventories and digests match"
+      ],
+      [
+        "storage.digest",
+        "digest binds bytes and names but never reads through a link",
+        "out-of-tree bytes do not affect a digest"
+      ],
+      [
+        "baseline.tag",
+        "a counterfeit distribution with a matching package version cannot produce a baseline",
+        "reject fake packages before import"
+      ],
+      [
+        "baseline.location",
+        "invocation outside the test checkout cannot create homes there",
+        "no files created outside the test tree"
+      ]
+    ]
+  },
+  {
+    "group": "infra",
+    "owner": "integrator",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "tests": [
+      [
+        "selector.unknown",
+        "selection rejects unknown, disabled and empty groups and defaults to the full available matrix",
+        "unknown or global input cannot suppress cases"
+      ],
+      [
+        "selector.callers",
+        "selection follows reverse consumers in both trees including deleted imports and renames",
+        "test old and new consumers"
+      ],
+      [
+        "identity.set",
+        "independent inventory detects synchronized deletion, ID replacement and narrowed evidence",
+        "reject disappearance, replacements, duplicates, empty or skipped tests"
+      ],
+      [
+        "identity.run",
+        "runner binds evidence to this case, artifact, environment and attempt",
+        "missing or stale evidence is never a pass"
+      ],
+      [
+        "required.environment",
+        "missing host, asset, backend and blocked environment cannot count as pass",
+        "block without a matching installation"
+      ],
+      [
+        "ci.steps",
+        "workflow steps, triggers and actual job execution are mandatory",
+        "reject step removal, filters and skips"
+      ],
+      [
+        "ci.replace",
+        "only a known replaceable check with recorded predecessor and matching group may be superseded",
+        "protect required and unknown jobs"
+      ],
+      [
+        "schedule.dispatch",
+        "dispatch rejects active conflicts, missing handoff, reverse dependencies and malformed schedules",
+        "ownership, prerequisites and real commit differences"
+      ],
+      [
+        "boundaries.imports",
+        "dependency scan resolves type imports, re-exports, aliases and constant dynamic loads",
+        "graph contains all kinds of import"
+      ],
+      [
+        "boundaries.forbidden",
+        "dependency scan rejects reverse edges, cycles, private paths, unknown dynamic loads and unowned files",
+        "deny new unreviewed dependencies"
+      ],
+      [
+        "leases.parallel",
+        "independent clones cannot share a fixed port or reuse another test home",
+        "conflict denied, live neighbor unaffected, port reclaim verified"
+      ],
+      [
+        "ci.line",
+        "maintenance tags and branches stay isolated from development, trials and final tags",
+        "preserve old release coverage and reject unknown sources"
+      ],
+      [
+        "ci.receipts",
+        "node runner observes skipped, failed, unnamed and extra executions without reusing evidence",
+        "deliberate failures survive retries",
+        "only actual positive events count"
+      ],
+      [
+        "ci.remote",
+        "merge verification rejects stale, spoofed and incomplete remote jobs",
+        "require GitHub run, attempt, job and actual steps"
+      ]
+    ]
+  }
+]
