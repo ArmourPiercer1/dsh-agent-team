@@ -1,5 +1,21 @@
 [
   {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.0首",
+    "variant": "private-identity",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "V040-STORAGE-IDENTITY-01",
+    "name": "v040 opens a private Team database with stable identity",
+    "assertions": [
+      "Initializes an absent Team domain, checks canonical marker, independent SQLite header, private permissions, held-lock duplicate refusal, expected-ID resume, initialize refusal, and byte-preserving rejection of a mutated marker identity."
+    ]
+  },
+  {
     "group": "baseline",
     "owner": "foundation",
     "product": "shared",

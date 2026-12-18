@@ -1,0 +1,37 @@
+{
+  "node": "R4.0首",
+  "base": "b16e3a18c8473f31ce26f6877a607017f8d0005c",
+  "commit": "8bdedafc04892953dcba7bb35698c953b8e2dd10",
+  "paths": [
+    "packages/runtime/src/composition/start-storage.ts",
+    "packages/storage/src/database.ts",
+    "packages/storage/src/index.ts",
+    "packages/storage/src/location.ts",
+    "packages/storage/src/schema.ts",
+    "tests/v040/storage/identity.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash independent review + integrator replay on real node:sqlite",
+  "operations": [
+    "private-home",
+    "atomic-initialize",
+    "format-and-identity",
+    "resume-binding",
+    "preserve-rejected-data"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  },
+  "actor": "storage",
+  "start": "c14bb396e4039d06fd0c5e081aa9f4736f259f52",
+  "branch": "codex/v040-storage",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/storage/identity.test.ts",
+      "pnpm exec tsc --noEmit --module nodenext --allowImportingTsExtensions --target es2023 --strict --skipLibCheck --noUncheckedIndexedAccess --erasableSyntaxOnly packages/storage/src/index.ts packages/runtime/src/composition/start-storage.ts",
+      "pnpm v040 check storage"
+    ],
+    "observed": "Passed the first domain scenario using real Linux filesystem and SQLite. 9 old, mixed, incomplete or unsafe cases x 3 modes rejected with identical tree digest. Verified locked duplicate refusal, clean reopen, persisted new binding, wrong host session, unbound and mismatched identity, header corruption and session controls. No production registration or interrupted transaction acceptance inferred before I/R4.0."
+  }
+}
