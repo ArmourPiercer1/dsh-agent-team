@@ -137,7 +137,7 @@ test('verified PR metadata alone does not expand a known change, other modes kee
   }
 })
 
-test('transition entry checking accepts only execution session and adapter preset alternatives', () => {
+test('session and preset are the only accepted execution and adapter entry points', () => {
   const execution = 'packages/execution/package.json'
   const adapter = 'packages/dsh-adapter/package.json'
   const read = file => readFileSync(file, 'utf8')
@@ -147,17 +147,10 @@ test('transition entry checking accepts only execution session and adapter prese
     manifest.exports = { ...manifest.exports, '.': entries[file] }
     return JSON.stringify(manifest)
   }
-  const executionEntries = ['./src/index.ts', './src/session.ts']
-  const adapterEntries = ['./src/index.ts', './src/preset.ts']
-  for (const executionEntry of executionEntries) {
-    for (const adapterEntry of adapterEntries) {
-      assert.doesNotThrow(() => verifyEntrypoints(withExports({
-        [execution]: executionEntry,
-        [adapter]: adapterEntry,
-      })), executionEntry + ' with ' + adapterEntry)
-    }
-  }
+  assert.doesNotThrow(() => verifyEntrypoints(read))
   for (const [file, entry] of [
+    [execution, './src/index.ts'],
+    [adapter, './src/index.ts'],
     [execution, './src/preset.ts'],
     [execution, './src/web.ts'],
     [execution, './src/session.js'],
@@ -249,4 +242,29 @@ test('web target owns only its reviewed case and selects execution and ordinary 
   const row = { id: 'web.selfcheck', group: 'web', file: 'tests/v040/execution/not-web.test.mjs',
     product: 'shared', host: 'rc31', backend: 'none' }
   assert.throws(() => registerCases([row]), /wrong location/)
+})
+
+test('governance, control and collaboration scopes are limited to reviewed team scenarios', () => {
+  for (const group of ['governance', 'control', 'collaboration']) {
+    const row = { id: 'scope.' + group, group, file: 'tests/v040/' + group + '/scope.test.ts',
+      product: 'team', host: 'none', backend: 'none' }
+    for (const change of [{ host: 'rc31' }, { product: 'guard' }, { backend: 'unknown' }]) {
+      assert.throws(() => registerCases([{ ...row, ...change }]), /scope mismatch/)
+    }
+    const target = targets[group]
+    const enabled = target.enabled
+    try {
+      assert.doesNotThrow(() => registerCases([row]))
+      if (group === 'collaboration') {
+        assert.throws(() => registerCases([{ ...row, backend: 'landlock' }]), /scope mismatch/)
+      } else {
+        assert(target.uses.includes('execution'))
+        for (const backend of ['landlock', 'bwrap']) {
+          assert.doesNotThrow(() => registerCases([{ ...row, backend }]))
+        }
+      }
+    } finally {
+      target.enabled = enabled
+    }
+  }
 })

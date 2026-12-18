@@ -26,10 +26,10 @@ export const targets = {
     uses: ['execution'], enabled: false },
   bootstrap: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/storage/bootstrap.test.mjs',
     uses: ['storage'], assets: ['cli'], enabled: false },
-  governance: { ...shared, product: 'team', cases: 'tests/v040/governance/',
-    uses: ['policy', 'domain', 'storage'], enabled: false },
-  control: { ...shared, product: 'team', cases: 'tests/v040/control/',
-    uses: ['policy', 'domain', 'storage'], enabled: false },
+  governance: { ...shared, product: 'team', backends: ['landlock', 'bwrap', 'none'], cases: 'tests/v040/governance/',
+    uses: ['policy', 'execution', 'domain', 'storage'], enabled: false },
+  control: { ...shared, product: 'team', backends: ['landlock', 'bwrap', 'none'], cases: 'tests/v040/control/',
+    uses: ['policy', 'execution', 'domain', 'storage'], enabled: false },
   collaboration: { ...shared, product: 'team', cases: 'tests/v040/collaboration/',
     uses: ['policy', 'domain', 'storage'], enabled: false },
   host: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/host/',
@@ -55,7 +55,8 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
-const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'web', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux']
+const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'web', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux',
+  'governance', 'control', 'collaboration']
 export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
@@ -275,8 +276,8 @@ export function verifyEntrypoints(read) {
     ['package.json', ['./dist/index.mjs']],
     ['packages/session-guard/package.json', ['./dist/index.mjs']],
     ...['storage', 'domain', 'policy'].map(id => ['packages/' + id + '/package.json', ['./src/index.ts']]),
-    ['packages/execution/package.json', ['./src/index.ts', './src/session.ts']],
-    ['packages/dsh-adapter/package.json', ['./src/index.ts', './src/preset.ts']],
+    ['packages/execution/package.json', ['./src/session.ts']],
+    ['packages/dsh-adapter/package.json', ['./src/preset.ts']],
   ]) {
     assert(allowed.includes(JSON.parse(read(file)).exports?.['.']), 'unexpected public entry ' + file)
   }
