@@ -161,6 +161,22 @@
     ]
   },
   {
+    "group": "domain",
+    "owner": "blueprint",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "variant": "independent-fixtures",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "domain.fixtures",
+    "name": "independent blueprint bytes, content hashes and member trace agree with the frozen cases",
+    "assertions": [
+      "Check v1/v2 refusals, v3–v6 raw bytes and historical hashes, v7 input, and a single leader with isolated same-template members, no implicit delegation, restore without replay and terminal disposal."
+    ]
+  },
+  {
     "group": "infra",
     "owner": "integrator",
     "product": "shared",
@@ -320,6 +336,214 @@
     "assertions": [
       "wrong source, environment or damaged cache rejected",
       "cancellation does not taint the other copy or a later retry"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.capabilities",
+    "name": "unregistered executors, duplicate bindings and incomplete identity fail closed",
+    "assertions": [
+      "reject malformed subjects, unknown effects and unregistered or ambiguous binding data"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.cases",
+    "name": "two members retain all independent file, shell and Web decisions",
+    "assertions": [
+      "both R0.1 fixtures produce all eighteen expected verdicts"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.compatibility",
+    "name": "legacy path entry points forward to shared segment rules",
+    "assertions": [
+      "old callers agree on segment boundaries, nested restrictions and approval-only reads"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.crossing",
+    "name": "foreign subjects, revisions, tools and unrecognized operations cannot borrow a decision",
+    "assertions": [
+      "deny context, key, target and operation mismatches before execution"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.envelope",
+    "name": "overrides cannot exceed any hard boundary even below an allowed ancestor",
+    "assertions": [
+      "reject nested denial, approval, omitted action and outside-workspace default escalation without clipping"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.guard",
+    "name": "ordinary sessions accept static rules only and isolate their tools",
+    "assertions": [
+      "reject approval fields and targeted Web filters, missing tool and omitted effect grant nothing"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.identity",
+    "name": "compilation binds a detached immutable snapshot to its context and execution inputs",
+    "assertions": [
+      "mutation cannot alter existing checks, and changed binding, backend, runtime or revision changes the digest"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.intersection",
+    "name": "every effect must pass and the strictest applicable rule wins",
+    "assertions": [
+      "same-layer priority, independent hard layers and multi-effect denial have consistent explanations"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.launch",
+    "name": "launch requirements keep search, terminal and runtime scopes separate",
+    "assertions": [
+      "compare independent per-tool regions with the handwritten startup expectations"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.monotonic",
+    "name": "rule order and adding hard limits cannot widen access",
+    "assertions": [
+      "compare generated paths against independent allow sets and exact startup exclusions"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.override",
+    "name": "persistent replacement affects one action and deletion restores the template",
+    "assertions": [
+      "full read replacement preserves write and delete shows the inherited source"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.pending",
+    "name": "approval regions and one-shot inputs never enter a normal launch",
+    "assertions": [
+      "exclude nested asks, one-shot grants, denied regions and unapproved execution"
+    ]
+  },
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "policy.resources",
+    "name": "resources reject ambiguous paths, inherited rules and invalid text",
+    "assertions": [
+      "absolute POSIX roots, segment boundaries and well formed scalar values are required"
     ]
   },
   {

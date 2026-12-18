@@ -1,0 +1,42 @@
+{
+  "node": "R4.1首",
+  "base": "184d877e0cee95440d2a4aa7b4f4d9a909d606f6",
+  "commit": "94b7a26dbfa8f4544119907c0724fd3d54e6d552",
+  "paths": [
+    "tests/v040/domain/.gitattributes",
+    "tests/v040/domain/blueprints.json",
+    "tests/v040/domain/blueprints/v1.yaml",
+    "tests/v040/domain/blueprints/v2.yaml",
+    "tests/v040/domain/blueprints/v3.yaml",
+    "tests/v040/domain/blueprints/v4.yaml",
+    "tests/v040/domain/blueprints/v5-routing.yaml",
+    "tests/v040/domain/blueprints/v5.yaml",
+    "tests/v040/domain/blueprints/v6-bwrap.yaml",
+    "tests/v040/domain/blueprints/v6-landlock.yaml",
+    "tests/v040/domain/blueprints/v6.yaml",
+    "tests/v040/domain/domain.scenarios.json",
+    "tests/v040/domain/fixtures.test.mjs",
+    "tests/v040/domain/member-trace.json"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash + independent integration replay",
+  "operations": [
+    "independent-blueprint-fixtures",
+    "member-transition-fixtures"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  },
+  "actor": "blueprint",
+  "start": "76f73dc4631513117f6e77f7d43f2ef902e5619c",
+  "branch": "codex/v040-blueprint",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node scripts/v040/identity.mjs --emit",
+      "pnpm v040 check domain",
+      "node --test tests/v040/domain/fixtures.test.mjs"
+    ],
+    "observed": "One integrity case passed on the implementation tree. A trailing byte mutation to v6.yaml failed the raw byte check and the restored fixture passed. Original source generators matched nine inputs, seven v3–6 content digests matched the old parser. This proves independent expectations only."
+  }
+}
