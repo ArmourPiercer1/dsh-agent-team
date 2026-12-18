@@ -1,0 +1,15 @@
+{
+  "node": "shared-host",
+  "actor": "hostprep",
+  "previous": "shared-layers",
+  "paths": [
+    "scripts/v040/check.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/",
+    "scripts/v040/build.mjs"
+  ],
+  "base": "9cb2bb8ab5311f70404195c06671bebd4d3f70ff",
+  "upstream": {
+    "shared-layers": "6caacbb5cb6b95937462f4a38fdab40c3b3daa48"
+  }
+}

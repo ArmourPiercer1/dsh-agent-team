@@ -1,0 +1,14 @@
+{
+  "node": "R4.1",
+  "actor": "domain",
+  "base": "9cb2bb8ab5311f70404195c06671bebd4d3f70ff",
+  "paths": [
+    "packages/domain/",
+    "tests/v040/domain/",
+    "packages/runtime/control/service.ts"
+  ],
+  "upstream": {
+    "R4.1首": "94b7a26dbfa8f4544119907c0724fd3d54e6d552",
+    "B": "de300eac19fa8a0665ad67c660e03aba19004eda"
+  }
+}
