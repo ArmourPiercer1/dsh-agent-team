@@ -30,10 +30,24 @@ for (const file of scope.design.slice(1)) {
 const { nodes, tasks, experiments } = schedule()
 const table = read(plan + 'parallel.md')
 const ownership = JSON.parse(read(plan + 'ownership.json'))
-for (const [before, after] of [['R2.1', 'R2.1,B'], ['R0.2,R1.2,B', 'R0.2,R1.2,B,R5.1']]) {
-  assert.throws(() => schedule(table.replace('| ' + before + ' | 乙 |', '| ' + after + ' | 乙 |')), /cycle/)
+function changeInputs(id, transform) {
+  const before = '| ' + id + ' | ' + nodes.get(id).needs.join(',') + ' |'
+  const after = '| ' + id + ' | ' + transform([...nodes.get(id).needs]).join(',') + ' |'
+  assert.equal(table.split(before).length, 2, 'unique dependency cell ' + id)
+  const changed = table.replace(before, after)
+  assert.notEqual(changed, table)
+  return changed
 }
-assert.throws(() => schedule(table.replace('R3.2,R5.1,R5.2,R5.3', 'R3.2,R5.2,R5.3')), /missing prerequisite/)
+for (const [id, back] of [['B', 'B'], ['A', 'R5.1'], ['R2.1', 'R4.1']]) {
+  assert.throws(() => schedule(changeInputs(id, inputs => [...inputs, back])), /cycle/)
+}
+for (const [id, input] of [['R5.4', 'R5.1'], ['R3.1', 'R0.2']]) {
+  assert.throws(() => schedule(changeInputs(id, inputs => inputs.filter(x => x !== input))), /missing prerequisite/)
+}
+const missingRelease = structuredClone(ownership)
+const setup = missingRelease.find(x => x.node === 'R1.1')
+setup.paths = setup.paths.filter(path => !path.endsWith('v040-release.yml'))
+assert.throws(() => schedule(table, missingRelease), /early workflow ownership/)
 assert.throws(() => schedule(table, ownership.slice(1)), /missing paths/)
 for (const [a, b] of [['R2.1', 'R4.1首'], ['R4.2首', 'R4.3首'], ['R3.2', 'R5.1']]) {
   const copy = structuredClone(ownership)

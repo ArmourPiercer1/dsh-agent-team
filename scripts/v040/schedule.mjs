@@ -18,8 +18,8 @@ export function schedule(scheduleText = readFileSync(planDir + 'parallel.md', 'u
     assert.equal(matches.length, 1, 'ambiguous or missing legacy path ' + path)
     return matches[0]
   }
-  const tasks = [...readFileSync(planDir + 'implementation.md', 'utf8').matchAll(/^### (R\d+\.\d+)　/gm)].map(x => x[1])
-  const experiments = [...scheduleText.matchAll(/^\| ([A-Z])　/gm)].map(x => x[1])
+  const tasks = [...readFileSync(planDir + 'implementation.md', 'utf8').matchAll(/^### (R\d+\.\d+)\u3000/gm)].map(x => x[1])
+  const experiments = [...scheduleText.matchAll(/^\| ([A-Z])\u3000/gm)].map(x => x[1])
   assert.equal(experiments.join(''), 'ABCDEFGHI')
   for (const line of scheduleText.split(/\r?\n/)) {
     if (!/^\| (R\d+\.\d+首?|[A-Z]) \|/.test(line)) continue
@@ -59,9 +59,12 @@ export function schedule(scheduleText = readFileSync(planDir + 'parallel.md', 'u
   for (const [id, required] of Object.entries({
     A: ['R0.2', 'R1.2', 'B'], B: ['R2.1'], C: ['R0.3', 'B'], D: ['R4.2首'],
     E: ['D', 'R4.3首'], F: ['R5.3首'], G: ['A', 'R0.3'], H: ['R5.1'], I: ['R4.0首'],
-    'R5.4': ['R3.2', 'R5.1', 'R5.2', 'R5.3'], 'R6.1': ['R5.4'], 'R6.2': ['R5.4']
+    'R3.1': ['R0.2', 'B'], 'R5.4': ['R3.2', 'R5.1', 'R5.2', 'R5.3'], 'R6.1': ['R5.4'], 'R6.2': ['R5.4']
   })) {
     for (const input of required) assert(nodes.get(id).needs.includes(input), 'missing prerequisite ' + input + ' -> ' + id)
+  }
+  for (const file of ['v040-check.yml', 'v040-release.yml', 'candidate-acceptance.yml']) {
+    assert(nodes.get('R1.1').paths.includes('.github/workflows/' + file), 'early workflow ownership ' + file)
   }
   for (const a of nodes.values()) for (const b of nodes.values()) {
     if (a.node >= b.node || upstream.get(a.node).has(b.node) || upstream.get(b.node).has(a.node)) continue

@@ -15,7 +15,8 @@
     "asOf": "2026-12-18",
     "paths": [
       "tests/v040/probes/preset.mjs",
-      "tests/v040/probes/surfaces.mjs"
+      "tests/v040/probes/surfaces.mjs",
+      "tests/v040/probes/confirmation.mjs"
     ],
     "receipt": "dev/engineering/v040/deliveries/R0.2.json"
   },
@@ -42,7 +43,9 @@
       "dev/engineering/v040/required-identity.json",
       "packages/execution/package.json",
       "packages/policy/package.json",
-      "packages/dsh-adapter/package.json"
+      "packages/dsh-adapter/package.json",
+      ".github/workflows/v040-release.yml",
+      ".github/workflows/candidate-acceptance.yml"
     ],
     "receipt": "dev/engineering/v040/deliveries/R1.1.json"
   },
