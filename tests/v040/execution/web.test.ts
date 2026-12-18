@@ -15,7 +15,7 @@ import { compilePolicy } from '@dsh-agent-team/policy'
 import type { Capability, Context, PolicyInput, ToolKey, ToolPolicy } from '@dsh-agent-team/policy'
 import { registerPreset } from '@dsh-agent-team/dsh-adapter'
 import type { Agent, Binding, Host, HostScope, Registration, WebName } from '@dsh-agent-team/dsh-adapter'
-import { authorizeWeb } from '../../../packages/execution/src/web.ts'
+import { authorizeWeb } from '@dsh-agent-team/execution'
 import { hostPackage as load } from '../probes/surfaces.mjs'
 import { newHome, requireHome } from '../support/home.mjs'
 
