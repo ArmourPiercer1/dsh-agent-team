@@ -1091,6 +1091,150 @@
     ]
   },
   {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-1",
+    "name": "verified dispatch persists across reopen and replay never executes twice",
+    "assertions": [
+      "replayed receipts, cold recovery, and conflicting launches expose zero extra claims or effects"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-2",
+    "name": "stale generation is denied and a consumed call interrupted before launch is never retried",
+    "assertions": [
+      "stale approval and launch refuse, newer owner observes not-started without another effect"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-3",
+    "name": "cold recovery fences an in-flight launch to unknown and never relaunches it",
+    "assertions": [
+      "live probe stays unknown; missing probe settles once; replay and launch never relaunch"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-4",
+    "name": "recovering generation disappearing mid-probe lets a newer successor continue",
+    "assertions": [
+      "stale recoverer cannot settle; successor continues fencing without relaunch or extra effect"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-5",
+    "name": "late verified receipt resolves an unknown invocation without replaying effects",
+    "assertions": [
+      "duplicate and conflicting receipts cannot rewrite the result or repeat claims and effects"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-6",
+    "name": "deadline reached after consume before launch prevents execution and exact-deadline consumption expires",
+    "assertions": [
+      "expired and refused boundaries never launch, never claim twice, and never execute an effect"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-7",
+    "name": "verified receipt for another team cannot settle a pending invocation",
+    "assertions": [
+      "verified receipts cannot settle invocations from another team"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-8",
+    "name": "exact consume retry stays unknown after subject change and generation increment",
+    "assertions": [
+      "a consumed invocation stays spent after a new revision or generation"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3首",
+    "variant": "crash",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-crash-9",
+    "name": "persisted recovery fence is re-authorized before probing",
+    "assertions": [
+      "a persisted recovery fence must pass current recovery authorization before a new probe"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
