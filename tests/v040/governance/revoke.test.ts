@@ -758,6 +758,11 @@ test('revision-only storage fault fails closed across durable recovery', async (
 })
 
 test('persisted revocation survives a full restart and keeps the old background shell fenced', async () => {
+  await verifyWebRestart(true, false)
+  await verifyWebRestart(false, true)
+})
+
+async function verifyWebRestart(webSearch: boolean, webFetch: boolean) {
   const env = await openRevokeCase('revoke-restart')
   const restartInstanceId = env.store.instanceId
   let restartStore = env.store
@@ -782,6 +787,8 @@ test('persisted revocation survives a full restart and keeps the old background 
     assert.ok(oldSession)
     assert.equal(oldSession.generation, oldAdmission.generation)
     const oldContext = oldSession.context
+    assert.equal(authorizeWeb({ context: oldContext, snapshot: oldSession.snapshot, web: WEB_KEYS }, 'web_search'), true)
+    assert.equal(authorizeWeb({ context: oldContext, snapshot: oldSession.snapshot, web: WEB_KEYS }, 'web_fetch'), true)
     const readyMarker = join(env.fx.out, 'restart-ready')
     const beatMarker = join(env.fx.out, 'restart-beat')
     const background = `printf ready > '${readyMarker}'; i=0; while [ "$i" -lt 10000 ]; do printf x >> '${beatMarker}'; '${env.programs.sleep}' 0.02; i=$((i+1)); done &\n`
@@ -798,11 +805,17 @@ test('persisted revocation survives a full restart and keeps the old background 
     assert.ok((await sizeOf(beatMarker)) > runningAt, 'restart background shell must be running before revocation')
     const replaced = await bounded(oldGate.replace({
       expectedRevision: 1,
-      value: { open: true, allowSource: true, webSearch: false, webFetch: true },
-      intent: { reason: 'revoke web_search before restart' },
+      value: { open: true, allowSource: true, webSearch, webFetch },
+      intent: { reason: webSearch ? 'revoke web_fetch before restart' : 'revoke web_search before restart' },
     }), 30_000, 'restart persisted replacement')
     assert.deepEqual(replaced, { status: 'applied', subject: env.subject, revision: 2, generation: 2 })
     assert.equal(oldGate.isCurrent(oldAdmission), false)
+    const switchedSession = oldBound.current()
+    assert.ok(switchedSession)
+    assert.equal(switchedSession.revision, 2)
+    assert.equal(switchedSession.generation, 2)
+    assert.equal(authorizeWeb({ context: switchedSession.context, snapshot: switchedSession.snapshot, web: WEB_KEYS }, 'web_search'), webSearch)
+    assert.equal(authorizeWeb({ context: switchedSession.context, snapshot: switchedSession.snapshot, web: WEB_KEYS }, 'web_fetch'), webFetch)
     const stoppedAt = await sizeOf(beatMarker)
     await delay(350)
     assert.equal(await sizeOf(beatMarker), stoppedAt, 'old background shell must stop before persistence')
@@ -811,7 +824,7 @@ test('persisted revocation survives a full restart and keeps the old background 
       /session closed/,
     )
     const appliedState = revokeExpectedDurable({
-      revision: 2, appliedRevision: 2, webSearch: false, leaseRevision: 2, leasePolicyRevision: 2,
+      revision: 2, appliedRevision: 2, webSearch, webFetch, leaseRevision: 2, leasePolicyRevision: 2,
     })
     assertDurable(restartStore, env.subject, appliedState)
     await oldBound.dispose()
@@ -854,15 +867,15 @@ test('persisted revocation survives a full restart and keeps the old background 
     assert.deepEqual(freshSession.session.read(readCall(freshContext, 'restart-fresh-private', 'src/.secret/private.txt')), {
       ok: false, reason: 'read denied',
     })
-    assert.equal(authorizeWeb({ context: freshSession.context, snapshot: freshSession.snapshot, web: WEB_KEYS }, 'web_search'), false)
-    assert.equal(authorizeWeb({ context: freshSession.context, snapshot: freshSession.snapshot, web: WEB_KEYS }, 'web_fetch'), true)
+    assert.equal(authorizeWeb({ context: freshSession.context, snapshot: freshSession.snapshot, web: WEB_KEYS }, 'web_search'), webSearch)
+    assert.equal(authorizeWeb({ context: freshSession.context, snapshot: freshSession.snapshot, web: WEB_KEYS }, 'web_fetch'), webFetch)
     const afterRestart = await sizeOf(beatMarker)
     await delay(350)
     assert.equal(await sizeOf(beatMarker), afterRestart, 'old background job must remain dead after restart')
   } finally {
     await closeRevokeCase(restartStoreOpen ? restartStore : null, freshBound, oldBound)
   }
-})
+}
 
 type RevokeRepository = Parameters<typeof createPermissions>[0]['repository']
 type RevokeTransaction = Parameters<Parameters<RevokeRepository['transaction']>[0]>[0]
