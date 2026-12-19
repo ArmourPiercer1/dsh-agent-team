@@ -1,0 +1,15 @@
+{
+  "node": "R4.2",
+  "actor": "actions",
+  "base": "f47708aa07664588f2b9854f6494082c40364fa5",
+  "paths": [
+    "packages/runtime/src/application/permissions.ts",
+    "tests/v040/governance/",
+    "packages/runtime/governance/permission-mutation.ts",
+    "packages/runtime/src/plugin/vnext/overlay-decision.mjs",
+    "packages/runtime/team-services/src/product-assembly.ts"
+  ],
+  "upstream": {
+    "D": "6638d45a8bb031fe62317db5edef00146b908c2f"
+  }
+}
