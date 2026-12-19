@@ -879,7 +879,7 @@ async function verifyWebRestart(webSearch: boolean, webFetch: boolean) {
 
 type RevokeRepository = Parameters<typeof createPermissions>[0]['repository']
 type RevokeTransaction = Parameters<Parameters<RevokeRepository['transaction']>[0]>[0]
-type RevokeRepositoryFault = 'none' | 'refuse-initial' | 'fail-apply' | 'unknown-apply'
+type RevokeRepositoryFault = 'none' | 'refuse-initial' | 'unknown-initial' | 'fail-apply' | 'unknown-apply'
 type RevokeRepositoryState = { armed: boolean; fired: boolean }
 type RevokeBoundaryProbe = { denyClose: boolean; closeRefused: boolean; calls: string[] }
 type RevokeFailureScenario = Readonly<{
@@ -917,7 +917,12 @@ function revokeFaultedRepository(
               state.fired = true
               throw new Error('injected definite pending write refusal')
             }
-            return tx.change(expected, value, intent)
+            const saved = tx.change(expected, value, intent)
+            if (state.armed && fault === 'unknown-initial' && intent !== null) {
+              state.fired = true
+              unknown = true
+            }
+            return saved
           },
           applied: (expected) => {
             const saved = tx.applied(expected)
@@ -936,7 +941,7 @@ function revokeFaultedRepository(
         }
         return outcome
       })
-      if (unknown) throw new Error('injected unknown apply write outcome')
+      if (unknown) throw new Error('injected lost commit acknowledgement')
       return result
     },
   }
@@ -995,6 +1000,27 @@ const REVOKE_FAILURE_SCENARIOS: readonly RevokeFailureScenario[] = [
     afterRecovery: revokeExpectedDurable({ leaseRevision: 2 }),
     allowSourceAfter: true,
     webSearchAfter: true,
+  },
+  {
+    id: 'unknown-initial-commit',
+    repositoryFault: 'unknown-initial',
+    withholdClose: false,
+    accepted: false,
+    revision: null,
+    generation: 1,
+    beforeRecovery: revokeExpectedDurable({
+      revision: 2, appliedRevision: 1, pending: true, allowSource: false, webSearch: false,
+    }),
+    eventsAfterReplace: ['prepare:1:1', 'activate:1:1', 'close:1:1'],
+    recoveryRevision: 2,
+    recoveryGeneration: 2,
+    recoveryCalls: ['close:1:null', 'prepare:2:2', 'activate:2:2'],
+    afterRecovery: revokeExpectedDurable({
+      revision: 2, appliedRevision: 2, allowSource: false, webSearch: false,
+      leaseRevision: 2, leasePolicyRevision: 2,
+    }),
+    allowSourceAfter: false,
+    webSearchAfter: false,
   },
   {
     id: 'accepted-apply-failure',
@@ -1191,6 +1217,7 @@ test('revocation storage failures pause without widening and recovery proves cle
           expectedInstanceId: identity,
         })
         storeClosed = false
+        assertDurable(store, env.subject, scenario.beforeRecovery, scenario.id)
         recoveredBound = sessionFor(env)
         const recoveryProbe: RevokeBoundaryProbe = { denyClose: false, closeRefused: false, calls: [] }
         recoveryGate = createPermissions({
