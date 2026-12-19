@@ -218,13 +218,12 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     presetForSession: session => presets.presetForSession(session),
   }
   const on = ((...args: unknown[]): unknown => Reflect.apply(ctx.on, ctx, args)) as unknown as Host['on']
-  const web = withWeb ? ctx.web : undefined
   const readerHost: Host = {
     loader: ctx.loader,
     agentPresets,
     agents: ctx.agents,
     fs: ctx.fs,
-    ...(web === undefined ? {} : { web }),
+    get web() { return withWeb ? ctx.web : undefined },
     tools: ctx.tools,
     on,
   }
@@ -248,12 +247,12 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     try { reader.revoke(agent) } finally { acquired.delete(agent) }
   }
 
-  function acquire(agent: Agent, source: Binding): void {
+  function acquire(agent: Agent, source: Binding, creating: boolean): void {
     if (acquired.has(agent)) throw new Error('agent already attached')
     const condition = conditionFrom(source)
     if (condition !== undefined) conditions.set(agent, condition)
     try {
-      reader.bind(agent, source)
+      reader.bind(agent, source, creating)
       acquired.add(agent)
     } catch (error) {
       if (condition !== undefined) conditions.delete(agent)
@@ -358,7 +357,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
       if (!open) throw new Error('registration disposed')
       const binding = resolve(agent)
       if (!open) throw new Error('registration disposed')
-      acquire(agent, binding)
+      acquire(agent, binding, true)
     },
     attach(agent: Agent, resolve: (agent: Agent) => Binding): void {
       if (!open) throw new Error('registration disposed')
@@ -377,7 +376,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
       if (composed !== id || selected !== id) throw new Error('managed preset not composed')
       const source = resolve(agent)
       if (!open) throw new Error('registration disposed')
-      acquire(agent, source)
+      acquire(agent, source, false)
     },
     revoke(agent: Agent): void {
       releaseAgent(agent)

@@ -8,7 +8,7 @@ const READ = 'read', FS = 'fs', BINDING = 'managedBinding', WEB = 'web'
 const WEB_NAMES: readonly WebName[] = ['web_search', 'web_fetch']
 
 export type Reader = {
-  provider: object; install(native: unknown): void; bind(agent: Agent, source: Binding): void
+  provider: object; install(native: unknown): void; bind(agent: Agent, source: Binding, creating: boolean): void
   owns(agent: Agent): boolean; revoke(agent: Agent): void; suspend(): Promise<void>; close(): void
 }
 type Session = ReturnType<typeof openSession>
@@ -118,12 +118,13 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
         ctx.agentPresets.serviceFor(agent, FS) === gen.fs && ctx.agentPresets.serviceFor(agent, BINDING) === gen.binding
     } catch { return false }
   }
-  function visibleMatches(agent: Agent, readVisible: boolean, webNames: readonly WebName[]): boolean {
+  function visibleMatches(agent: Agent, readVisible: boolean, webNames: readonly WebName[], creating = false): boolean {
     if (native === undefined) return false
     const actual = ctx.tools.getAll(agent).map(tool => tool.name)
     const expected = new Set<string>(webNames)
     if (readVisible) expected.add(READ)
-    if (actual.length !== expected.size || new Set(actual).size !== actual.length) return false
+    if (!creating && actual.length !== expected.size) return false
+    if (new Set(actual).size !== actual.length || actual.includes(READ) !== readVisible) return false
     if (!actual.every(name => expected.has(name))) return false
     if (readVisible) return ctx.tools.get(READ, agent) === native.value
     return ctx.tools.get(READ, agent) !== native.value
@@ -156,29 +157,21 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     if (authorizeWeb === undefined || key === undefined || !snapshotHasTool(binding.snapshot, key)) return false
     try { return authorizeWeb(binding, name) === true } catch { return false }
   }
-  function refreshWeb(lease: Lease): void {
-    if (!lease.authorizedWeb.length || closed || leases.get(lease.agent) !== lease) return
-    try {
-      const prior = definitions.get(lease)
-      const next = prior === undefined ? new Map<WebName, unknown>() : new Map<WebName, unknown>(prior)
-      let changed = prior === undefined
-      for (const name of lease.authorizedWeb) {
-        const tool = ctx.tools.get(name, lease.agent)
-        if (present(tool) && next.get(name) !== tool) { next.set(name, tool); changed = true }
-      }
-      if (changed) definitions.set(lease, next)
-    } catch {}
-  }
   function pinWeb(lease: Lease): void {
     if (!lease.authorizedWeb.length) return
     const { agent } = lease
-    try {
-      const stop = agent.ctx.on('agent/created', () => {
-        if (closed || leases.get(lease.agent) !== lease) return
-        refreshWeb(lease)
-      })
-      if (typeof stop === 'function') pins.set(lease, () => quiet(stop))
-    } catch {}
+    const stop = agent.ctx.on('agent/created', () => {
+      if (definitions.has(lease) || !validLease(agent, lease)) return
+      const native = new Map<WebName, unknown>()
+      for (const name of lease.authorizedWeb) {
+        const tool = ctx.tools.get(name, agent)
+        if (!present(tool)) return
+        native.set(name, tool)
+      }
+      definitions.set(lease, native)
+    })
+    if (typeof stop !== 'function') refuseWeb()
+    pins.set(lease, () => quiet(stop))
   }
   function webCall(lease: Lease, state: Generation['state'], exec: Execution, name: WebName): boolean {
     try {
@@ -307,7 +300,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     if (typeof released !== 'function') throw new Error('managed visibility has no disposer')
     return () => quiet(released)
   }
-  function activate(gen: Generation, agent: Agent, source: Binding): void {
+  function activate(gen: Generation, agent: Agent, source: Binding, creating: boolean): void {
     let session: Session | undefined, visibility: (() => void) | undefined, created: Lease | undefined, fresh: State | undefined
     try {
       if (closed || generation !== gen || !gen.state.active || !native) refuse()
@@ -336,9 +329,11 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
           refuse()
         }
       }
-      if (!environment(agent, gen, readVisible, allowedWeb)) refuse()
+      // rc31 registers Web definitions on agent/created. Calls and pre-step
+      // always require the complete set, even during initial setup.
+      if (!runtime(agent, gen) || !visibleMatches(agent, readVisible, allowedWeb, creating)) refuse()
       let webTools: Map<WebName, unknown> | undefined
-      if (authorizeWeb !== undefined) {
+      if (!creating && authorizeWeb !== undefined) {
         webTools = new Map<WebName, unknown>()
         for (const name of allowedWeb) {
           const tool = ctx.tools.get(name, agent)
@@ -368,7 +363,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       }
       leases.set(agent, next)
       if (webTools !== undefined) definitions.set(next, webTools)
-      pinWeb(next)
+      if (creating) pinWeb(next)
       session = undefined
       visibility = undefined
     } catch {
@@ -471,10 +466,10 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       throw error
     }
   }
-  function bind(agent: Agent, source: Binding): void {
+  function bind(agent: Agent, source: Binding, creating: boolean): void {
     const gen = generation
     if (!gen) refuse()
-    activate(gen, agent, source)
+    activate(gen, agent, source, creating)
   }
   function suspend(): Promise<void> {
     suspended = true
