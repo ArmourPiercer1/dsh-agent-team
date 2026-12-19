@@ -1827,6 +1827,102 @@
     ]
   },
   {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "D",
+    "variant": "revoke",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revoke-1",
+    "name": "revocation closes the old shell before activating the next revision",
+    "assertions": [
+      "test the old shell is gone before activating its replacement, old admission refuses and durable revision agrees"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "D",
+    "variant": "revoke",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revoke-2",
+    "name": "failed revocation rebuild stays paused and recovery activates a fresh generation",
+    "assertions": [
+      "test a real failed rebuild keeps pending revocation durable, refuses stale admission, and recovers only through a new generation"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "D",
+    "variant": "revoke",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revoke-3",
+    "name": "same-revision simultaneous replacements from one gate apply once and reject stale retries",
+    "assertions": [
+      "same-revision simultaneous replacements from one gate apply once and reject stale retries"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "D",
+    "variant": "revoke",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revoke-4",
+    "name": "revision-only storage fault fails closed across durable recovery",
+    "assertions": [
+      "revision-only storage fault fails closed across durable recovery"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "D",
+    "variant": "revoke",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revoke-5",
+    "name": "persisted revocation survives a full restart and keeps the old background shell fenced",
+    "assertions": [
+      "persisted revocation survives a full restart and keeps the old background shell fenced"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "bwrap",
+    "owner": "D",
+    "variant": "revoke",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-revoke-6",
+    "name": "revocation storage failures pause without widening and recovery proves cleanup",
+    "assertions": [
+      "revocation storage failures pause without widening and recovery proves cleanup"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
