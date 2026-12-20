@@ -1,0 +1,33 @@
+{
+  "node": "shared-models",
+  "base": "b7e67ab78b3c068afedaec65f5522d145dee1407",
+  "commit": "566a45cad0fe2e876d6aa31f5bb8aca74ed826cd",
+  "paths": [
+    "packages/dsh-adapter/package.json",
+    "packages/runtime/package.json",
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs"
+  ],
+  "verifier": "Local independent read-only reviewer localweb + integrator Linux verification",
+  "operations": [
+    "给 DSH 适配器和应用层的模型及权限变更预留明确的公开子路径",
+    "按构建产物实际引用处理两个产品的可选 home peer",
+    "仅在 Team 装配层引入本地启动器校验所需的文件与摘要接口"
+  ],
+  "upstream": {
+    "shared-public": "379b1b8908d00ef32d59974304ad292c2e378000"
+  },
+  "actor": "models",
+  "start": "37e8bc0c0a81eb54d86d97bda266ef93cd5d6e09",
+  "branch": "codex/v040-models",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node --test tests/v040/packaging/install.test.mjs",
+      "pnpm v040 check integration"
+    ],
+    "observed": "共享接口元数据与构建策略经独立静态审查。38 项自检、4 项安装检查和集成检查在 Linux 通过。当前仅给出子路径和装配层依赖范围，模型入口实现与真实 Team 接线另验。"
+  }
+}

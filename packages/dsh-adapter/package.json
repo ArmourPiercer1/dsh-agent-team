@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/preset.ts"
+    ".": "./src/preset.ts",
+    "./models": "./src/models.ts"
   },
   "dependencies": {
     "@dsh-agent-team/policy": "workspace:*",
