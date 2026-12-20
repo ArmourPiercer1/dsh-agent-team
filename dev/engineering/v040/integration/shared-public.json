@@ -1,0 +1,18 @@
+{
+  "node": "shared-public",
+  "actor": "public",
+  "previous": "shared-bundle",
+  "paths": [
+    "scripts/v040/targets.mjs",
+    "scripts/v040/boundaries.mjs",
+    "packages/runtime/package.json",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/selection.selfcheck.mjs",
+    "scripts/v040/build.mjs",
+    "tests/v040/support/launcher.selfcheck.mjs"
+  ],
+  "base": "ee62d9975ee947deaa4c9e6394a73810e5ff4a22",
+  "upstream": {
+    "shared-bundle": "a3862dee633a4ccbf796ddcec00c390ca768b0f9"
+  }
+}
