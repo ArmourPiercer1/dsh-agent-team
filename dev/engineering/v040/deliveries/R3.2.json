@@ -1,0 +1,46 @@
+{
+  "node": "R3.2",
+  "base": "b650b1ef03b0b4d3a8fb127a47bde849de5890e1",
+  "commit": "e1d2acdd71ed173015ad5144950dea7b66c42b58",
+  "paths": [
+    "packages/dsh-adapter/src/dispose.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/session-guard/src/index.ts",
+    "tests/v040/ordinary/activation.test.mjs",
+    "tests/v040/ordinary/archive.mjs",
+    "tests/v040/ordinary/attached.test.mjs",
+    "tests/v040/ordinary/confirmation.mjs",
+    "tests/v040/ordinary/host.mjs",
+    "tests/v040/ordinary/leases.test.mjs",
+    "tests/v040/ordinary/native.test.mjs",
+    "tests/v040/ordinary/observer.mjs",
+    "tests/v040/ordinary/programs.mjs"
+  ],
+  "verifier": "independent localweb static review of e1d2acdd7 + integrator Linux rc31 execution and Chromium",
+  "operations": [
+    "按会话、工作区、代及人工确认隔离，实际可见工具、单装读取与 Web 独立开关",
+    "DSH rc31 的原生 grep 和 bash 在各自能力内执行，配置变化停掉闲置同工作区旧终端，旧状态不跨代",
+    "独立启动器文件校验，失败关闭、退出检测及原配置显式恢复"
+  ],
+  "upstream": {
+    "A": "890287408936929f32c6d625f10fa3a76637759d",
+    "R3.1": "6e6c022fb5e7d8fe433bf16b91ef205808569564",
+    "R2.2": "cd404aad55892b6c15c19add463915083cb33573",
+    "R2.3": "47a6b95f94bed3752ce46e8d7cc55b97fb7bf4da"
+  },
+  "actor": "restricted",
+  "start": "92fec9e742491546bc6ed8da3c946e191964f19f",
+  "branch": "codex/v040-guard-activation",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check ordinary --host rc31",
+      "node tests/v040/ordinary/archive.mjs --host rc31",
+      "pnpm v040 check integration"
+    ],
+    "observed": "6 项普通会话验收和单装浏览器激活/重载通过。闲置 peer 未退出的独立 PID 断言由失败变为通过。安装器落盘为硬链接时只接受摘要匹配的单链接私有副本。原生程序的打包和双装分别在后续共享构建和 R5.4 复验，不据此标记发货。"
+  }
+}
