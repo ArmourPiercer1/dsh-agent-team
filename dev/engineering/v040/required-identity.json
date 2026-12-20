@@ -1027,6 +1027,102 @@
     ]
   },
   {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-1",
+    "name": "R4.3 control team none: live list, preflight scope, sanitization and expiry",
+    "assertions": [
+      "live decisions, exact resource and clock"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-2",
+    "name": "R4.3 control team none: distinct leader decision, duplicate click and revocation",
+    "assertions": [
+      "leader decision against concurrently revoked control"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-3",
+    "name": "R4.3 control team none: notification wakes without consuming and stops cleanly",
+    "assertions": [
+      "notification without consuming"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-4",
+    "name": "R4.3 control team none: authorization, stale actors, wrong binding and foreign rows",
+    "assertions": [
+      "foreign binding and inaccessible requests"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-5",
+    "name": "R4.3 control team none: execution projection is live, read-only and never replays",
+    "assertions": [
+      "no replay while observing results"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-6",
+    "name": "R4.3 control team none: expiry wakes in deadline order without a new operation",
+    "assertions": [
+      "two distinct deadlines wake a subscriber without a write and stop removes its pending timer"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
@@ -1712,6 +1808,38 @@
     "name": "R2.2 rejects same-length temporary drift during late create validation without publishing or leaving a temporary file",
     "assertions": [
       "checks genuine filesystem mutation at equal byte length, publish failure, absent target, and no temporary residue"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "reconcile",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-reconcile-1",
+    "name": "preparing-only intent stays fenced across live and lost probes until recovery settles",
+    "assertions": [
+      "persisted launch intent is probed only against its old writer, survives restart, and settles without starting or repeating an effect"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "reconcile",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-reconcile-2",
+    "name": "throwing probe keeps its fence through restart and late receipts settle once",
+    "assertions": [
+      "probe failure leaves recovery fenced across restart while matching late receipts record once, duplicates replay, conflicts refuse, and effects stay single"
     ]
   },
   {
