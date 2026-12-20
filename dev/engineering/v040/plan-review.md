@@ -1,20 +1,7 @@
-# Independent plan review
-
-Reviewed 0b02eb23482448c2f7800103eb9c195b6058830e
+# Independent review of the Team registration handoff
 
 OpenCode Go · deepseek-v4.1-flash · fresh ephemeral session
 
-**Blocking findings**
-
-None found.
-
-- The dependency and ownership graph is acyclic and preserves the stated module direction. Shared work is serialized through 丙, later owners overlap only with completed upstream tasks, and the R5.2/R5.3 split avoids a production dependency cycle (`docs/plans/active/v0.4.0-health/parallel.md:48-91`; `scripts/v040/schedule.mjs:63-100`).
-- Unsupported Linux, host-binding, confirmation, and Web claims remain explicitly gated by real probes rather than inferred from types or mocks. Failure permits refusal or a recorded blocker without widening permissions (`docs/plans/active/v0.4.0-health/implementation.md:39-51`; `docs/plans/active/v0.4.0-health/parallel.md:28-40`).
-- Independent installation, separate new CI, and no legacy migration are consistently reflected in architecture, ownership, workflows, and acceptance. Legacy rejection occurs before creating, opening, or writing data (`docs/design/31-v040-rebuild.md:140-146`; `docs/plans/active/v0.4.0-health/acceptance.md:35`; `docs/plans/active/v0.4.0-health/acceptance.md:104-108`).
-- Web enforcement is limited to per-tool eligibility before host delegation; destination and redirect policy remains with the host. Tests distinguish plugin refusal, host refusal, and actual requests (`docs/design/31-v040-rebuild.md:64-70`; `docs/plans/active/v0.4.0-health/parallel.md:38`).
-
-**Optional advice**
-
-No additional work is needed before implementation. Preserve the planned re-review when a probe changes a shared contract; `targets.mjs` and write ownership already make that pause/transfer path explicit (`docs/plans/active/v0.4.0-health/parallel.md:101-106`).
-
+Reviewed d1be206e104b7386b7b6b6f51d18e55d84f579b1
 Verdict: APPROVE
+补充必要且范围明确：共享适配器只登记实际定义，R5.1仅建最小入站口，再依次移交 H、R5.2首、R5.2；登记路径与依赖同向，无并行争写或隐性循环。R5.2、R5.3可在 F 后接线；独立判定、R5.4复验及授权门禁未变。R6.1、R6.2补足唯一写者，属受控收尾，未见必然返工。
