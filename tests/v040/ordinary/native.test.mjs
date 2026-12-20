@@ -1,0 +1,151 @@
+/* v040-scenarios
+[{"group":"ordinary","product":"guard","host":"rc31","backend":"none","owner":"R3.2","variant":"native-bindings","evidence":["test:pass"],"tests":[["v040-r32-commands","one managed preset keeps native search and the resident shell separate through replacement","native grep reads its declared folder while the native resident shell cannot read it; two sessions retain separate shell state; changing configuration retires both old shells before a new grant takes effect"],["v040-r32-native-install","the installed launcher has a verified private identity independent of package links","a linked package asset produces a separate executable in the private home; reuse verifies both the source and target, and a changed private copy is refused without replacement"]]}]
+*/
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
+import { chmod, link, lstat, readFile, rm, writeFile } from 'node:fs/promises'
+import { join, dirname } from 'node:path'
+import { randomUUID, createHash } from 'node:crypto'
+import { activateGuard, preparePrograms } from '../../../packages/session-guard/src/index.ts'
+import { hostPackage as load } from '../probes/surfaces.mjs'
+import { newHome, requireHome } from '../support/home.mjs'
+import { fixture } from '../linux/fixture.ts'
+import { installHost, addWorkspace, createAgent, callTool } from './host.mjs'
+
+const policy = `version: 1
+sandboxBackend: bwrap
+tools:
+  grep:
+    read:
+      allow: [.]
+  bash:
+    read:
+      allow: [out]
+    write:
+      allow: [out]
+`
+
+test('one managed preset keeps native search and the resident shell separate through replacement', { timeout: 65000 }, async () => {
+  const home = await newHome('ordinary-native')
+  const fx = await fixture('bwrap')
+  await chmod(home, 0o700)
+  const previous = ['HOME','DSH_HOME','TMPDIR','DSH_AGENTS_HOME'].map(key => [key, process.env[key]])
+  const ctx = new (load('@deepseek-ai/cordis').Context)()
+  let activation, a, b
+  try {
+    Object.assign(process.env, { HOME: home, DSH_HOME: home, TMPDIR: home, DSH_AGENTS_HOME: join(home, 'agents') })
+    await writeFile(fx.secret, policy)
+    await installHost(ctx, home, 'http://127.0.0.1', { delegates: [] })
+    await ctx.plugin(load('@deepseek-ai/dsh-terminal').default)
+    ctx.loader.builtins.terminal = load('@deepseek-ai/dsh-terminal').default
+    const search = load('@deepseek-ai/dsh-tool-fs-search')
+    ctx.loader.builtins.fsSearch = search
+    ctx.loader.builtins.bashPersistent = load('@deepseek-ai/dsh-tool-bash-persistent')
+    const programs = await preparePrograms(home, {
+      helper: pathToFileURL(fx.helper), sha256: fx.helperSha256, resolveRg: search.resolveRgPath,
+    })
+    assert.ok(programs?.grep && programs?.bash)
+    await addWorkspace(ctx, fx.workspace)
+    activation = await activateGuard(ctx, {
+      programs, home, user: String(process.geteuid()), hostId: randomUUID(), workspaces: () => ctx.workspaceRegistry.list(),
+    })
+    a = await createAgent(ctx, fx.workspace, activation.id)
+    b = await createAgent(ctx, fx.workspace, activation.id)
+    const first = a.agent, peer = b.agent
+    const aid = first.session.id
+    const ticket = activation.begin(aid)
+    assert.ok(ticket)
+    assert.equal((await callTool(ctx, first, 'bash', { command: 'printf unapproved' })).isError, true)
+    activation.accept(aid, ticket)
+    await activation.ready(first)
+    assert.equal(activation.begin(peer.session.id), undefined)
+    await activation.ready(peer)
+    assert.deepEqual(ctx.tools.getAll(first).map(x => x.name).sort(), ['bash', 'grep'])
+    const invoke = async (agent, name, args) => {
+      const value = await callTool(ctx, agent, name, args)
+      assert.equal(value.isError, false, name + ' ' + (value.error?.message ?? 'failed'))
+      return value.value
+    }
+    const bash = (agent, command) => invoke(agent, 'bash', { command })
+    const matches = await invoke(first, 'grep', { pattern: 'managed-readable', path: '.' })
+    assert.match(JSON.stringify(matches), /managed-readable/)
+    const none = await invoke(first, 'grep', { pattern: 'no-such-sample', path: '.' })
+    assert.doesNotMatch(JSON.stringify(none), /managed-readable/)
+    const attempt = "if IFS= read -r v < src/info.txt; then printf 'answer=%s' \"$v\"; else printf 'blocked'; fi"
+    assert.match(await bash(first, "export MARK=alpha; printf 'created' > out/result; " + attempt), /blocked/)
+    assert.equal(await readFile(join(fx.out,'result'), 'utf8'), 'created')
+    assert.match(await bash(first, 'printf "mark=%s" "$MARK"'), /mark=alpha/)
+    assert.match(await bash(peer, 'printf "peer=%s" "${MARK:-empty}"'), /peer=empty/)
+    const terminals = ctx.agentPresets.serviceFor(first, 'terminals')
+    assert.equal(ctx.terminals.list(first).length, 0)
+    assert.equal(terminals.list(first).length, 1)
+    assert.equal(terminals.list(peer).length, 1)
+    assert.notEqual(terminals.list(first)[0].sessionId, terminals.list(peer)[0].sessionId)
+
+    const changed = policy.replace('allow: [out]', 'allow: [src, out]')
+    await writeFile(fx.secret, changed)
+    const next = activation.reload(aid)
+    assert.ok(next)
+    assert.equal(activation.owns(first), false)
+    assert.equal(activation.owns(peer), false)
+    const oldCall = await callTool(ctx, peer, 'bash', { command: "printf 'stale' > out/result" })
+    assert.equal(oldCall.isError, true)
+    activation.accept(aid, next)
+    await activation.ready(first)
+    assert.equal(await readFile(join(fx.out,'result'), 'utf8'), 'created')
+    assert.match(await bash(first, attempt), /answer=managed-readable/)
+    assert.match(await bash(first, 'printf "new=%s" "${MARK:-empty}"'), /new=empty/)
+    assert.match(await bash(first, 'if IFS= read -r x < .dsh-guard/policy.yaml; then printf exposed; else printf protected; fi'), /protected/)
+    assert.equal(await readFile(fx.secret, 'utf8'), changed)
+    await activation.close()
+    assert.equal(terminals.list(first).length, 0)
+    assert.equal(terminals.list(peer).length, 0)
+  } finally {
+    try {
+      await Promise.allSettled([a?.dispose(), b?.dispose()])
+      await activation?.close()
+    } finally {
+      await ctx.fiber.dispose()
+      for (const [key,value] of previous) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+      await rm(await requireHome(home), { recursive: true })
+      await rm(await requireHome(dirname(fx.workspace)), { recursive: true })
+    }
+  }
+})
+
+test('the installed launcher has a verified private identity independent of package links', async () => {
+  const home = await newHome('native-private')
+  try {
+    await chmod(home, 0o700)
+    const source = join(home, 'package-entry'), other = join(home, 'store-entry')
+    const data = 'fixture only'
+    await writeFile(source, data, { flag: 'wx', mode: 0o700 })
+    await link(source, other)
+    const bundle = {
+      helper: pathToFileURL(source), sha256: createHash('sha256').update(data).digest('hex'),
+      resolveRg: async () => { throw new Error('no native search in fixture') },
+    }
+    const installed = await preparePrograms(home, bundle)
+    assert.ok(installed?.bash)
+    assert.equal(installed.grep, undefined)
+    const target = installed.helper
+    assert.notEqual((await lstat(source)).ino, (await lstat(target)).ino)
+    assert.equal((await lstat(target)).mode & 0o777, 0o500)
+    assert.equal((await preparePrograms(home, bundle)).helper, target)
+    await writeFile(other, 'changed')
+    await assert.rejects(preparePrograms(home, bundle), /asset mismatch/)
+    await writeFile(other, data)
+    await chmod(target, 0o700)
+    await writeFile(target, 'bad-content!')
+    await chmod(target, 0o500)
+    await assert.rejects(preparePrograms(home, bundle), /private launcher unavailable/)
+    assert.equal(await readFile(target, 'utf8'), 'bad-content!')
+    assert.equal(await readFile(other, 'utf8'), data)
+  } finally {
+    await rm(await requireHome(home), { recursive: true })
+  }
+})

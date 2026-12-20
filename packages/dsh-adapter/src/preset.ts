@@ -1,7 +1,8 @@
-import type { Agent, Binding, Host, HostScope, Product, Registration, WebName, WebPolicy } from './services.ts'
+import type { Installation, Agent, Binding, Host, HostScope, Product, Registration, WebPolicy } from './services.ts'
 import { createReader } from './tools.ts'
 
-export type { Agent, HostScope, Host, Binding, Product, Registration, WebName, WebPolicy } from './services.ts'
+export { installedPrograms } from './services.ts'
+export type { Installation, Agent, HostScope, Host, Binding, Product, Registration, WebName, WebPolicy } from './services.ts'
 
 type Release = () => unknown
 type Failure = { failed: boolean; error: unknown }
@@ -152,13 +153,16 @@ function removeBuiltin(claim: Claim | undefined): void {
   if (!claim) return
   if (claim.builtins[claim.key] === claim.provider) delete claim.builtins[claim.key]
 }
-function presetDefinition(id: string, name: string, providerKey: string, withWeb: boolean, builtins: Record<string, unknown>): unknown {
+function presetDefinition(id: string, name: string, providerKey: string, withWeb: boolean, builtins: Record<string, unknown>, programs: Installation | undefined, backendType: string): unknown {
   const isolate = withWeb
     ? { fs: true, managedBinding: true, web: true }
     : { fs: true, managedBinding: true }
   const config = [
+    ...(programs?.bash ? [{ id: 'terminals', name: builtins.terminal ? 'cordis:terminal' : '@deepseek-ai/dsh-terminal' }] : []),
     { id: 'provider', name: `cordis:${providerKey}` },
     { id: 'native', name: builtins.read ? 'cordis:read' : '@deepseek-ai/dsh-tool-fs', config: { read: true, readImage: false, write: false, edit: false } },
+    ...(programs?.grep ? [{ id: 'native-search', name: builtins.fsSearch ? 'cordis:fsSearch' : '@deepseek-ai/dsh-tool-fs-search', config: { sampleOverCapGlobResults: false } }] : []),
+    ...(programs?.bash ? [{ id: 'native-pty', name: builtins.bashPersistent ? 'cordis:bashPersistent' : '@deepseek-ai/dsh-tool-bash-persistent', config: { backendType, timeoutMs: 30000, maxOutputChars: 32_768 } }] : []),
     ...(withWeb ? [{ id: 'native-web', name: builtins.webTools ? 'cordis:webTools' : '@deepseek-ai/dsh-tool-web', config: {} }] : []),
   ]
   return {
@@ -168,17 +172,24 @@ function presetDefinition(id: string, name: string, providerKey: string, withWeb
       id: 'isolated',
       name: 'cordis:group',
       group: true,
-      isolate,
+      isolate: { ...isolate, ...(programs?.grep ? { subprocess: true } : {}), ...(programs?.bash ? { terminals: true } : {}) },
       config,
     }],
   }
 }
-async function acquireNative(ctx: Host, id: string): Promise<unknown> {
+async function acquireNative(ctx: Host, id: string, programs?: Installation) {
   const scope = await ctx.agentPresets.acquireScope(id)
   try {
     const read = ctx.tools.get('read', scope.key)
     if (read === undefined || read === null) throw new Error('native read unavailable')
-    return read
+    const definitions = new Map<string, object>()
+    for (const name of ['grep', 'bash'] as const) {
+      if (!programs?.[name]) continue
+      const tool = ctx.tools.get(name, scope.key)
+      if (!objectValue(tool)) throw new Error('native tool unavailable: ' + name)
+      definitions.set(name, tool)
+    }
+    return { read, definitions }
   } finally {
     await scope[Symbol.asyncDispose]()
   }
@@ -204,7 +215,7 @@ function protectWeb(ctx: Host, web: Host['web']): () => Host['web'] {
   }
 }
 
-export async function registerPreset(ctx: Host, product: Product, authorizeWeb?: WebPolicy): Promise<Registration> {
+export async function registerPreset(ctx: Host, product: Product, authorizeWeb?: WebPolicy, programs?: Installation): Promise<Registration> {
   const id = presetId(product)
   const name = presetName(product)
   if (authorizeWeb !== undefined && typeof authorizeWeb !== 'function') throw new Error('invalid web policy')
@@ -240,6 +251,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
   const on = ((...args: unknown[]): unknown => Reflect.apply(ctx.on, ctx, args)) as unknown as Host['on']
   const web = withWeb ? ctx.web : undefined
   const currentWeb = protectWeb(ctx, web)
+  const backendType = id + '-' + globalThis.crypto.randomUUID()
   const readerHost: Host = {
     loader: ctx.loader,
     agentPresets,
@@ -249,9 +261,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     tools: ctx.tools,
     on,
   }
-  const reader = authorizeWeb === undefined
-    ? createReader(readerHost, id, product)
-    : createReader(readerHost, id, product, authorizeWeb)
+  const reader = createReader(readerHost, id, product, authorizeWeb, programs, backendType)
 
   let claim: Claim | undefined
   let unregister: Release | undefined
@@ -347,13 +357,13 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     )
     claim = claimBuiltin(ctx, id, reader.provider)
     unregister = requireRelease(
-      await ctx.agentPresets.register(presetDefinition(id, name, claim.key, withWeb, claim.builtins)),
+      await ctx.agentPresets.register(presetDefinition(id, name, claim.key, withWeb, claim.builtins, programs, backendType)),
       'preset registration',
     )
     if (!open) throw new Error('registration disposed')
-    const native = await acquireNative(ctx, id)
+    const native = await acquireNative(ctx, id, programs)
     if (!open) throw new Error('registration disposed')
-    reader.install(native)
+    reader.install(native.read, native.definitions)
     selectedHook = requireRelease(
       ctx.on('agent-preset/selected', (agentId: string, selection?: unknown) => {
         if (!open || selection === id) return
@@ -403,6 +413,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     revoke(agent: Agent): void {
       releaseAgent(agent)
     },
+    ready: reader.ready,
     owns(agent: Agent): boolean {
       return open && reader.owns(agent)
     },

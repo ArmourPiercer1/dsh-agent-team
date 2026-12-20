@@ -69,6 +69,25 @@ export function apply(ctx) {
       requests, modelRequests: requests, status: found.agent.status,
     }]
   })
+  route(ctx, '/v040-archive/program', ['id', 'step'], async form => {
+    const found = live(ctx, form.get('id'))
+    if (!found) return [403, { outcome: 'binding' }]
+    const attempts = {
+      search: ['grep', { pattern: 'ordinary-canary-', path: 'allowed' }],
+      retained: ['bash', { command: "export TAG=before; printf 'record' > sibling/log; if v=$(<allowed/canary.txt); then printf exposed; else printf blocked; fi" }],
+      changed: ['bash', { command: 'printf "tag=%s " "${TAG:-empty}"; if v=$(<allowed/canary.txt); then printf "%s" "$v"; else printf blocked; fi' }],
+      protected: ['bash', { command: "if IFS= read -r v < .dsh-guard/policy.yaml; then printf exposed; else printf protected; fi" }],
+    }
+    const step = form.get('step')
+    if (!Object.hasOwn(attempts, step)) return [400, { outcome: 'invalid' }]
+    const [name, args] = attempts[step]
+    const batch = await ctx.tools.execute({
+      agent: found.agent, signal: AbortSignal.timeout(12000),
+      calls: [{ type: 'tool-call', id: randomUUID(), name, arguments: JSON.stringify(args) }],
+    })
+    const result = batch.results[0]?.result
+    return [200, { ok: result?.isError === false, output: result?.isError ? null : JSON.stringify(result?.value)?.slice(0, 1800) }]
+  })
   route(ctx, '/v040-archive/attempt', ['id', 'file'], async form => {
     const id = form.get('id'), file = form.get('file'), found = live(ctx, id)
     if (!found) return [403, { outcome: 'binding' }]

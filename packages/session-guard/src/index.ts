@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
-import { randomUUID } from 'node:crypto'
-import { registerPreset, type Agent, type Binding, type Host, type Registration } from '@dsh-agent-team/dsh-adapter'
+import { randomUUID, createHash } from 'node:crypto'
+import { lstatSync, realpathSync, writeFileSync, readFileSync } from 'node:fs'
+import { installedPrograms, registerPreset, type Installation, type Agent, type Binding, type Host, type Registration } from '@dsh-agent-team/dsh-adapter'
 import { authorizeWeb } from '@dsh-agent-team/execution'
 import type { Capability, Context, ToolKey } from '@dsh-agent-team/policy'
 import { readConfig, type GuardConfig } from './config.ts'
@@ -9,6 +10,7 @@ import { createGuardTrust, type Challenge } from './trust.ts'
 export type TrustedWorkspace = Readonly<{ path: string; sessionIds: readonly string[] }>
 export type GuardActivationDeps = Readonly<{
   home: string; user: string; hostId: string
+  programs?: Installation
   workspaces(): readonly TrustedWorkspace[]
 }>
 export type GuardBinding = Binding & Readonly<{ current?: () => boolean }>
@@ -61,7 +63,8 @@ const CAPABILITIES: readonly Capability[] = Object.freeze([
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
-function supportedCapability(name: string): Capability | undefined {
+function supportedCapability(name: string, programs?: Installation): Capability | undefined {
+  if (name === 'bash' || name === 'grep') return programs?.[name]?.capability
   if (name === 'read') return READ_CAPABILITY
   if (name === 'web_search') return WEB_SEARCH_CAPABILITY
   if (name === 'web_fetch') return WEB_FETCH_CAPABILITY
@@ -122,7 +125,7 @@ function sameCapability(actual: Capability, expected: Capability): boolean {
     actual.executor === expected.executor && actual.effects.length === expected.effects.length &&
     actual.effects.every(effect => expected.effects.includes(effect))
 }
-function assertSupported(config: GuardConfig): void {
+function assertSupported(config: GuardConfig, programs?: Installation): void {
   if (!Array.isArray(config.tools) || config.tools.length !== config.snapshot.tools.length) {
     throw new Error('registered tools do not match the policy')
   }
@@ -131,7 +134,7 @@ function assertSupported(config: GuardConfig): void {
   for (const name of config.tools) {
     if (typeof name !== 'string' || names.has(name)) throw new Error('registered tools do not match the policy')
     names.add(name)
-    const expected = supportedCapability(name)
+    const expected = supportedCapability(name, programs)
     const tool = config.snapshot.tools.find(entry => entry.capability.key.name === name)
     if (!expected || !tool || !sameCapability(tool.capability, expected)) {
       throw new Error('registered tools do not match the policy')
@@ -155,8 +158,11 @@ function readAuthoritative(
   if (!presetMatches(host, agent, id)) throw new Error('guard preset is not composed for this session')
   const subject = Object.freeze({ host: deps.hostId, session: agent.session.id, generation, product: 'guard' as const })
   const context: Context = Object.freeze({ workspace, revision, subject })
-  const config = readConfig(context, CAPABILITIES)
-  assertSupported(config)
+  const configured = [...CAPABILITIES]
+  if (deps.programs?.grep) configured.push(deps.programs.grep.capability)
+  if (deps.programs?.bash) configured.push(deps.programs.bash.capability)
+  const config = readConfig(context, configured)
+  assertSupported(config, deps.programs)
   // The old lease can still mask tools. The new lease verifies live definitions after detach.
   return config
 }
@@ -236,7 +242,7 @@ function makeEntry(
   }
   const settle = (): void => {
     const config = trust.current()
-    if (confirmed !== config || !acquired || !registration.owns(agent)) acquire(config)
+    if (confirmed !== config || !acquired) acquire(config)
   }
   const abort = (): void => {
     try { trust.cancel() } catch {}
@@ -285,7 +291,7 @@ function managedRegistration(value: Registration): ManagedRegistration {
 }
 
 export async function activateGuard(host: Host, deps: GuardActivationDeps, existing?: Registration): Promise<GuardHostActivation> {
-  const raw = existing ?? await registerPreset(host, 'guard', authorizeWeb)
+  const raw = existing ?? await registerPreset(host, 'guard', authorizeWeb, deps.programs)
   let registration: ManagedRegistration
   try { registration = managedRegistration(raw) } catch (error) { try { await raw.dispose() } catch {}; throw error }
   const entries = new Map<string, Entry>(), releases: Release[] = []
@@ -345,6 +351,7 @@ export async function activateGuard(host: Host, deps: GuardActivationDeps, exist
   return Object.freeze({
     id: registration.id, setup: registration.setup, attach: registration.attach, revoke: registration.revoke,
     dispose: close,
+    ...(registration.ready ? { ready: registration.ready } : {}),
     owns(agent: Agent): boolean {
       if (!open) return false
       try {
@@ -366,6 +373,34 @@ const active = new WeakMap<Lifecycle, symbol>()
 
 export function registerManaged(ctx: Host) {
   return registerPreset(ctx, 'guard')
+}
+
+// DSH can install tar entries as hard links. Use a content-addressed,
+// single-link copy inside the same private home that holds guard trust.
+// Neither an existing public cache nor an overwrite can supply the launcher.
+export function preparePrograms(home: string, bundle?: Parameters<typeof installedPrograms>[1]) {
+  function prepare(source: URL, sha256: string): string {
+    const dir = lstatSync(home)
+    const uid = process.geteuid?.()
+    if (uid === undefined || !dir.isDirectory() || dir.uid !== uid || (dir.mode & 0o077) ||
+        realpathSync(home) !== home) throw new Error('private DSH home required')
+    const asset = lstatSync(source)
+    if (!asset.isFile() || asset.size > 16 * 1024 * 1024 || !/^[0-9a-f]{64}$/.test(sha256)) {
+      throw new Error('invalid sandbox launcher asset')
+    }
+    const bytes = readFileSync(source)
+    const matches = (data: Buffer) => createHash('sha256').update(data).digest('hex') === sha256
+    if (!matches(bytes)) throw new Error('sandbox launcher asset mismatch')
+    const target = resolve(home, '.dsh-guard-launcher-' + sha256)
+    try { writeFileSync(target, bytes, { flag: 'wx', mode: 0o500 }) } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
+    const file = lstatSync(target)
+    if (!file.isFile() || file.uid !== uid || file.nlink !== 1 || (file.mode & 0o7777) !== 0o500 ||
+        file.size !== bytes.length || !matches(readFileSync(target))) throw new Error('private launcher unavailable')
+    return target
+  }
+  return installedPrograms({ canonical: path => realpathSync(path), prepare }, bundle)
 }
 
 export function apply(ctx: Lifecycle) {
@@ -395,7 +430,9 @@ export function apply(ctx: Lifecycle) {
       throw new Error('DSH Home, user or workspace registry unavailable')
     }
     const registry = host.workspaceRegistry
-    activation = await activateGuard(host, { home, user: String(uid), hostId: randomUUID(), workspaces: () => registry.list() })
+    const programs = await preparePrograms(home)
+    if (active.get(ctx) !== incarnation) return
+    activation = await activateGuard(host, { ...(programs ? { programs } : {}), home, user: String(uid), hostId: randomUUID(), workspaces: () => registry.list() })
     if (active.get(ctx) !== incarnation) { await activation.close(); return }
     registerGuardRoutes(host as unknown as GuardWebHost, activation)
   }
@@ -670,7 +707,7 @@ export function registerGuardRoutes(host: GuardWebHost, activation: GuardHostAct
     put(records, id, record)
     return record
   }
-  const statusFor = (id: string, live: GuardRouteBinding): GuardRouteState => {
+  const statusFor = async (id: string, live: GuardRouteBinding): Promise<GuardRouteState> => {
     sync(id, live)
     const prior = records.get(id)
     if (attempt(() => activation.owns(live.agent), false)) {
@@ -685,11 +722,15 @@ export function registerGuardRoutes(host: GuardWebHost, activation: GuardHostAct
     }
     let challenge: GuardRouteChallenge | undefined
     try { challenge = activation.begin(id) } catch { pending.delete(id); remember(id, live, { observation: 'paused' }); return 'paused' }
-    if (challenge === undefined) { remember(id, live, { everTrusted: true, observation: undefined }); return 'trusted' }
+    if (challenge === undefined) {
+      try { await activation.ready?.(live.agent) } catch { return 'paused' }
+      remember(id, live, { everTrusted: true, observation: undefined })
+      return 'trusted'
+    }
     const state: GuardRouteObservation = prior?.everTrusted === true ? 'changed' : 'needs-review'
     remember(id, live, { observation: state }); return state
   }
-  const previewFor = (id: string, live: GuardRouteBinding, peer: GuardRoutePeer, res: GuardRouteResponse): void => {
+  const previewFor = async (id: string, live: GuardRouteBinding, peer: GuardRoutePeer, res: GuardRouteResponse): Promise<void> => {
     sync(id, live)
     const prior = records.get(id)
     const active = prior?.everTrusted === true && attempt(() => activation.owns(live.agent), false)
@@ -698,6 +739,7 @@ export function registerGuardRoutes(host: GuardWebHost, activation: GuardHostAct
       pending.delete(id); remember(id, live, { observation: 'paused' }); return send(res, 200, { id, outcome: 'unavailable' })
     }
     if (challenge === undefined) {
+      try { await activation.ready?.(live.agent) } catch { return send(res, 200, { id, outcome: 'unavailable' }) }
       pending.delete(id)
       remember(id, live, { everTrusted: true, observation: undefined, ...(active ? {} : { digest: undefined }) })
       return send(res, 200, { id, outcome: 'trusted' })
@@ -708,7 +750,7 @@ export function registerGuardRoutes(host: GuardWebHost, activation: GuardHostAct
     return send(res, 200, { id, outcome: 'preview', challenge: challenge.token, digest: challenge.digest, preview: challenge.preview,
       expires: challenge.expires, action, ...(previous === undefined ? {} : { previous }) })
   }
-  const commitFor = (form: URLSearchParams, id: string, live: GuardRouteBinding, peer: GuardRoutePeer, res: GuardRouteResponse): void => {
+  const commitFor = async (form: URLSearchParams, id: string, live: GuardRouteBinding, peer: GuardRoutePeer, res: GuardRouteResponse): Promise<void> => {
     sync(id, live)
     const token = form.get('challenge'), action = form.get('action'), ticket = pending.get(id)
     if (!ticket || ticket.peer !== peer || ticket.page !== pageFor(peer) || ticket.agent !== live.agent || ticket.root !== live.root ||
@@ -718,7 +760,10 @@ export function registerGuardRoutes(host: GuardWebHost, activation: GuardHostAct
     if (action === 'cancel') { cancel(id); remember(id, live, { observation }); return send(res, 200, { outcome: 'cancelled' }) }
     if (action !== ticket.action) { cancel(id); remember(id, live, { observation }); return send(res, 200, { outcome: 'invalid' }) }
     if (Date.now() >= ticket.challenge.expires) { cancel(id); remember(id, live, { observation }); return send(res, 200, { outcome: 'expired' }) }
-    try { activation.accept(id, ticket.challenge) } catch (error) {
+    try {
+      activation.accept(id, ticket.challenge)
+      await activation.ready?.(live.agent)
+    } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       const outcome = /changed/.test(message) ? 'changed' : /expired/.test(message) ? 'expired' : 'invalid'
       remember(id, live, { observation }); return send(res, 200, { outcome })
@@ -768,25 +813,25 @@ export function registerGuardRoutes(host: GuardWebHost, activation: GuardHostAct
               if ([...form.keys()].join(',') !== keys) return reject(res, 400)
               id = form.get('id') ?? ''
               if (!human(peer) || res.destroyed === true) return reject(res, 403, id)
-              handle(form, id, peer, res)
+              await handle(form, id, peer, res)
             } catch { reject(res, 500, id) }
           },
         }))
       }
-      route('/dsh-session-guard/status', 'status', false, (_form, id, _peer, res) => {
+      route('/dsh-session-guard/status', 'status', false, async (_form, id, _peer, res) => {
         const live = binding(id)
         if (!live) { forget(id); return send(res, 200, { state: 'hidden', id }) }
-        return send(res, 200, { state: statusFor(id, live), id })
+        return send(res, 200, { state: await statusFor(id, live), id })
       })
       route('/dsh-session-guard/preview', 'preview', false, (_form, id, peer, res) => {
         const live = binding(id)
         if (!live) { forget(id); return send(res, 403, { id, outcome: 'unavailable' }) }
-        previewFor(id, live, peer, res)
+        return previewFor(id, live, peer, res)
       })
       route('/dsh-session-guard/commit', 'commit', true, (form, id, peer, res) => {
         const live = binding(id)
         if (!live) { forget(id); return send(res, 403, { outcome: 'invalid' }) }
-        commitFor(form, id, live, peer, res)
+        return commitFor(form, id, live, peer, res)
       })
     } catch (error) { cleanup(); throw error }
     return cleanup

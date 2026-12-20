@@ -1,4 +1,5 @@
-import type { ToolKey, Context, Snapshot } from '@dsh-agent-team/policy'
+import type { Capability, Snapshot, Context, ToolKey } from '@dsh-agent-team/policy'
+import type { ServiceEntry, Session } from '@dsh-agent-team/execution'
 
 export type Product = 'guard'|'team'
 export type WebName = 'web_search'|'web_fetch'
@@ -56,6 +57,405 @@ export type Registration = Readonly<{
   setup(scope:HostScope,agent:Agent,resolve:(agent:Agent)=>Binding):Promise<void>
   attach(agent:Agent,resolve:(agent:Agent)=>Binding):void
   revoke(agent:Agent):void
+  ready?(agent:Agent):Promise<void>
   owns(agent:Agent):boolean
   dispose():Promise<void>
 }>
+
+export type TerminalService = Readonly<{
+  registerBackend(backend: { type: string; spawn(spec: unknown): Promise<unknown> }): () => void
+  kill(owner: Agent, sessionId: string, reason: string): Promise<boolean>
+}>
+export type ProgramName = 'grep' | 'bash'
+export type Program = Readonly<{
+  capability: Capability
+  path: string
+  loader: string
+}>
+export type Installation = Readonly<{
+  helper: string
+  helperSha256: string
+  grep?: Program
+  bash?: Program
+}>
+// The build supplies this value only with the matching native launcher.
+// Unbundled or unsupported hosts do not advertise these capabilities.
+type Bundle = Readonly<{ helper: URL; sha256: string; resolveRg(): Promise<string> }>
+declare const __DSH_LINUX_BUNDLE__: Bundle | undefined
+
+type ProgramFiles = Readonly<{
+  canonical(path: string): string
+  prepare(source: URL, sha256: string): string
+}>
+
+// A narrow Linux x64 runtime profile. Only grant the named loader and libraries,
+// including both the system alias and its canonical target. Never run a probe
+// command during plugin activation or grant an entire system directory.
+function runtimeFiles(files: ProgramFiles) {
+  const bash = files.canonical('/usr/bin/bash')
+  const loader = '/lib64/ld-linux-x86-64.so.2', target = files.canonical(loader)
+  const loaderNames = [...new Set([loader, target])]
+  const read = new Set([bash, ...loaderNames])
+  for (const library of ['libc.so.6', 'libtinfo.so.6']) {
+    const path = '/usr/lib/x86_64-linux-gnu/' + library
+    read.add(path)
+    read.add(files.canonical(path))
+  }
+  return { loader: target, loaderNames, bash, read: [...read].sort() }
+}
+
+export async function installedPrograms(
+  assets: ProgramFiles,
+  bundle = typeof __DSH_LINUX_BUNDLE__ === 'undefined' ? undefined : __DSH_LINUX_BUNDLE__,
+): Promise<Installation | undefined> {
+  if (!bundle || process.platform !== 'linux' || process.arch !== 'x64') return undefined
+  const helper = assets.prepare(bundle.helper, bundle.sha256)
+  const files = runtimeFiles(assets)
+  const bash: Program = {
+    path: files.bash, loader: files.loader,
+    capability: {
+      key: { source: 'native', owner: 'dsh.bash-persistent', name: 'bash' },
+      service: 'pty', executor: 'terminal', effects: ['read', 'write', 'execute'],
+      runtime: { read: files.read, write: [] },
+    },
+  }
+  let grep: Program | undefined
+  try {
+    const rg = assets.canonical(await bundle.resolveRg())
+    if (rg.endsWith('/@vscode/ripgrep-linux-x64/bin/rg')) {
+      grep = {
+        path: rg, loader: files.loader,
+        capability: {
+          key: { source: 'native', owner: 'dsh.fs-search', name: 'grep' },
+          service: 'search', executor: 'process', effects: ['read', 'execute'],
+          runtime: { read: [rg, ...files.loaderNames], write: [] },
+        },
+      }
+    }
+  } catch {
+    // The host may omit fs-search. A configuration naming grep then fails.
+  }
+  return Object.freeze({ helper, helperSha256: bundle.sha256, bash, ...(grep ? { grep } : {}) })
+}
+
+export function programEntries(
+  programs: Installation, names: readonly ProgramName[], binding: Binding, output: (data: string) => void,
+): ServiceEntry[] {
+  const cwd = binding.context.workspace
+  return names.map(name => {
+    const program = programs[name]
+    if (!program) throw new Error('managed program not installed')
+    return {
+      key: program.capability.key, resident: name === 'bash',
+      runtime: {
+        namespaceProvider: 'bwrap', helper: programs.helper, helperSha256: programs.helperSha256,
+        cwd, program: program.path, executables: [program.path, program.loader],
+        protectedRoots: binding.context.subject.product === 'guard' ? [cwd.replace(/\/$/, '') + '/.dsh-guard'] : [],
+        maxOutputBytes: 1_048_576,
+        ...(name === 'bash' ? { output } : {}),
+      },
+    }
+  })
+}
+
+type OutputRead = Readonly<{ text: string; nextOffset: number; lossy: boolean; spillPath?: string }>
+type OutputReader = Readonly<{ readFrom(fromByte: number): OutputRead }>
+type Outcome = Readonly<{ exitCode: number | null; signal: NodeJS.Signals | null }>
+type Handle = Readonly<{
+  stdin: undefined
+  stdout: undefined
+  stderr: undefined
+  control: undefined
+  collected: Readonly<{ stdout: OutputReader; stderr: OutputReader }>
+  done: Promise<Outcome>
+  terminate(): void
+  waitForExit(signal?: AbortSignal): Promise<boolean>
+}>
+type Parsed = Readonly<{ args: readonly string[]; signal: AbortSignal | undefined; stdoutMax: number }>
+type Fields = Readonly<Record<string, unknown>>
+
+const CALL_TTL_MS = 15_000
+const MAX_TIMER_DELAY_MS = 2_147_483_647
+const MAX_ARGS = 512
+const MAX_ARG_BYTES = 8_192
+const MAX_ARGS_BYTES = 65_536
+const REGEXP_PREFIX = '--regexp='
+const GLOB_PREFIX = '--glob='
+const REFUSED = 'guarded native grep refused process execution outside its boundary'
+const INVALID = 'guarded native grep received an unsupported subprocess request'
+const UNCONFIRMED = 'guarded packaged ripgrep execution was not confirmed'
+const FAILED = 'guarded packaged ripgrep did not complete cleanly'
+
+function own(value: unknown): Fields | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  try {
+    const out: Record<string, unknown> = Object.create(null)
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== 'string') return undefined
+      const descriptor = Object.getOwnPropertyDescriptor(value, key)
+      if (!descriptor || !('value' in descriptor)) return undefined
+      out[key] = descriptor.value
+    }
+    return out
+  } catch {
+    return undefined
+  }
+}
+
+function exact(value: unknown, required: readonly string[], optional: readonly string[] = []): Fields | undefined {
+  const fields = own(value)
+  if (!fields) return undefined
+  const keys = Object.keys(fields)
+  return required.every(key => Object.hasOwn(fields, key)) &&
+    keys.every(key => required.includes(key) || optional.includes(key)) ? fields : undefined
+}
+
+function list(value: unknown): readonly unknown[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(value, 'length')
+    if (!descriptor || !('value' in descriptor) || typeof descriptor.value !== 'number' ||
+        !Number.isSafeInteger(descriptor.value) || descriptor.value < 0 || descriptor.value > MAX_ARGS + 1) return undefined
+    const size = descriptor.value
+    const out: unknown[] = []
+    for (let index = 0; index < size; index += 1) {
+      const entry = Object.getOwnPropertyDescriptor(value, String(index))
+      if (!entry || !('value' in entry)) return undefined
+      out.push(entry.value)
+    }
+    return Object.freeze(out)
+  } catch {
+    return undefined
+  }
+}
+
+function invalid(): never {
+  throw new Error(INVALID)
+}
+
+function boundedArg(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && !value.includes('\0') &&
+    Buffer.byteLength(value, 'utf8') <= MAX_ARG_BYTES
+}
+
+function signalOf(value: unknown): AbortSignal | undefined {
+  try {
+    if (!(value instanceof AbortSignal)) return undefined
+    AbortSignal.prototype.throwIfAborted.call(value)
+    return value
+  } catch {
+    return undefined
+  }
+}
+
+function collectCap(value: unknown): number | undefined {
+  const fields = exact(value, ['maxBytes'], ['spill'])
+  const maxBytes = fields?.maxBytes
+  if (!fields || fields.spill !== undefined || typeof maxBytes !== 'number' ||
+      !Number.isSafeInteger(maxBytes) || maxBytes <= 0) return undefined
+  return maxBytes
+}
+
+export function createSearchBridge(
+  session: Session,
+  context: Context,
+  key: ToolKey,
+  current: () => boolean,
+  program: string,
+  workspace: string,
+): Readonly<{ spawn(spec: unknown): Handle }> {
+  if (typeof current !== 'function' ||
+      typeof program !== 'string' || program.length === 0 || program.includes('\0') ||
+      typeof workspace !== 'string' || workspace.length === 0 || workspace.includes('\0')) {
+    throw new Error('invalid guarded native grep configuration')
+  }
+
+  function parseArgs(value: unknown): readonly string[] {
+    const raw = list(value)
+    if (!raw || raw.length < 2 || raw[0] !== program) invalid()
+    const args: string[] = []
+    let bytes = 0
+    for (const item of raw.slice(1)) {
+      if (!boundedArg(item)) invalid()
+      bytes += Buffer.byteLength(item, 'utf8')
+      if (bytes > MAX_ARGS_BYTES) invalid()
+      args.push(item)
+    }
+    if (args.length > MAX_ARGS) invalid()
+    let noConfig = false
+    let json = false
+    let regexp = false
+    let glob = false
+    let separator = false
+    let target = false
+    for (const arg of args) {
+      if (separator) {
+        if (target || arg.trim().length === 0) invalid()
+        target = true
+        continue
+      }
+      if (arg === '--') {
+        separator = true
+      } else if (arg === '--no-config') {
+        if (noConfig) invalid()
+        noConfig = true
+      } else if (arg === '--json') {
+        if (json) invalid()
+        json = true
+      } else if (arg.startsWith(REGEXP_PREFIX)) {
+        if (regexp || arg.length === REGEXP_PREFIX.length) invalid()
+        regexp = true
+      } else if (arg.startsWith(GLOB_PREFIX)) {
+        const include = arg.slice(GLOB_PREFIX.length)
+        if (glob || include.trim().length === 0 || include.startsWith('!')) invalid()
+        glob = true
+      } else {
+        invalid()
+      }
+    }
+    if (!noConfig || !json || !regexp || !separator || !target) invalid()
+    return Object.freeze(args)
+  }
+
+  function parseSpec(value: unknown): Parsed {
+    const fields = exact(value, ['argv', 'cwd', 'stdio', 'graceMs'], ['signal', 'env'])
+    if (!fields || fields.cwd !== workspace || fields.env !== undefined) invalid()
+    const graceMs = fields.graceMs
+    if (typeof graceMs !== 'number' || !Number.isFinite(graceMs) || graceMs <= 0 || graceMs > MAX_TIMER_DELAY_MS) invalid()
+    let signal: AbortSignal | undefined
+    if (fields.signal !== undefined) {
+      signal = signalOf(fields.signal)
+      if (signal === undefined) invalid()
+    }
+    const stdio = exact(fields.stdio, ['stdin', 'stdout', 'stderr'], ['control'])
+    if (!stdio || stdio.stdin !== 'ignore' || stdio.control !== undefined) invalid()
+    const stdoutMax = collectCap(stdio.stdout)
+    const stderrMax = collectCap(stdio.stderr)
+    if (stdoutMax === undefined || stderrMax === undefined) invalid()
+    return { args: parseArgs(fields.argv), signal, stdoutMax }
+  }
+
+  function start(parsed: Parsed): Handle {
+    const controller = new AbortController()
+    let state: 'pending' | 'ok' | 'failed' = 'pending'
+    let failure: Error | undefined
+    let stdoutBytes: Buffer | undefined
+    let stderrBytes: Buffer | undefined
+    let observed = false
+    let detach: (() => void) | undefined
+
+    const external = parsed.signal
+    if (external !== undefined) {
+      const abort = (): void => { controller.abort() }
+      external.addEventListener('abort', abort, { once: true })
+      detach = (): void => { external.removeEventListener('abort', abort) }
+      if (external.aborted) controller.abort()
+    }
+
+    const fail = (message: string, cause?: unknown): never => {
+      const error = cause === undefined ? new Error(message) : new Error(message, { cause })
+      failure = error
+      state = 'failed'
+      throw error
+    }
+
+    const done: Promise<Outcome> = (async (): Promise<Outcome> => {
+      let receipt: unknown
+      try {
+        receipt = await session.run({
+          context,
+          key,
+          service: 'search',
+          callId: `grep-bridge-${globalThis.crypto.randomUUID()}`,
+          deadline: Date.now() + CALL_TTL_MS,
+          kind: 'process',
+          args: parsed.args,
+          signal: controller.signal,
+        })
+      } catch (cause) {
+        return fail(UNCONFIRMED, cause)
+      } finally {
+        detach?.()
+        detach = undefined
+      }
+      const fields = own(receipt)
+      const kind = fields?.kind
+      if (fields !== undefined && kind !== 'unknown') observed = true
+      const output = fields?.output
+      if (!fields || kind !== 'exit' || (fields.code !== 0 && fields.code !== 1) || fields.truncated !== false || typeof output !== 'string') {
+        return fail(FAILED)
+      }
+      const bytes = Buffer.from(output, 'utf8')
+      if (bytes.length > parsed.stdoutMax) return fail(FAILED)
+      stdoutBytes = bytes
+      stderrBytes = Buffer.alloc(0)
+      state = 'ok'
+      return Object.freeze({ exitCode: fields.code, signal: null })
+    })()
+    void done.catch(() => undefined)
+
+    const reader = (name: 'stdout' | 'stderr'): OutputReader => Object.freeze({
+      readFrom(fromByte: number): OutputRead {
+        if (failure !== undefined) throw failure
+        const bytes = state === 'ok' ? (name === 'stdout' ? stdoutBytes : stderrBytes) : undefined
+        if (bytes === undefined) throw new Error(`collected ${name} is unavailable before the guarded process completes`)
+        if (!Number.isSafeInteger(fromByte) || fromByte < 0 || fromByte > bytes.length) {
+          throw new RangeError('invalid collected-output offset')
+        }
+        return Object.freeze({ text: bytes.subarray(fromByte).toString('utf8'), nextOffset: bytes.length, lossy: false })
+      },
+    })
+
+    async function waitForExit(bound?: AbortSignal): Promise<boolean> {
+      const boundSignal = bound === undefined ? undefined : signalOf(bound)
+      if (bound !== undefined && boundSignal === undefined) throw new TypeError('invalid subprocess wait signal')
+      if (boundSignal?.aborted === true) return false
+      let release: (() => void) | undefined
+      let stopped: Promise<false> | undefined
+      if (boundSignal !== undefined) {
+        const signal = boundSignal
+        stopped = new Promise<false>(resolve => {
+          const onAbort = (): void => { resolve(false) }
+          signal.addEventListener('abort', onAbort, { once: true })
+          release = (): void => { signal.removeEventListener('abort', onAbort) }
+        })
+      }
+      try {
+        const drained = done.then(() => observed, () => observed)
+        return stopped === undefined ? await drained : await Promise.race([drained, stopped])
+      } finally {
+        release?.()
+      }
+    }
+
+    return Object.freeze({
+      stdin: undefined,
+      stdout: undefined,
+      stderr: undefined,
+      control: undefined,
+      collected: Object.freeze({ stdout: reader('stdout'), stderr: reader('stderr') }),
+      done,
+      terminate: (): void => { controller.abort() },
+      waitForExit,
+    })
+  }
+
+  return Object.freeze({
+    spawn(spec: unknown): Handle {
+      let allowed = false
+      try {
+        allowed = current() === true
+      } catch {
+        allowed = false
+      }
+      if (!allowed) throw new Error(REFUSED)
+      const parsed = parseSpec(spec)
+      if (parsed.signal?.aborted === true) {
+        const error = new Error('guarded native grep aborted before process creation')
+        error.name = 'AbortError'
+        throw error
+      }
+      return start(parsed)
+    },
+  })
+}

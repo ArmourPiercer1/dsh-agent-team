@@ -236,11 +236,63 @@ async function guardJourney(input) {
   await canRead(ALLOWED)
   await button('Review permissions').click()
   await button('Reload changes').waitFor({ timeout: 7500 })
-  await button('Cancel').click()
+  const [cancel] = await Promise.all([
+    page.waitForResponse(r => r.url().endsWith('/dsh-session-guard/commit')), button('Cancel').click(),
+  ])
+  assert.equal((await cancel.json()).outcome, 'cancelled')
   await canRead(ALLOWED)
+  if (input.programs) {
+    await programJourney(page, id, source, workspace)
+    assert.equal(calls(), 0)
+    return 'installed search and persistent terminal verified through replacement'
+  }
   assert.equal(calls(), 0)
   return 'confirmed activation and reload verified using native reads'
 }
-if (import.meta.main) console.log('Guard installed', await withGuardArchive({
-  prepare, exercise: guardJourney, observer: new URL('./observer.mjs', import.meta.url).href,
-}))
+export function verifyGuardInstall(programs = false) {
+  return withGuardArchive({
+    prepare, exercise: input => guardJourney({ ...input, programs }), observer: new URL('./observer.mjs', import.meta.url).href,
+  })
+}
+
+if (import.meta.main) console.log('Guard installed', await verifyGuardInstall())
+
+async function programJourney(page, id, source, workspace) {
+  const step = async name => {
+    const result = await page.evaluate(async ({ id, step }) => {
+      const res = await fetch('/v040-archive/program', { method: 'POST', body: new URLSearchParams({ id, step }) })
+      return res.json()
+    }, { id, step: name })
+    assert.equal(result.ok, true, name + ' unavailable')
+    return result.output
+  }
+  const reload = async dir => {
+    await writeFile(source, `version: 1
+sandboxBackend: bwrap
+tools:
+  grep:
+    read:
+      allow: [.]
+  bash:
+    read:
+      allow: [${dir}]
+    write:
+      allow: [sibling]
+`)
+    const button = name => page.getByRole('button', { name, exact: true })
+    const [preview] = await Promise.all([page.waitForResponse(r => r.url().endsWith('/dsh-session-guard/preview')),button('Review permissions').click()])
+    assert.equal((await preview.json()).outcome, 'preview', 'native tools not available in package')
+    const [commit] = await Promise.all([page.waitForResponse(r => r.url().endsWith('/dsh-session-guard/commit')),button('Reload changes').click()])
+    assert.equal((await commit.json()).outcome, 'reloaded')
+    await button('Change permissions').waitFor()
+  }
+  await reload('sibling')
+  assert.ok((await step('search')).includes(CANARY))
+  assert.match(await step('retained'), /blocked/)
+  assert.equal(await readFile(join(workspace, 'sibling/log'), 'utf8'), 'record')
+  await reload('sibling, allowed')
+  const output = await step('changed')
+  assert.match(output, /tag=empty/)
+  assert.ok(output.includes(CANARY))
+  assert.match(await step('protected'), /protected/)
+}
