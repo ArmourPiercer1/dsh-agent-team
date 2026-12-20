@@ -30,11 +30,21 @@ const yaml = JSON.parse(readFileSync(yamlManifest, 'utf8'))
 const yamlEntry = realpathSync(resolve(dirname(yamlManifest), yaml.exports['.'].default))
 const yamlRoot = relative('.', dirname(yamlEntry)) + '/'
 const homePeer = '@deepseek-ai/dsh-home-paths'
+const searchPeer = '@deepseek-ai/dsh-tool-fs-search'
+const hostPeerVersion = '0.3.0-rc.1'
+const linuxBundleSymbol = '__DSH_LINUX_BUNDLE__'
+const nativeAsset = 'dist/dsh-tool-guard'
+const nativeSources = Object.freeze([
+  'packages/runtime/sandbox-provider/launcher/guard.c',
+  'packages/runtime/sandbox-provider/launcher/supervisor.c',
+])
+const nativeCompiler = '/usr/bin/gcc'
 assert.equal(yaml.name, 'yaml')
 assert.equal(yaml.version, '2.9.0')
 assert.equal(yamlEntry, join(dirname(yamlManifest), 'browser/index.js'))
 assert(yamlRoot.startsWith('node_modules/') && yamlRoot.endsWith('/yaml/browser/'), 'indirect yaml entry')
 
+const serviceInput = 'packages/dsh-adapter/src/services.ts'
 export function verifyInputs(product, inputs) {
   const { entry } = target(product)
   for (const id of inputs) {
@@ -87,7 +97,13 @@ async function tree(root) {
       if (info.isDirectory()) await walk(name)
       else {
         assert(info.isFile() && info.nlink === 1, 'unexpected link or device ' + name)
-        result.set(name, digest(file))
+        const mode = info.mode & 0o777
+        if (name === nativeAsset) assert([0o500, 0o755].includes(mode), 'invalid native asset mode ' + name)
+        result.set(name, Object.freeze({
+          hash: digest(file),
+          mode,
+          executable: (mode & 0o111) !== 0,
+        }))
       }
     }
   }
@@ -137,7 +153,7 @@ function clientFor(product) {
   return product === 'guard' ? guardClientAsset(readFileSync(targets.guard.entry, 'utf8')) : null
 }
 
-export async function verifyClosure(root, product, assets = []) {
+async function inspectClosure(root, product, assets = []) {
   const files = await tree(root)
   const expected = new Set()
   function source(name) {
@@ -159,7 +175,11 @@ export async function verifyClosure(root, product, assets = []) {
   assert.deepEqual(manifest.dsh.bundle, { patch: './dist/cordis.patch.yml' })
   const rows = JSON.parse(source('dist/cordis.patch.yml'))
   assert.deepEqual(rows, [{ insert: [{ id: name, name }] }])
-  for (const file of assets) source(file)
+  for (const file of assets) {
+    if (file === nativeAsset) continue
+    assert(files.has(file), 'missing ' + file)
+    expected.add(file)
+  }
   const seen = new Set()
   const peers = new Set(Object.keys(manifest.peerDependencies ?? {}))
   function visit(file) {
@@ -174,14 +194,25 @@ export async function verifyClosure(root, product, assets = []) {
       }
       assert(/^\.\.?\//.test(id) && !/[\\%?#]/.test(id), 'undeclared dependency ' + id)
       const child = posix.join(dirname(file), id)
-      if (asset) assert(assets.includes(child), 'undeclared asset ' + child)
+      if (asset && file === 'dist/index.mjs' && child === nativeAsset) {
+        assert(files.has(child), 'missing ' + child)
+        const expectedHeader = linuxBundleBinding(files.get(child).hash)
+        assert(source(file).startsWith(expectedHeader), 'Linux bundle digest or resolver mismatch')
+        expected.add(child)
+      } else if (asset) assert(assets.includes(child), 'undeclared asset ' + child)
       else visit(child)
     }
   }
   visit('dist/index.mjs')
+  if (product === 'guard' || assets.includes(nativeAsset)) assert(expected.has(nativeAsset), 'missing Linux bundle reference')
   assert(!peers.size, 'unused host peers ' + [...peers])
   for (const name of files.keys()) assert(expected.has(name), 'unexpected package file ' + name)
   return files
+}
+
+export async function verifyClosure(root, product, assets = []) {
+  const files = await inspectClosure(root, product, assets)
+  return new Map([...files].map(([name, info]) => [name, info.hash]))
 }
 
 // Only material created by this invocation is reusable. A manifest or digest
@@ -189,10 +220,14 @@ export async function verifyClosure(root, product, assets = []) {
 const issued = new WeakMap()
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8' }).trim()
 let pnpmVersion
-function fingerprint(product, inputs) {
+function fingerprint(product, inputs, nativeInputs) {
   const { manifest } = target(product)
   const header = process.report.getReport().header
   return Object.freeze({
+    launcher: nativeInputs.length ? {
+      source: sha(json(nativeInputs.map(path => [path, digest(path)]))),
+      compiler: digest(nativeCompiler), version: run(nativeCompiler, ['-dumpfullversion']),
+    } : null,
     product, source: sha(json([...inputs, manifest].map(path => [path, digest(path)]))),
     commit: run('git', ['rev-parse', 'HEAD']),
     yaml: digest(yamlManifest), lock: digest('pnpm-lock.yaml'), workspace: digest('pnpm-workspace.yaml'),
@@ -205,6 +240,39 @@ function fingerprint(product, inputs) {
   })
 }
 
+function assertLinuxBundlePlatform() {
+  assert(process.platform === 'linux' && process.arch === 'x64',
+    'unsupported Linux bundle platform: expected linux x64, got ' + process.platform + '/' + process.arch)
+}
+
+function compileLinuxBundle(output, scratch) {
+  assertLinuxBundlePlatform()
+  const sources = nativeSources.map(source => resolve(source))
+  for (const source of sources) {
+    assert.equal(realpathSync(source), source, 'indirect native source ' + relative('.', source))
+  }
+  execFileSync(nativeCompiler, [
+    '-static', '-std=gnu11', '-Os', '-Wall', '-Wextra', '-Werror',
+    '-Wl,--build-id=none', '-s', ...sources, '-o', output, '-lutil',
+  ], {
+    cwd: resolve('.'),
+    env: { PATH: '/usr/bin:/bin', LANG: 'C', LC_ALL: 'C', HOME: scratch, TMPDIR: scratch },
+    encoding: 'utf8',
+  })
+}
+
+function linuxBundleBinding(nativeDigest) {
+  assert.match(nativeDigest, /^[0-9a-f]{64}$/)
+  return `const ${linuxBundleSymbol} = Object.freeze({ helper: new URL('./dsh-tool-guard', import.meta.url), ` +
+    `sha256: ${JSON.stringify(nativeDigest)}, resolveRg: async () => ` +
+    `(await import('${searchPeer}')).resolveRgPath() })\n`
+}
+
+function addOptionalHostPeer(manifest, id) {
+  manifest.peerDependencies = { ...manifest.peerDependencies, [id]: hostPeerVersion }
+  manifest.peerDependenciesMeta = { ...manifest.peerDependenciesMeta, [id]: { optional: true } }
+}
+
 async function compile(product, root) {
   const { entry, manifest: path } = target(product)
   const { scripts, packageManager, devDependencies, ...manifest } = JSON.parse(await readFile(path, 'utf8'))
@@ -212,7 +280,7 @@ async function compile(product, root) {
   const bundle = await rolldown({
     input: entry, platform: 'node',
     resolve: { alias: { yaml: yamlEntry } },
-    external: [homePeer, ...Object.keys(manifest.peerDependencies ?? {})],
+    external: [homePeer, searchPeer, ...Object.keys(manifest.peerDependencies ?? {})],
     onLog(level, message, log) {
       if (level === 'warn') throw Error(message.message)
       log(level, message)
@@ -223,18 +291,27 @@ async function compile(product, root) {
     assert.equal(output.length, 1, 'unexpected split entry or asset')
     const chunk = output[0]
     assert.equal(chunk.type, 'chunk')
-    const inputs = chunk.moduleIds.map(file => relative('.', file)).sort()
+    const inputs = chunk.moduleIds.map(file => relative('.', file))
+    const native = chunk.code.includes(linuxBundleSymbol)
+    if (native) assert(inputs.includes(serviceInput), 'unknown native consumer')
+    inputs.sort()
     if (inputs.some(file => file.startsWith(yamlRoot))) {
       assert.equal(devDependencies?.yaml, yaml.version, 'undeclared yaml version')
     }
-    if (product === 'guard' && dependencies('dist/index.mjs', chunk.code).some(({ id }) => id === homePeer)) {
-      manifest.peerDependencies = { ...manifest.peerDependencies, [homePeer]: '0.3.0-rc.1' }
-      // Provided by the running host. Installing an additional copy would break host identity.
-      manifest.peerDependenciesMeta = { ...manifest.peerDependenciesMeta, [homePeer]: { optional: true } }
-    }
     verifyInputs(product, inputs)
-    await mkdir(join(root, 'dist'), { recursive: true })
     const client = clientFor(product)
+    await mkdir(join(root, 'dist'), { recursive: true })
+    let nativeDigest
+    if (native) {
+      const helper = join(root, nativeAsset)
+      compileLinuxBundle(helper, dirname(root))
+      await chmod(helper, 0o500)
+      nativeDigest = digest(helper)
+    }
+    const code = native ? linuxBundleBinding(nativeDigest) + chunk.code : chunk.code
+    const refs = dependencies('dist/index.mjs', code)
+    if (product === 'guard' && refs.some(({ id }) => id === homePeer)) addOptionalHostPeer(manifest, homePeer)
+    if (refs.some(({ id }) => id === searchPeer)) addOptionalHostPeer(manifest, searchPeer)
     if (client !== null) {
       manifest.dsh.client = clientOptions
       manifest.exports['./client'] = './dist/client.js'
@@ -242,9 +319,12 @@ async function compile(product, root) {
     }
     const rows = [{ insert: [{ id: manifest.name, name: manifest.name }] }]
     await writeFile(join(root, 'package.json'), json(manifest))
-    await writeFile(join(root, 'dist/index.mjs'), chunk.code)
+    await writeFile(join(root, 'dist/index.mjs'), code)
     await writeFile(join(root, 'dist/cordis.patch.yml'), json(rows))
-    return Object.freeze(inputs)
+    return Object.freeze({
+      inputs: Object.freeze(inputs),
+      assets: Object.freeze(native ? [nativeAsset] : []),
+    })
   } finally {
     await bundle.close()
   }
@@ -255,17 +335,26 @@ export async function buildProduct(product, parent, { signal } = {}) {
   const { name } = target(product)
   const dir = await mkdtemp(join(resolve(parent), product + '-'))
   const root = join(dir, 'package')
-  const inputs = await compile(product, root)
-  const hashes = await verifyClosure(root, product)
-  const environment = fingerprint(product, inputs)
+  const { inputs, assets } = await compile(product, root)
+  const verified = await inspectClosure(root, product, assets)
+  // Keep the shared C launcher separate from the product JS module graph.
+  const nativeInputs = assets.includes(nativeAsset) ? nativeSources : Object.freeze([])
+  const environment = fingerprint(product, inputs, nativeInputs)
   const archive = join(dir, name + '.tgz')
   signal?.throwIfAborted()
   execFileSync('tar', ['--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner',
     '--mode=u+rwX,go+rX,go-w', '-czf', archive, '-C', dir, 'package'], { env: { PATH: process.env.PATH, LC_ALL: 'C' } })
-  for (const file of [archive, ...[...hashes.keys()].map(file => join(root, file))]) await chmod(file, 0o400)
+  await chmod(archive, 0o400)
+  for (const file of verified.keys()) await chmod(join(root, file), file === nativeAsset ? 0o500 : 0o400)
   for (const folder of [join(root, 'dist'), root, dir]) await chmod(folder, 0o500)
   signal?.throwIfAborted()
-  const result = Object.freeze({ root, archive, inputs, environment, product, hash: digest(archive) })
+  const hashes = await tree(root)
+  assert.equal(hashes.size, verified.size, 'sealed build file count changed')
+  for (const [file, info] of verified) {
+    const sealed = hashes.get(file)
+    assert(sealed && sealed.hash === info.hash && sealed.executable === info.executable, 'sealed build changed ' + file)
+  }
+  const result = Object.freeze({ root, archive, inputs, nativeInputs, environment, product, hash: digest(archive) })
   issued.set(result, hashes)
   return result
 }
@@ -275,22 +364,32 @@ export async function copyBuild(build, parent, { signal, product = build.product
   const original = issued.get(build)
   assert(original, 'unknown build source')
   assert.equal(product, build.product, 'wrong product')
-  const current = fingerprint(product, build.inputs)
+  const current = fingerprint(product, build.inputs, build.nativeInputs)
   assert.deepEqual(build.environment, current, 'changed build environment')
   if (environment) assert.deepEqual(environment, current, 'different requested environment')
   assert.equal(digest(build.archive), build.hash, 'archive digest mismatch')
   assert.deepEqual(await tree(build.root), original, 'build digest mismatch')
   const dir = await mkdtemp(join(resolve(parent), 'copy-'))
-  for (const [file, hash] of original) {
+  for (const [file, info] of original) {
     signal?.throwIfAborted()
     const bytes = await readFile(join(build.root, file), { signal })
-    assert.equal(sha(bytes), hash, 'copy digest mismatch ' + file)
+    assert.equal(sha(bytes), info.hash, 'copy digest mismatch ' + file)
     const name = join(dir, file)
     await mkdir(dirname(name), { recursive: true })
-    await writeFile(name, bytes, { flag: 'wx', signal })
+    await writeFile(name, bytes, {
+      flag: 'wx', signal, ...(info.executable ? { mode: 0o500 } : {}),
+    })
+    if (info.executable) await chmod(name, 0o500)
   }
-  assert.deepEqual(await verifyClosure(dir, product), original, 'private copy digest mismatch')
+  const assets = original.has(nativeAsset) ? [nativeAsset] : []
   signal?.throwIfAborted()
+  const copied = await inspectClosure(dir, product, assets)
+  assert.equal(copied.size, original.size, 'private copy digest mismatch')
+  for (const [file, info] of original) {
+    const actual = copied.get(file)
+    assert(actual && actual.hash === info.hash && actual.executable === info.executable,
+      'private copy digest mismatch ' + file)
+  }
   return dir
 }
 
@@ -303,8 +402,9 @@ export async function verifyGitPackage(build) {
   assert.deepEqual(names.sort(), [...approved.keys()].filter(k => k.startsWith('dist/')).sort(),
     'unpublished or extra root dist files')
   for (const file of names) {
-    assert.match(run('git', ['ls-tree', 'HEAD', '--', file]), /^100644 blob /)
-    assert.equal(sha(execFileSync('git', ['show', 'HEAD:' + file], { maxBuffer: 32 << 20 })), approved.get(file),
+    assert.match(run('git', ['ls-tree', 'HEAD', '--', file]),
+      file === nativeAsset ? /^100755 blob / : /^100644 blob /)
+    assert.equal(sha(execFileSync('git', ['show', 'HEAD:' + file], { maxBuffer: 32 << 20 })), approved.get(file).hash,
       'unpublished change in ' + file)
   }
   assert.equal(run('git', ['show', 'HEAD:package.json']), readFileSync('package.json', 'utf8').trim())
@@ -319,7 +419,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   for (const product of Object.keys(targets)) {
     const built = await buildProduct(product, parent)
     if (release && product === 'team') await verifyGitPackage(built)
-    const { archive, hash, inputs } = built
-    console.log(JSON.stringify({ product, archive: relative('.', archive), hash, inputs }))
+    const { archive, hash, inputs, nativeInputs } = built
+    console.log(JSON.stringify({ product, archive: relative('.', archive), hash, inputs, nativeInputs }))
   }
 }
