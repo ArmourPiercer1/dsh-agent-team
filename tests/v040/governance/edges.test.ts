@@ -174,12 +174,15 @@ test('permissions reject cross-team, reserved, and spoofed actor scopes', async 
 test('mutation service cannot borrow another subject admission', async () => {
   const w = await world()
   const other = `permissions-${randomUUID()}`
+  const token = w.permissions.admit()
+  assert.ok(token)
   w.store.repository.transaction(tx => tx.create(other, { open: true }))
   const before = stored(w), beforeOther = w.store.repository.transaction(tx => tx.get(other))
   const result = await makeService(w, { subject: other }).change('leader', {
     expectedRevision: 1, key: KEY, action: 'read', value: { allow: [`${WS}/team/a`] },
   })
   assert.equal(result.status, 'refused')
+  assert.equal(w.permissions.isCurrent(token), true)
   assert.deepEqual(stored(w), before)
   assert.deepEqual(w.store.repository.transaction(tx => tx.get(other)), beforeOther)
   assert.equal(w.store.repository.transaction(tx => tx.get(other)?.revision), 1)
@@ -235,9 +238,13 @@ test('invalid durable and callback policy schemas fail closed without consuming 
   {
     const w = await world()
     const before = stored(w)
+    const token = w.permissions.admit()
+    assert.ok(token)
     const badBase = { ...basePolicy(w.actor), backend: 'none' } as unknown as PolicyInput
     const first = await makeService(w, { base: badBase }).change('leader', { expectedRevision: 1, key: KEY, action: 'read', value: { allow: [`${WS}/team/a`] } })
+    assert.equal(w.permissions.isCurrent(token), true)
     const second = await makeService(w, { limits: () => [] as unknown as Limits }).change('leader', { expectedRevision: 1, key: KEY, action: 'read', value: { allow: [`${WS}/team/b`] } })
+    assert.equal(w.permissions.isCurrent(token), true)
     assert.equal(first.status, 'refused')
     assert.equal(second.status, 'refused')
     assert.equal(revision(w), 1)
