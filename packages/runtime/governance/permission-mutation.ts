@@ -1,1610 +1,832 @@
-/**
- * Alpha.3 PR3 — the PERMISSION MUTATION kernel: the unified PermissionMutation
- * model, the canonical §6 MutationEnvelope model, the resource-matcher grammar,
- * and the pure planning step that turns (current authority snapshot, one
- * mutation) into (next FULL snapshot | no-change | typed refusal).
- *
- * This module is the PURE HALF of the permission path of the ONE governance
- * mutation authority — `GovernanceMutationService.mutatePermission`
- * (`./service.ts`) runs authenticate → validate → serialize/CAS → commit →
- * provenance around these pure functions. There is NO second mutation
- * authority and NO second durable write path (ADR §1; coordinator D1: the
- * existing class is EXTENDED, never forked).
- *
- * ---------------------------------------------------------------------------
- * D2 — the two envelope concepts, kept ONE per concept (coordinator ruling)
- * ---------------------------------------------------------------------------
- *
- * The pre-existing `MutationEnvelope` in
- * `packages/domain/blueprint/src/types.ts:284-295` (interface at :270; the
- * op-token `allow, deny` sets; its runtime-recognition comment at :37-45) is
- * the OPERATION-TOKEN CAPABILITY concept: a set-intersection over
- * mutation operation tokens (`packages/runtime/admission/envelope.ts:108-111`
- * — teamEnvelope ∩ template entry, further narrowed by the instance
- * autonomy-overlay) feeding the exec-token dual gate. It is NOT the ADR §6
- * per-rule envelope and this PR does not touch it — no rename, no mass
- * migration, no read of it from this module.
- *
- * Alpha.3 gets ONE canonical permission-change envelope model — this module's
- * {@link PermissionMutationEnvelope} — shaped exactly per design §4:
- *
- *     PermissionEnvelopeRule { operationClass, matcher, maximumEffect }
- *
- * ("Avoid operation-specific nested schemas", design §4). There is at most one
- * documented boundary between the two concepts and this implementation needs
- * ZERO of them: the permission plane never consults the token-capability
- * envelope, and the capability plane never consults this envelope. One
- * concept, one source of truth, no transformation.
- *
- * ---------------------------------------------------------------------------
- * The carrier grammar (PR2 left it here explicitly)
- * ---------------------------------------------------------------------------
- *
- * PR1's overlay row carries each rule's resource as an OPAQUE string (storage
- * `schema/permission-overlay.ts` — parseState: "Exact / subtree /
- * exec-fingerprint MATCHING is PR3 (design §4/§5) — the overlay row only
- * carries the string"), and PR2's assembler documented the same: "the overlay
- * rule CARRIER's resource grammar (exact / subtree / exec fingerprint, design
- * §4/§5) is PR3's `GovernanceMutationService`"
- * (`effective-policy/permission-assembler.ts:96-101`). This module owns that
- * grammar:
- *
- *     exact:<canonicalKey>        filesystem class, one canonical identity
- *     subtree:<canonicalRootKey>  filesystem class, a rooted subtree
- *     fingerprint:<canonicalFp>   exec class, ONE canonical operation impact
- *
- * - the prefix is taken at the FIRST colon, so a key that itself contains
- *   colons (or even a leading `exact:`) round-trips losslessly;
- * - canonical identities stay OPAQUE (the A2 contract,
- *   `operation-permission/types.ts` CanonicalResource.key: "never parsed,
- *   never compared for case") — this module only compares and renders them;
- * - EXEC is EXACT-canonical-fingerprint ONLY (design §5: "Filesystem/resource:
- *   exact, subtree. Exec: exact canonical fingerprint only. No: subtree; any"
- *   — and Final Acceptance 7: "Exec permissions remain exact"). A
- *   shell-class operation (`bash` / `pwsh`, the closed shell class of
- *   `operation-permission/types.ts:82-101`) pairs ONLY with `fingerprint`;
- *   a file-class operation (`read`/`read_image`/`write`/`edit`/`lsp`,
- *   `operation-permission/types.ts:56-68`) pairs ONLY with `exact`/`subtree`.
- *   Mispairings are a typed refusal, never a silently inert rule.
- *
- * `any` does not exist in this grammar: neither class gets a wildcard matcher
- * (design §5 forbids it for exec; for the filesystem it would out-author the
- * §6 "limits: 1. resource matcher; 2. maximum effect" ceiling idea, and the
- * A2 static schema keeps its own `any` rules — a DIFFERENT concept on a
- * different plane, untouched here).
- *
- * ---------------------------------------------------------------------------
- * The §6/§7 semantics this kernel computes (design v2 — EFFECTIVE, not verbal)
- * ---------------------------------------------------------------------------
- *
- * - the ladder: `deny < ask < allow` on the expansion axis (ADR §6);
- * - EXPANSION is a property of the EFFECTIVE decision, not of the mutation
- *   verb or of a stored pair: a mutation expands iff, comparing the FULL
- *   latest-vs-planned rule sets through the merged assembler's layer semantics
- *   (overlay > template > blueprint; within one layer the MOST RESTRICTIVE
- *   matching rule answers; no match falls through to the lowest declared
- *   fallback; declared-none fails closed to `deny`) the effect RISES in any
- *   cell of the affected CLOSED REGION PARTITION. So (external P1 batch,
- *   reproduced in `test/a3p3-revoke-reveal-semantics.test.ts`): a `revoke`
- *   that reveals a remaining overlay / template / fallback ALLOW is an
- *   expansion (deny->ask/deny->allow/ask->allow VERBATIM, ladder-strict),
- *   and a NEW exact rule under a covering subtree allow that only
- *   TIGHTENS that resource is NOT an expansion;
- * - TIGHTENING / identity (rank down or equal per cell) needs NO expansion
- *   authority (ADR §6, pinned by test in both directions per coordinator D1);
- * - coverage of a rise: an envelope rule must name an EQUAL operationClass
- *   token (no wildcards), FULLY cover the mutation matcher (width-conservative
- *   — a narrower-than-rises envelope refuses, pinned), and carry
- *   `maximumEffect` at least the RISEN effective effect; ALL-OR-NOTHING over
- *   the batch. Matcher coverage: fingerprint covers only the IDENTICAL
- *   fingerprint (exact only, design §5); exact covers only the identical
- *   exact; a subtree root covers identities the INJECTED containment
- *   predicate places under it (canonical keys are opaque — the same reason
- *   the frozen Alpha.2 matcher refuses `startsWith`,
- *   `operation-permission/permission-resolver.ts:64-70`; WHOLE-MATCHER
- *   containment is the ONLY relation this algebra uses — the A2
- *   `containsOperation` is a point judgement owned by the live resolver and
- *   never appears here). With no predicate injected, subtree questions FAIL
- *   CLOSED ({@link CoverageVerdict.undeterminable});
- * - unknown lower facts NEVER masquerade as `deny`: where a region's
- *   effective verdict depends on lower layers the service was not given
- *   (outside the four snapshot-provable cases of
- *   {@link authorizeLeaderPermissionMutation}, each quantified over every
- *   fallback hypothesis), the mutation refuses
- *   EFFECT_CONTEXT_UNAVAILABLE — an unknown prior is never labeled
- *   expansion OR tightening. `{ layers: [] }` (declared-none, known deny
- *   fallback) is a DISTINCT, decidable case;
- * - Human mutation may exceed the envelope and records Human provenance
- *   (ADR §7) — the actor decides WHETHER the envelope applies, never anything
- *   else: provenance stays audit data (ADR §2; ADR §7 "does NOT create
- *   permanent resolver priority" is structural because generations, not
- *   actors, select the authority — PR2's assembler reads the highest
- *   generation and never interprets `actor`).
- *
- * Pure module: no I/O, no `node:` builtins, no storage import (the PR1
- * vocabulary is type-only, the PR2 discipline), no clock (the service stamps
- * the timestamp through its injected `now`).
- *
- * @module @dsh-agent-team/runtime/governance/permission-mutation
- */
-
-import { deepFreeze, toRemoteSafeDetail } from '../../contracts/src/index.js'
-// LEAF import on purpose (the PR2 load-order lesson,
-// test/a3p2-effective-policy-lane-import.test.ts): the operation-permission
-// BARREL reaches the canonicalizer and back into the admission surface; its
-// types module imports NOTHING. The governance lane is imported by
-// src/plugin/root.ts, so only the leaf edge is safe here.
-import {
-  FILE_PERMISSION_TOOL_VALUES,
-  SHELL_PERMISSION_TOOL_VALUES,
-} from '../operation-permission/types.js'
-// A4-PR1 (ADR A3-9/A2-3): the authority grammar and the effect lattice moved to
-// `packages/domain/authority-envelope`, and this module is now a CONSUMER of
-// them. The import is safe in a way most lane imports are not: that module is a
-// LEAF (it imports nothing), so it cannot participate in the initialization
-// cycle this file's header warns about, and it is not a barrel edge.
-import {
-  AUTHORITY_EFFECT_PRECEDENCE,
-  AUTHORITY_MATCHER_KINDS,
-  matcherCovers as sharedMatcherCovers,
-} from '../../domain/authority-envelope/src/index.js'
+import { compilePaths, compilePolicy, matchPath } from '@dsh-agent-team/policy'
 import type {
-  AuthorityEnvelope as AuthorityEnvelopeDocument,
-  AuthorityEnvelopeRule as AuthorityEnvelopeRuleDocument,
-  AuthorityResourceMatcher as AuthorityResourceMatcherDocument,
-  CoverageVerdict as CoverageVerdictDocument,
-  SubtreeContains as SubtreeContainsDocument,
-} from '../../domain/authority-envelope/src/index.js'
-import type { PermissionOverlayEffect } from '../permission-governance/types.js'
-import type { PermissionOverlayRule, PermissionOverlaySnapshot } from '../permission-governance/types.js'
+  Action, Capability, CompiledPathRule, PathRule, PolicyInput, Rules, Snapshot, ToolKey, Verdict,
+} from '@dsh-agent-team/policy'
+import type {
+  Admission, PermissionRepository, PermissionTransaction, ReplaceInput, RevocationResult, createPermissions,
+} from '../src/application/permissions.ts'
 
-// ---------------------------------------------------------------------------
-// The closed error surface (fail closed: refusals are typed, never silent)
-// ---------------------------------------------------------------------------
+const ACTIONS = ['read', 'write', 'execute', 'web'] as const
+const PATH_LANES = ['allow', 'ask', 'deny'] as const
+const PATH_FIELDS = ['allow', 'ask', 'deny', 'default'] as const
+const KEY_FIELDS = ['source', 'owner', 'name'] as const
+const RANK: Readonly<Record<Verdict, number>> = Object.freeze({ deny: 0, ask: 1, allow: 2 })
 
-/** The closed error-code vocabulary of the permission-mutation kernel. */
-export const PERMISSION_MUTATION_ERROR_CODES = Object.freeze({
-  /** The mutation input is malformed (identity, kind, rule grammar). */
-  MALFORMED_MUTATION: 'PERMISSION_MUTATION_MALFORMED',
-  /** The envelope document is malformed (shape, class/matcher mispair). */
-  MALFORMED_ENVELOPE: 'PERMISSION_ENVELOPE_MALFORMED',
-  /** The authority kind may not act on the permission lane (member/others). */
-  UNAUTHORIZED_ACTOR: 'PERMISSION_MUTATION_UNAUTHORIZED_ACTOR',
-  /** A Leader expansion no envelope rule covers (ADR §6) — zero write.
-   *  PRODUCER-LESS SINCE A4-PR7 §7.5: the aggregate that issued it
-   *  (`leaderEnvelopeCoverage`) is deleted, and surviving refusals ride
-   *  `AUTHORITY_CEILING_INSUFFICIENT` / `EFFECT_CONTEXT_UNAVAILABLE`. The
-   *  code STAYS a member of this closed surface because the frozen wire
-   *  vocabulary still lists it (`packages/remote/src/handlers/dispatch.ts`)
-   *  — a retired producer is not a retired protocol member. */
-  EXPANSION_OUTSIDE_ENVELOPE: 'PERMISSION_ENVELOPE_EXPANSION_DENIED',
-  /** The effective before/after of a region depends on lower-layer facts the
-   *  service was not given (`staticLayers` not injected) and the outcome is
-   *  NOT provably independent of those facts — refuse, never let an unknown
-   *  fallback masquerade as `deny` (an unknown prior must never be labeled
-   *  expansion OR tightening) — zero write. */
-  EFFECT_CONTEXT_UNAVAILABLE: 'PERMISSION_EFFECT_CONTEXT_UNAVAILABLE',
-  /** The expectedGeneration CAS moved (plan PR3 "CAS conflict") — zero write. */
-  GENERATION_CONFLICT: 'PERMISSION_OVERLAY_GENERATION_CONFLICT',
-  /** The lane dependencies were not injected — the capability stays dormant. */
-  NOT_CONFIGURED: 'PERMISSION_MUTATION_NOT_CONFIGURED',
-  /**
-   * A4-PR2 (v3 only): a DECIDED rise whose risen effect the actor's AUTHORITY
-   * CEILING decided below, on one of the two planes. ADDITIVE code — it never
-   * reuses `EXPANSION_OUTSIDE_ENVELOPE`, because "the Leader envelope does not
-   * cover this" (Alpha.3, a document the Leader owns) and "your authority position
-   * cannot reach this effect" (Alpha.4, a document the Team owns OVER the Leader)
-   * are different facts with different remedies; a caller that conflates them tells
-   * the operator to edit the wrong document. Until PR5 lands escalation this is a
-   * terminal refusal, not a pending item.
-   */
-  AUTHORITY_CEILING_INSUFFICIENT: 'PERMISSION_AUTHORITY_CEILING_INSUFFICIENT',
-} as const)
+export type Mutation = Readonly<{
+  current: Rules
+  target: Rules
+  capability: Capability
+  actor: 'leader' | 'user'
+  hard: Rules | null
+  envelope: Rules | null
+}>
 
-/** One kernel error code. */
-export type PermissionMutationErrorCode =
-  (typeof PERMISSION_MUTATION_ERROR_CODES)[keyof typeof PERMISSION_MUTATION_ERROR_CODES]
+export type MutationErrorCode =
+  | 'INVALID_MUTATION'
+  | 'INVALID_RULES'
+  | 'CEILING_UNAVAILABLE'
+  | 'CEILING_INVALID'
+  | 'EXPANSION_DENIED'
 
-/** Every kernel error code value, for membership checks. */
-export const PERMISSION_MUTATION_ERROR_CODE_VALUES: readonly string[] = Object.freeze(
-  Object.values(PERMISSION_MUTATION_ERROR_CODES),
-)
+export type MutationVerdict =
+  | Readonly<{ ok: true }>
+  | Readonly<{ ok: false; code: MutationErrorCode; reason: string }>
 
-/** A typed permission-mutation refusal. Branch on `code` + `details.problem`,
- *  never on the message text. A refusal performs NO write. */
-export class PermissionMutationError extends Error {
-  /** The closed error code. */
-  readonly code: PermissionMutationErrorCode
-  /** Lossless context (never a live caller object). */
-  readonly details: Readonly<Record<string, unknown>>
+type NormalizedRules = Readonly<{
+  read?: CompiledPathRule
+  write?: CompiledPathRule
+  execute?: Verdict
+  web?: Verdict
+}>
 
-  constructor(code: PermissionMutationErrorCode, message: string, details: Record<string, unknown> = {}) {
-    super(message)
-    this.name = 'PermissionMutationError'
+type CeilingLayer = Readonly<{ name: 'hard' | 'mutation envelope'; rules: NormalizedRules }>
+
+type OwnField =
+  | Readonly<{ state: 'absent' }>
+  | Readonly<{ state: 'invalid' }>
+  | Readonly<{ state: 'data'; value: unknown }>
+
+type CeilingField = Readonly<{ present: boolean; value: unknown }>
+
+type PathRuleDraft = {
+  allow?: string[]
+  ask?: string[]
+  deny?: string[]
+  default?: 'ask' | 'deny'
+}
+
+class MutationFailure extends Error {
+  readonly code: MutationErrorCode
+
+  constructor(code: MutationErrorCode, reason: string) {
+    super(reason)
+    this.name = 'MutationFailure'
     this.code = code
-    this.details = deepFreeze({ ...details })
   }
 }
 
-/** Is `error` a {@link PermissionMutationError}? */
-export function isPermissionMutationError(error: unknown): error is PermissionMutationError {
-  return error instanceof PermissionMutationError
+function stop(code: MutationErrorCode, reason: string): never {
+  throw new MutationFailure(code, reason)
 }
 
-function refuse(
-  code: PermissionMutationErrorCode,
-  problem: string,
-  message: string,
-  details: Record<string, unknown> = {},
-): never {
-  throw new PermissionMutationError(code, `${message} (problem: ${problem})`, {
-    problem,
-    ...(toRemoteSafeDetail(details) as Record<string, unknown>),
-  })
+function errorText(error: unknown): string {
+  return error instanceof Error && error.message.length > 0 ? error.message : 'invalid mutation data'
 }
 
-// ---------------------------------------------------------------------------
-// The §6 ladder and the direction classification (pinned in both directions)
-// ---------------------------------------------------------------------------
-
-/**
- * The expansion ladder (ADR §6): on the expansion axis `deny < ask < allow`.
- * An effect change is an EXPANSION iff the rank goes UP, a TIGHTENING iff it
- * goes DOWN, IDENTITY otherwise.
- */
-// ALIAS, not a copy (ADR A1-18). `a3p3-governance-lane-hygiene.test.ts:77` pins
-// this name and the domain object by `toBe` — OBJECT IDENTITY — so the two
-// ladders cannot drift into two tables that merely agree today. The `satisfies
-// Record<PermissionOverlayEffect, number>` check that used to live here travels
-// with the declaration into `domain`, where the vocabulary is re-declared and
-// structurally pinned to the storage owner's type by
-// `a4p1-authority-envelope.test.ts` (both directions).
-export const PERMISSION_EFFECT_PRECEDENCE = AUTHORITY_EFFECT_PRECEDENCE
-
-/** One §6 direction. */
-export type PermissionEffectDirection = 'expansion' | 'tightening' | 'identity'
-
-/** Classify one effect change on the §6 ladder. */
-export function permissionEffectDirection(
-  from: PermissionOverlayEffect,
-  to: PermissionOverlayEffect,
-): PermissionEffectDirection {
-  const a = PERMISSION_EFFECT_PRECEDENCE[from]
-  const b = PERMISSION_EFFECT_PRECEDENCE[to]
-  if (b > a) return 'expansion'
-  if (b < a) return 'tightening'
-  return 'identity'
+function isAction(value: unknown): value is Action {
+  return value === 'read' || value === 'write' || value === 'execute' || value === 'web'
 }
 
-// ---------------------------------------------------------------------------
-// Operation classes (the A2 closed vocabulary, taken from the LEAF)
-// ---------------------------------------------------------------------------
-
-/** The closed operation classes of this grammar (design §4 `operationClass`). */
-export type PermissionOperationClass = 'fs' | 'exec'
-
-/**
- * Classify one operation-class token against the closed A2 vocabulary
- * (`operation-permission/types.ts`: the five file tools + the shell class).
- * `unknown` tokens are REJECTED by the validators — a rule naming a tool the
- * permission plane does not know is malformed here (fail-closed), not a
- * silently inert row (contrast: the frozen A2 matcher is total over ANY
- * rule text it is handed; this grammar is the AUTHORITY's write-time gate,
- * where a typo'd operation class must be refused, not stored).
- */
-export function classifyPermissionOperationClass(token: string): PermissionOperationClass | 'unknown' {
-  if ((SHELL_PERMISSION_TOOL_VALUES as readonly string[]).includes(token)) return 'exec'
-  if ((FILE_PERMISSION_TOOL_VALUES as readonly string[]).includes(token)) return 'fs'
-  return 'unknown'
+function isPathField(value: string): boolean {
+  return value === 'allow' || value === 'ask' || value === 'deny' || value === 'default'
 }
 
-// ---------------------------------------------------------------------------
-// The resource matcher (design §4/§5) and the carrier grammar
-// ---------------------------------------------------------------------------
-
-/** The closed matcher kinds (design §5; `any` deliberately absent). */
-export const PERMISSION_RESOURCE_MATCHER_KINDS = AUTHORITY_MATCHER_KINDS
-
-/**
- * One canonical resource matcher over OPAQUE canonical identities — the
- * RUNTIME shape, and now an ALIAS of the domain's `AuthorityResourceMatcher`
- * rather than a second declaration of it (ADR A3-9; the alias survives until
- * PR7 deletes it, A1-18, so no caller in PR2-PR6 has to be renamed).
- *
- * It is NOT the document shape. `{ kind, path }` / `{ kind, fingerprint }` is
- * the DECLARED AST (`AuthorityEnvelopeAstMatcher`), and the collapse into
- * `resource` happens exactly once, in `src/plugin/permission-plane.ts`
- * (`buildAuthorityEnvelope`) — never here, never in `domain` (ADR A2-3).
- */
-export type PermissionResourceMatcher = AuthorityResourceMatcherDocument
-
-/** The prefix that renders one matcher kind into the carrier text. */
-const MATCHER_PREFIX: Readonly<Record<PermissionResourceMatcher['kind'], string>> = Object.freeze({
-  exact: 'exact:',
-  subtree: 'subtree:',
-  fingerprint: 'fingerprint:',
-})
-
-/** The carrier identity bound: the PR1 row accepts resources up to 1024
- *  characters (storage schema parseWorkspaceField); a rendered matcher must
- *  fit BEFORE the durable gate is ever reached, so the refusal is typed. */
-const MAX_CARRIER_RESOURCE_LENGTH = 1024
-
-/** Render one matcher into the deterministic carrier text of the overlay row
- *  (prefix at the FIRST colon; round-trips through
- *  {@link parsePermissionResourceText}). */
-export function renderPermissionResourceText(matcher: PermissionResourceMatcher): string {
-  return `${MATCHER_PREFIX[matcher.kind]}${matcher.resource}`
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
 }
 
-/** Parse carrier text back into a matcher (structure only — the class pairing
- *  is checked where the operationClass is known). `undefined` when the text
- *  carries no valid prefix (a foreign grammar string). */
-export function parsePermissionResourceText(
-  text: string,
-): PermissionResourceMatcher | undefined {
-  for (const kind of PERMISSION_RESOURCE_MATCHER_KINDS) {
-    const prefix = MATCHER_PREFIX[kind]
-    if (text.startsWith(prefix)) {
-      return { kind, resource: text.slice(prefix.length) }
+function readOwnField(target: object, key: string): OwnField {
+  const descriptor = Object.getOwnPropertyDescriptor(target, key)
+  if (descriptor === undefined) return { state: 'absent' }
+  if (!descriptor.enumerable || !('value' in descriptor)) return { state: 'invalid' }
+  return { state: 'data', value: descriptor.value }
+}
+
+function requiredOwnData(target: object, key: string, label: string, code: MutationErrorCode): unknown {
+  const field = readOwnField(target, key)
+  if (field.state === 'invalid') stop(code, `${label}.${key} must be enumerable data`)
+  if (field.state === 'absent') stop(code, `${label}.${key} is required`)
+  return field.value
+}
+
+function readCeiling(change: object, key: 'hard' | 'envelope', label: string): CeilingField {
+  const field = readOwnField(change, key)
+  if (field.state === 'invalid') stop('CEILING_INVALID', `${label} must be enumerable data`)
+  if (field.state === 'absent' || field.value === null || field.value === undefined) {
+    return { present: false, value: null }
+  }
+  return { present: true, value: field.value }
+}
+
+function dataArray(value: unknown, label: string, code: MutationErrorCode): unknown[] {
+  if (!Array.isArray(value)) stop(code, `${label} must be an array`)
+  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, 'length')
+  if (lengthDescriptor === undefined || !('value' in lengthDescriptor)) {
+    stop(code, `${label} must be an array`)
+  }
+  const length: unknown = lengthDescriptor.value
+  if (typeof length !== 'number' || !Number.isSafeInteger(length) || length < 0) {
+    stop(code, `${label} must be an array`)
+  }
+  if (Reflect.ownKeys(value).length !== length + 1) {
+    stop(code, `${label} must be a dense data array`)
+  }
+  const entries: unknown[] = []
+  for (let index = 0; index < length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index))
+    if (descriptor === undefined || !descriptor.enumerable || !('value' in descriptor)) {
+      stop(code, `${label}[${index}] must be enumerable data`)
     }
+    entries.push(descriptor.value)
   }
-  return undefined
+  return entries
 }
 
-/** Validate + copy one matcher against the operation-class pairing rules
- *  (design §5). Throws MALFORMED_MUTATION / MALFORMED_ENVELOPE by context. */
-function validateMatcher(
+function declaredEffects(raw: unknown): readonly Action[] {
+  if (!isPlainRecord(raw)) stop('INVALID_MUTATION', 'capability must be a plain object')
+  const effectsValue = requiredOwnData(raw, 'effects', 'capability', 'INVALID_MUTATION')
+  const effects = dataArray(effectsValue, 'capability.effects', 'INVALID_MUTATION')
+  if (effects.length === 0) {
+    stop('INVALID_MUTATION', 'capability.effects must be a non-empty array')
+  }
+  const seen = new Set<Action>()
+  for (const effect of effects) {
+    if (!isAction(effect)) {
+      stop('INVALID_MUTATION', 'capability declares an unsupported effect')
+    }
+    if (seen.has(effect)) stop('INVALID_MUTATION', `capability repeats effect ${effect}`)
+    seen.add(effect)
+  }
+  return ACTIONS.filter(action => seen.has(action))
+}
+
+function compiledPathRule(value: unknown, label: string, code: MutationErrorCode): CompiledPathRule {
+  if (!isPlainRecord(value)) stop(code, `${label} must be a path rule object`)
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== 'string') stop(code, `${label} contains a non-string key`)
+    if (!isPathField(key)) stop(code, `${label}.${key} is not allowed`)
+  }
+  const draft: PathRuleDraft = {}
+  for (const lane of PATH_LANES) {
+    const field = readOwnField(value, lane)
+    if (field.state === 'invalid') stop(code, `${label}.${lane} must be enumerable data`)
+    if (field.state === 'absent' || field.value === undefined) continue
+    const entries = dataArray(field.value, `${label}.${lane}`, code)
+    const paths: string[] = []
+    for (const entry of entries) {
+      if (typeof entry !== 'string' || !entry.startsWith('/')) {
+        stop(code, `${label}.${lane} paths must be canonical absolute paths`)
+      }
+      paths.push(entry)
+    }
+    draft[lane] = paths
+  }
+  const defaultField = readOwnField(value, 'default')
+  if (defaultField.state === 'invalid') stop(code, `${label}.default must be enumerable data`)
+  if (defaultField.state === 'data' && defaultField.value !== undefined) {
+    const fallback = defaultField.value
+    if (fallback !== 'ask' && fallback !== 'deny') {
+      stop(code, `${label}.default must be ask or deny`)
+    }
+    draft.default = fallback
+  }
+  try {
+    return compilePaths(draft, '/')
+  } catch (error) {
+    return stop(code, `${label} is not a valid path rule: ${errorText(error)}`)
+  }
+}
+
+function scalarVerdict(value: unknown, label: string, code: MutationErrorCode): Verdict {
+  if (value === 'allow' || value === 'ask' || value === 'deny') return value
+  return stop(code, `${label} must be allow, ask, or deny`)
+}
+
+function normalizeRules(
   raw: unknown,
-  operationClass: string,
-  opClass: PermissionOperationClass,
-  code: PermissionMutationErrorCode,
-  where: Record<string, unknown>,
-): PermissionResourceMatcher {
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    refuse(code, 'matcher-not-a-record', 'a permission resource matcher must be a record { kind, resource }', where)
+  declared: readonly Action[],
+  code: MutationErrorCode,
+  label: string,
+): NormalizedRules {
+  if (!isPlainRecord(raw)) stop(code, `${label} must be a Rules record`)
+  for (const key of Reflect.ownKeys(raw)) {
+    if (typeof key !== 'string') stop(code, `${label} contains a non-string key`)
+    if (!isAction(key)) stop(code, `${label}.${key} is not a supported rule`)
   }
-  const record = raw as Record<string, unknown>
-  const kind = record['kind']
-  const resource = record['resource']
-  if (typeof resource !== 'string' || resource.length === 0) {
-    refuse(code, 'matcher-resource-empty', 'a permission resource matcher must carry a non-empty canonical identity', where)
+  let read: CompiledPathRule | undefined
+  let write: CompiledPathRule | undefined
+  let execute: Verdict | undefined
+  let web: Verdict | undefined
+
+  for (const action of declared) {
+    const field = readOwnField(raw, action)
+    if (field.state === 'invalid') stop(code, `${label}.${action} must be enumerable data`)
+    if (field.state === 'absent' || field.value === undefined) continue
+    if (action === 'read') read = compiledPathRule(field.value, `${label}.read`, code)
+    else if (action === 'write') write = compiledPathRule(field.value, `${label}.write`, code)
+    else if (action === 'execute') execute = scalarVerdict(field.value, `${label}.execute`, code)
+    else web = scalarVerdict(field.value, `${label}.web`, code)
   }
-  if (kind !== 'exact' && kind !== 'subtree' && kind !== 'fingerprint') {
-    // This is also where `any` dies (design §5: exec "No: subtree; any" — and
-    // the fs class has no wildcard either, see the module header).
-    refuse(
-      code,
-      'matcher-kind-outside-closed-set',
-      `a permission resource matcher kind must be exact | subtree | fingerprint, got ${JSON.stringify(kind)}`,
-      where,
-    )
-  }
-  const matcherKind = kind as PermissionResourceMatcher['kind']
-  if (opClass === 'exec' && matcherKind !== 'fingerprint') {
-    refuse(
-      code,
-      'exec-matcher-must-be-fingerprint',
-      `operation class ${JSON.stringify(operationClass)} is shell-class: its matcher is EXACT canonical fingerprint ONLY (design §5: no subtree, no any)`,
-      { ...where, operationClass, matcherKind },
-    )
-  }
-  if (opClass === 'fs' && matcherKind === 'fingerprint') {
-    refuse(
-      code,
-      'fs-matcher-must-not-be-fingerprint',
-      `operation class ${JSON.stringify(operationClass)} is filesystem-class: its matcher is exact | subtree (design §5)`,
-      { ...where, operationClass, matcherKind },
-    )
-  }
-  const matcher: PermissionResourceMatcher = { kind: matcherKind, resource }
-  const rendered = renderPermissionResourceText(matcher)
-  if (rendered.length > MAX_CARRIER_RESOURCE_LENGTH) {
-    refuse(
-      code,
-      'matcher-resource-over-bound',
-      `the rendered overlay resource exceeds the ${String(MAX_CARRIER_RESOURCE_LENGTH)}-char carrier bound`,
-      { ...where, length: rendered.length },
-    )
-  }
-  for (let i = 0; i < resource.length; i += 1) {
-    const c = resource.charCodeAt(i)
-    if (c < 0x20 || c === 0x7f) {
-      refuse(code, 'matcher-resource-control-char', 'a canonical identity must not contain control characters', where)
-    }
-  }
-  return deepFreeze({ ...matcher }) as PermissionResourceMatcher
+
+  const normalized: {
+    read?: CompiledPathRule
+    write?: CompiledPathRule
+    execute?: Verdict
+    web?: Verdict
+  } = {}
+  if (read !== undefined) normalized.read = read
+  if (write !== undefined) normalized.write = write
+  if (execute !== undefined) normalized.execute = execute
+  if (web !== undefined) normalized.web = web
+  return normalized
 }
 
-// ---------------------------------------------------------------------------
-// The unified PermissionMutation model (design §3.4 / ADR §5)
-// ---------------------------------------------------------------------------
-
-/**
- * The unified mutation kinds (design §3.4: "Do not create separate systems:
- * grant_instance / update_permission / revoke_permission — they should ALL
- * become PermissionMutation → new PermissionOverlaySnapshot"). ONE shape
- * ({@link PermissionMutationRule} for every kind); the kind is the only
- * difference, and what the kind means is fixed:
- *
- * - `grant_instance` / `update_permission` UPSERT the addressed pairs to the
- *   carried effect (a pair that does not exist yet is created — the unified
- *   pair-set semantics; PR4 layers lifecycle semantics such as no-inheritance
- *   on top of this plumbing, it does not fork it);
- * - `revoke_permission` REMOVES the addressed pairs (the carried effect is
- *   the effect being taken back; removal of a standing rule can only reduce
- *   permissiveness, so it never needs expansion authority).
- */
-export const PERMISSION_MUTATION_KINDS = ['grant_instance', 'update_permission', 'revoke_permission'] as const
-
-/** One unified mutation kind. */
-export type PermissionMutationKind = (typeof PERMISSION_MUTATION_KINDS)[number]
-
-/** One addressed rule of a mutation (ONE shape for all three kinds). */
-export interface PermissionMutationRule {
-  /** The closed operation-class token (design §4 operationClass). */
-  readonly operationClass: string
-  /** The canonical resource matcher (design §4 matcher, design §5 class split). */
-  readonly matcher: PermissionResourceMatcher
-  /** The effect this mutation carries for the pair (grant/update: the new
-   *  effect; revoke: the effect standing at the pair being taken back — a
-   *  revoke whose carried effect does not match the durable one is a stale
-   *  view and refuses, exactly like the CAS). */
-  readonly effect: PermissionOverlayEffect
+function verdictAt(rule: CompiledPathRule | undefined, root: string): Verdict {
+  return rule === undefined ? 'deny' : matchPath(rule, root)
 }
 
-/** The caller-supplied (structural, unvalidated) mutation input. */
-export interface PermissionMutationInput {
-  readonly kind: PermissionMutationKind
-  readonly mutationId: string
-  readonly teamSessionId: string
-  readonly memberInstanceId: string
-  readonly reason: string
-  readonly rules: readonly PermissionMutationRule[]
-  readonly expectedGeneration?: number
+function scalarAt(rules: NormalizedRules, action: 'execute' | 'web'): Verdict {
+  return rules[action] ?? 'deny'
 }
 
-/** The validated, frozen mutation. */
-export type PermissionMutation = Readonly<PermissionMutationInput>
-
-/** Validate + freeze one mutation input (the structural half of the write
- *  gate; authority and envelope are decided by the service around it). */
-export function parsePermissionMutation(raw: PermissionMutationInput): PermissionMutation {
-  const where = { field: 'permissionMutation' }
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    refuse(PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION, 'mutation-not-a-record', 'a PermissionMutation must be a record', where)
-  }
-  const kind = raw.kind
-  if (!(PERMISSION_MUTATION_KINDS as readonly string[]).includes(String(kind))) {
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-      'kind-outside-closed-set',
-      `a PermissionMutation kind must be one of ${PERMISSION_MUTATION_KINDS.join(', ')} (design §3.4), got ${JSON.stringify(kind)}`,
-      { field: 'kind' },
-    )
-  }
-  if (typeof raw.mutationId !== 'string' || raw.mutationId.length === 0 || raw.mutationId.length > 128) {
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-      'mutation-id-invalid',
-      'mutationId must be a non-empty string of at most 128 characters (the ADR §2 provenance identity)',
-      { field: 'mutationId' },
-    )
-  }
-  for (const i of raw.mutationId) {
-    const c = i.charCodeAt(0)
-    if (c < 0x20 || c === 0x7f) {
-      refuse(PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION, 'mutation-id-control-char', 'mutationId must not contain control characters', { field: 'mutationId' })
-    }
-  }
-  // ROUND 7 (parent item 4): MISSING and OVER-BOUND are different contract
-  // violations — the old label called an absent field "over-bound".
-  if (typeof raw.reason !== 'string') {
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-      'reason-missing',
-      'reason is REQUIRED provenance (a string of at most 512 characters) — an audit-reason-free permission mutation does not exist (PR1 provenance semantics)',
-      { field: 'reason' },
-    )
-  }
-  if (raw.reason.length > 512) {
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-      'reason-over-bound',
-      'reason must be a string of at most 512 characters (the PR1 provenance bound, PERMISSION_OVERLAY_MAX_REASON_LENGTH)',
-      { field: 'reason' },
-    )
-  }
-  if (!Array.isArray(raw.rules) || raw.rules.length === 0) {
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-      'rules-non-empty-array',
-      'a PermissionMutation addresses at least one (operationClass, matcher) pair',
-      { field: 'rules' },
-    )
-  }
-  const rules: PermissionMutationRule[] = []
-  const seen = new Set<string>()
-  for (const [index, entry] of raw.rules.entries()) {
-    const ruleWhere = { field: `rules[${String(index)}]` }
-    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
-      refuse(PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION, 'rule-not-a-record', 'an addressed mutation rule must be a record', ruleWhere)
-    }
-    const operationClass = entry.operationClass
-    if (typeof operationClass !== 'string' || operationClass.length === 0 || operationClass.length > 128) {
-      refuse(
-        PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-        'operation-class-invalid',
-        'operationClass must be a non-empty token of at most 128 characters (the PR1 operation-token grammar)',
-        ruleWhere,
-      )
-    }
-    const opClass = classifyPermissionOperationClass(operationClass)
-    if (opClass === 'unknown') {
-      // The vocabulary is the TOOL-NAME set, not the runtime lane names
-      // (`fs.read` / `fs.write` are what a lane refusal says, and they are
-      // not addressable rules). The refusal therefore NAMES the closed set:
-      // round 141's live trial showed a caller guessing the lane spelling
-      // three times in a row and reading "outside the closed permission
-      // vocabulary" as an unspecific error. A hint that costs one line beats
-      // a caller retrying into the same wall.
-      refuse(
-        PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-        'operation-class-unknown',
-        `operation class ${JSON.stringify(operationClass)} is outside the closed permission vocabulary [${[
-          ...FILE_PERMISSION_TOOL_VALUES,
-          ...SHELL_PERMISSION_TOOL_VALUES,
-        ].join(' | ')}] — note these are TOOL names, not runtime lane names (a lane refusal says 'fs.read'/'fs.write'; a rule says 'read'/'write') — a typo'd class is refused at the authority, never stored inert`,
-        {
-          ...ruleWhere,
-          operationClass,
-          allowed: [...FILE_PERMISSION_TOOL_VALUES, ...SHELL_PERMISSION_TOOL_VALUES],
-        },
-      )
-    }
-    const effect = entry.effect
-    if (effect !== 'allow' && effect !== 'ask' && effect !== 'deny') {
-      refuse(
-        PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-        'effect-outside-closed-set',
-        `a mutation effect must be allow | ask | deny, got ${JSON.stringify(effect)}`,
-        { ...ruleWhere, effect },
-      )
-    }
-    const matcher = validateMatcher(
-      entry.matcher,
-      operationClass,
-      opClass,
-      PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-      ruleWhere,
-    )
-    const pairKey = `${operationClass}\u0000${renderPermissionResourceText(matcher)}`
-    if (seen.has(pairKey)) {
-      refuse(
-        PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-        'duplicate-addressed-pair',
-        'a mutation addresses each (operationClass, resource) pair at most once',
-        { ...ruleWhere, operationClass },
-      )
-    }
-    seen.add(pairKey)
-    rules.push(deepFreeze({ operationClass, matcher, effect }) as PermissionMutationRule)
-  }
-  if (raw.expectedGeneration !== undefined) {
-    const g = raw.expectedGeneration
-    if (!Number.isSafeInteger(g) || g < 0) {
-      refuse(
-        PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-        'expected-generation-invalid',
-        'expectedGeneration must be a safe integer >= 0 (0 = "no snapshot exists yet")',
-        { field: 'expectedGeneration' },
-      )
-    }
-  }
-  return deepFreeze({
-    kind,
-    mutationId: raw.mutationId,
-    teamSessionId: raw.teamSessionId,
-    memberInstanceId: raw.memberInstanceId,
-    reason: raw.reason,
-    rules,
-    ...(raw.expectedGeneration !== undefined ? { expectedGeneration: raw.expectedGeneration } : {}),
-  }) as PermissionMutation
+function rises(before: Verdict, after: Verdict): boolean {
+  return RANK[after] > RANK[before]
 }
 
-// ---------------------------------------------------------------------------
-// The §6 envelope (the ONE canonical permission-change envelope model)
-// ---------------------------------------------------------------------------
-
-/**
- * One envelope rule (design §4 recommended conceptual form, verbatim shape) —
- * an ALIAS of the domain rule since A4-PR1 (ADR A3-9/A1-18). The shape is
- * unchanged to the last field; only the declaration moved, so the PR0 callers
- * keep compiling and PR7 deletes the alias instead of migrating them.
- */
-export type PermissionEnvelopeRule = AuthorityEnvelopeRuleDocument
-
-/**
- * The envelope document: the Leader's expansion authority for one team. An
- * ALIAS of the domain document since A4-PR1 (ADR A3-9/A1-18) — the SAME
- * structure the v3 `teamHardEnvelope` carries, because A3-9 made it one
- * grammar: two documents, two roles, one shape.
- */
-export type PermissionMutationEnvelope = AuthorityEnvelopeDocument
-
-/** Validate + freeze one envelope document. An empty `rules` list is VALID
- *  and means exactly one thing: NO expansion authority (every Leader
- *  expansion refuses; tightenings are unaffected) — fail-closed default. */
-export function parsePermissionMutationEnvelope(raw: unknown): PermissionMutationEnvelope {
-  const code = PERMISSION_MUTATION_ERROR_CODES.MALFORMED_ENVELOPE
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    refuse(code, 'envelope-not-a-record', 'a PermissionMutationEnvelope must be a record { rules }', { field: 'envelope' })
+function pathBounds(action: 'read' | 'write', sources: readonly NormalizedRules[]): readonly string[] {
+  const roots = new Set<string>(['/'])
+  for (const source of sources) {
+    const rule = source[action]
+    if (rule === undefined) continue
+    for (const lane of PATH_LANES) {
+      for (const root of rule[lane]) roots.add(root)
+    }
   }
-  const value = raw as { rules?: unknown }
-  if (!Array.isArray(value.rules)) {
-    refuse(code, 'rules-not-an-array', 'a PermissionMutationEnvelope must carry a rules array (possibly empty)', { field: 'envelope.rules' })
-  }
-  const rules: PermissionEnvelopeRule[] = []
-  const seen = new Set<string>()
-  for (const [index, entry] of value.rules.entries()) {
-    const ruleWhere = { field: `envelope.rules[${String(index)}]` }
-    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
-      refuse(code, 'rule-not-a-record', 'an envelope rule must be a record', ruleWhere)
-    }
-    const operationClass = (entry as { operationClass?: unknown }).operationClass
-    if (typeof operationClass !== 'string' || operationClass.length === 0 || operationClass.length > 128) {
-      refuse(code, 'operation-class-invalid', 'an envelope rule must name a non-empty operationClass token', ruleWhere)
-    }
-    const opClass = classifyPermissionOperationClass(operationClass)
-    if (opClass === 'unknown') {
-      refuse(
-        code,
-        'operation-class-unknown',
-        `envelope operation class ${JSON.stringify(operationClass)} is outside the closed permission vocabulary — an envelope rule the permission plane cannot speak about is refused, never silently inert`,
-        { ...ruleWhere, operationClass },
-      )
-    }
-    const maximumEffect = (entry as { maximumEffect?: unknown }).maximumEffect
-    if (maximumEffect !== 'allow' && maximumEffect !== 'ask' && maximumEffect !== 'deny') {
-      refuse(code, 'maximum-effect-outside-closed-set', 'maximumEffect must be allow | ask | deny', { ...ruleWhere, maximumEffect })
-    }
-    const matcher = validateMatcher(
-      (entry as { matcher?: unknown }).matcher,
-      operationClass,
-      opClass,
-      code,
-      ruleWhere,
-    )
-    const pairKey = `${operationClass}\u0000${renderPermissionResourceText(matcher)}`
-    if (seen.has(pairKey)) {
-      refuse(code, 'duplicate-envelope-pair', 'an envelope carries each (operationClass, resource) pair at most once (its most permissive entry is what coverage would use — duplicates are a document defect)', ruleWhere)
-    }
-    seen.add(pairKey)
-    rules.push(deepFreeze({ operationClass, matcher, maximumEffect }) as PermissionEnvelopeRule)
-  }
-  return deepFreeze({ rules }) as PermissionMutationEnvelope
+  return [...roots].sort()
 }
 
-// ---------------------------------------------------------------------------
-// Coverage (matcher algebra) — the containment verdict is INJECTED
-// ---------------------------------------------------------------------------
-
-/** The containment predicate over two canonical identities of the SAME
- *  backend namespace. Production injects the pinned public containment seam
- *  (the A2C-7 precedent: the frozen matcher itself never `startsWith` —
- *  `operation-permission/permission-resolver.ts` A2C-7 paragraph); tests
- *  inject a deterministic algebra. Absent → subtree coverage fails closed.
- *  ALIAS of the domain declaration (A3-9) — one concept, one name per plane. */
-export type SubtreeContains = SubtreeContainsDocument
-
-/** The outcome of one coverage question (the refusal detail stays explainable).
- *  ALIAS of the domain declaration (A3-9). */
-export type CoverageVerdict = CoverageVerdictDocument
-
-/**
- * Does an envelope matcher cover a mutation matcher?
- *
- * - `fingerprint` covers ONLY the identical fingerprint — exec is exact-only
- *   in BOTH documents (design §5), so a fingerprint envelope rule can never
- *   widen (no subtree, no `any`, no prefix reading of an opaque `sha256:`);
- * - `exact` covers ONLY the identical exact (one canonical identity, one
- *   authority identity — the A2C-1 lesson: a bash authority never gates a
- *   pwsh operation; here: file A never stands in for file B);
- * - `subtree` covers exact/subtree identities the injected containment
- *   predicate places under its root (identity counts as contained: a root
- *   covers itself); cross-class coverage never holds.
- */
-/**
- * Does an envelope matcher cover a mutation matcher? ONE implementation for
- * both algebras: this is the domain function itself, re-exported under the name
- * Alpha.3 froze (`a4p1-authority-envelope.test.ts` pins them by `toBe`). A
- * delegated copy would be a second algebra that could drift, and the fail-closed
- * ORDER below is precisely the part that must not: identity is answered BEFORE
- * the containment seam is consulted, so a missing predicate can never turn a
- * provable identity into a non-match (the external round-2 correction that the
- * consumption sites still depend on — after A4-PR7 §7.5 the consuming fold is
- * `authority-ceiling.ts:effectiveAuthorityCeiling`, which turns an
- * `undeterminable` coverage verdict into CONTEXT (`authority-ceiling-undetermined`),
- * never a `no-authority` INSUFFICIENT: different answers, different remedies).
- *
- * The doc-comment that used to live on this declaration travels with the
- * implementation to `authority-envelope.ts:matcherCovers`, where the rules are
- * now stated once for both planes.
- */
-export const matcherCovers: (
-  envelope: PermissionResourceMatcher,
-  target: PermissionResourceMatcher,
-  subtreeContains?: SubtreeContains,
-) => CoverageVerdict = sharedMatcherCovers
-
-// ---------------------------------------------------------------------------
-// The STATIC LAYER context — injected facts, never injected judgement
-// ---------------------------------------------------------------------------
-
-/**
- * One rule of a declared static permission layer (the Template policy or the
- * Blueprint baseline), already canonicalized to THIS module's matcher grammar.
- * `any` exists here because the A2 static lanes carry whole-tool rules; the
- * OVERLAY grammar deliberately has no `any` (there is no unbounded overlay
- * matcher to remove or shadow).
- */
-export interface PermissionStaticLayerRule {
-  readonly operationClass: string
-  readonly matcher: {
-    readonly kind: 'exact' | 'subtree' | 'fingerprint' | 'any'
-    readonly resource?: string
+function expandsAction(current: NormalizedRules, target: NormalizedRules, action: Action): boolean {
+  if (action === 'read' || action === 'write') {
+    for (const root of pathBounds(action, [current, target])) {
+      if (rises(verdictAt(current[action], root), verdictAt(target[action], root))) return true
+    }
+    return false
   }
-  readonly effect: PermissionOverlayEffect
+  return rises(scalarAt(current, action), scalarAt(target, action))
 }
 
-/** One declared static layer: its fallback for an unmatched operation (the A1
- *  `TemplatePermissionPolicy.default` vocabulary) and its canonical rules. */
-export interface PermissionStaticLayer {
-  readonly label?: string
-  readonly default: 'ask' | 'deny'
-  readonly rules: readonly PermissionStaticLayerRule[]
-}
-
-/**
- * The LOWER-LAYER FACTS the Leader authorization compares against, ASCENDING
- * by precedence (`[blueprint?, template?]` — the last entry wins).
- *
- * The three states are DISTINCT and stay distinct (parent ruling, req 3):
- * - `undefined` (no `staticLayers` reader, or a reader that returns
- *   `undefined`) — the lower answer is UNKNOWN: regions whose effective
- *   verdict depends on it refuse with EFFECT_CONTEXT_UNAVAILABLE;
- * - `{ layers: [] }` — DECLARED-NONE: there is provably no lower layer, the
- *   answer is the assembler's fail-closed `deny` fallback, and evaluation is
- *   DECIDABLE;
- * - `{ layers: [...] }` — the declared rules/fallbacks, decidable.
- * An unknown prior must never masquerade as `deny` (either direction).
- */
-export interface PermissionStaticLayerFacts {
-  readonly layers: readonly PermissionStaticLayer[]
-}
-
-/** The bound on declared static rules per layer (mirrored, pinned — same
- *  discipline as {@link MAX_RULES_BOUND}): a layer larger than the durable
- *  rule-set bound could never be reflected by an overlay anyway. */
-const MAX_STATIC_RULES_BOUND = 256
-const MAX_STATIC_LAYERS_BOUND = 4
-
-/** Validate + freeze injected static-layer facts (the lane-boundary shape is
- *  untrusted input). Malformed facts are an authority-CONFIG defect and
- *  refuse with the envelope-malformed family (both are authority-side
- *  documents; the mutation itself may be perfectly shaped). */
-export function parsePermissionStaticLayerFacts(raw: unknown): PermissionStaticLayerFacts {
-  const code = PERMISSION_MUTATION_ERROR_CODES.MALFORMED_ENVELOPE
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    refuse(code, 'static-facts-shape', 'static layer facts must be an object { layers: [...] }', {})
+function ceilingLayers(
+  change: object,
+  actor: 'leader' | 'user',
+  declared: readonly Action[],
+  hard: CeilingField,
+): readonly CeilingLayer[] {
+  if (!hard.present) {
+    stop('CEILING_UNAVAILABLE', 'hard ceiling is absent, unproven, or unreadable; it cannot authorize expansion')
   }
-  const layersRaw = (raw as { layers?: unknown }).layers
-  if (!Array.isArray(layersRaw)) {
-    refuse(code, 'static-facts-layers-array', 'static layer facts must carry a layers ARRAY ({ layers: [] } is the DECLARED-NONE case)', {})
+  const layers: CeilingLayer[] = [
+    { name: 'hard', rules: normalizeRules(hard.value, declared, 'CEILING_INVALID', 'hard ceiling') },
+  ]
+  if (actor === 'leader') {
+    const envelope = readCeiling(change, 'envelope', 'mutation envelope')
+    if (!envelope.present) {
+      stop('CEILING_UNAVAILABLE', 'mutation envelope is absent, unproven, or unreadable; it cannot authorize a Leader expansion')
+    }
+    layers.push({
+      name: 'mutation envelope',
+      rules: normalizeRules(envelope.value, declared, 'CEILING_INVALID', 'mutation envelope'),
+    })
   }
-  if (layersRaw.length > MAX_STATIC_LAYERS_BOUND) {
-    refuse(code, 'static-facts-layers-bound', `at most ${String(MAX_STATIC_LAYERS_BOUND)} static layers (blueprint, template) are comparable`, { layers: layersRaw.length })
-  }
-  const layers: PermissionStaticLayer[] = []
-  for (const [layerIndex, layerRaw] of layersRaw.entries()) {
-    const where = { layerIndex }
-    if (typeof layerRaw !== 'object' || layerRaw === null || Array.isArray(layerRaw)) {
-      refuse(code, 'static-layer-shape', 'each static layer must be an object { label?, default, rules }', where)
-    }
-    const layer = layerRaw as { label?: unknown; default?: unknown; rules?: unknown }
-    if (layer.default !== 'ask' && layer.default !== 'deny') {
-      refuse(code, 'static-layer-fallback-closed-set', 'static layer default must be ask | deny', { ...where, default: layer.default })
-    }
-    if (!Array.isArray(layer.rules)) {
-      refuse(code, 'static-layer-rules-array', 'each static layer must carry a rules ARRAY', where)
-    }
-    if ((layer.rules as unknown[]).length > MAX_STATIC_RULES_BOUND) {
-      refuse(code, 'static-layer-rules-bound', `a static layer carries at most ${String(MAX_STATIC_RULES_BOUND)} rules`, where)
-    }
-    const rules: PermissionStaticLayerRule[] = []
-    for (const [ruleIndex, ruleRaw] of (layer.rules as unknown[]).entries()) {
-      const ruleWhere = { ...where, ruleIndex }
-      if (typeof ruleRaw !== 'object' || ruleRaw === null || Array.isArray(ruleRaw)) {
-        refuse(code, 'static-rule-shape', 'each static rule must be { operationClass, matcher, effect }', ruleWhere)
-      }
-      const rule = ruleRaw as { operationClass?: unknown; matcher?: unknown; effect?: unknown }
-      if (typeof rule.operationClass !== 'string' || rule.operationClass.length === 0) {
-        refuse(code, 'static-rule-class-string', 'static rule operationClass must be a non-empty string', ruleWhere)
-      }
-      const opClass = classifyPermissionOperationClass(rule.operationClass)
-      if (opClass === 'unknown') {
-        refuse(code, 'static-rule-class-unknown', `static rule class ${JSON.stringify(rule.operationClass)} is outside the closed permission vocabulary`, ruleWhere)
-      }
-      if (rule.effect !== 'allow' && rule.effect !== 'ask' && rule.effect !== 'deny') {
-        refuse(code, 'static-rule-effect-closed-set', 'static rule effect must be allow | ask | deny', ruleWhere)
-      }
-      if (typeof rule.matcher !== 'object' || rule.matcher === null || Array.isArray(rule.matcher)) {
-        refuse(code, 'static-rule-matcher-shape', 'static rule matcher must be { kind, resource? }', ruleWhere)
-      }
-      const matcher = rule.matcher as { kind?: unknown; resource?: unknown }
-      if (matcher.kind === 'any') {
-        if (matcher.resource !== undefined) {
-          refuse(code, 'static-rule-any-resource', 'an any-matcher carries no resource', ruleWhere)
-        }
-        rules.push(deepFreeze({ operationClass: rule.operationClass, matcher: { kind: 'any' }, effect: rule.effect }) as PermissionStaticLayerRule)
-        continue
-      }
-      const validated = validateMatcher(matcher, rule.operationClass, opClass, code, ruleWhere)
-      rules.push(deepFreeze({ operationClass: rule.operationClass, matcher: validated, effect: rule.effect }) as PermissionStaticLayerRule)
-    }
-    const label = typeof layer.label === 'string' ? layer.label : undefined
-    layers.push(deepFreeze({ ...(label === undefined ? {} : { label }), default: layer.default, rules }) as PermissionStaticLayer)
-  }
-  return deepFreeze({ layers }) as PermissionStaticLayerFacts
+  return layers
 }
 
-// ---------------------------------------------------------------------------
-// The effective-answer semantics of ONE closed region (the merged PR2
-// assembler's layer rules, restated PURELY for matcher-shaped inputs):
-//   overlay > template > blueprint; within ONE layer the MOST RESTRICTIVE
-//   matching rule answers (deny > ask > allow); no match falls through; the
-//   effective fallback is the LOWEST declared layer's default; with NO layer
-//   declared at all the assembler fails closed to `deny`.
-// A2's `containsOperation` is a POINT judgement owned by the live resolver —
-// this algebra never uses it; every containment question here is a WHOLE-
-// MATCHER relation over the injected {@link SubtreeContains} (or equality).
-// ---------------------------------------------------------------------------
-
-/** The three states of one region's effective answer. */
-export type PermissionEffectiveAnswer =
-  | { readonly status: 'decided'; readonly effect: PermissionOverlayEffect; readonly source: 'overlay' | 'layer' | 'fallback' }
-  | { readonly status: 'context-unavailable' }
-
-export interface PermissionEffectiveAnswerQuery {
-  readonly overlayRules: readonly PermissionOverlayRule[]
-  readonly staticFacts: PermissionStaticLayerFacts | undefined
-  readonly operationClass: string
-  /** The closed region being answered (a point probe is an `exact` matcher). */
-  readonly region: PermissionResourceMatcher
-  readonly subtreeContains?: SubtreeContains
-}
-
-function overlayEffectForRegion(
-  rules: readonly PermissionOverlayRule[],
-  operationClass: string,
-  region: PermissionResourceMatcher,
-  subtreeContains?: SubtreeContains,
-): PermissionOverlayEffect | 'unknown' | undefined {
-  let best: PermissionOverlayEffect | undefined
-  let unknown = false
-  for (const rule of rules) {
-    if (rule.operation !== operationClass) continue
-    const matcher = parsePermissionResourceText(rule.resource)
-    if (matcher === undefined) {
-      refuse(
-        PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-        'overlay-carrier-unparsable',
-        `the durable overlay carrier ${JSON.stringify(rule.resource)} does not parse under the PR3 grammar — the durable record is unreadable and every mutation refuses until it is`,
-        { resource: rule.resource },
-      )
-    }
-    const verdict = matcherCovers(matcher, region, subtreeContains)
-    // Unknown is NEVER a silent non-match (round 2): a possibly-matching rule
-    // can only make the answer MORE restrictive, so a definite `deny` already
-    // answers (the lattice bottom); anything else is undecidable.
-    if (verdict.undeterminable) {
-      unknown = true
-      continue
-    }
-    if (!verdict.covers) continue
-    if (best === undefined || PERMISSION_EFFECT_PRECEDENCE[rule.effect] < PERMISSION_EFFECT_PRECEDENCE[best]) best = rule.effect
-  }
-  if (best === 'deny') return 'deny'
-  if (unknown) return 'unknown'
-  return best
-}
-
-function staticEffectForRegion(
-  facts: PermissionStaticLayerFacts,
-  operationClass: string,
-  region: PermissionResourceMatcher,
-  subtreeContains?: SubtreeContains,
-): { readonly effect: PermissionOverlayEffect; readonly source: 'layer' | 'fallback' } | 'unknown' {
-  for (let index = facts.layers.length - 1; index >= 0; index -= 1) {
-    const layer = facts.layers[index]
-    if (layer === undefined) continue
-    let best: PermissionOverlayEffect | undefined
-    let unknown = false
-    for (const rule of layer.rules) {
-      if (rule.operationClass !== operationClass) continue
-      const verdict =
-        rule.matcher.kind === 'any'
-          ? ({ covers: true, undeterminable: false } as const)
-          : matcherCovers(rule.matcher as PermissionResourceMatcher, region, subtreeContains)
-      if (verdict.undeterminable) {
-        unknown = true
-        continue
-      }
-      if (verdict.covers) {
-        if (best === undefined || PERMISSION_EFFECT_PRECEDENCE[rule.effect] < PERMISSION_EFFECT_PRECEDENCE[best]) best = rule.effect
-      }
-    }
-    // A layer that COULD answer through an unknown-coverage rule answers
-    // undecidably — a lower layer may not fill the gap optimistically.
-    if (best === 'deny') return { effect: 'deny', source: 'layer' }
-    if (unknown) return 'unknown'
-    if (best !== undefined) return { effect: best, source: 'layer' }
-  }
-  // The effective fallback: the LOWEST declared layer's default; DECLARED-NONE
-  // (`layers: []`) fails closed to `deny` exactly as the merged assembler does.
-  const lowest = facts.layers[0]
-  return { effect: lowest === undefined ? 'deny' : lowest.default, source: 'fallback' }
-}
-
-/**
- * The effective answer of ONE closed region (pure; exported for the
- * assembler-parity spec — production classification runs it INSIDE
- * {@link authorizeLeaderPermissionMutation}, never re-reads context).
- * `context-unavailable` covers BOTH unknown lower facts AND any coverage
- * relation the injected predicates cannot decide — unknown never answers.
- */
-export function permissionEffectiveAnswer(query: PermissionEffectiveAnswerQuery): PermissionEffectiveAnswer {
-  const overlay = overlayEffectForRegion(query.overlayRules, query.operationClass, query.region, query.subtreeContains)
-  if (overlay === 'unknown') return { status: 'context-unavailable' }
-  if (overlay !== undefined) return { status: 'decided', effect: overlay, source: 'overlay' }
-  if (query.staticFacts === undefined) return { status: 'context-unavailable' }
-  const lower = staticEffectForRegion(query.staticFacts, query.operationClass, query.region, query.subtreeContains)
-  if (lower === 'unknown') return { status: 'context-unavailable' }
-  return { status: 'decided', effect: lower.effect, source: lower.source }
-}
-
-// ---------------------------------------------------------------------------
-// The closed region PARTITION — laminar boundaries, residual cells, never a
-// single sample point and never resource enumeration
-// ---------------------------------------------------------------------------
-
-interface RegionCell {
-  readonly operationClass: string
-  readonly parent: PermissionResourceMatcher
-}
-
-type SubsetVerdict = 'in' | 'out' | 'whole' | 'undeterminable'
-
-/** WHOLE-MATCHER relation: is `boundary` a strict sub-region of `scope`?
- *  Subtrees are laminar on the canonical-key tree (nested-or-disjoint): a
- *  boundary is inside iff the injected predicate places it under the scope
- *  root (a root-point exact counts as strictly inside its subtree — the
- *  subtree's own identity is answered by `whole`). Without a predicate every
- *  subtree-vs-boundary question is `undeterminable` and the CALLER refuses
- *  (fail closed; pure exact/fingerprint regions need no predicate at all). */
-function strictSubsetVerdict(
-  boundary: PermissionResourceMatcher,
-  scope: PermissionResourceMatcher,
-  subtreeContains?: SubtreeContains,
-): SubsetVerdict {
-  if (boundary.kind === 'fingerprint' || scope.kind === 'fingerprint') {
-    if (boundary.kind === 'fingerprint' && scope.kind === 'fingerprint') {
-      return boundary.resource === scope.resource ? 'whole' : 'out'
-    }
-    return 'out'
-  }
-  if (scope.kind === 'exact') {
-    if (boundary.kind === 'exact') {
-      return boundary.resource === scope.resource ? 'whole' : 'out'
-    }
-    // Subtree boundary vs point scope (external round 2, claim (a)): the old
-    // branch answered 'out' UNCONDITIONALLY here, before any relation test —
-    // the split conclusion (never split a singleton) is fine, but the
-    // containment relation itself must be answered honestly: provable by
-    // identity at equal resources (a root covers itself), decided by the
-    // predicate otherwise, and UNDETERMINABLE without one — unknown is never
-    // silently 'out'.
-    if (boundary.resource === scope.resource) return 'whole'
-    if (subtreeContains === undefined) return 'undeterminable'
-    return subtreeContains(boundary.resource, scope.resource) ? 'whole' : 'out'
-  }
-  if (boundary.kind === 'subtree' && boundary.resource === scope.resource) return 'whole'
-  if (subtreeContains === undefined) return 'undeterminable'
-  return subtreeContains(scope.resource, boundary.resource) ? 'in' : 'out'
-}
-
-function sameMatcher(a: PermissionResourceMatcher, b: PermissionResourceMatcher): boolean {
-  return a.kind === b.kind && a.resource === b.resource
-}
-
-/** Partition the mutation matcher `scope` into CELLS: every family matcher
- *  that strictly contains a region boundary splits it, recursively. Within a
- *  cell every family rule matches ALL resources or NONE (laminar + complete
- *  refinement), so the effective answer is CONSTANT per cell — comparing
- *  cells compares the full region, not a sample.
- *  RESIDUAL cells (scope minus children) are treated as NON-EMPTY even when
- *  emptiness would need resource enumeration to decide: that can only
- *  over-refuse, never under-refuse. Returns `undeterminable` if any split
- *  needed a containment verdict no predicate could give. */
-function cellsForRegion(
-  operationClass: string,
-  scope: PermissionResourceMatcher,
-  family: readonly { readonly operationClass: string; readonly matcher: PermissionResourceMatcher }[],
-  subtreeContains?: SubtreeContains,
-): readonly RegionCell[] | 'undeterminable' {
-  const cells: RegionCell[] = []
-  const seen = new Set<string>()
-  const push = (parent: PermissionResourceMatcher): void => {
-    const key = `${parent.kind}\u0000${parent.resource}`
-    if (seen.has(key)) return
-    seen.add(key)
-    cells.push({ operationClass, parent })
-  }
-  const visit = (parent: PermissionResourceMatcher): 'ok' | 'undeterminable' => {
-    push(parent)
-    const contained: PermissionResourceMatcher[] = []
-    for (const entry of family) {
-      if (entry.operationClass !== operationClass) continue
-      const verdict = strictSubsetVerdict(entry.matcher, parent, subtreeContains)
-      if (verdict === 'undeterminable') return 'undeterminable'
-      if (verdict === 'in' && !contained.some((c) => sameMatcher(c, entry.matcher))) contained.push(entry.matcher)
-    }
-    for (const child of contained) {
-      // DIRECT children only: a boundary nested inside another boundary is
-      // handled by recursing into its parent child cell.
-      if (contained.some((other) => !sameMatcher(other, child) && strictSubsetVerdict(child, other, subtreeContains) === 'in')) continue
-      if (child.kind === 'exact') push(child) // a point cell
-      else {
-        const nested = visit(child)
-        if (nested === 'undeterminable') return 'undeterminable'
-      }
-    }
-    return 'ok'
-  }
-  return visit(scope) === 'ok' ? cells : 'undeterminable'
-}
-
-// ---------------------------------------------------------------------------
-// The Leader authorization — the ONE semantic classification (design v2)
-// ---------------------------------------------------------------------------
-
-export interface LeaderMutationAuthorizationInput {
-  /** The durable rule set BEFORE (latest snapshot, `[]` when none). */
-  readonly latestRules: readonly PermissionOverlayRule[]
-  /** The FULL final-batch rule set AFTER (the planned snapshot). The
-   *  comparison is COMPLETE-STATE vs COMPLETE-STATE — never a per-verb
-   *  sequential classification (parent req 4). */
-  readonly plannedRules: readonly PermissionOverlayRule[]
-  /** The mutation's parsed rules — their matchers are the affected closed
-   *  regions; the claimed scope is also the WIDTH the v3 ceiling prices at
-   *  every claim point ({@link permissionRiseClaimedPoints}) — since §7.5 it
-   *  is no longer measured against an envelope here. */
-  readonly mutationRules: readonly PermissionMutationRule[]
-  /** The caller's parse-validated carrier document. Since A4-PR7 §7.5 the
-   *  classification reads NO policy from it — the caller-side parse is the
-   *  fail-closed input validation (`MALFORMED_ENVELOPE` before any commit),
-   *  and the SAME document is judged by the v3 ceiling through the bound
-   *  documents context, at the claim points, never here. */
-  readonly envelope: PermissionMutationEnvelope
-  /** `undefined` = UNKNOWN lower facts (typed refusal wherever observable);
-   *  `{ layers: [] }` = declared-none (decidable deny fallback). Never
-   *  conflated. */
-  readonly staticFacts: PermissionStaticLayerFacts | undefined
-  readonly subtreeContains?: SubtreeContains
-  /**
-   * SUPERSEDED HISTORY (kept as a pointer, not as policy): ROUND 5 declared
-   * "the §6 expansion policy is EXACTLY the carrier evaluated over the
-   * target's before/after" — a reading that made ONE covering carrier rule
-   * THE authorization. A4-PR7 §7.5 deletes that law: the carrier is one of
-   * TWO bound documents, and no single covering rule authorizes a rise —
-   * the meet over all of them at every claim point decides it
-   * (`governance/service.ts:createPermissionAuthorityCeilingJudge`).
-   */
-}
-
-
-/**
- * Authorize (or refuse, typed, zero write) one LEADER mutation by comparing
- * the FULL effective before/after over every affected closed region
- * (ADR §6 ladder-strict: deny->ask is expansion VERBATIM, so it needs
- * ceiling-ask coverage; reveal of an equal-or-stricter answer is no rise).
- *
- * A rise in ANY cell demands that the envelope cover the WHOLE mutation
- * matcher (width-conservative: a narrower-than-rises envelope refuses — the
- * conservative edge is pinned) with `maximumEffect` at least the risen
- * effect, for EVERY rising cell of the batch (all-or-nothing).
- *
- * Context-free provable cases (each holds for ALL fallback hypotheses —
- * declared `ask`, declared `deny`, and declared-none `deny`):
- *   (i)   a cell where the OVERLAY answers BOTH sides — the lower layer can
- *         never win, so the comparison is snapshot-only (B1 class);
- *   (ii)  the AFTER overlay answer of a cell is `deny` — nothing ranks below
- *         deny to rise FROM, whatever the unknown prior is;
- *   (iii) the BEFORE overlay answer of a cell is `allow` — nothing ranks
- *         above allow to reveal, whatever the unknown fallback reveals;
- *   (iv)  a cell the overlay answers on NEITHER side — the lower answer is
- *         the same function of the same unchanged facts both sides: equal.
- * Anything else with `staticFacts === undefined` refuses
- * EFFECT_CONTEXT_UNAVAILABLE — an unknown prior is never labeled expansion
- * OR tightening.
- *
- * ROUND 5 (parent final review): the round-4 `authorityCeiling` parameter is
- * REMOVED — comparing risen cells against the grantor's own effective answer
- * was a SECOND policy condition ADR §6 does not carry. The envelope-only
- * algebra below is the UNCONDITIONAL whole decision (coverage + target
- * effective before/after), byte-equal to the pre-round-4 envelope judgement.
- */
-/**
- * ONE RISING CLOSED-REGION CELL (A4-PR2 lane B): the fact "after this batch, this
- * region of the target's effective permission set is HIGHER than before, at this
- * effect", recorded independently of any actor's authorization.
- *
- * It exists because two gates consume the same classification and were about to
- * compute it twice: the Alpha.3 Leader envelope check (width-conservative coverage
- * of the mutation matcher) and the v3 dual-ceiling check (does the initiator's
- * authority reach `risenEffect` on this scope). Two implementations of a
- * closed-region partition is one partition too many — they drift, and the drift is
- * invisible because each looks self-consistent on its own.
- *
- * `mutationMatcher` is the mutation rule's OWN matcher and `region` is the closed
- * cell inside it. Both are carried because they are DIFFERENT QUESTIONS, and after
- * A4-PR7 §7.5 prerequisite (1) neither law answers with one lookup any more: the
- * Alpha.3 envelope judge still asks the WIDTH (the whole mutation matcher), and the
- * v3 ceiling judge now asks EVERY point the rise claims — the CELL (where the effect
- * actually rose) and that same WIDTH — refusing at either. Asking the cell alone let a
- * narrow document authorize a broader mutation; asking the width alone is WORSE,
- * because a wider question is answered by fewer rules, so a document that caps the
- * cell while granting the subtree would reach the risen effect at the width and not
- * at the cell. `governance/service.ts` carries that arithmetic and
- * `test/a4p7-carrier-width-under-ceiling.test.ts` pins both directions.
- */
-export interface PermissionRiseRegion {
-  readonly operationClass: string
-  readonly mutationMatcher: PermissionResourceMatcher
-  readonly region: PermissionResourceMatcher
-  /** The rendered region, for the refusal/audit payload. */
-  readonly regionText: string
-  readonly before: PermissionEffectiveAnswer
-  readonly after: PermissionEffectiveAnswer
-  /** The effect the region would carry AFTER, strictly above `before`. */
-  readonly risenEffect: PermissionOverlayEffect
-  /** The exact detail payload a refusal about this cell carries. */
-  readonly detail: Record<string, unknown>
-}
-
-/**
- * EVERY POINT A RISE CLAIMS, in the order they must be asked: the CELL first
- * (`region`, where the effective answer actually rose), then the WIDTH the mutation
- * matcher claims (`region.mutationMatcher`) when it is a different question.
- *
- * THE ORDER IS NOT COSMETIC (A4-PR7 §7.3 review, blocking 2). A caller that walks
- * this list and returns the FIRST refusal reports the CELL's identity — the
- * `regionText`/`detail` payload the pre-P1 code produced — so every refusal that
- * existed before the width was added stays byte-identical. Reversing it turns a
- * cell refusal into a width refusal: same deny, different name, different audit
- * payload, and no test that only exercises a cell-only refusal can see it. Pinned
- * by the both-points-refuse leg and the dedupe leg of
- * `test/a4p7-carrier-width-under-ceiling.test.ts`, and made red by the
- * order-reversal mutant recorded in
- * `dev/agent-workflow/evidence/a4-pr7/7-3-prereq/transcripts/36-mutant-p1-reverse.txt`.
- *
- * THE DEDUPE IS NOT AN OPTIMIZATION. The region partition is a set cover, so a
- * single mutation rule yields `mutationMatcher === region` in the common case;
- * without the comparison an exact-matcher rise would be asked twice and — because
- * both questions are the same — could report a duplicated question in a refusal
- * detail. One comparison, and the exact case keeps today's single-question shape.
- *
- * WHY BOTH CONSUMERS SHARE THIS LIST. The expansion-plane judge
- * (`governance/service.ts`, `createPermissionAuthorityCeilingJudge`) is where
- * asking the width CLOSES a real gap: a document that reaches the cell but not the
- * whole matcher used to authorize the wider mutation. The approval planner
- * (`buildApprovalAsk`) prices its rung over the SAME list, which is
- * MEASURED behaviour-neutral on that plane, not a second fix: a document rule that
- * matches a width also matches every cell inside it, and the approval plane reads a
- * non-matching rule as "no narrowing", so the cell is always the stricter question
- * there and no rung under-asks (`a4p7-approved-retry-ceiling-at-commit.test.ts`
- * prices six document shapes both ways to pin that). It is shared because the two
- * must not be able to drift into pricing different point sets — that drift, not
- * today's arithmetic, is how this lane could one day sign a width it never priced.
- */
-export function permissionRiseClaimedPoints(
-  region: PermissionRiseRegion,
-): readonly PermissionResourceMatcher[] {
-  return region.mutationMatcher.kind === region.region.kind &&
-    region.mutationMatcher.resource === region.region.resource
-    ? [region.region]
-    : [region.region, region.mutationMatcher]
-}
-
-/** The classification of a whole batch: the rises the closed-region partition
- *  FOUND and the regions whose verdict needs context that was not injected.
- *  It judges nothing. Before A4-PR7 §7.5 a third array (`unmet`) carried the
- *  Leader envelope's whole-matcher coverage verdict; it is DELETED, and
- *  authorizing a rise is the v3 ceiling's question alone — the meet over every
- *  covering rule of both bound documents at every point the rise claims
- *  (`governance/service.ts:createPermissionAuthorityCeilingJudge`,
- *  {@link permissionRiseClaimedPoints}). */
-export interface PermissionRiseClassification {
-  readonly rising: readonly PermissionRiseRegion[]
-  readonly undeterminable: readonly { readonly detail: Record<string, unknown> }[]
-}
-
-/**
- * CLASSIFY, DO NOT AUTHORIZE (A4-PR2 lane B). The closed-region partition, the
- * complete-state before/after comparison, the provable-independence rules for
- * unknown lower facts, and the pre-classification context gate — all of it here, in
- * the order Alpha.3 established, judging nothing. The actor-specific coverage
- * judge that A4-PR2 lane B let callers inject here was DELETED by A4-PR7 §7.5;
- * no other actor-specific judgement has ever lived in this function.
- *
- * THE ORDER IS THE CONTRACT (ADR X7-R5). The pre-classification context gate runs
- * before any cell is classified, and the caller that turns these arrays into
- * refusals reports `undeterminable` before anything else. Moving the v3 ceiling check
- * ahead of either would relabel a context fault as a ceiling refusal — the
- * deny-masquerade class this file's §7.4 gate exists to kill — which is why the
- * ceiling gate is DOWNSTREAM of this function and not inside it.
- */
-export function classifyPermissionRise(
-  input: LeaderMutationAuthorizationInput,
-): PermissionRiseClassification {
-  // `envelope` is deliberately NOT destructured: no classification rule ever
-  // read it — it was read ONLY by the deleted coverage judge. The carrier
-  // document is now judged exclusively by the v3 ceiling at the claim points
-  // ({@link permissionRiseClaimedPoints}); keeping the field required keeps
-  // the caller-side parse-validated carrier (MALFORMED_ENVELOPE before commit)
-  // honest without smuggling an actor-specific authorization into the
-  // fact-producing half — lane B's point, unchanged.
-  const { latestRules, plannedRules, mutationRules, staticFacts, subtreeContains } = input
-  const family: { readonly operationClass: string; readonly matcher: PermissionResourceMatcher }[] = []
-  for (const rules of [latestRules, plannedRules]) {
-    for (const rule of rules) {
-      const matcher = parsePermissionResourceText(rule.resource)
-      if (matcher === undefined) {
-        refuse(
-          PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-          'overlay-carrier-unparsable',
-          `the durable overlay carrier ${JSON.stringify(rule.resource)} does not parse under the PR3 grammar`,
-          { resource: rule.resource },
-        )
-      }
-      family.push({ operationClass: rule.operation, matcher })
-    }
-  }
-  for (const layer of staticFacts?.layers ?? []) {
-    for (const rule of layer.rules) {
-      if (rule.matcher.kind === 'any') continue // uniform over the class: never a boundary
-      family.push({ operationClass: rule.operationClass, matcher: rule.matcher as PermissionResourceMatcher })
-    }
-  }
-  // PRE-CLASSIFICATION GATE (external review round 2, parent-binding): if
-  // ANY relevant family (mutation matcher ∪ latest ∪ planned ∪ static rules
-  // of the mutation's operation classes) carries a subtree matcher and no
-  // containment predicate is injected, the covering relations are genuinely
-  // unknown — refuse typed EFFECT_CONTEXT_UNAVAILABLE BEFORE anything is
-  // classified (unknown is never 'no match' and never 'out'; silent drops
-  // are the fail-open P1 class this gate exists to kill). Exact- and
-  // fingerprint-only families are decidable without a predicate and keep
-  // flowing normally.
-  if (subtreeContains === undefined) {
-    const relevantClasses = new Set(mutationRules.map((rule) => rule.operationClass))
-    const unknownSubtreeRelation =
-      mutationRules.some((rule) => rule.matcher.kind === 'subtree') ||
-      family.some((entry) => relevantClasses.has(entry.operationClass) && entry.matcher.kind === 'subtree')
-    if (unknownSubtreeRelation) {
-      refuse(
-        PERMISSION_MUTATION_ERROR_CODES.EFFECT_CONTEXT_UNAVAILABLE,
-        'subtree-relation-unknown',
-        'subtree matchers exist in the affected classes but no subtree-containment predicate is injected: covering relations are unknown and are never assumed to be non-matching — inject subtreeContains (zero write)',
-        { operationClasses: [...relevantClasses].sort() },
-      )
-    }
-  }
-  const undeterminable: { readonly detail: Record<string, unknown> }[] = []
-  const rising: PermissionRiseRegion[] = []
-  for (const mutationRule of mutationRules) {
-    const operationClass = mutationRule.operationClass
-    const cells = cellsForRegion(operationClass, mutationRule.matcher, family, subtreeContains)
-    if (cells === 'undeterminable') {
-      undeterminable.push({
-        detail: {
-          operationClass,
-          region: renderPermissionResourceText(mutationRule.matcher),
-          missing: 'subtree-containment',
-          why: 'the region partition needs a containment verdict no injected predicate could give (constraint: unknown subtree relation fails closed)',
-        },
-      })
-      continue
-    }
-    for (const cell of cells) {
-      const before = permissionEffectiveAnswer({ overlayRules: latestRules, staticFacts, operationClass, region: cell.parent, subtreeContains })
-      const after = permissionEffectiveAnswer({ overlayRules: plannedRules, staticFacts, operationClass, region: cell.parent, subtreeContains })
-      const cellDetail = {
-        operationClass,
-        region: renderPermissionResourceText(cell.parent),
-        before: before.status === 'decided' ? `${before.effect}:${before.source}` : 'unknown',
-        after: after.status === 'decided' ? `${after.effect}:${after.source}` : 'unknown',
-      }
-      if (before.status === 'decided' && after.status === 'decided') {
-        if (PERMISSION_EFFECT_PRECEDENCE[after.effect] <= PERMISSION_EFFECT_PRECEDENCE[before.effect]) continue // no rise (tightening or identity)
-        const risen = after.effect
-        // The actor-specific coverage judgement is INJECTED (A4-PR2 lane B). It
-        // was inlined here until the v3 ceiling gate needed the same rise facts
-        // without the Leader envelope's answer; inlining it in both places meant
-        // the ceiling path either re-implemented this loop (a second copy that can
-        // drift) or ran this function and never saw the regions. With no callback
-        // the classifier reports the rises and judges nothing — the mode the
-        // ceiling gate uses, and why `unmet` stays EMPTY there rather than being
-        // guessed.
-        const riseRegion: PermissionRiseRegion = {
-          operationClass,
-          mutationMatcher: mutationRule.matcher,
-          region: cell.parent,
-          regionText: renderPermissionResourceText(cell.parent),
-          before,
-          after,
-          risenEffect: risen,
-          detail: cellDetail,
-        }
-        rising.push(riseRegion)
-        continue
-      }
-      // At least one side answers from UNKNOWN lower facts. Provable
-      // independence (quantified over every fallback hypothesis — see header):
-      if (before.status === 'context-unavailable' && after.status === 'context-unavailable') continue // (iv) same lower function both sides: equal
-      const decided = before.status === 'decided' ? before : null
-      const afterDecided = after.status === 'decided' ? after : null
-      if (decided !== null && afterDecided === null) {
-        if (decided.effect === 'allow') continue // (iii) nothing ranks above allow
-      }
-      if (afterDecided !== null && decided === null) {
-        if (afterDecided.effect === 'deny') continue // (ii) nothing ranks below deny to rise from
-      }
-      undeterminable.push({
-        detail: {
-          ...cellDetail,
-          mutationMatcher: renderPermissionResourceText(mutationRule.matcher),
-          missing: 'static-layers',
-          why: 'the region answer depends on lower-layer facts that were not injected — a typed refusal is issued because an unknown prior is never labeled expansion OR tightening (inject staticLayers; { layers: [] } is the decidable declared-none case)',
-        },
-      })
-    }
-  }
-  return { rising, undeterminable }
-}
-
-/**
- * THE ACTOR-SPECIFIC CONTEXT REFUSAL (Alpha.3 §6, narrowed by A4-PR7 §7.5):
- * classify the batch, then refuse what cannot be EVALUATED. This is the one
- * refusal this file still issues: `EFFECT_CONTEXT_UNAVAILABLE` — "we cannot
- * evaluate this" must never be dressed as an authorization verdict OR as an
- * authority verdict.
- *
- * The coverage judge that used to sit here — `leaderEnvelopeCoverage`, the
- * existential "ONE envelope rule reaches the risen effect AND covers the WHOLE
- * mutation matcher" law — is DELETED, and with it the `EXPANSION_OUTSIDE_ENVELOPE`
- * refusal it produced. Its whole-matcher width question is now asked by the v3
- * ceiling at every point the rise claims (`permissionRiseClaimedPoints` — the
- * cell FIRST, then the claimed width), against the meet of EVERY covering rule
- * of BOTH bound documents, absence being zero authority on the expansion plane:
- * universally-strict where the aggregate was existentially-lenient, so a rise
- * the ceiling passes could never have failed the deleted judge. The deletion
- * was MEASURED, not asserted — the `evidence/a4-ceiling-coverage` mutation
- * experiment re-run at this base found no drive that newly committed
- * (`dev/agent-workflow/evidence/a4-pr7/7-5-delete/FINDINGS.md`).
- * `EXPANSION_OUTSIDE_ENVELOPE` has no producer left; the code member STAYS in
- * this closed surface because the frozen wire vocabulary still lists it
- * (`packages/remote/src/handlers/dispatch.ts`) — retiring a producer is not
- * retiring a protocol member.
- */
-export function authorizeLeaderPermissionMutation(input: LeaderMutationAuthorizationInput): void {
-  const classification = classifyPermissionRise(input)
-  const firstUndeterminable = classification.undeterminable[0]
-  if (firstUndeterminable !== undefined) {
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.EFFECT_CONTEXT_UNAVAILABLE,
-      'effect-context-unavailable',
-      `the effective before/after of at least one affected region cannot be decided without the missing context (${String(classification.undeterminable.length)} region(s)) — zero write`,
-      firstUndeterminable.detail,
-    )
-  }
-}
-// ---------------------------------------------------------------------------
-// The pure planning step: (authority snapshot, mutation) -> next snapshot
-// ---------------------------------------------------------------------------
-
-/** The plan of one mutation against the current authority snapshot.
- *  DIRECTION IS NOT PLANNED HERE (design v2): an exact-key pair diff cannot
- *  see same-layer specificity (a new exact rule over a covering subtree rule)
- *  or reveal (a removal letting a remaining overlay/static rule ANSWER) —
- *  expansion/tightening is decided SEMANTICALLY over the closed region
- *  partition by {@link authorizeLeaderPermissionMutation}, comparing the
- *  complete latest-vs-planned rule sets. */
-export type PermissionMutationPlan =
-  | {
-      readonly changed: true
-      /** The FULL next rule set (a snapshot, never a delta — ADR §2). */
-      readonly rules: readonly PermissionOverlayRule[]
-    }
-  | { readonly changed: false; readonly reason: 'no-change' }
-
-/** The pair key inside a rule set: the operation-class token + the rendered
- *  carrier text (the PR1 duplicate-rule-pair identity, schema parseState). */
-function pairKey(operation: string, resource: string): string {
-  return `${operation}\u0000${resource}`
-}
-
-/**
- * Plan one mutation against the current authority snapshot (pure): produce
- * the FULL next rule set or the typed no-change. The rule-set mechanics are
- * pair upserts/removals (the durable record shape); ALL semantic direction
- * classification lives in {@link authorizeLeaderPermissionMutation}.
- *
- * A revoke carrying an effect that does NOT match the durable effect at the
- * addressed pair is a STALE VIEW and refuses as MALFORMED_MUTATION/problem
- * `revoke-effect-mismatch`, still ZERO write (the expectedGeneration CAS
- * remains the honest staleness signal for everything else).
- */
-export function planPermissionMutation(
-  latest: PermissionOverlaySnapshot | undefined,
-  mutation: PermissionMutation,
-): PermissionMutationPlan {
-  const base = new Map<string, PermissionOverlayRule>()
-  if (latest !== undefined) {
-    for (const rule of latest.state.rules) base.set(pairKey(rule.operation, rule.resource), rule)
-  }
-  let changed = false
-  if (mutation.kind === 'revoke_permission') {
-    for (const rule of mutation.rules) {
-      const resource = renderPermissionResourceText(rule.matcher)
-      const key = pairKey(rule.operationClass, resource)
-      const standing = base.get(key)
-      if (standing === undefined) continue // revoking what never existed: contributes nothing
-      if (standing.effect !== rule.effect) {
-        refuse(
-          PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-          'revoke-effect-mismatch',
-          `the revoke carries effect ${JSON.stringify(rule.effect)} but the durable pair stands at ${JSON.stringify(standing.effect)} — read the current generation and address what actually stands (zero write)`,
-          { operationClass: rule.operationClass, resource, carried: rule.effect, durable: standing.effect },
-        )
-      }
-      base.delete(key)
-      changed = true
-    }
-  } else {
-    for (const rule of mutation.rules) {
-      const resource = renderPermissionResourceText(rule.matcher)
-      const key = pairKey(rule.operationClass, resource)
-      const standing = base.get(key)
-      if (standing !== undefined && standing.effect === rule.effect) continue // identity at the pair
-      base.set(key, deepFreeze({ operation: rule.operationClass, resource, effect: rule.effect }) as PermissionOverlayRule)
-      changed = true
-    }
-  }
-  if (!changed) return { changed: false, reason: 'no-change' }
-  if (base.size > MAX_RULES_BOUND) {
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.MALFORMED_MUTATION,
-      'resulting-rule-set-over-bound',
-      `the resulting snapshot would carry ${String(base.size)} rules; the structural bound is ${String(MAX_RULES_BOUND)}`,
-      { bound: MAX_RULES_BOUND, resulting: base.size },
-    )
-  }
-  // Deterministic order (declaration order of the prior snapshot, then the
-  // upserted new pairs): the full-snapshot bytes are a pure function of the
-  // chain, so a byte-identical replay stays idempotent at the PR1 store.
-  const rules = [...base.values()]
-  return { changed: true, rules }
-}
-
-/** The PR1 structural rule-set bound (storage
- *  schema/permission-overlay.ts PERMISSION_OVERLAY_MAX_RULES). Imported as a
- *  VALUE it would join the storage runtime graph (a TYPE-only lane is the PR2
- *  discipline), so the bound is mirrored here and PINNED equal by the PR3
- *  spec — drift makes the pin red, which is the point. */
-const MAX_RULES_BOUND = 256
-
-
-/**
- * The actor's verdict on ONE rise, computed OUTSIDE this kernel (A4-PR2 lane C) by
- * the authority-ceiling lane and handed in, so this module keeps zero knowledge of
- * document storage while the ceiling law stays one law. The three non-`sufficient`
- * states are NOT interchangeable and the refusal order below encodes that:
- *
- *  - `unavailable` — a ceiling document could not be READ. Refuses as CONTEXT.
- *    Reading it as "no ceiling" would WIDEN the actor's authority on a storage
- *    fault, the exact fail-open class ADR A1-7/SF1 exists to kill; reading it as
- *    "insufficient" would tell a healthy-looking operator to apply for authority
- *    they may already hold.
- *  - `undetermined` — the document was read and the ANSWER is unanswerable (an
- *    unknown subtree relation). Also CONTEXT: not-knowing is not a denial.
- *  - `insufficient` — the documents decided, and the answer is below the risen
- *    effect. This and only this is the new ceiling refusal.
- */
-export type PermissionRiseCeilingVerdict =
-  | { readonly status: 'sufficient' }
-  | { readonly status: 'insufficient'; readonly plane: 'expansion' | 'approval'; readonly ceiling: string; readonly detail?: Record<string, unknown> }
-  | { readonly status: 'undetermined'; readonly plane: 'expansion' | 'approval'; readonly detail?: Record<string, unknown> }
-  | { readonly status: 'unavailable'; readonly code: string; readonly detail?: Record<string, unknown> }
-
-/**
- * THE DUAL-CEILING GATE (spec §7.4, A4-PR2 lane C). Given the rise facts lane B
- * extracts and a per-region ceiling verdict, refuse the batch unless EVERY rising
- * region is covered by BOTH authority ceilings.
- *
- * CALLED AFTER, NEVER BEFORE, the context gate and the rise classification
- * (ADR X7-R5): a batch whose regions cannot be evaluated must refuse as
- * `EFFECT_CONTEXT_UNAVAILABLE`, and a batch that rises outside the actor's ceiling
- * as `AUTHORITY_CEILING_INSUFFICIENT`. Running this gate first re-creates the
- * defect A3-3 closed — an unavailable read wearing an authorization label, which a
- * caller routes as "not allowed" and an operator answers by widening the document.
- *
- * Only RISES are gated. A ceiling caps EXPANSION (Alpha.3 §6 is the same law for
- * the Leader envelope): a tightening commits no new authority, so requiring a grant
- * to remove one would make a Team harder to restrict the more authority-free its
- * actor is — the inverted incentive this whole lane exists to avoid. The boundary
- * is recorded in the PR report rather than left implicit.
- */
-export function authorizeCeilingBoundedPermissionRise(
-  rising: readonly PermissionRiseRegion[],
-  judge: (region: PermissionRiseRegion) => PermissionRiseCeilingVerdict,
+function authorizeAgainstCeilings(
+  current: NormalizedRules, target: NormalizedRules, declared: readonly Action[], layers: readonly CeilingLayer[],
 ): void {
-  const verdicts: readonly { readonly region: PermissionRiseRegion; readonly verdict: PermissionRiseCeilingVerdict }[] = rising.map(
-    (region) => ({ region, verdict: judge(region) }),
-  )
-  for (const { region, verdict } of verdicts) {
-    if (verdict.status !== 'unavailable') continue
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.EFFECT_CONTEXT_UNAVAILABLE,
-      'authority-ceiling-document-unavailable',
-      `an authority-ceiling document could not be read while evaluating a rise to ${region.risenEffect} at ${region.regionText}: the ceiling is never guessed and never treated as absent (zero write)`,
-      {
-        operationClass: region.operationClass,
-        region: region.regionText,
-        risenEffect: region.risenEffect,
-        authorityCeilingCode: verdict.code,
-        ...verdict.detail,
-      },
-    )
+  for (const action of declared) {
+    if (action === 'read' || action === 'write') {
+      for (const root of pathBounds(action, [current, target, ...layers.map(layer => layer.rules)])) {
+        const proposed = verdictAt(target[action], root)
+        for (const layer of layers) {
+          const limit = verdictAt(layer.rules[action], root)
+          if (RANK[proposed] > RANK[limit]) {
+            stop('EXPANSION_DENIED', `${action} at ${root} is ${proposed}, exceeding ${layer.name} ${limit}`)
+          }
+        }
+      }
+    } else {
+      const proposed = scalarAt(target, action)
+      for (const layer of layers) {
+        const limit = scalarAt(layer.rules, action)
+        if (RANK[proposed] > RANK[limit]) {
+          stop('EXPANSION_DENIED', `${action} is ${proposed}, exceeding ${layer.name} ${limit}`)
+        }
+      }
+    }
   }
-  for (const { region, verdict } of verdicts) {
-    if (verdict.status !== 'undetermined') continue
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.EFFECT_CONTEXT_UNAVAILABLE,
-      'authority-ceiling-undetermined',
-      `the ${verdict.plane} authority ceiling cannot decide the rise to ${region.risenEffect} at ${region.regionText} (an unknown containment relation is not a denial and not a grant; zero write)`,
-      {
-        operationClass: region.operationClass,
-        region: region.regionText,
-        risenEffect: region.risenEffect,
-        plane: verdict.plane,
-        ...verdict.detail,
-      },
+}
+
+export function authorizeMutation(change: Mutation): MutationVerdict {
+  return checkMutation(change, change)
+}
+
+function checkMutation(change: Omit<Mutation, 'hard' | 'envelope'>, limits: unknown): MutationVerdict {
+  try {
+    if (!isPlainRecord(change)) stop('INVALID_MUTATION', 'mutation must be a plain object')
+    const actor = requiredOwnData(change, 'actor', 'mutation', 'INVALID_MUTATION')
+    if (actor !== 'leader' && actor !== 'user') {
+      stop('INVALID_MUTATION', 'actor must be leader or user')
+    }
+    const declared = declaredEffects(requiredOwnData(change, 'capability', 'mutation', 'INVALID_MUTATION'))
+    const current = normalizeRules(
+      requiredOwnData(change, 'current', 'mutation', 'INVALID_RULES'), declared, 'INVALID_RULES', 'current policy',
     )
-  }
-  for (const { region, verdict } of verdicts) {
-    if (verdict.status !== 'insufficient') continue
-    refuse(
-      PERMISSION_MUTATION_ERROR_CODES.AUTHORITY_CEILING_INSUFFICIENT,
-      'authority-ceiling-insufficient',
-      `a v3 mutation raises the EFFECTIVE effect to ${region.risenEffect} at ${region.regionText}; the ${verdict.plane} authority ceiling reaches only ${verdict.ceiling} — higher authority is required, which is a REFUSAL until the escalation path lands (zero write)`,
-      {
-        operationClass: region.operationClass,
-        region: region.regionText,
-        risenEffect: region.risenEffect,
-        plane: verdict.plane,
-        ceiling: verdict.ceiling,
-        ...verdict.detail,
-      },
+    const target = normalizeRules(
+      requiredOwnData(change, 'target', 'mutation', 'INVALID_RULES'), declared, 'INVALID_RULES', 'target policy',
     )
+    const expanding = declared.some(action => expandsAction(current, target, action))
+    if (!isPlainRecord(limits)) stop('CEILING_INVALID', 'mutation ceilings must be a plain object')
+    const hard = readCeiling(limits, 'hard', 'hard ceiling')
+    if (expanding) {
+      authorizeAgainstCeilings(current, target, declared, ceilingLayers(limits, actor, declared, hard))
+    } else if (hard.present) {
+      const hardRules = normalizeRules(hard.value, declared, 'CEILING_INVALID', 'hard ceiling')
+      authorizeAgainstCeilings(current, target, declared, [{ name: 'hard', rules: hardRules }])
+    }
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof MutationFailure) return { ok: false, code: error.code, reason: error.message }
+    return { ok: false, code: 'INVALID_MUTATION', reason: errorText(error) }
   }
+}
+
+type Actor = 'leader' | 'user'
+type Gate = Pick<ReturnType<typeof createPermissions>, 'admit' | 'isCurrent' | 'replace'>
+type MutationOptions = Readonly<{
+  permissions: Gate
+  repository: PermissionRepository
+  subject: string
+  resolve: (auth: unknown, tx: PermissionTransaction) => Actor | null
+  policy: (admission: Admission) => PolicyInput
+  envelope: (actor: Actor, key: ToolKey) => Readonly<{ hard: Rules | null; envelope: Rules | null }>
+}>
+type Config = Readonly<{
+  admit: Gate['admit']
+  isCurrent: Gate['isCurrent']
+  replace: Gate['replace']
+  run: PermissionRepository['transaction']
+  subject: string
+  resolve: MutationOptions['resolve']
+  policy: MutationOptions['policy']
+  envelope: MutationOptions['envelope']
+}>
+type MutableRules = { read?: PathRule; write?: PathRule; execute?: Verdict; web?: Verdict }
+type RuleValue = PathRule | Verdict
+type Override = { key: ToolKey; instance: MutableRules }
+type ChangeInput = Readonly<{ expectedRevision: number; key: ToolKey; action: Action; value: RuleValue | null }>
+type BuiltPolicy = Readonly<{ input: PolicyInput; snapshot: Snapshot }>
+type CompiledToolView = Readonly<{
+  capability: Capability
+  template: NormalizedRules
+  instance: NormalizedRules
+}>
+
+function fail(message: string): never {
+  throw new TypeError(message)
+}
+
+function plain(value: unknown, label: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(`${label} must be a plain object`)
+  const prototype: unknown = Object.getPrototypeOf(value)
+  if (prototype !== Object.prototype && prototype !== null) fail(`${label} must be a plain object`)
+  return value as Record<string, unknown>
+}
+
+function dataField(target: object, key: string, label: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(target, key)
+  if (descriptor === undefined) fail(`${label}.${key} is required`)
+  if (!descriptor.enumerable || !('value' in descriptor)) fail(`${label}.${key} must be enumerable data`)
+  return descriptor.value
+}
+
+function setField(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
+}
+
+function exact(value: unknown, required: readonly string[], optional: readonly string[], label: string): Record<string, unknown> {
+  const target = plain(value, label)
+  const names = Reflect.ownKeys(target)
+  if (names.some(name => typeof name !== 'string')) fail(`${label} contains a non-string key`)
+  const fields = names as string[]
+  const allowed = new Set<string>([...required, ...optional])
+  for (const name of fields) if (!allowed.has(name)) fail(`${label}.${name} is not allowed`)
+  const output: Record<string, unknown> = {}
+  for (const key of [...required, ...optional]) {
+    if (fields.includes(key)) setField(output, key, dataField(target, key, label))
+    else if (required.includes(key)) fail(`${label}.${key} is required`)
+  }
+  return output
+}
+
+function strictArray(value: unknown, label: string): unknown[] {
+  if (!Array.isArray(value)) fail(`${label} must be an array`)
+  if (Reflect.ownKeys(value).length !== value.length + 1) fail(`${label} must be a dense data array`)
+  const entries: unknown[] = []
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index))
+    if (descriptor === undefined || !descriptor.enumerable || !('value' in descriptor)) {
+      fail(`${label}[${index}] must be enumerable data`)
+    }
+    entries.push(descriptor.value)
+  }
+  return entries
+}
+
+function cloneUnknown(value: unknown, label: string, active = new Set<object>()): unknown {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return value
+  if (typeof value !== 'object') fail(`${label} is not data`)
+  if (active.has(value)) fail(`${label} contains a cycle`)
+  active.add(value)
+  try {
+    if (Array.isArray(value)) {
+      return strictArray(value, label).map((entry, index) => cloneUnknown(entry, `${label}[${index}]`, active))
+    }
+    const source = plain(value, label)
+    const output: Record<string, unknown> = {}
+    for (const key of Reflect.ownKeys(source)) {
+      if (typeof key !== 'string') fail(`${label} contains a non-string key`)
+      setField(output, key, cloneUnknown(dataField(source, key, label), `${label}.${key}`, active))
+    }
+    return output
+  } finally {
+    active.delete(value)
+  }
+}
+
+function textValue(value: unknown, label: string): string {
+  if (typeof value !== 'string' || value.length === 0 || value.trim().length === 0) {
+    fail(`${label} must be a non-empty string`)
+  }
+  return value
+}
+
+function parseToolKey(value: unknown, label = 'tool key'): ToolKey {
+  const raw = exact(value, KEY_FIELDS, [], label)
+  return {
+    source: textValue(raw.source, `${label}.source`),
+    owner: textValue(raw.owner, `${label}.owner`),
+    name: textValue(raw.name, `${label}.name`),
+  }
+}
+
+function copyKey(key: ToolKey): ToolKey {
+  return { source: key.source, owner: key.owner, name: key.name }
+}
+
+function keyId(key: ToolKey): string {
+  return JSON.stringify([key.source, key.owner, key.name])
+}
+
+function parseRuleValue(action: Action, value: unknown, label: string, nullable: boolean): RuleValue | null {
+  if (value === null) {
+    if (nullable) return null
+    fail(`${label} must not be null`)
+  }
+  if (action === 'execute' || action === 'web') {
+    if (value !== 'allow' && value !== 'ask' && value !== 'deny') {
+      fail(`${label} must be allow, ask, or deny`)
+    }
+    return value
+  }
+  const raw = exact(value, [], PATH_FIELDS, label)
+  const draft: { allow?: readonly string[]; ask?: readonly string[]; deny?: readonly string[]; default?: 'ask' | 'deny' } = {}
+  for (const lane of PATH_LANES) {
+    if (!Object.hasOwn(raw, lane)) continue
+    const entries = strictArray(raw[lane], `${label}.${lane}`)
+    const paths: string[] = []
+    for (const entry of entries) {
+      if (typeof entry !== 'string') fail(`${label}.${lane} entries must be strings`)
+      paths.push(entry)
+    }
+    draft[lane] = paths
+  }
+  if (Object.hasOwn(raw, 'default')) {
+    const fallback = raw.default
+    if (fallback !== 'ask' && fallback !== 'deny') fail(`${label}.default must be ask or deny`)
+    draft.default = fallback
+  }
+  return draft
+}
+
+function putRule(target: MutableRules, action: Action, value: RuleValue): void {
+  if (action === 'read') target.read = value as PathRule
+  else if (action === 'write') target.write = value as PathRule
+  else if (action === 'execute') target.execute = value as Verdict
+  else target.web = value as Verdict
+}
+
+function deleteRule(target: MutableRules, action: Action): void {
+  if (action === 'read') delete target.read
+  else if (action === 'write') delete target.write
+  else if (action === 'execute') delete target.execute
+  else delete target.web
+}
+
+function ruleAt(
+  rules: Readonly<{ read?: PathRule; write?: PathRule; execute?: Verdict; web?: Verdict }>,
+  action: Action,
+): RuleValue | undefined {
+  if (action === 'read') return rules.read
+  if (action === 'write') return rules.write
+  if (action === 'execute') return rules.execute
+  return rules.web
+}
+
+function copyInstance(rules: Readonly<{ read?: PathRule; write?: PathRule; execute?: Verdict; web?: Verdict }>): MutableRules {
+  const copy: MutableRules = {}
+  for (const action of ACTIONS) {
+    const value = ruleAt(rules, action)
+    if (value !== undefined) putRule(copy, action, value)
+  }
+  return copy
+}
+
+function parseInstance(value: unknown, label: string): MutableRules {
+  const raw = exact(value, [], ACTIONS, label)
+  if (Object.keys(raw).length === 0) fail(`${label} must not be empty`)
+  const instance: MutableRules = {}
+  for (const action of ACTIONS) {
+    if (!Object.hasOwn(raw, action)) continue
+    const parsed = parseRuleValue(action, raw[action], `${label}.${action}`, false)
+    if (parsed === null) fail(`${label}.${action} is invalid`)
+    putRule(instance, action, parsed)
+  }
+  return instance
+}
+
+function parseStored(value: unknown): Override[] {
+  const raw = exact(value, ['open'], ['overrides'], 'permission record')
+  if (raw.open !== true) fail('permission record must be open')
+  if (!Object.hasOwn(raw, 'overrides')) return []
+  const entries = strictArray(raw.overrides, 'permission record.overrides')
+  const seen = new Set<string>()
+  const overrides: Override[] = []
+  for (let index = 0; index < entries.length; index += 1) {
+    const label = `permission record.overrides[${index}]`
+    const entry = exact(entries[index], ['key', 'instance'], [], label)
+    const key = parseToolKey(entry.key, `${label}.key`)
+    const id = keyId(key)
+    if (seen.has(id)) fail(`${label}.key is duplicated`)
+    seen.add(id)
+    overrides.push({ key, instance: parseInstance(entry.instance, `${label}.instance`) })
+  }
+  return overrides
+}
+
+function parseChange(value: unknown): ChangeInput {
+  const raw = exact(value, ['expectedRevision', 'key', 'action', 'value'], [], 'permission change')
+  const expectedRevision = raw.expectedRevision
+  if (typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+    fail('permission change.expectedRevision must be a positive safe integer')
+  }
+  if (!isAction(raw.action)) fail('permission change.action is invalid')
+  const action = raw.action
+  return {
+    expectedRevision,
+    key: parseToolKey(raw.key, 'permission change.key'),
+    action,
+    value: parseRuleValue(action, raw.value, 'permission change.value', true),
+  }
+}
+
+function prepareBase(base: PolicyInput): Readonly<{
+  root: Record<string, unknown>
+  tools: Record<string, unknown>[]
+  byKey: Map<string, number>
+}> {
+  const root = plain(cloneUnknown(base, 'permission policy base'), 'permission policy base')
+  const entries = strictArray(root.tools, 'permission policy base.tools')
+  const tools: Record<string, unknown>[] = []
+  const byKey = new Map<string, number>()
+  for (let index = 0; index < entries.length; index += 1) {
+    const label = `permission policy base.tools[${index}]`
+    const tool = plain(entries[index], label)
+    const key = parseToolKey(dataField(tool, 'key', label), `${label}.key`)
+    const id = keyId(key)
+    if (byKey.has(id)) fail(`${label}.key is duplicated`)
+    Reflect.deleteProperty(tool, 'instance')
+    byKey.set(id, tools.length)
+    tools.push(tool)
+  }
+  return { root, tools, byKey }
+}
+
+function compileOverrides(base: PolicyInput, overrides: readonly Override[]): BuiltPolicy {
+  const prepared = prepareBase(base)
+  const instances = new Map<number, MutableRules>()
+  for (const override of overrides) {
+    const index = prepared.byKey.get(keyId(override.key))
+    if (index === undefined) fail('override references an unbound tool')
+    if (instances.has(index)) fail('override repeats a tool key')
+    const instance = copyInstance(override.instance)
+    if (Object.keys(instance).length === 0) fail('override instance must not be empty')
+    instances.set(index, instance)
+  }
+  const tools = prepared.tools.map((tool, index): Record<string, unknown> => {
+    const instance = instances.get(index)
+    return instance === undefined ? { ...tool } : { ...tool, instance: copyInstance(instance) }
+  })
+  const input = { ...prepared.root, tools } as unknown as PolicyInput
+  const compiled = compilePolicy(input)
+  if (!compiled.ok) fail(`invalid permission policy: ${compiled.reason}`)
+  return { input, snapshot: compiled.value }
+}
+
+export function applyOverrides(base: PolicyInput, stored: unknown): PolicyInput {
+  return compileOverrides(base, parseStored(stored)).input
+}
+
+function changedOverrides(current: readonly Override[], key: ToolKey, action: Action, value: RuleValue | null): Override[] {
+  const id = keyId(key)
+  const next = current.map((entry): Override => ({ key: copyKey(entry.key), instance: copyInstance(entry.instance) }))
+  const found = next.find(entry => keyId(entry.key) === id)
+  if (found === undefined) {
+    if (value === null) return next
+    const instance: MutableRules = {}
+    putRule(instance, action, value)
+    next.push({ key: copyKey(key), instance })
+    return next
+  }
+  if (value === null) {
+    deleteRule(found.instance, action)
+    if (Object.keys(found.instance).length === 0) next.splice(next.indexOf(found), 1)
+  } else {
+    putRule(found.instance, action, value)
+  }
+  return next
+}
+
+function storedRecord(overrides: readonly Override[]): Record<string, unknown> {
+  return {
+    open: true,
+    overrides: overrides.map(entry => ({ key: copyKey(entry.key), instance: copyInstance(entry.instance) })),
+  }
+}
+
+function intentOf(change: ChangeInput): Record<string, unknown> {
+  return {
+    kind: 'permission-mutation',
+    expectedRevision: change.expectedRevision,
+    key: copyKey(change.key),
+    action: change.action,
+    value: change.value,
+  }
+}
+
+function refusal(error: unknown, fallback = 'permission change refused'): RevocationResult {
+  const message = error instanceof Error && error.message.trim().length > 0 ? error.message.trim() : fallback
+  return { status: 'refused', reason: message.length > 256 ? message.slice(0, 256) : message }
+}
+
+function compiledTool(snapshot: Snapshot, key: ToolKey): CompiledToolView {
+  const id = keyId(key)
+  const matches = snapshot.tools.filter(tool => keyId(tool.capability.key) === id)
+  if (matches.length !== 1) fail('permission tool is not uniquely bound')
+  const tool = matches[0]
+  if (tool === undefined) fail('permission tool is not uniquely bound')
+  return tool
+}
+
+function effectiveRules(snapshot: Snapshot, key: ToolKey, effects: readonly Action[]): Rules {
+  const tool = compiledTool(snapshot, key)
+  const rules: MutableRules = {}
+  for (const action of effects) {
+    const source = Object.hasOwn(tool.instance, action) ? tool.instance : tool.template
+    const value = ruleAt(source, action)
+    if (value !== undefined) putRule(rules, action, value)
+  }
+  return rules
+}
+
+function callable<T>(owner: object, value: unknown, label: string): T {
+  if (typeof value !== 'function') fail(`${label} must be a function`)
+  return value.bind(owner) as T
+}
+
+function readOptions(options: MutationOptions): Config {
+  if (typeof options !== 'object' || options === null) fail('invalid mutation options')
+  const permissions = dataField(options, 'permissions', 'mutation options')
+  if (typeof permissions !== 'object' || permissions === null) fail('mutation options.permissions must be an object')
+  const repository = dataField(options, 'repository', 'mutation options')
+  if (typeof repository !== 'object' || repository === null) fail('mutation options.repository must be an object')
+  const subject = textValue(dataField(options, 'subject', 'mutation options'), 'mutation options.subject')
+  return {
+    admit: callable<Config['admit']>(permissions, dataField(permissions, 'admit', 'mutation permissions'), 'permissions.admit'),
+    isCurrent: callable<Config['isCurrent']>(
+      permissions, dataField(permissions, 'isCurrent', 'mutation permissions'), 'permissions.isCurrent',
+    ),
+    replace: callable<Config['replace']>(
+      permissions, dataField(permissions, 'replace', 'mutation permissions'), 'permissions.replace',
+    ),
+    run: callable<Config['run']>(
+      repository, dataField(repository, 'transaction', 'mutation repository'), 'repository.transaction',
+    ),
+    subject,
+    resolve: callable<Config['resolve']>(options, dataField(options, 'resolve', 'mutation options'), 'mutation options.resolve'),
+    policy: callable<Config['policy']>(options, dataField(options, 'policy', 'mutation options'), 'mutation options.policy'),
+    envelope: callable<Config['envelope']>(
+      options, dataField(options, 'envelope', 'mutation options'), 'mutation options.envelope',
+    ),
+  }
+}
+
+function readAdmission(value: unknown, subject: string, expectedRevision: number): Admission {
+  if (value === null) fail('permission gate is not open')
+  if (typeof value !== 'object') fail('permission admission is invalid')
+  const admissionSubject = dataField(value, 'subject', 'permission admission')
+  const revision = dataField(value, 'revision', 'permission admission')
+  if (admissionSubject !== subject) fail('permission admission belongs to another subject')
+  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision !== expectedRevision) {
+    fail('permission admission revision does not match the expected revision')
+  }
+  return value as Admission
+}
+
+function readRow(value: unknown, subject: string, expectedRevision: number): unknown {
+  if (value === null) fail('permission subject was not found')
+  if (typeof value !== 'object') fail('permission row is invalid')
+  const actualSubject = dataField(value, 'subject', 'permission row')
+  const revision = dataField(value, 'revision', 'permission row')
+  const applied = dataField(value, 'appliedRevision', 'permission row')
+  const pending = dataField(value, 'pending', 'permission row')
+  const stored = dataField(value, 'value', 'permission row')
+  if (actualSubject !== subject) fail('permission row belongs to another subject')
+  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) {
+    fail('permission row has an invalid revision')
+  }
+  if (revision !== expectedRevision) fail('permission revision conflict')
+  if (applied !== revision) fail('permission row is not settled')
+  if (pending !== null) fail('permission row has a pending change')
+  return stored
+}
+
+async function executeChange(config: Config, auth: unknown, input: unknown): Promise<RevocationResult> {
+  let request: ChangeInput
+  let admission: Admission
+  try {
+    request = parseChange(input)
+    admission = readAdmission(config.admit(), config.subject, request.expectedRevision)
+  } catch (error) {
+    return refusal(error)
+  }
+
+  let decision: Readonly<{ actor: Actor; stored: unknown }> | null = null
+  try {
+    decision = config.run((tx) => {
+      const resolved: unknown = config.resolve(auth, tx)
+      if (resolved === null) return null
+      if (resolved !== 'leader' && resolved !== 'user') fail('permission actor is invalid')
+      return { actor: resolved, stored: readRow(tx.get(config.subject), config.subject, request.expectedRevision) }
+    })
+  } catch (error) {
+    return refusal(error)
+  }
+  if (decision === null) return refusal(new Error('actor is not authorized to change permissions'))
+
+  const { actor, stored } = decision
+  let replacement: ReplaceInput
+  try {
+    const base = config.policy(admission)
+    const currentOverrides = parseStored(stored)
+    const current = compileOverrides(base, currentOverrides)
+    const capability = compiledTool(current.snapshot, request.key).capability
+    if (!capability.effects.includes(request.action)) {
+      fail(`action ${request.action} is not supported by this tool`)
+    }
+    const next = changedOverrides(currentOverrides, request.key, request.action, request.value)
+    const target = compileOverrides(base, next)
+    const limits = config.envelope(actor, copyKey(request.key))
+    const verdict = checkMutation({
+      current: effectiveRules(current.snapshot, request.key, capability.effects),
+      target: effectiveRules(target.snapshot, request.key, capability.effects),
+      capability,
+      actor,
+    }, limits)
+    if (!verdict.ok) fail(verdict.reason)
+    replacement = {
+      expectedRevision: request.expectedRevision,
+      value: storedRecord(next),
+      intent: intentOf(request),
+    }
+  } catch (error) {
+    return refusal(error)
+  }
+
+  try {
+    if (!config.isCurrent(admission)) return { status: 'refused', reason: 'permission admission is stale' }
+  } catch (error) {
+    return refusal(error)
+  }
+  return config.replace(replacement)
+}
+
+export function createMutationService(options: MutationOptions) {
+  const config = readOptions(options)
+  return Object.freeze({
+    change(auth: unknown, input: unknown): Promise<RevocationResult> {
+      return executeChange(config, auth, input)
+    },
+  })
 }

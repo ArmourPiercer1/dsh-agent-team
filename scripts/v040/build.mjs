@@ -310,7 +310,7 @@ async function compile(product, root) {
     }
     const code = native ? linuxBundleBinding(nativeDigest) + chunk.code : chunk.code
     const refs = dependencies('dist/index.mjs', code)
-    if (product === 'guard' && refs.some(({ id }) => id === homePeer)) addOptionalHostPeer(manifest, homePeer)
+    if (refs.some(({ id }) => id === homePeer)) addOptionalHostPeer(manifest, homePeer)
     if (refs.some(({ id }) => id === searchPeer)) addOptionalHostPeer(manifest, searchPeer)
     if (client !== null) {
       manifest.dsh.client = clientOptions
