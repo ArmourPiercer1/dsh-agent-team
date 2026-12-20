@@ -22,7 +22,8 @@
     "./application/approval-queries": "./src/application/approval-queries.ts",
     "./application/messages": "./src/application/messages.ts",
     "./application/work-queries": "./src/application/work-queries.ts",
-    "./application/work-recovery": "./src/application/work-recovery.ts"
+    "./application/work-recovery": "./src/application/work-recovery.ts",
+    "./application/permission-mutation": "./governance/permission-mutation.ts"
   },
   "files": [
     "dist"
