@@ -1,0 +1,29 @@
+{
+  "node": "D",
+  "base": "9502f39daa6a03feb6fa876282fed9ec1dd5d43e",
+  "commit": "6638d45a8bb031fe62317db5edef00146b908c2f",
+  "paths": [
+    "tests/v040/governance/revoke.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash (fresh review) + integrator Linux replay",
+  "operations": [
+    "真实终端后台任务、文件读取、两个 Web 授权在撤权后收紧",
+    "受控重开核对已生效和待处理的持久状态",
+    "注入写入失败、确认丢失和关闭无法证实时阻止重开"
+  ],
+  "upstream": {
+    "R4.2首": "11a700c4f62ad8d23d45eeb140bf633c4b2c9721"
+  },
+  "actor": "revoke",
+  "start": "279ff135f3ed0cb03cf9dcac1575fba6309dff04",
+  "branch": "codex/v040-revoke",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check governance",
+      "pnpm v040 check integration"
+    ],
+    "observed": "14 项治理测试通过。故意令执行器沿用撤权前的读取范围时，负对照实际读到 managed-readable 并使检查失败。两种 Web 开关分别验证切换及重开。第一次登记已提交但确认丢失时，未获得成功受理回执，系统暂停，重启后先确认关闭再应用修订 2。"
+  }
+}

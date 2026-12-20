@@ -1,0 +1,12 @@
+{
+  "node": "E",
+  "actor": "once",
+  "base": "f47708aa07664588f2b9854f6494082c40364fa5",
+  "paths": [
+    "tests/v040/control/claim.test.ts"
+  ],
+  "upstream": {
+    "R4.3首": "e1162e5ad10633fc6d77e79b63628b18b3856943",
+    "D": "6638d45a8bb031fe62317db5edef00146b908c2f"
+  }
+}
