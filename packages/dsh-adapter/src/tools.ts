@@ -139,12 +139,21 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       return typeof composed === 'string' && composed.length > 0 && composed === selected && composed !== id && composed !== other
     } catch { return false }
   }
-  function validLease(agent: Agent, lease: Lease): boolean {
+  function currentBinding(agent: Agent, lease: Lease): boolean {
     try {
       return ctx.agents.get(agent.session.id) === agent && !closed && generation === lease.generation &&
         lease.generation.state.active && leases.get(agent) === lease && agent.session.header.cwd === lease.workspace &&
         bindingCurrent(lease.binding) && lease.context.subject.product === product &&
         lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb)
+    } catch { return false }
+  }
+  function validLease(agent: Agent, lease: Lease): boolean {
+    if (!currentBinding(agent, lease)) return false
+    if (lease.authorizedWeb.length === 0) return true
+    const pinned = definitions.get(lease)
+    if (!pinned || !hostWebOf(ctx)) return false
+    try {
+      return lease.authorizedWeb.every(name => pinned.has(name) && ctx.tools.get(name, agent) === pinned.get(name))
     } catch { return false }
   }
   function live(exec: Execution, state: Generation['state']): Lease | undefined {
@@ -161,7 +170,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     if (!lease.authorizedWeb.length) return
     const { agent } = lease
     const stop = agent.ctx.on('agent/created', () => {
-      if (definitions.has(lease) || !validLease(agent, lease)) return
+      if (definitions.has(lease) || !currentBinding(agent, lease)) return
       const native = new Map<WebName, unknown>()
       for (const name of lease.authorizedWeb) {
         const tool = ctx.tools.get(name, agent)

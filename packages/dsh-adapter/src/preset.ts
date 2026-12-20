@@ -184,6 +184,26 @@ async function acquireNative(ctx: Host, id: string): Promise<unknown> {
   }
 }
 
+// Cordis traces injected services with a fresh proxy per property read.
+// Keep the original receiver and methods for this registration. For plain
+// service objects we can additionally detect replacement by identity.
+// The lifetime of traced services is bounded by the owning plugin effect.
+function protectWeb(ctx: Host, web: Host['web']): () => Host['web'] {
+  if (!web) return () => undefined
+  const direct = ctx.web === web
+  const { search, fetch, searchReady, fetchReady } = web
+  const bound = Object.freeze({
+    search: search.bind(web), fetch: fetch.bind(web),
+    searchReady: searchReady.bind(web), fetchReady: fetchReady.bind(web),
+  })
+  return () => {
+    if (!ctx.web) return undefined
+    if (direct && (ctx.web !== web || web.search !== search || web.fetch !== fetch ||
+        web.searchReady !== searchReady || web.fetchReady !== fetchReady)) return undefined
+    return bound
+  }
+}
+
 export async function registerPreset(ctx: Host, product: Product, authorizeWeb?: WebPolicy): Promise<Registration> {
   const id = presetId(product)
   const name = presetName(product)
@@ -218,12 +238,14 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     presetForSession: session => presets.presetForSession(session),
   }
   const on = ((...args: unknown[]): unknown => Reflect.apply(ctx.on, ctx, args)) as unknown as Host['on']
+  const web = withWeb ? ctx.web : undefined
+  const currentWeb = protectWeb(ctx, web)
   const readerHost: Host = {
     loader: ctx.loader,
     agentPresets,
     agents: ctx.agents,
     fs: ctx.fs,
-    get web() { return withWeb ? ctx.web : undefined },
+    get web() { return currentWeb() },
     tools: ctx.tools,
     on,
   }

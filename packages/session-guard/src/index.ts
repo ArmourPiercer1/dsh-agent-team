@@ -360,7 +360,7 @@ export async function activateGuard(host: Host, deps: GuardActivationDeps, exist
   })
 }
 
-export const inject = ['fs', 'agentPresets', 'agents', 'tools', 'workspaceRegistry', 'webServer', 'deviceHub', 'web']
+export const inject = ['loader', 'fs', 'agentPresets', 'agents', 'tools', 'workspaceRegistry', 'webServer', 'deviceHub', 'web']
 type Lifecycle = { on(event: 'dispose', release: () => unknown): unknown }
 const active = new WeakMap<Lifecycle, symbol>()
 
@@ -377,8 +377,11 @@ export function apply(ctx: Lifecycle) {
     if (active.get(ctx) === incarnation) active.delete(ctx)
     return activation?.close()
   }
-  try { ctx.on('dispose', release) } catch (error) { release(); throw error }
-  if (!('effect' in ctx)) return
+  try {
+    if (!('effect' in ctx)) { ctx.on('dispose', release); return }
+    if (typeof ctx.effect !== 'function') throw new Error('lifecycle effect unavailable')
+    ctx.effect(() => release)
+  } catch (error) { release(); throw error }
   return start(ctx as unknown as Host).catch(async error => {
     await release()
     throw error
