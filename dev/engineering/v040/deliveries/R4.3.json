@@ -1,0 +1,33 @@
+{
+  "node": "R4.3",
+  "base": "d5b77e8414533a8cf596b1cb3cd05213e904365d",
+  "commit": "4d61ce018115b8a405a966b7e1e28d09f4e67d07",
+  "paths": [
+    "packages/runtime/src/application/approval-queries.ts",
+    "packages/runtime/src/application/approval.ts",
+    "packages/runtime/src/application/execution-result.ts",
+    "tests/v040/control/approval.test.ts",
+    "tests/v040/control/reconcile.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash (independent review at 4d61ce0181, PASS after deadline coverage) + integrator Linux SQLite recovery and timer replay",
+  "operations": [
+    "审批状态、待办与裁决快照按可信绑定读取，隔离原始载荷与执行结果",
+    "审批通知按首个截止时间重新排程，释放和失效后停止唤醒",
+    "从持久化启动、恢复及回执恢复只读状态，探测异常和迟到冲突不补执行"
+  ],
+  "upstream": {
+    "E": "dacb8a3747075c3e5484da4f5e6a0254e71c465a"
+  },
+  "actor": "queue",
+  "start": "62b10bdd3fdf503b906fa212a4104e833fb864c2",
+  "branch": "codex/v040-queue",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check control",
+      "pnpm v040 check integration"
+    ],
+    "observed": "Linux 18 项控制用例通过。重开 SQLite 核实原调用状态，探测失败不重跑，迟到已核实回执仅结算一次。两条不同截止时间的请求无额外写入时依次唤醒，停止释放定时器。裁决与执行使用不同字段。本轮不声明团队跨主体分页和浏览器交付。"
+  }
+}
