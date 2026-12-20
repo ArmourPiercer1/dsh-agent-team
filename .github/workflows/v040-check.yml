@@ -48,7 +48,11 @@ jobs:
           git -C trusted fetch -q --no-tags ../subject "$head"
           git -C subject fetch -q --no-tags ../trusted "$V040_BASE"
           cd trusted
-          node scripts/v040/scope.mjs
+          node --input-type=module -e '
+            import * as scope from "./scripts/v040/scope.mjs"
+            import { verifyLine } from "./tests/v040/support/transition.mjs"
+            verifyLine(scope, process.argv[1], "check")
+          ' "$head"
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
