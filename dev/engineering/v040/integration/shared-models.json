@@ -1,0 +1,15 @@
+{
+  "node": "shared-models",
+  "actor": "models",
+  "previous": "shared-public",
+  "paths": [
+    "packages/dsh-adapter/package.json",
+    "packages/runtime/package.json",
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs"
+  ],
+  "base": "b7e67ab78b3c068afedaec65f5522d145dee1407",
+  "upstream": {
+    "shared-public": "379b1b8908d00ef32d59974304ad292c2e378000"
+  }
+}
