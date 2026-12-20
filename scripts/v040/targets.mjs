@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { parse } from 'yaml'
 import { branch } from './scope.mjs'
 
@@ -56,7 +57,7 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
 const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'web', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux',
-  'governance', 'control', 'collaboration']
+  'governance', 'control', 'collaboration', 'host', 'team']
 export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
@@ -71,6 +72,7 @@ export function registerCases(cases) {
 export const enabledGroups = () => Object.keys(targets).filter(key => targets[key].enabled)
 const roots = [
   ['tests/v040/baseline/', ['baseline']], ['tests/v040/infra/', ['infra']],
+  ['packages/runtime/governance/permission-mutation.ts', ['governance', 'control', 'team']],
   ['packages/runtime/src/application/', ['governance', 'control', 'collaboration', 'host', 'team']],
   ['packages/runtime/src/composition/', ['bootstrap', 'storage', 'packaging', 'host', 'team']],
   ['packages/runtime/src/plugin/', ['host', 'team']],
@@ -243,12 +245,29 @@ export const units = [
   }),
   layer('dsh-adapter', ['policy', 'execution'], {
     host: true, publicHost: [], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks'],
+    subpaths: {
+      '@dsh-agent-team/dsh-adapter/models': 'packages/dsh-adapter/src/models.ts',
+    },
   }),
   layer('domain', ['policy'], { root: 'packages/domain/', builtin: ['node:crypto'], external: ['yaml'] }),
   layer('application', ['policy', 'domain', 'contracts'], {
     root: 'packages/runtime/src/application/',
+    // One migrated file stays with its use cases under the approved R4.2 ownership map.
+    additionalFiles: ['packages/runtime/governance/permission-mutation.ts'],
     entry: 'packages/runtime/src/application/index.ts',
     name: '@dsh-agent-team/runtime/application',
+    rootExport: false,
+    subpaths: {
+      '@dsh-agent-team/runtime/application/messages': 'packages/runtime/src/application/messages.ts',
+      '@dsh-agent-team/runtime/application/work-queries': 'packages/runtime/src/application/work-queries.ts',
+      '@dsh-agent-team/runtime/application/work-recovery': 'packages/runtime/src/application/work-recovery.ts',
+      '@dsh-agent-team/runtime/application/work': 'packages/runtime/src/application/work.ts',
+      '@dsh-agent-team/runtime/application/permission-mutation': 'packages/runtime/governance/permission-mutation.ts',
+      '@dsh-agent-team/runtime/application/permissions': 'packages/runtime/src/application/permissions.ts',
+      '@dsh-agent-team/runtime/application/approval': 'packages/runtime/src/application/approval.ts',
+      '@dsh-agent-team/runtime/application/execution-result': 'packages/runtime/src/application/execution-result.ts',
+      '@dsh-agent-team/runtime/application/approval-queries': 'packages/runtime/src/application/approval-queries.ts',
+    },
   }),
   layer('storage', ['domain'], { builtin: [
     'node:sqlite', 'node:buffer', 'node:os', 'node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:child_process',
@@ -271,16 +290,57 @@ export const units = [
   }),
 ]
 
-export function verifyEntrypoints(read) {
-  for (const [file, entry] of [
-    ['package.json', './dist/index.mjs'],
-    ['packages/session-guard/package.json', './dist/index.mjs'],
-    ...['storage', 'domain', 'policy'].map(id => ['packages/' + id + '/package.json', './src/index.ts']),
-    ['packages/execution/package.json', './src/session.ts'],
-    ['packages/dsh-adapter/package.json', './src/preset.ts'],
-  ]) {
-    const shipped = file === 'package.json' || file === 'packages/session-guard/package.json'
-    const expected = shipped ? { '.': entry, './package.json': './package.json' } : { '.': entry }
-    assert.deepEqual(JSON.parse(read(file)).exports, expected, 'unexpected public entry ' + file)
+const packageEntry = (root, file) => {
+  assert(file.startsWith(root), 'unexpected entry ' + file)
+  return './' + file.slice(root.length)
+}
+
+function layerExports(id, packageName, packageRoot) {
+  const unit = units.find(unit => unit.id === id)
+  assert(unit, 'missing layer ' + id)
+  const expected = {}
+  if (unit.rootExport !== false) {
+    assert.equal(unit.name, packageName, 'unexpected package name ' + id)
+    expected['.'] = packageEntry(packageRoot, unit.entry)
+  }
+  for (const [name, file] of Object.entries(unit.subpaths ?? {})) {
+    assert(name.startsWith(packageName + '/'), 'unexpected subpath ' + name)
+    expected['.' + name.slice(packageName.length)] = packageEntry(packageRoot, file)
+  }
+  return expected
+}
+
+export function verifyEntrypoints(read, exists = existsSync) {
+  const entries = {
+    'package.json': { '.': './dist/index.mjs', './package.json': './package.json' },
+    'packages/session-guard/package.json': { '.': './dist/index.mjs', './package.json': './package.json' },
+    'packages/storage/package.json': layerExports('storage', '@dsh-agent-team/storage', 'packages/storage/'),
+    'packages/domain/package.json': layerExports('domain', '@dsh-agent-team/domain', 'packages/domain/'),
+    'packages/policy/package.json': layerExports('policy', '@dsh-agent-team/policy', 'packages/policy/'),
+    'packages/execution/package.json': layerExports('execution', '@dsh-agent-team/execution', 'packages/execution/'),
+    'packages/dsh-adapter/package.json': layerExports('dsh-adapter', '@dsh-agent-team/dsh-adapter', 'packages/dsh-adapter/'),
+    'packages/runtime/package.json': {
+      '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+      './settlement': {
+        types: './dist/packages/runtime/settlement/index.d.ts',
+        import: './dist/packages/runtime/settlement/index.js',
+      },
+      ...layerExports('application', '@dsh-agent-team/runtime', 'packages/runtime/'),
+    },
+  }
+  for (const [file, expected] of Object.entries(entries)) {
+    const actual = JSON.parse(read(file)).exports
+    // The shared registry must accept the precise model entry before its
+    // implementation is handed to R5.1. Once delivered it cannot disappear.
+    if (file === 'packages/dsh-adapter/package.json' &&
+        !exists('packages/dsh-adapter/src/models.ts') &&
+        !exists('dev/engineering/v040/deliveries/shared-models.json') &&
+        !Object.hasOwn(actual ?? {}, './models')) delete expected['./models']
+    // The application entry is published in the same handoff as models,
+    // after the R4.2 implementation replaces the legacy file at that path.
+    if (file === 'packages/runtime/package.json' &&
+        !exists('dev/engineering/v040/deliveries/shared-models.json') &&
+        !Object.hasOwn(actual ?? {}, './application/permission-mutation')) delete expected['./application/permission-mutation']
+    assert.deepEqual(actual, expected, 'unexpected public entry ' + file)
   }
 }

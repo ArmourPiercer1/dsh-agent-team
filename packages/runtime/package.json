@@ -14,7 +14,15 @@
     "./settlement": {
       "types": "./dist/packages/runtime/settlement/index.d.ts",
       "import": "./dist/packages/runtime/settlement/index.js"
-    }
+    },
+    "./application/work": "./src/application/work.ts",
+    "./application/permissions": "./src/application/permissions.ts",
+    "./application/approval": "./src/application/approval.ts",
+    "./application/execution-result": "./src/application/execution-result.ts",
+    "./application/approval-queries": "./src/application/approval-queries.ts",
+    "./application/messages": "./src/application/messages.ts",
+    "./application/work-queries": "./src/application/work-queries.ts",
+    "./application/work-recovery": "./src/application/work-recovery.ts"
   },
   "files": [
     "dist"

@@ -81,13 +81,27 @@ export function checkBoundaries({ files, units, aliases = {}, dynamic = {}, publ
   const roots = units.toSorted((a, b) => b.root.length - a.root.length)
   for (const key of ['name', 'id', 'root']) assert.equal(new Set(units.map(u => u[key])).size, units.length, 'duplicate ' + key)
   const owner = file => {
-    const found = roots.find(unit => unit.single ? file === unit.entry : file.startsWith(unit.root))
+    const found = roots.find(unit => unit.single ? file === unit.entry : file.startsWith(unit.root)) ??
+      roots.find(unit => unit.additionalFiles?.includes(file))
     assert(found && sourcePath(file) && !isTest(file), 'unowned or test source ' + file)
     return found
   }
   for (const unit of units) {
     assert(sourcePath(unit.root) && unit.root.endsWith('/') && owner(unit.entry) === unit, 'bad root ' + unit.root)
     assert(unit.allow.every(name => units.some(u => u.id === name)), 'unknown dependency ' + unit.id)
+  }
+  const publicFiles = new Map()
+  for (const unit of units) {
+    if (unit.rootExport !== false) {
+      assert(!publicFiles.has(unit.name), 'duplicate public entry ' + unit.name)
+      publicFiles.set(unit.name, unit.entry)
+    }
+    for (const [name, file] of Object.entries(unit.subpaths ?? {})) {
+      assert(sourcePath(file) && owner(file) === unit && name.startsWith(unit.name + '/') &&
+        sourcePath(name) && !/[*?]/.test(name), 'bad public subpath ' + name)
+      assert(!publicFiles.has(name), 'duplicate public entry ' + name)
+      publicFiles.set(name, file)
+    }
   }
   function follow(name) {
     const seen = new Set()
@@ -110,13 +124,18 @@ export function checkBoundaries({ files, units, aliases = {}, dynamic = {}, publ
       assert(owner(path) === here, problem)
       return path
     }
-    const there = units.find(u => u.name === spec)
-    if (there || Object.hasOwn(files, spec)) {
-      const path = there ? there.entry : spec
-      const target = owner(path)
-      assert(Object.hasOwn(files, path) && (target === here ||
-        (path === target.entry && here.allow.includes(target.id) && (there || spec !== dep))), problem)
-      return path
+    const exported = publicFiles.get(spec)
+    if (exported !== undefined) {
+      const target = owner(exported)
+      assert(Object.hasOwn(files, exported) &&
+        (target === here || here.allow.includes(target.id)), problem)
+      return exported
+    }
+    if (Object.hasOwn(files, spec)) {
+      const target = owner(spec)
+      assert(target === here || (target.rootExport !== false && spec === target.entry &&
+        here.allow.includes(target.id) && spec !== dep), problem)
+      return spec
     }
     assert(!units.some(u => spec.startsWith(u.name + '/')), problem)
     if (spec.startsWith('@deepseek-ai/')) {
