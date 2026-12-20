@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { checkBoundaries } from '../../../scripts/v040/boundaries.mjs'
+import { units, verifyEntrypoints } from '../../../scripts/v040/targets.mjs'
+
+const mutation = 'packages/runtime/governance/permission-mutation.ts'
+const named = [
+  ['@dsh-agent-team/runtime/application/permission-mutation', mutation, 'application'],
+  ...['messages', 'work-queries', 'work-recovery'].map(name => [
+    '@dsh-agent-team/runtime/application/' + name, 'packages/runtime/src/application/' + name + '.ts', 'application',
+  ]),
+  ['@dsh-agent-team/dsh-adapter/models', 'packages/dsh-adapter/src/models.ts', 'dsh-adapter'],
+  ['@dsh-agent-team/runtime/application/work', 'packages/runtime/src/application/work.ts', 'application'],
+  ['@dsh-agent-team/runtime/application/permissions', 'packages/runtime/src/application/permissions.ts', 'application'],
+  ['@dsh-agent-team/runtime/application/approval', 'packages/runtime/src/application/approval.ts', 'application'],
+  ['@dsh-agent-team/runtime/application/execution-result', 'packages/runtime/src/application/execution-result.ts', 'application'],
+  ['@dsh-agent-team/runtime/application/approval-queries', 'packages/runtime/src/application/approval-queries.ts', 'application'],
+]
+const targets = Object.fromEntries(named.map(([, file]) => [file, 'export const value = 1\n']))
+const files = extra => ({ ...targets, ...extra })
+const importer = spec => `import { value } from '${spec}'\nexport const observed = value\n`
+const consumer = unit => unit.root + 'exports-selfcheck.ts'
+const read = file => readFileSync(file, 'utf8')
+
+test('exact named subpaths resolve only for approved consuming layers', () => {
+  for (const [spec, file, layer] of named) {
+    const allowed = units.filter(unit => unit.allow.includes(layer))
+    assert(allowed.length > 0, 'no approved consumer for ' + spec)
+    for (const unit of allowed) {
+      const from = consumer(unit)
+      const result = checkBoundaries({ files: files({ [from]: importer(spec) }), units })
+      assert.deepEqual(result.edges[from], [file], spec + ' from ' + unit.id)
+    }
+    const denied = units.filter(unit => unit.id !== layer && !unit.allow.includes(layer) && !unit.single)
+    assert(denied.length > 0)
+    for (const unit of denied) {
+      const from = consumer(unit)
+      assert.throws(() => checkBoundaries({ files: files({ [from]: importer(spec) }), units }),
+        /disallowed dependency/, spec + ' from ' + unit.id)
+    }
+  }
+})
+
+test('private includes, wildcards, barrels and retired roots stay closed', () => {
+  const from = 'packages/runtime/src/composition/exports-closed.ts'
+  const closed = [
+    '@dsh-agent-team/dsh-adapter/src/preset.ts',
+    '@dsh-agent-team/dsh-adapter/models/extra',
+    '@dsh-agent-team/dsh-adapter/models/*',
+    '@dsh-agent-team/dsh-adapter/models.ts',
+    '@dsh-agent-team/runtime/application',
+    '@dsh-agent-team/runtime/application/',
+    '@dsh-agent-team/runtime/application/*',
+    '@dsh-agent-team/runtime/application/work/extra',
+    '@dsh-agent-team/runtime/application/work.ts',
+    '@dsh-agent-team/runtime/application/execution_result',
+    '../../../dsh-adapter/src/models.ts',
+    '../application/work.ts',
+  ]
+  for (const spec of closed) {
+    const source = files({
+      'packages/dsh-adapter/src/preset.ts': 'export const value = 1\n',
+      'packages/dsh-adapter/src/private.ts': 'export const value = 1\n',
+      'packages/runtime/src/application/index.ts': 'export const value = 1\n',
+      [from]: importer(spec),
+    })
+    assert.throws(() => checkBoundaries({ files: source, units }), /disallowed dependency/, spec)
+  }
+})
+
+test('existing adapter root stays additive and retains its layer boundary', () => {
+  const preset = 'packages/dsh-adapter/src/preset.ts'
+  const allowed = 'packages/runtime/src/composition/exports-root.ts'
+  const result = checkBoundaries({
+    files: files({ [preset]: 'export const value = 1\n', [allowed]: importer('@dsh-agent-team/dsh-adapter') }),
+    units,
+  })
+  assert.deepEqual(result.edges[allowed], [preset])
+  const denied = 'packages/domain/src/exports-root.ts'
+  assert.throws(() => checkBoundaries({
+    files: files({ [preset]: 'export const value = 1\n', [denied]: importer('@dsh-agent-team/dsh-adapter') }),
+    units,
+  }), /disallowed dependency/)
+})
+
+test('aliases cannot bypass exact named entries or consuming layers', () => {
+  const spec = '@dsh-agent-team/dsh-adapter/models'
+  const hidden = 'packages/dsh-adapter/src/private.ts'
+  const allowed = 'packages/runtime/src/composition/exports-alias.ts'
+  const denied = 'packages/domain/src/exports-alias.ts'
+  const samples = [
+    { at: allowed, dep: spec, aliases: { [spec]: hidden } },
+    { at: allowed, dep: '@internal/models', aliases: { '@internal/models': spec, [spec]: hidden } },
+    { at: denied, dep: 'models-alias', aliases: { 'models-alias': spec } },
+  ]
+  for (const sample of samples) {
+    const source = files({ [hidden]: 'export const value = 1\n', [sample.at]: importer(sample.dep) })
+    assert.throws(() => checkBoundaries({ files: source, units, aliases: sample.aliases }),
+      /disallowed dependency/, sample.dep)
+  }
+})
+
+test('missing named target files fail closed', () => {
+  for (const [spec, file, layer] of named) {
+    const unit = units.find(candidate => candidate.allow.includes(layer))
+    const from = consumer(unit)
+    const source = files({ [from]: importer(spec) })
+    delete source[file]
+    assert.throws(() => checkBoundaries({ files: source, units }))
+  }
+})
+
+test('cycles through each new named entry are rejected', () => {
+  for (const [, file] of named) {
+    if (file === mutation) {
+      const source = files({
+        [file]: "import '../src/application/permissions.ts'\n",
+        'packages/runtime/src/application/permissions.ts': "import '../../governance/permission-mutation.ts'\n",
+      })
+      assert.throws(() => checkBoundaries({ files: source, units }), /cyclic import/)
+      continue
+    }
+    const base = file.slice(file.lastIndexOf('/') + 1, -3)
+    const helper = file.replace(/\.ts$/, '.cycle.ts')
+    const source = files({
+      [file]: `import { value } from './${base}.cycle.js'\nexport { value }\n`,
+      [helper]: `import { value } from './${base}.js'\nexport { value }\n`,
+    })
+    assert.throws(() => checkBoundaries({ files: source, units }), /cyclic import/, file)
+  }
+})
+
+test('new named entries cannot acquire future host imports', () => {
+  const from = 'packages/runtime/src/composition/exports-host.ts'
+  for (const [spec, file] of named) {
+    const source = files({
+      [from]: importer(spec),
+      [file]: "import '@deepseek-ai/dsh-home-paths'\nexport const value = 1\n",
+    })
+    assert.throws(() => checkBoundaries({ files: source, units }), /disallowed dependency/, file)
+  }
+})
+
+const changedManifest = (file, change) => name => {
+  if (name !== file) return read(name)
+  const value = JSON.parse(read(file))
+  change(value)
+  return JSON.stringify(value)
+}
+
+test('real manifests keep exact roots, settlement and named exports under drift', () => {
+  assert.doesNotThrow(() => verifyEntrypoints(read))
+  const adapter = 'packages/dsh-adapter/package.json'
+  const before = changedManifest(adapter, value => { delete value.exports['./models'] })
+  const staged = changedManifest(adapter, value => { value.exports['./models'] = './src/models.ts' })
+  assert.doesNotThrow(() => verifyEntrypoints(before, () => false))
+  assert.doesNotThrow(() => verifyEntrypoints(staged, () => false))
+  const implemented = file => file === 'packages/dsh-adapter/src/models.ts'
+  const delivered = file => file === 'dev/engineering/v040/deliveries/shared-models.json'
+  const complete = file => {
+    const value = JSON.parse(staged(file))
+    if (file === 'packages/runtime/package.json') value.exports['./application/permission-mutation'] = './governance/permission-mutation.ts'
+    return JSON.stringify(value)
+  }
+  assert.throws(() => verifyEntrypoints(before, implemented), /unexpected public entry/)
+  assert.doesNotThrow(() => verifyEntrypoints(staged, implemented))
+  assert.throws(() => verifyEntrypoints(before, delivered), /unexpected public entry/)
+  assert.throws(() => verifyEntrypoints(changedManifest('packages/runtime/package.json',
+    value => { delete value.exports['./application/permission-mutation'] }), delivered), /unexpected public entry/)
+  assert.doesNotThrow(() => verifyEntrypoints(complete, delivered))
+  const drift = [
+    ['packages/runtime/package.json', value => { value.exports['./application/permission-mutation'] = './src/application/permissions.ts' }],
+    ['package.json', value => { value.exports['./private'] = './private.mjs' }],
+    ['packages/dsh-adapter/package.json', value => { value.exports['./models'] = './src/preset.ts' }],
+    ['packages/dsh-adapter/package.json', value => { value.exports['./models/*'] = './src/models/*.ts' }],
+    ['packages/dsh-adapter/package.json', value => { value.exports['.'] = './src/models.ts' }],
+    ['packages/runtime/package.json', value => { delete value.exports['./application/work'] }],
+    ['packages/runtime/package.json', value => { value.exports['./application/work'] = './src/application/approval.ts' }],
+    ['packages/runtime/package.json', value => { value.exports['./application/*'] = './src/application/*.ts' }],
+    ['packages/runtime/package.json', value => { value.exports['./src/application/work.ts'] = './src/application/work.ts' }],
+    ['packages/runtime/package.json', value => { value.exports['./settlement'] = './src/application/work.ts' }],
+    ['packages/runtime/package.json', value => { value.exports['.'] = './src/application/work.ts' }],
+  ]
+  for (const [file, change] of drift) {
+    assert.throws(() => verifyEntrypoints(changedManifest(file, change)), /unexpected public entry/, file)
+  }
+})

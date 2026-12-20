@@ -1,36 +1,10 @@
-export type Data = Readonly<Record<string, unknown>>
-export type Link = Readonly<{ sessionId: string; instanceId: string; role: 'leader' | 'member'; team: string; member: string }>
-export type ApprovalRow = Readonly<{
-  id: string
-  subject: string
-  revision: number
-  intentDigest: string
-  status: 'pending' | 'approved' | 'denied' | 'consumed' | 'expired' | 'revoked'
-  payload: Data
-}>
-export type InvocationRow = Readonly<{
-  callId: string
-  approvalId: string
-  outcome: 'pending' | 'succeeded' | 'failed' | 'unknown'
-  result: Data | null
-}>
-export type SubjectRow = Readonly<{
-  subject: string
-  revision: number
-  appliedRevision: number
-  value: Data
-  pending: Data | null
-}>
+import { decodeInvocation } from './approval.ts'
+import type { Admission, AdmissionGate, ApprovalRow, Data, InvocationRow, Link, SubjectRow } from './approval.ts'
+
+export type { Admission, AdmissionGate, ApprovalRow, Data, InvocationRow, Link, SubjectRow } from './approval.ts'
+
 export type EventRow = Readonly<{ subject: string; sequence: number; id: string; type: string; body: Data }>
 export type AdmissionTransaction = Readonly<{ binding(sessionId: string): Link | null; get(subject: string): SubjectRow | null }>
-export type Admission = Readonly<{
-  subject: string
-  team: string
-  revision: number
-  generation: number
-  actor: Link
-}>
-export type AdmissionGate = Readonly<{ admitIn(tx: AdmissionTransaction): Admission | null }>
 export type ExecutionTransaction = Readonly<{
   binding(sessionId: string): Link | null
   get(subject: string): SubjectRow | null
@@ -252,15 +226,18 @@ function recoveryEvent(
   if (current.generation <= previous.generation || !sameLink(current.binding, previous.binding)) refuse()
   return Object.freeze({ previous, current })
 }
-function readStream(tx: ExecutionTransaction, callId: string, approvalId: string, subject: string): Stream {
+function readStream(tx: Pick<ExecutionTransaction, 'events'>, callId: string, approvalId: string, subject: string): Stream {
   const key = streamOf(callId)
   let preparing: EventRow | null = null
   let started: EventRow | null = null
   let fence: EventRow | null = null
   let previous: ExecutionActor | null = null
   let current: ExecutionActor | null = null
+  let sequence = 0
   for (const row of tx.events(key)) {
-    if (row.subject !== key || fence !== null) refuse()
+    const n = positive(own(row, 'sequence'))
+    if (row.subject !== key || fence !== null || n <= sequence) refuse()
+    sequence = n
     if (row.type === LAUNCH) {
       if (started !== null) refuse()
       const parsed = launchEvent(row, callId, approvalId, subject)
@@ -385,6 +362,28 @@ function settledInvocation(invocation: InvocationRow): InvocationRow | null {
   if (invocation.result === null) refuse()
   return invocation
 }
+export type RecordedExecution = 'not-started' | 'preparing' | 'started' | 'unknown' | 'succeeded' | 'failed'
+
+// Interpret the same validated launch stream for recovery and views. The
+// presence of a start event says nothing about the writer still being alive.
+export function recordedExecution(
+  tx: Pick<ExecutionTransaction, 'invocation' | 'events'>,
+  approval: ApprovalRow,
+): RecordedExecution {
+  const meta = metaOf(approval)
+  const invocation = decodeInvocation(tx.invocation(meta.callId))
+  if (approval.status !== 'consumed' || invocation.callId !== meta.callId || invocation.approvalId !== approval.id) refuse()
+  const stream = readStream(tx, meta.callId, approval.id, approval.subject)
+  if (stream.preparing === null) {
+    if (invocation.outcome !== 'pending') refuse()
+    return 'not-started'
+  }
+  launchActor({ approval, meta, invocation }, stream)
+  if (invocation.outcome !== 'pending') return invocation.outcome
+  if (stream.fence) return 'unknown'
+  return stream.started ? 'started' : 'preparing'
+}
+
 function recoveryPlan(
   runtime: Runtime,
   tx: ExecutionTransaction,

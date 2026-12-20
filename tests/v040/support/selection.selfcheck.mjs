@@ -100,11 +100,21 @@ test('registerCases rejects unknown group, wrong location and product before val
   assert.doesNotThrow(() => registerCases([row]))
 })
 
-test('host declarations cannot opt in before the trusted host handoff', () => {
-  const row = { id: 'host.test', group: 'host', file: 'tests/v040/host/self.test.mjs',
+test('the host and team handoff requires exact rc31 identities and keeps future groups closed', () => {
+  for (const group of ['host', 'team']) {
+    const row = { id: group + '.test', group, file: 'tests/v040/' + group + '/self.test.mjs',
+      product: 'team', host: 'rc31', backend: 'none' }
+    assert(!enabledGroups().includes(group))
+    assert.throws(() => registerCases([{ ...row, host: 'none' }]), /scope mismatch/)
+    assert.throws(() => registerCases([{ ...row, product: 'guard' }]), /scope mismatch/)
+    assert.throws(() => registerCases([{ ...row, file: 'tests/v040/guard/self.test.mjs' }]), /wrong location/)
+    assert.doesNotThrow(() => registerCases([row]))
+    assert(enabledGroups().includes(group))
+  }
+  const later = { id: 'journeys.test', group: 'journeys', file: 'tests/v040/journeys/self.test.mjs',
     product: 'team', host: 'rc31', backend: 'none' }
-  assert.throws(() => registerCases([row]), /not approved/)
-  assert(!enabledGroups().includes('host'))
+  assert.throws(() => registerCases([later]), /not approved/)
+  assert(!enabledGroups().includes('journeys'))
 })
 
 test('an undeclared local import fails before graph traversal', () => {

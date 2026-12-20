@@ -434,6 +434,13 @@ function view(item: ApprovalRecord): ApprovalView {
   })
 }
 
+// The read side validates the exact same durable records as the command side.
+// These decoders are local to the application, never a transport response.
+export function decodeApproval(value: unknown): ApprovalView {
+  return view(parseRecorded(approvalOf(value)))
+}
+export { invocationOf as decodeInvocation, linkOf as decodeLink, sameLink, admissionOf as decodeAdmission }
+
 function decided(next: ApprovalRow, item: ApprovalRecord, target: ApprovalDecision): ApprovalRecord {
   const saved = parseRecorded(approvalOf(next))
   demand(

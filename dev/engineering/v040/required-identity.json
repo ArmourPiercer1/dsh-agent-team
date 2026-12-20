@@ -1027,6 +1027,102 @@
     ]
   },
   {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-1",
+    "name": "R4.3 control team none: live list, preflight scope, sanitization and expiry",
+    "assertions": [
+      "live decisions, exact resource and clock"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-2",
+    "name": "R4.3 control team none: distinct leader decision, duplicate click and revocation",
+    "assertions": [
+      "leader decision against concurrently revoked control"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-3",
+    "name": "R4.3 control team none: notification wakes without consuming and stops cleanly",
+    "assertions": [
+      "notification without consuming"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-4",
+    "name": "R4.3 control team none: authorization, stale actors, wrong binding and foreign rows",
+    "assertions": [
+      "foreign binding and inaccessible requests"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-5",
+    "name": "R4.3 control team none: execution projection is live, read-only and never replays",
+    "assertions": [
+      "no replay while observing results"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "approval",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-approval-6",
+    "name": "R4.3 control team none: expiry wakes in deadline order without a new operation",
+    "assertions": [
+      "two distinct deadlines wake a subscriber without a write and stop removes its pending timer"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
@@ -1056,6 +1152,22 @@
     "name": "B consumes policy decisions and reads only approved files",
     "assertions": [
       "checks 18 decisions, grep/bash launch regions, merged-grant control, real UTF-8 reads, safe denials, identity, duplicates and idempotent close"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "E",
+    "variant": "claim",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-claim-1",
+    "name": "single real temporary execution despite competing admissions and revocation",
+    "assertions": [
+      "single real temporary execution despite competing admissions and revocation"
     ]
   },
   {
@@ -1696,6 +1808,118 @@
     "name": "R2.2 rejects same-length temporary drift during late create validation without publishing or leaving a temporary file",
     "assertions": [
       "checks genuine filesystem mutation at equal byte length, publish failure, absent target, and no temporary residue"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R3.2",
+    "variant": "activation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r32-activation",
+    "name": "production guard activation isolates native Web tools and reloads trust",
+    "assertions": [
+      "a trusted empty policy hides every native tool; unchanged reload keeps grants, a changed policy challenges and revokes peer activations, and acceptance grants only declared read, web_search, and web_fetch keys with real fixture-server dispatch and zero dispatch when denied or absent"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R3.2",
+    "variant": "attached",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r32-attached",
+    "name": "guard late-attaches managed native reads and revokes them per agent",
+    "assertions": [
+      "attachment reuses a real mounted scope without remounting, refuses reads and pre-step before authorization or after a false current condition, preserves revoked denials while current remains true, and leaves another guard agent and ordinary session independent"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R3.2",
+    "variant": "native-bindings",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r32-commands",
+    "name": "one managed preset keeps native search and the resident shell separate through replacement",
+    "assertions": [
+      "native grep reads its declared folder while the native resident shell cannot read it; two sessions retain separate shell state; changing configuration retires both old shells before a new grant takes effect; with no peer API calls its held process disappears; exit disables the binding, unusable search constraints deny readiness and explicit reload recovers a transient launcher failure"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R3.2",
+    "variant": "leases",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r32-leases",
+    "name": "managed calls require the creation event and unchanged service and tool bindings",
+    "assertions": [
+      "A controlled host lists Web before delivering agent creation. Ownership, pre-step and dispatch require completed leases. Replacing the service, a method or a same-name definition never delegates to its replacement."
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R3.2",
+    "variant": "native-bindings",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r32-native-install",
+    "name": "the installed launcher has a verified private identity independent of package links",
+    "assertions": [
+      "a linked package asset produces a separate executable in the private home; reuse verifies both the source and target, and a changed private copy is refused without replacement"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "reconcile",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-reconcile-1",
+    "name": "preparing-only intent stays fenced across live and lost probes until recovery settles",
+    "assertions": [
+      "persisted launch intent is probed only against its old writer, survives restart, and settles without starting or repeating an effect"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.3",
+    "variant": "reconcile",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-reconcile-2",
+    "name": "throwing probe keeps its fence through restart and late receipts settle once",
+    "assertions": [
+      "probe failure leaves recovery fenced across restart while matching late receipts record once, duplicates replay, conflicts refuse, and effects stay single"
     ]
   },
   {
