@@ -1203,6 +1203,230 @@
     ]
   },
   {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-archive",
+    "name": "self archive remains closed and is never reopened by a change",
+    "assertions": [
+      "An archived permission row stays closed and is rejected by applyOverrides."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-cas",
+    "name": "a stale expected revision is refused without overwriting durable state",
+    "assertions": [
+      "A revision conflict leaves the newer stored override untouched."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-concurrent",
+    "name": "two concurrent changes from the same revision admit only one",
+    "assertions": [
+      "Competing calls produce one applied result and one durable override."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-envelope",
+    "name": "leader changes stay inside the envelope while a user may exceed it within hard",
+    "assertions": [
+      "Leader expansion is accepted inside the envelope and denied outside it; a user expansion outside the leader envelope is accepted inside hard."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-hard",
+    "name": "a user cannot exceed a hard ceiling",
+    "assertions": [
+      "A hard expansion ceiling still refuses a user actor even when compilation alone would allow the instance."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-inherit",
+    "name": "explicit deny persists as an override and null removes it back to inheritance",
+    "assertions": [
+      "Explicit deny is stored and effective; null deletes the action, collapses the empty tool entry and restores the template."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-invalid-input",
+    "name": "malformed inputs fail closed without invoking getters or changing storage",
+    "assertions": [
+      "Rejects prototype spoofing, accessors, extras, bad revisions, bad keys, bad rules and unsupported actions."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-persist",
+    "name": "leader override persists through reopen and is decided on recovery",
+    "assertions": [
+      "Stores the complete override record in SQLite, reopens the store, applies overrides and decides real read targets."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-records",
+    "name": "durable override records reject duplicates, fake entries and malformed shapes",
+    "assertions": [
+      "applyOverrides validates exact record shape, unique tool keys, non-empty instances and valid values."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-shrink",
+    "name": "a wider inherited baseline can be narrowed without ceilings",
+    "assertions": [
+      "A reduction from an over-broad template succeeds with unavailable ceilings."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-stale-gate",
+    "name": "stale leader gate is refused after a newer gate replaces the record",
+    "assertions": [
+      "A superseded leader admission cannot mutate the newer durable revision."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-tool-key",
+    "name": "the complete tool key isolates tools that share a name",
+    "assertions": [
+      "An override for one owner does not change a same-named tool from another owner."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-unauthorized",
+    "name": "unauthorized actors are refused before any durable change",
+    "assertions": [
+      "Unknown credentials are refused without writing storage."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "commands",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-commands-unneeded-envelope",
+    "name": "irrelevant leader envelopes are not evaluated on user changes or narrowing",
+    "assertions": [
+      "Checks that only a leader expansion requires a readable envelope and a malformed descriptor never executes"
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
@@ -1360,6 +1584,166 @@
     "name": "R2.2 reports applied when directory fsync fails after create link and keeps the published file",
     "assertions": [
       "checks mocked EIO from directory fsync after link, applied failure effect, persisted content, and no temporary entry"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-admission-identity",
+    "name": "only exact gate-issued admission objects are current",
+    "assertions": [
+      "Cloned tickets and tickets checked by another gate are invisible without invalidating valid admission."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-closed-rows",
+    "name": "cold closed rows and concurrent archive races remain closed",
+    "assertions": [
+      "Closed residual-override rows pause recovery, and an archive started during a change wins without overwrite."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-data-contract",
+    "name": "rejects accessors without invoking getters on roles, capabilities, rules, or axes",
+    "assertions": [
+      "Role, capability, rule and axis accessors are refused without invoking their getters."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-mutation-scope",
+    "name": "mutation service cannot borrow another subject admission",
+    "assertions": [
+      "An admission issued by one subject permission gate cannot mutate another durable subject."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-permission-scope",
+    "name": "permissions reject cross-team, reserved, and spoofed actor scopes",
+    "assertions": [
+      "Cross-team options, self-session subjects, reserved activation subjects, and spoofed stored bindings fail closed."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-policy-schema",
+    "name": "invalid durable and callback policy schemas fail closed without consuming admission",
+    "assertions": [
+      "Malformed stored overrides, base policy, and ceilings are refused without writes or consuming an admission."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-request-schema",
+    "name": "invalid requested rule schemas fail closed without changing durable state",
+    "assertions": [
+      "Invalid submitted rule shapes leave durable permission rows unchanged."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-revision-sequence",
+    "name": "enforces exact sequential revisions and refuses future or malformed numbers",
+    "assertions": [
+      "Only the immediate next integer revision advances once, preventing skips, regressions, and repeated transitions."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-stray-keys",
+    "name": "rejects unknown rule keys on targets and ceilings while ignoring undeclared actions",
+    "assertions": [
+      "Rule checks reject unknown target and ceiling fields and ignore undeclared actions."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "edges",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-edges-total-bound",
+    "name": "narrowing checks the complete target against an available hard ceiling",
+    "assertions": [
+      "A narrowed target must still fit the entire available hard ceiling."
     ]
   },
   {
@@ -1696,6 +2080,150 @@
     "name": "maps real team blueprints into independently constrained member policies",
     "assertions": [
       "allows each member's authorized reads, preserves launch requirements and instance isolation, and rejects unbound or unbounded inputs"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-ask-overrides",
+    "name": "honors ask and conflicting overrides without elevating permissions",
+    "assertions": [
+      "Allows ask within ask, rejects allow past ask or deny, and enforces scalar ask ceilings for execute and web."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-axis-independence",
+    "name": "checks read, write, and execute axes independently",
+    "assertions": [
+      "Accepts an in-bounds multi-axis replacement and rejects a write that exceeds write hard without borrowing read access."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-complete-target",
+    "name": "requires the complete target to fit once any declared axis expands",
+    "assertions": [
+      "Rejects a target whose expanding read axis triggers review of a narrowed write axis that remains outside hard."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-input-shapes",
+    "name": "returns exact failures for empty and malformed inputs",
+    "assertions": [
+      "Distinguishes valid empty rules, explicit empty ceilings, unavailable ceilings, malformed rules or ceilings, and invalid capabilities."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-leader-ceilings",
+    "name": "requires both ceilings for Leader expansion",
+    "assertions": [
+      "Accepts an in-bounds Leader expansion and rejects envelope overflow, hard overflow, and absent ceilings."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-narrowing",
+    "name": "allows narrowing an overly broad policy without ceilings",
+    "assertions": [
+      "Accepts reductions of wide read, write, execute, and web permissions even when hard and envelope are unavailable."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-strictest-path",
+    "name": "evaluates the strictest path verdict at every root and the default root",
+    "assertions": [
+      "Applies deny and ask precedence, preserves target subtree holes, and rejects default-path verdicts above the ceiling."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-undeclared-effects",
+    "name": "ignores effects outside the bound capability",
+    "assertions": [
+      "Accepts read and web capabilities whose targets carry out-of-ceiling undeclared axes unavailable to that tool."
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.2",
+    "variant": "mutation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mutation-user-hard-only",
+    "name": "applies only the hard ceiling to human User expansion",
+    "assertions": [
+      "Allows User expansion within hard despite a narrower, absent, or malformed envelope, while enforcing hard."
     ]
   },
   {
