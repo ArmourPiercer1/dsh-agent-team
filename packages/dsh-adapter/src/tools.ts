@@ -231,6 +231,13 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       const event = args[0]
       const agent = record(event) ? event.agent : undefined
       if (!record(agent)) return { kind: 'reject' }
+      const lease = leases.get(agent as Agent)
+      if (lease?.native.terminal) {
+        return ready(lease.agent).then(
+          () => leases.get(lease.agent) === lease && preStepAllowed(lease.agent) ? proceed(next) : { kind: 'reject' },
+          () => ({ kind: 'reject' }),
+        )
+      }
       allowed = preStepAllowed(agent as Agent)
     } catch { return { kind: 'reject' } }
     return allowed ? proceed(next) : { kind: 'reject' }
@@ -555,7 +562,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
   async function ready(agent: Agent): Promise<void> {
     const lease = leases.get(agent)
     if (!lease) throw new Error('managed binding unavailable')
-    await lease.native.ready
+    await lease.native.ready()
     if (!validLease(agent, lease)) throw new Error('managed binding changed')
   }
   const provider = Object.freeze(programs?.bash ? { inject: ['terminals'], apply } : { apply })

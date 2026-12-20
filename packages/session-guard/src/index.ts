@@ -25,6 +25,7 @@ export type GuardActivation = Readonly<{
   reload(): Challenge | undefined
   close(): void
   current(): boolean
+  ready(): Promise<void>
 }>
 export type GuardHostActivation = ManagedRegistration & Readonly<{
   begin(sessionId: string): Challenge | undefined
@@ -242,7 +243,7 @@ function makeEntry(
   }
   const settle = (): void => {
     const config = trust.current()
-    if (confirmed !== config || !acquired) acquire(config)
+    if (confirmed !== config || !acquired || !registration.owns(agent)) acquire(config)
   }
   const abort = (): void => {
     try { trust.cancel() } catch {}
@@ -273,7 +274,17 @@ function makeEntry(
     closed = true
     try { trust.close() } finally { detach() }
   }
-  return Object.freeze({ begin, accept, cancel, close, reload: begin, current: () => current(true) })
+  const ready = async () => {
+    const token = epoch
+    try {
+      await registration.ready?.(agent)
+      if (epoch !== token || !current()) throw new Error('guard binding unavailable')
+    } catch (error) {
+      if (token === epoch) detach()
+      throw error
+    }
+  }
+  return Object.freeze({ begin, accept, cancel, close, reload: begin, ready, current: () => current(true) })
 }
 
 export function createGuardActivation(
@@ -317,6 +328,14 @@ export async function activateGuard(host: Host, deps: GuardActivationDeps, exist
     entries.set(sessionId, Object.freeze({ agent, activation }))
     return activation
   }
+  function checkWorkspace(id: string) {
+    const selected = ensure(id)
+    const root = entries.get(id)?.agent.session.header.cwd
+    for (const { activation, agent } of entries.values()) {
+      if (activation !== selected && agent.session.header.cwd === root) activation.current()
+    }
+    return selected
+  }
   const node = (sessionId: string): Entry => {
     if (typeof sessionId !== 'string' || !sessionId) throw new Error('guard session id is invalid')
     const agent = host.agents.get(sessionId), entry = entries.get(sessionId)
@@ -351,7 +370,13 @@ export async function activateGuard(host: Host, deps: GuardActivationDeps, exist
   return Object.freeze({
     id: registration.id, setup: registration.setup, attach: registration.attach, revoke: registration.revoke,
     dispose: close,
-    ...(registration.ready ? { ready: registration.ready } : {}),
+    async ready(agent: Agent) {
+      requireOpen()
+      const entry = entries.get(agent.session.id)
+      if (!entry) return registration.ready?.(agent)
+      if (entry.agent !== agent) throw new Error('guard agent changed')
+      return entry.activation.ready()
+    },
     owns(agent: Agent): boolean {
       if (!open) return false
       try {
@@ -359,10 +384,10 @@ export async function activateGuard(host: Host, deps: GuardActivationDeps, exist
         return entry?.agent === agent ? entry.activation.current() : registration.owns(agent)
       } catch { return false }
     },
-    begin(sessionId: string) { requireOpen(); return ensure(sessionId).begin() },
+    begin(sessionId: string) { requireOpen(); return checkWorkspace(sessionId).begin() },
     accept(sessionId: string, challenge: Challenge) { requireOpen(); node(sessionId).activation.accept(challenge) },
     cancel(sessionId: string) { requireOpen(); node(sessionId).activation.cancel() },
-    reload(sessionId: string) { requireOpen(); return ensure(sessionId).reload() },
+    reload(sessionId: string) { requireOpen(); return checkWorkspace(sessionId).reload() },
     close,
   })
 }
@@ -711,6 +736,7 @@ export function registerGuardRoutes(host: GuardWebHost, activation: GuardHostAct
     sync(id, live)
     const prior = records.get(id)
     if (attempt(() => activation.owns(live.agent), false)) {
+      try { await activation.ready?.(live.agent) } catch { return 'paused' }
       pending.delete(id); remember(id, live, { everTrusted: true, observation: undefined }); return 'trusted'
     }
     if (prior?.observation === 'needs-review' || prior?.observation === 'changed') return prior.observation

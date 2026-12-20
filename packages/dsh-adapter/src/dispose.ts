@@ -160,6 +160,7 @@ interface ActiveOperation extends ResidentSendOperation {
   timer: ReturnType<typeof setTimeout> | undefined
   detachAbort: (() => void) | undefined
   resolve: (result: ResidentSendResult) => void
+  reject: (error: Error) => void
 }
 
 const SERVICE = 'pty'
@@ -364,13 +365,10 @@ export function createResidentBridge(
       if (!valid) throw new TypeError('invalid terminal send signal')
     }
 
-    let resolveDone: (result: ResidentSendResult) => void = () => undefined
-    const done = new Promise<ResidentSendResult>(resolve => {
-      resolveDone = resolve
-    })
+    const { promise: done, resolve, reject } = Promise.withResolvers<ResidentSendResult>()
     const operation: ActiveOperation = {
       done,
-      resolve: resolveDone,
+      resolve, reject,
       settled: false,
       truncated: false,
       cancelRequested: false,
@@ -458,7 +456,9 @@ export function createResidentBridge(
         result = 'unknown'
       }
       if (result !== 'stopped') {
-        throw new Error(reason ? `resident terminal cleanup was not confirmed: ${reason}` : 'resident terminal cleanup was not confirmed')
+        const error = new Error('resident terminal cleanup was not confirmed: ' + reason)
+        if (active) { active.settled = true; active.reject(error); active = undefined }
+        throw error
       }
       currentStatus = EXITED_STATUS
       closed = true
@@ -537,13 +537,24 @@ export type NativeSession = Readonly<{
   programs: readonly ProgramName[]
   search?: ReturnType<typeof createSearchBridge>
   terminal?: ResidentBridge
-  ready: Promise<void>
+  ready(): Promise<void>
   running(): boolean
   close(): Promise<void>
 }>
 
 export function nativeLifetime(programs: Installation | undefined) {
+  // A replacement may not overtake any retiring process in its trust domain.
   const stopping = new Map<string, Promise<void>>()
+  const checks = new Set<() => void>()
+  let timer: ReturnType<typeof setInterval> | undefined
+  function monitor(check: () => void): void {
+    checks.add(check)
+    timer ??= setInterval(() => { for (const run of checks) run() }, 1000).unref()
+  }
+  function forget(check: () => void): void {
+    checks.delete(check)
+    if (!checks.size) { clearInterval(timer); timer = undefined }
+  }
 
   function open(binding: Binding, current: () => boolean): NativeSession {
     const selected: ProgramName[] = []
@@ -560,7 +571,8 @@ export function nativeLifetime(programs: Installation | undefined) {
     }
 
     let resident: ResidentBridge | undefined
-    const context = binding.context, id = context.subject.session
+    const context = binding.context
+    const id = context.subject.product === 'guard' ? context.workspace : context.subject.session
     const entries = selected.length && programs
       ? programEntries(programs, selected, binding, data => resident?.output(data)) : undefined
     const session = openSession(context, binding.snapshot, entries ? { entries } : undefined)
@@ -578,12 +590,13 @@ export function nativeLifetime(programs: Installation | undefined) {
     const close = (): Promise<void> => {
       if (end) return end
       closed = true
+      forget(watch)
       // Stop accepting input synchronously. Wait for actual process cleanup,
       // including the prior generation if cancellation races a restart.
       const stop = resident ? resident.close('managed session retired') : session.close().then(status => {
         if (status !== 'stopped') throw new Error('managed cleanup could not be verified')
       })
-      end = Promise.all([previous, stop]).then(() => undefined)
+      end = Promise.all([stopping.get(id), stop]).then(() => undefined)
       if (entries || previous) {
         stopping.set(id, end)
         void end.then(() => { if (stopping.get(id) === end) stopping.delete(id) }, () => undefined)
@@ -591,16 +604,41 @@ export function nativeLifetime(programs: Installation | undefined) {
       return end
     }
 
-    const ready = running ? Promise.resolve() : Promise.resolve(previous).then(async () => {
+    const started = running ? Promise.resolve() : Promise.resolve(previous).then(async () => {
       if (closed || !current()) throw new Error('managed launch cancelled')
       await session.start()
+      if (search && programs?.grep) {
+        // Verify the real selected sandbox and runtime before advertising grep.
+        // No user argument, work file or model request participates in this probe.
+        const result = await session.run({
+          context, key: programs.grep.capability.key, service: 'search',
+          kind: 'process', args: ['--version'], callId: 'grep-preflight', deadline: Date.now() + 10000,
+        })
+        if (result.kind !== 'exit' || result.code !== 0 || !/^ripgrep\s/.test(result.output)) {
+          throw new Error('search runtime unavailable')
+        }
+      }
       if (closed || !current()) throw new Error('managed session changed during launch')
       running = true
+      if (resident) monitor(watch)
     })
-    void ready.catch(() => close()).catch(() => undefined)
+    void started.catch(() => close()).catch(() => undefined)
+    const live = () => running && !closed && (!resident || resident.status().kind === 'running')
+    async function ready(): Promise<void> {
+      try {
+        await started
+        // start() is idempotent and rejects after the resident process exits.
+        if (resident) await session.start()
+        if (!live() || !current()) throw new Error('managed session unavailable')
+      } catch (error) {
+        await close()
+        throw error
+      }
+    }
+    function watch() { void ready().catch(() => undefined) }
 
     return Object.freeze({
-      session, programs: selected, ready, close, running: () => running && !closed,
+      session, programs: selected, ready, close, running: live,
       ...(search ? { search } : {}), ...(resident ? { terminal: resident } : {}),
     })
   }
