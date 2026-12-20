@@ -2,7 +2,7 @@
 [{"group":"control","product":"team","host":"none","backend":"landlock","owner":"E","variant":"claim","evidence":["test:pass"],"tests":[["v040-claim-1","single real temporary execution despite competing admissions and revocation","single real temporary execution despite competing admissions and revocation"]]}]
 */
 import { createHash } from 'node:crypto'
-import { access, mkdir, readFile } from 'node:fs/promises'
+import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -33,7 +33,7 @@ const SESSION = 'claim-worker-session', APPROVER = 'claim-reviewer', OUTSIDER_SE
 const REQUESTER = 'worker', OUTSIDER = 'outsider'
 const KEY: ToolKey = { source: 'native', owner: 'fixture', name: 'bash' }
 const ALT_KEY: ToolKey = { ...KEY, name: 'grep' }
-const ONCE = "printf 'once\\n' >> out/extra/once.txt; if printf 'escaped\\n' 2>/dev/null >> out/other/escaped.txt; then exit 9; fi"
+const ONCE = "printf 'once\\n' >> out/extra/once.txt; if printf 'escaped\\n' >> out/other/escaped.txt; then exit 9; fi"
 const MUTATED = "printf 'mutated\\n' >> out/extra/mutated.txt"
 const BOUND = "printf 'bound\\n' >> out/extra/bound.txt"
 const CEILINGS: Rules = {
@@ -51,6 +51,20 @@ const assertAbsent = async (path: string): Promise<void> => { await assert.rejec
 const sameTool = (left: ToolKey, right: ToolKey): boolean =>
   left.source === right.source && left.owner === right.owner && left.name === right.name
 const command = (name: string): string => `printf '${name}\\n' >> out/extra/${name}.txt`
+const pause = (ms: number): Promise<void> => new Promise(resolve => { setTimeout(resolve, ms) })
+const waitForText = async (path: string, expected: string, timeoutMs = 5_000): Promise<void> => {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      if (await readFile(path, 'utf8') === expected) return
+    } catch (error) {
+      if ((error as { code?: unknown }).code !== 'ENOENT') throw error
+    }
+    await pause(20)
+  }
+  throw new Error(`timed out waiting for ${path}`)
+}
+const shellQuote = (value: string): string => `'${value.replace(/'/g, "'\\''")}'`
 const contextFor = (fx: Fixture): Context => ({
   subject: {
     product: 'team', host: 'v040-linux', session: SESSION, generation: 1,
@@ -124,6 +138,9 @@ test('single real temporary execution despite competing admissions and revocatio
   const kept = new Map<string, ApprovalView>()
   const must = (name: string): ApprovalView => { const value = kept.get(name); assert.ok(value); return value }
   let session: Session | undefined
+  let resumed: ReturnType<typeof openStore> | undefined
+  let releaseCheckpoint: (() => Promise<void>) | undefined
+  let storeClosed = false
   let now = Date.now()
   let allowConsume = true
   const authorize = (caller: Caller, action: CallerAction, requester: string): boolean => {
@@ -176,6 +193,7 @@ test('single real temporary execution despite competing admissions and revocatio
     const verifyReceipt = (raw: unknown): VerifiedReceipt | null => typeof raw === 'object' && raw !== null && receipts.has(raw) ? raw as VerifiedReceipt : null
     const claims = new Map<string, Readonly<{ data: string; target: string }>>()
     const runs: Promise<Receipt>[] = []
+    const processes = new Map<string, { promise: Promise<Receipt>; done: boolean }>()
     const preparingClaims: string[] = [], startedClaims: string[] = []
     const counts = { callbacks: 0, prepares: 0, consumes: 0, starts: 0 }
     const activity = () => [counts.callbacks, counts.prepares, counts.consumes, counts.starts, runs.length] as const
@@ -237,6 +255,9 @@ test('single real temporary execution despite competing admissions and revocatio
           deadline: consumed.approval.payload.deadline, kind: 'temporary', data: consumed.proof.payload,
         })
         runs.push(run)
+        const state = { promise: run, done: false }
+        processes.set(callId, state)
+        void run.then(() => { state.done = true }, () => { state.done = true })
         void run.catch(() => undefined)
       }
       if (deferCallId === callId) { deferCallId = null; delayed.launch = begin } else begin()
@@ -336,7 +357,7 @@ test('single real temporary execution despite competing admissions and revocatio
     receipts.add(claimReceipt); assert.equal(execution.recordReceipt(claimReceipt).status, 'recorded')
     assert.equal(execution.recordReceipt(claimReceipt).status, 'replayed')
 
-    const beforeCommand = command('before-launch'), afterCommand = command('after-effect')
+    const beforeCommand = command('before-launch')
     const before = fresh(beforeCommand); kept.set('beforeLaunch', before)
     crashBeforeLaunch = before.payload.callId
     assert.equal(approvals.consume(SESSION, consumeArgs(before, beforeCommand)).status, 'unknown')
@@ -347,17 +368,6 @@ test('single real temporary execution despite competing admissions and revocatio
     assert.equal(crashedBefore.invocation?.result, null)
     assert.deepEqual(crashedBefore.events, [`exec:${before.payload.callId}:preparing`])
     crashBeforeLaunch = null
-    const after = fresh(afterCommand); kept.set('afterEffect', after)
-    assert.equal(approvals.consume(SESSION, consumeArgs(after, afterCommand)).status, 'consumed')
-    const afterRun = runs[runs.length - 1]; assert.ok(afterRun)
-    const droppedReceipt = await afterRun
-    assert.equal(droppedReceipt.kind, 'exit'); assert.equal(droppedReceipt.code, 0)
-    assert.equal(await readFile(join(extra, 'after-effect.txt'), 'utf8'), 'after-effect\n')
-    assert.equal(execution.launch(SESSION, { callId: after.payload.callId, state: 'preparing' }).status, 'replayed')
-    const crashedAfter = stored(after)
-    assert.equal(crashedAfter.approval?.status, 'consumed'); assert.equal(crashedAfter.invocation?.outcome, 'pending')
-    assert.equal(crashedAfter.invocation?.result, null)
-    assert.deepEqual(crashedAfter.events, [`exec:${after.payload.callId}:preparing`, `exec:${after.payload.callId}:started`])
 
     const withdrawnCommand = command('withdrawn')
     const withdrawn = approvals.request(SESSION, request(withdrawnCommand))
@@ -397,48 +407,46 @@ test('single real temporary execution despite competing admissions and revocatio
     const genPending = approvals.request(SESSION, request(pendingCommand))
     assert.ok(genPending); kept.set('generationPending', genPending)
     assert.equal(genApproved.payload.generation, 1); assert.equal(genPending.payload.generation, 1)
-    assert.equal(await activeSession.close(), 'stopped')
-    session = undefined
-  } finally {
-    if (session !== undefined) await session.close().catch(() => undefined)
-    store.close()
-  }
 
-  const resumed = openStore({ home, workspace, mode: 'resume', expectedInstanceId: instanceId })
-  try {
-    assert.equal(resumed.instanceId, instanceId)
-    const repo = resumed.repository
-    const permissionRuntime = makeRuntime()
-    const permissions = createPermissions({ repository: repo, runtime: permissionRuntime.runtime, subject: SUBJECT, team: TEAM, actor: worker })
-    const restored = await permissions.recover()
+    const checkpointPath = join(fx.data, '.claim-release')
+    await assertAbsent(checkpointPath)
+    await writeFile(checkpointPath, 'wait\n', { mode: 0o600, flag: 'wx' })
+    releaseCheckpoint = async () => { await writeFile(checkpointPath, 'release\n', { mode: 0o600 }) }
+    // No external programs are allowed here. An acknowledgement after the
+    // release proves the writer really remained alive throughout recovery.
+    const afterCommand = `${command('after-effect')}; end=$((SECONDS+8)); until IFS= read -r line < ${shellQuote(checkpointPath)} && [[ $line == release ]]; do ((SECONDS < end)) || exit 73; for ((i=0; i<2000; i++)); do :; done; done; printf 'writer-resumed\\n'`
+    const after = fresh(afterCommand); kept.set('afterEffect', after)
+    assert.equal(approvals.consume(SESSION, consumeArgs(after, afterCommand)).status, 'consumed')
+    const afterProcess = processes.get(after.payload.callId)
+    assert.ok(afterProcess)
+    const afterRun = afterProcess.promise
+    const afterEffectPath = join(extra, 'after-effect.txt')
+    let observedAfterEffect = false
+    await waitForText(afterEffectPath, 'after-effect\n')
+    observedAfterEffect = true
+    assert.equal(afterProcess.done, false)
+    assert.equal(counts.starts, 2)
+    assert.equal(runs.length, 2)
+    assert.deepEqual((await readdir(extra)).sort(), ['after-effect.txt', 'once.txt'])
+    assert.equal(afterProcess.done, false)
+
+    store.close(); storeClosed = true
+    const liveStore = openStore({ home, workspace, mode: 'resume', expectedInstanceId: instanceId })
+    resumed = liveStore
+    assert.equal(liveStore.instanceId, instanceId)
+    const liveRepo = liveStore.repository
+    const recoveredRuntime = makeRuntime()
+    const recoveredPermissions = createPermissions({
+      repository: liveRepo, runtime: recoveredRuntime.runtime, subject: SUBJECT, team: TEAM, actor: worker,
+    })
+    const restored = await recoveredPermissions.recover()
     assert.equal(restored.status, 'applied')
     if (restored.status !== 'applied') throw new Error('expected applied')
     assert.equal(restored.generation, 2)
-    const before = must('beforeLaunch'), after = must('afterEffect')
+    assert.equal(afterProcess.done, false)
+
     const beforeCall = before.payload.callId, afterCall = after.payload.callId
-    type Probe = 'live' | 'unknown' | 'none'
-    const probes: string[] = []
-    const probePlan = new Map<string, Probe[]>([
-      [beforeCall, ['live', 'unknown', 'none']],
-      [afterCall, ['live', 'unknown', 'none']],
-    ])
-    const recoveries = createExecutionResults({
-      clock: { now: () => now }, repository: repo, team: TEAM,
-      resolve: (_action, auth) => {
-        const link = typeof auth === 'string' ? repo.transaction(tx => tx.binding(auth)) : null
-        const generation = permissionRuntime.runtime.active()
-        return link === null || link.team !== TEAM || generation === null ? null
-          : Object.freeze({ binding: link, subject: SUBJECT, generation, owner: link.member })
-      },
-      admission: permissions, verifyReceipt: () => null,
-      probeWriter: input => {
-        probes.push(input.callId)
-        return probePlan.get(input.callId)?.shift() ?? 'unknown'
-      },
-      mayRecover: (previous, current) => previous.generation < current.generation
-        && previous.subject === current.subject && previous.binding.sessionId === current.binding.sessionId,
-    })
-    const pendingBefore = durable(repo, before), pendingAfter = durable(repo, after)
+    const pendingBefore = durable(liveRepo, before), pendingAfter = durable(liveRepo, after)
     assert.equal(pendingBefore.approval?.status, 'consumed')
     assert.equal(pendingBefore.invocation?.outcome, 'pending')
     assert.equal(pendingBefore.invocation?.result, null)
@@ -447,98 +455,183 @@ test('single real temporary execution despite competing admissions and revocatio
     assert.equal(pendingAfter.invocation?.outcome, 'pending')
     assert.equal(pendingAfter.invocation?.result, null)
     assert.deepEqual(pendingAfter.events, [`exec:${afterCall}:preparing`, `exec:${afterCall}:started`])
-    const pendingCases = [
-      { approval: before, callId: beforeCall, events: [`exec:${beforeCall}:preparing`] },
-      { approval: after, callId: afterCall, events: [`exec:${afterCall}:preparing`, `exec:${afterCall}:started`] },
-    ] as const
-    for (const item of pendingCases) {
-      const fencedEvents = [...item.events, `exec:${item.callId}:recovery`]
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const unresolved = recoveries.recoverCold(SESSION, item.callId)
-        assert.equal(unresolved.status, 'unknown')
-        const state = durable(repo, item.approval)
-        assert.equal(state.approval?.status, 'consumed')
-        assert.equal(state.invocation?.outcome, 'pending')
-        assert.equal(state.invocation?.result, null)
-        assert.deepEqual(state.events, fencedEvents)
-        await assertAbsent(join(extra, 'before-launch.txt'))
-        assert.equal(await readFile(join(extra, 'after-effect.txt'), 'utf8'), 'after-effect\n')
-      }
-      const recovered = recoveries.recoverCold(SESSION, item.callId)
-      assert.equal(recovered.status, 'settled')
-      if (recovered.status !== 'settled') throw new Error('expected settled')
-      assert.equal(recovered.invocation.outcome, 'unknown')
-      assert.equal(recovered.invocation.result, null)
-    }
-    assert.deepEqual(probes, [beforeCall, beforeCall, beforeCall, afterCall, afterCall, afterCall])
-    const settledBefore = durable(repo, before), settledAfter = durable(repo, after)
-    assert.equal(settledBefore.approval?.status, 'consumed'); assert.equal(settledBefore.invocation?.outcome, 'unknown')
+
+    type Probe = 'live' | 'unknown' | 'none'
+    const probes: string[] = []
+    const probeStates: Probe[] = []
+    const recoveries = createExecutionResults({
+      clock: { now: () => now }, repository: liveRepo, team: TEAM,
+      resolve: (_action, auth) => {
+        const link = typeof auth === 'string' ? liveRepo.transaction(tx => tx.binding(auth)) : null
+        const generation = recoveredRuntime.runtime.active()
+        return link === null || link.team !== TEAM || generation === null ? null
+          : Object.freeze({ binding: link, subject: SUBJECT, generation, owner: link.member })
+      },
+      admission: recoveredPermissions, verifyReceipt: () => null,
+      probeWriter: input => {
+        const processState = processes.get(input.callId)
+        let verdict: Probe = 'unknown'
+        if (processState === undefined) {
+          verdict = 'none'
+        } else if (input.callId === afterCall && observedAfterEffect) {
+          verdict = processState.done ? 'none' : 'live'
+        }
+        probes.push(input.callId)
+        probeStates.push(verdict)
+        return verdict
+      },
+      mayRecover: (previous, current) => previous.generation < current.generation
+        && previous.subject === current.subject && previous.binding.sessionId === current.binding.sessionId,
+    })
+
+    const beforeRecovery = recoveries.recoverCold(SESSION, beforeCall)
+    assert.equal(beforeRecovery.status, 'settled')
+    if (beforeRecovery.status !== 'settled') throw new Error('expected settled')
+    assert.equal(beforeRecovery.invocation.outcome, 'unknown')
+    assert.equal(beforeRecovery.invocation.result, null)
+    const settledBefore = durable(liveRepo, before)
+    assert.equal(settledBefore.approval?.status, 'consumed')
+    assert.equal(settledBefore.invocation?.outcome, 'unknown')
     assert.equal(settledBefore.invocation?.result, null)
     assert.deepEqual(settledBefore.events, [`exec:${beforeCall}:preparing`, `exec:${beforeCall}:recovery`])
-    assert.equal(settledAfter.approval?.status, 'consumed'); assert.equal(settledAfter.invocation?.outcome, 'unknown')
+    await assertAbsent(join(extra, 'before-launch.txt'))
+    assert.equal(await readFile(afterEffectPath, 'utf8'), 'after-effect\n')
+    assert.deepEqual(probes, [beforeCall])
+    assert.deepEqual(probeStates, ['none'])
+
+    const fencedAfterEvents = [`exec:${afterCall}:preparing`, `exec:${afterCall}:started`, `exec:${afterCall}:recovery`]
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const unresolved = recoveries.recoverCold(SESSION, afterCall)
+      assert.equal(unresolved.status, 'unknown')
+      const state = durable(liveRepo, after)
+      assert.equal(state.approval?.status, 'consumed')
+      assert.equal(state.invocation?.outcome, 'pending')
+      assert.equal(state.invocation?.result, null)
+      assert.deepEqual(state.events, fencedAfterEvents)
+      assert.equal(afterProcess.done, false)
+      assert.equal(counts.starts, 2)
+      assert.equal(runs.length, 2)
+      assert.equal(await readFile(afterEffectPath, 'utf8'), 'after-effect\n')
+      assert.deepEqual((await readdir(extra)).sort(), ['after-effect.txt', 'once.txt'])
+      assert.equal(afterProcess.done, false)
+    }
+    assert.deepEqual(probes, [beforeCall, afterCall, afterCall])
+    assert.deepEqual(probeStates, ['none', 'live', 'live'])
+
+    const release = releaseCheckpoint
+    assert.ok(release)
+    await release()
+    releaseCheckpoint = undefined
+    const droppedReceipt = await afterRun
+    assert.equal(afterProcess.done, true)
+    assert.equal(droppedReceipt.kind, 'exit'); assert.equal(droppedReceipt.code, 0)
+    assert.equal(droppedReceipt.output, 'writer-resumed\n')
+    const afterExitBeforeRecovery = durable(liveRepo, after)
+    assert.equal(afterExitBeforeRecovery.approval?.status, 'consumed')
+    assert.equal(afterExitBeforeRecovery.invocation?.outcome, 'pending')
+    assert.equal(afterExitBeforeRecovery.invocation?.result, null)
+    assert.deepEqual(afterExitBeforeRecovery.events, fencedAfterEvents)
+    assert.equal(await readFile(afterEffectPath, 'utf8'), 'after-effect\n')
+    assert.deepEqual((await readdir(extra)).sort(), ['after-effect.txt', 'once.txt'])
+    assert.equal(counts.starts, 2)
+    assert.equal(runs.length, 2)
+
+    const afterRecovery = recoveries.recoverCold(SESSION, afterCall)
+    assert.equal(afterRecovery.status, 'settled')
+    if (afterRecovery.status !== 'settled') throw new Error('expected settled')
+    assert.equal(afterRecovery.invocation.outcome, 'unknown')
+    assert.equal(afterRecovery.invocation.result, null)
+    const settledAfter = durable(liveRepo, after)
+    assert.equal(settledAfter.approval?.status, 'consumed')
+    assert.equal(settledAfter.invocation?.outcome, 'unknown')
     assert.equal(settledAfter.invocation?.result, null)
-    assert.deepEqual(settledAfter.events, [`exec:${afterCall}:preparing`, `exec:${afterCall}:started`, `exec:${afterCall}:recovery`])
+    assert.deepEqual(settledAfter.events, fencedAfterEvents)
+    assert.deepEqual(probes, [beforeCall, afterCall, afterCall, afterCall])
+    assert.deepEqual(probeStates, ['none', 'live', 'live', 'none'])
+
     const repeatedBefore = recoveries.recoverCold(SESSION, beforeCall), repeatedAfter = recoveries.recoverCold(SESSION, afterCall)
     if (repeatedBefore.status !== 'settled' || repeatedAfter.status !== 'settled') throw new Error('expected settled')
     assert.equal(repeatedBefore.invocation.outcome, 'unknown'); assert.equal(repeatedAfter.invocation.outcome, 'unknown')
-    assert.deepEqual(probes, [beforeCall, beforeCall, beforeCall, afterCall, afterCall, afterCall])
+    assert.deepEqual(probes, [beforeCall, afterCall, afterCall, afterCall])
+    assert.deepEqual(probeStates, ['none', 'live', 'live', 'none'])
     assert.equal(recoveries.launch(SESSION, { callId: beforeCall, state: 'preparing' }).status, 'conflict')
     assert.equal(recoveries.launch(SESSION, { callId: afterCall, state: 'preparing' }).status, 'conflict')
 
-    let replayCallbacks = 0, phaseSeq = 0
-    const approvals = createApprovals({
-      repository: repo, subject: SUBJECT, team: TEAM, ttlMs: TTL,
-      resolve: (_action, auth) => {
-        const link = typeof auth === 'string' ? repo.transaction(tx => tx.binding(auth)) : null
-        return link === null ? null : Object.freeze({ ...link, id: link.member })
-      },
-      authorize, admission: permissions, preflight,
-      consume: () => { replayCallbacks += 1; return false },
-      clock: { now: () => now },
-      ids: { next: kind => `claim-resume-${kind}-${++phaseSeq}` },
-    })
-    const consumeStored = (approval: ApprovalView): ConsumeInput => ({
-      approvalId: approval.id, callId: approval.payload.callId, expectedRevision: 1,
-      operation: { action: approval.payload.action, target: approval.payload.target, payload: { data: approval.payload.payload } },
-    })
-    assert.equal(approvals.consume(SESSION, consumeStored(before)).status, 'unknown')
-    assert.equal(approvals.consume(SESSION, consumeStored(after)).status, 'unknown')
-    assert.equal(replayCallbacks, 0)
-    assert.deepEqual(durable(repo, before), settledBefore); assert.deepEqual(durable(repo, after), settledAfter)
-    await assertAbsent(join(extra, 'before-launch.txt'))
-    assert.equal(await readFile(join(extra, 'after-effect.txt'), 'utf8'), 'after-effect\n')
-    const genApproved = must('generation'), genPending = must('generationPending')
-    assert.equal(approvals.approve(APPROVER, genPending.id, 1), null)
-    assert.equal(approvals.consume(SESSION, consumeStored(genApproved)).status, 'refused')
-    const staleState = durable(repo, genApproved)
-    assert.equal(staleState.approval?.status, 'approved'); assert.equal(staleState.invocation, null); assert.deepEqual(staleState.events, [])
-    const barrierCommand = command('barrier')
-    const requestedBarrier = approvals.request(SESSION, { action: KEY, target: extra, payload: { data: barrierCommand }, expectedRevision: 1 })
-    assert.ok(requestedBarrier)
-    const barrier = requestedBarrier; kept.set('barrier', barrier)
-    assert.equal(approvals.approve(APPROVER, barrier.id, 1)?.status, 'approved')
-    assert.equal(barrier.payload.generation, 2)
-    const row = repo.transaction(tx => tx.get(SUBJECT)); assert.ok(row)
-    const admissionBeforeRevocation = permissions.admit(); assert.ok(admissionBeforeRevocation)
-    assert.equal(permissions.isCurrent(admissionBeforeRevocation), true)
-    const assertBarrierUntouched = (): void => {
-      const state = durable(repo, barrier)
-      assert.equal(state.approval?.status, 'approved'); assert.equal(state.invocation, null); assert.deepEqual(state.events, [])
+    assert.equal(await activeSession.close(), 'stopped')
+    session = undefined
+
+    {
+      const repo = liveStore.repository
+      const permissionRuntime = recoveredRuntime
+      const permissions = recoveredPermissions
+      const before = must('beforeLaunch'), after = must('afterEffect')
+      const beforeCall = before.payload.callId, afterCall = after.payload.callId
+      let replayCallbacks = 0, phaseSeq = 0
+      const approvals = createApprovals({
+        repository: repo, subject: SUBJECT, team: TEAM, ttlMs: TTL,
+        resolve: (_action, auth) => {
+          const link = typeof auth === 'string' ? repo.transaction(tx => tx.binding(auth)) : null
+          return link === null ? null : Object.freeze({ ...link, id: link.member })
+        },
+        authorize, admission: permissions, preflight,
+        consume: () => { replayCallbacks += 1; return false },
+        clock: { now: () => now },
+        ids: { next: kind => `claim-resume-${kind}-${++phaseSeq}` },
+      })
+      const consumeStored = (approval: ApprovalView): ConsumeInput => ({
+        approvalId: approval.id, callId: approval.payload.callId, expectedRevision: 1,
+        operation: { action: approval.payload.action, target: approval.payload.target, payload: { data: approval.payload.payload } },
+      })
+      assert.equal(approvals.consume(SESSION, consumeStored(before)).status, 'unknown')
+      assert.equal(approvals.consume(SESSION, consumeStored(after)).status, 'unknown')
+      assert.equal(replayCallbacks, 0)
+      assert.deepEqual(durable(repo, before), settledBefore); assert.deepEqual(durable(repo, after), settledAfter)
+      await assertAbsent(join(extra, 'before-launch.txt'))
+      assert.equal(await readFile(join(extra, 'after-effect.txt'), 'utf8'), 'after-effect\n')
+      const genApproved = must('generation'), genPending = must('generationPending')
+      assert.equal(approvals.approve(APPROVER, genPending.id, 1), null)
+      assert.equal(approvals.consume(SESSION, consumeStored(genApproved)).status, 'refused')
+      const staleState = durable(repo, genApproved)
+      assert.equal(staleState.approval?.status, 'approved'); assert.equal(staleState.invocation, null); assert.deepEqual(staleState.events, [])
+      const barrierCommand = command('barrier')
+      const requestedBarrier = approvals.request(SESSION, { action: KEY, target: extra, payload: { data: barrierCommand }, expectedRevision: 1 })
+      assert.ok(requestedBarrier)
+      const barrier = requestedBarrier; kept.set('barrier', barrier)
+      assert.equal(approvals.approve(APPROVER, barrier.id, 1)?.status, 'approved')
+      assert.equal(barrier.payload.generation, 2)
+      const row = repo.transaction(tx => tx.get(SUBJECT)); assert.ok(row)
+      const admissionBeforeRevocation = permissions.admit(); assert.ok(admissionBeforeRevocation)
+      assert.equal(permissions.isCurrent(admissionBeforeRevocation), true)
+      const assertBarrierUntouched = (): void => {
+        const state = durable(repo, barrier)
+        assert.equal(state.approval?.status, 'approved'); assert.equal(state.invocation, null); assert.deepEqual(state.events, [])
+      }
+      permissionRuntime.blockClose()
+      const revoking = permissions.replace({ expectedRevision: row.revision, value: { ...row.value, open: false }, intent: { reason: 'barrier' } })
+      assert.notEqual(repo.transaction(tx => tx.get(SUBJECT)?.pending), null)
+      assert.equal(permissions.admit(), null); assert.equal(permissions.isCurrent(admissionBeforeRevocation), false)
+      assert.equal(approvals.consume(SESSION, consumeStored(barrier)).status, 'refused'); assertBarrierUntouched()
+      permissionRuntime.releaseClose()
+      const revokedGate = await revoking
+      assert.equal(revokedGate.status, 'paused')
+      if (revokedGate.status !== 'paused') throw new Error('expected paused')
+      assert.equal(revokedGate.unknown, false)
+      assert.equal(approvals.consume(SESSION, consumeStored(barrier)).status, 'refused'); assertBarrierUntouched()
+      assert.equal(replayCallbacks, 0)
+      assert.deepEqual(probes, [beforeCall, afterCall, afterCall, afterCall])
+      assert.deepEqual(probeStates, ['none', 'live', 'live', 'none'])
+      assert.equal(counts.starts, 2)
+      assert.equal(runs.length, 2)
     }
-    permissionRuntime.blockClose()
-    const revoking = permissions.replace({ expectedRevision: row.revision, value: { ...row.value, open: false }, intent: { reason: 'barrier' } })
-    assert.notEqual(repo.transaction(tx => tx.get(SUBJECT)?.pending), null)
-    assert.equal(permissions.admit(), null); assert.equal(permissions.isCurrent(admissionBeforeRevocation), false)
-    assert.equal(approvals.consume(SESSION, consumeStored(barrier)).status, 'refused'); assertBarrierUntouched()
-    permissionRuntime.releaseClose()
-    const revokedGate = await revoking
-    assert.equal(revokedGate.status, 'paused')
-    if (revokedGate.status !== 'paused') throw new Error('expected paused')
-    assert.equal(revokedGate.unknown, false)
-    assert.equal(approvals.consume(SESSION, consumeStored(barrier)).status, 'refused'); assertBarrierUntouched()
-    assert.equal(replayCallbacks, 0)
   } finally {
-    resumed.close()
+    if (releaseCheckpoint !== undefined) {
+      const release = releaseCheckpoint
+      releaseCheckpoint = undefined
+      await release().catch(() => undefined)
+    }
+    if (session !== undefined) await session.close().catch(() => undefined)
+    if (!storeClosed) store.close()
+    resumed?.close()
   }
 
   const reopened = openStore({ home, workspace, mode: 'resume', expectedInstanceId: instanceId })
@@ -566,9 +659,11 @@ test('single real temporary execution despite competing admissions and revocatio
     const crashBeforeFinal = must('beforeLaunch'), crashAfterFinal = must('afterEffect')
     assert.equal(reopened.repository.transaction(tx => tx.invocation(crashBeforeFinal.payload.callId)?.outcome), 'unknown')
     assert.equal(reopened.repository.transaction(tx => tx.invocation(crashAfterFinal.payload.callId)?.outcome), 'unknown')
+    assert.equal(reopened.repository.transaction(tx => tx.invocation(crashAfterFinal.payload.callId)?.result), null)
     const archived = reopened.repository.transaction(tx => tx.get(SUBJECT)); assert.ok(archived)
     assert.equal(archived.revision, 2); assert.equal(archived.appliedRevision, 2); assert.equal(archived.pending, null)
     assert.equal(archived.value.open, false)
+    assert.deepEqual((await readdir(extra)).sort(), ['after-effect.txt', 'once.txt'])
     const forbidden = [
       join(extra, 'withdrawn.txt'), join(extra, 'revoked.txt'), join(extra, 'stale.txt'), join(extra, 'mutated.txt'),
       join(extra, 'bound.txt'), join(other, 'bound.txt'), join(extra, 'expired.txt'), join(extra, 'generation.txt'),
