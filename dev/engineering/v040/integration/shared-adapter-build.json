@@ -1,0 +1,20 @@
+{
+  "node": "shared-adapter-build",
+  "actor": "portmeta",
+  "previous": "shared-verify-line",
+  "paths": [
+    "package.json",
+    "packages/tools/package.json",
+    "packages/remote/package.json",
+    "packages/runtime/package.json",
+    "scripts/v040/targets.mjs",
+    "scripts/v040/architecture.mjs",
+    "scripts/v040/build.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "pnpm-lock.yaml"
+  ],
+  "base": "110adac639e55677ef25c2ef8f3d2af16fbe90f7",
+  "upstream": {
+    "shared-verify-line": "e2f3b254deb9d4f3c6754e879006fe71cb32561e"
+  }
+}
