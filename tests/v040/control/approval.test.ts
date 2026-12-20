@@ -1,5 +1,5 @@
 /* v040-scenarios
-[{"group":"control","product":"team","host":"none","backend":"none","owner":"R4.3","variant":"approval","evidence":["test:pass"],"tests":[["v040-approval-1","R4.3 control team none: live list, preflight scope, sanitization and expiry","live decisions, exact resource and clock"],["v040-approval-2","R4.3 control team none: distinct leader decision, duplicate click and revocation","leader decision against concurrently revoked control"],["v040-approval-3","R4.3 control team none: notification wakes without consuming and stops cleanly","notification without consuming"],["v040-approval-4","R4.3 control team none: authorization, stale actors, wrong binding and foreign rows","foreign binding and inaccessible requests"],["v040-approval-5","R4.3 control team none: execution projection is live, read-only and never replays","no replay while observing results"]]}]
+[{"group":"control","product":"team","host":"none","backend":"none","owner":"R4.3","variant":"approval","evidence":["test:pass"],"tests":[["v040-approval-1","R4.3 control team none: live list, preflight scope, sanitization and expiry","live decisions, exact resource and clock"],["v040-approval-2","R4.3 control team none: distinct leader decision, duplicate click and revocation","leader decision against concurrently revoked control"],["v040-approval-3","R4.3 control team none: notification wakes without consuming and stops cleanly","notification without consuming"],["v040-approval-4","R4.3 control team none: authorization, stale actors, wrong binding and foreign rows","foreign binding and inaccessible requests"],["v040-approval-5","R4.3 control team none: execution projection is live, read-only and never replays","no replay while observing results"],["v040-approval-6","R4.3 control team none: expiry wakes in deadline order without a new operation","two distinct deadlines wake a subscriber without a write and stop removes its pending timer"]]}]
 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -661,6 +661,53 @@ test('R4.3 control team none: execution projection is live, read-only and never 
       world.claims.filter(call => call === doubt.payload.callId).length,
       1,
     )
+  } finally {
+    store.close()
+  }
+})
+
+test('R4.3 control team none: expiry wakes in deadline order without a new operation', async t => {
+  const { store, links, world, app } = await fixture()
+  try {
+    world.active = links.member
+    const request = () => {
+      const item = app.approvals.request(AUTH_M, { ...OP, expectedRevision: 1 })
+      assert.ok(item)
+      return item.id
+    }
+    const first = request()
+    world.now += 375
+    const second = request()
+    const queries = queriesFor(store, links.leader, world)
+    const observed: string[][] = []
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const advance = (ms: number) => { world.now += ms; t.mock.timers.tick(ms) }
+    const stop = queries.subscribe(() => observed.push(queries.list().map(item => item.id)))
+    assert.equal(queries.decisions().pending.length, 2)
+    advance(TTL - 376)
+    assert.deepEqual(observed.slice(), [])
+    advance(1)
+    assert.deepEqual(observed.slice(), [[second]])
+    advance(374)
+    assert.deepEqual(observed.slice(), [[second]])
+    advance(1)
+    assert.deepEqual(observed.slice(), [[second], []])
+    advance(TTL)
+    assert.equal(observed.length, 2)
+    stop()
+    assert.equal(store.repository.transaction(tx => tx.approval(first)?.status), 'pending')
+    assert.equal(store.repository.transaction(tx => tx.approval(second)?.status), 'pending')
+
+    request()
+    const clear = t.mock.method(globalThis, 'clearTimeout')
+    const release = queries.subscribe(() => observed.push([]))
+    const before = clear.mock.callCount()
+    release()
+    release()
+    assert.equal(clear.mock.callCount(), before + 1)
+    assert.notEqual(clear.mock.calls.at(-1)?.arguments[0], undefined)
+    advance(TTL)
+    assert.equal(observed.length, 2)
   } finally {
     store.close()
   }
