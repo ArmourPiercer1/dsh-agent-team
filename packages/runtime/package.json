@@ -48,7 +48,9 @@
     "@dsh-agent-team/domain": "workspace:*",
     "@dsh-agent-team/execution": "workspace:*",
     "@dsh-agent-team/policy": "workspace:*",
-    "@dsh-agent-team/dsh-adapter": "workspace:*"
+    "@dsh-agent-team/dsh-adapter": "workspace:*",
+    "@dsh-agent-team/tools": "workspace:*",
+    "@dsh-agent-team/remote": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.0.4",

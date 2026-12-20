@@ -186,3 +186,16 @@ test('real manifests keep exact roots, settlement and named exports under drift'
     assert.throws(() => verifyEntrypoints(changedManifest(file, change)), /unexpected public entry/, file)
   }
 })
+
+test('Team accepts only the declared tools and remote entry points from composition', () => {
+  const caller = 'packages/runtime/src/composition/registration.ts'
+  for (const [name, path] of [['tools', 'src/tools.ts'], ['remote', 'src/handlers/dispatch.ts']]) {
+    const spec = '@dsh-agent-team/' + name, file = 'packages/' + name + '/' + path
+    const legal = files({ [caller]: importer(spec), [file]: 'export const value = 1\n' })
+    assert.deepEqual(checkBoundaries({ files: legal, units }).edges[caller], [file])
+    const privatePath = files({ [caller]: importer(spec + '/' + path), [file]: 'export const value = 1\n' })
+    assert.throws(() => checkBoundaries({ files: privatePath, units }), /disallowed dependency/)
+    assert.throws(() => verifyEntrypoints(changedManifest('packages/' + name + '/package.json',
+      value => { value.exports['.'] = './src/index.ts' })), /unexpected public entry/)
+  }
+})

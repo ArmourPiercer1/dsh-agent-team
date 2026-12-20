@@ -2,19 +2,11 @@
   "name": "@dsh-agent-team/remote",
   "version": "0.1.6",
   "private": true,
-  "description": "Team remote projection feeds for DSH Agent Team vNext (skeleton).",
+  "description": "Team commands and read models for the installed client.",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
+    ".": "./src/handlers/dispatch.ts"
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",

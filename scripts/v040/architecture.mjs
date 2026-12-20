@@ -18,7 +18,7 @@ export function inspect(sha, dirty = []) {
 
 function typecheck(rootNames) {
   const options = {
-    strict: true, noEmit: true, allowImportingTsExtensions: true, target: ts.ScriptTarget.ES2024,
+    strict: true, jsx: ts.JsxEmit.React, noEmit: true, allowImportingTsExtensions: true, target: ts.ScriptTarget.ES2024,
     module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
     verbatimModuleSyntax: true, types: ['node'], noUncheckedIndexedAccess: true, skipLibCheck: true,
     forceConsistentCasingInFileNames: true, checkJs: true, allowJs: true, noImplicitOverride: true,

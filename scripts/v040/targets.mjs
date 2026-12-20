@@ -244,7 +244,7 @@ export const units = [
     ],
   }),
   layer('dsh-adapter', ['policy', 'execution'], {
-    host: true, publicHost: [], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks'],
+    host: true, publicHost: [], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks', 'node:fs', 'node:crypto', 'node:path'],
     subpaths: {
       '@dsh-agent-team/dsh-adapter/models': 'packages/dsh-adapter/src/models.ts',
     },
@@ -273,9 +273,9 @@ export const units = [
     'node:sqlite', 'node:buffer', 'node:os', 'node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:child_process',
   ] }),
   layer('contracts', []),
-  layer('tools', ['application', 'contracts']),
-  layer('remote', ['application', 'contracts']),
-  layer('client', ['contracts'], { host: true, publicHost: [] }),
+  layer('tools', ['application', 'contracts'], { entry: 'packages/tools/src/tools.ts' }),
+  layer('remote', ['application', 'contracts'], { entry: 'packages/remote/src/handlers/dispatch.ts' }),
+  layer('client', ['contracts'], { host: true, publicHost: [], external: ['react'] }),
   layer('session-guard', ['policy', 'execution', 'dsh-adapter'], {
     host: true, publicHost: ['@deepseek-ai/dsh-home-paths'], external: ['yaml'],
     builtin: ['node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:sqlite'],
@@ -285,8 +285,9 @@ export const units = [
     'policy', 'execution', 'dsh-adapter', 'domain', 'storage', 'application', 'tools', 'remote', 'contracts',
   ], {
     root: 'packages/runtime/src/composition/', entry: 'packages/runtime/src/composition/team.ts',
-    name: '@dsh-agent-team/runtime/composition', host: true, publicHost: ['@deepseek-ai/dsh-home-paths'],
-    builtin: ['node:path', 'node:crypto', 'node:fs'],
+    name: '@dsh-agent-team/runtime/composition', host: true,
+    publicHost: ['@deepseek-ai/dsh-home-paths', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-llm'],
+    builtin: ['node:path', 'node:crypto', 'node:fs/promises'],
   }),
 ]
 
@@ -312,6 +313,8 @@ function layerExports(id, packageName, packageRoot) {
 
 export function verifyEntrypoints(read, exists = existsSync) {
   const entries = {
+    'packages/remote/package.json': layerExports('remote', '@dsh-agent-team/remote', 'packages/remote/'),
+    'packages/tools/package.json': layerExports('tools', '@dsh-agent-team/tools', 'packages/tools/'),
     'package.json': { '.': './dist/index.mjs', './package.json': './package.json' },
     'packages/session-guard/package.json': { '.': './dist/index.mjs', './package.json': './package.json' },
     'packages/storage/package.json': layerExports('storage', '@dsh-agent-team/storage', 'packages/storage/'),
