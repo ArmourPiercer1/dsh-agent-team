@@ -1059,6 +1059,22 @@
     ]
   },
   {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "E",
+    "variant": "claim",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-claim-1",
+    "name": "single real temporary execution despite competing admissions and revocation",
+    "assertions": [
+      "single real temporary execution despite competing admissions and revocation"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
