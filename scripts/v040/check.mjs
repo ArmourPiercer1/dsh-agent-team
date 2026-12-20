@@ -3,12 +3,15 @@ import { readFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { branch, digest, verifyActivation, checkCandidate, trustedBase } from './scope.mjs'
+import * as scope from './scope.mjs'
+import { checkPlan } from '../../tests/v040/support/transition.mjs'
+import { reviewedInventory } from '../../tests/v040/support/workflow-review.mjs'
+import { branch, digest, trustedBase } from './scope.mjs'
 import { checkLedger, checkOwnership } from './delivery.mjs'
 import { checkEnvironment, environment } from './environment.mjs'
 import { plan, route, targets, selectionFiles, registerCases, verifyEntrypoints } from './targets.mjs'
 import { inspect } from './architecture.mjs'
-import { git, revisions, verifyInventory } from './trees.mjs'
+import { git, revisions } from './trees.mjs'
 import { validateLane } from './identity.mjs'
 import { execute, persist } from './run.mjs'
 import { ensureHost } from '../../tests/v040/support/prepare-host.mjs'
@@ -43,16 +46,20 @@ function resolveMode(request) {
 
 function preflight(mode) {
   const refs = revisions({ ...mode, initial: mode.baseline === bootstrap })
-  verifyActivation('.', refs.base)
-  checkCandidate('.', refs.base, refs.head)
+  const amendment = checkPlan(scope, refs.base, refs.head)
   const ledger = checkLedger(refs.head)
-  checkOwnership(refs, ledger, mode.clean && (mode.group === 'candidate' || Boolean(process.env.GITHUB_ACTIONS && mode.group === 'integration')))
+  if (amendment) {
+    assert.equal(refs.dirty.length, 0, 'dirty contract update')
+    assert.equal(ledger.active.length, 0, 'contract transfer requires a paused queue')
+  } else checkOwnership(refs, ledger, mode.clean && (mode.group === 'candidate' || Boolean(process.env.GITHUB_ACTIONS && mode.group === 'integration')))
   verifyEntrypoints(file => readFileSync(file, 'utf8'))
-  const all = verifyInventory(refs)
+  const all = reviewedInventory(refs)
   registerCases(all)
   const old = refs.initial ? { edges: {} } : inspect(refs.base)
   const current = inspect(null, refs.dirty)
-  const selection = plan(mode.group, selectionFiles(mode, refs.files, ledger), old.edges, current.edges)
+  const reviewed = amendment || refs.files.some(f => f.startsWith('.github/workflows/v040-'))
+  const group = reviewed && mode.group !== 'candidate' ? 'integration' : mode.group
+  const selection = plan(group, selectionFiles(mode, refs.files, ledger), old.edges, current.edges)
   for (const warning of current.warnings) console.warn('Review:', warning)
   const expected = selection.groups.flatMap(group => validateLane(all, group))
   const files = new Set(expected.map(item => item.file))
