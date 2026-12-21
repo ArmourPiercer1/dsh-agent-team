@@ -1,0 +1,12 @@
+{
+  "node": "R5.3",
+  "actor": "teamui",
+  "base": "4af6e93cfe149e95b05a66142ca3108d17804055",
+  "paths": [
+    "packages/client/",
+    "tests/v040/browser/"
+  ],
+  "upstream": {
+    "F": "032b567aa14dfba3b9cda55e891f77eb5c2f2c18"
+  }
+}
