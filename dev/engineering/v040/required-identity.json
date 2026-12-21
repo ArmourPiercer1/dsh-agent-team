@@ -1158,6 +1158,22 @@
     "group": "execution",
     "product": "shared",
     "host": "none",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "argument-bytes",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-argument-bytes",
+    "name": "sandbox launch counts UTF-8 argument bytes against MAX_ARG_BYTES",
+    "assertions": [
+      "planLaunch accepts a 65536-byte ASCII invocation and rejects an equal-character-count multibyte replacement exceeding the aggregate byte limit"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
     "backend": "landlock",
     "owner": "R2.2",
     "variant": "async-preparation",
@@ -4372,6 +4388,22 @@
     ]
   },
   {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "guard-revoke",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r54-guard-revoke",
+    "name": "public guard revocation invalidates a retained binding and cannot reuse a confirmation",
+    "assertions": [
+      "Revocation closes a pending challenge or attached binding. Trusted unchanged policy may create a new binding, without reviving an old one."
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
@@ -4545,6 +4577,22 @@
     "name": "A delayed shell status poll preserves the exit code until retirement",
     "assertions": [
       "Poll the published terminal after the send went idle and the bridge exited. Retire it and confirm neither another send nor an old exit is exposed."
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "retired-reads",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retired-reads-5",
+    "name": "A terminal publication cannot act on a replacement without a fresh bash dispatch",
+    "assertions": [
+      "Replace the native generation then reuse the ID after closing the old handle. Neither stale invocation nor delayed cleanup reaches the replacement."
     ]
   },
   {

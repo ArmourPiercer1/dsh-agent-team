@@ -668,46 +668,60 @@ export function nativeLifetime(programs: Installation | undefined) {
   // rc31's persistent bash caches a host terminal ID for the life of the
   // agent. This identity routes calls only. Each generation owns its own
   // process, buffers and command operations, which never cross a handoff.
-  const published = new Map<Agent, string>()
+  type Publication = { id: string; session?: NativeSession }
+  const published = new Map<Agent, Publication>()
+  // rc31 caches its public terminal ID. Change the backing generation only
+  // at the start of an admitted bash call, never from an old handle's methods.
+  function select(agent: Agent, session: NativeSession) {
+    const publication = published.get(agent)
+    if (publication) publication.session = session
+  }
+  function detach(agent: Agent, session: NativeSession) {
+    const publication = published.get(agent)
+    if (publication?.session === session) delete publication.session
+  }
   function publish(agent: Agent, id: string, dispatch: (finalRead: boolean) => NativeSession, current: () => NativeSession | undefined) {
     if (!id || published.has(agent)) throw new Error('duplicate managed terminal')
+    const session = dispatch(false)
+    if (session !== current() || !session.terminal) throw new Error('managed terminal unavailable')
+    const publication: Publication = { id, session }
+    const selected = () =>
+      published.get(agent) === publication && current() === publication.session ? publication.session : undefined
     const terminal = (finalRead = false) => {
-      if (published.get(agent) !== id) throw new Error('managed terminal retired')
-      const bridge = dispatch(finalRead).terminal
-      if (!bridge) throw new Error('managed terminal unavailable')
-      return bridge
+      const active = selected()
+      if (!active?.terminal || dispatch(finalRead) !== active) throw new Error('managed terminal retired')
+      return active.terminal
     }
-    published.set(agent, id)
-    const initial = terminal().takeInitialOutput()
+    const initial = session.terminal.takeInitialOutput()
+    published.set(agent, publication)
     return Object.freeze({
       motd: initial.text,
       startSend: (request: ResidentSendRequest) => terminal().startSend(request),
       read: (request: ResidentReadRequest) => terminal(true).read(request),
       status() {
-        const active = published.get(agent) === id ? current() : undefined
-        // rc31 polls again if the send settled idle just before shell exit.
-        // A known exit is final even though this lease no longer accepts sends.
+        const active = selected()
+        // An idle send may be followed by a real exit before rc31 polls again.
         const status = active?.terminal?.status()
         return status && (status.kind === 'exited' || active?.running()) ? status : EXITED_STATUS
       },
       async signal() { throw new Error('managed terminal signal unsupported') },
       async close() {
-        if (published.get(agent) !== id) return
-        await current()?.close()
-        published.delete(agent)
+        if (published.get(agent) !== publication) return
+        const target = publication.session
+        await selected()?.close()
+        if (published.get(agent) === publication && publication.session === target) published.delete(agent)
       },
     })
   }
-
   async function drain(terminals?: TerminalService) {
     const closing = [...stopping.values()]
     if (terminals) {
-      for (const [owner, id] of published) {
+      for (const [owner, { id }] of published) {
         closing.push(terminals.kill(owner, id, 'managed preset disposed').then(() => undefined))
       }
     }
     const results = await Promise.allSettled(closing)
     if (results.some(item => item.status === 'rejected')) throw new Error('managed cleanup failed')
   }
-  return { open, publish, drain }
+  return { open, publish, select, detach, drain }
 }
