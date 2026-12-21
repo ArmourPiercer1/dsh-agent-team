@@ -2,10 +2,12 @@
 [{"group":"host","product":"team","host":"rc31","backend":"none","owner":"R5.4首","variant":"retired-reads","evidence":["test:pass"],"tests":[
   ["v040-retired-reads-1","A revoked managed read stops before further filesystem delegation while a replacement session reads normally","Pause real filesystem resolution, revoke the old registration, activate another session and count subsequent filesystem delegations"],
   ["v040-retired-reads-2","resident bash preserves visible output on truncation and exit while its peer survives","Real managed bash clips a long stream, returns both final user markers and code 7 without wrapper data, and retires only the correct session"],
-  ["v040-retired-reads-3","Native questions require an available service, a Team Leader and an explicit grant","Without the public question service the preset still starts. Verify native visibility for both roles on real rc31 sessions with and without permission."]
+  ["v040-retired-reads-3","Native questions require an available service, a Team Leader and an explicit grant","Without the public question service the preset still starts. Verify native visibility for both roles on real rc31 sessions with and without permission."],
+  ["v040-retired-reads-4","A delayed shell status poll preserves the exit code until retirement","Poll the published terminal after the send went idle and the bridge exited. Retire it and confirm neither another send nor an old exit is exposed."]
 ]}]
 */
 import test from 'node:test'
+import { createResidentBridge, nativeLifetime } from '../../../packages/dsh-adapter/src/dispose.ts'
 import { parse } from 'yaml'
 import { writeBlueprint } from '@dsh-agent-team/domain'
 import { withManagement } from './management.mjs'
@@ -219,6 +221,34 @@ while [ "$i" -lt 2400 ]; do printf '%s\\n' "$chunk"; i=$((i+1)); done`,
     assert.match(peer.value, /journey-peer/)
     assertNoEnvelope(peer)
   })
+})
+
+test('A delayed shell status poll preserves the exit code until retirement', async () => {
+  const owner = {}
+  const session = { async run() { return { kind: 'sent' } }, async close() { return 'stopped' } }
+  const terminal = createResidentBridge(session, {}, { ...readKey, name: 'bash' }, () => true)
+  const current = {
+    terminal,
+    running: () => terminal.status().kind === 'running',
+    close: () => terminal.close('retired'),
+  }
+  const machines = nativeLifetime(undefined)
+  const published = machines.publish(owner, 'late-exit', () => current, () => current)
+  try {
+    const send = published.startSend({ text: 'exit 7', submit: true })
+    terminal.output('final output\n')
+    const idle = await send.done
+    assert.equal(idle.waitReason, 'inferred_idle')
+    assert.equal(idle.sessionStatus.kind, 'running')
+    terminal.exited(7)
+    assert.equal(current.running(), false)
+    assert.deepEqual(published.status(), { kind: 'exited', exitCode: 7, signal: null })
+    assert.throws(() => published.startSend({ text: 'echo stale', submit: true }))
+  } finally {
+    await published.close()
+  }
+  assert.deepEqual(published.status(), { kind: 'exited', exitCode: null, signal: null })
+  assert.throws(() => published.startSend({ text: 'echo stale', submit: true }))
 })
 
 function assertNoEnvelope(result) {

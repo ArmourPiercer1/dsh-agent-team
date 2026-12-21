@@ -300,7 +300,7 @@ export function createResidentBridge(
   }
 
   function unavailable(): void {
-    currentStatus = EXITED_STATUS
+    if (currentStatus.kind === 'running') currentStatus = EXITED_STATUS
     if (active !== undefined) settle(active, 'session_exit')
   }
 
@@ -685,7 +685,10 @@ export function nativeLifetime(programs: Installation | undefined) {
       read: (request: ResidentReadRequest) => terminal(true).read(request),
       status() {
         const active = published.get(agent) === id ? current() : undefined
-        return active?.running() ? active.terminal?.status() ?? EXITED_STATUS : EXITED_STATUS
+        // rc31 polls again if the send settled idle just before shell exit.
+        // A known exit is final even though this lease no longer accepts sends.
+        const status = active?.terminal?.status()
+        return status && (status.kind === 'exited' || active?.running()) ? status : EXITED_STATUS
       },
       async signal() { throw new Error('managed terminal signal unsupported') },
       async close() {
