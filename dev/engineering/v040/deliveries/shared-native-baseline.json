@@ -1,0 +1,47 @@
+{
+  "node": "shared-native-baseline",
+  "base": "a9236f539bcc31e67ddd62f37d314d1fc8b3e73b",
+  "commit": "0430c9acec1339528ceccf545b16f8764f9fe2c7",
+  "paths": [
+    "dev/engineering/v040/targets/native.json",
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/launcher.selfcheck.mjs",
+    "tests/v040/support/selection.selfcheck.mjs",
+    "tests/v040/support/team-web.mjs"
+  ],
+  "verifier": "Linux x64, Ubuntu 26.04.1 baseline and amd64v3 inputs, GCC 15, rc31 and Chromium",
+  "operations": [
+    "Reproduce the different launcher digests in isolated build roots. Select the baseline target and verify all nine static objects from the pinned Ubuntu inputs.",
+    "Exercise local inputs, cached packages and rejection of a bad cache for each package. Compare the launcher of each product with its original Git asset.",
+    "Support a Guard-only browser fixture while retaining existing defaults and declare the exact next shared test path."
+  ],
+  "upstream": {
+    "shared-mainline-checks": "33eec38bad5a365cc6960f7e95d65eda4abab1ad"
+  },
+  "actor": "nativebase",
+  "start": "db6222b40c76817f83eb8f07c145a7cd251007bf",
+  "branch": "codex/v040-nativebase",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm peers check",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "Passed integration 416 and support 95. Both products reproduced the baseline launcher 9c748cfd on a compiler defaulting to x86-64-v3. Each corrupt cache case was rejected. No changes to product files or test inventory."
+  },
+  "buildReproduction": {
+    "originalRun": 50924347090,
+    "originalPrefixes": [
+      "088cb8cd",
+      "9c748cfd"
+    ],
+    "expectedLauncher": "9c748cfd2a538b60e5e94bdbab111973dbabcb72a5790cb3905f38e92f8d1a9c",
+    "baseline": "x86-64",
+    "objectCount": 9,
+    "failedCacheCases": 2
+  },
+  "nextBrowserFile": "tests/v040/support/single-product.spec.ts"
+}
