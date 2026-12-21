@@ -1939,6 +1939,22 @@
     ]
   },
   {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.3",
+    "variant": "fresh-request",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-fresh-request-1",
+    "name": "A new request after a denial has its own decision even if the reply is lost during reload",
+    "assertions": [
+      "A denied shell operation remains denied. Resubmission receives a fresh id and recovers one real execution after a lost response and reload."
+    ]
+  },
+  {
     "group": "web",
     "product": "shared",
     "host": "rc31",
@@ -4280,6 +4296,22 @@
     "product": "team",
     "host": "rc31",
     "backend": "none",
+    "owner": "R5.3",
+    "variant": "team",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r53-team",
+    "name": "Create a team and keep the native dashboard while visiting a member",
+    "assertions": [
+      "A fresh installed Web profile supports the native tabs, small screens, scrolling, history and return to Leader without starting a model"
+    ]
+  },
+  {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
     "owner": "R5.3首",
     "variant": "card",
     "evidence": [
@@ -4545,6 +4577,22 @@
     "name": "revocation storage failures pause without widening and recovery proves cleanup",
     "assertions": [
       "revocation storage failures pause without widening and recovery proves cleanup"
+    ]
+  },
+  {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.3",
+    "variant": "team-access",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-team-access-1",
+    "name": "Expired access clears the live team and reconnects in the selected native tab",
+    "assertions": [
+      "Installed Web drops the last snapshot on text and JSON access refusals and retries in-place without a model turn"
     ]
   },
   {
