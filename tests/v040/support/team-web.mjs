@@ -3,7 +3,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { chmod, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { buildProduct } from '../../../scripts/v040/build.mjs'
@@ -15,6 +15,9 @@ import { newHome, requireHome } from './home.mjs'
 const PACKAGE = 'dsh-agent-team'
 const CLI_TIMEOUT = 90_000
 const START_TIMEOUT = 30_000
+// Boot includes a cold load of the full rc31 CLI and all host plugins. Keep
+// the interaction deadline and the test runner's total budget separate.
+const WEB_BOOT_TIMEOUT = 60_000
 const STOP_TIMEOUT = 12_000
 
 // The host probe owns its CLI argument validation. Run it as a separate
@@ -110,7 +113,7 @@ async function launch(cli, home, cwd, receiver) {
     }
     return await complete
   })()
-  const deadline = Date.now() + START_TIMEOUT
+  const deadline = Date.now() + WEB_BOOT_TIMEOUT
   while (Date.now() < deadline) {
     const clean = output.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
     const match = /dsh web: (http:\/\/127\.0\.0\.1:(\d+)\/[^\s]*)/.exec(clean)
@@ -128,8 +131,10 @@ async function launch(cli, home, cwd, receiver) {
     if (child.exitCode !== null || child.signalCode !== null) break
     await delay(50)
   }
+  const reason = child.exitCode !== null ? 'exit ' + child.exitCode
+    : child.signalCode ?? 'startup timeout after ' + WEB_BOOT_TIMEOUT + 'ms'
   await stop().catch(() => {})
-  throw Error('Web CLI did not announce a loopback URL')
+  throw Error('Web CLI did not announce a loopback URL (' + reason + ')')
 }
 
 async function closeServer(server) {
@@ -152,7 +157,9 @@ async function closeBrowser(context) {
 
 async function addWorkspace(page, workspace) {
   const button = name => page.getByRole('button', { name, exact: true })
-  await page.getByRole('dialog').getByRole('button', { name: /继续|Continue|我已了解/ }).first().click()
+  const welcome = page.getByRole('dialog').getByRole('button', { name: /继续|Continue|我已了解/ }).first()
+  await welcome.waitFor({ state: 'visible', timeout: START_TIMEOUT })
+  await welcome.click()
   await button(/^(添加工作区|Add workspace)$/).click()
   const dialog = page.getByRole('dialog', { name: /选择工作区目录|Select Workspace Directory/ })
   await dialog.getByRole('button', { name: /编辑路径|Edit path/ }).click()
@@ -163,14 +170,33 @@ async function addWorkspace(page, workspace) {
   await page.getByRole('textbox', { name: /Describe what you want|描述你想/ }).waitFor()
 }
 
-export async function withTeamWeb({ prepare = async () => {}, respond, exercise } = {}) {
+async function reenterWorkspace(page, workspace) {
+  const welcome = page.getByRole('dialog').getByRole('button', { name: /继续|Continue|我已了解/ }).first()
+  const composer = page.getByRole('textbox', { name: /Message or run|发消息|描述你想/ }).first()
+  const workspaceEntry = page.getByText(basename(workspace)).first()
+  await Promise.race([
+    welcome.waitFor({ state: 'visible' }),
+    composer.waitFor({ state: 'visible' }),
+    workspaceEntry.waitFor({ state: 'visible' }),
+  ])
+  if (await welcome.isVisible()) await welcome.click()
+  if (await composer.isVisible()) return
+  await Promise.race([
+    composer.waitFor({ state: 'visible' }),
+    workspaceEntry.waitFor({ state: 'visible' }),
+  ])
+  if (!(await composer.isVisible())) await workspaceEntry.click()
+  await composer.waitFor({ state: 'visible' })
+}
+
+export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options } = {}) {
   assert.equal(typeof prepare, 'function', 'prepare must be a function')
   assert.equal(typeof respond, 'function', 'respond is required')
   assert.equal(typeof exercise, 'function', 'exercise is required')
   const cli = verifyHost()
   const homes = []
   const faults = []
-  let packHome, model, context, app, failure, result, modelError, pageErrors = 0
+  let packHome, model, context, app, page, failure, result, modelError, pageErrors = 0
   try {
     packHome = await newHome('team-pack')
     homes.push(packHome)
@@ -182,6 +208,11 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise 
     await prepareProfileHome(home)
     await prepare(workspace)
     await installTeam(cli, home, built.archive)
+    if (options !== undefined) {
+      // Exercise owner configuration through the public profile overlay.
+      await writeFile(join(home, 'cordis.patch.yml'), JSON.stringify([{ id: PACKAGE, config: options }]),
+        { flag: 'wx', mode: 0o600 })
+    }
     model = createServer((request, response) => {
       void serveModel(request, response, respond, message => { modelError ??= message })
     })
@@ -193,24 +224,39 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise 
     assert.ok(address && typeof address === 'object' && address.port > 0 && address.port !== 3080,
       'model port must be randomly assigned')
     const receiver = `http://127.0.0.1:${address.port}`
+    const openBrowser = async (url, enter) => {
+      const browser = await chromium.launchPersistentContext(join(home, 'tmp', 'browser-profile'), {
+        headless: true, locale: 'zh-CN', viewport: { width: 1680, height: 1000 }, timeout: 30_000,
+      })
+      context = browser
+      const origin = new URL(url).origin
+      // Let DSH requests go through Playwright's normal page routing. A second
+      // continue here can race the removal of a page's approval interceptor.
+      await browser.route(request => request.origin !== origin, route => route.abort())
+      const nextPage = browser.pages()[0] ?? await browser.newPage()
+      page = nextPage
+      nextPage.setDefaultTimeout(15_000)
+      nextPage.setDefaultNavigationTimeout(30_000)
+      browser.on('weberror', () => { pageErrors += 1 })
+      assert.equal(await nextPage.evaluate(() => navigator.language), 'zh-CN', 'browser locale must be Chinese')
+      await nextPage.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+      await enter(nextPage)
+      return nextPage
+    }
     app = await launch(cli, home, join(home, 'launcher'), receiver)
-    const origin = new URL(app.url).origin
-    context = await chromium.launchPersistentContext(join(home, 'tmp', 'browser-profile'), {
-      headless: true, locale: 'zh-CN', viewport: { width: 1680, height: 1000 }, timeout: 30_000,
-    })
-    await context.route('**/*', route => {
-      let requestOrigin
-      try { requestOrigin = new URL(route.request().url()).origin } catch { return route.abort() }
-      return requestOrigin === origin ? route.continue() : route.abort()
-    })
-    const page = context.pages()[0] ?? await context.newPage()
-    page.setDefaultTimeout(15_000)
-    page.setDefaultNavigationTimeout(30_000)
-    context.on('weberror', () => { pageErrors += 1 })
-    assert.equal(await page.evaluate(() => navigator.language), 'zh-CN', 'browser locale must be Chinese')
-    await page.goto(app.url, { waitUntil: 'domcontentloaded', timeout: 30_000 })
-    await addWorkspace(page, workspace)
-    result = await exercise({ context, page, workspace })
+    await openBrowser(app.url, nextPage => addWorkspace(nextPage, workspace))
+    const restart = async () => {
+      await closeBrowser(context)
+      context = null
+      page = null
+      const [code, signal] = await app.stop()
+      app = null
+      assert.deepEqual([code, signal], [0, null], 'Web CLI must exit cleanly')
+      app = await launch(cli, home, join(home, 'launcher'), receiver)
+      const nextPage = await openBrowser(app.url, nextPage => reenterWorkspace(nextPage, workspace))
+      return { page: nextPage, context }
+    }
+    result = await exercise({ context, page, workspace, restart })
     if (modelError) throw Error(modelError)
     if (pageErrors) throw Error('browser page error')
   } catch (error) {

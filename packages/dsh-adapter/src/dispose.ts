@@ -44,6 +44,7 @@ export type ResidentInitialOutput = Readonly<{ text: string; truncated: boolean 
 
 export type ResidentBridge = Readonly<{
   output(chunk: string): void
+  exited(code: number): void
   startSend(request: ResidentSendRequest): ResidentSendOperation
   read(request?: ResidentReadRequest): ResidentReadResult
   status(): ResidentSessionStatus
@@ -299,7 +300,7 @@ export function createResidentBridge(
   }
 
   function unavailable(): void {
-    currentStatus = EXITED_STATUS
+    if (currentStatus.kind === 'running') currentStatus = EXITED_STATUS
     if (active !== undefined) settle(active, 'session_exit')
   }
 
@@ -460,7 +461,7 @@ export function createResidentBridge(
         if (active) { active.settled = true; active.reject(error); active = undefined }
         throw error
       }
-      currentStatus = EXITED_STATUS
+      if (currentStatus.kind === 'running') currentStatus = EXITED_STATUS
       closed = true
       if (active !== undefined) settle(active, 'session_exit')
     })()
@@ -480,6 +481,11 @@ export function createResidentBridge(
 
   return Object.freeze({
     output: collect,
+    exited(code: number) {
+      if (closing || closed || currentStatus.kind !== 'running') return
+      currentStatus = { kind: 'exited', exitCode: code, signal: null }
+      if (active) settle(active, 'session_exit')
+    },
     startSend,
     read,
     status: snapshotStatus,
@@ -536,6 +542,7 @@ export type NativeSession = Readonly<{
   session: Session
   programs: readonly ProgramName[]
   search?: ReturnType<typeof createSearchBridge>
+  glob?: ReturnType<typeof createSearchBridge>
   terminal?: ResidentBridge
   ready(): Promise<void>
   running(): boolean
@@ -561,10 +568,10 @@ export function nativeLifetime(programs: Installation | undefined) {
     for (const { capability } of binding.snapshot.tools) {
       if (capability.executor !== 'process' && capability.executor !== 'terminal') continue
       const { name, owner, source } = capability.key
-      if (name !== 'grep' && name !== 'bash') throw new Error('unsupported program')
+      if (name !== 'grep' && name !== 'glob' && name !== 'bash') throw new Error('unsupported program')
       const expected = programs?.[name]?.capability
       if (!expected || expected.key.owner !== owner || expected.key.source !== source ||
-          expected.service !== capability.service || expected.executor !== capability.executor) {
+          expected.key.name !== name || expected.service !== capability.service || expected.executor !== capability.executor) {
         throw new Error('unregistered program')
       }
       selected.push(name)
@@ -574,17 +581,42 @@ export function nativeLifetime(programs: Installation | undefined) {
     const context = binding.context
     const id = context.subject.product === 'guard' ? context.workspace : context.subject.session
     const entries = selected.length && programs
-      ? programEntries(programs, selected, binding, data => resident?.output(data)) : undefined
+      ? programEntries(programs, selected, binding, {
+          output: data => resident?.output(data),
+          onExit: code => resident?.exited(code),
+        })
+      : undefined
     const session = openSession(context, binding.snapshot, entries ? { entries } : undefined)
     const previous = stopping.get(id)
     let running = !entries && !previous, closed = false
     let end: Promise<void> | undefined
     const active = () => !closed && running && current()
-    const search = selected.includes('grep') && programs?.grep
-      ? createSearchBridge(session, context, programs.grep.capability.key, active, programs.grep.path, context.workspace)
-      : undefined
+    const bridgeFor = (name: 'grep' | 'glob') => {
+      if (!selected.includes(name)) return undefined
+      const program = programs?.[name]
+      return program === undefined
+        ? undefined
+        : createSearchBridge(session, context, program.capability.key, active, program.path, context.workspace)
+    }
+    const search = bridgeFor('grep')
+    const glob = bridgeFor('glob')
     if (selected.includes('bash') && programs?.bash) {
       resident = createResidentBridge(session, context, programs.bash.capability.key, active)
+    }
+
+    async function preflight(): Promise<void> {
+      for (const [name, program] of [['grep', programs?.grep], ['glob', programs?.glob]] as const) {
+        if (!program || !selected.includes(name)) continue
+        // Verify the real selected sandbox and runtime before advertising the tool.
+        // No user argument, work file or model request participates in this probe.
+        const result = await session.run({
+          context, key: program.capability.key, service: 'search',
+          kind: 'process', args: ['--version'], callId: name + '-preflight', deadline: Date.now() + 10000,
+        })
+        if (result.kind !== 'exit' || result.code !== 0 || !/^ripgrep\s/.test(result.output)) {
+          throw new Error('search runtime unavailable')
+        }
+      }
     }
 
     const close = (): Promise<void> => {
@@ -607,17 +639,7 @@ export function nativeLifetime(programs: Installation | undefined) {
     const started = running ? Promise.resolve() : Promise.resolve(previous).then(async () => {
       if (closed || !current()) throw new Error('managed launch cancelled')
       await session.start()
-      if (search && programs?.grep) {
-        // Verify the real selected sandbox and runtime before advertising grep.
-        // No user argument, work file or model request participates in this probe.
-        const result = await session.run({
-          context, key: programs.grep.capability.key, service: 'search',
-          kind: 'process', args: ['--version'], callId: 'grep-preflight', deadline: Date.now() + 10000,
-        })
-        if (result.kind !== 'exit' || result.code !== 0 || !/^ripgrep\s/.test(result.output)) {
-          throw new Error('search runtime unavailable')
-        }
-      }
+      await preflight()
       if (closed || !current()) throw new Error('managed session changed during launch')
       running = true
       if (resident) monitor(watch)
@@ -639,50 +661,67 @@ export function nativeLifetime(programs: Installation | undefined) {
 
     return Object.freeze({
       session, programs: selected, ready, close, running: live,
-      ...(search ? { search } : {}), ...(resident ? { terminal: resident } : {}),
+      ...(search ? { search } : {}), ...(glob ? { glob } : {}), ...(resident ? { terminal: resident } : {}),
     })
   }
 
   // rc31's persistent bash caches a host terminal ID for the life of the
   // agent. This identity routes calls only. Each generation owns its own
   // process, buffers and command operations, which never cross a handoff.
-  const published = new Map<Agent, string>()
-  function publish(agent: Agent, id: string, dispatch: () => NativeSession, current: () => NativeSession | undefined) {
+  type Publication = { id: string; session?: NativeSession }
+  const published = new Map<Agent, Publication>()
+  // rc31 caches its public terminal ID. Change the backing generation only
+  // at the start of an admitted bash call, never from an old handle's methods.
+  function select(agent: Agent, session: NativeSession) {
+    const publication = published.get(agent)
+    if (publication) publication.session = session
+  }
+  function detach(agent: Agent, session: NativeSession) {
+    const publication = published.get(agent)
+    if (publication?.session === session) delete publication.session
+  }
+  function publish(agent: Agent, id: string, dispatch: (finalRead: boolean) => NativeSession, current: () => NativeSession | undefined) {
     if (!id || published.has(agent)) throw new Error('duplicate managed terminal')
-    const terminal = () => {
-      if (published.get(agent) !== id) throw new Error('managed terminal retired')
-      const bridge = dispatch().terminal
-      if (!bridge) throw new Error('managed terminal unavailable')
-      return bridge
+    const session = dispatch(false)
+    if (session !== current() || !session.terminal) throw new Error('managed terminal unavailable')
+    const publication: Publication = { id, session }
+    const selected = () =>
+      published.get(agent) === publication && current() === publication.session ? publication.session : undefined
+    const terminal = (finalRead = false) => {
+      const active = selected()
+      if (!active?.terminal || dispatch(finalRead) !== active) throw new Error('managed terminal retired')
+      return active.terminal
     }
-    published.set(agent, id)
-    const initial = terminal().takeInitialOutput()
+    const initial = session.terminal.takeInitialOutput()
+    published.set(agent, publication)
     return Object.freeze({
       motd: initial.text,
       startSend: (request: ResidentSendRequest) => terminal().startSend(request),
-      read: (request: ResidentReadRequest) => terminal().read(request),
+      read: (request: ResidentReadRequest) => terminal(true).read(request),
       status() {
-        const active = published.get(agent) === id ? current() : undefined
-        return active?.running() ? active.terminal?.status() ?? EXITED_STATUS : EXITED_STATUS
+        const active = selected()
+        // An idle send may be followed by a real exit before rc31 polls again.
+        const status = active?.terminal?.status()
+        return status && (status.kind === 'exited' || active?.running()) ? status : EXITED_STATUS
       },
       async signal() { throw new Error('managed terminal signal unsupported') },
       async close() {
-        if (published.get(agent) !== id) return
-        await current()?.close()
-        published.delete(agent)
+        if (published.get(agent) !== publication) return
+        const target = publication.session
+        await selected()?.close()
+        if (published.get(agent) === publication && publication.session === target) published.delete(agent)
       },
     })
   }
-
   async function drain(terminals?: TerminalService) {
     const closing = [...stopping.values()]
     if (terminals) {
-      for (const [owner, id] of published) {
+      for (const [owner, { id }] of published) {
         closing.push(terminals.kill(owner, id, 'managed preset disposed').then(() => undefined))
       }
     }
     const results = await Promise.allSettled(closing)
     if (results.some(item => item.status === 'rejected')) throw new Error('managed cleanup failed')
   }
-  return { open, publish, drain }
+  return { open, publish, select, detach, drain }
 }

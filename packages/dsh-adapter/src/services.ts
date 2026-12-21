@@ -27,6 +27,7 @@ export type Host = {
   }
   agents:{get(id:string):Agent|undefined}
   workspaceRegistry?: WorkspaceRegistry
+  readonly questionsReady?: boolean
   fs:{
     resolve(path:string, options:{cwd:string;signal?:AbortSignal}):Promise<unknown>
     processPath(target:unknown):string
@@ -47,9 +48,18 @@ export type Host = {
   on(event:'agent-preset/selected',handler:(id:string)=>void):()=>void
   on(event:'dispose', handler:()=>void|Promise<void>):()=>void
 }
+// An externally supplied definition is admissible only for the agent and
+// generation whose owner can still prove its registration.
+export type ExternalTools = Readonly<{
+  owns(agent: Agent, name: string, definition: object): boolean
+  release(): Promise<void>
+}>
+
 export type Binding = Readonly<{
   context:Context; snapshot:Snapshot; key:ToolKey; service:string
   teamTools?: readonly object[]
+  externalTools?: ExternalTools
+  allowQuestions?: boolean
   web?: Readonly<Partial<Record<WebName,ToolKey>>>
   current?: ()=>boolean
   // A policy can be prepared while the durable activation is still closed.
@@ -70,7 +80,7 @@ export type TerminalService = Readonly<{
   registerBackend(backend: { type: string; spawn(spec: unknown): Promise<unknown> }): () => void
   kill(owner: Agent, sessionId: string, reason: string): Promise<boolean>
 }>
-export type ProgramName = 'grep' | 'bash'
+export type ProgramName = 'grep' | 'glob' | 'bash'
 export type Program = Readonly<{
   capability: Capability
   path: string
@@ -80,6 +90,7 @@ export type Installation = Readonly<{
   helper: string
   helperSha256: string
   grep?: Program
+  glob?: Program
   bash?: Program
 }>
 // The build supplies this value only with the matching native launcher.
@@ -108,6 +119,22 @@ function runtimeFiles(files: ProgramFiles) {
   return { loader: target, loaderNames, bash, read: [...read].sort() }
 }
 
+function searchProgram(
+  path: string,
+  loader: string,
+  loaderNames: readonly string[],
+  name: 'grep' | 'glob',
+): Program {
+  return {
+    path, loader,
+    capability: {
+      key: { source: 'native', owner: 'dsh.fs-search', name },
+      service: 'search', executor: 'process', effects: ['read', 'execute'],
+      runtime: { read: [path, ...loaderNames], write: [] },
+    },
+  }
+}
+
 export async function installedPrograms(
   assets: ProgramFiles,
   bundle = typeof __DSH_LINUX_BUNDLE__ === 'undefined' ? undefined : __DSH_LINUX_BUNDLE__,
@@ -124,39 +151,39 @@ export async function installedPrograms(
     },
   }
   let grep: Program | undefined
+  let glob: Program | undefined
   try {
     const rg = assets.canonical(await bundle.resolveRg())
     if (rg.endsWith('/@vscode/ripgrep-linux-x64/bin/rg')) {
-      grep = {
-        path: rg, loader: files.loader,
-        capability: {
-          key: { source: 'native', owner: 'dsh.fs-search', name: 'grep' },
-          service: 'search', executor: 'process', effects: ['read', 'execute'],
-          runtime: { read: [rg, ...files.loaderNames], write: [] },
-        },
-      }
+      grep = searchProgram(rg, files.loader, files.loaderNames, 'grep')
+      glob = searchProgram(rg, files.loader, files.loaderNames, 'glob')
     }
   } catch {
-    // The host may omit fs-search. A configuration naming grep then fails.
+    // The host may omit fs-search. A configuration naming grep or glob then fails.
   }
-  return Object.freeze({ helper, helperSha256: bundle.sha256, bash, ...(grep ? { grep } : {}) })
+  return Object.freeze({
+    helper, helperSha256: bundle.sha256, bash,
+    ...(grep ? { grep } : {}), ...(glob ? { glob } : {}),
+  })
 }
 
 export function programEntries(
-  programs: Installation, names: readonly ProgramName[], binding: Binding, output: (data: string) => void,
+  programs: Installation, names: readonly ProgramName[], binding: Binding,
+  callbacks?: { output(data: string): void; onExit(code: number): void },
 ): ServiceEntry[] {
   const cwd = binding.context.workspace
   return names.map(name => {
     const program = programs[name]
     if (!program) throw new Error('managed program not installed')
     return {
-      key: program.capability.key, resident: name === 'bash',
+      key: program.capability.key, resident: name === 'bash' && !!callbacks,
       runtime: {
         namespaceProvider: 'bwrap', helper: programs.helper, helperSha256: programs.helperSha256,
         cwd, program: program.path, executables: [program.path, program.loader],
         protectedRoots: binding.context.subject.product === 'guard' ? [cwd.replace(/\/$/, '') + '/.dsh-guard'] : [],
         maxOutputBytes: 1_048_576,
-        ...(name === 'bash' ? { output } : {}),
+        ...(name === 'glob' ? { programLink: true as const } : {}),
+        ...(name === 'bash' && callbacks ? { output: callbacks.output, onExit: callbacks.onExit } : {}),
       },
     }
   })
@@ -165,10 +192,9 @@ export function programEntries(
 // A granted one-shot owns no resident process or terminal output channel.
 export function temporaryShell(programs: Installation, binding: Binding, temporary: TemporaryBridge): Services {
   if (binding.context.subject.product !== 'team') throw new Error('Team approval required')
-  const entry = programEntries(programs, ['bash'], binding, () => {})[0]
+  const entry = programEntries(programs, ['bash'], binding)[0]
   if (!entry) throw new Error('terminal not installed')
-  const { output: _unused, ...runtime } = entry.runtime
-  return { entries: [{ key: entry.key, runtime }], temporary }
+  return { entries: [entry], temporary }
 }
 
 type OutputRead = Readonly<{ text: string; nextOffset: number; lossy: boolean; spillPath?: string }>
@@ -254,7 +280,8 @@ function boundedArg(value: unknown): value is string {
 function signalOf(value: unknown): AbortSignal | undefined {
   try {
     if (!(value instanceof AbortSignal)) return undefined
-    AbortSignal.prototype.throwIfAborted.call(value)
+    // Check the native brand without throwing the cancellation reason.
+    Reflect.get(AbortSignal.prototype, 'aborted', value)
     return value
   } catch {
     return undefined
@@ -267,6 +294,24 @@ function collectCap(value: unknown): number | undefined {
   if (!fields || fields.spill !== undefined || typeof maxBytes !== 'number' ||
       !Number.isSafeInteger(maxBytes) || maxBytes <= 0) return undefined
   return maxBytes
+}
+
+function globArguments(args: string[]): readonly string[] {
+  // rc31 may add two directory pruning globs before the pattern and negated
+  // VCS globs after it. Only a single search root can follow the separator.
+  const controls = [...args]
+  const first = controls.indexOf('--no-config')
+  if (first >= 0 && (controls.indexOf('--') < 0 || first < controls.indexOf('--'))) controls.splice(first, 1)
+  if (controls.shift() !== '--files') invalid()
+  let filters = 0
+  while (controls[0]?.startsWith(GLOB_PREFIX)) {
+    if (!controls.shift()?.slice(GLOB_PREFIX.length).trim() || ++filters > 3) invalid()
+  }
+  if (!filters || controls.shift() !== '--sort=modified' || controls.shift() !== '--no-ignore' ||
+      controls.shift() !== '--hidden') invalid()
+  while (controls[0]?.startsWith('--glob=!')) controls.shift()
+  if (controls.length && (controls.length !== 2 || controls[0] !== '--' || !controls[1]?.trim())) invalid()
+  return Object.freeze(first < 0 || (args.indexOf('--') >= 0 && first > args.indexOf('--')) ? ['--no-config', ...args] : args)
 }
 
 export function createSearchBridge(
@@ -295,6 +340,7 @@ export function createSearchBridge(
       args.push(item)
     }
     if (args.length > MAX_ARGS) invalid()
+    if (key.name === 'glob') return globArguments(args)
     let noConfig = false
     let json = false
     let regexp = false
@@ -379,7 +425,7 @@ export function createSearchBridge(
           context,
           key,
           service: 'search',
-          callId: `grep-bridge-${globalThis.crypto.randomUUID()}`,
+          callId: `${key.name}-bridge-${globalThis.crypto.randomUUID()}`,
           deadline: Date.now() + CALL_TTL_MS,
           kind: 'process',
           args: parsed.args,

@@ -1,6 +1,6 @@
 import { canonicalPath, decide } from '@dsh-agent-team/policy'
 import type { Context, Snapshot, ToolKey } from '@dsh-agent-team/policy'
-import { publishBoundFile, PublishFailure, readBoundFile } from './fs.ts'
+import { publishBoundFile, publishBoundFileVersioned, PublishFailure, readBoundFile, readBoundFileVersioned } from './fs.ts'
 import { createInvocations } from './invocation.ts'
 import type { Receipt, RunCall, Services } from './invocation.ts'
 export { authorizeWeb } from './web.ts'
@@ -9,10 +9,15 @@ export type FileRead = Readonly<{
   context: Context; key: ToolKey; service: string; callId: string; target: string; deadline: number
 }>
 export type PublishEffect = 'possible' | 'applied'
-export type ReadResult = Readonly<{ ok: true; value: string }> | Readonly<{ ok: false; reason: string; effect?: PublishEffect }>
+type FailureResult = Readonly<{ ok: false; reason: string; effect?: PublishEffect }>
+export type ReadResult = Readonly<{ ok: true; value: string }> | FailureResult
+export type VersionedReadResult = Readonly<{ ok: true; value: string; version: string }> | FailureResult
+export type VersionedPublishResult = Readonly<{ ok: true; value: ''; version: string }> | FailureResult
 export type Session = Readonly<{
   publish(call: FileRead & { content: string; mode: 'create' | 'replace' | 'overwrite' }): ReadResult
+  publishVersioned(call: FileRead & { content: string; mode: 'create' | 'overwrite'; expectedVersion?: string }): VersionedPublishResult
   read(call: FileRead): ReadResult
+  readVersioned(call: FileRead): VersionedReadResult
   start(): Promise<void>
   run(call: RunCall): Promise<Receipt>
   replace(binding: Context, snapshot: Snapshot, services?: Services): Promise<Session>
@@ -29,8 +34,13 @@ const MAX_CALL_ID_BYTES = 512
 const MAX_CALLS = 65_536, MAX_REJECTIONS = 65_536, MAX_ARGS = 512, MAX_ARG = 8_192, MAX_ARG_BYTES = 65_536, MAX_DATA = 1_048_576
 type Fields = Readonly<Record<string, unknown>>
 type FileCall = Readonly<{ context: Context; key: ToolKey; service: string; callId: string; target: string; deadline: number }>
-const refuse = (reason: string): ReadResult => ({ ok: false, reason })
+const refuse = (reason: string): FailureResult => ({ ok: false, reason })
 const reject = (reason: string): Promise<never> => Promise.reject(new Error(reason))
+function publishFailure(error: unknown): FailureResult {
+  const effect = error instanceof PublishFailure ? error.effect : 'none'
+  if (effect === 'none') return refuse(REASON.publishFailed)
+  return { ok: false, reason: effect === 'applied' ? REASON.publishChanged : REASON.publishUncertain, effect }
+}
 function own(value: unknown): Fields | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
   const output: Record<string, unknown> = {}
@@ -187,10 +197,10 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
     } catch (error) { startFailed = true; halted = true; activation = 'failed'; starting = Promise.reject(error) }
     return starting
   }
-  function authorizeFile(fields: Fields, effect: 'read' | 'write', denied: string, ask: string, full: string): ReadResult | Readonly<{ path: string; key: ToolKey; deadline: number }> {
+  function authorizeFile(fields: Fields, effect: 'read' | 'write', denied: string, ask: string, full: string): FailureResult | Readonly<{ path: string; key: ToolKey; deadline: number }> {
     const parsed = readFileCall(fields); if (typeof parsed === 'string') return refuse(parsed)
     if (known(parsed.callId)) return refuse(REASON.duplicate)
-    const rejectedCall = (reason: string): ReadResult => { rememberRejected(parsed.callId); return refuse(reason) }
+    const rejectedCall = (reason: string): FailureResult => { rememberRejected(parsed.callId); return refuse(reason) }
     if (parsed.deadline <= Date.now()) return rejectedCall(REASON.expired)
     if (!sameContext(parsed.context, context)) return rejectedCall(REASON.foreign)
     const tool = bound(tools, parsed.key); if (!tool) return rejectedCall(REASON.tool)
@@ -203,14 +213,35 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
     const reserved = reserve(parsed.callId); if (reserved !== 'ok') return refuse(reserved === 'duplicate' ? REASON.duplicate : full)
     return { path, key: capability.key, deadline: parsed.deadline }
   }
-  function read(call: FileRead): ReadResult {
-    if (closed) return refuse(REASON.closed); if (halted) return refuse(REASON.failed)
+  type PreparedRead = Readonly<{ path: string; validate: () => boolean }>
+  function prepareRead(call: FileRead): PreparedRead | FailureResult {
+    if (closed) return refuse(REASON.closed)
+    if (halted) return refuse(REASON.failed)
     try {
       const fields = own(call); if (!fields) return refuse(REASON.malformed)
       const admission = authorizeFile(fields, 'read', REASON.denied, REASON.ask, REASON.failed); if (!('path' in admission)) return admission
       const validate = () => !closed && !halted && admission.deadline > Date.now() && decide(snapshot, { context, key: admission.key, effects: [{ effect: 'read', target: admission.path }] }).verdict === 'allow'
-      return { ok: true, value: readBoundFile(admission.path, validate) }
+      return { path: admission.path, validate }
     } catch { return refuse(REASON.failed) }
+  }
+  function read(call: FileRead): ReadResult {
+    const prepared = prepareRead(call); if ('ok' in prepared) return prepared
+    try { return { ok: true, value: readBoundFile(prepared.path, prepared.validate) } } catch { return refuse(REASON.failed) }
+  }
+  function readVersioned(call: FileRead): VersionedReadResult {
+    const prepared = prepareRead(call); if ('ok' in prepared) return prepared
+    try {
+      const result = readBoundFileVersioned(prepared.path, prepared.validate)
+      return { ok: true, value: result.value, version: result.version }
+    } catch { return refuse(REASON.failed) }
+  }
+  type PreparedPublish = Readonly<{ path: string; validate: () => boolean; content: string; mode: 'create' | 'overwrite' }>
+  function authorizePublish(fields: Fields, content: string, mode: 'create' | 'replace' | 'overwrite'): PreparedPublish | FailureResult {
+    const admission = authorizeFile(fields, 'write', REASON.publishDenied, REASON.publishAsk, REASON.publishFailed); if (!('path' in admission)) return admission
+    // A name-only replacement cannot prove the destination object was unchanged.
+    if (mode === 'replace') return refuse(REASON.publishFailed)
+    const validate = () => !closed && !halted && admission.deadline > Date.now() && decide(snapshot, { context, key: admission.key, effects: [{ effect: 'write', target: admission.path }] }).verdict === 'allow'
+    return { path: admission.path, validate, content, mode }
   }
   function publish(call: FileRead & { content: string; mode: 'create' | 'replace' | 'overwrite' }): ReadResult {
     if (closed) return refuse(REASON.closed); if (halted) return refuse(REASON.publishFailed)
@@ -218,19 +249,22 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
       const fields = own(call); if (!fields) return refuse(REASON.malformed)
       const content = fields.content, mode = fields.mode
       if (typeof content !== 'string' || (mode !== 'create' && mode !== 'replace' && mode !== 'overwrite')) return refuse(REASON.malformed)
-      const admission = authorizeFile(fields, 'write', REASON.publishDenied, REASON.publishAsk, REASON.publishFailed); if (!('path' in admission)) return admission
-      // A name-only replacement cannot prove the destination object was unchanged.
-      if (mode === 'replace') return refuse(REASON.publishFailed)
-      const publication: 'create' | 'overwrite' = mode === 'create' ? 'create' : 'overwrite'
-      const validate = () => !closed && !halted && admission.deadline > Date.now() && decide(snapshot, { context, key: admission.key, effects: [{ effect: 'write', target: admission.path }] }).verdict === 'allow'
-      publishBoundFile(admission.path, content, publication, validate); return { ok: true, value: '' }
-    } catch (error) {
-      const effect = error instanceof PublishFailure ? error.effect : 'none'
-      if (effect !== 'none') {
-        return { ok: false, reason: effect === 'applied' ? REASON.publishChanged : REASON.publishUncertain, effect }
-      }
-      return refuse(REASON.publishFailed)
-    }
+      const prepared = authorizePublish(fields, content, mode); if ('ok' in prepared) return prepared
+      publishBoundFile(prepared.path, prepared.content, prepared.mode, prepared.validate); return { ok: true, value: '' }
+    } catch (error) { return publishFailure(error) }
+  }
+  function publishVersioned(call: FileRead & { content: string; mode: 'create' | 'overwrite'; expectedVersion?: string }): VersionedPublishResult {
+    if (closed) return refuse(REASON.closed); if (halted) return refuse(REASON.publishFailed)
+    try {
+      const fields = own(call); if (!fields) return refuse(REASON.malformed)
+      const content = fields.content, mode = fields.mode, expectedVersion = fields.expectedVersion
+      if (typeof content !== 'string' || (mode !== 'create' && mode !== 'overwrite')) return refuse(REASON.malformed)
+      if (mode === 'create' && expectedVersion !== undefined) return refuse(REASON.malformed)
+      if (expectedVersion !== undefined && typeof expectedVersion !== 'string') return refuse(REASON.malformed)
+      const prepared = authorizePublish(fields, content, mode); if ('ok' in prepared) return prepared
+      const version = publishBoundFileVersioned(prepared.path, prepared.content, prepared.mode, prepared.validate, expectedVersion)
+      return { ok: true, value: '', version }
+    } catch (error) { return publishFailure(error) }
   }
   function blocked(kind: RunCall['kind']): boolean {
     return closed || halted || activation === 'failed' || activation === 'starting' || (kind === 'send' && activation !== 'ready')
@@ -260,5 +294,5 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
       try { await fresh.start(); return fresh } catch (error) { await fresh.close(); throw error }
     })
   }
-  return Object.freeze({ publish, read, start, run, replace, close })
+  return Object.freeze({ publish, publishVersioned, read, readVersioned, start, run, replace, close })
 }

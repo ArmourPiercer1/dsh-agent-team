@@ -51,7 +51,7 @@ function validatedArgs(values: readonly string[]): readonly string[] {
   if (items.length > MAX_ARGS) fail('too many arguments')
   let bytes = 0
   for (const value of items) {
-    bytes += text(value, MAX_ARG, 'invalid argument').length
+    bytes += Buffer.byteLength(text(value, MAX_ARG, 'invalid argument'), 'utf8')
     if (bytes > MAX_ARG_BYTES) fail('arguments too large')
   }
   return items
@@ -152,6 +152,8 @@ function buildPlan(rawSpec: LaunchSpec, temporaryScript?: string): LaunchPlan {
     fail('unsupported namespace provider')
   }
   const state: PlanState = { tracked: [], exceptions: 0 }
+  if (spec.programLink !== undefined && (spec.programLink !== true || namespaceProvider !== 'bwrap' ||
+      requirements.executor !== 'process')) fail('invalid program link request')
   const secrets = list(spec.protectedRoots).map(path => refFor(state, literal(path), 'dir').path)
   if (typeof spec.helperSha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(spec.helperSha256)) fail('invalid helper digest')
   const expectedDigest = spec.helperSha256.toLowerCase(), helper = refFor(state, spec.helper, 'exec')

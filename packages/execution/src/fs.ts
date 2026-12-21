@@ -1,5 +1,5 @@
 import { closeSync, constants, fstatSync, fsyncSync, ftruncateSync, linkSync, lstatSync, openSync, readSync, unlinkSync, writeSync, type BigIntStats as Stats } from 'node:fs'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 
 const MAX_BYTES = 1024 * 1024, FAILURE = 'bound file read failed', PUBLISH_FAILURE = 'bound file publish failed'
 const PUBLISH_UNCERTAIN = 'bound file publish failed; target state is uncertain'
@@ -31,6 +31,11 @@ const sameSnapshot = (a: Stats, b: Stats): boolean => same(a, b) && a.nlink === 
 const bounded = (stat: Stats): boolean => stat.size >= 0n && stat.size <= BigInt(MAX_BYTES)
 const regular = (stat: Stats): boolean => stat.isFile() && bounded(stat)
 const valid = (stat: Stats, directory: boolean): boolean => directory ? stat.isDirectory() : regular(stat) && stat.nlink === 1n
+function versionOf(stat: Stats): string {
+  return createHash('sha256')
+    .update(`${stat.dev}\0${stat.ino}\0${stat.mode}\0${stat.nlink}\0${stat.size}\0${stat.mtimeNs}\0${stat.ctimeNs}`)
+    .digest('hex')
+}
 
 function parse(path: string): readonly string[] {
   if (typeof path !== 'string' || path.length < 2 || path.length > 4096 || path[0] !== '/' || path.includes('\0') ||
@@ -145,7 +150,7 @@ function readExact(fd: number, output: Buffer): void {
   }
 }
 
-function verifyStaged(fd: number, path: string, identity: Stats, data: Buffer, observed: Buffer): void {
+function verifyStaged(fd: number, path: string, identity: Stats, data: Buffer, observed: Buffer): Stats {
   const file = inspectFd(fd), entry = inspectPath(path)
   if (!valid(file, false) || !valid(entry, false) || !same(file, identity) || !same(entry, identity)) fail()
   if (!sameSnapshot(file, entry) || file.size !== BigInt(data.length)) fail()
@@ -158,13 +163,15 @@ function verifyStaged(fd: number, path: string, identity: Stats, data: Buffer, o
     if (!observed.equals(data)) fail()
     if (!valid(after, false) || !valid(current, false) || !sameSnapshot(file, after) ||
       !sameSnapshot(file, current)) fail()
+    return after
   } finally {
     closeSync(reader)
   }
 }
 
-function publishNewFile(path: string, data: Buffer, validate: () => boolean): void {
+function publishNewFile(path: string, data: Buffer, validate: () => boolean): string {
   let parentFd: number | undefined, tempFd: number | undefined, temp: Temp | undefined, published = false, confirmed = false
+  let finalVersion: string | undefined
   try {
     const parts = parse(path), name = parts[parts.length - 1]
     if (!name) fail()
@@ -203,7 +210,7 @@ function publishNewFile(path: string, data: Buffer, validate: () => boolean): vo
     temp = undefined
     fsyncSync(parent)
     verifyParents(parents, chain.identities)
-    verifyStaged(active.fd, at(parent, name), active.stat, data, observed)
+    finalVersion = versionOf(verifyStaged(active.fd, at(parent, name), active.stat, data, observed))
     confirmed = true
   } catch {} finally {
     if (temp !== undefined && parentFd !== undefined) {
@@ -213,14 +220,16 @@ function publishNewFile(path: string, data: Buffer, validate: () => boolean): vo
     if (tempFd !== undefined) closeSafe(tempFd)
     if (parentFd !== undefined) closeSafe(parentFd)
   }
-  if (!confirmed) throw new PublishFailure(published ? 'applied' : 'none')
+  if (!confirmed || finalVersion === undefined) throw new PublishFailure(published ? 'applied' : 'none')
+  return finalVersion
 }
 
 // Overwrite changes only the pinned inode, without promising rename or rollback.
 // Concurrent external aliases and partial writes cannot be undone.
-function publishExistingFile(path: string, data: Buffer, validate: () => boolean): void {
+function publishExistingFile(path: string, data: Buffer, validate: () => boolean, expectedVersion?: string): string {
   let parentFd: number | undefined, fileFd: number | undefined
   let attempted = false, changed = false, failed = false
+  let finalVersion: string | undefined
   try {
     const parts = parse(path), name = parts[parts.length - 1]
     if (!name) fail()
@@ -248,10 +257,13 @@ function publishExistingFile(path: string, data: Buffer, validate: () => boolean
       if (!sameSnapshot(file, current)) fail()
       return file
     }
-    const checkpoint = (): void => {
+    if (expectedVersion !== undefined && versionOf(observe()) !== expectedVersion) fail()
+    const checkpoint = (): Stats => {
       guard(validate)
       verifyParents(parents, chain.identities)
-      if (!sameSnapshot(observe(), snapshot)) fail()
+      const current = observe()
+      if (!sameSnapshot(current, snapshot)) fail()
+      return current
     }
     let offset = 0
     while (offset < data.length) {
@@ -276,30 +288,45 @@ function publishExistingFile(path: string, data: Buffer, validate: () => boolean
     // The original file can be write-only. Never reopen its contents for verification.
     // Check the snapshot after the durability barrier, including the final name and parent chain.
     fsyncSync(openedFd)
-    checkpoint()
+    finalVersion = versionOf(checkpoint())
   } catch { failed = true }
   const effect: PublishEffect = changed ? 'applied' : attempted ? 'possible' : 'none'
   let closeFailed = false
   if (fileFd !== undefined) try { closeSync(fileFd) } catch { closeFailed = true }
   if (parentFd !== undefined) try { closeSync(parentFd) } catch {}
-  if (failed || closeFailed) throw new PublishFailure(effect)
+  if (failed || closeFailed || finalVersion === undefined) throw new PublishFailure(effect)
+  return finalVersion
 }
 
-export function publishBoundFile(path: string, content: string, mode: 'create' | 'replace' | 'overwrite', validate: () => boolean): void {
+function publishBound(path: string, content: string, mode: 'create' | 'replace' | 'overwrite', validate: () => boolean, expectedVersion?: string): string {
   if (typeof path !== 'string' || typeof content !== 'string' || typeof validate !== 'function' || content.length > MAX_BYTES) {
     throw new PublishFailure()
   }
+  if (expectedVersion !== undefined && (typeof expectedVersion !== 'string' || mode !== 'overwrite')) throw new PublishFailure()
   const data = Buffer.from(content, 'utf8')
   if (data.length > MAX_BYTES) throw new PublishFailure()
-  if (mode === 'overwrite') {
-    publishExistingFile(path, data, validate)
-    return
-  }
+  if (mode === 'overwrite') return publishExistingFile(path, data, validate, expectedVersion)
   if (mode !== 'create') throw new PublishFailure()
-  publishNewFile(path, data, validate)
+  return publishNewFile(path, data, validate)
 }
 
-function readText(fd: number): string {
+export function publishBoundFile(path: string, content: string, mode: 'create' | 'replace' | 'overwrite', validate: () => boolean): void {
+  publishBound(path, content, mode, validate)
+}
+
+export function publishBoundFileVersioned(
+  path: string,
+  content: string,
+  mode: 'create' | 'overwrite',
+  validate: () => boolean,
+  expectedVersion?: string,
+): string {
+  if (mode !== 'create' && mode !== 'overwrite') throw new PublishFailure()
+  return publishBound(path, content, mode, validate, expectedVersion)
+}
+
+type TextRead = Readonly<{ value: string; stat: Stats }>
+function readText(fd: number): TextRead {
   const before = inspectFd(fd)
   if (!valid(before, false)) fail()
   const buffer = Buffer.allocUnsafe(Number(before.size) + 1)
@@ -313,11 +340,12 @@ function readText(fd: number): string {
   const after = inspectFd(fd)
   if (total !== Number(before.size) || !valid(after, false) || before.size !== after.size ||
     before.ctimeNs !== after.ctimeNs || !same(before, after)) fail()
-  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buffer.subarray(0, total))
+  const value = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buffer.subarray(0, total))
+  return { value, stat: after }
 }
 
-export function readBoundFile(path: string, validate: () => boolean): string {
-  let parentFd: number | undefined, fileFd: number | undefined, output: string | undefined, failed = false
+function readBound(path: string, validate: () => boolean, versioned: boolean): Readonly<{ value: string; version: string | undefined }> {
+  let parentFd: number | undefined, fileFd: number | undefined, output: TextRead | undefined, version: string | undefined, failed = false
   try {
     if (typeof validate !== 'function') fail()
     const parts = parse(path), name = parts[parts.length - 1]
@@ -327,16 +355,37 @@ export function readBoundFile(path: string, validate: () => boolean): string {
     const chain = openChain(parents)
     parentFd = chain.fd; fileFd = checkedOpen(at(parentFd, name), false)
     const stat = inspectFd(fileFd)
-    if (!valid(stat, false) || validate() !== true) fail()
+    if (!valid(stat, false)) fail()
+    const initialVersion = versioned ? versionOf(stat) : undefined
+    if (validate() !== true) fail()
     verifyChain(parents, chain.identities, name, stat)
-    output = readText(fileFd)
+    const text = readText(fileFd)
+    if (initialVersion !== undefined && versionOf(text.stat) !== initialVersion) fail()
+    output = text
     guard(validate)
     verifyChain(parents, chain.identities, name, stat)
+    if (versioned) {
+      const final = inspectFd(fileFd)
+      if (!valid(final, false) || initialVersion === undefined) fail()
+      const finalVersion = versionOf(final)
+      if (finalVersion !== initialVersion) fail()
+      version = finalVersion
+    }
   } catch { failed = true }
   let closeFailed = false
   for (const fd of [fileFd, parentFd]) {
     if (fd !== undefined) try { closeSync(fd) } catch { closeFailed = true }
   }
-  if (failed || closeFailed || output === undefined) throw new Error(FAILURE)
-  return output
+  if (failed || closeFailed || output === undefined || (versioned && version === undefined)) throw new Error(FAILURE)
+  return { value: output.value, version }
+}
+
+export function readBoundFile(path: string, validate: () => boolean): string {
+  return readBound(path, validate, false).value
+}
+
+export function readBoundFileVersioned(path: string, validate: () => boolean): Readonly<{ value: string; version: string }> {
+  const result = readBound(path, validate, true)
+  if (result.version === undefined) throw new Error(FAILURE)
+  return { value: result.value, version: result.version }
 }

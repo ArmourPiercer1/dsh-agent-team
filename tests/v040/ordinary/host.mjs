@@ -27,11 +27,14 @@ async function installHost(ctx, home, origin, observer) {
   const presetRequire = createRequire(load.resolve('@deepseek-ai/dsh-agent-preset'))
   const registryRequire = createRequire(presetRequire.resolve('@deepseek-ai/dsh-agent-preset-registry'))
   ctx.loader.builtins.group = registryRequire('@deepseek-ai/cordis-plugin-group').default
+  ctx.loader.builtins.askUser = load('@deepseek-ai/dsh-tool-ask-user')
   ctx.loader.builtins.read = load('@deepseek-ai/dsh-tool-fs')
   await ctx.plugin(load('@deepseek-ai/dsh-session-persistence-jsonl'), { root: join(home, 'sessions') })
   const kit = load('@deepseek-ai/dsh-agent-loop-testkit')
   await kit.mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
 
+  const askRequire = createRequire(load.resolve('@deepseek-ai/dsh-tool-ask-user'))
+  if (observer?.questions !== false) await ctx.plugin(askRequire('@deepseek-ai/dsh-user-questions').default)
   const webRequire = createRequire(load.resolve('@deepseek-ai/dsh-tool-web'))
   const { WebRuntime } = webRequire('@deepseek-ai/dsh-web')
   class ObservedWeb extends WebRuntime {

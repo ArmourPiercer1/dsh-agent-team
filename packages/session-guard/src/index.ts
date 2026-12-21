@@ -47,6 +47,12 @@ const WEB_KEYS: Readonly<Record<WebName, ToolKey>> = Object.freeze({
 const READ_CAPABILITY: Capability = Object.freeze({
   key: READ_KEY, service: SERVICE, executor: 'fs', effects: Object.freeze(['read'] as const),
 })
+const WRITE_CAPABILITY: Capability = Object.freeze({
+  key: { ...READ_KEY, name: 'write' }, service: SERVICE, executor: 'fs', effects: Object.freeze(['write'] as const),
+})
+const EDIT_CAPABILITY: Capability = Object.freeze({
+  key: { ...READ_KEY, name: 'edit' }, service: SERVICE, executor: 'fs', effects: Object.freeze(['read', 'write'] as const),
+})
 const WEB_SEARCH_CAPABILITY: Capability = Object.freeze({
   key: WEB_SEARCH_KEY, service: 'web', executor: 'web', effects: Object.freeze(['web'] as const),
 })
@@ -54,15 +60,17 @@ const WEB_FETCH_CAPABILITY: Capability = Object.freeze({
   key: WEB_FETCH_KEY, service: 'web', executor: 'web', effects: Object.freeze(['web'] as const),
 })
 const CAPABILITIES: readonly Capability[] = Object.freeze([
-  READ_CAPABILITY, WEB_SEARCH_CAPABILITY, WEB_FETCH_CAPABILITY,
+  READ_CAPABILITY, WRITE_CAPABILITY, EDIT_CAPABILITY, WEB_SEARCH_CAPABILITY, WEB_FETCH_CAPABILITY,
 ])
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 function supportedCapability(name: string, programs?: Installation): Capability | undefined {
-  if (name === 'bash' || name === 'grep') return programs?.[name]?.capability
+  if (name === 'bash' || name === 'grep' || name === 'glob') return programs?.[name]?.capability
   if (name === 'read') return READ_CAPABILITY
+  if (name === 'write') return WRITE_CAPABILITY
+  if (name === 'edit') return EDIT_CAPABILITY
   if (name === 'web_search') return WEB_SEARCH_CAPABILITY
   if (name === 'web_fetch') return WEB_FETCH_CAPABILITY
   return undefined
@@ -156,6 +164,7 @@ function readAuthoritative(
   const subject = Object.freeze({ host: deps.hostId, session: agent.session.id, generation, product: 'guard' as const })
   const context: Context = Object.freeze({ workspace, revision, subject })
   const configured = [...CAPABILITIES]
+  if (deps.programs?.glob) configured.push(deps.programs.glob.capability)
   if (deps.programs?.grep) configured.push(deps.programs.grep.capability)
   if (deps.programs?.bash) configured.push(deps.programs.bash.capability)
   const config = readConfig(context, configured)
@@ -364,7 +373,11 @@ export async function activateGuard(host: Host, deps: GuardActivationDeps, exist
     throw error
   }
   return Object.freeze({
-    id: registration.id, setup: registration.setup, attach: registration.attach, revoke: registration.revoke,
+    id: registration.id, setup: registration.setup, attach: registration.attach,
+    revoke(agent: Agent) {
+      if (entries.get(agent.session.id)?.agent === agent) retire(agent.session.id)
+      else registration.revoke(agent)
+    },
     dispose: close,
     async retire(agent: Agent) {
       if (entries.get(agent.session.id)?.agent === agent) retire(agent.session.id)
