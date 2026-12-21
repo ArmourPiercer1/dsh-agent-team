@@ -86,6 +86,7 @@
     "zod": "4.4.3",
     "rolldown": "1.2.6",
     "@dsh-agent-team/domain": "workspace:*",
-    "@dsh-agent-team/storage": "workspace:*"
+    "@dsh-agent-team/storage": "workspace:*",
+    "playwright-core": "1.61.1"
   }
 }

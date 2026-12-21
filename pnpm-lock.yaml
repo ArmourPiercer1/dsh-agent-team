@@ -101,6 +101,9 @@ importers:
       globals:
         specifier: ^16.0.0
         version: 16.5.0
+      playwright-core:
+        specifier: 1.61.1
+        version: 1.61.1
       rolldown:
         specifier: 1.2.6
         version: 1.2.6
@@ -313,9 +316,15 @@ importers:
       '@dsh-agent-team/policy':
         specifier: workspace:*
         version: link:../policy
+      '@dsh-agent-team/remote':
+        specifier: workspace:*
+        version: link:../remote
       '@dsh-agent-team/storage':
         specifier: workspace:*
         version: link:../storage
+      '@dsh-agent-team/tools':
+        specifier: workspace:*
+        version: link:../tools
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
@@ -4943,6 +4952,11 @@ packages:
   pkce-challenge@5.0.1:
     resolution: {integrity: sha512-wQ0b/W4Fr01qtpHlqSqspcj3EhBvimsdh0KlHhH8HRZnMsEa0ea2fTULOXOS9ccQr3om+GcGRk4e+isrZWV8qQ==}
     engines: {node: '>=16.20.0'}
+
+  playwright-core@1.61.1:
+    resolution: {integrity: sha512-h7Qlt6m4REp25qvIdvbDtVmD4LqVXfpRxhORv9L0jzETM05p4fuPJ3dKyuSXQxDSbXnmS79HAgi9589lGSpLkg==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   postcss@8.5.26:
     resolution: {integrity: sha512-u82N74LFzG8ca+dD8puPnplTXoGH4fTPpVGuIbt36G3qvNlkvfD0lEAZSxaly3KX8TS/L1A1gsCEmvKmBcVbkQ==}
@@ -10948,6 +10962,8 @@ snapshots:
   picomatch@4.0.7: {}
 
   pkce-challenge@5.0.1: {}
+
+  playwright-core@1.61.1: {}
 
   postcss@8.5.26:
     dependencies:

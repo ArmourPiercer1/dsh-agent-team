@@ -31,6 +31,7 @@ const yamlEntry = realpathSync(resolve(dirname(yamlManifest), yaml.exports['.'].
 const yamlRoot = relative('.', dirname(yamlEntry)) + '/'
 const homePeer = '@deepseek-ai/dsh-home-paths'
 const searchPeer = '@deepseek-ai/dsh-tool-fs-search'
+const teamPeers = ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-llm']
 const hostPeerVersion = '0.3.0-rc.1'
 const linuxBundleSymbol = '__DSH_LINUX_BUNDLE__'
 const nativeAsset = 'dist/dsh-tool-guard'
@@ -280,7 +281,7 @@ async function compile(product, root) {
   const bundle = await rolldown({
     input: entry, platform: 'node',
     resolve: { alias: { yaml: yamlEntry } },
-    external: [homePeer, searchPeer, ...Object.keys(manifest.peerDependencies ?? {})],
+    external: [homePeer, searchPeer, ...(product === 'team' ? teamPeers : []), ...Object.keys(manifest.peerDependencies ?? {})],
     onLog(level, message, log) {
       if (level === 'warn') throw Error(message.message)
       log(level, message)
@@ -291,7 +292,15 @@ async function compile(product, root) {
     assert.equal(output.length, 1, 'unexpected split entry or asset')
     const chunk = output[0]
     assert.equal(chunk.type, 'chunk')
-    const inputs = chunk.moduleIds.map(file => relative('.', file))
+    // Rolldown synthesizes a namespace helper for the Team YAML decoder.
+    // Only source files enter the content fingerprint. Never resolve a virtual
+    // id as a file or exempt other virtual modules from input validation.
+    const helper = '\0rolldown/runtime.js'
+    const inputs = chunk.moduleIds.flatMap(file => {
+      if (product !== 'team' || file !== helper) return [relative('.', file)]
+      assert.deepEqual([...chunk.modules[file].renderedExports].sort(), ['__defProp', '__exportAll'])
+      return []
+    })
     const native = chunk.code.includes(linuxBundleSymbol)
     if (native) assert(inputs.includes(serviceInput), 'unknown native consumer')
     inputs.sort()
@@ -312,6 +321,9 @@ async function compile(product, root) {
     const refs = dependencies('dist/index.mjs', code)
     if (refs.some(({ id }) => id === homePeer)) addOptionalHostPeer(manifest, homePeer)
     if (refs.some(({ id }) => id === searchPeer)) addOptionalHostPeer(manifest, searchPeer)
+    if (product === 'team') {
+      for (const peer of teamPeers) if (refs.some(({ id }) => id === peer)) addOptionalHostPeer(manifest, peer)
+    }
     if (client !== null) {
       manifest.dsh.client = clientOptions
       manifest.exports['./client'] = './dist/client.js'
