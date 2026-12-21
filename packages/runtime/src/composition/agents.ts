@@ -3,8 +3,10 @@ import { createModelGuard, createModelRouteGrant, type ModelRouteGrant, type Mod
 import type { Agent, Binding, Host, HostScope, Registration } from '@dsh-agent-team/dsh-adapter'
 
 export type ModelRouteAuthority = (sessionId: string, agent: Agent) => ModelRouteGrant | undefined
-export type CreateAgentInput = Readonly<{ sessionId: string; cwd: string; agentOptions: object; binding: (agent: Agent) => Binding }>
-export type ResumeAgentInput = Readonly<{ sessionId: string; agentOptions: object; binding: (agent: Agent) => Binding }>
+type Release = () => Promise<void>
+type Retain = (retry: Release) => void
+export type CreateAgentInput = Readonly<{ retain?: Retain; sessionId: string; cwd: string; agentOptions: object; binding: (agent: Agent) => Binding }>
+export type ResumeAgentInput = Readonly<{ retain?: Retain; sessionId: string; agentOptions: object; binding: (agent: Agent) => Binding }>
 export type ManagedAgent = Readonly<{ agent: Agent; guard: ModelRouteGuard; dispose(): Promise<void> }>
 
 type Setup = (scope: HostScope, agent: Agent) => Promise<void>
@@ -16,6 +18,7 @@ export type ManagedHost = Host & Readonly<{ sessions: { flush(session: Agent['se
 }> }>
 type Installed = Readonly<{ agent: Agent; guard: ModelRouteGuard; scope: HostScope }>
 type StartInput = Readonly<{
+  retain: Retain | undefined
   sessionId: string
   expectedCwd: string | undefined
   resumed: boolean
@@ -165,14 +168,6 @@ function selected(ctx: ManagedHost, id: string, agent: Agent): boolean {
 function sessionSelected(ctx: ManagedHost, id: string, agent: Agent): boolean {
   try { return ctx.agentPresets.presetForSession(agent.session) === id } catch { return false }
 }
-async function quietStop(guard: ModelRouteGuard): Promise<void> {
-  try {
-    await guard.stop()
-    return
-  } catch {
-    try { await guard.stop() } catch {}
-  }
-}
 function releaseFunction(value: unknown): (() => unknown) | undefined {
   if (!record(value)) return undefined
   try {
@@ -187,51 +182,29 @@ function hostReleaser(raw: unknown, agent: Agent): () => unknown {
   if (release === undefined) throw new Error('malformed agent handle')
   return release
 }
-async function discard(registration: Registration, installed: Installed | undefined, raw: unknown): Promise<void> {
-  if (installed !== undefined) {
-    await quietStop(installed.guard)
-    try { await registration.retire(installed.agent) } catch {}
+// Successful and partially initialized agents use the same release path.
+// Successful steps are never repeated when the host asks us to retry.
+function releaseSteps(
+  registration: Registration, installed: Installed | undefined, releaseHost?: () => unknown, extra?: ModelRouteGuard,
+): Release {
+  const steps = new Set<() => unknown>()
+  if (extra) steps.add(() => extra.stop())
+  if (installed) {
+    steps.add(() => installed.guard.stop())
+    steps.add(() => registration.retire(installed.agent))
   }
-  const release = releaseFunction(raw)
-  if (release !== undefined) {
-    try { await release() } catch {}
+  if (releaseHost) steps.add(releaseHost)
+  let running: Promise<void> | undefined
+  async function attempt() {
+    const errors: unknown[] = []
+    for (const step of steps) {
+      try { await step(); steps.delete(step) } catch (error) { errors.push(error) }
+    }
+    if (errors.length) throw errors[0]
   }
+  return () => running ??= attempt().finally(() => { running = undefined })
 }
-function managed(
-  agent: Agent,
-  guard: ModelRouteGuard,
-  registration: Registration,
-  releaseHost: () => unknown,
-): ManagedAgent {
-  let guardDone = false
-  let leaseDone = false
-  let hostDone = false
-  let running: Promise<void> | undefined = undefined
 
-  const dispose = (): Promise<void> => {
-    if (guardDone && leaseDone && hostDone) return Promise.resolve()
-    if (running !== undefined) return running
-    const task = (async () => {
-      let failed = false
-      let failure: unknown = undefined
-      if (!guardDone) {
-        try { await guard.stop(); guardDone = true } catch (error) { failed = true; failure = error }
-      }
-      if (!leaseDone) {
-        try { await registration.retire(agent); leaseDone = true } catch (error) { if (!failed) { failed = true; failure = error } }
-      }
-      if (!hostDone) {
-        try { await releaseHost(); hostDone = true } catch (error) { if (!failed) { failed = true; failure = error } }
-      }
-      if (failed) throw failure
-    })()
-    running = task
-    const clear = (): void => { if (running === task) running = undefined }
-    task.then(clear, clear)
-    return task
-  }
-  return Object.freeze({ agent, guard, dispose })
-}
 async function start(
   ctx: ManagedHost,
   registration: Registration,
@@ -248,6 +221,7 @@ async function start(
   let installed: Installed | undefined
   let grant: ModelRouteGrant | undefined
   let raw: unknown = undefined
+  let extra: ModelRouteGuard | undefined
 
   const setup: Setup = async (scope, agent) => {
     if (!attemptLive || setupStarted) throw new Error('stale agent setup')
@@ -282,12 +256,6 @@ async function start(
       setupDone = true
     } catch (error) {
       attemptLive = false
-      const failed = installed
-      installed = undefined
-      if (failed !== undefined) {
-        await quietStop(failed.guard)
-        try { await registration.retire(failed.agent) } catch {}
-      }
       throw error
     }
   }
@@ -326,14 +294,10 @@ async function start(
     attemptLive = false
     let guard = ready.guard
     if (grant !== undefined && !guard.replace(grant)) {
-      const replacement = createModelGuard(ready.scope, agent, grant)
-      try {
-        await guard.stop()
-      } catch (error) {
-        await quietStop(replacement)
-        throw error
-      }
-      guard = replacement
+      extra = createModelGuard(ready.scope, agent, grant)
+      await guard.stop()
+      guard = extra
+      extra = undefined
       installed = { agent, guard, scope: ready.scope }
       if (!registration.owns(agent) || !selected(ctx, presetId, agent) || !publicAgent(ctx, sessionId, agent)) {
         throw new Error('managed preset not active')
@@ -344,12 +308,14 @@ async function start(
     } else {
       installed = { agent, guard, scope: ready.scope }
     }
-    return managed(agent, guard, registration, releaseHost)
+    return Object.freeze({ agent, guard, dispose: releaseSteps(registration, installed, releaseHost) })
   } catch (error) {
     attemptLive = false
-    const failed = installed
-    installed = undefined
-    await discard(registration, failed, raw)
+    const dispose = releaseSteps(registration, installed, releaseFunction(raw), extra)
+    try { await dispose() } catch {
+      if (input.retain) input.retain(dispose)
+      else await dispose()
+    }
     throw error
   }
 }
@@ -363,7 +329,7 @@ export async function createAgent(ctx: ManagedHost, registration: Registration, 
   const binding = input.binding
   if (typeof binding !== 'function') throw new TypeError('invalid binding resolver')
   return start(ctx, registration, authority, {
-    sessionId,
+    sessionId, retain: input.retain,
     expectedCwd: cwd,
     resumed: false,
     binding,
@@ -383,7 +349,7 @@ export async function resumeAgent(ctx: ManagedHost, registration: Registration, 
   const binding = input.binding
   if (typeof binding !== 'function') throw new TypeError('invalid binding resolver')
   return start(ctx, registration, authority, {
-    sessionId,
+    sessionId, retain: input.retain,
     expectedCwd: undefined,
     resumed: true,
     binding,

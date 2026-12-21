@@ -1,7 +1,8 @@
 /* v040-scenarios
 [{"group":"host","product":"team","host":"rc31","backend":"none","owner":"R5.1","variant":"session-release","evidence":["test:pass"],"tests":[
   ["v040-r51-session-release-1","A failed host release keeps the session inactive and retries only unfinished work","Failed disposals stay inactive and retry until every managed resource is released once"],
-  ["v040-r51-session-release-2","Only the assigned second member can report and finish its own work","A second member alone can report and complete its own assignment"]
+  ["v040-r51-session-release-2","Only the assigned second member can report and finish its own work","A second member alone can report and complete its own assignment"],
+  ["v040-r51-session-release-3","Cancelled activation keeps a failed rollback until the next Team shutdown","A cancelled installation cannot abandon a partially released host agent"]
 ]}]
 */
 import assert from 'node:assert/strict'
@@ -59,8 +60,50 @@ test('Only the assigned second member can report and finish its own work', async
     assert.deepEqual(second.channel.team().members.map(m => m.id), [id])
     assert.throws(() => other.report('progress-first', 'busy'), /no active work/)
     assert.equal(recipient.report('progress-second', 'checking').sender, id)
+    const own = await owner.assign('assign-first', {
+      member: member.channel.binding.member, prompt: 'another task', mode: 'async',
+    })
+    assert.notEqual(work, own.work)
+    const before = leader.channel.inbox()
+    const state = leader.channel.team()
     await assert.rejects(other.finish('finish-first', work, 'wrong member'))
+    assert.deepEqual(leader.channel.team(), state)
+    assert.deepEqual(leader.channel.inbox(), before)
     assert.equal((await recipient.finish('finish-second', work, 'ready')).status, 'finished')
     assert.equal(owner.result(work).result, 'ready')
+    assert.equal((await other.finish('complete-first', own.work, 'independent')).status, 'finished')
+    assert.equal(owner.result(own.work).result, 'independent')
   }, { members: 2 })
+})
+
+test('Cancelled activation keeps a failed rollback until the next Team shutdown', async () => {
+  let cancel = false
+  let admitted = true
+  let attempts = 0
+  let failed
+  const decorate = agents => ({
+    get: id => agents.get(id),
+    async create(input) {
+      const handle = await agents.create(input)
+      if (!cancel) return handle
+      admitted = false
+      failed = input.sessionId
+      return {
+        agent: handle.agent,
+        async dispose() {
+          if (++attempts === 1) throw new Error('activation cleanup pending')
+          await handle.dispose()
+        },
+      }
+    },
+  })
+  await withTeam(async ({ ctx, space, leader }) => {
+    cancel = true
+    await assert.rejects(space.hire(leader, 'operator', () => admitted), /activation cleanup pending/)
+    assert.equal(attempts, 1)
+    assert.equal(leader.channel.team().members.length, 1)
+    await space.stop()
+    assert.equal(attempts, 2)
+    assert.equal(ctx.agents.get(failed), undefined)
+  }, { decorate, members: 2 })
 })

@@ -106,6 +106,12 @@ test('rejects readiness that turns stale during dispatch', async () => {
   }, { ready: () => ready })
   assertError(await call(app))
   assert.equal(dispatched, 1)
+  ready = true
+  const interrupted = route(async () => {
+    ready = false
+    throw new Error('TEAM_MEMBERS_CHANGED')
+  }, { ready: () => ready })
+  assertError(await call(interrupted))
 })
 
 test('unregisters the captured route and closes its handler', async () => {

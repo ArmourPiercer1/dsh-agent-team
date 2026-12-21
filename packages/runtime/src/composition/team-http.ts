@@ -66,25 +66,29 @@ export function registerTeamHttp(host: Host, dispatch: Dispatch, ready: () => bo
         })
         res.end(body)
       }
-      try {
-        // Cordis can provide a fresh service wrapper on every property read.
-        // The child scope owns the route and is retired on a service change.
-        const current = () => {
+      const current = () => {
+        try {
           if (closed || res.destroyed || !ready()) return false
+          // The child scope owns the route. Cordis can return a fresh
+          // service wrapper on each lookup.
           const hub: unknown = Reflect.get(host, 'deviceHub')
           return present(hub) && human(hub, peer)
-        }
+        } catch { return false }
+      }
+      const deny = () => send(403, { error: 'TEAM_OWNER_REQUIRED' })
+      try {
         if (!current() || req.method !== 'POST' || req.headers['sec-fetch-site'] !== 'same-origin' ||
             !req.headers.origin || req.headers.origin !== server.getOrigin() ||
-            req.headers['content-type'] !== 'application/json') return send(403, { error: 'TEAM_OWNER_REQUIRED' })
+            req.headers['content-type'] !== 'application/json') return deny()
         let request: unknown
         try { request = await parse(req) }
-        catch { return send(400, { error: 'TEAM_REQUEST_INVALID' }) }
-        if (!current()) return send(403, { error: 'TEAM_OWNER_REQUIRED' })
+        catch { return current() ? send(400, { error: 'TEAM_REQUEST_INVALID' }) : deny() }
+        if (!current()) return deny()
         const value = await dispatch(request, current)
-        if (!current()) return send(403, { error: 'TEAM_OWNER_REQUIRED' })
+        if (!current()) return deny()
         send(200, { value })
       } catch (error) {
+        if (!current()) return deny()
         const code = error instanceof Error ? error.message : ''
         const known = /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) ||
           ['TEAM_MEMBERS_CHANGED', 'TEAM_POLICY_UNAVAILABLE', 'TEAM_WORKSPACE_UNAVAILABLE'].includes(code)

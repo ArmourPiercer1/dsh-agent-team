@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Link } from '@dsh-agent-team/storage'
-import { activateSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
+import { prepareSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
 import type { TeamRuntime } from './config.ts'
 import { createTeamDirectory } from './directory.ts'
@@ -11,7 +11,7 @@ import { teamDashboard } from './team-dashboard.ts'
 import { rememberEvent } from './team-events.ts'
 import type { PulseSample } from './pulse.ts'
 import { shellAccess } from './shell-approval.ts'
-import { watchRequests } from './team-reviews.ts'
+import { sessionPool } from './session-pool.ts'
 import { prepareTeam } from './team-preview.ts'
 import { availableSeats, readTeam, recordTeam, memberLink, recordMember, type TeamRecord } from './team-record.ts'
 
@@ -20,40 +20,10 @@ type CreateRequest = Readonly<{ name: string; workspace: string; source: string;
 type Target = Readonly<{ team: string; workspace: string }>
 type Data = Readonly<{ signals: Signals; instanceId: string }>
 
-// Retiring a session revokes its visibility immediately. Keep ownership of
-// outstanding cleanup until the host confirms that every resource is gone.
-function sessionPool() {
-  const sessions = new Map<string, ActiveSession>()
-  const subscriptions = new Map<string, () => void>()
-  const retiring = new Map<string, ActiveSession>()
-  const stopping = new Map<ActiveSession, Promise<void>>()
-
-  function retire(session: ActiveSession): Promise<void> {
-    const task = stopping.get(session)
-    if (task) return task
-    const id = session.channel.binding.sessionId
-    sessions.delete(id)
-    retiring.set(id, session)
-    subscriptions.get(id)?.()
-    subscriptions.delete(id)
-    const release = session.stop()
-      .then(() => { retiring.delete(id) })
-      .finally(() => { stopping.delete(session) })
-    stopping.set(session, release)
-    return release
-  }
-  async function stop() {
-    const pending = [...retiring.values(), ...sessions.values()]
-    const results = await Promise.allSettled(pending.map(retire))
-    for (const result of results) if (result.status === 'rejected') throw result.reason
-  }
-  return { sessions, subscriptions, retiring, retire, stop }
-}
-
 export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definitions: Definitions) {
   let data: Data | undefined, closed = false
   const pool = sessionPool()
-  const { sessions, subscriptions } = pool
+  const { sessions } = pool
   const samples = new Map<string, readonly PulseSample[]>()
   const opening = new Map<string, Promise<ActiveSession>>()
   const inFlight = new Set<Promise<unknown>>()
@@ -96,34 +66,31 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const record = readTeam(signals.repository, previous.entry.workspace, team, instanceId)
     if (record.plan.digest !== previous.plan.digest || restored.binding?.member !== link.member ||
         memberLink(signals.repository, record, link.member).sessionId !== id) throw new Error('Team identity changed')
-    const session = await activateSession(host, runtime, signals, record, link, managed, definitions, present)
-    if (!present() || !current()) {
-      await pool.retire(session)
-      throw new Error('Team activation cancelled')
-    }
-    sessions.set(id, session)
-    try {
-      watchRequests(session, sessions, subscriptions)
-      return session
-    } catch (error) {
-      await pool.retire(session)
-      throw error
-    }
+    const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present)
+    pool.retain(id, session.stop)
+    if (!session.channel.team()) throw new Error('Team is not current')
+    const result = await session.access.recover()
+    if (result.status !== 'applied' || !session.access.ready()) throw new Error('Team session permissions unavailable')
+    if (!present() || !current()) throw new Error('Team activation cancelled')
+    pool.publish(session)
+    return session
   }
   async function reopen(signals: Signals, record: TeamRecord, link: Link, current: Confirmation) {
     const { sessionId: id, team } = link
     const template = templateOf(record, link)
     const active = sessions.get(id)
     if (active?.access.ready()) return active
-    const previous = active ?? pool.retiring.get(id)
-    if (previous) await pool.retire(previous)
+    await pool.retire(id)
+    check(current)
     const plan = await planTeam(host, record.blueprint.source, record.plan)
     check(current)
     const managed = await resumeAgent(host, runtime.registration, () => undefined, {
+      retain: dispose => pool.retain(id, dispose),
       sessionId: id, agentOptions: choiceOf(plan, template), binding: a => closedBinding(a, team),
     })
+    pool.retain(id, managed.dispose)
     try { return await activate(signals, record, link, managed, current) }
-    catch (error) { await managed.dispose(); throw error }
+    catch (error) { await pool.retire(id); throw error }
   }
   async function obtain(signals: Signals, record: TeamRecord, link: Link, current: Confirmation) {
     check(current)
@@ -152,9 +119,11 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const { signals, instanceId } = state
     const team = randomUUID(), leaderSessionId = randomUUID()
     const managed = await createAgent(host, runtime.registration, () => undefined, {
+      retain: dispose => pool.retain(leaderSessionId, dispose),
       sessionId: leaderSessionId, cwd: path, agentOptions: choiceOf(plan, leader.templateId),
       binding: a => closedBinding(a, team),
     })
+    pool.retain(leaderSessionId, managed.dispose)
     try {
       check(current)
       runtime.startTask(leaderSessionId, 'new-team')
@@ -165,7 +134,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       })
       const record = readTeam(signals.repository, path, team, instanceId)
       return await activate(signals, record, record.leader, managed, current)
-    } catch (error) { await managed.dispose(); throw error }
+    } catch (error) { await pool.retire(leaderSessionId); throw error }
   }
 
   async function hire(leader: ActiveSession, template: string, current: Confirmation, revision?: number) {
@@ -182,9 +151,11 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     check(valid)
     const sessionId = randomUUID()
     const managed = await createAgent(host, runtime.registration, () => undefined, {
+      retain: dispose => pool.retain(sessionId, dispose),
       sessionId, cwd: entry.workspace, agentOptions: choiceOf(plan, template),
       binding: a => closedBinding(a, entry.team),
     })
+    pool.retain(sessionId, managed.dispose)
     try {
       check(valid)
       runtime.startTask(sessionId, 'new-team')
@@ -194,7 +165,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
         wasJustCreated: id => id === sessionId,
       })
       return await activate(signals, record, link, managed, valid)
-    } catch (error) { await managed.dispose(); throw error }
+    } catch (error) { await pool.retire(sessionId); throw error }
   }
   async function requestAccess(target: Target, member: string, current: Confirmation) {
     const { signals, record } = await locate(target, current)

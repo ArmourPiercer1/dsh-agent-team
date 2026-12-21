@@ -38,10 +38,10 @@ export function templateOf(record: TeamRecord, link: Link): string {
   return item.template
 }
 
-export async function activateSession(
+export function prepareSession(
   host: Host, runtime: TeamRuntime, signals: Signals, record: TeamRecord, link: Link,
   managed: ManagedAgent, definitions: Definitions, current: () => boolean,
-): Promise<ActiveSession> {
+): ActiveSession {
   const { registration, installation } = runtime
   const { agent } = managed
   const template = templateOf(record, link)
@@ -68,13 +68,5 @@ export async function activateSession(
     channel.dispose()
     await access.stop()
   }
-  try {
-    if (!channel.team()) throw new Error('Team is not current')
-    const result = await access.recover()
-    if (result.status !== 'applied' || !access.ready()) throw new Error('Team session permissions unavailable')
-    return Object.freeze({ ...session, access, scope, stop })
-  } catch (error) {
-    await stop()
-    throw error
-  }
+  return Object.freeze({ ...session, access, scope, stop })
 }
