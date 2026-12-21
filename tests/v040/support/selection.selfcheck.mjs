@@ -147,7 +147,8 @@ test('the shared entrypoint cannot disappear unnoticed', () => {
   const read = file => readFileSync(file, 'utf8')
   assert.doesNotThrow(() => verifyEntrypoints(read))
   for (const target of ['packages/execution/package.json', 'packages/dsh-adapter/package.json', 'packages/policy/package.json', 'packages/storage/package.json',
-    'packages/domain/package.json', 'packages/session-guard/package.json', 'package.json']) {
+    'packages/domain/package.json', 'packages/session-guard/package.json', 'packages/runtime/package.json',
+    'packages/client/package.json', 'packages/contracts/package.json', 'package.json']) {
     const manifest = JSON.parse(read(target))
     manifest.exports['./web'] = './src/web.ts'
     assert.throws(() => verifyEntrypoints(file => file === target ? JSON.stringify(manifest) : read(file)),
@@ -334,25 +335,4 @@ test('both Linux launchers invalidate execution and both installed products', ()
       assert.ok(selected.groups.includes(group), path + ' missing ' + group)
     }
   }
-})
-
-test('runtime export handoff accepts only the exact manifest for its phase', () => {
-  const file = 'packages/runtime/package.json'
-  const manifest = JSON.parse(readFileSync(file, 'utf8'))
-  const entries = { ...manifest.exports }
-  const check = (exports, retired) => verifyEntrypoints(path =>
-    path === file ? JSON.stringify({ ...manifest, exports }) : readFileSync(path, 'utf8'),
-    path => !path.endsWith('/shared-runtime-exports.json') || retired)
-  check(entries, false)
-  assert.throws(() => check(entries, true), /unexpected public entry/)
-  for (const key of ['.', './settlement']) {
-    const partial = { ...entries }
-    delete partial[key]
-    for (const retired of [false, true]) assert.throws(() => check(partial, retired), /unexpected public entry/)
-  }
-  delete entries['.']
-  delete entries['./settlement']
-  check(entries, true)
-  assert.throws(() => check(entries, false), /unexpected public entry/)
-  assert.throws(() => check({ ...entries, './extra': './dist/extra.js' }, true), /unexpected public entry/)
 })
