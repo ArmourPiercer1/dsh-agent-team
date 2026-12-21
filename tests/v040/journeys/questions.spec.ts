@@ -1,7 +1,7 @@
 /* v040-scenarios
 [{"group":"journeys","product":"team","host":"rc31","backend":"none","owner":"R6.1","variant":"question","evidence":["test:pass"],"tests":[
   ["v040-question-1","A Leader question is answered in the host without creating an approval","The native question remains actionable in Team, returns the selected answer to the Leader and leaves no approval record."],
-  ["v040-question-2","A late answer after a restart reaches the restored Leader once, separate from approvals","After one pending receipt a fresh CLI reopens the Leader. A real answer resumes the conversation once without repeating a decision."]
+  ["v040-question-2","A late answer after a restart reaches the restored Leader once, separate from approvals","After one pending receipt a fresh CLI reopens the Leader. A real answer resumes the conversation once without repeating a decision and leaves a complete, empty approval history."]
 ]}]
 */
 import test from 'node:test'
@@ -88,7 +88,12 @@ test('A Leader question is answered in the host without creating an approval', a
       await tab(page, '对话').click()
       await page.getByText('已收到报告选项', { exact: true }).first().waitFor()
       assert.ok(complete)
-      assert.equal((await inspect(page, 'show', { team, workspace })).reviews.pendingCount, 0)
+      const { reviews } = await inspect(page, 'show', { team, workspace })
+      assert.equal(reviews.complete, true)
+      assert.equal(reviews.pendingCount, 0)
+      assert.equal(reviews.resolvedCount, 0)
+      assert.deepEqual(reviews.pending, [])
+      assert.deepEqual(reviews.resolved, [])
     },
   })
 })
@@ -147,7 +152,12 @@ test('A late answer after a restart reaches the restored Leader once, separate f
       await page.getByText('已更新后续汇报语言', { exact: true }).first().waitFor()
       assert.equal(asks, 1)
       assert.equal(answered, 1)
-      assert.equal((await inspect(page, 'show', { team, workspace })).reviews.pendingCount, 0)
+      const { reviews } = await inspect(page, 'show', { team, workspace })
+      assert.equal(reviews.complete, true)
+      assert.equal(reviews.pendingCount, 0)
+      assert.equal(reviews.resolvedCount, 0)
+      assert.deepEqual(reviews.pending, [])
+      assert.deepEqual(reviews.resolved, [])
     },
   })
 })
