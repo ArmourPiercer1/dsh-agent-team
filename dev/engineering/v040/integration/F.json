@@ -1,0 +1,11 @@
+{
+  "node": "F",
+  "actor": "linked",
+  "base": "6a227c2041af954a591aab3e4d6d3766a6fe4c57",
+  "paths": [
+    "tests/v040/browser/linked.spec.ts"
+  ],
+  "upstream": {
+    "R5.3首": "24f7aa2d906f96970b3641bd5ea74e0742edcaab"
+  }
+}
