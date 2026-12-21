@@ -4,10 +4,12 @@
   ["v040-retired-reads-2","resident bash preserves visible output on truncation and exit while its peer survives","Real managed bash clips a long stream, returns both final user markers and code 7 without wrapper data, and retires only the correct session"],
   ["v040-retired-reads-3","Native questions require an available service, a Team Leader and an explicit grant","Without the public question service the preset still starts. Verify native visibility for both roles on real rc31 sessions with and without permission."],
   ["v040-retired-reads-4","A delayed shell status poll preserves the exit code until retirement","Poll the published terminal after the send went idle and the bridge exited. Retire it and confirm neither another send nor an old exit is exposed."],
-  ["v040-retired-reads-5","A terminal publication cannot act on a replacement without a fresh bash dispatch","Replace the native generation then reuse the ID after closing the old handle. Neither stale invocation nor delayed cleanup reaches the replacement."]
+  ["v040-retired-reads-5","A terminal publication cannot act on a replacement without a fresh bash dispatch","Replace the native generation then reuse the ID after closing the old handle. Neither stale invocation nor delayed cleanup reaches the replacement."],
+  ["v040-retired-reads-6","Cancelled search requests and waits remain distinct from invalid signals","For glob and grep a cancelled launch starts no work, a cancelled wait resolves false, an ordinary wait still completes and invalid signals remain invalid."]
 ]}]
 */
 import test from 'node:test'
+import { createSearchBridge } from '../../../packages/dsh-adapter/src/services.ts'
 import { createResidentBridge, nativeLifetime } from '../../../packages/dsh-adapter/src/dispose.ts'
 import { parse } from 'yaml'
 import { writeBlueprint } from '@dsh-agent-team/domain'
@@ -329,5 +331,35 @@ test('Native questions require an available service, a Team Leader and an explic
         await rm(await requireHome(home), { recursive: true })
       }
     }
+  }
+})
+
+test('Cancelled search requests and waits remain distinct from invalid signals', async () => {
+  for (const [name, args] of [
+    ['grep', ['--no-config', '--json', '--regexp=term', '--', '.']],
+    ['glob', ['--files', '--glob=*.ts', '--sort=modified', '--no-ignore', '--hidden']],
+  ]) {
+    let calls = 0
+    const session = {
+      async run() {
+        calls++
+        return { kind: 'exit', code: 0, truncated: false, output: '' }
+      },
+    }
+    const bridge = createSearchBridge(session, {}, { name }, () => true, 'rg', '/work')
+    const spec = {
+      cwd: '/work', graceMs: 30, argv: ['rg', ...args],
+      stdio: { stdin: 'ignore', stdout: { maxBytes: 64 }, stderr: { maxBytes: 64 } },
+    }
+    const cancelled = AbortSignal.abort()
+    const invalid = Object.create(AbortSignal.prototype)
+    assert.throws(() => bridge.spawn({ ...spec, signal: cancelled }), { name: 'AbortError' })
+    assert.throws(() => bridge.spawn({ ...spec, signal: invalid }), /unsupported subprocess/)
+    assert.equal(calls, 0)
+    const handle = bridge.spawn({ ...spec, signal: new AbortController().signal })
+    assert.equal(await handle.waitForExit(cancelled), false)
+    await assert.rejects(handle.waitForExit(invalid), TypeError)
+    assert.equal(await handle.waitForExit(), true)
+    assert.equal(calls, 1)
   }
 })
