@@ -42,7 +42,14 @@ test('approved handoff requires the prior tree, isolated reviewed merge and link
     write(scope.scopeFile, config)
     write(config.plan, 'fixture')
     for (const f of config.design.slice(1)) write('docs/design/' + f, 'fixture')
-    const planFiles = ['ownership.json', 'parallel.md', 'shared.json'].map(f => scope.planDir + f)
+    const planFiles = [
+      'docs/design/04-decision-register.md',
+      'docs/design/32-v040-experience.md',
+      scope.planDir + 'implementation.md',
+      scope.planDir + 'ownership.json',
+      scope.planDir + 'parallel.md',
+      scope.planDir + 'shared.json',
+    ]
     for (const p of planFiles) write(p, 'old')
     const initial = commit('synthetic fixture only')
     const report = p => 'Fixture only, no external review. ' + p + '\nVerdict: APPROVE\n'
@@ -58,7 +65,7 @@ test('approved handoff requires the prior tree, isolated reviewed merge and link
     for (const p of planFiles) write(p, 'next')
     const proposal = commit('scoped fixture')
     git('switch', '-q', 'initial')
-    write('dev/engineering/v040/targets/registration-handoff.json', {
+    write('dev/engineering/v040/targets/operational-handoff.json', {
       from: initial, priorReceipt: prior, basis: prior, proposal, reviewSha256: scope.digest(report(proposal)),
     })
     const base = commit('synthetic target grant')
@@ -68,6 +75,9 @@ test('approved handoff requires the prior tree, isolated reviewed merge and link
     const approved = record(proposal, prior)
     assert.equal(checkPlan(scope, base, approved), true)
     assert.throws(() => checkPlan(scope, prior, approved))
+    write(scope.report, report(proposal) + 'modified after approval\n')
+    assert.throws(() => checkPlan(scope, base, commit('changed review')), /unreviewed report/)
+    write(scope.report, report(proposal))
     write('unexpected', 'not a plan input')
     assert.throws(() => checkPlan(scope, base, commit('extra path')), /mixed plan/)
   } finally {
