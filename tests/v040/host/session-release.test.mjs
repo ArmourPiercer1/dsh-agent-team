@@ -69,8 +69,26 @@ test('Only the assigned second member can report and finish its own work', async
     await assert.rejects(other.finish('finish-first', work, 'wrong member'))
     assert.deepEqual(leader.channel.team(), state)
     assert.deepEqual(leader.channel.inbox(), before)
-    assert.equal((await recipient.finish('finish-second', work, 'ready')).status, 'finished')
+    // Delivery can fail after the durable completion. Retrying that exact
+    // invocation repairs the missing notification without a second change.
+    const interrupted = { ...second, channel: {
+      ...second.channel,
+      messages: { ...second.channel.messages, submit() { throw new Error('missing notification') } },
+    } }
+    await assert.rejects(service(interrupted).finish('finish-second', work, 'ready'), /missing notification/)
+    const completed = leader.channel.team()
     assert.equal(owner.result(work).result, 'ready')
+    assert.deepEqual(leader.channel.inbox(), before)
+    await assert.rejects(recipient.finish('finish-different', work, 'ready'))
+    await assert.rejects(recipient.finish('finish-second', work, 'changed'))
+    assert.deepEqual(leader.channel.inbox(), before)
+    for (let i = 0; i < 2; i++) {
+      assert.equal((await recipient.finish('finish-second', work, 'ready')).status, 'finished')
+    }
+    assert.deepEqual(leader.channel.team(), completed)
+    const confirmations = leader.channel.inbox().messages.filter(m => m.body === 'Completed ' + work)
+    assert.equal(confirmations.length, 1)
+    assert.equal(confirmations[0].sender, id)
     assert.equal((await other.finish('complete-first', own.work, 'independent')).status, 'finished')
     assert.equal(owner.result(own.work).result, 'independent')
   }, { members: 2 })

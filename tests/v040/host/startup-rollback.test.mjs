@@ -1,7 +1,8 @@
 /* v040-scenarios
 [{"group":"host","product":"team","host":"rc31","backend":"none","owner":"R5.1","variant":"startup-rollback","evidence":["test:pass"],"tests":[
   ["v040-r51-startup-rollback-1","R5.1 startup retains raw release and retire failures until retry confirms cleanup","An unsuccessful startup retains the failed host cleanup step and never repeats successful steps"],
-  ["v040-r51-startup-rollback-2","R5.1 resume retains setup and retire failures without repeating acknowledged cleanup","A failed resume retries the incomplete registration release after setup rejects"]
+  ["v040-r51-startup-rollback-2","R5.1 resume retains setup and retire failures without repeating acknowledged cleanup","A failed resume retries the incomplete registration release after setup rejects"],
+  ["v040-r51-startup-rollback-3","Creation never releases another host agent and uses the verified cleanup exactly once","Only the verified agent cleanup closure is retained and retried after setup"]
 ]}]
 */
 import test from 'node:test'
@@ -79,5 +80,42 @@ test('R5.1 resume retains setup and retire failures without repeating acknowledg
     await pending.retry()
     assert.deepEqual({ setupCalls, retireCalls }, { setupCalls: 1, retireCalls: 2 })
     assert.equal(base.owns(failedAgent), false)
+  })
+})
+
+test('Creation never releases another host agent and uses the verified cleanup exactly once', async () => {
+  await withTeam(async ({ ctx, leader, workspace, controller }) => {
+    const registration = controller.runtime.registration
+    for (const foreign of [true, false]) {
+      let actual, reads = 0, released = 0, other = 0
+      const subject = {
+        sessions: { flush: async () => false }, agentPresets: ctx.agentPresets,
+        workspaceRegistry: ctx.workspaceRegistry,
+        agents: {
+          get: id => ctx.agents.get(id),
+          async create(input) {
+            actual = await ctx.agents.create(input)
+            return {
+              agent: foreign ? leader.agent : actual.agent,
+              get dispose() {
+                reads++
+                if (foreign || reads > 1) return () => { other++ }
+                return () => { released++; return actual.dispose() }
+              },
+            }
+          },
+        },
+      }
+      try {
+        await assert.rejects(createAgent(subject, registration, () => undefined, request(randomUUID(), workspace)),
+          foreign ? /identity mismatch/ : /persist/)
+        assert.equal(other, 0)
+        assert.equal(reads, foreign ? 0 : 1)
+        assert.equal(released, foreign ? 0 : 1)
+        assert.ok(leader.access.ready())
+      } finally {
+        if (actual && !released) await actual.dispose()
+      }
+    }
   })
 })

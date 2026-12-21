@@ -168,19 +168,11 @@ function selected(ctx: ManagedHost, id: string, agent: Agent): boolean {
 function sessionSelected(ctx: ManagedHost, id: string, agent: Agent): boolean {
   try { return ctx.agentPresets.presetForSession(agent.session) === id } catch { return false }
 }
-function releaseFunction(value: unknown): (() => unknown) | undefined {
-  if (!record(value)) return undefined
-  try {
-    const dispose: unknown = Reflect.get(value, 'dispose')
-    if (typeof dispose !== 'function') return undefined
-    return () => Reflect.apply(dispose, value, [])
-  } catch { return undefined }
-}
 function hostReleaser(raw: unknown, agent: Agent): () => unknown {
   if (!record(raw) || Reflect.get(raw, 'agent') !== agent) throw new Error('agent identity mismatch')
-  const release = releaseFunction(raw)
-  if (release === undefined) throw new Error('malformed agent handle')
-  return release
+  const release: unknown = Reflect.get(raw, 'dispose')
+  if (typeof release !== 'function') throw new Error('malformed agent handle')
+  return () => Reflect.apply(release, raw, [])
 }
 // Successful and partially initialized agents use the same release path.
 // Successful steps are never repeated when the host asks us to retry.
@@ -220,7 +212,7 @@ async function start(
   let setupDone = false
   let installed: Installed | undefined
   let grant: ModelRouteGrant | undefined
-  let raw: unknown = undefined
+  let releaseHost: (() => unknown) | undefined
   let extra: ModelRouteGuard | undefined
 
   const setup: Setup = async (scope, agent) => {
@@ -261,8 +253,9 @@ async function start(
   }
 
   try {
-    raw = await invoke(setup, presetId)
-    if (!attemptLive || !setupDone || installed === undefined) throw new Error('agent setup did not complete')
+    const raw = await invoke(setup, presetId)
+    if (installed) releaseHost = hostReleaser(raw, installed.agent)
+    if (!attemptLive || !setupDone || !installed || !releaseHost) throw new Error('agent setup did not complete')
 
     const ready = installed
     const agent = ready.agent
@@ -270,7 +263,6 @@ async function start(
     if (!publicAgent(ctx, sessionId, agent)) throw new Error('untrusted agent')
     await registration.ready?.(agent)
     if (!registration.owns(agent) || !selected(ctx, presetId, agent)) throw new Error('managed preset not active')
-    const releaseHost = hostReleaser(raw, agent)
 
     await ensureWorkspace(ctx, sessionId, cwd, expectedCwd)
     if (!attemptLive) throw new Error('stale agent setup')
@@ -311,7 +303,7 @@ async function start(
     return Object.freeze({ agent, guard, dispose: releaseSteps(registration, installed, releaseHost) })
   } catch (error) {
     attemptLive = false
-    const dispose = releaseSteps(registration, installed, releaseFunction(raw), extra)
+    const dispose = releaseSteps(registration, installed, releaseHost, extra)
     try { await dispose() } catch {
       if (input.retain) input.retain(dispose)
       else await dispose()

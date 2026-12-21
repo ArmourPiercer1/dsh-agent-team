@@ -102,11 +102,16 @@ export function collaboration(
         throw new Error('inactive assignment owner')
       }
       const state = channel.team()
-      if (!state || self(state)?.active !== work) throw new Error('no matching assignment')
+      if (!state) throw new Error('no matching assignment')
+      // The member projection only returns its own finished work. Feed the
+      // original revision back to the receipt check so an exact replay can
+      // repair a missing notification, even after another assignment.
+      const prior = channel.result(work)
+      if (!prior && self(state)?.active !== work) throw new Error('no matching assignment')
       // The Leader's assignment authorizes completing only this member's exact
       // active work. Neither caller identity nor destination comes from the report.
       owner.channel.work.evolve({ kind: 'finish', id: binding.member, work, result,
-        commandId: id(call, 'finish'), expectedRevision: state.revision })
+        commandId: id(call, 'finish'), expectedRevision: prior ? prior.revision - 1 : state.revision })
       messages.submit({ id: id(call, 'completion'), recipient: record.leader.member, body: 'Completed ' + work })
       return { work, status: 'finished' }
     } : undefined,
