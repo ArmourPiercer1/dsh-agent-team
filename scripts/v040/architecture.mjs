@@ -6,10 +6,15 @@ import { source, git } from './trees.mjs'
 
 import { units } from './targets.mjs'
 
+// These two bundled outputs are independently reproduced from source.
+// No other JS in the package (including a neighbour in dist/) is exempt.
+export const isProductSource = file => file.startsWith('packages/') && /\.[cm]?[jt]sx?$/.test(file) &&
+  file !== 'packages/session-guard/dist/client.js' && file !== 'packages/session-guard/dist/index.mjs'
+
 export function inspect(sha, dirty = []) {
   const added = git('diff', '--no-renames', '--name-only', '-z', '--diff-filter=ACMRT', 'v0.3.6', sha ?? 'HEAD', '--', 'packages')
   const names = [...new Set([...added.split('\0'), ...dirty])].filter(file =>
-    (sha || existsSync(file)) && file.startsWith('packages/') && /\.[cm]?[jt]sx?$/.test(file))
+    (sha || existsSync(file)) && isProductSource(file))
   const files = Object.fromEntries(names.map(file => [file, source(sha, file)]))
   const graph = checkBoundaries({ files, units })
   if (!sha && names.length) typecheck(names)

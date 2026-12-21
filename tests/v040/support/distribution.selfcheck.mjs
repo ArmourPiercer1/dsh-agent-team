@@ -1,0 +1,106 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { checkMaintenance } from '../../../scripts/v040/maintenance.mjs'
+import { isProductSource } from '../../../scripts/v040/architecture.mjs'
+import { deliveryForRelease, checkReleaseResult, changedDistribution } from '../../../scripts/v040/distribution.mjs'
+
+function fixture() {
+  const receipt = (id, mark) => ({
+    node: id, commit: mark.repeat(40), authors: ['session-author'],
+    judgment: {
+      role: 'independent', reviewer: 'separate-judge', verdict: 'pass', commit: mark.repeat(40),
+      digests: { guard: '3'.repeat(64), team: '4'.repeat(64) }, evidence: 'run-id', rerun: 'rerun command',
+    },
+  })
+  const receipts = {
+    'R5.4': receipt('R5.4', '1'),
+    'R7.2首': { ...receipt('R7.2首', 'a'), version: '0.4.0-alpha.3' },
+    'R7.2': { ...receipt('R7.2', '2'), version: '0.4.0' },
+  }
+  return { active: [], receipts, nodes: new Map(Object.keys(receipts).map(id => [id, {}])) }
+}
+
+test('cutover requires both independent deliveries, tied to their actual implementations', () => {
+  const ledger = fixture()
+  assert.equal(deliveryForRelease(ledger, '0.4.0'), ledger.receipts['R7.2'])
+  for (const damage of [
+    x => x.active.push('busy'),
+    x => x.nodes.set('undelivered', {}),
+    x => delete x.receipts['R7.2'],
+    x => delete x.receipts['R7.2首'],
+    x => { x.receipts['R7.2'].version = '0.4.0-alpha.3' },
+    x => { x.receipts['R7.2'].judgment = x.receipts['R7.2首'].judgment },
+    x => { x.receipts['R7.2'].judgment = x.receipts['R5.4'].judgment },
+    x => { x.receipts['R5.4'].judgment.reviewer = 'session-author' },
+    x => { x.receipts['R7.2'].judgment.rerun = ' ' },
+    x => { x.receipts['R7.2'] = x.receipts['R5.4'] },
+  ]) {
+    const copy = fixture()
+    damage(copy)
+    assert.throws(() => deliveryForRelease(copy, '0.4.0'))
+  }
+})
+
+test('the current commit needs fresh evidence for exactly the two approved packages', () => {
+  const receipt = deliveryForRelease(fixture(), '0.4.0')
+  const commit = 'f'.repeat(40)
+  const proof = { commit, digests: receipt.judgment.digests, authors: receipt.authors, verdict: 'pass' }
+  checkReleaseResult(receipt, commit, proof)
+  for (const change of [
+    { commit: receipt.commit }, { verdict: 'fail' }, { authors: ['other'] }, { digests: {} },
+    { digests: { guard: proof.digests.team, team: proof.digests.guard } },
+  ]) assert.throws(() => checkReleaseResult(receipt, commit, { ...proof, ...change }))
+})
+
+test('normal work on master leaves completed assignments closed and immutable', () => {
+  checkMaintenance({ files: ['packages/client/src/ui/Board.tsx', 'tests/v040/browser/new.spec.ts'] })
+  for (const path of ['deliveries/R7.2.json', 'integration/R6.2.json', 'targets/mainline-review.json',
+    'plan-review.md', 'activation.json']) {
+    assert.throws(() => checkMaintenance({ files: ['dev/engineering/v040/' + path] }), /immutable/)
+  }
+})
+
+test('only the exact Guard release bundles are outside the source graph', () => {
+  for (const name of ['client.js', 'index.mjs']) assert.equal(isProductSource('packages/session-guard/dist/' + name), false)
+  for (const name of ['dist/extra.js', 'src/index.mjs', 'dist/client.ts', 'dist/sub/client.js', 'dist/index.cjs']) {
+    assert.equal(isProductSource('packages/session-guard/' + name), true)
+  }
+  assert.equal(isProductSource('packages/client/dist/client.js'), true)
+})
+
+test('Git runtime changes require a clean reproducible release independently of the receipt', () => {
+  const check = (file, dirty = [], version = '0.4.0') => changedDistribution({ files: [file], dirty }, version)
+  for (const file of ['dist', 'dist/index.mjs', 'packages/session-guard/dist/client.js', 'dist/unexpected',
+    'packages/session-guard/dist/index.mjs', 'packages/session-guard/package.json', 'package.json']) {
+    assert.equal(check(file), true)
+    assert.throws(() => check(file, [file]), /commit release/)
+  }
+  assert.equal(check('packages/client/src/other.ts'), false)
+  assert.equal(check('package.json', [], '0.4.0-alpha.0'), false)
+  assert.throws(() => check('dist/client.js', [], '0.4.0-alpha.0'), /development checkout/)
+})
+
+test('trial is bound to its own judgment and can only precede the final handoff', () => {
+  const version = '0.4.0-alpha.3'
+  const ledger = fixture()
+  assert.throws(() => deliveryForRelease(ledger, version))
+  delete ledger.receipts['R7.2']
+  assert.equal(deliveryForRelease(ledger, version), ledger.receipts['R7.2首'])
+  assert.throws(() => deliveryForRelease(ledger, '0.4.0'))
+  assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.0'))
+  for (const damage of [
+    x => x.active.push('busy'),
+    x => x.nodes.set('not-yet-done', {}),
+    x => delete x.receipts['R5.4'],
+    x => delete x.receipts['R7.2首'],
+    x => { x.receipts['R7.2首'].version = '0.4.0' },
+    x => { x.receipts['R7.2首'].judgment = x.receipts['R5.4'].judgment },
+    x => { x.receipts['R7.2首'].judgment.reviewer = 'session-author' },
+    x => { x.receipts['R7.2首'].judgment.rerun = ' ' },
+  ]) {
+    const copy = fixture()
+    delete copy.receipts['R7.2']
+    damage(copy)
+    assert.throws(() => deliveryForRelease(copy, version))
+  }
+})

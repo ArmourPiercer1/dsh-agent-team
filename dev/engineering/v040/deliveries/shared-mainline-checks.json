@@ -1,0 +1,101 @@
+{
+  "node": "shared-mainline-checks",
+  "base": "a0255e6ea39f92c04fd1d70f079c38dede9a6135",
+  "commit": "33eec38bad5a365cc6960f7e95d65eda4abab1ad",
+  "paths": [
+    "scripts/v040/architecture.mjs",
+    "scripts/v040/check.mjs",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/entrypoints.mjs",
+    "scripts/v040/mainline.mjs",
+    "scripts/v040/maintenance.mjs",
+    "scripts/v040/release-judgment.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/audit-coinstall.mjs",
+    "tests/v040/support/audit-coinstall.selfcheck.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/entrypoints.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline-review.mjs",
+    "tests/v040/support/mainline-review.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-judgment.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs",
+    "tests/v040/support/selection.selfcheck.mjs",
+    "tests/v040/support/team-web.mjs",
+    "tests/v040/support/workflow-review.mjs"
+  ],
+  "verifier": "Linux x64, rc31, Chromium, clean Git snapshots and independent public file review",
+  "operations": [
+    "Check source revisions, manifests, tag and installation proof for the trial and formal release separately.",
+    "Rehearse first-parent integration, routine maintenance, verified change selection and rejection of stale evidence.",
+    "Prepare a separate browser release case without rewriting existing scenario files. Exercise the next case on an isolated copy before adding it."
+  ],
+  "upstream": {
+    "shared-lease": "1d2b44a1230bf974997536b72babd76ae4297a00"
+  },
+  "actor": "mainchecks",
+  "start": "0b8921b244414579c990842fd97e6f1f9bba72ac",
+  "branch": "codex/v040-mainchecks",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm peers check",
+      "pnpm v040 check browser --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "Passed browser 6, integration 416 and 94 support tests. An independent release test was exercised separately in a temporary copy and will ship with the trial. Nine historical replays selected 20 of 293 for #966 and 19 of 416 for #985, and kept all 314 for #970. Matched 83 distinct scenario references for 68 trial guide rows."
+  },
+  "historyOpen": {
+    "scenario": "v040-turn-stop-1",
+    "ref": 50898700792,
+    "commit": "6db687d7ed315e2caecc88dcd5ca0751f5e47ca6",
+    "attempts": [
+      "timeout waiting for history before or after reboot",
+      "passed with identical commit"
+    ],
+    "localRuns": {
+      "unchanged": 9,
+      "withTrace": 12,
+      "withProposedObserver": 4
+    },
+    "negativeDiagnostics": [
+      {
+        "name": "error",
+        "evidence": "[history boot=2 open=HTTP-200/9ms busy=0 alerts=1]"
+      },
+      {
+        "name": "pending",
+        "evidence": "[history boot=1 open=pending busy=1 alerts=0]"
+      },
+      {
+        "name": "abort",
+        "evidence": "[history boot=1 open=failed busy=0 alerts=1]"
+      },
+      {
+        "name": "noevent",
+        "evidence": "[history boot=2 open=not-sent busy=0 alerts=0]"
+      }
+    ],
+    "limits": "No root cause identified. No new retry or timeout change. Faults were injected in local test copies only."
+  },
+  "selectionReplay": {
+    "changes": [
+      960,
+      963,
+      964,
+      966,
+      970,
+      971,
+      976,
+      984,
+      985
+    ],
+    "browserIssue": 966,
+    "sharedIssue": 970
+  },
+  "nextReleaseCase": "v040-browser-guard"
+}

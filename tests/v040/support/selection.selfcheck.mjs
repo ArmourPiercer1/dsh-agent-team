@@ -336,3 +336,46 @@ test('both Linux launchers invalidate execution and both installed products', ()
     }
   }
 })
+
+test('only verified PRs with a matching receipt can set the append-only router log aside', () => {
+  const target = 'packages/client/src/ui/TeamInterventions.tsx'
+  const log = 'dev/agent-workflow/SESSION_ROUTER_LOG.md'
+  const receipt = 'dev/engineering/v040/deliveries/R5.3.json'
+  const inventory = 'dev/engineering/v040/required-identity.json'
+  const entry = { node: 'R5.3', paths: [target] }
+  const ledger = { receipts: { 'R5.3': entry }, nodes: new Map([['R5.3', { receipt }]]) }
+  const paths = [target, log, inventory, receipt]
+  const enabled = ['infra', 'browser', 'baseline']
+  const filtered = input => selectionFiles({ incremental: true }, input, ledger)
+  const select = input => selectGroups(filtered(input), enabled)
+  assert.deepEqual(filtered(paths), [target])
+  assert.deepEqual(select(paths).groups, ['infra', 'browser'])
+  assert.deepEqual(selectionFiles({ incremental: false }, paths, ledger), paths)
+  for (const extra of [
+    'dev/agent-workflow/other.md', log + '.bak', 'tests/v040/support/review-web.mjs',
+    'dev/engineering/v040/integration/R5.3.json', 'pnpm-lock.yaml', 'packages/client/package.json',
+  ]) {
+    assert.equal(select([...paths, extra]).full, true)
+  }
+  for (const other of [[log], [log, receipt, inventory], [target, log], [target, log, inventory]]) {
+    assert.equal(select(other).full, true)
+  }
+  entry.paths.push('packages/client/src/ui/AnotherFile.tsx')
+  assert.equal(select(paths).full, true)
+})
+
+test('verified tool and client changes still include transitive consumers', () => {
+  const enabled = ['infra', 'team', 'coinstall', 'browser', 'journeys', 'maintainability', 'isolation']
+  const tools = selectGroups(['packages/tools/src/operations.ts'], enabled)
+  assert.deepEqual(tools.groups, enabled)
+  const ui = selectGroups(['packages/client/src/ui/TeamInterventions.tsx'], enabled)
+  assert.deepEqual(ui.groups, ['infra', 'browser', 'journeys', 'maintainability'])
+  const guard = selectGroups(['tests/v040/guard/trust.test.ts'], ['infra', 'guard', 'browser', 'journeys'])
+  assert.equal(guard.full, false)
+  assert.deepEqual(guard.groups, ['infra', 'guard', 'browser', 'journeys'])
+  const release = { group: 'browser', product: 'team', host: 'rc31', backend: 'none',
+    file: 'tests/v040/release/guard.spec.ts' }
+  assert.doesNotThrow(() => registerCases([release]))
+  assert.throws(() => registerCases([{ ...release, file: 'tests/v040/release/other.spec.ts' }]), /wrong location/)
+  assert.deepEqual(selectGroups([release.file], enabled).groups, ui.groups)
+})
