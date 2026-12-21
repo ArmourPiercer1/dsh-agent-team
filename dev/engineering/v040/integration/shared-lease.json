@@ -1,0 +1,14 @@
+{
+  "node": "shared-lease",
+  "actor": "lease",
+  "previous": "shared-trial-transfer",
+  "paths": [
+    "packages/dsh-adapter/src/session-lease.ts",
+    "packages/dsh-adapter/src/preset-binding.ts",
+    "packages/dsh-adapter/src/tools.ts"
+  ],
+  "base": "7ececc32806fe448b820f54746ec55bd466bb091",
+  "upstream": {
+    "shared-trial-transfer": "a1e15329616755823066111e220332e2f7f3f883"
+  }
+}
