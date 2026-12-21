@@ -1,0 +1,16 @@
+{
+  "node": "shared-operational-transition",
+  "actor": "opstransfer",
+  "previous": "shared-client-build",
+  "paths": [
+    "tests/v040/support/transition.mjs",
+    "tests/v040/support/transition.selfcheck.mjs",
+    "scripts/v040/targets.mjs",
+    "scripts/v040/check.mjs",
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "fa378acd0fbd08821f1a53dea4457173c7d3d073",
+  "upstream": {
+    "shared-client-build": "09bb3c92fc04993c11101d11c215db66e8992783"
+  }
+}
