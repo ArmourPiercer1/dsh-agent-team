@@ -1,0 +1,182 @@
+{
+  "node": "R6.1",
+  "base": "087593aeda25ccbe9fde02d5927f243bf20a1500",
+  "commit": "ed09132624c6fd146ebc63ab419fda00acc6fc38",
+  "paths": [
+    "packages/client/src/ui/Board.tsx",
+    "packages/client/src/ui/Diagnostics.tsx",
+    "packages/client/src/ui/History.tsx",
+    "packages/client/src/ui/Launch.tsx",
+    "packages/client/src/ui/MemberActions.tsx",
+    "packages/client/src/ui/MemberList.tsx",
+    "packages/client/src/ui/Scope.tsx",
+    "packages/client/src/ui/Status.tsx",
+    "packages/client/src/ui/TeamEvents.tsx",
+    "packages/client/src/ui/TeamView.tsx",
+    "packages/client/src/ui/gateway.ts",
+    "packages/runtime/src/composition/ask-shell.ts",
+    "packages/runtime/src/composition/diagnostics.ts",
+    "packages/runtime/src/composition/installation.ts",
+    "packages/runtime/src/composition/lifecycle.ts",
+    "packages/runtime/src/composition/operations.ts",
+    "packages/runtime/src/composition/reviewer-inbox.ts",
+    "packages/runtime/src/composition/server-diagnostics.ts",
+    "packages/runtime/src/composition/session-access.ts",
+    "packages/runtime/src/composition/session-status.ts",
+    "packages/runtime/src/composition/shell-approval.ts",
+    "packages/runtime/src/composition/team-commands.ts",
+    "packages/runtime/src/composition/team-dashboard.ts",
+    "packages/tools/src/operations.ts",
+    "packages/tools/src/reviews.ts",
+    "scripts/v040/doctor.mjs",
+    "tests/v040/browser/member.spec.ts",
+    "tests/v040/journeys/activity.spec.ts",
+    "tests/v040/journeys/activity.test.ts",
+    "tests/v040/journeys/blueprint-import.spec.ts",
+    "tests/v040/journeys/claim.test.mjs",
+    "tests/v040/journeys/close-web.test.mjs",
+    "tests/v040/journeys/closing.test.ts",
+    "tests/v040/journeys/compare.mjs",
+    "tests/v040/journeys/creation-restore.spec.ts",
+    "tests/v040/journeys/diagnostics.test.mjs",
+    "tests/v040/journeys/doctor.test.mjs",
+    "tests/v040/journeys/external.spec.ts",
+    "tests/v040/journeys/first-view.spec.ts",
+    "tests/v040/journeys/history.test.mjs",
+    "tests/v040/journeys/inbox.test.mjs",
+    "tests/v040/journeys/interrupted.spec.ts",
+    "tests/v040/journeys/measure.mjs",
+    "tests/v040/journeys/monitor.spec.ts",
+    "tests/v040/journeys/navigation.spec.ts",
+    "tests/v040/journeys/progress.spec.ts",
+    "tests/v040/journeys/questions.spec.ts",
+    "tests/v040/journeys/recovery.spec.ts",
+    "tests/v040/journeys/settings.test.mjs",
+    "tests/v040/journeys/shell-result.test.mjs",
+    "tests/v040/journeys/terminals.mjs",
+    "tests/v040/journeys/view-isolation.spec.ts",
+    "tests/v040/team/denial-feedback.test.mjs"
+  ],
+  "verifier": "Linux x64 rc31, real Web UI with local scripted model and independent R5.4 install/unload probes",
+  "operations": [
+    "Keep the active Leader tab and filters in place while approving a request, reading a member and returning from a second window.",
+    "Test the Officer path for request-specific denial feedback, duplicate decisions, other members, archiving and recovery.",
+    "Restart and reopen history and ordinary questions, check external tools, diagnostics, live progress and invalid blueprint input."
+  ],
+  "upstream": {
+    "R5.4": "b91bdf4cbffec8151d004bdd5b5139207e3a2589"
+  },
+  "actor": "journey",
+  "start": "3bf33203a3f44fefa46bbc70914958179aeba85b",
+  "branch": "codex/v040-journey",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check team --host rc31",
+      "pnpm v040 check journeys --host rc31",
+      "pnpm v040 check coinstall --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node tests/v040/journeys/terminals.mjs landlock",
+      "node tests/v040/journeys/terminals.mjs bwrap"
+    ],
+    "observed": "Team 40, journeys 30, coinstall 1, integration 387, support 47 passed. Each backend closed 100 terminals over 50 rounds. No live children or increases in file descriptor, handle, listener or thread counts remained. Separate CLI and routing checks passed."
+  },
+  "terminalLifecycle": [
+    {
+      "schema": "v040-terminals-journey-v1",
+      "backend": "landlock",
+      "ok": true,
+      "rounds": 50,
+      "terminals": 100,
+      "replacements": 50,
+      "baseline": {
+        "handles": 3,
+        "listeners": 5,
+        "threads": 11,
+        "fds": 23,
+        "children": 0
+      },
+      "final": {
+        "handles": 3,
+        "listeners": 5,
+        "threads": 11,
+        "fds": 23,
+        "children": 0
+      },
+      "peakAfterClose": {
+        "handles": 3,
+        "listeners": 5,
+        "threads": 11,
+        "fds": 23
+      },
+      "growth": {
+        "handles": 0,
+        "listeners": 0,
+        "threads": 0,
+        "fds": 0
+      },
+      "recorded": 300,
+      "orphans": 0,
+      "elapsedMs": 2654,
+      "maxRSSKiB": 81904
+    },
+    {
+      "schema": "v040-terminals-journey-v1",
+      "backend": "bwrap",
+      "ok": true,
+      "rounds": 50,
+      "terminals": 100,
+      "replacements": 50,
+      "baseline": {
+        "handles": 3,
+        "listeners": 5,
+        "threads": 11,
+        "fds": 23,
+        "children": 0
+      },
+      "final": {
+        "handles": 3,
+        "listeners": 5,
+        "threads": 11,
+        "fds": 23,
+        "children": 0
+      },
+      "peakAfterClose": {
+        "handles": 3,
+        "listeners": 5,
+        "threads": 11,
+        "fds": 23
+      },
+      "growth": {
+        "handles": 0,
+        "listeners": 0,
+        "threads": 0,
+        "fds": 0
+      },
+      "recorded": 300,
+      "orphans": 0,
+      "elapsedMs": 2669,
+      "maxRSSKiB": 86816
+    }
+  ],
+  "coinstallReplay": {
+    "commit": "ed09132624c6fd146ebc63ab419fda00acc6fc38",
+    "digests": {
+      "guard": "d3c4e4ac29008cc489d8c7d87e3ceb237414c37e93e362ea1531d4aaa0f13f62",
+      "team": "605436ceb40337ff46eea1d44814613f2ac752d834d508024d74f905863f8e0e"
+    },
+    "rawTap": {
+      "cli": "52ee1002cbc9b483c00984fcfd778a0fee08982149fe6f99989300f2a2f6bfca",
+      "coinstall": "e86a3d4f8368489e14b33fc86b1e16ae724021f49af850b6e2ea628432d1d623",
+      "routes": "7992977aaae9c1bb2546b06e453b9ab74a3ec43a2ad7c9eda22ae51c79eb9aa7"
+    },
+    "tests": [
+      1,
+      2,
+      6
+    ],
+    "origin": "R5.4 independent CLI and routing probes, replayed with current commit and package digests in separate Linux clone"
+  }
+}
