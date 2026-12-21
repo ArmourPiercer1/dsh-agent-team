@@ -1,5 +1,5 @@
 import type { Capability, Snapshot, Context, ToolKey } from '@dsh-agent-team/policy'
-import type { ServiceEntry, Session } from '@dsh-agent-team/execution'
+import type { ServiceEntry, Session, Services, TemporaryBridge } from '@dsh-agent-team/execution'
 
 export type Product = 'guard'|'team'
 export type WebName = 'web_search'|'web_fetch'
@@ -49,14 +49,18 @@ export type Host = {
 }
 export type Binding = Readonly<{
   context:Context; snapshot:Snapshot; key:ToolKey; service:string
+  teamTools?: readonly object[]
   web?: Readonly<Partial<Record<WebName,ToolKey>>>
   current?: ()=>boolean
+  // A policy can be prepared while the durable activation is still closed.
+  admit?: () => boolean
 }>
 export type Registration = Readonly<{
   id:string
   setup(scope:HostScope,agent:Agent,resolve:(agent:Agent)=>Binding):Promise<void>
   attach(agent:Agent,resolve:(agent:Agent)=>Binding):void
   revoke(agent:Agent):void
+  retire(agent:Agent):Promise<void>
   ready?(agent:Agent):Promise<void>
   owns(agent:Agent):boolean
   dispose():Promise<void>
@@ -156,6 +160,15 @@ export function programEntries(
       },
     }
   })
+}
+
+// A granted one-shot owns no resident process or terminal output channel.
+export function temporaryShell(programs: Installation, binding: Binding, temporary: TemporaryBridge): Services {
+  if (binding.context.subject.product !== 'team') throw new Error('Team approval required')
+  const entry = programEntries(programs, ['bash'], binding, () => {})[0]
+  if (!entry) throw new Error('terminal not installed')
+  const { output: _unused, ...runtime } = entry.runtime
+  return { entries: [{ key: entry.key, runtime }], temporary }
 }
 
 type OutputRead = Readonly<{ text: string; nextOffset: number; lossy: boolean; spillPath?: string }>

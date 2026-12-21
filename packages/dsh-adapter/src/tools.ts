@@ -1,3 +1,4 @@
+import { teamTools, type TeamToolSet } from './team-tools.ts'
 import { nativeLifetime, type NativeSession, webLifetime } from './dispose.ts'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Installation, TerminalService, ProgramName, Agent, Binding, Execution, Host, HostScope, Product, WebName, WebPolicy } from './services.ts'
@@ -9,7 +10,8 @@ const WEB_NAMES: readonly WebName[] = ['web_search', 'web_fetch']
 export type Reader = {
   provider: object; install(native: unknown, programs: ReadonlyMap<string, object>): void; ready(agent: Agent): Promise<void>;
   bind(agent: Agent, source: Binding, creating: boolean): void
-  owns(agent: Agent): boolean; revoke(agent: Agent): void; suspend(): Promise<void>; close(): void
+  owns(agent: Agent): boolean; revoke(agent: Agent): void
+  stopped(agent: Agent): Promise<void>; suspend(): Promise<void>; close(): void
 }
 type Result = Readonly<{ status: 'file'; target: unknown; info: unknown; content: string }>
 type Options = { cwd: string; signal?: AbortSignal }
@@ -23,6 +25,7 @@ type WebService = Readonly<WebRoot>
 type Generation = Readonly<{ number: number; state: { active: boolean }; fs: ManagedFs; binding: BindingService; web?: WebService; subprocess?: object }>
 type Lease = Readonly<{
   agent: Agent; generation: Generation; workspace: string; context: Binding['context']; key: Binding['key']; binding: Binding
+  team: TeamToolSet
   authorizedWeb: readonly WebName[]; readVisible: boolean; service: string; native: NativeSession; call(): string; visibility?: () => void
 }>
 type State = Readonly<{ generation: Generation }>
@@ -82,12 +85,14 @@ function webKey(map: unknown, name: WebName): Binding['key'] | undefined {
   return key as unknown as Binding['key']
 }
 function freezeBinding(source: Binding): Binding {
-  const key = source.key, current = source.current, sourceWeb: unknown = source.web
+  const key = source.key, current = source.current, sourceWeb: unknown = source.web, admit = source.admit
+  if (admit !== undefined && (source.context.subject.product !== 'team' || typeof admit !== 'function')) refuse()
   if (current !== undefined && typeof current !== 'function') refuse()
   const copiedKey = Object.freeze({ source: key.source, owner: key.owner, name: key.name })
   const copy: Binding = {
     context: source.context, snapshot: source.snapshot, key: copiedKey, service: source.service,
     ...(current === undefined ? {} : { current }),
+    ...(admit === undefined ? {} : { admit }),
   }
   if (sourceWeb === undefined) return Object.freeze(copy)
   const web: Partial<Record<WebName, Binding['key']>> = {}
@@ -119,12 +124,16 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
         (!gen.subprocess || ctx.agentPresets.serviceFor(agent, 'subprocess') === gen.subprocess)
     } catch { return false }
   }
-  function visibleMatches(agent: Agent, readVisible: boolean, webNames: readonly WebName[], commands: readonly ProgramName[], creating = false): boolean {
+  function visibleMatches(agent: Agent, readVisible: boolean, webNames: readonly WebName[], commands: readonly ProgramName[], team: TeamToolSet, creating = false): boolean {
     if (native === undefined) return false
     const actual = ctx.tools.getAll(agent).map(tool => tool.name)
     const expected = new Set<string>([...webNames, ...commands])
     for (const name of commands) {
       if (!installed.has(name) || ctx.tools.get(name, agent) !== installed.get(name)) return false
+    }
+    for (const [name, definition] of team.definitions) {
+      if (ctx.tools.get(name, agent) !== definition) return false
+      expected.add(name)
     }
     if (readVisible) expected.add(READ)
     if (!creating && actual.length !== expected.size) return false
@@ -133,8 +142,8 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     if (readVisible) return ctx.tools.get(READ, agent) === native.value
     return ctx.tools.get(READ, agent) !== native.value
   }
-  function environment(agent: Agent, gen: Generation, readVisible: boolean, webNames: readonly WebName[], commands: readonly ProgramName[]): boolean {
-    try { return runtime(agent, gen) && visibleMatches(agent, readVisible, webNames, commands) } catch { return false }
+  function environment(agent: Agent, gen: Generation, readVisible: boolean, webNames: readonly WebName[], commands: readonly ProgramName[], team: TeamToolSet): boolean {
+    try { return runtime(agent, gen) && visibleMatches(agent, readVisible, webNames, commands, team) } catch { return false }
   }
   function ordinary(agent: Agent): boolean {
     try {
@@ -148,7 +157,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       return ctx.agents.get(agent.session.id) === agent && !closed && generation === lease.generation &&
         lease.generation.state.active && leases.get(agent) === lease && agent.session.header.cwd === lease.workspace &&
         bindingCurrent(lease.binding) && lease.context.subject.product === product &&
-        lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb, lease.native.programs)
+        lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb, lease.native.programs, lease.team)
     } catch { return false }
   }
   function validLease(agent: Agent, lease: Lease): boolean {
@@ -184,7 +193,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       definitions.set(lease, native)
     })
     if (typeof stop !== 'function') refuseWeb()
-    pins.set(lease, () => quiet(stop))
+    pins.set(lease, () => Reflect.apply(stop, undefined, []))
   }
   function webCall(lease: Lease, state: Generation['state'], exec: Execution, name: WebName): boolean {
     try {
@@ -216,9 +225,13 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     if (agent.session.header.agentPreset === id) return true
     return ctx.agentPresets.composedPreset(agent.ctx) === id || ctx.agentPresets.presetForSession(agent.session) === id
   }
+  function admitted(lease: Lease): boolean {
+    try { return lease.binding.admit === undefined || lease.binding.admit() === true }
+    catch { return false }
+  }
   function preStepAllowed(agent: Agent): boolean {
     const lease = leases.get(agent)
-    if (lease) return validLease(agent, lease) || handedOff(agent, lease.generation) || ordinary(agent)
+    if (lease) return validLease(agent, lease) ? admitted(lease) : handedOff(agent, lease.generation) || ordinary(agent)
     const state = states.get(agent)
     if (state) return handedOff(agent, state.generation) || ordinary(agent)
     return handedOff(agent, undefined) || ordinary(agent) || !ours(agent)
@@ -265,14 +278,37 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       return { status: 'file', target, info, content: result.value }
     } catch { throw new Error(DENIED) }
   }
+  // Revoke synchronously, then let the activation owner await cleanup for this
+  // agent only. Repeated revocation must observe the same outcome.
+  const retired = new WeakMap<Agent, Promise<void>>()
+  const draining = new Set<Promise<void>>()
+  function stopped(agent: Agent): Promise<void> {
+    return retired.get(agent) ?? Promise.resolve()
+  }
+  async function detach(stop?: () => unknown): Promise<void> {
+    await stop?.()
+  }
+  function finish(agent: Agent, parts: Promise<void>[]): void {
+    const done = Promise.allSettled([stopped(agent), ...parts]).then(results => {
+      const errors = results.flatMap(r => r.status === 'rejected' ? [r.reason] : [])
+      if (errors.length) throw new AggregateError(errors, 'managed release incomplete')
+    })
+    retired.set(agent, done)
+    draining.add(done)
+    void done.then(() => {
+      draining.delete(done)
+      if (retired.get(agent) === done) retired.delete(agent)
+    }, () => undefined)
+  }
   function release(agent: Agent, lease: Lease): void {
     if (leases.get(agent) !== lease) return
     leases.delete(agent)
     const stop = pins.get(lease)
-    pins.delete(lease); definitions.delete(lease); quiet(stop)
-    void calls.revoke(lease)
-    if (lease.visibility) quiet(lease.visibility)
-    void lease.native.close().catch(() => undefined)
+    pins.delete(lease)
+    definitions.delete(lease)
+    finish(agent, [
+      detach(stop), calls.revoke(lease), lease.native.close(), lease.team.release(), detach(lease.visibility),
+    ])
   }
   function revokeGeneration(gen: Generation): void {
     for (const lease of [...leases.values()]) if (lease.generation === gen) release(lease.agent, lease)
@@ -289,12 +325,15 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
           if (handoff(agent, lease.generation) || ordinary(agent)) return undefined
           return webName === undefined ? DENIED : WEB_DENIED
         }
+        if (!admitted(lease)) return DENIED
         if (webName !== undefined) return webCall(lease, lease.generation.state, exec, webName) ? undefined : WEB_DENIED
         if (exec.name === 'grep' || exec.name === 'bash') {
           return !exec.host && lease.native.programs.includes(exec.name) && exec.definition === installed.get(exec.name)
             ? undefined : 'managed program refused'
         }
         if (exec.name === READ) return lease.readVisible && !exec.host ? undefined : DENIED
+        if (product === 'team' && !exec.host && present(exec.definition) &&
+          lease.team.definitions.get(exec.name) === exec.definition) return undefined
         return 'managed tool not enabled'
       }
       const state = states.get(agent)
@@ -322,9 +361,10 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     if (typeof restrict !== 'function') return undefined
     const released = Reflect.apply(restrict, tools, [{ allow }])
     if (typeof released !== 'function') throw new Error('managed visibility has no disposer')
-    return () => quiet(released)
+    return () => Reflect.apply(released, undefined, [])
   }
   function activate(gen: Generation, agent: Agent, source: Binding, creating: boolean): void {
+    const team = teamTools(ctx, agent, product)
     let machine: NativeSession | undefined, visibility: (() => void) | undefined, created: Lease | undefined, fresh: State | undefined
     try {
       if (closed || generation !== gen || !gen.state.active || !native) refuse()
@@ -346,6 +386,8 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
         for (const name of WEB_NAMES) if (webAllowed(binding, name)) allowedWeb.push(name)
       }
       machine = machines.open(binding, () => created !== undefined && currentBinding(agent, created))
+      team.install(source.teamTools)
+      // rc31 restrict() applies only to inherited tools. Agent-owned tools are pinned separately.
       const expected = [...(readVisible ? [READ] : []), ...allowedWeb, ...machine.programs]
       if (programs || authorizeWeb !== undefined || !readVisible) {
         visibility = restrictVisibility(agent, expected)
@@ -356,7 +398,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       }
       // rc31 registers Web definitions on agent/created. Calls and pre-step
       // always require the complete set, even during initial setup.
-      if (!runtime(agent, gen) || !visibleMatches(agent, readVisible, allowedWeb, machine.programs, creating)) refuse()
+      if (!runtime(agent, gen) || !visibleMatches(agent, readVisible, allowedWeb, machine.programs, team, creating)) refuse()
       let webTools: Map<WebName, unknown> | undefined
       if (!creating && authorizeWeb !== undefined) {
         webTools = new Map<WebName, unknown>()
@@ -372,7 +414,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
         return `managed-read-${++calls}`
       }
       const next: Lease = Object.freeze({
-        agent, generation: gen, workspace: cwd, context, key: binding.key, binding,
+        agent, team, generation: gen, workspace: cwd, context, key: binding.key, binding,
         authorizedWeb: Object.freeze(allowedWeb.slice()), readVisible, service, native: machine, call: nextCallId,
         ...(visibility === undefined ? {} : { visibility }),
       })
@@ -391,16 +433,18 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       machine = undefined
       visibility = undefined
     } catch {
+      const parts: Promise<void>[] = []
       if (created && leases.get(agent) === created) {
         leases.delete(agent)
         definitions.delete(created)
         const stop = pins.get(created)
         pins.delete(created)
-        quiet(stop)
+        parts.push(detach(stop))
       }
       if (fresh) states.delete(agent)
-      if (machine) void machine.close().catch(() => undefined)
-      if (visibility) visibility()
+      if (machine) parts.push(machine.close())
+      parts.push(team.release(), detach(visibility))
+      finish(agent, parts)
       refuse()
     }
   }
@@ -543,7 +587,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
   function suspend(): Promise<void> {
     suspended = true
     if (generation) { generation.state.active = false; revokeGeneration(generation) }
-    return Promise.all([calls.suspend(), machines.drain(terminals)]).then(() => undefined)
+    return Promise.all([calls.suspend(), machines.drain(terminals), ...draining]).then(() => undefined)
   }
   function close(): void {
     if (closed) return
@@ -566,5 +610,5 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     if (!validLease(agent, lease)) throw new Error('managed binding changed')
   }
   const provider = Object.freeze(programs?.bash ? { inject: ['terminals'], apply } : { apply })
-  return Object.freeze({ provider, install, bind, owns, ready, revoke, suspend, close })
+  return Object.freeze({ provider, install, bind, owns, ready, revoke, stopped, suspend, close })
 }

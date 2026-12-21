@@ -1,7 +1,8 @@
 import type { Installation, Agent, Binding, Host, HostScope, Product, Registration, WebPolicy } from './services.ts'
 import { createReader } from './tools.ts'
 
-export { installedPrograms } from './services.ts'
+export { preparePrograms } from './launcher.ts'
+export { installedPrograms, temporaryShell } from './services.ts'
 export type { Installation, Agent, HostScope, Host, Binding, Product, Registration, WebName, WebPolicy } from './services.ts'
 
 type Release = () => unknown
@@ -412,6 +413,10 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     },
     revoke(agent: Agent): void {
       releaseAgent(agent)
+    },
+    async retire(agent: Agent): Promise<void> {
+      releaseAgent(agent)
+      await reader.stopped(agent)
     },
     ready: reader.ready,
     owns(agent: Agent): boolean {
