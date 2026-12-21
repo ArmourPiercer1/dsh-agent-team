@@ -1939,6 +1939,22 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "H",
+    "variant": "wait",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-h-wait",
+    "name": "leader wait_agent and bound team_inbox preserve ordered team mail",
+    "assertions": [
+      "The real Team inbox and wait tools isolate session messages and keep all 24 ordered, including stale and empty receipt paths"
+    ]
+  },
+  {
     "group": "domain",
     "product": "team",
     "host": "none",
