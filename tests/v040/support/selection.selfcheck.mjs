@@ -100,7 +100,7 @@ test('registerCases rejects unknown group, wrong location and product before val
   assert.doesNotThrow(() => registerCases([row]))
 })
 
-test('the host and team handoff requires exact rc31 identities and keeps future groups closed', () => {
+test('the host and team handoff requires exact rc31 identities', () => {
   for (const group of ['host', 'team']) {
     const row = { id: group + '.test', group, file: 'tests/v040/' + group + '/self.test.mjs',
       product: 'team', host: 'rc31', backend: 'none' }
@@ -111,10 +111,31 @@ test('the host and team handoff requires exact rc31 identities and keeps future 
     assert.doesNotThrow(() => registerCases([row]))
     assert(enabledGroups().includes(group))
   }
-  const later = { id: 'journeys.test', group: 'journeys', file: 'tests/v040/journeys/self.test.mjs',
-    product: 'team', host: 'rc31', backend: 'none' }
-  assert.throws(() => registerCases([later]), /not approved/)
-  assert(!enabledGroups().includes('journeys'))
+})
+
+test('later groups require a valid case in the announced scope before selection', () => {
+  for (const [group, product, host, file] of [
+    ['coinstall', 'shared', 'rc31', 'packaging/coinstall.test.mjs'],
+    ['journeys', 'team', 'rc31', 'journeys/profile.spec.ts'],
+    ['maintainability', 'shared', 'none', 'maintainability/architecture.test.mjs'],
+    ['isolation', 'team', 'rc31', 'isolation/versions.test.mjs'],
+  ]) {
+    const row = { id: 'scope.' + group, group, product, host, backend: 'none', file: 'tests/v040/' + file }
+    assert(!enabledGroups().includes(group))
+    assert.throws(() => registerCases([{ ...row, group: undefined }]), /unknown group/)
+    assert.throws(() => registerCases([{ ...row, file: 'tests/v040/infra/test.mjs' }]), /wrong location/)
+    for (const change of [{ host: host === 'none' ? 'rc31' : 'none' }, { product: 'guard' }, { backend: 'bwrap' }]) {
+      assert.throws(() => registerCases([{ ...row, ...change }]), /scope mismatch/)
+    }
+    assert(!enabledGroups().includes(group))
+    try {
+      registerCases([row])
+      assert(enabledGroups().includes(group))
+      assert.throws(() => plan('candidate'), /not ready/)
+    } finally {
+      targets[group].enabled = false
+    }
+  }
 })
 
 test('an undeclared local import fails before graph traversal', () => {

@@ -1,15 +1,10 @@
 {
   "name": "@dsh-agent-team/tools",
-  "version": "0.1.6",
+  "version": "0.4.0-alpha.0",
   "private": true,
   "description": "Team tool definitions and adapters for verified application services.",
   "type": "module",
   "exports": {
     ".": "./src/tools.ts"
-  },
-  "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
   }
 }

@@ -57,7 +57,7 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
 const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'web', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux',
-  'governance', 'control', 'collaboration', 'host', 'team', 'browser', 'coinstall']
+  'governance', 'control', 'collaboration', 'host', 'team', 'browser', 'coinstall', 'journeys', 'maintainability', 'isolation']
 export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
@@ -277,7 +277,7 @@ export const units = [
   // inbound ports so neither port links back to its caller's workspace.
   layer('tools', [], { entry: 'packages/tools/src/tools.ts' }),
   layer('remote', [], { entry: 'packages/remote/src/handlers/dispatch.ts' }),
-  layer('client', ['contracts'], { host: true, publicHost: [], external: ['react'] }),
+  layer('client', ['contracts'], { entry: 'packages/client/src/plugin/team-mount-core.ts', host: true, publicHost: [], external: ['react'] }),
   layer('session-guard', ['policy', 'execution', 'dsh-adapter'], {
     host: true, publicHost: ['@deepseek-ai/dsh-home-paths'], external: ['yaml'],
     builtin: ['node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:sqlite'],
@@ -324,14 +324,9 @@ export function verifyEntrypoints(read, exists = existsSync) {
     'packages/policy/package.json': layerExports('policy', '@dsh-agent-team/policy', 'packages/policy/'),
     'packages/execution/package.json': layerExports('execution', '@dsh-agent-team/execution', 'packages/execution/'),
     'packages/dsh-adapter/package.json': layerExports('dsh-adapter', '@dsh-agent-team/dsh-adapter', 'packages/dsh-adapter/'),
-    'packages/runtime/package.json': {
-      '.': { types: './dist/index.d.ts', import: './dist/index.js' },
-      './settlement': {
-        types: './dist/packages/runtime/settlement/index.d.ts',
-        import: './dist/packages/runtime/settlement/index.js',
-      },
-      ...layerExports('application', '@dsh-agent-team/runtime', 'packages/runtime/'),
-    },
+    'packages/client/package.json': layerExports('client', '@dsh-agent-team/client', 'packages/client/'),
+    'packages/contracts/package.json': layerExports('contracts', '@dsh-agent-team/contracts', 'packages/contracts/'),
+    'packages/runtime/package.json': layerExports('application', '@dsh-agent-team/runtime', 'packages/runtime/'),
   }
   for (const [file, expected] of Object.entries(entries)) {
     const actual = JSON.parse(read(file)).exports

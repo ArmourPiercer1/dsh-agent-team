@@ -108,11 +108,16 @@ test('Create a team and keep the native dashboard while visiting a member', asyn
       await enter()
       await page.getByRole('button', { name: '返回 Leader' }).waitFor()
       await teamTab.click()
-      await page.getByLabel('团队概况').getByRole('button', { name: '返回 Leader' }).click()
+      const back = page.getByLabel('团队概况').getByRole('button', { name: '返回 Leader' })
+      await back.click()
+      // Both sessions can show the same roster. Wait for the member view
+      // to leave before looking for a restored list or refreshing the page.
+      await back.waitFor({ state: 'hidden' })
       // Keep the viewport fixed while checking restoration. A taller window can
       // legitimately clamp the reading position to a smaller maximum.
       await teamTab.waitFor()
       await rosterButton.waitFor()
+      assert.equal(await surface.evaluate(e => e.scrollTop), scroll)
       await page.reload({ waitUntil: 'domcontentloaded' })
       await teamTab.waitFor()
       await page.getByRole('button', { name: /Researcher 1/ }).waitFor()

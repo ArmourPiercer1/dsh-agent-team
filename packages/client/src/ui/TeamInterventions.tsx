@@ -31,7 +31,7 @@ function literal(value: string) {
 }
 
 function Command({ detail }: { detail: Detail }) {
-  const paths = (title: string, entries: string[]) =>
+  const paths = (title: string, entries: readonly string[]) =>
     !entries.length ? null : (
       <>
         <dt>{title}</dt>

@@ -42,6 +42,7 @@ function createOutput(limit: number, onOutput?: (chunk: string) => void) {
 
   return {
     push(chunk: Buffer): boolean {
+      if (truncated) return false
       const remaining = limit - bytes
       const kept = remaining >= chunk.length ? chunk : chunk.subarray(0, remaining)
       if (kept.length > 0) { bytes += kept.length; append(kept) }
@@ -143,7 +144,10 @@ function createTerminator(
   }
 }
 
-export function spawnSandbox(plan: LaunchPlan, onOutput?: (chunk: string) => void, maxBytes?: number): Child {
+export function spawnSandbox(
+  plan: LaunchPlan, onOutput?: (chunk: string) => void, maxBytes?: number,
+  overflow: 'stop' | 'truncate' = 'stop',
+): Child {
   const limit = maxBytes === undefined ? DEFAULT_MAX_BYTES : maxBytes
   if (!Number.isSafeInteger(limit) || limit < 0) throw new RangeError('invalid output limit')
   plan.claim?.()
@@ -191,7 +195,10 @@ export function spawnSandbox(plan: LaunchPlan, onOutput?: (chunk: string) => voi
   }
 
   child.stdout.on('data', (chunk: Buffer) => {
-    if (!finalized && output.push(chunk)) { stopRequested = true; terminator.request() }
+    if (!finalized && output.push(chunk) && overflow !== 'truncate') {
+      stopRequested = true
+      terminator.request()
+    }
   })
   child.stderr.on('data', (chunk: Buffer) => {
     if (!finalized && !protocolError) protocol.push(chunk)
