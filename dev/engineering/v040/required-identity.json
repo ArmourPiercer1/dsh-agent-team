@@ -4244,6 +4244,22 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2首",
+    "variant": "action",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52first-action",
+    "name": "Terminal review wakes a waiting Leader and binds the decision to the current request",
+    "assertions": [
+      "A bound terminal request wakes wait_agent, denies without execution and runs only once after reapplication and simultaneous decisions"
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
