@@ -1,0 +1,12 @@
+{
+  "node": "H",
+  "actor": "teamwait",
+  "base": "6ac556a4ff66debb8638b98c53d69b3463f2829f",
+  "paths": [
+    "tests/v040/team/wait.test.mjs",
+    "packages/tools/src/tools.ts"
+  ],
+  "upstream": {
+    "R5.1": "bae268c2cefcab9fdfe40bbcc77eaf51e7b99ab2"
+  }
+}
