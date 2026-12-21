@@ -172,12 +172,18 @@ test('failed stop stays visible, blocks replacement, and is retried by close', a
       if (call === 1) throw new Error('still running')
     },
   })
-  const runtime = createPermissionLifetime(async () => created.value)
+  const lifetimes = []
+  const runtime = createPermissionLifetime(async (_input, current) => {
+    lifetimes.push(current)
+    return created.value
+  })
   await runtime.prepare(input())
   assert.deepEqual(runtime.activate(target()), { status: 'ok' })
+  assert.equal(lifetimes[0](), true)
   const first = await runtime.close(closeTarget())
   assert.equal(first.status, 'unknown')
   assert.match(first.reason, /still running/)
+  assert.equal(lifetimes[0](), false)
   assert.equal(runtime.active(), 1)
   assert.equal((await runtime.prepare(input({ generation: 2 }))).status, 'failed')
   assert.deepEqual(await runtime.close(closeTarget()), { status: 'ok' })
@@ -185,6 +191,8 @@ test('failed stop stays visible, blocks replacement, and is retried by close', a
   assert.equal(runtime.active(), null)
   assert.deepEqual(await runtime.prepare(input({ generation: 2 })), { status: 'ok' })
   assert.deepEqual(runtime.activate(target({ generation: 2 })), { status: 'ok' })
+  assert.equal(lifetimes[0](), false)
+  assert.equal(lifetimes[1](), true)
   assert.equal(runtime.active(), 2)
 })
 

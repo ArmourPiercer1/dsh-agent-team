@@ -37,6 +37,7 @@ export function collaboration(
     (!right || teamActions(blueprint, binding, record.state).includes(right))
   const id = (call: string, kind: string) => operationId(binding.sessionId, call, kind)
   const current = generation.allowed
+  const self = (state = channel.team()) => state?.members.find(member => member.id === binding.member)
   return {
     mayChange: tool => leader && permits(tool, 'resolve-control'),
     change: leader && teamActions(blueprint, binding, record.state).includes('resolve-control')
@@ -91,7 +92,7 @@ export function collaboration(
     } : undefined,
     inbox: permits('team_inbox') ? after => channel.inbox({ afterSequence: after, limit: 50 }) : undefined,
     report: !leader && permits('team_report_progress', 'report-progress') ? (call, text) => {
-      const assignment = channel.team()?.members[0]?.active
+      const assignment = self()?.active
       if (!assignment) throw new Error('no active work')
       return messages.submit({ id: id(call, 'report'), recipient: record.leader.member, body: text })
     } : undefined,
@@ -101,8 +102,7 @@ export function collaboration(
         throw new Error('inactive assignment owner')
       }
       const state = channel.team()
-      const self = state?.members[0]
-      if (!state || !self || self.id !== binding.member || self.active !== work) throw new Error('no matching assignment')
+      if (!state || self(state)?.active !== work) throw new Error('no matching assignment')
       // The Leader's assignment authorizes completing only this member's exact
       // active work. Neither caller identity nor destination comes from the report.
       owner.channel.work.evolve({ kind: 'finish', id: binding.member, work, result,

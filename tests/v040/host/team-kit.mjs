@@ -9,7 +9,7 @@ import { hostPackage as load } from '../probes/surfaces.mjs'
 import { installHost, addWorkspace } from '../ordinary/host.mjs'
 import { newHome, requireHome } from '../support/home.mjs'
 
-export async function source() {
+export async function source(members = 1) {
   const text = await readFile(new URL('../cases/two-members.v7.yaml', import.meta.url), 'utf8')
   const config = parse(text.split('---')[1])
   const binding = config.toolBindings[0]
@@ -20,8 +20,8 @@ export async function source() {
   config.memberEnvelopes.push({ templateId: config.leader.templateId, envelope: {
     allow: ['assign-task', 'create-member', 'send-message', 'resolve-control'], deny: [],
   } })
-  config.quotas.members.maxInstances = 1
-  config.quotas.members.maxConcurrent = 1
+  config.quotas.members.maxInstances = members
+  config.quotas.members.maxConcurrent = members
   for (const ceiling of config.memberIoCeilings) delete ceiling.toolRestrictions
   return decodeBlueprint(writeBlueprint(config))
 }
@@ -48,6 +48,7 @@ export async function mount(home, workspace, options = {}) {
     // public host preset, per-agent tools, storage and policy as the product.
     const host = new Proxy(ctx, {
       get(target, key) {
+        if (key === 'agents' && options.decorate) return options.decorate(ctx.agents)
         if (key === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'local', model: options.selected?.() ?? 'one' }) }
         if (key === 'llm') return {
           listProviders: () => [{ id: 'local' }],
@@ -61,17 +62,17 @@ export async function mount(home, workspace, options = {}) {
   } catch (error) { await stop(); throw error }
 }
 
-export async function withTeam(run) {
+export async function withTeam(run, options = {}) {
   const home = await newHome('team-space'), workspace = await newHome('team-project')
   const env = { HOME: home, DSH_HOME: home, TMPDIR: home, DSH_AGENTS_HOME: join(home, '.agents') }
   const saved = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]))
   Object.assign(process.env, env)
   let host
   try {
-    host = await mount(home, workspace)
+    host = await mount(home, workspace, options)
     const current = () => true
     const { space } = host
-    const blueprint = await source()
+    const blueprint = await source(options.members)
     const { digest } = await space.preview(blueprint.source, workspace)
     const leader = await space.create({ workspace, name: 'Test team', source: blueprint.source, digest }, current)
     const member = await space.hire(leader, 'researcher', current)
