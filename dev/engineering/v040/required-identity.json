@@ -1375,9 +1375,9 @@
       "test:pass"
     ],
     "id": "v040-architecture-3",
-    "name": "reverse role imports and composition imports are rejected",
+    "name": "reverse role imports, same-unit cycles and composition imports are rejected",
     "assertions": [
-      "New reverse dependencies into composition and imports against a role boundary are rejected."
+      "Reverse role imports, same-unit two-module cycles and composition imports all produce rejection diagnostics."
     ]
   },
   {
@@ -6002,7 +6002,7 @@
     "id": "v040-retirement-3",
     "name": "Retirement checks manifests, scripts and current test helpers",
     "assertions": [
-      "Manifest exports, maintenance commands and browser tests retain their dependencies."
+      "Deleted package names and entries, manifest exports, maintenance commands and browser tests retain their dependencies."
     ]
   },
   {

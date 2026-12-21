@@ -1,7 +1,7 @@
 {
   "node": "R6.2",
   "base": "087593aeda25ccbe9fde02d5927f243bf20a1500",
-  "commit": "aef6dd99e4acd7ae3d75a08f39151c2e5205e2f0",
+  "commit": "494ffd3bd549ad699de76668c331899d023cc2d3",
   "paths": [
     "AGENTS.md",
     "README.md",
@@ -3604,7 +3604,8 @@
   "operations": [
     "Read the application, both release inputs, test and maintenance roots before retirement. Retain active runtime files and reject unresolved dynamic references.",
     "Check both package inventories, public entries, executable modes, fresh installation, architecture and old reference paths.",
-    "Recompute the combined case list after both independent task branches and rerun CLI and route probes."
+    "Recompute the combined case list after both independent task branches and rerun CLI and route probes.",
+    "Index retiring package names without activating their private imports. Load the installed web clients and verify their actual slots."
   ],
   "upstream": {
     "R5.4": "b91bdf4cbffec8151d004bdd5b5139207e3a2589"
@@ -3626,7 +3627,7 @@
       "pnpm v040 check integration",
       "node --test tests/v040/support/*.selfcheck.mjs"
     ],
-    "observed": "Both task merge orders produced an identical product tree before refreshing the aggregate case list. 3556 eligible files, no active or unresolved references. Six installations across four profiles. Isolated integration 379. Joined coinstall 1, maintainability 25, journeys 30, integration 412 and support 47 passed."
+    "observed": "Same product tree in both orders. 3556 eligible paths. No unresolved or active references. Six installs in four rc31 profiles loaded server and client entries. Empty, throwing and slot-less clients rejected in negative checks. Joined coinstall 1, maintainability 25, journeys 30, integration 412, support 47 passed."
   },
   "retirement": {
     "count": 3556,
@@ -3664,7 +3665,7 @@
         "source": "tests/v040/packaging/install-rc31.mjs",
         "expression": "import(pathToFileURL(entry))",
         "kind": "import",
-        "digest": "29e5739c24fcd0153cee04818763f518c8f7c924fcabd8506d06f4e1888e50f7",
+        "digest": "dcc049a38e98c9908edcfc4dc6a02e2a3c6370d1b16c14a6d6cc2605bf59bc19",
         "reason": "Built plugin loaded from the isolated test home or the package extracted there."
       },
       {
@@ -3687,15 +3688,15 @@
     "unresolved": []
   },
   "coinstallReplay": {
-    "commit": "95c66472ffd22ddea37c688454af076088f37a80",
+    "commit": "793de668f2fcdb023a58aadfa7dec764019539db",
     "digests": {
       "guard": "d3c4e4ac29008cc489d8c7d87e3ceb237414c37e93e362ea1531d4aaa0f13f62",
       "team": "84bdd4fcf7db2c0f56d693f6c778aa384e164b051bd420a862594b2551ce8e73"
     },
     "rawTap": {
-      "cli": "0769dd221126f171e40ba43875a900bfc96e0f97ce5be03625273a1d1cbe7132",
-      "coinstall": "e41def26d7fc5702d14622f48b3ec410bebd2821c0605544ecda70bf19b1e2f8",
-      "routes": "63af3db5027260fbe3a832f5e2b7b58d190dc5c8799a3e9e17fac955529ba13b"
+      "cli": "3b3d39924246fd8a881770fd4e8884069348fb9d426a3e275c850f1193e1cbc2",
+      "coinstall": "af637799bc3b7ce4f471445e661ba120cf71d1de32031ff6918f3fa4bc59353b",
+      "routes": "1ca408f054de3e28efc3fe65d9b85fcb9f78da443d640e1e0566d96c5791de6f"
     },
     "tests": [
       1,
@@ -3705,7 +3706,7 @@
   },
   "combined": {
     "peer": "d7f091ac7a71256a079c571e9ccfdd77f898b7ef",
-    "beforeCaseAggregation": "e80c56286df07393a473276b24e3b26f97bd2347",
+    "beforeCaseAggregation": "f08d8c124c020256e62ff0cc96a59cceea925841",
     "sameTreeBothOrders": true
   }
 }
